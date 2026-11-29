@@ -2,7 +2,10 @@
 
 **Status:** planned 2026-11-29 (subtask 1, the survey and this plan);
 the plan reviewed and accepted by the author the same day, with the
-answers in "The review". Work is on the `readline` branch.
+answers in "The review"; done 2026-11-29. Work is on the `readline`
+branch. This document was the development plan and is now the
+implementation record: the progress log, and at the end "Where things
+stand".
 
 ## Goal
 
@@ -269,7 +272,7 @@ that arrive without one.
    host files otherwise. *(done 2026-11-29)*
 7. The close-out: MANUAL.md (the hosts, the keys on Windows, where the
    history is), HELP KEYS, VAX-VMS-INTERNALS.md's console section,
-   PLAN.md.
+   PLAN.md. *(done 2026-11-29)*
 
 ## Progress log
 
@@ -457,6 +460,15 @@ that arrive without one.
   system volume and the key unset, the host file takes the commands and
   no history file is made in SYS$LOGIN. The volume tests set the key.
 
+- **2026-11-29 — subtask 7, the close-out.** HELP KEYS: the editing keys
+  while a program reads (DEL, Backspace, Ctrl/U), the keys the same on
+  every host, GOVAX_KEYTRACE, and the prompts' recall and where it is
+  kept. MANUAL.md: the control keys section (the editing keys, Windows
+  10 1607 or later, GOVAX_KEYTRACE), and the console's configuration
+  table (`vax.console.history`, and `vax.console.exit`, which wasn't
+  there). VAX-VMS-INTERNALS.md's 8.8: the Windows console's layer.
+  PLAN.md: the index row and a section. The phase is done.
+
 ### Windows checklist (subtask 5)
 
 Build with `go build -o govax.exe ./cmd/govax`, then run `govax.exe` in
@@ -491,3 +503,42 @@ window (conhost). In each, check:
 If keys misbehave, run again with `set GOVAX_KEYTRACE=C:\temp\keys.txt`
 first: the file logs every key event the console sent and the bytes govax
 made of it.
+
+## Where things stand
+
+govax's command line works on Windows as it does on macOS and Linux:
+echo from the first prompt, line editing and recall, the VMS control
+keys at a prompt and during a program, a program's own line editing, the
+other processes running while a line is typed, and a host editor
+borrowing the console. The author's checklist passed in VS Code's
+terminal, conhost, and `cmd.exe` on Windows 10.0.26300. govax uses
+`github.com/ergochat/readline`, and can keep the prompt histories on the
+account's volume (`vax.console.history`).
+
+Left for later, or not tried:
+
+- **Windows Terminal itself** wasn't named in the checklist runs (on
+  Windows 11, `cmd.exe` opens in it by default), nor a Windows older
+  than 10's 1607: there ergochat refuses to start (it can't turn on VT
+  processing), and govax stops with its severe READLINE error,
+  "Initializing readline".
+- **The cursor position query**: ergochat asks for the cursor's position
+  at each prompt and waits for the reply with no time limit. A terminal
+  that never answers (a dumb terminal, some editors' shell buffers) would
+  hang at the prompt. Every terminal tried answers. If one doesn't, a
+  `FuncIsTerminal` that says no for it, or a change to ergochat, would be
+  the fix.
+- **The line discipline's choices**, unconfirmed against VMS (whose
+  terminal driver can end a read at an escape sequence): an escape
+  sequence typed during a program's read is dropped; other control
+  characters are kept and not echoed; a tab, or a character two columns
+  wide, is erased as one column.
+- **The history's read-only fallback** (a second session holding the
+  system volume read-only) isn't exercised by a test; it takes the same
+  path as a full volume's refused write. Turning `vax.console.history`
+  off copies nothing back to the host files.
+- **Hosts that are neither Unix nor Windows** (FreeBSD and the rest)
+  still have `terminal_other.go`: no VMS keys outside a prompt, as
+  before.
+- **The WAIT fix** (a CTRL/C left pending) is on this branch only. Main
+  has the bug until the branch is merged.
