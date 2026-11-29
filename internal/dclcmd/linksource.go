@@ -30,7 +30,8 @@ import (
 //  3. govax's own tables, which need no VMS files: the shareable images'
 //     global symbol tables captured in vmsdef.SharedImages and
 //     vmsdef.ImageSymbols, and STARLET.OLB's definition modules' symbols
-//     captured in vmsdef.LibrarySymbols (docs/planning/PHASE-31.md); the routines
+//     captured in vmsdef.LibrarySymbols (docs/planning/PHASE-31.md), and
+//     govax's own constants (vmsdef.GovaxDefinitions); the routines
 //     the shims stand for (shimTable) in images not captured; and the
 //     system services at their addresses in the P1 vector. Before them,
 //     FTNRTL, the FORTRAN run-time library (docs/planning/PHASE-74 - FORTRAN
@@ -86,6 +87,13 @@ func GovaxSymbols(shims []corevms.ShimLink) *link.TableSource {
 	}
 
 	for name, v := range vmsdef.LibrarySymbols {
+		if _, ok := src.Symbols[name]; !ok {
+			src.Symbols[name] = link.Definition{Value: v}
+		}
+	}
+
+	// govax's own constants (SYI$_BUILD_TIME), as if STARLET.OLB had them.
+	for name, v := range vmsdef.GovaxDefinitions {
 		if _, ok := src.Symbols[name]; !ok {
 			src.Symbols[name] = link.Definition{Value: v}
 		}

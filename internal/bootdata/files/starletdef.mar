@@ -4,7 +4,8 @@
 ; (docs/planning/PHASE-32.md, subtask 4): each macro defines the names, and the
 ; values, real VAX MACRO showed its VMS 7.3 namesake defining ($DSCDEF's
 ; and $FORDEF's come from STARLET.OLB's definition modules of those
-; names). Don't edit
+; names, and govax's own names, such as SYI$_BUILD_TIME, from
+; vmsdef.GovaxDefinitions). Don't edit
 ; it: run "go generate ./internal/bootdata".
 ;
 ; $xxxDEF [GLOBAL]
@@ -5961,7 +5962,7 @@ SYI$_BOOTTIME == ^X10BF
 SYI$_BORROWLIM == ^X1056
 SYI$_BUGCHECKFATAL == ^X2004
 SYI$_BUGREBOOT == ^X2001
-SYI$_BUILD_TIME == ^X10DE
+SYI$_BUILD_TIME == ^X7001
 SYI$_CHANNELCNT == ^X1024
 SYI$_CHARACTER_EMULATED == ^X201E
 SYI$_CJFLOAD == ^X2019
@@ -6270,7 +6271,7 @@ SYI$_BOOTTIME = ^X10BF
 SYI$_BORROWLIM = ^X1056
 SYI$_BUGCHECKFATAL = ^X2004
 SYI$_BUGREBOOT = ^X2001
-SYI$_BUILD_TIME = ^X10DE
+SYI$_BUILD_TIME = ^X7001
 SYI$_CHANNELCNT = ^X1024
 SYI$_CHARACTER_EMULATED = ^X201E
 SYI$_CJFLOAD = ^X2019

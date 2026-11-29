@@ -2451,7 +2451,11 @@ expect adjustment as phases land):
   regenerate them: `go run ./internal/vmsdef/gen` merges new definitions
   (`-h`/`-sdl`/`-bliss`/`-msg`/`-image`/`-olb FILE`) into them, add-only
   unless `-replace`; `-drop NAME` removes a stale name, `-n` is a dry run
-  (Phase 31).
+  (Phase 31). govax's own constants, names VMS never defined
+  (`SYI$_BUILD_TIME`, a type 7 item code, 0x7001), are `GovaxDefinitions`
+  (`govaxdefs.go`), by hand, never in the generated tables or a testdata
+  `defined.txt`; its comment is how to add one, and `$GETSYI`, LINK,
+  mkdefs's `$xxxDEF` macros, and FORTRAN's modules all read it.
 - `internal/lnm` — VMS logical-name database: directories, tables, access modes,
   search lists, `$TRNLNM`-style lookup and RMS file-spec translation (Phase 25).
   A leaf package shared by the console, `internal/rms`, and `internal/corevms`.

@@ -181,13 +181,18 @@ func (sys *System) sysgenPQL(name string) uint32 {
 
 // syiCodeOf returns the $SYIDEF item code called name. A few items
 // (FREE_GBLPAGES, FREE_GBLSECTS, CONTIG_GBLPAGES, HW_NAME) are among STARLET.OLB's
-// definitions but not vmsdef.Symbols'.
+// definitions but not vmsdef.Symbols', and govax's own items (BUILD_TIME) are
+// vmsdef.GovaxDefinitions'.
 func syiCodeOf(name string) (uint32, bool) {
 	if code, ok := vmsdef.Symbols[name]; ok {
 		return code, true
 	}
 
-	code, ok := vmsdef.LibrarySymbols[name]
+	if code, ok := vmsdef.LibrarySymbols[name]; ok {
+		return code, true
+	}
+
+	code, ok := vmsdef.GovaxDefinitions[name]
 
 	return code, ok
 }

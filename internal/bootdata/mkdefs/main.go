@@ -27,6 +27,10 @@
 // compiler's MACRO files call, and $FORDEF, FORRTL's condition values
 // (FOR$_) and their message numbers (FOR$K_), which FTNRTL's sources
 // call.
+//
+// govax's own constants, names VMS never defined (vmsdef.GovaxDefinitions,
+// SYI$_BUILD_TIME), are added last to the macro of their family
+// (addGovaxDefinitions), so $SYIDEF defines govax's items with VMS's.
 package main
 
 import (
@@ -96,6 +100,8 @@ func main() {
 		}
 	}
 
+	macros = addGovaxDefinitions(macros)
+
 	var b strings.Builder
 
 	b.WriteString(`; STARLETDEF.MAR: govax's $xxxDEF symbol definition macros.
@@ -104,7 +110,8 @@ func main() {
 ; (docs/planning/PHASE-32.md, subtask 4): each macro defines the names, and the
 ; values, real VAX MACRO showed its VMS 7.3 namesake defining ($DSCDEF's
 ; and $FORDEF's come from STARLET.OLB's definition modules of those
-; names). Don't edit
+; names, and govax's own names, such as SYI$_BUILD_TIME, from
+; vmsdef.GovaxDefinitions). Don't edit
 ; it: run "go generate ./internal/bootdata".
 ;
 ; $xxxDEF [GLOBAL]
@@ -174,6 +181,54 @@ func libraryMacro(family string) *macro {
 	}
 
 	return m
+}
+
+// addGovaxDefinitions adds govax's own constants (vmsdef.GovaxDefinitions,
+// names VMS never defined, such as SYI$_BUILD_TIME) to the macro of their
+// family, the name's prefix before its "$", in its sorted place, as if
+// real MACRO had shown VMS's macro defining them; a family no list has gets
+// a macro of its own. They are added here, never written into a
+// defined.txt, which records only what VMS's MACRO printed.
+func addGovaxDefinitions(macros []*macro) []*macro {
+	names := make([]string, 0, len(vmsdef.GovaxDefinitions))
+	for name := range vmsdef.GovaxDefinitions {
+		names = append(names, name)
+	}
+
+	sort.Strings(names)
+
+	for _, name := range names {
+		family, _, ok := strings.Cut(name, "$")
+		if !ok {
+			fail(fmt.Errorf("govax's definition %s has no family prefix", name))
+		}
+
+		var m *macro
+
+		for _, candidate := range macros {
+			if candidate.family == family {
+				m = candidate
+
+				break
+			}
+		}
+
+		if m == nil {
+			m = &macro{family: family}
+			macros = append(macros, m)
+		}
+
+		i := sort.SearchStrings(m.names, name)
+		if i < len(m.names) && m.names[i] == name {
+			fail(fmt.Errorf("govax's definition %s is already one of VMS's, in $%sDEF", name, family))
+		}
+
+		value := fmt.Sprintf("%X", vmsdef.GovaxDefinitions[name])
+		m.names = append(m.names[:i], append([]string{name}, m.names[i:]...)...)
+		m.values = append(m.values[:i], append([]string{value}, m.values[i:]...)...)
+	}
+
+	return macros
 }
 
 // readDefined reads one list of definitions.
