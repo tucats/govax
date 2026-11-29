@@ -179,7 +179,7 @@ govax 1.1-1075
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
-VAX>
+$
 ```
 
 After that, it mounts the one it made:
@@ -190,7 +190,7 @@ govax 1.1-1075
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
-VAX>
+$
 ```
 
 Before the prompt appears, govax runs its startup procedure,
@@ -200,20 +200,20 @@ the page tables, loads and starts the microkernel, and defines the
 terminal and null devices. `%SYSTEM-S-INIT` reports that initialization
 is complete.
 
-At the `VAX>` prompt you type DCL commands, as at VMS's `$` prompt. Some
+At the `$` prompt you type DCL commands, just like VMS. Some
 things to try:
 
 ```text
-VAX> SHOW SYSTEM
+$ SHOW SYSTEM
 GOVAX 1.0-280  on node mymac  20-OCT-2026 09:56:01.44  Uptime  0 00:00:00
   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
 00000301 SYSTEM          CUR      4        0   0 00:00:00.04         7      7
-VAX> X = 6 * 7
-VAX> SHOW SYMBOL X
+$ X = 6 * 7
+$ SHOW SYMBOL X
   X = 42   Hex = 0000002A  Octal = 00000000052
-VAX> WRITE SYS$OUTPUT "Answer: ", X, " at ", F$TIME()
+$ WRITE SYS$OUTPUT "Answer: ", X, " at ", F$TIME()
 Answer: 42 at 20-OCT-2026 09:56:01.44
-VAX> HELP
+$ HELP
 ```
 
 `HELP` lists every command and topic; `HELP DIRECTORY`, `HELP LINK`,
@@ -222,13 +222,14 @@ this manual cover the same ground; the help text is the place to look up
 a qualifier quickly while this manual goes into more detail with more
 examples.
 
-To leave govax, type `EXIT` (or `LOGOUT`) at the `VAX>`
-prompt, or press **Ctrl/Y**. `EXIT` exits govax silently; `LOGOUT` reports
-session logout just like a VMS session does, and `LOGOUT/FULL` adds the accounting
+To leave govax, type `LOGOUT` at the `$`
+prompt, or press **Ctrl/Y**. Unless the configuration key "vax.console.exit"
+is explicitly set to false, you can also use`EXIT` to exit govax silently. Like VMS,
+`LOGOUT` reports session logout, and `LOGOUT/FULL` adds the accounting
 information:
 
 ```text
-VAX> LOGOUT/FULL
+$ LOGOUT/FULL
   SYSTEM       logged out at 16-NOV-2026 17:02:56.40
 
   Accounting information:
@@ -275,13 +276,13 @@ $ govax run ./hello.exe
 Hello, world!
 ```
 
-or at the `VAX>` prompt:
+or at the `$` prompt:
 
 ```text
 $ govax
-VAX> MACRO "./hello.mar"
-VAX> LINK "./hello"
-VAX> RUN "./hello.exe"
+$ MACRO "./hello.mar"
+$ LINK "./hello"
+$ RUN "./hello.exe"
 Hello, world!
 ```
 
@@ -304,7 +305,7 @@ in the host directory, MACRO's object, LINK's
 image, and so on are written to that same host directory
 too.
 
-Notice also the quotes at the `VAX>` prompt. DCL makes everything you
+Notice also the quotes at the `$` prompt. DCL makes everything you
 type uppercase unless it's in quotes, and your host's file names are
 often lowercase (and on Linux, case-sensitive); the quotes also keep the
 `/` from being read as a qualifier. The host subcommands quote their
@@ -336,14 +337,14 @@ govax 1.1-1075
 %MOUNT-I-MOUNTED, WORK mounted on _DUA1:
 %SYSTEM-S-INIT, Kernel initialized
 
-VAX> SHOW DEFAULT
+$ SHOW DEFAULT
   DUA1:[WORK]
-VAX> COPY "hello.mar"/HOST *
-VAX> MACRO HELLO
-VAX> LINK HELLO
-VAX> RUN HELLO
+$ COPY "hello.mar"/HOST *
+$ MACRO HELLO
+$ LINK HELLO
+$ RUN HELLO
 Hello, world!
-VAX> DIRECTORY
+$ DIRECTORY
 
 Directory DUA1:[WORK]
 
@@ -397,7 +398,7 @@ Each time govax starts, it:
    in](#accounts-and-logging-in)).
 9. Runs the command given on govax's command line and exits (the one-shot
    command form), or else
-   shows the `VAX>` prompt to start a session.
+   shows the `$` prompt to start a session.
 
 The memory sizes STARTUP.COM uses can be changed with configuration
 settings (see [Memory](#memory)), so you rarely need to change
@@ -519,12 +520,12 @@ Global options go before the subcommand or command.
 | `--system-file FILE` | The system volume's container, for this run, instead of `vax.default.system.file`'s (by default `~/.govax/govax-system.dsk`). `none` starts govax with no system volume, from its built-in files. |
 | `--system-device DEV` | The device to mount the system volume on (by default `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in as the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). An account with a password must give it: govax asks for it at a terminal, and reads the environment variable `GOVAX_PASSWORD` otherwise. |
-| `--system-initialize` | Make the system volume again from govax's own files, keeping the old container beside it as `FILE.old`. |
-| `--path DIR,...` | Host directories to search for files govax and its commands name (its grammars, `@` procedures, MACRO sources, ...), after the name as given and before the system volume's copies. govax's built-in copies of its startup files are always searched last. |
+| `--system-initialize` | Make the system volume again from govax up-to-date internal files. |
+| `--path DIR,...` | Host directories to search for files govax and its commands name (its grammars, `@` procedures, MACRO sources, ...), after the name as given and before the system volume's copies. |
 | `--profile NAME` | Use the configuration profile `NAME` instead of the default one (section 4). |
-| `--instruction-limit N`, `-i` | Stop a program after it has executed `N` VAX instructions. Each run (a `RUN`, or the debugger's `GO`, `CALL`, or `STEP`) starts with a fresh budget. |
+| `--instruction-limit N`, `-i` | Stop a program after it has executed `N` VAX instructions. |
 | `--time-limit D`, `-t` | Stop a run after the elapsed time `D` (`10s`, `2m`, ...). |
-| `--stats`, `-s` | When govax exits, show statistics: instructions executed, memory accesses, translation buffer use, and (with paging on) the paging counts. |
+| `--stats`, `-s` | When govax exits, show statistics: instructions executed, memory accesses, paging stats, and Go host memory use. |
 | `--cpu-profile FILE` | Write a Go CPU profile of govax itself (for govax's developers; see `docs/PERFORMANCE.md`). |
 | `--version`, `-v` | Show the version. |
 | `--help`, `-h` | Show help. |
@@ -557,24 +558,25 @@ govax macro ./prog.mar && govax link ./prog.obj && govax run ./prog.exe
 
 ### Control keys
 
-govax gives the control keys their VMS meanings:
+govax handles control keys the VMS way:
 
-| Key | At the `VAX>` prompt | While a program or command runs |
+| Key | At the `$` prompt | While a program or command runs |
 | --- | --- | --- |
-| **Ctrl/C** | Cancels the line being typed. | Interrupts it, back to the prompt it was started from (`VAX>` or `DBG>`). A program that enabled a Ctrl/C AST gets the AST instead. |
+| **Ctrl/C** | Cancels the line being typed. | Interrupts it, back to the prompt it was started from (`$` or `DBG>`). A program that enabled a Ctrl/C AST gets the AST instead. |
 | **Ctrl/Y** | Ends govax. | Ends govax (a second Ctrl/Y exits at once if the first doesn't). A program with a Ctrl/Y AST gets it instead. In a command procedure, Ctrl/Y is DCL's: see [Ctrl/Y in procedures](#ctrly-in-procedures). |
 | **Ctrl/Z** | Echoes `*Exit*`, as DCL does. At `DBG>` it's `EXIT`. | End of file for the program's read (RMS's `RMS$_EOF`). |
 
 `SET NOCONTROL=Y` turns Ctrl/Y off. `HELP KEYS` has the details,
-including how the keys go to a subprocess that `SPAWN` is waiting for.
+including how the keys go to a subprocess that `SPAWN` is waiting for. **Ctrl/T** is not currently supported in govax.
 
 ---
 
 ## 4. Configuration
 
 govax keeps settings in a *profile*: a file in the `.govax` directory of
-your home directory, read each time govax starts. You change them from
-your host shell with `govax config`, not from the `VAX>` prompt.
+your home directory, read each time govax starts. You change configuration
+settings from your host shell with `govax config` (not from within the VMS
+ssytem at the `$` prompt).
 
 ### Setting, showing, and deleting
 
@@ -602,9 +604,10 @@ true
 $ govax config delete vax.sysgen.paging.enable
 ```
 
-Keys are lowercase. `govax config set` refuses a `vax.` key govax doesn't
-read, which usually means a misspelling, and a value the key can't take (a
-page count that isn't a number, say), and says why:
+Keys are lowercase. `govax config set` refuses a `vax.` key that govax
+doesn't recognize, which usually means a misspelling, or a value the key
+can't take (a page count that isn't a number, say). A message explains
+what the problem was with a configuration setting:
 
 ```text
 $ govax config set vax.sysgen.minwscnt=lots
@@ -613,9 +616,9 @@ $ govax config set vax.libary=~/vax/lib
 govax: invalid configuration name: vax.libary
 ```
 
-`govax config delete` removes any key, known or not. A key that got into
+`govax config delete` removes a configuration key (valid or not). A key that got into
 the profile another way, as by editing its file, is warned about as govax
-exits, and for a value it can't use govax uses the default instead.
+exits. For a value govax can't use, the default is used instead.
 
 Quote values your shell would otherwise change. In particular, zsh and
 some other shells treat `[...]` as a file name pattern:
@@ -637,11 +640,11 @@ govax --profile test config set-description "For the test suite"
 govax config remove test                           delete the "test" profile
 ```
 
-Without `--profile`, govax uses the profile named `default`.
+If you don't specify `--profile`, govax uses the profile named `default`.
 
 ### Reading the configuration from DCL
 
-The lexical function `F$CONFIG`, which is govax's own, reads a key from a
+The lexical function `F$CONFIG`, which is a govax-only feature, reads a key from a
 DCL procedure:
 
 ```text
@@ -702,7 +705,7 @@ read-only.
 | Key | Meaning | Default |
 | --- | --- | --- |
 | `vax.startup.procedure` | A DCL procedure to run after STARTUP.COM each time govax starts: a volume file (`DUA1:[WORK]LOGIN.COM`) or a host file. If it doesn't exist, nothing happens. | none |
-| `vax.console.prompt` | The prompt. `SET PROMPT` changes it and saves it here. | `VAX> ` |
+| `vax.console.prompt` | The prompt. `SET PROMPT` changes it and saves it here. | `$ ` |
 | `vax.console.lines` | The screen height `TYPE/PAGE` uses when it can't ask the terminal. | 24 |
 | `vax.disassemble.symbolic` | Whether the debugger shows instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as `LIB$GET_USERS_LANGUAGE` returns it when `SYS$LANGUAGE` isn't defined. | the host's locale |
@@ -872,7 +875,7 @@ directory when `vax.default.volume.file` is set, and otherwise SYSTEM's
 home, `SYS$SYSROOT:[SYSMGR]` on the system volume. So a bare `HELLO.MAR`
 is a volume file, even when the file you mean is in the host directory
 you started govax in. Give a host file a `/` (`"./hello.mar"`) or
-`/HOST` (`"hello.mar"/HOST`), at the `VAX>` prompt and on the host
+`/HOST` (`"hello.mar"/HOST`), at the `$` prompt and on the host
 command line alike: `govax macro ./hello.mar`, not `govax macro
 hello.mar`. Only when govax runs with no system volume
 (`--system-file none`) and no work volume is the default directory the
@@ -888,11 +891,11 @@ ANALYZE's report) is named for its input, with the output's own type, and
 goes in your **default directory**, not beside the input, as on VMS:
 
 ```text
-VAX> SET DEFAULT DUA1:[WORK]
-VAX> MACRO [SRC]HELLO                ! writes DUA1:[WORK]HELLO.OBJ
-VAX> MACRO [SRC]HELLO/OBJECT=OTHER   ! DUA1:[WORK]OTHER.OBJ
-VAX> MACRO [SRC]HELLO/OBJECT=[SRC]   ! DUA1:[SRC]HELLO.OBJ
-VAX> LINK HELLO                      ! DUA1:[WORK]HELLO.EXE
+$ SET DEFAULT DUA1:[WORK]
+$ MACRO [SRC]HELLO                ! writes DUA1:[WORK]HELLO.OBJ
+$ MACRO [SRC]HELLO/OBJECT=OTHER   ! DUA1:[WORK]OTHER.OBJ
+$ MACRO [SRC]HELLO/OBJECT=[SRC]   ! DUA1:[SRC]HELLO.OBJ
+$ LINK HELLO                      ! DUA1:[WORK]HELLO.EXE
 ```
 
 Only the input's name and type carry over (RMS's "output file parse"). A
@@ -925,7 +928,7 @@ privilege for access to objects as the system. That covers
 - `SPAWN/HOST`, which runs a host program;
 - the container file of `INITIALIZE/CONTAINER` and `MOUNT`, beside the
   privileges they already need;
-- `SAVE/ROM`, `SAVE/NVRAM`, `LOAD`, `ASM`, and the debugger's log.
+- `ASM`, and the debugger's log.
 
 Without `SYSPRV` a file is refused as a volume file's protection refuses
 it, with `$STATUS` set the same way; the other commands say
@@ -964,13 +967,13 @@ make one with `INITIALIZE/CONTAINER`, attach it to a device with `MOUNT`,
 and detach it with `DISMOUNT`:
 
 ```text
-VAX> INITIALIZE/CONTAINER "project.dsk" /DEVICE=RD54 PROJECT
-VAX> MOUNT DUA1: "project.dsk"
+$ INITIALIZE/CONTAINER "project.dsk" /DEVICE=RD54 PROJECT
+$ MOUNT DUA1: "project.dsk"
 %MOUNT-I-MOUNTED, PROJECT mounted on _DUA1:
-VAX> CREATE/DIRECTORY DUA1:[SRC]
-VAX> SET DEFAULT DUA1:[SRC]
-VAX> ...
-VAX> DISMOUNT DUA1:
+$ CREATE/DIRECTORY DUA1:[SRC]
+$ SET DEFAULT DUA1:[SRC]
+$ ...
+$ DISMOUNT DUA1:
 ```
 
 `MOUNT` defines `DISK$label` in the system table, as VMS does, so the
@@ -1116,10 +1119,10 @@ the highest version unless you give one. `SET DEFAULT` sets the default
 device and directory, which fill in any part of a name you leave out:
 
 ```text
-VAX> SET DEFAULT DUA1:[WORK]
-VAX> SET DEFAULT [.SRC]           ! DUA1:[WORK.SRC]
-VAX> SET DEFAULT [-]              ! back up to DUA1:[WORK]
-VAX> SHOW DEFAULT
+$ SET DEFAULT DUA1:[WORK]
+$ SET DEFAULT [.SRC]           ! DUA1:[WORK.SRC]
+$ SET DEFAULT [-]              ! back up to DUA1:[WORK]
+$ SHOW DEFAULT
   DUA1:[WORK]
 ```
 
@@ -1162,10 +1165,10 @@ PROCESS/PRIVILEGES` does that, and shows what someone without them would
 be refused (SYSTEM's UIC still puts it in the SYSTEM category):
 
 ```text
-VAX> SET DEFAULT DUA1:[PROJECT]
-VAX> SET SECURITY/OWNER=[200,1]/PROTECTION=(S:RWED,O:RWED,G:R,W) NOTES.TXT
-VAX> SET SECURITY/ACL=(IDENTIFIER=[300,1],ACCESS=READ+WRITE) NOTES.TXT
-VAX> DIRECTORY/SECURITY
+$ SET DEFAULT DUA1:[PROJECT]
+$ SET SECURITY/OWNER=[200,1]/PROTECTION=(S:RWED,O:RWED,G:R,W) NOTES.TXT
+$ SET SECURITY/ACL=(IDENTIFIER=[300,1],ACCESS=READ+WRITE) NOTES.TXT
+$ DIRECTORY/SECURITY
 
 Directory DUA1:[PROJECT]
 
@@ -1173,20 +1176,20 @@ NOTES.TXT;1          [200,1]                          (RWED,RWED,R,)
           (IDENTIFIER=[300,1],ACCESS=READ+WRITE)
 
 Total of 1 file.
-VAX> SHOW SECURITY NOTES.TXT
+$ SHOW SECURITY NOTES.TXT
 
 DUA1:[PROJECT]NOTES.TXT;1 object of class FILE
      Owner: [200,1]
      Protection: (System: RWED, Owner: RWED, Group: R, World)
      Access Control List:
           (IDENTIFIER=[300,1],ACCESS=READ+WRITE)
-VAX> SET SECURITY/PROTECTION=(S) NOTES.TXT
-VAX> SET PROCESS/PRIVILEGES=(NOREADALL,NOGRPPRV,NOSYSPRV,NOBYPASS)
-VAX> TYPE NOTES.TXT
+$ SET SECURITY/PROTECTION=(S) NOTES.TXT
+$ SET PROCESS/PRIVILEGES=(NOREADALL,NOGRPPRV,NOSYSPRV,NOBYPASS)
+$ TYPE NOTES.TXT
 %TYPE-W-OPENIN, error opening DUA1:[PROJECT]NOTES.TXT;1 as input
 -RMS-E-PRV, insufficient privilege or file protection violation
-VAX> SET PROCESS/PRIVILEGES=(READALL,GRPPRV,SYSPRV,BYPASS)
-VAX> TYPE NOTES.TXT
+$ SET PROCESS/PRIVILEGES=(READALL,GRPPRV,SYSPRV,BYPASS)
+$ TYPE NOTES.TXT
 These are the notes.
 ```
 
@@ -1336,11 +1339,11 @@ Without it, each name follows the rules of
 so a quoted path with a `/` in it is a host file too:
 
 ```text
-VAX> COPY "prog.mar"/HOST DUA1:[WORK]       ! host to volume, same name
-VAX> COPY "prog.mar"/HOST *                 ! the same, into the default directory
-VAX> COPY PROG.LIS "prog.lis"/HOST          ! volume to host
-VAX> COPY PROG.LIS "./prog.lis"             ! the same: the "/" makes it a host path
-VAX> COPY *.MAR [BACKUP]*.SAV               ! volume to volume, wildcards
+$ COPY "prog.mar"/HOST DUA1:[WORK]       ! host to volume, same name
+$ COPY "prog.mar"/HOST *                 ! the same, into the default directory
+$ COPY PROG.LIS "prog.lis"/HOST          ! volume to host
+$ COPY PROG.LIS "./prog.lis"             ! the same: the "/" makes it a host path
+$ COPY *.MAR [BACKUP]*.SAV               ! volume to volume, wildcards
 ```
 
 How the contents are copied:
@@ -1357,7 +1360,7 @@ How the contents are copied:
   location to another always keeps the file's record format.
 
 ```text
-VAX> COPY/BINARY "fromvax.exe"/HOST DUA1:[WORK]PROG.EXE
+$ COPY/BINARY "fromvax.exe"/HOST DUA1:[WORK]PROG.EXE
 ```
 
 To move a whole directory tree, with each file's record format, dates,
@@ -1375,15 +1378,15 @@ and TERMINAL attributes. File names are translated through them, by the
 console's commands and by RMS in a running program:
 
 ```text
-VAX> DEFINE SRC DUA1:[WORK.SRC]
-VAX> MACRO SRC:PROG
-VAX> DEFINE/TRANSLATION=CONCEALED PROJ DUA1:
-VAX> DIRECTORY PROJ:[PROJECT.SRC]
+$ DEFINE SRC DUA1:[WORK.SRC]
+$ MACRO SRC:PROG
+$ DEFINE/TRANSLATION=CONCEALED PROJ DUA1:
+$ DIRECTORY PROJ:[PROJECT.SRC]
 
 Directory PROJ:[PROJECT.SRC]
 ...
-VAX> DEFINE LIBS DUA1:[LIB1],DUA1:[LIB2]      ! a search list
-VAX> TYPE LIBS:HELLO.MAR                      ! the first one that has it
+$ DEFINE LIBS DUA1:[LIB1],DUA1:[LIB2]      ! a search list
+$ TYPE LIBS:HELLO.MAR                      ! the first one that has it
 ```
 
 A *rooted* logical name is one whose equivalence ends its directory in a
@@ -1393,21 +1396,21 @@ its subdirectories look like top-level directories, the root itself is
 is, the name is what every command and program shows:
 
 ```text
-VAX> DEFINE/TRANSLATION=CONCEALED PROJ DUA1:[PROJECT.]
-VAX> DIRECTORY PROJ:[SRC]                     ! really DUA1:[PROJECT.SRC]
+$ DEFINE/TRANSLATION=CONCEALED PROJ DUA1:[PROJECT.]
+$ DIRECTORY PROJ:[SRC]                     ! really DUA1:[PROJECT.SRC]
 
 Directory PROJ:[SRC]
 
 HELLO.MAR;1
 
 Total of 1 file.
-VAX> SET DEFAULT PROJ:[SRC]
-VAX> SET DEFAULT [-]
-VAX> SHOW DEFAULT
+$ SET DEFAULT PROJ:[SRC]
+$ SET DEFAULT [-]
+$ SHOW DEFAULT
   PROJ:[000000]
-VAX> SET DEFAULT [-]
+$ SET DEFAULT [-]
 %RMS-F-DIR, error in directory name
-VAX> WRITE SYS$OUTPUT F$PARSE("PROJ:[SRC]HELLO.MAR",,,,"NO_CONCEAL")
+$ WRITE SYS$OUTPUT F$PARSE("PROJ:[SRC]HELLO.MAR",,,,"NO_CONCEAL")
 DUA1:[PROJECT.][SRC]HELLO.MAR;
 ```
 
@@ -1465,7 +1468,7 @@ sparse host file, taking only the space its files use.
 
 | Directory | Logical name | Files |
 | --- | --- | --- |
-| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `DEFAULT.ROM`, the console ROM; `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)); `PAGEFILE.SYS`, the page file, with paging on |
+| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)); `PAGEFILE.SYS`, the page file, with paging on |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `ADDUSER.COM`; `CONSOLE.DCL` and `DEBUG.DCL`, the console's and the debugger's command grammars |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, DCL's, the debugger's, and AUTHORIZE's help libraries; their help files in `[.SOURCES]` (the debugger's `DEBUG.HLP` in `[.SOURCES.DEBUG]`, AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`); in `[.EXAMPLES.FCALC]`, fcalc's Fortran 90 sources and `BUILDFCALC.COM` |
 | `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library; `FORSYSDEF.TLB`, FORTRAN's definition modules; `FTNRTL.EXE`, the FORTRAN run-time library |
@@ -1487,7 +1490,7 @@ Every program-development command reads these files through the names,
 ahead of the copies built into govax: `MACRO` the macro library in
 `SYS$LIBRARY`, `FORTRAN` its `FORSYSDEF.TLB`, `LINK` and `RUN` the
 `FTNRTL.EXE` in `SYS$SHARE`, the console and the debugger their grammars,
-HELP and the debugger's HELP their help libraries in `SYS$HELP`, and STARTUP.COM the kernel and ROM. So what you change
+HELP and the debugger's HELP their help libraries in `SYS$HELP`, and STARTUP.COM the kernel. So what you change
 on the volume is what govax uses.
 
 #### STARTUP.COM and SYSTARTUP_VMS.COM
@@ -1507,7 +1510,7 @@ queues](#67-batch-queues)). Yours might add:
 $! SYS$MANAGER:SYSTARTUP_VMS.COM
 $ DEFINE/SYSTEM WORK$DISK DUA1:
 $ DEFINE/SYSTEM/EXECUTIVE_MODE SYS$SHARE DUA1:[MYLIB],SYS$SYSDEVICE:[SYSTEM.SYSLIB]
-$ SET PROMPT="MYVAX> "
+$ SET PROMPT="VAX> "
 $ EXIT
 ```
 
@@ -1530,8 +1533,8 @@ change, add to, or delete them. The page file is (S:RWED,O:RWED,G,W):
 nobody else may read it.
 
 ```text
-$ DELETE SYS$SYSTEM:DEFAULT.ROM;*
-%DELETE-W-FILNOTDEL, error deleting SYS$SYSROOT:[SYSEXE]DEFAULT.ROM;1
+$ DELETE SYS$SYSTEM:FCALC.EXE;*
+%DELETE-W-FILNOTDEL, error deleting SYS$SYSROOT:[SYSEXE]FCALC.EXE;1
 -RMS-E-PRV, insufficient privilege or file protection violation
 ```
 
@@ -1579,9 +1582,9 @@ A start with nothing to bring up to date writes nothing.
 library, with a procedure to rebuild each:
 
 ```text
-VAX> @SYS$SOURCES:BUILDFTN
+$ @SYS$SOURCES:BUILDFTN
 FTNRTL.EXE built and installed in SYS$SHARE
-VAX> @SYS$SOURCES:BUILDSTARLET
+$ @SYS$SOURCES:BUILDSTARLET
 STARLET.MLB built and installed in SYS$LIBRARY
 ```
 
@@ -1637,7 +1640,7 @@ or device for one run, and the `vax.default.system.*` keys for every run
 
 ## 6. DCL command reference
 
-This section describes every command the `VAX>` prompt accepts, grouped
+This section describes every command the `$` prompt accepts, grouped
 by purpose. For each, it gives the syntax and the qualifiers you're
 likely to use; `HELP command` at the prompt has the complete list.
 
@@ -1679,7 +1682,7 @@ is the default directory), and files found in the directory just
 listed go under the same heading and total:
 
 ```text
-VAX> DIRECTORY/SIZE DUA1:[WORK.DUNGEON]*.EXE,*.DAT
+$ DIRECTORY/SIZE DUA1:[WORK.DUNGEON]*.EXE,*.DAT
 
 Directory DUA1:[WORK.DUNGEON]
 
@@ -1692,7 +1695,7 @@ Total of 4 files, 907 blocks.
 ```
 
 ```text
-VAX> DIRECTORY/SIZE/DATE
+$ DIRECTORY/SIZE/DATE
 
 Directory DUA1:[HELLO]
 
@@ -1809,7 +1812,7 @@ the output one run of blocks, marked contiguous, failing at its open as on a
 full volume when no free run is long enough. An indexed file
 whose prolog RMS can't read isn't copied (`%COPY-E-OPENIN`, with RMS's
 status). As VMS's COPY does, it says nothing of a file copied unless
-`/LOG` is given; `/VERBOSE` (govax's own) also shows each, and `/QUIET`
+`/LOG` is given; `/VERBOSE` also shows each, and `/QUIET`
 none. A copy of a volume file is given its input's blocks as it's made, as
 VMS's COPY makes it, so on a volume without room for them the copy fails at
 once and leaves nothing:
@@ -1824,8 +1827,8 @@ A volume that fills while some other output is written is
 `%COPY-E-WRITEERR` naming the output, then `-RMS-F-FUL`; what was written so
 far stays. A copy that works leaves `$STATUS` `%X00000001`, as VMS's does.
 
-`/RECORD_FORMAT` is govax's own, with the three qualifiers that go with it,
-named as in FDL's RECORD section. A Files-11 file's header says how its bytes
+`/RECORD_FORMAT` is unqiue to govax with the three qualifiers that go with it,
+named the same as in FDL's RECORD section. A Files-11 file's header says how its bytes
 make records; a host file says nothing, so a copy from the host can be told what
 file to make. Without `/BINARY` the host file is read as lines, each a record. With
 `/BINARY` it is read as bytes.
@@ -1844,8 +1847,8 @@ file to make. Without `/BINARY` the host file is read as lines, each a record. W
 line feed before the line and a carriage return after), and `NONE` with `/BINARY`.
 
 ```text
-VAX> COPY "table"/HOST TABLE.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80
-VAX> COPY "report.txt"/HOST REPORT.LIS/RECORD_FORMAT=VFC
+$ COPY "table"/HOST TABLE.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80
+$ COPY "report.txt"/HOST REPORT.LIS/RECORD_FORMAT=VFC
 ```
 
 #### CREATE
@@ -1982,7 +1985,7 @@ there is none). Neither may have wildcards. Either may be a host file or a
 volume file, of any record format: records are compared, not formats.
 
 ```text
-VAX> DIFFERENCES "foo.txt" "foo.tst"
+$ DIFFERENCES "foo.txt" "foo.tst"
 ************
 File foo.txt
     3   line 3
@@ -2012,7 +2015,7 @@ in any combination; `/SLP` instead writes an edit script for VMS's SLP editor
 that turns the first file into the second:
 
 ```text
-VAX> DIFFERENCES/SLP/OUTPUT=SYS$OUTPUT "foo.txt" "foo.tst"
+$ DIFFERENCES/SLP/OUTPUT=SYS$OUTPUT "foo.txt" "foo.tst"
 -    2
 extra cat
 extra dog
@@ -2023,7 +2026,7 @@ extra dog
 TRAILING_SPACES)` leaves things out of the comparison, and `EDITED`, `EXACT`, or
 `PRETTY` says how the listing shows the records; `/COMMENT_DELIMITER` names the
 comment characters, or takes the file type's (`!` for `.COM`, `;` for `.MAR`,
-column 1's C and D for `.FOR`, and so on; `.F90`'s `!` is govax's own).
+column 1's C and D for `.FOR`, and so on; `.F90`'s `!` is a feature unique to govax.
 
 The listing goes to SYS$OUTPUT, or with `/OUTPUT[=file]` to a file (`name.DIF`
 by default); at a terminal it is the terminal's width whatever `/WIDTH` says,
@@ -2065,16 +2068,16 @@ script, then the input updated by it, then the comparison of the result
 with the revision.
 
 ```text
-VAX> DIFFERENCES/SLP MEMO.TXT MEMO2.TXT
-VAX> TYPE MEMO.DIF
+$ DIFFERENCES/SLP MEMO.TXT MEMO2.TXT
+$ TYPE MEMO.DIF
 -    2,    4
 The meeting is on Thursday, at ten.
 Please bring the minutes.
 We will discuss the budget.
 And the new building.
 /
-VAX> EDIT/SUM/LISTING MEMO.TXT/UPDATE=MEMO.DIF
-VAX> TYPE MEMO.LIS
+$ EDIT/SUM/LISTING MEMO.TXT/UPDATE=MEMO.DIF
+$ TYPE MEMO.LIS
                                                             25-NOV-2026 22:45:00    VAX-11 SUMSLP V01.00                Page    1
                                                             25-NOV-2026 22:45:00    DUA1:[WORK]MEMO.TXT;1
 
@@ -2085,7 +2088,7 @@ VAX> TYPE MEMO.LIS
                      .4 And the new building.
 -3                    5 Regards,
                       6 Pat
-VAX> DIFFERENCES MEMO.TXT MEMO2.TXT
+$ DIFFERENCES MEMO.TXT MEMO2.TXT
 Number of difference sections found: 0
 Number of difference records found: 0
 
@@ -2260,8 +2263,8 @@ of each file unless the specifier names one, and with `[dir...]` into
 each subdirectory:
 
 ```text
-VAX> SET DEFAULT [WORK]
-VAX> BACKUP/LOG [.PROJ...]*.* PROJ.BCK/SAVE_SET
+$ SET DEFAULT [WORK]
+$ BACKUP/LOG [.PROJ...]*.* PROJ.BCK/SAVE_SET
 %BACKUP-S-COPIED, copied DUA1:[WORK.PROJ]DOC.DIR;1
 %BACKUP-S-COPIED, copied DUA1:[WORK.PROJ.DOC]README.TXT;1
 %BACKUP-S-COPIED, copied DUA1:[WORK.PROJ]NOTES.TXT;2
@@ -2273,7 +2276,7 @@ it also has 8192-byte blocks and a CRC in each block, and `;0` saves
 only each file's newest version:
 
 ```text
-VAX> BACKUP/LOG [.PROJ...]*.TXT;0 "./proj.bck"/SAVE_SET/CRC/BLOCK_SIZE=8192
+$ BACKUP/LOG [.PROJ...]*.TXT;0 "./proj.bck"/SAVE_SET/CRC/BLOCK_SIZE=8192
 ```
 
 **Listing.** `/LIST` shows the save set's summary and its files, each
@@ -2282,7 +2285,7 @@ dates, owner, protection, and record attributes, as DIRECTORY/FULL does.
 `/LIST=file` writes the listing to a file.
 
 ```text
-VAX> BACKUP/LIST PROJ.BCK/SAVE_SET
+$ BACKUP/LIST PROJ.BCK/SAVE_SET
 Listing of save set(s)
 
 Save set:          PROJ.BCK
@@ -2317,7 +2320,7 @@ that one directory. Under `[dir...]` a file keeps its whole directory
 names a tree, in which case the part its `...` matched is kept:
 
 ```text
-VAX> BACKUP/LOG PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] [RESTORED...]
+$ BACKUP/LOG PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] [RESTORED...]
 %BACKUP-S-CREDIR, created directory DUA1:[RESTORED.DOC]
 %BACKUP-S-CREATED, created DUA1:[RESTORED.DOC]README.TXT;1
 %BACKUP-S-CREATED, created DUA1:[RESTORED]NOTES.TXT;2
@@ -2334,11 +2337,11 @@ specifier has `/NEW_VERSION` (restore it as the next version),
 restore it again):
 
 ```text
-VAX> BACKUP PROJ.BCK/SAVE_SET/SELECT=[...]NOTES.TXT;1 [*...]
+$ BACKUP PROJ.BCK/SAVE_SET/SELECT=[...]NOTES.TXT;1 [*...]
 %BACKUP-E-OPENOUT, error opening DUA1:[WORK.PROJ]NOTES.TXT;1 as output
 -RMS-E-FEX, file already exists, not superseded
 %BACKUP-W-NOFILES, no files selected from DUA1:[WORK]PROJ.BCK;
-VAX> BACKUP PROJ.BCK/SAVE_SET/SELECT=[...]NOTES.TXT;1 [*...]/NEW_VERSION/LOG
+$ BACKUP PROJ.BCK/SAVE_SET/SELECT=[...]NOTES.TXT;1 [*...]/NEW_VERSION/LOG
 %BACKUP-S-CREATED, created DUA1:[WORK.PROJ]NOTES.TXT;3
 ```
 
@@ -2347,7 +2350,7 @@ tree); its files are written as COPY writes them to the host, with
 their versions in their names:
 
 ```text
-VAX> BACKUP PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] "out/..."/LOG
+$ BACKUP PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] "out/..."/LOG
 %BACKUP-S-CREDIR, created directory out/DOC
 %BACKUP-S-CREATED, created out/DOC/README.TXT;1
 %BACKUP-S-CREATED, created out/NOTES.TXT;2
@@ -2361,7 +2364,7 @@ compared too). After `out/DOC/README.TXT;1` was deleted and a line added
 to `out/NOTES.TXT;2`:
 
 ```text
-VAX> BACKUP/COMPARE PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] "out/..."
+$ BACKUP/COMPARE PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] "out/..."
 %BACKUP-E-OPENIN, error opening out/DOC/README.TXT;1 as input
 -RMS-E-FNF, file not found
 %BACKUP-E-VERIFYERR, verification error for block 1 of out/NOTES.TXT;2
@@ -2440,8 +2443,8 @@ refused. SHOW DEFAULT says so when the default
 directory doesn't exist:
 
 ```text
-VAX> SET DEFAULT DUA1:[NOSUCH]
-VAX> SHOW DEFAULT
+$ SET DEFAULT DUA1:[NOSUCH]
+$ SHOW DEFAULT
   DUA1:[NOSUCH]
 %DCL-I-INVDEF, DUA1:[NOSUCH] does not exist
 ```
@@ -2451,7 +2454,7 @@ one. A host path is refused, and a host file is named by its own path
 (`"./prog.mar"`) or with `/HOST` instead:
 
 ```text
-VAX> SET DEFAULT "/Users/me/src"
+$ SET DEFAULT "/Users/me/src"
 %VAX-E-HOSTDEF, /Users/me/src is a host directory; the default must be on a mounted volume (name host files with a path such as "./name", or /HOST)
 ```
 
@@ -2461,7 +2464,7 @@ are host files in the directory govax was started in, and SHOW DEFAULT
 says so:
 
 ```text
-VAX> SHOW DEFAULT
+$ SHOW DEFAULT
   No default volume: names without a device or
   directory are host files in /Users/me/project
 ```
@@ -2514,7 +2517,7 @@ and detaches it; it refuses a volume with files open (a process still
 using them, say), and the system volume:
 
 ```text
-VAX> DISMOUNT DUA0:
+$ DISMOUNT DUA0:
 %DISM-W-CANNOTDMT, DUA0: cannot be dismounted
 %DISM-W-SYSDISK, device is the system volume
 ```
@@ -2565,9 +2568,9 @@ passes over a table you may not read with `%SYSTEM-W-IVLOGTAB`.
 `SHOW LOGICAL` follows a name through each level of translation:
 
 ```text
-VAX> DEFINE MYDISK WORK4
-VAX> DEFINE/SYSTEM WORK4 $255$DUA17:
-VAX> SHOW LOGICAL MYDISK
+$ DEFINE MYDISK WORK4
+$ DEFINE/SYSTEM WORK4 $255$DUA17:
+$ SHOW LOGICAL MYDISK
    "MYDISK" = "WORK4" (LNM$PROCESS_TABLE)
 1  "WORK4" = "$255$DUA17:" (LNM$SYSTEM_TABLE)
 ```
@@ -2584,10 +2587,10 @@ DELETE/SYMBOL [/LOCAL|/GLOBAL] [/ALL] [name]
 DCL symbols hold integers and strings; section 7 describes them.
 
 ```text
-VAX> SD :== SET DEFAULT
-VAX> FO*RTH :== $DUA1:[TOOLS]FORTH.EXE
-VAX> N = 42
-VAX> SHOW SYMBOL *
+$ SD :== SET DEFAULT
+$ FO*RTH :== $DUA1:[TOOLS]FORTH.EXE
+$ N = 42
+$ SHOW SYMBOL *
   N = 42   Hex = 0000002A  Octal = 00000000052
   $SEVERITY == "1"
   $STATUS == "%X00030001"
@@ -2681,8 +2684,8 @@ the image, which reads the rest of the line with `LIB$GET_FOREIGN`. `MCR`
 does the same without a symbol.
 
 ```text
-VAX> ECHO :== $DUA1:[TOOLS]ECHO.EXE
-VAX> ECHO one   two "Three"
+$ ECHO :== $DUA1:[TOOLS]ECHO.EXE
+$ ECHO one   two "Three"
 ONE TWO "Three"
 ```
 
@@ -2705,9 +2708,9 @@ transcript. With a line, fcalc runs it and ends; without one, it reads lines
 at its prompt until EXIT or end of file.
 
 ```text
-VAX> FCALC 2^10 + 1
+$ FCALC 2^10 + 1
 1025
-VAX> FCALC
+$ FCALC
 fcalc> f(x) = x^3 - 2*x - 5
 f(x) = x^3 - 2*x - 5
 fcalc> solve f(x) for x from 2
@@ -2715,7 +2718,7 @@ x = 2.09455148154
 fcalc> integrate exp(-x^2) for x from 0 to 3
 0.88620734826
 fcalc> exit
-VAX>
+$
 ```
 
 `HELP FCALC` describes it, a topic for each function group and command, and
@@ -2751,14 +2754,14 @@ passed to it.
 `SPAWN`'s status is the subprocess's final status.
 
 ```text
-VAX> SPAWN DIRECTORY/SIZE
+$ SPAWN DIRECTORY/SIZE
 %DCL-S-SPAWNED, process SYSTEM_1 spawned
 %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
 
 Directory DUA1:[HELLO]
 ...
 %DCL-S-RETURNED, control returned to process SYSTEM
-VAX> SPAWN/NOWAIT @NIGHTLY
+$ SPAWN/NOWAIT @NIGHTLY
 ```
 
 A `/NOWAIT` subprocess runs alongside you: between your commands, while
@@ -2767,7 +2770,7 @@ line you're typing. Commands that work on the machine itself (`DEBUG`,
 `INITIALIZE/MEMORY`, `INITIALIZE/VAX`, `SAVE`, `LOAD`, ...) aren't available in a
 subprocess (`%VAX-E-NOTSUBPROC`).
 
-`SPAWN/HOST`, govax's own, runs the command as a program on the host with
+`SPAWN/HOST` is a feature unqiue to govax. It runs the command as a program on the host with
 exec, and makes no subprocess. The command is split at blanks, quotes
 keeping a word together, with no shell: write `SPAWN/HOST sh -c "ls | wc -l"`
 for a shell's features, and quote a first word starting with `/`, or DCL
@@ -2953,22 +2956,22 @@ stopped that way before `DELETE/QUEUE`.
 #### Submitting a job
 
 ```text
-VAX> START/QUEUE/MANAGER
-VAX> INITIALIZE/QUEUE/BATCH/JOB_LIMIT=2/START SYS$BATCH
-VAX> SUBMIT/PARAMETERS=(ALPHA,"two words") BUILD
+$ START/QUEUE/MANAGER
+$ INITIALIZE/QUEUE/BATCH/JOB_LIMIT=2/START SYS$BATCH
+$ SUBMIT/PARAMETERS=(ALPHA,"two words") BUILD
 Job BUILD (queue SYS$BATCH, entry 1) started on SYS$BATCH
-VAX> SUBMIT/AFTER=TOMORROW/HOLD/NAME=NIGHTLY BUILD
+$ SUBMIT/AFTER=TOMORROW/HOLD/NAME=NIGHTLY BUILD
 Job NIGHTLY (queue SYS$BATCH, entry 2) holding
-VAX> SHOW QUEUE SYS$BATCH
+$ SHOW QUEUE SYS$BATCH
 Batch queue SYS$BATCH, idle, on GOVAX::
 
   Entry  Jobname         Username             Status
   -----  -------         --------             ------
       2  NIGHTLY         SYSTEM               Holding
-VAX> SYNCHRONIZE/ENTRY=1
-VAX> SHOW SYMBOL $STATUS
+$ SYNCHRONIZE/ENTRY=1
+$ SHOW SYMBOL $STATUS
   $STATUS == "%X10010001"
-VAX> TYPE SYS$LOGIN:BUILD.LOG
+$ TYPE SYS$LOGIN:BUILD.LOG
 Building ALPHA and two words
   P2 = "two words"
 Mode: BATCH
@@ -3023,7 +3026,7 @@ A job still running when you end govax can't go on, since its process
 goes with the session. govax asks first, at a terminal:
 
 ```text
-VAX> EXIT
+$ LOGOUT
 %VAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
 End them and exit? (Y or N) [N]: Y
 %VAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0
@@ -3061,7 +3064,7 @@ queue's profile ([SET SECURITY](#set-security-set-acl-set-file-and-set-protectio
 For example, a queue only group 200 may use:
 
 ```text
-VAX> INITIALIZE/QUEUE/BATCH/OWNER_UIC=[200,0]/PROTECTION=(S:M,O:M,G:S,W)/START GROUP200_BATCH
+$ INITIALIZE/QUEUE/BATCH/OWNER_UIC=[200,0]/PROTECTION=(S:M,O:M,G:S,W)/START GROUP200_BATCH
 ```
 
 and a user of another group then gets
@@ -3084,7 +3087,7 @@ These are described in [section 7](#7-command-procedures-and-the-dcl-language).
 | Command | Purpose |
 | --- | --- |
 | `@file [p1 ... p8]` | Run a command procedure. |
-| `EXIT [status]` | End the procedure (at the prompt, end govax). |
+| `EXIT [status]` | End the procedure (or at the console prompt, end govax). |
 | `IF expr THEN command`, `IF`/`THEN`/`ELSE`/`ENDIF` | Conditional commands and blocks. |
 | `GOTO label` | Jump to a label. |
 | `GOSUB label`, `RETURN [status]` | Call a subroutine in the same procedure. |
@@ -3114,7 +3117,7 @@ These are described in [section 7](#7-command-procedures-and-the-dcl-language).
 | `SHOW TIME`, `SHOW DAYTIME` | The system's date and time, to the second. |
 | `SHOW RADIX` | The console's numeric radix. |
 | `SHOW DEBUG` | The debugging switches. |
-| `HELP [topic ...]` | The help text: govax's own, or with `/LIBRARY=` a help library's, as VMS's HELP shows it (`/[NO]PROMPT`, `/[NO]INSTRUCTIONS`, `/[NO]LIBLIST`, `/[NO]LIBRARY`, `/[NO]USERLIBRARY`, `/[NO]OUTPUT`, `/[NO]PAGE`). |
+| `HELP [topic ...]` | The built-in help text, or with `/LIBRARY=` a help library's, as VMS's HELP shows it (`/[NO]PROMPT`, `/[NO]INSTRUCTIONS`, `/[NO]LIBLIST`, `/[NO]LIBRARY`, `/[NO]USERLIBRARY`, `/[NO]OUTPUT`, `/[NO]PAGE`). |
 
 ### 6.10 The machine and the console
 
@@ -3126,8 +3129,6 @@ change how the machine is set up.
 | --- | --- |
 | `INITIALIZE/VAX pages` | Set physical memory to `pages` 512-byte pages, clearing the machine. The count is in the console's radix, hexadecimal by default: write `^D16384` for decimal. |
 | `INITIALIZE/MEMORY [/P0=n] [/P1=n] [/S0=n] [/KSP=n] [/ESP=n] [/SSP=n] [/ISP=n] [/[NO]PAGING]` | Build page tables for the address regions, and turn memory management on (section 13). |
-| `SAVE file`, `LOAD file` | Save and restore memory and registers. |
-| `SAVE/ROM`, `LOAD/ROM`, `INIT/NVRAM`, `SAVE/NVRAM`, `LOAD/NVRAM` | The console ROM and NVRAM areas. |
 | `DEBUG` | Start the debugger on the machine as it is (section 12). |
 | `SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n]` | Change your process's working set values. |
 | `SET QUANTUM n` | Instructions between clock ticks in instruction-count mode. |
@@ -3137,7 +3138,7 @@ change how the machine is set up.
 | `PRINT item[,...]` | Print quoted text and machine expressions, numbers in the console's radix (`PRINT "Base: ", 200+10`). A name is a DCL symbol's value first, if it's an integer or a string holding a number (`COUNT = 5`, then `PRINT COUNT+1`), then the machine's symbol. For DCL string values use `WRITE SYS$OUTPUT`. |
 | `TIME command` | Run a command and say how long it took. |
 
-`ROM` is reserved and not implemented. The console's string pool is the
+The console's string pool is the
 debugger's to show (`SHOW STRING_POOL`) and empty (`CANCEL STRINGS`).
 
 ---
@@ -3175,7 +3176,7 @@ given are `""`). Unquoted parameters are made uppercase; quotes keep
 blanks and case, and `""` passes an empty one:
 
 ```text
-VAX> @SETUP "Test Run" fast
+$ @SETUP "Test Run" fast
 ```
 
 gives `P1` the value `Test Run` and `P2` the value `FAST`.
@@ -3556,7 +3557,7 @@ while unique (`F$LEN` is `F$LENGTH`).
 | `F$PRIVILEGE(privs)`, `F$SETPRV(privs)` | test, and set, privileges |
 | `F$IDENTIFIER(id, type)` | converts an identifier's name and value |
 | `F$VERIFY([proc] [,image])` | the verification settings, and sets them |
-| `F$CONFIG(key [,op])` | govax's own: a configuration key (section 4) |
+| `F$CONFIG(key [,op])` | a govax configuration key (section 4) |
 
 **Files, devices, names, messages, and time**
 
@@ -3600,9 +3601,9 @@ $ WRITE SYS$OUTPUT "Hex: ", F$FAO("!XL", 255), "  Upcase: ", F$EDIT("  mixed   C
 ```
 
 ```text
-VAX> @LEX
+$ @LEX
 Process:  SYSTEM  PID 00000301
-Node:     GOVAX running V7.3
+Node:     GOVAX running V7.1
 Today is  Tuesday, 20-OCT-2026
  1. red (3 letters)
  2. green (5 letters)
@@ -3685,13 +3686,13 @@ $ EXIT $STATUS
 ```
 
 ```text
-VAX> @BUILD HELLO
+$ @BUILD HELLO
 Building DUA1:[HELLO]HELLO.MAR;1
 Hello, world!
 HELLO exited with status %X00000001
-VAX> @BUILD NOSUCH
+$ @BUILD NOSUCH
 No source file for NOSUCH
-VAX> TYPE BUILD.LOG
+$ TYPE BUILD.LOG
 20-OCT-2026 09:57:39.58 built FACT
 20-OCT-2026 09:57:40.15 built HELLO
 ```
@@ -3701,8 +3702,8 @@ that the false `IF` block's lines are skipped, and the `GOSUB`'s lines
 appear where they run:
 
 ```text
-VAX> SET VERIFY
-VAX> @BUILD HELLO
+$ SET VERIFY
+$ @BUILD HELLO
 ...
 $ IF SOURCE .EQS. ""
 $ ENDIF
@@ -3729,20 +3730,21 @@ $ EXIT
 
 ### Differences from VMS DCL
 
-govax's DCL was checked against VMS 7.3 with probe procedures, and
-behaves as VMS's in the cases they cover. The differences to know about:
+govax's DCL was compared against VMS 7.1 with probe procedures, and
+behaves as VMS does in most cases. The differences to know about:
 
-- The prompt is `VAX>` (change it with `SET PROMPT` or
+- The default prompt is `$` (change it with `SET PROMPT` or
   `vax.console.prompt`); a subprocess's is `$`.
-- At the terminal, `EXIT` ends govax, as `LOGOUT` would end a VMS session.
-- Commands that aren't VMS's: the machine commands of section 6.10, `PRINT`,
-  `TIME`, and `F$CONFIG`.
-- Commands VMS has that govax doesn't include `PRINT` (VMS's,
-  for print queues), `RUN/DETACH`, `SET FILE` (but for `/PROTECTION` and `/OWNER_UIC`), `SORT`, `SEARCH`, `ANALYZE/DISK`, and
-  the compilers.
+- At the terminal, `EXIT` ends govax, just as `LOGOUT` would end a VMS session. You can also use LOGOUT to exit govax. The
+  configuration setting `vax.console.exit` can explicity be set to `false` to disallow `EXIT` as a way to leave govax.
+- There are govax commands and DCL features that aren't in VMS: the commands to examime or modify machine state of section 6.10,
+  the `TIME` command, and the `F$CONFIG` lexical function.
+- Commands VMS has that govax doesn't include `PRINT` (to send a job to a print queue),
+  `RUN/DETACH`, `SET FILE` (except for `/PROTECTION` and `/OWNER_UIC`), `SORT`, `SEARCH`, `ANALYZE/DISK`, and
+  the layered product compilers like C or Pascal.
 - `F$MODE()` is `INTERACTIVE` or, in a batch job, `BATCH`; there is no
   network mode.
-- govax's `@` reads a procedure from a host file as well as a volume.
+- govax's `@` can read a command procedure from a host file as well as a VMS volume.
 
 ---
 
@@ -3768,17 +3770,18 @@ MACRO source[/UPDATE[=(file,...)]][{,|+}...][/HOST] [/OBJECT[=file] | /NOOBJECT]
 Sources separated by commas are each assembled by themselves, to an object and
 listing of their own; an error in one doesn't stop the next, and the command ends
 with the last failure's status. Sources joined by `+` are concatenated into one
-input, for a single object and listing named for the first file; as in VMS's
+input, for a single object and listing named for the first file. Just like VMS's
 MACRO, the listing numbers each file's lines from 1 and heads a page with the
-file it starts in, the debugger's records name each file, and a file after an
-`.END` isn't read. Qualifiers after the verb apply to every source.
+file it starts in. Debugger object records name each file. A file after an
+`.END` isn't read, the `.END` terminates the assembly. Qualifiers after the MACRO verb
+apply to every source.
 
 | Qualifier | Meaning |
 | --- | --- |
-| `/OBJECT[=file]` | Write the object module (the default). It's named after the source, with type `.OBJ`, in the default directory ([Where a utility's output goes](#where-a-utilitys-output-goes)). |
+| `/OBJECT[=file]` | Write the object module (the default). It's named after the source, with type `.OBJ` |
 | `/NOOBJECT` | Check the source without writing an object. |
 | `/LIST[=file]` | Write a listing (`.LIS`): the source with the generated code, the symbol table, the psect synopsis, and statistics. |
-| `/SHOW=(...)`, `/NOSHOW=(...)` | Listing options: `BINARY`, `CALLS`, `CONDITIONALS`, `DEFINITIONS`, `EXPANSIONS`. By default all but `BINARY` and `EXPANSIONS` are on. `/SHOW=EXPANSIONS` lists every line macros generate. |
+| `/SHOW=(...)`, `/NOSHOW=(...)` | Listing options: `BINARY`, `CALLS`, `CONDITIONALS`, `DEFINITIONS`, `EXPANSIONS`. |
 | `/CROSS_REFERENCE[=(...)]` | End the listing with a cross reference of `SYMBOLS`, `MACROS`, `OPCODES`, `DIRECTIVES`, `REGISTERS`, or `ALL` (default: symbols and macros). |
 | `/DEBUG[=(...)]`, `/NODEBUG` | What the object carries for the debugger: `TRACEBACK` (the default), `SYMBOLS`, `ALL` (what `/DEBUG` alone means), or `NONE`. Use `/DEBUG` for source-line debugging. |
 | `/ENABLE=(...)`, `/DISABLE=(...)` | Assembler functions, as `.ENABLE`/`.DISABLE`: `ABSOLUTE`, `DEBUG`, `GLOBAL`, `SUPPRESSION`, `TRACEBACK`, `TRUNCATION`, `VECTOR`. |
@@ -3797,15 +3800,15 @@ and counted as warnings. An update file that can't be opened is
 `HELLO.MAR`, marking it `FIX1`:
 
 ```text
-VAX> TYPE HELLO.UPD
+$ TYPE HELLO.UPD
 -3,3,/FIX1/
 MSG:    .ASCID  /Hello, VAX!/
 /
-VAX> MACRO HELLO/UPDATE/LIST
-VAX> LINK HELLO
-VAX> RUN HELLO
+$ MACRO HELLO/UPDATE/LIST
+$ LINK HELLO
+$ RUN HELLO
 Hello, VAX!
-VAX> TYPE HELLO.LIS
+$ TYPE HELLO.LIS
 ...
                                      0000     1         .TITLE  HELLO
                                  00000000     2         .PSECT  DATA, WRT, NOEXE, LONG
@@ -3901,7 +3904,7 @@ example uses it:
 
 This program prints a table of factorials. It shows a loop with local
 labels, a recursive procedure that takes an argument, and the `$FAO_S`
-system service macro, which formats text as `printf` does.
+system service macro, which formats text similar to how `printf` does.
 
 ```asm
         .TITLE  FACT    Print a table of factorials
@@ -4046,19 +4049,19 @@ OUTDSC: .LONG   160
 ```
 
 ```text
-VAX> SET DEFAULT DUA1:[DEMO]
-VAX> COPY "lines.mar"/HOST *
-VAX> COPY "lines.dat"/HOST *
-VAX> MACRO LINES
-VAX> LINK LINES
-VAX> RUN LINES
+$ SET DEFAULT DUA1:[DEMO]
+$ COPY "lines.mar"/HOST *
+$ COPY "lines.dat"/HOST *
+$ MACRO LINES
+$ LINK LINES
+$ RUN LINES
    1  The VAX-11/780 was announced in October 1977.
    2  It was the first VAX.
    3  Its successors ran VMS for decades.
-VAX> RENAME LINES.DAT GONE.DAT
-VAX> RUN LINES
+$ RENAME LINES.DAT GONE.DAT
+$ RUN LINES
 %RMS-E-FNF, file not found
-VAX> SHOW SYMBOL $STATUS
+$ SHOW SYMBOL $STATUS
   $STATUS == "%X00018292"
 ```
 
@@ -4140,16 +4143,16 @@ OUTDSC: .LONG   100
 Build the macro library, then the program:
 
 ```text
-VAX> LIBRARY/CREATE/MACRO MYMAC MYMAC
-VAX> LIBRARY/LIST MYMAC.MLB
+$ LIBRARY/CREATE/MACRO MYMAC MYMAC
+$ LIBRARY/LIST MYMAC.MLB
 Directory of MACRO library DUA1:[DEMO]MYMAC.MLB;1 on 20-OCT-2026 10:09:28
 Creation date:  20-OCT-2026 10:09:28      Creator:  GOVAX Librarian
 ...
 CHECK
 PRINT
-VAX> MACRO GREET
-VAX> LINK GREET
-VAX> RUN GREET
+$ MACRO GREET
+$ LINK GREET
+$ RUN GREET
 What is your name? Ada Lovelace
 Hello, Ada Lovelace!
 ```
@@ -4485,8 +4488,8 @@ If you have VMS's own system macro library, govax uses it instead (see
 below), and every VMS system macro is available.
 
 Symbols such as `SS$_NORMAL`, `RMS$_EOF`, `IO$_WRITEVBLK`, and the FAB
-and RAB field offsets are also known to the linker from govax's own
-tables, so a module can refer to them without defining them; the linker
+and RAB field offsets are also known to the linker from govax's internal
+symbol tables, so a module can refer to them without defining them; the linker
 supplies their values, as VMS's LINK does from its system object
 library.
 
@@ -4499,7 +4502,7 @@ and point `vax.library` at it, or keep them on a volume and define
 
 | File | Used by | Without it |
 | --- | --- | --- |
-| the system macro library (STARLET's `.MLB`) | `MACRO`: every system macro | govax's own STARLET (above) |
+| the system macro library (STARLET's `.MLB`) | `MACRO`: every system macro | govax's interal STARLET (above) |
 | the system object library, `STARLET.OLB` | `LINK`: the system library's modules | govax's tables of its symbols; routines it holds as code (`BAS$`, ...) are missing |
 | `IMAGELIB.OLB` | `LINK`: which shareable image defines each routine | govax's tables of LIBRTL's routines |
 | `LIBRTL.EXE` and other shareable images | `LINK`: routine offsets | govax's tables |
@@ -4507,7 +4510,7 @@ and point `vax.library` at it, or keep them on a volume and define
 These are copyrighted files and aren't part of govax; the project's
 README lists them.
 
-With a system volume, `SYS$LIBRARY` leads to govax's own macro library
+With a system volume, `SYS$LIBRARY` points to the govax macro library
 on it, which `MACRO` finds before it would look in `vax.library`'s
 directory. (The volume holds no `STARLET.OLB`, `IMAGELIB.OLB`, or VMS
 shareable images, so `LINK` still finds those in `vax.library`.) To have
@@ -4566,14 +4569,14 @@ file:   object[.OBJ]
 The simplest link is one object:
 
 ```text
-VAX> LINK HELLO
+$ LINK HELLO
 ```
 
 and several objects and a library:
 
 ```text
-VAX> LINK MAIN,SUBS,DUA1:[LIB]MATHLIB/LIBRARY
-VAX> LINK/EXECUTABLE=PROG/MAP/FULL MAIN,PROG/OPTIONS
+$ LINK MAIN,SUBS,DUA1:[LIB]MATHLIB/LIBRARY
+$ LINK/EXECUTABLE=PROG/MAP/FULL MAIN,PROG/OPTIONS
 ```
 
 ### How symbols are resolved
@@ -4588,7 +4591,7 @@ Each global symbol a module refers to must be defined by some module.
 4. the system libraries: `IMAGELIB.OLB` (which shareable image defines a
    routine) and `STARLET.OLB` (whose modules are added to the image), if
    you have them;
-5. govax's own tables: every LIBRTL routine and the other run-time
+5. govax's internal symbol tables: every LIBRTL routine and the other run-time
    routines govax provides, in their shareable images; STARLET's symbols
    (`SS$_...`, `RMS$_...`, `IO$_...`, the FAB/RAB/NAM offsets, and more);
    and the system services (`SYS$...`) at their addresses in the system
@@ -4616,8 +4619,8 @@ each module's part of them, the global symbols, and the image synopsis.
 `/BRIEF` keeps only the first and last; for example:
 
 ```text
-VAX> LINK/EXECUTABLE=MAIN3/MAP=MAIN3/BRIEF MAIN,MATHLIB/LIBRARY
-VAX> TYPE MAIN3.MAP
+$ LINK/EXECUTABLE=MAIN3/MAP=MAIN3/BRIEF MAIN,MATHLIB/LIBRARY
+$ TYPE MAIN3.MAP
                                              +------------------------+
                                              ! Object Module Synopsis !
                                              +------------------------+
@@ -4736,13 +4739,13 @@ and its options file, `MAIN.OPT`, one line: `MYSHR/SHAREABLE`.
 Build and run them:
 
 ```text
-VAX> MACRO VECTOR
-VAX> MACRO ROUTINES
-VAX> LINK/SHAREABLE=MYSHR VECTOR,ROUTINES,MYSHR/OPTIONS
-VAX> MACRO MAIN
-VAX> DEFINE MYSHR DUA1:[SHR]MYSHR.EXE
-VAX> LINK MAIN,MAIN/OPTIONS
-VAX> RUN MAIN
+$ MACRO VECTOR
+$ MACRO ROUTINES
+$ LINK/SHAREABLE=MYSHR VECTOR,ROUTINES,MYSHR/OPTIONS
+$ MACRO MAIN
+$ DEFINE MYSHR DUA1:[SHR]MYSHR.EXE
+$ LINK MAIN,MAIN/OPTIONS
+$ RUN MAIN
 double(7) = 14, square = 49
 ```
 
@@ -4763,10 +4766,10 @@ shareable image is.
 define symbols, so programs needn't name them:
 
 ```text
-VAX> LIBRARY/CREATE/SHARE SHRLIB MYSHR.EXE
-VAX> DEFINE LNK$LIBRARY DUA1:[SHR]SHRLIB.OLB
-VAX> LINK/EXECUTABLE=MAIN2 MAIN
-VAX> RUN MAIN2
+$ LIBRARY/CREATE/SHARE SHRLIB MYSHR.EXE
+$ DEFINE LNK$LIBRARY DUA1:[SHR]SHRLIB.OLB
+$ LINK/EXECUTABLE=MAIN2 MAIN
+$ RUN MAIN2
 double(7) = 14, square = 49
 ```
 
@@ -4875,9 +4878,9 @@ which VMS's librarian goes on from, is the exception). VMS's `/COMPRESS`
 isn't here.
 
 ```text
-VAX> LIBRARY/CREATE/LOG MATHLIB ROUTINES
+$ LIBRARY/CREATE/LOG MATHLIB ROUTINES
 %LIBRAR-S-INSERTED, module ROUTINES inserted in DUA1:[SHR]MATHLIB.OLB;1
-VAX> LIBRARY/LIST/FULL/NAMES MATHLIB
+$ LIBRARY/LIST/FULL/NAMES MATHLIB
 Directory of OBJECT library DUA1:[SHR]MATHLIB.OLB;1 on 20-OCT-2026 10:10:06
 Creation date:  20-OCT-2026 10:10:06      Creator:  GOVAX Librarian
 Revision date:  20-OCT-2026 10:10:06      Library format:   3.0
@@ -4889,33 +4892,33 @@ Max. Number history records:      20      Library history records:        0
 Module ROUTINES         Ident 0                Inserted 20-OCT-2026 10:10:06 2 symbols
 DOUBLE                           SQUARE
 
-VAX> LINK MAIN,MATHLIB/LIBRARY
-VAX> LIBRARY/EXTRACT=ROUTINES/OUTPUT=COPY.OBJ MATHLIB
-VAX> LIBRARY/DELETE=ROUTINES MATHLIB
+$ LINK MAIN,MATHLIB/LIBRARY
+$ LIBRARY/EXTRACT=ROUTINES/OUTPUT=COPY.OBJ MATHLIB
+$ LIBRARY/DELETE=ROUTINES MATHLIB
 ```
 
 A macro library:
 
 ```text
-VAX> LIBRARY/CREATE/MACRO MYMAC MYMAC.MAR
-VAX> LIBRARY/REPLACE/MACRO MYMAC NEWMACS.MAR      ! update some macros
-VAX> MACRO PROG+MYMAC/LIBRARY
+$ LIBRARY/CREATE/MACRO MYMAC MYMAC.MAR
+$ LIBRARY/REPLACE/MACRO MYMAC NEWMACS.MAR      ! update some macros
+$ MACRO PROG+MYMAC/LIBRARY
 ```
 
 A text library, for FORTRAN ([section 14.4](#144-source-lines)):
 
 ```text
-VAX> LIBRARY/CREATE/TEXT MYDEFS LIMITS.TXT,TIMES.TXT/MODULE=$TIMES
-VAX> LIBRARY/TEXT/EXTRACT=$TIMES/OUTPUT=OUT.TXT MYDEFS
-VAX> FORTRAN PROG+MYDEFS/LIBRARY
+$ LIBRARY/CREATE/TEXT MYDEFS LIMITS.TXT,TIMES.TXT/MODULE=$TIMES
+$ LIBRARY/TEXT/EXTRACT=$TIMES/OUTPUT=OUT.TXT MYDEFS
+$ FORTRAN PROG+MYDEFS/LIBRARY
 ```
 
 A help library:
 
 ```text
-VAX> LIBRARY/CREATE/HELP MYHELP TOOLS.HLP,NOTES.HLP
-VAX> LIBRARY/LIST/HELP MYHELP
-VAX> LIBRARY/HELP/EXTRACT=TOOLS/OUTPUT=SYS$OUTPUT MYHELP
+$ LIBRARY/CREATE/HELP MYHELP TOOLS.HLP,NOTES.HLP
+$ LIBRARY/LIST/HELP MYHELP
+$ LIBRARY/HELP/EXTRACT=TOOLS/OUTPUT=SYS$OUTPUT MYHELP
 ```
 
 HELP reads a help library as VMS's HELP does. `/LIBRARY=` names it (the
@@ -4928,12 +4931,12 @@ system tables) is searched when the main library has no such topic, and
 answers to the prompts are the data lines after the command.
 
 ```text
-VAX> DEFINE HLP$LIBRARY DUA1:[WORK]MYHELP
-VAX> HELP/LIBRARY=DUA1:[WORK]OTHER TOOLS
+$ DEFINE HLP$LIBRARY DUA1:[WORK]MYHELP
+$ HELP/LIBRARY=DUA1:[WORK]OTHER TOOLS
 ```
 
 With no `/LIBRARY`, HELP reads `SYS$HELP:HELPLIB.HLB`, the system
-volume's, or govax's own copy when there's no system volume; the
+volume's, or govax's internal copy when there's no system volume; the
 debugger's HELP reads the library the logical name `DBG$HELP` names, or
 `SYS$HELP:DBG$HELP.HLB`, the same way, and AUTHORIZE's HELP reads
 `SYS$HELP:UAFHELP.HLB`, a module for each of its commands.
@@ -4978,7 +4981,7 @@ text.
 
 2 Examples
 
-   VAX> TOOLS/BRIEF
+   $ TOOLS/BRIEF
 ```
 
 HELP shows a topic's keys first, each a line, then its text, moved right
@@ -4994,7 +4997,7 @@ key, and `KEY...` shows a topic with everything under it. A library's HELP
 module, if it has one, is what HELP with no topic shows above the list of
 topics.
 
-govax's own help follows the shapes of VMS's modules: a command's level 1
+govax's help text follows the form of VMS's modules: a command's level 1
 is what it does and its format, with `Parameters`, `Description`,
 `Qualifiers` (a `/` line for each), and `Examples` below it; a command
 with subcommands has a level-2 topic for each; and a verb whose qualifier
@@ -5032,7 +5035,7 @@ shareable images it uses and its references to them). Errors in a file
 are flagged with `***` and counted at the end.
 
 ```text
-VAX> ANALYZE/OBJECT/GSD ROUTINES
+$ ANALYZE/OBJECT/GSD ROUTINES
 Analyze Object File                          20-OCT-2026 10:10:06.53   Page 1
 DUA1:[SHR]ROUTINES.OBJ;1
 ANALYZ V07-04
@@ -5094,20 +5097,20 @@ a shareable image is `NOTFR`. `RUN/NOINIT` leaves them all out, for testing
 a run-time library.
 
 ```text
-VAX> RUN HELLO
+$ RUN HELLO
 Hello, world!
-VAX> RUN "/Users/me/vax/fact.exe"
-VAX> RUN/DEBUG FACT
+$ RUN "/Users/me/vax/fact.exe"
+$ RUN/DEBUG FACT
 ```
 
 `RUN` gives the image no command text. To pass it some, use a foreign
 command or `MCR`, or from the host shell, `govax run image text...`:
 
 ```text
-VAX> ECHO :== $DUA1:[TOOLS]ECHO.EXE
-VAX> ECHO one   two "Three"
+$ ECHO :== $DUA1:[TOOLS]ECHO.EXE
+$ ECHO one   two "Three"
 ONE TWO "Three"
-VAX> MCR DUA1:[TOOLS]ECHO via mcr
+$ MCR DUA1:[TOOLS]ECHO via mcr
 VIA MCR
 $ govax run echo.exe Hello there, '"Mixed Case"'
 Hello there, "Mixed Case"
@@ -5130,7 +5133,7 @@ When `RUN` starts an image, govax does what VMS's image activator does:
    shareable images it was linked against.
 2. **Finds each shareable image**, and the ones they use in turn:
    1. A shareable image govax provides itself (LIBRTL, LIBRTL2, MTHRTL, the C
-      run-time library, and the other system images) is govax's own
+      run-time library, and the other system images) are govax internal
       routines, unless you've defined a logical name of the image's name
       (`DEFINE LIBRTL DUA1:[X]LIBRTL.EXE`), which asks for that file
       instead.
@@ -5153,8 +5156,8 @@ When `RUN` starts an image, govax does what VMS's image activator does:
    ```
 
 3. **Checks each shareable image's ident** against the program's `GSMATCH`
-   (`%SYSTEM-F-SHRIDMISMAT` if they don't match). govax's own routines
-   always match.
+   (`%SYSTEM-F-SHRIDMISMAT` if they don't match). govax's internal library
+   routines always match.
 4. **Places the images** in the process's P0 space: the program at its
    base, each shareable image after it (or at its own base, if it was
    linked with one).
@@ -5207,8 +5210,8 @@ Copy the image into govax with `COPY/BINARY` (or mount the VAX disk it's
 on), and run it:
 
 ```text
-VAX> COPY/BINARY "prog.exe"/HOST DUA1:[WORK]PROG.EXE
-VAX> RUN PROG
+$ COPY/BINARY "prog.exe"/HOST DUA1:[WORK]PROG.EXE
+$ RUN PROG
 ```
 
 A program that calls a run-time routine govax doesn't have yet links and
@@ -5313,11 +5316,11 @@ SYSNAM. What it keeps without a privilege is what an account in a system
 group keeps on VMS.
 
 ```text
-VAX> SET PROCESS/PRIVILEGES=(NOSYSNAM,NOSYSPRV,NOLOG_IO,NOPHY_IO)
-VAX> DEFINE/SYSTEM/EXECUTIVE_MODE GREETING "HELLO"
-VAX> SHOW LOGICAL/FULL GREETING
+$ SET PROCESS/PRIVILEGES=(NOSYSNAM,NOSYSPRV,NOLOG_IO,NOPHY_IO)
+$ DEFINE/SYSTEM/EXECUTIVE_MODE GREETING "HELLO"
+$ SHOW LOGICAL/FULL GREETING
    "GREETING" [super] = "HELLO" (LNM$SYSTEM_TABLE)
-VAX> SET TERMINAL/PERMANENT/WIDTH=80
+$ SET TERMINAL/PERMANENT/WIDTH=80
 %SET-W-NOTSET, error modifying TTA0:
 -SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
 ```
@@ -5378,11 +5381,11 @@ operation, what it needs, and the answer. Where a logical name table's
 protection may grant the operation first, its answer is a line too:
 
 ```text
-VAX> SET DEBUG PRIVILEGES
-VAX> DEFINE/GROUP/EXECUTIVE_MODE COLOR "BLUE"
+$ SET DEBUG PRIVILEGES
+$ DEFINE/GROUP/EXECUTIVE_MODE COLOR "BLUE"
 DEBUG(PRIVILEGES): 00000301 SUPERVISOR mode: logical name: a mode inner to the caller's (needs SYSNAM): refused, SS$_NOPRIV
 DEBUG(PRIVILEGES): 00000301 SUPERVISOR mode: logical name: write LNM$GROUP_000001: by its protection [1,*] (S:RWCD,O:R,G:R,W), granted, has RWCD (system,group,ownership); no privilege asked
-VAX> SET DEBUG NOPRIVILEGES
+$ SET DEBUG NOPRIVILEGES
 ```
 
 The name was made at supervisor mode, DCL's: the first line is why.
@@ -5407,7 +5410,7 @@ debugger sessions. It also has commands of its own for looking at the
 machine underneath (registers, page tables, the translation buffer).
 
 The debugger has its own prompt, `DBG>`, and its own commands. DCL's
-commands aren't available there; `EXIT` returns to `VAX>`.
+commands aren't available there; `EXIT` returns to `$`.
 
 ### Starting the debugger
 
@@ -5416,7 +5419,7 @@ There are three ways in:
 - **`RUN/DEBUG image`**, or `RUN` of an image linked `/DEBUG`: the image is
   loaded and stopped at the first instruction of its main routine.
   (`RUN/NODEBUG` runs a `/DEBUG` image without the debugger.)
-- **`DEBUG`** at the `VAX>` prompt: a session on the machine as it is,
+- **`DEBUG`** at the `$` prompt: a session on the machine as it is,
   with nothing running, for examining memory, setting breakpoints, or
   assembling code.
 - **A breakpoint** reached while a program runs from the debugger.
@@ -5436,9 +5439,9 @@ For source-line debugging, assemble with `/DEBUG` and link with
 `/DEBUG`:
 
 ```text
-VAX> MACRO/DEBUG FACT
-VAX> LINK/DEBUG FACT
-VAX> RUN FACT
+$ MACRO/DEBUG FACT
+$ LINK/DEBUG FACT
+$ RUN FACT
 
          GOVAX DEBUG
 
@@ -5515,7 +5518,7 @@ DBG> GO
 10! = 3628800
 %DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'
 DBG> EXIT
-VAX>
+$
 ```
 
 After the program exits, the debugger stays, as VMS's does, until you
@@ -5633,9 +5636,9 @@ BREAK/EXCEPTION`, and its handler gets it; the breakpoint on the
 `SOBGTR` takes the next trace, and the `GO` from there ends the tracing:
 
 ```text
-VAX> MACRO/DEBUG TRACER
-VAX> LINK/DEBUG TRACER
-VAX> RUN TRACER
+$ MACRO/DEBUG TRACER
+$ LINK/DEBUG TRACER
+$ RUN TRACER
 
          GOVAX DEBUG
 
@@ -5692,7 +5695,7 @@ assemble). `.END` returns to `DBG>`; `.END name` also calls the routine
 `name`. This makes the debugger a laboratory for trying instructions:
 
 ```text
-VAX> DEBUG
+$ DEBUG
 DBG> ASM
 ASM> .BASE ^X1000
 ASM> START:: MOVL #5, R1
@@ -5734,8 +5737,7 @@ directory when `SET DEFAULT` is on a volume. A bare name that isn't
 there, or any name when the default is on the host, is looked for in the
 host's current directory, the `--path` directories, and govax's built-in
 files. A `.INCLUDE` of a bare name looks beside the including file first,
-on the same volume or in the same host directory. `LOAD/ROM` and
-`LOAD/NVRAM` find their files the same way.
+on the same volume or in the same host directory.
 
 The debugger's `HELP` covers every command: `HELP SET BREAK`, `HELP
 EXAMINE /INSTRUCTION`, `HELP EXPRESSIONS`, and so on. As the VMS
@@ -5758,8 +5760,8 @@ internals for readers who know VMS only from the outside.
 
 Two references are used throughout: DIGITAL's *VAX Architecture
 Reference Manual* for the processor, and Kenah and Bate's *VAX/VMS
-Internals and Data Structures* for how VMS works. govax's own design
-notes are in `docs/`, a document per development phase.
+Internals and Data Structures* for how VMS works. govax's design
+notes are in `docs/planning/`, a document per development phase.
 
 ### 13.1 The overall design
 
@@ -5767,7 +5769,7 @@ govax is one Go program. Inside it:
 
 ```text
   +---------------------------------------------------------------+
-  |  Front end: the VAX> console, the DBG> debugger, cmd/govax     |
+  |  Front end: the $ console, the DBG> debugger, cmd/govax     |
   +---------------------------------------------------------------+
   |  DCL interpreter (one per process that runs DCL)               |
   |  MACRO, LINK, LIBRARY, ANALYZE, DIRECTORY, COPY, ...           |
@@ -5956,7 +5958,7 @@ followed by a code byte calls into govax. The codes include console
 character I/O (`XFC$CONSOLE_WRITE`, `XFC$CONSOLE_READ`), running a
 console command from a program (`XFC$CONSOLE_CMD`), the system service
 vector, the run-time library shims, and DCL's own entry points. `HELP
-XFC` at `VAX>` lists the ones a program may use. A program built on VMS
+XFC` at `$` lists the ones a program may use. A program built on VMS
 never contains `XFC`; govax puts it only in the memory it manages (the
 system service vector and the shims).
 
@@ -6074,7 +6076,7 @@ something; and the interrupt stack), loads the page table registers, and
 turns memory management on (`MAPEN`). `SHOW MEMORY` shows the result:
 
 ```text
-VAX> SHOW MEMORY
+$ SHOW MEMORY
 
     Physical Memory (8.00Mb)
         00004000 (16384 decimal) pages
@@ -6273,7 +6275,7 @@ the translation buffer, `TBSKIPWSL`, and locked pages: `$LKWSET`,
 goes back to the limit.
 
 ```text
-VAX> SHOW WORKING_SET
+$ SHOW WORKING_SET
   Working Set      /Limit=512   /Quota=1024    /Extent=16400
   Adjustment enabled      Authorized Quota=1024  Authorized Extent=16400
 ```
@@ -6373,9 +6375,9 @@ ARRAY:  .BLKB   512*2000                ; 2000 pages, demand zero
 Run with paging on, a page file, and a working set of 200 pages:
 
 ```text
-VAX> SET WORKING_SET/LIMIT=200/QUOTA=200
-VAX> RUN TOUCH
-VAX> SHOW MEMORY
+$ SET WORKING_SET/LIMIT=200/QUOTA=200
+$ RUN TOUCH
+$ SHOW MEMORY
     ...
     Page faults                4010
         Free list              2000
@@ -6518,10 +6520,10 @@ Compiled, assembled, linked, and run (FORTRAN, MACRO, and LINK say
 nothing when all is well):
 
 ```text
-VAX> FORTRAN AVERAGE
-VAX> MACRO AVERAGE
-VAX> LINK AVERAGE
-VAX> RUN AVERAGE
+$ FORTRAN AVERAGE
+$ MACRO AVERAGE
+$ LINK AVERAGE
+$ RUN AVERAGE
 Mean:   3.750000
 ```
 
@@ -6530,7 +6532,7 @@ The compiler checks the units of one file against each other. Without
 it an INTEGER function there:
 
 ```text
-VAX> FORTRAN AVERAGE
+$ FORTRAN AVERAGE
 %FORT-E-FUNCTYPE, the function MEAN is REAL (line 8), but is used here as INTEGER
   at line 5 of DUA1:[WORK]AVERAGE.FOR;1
         PRINT *, 'Mean:', MEAN(V, 4)
@@ -6567,12 +6569,12 @@ three files,
 ```
 
 ```text
-VAX> FORTRAN STORE,SHOW,START
-VAX> MACRO STORE
-VAX> MACRO SHOW
-VAX> MACRO START
-VAX> LINK STORE,SHOW,START
-VAX> RUN STORE
+$ FORTRAN STORE,SHOW,START
+$ MACRO STORE
+$ MACRO SHOW
+$ MACRO START
+$ LINK STORE,SHOW,START
+$ RUN STORE
           7   2.500000       2.500000       2.500000
 ```
 
@@ -7088,8 +7090,8 @@ host shell, `govax fortran` runs it (`--optimize` and `--no-optimize` are `/[NO]
 
 **The listing.** `/LIST` writes a listing, by default the source's name with the
 type `.LIS`, in the default directory; `/LIST=file` names another. It is written after
-errors too, without maps, since that's when it's wanted. Its layout is govax's own,
-in MACRO's manner: 132 columns and 66 lines to a page, with a two-line heading. Each
+errors too, without maps, since that's when it's wanted. Its layout emulates VMS
+MACRO's listings: 132 columns and 66 lines to a page, with a two-line heading. Each
 line of the source has its number, one from an `INCLUDE` file its include depth before
 that, and a message about a line comes under it, with a caret under the column. Each
 program unit starts a page. After the whole source come the units' storage maps, in
@@ -7153,11 +7155,11 @@ string changes nothing. So a directive on a program's first line doesn't head pa
 | `BOUNDS` | Each subscript against its dimension, and `1 <= first <= last <= length` for each substring | The `INDEX` instruction's trap, `%SYSTEM-F-SUBRNG` |
 | | An adjustable array's bounds at each entry point defining it, an upper below its lower being wrong | `%FOR-F-ADJARRDIM` |
 | | A Fortran 90 array section's first and last subscripts, once before its assignment's loops, and each of a vector subscript's values | `%SYSTEM-F-SUBRNG` |
-| | Two arrays' extents in one Fortran 90 array assignment, where they weren't known to be equal when compiling, and an array constructor's values against the section it is stored in | `%FOR-F-NOTCONFOR` (govax's own, FOR number 300) |
-| | An assumed-shape dummy's argument, at each entry point: a class NCA or class A descriptor of the dummy's rank, nothing else | `%FOR-F-BADARRDESC` (govax's own, FOR number 303) |
+| | Two arrays' extents in one Fortran 90 array assignment, where they weren't known to be equal when compiling, and an array constructor's values against the section it is stored in | `%FOR-F-NOTCONFOR` (FORTRAN error number 300) |
+| | An assumed-shape dummy's argument, at each entry point: a class NCA or class A descriptor of the dummy's rank, nothing else | `%FOR-F-BADARRDESC` ((FORTRAN error number 303) |
 | `OVERFLOW` | Integer arithmetic, each unit's entry masks setting the IV bit | `%SYSTEM-F-INTOVF` |
-| `POINTERS` | A Fortran 90 pointer's target, where it is used: the pointer must be associated (a pointer nullified, deallocated, or never assigned isn't) | `%FOR-F-NOTASSOC`, "pointer is not associated" (govax's own, FOR number 311) |
-| | An allocatable array's element, the whole array (an argument, an output list's item), or its bounds (`SIZE`, `LBOUND`, `UBOUND`), where it is used: the array must be allocated | `%FOR-F-UNALLOCATED`, "allocatable array is not allocated" (govax's own, FOR number 312) |
+| `POINTERS` | A Fortran 90 pointer's target, where it is used: the pointer must be associated (a pointer nullified, deallocated, or never assigned isn't) | `%FOR-F-NOTASSOC`, "pointer is not associated" ((FORTRAN error number 311) |
+| | An allocatable array's element, the whole array (an argument, an output list's item), or its bounds (`SIZE`, `LBOUND`, `UBOUND`), where it is used: the array must be allocated | `%FOR-F-UNALLOCATED`, "allocatable array is not allocated" ((FORTRAN error number 312) |
 | `UNDERFLOW` | Floating arithmetic, each entry point setting the PSW's FU bit | `%SYSTEM-F-FLTUND_F`, not a quiet zero |
 
 The keywords also come as `NOBOUNDS` and so on, with `ALL` and `NONE`, cut short if you
@@ -7397,7 +7399,7 @@ directory. Included files may include others, ten deep.
 3. `SYS$LIBRARY:FORSYSDEF.TLB`, if there is one: on the system volume,
    govax's modules below as a text library, which `LIBRARY/TEXT` can add
    modules to;
-4. govax's own definition modules, built in.
+4. govax's internal built-in definition modules.
 
 `INCLUDE 'lib(module)'` reads only that library, found as an INCLUDE file is.
 
@@ -7451,7 +7453,7 @@ after an error no MACRO file is written, and a fatal error (an INCLUDE
 file that can't be read) stops the compilation:
 
 ```text
-VAX> FORTRAN BAD
+$ FORTRAN BAD
 %FORT-E-BADLABEL, statement label field holds "X", which is not a label of 1 to 5 digits
   at line 2 of DUA1:[WORK]BAD.FOR;1
     X   Y = 2
@@ -7635,9 +7637,9 @@ It has these routines, which MACRO programs can call too:
 | `FTN$ADJARRDIM()` | Signals `%FOR-F-ADJARRDIM`, severe: `/CHECK=BOUNDS` found an adjustable array's upper bound below its lower |
 | `FTN$NOTCONFOR()` | Signals `%FOR-F-NOTCONFOR`, severe, "array shapes do not conform": `/CHECK=BOUNDS` found two arrays of different shapes in a Fortran 90 array assignment. VAX FORTRAN had no such condition; it is govax's, FOR number 300 |
 | `FTN$ALLOCATE(desc, flags, l1, u1, ...)` | Fortran 90's ALLOCATE of one allocatable array or array pointer: `desc` is its class NCA descriptor (its element size and rank filled in, POINTER 0 for an allocatable array), `flags` a longword (bit 0: STAT= given; bit 1: a pointer's, which is never already allocated, and whose block has an 8-byte header before it, a mark and the size, for DEALLOCATE to check; bit 2: the block cleared), and each dimension's bounds follow by value. Fills in the strides, bounds, size, A0, and last POINTER, with memory from `LIB$GET_VM` (8 bytes at least). Returns 0 in R0; on a failure, with flag bit 0 the condition's FOR number, else it signals `%FOR-F-ALREADYALLOC` (FOR number 301), or `%FOR-F-INSVIRMEM` |
-| `FTN$BADARRDESC()` | Signals `%FOR-F-BADARRDESC`, severe, "argument is not an array descriptor of the dummy argument's rank": `/CHECK=BOUNDS` found an assumed-shape dummy given something other than a class NCA or class A descriptor of its rank (a call without the routine's interface, or a MACRO caller's mistake). govax's own, FOR number 303 |
-| `FTN$NOTASSOC()` | Signals `%FOR-F-NOTASSOC`, severe, "pointer is not associated": `/CHECK=POINTERS` found a pointer's target about to be used while the pointer is disassociated. govax's own, FOR number 311. The compiled code calls it in the middle of an expression, keeping nothing in R0 and R1 |
-| `FTN$UNALLOCATED()` | Signals `%FOR-F-UNALLOCATED`, severe, "allocatable array is not allocated": the same for an allocatable array. govax's own, FOR number 312 (`NOTALLOC`, 302, is `DEALLOCATE`'s) |
+| `FTN$BADARRDESC()` | Signals `%FOR-F-BADARRDESC`, severe, "argument is not an array descriptor of the dummy argument's rank": `/CHECK=BOUNDS` found an assumed-shape dummy given something other than a class NCA or class A descriptor of its rank (a call without the routine's interface, or a MACRO caller's mistake). (FORTRAN error number 303) |
+| `FTN$NOTASSOC()` | Signals `%FOR-F-NOTASSOC`, severe, "pointer is not associated": `/CHECK=POINTERS` found a pointer's target about to be used while the pointer is disassociated. (FORTRAN error number 311) The compiled code calls it in the middle of an expression, keeping nothing in R0 and R1 |
+| `FTN$UNALLOCATED()` | Signals `%FOR-F-UNALLOCATED`, severe, "allocatable array is not allocated": the same for an allocatable array. govax's own, FOR number 312 (`NOTALLOC`, FORTRAN error number 302, is `DEALLOCATE`'s) |
 | `FTN$GET_TEMP(desc)` | The storage of an array the compiler makes when the program runs, on the heap: a statement's temporary past 64 KB, or the value of a function whose value's shape is known only when it runs. `desc` is a class A descriptor with its size (ARSIZE) filled in; takes that many bytes (8 at least) from `LIB$GET_VM` into its POINTER, or signals `%FOR-F-INSVIRMEM`. `FTN$DEALLOCATE` gives it back |
 | `FTN$DEALLOCATE(desc, flags)` | Fortran 90's DEALLOCATE of one allocatable array or array pointer: gives its memory to `LIB$FREE_VM` and clears POINTER. With flag bit 1, a pointer's, the descriptor must describe the whole of a block `FTN$ALLOCATE` or `FTN$ALLOC_SCALAR` made for a pointer, in order. Returns 0 in R0; for an array not allocated, with flag bit 0 the FOR number 302, else it signals `%FOR-F-NOTALLOC`; for a pointer's target that isn't such a block, 304, or `%FOR-F-BADDEALLOC` (govax's own) |
 | `FTN$ALLOC_SCALAR(cell, flags, size)` | Fortran 90's ALLOCATE of a scalar pointer: `cell` is the longword that holds its target's address (a CHARACTER pointer's descriptor's POINTER), `flags` `FTN$ALLOCATE`'s (bit 1 always set), `size` the target's size in bytes, by value. Takes the memory as `FTN$ALLOCATE` does for a pointer, and stores its address in `cell`. Returns 0 in R0, or 41 or `%FOR-F-INSVIRMEM` |
@@ -7762,7 +7764,7 @@ wrong kind for its item, or a number too large for it, is `%FOR-F-INPCONERR`.
 Either way the item keeps its value.
 
 ```text
-VAX> TYPE STOPPER.MAR
+$ TYPE STOPPER.MAR
 	.TITLE	STOPPER
 	.PSECT	DATA,NOWRT,NOEXE,LONG
 TEXT:	.ASCID	/ALL DONE/
@@ -7771,11 +7773,11 @@ TEXT:	.ASCID	/ALL DONE/
 	PUSHAQ	TEXT
 	CALLS	#1,G^FTN$STOP	; STOP 'ALL DONE'
 	.END	START
-VAX> MACRO STOPPER
-VAX> LINK STOPPER
-VAX> RUN STOPPER
+$ MACRO STOPPER
+$ LINK STOPPER
+$ RUN STOPPER
 ALL DONE
-VAX> SHOW SYMBOL $STATUS
+$ SHOW SYMBOL $STATUS
   $STATUS == "%X00000001"
 ```
 
@@ -7787,12 +7789,12 @@ own elsewhere and point the logical name at it. With the 21 `.MAR` files
 and `ftnrtl.opt` on your volume:
 
 ```text
-VAX> MACRO FTN_VECTOR,FTN_CONTROL,FTN_UNITS,FTN_STATEMENT,FTN_FORMAT,FTN_EDIT
-VAX> MACRO FTN_FLOAT,FTN_LISTOUT,FTN_LISTIN,FTN_NAMELIST,FTN_INTERNAL,FTN_OPEN
-VAX> MACRO FTN_INQUIRE,FTN_POSITION,FTN_UNFORMATTED,FTN_DIRECT,FTN_RECORD
-VAX> MACRO FTN_KEYED,FTN_INTRINSICS,FTN_SYSTEM,FTN_ALLOC
-VAX> LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS
-VAX> DEFINE FTNRTL DUA1:[WORK]FTNRTL.EXE
+$ MACRO FTN_VECTOR,FTN_CONTROL,FTN_UNITS,FTN_STATEMENT,FTN_FORMAT,FTN_EDIT
+$ MACRO FTN_FLOAT,FTN_LISTOUT,FTN_LISTIN,FTN_NAMELIST,FTN_INTERNAL,FTN_OPEN
+$ MACRO FTN_INQUIRE,FTN_POSITION,FTN_UNFORMATTED,FTN_DIRECT,FTN_RECORD
+$ MACRO FTN_KEYED,FTN_INTRINSICS,FTN_SYSTEM,FTN_ALLOC
+$ LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS
+$ DEFINE FTNRTL DUA1:[WORK]FTNRTL.EXE
 ```
 
 ### 14.7 Differences from VAX FORTRAN
@@ -8537,9 +8539,9 @@ Compile with `/DEBUG` and `/NOOPTIMIZE`, and link with `/DEBUG`, and `RUN` start
 A session with it:
 
 ```
-VAX> FORTRAN/DEBUG/NOOPTIMIZE/OBJECT TOTALS
-VAX> LINK/DEBUG TOTALS
-VAX> RUN TOTALS
+$ FORTRAN/DEBUG/NOOPTIMIZE/OBJECT TOTALS
+$ LINK/DEBUG TOTALS
+$ RUN TOTALS
 
          GOVAX DEBUG
 
@@ -8658,14 +8660,14 @@ commands in its own documentation, with one addition. VAX FORTRAN has no ITIME, 
 do. The kit's data file `dtext` is binary, so it comes in as fixed-length records ([COPY](#copy)):
 
 ```text
-VAX> COPY "dindx"/HOST DINDX.DAT
-VAX> COPY "dtext"/HOST DTEXT.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80
-VAX> FORT/NOCHECK/CONT=40 DUNGEON.F,GAME.F,GDT.F,PARSER.F,SUBR.F
-VAX> FORT/NOCHECK/CONT=40 ROOMS.F,VERBS.F,OBJECTS.F,TIMEFNC.F,VMSSUBR.FOR
-VAX> MACRO DUNGEON,GAME,GDT,PARSER,SUBR,ROOMS,VERBS,OBJECTS,TIMEFNC,VMSSUBR
-VAX> LINK DUNGEON,GAME,GDT,PARSER,SUBR,-
-_VAX> ROOMS,VERBS,OBJECTS,TIMEFNC,VMSSUBR
-VAX> RUN DUNGEON
+$ COPY "dindx"/HOST DINDX.DAT
+$ COPY "dtext"/HOST DTEXT.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80
+$ FORT/NOCHECK/CONT=40 DUNGEON.F,GAME.F,GDT.F,PARSER.F,SUBR.F
+$ FORT/NOCHECK/CONT=40 ROOMS.F,VERBS.F,OBJECTS.F,TIMEFNC.F,VMSSUBR.FOR
+$ MACRO DUNGEON,GAME,GDT,PARSER,SUBR,ROOMS,VERBS,OBJECTS,TIMEFNC,VMSSUBR
+$ LINK DUNGEON,GAME,GDT,PARSER,SUBR,-
+_$ ROOMS,VERBS,OBJECTS,TIMEFNC,VMSSUBR
+$ RUN DUNGEON
 ```
 
 Here the sources and `DPARAM.FOR` have been copied to the default directory on a volume too. They, the
@@ -10624,11 +10626,11 @@ tried in the case of the source's type, then the other; and last, govax's defini
 looked for:
 
 ```text
-VAX> FORTRAN SHAPES
-VAX> FORTRAN/MODULE_PATH=([LIB]) PROG
-VAX> MACRO SHAPES
-VAX> MACRO PROG
-VAX> LINK PROG,SHAPES
+$ FORTRAN SHAPES
+$ FORTRAN/MODULE_PATH=([LIB]) PROG
+$ MACRO SHAPES
+$ MACRO PROG
+$ LINK PROG,SHAPES
 ```
 
 **Definition modules to USE.** Each of govax's definition modules
@@ -10868,8 +10870,8 @@ shows it `TYPE(NODE), POINTER`.
 Pointer components start disassociated too: storage ALLOCATE makes for a type with pointers in
 it (a pointer's target, or an allocatable array's elements) is cleared, and so are the
 pointers of records in a stack frame, and of an automatic array's, at each entry. Fortran 90
-and 95 leave them undefined, and gfortran doesn't clear them, so a program that relies on it is
-govax's own.
+and 95 leave them undefined, and gfortran doesn't clear them, so a program that relies on it
+may not be portable as they are unique to govax Fortran.
 
 A pointer component may be an **array pointer**, its shape deferred, `INTEGER, POINTER ::
 V(:)` or `TYPE(NODE), POINTER :: KIDS(:)` (a tree whose nodes point at an array of their
@@ -11128,7 +11130,7 @@ through their pointers (`FN%BODY%KID%OP`).
 **gfortran.** A Fortran 90 program that keeps to the standard and names its kinds by what it
 needs ([Writing for any processor](#writing-for-any-processor)) compiles under gfortran too,
 `-std=f95`, and prints the same lines but where the standard leaves a choice to the processor.
-Every program of `testdata/fortran90` but govax's own (those calling VMS, or testing what only
+Every program of `testdata/fortran90` but those unque to govax (those calling VMS, or testing what only
 govax chooses) was built so, and so was fcalc, with only `FCPLATFORM.F90` changed (its twin for
 gfortran, which has no LIB$GET_FOREIGN, is `internal/fcalc/src/gfortran/fcplatform.f90`): every
 line of every script and every file it writes is the same, built plainly, optimized, and with
@@ -11318,13 +11320,22 @@ left.
 
 #### The FORTRAN run-time library
 
-FTNRTL.EXE, which compiled FORTRAN programs call, is govax's own, written in MACRO-32 rather
-than Go, and any program may call it too: its routines, from I/O statements to the Fortran 90
-intrinsic procedures MTHRTL hasn't (`FTN$ADJUSTL`, `FTN$REPEAT`, `FTN$SCAN`, the `COMPLEX(16)`
-functions `FTN$CHABS` to `FTN$CHPOW`, the model functions `FTN$SCALE_F` to `FTN$NEAREST_H`,
-`FTN$DATE_AND_TIME`, `FTN$SYSTEM_CLOCK`, `FTN$RANDOM_F` to `_H`, and `FTN$RANDOM_SEED`), are in
-the table in [section 14.6](#146-ftnrtl-the-run-time-library). VMS's FORTRAN run-time library,
-FORRTL, isn't provided.
+FTNRTL.EXE, which compiled FORTRAN programs call, is unique to govax. It is
+written in MACRO-32 rather than Go, and any program may call it. Because it's 
+written in MACRO-32, you can view it's internal operation and make changes as
+needed. FTNRTL routines handle language support for:
+
+- I/O statements
+- Fortran 90 intrinsic procedures MTHRTL hasn't such as `FTN$ADJUSTL`,
+ `FTN$REPEAT`, `FTN$SCAN`
+- the `COMPLEX(16) functions `FTN$CHABS` to `FTN$CHPOW`
+- model functions `FTN$SCALE_F` to `FTN$NEAREST_H`, `FTN$DATE_AND_TIME`, `FTN$SYSTEM_CLOCK`, 
+ `FTN$RANDOM_F` to `_H`, and `FTN$RANDOM_SEED`)
+
+These are documented in more detail in the table in [section 14.6](#146-ftnrtl-the-run-time-library). 
+VMS's FORTRAN run-time library, FORRTL, isn't provided. If you have programs compiled with
+the DIGITAL FORTRAN V compiler, you will need to support FORRTL.EXE to be able to run them
+on govax.
 
 ### Appendix C: Where govax differs from VMS
 
@@ -11333,31 +11344,35 @@ The main differences, gathered from the rest of the manual:
 - No VMS boot, executive, or compilers; MACRO-32 and govax's own FORTRAN are
   the languages you can build in (sections 1 and 14).
 - Process 1 logs in as SYSTEM, with all privileges, or as an account
-  `--user` names (section 5); AUTHORIZE keeps no password lifetimes,
+  `--user` names (section 5)
+- AUTHORIZE keeps no password lifetimes,
   access times, or expiration dates, of its flags only DISUSER does
-  anything, and there are no remote logins. Every privilege VMS checks is
-  checked (section 11). Batch queues only: no print, server, or generic
-  queues, and the queue manager is govax's own, not a process. No networking or clusters. Installed
-  images' qualifiers but `/PRIVILEGED` are recorded and do nothing. File protection and ACLs are enforced on volume files, but a
-  volume's own protection isn't, and alarms and audits do nothing.
+  anything
+- Batch queues only: there are no print, server, or generic
+  queues, and the queue manager is internal to govax and not a process.
+- There are no remote logins, no networking or clusters. 
+- Installed images are paritally supported, only `/PRIVILEGED` has any effect.
+- File protection and ACLs are enforced on volume files, but a
+  volume's own protection isn't. There are no alarms or audits.
 - A program's RMS calls reach only files on mounted Files-11 volumes,
-  not host files (section 5). Indexed files are Prolog 3 only: a lower
-  prolog is `RMS$_PLV`. VMS 7.1's ANALYZE/RMS_FILE/CHECK and RMS read and change govax's
-  indexed files, and govax's VMS's; a file govax's RMS makes is VMS's to the byte but where
-  a bucket splits after many records, which can fall a record apart (`testdata/vms88`).
-  There's no `$SPACE`, and no CONVERT/RECLAIM, EDIT/FDL, or ANALYZE/RMS_FILE/INTERACTIVE.
+  not host files (section 5).
+- Indexed files are Prolog 3 only: a lower prolog is `RMS$_PLV`.
+- There's no `$SPACE`
+- No CONVERT/RECLAIM, EDIT/FDL, or ANALYZE/RMS_FILE/INTERACTIVE.
 - govax's own system macro library lacks some of VMS's definition macros
   (`$STSDEF`, for one); VMS's own library can be used instead (section 8).
 - Some LIBRTL routines aren't implemented yet (Appendix B).
 - A handler that continues from a condition of the mathematics library gets
   what the first signal left, where VMS's routine may go on, and signal again
   (Appendix B).
-- With paging on: no swapping, no paging waits, a smaller minimum working
-  set (section 13.5).
+- With paging on: there is no swapping, no paging waits, and a process uses
+  a smaller minimum working set due to differences in process and system
+  memory layouts (section 13.5).
 - BACKUP works with save sets of files only: no image, physical, or
-  incremental operations, no tapes, and no copies of files to files. It
-  reads a save set stored as 512-byte records, which VMS refuses.
-- The console has commands VMS's DCL doesn't (`INITIALIZE/MEMORY`, `PRINT`,
+  incremental operations, no tapes, and no copies of files to files. It can
+  read a save set stored as 512-byte records, which VMS won't -- this can be
+  helpful when reading save sets downloaded from web sites.
+- The console has commands VMS's DCL doesn't (`INITIALIZE/MEMORY`,
   `DEBUG` without an image, ...), and lacks some VMS has (section 7).
 
 `docs/DEVIATIONS.md` is the full, detailed list, including every known
@@ -11365,7 +11380,7 @@ difference in instruction behavior.
 
 ### Appendix D: Further reading
 
-- `HELP` at the `VAX>` and `DBG>` prompts: every command and qualifier.
+- `HELP` at the `$` and `DBG>` prompts: every command and qualifier.
 - `docs/planning/PLAN.md`: the project's plan and the list of development phases.
 - `docs/planning/PHASE-nn - topic.md`: a design document for each phase, with its
   decisions, the VMS behavior it reproduces, and the probe programs used
@@ -11397,7 +11412,7 @@ library, STARLET.MLB, is a fourth. Each can be changed in two places:
   session that mounts the volume, and kept when a newer govax starts
   ([When govax is upgraded](#when-govax-is-upgraded)). Delete the versions you made to
   go back to govax's, or start govax once with `--system-initialize`.
-- **In govax's own source tree**, where the same sources are built into the `govax`
+- **In govax's source tree**, where the same sources are built into the `govax`
   program itself by `go generate`, for everyone who runs that build. This is the place to
   change govax for good; the next start with a writable system volume gives the volume the
   new copies, as new versions of the files you haven't changed.
@@ -11414,7 +11429,7 @@ library, STARLET.MLB, is a fourth. Each can be changed in two places:
 Edit a module in `SYS$SOURCES` (`FTN_FORMAT.MAR`, say), then:
 
 ```text
-VAX> @SYS$SOURCES:BUILDFTN
+$ @SYS$SOURCES:BUILDFTN
 FTNRTL.EXE built and installed in SYS$SHARE
 ```
 
@@ -11431,7 +11446,7 @@ elsewhere and point the logical name `FTNRTL` at it instead.
 In govax's tree the sources are `internal/ftnrtl/mar/*.mar`, linked in the order
 `internal/ftnrtl/ftnrtl.opt` names them (a new module needs its line there and in
 `internal/bootdata/files/buildftn.com`). `go generate ./internal/ftnrtl` assembles and links
-them with govax's own MACRO and LINK into `internal/ftnrtl/ftnrtl.exe`, which is committed and
+them with govax's MACRO and LINK into `internal/ftnrtl/ftnrtl.exe`, which is committed and
 built into govax; `go test ./internal/ftnrtl` checks that the image is what the sources build.
 fcalc is linked against FTNRTL, so after a change to the transfer vector run
 `go generate ./internal/fcalc` too. Then rebuild govax (`go build ./cmd/govax`) and run the
@@ -11447,9 +11462,9 @@ a topic below it; and AUTHORIZE's, `UAFHELP.HLB`, from `[.SOURCES.AUTHORIZE]AUTH
 Edit a file and rebuild all three, or replace only the module you changed:
 
 ```text
-VAX> @SYS$SOURCES:BUILDHELP
+$ @SYS$SOURCES:BUILDHELP
 HELPLIB.HLB, DBG$HELP.HLB, and UAFHELP.HLB built in SYS$HELP
-VAX> LIBRARY/HELP/REPLACE SYS$HELP:HELPLIB SYS$SYSROOT:[SYSHLP.SOURCES]FCALC.HLP
+$ LIBRARY/HELP/REPLACE SYS$HELP:HELPLIB SYS$SYSROOT:[SYSHLP.SOURCES]FCALC.HLP
 ```
 
 For help of your own, a module you insert into `HELPLIB.HLB` with `LIBRARY/HELP/INSERT` is kept
@@ -11473,13 +11488,13 @@ fcalc's sources on the system volume belong to the system, and `BUILDFCALC.COM` 
 directory it is in, so copy them to a directory of your own and build there:
 
 ```text
-VAX> CREATE/DIRECTORY DUA1:[FCALC]
-VAX> COPY SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]*.* DUA1:[FCALC]
-VAX> SET DEFAULT DUA1:[FCALC]
-VAX> @BUILDFCALC
+$ CREATE/DIRECTORY DUA1:[FCALC]
+$ COPY SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]*.* DUA1:[FCALC]
+$ SET DEFAULT DUA1:[FCALC]
+$ @BUILDFCALC
 FCALC.EXE built
-VAX> MYCALC :== $DUA1:[FCALC]FCALC
-VAX> MYCALC 2^10 + 1
+$ MYCALC :== $DUA1:[FCALC]FCALC
+$ MYCALC 2^10 + 1
 1025
 ```
 
@@ -11511,7 +11526,7 @@ In govax's tree the sources are `internal/fcalc/src/*.f90`, compiled in the orde
 `internal/fcalc/src/compiles.txt` gives (a new module needs its place there and in
 `internal/fcalc/buildfcalc.com`), with `src/gfortran/fcplatform.f90`, the one module gfortran
 builds instead of VMS's. `go generate ./internal/fcalc` compiles, assembles, and links them with
-govax's own compiler, MACRO, and LINK into `internal/fcalc/fcalc.exe`, which is committed and
+govax's FORTRAN compiler, MACRO, and LINK into `internal/fcalc/fcalc.exe`, which is committed and
 built into govax; `go test ./internal/fcalc` checks the image is what the sources build. Then
 rebuild govax, and run fcalc's tests: `go test ./internal/console -run Fcalc` runs every script
 in `testdata/fcalc` (each `name.in`, with the output it must print, `name.out`) in every mode the

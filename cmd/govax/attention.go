@@ -609,7 +609,7 @@ type promptKeys struct {
 }
 
 // newPromptKeys installs the keys' handling in cfg, which must be the
-// Config that is passed to readline.NewEx.
+// Config that is passed to readline.NewFromConfig.
 func newPromptKeys(cfg *readline.Config) *promptKeys {
 	k := &promptKeys{cfg: cfg}
 

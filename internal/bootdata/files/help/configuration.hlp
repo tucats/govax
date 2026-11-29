@@ -2,7 +2,7 @@
    govax keeps configuration settings in a profile in the .govax
    directory of your home directory.  They are read each time govax
    starts.  The settings are set and shown with the govax command's
-   CONFIG verb, from the host shell, not from the VAX> prompt:
+   CONFIG verb, from the host shell, not from the console "$" prompt:
 
        govax config set KEY=VALUE      Set a setting.  A KEY alone,
                                        with no =VALUE, sets it to true.
@@ -108,6 +108,14 @@
                                      ~/ is your home directory.
                                      Default ~/.govax/sysuaf.json.
 
+       vax.default.user              The default username to use to 
+                                     "log in" to govax. If not specified,
+                                     SYSTEM is the default. If the name
+                                     does not exist in the authorization
+                                     file, govax ends with an error.
+                                     Can also be set by the environment
+                                     variable GOVAX_DEFAULT_USER.
+
    The queue database
 
        govax's batch queues and the jobs in them are kept in a host file
@@ -196,14 +204,23 @@
                                      does not exist, or is empty, there
                                      is no error.
 
-       vax.console.prompt            The console's prompt.  Default
-                                     "VAX> ".  SET PROMPT changes it.
+       vax.console.prompt            The console's prompt.  The default
+                                     is "$". The DCL command SET PROMPT
+                                     also changes this configuration value.
 
        vax.console.lines             The screen's height in lines for
                                      TYPE/PAGE, used when the terminal's
                                      own size can't be read (output not
                                      to a terminal).  Default 24.
 
+       vax.console.exit              When true, an EXIT command at the
+                                     console with no pending command
+                                     procedure levels exits govax silently.
+                                     When false, you must use LOGOUT to
+                                     leave govax. The default is true if
+                                     not specified; EXIT will exit govax.
+                                     LOGOUT can be used in either case.
+    
        vax.disassemble.symbolic      true or false: whether DISASSEMBLE
                                      and SHOW CALLS show the VMS
                                      debugger's symbolic layout by

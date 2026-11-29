@@ -1,7 +1,9 @@
 package machine
 
 import (
+	"errors"
 	"fmt"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -461,7 +463,43 @@ func (m *Machine) ShowRadix() error {
 
 // ShowVersion is SHOW VERSION: which microkernel govax's console is.
 func (m *Machine) ShowVersion() error {
-	m.Printf("govax Console Microkernel 2.0\nBy Tom Cole\n")
+	version := corevms.VersionString
+	buildTime := corevms.BuildTime
+	microkernel := "2.0" // This only changes if we make (unlikely changes) to the microkernel's own code.
+
+	os := runtime.GOOS
+	arch := runtime.GOARCH
+
+	switch os {
+	case "darwin":
+		os = "macOS"
+
+		if arch == "arm64" {
+			arch = "Apple Silicon"
+		}
+
+	case "windows":
+		os = "Windows"
+
+	case "linux":
+		os = "Linux"
+	}
+
+	host := ("Platform " + runtime.Version() + " on " + os + " (" + arch + ")")
+
+	if buildTime != "" {
+		// Format the buildtime for human readability. The string is UTCS and looks like "20261127160114" (YYYYMMDDHHMMSS) and we
+		// want this converted to local time in a format like  "2026-11-27 16:01:14". Parse the time string into time.Time object
+		// and then reformat it as local time.
+		t, err := time.Parse("20060102150405", buildTime)
+		if err != nil {
+			return errors.New("Invalid build time: " + err.Error())
+		}
+
+		buildTime = ", Built " + strings.ToUpper(t.Local().Format("02-Jan-2006 15:04:05"))
+	}
+
+	m.Printf("govax Version %s%s, Microkernel %s, %s\n", version, buildTime, microkernel, host)
 
 	return nil
 }
@@ -712,50 +750,6 @@ func (m *Machine) ShowMode() error {
 	}
 
 	m.Printf("Current MODE is %s\n", modeNames[m.CPU.PSL().CurMod()])
-
-	return nil
-}
-
-// ShowNVRAM prints the loaded NVRAM image's file name and extent, matching
-// SHOW NVRAM.
-func (m *Machine) ShowNVRAM() error {
-	if err := m.requireInit(); err != nil {
-		return err
-	}
-
-	if len(m.Engine.Memory().NVRAM) == 0 {
-		m.Printf("No NVRAM initialized\n")
-
-		return nil
-	}
-
-	size := m.Engine.Memory().NVRAMEnd + 1 - m.Engine.Memory().NVRAMBase
-	m.Printf("    NVRAM  FILE=%q\n", m.Engine.Memory().NVRAMFile)
-	m.Printf("        CONSOLE$NVRAM_BASE = %08X\n", m.Engine.Memory().NVRAMBase)
-	m.Printf("        CONSOLE$NVRAM_END  = %08X\n", m.Engine.Memory().NVRAMEnd)
-	m.Printf("        CONSOLE$NVRAM_SIZE = %08X (%dK)\n", size, size/1024)
-
-	return nil
-}
-
-// ShowROM prints the loaded ROM image's file name and extent, matching
-// SHOW ROM.
-func (m *Machine) ShowROM() error {
-	if err := m.requireInit(); err != nil {
-		return err
-	}
-
-	if len(m.Engine.Memory().ROM) == 0 {
-		m.Printf("No ROM loaded\n")
-
-		return nil
-	}
-
-	size := m.Engine.Memory().ROMEnd + 1 - m.Engine.Memory().ROMBase
-	m.Printf("    ROM FILE=%q\n", m.Engine.Memory().ROMFile)
-	m.Printf("        CONSOLE$ROM_BASE  = %08X\n", m.Engine.Memory().ROMBase)
-	m.Printf("        CONSOLE$ROM_END   = %08X\n", m.Engine.Memory().ROMEnd)
-	m.Printf("        CONSOLE$ROM_SIZE  = %08X (%dK)\n", size, size/1024)
 
 	return nil
 }
