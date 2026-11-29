@@ -1507,7 +1507,7 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   `svc113`, and `dbg113`, every answer now govax's; FORTRAN-INTERNALS.md's
   section 38; its "Where things stand" the follow-up list, and PLAN.md
   summarizes it), and **Phase 114 is `CONVERT=`** (`PHASE-114 - FORTRAN
-  CONVERT.md`; subtask 1, the survey, written 2026-11-29 and awaiting review: VMS's FORRTL
+  CONVERT.md`; subtask 1, the survey, done 2026-11-29 and accepted by the author; subtask 2 the VMS run: VMS's FORRTL
   converts each floating item through LIBRTL's `CVT$CONVERT_FLOAT`, its probe `testdata/for114`), and **Phase 115 the compiler's remaining NOTIMPLs** (`PHASE-115 -
   Fortran 90 NOTIMPLs.md`, split from Phase 113 at its survey's refresh, 2026-11-23); real FORTRAN debugger records are not planned.
   Phase 116 (planned and done 2026-11-25; its "Where things stand" is the

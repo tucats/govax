@@ -2,8 +2,9 @@
 
 **Status:** planned 2026-11-22, by the author's answer 5 at the review of the errata survey
 (`PHASE-113 - Fortran errata.md`, A.1.1 and "The author's answers"). Subtask 1, the survey,
-written 2026-11-29 (Part A, below), with its probe ready for the VAX (`testdata/for114`);
-awaiting the author's review and the probe's VMS run before any implementation. Needs
+done 2026-11-29 (Part A, below), accepted by the author the same day with every
+recommendation ("The author's answers"); subtask 2, the probe's VMS run, is next, its
+fixtures ready (`testdata/for114`). Needs
 Phases 81 and 113.
 
 ## Goal
@@ -198,6 +199,17 @@ VMS's FORRTL from the local system disk: it assembles, links, and runs to its en
    unrepresentable value becomes, FLOCONFAI's severity and what's left in the variable).
    **Proposed:** the author runs `testdata/for114` (its README's three steps) before subtask 3.
 
+### The author's answers (2026-11-29)
+
+The author concurred with every recommendation of A.6, and A.5's decisions stand:
+
+1. **All nine conversions,** as FORRTL does them, REAL\*4 and REAL\*16 under CRAY and REAL\*16
+   under IBM left unconverted as FORRTL leaves them.
+2. **No `/CONVERT` and no OPTIONS/CONVERT;** the `FOR$CONVERTnnn` logical names give a unit
+   its conversion without recompiling.
+3. **`CVT$FTOF` stays NOTIMPL.**
+4. **The probe runs on VMS before the implementation:** subtask 2.
+
 ### A.7 Proposed subtasks
 
 - **2.** The VMS run of the probe; `defined.txt`; `vmsdef`'s `CVT$` symbols, messages, and the
@@ -212,11 +224,21 @@ VMS's FORRTL from the local system disk: it assembles, links, and runs to its en
   FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT`.
 - **8.** The close-out.
 
-## Subtasks (provisional)
+## Subtasks
 
-1. **The survey**, with the probe on VMS 7.1's FORRTL. *(Written 2026-11-29: Part A and
-   `testdata/for114`; awaiting review and the VMS run.)*
-2. Onward: as its review decides (A.7 proposes 2 to 8).
+1. **The survey**, with the probe written and rehearsed (done 2026-11-29): Part A and
+   `testdata/for114`.
+2. **The probe's VMS run**: `testdata/for114` on VMS 7.1 (its README's three steps, the
+   author's), then `defined.txt`, `vmsdef`'s `CVT$` symbols and messages and a `$CVTDEF`
+   macro, and the findings written up here ("What the probe settled").
+3. `vaxfloat`'s foreign formats and LIBRTL's `CVT$CONVERT_FLOAT`, held to part C.
+4. Part F on VMS's FORRTL over govax's routine (`TestFor114Oracle`).
+5. FTNRTL: the unit's conversion (OPEN, `FOR$CONVERTnnn`, INQUIRE) and sequential
+   unformatted items, held to part F (`TestFor114OnFTNRTL`).
+6. Direct and keyed I/O, the key's value.
+7. FORTRAN programs end to end; MANUAL.md's 14.7 and its table, HELP FORTRAN,
+   FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT`.
+8. The close-out.
 
 ## Progress log
 
@@ -230,3 +252,7 @@ VMS's FORRTL from the local system disk: it assembles, links, and runs to its en
   (1,321 calls of the routine, 80 FORRTL cases, the `CVT$_` messages, `$CVTDEF`), rehearsed on
   govax; its exchange volume is made. Six proposed decisions and four questions (A.5, A.6),
   and a subtask list (A.7).
+- **2026-11-29, the review.** The author accepted Part A with every recommendation (all nine
+  conversions; no `/CONVERT` or OPTIONS/CONVERT; `CVT$FTOF` left NOTIMPL; the VMS run first),
+  recorded in "The author's answers"; A.7's subtasks are now the list. Subtask 1 done.
+  Subtask 2 waits on the VAX run of `testdata/for114`, whose exchange volume is made.
