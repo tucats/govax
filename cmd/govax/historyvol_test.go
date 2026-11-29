@@ -37,12 +37,14 @@ func historySession(t *testing.T, script string) string {
 	return buf.String()
 }
 
-// TestHistoryOnVolume: with a system volume, SYSTEM's console history is
+// TestHistoryOnVolume: with vax.console.history and a system volume,
+// SYSTEM's console history is
 // SYS$LOGIN:GOVAX$HISTORY_DCL.DAT, seeded once from the host file, owned
 // by SYSTEM and readable by it alone, and added to by each session; the
 // debugger's is a file of its own (Phase 118, subtask 6).
 func TestHistoryOnVolume(t *testing.T) {
 	withSystemVolume(t, systemFlags{file: filepath.Join(t.TempDir(), "govax-system.dsk")})
+	setConfig(t, "vax.console.history", "true")
 	host := withHistoryHost(t)
 
 	if err := os.MkdirAll(filepath.Dir(host), 0o700); err != nil {
@@ -83,14 +85,35 @@ func TestHistoryOnVolume(t *testing.T) {
 	}
 }
 
-// TestHistoryWithoutVolume: with no volume for the login directory (no
-// system volume), the history is kept in the host files, as before.
+// TestHistoryWithoutVolume: with vax.console.history but no volume for
+// the login directory (no system volume), the history is kept in the host
+// files.
 func TestHistoryWithoutVolume(t *testing.T) {
+	setConfig(t, "vax.console.history", "true")
 	host := withHistoryHost(t)
 
 	historySession(t, "SHOW DEFAULT\nEXIT\n")
 
 	if data, err := os.ReadFile(host); err != nil || string(data) != "SHOW DEFAULT\nEXIT\n" {
 		t.Errorf("the host file is %q, %v; want the session's commands", data, err)
+	}
+}
+
+// TestHistoryOnHostByDefault: without vax.console.history, a system volume
+// makes no difference: the history is the host files', and no history
+// file is made in the login directory.
+func TestHistoryOnHostByDefault(t *testing.T) {
+	withSystemVolume(t, systemFlags{file: filepath.Join(t.TempDir(), "govax-system.dsk")})
+	host := withHistoryHost(t)
+
+	historySession(t, "SHOW DEFAULT\nEXIT\n")
+
+	if data, err := os.ReadFile(host); err != nil || string(data) != "SHOW DEFAULT\nEXIT\n" {
+		t.Errorf("the host file is %q, %v; want the session's commands", data, err)
+	}
+
+	out := historySession(t, "DIRECTORY SYS$LOGIN:GOVAX$HISTORY*.*\nEXIT\n")
+	if !strings.Contains(out, "%DIRECT-W-NOFILES") && !strings.Contains(out, "no files found") {
+		t.Errorf("history files were made in the login directory:\n%s", out)
 	}
 }

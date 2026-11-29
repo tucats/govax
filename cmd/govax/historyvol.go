@@ -7,8 +7,9 @@ import (
 )
 
 // volumeHistory keeps the prompt's histories on a govax volume, in the
-// logged-in account's login directory (docs/planning/PHASE-118 - Windows
-// terminal.md, subtask 6): SYS$LOGIN:GOVAX$HISTORY_DCL.DAT for the
+// logged-in account's login directory, when the configuration's
+// vax.console.history is true (docs/planning/PHASE-118 - Windows
+// terminal.md, subtask 6; off by default, the host's files keeping them): SYS$LOGIN:GOVAX$HISTORY_DCL.DAT for the
 // console's $ prompt, _DEBUG.DAT for the debugger's, and _ASM.DAT for the
 // assembler's, each a text file of a line per command, oldest first. They
 // are files like any other there: DIRECTORY lists them, TYPE shows them,
@@ -55,17 +56,20 @@ var historyNames = map[string]string{
 const historyProtection = 0xFF00
 
 // historyStoreFor is where the prompt's histories are kept for username,
-// logged in with session: on the volume of the account's login directory,
-// or, when SYS$LOGIN isn't on a volume (no system volume, and no other
-// volume for the account's home), in the host files whose console history
-// is hostConsole (none if that is ""). With neither, there is no store.
-func historyStoreFor(session *rms.Session, username, hostConsole string) historyStore {
+// logged in with session. By default (onVolume false, the configuration's
+// vax.console.history not true) they are in the host files whose console
+// history is hostConsole (none if that is ""), so that nothing of govax's
+// own appears in a user's directory unasked. With onVolume, they are on
+// the volume of the account's login directory, or in the host files when
+// SYS$LOGIN isn't on a volume (no system volume, and no other volume for
+// the account's home). With neither, there is no store.
+func historyStoreFor(session *rms.Session, username, hostConsole string, onVolume bool) historyStore {
 	var host historyStore
 	if hostConsole != "" {
 		host = hostHistory{console: hostConsole}
 	}
 
-	if session == nil {
+	if !onVolume || session == nil {
 		return host
 	}
 

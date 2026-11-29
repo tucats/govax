@@ -240,18 +240,20 @@ $ LOGOUT/FULL
 ```
 
 The prompt has a line editor: the arrow keys move through the line and
-through earlier commands, which govax keeps between sessions for each
-account, in its login directory: `SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`. The
-debugger's `DBG>` and the assembler's `ASM>` prompts recall their own
-commands, kept in `GOVAX$HISTORY_DEBUG.DAT` and `GOVAX$HISTORY_ASM.DAT`
-beside it. They are ordinary files, readable by their account alone
-(S:RWED,O:RWED,G,W); each keeps its last 500 commands. When the login
-directory isn't on a govax volume (govax started with `--system-file
-none`), or the volume can't be written (another session holds the system
-volume), the history is kept in host files instead, `history.txt`,
-`debug_history.txt`, and `asm_history.txt` in `~/.govax/`, as it was
-before govax kept it on its volumes. SYSTEM's first session with a
-system volume starts its histories from those host files.
+through earlier commands, which govax keeps between sessions, its last
+500, in `~/.govax/history.txt`. The debugger's `DBG>` and the
+assembler's `ASM>` prompts recall their own commands, kept in
+`debug_history.txt` and `asm_history.txt` in the same directory.
+
+With the configuration key `vax.console.history` set to true, govax keeps
+these histories for each account in its login directory instead:
+`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, with `GOVAX$HISTORY_DEBUG.DAT` and
+`GOVAX$HISTORY_ASM.DAT` beside it. They are ordinary files, readable by
+their account alone (S:RWED,O:RWED,G,W). When the login directory isn't
+on a govax volume (govax started with `--system-file none`), or the
+volume can't be written (another session holds the system volume), the
+host files keep the history even so. SYSTEM's first session with the key
+set starts its histories from the host files.
 
 ### Hello, world
 

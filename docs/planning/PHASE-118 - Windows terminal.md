@@ -265,7 +265,8 @@ that arrive without one.
 6. The prompt histories on govax's volumes, read and written through
    RMS: each account's in its SYS$LOGIN, the host files when there is no
    volume to write, SYSTEM's seeded once from the host files (the
-   author's answers, below). *(done 2026-11-29)*
+   author's answers, below); only with `vax.console.history` true, the
+   host files otherwise. *(done 2026-11-29)*
 7. The close-out: MANUAL.md (the hosts, the keys on Windows, where the
    history is), HELP KEYS, VAX-VMS-INTERNALS.md's console section,
    PLAN.md.
@@ -444,6 +445,17 @@ that arrive without one.
   says where the history is. Not tried: the read-only fallback, which a
   test would need two sessions holding one system volume for; its code
   is the same refusal path a full volume takes.
+
+- **2026-11-29 — subtask 6, by configuration.** At the author's direction
+  the volume histories are opt-in: the configuration key
+  `vax.console.history`, when true, keeps them in the account's login
+  directory as above; false or unset (the default) keeps the host files
+  in `~/.govax`, as govax always did, so no file of govax's own appears
+  in a user's directory unasked. `historyStoreFor` takes the setting
+  (`onVolume`); the key is in `audit.go`'s list and HELP CONFIGURATION
+  KEYS; MANUAL.md describes both. `TestHistoryOnHostByDefault`: with a
+  system volume and the key unset, the host file takes the commands and
+  no history file is made in SYS$LOGIN. The volume tests set the key.
 
 ### Windows checklist (subtask 5)
 

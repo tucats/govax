@@ -438,13 +438,15 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		}
 
 		// The history files are the prompt modes' own (history.go), so
-		// readline keeps its history in memory only. They are on the
-		// account's volume if its login directory is on one
-		// (historyvol.go). A script keeps none, unless a test asks
-		// (historyHostFile): its files mustn't change a test's volume.
+		// readline keeps its history in memory only. They are the host's,
+		// or, with vax.console.history true, on the account's volume if
+		// its login directory is on one (historyvol.go). A script keeps
+		// none, unless a test asks (historyHostFile): its files mustn't
+		// change a test's volume.
 		var store historyStore
 		if in == nil || historyHostFile != "" {
-			store = historyStoreFor(c.ContainerSession, login.Record.Username, historyFile)
+			store = historyStoreFor(c.ContainerSession, login.Record.Username, historyFile,
+				settings.GetBool("vax.console.history"))
 		}
 
 		histories := newModeHistories(store)
