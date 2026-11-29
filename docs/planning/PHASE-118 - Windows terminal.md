@@ -254,7 +254,7 @@ that arrive without one.
    `ReadConsoleInputW` with the key translation (the translation in a
    portable file with tests), `terminalEcho`, `rawTerminal` marking only
    the prompt. `terminal_other.go` narrowed to the hosts that are
-   neither. `GOOS=windows go vet ./...` clean.
+   neither. `GOOS=windows go vet ./...` clean. *(done 2026-11-29)*
 5. `attention.go` and `main.go`: CTRL/C and CTRL/Y as keys outside the
    prompt, and `vmsMode` on Windows. The author's Windows checklist: echo
    at the first and every prompt, arrows and history, the cursor query's
@@ -329,3 +329,45 @@ that arrive without one.
   giving the same VMS keys as `TestAttentionStdin_ctrlZ`. All pass under
   `-race`; `GOOS=windows go vet` is clean. Nothing uses the discipline
   yet: subtask 4 puts it on the Windows console.
+- **2026-11-29 — subtask 4, the console layer.** `consolekeys.go`
+  (portable) is `keyTranslator`: a console's key events as a Unix
+  terminal's bytes. A key's character becomes UTF-8, a surrogate pair
+  joined, as many times as it repeated. Backspace becomes DEL, as a Unix
+  terminal sends it; CTRL/H stays 0x08. Alt puts ESC before the character,
+  but AltGr (right Alt and left CTRL together) doesn't, and the character
+  an Alt+number-pad code makes comes on Alt's release. The arrow and
+  editing keys become their VT sequences, unless the console's VT input
+  is on: then the console has already put the sequence in the buffer as
+  characters, and the key event with no character is dropped rather than
+  sent twice. ergochat turns VT input on itself for an interactive
+  terminal (`ansi.EnableANSI`), so the translator asks the console's mode
+  at each read. `TestKeyTranslator` has 21 cases, among them the cursor
+  report passing through.
+  `terminal_windows.go`: `vmsTerminalMode` saves the console's input and
+  output modes and sets them once (`govaxInputMode`: no line input, echo,
+  CTRL/C processing, mouse or window events; VT input if the console
+  takes it; VT processing on the output if it is a console). `hostMode`
+  puts the saved modes back for a host program and returns what sets
+  govax's again. `terminalInput` waits with `WaitForMultipleObjects` on
+  the input handle and an auto-reset event (`wake`), and only then, under
+  its lock, reads the events `GetNumberOfConsoleInputEvents` reports with
+  `ReadConsoleInputW` (from kernel32, which `x/sys/windows` lacks), so it
+  never waits inside a read. A read that makes no bytes (releases, shift
+  keys, mouse events) goes back to waiting. `pause` and `resume` are the
+  Unix reader's. `GOVAX_KEYTRACE=file` logs each event and its bytes, for
+  diagnosing a console that sends keys differently. `rawTerminal` does
+  nothing on Windows; `terminalEcho` stays nil until subtask 5 gives the
+  console the discipline. `terminal_other.go` now covers only hosts that
+  are neither Unix nor Windows.
+  `terminal_windows_test.go` plays the keyboard on a real console
+  (`WriteConsoleInputW` into CONIN$) and skips without one:
+  `TestConsoleKeys`, `TestConsoleWake`, `TestConsolePause` (a paused
+  reader takes nothing from the buffer), and `TestConsoleUnderDiscipline`
+  (cooked reads, and a half-typed line reaching the prompt on `wake`).
+  They can only run on Windows, from a console window: `go test
+  ./cmd/govax -run Console -v`. Here, `GOOS=windows` vet, lint, and the
+  test binary's build are clean, and so are macOS, Linux, and FreeBSD
+  vet.
+  Until subtask 5, `main.go` gives the pump `terminalInput` without the
+  discipline, so on Windows a program's read isn't echoed yet. The prompt
+  should already work.

@@ -1,4 +1,4 @@
-//go:build !(darwin || linux)
+//go:build !(darwin || linux || windows)
 
 package main
 
@@ -39,7 +39,7 @@ func terminalEcho(int) func(on bool) (restore func()) { return nil }
 // golang.org/x/term: makeRaw switches it, keeping what it was, and
 // restore puts that back. (On Windows this changes the console's mode
 // under the pump's read: docs/planning/PHASE-118 - Windows terminal.md,
-// A.3, which terminal_windows.go is to replace.)
+// A.3; Windows has terminal_windows.go instead.)
 func rawTerminal(fd int) (makeRaw, restore func() error) {
 	var (
 		mu    sync.Mutex
