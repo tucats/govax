@@ -1,0 +1,4 @@
+	.TITLE	DEF_CVT	$CVTDEF's values, in the object's global symbols
+; Written by testdata/for114/gen.go.
+	$CVTDEF	GLOBAL
+	.END
