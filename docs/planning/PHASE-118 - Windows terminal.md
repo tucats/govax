@@ -248,7 +248,7 @@ that arrive without one.
    never a terminal. *(done 2026-11-29)*
 3. `linediscipline.go` and its tests: cooked editing and echo, CTRL/Z,
    CTRL/C and CTRL/Y passed through, type-ahead handed over at a prompt,
-   echo off. Portable, run on every host.
+   echo off. Portable, run on every host. *(done 2026-11-29)*
 4. `terminal_windows.go`: the console modes (`vmsTerminalMode`,
    `hostMode`), `terminalInput` over `WaitForSingleObject` and
    `ReadConsoleInputW` with the key translation (the translation in a
@@ -304,3 +304,28 @@ that arrive without one.
   CTRL/Y ending govax, and a SPAWN/NOWAIT procedure's output written
   above the line being typed, which is then redrawn. `go test
   ./cmd/govax` passes; `GOOS=windows` and `linux` vet are clean.
+- **2026-11-29 — subtask 3, the line discipline.** `linediscipline.go`'s
+  `lineDiscipline` reads keys from a source and gives the pump the reads
+  a cooked Unix terminal gives: a line and a newline at Return (echoed as
+  CR LF), the text alone for CTRL/Z after text, nothing with `io.EOF` for
+  CTRL/Z on an empty line, and CTRL/C and CTRL/Y each a read of its own,
+  dropping the line typed so far, as a Unix interrupt does. DEL and
+  Backspace erase a character (a whole UTF-8 sequence), and CTRL/U the
+  line. Printable bytes are echoed, a byte at a time, so UTF-8 comes out
+  whole. `setEcho` is SET TERMINAL/NOECHO's switch, which leaves Return's
+  new line, as ECHONL does. At a prompt every byte goes to readline as it
+  comes, and a line half typed is handed over first. A source `Read` that
+  returns nothing and no error makes the discipline look at the prompt
+  again, which is how subtask 4's console reader will hand type-ahead
+  over the moment the prompt begins, rather than at the next key.
+  Choices, unconfirmed against VMS (whose terminal driver ends a read at
+  an escape sequence when the program asks for that): an escape sequence
+  typed during a program's read (`ESC [` or `ESC O` and up to the final
+  byte) is dropped, since the line has no cursor to move; other control
+  characters are kept and not echoed, and erasing one echoes nothing; a
+  tab, or a character two columns wide, is erased as one column.
+  `linediscipline_test.go` has 14 tests, among them
+  `TestLineDiscipline_underThePump`, the discipline as the pump's input,
+  giving the same VMS keys as `TestAttentionStdin_ctrlZ`. All pass under
+  `-race`; `GOOS=windows go vet` is clean. Nothing uses the discipline
+  yet: subtask 4 puts it on the Windows console.
