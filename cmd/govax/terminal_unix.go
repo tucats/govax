@@ -276,3 +276,11 @@ func rawTerminal(fd int) (makeRaw, restore func() error) {
 
 	return makeRaw, restore
 }
+
+// consoleInput is how the pump reads the terminal on fd once
+// vmsTerminalMode has set it up: through keys alone, since the terminal
+// driver edits and echoes a program's line itself, with terminalEcho for
+// SET TERMINAL/NOECHO.
+func consoleInput(keys *terminalInput, fd int, _ io.Writer) consoleSetup {
+	return consoleSetup{input: keys, echo: terminalEcho(fd)}
+}

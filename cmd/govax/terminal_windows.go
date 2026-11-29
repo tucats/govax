@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -360,9 +361,35 @@ func (t *terminalInput) resume() {
 	}
 }
 
-// terminalEcho is nil until the line discipline is the console's
-// (subtask 5): the console's own echo is always off.
-func terminalEcho(int) func(on bool) (restore func()) { return nil }
+// consoleInput is how the pump reads the console once vmsTerminalMode has
+// made it raw for the session: through the line discipline over keys,
+// which edits and echoes a program's line on out as a Unix terminal
+// driver would, its echo SET TERMINAL/NOECHO's switch. bind ties the
+// discipline to the pump: it reads the prompt from it, the pump wakes the
+// reader when a prompt begins (so a line half typed goes to readline at
+// once), and CTRL/Y outside a prompt is a key (keysAsBytes), there being
+// no signal for it.
+func consoleInput(keys *terminalInput, _ int, out io.Writer) consoleSetup {
+	var pump atomic.Pointer[attentionStdin]
+
+	atPrompt := func() bool {
+		s := pump.Load()
+
+		return s != nil && s.atPrompt.Load()
+	}
+
+	d := newLineDiscipline(keys, atPrompt, out)
+
+	return consoleSetup{
+		input: d,
+		echo:  d.setEcho,
+		bind: func(s *attentionStdin) {
+			s.keysAsBytes.Store(true)
+			s.onPrompt = keys.wake
+			pump.Store(s)
+		},
+	}
+}
 
 // rawTerminal is the command line's raw mode, which on the console is
 // nothing to do: the console is raw for the whole session

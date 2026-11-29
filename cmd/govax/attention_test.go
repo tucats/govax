@@ -537,3 +537,64 @@ func TestPromptKeysFollowSetPrompt(t *testing.T) {
 			got.Prompt, got.InterruptPrompt, "VAX> ", echoExit)
 	}
 }
+
+// TestAttentionStdin_ctrlYAsKey: where the terminal's keys come as bytes
+// outside a prompt (the Windows console, keysAsBytes), CTRL/Y is the key,
+// as SIGQUIT is on Unix; from a pipe it is data (Phase 118, subtask 5).
+func TestAttentionStdin_ctrlYAsKey(t *testing.T) {
+	e := testAttentionEngine()
+	pr, pw := io.Pipe()
+	s, echoes, _ := newTestStdin(pr, false, e) // not VMS mode: the pipe's end isn't a CTRL/Z
+	s.keysAsBytes.Store(true)
+
+	go func() {
+		_, _ = pw.Write([]byte("A\x19B\n"))
+		_ = pw.Close()
+	}()
+
+	if got := readAll(t, s); got != "AB\n" {
+		t.Errorf("read %q, want %q (the CTRL/Y isn't data)", got, "AB\n")
+	}
+
+	if !s.abortRequested() {
+		t.Error("abortRequested() = false after CTRL/Y")
+	}
+
+	if !strings.HasPrefix(echoes.String(), echoInterrupt+"\r\n") {
+		t.Errorf("echoed %q, want %q first", echoes.String(), echoInterrupt+"\r\n")
+	}
+
+	p, _, _ := newTestStdin(strings.NewReader("A\x19B"), false, testAttentionEngine())
+
+	if got := readAll(t, p); got != "A\x19B" {
+		t.Errorf("from a pipe, read %q, want %q", got, "A\x19B")
+	}
+
+	if p.abortRequested() {
+		t.Error("from a pipe, a CTRL/Y byte asked govax to end")
+	}
+}
+
+// TestAttentionStdin_onPrompt: the start of a prompt calls onPrompt (the
+// Windows reader's wake), after atPrompt is set, and its end doesn't.
+func TestAttentionStdin_onPrompt(t *testing.T) {
+	s, _, _ := newTestStdin(strings.NewReader(""), true, testAttentionEngine())
+
+	var calls, atPromptThen int
+
+	s.onPrompt = func() {
+		calls++
+
+		if s.atPrompt.Load() {
+			atPromptThen++
+		}
+	}
+
+	s.setPrompt(true)
+	s.setPrompt(true) // no change: no call
+	s.setPrompt(false)
+
+	if calls != 1 || atPromptThen != 1 {
+		t.Errorf("onPrompt called %d times, %d with atPrompt set; want once, with it set", calls, atPromptThen)
+	}
+}

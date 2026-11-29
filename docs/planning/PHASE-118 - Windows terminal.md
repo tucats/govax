@@ -371,3 +371,56 @@ that arrive without one.
   Until subtask 5, `main.go` gives the pump `terminalInput` without the
   discipline, so on Windows a program's read isn't echoed yet. The prompt
   should already work.
+- **2026-11-29 — subtask 4 on Windows.** The author ran `go test
+  ./cmd/govax -run Console -v` on the Windows VM (Windows 10.0.26300, from
+  a `cmd.exe` window): all four console tests pass.
+- **2026-11-29 — subtask 5, the code.** Each host's `consoleInput` says
+  how the pump reads the terminal, as a `consoleSetup`. On Unix it is
+  `terminalInput` itself, with `terminalEcho`. On Windows it is the line
+  discipline over `terminalInput`, with the discipline's `setEcho` for SET
+  TERMINAL/NOECHO, and a `bind` that ties it to the pump: the discipline
+  reads the pump's `atPrompt`; `attentionStdin.onPrompt` is the reader's
+  `wake`, called when a prompt begins (`setPrompt`), so a half-typed line
+  goes to readline at once; and `keysAsBytes` makes CTRL/Y outside a
+  prompt the key (`ctrlY`), as SIGQUIT is on Unix. CTRL/C outside a prompt
+  was already the key wherever it comes as a byte. From a pipe a CTRL/Y
+  byte stays data. `vmsMode` is now true on Windows, so the other
+  processes run while a line is typed, and the console can be lent.
+  `TestAttentionStdin_ctrlYAsKey` and `TestAttentionStdin_onPrompt` cover
+  the pump's side. macOS was retried at a pseudo-terminal, unchanged.
+  Waiting for the author's Windows checklist (below).
+
+### Windows checklist (subtask 5)
+
+Build with `go build -o govax.exe ./cmd/govax`, then run `govax.exe` in
+each of: VS Code's terminal, Windows Terminal, and a plain `cmd.exe`
+window (conhost). In each, check:
+
+1. The first prompt: characters echo as they are typed. Type a few
+   commands (`SHOW TIME`, `SHOW DEFAULT`): every prompt echoes.
+2. Editing: Left, Right, Home, End, Backspace, and Delete within a line.
+   Up and Down recall earlier commands.
+3. CTRL/C at a prompt with text typed: `*Interrupt*`, and a fresh prompt.
+4. CTRL/Z at an empty prompt: `*Exit*`, and govax goes on.
+5. A program's read: `INQUIRE X "Name"`, type a name with a Backspace in
+   it, Return; then `WRITE SYS$OUTPUT X` shows it as edited. Again, with
+   CTRL/U to erase the line and retype.
+6. CTRL/Z at INQUIRE's prompt: `*Exit*`.
+7. CTRL/C during a long command (`WAIT 0:0:10`): `*Interrupt*`, back to
+   the prompt.
+8. `SET TERMINAL/NOECHO`, then `INQUIRE X "Secret"`: nothing typed shows;
+   `SET TERMINAL/ECHO` puts the echo back.
+9. Other processes while typing: `SPAWN/NOWAIT @T.COM`, where T.COM holds
+   `$ WAIT 0:0:3` and `$ WRITE SYS$OUTPUT "FROM SUBPROCESS"`; start typing
+   a command at once. The subprocess's line appears above the prompt, and
+   the line typed so far is redrawn under it.
+10. Type ahead: during `WAIT 0:0:3`, type `SHOW TIME` without Return.
+    When the prompt comes back, the text is there to finish.
+11. EDIT of a file (a host editor): the editor gets the keys, and govax's
+    prompt works after it ends.
+12. CTRL/Y: govax ends, and the window's own prompt works normally
+    afterwards (typing echoes, line editing works).
+
+If keys misbehave, run again with `set GOVAX_KEYTRACE=C:\temp\keys.txt`
+first: the file logs every key event the console sent and the bytes govax
+made of it.

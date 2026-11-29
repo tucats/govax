@@ -223,20 +223,28 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		}
 
 		// At a terminal the pump reads through terminalInput, which can stop
-		// so that a host program started by a command gets the keys.
+		// so that a host program started by a command gets the keys (on
+		// Windows with the line discipline over it: consoleInput).
 		var (
 			input io.Reader = os.Stdin
 			keys  *terminalInput
 		)
 
+		var console consoleSetup
+
 		if vmsMode {
 			keys = newTerminalInput(int(os.Stdin.Fd()))
-			input = keys
-			c.TerminalEcho = terminalEcho(int(os.Stdin.Fd()))
+			console = consoleInput(keys, int(os.Stdin.Fd()), out)
+			input = console.input
+			c.TerminalEcho = console.echo
 		}
 
 		attn = newAttentionStdin(input, out, vmsMode, func() *cpu.Engine { return c.Engine }, forceExit)
 		attn.controlY = c.ControlYEnabled
+
+		if console.bind != nil {
+			console.bind(attn)
+		}
 		c.LendTerminal = lendTerminal(attn, keys, hostMode)
 		c.In = attn
 		rlStdin = attn.promptReader()

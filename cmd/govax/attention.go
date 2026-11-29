@@ -122,6 +122,19 @@ type attentionStdin struct {
 	// the signals its keys make are for that program.
 	lent atomic.Bool
 
+	// keysAsBytes is set where the terminal's keys reach the pump as
+	// bytes even while no prompt is reading, the Windows console, which
+	// govax keeps raw (terminal_windows.go): CTRL/Y outside a prompt is
+	// then the key here, where a Unix terminal makes it SIGQUIT. (CTRL/C
+	// is the key here in either case.) Not set for input from a pipe,
+	// where a CTRL/Y byte is just data.
+	keysAsBytes atomic.Bool
+
+	// onPrompt, if set, is called when readline begins to read a command
+	// line: the Windows console reader's wake, so that a line half typed
+	// is handed to readline at once (lineDiscipline).
+	onPrompt func()
+
 	// pumpEnded is set when the pump has stopped: the input has ended.
 	pumpEnded atomic.Bool
 
@@ -237,9 +250,16 @@ func (s *attentionStdin) key(b byte, prompt bool) bool {
 		return s.send(charCtrlC)
 
 	case b == charCtrlC && !prompt:
-		// Only when the terminal isn't in vmsTerminalMode, which turns
-		// CTRL/C into SIGINT outside the prompt.
+		// When the terminal isn't in a Unix vmsTerminalMode, which turns
+		// CTRL/C into SIGINT outside the prompt: input from a pipe, or the
+		// Windows console.
 		s.ctrlC()
+
+		return true
+
+	case b == charCtrlY && !prompt && s.keysAsBytes.Load():
+		// The Windows console, where no signal comes for it.
+		s.ctrlY(true)
 
 		return true
 	}
@@ -443,6 +463,10 @@ func (s *attentionStdin) setPrompt(on bool) {
 	if on {
 		close(s.promptOn)
 		s.promptOff = make(chan struct{})
+
+		if s.onPrompt != nil {
+			s.onPrompt()
+		}
 	} else {
 		close(s.promptOff)
 		s.promptOn = make(chan struct{})
@@ -587,6 +611,25 @@ func lendTerminal(s *attentionStdin, keys *terminalInput, hostMode func() (back 
 
 		return cmd.Run()
 	}
+}
+
+// consoleSetup is how a host's terminal is read once govax has set it up
+// (vmsTerminalMode), from consoleInput (terminal_unix.go,
+// terminal_windows.go, terminal_other.go):
+//
+//   - input is what the pump reads: terminalInput itself on Unix, whose
+//     terminal driver edits and echoes a program's line, and on Windows
+//     the line discipline over it, which does that work for the raw
+//     console;
+//   - echo is DCL's Interpreter.TerminalEcho (SET TERMINAL/NOECHO), or
+//     nil;
+//   - bind, if set, is called with the pump's attentionStdin as soon as
+//     it is made, to tie the two together (the discipline's prompt, the
+//     reader's wake, keysAsBytes).
+type consoleSetup struct {
+	input io.Reader
+	echo  func(on bool) (restore func())
+	bind  func(*attentionStdin)
 }
 
 // promptKeys gives the command line's editor (readline, in raw mode) the
