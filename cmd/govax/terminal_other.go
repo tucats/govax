@@ -2,7 +2,12 @@
 
 package main
 
-import "os"
+import (
+	"os"
+	"sync"
+
+	"golang.org/x/term"
+)
 
 // vmsTerminalMode leaves the terminal alone where govax doesn't know how
 // to set its control characters: CTRL/C still interrupts a program, but
@@ -29,3 +34,47 @@ func (*terminalInput) resume() {}
 // terminal's echo: SET TERMINAL/NOECHO then changes only the
 // characteristic programs see.
 func terminalEcho(int) func(on bool) (restore func()) { return nil }
+
+// rawTerminal is the command line's raw mode on the terminal at fd, by
+// golang.org/x/term: makeRaw switches it, keeping what it was, and
+// restore puts that back. (On Windows this changes the console's mode
+// under the pump's read: docs/planning/PHASE-118 - Windows terminal.md,
+// A.3, which terminal_windows.go is to replace.)
+func rawTerminal(fd int) (makeRaw, restore func() error) {
+	var (
+		mu    sync.Mutex
+		saved *term.State
+	)
+
+	makeRaw = func() error {
+		mu.Lock()
+		defer mu.Unlock()
+
+		st, err := term.MakeRaw(fd)
+		if err != nil {
+			return err
+		}
+
+		saved = st
+
+		return nil
+	}
+
+	restore = func() error {
+		mu.Lock()
+		defer mu.Unlock()
+
+		if saved == nil {
+			return nil
+		}
+
+		err := term.Restore(fd, saved)
+		if err == nil {
+			saved = nil
+		}
+
+		return err
+	}
+
+	return makeRaw, restore
+}

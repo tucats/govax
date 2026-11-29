@@ -28,6 +28,7 @@ SHOW, and friends — plus the DCL grammar-driven command parser, and stand up
   (`testdata/dcl/vax.help`).
 - When implementing the driver, adopt github.com/chzyer/readline package to provide
   prompted input, witt support for history/recall and in-line editing, etc.
+  *(Replaced by `github.com/ergochat/readline` in Phase 118.)*
 
 ## Deliverables
 

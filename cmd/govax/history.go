@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/chzyer/readline"
+	"github.com/ergochat/readline"
 )
 
 // The prompt's command history, one for each of its modes: the console's
@@ -46,7 +46,7 @@ func newModeHistories(console string) *modeHistories {
 // in-memory history.
 type recaller interface {
 	ResetHistory()
-	SaveHistory(content string) error
+	SaveToHistory(content string) error
 }
 
 var _ recaller = (*readline.Instance)(nil)
@@ -62,7 +62,7 @@ func (h *modeHistories) use(rl recaller, mode string) {
 	rl.ResetHistory()
 
 	for _, line := range h.load(mode) {
-		_ = rl.SaveHistory(line)
+		_ = rl.SaveToHistory(line)
 	}
 }
 

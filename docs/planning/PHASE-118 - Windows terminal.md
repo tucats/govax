@@ -1,7 +1,8 @@
 # Phase 118 — the terminal on Windows
 
-**Status:** subtask 1, the survey and this plan, 2026-11-29; waiting for
-the author's review. Work is on the `readline` branch.
+**Status:** planned 2026-11-29 (subtask 1, the survey and this plan);
+the plan reviewed and accepted by the author the same day, with the
+answers in "The review". Work is on the `readline` branch.
 
 ## Goal
 
@@ -195,7 +196,31 @@ case.
    maintained, and the change is small, A.4), or stay on chzyer's until
    something needs a change?
 
-## Part B — decisions (proposed)
+### The review (2026-11-29)
+
+The author's answers to A.6:
+
+1. Windows 10 1607 or later is an acceptable minimum.
+2. The author will run each subtask's checklist on a Windows VM, which
+   pulls the `readline` branch.
+3. The prompt histories move onto the system volume in this phase.
+4. govax moves to ergochat/readline, since the cost is small and it is
+   maintained. That is done first (subtask 2), so the Windows layer is
+   written against the library it will keep.
+
+A finding of subtask 2 bears on the Windows layer: at each prompt,
+ergochat writes the cursor position query (`ESC[6n`) once the terminal
+is raw, and waits with no time limit for the reply (`CSI row;col R`) on
+its input. govax's reply comes back through the pump, while `atPrompt`
+is true. The Windows console must therefore put the reply in the input
+buffer, where `terminalInput` reads it. Conhost does this with VT output
+on, but whether the reply shows up as key events to `ReadConsoleInputW`
+without `ENABLE_VIRTUAL_TERMINAL_INPUT` is one of subtask 5's checklist
+items. If it doesn't, the console runs with VT input on, and the key
+translation takes characters as they come, translating only the keys
+that arrive without one.
+
+## Part B — decisions
 
 1. The root cause is govax's pump holding a `ReadConsoleW` across console
    mode changes. The fix is in `cmd/govax`'s Windows terminal layer, not
@@ -207,30 +232,44 @@ case.
    (the reads a cooked tty gives) doesn't change.
 4. Windows gets the VMS keys and `vmsMode`. `terminal_other.go` remains
    for the hosts that are neither Unix nor Windows.
-5. The readline library is decided after the fix works (question 4).
+5. govax uses `github.com/ergochat/readline` (the review's answer 4).
+   Raw mode is govax's own switch (`rawTerminal`). On Unix it keeps
+   output processing on, as both readlines' own raw modes do; x/term's
+   `MakeRaw` turns it off.
+6. The prompt histories are files on the system volume (the review's
+   answer 3).
 
 ## Part C — subtasks
 
 1. The survey and this plan. *(done 2026-11-29)*
-2. `linediscipline.go` and its tests: cooked editing and echo, CTRL/Z,
+2. github.com/ergochat/readline in place of chzyer's: the module, govax's
+   own raw switch (`rawTerminal`), `SaveToHistory`, the prompt set by a
+   configuration govax keeps (`promptKeys.setPrompt`), a test's script
+   never a terminal. *(done 2026-11-29)*
+3. `linediscipline.go` and its tests: cooked editing and echo, CTRL/Z,
    CTRL/C and CTRL/Y passed through, type-ahead handed over at a prompt,
    echo off. Portable, run on every host.
-3. `terminal_windows.go`: the console modes (`vmsTerminalMode`,
+4. `terminal_windows.go`: the console modes (`vmsTerminalMode`,
    `hostMode`), `terminalInput` over `WaitForSingleObject` and
    `ReadConsoleInputW` with the key translation (the translation in a
-   portable file with tests), `terminalEcho`. `terminal_other.go`
-   narrowed to non-Windows hosts. `GOOS=windows go vet ./...` clean.
-4. `attention.go` and `main.go`: the raw switch marking only the prompt
-   on Windows, CTRL/C and CTRL/Y as keys outside the prompt, `vmsMode`
-   on Windows. The author's Windows checklist: echo at the first and
-   every prompt, arrows and history, CTRL/C at a prompt and in a running
-   program, CTRL/Y, CTRL/Z at the prompt and in INQUIRE, SET
-   TERMINAL/NOECHO, SPAWN/NOWAIT output while typing, EDIT's host
-   editor.
-5. Optional, by the author's answers: the library change (question 4),
-   history on the system volume (question 3).
-6. The close-out: MANUAL.md (the hosts, the keys on Windows), HELP KEYS,
-   VAX-VMS-INTERNALS.md's console section if it describes the pump,
+   portable file with tests), `terminalEcho`, `rawTerminal` marking only
+   the prompt. `terminal_other.go` narrowed to the hosts that are
+   neither. `GOOS=windows go vet ./...` clean.
+5. `attention.go` and `main.go`: CTRL/C and CTRL/Y as keys outside the
+   prompt, and `vmsMode` on Windows. The author's Windows checklist: echo
+   at the first and every prompt, arrows and history, the cursor query's
+   reply (the review), CTRL/C at a prompt and in a running program,
+   CTRL/Y, CTRL/Z at the prompt and in INQUIRE, SET TERMINAL/NOECHO,
+   SPAWN/NOWAIT output while typing, EDIT's host editor; in Windows
+   Terminal and in a conhost window.
+6. The prompt histories on the system volume, read and written through
+   RMS. Which directory, a file per account and mode or not, and what
+   happens without a system volume (`--system-file none`, a read-only
+   volume held by another session) are settled when the subtask starts.
+   The refresh must leave the files alone, and the old `~/.govax`
+   history files are read once and carried over.
+7. The close-out: MANUAL.md (the hosts, the keys on Windows, where the
+   history is), HELP KEYS, VAX-VMS-INTERNALS.md's console section,
    PLAN.md.
 
 ## Progress log
@@ -240,3 +279,28 @@ case.
   readline setup, and readline v1.5.1's Windows files. Found the cause
   (A.3). Read ergochat/readline v0.1.3's Config and Windows code (A.4).
   Wrote this plan.
+- **2026-11-29 — the review.** The author accepted the plan with the
+  answers above, and chose ergochat. The subtasks were renumbered:
+  ergochat first, history on the system volume added (6).
+- **2026-11-29 — subtask 2, ergochat.** `go.mod` takes
+  `github.com/ergochat/readline` v0.1.3 in place of
+  `github.com/chzyer/readline` v1.5.1. ergochat doesn't export its raw
+  mode handler, so `rawTerminal` is govax's own: on Unix
+  (`terminal_unix.go`) cfmakeraw's flags with output processing kept on,
+  and elsewhere (`terminal_other.go`) x/term's `MakeRaw` for now.
+  `attentionStdin.rawMode` takes the terminal's descriptor. The other
+  API differences: `CharEOT` for chzyer's `CharDelete`, `Listener` a plain
+  func, `SaveToHistory`, `NewFromConfig`. One behavior difference
+  mattered: ergochat's `SetPrompt` installs a copy of the configuration,
+  so after the first prompt `promptKeys.filter`'s `InterruptPrompt` went
+  to a stale copy, and CTRL/Z echoed `*Interrupt*`. `promptKeys.setPrompt`
+  now makes the copy, keeps it, and installs it (`confirmEnd` too).
+  `TestPromptKeysFollowSetPrompt` holds that. With injected input
+  (tests), `FuncIsTerminal` is false, so readline never puts a real
+  terminal raw or queries the cursor because the test process's own
+  stderr is a terminal. Tried at a pseudo-terminal on macOS, the driver
+  answering the cursor query: echo as typed, the up arrow's recall,
+  CTRL/C's `*Interrupt*`, CTRL/Z's `*Exit*`, INQUIRE's cooked read,
+  CTRL/Y ending govax, and a SPAWN/NOWAIT procedure's output written
+  above the line being typed, which is then redrawn. `go test
+  ./cmd/govax` passes; `GOOS=windows` and `linux` vet are clean.

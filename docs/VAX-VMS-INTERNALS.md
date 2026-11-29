@@ -3809,8 +3809,8 @@ Everything a govax session shows and reads passes through `cmd/govax`.
 hands each byte on through a channel, so that a key is seen even while
 nothing is reading, a program computing, say. Everything that reads the
 terminal reads the pump: the command line's editor at a prompt
-(`github.com/chzyer/readline`, which puts the terminal in raw mode while
-it reads a line), and, the rest of the time, the processes, with the
+(`github.com/ergochat/readline`, which puts the terminal in raw mode,
+through govax's own switch, `rawTerminal`, while it reads a line), and, the rest of the time, the processes, with the
 terminal in its ordinary mode set up for VMS's keys
 (`cmd/govax/terminal_unix.go`'s `vmsTerminalMode`): Ctrl/C raises SIGINT
 and Ctrl/Y SIGQUIT, which govax catches (7.13); Ctrl/Z is the end of file,

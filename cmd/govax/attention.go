@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/chzyer/readline"
+	"github.com/ergochat/readline"
 	"github.com/tucats/govax/internal/cpu"
 )
 
@@ -34,7 +34,7 @@ import (
 // Both CTRL/C and CTRL/Y echo *Interrupt*, as VMS's terminal driver does.
 //
 // Keys reach govax two ways, depending on the terminal's mode. While the
-// command line's editor (github.com/chzyer/readline) reads a line, the
+// command line's editor (github.com/ergochat/readline) reads a line, the
 // terminal is in raw mode and every key arrives as a byte (attentionStdin
 // below sees them first). The rest of the time, while a program runs or
 // reads, it is in its ordinary mode, which vmsTerminalMode
@@ -452,17 +452,19 @@ func (s *attentionStdin) setPrompt(on bool) {
 // rawMode is readline's raw-mode switch (Config.FuncMakeRaw and
 // FuncExitRaw), wrapped to keep atPrompt: true from just before the
 // terminal goes raw until just after it is back in its ordinary mode.
-func (s *attentionStdin) rawMode() (enter, exit func() error) {
-	var rm readline.RawMode
+// The switch itself is the host's (rawTerminal, in terminal_unix.go and
+// terminal_other.go), on the terminal at fd.
+func (s *attentionStdin) rawMode(fd int) (enter, exit func() error) {
+	makeRaw, restore := rawTerminal(fd)
 
 	enter = func() error {
 		s.setPrompt(true)
 
-		return rm.Enter()
+		return makeRaw()
 	}
 
 	exit = func() error {
-		err := rm.Exit()
+		err := restore()
 
 		s.setPrompt(false)
 
@@ -613,11 +615,11 @@ func newPromptKeys(cfg *readline.Config) *promptKeys {
 
 	cfg.InterruptPrompt = echoInterrupt
 	cfg.FuncFilterInputRune = k.filter
-	cfg.Listener = readline.FuncListener(func(line []rune, _ int, _ rune) ([]rune, int, bool) {
+	cfg.Listener = func(line []rune, _ int, _ rune) ([]rune, int, bool) {
 		k.lineLength.Store(int32(len(line)))
 
 		return nil, 0, false
-	})
+	}
 
 	return k
 }
@@ -630,9 +632,9 @@ func (k *promptKeys) filter(r rune) (rune, bool) {
 	case charCtrlC:
 		k.cfg.InterruptPrompt = echoInterrupt
 
-	case readline.CharDelete:
-		// CTRL/D (or the Delete key) on an empty line would be readline's
-		// end of input, ending govax; VMS gives it no meaning.
+	case readline.CharEOT:
+		// CTRL/D on an empty line would be readline's end of input,
+		// ending govax; VMS gives it no meaning.
 		if k.lineLength.Load() == 0 {
 			return r, false
 		}
@@ -651,6 +653,18 @@ func (k *promptKeys) filter(r rune) (rune, bool) {
 	}
 
 	return r, true
+}
+
+// setPrompt sets the prompt rl shows at its next read. readline's own
+// SetPrompt installs a copy of its configuration, and filter changes the
+// configuration it holds (InterruptPrompt), which must be the one readline
+// reads when the key ends the line. So the copy is made here, and kept.
+func (k *promptKeys) setPrompt(rl *readline.Instance, prompt string) {
+	cfg := rl.GetConfig()
+	cfg.Prompt = prompt
+	k.cfg = cfg
+
+	_ = rl.SetConfig(cfg)
 }
 
 // endOfFile reports whether CTRL/Z ended the read that just returned err.

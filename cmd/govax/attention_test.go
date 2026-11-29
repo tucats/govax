@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chzyer/readline"
+	"github.com/ergochat/readline"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vm"
@@ -424,13 +424,13 @@ func TestPromptKeys(t *testing.T) {
 	// with text on the line it is readline's delete.
 	k.lineLength.Store(0)
 
-	if _, ok := k.filter(readline.CharDelete); ok {
+	if _, ok := k.filter(readline.CharEOT); ok {
 		t.Error("CTRL/D on an empty line reached readline")
 	}
 
 	k.lineLength.Store(2)
 
-	if r, ok := k.filter(readline.CharDelete); !ok || r != readline.CharDelete {
+	if r, ok := k.filter(readline.CharEOT); !ok || r != readline.CharEOT {
 		t.Error("CTRL/D after text didn't reach readline")
 	}
 }
@@ -460,7 +460,7 @@ type fakeRecall struct{ lines []string }
 
 func (f *fakeRecall) ResetHistory() { f.lines = nil }
 
-func (f *fakeRecall) SaveHistory(line string) error {
+func (f *fakeRecall) SaveToHistory(line string) error {
 	f.lines = append(f.lines, line)
 
 	return nil
@@ -505,5 +505,35 @@ func TestModeHistories(t *testing.T) {
 
 	if data, _ := os.ReadFile(console); string(data) != "DIRECTORY\nSHOW TIME\nRUN/DEBUG PROG\n" {
 		t.Errorf("the console's file %q", data)
+	}
+}
+
+// TestPromptKeysFollowSetPrompt: readline installs a copy of its
+// configuration whenever the prompt changes, so the echo filter sets
+// (CTRL/Z's *Exit*) must land in the copy readline reads, not in the
+// configuration the keys were made with (Phase 118, subtask 2).
+func TestPromptKeysFollowSetPrompt(t *testing.T) {
+	cfg := &readline.Config{
+		Stdin:          io.NopCloser(strings.NewReader("")),
+		FuncIsTerminal: func() bool { return false },
+	}
+	k := newPromptKeys(cfg)
+
+	rl, err := readline.NewFromConfig(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rl.Close()
+
+	k.setPrompt(rl, "VAX> ")
+
+	if r, ok := k.filter(charCtrlZ); r != readline.CharInterrupt || !ok {
+		t.Fatalf("CTRL/Z on an empty line = %q, %v", r, ok)
+	}
+
+	got := rl.GetConfig()
+	if got.Prompt != "VAX> " || got.InterruptPrompt != echoExit {
+		t.Errorf("readline's configuration: prompt %q, interrupt echo %q; want %q, %q",
+			got.Prompt, got.InterruptPrompt, "VAX> ", echoExit)
 	}
 }

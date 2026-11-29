@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chzyer/readline"
+	"github.com/ergochat/readline"
 	"github.com/tucats/gopackages/app-cli/app"
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/gopackages/i18n"
@@ -434,10 +434,15 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		keys := newPromptKeys(rlConfig)
 
 		if attn != nil {
-			rlConfig.FuncMakeRaw, rlConfig.FuncExitRaw = attn.rawMode()
+			rlConfig.FuncMakeRaw, rlConfig.FuncExitRaw = attn.rawMode(int(os.Stdin.Fd()))
+		} else {
+			// A test's script is never a terminal, whatever the test
+			// process's own standard files are: readline then reads it
+			// line by line, with no raw mode and no cursor query.
+			rlConfig.FuncIsTerminal = func() bool { return false }
 		}
 
-		rl, err := readline.NewEx(rlConfig)
+		rl, err := readline.NewFromConfig(rlConfig)
 		if err != nil {
 			return vmserrors.Wrap(vmserrors.VAX_READLINE, err)
 		}
@@ -459,7 +464,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// endConfirmed is govax's end at a terminal with batch jobs
 		// executing: true unless the user, asked, says No (confirmEnd).
 		endConfirmed := func() bool {
-			return attn == nil || !attn.vmsMode || confirmEnd(c, rl, out)
+			return attn == nil || !attn.vmsMode || confirmEnd(c, rl, keys, out)
 		}
 
 	session:
@@ -477,7 +482,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				prompt = "_" + prompt
 			}
 
-			rl.SetPrompt(prompt)
+			keys.setPrompt(rl, prompt)
 
 			// The history recalled is the mode's own (history.go), so
 			// leaving the debugger doesn't bring its commands back at the
@@ -545,7 +550,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// Ending with batch jobs still executing, and no terminal to ask at
 	// (a one-shot command, input from a pipe), says so and ends them.
 	if c.ExecutingJobs() > 0 {
-		confirmEnd(c, nil, out)
+		confirmEnd(c, nil, nil, out)
 	}
 
 	// See if we have trailing stats to print out here.
@@ -592,11 +597,11 @@ func readCommandLine(rl *readline.Instance, c *console.Console, attn *attentionS
 
 // confirmEnd is govax's end with batch jobs executing (docs/planning/
 // PHASE-98 - batch queues.md, Decision 11): it says how many, and, with
-// rl (a terminal), asks whether to end them; on No it returns false, and
+// rl (a terminal, keys its prompt's keys), asks whether to end them; on No it returns false, and
 // govax goes on. Otherwise the jobs are ended as a VMS system's stop ends
 // them (requeued to restart if /RESTART, else ended with JBC$_QUERESET),
 // it says so, and it returns true. With none executing it returns true.
-func confirmEnd(c *console.Console, rl *readline.Instance, out io.Writer) bool {
+func confirmEnd(c *console.Console, rl *readline.Instance, keys *promptKeys, out io.Writer) bool {
 	n := c.ExecutingJobs()
 	if n == 0 {
 		return true
@@ -610,7 +615,7 @@ func confirmEnd(c *console.Console, rl *readline.Instance, out io.Writer) bool {
 	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.VAX_JOBSEXECUTING, what, them).Error())
 
 	if rl != nil {
-		rl.SetPrompt("End " + them + " and exit? (Y or N) [N]: ")
+		keys.setPrompt(rl, "End "+them+" and exit? (Y or N) [N]: ")
 
 		answer, err := rl.Readline()
 		if err == nil && !strings.HasPrefix(strings.ToUpper(strings.TrimSpace(answer)), "Y") {
