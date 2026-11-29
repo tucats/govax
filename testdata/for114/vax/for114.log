@@ -1,0 +1,115 @@
+$ WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("HW_NAME")
+V7.1     VAX 8600
+$ ! $CVTDEF's values (may fail if VMS 7.1 has no such macro).
+$ MACRO/NOLIST DEF_CVT
+$ ! The CVT$_ condition values and their texts (LINK may warn of names it lacks).
+$ MACRO/NOLIST FOR114M
+$ LINK/NOMAP FOR114M
+$ RUN FOR114M
+CVT$_NORMAL = 05FA8009: %CVT-S-NORMAL, normal successful completion
+CVT$_INPCONERR = 05FA8012: %CVT-E-INPCONERR, input conversion error
+CVT$_INVINPTYP = 05FA801A: %CVT-E-INVINPTYP, invalid input type
+CVT$_INVOPT = 05FA8022: %CVT-E-INVOPT, invalid option
+CVT$_INVOUTTYP = 05FA802A: %CVT-E-INVOUTTYP, invalid output type
+CVT$_INVVAL = 05FA8032: %CVT-E-INVVAL, invalid number or NAN
+CVT$_NEGINF = 05FA803A: %CVT-E-NEGINF, input number is negative infinity
+CVT$_OUTCONERR = 05FA8042: %CVT-E-OUTCONERR, output conversion error
+CVT$_OVERFLOW = 05FA804A: %CVT-E-OVERFLOW, overflow detected during conversion
+CVT$_POSINF = 05FA8052: %CVT-E-POSINF, input number is positive infinity
+CVT$_UNDERFLOW = 05FA805A: %CVT-E-UNDERFLOW, underflow detected during conversion
+FOR$_FLOCONFAI = 001882FA: %FOR-E-FLOCONFAI, floating point conversion failed!/  unit !SL  file !AS!/  user PC !XL
+$ MACRO/NOLIST FOR114
+$ LINK/NOMAP FOR114,FOR114/OPTIONS
+SYS$SHARE:FORRTL/SHAREABLE
+$ ! Through a procedure with /OUTPUT, so that SYS$OUTPUT is a process-permanent file.
+$ @FOR114B/OUTPUT=FOR114-VAX.TXT
+  $STATUS == "%X00000001"
+
+(LNM$PROCESS_TABLE)
+
+(LNM$JOB_81C69A80)
+
+(LNM$GROUP_000001)
+
+(LNM$SYSTEM_TABLE)
+%SHOW-S-NOTRAN, no translation for logical name FOR$CONVERT*
+
+Directory DUA1:[000000]
+
+A1.DAT;1                   1/3        29-NOV-2026 16:45:46.28
+A2.DAT;1                   1/3        29-NOV-2026 16:45:46.28
+A3.DAT;1                   1/3        29-NOV-2026 16:45:46.29
+A4.DAT;1                   1/3        29-NOV-2026 16:45:46.29
+A5.DAT;1                   1/3        29-NOV-2026 16:45:46.30
+A6.DAT;1                   1/3        29-NOV-2026 16:45:46.30
+A7.DAT;1                   1/3        29-NOV-2026 16:45:46.30
+A8.DAT;1                   1/3        29-NOV-2026 16:45:46.31
+A9.DAT;1                   1/3        29-NOV-2026 16:45:46.31
+D1.DAT;1                   1/3        29-NOV-2026 16:45:46.48
+D2.DAT;1                   1/3        29-NOV-2026 16:45:46.48
+E1.DAT;1                   1/3        29-NOV-2026 16:45:46.41
+E2.DAT;1                   1/3        29-NOV-2026 16:45:46.41
+E3.DAT;1                   1/3        29-NOV-2026 16:45:46.41
+E4.DAT;1                   1/3        29-NOV-2026 16:45:46.42
+E5.DAT;1                   1/3        29-NOV-2026 16:45:46.42
+FOR011.DAT;1               1/3        29-NOV-2026 16:45:46.47
+L2A.DAT;1                  1/3        29-NOV-2026 16:45:46.46
+L2B.DAT;1                  1/3        29-NOV-2026 16:45:46.46
+L2D.DAT;1                  1/3        29-NOV-2026 16:45:46.47
+L2E.DAT;1                  1/3        29-NOV-2026 16:45:46.47
+L2F.DAT;1                  0/0        29-NOV-2026 16:45:46.48
+L2G.DAT;1                  0/0        29-NOV-2026 16:45:46.48
+L52.DAT;1                  1/3        29-NOV-2026 16:45:46.42
+L53.DAT;1                  1/3        29-NOV-2026 16:45:46.43
+L54.DAT;1                  1/3        29-NOV-2026 16:45:46.43
+L55.DAT;1                  1/3        29-NOV-2026 16:45:46.43
+L56.DAT;1                  1/3        29-NOV-2026 16:45:46.43
+L57.DAT;1                  1/3        29-NOV-2026 16:45:46.44
+L58.DAT;1                  1/3        29-NOV-2026 16:45:46.44
+L59.DAT;1                  1/3        29-NOV-2026 16:45:46.44
+L60.DAT;1                  1/3        29-NOV-2026 16:45:46.45
+L61.DAT;1                  1/3        29-NOV-2026 16:45:46.45
+L62.DAT;1                  1/3        29-NOV-2026 16:45:46.45
+L67.DAT;1                  1/3        29-NOV-2026 16:45:46.46
+M1.DAT;1                   1/3        29-NOV-2026 16:45:46.49
+R1D.DAT;1                  1/3        29-NOV-2026 16:45:46.36
+R1F.DAT;1                  1/3        29-NOV-2026 16:45:46.35
+R1G.DAT;1                  1/3        29-NOV-2026 16:45:46.36
+R1H.DAT;1                  1/3        29-NOV-2026 16:45:46.36
+R2D.DAT;1                  1/3        29-NOV-2026 16:45:46.37
+R2F.DAT;1                  1/3        29-NOV-2026 16:45:46.37
+R2G.DAT;1                  1/3        29-NOV-2026 16:45:46.37
+R2H.DAT;1                  1/3        29-NOV-2026 16:45:46.37
+R3D.DAT;1                  1/3        29-NOV-2026 16:45:46.38
+R3G.DAT;1                  1/3        29-NOV-2026 16:45:46.38
+R4D.DAT;1                  1/3        29-NOV-2026 16:45:46.39
+R4F.DAT;1                  1/3        29-NOV-2026 16:45:46.38
+R4G.DAT;1                  1/3        29-NOV-2026 16:45:46.39
+R5G.DAT;1                  1/3        29-NOV-2026 16:45:46.39
+R6D.DAT;1                  1/3        29-NOV-2026 16:45:46.39
+R7G.DAT;1                  1/3        29-NOV-2026 16:45:46.40
+R7H.DAT;1                  1/3        29-NOV-2026 16:45:46.40
+R8D.DAT;1                  1/3        29-NOV-2026 16:45:46.40
+R8H.DAT;1                  1/3        29-NOV-2026 16:45:46.41
+W1D.DAT;1                  0/0        29-NOV-2026 16:45:46.32
+W1F.DAT;1                  0/0        29-NOV-2026 16:45:46.31
+W1G.DAT;1                  0/0        29-NOV-2026 16:45:46.32
+W1H.DAT;1                  0/0        29-NOV-2026 16:45:46.32
+W2D.DAT;1                  0/0        29-NOV-2026 16:45:46.32
+W2F.DAT;1                  0/0        29-NOV-2026 16:45:46.32
+W2G.DAT;1                  0/0        29-NOV-2026 16:45:46.33
+W2H.DAT;1                  0/0        29-NOV-2026 16:45:46.33
+W3D.DAT;1                  0/0        29-NOV-2026 16:45:46.33
+W3G.DAT;1                  0/0        29-NOV-2026 16:45:46.33
+W4D.DAT;1                  0/0        29-NOV-2026 16:45:46.34
+W4F.DAT;1                  0/0        29-NOV-2026 16:45:46.34
+W4G.DAT;1                  0/0        29-NOV-2026 16:45:46.34
+W5G.DAT;1                  0/0        29-NOV-2026 16:45:46.34
+W6D.DAT;1                  0/0        29-NOV-2026 16:45:46.34
+W7G.DAT;1                  0/0        29-NOV-2026 16:45:46.34
+W7H.DAT;1                  0/0        29-NOV-2026 16:45:46.35
+W8D.DAT;1                  0/0        29-NOV-2026 16:45:46.35
+W8H.DAT;1                  0/0        29-NOV-2026 16:45:46.35
+K1.IDX;1                   9/9        29-NOV-2026 16:45:46.49
+
+Total of 75 files, 62/168 blocks.

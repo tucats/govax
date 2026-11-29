@@ -83,6 +83,11 @@ import (
 //     and the rest), facility 4.
 //     These three came from real MACRO's output for Phase 98's probe
 //     (testdata/bat98, defined.txt).
+//   - CVT$: $CVTDEF's CVT$CONVERT_FLOAT type codes (CVT$K_), options
+//     (CVT$M_, CVT$V_, CVT$S_), and its later interfaces' result bits, from
+//     real MACRO's output for Phase 114's probe (testdata/for114,
+//     defined.txt). The CVT$_ condition values are LibrarySymbols' (its
+//     messages.txt), as STARLET.OLB defines them.
 //   - OBJ$, MHD$, GSD$, GPS$, GSY$, SDF$, SRF$, EPM$, TIR$, EOM$, and the
 //     rest of the VAX object language ($OBJRECDEF through $TIRDEF): record
 //     and subrecord types, TIR commands, flag bits, and field offsets. Only

@@ -34,7 +34,9 @@
 // source only as far as "module MODULE;" (objfmt.sdl's Alpha definitions
 // begin at $EOBJRECDEF); and -into symbols merges an object library's
 // symbols into Symbols rather than LibrarySymbols (-into library, the
-// default). That's how STARLET's values correct or extend govax's own:
+// default); for a -values list, -into library puts its names in
+// LibrarySymbols rather than Symbols, its default. That's how STARLET's
+// values correct or extend govax's own:
 //
 //	go run ./internal/vmsdef/gen -replace -into symbols -prefix 'SS$_' -olb starlet.olb
 //
@@ -223,8 +225,16 @@ func main() {
 				log.Fatalf("gen: %s: %v", in.path, err)
 			}
 
-			r = mergeSymbols(symbols, defs, *replace)
-			symbolSources = addSource(symbolSources, file)
+			// A list of values goes into Symbols, or with -into library into
+			// LibrarySymbols: names STARLET.OLB defines that no definition
+			// macro does, such as a facility's condition values.
+			if in.kind == "values" && in.into == "library" {
+				r = mergeSymbols(librarySymbols, defs, *replace)
+				librarySources = addSource(librarySources, file)
+			} else {
+				r = mergeSymbols(symbols, defs, *replace)
+				symbolSources = addSource(symbolSources, file)
+			}
 		}
 
 		conflicts = append(conflicts, r.conflicts...)

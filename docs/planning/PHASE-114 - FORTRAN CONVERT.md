@@ -3,8 +3,8 @@
 **Status:** planned 2026-11-22, by the author's answer 5 at the review of the errata survey
 (`PHASE-113 - Fortran errata.md`, A.1.1 and "The author's answers"). Subtask 1, the survey,
 done 2026-11-29 (Part A, below), accepted by the author the same day with every
-recommendation ("The author's answers"); subtask 2, the probe's VMS run, is next, its
-fixtures ready (`testdata/for114`). Needs
+recommendation ("The author's answers"); subtask 2, the probe's VMS run, done the same day
+(A.8, "What the probe settled"); subtask 3, `CVT$CONVERT_FLOAT`, is next. Needs
 Phases 81 and 113.
 
 ## Goal
@@ -107,9 +107,9 @@ govax's LIBRTL that only logged its arguments (not kept) showed the rest:
 - **Arrays:** `FOR$IO_X_DA` takes a class A descriptor and converts each element in turn.
 - **The logical name:** `FOR$CONVERT010` defined as `LITTLE_ENDIAN` turned a unit OPENed with
   CONVERT='BIG_ENDIAN' into a little-endian one: the name wins, as the HP manual says.
-- **A keyed READ's key** is converted too: under BIG_ENDIAN, records whose integer keys were
-  written as 1, 256, and -1 (so RMS holds them byte-reversed) were found by `FOR$READ_KU` with
-  the values 256 and 1, and not by their reversed forms (the probe's F7, rehearsed over govax).
+- ~~A keyed READ's key is converted too.~~ *Wrong, a misreading of the rehearsal's order;
+  VMS's run (A.8) shows the key's value isn't converted: KEY=65536 found the record written
+  with key 256 under BIG_ENDIAN.*
 
 ### A.3 Where govax stands
 
@@ -171,8 +171,9 @@ VMS's FORRTL from the local system disk: it assembles, links, and runs to its en
    with FORRTL's codes and options; integers reversed in MACRO; complex a part at a time; a
    class A or NCA array an element at a time. A failure is FOR$_FLOCONFAI as part F shows
    it. RECORD and derived-type items stay bytes.
-3. **Direct and keyed I/O** convert the same way, being the same item path, and a keyed READ
-   converts its integer key's value by the unit's byte order, as F7 shows.
+3. **Direct and keyed I/O** convert the same way, being the same item path. A keyed READ's
+   key value is given to RMS as the program holds it, unconverted (A.8, corrected from the
+   survey's reading of the rehearsal).
 4. **INQUIRE** answers the unit's conversion, the logical name's if that set it.
 5. **The compiler** needs nothing for CONVERT=, which it already takes (unless question 2's
    answer adds `/CONVERT`).
@@ -210,6 +211,95 @@ The author concurred with every recommendation of A.6, and A.5's decisions stand
 3. **`CVT$FTOF` stays NOTIMPL.**
 4. **The probe runs on VMS before the implementation:** subtask 2.
 
+### A.8 What the probe settled (subtask 2, 2026-11-29)
+
+VMS 7.1 on the simh VAX 8600 ran `testdata/for114` whole (`vax/for114-vax.txt`, `for114.log`,
+`def_cvt.obj`). Part C is `CVT$CONVERT_FLOAT`'s requirement row by row, and subtask 3's oracle
+will compare every row; what follows are the rules the rows show.
+
+**Definitions.** `$CVTDEF` exists (`defined.txt`, 88 names): the type codes are A.2's (F 0, D
+1, G 2, H 3, IEEE S 4, T 5, IBM long 6, IBM short 7, CRAY 8, IEEE X 9), with
+`CVT$K_BIG_ENDIAN_IEEE_S`, `_T`, `_X` (10 to 12) and `CVT$K_CRAY_SINGLE` (8) defined too; the
+options are `CVT$M_ROUND_TO_NEAREST` 1, `TRUNCATE` (= `ROUND_TO_ZERO`) 2, `ROUND_TO_POS` 4,
+`ROUND_TO_NEG` 8, `VAX_ROUNDING` (= `BIASED_ROUNDING`) ^X10, `BIG_ENDIAN` ^X20,
+`ERR_UNDERFLOW` ^X40, and `CVT$FTOF`'s further options and result bits (`FORCE_`, `ALLOW_`,
+`RESULT_`). The `CVT$_` conditions are facility 1530 (^X5FA), `CVT$_NORMAL` ^X5FA8009 to
+`CVT$_UNDERFLOW` ^X5FA805A (`messages.txt`), with the texts now in `vmsdef/cvtmessages.go`.
+`CVT$_INPCONERR` and `OUTCONERR` were never returned.
+
+**Arguments.** Five are required: with four (no options) the routine returns `CVT$_INVOPT` and
+writes nothing. A type past 9, the big-endian codes 10 to 12 among them, is `INVINPTYP` or
+`INVOUTTYP`, nothing written. Options of ^X80 and up, or two rounding bits (1, 2, 4, 8, ^X10)
+together, are `INVOPT`, nothing written; `ERR_UNDERFLOW` combines with a rounding bit. The
+output may be the input (FORRTL's way). The same type in and out is a copy.
+
+**Byte order.** `BIG_ENDIAN` reverses an IEEE input and an IEEE output (S to S under it copies
+the bytes unchanged). IBM and CRAY are big-endian always, read and written, whatever the
+option; VAX formats are the VAX's.
+
+**Rounding**, by default: to nearest, ties to even, for an IEEE, IBM, or CRAY output; VAX
+rounding, ties away from zero, for a VAX output (D to G rounds 1+2^-53 to 1+2^-52 where D to T
+gives 1.0), as the VSI manual says of the defaults. `TRUNCATE` is toward zero, `ROUND_TO_POS`
+and `_NEG` toward each infinity, `VAX_ROUNDING` ties away from zero, on any output.
+
+**Special inputs.**
+
+| Input | Status | Output |
+| ----- | ------ | ------ |
+| VAX reserved operand (sign set, exponent 0) | `INVVAL` | the output's invalid form (below) |
+| VAX dirty zero (exponent 0, sign clear) | `NORMAL` | 0 |
+| IEEE ±0 | `NORMAL` | 0 (a VAX output has no minus zero) |
+| IEEE ±infinity | `POSINF`, `NEGINF` | the invalid form |
+| IEEE NaN, quiet or signaling, either sign | `INVVAL` | the invalid form |
+| IBM unnormalized (first hex digit 0), or fraction 0 with an exponent | `INVVAL` | the invalid form |
+| IBM -0 (sign alone) | `NORMAL` | 0 |
+| CRAY unnormalized (fraction's top bit 0), fraction 0 with an exponent, or exponent ≥ ^X6000 or < ^X2000 | `INVVAL` | the invalid form |
+| CRAY -0 | `NORMAL` | 0 |
+
+The invalid forms: a VAX output's reserved operand (^X8000 in its first word, the rest 0); IEEE S
+^X7FBFFFFF, T ^X7FF7FFFFFFFFFFFF, X exponent ^X7FFF with all fraction bits but the top
+(signaling NaNs with every other bit set); IBM ^XFF000000(00000000); CRAY ^X6000000000000000.
+
+**Range.** A value too large is `OVERFLOW`: to a VAX output the reserved operand, but the
+largest value of its sign when the rounding goes toward zero (`TRUNCATE`, or `ROUND_TO_NEG` for
+a positive value); to IBM the largest IBM value of its sign (IBM has no reserved form). A value
+too small is 0 with `NORMAL`, or with `UNDERFLOW` under `ERR_UNDERFLOW`. IEEE denormals are
+outputs as well as inputs: a VAX value below IEEE's normal range becomes a denormal, rounded
+(F's least, 2^-128, is S's ^X00200000; G's and H's least are T and X denormals).
+
+**FORRTL (part F).**
+
+- F1 is A.2's table on VMS: REAL\*4 and REAL\*16 unconverted under CRAY and REAL\*16 under IBM;
+  INTEGER\*2, \*4 and LOGICAL\*2, \*4 reversed for BIG_ENDIAN, CRAY, and IBM, arrays of them too;
+  bytes and text untouched; an array through `FOR$IO_X_DA` element by element; everything read
+  back as written but the precision a format loses.
+- **Any status but success is fatal:** FOR$_FLOCONFAI signaled with severity F (^X1882FC, 11
+  arguments), and the statement ends. A WRITE writes no record (the next WRITE's record is
+  there, F4's E2 and E3); a READ has used its record (the next READ is ENDDURREA). ERRSNS gives
+  95, RMS status and value 0, the unit, and the condition. An overflow to IBM fails too, though
+  the routine wrote IBM's largest value; an underflow is success, so a quiet 0. Every record of
+  F2 and F3 held a value that fails, so each failed whole: the routine's rows in part C, not
+  F2 and F3, are the per-value answers.
+- **Not shown,** since the probe printed a READ's items only after a statement that wasn't
+  unwound: FLOCONFAI's other arguments, and what a failing READ leaves in its items. Over govax
+  only the routine will be govax's once subtask 3 is done, so subtask 4's run of part F on VMS's
+  FORRTL over govax finds them, as FORRTL's own behavior.
+- **`FOR$CONVERTnnn`:** a name of the nine, in any case, trailing blanks allowed. Any other
+  value (`JUNK`, `2`, `BIG`, a leading blank) makes the OPEN fail with FOR$_KEYVALERR
+  (^X18816C, returned to an OPEN with ERR=; a later WRITE's implicit open signals it), even
+  with a good CONVERT=. It is read when the unit is opened: a definition after the OPEN does
+  nothing; `FOR$CONVERT10` (two digits) is ignored; a unit opened by its first WRITE takes
+  `FOR$CONVERT011`. It wins over OPEN's CONVERT= either way (`NATIVE` over BIG_ENDIAN). INQUIRE
+  answers the conversion in effect, `UNKNOWN` for a formatted unit whatever the name says.
+- **Direct access** converts the same way; an unwritten record reads as zeros.
+- **A keyed READ's key value is not converted** (correcting A.2): records written under
+  BIG_ENDIAN with keys 1, 256, -1 lie in RMS's order of the reversed bytes (-1, 256, 1), and
+  KEY=65536 and KEY=16777216 find 256's and 1's records while KEY=256 and KEY=1 are ATTACCNON.
+- **A formatted unit** with CONVERT= writes text as always; INQUIRE answers `UNKNOWN`.
+
+(Three of part C's titles misname their cases: the F rows "IBM tie" are a quarter and three
+quarters of IBM's last place, not ties; the D and G ties are the true ones.)
+
 ### A.7 Proposed subtasks
 
 - **2.** The VMS run of the probe; `defined.txt`; `vmsdef`'s `CVT$` symbols, messages, and the
@@ -228,14 +318,14 @@ The author concurred with every recommendation of A.6, and A.5's decisions stand
 
 1. **The survey**, with the probe written and rehearsed (done 2026-11-29): Part A and
    `testdata/for114`.
-2. **The probe's VMS run**: `testdata/for114` on VMS 7.1 (its README's three steps, the
-   author's), then `defined.txt`, `vmsdef`'s `CVT$` symbols and messages and a `$CVTDEF`
-   macro, and the findings written up here ("What the probe settled").
+2. **The probe's VMS run** (done 2026-11-29): `testdata/for114` on VMS 7.1, then
+   `defined.txt` and `messages.txt`, `vmsdef`'s `CVT$` symbols, library symbols, and messages,
+   the `$CVTDEF` macro, and A.8, "What the probe settled".
 3. `vaxfloat`'s foreign formats and LIBRTL's `CVT$CONVERT_FLOAT`, held to part C.
 4. Part F on VMS's FORRTL over govax's routine (`TestFor114Oracle`).
 5. FTNRTL: the unit's conversion (OPEN, `FOR$CONVERTnnn`, INQUIRE) and sequential
    unformatted items, held to part F (`TestFor114OnFTNRTL`).
-6. Direct and keyed I/O, the key's value.
+6. Direct and keyed I/O (the key's value unconverted, A.8).
 7. FORTRAN programs end to end; MANUAL.md's 14.7 and its table, HELP FORTRAN,
    FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT`.
 8. The close-out.
@@ -256,3 +346,14 @@ The author concurred with every recommendation of A.6, and A.5's decisions stand
   conversions; no `/CONVERT` or OPTIONS/CONVERT; `CVT$FTOF` left NOTIMPL; the VMS run first),
   recorded in "The author's answers"; A.7's subtasks are now the list. Subtask 1 done.
   Subtask 2 waits on the VAX run of `testdata/for114`, whose exchange volume is made.
+- **2026-11-29, subtask 2, the probe's VMS run.** VMS 7.1 ran `testdata/for114` whole (`vax/`).
+  `decode.go` now writes `messages.txt` (the `CVT$_` values from FOR114M's lines) beside
+  `defined.txt`; `internal/vmsdef/gen`'s `-into library` applies to a `-values` list too, so
+  `$CVTDEF`'s 88 names went into `Symbols` and the 11 `CVT$_` values into `LibrarySymbols`
+  (LINK finds them as VMS's did, in STARLET.OLB); `vmsdef/cvtmessages.go` has their texts,
+  held to the log by `TestCVTMessagesAsVMS`; mkdefs makes `$CVTDEF` from `defined.txt`, held
+  to VMS's object by `internal/asm`'s `TestDefinitionProbeObjects`. A.8 is what the run
+  settled: the routine's arguments, byte order, rounding (ties to even for IEEE, IBM, and CRAY,
+  away from zero for VAX outputs), special inputs, and range; FORRTL's fatal FLOCONFAI on any
+  failure, `FOR$CONVERTnnn`'s rules (a bad value KEYVALERR), and a keyed READ's key left
+  unconverted, correcting A.2 and Decision 3.

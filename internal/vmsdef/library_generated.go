@@ -6,6 +6,7 @@ package vmsdef
 // from, in the order they were first merged.
 var LibrarySources = []string{
 	"starlet.olb",
+	"messages.txt",
 }
 
 // LibrarySymbols is every absolute symbol the object libraries'
@@ -1373,6 +1374,17 @@ var LibrarySymbols = map[string]uint32{
 	"CVT$V_SPARE3":                    0x5,
 	"CVT$V_TRUNCATE":                  0x1,
 	"CVT$V_VAX_ROUNDING":              0x4,
+	"CVT$_INPCONERR":                  0x5fa8012,
+	"CVT$_INVINPTYP":                  0x5fa801a,
+	"CVT$_INVOPT":                     0x5fa8022,
+	"CVT$_INVOUTTYP":                  0x5fa802a,
+	"CVT$_INVVAL":                     0x5fa8032,
+	"CVT$_NEGINF":                     0x5fa803a,
+	"CVT$_NORMAL":                     0x5fa8009,
+	"CVT$_OUTCONERR":                  0x5fa8042,
+	"CVT$_OVERFLOW":                   0x5fa804a,
+	"CVT$_POSINF":                     0x5fa8052,
+	"CVT$_UNDERFLOW":                  0x5fa805a,
 	"DAP$K_SNADTF_FS":                 0xf,
 	"DC$_AUDIO":                       0x62,
 	"DC$_BUS":                         0x80,

@@ -1,0 +1,13 @@
+# The CVT$_ condition values, as VMS 7.1's LINK resolved them for Phase 114's
+# FOR114M: testdata/for114/decode.go wrote this from vax/for114.log.
+CVT$_NORMAL = 0x05fa8009
+CVT$_INPCONERR = 0x05fa8012
+CVT$_INVINPTYP = 0x05fa801a
+CVT$_INVOPT = 0x05fa8022
+CVT$_INVOUTTYP = 0x05fa802a
+CVT$_INVVAL = 0x05fa8032
+CVT$_NEGINF = 0x05fa803a
+CVT$_OUTCONERR = 0x05fa8042
+CVT$_OVERFLOW = 0x05fa804a
+CVT$_POSINF = 0x05fa8052
+CVT$_UNDERFLOW = 0x05fa805a

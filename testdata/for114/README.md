@@ -18,8 +18,9 @@ also calls that routine directly, row by row.
 | `def_cvt.mar` | `$CVTDEF GLOBAL`: its values from the object (MACRO may refuse it if VMS 7.1 has no such macro) |
 | `for114.com`, `for114b.com` | Build and run them |
 | `exchange.cmd`, `copyout.cmd` | The govax console scripts for the exchange volume |
-| `decode.go` | Turns `vax/def_cvt.obj` into `defined.txt`, names and values only |
-| `vax/` | VMS's run, once made: `for114-vax.txt`, `for114.log`, `def_cvt.obj` |
+| `decode.go` | Turns `vax/def_cvt.obj` into `defined.txt`, names and values only, and FOR114M's lines in `vax/for114.log` into `messages.txt`, the `CVT$_` values |
+| `defined.txt`, `messages.txt` | What `decode.go` wrote; `internal/vmsdef/gen` merged them, and mkdefs makes `$CVTDEF` from `defined.txt` |
+| `vax/` | VMS 7.1's run (2026-11-29): `for114-vax.txt`, `for114.log`, `def_cvt.obj` |
 
 ## What the output says
 
@@ -62,8 +63,11 @@ The type codes:
 | 3 | VAX H | 8 | CRAY |
 | 4 | IEEE S | 9 | IEEE X |
 
-The options are 0, or `^X20` for BIG_ENDIAN, CRAY, and IBM. The integers' byte order FORRTL
-changes itself.
+The options are 0, or `^X20` (`CVT$M_BIG_ENDIAN`) for BIG_ENDIAN, CRAY, and IBM. The integers'
+byte order FORRTL changes itself. What VMS's run settled is the phase doc's A.8; among it, a keyed
+READ's key value is *not* converted (the rehearsal had been misread), and every record of F2 and
+F3 failed whole, since FORRTL's FLOCONFAI is fatal to the statement and each record held a value
+that fails: part C's rows are the per-value answers.
 
 ## The VAX run
 

@@ -98,19 +98,25 @@ func toUpperASCII(s string) string {
 
 // TestDefinitionProbeObjects assembles the multiprocessing program's
 // definition probes (testdata/mp/defs: each a $xxxDEF macro called with
-// GLOBAL, Phases 45, 46, and 48) with govax's own STARLET.MLB and checks
-// each object against real MACRO's, record for record: the macros
-// mkdefs generated from defined.txt define the same names, with the same
-// values, in the same order.
+// GLOBAL, Phases 45, 46, and 48), and Phase 114's ($CVTDEF,
+// testdata/for114), with govax's own STARLET.MLB and checks each object
+// against real MACRO's, record for record: the macros mkdefs generated
+// from defined.txt define the same names, with the same values, in the
+// same order.
 func TestDefinitionProbeObjects(t *testing.T) {
-	dir := filepath.Join("..", "..", "testdata", "mp", "defs")
+	var sources []string
 
-	sources, err := filepath.Glob(filepath.Join(dir, "def_*.mar"))
-	if err != nil || len(sources) == 0 {
-		t.Fatalf("the definition probes: %v, %v", sources, err)
+	for _, d := range []string{filepath.Join("mp", "defs"), "for114"} {
+		found, err := filepath.Glob(filepath.Join("..", "..", "testdata", d, "def_*.mar"))
+		if err != nil || len(found) == 0 {
+			t.Fatalf("the definition probes in %s: %v, %v", d, found, err)
+		}
+
+		sources = append(sources, found...)
 	}
 
 	for _, source := range sources {
+		dir := filepath.Dir(source)
 		name := strings.TrimSuffix(filepath.Base(source), ".mar")
 
 		t.Run(name, func(t *testing.T) {
