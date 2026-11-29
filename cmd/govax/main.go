@@ -429,14 +429,25 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// above -- see this function's own doc comment.
 		c.ApplyRunLimits()
 
-		historyFile := ""
+		// The host's history files, where the history is kept when the
+		// account's login directory isn't on a volume: ~/.govax at a
+		// terminal; a test's own (historyHostFile), or none, with a script.
+		historyFile := historyHostFile
 		if in == nil { // real interactive use, not a test with an injected reader
 			historyFile = historyFilePath()
 		}
 
 		// The history files are the prompt modes' own (history.go), so
-		// readline keeps its history in memory only.
-		histories := newModeHistories(historyFile)
+		// readline keeps its history in memory only. They are on the
+		// account's volume if its login directory is on one
+		// (historyvol.go). A script keeps none, unless a test asks
+		// (historyHostFile): its files mustn't change a test's volume.
+		var store historyStore
+		if in == nil || historyHostFile != "" {
+			store = historyStoreFor(c.ContainerSession, login.Record.Username, historyFile)
+		}
+
+		histories := newModeHistories(store)
 
 		rlConfig := &readline.Config{
 			Prompt: c.Prompt(),

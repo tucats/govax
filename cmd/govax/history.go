@@ -9,37 +9,55 @@ import (
 )
 
 // The prompt's command history, one for each of its modes: the console's
-// VAX>, the debugger's DBG>, and the assembler's ASM>. Each mode recalls
-// its own commands, so the debugger's don't come back at the console's
-// prompt after EXIT, nor the console's at DBG>; each is kept between
-// sessions in a file of its own (modeHistory's names).
+// $, the debugger's DBG>, and the assembler's ASM>. Each mode recalls its
+// own commands, so the debugger's don't come back at the console's prompt
+// after EXIT, nor the console's at DBG>; each is kept between sessions in
+// a file of its own, in a historyStore: the account's files on a govax
+// volume (historyvol.go), or the host's files in ~/.govax when there is no
+// volume to keep them on (hostHistory).
 //
 // readline keeps one history, in memory, which it adds each line read to.
 // It can switch history files (SetHistoryPath), but then starts the new
 // history empty, and switching whole configurations reloads a file over
 // what it has. So govax keeps the files itself: readline has no history
-// file, each mode's lines are kept here and appended to its file as they
-// are read, and when the mode changes, readline's history is emptied and
+// file, each mode's lines are kept here and added to its file as they are
+// read, and when the mode changes, readline's history is emptied and
 // filled again with the new mode's lines.
 
 // historyLimit is how many of a mode's commands are kept, as readline's
 // own default limit.
 const historyLimit = 500
 
-// modeHistories are the prompt modes' histories. With no console history
-// file (a test, or no home directory) there are none, and readline keeps
-// its single in-memory history as it always has.
+// historyStore is where the modes' histories are kept between sessions.
+// A mode is "" (the console), "debug", or "asm".
+type historyStore interface {
+	// load returns mode's lines, oldest first; none if it has no file.
+	load(mode string) []string
+
+	// add adds line at the end of mode's file, making the file if need
+	// be.
+	add(mode, line string)
+
+	// replace makes mode's file lines, cutting back one grown past
+	// historyLimit.
+	replace(mode string, lines []string)
+}
+
+// modeHistories are the prompt modes' histories. With no store (a test's
+// script) there are none, and readline keeps its single in-memory history
+// as it always has.
 type modeHistories struct {
-	console string
+	store   historyStore
 	lines   map[string][]string
 	loaded  map[string]bool
 	current string
 	started bool
 }
 
-// newModeHistories returns the histories whose console file is console.
-func newModeHistories(console string) *modeHistories {
-	return &modeHistories{console: console, lines: map[string][]string{}, loaded: map[string]bool{}}
+// newModeHistories returns the histories kept in store, or none if store
+// is nil.
+func newModeHistories(store historyStore) *modeHistories {
+	return &modeHistories{store: store, lines: map[string][]string{}, loaded: map[string]bool{}}
 }
 
 // recaller is the part of readline's Instance the histories fill: its
@@ -53,7 +71,7 @@ var _ recaller = (*readline.Instance)(nil)
 
 // use makes mode's history the one rl recalls, if it isn't already.
 func (h *modeHistories) use(rl recaller, mode string) {
-	if h.console == "" || (h.started && mode == h.current) {
+	if h.store == nil || (h.started && mode == h.current) {
 		return
 	}
 
@@ -66,7 +84,8 @@ func (h *modeHistories) use(rl recaller, mode string) {
 	}
 }
 
-// load returns mode's lines, read from its file the first time.
+// load returns mode's lines, read from its file the first time. A file
+// grown past the limit is cut back to its last lines.
 func (h *modeHistories) load(mode string) []string {
 	if h.loaded[mode] {
 		return h.lines[mode]
@@ -74,6 +93,42 @@ func (h *modeHistories) load(mode string) []string {
 
 	h.loaded[mode] = true
 
+	lines := h.store.load(mode)
+
+	if len(lines) > historyLimit {
+		lines = lines[len(lines)-historyLimit:]
+		h.store.replace(mode, lines)
+	}
+
+	h.lines[mode] = lines
+
+	return lines
+}
+
+// add records line, just read at the current mode's prompt (readline has
+// added it to its own history already), and adds it to the mode's file.
+func (h *modeHistories) add(line string) {
+	line = strings.TrimSpace(line)
+	if h.store == nil || line == "" {
+		return
+	}
+
+	lines := append(h.load(h.current), line)
+	if len(lines) > historyLimit {
+		lines = lines[len(lines)-historyLimit:]
+	}
+
+	h.lines[h.current] = lines
+
+	h.store.add(h.current, line)
+}
+
+// hostHistory keeps the histories in host files: the console's at console
+// (~/.govax/history.txt), and each other mode's beside it (modeHistory).
+type hostHistory struct{ console string }
+
+// load reads mode's file's lines.
+func (h hostHistory) load(mode string) []string {
 	data, err := os.ReadFile(modeHistory(h.console, mode))
 	if err != nil {
 		return nil
@@ -87,34 +142,12 @@ func (h *modeHistories) load(mode string) []string {
 		}
 	}
 
-	// A file grown past the limit is cut back to its last lines.
-	if len(lines) > historyLimit {
-		lines = lines[len(lines)-historyLimit:]
-		_ = os.WriteFile(modeHistory(h.console, mode), []byte(strings.Join(lines, "\n")+"\n"), 0o600)
-	}
-
-	h.lines[mode] = lines
-
 	return lines
 }
 
-// add records line, just read at the current mode's prompt (readline has
-// added it to its own history already), and appends it to the mode's
-// file.
-func (h *modeHistories) add(line string) {
-	line = strings.TrimSpace(line)
-	if h.console == "" || line == "" {
-		return
-	}
-
-	lines := append(h.load(h.current), line)
-	if len(lines) > historyLimit {
-		lines = lines[len(lines)-historyLimit:]
-	}
-
-	h.lines[h.current] = lines
-
-	path := modeHistory(h.console, h.current)
+// add appends line to mode's file.
+func (h hostHistory) add(mode, line string) {
+	path := modeHistory(h.console, mode)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return
 	}
@@ -126,4 +159,9 @@ func (h *modeHistories) add(line string) {
 
 	_, _ = f.WriteString(line + "\n")
 	_ = f.Close()
+}
+
+// replace writes mode's file anew.
+func (h hostHistory) replace(mode string, lines []string) {
+	_ = os.WriteFile(modeHistory(h.console, mode), []byte(strings.Join(lines, "\n")+"\n"), 0o600)
 }

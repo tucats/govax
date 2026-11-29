@@ -474,7 +474,7 @@ func TestModeHistories(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h := newModeHistories(console)
+	h := newModeHistories(hostHistory{console: console})
 	rl := &fakeRecall{}
 
 	h.use(rl, "")

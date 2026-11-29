@@ -262,12 +262,10 @@ that arrive without one.
    CTRL/Y, CTRL/Z at the prompt and in INQUIRE, SET TERMINAL/NOECHO,
    SPAWN/NOWAIT output while typing, EDIT's host editor; in Windows
    Terminal and in a conhost window. *(done 2026-11-29)*
-6. The prompt histories on the system volume, read and written through
-   RMS. Which directory, a file per account and mode or not, and what
-   happens without a system volume (`--system-file none`, a read-only
-   volume held by another session) are settled when the subtask starts.
-   The refresh must leave the files alone, and the old `~/.govax`
-   history files are read once and carried over.
+6. The prompt histories on govax's volumes, read and written through
+   RMS: each account's in its SYS$LOGIN, the host files when there is no
+   volume to write, SYSTEM's seeded once from the host files (the
+   author's answers, below). *(done 2026-11-29)*
 7. The close-out: MANUAL.md (the hosts, the keys on Windows, where the
    history is), HELP KEYS, VAX-VMS-INTERNALS.md's console section,
    PLAN.md.
@@ -414,6 +412,38 @@ that arrive without one.
 - **2026-11-29 — the checklist's second run; subtask 5 done.** With item
   7's fixes, the author ran all twelve items on the Windows VM in VS
   Code's terminal, a conhost window, and `cmd.exe`: every one worked.
+
+- **2026-11-29 — subtask 6, the decisions.** The author's answers to the
+  questions the subtask left open. (1) Each account's histories are in
+  its own login directory, SYS$LOGIN, beside LOGIN.COM, not one directory
+  of the system volume: for an account ADDUSER.COM made, that is usually
+  the work volume. (2) Where there is no volume to write to, the host
+  files in `~/.govax`, as before. (3) SYSTEM's histories are seeded once
+  from the host files; other accounts start empty, and the host files
+  are left in place.
+- **2026-11-29 — subtask 6, the histories on volumes.** `history.go`'s
+  `modeHistories` now keeps the modes' lines in a `historyStore`:
+  `hostHistory`, the old files, or `historyvol.go`'s `volumeHistory`,
+  `SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, and `_ASM.DAT`, text
+  files of a line per command. They are made with protection
+  S:RWED,O:RWED,G,W (`CreateRecordFileAs`, `WholeProtection`), since
+  commands can hold what others shouldn't see; each command is one record
+  added through `OpenDCLFile`'s append and `Put`, so the file keeps its
+  version; a file past 500 lines is cut back when first read in a session
+  (`RewriteRecordFile`), as the host files were. `historyStoreFor` picks
+  the store after login: the volume if `SYS$LOGIN:` locates on one, else
+  the host files. A write the volume refuses (a read-only system volume
+  held by another session, a full volume) sends the rest of the session's
+  history to the host files. A mode with no file starts, for SYSTEM only,
+  with its host file's lines. A scripted session keeps no history unless
+  a test asks (`historyHostFile`), so the tests' volumes don't change.
+  `TestHistoryOnVolume` (a system volume of its own: the seed, three
+  sessions, the debugger's file apart, the owner and protection by
+  DIRECTORY/SECURITY, the host file untouched) and
+  `TestHistoryWithoutVolume`. MANUAL.md's paragraph on the line editor
+  says where the history is. Not tried: the read-only fallback, which a
+  test would need two sessions holding one system volume for; its code
+  is the same refusal path a full volume takes.
 
 ### Windows checklist (subtask 5)
 
