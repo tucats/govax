@@ -52,9 +52,25 @@
                echoes *Exit*, as at DCL's: govax ends with EXIT,
                LOGOUT, or Ctrl/Y.
 
-   The other control keys keep their host meanings: the line editor's
-   at a prompt, and the host terminal's while a program runs.  Nothing
-   suspends govax.
+   The other control keys keep their editing meanings: the line
+   editor's at a prompt, and while a program reads a line, DEL or
+   Backspace to erase a character and Ctrl/U to erase the line.
+   Nothing suspends govax.
+
+   The keys mean the same on macOS, Linux, and Windows.  On Windows,
+   govax keeps the console in one mode for the whole session and edits
+   a program's line itself; if keys misbehave there, set the host
+   environment variable GOVAX_KEYTRACE to a file name before starting
+   govax, and the file records each key the console sent and what
+   govax made of it.
+
+   At a prompt the arrow keys move through the line (Left, Right, Home,
+   End, Delete) and through earlier commands (Up, Down).  The console's
+   prompt, the debugger's DBG>, and the assembler's ASM> each recall
+   their own commands, kept between sessions: in host files in ~/.govax,
+   or, with the configuration key vax.console.history true, in the
+   account's login directory (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and its
+   two siblings).
 
    With the scheduler on (vax.process.scheduler), a process waiting for
    a line from the terminal lets the other processes run.  Processes

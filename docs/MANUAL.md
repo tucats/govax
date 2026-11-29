@@ -240,10 +240,20 @@ $ LOGOUT/FULL
 ```
 
 The prompt has a line editor: the arrow keys move through the line and
-through earlier commands, which govax keeps between sessions in
-`~/.govax/history.txt`. The debugger's `DBG>` and the assembler's `ASM>`
-prompts recall their own commands, which kept in `debug_history.txt` and
-`asm_history.txt` in the `~/.govax/` directory.
+through earlier commands, which govax keeps between sessions, its last
+500, in `~/.govax/history.txt`. The debugger's `DBG>` and the
+assembler's `ASM>` prompts recall their own commands, kept in
+`debug_history.txt` and `asm_history.txt` in the same directory.
+
+With the configuration key `vax.console.history` set to true, govax keeps
+these histories for each account in its login directory instead:
+`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, with `GOVAX$HISTORY_DEBUG.DAT` and
+`GOVAX$HISTORY_ASM.DAT` beside it. They are ordinary files, readable by
+their account alone (S:RWED,O:RWED,G,W). When the login directory isn't
+on a govax volume (govax started with `--system-file none`), or the
+volume can't be written (another session holds the system volume), the
+host files keep the history even so. SYSTEM's first session with the key
+set starts its histories from the host files.
 
 ### Hello, world
 
@@ -569,6 +579,15 @@ govax handles control keys the VMS way:
 `SET NOCONTROL=Y` turns Ctrl/Y off. `HELP KEYS` has the details,
 including how the keys go to a subprocess that `SPAWN` is waiting for. **Ctrl/T** is not currently supported in govax.
 
+While a program reads a line, **Delete** or **Backspace** erases a
+character and **Ctrl/U** the whole line. The keys mean the same on macOS,
+Linux, and Windows (Windows 10 version 1607 or later; in Windows Terminal,
+a `cmd.exe` window, or VS Code's terminal). On Windows, govax keeps the
+console in one mode for the whole session and does a program's line
+editing itself. If keys misbehave there, set the environment variable
+`GOVAX_KEYTRACE` to a file name before starting govax: the file records
+each key event the console sent and the bytes govax made of it.
+
 ---
 
 ## 4. Configuration
@@ -707,6 +726,8 @@ read-only.
 | `vax.startup.procedure` | A DCL procedure to run after STARTUP.COM each time govax starts: a volume file (`DUA1:[WORK]LOGIN.COM`) or a host file. If it doesn't exist, nothing happens. | none |
 | `vax.console.prompt` | The prompt. `SET PROMPT` changes it and saves it here. | `$ ` |
 | `vax.console.lines` | The screen height `TYPE/PAGE` uses when it can't ask the terminal. | 24 |
+| `vax.console.exit` | Whether `EXIT` at the console's prompt, with no procedure running, ends govax. When false, only `LOGOUT` and Ctrl/Y do. | true |
+| `vax.console.history` | Whether the prompts' command histories are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable by the account alone), rather than in host files in `~/.govax`. [Your first session](#your-first-session) has the details. | false |
 | `vax.disassemble.symbolic` | Whether the debugger shows instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as `LIB$GET_USERS_LANGUAGE` returns it when `SYS$LANGUAGE` isn't defined. | the host's locale |
 | `vax.editor.command` | The host command `EDIT` runs. `%file` in it stands for the file; without one, the file goes last. `SET EDITOR` changes it and saves it here. | `vi %file` |

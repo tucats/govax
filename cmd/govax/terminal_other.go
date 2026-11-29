@@ -1,8 +1,14 @@
-//go:build !(darwin || linux)
+//go:build !(darwin || linux || windows)
 
 package main
 
-import "os"
+import (
+	"io"
+	"os"
+	"sync"
+
+	"golang.org/x/term"
+)
 
 // vmsTerminalMode leaves the terminal alone where govax doesn't know how
 // to set its control characters: CTRL/C still interrupts a program, but
@@ -29,3 +35,53 @@ func (*terminalInput) resume() {}
 // terminal's echo: SET TERMINAL/NOECHO then changes only the
 // characteristic programs see.
 func terminalEcho(int) func(on bool) (restore func()) { return nil }
+
+// rawTerminal is the command line's raw mode on the terminal at fd, by
+// golang.org/x/term: makeRaw switches it, keeping what it was, and
+// restore puts that back. (On Windows this changes the console's mode
+// under the pump's read: docs/planning/PHASE-118 - Windows terminal.md,
+// A.3; Windows has terminal_windows.go instead.)
+func rawTerminal(fd int) (makeRaw, restore func() error) {
+	var (
+		mu    sync.Mutex
+		saved *term.State
+	)
+
+	makeRaw = func() error {
+		mu.Lock()
+		defer mu.Unlock()
+
+		st, err := term.MakeRaw(fd)
+		if err != nil {
+			return err
+		}
+
+		saved = st
+
+		return nil
+	}
+
+	restore = func() error {
+		mu.Lock()
+		defer mu.Unlock()
+
+		if saved == nil {
+			return nil
+		}
+
+		err := term.Restore(fd, saved)
+		if err == nil {
+			saved = nil
+		}
+
+		return err
+	}
+
+	return makeRaw, restore
+}
+
+// consoleInput is never called where vmsTerminalMode doesn't set the
+// terminal up; it reads keys alone.
+func consoleInput(keys *terminalInput, fd int, _ io.Writer) consoleSetup {
+	return consoleSetup{input: keys, echo: terminalEcho(fd)}
+}

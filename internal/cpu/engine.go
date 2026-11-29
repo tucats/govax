@@ -308,6 +308,13 @@ func (e *Engine) ClearAttention() {
 	e.stoppedBy = 0
 }
 
+// ForgetCtrlC forgets a CTRL/C typed and not yet dealt with, keeping a
+// CTRL/Y: the command it interrupted is over, and it mustn't end the next
+// (a WAIT, which ends at a CTRL/C pending, would end at once). A CTRL/Y
+// is kept for the command loop, which ends govax for it. Safe to call
+// from any goroutine.
+func (e *Engine) ForgetCtrlC() { e.attentionKey.CompareAndSwap(uint32(AttentionCtrlC), 0) }
+
 // StoppedBy returns the attention key that stopped the current run (the
 // last BeginRun's) with ErrAttention, or 0 if none did: a key a program's
 // CTRL/C or CTRL/Y AST took didn't stop it. Call it on the goroutine that

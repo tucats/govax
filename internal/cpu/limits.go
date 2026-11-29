@@ -62,7 +62,7 @@ func (e *Engine) BeginRun() {
 	e.stoppedBy = 0
 
 	// A CTRL/Y waiting is kept (see Attention).
-	e.attentionKey.CompareAndSwap(uint32(AttentionCtrlC), 0)
+	e.ForgetCtrlC()
 
 	if e.timeLimit > 0 {
 		e.runDeadline = time.Now().Add(e.timeLimit)

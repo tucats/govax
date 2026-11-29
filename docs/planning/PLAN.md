@@ -167,6 +167,7 @@ questions, and a progress log extended as that phase is worked.
 | 115 | [PHASE-115 - Fortran 90 NOTIMPLs](PHASE-115%20-%20Fortran%2090%20NOTIMPLs.md) | The compiler's remaining NOTIMPLs, compiled or refused with a reason — planned 2026-11-23 |
 | 116 | [PHASE-116 - DIFFERENCES](PHASE-116%20-%20DIFFERENCES.md) | DCL's DIFFERENCES: VMS's matching rule, listing forms, and statuses, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
 | 117 | [PHASE-117 - SUMSLP](PHASE-117%20-%20SUMSLP.md) | SUMSLP, VMS's batch editor, as EDIT/SUM (and EDIT/SLP): SLP scripts like DIFFERENCES/SLP's merged and applied to a file, and MACRO/UPDATE, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
+| 118 | [PHASE-118 - Windows terminal](PHASE-118%20-%20Windows%20terminal.md) | The terminal on Windows: echo, line editing, and the VMS keys at a Windows console; the pump never holding a console read across a mode change; github.com/ergochat/readline in place of chzyer's; the prompt histories optionally on the account's volume — planned 2026-11-29; done 2026-11-29 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -1331,3 +1332,32 @@ VMS 7.1 writes for the same input and update files.
 MANUAL.md's 6.1 (EDIT/SUM) and section 8 (MACRO's `/UPDATE`) and HELP describe it; DEVIATIONS.md
 lists what differs by design (EDIT/SLP, the single reading of an update file) and what no case
 settled; the phase doc's "Where things stand" lists what it left.
+
+## The terminal on Windows (Phase 118)
+
+Phase 118 (planned and done 2026-11-29, on the `readline` branch, the plan accepted by the author
+the same day) made govax's command line work on a Windows console as it does on macOS and Linux.
+At the first prompt, keys weren't echoed until Return: govax's pump read the console with a
+blocking `ReadConsoleW` that was always waiting, and readline's switch to raw mode came under it,
+taking the echo away from a read that went on in line mode.
+
+- **The library**: `github.com/ergochat/readline`, maintained, in place of chzyer's. Its raw-mode
+  switch isn't exported, so raw mode is govax's own (`rawTerminal`; on Unix it keeps output
+  processing, which x/term's turns off). Its `SetPrompt` installs a copy of the configuration, so
+  govax sets the prompt through a copy it keeps (`promptKeys.setPrompt`).
+- **The Windows console**: `cmd/govax/terminal_windows.go` sets the console's modes once for the
+  session and never changes them under a read; its reader waits with `WaitForMultipleObjects`,
+  taking nothing, then reads key events (`ReadConsoleInputW`), turned into a Unix terminal's bytes
+  by `consolekeys.go`. `linediscipline.go`, portable, is the cooked mode's echo and editing for a
+  program's read, giving the pump the reads a Unix terminal gives; CTRL/C and CTRL/Y come as keys.
+  `GOVAX_KEYTRACE` logs a console's key events. The author's twelve-item checklist passed in VS
+  Code's terminal, conhost, and `cmd.exe`.
+- **Fixes it found**: a CTRL/C during WAIT left pending, so every later WAIT ended at once (every
+  host; `Engine.ForgetCtrlC`, forgotten before each command).
+- **The histories**: with `vax.console.history` true, each account's prompt histories are files in
+  its login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT` and its siblings, the account's alone);
+  otherwise, as before, host files in `~/.govax`.
+
+MANUAL.md (the control keys, the line editor, the configuration keys), HELP KEYS, HELP
+CONFIGURATION KEYS, and VAX-VMS-INTERNALS.md's 8.8 describe it; the phase doc's "Where things
+stand" lists what it left.

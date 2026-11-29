@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chzyer/readline"
+	"github.com/ergochat/readline"
 	"github.com/tucats/gopackages/app-cli/app"
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/gopackages/i18n"
@@ -223,20 +223,28 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		}
 
 		// At a terminal the pump reads through terminalInput, which can stop
-		// so that a host program started by a command gets the keys.
+		// so that a host program started by a command gets the keys (on
+		// Windows with the line discipline over it: consoleInput).
 		var (
 			input io.Reader = os.Stdin
 			keys  *terminalInput
 		)
 
+		var console consoleSetup
+
 		if vmsMode {
 			keys = newTerminalInput(int(os.Stdin.Fd()))
-			input = keys
-			c.TerminalEcho = terminalEcho(int(os.Stdin.Fd()))
+			console = consoleInput(keys, int(os.Stdin.Fd()), out)
+			input = console.input
+			c.TerminalEcho = console.echo
 		}
 
 		attn = newAttentionStdin(input, out, vmsMode, func() *cpu.Engine { return c.Engine }, forceExit)
 		attn.controlY = c.ControlYEnabled
+
+		if console.bind != nil {
+			console.bind(attn)
+		}
 		c.LendTerminal = lendTerminal(attn, keys, hostMode)
 		c.In = attn
 		rlStdin = attn.promptReader()
@@ -421,14 +429,27 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// above -- see this function's own doc comment.
 		c.ApplyRunLimits()
 
-		historyFile := ""
+		// The host's history files, where the history is kept when the
+		// account's login directory isn't on a volume: ~/.govax at a
+		// terminal; a test's own (historyHostFile), or none, with a script.
+		historyFile := historyHostFile
 		if in == nil { // real interactive use, not a test with an injected reader
 			historyFile = historyFilePath()
 		}
 
 		// The history files are the prompt modes' own (history.go), so
-		// readline keeps its history in memory only.
-		histories := newModeHistories(historyFile)
+		// readline keeps its history in memory only. They are the host's,
+		// or, with vax.console.history true, on the account's volume if
+		// its login directory is on one (historyvol.go). A script keeps
+		// none, unless a test asks (historyHostFile): its files mustn't
+		// change a test's volume.
+		var store historyStore
+		if in == nil || historyHostFile != "" {
+			store = historyStoreFor(c.ContainerSession, login.Record.Username, historyFile,
+				settings.GetBool("vax.console.history"))
+		}
+
+		histories := newModeHistories(store)
 
 		rlConfig := &readline.Config{
 			Prompt: c.Prompt(),
@@ -438,10 +459,15 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		keys := newPromptKeys(rlConfig)
 
 		if attn != nil {
-			rlConfig.FuncMakeRaw, rlConfig.FuncExitRaw = attn.rawMode()
+			rlConfig.FuncMakeRaw, rlConfig.FuncExitRaw = attn.rawMode(int(os.Stdin.Fd()))
+		} else {
+			// A test's script is never a terminal, whatever the test
+			// process's own standard files are: readline then reads it
+			// line by line, with no raw mode and no cursor query.
+			rlConfig.FuncIsTerminal = func() bool { return false }
 		}
 
-		rl, err := readline.NewEx(rlConfig)
+		rl, err := readline.NewFromConfig(rlConfig)
 		if err != nil {
 			return vmserrors.Wrap(vmserrors.VAX_READLINE, err)
 		}
@@ -463,7 +489,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// endConfirmed is govax's end at a terminal with batch jobs
 		// executing: true unless the user, asked, says No (confirmEnd).
 		endConfirmed := func() bool {
-			return attn == nil || !attn.vmsMode || confirmEnd(c, rl, out)
+			return attn == nil || !attn.vmsMode || confirmEnd(c, rl, keys, out)
 		}
 
 	session:
@@ -481,7 +507,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				prompt = "_" + prompt
 			}
 
-			rl.SetPrompt(prompt)
+			keys.setPrompt(rl, prompt)
 
 			// The history recalled is the mode's own (history.go), so
 			// leaving the debugger doesn't bring its commands back at the
@@ -529,6 +555,11 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 			histories.add(line)
 
+			// A CTRL/C left from the last command isn't this one's.
+			if attn != nil {
+				attn.forgetCtrlC()
+			}
+
 			// A command that has shown its own messages (RENAME)
 			// returns its failure with the message inhibited.
 			if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
@@ -549,7 +580,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// Ending with batch jobs still executing, and no terminal to ask at
 	// (a one-shot command, input from a pipe), says so and ends them.
 	if c.ExecutingJobs() > 0 {
-		confirmEnd(c, nil, out)
+		confirmEnd(c, nil, nil, out)
 	}
 
 	// See if we have trailing stats to print out here.
@@ -596,11 +627,11 @@ func readCommandLine(rl *readline.Instance, c *console.Console, attn *attentionS
 
 // confirmEnd is govax's end with batch jobs executing (docs/planning/
 // PHASE-98 - batch queues.md, Decision 11): it says how many, and, with
-// rl (a terminal), asks whether to end them; on No it returns false, and
+// rl (a terminal, keys its prompt's keys), asks whether to end them; on No it returns false, and
 // govax goes on. Otherwise the jobs are ended as a VMS system's stop ends
 // them (requeued to restart if /RESTART, else ended with JBC$_QUERESET),
 // it says so, and it returns true. With none executing it returns true.
-func confirmEnd(c *console.Console, rl *readline.Instance, out io.Writer) bool {
+func confirmEnd(c *console.Console, rl *readline.Instance, keys *promptKeys, out io.Writer) bool {
 	n := c.ExecutingJobs()
 	if n == 0 {
 		return true
@@ -614,7 +645,7 @@ func confirmEnd(c *console.Console, rl *readline.Instance, out io.Writer) bool {
 	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.VAX_JOBSEXECUTING, what, them).Error())
 
 	if rl != nil {
-		rl.SetPrompt("End " + them + " and exit? (Y or N) [N]: ")
+		keys.setPrompt(rl, "End "+them+" and exit? (Y or N) [N]: ")
 
 		answer, err := rl.Readline()
 		if err == nil && !strings.HasPrefix(strings.ToUpper(strings.TrimSpace(answer)), "Y") {

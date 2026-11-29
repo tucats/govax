@@ -3812,13 +3812,24 @@ Everything a govax session shows and reads passes through `cmd/govax`.
 hands each byte on through a channel, so that a key is seen even while
 nothing is reading, a program computing, say. Everything that reads the
 terminal reads the pump: the command line's editor at a prompt
-(`github.com/chzyer/readline`, which puts the terminal in raw mode while
-it reads a line), and, the rest of the time, the processes, with the
+(`github.com/ergochat/readline`, which puts the terminal in raw mode,
+through govax's own switch, `rawTerminal`, while it reads a line), and, the rest of the time, the processes, with the
 terminal in its ordinary mode set up for VMS's keys
 (`cmd/govax/terminal_unix.go`'s `vmsTerminalMode`): Ctrl/C raises SIGINT
 and Ctrl/Y SIGQUIT, which govax catches (7.13); Ctrl/Z is the end of file,
 which the pump turns into VMS's Ctrl/Z character, echoing `*Exit*`; the
-host's suspend keys are off. The pump is the corevms terminal's
+host's suspend keys are off. A Windows console is handled another way
+(`cmd/govax/terminal_windows.go`), because a console read already waiting
+keeps the mode it began in, so readline's switch to raw mode under the
+pump's read would lose the echo. govax sets the console's mode once for
+the whole session, raw, and never changes it under a read. The reader
+waits for keys without taking any (`WaitForMultipleObjects`, as select(2)
+on Unix), then reads key events and turns them into a Unix terminal's
+bytes (`consolekeys.go`). Since the console is never cooked,
+`linediscipline.go` does for a program's read what a Unix terminal
+driver does (echo, DEL, Ctrl/U, Return, Ctrl/Z's two forms), giving the
+pump the same reads either way; Ctrl/C and Ctrl/Y come as keys, not
+signals. The pump is the corevms terminal's
 `TerminalSource` (through the console's input): `Ready` says whether bytes
 are waiting, which is how a process's read knows whether its line has come
 without blocking the CPU (7.12). Input from a pipe or a file has no

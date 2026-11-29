@@ -13,7 +13,7 @@ import (
 // vmsTerminalMode gives the host terminal on fd VMS's control keys for
 // the time it is in its ordinary ("cooked") mode, which is whenever a
 // program, not the command line's editor, is reading or running (the
-// editor, github.com/chzyer/readline, switches to raw mode only while it
+// editor, github.com/ergochat/readline, switches to raw mode only while it
 // reads a command line, and back to this mode after). The terminal driver
 // still edits lines, echoes, and turns keys into signals, but with VMS's
 // keys:
@@ -216,4 +216,71 @@ func terminalEcho(fd int) func(on bool) (restore func()) {
 
 		return func() { _ = unix.IoctlSetTermios(fd, ioctlSetTermios, saved) }
 	}
+}
+
+// rawTerminal is the command line's raw mode on the terminal at fd:
+// makeRaw switches it, keeping what it was, and restore puts that back.
+// It is cfmakeraw(3)'s mode but for output processing, which stays on as
+// readline's own raw mode leaves it, so that what the other processes
+// write while a line is typed (promptOutput) still has each newline
+// turned into a return and a newline. golang.org/x/term's MakeRaw turns
+// that off, so it isn't used here.
+func rawTerminal(fd int) (makeRaw, restore func() error) {
+	var (
+		mu    sync.Mutex
+		saved *unix.Termios
+	)
+
+	makeRaw = func() error {
+		mu.Lock()
+		defer mu.Unlock()
+
+		t, err := unix.IoctlGetTermios(fd, ioctlGetTermios)
+		if err != nil {
+			return err
+		}
+
+		old := *t
+
+		t.Iflag &^= unix.IGNBRK | unix.BRKINT | unix.PARMRK | unix.ISTRIP | unix.INLCR | unix.IGNCR | unix.ICRNL | unix.IXON
+		t.Lflag &^= unix.ECHO | unix.ECHONL | unix.ICANON | unix.ISIG | unix.IEXTEN
+		t.Cflag &^= unix.CSIZE | unix.PARENB
+		t.Cflag |= unix.CS8
+		t.Cc[unix.VMIN] = 1
+		t.Cc[unix.VTIME] = 0
+
+		if err := unix.IoctlSetTermios(fd, ioctlSetTermios, t); err != nil {
+			return err
+		}
+
+		saved = &old
+
+		return nil
+	}
+
+	restore = func() error {
+		mu.Lock()
+		defer mu.Unlock()
+
+		if saved == nil {
+			return nil
+		}
+
+		err := unix.IoctlSetTermios(fd, ioctlSetTermios, saved)
+		if err == nil {
+			saved = nil
+		}
+
+		return err
+	}
+
+	return makeRaw, restore
+}
+
+// consoleInput is how the pump reads the terminal on fd once
+// vmsTerminalMode has set it up: through keys alone, since the terminal
+// driver edits and echoes a program's line itself, with terminalEcho for
+// SET TERMINAL/NOECHO.
+func consoleInput(keys *terminalInput, fd int, _ io.Writer) consoleSetup {
+	return consoleSetup{input: keys, echo: terminalEcho(fd)}
 }

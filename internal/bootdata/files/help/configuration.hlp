@@ -220,6 +220,23 @@
                                      leave govax. The default is true if
                                      not specified; EXIT will exit govax.
                                      LOGOUT can be used in either case.
+
+       vax.console.history           When true, the prompts' command
+                                     histories (the console's, the
+                                     debugger's, and the assembler's) are
+                                     kept in the account's login
+                                     directory, as
+                                     SYS$LOGIN:GOVAX$HISTORY_DCL.DAT,
+                                     GOVAX$HISTORY_DEBUG.DAT, and
+                                     GOVAX$HISTORY_ASM.DAT, readable by
+                                     the account alone, when that
+                                     directory is on a govax volume.
+                                     When false or not specified, they
+                                     are kept in host files in ~/.govax
+                                     (history.txt, debug_history.txt,
+                                     asm_history.txt).  SYSTEM's first
+                                     session with it true starts from
+                                     those host files.
     
        vax.disassemble.symbolic      true or false: whether DISASSEMBLE
                                      and SHOW CALLS show the VMS
