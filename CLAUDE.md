@@ -1532,7 +1532,9 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   Phase 118 (planned 2026-11-29, on the `readline` branch, the plan accepted
   by the author the same day, "The review"; subtask 2, done 2026-11-29, moved
   govax to `github.com/ergochat/readline`, raw mode govax's own `rawTerminal`,
-  the prompt set through `promptKeys.setPrompt`) is the terminal on Windows: the
+  the prompt set through `promptKeys.setPrompt`; subtasks 3 to 5, done
+  2026-11-29, the line discipline, `terminal_windows.go`, and the wiring,
+  `consoleInput`, held to the author's Windows checklist) is the terminal on Windows: the
   pump's blocking `ReadConsoleW` left pending across readline's console
   mode changes loses the echo (its Part A); the fix is a Windows terminal
   layer (`terminal_windows.go`: one console mode, key events through a

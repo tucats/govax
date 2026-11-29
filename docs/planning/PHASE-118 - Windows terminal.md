@@ -261,7 +261,7 @@ that arrive without one.
    reply (the review), CTRL/C at a prompt and in a running program,
    CTRL/Y, CTRL/Z at the prompt and in INQUIRE, SET TERMINAL/NOECHO,
    SPAWN/NOWAIT output while typing, EDIT's host editor; in Windows
-   Terminal and in a conhost window.
+   Terminal and in a conhost window. *(done 2026-11-29)*
 6. The prompt histories on the system volume, read and written through
    RMS. Which directory, a file per account and mode or not, and what
    happens without a system volume (`--system-file none`, a read-only
@@ -410,6 +410,10 @@ that arrive without one.
   `Engine.ForgetCtrlC`, which `BeginRun` uses too), keeping a CTRL/Y,
   which ends govax (`TestAttentionStdin_forgetCtrlC`). At macOS's
   pseudo-terminal the second WAIT now waits. `go test ./...` passes.
+
+- **2026-11-29 — the checklist's second run; subtask 5 done.** With item
+  7's fixes, the author ran all twelve items on the Windows VM in VS
+  Code's terminal, a conhost window, and `cmd.exe`: every one worked.
 
 ### Windows checklist (subtask 5)
 
