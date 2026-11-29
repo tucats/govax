@@ -542,6 +542,11 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 			histories.add(line)
 
+			// A CTRL/C left from the last command isn't this one's.
+			if attn != nil {
+				attn.forgetCtrlC()
+			}
+
 			// A command that has shown its own messages (RENAME)
 			// returns its failure with the message inhibited.
 			if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {

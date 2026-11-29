@@ -390,6 +390,27 @@ that arrive without one.
   the pump's side. macOS was retried at a pseudo-terminal, unchanged.
   Waiting for the author's Windows checklist (below).
 
+- **2026-11-29 — the checklist's first run.** On the Windows VM, items
+  1 to 6 and 11 (EDIT) worked. Item 7 found two bugs. (1) After a CTRL/C
+  during `WAIT`, two `*Exit*`s: on the Windows console the line
+  discipline hands the pump CTRL/C as a read of its own, `\x03`, with no
+  newline, and the pump took such a read for a line ended by CTRL/Z (a
+  Unix cooked read's meaning) and sent two CTRL/Zs. On Unix a CTRL/C
+  outside a prompt is SIGINT, never a read. Now
+  `attentionStdin.keyOutsidePrompt` names the bytes the pump takes as keys
+  outside a prompt, and a read ending in one isn't a CTRL/Z's
+  (`TestAttentionStdin_keyReadIsNoCtrlZ`, which gives the two CTRL/Zs
+  without the fix). (2) After that, WAIT no longer waited: older than this
+  phase, and on every host (the author saw it on macOS too). A CTRL/C at
+  level 0 stayed pending in the engine until the next machine run
+  (`Engine.BeginRun` forgets it), and a WAIT with nothing else to run
+  started none, but ends at a CTRL/C pending, so every later WAIT ended at
+  once. The command loop now forgets a CTRL/C left from the last command
+  before running the next (`attentionStdin.forgetCtrlC`, over the new
+  `Engine.ForgetCtrlC`, which `BeginRun` uses too), keeping a CTRL/Y,
+  which ends govax (`TestAttentionStdin_forgetCtrlC`). At macOS's
+  pseudo-terminal the second WAIT now waits. `go test ./...` passes.
+
 ### Windows checklist (subtask 5)
 
 Build with `go build -o govax.exe ./cmd/govax`, then run `govax.exe` in

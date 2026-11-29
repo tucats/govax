@@ -598,3 +598,64 @@ func TestAttentionStdin_onPrompt(t *testing.T) {
 		t.Errorf("onPrompt called %d times, %d with atPrompt set; want once, with it set", calls, atPromptThen)
 	}
 }
+
+// gatedReader holds its reads until open is closed: a test sets the pump
+// up before the pump sees any input.
+type gatedReader struct {
+	open chan struct{}
+	r    io.Reader
+}
+
+func (g *gatedReader) Read(p []byte) (int, error) {
+	<-g.open
+
+	return g.r.Read(p)
+}
+
+// TestAttentionStdin_keyReadIsNoCtrlZ: on the Windows console, where the
+// line discipline hands the pump CTRL/C and CTRL/Y each as a read of its
+// own, such a read isn't a line ended by CTRL/Z, as a cooked Unix read
+// without a newline is (Phase 118, subtask 5: two *Exit*s after a CTRL/C
+// during WAIT).
+func TestAttentionStdin_keyReadIsNoCtrlZ(t *testing.T) {
+	for _, key := range []string{"\x03", "\x19"} {
+		gate := &gatedReader{open: make(chan struct{}), r: &chunkReader{chunks: []string{key, "ab\n"}}}
+		s, echoes, _ := newTestStdin(gate, true, testAttentionEngine())
+		s.keysAsBytes.Store(true)
+		close(gate.open)
+
+		got := readAll(t, s)
+
+		// The input's end is a CTRL/Z in VMS mode, echoing *Exit*: that's
+		// the one CTRL/Z, after the line.
+		if want := "ab\n\x1a"; got != want {
+			t.Errorf("after %q: read %q, want %q", key, got, want)
+		}
+
+		if want := echoInterrupt + "\r\n" + echoExit + "\r\n"; echoes.String() != want {
+			t.Errorf("after %q: echoed %q, want %q", key, echoes.String(), want)
+		}
+	}
+}
+
+// TestAttentionStdin_forgetCtrlC: a CTRL/C left from the last command is
+// forgotten before the next (or a WAIT would end at once), and a CTRL/Y,
+// which ends govax, isn't.
+func TestAttentionStdin_forgetCtrlC(t *testing.T) {
+	e := testAttentionEngine()
+	s, _, _ := newTestStdin(strings.NewReader(""), true, e)
+
+	e.AttentionKey(cpu.AttentionCtrlC)
+	s.forgetCtrlC()
+
+	if e.PendingAttention() != 0 {
+		t.Errorf("after forgetCtrlC, CTRL/C still pending (%#x)", e.PendingAttention())
+	}
+
+	e.AttentionKey(cpu.AttentionCtrlY)
+	s.forgetCtrlC()
+
+	if e.PendingAttention() != cpu.AttentionCtrlY {
+		t.Errorf("forgetCtrlC forgot a CTRL/Y (pending %#x)", e.PendingAttention())
+	}
+}

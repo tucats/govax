@@ -199,7 +199,10 @@ func (s *attentionStdin) pump(r io.Reader) {
 			}
 		}
 
-		if n > 0 && s.vmsMode && !prompt && buf[n-1] != '\n' && n < len(buf) {
+		// A read that ends with a key the pump took (CTRL/C, or on the
+		// Windows console CTRL/Y, each its own read there) wasn't ended
+		// by CTRL/Z.
+		if n > 0 && s.vmsMode && !prompt && buf[n-1] != '\n' && n < len(buf) && !s.keyOutsidePrompt(buf[n-1]) {
 			s.echo("")
 
 			// One CTRL/Z ends the line; the other is the next read's.
@@ -250,21 +253,26 @@ func (s *attentionStdin) key(b byte, prompt bool) bool {
 		return s.send(charCtrlC)
 
 	case b == charCtrlC && !prompt:
-		// When the terminal isn't in a Unix vmsTerminalMode, which turns
-		// CTRL/C into SIGINT outside the prompt: input from a pipe, or the
-		// Windows console.
 		s.ctrlC()
 
 		return true
 
 	case b == charCtrlY && !prompt && s.keysAsBytes.Load():
-		// The Windows console, where no signal comes for it.
 		s.ctrlY(true)
 
 		return true
 	}
 
 	return s.send(b)
+}
+
+// keyOutsidePrompt reports whether b, read while no prompt is reading, is
+// a key the pump takes rather than data: CTRL/C, where it comes as a byte
+// at all (input from a pipe, or the Windows console; a Unix terminal in
+// vmsTerminalMode makes it SIGINT), and CTRL/Y on the Windows console
+// (keysAsBytes), which has no signal for it.
+func (s *attentionStdin) keyOutsidePrompt(b byte) bool {
+	return b == charCtrlC || (b == charCtrlY && s.keysAsBytes.Load())
 }
 
 // send hands b to the readers, and reports false if the reader is closed.
@@ -375,6 +383,17 @@ func (s *attentionStdin) forgetAbort() {
 
 	if e := s.getEngine(); e != nil {
 		e.ClearAttention()
+	}
+}
+
+// forgetCtrlC forgets a CTRL/C that interrupted the last command, before
+// the next starts: a command that ran no machine (WAIT with nothing else
+// to run) left it pending, where the next machine run would have forgotten
+// it (Engine.BeginRun), and the next WAIT ended at once. A CTRL/Y is
+// kept: it ends govax (abortRequested).
+func (s *attentionStdin) forgetCtrlC() {
+	if e := s.getEngine(); e != nil {
+		e.ForgetCtrlC()
 	}
 }
 
