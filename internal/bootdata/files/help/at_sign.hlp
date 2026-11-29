@@ -10,10 +10,9 @@
 
  filespec
 
-   The command procedure, a file on a mounted volume or on the host, by
-   the same rules as the other commands' file names.  The file type is
-   .COM unless one is given.  A host file name with lowercase letters or
-   a "/" must be quoted.
+   The command procedure, a file on a mounted volume or on the host.
+   The file type is .COM unless one is given.  A host file name with
+   lowercase letters or a "/" must be quoted.
 
  p1 ... p8
 

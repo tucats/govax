@@ -1,7 +1,7 @@
 1 ASSIGN
 
-   Creates a logical name, as DEFINE does, with its parameters the
-   other way round.
+   Creates a logical name, as DEFINE does, but with its parameters
+   expressed in the opposite order.
 
    Format
 
@@ -11,8 +11,8 @@
 
  equivalence-string[,...]
 
-   What the logical name stands for.  More than one makes the name a
-   search list.  Unquoted text is made uppercase.
+   What the logical name stands for.  More than one value makes the
+   name a search list.  Unquoted text is made uppercase.
 
  logical-name[:]
 

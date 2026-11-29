@@ -1,11 +1,13 @@
 1 AUTHORIZE
 
-   Makes and changes the accounts in govax's authorization file, its
-   SYSUAF.DAT: a JSON file on the host, ~/.govax/sysuaf.json unless the
-   configuration key vax.authorization.file names another.  AUTHORIZE
-   alone prompts UAF> for commands until EXIT or Ctrl/Z; with a command
-   it runs that one.  MCR AUTHORIZE and RUN SYS$SYSTEM:AUTHORIZE are the
-   same.  In a command procedure a session reads its commands from the
+   Makes and changes the accounts in govax's authorization file (the VMS
+   equivalent of SYSUAF.DAT). In govax, this is a JSON file on the host,
+   ~/.govax/sysuaf.json unless overridden by the configuration key 
+   vax.authorization.file value.  Typing AUTHORIZE alone prompts with
+   UAF> for commands until EXIT or Ctrl/Z. If a command is given on the 
+   command line, onl that command is run. Unlike VMS, MCR AUTHORIZE and
+   RUN SYS$SYSTEM:AUTHORIZE are the same (either will use the system'S
+   UAF data).  In a command procedure a session reads its commands from the
    data lines after it.
 
    Format
@@ -17,13 +19,9 @@
  command
 
    One of AUTHORIZE's commands, with its parameters and qualifiers.
-   Without one, AUTHORIZE prompts for them.
+   Without one, AUTHORIZE prompts for commands interactively.
 
 2 Description
-
-   The file is protected as VMS protects SYSUAF.DAT: owned by [1,4],
-   (S:RWE,O:RWE,G,W).  A process in a system group, or with SYSPRV or
-   BYPASS, may use it; others get %UAF-E-NAOFIL.
 
    A session ends with a message for each of the two parts of the file,
    the accounts (DONEMSG or NOMODS) and the rights database (RDBDONEMSG
@@ -94,10 +92,11 @@
 2 Accounts
 
    An account is logged into with govax's --user option (-u): govax
-   --user SMITH.  Without it, process 1 is SYSTEM.  An account with a
-   password must give it: govax asks for it at a terminal, and reads the
-   GOVAX_PASSWORD environment variable when standard input isn't one.
-   DISUSER refuses the login (%LOGIN-F-DISUSER).
+   --user SMITH.  Without it, process 1 defaults SYSTEM.  An account
+   with a password prompts for that password to start govax. If 
+   govax is invoked and there is no terminal, it reads the
+   GOVAX_PASSWORD environment variable. An account with the DISUSER
+   flag set refuses login with %LOGIN-F-DISUSER.
 
    At the login the account's DEVICE and DIRECTORY become SYS$LOGIN,
    SYS$LOGIN_DEVICE, SYS$SCRATCH, and the default directory, and in a

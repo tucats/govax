@@ -1,8 +1,8 @@
 1 ANALYZE
 
-   Describes a file's contents as VMS's ANALYZE does, in the same words
-   and page layout: an object file, an image, or an RMS file.  The kind
-   of file is chosen by the qualifier, which must be given.
+   Describes a file's contents: an object file, an image, or an
+   RMS file.  The kind of file is chosen by the qualifier, which
+   must be given.
 
    Format
 

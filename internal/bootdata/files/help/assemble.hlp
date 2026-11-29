@@ -1,15 +1,15 @@
 1 ASSEMBLE
 
-   Assembles VAX source into memory, from a file or, with no file, one
-   statement at a time at the ASM> prompt.  The console takes it only
-   until the microkernel is in place, which is how STARTUP.COM loads it
-   (SYS$SOURCES:KERNEL.ASM on the system volume, or govax's built-in
-   kernel.asm without one); after that ASM is a debugger command.
-   ASSEMBLE is the same as ASM.
+   Assembles VAX source into memory, from a file or interactively one
+   statement at a time at the ASM> prompt.  The console accepts the
+   ASSEMBLE command until the microkernel in place, which is how 
+   STARTUP.COM loads it (SYS$SOURCES:KERNEL.ASM on the system volume, 
+   or govax's built-in kernel.asm without one); after the kernal starts
+   ASSEMBLE is a debugger command. ASM is a synonym for ASSEMBLE.
 
    Format
 
      ASSEMBLE [filespec]
 
-   The file is a volume file or a host file, found as RUN finds one.
-   HELP ASM at the DBG> prompt describes the assembler.
+   The file is a volume file or a host file. For more information,
+   HELP ASSEMBLE at the DBG> prompt describes the assembler.
