@@ -205,3 +205,16 @@ func TestSYIPagingParameters(t *testing.T) {
 		t.Error("PQL_DWSEXTENT is 0, want the quota rule's default")
 	}
 }
+
+// TestGovaxSYIItems: $GETSYI finds govax's own items (vmsdef.GovaxDefinitions)
+// by their codes, which are type 7, apart from VMS's.
+func TestGovaxSYIItems(t *testing.T) {
+	code, ok := syiCodeOf("SYI$_BUILD_TIME")
+	if !ok || code != 0x7001 {
+		t.Fatalf("syiCodeOf(SYI$_BUILD_TIME) = %#x, %v; want 0x7001", code, ok)
+	}
+
+	if _, ok := syiItems[uint16(code)]; !ok {
+		t.Errorf("$GETSYI has no item %#x", code)
+	}
+}

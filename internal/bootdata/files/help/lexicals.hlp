@@ -381,6 +381,11 @@
    section limits GBLSECTIONS, GBLPAGES, and GBLPAGFIL with what's left,
    FREE_GBLSECTS, FREE_GBLPAGES, and CONTIG_GBLPAGES.
 
+   One item is govax's own, not VMS's: BUILD_TIME, when this govax was
+   built, as a local date and time ("27-NOV-2026 16:01:14"), or 14
+   blanks for a govax built without a build time.  Its $GETSYI item code,
+   SYI$_BUILD_TIME, is %X7001, which $SYIDEF defines.
+
    Example:
 
      $ WRITE SYS$OUTPUT "Running on ", F$GETSYI("NODENAME")

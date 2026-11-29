@@ -151,14 +151,20 @@ func Names() []string {
 
 // allValues is every definition vmsdef has, in one table. The two tables differ
 // in a few end-of-list markers, where Symbols, from the later definitions, wins.
+// govax's own constants (vmsdef.GovaxDefinitions, SYI$_BUILD_TIME) are in it
+// too, in their prefix's module.
 func allValues() map[string]uint32 {
-	values := make(map[string]uint32, len(vmsdef.LibrarySymbols)+len(vmsdef.Symbols))
+	values := make(map[string]uint32, len(vmsdef.LibrarySymbols)+len(vmsdef.Symbols)+len(vmsdef.GovaxDefinitions))
 
 	for name, value := range vmsdef.LibrarySymbols {
 		values[name] = value
 	}
 
 	for name, value := range vmsdef.Symbols {
+		values[name] = value
+	}
+
+	for name, value := range vmsdef.GovaxDefinitions {
 		values[name] = value
 	}
 

@@ -6179,7 +6179,6 @@ var LibrarySymbols = map[string]uint32{
 	"SYI$_BREAKPOINTS":                0x1130,
 	"SYI$_BUGCHECKFATAL":              0x2004,
 	"SYI$_BUGREBOOT":                  0x2001,
-	"SYI$_BUILD_TIME":                 0x10de,
 	"SYI$_CHANNELCNT":                 0x1024,
 	"SYI$_CHARACTER_EMULATED":         0x201e,
 	"SYI$_CHECK_CLUSTER":              0x2033,
