@@ -1529,6 +1529,13 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   each source; the listing's audit trail, `internal/asm/update.go`). An item an old
   phase doc or DEVIATIONS.md still lists that a later phase did is marked
   where it was written, "*(Resolved in Phase N.)*" (the author's direction).
+  Phase 118 (planned 2026-11-29, on the `readline` branch; subtask 1, the
+  survey, waits for the author's review) is the terminal on Windows: the
+  pump's blocking `ReadConsoleW` left pending across readline's console
+  mode changes loses the echo (its Part A); the fix is a Windows terminal
+  layer (`terminal_windows.go`: one console mode, key events through a
+  wait that consumes nothing, govax's own line discipline), not a readline
+  swap.
   Read the relevant phase doc
   before starting work on that subsystem, and extend its progress log as you go.
 - `docs/MANUAL.md` — the user's manual (2026-10-20): what govax is, the command
