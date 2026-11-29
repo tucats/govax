@@ -4,7 +4,8 @@
 (`PHASE-113 - Fortran errata.md`, A.1.1 and "The author's answers"). Subtask 1, the survey,
 done 2026-11-29 (Part A, below), accepted by the author the same day with every
 recommendation ("The author's answers"); subtask 2, the probe's VMS run, done the same day
-(A.8, "What the probe settled"); subtask 3, `CVT$CONVERT_FLOAT`, is next. Needs
+(A.8, "What the probe settled"); subtask 3, `CVT$CONVERT_FLOAT`, done the same day;
+subtask 4, part F on VMS's FORRTL over govax's routine, is next. Needs
 Phases 81 and 113.
 
 ## Goal
@@ -321,7 +322,8 @@ quarters of IBM's last place, not ties; the D and G ties are the true ones.)
 2. **The probe's VMS run** (done 2026-11-29): `testdata/for114` on VMS 7.1, then
    `defined.txt` and `messages.txt`, `vmsdef`'s `CVT$` symbols, library symbols, and messages,
    the `$CVTDEF` macro, and A.8, "What the probe settled".
-3. `vaxfloat`'s foreign formats and LIBRTL's `CVT$CONVERT_FLOAT`, held to part C.
+3. `vaxfloat`'s foreign formats and LIBRTL's `CVT$CONVERT_FLOAT`, held to part C (done
+   2026-11-29).
 4. Part F on VMS's FORRTL over govax's routine (`TestFor114Oracle`).
 5. FTNRTL: the unit's conversion (OPEN, `FOR$CONVERTnnn`, INQUIRE) and sequential
    unformatted items, held to part F (`TestFor114OnFTNRTL`).
@@ -357,3 +359,24 @@ quarters of IBM's last place, not ties; the D and G ties are the true ones.)
   away from zero for VAX outputs), special inputs, and range; FORRTL's fatal FLOCONFAI on any
   failure, `FOR$CONVERTnnn`'s rules (a bad value KEYVALERR), and a keyed READ's key left
   unconverted, correcting A.2 and Decision 3.
+- **2026-11-29, subtask 3, `CVT$CONVERT_FLOAT`.** `vaxfloat` has the foreign formats
+  (`foreign.go`: IEEE S, T, and X, IBM short and long, CRAY, each a `Foreign` whose bytes are
+  in order of significance; `UnpackForeign`, with `ErrNotANumber`, `ErrPosInfinity`, and
+  `ErrNegInfinity` for what isn't a number; `PackForeign`, `ForeignLargest`, `ForeignInfinity`)
+  and rounding to any format in any of math/big's modes (`grid.go`: every format a grid of
+  0.ddd times radix^E, IBM's radix 16, IEEE's with denormals; `RoundMode`, `PackMode`,
+  `Largest` for the VAX's). LIBRTL's routine is `librtl/cvt.go` (code 273): `convertFloat` is
+  A.8's rules on bytes (the argument count, types, and options checked first, nothing written
+  for a refused one; the same type a copy; the byte order; the default rounding by the output;
+  the invalid forms; overflow's reserved operand, largest value, or IBM's largest), and
+  `cvtConvertFloat` the shim, the types and options by value as FORRTL passes them.
+  `TestCVTConvertFloatAsVMS` holds it to all 1,321 rows of VMS's part C, status and bytes, every
+  one the same (it reads the arguments from `for114.mar` and the input's bytes from VMS's log);
+  `vaxfloat`'s `foreign_test.go` holds IEEE S and T to Go's `float32` and `float64`. Left
+  unconfirmed, no row deciding them: the order of the argument checks past the count (input
+  type, output type, options); ROUND_TO_NEAREST on a VAX output (half to even, as on the
+  others); an IEEE output's overflow (the IEEE standard's: an infinity, or the largest value
+  toward zero) and CRAY's (its largest), neither reachable from a VAX value; ERR_UNDERFLOW
+  reported only for a result of zero, not for a denormal one; and a value just below a VAX
+  format's least that rounds up to it is kept (rounded to the precision first, then the range
+  checked, as `vaxfloat.Round` does).

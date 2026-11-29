@@ -1508,7 +1508,7 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   section 38; its "Where things stand" the follow-up list, and PLAN.md
   summarizes it), and **Phase 114 is `CONVERT=`** (`PHASE-114 - FORTRAN
   CONVERT.md`; subtask 1, the survey, done 2026-11-29 and accepted by the author; subtask 2, the VMS run, done the same day (`$CVTDEF` and the `CVT$_` messages in `vmsdef`): VMS's FORRTL
-  converts each floating item through LIBRTL's `CVT$CONVERT_FLOAT`, its probe `testdata/for114`), and **Phase 115 the compiler's remaining NOTIMPLs** (`PHASE-115 -
+  converts each floating item through LIBRTL's `CVT$CONVERT_FLOAT`, its probe `testdata/for114`; subtask 3, done the same day, the routine: `vaxfloat`'s foreign formats (`foreign.go`, `grid.go`: IEEE S, T, X, IBM, CRAY, and rounding in any mode) and `librtl/cvt.go`, every one of part C's 1,321 rows VMS's, `TestCVTConvertFloatAsVMS`), and **Phase 115 the compiler's remaining NOTIMPLs** (`PHASE-115 -
   Fortran 90 NOTIMPLs.md`, split from Phase 113 at its survey's refresh, 2026-11-23); real FORTRAN debugger records are not planned.
   Phase 116 (planned and done 2026-11-25; its "Where things stand" is the
   follow-up list, and PLAN.md summarizes it) is DCL's DIFFERENCES, held to
@@ -2054,8 +2054,11 @@ expect adjustment as phases land):
   arithmetic, short literals, and decimal parsing for the assembler; and
   `power.go`, what the FORTRAN compiler's constants and the `OTS$` routines must do
   alike (`PowerBySquaring`, in VMS 7.1's order, the product of the squares' reciprocals
-  for a negative exponent; `ComplexMul`, `ComplexDiv`). A leaf package: no CPU
-  dependency.
+  for a negative exponent; `ComplexMul`, `ComplexDiv`); and since Phase 114 the foreign
+  formats (`foreign.go`: IEEE S, T, X, IBM short and long, CRAY, their bytes in order of
+  significance, `UnpackForeign`/`PackForeign`) and rounding to any format in any of
+  math/big's modes (`grid.go`, `RoundMode`, `PackMode`), for LIBRTL's
+  `CVT$CONVERT_FLOAT` (`librtl/cvt.go`). A leaf package: no CPU dependency.
 - `internal/sched` — VMS's scheduling rules as plain Go (Phase 44), from
   *VAX/VMS Internals and Data Structures*, chapter 10: `State` (the
   `SCH$C_*` codes) and MWAIT `Resource`s, priority-boost `Class`es (Table

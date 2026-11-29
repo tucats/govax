@@ -340,6 +340,7 @@ var Routines = []Routine{
 	{"STR$DIVIDE", 270, strDivide},
 	{"STR$RECIP", 271, strRecip},
 	{"STR$ROUND", 272, strRound},
+	{"CVT$CONVERT_FLOAT", 273, cvtConvertFloat},
 }
 
 // callsBack names the routines that call back into the program (a
