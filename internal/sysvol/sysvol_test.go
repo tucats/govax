@@ -200,6 +200,9 @@ func TestFileTable(t *testing.T) {
 		SysLib + "FTNRTL.EXE", SysLib + "FORSYSDEF.TLB",
 		SysExe + "DEFAULT.ROM",
 		Sources + "FTN_VECTOR.MAR", Sources + "FTNRTL.OPT", Sources + "BUILDFTN.COM",
+		SysLib + "GOVAX$PLIRTL.EXE",
+		Sources + "PLIRTL_VECTOR.MAR", Sources + "PLIRTL_CONTROL.MAR",
+		Sources + "GOVAX$PLIRTL.OPT", Sources + "BUILDPLIRTL.COM",
 		Sources + "KERNEL.ASM", Sources + "SSDEF.ASM", Sources + "BUILDSTARLET.COM",
 	} {
 		if !seen[want] {
@@ -230,11 +233,26 @@ func TestContentsRepeat(t *testing.T) {
 	}
 }
 
-// TestBuildProcedureModules checks that BUILDFTN.COM assembles exactly
-// the objects FTNRTL.OPT links, in its order, and that every FTNRTL
-// source on the volume is one of them: a module added to the library
-// without a line in the procedure would build an FTNRTL without it.
+// TestBuildProcedureModules checks that each run-time library's build
+// procedure (BUILDFTN.COM, BUILDPLIRTL.COM) assembles exactly the objects
+// its options file links, in its order, and that every one of the
+// library's sources on the volume is one of them: a module added to the
+// library without a line in the procedure would build a library without it.
 func TestBuildProcedureModules(t *testing.T) {
+	for _, lib := range []struct{ procedure, options, prefix string }{
+		{"BUILDFTN.COM", "FTNRTL.OPT", "FTN_"},
+		{"BUILDPLIRTL.COM", "GOVAX$PLIRTL.OPT", "PLIRTL_"},
+	} {
+		t.Run(lib.procedure, func(t *testing.T) {
+			checkBuildProcedure(t, lib.procedure, lib.options, lib.prefix)
+		})
+	}
+}
+
+// checkBuildProcedure is TestBuildProcedureModules for one library, whose
+// procedure and options file are in SYS$SOURCES and whose modules' names
+// start with prefix.
+func checkBuildProcedure(t *testing.T, procedure, options, prefix string) {
 	read := func(spec string) string {
 		f, ok := Lookup(spec)
 		if !ok {
@@ -251,7 +269,7 @@ func TestBuildProcedureModules(t *testing.T) {
 
 	var assembled []string
 
-	for line := range strings.SplitSeq(read(Sources+"BUILDFTN.COM"), "\n") {
+	for line := range strings.SplitSeq(read(Sources+procedure), "\n") {
 		if fields := strings.Fields(strings.ToUpper(line)); len(fields) == 3 && fields[0] == "$" && fields[1] == "MACRO/NOLIST" {
 			assembled = append(assembled, fields[2])
 		}
@@ -261,7 +279,7 @@ func TestBuildProcedureModules(t *testing.T) {
 
 	objects := regexp.MustCompile(`([A-Z0-9_]+)\.OBJ`)
 
-	for line := range strings.SplitSeq(read(Sources+"FTNRTL.OPT"), "\n") {
+	for line := range strings.SplitSeq(read(Sources+options), "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "!") {
 			continue
 		}
@@ -272,7 +290,7 @@ func TestBuildProcedureModules(t *testing.T) {
 	}
 
 	if strings.Join(assembled, ",") != strings.Join(linked, ",") {
-		t.Errorf("BUILDFTN.COM assembles\n  %v\nbut FTNRTL.OPT links\n  %v", assembled, linked)
+		t.Errorf("%s assembles\n  %v\nbut %s links\n  %v", procedure, assembled, options, linked)
 	}
 
 	modules := map[string]bool{}
@@ -281,9 +299,9 @@ func TestBuildProcedureModules(t *testing.T) {
 	}
 
 	for _, f := range Files() {
-		if f.Directory == Sources && strings.HasPrefix(f.Name, "FTN_") && strings.HasSuffix(f.Name, ".MAR") {
+		if f.Directory == Sources && strings.HasPrefix(f.Name, prefix) && strings.HasSuffix(f.Name, ".MAR") {
 			if name := strings.TrimSuffix(f.Name, ".MAR"); !modules[name] {
-				t.Errorf("%s isn't assembled by BUILDFTN.COM", f.Name)
+				t.Errorf("%s isn't assembled by %s", f.Name, procedure)
 			}
 		}
 	}

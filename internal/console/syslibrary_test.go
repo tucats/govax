@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/lbr"
+	"github.com/tucats/govax/internal/plirtl"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sysvol"
 	"github.com/tucats/govax/internal/testproc"
@@ -138,6 +139,59 @@ func TestSystemFTNRTL(t *testing.T) {
 
 		if spec := ftnrtlSpec(c); spec != second {
 			t.Errorf("linked again, FTNRTL came from %q, want %q", spec, second)
+		}
+	})
+}
+
+// TestSystemPLIRTL is TestSystemFTNRTL for the PL/I run-time library:
+// SYS$SHARE:GOVAX$PLIRTL.EXE, and BUILDPLIRTL.COM's new version of it. In
+// both paging modes.
+func TestSystemPLIRTL(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+	eachLoader(t, func(t *testing.T, paging bool) {
+		c, run := libraryConsole(t, paging)
+
+		const (
+			first  = "_DUA0:[SYSTEM.][SYSLIB]GOVAX$PLIRTL.EXE;1"
+			second = "_DUA0:[SYSTEM.][SYSLIB]GOVAX$PLIRTL.EXE;2"
+		)
+
+		writeText(t, c, "[TEST]PLICALL.MAR", sourceLines(pliCaller)...)
+		quietly(t, run, "MACRO PLICALL", "LINK PLICALL")
+
+		if got := libraryRun(run, "PLICALL"); got != pliCallerRun {
+			t.Errorf("PLICALL:\n%s\nwant:\n%s", got, pliCallerRun)
+		}
+
+		if spec := imageSpec(c, plirtl.Name); spec != first {
+			t.Errorf("GOVAX$PLIRTL came from %q, want %q", spec, first)
+		}
+
+		out := run("@SYS$SOURCES:BUILDPLIRTL")
+		if !strings.HasSuffix(out, "GOVAX$PLIRTL.EXE built and installed in SYS$SHARE\n") {
+			t.Fatalf("BUILDPLIRTL:\n%s", out)
+		}
+
+		checkRebuiltPLIRTL(t, readVolume(t, c, second))
+
+		for _, spec := range []string{"SYS$SOURCES:*.OBJ;*", "SYS$SOURCES:*.EXE;*"} {
+			if names, err := c.ContainerSession.Search(spec); err == nil && len(names) > 0 {
+				t.Errorf("BUILDPLIRTL left %v", names)
+			}
+		}
+
+		if got := run("SHOW DEFAULT"); got != "  SYS$SYSDEVICE:[TEST]\n" {
+			t.Errorf("after BUILDPLIRTL, the default is %q", got)
+		}
+
+		if got := libraryRun(run, "PLICALL"); got != pliCallerRun {
+			t.Errorf("PLICALL after the build:\n%s", got)
+		}
+
+		if spec := imageSpec(c, plirtl.Name); spec != second {
+			t.Errorf("after the build, GOVAX$PLIRTL came from %q, want %q", spec, second)
 		}
 	})
 }

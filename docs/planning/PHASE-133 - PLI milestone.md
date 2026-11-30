@@ -46,7 +46,7 @@ fcalc is:
 
 - fcalc's sources and scripts, its design (lexer, tree, evaluator,
   symbol table, values), and its build and shipping machinery.
-- The whole compiler and PLIGRTL.
+- The whole compiler and GOVAX$PLIRTL.
 
 ## What must be created
 
@@ -56,7 +56,7 @@ fcalc is:
   storage, Fortran 90 pointers become POINTERs, COMPLEX becomes a
   structure of two FLOAT BINARY(53) members with procedures, and
   fcalc's I/O becomes stream I/O on SYSIN, SYSPRINT, and files;
-- the bugs the port finds in the compiler and PLIGRTL, fixed in the
+- the bugs the port finds in the compiler and GOVAX$PLIRTL, fixed in the
   subtask that found them (Decision 22).
 
 ## What must be carried forward

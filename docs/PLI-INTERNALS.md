@@ -1,7 +1,7 @@
 # Inside govax's PL/I
 
 This is a guided tour of govax's PL/I compiler and its run-time library,
-PLIGRTL, for someone who wants to know how they work, or to write a
+GOVAX$PLIRTL, for someone who wants to know how they work, or to write a
 compiler of their own for the VAX under VMS. No knowledge of compiler
 writing is assumed: each section explains the idea first, then shows how
 govax does it, with a small PL/I example followed through. It is written
@@ -30,7 +30,7 @@ mechanism is the same.
 9. Blocks, frames, and calls (Phase 125)
 10. Based storage and areas (Phase 126)
 11. Conditions and ON-units (Phase 127)
-12. Stream I/O and PLIGRTL's files (Phase 128)
+12. Stream I/O and GOVAX$PLIRTL's files (Phase 128)
 13. Record I/O and ENVIRONMENT (Phase 129)
 14. PL/I and VMS (Phase 130)
 15. The optimizer (Phase 131)
@@ -99,7 +99,7 @@ nothing of either language: MACRO's column layout and line length, and
 the work of choosing short or long branches, which MACRO checks but won't
 do for you.
 
-PLIGRTL, the run-time library, is MACRO-32 source in `internal/pligrtl`,
+GOVAX$PLIRTL, the run-time library, is MACRO-32 source in `internal/plirtl`,
 assembled and linked by govax's own MACRO and LINK into a shareable image
 that is built into govax and copied to the system volume, as FORTRAN's
 FTNRTL is. The compiled program calls it for the work too large to write
@@ -118,6 +118,6 @@ sections explain each:
   PL/I's pictures are formatted by `EDITPC`, an instruction designed for
   exactly that.
 - **ON-units.** PL/I's `ON ZERODIVIDE ...` is built on VMS's condition
-  handlers: a block with ON statements has PLIGRTL's handler in its
+  handlers: a block with ON statements has GOVAX$PLIRTL's handler in its
   frame, which finds and runs the right ON-unit when VMS signals a
   condition.

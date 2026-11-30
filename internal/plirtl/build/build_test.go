@@ -1,0 +1,69 @@
+package build
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/tucats/govax/internal/link"
+	"github.com/tucats/govax/internal/plirtl"
+)
+
+// TestCommittedImage checks that the committed plirtl.exe is what its
+// sources build: run "go generate ./internal/plirtl" after changing them.
+func TestCommittedImage(t *testing.T) {
+	t.Parallel()
+
+	built, err := Build(plirtl.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	committed, ok := plirtl.Image(plirtl.Name)
+	if !ok {
+		t.Fatal("no built-in GOVAX$PLIRTL")
+	}
+
+	if !bytes.Equal(built, committed) {
+		t.Error("plirtl.exe isn't what its sources build; run go generate ./internal/plirtl")
+	}
+}
+
+// TestImage checks the image's global symbol table: its name, its match
+// control, and that each entry is a universal symbol at its transfer
+// vector offset, which must never change.
+func TestImage(t *testing.T) {
+	t.Parallel()
+
+	data, _ := plirtl.Image(plirtl.Name)
+
+	src, name, err := link.ReadShareableImage(data)
+	if err != nil || name != plirtl.Name {
+		t.Fatalf("ReadShareableImage: %q, %v", name, err)
+	}
+
+	image, ok := src.Image(plirtl.Name)
+	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 1 {
+		t.Errorf("image %+v", image)
+	}
+
+	entries := map[string]uint32{"PLIG$VERSION": 0, "PLIG$STOP": 8}
+
+	for symbol, offset := range entries {
+		d, ok, _ := src.Lookup(symbol)
+		if !ok || d.Image != plirtl.Name || d.Value != offset {
+			t.Errorf("%s: %+v, want offset %d in %s", symbol, d, offset, plirtl.Name)
+		}
+	}
+
+	// Every universal symbol is one of the entries: a routine added to the
+	// vector needs its offset checked here too.
+	if len(src.Symbols) != len(entries) {
+		t.Errorf("the image has %d universal symbols, the test knows %d", len(src.Symbols), len(entries))
+	}
+
+	for _, other := range []string{"PLIRTL", "PLIGRTL", "GOVAX"} {
+		if _, ok := plirtl.Image(other); ok {
+			t.Errorf("Image answered for %s", other)
+		}
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/sysdef"
 	"github.com/tucats/govax/internal/fcalc"
 	"github.com/tucats/govax/internal/ftnrtl"
+	"github.com/tucats/govax/internal/plirtl"
 )
 
 // The system volume's label, and its default device and disk type
@@ -31,8 +32,8 @@ const (
 	SysExe  = "[SYSTEM.SYSEXE]"  // SYS$SYSTEM: the page file, the console ROM
 	SysMgr  = "[SYSTEM.SYSMGR]"  // SYS$MANAGER: the startup procedures, the grammars
 	SysHlp  = "[SYSTEM.SYSHLP]"  // SYS$HELP: the help libraries
-	SysLib  = "[SYSTEM.SYSLIB]"  // SYS$LIBRARY and SYS$SHARE: libraries, FTNRTL.EXE
-	Sources = "[SYSTEM.SOURCES]" // SYS$SOURCES: FTNRTL's, the kernel's, and STARLET's sources
+	SysLib  = "[SYSTEM.SYSLIB]"  // SYS$LIBRARY and SYS$SHARE: libraries, FTNRTL.EXE, GOVAX$PLIRTL.EXE
+	Sources = "[SYSTEM.SOURCES]" // SYS$SOURCES: FTNRTL's, GOVAX$PLIRTL's, the kernel's, and STARLET's sources
 )
 
 // HelpSources holds HELPLIB.HLB's help files, and DebugHelpSources, below
@@ -172,6 +173,7 @@ func Files() []File {
 
 		{Directory: SysLib, Name: strings.ToUpper(bootdata.StarletLibrary), Format: Binary, read: boot(bootdata.StarletLibrary)},
 		{Directory: SysLib, Name: "FTNRTL.EXE", Format: Binary, read: ftnrtlFile(ftnrtl.ImageFile)},
+		{Directory: SysLib, Name: plirtl.Name + ".EXE", Format: Binary, read: plirtlFile(plirtl.ImageFile)},
 		{Directory: SysLib, Name: "FORSYSDEF.TLB", Format: Binary, read: func() ([]byte, error) {
 			return sysdef.Library(definitionTime)
 		}},
@@ -196,7 +198,7 @@ func Files() []File {
 
 	// FTNRTL's sources: every module, then the options that link them, and
 	// the procedure that builds the library from them.
-	for _, name := range ftnrtlSources() {
+	for _, name := range rtlSources(ftnrtl.Files, ftnrtl.SourceDir) {
 		files = append(files, File{
 			Directory: Sources,
 			Name:      strings.ToUpper(path.Base(name)),
@@ -208,6 +210,23 @@ func Files() []File {
 	files = append(files,
 		File{Directory: Sources, Name: strings.ToUpper(ftnrtl.OptionsFile), Format: Text, read: ftnrtlFile(ftnrtl.OptionsFile)},
 		File{Directory: Sources, Name: "BUILDFTN.COM", Format: Text, read: boot("buildftn.com")},
+	)
+
+	// GOVAX$PLIRTL's sources, the options that link them (named for the
+	// image, as the LINK command in BUILDPLIRTL.COM reads them), and the
+	// procedure that builds the library from them.
+	for _, name := range rtlSources(plirtl.Files, plirtl.SourceDir) {
+		files = append(files, File{
+			Directory: Sources,
+			Name:      strings.ToUpper(path.Base(name)),
+			Format:    Text,
+			read:      plirtlFile(name),
+		})
+	}
+
+	files = append(files,
+		File{Directory: Sources, Name: plirtl.Name + ".OPT", Format: Text, read: plirtlFile(plirtl.OptionsFile)},
+		File{Directory: Sources, Name: "BUILDPLIRTL.COM", Format: Text, read: boot("buildplirtl.com")},
 
 		// The microkernel's sources, which STARTUP.COM assembles.
 		File{Directory: Sources, Name: "KERNEL.ASM", Format: Text, read: boot("kernel.asm")},
@@ -313,11 +332,17 @@ func ftnrtlFile(name string) func() ([]byte, error) {
 	return func() ([]byte, error) { return ftnrtl.Files.ReadFile(name) }
 }
 
-// ftnrtlSources returns the names, in ftnrtl.Files, of FTNRTL's MACRO
-// modules, sorted. They are read from the embedded directory, so a
-// module added to the library is on the volume without a change here.
-func ftnrtlSources() []string {
-	entries, err := ftnrtl.Files.ReadDir(ftnrtl.SourceDir)
+// plirtlFile returns a reader of one of internal/plirtl's files.
+func plirtlFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return plirtl.Files.ReadFile(name) }
+}
+
+// rtlSources returns the names, in a run-time library's embedded files
+// fsys, of its MACRO modules in the directory dir, sorted. They are read
+// from the embedded directory, so a module added to the library is on the
+// volume without a change here.
+func rtlSources(fsys fs.ReadDirFS, dir string) []string {
+	entries, err := fsys.ReadDir(dir)
 	if err != nil {
 		panic("sysvol: " + err.Error()) // embedded, so there by construction
 	}
@@ -326,7 +351,7 @@ func ftnrtlSources() []string {
 
 	for _, e := range entries {
 		if !e.IsDir() && strings.HasSuffix(e.Name(), ".mar") {
-			names = append(names, path.Join(ftnrtl.SourceDir, e.Name()))
+			names = append(names, path.Join(dir, e.Name()))
 		}
 	}
 

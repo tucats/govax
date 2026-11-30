@@ -1,7 +1,7 @@
 # Phase 120 — PL/I first light: every pass for a small subset
 
 **Status:** planned (2026-11-29). Needs Phase 119 (the PLI command, the
-source pass, PLIGRTL's pipeline). Part of the PL/I program laid out in
+source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
 ## Goal
@@ -33,7 +33,7 @@ a working pipeline rather than build one. The subset:
 ## What exists
 
 - **Phase 119**: the PLI command and the driver, `diag`, the source pass
-  with `%INCLUDE`, PLIGRTL's empty pipeline found by RUN and LINK.
+  with `%INCLUDE`, GOVAX$PLIRTL's empty pipeline found by RUN and LINK.
 - **FORTRAN's codegen** with its MACRO writer and instruction list, which
   this phase moves to `internal/macgen` (subtask 2).
 
@@ -42,7 +42,7 @@ a working pipeline rather than build one. The subset:
 - `internal/macgen` (shared with FORTRAN), `internal/pli/lex`, `ast`,
   `parse`, `sema`, `ir`, and `codegen` for the subset, each with its
   `doc.go`;
-- PLIGRTL's first real modules: `plig_stream.mar` (a SYSPRINT stream on
+- GOVAX$PLIRTL's first real modules: `plig_stream.mar` (a SYSPRINT stream on
   SYS$OUTPUT, LIST output of FIXED BINARY and CHARACTER items, SKIP),
   `plig_control.mar` (`PLIG$MAIN_RETURN`, `PLIG$STOP`);
 - the corpus `testdata/pli/` and its runner `TestPLIPrograms`
@@ -100,11 +100,11 @@ a working pipeline rather than build one. The subset:
    FIXED BINARY and CHARACTER attribute sets, INITIAL, result types.
 6. **The IR and lowering**: routines, frames, blocks, assignments, the
    loops by the manual's DO rules (14.1.4: the limit and increment
-   evaluated once), PUT as PLIGRTL calls.
+   evaluated once), PUT as GOVAX$PLIRTL calls.
 7. **The code generator**: the MACRO file's layout, the storage map,
    source lines as comments, Sethi–Ullman registers, branches through
    `macgen`.
-8. **PLIGRTL's stream output** and the main procedure's return.
+8. **GOVAX$PLIRTL's stream output** and the main procedure's return.
 9. **End to end**: `testdata/pli/` and `TestPLIPrograms`, both paging
    modes for a subset, `tools/testtimes` run on it.
 10. **Close-out**: PLI-INTERNALS.md's walk through every pass, PLI.md's

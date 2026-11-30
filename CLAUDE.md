@@ -1548,7 +1548,9 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   Phases 119–134 (planned 2026-11-29, the plan accepted by the author the
   same day; Phase 119's subtask 2, the PLI command and the compiler's
   skeleton, done 2026-11-30, and subtask 3, the source pass,
-  `internal/pli/source`, with `%INCLUDE` of files, done the same day) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
+  `internal/pli/source`, with `%INCLUDE` of files, done the same day, and
+  subtask 4, GOVAX$PLIRTL's pipeline and the table of built-in images,
+  `internal/builtinimage`, done the same day) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
   B the decisions, Part C the phases, each later phase a skeletal doc. A
   `PLI` command compiles DIGITAL's VAX-11 PL/I (ANSI Subset G plus
   DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, OCR text
@@ -1556,8 +1558,8 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   the *VAX-11 PL/I User's Guide*, 1980, `VAX-11_PL1_Users_Manual_1980.txt`,
   beside their PDFs; IBM's `IBM_PL1_Language_Standard.txt` only to settle
   what they leave ambiguous, never to add a feature) into an annotated
-  MACRO-32 file, linked against PLIGRTL.EXE (MACRO we write,
-  `internal/pligrtl`, entries `PLIG$`, never VMS PLIRTL's `PLI$`; condition
+  MACRO-32 file, linked against GOVAX$PLIRTL.EXE (MACRO we write,
+  `internal/plirtl`, entries `PLIG$`, never VMS PLIRTL's `PLI$`; condition
   values VMS's `PLI$_`, from PLIMSG.EXE by a probe). The compiler is
   `internal/pli` (a package per pass, a preprocessor pass of its own, its
   own IR and code generator; compiler messages `%PLIG-`), sharing only
@@ -1576,9 +1578,9 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   FTNRTL, the optimizer, the debugger on FORTRAN, and fcalc. A phase doc's
   "MANUAL.md's 14.n" is now FORTRAN.md's section n. Update it as MANUAL.md.
 - `docs/PLI.md` — the PL/I user's manual (2026-11-29, a skeleton that grows
-  with Phases 119–134): the PLI command, VAX-11 PL/I as compiled, PLIGRTL,
+  with Phases 119–134): the PLI command, VAX-11 PL/I as compiled, GOVAX$PLIRTL,
   debugging, PCALC. MANUAL.md's 6.5 has only a short section pointing to it.
-- `docs/PLI-INTERNALS.md` — a guided tour of the PL/I compiler and PLIGRTL
+- `docs/PLI-INTERNALS.md` — a guided tour of the PL/I compiler and GOVAX$PLIRTL
   for readers new to compilers, a section per PL/I phase (as
   FORTRAN-INTERNALS.md is for FORTRAN).
 - `docs/DEVIATIONS.md` — running log of suspected ISA/behavior fidelity issues found in
@@ -2261,8 +2263,9 @@ expect adjustment as phases land):
   layouts, `vax.editor.command` and `.scratch`; `Context.LendTerminal`,
   cmd/govax's, stops the pump, `terminalInput`, while it runs), BACKUP (`backup*.go`,
   Phase 69), MACRO, LINK
-  (`linksource.go`, `GovaxSymbols`; since Phase 74 `ftnrtlSource`,
-  FTNRTL's symbols, read only for an `FTN$` name), LIBRARY, ANALYZE,
+  (`linksource.go`, `GovaxSymbols`; since Phase 74 FTNRTL's symbols,
+  read only for an `FTN$` name, and since Phase 119 GOVAX$PLIRTL's for
+  `PLIG$`, each a `builtinSource` per row of `internal/builtinimage`), LIBRARY, ANALYZE,
   FORTRAN (`fortran.go`, Phase 74: the compiler's driver run on each
   source, `fortranIncludes` finding INCLUDE files relative to the
   including file), the VMS library search (`syslib.go`), and paging
@@ -3351,13 +3354,20 @@ expect adjustment as phases land):
   `GSMATCH=LEQUAL`; raise the minor id with each new entry), committed
   as `ftnrtl.exe` and embedded (`Files`, `Image`). `ftnrtl/build`
   assembles and links it with `internal/asm` and `internal/link` as
-  `LINK/SHAREABLE/NOSYSLIB` would, times and tool names fixed so the
+  `LINK/SHAREABLE/NOSYSLIB` would (the work `internal/rtlbuild`'s, shared
+  with GOVAX$PLIRTL's build), times and tool names fixed so the
   build is reproducible; `go generate ./internal/ftnrtl` (`mkftnrtl`)
   rewrites the image, and `TestCommittedImage` checks it. The
-  locator's `Builtin` and LINK's `ftnrtlSource` find it last, so
+  locator's `Builtin` and LINK's `builtinSource` find it last, through
+  `internal/builtinimage`'s table, so
   `DEFINE FTNRTL` to an image of one's own takes precedence; the
   console's `TestFTNRTL` links and runs a MACRO program against both,
-  in both paging modes.
+  in both paging modes. `internal/plirtl` is GOVAX$PLIRTL.EXE, the PL/I
+  run-time library (Phase 119, subtask 4; described in full at the
+  phase's close-out), built the same way (`mar/plirtl_*.mar`,
+  `plirtl.opt`, `plirtl.exe`, `mkplirtl`), its entries `PLIG$`; on the
+  system volume SYS$SHARE:GOVAX$PLIRTL.EXE, with its sources,
+  GOVAX$PLIRTL.OPT, and BUILDPLIRTL.COM in SYS$SOURCES.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone's scientific
   calculator (Phase 111) as a tool govax ships: its sources (`src/*.f90`,
   `src/compiles.txt`; gfortran's twin of FCPLATFORM in `src/gfortran/`),

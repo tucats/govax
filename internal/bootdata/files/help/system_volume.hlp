@@ -17,10 +17,11 @@
      [.SOURCES.DEBUG]                 the debugger's DEBUG.HLP
      [.EXAMPLES.FCALC]                fcalc's sources, BUILDFCALC.COM
      [SYSTEM.SYSLIB]   SYS$LIBRARY,   STARLET.MLB, FORSYSDEF.TLB,
-                       SYS$SHARE      FTNRTL.EXE
+                       SYS$SHARE      FTNRTL.EXE, GOVAX$PLIRTL.EXE
      [SYSTEM.SOURCES]  SYS$SOURCES    KERNEL.ASM, SSDEF.ASM, FTNRTL's
-                                      sources, STARLET.MAR and
-                                      STARLETDEF.MAR, BUILDFTN.COM,
+                                      and GOVAX$PLIRTL's sources,
+                                      STARLET.MAR and STARLETDEF.MAR,
+                                      BUILDFTN.COM, BUILDPLIRTL.COM,
                                       BUILDSTARLET.COM, BUILDHELP.COM
      [SYSTEM]          SYS$SYSROOT:   GOVAX$FILES.DAT, the list of
                        [000000]       files govax supplied;
@@ -40,10 +41,11 @@
 
 2 Rebuilding
 
-   The procedures in SYS$SOURCES rebuild FTNRTL.EXE, STARLET.MLB, and the
-   help libraries from the sources, as new versions:
+   The procedures in SYS$SOURCES rebuild FTNRTL.EXE, GOVAX$PLIRTL.EXE,
+   STARLET.MLB, and the help libraries from the sources, as new versions:
 
      $ @SYS$SOURCES:BUILDFTN
+     $ @SYS$SOURCES:BUILDPLIRTL
      $ @SYS$SOURCES:BUILDSTARLET
      $ @SYS$SOURCES:BUILDHELP
 

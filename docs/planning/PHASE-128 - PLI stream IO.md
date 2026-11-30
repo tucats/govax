@@ -39,7 +39,7 @@ describe them:
 
 ## What must be created
 
-- PLIGRTL's file control block and file modules (`plig_file.mar`:
+- GOVAX$PLIRTL's file control block and file modules (`plig_file.mar`:
   open, close, implicit open, the TITLE and default name rules),
   `plig_putlist.mar`, `plig_getlist.mar`, `plig_edit.mar` (format items),
   `plig_print.mar` (pages, lines, ENDPAGE);

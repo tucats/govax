@@ -1,0 +1,77 @@
+	.TITLE	PLIRTL_VECTOR - GOVAX$PLIRTL's transfer vector
+	.IDENT	/V1.0/
+;
+; GOVAX$PLIRTL.EXE is the run-time library of govax's PL/I compiler: the
+; routines a compiled program calls to do what the instructions it was
+; compiled into don't (stream and record I/O, conditions and ON-units,
+; storage, STOP, ...). It does for govax's PL/I what VMS's PLIRTL.EXE
+; does for DIGITAL's VAX-11 PL/I, but it is govax's own library, not a
+; copy of PLIRTL: its name has govax's GOVAX$ prefix so the two can't be
+; confused, and its routines are named PLIG$... where PLIRTL's are
+; PLI$... (docs/planning/PHASE-119 - PLI support.md, Decision 13).
+;
+; It is a shareable image, so a program links against it rather than
+; copying its routines, and many programs share one copy. A program
+; linked against a shareable image refers to each routine by the image's
+; name and the routine's offset in the image. If the routines themselves
+; were those targets, their offsets would change whenever one of them
+; grew, and every program linked before would call the wrong code. So
+; the image starts with a transfer vector: one small entry per routine,
+; at an offset that never changes, which jumps to the routine wherever
+; it is. LINK links this module first, in a cluster of its own
+; (GOVAX$PLIRTL.OPT), so the vector is at the start of the image.
+;
+; Each entry is 8 bytes, as the VMS Linker manual lays out a CALL entry
+; (its Example 4-1):
+;
+;	.TRANSFER name	tells LINK that name is a universal symbol, one
+;			that programs linking against the image may use,
+;			whose value is this entry's address (no bytes);
+;	.MASK name	the routine's entry mask (2 bytes): CALLS and CALLG
+;			read the register save mask at the address they're
+;			given, so the entry needs one, the routine's own;
+;	JMP L^name+2	a jump past the routine's own mask to its first
+;			instruction (6 bytes).
+;
+; New entries go at the end, never between, so that the old ones keep
+; their offsets; each one added raises GSMATCH's minor number in
+; GOVAX$PLIRTL.OPT.
+;
+; Reading these sources
+; ---------------------
+;
+; The library's modules are VAX MACRO-32, written to the same
+; conventions as FTNRTL's, govax's FORTRAN run-time library, whose
+; transfer vector (FTN_VECTOR.MAR, beside this file in SYS$SOURCES) has
+; a reader's guide to MACRO-32: lines, labels, sections, registers,
+; instructions, operands, branches, and calls. GOVAX$PLIRTL's sections
+; are named as FTNRTL's are:
+;
+;	$$PLIG_VECTOR	this transfer vector, first in the image;
+;	$PLIG_CODE	the instructions: read-only, and shared (SHR) by every
+;			process running a PL/I program;
+;	$PLIG_PDATA	constant data (texts, tables): read-only and shared;
+;	$PLIG_DATA	writable data, each process's own copy (NOSHR).
+;
+; The library is position-independent (PIC): it works wherever the image
+; activator puts it, so its code never stores an address in its data,
+; reaching its data relative to the PC and building any descriptor that
+; needs an address on the stack when it runs.
+;
+; The entries
+; -----------
+;
+; Each entry's comment gives its offset in the image and the PL/I it
+; serves; the routine itself, and its comment, are in the module named.
+;
+	.PSECT	$$PLIG_VECTOR,EXE,NOWRT,PIC,SHR,GBL,PAGE
+
+	.TRANSFER PLIG$VERSION		; 0: the library's version (PLIRTL_CONTROL)
+	.MASK	PLIG$VERSION
+	JMP	L^PLIG$VERSION+2
+
+	.TRANSFER PLIG$STOP		; 8: STOP (PLIRTL_CONTROL)
+	.MASK	PLIG$STOP
+	JMP	L^PLIG$STOP+2
+
+	.END

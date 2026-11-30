@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tucats/govax/internal/builtinimage"
 	"github.com/tucats/govax/internal/corevms"
-	"github.com/tucats/govax/internal/ftnrtl"
-	"github.com/tucats/govax/internal/lbr"
+		"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -34,10 +34,13 @@ import (
 //     govax's own constants (vmsdef.GovaxDefinitions); the routines
 //     the shims stand for (shimTable) in images not captured; and the
 //     system services at their addresses in the P1 vector. Before them,
-//     FTNRTL, the FORTRAN run-time library (docs/planning/PHASE-74 - FORTRAN
-//     plan.md, Decision 13), read from the image the locator finds,
-//     govax's own built-in one if no other (ftnrtlSource), so a FORTRAN
-//     program links against it with no options file. After them,
+//     the run-time libraries of govax's compilers, FTNRTL for FORTRAN
+//     (docs/planning/PHASE-74 - FORTRAN plan.md, Decision 13) and
+//     GOVAX$PLIRTL for PL/I (docs/planning/PHASE-119 - PLI support.md,
+//     Decision 14), each read from the image the locator finds, govax's own
+//     built-in one if no other (builtinSource, a source per row of
+//     internal/builtinimage's table), so a compiled program links against
+//     its library with no options file. After them,
 //     govax's LIB$INITIALIZE module (libinit.go), for a program with no
 //     STARLET.OLB.
 //
@@ -126,10 +129,13 @@ func mergedImages() map[string]vmsdef.SharedImage {
 // sysLib is false, then govax's own tables.
 func (c *Context) LinkSources(sysLib bool) ([]link.SymbolSource, error) {
 	govax := GovaxSymbols(c.ShimLinks)
-	ftn := &ftnrtlSource{open: func() (link.SymbolSource, error) { return c.openSharedImage(ftnrtl.Name, govax) }}
+
+	builtins := builtinSources(func(image builtinimage.Image) (link.SymbolSource, error) {
+		return c.openSharedImage(image.Name, govax)
+	})
 
 	if !sysLib {
-		return []link.SymbolSource{ftn, govax, libinitSource{}}, nil
+		return append(builtins, govax, libinitSource{}), nil
 	}
 
 	var sources []link.SymbolSource
@@ -162,42 +168,56 @@ func (c *Context) LinkSources(sysLib bool) ([]link.SymbolSource, error) {
 		sources = append(sources, &link.ObjectLibrarySource{File: loc.Name, Library: lib, System: true})
 	}
 
-	return append(sources, ftn, govax, libinitSource{}), nil
+	sources = append(sources, builtins...)
+
+	return append(sources, govax, libinitSource{}), nil
 }
 
 // BuiltinSources returns LINK's symbol sources for a link made with no
 // volume or host to search, as govax's own builds of its images are
-// (internal/fcalc/build): FTNRTL's symbols from the image built into govax,
-// then govax's own tables (GovaxSymbols), as LinkSources gives them where
-// there are no system libraries.
+// (internal/fcalc/build): the run-time libraries' symbols from the images
+// built into govax, then govax's own tables (GovaxSymbols), as LinkSources
+// gives them where there are no system libraries.
 func BuiltinSources(shims []corevms.ShimLink) []link.SymbolSource {
-	ftn := &ftnrtlSource{open: func() (link.SymbolSource, error) {
-		data, _ := ftnrtl.Image(ftnrtl.Name)
+	builtins := builtinSources(func(image builtinimage.Image) (link.SymbolSource, error) {
+		return sharedImageSource(image.Bytes(), rms.BuiltinSpec(image.Name), image.Name)
+	})
 
-		return sharedImageSource(data, rms.BuiltinSpec(ftnrtl.Name), ftnrtl.Name)
-	}}
-
-	return []link.SymbolSource{ftn, GovaxSymbols(shims), libinitSource{}}
+	return append(builtins, GovaxSymbols(shims), libinitSource{})
 }
 
-// ftnrtlSource is FTNRTL's symbols, as a source among the system's: the
-// global symbol table of the image the locator finds (openSharedImage).
-// It is read only when a link looks for one of FTNRTL's routines, all
-// named FTN$..., and counted among the files a map reports only then, so
-// a link that doesn't use FTNRTL is as it was without it.
-type ftnrtlSource struct {
-	open func() (link.SymbolSource, error)
-	src  link.SymbolSource
-	err  error
-	used bool
+// builtinSources returns a builtinSource for each image built into govax
+// (builtinimage.Images), in the table's order, each opened by open.
+func builtinSources(open func(builtinimage.Image) (link.SymbolSource, error)) []link.SymbolSource {
+	sources := make([]link.SymbolSource, 0, len(builtinimage.Images))
+
+	for _, image := range builtinimage.Images {
+		sources = append(sources, &builtinSource{
+			prefix: image.Prefix,
+			open:   func() (link.SymbolSource, error) { return open(image) },
+		})
+	}
+
+	return sources
 }
 
-// ftnrtlPrefix starts every name FTNRTL defines.
-const ftnrtlPrefix = "FTN$"
+// builtinSource is one run-time library's symbols (FTNRTL's, say), as a
+// source among the system's: the global symbol table of the image the
+// locator finds (openSharedImage). It is read only when a link looks for a
+// name with the library's prefix (FTN$...), and counted among the files a
+// map reports only once a routine came from it, so a link that doesn't use
+// the library is as it was without it.
+type builtinSource struct {
+	prefix string
+	open   func() (link.SymbolSource, error)
+	src    link.SymbolSource
+	err    error
+	used   bool
+}
 
 // Lookup implements link.SymbolSource.
-func (f *ftnrtlSource) Lookup(name string) (link.Definition, bool, error) {
-	if !strings.HasPrefix(strings.ToUpper(name), ftnrtlPrefix) {
+func (f *builtinSource) Lookup(name string) (link.Definition, bool, error) {
+	if !strings.HasPrefix(strings.ToUpper(name), f.prefix) {
 		return link.Definition{}, false, nil
 	}
 
@@ -215,8 +235,8 @@ func (f *ftnrtlSource) Lookup(name string) (link.Definition, bool, error) {
 	return d, ok, err
 }
 
-// Image implements link.SymbolSource: once read, the image FTNRTL.
-func (f *ftnrtlSource) Image(name string) (link.SharedImage, bool) {
+// Image implements link.SymbolSource: once read, the library's image.
+func (f *builtinSource) Image(name string) (link.SharedImage, bool) {
 	if f.src == nil {
 		return link.SharedImage{}, false
 	}
@@ -226,7 +246,7 @@ func (f *ftnrtlSource) Image(name string) (link.SharedImage, bool) {
 
 // Files implements link.FileCounter: the image's file, once a routine
 // came from it.
-func (f *ftnrtlSource) Files() int {
+func (f *builtinSource) Files() int {
 	if !f.used {
 		return 0
 	}
@@ -341,11 +361,11 @@ func libraryDirectory(name string) string {
 // (rms.ImageLocator), as RUN does but for govax's shims: a logical name
 // of the image's name, SYS$SHARE, then the host (SET SHARE_PREFIX's
 // prefix, the host library directory, the current directory), and last
-// the images built into govax (FTNRTL).
+// the images built into govax (FTNRTL, GOVAX$PLIRTL: internal/builtinimage).
 func (c *Context) ImageLocator() rms.ImageLocator {
 	return rms.ImageLocator{
 		Session: c.ContainerSession, Prefix: c.SharePrefix, Library: c.HostLibraryDir(),
-		Builtin: ftnrtl.Image,
+		Builtin: builtinimage.Find,
 	}
 }
 

@@ -7,8 +7,11 @@ day and answered questions 2, 3, 5, and 6 ("The review", at the end);
 the decisions and later phases' docs follow the answers. Questions 1, 4,
 7, and 8 weren't raised in the review and stand as proposed unless the
 author says otherwise. Subtask 2 (the compiler's skeleton and the PLI
-command) is done (2026-11-30), and so is subtask 3 (the source pass,
-2026-11-30); subtask 4 is next.
+command) is done (2026-11-30), and so are subtask 3 (the source pass,
+2026-11-30) and subtask 4 (the run-time library's pipeline and the
+built-in images, 2026-11-30); subtask 5 is next. The run-time library,
+first named PLIGRTL, is GOVAX$PLIRTL since 2026-11-30 (the author's
+direction; "The review").
 
 govax has one high-level language compiler, FORTRAN (Phases 74–115). It
 reads VAX FORTRAN and Fortran 90/95 and writes an annotated MACRO-32
@@ -18,15 +21,16 @@ compiler, built the same way: a **PL/I compiler** for the language of
 DIGITAL's VAX-11 PL/I. It is invoked by the `PLI` DCL command, reads a
 `.PLI` source file from the host or from a Files-11 volume, and writes a
 **MACRO-32 source file**. MACRO assembles that file, and LINK links it
-against **PLIGRTL.EXE**, a shareable image of PL/I run-time routines that
-we write in MACRO-32 ourselves. The "G" is for govax. PLIGRTL is a
-different image from VMS's PLIRTL.EXE, with its own entry names, so a
-govax system can hold both. RUN then runs the program:
+against **GOVAX$PLIRTL.EXE**, a shareable image of PL/I run-time routines that
+we write in MACRO-32 ourselves. It serves the role VMS's PLIRTL.EXE does,
+and its `GOVAX$` prefix says it is govax's own: a different image from
+PLIRTL, with its own entry names (`PLIG$`), so a govax system can hold
+both. RUN then runs the program:
 
 ```
 $ PLI METRIC               ! METRIC.PLI -> METRIC.MAR
 $ MACRO METRIC             ! METRIC.MAR -> METRIC.OBJ
-$ LINK METRIC              ! METRIC.OBJ + PLIGRTL.EXE, LIBRTL, MTHRTL -> METRIC.EXE
+$ LINK METRIC              ! METRIC.OBJ + GOVAX$PLIRTL.EXE, LIBRTL, MTHRTL -> METRIC.EXE
 $ RUN METRIC
 ```
 
@@ -47,7 +51,7 @@ written for someone who has never written a compiler or never met the
 VAX: each pass explains what it does and why, and the MACRO it writes
 explains itself, with the PL/I source as comments line by line. A new
 document, `docs/PLI-INTERNALS.md`, grows phase by phase into a guided tour
-of the compiler and PLIGRTL. A new user's manual, `docs/PLI.md`, is the
+of the compiler and GOVAX$PLIRTL. A new user's manual, `docs/PLI.md`, is the
 user's side; MANUAL.md gets a short section that points to it.
 
 ## Sources
@@ -92,8 +96,8 @@ user's side; MANUAL.md gets a short section that points to it.
   ***Guide to OpenVMS File Applications***, as for FORTRAN.
 
 The clean-room rules (CLAUDE.md) apply as before. The compiler and
-PLIGRTL are written from the manuals above. VMS's PLIRTL.EXE is neither
-used nor studied: PLIGRTL is our own design, its entries whatever the
+GOVAX$PLIRTL are written from the manuals above. VMS's PLIRTL.EXE is neither
+used nor studied: GOVAX$PLIRTL is our own design, its entries whatever the
 compiler's design needs (the review's answer 3: no reverse engineering of
 PLIRTL's interfaces, not even as a black box). VMS's message file `SYS$MESSAGE:PLIMSG.EXE`, on
 the local VMS 7.1 system disk, gives PL/I's condition values through
@@ -140,7 +144,7 @@ with one more at the front, PL/I's **preprocessor**:
  code generator -- VAX instructions, packed decimal and bit-field
      |             instructions, the calling standard    -> MACRO-32 text
      v
- METRIC.MAR  --MACRO-->  METRIC.OBJ  --LINK (PLIGRTL, LIBRTL, MTHRTL)-->  METRIC.EXE
+ METRIC.MAR  --MACRO-->  METRIC.OBJ  --LINK (GOVAX$PLIRTL, LIBRTL, MTHRTL)-->  METRIC.EXE
 ```
 
 The VAX was designed with languages like PL/I and COBOL in mind, and the
@@ -164,7 +168,7 @@ Everything the FORTRAN program built that isn't FORTRAN's own:
   MACRO and LINK (`go generate`, `TestCommittedImage`), found by RUN and
   LINK as the locator's last place (`rms.ImageLocator`'s `Builtin`,
   `dclcmd`'s `ftnrtlSource`), placed on the system volume with its
-  sources and BUILDFTN.COM (Phase 87). PLIGRTL follows it exactly; the
+  sources and BUILDFTN.COM (Phase 87). GOVAX$PLIRTL follows it exactly; the
   locator's single built-in image becomes a list (Decision 14).
 - **LIBRTL, MTHRTL, OTS$, STR$, CVT$** in Go (`internal/librtl`,
   `internal/mthrtl`): every MTH$ function PL/I's mathematical built-ins
@@ -221,7 +225,7 @@ Everything the FORTRAN program built that isn't FORTRAN's own:
   with a scale factor, BIT strings (unaligned, any length), CHARACTER
   VARYING, PICTURE, POINTER and OFFSET, AREA, LABEL, ENTRY, and FILE
   values.
-- **A run-time library**: PLIGRTL, all of it: stream I/O (LIST and EDIT,
+- **A run-time library**: GOVAX$PLIRTL, all of it: stream I/O (LIST and EDIT,
   print files, pages and lines), record I/O, the file control block and
   ENVIRONMENT, conversions between strings and every arithmetic type,
   ON-unit dispatch, non-local GOTO, AREA management, CONTROLLED stacks.
@@ -229,7 +233,7 @@ Everything the FORTRAN program built that isn't FORTRAN's own:
   values. Decision 16's probe captures them from PLIMSG.EXE on the simh
   VAX; the texts are ours.
 - **Several built-in images**: the locator knows one built-in image
-  (FTNRTL). PLIGRTL and the milestone's image need it to be a table.
+  (FTNRTL). GOVAX$PLIRTL and the milestone's image need it to be a table.
 - **Sharing between compilers**: the MACRO writer and instruction list
   live in `internal/fortran/codegen`, which a second compiler shouldn't
   import (Decision 4).
@@ -325,7 +329,7 @@ document (LIST and EDIT layouts, print files, the condition rules and
 ONCODE values, file attributes and ENVIRONMENT), and to the VAX calling
 standard. Free to differ: object code, optimizations, psect contents
 beyond what the manuals name, the compiler's messages and listing
-layout, and PLIGRTL's internals and entry points. Where the manuals are
+layout, and GOVAX$PLIRTL's internals and entry points. Where the manuals are
 silent, a phase makes a choice and records it; PLI.md collects them as
 "Differences from VAX-11 PL/I". `docs/DEVIATIONS.md` stays for ISA and VMS
 fidelity issues.
@@ -423,7 +427,7 @@ FORTRAN's, with PL/I's own operations: decimal arithmetic with a
 precision and scale, bit-string operations (extract, insert, logical
 operations over any length), string moves with padding or truncation,
 varying-string length updates, conversions as explicit nodes, calls of
-PLIGRTL routines, and the block structure made explicit (a frame per
+GOVAX$PLIRTL routines, and the block structure made explicit (a frame per
 block, a static link per nested block). Lowering makes the implicit
 explicit (dummy arguments, conversions, string temporaries); the code
 generator picks the VAX's instructions. Branches are the generator's job
@@ -437,7 +441,7 @@ STATIC EXTERNAL variables are each an overlaid psect named for the
 variable (as FORTRAN COMMON blocks are, so PL/I and FORTRAN can share
 them: the User's Guide's 18.1.3); GLOBALDEF and GLOBALREF are global
 symbols; BASED storage is wherever a pointer says; CONTROLLED storage is a
-stack of generations kept by PLIGRTL. The psects:
+stack of generations kept by GOVAX$PLIRTL. The psects:
 
 | Psect | Holds | Attributes |
 |---|---|---|
@@ -494,12 +498,12 @@ numbered form, as FORTRAN's do.
   `RETURNS(FIXED BINARY(31))` returns its status in R0, others return
   `SS$_NORMAL`.
 
-**Decision 11 — ON-units are VMS condition handlers through PLIGRTL.**
+**Decision 11 — ON-units are VMS condition handlers through GOVAX$PLIRTL.**
 
 - A block that executes ON statements has, in its frame, a small
   **ON-unit table** (a cell per condition it names, with the file or
   condition value, the ON-unit's address, and the establishing frame),
-  and its entry code puts PLIGRTL's handler, `PLIG$HANDLER`, at `0(FP)`.
+  and its entry code puts GOVAX$PLIRTL's handler, `PLIG$HANDLER`, at `0(FP)`.
   ON fills a cell, REVERT empties it, and leaving the block drops them.
 - When VMS calls the handler with a condition, it maps the condition to
   PL/I's (`SS$_INTOVF` and `SS$_DECOVF` to FIXEDOVERFLOW, `SS$_FLTDIV` and
@@ -510,14 +514,14 @@ numbered form, as FORTRAN's do.
   available from the signal it is handling.
 - An ON-unit that ends normally continues the program where the manual
   says each condition continues; one that does a **GOTO out of itself**
-  (or out of any nested block) is a **non-local GOTO**: PLIGRTL's
+  (or out of any nested block) is a **non-local GOTO**: GOVAX$PLIRTL's
   `PLIG$GOTO` unwinds to the target's frame with `$UNWIND` and jumps to
   the label, so handlers and FINISH-like cleanup in the frames passed
   run as VMS runs them.
 - SIGNAL is LIB$SIGNAL of the condition's value; RESIGNAL makes the
   handler return `SS$_RESIGNAL`; a main procedure's default handling (an
   ERROR ON-unit's search, then FINISH, then VMS's catch-all) is in
-  PLIGRTL, established by the main procedure's entry code; FINISH is also
+  GOVAX$PLIRTL, established by the main procedure's entry code; FINISH is also
   signaled at STOP and at the main procedure's RETURN.
 
 **Decision 12 — the run-time interface is a call per I/O step, with
@@ -530,28 +534,28 @@ an *end* call. Formats are compiled into a table of format items in
 `$PDATA` (their widths may be expressions, so an item's numbers can be
 run-time values the compiled code supplies). Record I/O statements are a
 call each, with a control block. A file is a **file control block**
-(FCB) that PLIGRTL owns: a FILE constant is a cell in the program holding
-the FCB's address, made by PLIGRTL at the first OPEN (explicit or
+(FCB) that GOVAX$PLIRTL owns: a FILE constant is a cell in the program holding
+the FCB's address, made by GOVAX$PLIRTL at the first OPEN (explicit or
 implicit) from a static file description the compiler writes (name,
 attributes, ENVIRONMENT options, TITLE).
 
-**Decision 13 — PLIGRTL is MACRO-32 we write, built by govax's own MACRO
+**Decision 13 — GOVAX$PLIRTL is MACRO-32 we write, built by govax's own MACRO
 and LINK, and always available**, exactly as FTNRTL (PHASE-74's Decision
 13):
 
-- **Where:** `internal/pligrtl`: the MACRO sources (`mar/plig_*.mar`, a
+- **Where:** `internal/plirtl`: the MACRO sources (`mar/plirtl_*.mar`, a
   module per subject: the vector, control and STOP, conditions and
   ON-units, non-local GOTO, storage and AREAs, conversions, stream
   output, stream input, format items, print files, record I/O, files and
   ENVIRONMENT, built-in subroutines), the options file, and the committed
-  `pligrtl.exe`, embedded (`go:embed`). `go generate ./internal/pligrtl`
-  (`mkpligrtl`) rebuilds it with `internal/asm` and `internal/link`;
+  `plirtl.exe`, embedded (`go:embed`). `go generate ./internal/plirtl`
+  (`mkplirtl`) rebuilds it with `internal/asm` and `internal/link`;
   `TestCommittedImage` checks a fresh build against it.
 - **Found:** last, after a logical name, `SYS$SHARE:`, and the host
-  library directory, so `DEFINE PLIGRTL` to one's own build takes
+  library directory, so `DEFINE GOVAX$PLIRTL` to one's own build takes
   precedence; LINK resolves `PLIG$` names from it with no options file.
-  On the system volume: `SYS$SHARE:PLIGRTL.EXE`, its sources in
-  `SYS$SOURCES`'s tree with `BUILDPLIG.COM`, refreshed as FTNRTL's are.
+  On the system volume: `SYS$SHARE:GOVAX$PLIRTL.EXE`, its sources in
+  `SYS$SOURCES`'s tree with `BUILDPLIRTL.COM`, refreshed as FTNRTL's are.
 - **A transfer vector** with fixed offsets and `GSMATCH=LEQUAL`, the minor
   id raised with each new entry.
 - **Names:** entries are `PLIG$...` (never VMS PLIRTL's `PLI$`, so the two
@@ -565,7 +569,7 @@ and LINK, and always available**, exactly as FTNRTL (PHASE-74's Decision
 **Decision 14 — the image locator and LINK learn several built-in
 images.** `rms.ImageLocator`'s `Builtin` and LINK's `ftnrtlSource` become
 a table of built-in images (name, bytes, symbol source, the prefix LINK
-asks it about), FTNRTL its first row and PLIGRTL its second (Phase 119's
+asks it about), FTNRTL its first row and GOVAX$PLIRTL its second (Phase 119's
 subtask 4); the milestone's image is a built-in program, not a library
 (Decision 21).
 
@@ -654,9 +658,9 @@ with n error(s), n warning(s), n informational message(s)`; ours does.
   `tools/testtimes` (Phase 119's subtask 5), reads `go test -json` and
   lists every test over a limit; each phase's close-out runs it on the
   PL/I tests and splits any test over 30 seconds.
-- **PLIGRTL's routines** are also tested directly from MACRO programs, as
+- **GOVAX$PLIRTL's routines** are also tested directly from MACRO programs, as
   FTNRTL's are.
-- **On VMS** (Phase 134): VMS's MACRO and LINK build PLIGRTL and every
+- **On VMS** (Phase 134): VMS's MACRO and LINK build GOVAX$PLIRTL and every
   corpus program from govax's `.MAR` files on the simh VAX and run them;
   their output must be govax's. There's no PL/I compiler there to compare
   with, so this checks our code on a real VAX, not our reading of PL/I.
@@ -764,7 +768,7 @@ SQUARES.$3:
 
 | Phase | Subject | Builds on |
 |---|---|---|
-| **119** | The plan (this doc); the PLI command and the compiler's skeleton; source text and `%INCLUDE`; PLIGRTL's pipeline and the locator's built-in images; `tools/testtimes`; the documents begun | — |
+| **119** | The plan (this doc); the PLI command and the compiler's skeleton; source text and `%INCLUDE`; GOVAX$PLIRTL's pipeline and the locator's built-in images; `tools/testtimes`; the documents begun | — |
 | **120** | First light: every pass for a small subset (a main procedure, FIXED BINARY and CHARACTER, assignment, arithmetic, IF, DO, PUT LIST to SYSPRINT), `internal/macgen` shared with FORTRAN, the end-to-end harness | 119 |
 | **121** | The whole front end: every statement parsed; blocks and scope, the declaration rules, attribute sets, factored declarations, arrays, structures and LIKE, INITIAL, `%REPLACE`; storage layout of every class | 120 |
 | **122** | The preprocessor: compile-time variables, expressions, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, `%ACTIVATE`, the diagnostics statements, listing controls, `/VARIANT`, `%INCLUDE` of text library modules | 121 |
@@ -772,14 +776,14 @@ SQUARES.$3:
 | **124** | Strings, bits, and pictures: CHARACTER and VARYING, BIT and ALIGNED, PICTURE and EDITPC, conversions between strings and numbers (Appendix A), the string and conversion built-ins, pseudovariables | 123 |
 | **125** | Control flow and procedures: every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, parameters, dummy arguments, `*` extents, RETURNS, ENTRY, entry values, calls to non-PL/I procedures | 124 |
 | **126** | Storage classes and based data: BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED and POSITION, REFER, UNION, EXTERNAL, GLOBALDEF/GLOBALREF, READONLY, VALUE, the storage built-ins | 125 |
-| **127** | Conditions: ON, REVERT, SIGNAL, every condition, ON-units through PLIGRTL, non-local GOTO and unwinding, ONCODE and its siblings, RESIGNAL, the main procedure's default handling and FINISH; the PLIMSG probe | 125 |
+| **127** | Conditions: ON, REVERT, SIGNAL, every condition, ON-units through GOVAX$PLIRTL, non-local GOTO and unwinding, ONCODE and its siblings, RESIGNAL, the main procedure's default handling and FINISH; the PLIMSG probe | 125 |
 | **128** | Stream I/O: files and their attributes, OPEN and CLOSE, SYSIN and SYSPRINT, GET and PUT LIST, EDIT with every format item, FORMAT, STRING, print files (pages, lines, ENDPAGE, LINENO, PAGENO), ENDFILE and UNDEFINEDFILE | 124, 127 |
 | **129** | Record I/O and files: READ, WRITE, REWRITE, DELETE, KEY and KEYTO, SEQUENTIAL, DIRECT, and KEYED access to sequential, relative, and indexed files, the ENVIRONMENT options, the file-handling built-in subroutines, KEY, sharing and locking | 128 |
 | **130** | PL/I and VMS: govax's definition modules, system services and RTL routines, global symbols, status values, PL/I procedures as handlers, ASTs, and callbacks, exit handlers, interoperation with FORTRAN and MACRO | 126, 129 |
 | **131** | The optimizer, `/OPTIMIZE` | 130 |
 | **132** | Compiler usability: listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I programs, traceback by PL/I line | 128 |
 | **133** | The milestone: PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped | all of 120–132 |
-| **134** | The close-out and the VMS round: PLIGRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list | 133 |
+| **134** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list | 133 |
 
 Each later phase has a skeletal planning doc of its own, with its goal,
 non-goals, what exists, what must be created, what it carries forward,
@@ -831,13 +835,13 @@ NOTIMPL, and nothing else in govax changes behavior.
    with a depth limit, relative to the including file, default `.PLI`),
    each character's file, line, and column kept for messages and the
    `.MAR` comments.
-4. **PLIGRTL's pipeline and the built-in images** (`internal/pligrtl`):
+4. **GOVAX$PLIRTL's pipeline and the built-in images** (done 2026-11-30) (`internal/plirtl`):
    the package, its first module (a version routine and `PLIG$STOP`), the
-   transfer vector, `mkpligrtl`, the embedded image and
+   transfer vector, `mkplirtl`, the embedded image and
    `TestCommittedImage`; Decision 14's table of built-in images in the
    locator and LINK, FTNRTL moved onto it unchanged; the system volume's
-   `SYS$SHARE:PLIGRTL.EXE`, its sources, and `BUILDPLIG.COM` (the
-   manifest refreshed). A MACRO program calls PLIGRTL, links with no
+   `SYS$SHARE:GOVAX$PLIRTL.EXE`, its sources, and `BUILDPLIRTL.COM` (the
+   manifest refreshed). A MACRO program calls GOVAX$PLIRTL, links with no
    options file, and runs, in both paging modes; FTNRTL's tests pass
    unchanged.
 5. **`tools/testtimes`**: reads `go test -json` output and lists tests
@@ -845,7 +849,7 @@ NOTIMPL, and nothing else in govax changes behavior.
    close-out's check; documented in the README of `tools/` and used on
    the PL/I packages from here on.
 6. **Close-out**: CLAUDE.md's package descriptions (`internal/pli`,
-   `internal/pligrtl`), HELP PLI, PLI.md's chapter skeleton with the
+   `internal/plirtl`), HELP PLI, PLI.md's chapter skeleton with the
    PLI command, PLI-INTERNALS.md's first sections (the passes, the
    preprocessor's place, the source pass), PLAN.md.
 
@@ -876,8 +880,8 @@ NOTIMPL, and nothing else in govax changes behavior.
    much harder here. Confirm that PLIRTL is off the table, and that the
    PLIMSG probe (condition values only, Decision 16) is welcome.
 4. **Names.** `PLI` (the command), `%PLIG-` (the compiler's messages, as
-   VAX-11 PL/I's), `PLIG$` (PLIGRTL's entries), `PLI$_` (VMS's condition
-   values), `internal/pli`, `internal/pligrtl`, `internal/macgen`.
+   VAX-11 PL/I's), `PLIG$` (GOVAX$PLIRTL's entries), `PLI$_` (VMS's condition
+   values), `internal/pli`, `internal/plirtl`, `internal/macgen`.
 5. **The static link in R1** (Decision 10), keeping external argument
    lists standard, with the question of internal procedures passed to
    non-PL/I code left to Phase 125's survey. Acceptable?
@@ -899,7 +903,7 @@ the later phases' docs have been changed to follow them.
 2. **Sharing with FORTRAN.** **Answer** Create the common MACRO writer,
    knowing FORTRAN must be retested periodically (Decision 4's note).
 3. **PLIRTL.** **Answer** PLIRTL is more opaque, larger, and more complex;
-   don't reverse-engineer its interfaces. PLIGRTL starts from scratch, its
+   don't reverse-engineer its interfaces. GOVAX$PLIRTL starts from scratch, its
    entries what the compiler's design needs. PLIMSG's values are wanted
    (Decision 16; Phase 127's probe).
 5. **The static link in R1.** **Answer** Acceptable: the VAX calling
@@ -909,6 +913,16 @@ the later phases' docs have been changed to follow them.
    symbol swaps PCALC in for FCALC so fcalc's scripts are reused; if
    that's not practical, PCALC gets a clone of them (Decision 21's note,
    Phase 133's design).
+
+**The library's name** (2026-11-30, at subtask 4). The author renamed
+the run-time library from PLIGRTL to **GOVAX$PLIRTL**, so it is plainly
+govax's own while serving PLIRTL's role. Its entries stay `PLIG$` (short,
+distinct from PLIRTL's `PLI$`, and matching the compiler's `%PLIG-`
+messages); the Go package is `internal/plirtl` (`plirtl.opt`,
+`plirtl.exe`, `mar/plirtl_*.mar`, `mkplirtl`), and on the system volume
+the image is SYS$SHARE:GOVAX$PLIRTL.EXE, beside SYS$SOURCES's
+GOVAX$PLIRTL.OPT and BUILDPLIRTL.COM. The plan, the later phases' docs,
+PLAN.md, and the manuals were changed to the new name.
 
 Questions 1 (the dialect), 4 (the names), 7 (`/OPTIMIZE` as the default),
 and 8 (the 30-second rule checked by `tools/testtimes`) weren't raised;
@@ -1008,3 +1022,39 @@ they stand as proposed.
   `TestPLIIncludeMissing`, and `TestPLIIncludeHost`. PLI.md's chapter 4
   and HELP PLI (`helplib.hlb` rebuilt) describe the source rules and
   `%INCLUDE`.
+- **2026-11-30:** Subtask 4, GOVAX$PLIRTL's pipeline and the built-in
+  images. During it the author renamed the library from PLIGRTL to
+  GOVAX$PLIRTL ("The review"), and every doc follows. `internal/plirtl`
+  is FTNRTL's twin: `mar/plirtl_vector.mar` (the transfer vector,
+  `$$PLIG_VECTOR`, its reader's guide pointing to FTN_VECTOR.MAR's) and
+  `mar/plirtl_control.mar` (`PLIG$VERSION`, 0, returning ^X00010000 and
+  the text "GOVAX$PLIRTL V1.0"; `PLIG$STOP`, 8), `plirtl.opt`
+  (GSMATCH=LEQUAL,1,1), the committed `plirtl.exe` (3,584 bytes),
+  `mkplirtl`, and `build`'s `TestCommittedImage` and `TestImage` (each
+  entry's offset, and no universal symbol the test doesn't know). PL/I's
+  STOP (the 1983 manual's 14.8) writes nothing, unlike FORTRAN's; for now
+  `PLIG$STOP` is `$EXIT` with SS$_NORMAL, which runs the exit handlers
+  and closes the image's files: signaling FINISH first is Phase 127's,
+  and the status govax's choice, unconfirmed (the manuals give none).
+  FTNRTL's build became `internal/rtlbuild` (a `Library`: name, options
+  file, source directory, time), which both libraries' `build` packages
+  call; FTNRTL's image is unchanged byte for byte. Decision 14's table is
+  `internal/builtinimage` (`Images`: name, the prefix LINK asks about,
+  bytes; `Find`, the locator's `Builtin` in `machine.ImageLocator` and
+  `dclcmd.Context.ImageLocator`), and `dclcmd`'s `ftnrtlSource` became
+  `builtinSource`, one per row (`builtinSources`, in `LinkSources` and
+  `BuiltinSources`); `TestImagesAreTheirNames` holds each image's
+  universal symbols to its prefix. The system volume has
+  `[SYSTEM.SYSLIB]GOVAX$PLIRTL.EXE`, and in `[SYSTEM.SOURCES]` the
+  modules, `GOVAX$PLIRTL.OPT`, and `BUILDPLIRTL.COM`
+  (`bootdata/files/buildplirtl.com`); the manifest takes them at the next
+  writable start, as any new supplied file (`sysvol.Refresh`).
+  `TestBuildProcedureModules` checks both procedures against their options
+  files. Tests: `internal/console`'s `TestPLIRTL` (a MACRO program calling
+  both entries, linked with no options file, run against the built-in
+  image, then against one built with MACRO and LINK/SHAREABLE and named by
+  `DEFINE GOVAX$PLIRTL`, at run time and by LINK; both paging modes) and
+  `TestSystemPLIRTL` (SYS$SHARE's copy, BUILDPLIRTL.COM's new version used
+  after it); `TestFTNRTL` and `TestSystemFTNRTL` pass unchanged, and
+  `TestLink_libraryLogicalNames` counts the new source. HELP PLI
+  (`helplib.hlb` rebuilt), PLI.md, and PLI-INTERNALS.md name the library.

@@ -49,7 +49,7 @@ and assignment, with PL/I's rules for results:
   in the frame;
 - FIXED BINARY scaling (shifts, `EMUL`/`EDIV` for exact products and
   quotients);
-- PLIGRTL routines only where the VAX has no instruction (a decimal `**`
+- GOVAX$PLIRTL routines only where the VAX has no instruction (a decimal `**`
   by an integer, decimal FLOOR and CEIL of negative values if not done in
   line).
 

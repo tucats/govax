@@ -48,14 +48,14 @@ involves them:
   conversion table's string rows;
 - the IR's string and bit operations, run-time-length temporaries (on the
   stack, freed at the statement's end);
-- PLIGRTL's conversion routines (`plig_convert.mar`): arithmetic to
+- GOVAX$PLIRTL's conversion routines (`plig_convert.mar`): arithmetic to
   character in PL/I's formats, character to arithmetic (a parser of
   PL/I's constant syntax), bit strings to and from both; the compiler
   calls them, and stream I/O will too.
 
 ## What must be carried forward
 
-- The conversion routines are PLIGRTL's single implementation, used by
+- The conversion routines are GOVAX$PLIRTL's single implementation, used by
   assignment, the built-ins, and GET and PUT.
 - How a FIXED value converts to CHARACTER (its length, its blanks) is
   what PUT LIST will print (Phase 128): one rule.
@@ -67,10 +67,10 @@ involves them:
   and q, right-justified; a FLOAT value an E-form of the precision's
   digits. The doc comment shows each case's length formula.
 - **Unaligned bit strings** are addressed by byte and bit offset; short
-  ones (≤ 32 bits) through `EXTZV`/`INSV`, long ones by a PLIGRTL move
+  ones (≤ 32 bits) through `EXTZV`/`INSV`, long ones by a GOVAX$PLIRTL move
   routine.
 - **Pictures** become an `EDITPC` pattern at compile time (the picture's
-  characters mapped to the pattern operators), with PLIGRTL only for what
+  characters mapped to the pattern operators), with GOVAX$PLIRTL only for what
   `EDITPC` can't express.
 
 ## Open questions
@@ -87,7 +87,7 @@ involves them:
 2. **CHARACTER and VARYING**: assignment, comparison, concatenation,
    SUBSTR, run-time-length temporaries.
 3. **BIT strings**: storage, the operators, BIT(1) as truth values.
-4. **Conversions between arithmetic and character** (PLIGRTL's routines,
+4. **Conversions between arithmetic and character** (GOVAX$PLIRTL's routines,
    held to Appendix A's examples).
 5. **Conversions involving bit strings.**
 6. **PICTURE**: `EDITPC` patterns, assignment both ways, VALID.

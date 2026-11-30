@@ -39,7 +39,7 @@ and 18 describe them:
 
 ## What must be created
 
-- PLIGRTL's storage module (`plig_storage.mar`): heap allocation through
+- GOVAX$PLIRTL's storage module (`plig_storage.mar`): heap allocation through
   LIB$GET_VM, AREA management (an area's header and free list inside the
   area itself, so areas can be moved and written to files, as PL/I
   requires), CONTROLLED generation stacks;
@@ -48,7 +48,7 @@ and 18 describe them:
 
 ## What must be carried forward
 
-- An AREA's layout is PLIGRTL's and documented in PLI.md, since programs
+- An AREA's layout is GOVAX$PLIRTL's and documented in PLI.md, since programs
   may write areas to files and read them back.
 
 ## Design notes
@@ -64,7 +64,7 @@ and 18 describe them:
 
 ## Open questions
 
-- The heap: LIB$GET_VM's default zone or a zone of PLIGRTL's own.
+- The heap: LIB$GET_VM's default zone or a zone of GOVAX$PLIRTL's own.
 - How ALLOCATE of a CONTROLLED array with run-time bounds records them.
 
 ## Subtasks (provisional)

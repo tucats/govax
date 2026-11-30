@@ -7,17 +7,17 @@ program laid out in `PHASE-119 - PLI support.md` (Decisions 3, 20, 23).
 
 The PL/I program finished and checked on a real VAX:
 
-- **the VMS round** (`testdata/pli134`): a volume of PLIGRTL's sources,
+- **the VMS round** (`testdata/pli134`): a volume of GOVAX$PLIRTL's sources,
   every corpus program's `.MAR` files (both optimizer settings), and
   PCALC's, made by a generator; a procedure that has VMS 7.1's MACRO and
-  LINK build PLIGRTL, link every program against it, and run each,
+  LINK build GOVAX$PLIRTL, link every program against it, and run each,
   logging the output; run on the simh VAX; `TestPLI134Oracle` holds
   govax's run of the same procedure to VMS's log, with every difference
   listed and explained. As FORTRAN's rounds did (`testdata/ftn86`,
   `testdata/f90r`), it checks govax's MACRO, LINK, CPU, and RMS as much as
   the compiler;
 - **the documents finished**: PLI.md as a complete manual (every chapter,
-  "Differences from VAX-11 PL/I", the PLIGRTL entry table, the ENVIRONMENT
+  "Differences from VAX-11 PL/I", the GOVAX$PLIRTL entry table, the ENVIRONMENT
   table, PCALC), PLI-INTERNALS.md complete (a map of the source at the
   end), HELP PLI, MANUAL.md's pointer section, VAX-VMS-INTERNALS.md where
   PL/I touches its mechanisms;

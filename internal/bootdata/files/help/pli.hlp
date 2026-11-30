@@ -2,7 +2,7 @@
 
    Compiles VAX-11 PL/I source programs into VAX MACRO-32 source files
    (.MAR).  MACRO assembles each into an object module, and LINK links
-   the objects with PLIGRTL, govax's PL/I run-time library, into an
+   the objects with GOVAX$PLIRTL, govax's PL/I run-time library, into an
    image RUN runs.
 
    The PL/I compiler is being built a phase at a time.  This version

@@ -1,12 +1,12 @@
 # govax PL/I User's Manual
 
 This is the user's manual for PL/I on govax: the PLI command, the
-language it compiles (DIGITAL's VAX-11 PL/I), PLIGRTL, the run-time
+language it compiles (DIGITAL's VAX-11 PL/I), GOVAX$PLIRTL, the run-time
 library, and how to build, run, and debug what it compiles. It is a
 companion to the [govax User's Manual](MANUAL.md), which describes the
 rest of the system (DCL, files and volumes, MACRO-32, LINK, LIBRARY, RUN,
 and the debugger), and to [Inside govax's PL/I](PLI-INTERNALS.md), which
-describes how the compiler and PLIGRTL work.
+describes how the compiler and GOVAX$PLIRTL work.
 
 > **Status (2026-11-30).** The PL/I compiler is being built
 > (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
@@ -31,7 +31,7 @@ describes how the compiler and PLIGRTL work.
 11. [Record input and output, and files](#11-record-input-and-output-and-files)
 12. [Calling VMS from PL/I](#12-calling-vms-from-pli)
 13. [The MACRO file](#13-the-macro-file)
-14. [PLIGRTL, the run-time library](#14-pligrtl-the-run-time-library)
+14. [GOVAX$PLIRTL, the run-time library](#14-plirtl-the-run-time-library)
 15. [What /OPTIMIZE does](#15-what-optimize-does)
 16. [Listings and debugging](#16-listings-and-debugging)
 17. [Differences from VAX-11 PL/I](#17-differences-from-vax-11-pli)
@@ -45,17 +45,18 @@ DIGITAL's extensions, as *Programming in VAX-11 PL/I* (1983) and the
 *VAX-11 PL/I User's Guide* (1980) describe it. It doesn't write object
 code. It writes a MACRO-32 source file, with your PL/I source in it as
 comments, which govax's MACRO assembles and LINK links against
-**PLIGRTL.EXE**, the PL/I run-time library, written in MACRO-32 and
+**GOVAX$PLIRTL.EXE**, the PL/I run-time library, written in MACRO-32 and
 built into govax:
 
 ```text
 $ PLI METRIC               ! METRIC.PLI -> METRIC.MAR
 $ MACRO METRIC             ! METRIC.MAR -> METRIC.OBJ
-$ LINK METRIC              ! METRIC.OBJ + PLIGRTL.EXE -> METRIC.EXE
+$ LINK METRIC              ! METRIC.OBJ + GOVAX$PLIRTL.EXE -> METRIC.EXE
 $ RUN METRIC
 ```
 
-PLIGRTL is govax's own library (the "G" is for govax). It is not VMS's
+GOVAX$PLIRTL is govax's own library, as its `GOVAX$` prefix says. It does
+what VMS's PLIRTL.EXE does for DIGITAL's compiler, but it is not
 PLIRTL.EXE, and its entry points have names of their own (`PLIG$...`), so
 a govax system can hold both. Its MACRO sources are on the system volume,
 so you can read them, change them, and build your own.
@@ -276,9 +277,9 @@ working with FORTRAN and MACRO.
 
 *(Phase 120 on.)* What the compiler writes, and how to read it.
 
-## 14. PLIGRTL, the run-time library
+## 14. GOVAX$PLIRTL, the run-time library
 
-*(Phase 119 on.)* What PLIGRTL is, where it is found, how to build your
+*(Phase 119 on.)* What GOVAX$PLIRTL is, where it is found, how to build your
 own, and a table of its entry points.
 
 ## 15. What /OPTIMIZE does
@@ -292,7 +293,7 @@ debugger on PL/I programs.
 
 ## 17. Differences from VAX-11 PL/I
 
-*(Every phase.)* The choices the compiler and PLIGRTL make where the
+*(Every phase.)* The choices the compiler and GOVAX$PLIRTL make where the
 manuals are silent, and what VAX-11 PL/I has that govax's doesn't. Left
 out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's callable
 interface, DECnet task-to-task files, and magnetic tape.

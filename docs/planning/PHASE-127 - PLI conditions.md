@@ -12,7 +12,7 @@ manual's chapter 15, the User's Guide's chapter 17):
   ENDPAGE, ERROR, FINISH, FIXEDOVERFLOW, KEY, OVERFLOW, UNDEFINEDFILE,
   UNDERFLOW, VAXCONDITION(value), ZERODIVIDE), with an ON-unit (a
   statement or BEGIN block) or SYSTEM; **REVERT**; **SIGNAL**;
-- the ON-unit table in each establishing frame and PLIGRTL's
+- the ON-unit table in each establishing frame and GOVAX$PLIRTL's
   `PLIG$HANDLER` (Decision 11), mapping VMS's conditions to PL/I's;
 - **ON-units** compiled as nested blocks, with **ONCODE**, **ONFILE**,
   **ONKEY**, and **ONARGSLIST** (the signal and mechanism arrays, the
@@ -52,7 +52,7 @@ manual's chapter 15, the User's Guide's chapter 17):
   identification (no texts kept), and a procedure to run it; its log in
   `vax/`; the values into `vmsdef` (`PLI$_` names) with a test holding
   them to the log.
-- `vmsdef/plimessages.go` (our texts), PLIGRTL's `plig_condition.mar`
+- `vmsdef/plimessages.go` (our texts), GOVAX$PLIRTL's `plig_condition.mar`
   (the handler, the main handler, FINISH, ONCODE and its siblings) and
   `plig_goto.mar` (non-local GOTO).
 - sema's ON, REVERT, SIGNAL, and ON-unit restrictions (what an ON-unit
@@ -60,10 +60,10 @@ manual's chapter 15, the User's Guide's chapter 17):
 
 ## What must be carried forward
 
-- Phases 128 and 129 signal their conditions through one PLIGRTL routine
+- Phases 128 and 129 signal their conditions through one GOVAX$PLIRTL routine
   (`PLIG$SIGNAL_FILE`) carrying the file, so ONFILE and default handling
   work for them unchanged.
-- Each condition's continuation rule, as a table in PLIGRTL with its
+- Each condition's continuation rule, as a table in GOVAX$PLIRTL with its
   source in the manual.
 
 ## Design notes

@@ -1,0 +1,76 @@
+	.TITLE	PLIRTL_CONTROL - GOVAX$PLIRTL's version and STOP
+	.IDENT	/V1.0/
+;
+; The routines of GOVAX$PLIRTL that control a program as a whole:
+; PLIG$VERSION, which says which library a program is running with, and
+; PLIG$STOP, which is PL/I's STOP statement.
+;
+; Like every routine of the library, each is called with CALLS or CALLG,
+; by the VAX calling standard: AP points at the argument list, whose
+; first byte is the number of arguments, followed by one longword per
+; argument (for a string, the address of its descriptor). A routine
+; returns its value in R0, and saves in its entry mask any of R2 to R11
+; it changes. The library is a shareable image, mapped wherever the image
+; activator puts it, so its code reaches its own data only through
+; PC-relative addresses (a label used as an operand), never through
+; stored addresses.
+;
+; The MACRO and VAX conventions these lines rely on are explained once,
+; in FTN_VECTOR.MAR's "Reading these sources".
+;
+	$DSCDEF				; descriptors' fields and codes
+	$SSDEF				; SS$_NORMAL
+
+; The library's version, 1.0, as PLIG$VERSION returns it: the major number
+; in the high word, the minor number in the low.
+PLIG_K_VERSION	= ^X00010000
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+VERSION_TEXT:	.ASCII	/GOVAX$PLIRTL V1.0/	; PLIG$VERSION's text
+VERSION_LEN	= .-VERSION_TEXT
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; version = PLIG$VERSION([text])
+;
+; Returns the library's version in R0 (^X00010000 for V1.0). Given a
+; string descriptor, it also writes the version's text there
+; ("GOVAX$PLIRTL V1.0"), padded with blanks to the string's length or cut
+; short to it, as PL/I assigns one CHARACTER string to another.
+;
+	.ENTRY	PLIG$VERSION,^M<R2,R3,R4,R5>
+	TSTB	(AP)			; any arguments?
+	BEQL	10$			; no
+	MOVL	4(AP),R0		; the descriptor's address, or 0 for
+	BEQL	10$			; an omitted argument
+	;
+	; MOVC5 copies a source string to a destination, filling the rest
+	; of the destination with its fill character (a blank here), or
+	; stopping at the destination's end. It uses R0 to R5 as it goes
+	; (which is why the entry mask saves R2 to R5), so the result is
+	; put in R0 only after it.
+	;
+	MOVC5	#VERSION_LEN,VERSION_TEXT,#^A/ /, -
+		DSC$W_LENGTH(R0),@DSC$A_POINTER(R0)
+10$:	MOVL	#PLIG_K_VERSION,R0
+	RET
+
+;
+; PLIG$STOP
+;
+; PL/I's STOP statement (Programming in VAX-11 PL/I, 14.8): it "terminates
+; the program regardless of the current block activation, signals the
+; FINISH condition, and closes all open files". It writes nothing, unlike
+; FORTRAN's STOP, and passes no value back, even from a main procedure
+; with RETURNS. Here it ends the image with $EXIT, which runs the image's
+; exit handlers and runs the image down, closing its files. Signaling
+; FINISH first, so a FINISH ON-unit runs before the end, is Phase 127's,
+; when the library has ON-units; the status, SS$_NORMAL, is govax's
+; choice, unconfirmed (the manuals give none). It never returns.
+;
+	.ENTRY	PLIG$STOP,^M<>
+	$EXIT_S	#SS$_NORMAL		; end the image
+
+	.END

@@ -38,7 +38,7 @@ manual's chapter 18 and the User's Guide's chapters 5 to 13 describe it:
 
 ## What must be created
 
-- PLIGRTL's record module (`plig_record.mar`) and ENVIRONMENT module
+- GOVAX$PLIRTL's record module (`plig_record.mar`) and ENVIRONMENT module
   (`plig_env.mar`, a table of options with their FAB, RAB, and XAB
   fields), the file-handling subroutines;
 - the compiler's record statements, ENVIRONMENT's option list as data

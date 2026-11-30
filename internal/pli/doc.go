@@ -1,11 +1,11 @@
 // Package pli is govax's PL/I compiler: it compiles a VAX-11 PL/I source
 // program into a VAX MACRO-32 source file, which the MACRO command
-// assembles and LINK links against PLIGRTL, govax's PL/I run-time library
+// assembles and LINK links against GOVAX$PLIRTL, govax's PL/I run-time library
 // (docs/planning/PHASE-119 - PLI support.md).
 //
 //	$ PLI METRIC               ! METRIC.PLI -> METRIC.MAR
 //	$ MACRO METRIC             ! METRIC.MAR -> METRIC.OBJ
-//	$ LINK METRIC              ! METRIC.OBJ + PLIGRTL.EXE -> METRIC.EXE
+//	$ LINK METRIC              ! METRIC.OBJ + GOVAX$PLIRTL.EXE -> METRIC.EXE
 //	$ RUN METRIC
 //
 // # How a compiler is put together
