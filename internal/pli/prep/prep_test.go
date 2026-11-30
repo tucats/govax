@@ -21,7 +21,7 @@ var update = flag.Bool("update", false, "rewrite the golden .tokens files")
 func process(lines ...string) ([]lex.Token, []diag.Message) {
 	var messages diag.List
 
-	out := Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
+	out := Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, Options{}, &messages)
 
 	return out.Tokens, messages.Messages()
 }
@@ -73,7 +73,7 @@ func TestReplace(t *testing.T) {
 		{[]string{"%REPLACE FIXED BY 10; DECLARE X FIXED;"}, "DECLARE X FIXED ;", "REPLKEYWORD"},
 		{[]string{"%REPLACE then BY 1;"}, "", "REPLKEYWORD"},
 		// Later subtasks' statements: reported and dropped.
-		{[]string{"%DECLARE V FIXED; X = 1;"}, "X = 1 ;", "NOTIMPL"},
+		{[]string{"%ACTIVATE V; X = 1;"}, "X = 1 ;", "NOTIMPL"},
 		// A % with no keyword is left for the parser.
 		{[]string{"% ; X = 1;"}, "% ; X = 1 ;", ""},
 	}

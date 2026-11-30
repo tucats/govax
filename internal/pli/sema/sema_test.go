@@ -24,7 +24,7 @@ var update = flag.Bool("update", false, "rewrite the golden .sema files")
 func analyzeLines(lines ...string) (*Program, []diag.Message) {
 	var messages diag.List
 
-	file := parse.Parse(prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages).Tokens, &messages)
+	file := parse.Parse(prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, prep.Options{}, &messages).Tokens, &messages)
 	prog := Analyze(file, &messages)
 
 	return prog, messages.Messages()

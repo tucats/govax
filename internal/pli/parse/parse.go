@@ -414,3 +414,32 @@ func (p *parser) skipStatement() {
 		}
 	}
 }
+
+// Expression parses one expression from the start of tokens, which must end
+// with an EOF token, for the preprocessor (internal/pli/prep), whose
+// expressions are "any valid PL/I expression" (the 1983 manual's 20.2.3.1)
+// and so the parser's own. It returns the expression and how many tokens it
+// took; on a mistake, reported to messages, nil and false.
+func Expression(tokens []lex.Token, messages *diag.List) (e ast.Expr, used int, ok bool) {
+	p := &parser{tokens: tokens, messages: messages}
+
+	defer func() {
+		if r := recover(); r != nil {
+			if _, isBailout := r.(bailout); !isBailout {
+				panic(r)
+			}
+
+			e, used, ok = nil, p.i, false
+		}
+	}()
+
+	e = p.expression()
+
+	return e, p.i, true
+}
+
+// Describe is a token as the parser's messages name it: the end of the
+// program, a keyword or name in capitals, or the text as written.
+func Describe(t lex.Token) string {
+	return describe(t)
+}

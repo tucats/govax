@@ -26,7 +26,7 @@ func lowerLines(t *testing.T, lines ...string) *Program {
 
 	var messages diag.List
 
-	pre := prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
+	pre := prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, prep.Options{}, &messages)
 	prog := sema.Analyze(parse.Parse(pre.Tokens, &messages), &messages)
 
 	if messages.Failed() {

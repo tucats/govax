@@ -99,7 +99,7 @@ func Compile(opts Options, files []File) Result {
 		sources[i] = &source.File{Spec: f.Spec, Lines: f.Lines, Handle: f.Handle}
 	}
 
-	pre := prep.Process(sources, opts.Opener, &messages)
+	pre := prep.Process(sources, prep.Options{Opener: opts.Opener, Compiled: opts.Compiled}, &messages)
 
 	// The parser and semantic analysis, unless the preprocessor stopped
 	// short: a fatal message means the text isn't all there, and parsing

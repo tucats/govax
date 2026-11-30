@@ -40,7 +40,7 @@ func (fs *files) OpenInclude(name string, _ *source.File) (*source.File, error) 
 func include(fs *files, lines ...string) (*Output, []diag.Message) {
 	var messages diag.List
 
-	out := Process([]*source.File{{Spec: "MAIN.PLI", Lines: lines}}, fs, &messages)
+	out := Process([]*source.File{{Spec: "MAIN.PLI", Lines: lines}}, Options{Opener: fs}, &messages)
 
 	return out, messages.Messages()
 }
@@ -139,7 +139,7 @@ func TestJoined(t *testing.T) {
 	out := Process([]*source.File{
 		{Spec: "A.PLI", Lines: []string{"%REPLACE N BY 5;", "A: PROC;", "/* open"}},
 		{Spec: "B.PLI", Lines: []string{"X = N;", "END A;"}},
-	}, nil, &messages)
+	}, Options{}, &messages)
 
 	if got := texts(out.Tokens); got != "A : PROC ; X = 5 ; END A ;" {
 		t.Errorf("tokens %q", got)
@@ -242,15 +242,15 @@ func TestIncludeProblems(t *testing.T) {
 		t.Errorf("message:\n%s", got)
 	}
 
-	_, messages = include(&files{}, "%DECLARE X FIXED;")
-	if got := messages[0].Text; got != "the %DECLARE statement is not implemented yet" {
+	_, messages = include(&files{}, "%ACTIVATE X;")
+	if got := messages[0].Text; got != "the %ACTIVATE statement (Phase 122's subtask 5) is not implemented yet" {
 		t.Errorf("NOTIMPL's text: %s", got)
 	}
 
 	// With no opener, a %INCLUDE of a file is fatal.
 	var list diag.List
 
-	Process([]*source.File{{Spec: "MAIN.PLI", Lines: []string{"%INCLUDE 'OK';"}}}, nil, &list)
+	Process([]*source.File{{Spec: "MAIN.PLI", Lines: []string{"%INCLUDE 'OK';"}}}, Options{}, &list)
 
 	if m := list.Messages(); idents(m) != "INCLOPEN" || !strings.Contains(m[0].Text, "no %INCLUDE files can be read here") {
 		t.Errorf("no opener: %v", m)

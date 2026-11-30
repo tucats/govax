@@ -3,7 +3,8 @@
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.13 ("The review", after it). Subtask 2, the
-framework, done 2026-11-30. Needs Phase 121. Part of the PL/I
+framework, done 2026-11-30. Subtask 3, variables, expressions, and
+assignment, done 2026-11-30. Needs Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
 ## Goal
@@ -96,7 +97,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
    `prep`, which reads included files only where it obeys a `%INCLUDE`;
    the record of lines in the order read, for the MACRO file's comments;
    nothing else changed.
-3. **Variables, expressions, and assignment** (A.4): `%DECLARE`, scope,
+3. **Variables, expressions, and assignment** (done 2026-11-30) (A.4): `%DECLARE`, scope,
    the conversions, `%target = expr;`, `%REPLACE` names in expressions,
    PREPTRUNC, and the built-ins needing no listing or command (Table
    20-2's arithmetic, string, conversion, and time rows).
@@ -760,3 +761,57 @@ questions:
   joined with a `%REPLACE` carried across, and that nothing is opened
   after a fatal message). PLI-INTERNALS.md's section 3 describes the new
   arrangement; its whole account of the preprocessor is the close-out's.
+- **2026-11-30:** Subtask 3, variables, expressions, and assignment.
+  `%DECLARE`/`%DCL` (`prep/declare.go`): elements factored to any depth,
+  `FIXED` the default, `CHAR` accepted for `CHARACTER` as the program's
+  declarations take it (*unconfirmed*); a precision or length, another
+  word, two attributes, or an inner list's type differing from its outer
+  one is PREPATTR; a second declaration (or a name twice in one statement)
+  PREPDUP, naming the first's line; a `%REPLACE` name PREPREPLACE, and
+  `%REPLACE` of a declared name too. A statement with any mistake declares
+  none of its names. Variables live in a `scope`, the compilation's
+  (`preprocessor.globals`) for now; subtask 6 gives each procedure its own.
+  `%target = expr;` (`assignment`): the target must be a variable in scope
+  (PREPUNDECL), the value converted to its type and cut by `cut`
+  (PREPTRUNC, a warning: 255 characters, 31 bits; a shorter BIT value is
+  padded with zeros on the right, as PL/I assigns to a fixed-length bit
+  string). A failing statement assigns nothing. Statements are classified
+  by shape (A.3): a name then `=` an assignment, a name then `:` a label
+  (NOTIMPL, subtask 4), then the keyword: Table 20-1's words (and `ACT`,
+  `DEACT`, `DCL`, `PROC`, `GO`, `THEN`, `ELSE`) not yet obeyed are NOTIMPL
+  naming their subtask, any other word PREPSTMT; a `%` before no word is
+  still left for the parser (the null statement is subtask 4's).
+  Expressions are read by the parser's own grammar, `parse.Expression` (a
+  new export, with `parse.Describe`), and computed by `prep/eval.go` on
+  `value`s (`prep/value.go`: FIXED in an `int64` checked against
+  9,999,999,999, strings and bit strings as Go strings), each failure a
+  message that stops the statement (`failed`, recovered by `guarded`).
+  The rules of A.4, with these choices (*govax*'s): a FIXED value as BIT is
+  its magnitude in 31 bits, or more if it needs them (only an assignment
+  cuts); `||` of two bit strings is a bit string, else both are made
+  CHARACTER; `**` with a negative exponent or `0 ** 0` is PREPPOWER, and a
+  power far past ten digits is FIXEDOVERFLOW without computing it; a
+  string past 32,767 characters, PL/I's longest, is PREPLONG (so `COPY('A',
+  9999999999)` is a message, not a hung compiler); a `BinaryNumber` is
+  NOBINCONST, as in program text; structure, pointer, and `*` operands are
+  PREPEXPR. A `%REPLACE` name stands for its constant (the review's
+  question 7). Table 20-2's arithmetic, string, conversion, and time rows
+  are `prep/builtins.go`'s table, each by Chapter 19's rule (MOD's `u -
+  w*floor(u/w)`, `u` when `w` is 0; SEARCH and VERIFY on characters, a bit
+  argument converted; the string functions on bit strings when every
+  argument is one; TRANSLATE's `oldchars` COLLATE() when not given; TRIM of
+  one or three arguments; BYTE modulo 128); ERROR, WARN, INFORM, LINE, and
+  VARIANT are NOTIMPL until subtask 8. A built-in named without its
+  parentheses is PREPBARE, with the wrong count PREPARGS, a bad argument
+  PREPARGVALUE, SUBSTR outside its string PREPSUBSTR; a variable of a
+  built-in's name hides it (PREPNOTFUNC if given arguments). DATE() and
+  TIME() are `prep.Options.Compiled`'s: `prep.Process` now takes an
+  `Options` (the opener and the time), which `pli.Compile` fills from its
+  own. An active variable met in program text is NOTIMPL, once a name, and
+  left as it is, until subtask 5 replaces it. New messages: PREPSTMT,
+  PREPATTR, PREPDUP, PREPUNDECL, PREPREPLACE, PREPNOTFUNC, PREPBARE,
+  PREPARGS, PREPARGVALUE, PREPEXPR, PREPLONG, PREPSUBSTR, PREPPOWER,
+  PREPTRUNC, FIXEDOVERFLOW, ZERODIVIDE, CONVERSION. Tests:
+  `prep/eval_test.go` (`TestDeclare`, `TestAssignment`, `TestTruncation`,
+  `TestBuiltins` with the manual's examples, `TestStatements`,
+  `TestMessagesPoint`).

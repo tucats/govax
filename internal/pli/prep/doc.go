@@ -53,10 +53,35 @@
 //     the replacements to come whose values are rescanned: each names the
 //     origin of the use it replaced.
 //
+// # Variables, expressions, and assignment
+//
+// %DECLARE (%DCL) declares preprocessor variables (20.2.3.5; declare.go),
+// FIXED (FIXED DECIMAL(10,0), initially 0, the default), CHARACTER
+// (CHARACTER(255) VARYING, initially empty), or BIT (BIT(31), initially
+// zeros), factored as the program's declarations are: %DECLARE (A, B)
+// CHARACTER, C BIT;. A variable declared outside procedures is known in all
+// the text after its declaration. %target = expression; assigns one,
+// converting the value to its type and cutting a string that won't fit
+// (PREPTRUNC, a warning). A statement is told by its shape first: a name
+// then = is an assignment, whatever the name.
+//
+// An expression is "any valid PL/I expression" (20.2.3.1), read by the
+// parser's own grammar (parse.Expression) and computed by eval.go in
+// FIXED DECIMAL(10,0) arithmetic, a fraction truncated (7/2 is 3), with the
+// run-time conditions as messages: FIXEDOVERFLOW, ZERODIVIDE, CONVERSION.
+// Conversions between the three types are Appendix A's (value.go): a FIXED
+// value as CHARACTER is 13 characters, right-justified. A %REPLACE name
+// stands for its constant. The built-in functions are Table 20-2's
+// (builtins.go), DATE() and TIME() the compilation's (Options.Compiled).
+//
 // # Still to come
 //
-// Every other % statement (%IF, %DECLARE, %INCLUDE of a text library's
-// module, ...) is a later subtask's of Phase 122: it is reported as not
-// implemented yet, and its tokens, through its semicolon, dropped. A % with
-// no keyword after it is left for the parser.
+// Replacing an active variable in program text by its value is Phase 122's
+// subtask 5: until then such a use is reported as not implemented yet (once
+// a name) and left as it is. Every other % statement (%IF, %ACTIVATE,
+// %PROCEDURE, %INCLUDE of a text library's module, ...) is a later
+// subtask's: it is reported as not implemented yet, naming the subtask, and
+// its tokens, through its semicolon, dropped. A word after % that begins no
+// preprocessor statement is PREPSTMT. A % with no word after it is left for
+// the parser.
 package prep

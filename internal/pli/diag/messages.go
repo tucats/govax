@@ -56,6 +56,29 @@ var messages = map[string]kind{
 	"REPLFORM":    {Error, "a %%REPLACE statement must be %%REPLACE identifier BY constant;"},
 	"REPLKEYWORD": {Error, "%s is a keyword of PL/I, which %%REPLACE can't replace (20.2.3.19)"},
 
+	// The preprocessor's statements, variables, and expressions
+	// (PHASE-122's A.11; the identifiers and texts govax's).
+	"PREPSTMT":     {Error, "%s begins no preprocessor statement"},
+	"PREPATTR":     {Error, "a preprocessor variable is FIXED, CHARACTER, or BIT, with no precision or length, so %s isn't allowed (20.2.3.5)"},
+	"PREPDUP":      {Error, "%s is already declared as a preprocessor variable, at line %d"},
+	"PREPUNDECL":   {Error, "%s is no preprocessor variable or %%REPLACE name"},
+	"PREPREPLACE":  {Error, "%s can't be both a %%REPLACE name and a preprocessor variable (20.2.3.19)"},
+	"PREPNOTFUNC":  {Error, "%s is a preprocessor variable, which takes no arguments"},
+	"PREPBARE":     {Error, "%s is a preprocessor built-in function, written with its arguments in parentheses, as %[1]s()"},
+	"PREPARGS":     {Error, "the preprocessor built-in function %s takes %s, not %d"},
+	"PREPARGVALUE": {Error, "the argument of %s must be %s"},
+	"PREPEXPR":     {Error, "a preprocessor expression has no %s"},
+	"PREPLONG":     {Error, "this string would be %s long, longer than the preprocessor's limit of %d"},
+	"PREPSUBSTR":   {Error, "the position %d and length %d given SUBSTR don't lie within its string, of length %d"},
+	"PREPPOWER":    {Error, "the preprocessor's arithmetic is in integers, and has no value for %s ** %s"},
+	"PREPTRUNC":    {Warning, "the value assigned to %s is cut to %d %s"},
+
+	// The run-time conditions the preprocessor's arithmetic and
+	// conversions would raise, as messages at compile time.
+	"FIXEDOVERFLOW": {Error, "the preprocessor's value %s has more than 10 digits (FIXEDOVERFLOW)"},
+	"ZERODIVIDE":    {Error, "the preprocessor divides by zero here (ZERODIVIDE)"},
+	"CONVERSION":    {Error, "the preprocessor can't convert '%s' to %s (CONVERSION)"},
+
 	// The parser's messages (internal/pli/parse). EXPECTED is any token
 	// the grammar doesn't allow where it stands, naming what would do.
 	"EXPECTED":    {Error, "%s is expected here, not %s"},

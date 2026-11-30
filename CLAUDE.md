@@ -3435,8 +3435,9 @@ expect adjustment as phases land):
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
   of several joined by `+`, named by `ModuleName`); so far it runs the
   preprocessor (`prep.Process`, which reads each file through the source pass
-  and the lexer as it reaches it; `%REPLACE` and `%INCLUDE 'file';` so far in
-  Phase 122, other `%` statements NOTIMPL and dropped), the parser,
+  and the lexer as it reaches it; `%REPLACE`, `%INCLUDE 'file';`, `%DECLARE`,
+  and `%assignment` so far in Phase 122, other `%` statements NOTIMPL and
+  dropped; `prep.Options` its opener and the compilation's time), the parser,
   sema, lowering (`lowerProgram`), and the code
   generator (`generate`), a fault in either of the last two a fatal
   COMPILERBUG, writing the MACRO file through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
@@ -3452,7 +3453,11 @@ expect adjustment as phases land):
   file frames, each read and lexed when reached, tokens put back by `unread`,
   `Output.Lines` every line in the order read) and obeys `%INCLUDE 'file';`
   (`include.go`; INCLOPEN and INCLDEPTH fatal, reading stopping); a token it
-  makes has a `lex.Origin` chain (maker, name, where, the outer origin).
+  makes has a `lex.Origin` chain (maker, name, where, the outer origin);
+  `%DECLARE` and `%assignment` (`declare.go`: a `scope` of `variable`s), the
+  three types and Appendix A's conversions (`value.go`), expressions read by
+  `parse.Expression` and computed in FIXED DECIMAL(10,0) (`eval.go`), and
+  Table 20-2's built-ins (`builtins.go`, a table).
   `lex` is the second (Phase 120, subtask 3): `Lex` turns
   a file's `Text` into `Token`s (each naming its `Source` Text; keywords are identifiers, `Token.Is`; numbers with
   their precision and scale, `101B` a `BinaryNumber` sema refuses; strings and

@@ -1,6 +1,8 @@
 package prep
 
 import (
+	"time"
+
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/source"
@@ -19,20 +21,25 @@ type Output struct {
 	Lines []*source.Line
 }
 
+// Options are what a compilation's preprocessing needs besides its files.
+type Options struct {
+	// Opener reads %INCLUDE files; with none, a %INCLUDE of a file is
+	// fatal.
+	Opener source.Opener
+
+	// Compiled is when the compilation happened: what DATE() and TIME()
+	// return. Tests fix it.
+	Compiled time.Time
+}
+
 // Process preprocesses a compilation: the files the PLI command named, the
 // first and any joined to it by +, read in turn as one text (doc.go).
-// opener reads %INCLUDE files; with a nil opener, a %INCLUDE of a file is
-// fatal. Messages, the source pass's and the lexer's among them, go to
-// messages.
+// Messages, the source pass's and the lexer's among them, go to messages.
 //
 // After a fatal message (an %INCLUDE file that can't be read, or nesting
 // too deep) reading stops, and the Output holds what was read before it.
-func Process(files []*source.File, opener source.Opener, messages *diag.List) *Output {
-	p := &preprocessor{
-		in:       newInput(files, opener, messages),
-		messages: messages,
-		replace:  map[string]replacement{},
-	}
+func Process(files []*source.File, opts Options, messages *diag.List) *Output {
+	p := newPreprocessor(files, opts, messages)
 
 	p.run()
 
@@ -44,9 +51,34 @@ type preprocessor struct {
 	in       *input
 	messages *diag.List
 	out      []lex.Token
+	compiled time.Time
 
 	// replace is each name %REPLACE has replaced so far.
 	replace map[string]replacement
+
+	// globals are the variables declared outside procedures, and scope
+	// the variables known where the text is being read: globals, until
+	// procedures (subtask 6).
+	globals, scope *scope
+
+	// unreplaced are the active variables found in program text, each
+	// reported NOTIMPL once until replacement (subtask 5) can replace them.
+	unreplaced map[string]bool
+}
+
+// newPreprocessor makes the preprocessor of a compilation of files.
+func newPreprocessor(files []*source.File, opts Options, messages *diag.List) *preprocessor {
+	globals := newScope()
+
+	return &preprocessor{
+		in:         newInput(files, opts.Opener, messages),
+		messages:   messages,
+		compiled:   opts.Compiled,
+		replace:    map[string]replacement{},
+		globals:    globals,
+		scope:      globals,
+		unreplaced: map[string]bool{},
+	}
 }
 
 // replacement is what %REPLACE replaces a name by: its constant's tokens,
@@ -74,32 +106,84 @@ func (p *preprocessor) run() {
 		case t.Kind == lex.Ident && p.replace[t.Value].tokens != nil:
 			p.out = append(p.out, p.replaced(t)...)
 
+		case t.Kind == lex.Ident && p.variable(t.Value) != nil && p.variable(t.Value).active:
+			// Replacing a variable by its value is subtask 5's: until
+			// then it is reported, once a name, and left as it is.
+			if !p.unreplaced[t.Value] {
+				p.unreplaced[t.Value] = true
+				p.messages.Report("NOTIMPL", t.Pos.Diag(),
+					"replacing the preprocessor variable "+t.Value+" in program text")
+			}
+
+			p.out = append(p.out, t)
+
 		default:
 			p.out = append(p.out, t)
 		}
 	}
 }
 
-// statement obeys the % statement whose % is percent.
+// statementKeywords are the words that begin the preprocessor statements of
+// the 1983 manual's Table 20-1 (with ACT, DEACT, DCL, and PROC, the short
+// forms), each the subtask that obeys it; "" for those obeyed now. THEN
+// and ELSE begin no statement, but a % may stand before them in %IF.
+var statementKeywords = map[string]string{
+	"REPLACE": "", "INCLUDE": "", "DECLARE": "", "DCL": "",
+	"ACTIVATE": "5", "ACT": "5", "DEACTIVATE": "5", "DEACT": "5",
+	"IF": "4", "THEN": "4", "ELSE": "4", "DO": "4", "END": "4", "GOTO": "4", "GO": "4",
+	"PROCEDURE": "6", "PROC": "6", "RETURN": "6",
+	"ERROR": "8", "WARN": "8", "INFORM": "8", "FATAL": "8", "DICTIONARY": "8",
+	"LIST_ALL": "8", "NOLIST_ALL": "8", "LIST_DICTIONARY": "8", "NOLIST_DICTIONARY": "8",
+	"LIST_INCLUDE": "8", "NOLIST_INCLUDE": "8", "LIST_MACHINE": "8", "NOLIST_MACHINE": "8",
+	"LIST_SOURCE": "8", "NOLIST_SOURCE": "8", "PAGE": "8", "TITLE": "8", "SBTTL": "8",
+}
+
+// statement obeys the % statement whose % is percent. It is classified by
+// its shape first (PHASE-122's A.3): a name then = is an assignment, so
+// %DO = 1; assigns a variable named DO; a name then : is a label; then by
+// its keyword.
 func (p *preprocessor) statement(percent lex.Token) {
 	keyword := p.in.next()
 
-	switch {
-	case keyword.Is("REPLACE"):
-		p.replaceStatement(percent)
-
-	case keyword.Is("INCLUDE"):
-		p.includeStatement(percent)
-
-	case keyword.Kind == lex.Ident:
-		// A later subtask's statement.
-		p.messages.Report("NOTIMPL", percent.Pos.Diag(), "the %"+keyword.Value+" statement")
-		p.statementRest()
-
-	default:
+	if keyword.Kind != lex.Ident {
 		// A % with no keyword is left for the parser.
 		p.out = append(p.out, percent)
 		p.in.unread(keyword)
+
+		return
+	}
+
+	after := p.in.next()
+	p.in.unread(after)
+
+	switch {
+	case after.Kind == lex.Eq:
+		p.in.unread(keyword)
+		p.assignment()
+
+	case after.Kind == lex.Colon:
+		p.messages.Report("NOTIMPL", percent.Pos.Diag(), "a preprocessor statement's label (Phase 122's subtask 4)")
+		p.statementRest()
+
+	case keyword.IsAny("REPLACE"):
+		p.replaceStatement(percent)
+
+	case keyword.IsAny("INCLUDE"):
+		p.includeStatement(percent)
+
+	case keyword.IsAny("DECLARE", "DCL"):
+		p.declareStatement()
+
+	default:
+		later, known := statementKeywords[keyword.Value]
+		if known {
+			p.messages.Report("NOTIMPL", percent.Pos.Diag(),
+				"the %"+keyword.Value+" statement (Phase 122's subtask "+later+")")
+		} else {
+			p.messages.Report("PREPSTMT", keyword.Pos.Diag(), keyword.Value)
+		}
+
+		p.statementRest()
 	}
 }
 
@@ -166,6 +250,8 @@ func (p *preprocessor) replaceStatement(percent lex.Token) {
 		p.messages.Report("REPLFORM", percent.Pos.Diag())
 	case keywords[name.Value]:
 		p.messages.Report("REPLKEYWORD", name.Pos.Diag(), name.Value)
+	case p.variable(name.Value) != nil:
+		p.messages.Report("PREPREPLACE", name.Pos.Diag(), name.Value)
 	default:
 		if len(value) == 2 {
 			// A signed value is one operand: (-5).

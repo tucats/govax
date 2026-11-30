@@ -49,7 +49,7 @@
   at line 12 of T.PLI
       %REPLACE BAD BY X;
       ^
-%PLIG-E-NOTIMPL, the %IF statement is not implemented yet
+%PLIG-E-NOTIMPL, the %IF statement (Phase 122's subtask 4) is not implemented yet
   at line 13 of T.PLI
       %IF LOW > 0 %THEN;
       ^
