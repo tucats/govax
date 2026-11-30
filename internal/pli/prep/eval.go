@@ -144,8 +144,9 @@ func (p *preprocessor) number(t lex.Token) value {
 	return fixedValue(f)
 }
 
-// name is a name's value: a preprocessor variable's, or a %REPLACE
-// name's constant's (PHASE-122's review, question 7).
+// name is a name's value: a preprocessor variable's, a %REPLACE name's
+// constant's (PHASE-122's review, question 7), or a procedure's, called
+// with no arguments.
 func (p *preprocessor) name(e *ast.Name) value {
 	if v := p.variable(e.Name); v != nil {
 		return v.value
@@ -157,16 +158,22 @@ func (p *preprocessor) name(e *ast.Name) value {
 		return p.eval(c)
 	}
 
+	if pr := p.procedures[e.Name]; pr != nil {
+		// A procedure named with no list is called with no arguments.
+		return p.call(pr, nil, e.Pos)
+	}
+
 	if _, ok := builtins[e.Name]; ok {
 		p.fail("PREPBARE", e.Pos, e.Name)
 	}
 
-	p.fail("PREPUNDECL", e.Pos, e.Name)
+	p.undeclared(e.Pos, e.Name)
 
 	return value{}
 }
 
-// apply is a reference with arguments: a built-in function's.
+// apply is a reference with arguments: a procedure's or a built-in
+// function's.
 func (p *preprocessor) apply(e *ast.Apply) value {
 	n, ok := e.Fn.(*ast.Name)
 	if !ok {
@@ -177,9 +184,21 @@ func (p *preprocessor) apply(e *ast.Apply) value {
 		p.fail("PREPNOTFUNC", n.Pos, n.Name)
 	}
 
+	if pr := p.procedures[n.Name]; pr != nil {
+		// A procedure: its arguments computed, then converted to its
+		// parameters' types (20.2.3.18); too many are ignored, as from
+		// program text.
+		args := make([]argument, len(e.Args))
+		for i, a := range e.Args {
+			args[i] = argument{v: p.eval(a), given: true, at: a.Position()}
+		}
+
+		return p.call(pr, args, n.Pos)
+	}
+
 	b, ok := builtins[n.Name]
 	if !ok {
-		p.fail("PREPUNDECL", n.Pos, n.Name)
+		p.undeclared(n.Pos, n.Name)
 	}
 
 	if b.later != "" {

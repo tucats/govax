@@ -57,9 +57,23 @@ type preprocessor struct {
 	replace map[string]replacement
 
 	// globals are the variables declared outside procedures, and scope
-	// the variables known where the text is being read: globals, until
-	// procedures (subtask 6).
+	// the variables known where the text is being read: globals, or the
+	// parameters and variables of the procedure running.
 	globals, scope *scope
+
+	// procedures are the preprocessor procedures defined so far, by name
+	// (procedure.go). proc is the one running, nil outside one; calls is
+	// how many are in progress, the first of them outermost; steps is how
+	// many statements procedures have run. runaway is set when a limit is
+	// reached, so that every call in progress ends quietly, and exhausted
+	// when it was the limit on statements, so that none runs again.
+	procedures         map[string]*procedure
+	proc, outermost    *procedure
+	calls, steps       int
+	runaway, exhausted bool
+
+	// stepLimit is maxSteps, but for tests.
+	stepLimit int
 
 	// groups are the %DO groups open, the innermost last; labels are the
 	// preprocessor labels met so far, each where it was first met
@@ -73,13 +87,15 @@ func newPreprocessor(files []*source.File, opts Options, messages *diag.List) *p
 	globals := newScope()
 
 	return &preprocessor{
-		in:       newInput(files, opts.Opener, messages),
-		messages: messages,
-		compiled: opts.Compiled,
-		replace:  map[string]replacement{},
-		globals:  globals,
-		scope:    globals,
-		labels:   map[string]source.Pos{},
+		in:         newInput(files, opts.Opener, messages),
+		messages:   messages,
+		compiled:   opts.Compiled,
+		replace:    map[string]replacement{},
+		globals:    globals,
+		scope:      globals,
+		labels:     map[string]source.Pos{},
+		procedures: map[string]*procedure{},
+		stepLimit:  maxSteps,
 	}
 }
 
@@ -123,7 +139,7 @@ var statementKeywords = map[string]string{
 	"REPLACE": "", "INCLUDE": "", "DECLARE": "", "DCL": "",
 	"IF": "", "THEN": "", "ELSE": "", "DO": "", "END": "", "GOTO": "", "GO": "",
 	"ACTIVATE": "", "ACT": "", "DEACTIVATE": "", "DEACT": "",
-	"PROCEDURE": "6", "PROC": "6", "RETURN": "6",
+	"PROCEDURE": "", "PROC": "", "RETURN": "",
 	"ERROR": "8", "WARN": "8", "INFORM": "8", "FATAL": "8", "DICTIONARY": "8",
 	"LIST_ALL": "8", "NOLIST_ALL": "8", "LIST_DICTIONARY": "8", "NOLIST_DICTIONARY": "8",
 	"LIST_INCLUDE": "8", "NOLIST_INCLUDE": "8", "LIST_MACHINE": "8", "NOLIST_MACHINE": "8",
@@ -213,7 +229,7 @@ func (p *preprocessor) replaceStatement(percent lex.Token) {
 		p.messages.Report("REPLFORM", percent.Pos.Diag())
 	case keywords[name.Value]:
 		p.messages.Report("REPLKEYWORD", name.Pos.Diag(), name.Value)
-	case p.variable(name.Value) != nil:
+	case p.variable(name.Value) != nil || p.procedures[name.Value] != nil:
 		p.messages.Report("PREPREPLACE", name.Pos.Diag(), name.Value)
 	default:
 		if len(value) == 2 {

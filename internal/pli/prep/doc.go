@@ -119,9 +119,39 @@
 // replacements deep (a value holding its own name) the expansion stops
 // where it is, PREPDEPTH.
 //
+// # Preprocessor procedures
+//
+// procedure.go reads a definition (20.2.2, 20.2.3.18):
+//
+//	%label: PROCEDURE [(parameter, ...)] [STATEMENT] RETURNS(type);
+//	   statements, none needing its %
+//	[%]END;
+//
+// storing its body's tokens, read through the END that ends no group
+// inside it, and running nothing; statements a body can't hold
+// (%INCLUDE, %REPLACE, the listing controls) are PREPINPROC there, and a
+// definition inside one is PREPNEST. Text passed over skips a definition
+// whole. A procedure is active, with RESCAN, once defined, and %ACTIVATE
+// and %DEACTIVATE take its name.
+//
+// A call runs the body with the preprocessor's own machinery, reading the
+// body's tokens instead of the files (tokenInput), in a scope of its own:
+// its parameters, each its argument converted to the type the body's
+// DECLARE gives it (CHARACTER if none does), and its locals, and nothing
+// declared outside it (20.2.3.18). RETURN (expression); ends the call,
+// its value converted to RETURNS's type; reaching the END is PREPNORETURN.
+// From a preprocessor expression a procedure is a function reference, its
+// arguments expressions. From program text (invoke.go) an active
+// procedure's name and arguments are replaced by its value, lexed as a
+// variable's is: each argument is the text between its delimiters, scanned
+// for replacement first; a STATEMENT procedure takes keyword arguments,
+// NAME(text), through a semicolon, which is dropped. Calls may recurse, 200
+// deep, and procedures run 1,000,000 statements in a compilation; past
+// either, PREPDEPTH or PREPSTEPS, and the calls in progress end.
+//
 // # Still to come
 //
-// Every other % statement (%PROCEDURE, %INCLUDE of a text library's
+// Every other % statement (%INCLUDE of a text library's
 // module, ...) is a later subtask's: it is reported as not implemented yet,
 // naming the subtask, and its tokens, through its semicolon, dropped. A
 // word after % that begins no preprocessor statement is PREPSTMT. %; is

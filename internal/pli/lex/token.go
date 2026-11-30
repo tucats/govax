@@ -173,10 +173,15 @@ const (
 	// Variable is an active preprocessor variable: the token is part of
 	// its value, lexed as program text.
 	Variable
+
+	// Procedure is an active preprocessor procedure invoked from program
+	// text: the token is part of the value it returned, lexed as program
+	// text.
+	Procedure
 )
 
 // makerNames are the makers' names, for dumps.
-var makerNames = map[Maker]string{Replace: "%REPLACE", Variable: "variable"}
+var makerNames = map[Maker]string{Replace: "%REPLACE", Variable: "variable", Procedure: "procedure"}
 
 // String is the maker's name.
 func (m Maker) String() string {
@@ -188,7 +193,7 @@ func (m Maker) String() string {
 }
 
 // Origin is how the preprocessor made a token: by what (a %REPLACE, a
-// variable's value, and later a procedure's), from which name, where. A
+// variable's value, or a procedure's), from which name, where. A
 // value may be rescanned and its names replaced in turn, so an origin
 // names the origin of the use it replaced, Outer: a chain from the token
 // back to the name the programmer wrote, which a listing walks to show each
@@ -199,9 +204,9 @@ type Origin struct {
 	// Name is the name replaced, in capitals.
 	Name string
 
-	// At is where the maker stands: a %REPLACE statement's %, or where a
+	// At is where the maker stands: a %REPLACE statement's %, where a
 	// variable was declared (by %DECLARE, or by the %ACTIVATE that declared
-	// it).
+	// it), or a procedure's label.
 	At source.Pos
 
 	// Use is where the name replaced was: the outermost use's position, as

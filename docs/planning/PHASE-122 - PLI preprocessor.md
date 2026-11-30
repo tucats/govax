@@ -6,7 +6,8 @@ every recommendation of A.13 ("The review", after it). Subtask 2, the
 framework, done 2026-11-30. Subtask 3, variables, expressions, and
 assignment, done 2026-11-30. Subtask 4, `%IF`, `%DO`, `%GOTO`, labels,
 and the null statement, done 2026-11-30. Subtask 5, replacement, done
-2026-11-30. Needs Phase 121. Part of the PL/I
+2026-11-30. Subtask 6, preprocessor procedures, done 2026-11-30. Needs
+Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
 ## Goal
@@ -107,7 +108,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
 5. **Replacement** (done 2026-11-30) (A.6): `%ACTIVATE`, `%DEACTIVATE`, each type's value as
    tokens (a `BIT` value a bit-string constant), rescanning and its limit,
    `%REPLACE` beside them.
-6. **Preprocessor procedures** (A.7): definition, active once defined,
+6. **Preprocessor procedures** (done 2026-11-30) (A.7): definition, active once defined,
    invocation from statements and from program text, `STATEMENT`'s
    keyword arguments, `%RETURN`, recursion and the limits.
 7. **Text library modules** for `%INCLUDE` (A.8): `/LIBRARY`,
@@ -886,3 +887,66 @@ questions:
   `TestReplacedVariablePlace`, `TestReplacementMessagesPoint`) and the
   golden `testdata/values.pli` (20.2.3.3's, 20.2.3.4's, and 20.2.1's
   examples, a rescan chain, a BIT value).
+- **2026-11-30:** Subtask 6, preprocessor procedures (`prep/procedure.go`,
+  `prep/invoke.go`). A definition, `%label: PROCEDURE [(params)]
+  [STATEMENT] RETURNS(type);` (`PROC` too; STATEMENT and RETURNS in either
+  order, *govax*'s), is read by `procedureStatement` from `afterLabel`, so
+  the label is its name (a bare `%PROCEDURE` is PREPPROCNAME): its header
+  (parameters once each, PREPDUP; RETURNS required, PREPRETURNS; a name
+  already a procedure's or a global variable's PREPDUP, a `%REPLACE`
+  name's PREPREPLACE), then its body a statement at a time through the
+  `END` that ends no `DO` group or procedure inside it (`procedureBody`,
+  `statementHead` looking past `%`, labels, `IF ... THEN`, and `ELSE`),
+  nothing in it obeyed; a body the text ends in is PREPOPEN (whose text
+  now names what is open, as PREPDUP's names what was declared), the
+  statements it can't hold PREPINPROC (`refusedInProcedure`: `%INCLUDE`,
+  `%REPLACE`, the listing controls, `%DICTIONARY`) and a definition inside
+  it PREPNEST, both reported when it is defined and passed over when it
+  runs. Each parameter's type is its body's first `DECLARE` of it
+  (`parameterTypes`, read at definition), else CHARACTER (the review's
+  question 9); that `DECLARE` is no second declaration (`variable.param`,
+  `declared`). A procedure is active, RESCAN, once defined; `%ACTIVATE` and
+  `%DEACTIVATE` take its name, `%DECLARE` and `%REPLACE` of it are PREPDUP
+  and PREPREPLACE. Passed-over text (the `passer`) skips a definition whole,
+  so a `%GOTO` from outside reaches no label in a body, though it may reach
+  the definition's own label, which then defines it. A call (`call`) runs the
+  body with the preprocessor's own machinery: `p.in` is a `tokenInput` over
+  the body's tokens (an `input` recording no lines), the scope the
+  parameters and locals only (a global is PREPUNDECL, its text saying why,
+  `undeclared`), its own groups and labels; in a body every statement's `%`
+  is optional (`runBody`; the passer and `elseFollows`, a bare `ELSE`
+  taken, follow `inProcedure`). `RETURN (expr);` panics with `returned`,
+  its value converted to RETURNS's type and cut (PREPTRUNC, now worded by
+  its caller, `fitted`); a failing `RETURN` fails the calling statement;
+  reaching the `END` is PREPNORETURN, the type's initial value; `RETURN`
+  outside a procedure is PREPRETURN. From a preprocessor expression a
+  procedure is a function reference (`apply`; a bare name, `name`, is a call
+  with no arguments), its arguments expressions converted to the parameters'
+  types, too many ignored. From program text (`invoke.go`) an active
+  procedure's name is replaced by its value, lexed as a variable's
+  (`valueTokens`, now of a value, a name, and a `lex.Origin` maker, the new
+  `lex.Procedure`) and rescanned under RESCAN: positional arguments are the
+  text between delimiters outside balanced parentheses (a `;` or the end
+  before the `)` is EXPECTED, the call standing for nothing), each scanned
+  for replacement first, its text the source's characters (`gap`: between
+  tokens in one file in order the characters there, a line end a blank;
+  otherwise one blank between tokens, nothing beside a delimiter; a
+  procedure's value's tokens span the whole invocation, so the text passes
+  over it); `()` is no arguments; a STATEMENT procedure then takes keyword
+  arguments, each `NAME(text)` one argument, through the semicolon, which
+  is dropped (PREPKEYWORD for a keyword naming no parameter or one given
+  already, the first kept); an active name in keyword position is replaced
+  and its value read as keyword arguments (20.2.2's warning). A name a
+  replacement made takes its arguments only from that value (*govax*'s):
+  `expand` and the new `rescan` read from a `tokenSource`, the input or a
+  `sliceSource`. Limits: 200 calls deep, PREPDEPTH (its text now general),
+  and 1,000,000 statements, PREPSTEPS (`stepLimit`, lowered by a test); past
+  either, every call in progress ends quietly (`runaway`), and after
+  PREPSTEPS none runs again (`exhausted`). New messages: PREPPROCNAME,
+  PREPRETURNS, PREPNEST, PREPINPROC, PREPRETURN, PREPNORETURN, PREPKEYWORD,
+  PREPSTEPS. Tests: `prep/procedure_test.go` (`TestProcedureCalls`,
+  `TestProcedureDefinitions`, `TestProcedureInvocation`,
+  `TestStatementOption` with the manual's APPEND invoked its three ways,
+  `TestProcedureLimits`, `TestProcedureOrigin`,
+  `TestProcedureMessagesPoint`) and the golden `testdata/procedures.pli`
+  (20.2.3.18's Fibonacci and A1, 20.2.2's APPEND).

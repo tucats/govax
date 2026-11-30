@@ -71,7 +71,17 @@ func (p *preprocessor) obey(percent, keyword lex.Token, r role) outcome {
 		p.in.next()
 		p.label(keyword)
 
-		return p.afterLabel()
+		return p.afterLabel(keyword)
+
+	case p.inProcedure() && refusedInProcedure[keyword.Value]:
+		// Reported when the procedure was defined.
+		p.statementRest()
+
+	case keyword.IsAny("PROCEDURE", "PROC"):
+		p.procedureStatement(nil, keyword)
+
+	case keyword.Is("RETURN"):
+		p.returnStatement(keyword)
 
 	case keyword.Is("IF"):
 		return p.ifStatement(keyword)
@@ -151,15 +161,21 @@ func (p *preprocessor) label(name lex.Token) {
 }
 
 // afterLabel obeys the statement after a label and its colon: another
-// labeled statement, the null statement, or any other.
-func (p *preprocessor) afterLabel() outcome {
+// labeled statement, the null statement, a procedure's definition (whose
+// name the label is), or any other.
+func (p *preprocessor) afterLabel(label lex.Token) outcome {
 	t := p.in.next()
 
-	switch t.Kind {
-	case lex.Semi:
+	switch {
+	case t.Kind == lex.Semi:
 		return outcome{}
 
-	case lex.Ident:
+	case t.IsAny("PROCEDURE", "PROC") && p.peek().Kind != lex.Eq:
+		p.procedureStatement(&label, t)
+
+		return outcome{}
+
+	case t.Kind == lex.Ident:
 		return p.obey(t, t, plain)
 	}
 
@@ -295,9 +311,14 @@ func (p *preprocessor) action(r role) outcome {
 }
 
 // elseFollows reads an %ELSE if one comes next, and reports whether it
-// did. In program text an ELSE without its % is the program's.
+// did. In program text an ELSE without its % is the program's; in a
+// procedure's body no statement needs its %.
 func (p *preprocessor) elseFollows() bool {
 	t := p.in.next()
+
+	if p.inProcedure() && t.Is("ELSE") && p.peek().Kind != lex.Eq {
+		return true
+	}
 
 	if t.Kind == lex.Percent {
 		u := p.in.next()
@@ -372,7 +393,7 @@ func (p *preprocessor) endStatement(end lex.Token) {
 // unclosed reports each group still open at the end of the text.
 func (p *preprocessor) unclosed() {
 	for _, g := range p.groups {
-		p.messages.Report("PREPOPEN", g.at.Diag())
+		p.messages.Report("PREPOPEN", g.at.Diag(), "%DO group")
 	}
 
 	p.groups = nil
@@ -440,16 +461,28 @@ func (p *preprocessor) gotoStatement(keyword lex.Token) outcome {
 			return outcome{jumped: true}
 
 		case lex.Percent:
-			switch s.statement() {
-			case reachedLabel:
-				p.afterLabel()
+			// A statement, after its %.
 
-				return outcome{jumped: true}
+		default:
+			if !p.inProcedure() {
+				// Program text.
+				continue
+			}
 
-			case closedGroup:
-				if n := len(p.groups); n > 0 {
-					p.groups = p.groups[:n-1]
-				}
+			// In a procedure's body every statement starts one, its %
+			// optional.
+			p.in.unread(t)
+		}
+
+		switch s.statement() {
+		case reachedLabel:
+			p.afterLabel(s.found)
+
+			return outcome{jumped: true}
+
+		case closedGroup:
+			if n := len(p.groups); n > 0 {
+				p.groups = p.groups[:n-1]
 			}
 		}
 	}
@@ -472,6 +505,9 @@ type passer struct {
 	// inside is set once the target is met inside such a group, and
 	// reported.
 	inside bool
+
+	// found is the target label, once met.
+	found lex.Token
 }
 
 // passer makes a passer, looking for the label target if it isn't "".
@@ -522,6 +558,8 @@ func (s *passer) statement() passed {
 
 			if t.Value == s.target {
 				if s.depth == 0 {
+					s.found = t
+
 					return reachedLabel
 				}
 
@@ -537,10 +575,20 @@ func (s *passer) statement() passed {
 
 		switch {
 		case t.Kind == lex.Semi:
+		case t.Kind == lex.Percent && s.p.inProcedure():
+			// A statement's optional %.
+			continue
+		case t.Kind != lex.Ident && s.p.inProcedure():
+			s.toSemicolon()
 		case t.Kind != lex.Ident:
 			s.p.in.unread(t)
 		case s.peek().Kind == lex.Eq:
 			s.toSemicolon()
+		case t.IsAny("PROCEDURE", "PROC"):
+			// A definition, passed over whole: labels in its body are its
+			// own, and no %GOTO outside reaches them.
+			s.toSemicolon()
+			s.p.procedureBody(t.Value, t.Pos, false)
 		case t.Is("END"):
 			s.toSemicolon()
 
@@ -571,13 +619,23 @@ func (s *passer) group(do lex.Token) {
 		switch t := s.next(); t.Kind {
 		case lex.EOF:
 			s.p.in.unread(t)
-			s.p.messages.Report("PREPOPEN", do.Pos.Diag())
+			s.p.messages.Report("PREPOPEN", do.Pos.Diag(), "%DO group")
 
 			return
 
 		case lex.Percent:
 			if s.statement() == closedGroup {
 				return
+			}
+
+		default:
+			// In a procedure's body every statement starts one.
+			if s.p.inProcedure() {
+				s.p.in.unread(t)
+
+				if s.statement() == closedGroup {
+					return
+				}
 			}
 		}
 	}

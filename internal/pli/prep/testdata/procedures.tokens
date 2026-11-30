@@ -1,0 +1,186 @@
+2:1    identifier   PPFIB
+2:6    :
+2:8    identifier   PROCEDURE
+2:18   identifier   OPTIONS
+2:25   (
+2:26   identifier   MAIN
+2:30   )
+2:31   ;
+3:1    identifier   DECLARE
+3:9    identifier   Y
+3:11   identifier   CHAR
+3:15   (
+3:16   number       14  p=2 q=0
+3:18   )
+3:20   identifier   INITIAL
+3:27   (
+3:28   string       'Fibonacci Test'  "Fibonacci Test"
+3:44   )
+3:45   ;
+12:1   identifier   PUT
+12:5   identifier   SKIP
+12:10  identifier   LIST
+12:14  (
+12:15  number       89  p=2 q=0  (variable Y at 4:10)
+12:16  )
+12:17  ;
+14:1   identifier   PUT
+14:5   identifier   SKIP
+14:10  identifier   LIST
+14:14  (
+14:15  number       144  p=3 q=0  (variable Y at 4:10)
+14:16  )
+14:17  ;
+16:1   identifier   PUT
+16:5   identifier   SKIP
+16:10  identifier   LIST
+16:14  (
+16:15  number       233  p=3 q=0  (variable Y at 4:10)
+16:16  )
+16:17  ;
+18:1   identifier   PUT
+18:5   identifier   SKIP
+18:10  identifier   LIST
+18:14  (
+18:15  identifier   Y
+18:16  )
+18:17  ;
+29:1   identifier   PUT
+29:5   identifier   SKIP
+29:10  identifier   LIST
+29:14  (
+29:15  number       12  p=2 q=0  (variable N at 27:10)
+29:16  )
+29:17  ;
+44:1   identifier   DO  (procedure APPEND at 31:2)
+44:1   ;             (procedure APPEND at 31:2)
+44:1   identifier   IF  (procedure APPEND at 31:2)
+44:1   identifier   LENGTH  (procedure APPEND at 31:2)
+44:1   (             (procedure APPEND at 31:2)
+44:1   string       'New String'  "New String"  (procedure APPEND at 31:2)
+44:1   )             (procedure APPEND at 31:2)
+44:1   +             (procedure APPEND at 31:2)
+44:1   identifier   LENGTH  (procedure APPEND at 31:2)
+44:1   (             (procedure APPEND at 31:2)
+44:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+44:1   )             (procedure APPEND at 31:2)
+44:1   >             (procedure APPEND at 31:2)
+44:1   identifier   SIZE  (procedure APPEND at 31:2)
+44:1   (             (procedure APPEND at 31:2)
+44:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+44:1   )             (procedure APPEND at 31:2)
+44:1   -             (procedure APPEND at 31:2)
+44:1   number       2  p=1 q=0  (procedure APPEND at 31:2)
+44:1   identifier   THEN  (procedure APPEND at 31:2)
+44:1   identifier   DO  (procedure APPEND at 31:2)
+44:1   ;             (procedure APPEND at 31:2)
+44:1   identifier   PUT  (procedure APPEND at 31:2)
+44:1   identifier   SKIP  (procedure APPEND at 31:2)
+44:1   identifier   LIST  (procedure APPEND at 31:2)
+44:1   (             (procedure APPEND at 31:2)
+44:1   string       'Buffer overflowed appending to My_string'  "Buffer overflowed appending to My_string"  (procedure APPEND at 31:2)
+44:1   )             (procedure APPEND at 31:2)
+44:1   ;             (procedure APPEND at 31:2)
+44:1   identifier   SIGNAL  (procedure APPEND at 31:2)
+44:1   identifier   FINISH  (procedure APPEND at 31:2)
+44:1   ;             (procedure APPEND at 31:2)
+44:1   identifier   END  (procedure APPEND at 31:2)
+44:1   ;             (procedure APPEND at 31:2)
+44:1   identifier   ELSE  (procedure APPEND at 31:2)
+44:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+44:1   =             (procedure APPEND at 31:2)
+44:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+44:1   ||            (procedure APPEND at 31:2)
+44:1   string       'New String'  "New String"  (procedure APPEND at 31:2)
+44:1   ;             (procedure APPEND at 31:2)
+44:1   identifier   END  (procedure APPEND at 31:2)
+44:1   ;             (procedure APPEND at 31:2)
+45:1   identifier   DO  (procedure APPEND at 31:2)
+45:1   ;             (procedure APPEND at 31:2)
+45:1   identifier   IF  (procedure APPEND at 31:2)
+45:1   identifier   LENGTH  (procedure APPEND at 31:2)
+45:1   (             (procedure APPEND at 31:2)
+45:1   string       'New String'  "New String"  (procedure APPEND at 31:2)
+45:1   )             (procedure APPEND at 31:2)
+45:1   +             (procedure APPEND at 31:2)
+45:1   identifier   LENGTH  (procedure APPEND at 31:2)
+45:1   (             (procedure APPEND at 31:2)
+45:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+45:1   )             (procedure APPEND at 31:2)
+45:1   >             (procedure APPEND at 31:2)
+45:1   identifier   SIZE  (procedure APPEND at 31:2)
+45:1   (             (procedure APPEND at 31:2)
+45:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+45:1   )             (procedure APPEND at 31:2)
+45:1   -             (procedure APPEND at 31:2)
+45:1   number       2  p=1 q=0  (procedure APPEND at 31:2)
+45:1   identifier   THEN  (procedure APPEND at 31:2)
+45:1   identifier   DO  (procedure APPEND at 31:2)
+45:1   ;             (procedure APPEND at 31:2)
+45:1   identifier   PUT  (procedure APPEND at 31:2)
+45:1   identifier   SKIP  (procedure APPEND at 31:2)
+45:1   identifier   LIST  (procedure APPEND at 31:2)
+45:1   (             (procedure APPEND at 31:2)
+45:1   string       'Buffer overflowed appending to My_string'  "Buffer overflowed appending to My_string"  (procedure APPEND at 31:2)
+45:1   )             (procedure APPEND at 31:2)
+45:1   ;             (procedure APPEND at 31:2)
+45:1   identifier   SIGNAL  (procedure APPEND at 31:2)
+45:1   identifier   FINISH  (procedure APPEND at 31:2)
+45:1   ;             (procedure APPEND at 31:2)
+45:1   identifier   END  (procedure APPEND at 31:2)
+45:1   ;             (procedure APPEND at 31:2)
+45:1   identifier   ELSE  (procedure APPEND at 31:2)
+45:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+45:1   =             (procedure APPEND at 31:2)
+45:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+45:1   ||            (procedure APPEND at 31:2)
+45:1   string       'New String'  "New String"  (procedure APPEND at 31:2)
+45:1   ;             (procedure APPEND at 31:2)
+45:1   identifier   END  (procedure APPEND at 31:2)
+45:1   ;             (procedure APPEND at 31:2)
+46:1   identifier   DO  (procedure APPEND at 31:2)
+46:1   ;             (procedure APPEND at 31:2)
+46:1   identifier   IF  (procedure APPEND at 31:2)
+46:1   identifier   LENGTH  (procedure APPEND at 31:2)
+46:1   (             (procedure APPEND at 31:2)
+46:1   string       'New String'  "New String"  (procedure APPEND at 31:2)
+46:1   )             (procedure APPEND at 31:2)
+46:1   +             (procedure APPEND at 31:2)
+46:1   identifier   LENGTH  (procedure APPEND at 31:2)
+46:1   (             (procedure APPEND at 31:2)
+46:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+46:1   )             (procedure APPEND at 31:2)
+46:1   >             (procedure APPEND at 31:2)
+46:1   identifier   SIZE  (procedure APPEND at 31:2)
+46:1   (             (procedure APPEND at 31:2)
+46:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+46:1   )             (procedure APPEND at 31:2)
+46:1   -             (procedure APPEND at 31:2)
+46:1   number       2  p=1 q=0  (procedure APPEND at 31:2)
+46:1   identifier   THEN  (procedure APPEND at 31:2)
+46:1   identifier   DO  (procedure APPEND at 31:2)
+46:1   ;             (procedure APPEND at 31:2)
+46:1   identifier   PUT  (procedure APPEND at 31:2)
+46:1   identifier   SKIP  (procedure APPEND at 31:2)
+46:1   identifier   LIST  (procedure APPEND at 31:2)
+46:1   (             (procedure APPEND at 31:2)
+46:1   string       'Buffer overflowed appending to My_string'  "Buffer overflowed appending to My_string"  (procedure APPEND at 31:2)
+46:1   )             (procedure APPEND at 31:2)
+46:1   ;             (procedure APPEND at 31:2)
+46:1   identifier   SIGNAL  (procedure APPEND at 31:2)
+46:1   identifier   FINISH  (procedure APPEND at 31:2)
+46:1   ;             (procedure APPEND at 31:2)
+46:1   identifier   END  (procedure APPEND at 31:2)
+46:1   ;             (procedure APPEND at 31:2)
+46:1   identifier   ELSE  (procedure APPEND at 31:2)
+46:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+46:1   =             (procedure APPEND at 31:2)
+46:1   identifier   My_string  MY_STRING  (procedure APPEND at 31:2)
+46:1   ||            (procedure APPEND at 31:2)
+46:1   string       'New String'  "New String"  (procedure APPEND at 31:2)
+46:1   ;             (procedure APPEND at 31:2)
+46:1   identifier   END  (procedure APPEND at 31:2)
+46:1   ;             (procedure APPEND at 31:2)
+47:1   identifier   END
+47:4   ;
+47:34  end of text

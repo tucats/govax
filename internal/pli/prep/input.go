@@ -48,6 +48,13 @@ type frame struct {
 	reached int
 }
 
+// tokenInput is an input that hands out tokens already read, which must
+// end with an EOF token: a preprocessor procedure's body, while it runs.
+// It records no lines.
+func tokenInput(tokens []lex.Token) *input {
+	return &input{stack: []*frame{{tokens: tokens}}}
+}
+
 // newInput makes the input of a compilation of files.
 func newInput(files []*source.File, opener source.Opener, messages *diag.List) *input {
 	return &input{opener: opener, messages: messages, files: files}
@@ -89,7 +96,10 @@ func (in *input) next() lex.Token {
 			// The file is done: its last lines (comments, blank lines)
 			// are read too, and reading goes back to the file that
 			// included it, or on to the command's next file.
-			in.reach(top, len(top.text.Lines))
+			if top.text != nil {
+				in.reach(top, len(top.text.Lines))
+			}
+
 			in.eof = t
 			in.stack = in.stack[:len(in.stack)-1]
 
@@ -114,6 +124,10 @@ func (in *input) unread(t lex.Token) {
 // reach records the lines of a file being read up to and including line
 // number last, those not yet recorded.
 func (in *input) reach(fr *frame, last int) {
+	if fr.text == nil {
+		return
+	}
+
 	for fr.reached < last && fr.reached < len(fr.text.Lines) {
 		in.lines = append(in.lines, fr.text.Lines[fr.reached])
 		fr.reached++
@@ -124,7 +138,9 @@ func (in *input) reach(fr *frame, last int) {
 // read is recorded, so that the lines up to the problem are all there.
 func (in *input) stop() {
 	for i := len(in.stack) - 1; i >= 0; i-- {
-		in.reach(in.stack[i], len(in.stack[i].text.Lines))
+		if in.stack[i].text != nil {
+			in.reach(in.stack[i], len(in.stack[i].text.Lines))
+		}
 	}
 
 	in.stack, in.pushed, in.stopped = nil, nil, true

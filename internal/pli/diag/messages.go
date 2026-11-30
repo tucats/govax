@@ -60,8 +60,8 @@ var messages = map[string]kind{
 	// (PHASE-122's A.11; the identifiers and texts govax's).
 	"PREPSTMT":     {Error, "%s begins no preprocessor statement"},
 	"PREPATTR":     {Error, "a preprocessor variable is FIXED, CHARACTER, or BIT, with no precision or length, so %s isn't allowed (20.2.3.5)"},
-	"PREPDUP":      {Error, "%s is already declared as a preprocessor variable, at line %d"},
-	"PREPUNDECL":   {Error, "%s is no preprocessor variable or %%REPLACE name"},
+	"PREPDUP":      {Error, "%s is already declared as a preprocessor %s, at line %d"},
+	"PREPUNDECL":   {Error, "%s is no preprocessor variable or %%REPLACE name%s"},
 	"PREPREPLACE":  {Error, "%s can't be both a %%REPLACE name and a preprocessor variable (20.2.3.19)"},
 	"PREPNOTFUNC":  {Error, "%s is a preprocessor variable, which takes no arguments"},
 	"PREPBARE":     {Error, "%s is a preprocessor built-in function, written with its arguments in parentheses, as %[1]s()"},
@@ -71,7 +71,7 @@ var messages = map[string]kind{
 	"PREPLONG":     {Error, "this string would be %s long, longer than the preprocessor's limit of %d"},
 	"PREPSUBSTR":   {Error, "the position %d and length %d given SUBSTR don't lie within its string, of length %d"},
 	"PREPPOWER":    {Error, "the preprocessor's arithmetic is in integers, and has no value for %s ** %s"},
-	"PREPTRUNC":    {Warning, "the value assigned to %s is cut to %d %s"},
+	"PREPTRUNC":    {Warning, "%s is cut to %d %s"},
 
 	// %IF, %DO, %GOTO, and labels (PHASE-122's A.5).
 	"PREPACTION": {Error, "%s can't be the action of %%IF (20.2.3.12)"},
@@ -79,7 +79,7 @@ var messages = map[string]kind{
 	"PREPELSE":   {Error, "this %%ELSE follows no %%IF statement's %%THEN action"},
 	"PREPDOLOOP": {Error, "a preprocessor %%DO group doesn't loop, so it takes no loop control (20.2.3.7)"},
 	"PREPEND":    {Error, "this %%END has no %%DO group to end"},
-	"PREPOPEN":   {Error, "this %%DO group has no %%END before the end of the program"},
+	"PREPOPEN":   {Error, "this %s has no %%END before the end of the program"},
 	"PREPGOTO":   {Error, "%%GOTO can't reach %s: %s"},
 
 	// Replacement: %ACTIVATE, %DEACTIVATE, and values in program text
@@ -87,7 +87,17 @@ var messages = map[string]kind{
 	"PREPIMPLICIT": {Warning, "%s is no preprocessor variable, so %%ACTIVATE declares it one, FIXED (20.2.3.3)"},
 	"PREPRESCAN":   {Error, "%s is given both RESCAN and NORESCAN"},
 	"PREPVALUE":    {Error, "the value of %s can't be put in the program: it has %s"},
-	"PREPDEPTH":    {Error, "replacing %s goes more than %d replacements deep; is a value its own name?"},
+	"PREPDEPTH":    {Error, "%s goes more than %d %s deep"},
+
+	// Preprocessor procedures (PHASE-122's A.7).
+	"PREPPROCNAME": {Error, "a preprocessor procedure is named by its label, as %%name: PROCEDURE (20.2.3.18)"},
+	"PREPRETURNS":  {Error, "the preprocessor procedure %s must say what it returns: RETURNS(CHARACTER), RETURNS(FIXED), or RETURNS(BIT) (20.2.3.18)"},
+	"PREPNEST":     {Error, "preprocessor procedures don't nest, so %s can't be defined inside %s (20.2.3.18)"},
+	"PREPINPROC":   {Error, "a preprocessor procedure's body can't hold a %s statement"},
+	"PREPRETURN":   {Error, "%%RETURN stands only in a preprocessor procedure (20.2.3.20)"},
+	"PREPNORETURN": {Error, "the preprocessor procedure %s ended without a RETURN statement, so returns %s"},
+	"PREPKEYWORD":  {Error, "the keyword argument %s of %s %s"},
+	"PREPSTEPS":    {Error, "the preprocessor has run %d statements in its procedures, its limit; does %s call itself without end?"},
 
 	// The run-time conditions the preprocessor's arithmetic and
 	// conversions would raise, as messages at compile time.

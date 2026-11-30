@@ -1,0 +1,47 @@
+/* Preprocessor procedures (20.2.2, 20.2.3.18): the manual's three examples. */
+PPFIB: PROCEDURE OPTIONS(MAIN);
+DECLARE Y CHAR(14) INITIAL('Fibonacci Test');
+%DECLARE Y FIXED;
+%F: PROCEDURE(X) RETURNS(FIXED);
+   DECLARE X FIXED;
+   IF (X <= 1)
+   THEN RETURN (1);
+   ELSE RETURN (F(X-1) + F(X-2));
+END; /* End Preprocessor Procedure */
+%Y = F(10);
+PUT SKIP LIST(Y);
+%Y = F(11);
+PUT SKIP LIST(Y);
+%Y = F(12);
+PUT SKIP LIST(Y);
+%DEACTIVATE Y;
+PUT SKIP LIST(Y);
+
+%A1: PROCEDURE RETURNS (FIXED);
+   DECLARE (A,B,C) FIXED;
+   A = 2;
+   B = 10;
+   C = A + B;
+   RETURN (C);
+END;
+%DECLARE N FIXED;
+%N = A1();
+PUT SKIP LIST(N);
+
+%APPEND: PROCEDURE (STRING, TO) STATEMENT RETURNS (CHARACTER);
+%DECLARE (STRING, TO) CHARACTER;
+%RETURN (
+'DO;' ||
+'IF LENGTH(' || STRING || ')+LENGTH(' || TO || ') > SIZE(' || TO || ') - 2' ||
+' THEN DO;' ||
+'PUT SKIP LIST (''Buffer overflowed appending to ' || TO || ''');' ||
+'SIGNAL FINISH;' ||
+'END;' ||
+'ELSE ' || TO || ' = ' || TO || ' || ' || STRING || ';' ||
+'END;'
+);
+%END;
+APPEND STRING('New String') TO (My_string);
+APPEND TO(My_string) STRING('New String');
+APPEND('New String') TO(My_string);
+END; /* End run-time Procedure */

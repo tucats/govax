@@ -31,8 +31,8 @@ type activated struct {
 // PREPUNDECL ("the name of a previously declared preprocessor
 // identifier"). A statement with any other mistake changes nothing.
 //
-// Procedures may be activated and deactivated too (20.2.3.18); they are
-// Phase 122's subtask 6.
+// Procedures may be activated and deactivated too (20.2.3.18), though not
+// declared; a variable in scope hides a procedure of its name.
 func (p *preprocessor) activateStatement(percent lex.Token, on bool) {
 	tokens := p.statementRest()
 
@@ -59,10 +59,10 @@ func (p *preprocessor) activateStatement(percent lex.Token, on bool) {
 			case p.replace[name].tokens != nil:
 				p.fail("PREPREPLACE", n.token.Pos, name)
 
-			case p.variable(name) != nil:
+			case p.variable(name) != nil, p.procedures[name] != nil:
 
 			case !on:
-				p.fail("PREPUNDECL", n.token.Pos, name)
+				p.undeclared(n.token.Pos, name)
 
 			default:
 				if !inList(implicit, name) {
@@ -79,8 +79,12 @@ func (p *preprocessor) activateStatement(percent lex.Token, on bool) {
 		}
 
 		for _, n := range names {
-			v := p.variable(n.token.Value)
-			v.active, v.rescan = on, on && n.rescan
+			if v := p.variable(n.token.Value); v != nil {
+				v.active, v.rescan = on, on && n.rescan
+			} else {
+				pr := p.procedures[n.token.Value]
+				pr.active, pr.rescan = on, on && n.rescan
+			}
 		}
 	})
 }

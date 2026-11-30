@@ -17,11 +17,17 @@ type variable struct {
 	at     source.Pos
 	active bool
 	rescan bool
+
+	// param is set on a procedure's parameter, and declared once the
+	// body's own DECLARE of it has run: the parameter's type is that
+	// declaration's from the call's start (procedure.go's parameterTypes),
+	// and its DECLARE is no second declaration.
+	param, declared bool
 }
 
 // scope is where preprocessor variables are known. Outside procedures it
 // is the compilation's: a variable is known in all the text after its
-// declaration (20.2.3.5). A procedure's scope (Phase 122's subtask 6) is
+// declaration (20.2.3.5). A procedure's scope (procedure.go) is
 // its own, holding its parameters and locals and nothing else (PHASE-122's
 // review, question 4).
 type scope struct {
@@ -37,6 +43,18 @@ func newScope() *scope {
 // or nil.
 func (p *preprocessor) variable(name string) *variable {
 	return p.scope.vars[name]
+}
+
+// undeclared reports a name that is no variable in scope, PREPUNDECL,
+// saying why if it is a variable outside the procedure running, which a
+// procedure can't use (20.2.3.18), and stops the statement.
+func (p *preprocessor) undeclared(pos source.Pos, name string) {
+	why := ""
+	if p.proc != nil && p.globals.vars[name] != nil {
+		why = " here: a preprocessor procedure knows only its parameters and its own variables (20.2.3.18)"
+	}
+
+	p.fail("PREPUNDECL", pos, name, why)
 }
 
 // declareStatement obeys the %DECLARE statement (%DCL) whose % is percent,
@@ -62,14 +80,24 @@ func (p *preprocessor) declareStatement() {
 		for _, n := range names {
 			name := n.token.Value
 
+			v := p.variable(name)
+			undeclaredParam := v != nil && v.param && !v.declared
+
 			switch {
-			case seen[name] || p.variable(name) != nil:
-				at := n.token.Pos
-				if v := p.variable(name); v != nil {
+			case seen[name] || (v != nil && !undeclaredParam):
+				at, what := n.token.Pos, "variable"
+				if v != nil {
 					at = v.at
 				}
 
-				p.fail("PREPDUP", n.token.Pos, name, at.Line.Number)
+				if v != nil && v.param {
+					what = "parameter"
+				}
+
+				p.fail("PREPDUP", n.token.Pos, name, what, at.Line.Number)
+
+			case v == nil && p.procedures[name] != nil:
+				p.fail("PREPDUP", n.token.Pos, name, "procedure", p.procedures[name].at.Line.Number)
 
 			case p.replace[name].tokens != nil:
 				p.fail("PREPREPLACE", n.token.Pos, name)
@@ -79,6 +107,13 @@ func (p *preprocessor) declareStatement() {
 		}
 
 		for _, n := range names {
+			if v := p.variable(n.token.Value); v != nil {
+				// A parameter, given its type when the call began.
+				v.declared = true
+
+				continue
+			}
+
 			p.scope.vars[n.token.Value] = &variable{
 				name: n.token.Value, kind: n.kind, value: initial(n.kind),
 				at: n.token.Pos, active: true, rescan: true,
@@ -236,27 +271,12 @@ func (p *preprocessor) assignment() {
 
 		v := p.variable(target.Value)
 		if v == nil {
-			p.fail("PREPUNDECL", target.Pos, target.Value)
+			p.undeclared(target.Pos, target.Value)
 		}
 
 		e, rest := p.expression(tokens[2:])
 		p.endOfStatement(rest, tokens)
 
-		value, shortened := cut(p.convert(p.eval(e), v.kind, e.Position()))
-		if shortened {
-			units := "characters"
-			if v.kind == Bit {
-				units = "bits"
-			}
-
-			length := charLength
-			if v.kind == Bit {
-				length = bitLength
-			}
-
-			p.messages.Report("PREPTRUNC", e.Position().Diag(), v.name, length, units)
-		}
-
-		v.value = value
+		v.value = p.fitted(p.convert(p.eval(e), v.kind, e.Position()), e.Position(), "the value assigned to "+v.name)
 	})
 }

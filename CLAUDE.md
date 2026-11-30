@@ -3436,8 +3436,9 @@ expect adjustment as phases land):
   of several joined by `+`, named by `ModuleName`); so far it runs the
   preprocessor (`prep.Process`, which reads each file through the source pass
   and the lexer as it reaches it; `%REPLACE`, `%INCLUDE 'file';`, `%DECLARE`,
-  and `%assignment` so far in Phase 122, other `%` statements NOTIMPL and
-  dropped; `prep.Options` its opener and the compilation's time), the parser,
+  `%assignment`, `%IF`/`%DO`/`%GOTO`, `%ACTIVATE` and replacement, and
+  preprocessor procedures (`procedure.go`, `invoke.go`) so far in Phase 122,
+  other `%` statements NOTIMPL and dropped; `prep.Options` its opener and the compilation's time), the parser,
   sema, lowering (`lowerProgram`), and the code
   generator (`generate`), a fault in either of the last two a fatal
   COMPILERBUG, writing the MACRO file through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
