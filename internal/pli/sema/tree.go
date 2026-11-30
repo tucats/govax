@@ -6,27 +6,54 @@ import (
 	"github.com/tucats/govax/internal/pli/source"
 )
 
-// Program is a compilation's analyzed procedures.
+// Program is a compilation's analyzed blocks: the file block, which holds
+// what is declared outside every procedure, and the external procedures in
+// it, each holding its nested blocks.
 type Program struct {
+	// File is the file block (A.4): the scope around the external
+	// procedures, holding their entry constants, the declarations outside
+	// every procedure (11.1.4), and SYSIN and SYSPRINT when used.
+	File *Block
+
+	// Procedures are the external procedures, in order.
 	Procedures []*Block
 }
 
-// Block is an analyzed procedure: its names, its frame, and its typed
-// statements. Only external procedures for now; BEGIN blocks and internal
-// procedures (Phase 125) will have a Parent.
+// BlockKind is what kind of block a Block is.
+type BlockKind int
+
+// The kinds of block: the file block around the external procedures, a
+// procedure (external or internal), and a begin block (7.1).
+const (
+	FileBlock BlockKind = iota
+	ProcedureBlock
+	BeginBlock
+)
+
+// Block is an analyzed block: its names, its frame, its typed statements,
+// and the blocks nested in it. Each is a scope (11.2): a name declared in
+// it hides one of the same name in the blocks around it, in it and in the
+// blocks it contains.
 type Block struct {
-	// Name is the procedure's name, and Pos where its PROCEDURE statement
-	// starts.
+	Kind BlockKind
+
+	// Name is a procedure's name, or a begin block's label ("" if it has
+	// none), and Pos where its PROCEDURE or BEGIN statement starts.
 	Name string
 	Pos  source.Pos
+
+	// Parent is the block around this one, nil for the file block; Blocks
+	// are the blocks nested directly in it, in the order written.
+	Parent *Block
+	Blocks []*Block
 
 	// Main is whether the procedure has OPTIONS(MAIN), where RUN starts
 	// the program.
 	Main bool
 
 	// Symbols are the block's names in the order they were declared (a
-	// DECLARE's, a label's) or, for a name used without a declaration,
-	// first used.
+	// DECLARE's, a label's, a nested procedure's) or, for a name used
+	// without a declaration, first used.
 	Symbols []*Symbol
 
 	// FrameSize is how many bytes the block's AUTOMATIC variables take
@@ -34,33 +61,64 @@ type Block struct {
 	// temporaries beneath them.
 	FrameSize int
 
-	// Body is the procedure's statements, END excepted.
+	// Body is the block's statements, END excepted.
 	Body []Stmt
 
-	// EndPos is where the procedure's END statement stands (the program's
+	// EndPos is where the block's END statement stands (the program's
 	// return when control reaches it).
 	EndPos source.Pos
 
 	names map[string]*Symbol
 }
 
-// Lookup returns the block's symbol named name (in capitals), or nil.
+// Lookup returns the block's own symbol named name (in capitals), or nil;
+// the blocks around it aren't searched.
 func (b *Block) Lookup(name string) *Symbol {
 	return b.names[name]
+}
+
+// Find returns the symbol a name means in the block: the block's own, or
+// the nearest enclosing block's (11.2); nil if no block declares it.
+func (b *Block) Find(name string) *Symbol {
+	for in := b; in != nil; in = in.Parent {
+		if sym := in.names[name]; sym != nil {
+			return sym
+		}
+	}
+
+	return nil
 }
 
 // Class is what a name is.
 type Class int
 
-// The classes of name in the subset.
+// The classes of name.
 const (
-	// Variable is an AUTOMATIC scalar variable.
+	// Variable is a variable: a name declared with a data type (or none),
+	// or used without a declaration.
 	Variable Class = iota
 
 	// Label is a label constant: the label of a statement in the block
-	// (7.2.1). Nothing uses one in the subset (GOTO is Phase 125's).
+	// (7.2.1), or, with Subscripts, a label array constant (14.6.1).
 	Label
+
+	// Entry is an entry constant: a procedure's name, or an ENTRY
+	// statement's label (13.1.1.1), or a name declared ENTRY without
+	// VARIABLE.
+	Entry
+
+	// File is a file constant: a name declared FILE without VARIABLE, or
+	// SYSIN or SYSPRINT used where a file is wanted (16.1.1).
+	File
+
+	// Builtin is a built-in function or subroutine: a name declared
+	// BUILTIN, or a built-in's name used undeclared before an argument
+	// list (13.1.5).
+	Builtin
 )
+
+// classNames describe each class in messages.
+var classNames = [...]string{"a variable", "a label", "an entry", "a file", "a built-in"}
 
 // Symbol is one name of a block.
 type Symbol struct {
@@ -68,11 +126,16 @@ type Symbol struct {
 	Class Class
 
 	// Pos is where the name was declared: its DECLARE's mention, its
-	// label, or its first use if it was never declared.
+	// label, its procedure's name, or its first use if it was never
+	// declared.
 	Pos source.Pos
 
+	// Block is the block the name belongs to.
+	Block *Block
+
 	// Attributes is the attribute set declared for the name (nil for a
-	// label, or a name never declared).
+	// label, an entry or file constant no DECLARE gave, or a name never
+	// declared).
 	Attributes *Attributes
 
 	// Type is a variable's type.
@@ -82,6 +145,23 @@ type Symbol struct {
 	// FIXED BINARY(31) AUTOMATIC, with a warning), and Defaulted whether it
 	// was declared with no attributes (the same type, its own warning).
 	Implicit, Defaulted bool
+
+	// Contextual is whether the name was declared by its use rather than
+	// a DECLARE: SYSIN or SYSPRINT as a file, a built-in's name before
+	// arguments (A.4).
+	Contextual bool
+
+	// External is whether the name is EXTERNAL (9.4): every declaration of
+	// it in the compilation denotes one object.
+	External bool
+
+	// Parameter is whether the name is a parameter of its block's
+	// procedure, named in its PROCEDURE or an ENTRY statement.
+	Parameter bool
+
+	// Subscripts are a label array's subscripts, in the order written
+	// (14.6.1); nil for a plain label.
+	Subscripts []int64
 
 	// Initial is a variable's INITIAL value, a constant already converted
 	// to the variable's type; nil if it has none. The block's entry code
@@ -95,6 +175,16 @@ type Symbol struct {
 	// broken is set on a variable whose declaration was reported wrong:
 	// its uses report nothing more.
 	broken bool
+}
+
+// describe is what a symbol is, as messages name it: "a label", "an
+// entry".
+func (s *Symbol) describe() string {
+	if s.Class == Label && s.Subscripts != nil {
+		return "a label array"
+	}
+
+	return classNames[s.Class]
 }
 
 // Stmt is an analyzed statement.

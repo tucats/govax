@@ -1,0 +1,96 @@
+-      FILE BLOCK
+5:1      SCOPE  entry  external
+2:9      GLOBAL  (broken)
+3:9      LOCAL  (broken)
+14:14    SYSPRINT  file  external  contextual
+15:14    SYSIN  file  external  contextual
+5:1    PROCEDURE SCOPE OPTIONS(MAIN) frame 20
+6:13     I  FIXED BINARY(15)  at -14
+6:33     C  CHARACTER(4)  at -18
+7:13     SHARED  (broken)
+7:36     TWICE  entry  external
+7:49     TWICE2  file  external
+41:1     INNER  entry
+9:13     D  built-in
+9:24     SQRT  built-in
+9:38     NOSUCH  built-in
+9:54     SUBSTR  built-in
+10:13    B  (broken)
+10:25    B2  (broken)
+11:13    Q  FIXED BINARY(31)  at -4
+30:1     STEP  label array (1)
+47:1     ALT  entry
+49:1     BLK  label array (1)
+18:9     UNDECL  FIXED BINARY(31)  at -8  implicit
+19:9     DATE  built-in  contextual
+24:10    RESIGNAL  built-in  contextual
+38:9     DEEP  FIXED BINARY(31)  at -12  implicit
+12:5     I = 1:BIN(5)
+13:5     C = 'AB  ':CHAR(4)
+14:5     PUT LIST(I, C)
+18:5     I = UNDECL
+30:1     STEP: I = 2:BIN(5)
+31:1     STEP: I = 4:BIN(5)
+32:1     STEP: I = 5:BIN(5)
+33:1     STEP: I = 6:BIN(5)
+34:5     BEGIN frame 4
+35:17      I  CHARACTER(2)  at -2
+36:9       I = 'XY':CHAR(2)
+37:9       C = 'CD  ':CHAR(4)
+38:9       DEEP = 1:BIN(5)
+40:5     END
+41:1     PROCEDURE INNER frame 0
+42:17      A  parameter
+43:18      SHARED  entry  external
+43:26      TWICE2  entry  external
+41:16      B  parameter  implicit
+48:5     END INNER
+49:1     BEGIN BLK frame 0
+49:16    END BLK
+50:1   END SCOPE
+--- messages
+2:29 NOTIMPL the STATIC attribute is not implemented yet
+3:21 OUTSIDEAUTO LOCAL is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)
+7:26 NOTIMPL the EXTERNAL attribute is not implemented yet
+7:42 NOTIMPL the ENTRY attribute is not implemented yet
+7:56 NOTIMPL the FILE attribute is not implemented yet
+7:61 NOTIMPL the EXTERNAL attribute is not implemented yet
+9:13 NOTBUILTIN D is no built-in function or subroutine of VAX-11 PL/I
+9:38 NOTBUILTIN NOSUCH is no built-in function or subroutine of VAX-11 PL/I
+9:69 ATTRCONFLICT SUBSTR can't be both BUILTIN and FIXED
+10:15 NOTIMPL the BASED attribute is not implemented yet
+10:28 NOTIMPL the BASED attribute is not implemented yet
+31:1 DUPLABELELEM the label STEP(1) is already used
+32:6 BADLABELSUB a label's subscript must be an integer constant (14.6.1)
+33:1 DUPLABEL the label STEP is already used at line 30
+8:13 ENTRYDECL INNER is the name of the procedure at line 41, and can't also be declared in the block holding it (13.1.8.1)
+43:18 EXTDIFFER the EXTERNAL name SHARED is a variable at line 7, and can't be an entry here (9.4)
+43:34 NOTIMPL the ENTRY attribute is not implemented yet
+43:26 EXTDIFFER the EXTERNAL name TWICE2 is a file at line 7, and can't be an entry here (9.4)
+43:34 NOTIMPL the ENTRY attribute is not implemented yet
+41:16 PARAMIMPLICIT the parameter B is never declared, and is FIXED BINARY(31)
+10:21 NOPOINTER P, the pointer a BASED variable is located by, is never declared: declare it POINTER
+15:5 NOTIMPL the GET statement is not implemented yet
+16:14 FILEUNDECL the file OUTFILE is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)
+17:14 NOTFILE I is a variable, not a file
+18:9 IMPLICIT UNDECL is used but never declared, and is FIXED BINARY(31) AUTOMATIC
+19:9 NOTIMPL the built-in function DATE is not implemented yet
+20:9 NOTIMPL the built-in function DATE is not implemented yet
+21:9 NOTIMPL the built-in function SQRT is not implemented yet
+22:9 UNDECLAPPLY NEVER is never declared: an array, or an entry, must be declared to take arguments
+23:9 NOTARRAY I is a scalar variable, which takes no subscripts
+24:10 NOTIMPL the built-in subroutine RESIGNAL is not implemented yet
+25:10 BUILTINFUNC SQRT is a built-in function, not a subroutine, and can't be called
+26:10 UNDECLCALL MISSING is never declared: an entry must be declared ENTRY to be called (13.2)
+27:10 NOTENTRY I is a variable, not an entry, and can't be called
+28:5 NOTIMPL the CALL statement is not implemented yet
+29:9 BUILTINCALL RESIGNAL is a built-in subroutine, invoked only by CALL
+34:5 NOTIMPL a BEGIN block is not implemented yet
+38:9 IMPLICIT DEEP is used but never declared, and is FIXED BINARY(31) AUTOMATIC
+39:15 ENTRYPLACE an ENTRY statement can't stand in a BEGIN block (13.1.1.1)
+39:15 NOTIMPL the ENTRY statement is not implemented yet
+41:1 NOTIMPL an internal procedure is not implemented yet
+45:9 NOTIMPL the CALL statement is not implemented yet
+46:9 NOTIMPL the CALL statement is not implemented yet
+47:9 NOTIMPL the ENTRY statement is not implemented yet
+49:1 NOTIMPL a BEGIN block is not implemented yet

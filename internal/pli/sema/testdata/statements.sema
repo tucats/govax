@@ -1,17 +1,25 @@
+-      FILE BLOCK
+1:1      S  entry  external
+25:1     E1  entry  external
+28:1     E2  entry  external
 1:1    PROCEDURE S OPTIONS(MAIN) frame 8
 2:14     I  FIXED BINARY(31)  at -4
 2:17     K  FIXED BINARY(31)  at -8
 23:1     FMT  label
-25:1     E1  label
-28:1     E2  label
 32:1     L  label
-39:1     INNER  label
-40:1     PART  label
+39:1     INNER  entry
+40:1     PART  label array (1)
 24:5     DO I = 1:BIN(5) TO 2:BIN(5)
 26:5     END
 27:5     DO
 29:5     END
 40:1     PART: I = 2:BIN(5)
+20:14    BEGIN frame 0
+20:21    END
+38:5     BEGIN frame 0
+38:12    END
+39:1     PROCEDURE INNER frame 0
+39:19    END INNER
 41:1   END S
 --- messages
 3:14 NOTIMPL PUT's PAGE option is not implemented yet
@@ -32,6 +40,7 @@
 12:5 NOTIMPL the READ statement is not implemented yet
 13:5 NOFILE the WRITE statement must name its file, with FILE(...)
 13:5 NOTIMPL the WRITE statement is not implemented yet
+14:18 FILEUNDECL the file F is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)
 14:5 NOTIMPL the REWRITE statement is not implemented yet
 15:20 ONEARG the KEY option takes one expression in parentheses
 15:5 NOTIMPL the DELETE statement is not implemented yet
@@ -48,10 +57,10 @@
 22:5 FORMATLABEL a FORMAT statement must have a label (17.1.3)
 22:5 NOTIMPL the FORMAT statement is not implemented yet
 23:1 NOTIMPL the FORMAT statement is not implemented yet
-25:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.3)
+25:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.1.1)
 25:9 NOTIMPL the ENTRY statement is not implemented yet
 28:9 NOTIMPL the ENTRY statement is not implemented yet
-30:5 NOTIMPL the CALL statement is not implemented yet
+30:10 UNDECLCALL X is never declared: an entry must be declared ENTRY to be called (13.2)
 31:5 NOTIMPL the GOTO statement is not implemented yet
 32:1 NOTIMPL the LEAVE statement is not implemented yet
 33:5 NOTIMPL the ALLOCATE statement is not implemented yet
@@ -61,4 +70,3 @@
 37:5 NOTIMPL the SELECT statement is not implemented yet
 38:5 NOTIMPL a BEGIN block is not implemented yet
 39:1 NOTIMPL an internal procedure is not implemented yet
-40:1 NOTIMPL a label array, PART(...) is not implemented yet

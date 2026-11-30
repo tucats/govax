@@ -16,35 +16,35 @@ type pendingInitial struct {
 	attr *ast.Attr
 }
 
-// declarations reads every DECLARE statement of the block, wherever it
-// stands among the statements (11.2), and every statement's label, in the
-// order they come, then the INITIAL values.
+// declarations reads the declarations of the block being read, wherever
+// they stand among its statements (11.2): every DECLARE statement, every
+// statement's label, and the names of the blocks nested in it, in the order
+// they come; then the nested blocks' own. INITIAL values and BASED pointers
+// are read once every block's declarations have been.
 func (a *analyzer) declarations(stmts []ast.Stmt) {
-	var initials []pendingInitial
+	var inner []*ast.Block
 
-	var walk func([]ast.Stmt)
+	walkStatements(stmts, func(s ast.Stmt) {
+		a.label(s)
 
-	walk = func(stmts []ast.Stmt) {
-		for _, s := range stmts {
-			a.label(s)
-
-			switch s := s.(type) {
-			case *ast.Declare:
-				for _, item := range s.Items {
-					a.declItem(item, &initials)
-				}
-			case *ast.Do:
-				walk(s.Body)
-			case *ast.Bad:
-				walk(s.Body)
-			}
+		switch s := s.(type) {
+		case *ast.Declare:
+			a.declareStmt(s)
+		case *ast.BlockStmt:
+			a.blockName(s)
+			inner = append(inner, s.Block)
 		}
+	})
+
+	for _, b := range inner {
+		a.buildBlock(b, a.block)
 	}
+}
 
-	walk(stmts)
-
-	for _, p := range initials {
-		a.initial(p.sym, p.attr)
+// declareStmt reads a DECLARE statement's items into the block being read.
+func (a *analyzer) declareStmt(s *ast.Declare) {
+	for _, item := range s.Items {
+		a.declItem(item)
 	}
 }
 
@@ -98,14 +98,16 @@ func expand(item *ast.DeclItem, outer declared) []declared {
 
 // declItem reads one declaration, a name or a factored list of them, into
 // an attribute set per name.
-func (a *analyzer) declItem(item *ast.DeclItem, initials *[]pendingInitial) {
+func (a *analyzer) declItem(item *ast.DeclItem) {
 	for _, d := range expand(item, declared{}) {
-		a.declName(d, initials)
+		a.declName(d)
 	}
 }
 
-// declName declares one name with its attribute set.
-func (a *analyzer) declName(d declared, initials *[]pendingInitial) {
+// declName declares one name with its attribute set. Its class is its
+// data type's: ENTRY or FILE without VARIABLE is a constant (13.2.1.1,
+// 16.1.1), BUILTIN the built-in, anything else a variable.
+func (a *analyzer) declName(d declared) {
 	name := d.name
 	set := a.mergeAttributes(name.Name, name.Pos, d.level, d.dims, d.attrs)
 
@@ -115,15 +117,27 @@ func (a *analyzer) declName(d declared, initials *[]pendingInitial) {
 		return
 	}
 
-	sym := &Symbol{Name: name.Name, Class: Variable, Pos: name.Pos, Attributes: set}
+	sym := &Symbol{Name: name.Name, Class: declaredClass(set), Pos: name.Pos, Attributes: set}
+	sym.External = isExternal(set)
 
 	if old := a.block.names[name.Name]; old != nil {
-		a.report("DUPDECL", name.Pos, name.Name, old.Pos.Line.Number)
+		a.clash(old, sym)
 
 		return
 	}
 
 	a.declare(sym)
+	a.external(sym)
+
+	if set.Locator != nil {
+		a.based = append(a.based, pendingBased{a.block, set.Locator})
+	}
+
+	if sym.Class == Builtin {
+		a.builtinDeclared(sym, set)
+
+		return
+	}
 
 	if set.Dims != nil && !set.Broken {
 		a.notImpl(name.Pos, "an array")
@@ -133,9 +147,77 @@ func (a *analyzer) declName(d declared, initials *[]pendingInitial) {
 
 	a.attributes(sym, set)
 
-	if initial := set.word(fieldInitial); initial != nil && !sym.broken {
-		*initials = append(*initials, pendingInitial{sym, initial})
+	if sym.Class == Variable && a.block.Kind == FileBlock && !sym.broken {
+		a.outsideVariable(sym, set)
 	}
+
+	if initial := set.word(fieldInitial); initial != nil && !sym.broken {
+		a.initials = append(a.initials, pendingInitial{sym, initial})
+	}
+}
+
+// declaredClass is the class a declaration's attribute set gives its name.
+func declaredClass(set *Attributes) Class {
+	switch {
+	case set.Builtin:
+		return Builtin
+	case set.Data == EntryData && !set.Variable:
+		return Entry
+	case set.Data == FileData && !set.Variable:
+		return File
+	}
+
+	return Variable
+}
+
+// isExternal reports whether a declaration makes its name EXTERNAL: written
+// so, or a file or entry constant, which are EXTERNAL unless INTERNAL is
+// written (16.1.1, 13.2.1.1). The rest of the scope rules are completion's
+// (A.5).
+func isExternal(set *Attributes) bool {
+	switch set.Scope {
+	case ExternalScope:
+		return true
+	case InternalScope:
+		return false
+	}
+
+	return declaredClass(set) == Entry || declaredClass(set) == File
+}
+
+// builtinDeclared checks a name declared BUILTIN: a built-in of VAX-11
+// PL/I, with no other attribute (Table 7-3: BUILTIN "may not be specified
+// with any other attributes").
+func (a *analyzer) builtinDeclared(sym *Symbol, set *Attributes) {
+	if builtins[sym.Name] == notBuiltin {
+		a.report("NOTBUILTIN", sym.Pos, sym.Name)
+
+		sym.broken = true
+	}
+
+	for _, attr := range set.given {
+		if name := canonical(attr.Name); name != "BUILTIN" && !set.Broken {
+			a.report("ATTRCONFLICT", attr.Pos, sym.Name, "BUILTIN", name)
+
+			sym.broken = true
+
+			return
+		}
+	}
+}
+
+// outsideVariable judges a variable declared outside every procedure
+// (11.1.4): it may have any storage class but AUTOMATIC, and is STATIC if
+// it has none, so its storage is subtask 9's.
+func (a *analyzer) outsideVariable(sym *Symbol, set *Attributes) {
+	if set.Storage == AutomaticStorage {
+		a.report("OUTSIDEAUTO", set.word(fieldStorage).Pos, sym.Name)
+	} else {
+		a.notImpl(sym.Pos, "a STATIC variable declared outside every procedure")
+	}
+
+	sym.broken = true
+	sym.Type = invalid
 }
 
 // subsetWords are the attributes the subset compiles (Phase 120's A.2).
@@ -323,29 +405,6 @@ func (a *analyzer) initial(sym *Symbol, attr *ast.Attr) {
 	sym.Initial = c
 }
 
-// lookup returns the symbol a name in an expression refers to. A name the
-// block doesn't declare is declared now, FIXED BINARY(31) AUTOMATIC, with a
-// warning (11.1.1), unless it is the procedure's own name: that is an
-// entry constant in the scope around it (recursion is Phase 125's). nil
-// means the name was reported.
-func (a *analyzer) lookup(name *ast.Name) *Symbol {
-	if sym := a.block.names[name.Name]; sym != nil {
-		return sym
-	}
-
-	if name.Name == a.block.Name {
-		a.notImpl(name.Pos, "a reference to the procedure "+name.Name)
-
-		return nil
-	}
-
-	sym := &Symbol{Name: name.Name, Class: Variable, Pos: name.Pos, Type: Binary(MaxBinary), Implicit: true}
-	a.declare(sym)
-	a.report("IMPLICIT", name.Pos, name.Name)
-
-	return sym
-}
-
 // layout places the block's variables in its frame, below FP: longwords
 // first, then words, then bytes and character strings, each kind in the
 // order declared, so that every binary variable is on its own boundary
@@ -355,7 +414,7 @@ func (a *analyzer) layout(block *Block) {
 	var vars []*Symbol
 
 	for _, sym := range block.Symbols {
-		if sym.Class == Variable && !sym.broken {
+		if sym.Class == Variable && !sym.broken && !sym.Parameter {
 			vars = append(vars, sym)
 		}
 	}

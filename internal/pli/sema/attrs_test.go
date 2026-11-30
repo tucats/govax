@@ -40,9 +40,9 @@ func TestAttributeSets(t *testing.T) {
 			[]string{"E: ENTRY(FIXED BINARY(15), (*) CHARACTER(*), 1, 2 FLOAT) RETURNS(CHARACTER(10) VARYING) OPTIONS(VARIABLE)",
 				"N: ENTRY", "M: ENTRY() EXTERNAL VARIABLE"}, nil},
 		// Arrays, INITIAL, LIKE, BUILTIN, UNION, ANY.
-		{"A(10) FIXED INIT((10) 0), B(0:3, *) CHAR(2) INITIAL('A', *), C LIKE S, D BUILTIN, E UNION, F ANY",
+		{"A(10) FIXED INIT((10) 0), B(0:3, *) CHAR(2) INITIAL('A', *), C LIKE S, DATE BUILTIN, E UNION, F ANY",
 			[]string{"A: (10) FIXED INITIAL((10) 0)", "B: (0:3, *) CHARACTER(2) INITIAL('A', *)",
-				"C: LIKE S", "D: BUILTIN", "E: UNION", "F: ANY"}, nil},
+				"C: LIKE S", "DATE: BUILTIN", "E: UNION", "F: ANY"}, nil},
 		// Factored lists: the inner words first, then the outer (11.1.3),
 		// and the bounds after a list given to each name in it.
 		{"(A FIXED, B) BINARY, (C, (D, E) STATIC) CHAR(5), (F, G)(4) FIXED",

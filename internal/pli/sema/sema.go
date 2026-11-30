@@ -13,18 +13,52 @@ import (
 // after every error, so that one compilation reports as many as it can;
 // the Program is for later passes only if nothing worse than a warning was
 // reported.
+//
+// It builds the tree of blocks and reads every declaration first (scope.go),
+// then analyzes each external procedure's statements, then lays out the
+// frames.
 func Analyze(file *ast.File, messages *diag.List) *Program {
-	a := &analyzer{messages: messages}
-	prog := &Program{}
+	a := &analyzer{
+		messages:  messages,
+		externals: map[string]*Symbol{},
+		blocks:    map[*ast.Block]*Block{},
+	}
+
+	a.file = a.newBlock(FileBlock, "", source.Pos{}, nil)
+	prog := &Program{File: a.file}
+
+	// The external procedures' names first, so that a declaration outside
+	// them that names one is known to declare that entry.
+	for _, b := range file.Procedures {
+		a.entryConstants(b, a.file)
+	}
+
+	a.block = a.file
+	for _, s := range file.Outside {
+		if d, ok := s.(*ast.Declare); ok {
+			a.declareStmt(d)
+		}
+	}
+
+	for _, b := range file.Procedures {
+		prog.Procedures = append(prog.Procedures, a.buildBlock(b, a.file))
+	}
+
+	for _, p := range a.initials {
+		a.block = p.sym.Block
+		a.initial(p.sym, p.attr)
+	}
+
+	for _, p := range a.based {
+		a.checkLocator(p)
+	}
 
 	for i, b := range file.Procedures {
 		if i > 0 {
 			a.notImpl(b.Pos, "a second external procedure in one compilation")
-
-			continue
 		}
 
-		prog.Procedures = append(prog.Procedures, a.procedure(b))
+		a.procedure(b)
 	}
 
 	// What stands outside every procedure is reported last: most often it
@@ -33,23 +67,42 @@ func Analyze(file *ast.File, messages *diag.List) *Program {
 		a.outside(s)
 	}
 
+	a.layoutAll(a.file)
+
 	return prog
 }
 
-// analyzer is one compilation's analysis: where messages go, and the block
-// being analyzed.
+// analyzer is one compilation's analysis: where messages go, the blocks,
+// and where the analysis stands.
 type analyzer struct {
 	messages *diag.List
-	block    *Block
+
+	// file is the file block; block is the block being read or analyzed,
+	// and outer the external procedure it is in, where a name used
+	// undeclared is declared (11.1.1).
+	file, block, outer *Block
+
+	// blocks are the blocks made for the syntax tree's.
+	blocks map[*ast.Block]*Block
+
+	// externals are the EXTERNAL names of the compilation, each its first
+	// declaration (A.4).
+	externals map[string]*Symbol
+
+	// initials and based are the INITIAL attributes and BASED pointers
+	// read once every declaration has been.
+	initials []pendingInitial
+	based    []pendingBased
 
 	// constant is set while an INITIAL value is read: a name there is a
 	// value the subset can't take (Phase 121's).
 	constant bool
 
 	// loops counts the DO groups around the statement being analyzed that
-	// repeat (not a simple DO;), where an ENTRY statement can't stand
-	// (13.1.3).
-	loops int
+	// repeat (not a simple DO;), and inBegin is set inside a begin block:
+	// in either an ENTRY statement can't stand (13.1.1.1).
+	loops   int
+	inBegin bool
 }
 
 // report records a message about pos.
@@ -64,26 +117,24 @@ func (a *analyzer) notImpl(pos source.Pos, what string) {
 }
 
 // outside judges a statement the parser found outside every procedure:
-// a declaration there is 11.1.4's, not in the subset; anything else is an
-// error (7.1: a program is its procedures).
+// a declaration there was read into the file block (11.1.4); anything else
+// is an error (7.1: a program is its procedures).
 func (a *analyzer) outside(s ast.Stmt) {
 	switch s.(type) {
-	case *ast.Declare:
-		a.notImpl(s.Base().Pos, "a declaration outside every procedure")
-	case *ast.Bad:
-		// Already reported.
+	case *ast.Declare, *ast.Bad:
+		// Read, or already reported.
 	default:
 		a.report("OUTSIDE", s.Base().Pos)
 	}
 }
 
 // procedure analyzes an external procedure: its PROCEDURE statement's
-// options, its declarations (all of them first, since a DECLARE applies to
-// its whole block wherever it stands, 11.2), then its statements, then the
-// frame.
-func (a *analyzer) procedure(b *ast.Block) *Block {
-	block := &Block{Name: b.Label, Pos: b.Pos, names: map[string]*Symbol{}}
-	a.block = block
+// options, then its statements. Its declarations, and its blocks', were
+// read before.
+func (a *analyzer) procedure(b *ast.Block) {
+	block := a.blocks[b]
+	a.block, a.outer = block, block
+	a.loops, a.inBegin = 0, false
 
 	if b.Params != nil {
 		a.notImpl(b.Pos, "a procedure with parameters")
@@ -109,39 +160,38 @@ func (a *analyzer) procedure(b *ast.Block) *Block {
 		a.notImpl(b.Pos, "an external procedure without OPTIONS(MAIN)")
 	}
 
-	if b.End != nil {
-		block.EndPos = b.End.Pos
-	}
-
-	a.declarations(b.Body)
 	block.Body = a.statements(b.Body)
-	a.layout(block)
-
-	return block
 }
 
-// label declares a statement's label as a label constant (7.2.1), so that
-// a DECLARE of the same name is a duplicate and an assignment to one is
-// refused.
-func (a *analyzer) label(s ast.Stmt) {
-	base := s.Base()
-	if base.Label == "" {
-		return
+// nested analyzes the statements of an internal procedure or begin block,
+// whose code is Phase 125's: the block is reported NOTIMPL, and its
+// statements analyzed for what else they hold.
+func (a *analyzer) nested(s *ast.BlockStmt) {
+	block := a.blocks[s.Block]
+	outer, loops, inBegin := a.block, a.loops, a.inBegin
+
+	if block.Kind == BeginBlock {
+		a.notImpl(s.Pos, "a BEGIN block")
+		a.inBegin = true
+	} else {
+		a.notImpl(s.Pos, "an internal procedure")
+		a.inBegin, a.loops = false, 0
 	}
 
-	if old := a.block.names[base.Label]; old != nil {
-		a.report("DUPLABEL", base.LabelPos, base.Label, old.Pos.Line.Number)
-
-		return
-	}
-
-	a.declare(&Symbol{Name: base.Label, Class: Label, Pos: base.LabelPos})
+	a.block = block
+	block.Body = a.statements(s.Block.Body)
+	a.block, a.loops, a.inBegin = outer, loops, inBegin
 }
 
-// declare adds a symbol to the block.
-func (a *analyzer) declare(sym *Symbol) {
-	a.block.names[sym.Name] = sym
-	a.block.Symbols = append(a.block.Symbols, sym)
+// layoutAll lays out the frame of every block in the tree.
+func (a *analyzer) layoutAll(b *Block) {
+	if b.Kind != FileBlock {
+		a.layout(b)
+	}
+
+	for _, inner := range b.Blocks {
+		a.layoutAll(inner)
+	}
 }
 
 // statements analyzes a list of statements, leaving out those that were
@@ -163,10 +213,6 @@ func (a *analyzer) statements(stmts []ast.Stmt) []Stmt {
 func (a *analyzer) statement(s ast.Stmt) Stmt {
 	src := s.Base()
 	base := StmtBase{Pos: src.Pos, Label: src.Label}
-
-	if src.LabelSubscript != nil {
-		a.notImpl(src.LabelPos, "a label array, "+src.Label+"(...)")
-	}
 
 	switch s := s.(type) {
 	case *ast.Declare:
@@ -201,8 +247,8 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	case *ast.Null:
 		return &Null{StmtBase: base}
 	case *ast.Entry:
-		if a.loops > 0 {
-			a.report("ENTRYPLACE", s.KeywordPos)
+		if where := a.entryBarred(); where != "" {
+			a.report("ENTRYPLACE", s.KeywordPos, where)
 		}
 
 		a.notImpl(s.KeywordPos, "the ENTRY statement")
@@ -217,10 +263,10 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 
 		a.notImpl(src.Pos, "the FORMAT statement")
 	case *ast.BlockStmt:
-		if s.Block.Kind == ast.Begin {
-			a.notImpl(src.Pos, "a BEGIN block")
-		} else {
-			a.notImpl(src.Pos, "an internal procedure")
+		a.nested(s)
+	case *ast.Call:
+		if a.call(s) {
+			a.notImpl(src.Pos, "the CALL statement")
 		}
 	default:
 		a.notImpl(src.Pos, "the "+statementName(s)+" statement")
@@ -297,11 +343,11 @@ func (a *analyzer) target(e ast.Expr) *Symbol {
 	switch {
 	case sym == nil:
 		return nil
-	case sym.Class == Label:
-		a.report("NOTVARIABLE", name.Pos, name.Name, "a label")
-
-		return nil
 	case sym.broken:
+		return nil
+	case sym.Class != Variable:
+		a.report("NOTVARIABLE", name.Pos, name.Name, sym.describe())
+
 		return nil
 	}
 
@@ -502,6 +548,12 @@ func (a *analyzer) put(base StmtBase, s *ast.Put) Stmt {
 	stmt := &Put{StmtBase: base}
 	ok := a.checkOptions("PUT", base.Pos, s.Options)
 
+	// FILE(SYSPRINT), SYSPRINT undeclared, is the file PUT writes anyway.
+	var file *Symbol
+	if ok {
+		file, ok = a.fileOption(s.Options)
+	}
+
 	for _, o := range s.Options {
 		if !ok {
 			break
@@ -515,6 +567,12 @@ func (a *analyzer) put(base StmtBase, s *ast.Put) Stmt {
 				n, good := a.skipCount(o.Arg())
 				stmt.Skip = n
 				ok = ok && good
+			}
+		case "FILE":
+			if !file.Contextual || file.Name != "SYSPRINT" {
+				a.notImpl(o.Pos, "PUT to a file other than SYSPRINT")
+
+				ok = false
 			}
 		case "LIST":
 			for _, item := range o.Items {

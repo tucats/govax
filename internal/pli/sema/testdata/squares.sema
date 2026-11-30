@@ -1,3 +1,5 @@
+-      FILE BLOCK
+1:1      SQUARES  entry  external
 1:1    PROCEDURE SQUARES OPTIONS(MAIN) frame 4
 2:13     I  FIXED BINARY(31)  at -4
 3:5      DO I = 1:BIN(5) TO 5:BIN(5)

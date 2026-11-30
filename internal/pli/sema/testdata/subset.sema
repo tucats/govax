@@ -1,3 +1,5 @@
+-      FILE BLOCK
+2:1      SUBSET  entry  external
 2:1    PROCEDURE SUBSET OPTIONS(MAIN) frame 28
 3:13     I  FIXED BINARY(31)  at -4
 3:33     J  FIXED BINARY(15)  at -10  INITIAL(-7:BIN(5))

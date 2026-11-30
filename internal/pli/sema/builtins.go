@@ -1,0 +1,53 @@
+package sema
+
+// builtinKind is whether a built-in is a function or a subroutine.
+type builtinKind int
+
+// The kinds of built-in; notBuiltin is the zero value, a name that is
+// neither.
+const (
+	notBuiltin builtinKind = iota
+	builtinFunction
+	builtinSubroutine
+)
+
+// builtins are VAX-11 PL/I's built-in functions (the 1983 manual's Table
+// 19-1 and its 19.2 descriptions) and built-in subroutines (Table 16-5's
+// file subroutines, and RESIGNAL, 15.1.6). A name here, used undeclared
+// before an argument list, is the built-in (13.1.5); declared BUILTIN, it
+// is the built-in with or without one. What each computes is a later
+// phase's.
+var builtins = map[string]builtinKind{}
+
+func init() {
+	for _, name := range []string{
+		// Arithmetic.
+		"ABS", "ADD", "CEIL", "DIVIDE", "FLOOR", "MAX", "MIN", "MOD", "MULTIPLY",
+		"ROUND", "SIGN", "TRUNC",
+		// Mathematical.
+		"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP",
+		"LOG", "LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
+		// String handling.
+		"BOOL", "COLLATE", "COPY", "HIGH", "INDEX", "LENGTH", "LOW", "SEARCH",
+		"STRING", "SUBSTR", "TRANSLATE", "TRIM", "VERIFY",
+		// Conversion.
+		"BINARY", "BIT", "BYTE", "CHARACTER", "DECIMAL", "FIXED", "FLOAT", "RANK",
+		"UNSPEC",
+		// Condition handling.
+		"ONARGSLIST", "ONCODE", "ONFILE", "ONKEY",
+		// Array handling.
+		"DIMENSION", "HBOUND", "LBOUND",
+		// Storage.
+		"ADDR", "ALLOCATION", "INT", "NULL", "OFFSET", "POINTER", "POSINT", "SIZE",
+		// Timekeeping, file control, and the rest.
+		"DATE", "TIME", "LINENO", "PAGENO", "DESCRIPTOR", "VALID",
+	} {
+		builtins[name] = builtinFunction
+	}
+
+	for _, name := range []string{
+		"DISPLAY", "EXTEND", "FLUSH", "NEXT_VOLUME", "REWIND", "SPACEBLOCK", "RESIGNAL",
+	} {
+		builtins[name] = builtinSubroutine
+	}
+}

@@ -1,3 +1,8 @@
+-      FILE BLOCK
+2:1      LATER  entry  external
+41:1     SECOND  entry  external
+43:9     OUTER  (broken)
+30:14    SYSPRINT  file  external  contextual
 2:1    PROCEDURE LATER OPTIONS(MAIN) frame 24
 3:13     F  (broken)
 3:22     D  (broken)
@@ -13,16 +18,21 @@
 7:30     C  CHARACTER(5)  at -21
 7:41     B  CHARACTER(1)  at -22
 9:1      L  label
+2:13     X  parameter  implicit
+15:9     MOD  built-in  contextual
 17:5     J = (7:BIN(5) / J):BIN(31)
+30:5     PUT LIST(J)
 31:13    J = 1:BIN(5)
 32:5     RETURN
+37:5     BEGIN frame 0
+38:9       J = 1:BIN(5)
+39:5     END
 40:1   END LATER
+41:1   PROCEDURE SECOND OPTIONS(MAIN) frame 0
+42:1   END SECOND
 --- messages
 31:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
-2:1 NOTIMPL a procedure with parameters is not implemented yet
-2:1 NOTIMPL the RETURNS option is not implemented yet
-2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
-2:58 NOTIMPL the PROCEDURE option RECURSIVE is not implemented yet
+43:9 NOTIMPL a STATIC variable declared outside every procedure is not implemented yet
 3:15 NOTIMPL the FLOAT attribute is not implemented yet
 3:30 NOTIMPL the DECIMAL attribute is not implemented yet
 3:53 NOTIMPL the VARYING attribute is not implemented yet
@@ -32,9 +42,14 @@
 5:31 NOTIMPL a scale factor is not implemented yet
 5:45 NOTIMPL CHARACTER(*) is not implemented yet
 5:58 NOTIMPL a CHARACTER length that isn't an integer constant is not implemented yet
+2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 6:29 NOTIMPL an INITIAL iteration factor is not implemented yet
 6:52 NOTIMPL an INITIAL value that isn't a constant is not implemented yet
 6:71 NOTIMPL converting FIXED DECIMAL(1) to CHARACTER(4) is not implemented yet
+2:1 NOTIMPL a procedure with parameters is not implemented yet
+2:1 NOTIMPL the RETURNS option is not implemented yet
+2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
+2:58 NOTIMPL the PROCEDURE option RECURSIVE is not implemented yet
 8:5 NOTIMPL the GOTO statement is not implemented yet
 9:11 NOTIMPL the ** operator is not implemented yet
 10:11 NOTIMPL the || operator is not implemented yet
@@ -43,7 +58,7 @@
 13:9 NOTIMPL a fixed-point constant with a fraction, as 3.14 is not implemented yet
 13:16 NOTIMPL a floating-point constant is not implemented yet
 14:19 NOTIMPL a bit-string constant is not implemented yet
-15:9 NOTIMPL a reference with arguments, MOD(...) is not implemented yet
+15:9 NOTIMPL the built-in function MOD is not implemented yet
 16:11 NOTIMPL dividing one decimal constant by another (a scaled result) is not implemented yet
 18:8 NOTIMPL IF's test of a FIXED BINARY(31) value is not implemented yet
 19:10 NOTIMPL comparing a FIXED BINARY(31) value with a CHARACTER(5) one is not implemented yet
@@ -57,12 +72,10 @@
 27:9 NOTIMPL PUT's EDIT option is not implemented yet
 28:14 NOTIMPL SKIP(0) is not implemented yet
 29:14 NOTIMPL SKIP with a count that isn't an integer constant is not implemented yet
-30:9 NOTIMPL PUT's FILE option is not implemented yet
 32:13 NOTIMPL RETURN with a value is not implemented yet
 33:9 NOTIMPL prefix - of a CHARACTER(5) value is not implemented yet
 34:9 NOTIMPL prefix ^ of a FIXED BINARY(31) value is not implemented yet
-35:9 NOTIMPL a reference to the procedure LATER is not implemented yet
+35:9 NOTIMPL using an entry, LATER, as a value is not implemented yet
 36:9 NOTIMPL using the label L as a value is not implemented yet
 37:5 NOTIMPL a BEGIN block is not implemented yet
 41:1 NOTIMPL a second external procedure in one compilation is not implemented yet
-43:1 NOTIMPL a declaration outside every procedure is not implemented yet

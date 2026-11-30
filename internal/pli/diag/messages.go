@@ -98,10 +98,30 @@ var messages = map[string]kind{
 	"NOARG":        {Error, "the %s option takes nothing in parentheses"},
 	"ONEARG":       {Error, "the %s option takes one expression in parentheses"},
 	"NOFILE":       {Error, "the %s statement must name its file, with FILE(...)"},
-	"ENTRYPLACE":   {Error, "an ENTRY statement can't stand in a DO group that repeats (13.1.3)"},
+	"ENTRYPLACE":   {Error, "an ENTRY statement can't stand in %s (13.1.1.1)"},
 	"FORMATLABEL":  {Error, "a FORMAT statement must have a label (17.1.3)"},
 	"BADSKIP":      {Error, "the count of SKIP(%s) must be from 1 to 32767"},
 	"STARVALUE":    {Error, "* stands only as an argument or a bound, not as a value"},
+
+	// Blocks and scope (sema's scope.go, PHASE-121's A.4).
+	"ENTRYDECL":     {Error, "%s is the name of the procedure at line %d, and can't also be declared in the block holding it (13.1.8.1)"},
+	"EXTDIFFER":     {Error, "the EXTERNAL name %s is %s at line %d, and can't be %s here (9.4)"},
+	"PARAMIMPLICIT": {Warning, "the parameter %s is never declared, and is FIXED BINARY(31)"},
+	"NOTPARAM":      {Error, "the parameter %s is declared as %s"},
+	"BADLABELSUB":   {Error, "a label's subscript must be an integer constant (14.6.1)"},
+	"LABELSUB":      {Error, "the label of %s statement can't have a subscript (14.6.1)"},
+	"DUPLABELELEM":  {Error, "the label %s(%d) is already used"},
+	"OUTSIDEAUTO":   {Error, "%s is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)"},
+	"FILEUNDECL":    {Error, "the file %s is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)"},
+	"NOTFILE":       {Error, "%s is %s, not a file"},
+	"UNDECLCALL":    {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
+	"UNDECLAPPLY":   {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},
+	"NOTENTRY":      {Error, "%s is %s, not an entry, and can't be called"},
+	"NOTARRAY":      {Error, "%s is a scalar variable, which takes no subscripts"},
+	"NOTBUILTIN":    {Error, "%s is no built-in function or subroutine of VAX-11 PL/I"},
+	"BUILTINCALL":   {Error, "%s is a built-in subroutine, invoked only by CALL"},
+	"BUILTINFUNC":   {Error, "%s is a built-in function, not a subroutine, and can't be called"},
+	"NOPOINTER":     {Error, "%s, the pointer a BASED variable is located by, is never declared: declare it POINTER"},
 
 	// The attribute sets' messages (sema's attrs.go, PHASE-121's A.5).
 	// ATTRTWICE and ATTRCONFLICT are a field of the set filled twice, by

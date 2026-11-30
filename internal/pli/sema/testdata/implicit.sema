@@ -1,3 +1,5 @@
+-      FILE BLOCK
+2:1      IMPL  entry  external
 2:1    PROCEDURE IMPL OPTIONS(MAIN) frame 20
 3:13     D  FIXED BINARY(31)  at -4  defaulted
 4:13     C  CHARACTER(3)  at -19

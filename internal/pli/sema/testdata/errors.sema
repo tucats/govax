@@ -1,3 +1,5 @@
+-      FILE BLOCK
+2:1      ERRS  entry  external
 2:1    PROCEDURE ERRS OPTIONS(MAIN) frame 12
 3:13     A  FIXED BINARY(15)  at -2
 4:14     P  CHARACTER(4)  at -8

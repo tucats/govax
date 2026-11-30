@@ -4,7 +4,7 @@
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.10 ("The review", after it). Subtask 2, the
 parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
-Subtask 4 is next. Needs Phase 120. Part of the PL/I
+Subtask 4, blocks and scope, done 2026-11-30. Subtask 5 is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -107,16 +107,19 @@ Revised by the survey (A.10, question 9) and accepted at its review.
    left out for good read and reported; golden dumps.
 3. **Attribute sets and factored declarations** (done 2026-11-30): A.5's struct, every
    attribute merged, repetitions reported.
-4. **Blocks and scope** (A.4): nested blocks, the file block and
+4. **Blocks and scope** (done 2026-11-30; A.4): nested blocks, the file block and
    declarations outside procedures, INTERNAL/EXTERNAL and the
    compilation-wide external table, the 1983 manual's contextual
-   declarations only, implicit declarations, qualified member names.
-5. **Attribute completion and conflicts** (A.5, Table 8-1).
+   declarations only, implicit declarations; qualified member names
+   moved to subtask 7, which makes the structures they name.
+5. **Attribute completion and conflicts** (A.5, Table 8-1), and EXTERNAL
+   declarations' agreement in full (from subtask 4).
 6. **Arrays** (A.6): bounds of every kind, `*` bounds for parameters,
    strides and virtual origins, element addresses compiled; run-time
    extents marked for Phase 125.
 7. **Structures** (A.7): levels, LIKE, UNION, packed member layout,
-   members and whole aggregates compiled.
+   qualified member names (from subtask 4), members and whole aggregates
+   compiled.
 8. **INITIAL and `%REPLACE`**: values folded, AUTOMATIC INITIAL of arrays
    and members as entry code; `%REPLACE` in the new `internal/pli/prep`.
 9. **Storage of every class** (A.8): psects, STATIC data in the `.MAR`
@@ -912,3 +915,52 @@ questions:
   (`sema/attrs_test.go`) holds the sets and messages of every word,
   factoring, descriptors, and each kind of error. A structure's NOTIMPL
   now stands at its name.
+- **2026-11-30:** Subtask 4, blocks and scope (`sema/scope.go`). Sema
+  builds the whole tree of blocks before any statement (`buildBlock`): the
+  file block (`Program.File`, `FileBlock`) around the external procedures,
+  each a `Block` with `Kind`, `Parent`, and `Blocks`, around its internal
+  procedures and begin blocks; every block's declarations are read first
+  (`declarations`, over `walkStatements`, which descends into DO, IF's
+  actions, SELECT's arms, ON's unit, and statements the parser couldn't
+  read, but not into nested blocks), then INITIALs and BASED pointers for
+  the whole tree, then each external procedure's statements. A name is
+  found by `Block.Find`, the nearest block outward; one never declared is
+  declared in its external procedure's block (`analyzer.outer`) with
+  IMPLICIT. Internal procedures and begin blocks stay NOTIMPL, but their
+  statements are now analyzed (`nested`), so their names resolve (a begin
+  block's I hides the procedure's) and an ENTRY in a begin block is
+  ENTRYPLACE (13.1.1.1, whose rule the message now cites, with where).
+  Symbols have new classes, `Entry`, `File`, `Builtin`, beside `Variable`
+  and `Label`, their owning `Block`, and `External`, `Contextual`,
+  `Parameter`, and a label array's `Subscripts`. Contextual declarations
+  as the review settled them: labels, label arrays (PART(1):, an integer
+  constant subscript, BADLABELSUB, DUPLABELELEM, LABELSUB on a PROCEDURE or
+  FORMAT statement; the "label array" NOTIMPL is gone), entry constants
+  (a procedure's name and its ENTRY labels in the block around it,
+  EXTERNAL for an external procedure's, `entryConstants`; a DECLARE of an
+  internal procedure's name is ENTRYDECL and gives way to the procedure;
+  `DECLARE P ENTRY` outside the procedures is the external procedure P
+  again), SYSIN and SYSPRINT in a FILE option (`fileOption`; FILEUNDECL,
+  NOTFILE; `PUT FILE(SYSPRINT)` now compiles, the default file named), and
+  built-ins before arguments (`builtins.go`, the 1983 manual's Table 19-1
+  and 19.2's names and Table 16-5's and RESIGNAL's subroutines; declared in
+  the external procedure's block, so a later bare `DATE` is the built-in
+  too, as IBM's rule has it). `DECLARE X BUILTIN` must name a built-in
+  (NOTBUILTIN) and take no other attribute (ATTRCONFLICT). A name called
+  or given arguments without a declaration is an error (UNDECLCALL,
+  UNDECLAPPLY: 13.2), as are calling what isn't an entry (NOTENTRY), a
+  built-in function by CALL (BUILTINFUNC), a built-in subroutine in an
+  expression (BUILTINCALL), and a scalar with subscripts (NOTARRAY); an
+  undeclared BASED pointer is NOPOINTER. Declarations outside every
+  procedure are the file block's: AUTOMATIC there is OUTSIDEAUTO (11.1.4),
+  any other variable NOTIMPL until subtask 9 lays out STATIC storage.
+  The EXTERNAL table (`analyzer.externals`) holds each EXTERNAL name's
+  first declaration (written EXTERNAL, or an entry or file constant without
+  INTERNAL, `isExternal`); a later one of another kind is EXTDIFFER. Their
+  agreement in full needs completed sets: moved to subtask 5. A parameter
+  is entered in its procedure's block (`parameters`); one never declared is
+  FIXED BINARY(31) with PARAMIMPLICIT (11.1.1's default, unconfirmed for
+  parameters), and a parameter that is a label or entry NOTPARAM.
+  Qualified member names wait for the structures of subtask 7. The dump
+  shows the file block, each block nested in its parent, and each name's
+  class and marks; `sema/testdata/scope.pli` holds every rule.

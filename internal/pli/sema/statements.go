@@ -131,7 +131,10 @@ func (a *analyzer) ioStatement(s ast.Stmt) {
 		options = s.Options
 	}
 
-	a.checkOptions(name, s.Base().Pos, options)
+	if a.checkOptions(name, s.Base().Pos, options) {
+		a.fileOption(options)
+	}
+
 	a.notImpl(s.Base().Pos, "the "+name+" statement")
 }
 

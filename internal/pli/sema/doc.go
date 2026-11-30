@@ -11,12 +11,32 @@
 //
 // # Names and declarations
 //
-// A procedure is a block, and a block has a symbol table (Block's
-// Symbols). A DECLARE applies to its whole block wherever it stands
-// (11.2), so sema reads every DECLARE and every statement label first
-// (declarations), then the statements. A name used but never declared is
-// declared where it is first used, as FIXED BINARY(31) AUTOMATIC, with a
-// warning (11.1.1; lookup); so is a name declared with no attributes.
+// A compilation is a tree of blocks (scope.go): the file block, holding
+// what is declared outside every procedure (11.1.4), around the external
+// procedures, each around its internal procedures and begin blocks. Each
+// block has a symbol table (Block's Symbols) and is a scope: a name means
+// the declaration of the nearest block around its use that declares it
+// (Block.Find, 11.2). A DECLARE applies to its whole block wherever it
+// stands, and a statement may call a procedure written after it, so sema
+// builds the whole tree and reads every block's declarations first
+// (buildBlock, declarations), then analyzes the statements. Internal
+// procedures and begin blocks are NOTIMPL (Phase 125's code), but their
+// statements are analyzed, so their names resolve and their mistakes are
+// reported.
+//
+// Some names are declared by where they stand (A.4; the 1983 manual's
+// contextual declarations only): a statement's label is a label constant
+// of its block, and PART(1): makes PART a label array; a procedure's name
+// and its ENTRY statements' labels are entry constants of the block around
+// it, EXTERNAL for an external procedure; SYSIN and SYSPRINT, used where a
+// file is wanted, are file constants of the file block; a built-in's name
+// (builtins.go) used undeclared before arguments is that built-in. Every
+// EXTERNAL name is entered in a table for the compilation, and each later
+// declaration of it must be the same kind of thing. Any other name used but
+// never declared is declared in its external procedure's block, FIXED
+// BINARY(31) AUTOMATIC, with a warning (11.1.1; lookup); so is a name
+// declared with no attributes. A name never declared that is called, or
+// given arguments, is an error: an entry must be declared (13.2).
 //
 // Each declared name gets an attribute set (attrs.go's Attributes): a
 // struct with a field for each group of Table 7-3's attributes (the data

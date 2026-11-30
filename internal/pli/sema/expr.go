@@ -26,12 +26,11 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 	case *ast.Infix:
 		return a.infix(e)
 	case *ast.Apply:
-		what := "a reference with arguments"
-		if fn, ok := e.Fn.(*ast.Name); ok {
-			what += ", " + fn.Name + "(...)"
+		if a.constant {
+			a.notImpl(e.Position(), "an INITIAL value that isn't a constant")
+		} else {
+			a.apply(e)
 		}
-
-		a.notImpl(e.Position(), what)
 	case *ast.Qualified:
 		a.notImpl(e.Position(), "a structure member reference")
 	case *ast.Locate:
@@ -62,6 +61,18 @@ func (a *analyzer) name(e *ast.Name) Expr {
 		return &broken{pos: e.Pos}
 	case sym.Class == Label:
 		a.notImpl(e.Pos, "using the label "+e.Name+" as a value")
+
+		return &broken{pos: e.Pos}
+	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
+		a.report("BUILTINCALL", e.Pos, e.Name)
+
+		return &broken{pos: e.Pos}
+	case sym.Class == Builtin:
+		a.notImpl(e.Pos, "the built-in function "+e.Name)
+
+		return &broken{pos: e.Pos}
+	case sym.Class != Variable:
+		a.notImpl(e.Pos, "using "+sym.describe()+", "+e.Name+", as a value")
 
 		return &broken{pos: e.Pos}
 	}

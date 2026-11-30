@@ -1,0 +1,562 @@
+package sema
+
+import (
+	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/lex"
+	"github.com/tucats/govax/internal/pli/source"
+)
+
+// Blocks and scope (PHASE-121's A.4).
+//
+// A compilation is a tree of blocks: the file block, holding what is
+// declared outside every procedure, around the external procedures, each
+// around its internal procedures and begin blocks. Every block is a scope.
+// Sema builds the whole tree, and reads every block's declarations, before
+// it looks at any statement (buildBlock), since a declaration applies to its
+// whole block wherever it stands (11.2), and a statement may name a
+// procedure written after it. Then a name is the declaration of the nearest
+// block around its use that declares it (Block.Find).
+//
+// Some names are declared by where they stand rather than by a DECLARE
+// (the 1983 manual's contextual declarations, A.4; "The review", question
+// 3): a statement's label is a label constant of its block, PART(1): makes
+// PART a label array; a procedure's name, and each of its ENTRY statements'
+// labels, is an entry constant of the block around the procedure (the file
+// block for an external one, 13.1.1.1); SYSIN and SYSPRINT, used where a
+// file is wanted, are file constants of the file block (16.1.1); and a
+// built-in's name, used undeclared before an argument list, is that
+// built-in (13.1.5). Any other name used undeclared is FIXED BINARY(31)
+// AUTOMATIC with a warning (11.1.1), declared in its external procedure's
+// block; an undeclared name called, or given arguments, is an error, since
+// an entry must be declared (13.2).
+
+// newBlock makes a block inside parent (nil for the file block).
+func (a *analyzer) newBlock(kind BlockKind, name string, pos source.Pos, parent *Block) *Block {
+	b := &Block{Kind: kind, Name: name, Pos: pos, Parent: parent, names: map[string]*Symbol{}}
+	if parent != nil {
+		parent.Blocks = append(parent.Blocks, b)
+	}
+
+	return b
+}
+
+// buildBlock makes the block for a procedure or begin block written inside
+// parent, and reads its declarations and those of the blocks in it. The
+// block's own name is its parent's business (entryConstants, label).
+func (a *analyzer) buildBlock(src *ast.Block, parent *Block) *Block {
+	kind := ProcedureBlock
+	if src.Kind == ast.Begin {
+		kind = BeginBlock
+	}
+
+	block := a.newBlock(kind, src.Label, src.Pos, parent)
+	a.blocks[src] = block
+
+	if src.End != nil {
+		block.EndPos = src.End.Pos
+	}
+
+	outer := a.block
+	a.block = block
+
+	a.declarations(src.Body)
+
+	if kind == ProcedureBlock {
+		a.parameters(src.Params)
+	}
+
+	a.block = outer
+
+	return block
+}
+
+// entryConstants declares a procedure's entry constants in the block
+// around it: the procedure's name and each of its ENTRY statements' labels
+// (13.1.1.1). Those of an external procedure are EXTERNAL.
+func (a *analyzer) entryConstants(src *ast.Block, in *Block) {
+	external := in.Kind == FileBlock
+
+	a.entryConstant(src.Label, src.LabelPos, in, external)
+
+	walkStatements(src.Body, func(s ast.Stmt) {
+		if e, ok := s.(*ast.Entry); ok && e.Label != "" {
+			a.entryConstant(e.Label, e.LabelPos, in, external)
+		}
+	})
+}
+
+// entryConstant declares one entry constant.
+func (a *analyzer) entryConstant(name string, pos source.Pos, in *Block, external bool) {
+	if name == "" {
+		return
+	}
+
+	sym := &Symbol{Name: name, Class: Entry, Pos: pos, External: external}
+
+	if old := in.names[name]; old != nil {
+		a.clash(old, sym)
+
+		// A DECLARE of the procedure's name gives way to the procedure, so
+		// that its calls aren't reported again.
+		if old.Attributes != nil && old.Class != Entry {
+			a.replace(in, old, sym)
+		}
+
+		return
+	}
+
+	a.declareIn(in, sym)
+	a.external(sym)
+}
+
+// walkStatements calls visit on each statement of a block's body and on
+// those nested in its groups (DO, SELECT, an IF's actions, a statement the
+// parser couldn't read), but not those of the blocks nested in it.
+func walkStatements(stmts []ast.Stmt, visit func(ast.Stmt)) {
+	for _, s := range stmts {
+		visit(s)
+
+		switch s := s.(type) {
+		case *ast.Do:
+			walkStatements(s.Body, visit)
+		case *ast.Bad:
+			walkStatements(s.Body, visit)
+		case *ast.If:
+			walkStatements([]ast.Stmt{s.Then}, visit)
+
+			if s.Else != nil {
+				walkStatements([]ast.Stmt{s.Else}, visit)
+			}
+		case *ast.Select:
+			for _, w := range s.Whens {
+				walkStatements([]ast.Stmt{w.Action}, visit)
+			}
+
+			if s.Otherwise != nil {
+				walkStatements([]ast.Stmt{s.Otherwise.Action}, visit)
+			}
+		case *ast.On:
+			if s.Unit != nil {
+				walkStatements([]ast.Stmt{s.Unit}, visit)
+			}
+		}
+	}
+}
+
+// parameters declares a procedure's parameters in its block: a parameter
+// the block declares is marked one, and one it doesn't is FIXED BINARY(31)
+// with a warning (11.1.1's default, unconfirmed for parameters). A
+// parameter's storage is Phase 125's, so its symbol says nothing to the
+// code (broken).
+func (a *analyzer) parameters(params []*ast.Name) {
+	for _, p := range params {
+		sym := a.block.names[p.Name]
+
+		switch {
+		case sym == nil:
+			sym = &Symbol{Name: p.Name, Class: Variable, Pos: p.Pos, Type: Binary(MaxBinary), Implicit: true}
+			a.declare(sym)
+			a.report("PARAMIMPLICIT", p.Pos, p.Name)
+		case sym.Class != Variable:
+			a.report("NOTPARAM", p.Pos, p.Name, sym.describe())
+
+			continue
+		}
+
+		sym.Parameter = true
+		sym.broken = true
+	}
+}
+
+// declareIn adds a symbol to a block.
+func (a *analyzer) declareIn(in *Block, sym *Symbol) {
+	sym.Block = in
+	in.names[sym.Name] = sym
+	in.Symbols = append(in.Symbols, sym)
+}
+
+// replace puts sym in old's place in a block.
+func (a *analyzer) replace(in *Block, old, sym *Symbol) {
+	old.broken = true
+	sym.Block = in
+	in.names[sym.Name] = sym
+
+	for i, s := range in.Symbols {
+		if s == old {
+			in.Symbols[i] = sym
+		}
+	}
+
+	a.external(sym)
+}
+
+// declare adds a symbol to the block being read.
+func (a *analyzer) declare(sym *Symbol) {
+	a.declareIn(a.block, sym)
+}
+
+// clash reports a second declaration of a name in one block (11.2): two
+// labels, a label and a variable, or a DECLARE of an internal procedure's
+// name in the block containing it (13.1.8.1). A DECLARE of an external
+// procedure's name outside every procedure, as an entry, is that entry
+// declared again, and no clash.
+func (a *analyzer) clash(old, sym *Symbol) {
+	procedure := func(s *Symbol) bool { return s.Class == Entry && s.Attributes == nil }
+
+	switch {
+	case old.Class == Entry && sym.Class == Entry && sym.Attributes != nil && old.Block.Kind == FileBlock:
+		return
+	case procedure(old) && sym.Attributes != nil:
+		a.report("ENTRYDECL", sym.Pos, sym.Name, old.Pos.Line.Number)
+	case procedure(sym) && old.Attributes != nil:
+		a.report("ENTRYDECL", old.Pos, sym.Name, sym.Pos.Line.Number)
+	case old.Class == Label || sym.Class == Label:
+		a.report("DUPLABEL", sym.Pos, sym.Name, old.Pos.Line.Number)
+	default:
+		a.report("DUPDECL", sym.Pos, sym.Name, old.Pos.Line.Number)
+	}
+}
+
+// external enters an EXTERNAL name in the compilation's table (A.4): the
+// first declaration of the name is kept, and each later one must declare
+// the same kind of thing. Whether their attributes agree in full needs
+// completed attribute sets (A.5): subtask 5's.
+func (a *analyzer) external(sym *Symbol) {
+	if !sym.External {
+		return
+	}
+
+	first := a.externals[sym.Name]
+	if first == nil {
+		a.externals[sym.Name] = sym
+
+		return
+	}
+
+	if first.Class != sym.Class {
+		a.report("EXTDIFFER", sym.Pos, sym.Name, first.describe(), first.Pos.Line.Number, sym.describe())
+	}
+}
+
+// label declares a statement's label in the block being read: a label
+// constant (7.2.1), or an element of a label array constant (14.6.1). An
+// ENTRY statement's label is an entry constant, declared with its
+// procedure's (entryConstants), and a block's label is its parent's
+// (blockName).
+func (a *analyzer) label(s ast.Stmt) {
+	base := s.Base()
+
+	switch s.(type) {
+	case *ast.Entry, *ast.BlockStmt:
+		return
+	}
+
+	if base.Label == "" {
+		return
+	}
+
+	old := a.block.names[base.Label]
+
+	if base.LabelSubscript != nil {
+		if _, isFormat := s.(*ast.Format); isFormat {
+			a.report("LABELSUB", base.LabelPos, "a FORMAT")
+
+			return
+		}
+
+		a.labelElement(base, old)
+
+		return
+	}
+
+	sym := &Symbol{Name: base.Label, Class: Label, Pos: base.LabelPos}
+
+	if old != nil {
+		a.clash(old, sym)
+
+		return
+	}
+
+	a.declare(sym)
+}
+
+// labelElement declares PART(n): as an element of the label array PART,
+// its bounds those written (14.6.1). The subscript is an integer constant,
+// perhaps signed.
+func (a *analyzer) labelElement(base *ast.StmtBase, old *Symbol) {
+	n, ok := labelSubscript(base.LabelSubscript)
+	if !ok {
+		a.report("BADLABELSUB", base.LabelSubscript.Position())
+
+		return
+	}
+
+	if old == nil {
+		a.declare(&Symbol{Name: base.Label, Class: Label, Pos: base.LabelPos, Subscripts: []int64{n}})
+
+		return
+	}
+
+	if old.Class != Label || old.Subscripts == nil {
+		a.clash(old, &Symbol{Name: base.Label, Class: Label, Pos: base.LabelPos})
+
+		return
+	}
+
+	for _, m := range old.Subscripts {
+		if m == n {
+			a.report("DUPLABELELEM", base.LabelPos, base.Label, n)
+
+			return
+		}
+	}
+
+	old.Subscripts = append(old.Subscripts, n)
+}
+
+// labelSubscript is a label's subscript, an integer constant (14.6.1; a
+// %REPLACE name is one by the time sema sees it).
+func labelSubscript(e ast.Expr) (int64, bool) {
+	n, ok := e.(*ast.Number)
+	if !ok || n.Token.Kind != lex.Number {
+		return 0, false
+	}
+
+	v, ok := smallInteger(n.Token.Value, n.Token.Scale)
+
+	return int64(v), ok
+}
+
+// blockName declares the name a nested block gives the block around it: an
+// internal procedure's entry constants, or a begin block's label constant.
+// A PROCEDURE statement's label takes no subscript (14.6.1).
+func (a *analyzer) blockName(s *ast.BlockStmt) {
+	if s.LabelSubscript != nil {
+		if s.Block.Kind == ast.Procedure {
+			a.report("LABELSUB", s.LabelPos, "a PROCEDURE")
+		} else {
+			a.label(&ast.Null{StmtBase: s.StmtBase})
+		}
+
+		return
+	}
+
+	if s.Block.Kind == ast.Procedure {
+		a.entryConstants(s.Block, a.block)
+
+		return
+	}
+
+	a.label(&ast.Null{StmtBase: s.StmtBase})
+}
+
+// find returns the symbol a name means where it is used, or nil if no
+// block around the use declares it.
+func (a *analyzer) find(name string) *Symbol {
+	return a.block.Find(name)
+}
+
+// lookup returns the symbol a name in an expression refers to. A name no
+// block declares is declared now in the external procedure's block, FIXED
+// BINARY(31) AUTOMATIC, with a warning (11.1.1). nil means the name was
+// reported.
+func (a *analyzer) lookup(name *ast.Name) *Symbol {
+	if sym := a.find(name.Name); sym != nil {
+		return sym
+	}
+
+	sym := &Symbol{Name: name.Name, Class: Variable, Pos: name.Pos, Type: Binary(MaxBinary), Implicit: true}
+	a.declareIn(a.outer, sym)
+	a.report("IMPLICIT", name.Pos, name.Name)
+
+	return sym
+}
+
+// fileOption finds the file a statement's FILE(...) option names, if it has
+// one: a declared file constant or variable, or SYSIN or SYSPRINT, which
+// need no declaration (16.1.1) and become file constants of the file block
+// on first use. It returns nil, true when there is no FILE option, and
+// false when the option was reported.
+func (a *analyzer) fileOption(options []*ast.Option) (*Symbol, bool) {
+	for _, o := range options {
+		if o.Name != "FILE" || o.Arg() == nil {
+			continue
+		}
+
+		name, isName := o.Arg().(*ast.Name)
+		if !isName {
+			a.notImpl(o.Arg().Position(), "a file reference that isn't a name")
+
+			return nil, false
+		}
+
+		sym := a.find(name.Name)
+
+		switch {
+		case sym == nil && (name.Name == "SYSIN" || name.Name == "SYSPRINT"):
+			sym = &Symbol{Name: name.Name, Class: File, Pos: name.Pos, Contextual: true, External: true}
+			a.declareIn(a.file, sym)
+			a.external(sym)
+		case sym == nil:
+			a.report("FILEUNDECL", name.Pos, name.Name)
+
+			return nil, false
+		case sym.broken:
+			return nil, false
+		case sym.Class != File && !isData(sym, FileData):
+			a.report("NOTFILE", name.Pos, name.Name, sym.describe())
+
+			return nil, false
+		}
+
+		return sym, true
+	}
+
+	return nil, true
+}
+
+// isData reports whether a symbol was declared with a data type: a FILE
+// variable, an ENTRY variable.
+func isData(sym *Symbol, data DataType) bool {
+	return sym.Attributes != nil && sym.Attributes.Data == data
+}
+
+// builtin declares a built-in's name, used undeclared, in the external
+// procedure's block, as IBM's contextual declaration puts it, so later uses
+// of the name mean the built-in too.
+func (a *analyzer) builtin(name *ast.Name) *Symbol {
+	sym := &Symbol{Name: name.Name, Class: Builtin, Pos: name.Pos, Contextual: true}
+	a.declareIn(a.outer, sym)
+
+	return sym
+}
+
+// apply judges a reference with arguments, X(...): an array element, a
+// function reference, or a built-in's (13.1.5). None compiles yet: each is
+// reported, as NOTIMPL naming it or as an error. Its arguments aren't
+// looked at.
+func (a *analyzer) apply(e *ast.Apply) {
+	fn, isName := e.Fn.(*ast.Name)
+	if !isName {
+		a.notImpl(e.Position(), "a reference with arguments")
+
+		return
+	}
+
+	sym := a.find(fn.Name)
+
+	if sym == nil {
+		switch builtins[fn.Name] {
+		case builtinFunction:
+			sym = a.builtin(fn)
+		case builtinSubroutine:
+			a.report("BUILTINCALL", fn.Pos, fn.Name)
+
+			return
+		default:
+			a.report("UNDECLAPPLY", fn.Pos, fn.Name)
+
+			return
+		}
+	}
+
+	switch {
+	case sym.broken:
+	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
+		a.report("BUILTINCALL", fn.Pos, fn.Name)
+	case sym.Class == Builtin:
+		a.notImpl(fn.Pos, "the built-in function "+fn.Name)
+	case sym.Class == Entry || isData(sym, EntryData):
+		a.notImpl(e.Position(), "a function reference, "+fn.Name+"(...)")
+	case sym.Class == Variable && (sym.Attributes == nil || sym.Attributes.Dims == nil):
+		a.report("NOTARRAY", fn.Pos, fn.Name)
+	default:
+		a.notImpl(e.Position(), "a reference with arguments, "+fn.Name+"(...)")
+	}
+}
+
+// call judges a CALL statement's entry: a declared entry, constant or
+// variable (13.2 requires the declaration), or a built-in subroutine
+// (16.4, 15.x's RESIGNAL). It reports whether the statement may go on to be
+// reported NOTIMPL, that is, whether it was right.
+func (a *analyzer) call(s *ast.Call) bool {
+	target := s.Target
+	if apply, ok := target.(*ast.Apply); ok {
+		target = apply.Fn
+	}
+
+	name, isName := target.(*ast.Name)
+	if !isName {
+		return true
+	}
+
+	sym := a.find(name.Name)
+
+	if sym == nil {
+		switch builtins[name.Name] {
+		case builtinSubroutine:
+			sym = a.builtin(name)
+		case builtinFunction:
+			a.report("BUILTINFUNC", name.Pos, name.Name)
+
+			return false
+		default:
+			a.report("UNDECLCALL", name.Pos, name.Name)
+
+			return false
+		}
+	}
+
+	switch {
+	case sym.broken:
+		return true
+	case sym.Class == Builtin && builtins[sym.Name] == builtinFunction:
+		a.report("BUILTINFUNC", name.Pos, name.Name)
+
+		return false
+	case sym.Class == Builtin:
+		a.notImpl(name.Pos, "the built-in subroutine "+name.Name)
+
+		return false
+	case sym.Class != Entry && !isData(sym, EntryData):
+		a.report("NOTENTRY", name.Pos, name.Name, sym.describe())
+
+		return false
+	}
+
+	return true
+}
+
+// pendingBased is a BASED variable's pointer, looked up once every
+// declaration has been read, in the variable's block.
+type pendingBased struct {
+	block   *Block
+	locator ast.Expr
+}
+
+// checkLocator checks that BASED's pointer, when it is a plain name, is
+// declared: the 1983 manual makes no declaration of it by its use ("The
+// review", question 3), so an undeclared one would be FIXED BINARY(31), no
+// pointer at all.
+func (a *analyzer) checkLocator(p pendingBased) {
+	name, ok := p.locator.(*ast.Name)
+	if !ok || p.block.Find(name.Name) != nil {
+		return
+	}
+
+	a.report("NOPOINTER", name.Pos, name.Name)
+}
+
+// entryBarred is where an ENTRY statement can't stand, for ENTRYPLACE:
+// in a begin block, an ON-unit, a SELECT group, or a DO group that repeats
+// (13.1.1.1); "" if it may stand here.
+func (a *analyzer) entryBarred() string {
+	switch {
+	case a.inBegin:
+		return "a BEGIN block"
+	case a.loops > 0:
+		return "a DO group that repeats"
+	}
+
+	return ""
+}

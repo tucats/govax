@@ -1,3 +1,5 @@
+-      FILE BLOCK
+2:1      TYPES  entry  external
 2:1    PROCEDURE TYPES OPTIONS(MAIN) frame 24
 3:13     B3  FIXED BINARY(3)  at -11
 3:24     B7  FIXED BINARY(7)  at -12

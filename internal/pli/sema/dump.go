@@ -22,8 +22,16 @@ import (
 func Dump(p *Program) string {
 	d := &dumper{}
 
+	if p.File != nil && len(p.File.Symbols) > 0 {
+		d.line(source.Pos{}, 0, "FILE BLOCK")
+
+		for _, sym := range p.File.Symbols {
+			d.line(sym.Pos, 1, symbol(sym))
+		}
+	}
+
 	for _, b := range p.Procedures {
-		d.block(b)
+		d.block(b, 0)
 	}
 
 	return d.out.String()
@@ -46,41 +54,65 @@ func (d *dumper) line(pos source.Pos, depth int, text string) {
 	d.out.WriteString(strings.TrimRight(line, " ") + "\n")
 }
 
-// block writes a procedure: its heading, its symbols, its statements.
-func (d *dumper) block(b *Block) {
+// block writes a block at a depth: its heading, its symbols, its
+// statements, the blocks nested in it, and its END.
+func (d *dumper) block(b *Block, depth int) {
 	heading := "PROCEDURE " + b.Name
+	if b.Kind == BeginBlock {
+		heading = strings.TrimSpace("BEGIN " + b.Name)
+	}
+
 	if b.Main {
 		heading += " OPTIONS(MAIN)"
 	}
 
-	d.line(b.Pos, 0, fmt.Sprintf("%s frame %d", heading, b.FrameSize))
+	d.line(b.Pos, depth, fmt.Sprintf("%s frame %d", heading, b.FrameSize))
 
 	for _, sym := range b.Symbols {
-		d.line(sym.Pos, 1, symbol(sym))
+		d.line(sym.Pos, depth+1, symbol(sym))
 	}
 
-	d.body(b.Body, 1)
-	d.line(b.EndPos, 0, "END "+b.Name)
+	d.body(b.Body, depth+1)
+
+	for _, inner := range b.Blocks {
+		d.block(inner, depth+1)
+	}
+
+	d.line(b.EndPos, depth, strings.TrimSpace("END "+b.Name))
 }
 
 // symbol is a symbol's line.
 func symbol(sym *Symbol) string {
-	if sym.Class == Label {
-		return sym.Name + "  label"
-	}
+	var text string
 
-	if sym.broken {
+	switch {
+	case sym.Class == Label && sym.Subscripts != nil:
+		subs := make([]string, len(sym.Subscripts))
+		for i, n := range sym.Subscripts {
+			subs[i] = fmt.Sprint(n)
+		}
+
+		text = sym.Name + "  label array (" + strings.Join(subs, ", ") + ")"
+	case sym.Class != Variable:
+		text = sym.Name + "  " + strings.TrimPrefix(strings.TrimPrefix(sym.describe(), "an "), "a ")
+	case sym.Parameter:
+		text = sym.Name + "  parameter"
+	case sym.broken:
 		return sym.Name + "  (broken)"
+	default:
+		text = fmt.Sprintf("%s  %s  at %d", sym.Name, sym.Type, sym.Offset)
 	}
 
-	text := fmt.Sprintf("%s  %s  at %d", sym.Name, sym.Type, sym.Offset)
-
-	if sym.Implicit {
-		text += "  implicit"
-	}
-
-	if sym.Defaulted {
-		text += "  defaulted"
+	for _, mark := range []struct {
+		set  bool
+		text string
+	}{
+		{sym.External, "external"}, {sym.Contextual, "contextual"},
+		{sym.Implicit, "implicit"}, {sym.Defaulted, "defaulted"},
+	} {
+		if mark.set {
+			text += "  " + mark.text
+		}
 	}
 
 	if sym.Initial != nil {
