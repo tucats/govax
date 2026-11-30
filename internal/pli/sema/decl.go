@@ -31,7 +31,7 @@ func (a *analyzer) declarations(stmts []ast.Stmt) {
 			switch s := s.(type) {
 			case *ast.Declare:
 				for _, item := range s.Items {
-					a.declItem(item, nil, &initials)
+					a.declItem(item, &initials)
 				}
 			case *ast.Do:
 				walk(s.Body)
@@ -48,28 +48,74 @@ func (a *analyzer) declarations(stmts []ast.Stmt) {
 	}
 }
 
-// declItem reads one declaration. A factored list's attributes (11.1.3)
-// apply to each declaration inside it, after that declaration's own: so in
-// DECLARE (A, B CHARACTER(10)) CHARACTER(4); B has CHARACTER twice.
-func (a *analyzer) declItem(item *ast.DeclItem, outer []*ast.Attr, initials *[]pendingInitial) {
-	if item.Level != 0 {
-		a.notImpl(item.Pos, "a structure")
+// declared is one name's declaration once its factored lists are
+// expanded (11.1.3): its level, its bounds, and its words, each in the
+// order they apply, the name's own first and each list's around it after.
+type declared struct {
+	name  *ast.Name
+	level int
+	dims  []dimsAt
+	attrs []*ast.Attr
+}
 
-		return
+// expand turns a declaration into one per name, giving each name of a
+// factored list the attributes, bounds, and level written outside it:
+// DECLARE (A, B CHARACTER(10)) CHARACTER(4); is A CHARACTER(4) and B
+// CHARACTER(10) CHARACTER(4), which is CHARACTER twice. The parser keeps
+// the lists as written, so its dump shows them; sema reads one name at a
+// time. A level inside a factored list and another outside it are
+// structures' (subtask 7), so the inner one simply wins here.
+func expand(item *ast.DeclItem, outer declared) []declared {
+	here := declared{level: item.Level, attrs: slices.Concat(item.Attrs, outer.attrs)}
+	if here.level == 0 {
+		here.level = outer.level
 	}
 
-	attrs := slices.Concat(item.Attrs, outer)
-
-	if item.Name == nil {
-		for _, inner := range item.Factored {
-			a.declItem(inner, attrs, initials)
+	if item.Dims != nil {
+		pos := item.Pos
+		if item.Name != nil {
+			pos = item.Name.Pos
 		}
 
+		here.dims = append(here.dims, dimsAt{pos, item.Dims})
+	}
+
+	here.dims = append(here.dims, outer.dims...)
+
+	if item.Name != nil {
+		here.name = item.Name
+
+		return []declared{here}
+	}
+
+	var out []declared
+	for _, inner := range item.Factored {
+		out = append(out, expand(inner, here)...)
+	}
+
+	return out
+}
+
+// declItem reads one declaration, a name or a factored list of them, into
+// an attribute set per name.
+func (a *analyzer) declItem(item *ast.DeclItem, initials *[]pendingInitial) {
+	for _, d := range expand(item, declared{}) {
+		a.declName(d, initials)
+	}
+}
+
+// declName declares one name with its attribute set.
+func (a *analyzer) declName(d declared, initials *[]pendingInitial) {
+	name := d.name
+	set := a.mergeAttributes(name.Name, name.Pos, d.level, d.dims, d.attrs)
+
+	if d.level != 0 {
+		a.notImpl(name.Pos, "a structure")
+
 		return
 	}
 
-	name := item.Name
-	sym := &Symbol{Name: name.Name, Class: Variable, Pos: name.Pos}
+	sym := &Symbol{Name: name.Name, Class: Variable, Pos: name.Pos, Attributes: set}
 
 	if old := a.block.names[name.Name]; old != nil {
 		a.report("DUPDECL", name.Pos, name.Name, old.Pos.Line.Number)
@@ -79,72 +125,36 @@ func (a *analyzer) declItem(item *ast.DeclItem, outer []*ast.Attr, initials *[]p
 
 	a.declare(sym)
 
-	if item.Dims != nil {
+	if set.Dims != nil && !set.Broken {
 		a.notImpl(name.Pos, "an array")
 
 		sym.broken = true
 	}
 
-	initial := a.attributes(sym, attrs)
-	if initial != nil && !sym.broken {
+	a.attributes(sym, set)
+
+	if initial := set.word(fieldInitial); initial != nil && !sym.broken {
 		*initials = append(*initials, pendingInitial{sym, initial})
 	}
 }
 
-// typeWords are the attributes that make up the subset's types, each with
-// the one name messages use for it.
-var typeWords = map[string]string{
-	"FIXED": "FIXED", "BINARY": "BINARY", "BIN": "BINARY",
-	"CHARACTER": "CHARACTER", "CHAR": "CHARACTER",
-	"AUTOMATIC": "AUTOMATIC", "AUTO": "AUTOMATIC",
-	"INITIAL": "INITIAL", "INIT": "INITIAL",
+// subsetWords are the attributes the subset compiles (Phase 120's A.2).
+var subsetWords = map[string]bool{
+	"FIXED": true, "BINARY": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
 }
 
-// attributes completes a variable's attributes (A.2): FIXED and BINARY in
-// either order or alone, with a precision on either; CHARACTER with its
-// length; AUTOMATIC, the default; and INITIAL, returned to be read later.
-// Anything else is NOTIMPL, and a contradiction or a repetition an error;
-// either leaves the variable broken.
-func (a *analyzer) attributes(sym *Symbol, attrs []*ast.Attr) *ast.Attr {
-	seen := map[string]*ast.Attr{}
-
-	var precision *ast.Attr
-
-	for _, attr := range attrs {
-		word, known := typeWords[attr.Name]
-		if !known {
-			a.notImpl(attr.Pos, "the "+attr.Name+" attribute")
-
-			sym.broken = true
-
-			continue
-		}
-
-		if seen[word] != nil {
-			a.report("DUPATTR", attr.Pos, sym.Name, word)
-
-			sym.broken = true
-
-			continue
-		}
-
-		seen[word] = attr
-
-		if (word == "FIXED" || word == "BINARY") && attr.Parens {
-			if precision != nil {
-				a.report("DUPATTR", attr.Pos, sym.Name, "a precision")
-
-				sym.broken = true
-			}
-
-			precision = attr
-		}
-	}
-
-	if seen["CHARACTER"] != nil {
-		for _, arithmetic := range []string{"FIXED", "BINARY"} {
-			if other := seen[arithmetic]; other != nil {
-				a.report("CONFLICT", other.Pos, sym.Name, "CHARACTER", arithmetic)
+// attributes gives a variable the subset's type from its attribute set:
+// FIXED BINARY, FIXED, or BINARY, with a precision on any; CHARACTER with
+// its length; AUTOMATIC, the default; and INITIAL, read later. Any other
+// word is NOTIMPL. A set reported wrong, or with a word the subset lacks,
+// leaves the variable broken.
+func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
+	if set.Broken {
+		sym.broken = true
+	} else {
+		for _, attr := range set.given {
+			if name := canonical(attr.Name); !subsetWords[name] {
+				a.notImpl(attr.Pos, "the "+name+" attribute")
 
 				sym.broken = true
 			}
@@ -154,30 +164,28 @@ func (a *analyzer) attributes(sym *Symbol, attrs []*ast.Attr) *ast.Attr {
 	switch {
 	case sym.broken:
 		sym.Type = invalid
-	case seen["CHARACTER"] != nil:
-		sym.Type = Char(a.length(sym, seen["CHARACTER"]))
-	case len(attrs) == 0:
+	case set.Data == CharacterData:
+		sym.Type = Char(a.length(sym, set.word(fieldData), set.Extent))
+	case len(set.given) == 0:
 		a.report("DEFAULTED", sym.Pos, sym.Name)
 
 		sym.Defaulted = true
 		sym.Type = Binary(MaxBinary)
 	default:
-		sym.Type = Binary(a.precision(sym, precision))
+		sym.Type = Binary(a.precision(sym, set.word(fieldPrecision), set.Precision))
 	}
-
-	return seen["INITIAL"]
 }
 
 // length is a CHARACTER attribute's length: 1 if none is given, else an
 // integer constant from 0 to 32767 (8.3). A length that is an expression is
 // an AUTOMATIC variable's extent, and * a parameter's: both later phases'.
-func (a *analyzer) length(sym *Symbol, attr *ast.Attr) int {
-	if !attr.Parens {
+func (a *analyzer) length(sym *Symbol, attr *ast.Attr, extent ast.Expr) int {
+	if extent == nil {
 		return 1
 	}
 
-	if len(attr.Args) == 1 {
-		switch arg := attr.Args[0].(type) {
+	{
+		switch arg := extent.(type) {
 		case *ast.Star:
 			a.notImpl(arg.Pos, "CHARACTER(*)")
 
@@ -211,12 +219,11 @@ func (a *analyzer) length(sym *Symbol, attr *ast.Attr) int {
 // precision is a FIXED BINARY variable's precision: 31 if none is given
 // (Table 8-1), else (p) or (p,0), p from 1 to 31. A scale factor other than
 // 0 is a scaled binary number (Phase 123's).
-func (a *analyzer) precision(sym *Symbol, attr *ast.Attr) int {
+func (a *analyzer) precision(sym *Symbol, attr *ast.Attr, args []ast.Expr) int {
 	if attr == nil {
 		return MaxBinary
 	}
 
-	args := attr.Args
 	if len(args) == 2 {
 		if q, ok := args[1].(*ast.Number); ok {
 			if n, ok := smallInteger(q.Token.Value, q.Token.Scale); ok && n == 0 {

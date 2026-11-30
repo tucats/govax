@@ -627,3 +627,22 @@ func Expression(e Expr) string {
 
 	return fmt.Sprintf("<%T>", e)
 }
+
+// BoundsText is an array's bounds as the dump writes them, in
+// parentheses: (10), (0:9, *). Sema's attribute sets print with it.
+func BoundsText(dims []*Bound) string { return bounds(dims) }
+
+// OptionsText is a list of options as the dump writes them, comma
+// separated: APPEND, FILE_SIZE(10).
+func OptionsText(list []*Option) string { return options(list, ", ") }
+
+// InitialText is an INITIAL list's items as the dump writes them, comma
+// separated: (3) 0, *, 'A'.
+func InitialText(items []*InitItem) string {
+	parts := make([]string, len(items))
+	for i, item := range items {
+		parts[i] = initItem(item)
+	}
+
+	return strings.Join(parts, ", ")
+}

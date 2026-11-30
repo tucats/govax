@@ -71,6 +71,10 @@ type Symbol struct {
 	// label, or its first use if it was never declared.
 	Pos source.Pos
 
+	// Attributes is the attribute set declared for the name (nil for a
+	// label, or a name never declared).
+	Attributes *Attributes
+
 	// Type is a variable's type.
 	Type Type
 

@@ -18,12 +18,23 @@
 // declared where it is first used, as FIXED BINARY(31) AUTOMATIC, with a
 // warning (11.1.1; lookup); so is a name declared with no attributes.
 //
-// A declaration's attributes are completed by the rules of Table 8-1:
-// FIXED alone or BINARY alone means FIXED BINARY, a missing precision is
-// 31, CHARACTER alone is CHARACTER(1), and AUTOMATIC is the default. A
-// factored declaration, DECLARE (A, B) FIXED;, gives each name inside the
-// parentheses the attributes outside them too (declItem). Two attributes
-// that contradict each other, or one given twice, are errors; any attribute
+// Each declared name gets an attribute set (attrs.go's Attributes): a
+// struct with a field for each group of Table 7-3's attributes (the data
+// type, the storage class, the scope, a file's description, ...), filled
+// in from the words written, in any order and any spelling (CHAR is
+// CHARACTER), by one table, attributeWords, a row per attribute. A word
+// for a field already filled is a repetition (FIXED FIXED, ATTRTWICE) or a
+// conflict (FIXED FLOAT, ATTRCONFLICT), reported at the second word; a
+// word Table 7-3 lacks is NOTATTR, and one followed by what it doesn't take
+// ATTRFORM. A factored declaration, DECLARE (A, B FIXED) BINARY;, is
+// expanded into one declaration per name (expand), each name's own words
+// first and the list's after (11.1.3). ENTRY's and RETURNS' descriptors
+// are sets of their own. The set records what was written and nothing
+// more: completing it by Table 8-1 comes after.
+//
+// The subset's variables take their Type from the set: FIXED alone or
+// BINARY alone means FIXED BINARY, a missing precision is 31, CHARACTER
+// alone is CHARACTER(1), and AUTOMATIC is the default. Any attribute
 // outside the subset is NOTIMPL, naming it.
 //
 // # Types and the derived precision

@@ -3,7 +3,8 @@
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.10 ("The review", after it). Subtask 2, the
-parser, done 2026-11-30. Subtask 3 is next. Needs Phase 120. Part of the PL/I
+parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
+Subtask 4 is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -104,7 +105,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
    gone), A.3's parameter and returns descriptors, nested PROCEDURE and
    BEGIN blocks as `Block`s, format lists, label subscripts, and the forms
    left out for good read and reported; golden dumps.
-3. **Attribute sets and factored declarations**: A.5's struct, every
+3. **Attribute sets and factored declarations** (done 2026-11-30): A.5's struct, every
    attribute merged, repetitions reported.
 4. **Blocks and scope** (A.4): nested blocks, the file block and
    declarations outside procedures, INTERNAL/EXTERNAL and the
@@ -874,3 +875,40 @@ questions:
   gives BADACTION "an IF". Goldens: `parse/testdata`'s `statements.pli`
   (every statement form, replacing `pending.pli`), `leftout.pli`,
   `errors2.pli`; `sema/testdata/statements.pli`.
+- **2026-11-30:** Subtask 3, attribute sets and factored declarations.
+  `sema/attrs.go`'s `Attributes` is A.5's struct: a level and bounds; the
+  data type (`DataType`, with an arithmetic one's `Scale`, `Base`, and
+  `Precision` as written), its extent, VARYING, ALIGNED, the picture,
+  OFFSET's area, ENTRY's parameter descriptors and RETURNS' descriptor
+  (each an `Attributes` of its own), OPTIONS; a file's `Direction`,
+  `Transmission`, `Access`, PRINT, KEYED, and ENVIRONMENT; the `Storage`
+  class with BASED's locator, DEFINED's base, and POSITION; the `Scope`
+  and `Global` (GLOBALDEF's psect); READONLY, VALUE, VARIABLE, BUILTIN,
+  UNION, INITIAL, LIKE. One table, `attributeWords`, has a row per
+  attribute of Table 7-3 with every spelling the table gives (60 in all,
+  held to the table by `TestEveryAttributeWord`): the field it fills, what
+  may follow it (`form`), the data type it gives, and how it records its
+  value. The merge (`mergeAttributes`) fills each field from a word; the
+  four arithmetic words share the data type with each other and each has
+  a field of its own besides (FIXED FLOAT is a conflict in the scale); a
+  field filled twice is `ATTRTWICE` (the same word, or "a precision", "a
+  dimension") or `ATTRCONFLICT` naming both words, at the second, and the
+  set is `Broken`. A word Table 7-3 lacks is the new `NOTATTR` (it was
+  NOTIMPL), and one followed by what it doesn't take `ATTRFORM`
+  (POINTER(3), RETURNS without its descriptor, PICTURE without a string,
+  GLOBALDEF(1)); DEFINED takes its reference in parentheses or after it.
+  `DUPATTR` and `CONFLICT` are gone. A second precision is reported but
+  the word still fills its own field. Factored declarations are expanded
+  by sema (`decl.go`'s `expand`), not the parser as the design note had
+  it, so the parser's dump keeps them as written; each name gets its own
+  words, then each list's outward (11.1.3), and the bounds after a list
+  (`(F, G)(4) FIXED`) as a dimension each name may already have
+  (ATTRTWICE). A level inside a factored list and another outside it are
+  left to subtask 7 (the inner one wins). Each `Symbol` keeps its set
+  (`Symbol.Attributes`); the subset's variables still take their `Type`
+  from it as before, any word beyond the subset NOTIMPL unless the set was
+  reported wrong. `Attributes.String` writes a set in one order and full
+  spelling, with nothing it wasn't given; `TestAttributeSets`
+  (`sema/attrs_test.go`) holds the sets and messages of every word,
+  factoring, descriptors, and each kind of error. A structure's NOTIMPL
+  now stands at its name.

@@ -16,13 +16,13 @@
 19:1   END ERRS
 --- messages
 3:33 DUPDECL A is already declared at line 3
-4:34 DUPATTR Q is given CHARACTER twice
-5:15 CONFLICT R can't be both CHARACTER and FIXED
+4:34 ATTRTWICE Q is given CHARACTER twice
+5:21 ATTRCONFLICT R can't be both FIXED and CHARACTER
 5:32 BADPRECISION the precision of S must be an integer constant from 1 to 31
 5:46 BADPRECISION the precision of T must be an integer constant from 1 to 31
 5:59 BADLENGTH the CHARACTER length of U must be an integer constant from 0 to 32767
-7:21 DUPATTR W is given FIXED twice
-7:37 DUPATTR X is given a precision twice
+7:21 ATTRTWICE W is given FIXED twice
+7:37 ATTRTWICE X is given a precision twice
 9:1 DUPLABEL the label HERE is already used at line 8
 6:29 TOOMANYINIT V is a scalar, which takes one INITIAL value, not 2
 6:61 CONSTRANGE the value 200 doesn't fit in the storage of FIXED BINARY(7)

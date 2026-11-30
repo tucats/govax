@@ -88,8 +88,6 @@ var messages = map[string]kind{
 	"DEFAULTED":    {Warning, "%s is declared with no attributes, and is FIXED BINARY(31) AUTOMATIC"},
 	"DUPDECL":      {Error, "%s is already declared at line %d"},
 	"DUPLABEL":     {Error, "the label %s is already used at line %d"},
-	"DUPATTR":      {Error, "%s is given %s twice"},
-	"CONFLICT":     {Error, "%s can't be both %s and %s"},
 	"BADPRECISION": {Error, "the precision of %s must be an integer constant from 1 to %d"},
 	"BADLENGTH":    {Error, "the CHARACTER length of %s must be an integer constant from 0 to %d"},
 	"TOOMANYINIT":  {Error, "%s is a scalar, which takes one INITIAL value, not %d"},
@@ -104,6 +102,15 @@ var messages = map[string]kind{
 	"FORMATLABEL":  {Error, "a FORMAT statement must have a label (17.1.3)"},
 	"BADSKIP":      {Error, "the count of SKIP(%s) must be from 1 to 32767"},
 	"STARVALUE":    {Error, "* stands only as an argument or a bound, not as a value"},
+
+	// The attribute sets' messages (sema's attrs.go, PHASE-121's A.5).
+	// ATTRTWICE and ATTRCONFLICT are a field of the set filled twice, by
+	// the same word or by two; NOTATTR is a word Table 7-3 doesn't have;
+	// ATTRFORM is a word followed by what it doesn't take.
+	"ATTRTWICE":    {Error, "%s is given %s twice"},
+	"ATTRCONFLICT": {Error, "%s can't be both %s and %s"},
+	"NOTATTR":      {Error, "%s is no attribute of VAX-11 PL/I"},
+	"ATTRFORM":     {Error, "the %s attribute %s"},
 
 	// The constants' messages. NOBINCONST is a form another PL/I has:
 	// "There is no representation in VAX-11 PL/I for a fixed-point binary
