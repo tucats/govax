@@ -264,11 +264,6 @@ func TestIncludeProblems(t *testing.T) {
 		t.Errorf("message:\n%s", got)
 	}
 
-	_, messages = include(&files{}, "%PAGE;")
-	if got := messages[0].Text; got != "the %PAGE statement (Phase 122's subtask 8) is not implemented yet" {
-		t.Errorf("NOTIMPL's text: %s", got)
-	}
-
 	_, messages = include(&files{}, "  %include $nosuch;")
 	if got := messages[0].String(); got != "%PLIG-F-INCLMODULE, no text library searched has the %INCLUDE module $NOSUCH\n"+
 		"  at line 1 of MAIN.PLI\n    %include $nosuch;\n    ^" {

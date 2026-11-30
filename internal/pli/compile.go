@@ -37,6 +37,11 @@ type Options struct {
 
 	// CommandLine is the command as typed, for the header.
 	CommandLine string
+
+	// Variant is /VARIANT's value, which the preprocessor's VARIANT()
+	// returns: "" without the qualifier or without a value (the 1983
+	// manual's 3.2).
+	Variant string
 }
 
 // File is a source file to compile.
@@ -78,6 +83,12 @@ type Result struct {
 	// Warnings the warnings. The summary isn't counted.
 	Errors   int
 	Warnings int
+
+	// Preprocessed is the preprocessor's record of the source: every line
+	// read, each line's marks, and the listing control statements obeyed,
+	// which the listing is made from (prep.Output; its Tokens are the
+	// parser's).
+	Preprocessed *prep.Output
 }
 
 // Compile compiles one compilation: a source file, or several joined by
@@ -99,7 +110,7 @@ func Compile(opts Options, files []File) Result {
 		sources[i] = &source.File{Spec: f.Spec, Lines: f.Lines, Handle: f.Handle}
 	}
 
-	pre := prep.Process(sources, prep.Options{Opener: opts.Opener, Compiled: opts.Compiled}, &messages)
+	pre := prep.Process(sources, prep.Options{Opener: opts.Opener, Compiled: opts.Compiled, Variant: opts.Variant}, &messages)
 
 	// The parser and semantic analysis, unless the preprocessor stopped
 	// short: a fatal message means the text isn't all there, and parsing
@@ -118,10 +129,11 @@ func Compile(opts Options, files []File) Result {
 	}
 
 	result := Result{
-		Module:   module,
-		Messages: messages.Messages(),
-		Errors:   messages.Count(diag.Error) + messages.Count(diag.Fatal),
-		Warnings: messages.Count(diag.Warning),
+		Preprocessed: pre,
+		Module:       module,
+		Messages:     messages.Messages(),
+		Errors:       messages.Count(diag.Error) + messages.Count(diag.Fatal),
+		Warnings:     messages.Count(diag.Warning),
 	}
 
 	if summary, ok := messages.Summary(); ok {

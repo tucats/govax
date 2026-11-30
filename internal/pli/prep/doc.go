@@ -149,11 +149,25 @@
 // deep, and procedures run 1,000,000 statements in a compilation; past
 // either, PREPDEPTH or PREPSTEPS, and the calls in progress end.
 //
-// # Still to come
+// # Messages of the user's, and the listing's record
 //
-// Every other % statement (%INCLUDE of a text library's
-// module, ...) is a later subtask's: it is reported as not implemented yet,
-// naming the subtask, and its tokens, through its semicolon, dropped. A
-// word after % that begins no preprocessor statement is PREPSTMT. %; is
+// diagnostics.go obeys the statements that speak to the programmer (20.2.3.6,
+// 9, 10, 14 to 17, 21 to 23). %INFORM, %WARN, %ERROR, and %FATAL give the
+// user's own message, %PLIG-s-USERDIAG, text, the text an expression's
+// value cut to 64 characters, of the statement's severity; ERROR(), WARN(),
+// and INFORM() count them, and after a %FATAL's the compilation ends:
+// nothing more is read. LINE() is the line the text has been read to, and
+// VARIANT() the PLI command's /VARIANT. %DICTIONARY is NOCDD: govax has no
+// Common Data Dictionary.
+//
+// The listing is a later phase's, but only this pass knows what it needs
+// (listing.go). The listing controls, %[NO]LIST_x, %PAGE, %TITLE, and
+// %SBTTL, are recorded where they are obeyed (Output.Controls), and each
+// line read gets Table 3-2's marks (Output.Marks): | a comment only, * text
+// passed over, P a procedure's definition, I an included line. The input
+// notes how each line's tokens were read, used, passed over, or defined, as
+// it hands them out.
+//
+// A word after % that begins no preprocessor statement is PREPSTMT. %; is
 // the null statement; a % before anything else is left for the parser.
 package prep

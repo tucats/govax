@@ -135,6 +135,30 @@ func TestDispatch_pli(t *testing.T) {
 		t.Errorf("$STATUS after the list = %%X%08X, want the failure's", status)
 	}
 
+	// /VARIANT: an unquoted value in capitals, a quoted one as typed, none
+	// the empty string; VARIANT() returns it (Phase 122's subtask 8).
+	if _, err := s.CreateRecordFile(rms.FileLocation{Name: "DUA0:[000000]V.PLI"}, rms.TextRecords,
+		splitSource("%WARN 'V=' || VARIANT();\n"+pliSource)); err != nil {
+		t.Fatal(err)
+	}
+
+	for command, want := range map[string]string{
+		"PLI/NOMACRO V/VARIANT=special":   "%PLIG-W-USERDIAG, V=SPECIAL\n",
+		`PLI/NOMACRO V/VARIANT="special"`: "%PLIG-W-USERDIAG, V=special\n",
+		"PLI/NOMACRO V/VARIANT":           "%PLIG-W-USERDIAG, V=\n",
+		"PLI/NOMACRO V":                   "%PLIG-W-USERDIAG, V=\n",
+	} {
+		buf.Reset()
+
+		if err := d.Dispatch(command); err != nil {
+			t.Errorf("%s: %v", command, err)
+		}
+
+		if !strings.HasPrefix(buf.String(), want) {
+			t.Errorf("%s said %q, want %q first", command, buf.String(), want)
+		}
+	}
+
 	// /LIBRARY on a file that isn't a text library.
 	buf.Reset()
 

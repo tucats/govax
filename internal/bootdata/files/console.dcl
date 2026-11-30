@@ -1083,7 +1083,9 @@ grammar console
     ! %INCLUDE module; statements search. MACRO is /[NO]MACRO[=file]: with
     ! no value (the empty default), or no qualifier at all, the MACRO file
     ! is the source's name with type MAR, and /NOMACRO compiles without
-    ! writing one. Each later qualifier arrives with the phase that needs it.
+    ! writing one. VARIANT is /VARIANT[=string], the value the preprocessor's
+    ! VARIANT() returns (empty by default; a quoted value keeps its case).
+    ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400
 
@@ -1098,6 +1100,9 @@ grammar console
                     /placement=positional
 
         qualifier   macro/id=3404               -
+                    /type=$string               -
+                    /default=""
+        qualifier   variant/id=3405             -
                     /type=$string               -
                     /default=""
 

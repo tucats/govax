@@ -3437,8 +3437,12 @@ expect adjustment as phases land):
   preprocessor (`prep.Process`, which reads each file through the source pass
   and the lexer as it reaches it; `%REPLACE`, `%INCLUDE 'file';`, `%DECLARE`,
   `%assignment`, `%IF`/`%DO`/`%GOTO`, `%ACTIVATE` and replacement, and
-  preprocessor procedures (`procedure.go`, `invoke.go`) so far in Phase 122,
-  other `%` statements NOTIMPL and dropped; `prep.Options` its opener and the compilation's time), the parser,
+  preprocessor procedures (`procedure.go`, `invoke.go`), the user's messages
+  (`%INFORM` to `%FATAL`, `diag.List.ReportAs`), the listing controls, and
+  `%DICTIONARY`'s NOCDD (`diagnostics.go`) so far in Phase 122; `prep.Options`
+  its opener, the compilation's time, and `/VARIANT`; `Output.Marks` and
+  `Controls`, the listing's record, `listing.go`, which `pli.Result.Preprocessed`
+  hands on), the parser,
   sema, lowering (`lowerProgram`), and the code
   generator (`generate`), a fault in either of the last two a fatal
   COMPILERBUG, writing the MACRO file through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`

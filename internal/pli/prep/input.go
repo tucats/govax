@@ -36,6 +36,18 @@ type input struct {
 
 	// stopped is set by a fatal message: nothing more is read.
 	stopped bool
+
+	// touched says, of each line a token was handed out from, how: used
+	// (obeyed or handed on), passed over, or read as a procedure's
+	// definition (listing.go). It is nil in a tokenInput, which records
+	// nothing. passing and defining count the passers and definitions
+	// reading now: while either is above 0, the tokens read are marked so.
+	touched           map[*source.Line]touch
+	passing, defining int
+
+	// last is the line of the last token handed out from a file, for
+	// LINE() (builtins.go).
+	last *source.Line
 }
 
 // frame is one file being read: its tokens, the next one to hand out, and
@@ -57,7 +69,7 @@ func tokenInput(tokens []lex.Token) *input {
 
 // newInput makes the input of a compilation of files.
 func newInput(files []*source.File, opener source.Opener, messages *diag.List) *input {
-	return &input{opener: opener, messages: messages, files: files}
+	return &input{opener: opener, messages: messages, files: files, touched: map[*source.Line]touch{}}
 }
 
 // read reads a file through the source pass and the lexer, and starts
@@ -73,6 +85,7 @@ func (in *input) next() lex.Token {
 	if n := len(in.pushed); n > 0 {
 		t := in.pushed[n-1]
 		in.pushed = in.pushed[:n-1]
+		in.note(t)
 
 		return t
 	}
@@ -112,8 +125,32 @@ func (in *input) next() lex.Token {
 			in.reach(top, t.Pos.Line.Number)
 		}
 
+		in.note(t)
+
 		return t
 	}
+}
+
+// note records how a token handed out from a file is being read, on its
+// line, and that its line is the last read.
+func (in *input) note(t lex.Token) {
+	if in.touched == nil || t.Pos.Line == nil || t.Kind == lex.EOF {
+		return
+	}
+
+	how := readUsed
+
+	switch {
+	case in.passing > 0 && in.defining > 0:
+		how = readPassed | readDefined
+	case in.passing > 0:
+		how = readPassed
+	case in.defining > 0:
+		how = readDefined
+	}
+
+	in.touched[t.Pos.Line] |= how
+	in.last = t.Pos.Line
 }
 
 // unread puts a token back, to be the next handed out.

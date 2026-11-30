@@ -106,6 +106,14 @@ var messages = map[string]kind{
 	"PREPKEYWORD":  {Error, "the keyword argument %s of %s %s"},
 	"PREPSTEPS":    {Error, "the preprocessor has run %d statements in its procedures, its limit; does %s call itself without end?"},
 
+	// The user's own messages, %INFORM, %WARN, %ERROR, and %FATAL (the
+	// 1983 manual's 20.2.3.9, 10, 14, 23): VAX-11 PL/I's own identifier
+	// and form, %PLIG-F-USERDIAG, text (3.5), the severity the statement's
+	// (List.ReportAs), the text the user's. NOCDD is %DICTIONARY: govax has
+	// no Common Data Dictionary (PHASE-122's A.3).
+	"USERDIAG": {Informational, "%s"},
+	"NOCDD":    {Error, "govax has no Common Data Dictionary, so %%DICTIONARY can't be obeyed"},
+
 	// The run-time conditions the preprocessor's arithmetic and
 	// conversions would raise, as messages at compile time.
 	"FIXEDOVERFLOW": {Error, "the preprocessor's value %s has more than 10 digits (FIXEDOVERFLOW)"},

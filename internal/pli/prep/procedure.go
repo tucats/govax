@@ -254,6 +254,12 @@ func (d *declaration) returnsType(name string) valueKind {
 func (p *preprocessor) procedureBody(name string, at source.Pos, checks bool) ([][]lex.Token, lex.Token, bool) {
 	var statements [][]lex.Token
 
+	// Its lines are marked a procedure's (listing.go).
+	in := p.in
+	in.defining++
+
+	defer func() { in.defining-- }()
+
 	depth := 0
 
 	for {

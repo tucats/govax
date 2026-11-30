@@ -55,6 +55,13 @@
    names; then SYS$LIBRARY:PLISYSDEF.TLB.  A module in none of them
    stops the compilation.
 
+   %INFORM, %WARN, %ERROR, and %FATAL give a message of your own, its
+   text an expression's value, as %PLIG-W-USERDIAG, text and so on; an
+   %ERROR keeps the MACRO file from being written, and a %FATAL ends
+   the compilation.  The built-in functions ERROR(), WARN(), and
+   INFORM() count them, LINE() is the line a statement ends on, and
+   VARIANT() is /VARIANT's value.
+
    The compiler reports each problem it finds with the line it is on,
    and ends with a summary of what it reported:
 
@@ -126,6 +133,18 @@
    MACRO file would replace it.  /NOMACRO compiles and reports problems
    without writing a file.
 
+/VARIANT
+
+      /VARIANT[=string]
+
+   The value the preprocessor's VARIANT() built-in function returns,
+   so that one source can be compiled in variants:
+
+     %IF VARIANT() = 'SPECIAL' %THEN %INCLUDE 'SPECIAL.SRC';
+
+   An unquoted value is in capitals, a quoted one as typed.  Without
+   the qualifier, or without a value, VARIANT() returns ''.
+
 2 Examples
 
    1.$ TYPE SQUARES.PLI
@@ -169,3 +188,7 @@
    6.$ PLI/NOMACRO PROG
 
      Checks PROG.PLI and writes nothing.
+
+   7.$ PLI LEDGER/VARIANT=TEST
+
+     Compiles LEDGER.PLI with VARIANT() returning 'TEST'.

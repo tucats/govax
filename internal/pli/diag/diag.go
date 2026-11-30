@@ -168,6 +168,18 @@ func (l *List) Report(ident string, pos Position, args ...any) Message {
 	return m
 }
 
+// ReportAs is Report for a message whose severity its statement chooses:
+// USERDIAG, the user's own message, whose severity is %INFORM's, %WARN's,
+// %ERROR's, or %FATAL's (the 1983 manual's 20.2.3.9). The table's severity
+// is replaced by s.
+func (l *List) ReportAs(s Severity, ident string, pos Position, args ...any) Message {
+	m := Make(ident, pos, args...)
+	m.Severity = s
+	l.messages = append(l.messages, m)
+
+	return m
+}
+
 // Make is the message Report would record, without recording it: for a
 // message about the compilation itself, such as its summary, which isn't
 // one of the problems counted.

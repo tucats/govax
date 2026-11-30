@@ -19,6 +19,7 @@ func TestPLICommand(t *testing.T) {
 		{[]string{"a+b+lib/library", "c"}, pliFlags{}, `PLI "a"+"b"+"lib"/LIBRARY,"c"`},
 		{[]string{"m"}, pliFlags{macro: "out/m.mar"}, `PLI "m"/MACRO="out/m.mar"`},
 		{[]string{"m"}, pliFlags{noMacro: true, macro: "ignored"}, `PLI "m"/NOMACRO`},
+		{[]string{"m"}, pliFlags{variant: "Special"}, `PLI "m"/VARIANT="Special"`},
 	}
 
 	for _, c := range cases {

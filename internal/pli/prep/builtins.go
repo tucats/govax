@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -16,49 +17,47 @@ import (
 
 // builtin is one built-in function: how many arguments it takes (and in
 // words, for PREPARGS), and what it computes from their values, which pos
-// is where it is named, for its messages. A function a later subtask
-// computes names that subtask in later.
+// is where it is named, for its messages.
 type builtin struct {
 	min, max int
 	takes    string
 	fn       func(p *preprocessor, pos source.Pos, args []value) value
-	later    string
 }
 
 // builtins is Table 20-2, by name.
 var builtins = map[string]builtin{
 	// Arithmetic: on FIXED values.
-	"ABS":  {1, 1, "one argument", builtinABS, ""},
-	"MAX":  {2, 2, "two arguments", builtinMAX, ""},
-	"MIN":  {2, 2, "two arguments", builtinMIN, ""},
-	"MOD":  {2, 2, "two arguments", builtinMOD, ""},
-	"SIGN": {1, 1, "one argument", builtinSIGN, ""},
+	"ABS":  {1, 1, "one argument", builtinABS},
+	"MAX":  {2, 2, "two arguments", builtinMAX},
+	"MIN":  {2, 2, "two arguments", builtinMIN},
+	"MOD":  {2, 2, "two arguments", builtinMOD},
+	"SIGN": {1, 1, "one argument", builtinSIGN},
 
 	// String: on CHARACTER or BIT strings.
-	"COPY":      {2, 2, "two arguments", builtinCOPY, ""},
-	"INDEX":     {2, 2, "two arguments", builtinINDEX, ""},
-	"LENGTH":    {1, 1, "one argument", builtinLENGTH, ""},
-	"SEARCH":    {2, 2, "two arguments", builtinSEARCH, ""},
-	"SUBSTR":    {2, 3, "two or three arguments", builtinSUBSTR, ""},
-	"TRANSLATE": {2, 3, "two or three arguments", builtinTRANSLATE, ""},
-	"TRIM":      {1, 3, "one or three arguments", builtinTRIM, ""},
-	"VERIFY":    {2, 2, "two arguments", builtinVERIFY, ""},
+	"COPY":      {2, 2, "two arguments", builtinCOPY},
+	"INDEX":     {2, 2, "two arguments", builtinINDEX},
+	"LENGTH":    {1, 1, "one argument", builtinLENGTH},
+	"SEARCH":    {2, 2, "two arguments", builtinSEARCH},
+	"SUBSTR":    {2, 3, "two or three arguments", builtinSUBSTR},
+	"TRANSLATE": {2, 3, "two or three arguments", builtinTRANSLATE},
+	"TRIM":      {1, 3, "one or three arguments", builtinTRIM},
+	"VERIFY":    {2, 2, "two arguments", builtinVERIFY},
 
 	// Conversion: ASCII codes.
-	"BYTE": {1, 1, "one argument", builtinBYTE, ""},
-	"RANK": {1, 1, "one argument", builtinRANK, ""},
+	"BYTE": {1, 1, "one argument", builtinBYTE},
+	"RANK": {1, 1, "one argument", builtinRANK},
 
 	// Time: of the compilation.
-	"DATE": {0, 0, "no arguments", builtinDATE, ""},
-	"TIME": {0, 0, "no arguments", builtinTIME, ""},
+	"DATE": {0, 0, "no arguments", builtinDATE},
+	"TIME": {0, 0, "no arguments", builtinTIME},
 
 	// Miscellaneous: the counts of the user's diagnostics, the line, and
-	// /VARIANT's value are subtask 8's.
-	"ERROR":   {0, 0, "no arguments", nil, "Phase 122's subtask 8"},
-	"WARN":    {0, 0, "no arguments", nil, "Phase 122's subtask 8"},
-	"INFORM":  {0, 0, "no arguments", nil, "Phase 122's subtask 8"},
-	"LINE":    {0, 0, "no arguments", nil, "Phase 122's subtask 8"},
-	"VARIANT": {0, 0, "no arguments", nil, "Phase 122's subtask 8"},
+	// /VARIANT's value (diagnostics.go).
+	"ERROR":   {0, 0, "no arguments", builtinCount(diag.Error)},
+	"WARN":    {0, 0, "no arguments", builtinCount(diag.Warning)},
+	"INFORM":  {0, 0, "no arguments", builtinCount(diag.Informational)},
+	"LINE":    {0, 0, "no arguments", builtinLINE},
+	"VARIANT": {0, 0, "no arguments", builtinVARIANT},
 }
 
 func builtinABS(p *preprocessor, pos source.Pos, args []value) value {

@@ -7,7 +7,9 @@ framework, done 2026-11-30. Subtask 3, variables, expressions, and
 assignment, done 2026-11-30. Subtask 4, `%IF`, `%DO`, `%GOTO`, labels,
 and the null statement, done 2026-11-30. Subtask 5, replacement, done
 2026-11-30. Subtask 6, preprocessor procedures, done 2026-11-30.
-Subtask 7, text library modules, done 2026-11-30. Needs
+Subtask 7, text library modules, done 2026-11-30. Subtask 8, the
+diagnostics statements, `LINE()`, `VARIANT()` and `/VARIANT`, the
+listing record, and `%DICTIONARY`, done 2026-11-30. Needs
 Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
@@ -116,7 +118,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
    `PLI$LIBRARY`, `SYS$LIBRARY:PLISYSDEF.TLB`, govax's own (none yet).
 8. **The diagnostics statements and their counts, `LINE()`,
    `VARIANT()` and `/VARIANT`, the listing record, `%DICTIONARY`**
-   (A.9, A.10).
+   (done 2026-11-30) (A.9, A.10).
 9. **End to end**: conditional compilation in the corpus, a program
    built in variants, the manual's working examples.
 10. **Close-out**: PLI-INTERNALS.md's section 6, PLI.md's chapter 4,
@@ -979,3 +981,61 @@ questions:
   `TestPLIIncludeModules` (the whole search, a module from the first
   library having it, INCLMODULE, a bad PLI$LIBRARY); FORTRAN's library
   tests unchanged. PLI.md's chapter 4 and HELP PLI describe the search.
+- **2026-11-30:** Subtask 8, the diagnostics statements, `LINE()`,
+  `VARIANT()` and `/VARIANT`, the listing record, and `%DICTIONARY`
+  (`prep/diagnostics.go`, `prep/listing.go`). `%INFORM`, `%WARN`,
+  `%ERROR`, and `%FATAL` (`userDiagnostic`): the expression's value as
+  CHARACTER, cut silently to 64 characters, is `%PLIG-s-USERDIAG, text` at
+  the statement's `%`, its severity the statement's through the new
+  `diag.List.ReportAs` (the table's USERDIAG is informational); counted in
+  `preprocessor.users` for `ERROR()`, `WARN()`, and `INFORM()` (the user's
+  own only, the review's question 10), and in the summary as any message;
+  a failing expression gives only its failure's message. After a `%FATAL`'s
+  message `fatal` stops the compilation's own input (`preprocessor.files`,
+  which `in` is but while a procedure runs) and, in a procedure, ends every
+  call in progress as PREPSTEPS does; nothing open at the end is then
+  reported (`unclosed`), the same after INCLOPEN, INCLDEPTH, and the rest.
+  `LINE()` is the line the compilation's text has been read to
+  (`input.last`, the file input's, so a procedure's call sees its caller's):
+  an assignment's or a diagnostic statement's semicolon, as Table 20-2 says,
+  but an `%IF`'s test is computed at its THEN (*govax*'s; A.9 left it
+  *unconfirmed*), and a program-text invocation at its `)` or, under
+  STATEMENT, its semicolon. `VARIANT()` is `prep.Options.Variant`, from
+  `pli.Options.Variant`, from the PLI command's `/VARIANT[=string]`
+  (`console.dcl`'s qualifier 3405, `$string`, empty default: an unquoted
+  value in capitals, a quoted one as typed; `dclcmd.PLIOptions.Variant`;
+  `govax pli --variant`, passed quoted, so as typed); HELP PLI has its
+  qualifier line and example 7. The built-in table's `later` field and its
+  NOTIMPL are gone: every row of Table 20-2 is computed. The listing
+  controls (`listingControl`) are recorded in `Output.Controls`: each
+  `Control` its keyword, `%TITLE`'s or `%SBTTL`'s text (an expression, cut
+  silently to 30), where its `%` stands, and the line its semicolon is on;
+  `%[NO]LIST_x` and `%PAGE` take nothing before the semicolon (EXPECTED);
+  those passed over aren't obeyed so aren't recorded; none are refused
+  but in a procedure's body (PREPINPROC, as before). `%DICTIONARY` is NOCDD
+  (an error, its statement passed over). With every statement of Table
+  20-1 obeyed, `statementKeywords` is gone; an unknown word is PREPSTMT.
+  Each line's marks (`Output.Marks`, parallel to `Lines`; a `Mark` is a
+  set, the listing choosing what to print): the input notes how each line's
+  tokens were read (`input.note`, `touched`): used, passed over (while a
+  passer reads: `passer.next` and `peek`, the `%GOTO` search's own reads,
+  and `passElse`, the new way an `%ELSE` after a taken THEN action is read
+  and passed, so its line is passed over too), or defined (while
+  `procedureBody` reads). `*` is a line passed over and not used, `P` one
+  read by a definition (with `*` too when the definition is passed over,
+  A.10's *unconfirmed* question settled that way), `I` an included line,
+  `|` a line with no tokens whose file text isn't blank but whose
+  characters in the `Text` are (a comment; a string's continuation line has
+  characters there, so isn't). A line with a used token and a passed one
+  (`%THEN %ERROR ...;` with the action not taken) is used, unmarked.
+  `pli.Result.Preprocessed` hands the whole `prep.Output` on for the
+  listing (Phase 132). New messages: USERDIAG, NOCDD. Tests:
+  `prep/diagnostics_test.go` (`TestUserDiagnostics`, `TestFatal` with
+  3.5's prime-time example, `TestLine`, `TestVariant` with 20.2.4.4's
+  example, `TestListingControls`, `TestMarks`), `TestBuiltins`' LINE and
+  VARIANT rows, `diag`'s `TestReportAs`, `pli`'s
+  `TestCompileUserDiagnostics` (PLI.md's chapter 4 example),
+  `TestDispatch_pli`'s `/VARIANT` forms, and `cmd/govax`'s
+  `TestPLICommand`. PLI.md's chapter 3 (`/VARIANT`) and chapter 4 (the
+  user's messages, the built-ins, the listing controls, `%DICTIONARY`)
+  describe them.

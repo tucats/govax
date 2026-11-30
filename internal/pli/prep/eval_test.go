@@ -278,8 +278,8 @@ func TestBuiltins(t *testing.T) {
 		{"DATE", "''", "PREPBARE"},
 		{"DATE(1)", "''", "PREPARGS"},
 		{"ABS()", "''", "PREPARGS"},
-		{"LINE()", "''", "NOTIMPL"},
-		{"VARIANT()", "''", "NOTIMPL"},
+		{"LINE()", "2", ""},
+		{"VARIANT()", "''", ""},
 		{"ABS(*)", "''", "PREPEXPR"},
 	}
 

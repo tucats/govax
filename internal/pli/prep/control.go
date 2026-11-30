@@ -129,15 +129,18 @@ func (p *preprocessor) obey(percent, keyword lex.Token, r role) outcome {
 	case keyword.IsAny("DEACTIVATE", "DEACT"):
 		p.activateStatement(percent, false)
 
-	default:
-		later, known := statementKeywords[keyword.Value]
-		if known && later != "" {
-			p.messages.Report("NOTIMPL", percent.Pos.Diag(),
-				"the %"+keyword.Value+" statement (Phase 122's subtask "+later+")")
-		} else {
-			p.messages.Report("PREPSTMT", keyword.Pos.Diag(), keyword.Value)
-		}
+	case userStatement(keyword.Value):
+		p.userDiagnostic(percent, keyword)
 
+	case keyword.Is("DICTIONARY"):
+		p.messages.Report("NOCDD", percent.Pos.Diag())
+		p.statementRest()
+
+	case listingControls[keyword.Value]:
+		p.listingControl(percent, keyword)
+
+	default:
+		p.messages.Report("PREPSTMT", keyword.Pos.Diag(), keyword.Value)
 		p.statementRest()
 	}
 
@@ -218,10 +221,7 @@ func (p *preprocessor) ifStatement(ifToken lex.Token) outcome {
 	switch {
 	case !good:
 		p.passer("").action()
-
-		if p.elseFollows() {
-			p.passer("").action()
-		}
+		p.passElse()
 
 		return outcome{}
 
@@ -231,8 +231,8 @@ func (p *preprocessor) ifStatement(ifToken lex.Token) outcome {
 		switch {
 		case o.group != nil:
 			o.group.elses++
-		case !o.jumped && p.elseFollows():
-			p.passer("").action()
+		case !o.jumped:
+			p.passElse()
 		}
 
 		return o
@@ -334,6 +334,23 @@ func (p *preprocessor) elseFollows() bool {
 	return false
 }
 
+// passElse passes over an %ELSE and its action if one comes next, and
+// reports whether it did: the %ELSE of an %IF whose THEN action was taken.
+// Its tokens are read as passed over, so that its line is marked not used
+// (listing.go).
+func (p *preprocessor) passElse() bool {
+	in := p.in
+	in.passing++
+	found := p.elseFollows()
+	in.passing--
+
+	if found {
+		p.passer("").action()
+	}
+
+	return found
+}
+
 // doStatement obeys the %DO statement whose keyword is do (20.2.3.7):
 // %DO; opens a group, which %END; closes. A group is one action for %IF,
 // and holds program text and preprocessor statements; it doesn't loop, so
@@ -382,16 +399,22 @@ func (p *preprocessor) endStatement(end lex.Token) {
 	p.groups = p.groups[:n-1]
 
 	for range g.elses {
-		if !p.elseFollows() {
+		if !p.passElse() {
 			break
 		}
-
-		p.passer("").action()
 	}
 }
 
 // unclosed reports each group still open at the end of the text.
 func (p *preprocessor) unclosed() {
+	if p.files.stopped {
+		// A fatal message ended the text: what is open there isn't the
+		// programmer's mistake.
+		p.groups = nil
+
+		return
+	}
+
 	for _, g := range p.groups {
 		p.messages.Report("PREPOPEN", g.at.Diag(), "%DO group")
 	}
@@ -441,7 +464,7 @@ func (p *preprocessor) gotoStatement(keyword lex.Token) outcome {
 	s := p.passer(target.Value)
 
 	for {
-		t := p.in.next()
+		t := s.next()
 
 		switch t.Kind {
 		case lex.EOF:
@@ -524,9 +547,19 @@ const (
 	reachedLabel
 )
 
-// next and peek read the text.
-func (s *passer) next() lex.Token { return s.p.in.next() }
-func (s *passer) peek() lex.Token { return s.p.peek() }
+// next and peek read the text, as passed over (listing.go).
+func (s *passer) next() lex.Token { return s.passing(s.p.in.next) }
+func (s *passer) peek() lex.Token { return s.passing(s.p.peek) }
+
+// passing reads a token as passed over.
+func (s *passer) passing(read func() lex.Token) lex.Token {
+	in := s.p.in
+	in.passing++
+
+	defer func() { in.passing-- }()
+
+	return read()
+}
 
 // toSemicolon passes over the rest of a statement, through its semicolon.
 func (s *passer) toSemicolon() {
@@ -588,7 +621,9 @@ func (s *passer) statement() passed {
 			// A definition, passed over whole: labels in its body are its
 			// own, and no %GOTO outside reaches them.
 			s.toSemicolon()
+			s.p.in.passing++
 			s.p.procedureBody(t.Value, t.Pos, false)
+			s.p.in.passing--
 		case t.Is("END"):
 			s.toSemicolon()
 
@@ -651,7 +686,11 @@ func (s *passer) ifStatement() {
 		case t.Is("THEN"):
 			s.action()
 
-			if s.p.elseFollows() {
+			s.p.in.passing++
+			found := s.p.elseFollows()
+			s.p.in.passing--
+
+			if found {
 				s.action()
 			}
 

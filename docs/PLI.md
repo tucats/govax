@@ -168,7 +168,7 @@ govax's `testdata/pli` directory use all of it.
 ## 3. The PLI command
 
 ```text
-PLI source[{,|+}...] [/MACRO[=file] | /NOMACRO]
+PLI source[{,|+}...] [/MACRO[=file] | /NOMACRO] [/VARIANT[=string]]
 ```
 
 `PLI` compiles each source program into a MACRO-32 source file, which
@@ -196,6 +196,11 @@ object.
   `MAR`), and **`/NOMACRO`** compiles and reports without writing one. A
   host source whose type is already `MAR` is refused unless `/MACRO`
   names another file, since its MACRO file would replace it.
+- **`/VARIANT=string`** is the value the preprocessor's `VARIANT()`
+  returns, so one source can be compiled in variants ([chapter
+  4](#4-source-text-and-the-preprocessor)). An unquoted value is in
+  capitals, a quoted one as typed (`/VARIANT="special"`); without the
+  qualifier, or without a value, `VARIANT()` is `''`.
 
 The compiler reports each problem with the line it is on, and ends a
 compilation that reported anything with a summary:
@@ -272,11 +277,11 @@ Hello
 ```
 
 From the host shell, `govax pli source...` runs the command, with
-`--macro file` or `--no-macro`; `govax pli a+b+defs/library` joins files
-as `+` does. `HELP PLI` describes the command.
+`--macro file`, `--no-macro`, or `--variant string` (its value kept as
+typed); `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
+describes the command.
 
-The qualifiers still to come, with the phase that adds each: `/VARIANT`
-(122); `/G_FLOAT` (123); `/OPTIMIZE` (131); `/LIST`, `/SHOW`,
+The qualifiers still to come, with the phase that adds each: `/G_FLOAT` (123); `/OPTIMIZE` (131); `/LIST`, `/SHOW`,
 `/CROSS_REFERENCE`, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`,
 `/MACHINE_CODE`, and `/OBJECT` (132).
 
@@ -379,6 +384,37 @@ as a file does, and a `%INCLUDE 'file';` in a module reads a file in the
 library's directory. In the MACRO file a module's lines are marked as a
 file's, the module named after its library: `; %INCLUDE file 1 deep:
 DUA1:[SRC]DEFS.TLB;1(LIMITS)`.
+
+**Messages of your own.** `%INFORM`, `%WARN`, `%ERROR`, and `%FATAL`
+each give a message whose text is a preprocessor expression's value, cut
+to 64 characters, of the statement's severity, in the compiler's own
+form:
+
+```pli
+%IF VARIANT() = ''
+%THEN %ERROR 'compile with /VARIANT=TEST or /VARIANT=FIELD';
+```
+
+```text
+%PLIG-E-USERDIAG, compile with /VARIANT=TEST or /VARIANT=FIELD
+  at line 2 of DUA1:[WORK]PROBE.PLI;1
+  %THEN %ERROR 'compile with /VARIANT=TEST or /VARIANT=FIELD';
+        ^
+```
+
+They count in the summary as the compiler's own do: an `%ERROR` keeps
+the MACRO file from being written, and after a `%FATAL`'s message the
+compilation ends. The built-in functions `ERROR()`, `WARN()`, and
+`INFORM()` count the messages of your own given so far, `LINE()` is the
+number of the line the statement calling it ends on, and `VARIANT()` is
+the command's `/VARIANT`. `%DICTIONARY`, which reads VAX-11 Common Data
+Dictionary definitions, is an error: govax has no CDD.
+
+**Listing controls.** `%LIST_ALL`, `%LIST_INCLUDE`, `%LIST_MACHINE`,
+`%LIST_SOURCE`, `%LIST_DICTIONARY` and their `%NOLIST_` forms, `%PAGE`,
+`%TITLE expression;`, and `%SBTTL expression;` are accepted and recorded
+for the listing (`/LIST`, still to come); for now they change nothing in
+what the compiler writes.
 
 ## 5. Declarations, scope, and storage
 

@@ -201,10 +201,6 @@ func (p *preprocessor) apply(e *ast.Apply) value {
 		p.undeclared(n.Pos, n.Name)
 	}
 
-	if b.later != "" {
-		p.fail("NOTIMPL", n.Pos, "the preprocessor built-in function "+n.Name+" ("+b.later+")")
-	}
-
 	if len(e.Args) < b.min || len(e.Args) > b.max || (n.Name == "TRIM" && len(e.Args) == 2) {
 		p.fail("PREPARGS", n.Pos, n.Name, b.takes, len(e.Args))
 	}

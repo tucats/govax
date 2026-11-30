@@ -308,6 +308,61 @@ func TestCompileInclude(t *testing.T) {
 	}
 }
 
+// TestCompileUserDiagnostics checks the user's own messages and /VARIANT
+// through the whole compiler (PLI.md's chapter 4 example): an %ERROR writes
+// no MACRO file, a %WARN still writes one, and the preprocessor's record of
+// the source comes back with the result.
+func TestCompileUserDiagnostics(t *testing.T) {
+	t.Parallel()
+
+	program := []string{
+		"%IF VARIANT() = ''",
+		"%THEN %ERROR 'compile with /VARIANT=TEST or /VARIANT=FIELD';",
+		"%IF VARIANT() = 'FIELD' %THEN %WARN 'a field build';",
+		"%TITLE 'Probe';",
+		"PROBE: PROC OPTIONS(MAIN);",
+		"END PROBE;",
+	}
+
+	compile := func(variant string) Result {
+		return Compile(Options{Compiled: fixed, Variant: variant}, []File{{
+			Spec: "DUA1:[WORK]PROBE.PLI;1", Name: "PROBE", Lines: program,
+		}})
+	}
+
+	result := compile("")
+	want := "%PLIG-E-USERDIAG, compile with /VARIANT=TEST or /VARIANT=FIELD\n" +
+		"  at line 2 of DUA1:[WORK]PROBE.PLI;1\n" +
+		"  %THEN %ERROR 'compile with /VARIANT=TEST or /VARIANT=FIELD';\n" +
+		"        ^"
+
+	if result.MACRO != nil || result.Errors != 1 || len(result.Messages) != 2 || result.Messages[0].String() != want {
+		t.Errorf("no variant: %d errors, messages %v", result.Errors, result.Messages)
+	}
+
+	if result = compile("TEST"); result.MACRO == nil || len(result.Messages) != 0 {
+		t.Errorf("/VARIANT=TEST: messages %v", result.Messages)
+	}
+
+	if controls := result.Preprocessed.Controls; len(controls) != 1 || controls[0].Text != "Probe" {
+		t.Errorf("/VARIANT=TEST: controls %v", controls)
+	}
+
+	if marks := result.Preprocessed.Marks; len(marks) != len(program) {
+		t.Errorf("/VARIANT=TEST: marks %v", marks)
+	}
+
+	result = compile("FIELD")
+	if result.MACRO == nil || result.Warnings != 1 || result.Messages[0].String() !=
+		"%PLIG-W-USERDIAG, a field build\n  at line 3 of DUA1:[WORK]PROBE.PLI;1\n"+
+			"  %IF VARIANT() = 'FIELD' %THEN %WARN 'a field build';\n"+
+			"                                ^" {
+		t.Errorf("/VARIANT=FIELD: messages %v", result.Messages)
+	}
+
+	assemble(t, result.MACRO)
+}
+
 // TestCompileSyntaxError checks that the lexer and parser run: a statement
 // that doesn't parse is reported, with the summary, and no MACRO file is
 // written.

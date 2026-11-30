@@ -19,6 +19,12 @@ type Output struct {
 	// lines after the line its statement ends on. The MACRO file's
 	// comments are written from them.
 	Lines []*source.Line
+
+	// Marks are each line's marks for the listing, Marks[i] Lines[i]'s,
+	// and Controls the listing control statements obeyed, in order
+	// (listing.go).
+	Marks    []Mark
+	Controls []Control
 }
 
 // Options are what a compilation's preprocessing needs besides its files.
@@ -30,6 +36,10 @@ type Options struct {
 	// Compiled is when the compilation happened: what DATE() and TIME()
 	// return. Tests fix it.
 	Compiled time.Time
+
+	// Variant is /VARIANT's value, what VARIANT() returns: "" without
+	// the qualifier or without a value (the 1983 manual's 3.2).
+	Variant string
 }
 
 // Process preprocesses a compilation: the files the PLI command named, the
@@ -43,7 +53,12 @@ func Process(files []*source.File, opts Options, messages *diag.List) *Output {
 
 	p.run()
 
-	return &Output{Tokens: p.out, Lines: p.in.lines}
+	return &Output{
+		Tokens:   p.out,
+		Lines:    p.files.lines,
+		Marks:    p.files.marks(p.files.lines),
+		Controls: p.controls,
+	}
 }
 
 // preprocessor is one pass over a compilation.
@@ -52,6 +67,17 @@ type preprocessor struct {
 	messages *diag.List
 	out      []lex.Token
 	compiled time.Time
+	variant  string
+
+	// files is the compilation's own input, which in is but while a
+	// procedure runs: what LINE() asks, and what a fatal message stops.
+	files *input
+
+	// users counts the user's own messages by severity, for ERROR(),
+	// WARN(), and INFORM(); controls are the listing control statements
+	// obeyed (diagnostics.go).
+	users    [diag.Fatal + 1]int
+	controls []Control
 
 	// replace is each name %REPLACE has replaced so far.
 	replace map[string]replacement
@@ -85,11 +111,14 @@ type preprocessor struct {
 // newPreprocessor makes the preprocessor of a compilation of files.
 func newPreprocessor(files []*source.File, opts Options, messages *diag.List) *preprocessor {
 	globals := newScope()
+	in := newInput(files, opts.Opener, messages)
 
 	return &preprocessor{
-		in:         newInput(files, opts.Opener, messages),
+		in:         in,
+		files:      in,
 		messages:   messages,
 		compiled:   opts.Compiled,
+		variant:    opts.Variant,
 		replace:    map[string]replacement{},
 		globals:    globals,
 		scope:      globals,
@@ -129,21 +158,6 @@ func (p *preprocessor) run() {
 			p.out = append(p.out, t)
 		}
 	}
-}
-
-// statementKeywords are the words that begin the preprocessor statements of
-// the 1983 manual's Table 20-1 (with ACT, DEACT, DCL, and PROC, the short
-// forms), each the subtask that obeys it; "" for those obeyed now. THEN
-// and ELSE begin no statement, but a % may stand before them in %IF.
-var statementKeywords = map[string]string{
-	"REPLACE": "", "INCLUDE": "", "DECLARE": "", "DCL": "",
-	"IF": "", "THEN": "", "ELSE": "", "DO": "", "END": "", "GOTO": "", "GO": "",
-	"ACTIVATE": "", "ACT": "", "DEACTIVATE": "", "DEACT": "",
-	"PROCEDURE": "", "PROC": "", "RETURN": "",
-	"ERROR": "8", "WARN": "8", "INFORM": "8", "FATAL": "8", "DICTIONARY": "8",
-	"LIST_ALL": "8", "NOLIST_ALL": "8", "LIST_DICTIONARY": "8", "NOLIST_DICTIONARY": "8",
-	"LIST_INCLUDE": "8", "NOLIST_INCLUDE": "8", "LIST_MACHINE": "8", "NOLIST_MACHINE": "8",
-	"LIST_SOURCE": "8", "NOLIST_SOURCE": "8", "PAGE": "8", "TITLE": "8", "SBTTL": "8",
 }
 
 // statement obeys the % statement whose % is percent (control.go's obey):

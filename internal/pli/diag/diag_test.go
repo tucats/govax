@@ -155,3 +155,22 @@ func TestSeverityStatus(t *testing.T) {
 		}
 	}
 }
+
+// TestReportAs checks a message whose severity its statement chooses: the
+// user's own, USERDIAG, counted at that severity.
+func TestReportAs(t *testing.T) {
+	t.Parallel()
+
+	var l List
+
+	m := l.ReportAs(Warning, "USERDIAG", Position{}, "look out")
+	if m.String() != "%PLIG-W-USERDIAG, look out" || l.Count(Warning) != 1 || l.Count(Informational) != 0 {
+		t.Errorf("ReportAs: %s, %d warnings", m, l.Count(Warning))
+	}
+
+	l.ReportAs(Fatal, "USERDIAG", Position{}, "stop")
+
+	if worst, _ := l.Worst(); worst != Fatal || !l.Failed() {
+		t.Errorf("after a fatal USERDIAG: worst %v", worst)
+	}
+}

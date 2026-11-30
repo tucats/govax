@@ -107,6 +107,7 @@ type fortranFlags struct {
 type pliFlags struct {
 	macro   string // --macro: the MACRO file's name
 	noMacro bool   // --no-macro
+	variant string // --variant: /VARIANT's value
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -403,6 +404,16 @@ var pliGrammar = []cli.Option{
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.noMacro = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "variant",
+		Description: "The value the preprocessor's VARIANT() returns (/VARIANT=)",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.variant, _ = c.String("variant")
 
 			return nil
 		},
@@ -1163,6 +1174,10 @@ func pliCommand(sources []string, f pliFlags) string {
 		command += "/NOMACRO"
 	case f.macro != "":
 		command += "/MACRO=" + dclQuote(f.macro)
+	}
+
+	if f.variant != "" {
+		command += "/VARIANT=" + dclQuote(f.variant)
 	}
 
 	return command
