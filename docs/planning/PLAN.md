@@ -169,7 +169,7 @@ questions, and a progress log extended as that phase is worked.
 | 117 | [PHASE-117 - SUMSLP](PHASE-117%20-%20SUMSLP.md) | SUMSLP, VMS's batch editor, as EDIT/SUM (and EDIT/SLP): SLP scripts like DIFFERENCES/SLP's merged and applied to a file, and MACRO/UPDATE, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
 | 118 | [PHASE-118 - Windows terminal](PHASE-118%20-%20Windows%20terminal.md) | The terminal on Windows: echo, line editing, and the VMS keys at a Windows console; the pump never holding a console read across a mode change; github.com/ergochat/readline in place of chzyer's; the prompt histories optionally on the account's volume — planned 2026-11-29; done 2026-11-29 |
 | 119 | [PHASE-119 - PLI support](PHASE-119%20-%20PLI%20support.md) | The PL/I program's plan (Phases 119–134): VAX-11 PL/I compiled to annotated MACRO-32, GOVAX$PLIRTL.EXE written in MACRO and built by govax's own MACRO and LINK, `internal/macgen` shared with FORTRAN; its groundwork: the PLI command, source text and `%INCLUDE`, GOVAX$PLIRTL's pipeline and the locator's built-in images, `tools/testtimes` — planned 2026-11-29 and accepted by the author; done 2026-11-30 (the PLI command and the compiler's skeleton, the source pass, GOVAX$PLIRTL's pipeline and the built-in images, `tools/testtimes`; its "Where things stand" is the follow-up list) |
-| 120 | [PHASE-120 - PLI first light](PHASE-120%20-%20PLI%20first%20light.md) | Every pass for a small subset: a main procedure, FIXED BINARY and CHARACTER, IF, DO, PUT LIST; `internal/macgen`; the corpus `testdata/pli` — planned 2026-11-29 |
+| 120 | [PHASE-120 - PLI first light](PHASE-120%20-%20PLI%20first%20light.md) | Every pass for a small subset: a main procedure, FIXED BINARY and CHARACTER, IF, DO, PUT LIST; `internal/macgen`; the corpus `testdata/pli` — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 121 | [PHASE-121 - PLI front end](PHASE-121%20-%20PLI%20front%20end.md) | Every statement parsed; blocks and scope, the declaration rules, attribute sets, arrays, structures, LIKE, INITIAL, `%REPLACE`; storage layout of every class — planned 2026-11-29 |
 | 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29 |
 | 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29 |
@@ -1438,4 +1438,18 @@ MACRO file holds the source as comments and assembles to an empty module. GOVAX$
 last through `internal/builtinimage`'s table, after a logical name, SYS$SHARE, and the host library;
 the system volume has it with its sources and BUILDPLIRTL.COM. `tools/testtimes` checks the
 30-second rule. PLI.md's chapters 3, 4, 14, and 17 and PLI-INTERNALS.md's sections 1 to 3 are
+written.
+
+**Phase 120** (done 2026-11-30) is first light: every pass but the preprocessor and the optimizer, for
+a subset (a main procedure, FIXED BINARY and CHARACTER variables with INITIAL, assignment, arithmetic
+with IBM's RULES(ANS) derived precision, comparisons and short-circuit `&`/`|`, IF, every DO of the
+subset, PUT [SKIP] LIST, RETURN, STOP, `%INCLUDE`), each pass a package with golden tests: `lex`
+(keywords are identifiers), `ast` and `parse` (statements told apart by shape), `sema` (one block's
+symbols and frame, typed and folded expressions, NOTIMPL naming everything past the subset), `ir`
+(routines, frame slots, basic blocks, the DO's expansion, PUT as GOVAX$PLIRTL calls, `Check`), and
+`codegen` (storage maps, Sethi–Ullman registers, branches round a BRW). `internal/macgen` holds the
+MACRO writer and instruction list FORTRAN and PL/I share, FORTRAN's output unchanged. GOVAX$PLIRTL's
+`plirtl_stream.mar` is PUT LIST to SYSPRINT (`PLIG$PUT_BEGIN`, `_ITEM`, `_END`; EDITPC, tab stops, the
+terminal's width, an exit handler), GSMATCH 1,2. `testdata/pli` and `TestPLIPrograms` run eleven
+programs in both loaders. PLI.md's chapters 2, 13, and 14 and PLI-INTERNALS.md's section 4 are
 written.

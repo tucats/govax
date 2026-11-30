@@ -947,7 +947,7 @@ Left for later phases, each named where it belongs:
   byte), replacing `internal/pli/macro.go`; the lexer, parser, sema, IR,
   and code generator for a first subset; `testdata/pli` and
   `TestPLIPrograms`; PLI.md's chapters 2 and 13 and PLI-INTERNALS.md's
-  section 4.
+  section 4. *(Resolved in Phase 120.)*
 - **Phase 121**: `%REPLACE` (the source pass reports it NOTIMPL now).
 - **Phase 122**: the preprocessor, `internal/pli/prep`, taking over
   `%INCLUDE` from the source pass; `%INCLUDE module;` from text libraries

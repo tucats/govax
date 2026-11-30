@@ -13,8 +13,9 @@ describes how the compiler and GOVAX$PLIRTL work.
 > 119 to 134): so far the PLI command, the source text and `%INCLUDE` of
 > files (chapters 3 and 4), and GOVAX$PLIRTL's first routines (chapter
 > 14). The compiler compiles a small subset (Phase 120: FIXED BINARY and
-> CHARACTER variables, assignment, IF, DO, PUT LIST) into MACRO code,
-> reporting the rest as not implemented yet. This manual grows with it: each chapter below is filled in
+> CHARACTER variables, assignment, IF, DO, PUT LIST; chapter 2) into the
+> MACRO file chapter 13 describes, reporting the rest as not implemented
+> yet. This manual grows with it: each chapter below is filled in
 > by the phase that builds what it describes, and until then says only
 > what is planned. Every example in a finished chapter is run on govax,
 > and its output is what govax printed.
@@ -75,8 +76,8 @@ them.
 
 ## 2. A first program
 
-*(Phase 120.)* This chapter will walk through compiling, linking, and
-running a first program:
+Here is a first program, SQUARES.PLI, which prints the numbers 1 to 5
+and their squares:
 
 ```pli
 SQUARES: PROCEDURE OPTIONS(MAIN);
@@ -86,6 +87,81 @@ SQUARES: PROCEDURE OPTIONS(MAIN);
     END;
 END SQUARES;
 ```
+
+Every PL/I program is one or more procedures; `OPTIONS(MAIN)` makes
+SQUARES the one RUN starts. `DECLARE` gives the variable `I` its type, a
+binary integer of up to 31 bits. The DO loop runs its body for `I` from 1
+to 5, and `PUT SKIP LIST` starts a new line and writes the items in the
+list on it. The procedure's `END` returns, which ends the program.
+
+Four commands make it an image and run it. The PLI command compiles it
+into a MACRO-32 file, MACRO assembles that, LINK links the object with
+GOVAX$PLIRTL, the PL/I run-time library, and RUN runs the image:
+
+```text
+$ PLI SQUARES
+$ MACRO SQUARES
+$ LINK SQUARES
+$ RUN SQUARES
+             1               1
+             2               4
+             3               9
+             4              16
+             5              25
+$ DIRECTORY
+
+Directory DUA1:[WORK]
+
+SQUARES.EXE;1       SQUARES.MAR;1       SQUARES.OBJ;1       SQUARES.PLI;1
+
+Total of 4 files.
+```
+
+The first three say nothing when all is well. PUT LIST writes each item
+as PL/I converts it to a character string: a FIXED BINARY(31) value is
+14 characters, right-justified, whatever its value, and each item after
+the first starts at the next tab stop (every 8 columns) at least one
+blank past the item before. [Chapter 14](#14-govaxplirtl-the-run-time-library)
+has the whole layout.
+
+SQUARES.MAR is meant to be read: it holds the program's source as
+comments, each line before the instructions made from it.
+[Chapter 13](#13-the-macro-file) shows it whole.
+
+A program that uses more of PL/I than the compiler handles yet is
+refused with a message naming what it found, and no MACRO file is
+written. The compiler also warns about a variable used without a
+declaration, which PL/I makes FIXED BINARY(31):
+
+```text
+$ TYPE CUBES.PLI
+CUBES: PROCEDURE OPTIONS(MAIN);
+    DECLARE X FLOAT;
+    DO I = 1 TO 3;
+        PUT SKIP LIST(I, I*I*I);
+    END;
+END CUBES;
+$ PLI CUBES
+%PLIG-E-NOTIMPL, the FLOAT attribute is not implemented yet
+  at line 2 of DUA1:[WORK]CUBES.PLI;1
+      DECLARE X FLOAT;
+                ^
+%PLIG-W-IMPLICIT, I is used but never declared, and is FIXED BINARY(31) AUTOMATIC
+  at line 3 of DUA1:[WORK]CUBES.PLI;1
+      DO I = 1 TO 3;
+         ^
+%PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
+%DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
+```
+
+What the compiler handles so far (Phase 120): one external procedure
+with `OPTIONS(MAIN)`; `FIXED BINARY(p)` (p up to 31) and `CHARACTER(n)`
+variables, AUTOMATIC, with `INITIAL`; integer constants and character
+strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
+`|`, and `^`; `IF ... THEN ... ELSE`, `DO; ... END;`, `DO WHILE`, and
+`DO i = m TO n BY k`; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
+`RETURN`, `STOP`, and `%INCLUDE 'file';`. The programs in govax's
+`testdata/pli` directory use all of it.
 
 ## 3. The PLI command
 
@@ -309,7 +385,121 @@ working with FORTRAN and MACRO.
 
 ## 13. The MACRO file
 
-*(Phase 120 on.)* What the compiler writes, and how to read it.
+The PLI command writes a MACRO-32 source file, which MACRO assembles. It
+is written to be read: you can see in it what each PL/I statement became.
+SQUARES.MAR, from [chapter 2](#2-a-first-program)'s program, is:
+
+```text
+        .TITLE  SQUARES
+        .IDENT  /01/
+;
+; Compiled by govax PL/I V1.0-... on 30-NOV-2026 12:39:48.02
+; from DUA1:[WORK]SQUARES.PLI;1
+; by the command PLI SQUARES
+;
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
+;
+        $DSCDEF                         ; descriptor codes, DSC$K_
+
+; Storage map for SQUARES, the main procedure: a frame of 20 bytes below FP
+;   I    FIXED BINARY(31)          -4(FP)   SQUARES.I
+;   $D1  a LIST item's descriptor  -16(FP)  SQUARES.$D1
+;   $T1  a value for a statement   -20(FP)  SQUARES.$T1
+;
+SQUARES.I = -4                          ; I, FIXED BINARY(31)
+SQUARES.$D1 = -16                       ; $D1, a LIST item's descriptor
+SQUARES.$T1 = -20                       ; $T1, a value for a statement
+
+        .PSECT  $PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SQUARES.$K1:                            ; a PUT statement's control block
+        .LONG   1                       ; SKIP's count, 0 for none
+SQUARES.$K2:                            ; a descriptor's prototype
+        .WORD   4                       ; length
+        .BYTE   DSC$K_DTYPE_L,DSC$K_CLASS_SD
+        .LONG   0                       ; address: set at each use
+        .BYTE   0,31,0,0                ; scale, digits
+
+        .PSECT  $CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  SQUARES: PROCEDURE OPTIONS(MAIN);
+        .ENTRY  SQUARES,^M<IV,DV>
+        SUBL2   #20,SP                  ; the frame
+;    2      DECLARE I FIXED BINARY(31);
+;    3      DO I = 1 TO 5;
+        MOVL    #1,SQUARES.I(FP)
+SQUARES.$2:                             ; DO's test
+        CMPL    SQUARES.I(FP),#5
+        BLEQ    SQUARES.$3
+        BRW     SQUARES.$1
+SQUARES.$3:
+;    4          PUT SKIP LIST(I, I*I);
+        PUSHAB  SQUARES.$K1
+        CALLS   #1,G^PLIG$PUT_BEGIN
+        MOVQ    SQUARES.$K2,SQUARES.$D1(FP)
+        MOVL    SQUARES.$K2+8,SQUARES.$D1+8(FP)
+        MOVAB   SQUARES.I(FP),SQUARES.$D1+4(FP)
+        PUSHAB  SQUARES.$D1(FP)
+        CALLS   #1,G^PLIG$PUT_ITEM
+        MULL3   SQUARES.I(FP),SQUARES.I(FP),SQUARES.$T1(FP)
+        MOVQ    SQUARES.$K2,SQUARES.$D1(FP)
+        MOVL    SQUARES.$K2+8,SQUARES.$D1+8(FP)
+        MOVAB   SQUARES.$T1(FP),SQUARES.$D1+4(FP)
+        PUSHAB  SQUARES.$D1(FP)
+        CALLS   #1,G^PLIG$PUT_ITEM
+        CALLS   #0,G^PLIG$PUT_END
+;    5      END;
+        ADDL2   #1,SQUARES.I(FP)
+        BRW     SQUARES.$2
+SQUARES.$1:                             ; after the DO
+;    6  END SQUARES;
+        MOVL    #1,R0
+        RET
+
+        .END    SQUARES
+```
+
+Its parts, in order:
+
+- **The header** says what compiled the file, from which source, and by
+  what command. The module's name (`.TITLE`) is the first source's.
+- **`$DSCDEF`**, a system macro defining the descriptor codes
+  (`DSC$K_DTYPE_L` and the rest), when the program passes descriptors.
+- **A storage map** for each procedure: its stack frame, the slots below
+  FP that hold its AUTOMATIC variables and the compiler's temporaries,
+  first as a table, then each defined as a symbol. A name is the
+  procedure's, a period, and the variable's (`SQUARES.I`), so in the
+  debugger `EXAMINE SQUARES.I(FP)` shows `I`. The compiler's own names
+  start with `$`: `$Dn` a descriptor built for a PUT item, `$Tn` a value
+  held for one statement, `$Kn` a constant, `$n` a label, `$Xn` a value
+  set aside when an expression needs more than six registers.
+- **`$PDATA`**, the constant data, read-only: PUT's control blocks,
+  descriptors, packed decimal constants (`.PACKED`), and strings
+  (`.ASCII`).
+- **`$CODE`**, the instructions. `.ENTRY` makes the procedure callable,
+  its entry mask saving the registers the code changes and enabling
+  integer and decimal overflow traps (IV, DV); `SUBL2` makes the frame.
+  Then each statement's code, its source lines as comments before it.
+- **`.END`** names the main procedure, where RUN starts.
+
+The code is straightforward and correct rather than short. A
+conditional branch always jumps round a `BRW` (`BLEQ`, then `BRW`),
+which reaches any distance; a descriptor for a variable is copied and
+completed at every use; a value is computed where the PL/I says. The
+optimizer, `/OPTIMIZE` (Phase 131), will improve it.
+
+Arithmetic on FIXED BINARY values is done in longwords. A
+FIXED BINARY(15) variable (a word) is converted as it is read (`CVTWL`)
+and the result converted back as it is stored (`CVTLW`), and with IV set
+a result that doesn't fit traps. Until PL/I's conditions come (Phase
+127), that FIXEDOVERFLOW reaches VMS's own handler, which reports it and
+ends the image:
+
+```text
+%SYSTEM-F-INTOVF, arithmetic trap, integer overflow at PC=..., PSL=...
+```
+
+with a traceback, as for any VAX program.
 
 ## 14. GOVAX$PLIRTL, the run-time library
 
@@ -440,6 +630,27 @@ The choices so far:
 - **STOP's status.** `PLIG$STOP` ends the image with SS$_NORMAL; the
   manuals give no status. Signaling the FINISH condition before the end,
   as the manual says STOP does, comes with ON-units (Phase 127).
+- **Derived precision.** The VAX manuals don't say how precise the result
+  of an operation on FIXED BINARY values is. govax uses the ANSI rule
+  IBM's PL/I documents: 1+max(p₁,p₂) for `+` and `-`, 1+p₁+p₂ for `*`,
+  31 for `/`, never more than 31, a decimal constant counting as the
+  binary precision it converts to, 1+⌈3.32·p⌉. So with `I` FIXED
+  BINARY(15), `I+1` is FIXED BINARY(16). It shows in PUT LIST's widths.
+- **`&` and `|` in a test** stop as soon as the answer is known: in
+  `IF B ^= 0 & A/B > 2`, `A/B` isn't computed when `B` is 0. The manual
+  (12.3) allows either way.
+- **PUT LIST's layout** where the manual is silent: at least one blank
+  between items, the next item at the next tab stop past it; the first
+  output of a run beginning line 1, with no blank line before it; a
+  FIXED BINARY value with more digits than its precision's width written
+  whole, the item that much wider; a line a SKIP began and nothing was
+  put in not written at image exit.
+- **A replication factor** (`(3)'AB'`) is at most 32,767.
+- **An undeclared name**, or one declared with no attributes, is FIXED
+  BINARY(31) AUTOMATIC, as the manual's defaults make it, with a warning
+  (`IMPLICIT`, `DEFAULTED`).
+- **`101B`**, a binary constant some PL/I compilers have, isn't VAX-11
+  PL/I's (the 1983 manual's 8.2.1); it is an error, `NOBINCONST`.
 
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
 callable interface, DECnet task-to-task files, and magnetic tape.

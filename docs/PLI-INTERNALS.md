@@ -13,18 +13,21 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-11-30).** Phase 119, the groundwork, is done: the PLI
-> command, the compiler's driver and messages, the source pass, and
-> GOVAX$PLIRTL's build. Sections 1 and 2 describe the whole design and
-> what of it exists; section 3 is the source pass. Each later section is
-> written by the phase that builds what it describes.
+> **Status (2026-11-30).** Phases 119 and 120 are done: the PLI command,
+> the compiler's driver and messages, GOVAX$PLIRTL's build, and every pass
+> but the preprocessor and the optimizer, for a small subset of the
+> language (FIXED BINARY and CHARACTER variables, assignment, IF, DO, and
+> PUT LIST). Sections 1 and 2 describe the whole design and what of it
+> exists; section 3 is the source pass, and section 4 follows one program
+> through every pass. Each later section is written by the phase that
+> builds what it describes.
 
 ## Contents
 
 1. [What a compiler does](#1-what-a-compiler-does)
 2. [The shape of govax's PL/I](#2-the-shape-of-govaxs-pli)
 3. [Source text and `%INCLUDE`](#3-source-text-and-include)
-4. One program through every pass (Phase 120)
+4. [One program through every pass](#4-one-program-through-every-pass)
 5. Declarations, scope, and storage (Phase 121)
 6. The preprocessor (Phase 122)
 7. Arithmetic and packed decimal (Phase 123)
@@ -296,3 +299,402 @@ origin. Until then the source pass reports every `%` statement but
 `%INCLUDE` itself moves into the preprocessor in Phase 122, because a
 `%INCLUDE` inside a `%IF` branch that isn't taken shouldn't be read at
 all, and only the preprocessor knows which branches are taken.
+
+## 4. One program through every pass
+
+This section follows one small program from its text to the lines it
+prints, a pass at a time, showing what each pass makes of it. The
+program is the one the user's manual starts with, SQUARES.PLI:
+
+```pli
+SQUARES: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    DO I = 1 TO 5;
+        PUT SKIP LIST(I, I*I);
+    END;
+END SQUARES;
+```
+
+Every picture below is real: each pass's package has the program in its
+`testdata` directory as `squares.pli`, beside the pass's output for it,
+and the pass's tests compare the two (`go test ./internal/pli/lex
+-update` and the like rewrite them after a deliberate change). Each pass
+has a `doc.go` that explains it at more length.
+
+The compiler as it stands compiles a subset of the language, chosen so
+that every pass has something to do: one external procedure with
+`OPTIONS(MAIN)`; `FIXED BINARY(p)` and `CHARACTER(n)` variables in the
+frame, with `INITIAL`; assignment; `+ - * /`, comparisons, and `& | ^`;
+`IF`, `DO;`, `DO WHILE`, and `DO i = m TO n BY k`; `PUT [SKIP] LIST`;
+`RETURN`, `STOP`, and `%INCLUDE`. Anything else the parser recognizes
+and semantic analysis reports as not implemented yet, by name
+(`%PLIG-E-NOTIMPL, the FLOAT attribute is not implemented yet`), so the
+compiler never writes wrong code for something it doesn't know.
+
+### 4.1 Source text
+
+The source pass (section 3) has little to do here: no comments, no
+`%INCLUDE`. It makes the file one `Text`, its line ends newline
+characters, each character remembering its line and column.
+
+### 4.2 The lexer: characters into tokens
+
+`internal/pli/lex` reads the `Text` a character at a time and groups the
+characters into **tokens**. The first lines of its output for SQUARES,
+each token's line and column, kind, and value:
+
+```text
+1:1    identifier   SQUARES
+1:8    :
+1:10   identifier   PROCEDURE
+1:20   identifier   OPTIONS
+1:27   (
+1:28   identifier   MAIN
+1:32   )
+1:33   ;
+2:5    identifier   DECLARE
+2:13   identifier   I
+2:15   identifier   FIXED
+2:21   identifier   BINARY
+2:27   (
+2:28   number       31  p=2 q=0
+2:30   )
+2:31   ;
+```
+
+Two things stand out. First, `PROCEDURE`, `DECLARE`, and `FIXED` are
+plain identifiers. PL/I reserves no words: a variable may be named `IF`
+or `END`, and `IF IF = THEN THEN THEN = ELSE;` is a legal statement. So
+the lexer can't know whether a word is a keyword; it leaves that to the
+parser, which asks `Token.Is("DECLARE")` only where a keyword may stand.
+Second, a number keeps its **precision** and **scale**, its count of
+digits and the count after a decimal point (`p=2 q=0` for 31), because
+in PL/I a constant's type comes from how it was written: `31` is FIXED
+DECIMAL(2,0), and `31.0` would be FIXED DECIMAL(3,1).
+
+### 4.3 The parser: tokens into a tree
+
+`internal/pli/parse` is a **recursive-descent** parser: a Go function per
+construct, each calling the others for the parts it holds. `do` parses a
+DO statement by calling `expression` for its start and limit and `group`
+for the statements up to its END. It makes a **syntax tree**
+(`internal/pli/ast`), whose dump for SQUARES is:
+
+```text
+1:1    PROCEDURE SQUARES OPTIONS(MAIN)
+2:5      DECLARE
+2:13       I FIXED BINARY(31)
+3:5      DO I = 1 TO 5
+4:9        PUT SKIP LIST(I, (I * I))
+5:5      END
+6:1    END SQUARES
+```
+
+The indentation is the tree's shape: the DO statement owns the PUT, the
+procedure owns the DO. The parentheses round `I * I` are the dump's way
+of showing a node of the tree, an Infix node holding the operator and
+two Name nodes; the program had none.
+
+Since no word is reserved, the parser decides what a statement is by its
+shape. A statement that begins with a reference followed by `=` or a
+comma is an assignment (`assignmentAhead`); otherwise its first word
+names it. `DO I = 1 TO 5;` begins with `DO`, followed by `I`, not by
+`=`, so it is a DO statement; `DO = 1;` would assign to a variable named
+DO. Inside the DO, the expression `1` ends at `TO`, because an
+identifier can't follow an operand in an expression.
+
+The tree says only what was written, never what it means. `I` is a
+Name; whether it is a variable, and of what type, is the next pass's
+question. `FIXED BINARY(31)` is kept as two words with an argument, not
+yet a type.
+
+### 4.4 Semantic analysis: names and types
+
+`internal/pli/sema` gives the tree its meaning. Its dump of SQUARES:
+
+```text
+1:1    PROCEDURE SQUARES OPTIONS(MAIN) frame 4
+2:13     I  FIXED BINARY(31)  at -4
+3:5      DO I = 1:BIN(5) TO 5:BIN(5)
+4:9        PUT SKIP(1) LIST(I, (I * I):BIN(31))
+5:5      END
+6:1    END SQUARES
+```
+
+Each line of it is a rule of the language applied:
+
+- **The symbol table.** The procedure is a **block**, and a block has a
+  table of the names declared in it. A DECLARE applies to its whole
+  block wherever it stands, so sema reads every DECLARE first, then the
+  statements. `I` is a `Symbol` of type FIXED BINARY(31), AUTOMATIC
+  (the default), and so it lives in the procedure's stack frame: at -4,
+  four bytes below the frame pointer FP. The frame is 4 bytes so far.
+  Had the program used a name it never declared, sema would have
+  declared it FIXED BINARY(31) where it was first used, with a warning
+  (`%PLIG-W-IMPLICIT`), as the manual's default rule says.
+- **Constants converted.** The integer constants `1` and `5` are FIXED
+  DECIMAL(1), as the lexer saw them. Where a decimal constant meets
+  binary (here, a controlled DO's start and limit for a binary
+  variable), sema converts it now, while compiling, so the later passes
+  see only binary arithmetic. A decimal precision p converts to binary
+  precision 1+⌈3.32·p⌉, so DECIMAL(1) is BINARY(5), and the dump shows
+  `1:BIN(5)`.
+- **Derived precision.** `I*I` is an operation, and its type is
+  derived from its operands': BINARY, since they are, with a precision
+  of 1+p₁+p₂ for a product, never more than 31. That is 1+31+31, so 31:
+  `(I * I):BIN(31)`. The VAX manuals don't give the rule; it is IBM's
+  RULES(ANS) rule, chosen by the Phase 120 survey. It matters to what
+  the program prints: PUT LIST writes a value in a width set by its
+  type's precision, not by its value.
+- **SKIP's count.** `SKIP` alone is `SKIP(1)`.
+
+When something is wrong, sema reports it once, where it stands, and
+makes the expression a "broken" one, which every rule passes over
+silently; so one mistake deep in an expression gives one message, not
+one for every operation round it.
+
+### 4.5 Lowering: the IR
+
+After sema the program still reads like PL/I: a DO owns its statements,
+a PUT holds a list. `internal/pli/ir` turns it into a form that writes
+every step down, the **intermediate representation**:
+
+```text
+routine SQUARES main frame 20
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  $D1    -16   12  a LIST item's descriptor
+  slot  $T1    -20   4   a value for a statement
+  datum $K1    control SKIP(1)
+  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+B1:
+  ; line 1
+  ; line 3
+  assign I = 1.L
+  jump B2
+B2:  ; DO's test
+  branch le(I.L, 5.L) B3 B4
+B3:  ; DO's body
+  ; line 4
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(I)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $T1 = mul(I.L, I.L)
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 5
+  assign I = add(I.L, 1.L)
+  jump B2
+B4:  ; after the DO
+  ; line 6
+  return 1.L
+```
+
+A **routine** is a block of the program, here the only one. Its frame
+holds **slots**: `I`, where sema put it, and two temporaries lowering
+added beneath it. Its constant data are **datums**, which will go in
+read-only storage, each made once however many statements use it.
+
+The code is **basic blocks**, B1 to B4: runs of statements with no
+jumps into their middle, each ended by a **terminator** that says where
+control goes next (`jump`, `branch`, `return`). This is where PL/I's
+rules become explicit:
+
+- **The DO loop.** The manual (14.1.4) defines a controlled DO by an
+  expansion: evaluate the start, limit, and step once; set the variable;
+  test it before each pass; add the step after it. Lowering writes that
+  expansion: B1 sets `I` to 1, B2 tests it against 5, B3 is the body
+  ending with `I = I + 1`, and B4 comes after. A limit that isn't a
+  constant would be computed once into a slot of its own, held until
+  the loop ends, so that changing the variables it was computed from
+  doesn't change it.
+- **PUT LIST.** PUT is GOVAX$PLIRTL's work, so it becomes calls:
+  `PLIG$PUT_BEGIN` with the statement's control block ($K1, the SKIP
+  count), `PLIG$PUT_ITEM` once per item, then `PLIG$PUT_END`. Each item
+  goes by a **descriptor**, the VAX calling standard's way of passing a
+  value with its type: here class SD (scaled decimal), data type L
+  (longword), 31 digits. The digits are the precision, which is how the
+  library learns how wide to make the item. `I` lives in the frame, and
+  so has no fixed address, so its descriptor is built in the frame
+  ($D1) at each use: a prototype ($K2) copied in, then `I`'s address
+  stored in it. `I*I` is computed into a temporary ($T1) first and
+  described the same way.
+- **The procedure's end** returns 1, SS$_NORMAL, to whoever called the
+  main procedure, which ends the image successfully.
+
+The `; line n` entries say where each PL/I statement's code begins; the
+code generator writes the source lines there. Values are trees
+(`mul(I.L, I.L)`), not one operation per line, because the VAX's
+instructions take their operands straight from memory, and the code
+generator wants to see which operands it can name in place. `.L` says a
+value is a longword: every FIXED BINARY operation is done in longwords,
+a byte or word variable converted as it is read and the result
+converted back as it is stored.
+
+`ir.Check` verifies every routine lowering makes (every block ended,
+every slot inside the frame, every operand of the right width); a
+failure stops the compilation with `COMPILERBUG` rather than writing
+wrong code.
+
+### 4.6 The code generator: MACRO-32
+
+`internal/pli/codegen` chooses the VAX instructions and lays them out as
+a MACRO-32 file through `internal/macgen`, which the FORTRAN compiler
+uses too. After the header the driver writes, SQUARES.MAR is:
+
+```text
+        $DSCDEF                         ; descriptor codes, DSC$K_
+
+; Storage map for SQUARES, the main procedure: a frame of 20 bytes below FP
+;   I    FIXED BINARY(31)          -4(FP)   SQUARES.I
+;   $D1  a LIST item's descriptor  -16(FP)  SQUARES.$D1
+;   $T1  a value for a statement   -20(FP)  SQUARES.$T1
+;
+SQUARES.I = -4                          ; I, FIXED BINARY(31)
+SQUARES.$D1 = -16                       ; $D1, a LIST item's descriptor
+SQUARES.$T1 = -20                       ; $T1, a value for a statement
+
+        .PSECT  $PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SQUARES.$K1:                            ; a PUT statement's control block
+        .LONG   1                       ; SKIP's count, 0 for none
+SQUARES.$K2:                            ; a descriptor's prototype
+        .WORD   4                       ; length
+        .BYTE   DSC$K_DTYPE_L,DSC$K_CLASS_SD
+        .LONG   0                       ; address: set at each use
+        .BYTE   0,31,0,0                ; scale, digits
+
+        .PSECT  $CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  SQUARES: PROCEDURE OPTIONS(MAIN);
+        .ENTRY  SQUARES,^M<IV,DV>
+        SUBL2   #20,SP                  ; the frame
+;    2      DECLARE I FIXED BINARY(31);
+;    3      DO I = 1 TO 5;
+        MOVL    #1,SQUARES.I(FP)
+SQUARES.$2:                             ; DO's test
+        CMPL    SQUARES.I(FP),#5
+        BLEQ    SQUARES.$3
+        BRW     SQUARES.$1
+SQUARES.$3:
+;    4          PUT SKIP LIST(I, I*I);
+        PUSHAB  SQUARES.$K1
+        CALLS   #1,G^PLIG$PUT_BEGIN
+        MOVQ    SQUARES.$K2,SQUARES.$D1(FP)
+        MOVL    SQUARES.$K2+8,SQUARES.$D1+8(FP)
+        MOVAB   SQUARES.I(FP),SQUARES.$D1+4(FP)
+        PUSHAB  SQUARES.$D1(FP)
+        CALLS   #1,G^PLIG$PUT_ITEM
+        MULL3   SQUARES.I(FP),SQUARES.I(FP),SQUARES.$T1(FP)
+        MOVQ    SQUARES.$K2,SQUARES.$D1(FP)
+        MOVL    SQUARES.$K2+8,SQUARES.$D1+8(FP)
+        MOVAB   SQUARES.$T1(FP),SQUARES.$D1+4(FP)
+        PUSHAB  SQUARES.$D1(FP)
+        CALLS   #1,G^PLIG$PUT_ITEM
+        CALLS   #0,G^PLIG$PUT_END
+;    5      END;
+        ADDL2   #1,SQUARES.I(FP)
+        BRW     SQUARES.$2
+SQUARES.$1:                             ; after the DO
+;    6  END SQUARES;
+        MOVL    #1,R0
+        RET
+
+        .END    SQUARES
+```
+
+Reading it from the top:
+
+- **The storage map** is a comment table of the frame, then each slot
+  defined as a symbol, its displacement from FP. The code can then say
+  `SQUARES.I(FP)`, which reads better than `-4(FP)`, and a person in the
+  debugger can examine `SQUARES.I`. Every name the routine owns is the
+  routine's name, a period, and the thing's name, so two procedures'
+  `I`s never clash.
+- **The constant data** go in `$PDATA`, a read-only psect. The
+  descriptor's prototype has address 0, filled in at each use.
+- **The entry.** `.ENTRY` makes SQUARES a procedure CALLS can call, with
+  an **entry mask**: the registers the procedure changes that its caller
+  expects kept (none here), and the IV and DV bits, which make integer
+  and decimal overflow trap. The VAX's `CALLS` builds the frame's top
+  (saving FP, AP, and the PC to return to); the compiler's `SUBL2
+  #20,SP` makes room below it for the 20 bytes of slots.
+- **Each basic block** becomes its instructions, with a label only where
+  something jumps to it. B2's `branch le(I.L, 5.L) B3 B4` becomes a CMPL
+  and a branch. A conditional branch on the VAX reaches only 127 bytes,
+  and MACRO doesn't lengthen one that doesn't reach, so the compiler
+  always branches round a BRW, which reaches anywhere: `BLEQ` to the body
+  when `I` ≤ 5, else `BRW` past the loop. That is correct at any
+  distance; Phase 131's optimizer will make it one branch where one
+  reaches.
+- **Operands in place.** The VAX takes an operand straight from memory,
+  so `I*I` into $T1 is one instruction, `MULL3 I,I,$T1`, and `I = I + 1`
+  is `ADDL2 #1,I`. Registers hold only what an operation computes when
+  its result isn't stored at once. For a larger expression, the code
+  generator picks registers R0 to R5 by Sethi and Ullman's rule:
+  compute first the operand that needs more registers, so that its
+  value, one register, is held while the other is computed.
+- **Calls.** An argument is pushed (`PUSHAB`, the address of the
+  control block or the descriptor), then `CALLS #n` with the count. `G^`
+  says the routine is in another image, GOVAX$PLIRTL, whose address LINK
+  and the image activator fill in.
+- **The source lines** are comments, each with its number, before the
+  code of the first statement on it, so the code and the PL/I it came
+  from are side by side.
+- **`.END SQUARES`** names the main procedure, where RUN starts the
+  image.
+
+The instructions are first made as a `macgen.Code` list, which is
+checked (a label defined twice, a branch to a label that isn't there)
+before it is written; a fault is again a `COMPILERBUG`.
+
+### 4.7 MACRO, LINK, and the run
+
+From here the program is a MACRO program like any other. MACRO
+assembles SQUARES.MAR into SQUARES.OBJ with no message. LINK finds
+`PLIG$PUT_BEGIN`, `PLIG$PUT_ITEM`, and `PLIG$PUT_END` among
+GOVAX$PLIRTL's universal symbols (section 2) and makes SQUARES.EXE, which
+names GOVAX$PLIRTL as a shareable image it needs. RUN maps both and calls
+SQUARES:
+
+```text
+$ RUN SQUARES
+             1               1
+             2               4
+             3               9
+             4              16
+             5              25
+```
+
+The output's layout is GOVAX$PLIRTL's work, in `plirtl_stream.mar`:
+
+- **SYSPRINT.** The first `PLIG$PUT_BEGIN` opens SYSPRINT, PL/I's
+  standard print file: a `$CREATE` of SYS$OUTPUT, its records with
+  FORTRAN carriage control. It also declares an exit handler, which
+  writes the last line and closes the file whenever and however the
+  image ends.
+- **SKIP.** `PLIG$PUT_BEGIN` writes the line begun so far, if any, and
+  begins a new one. The first PUT's SKIP finds no line begun, so the
+  output starts on line 1 with no blank line before it.
+- **Each item.** `PLIG$PUT_ITEM` reads the descriptor. For a FIXED
+  BINARY(31) value it converts the longword to 31 packed decimal digits
+  (`CVTLP`), then lets `EDITPC`, the VAX's instruction for formatting
+  numbers, write them as 34 characters: leading zeros blank, a minus
+  sign floated against the first digit. PL/I's rule (the 1983 manual's
+  A.3.1.1) makes a FIXED BINARY(31) value a FIXED DECIMAL(11) one, and
+  that one p+3 characters, so the item is the field's last 14
+  characters. `I` and `I*I` are both 14 characters wide, whatever their
+  values.
+- **Tab stops.** The first item of a line starts in column 1; each
+  later one starts at the next tab stop (columns 1, 9, 17, ...) at least
+  one blank past the item before. The first item ends in column 14, so
+  the second starts in column 17 and ends in column 30.
+- **The end.** The procedure's RET returns SS$_NORMAL to the image's
+  caller, which ends the image, and the exit handler writes the fifth
+  line.
+
+Each of these rules, and the choices made where the manuals are silent,
+is in the user's manual's chapter 14, and Part A of
+`docs/planning/PHASE-120 - PLI first light.md` gives the reasoning. The
+programs in `testdata/pli` (`TestPLIPrograms`) run the whole pipeline
+on every form of the subset, and check what each prints.

@@ -121,23 +121,44 @@
 
 2 Examples
 
-   1.$ PLI METRIC
+   1.$ TYPE SQUARES.PLI
+     SQUARES: PROCEDURE OPTIONS(MAIN);
+         DECLARE I FIXED BINARY(31);
+         DO I = 1 TO 5;
+             PUT SKIP LIST(I, I*I);
+         END;
+     END SQUARES;
+     $ PLI SQUARES
+     $ MACRO SQUARES
+     $ LINK SQUARES
+     $ RUN SQUARES
+                  1               1
+                  2               4
+                  3               9
+                  4              16
+                  5              25
+
+     Compiles, assembles, links, and runs a first program.  Each item
+     PUT LIST writes is as wide as its type makes it, 14 characters for
+     a FIXED BINARY(31) value, at the next tab stop.
+
+   2.$ PLI METRIC
 
      Compiles METRIC.PLI into METRIC.MAR.
 
-   2.$ PLI DUA1:[SRC]PROG /MACRO=DUA1:[OBJ]
+   3.$ PLI DUA1:[SRC]PROG /MACRO=DUA1:[OBJ]
 
      Writes PROG.MAR in another directory.
 
-   3.$ PLI A,B,C
+   4.$ PLI A,B,C
 
      Compiles three files, each to its own MACRO file.
 
-   4.$ PLI PROG+DEFS/LIBRARY
+   5.$ PLI PROG+DEFS/LIBRARY
 
      Compiles PROG.PLI, its %INCLUDE module; statements reading
      DEFS.TLB first.
 
-   5.$ PLI/NOMACRO PROG
+   6.$ PLI/NOMACRO PROG
 
      Checks PROG.PLI and writes nothing.

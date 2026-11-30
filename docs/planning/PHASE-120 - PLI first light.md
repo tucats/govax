@@ -1,6 +1,7 @@
 # Phase 120 — PL/I first light: every pass for a small subset
 
-**Status:** in progress. Subtask 1, the survey (Part A, at the end of
+**Status:** done (2026-11-30); "Where things stand", before the progress
+log, is the follow-up list. Subtask 1, the survey (Part A, at the end of
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.9 ("The review", after it). Subtask 2,
 `internal/macgen`, done 2026-11-30. Subtask 3, the lexer, done
@@ -8,7 +9,7 @@ every recommendation of A.9 ("The review", after it). Subtask 2,
 semantic analysis, done 2026-11-30. Subtask 6, the IR and lowering,
 done 2026-11-30. Subtask 7, the code generator, done 2026-11-30. Subtask 8,
 GOVAX$PLIRTL's stream output, done 2026-11-30. Subtask 9, end to end,
-done 2026-11-30. Subtask 10 is next. Needs Phase 119 (the PLI command, the
+done 2026-11-30. Subtask 10, the close-out, done 2026-11-30. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -123,7 +124,7 @@ a working pipeline rather than build one. The subset:
 8. **GOVAX$PLIRTL's stream output** and the main procedure's return (done 2026-11-30).
 9. **End to end** (done 2026-11-30): `testdata/pli/` and `TestPLIPrograms`, both paging
    modes for a subset, `tools/testtimes` run on it.
-10. **Close-out**: PLI-INTERNALS.md's walk through every pass, PLI.md's
+10. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's walk through every pass, PLI.md's
     first program, HELP PLI's example.
 
 # Part A — the survey (2026-11-30)
@@ -704,6 +705,52 @@ the survey:
   can name it, and sema reports it as left out for good (Decision 1), an
   error citing 8.2.1, not NOTIMPL.
 
+## Where things stand
+
+Phase 120 is done (2026-11-30). Every pass of the compiler but the
+preprocessor and the optimizer is in place for the subset of the Goal: a
+main procedure with FIXED BINARY and CHARACTER variables, assignment,
+arithmetic and comparisons, IF, the DO forms, PUT LIST and PUT SKIP LIST,
+RETURN, STOP, and `%INCLUDE`, compiled to MACRO that assembles with no
+message, linked against GOVAX$PLIRTL (`PLIG$PUT_BEGIN`, `PLIG$PUT_ITEM`,
+`PLIG$PUT_END`), and run; `internal/macgen` is shared with FORTRAN, whose
+output didn't change; the corpus `testdata/pli` runs in both loaders.
+PLI.md's chapters 2, 13, and 17 and PLI-INTERNALS.md's section 4 describe
+it, and HELP PLI's first example runs SQUARES.
+
+Left for later phases, each named where it belongs (every form past the
+subset is `%PLIG-E-NOTIMPL` naming it until then):
+
+- **Phase 121**: declarations outside a procedure (OUTSIDE), INITIAL's
+  iteration factors and values that aren't constants, extents that aren't
+  constants, every storage class and attribute but AUTOMATIC, arrays and
+  structures, `%REPLACE`; INITIAL's leading parenthesis read as a factor
+  when an item can follow it (govax's reading, unconfirmed).
+- **Phase 122**: the preprocessor, `%INCLUDE` of text library modules.
+- **Phase 123**: scale factors, FIXED DECIMAL variables and run-time
+  decimal arithmetic, FLOAT, `**`, conversions between arithmetic and
+  character values.
+- **Phase 124**: `||`, VARYING, BIT values stored or written, PICTURE.
+- **Phase 125**: procedures without OPTIONS(MAIN) or with parameters, more
+  than one procedure, nested blocks (the IR's `Routine.Parent`), RETURN
+  with a value, references with arguments, DO UNTIL, REPEAT, WHILE and
+  UNTIL in a controlled DO, lists of specifications, SELECT, LEAVE, GOTO.
+- **Phase 127**: PL/I's conditions: FIXEDOVERFLOW, ZERODIVIDE, and the
+  rest reach VMS's catch-all until then; `PLIG$MAIN_RETURN` and STOP's
+  FINISH ("The review"); condition prefixes.
+- **Phase 128**: every PUT option but SKIP and LIST, SKIP(0) and a count
+  that isn't constant, LIST of every type, `PLIG$PUT_END`'s terminal
+  flush (17.2.2), files other than SYSPRINT. The layout choices A.5 made
+  (at least one blank, the first output on line 1, a too-wide FIXED
+  BINARY value written whole, a begun empty line not written at exit) stay
+  unconfirmed.
+- **Phase 131**: `/OPTIMIZE`, `macgen`'s branch pass on PL/I's code (one
+  branch where one reaches, not round a BRW), and an `/OPTIMIZE` mode in
+  `TestPLIPrograms`.
+- **Phase 132**: `/DEBUG` and the debugger on PL/I, listings.
+- **Phase 134**: the VMS round: the corpus's MACRO files built by VMS's
+  MACRO and LINK.
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -1008,3 +1055,15 @@ the survey:
   slowest `TestSystemPLIRTL` at 0.63s, the corpus's shard 0.09s. One
   /OPTIMIZE mode waits for Phase 131, when the runner gains modes as
   FORTRAN's did.
+- **2026-11-30:** Subtask 10, the close-out. PLI-INTERNALS.md's section 4
+  follows SQUARES through every pass, each picture the pass's golden file
+  for `squares.pli` (tokens, the syntax tree, sema's dump, the IR, the
+  MACRO file), then MACRO, LINK, and GOVAX$PLIRTL's layout of the run.
+  PLI.md's chapter 2 is the first program, compiled, linked, and run on a
+  volume, with a NOTIMPL and an IMPLICIT message; chapter 13 is the MACRO
+  file, SQUARES.MAR whole with its parts explained; chapter 17 lists this
+  phase's choices (the derived precision, short-circuit tests, LIST's
+  layout, the replication factor's limit, implicit declaration, `101B`).
+  Every example was run on govax. HELP PLI's first example compiles,
+  links, and runs SQUARES (`helplib.hlb` regenerated). PLAN.md and
+  PHASE-119's "Where things stand" updated. Phase 120 done.
