@@ -8,8 +8,8 @@ recommendation ("The author's answers"); subtask 2, the probe's VMS run, done th
 subtask 4, part F on VMS's FORRTL over govax's routine, done the same day (A.9); subtask 5,
 FTNRTL, done the same day; subtask 6, direct and keyed I/O, done the same day (A.10);
 subtask 7, programs end to end and the manuals, done the same day; subtask 8, the
-close-out, is next. Needs
-Phases 81 and 113.
+close-out with a VMS round, done the same day. **Phase 114 is done** (2026-11-29); "Where things
+stand", at the end, is its follow-up list. Needed Phases 81 and 113.
 
 ## Goal
 
@@ -404,7 +404,8 @@ does the same (no case had one; govax keeps the description whole, as before).
 7. FORTRAN programs end to end; MANUAL.md's 14.7 and its table, HELP FORTRAN,
    FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT` (done 2026-11-29).
 8. The close-out, with a VMS round: `testdata/ftn86` and `testdata/f90r` run again on the
-   simh VAX (the author's offer, 2026-11-29), for CONVERT, USEROPEN, and TYPEIO.
+   simh VAX (the author's offer, 2026-11-29), for CONVERT, USEROPEN, and TYPEIO (done
+   2026-11-29).
 
 ## Progress log
 
@@ -530,3 +531,42 @@ does the same (no case had one; govax keeps the description whole, as before).
   with both programs (`ftn86AwaitingVMS`, `f90rAwaitingVMS`), and `TYPEIO` is among
   `f90rVMSDifferences` for its new line; the author offered a VAX run, which subtask 8 is to
   include: those two rounds again, for CONVERT, USEROPEN, and TYPEIO. The full test suite passes.
+- **2026-11-29, subtask 8, the close-out.** The author ran `testdata/ftn86`'s round 7 (with
+  DUNGEON, since FTN_UNFORMATTED's moves changed) and `testdata/f90r`'s round 4 on VMS 7.1, on
+  volumes govax made after both procedures were rehearsed (`TestFTN86Procedure`,
+  `TestF90RProcedure`). They are now the logs the oracles read (round 6 and round 3 moved to
+  `vax/round6` and `vax/round3`; DUNGEON's log `testdata/disks/ftn86d.log`, its round 7 beside it),
+  and gen.go's copy-outs name rounds 8 and 5. VMS's MACRO and LINK built FTNRTL and every program
+  with no message, `TestFTN86Objects` holds FTNRTL's objects to the new sources, and DUNGEON's
+  digests are VMS's. CONVERT printed govax's output in all six builds (FTN86's three, F90R's
+  three), so both awaiting lists are empty; USEROPEN (CONVERT='VAXG' opening), STRMATH (Phase
+  113's 13a), and TYPEIO (subtask 7's constructors) now match and are out of the difference
+  lists, and so is OPTFORWARDR, whose never-assigned function value happened to match (it reads
+  whatever its frame cell held, and may differ again). RECURAST's WAITED, F in all three builds
+  even at Phase 113's 200 ms, turned out a bug of the program: SPIN's `SPINS` was left to
+  IMPLICIT, REAL there and INTEGER in the main program, so the main program tested an
+  F_floating count's bits as a longword, true or false by where the count stopped (govax's
+  instruction clock always stopped at the same count). Every unit of `recurast.for` now declares
+  `/AST/`'s types as the main program does; its output on govax is unchanged, and it stays among
+  `ftn86VMSDifferences` until the next round runs it. FORTRAN-INTERNALS.md's section 39 has "On
+  a real VAX"; Phase 113's "Where things stand" has its round marked resolved.
+
+## Where things stand
+
+Phase 114 is done: OPEN's `CONVERT=` takes all nine values VMS's FORRTL takes (`LITTLE_ENDIAN`,
+`BIG_ENDIAN`, `CRAY`, `IBM`, `VAXD`, `VAXG`, `FDX`, `FGX`, `NATIVE`), `FOR$CONVERTnnn` over it,
+INQUIRE's answer, in sequential, direct, and keyed unformatted I/O, through LIBRTL's
+`CVT$CONVERT_FLOAT` as FORRTL converts; the routine is held to 1,321 rows of VMS's run, FTNRTL to
+FORRTL's cases in two rounds, and both FORTRAN programs ran on VMS 7.1 as on govax. What it left:
+
+- **Left out by the author's choice** (the review): the compiler's `/CONVERT` qualifier and
+  OPTIONS/CONVERT; `CVT$FTOF`, NOTIMPL (MANUAL.md's 14.7 has both).
+- **Unconfirmed, no case deciding them** (the log, subtasks 3, 5, and 6): `CVT$CONVERT_FLOAT`'s
+  order of argument checks past the count, ROUND_TO_NEAREST on a VAX output, an IEEE or CRAY
+  output's overflow (unreachable from a VAX value), ERR_UNDERFLOW only for a zero result, and a
+  value just below a VAX format's least kept; FLOCONFAI's user PC always the failing item call's
+  return address (FORRTL's was sometimes 0); `FOR$CONVERTnnn` read, and a bad value refused, for
+  a formatted unit too; how FORRTL comes to INCRECLEN after KEYVALERR on a described unit, and an
+  RMS failure of such a unit's open.
+- **For a next VMS round**: RECURAST as now declared (`ftn86VMSDifferences`); OPTFORWARDR, out of
+  the list since round 7, may differ again, since it reads whatever its frame cell holds.

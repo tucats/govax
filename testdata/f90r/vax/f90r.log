@@ -2758,7 +2758,7 @@ fcalc> ! The file, shown by running it with echo on: each line ends in ; so noth
 fcalc> ! else shows. A variable has as many digits as it takes to read back the same
 fcalc> ! number, whatever SET DIGITS shows; a long array is made a piece at a time.
 fcalc> @saved
-fcalc> ! fcalc state, saved 2026-11-24 10:31:40
+fcalc> ! fcalc state, saved 2026-11-29 20:39:58
 fcalc> set digits 8
 fcalc> set format fixed
 fcalc> set angle grads
@@ -3497,7 +3497,7 @@ $   OPEN/READ RECORDS SAVED.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc state, saved 2026-11-24 10:31:40
+! fcalc state, saved 2026-11-29 20:39:58
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -3607,7 +3607,7 @@ $   OPEN/READ RECORDS SESSION.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:40
+! fcalc log, opened 2026-11-29 20:39:58
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -3637,7 +3637,7 @@ $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:40
+! fcalc log, opened 2026-11-29 20:39:58
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -6319,7 +6319,7 @@ fcalc> ! The file, shown by running it with echo on: each line ends in ; so noth
 fcalc> ! else shows. A variable has as many digits as it takes to read back the same
 fcalc> ! number, whatever SET DIGITS shows; a long array is made a piece at a time.
 fcalc> @saved
-fcalc> ! fcalc state, saved 2026-11-24 10:31:47
+fcalc> ! fcalc state, saved 2026-11-29 20:40:05
 fcalc> set digits 8
 fcalc> set format fixed
 fcalc> set angle grads
@@ -7058,7 +7058,7 @@ $   OPEN/READ RECORDS SAVED.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc state, saved 2026-11-24 10:31:47
+! fcalc state, saved 2026-11-29 20:40:05
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -7168,7 +7168,7 @@ $   OPEN/READ RECORDS SESSION.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:47
+! fcalc log, opened 2026-11-29 20:40:05
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -7198,7 +7198,7 @@ $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:47
+! fcalc log, opened 2026-11-29 20:40:05
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -9880,7 +9880,7 @@ fcalc> ! The file, shown by running it with echo on: each line ends in ; so noth
 fcalc> ! else shows. A variable has as many digits as it takes to read back the same
 fcalc> ! number, whatever SET DIGITS shows; a long array is made a piece at a time.
 fcalc> @saved
-fcalc> ! fcalc state, saved 2026-11-24 10:31:53
+fcalc> ! fcalc state, saved 2026-11-29 20:40:11
 fcalc> set digits 8
 fcalc> set format fixed
 fcalc> set angle grads
@@ -10619,7 +10619,7 @@ $   OPEN/READ RECORDS SAVED.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc state, saved 2026-11-24 10:31:53
+! fcalc state, saved 2026-11-29 20:40:11
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -10729,7 +10729,7 @@ $   OPEN/READ RECORDS SESSION.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:53
+! fcalc log, opened 2026-11-29 20:40:11
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -10759,7 +10759,7 @@ $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:53
+! fcalc log, opened 2026-11-29 20:40:11
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -13441,7 +13441,7 @@ fcalc> ! The file, shown by running it with echo on: each line ends in ; so noth
 fcalc> ! else shows. A variable has as many digits as it takes to read back the same
 fcalc> ! number, whatever SET DIGITS shows; a long array is made a piece at a time.
 fcalc> @saved
-fcalc> ! fcalc state, saved 2026-11-24 10:31:59
+fcalc> ! fcalc state, saved 2026-11-29 20:40:18
 fcalc> set digits 8
 fcalc> set format fixed
 fcalc> set angle grads
@@ -14180,7 +14180,7 @@ $   OPEN/READ RECORDS SAVED.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc state, saved 2026-11-24 10:31:59
+! fcalc state, saved 2026-11-29 20:40:18
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -14290,7 +14290,7 @@ $   OPEN/READ RECORDS SESSION.FCALC
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:59
+! fcalc log, opened 2026-11-29 20:40:18
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -14320,7 +14320,7 @@ $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
 $   WRITE SYS$OUTPUT LINE
-! fcalc log, opened 2026-11-24 10:31:59
+! fcalc log, opened 2026-11-29 20:40:18
 $   GOTO NEXT
 $ NEXT:
 $   READ/END_OF_FILE=DONE RECORDS LINE
@@ -16266,6 +16266,102 @@ OLLEH
 fortran nine
 704!
 0
+$   SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ENDSUBROUTINE
+$ CALL ONE CONVERT CONVERT CONVERT
+$ ONE: SUBROUTINE
+$   SET NOON
+$   WRITE SYS$OUTPUT "==== CONVERT"
+==== CONVERT
+$   SET DEFAULT DUA1:[CONVERT]
+$   MACRO/NOLIST CONVERT
+$   LINK/NOMAP/EXECUTABLE=CONVERT CONVERT,DUA1:[FTNRTL]F90R/OPTIONS
+! F90R.OPT - links a compiled Fortran 90 program against FTNRTL, which F90R.COM has built
+! and defined. govax's LINK finds FTNRTL by itself; VMS's has to be told.
+FTNRTL/SHAREABLE
+$   IF F$SEARCH("CONVERT.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT CONVERT.IN
+$   RUN CONVERT
+BIG_ENDIAN
+  Integers 01 02   FF FF FF FE
+  Reals    3F C0 00 00   C0 02 00 00 00 00 00 00
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+LITTLE_ENDIAN
+  Integers 02 01   FE FF FF FF
+  Reals    00 00 C0 3F   00 00 00 00 00 00 02 C0
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+Section  3F 80 00 00 40 40 00 00 40 A0 00 00
+Unit 2: BIG_ENDIAN
+Scalars:    7  1024.125  -0.375
+Array:    0.50  1.00  1.50  2.00
+Object:   3  4.50
+Again:    0.50  1.00
+$   SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ENDSUBROUTINE
+$ CALL ONE CONVERTN CONVERT CONVERT
+$ ONE: SUBROUTINE
+$   SET NOON
+$   WRITE SYS$OUTPUT "==== CONVERTN"
+==== CONVERTN
+$   SET DEFAULT DUA1:[CONVERTN]
+$   MACRO/NOLIST CONVERT
+$   LINK/NOMAP/EXECUTABLE=CONVERT CONVERT,DUA1:[FTNRTL]F90R/OPTIONS
+! F90R.OPT - links a compiled Fortran 90 program against FTNRTL, which F90R.COM has built
+! and defined. govax's LINK finds FTNRTL by itself; VMS's has to be told.
+FTNRTL/SHAREABLE
+$   IF F$SEARCH("CONVERT.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT CONVERT.IN
+$   RUN CONVERT
+BIG_ENDIAN
+  Integers 01 02   FF FF FF FE
+  Reals    3F C0 00 00   C0 02 00 00 00 00 00 00
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+LITTLE_ENDIAN
+  Integers 02 01   FE FF FF FF
+  Reals    00 00 C0 3F   00 00 00 00 00 00 02 C0
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+Section  3F 80 00 00 40 40 00 00 40 A0 00 00
+Unit 2: BIG_ENDIAN
+Scalars:    7  1024.125  -0.375
+Array:    0.50  1.00  1.50  2.00
+Object:   3  4.50
+Again:    0.50  1.00
+$   SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ENDSUBROUTINE
+$ CALL ONE CONVERTR CONVERT CONVERT
+$ ONE: SUBROUTINE
+$   SET NOON
+$   WRITE SYS$OUTPUT "==== CONVERTR"
+==== CONVERTR
+$   SET DEFAULT DUA1:[CONVERTR]
+$   MACRO/NOLIST CONVERT
+$   LINK/NOMAP/EXECUTABLE=CONVERT CONVERT,DUA1:[FTNRTL]F90R/OPTIONS
+! F90R.OPT - links a compiled Fortran 90 program against FTNRTL, which F90R.COM has built
+! and defined. govax's LINK finds FTNRTL by itself; VMS's has to be told.
+FTNRTL/SHAREABLE
+$   IF F$SEARCH("CONVERT.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT CONVERT.IN
+$   RUN CONVERT
+BIG_ENDIAN
+  Integers 01 02   FF FF FF FE
+  Reals    3F C0 00 00   C0 02 00 00 00 00 00 00
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+LITTLE_ENDIAN
+  Integers 02 01   FE FF FF FF
+  Reals    00 00 C0 3F   00 00 00 00 00 00 02 C0
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+Section  3F 80 00 00 40 40 00 00 40 A0 00 00
+Unit 2: BIG_ENDIAN
+Scalars:    7  1024.125  -0.375
+Array:    0.50  1.00  1.50  2.00
+Object:   3  4.50
+Again:    0.50  1.00
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X00000001"
 $ ENDSUBROUTINE
@@ -26408,6 +26504,7 @@ PQRS  9.50 -1.25  4  5  6
  1.0  2.0  2.0  4.0  3.0  6.0
 ABCD  3.0  4.0  1  2  3
  11  99      1.0  20000.0
+ 0.50  1.50 11.00  2.50
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X00000001"
 $ ENDSUBROUTINE
@@ -26443,6 +26540,7 @@ PQRS  9.50 -1.25  4  5  6
  1.0  2.0  2.0  4.0  3.0  6.0
 ABCD  3.0  4.0  1  2  3
  11  99      1.0  20000.0
+ 0.50  1.50 11.00  2.50
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X00000001"
 $ ENDSUBROUTINE
@@ -26478,6 +26576,7 @@ PQRS  9.50 -1.25  4  5  6
  1.0  2.0  2.0  4.0  3.0  6.0
 ABCD  3.0  4.0  1  2  3
  11  99      1.0  20000.0
+ 0.50  1.50 11.00  2.50
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X00000001"
 $ ENDSUBROUTINE

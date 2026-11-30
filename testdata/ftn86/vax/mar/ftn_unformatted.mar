@@ -25,16 +25,23 @@
 ; segment exactly is one segment, and a WRITE with no items one segment of the
 ; control word alone.
 ;
-; A READ that finds a control word that isn't one of these, or a segment out of
-; place (a first segment where a record goes on, or a later one where a record
-; starts), fails with FOR$_SEGRECFOR, as VMS's does reading a file whose
-; records have no segments. Items past the record's end are FOR$_INPSTAREQ;
+; A READ that finds a control word that isn't one of these, or a record too
+; short to hold one (an empty record among them), fails with FOR$_SEGRECFOR, as
+; VMS's does reading a file whose records have no segments. Only a control
+; word's bit 1, the last segment, says where a record ends: a first segment where
+; a record goes on, or a middle or last one where a record starts, is taken as
+; the next segment of the record, as VMS's FORRTL takes it (testdata/for81's
+; round 3, S1 to S13). A file that ends inside a record is FOR$_ENDDURREA. Items past the record's end are FOR$_INPSTAREQ;
 ; what the items leave of the record is passed over, whatever its segments.
 ; A WRITE past the end of a record that can't have more segments (VARIABLE,
 ; FIXED, STREAM) is FOR$_OUTSTAOVE, and writes nothing, but for a direct WRITE,
 ; which writes as much as the record holds and still fails (testdata/for81's
 ; #553, where a sequential FIXED unit's, #533, wrote nothing). A REWRITE past
 ; the end is FOR$_TOOMANREC, and writes nothing (testdata/for88's #298).
+;
+; On a unit with a conversion (OPEN's CONVERT=, or the logical name
+; FOR$CONVERTnnn), each number is converted between the program's form and
+; the file's as it goes: CONVERT_ITEM, below.
 ;
 ; The unit's count of records (FTN_UNITS's UB_RECORDS, which BACKSPACE
 ; reads) counts logical records: each segment's FTN$$UNIT_PUT or
@@ -49,6 +56,31 @@
 
 UB_RECORDS	= 16			; A unit's block (FTN_UNITS)
 UB_SEGMENTED	= 42
+UB_CONVERT	= 620+46		; byte: OPEN's CONVERT= code (FTN_OPEN)
+
+CONVERT_BIG	= 2			; UB_CONVERT's: BIG_ENDIAN, CRAY, and IBM,
+CONVERT_IBM	= 4			;  2 to 4, are big-endian
+CONVERT_NATIVE	= 9
+
+CVT_F		= 0			; CVT$CONVERT_FLOAT's types (VMS's $CVTDEF:
+CVT_D		= 1			;  CVT$K_VAX_F and the rest)
+CVT_G		= 2
+CVT_H		= 3
+CVT_S		= 4			; IEEE S, T, and X
+CVT_T		= 5
+CVT_IBML	= 6			; IBM long and short
+CVT_IBMS	= 7
+CVT_CRAY	= 8
+CVT_X		= 9
+CVT$M_BIG_ENDIAN = ^X20
+
+; FOR$_FLOCONFAI as VMS's FORRTL signals a conversion's failure: severe, where
+; $FORDEF's is an error (testdata/for114's F4: ^X1882FC), so the statement ends.
+FLOCONFAI_F	= <FOR$_FLOCONFAI&^C7>!4
+F_KIND		= CVT_F+2		; KINDS' floating formats
+D_KIND		= CVT_D+2
+G_KIND		= CVT_G+2
+H_KIND		= CVT_H+2
 
 CTX_KIND	= 14			; A statement's context (FTN_STATEMENT): a
 CTX_STATUS	= 16			;  READ's kind is even, a WRITE's odd
@@ -61,6 +93,9 @@ CTX_UNF_LEN	= 508			; long: the bytes the buffer holds
 CTX_UNF_STATE	= 512			; long: S_ bits
 CTX_DIRECT	= 516			; long: 1 for a direct statement
 CTX_REWRITE	= 520			; byte: 1 for a REWRITE
+CTX_REASON	= 500			; long: the signal's second condition
+CTX_PCMOVE	= 542			; byte: whose call a failure's user PC is
+PC_NEXT		= 2			;  (FTN_STATEMENT's FTN$IO_ITEM)
 
 S_SEGMENTED	= 1			; the unit's records are segmented
 S_WRITTEN	= 2			; a segment of this record has been written
@@ -94,6 +129,8 @@ ALL_MASK	= ^M<R2,R3,R4,R5,R6,R7,R8,R9>
 10$:	BLBS	CTX_KIND(R6),90$	; a WRITE
 	MOVL	#SEG_FIRST,R0
 	BSBW	GET_SEGMENT
+	BLBS	R0,90$			; a failure VMS's FORRTL finds at the first
+	MOVB	#PC_NEXT,CTX_PCMOVE(R6)	;  item's call, which reads the record
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
 
@@ -101,22 +138,40 @@ ALL_MASK	= ^M<R2,R3,R4,R5,R6,R7,R8,R9>
 ; FTN$$UNF_ITEM(context, descriptor)
 ;
 ; One item: a scalar's bytes (class S, or D), or a whole array's (class A).
+; On a unit with a conversion (UB_CONVERT), a number goes through CONVERT_ITEM.
 ;
-	.ENTRY	FTN$$UNF_ITEM,ALL_MASK
+	.ENTRY	FTN$$UNF_ITEM,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
 	MOVL	4(AP),R6
 	MOVL	8(AP),R0
+	MOVL	CTX_STREAM(R6),R1	; a conversion? Not on an internal file,
+	BEQL	3$			;  which has no stream
+	MOVZBL	UB_CONVERT(R1),R10
+	BEQL	3$
+	CMPL	R10,#CONVERT_NATIVE
+	BEQL	3$
+	BRW	CONVERT_ITEM
+3$:
+PLAIN_ITEM:
 	MOVL	DSC$A_POINTER(R0),R7	; R7 the item's bytes,
 	MOVZWL	DSC$W_LENGTH(R0),R8	;  R8 how many are left
 	CMPB	DSC$B_CLASS(R0),#DSC$K_CLASS_A
 	BNEQ	5$
 	MOVL	DSC$L_ARSIZE(R0),R8
 5$:	BLBC	CTX_KIND(R6),10$
-	BRW	WRITE_ITEM
-	;
-	; A READ: as much as the segment has, then the next segment.
-	;
+	BSBW	WRITE_BYTES
+	BRB	90$
+10$:	BSBW	READ_BYTES
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; READ_BYTES: R8 bytes of the record into R7 on: as much as the segment has,
+; then the next segment. R6 is the context. R0's low bit is clear, the
+; context's status set, if it fails. Changes R0 to R5, R7 to R9.
+;
+READ_BYTES:
 10$:	TSTL	R8
-	BEQL	90$
+	BEQL	85$
 	SUBL3	CTX_UNF_POS(R6),CTX_UNF_LEN(R6),R9 ; what the segment has left
 	BNEQ	20$
 	BITL	#S_LAST,CTX_UNF_STATE(R6) ; BITL tests bits: Z if none is set
@@ -135,15 +190,20 @@ ALL_MASK	= ^M<R2,R3,R4,R5,R6,R7,R8,R9>
 	SUBL2	R9,R8
 	BRB	10$
 80$:	MOVL	#FOR$_INPSTAREQ,CTX_STATUS(R6)
-90$:	MOVL	#SS$_NORMAL,R0
-	RET
-	;
-	; A WRITE: as much as fits, then a full segment written, if the record
-	; may have more.
-	;
-WRITE_ITEM:
+	CLRL	R0
+	RSB
+85$:	MOVL	#1,R0
+90$:	RSB
+
+;
+; WRITE_BYTES: R8 bytes from R7 on into the record: as much as fits, then a
+; full segment written, if the record may have more. R6 is the context. R0's
+; low bit is clear, the context's status set, if it fails. Changes R0 to R5,
+; R7 to R9.
+;
+WRITE_BYTES:
 40$:	TSTL	R8
-	BEQL	90$
+	BEQL	85$
 	SUBL3	CTX_RECLEN(R6),CTX_UNITMAX(R6),R9 ; the room left
 	BGTR	50$
 	BITL	#S_SEGMENTED,CTX_UNF_STATE(R6)
@@ -166,10 +226,198 @@ WRITE_ITEM:
 	BRB	40$
 70$:	MOVL	#FOR$_OUTSTAOVE,CTX_STATUS(R6)
 	TSTB	CTX_REWRITE(R6)
-	BEQL	90$
+	BEQL	80$
 	MOVL	#FOR$_TOOMANREC,CTX_STATUS(R6)
+80$:	CLRL	R0
+	RSB
+85$:	MOVL	#1,R0
+90$:	RSB
+
+;
+; CONVERT_ITEM: FTN$$UNF_ITEM's item on a unit with a conversion, R10 its code
+; (1 LITTLE_ENDIAN to 8 FGX), R0 the item's descriptor
+; (docs/planning/PHASE-114 - FORTRAN CONVERT.md, A.2 and A.8, as VMS's FORRTL
+; converts). A floating item goes through LIBRTL's CVT$CONVERT_FLOAT, the
+; routine VMS's library calls, by FLOATS' table: the program's format, the
+; file's, and the options, ^X20 (CVT$M_BIG_ENDIAN) for BIG_ENDIAN, CRAY, and
+; IBM; a complex item is two, a part at a time. A word or longword integer or
+; logical has its bytes reversed for those three, the big-endian ones. Anything
+; else, and a format a conversion leaves alone (REAL*4 under CRAY, say), goes as
+; it is. An array goes an element at a time.
+;
+; A WRITE converts a copy of each part, which then goes into the record; a READ
+; moves each part into the program's variable and converts it there. A
+; conversion that fails is FOR$_FLOCONFAI, CVT$CONVERT_FLOAT's status its second
+; condition (CTX_REASON), and ends the statement: a WRITE writes no record, and a
+; READ leaves the items before converted, the failing part as the routine left
+; it, and the rest untouched (A.9).
+;
+; The frame, below FP:
+;
+V_COPY		= -16			; a part's copy, for a WRITE
+V_PARTS		= V_COPY-4		; long: the parts left in this element
+V_ELEMENTS	= V_PARTS-4		; long: the elements left
+V_SIZE		= -V_ELEMENTS
+
+CONVERT_ITEM:
+	SUBL2	#V_SIZE,SP
+	MOVL	R0,R2			; the descriptor
+	;
+	; R11: what the type is, from KINDS: 0 bytes as they are, 1 an integer to
+	; reverse, else a floating format, the program's CVT$ type plus 2, with 16
+	; added for a complex.
+	;
+	CLRL	R11
+	MOVZBL	DSC$B_DTYPE(R2),R1
+	CMPL	R1,#KINDS_MAX
+	BGTRU	2$
+	MOVZBL	KINDS[R1],R11
+2$:	MOVL	#1,V_PARTS(FP)
+	CMPL	R11,#1
+	BGTRU	10$
+	BLSS	4$			; bytes: as they are
+	CMPL	R10,#CONVERT_BIG	; an integer: reversed if big-endian
+	BLSS	4$
+	CMPL	R10,#CONVERT_IBM
+	BGTR	4$
+	MNEGL	#1,R11			; CONVERT_PART's mark for an integer
+	BRB	18$
+4$:	MOVL	R2,R0
+	BRW	PLAIN_ITEM
+	;
+	; A floating format: the program's CVT$ type, R11, and the file's, R9,
+	; from FLOATS, a part at a time.
+	;
+10$:	BBC	#4,R11,12$		; a complex: two parts
+	MOVL	#2,V_PARTS(FP)
+	BICL2	#16,R11
+12$:	SUBL2	#2,R11
+	MULL3	#8,R11,R1		; FLOATS' row for the format,
+	ADDL2	R10,R1			;  the column for the conversion
+	CVTBL	FLOATS-1[R1],R9		; the file's, or -1
+	BLSS	4$			; none: as it is
+	;
+	; R7 the next part's bytes, R8 a part's length, and the parts to go.
+	;
+18$:	MOVL	DSC$A_POINTER(R2),R7
+	MOVZWL	DSC$W_LENGTH(R2),R8
+	MOVL	V_PARTS(FP),V_ELEMENTS(FP)
+	CMPB	DSC$B_CLASS(R2),#DSC$K_CLASS_A
+	BNEQ	22$
+	DIVL3	R8,DSC$L_ARSIZE(R2),R0	; an array: its elements' parts
+	MULL2	R0,V_ELEMENTS(FP)
+22$:	DIVL2	V_PARTS(FP),R8
+	;
+	; Each element (each part of a complex one).
+	;
+20$:	TSTL	V_ELEMENTS(FP)
+	BGTR	25$
+	BRW	90$
+25$:	BLBC	CTX_KIND(R6),40$
+	;
+	; A WRITE: the part's copy converted, then written.
+	;
+	MOVC3	R8,(R7),V_COPY(FP)
+	PUSHL	R7			; its place in the variable, kept
+	MOVAB	V_COPY(FP),R7
+	BSBW	CONVERT_PART
+	BLBC	R0,85$
+	PUSHL	R8
+	PUSHL	R9
+	BSBW	WRITE_BYTES		; changes R7 to R9
+	MOVL	(SP)+,R9
+	MOVL	(SP)+,R8
+	MOVL	(SP)+,R7
+	BLBC	R0,90$
+	ADDL2	R8,R7
+	BRB	60$
+	;
+	; A READ: the part read into the variable, then converted there.
+	;
+40$:	PUSHL	R7
+	PUSHL	R8
+	PUSHL	R9
+	BSBW	READ_BYTES		; changes R7 to R9
+	MOVL	(SP)+,R9
+	MOVL	(SP)+,R8
+	MOVL	(SP)+,R7
+	BLBC	R0,90$
+	BSBW	CONVERT_PART
+	BLBC	R0,90$
+	ADDL2	R8,R7
+60$:	DECL	V_ELEMENTS(FP)
+	BRB	20$
+85$:	MOVL	(SP)+,R7
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
+
+;
+; CONVERT_PART: converts the R8 bytes at R7 in place, from the program's form to
+; the file's for a WRITE and the other way for a READ. R11 is the program's CVT$
+; type, or -1 for an integer, whose bytes are reversed; R9 the file's type; R10 the
+; conversion. R0's low bit is clear, the context's status set, if it fails.
+; Changes R0 to R5.
+;
+CONVERT_PART:
+	TSTL	R11			; an integer: its bytes reversed
+	BGEQ	20$
+	ADDL3	R7,R8,R1		; past its last byte
+	MOVL	R7,R0
+10$:	DECL	R1
+	CMPL	R0,R1
+	BGEQU	15$
+	MOVB	(R0),R2			; the two ends exchanged
+	MOVB	(R1),(R0)+
+	MOVB	R2,(R1)
+	BRB	10$
+15$:	MOVL	#1,R0
+	RSB
+20$:	CLRL	R2			; the options: CVT$M_BIG_ENDIAN for the
+	CMPL	R10,#CONVERT_BIG	;  big-endian conversions
+	BLSS	25$
+	CMPL	R10,#CONVERT_IBM
+	BGTR	25$
+	MOVL	#CVT$M_BIG_ENDIAN,R2
+25$:	MOVL	R11,R3			; a WRITE: from the program's to the file's,
+	MOVL	R9,R4
+	BLBS	CTX_KIND(R6),30$
+	MOVL	R9,R3			;  a READ the other way
+	MOVL	R11,R4
+30$:	PUSHL	R2			; CVT$CONVERT_FLOAT(in, in type, out, out
+	PUSHL	R4			;  type, options), the types and the
+	PUSHL	R7			;  options by value, in and out the same
+	PUSHL	R3			;  place
+	PUSHL	R7
+	CALLS	#5,G^CVT$CONVERT_FLOAT	; LIBRTL
+	BLBS	R0,90$
+	MOVL	R0,CTX_REASON(R6)	; its status, the signal's second condition
+	MOVL	#FLOCONFAI_F,CTX_STATUS(R6)
+	CLRL	R0
+90$:	RSB
+
+;
+; KINDS: each descriptor type's kind (CONVERT_ITEM's R11), to DSC$K_DTYPE_HC: 1
+; an integer or logical of a word or longword, a floating format's CVT$ type plus
+; 2 (16 more for a complex), 0 anything else.
+;
+KINDS:	.BYTE	0, 0, 0, 1, 1		; Z, V, BU, WU (LOGICAL*2), LU (*4)
+	.BYTE	0, 0, 1, 1, 0		; QU, B, W (INTEGER*2), L (*4), Q
+	.BYTE	F_KIND, D_KIND		; F, D (REAL*4, REAL*8)
+	.BYTE	F_KIND+16, D_KIND+16	; FC, DC (COMPLEX*8, COMPLEX*16)
+	.BYTE	0[13]			; 14 to 26: text and the rest
+	.BYTE	G_KIND, H_KIND		; G, H (REAL*8 under /G_FLOATING, REAL*16)
+	.BYTE	G_KIND+16, H_KIND+16	; GC, HC
+KINDS_MAX	= .-KINDS-1
+
+;
+; FLOATS: each format's file format, its CVT$ type, by conversion (A.2's table),
+; or -1 where the conversion writes the program's bytes as they are.
+;
+;		LITTLE	BIG	CRAY	IBM	VAXD	VAXG	FDX	FGX
+FLOATS:	.BYTE	CVT_S,	CVT_S,	-1,	CVT_IBMS, -1,	-1,	-1,	-1	; F
+	.BYTE	CVT_T,	CVT_T,	CVT_CRAY, CVT_IBML, -1,	CVT_G,	-1,	CVT_G	; D
+	.BYTE	CVT_T,	CVT_T,	CVT_CRAY, CVT_IBML, CVT_D, -1,	CVT_D,	-1	; G
+	.BYTE	CVT_X,	CVT_X,	-1,	-1,	-1,	-1,	CVT_X,	CVT_X	; H
 
 ;
 ; FTN$$UNF_END(context)
@@ -239,10 +487,7 @@ GET_SEGMENT:
 	MOVZWL	@CTX_RECP(R6),R0	; the control word
 	CMPL	R0,#SEG_ONLY
 	BGTRU	80$
-	XORL3	R0,R2,R1		; a first segment exactly where one goes:
-	BLBS	R1,80$			;  the low bits of what it is and what
-					;  was wanted differ if not
-	BICL2	#S_LAST,CTX_UNF_STATE(R6)
+	BICL2	#S_LAST,CTX_UNF_STATE(R6) ; only the last bit counts (round 3)
 	BBC	#1,R0,30$
 	BISL2	#S_LAST,CTX_UNF_STATE(R6)
 30$:	MOVL	#SEGMENT_WORD,CTX_UNF_POS(R6)

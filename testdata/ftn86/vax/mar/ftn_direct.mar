@@ -20,8 +20,10 @@
 ; (testdata/for81, #564 to #570), the unit is then a sequential file of
 ; fixed-length records of 2n bytes, not the relative file the LRM's A.2 says;
 ; INQUIRE knows nothing of a unit only described; a DEFINE FILE of a connected
-; unit is FOR$_UNIALROPE, a second one, or an OPEN after one, FOR$_DUPFILSPE; and
-; m of 0 or -1, or n of 0, is taken (n of 0 then fails at the open). n of 40000
+; unit is FOR$_UNIALROPE, a second one, or an OPEN after one, FOR$_DUPFILSPE
+; (but a CLOSE of the unit first ends the description: Phase 114's A.10); and
+; m of 0 or -1, or n of 0, is taken (n of 0 then fails at the open, with
+; FOR$_INCRECLEN: docs/planning/PHASE-114 - FORTRAN CONVERT.md, A.10). n of 40000
 ; was FOR$_INCRECTYP: govax's limit is a record of 32767 bytes, the largest RMS
 ; makes of fixed-length records (unconfirmed).
 ;

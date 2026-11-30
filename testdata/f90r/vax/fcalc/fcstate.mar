@@ -2,7 +2,7 @@
 	.IDENT	/01/
 ; TBT$ FORTRAN: a traceback's line numbers are the FORTRAN lines below
 ;
-; Compiled by GOVAX FORTRAN V0.0-0 on 24-NOV-2026 14:22:47.73
+; Compiled by GOVAX FORTRAN V0.0-0 on 29-NOV-2026 20:36:26.17
 ; from DUA5:[FCALC]FCSTATE.F90;1
 ; by the command FORTRAN/G_FLOATING FCSTATE
 ; Optimized by /OPTIMIZE's passes: do limits, one character, forward, unreachable, dead code, deferred indexes, loop invariants,
@@ -47,9 +47,9 @@ FCSTATE.NUMBER_BASE = $MOD$FCVALUES.$BASE+8 ; NUMBER_BASE, in module FCVALUES's 
 FCSTATE.ANGLE_MODE = $MOD$FCFUNCS.$BASE	; ANGLE_MODE, in module FCFUNCS's variables
 FCSTATE.SEED_GIVEN = $MOD$FCFUNCS.$BASE+4 ; SEED_GIVEN, in module FCFUNCS's variables
 FCSTATE.SEED_NUMBER = $MOD$FCFUNCS.$BASE+8 ; SEED_NUMBER, in module FCFUNCS's variables
-$MOD$FCSTATE.367EDE8C == 0		; this module's stamp, which its users' objects refer to
+$MOD$FCSTATE.5B6AD72B == 0		; this module's stamp, which its users' objects refer to
 ; the stamps of the modules used
-	.EXTRN	$MOD$FCMESSAGES.25BE58B3,$MOD$FCVALUES.38BED767,$MOD$FCARRAYS.F65D1CE7,$MOD$FCSYMBOLS.9A59E627,$MOD$FCFUNCS.98B04A8B
+	.EXTRN	$MOD$FCMESSAGES.25BE58B3,$MOD$FCVALUES.38BED767,$MOD$FCARRAYS.F65D1CE7,$MOD$FCSYMBOLS.9A59E627,$MOD$FCFUNCS.98B04A8B,$MOD$FCPLATFORM.500760A5
 
 ;    1  ! fcalc: the state of a session, and files.
 ;    2  !
@@ -92,35 +92,36 @@ $MOD$FCSTATE.367EDE8C == 0		; this module's stamp, which its users' objects refe
 ;   39    use fcarrays, only: quantity, is_array
 ;   40    use fcsymbols, only: each_variable, each_function
 ;   41    use fcfuncs, only: angle_mode, seed_given, seed_number
-;   42    implicit none
-;   43    private
-;   44
-;   45    public :: format_names, angle_names, setting_names, setting_line
-;   46    public :: file_name, open_input, close_input, read_line, max_depth
-;   47    public :: save_state, open_log, close_log
-;   48
-;   49    ! The words SET and SHOW know, each list in the order of the settings'
-;   50    ! codes (FCVALUES' F_AUTO to F_ENGINEERING, FCFUNCS' A_RADIANS to
-;   51    ! A_GRADS), so a code is a word's place. The elements of an array
-;   52    ! constructor must all have the same length, hence the blanks.
-;   53    character(len=11), parameter :: format_names(4) = (/ 'auto       ', &
-;   54      'fixed      ', 'scientific ', 'engineering' /)
-;   55    character(len=7), parameter :: angle_names(3) = (/ 'radians', 'degrees', 'grads  ' /)
-;   56    character(len=8), parameter :: setting_names(6) = (/ 'digits  ', 'format  ', &
-;   57      'angle   ', 'base    ', 'seed    ', 'echo    ' /)
-;   58
-;   59    ! How deep files of commands may run one another.
-;   60    integer, parameter :: max_depth = 8
-;   61
-;   62    ! The units: a file of commands at depth d is unit INPUT_UNIT + d, the log
-;   63    ! LOG_FILE, and a file being saved SAVE_FILE.
-;   64    integer, parameter :: input_unit = 20, log_file = 30, save_file = 31
-;   65
-;   66    ! The longest line SAVE writes: well within the 199 characters a line
-;   67    ! may have, and easy to read in an editor.
-;   68    integer, parameter :: save_width = 100
-;   69
-;   70  contains
+;   42    use fcplatform, only: open_text
+;   43    implicit none
+;   44    private
+;   45
+;   46    public :: format_names, angle_names, setting_names, setting_line
+;   47    public :: file_name, open_input, close_input, read_line, max_depth
+;   48    public :: save_state, open_log, close_log
+;   49
+;   50    ! The words SET and SHOW know, each list in the order of the settings'
+;   51    ! codes (FCVALUES' F_AUTO to F_ENGINEERING, FCFUNCS' A_RADIANS to
+;   52    ! A_GRADS), so a code is a word's place. The elements of an array
+;   53    ! constructor must all have the same length, hence the blanks.
+;   54    character(len=11), parameter :: format_names(4) = (/ 'auto       ', &
+;   55      'fixed      ', 'scientific ', 'engineering' /)
+;   56    character(len=7), parameter :: angle_names(3) = (/ 'radians', 'degrees', 'grads  ' /)
+;   57    character(len=8), parameter :: setting_names(6) = (/ 'digits  ', 'format  ', &
+;   58      'angle   ', 'base    ', 'seed    ', 'echo    ' /)
+;   59
+;   60    ! How deep files of commands may run one another.
+;   61    integer, parameter :: max_depth = 8
+;   62
+;   63    ! The units: a file of commands at depth d is unit INPUT_UNIT + d, the log
+;   64    ! LOG_FILE, and a file being saved SAVE_FILE.
+;   65    integer, parameter :: input_unit = 20, log_file = 30, save_file = 31
+;   66
+;   67    ! The longest line SAVE writes: well within the 199 characters a line
+;   68    ! may have, and easy to read in an editor.
+;   69    integer, parameter :: save_width = 100
+;   70
+;   71  contains
 
 ; Storage map for FCSTATE.SETTING_LINE, a CHARACTER*40 function
 ;   TEXT  CHARACTER*40               hidden argument 1  @FCSTATE.SETTING_LINE.TEXT(AP)
@@ -192,17 +193,17 @@ FCSTATE.SETTING_LINE.$K18:
 	.ASCII	/set noecho/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;   71
-;   72    ! SETTING_LINE is the SET command that makes the setting WHAT as it is
-;   73    ! now: set digits 12. A seed never given is a comment, which fcalc
-;   74    ! passes over if it is typed back. ECHO is the main program's setting.
-;   75    function setting_line(what, echo) result(text)
+;   72
+;   73    ! SETTING_LINE is the SET command that makes the setting WHAT as it is
+;   74    ! now: set digits 12. A seed never given is a comment, which fcalc
+;   75    ! passes over if it is typed back. ECHO is the main program's setting.
+;   76    function setting_line(what, echo) result(text)
 	.ENTRY	FCSTATE.SETTING_LINE,^M<R2,R3,R4,R5,R6,R7>
-;   76      character(len=*), intent(in) :: what
-;   77      logical, intent(in) :: echo
-;   78      character(len=40) :: text
-;   79
-;   80      select case (what)
+;   77      character(len=*), intent(in) :: what
+;   78      logical, intent(in) :: echo
+;   79      character(len=40) :: text
+;   80
+;   81      select case (what)
 	MOVL	FCSTATE.SETTING_LINE.WHAT(AP),R0
 	MOVAB	@4(R0),R6
 	MOVZWL	@FCSTATE.SETTING_LINE.WHAT(AP),R7
@@ -224,8 +225,8 @@ FCSTATE.SETTING_LINE.$8:
 FCSTATE.SETTING_LINE.$10:
 	BRW	FCSTATE.SETTING_LINE.$11
 FCSTATE.SETTING_LINE.$1:
-;   81      case ('digits')
-;   82        text = 'set digits ' // whole_text(digits)
+;   82      case ('digits')
+;   83        text = 'set digits ' // whole_text(digits)
 	PUSHAL	FCSTATE.DIGITS
 	PUSHAQ	FCSTATE.SETTING_LINE.$D1
 	CALLS	#2,G^FCSTATE.WHOLE_TEXT
@@ -233,28 +234,28 @@ FCSTATE.SETTING_LINE.$1:
 	MOVC3	#12,FCSTATE.SETTING_LINE.$T3,FCSTATE.SETTING_LINE.$T4+11
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#23,FCSTATE.SETTING_LINE.$T4,#^A/ /,#40,@4(R0)
-;   83      case ('format')
+;   84      case ('format')
 	RET
 FCSTATE.SETTING_LINE.$3:
-;   84        text = 'set format ' // format_names(number_format)
+;   85        text = 'set format ' // format_names(number_format)
 	MOVC3	#11,FCSTATE.SETTING_LINE.$K7,FCSTATE.SETTING_LINE.$T5
 	MULL3	FCSTATE.NUMBER_FORMAT,#11,R0
 	MOVC3	#11,FCSTATE.SETTING_LINE.$K8-11[R0],FCSTATE.SETTING_LINE.$T5+11
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#22,FCSTATE.SETTING_LINE.$T5,#^A/ /,#40,@4(R0)
-;   85      case ('angle')
+;   86      case ('angle')
 	RET
 FCSTATE.SETTING_LINE.$5:
-;   86        text = 'set angle ' // angle_names(angle_mode)
+;   87        text = 'set angle ' // angle_names(angle_mode)
 	MOVC3	#10,FCSTATE.SETTING_LINE.$K9,FCSTATE.SETTING_LINE.$T6
 	MULL3	FCSTATE.ANGLE_MODE,#7,R0
 	MOVC3	#7,FCSTATE.SETTING_LINE.$K10-7[R0],FCSTATE.SETTING_LINE.$T6+10
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#17,FCSTATE.SETTING_LINE.$T6,#^A/ /,#40,@4(R0)
-;   87      case ('base')
+;   88      case ('base')
 	RET
 FCSTATE.SETTING_LINE.$7:
-;   88        select case (number_base)
+;   89        select case (number_base)
 	CMPL	FCSTATE.NUMBER_BASE,#16
 	BEQL	FCSTATE.SETTING_LINE.$13
 	CMPL	FCSTATE.NUMBER_BASE,#8
@@ -263,35 +264,35 @@ FCSTATE.SETTING_LINE.$7:
 	BNEQ	FCSTATE.SETTING_LINE.$19
 	BRB	FCSTATE.SETTING_LINE.$17
 FCSTATE.SETTING_LINE.$13:
-;   89        case (16)
-;   90          text = 'set base hex'
+;   90        case (16)
+;   91          text = 'set base hex'
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#12,FCSTATE.SETTING_LINE.$K11,#^A/ /,#40,@4(R0)
-;   91        case (8)
+;   92        case (8)
 	RET
 FCSTATE.SETTING_LINE.$15:
-;   92          text = 'set base octal'
+;   93          text = 'set base octal'
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#14,FCSTATE.SETTING_LINE.$K12,#^A/ /,#40,@4(R0)
-;   93        case (2)
+;   94        case (2)
 	RET
 FCSTATE.SETTING_LINE.$17:
-;   94          text = 'set base binary'
+;   95          text = 'set base binary'
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#15,FCSTATE.SETTING_LINE.$K13,#^A/ /,#40,@4(R0)
-;   95        case default
+;   96        case default
 	RET
 FCSTATE.SETTING_LINE.$19:
-;   96          text = 'set base decimal'
+;   97          text = 'set base decimal'
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#16,FCSTATE.SETTING_LINE.$K14,#^A/ /,#40,@4(R0)
-;   97        end select
-;   98      case ('seed')
+;   98        end select
+;   99      case ('seed')
 	RET
 FCSTATE.SETTING_LINE.$9:
-;   99        if (seed_given) then
+;  100        if (seed_given) then
 	BLBC	FCSTATE.SEED_GIVEN,FCSTATE.SETTING_LINE.$21
-;  100          text = 'set seed ' // whole_text(seed_number)
+;  101          text = 'set seed ' // whole_text(seed_number)
 	PUSHAL	FCSTATE.SEED_NUMBER
 	PUSHAQ	FCSTATE.SETTING_LINE.$D1
 	CALLS	#2,G^FCSTATE.WHOLE_TEXT
@@ -299,30 +300,30 @@ FCSTATE.SETTING_LINE.$9:
 	MOVC3	#12,FCSTATE.SETTING_LINE.$T3,FCSTATE.SETTING_LINE.$T7+9
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#21,FCSTATE.SETTING_LINE.$T7,#^A/ /,#40,@4(R0)
-;  101        else
+;  102        else
 	RET
 FCSTATE.SETTING_LINE.$21:
-;  102          text = '! no seed has been set'
+;  103          text = '! no seed has been set'
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#22,FCSTATE.SETTING_LINE.$K16,#^A/ /,#40,@4(R0)
-;  103        end if
-;  104      case default
+;  104        end if
+;  105      case default
 	RET
 FCSTATE.SETTING_LINE.$11:
-;  105        if (echo) then
+;  106        if (echo) then
 	BLBC	@FCSTATE.SETTING_LINE.ECHO(AP),FCSTATE.SETTING_LINE.$24
-;  106          text = 'set echo'
+;  107          text = 'set echo'
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#8,FCSTATE.SETTING_LINE.$K17,#^A/ /,#40,@4(R0)
-;  107        else
+;  108        else
 	RET
 FCSTATE.SETTING_LINE.$24:
-;  108          text = 'set noecho'
+;  109          text = 'set noecho'
 	MOVL	FCSTATE.SETTING_LINE.TEXT(AP),R0
 	MOVC5	#10,FCSTATE.SETTING_LINE.$K18,#^A/ /,#40,@4(R0)
-;  109        end if
-;  110      end select
-;  111    end function setting_line
+;  110        end if
+;  111      end select
+;  112    end function setting_line
 	RET
 
 ; Storage map for FCSTATE.WHOLE_TEXT, a CHARACTER*12 function
@@ -364,17 +365,17 @@ FCSTATE.WHOLE_TEXT.$K1:
 	.ASCII	/(I12)/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  112
-;  113    ! WHOLE_TEXT is N in as few characters as it takes: 12, -3. (Fortran 95's
-;  114    ! I0 edit descriptor does this; Fortran 90 has none, so the number is
-;  115    ! written in a field wide enough for any, and ADJUSTL moves it to the
-;  116    ! left, leaving the blanks for TRIM.)
-;  117    function whole_text(n) result(text)
+;  113
+;  114    ! WHOLE_TEXT is N in as few characters as it takes: 12, -3. (Fortran 95's
+;  115    ! I0 edit descriptor does this; Fortran 90 has none, so the number is
+;  116    ! written in a field wide enough for any, and ADJUSTL moves it to the
+;  117    ! left, leaving the blanks for TRIM.)
+;  118    function whole_text(n) result(text)
 	.ENTRY	FCSTATE.WHOLE_TEXT,^M<R2,R3,R4,R5>
-;  118      integer, intent(in) :: n
-;  119      character(len=12) :: text
-;  120
-;  121      write (text, '(I12)') n
+;  119      integer, intent(in) :: n
+;  120      character(len=12) :: text
+;  121
+;  122      write (text, '(I12)') n
 	MOVL	FCSTATE.WHOLE_TEXT.TEXT(AP),R0
 	MOVAB	@4(R0),FCSTATE.WHOLE_TEXT.$D1+4
 	PUSHAB	FCSTATE.WHOLE_TEXT.$FK1
@@ -385,7 +386,7 @@ FCSTATE.WHOLE_TEXT.$K1:
 	PUSHAQ	FCSTATE.WHOLE_TEXT.$D2
 	CALLS	#1,G^FTN$IO_ITEM
 	CALLS	#0,G^FTN$IO_END
-;  122      text = adjustl(text)
+;  123      text = adjustl(text)
 	MOVL	FCSTATE.WHOLE_TEXT.TEXT(AP),R0
 	MOVAB	@4(R0),FCSTATE.WHOLE_TEXT.$D1+4
 	PUSHAQ	FCSTATE.WHOLE_TEXT.$D1
@@ -393,7 +394,7 @@ FCSTATE.WHOLE_TEXT.$K1:
 	CALLS	#2,G^FTN$ADJUSTL
 	MOVL	FCSTATE.WHOLE_TEXT.TEXT(AP),R0
 	MOVC3	#12,FCSTATE.WHOLE_TEXT.$T1,@4(R0)
-;  123    end function whole_text
+;  124    end function whole_text
 	RET
 
 ; Storage map for FCSTATE.FILE_NAME, a CHARACTER*(*) function
@@ -439,13 +440,13 @@ FCSTATE.FILE_NAME.$K4:
 	.ASCII	/.fcalc/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  124
-;  125    ! FILE_NAME is the file TEXT names, with .fcalc after it if it has no type
-;  126    ! of its own: state is state.fcalc, notes.txt itself. The type is looked
-;  127    ! for after the directory, which ends in ] or > on VMS and / on Unix.
-;  128    ! The result's length depends on the argument's, LEN(TEXT) + 6: a
-;  129    ! function's result may have a length known only when it is called.
-;  130    function file_name(text) result(name)
+;  125
+;  126    ! FILE_NAME is the file TEXT names, with .fcalc after it if it has no type
+;  127    ! of its own: state is state.fcalc, notes.txt itself. The type is looked
+;  128    ! for after the directory, which ends in ] or > on VMS and / on Unix.
+;  129    ! The result's length depends on the argument's, LEN(TEXT) + 6: a
+;  130    ! function's result may have a length known only when it is called.
+;  131    function file_name(text) result(name)
 	.ENTRY	FCSTATE.FILE_NAME,^M<R2,R3,R4,R5,R6>
 	MOVZWL	@FCSTATE.FILE_NAME.TEXT(AP),R0
 	ADDL3	R0,#6,R6
@@ -458,24 +459,24 @@ FCSTATE.FILE_NAME.$1:
 	CALLS	#2,G^LIB$SGET1_DD
 	MOVL	FCSTATE.FILE_NAME.$VALUE(AP),R0
 	MOVL	4(R0),FCSTATE.FILE_NAME.NAME+4
-;  131      character(len=*), intent(in) :: text
-;  132      character(len=len(text) + 6) :: name
-;  133      integer :: k
-;  134
-;  135      ! SCAN with BACK=.TRUE. finds the last of the characters in the set.
-;  136      k = scan(text, ']>:/', back=.true.)
+;  132      character(len=*), intent(in) :: text
+;  133      character(len=len(text) + 6) :: name
+;  134      integer :: k
+;  135
+;  136      ! SCAN with BACK=.TRUE. finds the last of the characters in the set.
+;  137      k = scan(text, ']>:/', back=.true.)
 	PUSHAL	FCSTATE.FILE_NAME.$K2
 	PUSHAQ	FCSTATE.FILE_NAME.$D1
 	PUSHL	FCSTATE.FILE_NAME.TEXT(AP)
 	CALLS	#3,G^FTN$SCAN
 	MOVL	R0,R6
 	MOVL	R6,FCSTATE.FILE_NAME.K
-;  137      name = text
+;  138      name = text
 	MOVZWL	@FCSTATE.FILE_NAME.TEXT(AP),R6
 	MOVL	FCSTATE.FILE_NAME.TEXT(AP),R0
 	MOVZWL	FCSTATE.FILE_NAME.NAME,R1
 	MOVC5	R6,@4(R0),#^A/ /,R1,@FCSTATE.FILE_NAME.NAME+4
-;  138      if (index(text(k + 1:), '.') == 0) name = text // '.fcalc'
+;  139      if (index(text(k + 1:), '.') == 0) name = text // '.fcalc'
 	SUBL2	FCSTATE.FILE_NAME.K,R6
 	BGEQ	FCSTATE.FILE_NAME.$3
 	CLRL	R6
@@ -506,7 +507,7 @@ FCSTATE.FILE_NAME.$6:
 	PUSHAQ	FCSTATE.FILE_NAME.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
 FCSTATE.FILE_NAME.$7:
-;  139    end function file_name
+;  140    end function file_name
 	RET
 
 ; Storage map for FCSTATE.OPEN_INPUT, a LOGICAL function
@@ -550,24 +551,24 @@ FCSTATE.OPEN_INPUT.$K3:
 	.LONG	47
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  140
-;  141    ! OPEN_INPUT opens the file NAME to read, at DEPTH (1 for the first): false
-;  142    ! after an error at COLUMN, NOFILE if there is no such file, FILELOOP if
-;  143    ! it is one already running (which would run itself forever: fcalc has no
-;  144    ! way to stop it). INQUIRE asks about a file without opening it: EXIST=
-;  145    ! says whether it is there, and OPENED= whether a unit is connected to it,
-;  146    ! which the system answers however the name is written (on VMS, x and
-;  147    ! X.FCALC;1 are one file). STATUS='OLD' opens one that must be there, and
-;  148    ! ACTION='READ' only to read it.
-;  149    logical function open_input(name, depth, column)
+;  141
+;  142    ! OPEN_INPUT opens the file NAME to read, at DEPTH (1 for the first): false
+;  143    ! after an error at COLUMN, NOFILE if there is no such file, FILELOOP if
+;  144    ! it is one already running (which would run itself forever: fcalc has no
+;  145    ! way to stop it). INQUIRE asks about a file without opening it: EXIST=
+;  146    ! says whether it is there, and OPENED= whether a unit is connected to it,
+;  147    ! which the system answers however the name is written (on VMS, x and
+;  148    ! X.FCALC;1 are one file). STATUS='OLD' opens one that must be there, and
+;  149    ! ACTION='READ' only to read it.
+;  150    logical function open_input(name, depth, column)
 	.ENTRY	FCSTATE.OPEN_INPUT,^M<R6>
-;  150      character(len=*), intent(in) :: name
-;  151      integer, intent(in) :: depth, column
-;  152      logical :: there, running
-;  153      integer :: ios
-;  154
-;  155      open_input = .false.
-;  156      inquire (file=name, exist=there, opened=running, iostat=ios)
+;  151      character(len=*), intent(in) :: name
+;  152      integer, intent(in) :: depth, column
+;  153      logical :: there, running
+;  154      integer :: ios
+;  155
+;  156      open_input = .false.
+;  157      inquire (file=name, exist=there, opened=running, iostat=ios)
 	MOVW	@FCSTATE.OPEN_INPUT.NAME(AP),FCSTATE.OPEN_INPUT.$D1
 	MOVL	FCSTATE.OPEN_INPUT.NAME(AP),R0
 	MOVAB	@4(R0),FCSTATE.OPEN_INPUT.$D1+4
@@ -581,33 +582,33 @@ FCSTATE.OPEN_INPUT.$K3:
 	CALLS	#7,G^FTN$INQUIRE
 	MOVL	R0,R6
 	MOVL	R6,FCSTATE.OPEN_INPUT.IOS
-;  157      if (ios /= 0 .or. .not. there) then
+;  158      if (ios /= 0 .or. .not. there) then
 	BNEQ	FCSTATE.OPEN_INPUT.$2
 	BLBS	FCSTATE.OPEN_INPUT.THERE,FCSTATE.OPEN_INPUT.$1
 FCSTATE.OPEN_INPUT.$2:
-;  158        call fail(e_nofile, column, name)
+;  159        call fail(e_nofile, column, name)
 	PUSHL	FCSTATE.OPEN_INPUT.NAME(AP)
 	PUSHAL	@FCSTATE.OPEN_INPUT.COLUMN(AP)
 	PUSHAL	FCSTATE.OPEN_INPUT.$K1
 	CALLS	#3,G^FCMESSAGES.FAIL
-;  159        return
+;  160        return
 	CLRL	R0			; the function's value
 	RET
 FCSTATE.OPEN_INPUT.$1:
-;  160      end if
-;  161      if (running) then
+;  161      end if
+;  162      if (running) then
 	BLBC	FCSTATE.OPEN_INPUT.RUNNING,FCSTATE.OPEN_INPUT.$5
-;  162        call fail(e_fileloop, column, name)
+;  163        call fail(e_fileloop, column, name)
 	PUSHL	FCSTATE.OPEN_INPUT.NAME(AP)
 	PUSHAL	@FCSTATE.OPEN_INPUT.COLUMN(AP)
 	PUSHAL	FCSTATE.OPEN_INPUT.$K2
 	CALLS	#3,G^FCMESSAGES.FAIL
-;  163        return
+;  164        return
 	CLRL	R0			; the function's value
 	RET
 FCSTATE.OPEN_INPUT.$5:
-;  164      end if
-;  165      open (unit=input_unit + depth, file=name, status='OLD', action='READ', iostat=ios)
+;  165      end if
+;  166      open (unit=input_unit + depth, file=name, status='OLD', action='READ', iostat=ios)
 	MOVW	@FCSTATE.OPEN_INPUT.NAME(AP),FCSTATE.OPEN_INPUT.$D1
 	MOVL	FCSTATE.OPEN_INPUT.NAME(AP),R0
 	MOVAB	@4(R0),FCSTATE.OPEN_INPUT.$D1+4
@@ -625,20 +626,20 @@ FCSTATE.OPEN_INPUT.$5:
 	CALLS	#10,G^FTN$OPEN
 	MOVL	R0,R6
 	MOVL	R6,FCSTATE.OPEN_INPUT.IOS
-;  166      if (ios /= 0) then
+;  167      if (ios /= 0) then
 	BEQL	FCSTATE.OPEN_INPUT.$7
-;  167        call fail(e_fileerr, column, name)
+;  168        call fail(e_fileerr, column, name)
 	PUSHL	FCSTATE.OPEN_INPUT.NAME(AP)
 	PUSHAL	@FCSTATE.OPEN_INPUT.COLUMN(AP)
 	PUSHAL	FCSTATE.OPEN_INPUT.$K3
 	CALLS	#3,G^FCMESSAGES.FAIL
-;  168        return
+;  169        return
 	CLRL	R0			; the function's value
 	RET
 FCSTATE.OPEN_INPUT.$7:
-;  169      end if
-;  170      open_input = .true.
-;  171    end function open_input
+;  170      end if
+;  171      open_input = .true.
+;  172    end function open_input
 	MOVL	#-1,R0			; the function's value
 	RET
 
@@ -654,18 +655,18 @@ FCSTATE.CLOSE_INPUT.$IO1:
 	.LONG	0			; (not used yet)
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  172
-;  173    ! CLOSE_INPUT closes the file of commands at DEPTH.
-;  174    subroutine close_input(depth)
+;  173
+;  174    ! CLOSE_INPUT closes the file of commands at DEPTH.
+;  175    subroutine close_input(depth)
 	.ENTRY	FCSTATE.CLOSE_INPUT,^M<>
-;  175      integer, intent(in) :: depth
-;  176
-;  177      close (input_unit + depth)
+;  176      integer, intent(in) :: depth
+;  177
+;  178      close (input_unit + depth)
 	ADDL3	@FCSTATE.CLOSE_INPUT.DEPTH(AP),#20,R0
 	PUSHL	R0
 	PUSHAB	FCSTATE.CLOSE_INPUT.$IO1
 	CALLS	#2,G^FTN$CLOSE
-;  178    end subroutine close_input
+;  179    end subroutine close_input
 	RET
 
 ; Storage map for FCSTATE.READ_LINE, a subroutine
@@ -718,50 +719,51 @@ FCSTATE.READ_LINE.$K1:
 	.ASCII	/(A)/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  179
-;  180    ! READ_LINE reads the next line into TEXT(:LENGTH), from the terminal, or
-;  181    ! from the file of commands at DEPTH if it is given: STATUS is 0, or 1 for
-;  182    ! a line too long (whose rest is passed over), or -1 at the end of the
-;  183    ! input. TEXT's last character is room to tell a line too long from one
-;  184    ! that just fits.
-;  185    !
-;  186    ! A nonadvancing READ (ADVANCE='NO') reads part of a record and leaves
-;  187    ! the rest for the next READ. SIZE= gives how many characters it read,
-;  188    ! so a line's length is known without counting trailing blanks; EOR=
-;  189    ! names a statement label to go to when the record (the line) ends before
-;  190    ! the variable is full, which is the usual case, and END= one for the end
-;  191    ! of the input. These labels, 10, 20, and 30, are the old-fashioned GO TO
-;  192    ! targets Fortran's I/O statements still use. A line too long for the
-;  193    ! system to read (on VMS, a terminal's line past 199 characters) is an
-;  194    ! error the READ's IOSTAT= catches, after which the next READ reads the
-;  195    ! next line.
-;  196    !
-;  197    ! The terminal is unit *, which isn't a number, so each READ is written
-;  198    ! twice, once for each.
-;  199    subroutine read_line(text, length, status, depth)
+;  180
+;  181    ! READ_LINE reads the next line into TEXT(:LENGTH), from the terminal, or
+;  182    ! from the file of commands at DEPTH if it is given: STATUS is 0, or 1 for
+;  183    ! a line too long (whose rest is passed over), or -1 at the end of the
+;  184    ! input. TEXT's last character is room to tell a line too long from one
+;  185    ! that just fits.
+;  186    !
+;  187    ! A nonadvancing READ (ADVANCE='NO') reads part of a record and leaves
+;  188    ! the rest for the next READ. SIZE= gives how many characters it read,
+;  189    ! so a line's length is known without counting trailing blanks; EOR=
+;  190    ! names a statement label to go to when the record (the line) ends before
+;  191    ! the variable is full, which is the usual case, and END= one for the end
+;  192    ! of the input. These labels, 10, 20, and 30, are the old-fashioned GO TO
+;  193    ! targets Fortran's I/O statements still use. A line too long for the
+;  194    ! system to read is an error the READ's IOSTAT= catches. From a file that
+;  195    ! is a line past 199 characters, and the next READ reads the next line;
+;  196    ! at a terminal it is one past 133 characters (the unit's record), and as
+;  197    ! on VMS the rest of the line is what the next READ reads.
+;  198    !
+;  199    ! The terminal is unit *, which isn't a number, so each READ is written
+;  200    ! twice, once for each.
+;  201    subroutine read_line(text, length, status, depth)
 	.ENTRY	FCSTATE.READ_LINE,^M<R6,R7>
 	CLRL	FCSTATE.READ_LINE.$A4	; DEPTH is argument 4, if the caller passed it
 	CMPB	(AP),#4
 	BLSSU	FCSTATE.READ_LINE.$26
 	MOVL	16(AP),FCSTATE.READ_LINE.$A4
 FCSTATE.READ_LINE.$26:
-;  200      character(len=*), intent(out) :: text
-;  201      integer, intent(out) :: length, status
-;  202      integer, intent(in), optional :: depth
-;  203      character(len=80) :: rest
-;  204      integer :: ios
-;  205
-;  206      status = 0
+;  202      character(len=*), intent(out) :: text
+;  203      integer, intent(out) :: length, status
+;  204      integer, intent(in), optional :: depth
+;  205      character(len=80) :: rest
+;  206      integer :: ios
+;  207
+;  208      status = 0
 	CLRL	@FCSTATE.READ_LINE.STATUS(AP)
-;  207      length = 0
+;  209      length = 0
 	CLRL	@FCSTATE.READ_LINE.LENGTH(AP)
-;  208      if (present(depth)) then
+;  210      if (present(depth)) then
 	TSTL	FCSTATE.READ_LINE.$A4
 	BNEQ	FCSTATE.READ_LINE.$2
 	BRW	FCSTATE.READ_LINE.$1
 FCSTATE.READ_LINE.$2:
-;  209        read (input_unit + depth, '(A)', advance='NO', size=length, eor=10, end=30, &
-;  210          iostat=ios) text
+;  211        read (input_unit + depth, '(A)', advance='NO', size=length, eor=10, end=30, &
+;  212          iostat=ios) text
 	PUSHAB	FCSTATE.READ_LINE.$FK1
 	ADDL3	@FCSTATE.READ_LINE.$A4,#20,R0
 	PUSHL	R0
@@ -785,10 +787,10 @@ FCSTATE.READ_LINE.$3:
 	BGEQ	FCSTATE.READ_LINE.$4
 	BRW	FCSTATE.READ_LINE.L30
 FCSTATE.READ_LINE.$4:
-;  211      else
+;  213      else
 	BRB	FCSTATE.READ_LINE.$5
 FCSTATE.READ_LINE.$1:
-;  212        read (*, '(A)', advance='NO', size=length, eor=10, end=30, iostat=ios) text
+;  214        read (*, '(A)', advance='NO', size=length, eor=10, end=30, iostat=ios) text
 	PUSHAB	FCSTATE.READ_LINE.$FK1
 	PUSHL	#-4
 	PUSHAB	FCSTATE.READ_LINE.$IO1
@@ -811,28 +813,28 @@ FCSTATE.READ_LINE.$6:
 	BGEQ	FCSTATE.READ_LINE.$7
 	BRW	FCSTATE.READ_LINE.L30
 FCSTATE.READ_LINE.$7:
-;  213      end if
+;  215      end if
 FCSTATE.READ_LINE.$5:
-;  214      status = 1
+;  216      status = 1
 	MOVL	#1,@FCSTATE.READ_LINE.STATUS(AP)
-;  215      if (ios /= 0) return
+;  217      if (ios /= 0) return
 	TSTL	FCSTATE.READ_LINE.IOS
 	BEQL	FCSTATE.READ_LINE.$8
 	RET
 FCSTATE.READ_LINE.$8:
-;  216
-;  217      ! The line filled TEXT without ending: pass over the rest, a piece at a
-;  218      ! time. Each piece is read into REST only to be dropped (so /WARNINGS
-;  219      ! reports REST as UNREAD): a nonadvancing READ with no item reads nothing,
-;  220      ! so it would never reach the end of the record.
-;  221      do
+;  218
+;  219      ! The line filled TEXT without ending: pass over the rest, a piece at a
+;  220      ! time. Each piece is read into REST only to be dropped (so /WARNINGS
+;  221      ! reports REST as UNREAD): a nonadvancing READ with no item reads nothing,
+;  222      ! so it would never reach the end of the record.
+;  223      do
 	MOVL	FCSTATE.READ_LINE.IOS,R6
 	MOVL	FCSTATE.READ_LINE.$A4,R7
-FCSTATE.READ_LINE.$10:			; DO (line 221)'s body
-;  222        if (present(depth)) then
+FCSTATE.READ_LINE.$10:			; DO (line 223)'s body
+;  224        if (present(depth)) then
 	TSTL	FCSTATE.READ_LINE.$A4
 	BEQL	FCSTATE.READ_LINE.$11
-;  223          read (input_unit + depth, '(A)', advance='NO', eor=20, end=20, iostat=ios) rest
+;  225          read (input_unit + depth, '(A)', advance='NO', eor=20, end=20, iostat=ios) rest
 	PUSHAB	FCSTATE.READ_LINE.$FK1
 	ADDL3	(R7),#20,R0
 	PUSHL	R0
@@ -850,9 +852,9 @@ FCSTATE.READ_LINE.$14:
 	TSTL	FCSTATE.READ_LINE.$T1
 	BGEQ	FCSTATE.READ_LINE.$17
 	BRW	FCSTATE.READ_LINE.$15
-;  224        else
+;  226        else
 FCSTATE.READ_LINE.$11:
-;  225          read (*, '(A)', advance='NO', eor=20, end=20, iostat=ios) rest
+;  227          read (*, '(A)', advance='NO', eor=20, end=20, iostat=ios) rest
 	PUSHAB	FCSTATE.READ_LINE.$FK1
 	PUSHL	#-4
 	PUSHAB	FCSTATE.READ_LINE.$IO1
@@ -866,17 +868,17 @@ FCSTATE.READ_LINE.$11:
 	BEQL	FCSTATE.READ_LINE.$18
 	TSTL	FCSTATE.READ_LINE.$T1
 	BLSS	FCSTATE.READ_LINE.$20
-;  226        end if
+;  228        end if
 FCSTATE.READ_LINE.$17:
-;  227        if (ios /= 0) return
+;  229        if (ios /= 0) return
 	TSTL	R6
 	BEQL	FCSTATE.READ_LINE.$22
 	MOVL	R6,FCSTATE.READ_LINE.IOS
 	RET
 FCSTATE.READ_LINE.$22:
-;  228      end do
+;  230      end do
 	BRW	FCSTATE.READ_LINE.$10
-;  229  10  if (length > len(text) - 1) status = 1
+;  231  10  if (length > len(text) - 1) status = 1
 FCSTATE.READ_LINE.L10:
 	MOVZWL	@FCSTATE.READ_LINE.TEXT(AP),R0
 	DECL	R0
@@ -884,13 +886,13 @@ FCSTATE.READ_LINE.L10:
 	BLEQ	FCSTATE.READ_LINE.$24
 	MOVL	#1,@FCSTATE.READ_LINE.STATUS(AP)
 FCSTATE.READ_LINE.$24:
-;  230  20  return
+;  232  20  return
 FCSTATE.READ_LINE.L20:
 	RET
-;  231  30  status = -1
+;  233  30  status = -1
 FCSTATE.READ_LINE.L30:
 	MOVL	#-1,@FCSTATE.READ_LINE.STATUS(AP)
-;  232    end subroutine read_line
+;  234    end subroutine read_line
 	RET
 FCSTATE.READ_LINE.$18:			; leaving the loop
 	MOVL	R6,FCSTATE.READ_LINE.IOS
@@ -933,23 +935,23 @@ FCSTATE.NOW.$D2:
 	.ADDRESS FCSTATE.NOW.TIME
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  233
-;  234    ! NOW is the date and time, 2026-11-21 10:42:17, from the intrinsic
-;  235    ! subroutine DATE_AND_TIME, whose DATE is CCYYMMDD and TIME hhmmss.sss.
-;  236    function now() result(text)
+;  235
+;  236    ! NOW is the date and time, 2026-11-21 10:42:17, from the intrinsic
+;  237    ! subroutine DATE_AND_TIME, whose DATE is CCYYMMDD and TIME hhmmss.sss.
+;  238    function now() result(text)
 	.ENTRY	FCSTATE.NOW,^M<R2,R3,R4,R5>
-;  237      character(len=19) :: text
-;  238      character(len=8) :: date
-;  239      character(len=10) :: time
-;  240
-;  241      call date_and_time(date, time)
+;  239      character(len=19) :: text
+;  240      character(len=8) :: date
+;  241      character(len=10) :: time
+;  242
+;  243      call date_and_time(date, time)
 	PUSHL	#0
 	PUSHL	#0
 	PUSHAQ	FCSTATE.NOW.$D2
 	PUSHAQ	FCSTATE.NOW.$D1
 	CALLS	#4,G^FTN$DATE_AND_TIME
-;  242      text = date(1:4) // '-' // date(5:6) // '-' // date(7:8) // ' ' // &
-;  243        time(1:2) // ':' // time(3:4) // ':' // time(5:6)
+;  244      text = date(1:4) // '-' // date(5:6) // '-' // date(7:8) // ' ' // &
+;  245        time(1:2) // ':' // time(3:4) // ':' // time(5:6)
 	MOVC3	#4,FCSTATE.NOW.DATE,FCSTATE.NOW.$T1
 	MOVB	#45,FCSTATE.NOW.$T1+4
 	MOVC3	#2,FCSTATE.NOW.DATE+4,FCSTATE.NOW.$T1+5
@@ -963,7 +965,7 @@ FCSTATE.NOW.$D2:
 	MOVC3	#2,FCSTATE.NOW.TIME+4,FCSTATE.NOW.$T1+17
 	MOVL	FCSTATE.NOW.TEXT(AP),R0
 	MOVC3	#19,FCSTATE.NOW.$T1,@4(R0)
-;  244    end function now
+;  246    end function now
 	RET
 
 ; Storage map for FCSTATE.SAVE_STATE, a subroutine
@@ -971,7 +973,7 @@ FCSTATE.NOW.$D2:
 ;   COLUMN  INTEGER, INTENT(IN)        argument 2  @FCSTATE.SAVE_STATE.COLUMN(AP)
 ;   K       INTEGER                    $LOCAL+0    FCSTATE.SAVE_STATE.K
 ;   IOS     INTEGER                    $LOCAL+4    FCSTATE.SAVE_STATE.IOS
-;   R8 is $T1: temporary
+;   R8 is $T3: temporary
 ;   R7 is $T4: temporary
 ;   R6 is $T5: temporary
 ;   R9 is $R1: an index stepped with K
@@ -984,32 +986,38 @@ FCSTATE.SAVE_STATE.K:
 	.BLKL	1			; K
 FCSTATE.SAVE_STATE.IOS:
 	.BLKL	1			; IOS
-FCSTATE.SAVE_STATE.$D1:
-	.WORD	0			; length
-	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.LONG	0			; set when the descriptor is used
 FCSTATE.SAVE_STATE.$FKC1:
 	.BLKL	1			; the parsed form of a constant format, FTNRTL's
-FCSTATE.SAVE_STATE.$T2:
+FCSTATE.SAVE_STATE.$T1:
 	.BLKB	19			; characters, for one statement
 	.BLKB	1
 FCSTATE.SAVE_STATE.$FKC2:
 	.BLKL	1			; the parsed form of a constant format, FTNRTL's
-FCSTATE.SAVE_STATE.$T3:
+FCSTATE.SAVE_STATE.$T2:
 	.BLKL	10			; characters, for one statement
-FCSTATE.SAVE_STATE.$D4:
+FCSTATE.SAVE_STATE.$D5:
 	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; set when the descriptor is used
+FCSTATE.SAVE_STATE.$D7:
+	.WORD	0			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; set when the descriptor is used
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-FCSTATE.SAVE_STATE.$IO1:
-	.WORD	8			; an I/O statement's control block: its size
-	.WORD	^X0004			; flags: IOSTAT=
-	.LONG	0			; (not used yet)
 FCSTATE.SAVE_STATE.$K1:
+	.LONG	31
+FCSTATE.SAVE_STATE.$D1:
+	.WORD	7			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS FCSTATE.SAVE_STATE.$K2
+FCSTATE.SAVE_STATE.$D2:
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS FCSTATE.SAVE_STATE.$K3
+FCSTATE.SAVE_STATE.$K4:
 	.LONG	47
-FCSTATE.SAVE_STATE.$IO2:
+FCSTATE.SAVE_STATE.$IO1:
 	.WORD	8			; an I/O statement's control block: its size
 	.WORD	^X0010			; flags: F90
 	.LONG	0			; (not used yet)
@@ -1017,111 +1025,106 @@ FCSTATE.SAVE_STATE.$FK1:
 	.ADDRESS FCSTATE.SAVE_STATE.$FKC1 ; a constant format's block: its parsed form's cell
 	.WORD	4			; the text's length
 	.WORD	0			; flags
-	.ADDRESS FCSTATE.SAVE_STATE.$K2	; the text
-FCSTATE.SAVE_STATE.$D2:
+	.ADDRESS FCSTATE.SAVE_STATE.$K5	; the text
+FCSTATE.SAVE_STATE.$D3:
 	.WORD	21			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS FCSTATE.SAVE_STATE.$K3
-FCSTATE.SAVE_STATE.$D3:
+	.ADDRESS FCSTATE.SAVE_STATE.$K6
+FCSTATE.SAVE_STATE.$D4:
 	.WORD	19			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS FCSTATE.SAVE_STATE.$T2
+	.ADDRESS FCSTATE.SAVE_STATE.$T1
 FCSTATE.SAVE_STATE.$FK2:
 	.ADDRESS FCSTATE.SAVE_STATE.$FKC2 ; a constant format's block: its parsed form's cell
 	.WORD	3			; the text's length
 	.WORD	0			; flags
-	.ADDRESS FCSTATE.SAVE_STATE.$K4	; the text
-FCSTATE.SAVE_STATE.$K6:
+	.ADDRESS FCSTATE.SAVE_STATE.$K7	; the text
+FCSTATE.SAVE_STATE.$K9:
 	.LONG	0
-FCSTATE.SAVE_STATE.$D5:
+FCSTATE.SAVE_STATE.$D6:
 	.WORD	40			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS FCSTATE.SAVE_STATE.$T3
-FCSTATE.SAVE_STATE.$IO3:
+	.ADDRESS FCSTATE.SAVE_STATE.$T2
+FCSTATE.SAVE_STATE.$IO2:
 	.WORD	8			; an I/O statement's control block: its size
 	.WORD	^X0000			; flags: none
 	.LONG	0			; (not used yet)
 FCSTATE.SAVE_STATE.$K2:
-	.ASCII	/(2A)/
+	.ASCII	/REPLACE/
 FCSTATE.SAVE_STATE.$K3:
-	.ASCII	/! fcalc state, saved /
-FCSTATE.SAVE_STATE.$K4:
-	.ASCII	/(A)/
+	.ASCII	/ASIS/
 FCSTATE.SAVE_STATE.$K5:
+	.ASCII	/(2A)/
+FCSTATE.SAVE_STATE.$K6:
+	.ASCII	/! fcalc state, saved /
+FCSTATE.SAVE_STATE.$K7:
+	.ASCII	/(A)/
+FCSTATE.SAVE_STATE.$K8:
 	.ASCII	/digits  format  angle   base    seed    echo    /
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  245
-;  246    ! ------------------------------------------------------------------
-;  247    ! SAVE.
-;  248
-;  249    ! SAVE_STATE writes the state to the file NAME, replacing it: false after
-;  250    ! an error at COLUMN. STATUS='REPLACE' makes a new file whether or not
-;  251    ! there was one (on VMS, a new version of it), and ACTION='WRITE' opens it
-;  252    ! only to write. Echo isn't saved: it is how a session is shown, not part
-;  253    ! of what it computes.
-;  254    subroutine save_state(name, column)
+;  247
+;  248    ! ------------------------------------------------------------------
+;  249    ! SAVE.
+;  250
+;  251    ! SAVE_STATE writes the state to the file NAME, replacing it: false after
+;  252    ! an error at COLUMN. STATUS='REPLACE' makes a new file whether or not
+;  253    ! there was one (on VMS, a new version of it); module FCPLATFORM's
+;  254    ! OPEN_TEXT opens it only to write, a file of plain lines. Echo isn't saved: it is how a session is shown, not part
+;  255    ! of what it computes.
+;  256    subroutine save_state(name, column)
 	.ENTRY	FCSTATE.SAVE_STATE,^M<R6,R7,R8,R9>
-;  255      character(len=*), intent(in) :: name
-;  256      integer, intent(in) :: column
-;  257      integer :: k, ios
-;  258
-;  259      open (unit=save_file, file=name, status='REPLACE', action='WRITE', iostat=ios)
-	MOVW	@FCSTATE.SAVE_STATE.NAME(AP),FCSTATE.SAVE_STATE.$D1
-	MOVL	FCSTATE.SAVE_STATE.NAME(AP),R0
-	MOVAB	@4(R0),FCSTATE.SAVE_STATE.$D1+4
-	PUSHL	#2
-	PUSHL	#1048
-	PUSHL	#2
-	PUSHL	#1074
-	PUSHL	#5
-	PUSHL	#1039
+;  257      character(len=*), intent(in) :: name
+;  258      integer, intent(in) :: column
+;  259      integer :: k, ios
+;  260
+;  261      call open_text(save_file, name, 'REPLACE', 'ASIS', ios)
+	PUSHAL	FCSTATE.SAVE_STATE.IOS
+	PUSHAQ	FCSTATE.SAVE_STATE.$D2
 	PUSHAQ	FCSTATE.SAVE_STATE.$D1
-	PUSHL	#1806
-	PUSHL	#31
-	PUSHAB	FCSTATE.SAVE_STATE.$IO1
-	CALLS	#10,G^FTN$OPEN
-	MOVL	R0,R8
-	MOVL	R8,FCSTATE.SAVE_STATE.IOS
-;  260      if (ios /= 0) then
+	PUSHL	FCSTATE.SAVE_STATE.NAME(AP)
+	PUSHAL	FCSTATE.SAVE_STATE.$K1
+	CALLS	#5,G^FCPLATFORM.OPEN_TEXT
+;  262      if (ios /= 0) then
+	TSTL	FCSTATE.SAVE_STATE.IOS
 	BEQL	FCSTATE.SAVE_STATE.$1
-;  261        call fail(e_fileerr, column, name)
+;  263        call fail(e_fileerr, column, name)
 	PUSHL	FCSTATE.SAVE_STATE.NAME(AP)
 	PUSHAL	@FCSTATE.SAVE_STATE.COLUMN(AP)
-	PUSHAL	FCSTATE.SAVE_STATE.$K1
+	PUSHAL	FCSTATE.SAVE_STATE.$K4
 	CALLS	#3,G^FCMESSAGES.FAIL
-;  262        return
+;  264        return
 	RET
 FCSTATE.SAVE_STATE.$1:
-;  263      end if
-;  264
-;  265      write (save_file, '(2A)') '! fcalc state, saved ', now()
+;  265      end if
+;  266
+;  267      write (save_file, '(2A)') '! fcalc state, saved ', now()
 	PUSHAB	FCSTATE.SAVE_STATE.$FK1
 	PUSHL	#31
-	PUSHAB	FCSTATE.SAVE_STATE.$IO2
+	PUSHAB	FCSTATE.SAVE_STATE.$IO1
 	CALLS	#3,G^FTN$WRITE_SF
-	PUSHAQ	FCSTATE.SAVE_STATE.$D2
+	PUSHAQ	FCSTATE.SAVE_STATE.$D3
 	CALLS	#1,G^FTN$IO_ITEM
-	PUSHAQ	FCSTATE.SAVE_STATE.$D3
+	PUSHAQ	FCSTATE.SAVE_STATE.$D4
 	CALLS	#1,G^FCSTATE.NOW
-	PUSHAQ	FCSTATE.SAVE_STATE.$D3
+	PUSHAQ	FCSTATE.SAVE_STATE.$D4
 	CALLS	#1,G^FTN$IO_ITEM
 	CALLS	#0,G^FTN$IO_END
-;  266      do k = 1, size(setting_names) - 1
+;  268      do k = 1, size(setting_names) - 1
 	MOVL	#1,FCSTATE.SAVE_STATE.K
 	MULL3	FCSTATE.SAVE_STATE.K,#8,R9
-FCSTATE.SAVE_STATE.$3:			; DO (line 266)'s body
-;  267        write (save_file, '(A)') trim(setting_line(setting_names(k), .false.))
+FCSTATE.SAVE_STATE.$3:			; DO (line 268)'s body
+;  269        write (save_file, '(A)') trim(setting_line(setting_names(k), .false.))
 	PUSHAB	FCSTATE.SAVE_STATE.$FK2
 	PUSHL	#31
-	PUSHAB	FCSTATE.SAVE_STATE.$IO2
+	PUSHAB	FCSTATE.SAVE_STATE.$IO1
 	CALLS	#3,G^FTN$WRITE_SF
-	MOVAB	FCSTATE.SAVE_STATE.$K5-8[R9],FCSTATE.SAVE_STATE.$D4+4
-	PUSHAL	FCSTATE.SAVE_STATE.$K6
-	PUSHAQ	FCSTATE.SAVE_STATE.$D4
+	MOVAB	FCSTATE.SAVE_STATE.$K8-8[R9],FCSTATE.SAVE_STATE.$D5+4
+	PUSHAL	FCSTATE.SAVE_STATE.$K9
 	PUSHAQ	FCSTATE.SAVE_STATE.$D5
+	PUSHAQ	FCSTATE.SAVE_STATE.$D6
 	CALLS	#3,G^FCSTATE.SETTING_LINE
-	MOVAB	FCSTATE.SAVE_STATE.$T3,R8
+	MOVAB	FCSTATE.SAVE_STATE.$T2,R8
 	MOVAB	(R8),R7
 	MOVL	#40,R6
 	BRB	FCSTATE.SAVE_STATE.$4
@@ -1130,31 +1133,31 @@ FCSTATE.SAVE_STATE.$5:
 	BNEQ	FCSTATE.SAVE_STATE.$6
 	DECL	R6
 FCSTATE.SAVE_STATE.$4:
-	TSTL	R6			; from line 267
+	TSTL	R6			; from line 269
 	BNEQ	FCSTATE.SAVE_STATE.$5
 FCSTATE.SAVE_STATE.$6:
-	CVTLW	R6,FCSTATE.SAVE_STATE.$D1
-	MOVAB	(R8),FCSTATE.SAVE_STATE.$D1+4
-	PUSHAQ	FCSTATE.SAVE_STATE.$D1
+	CVTLW	R6,FCSTATE.SAVE_STATE.$D7
+	MOVAB	(R8),FCSTATE.SAVE_STATE.$D7+4
+	PUSHAQ	FCSTATE.SAVE_STATE.$D7
 	CALLS	#1,G^FTN$IO_ITEM
 	CALLS	#0,G^FTN$IO_END
-;  268      end do
+;  270      end do
 	ADDL2	#8,R9
 	ACBL	#5,#1,FCSTATE.SAVE_STATE.K,FCSTATE.SAVE_STATE.$3
-;  269
-;  270      ! SAVE_VARIABLE and SAVE_FUNCTION are passed as arguments: FCSYMBOLS
-;  271      ! calls them for each name in its trees.
-;  272      call each_variable(save_variable)
+;  271
+;  272      ! SAVE_VARIABLE and SAVE_FUNCTION are passed as arguments: FCSYMBOLS
+;  273      ! calls them for each name in its trees.
+;  274      call each_variable(save_variable)
 	PUSHAB	G^FCSTATE.SAVE_VARIABLE
 	CALLS	#1,G^FCSYMBOLS.EACH_VARIABLE
-;  273      call each_function(save_function)
+;  275      call each_function(save_function)
 	PUSHAB	G^FCSTATE.SAVE_FUNCTION
 	CALLS	#1,G^FCSYMBOLS.EACH_FUNCTION
-;  274      close (save_file)
+;  276      close (save_file)
 	PUSHL	#31
-	PUSHAB	FCSTATE.SAVE_STATE.$IO3
+	PUSHAB	FCSTATE.SAVE_STATE.$IO2
 	CALLS	#2,G^FTN$CLOSE
-;  275    end subroutine save_state
+;  277    end subroutine save_state
 	RET
 
 ; Storage map for FCSTATE.SAVE_FUNCTION, a subroutine
@@ -1198,13 +1201,13 @@ FCSTATE.SAVE_FUNCTION.$K2:
 	.ASCII	/ = /
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  276
-;  277    ! SAVE_FUNCTION writes a function's definition, f(x) = x^2;
-;  278    subroutine save_function(head, text)
+;  278
+;  279    ! SAVE_FUNCTION writes a function's definition, f(x) = x^2;
+;  280    subroutine save_function(head, text)
 	.ENTRY	FCSTATE.SAVE_FUNCTION,^M<R2,R3,R4,R5,R6,R7,R8>
-;  279      character(len=*), intent(in) :: head, text
-;  280
-;  281      write (save_file, '(A)') head // ' = ' // text // ';'
+;  281      character(len=*), intent(in) :: head, text
+;  282
+;  283      write (save_file, '(A)') head // ' = ' // text // ';'
 	PUSHAB	FCSTATE.SAVE_FUNCTION.$FK1
 	PUSHL	#31
 	PUSHAB	FCSTATE.SAVE_FUNCTION.$IO1
@@ -1233,7 +1236,7 @@ FCSTATE.SAVE_FUNCTION.$K2:
 	CALLS	#0,G^FTN$IO_END
 	PUSHAQ	FCSTATE.SAVE_FUNCTION.$D1
 	CALLS	#1,G^LIB$SFREE1_DD
-;  282    end subroutine save_function
+;  284    end subroutine save_function
 	RET
 
 ; Storage map for FCSTATE.SAVE_VARIABLE, a subroutine
@@ -1309,7 +1312,7 @@ FCSTATE.SAVE_VARIABLE.$T9:
 FCSTATE.SAVE_VARIABLE.$T10:
 	.BLKL	1			; temporary
 FCSTATE.SAVE_VARIABLE.$C1:
-	.BLKL	1			; DO (line 307)'s count
+	.BLKL	1			; DO (line 309)'s count
 FCSTATE.SAVE_VARIABLE.$T11:
 	.BLKL	1			; temporary
 FCSTATE.SAVE_VARIABLE.$T12:
@@ -1369,30 +1372,30 @@ FCSTATE.SAVE_VARIABLE.$K11:
 	.ASCII	/];/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  283
-;  284    ! SAVE_VARIABLE writes NAME = value;. An array is a literal, [1, 2; 3, 4],
-;  285    ! if it fits on a line; a larger one is made by zeros(rows, cols) and
-;  286    ! given its elements a piece of a row at a time, m(2, 1:6) = [...], each
-;  287    ! line at most SAVE_WIDTH characters.
-;  288    subroutine save_variable(name, q)
+;  285
+;  286    ! SAVE_VARIABLE writes NAME = value;. An array is a literal, [1, 2; 3, 4],
+;  287    ! if it fits on a line; a larger one is made by zeros(rows, cols) and
+;  288    ! given its elements a piece of a row at a time, m(2, 1:6) = [...], each
+;  289    ! line at most SAVE_WIDTH characters.
+;  290    subroutine save_variable(name, q)
 	.ENTRY	FCSTATE.SAVE_VARIABLE,^M<R2,R3,R4,R5,R6,R7,R8,R9>
 	MOVL	4(AP),FCSTATE.SAVE_VARIABLE.$A1 ; NAME is argument 1
 	MOVL	8(AP),FCSTATE.SAVE_VARIABLE.$A2 ; Q is argument 2
-;  289      character(len=*), intent(in) :: name
-;  290      type(quantity), intent(in) :: q
-;  291      character(len=save_width) :: items
-;  292      character(len=60) :: item
-;  293      character(len=12) :: row, first, last
-;  294      integer :: i, j, k, room, filled
-;  295
-;  296      if (.not. is_array(q)) then
+;  291      character(len=*), intent(in) :: name
+;  292      type(quantity), intent(in) :: q
+;  293      character(len=save_width) :: items
+;  294      character(len=60) :: item
+;  295      character(len=12) :: row, first, last
+;  296      integer :: i, j, k, room, filled
+;  297
+;  298      if (.not. is_array(q)) then
 	PUSHAB	@FCSTATE.SAVE_VARIABLE.$A2
 	CALLS	#1,G^FCARRAYS.IS_ARRAY
 	MOVL	R0,FCSTATE.SAVE_VARIABLE.$T1
 	BLBC	FCSTATE.SAVE_VARIABLE.$T1,FCSTATE.SAVE_VARIABLE.$2
 	BRW	FCSTATE.SAVE_VARIABLE.$1
 FCSTATE.SAVE_VARIABLE.$2:
-;  297        write (save_file, '(A)') name // ' = ' // trim(complex_text(q%s%z)) // ';'
+;  299        write (save_file, '(A)') name // ' = ' // trim(complex_text(q%s%z)) // ';'
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$FK1
 	PUSHL	#31
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$IO1
@@ -1410,7 +1413,7 @@ FCSTATE.SAVE_VARIABLE.$4:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$5
 	DECL	R7
 FCSTATE.SAVE_VARIABLE.$3:
-	TSTL	R7			; from line 297
+	TSTL	R7			; from line 299
 	BNEQ	FCSTATE.SAVE_VARIABLE.$4
 FCSTATE.SAVE_VARIABLE.$5:
 	MOVZWL	@FCSTATE.SAVE_VARIABLE.$A1,R0
@@ -1439,22 +1442,22 @@ FCSTATE.SAVE_VARIABLE.$5:
 	CALLS	#0,G^FTN$IO_END
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  298        return
+;  300        return
 	RET
 FCSTATE.SAVE_VARIABLE.$1:
-;  299      end if
-;  300
-;  301      ! The whole literal, if it fits: ROOM is what's left for the elements
-;  302      ! after NAME = [ and ];.
-;  303      if (literal_fits()) return
+;  301      end if
+;  302
+;  303      ! The whole literal, if it fits: ROOM is what's left for the elements
+;  304      ! after NAME = [ and ];.
+;  305      if (literal_fits()) return
 	CALLS	#0,FCSTATE.SAVE_VARIABLE.$N1
 	MOVL	R0,R7
 	BLBC	R7,FCSTATE.SAVE_VARIABLE.$8
 	RET
 FCSTATE.SAVE_VARIABLE.$8:
-;  304
-;  305      write (save_file, '(A)') name // ' = zeros(' // trim(whole_text(q%rows)) // ', ' // &
-;  306        trim(whole_text(q%cols)) // ');'
+;  306
+;  307      write (save_file, '(A)') name // ' = zeros(' // trim(whole_text(q%rows)) // ', ' // &
+;  308        trim(whole_text(q%cols)) // ');'
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$FK1
 	PUSHL	#31
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$IO1
@@ -1472,7 +1475,7 @@ FCSTATE.SAVE_VARIABLE.$11:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$12
 	DECL	FCSTATE.SAVE_VARIABLE.$T1
 FCSTATE.SAVE_VARIABLE.$10:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 305
+	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 307
 	BNEQ	FCSTATE.SAVE_VARIABLE.$11
 FCSTATE.SAVE_VARIABLE.$12:
 	MOVL	FCSTATE.SAVE_VARIABLE.$A2,R0
@@ -1489,7 +1492,7 @@ FCSTATE.SAVE_VARIABLE.$16:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$17
 	DECL	FCSTATE.SAVE_VARIABLE.$T10
 FCSTATE.SAVE_VARIABLE.$15:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T10 ; from line 305
+	TSTL	FCSTATE.SAVE_VARIABLE.$T10 ; from line 307
 	BNEQ	FCSTATE.SAVE_VARIABLE.$16
 FCSTATE.SAVE_VARIABLE.$17:
 	MOVZWL	@FCSTATE.SAVE_VARIABLE.$A1,R0
@@ -1524,35 +1527,35 @@ FCSTATE.SAVE_VARIABLE.$17:
 	CALLS	#0,G^FTN$IO_END
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  307      do i = 1, q%rows
-	MOVL	@FCSTATE.SAVE_VARIABLE.$A2,FCSTATE.SAVE_VARIABLE.$C1 ; DO (line 307)'s count
+;  309      do i = 1, q%rows
+	MOVL	@FCSTATE.SAVE_VARIABLE.$A2,FCSTATE.SAVE_VARIABLE.$C1 ; DO (line 309)'s count
 	MOVL	#1,FCSTATE.SAVE_VARIABLE.I
 	TSTL	FCSTATE.SAVE_VARIABLE.$C1
 	BGTR	FCSTATE.SAVE_VARIABLE.$21
 	RET
 FCSTATE.SAVE_VARIABLE.$21:
-FCSTATE.SAVE_VARIABLE.$22:		; DO (line 307)'s body
-;  308        row = whole_text(i)
+FCSTATE.SAVE_VARIABLE.$22:		; DO (line 309)'s body
+;  310        row = whole_text(i)
 	PUSHAL	FCSTATE.SAVE_VARIABLE.I
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D5
 	CALLS	#2,G^FCSTATE.WHOLE_TEXT
 	MOVC3	#12,FCSTATE.SAVE_VARIABLE.$T7,FCSTATE.SAVE_VARIABLE.ROW
-;  309        j = 1
+;  311        j = 1
 	MOVL	#1,FCSTATE.SAVE_VARIABLE.J
-;  310        do while (j <= q%cols)
+;  312        do while (j <= q%cols)
 	MOVL	FCSTATE.SAVE_VARIABLE.$A2,R8
 	MOVL	FCSTATE.SAVE_VARIABLE.$A1,R9
 	BRW	FCSTATE.SAVE_VARIABLE.$23
-FCSTATE.SAVE_VARIABLE.$24:		; DO (line 310)'s body
-;  311          ! The piece from column J: as many elements as fit after
-;  312          ! NAME(I, J:K) = [ and before ];, with K as wide as the columns' count.
-;  313          first = whole_text(j)
+FCSTATE.SAVE_VARIABLE.$24:		; DO (line 312)'s body
+;  313          ! The piece from column J: as many elements as fit after
+;  314          ! NAME(I, J:K) = [ and before ];, with K as wide as the columns' count.
+;  315          first = whole_text(j)
 	PUSHAL	FCSTATE.SAVE_VARIABLE.J
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D5
 	CALLS	#2,G^FCSTATE.WHOLE_TEXT
 	MOVC3	#12,FCSTATE.SAVE_VARIABLE.$T7,FCSTATE.SAVE_VARIABLE.FIRST
-;  314          room = save_width - len(name) - len_trim(row) - len_trim(first) - &
-;  315            len_trim(whole_text(q%cols)) - 12
+;  316          room = save_width - len(name) - len_trim(row) - len_trim(first) - &
+;  317            len_trim(whole_text(q%cols)) - 12
 	MOVAB	FCSTATE.SAVE_VARIABLE.ROW,FCSTATE.SAVE_VARIABLE.$T10
 	MOVL	#12,FCSTATE.SAVE_VARIABLE.$T9
 	BRB	FCSTATE.SAVE_VARIABLE.$25
@@ -1562,7 +1565,7 @@ FCSTATE.SAVE_VARIABLE.$26:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$27
 	DECL	FCSTATE.SAVE_VARIABLE.$T9
 FCSTATE.SAVE_VARIABLE.$25:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T9 ; from line 314
+	TSTL	FCSTATE.SAVE_VARIABLE.$T9 ; from line 316
 	BNEQ	FCSTATE.SAVE_VARIABLE.$26
 FCSTATE.SAVE_VARIABLE.$27:
 	MOVAB	FCSTATE.SAVE_VARIABLE.FIRST,FCSTATE.SAVE_VARIABLE.$T8
@@ -1574,7 +1577,7 @@ FCSTATE.SAVE_VARIABLE.$31:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$32
 	DECL	FCSTATE.SAVE_VARIABLE.$T1
 FCSTATE.SAVE_VARIABLE.$30:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 314
+	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 316
 	BNEQ	FCSTATE.SAVE_VARIABLE.$31
 FCSTATE.SAVE_VARIABLE.$32:
 	PUSHAL	4(R8)
@@ -1588,7 +1591,7 @@ FCSTATE.SAVE_VARIABLE.$36:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$37
 	DECL	R7
 FCSTATE.SAVE_VARIABLE.$35:
-	TSTL	R7			; from line 314
+	TSTL	R7			; from line 316
 	BNEQ	FCSTATE.SAVE_VARIABLE.$36
 FCSTATE.SAVE_VARIABLE.$37:
 	MOVZWL	(R9),R0
@@ -1597,16 +1600,16 @@ FCSTATE.SAVE_VARIABLE.$37:
 	SUBL2	FCSTATE.SAVE_VARIABLE.$T1,R0
 	SUBL2	R7,R0
 	SUBL3	#12,R0,FCSTATE.SAVE_VARIABLE.ROOM
-;  316          items = ' '
+;  318          items = ' '
 	MOVC5	#1,FCSTATE.SAVE_VARIABLE.$K7,#^A/ /,#100,FCSTATE.SAVE_VARIABLE.ITEMS
-;  317          filled = 0
+;  319          filled = 0
 	CLRL	FCSTATE.SAVE_VARIABLE.FILLED
-;  318          k = j
+;  320          k = j
 	MOVL	FCSTATE.SAVE_VARIABLE.J,FCSTATE.SAVE_VARIABLE.K
-;  319          do while (k <= q%cols)
+;  321          do while (k <= q%cols)
 	BRW	FCSTATE.SAVE_VARIABLE.$40
-FCSTATE.SAVE_VARIABLE.$41:		; DO (line 319)'s body
-;  320            item = complex_text(q%e(i, k))
+FCSTATE.SAVE_VARIABLE.$41:		; DO (line 321)'s body
+;  322            item = complex_text(q%e(i, k))
 	MOVAL	48(R8),R7
 	MULL3	FCSTATE.SAVE_VARIABLE.I,20(R7),R0
 	ADDL2	16(R7),R0
@@ -1616,7 +1619,7 @@ FCSTATE.SAVE_VARIABLE.$41:		; DO (line 319)'s body
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D1
 	CALLS	#2,G^FCSTATE.COMPLEX_TEXT
 	MOVC3	#60,FCSTATE.SAVE_VARIABLE.$T2,FCSTATE.SAVE_VARIABLE.ITEM
-;  321            if (k > j) item = ', ' // trim(item)
+;  323            if (k > j) item = ', ' // trim(item)
 	CMPL	FCSTATE.SAVE_VARIABLE.K,FCSTATE.SAVE_VARIABLE.J
 	BGTR	FCSTATE.SAVE_VARIABLE.$43
 	BRW	FCSTATE.SAVE_VARIABLE.$42
@@ -1631,7 +1634,7 @@ FCSTATE.SAVE_VARIABLE.$45:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$46
 	DECL	FCSTATE.SAVE_VARIABLE.$T1
 FCSTATE.SAVE_VARIABLE.$44:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 321
+	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 323
 	BNEQ	FCSTATE.SAVE_VARIABLE.$45
 FCSTATE.SAVE_VARIABLE.$46:
 	ADDL3	FCSTATE.SAVE_VARIABLE.$T1,#2,R0
@@ -1647,7 +1650,7 @@ FCSTATE.SAVE_VARIABLE.$46:
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
 FCSTATE.SAVE_VARIABLE.$42:
-;  322            if (k > j .and. filled + len_trim(item) > room) exit
+;  324            if (k > j .and. filled + len_trim(item) > room) exit
 	MOVAB	FCSTATE.SAVE_VARIABLE.ITEM,FCSTATE.SAVE_VARIABLE.$T1
 	MOVL	#60,R6
 	BRB	FCSTATE.SAVE_VARIABLE.$49
@@ -1657,7 +1660,7 @@ FCSTATE.SAVE_VARIABLE.$50:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$51
 	DECL	R6
 FCSTATE.SAVE_VARIABLE.$49:
-	TSTL	R6			; from line 322
+	TSTL	R6			; from line 324
 	BNEQ	FCSTATE.SAVE_VARIABLE.$50
 FCSTATE.SAVE_VARIABLE.$51:
 	CMPL	FCSTATE.SAVE_VARIABLE.K,FCSTATE.SAVE_VARIABLE.J
@@ -1666,14 +1669,14 @@ FCSTATE.SAVE_VARIABLE.$51:
 	CMPL	R0,FCSTATE.SAVE_VARIABLE.ROOM
 	BGTR	FCSTATE.SAVE_VARIABLE.$54
 FCSTATE.SAVE_VARIABLE.$55:
-;  323            items(filled + 1:) = item
+;  325            items(filled + 1:) = item
 	SUBL3	FCSTATE.SAVE_VARIABLE.FILLED,#100,R6
 	BGEQ	FCSTATE.SAVE_VARIABLE.$58
 	CLRL	R6
 FCSTATE.SAVE_VARIABLE.$58:
 	MOVL	FCSTATE.SAVE_VARIABLE.FILLED,R0
 	MOVC5	#60,FCSTATE.SAVE_VARIABLE.ITEM,#^A/ /,R6,FCSTATE.SAVE_VARIABLE.ITEMS[R0]
-;  324            filled = filled + len_trim(item)
+;  326            filled = filled + len_trim(item)
 	MOVAB	FCSTATE.SAVE_VARIABLE.ITEM,R6
 	MOVL	#60,FCSTATE.SAVE_VARIABLE.$T1
 	BRB	FCSTATE.SAVE_VARIABLE.$60
@@ -1683,27 +1686,27 @@ FCSTATE.SAVE_VARIABLE.$61:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$62
 	DECL	FCSTATE.SAVE_VARIABLE.$T1
 FCSTATE.SAVE_VARIABLE.$60:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 324
+	TSTL	FCSTATE.SAVE_VARIABLE.$T1 ; from line 326
 	BNEQ	FCSTATE.SAVE_VARIABLE.$61
 FCSTATE.SAVE_VARIABLE.$62:
 	ADDL2	FCSTATE.SAVE_VARIABLE.$T1,FCSTATE.SAVE_VARIABLE.FILLED
-;  325            k = k + 1
+;  327            k = k + 1
 	INCL	FCSTATE.SAVE_VARIABLE.K
-;  326          end do
-FCSTATE.SAVE_VARIABLE.$40:		; DO (line 319)'s test
-	CMPL	FCSTATE.SAVE_VARIABLE.K,4(R8) ; from line 319
+;  328          end do
+FCSTATE.SAVE_VARIABLE.$40:		; DO (line 321)'s test
+	CMPL	FCSTATE.SAVE_VARIABLE.K,4(R8) ; from line 321
 	BGTR	FCSTATE.SAVE_VARIABLE.$65
 	BRW	FCSTATE.SAVE_VARIABLE.$41
 FCSTATE.SAVE_VARIABLE.$65:
 FCSTATE.SAVE_VARIABLE.$54:
-;  327          last = whole_text(k - 1)
+;  329          last = whole_text(k - 1)
 	SUBL3	#1,FCSTATE.SAVE_VARIABLE.K,FCSTATE.SAVE_VARIABLE.$T1
 	PUSHAL	FCSTATE.SAVE_VARIABLE.$T1
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D5
 	CALLS	#2,G^FCSTATE.WHOLE_TEXT
 	MOVC3	#12,FCSTATE.SAVE_VARIABLE.$T7,FCSTATE.SAVE_VARIABLE.LAST
-;  328          write (save_file, '(A)') name // '(' // trim(row) // ', ' // trim(first) // ':' // &
-;  329            trim(last) // ') = [' // items(:filled) // '];'
+;  330          write (save_file, '(A)') name // '(' // trim(row) // ', ' // trim(first) // ':' // &
+;  331            trim(last) // ') = [' // items(:filled) // '];'
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$FK1
 	PUSHL	#31
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$IO1
@@ -1717,7 +1720,7 @@ FCSTATE.SAVE_VARIABLE.$67:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$68
 	DECL	R7
 FCSTATE.SAVE_VARIABLE.$66:
-	TSTL	R7			; from line 328
+	TSTL	R7			; from line 330
 	BNEQ	FCSTATE.SAVE_VARIABLE.$67
 FCSTATE.SAVE_VARIABLE.$68:
 	MOVAB	FCSTATE.SAVE_VARIABLE.FIRST,FCSTATE.SAVE_VARIABLE.$T8
@@ -1730,7 +1733,7 @@ FCSTATE.SAVE_VARIABLE.$72:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$73
 	DECL	FCSTATE.SAVE_VARIABLE.$T10
 FCSTATE.SAVE_VARIABLE.$71:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T10 ; from line 328
+	TSTL	FCSTATE.SAVE_VARIABLE.$T10 ; from line 330
 	BNEQ	FCSTATE.SAVE_VARIABLE.$72
 FCSTATE.SAVE_VARIABLE.$73:
 	MOVAB	FCSTATE.SAVE_VARIABLE.LAST,FCSTATE.SAVE_VARIABLE.$T11
@@ -1743,7 +1746,7 @@ FCSTATE.SAVE_VARIABLE.$77:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$78
 	DECL	FCSTATE.SAVE_VARIABLE.$T13
 FCSTATE.SAVE_VARIABLE.$76:
-	TSTL	FCSTATE.SAVE_VARIABLE.$T13 ; from line 328
+	TSTL	FCSTATE.SAVE_VARIABLE.$T13 ; from line 330
 	BNEQ	FCSTATE.SAVE_VARIABLE.$77
 FCSTATE.SAVE_VARIABLE.$78:
 	MOVL	FCSTATE.SAVE_VARIABLE.FILLED,FCSTATE.SAVE_VARIABLE.$T14
@@ -1792,22 +1795,22 @@ FCSTATE.SAVE_VARIABLE.$81:
 	CALLS	#0,G^FTN$IO_END
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  330          j = k
+;  332          j = k
 	MOVL	FCSTATE.SAVE_VARIABLE.K,FCSTATE.SAVE_VARIABLE.J
-;  331        end do
-FCSTATE.SAVE_VARIABLE.$23:		; DO (line 310)'s test
-	CMPL	FCSTATE.SAVE_VARIABLE.J,4(R8) ; from line 310
+;  333        end do
+FCSTATE.SAVE_VARIABLE.$23:		; DO (line 312)'s test
+	CMPL	FCSTATE.SAVE_VARIABLE.J,4(R8) ; from line 312
 	BGTR	FCSTATE.SAVE_VARIABLE.$83
 	BRW	FCSTATE.SAVE_VARIABLE.$24
 FCSTATE.SAVE_VARIABLE.$83:
-;  332      end do
+;  334      end do
 	INCL	FCSTATE.SAVE_VARIABLE.I
 	DECL	FCSTATE.SAVE_VARIABLE.$C1 ; one pass fewer
 	BLEQ	FCSTATE.SAVE_VARIABLE.$84
 	BRW	FCSTATE.SAVE_VARIABLE.$22
 FCSTATE.SAVE_VARIABLE.$84:
-;  333
-;  334    contains
+;  335
+;  336    contains
 	RET
 
 ; Storage map for FCSTATE.SAVE_VARIABLE.LITERAL_FITS, a LOGICAL function
@@ -1815,8 +1818,8 @@ FCSTATE.SAVE_VARIABLE.$84:
 ;   R             INTEGER  $LOCAL+4   FCSTATE.SAVE_VARIABLE.$N1.R
 ;   C             INTEGER  $LOCAL+8   FCSTATE.SAVE_VARIABLE.$N1.C
 ;   USED          INTEGER  $LOCAL+12  FCSTATE.SAVE_VARIABLE.$N1.USED
-;   R8 is $L1: DO (line 346)'s limit
-;   R7 is $L2: DO (line 347)'s limit
+;   R8 is $L1: DO (line 348)'s limit
+;   R7 is $L2: DO (line 349)'s limit
 ;   R6 is $T2: temporary
 ;   FCSTATE.SAVE_VARIABLE.$N1.$N2 is FCSTATE.SAVE_VARIABLE.LITERAL_FITS.LITERAL_FITS
 ;
@@ -1880,43 +1883,43 @@ FCSTATE.SAVE_VARIABLE.$N1.$K6:
 	.ASCII	/];/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  335
-;  336      ! LITERAL_FITS writes the array as one literal and is true, if it fits
-;  337      ! on a line. An internal procedure of a module procedure sees its
-;  338      ! host's arguments and variables, Q and ITEMS among them.
-;  339      logical function literal_fits()
+;  337
+;  338      ! LITERAL_FITS writes the array as one literal and is true, if it fits
+;  339      ! on a line. An internal procedure of a module procedure sees its
+;  340      ! host's arguments and variables, Q and ITEMS among them.
+;  341      logical function literal_fits()
 FCSTATE.SAVE_VARIABLE.$N1:
 	.WORD	^M<R2,R3,R4,R5,R6,R7,R8> ; internal procedure LITERAL_FITS of FCSTATE.SAVE_VARIABLE
-;  340        integer :: r, c, used
-;  341
-;  342        literal_fits = .false.
+;  342        integer :: r, c, used
+;  343
+;  344        literal_fits = .false.
 	CLRL	FCSTATE.SAVE_VARIABLE.$N1.$N2
-;  343        room = save_width - len(name) - 6
+;  345        room = save_width - len(name) - 6
 	MOVZWL	@FCSTATE.SAVE_VARIABLE.$A1,R0
 	SUBL3	R0,#100,R0
 	SUBL3	#6,R0,FCSTATE.SAVE_VARIABLE.ROOM
-;  344        items = ' '
+;  346        items = ' '
 	MOVC5	#1,FCSTATE.SAVE_VARIABLE.$N1.$K1,#^A/ /,#100,FCSTATE.SAVE_VARIABLE.ITEMS
-;  345        used = 0
+;  347        used = 0
 	CLRL	FCSTATE.SAVE_VARIABLE.$N1.USED
-;  346        do r = 1, q%rows
-	MOVL	@FCSTATE.SAVE_VARIABLE.$A2,R8 ; DO (line 346)'s limit
+;  348        do r = 1, q%rows
+	MOVL	@FCSTATE.SAVE_VARIABLE.$A2,R8 ; DO (line 348)'s limit
 	MOVL	#1,FCSTATE.SAVE_VARIABLE.$N1.R
 	CMPL	#1,R8
 	BLEQ	FCSTATE.SAVE_VARIABLE.$N1.$2
 	BRW	FCSTATE.SAVE_VARIABLE.$N1.$1
 FCSTATE.SAVE_VARIABLE.$N1.$2:
-FCSTATE.SAVE_VARIABLE.$N1.$3:		; DO (line 346)'s body
-;  347          do c = 1, q%cols
-	MOVL	FCSTATE.SAVE_VARIABLE.$A2,R0 ; DO (line 347)'s limit
+FCSTATE.SAVE_VARIABLE.$N1.$3:		; DO (line 348)'s body
+;  349          do c = 1, q%cols
+	MOVL	FCSTATE.SAVE_VARIABLE.$A2,R0 ; DO (line 349)'s limit
 	MOVL	4(R0),R7
 	MOVL	#1,FCSTATE.SAVE_VARIABLE.$N1.C
 	CMPL	#1,R7
 	BLEQ	FCSTATE.SAVE_VARIABLE.$N1.$5
 	BRW	FCSTATE.SAVE_VARIABLE.$N1.$4
 FCSTATE.SAVE_VARIABLE.$N1.$5:
-FCSTATE.SAVE_VARIABLE.$N1.$6:		; DO (line 347)'s body
-;  348            item = complex_text(q%e(r, c))
+FCSTATE.SAVE_VARIABLE.$N1.$6:		; DO (line 349)'s body
+;  350            item = complex_text(q%e(r, c))
 	MOVL	FCSTATE.SAVE_VARIABLE.$A2,R0
 	MOVAL	48(R0),R6
 	MULL3	FCSTATE.SAVE_VARIABLE.$N1.R,20(R6),R0
@@ -1927,12 +1930,12 @@ FCSTATE.SAVE_VARIABLE.$N1.$6:		; DO (line 347)'s body
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$N1.$D1
 	CALLS	#2,G^FCSTATE.COMPLEX_TEXT
 	MOVC3	#60,FCSTATE.SAVE_VARIABLE.$N1.$T1,FCSTATE.SAVE_VARIABLE.ITEM
-;  349            if (c > 1) then
+;  351            if (c > 1) then
 	CMPL	FCSTATE.SAVE_VARIABLE.$N1.C,#1
 	BGTR	FCSTATE.SAVE_VARIABLE.$N1.$8
 	BRW	FCSTATE.SAVE_VARIABLE.$N1.$7
 FCSTATE.SAVE_VARIABLE.$N1.$8:
-;  350              item = ', ' // trim(item)
+;  352              item = ', ' // trim(item)
 	MOVAB	FCSTATE.SAVE_VARIABLE.ITEM,R6
 	MOVAB	(R6),FCSTATE.SAVE_VARIABLE.$N1.$T3
 	MOVL	#60,FCSTATE.SAVE_VARIABLE.$N1.$T4
@@ -1943,7 +1946,7 @@ FCSTATE.SAVE_VARIABLE.$N1.$10:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$11
 	DECL	FCSTATE.SAVE_VARIABLE.$N1.$T4
 FCSTATE.SAVE_VARIABLE.$N1.$9:
-	TSTL	FCSTATE.SAVE_VARIABLE.$N1.$T4 ; from line 350
+	TSTL	FCSTATE.SAVE_VARIABLE.$N1.$T4 ; from line 352
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$10
 FCSTATE.SAVE_VARIABLE.$N1.$11:
 	ADDL3	FCSTATE.SAVE_VARIABLE.$N1.$T4,#2,FCSTATE.SAVE_VARIABLE.$N1.$U1
@@ -1957,14 +1960,14 @@ FCSTATE.SAVE_VARIABLE.$N1.$11:
 	MOVC5	FCSTATE.SAVE_VARIABLE.$N1.$U1,@FCSTATE.SAVE_VARIABLE.$N1.$D2+4,#^A/ /,#60,FCSTATE.SAVE_VARIABLE.ITEM
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$N1.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  351            else if (r > 1) then
+;  353            else if (r > 1) then
 	BRW	FCSTATE.SAVE_VARIABLE.$N1.$14
 FCSTATE.SAVE_VARIABLE.$N1.$7:
 	CMPL	FCSTATE.SAVE_VARIABLE.$N1.R,#1
 	BGTR	FCSTATE.SAVE_VARIABLE.$N1.$15
 	BRW	FCSTATE.SAVE_VARIABLE.$N1.$14
 FCSTATE.SAVE_VARIABLE.$N1.$15:
-;  352              item = '; ' // trim(item)
+;  354              item = '; ' // trim(item)
 	MOVAB	FCSTATE.SAVE_VARIABLE.ITEM,FCSTATE.SAVE_VARIABLE.$N1.$T4
 	MOVAB	@FCSTATE.SAVE_VARIABLE.$N1.$T4,FCSTATE.SAVE_VARIABLE.$N1.$T3
 	MOVL	#60,R6
@@ -1975,7 +1978,7 @@ FCSTATE.SAVE_VARIABLE.$N1.$17:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$18
 	DECL	R6
 FCSTATE.SAVE_VARIABLE.$N1.$16:
-	TSTL	R6			; from line 352
+	TSTL	R6			; from line 354
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$17
 FCSTATE.SAVE_VARIABLE.$N1.$18:
 	ADDL3	R6,#2,FCSTATE.SAVE_VARIABLE.$N1.$U1
@@ -1989,9 +1992,9 @@ FCSTATE.SAVE_VARIABLE.$N1.$18:
 	MOVC5	FCSTATE.SAVE_VARIABLE.$N1.$U1,@FCSTATE.SAVE_VARIABLE.$N1.$D2+4,#^A/ /,#60,FCSTATE.SAVE_VARIABLE.ITEM
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$N1.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  353            end if
+;  355            end if
 FCSTATE.SAVE_VARIABLE.$N1.$14:
-;  354            if (used + len_trim(item) > room) return
+;  356            if (used + len_trim(item) > room) return
 	MOVAB	FCSTATE.SAVE_VARIABLE.ITEM,R6
 	MOVL	#60,FCSTATE.SAVE_VARIABLE.$N1.$T3
 	BRB	FCSTATE.SAVE_VARIABLE.$N1.$21
@@ -2001,7 +2004,7 @@ FCSTATE.SAVE_VARIABLE.$N1.$22:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$23
 	DECL	FCSTATE.SAVE_VARIABLE.$N1.$T3
 FCSTATE.SAVE_VARIABLE.$N1.$21:
-	TSTL	FCSTATE.SAVE_VARIABLE.$N1.$T3 ; from line 354
+	TSTL	FCSTATE.SAVE_VARIABLE.$N1.$T3 ; from line 356
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$22
 FCSTATE.SAVE_VARIABLE.$N1.$23:
 	ADDL3	FCSTATE.SAVE_VARIABLE.$N1.USED,FCSTATE.SAVE_VARIABLE.$N1.$T3,R0
@@ -2010,14 +2013,14 @@ FCSTATE.SAVE_VARIABLE.$N1.$23:
 	CLRL	R0			; the function's value
 	RET
 FCSTATE.SAVE_VARIABLE.$N1.$26:
-;  355            items(used + 1:) = item
+;  357            items(used + 1:) = item
 	SUBL3	FCSTATE.SAVE_VARIABLE.$N1.USED,#100,FCSTATE.SAVE_VARIABLE.$N1.$T3
 	BGEQ	FCSTATE.SAVE_VARIABLE.$N1.$28
 	CLRL	FCSTATE.SAVE_VARIABLE.$N1.$T3
 FCSTATE.SAVE_VARIABLE.$N1.$28:
 	MOVL	FCSTATE.SAVE_VARIABLE.$N1.USED,R0
 	MOVC5	#60,FCSTATE.SAVE_VARIABLE.ITEM,#^A/ /,FCSTATE.SAVE_VARIABLE.$N1.$T3,FCSTATE.SAVE_VARIABLE.ITEMS[R0]
-;  356            used = used + len_trim(item)
+;  358            used = used + len_trim(item)
 	MOVAB	FCSTATE.SAVE_VARIABLE.ITEM,FCSTATE.SAVE_VARIABLE.$N1.$T3
 	MOVL	#60,R6
 	BRB	FCSTATE.SAVE_VARIABLE.$N1.$30
@@ -2027,17 +2030,17 @@ FCSTATE.SAVE_VARIABLE.$N1.$31:
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$32
 	DECL	R6
 FCSTATE.SAVE_VARIABLE.$N1.$30:
-	TSTL	R6			; from line 356
+	TSTL	R6			; from line 358
 	BNEQ	FCSTATE.SAVE_VARIABLE.$N1.$31
 FCSTATE.SAVE_VARIABLE.$N1.$32:
 	ADDL2	R6,FCSTATE.SAVE_VARIABLE.$N1.USED
-;  357          end do
+;  359          end do
 	ACBL	R7,#1,FCSTATE.SAVE_VARIABLE.$N1.C,FCSTATE.SAVE_VARIABLE.$N1.$6
 FCSTATE.SAVE_VARIABLE.$N1.$4:
-;  358        end do
+;  360        end do
 	ACBL	R8,#1,FCSTATE.SAVE_VARIABLE.$N1.R,FCSTATE.SAVE_VARIABLE.$N1.$3
 FCSTATE.SAVE_VARIABLE.$N1.$1:
-;  359        write (save_file, '(A)') name // ' = [' // items(:used) // '];'
+;  361        write (save_file, '(A)') name // ' = [' // items(:used) // '];'
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$N1.$FK1
 	PUSHL	#31
 	PUSHAB	FCSTATE.SAVE_VARIABLE.$N1.$IO1
@@ -2072,8 +2075,8 @@ FCSTATE.SAVE_VARIABLE.$N1.$37:
 	CALLS	#0,G^FTN$IO_END
 	PUSHAQ	FCSTATE.SAVE_VARIABLE.$N1.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  360        literal_fits = .true.
-;  361      end function literal_fits
+;  362        literal_fits = .true.
+;  363      end function literal_fits
 	MOVL	#-1,R0			; the function's value
 	RET
 
@@ -2136,36 +2139,36 @@ FCSTATE.COMPLEX_TEXT.$K3:
 	.ASCII	/ - /
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  362    end subroutine save_variable
-;  363
-;  364    ! COMPLEX_TEXT is Z as fcalc reads it: 2.5, -3i, 1 + 0.5i, 2 - 1e-20i.
-;  365    function complex_text(z) result(text)
+;  364    end subroutine save_variable
+;  365
+;  366    ! COMPLEX_TEXT is Z as fcalc reads it: 2.5, -3i, 1 + 0.5i, 2 - 1e-20i.
+;  367    function complex_text(z) result(text)
 	.ENTRY	FCSTATE.COMPLEX_TEXT,^M<R2,R3,R4,R5>
-;  366      complex(rk), intent(in) :: z
-;  367      character(len=60) :: text
-;  368      real(rk) :: a, b
-;  369
-;  370      a = real(z, rk)
+;  368      complex(rk), intent(in) :: z
+;  369      character(len=60) :: text
+;  370      real(rk) :: a, b
+;  371
+;  372      a = real(z, rk)
 	MOVG	@FCSTATE.COMPLEX_TEXT.Z(AP),FCSTATE.COMPLEX_TEXT.A
-;  371      b = aimag(z)
+;  373      b = aimag(z)
 	MOVL	#1,R0
 	MOVG	@FCSTATE.COMPLEX_TEXT.Z(AP)[R0],FCSTATE.COMPLEX_TEXT.B
-;  372      if (b == 0) then
+;  374      if (b == 0) then
 	BNEQ	FCSTATE.COMPLEX_TEXT.$1
-;  373        text = exact_text(a)
+;  375        text = exact_text(a)
 	PUSHAG	FCSTATE.COMPLEX_TEXT.A
 	PUSHAQ	FCSTATE.COMPLEX_TEXT.$D1
 	CALLS	#2,G^FCSTATE.EXACT_TEXT
 	MOVL	FCSTATE.COMPLEX_TEXT.TEXT(AP),R0
 	MOVC5	#30,FCSTATE.COMPLEX_TEXT.$T1,#^A/ /,#60,@4(R0)
-;  374      else if (a == 0) then
+;  376      else if (a == 0) then
 	RET
 FCSTATE.COMPLEX_TEXT.$1:
 	TSTG	FCSTATE.COMPLEX_TEXT.A
 	BEQL	FCSTATE.COMPLEX_TEXT.$5
 	BRW	FCSTATE.COMPLEX_TEXT.$4
 FCSTATE.COMPLEX_TEXT.$5:
-;  375        text = trim(exact_text(b)) // 'i'
+;  377        text = trim(exact_text(b)) // 'i'
 	PUSHAG	FCSTATE.COMPLEX_TEXT.B
 	PUSHAQ	FCSTATE.COMPLEX_TEXT.$D1
 	CALLS	#2,G^FCSTATE.EXACT_TEXT
@@ -2179,7 +2182,7 @@ FCSTATE.COMPLEX_TEXT.$7:
 	BNEQ	FCSTATE.COMPLEX_TEXT.$8
 	DECL	FCSTATE.COMPLEX_TEXT.$T4
 FCSTATE.COMPLEX_TEXT.$6:
-	TSTL	FCSTATE.COMPLEX_TEXT.$T4 ; from line 375
+	TSTL	FCSTATE.COMPLEX_TEXT.$T4 ; from line 377
 	BNEQ	FCSTATE.COMPLEX_TEXT.$7
 FCSTATE.COMPLEX_TEXT.$8:
 	ADDL3	FCSTATE.COMPLEX_TEXT.$T4,#1,R0
@@ -2195,14 +2198,14 @@ FCSTATE.COMPLEX_TEXT.$8:
 	MOVC5	R0,@FCSTATE.COMPLEX_TEXT.$D2+4,#^A/ /,#60,@4(R1)
 	PUSHAQ	FCSTATE.COMPLEX_TEXT.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  376      else if (b > 0) then
+;  378      else if (b > 0) then
 	RET
 FCSTATE.COMPLEX_TEXT.$4:
 	TSTG	FCSTATE.COMPLEX_TEXT.B
 	BGTR	FCSTATE.COMPLEX_TEXT.$12
 	BRW	FCSTATE.COMPLEX_TEXT.$11
 FCSTATE.COMPLEX_TEXT.$12:
-;  377        text = trim(exact_text(a)) // ' + ' // trim(exact_text(b)) // 'i'
+;  379        text = trim(exact_text(a)) // ' + ' // trim(exact_text(b)) // 'i'
 	PUSHAG	FCSTATE.COMPLEX_TEXT.A
 	PUSHAQ	FCSTATE.COMPLEX_TEXT.$D1
 	CALLS	#2,G^FCSTATE.EXACT_TEXT
@@ -2216,7 +2219,7 @@ FCSTATE.COMPLEX_TEXT.$14:
 	BNEQ	FCSTATE.COMPLEX_TEXT.$15
 	DECL	FCSTATE.COMPLEX_TEXT.$T2
 FCSTATE.COMPLEX_TEXT.$13:
-	TSTL	FCSTATE.COMPLEX_TEXT.$T2 ; from line 377
+	TSTL	FCSTATE.COMPLEX_TEXT.$T2 ; from line 379
 	BNEQ	FCSTATE.COMPLEX_TEXT.$14
 FCSTATE.COMPLEX_TEXT.$15:
 	PUSHAG	FCSTATE.COMPLEX_TEXT.B
@@ -2232,7 +2235,7 @@ FCSTATE.COMPLEX_TEXT.$19:
 	BNEQ	FCSTATE.COMPLEX_TEXT.$20
 	DECL	FCSTATE.COMPLEX_TEXT.$T9
 FCSTATE.COMPLEX_TEXT.$18:
-	TSTL	FCSTATE.COMPLEX_TEXT.$T9 ; from line 377
+	TSTL	FCSTATE.COMPLEX_TEXT.$T9 ; from line 379
 	BNEQ	FCSTATE.COMPLEX_TEXT.$19
 FCSTATE.COMPLEX_TEXT.$20:
 	ADDL3	FCSTATE.COMPLEX_TEXT.$T2,FCSTATE.COMPLEX_TEXT.$T9,R0
@@ -2253,10 +2256,10 @@ FCSTATE.COMPLEX_TEXT.$20:
 	MOVC5	FCSTATE.COMPLEX_TEXT.$U1,@FCSTATE.COMPLEX_TEXT.$D2+4,#^A/ /,#60,@4(R0)
 	PUSHAQ	FCSTATE.COMPLEX_TEXT.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  378      else
+;  380      else
 	RET
 FCSTATE.COMPLEX_TEXT.$11:
-;  379        text = trim(exact_text(a)) // ' - ' // trim(exact_text(-b)) // 'i'
+;  381        text = trim(exact_text(a)) // ' - ' // trim(exact_text(-b)) // 'i'
 	PUSHAG	FCSTATE.COMPLEX_TEXT.A
 	PUSHAQ	FCSTATE.COMPLEX_TEXT.$D3
 	CALLS	#2,G^FCSTATE.EXACT_TEXT
@@ -2270,7 +2273,7 @@ FCSTATE.COMPLEX_TEXT.$24:
 	BNEQ	FCSTATE.COMPLEX_TEXT.$25
 	DECL	FCSTATE.COMPLEX_TEXT.$T7
 FCSTATE.COMPLEX_TEXT.$23:
-	TSTL	FCSTATE.COMPLEX_TEXT.$T7 ; from line 379
+	TSTL	FCSTATE.COMPLEX_TEXT.$T7 ; from line 381
 	BNEQ	FCSTATE.COMPLEX_TEXT.$24
 FCSTATE.COMPLEX_TEXT.$25:
 	MNEGG	FCSTATE.COMPLEX_TEXT.B,FCSTATE.COMPLEX_TEXT.$T10
@@ -2287,7 +2290,7 @@ FCSTATE.COMPLEX_TEXT.$29:
 	BNEQ	FCSTATE.COMPLEX_TEXT.$30
 	DECL	FCSTATE.COMPLEX_TEXT.$T4
 FCSTATE.COMPLEX_TEXT.$28:
-	TSTL	FCSTATE.COMPLEX_TEXT.$T4 ; from line 379
+	TSTL	FCSTATE.COMPLEX_TEXT.$T4 ; from line 381
 	BNEQ	FCSTATE.COMPLEX_TEXT.$29
 FCSTATE.COMPLEX_TEXT.$30:
 	ADDL3	FCSTATE.COMPLEX_TEXT.$T7,FCSTATE.COMPLEX_TEXT.$T4,R0
@@ -2308,8 +2311,8 @@ FCSTATE.COMPLEX_TEXT.$30:
 	MOVC5	FCSTATE.COMPLEX_TEXT.$U1,@FCSTATE.COMPLEX_TEXT.$D2+4,#^A/ /,#60,@4(R0)
 	PUSHAQ	FCSTATE.COMPLEX_TEXT.$D2
 	CALLS	#1,G^LIB$SFREE1_DD
-;  380      end if
-;  381    end function complex_text
+;  382      end if
+;  383    end function complex_text
 	RET
 
 ; Storage map for FCSTATE.EXACT_TEXT, a CHARACTER*30 function
@@ -2481,49 +2484,49 @@ FCSTATE.EXACT_TEXT.$K7:
 	.ASCII	/0./
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  382
-;  383    ! EXACT_TEXT is X in the fewest significant digits that read back as X
-;  384    ! itself: 2.5, 0.1, 0.3333333333333333, 1e-20, 6.02214076e+23, the
-;  385    ! exponent written as fcalc shows one.
-;  386    !
-;  387    ! A REAL(RK) has 53 bits, about 15.95 decimal digits: 15 digits don't
-;  388    ! always tell two neighboring values apart, and 17 always do. So X is
-;  389    ! written in scientific notation with 15 digits, then 16, then 17,
-;  390    ! until reading the digits back (by the same list-directed READ that
-;  391    ! FCLEXER uses for numbers typed) gives X again. Both machines convert
-;  392    ! decimal to binary and back with correct rounding, so both write the
-;  393    ! same digits for the same value.
-;  394    !
-;  395    ! ESw.dE3 writes a number with one digit before the point, d after it, and
-;  396    ! an exponent of three digits: 3.333E-001. The format itself is made at
-;  397    ! run time by an internal WRITE, since d changes: a format may be any
-;  398    ! character expression, not only a constant.
-;  399    function exact_text(x) result(text)
+;  384
+;  385    ! EXACT_TEXT is X in the fewest significant digits that read back as X
+;  386    ! itself: 2.5, 0.1, 0.3333333333333333, 1e-20, 6.02214076e+23, the
+;  387    ! exponent written as fcalc shows one.
+;  388    !
+;  389    ! A REAL(RK) has 53 bits, about 15.95 decimal digits: 15 digits don't
+;  390    ! always tell two neighboring values apart, and 17 always do. So X is
+;  391    ! written in scientific notation with 15 digits, then 16, then 17,
+;  392    ! until reading the digits back (by the same list-directed READ that
+;  393    ! FCLEXER uses for numbers typed) gives X again. Both machines convert
+;  394    ! decimal to binary and back with correct rounding, so both write the
+;  395    ! same digits for the same value.
+;  396    !
+;  397    ! ESw.dE3 writes a number with one digit before the point, d after it, and
+;  398    ! an exponent of three digits: 3.333E-001. The format itself is made at
+;  399    ! run time by an internal WRITE, since d changes: a format may be any
+;  400    ! character expression, not only a constant.
+;  401    function exact_text(x) result(text)
 	.ENTRY	FCSTATE.EXACT_TEXT,^M<R2,R3,R4,R5,R6,R7,R8>
-;  400      real(rk), intent(in) :: x
-;  401      character(len=30) :: text
-;  402      character(len=30) :: written
-;  403      character(len=17) :: d
-;  404      character(len=16) :: form
-;  405      real(rk) :: back
-;  406      integer :: n, ex, ios, k
-;  407
-;  408      text = '0'
+;  402      real(rk), intent(in) :: x
+;  403      character(len=30) :: text
+;  404      character(len=30) :: written
+;  405      character(len=17) :: d
+;  406      character(len=16) :: form
+;  407      real(rk) :: back
+;  408      integer :: n, ex, ios, k
+;  409
+;  410      text = '0'
 	MOVL	FCSTATE.EXACT_TEXT.TEXT(AP),R0
 	MOVC5	#1,FCSTATE.EXACT_TEXT.$K1,#^A/ /,#30,@4(R0)
-;  409      if (x == 0) return
+;  411      if (x == 0) return
 	TSTG	@FCSTATE.EXACT_TEXT.X(AP)
 	BNEQ	FCSTATE.EXACT_TEXT.$1
 	RET
 FCSTATE.EXACT_TEXT.$1:
-;  410
-;  411      do n = 15, 17
+;  412
+;  413      do n = 15, 17
 	MOVL	#15,FCSTATE.EXACT_TEXT.N
 	MOVL	FCSTATE.EXACT_TEXT.N,R6
 	MOVL	FCSTATE.EXACT_TEXT.X(AP),R7
 	MOVL	FCSTATE.EXACT_TEXT.IOS,R8
-FCSTATE.EXACT_TEXT.$3:			; DO (line 411)'s body
-;  412        write (form, '(A,I2,A,I2,A)') '(ES', n + 10, '.', n - 1, 'E3)'
+FCSTATE.EXACT_TEXT.$3:			; DO (line 413)'s body
+;  414        write (form, '(A,I2,A,I2,A)') '(ES', n + 10, '.', n - 1, 'E3)'
 	PUSHAB	FCSTATE.EXACT_TEXT.$FK1
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D1
 	PUSHAB	FCSTATE.EXACT_TEXT.$IO1
@@ -2541,7 +2544,7 @@ FCSTATE.EXACT_TEXT.$3:			; DO (line 411)'s body
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D6
 	CALLS	#1,G^FTN$IO_ITEM
 	CALLS	#0,G^FTN$IO_END
-;  413        write (written, form) abs(x)
+;  415        write (written, form) abs(x)
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D1
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D7
 	PUSHAB	FCSTATE.EXACT_TEXT.$IO2
@@ -2553,7 +2556,7 @@ FCSTATE.EXACT_TEXT.$4:
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D8
 	CALLS	#1,G^FTN$IO_ITEM
 	CALLS	#0,G^FTN$IO_END
-;  414        read (written, *, iostat=ios) back
+;  416        read (written, *, iostat=ios) back
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D7
 	PUSHAB	FCSTATE.EXACT_TEXT.$IO3
 	CALLS	#2,G^FTN$READ_IL
@@ -2562,7 +2565,7 @@ FCSTATE.EXACT_TEXT.$4:
 	CALLS	#0,G^FTN$IO_END
 	MOVL	R0,FCSTATE.EXACT_TEXT.$T2
 	MOVL	FCSTATE.EXACT_TEXT.$T2,R8
-;  415        if (ios == 0 .and. back == abs(x)) exit
+;  417        if (ios == 0 .and. back == abs(x)) exit
 	MOVG	(R7),FCSTATE.EXACT_TEXT.$T3
 	BGEQ	FCSTATE.EXACT_TEXT.$6
 	MNEGG	FCSTATE.EXACT_TEXT.$T3,FCSTATE.EXACT_TEXT.$T3
@@ -2574,20 +2577,20 @@ FCSTATE.EXACT_TEXT.$6:
 	BRW	FCSTATE.EXACT_TEXT.$8
 FCSTATE.EXACT_TEXT.$11:
 FCSTATE.EXACT_TEXT.$9:
-;  416      end do
+;  418      end do
 	ACBL	#17,#1,R6,FCSTATE.EXACT_TEXT.$3
 	MOVL	R6,FCSTATE.EXACT_TEXT.N
 	MOVL	R8,FCSTATE.EXACT_TEXT.IOS
 FCSTATE.EXACT_TEXT.$13:
-;  417
-;  418      ! The digits without the point, D, and the exponent, EX: the value is
-;  419      ! D(1).D(2:) times 10**EX. Trailing zeros are dropped.
-;  420      written = adjustl(written)
+;  419
+;  420      ! The digits without the point, D, and the exponent, EX: the value is
+;  421      ! D(1).D(2:) times 10**EX. Trailing zeros are dropped.
+;  422      written = adjustl(written)
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D7
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D10
 	CALLS	#2,G^FTN$ADJUSTL
 	MOVC3	#30,FCSTATE.EXACT_TEXT.$T4,FCSTATE.EXACT_TEXT.WRITTEN
-;  421      k = index(written, 'E')
+;  423      k = index(written, 'E')
 	MATCHC	#1,FCSTATE.EXACT_TEXT.$K6,#30,FCSTATE.EXACT_TEXT.WRITTEN
 	BNEQ	FCSTATE.EXACT_TEXT.$14
 	SUBL3	R2,#30,R0
@@ -2597,7 +2600,7 @@ FCSTATE.EXACT_TEXT.$14:
 FCSTATE.EXACT_TEXT.$15:
 	MOVL	R0,FCSTATE.EXACT_TEXT.$T2
 	MOVL	FCSTATE.EXACT_TEXT.$T2,FCSTATE.EXACT_TEXT.K
-;  422      d = written(1:1) // written(3:k - 1)
+;  424      d = written(1:1) // written(3:k - 1)
 	SUBL3	#3,FCSTATE.EXACT_TEXT.K,FCSTATE.EXACT_TEXT.$T2
 	BGEQ	FCSTATE.EXACT_TEXT.$16
 	CLRL	FCSTATE.EXACT_TEXT.$T2
@@ -2606,7 +2609,7 @@ FCSTATE.EXACT_TEXT.$16:
 	MOVC3	FCSTATE.EXACT_TEXT.$T2,FCSTATE.EXACT_TEXT.WRITTEN+2,FCSTATE.EXACT_TEXT.$T5+1
 	ADDL3	FCSTATE.EXACT_TEXT.$T2,#1,R0
 	MOVC5	R0,FCSTATE.EXACT_TEXT.$T5,#^A/ /,#17,FCSTATE.EXACT_TEXT.D
-;  423      read (written(k + 1:), *) ex
+;  425      read (written(k + 1:), *) ex
 	SUBL3	FCSTATE.EXACT_TEXT.K,#30,FCSTATE.EXACT_TEXT.$T2
 	BGEQ	FCSTATE.EXACT_TEXT.$18
 	CLRL	FCSTATE.EXACT_TEXT.$T2
@@ -2620,7 +2623,7 @@ FCSTATE.EXACT_TEXT.$18:
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D12
 	CALLS	#1,G^FTN$IO_ITEM
 	CALLS	#0,G^FTN$IO_END
-;  424      n = len_trim(d)
+;  426      n = len_trim(d)
 	MOVAB	FCSTATE.EXACT_TEXT.D,FCSTATE.EXACT_TEXT.$T2
 	MOVL	#17,FCSTATE.EXACT_TEXT.$T1
 	BRB	FCSTATE.EXACT_TEXT.$20
@@ -2630,26 +2633,26 @@ FCSTATE.EXACT_TEXT.$21:
 	BNEQ	FCSTATE.EXACT_TEXT.$22
 	DECL	FCSTATE.EXACT_TEXT.$T1
 FCSTATE.EXACT_TEXT.$20:
-	TSTL	FCSTATE.EXACT_TEXT.$T1	; from line 424
+	TSTL	FCSTATE.EXACT_TEXT.$T1	; from line 426
 	BNEQ	FCSTATE.EXACT_TEXT.$21
 FCSTATE.EXACT_TEXT.$22:
 	MOVL	FCSTATE.EXACT_TEXT.$T1,FCSTATE.EXACT_TEXT.N
-;  425      do while (n > 1 .and. d(n:n) == '0')
+;  427      do while (n > 1 .and. d(n:n) == '0')
 	MOVL	FCSTATE.EXACT_TEXT.N,R6
 	BRB	FCSTATE.EXACT_TEXT.$25
-FCSTATE.EXACT_TEXT.$26:			; DO (line 425)'s body
-;  426        n = n - 1
+FCSTATE.EXACT_TEXT.$26:			; DO (line 427)'s body
+;  428        n = n - 1
 	DECL	R6
-;  427      end do
-FCSTATE.EXACT_TEXT.$25:			; DO (line 425)'s test
-	CMPL	R6,#1			; from line 425
+;  429      end do
+FCSTATE.EXACT_TEXT.$25:			; DO (line 427)'s test
+	CMPL	R6,#1			; from line 427
 	BLEQ	FCSTATE.EXACT_TEXT.$27
 	CMPB	FCSTATE.EXACT_TEXT.D-1[R6],#48
 	BEQL	FCSTATE.EXACT_TEXT.$26
 FCSTATE.EXACT_TEXT.$27:
 	MOVL	R6,FCSTATE.EXACT_TEXT.N
-;  428
-;  429      if (ex >= 0 .and. ex < 15) then
+;  430
+;  431      if (ex >= 0 .and. ex < 15) then
 	TSTL	FCSTATE.EXACT_TEXT.EX
 	BGEQ	FCSTATE.EXACT_TEXT.$31
 	BRW	FCSTATE.EXACT_TEXT.$30
@@ -2658,14 +2661,14 @@ FCSTATE.EXACT_TEXT.$31:
 	BLSS	FCSTATE.EXACT_TEXT.$32
 	BRW	FCSTATE.EXACT_TEXT.$30
 FCSTATE.EXACT_TEXT.$32:
-;  430        ! Fixed notation, EX + 1 digits before the point: 2.5, 400.
-;  431        if (n <= ex + 1) then
+;  432        ! Fixed notation, EX + 1 digits before the point: 2.5, 400.
+;  433        if (n <= ex + 1) then
 	ADDL3	FCSTATE.EXACT_TEXT.EX,#1,R0
 	CMPL	FCSTATE.EXACT_TEXT.N,R0
 	BLEQ	FCSTATE.EXACT_TEXT.$34
 	BRW	FCSTATE.EXACT_TEXT.$33
 FCSTATE.EXACT_TEXT.$34:
-;  432          text = d(1:n) // repeat('0', ex + 1 - n)
+;  434          text = d(1:n) // repeat('0', ex + 1 - n)
 	MOVL	FCSTATE.EXACT_TEXT.N,FCSTATE.EXACT_TEXT.$T1
 	BGEQ	FCSTATE.EXACT_TEXT.$35
 	CLRL	FCSTATE.EXACT_TEXT.$T1
@@ -2693,10 +2696,10 @@ FCSTATE.EXACT_TEXT.$35:
 	CALLS	#1,G^LIB$SFREE1_DD
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D15
 	CALLS	#1,G^LIB$SFREE1_DD
-;  433        else
+;  435        else
 	BRW	FCSTATE.EXACT_TEXT.$42
 FCSTATE.EXACT_TEXT.$33:
-;  434          text = d(1:ex + 1) // '.' // d(ex + 2:n)
+;  436          text = d(1:ex + 1) // '.' // d(ex + 2:n)
 	ADDL3	FCSTATE.EXACT_TEXT.EX,#1,FCSTATE.EXACT_TEXT.$T2
 	BGEQ	FCSTATE.EXACT_TEXT.$38
 	CLRL	FCSTATE.EXACT_TEXT.$T2
@@ -2716,8 +2719,8 @@ FCSTATE.EXACT_TEXT.$40:
 	INCL	R0
 	MOVL	FCSTATE.EXACT_TEXT.TEXT(AP),R1
 	MOVC5	R0,FCSTATE.EXACT_TEXT.$T7,#^A/ /,#30,@4(R1)
-;  435        end if
-;  436      else if (ex < 0 .and. ex >= -5) then
+;  437        end if
+;  438      else if (ex < 0 .and. ex >= -5) then
 	BRW	FCSTATE.EXACT_TEXT.$42
 FCSTATE.EXACT_TEXT.$30:
 	TSTL	FCSTATE.EXACT_TEXT.EX
@@ -2728,8 +2731,8 @@ FCSTATE.EXACT_TEXT.$44:
 	BGEQ	FCSTATE.EXACT_TEXT.$45
 	BRW	FCSTATE.EXACT_TEXT.$43
 FCSTATE.EXACT_TEXT.$45:
-;  437        ! Fixed notation, zeros after the point: 0.001.
-;  438        text = '0.' // repeat('0', -ex - 1) // d(1:n)
+;  439        ! Fixed notation, zeros after the point: 0.001.
+;  440        text = '0.' // repeat('0', -ex - 1) // d(1:n)
 	MNEGL	FCSTATE.EXACT_TEXT.EX,R0
 	SUBL3	#1,R0,FCSTATE.EXACT_TEXT.$T1
 	PUSHAL	FCSTATE.EXACT_TEXT.$T1
@@ -2761,12 +2764,12 @@ FCSTATE.EXACT_TEXT.$46:
 	CALLS	#1,G^LIB$SFREE1_DD
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D13
 	CALLS	#1,G^LIB$SFREE1_DD
-;  439      else if (n == 1) then
+;  441      else if (n == 1) then
 	BRW	FCSTATE.EXACT_TEXT.$42
 FCSTATE.EXACT_TEXT.$43:
 	CMPL	FCSTATE.EXACT_TEXT.N,#1
 	BNEQ	FCSTATE.EXACT_TEXT.$48
-;  440        text = d(1:1) // 'e' // exponent_text(ex)
+;  442        text = d(1:1) // 'e' // exponent_text(ex)
 	PUSHAL	FCSTATE.EXACT_TEXT.EX
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D16
 	CALLS	#2,G^FCSTATE.EXPONENT_TEXT
@@ -2775,10 +2778,10 @@ FCSTATE.EXACT_TEXT.$43:
 	MOVC3	#13,FCSTATE.EXACT_TEXT.$T8,FCSTATE.EXACT_TEXT.$T9+2
 	MOVL	FCSTATE.EXACT_TEXT.TEXT(AP),R0
 	MOVC5	#15,FCSTATE.EXACT_TEXT.$T9,#^A/ /,#30,@4(R0)
-;  441      else
+;  443      else
 	BRW	FCSTATE.EXACT_TEXT.$42
 FCSTATE.EXACT_TEXT.$48:
-;  442        text = d(1:1) // '.' // d(2:n) // 'e' // exponent_text(ex)
+;  444        text = d(1:1) // '.' // d(2:n) // 'e' // exponent_text(ex)
 	SUBL3	#1,FCSTATE.EXACT_TEXT.N,FCSTATE.EXACT_TEXT.$T2
 	BGEQ	FCSTATE.EXACT_TEXT.$50
 	CLRL	FCSTATE.EXACT_TEXT.$T2
@@ -2796,9 +2799,9 @@ FCSTATE.EXACT_TEXT.$50:
 	ADDL3	FCSTATE.EXACT_TEXT.$T2,#16,R0
 	MOVL	FCSTATE.EXACT_TEXT.TEXT(AP),R1
 	MOVC5	R0,FCSTATE.EXACT_TEXT.$T10,#^A/ /,#30,@4(R1)
-;  443      end if
+;  445      end if
 FCSTATE.EXACT_TEXT.$42:
-;  444      if (x < 0) text = '-' // trim(text)
+;  446      if (x < 0) text = '-' // trim(text)
 	TSTG	@FCSTATE.EXACT_TEXT.X(AP)
 	BLSS	FCSTATE.EXACT_TEXT.$53
 	RET
@@ -2814,7 +2817,7 @@ FCSTATE.EXACT_TEXT.$55:
 	BNEQ	FCSTATE.EXACT_TEXT.$56
 	DECL	FCSTATE.EXACT_TEXT.$T11
 FCSTATE.EXACT_TEXT.$54:
-	TSTL	FCSTATE.EXACT_TEXT.$T11	; from line 444
+	TSTL	FCSTATE.EXACT_TEXT.$T11	; from line 446
 	BNEQ	FCSTATE.EXACT_TEXT.$55
 FCSTATE.EXACT_TEXT.$56:
 	ADDL3	FCSTATE.EXACT_TEXT.$T11,#1,R0
@@ -2830,7 +2833,7 @@ FCSTATE.EXACT_TEXT.$56:
 	MOVC5	R0,@FCSTATE.EXACT_TEXT.$D13+4,#^A/ /,#30,@4(R1)
 	PUSHAQ	FCSTATE.EXACT_TEXT.$D13
 	CALLS	#1,G^LIB$SFREE1_DD
-;  445    end function exact_text
+;  447    end function exact_text
 	RET
 FCSTATE.EXACT_TEXT.$8:			; leaving the loop
 	MOVL	R6,FCSTATE.EXACT_TEXT.N
@@ -2858,26 +2861,26 @@ FCSTATE.EXPONENT_TEXT.$D1:
 	.ADDRESS FCSTATE.EXPONENT_TEXT.$T1
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  446
-;  447    ! EXPONENT_TEXT is EX with its sign: +23, -7.
-;  448    function exponent_text(ex) result(text)
+;  448
+;  449    ! EXPONENT_TEXT is EX with its sign: +23, -7.
+;  450    function exponent_text(ex) result(text)
 	.ENTRY	FCSTATE.EXPONENT_TEXT,^M<R2,R3,R4,R5>
-;  449      integer, intent(in) :: ex
-;  450      character(len=13) :: text
-;  451
-;  452      if (ex < 0) then
+;  451      integer, intent(in) :: ex
+;  452      character(len=13) :: text
+;  453
+;  454      if (ex < 0) then
 	TSTL	@FCSTATE.EXPONENT_TEXT.EX(AP)
 	BGEQ	FCSTATE.EXPONENT_TEXT.$1
-;  453        text = whole_text(ex)
+;  455        text = whole_text(ex)
 	PUSHAL	@FCSTATE.EXPONENT_TEXT.EX(AP)
 	PUSHAQ	FCSTATE.EXPONENT_TEXT.$D1
 	CALLS	#2,G^FCSTATE.WHOLE_TEXT
 	MOVL	FCSTATE.EXPONENT_TEXT.TEXT(AP),R0
 	MOVC5	#12,FCSTATE.EXPONENT_TEXT.$T1,#^A/ /,#13,@4(R0)
-;  454      else
+;  456      else
 	RET
 FCSTATE.EXPONENT_TEXT.$1:
-;  455        text = '+' // whole_text(ex)
+;  457        text = '+' // whole_text(ex)
 	PUSHAL	@FCSTATE.EXPONENT_TEXT.EX(AP)
 	PUSHAQ	FCSTATE.EXPONENT_TEXT.$D1
 	CALLS	#2,G^FCSTATE.WHOLE_TEXT
@@ -2885,8 +2888,8 @@ FCSTATE.EXPONENT_TEXT.$1:
 	MOVC3	#12,FCSTATE.EXPONENT_TEXT.$T1,FCSTATE.EXPONENT_TEXT.$T2+1
 	MOVL	FCSTATE.EXPONENT_TEXT.TEXT(AP),R0
 	MOVC3	#13,FCSTATE.EXPONENT_TEXT.$T2,@4(R0)
-;  456      end if
-;  457    end function exponent_text
+;  458      end if
+;  459    end function exponent_text
 	RET
 
 ; Storage map for FCSTATE.OPEN_LOG, a subroutine
@@ -2900,26 +2903,26 @@ FCSTATE.OPEN_LOG.COLUMN = 8		; COLUMN is argument 2
 	.PSECT	$LOCAL,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
 FCSTATE.OPEN_LOG.IOS:
 	.BLKL	1			; IOS
-FCSTATE.OPEN_LOG.$D1:
-	.WORD	0			; length
-	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.LONG	0			; set when the descriptor is used
-FCSTATE.OPEN_LOG.$T1:
-	.BLKL	1			; temporary
 FCSTATE.OPEN_LOG.$FKC1:
 	.BLKL	1			; the parsed form of a constant format, FTNRTL's
-FCSTATE.OPEN_LOG.$T2:
+FCSTATE.OPEN_LOG.$T1:
 	.BLKB	19			; characters, for one statement
 	.BLKB	1
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-FCSTATE.OPEN_LOG.$IO1:
-	.WORD	8			; an I/O statement's control block: its size
-	.WORD	^X0004			; flags: IOSTAT=
-	.LONG	0			; (not used yet)
 FCSTATE.OPEN_LOG.$K1:
+	.LONG	30
+FCSTATE.OPEN_LOG.$D1:
+	.WORD	7			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS FCSTATE.OPEN_LOG.$K2
+FCSTATE.OPEN_LOG.$D2:
+	.WORD	6			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS FCSTATE.OPEN_LOG.$K3
+FCSTATE.OPEN_LOG.$K4:
 	.LONG	47
-FCSTATE.OPEN_LOG.$IO2:
+FCSTATE.OPEN_LOG.$IO1:
 	.WORD	8			; an I/O statement's control block: its size
 	.WORD	^X0010			; flags: F90
 	.LONG	0			; (not used yet)
@@ -2927,87 +2930,80 @@ FCSTATE.OPEN_LOG.$FK1:
 	.ADDRESS FCSTATE.OPEN_LOG.$FKC1	; a constant format's block: its parsed form's cell
 	.WORD	4			; the text's length
 	.WORD	0			; flags
-	.ADDRESS FCSTATE.OPEN_LOG.$K2	; the text
-FCSTATE.OPEN_LOG.$D2:
+	.ADDRESS FCSTATE.OPEN_LOG.$K5	; the text
+FCSTATE.OPEN_LOG.$D3:
 	.WORD	20			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS FCSTATE.OPEN_LOG.$K3
-FCSTATE.OPEN_LOG.$D3:
+	.ADDRESS FCSTATE.OPEN_LOG.$K6
+FCSTATE.OPEN_LOG.$D4:
 	.WORD	19			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS FCSTATE.OPEN_LOG.$T2
+	.ADDRESS FCSTATE.OPEN_LOG.$T1
 FCSTATE.OPEN_LOG.$K2:
-	.ASCII	/(2A)/
+	.ASCII	/UNKNOWN/
 FCSTATE.OPEN_LOG.$K3:
+	.ASCII	/APPEND/
+FCSTATE.OPEN_LOG.$K5:
+	.ASCII	/(2A)/
+FCSTATE.OPEN_LOG.$K6:
 	.ASCII	/! fcalc log, opened /
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  458
-;  459    ! ------------------------------------------------------------------
-;  460    ! LOG.
-;  461
-;  462    ! OPEN_LOG starts a transcript in the file NAME, closing any other first:
-;  463    ! everything SAY writes is added to it (module FCMESSAGES' LOG_UNIT),
-;  464    ! after a heading with the time. POSITION='APPEND' opens a file at its end,
-;  465    ! so a log is added to; STATUS='UNKNOWN' makes the file if there is none.
-;  466    subroutine open_log(name, column)
+;  460
+;  461    ! ------------------------------------------------------------------
+;  462    ! LOG.
+;  463
+;  464    ! OPEN_LOG starts a transcript in the file NAME, closing any other first:
+;  465    ! everything SAY writes is added to it (module FCMESSAGES' LOG_UNIT),
+;  466    ! after a heading with the time. POSITION='APPEND' opens a file at its end,
+;  467    ! so a log is added to; STATUS='UNKNOWN' makes the file if there is none;
+;  468    ! OPEN_TEXT makes it a file of plain lines, as SAVE's.
+;  469    subroutine open_log(name, column)
 	.ENTRY	FCSTATE.OPEN_LOG,^M<>
-;  467      character(len=*), intent(in) :: name
-;  468      integer, intent(in) :: column
-;  469      integer :: ios
-;  470
-;  471      if (log_unit /= 0) call close_log(column)
+;  470      character(len=*), intent(in) :: name
+;  471      integer, intent(in) :: column
+;  472      integer :: ios
+;  473
+;  474      if (log_unit /= 0) call close_log(column)
 	TSTL	FCSTATE.LOG_UNIT
 	BEQL	FCSTATE.OPEN_LOG.$1
 	PUSHAL	@FCSTATE.OPEN_LOG.COLUMN(AP)
 	CALLS	#1,G^FCSTATE.CLOSE_LOG
 FCSTATE.OPEN_LOG.$1:
-;  472      open (unit=log_file, file=name, status='UNKNOWN', action='WRITE', &
-;  473        position='APPEND', iostat=ios)
-	MOVW	@FCSTATE.OPEN_LOG.NAME(AP),FCSTATE.OPEN_LOG.$D1
-	MOVL	FCSTATE.OPEN_LOG.NAME(AP),R0
-	MOVAB	@4(R0),FCSTATE.OPEN_LOG.$D1+4
-	PUSHL	#2
-	PUSHL	#1048
-	PUSHL	#3
-	PUSHL	#1073
-	PUSHL	#2
-	PUSHL	#1074
-	PUSHL	#4
-	PUSHL	#1039
+;  475      call open_text(log_file, name, 'UNKNOWN', 'APPEND', ios)
+	PUSHAL	FCSTATE.OPEN_LOG.IOS
+	PUSHAQ	FCSTATE.OPEN_LOG.$D2
 	PUSHAQ	FCSTATE.OPEN_LOG.$D1
-	PUSHL	#1806
-	PUSHL	#30
-	PUSHAB	FCSTATE.OPEN_LOG.$IO1
-	CALLS	#12,G^FTN$OPEN
-	MOVL	R0,FCSTATE.OPEN_LOG.$T1
-	MOVL	FCSTATE.OPEN_LOG.$T1,FCSTATE.OPEN_LOG.IOS
-;  474      if (ios /= 0) then
+	PUSHL	FCSTATE.OPEN_LOG.NAME(AP)
+	PUSHAL	FCSTATE.OPEN_LOG.$K1
+	CALLS	#5,G^FCPLATFORM.OPEN_TEXT
+;  476      if (ios /= 0) then
+	TSTL	FCSTATE.OPEN_LOG.IOS
 	BEQL	FCSTATE.OPEN_LOG.$3
-;  475        call fail(e_fileerr, column, name)
+;  477        call fail(e_fileerr, column, name)
 	PUSHL	FCSTATE.OPEN_LOG.NAME(AP)
 	PUSHAL	@FCSTATE.OPEN_LOG.COLUMN(AP)
-	PUSHAL	FCSTATE.OPEN_LOG.$K1
+	PUSHAL	FCSTATE.OPEN_LOG.$K4
 	CALLS	#3,G^FCMESSAGES.FAIL
-;  476        return
+;  478        return
 	RET
 FCSTATE.OPEN_LOG.$3:
-;  477      end if
-;  478      log_unit = log_file
+;  479      end if
+;  480      log_unit = log_file
 	MOVL	#30,FCSTATE.LOG_UNIT
-;  479      write (log_unit, '(2A)') '! fcalc log, opened ', now()
+;  481      write (log_unit, '(2A)') '! fcalc log, opened ', now()
 	PUSHAB	FCSTATE.OPEN_LOG.$FK1
 	PUSHL	#30
-	PUSHAB	FCSTATE.OPEN_LOG.$IO2
+	PUSHAB	FCSTATE.OPEN_LOG.$IO1
 	CALLS	#3,G^FTN$WRITE_SF
-	PUSHAQ	FCSTATE.OPEN_LOG.$D2
+	PUSHAQ	FCSTATE.OPEN_LOG.$D3
 	CALLS	#1,G^FTN$IO_ITEM
-	PUSHAQ	FCSTATE.OPEN_LOG.$D3
+	PUSHAQ	FCSTATE.OPEN_LOG.$D4
 	CALLS	#1,G^FCSTATE.NOW
-	PUSHAQ	FCSTATE.OPEN_LOG.$D3
+	PUSHAQ	FCSTATE.OPEN_LOG.$D4
 	CALLS	#1,G^FTN$IO_ITEM
 	CALLS	#0,G^FTN$IO_END
-;  480    end subroutine open_log
+;  482    end subroutine open_log
 	RET
 
 ; Storage map for FCSTATE.CLOSE_LOG, a subroutine
@@ -3024,33 +3020,33 @@ FCSTATE.CLOSE_LOG.$IO1:
 	.LONG	0			; (not used yet)
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;  481
-;  482    ! CLOSE_LOG ends the transcript: LOG OFF, a warning at COLUMN if there was
-;  483    ! none.
-;  484    subroutine close_log(column)
+;  483
+;  484    ! CLOSE_LOG ends the transcript: LOG OFF, a warning at COLUMN if there was
+;  485    ! none.
+;  486    subroutine close_log(column)
 	.ENTRY	FCSTATE.CLOSE_LOG,^M<>
-;  485      integer, intent(in) :: column
-;  486
-;  487      if (log_unit == 0) then
+;  487      integer, intent(in) :: column
+;  488
+;  489      if (log_unit == 0) then
 	TSTL	FCSTATE.LOG_UNIT
 	BNEQ	FCSTATE.CLOSE_LOG.$1
-;  488        call fail(w_nolog, column)
+;  490        call fail(w_nolog, column)
 	PUSHL	#0
 	PUSHAL	@FCSTATE.CLOSE_LOG.COLUMN(AP)
 	PUSHAL	FCSTATE.CLOSE_LOG.$K1
 	CALLS	#3,G^FCMESSAGES.FAIL
-;  489        return
+;  491        return
 	RET
 FCSTATE.CLOSE_LOG.$1:
-;  490      end if
-;  491      close (log_unit)
+;  492      end if
+;  493      close (log_unit)
 	PUSHL	FCSTATE.LOG_UNIT
 	PUSHAB	FCSTATE.CLOSE_LOG.$IO1
 	CALLS	#2,G^FTN$CLOSE
-;  492      log_unit = 0
+;  494      log_unit = 0
 	CLRL	FCSTATE.LOG_UNIT
-;  493    end subroutine close_log
+;  495    end subroutine close_log
 	RET
-;  494  end module fcstate
+;  496  end module fcstate
 
 	.END

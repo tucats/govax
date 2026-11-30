@@ -1215,7 +1215,8 @@ Each subtask may begin with a survey of its own, as earlier phases' did.
     prefix spares it, and twelve MATCH_WILD cases follow the arithmetic (118 cases).
   - *RECURAST* (A.9.3): its timer is 200 ms, not 10, so VMS's AST shouldn't end before the wait
     begins; its output is unchanged on govax (`nof90.sum`'s three lines follow), and
-    `ftn86VMSDifferences`' RECURAST says the round runs it.
+    `ftn86VMSDifferences`' RECURAST says the round runs it. *(Resolved in Phase 114: the timer wasn't the
+    cause; SPIN's undeclared SPINS was REAL, now declared, its subtask 8.)*
   - *What the rehearsal found in govax*, fixed: govax's LIB$INITIALIZE module had its code in
     `$CODE`, so a program with a `$CODE` of other attributes got LINK-W-MULPSC; it is
     `_LIB$CODE` now. RMS's `$CREATE` and DCL's OPEN on a volume with no room for the file said
@@ -1854,7 +1855,8 @@ ods2's index file grown as VMS's. What it left, and where each goes:
   change what its masks read and overlap what they assign (subtask 3; MANUAL.md's table gives the
   way around it).
 - **For a next VMS round**: FTN86's round 7 and F90R's round 4, written in 14a and not run (STRMATH as
-  it is now, and every program on FTNRTL as subtasks 13e and 14a left it); the slack in a shareable
+  it is now, and every program on FTNRTL as subtasks 13e and 14a left it) *(Resolved in Phase 114:
+  both ran in its subtask 8, STRMATH now VMS's.)*; the slack in a shareable
   image's DST blocks, `dstFixupSlack` (255, known only to lie in 21 to 294: a sweep of fixup records
   from about 730 to 1,010 bytes settles it); the CLI coroutine and image information LIB$INITIALIZE's
   routines get (0 in govax); RUN of a shareable image that has a transfer address, and such an

@@ -2,7 +2,7 @@
 	.IDENT	/01/
 ; TBT$ FORTRAN: a traceback's line numbers are the FORTRAN lines below
 ;
-; Compiled by GOVAX FORTRAN V0.0-0 on 24-NOV-2026 14:22:47.23
+; Compiled by GOVAX FORTRAN V0.0-0 on 29-NOV-2026 20:36:25.68
 ; from DUA5:[FCALC]FCMESSAGES.F90;1
 ; by the command FORTRAN/G_FLOATING FCMESSAGES
 ; Optimized by /OPTIMIZE's passes: do limits, one character, forward, unreachable, dead code, deferred indexes, loop invariants,
@@ -52,7 +52,7 @@ FCMESSAGES.OPEN_PROMPT = $MOD$FCMESSAGES.$BASE+20 ; OPEN_PROMPT, in module FCMES
 FCMESSAGES.ARGUMENT = $MOD$FCMESSAGES.$BASE+24 ; ARGUMENT, in module FCMESSAGES's variables
 FCMESSAGES.PENDING = $MOD$FCMESSAGES.$BASE+223 ; PENDING, in module FCMESSAGES's variables
 $MOD$FCMESSAGES.25BE58B3 == 0		; this module's stamp, which its users' objects refer to
-	.EXTRN	$MOD$FCPLATFORM.F0D79AA2 ; the stamps of the modules used
+	.EXTRN	$MOD$FCPLATFORM.500760A5 ; the stamps of the modules used
 
 ;    1  ! fcalc: output and messages.
 ;    2  !

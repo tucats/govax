@@ -2,7 +2,7 @@
 	.IDENT	/01/
 ; TBT$ FORTRAN: a traceback's line numbers are the FORTRAN lines below
 ;
-; Compiled by GOVAX FORTRAN V0.0-0 on 24-NOV-2026 14:22:47.23
+; Compiled by GOVAX FORTRAN V0.0-0 on 29-NOV-2026 20:36:25.68
 ; from DUA5:[FCALC]FCKINDS.F90;1
 ; by the command FORTRAN/G_FLOATING FCKINDS
 ; Optimized by /OPTIMIZE's passes: do limits, one character, forward, unreachable, dead code, deferred indexes, loop invariants,
@@ -96,8 +96,8 @@ $MOD$FCKINDS.9C225BC4 == 0		; this module's stamp, which its users' objects refe
 ;   75    ! function: it looks only at its argument's kind, never its value.
 ;   76    real(rk), parameter :: eps = epsilon(1.0_rk)
 ;   77
-;   78    ! The longest line fcalc reads (VMS's FORTRAN reads a terminal's records
-;   79    ! of up to 199 bytes), and the longest name.
+;   78    ! The longest line fcalc reads (VMS's FORTRAN reads records of up to 199
+;   79    ! bytes from a file, and of up to 133 at a terminal), and the longest name.
 ;   80    integer, parameter :: line_length = 199
 ;   81    integer, parameter :: name_length = 31
 ;   82

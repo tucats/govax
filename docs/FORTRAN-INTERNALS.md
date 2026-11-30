@@ -7394,3 +7394,19 @@ Phase 105's, not this phase's: a structure constructor as an unformatted output 
 first component, because the item code made every constant a number. A record's constant is
 now described in its bytes, and a constructor's value in the temporary it is built in, as an
 assignment of either always was (`ir`'s `item`).
+
+### On a real VAX
+
+The phase ended as the FORTRAN rounds always have: VMS 7.1's MACRO and LINK built FTNRTL from
+these sources and both programs from the compiler's MACRO, in every build (`testdata/ftn86`'s
+round 7, `testdata/f90r`'s round 4), and they printed what govax prints, byte for byte. The same
+round settled a puzzle that had nothing to do with conversion. `testdata/fortran/recurast.for`
+had said `WAITED F` on the VAX in some builds and `T` in others, round after round, and lengthening
+its timer hadn't helped. The cause was in the program: one routine named a COMMON variable,
+`SPINS`, without declaring it, so IMPLICIT made it REAL there while the main program had it
+INTEGER. The routine counted in F_floating, and the main program tested those bits as a
+longword, whose sign is the fraction's low word's top bit: true or false according to where the
+count stopped, which on a VAX depends on the clock. govax's clock is the instructions', so it
+always stopped at the same count. Nothing checks that two units agree about a COMMON block's
+types; that is FORTRAN's rule, and a reason to give every unit the same declarations, as the
+program now does.

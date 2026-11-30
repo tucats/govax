@@ -2,7 +2,7 @@
 	.IDENT	/01/
 ; TBT$ FORTRAN: a traceback's line numbers are the FORTRAN lines below
 ;
-; Compiled by GOVAX FORTRAN V0.0-0 on 24-NOV-2026 14:22:47.22
+; Compiled by GOVAX FORTRAN V0.0-0 on 29-NOV-2026 20:36:25.68
 ; from DUA5:[FCALC]FCPLATFORM.F90;1
 ; by the command FORTRAN/G_FLOATING FCPLATFORM
 ; Optimized by /OPTIMIZE's passes: do limits, one character, forward, unreachable, dead code, deferred indexes, loop invariants,
@@ -18,7 +18,7 @@
 ; Storage map for FCPLATFORM, a module
 ;   (no variables)
 ;
-$MOD$FCPLATFORM.F0D79AA2 == 0		; this module's stamp, which its users' objects refer to
+$MOD$FCPLATFORM.500760A5 == 0		; this module's stamp, which its users' objects refer to
 
 ;    1  ! fcalc: what differs from one system to another, VMS's version. Every other
 ;    2  ! file is the same source on VMS and under gfortran, whose twin of this file
@@ -253,6 +253,87 @@ FCPLATFORM.SHOW_HELP.$K1:
 	EXTZV	#0,#1,FCPLATFORM.SHOW_HELP.STATUS,R0 ; the function's value
 	MNEGL	R0,R0
 	RET
-;  104  end module fcplatform
+
+; Storage map for FCPLATFORM.OPEN_TEXT, a subroutine
+;   UNIT      INTEGER, INTENT(IN)        argument 1  @FCPLATFORM.OPEN_TEXT.UNIT(AP)
+;   NAME      CHARACTER*(*), INTENT(IN)  argument 2  @FCPLATFORM.OPEN_TEXT.NAME(AP)
+;   STATUS    CHARACTER*(*), INTENT(IN)  argument 3  @FCPLATFORM.OPEN_TEXT.STATUS(AP)
+;   POSITION  CHARACTER*(*), INTENT(IN)  argument 4  @FCPLATFORM.OPEN_TEXT.POSITION(AP)
+;   IOS       INTEGER, INTENT(OUT)       argument 5  @FCPLATFORM.OPEN_TEXT.IOS(AP)
+;
+FCPLATFORM.OPEN_TEXT.UNIT = 4		; UNIT is argument 1
+FCPLATFORM.OPEN_TEXT.NAME = 8		; NAME is argument 2
+FCPLATFORM.OPEN_TEXT.STATUS = 12	; STATUS is argument 3
+FCPLATFORM.OPEN_TEXT.POSITION = 16	; POSITION is argument 4
+FCPLATFORM.OPEN_TEXT.IOS = 20		; IOS is argument 5
+
+	.PSECT	$LOCAL,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+FCPLATFORM.OPEN_TEXT.$D1:
+	.WORD	0			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; set when the descriptor is used
+FCPLATFORM.OPEN_TEXT.$D2:
+	.WORD	0			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; set when the descriptor is used
+FCPLATFORM.OPEN_TEXT.$D3:
+	.WORD	0			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; set when the descriptor is used
+FCPLATFORM.OPEN_TEXT.$T1:
+	.BLKL	1			; temporary
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+FCPLATFORM.OPEN_TEXT.$IO1:
+	.WORD	8			; an I/O statement's control block: its size
+	.WORD	^X0004			; flags: IOSTAT=
+	.LONG	0			; (not used yet)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  104    ! OPEN_TEXT opens NAME on UNIT to write text: a file of fcalc's own, a
+;  105    ! SAVE or a LOG, for a person to read and edit as well as for fcalc to
+;  106    ! read back. STATUS is OPEN's STATUS= and POSITION its POSITION=, and IOS
+;  107    ! is IOSTAT='s answer. VMS's FORTRAN gives a formatted sequential file
+;  108    ! FORTRAN carriage control by default: each record's first character is
+;  109    ! taken as a printer's control, not text, so TYPE would show every line
+;  110    ! without it. CARRIAGECONTROL='LIST', a VAX FORTRAN keyword, makes the
+;  111    ! file an ordinary one of lines, every character text.
+;  112    subroutine open_text(unit, name, status, position, ios)
+	.ENTRY	FCPLATFORM.OPEN_TEXT,^M<>
+;  113      integer, intent(in) :: unit
+;  114      character(len=*), intent(in) :: name, status, position
+;  115      integer, intent(out) :: ios
+;  116
+;  117      open (unit=unit, file=name, status=status, action='WRITE', &
+;  118        position=position, carriagecontrol='LIST', iostat=ios)
+	MOVW	@FCPLATFORM.OPEN_TEXT.NAME(AP),FCPLATFORM.OPEN_TEXT.$D1
+	MOVL	FCPLATFORM.OPEN_TEXT.NAME(AP),R0
+	MOVAB	@4(R0),FCPLATFORM.OPEN_TEXT.$D1+4
+	MOVW	@FCPLATFORM.OPEN_TEXT.STATUS(AP),FCPLATFORM.OPEN_TEXT.$D2
+	MOVL	FCPLATFORM.OPEN_TEXT.STATUS(AP),R0
+	MOVAB	@4(R0),FCPLATFORM.OPEN_TEXT.$D2+4
+	MOVW	@FCPLATFORM.OPEN_TEXT.POSITION(AP),FCPLATFORM.OPEN_TEXT.$D3
+	MOVL	FCPLATFORM.OPEN_TEXT.POSITION(AP),R0
+	MOVAB	@4(R0),FCPLATFORM.OPEN_TEXT.$D3+4
+	PUSHL	#2
+	PUSHL	#1048
+	PUSHL	#2
+	PUSHL	#1031
+	PUSHAQ	FCPLATFORM.OPEN_TEXT.$D3
+	PUSHL	#1841
+	PUSHL	#2
+	PUSHL	#1074
+	PUSHAQ	FCPLATFORM.OPEN_TEXT.$D2
+	PUSHL	#1807
+	PUSHAQ	FCPLATFORM.OPEN_TEXT.$D1
+	PUSHL	#1806
+	PUSHL	@FCPLATFORM.OPEN_TEXT.UNIT(AP)
+	PUSHAB	FCPLATFORM.OPEN_TEXT.$IO1
+	CALLS	#14,G^FTN$OPEN
+	MOVL	R0,FCPLATFORM.OPEN_TEXT.$T1
+	MOVL	FCPLATFORM.OPEN_TEXT.$T1,@FCPLATFORM.OPEN_TEXT.IOS(AP)
+;  119    end subroutine open_text
+	RET
+;  120  end module fcplatform
 
 	.END

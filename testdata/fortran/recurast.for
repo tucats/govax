@@ -5,6 +5,9 @@ C calls F again with other values. NEST holds a CHARACTER function's value from
 C its own call when PING does the same. SPIN's deepest activation waits in a loop
 C with no call in it for a timer's AST, which runs SPIN six deep below it; every
 C activation then checks its array, its internal file's text, and its DO loop.
+C Every unit declares /AST/'s types as the main program does: left to IMPLICIT,
+C SPIN's SPINS was REAL, and the main program's test of its bits as an INTEGER
+C was true or false by where the count stopped (Phase 114's VMS round).
       PROGRAM RECAST
       INTEGER F, OUTER, INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS
       CHARACTER*16 NEST, OUTERS, INNERS
@@ -48,6 +51,8 @@ C At level 2, the first time, an AST: it comes when SYS$DCLAST returns.
       RECURSIVE INTEGER FUNCTION POKE(N) RESULT(P)
       EXTERNAL AGAIN
       INTEGER N, I, SYS$DCLAST
+      INTEGER INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS
+      LOGICAL INAST
       COMMON /AST/ INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS, INAST
       VOLATILE /AST/
       IF (N .EQ. 2 .AND. NAST .EQ. 0) THEN
@@ -59,6 +64,8 @@ C At level 2, the first time, an AST: it comes when SYS$DCLAST returns.
 
       SUBROUTINE AGAIN
       INTEGER F
+      INTEGER INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS
+      LOGICAL INAST
       COMMON /AST/ INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS, INAST
       VOLATILE /AST/
       INNER = F(4, 7)
@@ -82,6 +89,8 @@ C PING, which may have let an AST in.
       RECURSIVE SUBROUTINE PING(N)
       EXTERNAL AGAIN2
       INTEGER N, I, SYS$DCLAST
+      INTEGER INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS
+      LOGICAL INAST
       COMMON /AST/ INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS, INAST
       VOLATILE /AST/
       IF (N .EQ. 2 .AND. NAST .EQ. 0) THEN
@@ -104,6 +113,8 @@ C could end before the wait began).
       EXTERNAL TICK
       INTEGER N, LIMIT, SUM, I, A(8), DELTA(2), ST, SYS$SETIMR
       CHARACTER*8 TAG, WANT
+      INTEGER INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS
+      LOGICAL INAST
       COMMON /AST/ INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS, INAST
       VOLATILE /AST/
       DATA DELTA /-2000000, -1/
@@ -128,6 +139,8 @@ C could end before the wait began).
       END
 
       SUBROUTINE TICK
+      INTEGER INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS
+      LOGICAL INAST
       COMMON /AST/ INNER, NAST, NDONE, TOTAL, ATOTAL, NBAD, SPINS, INAST
       VOLATILE /AST/
       INAST = .TRUE.

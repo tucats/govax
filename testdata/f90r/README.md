@@ -42,7 +42,7 @@ exercise yet of VMS's MTHRTL under govax's code: fcalc is built `/G_FLOATING`.
 
 3. Copy the results back:
 
-       mkdir -p testdata/f90r/vax/round4/mar testdata/f90r/vax/round4/fcalc
+       mkdir -p testdata/f90r/vax/round5/mar testdata/f90r/vax/round5/fcalc
        ./govax --profile tbprobe --system-file none console < testdata/f90r/copyout.cmd
 
 `TestF90RProcedure` (`internal/console/f90r_test.go`) runs the same procedure on govax, so a
@@ -79,7 +79,12 @@ old volume is `testdata/disks/f90r-exchange-attempt1.dsk`.
 
 ## What came back
 
-`vax/` is round 3, the author's run on VMS 7.1, 24-NOV-2026 (Phase 113's subtask 12d), with
+`vax/` is round 4, the author's run on VMS 7.1, 29-NOV-2026 (Phase 114's subtask 8), with
+CONVERT, Phase 114's, and TYPEIO's unformatted structure constructors: the same files as round
+2's, below. Every section of its log is what govax's run prints (`TestF90ROracle`), and
+`TestF90RObjects` still holds govax's MACRO to VMS's on fcalc's `.MAR` files.
+
+`vax/round3/` is round 3, the author's run on VMS 7.1, 24-NOV-2026 (Phase 113's subtask 12d), with
 the programs Phase 112 and Phase 113 added: the same files as round 2's, below. Every section of
 its log is what govax's run prints (`TestF90ROracle`). It ran with SET VERIFY on, so the log
 also has the commands and comments DCL showed, and in ONESHOT the data lines it showed as fcalc
@@ -107,4 +112,4 @@ five programs and fcalc never built; the 351 runs that did printed what govax's 
 
 The scripts use DUA5 on govax, since the author's startup mounts XFER on DUA2. Before a
 later round, rename the old volume in `testdata/disks` (`exchange.cmd` makes a new one),
-and point `gen.go`'s `results` at the next round's directory (now `vax/round4`).
+and point `gen.go`'s `results` at the next round's directory (now `vax/round5`).

@@ -251,32 +251,25 @@ func TestFTN86Procedure(t *testing.T) {
 // aren't what the same procedure prints on govax, with why. Each runs with its N and R
 // variants; a name ending in R is the /RECURSIVE variant alone.
 var ftn86VMSDifferences = map[string]string{
-	"STRMATH": "round 6 ran it as it was then: VMS's STR$ wrote its CHARACTER results zero-padded, so " +
-		"SHOW's INDEX found no blank and the PRINT was OUTSTAOVE, as govax's is since Phase 113's subtask " +
-		"13a; the program now prints the whole field, and the next VMS round is to run it",
 	"SYSROUTINES": "SECNDS(T1+1.0) less than a second after T1 is a day more, and VMS's run got there in time",
 	"MATHFNS":     "CSIN's last bit: MTHRTL's complex functions aren't always VMS's in it",
 	"POWERS":      "OTS$POWRJ of a negative power: its last bit isn't always VMS's (the phase doc's round 2)",
 	"POWBITS":     "the same, in exact bits",
-	"RECURAST": "WAITED: on the VAX the 10 ms timer's AST can run SPIN six deep and end before " +
-		"the wait loop's first test (a quantum end after $SETIMR, or simh's clock catching up), " +
-		"as it did in two of the three builds; govax's clock is the instructions'. Phase 113's " +
-		"round runs it with a 200 ms timer, which should make VMS wait too",
+	"RECURAST": "WAITED: SPIN's SPINS was left to IMPLICIT, so REAL there and INTEGER in the main " +
+		"program, whose test of the count's F_floating bits as a longword was true or false by where " +
+		"the count stopped: F in all three of round 7's builds, at 200 ms. The program now declares " +
+		"/AST/'s types in every unit (Phase 114's subtask 8), and the next VMS round is to run it",
 	"ALIGNR":   "recursiveDifferences': MOD(%LOC(RC), 16) of a record in the frame, where VMS's stack put it on 16",
 	"OPTFLOWR": "recursiveDifferences': ENTRY AGAIN reads an unsaved local, whatever the stack holds there",
-	"USEROPEN": "round 6 ran FTNRTL as it was then, CONVERT='VAXG' FOR$_NOTIMP (2); since Phase 114's " +
-		"subtask 5 FTNRTL converts, so the OPEN succeeds (0), and the next VMS round is to run it",
-	"OPTFORWARDR": "recursiveDifferences': KEEP(.FALSE.) returns a function value never assigned, whatever " +
-		"its frame cell held, which moved when Phase 113's short literals shrank $PDATA",
 }
 
 // ftn86AwaitingVMS are corpus programs newer than VMS's last run of the procedure, which
-// the next VMS round is to run. Round 6 ran them all but CONVERT, Phase 114's.
-var ftn86AwaitingVMS = []string{"CONVERT"}
+// the next VMS round is to run. Round 7, Phase 114's, ran them all.
+var ftn86AwaitingVMS = []string{}
 
 // ftn86NewModules are FTNRTL's modules newer than VMS's last run of the procedure, each a
 // MACRO command, and a success in $STATUS, more in govax's FTNRTL section than in VMS's
-// until the next VMS round. Round 6 built them all (FTN_ALLOC, Phase 104's, among them).
+// until the next VMS round. Rounds 6 and 7 built them all (FTN_ALLOC, Phase 104's, among them).
 var ftn86NewModules = []string{}
 
 // ftn86AwaitingRecursive says VMS's last run had no R variants, each program compiled

@@ -2,7 +2,7 @@
 	.IDENT	/01/
 ; TBT$ FORTRAN: a traceback's line numbers are the FORTRAN lines below
 ;
-; Compiled by GOVAX FORTRAN V0.0-0 on 24-NOV-2026 14:22:47.40
+; Compiled by GOVAX FORTRAN V0.0-0 on 29-NOV-2026 20:36:25.84
 ; from DUA5:[FCALC]FCPOLY.F90;1
 ; by the command FORTRAN/G_FLOATING FCPOLY
 ; Optimized by /OPTIMIZE's passes: do limits, one character, forward, unreachable, dead code, deferred indexes, loop invariants,

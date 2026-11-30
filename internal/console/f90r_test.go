@@ -256,20 +256,17 @@ func checkF90RFcalc(t *testing.T, sections map[string]string) {
 // f90rVMSDifferences are the sections of VMS 7.1's log (testdata/f90r/vax/f90r.log) that
 // aren't what the same procedure prints on govax, with why. A name without a variant's
 // letter stands for the program's three runs.
-var f90rVMSDifferences = map[string]string{
-	"TYPEIO": "round 3 ran it as it was then; Phase 114's subtask 7 added the unformatted structure " +
-		"constructors' line, a fix, and the next VMS round is to run it",
-}
+var f90rVMSDifferences = map[string]string{}
 
 // f90rAwaitingVMS are the sections VMS's last run didn't make as govax's run does, which
 // the next round is to, by prefix. (Round 1's, testdata/f90r/vax/round1, had the five
 // programs and fcalc whose bare .ASCII VMS's MACRO refused; round 2 ran them all, and
-// round 3, Phase 113's, the programs Phase 112 and Phase 113 added after it. CONVERT is
-// Phase 114's.)
-var f90rAwaitingVMS = []string{"CONVERT"}
+// round 3, Phase 113's, the programs Phase 112 and Phase 113 added after it, and round 4,
+// Phase 114's, CONVERT.)
+var f90rAwaitingVMS = []string{}
 
 // f90rVerifiedData is VMS's log of ONESHOT.COM without the data lines DCL showed as fcalc
-// read them. Round 3 ran with SET VERIFY on, as the FORTRAN rounds have (ftn86Lines takes
+// read them. Rounds 3 and 4 ran with SET VERIFY on, as the FORTRAN rounds have (ftn86Lines takes
 // out the commands it showed), and verification shows each data record an image reads
 // from the procedure; govax's run of the procedure is without it. (govax shows the same
 // lines under SET VERIFY, as the phase doc's log for subtask 13g says.)

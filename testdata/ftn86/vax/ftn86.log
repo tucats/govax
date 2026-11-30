@@ -1854,6 +1854,144 @@ NOT EQUAL
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X00000001"
 $ ENDSUBROUTINE
+$ CALL ONE CONVERT CONVERT CONVERT
+$ ONE: SUBROUTINE
+$   SET NOON
+$   WRITE SYS$OUTPUT "==== CONVERT"
+==== CONVERT
+$   SET DEFAULT DUA1:[CONVERT]
+$   MACRO/NOLIST CONVERT
+$   LINK/NOMAP/EXECUTABLE=CONVERT CONVERT,DUA1:[FTN86]FTN86/OPTIONS
+! FTN86.OPT - links a compiled FORTRAN program against FTNRTL, which FTN86.COM has built
+! and defined. govax's LINK finds FTNRTL by itself; VMS's has to be told.
+FTNRTL/SHAREABLE
+$   IF F$SEARCH("CONVERT.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT CONVERT.IN
+$   RUN CONVERT
+LITTLE_ENDIAN 00 00 C0 3F 00 00 00 00 00 00 F8 3F 01 00 00 00
+BIG_ENDIAN    3F C0 00 00 3F F8 00 00 00 00 00 00 00 00 00 01
+CRAY          C0 40 00 00 40 01 C0 00 00 00 00 00 00 00 00 01
+IBM           41 18 00 00 41 18 00 00 00 00 00 00 00 00 00 01
+VAXD          C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+VAXG          C0 40 00 00 18 40 00 00 00 00 00 00 01 00 00 00
+FDX           C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+FGX           C0 40 00 00 18 40 00 00 00 00 00 00 01 00 00 00
+NATIVE        C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+INTEGERS 01 02 FF FF FF FE FF FF 05 00 01 00 02 00 03 41 42
+COMPLEX 3F 80 00 00 BF 00 00 00
+REAL*8 C0 02 00 00 00 00 00 00
+REAL*16 3F FF 80 00 00 00 00 00 00 00 00 00 00 00 00 00
+READ BACK  1.00 -0.50 -2.25  1.50
+IBM 0.1 F F
+F CCD03ECC
+UNIT 20 BIG_ENDIAN    00 00 00 01
+UNIT 21 IBM           41 18 00 00
+BIG 45
+INFINITY 95  1.5 00008000
+NEXT -1
+RESERVED 95
+FIRST RECORD  3.0
+G AS D C0 40 00 00 00 00 00 00
+TOO BIG FOR IBM 95
+RECORD 2  0  0.0
+RECORD 3  7
+BYTES 00 00 00 09 00 00 00 00
+KEY 65536  256   20
+KEY 256   36
+$   SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ENDSUBROUTINE
+$ CALL ONE CONVERTN CONVERT CONVERT
+$ ONE: SUBROUTINE
+$   SET NOON
+$   WRITE SYS$OUTPUT "==== CONVERTN"
+==== CONVERTN
+$   SET DEFAULT DUA1:[CONVERTN]
+$   MACRO/NOLIST CONVERT
+$   LINK/NOMAP/EXECUTABLE=CONVERT CONVERT,DUA1:[FTN86]FTN86/OPTIONS
+! FTN86.OPT - links a compiled FORTRAN program against FTNRTL, which FTN86.COM has built
+! and defined. govax's LINK finds FTNRTL by itself; VMS's has to be told.
+FTNRTL/SHAREABLE
+$   IF F$SEARCH("CONVERT.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT CONVERT.IN
+$   RUN CONVERT
+LITTLE_ENDIAN 00 00 C0 3F 00 00 00 00 00 00 F8 3F 01 00 00 00
+BIG_ENDIAN    3F C0 00 00 3F F8 00 00 00 00 00 00 00 00 00 01
+CRAY          C0 40 00 00 40 01 C0 00 00 00 00 00 00 00 00 01
+IBM           41 18 00 00 41 18 00 00 00 00 00 00 00 00 00 01
+VAXD          C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+VAXG          C0 40 00 00 18 40 00 00 00 00 00 00 01 00 00 00
+FDX           C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+FGX           C0 40 00 00 18 40 00 00 00 00 00 00 01 00 00 00
+NATIVE        C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+INTEGERS 01 02 FF FF FF FE FF FF 05 00 01 00 02 00 03 41 42
+COMPLEX 3F 80 00 00 BF 00 00 00
+REAL*8 C0 02 00 00 00 00 00 00
+REAL*16 3F FF 80 00 00 00 00 00 00 00 00 00 00 00 00 00
+READ BACK  1.00 -0.50 -2.25  1.50
+IBM 0.1 F F
+F CCD03ECC
+UNIT 20 BIG_ENDIAN    00 00 00 01
+UNIT 21 IBM           41 18 00 00
+BIG 45
+INFINITY 95  1.5 00008000
+NEXT -1
+RESERVED 95
+FIRST RECORD  3.0
+G AS D C0 40 00 00 00 00 00 00
+TOO BIG FOR IBM 95
+RECORD 2  0  0.0
+RECORD 3  7
+BYTES 00 00 00 09 00 00 00 00
+KEY 65536  256   20
+KEY 256   36
+$   SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ENDSUBROUTINE
+$ CALL ONE CONVERTR CONVERT CONVERT
+$ ONE: SUBROUTINE
+$   SET NOON
+$   WRITE SYS$OUTPUT "==== CONVERTR"
+==== CONVERTR
+$   SET DEFAULT DUA1:[CONVERTR]
+$   MACRO/NOLIST CONVERT
+$   LINK/NOMAP/EXECUTABLE=CONVERT CONVERT,DUA1:[FTN86]FTN86/OPTIONS
+! FTN86.OPT - links a compiled FORTRAN program against FTNRTL, which FTN86.COM has built
+! and defined. govax's LINK finds FTNRTL by itself; VMS's has to be told.
+FTNRTL/SHAREABLE
+$   IF F$SEARCH("CONVERT.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT CONVERT.IN
+$   RUN CONVERT
+LITTLE_ENDIAN 00 00 C0 3F 00 00 00 00 00 00 F8 3F 01 00 00 00
+BIG_ENDIAN    3F C0 00 00 3F F8 00 00 00 00 00 00 00 00 00 01
+CRAY          C0 40 00 00 40 01 C0 00 00 00 00 00 00 00 00 01
+IBM           41 18 00 00 41 18 00 00 00 00 00 00 00 00 00 01
+VAXD          C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+VAXG          C0 40 00 00 18 40 00 00 00 00 00 00 01 00 00 00
+FDX           C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+FGX           C0 40 00 00 18 40 00 00 00 00 00 00 01 00 00 00
+NATIVE        C0 40 00 00 C0 40 00 00 00 00 00 00 01 00 00 00
+INTEGERS 01 02 FF FF FF FE FF FF 05 00 01 00 02 00 03 41 42
+COMPLEX 3F 80 00 00 BF 00 00 00
+REAL*8 C0 02 00 00 00 00 00 00
+REAL*16 3F FF 80 00 00 00 00 00 00 00 00 00 00 00 00 00
+READ BACK  1.00 -0.50 -2.25  1.50
+IBM 0.1 F F
+F CCD03ECC
+UNIT 20 BIG_ENDIAN    00 00 00 01
+UNIT 21 IBM           41 18 00 00
+BIG 45
+INFINITY 95  1.5 00008000
+NEXT -1
+RESERVED 95
+FIRST RECORD  3.0
+G AS D C0 40 00 00 00 00 00 00
+TOO BIG FOR IBM 95
+RECORD 2  0  0.0
+RECORD 3  7
+BYTES 00 00 00 09 00 00 00 00
+KEY 65536  256   20
+KEY 256   36
+$   SHOW SYMBOL $STATUS
+  $STATUS == "%X00000001"
+$ ENDSUBROUTINE
 $ CALL ONE DATA DATA DATA
 $ ONE: SUBROUTINE
 $   SET NOON
@@ -1958,7 +2096,7 @@ Command: %FOR-F-OPEFAI, open failure
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-                                                           0005014F  0005014F
+                                                           0005022C  0005022C
 DIALOG          DIALOG                                     00000110  00000710
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X101880F4"
@@ -1986,7 +2124,7 @@ Command: %FOR-F-OPEFAI, open failure
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-                                                           0005014F  0005014F
+                                                           0005022C  0005022C
 DIALOG          DIALOG                                     00000111  00000711
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X101880F4"
@@ -2014,7 +2152,7 @@ Command: %FOR-F-OPEFAI, open failure
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-                                                           0005014F  0005014F
+                                                           0005022C  0005022C
 DIALOG          DIALOG                                     00000110  00000710
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X101880F4"
@@ -4125,7 +4263,7 @@ TYPE           4
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-                                                           0005034F  0005034F
+                                                           0005042C  0005042C
 IOSTMT          IOSTMT                                     000000FE  000006FE
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X10188134"
@@ -4154,7 +4292,7 @@ TYPE           4
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-                                                           0005034F  0005034F
+                                                           0005042C  0005042C
 IOSTMT          IOSTMT                                     000000FE  000006FE
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X10188134"
@@ -4183,7 +4321,7 @@ TYPE           4
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-                                                           0005034F  0005034F
+                                                           0005042C  0005042C
 IOSTMT          IOSTMT                                     000000FE  000006FE
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X10188134"
@@ -6145,7 +6283,15 @@ DOUBLE   3.000   1.000
 TEXT ABXDEF XD
 CHARS       2       4
 FUNC       3       6      10
-KEPT       7       0
+KEPT       7********
+%FOR-E-OUTCONERR, output conversion error
+  unit -1  file SYS$OUTPUT:.;
+  user PC 00000F8C
+%TRACE-E-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+                                                           00050A33  00050A33
+OPTFW           $CODE                                      0000078C  00000F8C
 KEPT    3980
 DIVIDE       1       8
 RESERVED       2
@@ -8159,7 +8305,7 @@ $   IF F$SEARCH("RECURAST.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT RECURAST
 $   RUN RECURAST
 F:   606    80   ASTS 1
 NEST: ((((*))))        (((#)))            ASTS 1
-SPIN:   944  1896   BAD 0   DONE 1   WAITED T
+SPIN:   944  1896   BAD 0   DONE 1   WAITED F
 $   SHOW SYMBOL $STATUS
   $STATUS == "%X00000001"
 $ ENDSUBROUTINE
@@ -10183,17 +10329,18 @@ $   LINK/NOMAP/EXECUTABLE=STRMATH STRMATH,DUA1:[FTN86]FTN86/OPTIONS
 FTNRTL/SHAREABLE
 $   IF F$SEARCH("STRMATH.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT STRMATH.IN
 $   RUN STRMATH
-%FOR-F-OUTSTAOVE, output statement overflows record
-  unit -1  file SYS$OUTPUT:.;
-  user PC 00000B4A
-%TRACE-F-TRACEBACK, symbolic stack dump follows
-module name     routine name                     line       rel PC    abs PC
-
-                                                           0005034F  0005034F
-STRMATH         SHOW                                       000000D7  00000B4A
-STRMATH         STRMATH                                    0000006B  0000066B
+ADD T  1  -4 00000000000009999998
+MUL T  1  -1 00000000000000000002
+DIVIDE T  1  -3 00000000005000000000
+DIVIDE T  0  -6 00000000000003142857
+RECIP T  1  -3 00000000000000000001
+ROUND T  0   1 00000000000000000100
+ROUND T  0   0 00000000000000000999
+ROUND T  0  -4 00000000000000031416
+TRU T  0   0 123
+ZERO T
 $   SHOW SYMBOL $STATUS
-  $STATUS == "%X10188214"
+  $STATUS == "%X00000001"
 $ ENDSUBROUTINE
 $ CALL ONE STRMATHN STRMATH STRMATH
 $ ONE: SUBROUTINE
@@ -10208,17 +10355,18 @@ $   LINK/NOMAP/EXECUTABLE=STRMATH STRMATH,DUA1:[FTN86]FTN86/OPTIONS
 FTNRTL/SHAREABLE
 $   IF F$SEARCH("STRMATH.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT STRMATH.IN
 $   RUN STRMATH
-%FOR-F-OUTSTAOVE, output statement overflows record
-  unit -1  file SYS$OUTPUT:.;
-  user PC 00000B56
-%TRACE-F-TRACEBACK, symbolic stack dump follows
-module name     routine name                     line       rel PC    abs PC
-
-                                                           0005034F  0005034F
-STRMATH         SHOW                                       000000E3  00000B56
-STRMATH         STRMATH                                    0000006B  0000066B
+ADD T  1  -4 00000000000009999998
+MUL T  1  -1 00000000000000000002
+DIVIDE T  1  -3 00000000005000000000
+DIVIDE T  0  -6 00000000000003142857
+RECIP T  1  -3 00000000000000000001
+ROUND T  0   1 00000000000000000100
+ROUND T  0   0 00000000000000000999
+ROUND T  0  -4 00000000000000031416
+TRU T  0   0 123
+ZERO T
 $   SHOW SYMBOL $STATUS
-  $STATUS == "%X10188214"
+  $STATUS == "%X00000001"
 $ ENDSUBROUTINE
 $ CALL ONE STRMATHR STRMATH STRMATH
 $ ONE: SUBROUTINE
@@ -10233,17 +10381,18 @@ $   LINK/NOMAP/EXECUTABLE=STRMATH STRMATH,DUA1:[FTN86]FTN86/OPTIONS
 FTNRTL/SHAREABLE
 $   IF F$SEARCH("STRMATH.IN") .NES. "" THEN DEFINE/USER_MODE SYS$INPUT STRMATH.IN
 $   RUN STRMATH
-%FOR-F-OUTSTAOVE, output statement overflows record
-  unit -1  file SYS$OUTPUT:.;
-  user PC 00000B50
-%TRACE-F-TRACEBACK, symbolic stack dump follows
-module name     routine name                     line       rel PC    abs PC
-
-                                                           0005034F  0005034F
-STRMATH         SHOW                                       000000DD  00000B50
-STRMATH         STRMATH                                    0000006B  0000066B
+ADD T  1  -4 00000000000009999998
+MUL T  1  -1 00000000000000000002
+DIVIDE T  1  -3 00000000005000000000
+DIVIDE T  0  -6 00000000000003142857
+RECIP T  1  -3 00000000000000000001
+ROUND T  0   1 00000000000000000100
+ROUND T  0   0 00000000000000000999
+ROUND T  0  -4 00000000000000031416
+TRU T  0   0 123
+ZERO T
 $   SHOW SYMBOL $STATUS
-  $STATUS == "%X10188214"
+  $STATUS == "%X00000001"
 $ ENDSUBROUTINE
 $ CALL ONE STRRTL STRRTL STRRTL
 $ ONE: SUBROUTINE
@@ -11197,7 +11346,7 @@ $   RUN USEROPEN
 CALLED 1  1 FIRST           
 FAILED 30
 CONVERT NATIVE          
-VAXG  2
+VAXG  0
 OTHER 45
 SHARED ONE             
 READONLY 47
@@ -11220,7 +11369,7 @@ $   RUN USEROPEN
 CALLED 1  1 FIRST           
 FAILED 30
 CONVERT NATIVE          
-VAXG  2
+VAXG  0
 OTHER 45
 SHARED ONE             
 READONLY 47
@@ -11243,7 +11392,7 @@ $   RUN USEROPEN
 CALLED 1  1 FIRST           
 FAILED 30
 CONVERT NATIVE          
-VAXG  2
+VAXG  0
 OTHER 45
 SHARED ONE             
 READONLY 47

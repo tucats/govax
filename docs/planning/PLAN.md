@@ -163,7 +163,7 @@ questions, and a progress log extended as that phase is worked.
 | 111 | [PHASE-111 - Fortran 90 milestone](PHASE-111%20-%20Fortran%2090%20milestone.md) | fcalc, a scientific calculator of 11,000 lines, as the Fortran 90 milestone: every mode, gfortran's witness, the VMS round (fcalc and the whole corpus on VMS 7.1), shipped as SYS$SYSTEM:FCALC.EXE with HELP FCALC; the manual's 14.13 and Appendix E and FORTRAN-INTERNALS.md finished — planned 2026-11-17; done 2026-11-22 |
 | 112 | [PHASE-112 - Fortran 95](PHASE-112%20-%20Fortran%2095.md) | Fortran 95's additions under `/F90`: FORALL, PURE and ELEMENTAL, `NULL()` and default initialization, nested WHERE, the intrinsic changes, CPU_TIME, zero widths, zero-sized arrays, `/STANDARD=F90` widened — planned 2026-11-22, split from the errata at its survey's review; done 2026-11-23 |
 | 113 | [PHASE-113 - Fortran errata](PHASE-113%20-%20Fortran%20errata.md) | The errata of both Fortran programs and their tools: the survey's whole to-do list (Part A, done 2026-11-22) and what the author chose done (Part B), with a VMS probe round — planned 2026-11-22; done 2026-11-25 |
-| 114 | [PHASE-114 - FORTRAN CONVERT](PHASE-114%20-%20FORTRAN%20CONVERT.md) | OPEN's `CONVERT=` other than NATIVE in FTNRTL, held to VMS's FORRTL — planned 2026-11-22 |
+| 114 | [PHASE-114 - FORTRAN CONVERT](PHASE-114%20-%20FORTRAN%20CONVERT.md) | OPEN's `CONVERT=` other than NATIVE in FTNRTL, through LIBRTL's `CVT$CONVERT_FLOAT`, held to VMS's FORRTL and run on VMS 7.1 — planned 2026-11-22; done 2026-11-29 |
 | 115 | [PHASE-115 - Fortran 90 NOTIMPLs](PHASE-115%20-%20Fortran%2090%20NOTIMPLs.md) | The compiler's remaining NOTIMPLs, compiled or refused with a reason — planned 2026-11-23 |
 | 116 | [PHASE-116 - DIFFERENCES](PHASE-116%20-%20DIFFERENCES.md) | DCL's DIFFERENCES: VMS's matching rule, listing forms, and statuses, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
 | 117 | [PHASE-117 - SUMSLP](PHASE-117%20-%20SUMSLP.md) | SUMSLP, VMS's batch editor, as EDIT/SUM (and EDIT/SLP): SLP scripts like DIFFERENCES/SLP's merged and applied to a file, and MACRO/UPDATE, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
@@ -1286,6 +1286,30 @@ and the part the author chose done, each with a test.
 MANUAL.md, HELP, and FORTRAN-INTERNALS.md's section 38 (what a second look found) describe it; the
 phase doc's "Where things stand" lists what it left: `CONVERT=` (Phase 114), the compiler's other
 NOTIMPLs (Phase 115), and the questions for a next VMS round.
+
+## FORTRAN CONVERT= (Phase 114)
+
+Phase 114 (planned 2026-11-22, the survey accepted by the author 2026-11-29; done 2026-11-29) is
+OPEN's `CONVERT=` other than NATIVE: unformatted records' numbers converted between the VAX's
+formats and other machines', reading and writing, in sequential, direct, and keyed I/O.
+
+- **The survey** ran VMS's FORRTL.EXE over govax as a black box and found it converting each
+  floating item by calling LIBRTL's `CVT$CONVERT_FLOAT` (documented in the VSI LIB$ manual),
+  reversing integers itself, and taking `FOR$CONVERTnnn` over OPEN's keyword.
+- **The probe**, `testdata/for114`: 1,321 calls of the routine and 80 FORRTL cases on VMS 7.1,
+  then FORRTL over govax's routine for FLOCONFAI's signal and a second round of direct and keyed
+  cases. It found a keyed READ's key going to RMS unconverted.
+- **The routine**: `vaxfloat`'s foreign formats (IEEE S, T, X, IBM, CRAY) and rounding to any
+  format in any mode; `librtl/cvt.go`, every one of the 1,321 rows VMS's.
+- **FTNRTL**: the unit's conversion from OPEN or `FOR$CONVERTnnn`, INQUIRE's answer, each item
+  converted in FTN_UNFORMATTED, FLOCONFAI with the routine's status; DEFINE FILE's units too.
+- **The programs**: `testdata/fortran/convert.for` and `testdata/fortran90/convert.f90` (gfortran
+  the same), run on VMS 7.1 in `testdata/ftn86`'s round 7 and `testdata/f90r`'s round 4, which
+  printed govax's output in every build.
+
+MANUAL.md's 14.7 and Appendix B, HELP FORTRAN, and FORTRAN-INTERNALS.md's section 39 describe it;
+the phase doc's "Where things stand" lists what it left (`/CONVERT` and `CVT$FTOF` by the author's
+choice, and the rules no case settled).
 
 ## DIFFERENCES (Phase 116)
 
