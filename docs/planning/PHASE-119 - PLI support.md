@@ -986,8 +986,8 @@ they stand as proposed.
   left in the stream. New messages: UNCLOSEDCOMMENT, UNCLOSEDSTRING (the
   string closed at the file's end so later passes see a whole token),
   BADINCLUDE (reading goes on past the statement's `;` on its line, or at
-  the line's end), INCLOPEN, INCLDEPTH. govax's choices, unconfirmed (no
-  VAX-11 PL/I to ask): a comment or string open at a file's end is an
+  the line's end), INCLOPEN, INCLDEPTH. govax's choices (no VAX-11 PL/I
+  to ask; accepted by the author 2026-11-30): a comment or string open at a file's end is an
   error there, never running on into a file joined by `+`; `% INCLUDE`,
   blanks between the `%` and the keyword, is accepted, as IBM's PL/I
   accepts it; two apostrophes split by a line end are a string's end and
