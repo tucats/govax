@@ -322,8 +322,8 @@ func TestStatements(t *testing.T) {
 		{[]string{"%DO = 1;"}, "", "PREPUNDECL"},
 		// A word that begins no statement.
 		{[]string{"%FOO X; Y = 1;"}, "Y = 1 ;", "PREPSTMT"},
-		// Labels and the later subtasks' statements.
-		{[]string{"%L: DECLARE N;"}, "", "NOTIMPL"},
+		// A labeled statement, and the later subtasks' statements.
+		{[]string{"%L: DECLARE N;"}, "", ""},
 		{[]string{"%DEACT N;"}, "", "NOTIMPL"},
 		// An active variable in program text: not replaced yet, reported
 		// once.

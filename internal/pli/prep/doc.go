@@ -74,14 +74,34 @@
 // stands for its constant. The built-in functions are Table 20-2's
 // (builtins.go), DATE() and TIME() the compilation's (Options.Compiled).
 //
+// # %IF, %DO, %GOTO, and labels
+//
+// control.go obeys the control statements (20.2.3.2, 7, 8, 11, 12). %IF
+// test %THEN action [%ELSE action] converts its test to a bit string, true
+// if any bit is 1; an action is the null statement %;, one unlabeled
+// preprocessor statement, or a %DO group, which may hold program text.
+// Within the %IF statement THEN's % and the action's may be left out
+// (%THEN DO;); the %ELSE stands among program text after the THEN action,
+// and keeps its %, a bare ELSE being the program's. An %ELSE belongs to the
+// nearest %IF without one; when a THEN action is a group, the %ELSE comes
+// after its %END, which the group remembers (group.elses). %DO; ... %END;
+// is a group, never a loop (PREPDOLOOP for loop control). %GOTO label;
+// goes only forward, to a preprocessor label outside any group it would
+// enter (PREPGOTO); the groups whose %END it passes close.
+//
+// Text control doesn't reach is passed over by a passer, which follows only
+// the statements' structure (groups, an %IF's actions and %ELSE, labels):
+// its program text isn't handed on, its statements aren't obeyed, its
+// %INCLUDEs aren't read. Its lines are still read, and recorded.
+//
 // # Still to come
 //
 // Replacing an active variable in program text by its value is Phase 122's
 // subtask 5: until then such a use is reported as not implemented yet (once
-// a name) and left as it is. Every other % statement (%IF, %ACTIVATE,
+// a name) and left as it is. Every other % statement (%ACTIVATE,
 // %PROCEDURE, %INCLUDE of a text library's module, ...) is a later
 // subtask's: it is reported as not implemented yet, naming the subtask, and
 // its tokens, through its semicolon, dropped. A word after % that begins no
-// preprocessor statement is PREPSTMT. A % with no word after it is left for
-// the parser.
+// preprocessor statement is PREPSTMT. %; is the null statement; a % before
+// anything else is left for the parser.
 package prep

@@ -4,7 +4,8 @@
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.13 ("The review", after it). Subtask 2, the
 framework, done 2026-11-30. Subtask 3, variables, expressions, and
-assignment, done 2026-11-30. Needs Phase 121. Part of the PL/I
+assignment, done 2026-11-30. Subtask 4, `%IF`, `%DO`, `%GOTO`, labels,
+and the null statement, done 2026-11-30. Needs Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
 ## Goal
@@ -101,7 +102,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
    the conversions, `%target = expr;`, `%REPLACE` names in expressions,
    PREPTRUNC, and the built-ins needing no listing or command (Table
    20-2's arithmetic, string, conversion, and time rows).
-4. **`%IF`, `%DO`, `%GOTO`, labels, the null statement** (A.5).
+4. **`%IF`, `%DO`, `%GOTO`, labels, the null statement** (done 2026-11-30) (A.5).
 5. **Replacement** (A.6): `%ACTIVATE`, `%DEACTIVATE`, each type's value as
    tokens (a `BIT` value a bit-string constant), rescanning and its limit,
    `%REPLACE` beside them.
@@ -815,3 +816,38 @@ questions:
   `prep/eval_test.go` (`TestDeclare`, `TestAssignment`, `TestTruncation`,
   `TestBuiltins` with the manual's examples, `TestStatements`,
   `TestMessagesPoint`).
+- **2026-11-30:** Subtask 4, `%IF`, `%DO`, `%GOTO`, labels, and the null
+  statement (`prep/control.go`). `statement` reads `%;` as the null
+  statement and gives any other statement to `obey`, which tells it by
+  shape and keyword and returns an `outcome`: inline, a `%DO` group opened,
+  or a `%GOTO` taken. `%IF` reads its test to `THEN` or `%THEN`, computes it
+  under `guarded`, converts it to BIT (true if any bit is 1), and runs one
+  action (`action`: `%` optional, `;` the null statement, a labeled
+  statement or `%END` PREPACTION); a test that fails takes neither branch.
+  An `%ELSE` (`elseFollows`, only with its `%`, as A.5 says) belongs to the
+  nearest `%IF`: after a taken THEN action that is a statement it is passed
+  over at once; after one that opened a group the group counts it
+  (`group.elses`, more than one when `%IF`s nest onto one group) and its
+  `%END` passes it over; after a `%GOTO` it is text the jump passes. `%DO;`
+  pushes a `group` (loop control PREPDOLOOP, the group opened anyway), `%END;`
+  pops it (PREPEND with none), and the groups open at the end of the text are
+  PREPOPEN at their `%DO`. Text control doesn't reach is passed over by a
+  `passer`, which follows only the structure: a group whole (counting nested
+  ones, an `%IF ... THEN DO;` among them; one the text ends in PREPOPEN), an
+  `%IF` with its actions and its own `%ELSE`, labels; nothing in it is obeyed,
+  its `%INCLUDE`s not read, its lines still recorded. `%GOTO label;` and `%GO
+  TO label;` pass over the text with a passer looking for the label at the
+  top level of the passed text, closing each real group whose `%END` they
+  pass, and obey the statement after the label (`afterLabel`); a label met
+  inside a group the search entered is PREPGOTO there (the search going on,
+  so text after it may still be reached), one only behind or nowhere
+  PREPGOTO at the `%GOTO`'s label, all the rest of the text passed over.
+  Labels are recorded where first met, obeyed or passed (`labels`), only to
+  word that message; a label met twice is no error (*govax*'s: the forward
+  search finds the next). A stray `%THEN` or `%ELSE` is PREPTHEN or PREPELSE,
+  its action passed over. Passing over a preprocessor procedure's body, whose
+  statements need no `%`, is subtask 6's: until then a `%name: PROCEDURE` in
+  passed text is one statement. New messages: PREPACTION, PREPTHEN, PREPELSE,
+  PREPDOLOOP, PREPEND, PREPOPEN, PREPGOTO. Tests: `prep/control_test.go`
+  (`TestIf`, `TestPassedOver`, `TestDo`, `TestGoto`,
+  `TestControlMessagesPoint`); `testdata/replace.pli`'s `%IF` is now obeyed.

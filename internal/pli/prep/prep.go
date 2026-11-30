@@ -61,6 +61,12 @@ type preprocessor struct {
 	// procedures (subtask 6).
 	globals, scope *scope
 
+	// groups are the %DO groups open, the innermost last; labels are the
+	// preprocessor labels met so far, each where it was first met
+	// (control.go).
+	groups []*group
+	labels map[string]source.Pos
+
 	// unreplaced are the active variables found in program text, each
 	// reported NOTIMPL once until replacement (subtask 5) can replace them.
 	unreplaced map[string]bool
@@ -78,6 +84,7 @@ func newPreprocessor(files []*source.File, opts Options, messages *diag.List) *p
 		globals:    globals,
 		scope:      globals,
 		unreplaced: map[string]bool{},
+		labels:     map[string]source.Pos{},
 	}
 }
 
@@ -96,6 +103,7 @@ func (p *preprocessor) run() {
 
 		switch {
 		case t.Kind == lex.EOF:
+			p.unclosed()
 			p.out = append(p.out, t)
 
 			return
@@ -129,8 +137,8 @@ func (p *preprocessor) run() {
 // and ELSE begin no statement, but a % may stand before them in %IF.
 var statementKeywords = map[string]string{
 	"REPLACE": "", "INCLUDE": "", "DECLARE": "", "DCL": "",
+	"IF": "", "THEN": "", "ELSE": "", "DO": "", "END": "", "GOTO": "", "GO": "",
 	"ACTIVATE": "5", "ACT": "5", "DEACTIVATE": "5", "DEACT": "5",
-	"IF": "4", "THEN": "4", "ELSE": "4", "DO": "4", "END": "4", "GOTO": "4", "GO": "4",
 	"PROCEDURE": "6", "PROC": "6", "RETURN": "6",
 	"ERROR": "8", "WARN": "8", "INFORM": "8", "FATAL": "8", "DICTIONARY": "8",
 	"LIST_ALL": "8", "NOLIST_ALL": "8", "LIST_DICTIONARY": "8", "NOLIST_DICTIONARY": "8",
@@ -138,53 +146,24 @@ var statementKeywords = map[string]string{
 	"LIST_SOURCE": "8", "NOLIST_SOURCE": "8", "PAGE": "8", "TITLE": "8", "SBTTL": "8",
 }
 
-// statement obeys the % statement whose % is percent. It is classified by
-// its shape first (PHASE-122's A.3): a name then = is an assignment, so
-// %DO = 1; assigns a variable named DO; a name then : is a label; then by
-// its keyword.
+// statement obeys the % statement whose % is percent (control.go's obey):
+// %; is the null statement (20.2.3.2), which does nothing.
 func (p *preprocessor) statement(percent lex.Token) {
 	keyword := p.in.next()
 
-	if keyword.Kind != lex.Ident {
-		// A % with no keyword is left for the parser.
-		p.out = append(p.out, percent)
-		p.in.unread(keyword)
+	switch keyword.Kind {
+	case lex.Semi:
+		return
+
+	case lex.Ident:
+		p.obey(percent, keyword, plain)
 
 		return
 	}
 
-	after := p.in.next()
-	p.in.unread(after)
-
-	switch {
-	case after.Kind == lex.Eq:
-		p.in.unread(keyword)
-		p.assignment()
-
-	case after.Kind == lex.Colon:
-		p.messages.Report("NOTIMPL", percent.Pos.Diag(), "a preprocessor statement's label (Phase 122's subtask 4)")
-		p.statementRest()
-
-	case keyword.IsAny("REPLACE"):
-		p.replaceStatement(percent)
-
-	case keyword.IsAny("INCLUDE"):
-		p.includeStatement(percent)
-
-	case keyword.IsAny("DECLARE", "DCL"):
-		p.declareStatement()
-
-	default:
-		later, known := statementKeywords[keyword.Value]
-		if known {
-			p.messages.Report("NOTIMPL", percent.Pos.Diag(),
-				"the %"+keyword.Value+" statement (Phase 122's subtask "+later+")")
-		} else {
-			p.messages.Report("PREPSTMT", keyword.Pos.Diag(), keyword.Value)
-		}
-
-		p.statementRest()
-	}
+	// A % before anything else is left for the parser.
+	p.out = append(p.out, percent)
+	p.in.unread(keyword)
 }
 
 // statementRest reads the rest of a statement, through its semicolon, and

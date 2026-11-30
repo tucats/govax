@@ -73,6 +73,15 @@ var messages = map[string]kind{
 	"PREPPOWER":    {Error, "the preprocessor's arithmetic is in integers, and has no value for %s ** %s"},
 	"PREPTRUNC":    {Warning, "the value assigned to %s is cut to %d %s"},
 
+	// %IF, %DO, %GOTO, and labels (PHASE-122's A.5).
+	"PREPACTION": {Error, "%s can't be the action of %%IF (20.2.3.12)"},
+	"PREPTHEN":   {Error, "this %%THEN belongs to no %%IF statement"},
+	"PREPELSE":   {Error, "this %%ELSE follows no %%IF statement's %%THEN action"},
+	"PREPDOLOOP": {Error, "a preprocessor %%DO group doesn't loop, so it takes no loop control (20.2.3.7)"},
+	"PREPEND":    {Error, "this %%END has no %%DO group to end"},
+	"PREPOPEN":   {Error, "this %%DO group has no %%END before the end of the program"},
+	"PREPGOTO":   {Error, "%%GOTO can't reach %s: %s"},
+
 	// The run-time conditions the preprocessor's arithmetic and
 	// conversions would raise, as messages at compile time.
 	"FIXEDOVERFLOW": {Error, "the preprocessor's value %s has more than 10 digits (FIXEDOVERFLOW)"},

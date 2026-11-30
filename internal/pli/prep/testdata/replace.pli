@@ -1,4 +1,4 @@
-/* %REPLACE's examples (20.2.3.19), its errors, and a Phase 122 statement. */
+/* %REPLACE's examples (20.2.3.19), its errors, and a %REPLACE name in an %IF's test. */
 %REPLACE TABLE_SIZE BY 100;
 %REPLACE PREFIX BY 4;
 %REPLACE TITLE_TEXT BY 'Totals';
