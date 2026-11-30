@@ -692,10 +692,11 @@ the survey:
 - **`101B` a FIXED BINARY(3) constant**: contrary to the 1983 manual's
   8.2.1 ("There is no representation in VAX-11 PL/I for a fixed-point
   binary constant"), where B follows only a quoted bit string (`'101'B`,
-  8.4). It is IBM's full PL/I, or perhaps a later DIGITAL release than our
-  manuals. Until a source settles it, the lexer reads `101B` as a binary
-  number and sema reports it NOTIMPL, citing 8.2.1 (Decision 1: the 1983
-  manual wins).
+  8.4). The note came from Micro Focus's documentation of its own PL/I
+  compiler, not DIGITAL's (the author, 2026-11-30), so it is no VAX-11
+  PL/I feature: the lexer reads `101B` as a binary number, so the message
+  can name it, and sema reports it as left out for good (Decision 1), an
+  error citing 8.2.1, not NOTIMPL.
 
 ## Progress log
 
@@ -718,4 +719,5 @@ the survey:
 - **2026-11-30:** The author accepted every recommendation of A.9 ("The
   review"), and a note on constants was checked against the survey: all
   agrees but unquoted `101B`, which the 1983 manual says VAX-11 PL/I
-  lacks (lexed, NOTIMPL). Subtask 1 done.
+  lacks; the note was Micro Focus's PL/I, so `101B` is lexed and refused
+  as no part of VAX-11 PL/I (Decision 1), not NOTIMPL. Subtask 1 done.
