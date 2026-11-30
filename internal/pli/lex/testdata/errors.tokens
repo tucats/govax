@@ -1,0 +1,40 @@
+1:1    identifier   DO
+1:4    identifier   I
+1:6    =
+1:8    bad          1TO
+1:12   number       10  p=2 q=0
+1:14   ;
+2:1    identifier   ABCDEFGHIJKLMNOPQRSTUVWXYZ_ABCDEFG
+2:36   =
+2:38   bit string   '12'B  B1 10
+2:46   bit string   'XYZ'B4  B4 000000000000
+2:53   ;
+3:1    identifier   Z
+3:3    =
+3:5    string       (99999)'X'  "X" x1
+3:15   ;
+-      end of text
+%PLIG-E-BADNUMBER, 1TO is no constant: a number can't run into a name
+  at line 1 of T.PLI
+  DO I = 1TO 10;
+         ^
+%PLIG-E-NAMELONG, the identifier ABCDEFGHIJKLMNOPQRSTUVWXYZ_ABCDEFG is longer than 31 characters
+  at line 2 of T.PLI
+  ABCDEFGHIJKLMNOPQRSTUVWXYZ_ABCDEFG = '12'B # 'XYZ'B4;
+  ^
+%PLIG-E-BITDIGIT, 2 isn't a digit of a B1 bit-string constant
+  at line 2 of T.PLI
+  ABCDEFGHIJKLMNOPQRSTUVWXYZ_ABCDEFG = '12'B # 'XYZ'B4;
+                                         ^
+%PLIG-E-BADCHAR, the character '#' begins no PL/I token
+  at line 2 of T.PLI
+  ABCDEFGHIJKLMNOPQRSTUVWXYZ_ABCDEFG = '12'B # 'XYZ'B4;
+                                             ^
+%PLIG-E-BITDIGIT, X isn't a digit of a B4 bit-string constant
+  at line 2 of T.PLI
+  ABCDEFGHIJKLMNOPQRSTUVWXYZ_ABCDEFG = '12'B # 'XYZ'B4;
+                                                ^
+%PLIG-E-REPEATBIG, the replication factor 99999 is larger than 32767
+  at line 3 of T.PLI
+  Z = (99999)'X';
+       ^

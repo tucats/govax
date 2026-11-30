@@ -3,7 +3,8 @@
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.9 ("The review", after it). Subtask 2,
-`internal/macgen`, done 2026-11-30. Subtask 3 is next. Needs Phase 119 (the PLI command, the
+`internal/macgen`, done 2026-11-30. Subtask 3, the lexer, done
+2026-11-30. Subtask 4 is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -101,7 +102,7 @@ a working pipeline rather than build one. The subset:
 2. **`internal/macgen`** (done 2026-11-30): FORTRAN's `Writer`, `Code`, and the peephole
    and branch passes moved out of `internal/fortran`, FORTRAN using them
    from there; every FORTRAN golden file and corpus output unchanged.
-3. **The lexer** (`internal/pli/lex`): identifiers, keywords as
+3. **The lexer** (`internal/pli/lex`; done 2026-11-30): identifiers, keywords as
    identifiers, numbers of every PL/I form (recognized now, typed later),
    character and bit constants with replication factors, operators
    (including `^=`, `<=`, `||`, `->`), each token's origin.
@@ -748,3 +749,29 @@ the survey:
   golden file is unchanged, and `go test ./...` passes (FORTRAN's corpus,
   modules, DUNGEON's and fcalc's builds, FTNRTL's and fcalc's committed
   images among it).
+- **2026-11-30:** Subtask 3, the lexer, `internal/pli/lex`. `Lex` turns the
+  source pass's `Text` into `Token`s ending with `EOF`: each a `Kind`, its
+  `Text` as written, a `Value` (a name in capitals; a number's text in
+  capitals with its `Precision` and `Scale`; a string's characters, doubled
+  apostrophes made one; a bit string's bits as 0s and 1s, whatever its
+  base), `Start`/`End` in the text, and the `Pos` of its first character.
+  Keywords are identifiers (`Token.Is`, `IsAny`). Numbers: fixed decimal
+  (`5`, `3.14`, `.5`, `7.`), floating (`2E10`, `32E-8`), and `BinaryNumber`
+  for `101B`, which "The review" says sema refuses by name; a sign is never
+  part of a number. A number run into a name (`1TO`, `1ELSE`, `2E`) is one
+  `Bad` token, reported once (BADNUMBER), which the parser is to take as an
+  operand silently. Bit strings: `B` or `B1` to `B4` straight after the
+  closing apostrophe; a longer name (`'A'BY`) is a name of its own; the
+  first bad digit of a constant is reported (BITDIGIT), past 1,000
+  characters BITLONG. A replication factor is part of its string's token
+  (`Repeat`, `Replicated`) whenever `(`digits`)` comes just before a string,
+  blanks allowed, as 8.4.5's note on INITIAL's iteration factor implies;
+  a factor past 32,767 is REPEATBIG (govax's limit, unconfirmed: the
+  longest string). Operators longest first (Table 7-1), `!` and `!!` the
+  same kinds as `|` and `||`; `%` a token, since the source pass leaves the
+  preprocessor statements it reports as NOTIMPL in the text; any other
+  character BADCHAR. Identifiers past 31 characters are NAMELONG. `Dump`
+  is the golden form (`testdata/*.pli` and `.tokens`, `-update`). The
+  driver doesn't run the lexer yet: subtask 4 joins it and the parser to
+  `Compile` together, when the compile tests' deliberately odd sources
+  (a 200-character name, an escape character) become real programs.

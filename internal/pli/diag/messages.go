@@ -34,6 +34,15 @@ var messages = map[string]kind{
 	"INCLOPEN":  {Fatal, "can't read the %%INCLUDE file '%s': %s"},
 	"INCLDEPTH": {Fatal, "the %%INCLUDE files are nested more than %d deep"},
 
+	// The lexer's messages (internal/pli/lex), each about the character or
+	// token where the problem starts.
+	"BADCHAR":   {Error, "the character %s begins no PL/I token"},
+	"NAMELONG":  {Error, "the identifier %s is longer than %d characters"},
+	"BADNUMBER": {Error, "%s is no constant: a number can't run into a name"},
+	"BITDIGIT":  {Error, "%s isn't a digit of a B%d bit-string constant"},
+	"BITLONG":   {Error, "a bit-string constant may have at most %d characters between its apostrophes"},
+	"REPEATBIG": {Error, "the replication factor %s is larger than %d"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

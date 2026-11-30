@@ -1,0 +1,40 @@
+1:1    identifier   SQUARES
+1:8    :
+1:10   identifier   PROCEDURE
+1:20   identifier   OPTIONS
+1:27   (
+1:28   identifier   MAIN
+1:32   )
+1:33   ;
+2:5    identifier   DECLARE
+2:13   identifier   I
+2:15   identifier   FIXED
+2:21   identifier   BINARY
+2:27   (
+2:28   number       31  p=2 q=0
+2:30   )
+2:31   ;
+3:5    identifier   DO
+3:8    identifier   I
+3:10   =
+3:12   number       1  p=1 q=0
+3:14   identifier   TO
+3:17   number       5  p=1 q=0
+3:18   ;
+4:9    identifier   PUT
+4:13   identifier   SKIP
+4:18   identifier   LIST
+4:22   (
+4:23   identifier   I
+4:24   ,
+4:26   identifier   I
+4:27   *
+4:28   identifier   I
+4:29   )
+4:30   ;
+5:5    identifier   END
+5:8    ;
+6:1    identifier   END
+6:5    identifier   SQUARES
+6:12   ;
+-      end of text

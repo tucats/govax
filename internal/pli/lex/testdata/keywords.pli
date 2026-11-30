@@ -1,0 +1,4 @@
+/* No word is reserved: the parser decides which names are keywords. */
+if if = then then then = else; else else = if;
+DO WHILE = 1 TO 5 BY 2; END;
+DCL (A, B) FIXED BIN(15) INIT(-7), C CHAR(10) INIT((2)'AB');

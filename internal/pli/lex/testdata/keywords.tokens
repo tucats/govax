@@ -1,0 +1,53 @@
+2:1    identifier   if  IF
+2:4    identifier   if  IF
+2:7    =
+2:9    identifier   then  THEN
+2:14   identifier   then  THEN
+2:19   identifier   then  THEN
+2:24   =
+2:26   identifier   else  ELSE
+2:30   ;
+2:32   identifier   else  ELSE
+2:37   identifier   else  ELSE
+2:42   =
+2:44   identifier   if  IF
+2:46   ;
+3:1    identifier   DO
+3:4    identifier   WHILE
+3:10   =
+3:12   number       1  p=1 q=0
+3:14   identifier   TO
+3:17   number       5  p=1 q=0
+3:19   identifier   BY
+3:22   number       2  p=1 q=0
+3:23   ;
+3:25   identifier   END
+3:28   ;
+4:1    identifier   DCL
+4:5    (
+4:6    identifier   A
+4:7    ,
+4:9    identifier   B
+4:10   )
+4:12   identifier   FIXED
+4:18   identifier   BIN
+4:21   (
+4:22   number       15  p=2 q=0
+4:24   )
+4:26   identifier   INIT
+4:30   (
+4:31   -
+4:32   number       7  p=1 q=0
+4:33   )
+4:34   ,
+4:36   identifier   C
+4:38   identifier   CHAR
+4:42   (
+4:43   number       10  p=2 q=0
+4:45   )
+4:47   identifier   INIT
+4:51   (
+4:52   string       (2)'AB'  "AB" x2
+4:59   )
+4:60   ;
+-      end of text

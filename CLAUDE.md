@@ -3426,7 +3426,11 @@ expect adjustment as phases land):
   line ends newlines but inside strings, `%INCLUDE 'file';` through an
   `Opener` (`MaxIncludeDepth` 4; INCLOPEN and INCLDEPTH fatal), every other
   `%` statement NOTIMPL until the preprocessor (`prep`, Phase 122, which takes
-  `%INCLUDE` over). Tests in memory, each MACRO file assembled by
+  `%INCLUDE` over). `lex` is the second (Phase 120, subtask 3): `Lex` turns
+  the `Text` into `Token`s (keywords are identifiers, `Token.Is`; numbers with
+  their precision and scale, `101B` a `BinaryNumber` sema refuses; strings and
+  bit strings with their values and replication factors; a malformed number a
+  `Bad` token, reported once), golden dumps in `lex/testdata`. Tests in memory, each MACRO file assembled by
   `internal/asm`; `internal/dclcmd`'s `pli_test.go` for volume and host files.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone's scientific
   calculator (Phase 111) as a tool govax ships: its sources (`src/*.f90`,
