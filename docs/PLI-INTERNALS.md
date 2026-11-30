@@ -294,8 +294,17 @@ preprocessor's work, a pass of its own between this one and the lexer
 split it into tokens by the lexer's own rules, so that `%` statements and
 program text agree on what a token is. It will then run the `%`
 statements and hand the remaining and replaced tokens on, each with its
-origin. Until then the source pass reports every `%` statement but
-`%INCLUDE 'file';` as `NOTIMPL` and leaves its text in the stream.
+origin. Its first statement is already there (Phase 121): `%REPLACE name
+BY constant;` is obeyed by `internal/pli/prep` on the lexer's tokens,
+before the parser sees them. From the statement on, each identifier token
+spelled `name` is replaced by the constant's token, which keeps the
+name's position (so a message about it points where the programmer wrote
+the name) and records in `lex.Token.From` where the `%REPLACE` stands. A
+signed value, `%REPLACE LOW BY -5;`, becomes `( - 5 )`, one operand, so
+that `LOW ** 2` is 25. The source pass leaves `%REPLACE` in the stream,
+reports every other `%` statement but `%INCLUDE 'file';` as `NOTIMPL`,
+and leaves its text too, which `prep` drops through its semicolon so that
+the parser doesn't report it again.
 `%INCLUDE` itself moves into the preprocessor in Phase 122, because a
 `%INCLUDE` inside a `%IF` branch that isn't taken shouldn't be read at
 all, and only the preprocessor knows which branches are taken.

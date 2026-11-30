@@ -1,0 +1,59 @@
+5:1    identifier   REPLACE
+5:8    :
+5:10   identifier   PROCEDURE
+5:20   identifier   OPTIONS
+5:27   (
+5:28   identifier   MAIN
+5:32   )
+5:33   ;
+6:5    identifier   DECLARE
+6:13   identifier   TABLE
+6:18   (
+6:19   number       100  p=3 q=0  (%REPLACE at 2:1)
+6:29   )
+6:31   identifier   FIXED
+6:36   ,
+7:13   identifier   NAME
+7:18   identifier   CHARACTER
+7:27   (
+7:28   number       80  p=2 q=0
+7:31   +
+7:33   number       4  p=1 q=0  (%REPLACE at 3:1)
+7:39   )
+7:40   ;
+9:5    identifier   TABLE
+9:10   (
+9:11   number       1  p=1 q=0
+9:12   )
+9:14   =
+9:16   (             (%REPLACE at 8:5)
+9:16   -             (%REPLACE at 8:5)
+9:16   number       1  p=1 q=0  (%REPLACE at 8:5)
+9:16   )             (%REPLACE at 8:5)
+9:19   ;
+10:5   identifier   PUT
+10:9   identifier   LIST
+10:13  (
+10:14  string       'Totals'  "Totals"  (%REPLACE at 4:1)
+10:24  )
+10:25  ;
+14:1   identifier   END
+14:5   identifier   REPLACE
+14:12  ;
+14:13  end of text
+%PLIG-E-NOTIMPL, the %IF statement is not implemented yet
+  at line 13 of T.PLI
+      %IF LOW > 0 %THEN;
+      ^
+%PLIG-E-NOTIMPL, the %THEN statement is not implemented yet
+  at line 13 of T.PLI
+      %IF LOW > 0 %THEN;
+                  ^
+%PLIG-E-REPLKEYWORD, IF is a keyword of PL/I, which %REPLACE can't replace (20.2.3.19)
+  at line 11 of T.PLI
+      %REPLACE IF BY 1;
+               ^
+%PLIG-E-REPLFORM, a %REPLACE statement must be %REPLACE identifier BY constant;
+  at line 12 of T.PLI
+      %REPLACE BAD BY X;
+      ^

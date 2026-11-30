@@ -85,7 +85,8 @@ const (
 	Arrow  // -> (pointer qualification)
 
 	// Percent begins a preprocessor statement the source pass left in the
-	// text (it has reported it as not implemented yet).
+	// text: %REPLACE, which internal/pli/prep obeys, or another it has
+	// reported as not implemented yet, which prep drops.
 	Percent // %
 )
 
@@ -152,6 +153,12 @@ type Token struct {
 
 	// Pos is where the token's first character came from, for messages.
 	Pos source.Pos
+
+	// From is set on a token %REPLACE put in place of an identifier
+	// (internal/pli/prep): where that %REPLACE statement stands, its %.
+	// The token keeps its use's Pos, Start, and End, so a message about it
+	// points at the name the programmer wrote. Otherwise From.Line is nil.
+	From source.Pos
 }
 
 // Is reports whether the token is the identifier word, which must be given

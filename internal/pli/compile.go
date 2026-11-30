@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/pli/ir"
 	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/parse"
+	"github.com/tucats/govax/internal/pli/prep"
 	"github.com/tucats/govax/internal/pli/sema"
 	"github.com/tucats/govax/internal/pli/source"
 )
@@ -100,13 +101,14 @@ func Compile(opts Options, files []File) Result {
 
 	text := source.Read(sources, opts.Opener, &messages)
 
-	// The lexer, the parser, and semantic analysis, unless the source pass
+	// The lexer, the preprocessor (%REPLACE), the parser, and semantic
+	// analysis, unless the source pass
 	// stopped short: a fatal message means the text isn't all there, and
 	// parsing what is would only report its missing ENDs. Sema runs even
 	// after the parser's errors, to report what else is wrong. Lowering
 	// and the code generator run only on a program with no errors.
 	if worst, _ := messages.Worst(); worst != diag.Fatal {
-		prog := sema.Analyze(parse.Parse(lex.Lex(text, &messages), &messages), &messages)
+		prog := sema.Analyze(parse.Parse(prep.Process(lex.Lex(text, &messages), &messages), &messages), &messages)
 
 		if !messages.Failed() {
 			if lowered := lowerProgram(prog, &messages); lowered != nil {

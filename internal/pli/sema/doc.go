@@ -119,6 +119,20 @@
 // PUT LIST item; a member of an array of structures, as a whole, is an
 // unconnected array (10.2.4.2), which can only be written.
 //
+// # INITIAL
+//
+// A variable's INITIAL list is read once every declaration has been
+// (initial.go): each item an InitItem, its iteration factors multiplied out
+// (a constant's into Count, any other kept in Factors, computed at entry)
+// and its value converted to the variable's type, or * for elements left
+// as they are; the elements, a scalar's one, are given values in row-major
+// order (10.1.3), a structure's base members each by its own list (10.2.1).
+// A STATIC variable's items must be constants (INITSTATIC); no item may use
+// a variable or function of the variable's own block but a parameter
+// (INITLOCAL, 11.1.5; initialUse, through every name's lookup); a list of
+// constant counts may not give more values than there are elements
+// (TOOMANYINIT, INITCOUNT).
+//
 // # Types and the derived precision
 //
 // Every expression has a Type: FIXED BINARY(p), FIXED DECIMAL(p),

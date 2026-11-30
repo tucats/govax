@@ -1555,7 +1555,7 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   for a subset (FIXED BINARY and CHARACTER, assignment, IF, DO, PUT LIST),
   `internal/macgen`, GOVAX$PLIRTL's stream output, `testdata/pli`, PLI.md's
   chapters 2 and 13 and PLI-INTERNALS.md's section 4; its "Where things
-  stand" is the follow-up list; Phase 121, the whole front end, in progress: its survey accepted 2026-11-30, every statement parsed to a node of its own, forms other PL/Is have reported as LEFTOUT, every declaration's words merged into an attribute set, `sema/attrs.go`'s `Attributes`, by one table of Table 7-3's attributes; a tree of blocks, the file block around the external procedures, every name found outward, `sema/scope.go`; each set completed by Table 8-1 after one table of the manual's conflicts, `sema/complete.go`, and EXTERNAL names' declarations held to agree; arrays, `sema/arrays.go`; structures, `sema/structures.go` and `refs.go`, members packed, references found by `Block.Resolve`) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
+  stand" is the follow-up list; Phase 121, the whole front end, in progress: its survey accepted 2026-11-30, every statement parsed to a node of its own, forms other PL/Is have reported as LEFTOUT, every declaration's words merged into an attribute set, `sema/attrs.go`'s `Attributes`, by one table of Table 7-3's attributes; a tree of blocks, the file block around the external procedures, every name found outward, `sema/scope.go`; each set completed by Table 8-1 after one table of the manual's conflicts, `sema/complete.go`, and EXTERNAL names' declarations held to agree; arrays, `sema/arrays.go`; structures, `sema/structures.go` and `refs.go`, members packed, references found by `Block.Resolve`; INITIAL lists, `sema/initial.go`'s `InitItem`s, entry code by `ir/lowerinitial.go`; `%REPLACE` by `internal/pli/prep`, on the lexer's tokens) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
   B the decisions, Part C the phases, each later phase a skeletal doc. A
   `PLI` command compiles DIGITAL's VAX-11 PL/I (ANSI Subset G plus
   DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, OCR text
@@ -3432,7 +3432,9 @@ expect adjustment as phases land):
   supplies the `%INCLUDE` opener, `pliIncludes`). The driver is
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
   of several joined by `+`, named by `ModuleName`); so far it runs the source
-  pass, the lexer, the parser, sema, lowering (`lowerProgram`), and the code
+  pass, the lexer, the preprocessor (`prep`, `%REPLACE` only until Phase 122;
+  other `%` statements dropped after the source pass's NOTIMPL), the parser,
+  sema, lowering (`lowerProgram`), and the code
   generator (`generate`), a fault in either of the last two a fatal
   COMPILERBUG, writing the MACRO file through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
   with the line quoted and a caret, a `List` with `Failed`, `Worst`, and

@@ -125,7 +125,7 @@ func member(m *Symbol) string {
 	}
 
 	if m.Initial != nil {
-		text += "  INITIAL(" + Expression(m.Initial) + ")"
+		text += "  INITIAL(" + InitialText(m.Initial) + ")"
 	}
 
 	if m.broken && m.Attributes != nil {
@@ -183,7 +183,7 @@ func symbol(sym *Symbol) string {
 	}
 
 	if sym.Initial != nil {
-		text += "  INITIAL(" + Expression(sym.Initial) + ")"
+		text += "  INITIAL(" + InitialText(sym.Initial) + ")"
 	}
 
 	// A declared name the subset doesn't compile shows its completed set

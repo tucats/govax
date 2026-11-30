@@ -374,7 +374,7 @@ func (a *analyzer) lookup(name *ast.Name) *Symbol {
 	a.declareIn(a.outer, sym)
 	a.report("IMPLICIT", name.Pos, name.Name)
 
-	return sym
+	return a.initialUse(sym, name.Pos)
 }
 
 // fileOption finds the file a statement's FILE(...) option names, if it has

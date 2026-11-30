@@ -1,0 +1,122 @@
+routine INIT main frame 92
+  slot  A      -50   10  (1:5) FIXED BINARY(15)
+  slot  T      -24   24  (1:2, 1:3) FIXED BINARY(31)
+  slot  M      -62   12  (1:4) CHARACTER(3)
+  slot  REC    -40   14  (1:2) structure of 7 bytes
+  slot  $E1    -68   4   an element's number, in a whole array
+  slot  $D1    -80   12  a LIST item's descriptor
+  slot  $D2    -88   8   a LIST item's descriptor
+  slot  $E2    -92   4   an element's number, in a whole array
+  datum $K1    text "JAN"
+  datum $K2    text "..."
+  datum $K3    text "A"
+  datum $K4    text "B"
+  datum $K5    control SKIP(0)
+  datum $K6    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K7    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K8    descriptor S T length 3 (prototype)
+  datum $K9    descriptor S T length 1 (prototype)
+B1:
+  ; line 2
+  assign A = 1.W
+  assign $E1 = 0.L
+  jump B2
+B2:  ; the test for each element INITIAL gives 2:BIN(5)
+  branch lt($E1.L, 3.L) B3 B4
+B3:  ; each element INITIAL gives 2:BIN(5)
+  assign A+2[$E1.L*2] = 2.W
+  assign $E1 = add($E1.L, 1.L)
+  jump B2
+B4:  ; after each element INITIAL gives 2:BIN(5)
+  assign $E1 = 0.L
+  jump B5
+B5:  ; the test for each element INITIAL gives 7:BIN(5)
+  branch lt($E1.L, 4.L) B6 B7
+B6:  ; each element INITIAL gives 7:BIN(5)
+  assign T[$E1.L*4] = 7.L
+  assign $E1 = add($E1.L, 1.L)
+  jump B5
+B7:  ; after each element INITIAL gives 7:BIN(5)
+  assign T+20 = 9.L
+  move M(3) = $K1(3)
+  assign $E1 = 0.L
+  jump B8
+B8:  ; the test for each element INITIAL gives '...':CHAR(3)
+  branch lt($E1.L, 3.L) B9 B10
+B9:  ; each element INITIAL gives '...':CHAR(3)
+  move M+3[$E1.L*3](3) = $K2(3)
+  assign $E1 = add($E1.L, 1.L)
+  jump B8
+B10:  ; after each element INITIAL gives '...':CHAR(3)
+  assign REC = 1.L
+  assign REC+7 = 2.L
+  move REC+4(1) = $K3(1)
+  assign $E1 = 0.L
+  jump B11
+B11:  ; the test for each element INITIAL gives 'B':CHAR(1)
+  branch lt($E1.L, 5.L) B12 B13
+B12:  ; each element INITIAL gives 'B':CHAR(1)
+  move REC+4[add(sub(add($E1.L, 1.L), mul(div(add($E1.L, 1.L), 3.L), 3.L)), mul(div(add($E1.L, 1.L), 3.L), 7.L))*1](1) = $K4(1)
+  assign $E1 = add($E1.L, 1.L)
+  jump B11
+B13:  ; after each element INITIAL gives 'B':CHAR(1)
+  ; line 7
+  call PLIG$PUT_BEGIN(addr($K5))
+  assign $E1 = 0.L
+  jump B14
+B14:  ; the test for each element of A
+  branch lt($E1.L, 5.L) B15 B16
+B15:  ; each element of A
+  move $D1(12) = $K6(12)
+  assign $D1+4 = addr(A[$E1.L*2])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B14
+B16:  ; after each element of A
+  assign $E1 = 0.L
+  jump B17
+B17:  ; the test for each element of T
+  branch lt($E1.L, 6.L) B18 B19
+B18:  ; each element of T
+  move $D1(12) = $K7(12)
+  assign $D1+4 = addr(T[$E1.L*4])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B17
+B19:  ; after each element of T
+  assign $E1 = 0.L
+  jump B20
+B20:  ; the test for each element of M
+  branch lt($E1.L, 4.L) B21 B22
+B21:  ; each element of M
+  move $D2(8) = $K8(8)
+  assign $D2+4 = addr(M[$E1.L*3])
+  call PLIG$PUT_ITEM(addr($D2))
+  assign $E1 = add($E1.L, 1.L)
+  jump B20
+B22:  ; after each element of M
+  assign $E1 = 0.L
+  jump B23
+B23:  ; the test for each element of REC
+  branch lt($E1.L, 2.L) B24 B28
+B24:  ; each element of REC
+  move $D1(12) = $K7(12)
+  assign $D1+4 = addr(REC[mul($E1.L, 7.L)*1])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E2 = 0.L
+  jump B25
+B25:  ; the test for each element of REC.C
+  branch lt($E2.L, 3.L) B26 B27
+B26:  ; each element of REC.C
+  move $D2(8) = $K9(8)
+  assign $D2+4 = addr(REC+4[add(mul($E1.L, 7.L), $E2.L)*1])
+  call PLIG$PUT_ITEM(addr($D2))
+  assign $E2 = add($E2.L, 1.L)
+  jump B25
+B27:  ; after each element of REC.C
+  assign $E1 = add($E1.L, 1.L)
+  jump B23
+B28:  ; after each element of REC
+  call PLIG$PUT_END()
+  ; line 8
+  return 1.L

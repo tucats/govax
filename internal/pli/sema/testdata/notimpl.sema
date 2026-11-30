@@ -3,7 +3,7 @@
 41:1     SECOND  entry  external
 43:9     OUTER  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL]
 30:14    SYSPRINT  file  external  contextual
-2:1    PROCEDURE LATER OPTIONS(MAIN) frame 68
+2:1    PROCEDURE LATER OPTIONS(MAIN) frame 60
 3:13     F  (broken)  [FLOAT BINARY(24) AUTOMATIC INTERNAL]
 3:22     D  (broken)  [FIXED DECIMAL(5,0) AUTOMATIC INTERNAL]
 3:42     V  (broken)  [CHARACTER(10) VARYING AUTOMATIC INTERNAL]
@@ -13,12 +13,10 @@
 5:13     P  (broken)  [FIXED BINARY(15,2) AUTOMATIC INTERNAL]
 5:35     STAR  (broken)  [CHARACTER(*) (broken)]
 5:49     LEN  (broken)  [CHARACTER(N) AUTOMATIC INTERNAL]
-6:13     G  FIXED BINARY(31)  at -48
-6:36     H  FIXED BINARY(31)  at -52
-6:56     K  CHARACTER(4)  at -60
-7:13     J  FIXED BINARY(31)  at -56
-7:30     C  CHARACTER(5)  at -65
-7:41     B  CHARACTER(1)  at -66
+6:13     K  CHARACTER(4)  at -52
+7:13     J  FIXED BINARY(31)  at -48
+7:30     C  CHARACTER(5)  at -57
+7:41     B  CHARACTER(1)  at -58
 9:1      L  label
 2:13     X  parameter  implicit
 15:9     MOD  built-in  contextual
@@ -42,9 +40,7 @@
 5:31 NOTIMPL a scale factor is not implemented yet
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
 5:58 NOTIMPL a CHARACTER length that isn't a constant is not implemented yet
-6:29 NOTIMPL an INITIAL iteration factor is not implemented yet
-6:52 NOTIMPL an INITIAL value that isn't a constant is not implemented yet
-6:71 NOTIMPL converting FIXED DECIMAL(1) to CHARACTER(4) is not implemented yet
+6:28 NOTIMPL converting FIXED DECIMAL(1) to CHARACTER(4) is not implemented yet
 2:1 NOTIMPL a procedure with parameters is not implemented yet
 2:1 NOTIMPL the RETURNS option is not implemented yet
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet

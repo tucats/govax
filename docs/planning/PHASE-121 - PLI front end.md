@@ -6,7 +6,8 @@ every recommendation of A.10 ("The review", after it). Subtask 2, the
 parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
 Subtask 4, blocks and scope, done 2026-11-30. Subtask 5, completion and
 conflicts, done 2026-11-30. Subtask 6, arrays, done 2026-11-30. Subtask 7,
-structures, done 2026-11-30. Subtask 8 is next. Needs Phase 120. Part of the PL/I
+structures, done 2026-11-30. Subtask 8, INITIAL and `%REPLACE`, done
+2026-11-30. Subtask 9 is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -123,7 +124,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
 7. **Structures** (done 2026-11-30; A.7): levels, LIKE, UNION, packed member layout,
    qualified member names (from subtask 4), structures' attribute rules
    (from subtask 5), members and whole aggregates compiled.
-8. **INITIAL and `%REPLACE`**: values folded, AUTOMATIC INITIAL of arrays
+8. **INITIAL and `%REPLACE`** (done 2026-11-30): values folded, AUTOMATIC INITIAL of arrays
    and members as entry code; `%REPLACE` in the new `internal/pli/prep`.
 9. **Storage of every class** (A.8): psects, STATIC data in the `.MAR`
    file, names, and the storage map.
@@ -1165,3 +1166,77 @@ questions:
   `structerrors.pli` (every rule), `ir` and `codegen`'s `structs.pli`;
   `testdata/pli/structs.pli` runs in both loaders, its output worked from
   Phase 120's LIST layout and right the first time.
+- **2026-11-30:** Subtask 8, INITIAL and `%REPLACE`.
+  **`%REPLACE`** is the new `internal/pli/prep` (`Process`), between the
+  lexer and the parser, as A.7 and the review placed it: the source pass
+  now lets `%REPLACE` through (its NOTIMPL gone; every other `%` statement
+  still NOTIMPL there), the lexer gives `%` its token, and prep takes each
+  `%REPLACE name BY constant;` out of the stream and, from there to the
+  compilation's end, puts the constant's token in place of each identifier
+  token spelled `name` (a qualified name's parts and a declaration's name
+  too; a later `%REPLACE` of the name replaces it from there on). The
+  token keeps the use's `Pos`, `Start`, and `End` and records its
+  `%REPLACE`'s place in the new `lex.Token.From` (the token dump shows
+  it). The value is a number, a float, a string (a replicated one is one
+  token), or a bit string; a signed number is put in parentheses, `( - 5
+  )`, so it stays one operand (*govax*, unconfirmed: A.7 said only "two
+  tokens"; without the parentheses `LOW ** 2` would be -25). Its messages
+  are the new `REPLFORM` (any other form, at the `%`; the statement is
+  dropped through its semicolon) and `REPLKEYWORD` (prep's `keywords`:
+  Table 7-2's statement words, Table 7-3's attribute words in every
+  spelling, held to sema's `attributeWords` by `TestReplaceKeywords`, and
+  the statements' option words). A `%` followed by another keyword, which
+  the source pass reported, is dropped through its semicolon, so the
+  parser no longer reports it again; a `%` with no keyword is left for
+  the parser. The driver and the sema, ir, and codegen tests run prep.
+  Goldens: `prep/testdata/replace.pli`; `TestReplace` and
+  `TestReplacedPlace`.
+  **INITIAL** (`sema/initial.go`): `Symbol.Initial` is now a list of
+  `InitItem`s, each item's iteration factors multiplied out (`(2)(3)0` is
+  six elements; constants into `Count`, any other kept in `Factors`, a
+  FIXED value made binary, negative `INITFACTOR`, another type NOTIMPL as a
+  subscript's is), its value converted to the variable's type, or `*`
+  (`Value` nil). Arrays and members that are arrays (by their own
+  dimensions or inherited ones) now take lists, their elements in
+  row-major order (10.1.3); the "INITIAL of an array" NOTIMPL is gone. A
+  list of constant counts giving more values than there are elements is
+  `TOOMANYINIT` for a scalar, the new `INITCOUNT` for an array; one with a
+  computed factor stops at the last element (10.1.3 says VAX-11 PL/I
+  checks only at run time; govax stops quietly, unconfirmed). A STATIC
+  variable's values and factors must be constants (`INITSTATIC`; checked
+  now, reached once subtask 9 compiles STATIC). The old NOTIMPLs for a
+  factor and a value that isn't a constant are gone: an item may be any
+  scalar expression, but may not use a variable or function of the
+  variable's own block other than a parameter (`INITLOCAL`, 11.1.5),
+  checked for every name an INITIAL list resolves (`initialUse`, from
+  `resolve` and from `lookup`'s implicit declaration, so an undeclared
+  name in a list is IMPLICIT and INITLOCAL). The analyzer's `constant`
+  flag is `initialOf`, the variable being read; the list is read in its
+  block with `outer` its external procedure's (`externalOf`), which
+  `lookup` needed. Unchecked here: INITIAL on a member of a BASED,
+  CONTROLLED, or DEFINED structure (11.1.5's third rule), since such
+  structures are NOTIMPL until Phase 126.
+  Lowering (`ir/lowerinitial.go`): the list at entry, in declaration
+  order as before. While every count so far is a constant the elements
+  are known: an item of one element a store at its place
+  (`elementNumbered`), a run a loop (`eachElement`) over its elements,
+  the value computed once (`holdValue`). An item with a computed factor
+  makes the element number a Control slot from there on, and each item
+  then a loop while its count lasts and elements remain (`computedRun`).
+  `elementAt` places an element by number: in one block of storage the
+  run's first element folded into the offset and the number an element
+  index; in a member of an array of structures, not one after another,
+  the number taken apart by DIVL into subscripts (`modulo`) and the index
+  in bytes. Computed factors can't be reached from a program yet (an
+  item may use only another block's variables, which come with subtask
+  9's file-block STATIC variables and Phase 125's nested blocks), so
+  `TestComputedFactors` makes analyzed factors computed and holds the code
+  to `ir/testdata/computed.ir`; it found a scalar's element placed
+  through its missing Array, fixed. Subtask 9 should run a program that
+  reaches it. Goldens: `sema/testdata/initial.pli` (every rule; its
+  NOTIMPL cases moved out of `notimpl.pli`), `ir` and `codegen`'s
+  `initial.pli`; `testdata/pli/initial.pli` runs in both loaders, its
+  output worked from PLI.md's LIST layout (by a small script, checked
+  against `arrays.out`) and right the first time. Docs: PLI.md's section
+  4 (`%REPLACE`) and section 2's list, PLI-INTERNALS.md's "The
+  preprocessor's place", the corpus README.

@@ -55,7 +55,7 @@ func Analyze(file *ast.File, messages *diag.List) *Program {
 	a.agreeExternals()
 
 	for _, p := range a.initials {
-		a.block = p.sym.Block
+		a.block, a.outer = p.sym.Block, externalOf(p.sym.Block)
 		a.initial(p.sym, p.attr)
 	}
 
@@ -115,9 +115,9 @@ type analyzer struct {
 	initials []pendingInitial
 	based    []pendingBased
 
-	// constant is set while an INITIAL value is read: a name there is a
-	// value the subset can't take (Phase 121's).
-	constant bool
+	// initialOf is the variable whose INITIAL list is being read, nil
+	// otherwise: a name used there may not be of its block (initialUse).
+	initialOf *Symbol
 
 	// loops counts the DO groups around the statement being analyzed that
 	// repeat (not a simple DO;), and inBegin is set inside a begin block:

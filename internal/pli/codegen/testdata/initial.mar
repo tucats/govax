@@ -1,0 +1,208 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for INIT, the main procedure: a frame of 92 bytes below FP
+;   A    (1:5) FIXED BINARY(15)                 -50(FP)  INIT.A
+;   T    (1:2, 1:3) FIXED BINARY(31)            -24(FP)  INIT.T
+;   M    (1:4) CHARACTER(3)                     -62(FP)  INIT.M
+;   REC  (1:2) structure of 7 bytes             -40(FP)  INIT.REC
+;   $E1  an element's number, in a whole array  -68(FP)  INIT.$E1
+;   $D1  a LIST item's descriptor               -80(FP)  INIT.$D1
+;   $D2  a LIST item's descriptor               -88(FP)  INIT.$D2
+;   $E2  an element's number, in a whole array  -92(FP)  INIT.$E2
+;
+INIT.A = -50				; A, (1:5) FIXED BINARY(15)
+INIT.T = -24				; T, (1:2, 1:3) FIXED BINARY(31)
+INIT.M = -62				; M, (1:4) CHARACTER(3)
+INIT.REC = -40				; REC, (1:2) structure of 7 bytes
+INIT.$E1 = -68				; $E1, an element's number, in a whole array
+INIT.$D1 = -80				; $D1, a LIST item's descriptor
+INIT.$D2 = -88				; $D2, a LIST item's descriptor
+INIT.$E2 = -92				; $E2, an element's number, in a whole array
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+INIT.$K5:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+INIT.$K6:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,15,0,0		; scale, digits
+INIT.$K7:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+INIT.$K8:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+INIT.$K9:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+INIT.$K1:				; 'JAN'
+	.ASCII	/JAN/
+INIT.$K2:				; '...'
+	.ASCII	/.../
+INIT.$K3:				; 'A'
+	.ASCII	/A/
+INIT.$K4:				; 'B'
+	.ASCII	/B/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* INITIAL lists as entry code: single elements, runs, *, and members. */
+;    2  INIT: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	INIT,^M<IV,DV>
+	SUBL2	#92,SP			; the frame
+	MOVW	#1,INIT.A(FP)
+	CLRL	INIT.$E1(FP)
+INIT.$2:				; the test for each element INITIAL gives 2:BIN(5)
+	CMPL	INIT.$E1(FP),#3
+	BLSS	INIT.$19
+	BRW	INIT.$1
+INIT.$19:
+	MOVL	INIT.$E1(FP),R0
+	MOVW	#2,INIT.A+2(FP)[R0]
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$2
+INIT.$1:				; after each element INITIAL gives 2:BIN(5)
+	CLRL	INIT.$E1(FP)
+INIT.$4:				; the test for each element INITIAL gives 7:BIN(5)
+	CMPL	INIT.$E1(FP),#4
+	BLSS	INIT.$20
+	BRW	INIT.$3
+INIT.$20:
+	MOVL	INIT.$E1(FP),R0
+	MOVL	#7,INIT.T(FP)[R0]
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$4
+INIT.$3:				; after each element INITIAL gives 7:BIN(5)
+	MOVL	#9,INIT.T+20(FP)
+	MOVW	INIT.$K1,INIT.M(FP)
+	MOVB	INIT.$K1+2,INIT.M+2(FP)
+	CLRL	INIT.$E1(FP)
+INIT.$6:				; the test for each element INITIAL gives '...':CHAR(3)
+	CMPL	INIT.$E1(FP),#3
+	BLSS	INIT.$21
+	BRW	INIT.$5
+INIT.$21:
+	MOVL	INIT.$E1(FP),R0
+	MULL2	#3,R0
+	MOVAB	INIT.M+3(FP)[R0],R0
+	MOVW	INIT.$K2,(R0)
+	MOVB	INIT.$K2+2,2(R0)
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$6
+INIT.$5:				; after each element INITIAL gives '...':CHAR(3)
+	MOVL	#1,INIT.REC(FP)
+	MOVL	#2,INIT.REC+7(FP)
+	MOVB	INIT.$K3,INIT.REC+4(FP)
+	CLRL	INIT.$E1(FP)
+INIT.$8:				; the test for each element INITIAL gives 'B':CHAR(1)
+	CMPL	INIT.$E1(FP),#5
+	BLSS	INIT.$22
+	BRW	INIT.$7
+INIT.$22:
+	ADDL3	INIT.$E1(FP),#1,R0
+	ADDL3	INIT.$E1(FP),#1,R1
+	DIVL2	#3,R1
+	MULL2	#3,R1
+	SUBL2	R1,R0
+	ADDL3	INIT.$E1(FP),#1,R1
+	DIVL2	#3,R1
+	MULL2	#7,R1
+	ADDL2	R1,R0
+	MOVAB	INIT.REC+4(FP)[R0],R0
+	MOVB	INIT.$K4,(R0)
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$8
+INIT.$7:				; after each element INITIAL gives 'B':CHAR(1)
+;    3      DECLARE A(5) FIXED BIN(15) INITIAL(1, (3) 2, *),
+;    4              T(2, 3) FIXED INITIAL((2)(2) 7, *, 9),
+;    5              M(4) CHARACTER(3) INITIAL('JAN', (3) ('...'));
+;    6      DECLARE 1 REC(2), 2 N FIXED INITIAL(1, 2), 2 C(3) CHAR(1) INITIAL('A', (5) ('B'));
+;    7      PUT LIST(A, T, M, REC);
+	PUSHAB	INIT.$K5
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	CLRL	INIT.$E1(FP)
+INIT.$10:				; the test for each element of A
+	CMPL	INIT.$E1(FP),#5
+	BLSS	INIT.$23
+	BRW	INIT.$9
+INIT.$23:
+	MOVQ	INIT.$K6,INIT.$D1(FP)
+	MOVL	INIT.$K6+8,INIT.$D1+8(FP)
+	MOVL	INIT.$E1(FP),R0
+	MOVAW	INIT.A(FP)[R0],INIT.$D1+4(FP)
+	PUSHAB	INIT.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$10
+INIT.$9:				; after each element of A
+	CLRL	INIT.$E1(FP)
+INIT.$12:				; the test for each element of T
+	CMPL	INIT.$E1(FP),#6
+	BLSS	INIT.$24
+	BRW	INIT.$11
+INIT.$24:
+	MOVQ	INIT.$K7,INIT.$D1(FP)
+	MOVL	INIT.$K7+8,INIT.$D1+8(FP)
+	MOVL	INIT.$E1(FP),R0
+	MOVAL	INIT.T(FP)[R0],INIT.$D1+4(FP)
+	PUSHAB	INIT.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$12
+INIT.$11:				; after each element of T
+	CLRL	INIT.$E1(FP)
+INIT.$14:				; the test for each element of M
+	CMPL	INIT.$E1(FP),#4
+	BLSS	INIT.$25
+	BRW	INIT.$13
+INIT.$25:
+	MOVQ	INIT.$K8,INIT.$D2(FP)
+	MOVL	INIT.$E1(FP),R0
+	MULL2	#3,R0
+	MOVAB	INIT.M(FP)[R0],INIT.$D2+4(FP)
+	PUSHAB	INIT.$D2(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$14
+INIT.$13:				; after each element of M
+	CLRL	INIT.$E1(FP)
+INIT.$18:				; the test for each element of REC
+	CMPL	INIT.$E1(FP),#2
+	BLSS	INIT.$26
+	BRW	INIT.$15
+INIT.$26:
+	MOVQ	INIT.$K7,INIT.$D1(FP)
+	MOVL	INIT.$K7+8,INIT.$D1+8(FP)
+	MULL3	INIT.$E1(FP),#7,R0
+	MOVAB	INIT.REC(FP)[R0],INIT.$D1+4(FP)
+	PUSHAB	INIT.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	INIT.$E2(FP)
+INIT.$17:				; the test for each element of REC.C
+	CMPL	INIT.$E2(FP),#3
+	BLSS	INIT.$27
+	BRW	INIT.$16
+INIT.$27:
+	MOVQ	INIT.$K9,INIT.$D2(FP)
+	MULL3	INIT.$E1(FP),#7,R0
+	ADDL2	INIT.$E2(FP),R0
+	MOVAB	INIT.REC+4(FP)[R0],INIT.$D2+4(FP)
+	PUSHAB	INIT.$D2(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,INIT.$E2(FP)
+	BRW	INIT.$17
+INIT.$16:				; after each element of REC.C
+	ADDL2	#1,INIT.$E1(FP)
+	BRW	INIT.$18
+INIT.$15:				; after each element of REC
+	CALLS	#0,G^PLIG$PUT_END
+;    8  END INIT;
+	MOVL	#1,R0
+	RET
+
+	.END	INIT

@@ -176,10 +176,10 @@ type Symbol struct {
 	// (14.6.1); nil for a plain label.
 	Subscripts []int64
 
-	// Initial is a variable's INITIAL value, a constant already converted
-	// to the variable's type; nil if it has none. The block's entry code
-	// assigns it at each activation (11.1.5).
-	Initial *Const
+	// Initial is a variable's INITIAL list, analyzed (initial.go); nil if
+	// it has none. An AUTOMATIC variable's is assigned by the block's
+	// entry code at each activation (11.1.5).
+	Initial []*InitItem
 
 	// Offset is a variable's place in the frame, a negative displacement
 	// from FP.

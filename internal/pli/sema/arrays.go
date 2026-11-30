@@ -449,7 +449,7 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 // assignment's value, a PUT LIST item. Anything else is an expression, as
 // expr types it.
 func (a *analyzer) aggregate(e ast.Expr) Expr {
-	if a.constant {
+	if a.initialOf != nil {
 		return a.expr(e)
 	}
 

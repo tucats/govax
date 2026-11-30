@@ -49,6 +49,12 @@ var messages = map[string]kind{
 	"BITLONG":   {Error, "a bit-string constant may have at most %d characters between its apostrophes"},
 	"REPEATBIG": {Error, "the replication factor %s is larger than %d"},
 
+	// The preprocessor's messages (internal/pli/prep). REPLFORM is a
+	// %REPLACE statement of the wrong form, REPLKEYWORD one naming a
+	// keyword (PHASE-121's A.7).
+	"REPLFORM":    {Error, "a %%REPLACE statement must be %%REPLACE identifier BY constant;"},
+	"REPLKEYWORD": {Error, "%s is a keyword of PL/I, which %%REPLACE can't replace (20.2.3.19)"},
+
 	// The parser's messages (internal/pli/parse). EXPECTED is any token
 	// the grammar doesn't allow where it stands, naming what would do.
 	"EXPECTED":    {Error, "%s is expected here, not %s"},
@@ -91,6 +97,10 @@ var messages = map[string]kind{
 	"BADPRECISION": {Error, "the precision of %s must be an integer constant from 1 to %d"},
 	"BADLENGTH":    {Error, "the %s length of %s must be an integer constant from 0 to %d"},
 	"TOOMANYINIT":  {Error, "%s is a scalar, which takes one INITIAL value, not %d"},
+	"INITCOUNT":    {Error, "%s has %d elements, but its INITIAL list gives %d values"},
+	"INITFACTOR":   {Error, "an INITIAL iteration factor must be a nonnegative integer, not %s"},
+	"INITSTATIC":   {Error, "%s is STATIC, so each INITIAL %s must be a constant (11.1.5)"},
+	"INITLOCAL":    {Error, "%s is declared in the same block as %s, so its INITIAL list can't use it (11.1.5)"},
 	"OUTSIDE":      {Error, "this statement stands outside every procedure"},
 	"NOTVARIABLE":  {Error, "%s is %s, not a variable, and can't be assigned a value"},
 	"DUPOPTION":    {Error, "the %s option is given twice in this %s statement"},

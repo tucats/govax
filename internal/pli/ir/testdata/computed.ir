@@ -1,0 +1,87 @@
+routine COMPUTED main frame 36
+  slot  A      -24   12  (1:6) FIXED BINARY(15)
+  slot  S      -4    4   FIXED BINARY(31)
+  slot  REC    -12   6   (1:2) structure of 3 bytes
+  slot  $E1    -28   4   an element's number, in a whole array
+  slot  $T1    -32   4   how many elements an INITIAL item has still to give
+  slot  $T2    -36   4   how many elements an INITIAL item has still to give
+  datum $K1    text "A"
+  datum $K2    text "B"
+  datum $K3    text "C"
+B1:
+  ; line 1
+  assign A = 1.W
+  assign $E1 = 0.L
+  jump B2
+B2:  ; the test for each element INITIAL gives 5:BIN(5)
+  branch lt($E1.L, 2.L) B3 B4
+B3:  ; each element INITIAL gives 5:BIN(5)
+  assign A+2[$E1.L*2] = 5.W
+  assign $E1 = add($E1.L, 1.L)
+  jump B2
+B4:  ; after each element INITIAL gives 5:BIN(5)
+  assign $E1 = 3.L
+  assign $T1 = 1.L
+  jump B5
+B5:  ; the count's test for each element INITIAL gives *
+  branch gt($T1.L, 0.L) B6 B8
+B6:  ; the elements' test for each element INITIAL gives *
+  branch lt($E1.L, 6.L) B7 B8
+B7:  ; each element INITIAL gives *
+  assign $E1 = add($E1.L, 1.L)
+  assign $T1 = sub($T1.L, 1.L)
+  jump B5
+B8:  ; after each element INITIAL gives *
+  assign $T2 = 2.L
+  jump B9
+B9:  ; the count's test for each element INITIAL gives 8:BIN(5)
+  branch gt($T2.L, 0.L) B10 B12
+B10:  ; the elements' test for each element INITIAL gives 8:BIN(5)
+  branch lt($E1.L, 6.L) B11 B12
+B11:  ; each element INITIAL gives 8:BIN(5)
+  assign A[$E1.L*2] = 8.W
+  assign $E1 = add($E1.L, 1.L)
+  assign $T2 = sub($T2.L, 1.L)
+  jump B9
+B12:  ; after each element INITIAL gives 8:BIN(5)
+  assign $E1 = 0.L
+  assign $T1 = 1.L
+  jump B13
+B13:  ; the count's test for each element INITIAL gives 4:BIN(5)
+  branch gt($T1.L, 0.L) B14 B16
+B14:  ; the elements' test for each element INITIAL gives 4:BIN(5)
+  branch lt($E1.L, 1.L) B15 B16
+B15:  ; each element INITIAL gives 4:BIN(5)
+  assign S = 4.L
+  assign $E1 = add($E1.L, 1.L)
+  assign $T1 = sub($T1.L, 1.L)
+  jump B13
+B16:  ; after each element INITIAL gives 4:BIN(5)
+  move REC(1) = $K1(1)
+  assign $E1 = 1.L
+  assign $T2 = 2.L
+  jump B17
+B17:  ; the count's test for each element INITIAL gives 'B':CHAR(1)
+  branch gt($T2.L, 0.L) B18 B20
+B18:  ; the elements' test for each element INITIAL gives 'B':CHAR(1)
+  branch lt($E1.L, 6.L) B19 B20
+B19:  ; each element INITIAL gives 'B':CHAR(1)
+  move REC[$E1.L*1](1) = $K2(1)
+  assign $E1 = add($E1.L, 1.L)
+  assign $T2 = sub($T2.L, 1.L)
+  jump B17
+B20:  ; after each element INITIAL gives 'B':CHAR(1)
+  assign $T1 = 1.L
+  jump B21
+B21:  ; the count's test for each element INITIAL gives 'C':CHAR(1)
+  branch gt($T1.L, 0.L) B22 B24
+B22:  ; the elements' test for each element INITIAL gives 'C':CHAR(1)
+  branch lt($E1.L, 6.L) B23 B24
+B23:  ; each element INITIAL gives 'C':CHAR(1)
+  move REC[$E1.L*1](1) = $K3(1)
+  assign $E1 = add($E1.L, 1.L)
+  assign $T1 = sub($T1.L, 1.L)
+  jump B21
+B24:  ; after each element INITIAL gives 'C':CHAR(1)
+  ; line 5
+  return 1.L

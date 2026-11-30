@@ -26,11 +26,7 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 	case *ast.Infix:
 		return a.infix(e)
 	case *ast.Apply:
-		if !a.constant {
-			return a.scalar(a.ref(e))
-		}
-
-		a.notImpl(e.Position(), "an INITIAL value that isn't a constant")
+		return a.scalar(a.ref(e))
 	case *ast.Qualified:
 		return a.scalar(a.qualified(e))
 	case *ast.Locate:
@@ -49,12 +45,6 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 // name types a reference of one name: a variable, perhaps a whole array or
 // structure (which expr then refuses).
 func (a *analyzer) name(e *ast.Name) Expr {
-	if a.constant {
-		a.notImpl(e.Pos, "an INITIAL value that isn't a constant")
-
-		return &broken{pos: e.Pos}
-	}
-
 	sym := a.lookup(e)
 
 	switch {

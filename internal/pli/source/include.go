@@ -19,8 +19,10 @@ import (
 // The file's text takes the statement's place, with a blank before it so
 // that it can't run into a token before the %.
 //
-// Every other % statement (%REPLACE, %IF, %DECLARE, ...) is a later phase's:
-// it is reported as NOTIMPL here, and its text left in the stream.
+// %REPLACE is left in the stream for the lexer and internal/pli/prep, which
+// obeys it on tokens (PHASE-121's A.7). Every other % statement (%IF,
+// %DECLARE, ...) is a later phase's: it is reported as NOTIMPL here, and its
+// text left in the stream, which prep drops.
 
 // percent handles the % at index i, and returns the index to go on from.
 func (r *reader) percent(fr *frame, i int) int {
@@ -37,7 +39,7 @@ func (r *reader) percent(fr *frame, i int) int {
 	keyword, j := fr.name(j)
 
 	if !strings.EqualFold(keyword, "INCLUDE") {
-		if keyword != "" {
+		if keyword != "" && !strings.EqualFold(keyword, "REPLACE") {
 			r.messages.Report("NOTIMPL", pos.Diag(), "the %"+strings.ToUpper(keyword)+" statement")
 		}
 

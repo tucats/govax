@@ -1,0 +1,8 @@
+             0               0         20
+days               365
+            28              31
+             1               1               1               9               9
+ONE     TWO     TWO     THR
+             5  A       B       B                    6  B       B       B
+     -1     100     100
+  $STATUS == "%X00000001"

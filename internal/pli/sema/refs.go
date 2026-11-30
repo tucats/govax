@@ -156,7 +156,11 @@ func (a *analyzer) resolve(path []string, pos source.Pos) *Symbol {
 		return ambiguousSym(path[len(path)-1])
 	}
 
-	return sym
+	if sym != nil {
+		return a.initialUse(sym, pos)
+	}
+
+	return nil
 }
 
 // ref types a reference that may be a whole aggregate: a variable (a whole
@@ -186,12 +190,6 @@ func (a *analyzer) qualified(e ast.Expr) Expr {
 	parts, ok := flatten(e)
 	if !ok {
 		a.notImpl(e.Position(), "a pointer-qualified reference (->)")
-
-		return &broken{pos: e.Position()}
-	}
-
-	if a.constant {
-		a.notImpl(e.Position(), "an INITIAL value that isn't a constant")
 
 		return &broken{pos: e.Position()}
 	}

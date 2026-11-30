@@ -326,8 +326,10 @@ func TestIncludeProblems(t *testing.T) {
 		{[]string{"%INCLUDE 'OK'", "Y = 2;"}, "BADINCLUDE", " \nY = 2;\n"},
 		// A text library's module is Phase 122's.
 		{[]string{"%INCLUDE $STSDEF; Y = 2;"}, "NOTIMPL", "  Y = 2;\n"},
-		// Other % statements are later phases': their text stays.
-		{[]string{"%REPLACE MAX BY 10;"}, "NOTIMPL", "%REPLACE MAX BY 10;\n"},
+		// %REPLACE is prep's, and passes through; other % statements
+		// are Phase 122's: their text stays too.
+		{[]string{"%REPLACE MAX BY 10;"}, "", "%REPLACE MAX BY 10;\n"},
+		{[]string{"%IF A;"}, "NOTIMPL", "%IF A;\n"},
 		// Inside a comment or a string, a %INCLUDE is only text.
 		{[]string{"/* %INCLUDE 'GONE'; */ S = '%INCLUDE ''GONE'';';"}, "", "  S = '%INCLUDE ''GONE'';';\n"},
 	}
@@ -349,8 +351,8 @@ func TestIncludeProblems(t *testing.T) {
 		t.Errorf("message:\n%s", got)
 	}
 
-	_, messages = read(fs, "%REPLACE MAX BY 10;")
-	if got := messages[0].Text; got != "the %REPLACE statement is not implemented yet" {
+	_, messages = read(fs, "%DECLARE X FIXED;")
+	if got := messages[0].Text; got != "the %DECLARE statement is not implemented yet" {
 		t.Errorf("NOTIMPL's text: %s", got)
 	}
 

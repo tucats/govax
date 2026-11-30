@@ -1,0 +1,8 @@
+/* INITIAL lists as entry code: single elements, runs, *, and members. */
+INIT: PROCEDURE OPTIONS(MAIN);
+    DECLARE A(5) FIXED BIN(15) INITIAL(1, (3) 2, *),
+            T(2, 3) FIXED INITIAL((2)(2) 7, *, 9),
+            M(4) CHARACTER(3) INITIAL('JAN', (3) ('...'));
+    DECLARE 1 REC(2), 2 N FIXED INITIAL(1, 2), 2 C(3) CHAR(1) INITIAL('A', (5) ('B'));
+    PUT LIST(A, T, M, REC);
+END INIT;

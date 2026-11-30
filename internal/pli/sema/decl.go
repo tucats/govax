@@ -207,11 +207,7 @@ func (a *analyzer) settle(sym *Symbol) {
 	}
 
 	if initial := set.word(fieldInitial); initial != nil && !sym.broken {
-		if sym.Array != nil {
-			a.notImpl(initial.Pos, "INITIAL of an array")
-		} else {
-			a.initials = append(a.initials, pendingInitial{sym, initial})
-		}
+		a.initials = append(a.initials, pendingInitial{sym, initial})
 	}
 }
 
@@ -336,53 +332,6 @@ func smallInteger(text string, scale int) (int, bool) {
 	}
 
 	return int(v.Int64()), true
-}
-
-// initial reads a variable's INITIAL attribute (11.1.5). The subset takes
-// one item, a constant (a signed one, a constant expression, or a string,
-// replicated or not), converted to the variable's type as an assignment
-// would convert it.
-func (a *analyzer) initial(sym *Symbol, attr *ast.Attr) {
-	if len(attr.Initial) != 1 {
-		a.report("TOOMANYINIT", attr.Pos, sym.Name, len(attr.Initial))
-
-		return
-	}
-
-	item := attr.Initial[0]
-
-	switch {
-	case item.Factor != nil:
-		a.notImpl(item.Pos, "an INITIAL iteration factor")
-
-		return
-	case item.Star:
-		a.notImpl(item.Pos, "INITIAL(*)")
-
-		return
-	}
-
-	a.constant = true
-	value := a.expr(item.Value)
-	a.constant = false
-
-	if value.Type().Kind == Invalid {
-		return
-	}
-
-	converted, ok := a.convertTo(value, sym.Type, item.Pos)
-	if !ok {
-		return
-	}
-
-	c, isConst := converted.(*Const)
-	if !isConst {
-		a.notImpl(item.Pos, "an INITIAL value that isn't a constant")
-
-		return
-	}
-
-	sym.Initial = c
 }
 
 // layout places the block's variables in its frame, below FP: longwords

@@ -160,7 +160,9 @@ variables, AUTOMATIC, with `INITIAL`; integer constants and character
 strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
 `|`, and `^`; `IF ... THEN ... ELSE`, `DO; ... END;`, `DO WHILE`, and
 `DO i = m TO n BY k`; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
-`RETURN`, `STOP`, and `%INCLUDE 'file';`. The programs in govax's
+`RETURN`, `STOP`, and `%INCLUDE 'file';`. Phase 121 adds, so far,
+arrays and structures of those types, `INITIAL` lists (iteration
+factors, `*`, arrays and members), and `%REPLACE`. The programs in govax's
 `testdata/pli` directory use all of it.
 
 ## 3. The PLI command
@@ -279,10 +281,28 @@ The qualifiers still to come, with the phase that adds each: `/VARIANT`
 
 ## 4. Source text and the preprocessor
 
-*(Phases 119 and 122.)* The compile-time facilities (`%DECLARE`, `%IF`,
-`%DO`, `%PROCEDURE`, `%REPLACE`, `%ACTIVATE`, and the rest) and `%INCLUDE`
-of text library modules come with Phase 122; until then each is reported
-as `NOTIMPL`.
+*(Phases 119, 121, and 122.)* The compile-time facilities (`%DECLARE`,
+`%IF`, `%DO`, `%PROCEDURE`, `%ACTIVATE`, and the rest) and `%INCLUDE` of
+text library modules come with Phase 122; until then each is reported as
+`NOTIMPL`. `%REPLACE` works now (the 1983 manual's 20.2.3.19):
+
+```pli
+%REPLACE TABLE_SIZE BY 100;
+DECLARE TABLE(TABLE_SIZE) FIXED BINARY(31);
+```
+
+From the statement to the end of the compilation (across procedures and
+`%INCLUDE` files), each later use of the name is the constant: a number,
+a floating-point constant, a character string, or a bit string. An
+integer value is a constant wherever one is needed, as an array's bounds
+or a string's length. A later `%REPLACE` of the same name replaces
+it from there on. govax's choices where the manual is silent: the value
+may have a sign, and a signed value is one operand (`%REPLACE LOW BY -5;`
+makes `LOW ** 2` 25, not -25); a keyword of PL/I (a statement or
+attribute word, or a word of a statement's options, as `THEN` or `FILE`)
+can't be replaced (`%PLIG-E-REPLKEYWORD`); and a name both replaced and
+declared is replaced in its declaration too, which the parser then
+reports.
 
 **Free form.** A PL/I program is free-form: a statement ends with a
 semicolon, may begin in any column, may spill over onto other lines, and

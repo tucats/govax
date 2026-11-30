@@ -20,7 +20,10 @@
 //   - & and | in a test become conditions the code generator evaluates
 //     only as far as it must (12.3);
 //   - INITIAL becomes assignments at the routine's start, run at each
-//     activation (11.1.5);
+//     activation (11.1.5), element by element in row-major order: a run of
+//     elements known when compiling a loop over them, a run whose count the
+//     program computes a loop counting the element number in a slot
+//     (lowerinitial.go);
 //   - PUT becomes calls of GOVAX$PLIRTL's PLIG$PUT_BEGIN, PLIG$PUT_ITEM,
 //     and PLIG$PUT_END, a descriptor per item;
 //   - STOP becomes a call of PLIG$STOP, and RETURN and the procedure's END

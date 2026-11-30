@@ -47,8 +47,9 @@
 // The pass knows strings and comments only well enough to find where they
 // end, so that a /* inside a string isn't a comment, or a %INCLUDE inside
 // a comment isn't obeyed. Splitting the text into tokens is the lexer's
-// work. The preprocessor's other % statements (%REPLACE, %IF, ...) and
-// %INCLUDE of a text library's module are later phases' (Phases 121 and
-// 122): for now this pass reports them as NOTIMPL and leaves their text
-// in the stream.
+// work. %REPLACE is left in the stream for internal/pli/prep, which obeys
+// it on the lexer's tokens. The preprocessor's other % statements (%IF,
+// %DECLARE, ...) and %INCLUDE of a text library's module are Phase 122's:
+// for now this pass reports them as NOTIMPL and leaves their text in the
+// stream, which prep drops.
 package source

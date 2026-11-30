@@ -259,7 +259,7 @@ func (l *lowerer) control(skip int) *Datum {
 // in the order declared (10.2.1).
 func (l *lowerer) initials(sym *sema.Symbol) {
 	if sym.Initial != nil {
-		l.store(&sema.Ref{Sym: sym, Pos: sym.Pos}, sym.Initial)
+		l.initialList(sym)
 	}
 
 	if sym.Member != nil {

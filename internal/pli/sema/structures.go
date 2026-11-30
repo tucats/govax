@@ -953,17 +953,13 @@ func symbolKey(sym *Symbol) string {
 // memberInitials reads the INITIAL attributes of a structure's base
 // members once it is laid out (10.2.1: "A structure can be initialized by
 // giving the INITIAL attribute to its members"), later, as any variable's
-// are. A member that is an array, by its own dimensions or a structure's
-// around it, is subtask 8's.
+// are: a member that is an array, by its own dimensions or a structure's
+// around it, as any array's (10.2.4).
 func (a *analyzer) memberInitials(sym *Symbol) {
 	eachBase(sym, func(m *Symbol) {
 		initial := m.Attributes.word(fieldInitial)
 
-		switch {
-		case initial == nil || m.broken:
-		case m.Array != nil:
-			a.notImpl(initial.Pos, "INITIAL of an array")
-		default:
+		if initial != nil && !m.broken {
 			a.initials = append(a.initials, pendingInitial{m, initial})
 		}
 	})

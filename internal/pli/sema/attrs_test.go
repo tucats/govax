@@ -3,6 +3,8 @@ package sema
 import (
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/pli/prep"
 )
 
 // TestAttributeSets merges declarations' words into sets and compares
@@ -136,5 +138,17 @@ func TestEveryAttributeWord(t *testing.T) {
 
 	if len(attributeWords) != len(table) {
 		t.Errorf("attributeWords has %d spellings, Table 7-3 %d", len(attributeWords), len(table))
+	}
+}
+
+// TestReplaceKeywords holds %REPLACE's keywords (internal/pli/prep) to the
+// attribute table: no attribute word, in any spelling, may be replaced.
+func TestReplaceKeywords(t *testing.T) {
+	t.Parallel()
+
+	for name := range attributeWords {
+		if !prep.Keyword(name) {
+			t.Errorf("%%REPLACE would replace the attribute word %s", name)
+		}
 	}
 }

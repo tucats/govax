@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/parse"
+	"github.com/tucats/govax/internal/pli/prep"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -25,7 +26,7 @@ func analyzeLines(lines ...string) (*Program, []diag.Message) {
 	var messages diag.List
 
 	text := source.Read([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
-	file := parse.Parse(lex.Lex(text, &messages), &messages)
+	file := parse.Parse(prep.Process(lex.Lex(text, &messages), &messages), &messages)
 	prog := Analyze(file, &messages)
 
 	return prog, messages.Messages()
