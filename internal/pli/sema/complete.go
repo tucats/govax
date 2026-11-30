@@ -299,6 +299,8 @@ func (a *analyzer) complete(who string, s *Attributes, where place) *Attributes 
 		completeStorage(&c, where)
 	}
 
+	a.completeBounds(who, &c, where)
+
 	a.checkCompleted(who, &c, where)
 
 	// A set found wrong while it was completed comes back as written: a

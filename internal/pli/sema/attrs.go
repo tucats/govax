@@ -106,6 +106,13 @@ type Attributes struct {
 	StarExtent, RunTimeExtent bool
 	Defaulted                 bool
 
+	// Bounds are a completed set's dimensions (arrays.go), nil for a
+	// scalar: each dimension's bounds with the lower one filled in, or *.
+	// RunTimeBounds is set when a bound is an expression the program
+	// computes (Phase 125's).
+	Bounds        []Bound
+	RunTimeBounds bool
+
 	// words is the word that filled each field, for messages naming it.
 	words map[field]*ast.Attr
 
@@ -667,7 +674,10 @@ func (s *Attributes) String() string {
 		add(fmt.Sprint(s.Level))
 	}
 
-	if s.Dims != nil {
+	switch {
+	case s.Completed && s.Bounds != nil:
+		add(boundsText(s.Bounds))
+	case s.Dims != nil:
 		add(ast.BoundsText(s.Dims))
 	}
 

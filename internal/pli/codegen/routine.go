@@ -182,7 +182,7 @@ func (g *routineGen) statement(s ir.Stmt) {
 		g.code.AddText(g.source.statement(s.Pos))
 
 	case *ir.Assign:
-		g.compute(g.fit(s.Value), g.mem(s.To))
+		g.assign(s)
 
 	case *ir.Move:
 		g.move(s)
@@ -201,40 +201,117 @@ func (g *routineGen) release() {
 	g.spillTaken = nil
 }
 
-// move writes a Move. A string of 16 bytes or fewer copied whole goes by
-// MOVQ, MOVL, MOVW, and MOVB, which change no register: a descriptor's
-// prototype copied into the frame, a short constant. A longer one is a
-// MOVC3, and one of another length a MOVC5, which fills with blanks or
-// cuts (12.1); both change R0 to R5.
-func (g *routineGen) move(m *ir.Move) {
-	to, from := m.To.At, m.From.At
-
-	if m.To.Length == m.From.Length && m.To.Length <= 16 {
-		for n := m.To.Length; n > 0; {
-			size := 8
-			for size > n {
-				size /= 2
-			}
-
-			g.emit(map[int]string{8: "MOVQ", 4: "MOVL", 2: "MOVW", 1: "MOVB"}[size], "", g.mem(from), g.mem(to))
-
-			from.Offset += size
-			to.Offset += size
-			n -= size
-		}
+// assign writes an Assign: the value computed straight into its place.
+// An element's index is computed first and held in a register, so the
+// value has one register fewer to use.
+func (g *routineGen) assign(s *ir.Assign) {
+	if s.To.Index == nil {
+		g.compute(g.fit(s.Value), g.mem(s.To))
 
 		return
 	}
 
+	to := g.place(g.fitMem(s.To, numRegisters), int(s.Value.Width()))
+	g.compute(g.fitIn(s.Value, numRegisters-1), to.text)
+	g.free(to)
+}
+
+// maxMove is the most bytes one MOVC3 moves: its length is a word.
+const maxMove = 65535
+
+// move writes a Move. A string of 16 bytes or fewer copied whole goes by
+// MOVQ, MOVL, MOVW, and MOVB, which change no register: a descriptor's
+// prototype copied into the frame, a short constant, an element reached
+// through its address. A longer one is a MOVC3, in pieces of 65,535 bytes
+// for a whole array's copy, and one of another length a MOVC5, which fills
+// with blanks or cuts (12.1); both change R0 to R5.
+func (g *routineGen) move(m *ir.Move) {
+	if m.To.Length == m.From.Length && m.To.Length <= 16 {
+		g.shortMove(m)
+
+		return
+	}
+
+	if m.To.Length == m.From.Length && m.To.Length > maxMove {
+		g.longMove(m)
+
+		return
+	}
+
+	fromAt, toAt := g.fitMem(m.From.At, numRegisters), g.fitMem(m.To.At, numRegisters-1)
+	from := g.place(fromAt, 1)
+	to := g.place(toAt, 1)
+	g.free(from, to)
 	g.uses(0, 1, 2, 3, 4, 5)
 
 	if m.To.Length == m.From.Length {
-		g.emit("MOVC3", "", immediate(int64(m.To.Length)), g.mem(from), g.mem(to))
+		g.emit("MOVC3", "", immediate(int64(m.To.Length)), from.text, to.text)
 
 		return
 	}
 
-	g.emit("MOVC5", "", immediate(int64(m.From.Length)), g.mem(from), blank, immediate(int64(m.To.Length)), g.mem(to))
+	g.emit("MOVC5", "", immediate(int64(m.From.Length)), from.text, blank, immediate(int64(m.To.Length)), to.text)
+}
+
+// shortMove copies 16 bytes or fewer by MOVQ, MOVL, MOVW, and MOVB. An
+// element, whose place has an index, is reached through its address in a
+// register, so each part is an offset from it.
+func (g *routineGen) shortMove(m *ir.Move) {
+	var held []operand
+
+	defer func() { g.free(held...) }()
+
+	at := func(p ir.Mem) func(int) string {
+		if p.Index == nil {
+			return func(k int) string {
+				p := p
+				p.Offset += k
+
+				return g.mem(p)
+			}
+		}
+
+		a := g.address(g.fitMem(p, numRegisters-len(held)))
+		held = append(held, a)
+
+		return func(k int) string {
+			if k == 0 {
+				return "(" + a.text + ")"
+			}
+
+			return strconv.Itoa(k) + "(" + a.text + ")"
+		}
+	}
+
+	from, to := at(m.From.At), at(m.To.At)
+
+	for k, n := 0, m.To.Length; n > 0; {
+		size := 8
+		for size > n {
+			size /= 2
+		}
+
+		g.emit(map[int]string{8: "MOVQ", 4: "MOVL", 2: "MOVW", 1: "MOVB"}[size], "", from(k), to(k))
+
+		k += size
+		n -= size
+	}
+}
+
+// longMove copies a whole array of more than 65,535 bytes in pieces, each a
+// MOVC3. A whole array's place has no index.
+func (g *routineGen) longMove(m *ir.Move) {
+	g.uses(0, 1, 2, 3, 4, 5)
+
+	from, to := m.From.At, m.To.At
+
+	for n := m.To.Length; n > 0; n -= maxMove {
+		piece := min(n, maxMove)
+		g.emit("MOVC3", "", immediate(int64(piece)), g.mem(from), g.mem(to))
+
+		from.Offset += piece
+		to.Offset += piece
+	}
 }
 
 // call writes a Call: its arguments pushed last first, an address by
@@ -244,7 +321,9 @@ func (g *routineGen) call(c *ir.Call) {
 	for i := len(c.Args) - 1; i >= 0; i-- {
 		switch a := c.Args[i].(type) {
 		case *ir.Addr:
-			g.emit("PUSHAB", "", g.mem(a.Of))
+			of, letter := g.addressOf(g.fitMem(a.Of, numRegisters))
+			g.free(of)
+			g.emit("PUSHA"+letter, "", of.text)
 		default:
 			o := g.operand(g.fit(a))
 			g.free(o)
@@ -387,13 +466,17 @@ func (g *routineGen) compareText(c *ir.TextCmp) {
 	g.uses(0, 1, 2, 3)
 
 	l, r := c.Left, c.Right
+	leftAt, rightAt := g.fitMem(l.At, numRegisters), g.fitMem(r.At, numRegisters-1)
+	left, right := g.place(leftAt, 1), g.place(rightAt, 1)
+	g.free(left, right)
+
 	if l.Length == r.Length {
-		g.emit("CMPC3", "", immediate(int64(l.Length)), g.mem(l.At), g.mem(r.At))
+		g.emit("CMPC3", "", immediate(int64(l.Length)), left.text, right.text)
 
 		return
 	}
 
-	g.emit("CMPC5", "", immediate(int64(l.Length)), g.mem(l.At), blank, immediate(int64(r.Length)), g.mem(r.At))
+	g.emit("CMPC5", "", immediate(int64(l.Length)), left.text, blank, immediate(int64(r.Length)), right.text)
 }
 
 // mask is the routine's entry mask: IV and DV, so integer and decimal

@@ -1,0 +1,58 @@
+/* Arrays (PHASE-121's A.6, the 1983 manual's 10.1). */
+ARRAYS: PROC OPTIONS(MAIN);
+    /* Bounds of every kind: the lower 1 by default, any lower bound, a
+       constant expression, one element, eight dimensions. */
+    DECLARE A(10) FIXED BIN(15), B(2:4, 0:9) FIXED BIN(15), C(-5:5) CHAR(3);
+    DECLARE D(2*3) FIXED, E(5:5) FIXED BIN(7), F(2,2,2,2,2,2,2,2) FIXED;
+    DECLARE (G, H)(3) CHAR(2), Z(4) CHAR(0);
+
+    /* Wrong bounds. */
+    DECLARE W1(2,2,2,2,2,2,2,2,2) FIXED, W2(*) FIXED, W3(5:1) FIXED;
+    DECLARE W4(2.5) FIXED, W5('A') FIXED, W6(*, 3) FIXED, W7(-N) FIXED STATIC;
+    DECLARE W8(N) FIXED STATIC, N FIXED, W9(100000, 100000) FIXED;
+
+    /* Bounds the program computes: AUTOMATIC ones are Phase 125's, and may
+       not use the block's own variables. */
+    DECLARE R1(N) FIXED, R2(M+1) FIXED, M FIXED;
+
+    /* Parameters and descriptors take *, all or none. */
+    DECLARE EN ENTRY((*) FIXED, (*, *) CHAR(2), (*, 3) FIXED);
+
+    DECLARE (I, J) FIXED BIN(31), K FIXED BIN(15);
+
+    /* Elements: constant and computed subscripts. */
+    A(1) = 5;
+    A(I) = A(I + 1) * 2;
+    B(I, J) = B(2, 9) + B(I, 0);
+    C(-5) = 'ABC';
+    C(K) = C(I);
+    IF A(I) > A(J) THEN A(J) = 0;
+    IF C(1) = 'XYZ' THEN C(K) = 'X';
+    A(A(I)) = 1;
+    PUT LIST(A(3), B(I, J), C(0));
+
+    /* Whole arrays: from a scalar, from an array of the same type and
+       bounds, and in PUT LIST. */
+    A = 0;
+    A = K;
+    A = A(I);
+    G = 'Q';
+    G = H;
+    A, I = 7;
+    PUT LIST(A, G, 'END');
+
+    /* Wrong references. */
+    A(1, 2) = 0;
+    A(11) = 0;
+    B(2, -1) = 0;
+    C(*) = 'A';
+    A = A + 1;
+    I = A;
+    G = C;
+    A = B;
+    I = 'A';
+    A('X') = 1;
+    DO A = 1 TO 2; END;
+    DO A(1) = 1 TO 2; END;
+    I(1) = 0;
+END ARRAYS;

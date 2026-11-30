@@ -1,0 +1,132 @@
+routine ARRAYS main frame 164
+  slot  A      -28   20  (1:10) FIXED BINARY(15)
+  slot  B      -88   60  (2:4, 0:9) FIXED BINARY(15)
+  slot  C      -123  33  (-5:5) CHARACTER(3)
+  slot  G      -129  6   (1:3) CHARACTER(2)
+  slot  H      -135  6   (1:3) CHARACTER(2)
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  J      -8    4   FIXED BINARY(31)
+  slot  K      -90   2   FIXED BINARY(15)
+  slot  $D1    -148  12  a LIST item's descriptor
+  slot  $D2    -156  8   a LIST item's descriptor
+  slot  $E1    -160  4   an element's number, in a whole array
+  slot  $T1    -164  4   a value for a statement
+  datum $K1    text "ABC"
+  datum $K2    text "XYZ"
+  datum $K3    text "X  "
+  datum $K4    control SKIP(0)
+  datum $K5    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K6    descriptor S T length 3 (prototype)
+  datum $K7    text "Q "
+  datum $K8    descriptor S T length 2 (prototype)
+B1:
+  ; line 2
+  ; line 6
+  assign A = 5.W
+  ; line 7
+  assign A-2[I.L*2] = cvt.W(mul(cvt.L(A-2[add(I.L, 1.L)*2].W), 2.L))
+  ; line 8
+  assign B-40[add(mul(I.L, 10.L), J.L)*2] = cvt.W(add(cvt.L(B+18.W), cvt.L(B-40[mul(I.L, 10.L)*2].W)))
+  ; line 9
+  move C(3) = $K1(3)
+  ; line 10
+  move C+15[cvt.L(K.W)*3](3) = C+15[I.L*3](3)
+  ; line 11
+  branch gt(cvt.L(A-2[I.L*2].W), cvt.L(A-2[J.L*2].W)) B2 B3
+B2:  ; IF's THEN
+  ; line 11
+  assign A-2[J.L*2] = 0.W
+  jump B3
+B3:  ; after the IF
+  ; line 12
+  branch eq.text(C+18(3), $K2(3)) B4 B5
+B4:  ; IF's THEN
+  ; line 12
+  move C+15[cvt.L(K.W)*3](3) = $K3(3)
+  jump B5
+B5:  ; after the IF
+  ; line 13
+  assign A-2[cvt.L(A-2[I.L*2].W)*2] = 1.W
+  ; line 14
+  call PLIG$PUT_BEGIN(addr($K4))
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(A+4)
+  call PLIG$PUT_ITEM(addr($D1))
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(B-40[add(mul(I.L, 10.L), J.L)*2])
+  call PLIG$PUT_ITEM(addr($D1))
+  move $D2(8) = $K6(8)
+  assign $D2+4 = addr(C+15)
+  call PLIG$PUT_ITEM(addr($D2))
+  call PLIG$PUT_END()
+  ; line 16
+  assign $E1 = 0.L
+  jump B6
+B6:  ; the test for each element of A
+  branch lt($E1.L, 10.L) B7 B8
+B7:  ; each element of A
+  assign A[$E1.L*2] = 0.W
+  assign $E1 = add($E1.L, 1.L)
+  jump B6
+B8:  ; after each element of A
+  ; line 17
+  assign $T1 = cvt.L(A-2[I.L*2].W)
+  assign $E1 = 0.L
+  jump B9
+B9:  ; the test for each element of A
+  branch lt($E1.L, 10.L) B10 B11
+B10:  ; each element of A
+  assign A[$E1.L*2] = cvt.W($T1.L)
+  assign $E1 = add($E1.L, 1.L)
+  jump B9
+B11:  ; after each element of A
+  ; line 18
+  assign $E1 = 0.L
+  jump B12
+B12:  ; the test for each element of G
+  branch lt($E1.L, 3.L) B13 B14
+B13:  ; each element of G
+  move G[$E1.L*2](2) = $K7(2)
+  assign $E1 = add($E1.L, 1.L)
+  jump B12
+B14:  ; after each element of G
+  ; line 19
+  move G(6) = H(6)
+  ; line 20
+  assign $E1 = 0.L
+  jump B15
+B15:  ; the test for each element of A
+  branch lt($E1.L, 10.L) B16 B17
+B16:  ; each element of A
+  assign A[$E1.L*2] = 7.W
+  assign $E1 = add($E1.L, 1.L)
+  jump B15
+B17:  ; after each element of A
+  assign I = 7.L
+  ; line 21
+  call PLIG$PUT_BEGIN(addr($K4))
+  assign $E1 = 0.L
+  jump B18
+B18:  ; the test for each element of A
+  branch lt($E1.L, 10.L) B19 B20
+B19:  ; each element of A
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(A[$E1.L*2])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B18
+B20:  ; after each element of A
+  assign $E1 = 0.L
+  jump B21
+B21:  ; the test for each element of G
+  branch lt($E1.L, 3.L) B22 B23
+B22:  ; each element of G
+  move $D2(8) = $K8(8)
+  assign $D2+4 = addr(G[$E1.L*2])
+  call PLIG$PUT_ITEM(addr($D2))
+  assign $E1 = add($E1.L, 1.L)
+  jump B21
+B23:  ; after each element of G
+  call PLIG$PUT_END()
+  ; line 22
+  return 1.L

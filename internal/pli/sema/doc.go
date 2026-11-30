@@ -73,6 +73,28 @@
 // NOTIMPL, naming it, as are a scale factor and a length the program
 // computes.
 //
+// # Arrays
+//
+// A declaration's bounds are completed with its set (arrays.go,
+// completeBounds, 10.1.1): at most 8 dimensions, each lower bound 1 if not
+// written and no greater than its upper, a constant expression folded, *
+// only for a parameter or a descriptor and then in every dimension, and a
+// bound the program computes only where the storage class allows one (not
+// STATIC; for AUTOMATIC, not using the block's own variables), which is
+// Phase 125's code. A variable with constant bounds gets its Array: the
+// strides, row-major (10.1.5: the rightmost subscript fastest), and the
+// virtual origin, the offset element (0, ..., 0) would have, so that an
+// element is at the origin plus each subscript times its stride. Its Type
+// is its elements'.
+//
+// A(I, J) is an Elem, its subscripts FIXED values made binary, a constant
+// one checked against its bounds (SUBRANGE). A whole array, a Ref, stands
+// only as an assignment's target or value and as a PUT LIST item
+// (aggregate): elsewhere it is ARRAYSCALAR, since "the arithmetic
+// operators ... cannot have arrays as operands" (10.1.4). An array is
+// given a scalar's value in every element, or a whole array of its type
+// and bounds (ARRAYASSIGN otherwise).
+//
 // # Types and the derived precision
 //
 // Every expression has a Type: FIXED BINARY(p), FIXED DECIMAL(p),
@@ -114,8 +136,8 @@
 //
 // AUTOMATIC variables live in the procedure's stack frame, below FP. Sema
 // places them (layout): longwords first, then words, then bytes and
-// character strings, so each binary variable is aligned to its size with
-// no padding. Block.FrameSize is their total, a whole number of longwords;
+// character strings, an array by its elements' kind, so each binary
+// variable is aligned to its size with no padding. Block.FrameSize is their total, a whole number of longwords;
 // the IR's temporaries go beneath it.
 //
 // Dump writes a Program as text for golden tests (testdata/*.sema).

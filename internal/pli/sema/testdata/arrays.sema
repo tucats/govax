@@ -1,0 +1,74 @@
+-      FILE BLOCK
+2:1      ARRAYS  entry  external
+2:1    PROCEDURE ARRAYS OPTIONS(MAIN) frame 1192
+5:13     A  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -1084
+5:34     B  (2:4, 0:9) FIXED BINARY(15)  strides 20,2  origin -40  at -1144
+5:61     C  (-5:5) CHARACTER(3)  strides 3  origin 15  at -1179
+6:13     D  (1:6) FIXED BINARY(31)  strides 4  origin -4  at -24
+6:27     E  (5:5) FIXED BINARY(7)  strides 1  origin -5  at -1180
+6:48     F  (1:2, 1:2, 1:2, 1:2, 1:2, 1:2, 1:2, 1:2) FIXED BINARY(31)  strides 512,256,128,64,32,16,8,4  origin -1020  at -1048
+7:14     G  (1:3) CHARACTER(2)  strides 2  origin -2  at -1186
+7:17     H  (1:3) CHARACTER(2)  strides 2  origin -2  at -1192
+7:32     Z  (1:4) CHARACTER(0)  strides 0  origin 0  at -1192
+10:13    W1  (broken)  [(2, 2, 2, 2, 2, 2, 2, 2, 2) FIXED (broken)]
+10:42    W2  (broken)  [(*) FIXED (broken)]
+10:55    W3  (broken)  [(5:1) FIXED (broken)]
+11:13    W4  (broken)  [(2.5) FIXED (broken)]
+11:28    W5  (broken)  [('A') FIXED (broken)]
+11:43    W6  (broken)  [(*, 3) FIXED (broken)]
+11:59    W7  (broken)  [((-N)) FIXED STATIC (broken)]
+12:13    W8  (broken)  [(N) FIXED STATIC (broken)]
+12:33    N  FIXED BINARY(31)  at -1052
+12:42    W9  (broken)  [(1:100000, 1:100000) FIXED BINARY(31,0) AUTOMATIC INTERNAL]
+16:13    R1  (broken)  [(1:N) FIXED BINARY(31,0) AUTOMATIC INTERNAL (broken)]
+16:26    R2  (broken)  [(1:(M + 1)) FIXED BINARY(31,0) AUTOMATIC INTERNAL (broken)]
+16:41    M  FIXED BINARY(31)  at -1056
+19:13    EN  entry  external  [ENTRY((*) FIXED, (*, *) CHARACTER(2), (*, 3) FIXED) (broken)]
+21:14    I  FIXED BINARY(31)  at -1060
+21:17    J  FIXED BINARY(31)  at -1064
+21:35    K  FIXED BINARY(15)  at -1146
+24:5     A(1:BIN(5)) = 5:BIN(5)
+25:5     A(I) = (A((I + 1:BIN(5)):BIN(31)) * 2:BIN(5)):BIN(21)
+26:5     B(I, J) = (B(2:BIN(5), 9:BIN(5)) + B(I, 0:BIN(5))):BIN(16)
+27:5     C(-5:BIN(5)) = 'ABC':CHAR(3)
+28:5     C(K) = C(I)
+29:5     IF (A(I) > A(J)) THEN
+29:25      A(J) = 0:BIN(5)
+30:5     IF (C(1:BIN(5)) = 'XYZ':CHAR(3)) THEN
+30:26      C(K) = 'X  ':CHAR(3)
+31:5     A(A(I)) = 1:BIN(5)
+32:5     PUT LIST(A(3:BIN(5)), B(I, J), C(0:BIN(5)))
+36:5     A = 0:BIN(5)
+37:5     A = K
+38:5     A = A(I)
+39:5     G = 'Q ':CHAR(2)
+40:5     G = H
+41:5     A, I = 7:BIN(5)
+42:5     PUT LIST(A, G, 'END':CHAR(3))
+58:1   END ARRAYS
+--- messages
+10:13 TOOMANYDIMS W1 has 9 dimensions, and an array has at most 8 (10.1.1)
+10:42 STARBOUNDS W2 can't have the bound *: only a parameter or a descriptor can (10.1.1)
+10:55 BOUNDORDER dimension 1 of W3 has the lower bound 5, greater than its upper bound, 1 (10.1.1)
+11:16 BADBOUND a bound of W4 must be an integer
+11:31 BADBOUND a bound of W5 must be an integer
+11:43 STARBOUNDS W6 can't have the bound *: only a parameter or a descriptor can (10.1.1)
+11:59 BOUNDCONST the bounds of W7 must be integer constants, since it is STATIC (10.1.1)
+12:13 BOUNDCONST the bounds of W8 must be integer constants, since it is STATIC (10.1.1)
+12:42 ARRAYBIG W9 would take 40000000000 bytes, more than any variable can
+16:16 BOUNDLOCAL a bound of R1 uses N, which is declared in the same block (10.1.1)
+16:29 BOUNDLOCAL a bound of R2 uses M, which is declared in the same block (10.1.1)
+19:49 STARALL every bound of a parameter descriptor must be * if one is (10.1.1)
+45:5 SUBSCRIPTS A has 1 dimension(s), but is given 2 subscript(s) (10.1.2)
+46:7 SUBRANGE the subscript 11 is outside dimension 1 of A, whose bounds are 1:10
+47:10 SUBRANGE the subscript -1 is outside dimension 2 of B, whose bounds are 0:9
+48:7 LEFTOUT an array cross section, with * as a subscript, isn't part of VAX-11 PL/I
+49:9 ARRAYSCALAR A is an array, and stands here only with subscripts
+50:9 ARRAYASSIGN the array A can be assigned only to an array with the same type and bounds (10.1.4)
+51:9 ARRAYASSIGN the array C can be assigned only to an array with the same type and bounds (10.1.4)
+52:9 ARRAYASSIGN the array B can be assigned only to an array with the same type and bounds (10.1.4)
+53:5 NOTIMPL converting CHARACTER(1) to FIXED BINARY(31) is not implemented yet
+54:7 NOTIMPL a CHARACTER(1) subscript is not implemented yet
+55:8 ARRAYSCALAR A is an array, and stands here only with subscripts
+56:8 NOTIMPL an array element as a DO's control variable is not implemented yet
+57:5 NOTARRAY I is a scalar variable, which takes no subscripts

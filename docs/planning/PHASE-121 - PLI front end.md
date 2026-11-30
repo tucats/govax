@@ -5,7 +5,8 @@ this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.10 ("The review", after it). Subtask 2, the
 parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
 Subtask 4, blocks and scope, done 2026-11-30. Subtask 5, completion and
-conflicts, done 2026-11-30. Subtask 6 is next. Needs Phase 120. Part of the PL/I
+conflicts, done 2026-11-30. Subtask 6, arrays, done 2026-11-30. Subtask 7
+is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -116,7 +117,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
 5. **Attribute completion and conflicts** (done 2026-11-30; A.5, Table
    8-1), and EXTERNAL declarations' agreement in full (from subtask 4);
    structures' rules moved to subtask 7.
-6. **Arrays** (A.6): bounds of every kind, `*` bounds for parameters,
+6. **Arrays** (done 2026-11-30; A.6): bounds of every kind, `*` bounds for parameters,
    strides and virtual origins, element addresses compiled; run-time
    extents marked for Phase 125.
 7. **Structures** (A.7): levels, LIKE, UNION, packed member layout,
@@ -1017,3 +1018,62 @@ questions:
   subset doesn't compile with its completed set in brackets;
   `sema/testdata/complete.pli` holds every default, range, rule, and the
   agreement.
+- **2026-11-30:** Subtask 6, arrays (`sema/arrays.go`, `ir/lowerarray.go`).
+  A set's dimensions are completed with it (`completeBounds`, after the
+  storage class): at most 8 (`TOOMANYDIMS`); `*` only for a parameter or a
+  descriptor (`STARBOUNDS`), and then in every dimension (`STARALL`, also
+  for `*` inside a bound pair); each bound an integer (`BADBOUND` for a
+  string or a fraction), the lower 1 if not written and no greater than the
+  upper (`BOUNDORDER`: A.6's reading of "less than", unconfirmed), a
+  constant expression folded by `integerConstant`; a bound the program
+  computes marks the set `RunTimeBounds`, refused for STATIC (`BOUNDCONST`;
+  DIVIDE in a STATIC bound is NOTIMPL, since this phase doesn't fold it),
+  for parameters and descriptors (`BOUNDCONST`, "integer constants or *"),
+  and for AUTOMATIC and DEFINED when it uses a variable or entry of the
+  array's own block other than a parameter (`BOUNDLOCAL`); an AUTOMATIC
+  one is then NOTIMPL for Phase 125, a BASED, CONTROLLED, or DEFINED one
+  NOTIMPL by its storage class. `Attributes.Bounds` is the completed
+  dimensions (`Bound`: constants, or the expressions, or `Star`), and a
+  completed set prints them with every lower bound, `(1:10)`. A variable
+  with constant bounds gets `Symbol.Array` (`newArray`): `Strides`,
+  row-major, the rightmost the element's size; `Origin`, the virtual
+  origin, −Σ lᵢ·strideᵢ; `Count`; a variable past 2³¹−1 bytes is
+  `ARRAYBIG`. `Symbol.Type` is the elements' type and `Symbol.Size()` the
+  whole; the frame lays an array out by its elements' alignment. INITIAL of
+  an array is NOTIMPL until subtask 8.
+  References: `A(I, J)` is the new `sema.Elem` (`element`): as many
+  subscripts as dimensions (`SUBSCRIPTS`), each FIXED made binary (another
+  type NOTIMPL until Phase 124's conversions), a constant one checked
+  against its bounds (`SUBRANGE`, an error: *govax*, unconfirmed; with no
+  `/CHECK` a VAX-11 PL/I program's out-of-range subscript is undefined),
+  `*` `LEFTOUT` (IBM's cross section). A whole array is a `Ref` only where
+  `aggregate` reads one, an assignment's value and a PUT LIST item, and as
+  a target; anywhere else `ARRAYSCALAR` (10.1.4: "the arithmetic
+  operators ... cannot have arrays as operands"), as a DO's control
+  variable too. `Assign.Targets` are now expressions, `Ref`s and `Elem`s;
+  an array given an array must have its type and bounds (`ARRAYASSIGN`);
+  an element as a DO's control variable is NOTIMPL. Lowering: `ir.Mem`
+  has an `Index` (a longword counting elements from the virtual origin)
+  and a `Scale` (the element's size); `elemMem` folds constant subscripts
+  into the offset and sums the others times their strides in elements
+  into the index, or, when the origin's displacement wouldn't fit a
+  longword, subtracts each lower bound first. A whole array given a scalar
+  or written by PUT LIST is a loop over its elements (`eachElement`, a
+  Control slot counting them, `$E`); a scalar value for several targets or
+  a whole array is computed once (`holdValue`: a constant or a scalar
+  variable as it is, an element or a computed value into a temporary,
+  12.1); an array from another of its type and bounds is one `Move` of its
+  storage. `Check` checks an indexed place's index rather than its offset.
+  The code generator (`place`): the index computed into a register and the
+  VAX's indexed mode, `MOVW #5,ARRAYS.A-2(FP)[R0]`, when the element is the
+  operand's size; otherwise the index made bytes (`MULL2 #3,R0`) for a
+  byte operand (MOVC3, CMPC3), or the address taken (`MOVAB ...[R0],R0`,
+  then `(R0)`); an element's address by MOVAW, MOVAL, or MOVAQ (and PUSHAx)
+  for an element of 2, 4, or 8 bytes. An indexed `Load` needs a register
+  in Sethi–Ullman's count, a value stored into an element is fitted to one
+  register fewer (`fitIn`, `fitMem`), and a short move of an element goes
+  through its address in a register. A whole array's copy past 65,535
+  bytes is MOVC3s of 65,535 (`longMove`). Goldens: `sema/testdata/arrays.pli`
+  (every rule), `ir` and `codegen`'s `arrays.pli`; `testdata/pli/arrays.pli`
+  runs in both loaders (`pliPagingPrograms`), its output worked from
+  Phase 120's LIST layout rules.

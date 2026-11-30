@@ -140,8 +140,11 @@ type Symbol struct {
 	// Broken.
 	Attributes, Declared *Attributes
 
-	// Type is a variable's type.
+	// Type is a variable's type: an array's elements' type.
 	Type Type
+
+	// Array is an array variable's layout (arrays.go), nil for a scalar.
+	Array *Array
 
 	// Implicit is whether a variable was never declared (11.1.1: it is
 	// FIXED BINARY(31) AUTOMATIC, with a warning), and Defaulted whether it
@@ -179,6 +182,15 @@ type Symbol struct {
 	broken bool
 }
 
+// Size is how many bytes a variable takes: an array's every element.
+func (s *Symbol) Size() int {
+	if s.Array != nil {
+		return int(s.Array.Count) * s.Type.Size()
+	}
+
+	return s.Type.Size()
+}
+
 // describe is what a symbol is, as messages name it: "a label", "an
 // entry".
 func (s *Symbol) describe() string {
@@ -207,9 +219,12 @@ func (b *StmtBase) Base() *StmtBase { return b }
 
 // Assign is an assignment: Value converted to each target's type in turn
 // (12.1). A FIXED DECIMAL constant is already converted to FIXED BINARY.
+// Each target is a Ref or an Elem; a Ref to an array is the whole array,
+// given the value in every element, or, if Value is an array too, the
+// value's elements (10.1.4).
 type Assign struct {
 	StmtBase
-	Targets []*Symbol
+	Targets []Expr
 	Value   Expr
 }
 
@@ -319,10 +334,19 @@ type Const struct {
 	Converted bool
 }
 
-// Ref is a reference to a variable.
+// Ref is a reference to a variable: to an array, the whole array, which
+// stands only as an assignment's target or value and a PUT LIST item.
 type Ref struct {
 	Sym *Symbol
 	Pos source.Pos
+}
+
+// Elem is a reference to an array's element, its subscripts FIXED BINARY
+// (10.1.2).
+type Elem struct {
+	Sym        *Symbol
+	Subscripts []Expr
+	Pos        source.Pos
 }
 
 // Unary is -Operand (FIXED BINARY) or ^Operand (BIT(1)).
@@ -360,6 +384,7 @@ type Logical struct {
 // Type returns the expression's type.
 func (e *Const) Type() Type   { return e.T }
 func (e *Ref) Type() Type     { return e.Sym.Type }
+func (e *Elem) Type() Type    { return e.Sym.Type }
 func (e *Unary) Type() Type   { return e.T }
 func (e *Arith) Type() Type   { return e.T }
 func (e *Compare) Type() Type { return bit1 }
@@ -368,6 +393,7 @@ func (e *Logical) Type() Type { return bit1 }
 // Position returns where the expression starts.
 func (e *Const) Position() source.Pos   { return e.Pos }
 func (e *Ref) Position() source.Pos     { return e.Pos }
+func (e *Elem) Position() source.Pos    { return e.Pos }
 func (e *Unary) Position() source.Pos   { return e.Pos }
 func (e *Arith) Position() source.Pos   { return e.Left.Position() }
 func (e *Compare) Position() source.Pos { return e.Left.Position() }

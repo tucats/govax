@@ -1,0 +1,48 @@
+/* Arrays: bounds of every kind, elements by constant and computed
+   subscripts, row-major order, and whole arrays assigned and written,
+   one past MOVC3's 65,535 bytes. */
+ARRAYS: PROCEDURE OPTIONS(MAIN);
+    DECLARE SQ(10) FIXED BINARY(31);
+    DECLARE GRID(2:3, 0:3) FIXED BINARY(15);
+    DECLARE (NAMES, COPY)(-1:1) CHARACTER(4);
+    DECLARE SMALL(3) FIXED BINARY(7);
+    DECLARE (BIG, BIG2)(20000) FIXED BINARY(31);
+    DECLARE (I, J) FIXED BINARY(31);
+
+    DO I = 1 TO 10;
+        SQ(I) = I * I;
+    END;
+    PUT LIST(SQ(1), SQ(5), SQ(10));
+
+    DO I = 2 TO 3;
+        DO J = 0 TO 3;
+            GRID(I, J) = I * 10 + J;
+        END;
+    END;
+    PUT SKIP LIST(GRID);
+
+    NAMES(-1) = 'ONE';
+    NAMES(0) = 'TWO';
+    NAMES(1) = 'THREE';
+    COPY = NAMES;
+    NAMES = 'X';
+    PUT SKIP LIST(COPY, NAMES, '|');
+
+    SMALL = -7;
+    SMALL(2) = SMALL(1) * 3;
+    PUT SKIP LIST(SMALL);
+
+    I = 2;
+    PUT SKIP LIST(SQ(SQ(I)), SQ(I + 1) - SQ(I), GRID(I + 1, SQ(I) - 1));
+    IF COPY(0) = 'TWO' THEN PUT SKIP LIST('COPY(0) is TWO');
+    IF SQ(3) > SQ(2) & GRID(2, 0) < GRID(3, 0) THEN PUT SKIP LIST('ordered');
+
+    I, J = SQ(4);
+    SQ = SQ(10);
+    PUT SKIP LIST(I, J, SQ(1), SQ(10));
+
+    BIG = 3;
+    BIG(20000) = 9;
+    BIG2 = BIG;
+    PUT SKIP LIST(BIG2(1), BIG2(19999), BIG2(20000));
+END ARRAYS;

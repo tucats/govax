@@ -101,6 +101,9 @@ func symbol(sym *Symbol) string {
 		text = sym.Name + "  parameter"
 	case sym.broken:
 		text = sym.Name + "  (broken)"
+	case sym.Array != nil:
+		text = fmt.Sprintf("%s  %s %s  strides %s  origin %d  at %d",
+			sym.Name, sym.Array, sym.Type, joinInts(sym.Array.Strides), sym.Array.Origin, sym.Offset)
 	default:
 		text = fmt.Sprintf("%s  %s  at %d", sym.Name, sym.Type, sym.Offset)
 	}
@@ -130,6 +133,16 @@ func symbol(sym *Symbol) string {
 	return text
 }
 
+// joinInts is numbers separated by commas: 20,2.
+func joinInts(n []int64) string {
+	parts := make([]string, len(n))
+	for i, v := range n {
+		parts[i] = fmt.Sprint(v)
+	}
+
+	return strings.Join(parts, ",")
+}
+
 // body writes statements at a depth.
 func (d *dumper) body(stmts []Stmt, depth int) {
 	for _, s := range stmts {
@@ -150,7 +163,7 @@ func (d *dumper) stmt(s Stmt, depth int) {
 	case *Assign:
 		names := make([]string, len(s.Targets))
 		for i, t := range s.Targets {
-			names[i] = t.Name
+			names[i] = Expression(t)
 		}
 
 		d.line(base.Pos, depth, label+strings.Join(names, ", ")+" = "+Expression(s.Value))
@@ -233,6 +246,8 @@ func Expression(e Expr) string {
 		return e.Value.String() + ":" + e.T.Short()
 	case *Ref:
 		return e.Sym.Name
+	case *Elem:
+		return e.Sym.Name + subscriptsText(e)
 	case *Unary:
 		return "(" + e.Op.String() + Expression(e.Operand) + "):" + e.T.Short()
 	case *Arith:

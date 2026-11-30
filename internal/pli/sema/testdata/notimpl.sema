@@ -3,20 +3,20 @@
 41:1     SECOND  entry  external
 43:9     OUTER  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL]
 30:14    SYSPRINT  file  external  contextual
-2:1    PROCEDURE LATER OPTIONS(MAIN) frame 24
+2:1    PROCEDURE LATER OPTIONS(MAIN) frame 64
 3:13     F  (broken)  [FLOAT BINARY(24) AUTOMATIC INTERNAL]
 3:22     D  (broken)  [FIXED DECIMAL(5,0) AUTOMATIC INTERNAL]
 3:42     V  (broken)  [CHARACTER(10) VARYING AUTOMATIC INTERNAL]
-3:62     ARR  (broken)  [(10) FIXED BINARY(31,0) AUTOMATIC INTERNAL]
+3:62     ARR  (1:10) FIXED BINARY(31)  strides 4  origin -4  at -40
 5:13     P  (broken)  [FIXED BINARY(15,2) AUTOMATIC INTERNAL]
 5:35     STAR  (broken)  [CHARACTER(*) (broken)]
 5:49     LEN  (broken)  [CHARACTER(N) AUTOMATIC INTERNAL]
-6:13     G  FIXED BINARY(31)  at -4
-6:36     H  FIXED BINARY(31)  at -8
-6:56     K  CHARACTER(4)  at -16
-7:13     J  FIXED BINARY(31)  at -12
-7:30     C  CHARACTER(5)  at -21
-7:41     B  CHARACTER(1)  at -22
+6:13     G  FIXED BINARY(31)  at -44
+6:36     H  FIXED BINARY(31)  at -48
+6:56     K  CHARACTER(4)  at -56
+7:13     J  FIXED BINARY(31)  at -52
+7:30     C  CHARACTER(5)  at -61
+7:41     B  CHARACTER(1)  at -62
 9:1      L  label
 2:13     X  parameter  implicit
 15:9     MOD  built-in  contextual
@@ -39,7 +39,6 @@
 3:15 NOTIMPL the FLOAT attribute is not implemented yet
 3:30 NOTIMPL the DECIMAL attribute is not implemented yet
 3:53 NOTIMPL the VARYING attribute is not implemented yet
-3:62 NOTIMPL an array is not implemented yet
 5:31 NOTIMPL a scale factor is not implemented yet
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
 5:58 NOTIMPL a CHARACTER length that isn't a constant is not implemented yet

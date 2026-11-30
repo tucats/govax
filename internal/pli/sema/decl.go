@@ -181,20 +181,35 @@ func (a *analyzer) settle(sym *Symbol) {
 		return
 	}
 
-	if set.Dims != nil && !set.Broken {
-		a.notImpl(sym.Pos, "an array")
+	// An array whose bounds the program computes is Phase 125's: its
+	// frame is sized at entry. A BASED, CONTROLLED, or DEFINED one is
+	// NOTIMPL for its storage class, by attributes.
+	if set.RunTimeBounds && !set.Broken {
+		a.boundsLocal(sym)
+
+		if !set.Broken && set.Storage == AutomaticStorage {
+			a.notImpl(sym.Pos, "an array with bounds that aren't constants")
+		}
 
 		sym.broken = true
 	}
 
 	a.attributes(sym, set)
 
+	if set.Bounds != nil && !sym.broken {
+		a.layoutArray(sym, set)
+	}
+
 	if sym.Class == Variable && sym.Block.Kind == FileBlock && !sym.broken {
 		a.outsideVariable(sym, set)
 	}
 
 	if initial := set.word(fieldInitial); initial != nil && !sym.broken {
-		a.initials = append(a.initials, pendingInitial{sym, initial})
+		if sym.Array != nil {
+			a.notImpl(initial.Pos, "INITIAL of an array")
+		} else {
+			a.initials = append(a.initials, pendingInitial{sym, initial})
+		}
 	}
 }
 
@@ -370,9 +385,10 @@ func (a *analyzer) initial(sym *Symbol, attr *ast.Attr) {
 
 // layout places the block's variables in its frame, below FP: longwords
 // first, then words, then bytes and character strings, each kind in the
-// order declared, so that every binary variable is on its own boundary
-// with no padding between them (A.2). The frame's size is a whole number
-// of longwords, so SP stays longword aligned.
+// order declared (an array by its elements' kind), so that every binary
+// variable is on its own boundary with no padding between them (A.2). The
+// frame's size is a whole number of longwords, so SP stays longword
+// aligned.
 func (a *analyzer) layout(block *Block) {
 	var vars []*Symbol
 
@@ -388,8 +404,9 @@ func (a *analyzer) layout(block *Block) {
 
 	size := 0
 
+	// An array is aligned as its elements are, and takes them all.
 	for _, sym := range vars {
-		size += sym.Type.Size()
+		size += sym.Size()
 		sym.Offset = -size
 	}
 

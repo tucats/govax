@@ -146,6 +146,21 @@ var messages = map[string]kind{
 	"EXTDISAGREE": {Error, "the EXTERNAL name %s is %s at line %d, and must be the same here, not %s (9.4)"},
 	"EXTINITIAL":  {Error, "the EXTERNAL name %s must have the same INITIAL values as at line %d (9.4)"},
 
+	// Arrays (sema's arrays.go, PHASE-121's A.6, the 1983 manual's 10.1):
+	// a declaration's bounds, its subscripts, and assigning a whole array.
+	"TOOMANYDIMS": {Error, "%s has %d dimensions, and an array has at most 8 (10.1.1)"},
+	"STARBOUNDS":  {Error, "%s can't have the bound *: only a parameter or a descriptor can (10.1.1)"},
+	"STARALL":     {Error, "every bound of %s must be * if one is (10.1.1)"},
+	"BADBOUND":    {Error, "a bound of %s must be an integer"},
+	"BOUNDORDER":  {Error, "dimension %d of %s has the lower bound %d, greater than its upper bound, %d (10.1.1)"},
+	"BOUNDCONST":  {Error, "the bounds of %s must be %s, since it is %s (10.1.1)"},
+	"BOUNDLOCAL":  {Error, "a bound of %s uses %s, which is declared in the same block (10.1.1)"},
+	"ARRAYBIG":    {Error, "%s would take %s bytes, more than any variable can"},
+	"SUBSCRIPTS":  {Error, "%s has %d dimension(s), but is given %d subscript(s) (10.1.2)"},
+	"SUBRANGE":    {Error, "the subscript %s is outside dimension %d of %s, whose bounds are %d:%d"},
+	"ARRAYSCALAR": {Error, "%s is an array, and stands here only with subscripts"},
+	"ARRAYASSIGN": {Error, "the array %s can be assigned only to an array with the same type and bounds (10.1.4)"},
+
 	// The constants' messages. NOBINCONST is a form another PL/I has:
 	// "There is no representation in VAX-11 PL/I for a fixed-point binary
 	// constant" (8.2.1). CONSTRANGE and CONSTOVERFLOW are FIXEDOVERFLOW

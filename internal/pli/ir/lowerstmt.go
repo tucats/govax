@@ -4,59 +4,61 @@ import (
 	"github.com/tucats/govax/internal/pli/sema"
 )
 
-// store assigns a value to a variable: a character value moved, padded or
-// cut to the variable's length (12.1); a FIXED BINARY one converted to the
-// variable's width.
-func (l *lowerer) store(sym *sema.Symbol, e sema.Expr) {
-	to := l.varMem(sym)
+// store assigns a value to a variable or an element: a character value
+// moved, padded or cut to the target's length (12.1); a FIXED BINARY one
+// converted to the target's width.
+func (l *lowerer) store(target sema.Expr, e sema.Expr) {
+	to := l.placeOf(target)
+	t := target.Type()
 
-	if sym.Type.Kind == sema.Character {
-		l.add(&Move{To: Text{At: to, Length: sym.Type.Length}, From: l.textOf(e)})
+	if t.Kind == sema.Character {
+		l.add(&Move{To: Text{At: to, Length: t.Length}, From: l.textOf(e)})
 
 		return
 	}
 
-	l.add(&Assign{To: to, Value: l.valueAt(e, WidthOf(sym.Type))})
+	l.add(&Assign{To: to, Value: l.valueAt(e, WidthOf(t))})
 }
 
-// assign lowers an assignment. With several targets (A, B = value;) the
-// value is computed once (12.1), into a temporary, and each target is
-// given it with its own conversion. A constant or a variable needs no
-// temporary: assigning a variable to itself changes nothing, so storing
-// it in one target can't change what the next one gets, and such a store
-// is left out.
+// assign lowers an assignment. A whole array as the value is copied into
+// each target, an array of its type and bounds (10.1.4). Otherwise one
+// target that isn't a whole array is given the value directly; with
+// several targets, or a whole array given a scalar, the value is computed
+// once (12.1, holdValue) and each target, or each element, given it with
+// its own conversion. Assigning a scalar variable to itself changes
+// nothing, so storing it in one target can't change what the next one
+// gets, and such a store is left out.
 func (l *lowerer) assign(s *sema.Assign) {
-	switch value := s.Value.(type) {
-	case *sema.Const:
-		for _, sym := range s.Targets {
-			l.store(sym, value)
-		}
-
-		return
-	case *sema.Ref:
-		for _, sym := range s.Targets {
-			if sym != value.Sym {
-				l.store(sym, value)
-			}
+	if v, ok := s.Value.(*sema.Ref); ok && v.Sym.Array != nil {
+		for _, t := range s.Targets {
+			l.copyArray(t.(*sema.Ref).Sym, v.Sym)
 		}
 
 		return
 	}
 
 	if len(s.Targets) == 1 {
-		l.store(s.Targets[0], s.Value)
+		if r, ok := s.Targets[0].(*sema.Ref); !ok || r.Sym.Array == nil {
+			l.store(s.Targets[0], s.Value)
 
-		return
+			return
+		}
 	}
 
-	// Several targets of a computed value: FIXED BINARY, since the
-	// subset's only character values are constants and variables.
-	temp := l.temporary(Temporary, 4, "a value for a statement")
-	l.add(&Assign{To: Mem{Slot: temp}, Value: l.long(s.Value)})
+	h := l.holdValue(s.Value)
+	value, _ := s.Value.(*sema.Ref)
 
-	for _, sym := range s.Targets {
-		value := narrowed(&Load{From: Mem{Slot: temp}, W: Long}, WidthOf(sym.Type))
-		l.add(&Assign{To: l.varMem(sym), Value: value})
+	for _, t := range s.Targets {
+		r, isRef := t.(*sema.Ref)
+
+		switch {
+		case isRef && r.Sym.Array != nil:
+			l.fillArray(r.Sym, h)
+		case isRef && value != nil && r.Sym == value.Sym:
+			// A scalar given itself.
+		default:
+			l.storeHeld(l.placeOf(t), t.Type(), h)
+		}
 	}
 }
 
@@ -267,7 +269,16 @@ func (l *lowerer) put(s *sema.Put) {
 	for _, item := range s.Items {
 		held := len(l.taken)
 
-		l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: l.item(item)}}})
+		if r, ok := item.(*sema.Ref); ok && r.Sym.Array != nil {
+			// A whole array, an element at a time (10.1.5).
+			l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.Name, func(index Value) {
+				at := l.itemAt(r.Sym.Type, l.nthElement(r.Sym, index))
+				l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: at}}})
+			})
+		} else {
+			l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: l.item(item)}}})
+		}
+
 		l.giveBack(held)
 	}
 
@@ -295,7 +306,7 @@ func (l *lowerer) item(e sema.Expr) Mem {
 			return Mem{Datum: l.descriptor(d)}
 		}
 
-		return l.framed(d, l.varMem(e.(*sema.Ref).Sym))
+		return l.itemAt(t, l.placeOf(e))
 	case sema.FixedDecimal:
 		c := e.(*sema.Const)
 		d := Descriptor{Class: ClassSD, Dtype: DtypeP, Length: t.Precision, Digits: t.Precision}
@@ -311,17 +322,26 @@ func (l *lowerer) item(e sema.Expr) Mem {
 		d.Points = l.longDatum(constValue(e))
 
 		return Mem{Datum: l.descriptor(d)}
-	case *sema.Ref:
-		w := WidthOf(e.Sym.Type)
-		d.Dtype, d.Length = DtypeOf(w), int(w)
-
-		return l.framed(d, l.varMem(e.Sym))
+	case *sema.Ref, *sema.Elem:
+		return l.itemAt(t, l.placeOf(e))
 	}
 
 	temp := l.temporary(Temporary, 4, "a value for a statement")
 	l.add(&Assign{To: Mem{Slot: temp}, Value: l.long(e)})
 
 	return l.framed(d, Mem{Slot: temp})
+}
+
+// itemAt is the descriptor of a variable or element of type t at a place:
+// class S for CHARACTER, class SD of its width for FIXED BINARY.
+func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
+	if t.Kind == sema.Character {
+		return l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, at)
+	}
+
+	w := WidthOf(t)
+
+	return l.framed(Descriptor{Class: ClassSD, Dtype: DtypeOf(w), Length: int(w), Digits: t.Precision}, at)
 }
 
 // framed is a descriptor in the frame for a value in the frame: the

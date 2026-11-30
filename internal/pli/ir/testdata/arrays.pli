@@ -1,0 +1,22 @@
+/* Arrays: elements by constant and computed subscripts, whole arrays. */
+ARRAYS: PROC OPTIONS(MAIN);
+    DECLARE A(10) FIXED BIN(15), B(2:4, 0:9) FIXED BIN(15), C(-5:5) CHAR(3);
+    DECLARE (G, H)(3) CHAR(2), (I, J) FIXED BIN(31), K FIXED BIN(15);
+
+    A(1) = 5;
+    A(I) = A(I + 1) * 2;
+    B(I, J) = B(2, 9) + B(I, 0);
+    C(-5) = 'ABC';
+    C(K) = C(I);
+    IF A(I) > A(J) THEN A(J) = 0;
+    IF C(1) = 'XYZ' THEN C(K) = 'X';
+    A(A(I)) = 1;
+    PUT LIST(A(3), B(I, J), C(0));
+
+    A = 0;
+    A = A(I);
+    G = 'Q';
+    G = H;
+    A, I = 7;
+    PUT LIST(A, G);
+END ARRAYS;

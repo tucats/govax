@@ -75,13 +75,18 @@ func lowerBlock(b *sema.Block) *Routine {
 			continue
 		}
 
+		note := sym.Type.String()
+		if sym.Array != nil {
+			note = sym.Array.String() + " " + note
+		}
+
 		slot := &Slot{
 			Name:   sym.Name,
 			Kind:   Variable,
 			Offset: sym.Offset,
-			Size:   sym.Type.Size(),
+			Size:   sym.Size(),
 			Sym:    sym,
-			Note:   sym.Type.String(),
+			Note:   note,
 		}
 
 		l.r.Slots = append(l.r.Slots, slot)
@@ -95,7 +100,7 @@ func lowerBlock(b *sema.Block) *Routine {
 	// activation", in the order the variables were declared.
 	for _, sym := range b.Symbols {
 		if sym.Class == sema.Variable && sym.Initial != nil {
-			l.store(sym, sym.Initial)
+			l.store(&sema.Ref{Sym: sym, Pos: sym.Pos}, sym.Initial)
 		}
 	}
 

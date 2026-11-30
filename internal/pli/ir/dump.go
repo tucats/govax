@@ -161,7 +161,11 @@ func mem(m Mem) string {
 	}
 
 	if m.Offset != 0 {
-		name += fmt.Sprintf("+%d", m.Offset)
+		name += fmt.Sprintf("%+d", m.Offset)
+	}
+
+	if m.Index != nil {
+		name += fmt.Sprintf("[%s*%d]", value(m.Index), m.Scale)
 	}
 
 	return name

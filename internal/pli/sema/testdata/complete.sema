@@ -57,7 +57,7 @@
 27:13    E3  entry  external  [ENTRY RETURNS(AREA (broken)) (broken)]
 30:13    X1  (broken)  external  [FIXED BINARY(15,0) STATIC EXTERNAL]
 30:40    X2  (broken)  external  [CHARACTER(10) STATIC EXTERNAL INITIAL('A')]
-31:13    X3  (broken)  external  [(10) FIXED BINARY(31,0) STATIC EXTERNAL]
+31:13    X3  (broken)  external  [(1:10) FIXED BINARY(31,0) STATIC EXTERNAL]
 31:36    X4  (broken)  external  [FIXED BINARY(15,0) STATIC EXTERNAL GLOBALDEF]
 36:1     INNER  entry
 33:5     U = 'ABCDEFGHIJ':CHAR(10)
@@ -136,14 +136,12 @@
 27:30 ATTRNOTHERE the returns descriptor can't be AREA
 30:30 NOTIMPL the EXTERNAL attribute is not implemented yet
 30:52 NOTIMPL the EXTERNAL attribute is not implemented yet
-31:13 NOTIMPL an array is not implemented yet
 31:26 NOTIMPL the EXTERNAL attribute is not implemented yet
 31:39 NOTIMPL the GLOBALDEF attribute is not implemented yet
 37:38 ATTRNOTHERE the parameter P2 can't be STATIC
 37:54 EXTENTCONST the length of the parameter P3 must be a constant or *, since it is a parameter
 38:34 NOTIMPL the EXTERNAL attribute is not implemented yet
 38:56 NOTIMPL the EXTERNAL attribute is not implemented yet
-39:17 NOTIMPL an array is not implemented yet
 39:43 NOTIMPL the EXTERNAL attribute is not implemented yet
 39:68 NOTIMPL the EXTERNAL attribute is not implemented yet
 38:17 EXTDISAGREE the EXTERNAL name X1 is FIXED BINARY(15,0) at line 30, and must be the same here, not FIXED BINARY(31,0) (9.4)

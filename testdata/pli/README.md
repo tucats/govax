@@ -38,4 +38,5 @@ Every program stays as later phases add theirs.
 | `stops.pli` | STOP inside nested loops, its open line written as the image ends (Phase 120) |
 | `early.pli` | RETURN from the main procedure in a loop, the line PUT LIST built written at image exit (Phase 120) |
 | `layout.pli` | LIST layout at its edges: items ending on and before a tab stop, items that just fit in 80 columns and don't, items longer than a line split, `PUT LIST(...) SKIP`, blank lines from SKIP and SKIP(3) (Phase 120) |
+| `arrays.pli` | Arrays: lower bounds, two dimensions, elements by constant, computed, and subscripted subscripts, row-major PUT LIST of whole arrays, a whole array given a scalar, one of its own elements, and another array, a copy past MOVC3's 65,535 bytes (Phase 121) |
 | `overflow.pli` | FIXEDOVERFLOW before Phase 127's conditions: a store too big for a word traps, VMS's catch-all reports it, and the line already begun is written after it by the exit handler (Phase 120) |

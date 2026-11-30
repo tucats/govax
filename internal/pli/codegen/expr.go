@@ -57,7 +57,15 @@ func immediate(v int64) string {
 func need(v ir.Value) int {
 	switch v := v.(type) {
 	case *ir.Addr:
-		return 1
+		return max(need(v.Of.Index), 1)
+	case *ir.Load:
+		// An element's index is in a register while the instruction that
+		// reads the element runs: A(FP)[R0].
+		if v.From.Index != nil {
+			return max(need(v.From.Index), 1)
+		}
+
+		return 0
 	case *ir.Convert:
 		return max(need(v.From), 1)
 	case *ir.Op:
@@ -83,28 +91,58 @@ func need(v ir.Value) int {
 // matter. Only a deeply nested expression needs this: one needing seven
 // registers has at least 64 leaves.
 func (g *routineGen) fit(v ir.Value) ir.Value {
+	return g.fitIn(v, numRegisters)
+}
+
+// fitIn is fit with only n registers to use: one fewer while an indexed
+// target's index is held (routine.go's statement).
+func (g *routineGen) fitIn(v ir.Value, n int) ir.Value {
 	switch v := v.(type) {
+	case *ir.Load:
+		return &ir.Load{From: g.fitMem(v.From, n), W: v.W}
+
+	case *ir.Addr:
+		return &ir.Addr{Of: g.fitMem(v.Of, n)}
+
 	case *ir.Convert:
-		return &ir.Convert{To: v.To, From: g.fit(v.From)}
+		return &ir.Convert{To: v.To, From: g.fitIn(v.From, n)}
 
 	case *ir.Op:
-		n := &ir.Op{Kind: v.Kind, Left: g.fit(v.Left)}
-		if v.Right != nil {
-			n.Right = g.fit(v.Right)
-		}
-
-		for need(n) > numRegisters {
-			if n.Right == nil || need(n.Left) >= need(n.Right) {
-				n.Left = g.spill(n.Left)
-			} else {
-				n.Right = g.spill(n.Right)
-			}
-		}
-
-		return n
+		return g.fitOp(v, n)
 	}
 
 	return v
+}
+
+// fitMem is a place with its index fitted into n registers.
+func (g *routineGen) fitMem(m ir.Mem, n int) ir.Mem {
+	if m.Index != nil {
+		m.Index = g.fitIn(m.Index, n)
+		for need(m.Index) > n {
+			m.Index = g.spill(m.Index)
+		}
+	}
+
+	return m
+}
+
+// fitOp fits an operation into n registers, spilling its harder operand
+// until it fits.
+func (g *routineGen) fitOp(v *ir.Op, limit int) ir.Value {
+	n := &ir.Op{Kind: v.Kind, Left: g.fitIn(v.Left, limit)}
+	if v.Right != nil {
+		n.Right = g.fitIn(v.Right, limit)
+	}
+
+	for need(n) > limit {
+		if n.Right == nil || need(n.Left) >= need(n.Right) {
+			n.Left = g.spill(n.Left)
+		} else {
+			n.Right = g.spill(n.Right)
+		}
+	}
+
+	return n
 }
 
 // spill computes v, a longword, into a spill slot and returns the load of
@@ -166,14 +204,94 @@ func (g *routineGen) free(ops ...operand) {
 	}
 }
 
-// mem is the operand for a place: a frame slot's symbol from FP
-// (SQUARES.I(FP), SQUARES.$D1+4(FP)) or a datum's (SQUARES.$K1).
+// mem is the operand for a place without an index: a frame slot's symbol
+// from FP (SQUARES.I(FP), SQUARES.$D1+4(FP)) or a datum's (SQUARES.$K1).
 func (g *routineGen) mem(m ir.Mem) string {
+	if m.Index != nil {
+		panic("codegen: an indexed place where none can be")
+	}
+
 	if m.Slot != nil {
 		return withOffset(g.slotSymbol(m.Slot), m.Offset) + "(FP)"
 	}
 
 	return withOffset(g.names.Symbol(m.Datum.Name), m.Offset)
+}
+
+// place is the operand for a place an instruction reads or writes size
+// bytes at: mem's, or for an element with an index, the index computed
+// into a register and the VAX's indexed mode, which adds the register
+// times the operand's size (1 for an address or a character string's
+// byte, MOVAB, MOVC3): SQUARES.A-40(FP)[R0]. An index of another scale is
+// multiplied to bytes first; then a byte operand is indexed by it, and any
+// other reached through the element's address, MOVAB ...[R0],R0 and (R0).
+// The register is held until the operand is freed.
+func (g *routineGen) place(m ir.Mem, size int) operand {
+	if m.Index == nil {
+		return operand{text: g.mem(m), reg: -1}
+	}
+
+	base := m
+	base.Index = nil
+
+	idx := g.compute(m.Index, "")
+	r := idx.text
+
+	if m.Scale == size {
+		return operand{text: g.mem(base) + "[" + r + "]", reg: idx.reg}
+	}
+
+	if m.Scale != 1 {
+		g.emit("MULL2", "", immediate(int64(m.Scale)), r)
+	}
+
+	if size == 1 {
+		return operand{text: g.mem(base) + "[" + r + "]", reg: idx.reg}
+	}
+
+	g.emit("MOVAB", "", g.mem(base)+"["+r+"]", r)
+
+	return operand{text: "(" + r + ")", reg: idx.reg}
+}
+
+// addressSuffix is the letter of the MOVA or PUSHA instruction that takes
+// a place's address, and the size its index is scaled by: an element of 2,
+// 4, or 8 bytes by MOVAW, MOVAL, or MOVAQ, whose indexed mode multiplies
+// the index itself; anything else by MOVAB, the index made bytes first.
+func addressSuffix(m ir.Mem) (string, int) {
+	if m.Index != nil {
+		switch m.Scale {
+		case 2:
+			return "W", 2
+		case 4:
+			return "L", 4
+		case 8:
+			return "Q", 8
+		}
+	}
+
+	return "B", 1
+}
+
+// addressOf is the operand of the instruction that takes a place's
+// address, and that instruction's letter: MOVAW ...[R0] for a word
+// element.
+func (g *routineGen) addressOf(m ir.Mem) (operand, string) {
+	letter, size := addressSuffix(m)
+
+	return g.place(m, size), letter
+}
+
+// address computes a place's address into a register, for code that
+// reaches several parts of it: n(R0).
+func (g *routineGen) address(m ir.Mem) operand {
+	p, letter := g.addressOf(m)
+	g.free(p)
+
+	r := g.alloc()
+	g.emit("MOVA"+letter, "", p.text, register(r))
+
+	return operand{text: register(r), reg: r}
 }
 
 // withOffset is sym+offset as MACRO writes it: SQUARES.A, SQUARES.A+4.
@@ -195,7 +313,7 @@ func (g *routineGen) operand(v ir.Value) operand {
 	case *ir.Const:
 		return operand{text: immediate(v.Value), reg: -1}
 	case *ir.Load:
-		return operand{text: g.mem(v.From), reg: -1}
+		return g.place(v.From, int(v.W))
 	}
 
 	return g.compute(v, "")
@@ -251,14 +369,18 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 		return t
 
 	case *ir.Load:
+		from := g.place(v.From, int(v.W))
+		g.free(from)
 		t := target()
-		g.emit("MOV"+suffix(v.W), "", g.mem(v.From), t.text)
+		g.emit("MOV"+suffix(v.W), "", from.text, t.text)
 
 		return t
 
 	case *ir.Addr:
+		of, letter := g.addressOf(v.Of)
+		g.free(of)
 		t := target()
-		g.emit("MOVAB", "", g.mem(v.Of), t.text)
+		g.emit("MOVA"+letter, "", of.text, t.text)
 
 		return t
 

@@ -61,12 +61,27 @@
 // VMS's catch-all until Phase 127 gives PL/I its conditions. The entry
 // mask's IV bit makes integer overflow trap, and DV decimal overflow.
 //
+// # Array elements
+//
+// An element whose subscripts aren't all constants is a place with an
+// index (place): the index, counted in elements, is computed into a
+// register, and the operand is indexed mode, which adds the register times
+// the operand's size: MOVW #5,ARRAYS.A-2(FP)[R0] for a FIXED BINARY(15)
+// element, the displacement the array's virtual origin. An element of
+// another size than the operand's (a CHARACTER(3) element read by MOVC3,
+// whose operand is a byte) has its index made bytes first, MULL2 #3,R0;
+// its address is MOVAB, or MOVAW, MOVAL, or MOVAQ for an element of 2, 4,
+// or 8 bytes, which scale the index themselves. The index's register is
+// held while the instruction runs, so an indexed Load counts as needing a
+// register, and a value stored into an element has one fewer to use.
+//
 // # Strings and calls
 //
 // A string moved whole and no longer than 16 bytes, such as a descriptor's
 // prototype copied into the frame, goes by MOVQ, MOVL, MOVW, and MOVB,
-// which change no register; a longer one is MOVC3, and one of another
-// length MOVC5, which fills with blanks or cuts. Comparisons are CMPC3 or
+// which change no register; a longer one is MOVC3 (in pieces of 65,535
+// bytes, its length being a word, for a whole array's copy), and one of
+// another length MOVC5, which fills with blanks or cuts. Comparisons are CMPC3 or
 // CMPC5 with a blank fill, then an unsigned branch, since characters
 // compare as unsigned bytes. The character instructions change R0 to R5
 // (or R0 to R3), and the entry mask saves those from R2 up, as the calling

@@ -308,30 +308,42 @@ func (a *analyzer) action(s ast.Stmt) Stmt {
 	return &Null{StmtBase: StmtBase{Pos: s.Base().Pos}}
 }
 
-// assign analyzes an assignment: each target a variable, and the value one
-// that converts to each target's type in the subset (A.3.4).
+// assign analyzes an assignment: each target a variable, an element, or
+// a whole array, and the value one that converts to each target's type in
+// the subset (A.3.4). A whole array's value is every element's (10.1.4);
+// an array as the value goes only to arrays of its type and bounds.
 func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
-	value := a.expr(s.Value)
+	value := a.aggregate(s.Value)
 	stmt := &Assign{StmtBase: base, Value: value}
 	ok := value.Type().Kind != Invalid
 
 	for _, t := range s.Targets {
-		sym := a.target(t)
-		if sym == nil {
+		target := a.target(t)
+		if target == nil {
 			ok = false
 
 			continue
 		}
 
-		if converted, fits := a.convertTo(value, sym.Type, t.Position()); fits {
+		stmt.Targets = append(stmt.Targets, target)
+
+		if isWhole(value) {
+			if ok && (!isWhole(target) || !sameArray(target.(*Ref).Sym, value.(*Ref).Sym)) {
+				a.report("ARRAYASSIGN", value.Position(), value.(*Ref).Sym.Name)
+
+				ok = false
+			}
+
+			continue
+		}
+
+		if converted, fits := a.convertTo(value, target.Type(), t.Position()); fits {
 			if len(s.Targets) == 1 {
 				stmt.Value = converted
 			}
 		} else {
 			ok = false
 		}
-
-		stmt.Targets = append(stmt.Targets, sym)
 	}
 
 	// With several targets the value stays as it is, and is converted to
@@ -348,30 +360,36 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 	return stmt
 }
 
-// target is an assignment's target: a variable's symbol, or nil if it
-// isn't one (reported).
-func (a *analyzer) target(e ast.Expr) *Symbol {
-	name, ok := e.(*ast.Name)
-	if !ok {
-		a.expr(e) // reports the form
+// target is an assignment's target: a Ref to a variable (perhaps a whole
+// array) or an Elem; nil if it is neither (reported).
+func (a *analyzer) target(e ast.Expr) Expr {
+	switch e := e.(type) {
+	case *ast.Name:
+		sym := a.lookup(e)
+
+		switch {
+		case sym == nil:
+			return nil
+		case sym.broken:
+			return nil
+		case sym.Class != Variable:
+			a.report("NOTVARIABLE", e.Pos, e.Name, sym.describe())
+
+			return nil
+		}
+
+		return &Ref{Sym: sym, Pos: e.Pos}
+	case *ast.Apply:
+		if elem, ok := a.apply(e).(*Elem); ok {
+			return elem
+		}
 
 		return nil
 	}
 
-	sym := a.lookup(name)
+	a.expr(e) // reports the form
 
-	switch {
-	case sym == nil:
-		return nil
-	case sym.broken:
-		return nil
-	case sym.Class != Variable:
-		a.report("NOTVARIABLE", name.Pos, name.Name, sym.describe())
-
-		return nil
-	}
-
-	return sym
+	return nil
 }
 
 // convertTo checks that value can be assigned to a target of type to in
@@ -526,13 +544,26 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 		}
 	}
 
-	stmt.Var = a.target(s.Var)
-	if stmt.Var == nil {
+	switch v := a.target(s.Var).(type) {
+	case nil:
 		ok = false
-	} else if stmt.Var.Type.Kind != FixedBinary {
-		a.notImpl(s.Var.Position(), "a "+stmt.Var.Type.String()+" control variable")
+	case *Elem:
+		a.notImpl(v.Pos, "an array element as a DO's control variable")
 
 		ok = false
+	case *Ref:
+		switch {
+		case v.Sym.Array != nil:
+			a.report("ARRAYSCALAR", v.Pos, v.Sym.Name)
+
+			ok = false
+		case v.Sym.Type.Kind != FixedBinary:
+			a.notImpl(v.Pos, "a "+v.Sym.Type.String()+" control variable")
+
+			ok = false
+		default:
+			stmt.Var = v.Sym
+		}
 	}
 
 	stmt.ByBeforeTo = spec.ByBeforeTo
@@ -644,9 +675,10 @@ func (a *analyzer) skipCount(e ast.Expr) (int, bool) {
 	return int(c.Value.Int64()), true
 }
 
-// listItem analyzes one item of a LIST: a FIXED or CHARACTER expression.
-// A decimal constant stays decimal: it is written as FIXED DECIMAL, in
-// fewer columns than its binary conversion would take (A.5.2).
+// listItem analyzes one item of a LIST: a FIXED or CHARACTER expression,
+// or a whole array of them, written an element at a time in row-major
+// order (10.1.5). A decimal constant stays decimal: it is written as FIXED
+// DECIMAL, in fewer columns than its binary conversion would take (A.5.2).
 func (a *analyzer) listItem(e ast.Expr) Expr {
 	if _, ok := e.(*ast.DataDo); ok {
 		a.notImpl(e.Position(), "a repetitive item, (... DO ...), in a PUT")
@@ -654,7 +686,7 @@ func (a *analyzer) listItem(e ast.Expr) Expr {
 		return nil
 	}
 
-	value := a.expr(e)
+	value := a.aggregate(e)
 
 	switch t := value.Type(); t.Kind {
 	case Invalid:

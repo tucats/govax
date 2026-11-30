@@ -63,6 +63,17 @@
 // fit: A.1.1's FIXEDOVERFLOW). That is exactly right because every derived
 // precision is at most 31 (A.3.6).
 //
+// A place (Mem) is a slot or datum and an offset; an array element whose
+// subscripts aren't all constants has an Index too, a longword counting
+// elements from the array's virtual origin, and a Scale, the element's
+// size (lowerarray.go's elemMem). A(I, 3) of A(2:4, 0:9) FIXED BINARY(15)
+// is A's slot at -40 + 6 bytes, indexed by I*10 elements of 2 bytes: the
+// constant subscript's share folded into the offset, the other's left to
+// the code generator, which can use the VAX's indexed mode for it. A whole
+// array assigned or written is a loop over its elements, in storage order
+// (eachElement, a Control slot counting them), or, from another array of
+// its type and bounds, one Move of its storage.
+//
 // Conditions are trees too: a longword comparison (Cmp), a character one
 // (TextCmp, the shorter string padded with blanks, 12.2.2), and And, Or,
 // and Not of them.

@@ -1,0 +1,232 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for ARRAYS, the main procedure: a frame of 164 bytes below FP
+;   A    (1:10) FIXED BINARY(15)                -28(FP)   ARRAYS.A
+;   B    (2:4, 0:9) FIXED BINARY(15)            -88(FP)   ARRAYS.B
+;   C    (-5:5) CHARACTER(3)                    -123(FP)  ARRAYS.C
+;   G    (1:3) CHARACTER(2)                     -129(FP)  ARRAYS.G
+;   H    (1:3) CHARACTER(2)                     -135(FP)  ARRAYS.H
+;   I    FIXED BINARY(31)                       -4(FP)    ARRAYS.I
+;   J    FIXED BINARY(31)                       -8(FP)    ARRAYS.J
+;   K    FIXED BINARY(15)                       -90(FP)   ARRAYS.K
+;   $D1  a LIST item's descriptor               -148(FP)  ARRAYS.$D1
+;   $D2  a LIST item's descriptor               -156(FP)  ARRAYS.$D2
+;   $E1  an element's number, in a whole array  -160(FP)  ARRAYS.$E1
+;   $T1  a value for a statement                -164(FP)  ARRAYS.$T1
+;
+ARRAYS.A = -28				; A, (1:10) FIXED BINARY(15)
+ARRAYS.B = -88				; B, (2:4, 0:9) FIXED BINARY(15)
+ARRAYS.C = -123				; C, (-5:5) CHARACTER(3)
+ARRAYS.G = -129				; G, (1:3) CHARACTER(2)
+ARRAYS.H = -135				; H, (1:3) CHARACTER(2)
+ARRAYS.I = -4				; I, FIXED BINARY(31)
+ARRAYS.J = -8				; J, FIXED BINARY(31)
+ARRAYS.K = -90				; K, FIXED BINARY(15)
+ARRAYS.$D1 = -148			; $D1, a LIST item's descriptor
+ARRAYS.$D2 = -156			; $D2, a LIST item's descriptor
+ARRAYS.$E1 = -160			; $E1, an element's number, in a whole array
+ARRAYS.$T1 = -164			; $T1, a value for a statement
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+ARRAYS.$K4:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+ARRAYS.$K5:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,15,0,0		; scale, digits
+ARRAYS.$K6:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+ARRAYS.$K8:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+ARRAYS.$K1:				; 'ABC'
+	.ASCII	/ABC/
+ARRAYS.$K2:				; 'XYZ'
+	.ASCII	/XYZ/
+ARRAYS.$K3:				; 'X  '
+	.ASCII	/X  /
+ARRAYS.$K7:				; 'Q '
+	.ASCII	/Q /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Arrays: elements by constant and computed subscripts, whole arrays. */
+;    2  ARRAYS: PROC OPTIONS(MAIN);
+	.ENTRY	ARRAYS,^M<IV,DV,R2,R3>
+	SUBL2	#164,SP			; the frame
+;    3      DECLARE A(10) FIXED BIN(15), B(2:4, 0:9) FIXED BIN(15), C(-5:5) CHAR(3);
+;    4      DECLARE (G, H)(3) CHAR(2), (I, J) FIXED BIN(31), K FIXED BIN(15);
+;    5
+;    6      A(1) = 5;
+	MOVW	#5,ARRAYS.A(FP)
+;    7      A(I) = A(I + 1) * 2;
+	MOVL	ARRAYS.I(FP),R0
+	ADDL3	ARRAYS.I(FP),#1,R1
+	CVTWL	ARRAYS.A-2(FP)[R1],R1
+	MULL2	#2,R1
+	CVTLW	R1,ARRAYS.A-2(FP)[R0]
+;    8      B(I, J) = B(2, 9) + B(I, 0);
+	MULL3	ARRAYS.I(FP),#10,R0
+	ADDL2	ARRAYS.J(FP),R0
+	CVTWL	ARRAYS.B+18(FP),R1
+	MULL3	ARRAYS.I(FP),#10,R2
+	CVTWL	ARRAYS.B-40(FP)[R2],R2
+	ADDL2	R2,R1
+	CVTLW	R1,ARRAYS.B-40(FP)[R0]
+;    9      C(-5) = 'ABC';
+	MOVW	ARRAYS.$K1,ARRAYS.C(FP)
+	MOVB	ARRAYS.$K1+2,ARRAYS.C+2(FP)
+;   10      C(K) = C(I);
+	MOVL	ARRAYS.I(FP),R0
+	MULL2	#3,R0
+	MOVAB	ARRAYS.C+15(FP)[R0],R0
+	CVTWL	ARRAYS.K(FP),R1
+	MULL2	#3,R1
+	MOVAB	ARRAYS.C+15(FP)[R1],R1
+	MOVW	(R0),(R1)
+	MOVB	2(R0),2(R1)
+;   11      IF A(I) > A(J) THEN A(J) = 0;
+	MOVL	ARRAYS.I(FP),R0
+	CVTWL	ARRAYS.A-2(FP)[R0],R0
+	MOVL	ARRAYS.J(FP),R1
+	CVTWL	ARRAYS.A-2(FP)[R1],R1
+	CMPL	R0,R1
+	BGTR	ARRAYS.$15
+	BRW	ARRAYS.$1
+ARRAYS.$15:
+	MOVL	ARRAYS.J(FP),R0
+	CLRW	ARRAYS.A-2(FP)[R0]
+ARRAYS.$1:				; after the IF
+;   12      IF C(1) = 'XYZ' THEN C(K) = 'X';
+	CMPC3	#3,ARRAYS.C+18(FP),ARRAYS.$K2
+	BEQL	ARRAYS.$16
+	BRW	ARRAYS.$2
+ARRAYS.$16:
+	CVTWL	ARRAYS.K(FP),R0
+	MULL2	#3,R0
+	MOVAB	ARRAYS.C+15(FP)[R0],R0
+	MOVW	ARRAYS.$K3,(R0)
+	MOVB	ARRAYS.$K3+2,2(R0)
+ARRAYS.$2:				; after the IF
+;   13      A(A(I)) = 1;
+	MOVL	ARRAYS.I(FP),R0
+	CVTWL	ARRAYS.A-2(FP)[R0],R0
+	MOVW	#1,ARRAYS.A-2(FP)[R0]
+;   14      PUT LIST(A(3), B(I, J), C(0));
+	PUSHAB	ARRAYS.$K4
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	ARRAYS.$K5,ARRAYS.$D1(FP)
+	MOVL	ARRAYS.$K5+8,ARRAYS.$D1+8(FP)
+	MOVAB	ARRAYS.A+4(FP),ARRAYS.$D1+4(FP)
+	PUSHAB	ARRAYS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MOVQ	ARRAYS.$K5,ARRAYS.$D1(FP)
+	MOVL	ARRAYS.$K5+8,ARRAYS.$D1+8(FP)
+	MULL3	ARRAYS.I(FP),#10,R0
+	ADDL2	ARRAYS.J(FP),R0
+	MOVAW	ARRAYS.B-40(FP)[R0],ARRAYS.$D1+4(FP)
+	PUSHAB	ARRAYS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MOVQ	ARRAYS.$K6,ARRAYS.$D2(FP)
+	MOVAB	ARRAYS.C+15(FP),ARRAYS.$D2+4(FP)
+	PUSHAB	ARRAYS.$D2(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   15
+;   16      A = 0;
+	CLRL	ARRAYS.$E1(FP)
+ARRAYS.$4:				; the test for each element of A
+	CMPL	ARRAYS.$E1(FP),#10
+	BLSS	ARRAYS.$17
+	BRW	ARRAYS.$3
+ARRAYS.$17:
+	MOVL	ARRAYS.$E1(FP),R0
+	CLRW	ARRAYS.A(FP)[R0]
+	ADDL2	#1,ARRAYS.$E1(FP)
+	BRW	ARRAYS.$4
+ARRAYS.$3:				; after each element of A
+;   17      A = A(I);
+	MOVL	ARRAYS.I(FP),R0
+	CVTWL	ARRAYS.A-2(FP)[R0],ARRAYS.$T1(FP)
+	CLRL	ARRAYS.$E1(FP)
+ARRAYS.$6:				; the test for each element of A
+	CMPL	ARRAYS.$E1(FP),#10
+	BLSS	ARRAYS.$18
+	BRW	ARRAYS.$5
+ARRAYS.$18:
+	MOVL	ARRAYS.$E1(FP),R0
+	CVTLW	ARRAYS.$T1(FP),ARRAYS.A(FP)[R0]
+	ADDL2	#1,ARRAYS.$E1(FP)
+	BRW	ARRAYS.$6
+ARRAYS.$5:				; after each element of A
+;   18      G = 'Q';
+	CLRL	ARRAYS.$E1(FP)
+ARRAYS.$8:				; the test for each element of G
+	CMPL	ARRAYS.$E1(FP),#3
+	BLSS	ARRAYS.$19
+	BRW	ARRAYS.$7
+ARRAYS.$19:
+	MOVL	ARRAYS.$E1(FP),R0
+	MOVAW	ARRAYS.G(FP)[R0],R0
+	MOVW	ARRAYS.$K7,(R0)
+	ADDL2	#1,ARRAYS.$E1(FP)
+	BRW	ARRAYS.$8
+ARRAYS.$7:				; after each element of G
+;   19      G = H;
+	MOVL	ARRAYS.H(FP),ARRAYS.G(FP)
+	MOVW	ARRAYS.H+4(FP),ARRAYS.G+4(FP)
+;   20      A, I = 7;
+	CLRL	ARRAYS.$E1(FP)
+ARRAYS.$10:				; the test for each element of A
+	CMPL	ARRAYS.$E1(FP),#10
+	BLSS	ARRAYS.$20
+	BRW	ARRAYS.$9
+ARRAYS.$20:
+	MOVL	ARRAYS.$E1(FP),R0
+	MOVW	#7,ARRAYS.A(FP)[R0]
+	ADDL2	#1,ARRAYS.$E1(FP)
+	BRW	ARRAYS.$10
+ARRAYS.$9:				; after each element of A
+	MOVL	#7,ARRAYS.I(FP)
+;   21      PUT LIST(A, G);
+	PUSHAB	ARRAYS.$K4
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	CLRL	ARRAYS.$E1(FP)
+ARRAYS.$12:				; the test for each element of A
+	CMPL	ARRAYS.$E1(FP),#10
+	BLSS	ARRAYS.$21
+	BRW	ARRAYS.$11
+ARRAYS.$21:
+	MOVQ	ARRAYS.$K5,ARRAYS.$D1(FP)
+	MOVL	ARRAYS.$K5+8,ARRAYS.$D1+8(FP)
+	MOVL	ARRAYS.$E1(FP),R0
+	MOVAW	ARRAYS.A(FP)[R0],ARRAYS.$D1+4(FP)
+	PUSHAB	ARRAYS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,ARRAYS.$E1(FP)
+	BRW	ARRAYS.$12
+ARRAYS.$11:				; after each element of A
+	CLRL	ARRAYS.$E1(FP)
+ARRAYS.$14:				; the test for each element of G
+	CMPL	ARRAYS.$E1(FP),#3
+	BLSS	ARRAYS.$22
+	BRW	ARRAYS.$13
+ARRAYS.$22:
+	MOVQ	ARRAYS.$K8,ARRAYS.$D2(FP)
+	MOVL	ARRAYS.$E1(FP),R0
+	MOVAW	ARRAYS.G(FP)[R0],ARRAYS.$D2+4(FP)
+	PUSHAB	ARRAYS.$D2(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,ARRAYS.$E1(FP)
+	BRW	ARRAYS.$14
+ARRAYS.$13:				; after each element of G
+	CALLS	#0,G^PLIG$PUT_END
+;   22  END ARRAYS;
+	MOVL	#1,R0
+	RET
+
+	.END	ARRAYS

@@ -26,11 +26,11 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 	case *ast.Infix:
 		return a.infix(e)
 	case *ast.Apply:
-		if a.constant {
-			a.notImpl(e.Position(), "an INITIAL value that isn't a constant")
-		} else {
-			a.apply(e)
+		if !a.constant {
+			return a.apply(e)
 		}
+
+		a.notImpl(e.Position(), "an INITIAL value that isn't a constant")
 	case *ast.Qualified:
 		a.notImpl(e.Position(), "a structure member reference")
 	case *ast.Locate:
@@ -73,6 +73,12 @@ func (a *analyzer) name(e *ast.Name) Expr {
 		return &broken{pos: e.Pos}
 	case sym.Class != Variable:
 		a.notImpl(e.Pos, "using "+sym.describe()+", "+e.Name+", as a value")
+
+		return &broken{pos: e.Pos}
+	case sym.Array != nil:
+		// A whole array stands only where aggregate reads it: arithmetic
+		// "cannot have arrays as operands" (10.1.4).
+		a.report("ARRAYSCALAR", e.Pos, e.Name)
 
 		return &broken{pos: e.Pos}
 	}

@@ -434,16 +434,16 @@ func (a *analyzer) builtin(name *ast.Name) *Symbol {
 	return sym
 }
 
-// apply judges a reference with arguments, X(...): an array element, a
-// function reference, or a built-in's (13.1.5). None compiles yet: each is
-// reported, as NOTIMPL naming it or as an error. Its arguments aren't
-// looked at.
-func (a *analyzer) apply(e *ast.Apply) {
+// apply types a reference with arguments, X(...): an array element
+// (arrays.go's element), a function reference, or a built-in's (13.1.5).
+// Only an element compiles yet: the others are reported, as NOTIMPL naming
+// them or as an error, and their arguments aren't looked at.
+func (a *analyzer) apply(e *ast.Apply) Expr {
 	fn, isName := e.Fn.(*ast.Name)
 	if !isName {
 		a.notImpl(e.Position(), "a reference with arguments")
 
-		return
+		return &broken{pos: e.Position()}
 	}
 
 	sym := a.find(fn.Name)
@@ -455,15 +455,17 @@ func (a *analyzer) apply(e *ast.Apply) {
 		case builtinSubroutine:
 			a.report("BUILTINCALL", fn.Pos, fn.Name)
 
-			return
+			return &broken{pos: fn.Pos}
 		default:
 			a.report("UNDECLAPPLY", fn.Pos, fn.Name)
 
-			return
+			return &broken{pos: fn.Pos}
 		}
 	}
 
 	switch {
+	case sym.Class == Variable && sym.Attributes != nil && sym.Attributes.Dims != nil:
+		return a.element(sym, e, fn)
 	case sym.broken:
 	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
 		a.report("BUILTINCALL", fn.Pos, fn.Name)
@@ -471,11 +473,13 @@ func (a *analyzer) apply(e *ast.Apply) {
 		a.notImpl(fn.Pos, "the built-in function "+fn.Name)
 	case sym.Class == Entry || isData(sym, EntryData):
 		a.notImpl(e.Position(), "a function reference, "+fn.Name+"(...)")
-	case sym.Class == Variable && (sym.Attributes == nil || sym.Attributes.Dims == nil):
+	case sym.Class == Variable:
 		a.report("NOTARRAY", fn.Pos, fn.Name)
 	default:
 		a.notImpl(e.Position(), "a reference with arguments, "+fn.Name+"(...)")
 	}
+
+	return &broken{pos: fn.Pos}
 }
 
 // call judges a CALL statement's entry: a declared entry, constant or

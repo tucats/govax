@@ -16,7 +16,7 @@ func (l *lowerer) long(e sema.Expr) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: Long}
-	case *sema.Ref:
+	case *sema.Ref, *sema.Elem:
 		return l.valueAt(e, Long)
 	case *sema.Unary:
 		if e.Op != sema.Neg {
@@ -42,8 +42,8 @@ func (l *lowerer) valueAt(e sema.Expr, w Width) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: w}
-	case *sema.Ref:
-		load := &Load{From: l.varMem(e.Sym), W: WidthOf(e.Sym.Type)}
+	case *sema.Ref, *sema.Elem:
+		load := &Load{From: l.placeOf(e), W: WidthOf(e.Type())}
 		if load.W == w {
 			return load
 		}
@@ -73,15 +73,15 @@ func constValue(c *sema.Const) int64 {
 	return c.Value.Int64()
 }
 
-// textOf is a CHARACTER expression's string: a variable's place, or a
-// constant's datum. The subset has no other character values (|| is Phase
+// textOf is a CHARACTER expression's string: a variable's or element's
+// place, or a constant's datum. The subset has no other character values (|| is Phase
 // 124's).
 func (l *lowerer) textOf(e sema.Expr) Text {
 	switch e := e.(type) {
 	case *sema.Const:
 		return Text{At: Mem{Datum: l.text(e.Text)}, Length: len(e.Text)}
-	case *sema.Ref:
-		return Text{At: l.varMem(e.Sym), Length: e.Sym.Type.Length}
+	case *sema.Ref, *sema.Elem:
+		return Text{At: l.placeOf(e), Length: e.Type().Length}
 	}
 
 	panic(fmt.Sprintf("ir: %T as a character value", e))

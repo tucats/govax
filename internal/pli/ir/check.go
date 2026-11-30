@@ -179,6 +179,16 @@ func (c *checker) place(m Mem, n int) error {
 		return fmt.Errorf("a place that is neither a slot nor a datum")
 	}
 
+	// An indexed place's element is chosen when the program runs, so only
+	// its index can be checked: a longword, by a positive scale.
+	if m.Index != nil {
+		if m.Scale <= 0 {
+			return fmt.Errorf("%s is indexed by a scale of %d", mem(m), m.Scale)
+		}
+
+		return c.value(m.Index, Long)
+	}
+
 	if m.Offset < 0 || m.Offset+n > size {
 		return fmt.Errorf("%d bytes at %s, which has %d", n, mem(m), size)
 	}

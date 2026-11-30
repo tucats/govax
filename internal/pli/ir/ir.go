@@ -252,11 +252,19 @@ func (d *Descriptor) Size() int {
 	return 8
 }
 
-// Mem is a place in memory: Offset bytes past a frame slot or a datum.
+// Mem is a place in memory: Offset bytes past a frame slot or a datum,
+// and, for an array's element whose subscripts aren't all constants, Index
+// times Scale bytes further. Index is a longword, an element's number from
+// the virtual origin (sema's Array), and Scale the element's size, so the
+// code generator can often use the VAX's indexed mode, which multiplies by
+// the operand's size: MOVW A-22(FP)[R0], ... With an Index, Offset may lie
+// outside the slot: it is the virtual origin's place, not an element's.
 type Mem struct {
 	Slot   *Slot
 	Datum  *Datum
 	Offset int
+	Index  Value
+	Scale  int
 }
 
 // Block is a basic block: statements that run one after another, then a
