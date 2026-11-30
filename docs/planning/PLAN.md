@@ -170,7 +170,7 @@ questions, and a progress log extended as that phase is worked.
 | 118 | [PHASE-118 - Windows terminal](PHASE-118%20-%20Windows%20terminal.md) | The terminal on Windows: echo, line editing, and the VMS keys at a Windows console; the pump never holding a console read across a mode change; github.com/ergochat/readline in place of chzyer's; the prompt histories optionally on the account's volume — planned 2026-11-29; done 2026-11-29 |
 | 119 | [PHASE-119 - PLI support](PHASE-119%20-%20PLI%20support.md) | The PL/I program's plan (Phases 119–134): VAX-11 PL/I compiled to annotated MACRO-32, GOVAX$PLIRTL.EXE written in MACRO and built by govax's own MACRO and LINK, `internal/macgen` shared with FORTRAN; its groundwork: the PLI command, source text and `%INCLUDE`, GOVAX$PLIRTL's pipeline and the locator's built-in images, `tools/testtimes` — planned 2026-11-29 and accepted by the author; done 2026-11-30 (the PLI command and the compiler's skeleton, the source pass, GOVAX$PLIRTL's pipeline and the built-in images, `tools/testtimes`; its "Where things stand" is the follow-up list) |
 | 120 | [PHASE-120 - PLI first light](PHASE-120%20-%20PLI%20first%20light.md) | Every pass for a small subset: a main procedure, FIXED BINARY and CHARACTER, IF, DO, PUT LIST; `internal/macgen`; the corpus `testdata/pli` — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
-| 121 | [PHASE-121 - PLI front end](PHASE-121%20-%20PLI%20front%20end.md) | Every statement parsed; blocks and scope, the declaration rules, attribute sets, arrays, structures, LIKE, INITIAL, `%REPLACE`; storage layout of every class — planned 2026-11-29 |
+| 121 | [PHASE-121 - PLI front end](PHASE-121%20-%20PLI%20front%20end.md) | Every statement parsed; blocks and scope, the declaration rules, attribute sets, arrays, structures, LIKE, INITIAL, `%REPLACE`; storage layout of every class — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29 |
 | 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29 |
 | 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29 |
@@ -1453,3 +1453,16 @@ MACRO writer and instruction list FORTRAN and PL/I share, FORTRAN's output uncha
 terminal's width, an exit handler), GSMATCH 1,2. `testdata/pli` and `TestPLIPrograms` run eleven
 programs in both loaders. PLI.md's chapters 2, 13, and 14 and PLI-INTERNALS.md's section 4 are
 written.
+
+**Phase 121** (done 2026-11-30) is the whole front end: every statement of VAX-11 PL/I parsed to a
+node of its own (forms other PL/Is have, LEFTOUT); every declaration's words merged into an attribute
+set (`sema/attrs.go`, one table of Table 7-3) and completed by Table 8-1 after one table of the
+manual's conflicts (`sema/complete.go`), so later phases never apply a default; a tree of blocks, the
+file block around the external procedures, every name found outward, contextual and implicit
+declarations, EXTERNAL declarations held to agree; arrays (virtual origins, strides, the VAX's indexed
+mode), structures (levels, LIKE, UNION, members packed, qualified references by `Block.Resolve`,
+inherited dimensions), INITIAL (AUTOMATIC as entry code, STATIC as data), `%REPLACE` in the new
+`internal/pli/prep`, and every constant-extent storage class (the frame, `$DATA`, `$PDATA`, EXTERNAL
+sections of their names, GLOBALDEF, GLOBALREF, VALUE) compiled for the subset's types. The corpus
+gains six programs and `testdata/pli/modules` (`TestPLIModules`). PLI.md's chapter 5 and
+PLI-INTERNALS.md's section 5 are written.

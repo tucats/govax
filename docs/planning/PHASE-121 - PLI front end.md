@@ -1,15 +1,11 @@
 # Phase 121 — PL/I's whole front end: every statement, every declaration
 
-**Status:** in progress. Subtask 1, the survey (Part A, at the end of
-this doc, before the progress log), done 2026-11-30: the author accepted
-every recommendation of A.10 ("The review", after it). Subtask 2, the
-parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
-Subtask 4, blocks and scope, done 2026-11-30. Subtask 5, completion and
-conflicts, done 2026-11-30. Subtask 6, arrays, done 2026-11-30. Subtask 7,
-structures, done 2026-11-30. Subtask 8, INITIAL and `%REPLACE`, done
-2026-11-30. Subtask 9, storage of every class, done 2026-11-30. Subtask
-10, end to end, done 2026-11-30. Subtask 11, the close-out, is next. Needs Phase 120. Part of the PL/I
-program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
+**Status:** done (2026-11-30); "Where things stand", before the progress
+log, is the follow-up list. Subtask 1, the survey (Part A, at the end of
+this doc, before "Where things stand"), done 2026-11-30: the author
+accepted every recommendation of A.10 ("The review", after it). Subtasks 2
+to 11 done 2026-11-30. Needs Phase 120. Part of the PL/I program laid out
+in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
 
@@ -132,7 +128,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
 10. **End to end** (done 2026-11-30): programs with nested declarations, structures, and
     initialized tables, and `testdata/pli/modules` for EXTERNAL variables
     shared between compilations.
-11. **Close-out**: PLI-INTERNALS.md's section on declarations and scope;
+11. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section on declarations and scope;
     PLI.md's declarations chapter and its "Differences" entries (packed
     members, the psect choices).
 
@@ -829,6 +825,59 @@ questions:
    parser, which Phase 122 grows into the preprocessor.
 9. **The subtasks** as revised (the list above).
 
+## Where things stand
+
+Phase 121 is done (2026-11-30). Every statement of VAX-11 PL/I parses to
+a node of its own; every declaration's words become an attribute set,
+completed by Table 8-1 after the manual's conflicts, so later phases never
+apply a default; blocks nest to any depth, each name found outward, with
+the file block around the external procedures; EXTERNAL declarations are
+held to agree. Arrays (virtual origins, strides, indexed operands),
+structures (levels, LIKE, UNION, packed layout, qualified references,
+inherited dimensions), INITIAL (entry code for AUTOMATIC, data for
+STATIC), `%REPLACE` (`internal/pli/prep`), and every constant-extent
+storage class (frame, `$DATA`, `$PDATA`, EXTERNAL sections, GLOBALDEF,
+GLOBALREF, VALUE) compile for the subset's types. The corpus has
+`arrays`, `structs`, `initial`, `statics`, `stock`, and `calendar`, and
+`testdata/pli/modules` (`TestPLIModules`) links separate compilations.
+PLI.md's chapter 5 and section 17's entries, PLI-INTERNALS.md's section
+5, and HELP PLI describe it.
+
+Left for later phases, each `NOTIMPL` naming it until then:
+
+- **Phase 122**: the preprocessor's other statements; `%INCLUDE` of text
+  library modules (prep is where they go).
+- **Phase 123**: FIXED DECIMAL and FLOAT variables, subscripts, factors,
+  and INITIAL values of types other than FIXED BINARY (conversions);
+  STATIC INITIAL of FLOAT; DIVIDE folded in a STATIC bound.
+- **Phase 124**: BIT (unaligned bit members and arrays, `+1.3` places
+  already laid out), VARYING, PICTURE, and their STATIC INITIAL data.
+- **Phase 125**: nested procedures and BEGIN blocks (analyzed and
+  resolved now), parameters (`PARAMIMPLICIT`'s default unconfirmed), `*`
+  extents and bounds, AUTOMATIC run-time extents and bounds, ENTRYPLACE in
+  begin blocks, on-units, and SELECT groups, an element as a DO's control
+  variable, INITIAL factors using an outer block's variables.
+- **Phase 126**: BASED, CONTROLLED, and DEFINED storage, REFER, AREA
+  without a constant size, POSITION, INITIAL on a member of a BASED,
+  CONTROLLED, or DEFINED structure (11.1.5's third rule, unchecked),
+  `NULL()` as STATIC data.
+- **Phases 128 and 129**: file constants' program sections (UG Table 18-2's
+  footnote 2), ENVIRONMENT's and the record statements' OPTIONS names
+  (Table 16-4, read but unchecked).
+- **Phase 132**: `/CHECK`'s subscript checking (a computed subscript is
+  unchecked now; a constant one out of range is `SUBRANGE`); the storage
+  map in a listing.
+- **Phase 134**: the VMS round should settle what is unconfirmed here:
+  packed members and a structure's longword alignment, `(5:5)` bounds
+  (BOUNDORDER), SUBRANGE as an error, DUPMEMBER, LIKEMEMBERS, LIKE not
+  copying UNION, a level-1 name with no members, the `$DATA` attributes
+  for GLOBALDEF and READONLY in `$PDATA`, the VALUE rules (VALUEFORM,
+  VALUEINIT), EXTINITIAL compared as text, a signed `%REPLACE` value in
+  parentheses, a computed INITIAL factor stopping quietly, overlapping
+  INITIAL in a STATIC union, and a descriptor with no data type taking
+  FIXED BINARY(31) without a warning. PLI.md's section 17 lists those a
+  program can see.
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -1362,3 +1411,23 @@ questions:
   one compilation an EXTERNAL name's declarations must all have the same
   INITIAL values (EXTINITIAL, 9.4), so `A+B` with the values only in B is an
   error; separate compilations are the way to give them in one module.
+- **2026-11-30:** Subtask 11, the close-out. PLI.md's chapter 5 written
+  (an example, GRADES.PLI, run on govax; DECLARE and its abbreviations,
+  factoring, Table 8-1's defaults, conflicts with a compilation's
+  messages; blocks and scope; arrays; structures, LIKE and its INITIAL
+  lists, UNION, layout; INITIAL; storage classes, sizes, and sharing
+  between compilations), with section 17's new entries (packed
+  structures, bounds, SUBRANGE, structures' names, LIKE, INITIAL, EXTERNAL
+  agreement, undeclared parameters, contextual declarations) and chapter
+  2's list pointing to it. At the author's direction PLI.md's prose cites
+  no phase numbers (the placeholder chapters keep theirs as reminders):
+  what isn't compiled is "not yet compiled (`NOTIMPL`)". PLI-INTERNALS.md's
+  section 5 follows GRADES.PLI through `%REPLACE`, attribute sets,
+  completion, blocks, arrays (virtual origins and indexed mode),
+  structures (layout and inherited dimensions), INITIAL, and homes; its
+  status note and contents updated. HELP PLI's description of what
+  compiles, and `helplib.hlb` rebuilt. Writing the chapter found one
+  thing, not a bug: `INITIAL((6) 'XX')` is a replication factor, one
+  string of twelve X's, as the 1983 manual's 8.4.5 says, so a string with
+  an iteration factor needs its own parentheses, `(6)('XX')`; the chapter
+  says so. Phase 121 done.

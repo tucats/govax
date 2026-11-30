@@ -13,14 +13,16 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-11-30).** Phases 119 and 120 are done: the PLI command,
-> the compiler's driver and messages, GOVAX$PLIRTL's build, and every pass
-> but the preprocessor and the optimizer, for a small subset of the
-> language (FIXED BINARY and CHARACTER variables, assignment, IF, DO, and
-> PUT LIST). Sections 1 and 2 describe the whole design and what of it
-> exists; section 3 is the source pass, and section 4 follows one program
-> through every pass. Each later section is written by the phase that
-> builds what it describes.
+> **Status (2026-11-30).** Phases 119 to 121 are done: the PLI command,
+> the compiler's driver and messages, GOVAX$PLIRTL's build, every pass but
+> the optimizer for a subset of the language (FIXED BINARY and CHARACTER
+> variables, assignment, IF, DO, and PUT LIST), and the whole language's
+> declarations: blocks and scope, arrays, structures, INITIAL,
+> `%REPLACE`, and storage of every class. Sections 1 and 2 describe the
+> whole design and what of it exists; section 3 is the source pass,
+> section 4 follows one program through every pass, and section 5 is
+> declarations. Each later section is written by the phase that builds
+> what it describes.
 
 ## Contents
 
@@ -28,7 +30,7 @@ mechanism is the same.
 2. [The shape of govax's PL/I](#2-the-shape-of-govaxs-pli)
 3. [Source text and `%INCLUDE`](#3-source-text-and-include)
 4. [One program through every pass](#4-one-program-through-every-pass)
-5. Declarations, scope, and storage (Phase 121)
+5. [Declarations, scope, and storage](#5-declarations-scope-and-storage)
 6. The preprocessor (Phase 122)
 7. Arithmetic and packed decimal (Phase 123)
 8. Strings, bits, and pictures (Phase 124)
@@ -707,3 +709,309 @@ is in the user's manual's chapter 14, and Part A of
 `docs/planning/PHASE-120 - PLI first light.md` gives the reasoning. The
 programs in `testdata/pli` (`TestPLIPrograms`) run the whole pipeline
 on every form of the subset, and check what each prints.
+
+## 5. Declarations, scope, and storage
+
+Phase 120's compiler knew two types and one storage class, so a
+declaration was a type and a frame slot. A real PL/I declaration says far
+more: a type with a precision or a length, dimensions, members, where the
+variable lives, who else may see it, its first values. This section is
+how Phase 121 turns declarations into storage, in the order sema does
+it. The program followed is the user's manual's GRADES.PLI
+([PLI.md, 5.1](PLI.md#51-an-example)):
+
+```pli
+%REPLACE STUDENTS BY 3;
+%REPLACE TESTS BY 3;
+DECLARE 1 CLASS(STUDENTS) STATIC,
+          2 NAME CHARACTER(5) INITIAL('ADAMS', 'BAKER', 'CLARK'),
+          2 SCORE(0:TESTS-1) FIXED BINARY(15)
+              INITIAL(90, 85, 77, (3) 60, 100, 95, 98);
+GRADES: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J) FIXED BINARY(31), (SUM, RUNS STATIC) FIXED INITIAL(0);
+    DECLARE 1 TOTALS,
+              2 POINTS FIXED BINARY(31),
+              2 COUNT FIXED BINARY(15);
+    DECLARE 1 BEST LIKE TOTALS;
+    ...
+            SUM = SUM + SCORE(I, J);
+```
+
+### 5.1 `%REPLACE`: before the parser sees it
+
+`%REPLACE STUDENTS BY 3;` is a preprocessor statement, but a simple one:
+from here on, the identifier `STUDENTS` is the constant 3. govax does it
+on tokens, in the new pass `internal/pli/prep` (`Process`), between the
+lexer and the parser. It takes the statement out of the token stream and
+puts a copy of the constant's token wherever the name's identifier token
+appears later. The copy keeps the place of the *use*, so a message about
+it points at `STUDENTS` in the DECLARE, not at the `%REPLACE`; and it
+records where its value came from (`lex.Token.From`), which the token
+dump shows. A signed value is put in parentheses, so `%REPLACE LOW BY -5;`
+makes `LOW ** 2` the square of -5. Doing it on tokens, not text, is why a
+replaced name inside a string or a comment stays as it is, with no rule
+needed. The rest of the preprocessor, `%IF`, `%DO`, and compile-time
+procedures, is Phase 122's, and will sit in the same place.
+
+### 5.2 An attribute set is a struct
+
+The parser keeps a declaration as written: the name, its level and
+bounds, and its attribute words in order (`FIXED`, `BINARY`, `(15)`,
+`INITIAL`, `(...)`). Sema's first job is to turn the words into one
+answer per question: what is the data type, the precision, the storage
+class, the scope? That answer is an `Attributes` struct
+(`sema/attrs.go`), a field per question, not a list of words. A list
+would leave every later pass asking "is STATIC in here anywhere?"; a
+struct asks once, while reading, and can notice when two words answer the
+same question differently.
+
+The words come from one table, `attributeWords`, a row per attribute of
+the 1983 manual's Table 7-3 with every spelling it gives (`BINARY`,
+`BIN`): which field the word fills, what may follow it (a precision in
+parentheses, a reference, nothing), and how it records its value.
+`mergeAttributes` walks the words and fills fields from the table. A
+field filled twice is `ATTRTWICE` if by the same word, or `ATTRCONFLICT`
+naming both words if by different ones (`FIXED FLOAT`: both answer
+"fixed or floating?"). A test, `TestEveryAttributeWord`, holds the table to
+Table 7-3, so a word can't be forgotten.
+
+**Factored declarations**, `(SUM, RUNS STATIC) FIXED INITIAL(0)`, are
+expanded by sema, not the parser (`decl.go`'s `expand`): each name gets its
+own words first (`RUNS` gets `STATIC`), then each enclosing list's, from
+the inside out, as the manual's 11.1.3 orders it. After that, nothing
+downstream knows the declaration was factored; the parser's dump still
+shows it as written.
+
+### 5.3 Completing a set: the defaults and the conflicts
+
+`FIXED` alone is a whole data type: Table 8-1 says it means FIXED
+BINARY(31,0). Every later pass needs the complete answer, and if each
+applied the defaults itself they would drift apart. So a set is
+**completed** once, in sema (`sema/complete.go`), and the completed copy
+is what everything after reads (`Symbol.Attributes`; the set as merged
+stays in `Symbol.Declared`). Completion is two steps:
+
+1. **Conflicts.** `attrRules` is a table of the manual's rules, each row
+   citing its section, of two kinds: words that can't go together
+   (EXTERNAL with AUTOMATIC, INITIAL with ENTRY, ...) and words that need
+   another (VARYING needs CHARACTER, RETURNS needs ENTRY). A parameter and
+   a parameter's descriptor are pseudo-words in the table, so "a parameter
+   can't be STATIC" is a row like any other. A rule broken is
+   `ATTRCONFLICT`, `ATTRNEEDS`, or `ATTRNOTHERE`.
+2. **Defaults.** `complete`, whose comment is Table 8-1: the scale and
+   base filled in, the precision defaulted or checked against its range,
+   a string's length 1, no data type at all FIXED BINARY(31) with a
+   warning, the storage class (AUTOMATIC, or STATIC for EXTERNAL,
+   GLOBALDEF, GLOBALREF, and outside every procedure), and the scope.
+
+A set found wrong at either step comes back as written, marked `Broken`,
+never half completed; the name's later uses say nothing more about it.
+Extents and bounds are folded here too: `CHARACTER(2*5)` is 10, and
+`SCORE(0:TESTS-1)`, once prep has made it `(0:3-1)`, is `(0:2)`. A bound
+the program computes is kept as an expression and marked as a run-time
+extent, which only AUTOMATIC variables may have, and whose code is Phase
+125's.
+
+### 5.4 Blocks and finding a name
+
+A PL/I program is a tree of blocks: the procedures and BEGIN blocks, each
+inside another. Sema builds the whole tree first (`buildBlock`), and reads
+every block's declarations before any statement, because PL/I lets a name
+be used before the DECLARE that declares it. Around the external
+procedures is one more block, the **file block** (`Program.File`), which
+holds the declarations written outside every procedure, as CLASS is.
+
+Finding a name is `Block.Find` (`sema/tree.go`): look in the block where
+the name is used, then in its parent, and so on outward; the first
+declaration found wins. That one loop is the whole of PL/I's scope rule:
+an inner declaration hides an outer one because the inner block is
+searched first. A name found nowhere is declared on the spot, FIXED
+BINARY(31), in its external procedure's block, with a warning; and some
+names are declared by their use (a label, a procedure's name, `SYSPRINT`
+in a FILE option, a built-in function given arguments).
+
+EXTERNAL names are also kept in a compilation-wide table
+(`analyzer.externals`), since an EXTERNAL name is one object however many
+blocks declare it. Once the sets are complete, `agreeExternals` compares
+each later declaration with the first by a key of what must agree (data
+type, dimensions, extents, members; never the storage class).
+
+### 5.5 Arrays: strides and a virtual origin
+
+An array's elements are stored one after another, the rightmost
+subscript varying fastest (row-major order). For `A(l₁:u₁, l₂:u₂)` of
+elements s bytes long, the **strides** say how far apart neighbors are:
+s for the last subscript, s·(u₂−l₂+1) for the first. The element
+`A(i, j)` is then at
+
+    base + (i − l₁)·stride₁ + (j − l₂)·stride₂
+
+which rearranges to
+
+    (base − l₁·stride₁ − l₂·stride₂) + i·stride₁ + j·stride₂
+
+The part in parentheses doesn't depend on the subscripts. It is the
+address where `A(0, 0)` would be, whether or not the array has such an
+element: the **virtual origin**. `newArray` (`sema/arrays.go`) computes
+the strides, the origin's offset from the array's start, and the element
+count once, into `Symbol.Array`, and every element address is then the
+origin plus a sum of products, with no subtractions at run time.
+
+The VAX makes the last step one operand. Its **indexed mode**,
+`base[Rn]`, adds Rn times the operand's size to base. So for an array of
+words, the compiler computes the element number (counted from the
+origin) into R0 and writes
+
+```text
+        MOVW    #5,ARRAYS.A-2(FP)[R0]
+```
+
+where `-2` is the origin's offset (A's lower bound is 1, so the origin is
+one word before the first element) and `[R0]` multiplies by 2 for a word.
+The IR says this with a `Mem` that has an `Index` (the element number)
+and a `Scale` (the element's size); constant subscripts are folded into
+the offset at compile time (`elemMem`).
+
+### 5.6 Structures: a tree, then a layout
+
+Level numbers describe a tree in a flat list: in CLASS, `1 CLASS`, `2
+NAME`, `2 SCORE` mean NAME and SCORE are CLASS's children. Sema reads a
+DECLARE a name at a time (`declOne`) with a stack of open structures: each
+name with a higher level becomes a member of the nearest open name with a
+lower one. Every name in a structure is a `Symbol` with a `Member`
+(`sema/structures.go`): its major structure, its parent, its children,
+and, once laid out, its offset.
+
+**LIKE** waits until every block's declarations are read (`expandLikes`),
+since `DECLARE 1 BEST LIKE TOTALS` may come before TOTALS. Then BEST gets
+new symbols, copies of TOTALS's members with copies of their attribute
+sets, and is completed like any structure. Copying the sets copies the
+INITIAL lists too, as the manual says (it copies "the member
+declarations").
+
+**Layout** (`layoutStructure`) is done in *bits*, because a BIT member
+packs at the next free bit. Each member starts where the last ended, with
+no padding (govax's reading of the manuals, PLI.md section 17); a union's
+members all start at the union's start; the structure's size is where the
+last member ended, rounded to a byte. CLASS's element is NAME's 5 bytes
+then SCORE's 3 words, 11 bytes, and the storage map shows it:
+
+```text
+;   CLASS     (1:3) structure of 11 bytes  STATIC in $DATA  $$FILE.CLASS
+;     .NAME   CHARACTER(5)                 +0
+;     .SCORE  (0:2) FIXED BINARY(15)       +5
+```
+
+**Inherited dimensions.** CLASS has 3 elements, so SCORE, inside it, is
+a 3-by-3 array: the structure's dimension first, with the structure's
+stride (11 bytes), then SCORE's own (2 bytes). SCORE's `Array` holds both,
+and an element is found by the same arithmetic as any array's. But its
+elements aren't evenly spaced in whole words (the stride 11 isn't a
+multiple of 2), so the element number can't use a word's indexed mode;
+the index counts bytes instead (`Scale` 1), and `SCORE(I, J)` becomes
+
+```text
+        MULL3   GRADES.I(FP),#11,R0
+        MULL3   GRADES.J(FP),#2,R1
+        ADDL2   R1,R0
+        MOVAB   $$FILE.CLASS-6[R0],R0
+        CVTWL   (R0),R0
+```
+
+the address of `SCORE(0, 0)`'s virtual place, `CLASS+5−11`, plus 11·I +
+2·J, then the word read and widened to a longword for the addition.
+
+**References.** `TOTALS.POINTS`, `POINTS`, and `CLASS(I).SCORE(J)` are all
+member references. `flatten` (`sema/refs.go`) turns one into its list of
+names and the subscripts wherever they were written; `Block.Resolve` then
+looks outward, block by block, for the names that could mean it: names in
+that order, possibly with intermediate ones left out. A complete
+qualification wins over partial ones, and two candidates left are
+`AMBIGUOUS`. Subscripts are gathered in order across the names, so
+`CLASS(I).SCORE(J)` and `SCORE(I, J)` are the same element.
+
+A **whole structure** given a scalar (`TOTALS = 0;`) or written by PUT
+LIST is walked member by member (`eachScalar`): a loop for each
+dimension, then each base member at its offset. Given another structure
+of the same shape it is one move of its bytes.
+
+### 5.7 INITIAL: entry code or data
+
+Each INITIAL list is read into `InitItem`s (`sema/initial.go`), its
+iteration factors multiplied out when they are constants, each value
+converted to the variable's type. What happens to them depends on where
+the variable lives.
+
+An **AUTOMATIC** variable is new at each call, so its values must be
+stored at each call: lowering writes them as code at the block's entry
+(`ir/lowerinitial.go`), a store for one element and a loop for a run.
+`SUM ... INITIAL(0)` is the `CLRL GRADES.SUM(FP)` after the `.ENTRY`.
+
+A **STATIC** variable exists once, for the whole run, so its values are
+simply bytes in the image, written as data in the MACRO file. Lowering
+makes each STATIC variable a `Static` (`ir/statics.go`) with its values
+as `Piece`s at their offsets (`initialPieces`), element by element in
+row-major order, member by member; the code generator writes them
+(`codegen/statics.go`), a run of equal values as one directive:
+
+```text
+        .PSECT  $DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+$$FILE.CLASS:                           ; CLASS, (1:3) structure of 11 bytes, STATIC in $DATA
+        .ASCII  /ADAMS/
+        .WORD   90
+        .WORD   85
+        .WORD   77
+        .ASCII  /BAKER/
+        .WORD   60[3]
+        ...
+GRADES.RUNS:                            ; RUNS, FIXED BINARY(31), STATIC in $DATA
+        .LONG   0
+```
+
+That is why a STATIC variable's values must be constants: they are
+computed by the compiler, not the program.
+
+### 5.8 Where each variable lives
+
+The last thing sema decides is each variable's **home** (`Symbol.Home`,
+`sema/storage.go`), from its completed storage class and scope, and the
+code generator turns each home into a place an operand can name:
+
+| Home | Where | The MACRO operand |
+|---|---|---|
+| the frame (AUTOMATIC) | below FP, in the block's frame | `GRADES.SUM(FP)` |
+| STATIC INTERNAL | `$DATA` | `GRADES.RUNS` |
+| STATIC READONLY | `$PDATA` | `GRADES.NAME` |
+| outside every procedure | `$DATA` | `$$FILE.CLASS` |
+| EXTERNAL | an overlaid section of its own name | `TABLE.$BASE` |
+| GLOBALDEF | `$DATA`, `$PDATA`, or a named section, with `NAME::` | `G^NAME` |
+| GLOBALREF | another module | `G^NAME` |
+| VALUE | no storage: a symbol's value | `#NAME` |
+
+The program sections follow the User's Guide's Table 18-2, because a
+program sees them: an EXTERNAL variable's section is named for it and
+overlaid (OVR, GBL), so every module that declares it shares one copy,
+the way a FORTRAN COMMON block is shared, and a FORTRAN COMMON block of
+the same name is the same storage. Its symbol, `TABLE.$BASE`, is local:
+what modules share is the section, not a symbol. A GLOBALDEF variable is
+a global symbol, which LINK resolves for the modules that declare it
+GLOBALREF. A VALUE variable has no storage at all: its value *is* a
+global symbol's value, fixed at link time, so reading it is the
+immediate operand `#LIMIT`, and `SS$_NORMAL` can be declared GLOBALREF
+VALUE and read the same way.
+
+Members never have symbols of their own: a member is its structure's
+place plus its offset (`GRADES.TOTALS+4(FP)` for TOTALS.COUNT), and the
+storage map lists the offsets.
+
+### 5.9 What the phase leaves for later
+
+Every declaration of the 1983 manual is now read, completed, and checked,
+and every variable of the subset's types (FIXED BINARY and CHARACTER) has
+storage in every constant-extent class. What stays `NOTIMPL` waits for
+the phase that gives it code: the other data types (Phases 123, 124,
+126), nested procedures and BEGIN blocks, parameters, and run-time
+extents (125), and BASED, CONTROLLED, and DEFINED storage (126). Their
+declarations already have complete sets, so those phases add code, never
+defaults. `docs/planning/PHASE-121 - PLI front end.md`'s Part A has the
+survey behind each rule, and its progress log what each subtask found.

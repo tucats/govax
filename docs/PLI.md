@@ -154,19 +154,16 @@ $ PLI CUBES
 %DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
 ```
 
-What the compiler handles so far (Phase 120): one external procedure
-with `OPTIONS(MAIN)`; `FIXED BINARY(p)` (p up to 31) and `CHARACTER(n)`
-variables, AUTOMATIC, with `INITIAL`; integer constants and character
+What the compiler handles so far: one external procedure with
+`OPTIONS(MAIN)`; `FIXED BINARY(p)` (p up to 31) and `CHARACTER(n)`
+variables, scalars, arrays, and structures, in every storage class but
+BASED, CONTROLLED, and DEFINED (declarations are
+[chapter 5](#5-declarations-scope-and-storage)); integer constants and character
 strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
 `|`, and `^`; `IF ... THEN ... ELSE`, `DO; ... END;`, `DO WHILE`, and
 `DO i = m TO n BY k`; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
-`RETURN`, `STOP`, and `%INCLUDE 'file';`. Phase 121 adds, so far,
-arrays and structures of those types, `INITIAL` lists (iteration
-factors, `*`, arrays and members), `%REPLACE`, and every storage class
-but BASED, CONTROLLED, and DEFINED: STATIC (its INITIAL values written
-into the object module), READONLY, EXTERNAL, GLOBALDEF, GLOBALREF, and
-VALUE, and declarations outside the procedure. The programs in govax's
-`testdata/pli` directory use all of it.
+`RETURN`, `STOP`, `%INCLUDE 'file';`, and `%REPLACE`. The programs in
+govax's `testdata/pli` directory use all of it.
 
 ## 3. The PLI command
 
@@ -362,9 +359,416 @@ library instead; that comes with Phase 122.
 
 ## 5. Declarations, scope, and storage
 
-*(Phase 121.)* Blocks and scope, the DECLARE statement and its
-attributes, the defaults, arrays and structures, INITIAL, and how storage
-is laid out.
+A declaration gives a name its attributes: its data type,
+its dimensions or members, where it is stored, and who else can see it.
+This chapter is how govax reads declarations and lays out storage. Every
+declaration of the 1983 manual is read and checked; the attributes whose
+*code* isn't written yet (FLOAT, DECIMAL, BIT, PICTURE, POINTER, BASED,
+and the rest) are reported as `NOTIMPL`, naming them, where a program
+uses them.
+
+### 5.1 An example
+
+GRADES.PLI keeps a class's test scores in a table outside the procedure,
+an array of structures with an array in each:
+
+```pli
+/* Scores for a class, in a table outside the procedure. */
+%REPLACE STUDENTS BY 3;
+%REPLACE TESTS BY 3;
+DECLARE 1 CLASS(STUDENTS) STATIC,
+          2 NAME CHARACTER(5) INITIAL('ADAMS', 'BAKER', 'CLARK'),
+          2 SCORE(0:TESTS-1) FIXED BINARY(15)
+              INITIAL(90, 85, 77, (3) 60, 100, 95, 98);
+GRADES: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J) FIXED BINARY(31), (SUM, RUNS STATIC) FIXED INITIAL(0);
+    DECLARE 1 TOTALS,
+              2 POINTS FIXED BINARY(31),
+              2 COUNT FIXED BINARY(15);
+    DECLARE 1 BEST LIKE TOTALS;
+
+    TOTALS = 0;
+    BEST = 0;
+    DO I = 1 TO STUDENTS;
+        SUM = 0;
+        DO J = 0 TO TESTS-1;
+            SUM = SUM + SCORE(I, J);
+        END;
+        PUT SKIP LIST(NAME(I), SUM);
+        TOTALS.POINTS = TOTALS.POINTS + SUM;
+        TOTALS.COUNT = TOTALS.COUNT + 1;
+        IF SUM > BEST.POINTS THEN DO;
+            BEST.POINTS = SUM;
+            BEST.COUNT = I;
+        END;
+    END;
+    PUT SKIP LIST('CLASS', TOTALS);
+    PUT SKIP LIST('BEST', NAME(BEST.COUNT), BEST.POINTS);
+END GRADES;
+```
+
+```text
+$ PLI GRADES
+$ MACRO GRADES
+$ LINK GRADES
+$ RUN GRADES
+ADAMS              252
+BAKER              180
+CLARK              293
+CLASS              725          3
+BEST    CLARK              293
+```
+
+Its declarations use most of what this chapter describes: `%REPLACE`
+names for the table's sizes ([chapter 4](#4-source-text-and-the-preprocessor));
+a structure, CLASS, of three elements, each a name and three scores
+numbered from 0; INITIAL lists with an iteration factor, `(3) 60`; a
+factored declaration, `(I, J) FIXED BINARY(31)`; a STATIC variable inside
+the procedure; and BEST declared LIKE TOTALS. `SCORE(I, J)` is the J'th
+score of the I'th element of CLASS: a member of an array of structures
+has the structure's dimensions before its own.
+
+### 5.2 The DECLARE statement
+
+```pli
+DECLARE name attributes [, name attributes] ... ;
+```
+
+`DCL` is DECLARE's abbreviation. A name's attributes may come in any
+order, and most have a short form: `BIN` for BINARY, `DEC` for DECIMAL,
+`CHAR` for CHARACTER, `PIC` for PICTURE, `VAR` for VARYING, `PTR` for
+POINTER, `AUTO` for AUTOMATIC, `CTL` for CONTROLLED, `DEF` for DEFINED,
+`POS` for POSITION, `INT` and `EXT` for INTERNAL and EXTERNAL, `SEQ` for
+SEQUENTIAL, `ENV` for ENVIRONMENT, and `INIT` for INITIAL. Every
+attribute of the manual's Table 7-3 is known by every spelling the table
+gives; a word that isn't one is `%PLIG-E-NOTATTR`.
+
+**Factored declarations.** Names in parentheses share the attributes
+written after the parentheses, and lists may nest:
+
+```pli
+DECLARE (A, B) FIXED BINARY(15), (C, D) CHARACTER(10);
+DECLARE ((I, J) FIXED BINARY(31), (LOW, HIGH) FIXED BINARY(15)) STATIC;
+DECLARE (X, Y)(4) FIXED;                 /* two arrays of 4 */
+```
+
+Each name gets its own attributes first, then each enclosing list's,
+from the inside out (the manual's 11.1.3). An attribute given twice to
+one name, by its own words and a list's, is `%PLIG-E-ATTRTWICE`.
+
+**Defaults.** What a declaration leaves out is filled in by the
+manual's Table 8-1, so every name ends with a complete set of attributes:
+
+| Written | Becomes |
+|---|---|
+| `FIXED` | `FIXED BINARY(31,0)` |
+| `BINARY` | `FIXED BINARY(31,0)` |
+| `DECIMAL` | `FIXED DECIMAL(10,0)` |
+| `FLOAT` | `FLOAT BINARY(24)` |
+| `FLOAT DECIMAL` | `FLOAT DECIMAL(7)` |
+| `FIXED DECIMAL(p)`, `BINARY(p)` | the scale factor 0 |
+| `CHARACTER`, `BIT` | a length of 1 |
+| no data type at all | `FIXED BINARY(31)`, with `%PLIG-W-DEFAULTED` |
+| no storage class | AUTOMATIC in a procedure; STATIC for EXTERNAL, GLOBALDEF, GLOBALREF, and outside every procedure |
+| no scope | INTERNAL, but EXTERNAL for entry and file constants, GLOBALDEF, and GLOBALREF |
+
+A precision is checked against the type's range (FIXED BINARY 1 to 31,
+FIXED DECIMAL 1 to 31, FLOAT BINARY 1 to 113, FLOAT DECIMAL 1 to 34), and
+a scale factor against its own. A length or a bound may be a constant
+expression (`CHARACTER(2*5)`); one the program computes is a *run-time
+extent*, read and checked but not yet compiled (`NOTIMPL`), and never
+allowed for STATIC variables.
+
+**Conflicts.** Attributes that can't go together, by the manual's rules
+in chapters 8 to 16, are reported at the later of the two words:
+
+```text
+$ TYPE BAD.PLI
+BAD: PROCEDURE OPTIONS(MAIN);
+    DECLARE A FIXED FLOAT, B STATIC, C(5:1) FIXED BINARY(31);
+    DECLARE 1 S, 2 X CHARACTER(2), 2 Y FIXED BINARY(15);
+    DECLARE N FIXED BINARY(31) INITIAL(1, 2);
+    X = 'AB';
+    PUT LIST(S.Z);
+END BAD;
+$ PLI BAD
+%PLIG-E-ATTRCONFLICT, A can't be both FIXED and FLOAT
+  at line 2 of DUA1:[WORK]BAD.PLI;1
+      DECLARE A FIXED FLOAT, B STATIC, C(5:1) FIXED BINARY(31);
+                      ^
+%PLIG-W-DEFAULTED, B is declared with no data type, and is FIXED BINARY(31)
+  at line 2 of DUA1:[WORK]BAD.PLI;1
+      DECLARE A FIXED FLOAT, B STATIC, C(5:1) FIXED BINARY(31);
+                             ^
+%PLIG-E-BOUNDORDER, dimension 1 of C has the lower bound 5, greater than its upper bound, 1 (10.1.1)
+  at line 2 of DUA1:[WORK]BAD.PLI;1
+      DECLARE A FIXED FLOAT, B STATIC, C(5:1) FIXED BINARY(31);
+                                       ^
+%PLIG-E-TOOMANYINIT, N is a scalar, which takes one INITIAL value, not 2
+  at line 4 of DUA1:[WORK]BAD.PLI;1
+      DECLARE N FIXED BINARY(31) INITIAL(1, 2);
+                                 ^
+%PLIG-E-NOMEMBER, no structure member S.Z is declared
+  at line 6 of DUA1:[WORK]BAD.PLI;1
+      PUT LIST(S.Z);
+               ^
+%PLIG-I-SUMMARY, Completed with 4 error(s), 1 warning(s), 0 informational message(s)
+%DCL-E-PLIERRORS, 4 error(s) compiling DUA1:[WORK]BAD.PLI;1; no MACRO file written
+```
+
+A word that needs another (VARYING without CHARACTER, RETURNS without
+ENTRY) is `%PLIG-E-ATTRNEEDS`, and one a parameter can't have (INITIAL,
+STATIC, ...) `%PLIG-E-ATTRNOTHERE`. Messages that cite a section of the
+1983 manual give its number in parentheses.
+
+### 5.3 Blocks and scope
+
+A program is a tree of **blocks**: each external procedure, the
+procedures and BEGIN blocks inside it, and so on to any depth. A name
+declared in a block is known there and in every block inside it, unless
+an inner block declares the name again, which hides the outer one there.
+A name is found in the innermost block around its use that declares it.
+
+Declarations may also stand **outside every procedure**, before or
+between them, as CLASS does in GRADES.PLI. Their names are known in every
+procedure of the compilation, and their variables are STATIC (the
+manual's 11.1.4): AUTOMATIC there is `%PLIG-E-OUTSIDEAUTO`.
+
+Some names are declared by how they are used (**contextual
+declarations**, the manual's list): a statement's label is a label
+constant of its block, and `PART(1):` an element of a label array; a
+procedure's name and its ENTRY labels are entry constants of the block
+around it, EXTERNAL for an external procedure; `SYSIN` and `SYSPRINT`
+are the standard files when a `FILE(...)` option names them; and a
+built-in function's name used with arguments (`LENGTH(S)`) is the
+built-in, and so is a later use of it without arguments.
+
+Any other name used without a declaration is FIXED BINARY(31) AUTOMATIC
+in its external procedure, with `%PLIG-W-IMPLICIT`. A name called, or
+given arguments, without a declaration is an error, `UNDECLCALL` or
+`UNDECLAPPLY`: it would otherwise be a function nobody declared.
+
+**INTERNAL and EXTERNAL.** An INTERNAL name is known only by the scope
+rules above. An EXTERNAL name is one object wherever it is declared: in
+every block of the compilation, and in every module linked with it. Two
+declarations of one EXTERNAL name in a compilation must agree, in data
+type, dimensions, extents, and members (`%PLIG-E-EXTDISAGREE`), and, if
+both have INITIAL, in their values (`%PLIG-E-EXTINITIAL`). To give an
+EXTERNAL variable its values in one module and use it in others, declare
+it with INITIAL in the one and without it in the rest, and compile them
+separately ([section 5.7](#57-storage-classes)).
+
+*Nested procedures and BEGIN blocks are read, and their names
+resolved, but they are not yet compiled: each is `NOTIMPL`.*
+
+### 5.4 Arrays
+
+```pli
+DECLARE TABLE(100) FIXED BINARY(31);          /* TABLE(1) to TABLE(100) */
+DECLARE DAYS(0:6) CHARACTER(9);               /* DAYS(0) to DAYS(6) */
+DECLARE GRID(-5:5, 10) FIXED BINARY(15);      /* 11 rows of 10 */
+```
+
+A dimension is `[lower:]upper`, the lower bound 1 when not written; an
+array has at most 8 dimensions. Each bound is an integer, written or a
+constant expression (a `%REPLACE` name works), and the lower may not be
+greater than the upper (`(5:5)` is one element). The elements are stored
+in row-major order: the rightmost subscript varies fastest.
+
+`A(I, J)` is an element, with as many subscripts as dimensions
+(`%PLIG-E-SUBSCRIPTS`). A subscript is any FIXED BINARY expression or
+integer constant; one
+that is a constant is checked against its bounds when compiling
+(`%PLIG-E-SUBRANGE`), and one that isn't isn't checked at all: an
+element out of range is some other storage.
+
+A whole array, the name without subscripts, may be assigned and
+written:
+
+```pli
+TABLE = 0;                 /* every element */
+COPY = TABLE;              /* another array of the same type and bounds */
+PUT LIST(TABLE);           /* every element, in row-major order */
+```
+
+The array given another must have its type and bounds
+(`%PLIG-E-ARRAYASSIGN`). Anywhere else, in an expression or a test, a
+whole array is an error (`%PLIG-E-ARRAYSCALAR`): VAX-11 PL/I has no array
+expressions (the manual's 10.1.4).
+
+### 5.5 Structures
+
+A structure is declared with level numbers: level 1 names the structure,
+and each later name with a higher level is a member of the nearest name
+before it with a lower one. Only the lowest members, the *base members*,
+have data types.
+
+```pli
+DECLARE 1 PAYROLL,
+          2 NAME,
+            3 LAST CHARACTER(20),
+            3 FIRST CHARACTER(15),
+          2 HOURS(7) FIXED BINARY(15),
+          2 RATE FIXED BINARY(31);
+```
+
+A member is named by its own name if no other name it could mean is in
+scope (`RATE`), or **qualified** by the structures around it, with
+periods: `PAYROLL.RATE`, `NAME.LAST`, `PAYROLL.NAME.LAST`. Names in
+between may be left out (`PAYROLL.LAST`). A complete qualification wins
+over partial ones; if two names are still possible the reference is
+`%PLIG-E-AMBIGUOUS`. A structure's own words are limited by the manual's
+10.2.1: only the major structure has a storage class or scope, and no
+member is STATIC, EXTERNAL, READONLY, or the like (`%PLIG-E-STRUCTATTR`,
+`MEMBERATTR`).
+
+**Arrays of structures.** A dimension on a structure is inherited by its
+members, before their own: in GRADES.PLI, CLASS has 3 elements and
+SCORE 3 of its own, so `SCORE` has two subscripts, `SCORE(I, J)`. The
+subscripts may be written wherever the names are, in order, so
+`CLASS(I).SCORE(J)` is the same element. Every subscript must be given;
+VAX-11 PL/I has no cross sections.
+
+**LIKE** copies another structure's members:
+
+```pli
+DECLARE 1 BEST LIKE TOTALS;
+```
+
+BEST gets copies of TOTALS's members with all their attributes, but not
+TOTALS's dimension or storage class. The structure named may be declared
+after the LIKE, but a LIKE name may have no members of its own. Since
+every attribute is copied, **INITIAL lists are copied too**: a structure
+LIKE an initialized *array* of structures gets lists too long for its
+own members (`%PLIG-E-TOOMANYINIT`). Declare such a structure in full
+instead.
+
+**UNION** on a structure (`DECLARE 1 WORD UNION, 2 L FIXED BINARY(31),
+2 B(4) CHARACTER(1);`) places its members at the same place, so they
+overlay one another; its size is its largest member's.
+
+**Whole structures**, like whole arrays, may be assigned and written. A
+structure may be given another of the same shape (the same members'
+types and dimensions, in order, whatever their names;
+`%PLIG-E-STRUCTASSIGN` otherwise) or a scalar, which is assigned to every
+base member (`TOTALS = 0;`). PUT LIST writes every base member in order,
+an array of structures a structure at a time.
+
+**Layout.** Members are *packed*: each starts at the next free byte, with
+no padding for alignment, and an unaligned BIT member at the next free
+bit. A union's members all start at the union's place. A structure
+standing alone is placed on a longword boundary.
+
+### 5.6 INITIAL
+
+`INITIAL` (`INIT`) gives a variable its first values, in a list:
+
+```pli
+DECLARE LIMIT FIXED BINARY(31) INITIAL(100);
+DECLARE CODES(8) CHARACTER(2) INITIAL('AA', (6)('XX'), 'ZZ');
+DECLARE GRID(3, 3) FIXED INITIAL((3) 1, (6) 0);     /* row 1 all 1s */
+DECLARE FLAGS(10) FIXED INITIAL(1, *, 3);
+```
+
+An array's values go to its elements in row-major order, and a member's
+of an array of structures to its own elements in the same order. `(n)`
+before an item, an **iteration factor**, repeats it n times, and factors
+may be nested (`(2)(3)0` is six zeros). A string after an iteration
+factor must be in parentheses, `(6)('XX')`: without them, `(6)'XX'` is a
+*replication factor*, one string of twelve X's (the manual's 11.1.5 and
+8.4.5). `*` leaves an element without a
+value, and so does running out of values before the elements. More
+values than elements is an error (`TOOMANYINIT` for a scalar, `INITCOUNT`
+for an array).
+
+When the values are given depends on the storage:
+
+- **AUTOMATIC** variables are given their values each time the block is
+  entered, by code at its start, in the order they are declared. An item
+  may be any expression, and a factor any FIXED BINARY expression, but it
+  may not use a variable or function of the variable's own block other
+  than a parameter (`%PLIG-E-INITLOCAL`, the manual's 11.1.5), whose
+  values aren't set yet.
+- **STATIC** variables have their values in the image itself: the MACRO
+  file writes them as data ([chapter 13](#13-the-macro-file)), and nothing
+  is done at run time. Every item and factor must be a constant
+  (`%PLIG-E-INITSTATIC`).
+
+### 5.7 Storage classes
+
+| Declared | Stored | One per |
+|---|---|---|
+| AUTOMATIC (the default in a procedure) | the block's stack frame | call |
+| STATIC, INTERNAL | `$DATA` | declaration |
+| STATIC READONLY | `$PDATA`, read-only | declaration |
+| EXTERNAL (STATIC implied) | a program section of the variable's name, shared | program |
+| GLOBALDEF [(section)] | `$DATA`, `$PDATA` if READONLY, or the section named, with a global symbol of the variable's name | program |
+| GLOBALREF | another module's GLOBALDEF | program |
+| GLOBALDEF VALUE | no storage: a global symbol whose value is the variable's | program |
+| GLOBALREF VALUE | another module's VALUE symbol, such as `SS$_NORMAL` | program |
+| BASED, CONTROLLED, DEFINED | read and checked; not yet compiled (`NOTIMPL`) | |
+| a parameter | the caller's storage; not yet compiled (`NOTIMPL`) | |
+
+An **EXTERNAL** variable is a program section named for it, overlaid, so
+every module that declares it shares one copy, as a FORTRAN COMMON block
+of that name would. Its INITIAL values may be given in one module and
+the others declare it without them; LINK puts the values in the image
+whichever order the modules are linked in. govax's `testdata/pli/modules`
+has an example: a main program and two modules of data, sharing an
+EXTERNAL structure, a GLOBALDEF variable, a READONLY GLOBALDEF one, and a
+GLOBALDEF VALUE limit:
+
+```pli
+/* TABLES.PLI: a module of data alone */
+DECLARE 1 TABLE EXTERNAL,
+          2 COUNT FIXED BINARY(15) INITIAL(3),
+          2 ROW(4),
+            3 KEY CHARACTER(3) INITIAL('ADA', 'BOB', 'CY'),
+            3 SCORE FIXED BINARY(31) INITIAL(720, 480, 615);
+DECLARE LIMIT GLOBALDEF FIXED BINARY(31) VALUE INITIAL(500);
+DECLARE TITLE GLOBALDEF CHARACTER(12) READONLY INITIAL('HIGH SCORES');
+
+/* in the main program, compiled separately */
+DECLARE 1 TABLE EXTERNAL,
+          2 COUNT FIXED BINARY(15),
+          2 ROW(4),
+            3 KEY CHARACTER(3),
+            3 SCORE FIXED BINARY(31);
+DECLARE LIMIT GLOBALREF FIXED BINARY(31) VALUE;
+DECLARE TITLE GLOBALREF CHARACTER(12);
+```
+
+```text
+$ PLI SHARED
+$ PLI TABLES
+$ MACRO SHARED
+$ MACRO TABLES
+$ LINK SHARED,TABLES
+```
+
+A **VALUE** variable is a FIXED BINARY scalar whose value is a global
+symbol's, known when the image is linked: a GLOBALDEF VALUE variable
+must have one constant INITIAL value, which becomes the symbol's, and a
+GLOBALREF VALUE one is read as that symbol (`DECLARE SS$_NORMAL GLOBALREF
+FIXED BINARY(31) VALUE;`). A VALUE or READONLY variable can't be
+assigned to (`%PLIG-E-NOTWRITABLE`).
+
+**Sizes.** Each variable is stored as the VAX stores its type:
+
+| Type | Size | Alone, on a boundary of |
+|---|---|---|
+| FIXED BINARY(p) | a byte for p ≤ 7, a word for p ≤ 15, a longword for p ≤ 31 | its size |
+| FIXED DECIMAL(p,q) | ⌊p/2⌋+1 bytes of packed decimal | a byte |
+| FLOAT | 4 bytes (F), 8 (D or G), 16 (H) | a longword |
+| CHARACTER(n) | n bytes | a byte |
+| CHARACTER(n) VARYING | a word, the current length, then n bytes | a word |
+| BIT(n) | n bits; ALIGNED, whole bytes | a byte |
+| PICTURE | a byte per character the picture stands for | a byte |
+| POINTER, OFFSET | a longword | a longword |
+| a structure | its members, packed (section 5.5) | a longword |
+
+The MACRO file's storage maps ([chapter 13](#13-the-macro-file)) show
+where each variable went, a structure's members with their offsets.
 
 ## 6. Data types and expressions
 
@@ -704,6 +1108,43 @@ The choices so far:
   INITIAL(10)` but its page of rules is lost. Assigning to a VALUE or
   READONLY variable is an error, `NOTWRITABLE`, and two GLOBALDEF
   declarations of one name in a compilation are `GLOBALTWICE`.
+- **Structures are packed.** A member starts at the next free byte, an
+  unaligned BIT member at the next free bit, with no padding for
+  alignment; a union's size is its largest member's; a structure that
+  isn't all unaligned bits is a whole number of bytes. The manuals never
+  state the rule, but the User's Guide's `$STSDEF` (16.1) and the 1983
+  manual's REFER figure (10.2.2.2) lay structures out this way. A
+  structure standing alone, and an EXTERNAL variable's section, is on a
+  longword; any other variable on its type's own boundary (a word for
+  FIXED BINARY(15), a byte for CHARACTER).
+- **Bounds.** A lower bound equal to the upper is allowed (`(5:5)`, one
+  element; the manual's 10.1.1 says "less than"); one greater is
+  `BOUNDORDER`.
+- **A constant subscript out of range** is an error when compiling,
+  `SUBRANGE`. VAX-11 PL/I leaves it undefined without `/CHECK`.
+- **Structures' names.** Two members with the same name directly under one
+  structure are an error, `DUPMEMBER`: they could never be told apart.
+  (The same name under two different substructures is fine.) A level-1 name with no members is a plain
+  variable. A member can't be declared INTERNAL (`MEMBERATTR`), as it
+  can't be EXTERNAL.
+- **LIKE** follows IBM's PL/I where the 1983 manual is silent: the name
+  given LIKE may have no members of its own (`LIKEMEMBERS`), and LIKE
+  copies the members but not a UNION on the structure named. It copies
+  every member attribute, INITIAL lists included (10.2.2.1).
+- **INITIAL.** A list whose iteration factor is computed stops at the last
+  element, quietly (the manual says only that VAX-11 PL/I checks at run
+  time). INITIAL on two members of a STATIC union is written as entry
+  code for an AUTOMATIC one would leave it: the later member's bytes win.
+- **EXTERNAL agreement.** Two declarations of an EXTERNAL name in one
+  compilation must both have the same INITIAL list, compared as written,
+  or one may have none (`EXTINITIAL`; 9.4); a GLOBALDEF and an EXTERNAL
+  declaration of a name are held to agree like any two.
+- **An undeclared parameter** is FIXED BINARY(31), with `PARAMIMPLICIT`,
+  as an undeclared variable is.
+- **Contextual declarations** are only those the 1983 manual gives
+  (labels, entry constants, SYSIN and SYSPRINT in a FILE option, built-in
+  functions used with arguments); IBM PL/I's others (a name in a FILE
+  option, a BASED variable's pointer) must be declared.
 
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
 callable interface, DECnet task-to-task files, and magnetic tape.
