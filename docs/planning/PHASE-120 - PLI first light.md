@@ -1,8 +1,8 @@
 # Phase 120 — PL/I first light: every pass for a small subset
 
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
-this doc, before the progress log), written 2026-11-30 for the author's
-review; A.9 lists its questions. Needs Phase 119 (the PLI command, the
+this doc, before the progress log), done 2026-11-30: the author accepted
+every recommendation of A.9 ("The review", after it). Subtask 2 is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -44,9 +44,11 @@ a working pipeline rather than build one. The subset:
 - `internal/macgen` (shared with FORTRAN), `internal/pli/lex`, `ast`,
   `parse`, `sema`, `ir`, and `codegen` for the subset, each with its
   `doc.go`;
-- GOVAX$PLIRTL's first real modules: `plig_stream.mar` (a SYSPRINT stream on
-  SYS$OUTPUT, LIST output of FIXED BINARY and CHARACTER items, SKIP),
-  `plig_control.mar` (`PLIG$MAIN_RETURN`, `PLIG$STOP`);
+- GOVAX$PLIRTL's first real module, `plirtl_stream.mar` (a SYSPRINT
+  stream on SYS$OUTPUT, LIST output of FIXED BINARY, FIXED DECIMAL
+  constants, and CHARACTER items, SKIP, the exit handler; Part A's A.7),
+  beside Phase 119's `plirtl_control.mar` (`PLIG$STOP`; `PLIG$MAIN_RETURN`
+  is Phase 127's, "The review");
 - the corpus `testdata/pli/` and its runner `TestPLIPrograms`
   (`internal/console/pliprograms_test.go`), sharded with
   `testproc.Parallel` so no subtest passes 30 seconds;
@@ -92,7 +94,7 @@ a working pipeline rather than build one. The subset:
 
 ## Subtasks (provisional)
 
-1. **Survey** (written 2026-11-30, for review): the subset's rules in the
+1. **Survey** (done 2026-11-30; accepted by the author, "The review"): the subset's rules in the
    1983 manual (chapters 7, 8.2.1, 12, 14.1, 14.4, 17.1.2.4), the LIST
    layout, and the IR and code shapes, written as this doc's Part A.
 2. **`internal/macgen`**: FORTRAN's `Writer`, `Code`, and the peephole
@@ -669,6 +671,32 @@ What moves out of `internal/fortran` and what stays (subtask 2):
 6. **Implicit declaration** (A.2): an undeclared name is FIXED BINARY(31)
    AUTOMATIC with a warning, as 11.1.1 says, rather than an error?
 
+## The review (2026-11-30)
+
+The author accepted the survey's recommendation on each of A.9's six
+questions: IBM's RULES(ANS) precision; the LIST layout choices; SYSPRINT
+as SYS$OUTPUT with FORTRAN carriage control; `PLIG$MAIN_RETURN` deferred
+to Phase 127 (so it leaves this phase's deliverables); the widened
+subset; implicit declaration with a warning.
+
+The author also brought a note on VAX-11 PL/I's constants, checked against
+the survey:
+
+- Integer literals FIXED DECIMAL(p,0), packed in ⌊p/2⌋+1 bytes: as A.3.1.
+- Decimal constants converted to FIXED BINARY at compile time where they
+  meet binary operands, comparisons, and assignments: as planned (an
+  immediate operand), the result's precision still the decimal rule's
+  (A.3.3: `I+1`, I FIXED BINARY(15), is FIXED BINARY(16)).
+- DUMMYARG for a constant passed to a FIXED BINARY parameter: Decision
+  10's dummy argument, Phase 125's.
+- **`101B` a FIXED BINARY(3) constant**: contrary to the 1983 manual's
+  8.2.1 ("There is no representation in VAX-11 PL/I for a fixed-point
+  binary constant"), where B follows only a quoted bit string (`'101'B`,
+  8.4). It is IBM's full PL/I, or perhaps a later DIGITAL release than our
+  manuals. Until a source settles it, the lexer reads `101B` as a binary
+  number and sema reports it NOTIMPL, citing 8.2.1 (Decision 1: the 1983
+  manual wins).
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -687,3 +715,7 @@ What moves out of `internal/fortran` and what stays (subtask 2):
   pass's `Code.Cells`/`Params`, to become neutral `Variable` facts (A.8).
   GOVAX$PLIRTL's modules keep Phase 119's `plirtl_` names; the survey
   proposes deferring `PLIG$MAIN_RETURN` to Phase 127 (A.7).
+- **2026-11-30:** The author accepted every recommendation of A.9 ("The
+  review"), and a note on constants was checked against the survey: all
+  agrees but unquoted `101B`, which the 1983 manual says VAX-11 PL/I
+  lacks (lexed, NOTIMPL). Subtask 1 done.
