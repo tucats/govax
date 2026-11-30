@@ -646,9 +646,9 @@ The choices so far:
   whole, the item that much wider; a line a SKIP began and nothing was
   put in not written at image exit.
 - **A replication factor** (`(3)'AB'`) is at most 32,767.
-- **An undeclared name**, or one declared with no attributes, is FIXED
-  BINARY(31) AUTOMATIC, as the manual's defaults make it, with a warning
-  (`IMPLICIT`, `DEFAULTED`).
+- **An undeclared name** is FIXED BINARY(31) AUTOMATIC, and one declared
+  with no data type (`DECLARE X STATIC;`) FIXED BINARY(31), as the
+  manual's defaults make them, with a warning (`IMPLICIT`, `DEFAULTED`).
 - **`101B`**, a binary constant some PL/I compilers have, isn't VAX-11
   PL/I's (the 1983 manual's 8.2.1); it is an error, `NOBINCONST`.
 

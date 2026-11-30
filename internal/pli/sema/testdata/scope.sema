@@ -1,22 +1,22 @@
 -      FILE BLOCK
 5:1      SCOPE  entry  external
-2:9      GLOBAL  (broken)
-3:9      LOCAL  (broken)
+2:9      GLOBAL  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL]
+3:9      LOCAL  (broken)  [FIXED BINARY(31,0) AUTOMATIC INTERNAL]
 14:14    SYSPRINT  file  external  contextual
 15:14    SYSIN  file  external  contextual
 5:1    PROCEDURE SCOPE OPTIONS(MAIN) frame 20
 6:13     I  FIXED BINARY(15)  at -14
 6:33     C  CHARACTER(4)  at -18
-7:13     SHARED  (broken)
-7:36     TWICE  entry  external
-7:49     TWICE2  file  external
+7:13     SHARED  (broken)  external  [FIXED BINARY(31,0) STATIC EXTERNAL]
+7:36     TWICE  entry  external  [ENTRY EXTERNAL]
+7:49     TWICE2  file  external  [FILE EXTERNAL]
 41:1     INNER  entry
-9:13     D  built-in
-9:24     SQRT  built-in
-9:38     NOSUCH  built-in
-9:54     SUBSTR  built-in
-10:13    B  (broken)
-10:25    B2  (broken)
+9:13     D  built-in  [BUILTIN]
+9:24     SQRT  built-in  [BUILTIN]
+9:38     NOSUCH  built-in  [BUILTIN]
+9:54     SUBSTR  built-in  [FIXED BUILTIN]
+10:13    B  (broken)  defaulted  [FIXED BINARY(31,0) BASED(P) INTERNAL]
+10:25    B2  (broken)  defaulted  [FIXED BINARY(31,0) BASED(Q) INTERNAL]
 11:13    Q  FIXED BINARY(31)  at -4
 30:1     STEP  label array (1)
 47:1     ALT  entry
@@ -40,35 +40,37 @@
 38:9       DEEP = 1:BIN(5)
 40:5     END
 41:1     PROCEDURE INNER frame 0
-42:17      A  parameter
-43:18      SHARED  entry  external
-43:26      TWICE2  entry  external
+42:17      A  parameter  [FIXED BINARY(15,0) INTERNAL]
+43:18      SHARED  entry  external  [ENTRY EXTERNAL]
+43:26      TWICE2  entry  external  [ENTRY EXTERNAL]
 41:16      B  parameter  implicit
 48:5     END INNER
 49:1     BEGIN BLK frame 0
 49:16    END BLK
 50:1   END SCOPE
 --- messages
+9:13 NOTBUILTIN D is no built-in function or subroutine of VAX-11 PL/I
+9:38 NOTBUILTIN NOSUCH is no built-in function or subroutine of VAX-11 PL/I
+9:69 ATTRCONFLICT SUBSTR can't be both BUILTIN and FIXED
+31:1 DUPLABELELEM the label STEP(1) is already used
+32:6 BADLABELSUB a label's subscript must be an integer constant (14.6.1)
+33:1 DUPLABEL the label STEP is already used at line 30
+8:13 ENTRYDECL INNER is the name of the procedure at line 41, and can't also be declared in the block holding it (13.1.8.1)
+41:16 PARAMIMPLICIT the parameter B is never declared, and is FIXED BINARY(31)
 2:29 NOTIMPL the STATIC attribute is not implemented yet
 3:21 OUTSIDEAUTO LOCAL is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)
 7:26 NOTIMPL the EXTERNAL attribute is not implemented yet
 7:42 NOTIMPL the ENTRY attribute is not implemented yet
 7:56 NOTIMPL the FILE attribute is not implemented yet
 7:61 NOTIMPL the EXTERNAL attribute is not implemented yet
-9:13 NOTBUILTIN D is no built-in function or subroutine of VAX-11 PL/I
-9:38 NOTBUILTIN NOSUCH is no built-in function or subroutine of VAX-11 PL/I
-9:69 ATTRCONFLICT SUBSTR can't be both BUILTIN and FIXED
+10:13 DEFAULTED B is declared with no data type, and is FIXED BINARY(31)
 10:15 NOTIMPL the BASED attribute is not implemented yet
+10:25 DEFAULTED B2 is declared with no data type, and is FIXED BINARY(31)
 10:28 NOTIMPL the BASED attribute is not implemented yet
-31:1 DUPLABELELEM the label STEP(1) is already used
-32:6 BADLABELSUB a label's subscript must be an integer constant (14.6.1)
-33:1 DUPLABEL the label STEP is already used at line 30
-8:13 ENTRYDECL INNER is the name of the procedure at line 41, and can't also be declared in the block holding it (13.1.8.1)
 43:18 EXTDIFFER the EXTERNAL name SHARED is a variable at line 7, and can't be an entry here (9.4)
 43:34 NOTIMPL the ENTRY attribute is not implemented yet
 43:26 EXTDIFFER the EXTERNAL name TWICE2 is a file at line 7, and can't be an entry here (9.4)
 43:34 NOTIMPL the ENTRY attribute is not implemented yet
-41:16 PARAMIMPLICIT the parameter B is never declared, and is FIXED BINARY(31)
 10:21 NOPOINTER P, the pointer a BASED variable is located by, is never declared: declare it POINTER
 15:5 NOTIMPL the GET statement is not implemented yet
 16:14 FILEUNDECL the file OUTFILE is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)

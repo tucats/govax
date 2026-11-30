@@ -81,15 +81,15 @@ var messages = map[string]kind{
 
 	// Semantic analysis's messages (internal/pli/sema), about names,
 	// declarations, and values. IMPLICIT and DEFAULTED are the 1983
-	// manual's 11.1.1: a name never declared, or declared with no
-	// attributes, is FIXED BINARY(31) AUTOMATIC, "and the compiler issues
-	// a warning message".
+	// manual's 11.1.1: a name never declared, or declared with no data
+	// type, is FIXED BINARY(31), "and the compiler issues a warning
+	// message".
 	"IMPLICIT":     {Warning, "%s is used but never declared, and is FIXED BINARY(31) AUTOMATIC"},
-	"DEFAULTED":    {Warning, "%s is declared with no attributes, and is FIXED BINARY(31) AUTOMATIC"},
+	"DEFAULTED":    {Warning, "%s is declared with no data type, and is FIXED BINARY(31)"},
 	"DUPDECL":      {Error, "%s is already declared at line %d"},
 	"DUPLABEL":     {Error, "the label %s is already used at line %d"},
 	"BADPRECISION": {Error, "the precision of %s must be an integer constant from 1 to %d"},
-	"BADLENGTH":    {Error, "the CHARACTER length of %s must be an integer constant from 0 to %d"},
+	"BADLENGTH":    {Error, "the %s length of %s must be an integer constant from 0 to %d"},
 	"TOOMANYINIT":  {Error, "%s is a scalar, which takes one INITIAL value, not %d"},
 	"OUTSIDE":      {Error, "this statement stands outside every procedure"},
 	"NOTVARIABLE":  {Error, "%s is %s, not a variable, and can't be assigned a value"},
@@ -131,6 +131,20 @@ var messages = map[string]kind{
 	"ATTRCONFLICT": {Error, "%s can't be both %s and %s"},
 	"NOTATTR":      {Error, "%s is no attribute of VAX-11 PL/I"},
 	"ATTRFORM":     {Error, "the %s attribute %s"},
+
+	// Completing the sets (sema's complete.go, A.5): the conflict table's
+	// two kinds of rule (ATTRCONFLICT for two words, ATTRNOTHERE for a word
+	// a parameter or descriptor can't have, ATTRNEEDS for a word without
+	// its companion), the precisions' and lengths' ranges (8.2.5, 8.3,
+	// 8.4), and EXTERNAL names' agreement (9.4).
+	"ATTRNOTHERE": {Error, "%s can't be %s"},
+	"ATTRNEEDS":   {Error, "%s is given %s, which needs %s"},
+	"BADSCALE":    {Error, "the scale factor of %s must be an integer constant from %d to %d"},
+	"FLOATSCALE":  {Error, "%s is FLOAT, which takes no scale factor (8.2.5)"},
+	"STAREXTENT":  {Error, "%s can't have the extent *: only a parameter or a descriptor can"},
+	"EXTENTCONST": {Error, "the length of %s must be %s, since it is %s"},
+	"EXTDISAGREE": {Error, "the EXTERNAL name %s is %s at line %d, and must be the same here, not %s (9.4)"},
+	"EXTINITIAL":  {Error, "the EXTERNAL name %s must have the same INITIAL values as at line %d (9.4)"},
 
 	// The constants' messages. NOBINCONST is a form another PL/I has:
 	// "There is no representation in VAX-11 PL/I for a fixed-point binary

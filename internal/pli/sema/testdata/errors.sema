@@ -3,15 +3,15 @@
 2:1    PROCEDURE ERRS OPTIONS(MAIN) frame 12
 3:13     A  FIXED BINARY(15)  at -2
 4:14     P  CHARACTER(4)  at -8
-4:17     Q  (broken)
-5:13     R  (broken)
-5:30     S  (broken)
-5:44     T  (broken)
-5:57     U  (broken)
+4:17     Q  (broken)  [CHARACTER(10) (broken)]
+5:13     R  (broken)  [FIXED (broken)]
+5:30     S  (broken)  [BINARY(32) (broken)]
+5:44     T  (broken)  [BINARY(0) (broken)]
+5:57     U  (broken)  [CHARACTER(40000) (broken)]
 6:13     V  FIXED BINARY(15)  at -4
 6:44     BYTE  FIXED BINARY(7)  at -9
-7:13     W  (broken)
-7:28     X  (broken)
+7:13     W  (broken)  [FIXED (broken)]
+7:28     X  (broken)  [FIXED BINARY(8) (broken)]
 8:1      HERE  label
 8:1      HERE: A = 1:BIN(5)
 9:1      HERE: A = 2:BIN(5)
@@ -20,12 +20,12 @@
 3:33 DUPDECL A is already declared at line 3
 4:34 ATTRTWICE Q is given CHARACTER twice
 5:21 ATTRCONFLICT R can't be both FIXED and CHARACTER
-5:32 BADPRECISION the precision of S must be an integer constant from 1 to 31
-5:46 BADPRECISION the precision of T must be an integer constant from 1 to 31
-5:59 BADLENGTH the CHARACTER length of U must be an integer constant from 0 to 32767
 7:21 ATTRTWICE W is given FIXED twice
 7:37 ATTRTWICE X is given a precision twice
 9:1 DUPLABEL the label HERE is already used at line 8
+5:32 BADPRECISION the precision of S must be an integer constant from 1 to 31
+5:46 BADPRECISION the precision of T must be an integer constant from 1 to 31
+5:59 BADLENGTH the CHARACTER length of U must be an integer constant from 0 to 32767
 6:29 TOOMANYINIT V is a scalar, which takes one INITIAL value, not 2
 6:61 CONSTRANGE the value 200 doesn't fit in the storage of FIXED BINARY(7)
 10:5 NOTVARIABLE HERE is a label, not a variable, and can't be assigned a value

@@ -3,7 +3,7 @@
 2:1    PROCEDURE IMPL OPTIONS(MAIN) frame 20
 3:13     D  FIXED BINARY(31)  at -4  defaulted
 4:13     C  CHARACTER(3)  at -19
-4:34     Z  FIXED BINARY(31)  at -8  INITIAL(9:BIN(5))
+4:34     Z  FIXED BINARY(31)  at -8  defaulted  INITIAL(9:BIN(5))
 5:5      COUNT  FIXED BINARY(31)  at -12  implicit
 6:8      X  FIXED BINARY(31)  at -16  implicit
 5:5      COUNT = 1:BIN(5)
@@ -13,6 +13,7 @@
 9:5      C = 'AB ':CHAR(3)
 10:1   END IMPL
 --- messages
-3:13 DEFAULTED D is declared with no attributes, and is FIXED BINARY(31) AUTOMATIC
+3:13 DEFAULTED D is declared with no data type, and is FIXED BINARY(31)
+4:34 DEFAULTED Z is declared with no data type, and is FIXED BINARY(31)
 5:5 IMPLICIT COUNT is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 6:8 IMPLICIT X is used but never declared, and is FIXED BINARY(31) AUTOMATIC

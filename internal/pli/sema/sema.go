@@ -19,9 +19,10 @@ import (
 // frames.
 func Analyze(file *ast.File, messages *diag.List) *Program {
 	a := &analyzer{
-		messages:  messages,
-		externals: map[string]*Symbol{},
-		blocks:    map[*ast.Block]*Block{},
+		messages:      messages,
+		externals:     map[string]*Symbol{},
+		externalDecls: map[string][]*Symbol{},
+		blocks:        map[*ast.Block]*Block{},
 	}
 
 	a.file = a.newBlock(FileBlock, "", source.Pos{}, nil)
@@ -43,6 +44,10 @@ func Analyze(file *ast.File, messages *diag.List) *Program {
 	for _, b := range file.Procedures {
 		prog.Procedures = append(prog.Procedures, a.buildBlock(b, a.file))
 	}
+
+	a.settleTree(a.file)
+
+	a.agreeExternals()
 
 	for _, p := range a.initials {
 		a.block = p.sym.Block
@@ -86,8 +91,12 @@ type analyzer struct {
 	blocks map[*ast.Block]*Block
 
 	// externals are the EXTERNAL names of the compilation, each its first
-	// declaration (A.4).
-	externals map[string]*Symbol
+	// declaration (A.4); externalDecls every declaration of each, in the
+	// order settled, and externalOrder the names in the order first seen,
+	// for agreeExternals.
+	externals     map[string]*Symbol
+	externalDecls map[string][]*Symbol
+	externalOrder []string
 
 	// initials and based are the INITIAL attributes and BASED pointers
 	// read once every declaration has been.
@@ -181,6 +190,17 @@ func (a *analyzer) nested(s *ast.BlockStmt) {
 	a.block = block
 	block.Body = a.statements(s.Block.Body)
 	a.block, a.loops, a.inBegin = outer, loops, inBegin
+}
+
+// settleTree completes the declared names' sets of a block and of every
+// block in it, each block before those nested in it, so that the first
+// declaration of an EXTERNAL name is the first written.
+func (a *analyzer) settleTree(b *Block) {
+	a.settleBlock(b)
+
+	for _, inner := range b.Blocks {
+		a.settleTree(inner)
+	}
 }
 
 // layoutAll lays out the frame of every block in the tree.

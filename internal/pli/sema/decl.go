@@ -104,9 +104,10 @@ func (a *analyzer) declItem(item *ast.DeclItem) {
 	}
 }
 
-// declName declares one name with its attribute set. Its class is its
-// data type's: ENTRY or FILE without VARIABLE is a constant (13.2.1.1,
-// 16.1.1), BUILTIN the built-in, anything else a variable.
+// declName declares one name with its attribute set as written. Its class
+// is its data type's: ENTRY or FILE without VARIABLE is a constant
+// (13.2.1.1, 16.1.1), BUILTIN the built-in, anything else a variable. The
+// set is completed later (settle), once the block's parameters are known.
 func (a *analyzer) declName(d declared) {
 	name := d.name
 	set := a.mergeAttributes(name.Name, name.Pos, d.level, d.dims, d.attrs)
@@ -117,7 +118,7 @@ func (a *analyzer) declName(d declared) {
 		return
 	}
 
-	sym := &Symbol{Name: name.Name, Class: declaredClass(set), Pos: name.Pos, Attributes: set}
+	sym := &Symbol{Name: name.Name, Class: declaredClass(set), Pos: name.Pos, Attributes: set, Declared: set}
 	sym.External = isExternal(set)
 
 	if old := a.block.names[name.Name]; old != nil {
@@ -127,7 +128,6 @@ func (a *analyzer) declName(d declared) {
 	}
 
 	a.declare(sym)
-	a.external(sym)
 
 	if set.Locator != nil {
 		a.based = append(a.based, pendingBased{a.block, set.Locator})
@@ -135,19 +135,61 @@ func (a *analyzer) declName(d declared) {
 
 	if sym.Class == Builtin {
 		a.builtinDeclared(sym, set)
+	}
+}
 
+// settleBlock completes the attribute set of every name a DECLARE gave the
+// block, once its parameters are marked (complete.go), and gives each
+// variable what the subset compiles of it.
+func (a *analyzer) settleBlock(block *Block) {
+	for _, sym := range block.Symbols {
+		if sym.Declared != nil && sym.Class != Builtin {
+			a.settle(sym)
+		}
+	}
+}
+
+// settle completes one declared name's set, enters an EXTERNAL name in
+// the compilation's table, and, for a variable, gives it the subset's type
+// and reads its INITIAL later. A parameter's code is Phase 125's.
+func (a *analyzer) settle(sym *Symbol) {
+	where, who := inBlock, sym.Name
+
+	switch {
+	case sym.Parameter:
+		where, who = asParameter, "the parameter "+sym.Name
+	case sym.Block.Kind == FileBlock:
+		where = outsideProcedures
+	}
+
+	set := a.complete(who, sym.Declared, where)
+	sym.Attributes = set
+
+	if set.Completed {
+		sym.External = set.Scope == ExternalScope
+	}
+
+	a.external(sym)
+
+	if set.Defaulted {
+		a.report("DEFAULTED", sym.Pos, sym.Name)
+
+		sym.Defaulted = true
+	}
+
+	if sym.Parameter {
 		return
 	}
 
 	if set.Dims != nil && !set.Broken {
-		a.notImpl(name.Pos, "an array")
+		a.notImpl(sym.Pos, "an array")
 
 		sym.broken = true
 	}
 
 	a.attributes(sym, set)
 
-	if sym.Class == Variable && a.block.Kind == FileBlock && !sym.broken {
+	if sym.Class == Variable && sym.Block.Kind == FileBlock && !sym.broken {
 		a.outsideVariable(sym, set)
 	}
 
@@ -225,11 +267,11 @@ var subsetWords = map[string]bool{
 	"FIXED": true, "BINARY": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
 }
 
-// attributes gives a variable the subset's type from its attribute set:
-// FIXED BINARY, FIXED, or BINARY, with a precision on any; CHARACTER with
-// its length; AUTOMATIC, the default; and INITIAL, read later. Any other
-// word is NOTIMPL. A set reported wrong, or with a word the subset lacks,
-// leaves the variable broken.
+// attributes gives a variable the subset's type from its completed set:
+// FIXED BINARY(p,0), or CHARACTER(n) with a constant length; AUTOMATIC;
+// and INITIAL, read later. Any other word written is NOTIMPL, naming it, as
+// are a scale factor and a length the program computes. A set reported
+// wrong, or with a word the subset lacks, leaves the variable broken.
 func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 	if set.Broken {
 		sym.broken = true
@@ -245,102 +287,23 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 
 	switch {
 	case sym.broken:
-		sym.Type = invalid
+	case set.Data == CharacterData && set.RunTimeExtent:
+		a.notImpl(set.Extent.Position(), "a CHARACTER length that isn't a constant")
+
+		sym.broken = true
 	case set.Data == CharacterData:
-		sym.Type = Char(a.length(sym, set.word(fieldData), set.Extent))
-	case len(set.given) == 0:
-		a.report("DEFAULTED", sym.Pos, sym.Name)
+		sym.Type = Char(set.Length)
+	case set.Factor != 0:
+		a.notImpl(set.Precision[1].Position(), "a scale factor")
 
-		sym.Defaulted = true
-		sym.Type = Binary(MaxBinary)
+		sym.broken = true
 	default:
-		sym.Type = Binary(a.precision(sym, set.word(fieldPrecision), set.Precision))
-	}
-}
-
-// length is a CHARACTER attribute's length: 1 if none is given, else an
-// integer constant from 0 to 32767 (8.3). A length that is an expression is
-// an AUTOMATIC variable's extent, and * a parameter's: both later phases'.
-func (a *analyzer) length(sym *Symbol, attr *ast.Attr, extent ast.Expr) int {
-	if extent == nil {
-		return 1
+		sym.Type = Binary(set.Digits)
 	}
 
-	{
-		switch arg := extent.(type) {
-		case *ast.Star:
-			a.notImpl(arg.Pos, "CHARACTER(*)")
-
-			sym.broken = true
-
-			return 0
-		case *ast.Number:
-			if n, ok := smallInteger(arg.Token.Value, arg.Token.Scale); ok && n <= MaxLength {
-				return n
-			}
-		case *ast.BadExpr:
-			sym.broken = true
-
-			return 0
-		default:
-			a.notImpl(arg.Position(), "a CHARACTER length that isn't an integer constant")
-
-			sym.broken = true
-
-			return 0
-		}
+	if sym.broken {
+		sym.Type = invalid
 	}
-
-	a.report("BADLENGTH", attr.Pos, sym.Name, MaxLength)
-
-	sym.broken = true
-
-	return 0
-}
-
-// precision is a FIXED BINARY variable's precision: 31 if none is given
-// (Table 8-1), else (p) or (p,0), p from 1 to 31. A scale factor other than
-// 0 is a scaled binary number (Phase 123's).
-func (a *analyzer) precision(sym *Symbol, attr *ast.Attr, args []ast.Expr) int {
-	if attr == nil {
-		return MaxBinary
-	}
-
-	if len(args) == 2 {
-		if q, ok := args[1].(*ast.Number); ok {
-			if n, ok := smallInteger(q.Token.Value, q.Token.Scale); ok && n == 0 {
-				args = args[:1]
-			}
-		}
-
-		if len(args) == 2 {
-			a.notImpl(args[1].Position(), "a scale factor")
-
-			sym.broken = true
-
-			return MaxBinary
-		}
-	}
-
-	if len(args) == 1 {
-		if p, ok := args[0].(*ast.Number); ok {
-			if n, ok := smallInteger(p.Token.Value, p.Token.Scale); ok && n >= 1 && n <= MaxBinary {
-				return n
-			}
-		}
-
-		if _, bad := args[0].(*ast.BadExpr); bad {
-			sym.broken = true
-
-			return MaxBinary
-		}
-	}
-
-	a.report("BADPRECISION", attr.Pos, sym.Name, MaxBinary)
-
-	sym.broken = true
-
-	return MaxBinary
 }
 
 // smallInteger is a number token's value if it is an integer (scale 0) that

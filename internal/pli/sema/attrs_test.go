@@ -6,10 +6,11 @@ import (
 )
 
 // TestAttributeSets merges declarations' words into sets and compares
-// each name's set, as Attributes.String writes it, and the messages the
-// merge reported (NOTIMPL, which only says the subset lacks a word, is left
-// out). The sets are what was written, in one order and spelling, with no
-// default applied (PHASE-121's A.5).
+// each name's set as written (Symbol.Declared), as Attributes.String
+// writes it, and the messages reported (NOTIMPL, which only says the subset
+// lacks a word, and DEFAULTED, completion's, are left out). The sets are what was written, in one order
+// and spelling, with no default applied (PHASE-121's A.5); completion and
+// its conflicts are testdata/complete.pli's.
 func TestAttributeSets(t *testing.T) {
 	t.Parallel()
 
@@ -32,17 +33,17 @@ func TestAttributeSets(t *testing.T) {
 		{"A BASED, B DEFINED C, C FIXED",
 			[]string{"A: BASED", "B: DEFINED(C)", "C: FIXED"}, nil},
 		// A file's description, in any order.
-		{"F FILE RECORD KEYED UPDATE SEQ ENV(INDEXED), G PRINT STREAM OUTPUT FILE DIRECT",
+		{"F FILE RECORD KEYED UPDATE SEQ ENV(INDEXED), G PRINT STREAM OUTPUT FILE, H DIRECT RECORD FILE",
 			[]string{"F: FILE UPDATE RECORD SEQUENTIAL KEYED ENVIRONMENT(INDEXED)",
-				"G: FILE OUTPUT STREAM DIRECT PRINT"}, nil},
+				"G: FILE OUTPUT STREAM PRINT", "H: FILE RECORD DIRECT"}, nil},
 		// Entries: descriptors are sets of their own.
 		{"E ENTRY(FIXED BIN(15), (*) CHAR(*), 1, 2 FLOAT) RETURNS(CHAR(10) VAR) OPTIONS(VARIABLE), N ENTRY, M ENTRY() EXT VARIABLE",
 			[]string{"E: ENTRY(FIXED BINARY(15), (*) CHARACTER(*), 1, 2 FLOAT) RETURNS(CHARACTER(10) VARYING) OPTIONS(VARIABLE)",
 				"N: ENTRY", "M: ENTRY() EXTERNAL VARIABLE"}, nil},
 		// Arrays, INITIAL, LIKE, BUILTIN, UNION, ANY.
-		{"A(10) FIXED INIT((10) 0), B(0:3, *) CHAR(2) INITIAL('A', *), C LIKE S, DATE BUILTIN, E UNION, F ANY",
+		{"A(10) FIXED INIT((10) 0), B(0:3, *) CHAR(2) INITIAL('A', *), C LIKE S, DATE BUILTIN, E UNION",
 			[]string{"A: (10) FIXED INITIAL((10) 0)", "B: (0:3, *) CHARACTER(2) INITIAL('A', *)",
-				"C: LIKE S", "DATE: BUILTIN", "E: UNION", "F: ANY"}, nil},
+				"C: LIKE S", "DATE: BUILTIN", "E: UNION"}, nil},
 		// Factored lists: the inner words first, then the outer (11.1.3),
 		// and the bounds after a list given to each name in it.
 		{"(A FIXED, B) BINARY, (C, (D, E) STATIC) CHAR(5), (F, G)(4) FIXED",
@@ -56,9 +57,9 @@ func TestAttributeSets(t *testing.T) {
 				"ATTRCONFLICT C can't be both CHARACTER and BINARY", "ATTRCONFLICT D can't be both BIT and CHARACTER",
 				"ATTRCONFLICT E can't be both STATIC and AUTOMATIC", "ATTRCONFLICT F can't be both INTERNAL and EXTERNAL",
 				"ATTRTWICE G is given CHARACTER twice"}},
-		{"A FIXED(15) BIN(31), (C(2), D)(5) FIXED, E INPUT OUTPUT, F GLOBALDEF GLOBALREF",
+		{"A FIXED(15) BIN(31), (C(2), D)(5) FIXED, E FILE INPUT OUTPUT, F GLOBALDEF GLOBALREF",
 			[]string{"A: FIXED BINARY(15) (broken)", "C: (2) FIXED (broken)",
-				"D: (5) FIXED", "E: INPUT (broken)", "F: GLOBALDEF (broken)"},
+				"D: (5) FIXED", "E: FILE INPUT (broken)", "F: GLOBALDEF (broken)"},
 			[]string{"ATTRTWICE A is given a precision twice", "ATTRTWICE C is given a dimension twice",
 				"ATTRCONFLICT E can't be both INPUT and OUTPUT", "ATTRCONFLICT F can't be both GLOBALDEF and GLOBALREF"}},
 		{"E ENTRY(FIXED FIXED) RETURNS(CHAR BIT)",
@@ -87,8 +88,8 @@ func TestAttributeSets(t *testing.T) {
 		var sets []string
 
 		for _, sym := range prog.Procedures[0].Symbols {
-			if sym.Attributes != nil {
-				sets = append(sets, sym.Name+": "+sym.Attributes.String())
+			if sym.Declared != nil {
+				sets = append(sets, sym.Name+": "+sym.Declared.String())
 			}
 		}
 
@@ -99,7 +100,7 @@ func TestAttributeSets(t *testing.T) {
 		var reported []string
 
 		for _, m := range messages {
-			if m.Ident != "NOTIMPL" {
+			if m.Ident != "NOTIMPL" && m.Ident != "DEFAULTED" {
 				reported = append(reported, m.Ident+" "+m.Text)
 			}
 		}

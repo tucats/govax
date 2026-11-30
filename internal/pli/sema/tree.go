@@ -133,10 +133,12 @@ type Symbol struct {
 	// Block is the block the name belongs to.
 	Block *Block
 
-	// Attributes is the attribute set declared for the name (nil for a
-	// label, an entry or file constant no DECLARE gave, or a name never
-	// declared).
-	Attributes *Attributes
+	// Attributes is the name's completed attribute set (nil for a label,
+	// an entry or file constant no DECLARE gave, or a name never declared),
+	// and Declared the same set as written, before completion. A set with
+	// a conflict isn't completed: Attributes is then Declared's copy,
+	// Broken.
+	Attributes, Declared *Attributes
 
 	// Type is a variable's type.
 	Type Type

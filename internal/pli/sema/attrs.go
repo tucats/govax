@@ -93,6 +93,19 @@ type Attributes struct {
 	// less than was written, and nothing should be built on it.
 	Broken bool
 
+	// Completed is set on a set complete() filled in (complete.go): every
+	// default applied, so a later pass reads its answer from a field.
+	// Digits and Factor are an arithmetic type's precision and scale
+	// factor; Length a CHARACTER or BIT string's constant length,
+	// StarExtent set for *, RunTimeExtent for an expression the program
+	// computes (Extent is then that expression). Defaulted is set when the
+	// set had no data type and is 11.1.1's FIXED BINARY(31).
+	Completed                 bool
+	Digits, Factor            int
+	Length                    int
+	StarExtent, RunTimeExtent bool
+	Defaulted                 bool
+
 	// words is the word that filled each field, for messages naming it.
 	words map[field]*ast.Attr
 
@@ -139,9 +152,10 @@ const (
 	DecimalBase
 )
 
-// Storage is a storage class written as an attribute (9). A parameter's
-// class comes from its place in a PROCEDURE's list, and a member has
-// none: neither is a word.
+// Storage is a storage class (9): one written as an attribute, or, in a
+// completed set, a parameter's (its argument's storage) or a constant's
+// (an entry or file constant, which has no storage of its own to speak
+// of). Neither of the last two is a word.
 type Storage int
 
 // The storage classes.
@@ -152,6 +166,8 @@ const (
 	BasedStorage
 	ControlledStorage
 	DefinedStorage
+	ParameterStorage
+	ConstantStorage
 )
 
 // Scope is INTERNAL or EXTERNAL (9.3, 9.4).
@@ -253,18 +269,18 @@ type form int
 
 // The forms.
 const (
-	bare       form = iota // nothing
-	optional1              // [(e)]: CHARACTER's length, BASED's pointer
-	required1              // (e): POSITION's expression
-	precision              // [(p[,q])]
-	entryList              // [(descriptor, ...)]
-	returnsOne             // (descriptor)
-	optionList             // (option, ...)
-	initialList            // (item, ...): the parser insists on it
-	pictureString          // 'picture'
-	likeName               // reference
-	definedRef             // reference or (reference)
-	psectName              // [(name)]
+	bare          form = iota // nothing
+	optional1                 // [(e)]: CHARACTER's length, BASED's pointer
+	required1                 // (e): POSITION's expression
+	precision                 // [(p[,q])]
+	entryList                 // [(descriptor, ...)]
+	returnsOne                // (descriptor)
+	optionList                // (option, ...)
+	initialList               // (item, ...): the parser insists on it
+	pictureString             // 'picture'
+	likeName                  // reference
+	definedRef                // reference or (reference)
+	psectName                 // [(name)]
 )
 
 // formText is what an ATTRFORM message says of each form.
@@ -637,9 +653,11 @@ func (s *Attributes) word(f field) *ast.Attr {
 }
 
 // String is the set as PL/I would write it, in one order whatever order
-// the words came in, each word in its full spelling, and nothing that
-// wasn't written: FIXED BINARY(15) STATIC EXTERNAL INITIAL(3). The golden
-// tests compare sets by it.
+// the words came in, each word in its full spelling: FIXED BINARY(15)
+// STATIC EXTERNAL INITIAL(3). A set as merged shows nothing that wasn't
+// written; a completed one shows every default too, a precision as (p,q)
+// for FIXED (FIXED BINARY(31,0) AUTOMATIC INTERNAL). The golden tests
+// compare sets by it.
 func (s *Attributes) String() string {
 	var parts []string
 
@@ -715,7 +733,12 @@ func (s *Attributes) dataText() []string {
 	var parts []string
 
 	extent := func(name string, e ast.Expr) string {
-		if e == nil {
+		switch {
+		case s.Completed && s.StarExtent:
+			return name + "(*)"
+		case s.Completed && !s.RunTimeExtent && (s.Data == CharacterData || s.Data == BitData):
+			return fmt.Sprintf("%s(%d)", name, s.Length)
+		case e == nil:
 			return name
 		}
 
@@ -733,7 +756,12 @@ func (s *Attributes) dataText() []string {
 			}
 		}
 
-		if s.Precision != nil {
+		switch {
+		case s.Completed && s.Scale == FixedScale:
+			parts[len(parts)-1] += fmt.Sprintf("(%d,%d)", s.Digits, s.Factor)
+		case s.Completed:
+			parts[len(parts)-1] += fmt.Sprintf("(%d)", s.Digits)
+		case s.Precision != nil:
 			args := make([]string, len(s.Precision))
 			for i, e := range s.Precision {
 				args[i] = ast.Expression(e)

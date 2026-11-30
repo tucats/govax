@@ -1,16 +1,16 @@
 -      FILE BLOCK
 2:1      LATER  entry  external
 41:1     SECOND  entry  external
-43:9     OUTER  (broken)
+43:9     OUTER  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL]
 30:14    SYSPRINT  file  external  contextual
 2:1    PROCEDURE LATER OPTIONS(MAIN) frame 24
-3:13     F  (broken)
-3:22     D  (broken)
-3:42     V  (broken)
-3:62     ARR  (broken)
-5:13     P  (broken)
-5:35     STAR  (broken)
-5:49     LEN  (broken)
+3:13     F  (broken)  [FLOAT BINARY(24) AUTOMATIC INTERNAL]
+3:22     D  (broken)  [FIXED DECIMAL(5,0) AUTOMATIC INTERNAL]
+3:42     V  (broken)  [CHARACTER(10) VARYING AUTOMATIC INTERNAL]
+3:62     ARR  (broken)  [(10) FIXED BINARY(31,0) AUTOMATIC INTERNAL]
+5:13     P  (broken)  [FIXED BINARY(15,2) AUTOMATIC INTERNAL]
+5:35     STAR  (broken)  [CHARACTER(*) (broken)]
+5:49     LEN  (broken)  [CHARACTER(N) AUTOMATIC INTERNAL]
 6:13     G  FIXED BINARY(31)  at -4
 6:36     H  FIXED BINARY(31)  at -8
 6:56     K  CHARACTER(4)  at -16
@@ -32,17 +32,17 @@
 42:1   END SECOND
 --- messages
 31:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
+4:15 NOTIMPL a structure is not implemented yet
+4:20 NOTIMPL a structure is not implemented yet
+2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 43:9 NOTIMPL a STATIC variable declared outside every procedure is not implemented yet
 3:15 NOTIMPL the FLOAT attribute is not implemented yet
 3:30 NOTIMPL the DECIMAL attribute is not implemented yet
 3:53 NOTIMPL the VARYING attribute is not implemented yet
 3:62 NOTIMPL an array is not implemented yet
-4:15 NOTIMPL a structure is not implemented yet
-4:20 NOTIMPL a structure is not implemented yet
 5:31 NOTIMPL a scale factor is not implemented yet
-5:45 NOTIMPL CHARACTER(*) is not implemented yet
-5:58 NOTIMPL a CHARACTER length that isn't an integer constant is not implemented yet
-2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
+5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
+5:58 NOTIMPL a CHARACTER length that isn't a constant is not implemented yet
 6:29 NOTIMPL an INITIAL iteration factor is not implemented yet
 6:52 NOTIMPL an INITIAL value that isn't a constant is not implemented yet
 6:71 NOTIMPL converting FIXED DECIMAL(1) to CHARACTER(4) is not implemented yet

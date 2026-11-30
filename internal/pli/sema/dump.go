@@ -11,7 +11,9 @@ import (
 // each procedure's symbols with their types and frame places, then its
 // statements a line each, as ast.Dump lays them out. In an expression a
 // constant and an operation are followed by their type, so the derived
-// types are plain; a variable's type is in the symbol table:
+// types are plain; a variable's type is in the symbol table, and a
+// declared name the subset doesn't compile shows its completed attribute
+// set in brackets:
 //
 //	1:1    PROCEDURE SQUARES OPTIONS(MAIN) frame 4
 //	2:13     I  FIXED BINARY(31)  at -4
@@ -98,7 +100,7 @@ func symbol(sym *Symbol) string {
 	case sym.Parameter:
 		text = sym.Name + "  parameter"
 	case sym.broken:
-		return sym.Name + "  (broken)"
+		text = sym.Name + "  (broken)"
 	default:
 		text = fmt.Sprintf("%s  %s  at %d", sym.Name, sym.Type, sym.Offset)
 	}
@@ -117,6 +119,12 @@ func symbol(sym *Symbol) string {
 
 	if sym.Initial != nil {
 		text += "  INITIAL(" + Expression(sym.Initial) + ")"
+	}
+
+	// A declared name the subset doesn't compile shows its completed set
+	// (or, if a conflict kept it from completion, the set as written).
+	if sym.Attributes != nil && (sym.Class != Variable || sym.Parameter || sym.broken) {
+		text += "  [" + sym.Attributes.String() + "]"
 	}
 
 	return text

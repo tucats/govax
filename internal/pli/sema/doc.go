@@ -50,12 +50,28 @@
 // expanded into one declaration per name (expand), each name's own words
 // first and the list's after (11.1.3). ENTRY's and RETURNS' descriptors
 // are sets of their own. The set records what was written and nothing
-// more: completing it by Table 8-1 comes after.
+// more (Symbol.Declared).
 //
-// The subset's variables take their Type from the set: FIXED alone or
-// BINARY alone means FIXED BINARY, a missing precision is 31, CHARACTER
-// alone is CHARACTER(1), and AUTOMATIC is the default. Any attribute
-// outside the subset is NOTIMPL, naming it.
+// Once a block's parameters are known, each set is completed
+// (complete.go): first the conflicts between fields, one table,
+// attrRules, a row per rule the manual states, each citing its section
+// (EXTERNAL with AUTOMATIC, ATTRCONFLICT; VARYING without CHARACTER,
+// ATTRNEEDS; STATIC on a parameter or a descriptor, ATTRNOTHERE); then the
+// defaults, in one function whose comment is Table 8-1 (FIXED is FIXED
+// BINARY(31,0), DECIMAL is FIXED DECIMAL(10,0), a string's length 1, a
+// name with no data type FIXED BINARY(31) with DEFAULTED, the storage class
+// and scope by 9.1 to 9.4 and 11.1.4), with the precisions' and lengths'
+// ranges checked. Every later pass reads its answer from the completed set
+// (Symbol.Attributes) and never applies a default itself. A set with a
+// conflict isn't completed. Last, every declaration of an EXTERNAL name in
+// the compilation must agree with the first in data type, dimensions, and
+// extents, and in INITIAL (agreeExternals, 9.4).
+//
+// The subset's variables take their Type from the completed set: FIXED
+// BINARY(p,0), or CHARACTER(n) of a constant length (CHAR(2*5) is
+// CHARACTER(10)), AUTOMATIC. Any attribute written outside the subset is
+// NOTIMPL, naming it, as are a scale factor and a length the program
+// computes.
 //
 // # Types and the derived precision
 //

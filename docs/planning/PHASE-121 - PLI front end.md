@@ -4,7 +4,8 @@
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.10 ("The review", after it). Subtask 2, the
 parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
-Subtask 4, blocks and scope, done 2026-11-30. Subtask 5 is next. Needs Phase 120. Part of the PL/I
+Subtask 4, blocks and scope, done 2026-11-30. Subtask 5, completion and
+conflicts, done 2026-11-30. Subtask 6 is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -112,14 +113,15 @@ Revised by the survey (A.10, question 9) and accepted at its review.
    compilation-wide external table, the 1983 manual's contextual
    declarations only, implicit declarations; qualified member names
    moved to subtask 7, which makes the structures they name.
-5. **Attribute completion and conflicts** (A.5, Table 8-1), and EXTERNAL
-   declarations' agreement in full (from subtask 4).
+5. **Attribute completion and conflicts** (done 2026-11-30; A.5, Table
+   8-1), and EXTERNAL declarations' agreement in full (from subtask 4);
+   structures' rules moved to subtask 7.
 6. **Arrays** (A.6): bounds of every kind, `*` bounds for parameters,
    strides and virtual origins, element addresses compiled; run-time
    extents marked for Phase 125.
 7. **Structures** (A.7): levels, LIKE, UNION, packed member layout,
-   qualified member names (from subtask 4), members and whole aggregates
-   compiled.
+   qualified member names (from subtask 4), structures' attribute rules
+   (from subtask 5), members and whole aggregates compiled.
 8. **INITIAL and `%REPLACE`**: values folded, AUTOMATIC INITIAL of arrays
    and members as entry code; `%REPLACE` in the new `internal/pli/prep`.
 9. **Storage of every class** (A.8): psects, STATIC data in the `.MAR`
@@ -964,3 +966,54 @@ questions:
   Qualified member names wait for the structures of subtask 7. The dump
   shows the file block, each block nested in its parent, and each name's
   class and marks; `sema/testdata/scope.pli` holds every rule.
+- **2026-11-30:** Subtask 5, completion and conflicts (`sema/complete.go`).
+  A block's declared names are settled once the whole tree is built and
+  each procedure's parameters are marked (`settleTree`, outer blocks before
+  inner, so an EXTERNAL name's first declaration is the first written):
+  `Symbol.Declared` is the set as merged, `Symbol.Attributes` its completed
+  copy. Completing a set is two steps. First the conflict table,
+  `attrRules`, a row per rule the manual states, each citing its section,
+  of two kinds: `conflicts` (EXTERNAL with AUTOMATIC, BASED, CONTROLLED,
+  DEFINED; BASED, CONTROLLED, and DEFINED each with EXTERNAL, GLOBALDEF,
+  GLOBALREF, INITIAL, READONLY, VALUE; INITIAL with ENTRY, FILE, LABEL;
+  INTERNAL with GLOBALDEF or GLOBALREF; PRINT with RECORD, INPUT, UPDATE;
+  STREAM with KEYED, DIRECT, SEQUENTIAL, UPDATE) and `needs` (VARYING
+  CHARACTER, ALIGNED BIT, RETURNS and OPTIONS ENTRY, VARIABLE ENTRY, FILE,
+  or LABEL, ANY a parameter or a descriptor, POSITION DEFINED, VALUE
+  GLOBALREF outside descriptors, each file description word FILE, READONLY
+  STATIC after completion), with the pseudo-words `parameter` (13.1.8.1's
+  list) and `descriptor` (no storage class, scope, INITIAL, READONLY, or
+  BUILTIN). Two words are `ATTRCONFLICT` at the later; a word a parameter or
+  descriptor can't have the new `ATTRNOTHERE`, a word without its
+  companion `ATTRNEEDS`. A returns descriptor can't be an array, a
+  structure, or AREA (13.1.7). Then `complete`, whose comment is Table 8-1:
+  FIXED and BINARY filled in, the precision defaulted (31, 24, 10, 7) or
+  checked against 8.2.5's ranges (FLOAT BINARY to 113, FLOAT DECIMAL to
+  34; a scale factor from -31 to p for binary, 0 to p for decimal, none for
+  FLOAT: `BADSCALE`, `FLOATSCALE`), into `Digits` and `Factor`; a string's
+  length 1 by default, a constant expression folded (`integerConstant`: +,
+  -, * of integer constants, so `CHAR(2*5)` now compiles), `*` only for a
+  parameter or a descriptor (`STAREXTENT`), any other expression a
+  `RunTimeExtent` (Phase 125's), refused for STATIC and for parameters and
+  descriptors (`EXTENTCONST`); no data type is FIXED BINARY(31) with
+  `DEFAULTED`, whose text now says "no data type" (`DECLARE X STATIC;` is
+  one, as A.5 read 11.1.1); LABEL implies VARIABLE; the storage class
+  `ParameterStorage` for a parameter, `ConstantStorage` for ENTRY and FILE
+  without VARIABLE, STATIC for EXTERNAL, GLOBALDEF, GLOBALREF, and outside
+  every procedure, else AUTOMATIC; the scope EXTERNAL for constants and
+  GLOBALDEF and GLOBALREF, else INTERNAL. A set found wrong at either step
+  comes back as written, `Broken`, never half completed. `agreeExternals`
+  compares each later declaration of an EXTERNAL name with the first that
+  has a completed set, by `dataKey` (dimensions with a lower bound of 1
+  written out, the data type, extents, VARYING, ALIGNED, RETURNS, OPTIONS;
+  never the storage class), `EXTDISAGREE`, and its INITIAL items as text,
+  `EXTINITIAL` (9.4's rule for EXTERNAL STATIC INITIAL, applied to any
+  declaration with INITIAL; comparing the text, not the values, is a
+  simplification). Unconfirmed choices: a descriptor with no data type is
+  FIXED BINARY(31) without a warning; GLOBALDEF and EXTERNAL declarations
+  of one name are held to agree like any other. Structures' rules (a data
+  type on a structure name, a member's storage class, INITIAL on a
+  structure) wait for subtask 7. The dump shows each declared name the
+  subset doesn't compile with its completed set in brackets;
+  `sema/testdata/complete.pli` holds every default, range, rule, and the
+  agreement.

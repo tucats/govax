@@ -219,16 +219,19 @@ func (a *analyzer) clash(old, sym *Symbol) {
 
 // external enters an EXTERNAL name in the compilation's table (A.4): the
 // first declaration of the name is kept, and each later one must declare
-// the same kind of thing. Whether their attributes agree in full needs
-// completed attribute sets (A.5): subtask 5's.
+// the same kind of thing. Whether their attributes agree in full is
+// agreeExternals', once every set is complete.
 func (a *analyzer) external(sym *Symbol) {
 	if !sym.External {
 		return
 	}
 
+	a.externalDecls[sym.Name] = append(a.externalDecls[sym.Name], sym)
+
 	first := a.externals[sym.Name]
 	if first == nil {
 		a.externals[sym.Name] = sym
+		a.externalOrder = append(a.externalOrder, sym.Name)
 
 		return
 	}
