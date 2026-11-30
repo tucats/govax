@@ -1,0 +1,44 @@
+1:1    PROCEDURE E OPTIONS(MAIN)
+2:5      A: X = 1
+3:5      BAD
+4:5      BAD
+5:9        X = 2
+6:5      END
+7:5      BAD
+8:9        X = 3
+9:5      END
+10:5     BAD
+11:5     BAD
+12:5     IF X THEN
+12:15      L: Y = 1
+13:5     IF X THEN
+13:15      BAD
+14:5     D: DO
+15:5     END E
+16:5     DO
+17:5     END NOPE
+18:5     BAD
+19:5     BAD
+20:1   END WRONG
+22:1   PROCEDURE
+23:1     DO
+-        (no END)
+-      (no END)
+--- messages
+4:12 BADNUMBER 1TO is no constant: a number can't run into a name
+2:8 MULTILABEL a statement may have only one label, and B is a second
+3:9 EXPECTED an expression is expected here, not ;
+7:16 EXPECTED an expression is expected here, not ;
+10:5 STRAYELSE this ELSE follows no IF statement's THEN action
+11:5 UNKNOWNSTMT FROB begins no PL/I statement
+12:15 ACTIONLABEL the action of an IF statement can't have a label
+13:15 BADACTION a DECLARE statement can't be the action of an IF statement
+15:9 ENDNAME this END names E, but the DO it ends is labeled D
+17:9 ENDNOLABEL this END names NOPE, but the DO it ends has no label
+18:9 EXPECTED a PUT option (SKIP, PAGE, LINE, FILE, STRING, LIST, EDIT, DATA, or OPTIONS) is expected here, not FOO
+19:31 EXPECTED a comma or a closing parenthesis in the arguments is expected here, not Y
+20:5 ENDNAME this END names WRONG, but the PROCEDURE it ends is labeled E
+21:1 STRAYEND this END has no DO, BEGIN, SELECT, or PROCEDURE to end
+22:1 NOPROCNAME a PROCEDURE statement must have a label, the procedure's name
+23:1 NOEND this DO has no END before the end of the program
+22:1 NOEND this PROCEDURE has no END before the end of the program

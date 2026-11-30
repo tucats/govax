@@ -4,7 +4,8 @@
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.9 ("The review", after it). Subtask 2,
 `internal/macgen`, done 2026-11-30. Subtask 3, the lexer, done
-2026-11-30. Subtask 4 is next. Needs Phase 119 (the PLI command, the
+2026-11-30. Subtask 4, the AST and parser, done 2026-11-30. Subtask 5 is
+next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -106,7 +107,7 @@ a working pipeline rather than build one. The subset:
    identifiers, numbers of every PL/I form (recognized now, typed later),
    character and bit constants with replication factors, operators
    (including `^=`, `<=`, `||`, `->`), each token's origin.
-4. **The AST and parser** for the subset, with golden dumps; every other
+4. **The AST and parser** (done 2026-11-30) for the subset, with golden dumps; every other
    statement a `PendingStmt` that sema reports as NOTIMPL.
 5. **Semantic analysis** for the subset: one block, its symbol table,
    FIXED BINARY and CHARACTER attribute sets, INITIAL, result types.
@@ -775,3 +776,41 @@ the survey:
   driver doesn't run the lexer yet: subtask 4 joins it and the parser to
   `Compile` together, when the compile tests' deliberately odd sources
   (a 200-character name, an escape character) become real programs.
+- **2026-11-30:** Subtask 4, the AST and parser, `internal/pli/ast` and
+  `internal/pli/parse`, joined with the lexer to `Compile` (a fatal message
+  from the source pass skips both, since the text isn't all there; any
+  error stops the MACRO file). `ast` is A.6's shapes: a `File` of
+  procedures (`Block`, with its label, `Params`, `Options`, `Returns`,
+  `Others`, `Body`, `End`) and `Outside`, the statements found outside every
+  procedure, for sema to judge (11.1.4's declarations are Phase 121's); a
+  `StmtBase` with one label and condition prefixes; `Assign`, `Declare`
+  (`DeclItem`: level, name, bounds, factored lists, `Attr`s with their
+  arguments, INITIAL's `InitItem`s, raw text for attributes such as ENTRY
+  whose arguments aren't expressions), `If`, `Do` (`DoGroup`, `DoWhile`,
+  `DoControlled` with `DoSpec`s: TO and BY in either order, REPEAT, WHILE
+  and UNTIL), `Put` (options in source order; EDIT's formats and repetitive
+  data items, `DataDo`, kept as text for Phase 128), `Return`, `Stop`,
+  `Null`, `Pending` (every other statement of Table 7-2 by keyword, `GO TO`
+  as GOTO; BEGIN, SELECT, an internal procedure, WHEN, OTHERWISE, and ON
+  hold their statements, so their ENDs aren't taken for another's), and
+  `Bad`; expressions `Name`, `Number`, `String`, `BitString`, `Prefix`,
+  `Infix`, `Apply`, `Qualified`, `Locate`, `Star`, `BadExpr`. `Dump` and
+  `Expression` are the golden form, every operation parenthesized.
+  `parse` is recursive descent: A.1's classification (`assignmentAhead`:
+  a reference followed by `=` or a comma at level 0; the doc comment works
+  `IF IF = THEN THEN THEN = ELSE; ELSE ELSE = IF;` through), Table 12-2's
+  priorities by precedence climbing with `**` and the prefix operators
+  right to left, `group` matching each END to its DO or procedure with no
+  multiple closure (ENDNAME, ENDNOLABEL, NOEND, STRAYEND), at most one label
+  (MULTILABEL), IF's actions as 14.4 limits them (BADACTION, ACTIONLABEL),
+  STRAYELSE, UNKNOWNSTMT, NOPROCNAME, and EXPECTED for the rest; an error
+  skips to the statement's semicolon, a bad DO still parses its group, and
+  a statement holding a lexer's `Bad` token gets no parser message. An
+  INITIAL item's leading parenthesis is an iteration factor when what
+  follows can begin an item (`(3) 0`, `(2)-1`), else part of the value
+  (`(2+3)*4`): govax's reading, unconfirmed. Golden sources in
+  `parse/testdata` (`squares`, `subset`, `keywords`, `pending`, `errors`;
+  `-update`); `TestCompileAwkwardLines` now keeps its odd characters in
+  comments, and `TestCompileSyntaxError` checks that a syntax error writes
+  no MACRO file. Nothing is NOTIMPL yet: `Pending` statements are sema's to
+  report (subtask 5).

@@ -3416,7 +3416,7 @@ expect adjustment as phases land):
   supplies the `%INCLUDE` opener, `pliIncludes`). The driver is
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
   of several joined by `+`, named by `ModuleName`); so far it runs the source
-  pass and writes every line read into the MACRO file as a numbered comment
+  pass, the lexer, and the parser, and writes every line read into the MACRO file as a numbered comment
   between a header and `.END`, through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
   with the line quoted and a caret, a `List` with `Failed`, `Worst`, and
   `Summary` (the closing `%PLIG-I-SUMMARY`, only when something was
@@ -3430,7 +3430,13 @@ expect adjustment as phases land):
   the `Text` into `Token`s (keywords are identifiers, `Token.Is`; numbers with
   their precision and scale, `101B` a `BinaryNumber` sema refuses; strings and
   bit strings with their values and replication factors; a malformed number a
-  `Bad` token, reported once), golden dumps in `lex/testdata`. Tests in memory, each MACRO file assembled by
+  `Bad` token, reported once), golden dumps in `lex/testdata`. `ast` and `parse` are
+  the third (Phase 120, subtask 4): A.1's classification by shape
+  (`assignmentAhead`), Table 12-2's precedence climbing, `group` matching
+  each END with no multiple closure, every statement the subset lacks an
+  `ast.Pending` by keyword (BEGIN, SELECT, ON, WHEN, internal procedures
+  holding their bodies), an error skipping to its semicolon; golden dumps in
+  `parse/testdata`. Tests in memory, each MACRO file assembled by
   `internal/asm`; `internal/dclcmd`'s `pli_test.go` for volume and host files.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone's scientific
   calculator (Phase 111) as a tool govax ships: its sources (`src/*.f90`,

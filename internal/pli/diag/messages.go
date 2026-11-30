@@ -43,6 +43,24 @@ var messages = map[string]kind{
 	"BITLONG":   {Error, "a bit-string constant may have at most %d characters between its apostrophes"},
 	"REPEATBIG": {Error, "the replication factor %s is larger than %d"},
 
+	// The parser's messages (internal/pli/parse). EXPECTED is any token
+	// the grammar doesn't allow where it stands, naming what would do.
+	"EXPECTED":    {Error, "%s is expected here, not %s"},
+	"UNKNOWNSTMT": {Error, "%s begins no PL/I statement"},
+	"MULTILABEL":  {Error, "a statement may have only one label, and %s is a second"},
+	"NOPROCNAME":  {Error, "a PROCEDURE statement must have a label, the procedure's name"},
+	"STRAYELSE":   {Error, "this ELSE follows no IF statement's THEN action"},
+	"BADACTION":   {Error, "a %s statement can't be the action of %s"},
+	"ACTIONLABEL": {Error, "the action of %s can't have a label"},
+
+	// The END messages. VAX-11 PL/I has no multiple closure (the 1983
+	// manual's 14.3): an END's name must be the label of the one group it
+	// ends.
+	"ENDNAME":    {Error, "this END names %s, but the %s it ends is labeled %s"},
+	"ENDNOLABEL": {Error, "this END names %s, but the %s it ends has no label"},
+	"NOEND":      {Error, "this %s has no END before the end of the program"},
+	"STRAYEND":   {Error, "this END has no DO, BEGIN, SELECT, or PROCEDURE to end"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

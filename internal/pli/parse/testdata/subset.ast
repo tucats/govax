@@ -1,0 +1,42 @@
+2:1    PROCEDURE SUBSET OPTIONS(MAIN)
+3:5      DECLARE
+3:13       I FIXED BINARY(31)
+3:33       J FIXED BIN(15) INITIAL((-7))
+4:5      DECLARE
+4:9        (A, B CHARACTER(10)) CHAR(4) INIT('ABCD')
+5:9        K FIXED
+5:18       L BINARY
+5:28       NAME CHAR INITIAL((3)'xy')
+6:5      DECLARE
+6:13       N FIXED BINARY(15) AUTOMATIC INITIAL(((2 + 3) * 4))
+7:5      I, J = 0
+8:5      I = (((-I) + (J * 2)) - ((I - 1) / 3))
+9:5      I = (-(I ** (2 ** 3)))
+10:5     IF (((I < J) & (J ^= 3)) | (^(I >= 5))) THEN
+11:9       J = 1
+-        ELSE
+12:10      IF (I = J) THEN
+13:9         DO
+14:13          J = 2
+15:13          K = 3
+16:9         END
+-          ELSE
+17:9         (null)
+18:5     DO WHILE (I <= 10)
+19:9       I = (I + 1)
+20:5     END
+21:1     LOOP: DO I = 1 TO 10 BY 2
+23:9       PUT SKIP LIST(I, (I * I), 'text')
+24:5     END LOOP
+25:5     DO J = 10 BY (-1) TO 1
+26:9       PUT LIST(J)
+27:5     END
+28:5     DO K = 5
+29:9       PUT SKIP(2) LIST('once')
+30:5     END
+31:5     PUT SKIP
+32:5     PUT LIST(A) SKIP
+33:5     IF (A = B) THEN
+33:19      RETURN
+34:5     STOP
+35:1   END SUBSET

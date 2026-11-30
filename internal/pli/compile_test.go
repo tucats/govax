@@ -125,16 +125,21 @@ func TestCompileJoined(t *testing.T) {
 // TestCompileAwkwardLines checks that lines MACRO couldn't read as they
 // stand are laid out so it can: a line past 132 characters is continued,
 // and control characters (a form feed, say, which PL/I sources use between
-// pages) are shown as "?".
+// pages) are shown as "?". The program is correct PL/I: the odd characters
+// are in comments, where the lexer never sees them.
 func TestCompileAwkwardLines(t *testing.T) {
 	t.Parallel()
 
-	long := "DECLARE " + strings.Repeat("X", 200) + " FIXED;"
+	long := "DECLARE X FIXED; /* " + strings.Repeat("X", 200) + " */"
 	result := Compile(Options{Compiled: fixed}, []File{{
 		Spec:  "awkward.pli",
 		Name:  "awkward",
-		Lines: []string{long, "\f", "A = 1;\x1b", strings.Repeat("Y", 300)},
+		Lines: []string{long, "/*\f*/", "A: PROC; /*\x1b*/", "/*" + strings.Repeat("Y", 300) + "*/", "END A;"},
 	}})
+
+	if len(result.Messages) > 0 {
+		t.Fatalf("messages: %v", result.Messages)
+	}
 
 	for _, line := range result.MACRO {
 		if len(line) > macgen.MaxLine {
@@ -149,7 +154,7 @@ func TestCompileAwkwardLines(t *testing.T) {
 	}
 
 	text := strings.Join(result.MACRO, "\n")
-	if !strings.Contains(text, ";    2  ?") || !strings.Contains(text, ";    3  A = 1;?") || !strings.Contains(text, ";    -  ") {
+	if !strings.Contains(text, ";    2  /*?*/") || !strings.Contains(text, ";    3  A: PROC; /*?*/") || !strings.Contains(text, ";    -  ") {
 		t.Errorf("unexpected layout:\n%s", text)
 	}
 
@@ -239,5 +244,23 @@ func TestCompileInclude(t *testing.T) {
 
 	if result.MACRO != nil || result.Errors != 1 || len(result.Messages) != 2 || result.Messages[0].Ident != "INCLOPEN" {
 		t.Errorf("a missing file: %d errors, messages %v", result.Errors, result.Messages)
+	}
+}
+
+// TestCompileSyntaxError checks that the lexer and parser run: a statement
+// that doesn't parse is reported, with the summary, and no MACRO file is
+// written.
+func TestCompileSyntaxError(t *testing.T) {
+	t.Parallel()
+
+	result := Compile(Options{Compiled: fixed}, []File{{
+		Spec:  "bad.pli",
+		Name:  "bad",
+		Lines: []string{"BAD: PROC OPTIONS(MAIN);", "  X = ;", "END BAD;"},
+	}})
+
+	if result.MACRO != nil || result.Errors != 1 || len(result.Messages) != 2 ||
+		result.Messages[0].Ident != "EXPECTED" || result.Messages[1].Ident != "SUMMARY" {
+		t.Errorf("a syntax error: %d errors, messages %v", result.Errors, result.Messages)
 	}
 }

@@ -1,0 +1,31 @@
+P: PROCEDURE OPTIONS(MAIN);
+    (SUBSCRIPTRANGE, SIZE): A = 1;
+    DECLARE X(10) FIXED BINARY(15) STATIC, Y(0:9, *) DECIMAL(5,2),
+            1 S, 2 F CHAR(3) VARYING, 2 G PICTURE '999',
+            Z ENTRY(FIXED, CHAR(*)) RETURNS(FIXED), W LIKE S,
+            V FIXED INITIAL((3) 0, *, (2)(2)1, (1+2));
+    GO TO OUT;
+    GOTO OUT;
+    CALL SUB(1, 'two');
+    BEGIN;
+        X = 1;
+    END;
+    SELECT (X);
+        WHEN (1, 2) DO;
+            Y = 3;
+        END;
+        OTHERWISE PUT SKIP LIST('no');
+    END;
+    ON ENDFILE(SYSIN) BEGIN;
+        EOF = '1'B;
+    END;
+    ON ERROR SNAP SYSTEM;
+    ON OVERFLOW X = 0;
+    PUT EDIT(A, B) (A(5), F(3)) SKIP FILE(F) LIST((X(I) DO I = 1 TO 3), S.F, P->Q);
+    PUT DATA;
+    RETURN (X + 1);
+INNER: PROCEDURE (A, B) RETURNS(FIXED BINARY(31)) RECURSIVE;
+        RETURN (A);
+    END INNER;
+OUT:
+END P;

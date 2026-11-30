@@ -1,0 +1,39 @@
+1:1    PROCEDURE P OPTIONS(MAIN)
+2:5      (SUBSCRIPTRANGE, SIZE): A = 1
+3:5      DECLARE
+3:13       X(10) FIXED BINARY(15) STATIC
+3:44       Y(0:9, *) DECIMAL(5, 2)
+4:13       1 S
+4:18       2 F CHAR(3) VARYING
+4:39       2 G PICTURE '999'
+5:13       Z ENTRY[FIXED, CHAR(*)] RETURNS[FIXED]
+5:53       W LIKE S
+6:13       V FIXED INITIAL((3) 0, *, (2) (2) 1, (1 + 2))
+7:5      PENDING GOTO
+8:5      PENDING GOTO
+9:5      PENDING CALL
+10:5     PENDING BEGIN
+11:9       X = 1
+12:5     END
+13:5     PENDING SELECT
+14:9       PENDING WHEN
+14:21        DO
+15:13          Y = 3
+16:9         END
+17:9       PENDING OTHERWISE
+17:19        PUT SKIP LIST('no')
+18:5     END
+19:5     PENDING ON
+19:23      PENDING BEGIN
+20:9         EOF = '1'B
+21:5       END
+22:5     PENDING ON
+23:5     PENDING ON
+23:17      X = 0
+24:5     PUT EDIT(A, B) [(A(5), F(3))] SKIP FILE(F) LIST([X(I)DO I=1 TO 3], S.F, P->Q)
+25:5     PUT DATA
+26:5     RETURN (X + 1)
+27:1     INNER: PENDING PROCEDURE
+28:9       RETURN (A)
+29:5     END INNER
+30:1   OUT: END P

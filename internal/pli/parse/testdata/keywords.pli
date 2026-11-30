@@ -1,0 +1,15 @@
+K: PROCEDURE OPTIONS(MAIN);
+    IF IF = THEN THEN THEN = ELSE; ELSE ELSE = IF;
+    DO WHILE = 1 TO 5;
+    END;
+    DO WHILE (WHILE < 3) UNTIL (UNTIL);
+    END;
+    DO DO = TO TO BY BY BY;
+    END;
+    IF(1) = 2;
+    END = 3;
+    DECLARE DECLARE FIXED, PUT FIXED;
+    PUT = PUT + 1;
+    RETURN = 1;
+    PROCEDURE = 0;
+END K;

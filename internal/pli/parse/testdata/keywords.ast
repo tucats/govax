@@ -1,0 +1,20 @@
+1:1    PROCEDURE K OPTIONS(MAIN)
+2:5      IF (IF = THEN) THEN
+2:23       THEN = ELSE
+-        ELSE
+2:41       ELSE = IF
+3:5      DO WHILE = 1 TO 5
+4:5      END
+5:5      DO WHILE (WHILE < 3) UNTIL (UNTIL)
+6:5      END
+7:5      DO DO = TO TO BY BY BY
+8:5      END
+9:5      IF(1) = 2
+10:5     END = 3
+11:5     DECLARE
+11:13      DECLARE FIXED
+11:28      PUT FIXED
+12:5     PUT = (PUT + 1)
+13:5     RETURN = 1
+14:5     PROCEDURE = 0
+15:1   END K
