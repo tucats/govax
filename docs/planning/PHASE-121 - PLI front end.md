@@ -1,6 +1,8 @@
 # Phase 121 — PL/I's whole front end: every statement, every declaration
 
-**Status:** planned (2026-11-29). Needs Phase 120. Part of the PL/I
+**Status:** in progress. Subtask 1, the survey (Part A, at the end of
+this doc, before the progress log), written 2026-11-30 for the author's
+review; its questions are A.10. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -77,12 +79,16 @@ generation and run-time support:
 ## Open questions
 
 - VAX-11 PL/I's own psect names and attributes (User's Guide 18.1.2,
-  whose OCR is poor: the PDF may need reading).
-- The alignment of members in an unaligned structure.
+  whose OCR is poor: the PDF may need reading). *Answered by the survey
+  (A.8): the UG's Table 18-2, read from the PDF's page 18-3.*
+- The alignment of members in an unaligned structure. *Answered (A.8):
+  packed, unaligned BIT members at the next bit, from the UG's
+  `$STSDEF` and the manual's REFER figure (unconfirmed).*
+- Part A's own questions for the review are A.10.
 
 ## Subtasks (provisional)
 
-1. **Survey**: a table of every statement and attribute with its phase;
+1. **Survey** (written 2026-11-30, for review): a table of every statement and attribute with its phase;
    the declaration and scope rules (chapters 7, 9, 10, 11); storage and
    psects (User's Guide 18).
 2. **The parser's remaining statements**, with golden dumps.
@@ -101,6 +107,677 @@ generation and run-time support:
 11. **Close-out**: PLI-INTERNALS.md's section on declarations and scope;
     PLI.md's declarations chapter.
 
+# Part A — the survey (2026-11-30)
+
+What the whole front end must read and decide, from the 1983 manual
+(*Programming in VAX-11 PL/I*, cited by section) with the 1980 User's
+Guide beside it (cited as **UG**), and IBM's manual only where both are
+silent (PHASE-119's Decision 1; each such use is marked **IBM**). A.1 is
+where Phase 120 left things; A.2 and A.3 are every statement and every
+attribute with the phase that gives it code; A.4 to A.8 are the rules
+this phase implements (scope, attribute sets, arrays, structures,
+INITIAL and `%REPLACE`, storage and psects); A.9 is what the phase
+compiles and what stays NOTIMPL; A.10 is the questions for the review.
+Choices the manuals leave to govax are marked *unconfirmed*.
+
+## A.1 Where Phase 120 left the front end
+
+- **The source pass** reads `%INCLUDE`; every other `%` statement,
+  `%REPLACE` among them, is NOTIMPL there.
+- **The parser** already reads a DECLARE statement's whole syntax: levels,
+  factored lists nested to any depth, bounds (`[lower:]upper` or `*`), and
+  attributes in any order, those whose parentheses hold expressions read
+  as expressions (`expressionAttributes`), INITIAL's items with iteration
+  factors and `*`, PICTURE's string, LIKE's and DEFINED's references; the
+  parentheses of any other attribute (ENTRY's descriptors, ENVIRONMENT's
+  options, RETURNS') are kept only as text (`Attr.Raw`). Of the
+  statements, assignment, IF, every DO form, PUT (its format lists as
+  text), RETURN, STOP, and null are parsed; ALLOCATE to WRITE are
+  `ast.Pending`, skipped to their semicolon; BEGIN and SELECT are pending
+  groups with their bodies, ON and WHEN/OTHERWISE pending statements
+  holding their action, and an internal procedure a pending PROCEDURE
+  holding its body. Declarations outside every procedure are kept in
+  `File.Outside`.
+- **Sema** makes one `Block` per external procedure, its `Symbol`s
+  variables and labels; it completes only the subset's attributes
+  (FIXED, BINARY, CHARACTER, AUTOMATIC, INITIAL), and every other
+  attribute, a structure level, a dimension, a pending statement, and a
+  condition prefix is NOTIMPL naming it.
+
+So this phase replaces the parser's text-only parts (`Raw`, `Pending`)
+with nodes, and sema's NOTIMPLs for declarations with the rules below.
+
+## A.2 Every statement (Table 7-2)
+
+Each statement as the 1983 manual gives its form, the node subtask 2
+parses it into, and the phase that compiles it. "Sema here" means this
+phase checks what can be checked without code (names, classes, the
+statement's place) before reporting NOTIMPL naming the phase.
+
+| Statement | Form (section) | Node | Code in |
+|---|---|---|---|
+| assignment | `ref[, ref]... = expr;` (12.1) | `Assign` (exists) | 120; aggregate targets 121 (A.9), others with their types |
+| null | `;` (14.9) | `Null` (exists) | 120 |
+| ALLOCATE, ALLOC | `ALLOCATE ref [SET(ptr-ref)];` (9.5.3): **one** reference, no IN option (checked on the PDF's page 130) | `Allocate` | 126 |
+| BEGIN | `BEGIN;` ... `END;` (14.2) | a nested `Block` (kind `Begin`) | 125 |
+| CALL | `CALL entry-ref [(args)];` (13.1.4) | `Call` | 125 |
+| CLOSE | `CLOSE FILE(ref) [ENVIRONMENT(opts)];` (16.1.3) | `Close` | 128 |
+| DECLARE, DCL | (11.1; A.3) | `Declare` (exists, widened) | 121 |
+| DELETE | `DELETE FILE(ref) [KEY(e)] [OPTIONS(...)];` (18.1.4) | `RecordIO` | 129 |
+| DO | every form (14.1) | `Do` (exists) | 120; UNTIL, REPEAT, lists 125 |
+| END | `END [label];` (14.3) | `End` (exists) | 120 |
+| ENTRY | `name: ENTRY [(params)] [RETURNS(desc)];` (13.1.3) | `Entry` | 125 |
+| FORMAT | `label: FORMAT (format-list);` (17.1.3) | `Format` | 128 |
+| FREE | `FREE ref;` (9.5.4) | `Free` | 126 |
+| GET | LIST, EDIT, SKIP forms (17.1.1, Figure 17-1) | `Get` | 128 |
+| GOTO, GO TO | `GOTO label-ref;` (14.6) | `Goto` | 125 |
+| IF | (14.4) | `If` (exists) | 120 |
+| LEAVE | `LEAVE [label-ref];` (14.7) | `Leave` | 125 |
+| ON | `ON condition on-unit;` (15.1) | `On` | 127 |
+| OPEN | `OPEN FILE(ref) [attributes and options];` (16.1.2) | `Open` | 128 |
+| PROCEDURE, PROC | (13.1.2) | a `Block` (exists), nested ones now `Block`s too | 120; nested and parameters 125 |
+| PUT | EDIT, LINE, LIST, PAGE, SKIP forms (17.1.2, Figure 17-2) | `Put` (exists, format lists parsed) | 120 LIST and SKIP; the rest 128 |
+| READ | `READ FILE(ref) INTO(ref)\|SET(ptr) [KEY(e)\|KEYTO(ref)] [OPTIONS(...)];` (18.1.1) | `RecordIO` | 129 |
+| RETURN | `RETURN [(expr)];` (13.1.6) | `Return` (exists) | 120; a value 125 |
+| REVERT | `REVERT condition;` (15.2) | `Revert` | 127 |
+| REWRITE | `REWRITE FILE(ref) [FROM(ref) [KEY(e)]] [OPTIONS(...)];` (18.1.3) | `RecordIO` | 129 |
+| SELECT | `SELECT;` `WHEN (e, ...) action;` ... `[OTHERWISE action;]` `END;` (14.5) | `Select` with `When` arms | 125 |
+| SIGNAL | `SIGNAL condition;` (15.3) | `Signal` | 127 |
+| STOP | `STOP;` (14.8) | `Stop` (exists) | 120; FINISH 127 |
+| WRITE | `WRITE FILE(ref) FROM(ref) [KEYFROM(e)] [OPTIONS(...)];` (18.1.2) | `RecordIO` | 129 |
+| `%REPLACE` | `%REPLACE name BY constant;` (20.2.3.19) | none: replaced before the parser (A.7) | 121 |
+
+Notes for the parser (subtask 2):
+
+- **Record I/O's four statements share one node**, `RecordIO`, with the
+  keyword and its options in order (`FILE`, `INTO`, `SET`, `FROM`, `KEY`,
+  `KEYTO`, `KEYFROM`, `OPTIONS`), as Phase 120's `Put` keeps its options;
+  sema checks which options each statement takes and that none is given
+  twice. OPTIONS' names are 18.1.5's (FAST_DELETE,
+  FIXED_CONTROL_FROM(e), FIXED_CONTROL_TO(ref), INDEX_NUMBER(e),
+  MATCH_GREATER, MATCH_GREATER_EQUAL, RECORD_ID(ref), RECORD_ID_TO(ref)),
+  read as `keyword[(expr)]` and checked against a table here; their
+  meaning is Phase 129's.
+- **OPEN and CLOSE** take `FILE(ref)` and, for OPEN, Table 16-1's
+  attributes (DIRECT, INPUT, KEYED, OUTPUT, PRINT, RECORD, SEQUENTIAL,
+  STREAM, UPDATE) and the options LINESIZE(e), PAGESIZE(e), TITLE(e), and
+  ENVIRONMENT(...). ENVIRONMENT's options (Table 16-4, the UG's chapter
+  6) are read as `keyword[(expr[, expr])]` and checked by name against a
+  table in sema; CLOSE's only BATCH, DELETE, REWIND_ON_CLOSE, SPOOL,
+  TRUNCATE (16.1.3). Their meaning is Phases 128 and 129's.
+- **GET and PUT**: FILE(ref), STRING(e), SKIP[(e)], PAGE, LINE(e),
+  OPTIONS(...) (GET's NO_ECHO, NO_FILTER, PROMPT(e), PURGE_TYPE_AHEAD),
+  and LIST(...) or EDIT(...)(format-list) [(...)(format-list)]...; data
+  list items an expression or a repetitive item `(item, ... DO
+  ref = spec)` with DO's specification forms (17.1.1.1). Phase 120 kept
+  a repetitive item as text (`DataDo`); it becomes a node with its items
+  and a `DoSpec`.
+- **Format lists** (Table 17-1, 17.3.1): items A[(w)], B[1-4][(w)],
+  COLUMN(n), E(w[,d]), F(w[,d[,s]]), LINE(n), P'picture', PAGE, R(label),
+  SKIP[(n)], TAB[(n)], X(n), each with an optional iteration factor, and
+  a factored group `(n)(item, ...)`. A node `FormatItem` (name, factor,
+  arguments as expressions, picture, group). A FORMAT statement needs a
+  label (17.1.3); sema reports one without.
+- **ON** (15.1): a condition name of Table 15-1, ENDFILE, ENDPAGE, KEY,
+  and UNDEFINEDFILE with `(file-ref)`, VAXCONDITION with `(expr)`; then
+  the on-unit: one unlabeled statement other than DECLARE, DO, END,
+  ENTRY, FORMAT, IF, ON, PROCEDURE, RETURN, SELECT, or an unlabeled
+  BEGIN block. REVERT and SIGNAL take the same condition forms. Sema
+  checks the condition's name and the on-unit's kind.
+- **SELECT** has no selector in VAX-11 PL/I: `SELECT;` only (14.5). A
+  WHEN's list is one or more expressions in parentheses; its action and
+  OTHERWISE's any statement but END, ENTRY, DECLARE, FORMAT, PROCEDURE,
+  or a group or block. The parser reads `SELECT (e);` and sema reports it
+  as left out (A.10, question 2).
+- **ENTRY** may stand in a procedure, and in a DO group only a simple DO;
+  never in a BEGIN block, an on-unit, or a SELECT group (13.1.3). Sema
+  checks the place.
+- **GOTO** takes a label reference, which may be subscripted
+  (`GOTO PART(I);`, 14.6.1); `GO TO` is two words. **LEAVE**'s label may
+  be subscripted only by a constant (14.7).
+- **Labels**: one per statement (7.2.1, as Phase 120); a label may carry
+  one constant subscript, `PART(1):` (14.6.1), which makes PART a label
+  array constant of the block. The parser reads the subscript; sema
+  enters the array (A.4). A PROCEDURE's or FORMAT's label may not be
+  subscripted.
+- **Blocks**: an internal PROCEDURE and a BEGIN become nested `ast.Block`s
+  where they stand in their parent's body (the statement list keeps a
+  `BlockStmt` marking the place, since a BEGIN is executed where it
+  stands and a PROCEDURE is skipped over), so sema walks one tree of
+  blocks. With every statement given a node, `ast.Pending` goes.
+- **Left out for good** (Decision 1: an error that says so, citing the
+  manual): forms the parser meets that the VAX manuals don't have, each
+  read so the statement's end is found: `SELECT (e)`, PUT and GET DATA,
+  ON's SNAP and SYSTEM, `OTHER` for OTHERWISE, the attribute keywords
+  DIMENSION and PRECISION, and condition prefixes `(SIZE):` (neither
+  manual has condition prefixes or SUBSCRIPTRANGE; A.10, question 2).
+
+## A.3 Every attribute (Table 7-3)
+
+The attributes, their abbreviations, what they belong to, and the phase
+that gives a variable with them code. Every one is read, completed,
+checked, and laid out in this phase (A.5 to A.8).
+
+| Attribute | Abbr. | Kind | Notes | Code in |
+|---|---|---|---|---|
+| FIXED, FLOAT | | arithmetic scale | precision `(p[,q])` after FIXED, FLOAT, BINARY, or DECIMAL (8.2.5) | FIXED BINARY 120; the rest 123 |
+| BINARY, DECIMAL | BIN, DEC | arithmetic base | | 123 |
+| precision, scale | | | FIXED BIN 1–31, q −31–31; FIXED DEC 1–31, 0 ≤ q ≤ p; FLOAT BIN 1–113; FLOAT DEC 1–34 (8.2.5, 8.2.6) | 123 |
+| PICTURE | PIC | pictured | `'picture'` (8.2.4, Table 8-4) | 124 |
+| CHARACTER | CHAR | string | `(n)`, 0–32767, default 1 (8.3.2) | 120 fixed; VARYING 124 |
+| VARYING | VAR | string | CHARACTER only | 124 |
+| BIT | | string | `(n)`, 0–32767, default 1 (8.4.2) | 124 |
+| ALIGNED | | string | BIT only (8.4.3) | 124 |
+| POINTER | PTR | locator | conflicts with every other data type (9.5.1.1) | 126 |
+| OFFSET | | locator | `[(area-ref)]`; no area in a descriptor or parameter (9.5.1.2) | 126 |
+| AREA | | | `(extent)`, 0 to 500,000,000 bytes (9.5.1.2) | 126 |
+| LABEL | | | implies VARIABLE (14.6.2) | 125 |
+| ENTRY | | | `[(descriptor, ...)]`, with RETURNS and OPTIONS(VARIABLE) (13.2.1.1) | 125 |
+| RETURNS | | | `(returns-descriptor)`: a scalar, no area; a string's extent a constant or `*` (13.1.7) | 125 |
+| FILE | | | with Table 16-1's description attributes and ENVIRONMENT (16.1.1) | 128 |
+| INPUT, OUTPUT, UPDATE, STREAM, RECORD, PRINT, SEQUENTIAL, DIRECT, KEYED | SEQ | file description | FILE only | 128, 129 |
+| ENVIRONMENT | ENV | file | `(option, ...)`, Table 16-4 | 128, 129 |
+| VARIABLE | | | with ENTRY, FILE, or LABEL | 125, 128 |
+| BUILTIN | | | the name is a built-in function or subroutine (13.1.5) | with each built-in |
+| AUTOMATIC | AUTO | storage class | the default (9.1) | 120 |
+| STATIC | | storage class | constant extents only (9.2) | **121** |
+| BASED | | storage class | `[(locator-ref)]` (9.5.2) | 126 |
+| CONTROLLED | CTL | storage class | (9.6) | 126 |
+| DEFINED | DEF | storage class | `(ref)`, with POSITION (9.7) | 126 |
+| POSITION | POS | | `(expr)`, DEFINED only (9.7) | 126 |
+| parameter | | storage class | contextual: a name in a PROCEDURE's or ENTRY's list (13.1.8.1) | 125 |
+| INTERNAL, EXTERNAL | INT, EXT | scope | (9.3, 9.4) | **121** |
+| GLOBALDEF | | scope | `[(psect-name)]` (UG Table 18-2) | **121** |
+| GLOBALREF | | scope | | **121** |
+| READONLY | | | a static variable's value never changes (Table 7-3) | **121** |
+| VALUE | | | with GLOBALREF, the symbol's value; in a descriptor, by immediate value (Table 7-3) | 121 (GLOBALREF VALUE of a constant); 130 |
+| ANY | | | a parameter descriptor's any type (Table 7-3) | 130 |
+| OPTIONS | | | `(VARIABLE)` on ENTRY (13.2.1.1) | 130 |
+| INITIAL | INIT | | (11.1.5; A.7) | 120 AUTOMATIC scalars; **121** the rest |
+| dimension | | | `(bound-pair, ...)` after the name (10.1.1; A.6) | **121** |
+| LIKE | | member | `LIKE ref` (10.2.2.1; A.7) | **121** |
+| UNION | | member | (10.2.2.3; A.7) | **121** (layout) |
+| REFER | | member | in an extent, `e REFER(ref)` (10.2.2.2) | 126 |
+
+Notes:
+
+- **Where precision goes**: after the base or scale keyword, `FIXED
+  BINARY(15)` or `BINARY(15) FIXED` or `DECIMAL(7,2)` (8.2.5). A
+  parenthesized list after the *name* is always a dimension (11.1). There
+  is no PRECISION or DIMENSION keyword in VAX-11 PL/I (IBM's; A.2's left
+  out list).
+- **Parameter and returns descriptors** (ENTRY's list, RETURNS) are
+  attribute sets with no name: a descriptor is a list of attributes,
+  separated by blanks, descriptors by commas, and a structure's
+  descriptor is level numbers with attributes (`ENTRY (1, 2 FIXED
+  BINARY(31), 2 CHARACTER(40) VARYING)`, 13.1.8.1); a dimension in a
+  descriptor is written first, `ENTRY ((*) FIXED BINARY)`. The parser
+  reads them into `Descriptor`s (an optional level, optional bounds,
+  attributes), replacing `Raw`; sema completes them as it completes a
+  declaration (A.5).
+- **`*` extents** are allowed only in parameters, parameter descriptors,
+  and a returns descriptor's CHARACTER length (8.3.2, 8.4.2, 9.5.1.2,
+  10.1.1, 13.1.7); if one bound of an array is `*`, every bound must be.
+
+## A.4 Blocks and scope
+
+- **Blocks** (7.1, 11.2): each PROCEDURE and BEGIN block is a scope;
+  DO groups and SELECT groups aren't (14.2: "Variables declared within
+  DO-groups are not localized to the group"). Declarations apply to their
+  whole block wherever they stand in it (11.2; Phase 120's rule, A.1 of
+  its survey), so sema reads a block's declarations, and its nested
+  blocks' names, before any statement.
+- **Lookup** walks from the innermost containing block outward; a name
+  declared in a block hides the outer one in it and in its contained
+  blocks (11.2, Figure 11-1).
+- **Duplicates**: two declarations of one name in one block are an
+  error, but structure members (11.2); a label and a variable of one
+  name in one block likewise (UG Appendix B's DUPLABL).
+- **Declarations outside procedures** (11.1.4, Figure 11-1's Z): visible
+  in every procedure of the compilation; any storage class but
+  AUTOMATIC, STATIC if none is given; internal unless EXTERNAL is given.
+  Sema keeps them in a **file block** enclosing the external procedures,
+  so lookup needs no special case. Phase 120 reported them NOTIMPL.
+- **EXTERNAL names** (9.4, 11.2): every declaration of an EXTERNAL name
+  in the compilation denotes one object, and all must agree: the same
+  data type attributes, dimensions, and extents (and for an EXTERNAL
+  STATIC INITIAL, the same initial values, 9.4). A compilation-wide table
+  keyed by name holds the first declaration; each later one is compared
+  with it (A.5's equality of completed sets). Agreement between separate
+  compilations is the linker's (overlaid psects) and isn't checked.
+- **Entry constants** (13.2.1.1): an external procedure's name (and each
+  ENTRY label in it) is an EXTERNAL entry constant in the file block; an
+  internal procedure's name is an INTERNAL entry constant of the block
+  containing it, and may not also be declared there (13.1.8.1: "An
+  internal entry ... must not be declared explicitly in the containing
+  procedure"). An external entry a procedure calls must be declared with
+  ENTRY (13.2: "its name must be declared within the procedure that
+  invokes it").
+- **Label constants** (14.6): a statement's label is a label constant of
+  the block holding the statement, never declared (14.6: "Label constants
+  may not be explicitly declared"); `PART(1):` and `PART(2):` declare the
+  label array constant PART, its bounds the subscripts written (14.6.1).
+- **Files**: "Except for the default file constants SYSIN and SYSPRINT,
+  all files must be declared" (16.1.1); SYSIN and SYSPRINT, used without
+  a declaration where a file is wanted, are EXTERNAL file constants of
+  the file block. A file constant is EXTERNAL by default (16.1.1).
+- **Built-ins** (13.1.5): an undeclared name followed by an argument
+  list, empty or not, that is a built-in's name is that built-in; one
+  declared BUILTIN is the built-in with or without the list.
+- **Implicit declarations** (11.1.1): any other undeclared name is
+  FIXED BINARY(31) AUTOMATIC with `%PLIG-W-IMPLICIT`, declared in the
+  external procedure's block (Phase 120's rule; IBM's "as if declared
+  immediately following the PROCEDURE statement of the external
+  procedure").
+- **Contextual declarations** beyond those above: PHASE-119's Decision 7
+  names a BASED variable's pointer and entries among them; IBM gives a
+  name in BASED(...) or SET(...) POINTER, and a name in CALL or followed
+  by arguments ENTRY EXTERNAL. The 1983 manual gives neither, and its
+  13.2 requires an external entry to be declared. A.10, question 3.
+- **Structure members** are found by qualified names (10.2.3): a
+  reference's names left to right, each a member of the one before, with
+  intermediate names left out if the reference stays unambiguous; a
+  member name alone if unique in its scope. An ambiguous reference is an
+  error naming the candidates. A member name is in its structure's
+  namespace, not the block's, so it never clashes with a variable.
+
+## A.5 Attribute sets: completion and conflicts
+
+PHASE-121's design note holds: an attribute set is a struct, not a
+list. Its fields, by group:
+
+- **Data type**, one of: arithmetic (base, scale, precision, scale
+  factor), PICTURE (the picture), CHARACTER (length, VARYING), BIT (length,
+  ALIGNED), POINTER, OFFSET (area), AREA (extent), LABEL, ENTRY
+  (descriptors, returns, OPTIONS(VARIABLE)), FILE (description attributes,
+  ENVIRONMENT), structure (members, UNION), or none yet.
+- **Storage class**, one of: AUTOMATIC, STATIC, BASED (locator), CONTROLLED,
+  DEFINED (base, POSITION), parameter, member (no class of its own), or
+  constant (labels, entries, files without VARIABLE).
+- **Scope**: INTERNAL or EXTERNAL; GLOBALDEF (psect), GLOBALREF.
+- **Others**: READONLY, VALUE, VARIABLE, BUILTIN, INITIAL (items),
+  dimension (bounds), LIKE (reference, expanded and cleared), the extents'
+  REFERs.
+
+**Merging** a declaration's words: each word sets its field; a second
+word for a field already set is a conflict reported at the second word
+(`%PLIG-E-ATTRCONFLICT`, naming both), or a repetition (`ATTRTWICE`); a
+factored list's outer attributes are merged after the inner ones (11.1.3),
+so `DECLARE (A FIXED, B) BINARY;` gives A FIXED BINARY and B BINARY.
+
+**Completion**, one function whose comment is Table 8-1 and these rules:
+
+- Table 8-1: FIXED → BINARY(31,0); FLOAT → BINARY(24); BINARY →
+  FIXED(31,0); DECIMAL → FIXED(10,0); FIXED DECIMAL(p) → (p,0); FLOAT
+  DECIMAL → (7). CHARACTER and BIT → length 1. A precision given with no
+  scale keyword (`BINARY(15)`) is FIXED's.
+- No data type and no other attribute that implies one → FIXED
+  BINARY(31) with `%PLIG-W-DEFAULTED` (11.1.1; Phase 120's warning). A
+  name with only a storage class or scope (`DECLARE X STATIC;`) is
+  defaulted the same way (unconfirmed: 11.1.1 says "not given specific
+  attributes", which the survey reads as no data type).
+- Storage class: EXTERNAL, GLOBALDEF, and GLOBALREF imply STATIC for a
+  variable (9.2, 9.4); outside procedures STATIC (11.1.4); otherwise
+  AUTOMATIC (9.1).
+- Scope: INTERNAL, but EXTERNAL for file and entry constants (16.1.1,
+  13.2.1.1) and for GLOBALDEF and GLOBALREF (9.4); ENTRY VARIABLE is
+  INTERNAL unless given (13.2.1.2).
+- LABEL implies VARIABLE (14.6.2); ENTRY and FILE are constants without
+  it.
+- A file's description attributes are its *permanent* attributes: their
+  completion (Table 16-2, the steps after it) happens at each opening, at
+  run time (16.1.2.2, Phase 128); here only their conflicts are checked.
+
+**Conflicts**, from the chapters, as one table of pairs and lists in
+sema, each row citing its section:
+
+- two data types; FIXED and FLOAT; BINARY and DECIMAL; a scale factor
+  with FLOAT; VARYING without CHARACTER; ALIGNED without BIT; POINTER with
+  any other data type (9.5.1.1);
+- two storage classes; INTERNAL and EXTERNAL; EXTERNAL with AUTOMATIC,
+  BASED, CONTROLLED, DEFINED (9.4); BASED with AUTOMATIC, CONTROLLED,
+  DEFINED, EXTERNAL, GLOBALDEF, GLOBALREF, INITIAL, parameter, READONLY,
+  STATIC, VALUE (9.5.2); CONTROLLED and DEFINED likewise (9.6, 9.7);
+- a parameter with AUTOMATIC, CONTROLLED, DEFINED, EXTERNAL, GLOBALDEF,
+  GLOBALREF, INITIAL, READONLY, STATIC, VALUE, or as a structure member
+  (13.1.8.1);
+- INITIAL on a structure name, or on a variable with BASED, CONTROLLED,
+  DEFINED, ENTRY, FILE, LABEL, or parameter, or on a member of a structure
+  neither STATIC nor AUTOMATIC (11.1.5);
+- a major structure with anything but AUTOMATIC, BASED, CONTROLLED,
+  DEFINED, EXTERNAL, INTERNAL, STATIC (and a dimension); a member with
+  AUTOMATIC, BASED, CONTROLLED, DEFINED, EXTERNAL, GLOBALDEF, GLOBALREF,
+  READONLY, STATIC, VALUE (10.2.1); a data type on a structure name
+  (10.2.1: only the lowest members have data types);
+- file description pairs: INPUT, OUTPUT, UPDATE one at most; STREAM and
+  RECORD; SEQUENTIAL and DIRECT; PRINT with RECORD, INPUT, or UPDATE;
+  KEYED, DIRECT, SEQUENTIAL, UPDATE with STREAM (each implies RECORD,
+  Table 16-2); a file description attribute without FILE;
+- READONLY without STATIC (after completion; Table 7-3 "a static
+  variable's"); VALUE without GLOBALREF outside a descriptor; GLOBALDEF
+  and GLOBALREF with each other or INTERNAL;
+- RETURNS with anything but ENTRY, a returns descriptor with an aggregate
+  or AREA (13.1.7); OPTIONS(VARIABLE) without ENTRY.
+
+**Equality** of two completed sets (EXTERNAL agreement, LIKE's copies,
+later the matching of arguments to parameters) compares the data type
+fields, dimensions, and extents, never the storage class.
+
+## A.6 Arrays (10.1)
+
+- **Bounds**: `[lower:]upper` per dimension, lower 1 by default; at most
+  8 dimensions, counting those a member inherits from its structures
+  (10.1.1, 10.2.4.1); lower < upper ("must be less than", 10.1.1, read as
+  ≤, since `(5:5)` has one element; unconfirmed).
+- **What a bound may be**, by storage class (10.1.1): STATIC, a
+  *restricted integer expression* (integer constants with `+ - *` and
+  DIVIDE; `%REPLACE` names count as constants, 20.2.3.19); AUTOMATIC and
+  DEFINED, any integer expression not using a variable or function of the
+  same block but its parameters; BASED and CONTROLLED, any integer
+  expression; a parameter, constants or all `*`. A structure member's
+  bounds follow its major structure's class (10.2.1: a STATIC
+  structure's members' extents are constants).
+- **Order**: row-major, the rightmost subscript fastest (10.1.5), for
+  INITIAL, assignment, and I/O.
+- **Element offset**: for constant bounds, element (s₁,…,sₙ) is at
+  Σ (sᵢ − lᵢ) × strideᵢ, the strides from the element size inward;
+  sema computes each array's strides (in bits for an unaligned BIT
+  element, A.8) and its *virtual origin* (the offset of element (0,…,0),
+  so an element is origin + Σ sᵢ × strideᵢ, one multiply-add per
+  subscript). A member of an array of structures (an unconnected array,
+  10.2.4.2) has the structure's size as its stride in the inherited
+  dimensions and its own element size in its own.
+- **Expression bounds** (AUTOMATIC, DEFINED): the block's frame is then
+  sized at entry; sema marks such an array (and a string with an
+  expression length) `RunTimeExtent`, and lowering reports it NOTIMPL
+  until Phase 125, whose `*` parameters and descriptors share the code
+  (A.10, question 4).
+
+## A.7 Structures, LIKE, UNION; INITIAL and `%REPLACE`
+
+**Structures** (10.2):
+
+- Level numbers form the tree: level 1 the major structure; each later
+  name a member of the nearest preceding name with a lower level (levels
+  needn't be consecutive or equal across branches, "logically equivalent",
+  10.2.1); at most 15 logical levels and level numbers up to 32767; only
+  one level 1 per structure. A level number after level 1 that isn't
+  higher than 1 begins nothing: an error. Factored lists may hold levels,
+  `2 (LAST, FIRST) CHARACTER(80) VARYING`.
+- A structure ends where a declaration without a level, or with level 1,
+  begins.
+- Members inherit their containing structures' dimensions (10.2.4).
+- Assignment of whole structures (`RES_DATA = NEW_RESER;`) needs equal
+  structures (10.2.3: "identical in size and structure ... the same data
+  types"); A.9 says whether it compiles here.
+
+**LIKE** (10.2.2.1): `level name [storage class] [dimension] LIKE ref`
+copies the members (with their dimensions) of the structure `ref`, a
+major or minor structure known in the block, under `name`, not ref's
+storage class or own dimension. A structure containing REFER can't be
+LIKE's target (10.2.2.2). Rules the manual leaves open, chosen here
+(unconfirmed): LIKE is expanded after the block's declarations are read,
+so the referenced structure may be declared later in the block; a
+structure that itself uses LIKE is expanded first; a cycle is an error;
+the name with LIKE may have no members of its own (IBM's rule).
+
+**UNION** (10.2.2.3): every immediate member of a union starts where
+the union starts; the union's size is its largest member's; every member
+must have a constant size. UNION is a member attribute, allowed on a
+major or minor structure (10.2.2: "applied to major or minor members").
+
+**INITIAL** (11.1.5, 10.1.3, 8.4.5):
+
+- Items: a string constant; `(factor)(string)`; `[(factor)]` an
+  arithmetic constant, a scalar reference, `(expression)`, or `*`; a
+  string constant with a replication factor `(2)'ABC'` (8.4.5:
+  `INITIAL((10)((2)'ABC'))`). Factors are nonnegative integer
+  expressions; more items than elements is an error, fewer leave the rest
+  uninitialized.
+- STATIC: only constants and NULL() (with constant factors, perhaps in
+  parentheses); sema folds each to the element's type (Appendix A's
+  conversions for constants) and the code generator writes them as data
+  (A.8). EXTERNAL STATIC INITIAL must agree across the compilation (A.4).
+- AUTOMATIC: any of the forms, the values assigned at block activation by
+  the rules of assignment (11.1.5), elements in row-major order; a
+  variable or function of the same block other than a parameter may not
+  be used (11.1.5).
+- A factored declaration's INITIAL applies to each name (11.1.5); a
+  structure's INITIAL is its members' (10.2.1).
+- Phase 120's reading of a leading parenthesis as a factor when an item
+  can follow it stays (govax's, unconfirmed).
+
+**`%REPLACE`** (20.2.3.19): `%REPLACE identifier BY constant-value;`
+anywhere in the source, in effect from that point to the end of the
+compilation, across procedures and included files; it may be repeated to
+redefine the name; the value is a character-string, bit-string, or
+arithmetic constant, and an integer value counts as a constant in
+constant expressions (`CHARACTER(80 + PREFIX)`, a restricted expression
+for STATIC bounds). The identifier may not be a keyword or a declared
+variable's name. Where it runs (PHASE-119's Decision 5; PHASE-122's
+design note, "the preprocessor tokenizes with the lexer's own rules"): the
+source pass passes `%REPLACE` through as text, the lexer gives `%` a
+token, and a new package `internal/pli/prep` (Phase 122's home) does only
+this between the lexer and the parser: it takes each `%REPLACE`
+statement out of the token stream and replaces each later identifier
+token of that name by the constant's token(s), the token keeping its
+use's position and recording the `%REPLACE` it came from. Choices
+(unconfirmed): a value may have a sign (`%REPLACE LOW BY -5;`, two tokens,
+since a sign is an operator in PL/I); "keywords" are the statement and
+attribute keywords of Tables 7-2 and 7-3 and the statements' option
+words (THEN, ELSE, TO, BY, WHILE, UNTIL, REPEAT, ...), refused with
+`%PLIG-E-REPLKEYWORD`; a name replaced and also declared is caught by the
+parser or sema (the declaration's name is replaced too, so it no longer
+reads as a declaration). Every other `%` statement stays the source
+pass's NOTIMPL until Phase 122.
+
+## A.8 Storage of every class, psects, and the map
+
+**Sizes** (8.2.1 to 8.4, 9.5.1, Table 8-3), with govax's choices marked:
+
+| Type | Size | Alone, aligned to |
+|---|---|---|
+| FIXED BINARY(p) | byte p ≤ 7, word p ≤ 15, longword p ≤ 31 | its size |
+| FIXED DECIMAL(p,q) | ⌊p/2⌋+1 bytes, packed | byte |
+| FLOAT BINARY/DECIMAL | F 4, D or G 8, H 16 bytes, by Table 8-3 and `/G_FLOAT` | longword |
+| PICTURE | its characters (the picture's positions, V counting none, CR and DB two) | byte |
+| CHARACTER(n) | n bytes | byte |
+| CHARACTER(n) VARYING | a word, the current length, then n bytes | word |
+| BIT(n) | n bits; ALIGNED, ⌈n/8⌉ bytes on a byte (8.4.3) | byte |
+| POINTER, OFFSET | a longword | longword |
+| AREA(n) | n bytes, the first longword reserved (9.5.1.2) | longword |
+| LABEL variable | two longwords: the address and the frame (*govax*, Phase 125) | longword |
+| ENTRY variable | two longwords: the address and the static link (*govax*, Phase 125) | longword |
+| FILE variable | a longword, the file control block's address (*govax*, Phase 128) | longword |
+
+A variable that stands alone (not a member) is aligned as the last
+column says (*govax*, unconfirmed; the manuals never say, and an
+alignment is invisible to a correct program), as Phase 120 already does
+in the frame.
+
+**Members are packed** (*unconfirmed*, but supported by the manuals):
+each member starts at the next free byte, an unaligned BIT member at the
+next free *bit*; no other padding; a non-BIT member after unaligned bits
+starts at the next byte. The evidence: the UG's `$STSDEF` (16.1) lays a
+longword out as BIT members of 1, 2, 12, 1, 11, 1, 1, and 3 bits at
+"bits 1 through 2", "bits 3 through 15", "bits 16 – 27", crossing byte
+boundaries, and the manual's REFER figure (10.2.2.2) shows two FIXED
+BINARY(15) members then a string at offset 4 with no gap; the
+connected-arrays figure (10-1) shows members "allocated consecutive
+storage locations". `$STSDEF`'s closing `CHARACTER(0)` "for byte
+alignment" is then what makes the structure not consist entirely of
+unaligned bits, so that it is addressable (9: "it does not consist
+entirely of unaligned bit data"). A structure's size is the sum by that
+rule, rounded up to a byte unless the structure is all unaligned bits; an
+array of unaligned BIT elements, or of structures of only unaligned bits,
+has a stride in bits, any other a whole number of bytes (8.4.3's "packed
+as tightly as possible, for example, in arrays and in structures";
+*govax* for the structure case). A major structure alone is aligned to a
+longword (*govax*).
+
+**Psects** (UG Table 18-2, read from the PDF's page 18-3, since the OCR
+is mangled; this answers the doc's first open question):
+
+| Storage | Psect | Attributes |
+|---|---|---|
+| EXTERNAL STATIC | the variable's name | PIC, OVR, REL, GBL, SHR, NOEXE, RD, WRT |
+| EXTERNAL READONLY | the variable's name | PIC, OVR, REL, GBL, SHR, NOEXE, RD, NOWRT |
+| INTERNAL STATIC | `$DATA` | PIC, CON, REL, LCL, NOSHR, NOEXE, RD, WRT |
+| INTERNAL READONLY | `$CODE` | PIC, CON, REL, LCL, SHR, EXE, RD, NOWRT |
+| GLOBALDEF | `$DATA` | PIC, CON, REL, GBL, SHR, NOEXE, RD, WRT |
+| GLOBALDEF (psect-name) | psect-name | PIC, CON, REL, GBL, SHR, NOEXE, RD, WRT |
+| GLOBALDEF READONLY | `$CODE` or psect-name | PIC, CON, REL, GBL, SHR, NOEXE, RD, NOWRT |
+
+Footnote 2: a file constant is a psect like an EXTERNAL STATIC variable's
+but NOSHR. What the survey proposes (PHASE-119's Decision 9: VAX-11
+PL/I's names "where they matter to a program", ours elsewhere):
+
+- **EXTERNAL STATIC** exactly as the table, the psect named for the
+  variable, so a FORTRAN COMMON block of the name shares it (UG 18.1.3);
+  aligned LONG (*govax*; FORTRAN's COMMON psects are, and LINK takes the
+  largest alignment, Phase 82's `testdata/link82`). An EXTERNAL READONLY
+  one NOWRT.
+- **INTERNAL STATIC** in `$DATA` as the table. **INTERNAL READONLY** in
+  `$PDATA` beside the compiler's constants (Decision 9), not `$CODE`: no
+  other module can see it, so the name doesn't matter, and `$PDATA` is
+  NOEXE.
+- **GLOBALDEF** in `$DATA` (its own psect if named), with a global symbol
+  of the variable's name (`name::`). The table's GBL and SHR for `$DATA`
+  contradict its own INTERNAL STATIC row in one module (MACRO would
+  report `$DATA` declared twice with different attributes), so govax's
+  `$DATA` keeps the INTERNAL STATIC row's attributes and only a named
+  psect takes the GLOBALDEF rows' (*unconfirmed*). GLOBALDEF READONLY:
+  `$PDATA`, or the named psect with NOWRT.
+- **GLOBALREF**: no storage; a `.EXTERNAL` reference. With VALUE, the
+  symbol's value is the variable's value (a link-time constant, as
+  `SS$_NORMAL`): read as an immediate `#name`, never stored to.
+- **File constants**: their psects are Phase 128's (the file control
+  block's layout); this phase only declares them.
+- **AUTOMATIC**: the block's frame, as Phase 120's. **BASED,
+  CONTROLLED, DEFINED, parameter**: no storage of their own; their
+  layouts (a BASED structure's offsets) are computed here, their uses
+  Phase 125's and 126's.
+
+**Names** (Decision 9): a STATIC INTERNAL variable is `block.name` in its
+psect; EXTERNAL and GLOBALDEF ones their own name; members have no
+symbols of their own, their offsets written in the code as
+`P.S+12` with the member named in the comment (*govax*); a block's frame
+slots stay `P.I = -4`.
+
+**The storage map** comment (Phase 120's, before each routine) grows a
+line per variable of every class: its storage (frame offset, psect, or
+"based", "controlled", "defined on X", "parameter"), size, and
+completed attributes; a structure's members indented by level with
+their offsets (bit offsets as `+12.3`, byte 12 bit 3), and arrays their
+bounds and strides. The UG's Figure A-2 storage map (identifier, storage,
+size, line, attributes) is the model for the columns.
+
+**STATIC INITIAL data** (8): each STATIC variable's bytes are written in
+its psect: `.LONG`/`.WORD`/`.BYTE` for FIXED BINARY, `.PACKED` for FIXED
+DECIMAL, `.ASCII` (by `macgen.ASCII`) for CHARACTER, a word and the text
+for VARYING, bytes for BIT (bits packed low first, 8.4), `.LONG 0` for
+NULL() (*govax*: the null pointer is 0, to be confirmed by Phase 126);
+uninitialized ones `.BLKB`; members and elements in order, a run of equal
+elements as `.BLKB` or a repeated `.REPEAT` block. FLOAT and PICTURE
+INITIAL values need Phase 123's and 124's conversions: NOTIMPL until
+then (A.10, question 5).
+
+## A.9 What compiles after this phase
+
+Phase 121 gives every declaration its storage, so where the code Phase
+120 has can reach a variable, it should (the survey's recommendation;
+A.10, question 1):
+
+- **Compiles**: FIXED BINARY and CHARACTER (fixed length) variables of
+  every class this phase lays out (AUTOMATIC, STATIC INTERNAL and
+  EXTERNAL, GLOBALDEF, GLOBALREF, READONLY), scalars, array elements with
+  any subscripts (an address computed from the virtual origin and
+  strides, at run time for subscripts that aren't constant), and
+  structure members (constant offsets); whole arrays and structures
+  assigned from a scalar or an identical aggregate (10.1.4, 10.2.3) and
+  in PUT LIST (row-major and declaration order, 10.1.5, 17.1.2.1); STATIC
+  INITIAL data of A.8's types; AUTOMATIC INITIAL of arrays and members as
+  entry code (iteration factors computed at entry); declarations outside
+  procedures; `%REPLACE`.
+- **Stays NOTIMPL**, naming its phase: every other type in an
+  expression (123, 124, 126), run-time extents (A.6; 125), nested blocks
+  and every statement of A.2 whose code is a later phase's, BASED,
+  CONTROLLED, DEFINED, parameters, and their uses (125, 126), FLOAT and
+  PICTURE INITIAL (123, 124), subscript checking (Phase 132's
+  `/CHECK`).
+
+The corpus programs of subtask 10 then run: tables in STATIC arrays,
+structures of counts and names, `%REPLACE` limits, declarations outside
+the procedure, and EXTERNAL variables shared between two compilations
+linked together (a second corpus form, `testdata/pli/modules`, as
+FORTRAN's `testdata/fortran/modules`).
+
+**Subscripts**: integer-valued (10.1.2: "values that can be expressed as
+fixed binary or fixed decimal with a zero scale factor"), so in this
+phase a FIXED BINARY expression or an integer constant, converted to a
+longword; the address computed with `INDEX` or `MULL`/`ADDL` (no range
+check until `/CHECK`).
+
+## A.10 Questions for the review
+
+1. **What compiles** (A.9): widen Phase 121 to compile the subset's types
+   (FIXED BINARY, CHARACTER) in every constant-extent storage class it
+   lays out, with array elements, structure members, whole-aggregate
+   assignment and PUT LIST, and INITIAL of arrays and members, so the end
+   to end subtask runs programs rather than reading MACRO? (The phase
+   doc's non-goal "code beyond Phase 120's subset" would read "types
+   beyond".)
+2. **Left out for good** (A.2): `SELECT (e)`, PUT and GET DATA, ON's SNAP
+   and SYSTEM, `OTHER`, DIMENSION and PRECISION as keywords, and condition
+   prefixes, none of which either VAX manual has, as errors citing the
+   manual rather than NOTIMPL? Phase 120 made condition prefixes NOTIMPL
+   for Phase 127; this would take them off Phase 127's list.
+3. **Contextual declarations** (A.4): only those the 1983 manual gives
+   (labels, label arrays, entry constants from PROCEDURE and ENTRY,
+   SYSIN and SYSPRINT, built-in names before arguments), every other
+   undeclared name 11.1.1's FIXED BINARY(31) with the warning (so `CALL
+   X;` with X undeclared is an error asking for an ENTRY declaration, as
+   13.2 requires, and `BASED(P)` with P undeclared an error asking for
+   POINTER)? Or IBM's further ones (POINTER from BASED and SET, ENTRY
+   from CALL and arguments), as PHASE-119's Decision 7 sketched?
+4. **Run-time extents** (A.6): AUTOMATIC and DEFINED arrays and strings
+   with expression extents declared and checked here, their code (a frame
+   sized at entry) left to Phase 125 with `*` parameters?
+5. **STATIC INITIAL of FLOAT and PICTURE** (A.8) NOTIMPL until Phases
+   123 and 124, which own those conversions? (FLOAT constants could be
+   folded with `vaxfloat` now, but the decimal-to-float rules are 123's.)
+6. **Psects** (A.8): Table 18-2's EXTERNAL psects exactly (with LONG
+   alignment), `$DATA` for INTERNAL STATIC, but INTERNAL READONLY in
+   `$PDATA` rather than `$CODE`, and GLOBALDEF in a `$DATA` with the
+   INTERNAL STATIC attributes since the table's two `$DATA` rows
+   disagree?
+7. **Packed members** (A.8): no padding in structures, unaligned BIT
+   members at the next bit, from `$STSDEF` and the REFER figure, recorded
+   as unconfirmed in PLI.md's "Differences"?
+8. **`%REPLACE` in a new `internal/pli/prep`** (A.7) between the lexer
+   and the parser, which Phase 122 grows into the preprocessor, rather
+   than in the source pass?
+9. **The subtasks**, revised by this survey: 2 the parser (A.2, A.3's
+   descriptors, nested blocks as `Block`s, format lists); 3 attribute
+   sets and factored declarations (A.5's struct and merge); 4 blocks and
+   scope (A.4, the file block, EXTERNAL agreement); 5 completion and
+   conflicts (A.5); 6 arrays (A.6, element addresses compiled); 7
+   structures, LIKE, UNION (A.7, members compiled); 8 INITIAL and
+   `%REPLACE` (`prep`); 9 storage of every class, psects, STATIC data, and
+   the map (A.8); 10 end to end (with `testdata/pli/modules`); 11
+   close-out. Agreed?
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
+- **2026-11-30:** Subtask 1, the survey, written as Part A for the
+  author's review. Read the 1983 manual's Tables 7-2 and 7-3, chapters 8
+  (storage of each type), 9, 10, and 11, the statement forms of 13 to 18,
+  and 20.2.3.19 (`%REPLACE`); the UG's chapter 18 (Table 18-2 read from
+  the PDF's page 18-3, the OCR being mangled), 16.1's `$STSDEF`, and
+  Appendix A's storage map; IBM's contextual declarations (7, "Implicit
+  declaration") for comparison only. Two answers the skeletal doc's open
+  questions: VAX-11 PL/I's psects (A.8) and packed members (A.8, from
+  `$STSDEF`). The manuals have no condition prefixes, no `SELECT (e)`,
+  and no PUT DATA (A.2), and ALLOCATE takes one reference (checked on the
+  1983 PDF's page 130).
