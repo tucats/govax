@@ -33,7 +33,8 @@
 // declares TABLE(100), and since 100 is a constant, it may stand wherever
 // a constant must (a STATIC array's bounds, a CHARACTER length). A later
 // %REPLACE of the same name replaces it from there on. The statement
-// itself is taken out of the token stream; the parser never sees it.
+// itself is taken out of the token stream; the parser never sees it. A
+// %REPLACE name can't also be a preprocessor variable (PREPREPLACE).
 //
 // Choices the manual leaves open (PHASE-121's A.7; unconfirmed):
 //
@@ -94,14 +95,35 @@
 // its program text isn't handed on, its statements aren't obeyed, its
 // %INCLUDEs aren't read. Its lines are still read, and recorded.
 //
+// # Replacement
+//
+// replace.go replaces names of the program text (20.2.3.3, 20.2.3.4; never
+// in strings, and never in preprocessor statements, where a variable is
+// read as a variable, active or not). A %REPLACE name becomes its constant.
+// An active variable's name becomes its value, lexed as program text by the
+// source pass's and the lexer's own rules into tokens that take the name's
+// place, never pasted to the tokens beside them: a CHARACTER value's
+// characters (apostrophes in it make a string constant), a FIXED value's
+// conversion to CHARACTER (blanks, a sign, digits), a BIT value a
+// bit-string constant. A value with an unclosed string or comment, a %, or
+// text the lexer refuses is PREPVALUE and stands for nothing.
+//
+// %DECLARE activates a variable with RESCAN; %ACTIVATE (activate.go) does
+// so with RESCAN or NORESCAN, declaring a name that is no variable FIXED
+// (PREPIMPLICIT), and %DEACTIVATE stops it. A RESCAN value's active names
+// are replaced in turn, each by its own rule (a NORESCAN name's value put
+// in unscanned); a NORESCAN value is put in as it is, its %REPLACE names
+// too. A %REPLACE constant is never rescanned. Each token made has an
+// Origin naming the variable, where it was declared, and the origin of the
+// name it replaced, a chain back to the name the programmer wrote. Past 50
+// replacements deep (a value holding its own name) the expansion stops
+// where it is, PREPDEPTH.
+//
 // # Still to come
 //
-// Replacing an active variable in program text by its value is Phase 122's
-// subtask 5: until then such a use is reported as not implemented yet (once
-// a name) and left as it is. Every other % statement (%ACTIVATE,
-// %PROCEDURE, %INCLUDE of a text library's module, ...) is a later
-// subtask's: it is reported as not implemented yet, naming the subtask, and
-// its tokens, through its semicolon, dropped. A word after % that begins no
-// preprocessor statement is PREPSTMT. %; is the null statement; a % before
-// anything else is left for the parser.
+// Every other % statement (%PROCEDURE, %INCLUDE of a text library's
+// module, ...) is a later subtask's: it is reported as not implemented yet,
+// naming the subtask, and its tokens, through its semicolon, dropped. A
+// word after % that begins no preprocessor statement is PREPSTMT. %; is
+// the null statement; a % before anything else is left for the parser.
 package prep

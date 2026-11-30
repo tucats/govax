@@ -242,8 +242,8 @@ func TestIncludeProblems(t *testing.T) {
 		t.Errorf("message:\n%s", got)
 	}
 
-	_, messages = include(&files{}, "%ACTIVATE X;")
-	if got := messages[0].Text; got != "the %ACTIVATE statement (Phase 122's subtask 5) is not implemented yet" {
+	_, messages = include(&files{}, "%RETURN (1);")
+	if got := messages[0].Text; got != "the %RETURN statement (Phase 122's subtask 6) is not implemented yet" {
 		t.Errorf("NOTIMPL's text: %s", got)
 	}
 

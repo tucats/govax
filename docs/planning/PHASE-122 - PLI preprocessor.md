@@ -5,7 +5,8 @@ this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.13 ("The review", after it). Subtask 2, the
 framework, done 2026-11-30. Subtask 3, variables, expressions, and
 assignment, done 2026-11-30. Subtask 4, `%IF`, `%DO`, `%GOTO`, labels,
-and the null statement, done 2026-11-30. Needs Phase 121. Part of the PL/I
+and the null statement, done 2026-11-30. Subtask 5, replacement, done
+2026-11-30. Needs Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
 ## Goal
@@ -103,7 +104,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
    PREPTRUNC, and the built-ins needing no listing or command (Table
    20-2's arithmetic, string, conversion, and time rows).
 4. **`%IF`, `%DO`, `%GOTO`, labels, the null statement** (done 2026-11-30) (A.5).
-5. **Replacement** (A.6): `%ACTIVATE`, `%DEACTIVATE`, each type's value as
+5. **Replacement** (done 2026-11-30) (A.6): `%ACTIVATE`, `%DEACTIVATE`, each type's value as
    tokens (a `BIT` value a bit-string constant), rescanning and its limit,
    `%REPLACE` beside them.
 6. **Preprocessor procedures** (A.7): definition, active once defined,
@@ -851,3 +852,37 @@ questions:
   PREPDOLOOP, PREPEND, PREPOPEN, PREPGOTO. Tests: `prep/control_test.go`
   (`TestIf`, `TestPassedOver`, `TestDo`, `TestGoto`,
   `TestControlMessagesPoint`); `testdata/replace.pli`'s `%IF` is now obeyed.
+- **2026-11-30:** Subtask 5, replacement. `%ACTIVATE`/`%ACT` and
+  `%DEACTIVATE`/`%DEACT` (`prep/activate.go`): elements as `%DECLARE`'s
+  (a name or a parenthesized list, nested), `RESCAN` or `NORESCAN` after
+  any element of `%ACTIVATE`, going to each name inside not given one; a
+  name given both (inside and outside, or twice) is PREPRESCAN (*govax*'s).
+  `%ACTIVATE` of a name that is no variable declares it `FIXED` with
+  PREPIMPLICIT, once however often it is named; `%DEACTIVATE` of one is
+  PREPUNDECL; a `%REPLACE` name is PREPREPLACE in either. A statement with
+  any mistake changes nothing (but PREPIMPLICIT, a warning). Procedure names
+  are subtask 6's. Replacement (`prep/replace.go`): `run` hands each
+  replaceable identifier of program text (a `%REPLACE` name, or an active
+  variable's) to `expand`. A variable's value becomes text (a `CHARACTER`
+  value's characters, a `FIXED` value's 13-character conversion, a `BIT`
+  value `'...'B`, the review's question 6), read by `source.Read` and
+  `lex.Lex` as a file of its own whose messages go to a scratch list: any
+  message (an unclosed string or comment, a number run into a name, ...) or
+  a `%` token is PREPVALUE at the use, and the name stands for nothing. Each
+  token made is placed at the use (`placed`, shared with `%REPLACE`'s
+  `replaced`, moved here) with a new `lex.Origin` maker, `lex.Variable`, at
+  the variable's declaration, its `Outer` the use's origin. A RESCAN value's
+  replaceable tokens are expanded in turn, each by its own rule; a NORESCAN
+  value goes in as it is, its `%REPLACE` names too (*govax*'s reading of "the
+  resulting text is not rescanned", 20.2.3.3); a `%REPLACE` constant is never
+  rescanned. Past `maxDepth` (50) replacements deep PREPDEPTH is reported
+  once at the programmer's name, and nothing more in that use is replaced
+  (so `'S + S'`, which doubles at every level, stops after 51 names, not
+  2**50). The manual's 20.2.3.3 example gives `C = 1 + 2;` and, with B
+  deactivated, `C = 1 + B;`. `lex.Dump` now prints each origin's name,
+  `(variable T at 11:10)`, so `testdata/replace.tokens` changed with it.
+  New messages: PREPIMPLICIT, PREPRESCAN, PREPVALUE, PREPDEPTH. Tests:
+  `prep/replace_test.go` (`TestActivate`, `TestReplacement`,
+  `TestReplacedVariablePlace`, `TestReplacementMessagesPoint`) and the
+  golden `testdata/values.pli` (20.2.3.3's, 20.2.3.4's, and 20.2.1's
+  examples, a rescan chain, a BIT value).

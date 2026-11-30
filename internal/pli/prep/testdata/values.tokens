@@ -1,0 +1,45 @@
+2:1    identifier   DECLARE
+2:9    (
+2:10   identifier   A
+2:11   ,
+2:13   identifier   B
+2:14   ,
+2:16   identifier   C
+2:17   )
+2:19   identifier   FIXED
+2:24   ;
+7:1    identifier   C
+7:3    =
+7:5    number       1  p=1 q=0  (variable A at 3:11)
+7:7    +
+7:9    number       2  p=1 q=0  (variable B at 3:14)
+7:10   ;
+9:1    identifier   B
+9:3    =
+9:5    number       900  p=3 q=0
+9:8    ;
+10:1   identifier   C
+10:3   =
+10:5   number       1  p=1 q=0  (variable A at 3:11)
+10:7   +
+10:9   identifier   B
+10:10  ;
+18:1   identifier   X
+18:3   =
+18:5   -             (variable U at 14:14)  (variable S at 14:11)
+18:5   number       1  p=1 q=0  (variable A at 3:11)  (variable U at 14:14)  (variable S at 14:11)
+18:5   *             (variable S at 14:11)
+18:5   number       1  p=1 q=0  (variable A at 3:11)  (variable S at 14:11)
+18:7   +
+18:9   string       'Compiled on '  "Compiled on "  (variable T at 11:10)
+18:9   identifier   X  (variable T at 11:10)
+18:10  ;
+19:1   identifier   Y
+19:3   =
+19:5   bit string   '1100000000000000000000000000000'B  B1 1100000000000000000000000000000  (variable F at 14:28)
+19:6   ;
+20:13  end of text
+%PLIG-W-PREPIMPLICIT, V is no preprocessor variable, so %ACTIVATE declares it one, FIXED (20.2.3.3)
+  at line 20 of T.PLI
+  %ACTIVATE V;
+            ^

@@ -322,12 +322,11 @@ func TestStatements(t *testing.T) {
 		{[]string{"%DO = 1;"}, "", "PREPUNDECL"},
 		// A word that begins no statement.
 		{[]string{"%FOO X; Y = 1;"}, "Y = 1 ;", "PREPSTMT"},
-		// A labeled statement, and the later subtasks' statements.
+		// A labeled statement, and %DEACTIVATE of no variable.
 		{[]string{"%L: DECLARE N;"}, "", ""},
-		{[]string{"%DEACT N;"}, "", "NOTIMPL"},
-		// An active variable in program text: not replaced yet, reported
-		// once.
-		{[]string{"%DECLARE N; X = N + N;"}, "X = N + N ;", "NOTIMPL"},
+		{[]string{"%DEACT N;"}, "", "PREPUNDECL"},
+		// An active variable in program text is replaced (replace_test.go).
+		{[]string{"%DECLARE N; X = N + N;"}, "X = 0 + 0 ;", ""},
 		// A failing statement assigns nothing, and the next one runs.
 		{[]string{"%DECLARE N; %N = 1 / 0; %N = 3; X = 1;"}, "X = 1 ;", "ZERODIVIDE"},
 	}

@@ -82,6 +82,13 @@ var messages = map[string]kind{
 	"PREPOPEN":   {Error, "this %%DO group has no %%END before the end of the program"},
 	"PREPGOTO":   {Error, "%%GOTO can't reach %s: %s"},
 
+	// Replacement: %ACTIVATE, %DEACTIVATE, and values in program text
+	// (PHASE-122's A.6).
+	"PREPIMPLICIT": {Warning, "%s is no preprocessor variable, so %%ACTIVATE declares it one, FIXED (20.2.3.3)"},
+	"PREPRESCAN":   {Error, "%s is given both RESCAN and NORESCAN"},
+	"PREPVALUE":    {Error, "the value of %s can't be put in the program: it has %s"},
+	"PREPDEPTH":    {Error, "replacing %s goes more than %d replacements deep; is a value its own name?"},
+
 	// The run-time conditions the preprocessor's arithmetic and
 	// conversions would raise, as messages at compile time.
 	"FIXEDOVERFLOW": {Error, "the preprocessor's value %s has more than 10 digits (FIXEDOVERFLOW)"},

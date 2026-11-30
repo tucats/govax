@@ -113,6 +113,12 @@ func (p *preprocessor) obey(percent, keyword lex.Token, r role) outcome {
 	case keyword.IsAny("DECLARE", "DCL"):
 		p.declareStatement()
 
+	case keyword.IsAny("ACTIVATE", "ACT"):
+		p.activateStatement(percent, true)
+
+	case keyword.IsAny("DEACTIVATE", "DEACT"):
+		p.activateStatement(percent, false)
+
 	default:
 		later, known := statementKeywords[keyword.Value]
 		if known && later != "" {

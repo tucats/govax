@@ -66,10 +66,6 @@ type preprocessor struct {
 	// (control.go).
 	groups []*group
 	labels map[string]source.Pos
-
-	// unreplaced are the active variables found in program text, each
-	// reported NOTIMPL once until replacement (subtask 5) can replace them.
-	unreplaced map[string]bool
 }
 
 // newPreprocessor makes the preprocessor of a compilation of files.
@@ -77,14 +73,13 @@ func newPreprocessor(files []*source.File, opts Options, messages *diag.List) *p
 	globals := newScope()
 
 	return &preprocessor{
-		in:         newInput(files, opts.Opener, messages),
-		messages:   messages,
-		compiled:   opts.Compiled,
-		replace:    map[string]replacement{},
-		globals:    globals,
-		scope:      globals,
-		unreplaced: map[string]bool{},
-		labels:     map[string]source.Pos{},
+		in:       newInput(files, opts.Opener, messages),
+		messages: messages,
+		compiled: opts.Compiled,
+		replace:  map[string]replacement{},
+		globals:  globals,
+		scope:    globals,
+		labels:   map[string]source.Pos{},
 	}
 }
 
@@ -111,19 +106,8 @@ func (p *preprocessor) run() {
 		case t.Kind == lex.Percent:
 			p.statement(t)
 
-		case t.Kind == lex.Ident && p.replace[t.Value].tokens != nil:
-			p.out = append(p.out, p.replaced(t)...)
-
-		case t.Kind == lex.Ident && p.variable(t.Value) != nil && p.variable(t.Value).active:
-			// Replacing a variable by its value is subtask 5's: until
-			// then it is reported, once a name, and left as it is.
-			if !p.unreplaced[t.Value] {
-				p.unreplaced[t.Value] = true
-				p.messages.Report("NOTIMPL", t.Pos.Diag(),
-					"replacing the preprocessor variable "+t.Value+" in program text")
-			}
-
-			p.out = append(p.out, t)
+		case p.replaceable(t):
+			p.out = append(p.out, p.expand(t)...)
 
 		default:
 			p.out = append(p.out, t)
@@ -138,7 +122,7 @@ func (p *preprocessor) run() {
 var statementKeywords = map[string]string{
 	"REPLACE": "", "INCLUDE": "", "DECLARE": "", "DCL": "",
 	"IF": "", "THEN": "", "ELSE": "", "DO": "", "END": "", "GOTO": "", "GO": "",
-	"ACTIVATE": "5", "ACT": "5", "DEACTIVATE": "5", "DEACT": "5",
+	"ACTIVATE": "", "ACT": "", "DEACTIVATE": "", "DEACT": "",
 	"PROCEDURE": "6", "PROC": "6", "RETURN": "6",
 	"ERROR": "8", "WARN": "8", "INFORM": "8", "FATAL": "8", "DICTIONARY": "8",
 	"LIST_ALL": "8", "NOLIST_ALL": "8", "LIST_DICTIONARY": "8", "NOLIST_DICTIONARY": "8",
@@ -249,21 +233,6 @@ func (p *preprocessor) replaceStatement(percent lex.Token) {
 // a sign may come before.
 func arithmetic(t lex.Token) bool {
 	return t.Kind == lex.Number || t.Kind == lex.Float
-}
-
-// replaced is the tokens a replaced name's use stands for, each at the
-// name's place in the source, with an Origin saying how they were made.
-func (p *preprocessor) replaced(use lex.Token) []lex.Token {
-	r := p.replace[use.Value]
-	origin := &lex.Origin{Maker: lex.Replace, Name: use.Value, At: r.at, Use: use.Pos, Outer: use.Origin}
-	out := make([]lex.Token, len(r.tokens))
-
-	for k, t := range r.tokens {
-		t.Source, t.Start, t.End, t.Pos, t.Origin = use.Source, use.Start, use.End, use.Pos, origin
-		out[k] = t
-	}
-
-	return out
 }
 
 // keywords are the words %REPLACE may not replace (doc.go): the statement

@@ -7,7 +7,8 @@ import (
 
 // Dump is the tokens as text, one to a line, for golden tests and for
 // reading: where each starts (line:column), its kind, its text, and what
-// it means where that isn't plain from the text.
+// it means where that isn't plain from the text, and for a token the
+// preprocessor made each step of its origin, innermost first.
 //
 //	3:5    identifier  do  DO
 //	3:8    identifier  I
@@ -50,7 +51,7 @@ func Dump(tokens []Token) string {
 		}
 
 		for o := t.Origin; o != nil; o = o.Outer {
-			fmt.Fprintf(&b, "  (%s at %d:%d)", o.Maker, o.At.Line.Number, o.At.Column)
+			fmt.Fprintf(&b, "  (%s %s at %d:%d)", o.Maker, o.Name, o.At.Line.Number, o.At.Column)
 		}
 
 		out.WriteString(strings.TrimRight(b.String(), " ") + "\n")

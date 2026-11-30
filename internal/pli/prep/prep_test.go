@@ -72,8 +72,8 @@ func TestReplace(t *testing.T) {
 		// A keyword can't be replaced.
 		{[]string{"%REPLACE FIXED BY 10; DECLARE X FIXED;"}, "DECLARE X FIXED ;", "REPLKEYWORD"},
 		{[]string{"%REPLACE then BY 1;"}, "", "REPLKEYWORD"},
-		// Later subtasks' statements: reported and dropped.
-		{[]string{"%ACTIVATE V; X = 1;"}, "X = 1 ;", "NOTIMPL"},
+		// %ACTIVATE of no variable declares one (replace_test.go).
+		{[]string{"%ACTIVATE V; X = 1;"}, "X = 1 ;", "PREPIMPLICIT"},
 		// %; is the null statement; a % before neither a word nor a
 		// semicolon is left for the parser.
 		{[]string{"% ; X = 1;"}, "X = 1 ;", ""},

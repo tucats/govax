@@ -169,10 +169,14 @@ type Maker int
 const (
 	// Replace is %REPLACE: the token is its constant.
 	Replace Maker = iota + 1
+
+	// Variable is an active preprocessor variable: the token is part of
+	// its value, lexed as program text.
+	Variable
 )
 
 // makerNames are the makers' names, for dumps.
-var makerNames = map[Maker]string{Replace: "%REPLACE"}
+var makerNames = map[Maker]string{Replace: "%REPLACE", Variable: "variable"}
 
 // String is the maker's name.
 func (m Maker) String() string {
@@ -183,8 +187,8 @@ func (m Maker) String() string {
 	return "maker?"
 }
 
-// Origin is how the preprocessor made a token: by what (a %REPLACE, and
-// later a variable's or a procedure's value), from which name, where. A
+// Origin is how the preprocessor made a token: by what (a %REPLACE, a
+// variable's value, and later a procedure's), from which name, where. A
 // value may be rescanned and its names replaced in turn, so an origin
 // names the origin of the use it replaced, Outer: a chain from the token
 // back to the name the programmer wrote, which a listing walks to show each
@@ -195,7 +199,9 @@ type Origin struct {
 	// Name is the name replaced, in capitals.
 	Name string
 
-	// At is where the maker stands: a %REPLACE statement's %.
+	// At is where the maker stands: a %REPLACE statement's %, or where a
+	// variable was declared (by %DECLARE, or by the %ACTIVATE that declared
+	// it).
 	At source.Pos
 
 	// Use is where the name replaced was: the outermost use's position, as
