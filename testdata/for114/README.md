@@ -7,7 +7,7 @@ used, never its code). FORRTL does every floating conversion by calling LIBRTL's
 `CVT$CONVERT_FLOAT`, a documented routine (the VSI LIB$ manual's CVT$ chapter), so the probe
 also calls that routine directly, row by row.
 
-`gen.go` writes everything here but this README, `decode.go`, `for114x.mar`, and the output files:
+`gen.go` writes everything here but this README, `decode.go`, `for114f.mar`, `for114x.mar`, and the output files:
 
     go run testdata/for114/gen.go
 
@@ -22,7 +22,8 @@ also calls that routine directly, row by row.
 | `defined.txt`, `messages.txt` | What `decode.go` wrote; `internal/vmsdef/gen` merged them, and mkdefs makes `$CVTDEF` from `defined.txt` |
 | `for114f.mar` | By hand (subtask 5): the item routines (`FOR$IO_x_R`, `FOR$IO_X_DA`) and `FOR$ERRSNS` passed on to FTNRTL, beside testdata/for88's `for88f.mar`, which passes the statements |
 | `for114x.mar` | By hand (subtask 4): five failing statements under a handler that prints every longword of FLOCONFAI's signal array and `$PUTMSG`'s text, and a failing READ's items after it |
-| `vax/` | VMS 7.1's run (2026-11-29): `for114-vax.txt`, `for114.log`, `def_cvt.obj`; and `for114x-forrtl.txt`, FOR114X run on VMS's FORRTL over govax (no VAX run) |
+| `for114d.mar` | Round 2 (subtask 6), written by `gen.go`: 15 cases of direct and keyed I/O the probe left out (DEFINE FILE and `FOR$CONVERTnnn`, relative files, REWRITE, failing statements), sections D1 to D4; run on VMS's FORRTL over govax, not the VAX |
+| `vax/` | VMS 7.1's run (2026-11-29): `for114-vax.txt`, `for114.log`, `def_cvt.obj`; and `for114x-forrtl.txt`, FOR114X run on VMS's FORRTL over govax (no VAX run); `for114d-forrtl.txt`, FOR114D the same way |
 
 ## What the output says
 

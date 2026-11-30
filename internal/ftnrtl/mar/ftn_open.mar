@@ -1286,15 +1286,18 @@ END:	CALLS	#0,FTN$IO_END		; FTN_STATEMENT: R0 the status, or signaled
 ;
 ; FTN$CLOSE(control block, unit, keyword, value, ...)
 ;
-; A unit not open is no error, and its keywords are read but not used. CLOSE's
-; disposition overrides OPEN's, but a scratch file can only go, and a read-only
-; one can't: those leave the unit open.
+; A unit not open is no error, and its keywords are read but not used; a
+; DEFINE FILE's description of it goes, so that an OPEN may follow, as on VMS
+; (docs/planning/PHASE-114 - FORTRAN CONVERT.md, A.10: testdata/for114's round
+; 2, #6). CLOSE's disposition overrides OPEN's, but a scratch file can only go,
+; and a read-only one can't: those leave the unit open.
 ;
 	.ENTRY	FTN$CLOSE,ALL_MASK
 	MOVAB	-OPS_SIZE(SP),SP
 	BSBW	START
 	BLBC	R0,5$
 	BLBS	UB_OPEN(R7),6$
+	CLRL	UB_DEFINED(R7)		; a unit only described
 5$:	BRW	END
 6$:	MOVL	OPS_DISPOSE(R11),R3
 	BNEQ	10$

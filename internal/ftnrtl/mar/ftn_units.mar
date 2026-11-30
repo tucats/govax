@@ -1150,13 +1150,34 @@ SET_NEXT:
 ; and written by its number (VMS's run, testdata/for81's #564), with the
 ; definition's associated variable; created if read (by value) is 0, for a
 ; WRITE, and found if 1, for a READ or FIND (the LRM's A.2; unconfirmed, as
-; VMS's run had only writes). Returns SS$_NORMAL in R0, or the FOR$_ condition
-; for the failure, RMS's status and value kept in the block.
+; VMS's run had only writes). The unit takes the conversion FOR$CONVERTnnn
+; names, if that's defined when the file is opened (even if defined after the
+; DEFINE FILE), and a value that isn't one is FOR$_KEYVALERR, before the file
+; is reached, as VMS's FORRTL does (docs/planning/PHASE-114 - FORTRAN
+; CONVERT.md, A.10: testdata/for114's round 2, #0 to #4). A definition of
+; records of no length is FOR$_INCRECLEN, the file not reached (#5), and a
+; FOR$_KEYVALERR leaves the unit described with records of no length, so its
+; next direct statement is FOR$_INCRECLEN too (#4: VMS's FORRTL went on so;
+; how it comes to is unconfirmed). Returns SS$_NORMAL in R0, or the FOR$_
+; condition for the failure, RMS's status and value kept in the block.
 ;
 	.ENTRY	FTN$$UNIT_DEFINED,^M<R2,R3,R4>
 	MOVL	4(AP),R2
-	PUSHL	R2
+	MOVL	#FOR$_INCRECLEN,R0
+	TSTL	UB_DEF_LENGTH(R2)
+	BNEQ	2$
+	RET				; records of no length
+2$:	PUSHL	R2
 	CALLS	#1,FTN$$UNIT_INIT
+	CLRL	-(SP)			; no CONVERT=: FOR$CONVERTnnn's, if
+	PUSHL	R2			;  defined (FTN_OPEN)
+	CALLS	#2,FTN$$OPEN_CONVERT
+	TSTL	R0
+	BGEQ	5$
+	CLRL	UB_DEF_LENGTH(R2)	; described, with records of no length
+	MOVL	#FOR$_KEYVALERR,R0	; a value that isn't one of the nine
+	RET
+5$:	MOVB	R0,UB_CONVERT(R2)
 	MOVAB	UB_FAB(R2),R3
 	MOVAB	UB_RAB(R2),R4
 	MOVB	#2,UB_FORM(R2)		; unformatted

@@ -6,7 +6,8 @@ done 2026-11-29 (Part A, below), accepted by the author the same day with every
 recommendation ("The author's answers"); subtask 2, the probe's VMS run, done the same day
 (A.8, "What the probe settled"); subtask 3, `CVT$CONVERT_FLOAT`, done the same day;
 subtask 4, part F on VMS's FORRTL over govax's routine, done the same day (A.9); subtask 5,
-FTNRTL, done the same day; subtask 6, direct and keyed I/O, is next. Needs
+FTNRTL, done the same day; subtask 6, direct and keyed I/O, done the same day (A.10);
+subtask 7, programs end to end and the manuals, is next. Needs
 Phases 81 and 113.
 
 ## Goal
@@ -333,6 +334,44 @@ kept as `vax/for114x-forrtl.txt`, held by `TestFor114XOracle`, FORRTL's behavior
   COMPLEX's imaginary part. Unconfirmed: whether VMS gives the same, or govax's shim frames
   change how FORRTL finds it.
 
+### A.10 Direct and keyed I/O, round 2 (subtask 6, 2026-11-29)
+
+Part F's F6 and F7 showed direct and keyed statements converting by the same item path,
+and FTNRTL already matched them at subtask 5. What they left out is `for114d.mar`, round 2,
+written by `gen.go` beside the probe and run, like FOR114X, on VMS's FORRTL over govax (its
+`CVT$CONVERT_FLOAT` part C's), kept as `vax/for114d-forrtl.txt` and held by
+`TestFor114DOracle`; `TestFor114DOnFTNRTL` holds FTNRTL to it case by case. Its 15 cases,
+by section, and what FORRTL did:
+
+- **D1, DEFINE FILE and `FOR$CONVERTnnn`.** A unit DEFINE FILE describes takes the name's
+  conversion when its first direct statement opens the file, even if the name was defined
+  after the DEFINE FILE (#1), and INQUIRE answers it (#0, #3); a READ first converts too (#3).
+  A bad value is FOR$_KEYVALERR at that statement, the file not reached (#2). The unit stays
+  described after it, but its next direct statement is FOR$_INCRECLEN (number 37), the file
+  still not reached, and INQUIRE answers `UNKNOWN` (#4): as if the description had lost its
+  record length. A DEFINE FILE of records of no length is FOR$_INCRECLEN at every direct
+  statement (#5; Phase 81 had it failing "at the open", unnamed). A CLOSE of a unit only
+  described ends the description, so an OPEN may follow (#6), where FTNRTL had kept it and
+  given FOR$_DUPFILSPE.
+- **D2, relative files.** A direct WRITE and READ convert as on a sequential file (#7; IBM's
+  bytes in the record); a direct WRITE that fails writes no record, its number ATTACCNON
+  after, and the next WRITE works (#8).
+- **D3, REWRITE.** A REWRITE after a direct READ converts its items, on a relative file (#9)
+  and a sequential FIX one (#11); after a keyed READ on an indexed file (#12), the key's bytes
+  as the program converts them, and a REWRITE changing the key is FOR's REWRITE error with
+  RMS$_CHG (#12). A REWRITE that fails (FLOCONFAI) leaves the record as it was, and the unit
+  still at it: a second REWRITE changes it (#10). On an indexed file the next sequential READ
+  is the record after (#13).
+- **D4, a keyed READ that fails** (FLOCONFAI on the record's infinity) leaves the unit after
+  that record: a sequential READ gets the next (#14).
+
+FTNRTL now does D1 as FORRTL does: `FTN$$UNIT_DEFINED` calls `FTN$$OPEN_CONVERT` before the
+file is reached, KEYVALERR clearing the description's length, and a length of 0 is
+FOR$_INCRECLEN; FTN$CLOSE of a unit not open ends its description. D2 to D4 FTNRTL matched
+as it stood. Unconfirmed: how FORRTL comes to INCRECLEN after KEYVALERR (govax clears the
+length, which gives the same answers), and whether an RMS failure of a described unit's open
+does the same (no case had one; govax keeps the description whole, as before).
+
 ### A.7 Proposed subtasks
 
 - **2.** The VMS run of the probe; `defined.txt`; `vmsdef`'s `CVT$` symbols, messages, and the
@@ -359,7 +398,8 @@ kept as `vax/for114x-forrtl.txt`, held by `TestFor114XOracle`, FORRTL's behavior
 4. Part F on VMS's FORRTL over govax's routine (`TestFor114Oracle`) (done 2026-11-29).
 5. FTNRTL: the unit's conversion (OPEN, `FOR$CONVERTnnn`, INQUIRE) and sequential
    unformatted items, held to part F (`TestFor114OnFTNRTL`) (done 2026-11-29).
-6. Direct and keyed I/O (the key's value unconverted, A.8).
+6. Direct and keyed I/O (the key's value unconverted, A.8) (done 2026-11-29): round 2,
+   `for114d.mar` (A.10).
 7. FORTRAN programs end to end; MANUAL.md's 14.7 and its table, HELP FORTRAN,
    FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT`.
 8. The close-out.
@@ -449,3 +489,14 @@ kept as `vax/for114x-forrtl.txt`, held by `TestFor114XOracle`, FORRTL's behavior
   where FORRTL's over govax was sometimes 0 (A.9); `FOR$CONVERTnnn` is read, and a bad value
   refused, for a formatted unit too, where VMS's run showed only a good value on one (#74); a
   unit DEFINE FILE describes doesn't read the name yet (`FTN$$UNIT_DEFINED`), subtask 6's.
+- **2026-11-29, subtask 6, direct and keyed I/O.** Part F's F6 and F7 already matched, so the
+  subtask is round 2 (A.10): `gen.go` writes `for114d.mar` (15 cases: DEFINE FILE with
+  `FOR$CONVERTnnn`, relative files, REWRITE on relative, FIX, and indexed files, failing direct
+  WRITEs, REWRITEs, and keyed READs), run on VMS's FORRTL over govax and kept as
+  `vax/for114d-forrtl.txt` (`TestFor114DOracle`); `program()` leaves part C out of a program with
+  no rows, and `for114.mar` is unchanged. testdata/for88's `for88f.mar` passes FOR$DEF_FILE on.
+  `TestFor114DOnFTNRTL` holds FTNRTL to it: D1 needed `FTN$$UNIT_DEFINED` to take
+  `FOR$CONVERTnnn` (KEYVALERR leaving the description with records of no length), a length of 0
+  to be FOR$_INCRECLEN (Phase 81's "fails at the open", now named), and FTN$CLOSE of a unit only
+  described to end the description; D2 to D4 matched as they stood. No vector entry changed, so
+  GSMATCH stays 1,33. The full test suite passes.

@@ -310,3 +310,68 @@ func TestFor114XOnFTNRTL(t *testing.T) {
 		t.Errorf("FOR114X on FTNRTL differs from FORRTL's run:\nFORRTL:\n%s\nFTNRTL:\n%s", w, g)
 	}
 }
+
+// TestFor114DOracle runs FOR114D, round 2 (direct and keyed I/O the probe left
+// out: DEFINE FILE and FOR$CONVERTnnn, relative files, REWRITE, failing direct
+// and keyed statements), on VMS's FORRTL.EXE over govax, and holds it to the run
+// kept in testdata/for114/vax/for114d-forrtl.txt (FORRTL's behavior, no VAX run;
+// the phase doc's A.10). With FOR114D_WRITE set it rewrites that file.
+func TestFor114DOracle(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	out := strings.ReplaceAll(runFor114OnFORRTL(t, "FOR114D"), "|", "\n")
+	path := filepath.Join(for114Dir, "vax", "for114d-forrtl.txt")
+
+	if os.Getenv("FOR114D_WRITE") != "" {
+		if err := os.WriteFile(path, []byte(out), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out, "##### the end of the cases") {
+		t.Errorf("FOR114D stopped before its end; its last lines:\n%s", lastLines(out, 30))
+	}
+
+	if out != string(want) {
+		t.Errorf("FOR114D's output differs from %s:\n%s", path, out)
+	}
+}
+
+// TestFor114DOnFTNRTL runs FOR114D on FTNRTL and holds every case to its run on
+// VMS's FORRTL over govax (testdata/for114/vax/for114d-forrtl.txt).
+func TestFor114DOnFTNRTL(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	out := runFor114OnFTNRTL(t, "FOR114D")
+
+	if !strings.Contains(out, "##### the end of the cases") {
+		t.Errorf("FOR114D stopped before its end; its last lines:\n%s", lastLines(out, 30))
+	}
+
+	text, err := os.ReadFile(filepath.Join(for114Dir, "vax", "for114d-forrtl.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, want := for114Cases(out), for114Cases(string(text))
+	if len(want) < 13 {
+		t.Fatalf("%d cases in FORRTL's run", len(want))
+	}
+
+	for title, w := range want {
+		if g, ok := got[title]; !ok {
+			t.Errorf("%s: not run", title)
+		} else if g != w {
+			t.Errorf("%s:\nFORRTL:\n%s\nFTNRTL:\n%s", title, w, g)
+		}
+	}
+}

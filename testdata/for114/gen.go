@@ -12,7 +12,8 @@
 // FORRTL's cases), for114m.mar (the CVT$_ condition values and texts),
 // def_cvt.mar ($CVTDEF's values), for114.opt, for114.com, for114b.com,
 // exchange.cmd, and copyout.cmd. The FORRTL part has the form of
-// testdata/for88's, which its helpers come from.
+// testdata/for88's, which its helpers come from. It also writes for114d.mar,
+// round 2 (subtask 6): direct and keyed I/O, run on VMS's FORRTL over govax.
 package main
 
 import (
@@ -1447,6 +1448,7 @@ func main() {
 
 	files := map[string]string{
 		"for114.mar":   p.program(),
+		"for114d.mar":  round2().program(),
 		"for114m.mar":  messageProgram(),
 		"def_cvt.mar":  defCVT,
 		"for114.opt":   "SYS$SHARE:FORRTL/SHAREABLE\n",
@@ -1467,8 +1469,13 @@ func main() {
 
 func (p *prog) program() string {
 	var b strings.Builder
+	partC := p.nrow > 0
 
-	fmt.Fprintf(&b, "\t.TITLE\t%s - Phase 114's probe: CONVERT= and CVT$CONVERT_FLOAT\n; Written by testdata/for114/gen.go.\n", p.name)
+	what := "Phase 114's probe: CONVERT= and CVT$CONVERT_FLOAT"
+	if !partC {
+		what = "Phase 114's round 2: CONVERT= in direct and keyed I/O"
+	}
+	fmt.Fprintf(&b, "\t.TITLE\t%s - %s\n; Written by testdata/for114/gen.go.\n", p.name, what)
 	b.WriteString(runtimeData)
 	b.WriteString(p.data.String())
 	b.WriteString("\t.PSECT\tROWS,NOEXE,NOWRT,LONG\n")
@@ -1478,8 +1485,10 @@ func (p *prog) program() string {
 	b.WriteString(p.code.String())
 	b.WriteString("\t.ENTRY\tMAIN,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>\n")
 	b.WriteString("\tCALLS\t#0,L^CLEARLOG\n")
-	fmt.Fprintf(&b, "\tPUSHAB\t%s\n\tCALLS\t#1,G^LIB$PUT_OUTPUT\n", "MPARTC")
-	b.WriteString("\tCALLS\t#0,L^CVTRUN\n")
+	if partC {
+		fmt.Fprintf(&b, "\tPUSHAB\t%s\n\tCALLS\t#1,G^LIB$PUT_OUTPUT\n", "MPARTC")
+		b.WriteString("\tCALLS\t#0,L^CVTRUN\n")
+	}
 	b.WriteString(p.drive.String())
 	b.WriteString("\tPUSHAB\tENDM\n\tCALLS\t#1,G^LIB$PUT_OUTPUT\n\tMOVL\t#1,R0\n\tRET\n")
 	b.WriteString("\t.PSECT\tD\nENDM:\t.ASCID\t~##### the end of the cases~\n")
@@ -1844,3 +1853,217 @@ CLH:	.WORD	^M<>
 	AOBLEQ	#11,R2,10$
 	RET
 `
+
+// ----------------------------------------------------------------------------
+// Round 2 (subtask 6): direct and keyed I/O the probe's F6 and F7 left out, run
+// on VMS's FORRTL over govax (its CVT$CONVERT_FLOAT VMS's, part C's rows), so
+// what FORRTL does with them is FTNRTL's requirement.
+
+const oRel = 2
+
+// rewrite is one unformatted REWRITE of the items.
+func (p *prog) rewrite(u int, items []item) {
+	p.stmt(func() {
+		p.call("FOR$REWRITE_SU", false, fmt.Sprintf("#%d", u))
+
+		for _, it := range items {
+			p.call("FOR$"+it.entry, false, "&"+p.writeArg(it))
+		}
+
+		p.call("FOR$IO_END", true)
+	})
+}
+
+func round2() *prog {
+	p := newProg("FOR114D")
+
+	fmt.Fprintf(&p.data, "\t.ALIGN\tLONG\nCVTTAB:\t.LONG\t0\nASVL:\t.LONG\t0\n")
+
+	lng := func(v int) item { return scalar("IO_L_R", fmt.Sprintf(".LONG\t%d", v), 4) }
+	flt := func(s string) item { return scalar("IO_F_R", ".F_FLOATING\t"+s, 4) }
+	dbl := func(s string) item { return scalar("IO_D_R", ".D_FLOATING\t"+s, 8) }
+	reserved := scalar("IO_F_R", ".LONG\t^X00008000", 4)
+	lf := []item{scalar("IO_L_R", "", 4), scalar("IO_F_R", "", 4)}
+	define := func(u, m, n int) {
+		p.call("FOR$DEF_FILE", true, fmt.Sprintf("#%d", u), fmt.Sprintf("#%d", m), fmt.Sprintf("#%d", n), "&ASVL")
+	}
+	key := func(p *prog) kw {
+		l := p.datum(fmt.Sprintf(".WORD\t0,3\n\t.LONG\t%d,1,4", tInt))
+		return kw{fmt.Sprintf("#^X%02X%02X", mLongVal, kKey), "&" + l}
+	}
+	intKey := func(p *prog, v int) string {
+		b := p.datum(fmt.Sprintf(".LONG\t%d", v))
+		return p.datum(fmt.Sprintf(".WORD\t4\n\t.BYTE\t8,1\n\t.ADDRESS %s", b))
+	}
+	keyed := func(k int, items []item) {
+		p.readWith(func() {
+			p.call("FOR$READ_KU", false, "#10", "&"+intKey(p, k), "#0", "#0")
+		}, items)
+	}
+	text := func(s string) item { return item{entry: "IO_T_DS", dir: ".ASCII\t~" + s + "~", size: 4} }
+	rdText := []item{scalar("IO_L_R", "", 4), {entry: "IO_T_DS", size: 4}}
+
+	p.section("D1: DEFINE FILE and FOR$CONVERTnnn")
+
+	p.kase("BIG_ENDIAN from FOR$CONVERT011: a direct WRITE and READ", func() {
+		p.setLog("FOR$CONVERT011", "BIG_ENDIAN")
+		define(11, 4, 4)
+		p.write(11, 2, []item{lng(0x12345678), flt("1.5")})
+		p.inq(11)
+		p.read(11, 2, lf)
+		p.closeU(11)
+		p.dump("FOR011.DAT")
+		p.delLog("FOR$CONVERT011")
+	})
+	p.kase("FOR$CONVERT011 defined after DEFINE FILE, before the first WRITE", func() {
+		define(11, 4, 2)
+		p.setLog("FOR$CONVERT011", "LITTLE_ENDIAN")
+		p.write(11, 1, []item{flt("1.5")})
+		p.inq(11)
+		p.closeU(11)
+		p.dump("FOR011.DAT")
+		p.delLog("FOR$CONVERT011")
+	})
+	p.kase("FOR$CONVERT011 JUNK: the first WRITE", func() {
+		p.setLog("FOR$CONVERT011", "JUNK")
+		define(11, 4, 2)
+		p.write(11, 1, []item{flt("1.5")})
+		p.errs()
+		p.delLog("FOR$CONVERT011")
+	})
+	p.kase("IBM from FOR$CONVERT011: a READ first, of a file written as bytes", func() {
+		p.open(11, file(p, "FOR011.DAT"), form(fUnf), acc(aDirect), recl(1), stat(sNew))
+		p.write(11, 1, []item{bytesItem([]byte{0x41, 0x18, 0, 0})})
+		p.closeU(11)
+		p.setLog("FOR$CONVERT011", "IBM")
+		define(11, 4, 2)
+		p.read(11, 1, []item{scalar("IO_F_R", "", 4)})
+		p.inq(11)
+		p.closeU(11)
+		p.delLog("FOR$CONVERT011")
+	})
+
+	p.kase("FOR$CONVERT011 JUNK: a WRITE, then the name deleted and a second WRITE", func() {
+		p.setLog("FOR$CONVERT011", "JUNK")
+		define(11, 4, 2)
+		p.write(11, 1, []item{flt("1.5")})
+		p.delLog("FOR$CONVERT011")
+		p.write(11, 2, []item{flt("2.5")})
+		p.errs()
+		p.inq(11)
+		p.closeU(11)
+		p.dump("FOR011.DAT")
+	})
+	p.kase("DEFINE FILE of records of no length: a WRITE, then a second", func() {
+		define(11, 4, 0)
+		p.write(11, 1, []item{flt("1.5")})
+		p.errs()
+		p.write(11, 2, []item{flt("2.5")})
+		p.errs()
+	})
+	p.kase("DEFINE FILE, a CLOSE before any statement, then an OPEN", func() {
+		define(11, 4, 2)
+		p.closeU(11)
+		p.open(11, file(p, "D1.DAT"), form(fUnf), stat(sNew))
+		p.inq(11)
+	})
+
+	p.section("D2: relative files")
+
+	p.kase("IBM: a relative file's direct WRITE and READ", func() {
+		p.open(10, file(p, "R1.DAT"), form(fUnf), org(oRel), acc(aDirect), recl(3), conv(cIBM), stat(sNew))
+		p.write(10, 3, []item{flt("1.5"), dbl("2.5")})
+		p.read(10, 3, []item{scalar("IO_F_R", "", 4), scalar("IO_D_R", "", 8)})
+		p.read(10, 1, []item{scalar("IO_F_R", "", 4), scalar("IO_D_R", "", 8)})
+		p.errs()
+		p.closeU(10)
+		p.dump("R1.DAT")
+	})
+	p.kase("BIG_ENDIAN: a direct WRITE that fails, then its record read", func() {
+		p.open(10, file(p, "R2.DAT"), form(fUnf), org(oRel), acc(aDirect), recl(2), conv(cBig), stat(sNew))
+		p.write(10, 2, []item{lng(7), reserved})
+		p.errs()
+		p.read(10, 2, lf)
+		p.write(10, 1, []item{lng(1), flt("1.5")})
+		p.closeU(10)
+		p.dump("R2.DAT")
+	})
+
+	p.section("D3: REWRITE")
+
+	p.kase("BIG_ENDIAN: a relative record read and rewritten", func() {
+		p.open(10, file(p, "R3.DAT"), form(fUnf), org(oRel), acc(aDirect), recl(2), conv(cBig), stat(sNew))
+		p.write(10, 1, []item{lng(1), flt("1.5")})
+		p.write(10, 2, []item{lng(2), flt("2.5")})
+		p.read(10, 1, lf)
+		p.rewrite(10, []item{lng(7), flt("3.0")})
+		p.read(10, 1, lf)
+		p.read(10, 2, lf)
+		p.closeU(10)
+		p.dump("R3.DAT")
+	})
+	p.kase("BIG_ENDIAN: a relative REWRITE that fails", func() {
+		p.open(10, file(p, "R4.DAT"), form(fUnf), org(oRel), acc(aDirect), recl(2), conv(cBig), stat(sNew))
+		p.write(10, 1, []item{lng(1), flt("1.5")})
+		p.read(10, 1, lf)
+		p.rewrite(10, []item{lng(7), reserved})
+		p.errs()
+		p.rewrite(10, []item{lng(8), flt("4.0")})
+		p.read(10, 1, lf)
+		p.closeU(10)
+		p.dump("R4.DAT")
+	})
+	p.kase("BIG_ENDIAN: a sequential FIX file's direct record rewritten", func() {
+		p.open(10, file(p, "S1.DAT"), form(fUnf), acc(aDirect), recl(2), conv(cBig), stat(sNew))
+		p.write(10, 1, []item{lng(1), flt("1.5")})
+		p.read(10, 1, lf)
+		p.rewrite(10, []item{lng(7), flt("3.0")})
+		p.read(10, 1, lf)
+		p.closeU(10)
+		p.dump("S1.DAT")
+	})
+	p.kase("BIG_ENDIAN: an indexed record read by key and rewritten", func() {
+		kws := []kw{file(p, "K2.IDX"), form(fUnf), org(oIdx), acc(aKeyed), recl(2), key(p), conv(cBig)}
+		p.open(10, append(kws, stat(sNew))...)
+		p.write(10, 0, []item{lng(1), text("ONE ")})
+		p.write(10, 0, []item{lng(2), text("TWO ")})
+		keyed(16777216, rdText)
+		p.rewrite(10, []item{lng(1), text("UNO ")})
+		keyed(16777216, rdText)
+		keyed(33554432, rdText)
+		p.rewrite(10, []item{lng(3), text("TRES")})
+		p.errs()
+		p.closeU(10)
+		p.dump("K2.IDX")
+	})
+	p.kase("LITTLE_ENDIAN: an indexed REWRITE that fails", func() {
+		kws := []kw{file(p, "K3.IDX"), form(fUnf), org(oIdx), acc(aKeyed), recl(2), key(p), conv(cLittle)}
+		p.open(10, append(kws, stat(sNew))...)
+		p.write(10, 0, []item{lng(1), flt("1.5")})
+		p.write(10, 0, []item{lng(2), flt("2.5")})
+		keyed(1, lf)
+		p.rewrite(10, []item{lng(1), reserved})
+		p.errs()
+		p.read(10, 0, lf)
+		keyed(1, lf)
+		p.closeU(10)
+		p.dump("K3.IDX")
+	})
+
+	p.section("D4: a keyed READ that fails")
+
+	p.kase("LITTLE_ENDIAN: a keyed READ of a record holding an infinity, then the next", func() {
+		kws := []kw{file(p, "K4.IDX"), form(fUnf), org(oIdx), acc(aKeyed), recl(2), key(p)}
+		p.open(10, append(kws, stat(sNew))...)
+		p.write(10, 0, []item{lng(1), bytesItem([]byte{0, 0, 0x80, 0x7F})})
+		p.write(10, 0, []item{lng(2), bytesItem([]byte{0, 0, 0xC0, 0x3F})})
+		p.closeU(10)
+		p.open(10, append(kws, conv(cLittle), stat(sOld))...)
+		keyed(1, lf)
+		p.errs()
+		p.read(10, 0, lf)
+		p.closeU(10)
+	})
+
+	return p
+}
