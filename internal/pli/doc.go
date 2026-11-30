@@ -38,11 +38,12 @@
 //
 // The passes are built a phase at a time (PHASE-119's Part C). So far the
 // compiler has its driver (this package), its messages (diag), the source
-// pass, the lexer, and the parser, with the syntax tree (ast): Compile reads
-// the source, %INCLUDE files and all, lexes and parses it, reporting what
-// doesn't parse, and copies every line read into a MACRO file as comments,
-// which MACRO assembles into an empty module. The tree goes no further until
-// semantic analysis. The MACRO file is laid out by internal/macgen's
+// pass, the lexer, the parser, with the syntax tree (ast), and semantic
+// analysis (sema): Compile reads the source, %INCLUDE files and all, lexes,
+// parses, and analyzes it, reporting what is wrong or not implemented yet,
+// and copies every line read into a MACRO file as comments, which MACRO
+// assembles into an empty module. The analyzed program goes no further until
+// the IR. The MACRO file is laid out by internal/macgen's
 // Writer, which the FORTRAN compiler shares (PHASE-119's Decision 4).
 //
 // The compiler is plain Go. It knows nothing of govax's console, RMS, or

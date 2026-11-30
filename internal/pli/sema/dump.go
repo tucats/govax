@@ -1,0 +1,207 @@
+package sema
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/tucats/govax/internal/pli/source"
+)
+
+// Dump is the analyzed program as text, for golden tests and for reading:
+// each procedure's symbols with their types and frame places, then its
+// statements a line each, as ast.Dump lays them out. In an expression a
+// constant and an operation are followed by their type, so the derived
+// types are plain; a variable's type is in the symbol table:
+//
+//	1:1    PROCEDURE SQUARES OPTIONS(MAIN) frame 4
+//	2:13     I  FIXED BINARY(31)  at -4
+//	3:5      DO I = 1:BIN(5) TO 5:BIN(5)
+//	4:9        PUT SKIP(1) LIST(I, (I * I):BIN(31))
+//	5:5      END
+//	6:1    END SQUARES
+func Dump(p *Program) string {
+	d := &dumper{}
+
+	for _, b := range p.Procedures {
+		d.block(b)
+	}
+
+	return d.out.String()
+}
+
+// dumper builds a Dump.
+type dumper struct {
+	out strings.Builder
+}
+
+// line writes one line: the position (or - for none), the indentation, and
+// the text.
+func (d *dumper) line(pos source.Pos, depth int, text string) {
+	where := "-"
+	if pos.Line != nil {
+		where = fmt.Sprintf("%d:%d", pos.Line.Number, pos.Column)
+	}
+
+	line := fmt.Sprintf("%-6s %s%s", where, strings.Repeat("  ", depth), text)
+	d.out.WriteString(strings.TrimRight(line, " ") + "\n")
+}
+
+// block writes a procedure: its heading, its symbols, its statements.
+func (d *dumper) block(b *Block) {
+	heading := "PROCEDURE " + b.Name
+	if b.Main {
+		heading += " OPTIONS(MAIN)"
+	}
+
+	d.line(b.Pos, 0, fmt.Sprintf("%s frame %d", heading, b.FrameSize))
+
+	for _, sym := range b.Symbols {
+		d.line(sym.Pos, 1, symbol(sym))
+	}
+
+	d.body(b.Body, 1)
+	d.line(b.EndPos, 0, "END "+b.Name)
+}
+
+// symbol is a symbol's line.
+func symbol(sym *Symbol) string {
+	if sym.Class == Label {
+		return sym.Name + "  label"
+	}
+
+	if sym.broken {
+		return sym.Name + "  (broken)"
+	}
+
+	text := fmt.Sprintf("%s  %s  at %d", sym.Name, sym.Type, sym.Offset)
+
+	if sym.Implicit {
+		text += "  implicit"
+	}
+
+	if sym.Defaulted {
+		text += "  defaulted"
+	}
+
+	if sym.Initial != nil {
+		text += "  INITIAL(" + Expression(sym.Initial) + ")"
+	}
+
+	return text
+}
+
+// body writes statements at a depth.
+func (d *dumper) body(stmts []Stmt, depth int) {
+	for _, s := range stmts {
+		d.stmt(s, depth)
+	}
+}
+
+// stmt writes a statement and what it holds.
+func (d *dumper) stmt(s Stmt, depth int) {
+	base := s.Base()
+
+	label := ""
+	if base.Label != "" {
+		label = base.Label + ": "
+	}
+
+	switch s := s.(type) {
+	case *Assign:
+		names := make([]string, len(s.Targets))
+		for i, t := range s.Targets {
+			names[i] = t.Name
+		}
+
+		d.line(base.Pos, depth, label+strings.Join(names, ", ")+" = "+Expression(s.Value))
+	case *If:
+		d.line(base.Pos, depth, label+"IF "+Expression(s.Test)+" THEN")
+		d.stmt(s.Then, depth+1)
+
+		if s.Else != nil {
+			d.line(source.Pos{}, depth, "ELSE")
+			d.stmt(s.Else, depth+1)
+		}
+	case *Do:
+		d.line(base.Pos, depth, label+doHeader(s))
+		d.body(s.Body, depth+1)
+		d.line(s.EndPos, depth, "END")
+	case *Put:
+		text := "PUT"
+		if s.Skip > 0 {
+			text += fmt.Sprintf(" SKIP(%d)", s.Skip)
+		}
+
+		if s.Items != nil {
+			items := make([]string, len(s.Items))
+			for i, item := range s.Items {
+				items[i] = Expression(item)
+			}
+
+			text += " LIST(" + strings.Join(items, ", ") + ")"
+		}
+
+		d.line(base.Pos, depth, label+text)
+	case *Return:
+		d.line(base.Pos, depth, label+"RETURN")
+	case *Stop:
+		d.line(base.Pos, depth, label+"STOP")
+	case *Null:
+		d.line(base.Pos, depth, label+"(null)")
+	}
+}
+
+// doHeader is a DO statement's text.
+func doHeader(s *Do) string {
+	switch s.Kind {
+	case DoWhile:
+		return "DO WHILE (" + Expression(s.While) + ")"
+	case DoControlled:
+		text := "DO " + s.Var.Name + " = " + Expression(s.Start)
+		to, by := "", ""
+
+		if s.To != nil {
+			to = " TO " + Expression(s.To)
+		}
+
+		if s.By != nil {
+			by = " BY " + Expression(s.By)
+		}
+
+		if s.ByBeforeTo {
+			return text + by + to
+		}
+
+		return text + to + by
+	}
+
+	return "DO"
+}
+
+// Expression is an expression as text: every operation parenthesized, and
+// each constant and operation followed by its type.
+func Expression(e Expr) string {
+	switch e := e.(type) {
+	case *Const:
+		switch e.T.Kind {
+		case Character:
+			return "'" + strings.ReplaceAll(e.Text, "'", "''") + "':" + e.T.Short()
+		case Bit:
+			return "'" + e.Value.String() + "'B"
+		}
+
+		return e.Value.String() + ":" + e.T.Short()
+	case *Ref:
+		return e.Sym.Name
+	case *Unary:
+		return "(" + e.Op.String() + Expression(e.Operand) + "):" + e.T.Short()
+	case *Arith:
+		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + "):" + e.T.Short()
+	case *Compare:
+		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
+	case *Logical:
+		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
+	}
+
+	return "?"
+}

@@ -4,8 +4,8 @@
 this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.9 ("The review", after it). Subtask 2,
 `internal/macgen`, done 2026-11-30. Subtask 3, the lexer, done
-2026-11-30. Subtask 4, the AST and parser, done 2026-11-30. Subtask 5 is
-next. Needs Phase 119 (the PLI command, the
+2026-11-30. Subtask 4, the AST and parser, done 2026-11-30. Subtask 5,
+semantic analysis, done 2026-11-30. Subtask 6 is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -109,7 +109,7 @@ a working pipeline rather than build one. The subset:
    (including `^=`, `<=`, `||`, `->`), each token's origin.
 4. **The AST and parser** (done 2026-11-30) for the subset, with golden dumps; every other
    statement a `PendingStmt` that sema reports as NOTIMPL.
-5. **Semantic analysis** for the subset: one block, its symbol table,
+5. **Semantic analysis** (`internal/pli/sema`; done 2026-11-30) for the subset: one block, its symbol table,
    FIXED BINARY and CHARACTER attribute sets, INITIAL, result types.
 6. **The IR and lowering**: routines, frames, blocks, assignments, the
    loops by the manual's DO rules (14.1.4: the limit and increment
@@ -814,3 +814,43 @@ the survey:
   comments, and `TestCompileSyntaxError` checks that a syntax error writes
   no MACRO file. Nothing is NOTIMPL yet: `Pending` statements are sema's to
   report (subtask 5).
+- **2026-11-30:** Subtask 5, semantic analysis, `internal/pli/sema`, joined
+  to `Compile` after the parser (run even after its errors). `Analyze`
+  makes a `Program` of `Block`s: each procedure's `Symbol`s (variables and
+  labels, every DECLARE and label read first in one walk, INITIAL values
+  after them all), its `FrameSize` (`layout`: longwords, then words, then
+  bytes and strings, each kind in declaration order, so no padding), and
+  its typed statements (`Assign`, `If`, `Do`, `Put`, `Return`, `Stop`,
+  `Null`). Types are A.3.1's (`Type`: FIXED BINARY, FIXED DECIMAL for
+  integer constants, CHARACTER, BIT(1)); `arithmeticType` is IBM's
+  RULES(ANS) precision, a decimal operand counting as its binary
+  conversion's (`BinaryFromDecimal`, 1+⌈3.32·p⌉ in hundredths), and
+  `DecimalFromBinary` A.5.2's table. Constants fold exactly in `math/big`
+  (CONSTOVERFLOW past the result's precision); a decimal constant meeting a
+  binary operand, target, or DO expression becomes binary when compiling
+  (`toBinary`), so a decimal value reaches later passes only as a PUT LIST
+  item; constant comparisons fold to BIT(1) constants, and `&`/`|` with a
+  constant side is settled or left to the other (govax's own, harmless with
+  no side effects in the subset). An assignment checks each target and the
+  value's conversion (`convertTo`: a constant beyond the target's storage
+  is CONSTRANGE, A.1.1's rule; a character constant padded or cut);
+  arithmetic-character conversions, BIT values stored or written, a test
+  that isn't BIT(1), DO UNTIL, WHILE/UNTIL/REPEAT and lists in a controlled
+  DO, SKIP(0) and a count that isn't constant, every PUT option but SKIP and
+  LIST, RETURN with a value, condition prefixes, `**`, `||`, references with
+  arguments, every attribute but FIXED, BINARY, CHARACTER, AUTOMATIC, and
+  INITIAL, scale factors, extents that aren't constants, INITIAL factors and
+  non-constant values, procedures without OPTIONS(MAIN), with parameters, or
+  a second one, and declarations outside a procedure are NOTIMPL, naming
+  the feature. Undeclared names are IMPLICIT and attribute-less ones
+  DEFAULTED (warnings, FIXED BINARY(31) AUTOMATIC, 11.1.1); `101B` is
+  NOBINCONST ("The review"). Errors: DUPDECL, DUPLABEL, DUPATTR, CONFLICT,
+  BADPRECISION, BADLENGTH, TOOMANYINIT, OUTSIDE (reported after the
+  procedures), NOTVARIABLE, DUPOPTION, BADSKIP, STARVALUE, CONSTBIG,
+  STRINGLONG. One message per mistake: anything reported becomes a broken
+  expression of type `Invalid`, which every rule passes through silently, and
+  a variable whose declaration failed is broken the same way. Golden dumps in
+  `sema/testdata` (`squares`, `subset`, `types`, `implicit`, `errors`,
+  `notimpl`; `-update`). The compile tests and `internal/dclcmd`'s PLI tests
+  now give their programs OPTIONS(MAIN) and keep declarations inside them,
+  since sema reports the rest.

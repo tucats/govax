@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/parse"
+	"github.com/tucats/govax/internal/pli/sema"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -97,12 +98,13 @@ func Compile(opts Options, files []File) Result {
 
 	text := source.Read(sources, opts.Opener, &messages)
 
-	// The lexer and the parser, unless the source pass stopped short: a
-	// fatal message means the text isn't all there, and parsing what is
-	// would only report its missing ENDs. The tree goes no further yet:
-	// semantic analysis is Phase 120's subtask 5.
+	// The lexer, the parser, and semantic analysis, unless the source pass
+	// stopped short: a fatal message means the text isn't all there, and
+	// parsing what is would only report its missing ENDs. Sema runs even
+	// after the parser's errors, to report what else is wrong; the program
+	// goes no further yet (the IR is Phase 120's subtask 6).
 	if worst, _ := messages.Worst(); worst != diag.Fatal {
-		parse.Parse(lex.Lex(text, &messages), &messages)
+		sema.Analyze(parse.Parse(lex.Lex(text, &messages), &messages), &messages)
 	}
 
 	writeHeader(&w, opts, files, module)

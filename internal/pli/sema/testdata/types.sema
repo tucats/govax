@@ -1,0 +1,38 @@
+2:2    PROCEDURE TYPES OPTIONS(MAIN) frame 24
+3:13     B3  FIXED BINARY(3)  at -11
+3:24     B7  FIXED BINARY(7)  at -12
+3:35     B15  FIXED BINARY(15)  at -10
+3:48     B16  FIXED BINARY(16)  at -4
+3:61     B31  FIXED BINARY(31)  at -8
+4:13     C1  CHARACTER(1)  at -13
+4:22     C10  CHARACTER(10)  at -23
+5:5      B31 = (B15 + 1:BIN(5)):BIN(16)
+6:5      B31 = (B15 + 100:BIN(11)):BIN(16)
+7:5      B31 = (B15 * B15):BIN(31)
+8:5      B31 = (B3 * B7):BIN(11)
+9:5      B31 = (B15 / B3):BIN(31)
+10:5     B31 = (B7 - B16):BIN(17)
+11:5     B31 = (B31 + B3):BIN(31)
+12:5     B31 = 3:BIN(8)
+13:5     B31 = 4140:BIN(21)
+14:5     B31 = -1:BIN(11)
+15:5     B31 = 5:BIN(5)
+16:5     B31 = 2147483647:BIN(31)
+17:5     B31 = -2147483648:BIN(31)
+18:5     B7 = 127:BIN(11)
+19:5     B7 = -128:BIN(11)
+20:5     B15 = 32767:BIN(18)
+21:5     PUT LIST(B3, B7, B15, B16, B31, 1:DEC(1), 7:DEC(3), -5:DEC(1), 3:DEC(2), C1, C10, '':CHAR(0), 'it''s':CHAR(4))
+22:5     C10 = C1
+23:5     C1 = 'T':CHAR(1)
+24:5     IF (C1 = C10) THEN
+24:22      STOP
+25:5     IF '1'B THEN
+25:25      STOP
+26:5     IF '0'B THEN
+26:27      STOP
+27:5     IF (B3 >= B7) THEN
+27:33      STOP
+28:5     IF (B3 <= 1:BIN(5)) THEN
+28:21      STOP
+29:2   END TYPES

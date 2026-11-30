@@ -103,7 +103,7 @@ func TestCompileJoined(t *testing.T) {
 	t.Parallel()
 
 	result := Compile(Options{Version: "1.0-1", Compiled: fixed, Libraries: []string{"DUA1:[WORK]DEFS.TLB;1"}}, []File{
-		{Spec: "a.pli", Name: "a", Lines: []string{"A: PROC;"}},
+		{Spec: "a.pli", Name: "a", Lines: []string{"A: PROC OPTIONS(MAIN);"}},
 		{Spec: "b.pli", Name: "b", Lines: []string{"END A;"}},
 	})
 
@@ -112,7 +112,7 @@ func TestCompileJoined(t *testing.T) {
 	for _, want := range []string{
 		"\t.TITLE\tA\n",
 		"; from a.pli\n; and b.pli\n; with the text library DUA1:[WORK]DEFS.TLB;1\n",
-		"; File 1: a.pli\n;    1  A: PROC;\n; File 2: b.pli\n;    1  END A;\n",
+		"; File 1: a.pli\n;    1  A: PROC OPTIONS(MAIN);\n; File 2: b.pli\n;    1  END A;\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("MACRO file lacks %q:\n%s", want, text)
@@ -130,11 +130,11 @@ func TestCompileJoined(t *testing.T) {
 func TestCompileAwkwardLines(t *testing.T) {
 	t.Parallel()
 
-	long := "DECLARE X FIXED; /* " + strings.Repeat("X", 200) + " */"
+	long := "A: PROC OPTIONS(MAIN); /* " + strings.Repeat("X", 200) + " */"
 	result := Compile(Options{Compiled: fixed}, []File{{
 		Spec:  "awkward.pli",
 		Name:  "awkward",
-		Lines: []string{long, "/*\f*/", "A: PROC; /*\x1b*/", "/*" + strings.Repeat("Y", 300) + "*/", "END A;"},
+		Lines: []string{long, "/*\f*/", "DECLARE X FIXED; /*\x1b*/", "/*" + strings.Repeat("Y", 300) + "*/", "END A;"},
 	}})
 
 	if len(result.Messages) > 0 {
@@ -154,7 +154,7 @@ func TestCompileAwkwardLines(t *testing.T) {
 	}
 
 	text := strings.Join(result.MACRO, "\n")
-	if !strings.Contains(text, ";    2  /*?*/") || !strings.Contains(text, ";    3  A: PROC; /*?*/") || !strings.Contains(text, ";    -  ") {
+	if !strings.Contains(text, ";    2  /*?*/") || !strings.Contains(text, ";    3  DECLARE X FIXED; /*?*/") || !strings.Contains(text, ";    -  ") {
 		t.Errorf("unexpected layout:\n%s", text)
 	}
 
@@ -221,11 +221,11 @@ func TestCompileInclude(t *testing.T) {
 	result := Compile(Options{Compiled: fixed, Opener: opener}, []File{{
 		Spec:  "main.pli",
 		Name:  "main",
-		Lines: []string{"MAIN: PROC;", "%INCLUDE 'DEFS';", "END MAIN;"},
+		Lines: []string{"MAIN: PROC OPTIONS(MAIN);", "%INCLUDE 'DEFS';", "END MAIN;"},
 	}})
 
 	text := strings.Join(result.MACRO, "\n")
-	want := ";    1  MAIN: PROC;\n;    2  %INCLUDE 'DEFS';\n" +
+	want := ";    1  MAIN: PROC OPTIONS(MAIN);\n;    2  %INCLUDE 'DEFS';\n" +
 		"; %INCLUDE file 1 deep: DEFS.PLI\n;1   1  DECLARE LIMIT FIXED;\n;1   2  %INCLUDE 'MORE';\n" +
 		"; %INCLUDE file 2 deep: MORE.PLI\n;2   1  DECLARE MORE FIXED;\n" +
 		"; Continuing main.pli\n;    3  END MAIN;\n"

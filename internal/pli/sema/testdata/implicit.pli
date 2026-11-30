@@ -1,0 +1,10 @@
+/* Names never declared, and declared with no attributes (11.1.1). */
+IMPL: PROC OPTIONS(MAIN);
+    DECLARE D;
+    DECLARE C CHARACTER(3) AUTO, Z AUTOMATIC INITIAL(9);
+    COUNT = 1;
+    DO X = 1 TO COUNT;
+        PUT LIST(X, D, Z);
+    END;
+    C = 'AB';
+END IMPL;

@@ -61,6 +61,36 @@ var messages = map[string]kind{
 	"NOEND":      {Error, "this %s has no END before the end of the program"},
 	"STRAYEND":   {Error, "this END has no DO, BEGIN, SELECT, or PROCEDURE to end"},
 
+	// Semantic analysis's messages (internal/pli/sema), about names,
+	// declarations, and values. IMPLICIT and DEFAULTED are the 1983
+	// manual's 11.1.1: a name never declared, or declared with no
+	// attributes, is FIXED BINARY(31) AUTOMATIC, "and the compiler issues
+	// a warning message".
+	"IMPLICIT":     {Warning, "%s is used but never declared, and is FIXED BINARY(31) AUTOMATIC"},
+	"DEFAULTED":    {Warning, "%s is declared with no attributes, and is FIXED BINARY(31) AUTOMATIC"},
+	"DUPDECL":      {Error, "%s is already declared at line %d"},
+	"DUPLABEL":     {Error, "the label %s is already used at line %d"},
+	"DUPATTR":      {Error, "%s is given %s twice"},
+	"CONFLICT":     {Error, "%s can't be both %s and %s"},
+	"BADPRECISION": {Error, "the precision of %s must be an integer constant from 1 to %d"},
+	"BADLENGTH":    {Error, "the CHARACTER length of %s must be an integer constant from 0 to %d"},
+	"TOOMANYINIT":  {Error, "%s is a scalar, which takes one INITIAL value, not %d"},
+	"OUTSIDE":      {Error, "this statement stands outside every procedure"},
+	"NOTVARIABLE":  {Error, "%s is %s, not a variable, and can't be assigned a value"},
+	"DUPOPTION":    {Error, "the %s option is given twice in this %s statement"},
+	"BADSKIP":      {Error, "the count of SKIP(%s) must be from 1 to 32767"},
+	"STARVALUE":    {Error, "* stands only as an argument or a bound, not as a value"},
+
+	// The constants' messages. NOBINCONST is a form another PL/I has:
+	// "There is no representation in VAX-11 PL/I for a fixed-point binary
+	// constant" (8.2.1). CONSTRANGE and CONSTOVERFLOW are FIXEDOVERFLOW
+	// found by the compiler, in a value it converts or folds.
+	"NOBINCONST":    {Error, "%s is no VAX-11 PL/I constant: write a fixed-point binary value in decimal"},
+	"CONSTBIG":      {Error, "the constant %s has more than %d digits"},
+	"STRINGLONG":    {Error, "this string constant is longer than %d characters"},
+	"CONSTRANGE":    {Error, "the value %s doesn't fit in the storage of %s"},
+	"CONSTOVERFLOW": {Error, "this constant expression's value, %s, is too large for %s"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

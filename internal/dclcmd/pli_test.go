@@ -120,7 +120,7 @@ func TestPLIJoinedAndListed(t *testing.T) {
 	c, _ := newFortranContext(t, map[string][]string{
 		"A.PLI": {"A: PROC OPTIONS(MAIN);"},
 		"B.PLI": {"END A;"},
-		"C.PLI": {"C: PROC; END C;"},
+		"C.PLI": {"C: PROC OPTIONS(MAIN); END C;"},
 	})
 
 	sources := []FortranSource{{Name: "A", Joined: true}, {Name: "B"}, {Name: "C"}}
@@ -293,7 +293,7 @@ func TestPLIIncludeMissing(t *testing.T) {
 	t.Parallel()
 
 	c, out := newFortranContext(t, map[string][]string{
-		"MAIN.PLI": {"MAIN: PROC;", "  %INCLUDE 'GONE';", "END;"},
+		"MAIN.PLI": {"MAIN: PROC OPTIONS(MAIN);", "  %INCLUDE 'GONE';", "END;"},
 	})
 
 	err := c.PLI(PLIOptions{Sources: FortranSources("MAIN")})
@@ -329,7 +329,7 @@ func TestPLIIncludeHost(t *testing.T) {
 	dir := t.TempDir()
 
 	files := map[string]string{
-		"main.pli":       "MAIN: PROC;\n%INCLUDE 'state';\n%INCLUDE 'inc/limits.pli';\nEND MAIN;\n",
+		"main.pli":       "MAIN: PROC OPTIONS(MAIN);\n%INCLUDE 'state';\n%INCLUDE 'inc/limits.pli';\nEND MAIN;\n",
 		"state.pli":      "DECLARE STATE FIXED;\n",
 		"inc/limits.pli": "DECLARE LIMIT FIXED;\n",
 	}

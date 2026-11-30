@@ -1,0 +1,567 @@
+package sema
+
+import (
+	"math/big"
+
+	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/source"
+)
+
+// Analyze checks the syntax tree of a compilation and returns its typed
+// form, reporting what is wrong or not implemented to messages. It goes on
+// after every error, so that one compilation reports as many as it can;
+// the Program is for later passes only if nothing worse than a warning was
+// reported.
+func Analyze(file *ast.File, messages *diag.List) *Program {
+	a := &analyzer{messages: messages}
+	prog := &Program{}
+
+	for i, b := range file.Procedures {
+		if i > 0 {
+			a.notImpl(b.Pos, "a second external procedure in one compilation")
+
+			continue
+		}
+
+		prog.Procedures = append(prog.Procedures, a.procedure(b))
+	}
+
+	// What stands outside every procedure is reported last: most often it
+	// follows the program, a statement after its END.
+	for _, s := range file.Outside {
+		a.outside(s)
+	}
+
+	return prog
+}
+
+// analyzer is one compilation's analysis: where messages go, and the block
+// being analyzed.
+type analyzer struct {
+	messages *diag.List
+	block    *Block
+
+	// constant is set while an INITIAL value is read: a name there is a
+	// value the subset can't take (Phase 121's).
+	constant bool
+}
+
+// report records a message about pos.
+func (a *analyzer) report(ident string, pos source.Pos, args ...any) {
+	a.messages.Report(ident, pos.Diag(), args...)
+}
+
+// notImpl reports that what (a phrase: "the GOTO statement") isn't
+// implemented yet.
+func (a *analyzer) notImpl(pos source.Pos, what string) {
+	a.report("NOTIMPL", pos, what)
+}
+
+// outside judges a statement the parser found outside every procedure:
+// a declaration there is 11.1.4's, not in the subset; anything else is an
+// error (7.1: a program is its procedures).
+func (a *analyzer) outside(s ast.Stmt) {
+	switch s.(type) {
+	case *ast.Declare:
+		a.notImpl(s.Base().Pos, "a declaration outside every procedure")
+	case *ast.Bad:
+		// Already reported.
+	default:
+		a.report("OUTSIDE", s.Base().Pos)
+	}
+}
+
+// procedure analyzes an external procedure: its PROCEDURE statement's
+// options, its declarations (all of them first, since a DECLARE applies to
+// its whole block wherever it stands, 11.2), then its statements, then the
+// frame.
+func (a *analyzer) procedure(b *ast.Block) *Block {
+	block := &Block{Name: b.Label, Pos: b.Pos, names: map[string]*Symbol{}}
+	a.block = block
+
+	if len(b.Prefixes) > 0 {
+		a.notImpl(b.Prefixes[0].Pos, "a condition prefix")
+	}
+
+	if b.Params != nil {
+		a.notImpl(b.Pos, "a procedure with parameters")
+	}
+
+	if b.Returns != nil {
+		a.notImpl(b.Pos, "the RETURNS option")
+	}
+
+	for _, o := range b.Options {
+		if o.Name == "MAIN" && !o.Parens {
+			block.Main = true
+		} else {
+			a.notImpl(o.Pos, "OPTIONS("+o.Name+")")
+		}
+	}
+
+	for _, o := range b.Others {
+		a.notImpl(o.Pos, "the PROCEDURE option "+o.Name)
+	}
+
+	if !block.Main {
+		a.notImpl(b.Pos, "an external procedure without OPTIONS(MAIN)")
+	}
+
+	if b.End != nil {
+		block.EndPos = b.End.Pos
+	}
+
+	a.declarations(b.Body)
+	block.Body = a.statements(b.Body)
+	a.layout(block)
+
+	return block
+}
+
+// label declares a statement's label as a label constant (7.2.1), so that
+// a DECLARE of the same name is a duplicate and an assignment to one is
+// refused.
+func (a *analyzer) label(s ast.Stmt) {
+	base := s.Base()
+	if base.Label == "" {
+		return
+	}
+
+	if old := a.block.names[base.Label]; old != nil {
+		a.report("DUPLABEL", base.LabelPos, base.Label, old.Pos.Line.Number)
+
+		return
+	}
+
+	a.declare(&Symbol{Name: base.Label, Class: Label, Pos: base.LabelPos})
+}
+
+// declare adds a symbol to the block.
+func (a *analyzer) declare(sym *Symbol) {
+	a.block.names[sym.Name] = sym
+	a.block.Symbols = append(a.block.Symbols, sym)
+}
+
+// statements analyzes a list of statements, leaving out those that were
+// wrong (reported) and the declarations (already read).
+func (a *analyzer) statements(stmts []ast.Stmt) []Stmt {
+	var out []Stmt
+
+	for _, s := range stmts {
+		if t := a.statement(s); t != nil {
+			out = append(out, t)
+		}
+	}
+
+	return out
+}
+
+// statement analyzes one statement; nil if it was reported or is a
+// declaration.
+func (a *analyzer) statement(s ast.Stmt) Stmt {
+	src := s.Base()
+	base := StmtBase{Pos: src.Pos, Label: src.Label}
+
+	if len(src.Prefixes) > 0 {
+		a.notImpl(src.Prefixes[0].Pos, "a condition prefix")
+	}
+
+	switch s := s.(type) {
+	case *ast.Declare:
+		return nil
+	case *ast.Assign:
+		return a.assign(base, s)
+	case *ast.If:
+		test := a.test(s.Test, "IF")
+		stmt := &If{StmtBase: base, Test: test, Then: a.action(s.Then)}
+
+		if s.Else != nil {
+			stmt.Else = a.action(s.Else)
+		}
+
+		if test.Type().Kind == Invalid {
+			return nil
+		}
+
+		return stmt
+	case *ast.Do:
+		return a.do(base, s)
+	case *ast.Put:
+		return a.put(base, s)
+	case *ast.Return:
+		if s.Value != nil {
+			a.notImpl(s.Value.Position(), "RETURN with a value")
+		}
+
+		return &Return{StmtBase: base}
+	case *ast.Stop:
+		return &Stop{StmtBase: base}
+	case *ast.Null:
+		return &Null{StmtBase: base}
+	case *ast.Pending:
+		a.notImpl(s.KeywordPos, "the "+s.Keyword+" statement")
+	case *ast.Bad:
+		// Reported by the parser; a group it began is still worth a look.
+		a.statements(s.Body)
+	}
+
+	return nil
+}
+
+// action analyzes an IF's THEN or ELSE action. One that was reported
+// becomes a null statement, so the IF keeps its shape.
+func (a *analyzer) action(s ast.Stmt) Stmt {
+	if t := a.statement(s); t != nil {
+		return t
+	}
+
+	return &Null{StmtBase: StmtBase{Pos: s.Base().Pos}}
+}
+
+// assign analyzes an assignment: each target a variable, and the value one
+// that converts to each target's type in the subset (A.3.4).
+func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
+	value := a.expr(s.Value)
+	stmt := &Assign{StmtBase: base, Value: value}
+	ok := value.Type().Kind != Invalid
+
+	for _, t := range s.Targets {
+		sym := a.target(t)
+		if sym == nil {
+			ok = false
+
+			continue
+		}
+
+		if converted, fits := a.convertTo(value, sym.Type, t.Position()); fits {
+			if len(s.Targets) == 1 {
+				stmt.Value = converted
+			}
+		} else {
+			ok = false
+		}
+
+		stmt.Targets = append(stmt.Targets, sym)
+	}
+
+	// With several targets the value stays as it is, and is converted to
+	// each target's type as it is stored. A decimal constant is made
+	// binary once: if it got this far, every target is FIXED BINARY.
+	if len(s.Targets) > 1 && ok {
+		stmt.Value = a.toBinary(value)
+	}
+
+	if !ok {
+		return nil
+	}
+
+	return stmt
+}
+
+// target is an assignment's target: a variable's symbol, or nil if it
+// isn't one (reported).
+func (a *analyzer) target(e ast.Expr) *Symbol {
+	name, ok := e.(*ast.Name)
+	if !ok {
+		a.expr(e) // reports the form
+
+		return nil
+	}
+
+	sym := a.lookup(name)
+
+	switch {
+	case sym == nil:
+		return nil
+	case sym.Class == Label:
+		a.report("NOTVARIABLE", name.Pos, name.Name, "a label")
+
+		return nil
+	case sym.broken:
+		return nil
+	}
+
+	return sym
+}
+
+// convertTo checks that value can be assigned to a target of type to in
+// the subset, and returns it converted where the compiler converts: a
+// decimal constant made binary (and checked to fit the target's storage,
+// A.1.1), a character constant padded or cut to the target's length.
+// Conversions between arithmetic and character values are Phase 124's.
+func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
+	from := value.Type()
+
+	switch {
+	case from.Kind == Invalid || to.Kind == Invalid:
+		return value, false
+	case from.Kind == Bit:
+		a.notImpl(value.Position(), "storing a BIT value")
+
+		return value, false
+	case from.IsFixed() && to.Kind == FixedBinary:
+		c, ok := value.(*Const)
+		if !ok {
+			return value, true
+		}
+
+		if !fitsStorage(c.Value, to) {
+			a.report("CONSTRANGE", c.Pos, c.Value.String(), to.String())
+
+			return value, false
+		}
+
+		return a.toBinary(c), true
+	case from.Kind == Character && to.Kind == Character:
+		if c, ok := value.(*Const); ok {
+			return &Const{T: to, Text: padded(c.Text, to.Length), Pos: c.Pos}, true
+		}
+
+		return value, true
+	}
+
+	a.notImpl(pos, "converting "+from.String()+" to "+to.String())
+
+	return value, false
+}
+
+// fitsStorage reports whether v fits in the storage of a FIXED BINARY type:
+// a byte, word, or longword, whatever its precision (A.1.1's rule for
+// binary targets).
+func fitsStorage(v *big.Int, t Type) bool {
+	bits := uint(8 * t.Size())
+	limit := new(big.Int).Lsh(big.NewInt(1), bits-1)
+
+	return v.Cmp(limit) < 0 && v.Cmp(new(big.Int).Neg(limit)) >= 0
+}
+
+// padded is text cut or padded with blanks to n characters (12.1).
+func padded(text string, n int) string {
+	if len(text) >= n {
+		return text[:n]
+	}
+
+	for len(text) < n {
+		text += " "
+	}
+
+	return text
+}
+
+// test analyzes an IF's or DO WHILE's test: a BIT(1) value. A test of any
+// other type is true "if any bit of the value is 1" (14.4), which needs
+// the conversion to bit (Phase 124).
+func (a *analyzer) test(e ast.Expr, of string) Expr {
+	value := a.expr(e)
+
+	switch t := value.Type(); t.Kind {
+	case Invalid, Bit:
+		return value
+	default:
+		a.notImpl(e.Position(), of+"'s test of a "+t.String()+" value")
+
+		return &broken{pos: e.Position()}
+	}
+}
+
+// do analyzes a DO group: its kind's parts, then its statements.
+func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
+	stmt := &Do{StmtBase: base}
+
+	if s.End != nil {
+		stmt.EndPos = s.End.Pos
+	}
+
+	ok := true
+
+	switch s.Kind {
+	case ast.DoGroup:
+		stmt.Kind = DoGroup
+	case ast.DoWhile:
+		stmt.Kind = DoWhile
+
+		if s.Until != nil {
+			a.notImpl(s.Until.Position(), "DO UNTIL")
+
+			ok = false
+		}
+
+		if s.While != nil {
+			stmt.While = a.test(s.While, "DO WHILE")
+			ok = ok && stmt.While.Type().Kind != Invalid
+		}
+	case ast.DoControlled:
+		stmt.Kind = DoControlled
+		ok = a.controlled(stmt, s)
+	}
+
+	stmt.Body = a.statements(s.Body)
+
+	if !ok {
+		return nil
+	}
+
+	return stmt
+}
+
+// controlled analyzes a controlled DO's variable and its one
+// specification, start [TO end] [BY step]. The variable is FIXED BINARY,
+// and so is each expression, a decimal constant converted.
+func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
+	if len(s.Specs) > 1 {
+		a.notImpl(s.Specs[1].Pos, "a DO with several specifications")
+
+		return false
+	}
+
+	spec := s.Specs[0]
+	ok := true
+
+	for _, part := range []struct {
+		e    ast.Expr
+		what string
+	}{{spec.Repeat, "DO ... REPEAT"}, {spec.While, "WHILE in a controlled DO"}, {spec.Until, "UNTIL in a controlled DO"}} {
+		if part.e != nil {
+			a.notImpl(part.e.Position(), part.what)
+
+			ok = false
+		}
+	}
+
+	stmt.Var = a.target(s.Var)
+	if stmt.Var == nil {
+		ok = false
+	} else if stmt.Var.Type.Kind != FixedBinary {
+		a.notImpl(s.Var.Position(), "a "+stmt.Var.Type.String()+" control variable")
+
+		ok = false
+	}
+
+	stmt.ByBeforeTo = spec.ByBeforeTo
+
+	fixed := func(e ast.Expr, what string) Expr {
+		if e == nil {
+			return nil
+		}
+
+		value := a.expr(e)
+
+		switch t := value.Type(); {
+		case t.Kind == Invalid:
+			ok = false
+		case !t.IsFixed():
+			a.notImpl(e.Position(), "a "+t.String()+" "+what+" in a DO")
+
+			ok = false
+		}
+
+		return a.toBinary(value)
+	}
+
+	stmt.Start = fixed(spec.Start, "start")
+	stmt.To = fixed(spec.To, "limit")
+	stmt.By = fixed(spec.By, "step")
+
+	return ok
+}
+
+// put analyzes a PUT statement: SKIP and LIST to SYSPRINT, once each.
+func (a *analyzer) put(base StmtBase, s *ast.Put) Stmt {
+	stmt := &Put{StmtBase: base}
+	ok := true
+	seen := map[string]bool{}
+
+	for _, o := range s.Options {
+		if seen[o.Name] {
+			a.report("DUPOPTION", o.Pos, o.Name, "PUT")
+
+			ok = false
+
+			continue
+		}
+
+		seen[o.Name] = true
+
+		switch o.Name {
+		case "SKIP":
+			stmt.Skip = 1
+
+			if o.Arg != nil {
+				n, good := a.skipCount(o.Arg)
+				stmt.Skip = n
+				ok = ok && good
+			}
+		case "LIST":
+			for _, item := range o.Items {
+				if e := a.listItem(item); e != nil {
+					stmt.Items = append(stmt.Items, e)
+				} else {
+					ok = false
+				}
+			}
+		default:
+			a.notImpl(o.Pos, "PUT's "+o.Name+" option")
+
+			ok = false
+		}
+	}
+
+	if !ok {
+		return nil
+	}
+
+	return stmt
+}
+
+// skipCount is SKIP(n)'s n: a constant of at least 1. SKIP(0), which
+// returns to the line's start, and a count that isn't constant are Phase
+// 128's.
+func (a *analyzer) skipCount(e ast.Expr) (int, bool) {
+	value := a.expr(e)
+
+	c, ok := value.(*Const)
+
+	switch {
+	case value.Type().Kind == Invalid:
+		return 1, false
+	case !ok || !c.T.IsFixed():
+		a.notImpl(e.Position(), "SKIP with a count that isn't an integer constant")
+
+		return 1, false
+	case c.Value.Sign() == 0:
+		a.notImpl(e.Position(), "SKIP(0)")
+
+		return 1, false
+	case c.Value.Sign() < 0 || !c.Value.IsInt64() || c.Value.Int64() > 32767:
+		a.report("BADSKIP", e.Position(), c.Value.String())
+
+		return 1, false
+	}
+
+	return int(c.Value.Int64()), true
+}
+
+// listItem analyzes one item of a LIST: a FIXED or CHARACTER expression.
+// A decimal constant stays decimal: it is written as FIXED DECIMAL, in
+// fewer columns than its binary conversion would take (A.5.2).
+func (a *analyzer) listItem(e ast.Expr) Expr {
+	if _, ok := e.(*ast.DataDo); ok {
+		a.notImpl(e.Position(), "a repetitive item, (... DO ...), in a PUT")
+
+		return nil
+	}
+
+	value := a.expr(e)
+
+	switch t := value.Type(); t.Kind {
+	case Invalid:
+		return nil
+	case Bit:
+		a.notImpl(e.Position(), "a BIT value in PUT LIST")
+
+		return nil
+	}
+
+	return value
+}

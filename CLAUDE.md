@@ -3416,7 +3416,7 @@ expect adjustment as phases land):
   supplies the `%INCLUDE` opener, `pliIncludes`). The driver is
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
   of several joined by `+`, named by `ModuleName`); so far it runs the source
-  pass, the lexer, and the parser, and writes every line read into the MACRO file as a numbered comment
+  pass, the lexer, the parser, and sema, and writes every line read into the MACRO file as a numbered comment
   between a header and `.END`, through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
   with the line quoted and a caret, a `List` with `Failed`, `Worst`, and
   `Summary` (the closing `%PLIG-I-SUMMARY`, only when something was
@@ -3436,7 +3436,16 @@ expect adjustment as phases land):
   each END with no multiple closure, every statement the subset lacks an
   `ast.Pending` by keyword (BEGIN, SELECT, ON, WHEN, internal procedures
   holding their bodies), an error skipping to its semicolon; golden dumps in
-  `parse/testdata`. Tests in memory, each MACRO file assembled by
+  `parse/testdata`. `sema` is the fourth (Phase 120, subtask 5): `Analyze`
+  gives each procedure a `Block` (its `Symbol`s, variables and labels; every
+  DECLARE and label read first; an undeclared name FIXED BINARY(31) with
+  IMPLICIT; the frame laid out, longwords first), typed expressions (`Type`:
+  FIXED BINARY, FIXED DECIMAL for integer constants, CHARACTER, BIT(1);
+  IBM's RULES(ANS) precision, `arithmeticType`; constants folded in
+  `math/big`, a decimal one made binary where it meets binary,
+  `toBinary`; an `Invalid` broken expression after any message), and NOTIMPL
+  for everything past the subset, naming it; golden dumps in `sema/testdata`.
+  Tests in memory, each MACRO file assembled by
   `internal/asm`; `internal/dclcmd`'s `pli_test.go` for volume and host files.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone's scientific
   calculator (Phase 111) as a tool govax ships: its sources (`src/*.f90`,

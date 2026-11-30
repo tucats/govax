@@ -1,0 +1,38 @@
+2:1    PROCEDURE ERRS OPTIONS(MAIN) frame 12
+3:13     A  FIXED BINARY(15)  at -2
+4:14     P  CHARACTER(4)  at -8
+4:17     Q  (broken)
+5:13     R  (broken)
+5:30     S  (broken)
+5:44     T  (broken)
+5:57     U  (broken)
+6:13     V  FIXED BINARY(15)  at -4
+6:44     BYTE  FIXED BINARY(7)  at -9
+7:13     W  (broken)
+7:28     X  (broken)
+8:1      HERE  label
+8:1      HERE: A = 1:BIN(5)
+9:1      HERE: A = 2:BIN(5)
+19:1   END ERRS
+--- messages
+3:33 DUPDECL A is already declared at line 3
+4:34 DUPATTR Q is given CHARACTER twice
+5:15 CONFLICT R can't be both CHARACTER and FIXED
+5:32 BADPRECISION the precision of S must be an integer constant from 1 to 31
+5:46 BADPRECISION the precision of T must be an integer constant from 1 to 31
+5:59 BADLENGTH the CHARACTER length of U must be an integer constant from 0 to 32767
+7:21 DUPATTR W is given FIXED twice
+7:37 DUPATTR X is given a precision twice
+9:1 DUPLABEL the label HERE is already used at line 8
+6:29 TOOMANYINIT V is a scalar, which takes one INITIAL value, not 2
+6:61 CONSTRANGE the value 200 doesn't fit in the storage of FIXED BINARY(7)
+10:5 NOTVARIABLE HERE is a label, not a variable, and can't be assigned a value
+11:9 NOBINCONST 101B is no VAX-11 PL/I constant: write a fixed-point binary value in decimal
+12:9 CONSTBIG the constant 12345678901234567890123456789012 has more than 31 digits
+13:9 CONSTRANGE the value 100000000000 doesn't fit in the storage of FIXED BINARY(15)
+14:9 CONSTRANGE the value 40000 doesn't fit in the storage of FIXED BINARY(15)
+15:14 DUPOPTION the SKIP option is given twice in this PUT statement
+16:14 BADSKIP the count of SKIP(40000) must be from 1 to 32767
+17:9 CONSTRANGE the value 2147483648 doesn't fit in the storage of FIXED BINARY(31)
+18:9 CONSTRANGE the value 2147483648 doesn't fit in the storage of FIXED BINARY(31)
+20:1 OUTSIDE this statement stands outside every procedure
