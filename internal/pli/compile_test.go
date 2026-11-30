@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -136,7 +137,7 @@ func TestCompileAwkwardLines(t *testing.T) {
 	}})
 
 	for _, line := range result.MACRO {
-		if len(line) > maxLine {
+		if len(line) > macgen.MaxLine {
 			t.Errorf("a line of %d characters: %q", len(line), line)
 		}
 

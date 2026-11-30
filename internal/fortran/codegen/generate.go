@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/ir"
 	"github.com/tucats/govax/internal/fortran/sema"
 	"github.com/tucats/govax/internal/fortran/source"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // The program sections a FORTRAN module's routines contribute to
@@ -96,7 +97,7 @@ type Options struct {
 	// Improve, if not nil, is given each routine's code before it is written:
 	// /OPTIMIZE's instruction passes (package opt). Without it, the code is
 	// written as it was chosen.
-	Improve func(*Code)
+	Improve func(*macgen.Code)
 
 	// DebugTable is /DEBUG's table for the debugger (debugtable.go), and its labels
 	// on each statement.
@@ -112,7 +113,7 @@ type Options struct {
 // has a main program. lines are the source's lines, as the source pass
 // read them. It returns the routines' storage maps, which the file has as
 // comments, for the listing.
-func Generate(w *Writer, routines []*ir.Routine, lines []*source.Line, opts Options) []StorageMap {
+func Generate(w *macgen.Writer, routines []*ir.Routine, lines []*source.Line, opts Options) []StorageMap {
 	src := &sourceLines{lines: lines, limit: -1}
 	names := &namer{}
 	maps := make([]StorageMap, 0, len(routines))
@@ -178,7 +179,7 @@ func Generate(w *Writer, routines []*ir.Routine, lines []*source.Line, opts Opti
 // Standard's DSC$K_ values) the routines' descriptors use, by calling
 // STARLET's $DSCDEF, if any routine has a descriptor. The macro defines
 // every DSC$ name; the listing's symbol table shows only those used.
-func writeDefinitions(w *Writer, routines []*ir.Routine) {
+func writeDefinitions(w *macgen.Writer, routines []*ir.Routine) {
 	if usesDescriptors(routines) {
 		w.Statement("", "$DSCDEF", "", "descriptor codes, DSC$K_")
 	}
@@ -211,7 +212,7 @@ func usesDescriptors(routines []*ir.Routine) bool {
 // not, so the second unit's part would come after the first's. So the
 // section is written here, and each unit's names are symbols assigned from
 // its first byte (writeCommonNames).
-func writeCommons(w *Writer, routines []*ir.Routine, names *namer) {
+func writeCommons(w *macgen.Writer, routines []*ir.Routine, names *namer) {
 	sizes := map[string]int{}
 
 	var blocks []*sema.CommonBlock
@@ -301,7 +302,7 @@ func writeCommons(w *Writer, routines []*ir.Routine, names *namer) {
 // gaps. Items in a row with one value are one statement: .LONG 0[1000]. Each
 // value's comment says what it is, and a floating value's bits are written in
 // hexadecimal with the source's spelling beside them (Decision 16).
-func writeInitials(w *Writer, list []*sema.Initial, at, end int) {
+func writeInitials(w *macgen.Writer, list []*sema.Initial, at, end int) {
 	for i := 0; i < len(list); {
 		in := list[i]
 
@@ -348,7 +349,7 @@ func repeats(list []*sema.Initial) int {
 }
 
 // writeInitial writes n items in a row with one value, first to last.
-func writeInitial(w *Writer, first, last *sema.Initial, n int) {
+func writeInitial(w *macgen.Writer, first, last *sema.Initial, n int) {
 	what := first.Item
 	if n > 1 {
 		what += " to " + last.Item
@@ -405,7 +406,7 @@ func writeInitial(w *Writer, first, last *sema.Initial, n int) {
 
 // writeCommonNames defines the symbols of the routine's names in common
 // blocks: UNIT.KILO = BLK1.$BASE+4.
-func (g *routineGen) writeCommonNames(w *Writer) {
+func (g *routineGen) writeCommonNames(w *macgen.Writer) {
 	for _, c := range g.r.Cells {
 		if c.Common != nil {
 			w.Assignment(g.names.symbol(c.Name), withOffset(g.bases.base(c.Common.Psect), c.Offset),
@@ -417,7 +418,7 @@ func (g *routineGen) writeCommonNames(w *Writer) {
 // writeFrameNames defines the symbols of the routine's AUTOMATIC variables, and
 // in a reentrant routine its other variables and the compiler's cells there, as
 // their displacements from FP: UNIT.T = -16.
-func (g *routineGen) writeFrameNames(w *Writer) {
+func (g *routineGen) writeFrameNames(w *macgen.Writer) {
 	for _, c := range append(append([]*ir.Cell{}, g.r.Cells...), g.spills...) {
 		if c.Frame && c.Register == 0 {
 			w.Assignment(g.names.symbol(c.Name), strconv.Itoa(c.Offset-g.frameSize()), g.cellNote(c)+", in the frame")
@@ -428,7 +429,7 @@ func (g *routineGen) writeFrameNames(w *Writer) {
 // write writes the routine: its storage map, the definitions of its
 // dummy arguments' offsets and its names in common blocks, its $LOCAL
 // storage, its $PDATA data, and its code.
-func (g *routineGen) write(w *Writer, storage StorageMap) {
+func (g *routineGen) write(w *macgen.Writer, storage StorageMap) {
 	r := g.r
 
 	w.Blank()
@@ -524,7 +525,7 @@ func (g *routineGen) write(w *Writer, storage StorageMap) {
 	if !r.Global() {
 		// An internal procedure's entry is a local label with a register mask,
 		// which CALLS reads as it does an .ENTRY's: no other module calls it.
-		w.Statement(g.names.prefix, ".WORD", g.entryMask(), "internal procedure "+r.Local+" of "+r.Host.Name)
+		w.Statement(g.names.Prefix(), ".WORD", g.entryMask(), "internal procedure "+r.Local+" of "+r.Host.Name)
 	} else {
 		w.Statement("", ".ENTRY", r.Name+","+g.entryMask(), "")
 	}
@@ -554,7 +555,7 @@ func (g *routineGen) write(w *Writer, storage StorageMap) {
 // of a module compiled from another text than the user was as the stamp's
 // undefined symbol. A stamp this MACRO file defines needs no .EXTRN, which
 // MACRO would refuse.
-func (g *routineGen) writeStamps(w *Writer) {
+func (g *routineGen) writeStamps(w *macgen.Writer) {
 	u := g.r.Unit
 	if u == nil {
 		return
@@ -583,7 +584,7 @@ func (g *routineGen) writeStamps(w *Writer) {
 // isn't global, as .ENTRY's would be: only the FORMAT's block names it. Its
 // arguments are the expression's number and the AP and FP of the routine doing the
 // I/O, which may be any activation of it.
-func (g *routineGen) writeVFE(w *Writer, v *ir.VFERoutine) {
+func (g *routineGen) writeVFE(w *macgen.Writer, v *ir.VFERoutine) {
 	w.Blank()
 	w.Statement(g.names.symbol(v.Name), ".WORD", g.entryMask(), fmt.Sprintf("FORMAT %d's variable format expressions", v.Label))
 	g.writeUnderflow(w)
@@ -615,7 +616,7 @@ func (g *routineGen) writeVFE(w *Writer, v *ir.VFERoutine) {
 //	.ENTRY  SINH,^M<R2>
 //	MOVL    4(AP),TANH.$A1          ; X is argument 1
 //	BRW     TANH.$2
-func (g *routineGen) writeEntry(w *Writer, e *ir.Entry) {
+func (g *routineGen) writeEntry(w *macgen.Writer, e *ir.Entry) {
 	w.Blank()
 	w.Statement("", ".ENTRY", e.Name+","+g.entryMask(), "")
 	g.writeFrame(w)
@@ -628,7 +629,7 @@ func (g *routineGen) writeEntry(w *Writer, e *ir.Entry) {
 // CALLS and CALLG leave SP at FP, and RET gives it back. CALLS and CALLG also leave
 // SP on a longword, and the area is a whole number of longwords, so each variable's
 // boundary in the area is its boundary in memory.
-func (g *routineGen) writeFrame(w *Writer) {
+func (g *routineGen) writeFrame(w *macgen.Writer) {
 	g.writeUnderflow(w)
 
 	switch {
@@ -642,7 +643,7 @@ func (g *routineGen) writeFrame(w *Writer) {
 
 // writeHostBase loads the host's FP, in an internal procedure that reaches its
 // host's frame, from its hidden last argument into hostBaseRegister.
-func (g *routineGen) writeHostBase(w *Writer) {
+func (g *routineGen) writeHostBase(w *macgen.Writer) {
 	if g.r.HostFrame {
 		w.Statement("", "MOVL", g.argumentPlace(g.r.HostFP)+","+register(hostBaseRegister),
 			"the FP of "+g.r.Host.Name+", for its frame")
@@ -653,7 +654,7 @@ func (g *routineGen) writeHostBase(w *Writer) {
 // floating underflow enable, bit 6. No entry mask has a bit for it, and CALLS clears it, so
 // each routine that wants it sets it, and RET puts back the caller's. Without it an underflow
 // is a quiet zero.
-func (g *routineGen) writeUnderflow(w *Writer) {
+func (g *routineGen) writeUnderflow(w *macgen.Writer) {
 	if g.r.Checks.Underflow {
 		w.Statement("", "BISPSW", "#^X40", "report floating underflow")
 	}
@@ -661,7 +662,7 @@ func (g *routineGen) writeUnderflow(w *Writer) {
 
 // writeEntryArgs writes what starts an entry point's code: its number, if the
 // routine's return goes by it, and its arguments' addresses copied to cells.
-func (g *routineGen) writeEntryArgs(w *Writer, e *ir.Entry) {
+func (g *routineGen) writeEntryArgs(w *macgen.Writer, e *ir.Entry) {
 	if c := g.r.Selector; c != nil {
 		w.Statement("", "MOVL", "#"+strconv.Itoa(e.Number)+","+g.cellPlace(c), "this entry point's number")
 	}
@@ -834,7 +835,7 @@ func (g *routineGen) storageMap() []string {
 		}
 	}
 
-	for _, name := range g.names.long {
+	for _, name := range g.names.Long() {
 		lines = append(lines, "  "+g.names.symbol(name)+" is "+path+"."+name)
 	}
 
@@ -980,7 +981,7 @@ func (g *routineGen) cells() []*ir.Cell {
 // addresses the code stores (their other fields set here). Names that
 // EQUIVALENCE overlaps are one block, labeled by the first, and the others
 // symbols assigned from that label.
-func (g *routineGen) writeLocal(w *Writer) {
+func (g *routineGen) writeLocal(w *macgen.Writer) {
 	at := 0
 	cells := g.cells()
 
@@ -1170,7 +1171,7 @@ func (g *routineGen) cellNote(c *ir.Cell) string {
 // writeData writes the routine's read-only data: the longword data
 // first (constants, descriptors, control blocks), then the texts, whose
 // bytes would leave what follows them unaligned.
-func (g *routineGen) writeData(w *Writer) {
+func (g *routineGen) writeData(w *macgen.Writer) {
 	data := append(append([]*ir.Datum(nil), g.r.Data...), g.extra...)
 
 	for _, d := range data {
@@ -1187,7 +1188,7 @@ func (g *routineGen) writeData(w *Writer) {
 }
 
 // writeDatum writes one datum.
-func (g *routineGen) writeDatum(w *Writer, d *ir.Datum) {
+func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 	label := g.names.symbol(d.Name)
 
 	switch d.Kind {
@@ -1275,7 +1276,7 @@ func (g *routineGen) writeDatum(w *Writer, d *ir.Datum) {
 // writeArrayDatum writes a numeric array constant's elements, a few to a line:
 // an integer by its size (.BYTE, .WORD, .LONG), anything else as its
 // longwords, as a constant's datum is.
-func (g *routineGen) writeArrayDatum(w *Writer, label string, d *ir.Datum) {
+func (g *routineGen) writeArrayDatum(w *macgen.Writer, label string, d *ir.Datum) {
 	t := d.Values[0].T
 	directive, perLine := ".LONG", 8
 
@@ -1343,7 +1344,7 @@ func firstOffset(d *ir.Descriptor) int {
 // multiplier for each dimension (its extent, the array being stored by
 // columns), and each dimension's bounds. pointer and a0 are the address
 // fields' values; note is the pointer's comment.
-func writeDescriptor(w *Writer, d *ir.Descriptor, pointer, a0, note string) {
+func writeDescriptor(w *macgen.Writer, d *ir.Descriptor, pointer, a0, note string) {
 	what := "DSC$K_DTYPE_" + d.DType.String() + ",DSC$K_CLASS_" + d.Class.String()
 	directive := ".ADDRESS"
 
@@ -1395,7 +1396,7 @@ func writeDescriptor(w *Writer, d *ir.Descriptor, pointer, a0, note string) {
 // writeNCA writes the rest of a class NCA descriptor, an allocatable array's
 // before ALLOCATE fills it in: no flags, its rank, and zeros (its POINTER, before
 // this, is 0 too, which says the array isn't allocated).
-func writeNCA(w *Writer, d *ir.Descriptor) {
+func writeNCA(w *macgen.Writer, d *ir.Descriptor) {
 	zeros := func(n int) string {
 		return strings.TrimSuffix(strings.Repeat("0,", n), ",")
 	}
@@ -1410,7 +1411,7 @@ func writeNCA(w *Writer, d *ir.Descriptor) {
 // writeStrided writes the rest of a class NCA descriptor whose strides the
 // compiler knows (a NAMELIST entity's, ir.Descriptor.Strides): no flags, the
 // rank, the size, A0, and each dimension's stride and bounds.
-func writeStrided(w *Writer, d *ir.Descriptor, directive, a0 string) {
+func writeStrided(w *macgen.Writer, d *ir.Descriptor, directive, a0 string) {
 	strides := make([]string, len(d.Dims))
 	bounds := make([]string, 0, 2*len(d.Dims))
 
@@ -1434,7 +1435,7 @@ func writeStrided(w *Writer, d *ir.Descriptor, directive, a0 string) {
 const controlSize = 8
 
 // writeControl writes an I/O statement's control block.
-func (g *routineGen) writeControl(w *Writer, label string, c *ir.Control) {
+func (g *routineGen) writeControl(w *macgen.Writer, label string, c *ir.Control) {
 	flags := "none"
 	if c.Flags != 0 {
 		flags = strings.TrimSpace(ir.ControlText(c.Flags))
@@ -1450,7 +1451,7 @@ func (g *routineGen) writeControl(w *Writer, label string, c *ir.Control) {
 // parsed form, the text's length and a word of flags, and the text's address;
 // and with flag bit 0, the address of the routine for its variable format
 // expressions.
-func (g *routineGen) writeFormat(w *Writer, label string, f *ir.FormatBlock) {
+func (g *routineGen) writeFormat(w *macgen.Writer, label string, f *ir.FormatBlock) {
 	what := fmt.Sprintf("FORMAT %d's block", f.Label)
 	if f.Label == 0 {
 		what = "a constant format's block"
@@ -1475,7 +1476,7 @@ func (g *routineGen) writeFormat(w *Writer, label string, f *ir.FormatBlock) {
 // mar/ftn_statement.mar, which is VMS's): the address of the group's name,
 // a counted string, the number of entities, and for each the address of
 // its name and of its descriptor.
-func (g *routineGen) writeNamelist(w *Writer, label string, n *ir.NamelistBlock) {
+func (g *routineGen) writeNamelist(w *macgen.Writer, label string, n *ir.NamelistBlock) {
 	w.Statement(label, ".ADDRESS", g.names.symbol(n.Name.Name), "NAMELIST /"+n.Group+"/'s block: its name")
 	w.Statement("", ".LONG", strconv.Itoa(len(n.Entities)), "its entities")
 

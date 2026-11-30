@@ -1,4 +1,4 @@
-package codegen
+package macgen
 
 import "testing"
 

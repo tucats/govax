@@ -40,9 +40,8 @@
 // compiler has its driver (this package), its messages (diag), and the
 // source pass: Compile reads the source, %INCLUDE files and all, and copies
 // every line read into a MACRO file as comments, which MACRO assembles
-// into an empty module. The few lines of MACRO layout it needs
-// (macro.go) give way to internal/macgen's Writer, shared with FORTRAN,
-// in Phase 120.
+// into an empty module. The MACRO file is laid out by internal/macgen's
+// Writer, which the FORTRAN compiler shares (PHASE-119's Decision 4).
 //
 // The compiler is plain Go. It knows nothing of govax's console, RMS, or
 // the emulated machine: the PLI command (internal/dclcmd/pli.go) reads the

@@ -1,10 +1,6 @@
-package opt
+package macgen
 
-import (
-	"strings"
-
-	"github.com/tucats/govax/internal/fortran/codegen"
-)
+import "strings"
 
 // Peephole replaces single instructions with shorter ones that do the same,
 // looking at each as if through a small hole, knowing nothing of what's around it.
@@ -23,16 +19,16 @@ import (
 //
 // CMPL X,#0 and TSTL X differ in nothing but length either, as subtracting zero
 // neither borrows nor overflows.
-func Peephole(c *codegen.Code) {
+func Peephole(c *Code) {
 	for _, it := range c.Items {
-		if it.Kind == codegen.Instruction {
+		if it.Kind == Instruction {
 			simplify(it)
 		}
 	}
 }
 
 // simplify replaces one instruction if it can.
-func simplify(it *codegen.Item) {
+func simplify(it *Item) {
 	if len(it.Opcode) < 4 {
 		return
 	}

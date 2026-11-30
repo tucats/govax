@@ -1,4 +1,4 @@
-package codegen
+package macgen
 
 import (
 	"fmt"
@@ -166,6 +166,13 @@ func (w *Writer) LabelComment(label, comment string) {
 	w.lines = append(w.lines, b.String())
 }
 
+// AddLines writes lines as they are, each already a whole MACRO line: a
+// part of the file laid out elsewhere (FORTRAN's debug table, a routine's
+// source lines gathered for a Code's Text item).
+func (w *Writer) AddLines(lines ...string) {
+	w.lines = append(w.lines, lines...)
+}
+
 // Append writes the lines another Writer holds, after this one's: a
 // part of the file built on its own, such as a routine's code, which is
 // generated before the storage it uses is written.
@@ -173,14 +180,15 @@ func (w *Writer) Append(part *Writer) {
 	w.lines = append(w.lines, part.lines...)
 }
 
-// SourceLine writes one line of the FORTRAN source as a comment, with its
+// SourceLine writes one line of the source program as a comment, with its
 // line number:
 //
 //	;   12        DO 10 I = 1, N
 //
 // The prefix (";", the number in five columns, two blanks) is exactly 8
 // characters, one tab stop, so a source line written with tabs (FORTRAN's
-// tab-format lines) keeps its layout in the comment. A line too long for
+// tab-format lines, a PL/I program's indentation) keeps its layout in the
+// comment. A line too long for
 // MACRO is continued on further comment lines whose prefix shows a "-"
 // where the number was.
 func (w *Writer) SourceLine(number int, text string) {
@@ -189,7 +197,8 @@ func (w *Writer) SourceLine(number int, text string) {
 
 // SourceLineAt is SourceLine for a line of a file included depth deep
 // (0 for the file being compiled). An included line's prefix starts with
-// the depth, as VAX FORTRAN's listings mark included lines:
+// the depth, as VAX FORTRAN's listings mark included lines (a FORTRAN
+// INCLUDE, a PL/I %INCLUDE):
 //
 //	;1  12        PARAMETER (M=100)
 func (w *Writer) SourceLineAt(depth, number int, text string) {
@@ -258,7 +267,7 @@ func columnWidth(text string) int {
 
 // printable replaces the characters a MACRO source line shouldn't hold
 // (control characters other than tab, and DEL) with "?", so a stray form
-// feed or escape in a FORTRAN source can't upset MACRO or a terminal
+// feed or escape in a program's source can't upset MACRO or a terminal
 // showing the .MAR file.
 func printable(text string) string {
 	clean := true

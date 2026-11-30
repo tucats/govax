@@ -34,7 +34,7 @@ import (
 //
 // The pass only changes three statements and two branches: what's stored before the loop, the
 // test for a loop of no trips, and the test at its end. Taking one from the count goes. From
-// these the code generator writes a compare and a branch, and Branches (branches.go) makes
+// these the code generator writes a compare and a branch, and macgen.Branches (internal/macgen) makes
 // AOBLEQ or ACBL of them, or a SOBGTR on I itself for DO 10 I = N, 1, -1, whose limit is
 // what SOBGTR tests.
 //

@@ -134,8 +134,10 @@ Phase 119 built the pieces every later phase stands on:
   messages. Today it runs the source pass and writes every line read into
   the MACRO file as a numbered comment, between a header and `.END`, a
   module MACRO assembles to nothing. Each later pass slots in between.
-  The few lines of MACRO layout it needs (`macro.go`) give way to
-  `internal/macgen`'s writer in Phase 120.
+  The MACRO file is laid out by `internal/macgen`'s `Writer` (since
+  Phase 120), the same writer FORTRAN's code generator uses; `macgen` also
+  holds the instruction list and the branch passes the code generator will
+  share.
 - **The messages**, `internal/pli/diag`: one table of identifiers,
   severities, and texts (`messages.go`); a `Message` prints as
   `%PLIG-E-NOTIMPL, ...` with the line quoted and a caret under the

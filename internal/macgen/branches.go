@@ -1,10 +1,8 @@
-package opt
+package macgen
 
 import (
 	"strconv"
 	"strings"
-
-	"github.com/tucats/govax/internal/fortran/codegen"
 )
 
 // Branches makes a routine's branches short, and closes its loops with the
@@ -29,7 +27,7 @@ import (
 //	T.$3:
 //
 // Here the distance is known, or at least its upper limit is: adding up what
-// each instruction between can assemble to at most (codegen's Bound) says the
+// each instruction between can assemble to at most (Code.Bound) says the
 // loop's start is within a byte branch. So the branch needn't go around,
 // and the BRW goes:
 //
@@ -75,23 +73,23 @@ import (
 //   - They read the limit before they change the index, where the CMPL read it
 //     after. If they overlap (by EQUIVALENCE, say), that's a different value. So
 //     the limit is a constant, a register, or a variable that doesn't overlap the
-//     index. Two dummy arguments are taken not to, the standard's rule (the
-//     phase doc's first question).
-//   - They read the index once, not twice, and a VOLATILE variable's every
-//     reference counts. So neither may be VOLATILE.
+//     index (Code.Variables says which may: in FORTRAN two dummy arguments are
+//     taken not to, the standard's rule, PHASE-84's first question).
+//   - They read the index once, not twice, and a volatile variable's every
+//     reference counts. So neither may be volatile.
 //   - They set N and Z from the index, not from the comparison. So nothing may
 //     test the condition codes after them, as a second branch could.
-func Branches(c *codegen.Code) {
+func Branches(c *Code) {
 	for round(c) {
 	}
 }
 
 // layout is where everything in a routine's code is, at most, as a round begins.
 type layout struct {
-	c *codegen.Code
+	c *Code
 
 	// items are the code's items, nil for one a rule has taken out.
-	items []*codegen.Item
+	items []*Item
 
 	// start and end are each item's offsets, by Bound.
 	start, end []int
@@ -105,7 +103,7 @@ type layout struct {
 // round tries every rule on every instruction once, and reports whether anything
 // changed. The offsets are as the round began, and since every change only takes
 // bytes out, a distance found from them is never too small.
-func round(c *codegen.Code) bool {
+func round(c *Code) bool {
 	v := &layout{
 		c:      c,
 		items:  c.Items,
@@ -121,7 +119,7 @@ func round(c *codegen.Code) bool {
 		at += c.Bound(it)
 		v.end[i] = at
 
-		if it.Kind == codegen.Label {
+		if it.Kind == Label {
 			v.labels[it.Name] = i
 		}
 	}
@@ -141,7 +139,7 @@ func round(c *codegen.Code) bool {
 // reaches label. Going forward it's as far as from last's end, since whatever is
 // taken out moves the label back as far as the branch's end. Going back it's from
 // the end it will have.
-func (v *layout) reaches(it *codegen.Item, first, last int, label string) bool {
+func (v *layout) reaches(it *Item, first, last int, label string) bool {
 	i, ok := v.labels[label]
 	if !ok {
 		return false
@@ -167,9 +165,9 @@ func (v *layout) before(i int) int {
 	for i--; i >= 0; i-- {
 		if it := v.items[i]; it != nil {
 			switch it.Kind {
-			case codegen.Instruction:
+			case Instruction:
 				return i
-			case codegen.Label:
+			case Label:
 				return -1
 			}
 		}
@@ -184,9 +182,9 @@ func (v *layout) after(i int) int {
 	for i++; i < len(v.items); i++ {
 		if it := v.items[i]; it != nil {
 			switch it.Kind {
-			case codegen.Instruction:
+			case Instruction:
 				return i
-			case codegen.Label:
+			case Label:
 				return -1
 			}
 		}
@@ -199,7 +197,7 @@ func (v *layout) after(i int) int {
 // runs when control comes to item i. -1 if there are no more.
 func (v *layout) runs(i int) int {
 	for ; i < len(v.items); i++ {
-		if it := v.items[i]; it != nil && it.Kind == codegen.Instruction {
+		if it := v.items[i]; it != nil && it.Kind == Instruction {
 			return i
 		}
 	}
@@ -212,11 +210,11 @@ func (v *layout) runs(i int) int {
 func (v *layout) follows(i int, label string) bool {
 	for i++; i < len(v.items); i++ {
 		if it := v.items[i]; it != nil {
-			if it.Kind == codegen.Instruction {
+			if it.Kind == Instruction {
 				return false
 			}
 
-			if it.Kind == codegen.Label && it.Name == label {
+			if it.Kind == Label && it.Name == label {
 				return true
 			}
 		}
@@ -256,7 +254,7 @@ func (v *layout) improve(i int) {
 
 	// A branch to what comes next, but not BLBC's or BLBS's: those read an
 	// operand, which may be VOLATILE.
-	if (isJump(it.Opcode) || codegen.IsConditional(it.Opcode)) && v.follows(i, target) {
+	if (isJump(it.Opcode) || IsConditional(it.Opcode)) && v.follows(i, target) {
 		v.remove(i)
 
 		return
@@ -270,7 +268,7 @@ func (v *layout) improve(i int) {
 		}
 	}
 
-	if codegen.IsConditional(it.Opcode) {
+	if IsConditional(it.Opcode) {
 		v.closeLoop(i, i, it.Opcode, target)
 
 		return
@@ -337,7 +335,7 @@ func (v *layout) around(i, n int) {
 		return
 	}
 
-	if codegen.IsConditional(opposite.Opcode) {
+	if IsConditional(opposite.Opcode) {
 		v.closeLoop(i, n, opposite.Opcode, target)
 	}
 }
@@ -386,7 +384,7 @@ func (v *layout) closeLoop(i, last int, cc, target string) {
 		return
 	}
 
-	loop := &codegen.Item{Kind: codegen.Instruction, Comment: v.items[s].Comment}
+	loop := &Item{Kind: Instruction, Comment: v.items[s].Comment}
 
 	switch {
 	case k == 1 && cc == "BLEQ" && last == i:
@@ -409,7 +407,7 @@ func (v *layout) closeLoop(i, last int, cc, target string) {
 }
 
 // replace puts it at item at, taking out the other items given.
-func (v *layout) replace(it *codegen.Item, at int, gone ...int) {
+func (v *layout) replace(it *Item, at int, gone ...int) {
 	for _, i := range gone {
 		if i != at {
 			v.remove(i)
@@ -435,8 +433,8 @@ func (v *layout) subtractOneAndBranch(i, last, p int, cc, target string) {
 		return
 	}
 
-	loop := &codegen.Item{
-		Kind: codegen.Instruction, Opcode: op,
+	loop := &Item{
+		Kind: Instruction, Opcode: op,
 		Operands: []string{v.items[p].Operands[0], target},
 		Comment:  v.items[p].Comment,
 	}
@@ -453,7 +451,7 @@ var swappedBranch = map[string]string{
 
 // stepOf reports what the instruction adds to index, if it adds a constant to it:
 // INCL, DECL, ADDL2 #k, SUBL2 #k.
-func stepOf(it *codegen.Item, index string) (int, bool) {
+func stepOf(it *Item, index string) (int, bool) {
 	switch it.Opcode {
 	case "INCL":
 		return 1, it.Operands[0] == index
@@ -496,12 +494,12 @@ func (v *layout) safeLoop(index, limit string, last int, target string) bool {
 	}
 
 	// What runs next, either way, doesn't look at the condition codes.
-	if n := v.runs(last + 1); n >= 0 && codegen.IsConditional(v.items[n].Opcode) {
+	if n := v.runs(last + 1); n >= 0 && IsConditional(v.items[n].Opcode) {
 		return false
 	}
 
 	if at, ok := v.labels[target]; ok {
-		if n := v.runs(at); n >= 0 && codegen.IsConditional(v.items[n].Opcode) {
+		if n := v.runs(at); n >= 0 && IsConditional(v.items[n].Opcode) {
 			return false
 		}
 	}
@@ -515,18 +513,14 @@ func isImmediate(operand string) bool {
 }
 
 // plainVariable reports whether an operand is a register or the whole of a
-// variable this routine knows, and not a VOLATILE one.
+// variable this routine knows, and not a volatile one.
 func (v *layout) plainVariable(operand string) bool {
 	if isRegisterOperand(operand) {
 		return true
 	}
 
-	if c, ok := v.c.Cells[operand]; ok {
-		return c.Sym == nil || !c.Sym.Volatile
-	}
-
-	if p, ok := v.c.Params[operand]; ok {
-		return p.Sym == nil || !p.Sym.Volatile
+	if x, ok := v.c.Variables[operand]; ok {
+		return !x.Volatile
 	}
 
 	return false
@@ -543,14 +537,23 @@ func isRegisterOperand(operand string) bool {
 	return err == nil
 }
 
-// overlap reports whether two variables may share memory: two of the routine's
-// cells do if their bytes overlap in the same section. A dummy argument is taken
-// to overlap nothing that's changed, the standard's rule.
+// overlap reports whether two operands may share memory. A register or a
+// constant shares none, and neither does a variable that is Apart (FORTRAN's
+// dummy arguments, the standard's rule); an Unknown one may share anything's;
+// two InStorage variables do if their bytes overlap in the same region.
 func (v *layout) overlap(a, b string) bool {
-	x, okX := v.c.Cells[a]
-	y, okY := v.c.Cells[b]
+	x, okX := v.c.Variables[a]
+	y, okY := v.c.Variables[b]
 
-	if !okX || !okY || x.Common != y.Common {
+	if !okX || !okY || x.Overlap == Apart || y.Overlap == Apart {
+		return false
+	}
+
+	if x.Overlap == Unknown || y.Overlap == Unknown {
+		return true
+	}
+
+	if x.Region != y.Region {
 		return false
 	}
 
@@ -563,7 +566,7 @@ func (v *layout) sweep() {
 	refs := map[string]int{}
 
 	for _, it := range v.items {
-		if it != nil && it.Kind == codegen.Instruction {
+		if it != nil && it.Kind == Instruction {
 			for _, o := range it.Operands {
 				for _, name := range symbolsIn(o) {
 					refs[name]++
@@ -580,7 +583,7 @@ func (v *layout) sweep() {
 		}
 
 		switch it.Kind {
-		case codegen.Label:
+		case Label:
 			used := refs[it.Name] > 0 || v.c.Outside[it.Name]
 			live = live || used
 
@@ -588,7 +591,7 @@ func (v *layout) sweep() {
 				v.remove(i)
 			}
 
-		case codegen.Instruction:
+		case Instruction:
 			if !live {
 				v.remove(i)
 

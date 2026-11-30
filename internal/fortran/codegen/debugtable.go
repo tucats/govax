@@ -8,12 +8,13 @@ import (
 	"github.com/tucats/govax/internal/fortran/dbgtable"
 	"github.com/tucats/govax/internal/fortran/ir"
 	"github.com/tucats/govax/internal/fortran/sema"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // writeDebugTable writes what the debugger is to know of the routine's variables, as
 // comments only it reads (package dbgtable), under /DEBUG. They say what the storage map
 // says, in a form made to be read back.
-func (g *routineGen) writeDebugTable(w *Writer) {
+func (g *routineGen) writeDebugTable(w *macgen.Writer) {
 	if !g.debugTable {
 		return
 	}
@@ -118,7 +119,7 @@ func (g *routineGen) writeDebugTable(w *Writer) {
 		lines = append(lines, g.structureLines(g.debugStructs[i])...)
 	}
 
-	w.lines = append(w.lines, lines...)
+	w.AddLines(lines...)
 }
 
 // structName is a structure's name in the routine's table, which lists its layout
@@ -392,13 +393,12 @@ func debugTypeOf(t sema.Type, gFloating bool) string {
 	return dbgtable.Record
 }
 
-
 // debugLabel is the label on a FORTRAN line's first instruction, under /DEBUG, which
 // the debugger can stop at: SET BREAK SUB.$LINE30. It goes among the source's lines, which no
 // optimizer's pass looks at, so that /DEBUG doesn't change the code. A line of an included
 // file has none, since its number could be that of a line in the file including it, and
 // a line whose statement has been written already (ELSE, say, after its IF's block) has its label.
-func (g *routineGen) debugLabel(w *Writer, stmt ast.Stmt, wrote bool) {
+func (g *routineGen) debugLabel(w *macgen.Writer, stmt ast.Stmt, wrote bool) {
 	base := stmt.Base()
 	if !g.debugTable || !wrote || base.Source == nil || base.Source.Depth != 0 {
 		return

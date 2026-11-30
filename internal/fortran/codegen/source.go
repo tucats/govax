@@ -3,6 +3,7 @@ package codegen
 import (
 	"github.com/tucats/govax/internal/fortran/ast"
 	"github.com/tucats/govax/internal/fortran/source"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // sourceLines copies the FORTRAN source into the MACRO file as comments,
@@ -28,7 +29,7 @@ type sourceLines struct {
 
 // through writes the lines up to and including the last line of the
 // statement s (nothing if they are written already, or s is nil).
-func (s *sourceLines) through(w *Writer, stmt ast.Stmt) {
+func (s *sourceLines) through(w *macgen.Writer, stmt ast.Stmt) {
 	if stmt == nil || stmt.Base().Source == nil {
 		return
 	}
@@ -38,7 +39,7 @@ func (s *sourceLines) through(w *Writer, stmt ast.Stmt) {
 
 // rest writes the lines not yet written: those after the last
 // statement that made code, the last unit's END among them.
-func (s *sourceLines) rest(w *Writer) {
+func (s *sourceLines) rest(w *macgen.Writer) {
 	s.upTo(w, len(s.lines)-1)
 
 	for len(s.files) > 1 {
@@ -51,7 +52,7 @@ func (s *sourceLines) rest(w *Writer) {
 // included file's lines between a comment naming the file and one
 // marking its end. A line not Listed (INCLUDE's default, /NOLIST) leaves
 // only those comments. Files joined by + are named as they start.
-func (s *sourceLines) upTo(w *Writer, last int) {
+func (s *sourceLines) upTo(w *macgen.Writer, last int) {
 	if s.limit >= 0 {
 		last = min(last, s.limit)
 	}

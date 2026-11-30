@@ -16,6 +16,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/parse"
 	"github.com/tucats/govax/internal/fortran/sema"
 	"github.com/tucats/govax/internal/fortran/source"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // probed is one instruction whose bound a test checks: its text, its bound, and
@@ -62,15 +63,15 @@ func compileProbed(t *testing.T, path string, optimized, checked bool) ([]string
 		count int
 	)
 
-	probe := func(c *codegen.Code) {
+	probe := func(c *macgen.Code) {
 		if optimized {
 			Improve(c)
 		}
 
-		items := make([]*codegen.Item, 0, 3*len(c.Items))
+		items := make([]*macgen.Item, 0, 3*len(c.Items))
 
 		for _, it := range c.Items {
-			if it.Kind != codegen.Instruction {
+			if it.Kind != macgen.Instruction {
 				items = append(items, it)
 
 				continue
@@ -80,14 +81,14 @@ func compileProbed(t *testing.T, path string, optimized, checked bool) ([]string
 			before, after := "Z$"+strconv.Itoa(count)+"A", "Z$"+strconv.Itoa(count)+"B"
 			list = append(list, probed{it.Opcode + " " + strings.Join(it.Operands, ","), c.Bound(it), before, after})
 			items = append(items,
-				&codegen.Item{Kind: codegen.Label, Name: before}, it,
-				&codegen.Item{Kind: codegen.Label, Name: after})
+				&macgen.Item{Kind: macgen.Label, Name: before}, it,
+				&macgen.Item{Kind: macgen.Label, Name: after})
 		}
 
 		c.Items = items
 	}
 
-	var w codegen.Writer
+	var w macgen.Writer
 
 	w.Statement("", ".TITLE", "TEST", "")
 	codegen.Generate(&w, ir.Lower(prog), program.Lines, codegen.Options{Improve: probe})

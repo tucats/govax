@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/source"
 )
@@ -80,7 +81,7 @@ type Result struct {
 func Compile(opts Options, files []File) Result {
 	var (
 		messages diag.List
-		w        macroWriter
+		w        macgen.Writer
 	)
 
 	module := ModuleName(files[0].Name)
@@ -97,8 +98,8 @@ func Compile(opts Options, files []File) Result {
 	writeHeader(&w, opts, files, module)
 	writeSource(&w, text, len(files) > 1)
 
-	w.blank()
-	w.directive(".END")
+	w.Blank()
+	w.Statement("", ".END", "", "")
 
 	result := Result{
 		Module:   module,
@@ -112,7 +113,7 @@ func Compile(opts Options, files []File) Result {
 	}
 
 	if !messages.Failed() {
-		result.MACRO = w.lines
+		result.MACRO = w.Lines()
 	}
 
 	return result
@@ -122,7 +123,7 @@ func Compile(opts Options, files []File) Result {
 // as comments, in the order read, with a comment where a file starts or
 // reading goes back to one. For now that is all the file holds; later
 // phases put each statement's code after its lines.
-func writeSource(w *macroWriter, text *source.Text, joined bool) {
+func writeSource(w *macgen.Writer, text *source.Text, joined bool) {
 	var (
 		current *source.File
 		files   int
@@ -134,52 +135,52 @@ func writeSource(w *macroWriter, text *source.Text, joined bool) {
 
 			switch {
 			case line.Number == 1 && line.Depth() > 0:
-				w.comment("%INCLUDE file " + strconv.Itoa(line.Depth()) + " deep: " + current.Spec)
+				w.Comment("%INCLUDE file " + strconv.Itoa(line.Depth()) + " deep: " + current.Spec)
 			case line.Number == 1:
 				files++
 
 				if joined {
-					w.comment("File " + strconv.Itoa(files) + ": " + current.Spec)
+					w.Comment("File " + strconv.Itoa(files) + ": " + current.Spec)
 				}
 			default:
-				w.comment("Continuing " + current.Spec)
+				w.Comment("Continuing " + current.Spec)
 			}
 		}
 
-		w.sourceLine(line.Depth(), line.Number, line.Text)
+		w.SourceLineAt(line.Depth(), line.Number, line.Text)
 	}
 }
 
 // writeHeader writes the MACRO file's opening: the module's .TITLE and
 // .IDENT, then comments saying what made the file, from what, and when.
-func writeHeader(w *macroWriter, opts Options, files []File, module string) {
-	w.directive(".TITLE\t" + module)
-	w.directive(".IDENT\t/01/")
-	w.comment("")
-	w.comment("Compiled by govax PL/I V" + opts.Version + " on " + vmsTime(opts.Compiled))
+func writeHeader(w *macgen.Writer, opts Options, files []File, module string) {
+	w.Statement("", ".TITLE", module, "")
+	w.Statement("", ".IDENT", "/01/", "")
+	w.Comment("")
+	w.Comment("Compiled by govax PL/I V" + opts.Version + " on " + vmsTime(opts.Compiled))
 
 	for i, f := range files {
 		if i == 0 {
-			w.comment("from " + f.Spec)
+			w.Comment("from " + f.Spec)
 		} else {
-			w.comment("and " + f.Spec)
+			w.Comment("and " + f.Spec)
 		}
 	}
 
 	for _, lib := range opts.Libraries {
-		w.comment("with the text library " + lib)
+		w.Comment("with the text library " + lib)
 	}
 
 	if opts.CommandLine != "" {
-		w.comment("by the command " + opts.CommandLine)
+		w.Comment("by the command " + opts.CommandLine)
 	}
 
-	w.comment("")
-	w.comment("Each line of the PL/I source appears below as a comment, with its line number;")
-	w.comment("a line of a %INCLUDE file has the depth it is included at before its number.")
-	w.comment("This version of the compiler generates no code yet; MACRO assembles this file")
-	w.comment("into an empty module.")
-	w.comment("")
+	w.Comment("")
+	w.Comment("Each line of the PL/I source appears below as a comment, with its line number;")
+	w.Comment("a line of a %INCLUDE file has the depth it is included at before its number.")
+	w.Comment("This version of the compiler generates no code yet; MACRO assembles this file")
+	w.Comment("into an empty module.")
+	w.Comment("")
 }
 
 // ModuleName is the MACRO module name for a source file named name: the

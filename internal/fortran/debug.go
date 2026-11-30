@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tucats/govax/internal/fortran/codegen"
 	"github.com/tucats/govax/internal/fortran/dbgtable"
 	"github.com/tucats/govax/internal/fortran/diag"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // Debug is what /DEBUG asks MACRO to write for the debugger (docs/planning/PHASE-85 - FORTRAN
@@ -83,7 +83,7 @@ func (d Debug) With(keywords []string) (Debug, error) {
 }
 
 // writeDirectives writes the directives that say so, in the MACRO file's opening.
-func (d Debug) writeDirectives(w *codegen.Writer) {
+func (d Debug) writeDirectives(w *macgen.Writer) {
 	if d.Symbols {
 		w.Statement("", ".ENABLE", "DEBUG", "")
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/parse"
 	"github.com/tucats/govax/internal/fortran/sema"
 	"github.com/tucats/govax/internal/fortran/source"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // Options are the choices a compilation is made with: the FORTRAN
@@ -306,7 +307,7 @@ func CompileAll(opts Options, files []File) (result Result) {
 
 	// A Writer collects the MACRO file's lines; its zero value is ready to
 	// use, as many Go types are.
-	var w codegen.Writer
+	var w macgen.Writer
 
 	writeHeader(&w, opts, files, module, ident)
 
@@ -331,7 +332,7 @@ func CompileAll(opts Options, files []File) (result Result) {
 // writeHeader writes the MACRO file's opening: the module's .TITLE and
 // .IDENT, then comments saying what made the file, from what, and when.
 // ident is the file's CDEC$ IDENT string, "" with none.
-func writeHeader(w *codegen.Writer, opts Options, files []File, module, ident string) {
+func writeHeader(w *macgen.Writer, opts Options, files []File, module, ident string) {
 	w.Statement("", ".TITLE", module, "")
 	w.Statement("", ".IDENT", identOperand(ident), "")
 	opts.Debug.writeDirectives(w)

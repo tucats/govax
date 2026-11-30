@@ -1049,7 +1049,8 @@ calling standard's call: the arguments' addresses pushed last to first,
 
 ### Writing the file
 
-`Writer` lays out each MACRO line in the columns MACRO programmers use
+`Writer` (`internal/macgen`, which the PL/I compiler shares since its
+first light) lays out each MACRO line in the columns MACRO programmers use
 (opcode at 8, operands at 16, comment at 40), keeps every line within
 MACRO's 132 characters (a comment that won't fit moves to a line of its
 own, a long one is split), and writes the FORTRAN source as comments. A
@@ -2392,8 +2393,10 @@ which the survey took for an upper estimate; three of them were passed:
 
 `opt.Passes` work on the IR, in order, `ir.Check` after each, so that a pass that breaks a
 routine is named at once. `opt.CodePasses` work on the instructions the code generator
-chose, the only place to ask how far a branch goes (`codegen.Code`, a list of items that
-`Generate` hands to `Improve` before writing any text). `/NOOPTIMIZE` runs neither, and
+chose, the only place to ask how far a branch goes (`macgen.Code`, a list of items that
+`Generate` hands to `Improve` before writing any text; `internal/macgen` holds it and the two
+instruction passes, shared with the PL/I compiler, and what a pass knows of a variable comes in
+as a `macgen.Variable`, which `codegen`'s `facts` fills in by FORTRAN's rules). `/NOOPTIMIZE` runs neither, and
 its output is byte for byte what it was before the optimizer existed: the golden files
 in `codegen/testdata` never changed.
 
@@ -2411,8 +2414,8 @@ Each pass's own file teaches its technique on a small FORTRAN example. In the or
 | CommonSubexpressions | `cse.go` | A value computed twice in a block, once; `ADDF2 X,C[R1]` in place |
 | Registers | `registers.go`, `induction.go` | R6 to R11, and indexes stepped |
 | Rotate | `rotate.go` | A test at a loop's top, to its bottom |
-| Peephole | `peephole.go` | One instruction at a time: `MOVL #0` to `CLRL` |
-| Branches | `branches.go` | Short and inverted branches, `SOBGTR`, `AOBLEQ`, `ACBL` |
+| Peephole | `internal/macgen/peephole.go` | One instruction at a time: `MOVL #0` to `CLRL` |
+| Branches | `internal/macgen/branches.go` | Short and inverted branches, `SOBGTR`, `AOBLEQ`, `ACBL` |
 
 ### The two questions every pass asks
 
@@ -6565,7 +6568,7 @@ each with a corpus program or test that holds it:
 | `REAL(Z)` of a COMPLEX(8) was REAL\*4 under `/F90`, and `CMPLX(X, Y, 8)` of constants lost all but 24 bits | VAX FORTRAN's Table D-3 read where Fortran 90 reads differently; the constant computed in COMPLEX\*8 and converted | `sema`'s `fortran90Readings`, `evaluator.complexType` |
 | An INTENT(IN) dummy as a READ's internal file was INTENTIN | A READ's internal file is read, not given a value | `sema`'s `sourcePlace` |
 | A section of a scalar record's array component under `/CHECK=BOUNDS` crashed the compiler | The bounds were asked of the record, which has none, before the field | `ir`'s `checkSubscripts` |
-| `/OPTIMIZE/CHECK=ALL` made a byte branch MACRO couldn't reach | `@(Rn)` is assembled `@0(Rn)`, two bytes, and was counted as one | `codegen`'s `operandBound` |
+| `/OPTIMIZE/CHECK=ALL` made a byte branch MACRO couldn't reach | `@(Rn)` is assembled `@0(Rn)`, two bytes, and was counted as one | `codegen`'s `operandBound` (now `macgen`'s) |
 | An internal procedure of a module procedure with a long name was called by a name nothing defined | The call divided `M.HOST.INNER` at the first period, the definition at the last; past 31 characters each was shortened from a different prefix | `ir`'s call naming |
 | `N = SIZE(Z)` of an INTENT(OUT) dummy was INTENTOUTREF | An inquiry asks about the dummy's shape, not its value | `sema`'s `noteInquired` |
 | `rand()` stopped `/CHECK=ALL`'s build with ADJARRDIM | Under Fortran 90 an adjustable array may have no elements | `ir`'s `checkArrayBounds` |

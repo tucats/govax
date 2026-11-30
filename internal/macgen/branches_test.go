@@ -1,33 +1,31 @@
-package opt
+package macgen
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/tucats/govax/internal/fortran/codegen"
-	"github.com/tucats/govax/internal/fortran/ir"
-	"github.com/tucats/govax/internal/fortran/sema"
 )
 
 // listing makes a routine's code from lines of text: "NAME:" a compiler's label,
 // "=NAME:" a FORTRAN statement's, and otherwise an instruction. "FILL n" is n bytes
 // of CLRL R0, two at a time, which a test uses for a distance.
-func listing(lines ...string) *codegen.Code {
-	c := &codegen.Code{
+func listing(lines ...string) *Code {
+	c := &Code{
 		Outside:       map[string]bool{},
 		Displacements: map[string]int{"T.A": 4, "T.B": 8},
-		Cells:         map[string]*ir.Cell{},
-		Params:        map[string]*ir.Param{},
+		Variables:     map[string]*Variable{},
 	}
 
 	for i, name := range []string{"T.I", "T.N", "T.X"} {
-		c.Cells[name] = &ir.Cell{Name: name, T: ir.Long, Size: 4, Offset: 4 * i}
+		c.Variables[name] = &Variable{Size: 4, Offset: 4 * i}
 	}
 
-	c.Cells["T.SAME"] = &ir.Cell{Name: "T.SAME", T: ir.Long, Size: 4, Offset: 0}
-	c.Cells["T.V"] = &ir.Cell{Name: "T.V", T: ir.Long, Size: 4, Offset: 40, Sym: &sema.Symbol{Volatile: true}}
-	c.Params["@T.A(AP)"] = &ir.Param{Name: "T.A", Sym: &sema.Symbol{}}
-	c.Params["@T.B(AP)"] = &ir.Param{Name: "T.B", Sym: &sema.Symbol{}}
+	c.Variables["T.SAME"] = &Variable{Size: 4, Offset: 0}
+	c.Variables["T.V"] = &Variable{Size: 4, Offset: 40, Volatile: true}
+	c.Variables["@T.A(AP)"] = &Variable{Overlap: Apart}
+	c.Variables["@T.B(AP)"] = &Variable{Overlap: Apart}
+	c.Variables["@T.P(AP)"] = &Variable{Overlap: Unknown}
+	c.Variables["C.K"] = &Variable{Region: "C", Size: 4, Offset: 0}
 
 	for _, line := range lines {
 		op, rest, _ := strings.Cut(line, " ")
@@ -35,17 +33,17 @@ func listing(lines ...string) *codegen.Code {
 		switch {
 		case op == "FILL":
 			for n := 0; n < atoi(rest); n += 2 {
-				c.Items = append(c.Items, &codegen.Item{Kind: codegen.Instruction, Opcode: "CLRL", Operands: []string{"R0"}})
+				c.Items = append(c.Items, &Item{Kind: Instruction, Opcode: "CLRL", Operands: []string{"R0"}})
 			}
 
 		case strings.HasPrefix(line, "="):
-			c.Items = append(c.Items, &codegen.Item{Kind: codegen.Label, Name: strings.TrimSuffix(line[1:], ":"), Named: true})
+			c.Items = append(c.Items, &Item{Kind: Label, Name: strings.TrimSuffix(line[1:], ":"), Named: true})
 
 		case strings.HasSuffix(line, ":"):
-			c.Items = append(c.Items, &codegen.Item{Kind: codegen.Label, Name: strings.TrimSuffix(line, ":")})
+			c.Items = append(c.Items, &Item{Kind: Label, Name: strings.TrimSuffix(line, ":")})
 
 		default:
-			it := &codegen.Item{Kind: codegen.Instruction, Opcode: op}
+			it := &Item{Kind: Instruction, Opcode: op}
 			if rest != "" {
 				it.Operands = strings.Split(rest, ",")
 			}
@@ -68,7 +66,7 @@ func atoi(text string) int {
 }
 
 // shown is the code as listing's lines, FILL's instructions counted back into one.
-func shown(c *codegen.Code) string {
+func shown(c *Code) string {
 	var lines []string
 
 	fill := 0
@@ -82,7 +80,7 @@ func shown(c *codegen.Code) string {
 
 	for _, it := range c.Items {
 		switch {
-		case it.Kind == codegen.Label:
+		case it.Kind == Label:
 			flush()
 
 			if it.Named {
@@ -210,13 +208,19 @@ func TestBranchRules(t *testing.T) {
 		{"dummies by the standard's rule",
 			[]string{"T:", "INCL @T.A(AP)", "CMPL @T.A(AP),@T.B(AP)", "BLEQ T"},
 			"T:; AOBLEQ @T.B(AP),@T.A(AP),T"},
+		{"a limit that may overlap anything",
+			[]string{"T:", "INCL T.I", "CMPL T.I,@T.P(AP)", "BLEQ T"},
+			"T:; INCL T.I; CMPL T.I,@T.P(AP); BLEQ T"},
+		{"a limit at the same offset in another region",
+			[]string{"T:", "INCL T.I", "CMPL T.I,C.K", "BLEQ T"},
+			"T:; AOBLEQ C.K,T.I,T"},
 		{"a limit that overlaps the index",
 			[]string{"T:", "INCL T.I", "CMPL T.I,T.SAME", "BLEQ T"},
 			"T:; INCL T.I; CMPL T.I,T.SAME; BLEQ T"},
-		{"a VOLATILE index",
+		{"a volatile index",
 			[]string{"T:", "INCL T.V", "CMPL T.V,#10", "BLEQ T"},
 			"T:; INCL T.V; CMPL T.V,#10; BLEQ T"},
-		{"a VOLATILE limit",
+		{"a volatile limit",
 			[]string{"T:", "INCL T.I", "CMPL T.I,T.V", "BLEQ T"},
 			"T:; INCL T.I; CMPL T.I,T.V; BLEQ T"},
 		{"an operand nothing's known of",

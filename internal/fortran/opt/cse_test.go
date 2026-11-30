@@ -6,6 +6,7 @@ import (
 
 	"github.com/tucats/govax/internal/fortran/codegen"
 	"github.com/tucats/govax/internal/fortran/ir"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // inPlaceLines are a routine's statements marked in place.
@@ -97,7 +98,7 @@ func macroOf(t *testing.T, lines ...string) string {
 
 	r := improved(t, "S", lines...)
 
-	var w codegen.Writer
+	var w macgen.Writer
 
 	codegen.Generate(&w, []*ir.Routine{r}, nil, codegen.Options{})
 

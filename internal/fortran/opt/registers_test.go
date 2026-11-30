@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/fortran/codegen"
 	"github.com/tucats/govax/internal/fortran/ir"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // allocated is a routine with every pass run on it, the register allocator among them.
@@ -25,7 +26,7 @@ func allocatedMacro(t *testing.T, lines ...string) string {
 
 	r := allocated(t, "S", lines...)
 
-	var w codegen.Writer
+	var w macgen.Writer
 
 	codegen.Generate(&w, []*ir.Routine{r}, nil, codegen.Options{Improve: Improve})
 

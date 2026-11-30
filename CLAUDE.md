@@ -3384,6 +3384,18 @@ expect adjustment as phases land):
   SYS$SHARE:GOVAX$PLIRTL.EXE, with its sources, GOVAX$PLIRTL.OPT, and
   BUILDPLIRTL.COM in SYS$SOURCES. `internal/console`'s `TestPLIRTL` and
   `TestSystemPLIRTL` run MACRO programs against it in both paging modes.
+- `internal/macgen` — what the FORTRAN and PL/I compilers share of writing
+  MACRO-32 (Phase 120, subtask 2; moved out of `internal/fortran`):
+  `Writer` (the columns, 132-character lines, `SourceLineAt`, `AddLines`),
+  `Code` (a routine's instructions as `Item`s, `AddInstruction`/`AddLabel`/
+  `AddText`, `Bound`, `Check`, `Write`), the instruction passes `Peephole` and
+  `Branches`, and `Names` (PREFIX.NAME, `.$Nn` past 31 characters). It knows
+  neither language: what a pass knows of a variable is a `Variable` (volatile;
+  `InStorage` with a region, offset, and size, `Apart`, or `Unknown`), which
+  FORTRAN's `codegen` fills in (`facts`: a dummy argument `Apart`, the
+  standard's rule) and PL/I's will (a parameter `Unknown`). FORTRAN's `opt.CodePasses` list
+  the two passes; `opt`'s `TestBoundsHold` still holds `Bound` to MACRO on
+  FORTRAN's corpus.
 - `internal/rtlbuild` — the build shared by FTNRTL and GOVAX$PLIRTL (Phase
   119, subtask 4): a `Library` (name, options file, source directory,
   fixed time) assembled with `internal/asm` and linked with
@@ -3405,8 +3417,7 @@ expect adjustment as phases land):
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
   of several joined by `+`, named by `ModuleName`); so far it runs the source
   pass and writes every line read into the MACRO file as a numbered comment
-  between a header and `.END` (`macro.go`, until `internal/macgen` in Phase
-  120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
+  between a header and `.END`, through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
   with the line quoted and a caret, a `List` with `Failed`, `Worst`, and
   `Summary` (the closing `%PLIG-I-SUMMARY`, only when something was
   reported). `source` is the first pass (Phase 119, subtask 3): `Read` makes

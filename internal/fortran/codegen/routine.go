@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/ast"
 	"github.com/tucats/govax/internal/fortran/ir"
 	"github.com/tucats/govax/internal/fortran/sema"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // routineGen is the code generator's state for one routine.
@@ -41,11 +42,11 @@ type routineGen struct {
 
 	// pre is what comes before the routine's .ENTRY in $CODE: the source
 	// lines up to its header statement. code is everything after it.
-	pre  Writer
-	code Code
+	pre  macgen.Writer
+	code macgen.Code
 
 	// improve, if not nil, is an optimizer's instruction passes (Options).
-	improve func(*Code)
+	improve func(*macgen.Code)
 
 	// labels are the blocks' labels, made when first needed; targets
 	// are the blocks some branch goes to, which need one.
@@ -221,7 +222,7 @@ func ExpressionRegisters(r *ir.Routine) [numRegisters]bool {
 
 // source adds to the code the source lines up to the end of the statement stmt.
 func (g *routineGen) source(stmt ast.Stmt) {
-	var w Writer
+	var w macgen.Writer
 
 	before := g.src.next
 	g.src.through(&w, stmt)
@@ -230,7 +231,7 @@ func (g *routineGen) source(stmt ast.Stmt) {
 		g.debugLabel(&w, stmt, g.src.next != before)
 	}
 
-	g.code.text(w.lines)
+	g.code.AddText(w.Lines())
 }
 
 // findTargets notes the blocks a jump or branch goes to: all but those
@@ -306,7 +307,7 @@ func (g *routineGen) block(b *ir.Block, next *ir.Block) {
 			g.source(l.Stmt)
 		}
 
-		g.code.label(g.blockLabel(b), b.Note, true)
+		g.code.AddLabel(g.blockLabel(b), b.Note, true)
 		g.set = ""
 
 	case g.targets[b]:
@@ -818,7 +819,7 @@ func (g *routineGen) emit(opcode string, wrote ir.Type, operands ...string) {
 		}
 	}
 
-	g.code.instruction(opcode, g.note, operands)
+	g.code.AddInstruction(opcode, g.note, operands)
 	g.note = ""
 
 	g.set = ""
@@ -830,7 +831,7 @@ func (g *routineGen) emit(opcode string, wrote ir.Type, operands ...string) {
 // label writes a label, with a comment. Since another branch may come
 // to it, nothing is known of the condition codes after it.
 func (g *routineGen) label(name, comment string) {
-	g.code.label(name, comment, false)
+	g.code.AddLabel(name, comment, false)
 	g.set = ""
 }
 

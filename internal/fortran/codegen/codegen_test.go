@@ -2,8 +2,8 @@ package codegen
 
 import (
 	"errors"
-	"fmt"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -17,6 +17,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/parse"
 	"github.com/tucats/govax/internal/fortran/sema"
 	"github.com/tucats/govax/internal/fortran/source"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // update rewrites the golden files from what the code generator writes:
@@ -45,7 +46,7 @@ func generate(t *testing.T, spec string, lines ...string) []string {
 		t.FailNow()
 	}
 
-	var w Writer
+	var w macgen.Writer
 
 	w.Statement("", ".TITLE", "TEST", "")
 	Generate(&w, ir.Lower(prog), program.Lines, Options{})
@@ -368,7 +369,7 @@ func TestLongNames(t *testing.T) {
 	}
 
 	for _, line := range out {
-		if len(line) > MaxLine {
+		if len(line) > macgen.MaxLine {
 			t.Errorf("a line of %d characters: %q", len(line), line)
 		}
 	}
@@ -380,11 +381,11 @@ func TestLongNames(t *testing.T) {
 // text.
 func TestTexts(t *testing.T) {
 	cases := map[string][]string{
-		"DONE":       {"/DONE/"},
-		"A/B":        {`"A/B"`},
-		"IT'S; OK":   {"/IT'S; OK/"},
-		"TAB\tHERE":  {"/TAB/<9>/HERE/"},
-		"/\"|!#%&*+": {"?/\"|!#%&*+?"},
+		"DONE":                   {"/DONE/"},
+		"A/B":                    {`"A/B"`},
+		"IT'S; OK":               {"/IT'S; OK/"},
+		"TAB\tHERE":              {"/TAB/<9>/HERE/"},
+		"/\"|!#%&*+":             {"?/\"|!#%&*+?"},
 		strings.Repeat("X", 100): {"/" + strings.Repeat("X", 64) + "/", "/" + strings.Repeat("X", 36) + "/"},
 		"":                       nil, // no .ASCII at all: MACRO refuses one with no operand
 	}

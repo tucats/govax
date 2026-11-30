@@ -54,8 +54,10 @@
 //
 // A second list, CodePasses, works on a routine's instructions rather than its
 // IR, once the code generator has chosen them and before they are written
-// (codegen.Code, an instruction list): that is the only place to ask how far a
-// branch goes. Peephole and Branches are these. Generate calls them through
+// (macgen.Code, an instruction list): that is the only place to ask how far a
+// branch goes. internal/macgen's Peephole and Branches are these, shared with the
+// PL/I compiler; what they know of FORTRAN's variables is codegen's facts, by
+// FORTRAN's rules (a dummy argument overlaps nothing). Generate calls them through
 // Improve, and Code.Check runs after each, as ir.Check does for the others.
 //
 // # How it is tested

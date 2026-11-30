@@ -3,8 +3,8 @@ package opt
 import (
 	"fmt"
 
-	"github.com/tucats/govax/internal/fortran/codegen"
 	"github.com/tucats/govax/internal/fortran/ir"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // Pass is one optimization: its name, for the MACRO file's header and for a
@@ -60,27 +60,28 @@ var Passes = []Pass{
 // purposes, and the function that improves them.
 type CodePass struct {
 	Name string
-	Run  func(*codegen.Code)
+	Run  func(*macgen.Code)
 }
 
-// CodePasses are the instruction passes, in the order they run: peephole
-// (peephole.go), single instructions made shorter (MOVL #0,R0 is CLRL R0);
-// and branches (branches.go), short branch forms where the target is near,
+// CodePasses are the instruction passes, in the order they run, both in
+// internal/macgen, which the PL/I compiler shares: peephole (macgen.Peephole),
+// single instructions made shorter (MOVL #0,R0 is CLRL R0); and branches
+// (macgen.Branches), short branch forms where the target is near,
 // jumps to jumps threaded, and loops closed with SOBGTR, AOBLEQ, or ACBL.
 var CodePasses = []CodePass{
-	{"peephole", Peephole},
-	{"branches", Branches},
+	{"peephole", macgen.Peephole},
+	{"branches", macgen.Branches},
 }
 
 // Improve runs every instruction pass on a routine's code: what the code generator
 // is given to call under /OPTIMIZE.
-func Improve(c *codegen.Code) {
+func Improve(c *macgen.Code) {
 	improve(c, CodePasses)
 }
 
 // improve runs the given passes on a routine's code, checking it after each, as
 // run does a routine's IR.
-func improve(c *codegen.Code, passes []CodePass) {
+func improve(c *macgen.Code, passes []CodePass) {
 	for _, p := range passes {
 		p.Run(c)
 

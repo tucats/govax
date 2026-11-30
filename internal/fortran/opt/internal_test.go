@@ -6,6 +6,7 @@ import (
 
 	"github.com/tucats/govax/internal/fortran/codegen"
 	"github.com/tucats/govax/internal/fortran/ir"
+	"github.com/tucats/govax/internal/macgen"
 )
 
 // Internal procedures under the optimizer (docs/planning/PHASE-103 - Fortran 90
@@ -63,7 +64,7 @@ func optimizedMacro(t *testing.T, program ...string) string {
 		}
 	}
 
-	var w codegen.Writer
+	var w macgen.Writer
 
 	codegen.Generate(&w, routines, nil, codegen.Options{Improve: Improve})
 

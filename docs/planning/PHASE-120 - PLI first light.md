@@ -2,7 +2,8 @@
 
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
 this doc, before the progress log), done 2026-11-30: the author accepted
-every recommendation of A.9 ("The review", after it). Subtask 2 is next. Needs Phase 119 (the PLI command, the
+every recommendation of A.9 ("The review", after it). Subtask 2,
+`internal/macgen`, done 2026-11-30. Subtask 3 is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -97,7 +98,7 @@ a working pipeline rather than build one. The subset:
 1. **Survey** (done 2026-11-30; accepted by the author, "The review"): the subset's rules in the
    1983 manual (chapters 7, 8.2.1, 12, 14.1, 14.4, 17.1.2.4), the LIST
    layout, and the IR and code shapes, written as this doc's Part A.
-2. **`internal/macgen`**: FORTRAN's `Writer`, `Code`, and the peephole
+2. **`internal/macgen`** (done 2026-11-30): FORTRAN's `Writer`, `Code`, and the peephole
    and branch passes moved out of `internal/fortran`, FORTRAN using them
    from there; every FORTRAN golden file and corpus output unchanged.
 3. **The lexer** (`internal/pli/lex`): identifiers, keywords as
@@ -721,3 +722,29 @@ the survey:
   agrees but unquoted `101B`, which the 1983 manual says VAX-11 PL/I
   lacks; the note was Micro Focus's PL/I, so `101B` is lexed and refused
   as no part of VAX-11 PL/I (Decision 1), not NOTIMPL. Subtask 1 done.
+- **2026-11-30:** Subtask 2, `internal/macgen`, done as A.8 laid out.
+  `writer.go` moved whole, with `AddLines` for lines laid out elsewhere
+  (FORTRAN's debug table, a routine's source lines for a `Text` item);
+  `code.go`'s list with exported builders (`AddInstruction`, `AddLabel`,
+  `AddText`); `peephole.go` and `branches.go` with `branches_test.go`,
+  `writer_test.go`, and `code_test.go` (the operand bounds). The one
+  coupling is cut as A.8 proposed: `Code.Cells` and `Code.Params` are now
+  `Code.Variables`, a `macgen.Variable` per operand (`Volatile`, and an
+  `Overlap` of `InStorage` with a `Region`, `Offset`, and `Size`, `Apart`,
+  or `Unknown`), which FORTRAN's `facts` (still in `codegen/code.go`)
+  fills in: a cell `InStorage` in its common block (nil for `$LOCAL`), a
+  dummy argument `Apart`, the standard's rule; the branch pass's
+  `plainVariable` and `overlap` read only that, and two new cases test an
+  `Unknown` limit (no AOBLEQ) and one in another region (AOBLEQ). The
+  long-name rule is `macgen.Names`/`RoutineNames` (`Symbol`, `Prefix`,
+  `Long`), which FORTRAN's `namer` embeds, keeping the common blocks'
+  bases and internal procedures' names. `opt.CodePasses` lists
+  `macgen.Peephole` and `macgen.Branches`. One test stayed:
+  `opt/bounds_test.go`'s `TestBoundsHold` compiles FORTRAN's corpus to
+  hold `Bound` to MACRO, so it is FORTRAN's (macgen's `code_test.go` holds
+  the operand forms alone). `internal/pli/macro.go` gave way to
+  `macgen.Writer`; PL/I's MACRO files are unchanged but for a comment too
+  long for a line, now split at a blank as FORTRAN's are. Every FORTRAN
+  golden file is unchanged, and `go test ./...` passes (FORTRAN's corpus,
+  modules, DUNGEON's and fcalc's builds, FTNRTL's and fcalc's committed
+  images among it).
