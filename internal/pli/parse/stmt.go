@@ -2,27 +2,17 @@ package parse
 
 import (
 	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/lex"
 )
-
-// pendingKeywords are the statements of Table 7-2 the compiler recognizes
-// and doesn't compile yet, each parsed only as far as its semicolon. Those
-// that open groups or hold another statement (BEGIN, SELECT, WHEN,
-// OTHERWISE, ON, PROCEDURE) are parsed further, by functions of their own.
-var pendingKeywords = map[string]bool{
-	"ALLOCATE": true, "CALL": true, "CLOSE": true, "DELETE": true, "ENTRY": true,
-	"FORMAT": true, "FREE": true, "GET": true, "GOTO": true, "LEAVE": true,
-	"OPEN": true, "READ": true, "REVERT": true, "REWRITE": true, "SIGNAL": true,
-	"WRITE": true,
-}
 
 // groupKeywords are the statements that open a group ending at an END: a
 // statement beginning with one that fails to parse still has its group
 // parsed, so that its END isn't taken for an enclosing group's.
 var groupKeywords = map[string]bool{"DO": true, "BEGIN": true, "SELECT": true}
 
-// statement parses a statement after its prefixes and label (base), up to
-// and including its semicolon (and for a group, its END). A statement
+// statement parses a statement after its label (base), up to and
+// including its semicolon (and for a group or block, its END). A statement
 // that doesn't parse is reported and becomes an ast.Bad, the parse going on
 // after its semicolon.
 func (p *parser) statement(base ast.StmtBase) ast.Stmt {
@@ -52,7 +42,7 @@ func (p *parser) statement(base ast.StmtBase) ast.Stmt {
 
 // unlabeled parses a statement by its shape (A.1): a semicolon alone is the
 // null statement; a reference followed by = or a comma is an assignment;
-// otherwise the first identifier names the statement.
+// otherwise the first identifier names the statement (Table 7-2).
 func (p *parser) unlabeled(base ast.StmtBase) ast.Stmt {
 	t := p.peek()
 
@@ -77,7 +67,25 @@ func (p *parser) unlabeled(base ast.StmtBase) ast.Stmt {
 	case "DO":
 		return p.do(base)
 	case "PUT":
-		return p.put(base)
+		p.next()
+
+		return &ast.Put{StmtBase: base, Options: p.ioOptions("PUT")}
+	case "GET":
+		p.next()
+
+		return &ast.Get{StmtBase: base, Options: p.ioOptions("GET")}
+	case "OPEN":
+		p.next()
+
+		return &ast.Open{StmtBase: base, Options: p.ioOptions("OPEN")}
+	case "CLOSE":
+		p.next()
+
+		return &ast.Close{StmtBase: base, Options: p.ioOptions("CLOSE")}
+	case "READ", "WRITE", "REWRITE", "DELETE":
+		p.next()
+
+		return &ast.RecordIO{StmtBase: base, Keyword: t.Value, KeywordPos: t.Pos, Options: p.ioOptions(t.Value)}
 	case "RETURN":
 		return p.returnStatement(base)
 	case "STOP":
@@ -88,105 +96,250 @@ func (p *parser) unlabeled(base ast.StmtBase) ast.Stmt {
 	case "ELSE":
 		p.report("STRAYELSE", t.Pos)
 		panic(bailout{})
-	case "BEGIN", "SELECT":
-		return p.pendingGroup(base)
-	case "ON":
-		return p.on(base)
+	case "PROCEDURE", "PROC":
+		b := p.procedure(base)
+		b.Body, b.End = p.group("PROCEDURE", b.Pos, b.Label)
+
+		return &ast.BlockStmt{StmtBase: base, Block: b}
+	case "BEGIN":
+		return p.begin(base)
+	case "SELECT":
+		return p.selectGroup(base)
 	case "WHEN", "OTHERWISE", "OTHER":
-		return p.when(base)
+		p.report("STRAYWHEN", t.Pos, t.Value)
+		panic(bailout{})
+	case "ENTRY":
+		return p.entry(base)
+	case "CALL":
+		p.next()
+		s := &ast.Call{StmtBase: base, Target: p.reference()}
+		p.expect(lex.Semi, "a semicolon after the CALL statement's entry")
+
+		return s
+	case "GOTO":
+		return p.gotoStatement(base)
 	case "GO":
 		if p.ahead(1).Is("TO") {
-			pending := p.pending(base)
-			pending.Keyword = "GOTO"
+			p.next()
 
-			return pending
+			return p.gotoStatement(base)
 		}
-	}
+	case "LEAVE":
+		p.next()
 
-	if pendingKeywords[t.Value] {
-		return p.pending(base)
+		s := &ast.Leave{StmtBase: base}
+		if p.at(lex.Ident) {
+			s.Target = p.reference()
+		}
+
+		p.expect(lex.Semi, "a semicolon after LEAVE")
+
+		return s
+	case "ALLOCATE", "ALLOC":
+		p.next()
+
+		s := &ast.Allocate{StmtBase: base, Target: p.reference()}
+		if p.acceptWord("SET") {
+			s.Set = p.parenthesized("SET")
+		}
+
+		p.expect(lex.Semi, "SET or a semicolon after the ALLOCATE statement's variable")
+
+		return s
+	case "FREE":
+		p.next()
+
+		s := &ast.Free{StmtBase: base, Target: p.reference()}
+		p.expect(lex.Semi, "a semicolon after the FREE statement's variable")
+
+		return s
+	case "ON":
+		return p.on(base)
+	case "REVERT":
+		p.next()
+
+		s := &ast.Revert{StmtBase: base, Condition: p.condition()}
+		p.expect(lex.Semi, "a semicolon after the REVERT statement's condition")
+
+		return s
+	case "SIGNAL":
+		p.next()
+
+		s := &ast.Signal{StmtBase: base, Condition: p.condition()}
+		p.expect(lex.Semi, "a semicolon after the SIGNAL statement's condition")
+
+		return s
+	case "FORMAT":
+		p.next()
+		p.expect(lex.LParen, "a parenthesized format list after FORMAT")
+
+		s := &ast.Format{StmtBase: base, Items: p.formatList()}
+		p.expect(lex.Semi, "a semicolon after the FORMAT statement's list")
+
+		return s
 	}
 
 	p.report("UNKNOWNSTMT", t.Pos, t.Value)
 	panic(bailout{})
 }
 
-// pending parses a statement the compiler doesn't compile yet, as far as
-// its semicolon.
-func (p *parser) pending(base ast.StmtBase) *ast.Pending {
-	t := p.peek()
-	p.skipStatement()
+// gotoStatement parses the rest of GOTO label-reference; or GO TO ...;
+// (14.6), the GOTO or GO being the next token.
+func (p *parser) gotoStatement(base ast.StmtBase) *ast.Goto {
+	p.next()
 
-	return &ast.Pending{StmtBase: base, Keyword: t.Value, KeywordPos: t.Pos}
+	s := &ast.Goto{StmtBase: base, Target: p.reference()}
+	p.expect(lex.Semi, "a semicolon after the GOTO statement's label")
+
+	return s
 }
 
-// pendingGroup parses a BEGIN or SELECT statement and its group: the
-// statement as far as its semicolon, then the statements to its END.
-func (p *parser) pendingGroup(base ast.StmtBase) *ast.Pending {
-	pending := p.pending(base)
-	pending.Body, pending.End = p.group(pending.Keyword, base.Pos, base.Label)
+// begin parses BEGIN; and the begin block's statements up to its END
+// (14.2), returning the block where it stands.
+func (p *parser) begin(base ast.StmtBase) *ast.BlockStmt {
+	p.next()
+	p.expect(lex.Semi, "a semicolon after BEGIN")
 
-	return pending
+	b := &ast.Block{Kind: ast.Begin, Pos: base.Pos, Label: base.Label, LabelPos: base.LabelPos}
+	b.Body, b.End = p.group("BEGIN", base.Pos, base.Label)
+
+	return &ast.BlockStmt{StmtBase: base, Block: b}
 }
 
-// on parses an ON statement (15.2): ON condition [SNAP] on-unit, the
-// on-unit a statement or a begin block, or SYSTEM.
-func (p *parser) on(base ast.StmtBase) *ast.Pending {
-	t := p.next()
-	pending := &ast.Pending{StmtBase: base, Keyword: "ON", KeywordPos: t.Pos}
+// selectGroup parses a SELECT statement and its group (14.5): SELECT;, then
+// WHEN (tests) action clauses, then perhaps OTHERWISE action, then END.
+// SELECT (expression); is another PL/I's form: it is reported and its
+// expression dropped. A statement in the group that is no WHEN or
+// OTHERWISE clause, or a clause out of order, is reported.
+func (p *parser) selectGroup(base ast.StmtBase) *ast.Select {
+	p.next()
+
+	s := &ast.Select{StmtBase: base}
+
+	if p.at(lex.LParen) {
+		p.report("LEFTOUT", p.peek().Pos, "SELECT with an expression")
+		p.parenthesized("SELECT")
+	}
+
+	p.expect(lex.Semi, "a semicolon after SELECT")
 
 	for {
-		p.expect(lex.Ident, "a condition name")
+		if p.at(lex.EOF) {
+			p.report("NOEND", base.Pos, "SELECT")
 
-		if p.accept(lex.LParen) {
-			p.rawUntilClose()
+			return s
 		}
 
-		if !p.accept(lex.Comma) {
-			break
+		clause := p.labels()
+
+		switch {
+		case p.atWord("END") && !p.assignmentAhead():
+			s.End = p.end(clause)
+			p.checkEnd(s.End, "SELECT", base.Label)
+
+			return s
+
+		case (p.atWord("WHEN") || p.atWord("OTHERWISE") || p.atWord("OTHER")) && !p.assignmentAhead():
+			if clause.Label != "" {
+				p.report("WHENLABEL", clause.LabelPos)
+			}
+
+			p.whenClause(s)
+
+		default:
+			p.report("SELECTITEM", p.peek().Pos)
+			p.statement(clause)
 		}
 	}
-
-	p.acceptWord("SNAP")
-
-	if p.atWord("SYSTEM") && p.ahead(1).Kind == lex.Semi {
-		p.next()
-		p.next()
-
-		return pending
-	}
-
-	pending.Body = []ast.Stmt{p.action("ON")}
-
-	return pending
 }
 
-// when parses a SELECT group's WHEN (expressions) action or OTHERWISE
-// action (14.5).
-func (p *parser) when(base ast.StmtBase) *ast.Pending {
+// whenClause parses one WHEN or OTHERWISE clause of a SELECT group into s.
+func (p *parser) whenClause(s *ast.Select) {
+	saved := p.start
+	p.start = p.i
+
+	defer func() { p.start = saved }()
+
 	t := p.next()
-	pending := &ast.Pending{StmtBase: base, Keyword: t.Value, KeywordPos: t.Pos}
+	w := &ast.When{Pos: t.Pos}
 
 	if t.Value == "OTHER" {
-		pending.Keyword = "OTHERWISE"
+		p.report("LEFTOUT", t.Pos, "OTHER for OTHERWISE")
+	}
+
+	if s.Otherwise != nil {
+		p.report("SELECTORDER", t.Pos, t.Value)
 	}
 
 	if t.Value == "WHEN" {
-		p.accept(lex.Ident) // ANY or ALL, in some PL/Is
-		p.expect(lex.LParen, "a parenthesized list of expressions after WHEN")
-		p.rawUntilClose()
+		if p.recovering(func() {
+			p.expect(lex.LParen, "a parenthesized list of tests after WHEN")
+			w.Tests = p.arguments()
+		}) {
+			return
+		}
+
+		w.Action = p.action("a WHEN clause")
+
+		if s.Otherwise == nil {
+			s.Whens = append(s.Whens, w)
+		}
+
+		return
 	}
 
-	pending.Body = []ast.Stmt{p.action(pending.Keyword)}
+	w.Action = p.action("an OTHERWISE clause")
 
-	return pending
+	if s.Otherwise == nil {
+		s.Otherwise = w
+	}
 }
 
-// action parses an IF's THEN or ELSE action, or an ON unit (of names the
-// statement for messages): "any unlabeled statement except a DECLARE,
-// FORMAT, PROCEDURE, END, or ENTRY statement", or an unlabeled group
-// (14.4). A label is reported and kept; a statement that can't be an action
-// is reported and passed over.
+// on parses an ON statement (15.1): ON condition on-unit, the on-unit a
+// statement or a begin block. ON's SNAP option and SYSTEM in place of an
+// on-unit are another PL/I's: each is reported and passed over.
+func (p *parser) on(base ast.StmtBase) *ast.On {
+	p.next()
+
+	s := &ast.On{StmtBase: base, Condition: p.condition()}
+
+	if p.atWord("SNAP") {
+		p.report("LEFTOUT", p.peek().Pos, "the SNAP option")
+		p.next()
+	}
+
+	if p.atWord("SYSTEM") && p.ahead(1).Kind == lex.Semi {
+		p.report("LEFTOUT", p.peek().Pos, "SYSTEM as an on-unit")
+		p.next()
+		p.next()
+
+		return s
+	}
+
+	s.Unit = p.action("an ON statement")
+
+	return s
+}
+
+// condition parses a condition name as ON, REVERT, and SIGNAL take it,
+// with its parenthesized file or value: ENDFILE(F), VAXCONDITION(SS$_X).
+func (p *parser) condition() *ast.Condition {
+	t := p.expect(lex.Ident, "a condition name")
+	c := &ast.Condition{Name: t.Value, Pos: t.Pos}
+
+	if p.at(lex.LParen) {
+		c.Arg = p.parenthesized(t.Value)
+	}
+
+	return c
+}
+
+// action parses an IF's THEN or ELSE action, an ON unit, or a SELECT
+// group's WHEN or OTHERWISE action (of names it for messages): "any
+// unlabeled statement except a DECLARE, FORMAT, PROCEDURE, END, or ENTRY
+// statement", or an unlabeled group or begin block (14.4). A label is
+// reported and kept; a statement that can't be an action is reported and
+// passed over. An ON unit's narrower rule (15.1) is sema's.
 func (p *parser) action(of string) ast.Stmt {
 	base := p.labels()
 	if base.Label != "" {
@@ -195,7 +348,7 @@ func (p *parser) action(of string) ast.Stmt {
 
 	if t := p.peek(); t.Kind == lex.Ident && !p.assignmentAhead() &&
 		t.IsAny("END", "PROCEDURE", "PROC", "DECLARE", "DCL", "FORMAT", "ENTRY") {
-		p.report("BADACTION", t.Pos, t.Value, of)
+		p.report("BADACTION", t.Pos, diag.Article(t.Value), of)
 		p.skipStatement()
 
 		return &ast.Bad{StmtBase: base}
@@ -351,110 +504,6 @@ func (p *parser) parenthesized(word string) ast.Expr {
 	return e
 }
 
-// put parses a PUT statement's options, in any order (17.1.2): SKIP[(n)],
-// PAGE, LINE(n), FILE(f), STRING(s), OPTIONS(...), and a data list,
-// LIST(items), DATA[(items)], or EDIT(items)(format)....
-func (p *parser) put(base ast.StmtBase) *ast.Put {
-	p.next()
-
-	s := &ast.Put{StmtBase: base}
-
-	for !p.accept(lex.Semi) {
-		if !p.at(lex.Ident) {
-			p.fail("a PUT option or a semicolon")
-		}
-
-		t := p.next()
-		o := &ast.PutOption{Name: t.Value, Pos: t.Pos}
-
-		switch t.Value {
-		case "SKIP", "LINE":
-			if p.at(lex.LParen) {
-				o.Arg = p.parenthesized(t.Value)
-			}
-		case "PAGE":
-		case "FILE", "STRING":
-			o.Arg = p.parenthesized(t.Value)
-		case "LIST", "DATA":
-			if t.Value == "LIST" || p.at(lex.LParen) {
-				o.Items = p.dataList(t.Value)
-			}
-		case "EDIT":
-			o.Items = p.dataList("EDIT")
-
-			for p.accept(lex.LParen) {
-				if o.Raw != "" {
-					o.Raw += " "
-				}
-
-				o.Raw += "(" + p.rawUntilClose() + ")"
-			}
-		case "OPTIONS":
-			p.expect(lex.LParen, "a parenthesized list after OPTIONS")
-			o.Raw = p.rawUntilClose()
-		default:
-			p.report("EXPECTED", t.Pos, "a PUT option (SKIP, PAGE, LINE, FILE, STRING, LIST, EDIT, DATA, or OPTIONS)", t.Value)
-			panic(bailout{})
-		}
-
-		s.Options = append(s.Options, o)
-	}
-
-	return s
-}
-
-// dataList parses a PUT's data list in parentheses: items separated by
-// commas, each an expression or a repetitive item, (items DO spec), which
-// is kept only as text (Phase 128).
-func (p *parser) dataList(of string) []ast.Expr {
-	p.expect(lex.LParen, "a parenthesized list after "+of)
-
-	items := []ast.Expr{}
-
-	for {
-		if p.at(lex.LParen) && p.repetitiveAhead() {
-			t := p.next()
-			items = append(items, &ast.DataDo{Pos: t.Pos, Raw: p.rawUntilClose()})
-		} else {
-			items = append(items, p.expression())
-		}
-
-		if !p.accept(lex.Comma) {
-			break
-		}
-	}
-
-	p.expect(lex.RParen, "a comma or a closing parenthesis in the list")
-
-	return items
-}
-
-// repetitiveAhead reports whether the parenthesis at the next token holds
-// a repetitive data list item: the identifier DO at its own level.
-func (p *parser) repetitiveAhead() bool {
-	depth := 0
-
-	for n := 0; ; n++ {
-		t := p.ahead(n)
-
-		switch t.Kind {
-		case lex.LParen:
-			depth++
-		case lex.RParen:
-			depth--
-			if depth == 0 {
-				return false
-			}
-		case lex.Semi, lex.EOF:
-			return false
-		case lex.Ident:
-			if depth == 1 && t.Is("DO") {
-				return true
-			}
-		}
-	}
-}
-
 // returnStatement parses RETURN; or RETURN (expression); (13.1.6).
 func (p *parser) returnStatement(base ast.StmtBase) *ast.Return {
 	p.next()
@@ -469,15 +518,12 @@ func (p *parser) returnStatement(base ast.StmtBase) *ast.Return {
 	return s
 }
 
-// procedure parses a PROCEDURE statement (13.1.1): the label is the
+// procedure parses a PROCEDURE statement (13.1.2): the label is the
 // procedure's name, then the parameters, OPTIONS, RETURNS, and the other
-// options. It returns the Block, whose body the caller parses; if the
+// words. It returns the Block, whose body the caller parses; if the
 // statement doesn't parse, the Block has what was read before the error.
 func (p *parser) procedure(base ast.StmtBase) *ast.Block {
-	b := &ast.Block{
-		Kind: ast.Procedure, Pos: base.Pos,
-		Label: base.Label, LabelPos: base.LabelPos, Prefixes: base.Prefixes,
-	}
+	b := &ast.Block{Kind: ast.Procedure, Pos: base.Pos, Label: base.Label, LabelPos: base.LabelPos}
 
 	keyword := p.next()
 	if b.Label == "" {
@@ -490,20 +536,7 @@ func (p *parser) procedure(base ast.StmtBase) *ast.Block {
 	defer func() { p.start = saved }()
 
 	p.recovering(func() {
-		if p.accept(lex.LParen) {
-			b.Params = []*ast.Name{}
-
-			for !p.accept(lex.RParen) {
-				t := p.expect(lex.Ident, "a parameter's name")
-				b.Params = append(b.Params, &ast.Name{Pos: t.Pos, Name: t.Value})
-
-				if !p.accept(lex.Comma) {
-					p.expect(lex.RParen, "a comma or a closing parenthesis")
-
-					break
-				}
-			}
-		}
+		b.Params = p.parameters()
 
 		for !p.accept(lex.Semi) {
 			if !p.at(lex.Ident) {
@@ -516,10 +549,7 @@ func (p *parser) procedure(base ast.StmtBase) *ast.Block {
 				p.expect(lex.LParen, "a parenthesized list after OPTIONS")
 				b.Options = p.optionList()
 			case "RETURNS":
-				p.next()
-				p.expect(lex.LParen, "a parenthesized list of attributes after RETURNS")
-				b.Returns = p.attributes()
-				p.expect(lex.RParen, "a closing parenthesis")
+				b.Returns = p.returns()
 			default:
 				b.Others = append(b.Others, p.attribute())
 			}
@@ -529,25 +559,59 @@ func (p *parser) procedure(base ast.StmtBase) *ast.Block {
 	return b
 }
 
-// optionList parses OPTIONS's keywords, after its parenthesis, up to and
-// including the closing one: MAIN, and others with parenthesized
-// arguments kept as text.
-func (p *parser) optionList() []*ast.Attr {
-	options := []*ast.Attr{}
+// entry parses an ENTRY statement (13.1.3): label: ENTRY [(parameters)]
+// [RETURNS(descriptor)];.
+func (p *parser) entry(base ast.StmtBase) *ast.Entry {
+	t := p.next()
+	s := &ast.Entry{StmtBase: base, KeywordPos: t.Pos}
+	s.Params = p.parameters()
 
-	for !p.accept(lex.RParen) {
-		t := p.expect(lex.Ident, "an option")
-		a := &ast.Attr{Name: t.Value, Pos: t.Pos}
-
-		if p.accept(lex.LParen) {
-			a.Parens = true
-			a.Raw = p.rawUntilClose()
+	for !p.accept(lex.Semi) {
+		if !p.at(lex.Ident) {
+			p.fail("RETURNS or a semicolon")
 		}
 
-		options = append(options, a)
-
-		p.accept(lex.Comma)
+		if p.atWord("RETURNS") {
+			s.Returns = p.returns()
+		} else {
+			s.Others = append(s.Others, p.attribute())
+		}
 	}
 
-	return options
+	return s
+}
+
+// parameters parses a PROCEDURE's or ENTRY's parenthesized parameter
+// names, if there are any: nil without parentheses, empty for ().
+func (p *parser) parameters() []*ast.Name {
+	if !p.accept(lex.LParen) {
+		return nil
+	}
+
+	params := []*ast.Name{}
+
+	for !p.accept(lex.RParen) {
+		t := p.expect(lex.Ident, "a parameter's name")
+		params = append(params, &ast.Name{Pos: t.Pos, Name: t.Value})
+
+		if !p.accept(lex.Comma) {
+			p.expect(lex.RParen, "a comma or a closing parenthesis")
+
+			break
+		}
+	}
+
+	return params
+}
+
+// returns parses RETURNS (descriptor) after a PROCEDURE or ENTRY statement's
+// parameters, returning the descriptor's attributes (13.1.7).
+func (p *parser) returns() []*ast.Attr {
+	p.next()
+	p.expect(lex.LParen, "a parenthesized list of attributes after RETURNS")
+
+	attrs := p.attributes()
+	p.expect(lex.RParen, "a closing parenthesis")
+
+	return attrs
 }

@@ -54,20 +54,25 @@ func (d *dumper) line(pos source.Pos, depth int, text string) {
 func (d *dumper) block(b *Block, depth int) {
 	var text strings.Builder
 
-	text.WriteString(prefixes(b.Prefixes))
+	if b.Kind == Begin {
+		if b.Label != "" {
+			text.WriteString(b.Label + ": ")
+		}
+
+		d.line(b.Pos, depth, text.String()+"BEGIN")
+		d.body(b.Body, b.End, depth)
+
+		return
+	}
+
 	text.WriteString("PROCEDURE " + b.Label)
 
 	if b.Params != nil {
-		names := make([]string, len(b.Params))
-		for i, p := range b.Params {
-			names[i] = p.Name
-		}
-
-		text.WriteString(" (" + strings.Join(names, ", ") + ")")
+		text.WriteString(" (" + names(b.Params) + ")")
 	}
 
 	if b.Options != nil {
-		text.WriteString(" OPTIONS(" + attrs(b.Options) + ")")
+		text.WriteString(" OPTIONS(" + options(b.Options, ", ") + ")")
 	}
 
 	if b.Returns != nil {
@@ -109,10 +114,15 @@ func (d *dumper) body(stmts []Stmt, end *End, depth int) {
 // stmt writes a statement and anything it holds.
 func (d *dumper) stmt(s Stmt, depth int) {
 	b := s.Base()
-	lead := prefixes(b.Prefixes)
+	lead := ""
 
 	if b.Label != "" {
-		lead += b.Label + ": "
+		lead = b.Label
+		if b.LabelSubscript != nil {
+			lead += "(" + Expression(b.LabelSubscript) + ")"
+		}
+
+		lead += ": "
 	}
 
 	switch s := s.(type) {
@@ -144,14 +154,96 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(b.Pos, depth, lead+doHeader(s))
 		d.body(s.Body, s.End, depth)
 
-	case *Put:
-		text := "PUT"
+	case *BlockStmt:
+		d.block(s.Block, depth)
 
-		for _, o := range s.Options {
-			text += " " + putOption(o)
+	case *Put:
+		d.line(b.Pos, depth, lead+"PUT "+options(s.Options, " "))
+
+	case *Get:
+		d.line(b.Pos, depth, lead+"GET "+options(s.Options, " "))
+
+	case *Open:
+		d.line(b.Pos, depth, lead+"OPEN "+options(s.Options, " "))
+
+	case *Close:
+		d.line(b.Pos, depth, lead+"CLOSE "+options(s.Options, " "))
+
+	case *RecordIO:
+		d.line(b.Pos, depth, lead+s.Keyword+" "+options(s.Options, " "))
+
+	case *Select:
+		d.line(b.Pos, depth, lead+"SELECT")
+
+		for _, w := range s.Whens {
+			d.line(w.Pos, depth+1, "WHEN ("+expressions(w.Tests)+")")
+			d.stmt(w.Action, depth+2)
+		}
+
+		if s.Otherwise != nil {
+			d.line(s.Otherwise.Pos, depth+1, "OTHERWISE")
+			d.stmt(s.Otherwise.Action, depth+2)
+		}
+
+		d.body(nil, s.End, depth)
+
+	case *Entry:
+		text := "ENTRY"
+
+		if s.Params != nil {
+			text += " (" + names(s.Params) + ")"
+		}
+
+		if s.Returns != nil {
+			text += " RETURNS(" + attrs(s.Returns) + ")"
+		}
+
+		if s.Others != nil {
+			text += " " + attrs(s.Others)
 		}
 
 		d.line(b.Pos, depth, lead+text)
+
+	case *Call:
+		d.line(b.Pos, depth, lead+"CALL "+Expression(s.Target))
+
+	case *Goto:
+		d.line(b.Pos, depth, lead+"GOTO "+Expression(s.Target))
+
+	case *Leave:
+		text := "LEAVE"
+		if s.Target != nil {
+			text += " " + Expression(s.Target)
+		}
+
+		d.line(b.Pos, depth, lead+text)
+
+	case *Allocate:
+		text := "ALLOCATE " + Expression(s.Target)
+		if s.Set != nil {
+			text += " SET(" + Expression(s.Set) + ")"
+		}
+
+		d.line(b.Pos, depth, lead+text)
+
+	case *Free:
+		d.line(b.Pos, depth, lead+"FREE "+Expression(s.Target))
+
+	case *On:
+		d.line(b.Pos, depth, lead+"ON "+condition(s.Condition))
+
+		if s.Unit != nil {
+			d.stmt(s.Unit, depth+1)
+		}
+
+	case *Revert:
+		d.line(b.Pos, depth, lead+"REVERT "+condition(s.Condition))
+
+	case *Signal:
+		d.line(b.Pos, depth, lead+"SIGNAL "+condition(s.Condition))
+
+	case *Format:
+		d.line(b.Pos, depth, lead+"FORMAT ("+formatList(s.Items)+")")
 
 	case *Return:
 		text := "RETURN"
@@ -167,13 +259,6 @@ func (d *dumper) stmt(s Stmt, depth int) {
 	case *Null:
 		d.line(b.Pos, depth, lead+"(null)")
 
-	case *Pending:
-		d.line(b.Pos, depth, lead+"PENDING "+s.Keyword)
-
-		if s.Body != nil || s.End != nil {
-			d.groupOf(s.Body, s.End, depth)
-		}
-
 	case *Bad:
 		d.line(b.Pos, depth, lead+"BAD")
 
@@ -183,8 +268,8 @@ func (d *dumper) stmt(s Stmt, depth int) {
 	}
 }
 
-// groupOf writes a pending or bad statement's group: its statements, and
-// its END if it has one (a WHEN's action has none).
+// groupOf writes a bad statement's group: its statements, and its END if
+// it has one.
 func (d *dumper) groupOf(stmts []Stmt, end *End, depth int) {
 	if end == nil {
 		for _, s := range stmts {
@@ -207,37 +292,41 @@ func doHeader(s *Do) string {
 
 	case DoControlled:
 		specs := make([]string, len(s.Specs))
-
 		for i, spec := range s.Specs {
-			t := Expression(spec.Start)
-
-			to := ""
-			if spec.To != nil {
-				to = " TO " + Expression(spec.To)
-			}
-
-			by := ""
-			if spec.By != nil {
-				by = " BY " + Expression(spec.By)
-			}
-
-			if spec.ByBeforeTo {
-				t += by + to
-			} else {
-				t += to + by
-			}
-
-			if spec.Repeat != nil {
-				t += " REPEAT " + Expression(spec.Repeat)
-			}
-
-			specs[i] = t + whileUntil(spec.While, spec.Until)
+			specs[i] = doSpec(spec)
 		}
 
 		text += " " + Expression(s.Var) + " = " + strings.Join(specs, ", ")
 	}
 
 	return text
+}
+
+// doSpec is a controlled DO's specification's text.
+func doSpec(spec *DoSpec) string {
+	t := Expression(spec.Start)
+
+	to := ""
+	if spec.To != nil {
+		to = " TO " + Expression(spec.To)
+	}
+
+	by := ""
+	if spec.By != nil {
+		by = " BY " + Expression(spec.By)
+	}
+
+	if spec.ByBeforeTo {
+		t += by + to
+	} else {
+		t += to + by
+	}
+
+	if spec.Repeat != nil {
+		t += " REPEAT " + Expression(spec.Repeat)
+	}
+
+	return t + whileUntil(spec.While, spec.Until)
 }
 
 // whileUntil is the WHILE and UNTIL clauses' text, each with a blank
@@ -266,23 +355,107 @@ func parenthesized(e Expr) string {
 	return "(" + Expression(e) + ")"
 }
 
-// putOption is a PUT option's text.
-func putOption(o *PutOption) string {
+// options is a list of I/O options' text, joined by sep.
+func options(list []*Option, sep string) string {
+	parts := make([]string, len(list))
+	for i, o := range list {
+		parts[i] = option(o)
+	}
+
+	return strings.Join(parts, sep)
+}
+
+// option is an I/O option's text: FILE(F), LIST(A, B), EDIT(A)(F(5)),
+// ENVIRONMENT(APPEND, FILE_SIZE(10)).
+func option(o *Option) string {
 	text := o.Name
 
-	if o.Arg != nil {
-		text += parenthesized(o.Arg)
-	}
-
-	if o.Items != nil {
+	switch {
+	case o.Items != nil:
 		text += "(" + expressions(o.Items) + ")"
-	}
 
-	if o.Raw != "" {
-		text += " [" + o.Raw + "]"
+		if o.Format != nil {
+			text += "(" + formatList(o.Format) + ")"
+		}
+
+	case o.Options != nil:
+		text += "(" + options(o.Options, ", ") + ")"
+
+	case o.Parens:
+		text += "(" + expressions(o.Args) + ")"
 	}
 
 	return text
+}
+
+// formatList is a format list's text.
+func formatList(items []*FormatItem) string {
+	parts := make([]string, len(items))
+
+	for i, item := range items {
+		text := ""
+		if item.Factor != nil {
+			text = "(" + Expression(item.Factor) + ") "
+		}
+
+		switch {
+		case item.Group != nil:
+			text += "(" + formatList(item.Group) + ")"
+		case item.Picture != nil:
+			text += item.Name + item.Picture.Token.Text
+		default:
+			text += item.Name
+
+			if item.Parens {
+				text += "(" + expressions(item.Args) + ")"
+			}
+		}
+
+		parts[i] = text
+	}
+
+	return strings.Join(parts, ", ")
+}
+
+// condition is a condition name's text, as ENDFILE(F).
+func condition(c *Condition) string {
+	if c == nil {
+		return "?"
+	}
+
+	if c.Arg != nil {
+		return c.Name + "(" + Expression(c.Arg) + ")"
+	}
+
+	return c.Name
+}
+
+// names is a list of names, comma separated.
+func names(list []*Name) string {
+	parts := make([]string, len(list))
+	for i, n := range list {
+		parts[i] = n.Name
+	}
+
+	return strings.Join(parts, ", ")
+}
+
+// bounds is an array's bounds' text, in parentheses.
+func bounds(dims []*Bound) string {
+	parts := make([]string, len(dims))
+
+	for i, b := range dims {
+		switch {
+		case b.Star:
+			parts[i] = "*"
+		case b.Lower != nil:
+			parts[i] = Expression(b.Lower) + ":" + Expression(b.Upper)
+		default:
+			parts[i] = Expression(b.Upper)
+		}
+	}
+
+	return "(" + strings.Join(parts, ", ") + ")"
 }
 
 // declItem is a declaration's text: its level, its name or factored list,
@@ -306,20 +479,7 @@ func declItem(item *DeclItem) string {
 	}
 
 	if item.Dims != nil {
-		bounds := make([]string, len(item.Dims))
-
-		for i, b := range item.Dims {
-			switch {
-			case b.Star:
-				bounds[i] = "*"
-			case b.Lower != nil:
-				bounds[i] = Expression(b.Lower) + ":" + Expression(b.Upper)
-			default:
-				bounds[i] = Expression(b.Upper)
-			}
-		}
-
-		text += "(" + strings.Join(bounds, ", ") + ")"
+		text += bounds(item.Dims)
 	}
 
 	if len(item.Attrs) > 0 {
@@ -353,8 +513,16 @@ func attr(a *Attr) string {
 
 		text += "(" + strings.Join(items, ", ") + ")"
 
-	case a.Raw != "":
-		text += "[" + a.Raw + "]"
+	case a.Descriptors != nil:
+		parts := make([]string, len(a.Descriptors))
+		for i, d := range a.Descriptors {
+			parts[i] = descriptor(d)
+		}
+
+		text += "(" + strings.Join(parts, ", ") + ")"
+
+	case a.Options != nil:
+		text += "(" + options(a.Options, ", ") + ")"
 
 	case a.Parens:
 		text += "(" + expressions(a.Args) + ")"
@@ -387,18 +555,23 @@ func initItem(item *InitItem) string {
 	return b.String()
 }
 
-// prefixes is a statement's condition prefixes' text, as (SIZE): .
-func prefixes(list []*Name) string {
-	if len(list) == 0 {
-		return ""
+// descriptor is a parameter or returns descriptor's text.
+func descriptor(d *Descriptor) string {
+	var parts []string
+
+	if d.Level > 0 {
+		parts = append(parts, fmt.Sprint(d.Level))
 	}
 
-	names := make([]string, len(list))
-	for i, n := range list {
-		names[i] = n.Name
+	if d.Dims != nil {
+		parts = append(parts, bounds(d.Dims))
 	}
 
-	return "(" + strings.Join(names, ", ") + "): "
+	if len(d.Attrs) > 0 {
+		parts = append(parts, attrs(d.Attrs))
+	}
+
+	return strings.Join(parts, " ")
 }
 
 // expressions is a list of expressions' text, comma separated.
@@ -437,8 +610,17 @@ func Expression(e Expr) string {
 		return Expression(e.Pointer) + "->" + Expression(e.Target)
 	case *Star:
 		return "*"
+	case *Refer:
+		return Expression(e.Value) + " REFER(" + Expression(e.Object) + ")"
 	case *DataDo:
-		return "[" + e.Raw + "]"
+		text := "(" + expressions(e.Items) + " DO " + Expression(e.Var) + " = "
+
+		specs := make([]string, len(e.Specs))
+		for i, spec := range e.Specs {
+			specs[i] = doSpec(spec)
+		}
+
+		return text + strings.Join(specs, ", ") + ")"
 	case *BadExpr:
 		return "<bad " + e.Token.Text + ">"
 	}

@@ -19,15 +19,16 @@
 // decide what a statement is by its first word alone: IF = 1; assigns to a
 // variable named IF. It decides by shape (item and unlabeled):
 //
-//  1. Condition prefixes, (SIZE):, and a label, LOOP:, come first: an
-//     identifier followed by a colon. A statement has at most one label
-//     (7.2.1), so a second is reported.
+//  1. A label, LOOP: or PART(2):, comes first: an identifier followed by a
+//     colon. A statement has at most one label (7.2.1), so a second is
+//     reported. A condition prefix, (SIZE):, is another PL/I's: it is
+//     reported as no part of VAX-11 PL/I and passed over.
 //  2. If the statement starts with a reference (a name, perhaps with
 //     arguments, periods, and pointers) followed by = or a comma at
 //     parenthesis level 0, it is an assignment (assignmentAhead).
 //  3. Otherwise the first identifier names the statement: DECLARE, IF, DO,
-//     and so on. A keyword PL/I has and the compiler doesn't compile yet is
-//     an ast.Pending; any other word begins no statement.
+//     and so on, each statement of Table 7-2 parsed by a function of its
+//     own; any other word begins no statement.
 //
 // The statement IF IF = THEN THEN THEN = ELSE; ELSE ELSE = IF; shows the
 // rule at work:
@@ -58,9 +59,9 @@
 //
 // # Groups and their ENDs
 //
-// A DO statement, a procedure, and the statements the parser keeps as
-// pending groups (BEGIN, SELECT, an internal procedure) own the statements
-// up to their END (group). VAX-11 PL/I has no multiple closure (14.3): an
+// A DO statement, a procedure, a begin block, and a SELECT group own the
+// statements up to their END (group; a SELECT group's are its WHEN and
+// OTHERWISE clauses). VAX-11 PL/I has no multiple closure (14.3): an
 // END's name, if it has one, must be the label of the group it ends, so a
 // mismatch is reported rather than closing several groups. A group still
 // open at the end of the program is reported at its start.
@@ -73,4 +74,12 @@
 // its group is still parsed, so that its END isn't taken for another's.
 // A statement holding a token the lexer couldn't read gets no message of
 // the parser's: the lexer has said what is wrong.
+//
+// # Forms of other PL/Is
+//
+// Some forms other PL/Is have and VAX-11 PL/I's manuals don't (SELECT
+// (e), PUT and GET DATA, ON's SNAP and SYSTEM, OTHER, the DIMENSION and
+// PRECISION keywords, condition prefixes) are read, so the statement's end
+// is found, and reported as LEFTOUT: no part of VAX-11 PL/I, rather than
+// not implemented yet (PHASE-121's review).
 package parse

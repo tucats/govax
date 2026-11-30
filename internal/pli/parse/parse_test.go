@@ -95,7 +95,7 @@ func TestGolden(t *testing.T) {
 func TestCleanSources(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"squares", "subset", "keywords", "pending"} {
+	for _, name := range []string{"squares", "subset", "keywords", "statements"} {
 		data, err := os.ReadFile(filepath.Join("testdata", name+".pli"))
 		if err != nil {
 			t.Fatal(err)

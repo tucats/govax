@@ -25,21 +25,23 @@
 // # The shapes
 //
 // A File is the external procedures of a compilation (Blocks), with
-// anything found outside them. A Block is a procedure: its label, its
-// options, and its statements in order. Phase 125 will add nested blocks
-// without reshaping it.
+// anything found outside them. A Block is a procedure or a begin block:
+// its label, its options, and its statements in order. A block inside
+// another stands among its parent's statements as a BlockStmt, where it was
+// written: a begin block runs there, an internal procedure is passed over.
 //
-// Statements share a StmtBase: the position of their first token, their
-// label (PL/I allows at most one, 7.2.1), and any condition prefixes. The
-// subset's statements have nodes of their own (Assign, Declare, If, Do, Put,
-// Return, Stop, Null); every other statement PL/I has is a Pending node
-// naming its keyword, which sema reports as not implemented yet. A Pending
-// statement that opens a group (BEGIN, SELECT, an internal PROCEDURE, an ON
-// unit ending in BEGIN) holds the statements up to its END, so its END
-// can't be taken for another's.
+// Statements share a StmtBase: the position of their first token and
+// their label (PL/I allows at most one, 7.2.1), which may carry a constant
+// subscript (PART(2):, a label array's element). Every statement of the
+// 1983 manual's Table 7-2 has a node of its own (PHASE-121's A.2). The I/O
+// statements (Get, Put, Open, Close, and RecordIO for READ, WRITE,
+// REWRITE, and DELETE) all hold Options, a keyword with what follows it, as
+// written; which options a statement takes is sema's to judge. A format
+// list is FormatItems, a parameter or returns descriptor a Descriptor.
 //
 // Expressions are Name, Number, String, BitString, Prefix, Infix, Apply
-// (X(...)), Qualified (S.F), Locate (P->X), Star (an * argument), and Bad
+// (X(...)), Qualified (S.F), Locate (P->X), Star (an * argument), Refer (an
+// extent's REFER), DataDo (a repetitive data list item), and Bad
 // (text the lexer already reported). Parentheses leave no node: the tree's
 // shape is the grouping. Dump prints a tree in a form for golden tests.
 package ast

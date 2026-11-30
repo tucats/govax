@@ -1,0 +1,25 @@
+1:1    PROCEDURE P OPTIONS(MAIN)
+2:29     A = 1
+3:5      DECLARE
+3:13       X FIXED
+3:36       Y FIXED
+4:5      SELECT
+5:9        WHEN (1)
+5:18         A = 2
+6:9        OTHERWISE
+6:15         A = 3
+7:5      END
+8:5      ON ERROR
+9:5      PUT
+10:5     GET
+11:1   END P
+--- messages
+2:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
+3:15 LEFTOUT the DIMENSION attribute isn't part of VAX-11 PL/I
+3:44 LEFTOUT the PRECISION attribute isn't part of VAX-11 PL/I
+4:12 LEFTOUT SELECT with an expression isn't part of VAX-11 PL/I
+6:9 LEFTOUT OTHER for OTHERWISE isn't part of VAX-11 PL/I
+8:14 LEFTOUT the SNAP option isn't part of VAX-11 PL/I
+8:19 LEFTOUT SYSTEM as an on-unit isn't part of VAX-11 PL/I
+9:9 LEFTOUT PUT DATA isn't part of VAX-11 PL/I
+10:9 LEFTOUT GET DATA isn't part of VAX-11 PL/I

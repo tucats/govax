@@ -1,8 +1,6 @@
 package parse
 
 import (
-	"strings"
-
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/lex"
@@ -17,17 +15,21 @@ func Parse(tokens []lex.Token, messages *diag.List) *ast.File {
 	file := &ast.File{}
 
 	for !p.at(lex.EOF) {
-		stmt, end, block := p.item()
+		stmt, end := p.item()
 
-		switch {
-		case block != nil:
-			block.Body, block.End = p.group("PROCEDURE", block.Pos, block.Label)
-			file.Procedures = append(file.Procedures, block)
-		case end != nil:
+		if end != nil {
 			p.report("STRAYEND", end.Pos)
-		default:
-			file.Outside = append(file.Outside, stmt)
+
+			continue
 		}
+
+		if b, ok := stmt.(*ast.BlockStmt); ok && b.Block.Kind == ast.Procedure {
+			file.Procedures = append(file.Procedures, b.Block)
+
+			continue
+		}
+
+		file.Outside = append(file.Outside, stmt)
 	}
 
 	return file
@@ -176,27 +178,15 @@ func (p *parser) group(what string, pos source.Pos, label string) ([]ast.Stmt, *
 			return body, nil
 		}
 
-		stmt, end, block := p.item()
+		stmt, end := p.item()
 
-		switch {
-		case end != nil:
+		if end != nil {
 			p.checkEnd(end, what, label)
 
 			return body, end
-		case block != nil:
-			// A procedure inside a procedure: an internal procedure,
-			// Phase 125's, kept as a pending statement with its body.
-			block.Body, block.End = p.group("PROCEDURE", block.Pos, block.Label)
-			body = append(body, &ast.Pending{
-				StmtBase:   ast.StmtBase{Pos: block.Pos, Label: block.Label, LabelPos: block.LabelPos, Prefixes: block.Prefixes},
-				Keyword:    "PROCEDURE",
-				KeywordPos: block.LabelPos,
-				Body:       block.Body,
-				End:        block.End,
-			})
-		default:
-			body = append(body, stmt)
 		}
+
+		body = append(body, stmt)
 	}
 }
 
@@ -211,51 +201,55 @@ func (p *parser) checkEnd(end *ast.End, what, label string) {
 	}
 }
 
-// item parses one statement with its prefixes and label. It returns the
-// statement; or, for an END, the END; or, for a PROCEDURE statement, the
-// Block it begins, whose body the caller parses.
-func (p *parser) item() (ast.Stmt, *ast.End, *ast.Block) {
+// item parses one statement with its label. It returns the statement, or
+// for an END the END. A PROCEDURE or BEGIN statement comes back as a
+// BlockStmt holding its whole block.
+func (p *parser) item() (ast.Stmt, *ast.End) {
 	base := p.labels()
 
 	if p.atWord("END") && !p.assignmentAhead() {
-		return nil, p.end(base), nil
+		return nil, p.end(base)
 	}
 
-	if p.atWord("PROCEDURE") || p.atWord("PROC") {
-		if !p.assignmentAhead() {
-			return nil, nil, p.procedure(base)
-		}
-	}
-
-	return p.statement(base), nil, nil
+	return p.statement(base), nil
 }
 
-// labels parses what may come before a statement's keyword: condition
-// prefixes, as (SUBSCRIPTRANGE):, and a label, as LOOP:. A second label is
+// labels parses what may come before a statement's keyword: a label, as
+// LOOP:, or a label array element, as PART(2): (14.6.1). A second label is
 // reported (7.2.1: "No statement can have more than one label") and
-// dropped.
+// dropped. A condition prefix, as (SIZE):, is full PL/I's, not VAX-11
+// PL/I's: it is reported and passed over.
 func (p *parser) labels() ast.StmtBase {
 	base := ast.StmtBase{Pos: p.peek().Pos}
 
 	if p.at(lex.LParen) && p.prefixAhead() {
-		p.next()
+		p.report("LEFTOUT", p.peek().Pos, "a condition prefix")
 
-		for {
-			t := p.next()
-			base.Prefixes = append(base.Prefixes, &ast.Name{Pos: t.Pos, Name: t.Value})
-
-			if !p.accept(lex.Comma) {
-				break
-			}
+		for !p.accept(lex.Colon) {
+			p.next()
 		}
 
-		p.next() // )
-		p.next() // :
+		base.Pos = p.peek().Pos
 	}
 
-	for p.at(lex.Ident) && p.ahead(1).Kind == lex.Colon {
+	for p.at(lex.Ident) {
+		subscript := p.ahead(1).Kind == lex.LParen && p.ahead(3).Kind == lex.RParen &&
+			p.ahead(4).Kind == lex.Colon
+		if p.ahead(1).Kind != lex.Colon && !subscript {
+			break
+		}
+
 		t := p.next()
-		p.next()
+
+		var sub ast.Expr
+
+		if subscript {
+			p.next()
+			sub = p.primary()
+			p.next() // )
+		}
+
+		p.next() // :
 
 		if base.Label != "" {
 			p.report("MULTILABEL", t.Pos, t.Value)
@@ -263,7 +257,7 @@ func (p *parser) labels() ast.StmtBase {
 			continue
 		}
 
-		base.Label, base.LabelPos = t.Value, t.Pos
+		base.Label, base.LabelPos, base.LabelSubscript = t.Value, t.Pos, sub
 	}
 
 	return base
@@ -419,62 +413,4 @@ func (p *parser) skipStatement() {
 			}
 		}
 	}
-}
-
-// rawUntilClose takes the tokens up to the ) that closes a parenthesis
-// already taken, and that ), returning their text (joinTokens): for what
-// the parser keeps only to show.
-func (p *parser) rawUntilClose() string {
-	var parts []lex.Token
-
-	depth := 1
-
-	for {
-		t := p.peek()
-
-		switch t.Kind {
-		case lex.EOF, lex.Semi:
-			p.fail("a closing parenthesis")
-		case lex.LParen:
-			depth++
-		case lex.RParen:
-			depth--
-			if depth == 0 {
-				p.next()
-
-				return joinTokens(parts)
-			}
-		}
-
-		parts = append(parts, t)
-		p.next()
-	}
-}
-
-// joinTokens is tokens' texts run together, with a blank only where two
-// words, numbers, or strings would otherwise run into each other, and
-// after each comma: A(5), F(3).
-func joinTokens(tokens []lex.Token) string {
-	var b strings.Builder
-
-	for i, t := range tokens {
-		if i > 0 && (tokens[i-1].Kind == lex.Comma || wordLike(tokens[i-1].Kind) && wordLike(t.Kind)) {
-			b.WriteByte(' ')
-		}
-
-		b.WriteString(t.Text)
-	}
-
-	return b.String()
-}
-
-// wordLike reports whether a token of kind k is a word, number, or string,
-// which a blank must separate from another.
-func wordLike(k lex.Kind) bool {
-	switch k {
-	case lex.Ident, lex.Number, lex.Float, lex.BinaryNumber, lex.String, lex.BitString, lex.Bad:
-		return true
-	}
-
-	return false
 }

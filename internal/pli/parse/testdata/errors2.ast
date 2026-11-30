@@ -1,0 +1,36 @@
+1:1    PROCEDURE P OPTIONS(MAIN)
+2:5      BAD
+3:5      BAD
+4:5      SELECT
+6:9        OTHERWISE
+6:19         A = 2
+10:5     END
+11:5     BAD
+12:5     BAD
+13:5     BAD
+14:5     ON ERROR
+14:14      BAD
+15:5     BAD
+16:5     DECLARE
+16:13      Z ENTRY(FIXED, , CHAR)
+17:5     BAD
+18:5     BAD
+19:5     BAD
+20:5     END
+21:1   END P
+--- messages
+2:5 STRAYWHEN this WHEN clause stands in no SELECT group
+3:5 STRAYWHEN this OTHERWISE clause stands in no SELECT group
+5:9 SELECTITEM a SELECT group holds only WHEN and OTHERWISE clauses
+7:9 SELECTORDER this WHEN clause follows the SELECT group's OTHERWISE, which must be last
+8:9 SELECTORDER this OTHERWISE clause follows the SELECT group's OTHERWISE, which must be last
+9:5 WHENLABEL a WHEN or OTHERWISE clause can't have a label
+9:9 SELECTORDER this WHEN clause follows the SELECT group's OTHERWISE, which must be last
+11:18 EXPECTED a format item is expected here, not Q
+12:22 EXPECTED a comma or a closing parenthesis in the format list is expected here, not ;
+13:5 UNKNOWNSTMT GO begins no PL/I statement
+14:14 BADACTION a DECLARE statement can't be the action of an ON statement
+15:20 EXPECTED a parenthesized expression after SET is expected here, not PTR
+17:9 EXPECTED a name is expected here, not ;
+18:11 EXPECTED a semicolon after LEAVE is expected here, not 3
+19:11 EXPECTED a semicolon after BEGIN is expected here, not X

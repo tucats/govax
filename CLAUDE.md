@@ -1555,7 +1555,7 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   for a subset (FIXED BINARY and CHARACTER, assignment, IF, DO, PUT LIST),
   `internal/macgen`, GOVAX$PLIRTL's stream output, `testdata/pli`, PLI.md's
   chapters 2 and 13 and PLI-INTERNALS.md's section 4; its "Where things
-  stand" is the follow-up list; Phase 121 is next) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
+  stand" is the follow-up list; Phase 121, the whole front end, in progress: its survey accepted 2026-11-30, every statement parsed to a node of its own, forms other PL/Is have reported as LEFTOUT) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
   B the decisions, Part C the phases, each later phase a skeletal doc. A
   `PLI` command compiles DIGITAL's VAX-11 PL/I (ANSI Subset G plus
   DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, OCR text

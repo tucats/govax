@@ -7,17 +7,12 @@ import (
 	"github.com/tucats/govax/internal/pli/lex"
 )
 
-// expressionAttributes are the attributes whose parentheses hold
-// expressions: a precision, a length, a dimension, an address. Any other
-// attribute's parentheses are kept as text (ENTRY(FIXED, CHAR), say),
-// since sema reports such attributes as not implemented yet without
-// reading them.
-var expressionAttributes = map[string]bool{
-	"FIXED": true, "FLOAT": true, "BINARY": true, "BIN": true,
-	"DECIMAL": true, "DEC": true, "PRECISION": true, "PREC": true,
-	"CHARACTER": true, "CHAR": true, "BIT": true,
-	"DIMENSION": true, "DIM": true, "BASED": true, "DEFINED": true, "DEF": true,
-	"POSITION": true, "POS": true,
+// leftOutAttributes are attribute keywords of other PL/Is that VAX-11
+// PL/I lacks: a dimension and a precision are written after the name and
+// the base or scale (10.1.1, 8.2.5), never with these words. Each is
+// reported and dropped.
+var leftOutAttributes = map[string]bool{
+	"DIMENSION": true, "DIM": true, "PRECISION": true, "PREC": true,
 }
 
 // declare parses a DECLARE (or DCL) statement: declarations separated by
@@ -74,12 +69,14 @@ func (p *parser) declItem() *ast.DeclItem {
 		t := p.next()
 		item.Name = &ast.Name{Pos: t.Pos, Name: t.Value}
 
-		if p.accept(lex.LParen) {
-			item.Dims = p.bounds()
-		}
-
 	default:
 		p.fail("a name to declare")
+	}
+
+	// Bounds follow the name or the factored list (11.1: "they must
+	// immediately follow the identifier or the parenthetical list").
+	if p.accept(lex.LParen) {
+		item.Dims = p.bounds()
 	}
 
 	item.Attrs = p.attributes()
@@ -118,10 +115,10 @@ func (p *parser) bounds() []*ast.Bound {
 			p.next()
 			b.Star = true
 		} else {
-			b.Upper = p.expression()
+			b.Upper = p.extent()
 
 			if p.accept(lex.Colon) {
-				b.Lower, b.Upper = b.Upper, p.expression()
+				b.Lower, b.Upper = b.Upper, p.extent()
 			}
 		}
 
@@ -141,10 +138,12 @@ func (p *parser) bounds() []*ast.Bound {
 // something that isn't one: a comma, a semicolon, or a closing
 // parenthesis.
 func (p *parser) attributes() []*ast.Attr {
-	var list []*ast.Attr
+	list := []*ast.Attr{}
 
 	for p.at(lex.Ident) {
-		list = append(list, p.attribute())
+		if a := p.attribute(); a != nil {
+			list = append(list, a)
+		}
 	}
 
 	switch p.peek().Kind {
@@ -156,18 +155,40 @@ func (p *parser) attributes() []*ast.Attr {
 	return list
 }
 
-// attribute parses one attribute or option: its keyword, and what follows
-// it in parentheses (expressions, INITIAL's items, or text kept to show),
-// or PICTURE's string, or LIKE's or DEFINED's reference.
+// attribute parses one attribute: its keyword, and what follows it in
+// parentheses (INITIAL's items, ENTRY's and RETURNS' descriptors,
+// ENVIRONMENT's and OPTIONS' options, or for any other attribute
+// expressions, extents perhaps with REFER), or PICTURE's string, or LIKE's
+// or DEFINED's reference. DIMENSION and PRECISION, other PL/Is' words, are
+// reported and dropped (nil).
 func (p *parser) attribute() *ast.Attr {
 	t := p.next()
 	a := &ast.Attr{Name: t.Value, Pos: t.Pos}
 
 	switch {
+	case leftOutAttributes[t.Value]:
+		p.report("LEFTOUT", t.Pos, "the "+t.Value+" attribute")
+
+		if p.accept(lex.LParen) {
+			p.arguments()
+		}
+
+		return nil
+
 	case t.Value == "INITIAL" || t.Value == "INIT":
 		p.expect(lex.LParen, "a parenthesized list after "+t.Value)
 		a.Parens = true
 		a.Initial = p.initialItems()
+
+	case (t.Value == "ENTRY" || t.Value == "RETURNS") && p.at(lex.LParen):
+		p.next()
+		a.Parens = true
+		a.Descriptors = p.descriptors()
+
+	case (t.Value == "ENVIRONMENT" || t.Value == "ENV" || t.Value == "OPTIONS") && p.at(lex.LParen):
+		p.next()
+		a.Parens = true
+		a.Options = p.optionList()
 
 	case (t.Value == "PICTURE" || t.Value == "PIC") && p.at(lex.String):
 		a.Then = &ast.String{Token: p.next()}
@@ -175,20 +196,99 @@ func (p *parser) attribute() *ast.Attr {
 	case t.Value == "LIKE" && p.at(lex.Ident):
 		a.Then = p.reference()
 
-	case p.at(lex.LParen) && expressionAttributes[t.Value]:
-		p.next()
-		a.Parens = true
-		a.Args = p.arguments()
-
 	case (t.Value == "DEFINED" || t.Value == "DEF") && p.at(lex.Ident):
 		a.Then = p.reference()
 
 	case p.accept(lex.LParen):
 		a.Parens = true
-		a.Raw = p.rawUntilClose()
+		a.Args = p.extents()
 	}
 
 	return a
+}
+
+// extents parses an attribute's parenthesized expressions after the
+// opening parenthesis, up to and including the closing one, each perhaps
+// with REFER: CHARACTER(20 REFER(I)), FIXED BINARY(15,2).
+func (p *parser) extents() []ast.Expr {
+	args := []ast.Expr{}
+
+	if p.accept(lex.RParen) {
+		return args
+	}
+
+	for {
+		if p.at(lex.Star) && (p.ahead(1).Kind == lex.Comma || p.ahead(1).Kind == lex.RParen) {
+			args = append(args, &ast.Star{Pos: p.next().Pos})
+		} else {
+			args = append(args, p.extent())
+		}
+
+		if !p.accept(lex.Comma) {
+			break
+		}
+	}
+
+	p.expect(lex.RParen, "a comma or a closing parenthesis")
+
+	return args
+}
+
+// extent parses an expression that may be followed by REFER (refer-object)
+// (10.2.2.2).
+func (p *parser) extent() ast.Expr {
+	e := p.expression()
+
+	if p.atWord("REFER") && p.ahead(1).Kind == lex.LParen {
+		p.next()
+
+		return &ast.Refer{Value: e, Object: p.parenthesized("REFER")}
+	}
+
+	return e
+}
+
+// descriptors parses an ENTRY attribute's parameter descriptors or a
+// RETURNS attribute's returns descriptor after the opening parenthesis, up
+// to and including the closing one (13.1.7, 13.1.8.1): each an optional
+// level number, optional bounds, and attributes; ENTRY() has none.
+func (p *parser) descriptors() []*ast.Descriptor {
+	list := []*ast.Descriptor{}
+
+	if p.accept(lex.RParen) {
+		return list
+	}
+
+	for {
+		d := &ast.Descriptor{Pos: p.peek().Pos}
+
+		if p.at(lex.Number) {
+			t := p.next()
+
+			level, err := strconv.Atoi(t.Value)
+			if err != nil || level < 1 {
+				p.report("EXPECTED", t.Pos, "a structure level number", t.Text)
+				panic(bailout{})
+			}
+
+			d.Level = level
+		}
+
+		if p.accept(lex.LParen) {
+			d.Dims = p.bounds()
+		}
+
+		d.Attrs = p.attributes()
+		list = append(list, d)
+
+		if !p.accept(lex.Comma) {
+			break
+		}
+	}
+
+	p.expect(lex.RParen, "a comma or a closing parenthesis in the descriptors")
+
+	return list
 }
 
 // initialItems parses INITIAL's items after its opening parenthesis, up to

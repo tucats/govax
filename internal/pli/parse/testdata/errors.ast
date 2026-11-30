@@ -17,7 +17,7 @@
 15:5     END E
 16:5     DO
 17:5     END NOPE
-18:5     BAD
+18:5     PUT FOO(1)
 19:5     BAD
 20:1   END WRONG
 22:1   PROCEDURE
@@ -35,8 +35,7 @@
 13:15 BADACTION a DECLARE statement can't be the action of an IF statement
 15:9 ENDNAME this END names E, but the DO it ends is labeled D
 17:9 ENDNOLABEL this END names NOPE, but the DO it ends has no label
-18:9 EXPECTED a PUT option (SKIP, PAGE, LINE, FILE, STRING, LIST, EDIT, DATA, or OPTIONS) is expected here, not FOO
-19:31 EXPECTED a comma or a closing parenthesis in the arguments is expected here, not Y
+19:31 EXPECTED a comma or a closing parenthesis is expected here, not Y
 20:5 ENDNAME this END names WRONG, but the PROCEDURE it ends is labeled E
 21:1 STRAYEND this END has no DO, BEGIN, SELECT, or PROCEDURE to end
 22:1 NOPROCNAME a PROCEDURE statement must have a label, the procedure's name

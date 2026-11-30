@@ -1,0 +1,64 @@
+1:1    PROCEDURE S OPTIONS(MAIN) frame 8
+2:14     I  FIXED BINARY(31)  at -4
+2:17     K  FIXED BINARY(31)  at -8
+23:1     FMT  label
+25:1     E1  label
+28:1     E2  label
+32:1     L  label
+39:1     INNER  label
+40:1     PART  label
+24:5     DO I = 1:BIN(5) TO 2:BIN(5)
+26:5     END
+27:5     DO
+29:5     END
+40:1     PART: I = 2:BIN(5)
+41:1   END S
+--- messages
+3:14 NOTIMPL PUT's PAGE option is not implemented yet
+4:9 BADOPTION FOO is no option of the PUT statement
+5:9 ONEARG the SKIP option takes one expression in parentheses
+6:9 ONEARG the FILE option takes one expression in parentheses
+7:9 NOARG the PAGE option takes nothing in parentheses
+8:25 DUPOPTION the FILE option is given twice in this GET statement
+8:5 NOTIMPL the GET statement is not implemented yet
+9:5 NOFILE the OPEN statement must name its file, with FILE(...)
+9:5 NOTIMPL the OPEN statement is not implemented yet
+10:30 DUPOPTION the ENVIRONMENT option is given twice in this OPEN statement
+10:54 DUPOPTION the SEQUENTIAL option is given twice in this OPEN statement
+10:5 NOTIMPL the OPEN statement is not implemented yet
+11:19 BADOPTION INPUT is no option of the CLOSE statement
+11:5 NOTIMPL the CLOSE statement is not implemented yet
+12:26 BADOPTION KEYFROM is no option of the READ statement
+12:5 NOTIMPL the READ statement is not implemented yet
+13:5 NOFILE the WRITE statement must name its file, with FILE(...)
+13:5 NOTIMPL the WRITE statement is not implemented yet
+14:5 NOTIMPL the REWRITE statement is not implemented yet
+15:20 ONEARG the KEY option takes one expression in parentheses
+15:5 NOTIMPL the DELETE statement is not implemented yet
+16:14 BADACTION a DO statement can't be the action of an ON statement
+16:5 NOTIMPL the ON statement is not implemented yet
+17:14 BADACTION an IF statement can't be the action of an ON statement
+17:5 NOTIMPL the ON statement is not implemented yet
+18:14 BADACTION a RETURN statement can't be the action of an ON statement
+18:5 NOTIMPL the ON statement is not implemented yet
+19:14 BADACTION a SELECT statement can't be the action of an ON statement
+19:5 NOTIMPL the ON statement is not implemented yet
+20:5 NOTIMPL the ON statement is not implemented yet
+21:5 NOTIMPL the ON statement is not implemented yet
+22:5 FORMATLABEL a FORMAT statement must have a label (17.1.3)
+22:5 NOTIMPL the FORMAT statement is not implemented yet
+23:1 NOTIMPL the FORMAT statement is not implemented yet
+25:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.3)
+25:9 NOTIMPL the ENTRY statement is not implemented yet
+28:9 NOTIMPL the ENTRY statement is not implemented yet
+30:5 NOTIMPL the CALL statement is not implemented yet
+31:5 NOTIMPL the GOTO statement is not implemented yet
+32:1 NOTIMPL the LEAVE statement is not implemented yet
+33:5 NOTIMPL the ALLOCATE statement is not implemented yet
+34:5 NOTIMPL the FREE statement is not implemented yet
+35:5 NOTIMPL the REVERT statement is not implemented yet
+36:5 NOTIMPL the SIGNAL statement is not implemented yet
+37:5 NOTIMPL the SELECT statement is not implemented yet
+38:5 NOTIMPL a BEGIN block is not implemented yet
+39:1 NOTIMPL an internal procedure is not implemented yet
+40:1 NOTIMPL a label array, PART(...) is not implemented yet

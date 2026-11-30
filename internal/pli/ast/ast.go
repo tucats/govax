@@ -11,53 +11,54 @@ type File struct {
 	Procedures []*Block
 
 	// Outside are the statements found outside every procedure, in order:
-	// declarations there are 11.1.4's (Phase 121's), anything else an
-	// error. The parser keeps them for sema to judge.
+	// declarations there are 11.1.4's, anything else an error. The parser
+	// keeps them for sema to judge.
 	Outside []Stmt
 }
 
 // BlockKind is what kind of block a Block is.
 type BlockKind int
 
-// The kinds of block. Only procedures for now; BEGIN blocks come with
-// Phase 125.
+// The kinds of block (7.1): a procedure, external or internal, and a
+// begin block.
 const (
 	Procedure BlockKind = iota
+	Begin
 )
 
-// Block is a procedure: its PROCEDURE statement, its statements, and its
-// END.
+// Block is a procedure or a begin block: its PROCEDURE or BEGIN
+// statement, its statements, and its END. An external procedure is one of
+// File.Procedures; an internal procedure or a begin block stands where it
+// was written in its parent's statements, as a BlockStmt.
 type Block struct {
 	Kind BlockKind
 
-	// Pos is where the PROCEDURE statement starts (its label).
+	// Pos is where the PROCEDURE or BEGIN statement starts (its label).
 	Pos source.Pos
 
-	// Label is the procedure's name, its PROCEDURE statement's label, in
-	// capitals, and LabelPos where it stands. A procedure must have one
-	// (13.1.1); the parser reports one without it.
+	// Label is the block's label in capitals, LabelPos where it stands: a
+	// procedure's name, which it must have (13.1.2; the parser reports one
+	// without it), or a begin block's optional label.
 	Label    string
 	LabelPos source.Pos
 
-	// Prefixes are the PROCEDURE statement's condition prefixes, if any.
-	Prefixes []*Name
-
 	// Params are the parameter names in the PROCEDURE statement's
-	// parentheses, Returns its RETURNS attributes, and Options its OPTIONS
-	// keywords (MAIN). Each Attr keeps the keyword and its arguments.
+	// parentheses (nil if there were none), Returns its RETURNS
+	// descriptor's attributes, and Options its OPTIONS (MAIN, IDENT(...),
+	// UNDERFLOW).
 	Params  []*Name
 	Returns []*Attr
-	Options []*Attr
+	Options []*Option
 
-	// Others are the PROCEDURE statement's other options (RECURSIVE,
-	// REDUCIBLE, ...), for sema to report.
+	// Others are the PROCEDURE statement's other words (RECURSIVE, or
+	// anything else), for sema to judge.
 	Others []*Attr
 
-	// Body is the procedure's statements, in order.
+	// Body is the block's statements, in order.
 	Body []Stmt
 
-	// End is the END statement that ends the procedure, or nil if the
-	// program ended first (reported).
+	// End is the END statement that ends the block, or nil if the program
+	// ended first (reported).
 	End *End
 }
 
@@ -82,8 +83,7 @@ type Stmt interface {
 
 // StmtBase is what every statement has.
 type StmtBase struct {
-	// Pos is where the statement starts: its first prefix, label, or
-	// keyword.
+	// Pos is where the statement starts: its label or its keyword.
 	Pos source.Pos
 
 	// Label is the statement's label, in capitals, or "" if it has none,
@@ -91,13 +91,23 @@ type StmtBase struct {
 	Label    string
 	LabelPos source.Pos
 
-	// Prefixes are the condition prefixes before the label, as
-	// (SUBSCRIPTRANGE): in order.
-	Prefixes []*Name
+	// LabelSubscript is the constant subscript of a label written as
+	// PART(2):, which makes the label an element of the label array PART
+	// (14.6.1); nil for a plain label.
+	LabelSubscript Expr
 }
 
 // Base returns the statement's StmtBase.
 func (b *StmtBase) Base() *StmtBase { return b }
+
+// BlockStmt is an internal procedure or a begin block standing among its
+// parent's statements: a begin block is executed where it stands (14.2),
+// an internal procedure passed over (13.1). The statement's label is the
+// block's.
+type BlockStmt struct {
+	StmtBase
+	Block *Block
+}
 
 // Assign is an assignment, A = expression; or A, B = expression; (12.1).
 type Assign struct {
@@ -119,14 +129,14 @@ type DeclItem struct {
 	Pos source.Pos
 
 	// Level is a structure level number before the name, as the 1 in
-	// DECLARE 1 S, 2 A ...; 0 if none (Phase 126's).
+	// DECLARE 1 S, 2 A ...; 0 if none.
 	Level int
 
 	// Name is the declared name, nil for a factored list.
 	Name *Name
 
-	// Dims are the array bounds after the name, as A(10) or A(0:9);
-	// nil if none (Phase 121's).
+	// Dims are the array bounds after the name or the factored list, as
+	// A(10) or A(0:9); nil if none.
 	Dims []*Bound
 
 	// Factored are the declarations inside a factored list's parentheses,
@@ -154,20 +164,35 @@ type Attr struct {
 
 	// Args are the expressions in parentheses after the keyword, as the
 	// 31 of BINARY(31); nil if there were no parentheses, empty for ().
+	// An extent may be a Refer (CHARACTER(20 REFER(I))).
 	Args   []Expr
 	Parens bool
 
 	// Initial are an INITIAL attribute's items.
 	Initial []*InitItem
 
-	// Raw is the text in the parentheses of an attribute whose argument
-	// isn't a list of expressions (ENTRY(FIXED, CHAR), say), kept only to
-	// be shown.
-	Raw string
+	// Descriptors are an ENTRY attribute's parameter descriptors, or a
+	// RETURNS attribute's one returns descriptor (13.1.7, 13.2.1.1).
+	Descriptors []*Descriptor
+
+	// Options are the options in an ENVIRONMENT or OPTIONS attribute's
+	// parentheses.
+	Options []*Option
 
 	// Then is what follows an attribute that takes an operand without
 	// parentheses: PICTURE's string, LIKE's and DEFINED's reference.
 	Then Expr
+}
+
+// Descriptor is a parameter or returns descriptor: the attributes of an
+// entry's parameter or value with no name (13.1.8.1). A structure's
+// descriptor is several, each with a level, as ENTRY (1, 2 FIXED, 2
+// CHARACTER(40)); an array's has its bounds first, as ENTRY ((*) FIXED).
+type Descriptor struct {
+	Pos   source.Pos
+	Level int
+	Dims  []*Bound
+	Attrs []*Attr
 }
 
 // InitItem is one item of an INITIAL list (11.1.5): a value, perhaps with
@@ -240,30 +265,185 @@ type DoSpec struct {
 	ByBeforeTo   bool // BY was written before TO
 }
 
-// Put is a PUT statement (17.1.2): its options in the order written.
-type Put struct {
+// Select is a SELECT group (14.5): its WHEN clauses in order, then its
+// OTHERWISE clause if it has one, then its END.
+type Select struct {
 	StmtBase
-	Options []*PutOption
+	Whens     []*When
+	Otherwise *When // nil if there is none
+	End       *End  // nil if the program ended first (reported)
 }
 
-// PutOption is one option of a PUT statement: SKIP[(n)], PAGE, LINE(n),
-// FILE(f), STRING(s), OPTIONS(...), or a data list, LIST(...), EDIT(...)
-// (...), or DATA(...).
-type PutOption struct {
+// When is a SELECT group's WHEN (test, ...) action, or its OTHERWISE
+// action (Tests nil).
+type When struct {
+	Pos    source.Pos
+	Tests  []Expr
+	Action Stmt
+}
+
+// Entry is an ENTRY statement (13.1.3): label: ENTRY [(params)]
+// [RETURNS(descriptor)]; the label is the entry's name.
+type Entry struct {
+	StmtBase
+	KeywordPos source.Pos
+	Params     []*Name // nil if there were no parentheses
+	Returns    []*Attr
+	Others     []*Attr
+}
+
+// Call is a CALL statement (13.1.4): Target is the entry reference, a Name,
+// or an Apply holding the arguments (CALL X(); is an Apply with none).
+type Call struct {
+	StmtBase
+	Target Expr
+}
+
+// Goto is a GOTO or GO TO statement (14.6), Target its label reference.
+type Goto struct {
+	StmtBase
+	Target Expr
+}
+
+// Leave is a LEAVE statement (14.7), Target its label reference or nil.
+type Leave struct {
+	StmtBase
+	Target Expr
+}
+
+// Allocate is an ALLOCATE (ALLOC) statement (9.5.3): one based or
+// controlled variable, and SET's pointer reference or nil.
+type Allocate struct {
+	StmtBase
+	Target Expr
+	Set    Expr
+}
+
+// Free is a FREE statement (9.5.4).
+type Free struct {
+	StmtBase
+	Target Expr
+}
+
+// Condition is a condition name as ON, REVERT, and SIGNAL take it
+// (15.1.4): ENDFILE(file), VAXCONDITION(expression), ERROR, and the rest;
+// Arg is what is in the parentheses, or nil.
+type Condition struct {
+	Name string
+	Pos  source.Pos
+	Arg  Expr
+}
+
+// On is an ON statement (15.1): the condition and its on-unit, a
+// statement or a begin block (a BlockStmt). Unit is nil only when it
+// couldn't be read (reported).
+type On struct {
+	StmtBase
+	Condition *Condition
+	Unit      Stmt
+}
+
+// Revert is a REVERT statement (15.2).
+type Revert struct {
+	StmtBase
+	Condition *Condition
+}
+
+// Signal is a SIGNAL statement (15.3).
+type Signal struct {
+	StmtBase
+	Condition *Condition
+}
+
+// Format is a FORMAT statement (17.1.3): label: FORMAT (format-list);.
+type Format struct {
+	StmtBase
+	Items []*FormatItem
+}
+
+// FormatItem is one item of a format list (Table 17-1): an item, as A(5),
+// F(8,2), P'999V.99', SKIP, or R(label), or a parenthesized group of
+// items; either perhaps with an iteration factor before it.
+type FormatItem struct {
+	Pos    source.Pos
+	Factor Expr // the iteration factor, or nil
+
+	// Name is the item's keyword in capitals (A, B3, COLUMN, ...), "" for
+	// a group; Args are its parenthesized arguments (Parens says whether
+	// there were parentheses), and Picture a P item's picture.
+	Name    string
+	Args    []Expr
+	Parens  bool
+	Picture *String
+
+	// Group is a group's items.
+	Group []*FormatItem
+}
+
+// Option is one option of an I/O statement (GET, PUT, OPEN, CLOSE, READ,
+// WRITE, REWRITE, DELETE), or of an ENVIRONMENT or OPTIONS list: a keyword
+// with what follows it, as written. Which options a statement takes is
+// sema's to judge.
+type Option struct {
 	// Name is the option's keyword in capitals, and Pos where it stands.
 	Name string
 	Pos  source.Pos
 
-	// Arg is the expression in parentheses after SKIP, LINE, FILE, or
-	// STRING; nil if none.
-	Arg Expr
+	// Args are the expressions in parentheses after the keyword, as
+	// FILE(F) or SKIP(2); Parens says whether there were parentheses.
+	Args   []Expr
+	Parens bool
 
-	// Items are a data list's items.
-	Items []Expr
+	// Items are a LIST's or EDIT's data list, and Format EDIT's format
+	// list (17.1.1, 17.1.2).
+	Items  []Expr
+	Format []*FormatItem
 
-	// Raw is the text of what the parser kept only to show: EDIT's format
-	// lists, OPTIONS's argument.
-	Raw string
+	// Options are what an ENVIRONMENT or OPTIONS option holds.
+	Options []*Option
+}
+
+// Arg is the option's one argument, or nil if it has not exactly one.
+func (o *Option) Arg() Expr {
+	if len(o.Args) == 1 {
+		return o.Args[0]
+	}
+
+	return nil
+}
+
+// Put is a PUT statement (17.1.2): its options in the order written.
+type Put struct {
+	StmtBase
+	Options []*Option
+}
+
+// Get is a GET statement (17.1.1): its options in the order written.
+type Get struct {
+	StmtBase
+	Options []*Option
+}
+
+// Open is an OPEN statement (16.1.2): FILE(f) and the file's attributes
+// and options, in the order written.
+type Open struct {
+	StmtBase
+	Options []*Option
+}
+
+// Close is a CLOSE statement (16.1.3).
+type Close struct {
+	StmtBase
+	Options []*Option
+}
+
+// RecordIO is a READ, WRITE, REWRITE, or DELETE statement (18.1), Keyword
+// which, and its options in the order written.
+type RecordIO struct {
+	StmtBase
+	Keyword    string
+	KeywordPos source.Pos
+	Options    []*Option
 }
 
 // Return is a RETURN statement (13.1.6), with its value if one is given.
@@ -280,23 +460,6 @@ type Stop struct {
 // Null is the null statement, a semicolon alone (14.9).
 type Null struct {
 	StmtBase
-}
-
-// Pending is a statement PL/I has and the compiler doesn't compile yet: sema
-// reports it by its keyword. A pending statement that opens a group holds
-// the statements up to its END.
-type Pending struct {
-	StmtBase
-
-	// Keyword is the statement's keyword in capitals (GOTO for GO TO), and
-	// KeywordPos where it stands.
-	Keyword    string
-	KeywordPos source.Pos
-
-	// Body and End are the group a BEGIN, SELECT, internal PROCEDURE, or ON
-	// unit's BEGIN opens, or a WHEN's or OTHERWISE's action; nil otherwise.
-	Body []Stmt
-	End  *End
 }
 
 // Bad is a statement the parser couldn't read, already reported. If it
@@ -360,14 +523,14 @@ type Apply struct {
 	Args []Expr
 }
 
-// Qualified is a structure member reference, Base.Field (Phase 126's).
+// Qualified is a structure member reference, Base.Field.
 type Qualified struct {
 	Base     Expr
 	Field    string
 	FieldPos source.Pos
 }
 
-// Locate is a pointer-qualified reference, Pointer->Target (Phase 126's).
+// Locate is a pointer-qualified reference, Pointer->Target.
 type Locate struct {
 	Pointer, Target Expr
 }
@@ -377,11 +540,22 @@ type Star struct {
 	Pos source.Pos
 }
 
-// DataDo is a repetitive data list item, (A(I) DO I = 1 TO 5), kept only as
-// text until Phase 128.
+// Refer is an extent with the REFER option (10.2.2.2), Value REFER
+// (Object): the length, bound, or area size a based structure is allocated
+// with, and the member that holds it afterwards.
+type Refer struct {
+	Value  Expr
+	Object Expr
+}
+
+// DataDo is a repetitive data list item (17.1.1.1), (A(I), B(I) DO I = 1
+// TO 5): its items, each an expression or a DataDo, then its control
+// variable and specifications, as a controlled DO's.
 type DataDo struct {
-	Pos source.Pos
-	Raw string
+	Pos   source.Pos
+	Items []Expr
+	Var   Expr
+	Specs []*DoSpec
 }
 
 // BadExpr is a token the lexer couldn't read, already reported, standing where
@@ -401,5 +575,6 @@ func (e *Apply) Position() source.Pos     { return e.Fn.Position() }
 func (e *Qualified) Position() source.Pos { return e.Base.Position() }
 func (e *Locate) Position() source.Pos    { return e.Pointer.Position() }
 func (e *Star) Position() source.Pos      { return e.Pos }
+func (e *Refer) Position() source.Pos     { return e.Value.Position() }
 func (e *DataDo) Position() source.Pos    { return e.Pos }
 func (e *BadExpr) Position() source.Pos   { return e.Token.Pos }

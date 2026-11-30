@@ -56,7 +56,7 @@ var messages = map[string]kind{
 	"MULTILABEL":  {Error, "a statement may have only one label, and %s is a second"},
 	"NOPROCNAME":  {Error, "a PROCEDURE statement must have a label, the procedure's name"},
 	"STRAYELSE":   {Error, "this ELSE follows no IF statement's THEN action"},
-	"BADACTION":   {Error, "a %s statement can't be the action of %s"},
+	"BADACTION":   {Error, "%s statement can't be the action of %s"},
 	"ACTIONLABEL": {Error, "the action of %s can't have a label"},
 
 	// The END messages. VAX-11 PL/I has no multiple closure (the 1983
@@ -66,6 +66,18 @@ var messages = map[string]kind{
 	"ENDNOLABEL": {Error, "this END names %s, but the %s it ends has no label"},
 	"NOEND":      {Error, "this %s has no END before the end of the program"},
 	"STRAYEND":   {Error, "this END has no DO, BEGIN, SELECT, or PROCEDURE to end"},
+
+	// LEFTOUT is a form another PL/I has and VAX-11 PL/I doesn't: neither
+	// of its manuals describes it (PHASE-121's A.2 and its review). It is
+	// an error, not NOTIMPL: it isn't coming.
+	"LEFTOUT": {Error, "%s isn't part of VAX-11 PL/I"},
+
+	// The SELECT group's messages (14.5): a group holds WHEN clauses, then
+	// at most one OTHERWISE, then its END.
+	"STRAYWHEN":   {Error, "this %s clause stands in no SELECT group"},
+	"SELECTITEM":  {Error, "a SELECT group holds only WHEN and OTHERWISE clauses"},
+	"WHENLABEL":   {Error, "a WHEN or OTHERWISE clause can't have a label"},
+	"SELECTORDER": {Error, "this %s clause follows the SELECT group's OTHERWISE, which must be last"},
 
 	// Semantic analysis's messages (internal/pli/sema), about names,
 	// declarations, and values. IMPLICIT and DEFAULTED are the 1983
@@ -84,6 +96,12 @@ var messages = map[string]kind{
 	"OUTSIDE":      {Error, "this statement stands outside every procedure"},
 	"NOTVARIABLE":  {Error, "%s is %s, not a variable, and can't be assigned a value"},
 	"DUPOPTION":    {Error, "the %s option is given twice in this %s statement"},
+	"BADOPTION":    {Error, "%s is no option of the %s statement"},
+	"NOARG":        {Error, "the %s option takes nothing in parentheses"},
+	"ONEARG":       {Error, "the %s option takes one expression in parentheses"},
+	"NOFILE":       {Error, "the %s statement must name its file, with FILE(...)"},
+	"ENTRYPLACE":   {Error, "an ENTRY statement can't stand in a DO group that repeats (13.1.3)"},
+	"FORMATLABEL":  {Error, "a FORMAT statement must have a label (17.1.3)"},
 	"BADSKIP":      {Error, "the count of SKIP(%s) must be from 1 to 32767"},
 	"STARVALUE":    {Error, "* stands only as an argument or a bound, not as a value"},
 

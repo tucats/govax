@@ -45,6 +45,11 @@ type analyzer struct {
 	// constant is set while an INITIAL value is read: a name there is a
 	// value the subset can't take (Phase 121's).
 	constant bool
+
+	// loops counts the DO groups around the statement being analyzed that
+	// repeat (not a simple DO;), where an ENTRY statement can't stand
+	// (13.1.3).
+	loops int
 }
 
 // report records a message about pos.
@@ -79,10 +84,6 @@ func (a *analyzer) outside(s ast.Stmt) {
 func (a *analyzer) procedure(b *ast.Block) *Block {
 	block := &Block{Name: b.Label, Pos: b.Pos, names: map[string]*Symbol{}}
 	a.block = block
-
-	if len(b.Prefixes) > 0 {
-		a.notImpl(b.Prefixes[0].Pos, "a condition prefix")
-	}
 
 	if b.Params != nil {
 		a.notImpl(b.Pos, "a procedure with parameters")
@@ -163,8 +164,8 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	src := s.Base()
 	base := StmtBase{Pos: src.Pos, Label: src.Label}
 
-	if len(src.Prefixes) > 0 {
-		a.notImpl(src.Prefixes[0].Pos, "a condition prefix")
+	if src.LabelSubscript != nil {
+		a.notImpl(src.LabelPos, "a label array, "+src.Label+"(...)")
 	}
 
 	switch s := s.(type) {
@@ -199,8 +200,30 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 		return &Stop{StmtBase: base}
 	case *ast.Null:
 		return &Null{StmtBase: base}
-	case *ast.Pending:
-		a.notImpl(s.KeywordPos, "the "+s.Keyword+" statement")
+	case *ast.Entry:
+		if a.loops > 0 {
+			a.report("ENTRYPLACE", s.KeywordPos)
+		}
+
+		a.notImpl(s.KeywordPos, "the ENTRY statement")
+	case *ast.Get, *ast.Open, *ast.Close, *ast.RecordIO:
+		a.ioStatement(s)
+	case *ast.On:
+		a.onStatement(s)
+	case *ast.Format:
+		if src.Label == "" {
+			a.report("FORMATLABEL", src.Pos)
+		}
+
+		a.notImpl(src.Pos, "the FORMAT statement")
+	case *ast.BlockStmt:
+		if s.Block.Kind == ast.Begin {
+			a.notImpl(src.Pos, "a BEGIN block")
+		} else {
+			a.notImpl(src.Pos, "an internal procedure")
+		}
+	default:
+		a.notImpl(src.Pos, "the "+statementName(s)+" statement")
 	case *ast.Bad:
 		// Reported by the parser; a group it began is still worth a look.
 		a.statements(s.Body)
@@ -396,7 +419,15 @@ func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 		ok = a.controlled(stmt, s)
 	}
 
+	if stmt.Kind != DoGroup {
+		a.loops++
+	}
+
 	stmt.Body = a.statements(s.Body)
+
+	if stmt.Kind != DoGroup {
+		a.loops--
+	}
 
 	if !ok {
 		return nil
@@ -469,26 +500,19 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 // put analyzes a PUT statement: SKIP and LIST to SYSPRINT, once each.
 func (a *analyzer) put(base StmtBase, s *ast.Put) Stmt {
 	stmt := &Put{StmtBase: base}
-	ok := true
-	seen := map[string]bool{}
+	ok := a.checkOptions("PUT", base.Pos, s.Options)
 
 	for _, o := range s.Options {
-		if seen[o.Name] {
-			a.report("DUPOPTION", o.Pos, o.Name, "PUT")
-
-			ok = false
-
-			continue
+		if !ok {
+			break
 		}
-
-		seen[o.Name] = true
 
 		switch o.Name {
 		case "SKIP":
 			stmt.Skip = 1
 
-			if o.Arg != nil {
-				n, good := a.skipCount(o.Arg)
+			if o.Arg() != nil {
+				n, good := a.skipCount(o.Arg())
 				stmt.Skip = n
 				ok = ok && good
 			}

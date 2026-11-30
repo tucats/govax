@@ -2,8 +2,8 @@
 
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
 this doc, before the progress log), done 2026-11-30: the author accepted
-every recommendation of A.10 ("The review", after it). Subtask 2 is
-next. Needs Phase 120. Part of the PL/I
+every recommendation of A.10 ("The review", after it). Subtask 2, the
+parser, done 2026-11-30. Subtask 3 is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -100,7 +100,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
    table of every statement and attribute with its phase; the
    declaration and scope rules (chapters 7, 9, 10, 11); storage and
    psects (User's Guide 18).
-2. **The parser**: every statement of A.2 a node of its own (`Pending`
+2. **The parser** (done 2026-11-30): every statement of A.2 a node of its own (`Pending`
    gone), A.3's parameter and returns descriptors, nested PROCEDURE and
    BEGIN blocks as `Block`s, format lists, label subscripts, and the forms
    left out for good read and reported; golden dumps.
@@ -837,3 +837,40 @@ questions:
 - **2026-11-30:** The review: the author accepted every recommendation
   of A.10 ("The review"). The non-goals and the subtask list follow the
   answers; subtask 1 is done.
+- **2026-11-30:** Subtask 2, the parser. Every statement of Table 7-2 has
+  a node (`ast.Allocate`, `Call`, `Entry`, `Format`, `Free`, `Get`, `Goto`,
+  `Leave`, `On`, `Open`, `Close`, `RecordIO`, `Revert`, `Select` with
+  `When`s, `Signal`), and `ast.Pending` is gone; internal procedures and
+  begin blocks are `ast.Block`s standing in their parent's statements as
+  `BlockStmt`s (`ast.Begin` the new kind), so the parser reads one tree of
+  blocks (`parse/stmt.go`). The I/O statements share `ast.Option`, a
+  keyword with its arguments, a data list and format list (LIST, EDIT), or
+  an option list (ENVIRONMENT, OPTIONS), read by one function
+  (`parse/io.go`'s `ioOptions`); repetitive data list items are
+  `ast.DataDo` nodes with their items and specifications; format lists are
+  `ast.FormatItem`s, a parenthesis at an item's start a factor if an item
+  or parenthesis follows it, else a group. Declarations: ENTRY's and
+  RETURNS' descriptors are `ast.Descriptor`s (a level, bounds, attributes),
+  ENVIRONMENT's and OPTIONS' contents `ast.Option`s, every other
+  attribute's parentheses expressions, an extent perhaps `ast.Refer`
+  (`e REFER(ref)`, in attributes and bounds); bounds after a factored list
+  too (`(A, B)(5) FLOAT`); `Attr.Raw` is gone. Labels may carry a constant
+  subscript, `PART(1):` (`StmtBase.LabelSubscript`). The forms left out
+  for good are the new `%PLIG-E-LEFTOUT`, reported by the parser and
+  dropped: condition prefixes (so `StmtBase.Prefixes` is gone), `SELECT
+  (e)`, PUT and GET DATA, ON's SNAP and SYSTEM, OTHER, DIMENSION and
+  PRECISION. Sema: each new statement NOTIMPL by name (a BEGIN block, an
+  internal procedure, a label array); the I/O statements' options checked
+  against a table per statement (`sema/statements.go`'s `ioOptions`: each
+  option's form, none, one expression, optional, or a list; BADOPTION,
+  NOARG, ONEARG, DUPOPTION with ENV and ENVIRONMENT, SEQ and SEQUENTIAL one
+  option, NOFILE for OPEN, CLOSE, and the record statements); an ON unit
+  that is a DO, IF, ON, RETURN, or SELECT (15.1); FORMATLABEL; ENTRYPLACE
+  in a DO that repeats (an ENTRY in a BEGIN block, an on-unit, or a SELECT
+  group waits for Phase 125, when sema walks those). One refinement of
+  A.2: the names inside ENVIRONMENT and a record statement's OPTIONS are
+  read but not yet checked; their table (Table 16-4, whose OCR is poor)
+  comes with Phases 128 and 129, which give them meaning. `diag.Article`
+  gives BADACTION "an IF". Goldens: `parse/testdata`'s `statements.pli`
+  (every statement form, replacing `pending.pli`), `leftout.pli`,
+  `errors2.pli`; `sema/testdata/statements.pli`.

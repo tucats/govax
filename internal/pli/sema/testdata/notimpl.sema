@@ -14,10 +14,11 @@
 7:41     B  CHARACTER(1)  at -22
 9:1      L  label
 17:5     J = (7:BIN(5) / J):BIN(31)
-31:5     J = 1:BIN(5)
+31:13    J = 1:BIN(5)
 32:5     RETURN
 40:1   END LATER
 --- messages
+31:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
 2:1 NOTIMPL a procedure with parameters is not implemented yet
 2:1 NOTIMPL the RETURNS option is not implemented yet
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
@@ -57,12 +58,11 @@
 28:14 NOTIMPL SKIP(0) is not implemented yet
 29:14 NOTIMPL SKIP with a count that isn't an integer constant is not implemented yet
 30:9 NOTIMPL PUT's FILE option is not implemented yet
-31:6 NOTIMPL a condition prefix is not implemented yet
 32:13 NOTIMPL RETURN with a value is not implemented yet
 33:9 NOTIMPL prefix - of a CHARACTER(5) value is not implemented yet
 34:9 NOTIMPL prefix ^ of a FIXED BINARY(31) value is not implemented yet
 35:9 NOTIMPL a reference to the procedure LATER is not implemented yet
 36:9 NOTIMPL using the label L as a value is not implemented yet
-37:5 NOTIMPL the BEGIN statement is not implemented yet
+37:5 NOTIMPL a BEGIN block is not implemented yet
 41:1 NOTIMPL a second external procedure in one compilation is not implemented yet
 43:1 NOTIMPL a declaration outside every procedure is not implemented yet

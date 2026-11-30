@@ -244,3 +244,14 @@ func (l *List) Summary() (Message, bool) {
 
 	return Make("SUMMARY", Position{}, l.Count(Error)+l.Count(Fatal), l.Count(Warning), l.Count(Informational)), true
 }
+
+// Article is word with "a" or "an" before it, as a message names a
+// keyword: "a DO", "an IF". The choice goes by the word's first letter,
+// which is right for PL/I's keywords.
+func Article(word string) string {
+	if word != "" && strings.ContainsRune("AEIOU", rune(word[0])) {
+		return "an " + word
+	}
+
+	return "a " + word
+}
