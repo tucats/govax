@@ -1,8 +1,9 @@
 # Phase 121 — PL/I's whole front end: every statement, every declaration
 
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
-this doc, before the progress log), written 2026-11-30 for the author's
-review; its questions are A.10. Needs Phase 120. Part of the PL/I
+this doc, before the progress log), done 2026-11-30: the author accepted
+every recommendation of A.10 ("The review", after it). Subtask 2 is
+next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -35,7 +36,12 @@ generation and run-time support:
 
 ## Non-goals
 
-- Code for anything beyond Phase 120's subset (later phases).
+- Code for types beyond Phase 120's subset (later phases). Variables of
+  the subset's types (FIXED BINARY, CHARACTER) compile in every
+  constant-extent storage class this phase lays out, as array elements,
+  structure members, and whole aggregates (A.9; "The review").
+- Code for run-time extents (Phase 125, with `*` parameters), and STATIC
+  INITIAL of FLOAT and PICTURE values (Phases 123 and 124).
 - The preprocessor beyond `%INCLUDE` and `%REPLACE` (Phase 122).
 - BASED, CONTROLLED, and DEFINED storage's run-time behavior (Phase 126);
   their declarations are read and checked here.
@@ -88,24 +94,38 @@ generation and run-time support:
 
 ## Subtasks (provisional)
 
-1. **Survey** (written 2026-11-30, for review): a table of every statement and attribute with its phase;
-   the declaration and scope rules (chapters 7, 9, 10, 11); storage and
+Revised by the survey (A.10, question 9) and accepted at its review.
+
+1. **Survey** (done 2026-11-30; accepted by the author, "The review"): a
+   table of every statement and attribute with its phase; the
+   declaration and scope rules (chapters 7, 9, 10, 11); storage and
    psects (User's Guide 18).
-2. **The parser's remaining statements**, with golden dumps.
-3. **Attribute lists and factored declarations**, every attribute.
-4. **Blocks and scope**: nested blocks, INTERNAL/EXTERNAL, contextual and
-   implicit declarations, the compilation-wide external table.
-5. **Attribute completion and conflicts** (Table 8-1).
-6. **Arrays**: bounds of every kind, element offsets, `*` bounds for
-   parameters.
-7. **Structures**: levels, LIKE, UNION, member layout and alignment.
-8. **INITIAL and `%REPLACE`**: values folded, STATIC data in the `.MAR`
-   file, AUTOMATIC INITIAL as entry code.
-9. **Storage layout of every class** and the storage map.
+2. **The parser**: every statement of A.2 a node of its own (`Pending`
+   gone), A.3's parameter and returns descriptors, nested PROCEDURE and
+   BEGIN blocks as `Block`s, format lists, label subscripts, and the forms
+   left out for good read and reported; golden dumps.
+3. **Attribute sets and factored declarations**: A.5's struct, every
+   attribute merged, repetitions reported.
+4. **Blocks and scope** (A.4): nested blocks, the file block and
+   declarations outside procedures, INTERNAL/EXTERNAL and the
+   compilation-wide external table, the 1983 manual's contextual
+   declarations only, implicit declarations, qualified member names.
+5. **Attribute completion and conflicts** (A.5, Table 8-1).
+6. **Arrays** (A.6): bounds of every kind, `*` bounds for parameters,
+   strides and virtual origins, element addresses compiled; run-time
+   extents marked for Phase 125.
+7. **Structures** (A.7): levels, LIKE, UNION, packed member layout,
+   members and whole aggregates compiled.
+8. **INITIAL and `%REPLACE`**: values folded, AUTOMATIC INITIAL of arrays
+   and members as entry code; `%REPLACE` in the new `internal/pli/prep`.
+9. **Storage of every class** (A.8): psects, STATIC data in the `.MAR`
+   file, names, and the storage map.
 10. **End to end**: programs with nested declarations, structures, and
-    initialized tables.
+    initialized tables, and `testdata/pli/modules` for EXTERNAL variables
+    shared between compilations.
 11. **Close-out**: PLI-INTERNALS.md's section on declarations and scope;
-    PLI.md's declarations chapter.
+    PLI.md's declarations chapter and its "Differences" entries (packed
+    members, the psect choices).
 
 # Part A — the survey (2026-11-30)
 
@@ -767,6 +787,39 @@ check until `/CHECK`).
    the map (A.8); 10 end to end (with `testdata/pli/modules`); 11
    close-out. Agreed?
 
+## The review (2026-11-30)
+
+The author accepted the survey's recommendation on each of A.10's nine
+questions:
+
+1. **What compiles**: the subset's types in every constant-extent
+   storage class this phase lays out, with array elements, structure
+   members, whole-aggregate assignment and PUT LIST, and INITIAL of
+   arrays and members (A.9); the non-goal now reads "types beyond".
+2. **Left out for good**: `SELECT (e)`, PUT and GET DATA, ON's SNAP and
+   SYSTEM, `OTHER`, DIMENSION and PRECISION as keywords, and condition
+   prefixes are errors saying they aren't part of VAX-11 PL/I, not
+   NOTIMPL; to be revisited only if a program needs one. Condition
+   prefixes leave Phase 127's list.
+3. **Contextual declarations**: only the 1983 manual's (labels, label
+   arrays, entry constants from PROCEDURE and ENTRY, SYSIN and SYSPRINT,
+   built-in names before arguments); every other undeclared name is
+   11.1.1's FIXED BINARY(31) with the warning. This narrows PHASE-119's
+   Decision 7 sketch (a BASED pointer and entries from use are no longer
+   contextual).
+4. **Run-time extents** declared and checked here, their code Phase
+   125's.
+5. **STATIC INITIAL of FLOAT and PICTURE** NOTIMPL until Phases 123 and
+   124.
+6. **Psects** as A.8 proposes: Table 18-2's EXTERNAL psects (LONG),
+   `$DATA` for INTERNAL STATIC, `$PDATA` for INTERNAL READONLY, GLOBALDEF
+   in `$DATA` with the INTERNAL STATIC attributes unless a psect is named.
+7. **Structures packed**, recorded as unconfirmed in PLI.md's
+   "Differences".
+8. **`%REPLACE` in a new `internal/pli/prep`** between the lexer and the
+   parser, which Phase 122 grows into the preprocessor.
+9. **The subtasks** as revised (the list above).
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -781,3 +834,6 @@ check until `/CHECK`).
   `$STSDEF`). The manuals have no condition prefixes, no `SELECT (e)`,
   and no PUT DATA (A.2), and ALLOCATE takes one reference (checked on the
   1983 PDF's page 130).
+- **2026-11-30:** The review: the author accepted every recommendation
+  of A.10 ("The review"). The non-goals and the subtask list follow the
+  answers; subtask 1 is done.

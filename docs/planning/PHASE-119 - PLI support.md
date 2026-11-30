@@ -410,7 +410,10 @@ every operation.**
   undeclared names are declared contextually (a name used as a label, a
   file, an entry, or in BASED's pointer) or implicitly, with Subset G's
   warning (the manual's 3.4: "undeclared variables ... belong to full
-  PL/I").
+  PL/I"). *(Narrowed by Phase 121's review: only the 1983 manual's
+  contextual declarations, labels, entry constants, SYSIN and SYSPRINT,
+  and built-ins; a BASED pointer and an entry used without declaration
+  are not.)*
 - **Attribute sets are made complete** by Table 8-1's defaults (FIXED is
   BINARY(31,0), DECIMAL is FIXED(10,0), FLOAT is BINARY(24), ...),
   conflicts are errors, and factored declarations and LIKE are expanded.
