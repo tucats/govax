@@ -3416,7 +3416,8 @@ expect adjustment as phases land):
   supplies the `%INCLUDE` opener, `pliIncludes`). The driver is
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
   of several joined by `+`, named by `ModuleName`); so far it runs the source
-  pass, the lexer, the parser, and sema, and writes every line read into the MACRO file as a numbered comment
+  pass, the lexer, the parser, sema, and lowering (`lowerProgram`, a fault a
+  fatal COMPILERBUG), and writes every line read into the MACRO file as a numbered comment
   between a header and `.END`, through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
   with the line quoted and a caret, a `List` with `Failed`, `Worst`, and
   `Summary` (the closing `%PLIG-I-SUMMARY`, only when something was
@@ -3445,6 +3446,14 @@ expect adjustment as phases land):
   `math/big`, a decimal one made binary where it meets binary,
   `toBinary`; an `Invalid` broken expression after any message), and NOTIMPL
   for everything past the subset, naming it; golden dumps in `sema/testdata`.
+  `ir` is the fifth (Phase 120, subtask 6): `Lower` makes a `Routine` per
+  block (`Parent` for Phase 125), its frame's `Slot`s (variables, then `$Tn`,
+  `$En`, `$Dn` temporaries), `$PDATA` `Datum`s (`$Kn`, each made once), and
+  basic `Block`s (`Line`, `Assign`, `Move`, `Call`; `Jump`, `Branch`,
+  `Return`, `NoReturn`) over longword value trees with `Convert` between
+  widths; the controlled DO by A.4's expansion, PUT as GOVAX$PLIRTL's
+  calls with a descriptor per item; `Check` verifies a routine; golden dumps
+  in `ir/testdata`.
   Tests in memory, each MACRO file assembled by
   `internal/asm`; `internal/dclcmd`'s `pli_test.go` for volume and host files.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone's scientific

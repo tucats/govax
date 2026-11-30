@@ -1,12 +1,14 @@
 package pli
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/ir"
 	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/parse"
 	"github.com/tucats/govax/internal/pli/sema"
@@ -101,10 +103,15 @@ func Compile(opts Options, files []File) Result {
 	// The lexer, the parser, and semantic analysis, unless the source pass
 	// stopped short: a fatal message means the text isn't all there, and
 	// parsing what is would only report its missing ENDs. Sema runs even
-	// after the parser's errors, to report what else is wrong; the program
-	// goes no further yet (the IR is Phase 120's subtask 6).
+	// after the parser's errors, to report what else is wrong. Lowering
+	// runs only on a program with no errors; the code generator, which
+	// will read its routines, is Phase 120's subtask 7.
 	if worst, _ := messages.Worst(); worst != diag.Fatal {
-		sema.Analyze(parse.Parse(lex.Lex(text, &messages), &messages), &messages)
+		prog := sema.Analyze(parse.Parse(lex.Lex(text, &messages), &messages), &messages)
+
+		if !messages.Failed() {
+			lowerProgram(prog, &messages)
+		}
 	}
 
 	writeHeader(&w, opts, files, module)
@@ -129,6 +136,31 @@ func Compile(opts Options, files []File) Result {
 	}
 
 	return result
+}
+
+// lowerProgram lowers an analyzed program to the IR and checks each
+// routine. Neither can fail on a program sema accepted unless the compiler
+// is wrong, so a panic in lowering or a routine Check finds malformed is
+// reported as COMPILERBUG, a fatal message, rather than ending govax or
+// writing wrong code; nil is returned then.
+func lowerProgram(prog *sema.Program, messages *diag.List) (lowered *ir.Program) {
+	defer func() {
+		if r := recover(); r != nil {
+			messages.Report("COMPILERBUG", diag.Position{}, fmt.Sprint(r))
+
+			lowered = nil
+		}
+	}()
+
+	lowered = ir.Lower(prog)
+
+	for _, r := range lowered.Routines {
+		if err := ir.Check(r); err != nil {
+			panic(err)
+		}
+	}
+
+	return lowered
 }
 
 // writeSource copies every line the source pass read into the MACRO file

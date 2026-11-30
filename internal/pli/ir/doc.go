@@ -1,0 +1,91 @@
+// Package ir is the PL/I compiler's intermediate representation, and
+// lowering, the fifth pass, which turns semantic analysis's typed tree into
+// it (docs/planning/PHASE-120 - PLI first light.md, subtask 6, and Part
+// A's A.6; Decision 8 of PHASE-119 gives PL/I an IR of its own rather than
+// FORTRAN's).
+//
+// # Why another representation
+//
+// After sema the program still reads like PL/I: a DO statement holds its
+// group, an IF its actions, PUT a list of items. The code generator wants
+// every step written down: where each value is, which instructions run one
+// after another, where control goes next. Lowering is where PL/I's rules
+// become explicit code, so that the code generator only chooses
+// instructions:
+//
+//   - a controlled DO becomes its start, limit, and step evaluated once,
+//     a test before each pass, and the step added after it (14.1.4, by the
+//     expansion Part A's A.4 gives; see controlled);
+//   - an IF becomes a branch around its actions;
+//   - & and | in a test become conditions the code generator evaluates
+//     only as far as it must (12.3);
+//   - INITIAL becomes assignments at the routine's start, run at each
+//     activation (11.1.5);
+//   - PUT becomes calls of GOVAX$PLIRTL's PLIG$PUT_BEGIN, PLIG$PUT_ITEM,
+//     and PLIG$PUT_END, a descriptor per item;
+//   - STOP becomes a call of PLIG$STOP, and RETURN and the procedure's END
+//     a return with SS$_NORMAL (5.2).
+//
+// # Routines, frames, and data
+//
+// A Routine is one block of the program. PL/I's AUTOMATIC variables live
+// in the block's stack frame, so that each activation has its own (a
+// recursive procedure, Phase 125, needs nothing more): a Slot is a place
+// below FP, the variables where sema put them, then the temporaries
+// lowering adds beneath them. A temporary serves one statement and is then
+// given back for a later statement to use again; a controlled DO's held
+// values stay taken until the loop ends. Constant data (strings, packed
+// decimal constants, descriptors, PUT's control blocks) is a Datum, in the
+// $PDATA psect, each one there once however many statements use it.
+//
+// The Routine has a Parent field from the start, nil for an external
+// procedure, so that nested blocks (Phase 125) are another Routine with a
+// static link rather than a new shape.
+//
+// # Basic blocks and trees
+//
+// A Routine's code is a list of basic blocks (Block): statements that run
+// one after another, ended by a terminator saying where control goes (a
+// Jump, a Branch on a condition, a Return, or NoReturn after STOP).
+// Nothing jumps into a block's middle. The statements are few: Assign
+// (store a binary value), Move (copy a character string, padding it with
+// blanks), Call (a GOVAX$PLIRTL routine), and Line (a PL/I statement's code
+// starts here, for the code generator's source comments).
+//
+// Values are trees, not three-address code, because the VAX's
+// instructions take any operand straight from memory: I = J*K + L is
+// MULL3 and ADDL3 with one register between them, and a tree shows the
+// code generator which operands are leaves it can name in place. Each
+// value has a Width, a byte, word, or longword. Every FIXED BINARY
+// operation is done in longwords, a byte or word variable converted as it
+// is loaded (Convert, CVTBL, CVTWL) and a result converted back to its
+// target's width as it is stored (CVTLB, CVTLW, which trap if it doesn't
+// fit: A.1.1's FIXEDOVERFLOW). That is exactly right because every derived
+// precision is at most 31 (A.3.6).
+//
+// Conditions are trees too: a longword comparison (Cmp), a character one
+// (TextCmp, the shorter string padded with blanks, 12.2.2), and And, Or,
+// and Not of them.
+//
+// # PUT LIST's descriptors
+//
+// Each LIST item goes to PLIG$PUT_ITEM by a VAX calling standard
+// descriptor (A.7): class S of text for a CHARACTER value, class SD for a
+// FIXED one, whose digits are the precision that sets how wide the item is
+// in the line (A.5.2), its data a byte, word, or longword, or packed
+// decimal for a constant. A constant's descriptor is complete in $PDATA.
+// A variable is in the frame, so its descriptor is built in the frame for
+// each use: a prototype copied whole from $PDATA, then the address stored
+// in it. A binary expression is computed into a temporary first, which is
+// then described the same way.
+//
+// # Checking
+//
+// Check verifies a routine: every block ended, every jump into the
+// layout, every slot in the frame and none overlapping, every place one of
+// the routine's with room for what is stored, every operand of its
+// operation's width. The compiler checks each routine it lowers, and a
+// failure is a fatal COMPILERBUG, never wrong code.
+//
+// Dump writes a Program as text for golden tests (testdata/*.ir).
+package ir

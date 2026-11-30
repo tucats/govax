@@ -17,6 +17,12 @@ var messages = map[string]kind{
 	// the feature silently missing (Decision 1).
 	"NOTIMPL": {Error, "%s is not implemented yet"},
 
+	// COMPILERBUG is a mistake in the compiler itself, found after
+	// semantic analysis accepted the program: a pass met something it
+	// can't handle, or the IR's Check found a routine malformed. It is
+	// fatal, so no wrong code is written (internal/pli's lowerProgram).
+	"COMPILERBUG": {Fatal, "the compiler failed on this program (%s); please report it"},
+
 	// The source pass's messages (internal/pli/source). An unclosed
 	// comment or string is reported at its start, which is where the
 	// mistake most likely is.

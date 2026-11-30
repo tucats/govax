@@ -1,0 +1,44 @@
+/* Every form of Phase 120's subset, with nothing wrong. */
+SUBSET: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31), J FIXED BIN (15) INITIAL(-7);
+    DCL (A, B) CHAR(4) INIT('ABCD'),
+        K FIXED, L BINARY(7,0), NAME CHAR INITIAL((3)'xy');
+    DECLARE N FIXED BINARY(15) AUTOMATIC INITIAL((2+3)*4);
+    DECLARE TINY BIN(3), W BINARY FIXED(10);
+    I, J = 0;
+    I = -I + J * 2 - (I - 1) / 3;
+    A = 'longer than four';
+    B = A;
+    IF I < J & J ^= 3 | ^(I >= 5) THEN
+        J = 1;
+    ELSE IF I = J THEN
+        DO;
+            J = 2;
+            K = 3;
+        END;
+    ELSE;
+    DO WHILE (I <= 10);
+        I = I + 1;
+    END;
+LOOP:
+    DO I = 1 TO 10 BY 2;
+        PUT SKIP LIST(I, I*I, 'text');
+    END LOOP;
+    DO J = 10 BY -1 TO 1;
+        PUT LIST(J, 5, -12, 2+3);
+    END;
+    DO K = 5;
+        PUT SKIP(2) LIST('once');
+    END;
+    PUT SKIP;
+    PUT LIST(A) SKIP;
+    IF A = B THEN RETURN;
+    IF A > 'AB' THEN STOP;
+    IF 1 < 2 THEN STOP;
+    TINY = 3;
+    W = TINY + 1;
+    W = W * TINY;
+    W = W / 2;
+    W = -W;
+    PUT LIST(TINY, W, TINY + W, TINY * W, W / TINY, -TINY);
+END SUBSET;

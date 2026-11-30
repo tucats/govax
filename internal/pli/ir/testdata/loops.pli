@@ -1,0 +1,37 @@
+/* Every form of DO, the limit and step held or constant (A.4). */
+LOOPS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N, K) FIXED BINARY(31), W FIXED BINARY(15), B FIXED BIN(7);
+    N = 10;
+    K = -2;
+    DO I = 1 TO N;
+        PUT LIST(I);
+    END;
+    DO I = I + 1 TO I * 2 BY K;
+        PUT LIST(I);
+    END;
+    DO W = 10 TO 1 BY -3;
+        PUT LIST(W);
+    END;
+    DO B = 1 BY K TO N;
+        PUT LIST(B);
+    END;
+    DO I = N;
+        PUT LIST(I);
+    END;
+    DO I = 1 BY 2;
+        IF I > N THEN STOP;
+    END;
+    DO WHILE (I > 0 & N ^= 0);
+        I = I - 1;
+    END;
+OUTER:
+    DO I = 1 TO 3;
+        DO W = I TO 3;
+            IF W = 2 THEN RETURN;
+        END;
+    END OUTER;
+    DO;
+        I = 0;
+        RETURN;
+    END;
+END LOOPS;

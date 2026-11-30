@@ -5,7 +5,8 @@ this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.9 ("The review", after it). Subtask 2,
 `internal/macgen`, done 2026-11-30. Subtask 3, the lexer, done
 2026-11-30. Subtask 4, the AST and parser, done 2026-11-30. Subtask 5,
-semantic analysis, done 2026-11-30. Subtask 6 is next. Needs Phase 119 (the PLI command, the
+semantic analysis, done 2026-11-30. Subtask 6, the IR and lowering,
+done 2026-11-30. Subtask 7 is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -111,7 +112,7 @@ a working pipeline rather than build one. The subset:
    statement a `PendingStmt` that sema reports as NOTIMPL.
 5. **Semantic analysis** (`internal/pli/sema`; done 2026-11-30) for the subset: one block, its symbol table,
    FIXED BINARY and CHARACTER attribute sets, INITIAL, result types.
-6. **The IR and lowering**: routines, frames, blocks, assignments, the
+6. **The IR and lowering** (`internal/pli/ir`; done 2026-11-30): routines, frames, blocks, assignments, the
    loops by the manual's DO rules (14.1.4: the limit and increment
    evaluated once), PUT as GOVAX$PLIRTL calls.
 7. **The code generator**: the MACRO file's layout, the storage map,
@@ -854,3 +855,42 @@ the survey:
   `notimpl`; `-update`). The compile tests and `internal/dclcmd`'s PLI tests
   now give their programs OPTIONS(MAIN) and keep declarations inside them,
   since sema reports the rest.
+- **2026-11-30:** Subtask 6, the IR and lowering, `internal/pli/ir`,
+  joined to `Compile` after sema on a program with no errors
+  (`lowerProgram`; the MACRO file is still the source as comments until
+  subtask 7). A.6's shapes: a `Routine` per block (`Parent` nil for an
+  external procedure), its frame's `Slot`s (the variables at sema's
+  offsets, then `$Tn` temporaries, `$En` controlled-DO values, and `$Dn`
+  descriptors beneath them, `FrameSize` grown to cover them), its
+  `$PDATA` `Datum`s (text, packed, longword, descriptor, and PUT control
+  data, each made once by its contents, `$Kn`), and basic `Block`s of
+  `Line`, `Assign`, `Move`, and `Call`, ended by `Jump`, `Branch`,
+  `Return`, or `NoReturn`; values `Const`, `Load`, `Addr`, `Op` (longword
+  add, sub, mul, div, neg), `Convert` (between widths, the narrowing ones
+  trapping: A.1.1); conditions `Cmp`, `TextCmp`, `And`, `Or`, `Not`. Every
+  FIXED BINARY operation is in longwords (A.3.6). INITIAL values are
+  assignments at the routine's start. A temporary serves one statement and
+  is given back (a PUT item's as soon as its call is made); a controlled
+  DO's held values stay taken until the loop ends. The controlled DO is
+  A.4's expansion: the start held in an `$E` slot only when it isn't a
+  constant and a limit or step that isn't constant follows it (DO I = I+1
+  TO I*2 must see the old I), the limit and step in the order written,
+  each held unless constant; a constant step's sign makes the test one
+  comparison, a variable step the four-way condition; no TO and no BY one
+  pass, BY without TO no test at all (14.1.4: only TO ends the loop). An
+  assignment with several targets holds a computed value in a temporary;
+  a constant or variable needs none, and a variable assigned to itself is
+  left out. PUT is A.7's three calls; an item's descriptor is in `$PDATA`
+  for a constant, else built in the frame from a `$PDATA` prototype at
+  each use, a binary expression computed into a temporary first. A
+  correction to A.6's sketch: a class SD descriptor's DSC$B_SCALE is byte
+  8 and DSC$B_DIGITS byte 9 (`vmsdef`), not digits first. `Check` verifies a
+  routine (terminators, targets in the layout, slots inside the frame and
+  apart, places big enough, operand widths, constants that fit), and
+  `Compile` reports a panic in lowering or a Check failure as a new fatal
+  message, COMPILERBUG, rather than crashing or writing wrong code
+  (`TestCompilerBug`). Golden dumps in `ir/testdata` (`squares`,
+  `subset`, `types`, `loops`, `stores`; `-update`), each checked;
+  `TestCheckRefuses` spoils a good routine each way Check looks for. Also
+  fixed: `sema/testdata/types.sema` was stale at subtask 5's commit (its
+  procedure at column 2), so sema's golden test failed; regenerated.

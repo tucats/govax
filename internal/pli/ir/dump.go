@@ -1,0 +1,216 @@
+package ir
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Dump is the program as text, for golden tests and for reading: each
+// routine's slots and data, then its blocks with their statements and
+// terminators:
+//
+//	routine SQUARES main frame 12
+//	  slot  I    -4   4  FIXED BINARY(31)
+//	  slot  $D1  -16  12 a LIST item's descriptor
+//	  datum $K1  control SKIP(1)
+//	B1:
+//	  ; line 1
+//	  ; line 3
+//	  assign I = 1.L
+//	  jump B2
+//
+// A value's width follows it as .B, .W, or .L; an operation's is always
+// .L. A place is a slot's or datum's name, with +n for an offset.
+func Dump(p *Program) string {
+	var b strings.Builder
+
+	for _, r := range p.Routines {
+		dumpRoutine(&b, r)
+	}
+
+	return b.String()
+}
+
+// dumpRoutine writes one routine.
+func dumpRoutine(b *strings.Builder, r *Routine) {
+	heading := "routine " + r.Name
+	if r.Main {
+		heading += " main"
+	}
+
+	fmt.Fprintf(b, "%s frame %d\n", heading, r.FrameSize)
+
+	for _, s := range r.Slots {
+		fmt.Fprintf(b, "  slot  %-6s %-5d %-3d %s\n", s.Name, s.Offset, s.Size, s.Note)
+	}
+
+	for _, d := range r.Data {
+		fmt.Fprintf(b, "  datum %-6s %s\n", d.Name, datum(d))
+	}
+
+	for _, block := range r.Blocks {
+		label := block.Name + ":"
+		if block.Note != "" {
+			label += "  ; " + block.Note
+		}
+
+		b.WriteString(label + "\n")
+
+		for _, s := range block.Stmts {
+			b.WriteString("  " + Statement(s) + "\n")
+		}
+
+		if block.End != nil {
+			b.WriteString("  " + terminator(block.End) + "\n")
+		}
+	}
+}
+
+// datum is a datum's contents as the dump shows them.
+func datum(d *Datum) string {
+	switch d.Kind {
+	case TextDatum:
+		return fmt.Sprintf("text %q", d.Text)
+	case PackedDatum:
+		return fmt.Sprintf("packed %s digits %d", d.Value, d.Digits)
+	case LongDatum:
+		return fmt.Sprintf("long %s", d.Value)
+	case DescriptorDatum:
+		return descriptor(d.Descriptor)
+	case ControlDatum:
+		return fmt.Sprintf("control SKIP(%d)", d.Skip)
+	}
+
+	return "?"
+}
+
+// descriptor is a descriptor as the dump shows it: its class, type,
+// length, a class SD one's digits and scale, and what it points at.
+func descriptor(d *Descriptor) string {
+	class := "S"
+	if d.Class == ClassSD {
+		class = "SD"
+	}
+
+	text := fmt.Sprintf("descriptor %s %s length %d", class, d.Dtype, d.Length)
+	if d.Class == ClassSD {
+		text += fmt.Sprintf(" digits %d scale %d", d.Digits, d.Scale)
+	}
+
+	if d.Points != nil {
+		return text + " -> " + d.Points.Name
+	}
+
+	return text + " (prototype)"
+}
+
+// Statement is a statement as the dump writes it.
+func Statement(s Stmt) string {
+	switch s := s.(type) {
+	case *Line:
+		if s.Pos.Line == nil {
+			return "; line ?"
+		}
+
+		if depth := s.Pos.Line.Depth(); depth > 0 {
+			return fmt.Sprintf("; line %d.%d", depth, s.Pos.Line.Number)
+		}
+
+		return fmt.Sprintf("; line %d", s.Pos.Line.Number)
+	case *Assign:
+		return fmt.Sprintf("assign %s = %s", mem(s.To), value(s.Value))
+	case *Move:
+		return fmt.Sprintf("move %s = %s", text(s.To), text(s.From))
+	case *Call:
+		args := make([]string, len(s.Args))
+		for i, a := range s.Args {
+			args[i] = value(a)
+		}
+
+		return fmt.Sprintf("call %s(%s)", s.Routine, strings.Join(args, ", "))
+	}
+
+	return "?"
+}
+
+// terminator is a terminator as the dump writes it.
+func terminator(t Terminator) string {
+	switch t := t.(type) {
+	case *Jump:
+		return "jump " + t.To.Name
+	case *Branch:
+		return fmt.Sprintf("branch %s %s %s", condition(t.If), t.Then.Name, t.Else.Name)
+	case *Return:
+		return "return " + value(t.Status)
+	case *NoReturn:
+		return "noreturn"
+	}
+
+	return "?"
+}
+
+// mem is a place: its slot's or datum's name, and its offset.
+func mem(m Mem) string {
+	name := "?"
+
+	switch {
+	case m.Slot != nil:
+		name = m.Slot.Name
+	case m.Datum != nil:
+		name = m.Datum.Name
+	}
+
+	if m.Offset != 0 {
+		name += fmt.Sprintf("+%d", m.Offset)
+	}
+
+	return name
+}
+
+// text is a character string: its place and length.
+func text(t Text) string {
+	return fmt.Sprintf("%s(%d)", mem(t.At), t.Length)
+}
+
+// widthNames are the widths' suffixes.
+var widthNames = map[Width]string{Byte: "B", Word: "W", Long: "L"}
+
+// value is a value tree.
+func value(v Value) string {
+	switch v := v.(type) {
+	case *Const:
+		return fmt.Sprintf("%d.%s", v.Value, widthNames[v.W])
+	case *Load:
+		return fmt.Sprintf("%s.%s", mem(v.From), widthNames[v.W])
+	case *Addr:
+		return "addr(" + mem(v.Of) + ")"
+	case *Op:
+		if v.Right == nil {
+			return fmt.Sprintf("%s(%s)", v.Kind, value(v.Left))
+		}
+
+		return fmt.Sprintf("%s(%s, %s)", v.Kind, value(v.Left), value(v.Right))
+	case *Convert:
+		return fmt.Sprintf("cvt.%s(%s)", widthNames[v.To], value(v.From))
+	}
+
+	return "?"
+}
+
+// condition is a condition tree.
+func condition(c Cond) string {
+	switch c := c.(type) {
+	case *Cmp:
+		return fmt.Sprintf("%s(%s, %s)", c.Rel, value(c.Left), value(c.Right))
+	case *TextCmp:
+		return fmt.Sprintf("%s.text(%s, %s)", c.Rel, text(c.Left), text(c.Right))
+	case *And:
+		return fmt.Sprintf("and(%s, %s)", condition(c.Left), condition(c.Right))
+	case *Or:
+		return fmt.Sprintf("or(%s, %s)", condition(c.Left), condition(c.Right))
+	case *Not:
+		return fmt.Sprintf("not(%s)", condition(c.Of))
+	}
+
+	return "?"
+}

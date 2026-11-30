@@ -1,0 +1,75 @@
+routine STORES main frame 20
+  slot  L      -4    4   FIXED BINARY(31)
+  slot  W      -6    2   FIXED BINARY(15)
+  slot  B      -7    1   FIXED BINARY(7)
+  slot  S      -13   6   CHARACTER(6)
+  slot  T      -16   3   CHARACTER(3)
+  slot  $T1    -20   4   a value for a statement
+  datum $K1    text "ab    "
+  datum $K2    text "xyzzy"
+  datum $K3    text "yes"
+  datum $K4    text "no "
+  datum $K5    text "ab"
+B1:
+  ; line 2
+  assign L = 100.L
+  assign W = -1.W
+  assign B = 5.B
+  move S(6) = $K1(6)
+  ; line 5
+  assign L = cvt.L(W.W)
+  ; line 6
+  assign W = cvt.W(B.B)
+  ; line 7
+  assign B = cvt.B(W.W)
+  ; line 8
+  assign B = cvt.B(add(L.L, 1.L))
+  ; line 9
+  assign W = cvt.W(neg(cvt.L(B.B)))
+  ; line 10
+  assign L = 7.L
+  assign W = 7.W
+  assign B = 7.B
+  ; line 11
+  assign $T1 = mul(L.L, 2.L)
+  assign L = $T1.L
+  assign W = cvt.W($T1.L)
+  assign B = cvt.B($T1.L)
+  ; line 12
+  assign B = cvt.B(W.W)
+  ; line 13
+  move S(6) = $K2(5)
+  move T(3) = $K2(5)
+  ; line 14
+  move T(3) = S(6)
+  ; line 15
+  move S(6) = T(3)
+  ; line 16
+  branch or(lt.text(S(6), T(3)), not(gt(L.L, cvt.L(W.W)))) B2 B3
+B2:  ; IF's THEN
+  ; line 17
+  move T(3) = $K3(3)
+  jump B4
+B3:  ; IF's ELSE
+  ; line 19
+  move T(3) = $K4(3)
+  jump B4
+B4:  ; after the IF
+  ; line 20
+  branch eq.text(S(6), $K5(2)) B5 B9
+B5:  ; IF's THEN
+  ; line 21
+  branch eq(L.L, 1.L) B6 B7
+B6:  ; IF's THEN
+  ; line 21
+  assign B = 1.B
+  jump B8
+B7:  ; IF's ELSE
+  ; line 22
+  assign B = 2.B
+  jump B8
+B8:  ; after the IF
+  jump B9
+B9:  ; after the IF
+  ; line 23
+  return 1.L

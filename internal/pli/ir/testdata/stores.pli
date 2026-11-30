@@ -1,0 +1,23 @@
+/* Assignments to every width, with several targets, and INITIAL. */
+STORES: PROCEDURE OPTIONS(MAIN);
+    DECLARE L FIXED BINARY(31) INITIAL(100), W FIXED BINARY(15) INITIAL(-1);
+    DECLARE B FIXED BINARY(7) INITIAL(5), S CHAR(6) INITIAL('ab'), T CHAR(3);
+    L = W;
+    W = B;
+    B = W;
+    B = L + 1;
+    W = -B;
+    L, W, B = 7;
+    L, W, B = L * 2;
+    W, B = W;
+    S, T = 'xyzzy';
+    T = S;
+    S, T = T;
+    IF S < T | ^(L > W) THEN
+        T = 'yes';
+    ELSE
+        T = 'no';
+    IF S = 'ab' THEN
+        IF L = 1 THEN B = 1;
+        ELSE B = 2;
+END STORES;

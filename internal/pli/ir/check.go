@@ -1,0 +1,266 @@
+package ir
+
+import (
+	"fmt"
+)
+
+// Check verifies a routine's shape, the rules every later pass relies on:
+// every block in the layout ends with a terminator whose targets are in
+// the layout; every slot lies within the frame, slots don't overlap, and
+// the frame is a whole number of longwords; every place is a slot or datum
+// of the routine, and what is stored or moved there fits in it; every
+// value's operands have the widths their operation takes. It returns the
+// first problem found, or nil.
+func Check(r *Routine) error {
+	c := &checker{r: r, blocks: map[*Block]bool{}, slots: map[*Slot]bool{}, data: map[*Datum]bool{}}
+
+	return c.check()
+}
+
+// checker checks one routine.
+type checker struct {
+	r      *Routine
+	blocks map[*Block]bool
+	slots  map[*Slot]bool
+	data   map[*Datum]bool
+}
+
+func (c *checker) check() error {
+	r := c.r
+
+	if r.FrameSize%4 != 0 || r.FrameSize < 0 {
+		return fmt.Errorf("%s: frame of %d bytes", r.Name, r.FrameSize)
+	}
+
+	if len(r.Blocks) == 0 {
+		return fmt.Errorf("%s: no blocks", r.Name)
+	}
+
+	used := map[int]*Slot{}
+
+	for _, s := range r.Slots {
+		if s.Offset >= 0 || s.Size < 0 || -s.Offset > r.FrameSize || s.Offset+s.Size > 0 {
+			return fmt.Errorf("%s: slot %s at %d, %d bytes, outside the frame of %d", r.Name, s.Name, s.Offset, s.Size, r.FrameSize)
+		}
+
+		for b := s.Offset; b < s.Offset+s.Size; b++ {
+			if other := used[b]; other != nil {
+				return fmt.Errorf("%s: slots %s and %s overlap", r.Name, other.Name, s.Name)
+			}
+
+			used[b] = s
+		}
+
+		c.slots[s] = true
+	}
+
+	for _, d := range r.Data {
+		c.data[d] = true
+	}
+
+	for _, d := range r.Data {
+		if d.Kind == DescriptorDatum && d.Descriptor.Points != nil && !c.data[d.Descriptor.Points] {
+			return fmt.Errorf("%s: %s points at a datum not in the routine", r.Name, d.Name)
+		}
+	}
+
+	for _, b := range r.Blocks {
+		if c.blocks[b] {
+			return fmt.Errorf("%s: block %s twice in the layout", r.Name, b.Name)
+		}
+
+		c.blocks[b] = true
+	}
+
+	for _, b := range r.Blocks {
+		if err := c.block(b); err != nil {
+			return fmt.Errorf("%s: %s: %w", r.Name, b.Name, err)
+		}
+	}
+
+	return nil
+}
+
+// block checks a block's statements and terminator.
+func (c *checker) block(b *Block) error {
+	for _, s := range b.Stmts {
+		if err := c.stmt(s); err != nil {
+			return fmt.Errorf("%s: %w", Statement(s), err)
+		}
+	}
+
+	switch t := b.End.(type) {
+	case nil:
+		return fmt.Errorf("no terminator")
+	case *Jump:
+		return c.target(t.To)
+	case *Branch:
+		if err := c.cond(t.If); err != nil {
+			return err
+		}
+
+		if err := c.target(t.Then); err != nil {
+			return err
+		}
+
+		return c.target(t.Else)
+	case *Return:
+		return c.value(t.Status, Long)
+	}
+
+	return nil
+}
+
+// target checks that a jump's target is in the layout.
+func (c *checker) target(b *Block) error {
+	if b == nil || !c.blocks[b] {
+		return fmt.Errorf("a jump to a block not in the layout")
+	}
+
+	return nil
+}
+
+// stmt checks a statement.
+func (c *checker) stmt(s Stmt) error {
+	switch s := s.(type) {
+	case *Assign:
+		if s.To.Datum != nil {
+			return fmt.Errorf("a store into constant data")
+		}
+
+		if err := c.place(s.To, int(s.Value.Width())); err != nil {
+			return err
+		}
+
+		return c.value(s.Value, s.Value.Width())
+	case *Move:
+		if s.To.At.Datum != nil {
+			return fmt.Errorf("a move into constant data")
+		}
+
+		if err := c.place(s.To.At, s.To.Length); err != nil {
+			return err
+		}
+
+		return c.place(s.From.At, s.From.Length)
+	case *Call:
+		if s.Routine == "" {
+			return fmt.Errorf("a call of no routine")
+		}
+
+		for _, a := range s.Args {
+			if err := c.value(a, Long); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+// place checks that n bytes at m are within its slot or datum.
+func (c *checker) place(m Mem, n int) error {
+	var size int
+
+	switch {
+	case m.Slot != nil && m.Datum == nil:
+		if !c.slots[m.Slot] {
+			return fmt.Errorf("slot %s isn't the routine's", m.Slot.Name)
+		}
+
+		size = m.Slot.Size
+	case m.Datum != nil && m.Slot == nil:
+		if !c.data[m.Datum] {
+			return fmt.Errorf("datum %s isn't the routine's", m.Datum.Name)
+		}
+
+		size = m.Datum.Size()
+	default:
+		return fmt.Errorf("a place that is neither a slot nor a datum")
+	}
+
+	if m.Offset < 0 || m.Offset+n > size {
+		return fmt.Errorf("%d bytes at %s, which has %d", n, mem(m), size)
+	}
+
+	return nil
+}
+
+// value checks a value tree, which must be of width w.
+func (c *checker) value(v Value, w Width) error {
+	if v == nil {
+		return fmt.Errorf("a missing value")
+	}
+
+	if v.Width() != w {
+		return fmt.Errorf("%s is .%s where .%s is needed", value(v), widthNames[v.Width()], widthNames[w])
+	}
+
+	switch v := v.(type) {
+	case *Const:
+		bits := uint(8 * v.W)
+		if limit := int64(1) << (bits - 1); v.Value < -limit || v.Value >= limit {
+			return fmt.Errorf("%d doesn't fit in .%s", v.Value, widthNames[v.W])
+		}
+	case *Load:
+		return c.place(v.From, int(v.W))
+	case *Addr:
+		return c.place(v.Of, 0)
+	case *Op:
+		if err := c.value(v.Left, Long); err != nil {
+			return err
+		}
+
+		if (v.Kind == Neg) != (v.Right == nil) {
+			return fmt.Errorf("%s with the wrong number of operands", v.Kind)
+		}
+
+		if v.Right != nil {
+			return c.value(v.Right, Long)
+		}
+	case *Convert:
+		if v.From.Width() == v.To {
+			return fmt.Errorf("a conversion to the same width")
+		}
+
+		return c.value(v.From, v.From.Width())
+	}
+
+	return nil
+}
+
+// cond checks a condition tree.
+func (c *checker) cond(x Cond) error {
+	switch x := x.(type) {
+	case *Cmp:
+		if err := c.value(x.Left, Long); err != nil {
+			return err
+		}
+
+		return c.value(x.Right, Long)
+	case *TextCmp:
+		if err := c.place(x.Left.At, x.Left.Length); err != nil {
+			return err
+		}
+
+		return c.place(x.Right.At, x.Right.Length)
+	case *And:
+		if err := c.cond(x.Left); err != nil {
+			return err
+		}
+
+		return c.cond(x.Right)
+	case *Or:
+		if err := c.cond(x.Left); err != nil {
+			return err
+		}
+
+		return c.cond(x.Right)
+	case *Not:
+		return c.cond(x.Of)
+	case nil:
+		return fmt.Errorf("a missing condition")
+	}
+
+	return nil
+}

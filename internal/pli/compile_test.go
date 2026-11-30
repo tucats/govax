@@ -2,12 +2,15 @@ package pli
 
 import (
 	"errors"
+	"math/big"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/macgen"
+	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/sema"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -262,5 +265,30 @@ func TestCompileSyntaxError(t *testing.T) {
 	if result.MACRO != nil || result.Errors != 1 || len(result.Messages) != 2 ||
 		result.Messages[0].Ident != "EXPECTED" || result.Messages[1].Ident != "SUMMARY" {
 		t.Errorf("a syntax error: %d errors, messages %v", result.Errors, result.Messages)
+	}
+}
+
+// TestCompilerBug gives lowering a program sema could never have made, a
+// BIT value as a PUT LIST item, and expects COMPILERBUG, a fatal message,
+// rather than a panic out of the compiler or a routine with wrong code.
+func TestCompilerBug(t *testing.T) {
+	t.Parallel()
+
+	one := &sema.Const{T: sema.Binary(31), Value: big.NewInt(1)}
+	prog := &sema.Program{Procedures: []*sema.Block{{
+		Name: "BAD",
+		Main: true,
+		Body: []sema.Stmt{&sema.Put{Items: []sema.Expr{&sema.Compare{Op: sema.Eq, Left: one, Right: one}}}},
+	}}}
+
+	var messages diag.List
+
+	if lowered := lowerProgram(prog, &messages); lowered != nil {
+		t.Errorf("lowerProgram returned a program: %v", lowered)
+	}
+
+	got := messages.Messages()
+	if len(got) != 1 || got[0].Ident != "COMPILERBUG" || got[0].Severity != diag.Fatal {
+		t.Errorf("messages = %v, want one fatal COMPILERBUG", got)
 	}
 }

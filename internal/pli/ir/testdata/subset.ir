@@ -1,0 +1,201 @@
+routine SUBSET main frame 52
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  J      -10   2   FIXED BINARY(15)
+  slot  A      -18   4   CHARACTER(4)
+  slot  B      -22   4   CHARACTER(4)
+  slot  K      -8    4   FIXED BINARY(31)
+  slot  L      -23   1   FIXED BINARY(7)
+  slot  NAME   -24   1   CHARACTER(1)
+  slot  N      -12   2   FIXED BINARY(15)
+  slot  TINY   -25   1   FIXED BINARY(3)
+  slot  W      -14   2   FIXED BINARY(10)
+  slot  $D1    -40   12  a LIST item's descriptor
+  slot  $T1    -44   4   a value for a statement
+  slot  $D2    -52   8   a LIST item's descriptor
+  datum $K1    text "ABCD"
+  datum $K2    text "x"
+  datum $K3    text "long"
+  datum $K4    control SKIP(1)
+  datum $K5    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K6    text "text"
+  datum $K7    descriptor S T length 4 -> $K6
+  datum $K8    control SKIP(0)
+  datum $K9    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K10   packed 5 digits 1
+  datum $K11   descriptor SD P length 1 digits 1 scale 0 -> $K10
+  datum $K12   packed -12 digits 2
+  datum $K13   descriptor SD P length 2 digits 2 scale 0 -> $K12
+  datum $K14   packed 5 digits 2
+  datum $K15   descriptor SD P length 2 digits 2 scale 0 -> $K14
+  datum $K16   control SKIP(2)
+  datum $K17   text "once"
+  datum $K18   descriptor S T length 4 -> $K17
+  datum $K19   descriptor S T length 4 (prototype)
+  datum $K20   text "AB"
+  datum $K21   descriptor SD B length 1 digits 3 scale 0 (prototype)
+  datum $K22   descriptor SD W length 2 digits 10 scale 0 (prototype)
+  datum $K23   descriptor SD L length 4 digits 11 scale 0 (prototype)
+  datum $K24   descriptor SD L length 4 digits 14 scale 0 (prototype)
+  datum $K25   descriptor SD L length 4 digits 3 scale 0 (prototype)
+B1:
+  ; line 2
+  assign J = -7.W
+  move A(4) = $K1(4)
+  move B(4) = $K1(4)
+  move NAME(1) = $K2(1)
+  assign N = 20.W
+  ; line 8
+  assign I = 0.L
+  assign J = 0.W
+  ; line 9
+  assign I = sub(add(neg(I.L), mul(cvt.L(J.W), 2.L)), div(sub(I.L, 1.L), 3.L))
+  ; line 10
+  move A(4) = $K3(4)
+  ; line 11
+  move B(4) = A(4)
+  ; line 12
+  branch or(and(lt(I.L, cvt.L(J.W)), ne(cvt.L(J.W), 3.L)), not(ge(I.L, 5.L))) B2 B3
+B2:  ; IF's THEN
+  ; line 13
+  assign J = 1.W
+  jump B7
+B3:  ; IF's ELSE
+  ; line 14
+  branch eq(I.L, cvt.L(J.W)) B4 B5
+B4:  ; IF's THEN
+  ; line 15
+  ; line 16
+  assign J = 2.W
+  ; line 17
+  assign K = 3.L
+  ; line 18
+  jump B6
+B5:  ; IF's ELSE
+  ; line 19
+  jump B6
+B6:  ; after the IF
+  jump B7
+B7:  ; after the IF
+  ; line 20
+  jump B8
+B8:  ; DO WHILE's test
+  branch le(I.L, 10.L) B9 B10
+B9:  ; DO's body
+  ; line 21
+  assign I = add(I.L, 1.L)
+  ; line 22
+  jump B8
+B10:  ; after the DO
+  ; line 23
+  assign I = 1.L
+  jump B11
+B11:  ; DO's test
+  branch le(I.L, 10.L) B12 B13
+B12:  ; LOOP's body
+  ; line 25
+  call PLIG$PUT_BEGIN(addr($K4))
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(I)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $T1 = mul(I.L, I.L)
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_ITEM(addr($K7))
+  call PLIG$PUT_END()
+  ; line 26
+  assign I = add(I.L, 2.L)
+  jump B11
+B13:  ; after the DO
+  ; line 27
+  assign J = 10.W
+  jump B14
+B14:  ; DO's test
+  branch ge(cvt.L(J.W), 1.L) B15 B16
+B15:  ; DO's body
+  ; line 28
+  call PLIG$PUT_BEGIN(addr($K8))
+  move $D1(12) = $K9(12)
+  assign $D1+4 = addr(J)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_ITEM(addr($K11))
+  call PLIG$PUT_ITEM(addr($K13))
+  call PLIG$PUT_ITEM(addr($K15))
+  call PLIG$PUT_END()
+  ; line 29
+  assign J = cvt.W(add(cvt.L(J.W), -1.L))
+  jump B14
+B16:  ; after the DO
+  ; line 30
+  assign K = 5.L
+  ; line 31
+  call PLIG$PUT_BEGIN(addr($K16))
+  call PLIG$PUT_ITEM(addr($K18))
+  call PLIG$PUT_END()
+  ; line 32
+  ; line 33
+  call PLIG$PUT_BEGIN(addr($K4))
+  call PLIG$PUT_END()
+  ; line 34
+  call PLIG$PUT_BEGIN(addr($K4))
+  move $D2(8) = $K19(8)
+  assign $D2+4 = addr(A)
+  call PLIG$PUT_ITEM(addr($D2))
+  call PLIG$PUT_END()
+  ; line 35
+  branch eq.text(A(4), B(4)) B17 B18
+B17:  ; IF's THEN
+  ; line 35
+  return 1.L
+B18:  ; after the IF
+  ; line 36
+  branch gt.text(A(4), $K20(2)) B19 B20
+B19:  ; IF's THEN
+  ; line 36
+  call PLIG$STOP()
+  noreturn
+B20:  ; after the IF
+  ; line 37
+  jump B21
+B21:  ; IF's THEN
+  ; line 37
+  call PLIG$STOP()
+  noreturn
+B22:  ; after the IF
+  ; line 38
+  assign TINY = 3.B
+  ; line 39
+  assign W = cvt.W(add(cvt.L(TINY.B), 1.L))
+  ; line 40
+  assign W = cvt.W(mul(cvt.L(W.W), cvt.L(TINY.B)))
+  ; line 41
+  assign W = cvt.W(div(cvt.L(W.W), 2.L))
+  ; line 42
+  assign W = cvt.W(neg(cvt.L(W.W)))
+  ; line 43
+  call PLIG$PUT_BEGIN(addr($K8))
+  move $D1(12) = $K21(12)
+  assign $D1+4 = addr(TINY)
+  call PLIG$PUT_ITEM(addr($D1))
+  move $D1(12) = $K22(12)
+  assign $D1+4 = addr(W)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $T1 = add(cvt.L(TINY.B), cvt.L(W.W))
+  move $D1(12) = $K23(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $T1 = mul(cvt.L(TINY.B), cvt.L(W.W))
+  move $D1(12) = $K24(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $T1 = div(cvt.L(W.W), cvt.L(TINY.B))
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $T1 = neg(cvt.L(TINY.B))
+  move $D1(12) = $K25(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 44
+  return 1.L

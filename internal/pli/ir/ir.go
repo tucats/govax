@@ -1,0 +1,471 @@
+package ir
+
+import (
+	"math/big"
+
+	"github.com/tucats/govax/internal/pli/sema"
+	"github.com/tucats/govax/internal/pli/source"
+)
+
+// Program is a compilation's lowered procedures, a Routine for each block.
+type Program struct {
+	Routines []*Routine
+}
+
+// Routine is one block of the program, lowered: its frame, its constant
+// data, and its code as basic blocks. An external procedure's Parent is
+// nil; a nested block's (Phase 125) will be the block it is in, whose frame
+// it reaches through a static link.
+type Routine struct {
+	// Name is the procedure's name, the routine's entry point; Main is
+	// whether it has OPTIONS(MAIN), where RUN starts the program.
+	Name string
+	Main bool
+
+	// Parent is the block this one is nested in; nil for an external
+	// procedure, the only kind for now.
+	Parent *Routine
+
+	// Pos is where the PROCEDURE statement stands, EndPos its END.
+	Pos, EndPos source.Pos
+
+	// Slots are the frame's places, below FP: the block's AUTOMATIC
+	// variables at sema's offsets, then the temporaries lowering adds.
+	Slots []*Slot
+
+	// FrameSize is how many bytes the frame takes below FP, a whole
+	// number of longwords: the entry code's SUBL2 #FrameSize,SP.
+	FrameSize int
+
+	// Data is the routine's constant data, the $PDATA psect: string and
+	// packed constants, descriptors, PUT control blocks. Each datum is
+	// there once, however many statements use it.
+	Data []*Datum
+
+	// Blocks are the routine's code in layout order; the first is where
+	// it starts.
+	Blocks []*Block
+}
+
+// Width is the size in bytes of a FIXED BINARY value in memory or in an
+// operation: a byte, a word, or a longword. Arithmetic is done in
+// longwords (Part A's A.3.6); bytes and words are converted on the way.
+type Width int
+
+// The widths.
+const (
+	Byte Width = 1
+	Word Width = 2
+	Long Width = 4
+)
+
+// WidthOf is the width of a FIXED BINARY type's storage (8.2.1).
+func WidthOf(t sema.Type) Width {
+	return Width(t.Size())
+}
+
+// SlotKind is what a frame slot holds.
+type SlotKind int
+
+// The kinds of slot.
+const (
+	// Variable is an AUTOMATIC variable of the PL/I program.
+	Variable SlotKind = iota
+
+	// Temporary is a longword holding a value for a while: a PUT LIST
+	// item's value, an assignment's value with several targets.
+	Temporary
+
+	// Control is a controlled DO's start, limit, or step, evaluated once
+	// before the loop and held until it ends (14.1.4; Part A's E1, E2,
+	// and E3).
+	Control
+
+	// DescriptorSlot is a descriptor built in the frame, because what it
+	// describes is in the frame: written whole at each use, from a
+	// prototype in $PDATA, then given its address.
+	DescriptorSlot
+)
+
+// Slot is a place in the routine's frame, a negative displacement from FP.
+type Slot struct {
+	// Name is the variable's name, or the temporary's: $Tn for a
+	// Temporary, $En for a Control value, $Dn for a descriptor.
+	Name string
+	Kind SlotKind
+
+	// Offset is the slot's displacement from FP (negative), Size its
+	// bytes.
+	Offset, Size int
+
+	// Sym is a Variable's symbol.
+	Sym *sema.Symbol
+
+	// Note says what the slot holds, for the dump and the MACRO file's
+	// storage map: a variable's type, a temporary's use.
+	Note string
+}
+
+// DatumKind is what a datum holds.
+type DatumKind int
+
+// The kinds of datum.
+const (
+	// TextDatum is a character string constant's characters.
+	TextDatum DatumKind = iota
+
+	// PackedDatum is a FIXED DECIMAL constant, packed decimal of Digits
+	// digits (⌊Digits/2⌋+1 bytes, 8.2.2).
+	PackedDatum
+
+	// LongDatum is a FIXED BINARY constant as a longword.
+	LongDatum
+
+	// DescriptorDatum is a descriptor (Descriptor): complete, if what it
+	// describes is a datum, or a prototype a DescriptorSlot is copied
+	// from.
+	DescriptorDatum
+
+	// ControlDatum is a PUT statement's control block for
+	// GOVAX$PLIRTL's PLIG$PUT_BEGIN: for now a longword, the SKIP count
+	// (0 for none); the options Phase 128 adds will be flags beside it.
+	ControlDatum
+)
+
+// Datum is one item of the routine's constant data.
+type Datum struct {
+	// Name is the datum's name, $Kn.
+	Name string
+	Kind DatumKind
+
+	// Text is a TextDatum's characters.
+	Text string
+
+	// Value and Digits are a PackedDatum's value and digits, or a
+	// LongDatum's value (Digits unused).
+	Value  *big.Int
+	Digits int
+
+	// Descriptor is a DescriptorDatum's descriptor.
+	Descriptor *Descriptor
+
+	// Skip is a ControlDatum's SKIP count.
+	Skip int
+}
+
+// Size is the datum's size in bytes.
+func (d *Datum) Size() int {
+	switch d.Kind {
+	case TextDatum:
+		return len(d.Text)
+	case PackedDatum:
+		return d.Digits/2 + 1
+	case DescriptorDatum:
+		return d.Descriptor.Size()
+	}
+
+	return 4
+}
+
+// Class is a descriptor's class, the calling standard's DSC$K_CLASS_x.
+type Class int
+
+// The classes used so far.
+const (
+	// ClassS is a scalar string: a CHARACTER value.
+	ClassS Class = 1
+
+	// ClassSD is a scalar decimal: a number with its digits and scale,
+	// which GOVAX$PLIRTL needs for a FIXED value's LIST width (A.7).
+	ClassSD Class = 9
+)
+
+// Dtype is a descriptor's data type, the calling standard's DSC$K_DTYPE_x.
+type Dtype int
+
+// The data types used so far.
+const (
+	DtypeB Dtype = 6  // a byte integer
+	DtypeW Dtype = 7  // a word integer
+	DtypeL Dtype = 8  // a longword integer
+	DtypeT Dtype = 14 // text: CHARACTER
+	DtypeP Dtype = 21 // packed decimal
+)
+
+// String is the type's letter, as DSC$K_DTYPE_ names it.
+func (t Dtype) String() string {
+	switch t {
+	case DtypeB:
+		return "B"
+	case DtypeW:
+		return "W"
+	case DtypeL:
+		return "L"
+	case DtypeT:
+		return "T"
+	case DtypeP:
+		return "P"
+	}
+
+	return "?"
+}
+
+// DtypeOf is the descriptor data type of a binary value's width.
+func DtypeOf(w Width) Dtype {
+	switch w {
+	case Byte:
+		return DtypeB
+	case Word:
+		return DtypeW
+	}
+
+	return DtypeL
+}
+
+// Descriptor is a VAX calling standard descriptor: DSC$W_LENGTH,
+// DSC$B_DTYPE, DSC$B_CLASS, DSC$A_POINTER, and for class SD DSC$B_SCALE
+// (at byte 8) and DSC$B_DIGITS (at byte 9), then DSC$B_AFLAGS and a
+// reserved byte, 12 bytes in all.
+type Descriptor struct {
+	Class Class
+	Dtype Dtype
+
+	// Length is DSC$W_LENGTH: a string's characters, a binary value's
+	// bytes, a packed value's digits (the standard's rule for DTYPE_P).
+	Length int
+
+	// Digits and Scale are a class SD descriptor's precision and scale
+	// factor.
+	Digits, Scale int
+
+	// Points is the datum described; nil in a prototype, whose address
+	// is filled in at each use.
+	Points *Datum
+}
+
+// Size is the descriptor's size in bytes: 8 for class S, 12 for SD.
+func (d *Descriptor) Size() int {
+	if d.Class == ClassSD {
+		return 12
+	}
+
+	return 8
+}
+
+// Mem is a place in memory: Offset bytes past a frame slot or a datum.
+type Mem struct {
+	Slot   *Slot
+	Datum  *Datum
+	Offset int
+}
+
+// Block is a basic block: statements that run one after another, then a
+// terminator that says where control goes.
+type Block struct {
+	// Name is the block's name in dumps, Bn; the code generator names
+	// its label.
+	Name string
+
+	// Note says what the block is, for the dump and the MACRO file: "DO's
+	// body", "IF's ELSE".
+	Note string
+
+	Stmts []Stmt
+	End   Terminator
+}
+
+// Stmt is a statement of a block.
+type Stmt interface {
+	stmt()
+}
+
+// Line marks where a PL/I statement's code starts: the code generator
+// writes the statement's source lines there.
+type Line struct {
+	Pos source.Pos
+}
+
+// Assign stores Value at To, in Value's width.
+type Assign struct {
+	To    Mem
+	Value Value
+}
+
+// Move copies a character string, padding it with blanks or cutting it to
+// the target's length (12.1): MOVC3 when the lengths are equal, else
+// MOVC5.
+type Move struct {
+	To, From Text
+}
+
+// Call calls a routine by the VAX calling standard: Args pushed last
+// first, CALLS. An argument passed by reference is an Addr; by value, a
+// longword.
+type Call struct {
+	Routine string
+	Args    []Value
+}
+
+func (*Line) stmt()   {}
+func (*Assign) stmt() {}
+func (*Move) stmt()   {}
+func (*Call) stmt()   {}
+
+// Text is a character string in memory: its first byte and its length.
+type Text struct {
+	At     Mem
+	Length int
+}
+
+// Terminator ends a block.
+type Terminator interface {
+	terminator()
+}
+
+// Jump goes to another block.
+type Jump struct {
+	To *Block
+}
+
+// Branch goes to Then if the condition holds, else to Else.
+type Branch struct {
+	If         Cond
+	Then, Else *Block
+}
+
+// Return returns from the routine with Status in R0. A main procedure
+// returns 1, SS$_NORMAL (5.2).
+type Return struct {
+	Status Value
+}
+
+// NoReturn ends a block that control never leaves: after a call of
+// PLIG$STOP.
+type NoReturn struct{}
+
+func (*Jump) terminator()     {}
+func (*Branch) terminator()   {}
+func (*Return) terminator()   {}
+func (*NoReturn) terminator() {}
+
+// Value is an expression tree of FIXED BINARY values: constants, loads,
+// addresses, and operations, each of a width.
+type Value interface {
+	Width() Width
+}
+
+// Const is a constant of a width.
+type Const struct {
+	Value int64
+	W     Width
+}
+
+// Load is the value at From, of width W.
+type Load struct {
+	From Mem
+	W    Width
+}
+
+// Addr is the address of a place, a longword.
+type Addr struct {
+	Of Mem
+}
+
+// OpKind is an operation of Op.
+type OpKind int
+
+// The operations, all on longwords. Integer overflow traps (the entry
+// mask's IV), and division by zero always.
+const (
+	Add OpKind = iota
+	Sub
+	Mul
+	Div // truncating toward zero, DIVL's rule (A.3.3)
+	Neg
+)
+
+// opNames are the operations' names in dumps.
+var opNames = [...]string{"add", "sub", "mul", "div", "neg"}
+
+// String is the operation's name.
+func (k OpKind) String() string { return opNames[k] }
+
+// Op is an operation on longwords; Neg has no Right.
+type Op struct {
+	Kind        OpKind
+	Left, Right Value
+}
+
+// Convert is a value converted to another width: CVTBL, CVTLW, and the
+// rest. A conversion to a narrower width traps when the value doesn't fit
+// (FIXEDOVERFLOW: A.1.1, a binary target judged by its storage).
+type Convert struct {
+	To   Width
+	From Value
+}
+
+// Width returns the value's width.
+func (v *Const) Width() Width   { return v.W }
+func (v *Load) Width() Width    { return v.W }
+func (v *Addr) Width() Width    { return Long }
+func (v *Op) Width() Width      { return Long }
+func (v *Convert) Width() Width { return v.To }
+
+// Cond is a condition a Branch tests.
+type Cond interface {
+	cond()
+}
+
+// Relation is a comparison's relation.
+type Relation int
+
+// The relations.
+const (
+	Eq Relation = iota
+	Ne
+	Lt
+	Le
+	Gt
+	Ge
+)
+
+// relationNames are the relations' names in dumps.
+var relationNames = [...]string{"eq", "ne", "lt", "le", "gt", "ge"}
+
+// String is the relation's name.
+func (r Relation) String() string { return relationNames[r] }
+
+// Cmp compares two longwords, signed.
+type Cmp struct {
+	Rel         Relation
+	Left, Right Value
+}
+
+// TextCmp compares two character strings, the shorter padded with blanks
+// (12.2.2): CMPC3, or CMPC5 with a blank fill, then an unsigned branch.
+type TextCmp struct {
+	Rel         Relation
+	Left, Right Text
+}
+
+// And holds if both its conditions do; Left is tested first, and Right
+// only if it holds (12.3 lets a test stop once its value is known).
+type And struct {
+	Left, Right Cond
+}
+
+// Or holds if either of its conditions does; Left is tested first.
+type Or struct {
+	Left, Right Cond
+}
+
+// Not holds if its condition doesn't.
+type Not struct {
+	Of Cond
+}
+
+func (*Cmp) cond()     {}
+func (*TextCmp) cond() {}
+func (*And) cond()     {}
+func (*Or) cond()      {}
+func (*Not) cond()     {}

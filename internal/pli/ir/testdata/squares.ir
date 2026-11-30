@@ -1,0 +1,30 @@
+routine SQUARES main frame 20
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  $D1    -16   12  a LIST item's descriptor
+  slot  $T1    -20   4   a value for a statement
+  datum $K1    control SKIP(1)
+  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+B1:
+  ; line 1
+  ; line 3
+  assign I = 1.L
+  jump B2
+B2:  ; DO's test
+  branch le(I.L, 5.L) B3 B4
+B3:  ; DO's body
+  ; line 4
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(I)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $T1 = mul(I.L, I.L)
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 5
+  assign I = add(I.L, 1.L)
+  jump B2
+B4:  ; after the DO
+  ; line 6
+  return 1.L

@@ -1,0 +1,159 @@
+routine LOOPS main frame 40
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  N      -8    4   FIXED BINARY(31)
+  slot  K      -12   4   FIXED BINARY(31)
+  slot  W      -14   2   FIXED BINARY(15)
+  slot  B      -15   1   FIXED BINARY(7)
+  slot  $E1    -20   4   a controlled DO's start, limit, or step
+  slot  $D1    -32   12  a LIST item's descriptor
+  slot  $E2    -36   4   a controlled DO's start, limit, or step
+  slot  $E3    -40   4   a controlled DO's start, limit, or step
+  datum $K1    control SKIP(0)
+  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K3    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K4    descriptor SD B length 1 digits 7 scale 0 (prototype)
+B1:
+  ; line 2
+  ; line 4
+  assign N = 10.L
+  ; line 5
+  assign K = -2.L
+  ; line 6
+  assign $E1 = N.L
+  assign I = 1.L
+  jump B2
+B2:  ; DO's test
+  branch le(I.L, $E1.L) B3 B4
+B3:  ; DO's body
+  ; line 7
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(I)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 8
+  assign I = add(I.L, 1.L)
+  jump B2
+B4:  ; after the DO
+  ; line 9
+  assign $E1 = add(I.L, 1.L)
+  assign $E2 = mul(I.L, 2.L)
+  assign $E3 = K.L
+  assign I = $E1.L
+  jump B5
+B5:  ; DO's test
+  branch or(and(ge($E3.L, 0.L), le(I.L, $E2.L)), and(lt($E3.L, 0.L), ge(I.L, $E2.L))) B6 B7
+B6:  ; DO's body
+  ; line 10
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(I)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 11
+  assign I = add(I.L, $E3.L)
+  jump B5
+B7:  ; after the DO
+  ; line 12
+  assign W = 10.W
+  jump B8
+B8:  ; DO's test
+  branch ge(cvt.L(W.W), 1.L) B9 B10
+B9:  ; DO's body
+  ; line 13
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K3(12)
+  assign $D1+4 = addr(W)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 14
+  assign W = cvt.W(add(cvt.L(W.W), -3.L))
+  jump B8
+B10:  ; after the DO
+  ; line 15
+  assign $E1 = K.L
+  assign $E2 = N.L
+  assign B = 1.B
+  jump B11
+B11:  ; DO's test
+  branch or(and(ge($E1.L, 0.L), le(cvt.L(B.B), $E2.L)), and(lt($E1.L, 0.L), ge(cvt.L(B.B), $E2.L))) B12 B13
+B12:  ; DO's body
+  ; line 16
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K4(12)
+  assign $D1+4 = addr(B)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 17
+  assign B = cvt.B(add(cvt.L(B.B), $E1.L))
+  jump B11
+B13:  ; after the DO
+  ; line 18
+  assign I = N.L
+  ; line 19
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(I)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 20
+  ; line 21
+  assign I = 1.L
+  jump B14
+B14:  ; DO's body
+  ; line 22
+  branch gt(I.L, N.L) B15 B16
+B15:  ; IF's THEN
+  ; line 22
+  call PLIG$STOP()
+  noreturn
+B16:  ; after the IF
+  ; line 23
+  assign I = add(I.L, 2.L)
+  jump B14
+B17:  ; after the DO
+  ; line 24
+  jump B18
+B18:  ; DO WHILE's test
+  branch and(gt(I.L, 0.L), ne(N.L, 0.L)) B19 B20
+B19:  ; DO's body
+  ; line 25
+  assign I = sub(I.L, 1.L)
+  ; line 26
+  jump B18
+B20:  ; after the DO
+  ; line 27
+  assign I = 1.L
+  jump B21
+B21:  ; DO's test
+  branch le(I.L, 3.L) B22 B28
+B22:  ; OUTER's body
+  ; line 29
+  assign W = cvt.W(I.L)
+  jump B23
+B23:  ; DO's test
+  branch le(cvt.L(W.W), 3.L) B24 B27
+B24:  ; DO's body
+  ; line 30
+  branch eq(cvt.L(W.W), 2.L) B25 B26
+B25:  ; IF's THEN
+  ; line 30
+  return 1.L
+B26:  ; after the IF
+  ; line 31
+  assign W = cvt.W(add(cvt.L(W.W), 1.L))
+  jump B23
+B27:  ; after the DO
+  ; line 32
+  assign I = add(I.L, 1.L)
+  jump B21
+B28:  ; after the DO
+  ; line 33
+  ; line 34
+  assign I = 0.L
+  ; line 35
+  return 1.L
+B29:  ; unreachable
+  ; line 36
+  ; line 37
+  return 1.L
