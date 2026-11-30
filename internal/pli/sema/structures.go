@@ -114,7 +114,9 @@ func (a *analyzer) declareStmt(s *ast.Declare) {
 }
 
 // declOne declares one name of a DECLARE statement, and returns the
-// structure being declared after it.
+// structure being declared after it. A major structure whose name couldn't
+// be declared (a clash, already reported) leaves open empty but not nil, so
+// its members are passed over without a NOLEVELONE each.
 func (a *analyzer) declOne(d declared, open []*Symbol) []*Symbol {
 	switch {
 	case d.level == 0:
@@ -124,7 +126,7 @@ func (a *analyzer) declOne(d declared, open []*Symbol) []*Symbol {
 	case d.level == 1:
 		sym := a.declName(d)
 		if sym == nil {
-			return nil
+			return []*Symbol{}
 		}
 
 		sym.Member = &Member{Major: sym, Level: 1, Depth: 1}
@@ -141,9 +143,11 @@ func (a *analyzer) declOne(d declared, open []*Symbol) []*Symbol {
 	}
 
 	if len(open) == 0 {
-		a.report("NOLEVELONE", d.name.Pos, d.name.Name, d.level)
+		if open == nil {
+			a.report("NOLEVELONE", d.name.Pos, d.name.Name, d.level)
+		}
 
-		return nil
+		return open
 	}
 
 	parent := open[len(open)-1]

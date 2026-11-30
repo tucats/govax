@@ -8,7 +8,7 @@ Subtask 4, blocks and scope, done 2026-11-30. Subtask 5, completion and
 conflicts, done 2026-11-30. Subtask 6, arrays, done 2026-11-30. Subtask 7,
 structures, done 2026-11-30. Subtask 8, INITIAL and `%REPLACE`, done
 2026-11-30. Subtask 9, storage of every class, done 2026-11-30. Subtask
-10 is next. Needs Phase 120. Part of the PL/I
+10, end to end, done 2026-11-30. Subtask 11, the close-out, is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -129,7 +129,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
    and members as entry code; `%REPLACE` in the new `internal/pli/prep`.
 9. **Storage of every class** (done 2026-11-30; A.8): psects, STATIC data
    in the `.MAR` file, names, and the storage map.
-10. **End to end**: programs with nested declarations, structures, and
+10. **End to end** (done 2026-11-30): programs with nested declarations, structures, and
     initialized tables, and `testdata/pli/modules` for EXTERNAL variables
     shared between compilations.
 11. **Close-out**: PLI-INTERNALS.md's section on declarations and scope;
@@ -1328,3 +1328,37 @@ questions:
   subtask 10's `testdata/pli/modules`. Docs: PLI.md's section 2 list,
   section 13's STATIC sections and map, and section 17's sections and
   VALUE entries; the corpus README.
+- **2026-11-30:** Subtask 10, end to end. Two programs join
+  `testdata/pli`, both run in both loaders: `stock.pli`, a report on a
+  STATIC table of parts declared outside the procedure (an array of
+  structures three levels deep, its INITIAL values in the image), sorted by
+  exchanging whole structures, with a factored declaration nested in another
+  and a substructure given a scalar; and `calendar.pli`, calendar
+  arithmetic on READONLY and STATIC tables (day names with a lower bound of
+  0, months as structures, Gauss's rule for the weekday a year begins on,
+  leap years, a tally, a day of the year). The new corpus form
+  `testdata/pli/modules` (`TestPLIModules`, `internal/console/
+  pliprograms_test.go`, as FORTRAN's `TestFortranModules`: each `.pli` file
+  of a directory a compilation of its own, linked once per line of
+  `links.txt`) has `shared`: a main program and two modules of data alone,
+  sharing an EXTERNAL structure whose INITIAL values one module gives, an
+  EXTERNAL variable another gives and one only the main program declares, a
+  GLOBALDEF VALUE symbol, a GLOBALDEF variable, and a READONLY GLOBALDEF one,
+  linked in three orders (the overlaid sections' empty contributions never
+  hide the values, whichever comes first). Each expected output was worked
+  by a small script of A.5's LIST layout, and all three programs ran right
+  the first time they compiled.
+  Writing them found two things. LIKE copies a member's INITIAL list with
+  its other attributes (10.2.2.1, "copies the member declarations"; IBM's
+  manual says the same of every member attribute), so a structure LIKE an
+  initialized array of structures gets lists too long for its undimensioned
+  members, TOOMANYINIT: the compiler is right, and `stock.pli` declares its
+  spare structure by hand (worth a line in PLI.md's declarations chapter,
+  subtask 11). And a major structure whose name clashed (ENTRYDECL, DUPDECL)
+  left each of its members a NOLEVELONE of its own; `declOne` now leaves the
+  structure being declared empty but not nil, so its members are passed over
+  (`sema/structures.go`; `sema/testdata/structerrors.pli`'s new first
+  declaration, a structure named for the procedure). Unchanged by choice: in
+  one compilation an EXTERNAL name's declarations must all have the same
+  INITIAL values (EXTINITIAL, 9.4), so `A+B` with the values only in B is an
+  error; separate compilations are the way to give them in one module.

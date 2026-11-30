@@ -1,0 +1,65 @@
+/* A stock report: a table of parts declared outside the procedure, an
+   array of structures three levels deep whose INITIAL values are in the
+   image, each part's value worked out and the table sorted by it, whole
+   structures exchanged through one declared to be identical (not LIKE the
+   table, which would copy its members' INITIAL lists too: 10.2.2.1), a
+   factored declaration nested in another, the table's members qualified
+   where the spare's names hide theirs, and a substructure given a scalar. */
+%REPLACE PARTS BY 5;
+DECLARE 1 STOCK(PARTS) STATIC,
+          2 CODE CHARACTER(4) INITIAL('A100', 'B220', 'C305', 'D410', 'E512'),
+          2 ITEM,
+            3 NAME CHARACTER(7)
+                INITIAL('BOLTS', 'NUTS', 'WASHERS', 'GEARS', 'SPRINGS'),
+            3 COUNTS,
+              4 ON_HAND FIXED BINARY(15) INITIAL(120, 300, 75, 12, 40),
+              4 REORDER FIXED BINARY(15) INITIAL(50, (2) 100, 20, 25),
+          2 PRICE FIXED BINARY(31) INITIAL(15, 4, 2, 950, 85);
+INVENTORY: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 SPARE,
+              2 CODE CHARACTER(4),
+              2 ITEM,
+                3 NAME CHARACTER(7),
+                3 COUNTS,
+                  4 (ON_HAND, REORDER) FIXED BINARY(15),
+              2 PRICE FIXED BINARY(31);
+    DECLARE (WORTH(PARTS), TOTAL, HOLD) FIXED BINARY(31);
+    DECLARE ((I, J) FIXED BINARY(31), (FEWEST, MOST) FIXED BINARY(15)) AUTOMATIC;
+
+    PUT LIST('CODE', 'NAME', '  ON HAND', '         VALUE');
+    TOTAL = 0;
+    FEWEST = STOCK.ON_HAND(1);
+    MOST = FEWEST;
+    DO I = 1 TO PARTS;
+        WORTH(I) = STOCK.ON_HAND(I) * STOCK.PRICE(I);
+        TOTAL = TOTAL + WORTH(I);
+        IF STOCK.ON_HAND(I) < FEWEST THEN FEWEST = STOCK.ON_HAND(I);
+        IF STOCK.ON_HAND(I) > MOST THEN MOST = STOCK.ON_HAND(I);
+        PUT SKIP LIST(STOCK.CODE(I), STOCK.NAME(I), STOCK.ON_HAND(I), WORTH(I));
+        IF STOCK(I).ITEM.COUNTS.ON_HAND < STOCK.REORDER(I) THEN
+            PUT LIST('REORDER');
+    END;
+    PUT SKIP LIST('TOTAL', TOTAL);
+    PUT SKIP LIST('RANGE', FEWEST, MOST);
+
+    DO I = 1 TO PARTS - 1;
+        DO J = I + 1 TO PARTS;
+            IF WORTH(J) > WORTH(I) THEN DO;
+                SPARE = STOCK(I);
+                STOCK(I) = STOCK(J);
+                STOCK(J) = SPARE;
+                HOLD = WORTH(I);
+                WORTH(I) = WORTH(J);
+                WORTH(J) = HOLD;
+            END;
+        END;
+    END;
+    PUT SKIP(2) LIST('BY VALUE');
+    DO I = 1 TO PARTS;
+        PUT SKIP LIST(I, STOCK.CODE(I), WORTH(I));
+    END;
+    PUT SKIP LIST(STOCK(1));
+    PUT SKIP LIST(SPARE.NAME, SPARE.PRICE);
+    STOCK(PARTS).COUNTS = 0;
+    PUT SKIP LIST(STOCK(PARTS));
+END INVENTORY;

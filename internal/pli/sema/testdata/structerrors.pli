@@ -1,4 +1,5 @@
-/* What structures can't be (10.2). */
+/* What structures can't be (10.2); a major structure whose name clashes, its members passed over. */
+DECLARE 1 BAD STATIC, 2 LOST FIXED, 2 GONE, 3 DEEPER FIXED;
 BAD: PROCEDURE OPTIONS(MAIN);
     DECLARE 2 ORPHAN FIXED;
     DECLARE 1 TYPED FIXED BINARY(15), 2 M FIXED;

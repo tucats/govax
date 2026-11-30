@@ -1,0 +1,52 @@
+/* Calendar arithmetic on initialized tables: READONLY day names with a
+   lower bound of 0, a STATIC table of months as structures, the weekday
+   each year begins on by Gauss's rule, leap years, the weekday each month
+   of a year begins on, a tally of them, and a day of the year. Remainders
+   are A - (A/B)*B, division truncating. */
+%REPLACE YEAR BY 2026;
+%REPLACE TESTS BY 5;
+CALENDAR: PROCEDURE OPTIONS(MAIN);
+    DECLARE WEEKDAYS(0:6) CHARACTER(9) STATIC READONLY
+        INITIAL('SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY',
+                'FRIDAY', 'SATURDAY');
+    DECLARE 1 MONTHS(12) STATIC,
+              2 NAME CHARACTER(9) INITIAL('JANUARY', 'FEBRUARY', 'MARCH',
+                  'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER',
+                  'OCTOBER', 'NOVEMBER', 'DECEMBER'),
+              2 DAYS FIXED BINARY(15)
+                  INITIAL(31, 28, 31, 30, 31, 30, (2) 31, 30, 31, 30, 31);
+    DECLARE SAMPLES(TESTS) FIXED BINARY(15) STATIC READONLY
+        INITIAL(1900, 2000, 2024, 2100, YEAR);
+    DECLARE STARTS(0:6) FIXED BINARY(15) STATIC INITIAL((7) 0);
+    DECLARE (I, Y, D, W, DAY) FIXED BINARY(31);
+    DECLARE KIND CHARACTER(6);
+
+    DO I = 1 TO TESTS;
+        Y = SAMPLES(I);
+        D = Y - 1;
+        W = 1 + 5 * (D - (D/4)*4) + 4 * (D - (D/100)*100)
+              + 6 * (D - (D/400)*400);
+        W = W - (W/7)*7;
+        IF Y - (Y/400)*400 = 0 THEN KIND = 'LEAP';
+        ELSE IF Y - (Y/100)*100 = 0 THEN KIND = 'COMMON';
+        ELSE IF Y - (Y/4)*4 = 0 THEN KIND = 'LEAP';
+        ELSE KIND = 'COMMON';
+        PUT SKIP LIST(Y, KIND, WEEKDAYS(W));
+    END;
+
+    PUT SKIP(2) LIST(YEAR);
+    DO I = 1 TO 12;
+        PUT SKIP LIST(NAME(I), DAYS(I), WEEKDAYS(W));
+        STARTS(W) = STARTS(W) + 1;
+        W = W + DAYS(I);
+        W = W - (W/7)*7;
+    END;
+    PUT SKIP LIST(STARTS);
+
+    DAY = 30;
+    DO I = 1 TO 10;
+        DAY = DAY + MONTHS(I).DAYS;
+    END;
+    W = 4 + DAY - 1;
+    PUT SKIP LIST(MONTHS(11).NAME, 30, DAY, WEEKDAYS(W - (W/7)*7));
+END CALENDAR;

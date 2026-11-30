@@ -1,0 +1,29 @@
+/* The main program of three compilations: an EXTERNAL structure whose
+   INITIAL values another module gives, an EXTERNAL variable a third gives,
+   one no other module declares, a GLOBALREF VALUE symbol, and GLOBALREF
+   variables, one READONLY where it is defined. */
+SHARED: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 TABLE EXTERNAL,
+              2 COUNT FIXED BINARY(15),
+              2 ROW(4),
+                3 KEY CHARACTER(3),
+                3 SCORE FIXED BINARY(31);
+    DECLARE (HITS, MISSES) EXTERNAL FIXED BINARY(31);
+    DECLARE LIMIT GLOBALREF FIXED BINARY(31) VALUE;
+    DECLARE GRAND GLOBALREF FIXED BINARY(31);
+    DECLARE TITLE GLOBALREF CHARACTER(12);
+    DECLARE I FIXED BINARY(31);
+
+    PUT LIST(TITLE, COUNT, LIMIT);
+    DO I = 1 TO COUNT;
+        PUT SKIP LIST(KEY(I), SCORE(I));
+        GRAND = GRAND + SCORE(I);
+        IF SCORE(I) > LIMIT THEN HITS = HITS + 1;
+        ELSE MISSES = MISSES + 1;
+    END;
+    PUT SKIP LIST(GRAND, HITS, MISSES);
+    TABLE.COUNT = 0;
+    ROW(4) = ROW(1);
+    KEY(1) = 'ZZZ';
+    PUT SKIP LIST(TABLE);
+END SHARED;

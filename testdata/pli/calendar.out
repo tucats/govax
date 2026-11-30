@@ -1,0 +1,23 @@
+          1900  COMMON  MONDAY   
+          2000  LEAP    SATURDAY 
+          2024  LEAP    MONDAY   
+          2100  COMMON  FRIDAY   
+          2026  COMMON  THURSDAY 
+
+   2026
+JANUARY                31       THURSDAY 
+FEBRUARY               28       SUNDAY   
+MARCH                  31       SUNDAY   
+APRIL                  30       WEDNESDAY
+MAY                    31       FRIDAY   
+JUNE                   30       MONDAY   
+JULY                   31       WEDNESDAY
+AUGUST                 31       SATURDAY 
+SEPTEMBER              30       TUESDAY  
+OCTOBER                31       THURSDAY 
+NOVEMBER               30       SUNDAY   
+DECEMBER               31       TUESDAY  
+        3               1               2               2               2
+        1               1
+NOVEMBER           30              334  MONDAY   
+  $STATUS == "%X00000001"

@@ -1,0 +1,4 @@
+/* A second module of data: an EXTERNAL count's first value and a
+   GLOBALDEF total. */
+DECLARE HITS EXTERNAL FIXED BINARY(31) INITIAL(100);
+DECLARE GRAND GLOBALDEF FIXED BINARY(31) INITIAL(7);

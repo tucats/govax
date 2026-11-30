@@ -1,0 +1,19 @@
+CODE    NAME      ON HAND                VALUE
+A100    BOLTS         120                 1800
+B220    NUTS          300                 1200
+C305    WASHERS        75                  150  REORDER
+D410    GEARS          12                11400  REORDER
+E512    SPRINGS        40                 3400
+TOTAL            17950
+RANGE          12             300
+
+BY VALUE
+             1  D410             11400
+             2  E512              3400
+             3  A100              1800
+             4  B220              1200
+             5  C305               150
+D410    GEARS          12              20                  950
+WASHERS              2
+C305    WASHERS         0               0                    2
+  $STATUS == "%X00000001"

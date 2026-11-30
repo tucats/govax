@@ -1,6 +1,7 @@
 package console
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
@@ -35,7 +36,7 @@ var pliPrograms = filepath.Join("..", "..", "testdata", "pli")
 
 // pliPagingPrograms are the programs also run with paging on (Decision 20:
 // both paging modes for a subset).
-var pliPagingPrograms = []string{"arith", "arrays", "chars", "euclid", "initial", "layout", "loops", "overflow", "squares", "statics", "structs"}
+var pliPagingPrograms = []string{"arith", "arrays", "calendar", "chars", "euclid", "initial", "layout", "loops", "overflow", "squares", "statics", "stock", "structs"}
 
 // TestPLIPrograms runs the PL/I corpus in shards of corpusShardSize
 // programs, each shard a subtest in a process of its own, so the shards run
@@ -151,6 +152,106 @@ func copyPLIIncludes(t *testing.T, c *Console) {
 		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA1:[000000]" + strings.ToUpper(file.Name())},
 			rms.TextRecords, splitSource(string(text))); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+// TestPLIModules runs testdata/pli/modules: programs of several
+// compilations, a directory each (name/name.pli the main program, every
+// other .pli file a compilation of its own), which share EXTERNAL and
+// GLOBALDEF variables. Each source is compiled and assembled alone, then
+// linked once per line of links.txt (the modules in that order, the image
+// named for the directory), and every link must print name.out, as
+// testdata/fortran/modules does for FORTRAN.
+func TestPLIModules(t *testing.T) {
+	testproc.Parallel(t)
+
+	programs, err := filepath.Glob(filepath.Join(pliPrograms, "modules", "*"))
+	if err != nil || len(programs) == 0 {
+		t.Fatalf("no programs in %s (%v)", pliPrograms, err)
+	}
+
+	slices.Sort(programs)
+
+	eachLoader(t, func(t *testing.T, paging bool) {
+		if testproc.Isolate(t) {
+			return
+		}
+
+		d, c, buf := shareFindConsole(t, paging)
+
+		for _, program := range programs {
+			name := filepath.Base(program)
+
+			t.Run(name, func(t *testing.T) {
+				runPLIModule(t, d, c, buf, program, name)
+			})
+		}
+	})
+}
+
+// runPLIModule builds and runs one of TestPLIModules's programs on a
+// console.
+func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, program, name string) {
+	t.Helper()
+
+	want, err := os.ReadFile(filepath.Join(program, name+".out"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	links, err := os.ReadFile(filepath.Join(program, "links.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sources, err := filepath.Glob(filepath.Join(program, "*.pli"))
+	if err != nil || len(sources) == 0 {
+		t.Fatalf("no sources in %s (%v)", program, err)
+	}
+
+	var modules []string
+
+	for _, source := range sources {
+		text, err := os.ReadFile(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		upper := strings.ToUpper(strings.TrimSuffix(filepath.Base(source), ".pli"))
+		deleteFilesAfter(t, d, upper)
+
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA1:[000000]" + upper + ".PLI"},
+			rms.TextRecords, splitSource(string(text))); err != nil {
+			t.Fatal(err)
+		}
+
+		modules = append(modules, upper)
+	}
+
+	buf.Reset()
+
+	for _, module := range modules {
+		for _, command := range []string{"PLI ", "MACRO "} {
+			shareFindRun(t, d, command+module)
+
+			if out := buf.String(); out != "" {
+				t.Fatalf("%s%s said:\n%s", command, module, out)
+			}
+		}
+	}
+
+	image := strings.ToUpper(name)
+
+	for _, order := range strings.Fields(string(links)) {
+		shareFindRun(t, d, "LINK/EXECUTABLE="+image+" "+order)
+
+		if out := buf.String(); out != "" {
+			t.Fatalf("LINK %s said:\n%s", order, out)
+		}
+
+		if got := shareRun(t, d, buf, image); got != string(want) {
+			t.Errorf("after LINK %s, RUN %s printed:\n%s\nwant:\n%s", order, image, got, want)
 		}
 	}
 }
