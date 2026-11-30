@@ -1,0 +1,63 @@
+# tools
+
+Programs that help build and test govax. None of them is part of govax itself.
+
+## build
+
+`tools/build` is a shell script that builds `cmd/govax` with its version
+number filled in, optionally for another OS or architecture. Run
+`tools/build -h` for its options. `build -i` also adds one to the build
+number kept in `cmd/govax/tools/buildver.txt`; it is run after each commit
+of a feature or a significant fix, and the changed `buildver.txt` is
+committed too.
+
+## odscheck
+
+`tools/odscheck` checks an ODS-2 container's structure from its raw blocks,
+as VMS's ANALYZE/DISK_STRUCTURE does, without mounting it through govax. It
+is a Go module of its own, since only `internal/rms` may import `ods2`:
+
+    cd tools/odscheck
+    GOWORK=off go run . [-free] [-dirs] [-map] [-blocks N] CONTAINER
+
+Its `main.go` describes the checks and the options.
+
+## testtimes
+
+`tools/testtimes` reads the output of `go test -json` and lists the tests
+that ran longer than a limit, slowest first. It checks the 30-second rule
+of the PL/I program (`docs/planning/PHASE-119 - PLI support.md`, Decision
+20): no single test or subtest should run longer than 30 seconds on the
+development machine. Each PL/I phase's close-out runs it on the PL/I tests
+and splits any test it lists. It is part of the govax module, so
+`go test ./...` runs its tests.
+
+    go test -json -count=1 ./internal/pli/... | go run ./tools/testtimes
+    go run ./tools/testtimes [-limit 30s] [-top n] [-parents] [-fail] [file ...]
+
+It reads the files named, one after another, or else standard input.
+
+| Option | Meaning |
+|---|---|
+| `-limit d` | list tests that ran longer than `d`, a Go duration (`30s`, `1m`, `500ms`). Default `30s`; `-limit 0` lists every test that took any measurable time. |
+| `-top n` | list at most the `n` slowest (default 0, all). |
+| `-parents` | also judge tests that have subtests. Left out by default: a parent's time includes the time spent waiting for its subtests, which says nothing about any one piece of work. |
+| `-fail` | exit with status 1 if any test is over the limit or never ended. |
+
+Use `-count=1` so that Go runs the tests again instead of repeating a cached
+run's times. A test that started and never ended (its package timed out, or
+the test binary crashed) is listed separately, since its time is unknown,
+and `-fail` counts it as over the limit. Exit status 2 means a bad option or
+a file that couldn't be read.
+
+For a close-out's check on the PL/I program's tests:
+
+    (go test -json -count=1 ./internal/pli/... ./internal/plirtl/... ;
+     go test -json -count=1 -run PLI ./internal/dclcmd ./internal/console ./cmd/govax) \
+      > pli.json
+    go run ./tools/testtimes -fail pli.json
+
+The time is Go's own `Elapsed` figure for the test, which leaves out the
+time a parallel test spent waiting to start. The `Time` stamps in the JSON
+are when each line was printed, and Go can print a parallel test's result
+well after the test ended, so the tool ignores them.

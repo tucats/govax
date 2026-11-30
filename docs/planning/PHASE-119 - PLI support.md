@@ -9,7 +9,8 @@ the decisions and later phases' docs follow the answers. Questions 1, 4,
 author says otherwise. Subtask 2 (the compiler's skeleton and the PLI
 command) is done (2026-11-30), and so are subtask 3 (the source pass,
 2026-11-30) and subtask 4 (the run-time library's pipeline and the
-built-in images, 2026-11-30); subtask 5 is next. The run-time library,
+built-in images, 2026-11-30) and subtask 5 (`tools/testtimes`,
+2026-11-30); subtask 6, the close-out, is next. The run-time library,
 first named PLIGRTL, is GOVAX$PLIRTL since 2026-11-30 (the author's
 direction; "The review").
 
@@ -844,7 +845,7 @@ NOTIMPL, and nothing else in govax changes behavior.
    manifest refreshed). A MACRO program calls GOVAX$PLIRTL, links with no
    options file, and runs, in both paging modes; FTNRTL's tests pass
    unchanged.
-5. **`tools/testtimes`**: reads `go test -json` output and lists tests
+5. **`tools/testtimes`** (done 2026-11-30): reads `go test -json` output and lists tests
    (and subtests) over a limit, slowest first, with a `-fail` mode for a
    close-out's check; documented in the README of `tools/` and used on
    the PL/I packages from here on.
@@ -1058,3 +1059,23 @@ they stand as proposed.
   after it); `TestFTNRTL` and `TestSystemFTNRTL` pass unchanged, and
   `TestLink_libraryLogicalNames` counts the new source. HELP PLI
   (`helplib.hlb` rebuilt), PLI.md, and PLI-INTERNALS.md name the library.
+- **2026-11-30:** Subtask 5, `tools/testtimes`, a command in the govax
+  module (standard library only, so `go test ./...` runs its tests). It
+  reads `go test -json` output from files named, each read separately, or
+  standard input, and lists the tests over `-limit` (default 30s) slowest
+  first, the test's own `Elapsed` its time; `-top n`, `-fail` (status 1 if
+  any test is over or never ended), and `-parents`. By default a test with
+  subtests isn't judged, its time including its wait for them: the rule is
+  about each piece of work, and a parent marked by any subtest's `run`
+  event, even a level whose own event never came. A test that started and
+  never ended (a timeout, a crash) is listed apart, and `-fail` counts it.
+  Lines that aren't JSON are counted and skipped. Found while trying it:
+  the `Time` stamps of a parallel test's events are when Go printed them,
+  often long after it ended (TestPLIRTL's `pass` 0.63s after its `cont`,
+  its `Elapsed` 0.04s), so the tool reads only `Elapsed`. `tools/README.md`
+  (new) describes it beside `build` and `odscheck`, with the close-out's
+  command. Run on the PL/I tests (`internal/pli/...`, `internal/plirtl/...`,
+  `builtinimage`, `rtlbuild`, and `-run PLI` in `dclcmd`, `console`, and
+  `cmd/govax`): 36 tests, none over 30 seconds, the slowest
+  `TestSystemPLIRTL` at 0.63s. Tests: `tools/testtimes`'s `main_test.go`
+  (reading, parents, judging, the report, `-top`, `-fail`, files, usage).

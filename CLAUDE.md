@@ -1550,7 +1550,8 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   skeleton, done 2026-11-30, and subtask 3, the source pass,
   `internal/pli/source`, with `%INCLUDE` of files, done the same day, and
   subtask 4, GOVAX$PLIRTL's pipeline and the table of built-in images,
-  `internal/builtinimage`, done the same day) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
+  `internal/builtinimage`, done the same day, and subtask 5,
+  `tools/testtimes`, done the same day) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
   B the decisions, Part C the phases, each later phase a skeletal doc. A
   `PLI` command compiles DIGITAL's VAX-11 PL/I (ANSI Subset G plus
   DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, OCR text
@@ -1565,7 +1566,8 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   own IR and code generator; compiler messages `%PLIG-`), sharing only
   FORTRAN's MACRO writer and instruction list through `internal/macgen`.
   The milestone is PCALC, fcalc rewritten in PL/I (Phase 133). New PL/I
-  tests run in parallel, no subtest over 30 seconds (`tools/testtimes`).
+  tests run in parallel, no subtest over 30 seconds (`tools/testtimes`,
+  `tools/README.md`: `go test -json` output in, the tests over a limit out).
   "PL/I" in prose, "PLI" in file names.
   Read the relevant phase doc
   before starting work on that subsystem, and extend its progress log as you go.
