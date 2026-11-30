@@ -1073,6 +1073,35 @@ grammar console
                     /type=$string/list
 
     !
+    ! govax-native extension (docs/planning/PHASE-119 - PLI support.md,
+    ! Decision 17; internal/console + internal/pli + internal/rms): PLI
+    ! compiles PL/I source programs into MACRO-32 source files, which MACRO
+    ! assembles. SOURCES is a comma-separated list, each element its own
+    ! compilation, and its /HOST applies to each. Elements joined by + are
+    ! one compilation, read as one text, and LIBRARY is positional, as
+    ! FORTRAN's: the element is a text library that compilation's
+    ! %INCLUDE module; statements search. MACRO is /[NO]MACRO[=file]: with
+    ! no value (the empty default), or no qualifier at all, the MACRO file
+    ! is the source's name with type MAR, and /NOMACRO compiles without
+    ! writing one. Each later qualifier arrives with the phase that needs it.
+    !
+    verb pli/id=3400
+
+        parameter   sources/id=3401             -
+                    /type=$string/list          -
+                    /joinable                   -
+                    /prompt="File"
+        qualifier   host/id=3402                -
+                    /parameter=sources
+        qualifier   library/id=3403             -
+                    /parameter=sources          -
+                    /placement=positional
+
+        qualifier   macro/id=3404               -
+                    /type=$string               -
+                    /default=""
+
+    !
     ! govax-native extension (docs/PHASE-30.md, internal/console +
     ! internal/link): LINK links object modules into a VMS executable
     ! image. OBJECTS is a comma-separated list, and its /HOST applies to

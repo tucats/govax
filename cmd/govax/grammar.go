@@ -35,6 +35,9 @@ var (
 	// fortran holds the fortran subcommand's options.
 	fortran fortranFlags
 
+	// pliOpts holds the pli subcommand's options.
+	pliOpts pliFlags
+
 	// link holds the link subcommand's options.
 	link linkFlags
 
@@ -96,6 +99,14 @@ type fortranFlags struct {
 	// statement may have, and whether it was given.
 	continuations      int
 	continuationsGiven bool
+}
+
+// pliFlags are the pli subcommand's options, which become the PLI
+// command's qualifiers (docs/planning/PHASE-119 - PLI support.md, Decision
+// 17).
+type pliFlags struct {
+	macro   string // --macro: the MACRO file's name
+	noMacro bool   // --no-macro
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -303,6 +314,15 @@ var grammar = []cli.Option{
 		Value:                fortranGrammar,
 	},
 	{
+		LongName:             "pli",
+		Description:          "Compile PL/I source files into MACRO-32 source files",
+		OptionType:           cli.Subcommand,
+		Action:               pliCmd,
+		ParametersExpected:   -99,
+		ParameterDescription: "source...",
+		Value:                pliGrammar,
+	},
+	{
 		LongName:             "link",
 		Description:          "Link object modules into a VMS executable image",
 		OptionType:           cli.Subcommand,
@@ -358,6 +378,31 @@ var runGrammar = []cli.Option{
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			runOpts.noDebug = true
+
+			return nil
+		},
+	},
+}
+
+// pliGrammar is the pli subcommand's own options.
+var pliGrammar = []cli.Option{
+	{
+		LongName:    "macro",
+		ShortName:   "o",
+		Description: "MACRO file name (default: the source's, with type .mar)",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.macro, _ = c.String("macro")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "no-macro",
+		Description: "Compile and report errors without writing a MACRO file",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.noMacro = true
 
 			return nil
 		},
@@ -1087,6 +1132,40 @@ func fortranCmd(c *cli.Context) error {
 	paths = loadConfigPaths(paths)
 
 	return run(paths, instructionLimit, timeLimit, os.Stdout, nil, []string{fortranCommand(sources, fortran)})
+}
+
+// pliCmd is the pli subcommand: the console's PLI command on the source
+// files given (docs/planning/PHASE-119 - PLI support.md).
+func pliCmd(c *cli.Context) error {
+	sources := c.FindGlobal().Parameters
+	if len(sources) == 0 {
+		return fmt.Errorf("pli: expected one or more source files")
+	}
+
+	paths = loadConfigPaths(paths)
+
+	return run(paths, instructionLimit, timeLimit, os.Stdout, nil, []string{pliCommand(sources, pliOpts)})
+}
+
+// pliCommand is the console PLI command for the pli subcommand's source
+// files and options. Its elements are FORTRAN's: + joins files, and
+// /LIBRARY marks a text library.
+func pliCommand(sources []string, f pliFlags) string {
+	quoted := make([]string, len(sources))
+	for i, name := range sources {
+		quoted[i] = fortranElement(name)
+	}
+
+	command := "PLI " + strings.Join(quoted, ",")
+
+	switch {
+	case f.noMacro:
+		command += "/NOMACRO"
+	case f.macro != "":
+		command += "/MACRO=" + dclQuote(f.macro)
+	}
+
+	return command
 }
 
 // fortranElement is one of the subcommand's arguments as an element of the

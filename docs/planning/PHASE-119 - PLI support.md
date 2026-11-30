@@ -6,7 +6,8 @@ for each of Phases 120 to 134) is done: the author reviewed it the same
 day and answered questions 2, 3, 5, and 6 ("The review", at the end);
 the decisions and later phases' docs follow the answers. Questions 1, 4,
 7, and 8 weren't raised in the review and stand as proposed unless the
-author says otherwise. Subtask 2 is next.
+author says otherwise. Subtask 2 (the compiler's skeleton and the PLI
+command) is done (2026-11-30); subtask 3 is next.
 
 govax has one high-level language compiler, FORTRAN (Phases 74–115). It
 reads VAX FORTRAN and Fortran 90/95 and writes an annotated MACRO-32
@@ -811,7 +812,7 @@ NOTIMPL, and nothing else in govax changes behavior.
    of Phases 120 to 134, PLAN.md's rows and section, CLAUDE.md's overview,
    `docs/PLI.md` and `docs/PLI-INTERNALS.md` begun, MANUAL.md's pointer),
    reviewed by the author the same day.
-2. **The compiler's skeleton and the PLI command**: the driver
+2. **The compiler's skeleton and the PLI command** (done 2026-11-30): the driver
    (`internal/pli`: `Options`, `Compile`, `Result`), `diag` with
    `%PLIG-` messages and the closing SUMMARY, the PLI verb in
    `console.dcl` with `/MACRO`, `/NOMACRO`, and `/LIBRARY`,
@@ -927,3 +928,37 @@ they stand as proposed.
   along the way; PCALC, reusing fcalc's scripts through a logical name
   where practical. Decisions 4, 10, and 21, the Sources, and Phases 125,
   130, and 133's docs follow the answers. Subtask 1 done.
+- **2026-11-30:** Subtask 2, the compiler's skeleton and the PLI command.
+  `internal/pli` is the driver (`Options`, `File`, `Result`,
+  `Compile(Options, []File)`: one compilation of one file or of several
+  joined by `+`, named for the first by `ModuleName`), and
+  `internal/pli/diag` its messages (`%PLIG-s-IDENT`, the line quoted and a
+  caret under its column, drawn over blanks rather than FORTRAN's dashes;
+  the table has NOTIMPL and SUMMARY). The closing `%PLIG-I-SUMMARY` is
+  written only when a compilation reported something (`List.Summary`), so
+  a clean compilation says nothing, as MACRO and LINK do: govax's choice,
+  the 1983 manual showing only compilations with messages. The compiler
+  writes `.TITLE`, `.IDENT`, a header naming the files, libraries, and
+  command, each source line as a numbered comment, and `.END`; MACRO
+  assembles it with no message. Since `internal/macgen` is Phase 120's
+  subtask 2, the few lines of MACRO layout this needs are `internal/pli`'s
+  own `macro.go`, to give way to macgen's `Writer` then (FORTRAN untouched
+  meanwhile). The PLI verb (`console.dcl`, ids 3400 to 3404: SOURCES
+  joinable with `/HOST` and positional `/LIBRARY`, and `/[NO]MACRO[=file]`),
+  the console's binding, and `dclcmd.Context.PLI` (`pli.go`: FORTRAN's
+  element type and grouping reused; sources from a volume or the host,
+  default type `.PLI`; the MACRO file by `outputLocation`; a `/LIBRARY`
+  element read and checked as a text library and named in the header,
+  the `%INCLUDE` search being subtask 3's); `CLI_PLIERRORS`,
+  `CLI_PLIWARNINGS`, `CLI_PLISAMEFILE`, `CLI_PLINOSOURCE`. `govax pli`
+  (`--macro`, `--no-macro`), HELP PLI (`bootdata/files/help/pli.hlp`,
+  `helplib.hlb` rebuilt), PLI.md's chapter 3, and MANUAL.md's pointer.
+  Tests: `internal/pli` (in memory, each MACRO file assembled by
+  `internal/asm`), `internal/pli/diag`, `internal/dclcmd`'s `pli_test.go`
+  (volume and host files, `+`, `,`, `/LIBRARY`, `/MACRO`, `/NOMACRO`),
+  `internal/console`'s `TestDispatch_pli` (through DCL), and `cmd/govax`'s
+  `TestPLICommand` and `TestPLIThenMacro`. Found along the way and fixed
+  (Decision 22): `TestLink68Oracle` failed from today's date on, its mask
+  of a map's GSMATCH ident keeping the blanks before the right-aligned
+  numbers, which a later link time's longer minor id takes one of; the mask
+  now takes them too.

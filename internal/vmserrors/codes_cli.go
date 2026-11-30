@@ -256,6 +256,12 @@ const (
 	// takes, given after the verb, and a number that isn't one.
 	cliIvqLoc
 	cliNumber
+
+	// docs/planning/PHASE-119 - PLI support.md: the PLI command.
+	cliPliErrors
+	cliPliWarnings
+	cliPliSameFile
+	cliPliNoSource
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -668,6 +674,24 @@ const (
 
 	// CLI_FOROBJECT refuses a FORTRAN with both /OBJECT and /NOMACRO.
 	CLI_FOROBJECT = CLIFacility<<FacilityPosition | cliForObject<<MessagePosition | StatusError
+
+	// CLI_PLIERRORS ends a PLI whose compilation found errors, after the
+	// compiler has reported each: no MACRO file is written, as MACRO writes
+	// no object after errors (docs/planning/PHASE-119 - PLI support.md,
+	// Decision 17).
+	CLI_PLIERRORS = CLIFacility<<FacilityPosition | cliPliErrors<<MessagePosition | StatusError
+
+	// CLI_PLIWARNINGS is the status of a PLI whose compilation found
+	// warnings but no errors: the MACRO file is written, and $STATUS is
+	// this warning, not shown again.
+	CLI_PLIWARNINGS = CLIFacility<<FacilityPosition | cliPliWarnings<<MessagePosition | StatusWarning
+
+	// CLI_PLISAMEFILE refuses a PLI whose MACRO file would be the source
+	// file itself (a host source whose type is already MAR).
+	CLI_PLISAMEFILE = CLIFacility<<FacilityPosition | cliPliSameFile<<MessagePosition | StatusError
+
+	// CLI_PLINOSOURCE reports a PLI compilation of libraries alone.
+	CLI_PLINOSOURCE = CLIFacility<<FacilityPosition | cliPliNoSource<<MessagePosition | StatusError
 )
 
 func init() {
@@ -850,5 +874,9 @@ func init() {
 	DefineMessage(CLI_FORSTANDARD, CLIFacility, "FORSTANDARD", "!S")
 	DefineMessage(CLI_FORDEBUG, CLIFacility, "FORDEBUG", "!S")
 	DefineMessage(CLI_FOROBJECT, CLIFacility, "FOROBJECT", "/OBJECT needs the MACRO file that /NOMACRO leaves out")
+	DefineMessage(CLI_PLIERRORS, CLIFacility, "PLIERRORS", "!D error(s) compiling !S; no MACRO file written")
+	DefineMessage(CLI_PLIWARNINGS, CLIFacility, "PLIWARNINGS", "!D warning(s) compiling !S")
+	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the MACRO file !S would replace the PL/I source; name another with /MACRO=")
+	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")
 	DefineMessage(CLI_BADLIMIT, CLIFacility, "BADLIMIT", "Invalid /LIMIT value !D (must be at least 1; DELETE NAME;* removes every version)")
 }

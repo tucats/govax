@@ -8,9 +8,10 @@ rest of the system (DCL, files and volumes, MACRO-32, LINK, LIBRARY, RUN,
 and the debugger), and to [Inside govax's PL/I](PLI-INTERNALS.md), which
 describes how the compiler and PLIGRTL work.
 
-> **Status (2026-11-29).** The PL/I compiler is planned, not yet built
+> **Status (2026-11-30).** The PL/I compiler is being built
 > (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
-> 119 to 134). This manual grows with it: each chapter below is filled in
+> 119 to 134): so far the PLI command and the compiler's skeleton, which
+> writes the source into a MACRO file as comments. This manual grows with it: each chapter below is filled in
 > by the phase that builds what it describes, and until then says only
 > what is planned. Every example in a finished chapter is run on govax,
 > and its output is what govax printed.
@@ -84,17 +85,85 @@ END SQUARES;
 
 ## 3. The PLI command
 
-*(Phase 119, and each phase that adds a qualifier.)*
-
 ```text
-PLI source[,...]  /MACRO[=file] | /NOMACRO  /LIBRARY
+PLI source[{,|+}...] [/MACRO[=file] | /NOMACRO]
 ```
 
-The planned qualifiers, with the phase that adds each: `/MACRO`,
-`/NOMACRO`, and `/LIBRARY` (119); `/VARIANT` (122); `/G_FLOAT` (123);
-`/OPTIMIZE` (131); `/LIST`, `/SHOW`, `/CROSS_REFERENCE`, `/CHECK`,
-`/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`, `/MACHINE_CODE`, and `/OBJECT`
-(132). `govax pli` is the one-shot form.
+`PLI` compiles each source program into a MACRO-32 source file, which
+the `MACRO` command assembles. A source named without a type is `.PLI`.
+The source and the MACRO file can each be a file on a mounted volume or a
+host file, found as MACRO finds its files (quote a host path to keep its
+case); the MACRO file is by default the source's name with the type
+`MAR`, in the default directory, where MACRO's `/OBJECT` would write its
+object.
+
+- **A list.** Sources separated by commas are separate compilations, each
+  to its own MACRO file. If one fails, its message is shown and the
+  others are still compiled; `$STATUS` is the last failure's.
+- **Joined files.** Sources joined by `+` are one compilation: the
+  compiler reads them as one text, each after the one before, and writes
+  one MACRO file, named for the first. A name's missing parts (device,
+  directory, type) come from the name before it.
+- **Text libraries.** An element followed by `/LIBRARY` is a text library
+  (`.TLB` by default) for that compilation's `%INCLUDE module;`
+  statements. It must be a text library; `PLI PROG+DEFS/LIBRARY` compiles
+  `PROG.PLI` with `DEFS.TLB`. (The search itself comes with `%INCLUDE`,
+  [chapter 4](#4-source-text-and-the-preprocessor).)
+- **`/MACRO=file`** names the MACRO file (a VMS name without a type gets
+  `MAR`), and **`/NOMACRO`** compiles and reports without writing one. A
+  host source whose type is already `MAR` is refused unless `/MACRO`
+  names another file, since its MACRO file would replace it.
+
+The compiler reports each problem with the line it is on, and ends a
+compilation that reported anything with a summary:
+
+```text
+%PLIG-E-NOTIMPL, the GET statement is not implemented yet
+  at line 14 of DUA1:[WORK]METRIC.PLI;1
+        GET LIST(N);
+        ^
+%PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)
+```
+
+A compilation with nothing to report says nothing. After an error (E)
+or a fatal error (F) no MACRO file is written, so a failed compilation
+never replaces a good one, and the command ends with `DCL-E-PLIERRORS`;
+after warnings (W) the file is written and `$STATUS` is a warning.
+
+So far the compiler only copies the source into the MACRO file, each
+line a comment with its number, between a header and `.END`; MACRO
+assembles it into an empty module:
+
+```text
+$ PLI METRIC
+$ TYPE METRIC.MAR
+        .TITLE  METRIC
+        .IDENT  /01/
+;
+; Compiled by govax PL/I V1.0-... on 30-NOV-2026 09:00:57.35
+; from DUA1:[WORK]METRIC.PLI;1
+; by the command PLI METRIC
+;
+; Each line of the PL/I source appears below as a comment, with its line number.
+; This version of the compiler generates no code yet; MACRO assembles this file
+; into an empty module.
+;
+;    1  METRIC: PROCEDURE OPTIONS(MAIN);
+;    2      PUT SKIP LIST('Hello');
+;    3  END METRIC;
+
+        .END
+$ MACRO METRIC
+```
+
+From the host shell, `govax pli source...` runs the command, with
+`--macro file` or `--no-macro`; `govax pli a+b+defs/library` joins files
+as `+` does. `HELP PLI` describes the command.
+
+The qualifiers still to come, with the phase that adds each: `/VARIANT`
+(122); `/G_FLOAT` (123); `/OPTIMIZE` (131); `/LIST`, `/SHOW`,
+`/CROSS_REFERENCE`, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`,
+`/MACHINE_CODE`, and `/OBJECT` (132).
 
 ## 4. Source text and the preprocessor
 

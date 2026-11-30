@@ -1032,6 +1032,26 @@ func (d *Dispatcher) bindGrammar() {
 			CommandLine: d.Console.Line(),
 		})
 	})
+
+	// docs/planning/PHASE-119 - PLI support.md: PLI compiles PL/I sources
+	// into MACRO-32 sources (dclcmd.Context.PLI, internal/pli).
+	g.Bind("PLI", func(id int64, r *dcl.Result) error {
+		names := r.List("SOURCES")
+		items := r.Items("SOURCES")
+		sources := make([]dclcmd.FortranSource, len(names))
+
+		for i, name := range names {
+			sources[i] = dclcmd.FortranSource{Name: name, Library: items[i].Present("LIBRARY"), Joined: items[i].Joined()}
+		}
+
+		return d.Console.cmd().PLI(dclcmd.PLIOptions{
+			Sources:     sources,
+			SourceHost:  r.ParamPresent("SOURCES", "HOST"),
+			Macro:       r.String("MACRO"),
+			NoMacro:     r.Present("MACRO") && r.Negated("MACRO"),
+			CommandLine: d.Console.Line(),
+		})
+	})
 }
 
 // nonEmpty drops empty strings from a list: a list qualifier given

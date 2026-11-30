@@ -2630,7 +2630,7 @@ These commands are described fully in their own sections:
 | Command | Section |
 | --- | --- |
 | `FORTRAN source[,...] [qualifiers]` | [FORTRAN](#fortran), below |
-| `PLI source[,...] [qualifiers]` | [PL/I](#pli), below (planned) |
+| `PLI source[,...] [qualifiers]` | [PL/I](#pli), below (being built) |
 | `MACRO source [qualifiers]` | [8. Programming in MACRO-32](#8-programming-in-macro-32) |
 | `LINK file[,...] [qualifiers]` | [9. The linker](#9-the-linker) |
 | `LIBRARY library [input[,...]] [qualifiers]` | [10. The librarian](#10-the-librarian) |
@@ -2685,8 +2685,9 @@ library programs link against.
 #### PL/I
 
 PL/I is govax's second compiler, being built now (Phases 119 to 134; the
-plan is `docs/planning/PHASE-119 - PLI support.md`). The `PLI` command will
-compile DIGITAL's VAX-11 PL/I, the ANSI PL/I General-Purpose Subset with
+plan is `docs/planning/PHASE-119 - PLI support.md`). The `PLI` command is
+in place (it so far writes the source into the MACRO file as comments, and
+compiles no code); it will compile DIGITAL's VAX-11 PL/I, the ANSI PL/I General-Purpose Subset with
 DIGITAL's extensions, the way `FORTRAN` compiles FORTRAN: into a MACRO-32
 file, with the PL/I source in it as comments, which MACRO assembles and
 LINK links against PLIGRTL.EXE, govax's own PL/I run-time library. PLIGRTL

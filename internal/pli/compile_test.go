@@ -1,0 +1,187 @@
+package pli
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/asm"
+)
+
+// fixed is the compilation time the tests use, so the header is the same
+// every run.
+var fixed = time.Date(2026, 11, 29, 14, 5, 11, 200_000_000, time.UTC)
+
+// assemble assembles a MACRO file the compiler wrote, with govax's own
+// MACRO, and fails the test if MACRO says anything at all: every .MAR file
+// the compiler writes must assemble without a message (Decision 3).
+func assemble(t *testing.T, lines []string) {
+	t.Helper()
+
+	a := asm.New(false)
+	a.SetDialect(asm.DialectMACRO)
+
+	if _, err := a.Assemble(strings.Join(lines, "\n") + "\n"); err != nil {
+		var list *asm.Errors
+		if errors.As(err, &list) {
+			err = errors.Join(list.List...)
+		}
+
+		t.Fatalf("the MACRO file doesn't assemble: %v", err)
+	}
+
+	if w := a.Warnings(); len(w) > 0 {
+		t.Errorf("MACRO warns: %v", errors.Join(w...))
+	}
+
+	if m := a.Messages(); len(m) > 0 {
+		t.Errorf("MACRO says: %s", strings.Join(m, "\n"))
+	}
+
+	if _, err := a.Object(asm.ObjectOptions{}); err != nil {
+		t.Errorf("no object module: %v", err)
+	}
+}
+
+// TestCompileMetric checks the skeleton's whole output for a small
+// program: the header, each line as a comment, and .END.
+func TestCompileMetric(t *testing.T) {
+	t.Parallel()
+
+	result := Compile(Options{
+		Version:     "1.0-1",
+		Compiled:    fixed,
+		CommandLine: "PLI METRIC",
+	}, []File{{
+		Spec: "DUA1:[WORK]METRIC.PLI;1",
+		Name: "METRIC",
+		Lines: []string{
+			"METRIC: PROCEDURE OPTIONS(MAIN);",
+			"\tPUT SKIP LIST('Hello');",
+			"END METRIC;",
+		},
+	}})
+
+	want := []string{
+		"\t.TITLE\tMETRIC",
+		"\t.IDENT\t/01/",
+		";",
+		"; Compiled by govax PL/I V1.0-1 on 29-NOV-2026 14:05:11.20",
+		"; from DUA1:[WORK]METRIC.PLI;1",
+		"; by the command PLI METRIC",
+		";",
+		"; Each line of the PL/I source appears below as a comment, with its line number.",
+		"; This version of the compiler generates no code yet; MACRO assembles this file",
+		"; into an empty module.",
+		";",
+		";    1  METRIC: PROCEDURE OPTIONS(MAIN);",
+		";    2  \tPUT SKIP LIST('Hello');",
+		";    3  END METRIC;",
+		"",
+		"\t.END",
+	}
+
+	if got := strings.Join(result.MACRO, "\n"); got != strings.Join(want, "\n") {
+		t.Errorf("MACRO file:\n%s\nwant:\n%s", got, strings.Join(want, "\n"))
+	}
+
+	if result.Module != "METRIC" || result.Errors != 0 || result.Warnings != 0 || len(result.Messages) != 0 {
+		t.Errorf("result: module %s, %d errors, %d warnings, %d messages", result.Module, result.Errors, result.Warnings, len(result.Messages))
+	}
+
+	assemble(t, result.MACRO)
+}
+
+// TestCompileJoined checks a compilation of several files joined by +:
+// one MACRO file, named for the first, each file's lines under a comment
+// naming it, and the libraries named in the header.
+func TestCompileJoined(t *testing.T) {
+	t.Parallel()
+
+	result := Compile(Options{Version: "1.0-1", Compiled: fixed, Libraries: []string{"DUA1:[WORK]DEFS.TLB;1"}}, []File{
+		{Spec: "a.pli", Name: "a", Lines: []string{"A: PROC;"}},
+		{Spec: "b.pli", Name: "b", Lines: []string{"END A;"}},
+	})
+
+	text := strings.Join(result.MACRO, "\n")
+
+	for _, want := range []string{
+		"\t.TITLE\tA\n",
+		"; from a.pli\n; and b.pli\n; with the text library DUA1:[WORK]DEFS.TLB;1\n",
+		"; File 1: a.pli\n;    1  A: PROC;\n; File 2: b.pli\n;    1  END A;\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("MACRO file lacks %q:\n%s", want, text)
+		}
+	}
+
+	assemble(t, result.MACRO)
+}
+
+// TestCompileAwkwardLines checks that lines MACRO couldn't read as they
+// stand are laid out so it can: a line past 132 characters is continued,
+// and control characters (a form feed, say, which PL/I sources use between
+// pages) are shown as "?".
+func TestCompileAwkwardLines(t *testing.T) {
+	t.Parallel()
+
+	long := "DECLARE " + strings.Repeat("X", 200) + " FIXED;"
+	result := Compile(Options{Compiled: fixed}, []File{{
+		Spec:  "awkward.pli",
+		Name:  "awkward",
+		Lines: []string{long, "\f", "A = 1;\x1b", strings.Repeat("Y", 300)},
+	}})
+
+	for _, line := range result.MACRO {
+		if len(line) > maxLine {
+			t.Errorf("a line of %d characters: %q", len(line), line)
+		}
+
+		for _, c := range []byte(line) {
+			if (c < ' ' && c != '\t') || c == 0x7F {
+				t.Errorf("a control character in %q", line)
+			}
+		}
+	}
+
+	text := strings.Join(result.MACRO, "\n")
+	if !strings.Contains(text, ";    2  ?") || !strings.Contains(text, ";    3  A = 1;?") || !strings.Contains(text, ";    -  ") {
+		t.Errorf("unexpected layout:\n%s", text)
+	}
+
+	// Every character of the long line is still there, across its pieces.
+	var joined strings.Builder
+
+	for _, line := range result.MACRO {
+		if strings.HasPrefix(line, ";    1  ") || strings.HasPrefix(line, ";    -  ") && joined.Len() < len(long) {
+			joined.WriteString(line[8:])
+		}
+	}
+
+	if joined.String() != long {
+		t.Errorf("the long line isn't all there:\n%q", joined.String())
+	}
+
+	assemble(t, result.MACRO)
+}
+
+// TestCompileModuleName checks the module name made from a file name.
+func TestCompileModuleName(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]string{
+		"metric":                              "METRIC",
+		"my-prog":                             "MY_PROG",
+		"9lives":                              "P_9LIVES",
+		"":                                    "PLI",
+		"A$B_C":                               "A$B_C",
+		strings.Repeat("ABCDEFGHIJ", 4) + "Z": "ABCDEFGHIJABCDEFGHIJABCDEFGHIJA",
+	}
+
+	for name, want := range cases {
+		if got := ModuleName(name); got != want {
+			t.Errorf("ModuleName(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

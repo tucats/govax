@@ -497,9 +497,11 @@ var link68Masks = []link68Mask{
 
 // link68IdentMasks mask the idents in the text files of
 // link68TimeIdents: a map's image section lines and image type line,
-// and ANALYZE/IMAGE's ident lines.
+// and ANALYZE/IMAGE's ident lines. A map's ident numbers are right-aligned
+// in their columns, so the blanks before them go with them: an ident made
+// from a later time has more digits and fewer blanks.
 var link68IdentMasks = []link68Mask{
-	{regexp.MustCompile(`(EQUAL +)\d+ +\d+$`), "$1<ident>"},
+	{regexp.MustCompile(`EQUAL +\d+ +\d+$`), "EQUAL <ident>"},
 	{regexp.MustCompile(`Major=\d+, Minor=\d+`), "Major=<n>, Minor=<n>"},
 	{regexp.MustCompile(`major id: %X'[0-9A-F]+', minor id: %X'[0-9A-F]+'`), "major id: <n>, minor id: <n>"},
 }

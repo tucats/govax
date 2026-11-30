@@ -48,6 +48,7 @@ func TestGrammarSplit(t *testing.T) {
 		{"ECHO 1", consoleOnly},
 		{"IF 1 THEN ECHO 1", consoleOnly},
 		{"FORTRAN A", consoleOnly},
+		{"PLI A", consoleOnly},
 		{"INQUIRE X", consoleOnly},
 		{"INITIALIZE/VAX 100", consoleOnly},
 		{"LIBRARY A", consoleOnly},

@@ -1545,8 +1545,9 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   (`historyvol.go`) when `vax.console.history` is true, the host files in
   `~/.govax` otherwise; the WAIT fix, `Engine.ForgetCtrlC`, forgets a CTRL/C
   left from the last command.
-  Phases 119–134 (planned 2026-11-29, for the author's review) are the
-  PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
+  Phases 119–134 (planned 2026-11-29, the plan accepted by the author the
+  same day; Phase 119's subtask 2, the PLI command and the compiler's
+  skeleton, done 2026-11-30) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
   B the decisions, Part C the phases, each later phase a skeletal doc. A
   `PLI` command compiles DIGITAL's VAX-11 PL/I (ANSI Subset G plus
   DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, OCR text

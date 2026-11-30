@@ -1,0 +1,138 @@
+package console
+
+import (
+	"errors"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vmserrors"
+)
+
+// The PLI command (docs/planning/PHASE-119 - PLI support.md, subtask 2),
+// through DCL: it reads a PL/I source from the host or a volume and writes
+// a MACRO file, the source's lines as comments, which MACRO assembles
+// without a message. The command's own cases are internal/dclcmd's
+// pli_test.go; these are the grammar and the console's binding.
+
+// pliSource is a small program.
+const pliSource = "METRIC: PROCEDURE OPTIONS(MAIN);\n" +
+	"    /* Convert a length */\n" +
+	"    PUT SKIP LIST('Hello');\n" +
+	"END METRIC;\n"
+
+// checkPLIMACRO checks a MACRO file the PL/I compiler wrote and assembles
+// it with MACRO, which must say nothing.
+func checkPLIMACRO(t *testing.T, c *Console, buf interface {
+	Reset()
+	String() string
+}, loc rms.FileLocation, module string,
+) {
+	t.Helper()
+
+	lines := readMACRO(t, c, loc)
+	if len(lines) == 0 || lines[0] != "\t.TITLE\t"+module {
+		t.Fatalf("%s: first line %q, want .TITLE %s", loc.Name, lines[:min(1, len(lines))], module)
+	}
+
+	text := strings.Join(lines, "\n")
+	for _, want := range []string{";    1  METRIC: PROCEDURE OPTIONS(MAIN);", ";    4  END METRIC;", "\t.END"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%s doesn't hold %q", loc.Name, want)
+		}
+	}
+
+	buf.Reset()
+
+	if err := c.cmd().Macro(dclcmd.MacroOptions{Source: loc.Name, SourceHost: loc.Host, NoObject: true}); err != nil {
+		t.Errorf("MACRO of %s: %v", loc.Name, err)
+	}
+
+	if out := buf.String(); out != "" {
+		t.Errorf("MACRO of %s said:\n%s", loc.Name, out)
+	}
+}
+
+// TestDispatch_pli runs PLI through DCL: a volume source by its bare name,
+// /NOMACRO, /MACRO=, + and /LIBRARY's grammar, a list with a failure in it,
+// and $STATUS.
+func TestDispatch_pli(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	d, c, buf := newCommandDispatcher(t)
+	mountFreshContainer(t, c, "DUA0")
+
+	if err := c.cmd().SetDefault("DUA0:[000000]"); err != nil {
+		t.Fatal(err)
+	}
+
+	s := c.ContainerSession
+	for _, name := range []string{"METRIC.PLI", "B.PLI"} {
+		if _, err := s.CreateRecordFile(rms.FileLocation{Name: "DUA0:[000000]" + name}, rms.TextRecords, splitSource(pliSource)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := d.Dispatch("PLI METRIC"); err != nil {
+		t.Fatalf("PLI: %v", err)
+	}
+
+	if buf.Len() != 0 {
+		t.Errorf("PLI said:\n%s", buf.String())
+	}
+
+	if status := c.Status() &^ stsInhibitMsg; status != 1 {
+		t.Errorf("$STATUS after a clean compilation = %%X%08X, want SS$_NORMAL", status)
+	}
+
+	checkPLIMACRO(t, c, buf, rms.FileLocation{Name: "DUA0:[000000]METRIC.MAR;1"}, "METRIC")
+
+	if err := d.Dispatch("PLI/NOMACRO METRIC"); err != nil {
+		t.Fatalf("PLI/NOMACRO: %v", err)
+	}
+
+	if _, _, err := s.ReadRecordFile(rms.FileLocation{Name: "DUA0:[000000]METRIC.MAR;2"}, rms.TextRecords); err == nil {
+		t.Error("/NOMACRO wrote a MACRO file")
+	}
+
+	hostMAR := filepath.Join(t.TempDir(), "metric.mar")
+	if err := d.Dispatch(`PLI METRIC+B/MACRO="` + hostMAR + `"`); err != nil {
+		t.Fatalf("PLI A+B/MACRO=: %v", err)
+	}
+
+	checkPLIMACRO(t, c, buf, rms.FileLocation{Host: true, Name: hostMAR}, "METRIC")
+
+	if text := strings.Join(readMACRO(t, c, rms.FileLocation{Host: true, Name: hostMAR}), "\n"); !strings.Contains(text, "; and DUA0:[000000]B.PLI;1") {
+		t.Errorf("A+B's MACRO file doesn't name B:\n%s", text)
+	}
+
+	// A list with a missing file in it: its failure shown, the others
+	// compiled, $STATUS the failure's.
+	buf.Reset()
+
+	if err := d.Dispatch("PLI METRIC,NONE,B"); err != nil {
+		t.Fatalf("PLI of a list: %v", err)
+	}
+
+	if !strings.Contains(buf.String(), "NONE.PLI") || strings.Count(buf.String(), "%") != 1 {
+		t.Errorf("the list's output = %q, want the one failure", buf.String())
+	}
+
+	checkPLIMACRO(t, c, buf, rms.FileLocation{Name: "DUA0:[000000]B.MAR;1"}, "B")
+
+	if status := c.Status(); status&stsInhibitMsg == 0 || status&^stsInhibitMsg == 1 {
+		t.Errorf("$STATUS after the list = %%X%08X, want the failure's", status)
+	}
+
+	// /LIBRARY on a file that isn't a text library.
+	buf.Reset()
+
+	if err := d.Dispatch("PLI METRIC+B.PLI/LIBRARY"); !errors.Is(err, vmserrors.New(vmserrors.CLI_LIBRARY)) {
+		t.Errorf("a source as a library: %v, want CLI_LIBRARY", err)
+	}
+}
