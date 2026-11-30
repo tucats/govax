@@ -1466,3 +1466,15 @@ inherited dimensions), INITIAL (AUTOMATIC as entry code, STATIC as data), `%REPL
 sections of their names, GLOBALDEF, GLOBALREF, VALUE) compiled for the subset's types. The corpus
 gains six programs and `testdata/pli/modules` (`TestPLIModules`). PLI.md's chapter 5 and
 PLI-INTERNALS.md's section 5 are written.
+
+**Phase 122** (done 2026-11-30) is the preprocessor (`internal/pli/prep`), on tokens between the lexer
+and the parser, reading each file and `%INCLUDE` only when control reaches it: every statement of the
+1983 manual's Table 20-1 (`%DECLARE` and assignment in ten-digit decimal, CHARACTER(255), and BIT(31);
+`%ACTIVATE`/`%DEACTIVATE` with RESCAN; `%IF`, `%DO` groups, forward `%GOTO`; procedures with positional
+and STATEMENT keyword arguments, recursive, from `%` statements and program text; `%INCLUDE` of text
+library modules by `/LIBRARY`, `PLI$LIBRARY`, and `PLISYSDEF.TLB`; the user's diagnostics; the listing
+controls recorded for Phase 132; `%DICTIONARY` an error) and every function of Table 20-2, `VARIANT()`
+from the PLI command's new `/VARIANT`. Each token made carries an origin chain back to the name the
+programmer wrote. The corpus gains `ppfib`, `activate`, and `prepgen`, and `testdata/pli/variants`
+(`TestPLIVariants`) builds a program in variants. PLI.md's chapter 4, PLI-INTERNALS.md's section 6, and
+HELP PLI Preprocessor are written.

@@ -13,16 +13,16 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-11-30).** Phases 119 to 121 are done: the PLI command,
+> **Status (2026-11-30).** Phases 119 to 122 are done: the PLI command,
 > the compiler's driver and messages, GOVAX$PLIRTL's build, every pass but
 > the optimizer for a subset of the language (FIXED BINARY and CHARACTER
-> variables, assignment, IF, DO, and PUT LIST), and the whole language's
-> declarations: blocks and scope, arrays, structures, INITIAL,
-> `%REPLACE`, and storage of every class. Sections 1 and 2 describe the
-> whole design and what of it exists; section 3 is the source pass,
-> section 4 follows one program through every pass, and section 5 is
-> declarations. Each later section is written by the phase that builds
-> what it describes.
+> variables, assignment, IF, DO, and PUT LIST), the whole language's
+> declarations (blocks and scope, arrays, structures, INITIAL, and
+> storage of every class), and the whole preprocessor. Sections 1 and 2
+> describe the whole design and what of it exists; section 3 is the
+> source pass, section 4 follows one program through every pass, section
+> 5 is declarations, and section 6 the preprocessor. Each later section
+> is written by the phase that builds what it describes.
 
 ## Contents
 
@@ -31,7 +31,7 @@ mechanism is the same.
 3. [Source text and `%INCLUDE`](#3-source-text-and-include)
 4. [One program through every pass](#4-one-program-through-every-pass)
 5. [Declarations, scope, and storage](#5-declarations-scope-and-storage)
-6. The preprocessor (Phase 122)
+6. [The preprocessor](#6-the-preprocessor)
 7. Arithmetic and packed decimal (Phase 123)
 8. Strings, bits, and pictures (Phase 124)
 9. Blocks, frames, and calls (Phase 125)
@@ -140,8 +140,8 @@ Phase 119 built the pieces every later phase stands on:
   command joined with `+`, and returns the MACRO file's text and the
   messages. Phase 119's driver ran only the source pass and wrote every
   line read as a numbered comment, a module MACRO assembled to nothing;
-  since Phase 120 it runs every pass but the preprocessor and the
-  optimizer, and the MACRO file holds the program's code with each line
+  since Phase 120 it runs every pass but the optimizer (the
+  preprocessor since Phases 121 and 122), and the MACRO file holds the program's code with each line
   as a comment before it. The MACRO file is laid out by
   `internal/macgen`'s `Writer` and `Code` (since Phase 120), which
   FORTRAN's code generator uses too; `macgen` also holds the branch passes
@@ -305,19 +305,7 @@ one deep), and Phase 132's listing will be made from the same lines.
 `%IF`, `%DO`, `%REPLACE`, ...) are a small programming language that
 runs at compile time and rewrites the program's text. That is the
 preprocessor's work, a pass of its own between the lexer and the parser
-(Decision 5), built in Phase 122, whose close-out describes it whole. It
-works on the lexer's tokens, so that `%` statements and program text
-agree on what a token is, runs the `%` statements, and hands the
-remaining and replaced tokens on, each made one with its origin
-(`lex.Origin`: what made it, from which name, where, and the origin of
-the name it replaced, a chain for rescanned values). Its first statement
-came in Phase 121: `%REPLACE name BY constant;`. From the statement on,
-each identifier token spelled `name` is replaced by the constant's
-token, which keeps the name's place (so a message about it points where
-the programmer wrote the name) and has an Origin naming the `%REPLACE`.
-A signed value, `%REPLACE LOW BY -5;`, becomes `( - 5 )`, one operand,
-so that `LOW ** 2` is 25. The statements still to come are reported as
-`NOTIMPL` and dropped through their semicolons.
+(Decision 5), which section 6 describes.
 
 ## 4. One program through every pass
 
@@ -759,7 +747,7 @@ dump shows. A signed value is put in parentheses, so `%REPLACE LOW BY -5;`
 makes `LOW ** 2` the square of -5. Doing it on tokens, not text, is why a
 replaced name inside a string or a comment stays as it is, with no rule
 needed. The rest of the preprocessor, `%IF`, `%DO`, and compile-time
-procedures, is Phase 122's, and will sit in the same place.
+procedures, sits in the same place (section 6).
 
 ### 5.2 An attribute set is a struct
 
@@ -1023,3 +1011,215 @@ extents (125), and BASED, CONTROLLED, and DEFINED storage (126). Their
 declarations already have complete sets, so those phases add code, never
 defaults. `docs/planning/PHASE-121 - PLI front end.md`'s Part A has the
 survey behind each rule, and its progress log what each subtask found.
+
+## 6. The preprocessor
+
+PL/I has a second language inside it. Statements that start with `%`
+run while the program compiles, not when it runs: they declare
+variables of their own, compute with them, test them, loop by calling
+procedures, and write program text. The compiler proper never sees
+them; it sees what they leave. This section is how govax runs that
+language, in `internal/pli/prep` (the user's side is PLI.md's chapter 4,
+and the package's `doc.go` has the rules statement by statement).
+
+A preprocessor is an **interpreter**: a program that runs another
+program by reading it, rather than by translating it to machine code.
+Ours is a small one, about the size of the parser, and most of its ideas
+are the ones any interpreter needs: a way to read the program, values
+and expressions, statements that change what runs next, procedures with
+their own variables, and errors that stop one statement without stopping
+everything. Two things make it unusual. Its "program" is threaded
+through another program's text, so it must know at every token whether
+it is reading its own statements or the text it passes on. And it can
+write text, so the text it reads may be text it wrote.
+
+### 6.1 Working on tokens
+
+The 1983 manual describes the preprocessor as rewriting the program's
+*text*, and some PL/I compilers do work on characters: a value is pasted
+into the line, and the line is read again. govax works on **tokens**
+(PHASE-119's Decision 5): the lexer has already cut the text into names,
+numbers, strings, and punctuation, and the preprocessor reads those, runs
+the `%` statements, and hands the rest to the parser.
+
+Tokens make three things simple. A name inside a string or a comment is
+never replaced, with no rule needed: a string is one token, and a comment
+is gone. A `%` statement and the program agree on what a token is,
+because one lexer made both. And a message can point at the right place:
+every token knows where it was written. The price is that a value can't
+be glued to its neighbors (IBM's `A%;C`, making `AB C` from `A` and a
+value `B`), which no VAX-11 PL/I program needed.
+
+When the preprocessor puts a value in the program's text, it turns the
+value into tokens the same way a file becomes tokens: it hands the
+value's characters to the source pass and the lexer as a small file of
+its own (`valueTokens`). Anything that file can't be on its own (an
+unclosed string or comment, a `%`) is an error, `PREPVALUE`, rather than
+something that runs into the text beside it.
+
+### 6.2 Reading: the input and its stack of files
+
+The preprocessor reads the compilation itself (`input.go`), a token at a
+time through `next`. The `input` is a stack of **frames**, one per file
+being read: the files the PLI command named, in turn, and on top of them
+each file an `%INCLUDE` opened. A file is read, through the source pass
+and the lexer, only when the preprocessor reaches it, so an `%INCLUDE` in
+a branch of `%IF` not taken never opens its file. When the top file runs
+out its frame is popped and the file that included it goes on.
+
+Sometimes the preprocessor reads a token it doesn't want yet (to see
+whether `%ELSE` follows an action, say). `unread` puts tokens back, and
+`next` hands them out again first. This is the usual way a hand-written
+reader looks ahead; the parser has the same thing.
+
+As tokens are handed out, the input records the lines they came from, in
+the order read (`Output.Lines`), and how each line's tokens were used
+(`Output.Marks`: used, passed over, part of a procedure's definition,
+included). The code generator writes the lines into the MACRO file as
+comments, and the listing (Phase 132) will print the marks the manual's
+Table 3-2 describes.
+
+### 6.3 A statement at a time
+
+The main loop, `run`, takes a token. If it isn't `%`, it is program text:
+it goes to `expand` (6.5), which replaces it if it is an active name, and
+then on to the parser. If it is `%`, the statement after it is
+**obeyed**: `statement` reads its first words and `obey` decides what it
+is. It decides by shape first (a name then `=` is an assignment, a name
+then `:` a label, whatever the name) and then by keyword, from Table
+20-1. Each kind has a function: `declareStatement`, `assignment`,
+`ifStatement`, `doStatement`, `gotoStatement`, `activateStatement`,
+`includeStatement`, `procedureStatement`, `userDiagnostic`,
+`listingControl`.
+
+A statement can fail in its middle: a variable never declared, a
+division by zero, a string where a number was needed. The message is
+written, and the statement does nothing at all, but the compilation goes
+on with the next. In Go this is a panic of a private type, `failed`,
+raised by `fail` wherever the problem is found and recovered by
+`guarded` around the statement. The functions in between need no error
+returns, which keeps the expression evaluator, eight levels deep at
+times, readable. (FORTRAN's parser does the same with its `bailout`.)
+
+### 6.4 Values and expressions
+
+A preprocessor value is one of three types: FIXED (FIXED DECIMAL(10,0)),
+CHARACTER (up to 255 characters), and BIT (up to 31 bits). `value.go`
+keeps one as a small struct, its kind and either an `int64` or a Go
+string (a bit string is a string of `0` and `1`), and has Appendix A's
+conversions between them: FIXED to CHARACTER is 13 characters,
+right-justified; CHARACTER to FIXED must read as a number, or it is the
+CONVERSION condition; BIT to FIXED is the bits' binary value.
+
+An expression is "any valid PL/I expression", so the preprocessor doesn't
+parse it itself: it hands the tokens to the parser's own expression
+grammar (`parse.Expression`) and gets back the same tree the compiler
+would make. `eval.go` walks that tree, computing values where the
+compiler would generate code: a `Name` is a variable's value (or a
+`%REPLACE` name's constant), an `Infix` applies its operator, an `Apply`
+calls a built-in function (`builtins.go`, one table row per function of
+Table 20-2) or a preprocessor procedure. Arithmetic is in decimal, ten
+digits, checked: past 9,999,999,999 is FIXEDOVERFLOW.
+
+Assignment converts the value to the variable's type and cuts it to fit,
+with a warning (`PREPTRUNC`). Variables live in a `scope`, a map from
+name to `variable` (its type, its value, whether it is active, RESCAN or
+not, where it was declared). There is one scope for the compilation and
+one for each procedure call.
+
+### 6.5 Replacement and where a token came from
+
+`expand` is what makes the preprocessor more than a calculator. Given an
+identifier from the program's text, it asks: is it a `%REPLACE` name, or
+an active variable or procedure? If so, the token is replaced by the
+value's tokens. A RESCAN value's tokens go through `expand` again (a
+value may name another active variable), so replacement is a recursion,
+stopped at 50 levels with `PREPDEPTH` (a value naming its own variable
+would otherwise never end).
+
+A replaced token needs a place, for messages. Every token the
+preprocessor makes is put at the place of the name it replaced
+(`placed`), so a message about it quotes the line the programmer wrote.
+And it records how it was made, in a chain of `lex.Origin`s: what made
+it (a `%REPLACE`, a variable, a procedure), which name, where that
+maker was declared, and the origin of the name it replaced, back to the
+programmer's. Here are PPFIB's tokens as the parser receives them (the
+golden `testdata/procedures.tokens`; line:column, kind, text, origin):
+
+```text
+12:1   identifier   PUT
+12:5   identifier   SKIP
+12:10  identifier   LIST
+12:14  (
+12:15  number       89  p=2 q=0  (variable Y at 4:10)
+12:16  )
+12:17  ;
+```
+
+The program wrote `PUT SKIP LIST(Y);`; the parser gets the number 89
+where `Y` was, with a note that the variable `Y` declared at line 4,
+column 10 put it there. The `%Y = F(10);` above it, and the whole of the
+procedure F, are gone.
+
+### 6.6 Control: passing over text
+
+`%IF test %THEN action %ELSE action` must run one action and not the
+other, and `%GOTO` must skip text. "Skip" is harder than it sounds,
+because the text skipped is a mix of the program's text and `%`
+statements, and its structure still matters: a skipped `%DO` group's
+`%END` must not end the group the skip is inside, and a skipped `%IF`'s
+`%ELSE` belongs to it, not to an outer one.
+
+So skipping is done by a **passer** (`control.go`), a reader that follows
+only the structure: it reads `%DO` to its `%END` (counting nested
+groups), an `%IF` with its actions and its own `%ELSE`, a procedure's
+definition whole, and labels. It obeys nothing, hands no text on, and
+reads no `%INCLUDE`. Its lines are still recorded, marked as passed over.
+
+The `%ELSE` problem comes up once more, after a taken `%THEN` action
+that is a group: its `%ELSE` comes after the group's `%END`, which may be
+a long way on, past program text. The open group remembers how many
+`%ELSE`s it owes (`group.elses`), and its `%END` passes them over when it
+arrives.
+
+`%GOTO` goes only forward (the manual's 20.2.3.11), and is a passer
+looking for its label. That makes the preprocessor simple: it never has
+to go back, so it never keeps text it has handed on. The cost falls on
+the programmer: a loop must be written as recursion (6.7).
+
+### 6.7 Procedures: an interpreter inside the interpreter
+
+A `%PROCEDURE` definition runs nothing. `procedureStatement` reads its
+header and stores its body's tokens, up to the `END` that ends no group
+inside it. A call (`call`) then runs those tokens with the same machinery
+as the file: the preprocessor's input is swapped for a `tokenInput` over
+the body, a new `scope` holds the parameters and the body's own
+variables, and the statement loop runs until `RETURN`. `RETURN` is
+another panic, `returned`, carrying the value up to `call`, which
+restores the input and scope it saved. Recursion comes free: a call in
+the body is just another `call`, saving and restoring in turn, as the
+Go stack keeps each call's saved state.
+
+A procedure called from the program's text (`invoke.go`) is harder,
+because its arguments are text, not expressions: `F(Q(E,D), XYZ)` has the
+two arguments `Q(E,D)` and `XYZ`, split at commas outside parentheses.
+The argument's text is the characters between its delimiters in the
+source (`gap`), each argument scanned for replacement first. A STATEMENT
+procedure may then take keyword arguments, `NAME(text)`, up to a
+semicolon. The value is put in the text as a variable's is.
+
+Two limits keep a mistaken procedure from hanging the compiler: calls 200
+deep (`PREPDEPTH`) and a million statements in a compilation
+(`PREPSTEPS`). Past either, every call in progress ends.
+
+### 6.8 What the phase leaves for later
+
+The preprocessor is whole: every statement of Table 20-1 and every
+function of Table 20-2. What it hands on that later phases use is
+`Output.Controls` and `Output.Marks`, the listing's (Phase 132), and
+`PLISYSDEF.TLB`'s modules for `%INCLUDE` (Phase 130). `%DICTIONARY` is an
+error for good: govax has no Common Data Dictionary. There is no VAX-11
+PL/I to check govax's choices against; `docs/planning/PHASE-122 - PLI
+preprocessor.md`'s Part A has the survey behind each rule and what was
+chosen where the manual is silent, and its progress log what each
+subtask found.

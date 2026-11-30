@@ -6,12 +6,13 @@
    image RUN runs.
 
    The PL/I compiler is being built a part at a time.  This version
-   reads and checks every declaration, and compiles a subset (FIXED
-   BINARY and CHARACTER variables, scalars, arrays, and structures, in
-   every storage class but BASED, CONTROLLED, and DEFINED, with INITIAL
-   and %REPLACE; assignment, IF, DO, and PUT LIST) into a MACRO file of
-   the program's code, each source line a comment before its code, and
-   reports the rest of the language as not implemented yet.
+   runs the whole preprocessor (see PLI Preprocessor), reads and checks
+   every declaration, and compiles a subset (FIXED BINARY and CHARACTER
+   variables, scalars, arrays, and structures, in every storage class
+   but BASED, CONTROLLED, and DEFINED, with INITIAL; assignment, IF, DO,
+   and PUT LIST) into a MACRO file of the program's code, each source
+   line a comment before its code, and reports the rest of the language
+   as not implemented yet.
 
    Format
 
@@ -80,6 +81,48 @@
 
    From the host shell, "govax pli filespec..." runs this command, with
    --macro file or --no-macro.
+
+2 Preprocessor
+
+   Statements that begin with % run while the program compiles, and
+   decide what text the compiler sees.  They are VAX-11 PL/I's:
+
+     %DECLARE name {FIXED|CHARACTER|BIT};   a variable of the
+                                            preprocessor's own
+     %name = expression;                    assignment
+     %REPLACE name BY constant;             a name for a constant
+     %ACTIVATE name [RESCAN|NORESCAN];      replace the name in the
+     %DEACTIVATE name;                      program's text, or stop
+     %IF test %THEN action [%ELSE action]   compile one part or another
+     %DO; ... %END;                         a group (never a loop)
+     %GOTO label;                           skip forward to a label
+     %;                                     the null statement
+     %INCLUDE 'file';  %INCLUDE module;     read a file or a module
+     %name: PROCEDURE [(params)] [STATEMENT] RETURNS(type);
+       ... RETURN(expression); ... END;     a procedure that makes text
+     %INFORM, %WARN, %ERROR, %FATAL text;   messages of your own
+     %LIST_x, %NOLIST_x, %PAGE, %TITLE, %SBTTL  listing controls
+
+   While a preprocessor variable is active (from its %DECLARE, or an
+   %ACTIVATE), its name in the program's text is replaced by its value;
+   an active procedure's name and arguments by what it returns.
+   Arithmetic is ten-digit decimal; a FIXED value as CHARACTER is 13
+   characters, so TRIM is often wanted.  The built-in functions are ABS,
+   MAX, MIN, MOD, SIGN, COPY, INDEX, LENGTH, SEARCH, SUBSTR, TRANSLATE,
+   TRIM, VERIFY, BYTE, RANK, DATE, TIME, ERROR, WARN, INFORM, LINE, and
+   VARIANT, each written with its parentheses.
+
+   For example, with /VARIANT=TEST:
+
+     %IF VARIANT() = 'TEST' %THEN %DO;
+         PUT SKIP LIST('Test build');
+     %END;
+
+   Things to watch: a BIT variable is BIT(31), so test FLAG = '0'B, not
+   ^FLAG; %GOTO goes only forward, so a preprocessor loop is a procedure
+   calling itself; and an argument given in the program's text is text,
+   so TABLESIZE-1 there is not a number.  %DICTIONARY is an error: govax
+   has no Common Data Dictionary.
 
 2 GOVAX$PLIRTL
 

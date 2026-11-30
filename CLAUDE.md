@@ -1555,7 +1555,7 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   for a subset (FIXED BINARY and CHARACTER, assignment, IF, DO, PUT LIST),
   `internal/macgen`, GOVAX$PLIRTL's stream output, `testdata/pli`, PLI.md's
   chapters 2 and 13 and PLI-INTERNALS.md's section 4; its "Where things
-  stand" is the follow-up list; Phase 121, the whole front end, done 2026-11-30 (its "Where things stand" is the follow-up list; PLI.md's chapter 5 and PLI-INTERNALS.md's section 5 describe it): its survey accepted 2026-11-30, every statement parsed to a node of its own, forms other PL/Is have reported as LEFTOUT, every declaration's words merged into an attribute set, `sema/attrs.go`'s `Attributes`, by one table of Table 7-3's attributes; a tree of blocks, the file block around the external procedures, every name found outward, `sema/scope.go`; each set completed by Table 8-1 after one table of the manual's conflicts, `sema/complete.go`, and EXTERNAL names' declarations held to agree; arrays, `sema/arrays.go`; structures, `sema/structures.go` and `refs.go`, members packed, references found by `Block.Resolve`; INITIAL lists, `sema/initial.go`'s `InitItem`s, entry code by `ir/lowerinitial.go`; `%REPLACE` by `internal/pli/prep`, on the lexer's tokens; every storage class, each variable's home, `sema/storage.go`, its program section and initial data, `ir/statics.go`'s `Static`s written by `codegen/statics.go`; programs end to end, `testdata/pli`'s `stock` and `calendar` and `testdata/pli/modules`, `TestPLIModules`) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
+  stand" is the follow-up list; Phase 121, the whole front end, done 2026-11-30 (its "Where things stand" is the follow-up list; PLI.md's chapter 5 and PLI-INTERNALS.md's section 5 describe it): its survey accepted 2026-11-30, every statement parsed to a node of its own, forms other PL/Is have reported as LEFTOUT, every declaration's words merged into an attribute set, `sema/attrs.go`'s `Attributes`, by one table of Table 7-3's attributes; a tree of blocks, the file block around the external procedures, every name found outward, `sema/scope.go`; each set completed by Table 8-1 after one table of the manual's conflicts, `sema/complete.go`, and EXTERNAL names' declarations held to agree; arrays, `sema/arrays.go`; structures, `sema/structures.go` and `refs.go`, members packed, references found by `Block.Resolve`; INITIAL lists, `sema/initial.go`'s `InitItem`s, entry code by `ir/lowerinitial.go`; `%REPLACE` by `internal/pli/prep`, on the lexer's tokens; every storage class, each variable's home, `sema/storage.go`, its program section and initial data, `ir/statics.go`'s `Static`s written by `codegen/statics.go`; programs end to end, `testdata/pli`'s `stock` and `calendar` and `testdata/pli/modules`, `TestPLIModules`; Phase 122, the preprocessor, done 2026-11-30 (its "Where things stand" is the follow-up list; PLI.md's chapter 4 and PLI-INTERNALS.md's section 6 describe it): `internal/pli/prep` on tokens, reading each file and `%INCLUDE` only when reached, every statement of Table 20-1 and function of Table 20-2, procedures with STATEMENT keyword arguments, text library modules, `/VARIANT`, the listing's record; `testdata/pli`'s `ppfib`, `activate`, `prepgen`, and `variants`, `TestPLIVariants`) are the PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
   B the decisions, Part C the phases, each later phase a skeletal doc. A
   `PLI` command compiles DIGITAL's VAX-11 PL/I (ANSI Subset G plus
   DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, OCR text
@@ -3442,7 +3442,7 @@ expect adjustment as phases land):
   `%assignment`, `%IF`/`%DO`/`%GOTO`, `%ACTIVATE` and replacement, and
   preprocessor procedures (`procedure.go`, `invoke.go`), the user's messages
   (`%INFORM` to `%FATAL`, `diag.List.ReportAs`), the listing controls, and
-  `%DICTIONARY`'s NOCDD (`diagnostics.go`) so far in Phase 122; `prep.Options`
+  `%DICTIONARY`'s NOCDD (`diagnostics.go`), the whole of Phase 122; `prep.Options`
   its opener, the compilation's time, and `/VARIANT`; `Output.Marks` and
   `Controls`, the listing's record, `listing.go`, which `pli.Result.Preprocessed`
   hands on), the parser,
@@ -3456,7 +3456,7 @@ expect adjustment as phases land):
   character, the file's `Lines`; `File.Text` back to it), scanned as one run
   of cells across lines; comments one blank, line ends newlines but inside
   strings, `%` statements left as text; it has the `Opener` interface and
-  `MaxIncludeDepth` (4). `prep` (Phase 121's `%REPLACE`; Phase 122 grows it
+  `MaxIncludeDepth` (4). `prep` (Phase 121's `%REPLACE`; Phase 122 made it
   into the whole preprocessor) drives the reading (`input.go`: a stack of
   file frames, each read and lexed when reached, tokens put back by `unread`,
   `Output.Lines` every line in the order read) and obeys `%INCLUDE 'file';`

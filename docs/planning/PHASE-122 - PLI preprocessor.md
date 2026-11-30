@@ -1,18 +1,16 @@
 # Phase 122 — the PL/I preprocessor
 
-**Status:** in progress. Subtask 1, the survey (Part A, at the end of
-this doc, before the progress log), done 2026-11-30: the author accepted
-every recommendation of A.13 ("The review", after it). Subtask 2, the
-framework, done 2026-11-30. Subtask 3, variables, expressions, and
-assignment, done 2026-11-30. Subtask 4, `%IF`, `%DO`, `%GOTO`, labels,
-and the null statement, done 2026-11-30. Subtask 5, replacement, done
-2026-11-30. Subtask 6, preprocessor procedures, done 2026-11-30.
-Subtask 7, text library modules, done 2026-11-30. Subtask 8, the
-diagnostics statements, `LINE()`, `VARIANT()` and `/VARIANT`, the
-listing record, and `%DICTIONARY`, done 2026-11-30. Subtask 9, end to
-end, done 2026-11-30. Needs
-Phase 121. Part of the PL/I
-program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
+**Status:** done (2026-11-30); "Where things stand", before the progress
+log, is the follow-up list. Subtask 1, the survey (Part A, at the end of
+this doc, before "Where things stand"), done 2026-11-30: the author
+accepted every recommendation of A.13 ("The review", after it). Subtasks
+2 to 10 done 2026-11-30: the framework; variables, expressions, and
+assignment; `%IF`, `%DO`, `%GOTO`, labels, and the null statement;
+replacement; preprocessor procedures; text library modules; the
+diagnostics statements, `LINE()`, `VARIANT()` and `/VARIANT`, the listing
+record, and `%DICTIONARY`; end to end; and the close-out. Needs Phase 121.
+Part of the PL/I program laid out in `PHASE-119 - PLI support.md`
+(Decisions 5, 17, 18).
 
 ## Goal
 
@@ -122,8 +120,8 @@ Revised by the survey (A.13, question 12) and accepted at its review.
    (done 2026-11-30) (A.9, A.10).
 9. **End to end** (done 2026-11-30): conditional compilation in the corpus, a program
    built in variants, the manual's working examples.
-10. **Close-out**: PLI-INTERNALS.md's section 6, PLI.md's chapter 4,
-    HELP PLI.
+10. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section 6,
+    PLI.md's chapter 4, HELP PLI.
 
 # Part A — the survey (2026-11-30)
 
@@ -716,6 +714,43 @@ questions:
     procedure calls, 1,000,000 statements per compilation.
 12. **The subtasks** as revised (the list above).
 
+## Where things stand
+
+Phase 122 is done (2026-11-30). The preprocessor (`internal/pli/prep`)
+runs between the lexer and the parser on tokens, and drives the reading:
+each file, and each `%INCLUDE`d file or text library module, is read only
+when control reaches it. Every statement of Table 20-1 is obeyed:
+`%DECLARE`, assignment, `%REPLACE`, `%ACTIVATE` and `%DEACTIVATE` with
+RESCAN and NORESCAN, `%IF`/`%THEN`/`%ELSE`, `%DO` groups, forward
+`%GOTO`, labels and the null statement, `%INCLUDE` of files and modules
+(`/LIBRARY`, `PLI$LIBRARY`, `SYS$LIBRARY:PLISYSDEF.TLB`), procedures
+(positional and STATEMENT keyword arguments, from `%` statements and from
+program text, recursion, the limits), the user's diagnostics, the listing
+controls (recorded), and `%DICTIONARY` (NOCDD). Every function of Table
+20-2 is computed, `VARIANT()` from the PLI command's `/VARIANT`. Each
+token made carries its origin chain. The corpus has `ppfib`, `activate`,
+and `prepgen`, and `testdata/pli/variants` (`TestPLIVariants`) builds a
+program in six variants. PLI.md's chapter 4 and section 17,
+PLI-INTERNALS.md's section 6, and HELP PLI (and its Preprocessor topic)
+describe it.
+
+Left for later phases:
+
+- **Phase 124**: the manual's APPEND example (20.2.2) as a running
+  program, once VARYING, LENGTH, SIZE, and `||` compile (with SIGNAL
+  FINISH, Phase 127); it is in `prep`'s golden `procedures.pli` now.
+- **Phase 130**: govax's own `PLISYSDEF.TLB` modules for `%INCLUDE
+  module;` (`pliModuleSearch` has no built-ins yet).
+- **Phase 132**: the listing from `Output.Lines`, `Output.Marks`, and
+  `Output.Controls` (`/LIST`, `/SHOW`), which the preprocessor already
+  records; `pli.Result.Preprocessed` hands them on.
+- **Phase 134**: no VAX-11 PL/I can settle govax's choices, so the VMS
+  round can't either; they are listed in PLI.md's section 17 (tokens, not
+  characters; `%ELSE`'s `%`; procedures' scope and activation; a BIT
+  value's form; `%REPLACE` names in expressions; PREPTRUNC; the counts;
+  the limits; `LINE()`'s line; `/VARIANT`'s case) and in Part A, each
+  marked *unconfirmed* or *govax*'s.
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -1075,3 +1110,25 @@ questions:
   the unknown variant's greeting). The manual's APPEND example (20.2.2)
   stays in `prep`'s golden `procedures.pli`: its text needs VARYING,
   LENGTH, SIZE, `||`, and SIGNAL, which the compiler doesn't have yet.
+- **2026-11-30:** Subtask 10, the close-out. PLI.md's chapter 4 is now
+  the preprocessor's whole chapter, in sections: 4.1 free form and
+  comments, 4.2 `%INCLUDE`, 4.3 `%REPLACE`, 4.4 variables and expressions
+  (the three types, the operators, Table 20-2 as a table), 4.5
+  replacement (ACTIVATE.PLI and its run), 4.6 `%IF`, `%DO`, and `%GOTO`
+  (GREETING.PLI built three ways, each compilation's messages as govax
+  printed them), 4.7 procedures (PPFIB.PLI and its run; the STATEMENT
+  option), 4.8 the user's messages, 4.9 the listing controls, and 4.10
+  the things to watch (the BIT guard, forward `%GOTO`, arguments as text,
+  quotes); section 17 gains the preprocessor's choices, and the status
+  note at the top is brought up to date. PLI-INTERNALS.md's section 6 is
+  the preprocessor as an interpreter: working on tokens, the input's stack
+  of frames, a statement at a time with `failed` and `guarded`, values and
+  `parse.Expression`, replacement and the origin chain (PPFIB's golden
+  tokens), the passer, procedures as an interpreter inside the
+  interpreter (`tokenInput`, `returned`), and what is left; its status,
+  section 2's driver, section 3's last paragraph, and 5.1 point to it.
+  HELP PLI's description no longer calls the preprocessor future, and a
+  new topic, PLI Preprocessor, lists the statements, the built-ins, an
+  example, and the things to watch (`helplib.hlb` rebuilt). `prep`'s
+  `doc.go` lost its last "later". PLAN.md and CLAUDE.md summarize the
+  phase.

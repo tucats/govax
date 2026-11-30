@@ -10,15 +10,16 @@ describes how the compiler and GOVAX$PLIRTL work.
 
 > **Status (2026-11-30).** The PL/I compiler is being built
 > (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
-> 119 to 134): so far the PLI command, the source text and `%INCLUDE` of
-> files (chapters 3 and 4), and GOVAX$PLIRTL's first routines (chapter
-> 14). The compiler compiles a small subset (Phase 120: FIXED BINARY and
-> CHARACTER variables, assignment, IF, DO, PUT LIST; chapter 2) into the
-> MACRO file chapter 13 describes, reporting the rest as not implemented
-> yet. This manual grows with it: each chapter below is filled in
-> by the phase that builds what it describes, and until then says only
-> what is planned. Every example in a finished chapter is run on govax,
-> and its output is what govax printed.
+> 119 to 134): so far the PLI command (chapter 3), the source text and
+> the whole preprocessor (chapter 4), every declaration (chapter 5), and
+> GOVAX$PLIRTL's first routines (chapter 14). The compiler compiles a
+> subset (FIXED BINARY and CHARACTER variables, arrays and structures of
+> them, assignment, IF, DO, PUT LIST; chapter 2) into the MACRO file
+> chapter 13 describes, reporting the rest as not implemented yet. This
+> manual grows with it: each chapter below is filled in by the phase that
+> builds what it describes, and until then says only what is planned.
+> Every example in a finished chapter is run on govax, and its output is
+> what govax printed.
 
 ## Contents
 
@@ -287,30 +288,24 @@ The qualifiers still to come, with the phase that adds each: `/G_FLOAT` (123); `
 
 ## 4. Source text and the preprocessor
 
-*(Phases 119, 121, and 122.)* The compile-time facilities (`%DECLARE`,
-`%IF`, `%DO`, `%PROCEDURE`, `%ACTIVATE`, and the rest) come with Phase
-122, and this chapter will describe them; any not yet there is reported as
-`NOTIMPL`. `%REPLACE` works now (the 1983 manual's 20.2.3.19):
+A PL/I program is read in two steps before it is compiled. First its
+text is read as free-form source (4.1). Then the **preprocessor** runs
+its `%` statements, which are a small programming language of their own,
+run while the program compiles: they bring in other files (4.2), give
+names constant values (4.3), keep variables of their own (4.4) whose
+values can stand in the program's text (4.5), choose which parts of the
+program are compiled (4.6), and run procedures that write program text
+(4.7). What the compiler proper sees is the text the preprocessor leaves.
+The rules are the 1983 manual's chapter 20; 4.10 gathers what most often
+surprises, and chapter 17 lists where govax had to choose.
 
-```pli
-%REPLACE TABLE_SIZE BY 100;
-DECLARE TABLE(TABLE_SIZE) FIXED BINARY(31);
-```
+A preprocessor statement starts with `%` and ends with a semicolon:
+`%DECLARE N FIXED;`. A label goes after the `%`: `%DONE: ;`. The
+compiler proper never sees the statements, only the text they make.
 
-From the statement to the end of the compilation (across procedures and
-`%INCLUDE` files), each later use of the name is the constant: a number,
-a floating-point constant, a character string, or a bit string. An
-integer value is a constant wherever one is needed, as an array's bounds
-or a string's length. A later `%REPLACE` of the same name replaces
-it from there on. govax's choices where the manual is silent: the value
-may have a sign, and a signed value is one operand (`%REPLACE LOW BY -5;`
-makes `LOW ** 2` 25, not -25); a keyword of PL/I (a statement or
-attribute word, or a word of a statement's options, as `THEN` or `FILE`)
-can't be replaced (`%PLIG-E-REPLKEYWORD`); and a name both replaced and
-declared is replaced in its declaration too, which the parser then
-reports.
+### 4.1 Free form and comments
 
-**Free form.** A PL/I program is free-form: a statement ends with a
+A PL/I program is free-form: a statement ends with a
 semicolon, may begin in any column, may spill over onto other lines, and
 may share a line with others. Every column of a line is read; there are
 no margins. Blanks, tabs, line ends, and form feeds all separate tokens.
@@ -326,20 +321,23 @@ NUED ON MORE THAN ONE LINE';
 
 Two apostrophes together inside a string are one apostrophe: `'IT''S'`.
 
-**Comments** run from `/*` to the next `*/`, may span lines, and may stand
+Comments run from `/*` to the next `*/`, may span lines, and may stand
 anywhere a blank may (`DECLARE/*COUNTER*/A FIXED;` declares `A`). They
 don't nest: the first `*/` ends a comment, whichever `/*` began it. A
 `/*` inside a string is part of the string. A comment or a string still
 open at the end of a file is an error reported at its start; it doesn't
 run on into a file joined by `+`.
 
-**`%INCLUDE 'file';`** reads another file into the compilation where the
+### 4.2 `%INCLUDE`
+
+`%INCLUDE 'file';` reads another file into the compilation where the
 statement stands, between statements or in the middle of one. A name
 without a type is `.PLI`, and one without a device or directory is in the
 including file's, whatever the default directory is; a host file's name is
 relative to the including file's directory. Included files may include
 others, at most four deep. A file that can't be read is fatal: the
-compiler stops with no MACRO file.
+compiler stops with no MACRO file. An `%INCLUDE` in text the
+preprocessor passes over (4.6) is never read, so its file needn't exist.
 
 ```text
 $ TYPE [SRC]LIMITS.PLI
@@ -385,7 +383,285 @@ library's directory. In the MACRO file a module's lines are marked as a
 file's, the module named after its library: `; %INCLUDE file 1 deep:
 DUA1:[SRC]DEFS.TLB;1(LIMITS)`.
 
-**Messages of your own.** `%INFORM`, `%WARN`, `%ERROR`, and `%FATAL`
+### 4.3 `%REPLACE`
+
+`%REPLACE name BY constant;` makes a name stand for a constant (the 1983
+manual's 20.2.3.19):
+
+```pli
+%REPLACE TABLE_SIZE BY 100;
+DECLARE TABLE(TABLE_SIZE) FIXED BINARY(31);
+```
+
+From the statement to the end of the compilation (across procedures and
+`%INCLUDE` files), each later use of the name is the constant: a number,
+a floating-point constant, a character string, or a bit string. An
+integer value is a constant wherever one is needed, as an array's bounds
+or a string's length. A later `%REPLACE` of the same name replaces
+it from there on. govax's choices where the manual is silent: the value
+may have a sign, and a signed value is one operand (`%REPLACE LOW BY -5;`
+makes `LOW ** 2` 25, not -25); a keyword of PL/I (a statement or
+attribute word, or a word of a statement's options, as `THEN` or `FILE`)
+can't be replaced (`%PLIG-E-REPLKEYWORD`); and a name both replaced and
+declared is replaced in its declaration too, which the parser then
+reports.
+
+A `%REPLACE` name may stand in a preprocessor expression too (4.4),
+where it is its constant: `%IF TABLE_SIZE > 50 %THEN ...`.
+
+### 4.4 Preprocessor variables and expressions
+
+`%DECLARE` (or `%DCL`) declares the preprocessor's own variables, of
+three types, each with its precision fixed and its initial value given:
+
+| Declared | Is | Initially |
+| -------- | -- | --------- |
+| `FIXED` (the default) | FIXED DECIMAL(10,0) | 0 |
+| `CHARACTER` (or `CHAR`) | CHARACTER(255) VARYING | `''` |
+| `BIT` | BIT(31) | thirty-one `0`s |
+
+```pli
+%DECLARE HOUR FIXED;
+%DECLARE (A, B) CHARACTER, C BIT;
+```
+
+A variable declared outside a procedure is known in all the text after
+its declaration, across `%INCLUDE` files. It may share its name with one
+of the program's: the two are kept apart, the program's being the
+program's (4.5 says when the preprocessor's stands in its place). A
+second `%DECLARE` of a name is an error.
+
+`%target = expression;` assigns one. The expression is any PL/I
+expression the preprocessor can compute: constants, its variables,
+`%REPLACE` names, the operators (`+ - * / **`, the comparisons, `& | ^`,
+and `||`), and the built-in functions below. Arithmetic is FIXED
+DECIMAL(10,0): a fraction is dropped (`7/2` is 3), and a value past ten
+digits is FIXEDOVERFLOW, dividing by zero ZERODIVIDE, both errors. Values
+are converted between the three types by PL/I's rules: a FIXED value as
+CHARACTER is 13 characters, right-justified (so `TRIM` is often wanted),
+a CHARACTER value as FIXED must be a number, and a shorter bit string
+assigned to a BIT variable is padded with `0`s on the right. A value cut
+to fit (past 255 characters or 31 bits) gives a warning, `PREPTRUNC`.
+
+The built-in functions are the manual's Table 20-2. Each is written with
+its parentheses, even with no arguments (`DATE()`):
+
+| Kind | Functions |
+| ---- | --------- |
+| Arithmetic | `ABS(x)`, `MAX(x,y)`, `MIN(x,y)`, `MOD(x,y)`, `SIGN(x)` |
+| Strings | `COPY(s,n)`, `INDEX(s,c)`, `LENGTH(s)`, `SEARCH(s,c)`, `SUBSTR(s,i[,j])`, `TRANSLATE(s,c[,d])`, `TRIM(s[,e,f])`, `VERIFY(s,c)` |
+| Conversion | `BYTE(n)`, the ASCII character; `RANK(c)`, its code |
+| Time | `DATE()`, `YYMMDD`; `TIME()`, `HHMMSSXX`, both of the compilation |
+| The compilation | `ERROR()`, `WARN()`, `INFORM()` (4.8), `LINE()`, the line the statement ends on, `VARIANT()`, the PLI command's `/VARIANT` |
+
+### 4.5 Replacement: `%ACTIVATE` and `%DEACTIVATE`
+
+While a preprocessor variable is **active**, each time its name appears
+in the program's text (not in a string, and not in a `%` statement) it
+is replaced by its value: a CHARACTER value by its characters, read as
+program text (so `'''YES'''`, whose value is `'YES'`, becomes a string
+constant), a FIXED value by its number, a BIT value by a bit-string
+constant. `%DECLARE` makes a variable active; `%DEACTIVATE` stops it, and
+`%ACTIVATE` starts it again. This is the manual's example (20.2.3.3) as
+a program, ACTIVATE.PLI, whose preprocessor A and B share their names
+with the program's:
+
+```pli
+ACTIVATE: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B, C) FIXED;
+    %DECLARE (A, B) FIXED;
+    %ACTIVATE (A, B);
+    %A = 1;
+    %B = (A + A);
+    C = A + B;
+    PUT SKIP LIST(C);
+    %DEACTIVATE B;
+    B = 900;
+    C = A + B;
+    PUT SKIP LIST(C);
+```
+
+The first `C = A + B;` is compiled as `C = 1 + 2;`, and prints 3; after
+`%DEACTIVATE B` the second is `C = 1 + B;`, the program's B, and prints
+901. The whole program is `testdata/pli/activate.pli` in govax's
+sources:
+
+```text
+$ RUN ACTIVATE
+             3
+           901
+          1102
+          2000
+            12
+```
+
+A replaced value is **rescanned**: names in it that are active are
+replaced in turn. `%ACTIVATE name NORESCAN;` puts the value in as it is.
+`%ACTIVATE` of a name that isn't a preprocessor variable declares it
+FIXED, with a warning. A value that would run into the text beside it (an
+unclosed string or comment, or a `%`) is an error, `PREPVALUE`: a value is
+a piece of program text of its own, never pasted to its neighbors.
+
+### 4.6 Compiling conditionally: `%IF`, `%DO`, and `%GOTO`
+
+```pli
+%IF test %THEN action [%ELSE action]
+```
+
+computes the test and, if any bit of it is 1, does the `%THEN` action,
+else the `%ELSE` action, if any. An action is one preprocessor statement,
+the null statement `%;`, or a group, `%DO; ... %END;`, which may hold
+program text as well as preprocessor statements. The text of the action
+not done is **passed over**: none of its statements is obeyed, its
+program text isn't compiled (it needn't even be PL/I), and its
+`%INCLUDE`s aren't read. `%DO` is only a group, never a loop.
+
+`%GOTO label;` passes over the text up to the preprocessor statement with
+that label, which must come after it: the preprocessor goes only forward.
+A label on a null statement, `%DONE: ;`, makes a place to go to.
+
+The `/VARIANT` qualifier and `VARIANT()` choose between builds of one
+program. GREETING.PLI is the manual's example (20.2.1 and 20.2.4.4), its
+greeting made by the preprocessor:
+
+```pli
+GREETING: PROCEDURE OPTIONS(MAIN);
+    %DECLARE T CHARACTER;
+    %ACTIVATE T NORESCAN;
+    %T = '''Compiled for "' || VARIANT() || '"''';
+    DECLARE INIT_MESSAGE CHARACTER(40) INITIAL(T);
+    %IF VARIANT() = '' | VARIANT() = 'NORMAL'
+    %THEN
+        %INFORM 'NORMAL';
+    %ELSE
+    %IF VARIANT() = 'SPECIAL'
+    %THEN
+        %INFORM 'SPECIAL';
+    %ELSE
+    %IF VARIANT() = 'NONE'
+    %THEN %;
+    %ELSE
+    %DO;
+        %T = '''"' || VARIANT() || '" is an unknown variant''';
+        %WARN 'unknown variant ' || VARIANT();
+        INIT_MESSAGE = T;
+    %END;
+    PUT LIST(INIT_MESSAGE);
+    %IF VARIANT() = 'SPECIAL'
+    %THEN
+        %INCLUDE 'SPECIAL.SRC';
+END GREETING;
+```
+
+T's value has two levels of quotes: the preprocessor's string
+`'''Compiled for ...'''` has the value `'Compiled for ...'`, which in the
+program's text is a string constant. Built each way:
+
+```text
+$ PLI/VARIANT=SPECIAL GREETING
+%PLIG-I-USERDIAG, SPECIAL
+  at line 21 of DUA1:[WORK]GREETING.PLI;1
+          %INFORM 'SPECIAL';
+          ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 0 warning(s), 1 informational message(s)
+$ PLI/VARIANT="Test" GREETING
+%PLIG-W-USERDIAG, unknown variant Test
+  at line 28 of DUA1:[WORK]GREETING.PLI;1
+          %WARN 'unknown variant ' || VARIANT();
+          ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 1 warning(s), 0 informational message(s)
+$ PLI/VARIANT=NONE GREETING
+$
+```
+
+The SPECIAL build prints `Compiled for "SPECIAL"` and the line
+SPECIAL.SRC adds; the NONE build compiles silently and prints `Compiled
+for "NONE"`; the `"Test"` build prints `"Test" is an unknown variant`.
+(The program and its builds are `testdata/pli/variants` in govax's
+sources.)
+
+### 4.7 Preprocessor procedures
+
+A preprocessor procedure is a function run while the program compiles:
+
+```pli
+%name: PROCEDURE [(parameter, ...)] [STATEMENT] RETURNS(type);
+    statements
+END;
+```
+
+Its statements need no `%`. `RETURN (expression);` ends it, the value
+converted to the RETURNS type (CHARACTER, FIXED, or BIT). A parameter
+the body declares (`DECLARE X FIXED;`) has that type, any other is
+CHARACTER. A procedure sees only its parameters and its own variables,
+never one declared outside it. It may call itself.
+
+A `%` statement calls a procedure as a function, its arguments
+expressions: `%Y = F(10);`. In the program's text a procedure's name and
+arguments are replaced by its value, read as program text, and rescanned;
+there the arguments are the text between the commas and parentheses
+(`F(Q(E,D), XYZ)` has two, `Q(E,D)` and `XYZ`), each converted to its
+parameter's type. The manual's own example (20.2.3.18), PPFIB.PLI,
+computes Fibonacci numbers while it compiles:
+
+```pli
+PPFIB: PROCEDURE OPTIONS(MAIN);
+    DECLARE Y CHAR(14) INITIAL('Fibonacci Test');
+    %DECLARE Y FIXED;
+    %F: PROCEDURE(X) RETURNS(FIXED);
+        DECLARE X FIXED;
+        IF (X <= 1)
+            THEN RETURN(1);
+            ELSE RETURN(F(X-1)+F(X-2));
+    END;
+    %Y = F(10);
+    PUT SKIP LIST(Y);
+    %Y = F(11);
+    PUT SKIP LIST(Y);
+    %Y = F(12);
+    PUT SKIP LIST(Y);
+    %DEACTIVATE Y;
+    PUT SKIP LIST(Y);
+END;
+```
+
+```text
+$ RUN PPFIB
+   89
+   144
+   233
+Fibonacci Test
+```
+
+Each `PUT SKIP LIST(Y)` is compiled as `PUT SKIP LIST(89)` and so on,
+until Y is deactivated and the program's Y is seen.
+
+A procedure with the **STATEMENT** option can be used as a statement of
+its own: its arguments may be given by keyword, `NAME(text)`, in any
+order, through a semicolon, which goes with them. With
+
+```pli
+%SHOW: PROCEDURE(WHAT, VALUE) STATEMENT RETURNS(CHARACTER);
+    RETURN('PUT SKIP LIST(''' || WHAT || ''', ' || VALUE || ');');
+END;
+```
+
+each of these is `PUT SKIP LIST('Count', N);`:
+
+```pli
+SHOW WHAT(Count) VALUE(N);
+SHOW VALUE(N) WHAT(Count);
+SHOW (Count, N);
+```
+
+A procedure is active once defined; `%DEACTIVATE` and `%ACTIVATE` take its
+name too. Calls may go 200 deep, and the procedures of one compilation may
+run a million statements; past either the compilation reports it and the
+calls end.
+
+### 4.8 Messages of your own
+
+`%INFORM`, `%WARN`, `%ERROR`, and `%FATAL`
 each give a message whose text is a preprocessor expression's value, cut
 to 64 characters, of the statement's severity, in the compiler's own
 form:
@@ -410,11 +686,39 @@ number of the line the statement calling it ends on, and `VARIANT()` is
 the command's `/VARIANT`. `%DICTIONARY`, which reads VAX-11 Common Data
 Dictionary definitions, is an error: govax has no CDD.
 
-**Listing controls.** `%LIST_ALL`, `%LIST_INCLUDE`, `%LIST_MACHINE`,
+### 4.9 Listing controls
+
+`%LIST_ALL`, `%LIST_INCLUDE`, `%LIST_MACHINE`,
 `%LIST_SOURCE`, `%LIST_DICTIONARY` and their `%NOLIST_` forms, `%PAGE`,
 `%TITLE expression;`, and `%SBTTL expression;` are accepted and recorded
 for the listing (`/LIST`, still to come); for now they change nothing in
 what the compiler writes.
+
+### 4.10 Things to watch
+
+- **A BIT variable is 31 bits.** `%FLAG = '1'B;` makes it `1` and thirty
+  `0`s, so `^FLAG` has thirty `1`s and is true. Test `FLAG = '0'B`
+  instead.
+- **`%GOTO` goes only forward**, and `%DO` doesn't loop, so a preprocessor
+  loop is a procedure calling itself, as PPFIB's F does, or as this one
+  writing a table's assignments does:
+
+  ```pli
+  %ASSIGNMENTS: PROCEDURE(N, P, COUNT) STATEMENT RETURNS(CHARACTER);
+      DECLARE (N, P, COUNT) FIXED;
+      IF N >= COUNT THEN RETURN('');
+      RETURN('POWERS(' || TRIM(N) || ') = ' || TRIM(P) || ';'
+          || ASSIGNMENTS(N + 1, P + P, COUNT));
+  END;
+  ASSIGNMENTS(0, 1, 8);
+  ```
+
+- **An argument in program text is text.** `ASSIGNMENTS(0, 1, SIZE-1)`,
+  with SIZE a `%REPLACE` name for 8, gives the parameter the text `8-1`,
+  which isn't a number: a CONVERSION error.
+- **Quotes go one level at a time.** A string in a `%` statement loses its
+  outer quotes; for the program's text to have a string constant, the
+  value must have quotes of its own, `'''text'''`.
 
 ## 5. Declarations, scope, and storage
 
@@ -1204,6 +1508,40 @@ The choices so far:
   (labels, entry constants, SYSIN and SYSPRINT in a FILE option, built-in
   functions used with arguments); IBM PL/I's others (a name in a FILE
   option, a BASED variable's pointer) must be declared.
+
+- **The preprocessor works on tokens.** A variable's or procedure's
+  value is read as program text of its own and put in place of the name,
+  never pasted to the text beside it (IBM PL/I's `A%;C` has no
+  counterpart); a value with an unclosed string or comment, or a `%`, is
+  an error, `PREPVALUE`.
+- **`%ELSE` keeps its `%`** in program text, a bare `ELSE` being the
+  program's; within the `%IF` statement `THEN` and the action's first
+  word may drop theirs (`%IF A %THEN DO;`).
+- **A procedure sees only its own names**: its parameters and the
+  variables it declares, as the manual's 20.2.3.18 says; a variable
+  declared outside it is `PREPUNDECL` there. It is active, with RESCAN,
+  once defined (the manual's APPEND example needs that), and a parameter
+  its body doesn't declare is CHARACTER.
+- **An active BIT variable** in program text is a bit-string constant,
+  `'1010...'B`, as a FIXED one is its number.
+- **A `%REPLACE` name** stands for its constant in preprocessor
+  expressions too.
+- **`PREPTRUNC`** warns when a value is cut to fit a variable or a
+  procedure's RETURNS type, where PL/I's own assignment says nothing.
+- **`ERROR()`, `WARN()`, and `INFORM()`** count only messages of your own
+  (`%ERROR` and the rest), as Table 20-2 says; the manual's 20.2.4.1 and
+  20.2.4.2, which say "warning", are its own slip.
+- **Limits.** A use's replacements stop 50 deep (a value holding its own
+  name), calls 200 deep, and a compilation's procedures after a million
+  statements, each with a message.
+- **`LINE()` in an `%IF`'s test** is the line of its `%THEN`; in program
+  text, the line of the call's `)` (or, for a STATEMENT procedure, its
+  semicolon).
+- **`/VARIANT`'s value** is in capitals unless quoted, as DCL takes any
+  value; quoted, it is as typed.
+- **The manual's `%DEACTIVATE` example** (20.2.3.4) is wrong as printed:
+  it assigns to B while B is still an active preprocessor variable, which
+  makes `2 = 900;`. Deactivate B first, as ACTIVATE.PLI (4.5) does.
 
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
 callable interface, DECnet task-to-task files, and magnetic tape.

@@ -8,9 +8,8 @@
 // through the source pass and the lexer, and only when it reaches it: the
 // files the PLI command named one after another, as one text, and a file
 // an %INCLUDE statement names where it obeys the statement (include.go).
-// An %INCLUDE it never reaches (one after a fatal message now, one in a
-// branch of %IF not taken later) is never read, and its file needn't
-// exist. As it hands out each file's tokens it records the lines they
+// An %INCLUDE it never reaches (one in a branch of %IF not taken, or
+// after a fatal message) is never read, and its file needn't exist. As it hands out each file's tokens it records the lines they
 // came from, so Output.Lines is every line read, in the order read, an
 // included file's after the line its %INCLUDE ends on: the MACRO file's
 // comments are written from it. Each token names the Text it came from
@@ -36,7 +35,8 @@
 // itself is taken out of the token stream; the parser never sees it. A
 // %REPLACE name can't also be a preprocessor variable (PREPREPLACE).
 //
-// Choices the manual leaves open (PHASE-121's A.7; unconfirmed):
+// Choices the manual leaves open (PHASE-121's A.7; unconfirmed, there being
+// no VAX-11 PL/I to ask):
 //
 //   - The value may have a sign, %REPLACE LOW BY -5; since in PL/I a sign
 //     is an operator, its two tokens are put in parentheses, (-5), so that
