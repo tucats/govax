@@ -230,3 +230,134 @@ func TestPLILibraries(t *testing.T) {
 		t.Errorf("a library alone: err = %v", err)
 	}
 }
+
+// TestPLIIncludeVolume checks %INCLUDE of volume files: a bare name is in the
+// including file's directory, not the default one, with the type PLI; an
+// included file's own %INCLUDE is relative to it; a file named in full is
+// found where it says; and the included lines are in the MACRO file.
+func TestPLIIncludeVolume(t *testing.T) {
+	t.Parallel()
+
+	c, out := newFortranContext(t, nil)
+	s := c.ContainerSession
+
+	for _, dir := range []string{"[SRC]", "[SRC.DEFS]", "[OTHER]"} {
+		if _, err := s.CreateDirectory("DUA0:"+dir, rms.CreateDirectoryOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write := func(name string, lines ...string) {
+		if _, err := s.CreateRecordFile(rms.FileLocation{Name: name}, rms.TextRecords, linesToRecords(lines)); err != nil {
+			t.Fatal(name, err)
+		}
+	}
+
+	write("DUA0:[SRC]MAIN.PLI", "MAIN: PROC OPTIONS(MAIN);", "%INCLUDE 'STATE';", "%INCLUDE '[SRC.DEFS]LIMITS.SYM';", "END MAIN;")
+	write("DUA0:[SRC]STATE.PLI", "DECLARE STATE FIXED;")
+	write("DUA0:[SRC.DEFS]LIMITS.SYM", "%INCLUDE 'INNER';")
+	write("DUA0:[SRC.DEFS]INNER.PLI", "DECLARE INNER FIXED;")
+	// A file of the same name in the default directory isn't the one read.
+	write("DUA0:[000000]STATE.PLI", "WRONG FILE;")
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]MAIN"), Macro: "[OTHER]MAIN"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if out.Len() != 0 {
+		t.Errorf("the compiler said:\n%s", out)
+	}
+
+	text := strings.Join(readVolumeFile(t, c, "DUA0:[OTHER]MAIN.MAR"), "\n")
+
+	for _, want := range []string{
+		"; %INCLUDE file 1 deep: DUA0:[SRC]STATE.PLI;1\n;1   1  DECLARE STATE FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[SRC.DEFS]LIMITS.SYM;1\n",
+		"; %INCLUDE file 2 deep: DUA0:[SRC.DEFS]INNER.PLI;1\n;2   1  DECLARE INNER FIXED;\n",
+		"; Continuing DUA0:[SRC]MAIN.PLI;1\n;    4  END MAIN;\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("MAIN.MAR lacks %q:\n%s", want, text)
+		}
+	}
+
+	if strings.Contains(text, "WRONG") {
+		t.Errorf("the default directory's STATE.PLI was read:\n%s", text)
+	}
+}
+
+// TestPLIIncludeMissing checks a %INCLUDE file that isn't there: the
+// compiler's fatal message naming the file, its summary, no MACRO file, and
+// the command's status PLIERRORS.
+func TestPLIIncludeMissing(t *testing.T) {
+	t.Parallel()
+
+	c, out := newFortranContext(t, map[string][]string{
+		"MAIN.PLI": {"MAIN: PROC;", "  %INCLUDE 'GONE';", "END;"},
+	})
+
+	err := c.PLI(PLIOptions{Sources: FortranSources("MAIN")})
+
+	var vmsErr vmserrors.VMSError
+	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
+		t.Errorf("err = %v, want PLIERRORS", err)
+	}
+
+	got := out.String()
+	for _, want := range []string{
+		"%PLIG-F-INCLOPEN, can't read the %INCLUDE file 'GONE': ",
+		"File DUA0:[000000]GONE.PLI not found",
+		"  at line 2 of DUA0:[000000]MAIN.PLI;1\n    %INCLUDE 'GONE';\n    ^\n",
+		"%PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("output lacks %q:\n%s", want, got)
+		}
+	}
+
+	if volumeFileExists(c, "DUA0:[000000]MAIN.MAR") {
+		t.Error("a MACRO file was written")
+	}
+}
+
+// TestPLIIncludeHost checks %INCLUDE from a host source: a bare name and a
+// relative path are both relative to the including file's directory.
+func TestPLIIncludeHost(t *testing.T) {
+	t.Parallel()
+
+	c, _ := newFortranContext(t, nil)
+	dir := t.TempDir()
+
+	files := map[string]string{
+		"main.pli":       "MAIN: PROC;\n%INCLUDE 'state';\n%INCLUDE 'inc/limits.pli';\nEND MAIN;\n",
+		"state.pli":      "DECLARE STATE FIXED;\n",
+		"inc/limits.pli": "DECLARE LIMIT FIXED;\n",
+	}
+
+	for name, text := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	mar := filepath.Join(t.TempDir(), "main.mar")
+	if err := c.PLI(PLIOptions{Sources: FortranSources(filepath.Join(dir, "main.pli")), SourceHost: true, Macro: mar}); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(mar)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{";1   1  DECLARE STATE FIXED;", ";1   1  DECLARE LIMIT FIXED;"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("main.mar lacks %q:\n%s", want, data)
+		}
+	}
+}

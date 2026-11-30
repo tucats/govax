@@ -144,7 +144,8 @@ $ TYPE METRIC.MAR
 ; from DUA1:[WORK]METRIC.PLI;1
 ; by the command PLI METRIC
 ;
-; Each line of the PL/I source appears below as a comment, with its line number.
+; Each line of the PL/I source appears below as a comment, with its line number;
+; a line of a %INCLUDE file has the depth it is included at before its number.
 ; This version of the compiler generates no code yet; MACRO assembles this file
 ; into an empty module.
 ;
@@ -167,9 +168,63 @@ The qualifiers still to come, with the phase that adds each: `/VARIANT`
 
 ## 4. Source text and the preprocessor
 
-*(Phases 119 and 122.)* Free-form source, comments, `%INCLUDE` of files
-and text library modules, and the compile-time facilities: `%DECLARE`,
-`%IF`, `%DO`, `%PROCEDURE`, `%REPLACE`, `%ACTIVATE`, and the rest.
+*(Phases 119 and 122.)* The compile-time facilities (`%DECLARE`, `%IF`,
+`%DO`, `%PROCEDURE`, `%REPLACE`, `%ACTIVATE`, and the rest) and `%INCLUDE`
+of text library modules come with Phase 122; until then each is reported
+as `NOTIMPL`.
+
+**Free form.** A PL/I program is free-form: a statement ends with a
+semicolon, may begin in any column, may spill over onto other lines, and
+may share a line with others. Every column of a line is read; there are
+no margins. Blanks, tabs, line ends, and form feeds all separate tokens.
+A name or a number must be on one line. A character-string constant is the
+one token that may go on to the next line: the line end is dropped, and
+the string goes on with the next line's first column, so blanks at the
+start of that line are part of the string:
+
+```pli
+A = 'THIS IS A VERY LONG STRING THAT MUST BE CONTI
+NUED ON MORE THAN ONE LINE';
+```
+
+Two apostrophes together inside a string are one apostrophe: `'IT''S'`.
+
+**Comments** run from `/*` to the next `*/`, may span lines, and may stand
+anywhere a blank may (`DECLARE/*COUNTER*/A FIXED;` declares `A`). They
+don't nest: the first `*/` ends a comment, whichever `/*` began it. A
+`/*` inside a string is part of the string. A comment or a string still
+open at the end of a file is an error reported at its start; it doesn't
+run on into a file joined by `+`.
+
+**`%INCLUDE 'file';`** reads another file into the compilation where the
+statement stands, between statements or in the middle of one. A name
+without a type is `.PLI`, and one without a device or directory is in the
+including file's, whatever the default directory is; a host file's name is
+relative to the including file's directory. Included files may include
+others, at most four deep. A file that can't be read is fatal: the
+compiler stops with no MACRO file.
+
+```text
+$ TYPE [SRC]LIMITS.PLI
+DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);
+$ TYPE [SRC]SIEVE.PLI
+SIEVE: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'LIMITS';
+...
+```
+
+In the MACRO file an included file's lines follow the line that includes
+them, each marked with how deeply it is included:
+
+```text
+;    2  %INCLUDE 'LIMITS';
+; %INCLUDE file 1 deep: DUA1:[SRC]LIMITS.PLI;1
+;1   1  DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);
+; Continuing DUA1:[SRC]SIEVE.PLI;1
+```
+
+`%INCLUDE module;`, a name without apostrophes, reads a module of a text
+library instead; that comes with Phase 122.
 
 ## 5. Declarations, scope, and storage
 

@@ -39,6 +39,13 @@
    comments, each line with its number, so the code and the PL/I it came
    from are side by side.
 
+   A program may bring in other files with %INCLUDE 'file';, which
+   reads the file where the statement stands.  A name without a type is
+   .PLI, and one without a device or directory is in the including
+   file's.  Included files may include others, four deep at most.  A
+   file that can't be read stops the compilation.  %INCLUDE module;
+   (without apostrophes), a text library's module, isn't available yet.
+
    The compiler reports each problem it finds with the line it is on,
    and ends with a summary of what it reported:
 

@@ -922,7 +922,14 @@ func formOfType(found rms.FileLocation) sourceForm {
 func (fi *fortranIncludes) related(name string, from *source.File) (rms.FileLocation, error) {
 	related, _ := from.Handle.(rms.FileLocation)
 
-	loc, err := fi.c.ContainerSession.LocateRelated(name, false, related)
+	return relatedInclude(fi.c.ContainerSession, name, related)
+}
+
+// relatedInclude finds the file a compiler's include statement names, relative
+// to the file related that includes it: a name without a device or directory is
+// in related's, on the same side (FORTRAN's and PL/I's rule).
+func relatedInclude(s *rms.Session, name string, related rms.FileLocation) (rms.FileLocation, error) {
+	loc, err := s.LocateRelated(name, false, related)
 	if err != nil {
 		return loc, FileFailure(err, name)
 	}

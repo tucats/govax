@@ -52,21 +52,33 @@ func (w *macroWriter) comment(text string) {
 }
 
 // sourceLine writes one line of the PL/I source as a comment, with its
-// line number:
+// line number, and for a line of a %INCLUDE file the depth it is included
+// at (1 to 4) before the number, as FORTRAN's MACRO files mark included
+// lines:
 //
 //	;   12  DECLARE COUNT FIXED BINARY(31);
+//	;1   3  DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);
 //
 // The prefix (";", the number in five columns, two blanks) is 8
 // characters, one tab stop, so a source line written with tabs keeps its
 // layout. A line too long for MACRO is continued on further comment lines
 // whose prefix shows a "-" where the number was. (PL/I reads every column
 // of a line, so its lines can be longer than FORTRAN's.)
-func (w *macroWriter) sourceLine(number int, text string) {
+func (w *macroWriter) sourceLine(depth, number int, text string) {
 	text = strings.TrimRight(printable(text), " \t")
 
 	prefix := fmt.Sprintf(";%5d  ", number)
+	if depth > 0 {
+		prefix = fmt.Sprintf(";%d%4d  ", depth, number)
+	}
+
 	if len(prefix) != 8 {
+		// A line number too long for its columns: the prefix is longer,
+		// and the line's tabs no longer line up, but it is all there.
 		prefix = fmt.Sprintf(";%d ", number)
+		if depth > 0 {
+			prefix = fmt.Sprintf(";%d:%d ", depth, number)
+		}
 	}
 
 	room := maxLine - len(prefix)

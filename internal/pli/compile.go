@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // Options are the choices a compilation is made with: the PLI command's
@@ -13,8 +14,12 @@ import (
 type Options struct {
 	// Libraries are the text libraries the command named with /LIBRARY,
 	// as their specifications, in order. %INCLUDE module; will search
-	// them (subtask 3 and Decision 18); for now the header names them.
+	// them (Phase 122 and Decision 18); for now the header names them.
 	Libraries []string
+
+	// Opener reads the files %INCLUDE statements name. With none, a
+	// %INCLUDE of a file is fatal.
+	Opener source.Opener
 
 	// Version is govax's version ("1.0-115"), named in the header as the
 	// compiler's version.
@@ -42,6 +47,10 @@ type File struct {
 
 	// Lines are the file's records, without line terminators.
 	Lines []string
+
+	// Handle is the Opener's note of where the file is, so that a file it
+	// includes can be found relative to it (source.File's Handle).
+	Handle any
 }
 
 // Result is what a compilation produced.
@@ -76,19 +85,17 @@ func Compile(opts Options, files []File) Result {
 
 	module := ModuleName(files[0].Name)
 
-	writeHeader(&w, opts, files, module)
-
-	// For now the compiler copies the source into the MACRO file as
-	// comments. Later phases put each statement's code after its lines.
+	// The first pass: the files' lines into one text, comments taken out
+	// and %INCLUDE files read in.
+	sources := make([]*source.File, len(files))
 	for i, f := range files {
-		if len(files) > 1 {
-			w.comment("File " + strconv.Itoa(i+1) + ": " + f.Spec)
-		}
-
-		for n, line := range f.Lines {
-			w.sourceLine(n+1, line)
-		}
+		sources[i] = &source.File{Spec: f.Spec, Lines: f.Lines, Handle: f.Handle}
 	}
+
+	text := source.Read(sources, opts.Opener, &messages)
+
+	writeHeader(&w, opts, files, module)
+	writeSource(&w, text, len(files) > 1)
 
 	w.blank()
 	w.directive(".END")
@@ -109,6 +116,38 @@ func Compile(opts Options, files []File) Result {
 	}
 
 	return result
+}
+
+// writeSource copies every line the source pass read into the MACRO file
+// as comments, in the order read, with a comment where a file starts or
+// reading goes back to one. For now that is all the file holds; later
+// phases put each statement's code after its lines.
+func writeSource(w *macroWriter, text *source.Text, joined bool) {
+	var (
+		current *source.File
+		files   int
+	)
+
+	for _, line := range text.Lines {
+		if line.File != current {
+			current = line.File
+
+			switch {
+			case line.Number == 1 && line.Depth() > 0:
+				w.comment("%INCLUDE file " + strconv.Itoa(line.Depth()) + " deep: " + current.Spec)
+			case line.Number == 1:
+				files++
+
+				if joined {
+					w.comment("File " + strconv.Itoa(files) + ": " + current.Spec)
+				}
+			default:
+				w.comment("Continuing " + current.Spec)
+			}
+		}
+
+		w.sourceLine(line.Depth(), line.Number, line.Text)
+	}
 }
 
 // writeHeader writes the MACRO file's opening: the module's .TITLE and
@@ -136,7 +175,8 @@ func writeHeader(w *macroWriter, opts Options, files []File, module string) {
 	}
 
 	w.comment("")
-	w.comment("Each line of the PL/I source appears below as a comment, with its line number.")
+	w.comment("Each line of the PL/I source appears below as a comment, with its line number;")
+	w.comment("a line of a %INCLUDE file has the depth it is included at before its number.")
 	w.comment("This version of the compiler generates no code yet; MACRO assembles this file")
 	w.comment("into an empty module.")
 	w.comment("")

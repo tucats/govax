@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // fixed is the compilation time the tests use, so the header is the same
@@ -71,7 +72,8 @@ func TestCompileMetric(t *testing.T) {
 		"; from DUA1:[WORK]METRIC.PLI;1",
 		"; by the command PLI METRIC",
 		";",
-		"; Each line of the PL/I source appears below as a comment, with its line number.",
+		"; Each line of the PL/I source appears below as a comment, with its line number;",
+		"; a line of a %INCLUDE file has the depth it is included at before its number.",
 		"; This version of the compiler generates no code yet; MACRO assembles this file",
 		"; into an empty module.",
 		";",
@@ -183,5 +185,58 @@ func TestCompileModuleName(t *testing.T) {
 		if got := ModuleName(name); got != want {
 			t.Errorf("ModuleName(%q) = %q, want %q", name, got, want)
 		}
+	}
+}
+
+// includes is a source.Opener over files in memory, by the name a
+// %INCLUDE gives, in capitals.
+type includes map[string][]string
+
+func (fs includes) OpenInclude(name string, _ *source.File) (*source.File, error) {
+	lines, ok := fs[strings.ToUpper(name)]
+	if !ok {
+		return nil, errors.New("no such file")
+	}
+
+	return &source.File{Spec: strings.ToUpper(name) + ".PLI", Lines: lines}, nil
+}
+
+// TestCompileInclude checks that a %INCLUDE file's lines are in the MACRO
+// file after the line that includes them, marked with their depth, and that
+// a file that can't be read stops the compilation with no MACRO file.
+func TestCompileInclude(t *testing.T) {
+	t.Parallel()
+
+	opener := includes{
+		"DEFS": {"DECLARE LIMIT FIXED;", "%INCLUDE 'MORE';"},
+		"MORE": {"DECLARE MORE FIXED;"},
+	}
+
+	result := Compile(Options{Compiled: fixed, Opener: opener}, []File{{
+		Spec:  "main.pli",
+		Name:  "main",
+		Lines: []string{"MAIN: PROC;", "%INCLUDE 'DEFS';", "END MAIN;"},
+	}})
+
+	text := strings.Join(result.MACRO, "\n")
+	want := ";    1  MAIN: PROC;\n;    2  %INCLUDE 'DEFS';\n" +
+		"; %INCLUDE file 1 deep: DEFS.PLI\n;1   1  DECLARE LIMIT FIXED;\n;1   2  %INCLUDE 'MORE';\n" +
+		"; %INCLUDE file 2 deep: MORE.PLI\n;2   1  DECLARE MORE FIXED;\n" +
+		"; Continuing main.pli\n;    3  END MAIN;\n"
+
+	if !strings.Contains(text, want) {
+		t.Errorf("MACRO file lacks\n%s\nin\n%s", want, text)
+	}
+
+	assemble(t, result.MACRO)
+
+	result = Compile(Options{Compiled: fixed, Opener: opener}, []File{{
+		Spec:  "main.pli",
+		Name:  "main",
+		Lines: []string{"%INCLUDE 'GONE';"},
+	}})
+
+	if result.MACRO != nil || result.Errors != 1 || len(result.Messages) != 2 || result.Messages[0].Ident != "INCLOPEN" {
+		t.Errorf("a missing file: %d errors, messages %v", result.Errors, result.Messages)
 	}
 }

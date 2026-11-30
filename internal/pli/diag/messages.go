@@ -17,6 +17,23 @@ var messages = map[string]kind{
 	// the feature silently missing (Decision 1).
 	"NOTIMPL": {Error, "%s is not implemented yet"},
 
+	// The source pass's messages (internal/pli/source). An unclosed
+	// comment or string is reported at its start, which is where the
+	// mistake most likely is.
+	"UNCLOSEDCOMMENT": {Error, "this comment has no closing */ before the end of %s"},
+	"UNCLOSEDSTRING":  {Error, "this string constant has no closing apostrophe before the end of %s"},
+
+	// BADINCLUDE is a %INCLUDE statement of neither of its forms.
+	"BADINCLUDE": {Error, "a %%INCLUDE statement must be %%INCLUDE 'file'; or %%INCLUDE module;"},
+
+	// INCLOPEN is a %INCLUDE file that can't be read, and INCLDEPTH
+	// %INCLUDE files nested too deeply (most likely a file that includes
+	// itself). Both are fatal: "If PL/I cannot locate a specified file or
+	// module, it issues a fatal error message and terminates the
+	// compilation" (the 1983 manual's 7.4.3).
+	"INCLOPEN":  {Fatal, "can't read the %%INCLUDE file '%s': %s"},
+	"INCLDEPTH": {Fatal, "the %%INCLUDE files are nested more than %d deep"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

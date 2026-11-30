@@ -37,9 +37,10 @@
 // diag holds every pass's messages.
 //
 // The passes are built a phase at a time (PHASE-119's Part C). So far the
-// compiler has only its driver (this package) and its messages (diag):
-// Compile copies the source into a MACRO file as comments, which MACRO
-// assembles into an empty module. The few lines of MACRO layout it needs
+// compiler has its driver (this package), its messages (diag), and the
+// source pass: Compile reads the source, %INCLUDE files and all, and copies
+// every line read into a MACRO file as comments, which MACRO assembles
+// into an empty module. The few lines of MACRO layout it needs
 // (macro.go) give way to internal/macgen's Writer, shared with FORTRAN,
 // in Phase 120.
 //

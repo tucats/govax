@@ -1,0 +1,120 @@
+package source
+
+import (
+	"github.com/tucats/govax/internal/pli/diag"
+)
+
+// MaxIncludeDepth is how deeply %INCLUDE files may nest: "The maximum
+// depth to which included text can be nested is four" (the 1983 manual's
+// 7.4.3). A file the PLI command named is at depth 0, a file it includes
+// at depth 1, and so on to 4.
+const MaxIncludeDepth = 4
+
+// File is a source file: one the PLI command named, or one a %INCLUDE
+// statement brought in.
+type File struct {
+	// Spec is the file's full specification, as messages show it: a
+	// volume file's with its version (DUA1:[WORK]METRIC.PLI;1) or a host
+	// file's path.
+	Spec string
+
+	// Lines are the file's records, without line terminators.
+	Lines []string
+
+	// Handle is the Opener's own note of where the file is, so that it can
+	// find a file this one includes relative to it. This package never
+	// looks at it.
+	Handle any
+
+	// Depth is how deeply the file is included: 0 for a file the command
+	// named. The reader sets it.
+	Depth int
+
+	// From is where the %INCLUDE statement that brought the file in
+	// stands (its %), or nil for a file the command named. The reader
+	// sets it.
+	From *Pos
+}
+
+// Opener finds and reads the file a %INCLUDE statement names. The PLI
+// command supplies one that reads host and volume files; tests supply
+// files from memory.
+type Opener interface {
+	// OpenInclude reads the file named name (the %INCLUDE statement's
+	// string, without its apostrophes and surrounding blanks), which the
+	// file from includes. A name without a type is of type PLI, and one
+	// without a device or directory is in from's (the 1983 manual's
+	// 4.3.3): the Opener's business, not this package's.
+	OpenInclude(name string, from *File) (*File, error)
+}
+
+// Line is one line of a source file.
+type Line struct {
+	File   *File
+	Number int    // the line's number in its file, from 1
+	Text   string // the line, without its terminator
+}
+
+// Depth is how deeply the line's file is included: 0 for a file the
+// command named.
+func (l *Line) Depth() int {
+	return l.File.Depth
+}
+
+// Pos is where a character of the source is: its line, and its column in
+// that line, counted from 1. The newline that ends a line is at the
+// column just past its last character.
+type Pos struct {
+	Line   *Line
+	Column int
+}
+
+// Diag is the position as a message reports it. The zero Pos is no
+// position at all.
+func (p Pos) Diag() diag.Position {
+	if p.Line == nil {
+		return diag.Position{}
+	}
+
+	return diag.Position{
+		File:   p.Line.File.Spec,
+		Line:   p.Line.Number,
+		Column: p.Column,
+		Text:   p.Line.Text,
+	}
+}
+
+// Text is the program as the passes after this one read it: the source's
+// characters with comments taken out and %INCLUDE statements replaced by
+// the files they name (doc.go).
+type Text struct {
+	// Chars are the program's characters. Line ends are newlines, but
+	// inside a string constant, where they are dropped; each comment is
+	// one blank.
+	Chars []byte
+
+	// Pos is where each character came from: Pos[i] is Chars[i]'s.
+	Pos []Pos
+
+	// Lines are every line read, in the order read: an included file's
+	// lines follow the line its %INCLUDE statement ends on.
+	Lines []*Line
+}
+
+// Position is where the character at index i came from, as a message
+// reports it. An index past the end is the end of the last line.
+func (t *Text) Position(i int) diag.Position {
+	switch {
+	case i < len(t.Pos):
+		return t.Pos[i].Diag()
+	case len(t.Pos) > 0:
+		return t.Pos[len(t.Pos)-1].Diag()
+	}
+
+	return diag.Position{}
+}
+
+// String is the text's characters.
+func (t *Text) String() string {
+	return string(t.Chars)
+}

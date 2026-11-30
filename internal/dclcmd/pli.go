@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/pli"
+	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -33,7 +34,8 @@ import (
 //
 // An element with /LIBRARY is a text library for that compilation's
 // %INCLUDE module; statements (Decision 18). It must be one, and is
-// checked now; the search itself is subtask 3's.
+// checked now; the search itself is Phase 122's. %INCLUDE 'file'; reads a
+// file through pliIncludes (subtask 3).
 
 // PLIOptions is one PLI command.
 type PLIOptions struct {
@@ -150,9 +152,10 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		prev = found
 
 		files = append(files, pli.File{
-			Spec:  sourceSpec(found),
-			Name:  sourceStem(found),
-			Lines: recordLines(records),
+			Spec:   sourceSpec(found),
+			Name:   sourceStem(found),
+			Lines:  recordLines(records),
+			Handle: found,
 		})
 	}
 
@@ -160,11 +163,26 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		return vmserrors.New(vmserrors.CLI_PLINOSOURCE, group[0].Name)
 	}
 
+	// The MACRO file's name is settled before compiling, so that a source
+	// that would be its own MACRO file is refused before the compiler reads
+	// it as PL/I.
+	var macLoc rms.FileLocation
+
+	if !opts.NoMacro {
+		loc, err := c.pliMacroLocation(opts.Macro, first)
+		if err != nil {
+			return err
+		}
+
+		macLoc = loc
+	}
+
 	result := pli.Compile(pli.Options{
 		Libraries:   libraries,
 		Version:     BuildVersion,
 		Compiled:    time.Now(),
 		CommandLine: opts.CommandLine,
+		Opener:      &pliIncludes{c: c},
 	}, files)
 
 	for _, m := range result.Messages {
@@ -176,8 +194,8 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	}
 
 	if !opts.NoMacro {
-		if err := c.writePLIMacro(result.MACRO, opts.Macro, first); err != nil {
-			return err
+		if _, err := c.ContainerSession.CreateRecordFile(macLoc, rms.TextRecords, linesToRecords(result.MACRO)); err != nil {
+			return FileFailure(err, macLoc.Name)
 		}
 	}
 
@@ -192,28 +210,22 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	return nil
 }
 
-// writePLIMacro writes the MACRO file's lines for the source found: the
+// pliMacroLocation is where the MACRO file for the source found goes: the
 // file named name, or by default the source's name with the type MAR.
-func (c *Context) writePLIMacro(lines []string, name string, found rms.FileLocation) error {
-	s := c.ContainerSession
-
-	macLoc, err := outputLocation(s, name, found, "MAR")
+func (c *Context) pliMacroLocation(name string, found rms.FileLocation) (rms.FileLocation, error) {
+	macLoc, err := outputLocation(c.ContainerSession, name, found, "MAR")
 	if err != nil {
-		return FileFailure(err, name)
+		return macLoc, FileFailure(err, name)
 	}
 
 	// A host source that is already a .MAR file would be its own default
 	// MACRO file: refuse rather than overwrite the source. (On a volume the
 	// MACRO file is a new version, and the source survives.)
 	if macLoc.Host && found.Host && samePath(macLoc.Name, found.Name) {
-		return vmserrors.New(vmserrors.CLI_PLISAMEFILE, macLoc.Name)
+		return macLoc, vmserrors.New(vmserrors.CLI_PLISAMEFILE, macLoc.Name)
 	}
 
-	if _, err := s.CreateRecordFile(macLoc, rms.TextRecords, linesToRecords(lines)); err != nil {
-		return FileFailure(err, macLoc.Name)
-	}
-
-	return nil
+	return macLoc, nil
 }
 
 // linesToRecords makes text lines the records of a file.
@@ -224,4 +236,39 @@ func linesToRecords(lines []string) [][]byte {
 	}
 
 	return records
+}
+
+// pliIncludes reads the files a compilation's %INCLUDE statements name
+// (source.Opener): "if a file in an %INCLUDE statement does not specify a
+// device and/or directory, the compiler uses the device and directory of the
+// file in which the %INCLUDE statement was read" (the 1983 manual's 4.3.3),
+// and a name without a type is of type PLI (7.4.3).
+type pliIncludes struct {
+	c *Context
+}
+
+// OpenInclude reads the file named name, which the file from includes.
+func (pi *pliIncludes) OpenInclude(name string, from *source.File) (*source.File, error) {
+	s := pi.c.ContainerSession
+	related, _ := from.Handle.(rms.FileLocation)
+
+	loc, err := relatedInclude(s, name, related)
+	if err != nil {
+		return nil, err
+	}
+
+	loc = loc.WithDefaultType(defaultPLIType)
+
+	records, found, err := s.ReadRecordFile(loc, rms.TextRecords)
+	if err != nil {
+		// A missing file is the commonest failure: its message alone reads
+		// best inside the compiler's.
+		if isMissingFile(err) {
+			return nil, vmserrors.New(vmserrors.SS_NOSUCHFILE, loc.Name)
+		}
+
+		return nil, FileFailure(err, loc.Name)
+	}
+
+	return &source.File{Spec: sourceSpec(found), Lines: recordLines(records), Handle: found}, nil
 }

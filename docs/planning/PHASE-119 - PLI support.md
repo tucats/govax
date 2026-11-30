@@ -7,7 +7,8 @@ day and answered questions 2, 3, 5, and 6 ("The review", at the end);
 the decisions and later phases' docs follow the answers. Questions 1, 4,
 7, and 8 weren't raised in the review and stand as proposed unless the
 author says otherwise. Subtask 2 (the compiler's skeleton and the PLI
-command) is done (2026-11-30); subtask 3 is next.
+command) is done (2026-11-30), and so is subtask 3 (the source pass,
+2026-11-30); subtask 4 is next.
 
 govax has one high-level language compiler, FORTRAN (Phases 74–115). It
 reads VAX FORTRAN and Fortran 90/95 and writes an annotated MACRO-32
@@ -822,7 +823,7 @@ NOTIMPL, and nothing else in govax changes behavior.
    comment, and `.END`: an empty module that MACRO assembles cleanly.
    Tests in `internal/pli` (in memory) and `internal/dclcmd` (host and
    volume files).
-3. **Source text** (`internal/pli/source`): lines into a text stream with
+3. **Source text** (done 2026-11-30) (`internal/pli/source`): lines into a text stream with
    positions, `/* */` comments (across lines, never nested), string
    constants with doubled apostrophes across lines, the margins question
    (VAX-11 PL/I reads every column; the survey confirms), tabs, form
@@ -962,3 +963,48 @@ they stand as proposed.
   of a map's GSMATCH ident keeping the blanks before the right-aligned
   numbers, which a later link time's longer minor id takes one of; the mask
   now takes them too.
+- **2026-11-30:** Subtask 3, the source pass, `internal/pli/source`
+  (`doc.go` teaches it). `Read` makes a compilation's files one `Text`:
+  `Chars`, a `Pos` (line and column) for each, and `Lines`, every line in
+  the order read (an included file's after the line its `%INCLUDE` ends
+  on). The rules are the 1983 manual's 7.2.2 and 7.4: free form, every
+  column read (no margins; the survey's question settled by 7.4.1); a
+  line end is a newline but inside a string constant, where it is dropped
+  and the string goes on at the next line's column 1; a comment is one
+  blank at its `/*`, may span lines, and doesn't nest; `''` inside a
+  string is left for the lexer. A file is scanned as one run of cells
+  (each line's characters, then a newline cell), so a comment, a string,
+  or a `%INCLUDE` statement crosses lines simply. `%INCLUDE 'file';`
+  (7.4.3) reads the file through a `source.Opener` where the statement
+  stands, after a blank; blanks, line ends, and comments may separate its
+  parts; at most four deep (`MaxIncludeDepth`, the manual's limit), the
+  fifth INCLDEPTH and a file that can't be read INCLOPEN, both fatal and
+  stopping the reading, as the manual says. `%INCLUDE module;` (a bare
+  name, a text library's module, by 7.4.3 and the User's Guide's 2.4.1,
+  not a file as the subtask's wording had it) is NOTIMPL until Phase
+  122's subtask 7, and every other `%` statement NOTIMPL with its text
+  left in the stream. New messages: UNCLOSEDCOMMENT, UNCLOSEDSTRING (the
+  string closed at the file's end so later passes see a whole token),
+  BADINCLUDE (reading goes on past the statement's `;` on its line, or at
+  the line's end), INCLOPEN, INCLDEPTH. govax's choices, unconfirmed (no
+  VAX-11 PL/I to ask): a comment or string open at a file's end is an
+  error there, never running on into a file joined by `+`; `% INCLUDE`,
+  blanks between the `%` and the keyword, is accepted, as IBM's PL/I
+  accepts it; two apostrophes split by a line end are a string's end and
+  another's start, not one apostrophe. The driver runs the pass first and
+  writes `Text.Lines` into the MACRO file, an included line marked with
+  its depth (`;1   3  ...`, as FORTRAN's) under a comment naming the file,
+  and `; Continuing file` when reading goes back to one. The PLI command's
+  opener is `dclcmd`'s `pliIncludes` (a bare name in the including file's
+  device and directory, the 1983 manual's 4.3.3; a host path relative to
+  its directory; type PLI), sharing FORTRAN's rule through the new
+  `relatedInclude`. Found along the way: a host `.MAR` source was compiled
+  before PLISAMEFILE refused it, and the new header's `%INCLUDE` comment
+  made that a BADINCLUDE; the MACRO file's place is now settled, and the
+  same file refused, before compiling (`pliMacroLocation`). Tests:
+  `internal/pli/source` (positions, comments, strings, unclosed ones,
+  `+`, the manual's Figure 7-1, nesting, every failure), `internal/pli`'s
+  `TestCompileInclude`, and `internal/dclcmd`'s `TestPLIIncludeVolume`,
+  `TestPLIIncludeMissing`, and `TestPLIIncludeHost`. PLI.md's chapter 4
+  and HELP PLI (`helplib.hlb` rebuilt) describe the source rules and
+  `%INCLUDE`.
