@@ -20,6 +20,7 @@ also calls that routine directly, row by row.
 | `exchange.cmd`, `copyout.cmd` | The govax console scripts for the exchange volume |
 | `decode.go` | Turns `vax/def_cvt.obj` into `defined.txt`, names and values only, and FOR114M's lines in `vax/for114.log` into `messages.txt`, the `CVT$_` values |
 | `defined.txt`, `messages.txt` | What `decode.go` wrote; `internal/vmsdef/gen` merged them, and mkdefs makes `$CVTDEF` from `defined.txt` |
+| `for114f.mar` | By hand (subtask 5): the item routines (`FOR$IO_x_R`, `FOR$IO_X_DA`) and `FOR$ERRSNS` passed on to FTNRTL, beside testdata/for88's `for88f.mar`, which passes the statements |
 | `for114x.mar` | By hand (subtask 4): five failing statements under a handler that prints every longword of FLOCONFAI's signal array and `$PUTMSG`'s text, and a failing READ's items after it |
 | `vax/` | VMS 7.1's run (2026-11-29): `for114-vax.txt`, `for114.log`, `def_cvt.obj`; and `for114x-forrtl.txt`, FOR114X run on VMS's FORRTL over govax (no VAX run) |
 
@@ -102,6 +103,10 @@ line `FOR114-VAX.TXT` reached.
 govax's `CVT$CONVERT_FLOAT` (subtask 4) and holds both parts to `vax/for114-vax.txt`, every
 case the same; `TestFor114XOracle` holds FOR114X to `vax/for114x-forrtl.txt` (`FOR114X_WRITE`
 rewrites it). Both skip without FORRTL.EXE on a local volume.
+
+`TestFor114OnFTNRTL` runs FOR114 on FTNRTL instead (subtask 5), linked with `for114f.mar` and
+for88's `for88f.mar`, and holds every case of both parts to VMS's run; `TestFor114XOnFTNRTL` holds
+FOR114X on FTNRTL to its FORRTL run, addresses masked. Neither needs FORRTL.EXE.
 
 Before subtask 3, every `CVT$CONVERT_FLOAT` call was GOVAX-E-NOTIMPL, so part C showed only the
 inputs, and part F's floating items failed with FOR$_FLOCONFAI; the run was rehearsed so (it

@@ -6796,9 +6796,13 @@ output it prints, and programs of several files in its `modules` directory.
   FTNRTL would have given them to RMS, calls `SYS$CREATE` or `SYS$OPEN` and
   `SYS$CONNECT`, and returns RMS's status; a failure is `OPEFAI` (30), and a RAB it
   leaves unconnected FTNRTL connects. `CONVERT=` (the later manual's, which VMS's
-  library has) takes `'NATIVE'`, which an unformatted unit is anyway; any other
-  conversion (`'VAXG'`, `'BIG_ENDIAN'`, ...) is FOR's `NOTIMP` (2) when the program
-  runs, and a name that isn't one `KEYVALERR` (45).
+  library has) says how an unformatted unit's numbers lie in its file: `'NATIVE'`, the
+  VAX's own, or `'LITTLE_ENDIAN'`, `'BIG_ENDIAN'`, `'CRAY'`, `'IBM'`, `'VAXD'`,
+  `'VAXG'`, `'FDX'`, or `'FGX'`, each item converted as VMS's library converts it, its
+  floating values through LIBRTL's `CVT$CONVERT_FLOAT`; a value no conversion can hold
+  ends the statement with `FLOCONFAI` (95). The logical name `FOR$CONVERTnnn` (nnn the
+  unit in three digits) wins over CONVERT= when the unit is opened. A name that isn't
+  one of the nine is `KEYVALERR` (45).
 - **INQUIRE** (section 9.3), by a unit or by a file, every specifier in the manual. It
   doesn't fail: a unit that can't exist (anything but 0 to 119) has EXIST false, as does a
   file that isn't there, and IOSTAT= is 0. A name that can't be parsed, or has a wildcard,
@@ -6808,8 +6812,8 @@ output it prints, and programs of several files in its `modules` directory.
   and 6 say OPENED false until their first use. Each answer's place may be of any width,
   and asking by both unit and file is `%FORT-E-INQUIREBOTH`, where VMS's library answers for
   the file. A closed file is opened and closed again to look at it, shared, so that a file
-  another program holds without sharing answers only EXIST. CONVERT= is `NATIVE` for an
-  unformatted unit and `UNKNOWN` otherwise.
+  another program holds without sharing answers only EXIST. CONVERT= is the conversion of
+  an unformatted unit (`NATIVE` if none) and `UNKNOWN` otherwise.
 - **REWIND, BACKSPACE, and ENDFILE** (sections 9.4 to 9.6) on sequential units. REWIND and
   BACKSPACE of a unit not yet connected do nothing; ENDFILE connects it, and the file's form is
   then its next statement's. BACKSPACE reads the file again from its start, as the manual
@@ -7825,7 +7829,6 @@ $ DEFINE FTNRTL DUA1:[WORK]FTNRTL.EXE
 | What | What happens |
 | --- | --- |
 | `DICTIONARY` | `%FORT-E-NOTIMPL`: there is no Common Data Dictionary |
-| `CONVERT=` other than `'NATIVE'` | FOR's `NOTIMP` when the OPEN is done |
 | Files on the host, for a running program | A program's RMS reaches only mounted volumes; the compiler itself reads and writes either |
 | Object modules from the compiler | `/OBJECT` runs MACRO on the MACRO file, and that file is always written |
 | The debugger's FORTRAN language | It reads compiled names from the MACRO file, and its language stays MACRO (section 14.10) |
@@ -7887,8 +7890,6 @@ FORTRAN run-time library, which could be run:
   `OPENCONFLICT`, `NEEDRECL`, `RECORDUNIT`, `RECORDFORM`, `KEYEDREC`,
   `USEROPENNAME`); INQUIRE by both a unit and a file is an error, where VMS's
   library answers for the file.
-- CONVERT= converts nothing: `'NATIVE'` works, and any other conversion is
-  FOR's `NOTIMP` when the OPEN is done.
 - REWIND, BACKSPACE, and ENDFILE leave a unit with no current record for
   REWRITE or DELETE, as the language manual says any statement does; VMS's
   runs showed it only after a WRITE and a DELETE by number.

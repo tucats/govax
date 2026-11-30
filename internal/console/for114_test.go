@@ -1,8 +1,10 @@
 package console_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -164,5 +166,147 @@ func TestFor114XOracle(t *testing.T) {
 
 	if out != string(want) {
 		t.Errorf("FOR114X's output differs from %s:\n%s", path, out)
+	}
+}
+
+// runFor114OnFTNRTL runs one of testdata/for114's programs (FOR114, the probe;
+// FOR114X, the study of FLOCONFAI) on FTNRTL, its FOR$ calls passed on by
+// testdata/for88's for88f.mar and testdata/for114's for114f.mar, and returns its
+// output (docs/planning/PHASE-114 - FORTRAN CONVERT.md, subtask 5).
+func runFor114OnFTNRTL(t *testing.T, name string) string {
+	t.Helper()
+
+	_, dispatch := wsDispatcher(t)
+	dsk := filepath.Join(t.TempDir(), "ftn114.dsk")
+
+	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD54 FOR114`)
+	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch("SET DEFAULT DUA1:[000000]")
+
+	for _, source := range []string{
+		filepath.Join(for114Dir, strings.ToLower(name)+".mar"),
+		filepath.Join(for114Dir, "for114f.mar"),
+		filepath.Join(for88Dir, "for88f.mar"),
+	} {
+		path, err := filepath.Abs(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		module := strings.ToUpper(strings.TrimSuffix(filepath.Base(source), ".mar"))
+		dispatch(`COPY "` + path + `"/HOST ` + module + `.MAR`)
+
+		if out := dispatch("MACRO/NOLIST " + module); out != "" {
+			t.Fatalf("MACRO %s: %s", module, out)
+		}
+	}
+
+	if out := dispatch("LINK/NOMAP " + name + ",FOR114F,FOR88F"); out != "" {
+		t.Fatalf("LINK: %s", out)
+	}
+
+	return dispatch("RUN " + name)
+}
+
+// for114FTNRTLDifferences are the cases whose output on FTNRTL differs from
+// VMS's, by the case's line, with why.
+var for114FTNRTLDifferences = map[string]string{}
+
+// TestFor114OnFTNRTL runs the probe on FTNRTL and holds every case of both parts
+// to VMS's run on FORRTL (testdata/for114/vax/for114-vax.txt): FTNRTL's
+// conversions in sequential, direct, and keyed statements, the unit's from OPEN
+// or FOR$CONVERTnnn, and INQUIRE's answer. Part C's rows call govax's
+// CVT$CONVERT_FLOAT, as TestFor114Oracle's do. With FTN114_WRITE set it keeps
+// the output in that file.
+func TestFor114OnFTNRTL(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	out := runFor114OnFTNRTL(t, "FOR114")
+
+	if path := os.Getenv("FTN114_WRITE"); path != "" {
+		if err := os.WriteFile(path, []byte(out), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if !strings.Contains(out, "##### the end of the cases") {
+		t.Errorf("the probe stopped before its end; its last lines:\n%s", lastLines(out, 30))
+	}
+
+	text, err := os.ReadFile(filepath.Join(for114Dir, "vax", "for114-vax.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, want := for114Cases(out), for114Cases(string(text))
+
+	for title, w := range want {
+		_, expected := for114FTNRTLDifferences[title]
+
+		switch g, ok := got[title]; {
+		case !ok:
+			t.Errorf("%s: not run", title)
+		case g != w && !expected:
+			t.Errorf("%s:\nVMS:\n%s\nFTNRTL:\n%s", title, w, g)
+		case g == w && expected:
+			t.Errorf("%s: expected to differ from VMS, but matches; remove it from for114FTNRTLDifferences", title)
+		}
+	}
+}
+
+// maskFor114X hides what in FOR114X's output is an address, which differs
+// between FORRTL's image and FTNRTL's with the adapters linked in: in each
+// signal array a4 (the file name's descriptor), a5 and the user PC line (the
+// user PC), and the PC before the PSL. FORRTL's user PC was 0 for some failures
+// where FTNRTL gives the item call's return address (the phase doc's A.9 has it
+// unconfirmed), so it isn't compared either.
+func maskFor114X(text string) string {
+	lines := strings.Split(strings.ReplaceAll(text, "|", "\n"), "\n")
+	pc := ""
+
+	for i, line := range lines {
+		name, value, ok := strings.Cut(strings.TrimSpace(line), "=")
+
+		switch {
+		case ok && name == "a0":
+			n, err := strconv.ParseUint(value, 16, 32)
+			if err == nil {
+				pc = fmt.Sprintf("a%d", n-1)
+			}
+		case ok && (name == "a4" || name == "a5" || name == pc):
+			lines[i] = " " + name + "=(address)"
+		case strings.HasPrefix(line, "  user PC "):
+			lines[i] = "  user PC (address)"
+		}
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+// TestFor114XOnFTNRTL runs FOR114X on FTNRTL and holds it to its run on VMS's
+// FORRTL over govax (testdata/for114/vax/for114x-forrtl.txt), addresses masked:
+// FLOCONFAI's signal array, with CVT$CONVERT_FLOAT's status as its second
+// condition, what a failing READ leaves in its items, and a failing WRITE's
+// missing record (the phase doc's A.9).
+func TestFor114XOnFTNRTL(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	out := runFor114OnFTNRTL(t, "FOR114X")
+
+	if !strings.Contains(out, "##### the end of the cases") {
+		t.Errorf("FOR114X stopped before its end; its last lines:\n%s", lastLines(out, 30))
+	}
+
+	want, err := os.ReadFile(filepath.Join(for114Dir, "vax", "for114x-forrtl.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if g, w := maskFor114X(out), maskFor114X(string(want)); g != w {
+		t.Errorf("FOR114X on FTNRTL differs from FORRTL's run:\nFORRTL:\n%s\nFTNRTL:\n%s", w, g)
 	}
 }

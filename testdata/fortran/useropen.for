@@ -1,5 +1,5 @@
 C USEROPEN - OPEN's USEROPEN= (section 9.1.28), CONVERT= (the 2005
-C manual's; NATIVE only, as yet), SHARED, and READONLY: a routine of the
+C manual's), SHARED, and READONLY: a routine of the
 C program's own opening a unit's file through RMS, given the FAB, the RAB,
 C and the unit; records written and read through the unit it opened; a
 C routine's failure; and each failure's IOSTAT the number VMS's FORTRAN
@@ -25,9 +25,9 @@ C
      1 IOSTAT=IOS)
       WRITE (6, '(1X,A,I3)') 'FAILED', IOS
 C
-C CONVERT='NATIVE' is what an unformatted unit has anyway; any other
-C conversion isn't here yet (FOR$_NOTIMP), and a name that isn't one is
-C FOR$_KEYVALERR.
+C CONVERT='NATIVE' is what an unformatted unit has anyway; another of the
+C nine names opens the unit with that conversion (Phase 114), and a name
+C that isn't one is FOR$_KEYVALERR.
 C
       OPEN (3, FILE='CV.DAT', STATUS='NEW', FORM='UNFORMATTED',
      1 CONVERT='NATIVE')

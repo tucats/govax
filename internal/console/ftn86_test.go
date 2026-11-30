@@ -264,6 +264,8 @@ var ftn86VMSDifferences = map[string]string{
 		"round runs it with a 200 ms timer, which should make VMS wait too",
 	"ALIGNR":   "recursiveDifferences': MOD(%LOC(RC), 16) of a record in the frame, where VMS's stack put it on 16",
 	"OPTFLOWR": "recursiveDifferences': ENTRY AGAIN reads an unsaved local, whatever the stack holds there",
+	"USEROPEN": "round 6 ran FTNRTL as it was then, CONVERT='VAXG' FOR$_NOTIMP (2); since Phase 114's " +
+		"subtask 5 FTNRTL converts, so the OPEN succeeds (0), and the next VMS round is to run it",
 	"OPTFORWARDR": "recursiveDifferences': KEEP(.FALSE.) returns a function value never assigned, whatever " +
 		"its frame cell held, which moved when Phase 113's short literals shrank $PDATA",
 }

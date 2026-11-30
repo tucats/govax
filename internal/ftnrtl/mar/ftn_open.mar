@@ -32,10 +32,13 @@
 ; each must have the place, length, and direction KEY= gave (VMS doesn't compare
 ; a string with an integer, #137).
 ;
-; CONVERT= is taken, and NATIVE (0 or 9, or the text) is all FTNRTL converts
-; to: any other is FOR$_NOTIMP when the OPEN is done (the author's answer to
-; the phase doc's question), and INQUIRE's CONVERT= answers NATIVE for an
-; unformatted unit as VMS's does.
+; CONVERT= says how an unformatted unit's numbers lie in the file
+; (docs/planning/PHASE-114 - FORTRAN CONVERT.md): its code, 1 LITTLE_ENDIAN to 8
+; FGX, or 9 NATIVE (as 0, none), is kept in the unit's block for
+; FTN_UNFORMATTED. The logical name FOR$CONVERTnnn, nnn the unit in three
+; digits, wins over it when it's defined, read as the unit is opened
+; (FTN$$OPEN_CONVERT, below); a value that isn't one of the nine names is
+; FOR$_KEYVALERR, before the file is reached (testdata/for114's F5).
 ;
 ; USEROPEN= is a routine that opens the file itself (the 1988 LRM's 9.1.28):
 ; it is called with the FAB, the RAB, and the unit's number, each by reference,
@@ -69,6 +72,7 @@
 	$DSCDEF				; descriptors' fields and codes
 	$FABDEF
 	$FORDEF				; FORRTL's condition values
+	$LNMDEF				; $TRNLNM's item codes
 	$NAMDEF
 	$RABDEF
 	$RMSDEF
@@ -105,6 +109,7 @@ UB_ACTION	= UB_ASV+39
 UB_DELIM	= UB_ASV+40
 UB_PAD		= UB_ASV+41
 UB_POSITION	= UB_ASV+42
+UB_CONVERT	= UB_ASV+46
 
 CTX_STATUS	= 16			; A statement's context (FTN_STATEMENT)
 
@@ -471,6 +476,76 @@ NAME_TEXT:
 	RSB
 
 ;
+; FTN$$OPEN_CONVERT(block, code)
+;
+; The conversion a unit being opened takes (docs/planning/PHASE-114 - FORTRAN
+; CONVERT.md, A.8): the logical name FOR$CONVERTnnn's, nnn the unit's number
+; in three digits, if it's defined, else code (by value: OPEN's CONVERT=, 0 if
+; none). The name is translated as DCL's logical names are (LNM$DCL_LOGICAL,
+; whose name VMS's FORRTL holds), and its value is one of the nine names in any
+; case, blanks after it not counting. R0 returns the code, or -1 for a value
+; that is none of them (FOR$_KEYVALERR, even with a good CONVERT=: #70). A unit
+; past 999, or below 0, has no name. Called by FTN$OPEN and by FTN_UNITS's
+; FTN$$UNIT_OPEN, for a unit its first statement opens (#73).
+;
+CONVERT_NAME:	.ASCII	/FOR$CONVERT/
+CONVERT_NLEN	= .-CONVERT_NAME
+DCL_TABLE:	.ASCII	/LNM$DCL_LOGICAL/
+DCL_TLEN	= .-DCL_TABLE
+
+C_NAME		= -16			; the frame: the name's text,
+C_DESC		= C_NAME-8		;  its descriptor,
+C_TABLE		= C_DESC-8		;  the table's,
+C_LENGTH	= C_TABLE-4		;  the value's length (a word),
+C_VALUE		= C_LENGTH-256		;  the value,
+C_ITEMS		= C_VALUE-16		;  $TRNLNM's item list: one item, then 0,
+C_VDESC		= C_ITEMS-8		;  and the value's descriptor
+C_SIZE		= -C_VDESC
+
+FTN$$OPEN_CONVERT::
+	.WORD	^M<R2,R3,R4,R5>
+	SUBL2	#C_SIZE,SP
+	MOVL	4(AP),R0
+	MOVL	UB_UNIT(R0),R2		; the unit
+	BLSS	5$
+	CMPL	R2,#999
+	BLEQ	10$
+5$:	BRW	80$			; (beyond a byte branch's reach)
+10$:	MOVC3	#CONVERT_NLEN,CONVERT_NAME,C_NAME(FP) ; FOR$CONVERT, R3 past it
+	MOVL	4(AP),R0		; (MOVC3 leaves R2 0)
+	MOVL	UB_UNIT(R0),R4		; then the unit's three digits: EDIV
+	CLRL	R5			;  divides a quadword, R4 and R5
+	EDIV	#100,R4,R0,R1		; R0 the hundreds, R1 the rest
+	ADDB3	#^A/0/,R0,(R3)+
+	MOVL	R1,R4
+	EDIV	#10,R4,R0,R1
+	ADDB3	#^A/0/,R0,(R3)+
+	ADDB3	#^A/0/,R1,(R3)+
+	MOVL	#CONVERT_NLEN+3,C_DESC(FP)
+	MOVAB	C_NAME(FP),C_DESC+4(FP)
+	MOVL	#DCL_TLEN,C_TABLE(FP)
+	MOVAB	DCL_TABLE,C_TABLE+4(FP)
+	MOVW	#256,C_ITEMS(FP)	; the item: the value's string, its length
+	MOVW	#LNM$_STRING,C_ITEMS+2(FP)
+	MOVAB	C_VALUE(FP),C_ITEMS+4(FP)
+	MOVAB	C_LENGTH(FP),C_ITEMS+8(FP)
+	CLRL	C_ITEMS+12(FP)
+	CLRW	C_LENGTH(FP)
+	$TRNLNM_S TABNAM=C_TABLE(FP),LOGNAM=C_DESC(FP),ITMLST=C_ITEMS(FP)
+	BLBC	R0,80$			; not defined: CONVERT='s
+	MOVZWL	C_LENGTH(FP),C_VDESC(FP) ; the value, a text's descriptor
+	MOVAB	C_VALUE(FP),C_VDESC+4(FP)
+	MOVAB	C_VDESC(FP),R1
+	MOVAB	CONVERT_TEXT,R0
+	BSBW	CHOICE
+	TSTL	R0
+	BNEQ	90$
+	MNEGL	#1,R0			; none of the nine
+	RET
+80$:	MOVL	8(AP),R0
+90$:	RET
+
+;
 ; FTN$OPEN(control block, unit, keyword, value, ...)
 ;
 ALL_MASK	= ^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
@@ -717,13 +792,14 @@ RULES:	TSTL	OPS_STATUS(R11)		; none is NEW (FORRTL's rule; the compiler
 	BGTRU	48$
 	CMPL	OPS_EXTEND(R11),#65535
 	BGTR	48$
-	MOVL	OPS_CONVERT(R11),R0	; only NATIVE, as yet
-	BEQL	SETUP
-	CMPL	R0,#CONVERT_NATIVE
-	BEQL	SETUP
+	MOVL	OPS_CONVERT(R11),R0
 	CMPL	R0,#CONVERT_NATIVE
 	BGTRU	48$			; past the codes VMS's has: INVARGFOR there
-	BRW	NOT_YET
+	PUSHL	R0			; FOR$CONVERTnnn's, if it's defined
+	PUSHL	R7
+	CALLS	#2,FTN$$OPEN_CONVERT
+	MOVL	R0,OPS_CONVERT(R11)
+	BGEQ	SETUP
 48$:	BRW	BAD_VALUE
 
 ;
@@ -740,6 +816,7 @@ KEYLIKE:
 ;
 SETUP:	PUSHL	R7
 	CALLS	#1,FTN$$UNIT_INIT	; FTN_UNITS: as for no OPEN, with its names
+	MOVB	OPS_CONVERT(R11),UB_CONVERT(R7)
 	MOVAB	UB_FAB(R7),R6
 	MOVAB	UB_RAB(R7),R10
 	;
@@ -1186,9 +1263,6 @@ READY:	CLRL	UB_XAB+XAB$L_NXT(R7)	; the XABs on the stack are gone next
 	BLBC	R0,FAILED
 	BRW	END
 
-NOT_YET:
-	MOVL	#FOR$_NOTIMP,R0
-	BRB	FAILED
 BAD_KEYWORDS:
 	MOVL	#FOR$_INCOPECLO,R0
 	BRB	FAILED

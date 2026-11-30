@@ -174,6 +174,11 @@ UB_DOLLAR	= UB_ASV+44		; byte: 1 if a $ marked the open output record
 UB_LASTREAD	= UB_ASV+45		; byte: 1 if the unit's last direct statement
 					;  was a READ (DIRECT_DONE from a $GET), for
 					;  DELETE (u'r)'s next record (FTN_RECORD)
+UB_CONVERT	= UB_ASV+46		; byte: the unit's conversion of unformatted
+					;  numbers, OPEN's CONVERT= codes: 0 none
+					;  (NATIVE, as 9), 1 LITTLE_ENDIAN to 8 FGX,
+					;  from FOR$CONVERTnnn if it's defined
+					;  (FTN_OPEN's FTN$$OPEN_CONVERT)
 UB_RECLEN	= UB_ASV+48		; long: the open record's length
 UB_RECPOS	= UB_ASV+52		; long: and the position the next statement
 					;  goes on from, its left tab limit
@@ -381,6 +386,7 @@ EXIT_DECLARED:	.LONG	0
 					;  NONE), YES, ASIS
 	MOVB	#1,UB_POSITION(R6)
 	CLRB	UB_OPENREC(R6)		; no record open
+	CLRB	UB_CONVERT(R6)		; no conversion
 	;
 	; The default names. R7 is the unit.
 	;
@@ -497,14 +503,25 @@ EXIT_DECLARED:	.LONG	0
 ; carriage control and leaves the unit's form to its next statement. With 4
 ; added it is for an unformatted statement, and the unit is as VMS's library
 ; connects one (testdata/for81's #508): unformatted, segmented, with no
-; carriage control. Returns SS$_NORMAL in R0, or the FOR$_ condition for the
-; failure, RMS's status and value kept in the block.
+; carriage control. The unit takes the conversion FOR$CONVERTnnn names, if
+; that's defined, as an OPEN would (docs/planning/PHASE-114 - FORTRAN
+; CONVERT.md, A.8: testdata/for114's #73), and a value that isn't one is
+; FOR$_KEYVALERR, before the file is reached. Returns SS$_NORMAL in R0, or the
+; FOR$_ condition for the failure, RMS's status and value kept in the block.
 ;
 	.ENTRY	FTN$$UNIT_OPEN,^M<R2,R3>
 	MOVL	4(AP),R2
 	BLBS	UB_OPEN(R2),30$		; connected already
 	PUSHL	R2
 	CALLS	#1,FTN$$UNIT_INIT
+	CLRL	-(SP)			; no CONVERT=: FOR$CONVERTnnn's, if
+	PUSHL	R2			;  defined (FTN_OPEN), checked before
+	CALLS	#2,FTN$$OPEN_CONVERT	;  the file is reached
+	TSTL	R0
+	BGEQ	2$
+	MOVL	#FOR$_KEYVALERR,R0	; a value that isn't one of the nine
+	RET
+2$:	MOVB	R0,UB_CONVERT(R2)
 	MOVAB	UB_FAB(R2),R3
 	CMPL	8(AP),#2
 	BNEQ	3$

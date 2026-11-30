@@ -1,0 +1,64 @@
+	.TITLE	FOR114F - the probe's part F on FTNRTL
+;
+; for114.mar calls VMS's FORTRAN run-time library. testdata/for88's for88f.mar
+; passes its statements' FOR$ calls on to FTNRTL (OPEN, CLOSE, INQUIRE, the READs
+; and WRITEs, FOR$IO_END, FOR$IO_T_DS); this module adds the item routines it
+; lacks, and FOR$ERRSNS, and TestFor114OnFTNRTL links the three:
+;
+;	FOR$IO_x_R(address)	an item of type x by reference: B INTEGER*1,
+;				W INTEGER*2, L INTEGER*4, WU LOGICAL*2, LU
+;				LOGICAL*4, F, D, G, H, and the complexes FC, DC,
+;				GC
+;	FOR$IO_X_DA(desc)	an array, by its class A descriptor
+;	FOR$ERRSNS(...)		FTN$ERRSNS, the same arguments
+;
+; FTNRTL takes every item by descriptor, FTN$IO_ITEM(desc), so each item routine
+; makes a class S descriptor of its item and runs FTN$IO_ITEM's code in its own
+; frame, as for88f.mar's do (FTNRTL knows the statement by its caller's frame);
+; an array's descriptor goes as it is.
+;
+	.PSECT	FOR114F_DATA,NOEXE,WRT,LONG
+
+ITEMARGS:
+	.LONG	1
+	.ADDRESS ITEM
+ITEM:	.WORD	0			; the item's descriptor: its length,
+	.BYTE	0,1			;  type, and DSC$K_CLASS_S
+	.ADDRESS 0
+
+	.PSECT	FOR114F_CODE,EXE,NOWRT,LONG
+
+ALL	= ^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+
+	.MACRO	ITEM_R	NAME,TYPE,LENGTH
+	.ENTRY	FOR$IO_'NAME'_R,ALL
+	MOVL	4(AP),ITEM+4
+	MOVW	#LENGTH,ITEM
+	MOVB	#TYPE,ITEM+2
+	MOVAB	ITEMARGS,AP
+	MOVAB	G^FTN$IO_ITEM,R0
+	JMP	2(R0)
+	.ENDM	ITEM_R
+
+	ITEM_R	B,6,1			; DSC$K_DTYPE_B
+	ITEM_R	W,7,2			; DSC$K_DTYPE_W
+	ITEM_R	L,8,4			; DSC$K_DTYPE_L
+	ITEM_R	WU,3,2			; DSC$K_DTYPE_WU
+	ITEM_R	LU,4,4			; DSC$K_DTYPE_LU
+	ITEM_R	F,10,4			; DSC$K_DTYPE_F
+	ITEM_R	D,11,8			; DSC$K_DTYPE_D
+	ITEM_R	G,27,8			; DSC$K_DTYPE_G
+	ITEM_R	H,28,16			; DSC$K_DTYPE_H
+	ITEM_R	FC,12,8			; DSC$K_DTYPE_FC
+	ITEM_R	DC,13,16		; DSC$K_DTYPE_DC
+	ITEM_R	GC,29,16		; DSC$K_DTYPE_GC
+
+	.ENTRY	FOR$IO_X_DA,ALL
+	MOVAB	G^FTN$IO_ITEM,R0
+	JMP	2(R0)
+
+	.ENTRY	FOR$ERRSNS,^M<>
+	CALLG	(AP),G^FTN$ERRSNS
+	RET
+
+	.END

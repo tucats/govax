@@ -6,7 +6,7 @@ done 2026-11-29 (Part A, below), accepted by the author the same day with every
 recommendation ("The author's answers"); subtask 2, the probe's VMS run, done the same day
 (A.8, "What the probe settled"); subtask 3, `CVT$CONVERT_FLOAT`, done the same day;
 subtask 4, part F on VMS's FORRTL over govax's routine, done the same day (A.9); subtask 5,
-FTNRTL, is next. Needs
+FTNRTL, done the same day; subtask 6, direct and keyed I/O, is next. Needs
 Phases 81 and 113.
 
 ## Goal
@@ -358,7 +358,7 @@ kept as `vax/for114x-forrtl.txt`, held by `TestFor114XOracle`, FORRTL's behavior
    2026-11-29).
 4. Part F on VMS's FORRTL over govax's routine (`TestFor114Oracle`) (done 2026-11-29).
 5. FTNRTL: the unit's conversion (OPEN, `FOR$CONVERTnnn`, INQUIRE) and sequential
-   unformatted items, held to part F (`TestFor114OnFTNRTL`).
+   unformatted items, held to part F (`TestFor114OnFTNRTL`) (done 2026-11-29).
 6. Direct and keyed I/O (the key's value unconverted, A.8).
 7. FORTRAN programs end to end; MANUAL.md's 14.7 and its table, HELP FORTRAN,
    FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT`.
@@ -421,3 +421,31 @@ kept as `vax/for114x-forrtl.txt`, held by `TestFor114XOracle`, FORRTL's behavior
   marked. `for114x.mar` and `TestFor114XOracle` (A.9) settle what A.8 left open: FLOCONFAI's 11
   longwords, a failing READ's items, a failing WRITE's missing record; the user PC is logged
   unconfirmed.
+- **2026-11-29, subtask 5, FTNRTL.** The unit's block has `UB_CONVERT` (FTN_UNITS, `UB_ASV+46`),
+  OPEN's code, 0 for none. FTN_OPEN's `FTN$$OPEN_CONVERT` reads `FOR$CONVERTnnn` through
+  `$TRNLNM` in LNM$DCL_LOGICAL and matches its value against CONVERT='s nine texts by OPEN's own
+  rule (`CHOICE`: any case, trailing blanks allowed); FTN$OPEN calls it before the file is reached,
+  a bad value KEYVALERR, and so does FTN_UNITS's `FTN$$UNIT_OPEN` for a unit its first statement
+  opens. FOR$_NOTIMP for CONVERT= is gone. FTN_INQUIRE answers the unit's conversion for an
+  unformatted unit. FTN_UNFORMATTED's `FTN$$UNF_ITEM` sends an item on a unit with a conversion to
+  `CONVERT_ITEM`: `KINDS` sorts the descriptor's type (bytes, a word or longword integer or logical,
+  a floating format, a complex), `FLOATS` is A.2's table (the file's CVT$ type, or none), a WRITE
+  converts a copy of each part before it goes into the record, a READ converts each part in the
+  variable after it's moved there, integers are reversed for the three big-endian conversions, an
+  array goes element by element; a failure is FLOCONFAI with severity F (`FLOCONFAI_F`, VMS's
+  ^X1882FC where `$FORDEF`'s is E) and `CVT$CONVERT_FLOAT`'s status as FTN$IO_END's second
+  condition (`CTX_REASON`, which BACKSPACE's failures already used). The moves that were
+  `FTN$$UNF_ITEM`'s loops are now the subroutines `READ_BYTES` and `WRITE_BYTES`. No vector entry
+  changed, so GSMATCH stays 1,33. `TestFor114OnFTNRTL` (`internal/console/for114_test.go`) links the
+  probe with for88's `for88f.mar` and a new `for114f.mar` (the item routines and FOR$ERRSNS) and
+  holds all of both parts to VMS's run: every case is VMS's, F6's direct and F7's keyed cases
+  among them (the same item path; a keyed READ's key goes to RMS as the program holds it).
+  `TestFor114XOnFTNRTL` holds FOR114X to its FORRTL run with addresses masked: the signal array,
+  the failing READ's items, the failing WRITE's missing record. `testdata/fortran/useropen.for`'s
+  CONVERT='VAXG' now opens (0, where it was NOTIMP's 2), so `TestFTN86Oracle` lists USEROPEN
+  among `ftn86VMSDifferences` until the next VMS round, and `nof90.sum` has its new comments.
+  MANUAL.md's 14.6 and 14.7 no longer call CONVERT= missing (subtask 7 is the full account).
+  Left unconfirmed: the user PC of FLOCONFAI is always the failing item call's return address,
+  where FORRTL's over govax was sometimes 0 (A.9); `FOR$CONVERTnnn` is read, and a bad value
+  refused, for a formatted unit too, where VMS's run showed only a good value on one (#74); a
+  unit DEFINE FILE describes doesn't read the name yet (`FTN$$UNIT_DEFINED`), subtask 6's.
