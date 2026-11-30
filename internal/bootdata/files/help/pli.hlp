@@ -81,8 +81,20 @@
 
    So far it has PLIG$VERSION, which returns the library's version
    (^X00010000 for V1.0) and, given a string, writes its text there,
-   and PLIG$STOP, PL/I's STOP statement, which ends the image.  MACRO
-   programs can call both.
+   PLIG$STOP, PL/I's STOP statement, which ends the image, and the
+   stream output a PUT LIST statement calls: PLIG$PUT_BEGIN (opening
+   SYSPRINT, which is SYS$OUTPUT, and doing the SKIP), PLIG$PUT_ITEM
+   (one item, by its descriptor), and PLIG$PUT_END.  MACRO programs can
+   call them all.
+
+   PUT LIST writes each item as PL/I converts it to a string: a FIXED
+   BINARY(31) value is 14 characters, right-justified, a FIXED
+   BINARY(15) one 9, a decimal constant of p digits p+3, a string as it
+   is.  Items start at tab stops 8 columns apart, at least one blank
+   after the item before; one that doesn't fit in the line starts the
+   next.  The line size is the terminal's width, or 132 when SYS$OUTPUT
+   is a file.  The last line is written when the image exits, however
+   it ends.
 
 2 Qualifiers
 /HOST

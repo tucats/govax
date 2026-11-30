@@ -183,9 +183,14 @@ METRIC.$K2:                             ; 'Hello'
 $ MACRO METRIC
 ```
 
-Until GOVAX$PLIRTL can write (Phase 120's subtask 8), LINK reports
-`PLIG$PUT_BEGIN` and the other stream routines undefined; a program
-without PUT links and runs.
+LINK finds `PLIG$PUT_BEGIN` and the other stream routines in
+GOVAX$PLIRTL (section 14), so the program runs:
+
+```text
+$ LINK METRIC
+$ RUN METRIC
+Hello
+```
 
 From the host shell, `govax pli source...` runs the command, with
 `--macro file` or `--no-macro`; `govax pli a+b+defs/library` joins files
@@ -328,7 +333,8 @@ any shareable image, and take the built-in copy only if they find none:
 4. the copy built into govax.
 
 **Building your own.** The system volume holds the library's MACRO
-sources, `PLIRTL_VECTOR.MAR` and `PLIRTL_CONTROL.MAR`, with the options
+sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`, and
+`PLIRTL_STREAM.MAR`, with the options
 file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
 assembles and links them into a new version of
 `SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
@@ -338,6 +344,7 @@ point the logical name at it:
 ```text
 $ MACRO PLIRTL_VECTOR
 $ MACRO PLIRTL_CONTROL
+$ MACRO PLIRTL_STREAM
 $ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 $ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
 ```
@@ -359,6 +366,45 @@ CALLG), so MACRO programs can call them too. So far:
 |---|---|---|
 | `PLIG$VERSION([text])` | 0 | Returns the library's version in R0, the major number in the high word and the minor in the low (^X00010000 for V1.0). Given a string descriptor, it also writes the text `GOVAX$PLIRTL V1.0` there, padded with blanks or cut short to the string's length. |
 | `PLIG$STOP` | 8 | PL/I's STOP statement: ends the image with `$EXIT` and the status SS$_NORMAL, running its exit handlers and closing its files. It writes nothing, unlike FORTRAN's STOP, and never returns. |
+| `PLIG$PUT_BEGIN(block)` | 16 | Begins a PUT statement to SYSPRINT: block is a longword, the SKIP count (0 for none). Opens SYSPRINT at its first use and does the SKIP, which comes before any item wherever it was written. |
+| `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS, or packed decimal with its digits in DSC$W_LENGTH. |
+| `PLIG$PUT_END()` | 32 | Ends a PUT statement. |
+
+**SYSPRINT** is SYS$OUTPUT, its records written with FORTRAN carriage
+control, as FTNRTL writes its terminal units; it is opened at the first
+PUT and closed by an exit handler at image exit, which writes the last
+line, however the program ends (RETURN, END, or STOP). A LIST item is
+written as PL/I converts it to a character string (the 1983 manual's
+A.3.1.1): a FIXED DECIMAL(p) value as p+3 characters (two blanks, the
+digits right-justified with a minus sign just before the first, leading
+zeros blank but the last), a FIXED BINARY(p) value as FIXED
+DECIMAL(1+CEIL(p/3.32)) (a FIXED BINARY(31) value is 14 characters, a
+FIXED BINARY(15) one 9), and a string as it is. The first item of a line
+starts in column 1, each later one at the next tab stop (columns 1, 9,
+17, ...) at least one blank past the item before it. The line size is a
+terminal's width, or 132 when SYS$OUTPUT is a file; an item that doesn't
+fit in the rest of a line starts the next one, and one longer than a line
+is split across lines. A line is written when it ends: at a SKIP, when an
+item doesn't fit, or at image exit, where a line a SKIP began and nothing
+was put in isn't written. govax's choices where the manuals are silent:
+the at-least-one-blank rule, the file's first output beginning line 1
+with no blank line before it (with SKIP or without), and a FIXED BINARY
+value with more digits than its precision's width (a FIXED BINARY(3)
+variable holding 100) written whole, the item that much wider.
+
+```text
+$ TYPE SQUARES.PLI
+SQUARES: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    DO I = 1 TO 3;
+        PUT SKIP LIST(I, I*I, 'squared');
+    END;
+END SQUARES;
+$ RUN SQUARES
+             1               1  squared
+             2               4  squared
+             3               9  squared
+```
 
 The routines the compiler's code calls come with the phases that need
 them: stream I/O (Phase 128), record I/O (129), conditions (127),

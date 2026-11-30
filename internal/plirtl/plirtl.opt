@@ -5,6 +5,7 @@
 !
 !	$ MACRO PLIRTL_VECTOR
 !	$ MACRO PLIRTL_CONTROL
+!	$ MACRO PLIRTL_STREAM
 !	$ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 !
 ! would, with internal/asm and internal/link, which take LIBRTL's symbols
@@ -16,5 +17,6 @@
 ! and change the major number only if an entry's meaning changes.
 CLUSTER=PLIRTL_VECTOR,,,PLIRTL_VECTOR.OBJ
 PLIRTL_CONTROL.OBJ
-GSMATCH=LEQUAL,1,1
+PLIRTL_STREAM.OBJ
+GSMATCH=LEQUAL,1,2
 IDENTIFICATION="V1.0"

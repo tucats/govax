@@ -3373,8 +3373,13 @@ expect adjustment as phases land):
   transfer vector (`$$PLIG_VECTOR`; its reader's guide points to
   FTN_VECTOR.MAR's), `mar/plirtl_control.mar` `PLIG$VERSION` (offset 0,
   ^X00010000 and the text "GOVAX$PLIRTL V1.0") and `PLIG$STOP` (8, `$EXIT`
-  with SS$_NORMAL; FINISH is Phase 127's); a module per subject to come.
-  `plirtl.opt` (the vector its own cluster, first; `GSMATCH=LEQUAL,1,1`,
+  with SS$_NORMAL; FINISH is Phase 127's), `mar/plirtl_stream.mar` PUT
+  LIST to SYSPRINT (Phase 120, subtask 8: `PLIG$PUT_BEGIN` 16,
+  `PLIG$PUT_ITEM` 24, `PLIG$PUT_END` 32; SYS$OUTPUT with RAT=FTN, an item
+  edited by EDITPC at 31 digits and cut to its width, tab stops, the line
+  size from `$GETDVI`, the last line written by an exit handler); a module
+  per subject to come. `plirtl.opt` (the vector its own cluster, first;
+  `GSMATCH=LEQUAL,1,2`,
   the minor id raised with each new entry), the committed `plirtl.exe`,
   embedded (`Files`, `Image`, `Name`); `plirtl/build` over
   `internal/rtlbuild`, `go generate ./internal/plirtl` (`mkplirtl`),

@@ -20,6 +20,7 @@ $ saved_default = f$environment("DEFAULT")
 $ set default sys$sources
 $ macro/nolist plirtl_vector
 $ macro/nolist plirtl_control
+$ macro/nolist plirtl_stream
 $ link/shareable=govax$plirtl/nosyslib govax$plirtl/options
 $ copy govax$plirtl.exe sys$share:govax$plirtl.exe
 $ delete plirtl_*.obj;*,govax$plirtl.exe;*

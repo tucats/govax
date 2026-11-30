@@ -6,8 +6,8 @@ every recommendation of A.9 ("The review", after it). Subtask 2,
 `internal/macgen`, done 2026-11-30. Subtask 3, the lexer, done
 2026-11-30. Subtask 4, the AST and parser, done 2026-11-30. Subtask 5,
 semantic analysis, done 2026-11-30. Subtask 6, the IR and lowering,
-done 2026-11-30. Subtask 7, the code generator, done 2026-11-30. Subtask 8
-is next. Needs Phase 119 (the PLI command, the
+done 2026-11-30. Subtask 7, the code generator, done 2026-11-30. Subtask 8,
+GOVAX$PLIRTL's stream output, done 2026-11-30. Subtask 9 is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -119,7 +119,7 @@ a working pipeline rather than build one. The subset:
 7. **The code generator** (`internal/pli/codegen`; done 2026-11-30): the MACRO file's layout, the storage map,
    source lines as comments, Sethi–Ullman registers, branches through
    `macgen`.
-8. **GOVAX$PLIRTL's stream output** and the main procedure's return.
+8. **GOVAX$PLIRTL's stream output** and the main procedure's return (done 2026-11-30).
 9. **End to end**: `testdata/pli/` and `TestPLIPrograms`, both paging
    modes for a subset, `tools/testtimes` run on it.
 10. **Close-out**: PLI-INTERNALS.md's walk through every pass, PLI.md's
@@ -943,3 +943,41 @@ the survey:
   (a second procedure); it joins a file holding only a comment now. The
   driver's tests, PLI.md's first program, and HELP PLI's description show
   the code now.
+- **2026-11-30:** Subtask 8, GOVAX$PLIRTL's stream output,
+  `internal/plirtl/mar/plirtl_stream.mar`, three new vector entries
+  (`PLIG$PUT_BEGIN` 16, `PLIG$PUT_ITEM` 24, `PLIG$PUT_END` 32), GSMATCH
+  1,2, the image rebuilt, BUILDPLIRTL.COM and the system volume's sources
+  with the new module. As A.7 laid out: SYSPRINT is a `$CREATE` of
+  SYS$OUTPUT with RAT=FTN (indirect access to the process-permanent file),
+  its FAB and RAB in the library's writable data given their addresses at
+  the first PUT (the library being PIC), an exit handler declared then.
+  `PLIG$PUT_ITEM` takes the IR's descriptors: class S text whole; class SD
+  binary (B, W, L, DSC$B_DIGITS the precision, its converted precision from
+  a table of A.5.2's) or packed (DSC$W_LENGTH the digits). One EDITPC
+  pattern serves every precision: the value is made 31 packed digits
+  (CVTLP, or ASHP to widen a packed constant), edited to 34 characters (two
+  blanks, a floating sign, 30 digits suppressed, the last moved), and the
+  item is the field's last p+3, or more when the value has more digits
+  than p (SKPC finds them): a FIXED BINARY(3) byte holding 100 is written
+  whole (govax's choice, unconfirmed; the alternative, cutting digits, would
+  print a wrong number). The tab rule is at least one blank, the next
+  multiple of 8 past the line's end (A.5.3); an item that doesn't fit
+  starts the next line, one longer than a line is split. The line size is
+  `$GETDVIW`'s DVI$_DEVBUFSIZ when DVI$_DEVCLASS is a terminal (66, a local
+  constant: govax's `$DCDEF` has no DC$ codes), else 132, at most 1,000.
+  SKIP(n) writes the current line, if one has begun, and n-1 empty ones,
+  and begins a line; the file starts with none, so the first output begins
+  line 1 (A.5.4). A line is written when it ends and at image exit, by the
+  handler, which also closes SYSPRINT; a line a SKIP began and nothing was
+  put in isn't written there, so `PUT LIST(X); PUT SKIP;` at a program's end
+  leaves no blank line (govax's choice, unconfirmed). The main procedure's
+  return needs nothing more: its RET's image exit runs the handler, as
+  STOP's `$EXIT` does. `PLIG$PUT_END` does nothing yet (17.2.2's terminal
+  flush is Phase 128's). Held by `internal/console`'s `TestPLIStream`
+  (`plistream_test.go`): LAYOUT (every kind of item, lines continued
+  without SKIP, SKIP(3), a too-wide FIXED BINARY(3), items not fitting and
+  split) at the terminal, 80 columns, and with SYS$OUTPUT a file, 132 and
+  FORTRAN carriage control; SQUARES, PLI.md's new example; STOPS, the last
+  line written as STOP ends the image; both paging modes. `TestImage` knows
+  the new offsets. PLI.md's sections 3 and 14, PLI-INTERNALS.md's build
+  picture, and HELP PLI GOVAX$PLIRTL describe them.
