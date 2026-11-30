@@ -10,8 +10,10 @@ describes how the compiler and GOVAX$PLIRTL work.
 
 > **Status (2026-11-30).** The PL/I compiler is being built
 > (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
-> 119 to 134): so far the PLI command and the compiler's skeleton, which
-> writes the source into a MACRO file as comments. This manual grows with it: each chapter below is filled in
+> 119 to 134): so far the PLI command, the source text and `%INCLUDE` of
+> files (chapters 3 and 4), and GOVAX$PLIRTL's first routines (chapter
+> 14). The compiler writes the source into a MACRO file as comments; it
+> compiles no code yet. This manual grows with it: each chapter below is filled in
 > by the phase that builds what it describes, and until then says only
 > what is planned. Every example in a finished chapter is run on govax,
 > and its output is what govax printed.
@@ -31,7 +33,7 @@ describes how the compiler and GOVAX$PLIRTL work.
 11. [Record input and output, and files](#11-record-input-and-output-and-files)
 12. [Calling VMS from PL/I](#12-calling-vms-from-pli)
 13. [The MACRO file](#13-the-macro-file)
-14. [GOVAX$PLIRTL, the run-time library](#14-plirtl-the-run-time-library)
+14. [GOVAX$PLIRTL, the run-time library](#14-govaxplirtl-the-run-time-library)
 15. [What /OPTIMIZE does](#15-what-optimize-does)
 16. [Listings and debugging](#16-listings-and-debugging)
 17. [Differences from VAX-11 PL/I](#17-differences-from-vax-11-pli)
@@ -279,8 +281,61 @@ working with FORTRAN and MACRO.
 
 ## 14. GOVAX$PLIRTL, the run-time library
 
-*(Phase 119 on.)* What GOVAX$PLIRTL is, where it is found, how to build your
-own, and a table of its entry points.
+A compiled PL/I program calls **GOVAX$PLIRTL**, govax's PL/I run-time
+library, for the work its own instructions don't do: input and output,
+conditions and ON-units, storage, and stopping the program. It is a
+shareable image written in MACRO-32, and it is built into govax, so a
+program links and runs with no options file and nothing to install:
+
+```text
+$ LINK METRIC              ! finds PLIG$ routines in GOVAX$PLIRTL
+$ RUN METRIC               ! maps GOVAX$PLIRTL.EXE beside METRIC.EXE
+```
+
+**Where it is found.** LINK and RUN look for the image where VMS looks for
+any shareable image, and take the built-in copy only if they find none:
+
+1. a logical name `GOVAX$PLIRTL`, naming an image of your own;
+2. `SYS$SHARE:GOVAX$PLIRTL.EXE`, on the system volume;
+3. `GOVAX$PLIRTL.EXE` in the host library directory (`vax.library`);
+4. the copy built into govax.
+
+**Building your own.** The system volume holds the library's MACRO
+sources, `PLIRTL_VECTOR.MAR` and `PLIRTL_CONTROL.MAR`, with the options
+file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
+assembles and links them into a new version of
+`SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
+changed library without replacing the system's, build it elsewhere and
+point the logical name at it:
+
+```text
+$ MACRO PLIRTL_VECTOR
+$ MACRO PLIRTL_CONTROL
+$ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
+$ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
+```
+
+The first module, the transfer vector, gives every routine an entry at
+an offset that never changes, and the options file's `GSMATCH=LEQUAL`
+lets a program linked against one version run with any later one. A new
+routine gets a new entry at the vector's end, and the minor version goes
+up by one.
+
+**Its routines** are named `PLIG$...`. VMS's PLIRTL.EXE, which programs
+compiled by DIGITAL's compiler use, names its routines `PLI$...`, so a
+system can hold both. The condition values GOVAX$PLIRTL signals will be
+VMS's own `PLI$_` values, so a program that tests for one reads the same
+under both. Each routine is called by the VAX calling standard (CALLS or
+CALLG), so MACRO programs can call them too. So far:
+
+| Routine | Offset | What it does |
+|---|---|---|
+| `PLIG$VERSION([text])` | 0 | Returns the library's version in R0, the major number in the high word and the minor in the low (^X00010000 for V1.0). Given a string descriptor, it also writes the text `GOVAX$PLIRTL V1.0` there, padded with blanks or cut short to the string's length. |
+| `PLIG$STOP` | 8 | PL/I's STOP statement: ends the image with `$EXIT` and the status SS$_NORMAL, running its exit handlers and closing its files. It writes nothing, unlike FORTRAN's STOP, and never returns. |
+
+The routines the compiler's code calls come with the phases that need
+them: stream I/O (Phase 128), record I/O (129), conditions (127),
+storage (126), and conversions (123 and 124).
 
 ## 15. What /OPTIMIZE does
 
@@ -294,9 +349,27 @@ debugger on PL/I programs.
 ## 17. Differences from VAX-11 PL/I
 
 *(Every phase.)* The choices the compiler and GOVAX$PLIRTL make where the
-manuals are silent, and what VAX-11 PL/I has that govax's doesn't. Left
-out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's callable
-interface, DECnet task-to-task files, and magnetic tape.
+manuals are silent, and what VAX-11 PL/I has that govax's doesn't.
+
+The choices so far:
+
+- **A clean compilation says nothing.** The closing `%PLIG-I-SUMMARY` is
+  written only when the compiler reported something, as MACRO and LINK
+  are silent when all is well. The manuals show only compilations that
+  had messages.
+- **A comment or string still open at a file's end** is an error at its
+  start (`UNCLOSEDCOMMENT`, `UNCLOSEDSTRING`) and stops at that file's
+  end. It never runs on into a file joined to it with `+`.
+- **`% INCLUDE`**, with blanks between the `%` and the keyword, is
+  accepted, as IBM's PL/I accepts it.
+- **Two apostrophes split by a line end** are one string's end and
+  another's start, not an apostrophe inside one string.
+- **STOP's status.** `PLIG$STOP` ends the image with SS$_NORMAL; the
+  manuals give no status. Signaling the FINISH condition before the end,
+  as the manual says STOP does, comes with ON-units (Phase 127).
+
+Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
+callable interface, DECnet task-to-task files, and magnetic tape.
 
 ## 18. PCALC, a whole program
 

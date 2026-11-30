@@ -168,7 +168,7 @@ questions, and a progress log extended as that phase is worked.
 | 116 | [PHASE-116 - DIFFERENCES](PHASE-116%20-%20DIFFERENCES.md) | DCL's DIFFERENCES: VMS's matching rule, listing forms, and statuses, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
 | 117 | [PHASE-117 - SUMSLP](PHASE-117%20-%20SUMSLP.md) | SUMSLP, VMS's batch editor, as EDIT/SUM (and EDIT/SLP): SLP scripts like DIFFERENCES/SLP's merged and applied to a file, and MACRO/UPDATE, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
 | 118 | [PHASE-118 - Windows terminal](PHASE-118%20-%20Windows%20terminal.md) | The terminal on Windows: echo, line editing, and the VMS keys at a Windows console; the pump never holding a console read across a mode change; github.com/ergochat/readline in place of chzyer's; the prompt histories optionally on the account's volume — planned 2026-11-29; done 2026-11-29 |
-| 119 | [PHASE-119 - PLI support](PHASE-119%20-%20PLI%20support.md) | The PL/I program's plan (Phases 119–134): VAX-11 PL/I compiled to annotated MACRO-32, GOVAX$PLIRTL.EXE written in MACRO and built by govax's own MACRO and LINK, `internal/macgen` shared with FORTRAN; its groundwork: the PLI command, source text and `%INCLUDE`, GOVAX$PLIRTL's pipeline and the locator's built-in images, `tools/testtimes` — planned 2026-11-29 and accepted by the author; subtasks 2 to 5 (the PLI command and the compiler's skeleton, the source pass, GOVAX$PLIRTL's pipeline, `tools/testtimes`) done 2026-11-30 |
+| 119 | [PHASE-119 - PLI support](PHASE-119%20-%20PLI%20support.md) | The PL/I program's plan (Phases 119–134): VAX-11 PL/I compiled to annotated MACRO-32, GOVAX$PLIRTL.EXE written in MACRO and built by govax's own MACRO and LINK, `internal/macgen` shared with FORTRAN; its groundwork: the PLI command, source text and `%INCLUDE`, GOVAX$PLIRTL's pipeline and the locator's built-in images, `tools/testtimes` — planned 2026-11-29 and accepted by the author; done 2026-11-30 (the PLI command and the compiler's skeleton, the source pass, GOVAX$PLIRTL's pipeline and the built-in images, `tools/testtimes`; its "Where things stand" is the follow-up list) |
 | 120 | [PHASE-120 - PLI first light](PHASE-120%20-%20PLI%20first%20light.md) | Every pass for a small subset: a main procedure, FIXED BINARY and CHARACTER, IF, DO, PUT LIST; `internal/macgen`; the corpus `testdata/pli` — planned 2026-11-29 |
 | 121 | [PHASE-121 - PLI front end](PHASE-121%20-%20PLI%20front%20end.md) | Every statement parsed; blocks and scope, the declaration rules, attribute sets, arrays, structures, LIKE, INITIAL, `%REPLACE`; storage layout of every class — planned 2026-11-29 |
 | 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29 |
@@ -1404,7 +1404,7 @@ stand" lists what it left.
 
 ## The PL/I program (Phases 119–134)
 
-Phase 119 (planned 2026-11-29, for the author's review) lays out a second compiler, built as the
+Phase 119 (planned 2026-11-29, accepted by the author the same day) lays out a second compiler, built as the
 FORTRAN one was. PHASE-119's Part A is the survey, Part B the decisions, and Part C the phases; each
 later phase has a skeletal doc.
 
@@ -1427,3 +1427,15 @@ later phase has a skeletal doc.
 
 `docs/PLI.md` is the user's manual and `docs/PLI-INTERNALS.md` the guided tour, each begun as a
 skeleton; MANUAL.md's 6.5 points to PLI.md.
+
+**Phase 119** (done 2026-11-30) is the groundwork. The PLI command (`/MACRO`, `/NOMACRO`, `/LIBRARY`,
+`+` and `,`; `govax pli`; HELP PLI) runs `internal/pli`'s driver, whose messages are `diag`'s
+`%PLIG-` table and whose first pass, `internal/pli/source`, makes the files one text with every
+character's position, comments out, and `%INCLUDE 'file';` read in place, four deep at most; the
+MACRO file holds the source as comments and assembles to an empty module. GOVAX$PLIRTL
+(`internal/plirtl`) has its transfer vector, `PLIG$VERSION`, and `PLIG$STOP`, built reproducibly by
+`internal/rtlbuild` (shared with FTNRTL, whose image is unchanged), committed, embedded, and found
+last through `internal/builtinimage`'s table, after a logical name, SYS$SHARE, and the host library;
+the system volume has it with its sources and BUILDPLIRTL.COM. `tools/testtimes` checks the
+30-second rule. PLI.md's chapters 3, 4, 14, and 17 and PLI-INTERNALS.md's sections 1 to 3 are
+written.

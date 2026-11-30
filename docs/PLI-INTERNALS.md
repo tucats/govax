@@ -13,15 +13,17 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-11-29).** Planned; no code yet. Sections 1 and 2 describe
-> the design. Each later section is written by the phase that builds what
-> it describes.
+> **Status (2026-11-30).** Phase 119, the groundwork, is done: the PLI
+> command, the compiler's driver and messages, the source pass, and
+> GOVAX$PLIRTL's build. Sections 1 and 2 describe the whole design and
+> what of it exists; section 3 is the source pass. Each later section is
+> written by the phase that builds what it describes.
 
 ## Contents
 
 1. [What a compiler does](#1-what-a-compiler-does)
 2. [The shape of govax's PL/I](#2-the-shape-of-govaxs-pli)
-3. Source text and `%INCLUDE` (Phase 119)
+3. [Source text and `%INCLUDE`](#3-source-text-and-include)
 4. One program through every pass (Phase 120)
 5. Declarations, scope, and storage (Phase 121)
 6. The preprocessor (Phase 122)
@@ -121,3 +123,170 @@ sections explain each:
   handlers: a block with ON statements has GOVAX$PLIRTL's handler in its
   frame, which finds and runs the right ON-unit when VMS signals a
   condition.
+
+### What exists so far
+
+Phase 119 built the pieces every later phase stands on:
+
+- **The driver**, `internal/pli` (`compile.go`): `Compile(Options,
+  []File) Result` runs one compilation, of one file or of several the
+  command joined with `+`, and returns the MACRO file's text and the
+  messages. Today it runs the source pass and writes every line read into
+  the MACRO file as a numbered comment, between a header and `.END`, a
+  module MACRO assembles to nothing. Each later pass slots in between.
+  The few lines of MACRO layout it needs (`macro.go`) give way to
+  `internal/macgen`'s writer in Phase 120.
+- **The messages**, `internal/pli/diag`: one table of identifiers,
+  severities, and texts (`messages.go`); a `Message` prints as
+  `%PLIG-E-NOTIMPL, ...` with the line quoted and a caret under the
+  column; a `List` collects a compilation's messages, says whether it
+  failed (an E or F message), and makes the closing `%PLIG-I-SUMMARY`,
+  written only when there was something to report.
+- **The source pass**, `internal/pli/source` (section 3).
+- **The command**, `internal/dclcmd/pli.go`: it reads the sources from a
+  volume or the host, gives the compiler an `Opener` that finds
+  `%INCLUDE` files (`pliIncludes`), and writes the MACRO file. The
+  compiler never touches a file itself.
+
+### How GOVAX$PLIRTL is built and found
+
+GOVAX$PLIRTL is built the way a VMS programmer would build a shareable
+image, but by Go code, so the build is part of `go generate` and the
+result is the same on every machine:
+
+```text
+ mar/plirtl_vector.mar --MACRO--> PLIRTL_VECTOR.OBJ --+
+ mar/plirtl_control.mar --MACRO--> PLIRTL_CONTROL.OBJ --+--LINK/SHAREABLE--> plirtl.exe
+                       plirtl.opt (clusters, GSMATCH) --+
+```
+
+`internal/rtlbuild` does this for both run-time libraries: given a
+`Library` (its name, options file, sources, and a fixed link time), it
+assembles each module with `internal/asm` and links them with
+`internal/link`, as `LINK/SHAREABLE/NOSYSLIB` would. `go generate
+./internal/plirtl` (the `mkplirtl` command) writes the result to
+`plirtl.exe`, which is committed and embedded in govax; a test,
+`TestCommittedImage`, builds it again and checks that nothing changed, so
+the committed image can't drift from its sources.
+
+The first module in the image is the **transfer vector**
+(`plirtl_vector.mar`): one small entry per routine, each an entry mask
+and a jump to the routine. A program linked against the library calls
+the entry, never the routine, so the routines can move as the library
+grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
+in the options file, is what lets a program linked today run with a
+later library. The vector holds two entries so far: `PLIG$VERSION`
+(offset 0) and `PLIG$STOP` (offset 8).
+
+When RUN activates a program, or LINK resolves its symbols, the library
+is looked for where VMS would look: a logical name `GOVAX$PLIRTL`, then
+`SYS$SHARE:GOVAX$PLIRTL.EXE`, then the host library directory. Only if
+none of those has it is the built-in image used. That last step is a
+table, `internal/builtinimage`'s `Images`: each row an image's name, the
+symbol prefix LINK asks it about (`PLIG$`), and its bytes. FTNRTL is the
+table's first row and GOVAX$PLIRTL its second. Because the built-in copy
+comes last, anyone can change the MACRO sources on the system volume,
+run `SYS$SOURCES:BUILDPLIRTL.COM`, and their own build is used from then
+on.
+
+## 3. Source text and `%INCLUDE`
+
+The first pass, `internal/pli/source`, turns the files a compilation
+reads into one sequence of characters for the passes after it. It does
+three jobs: it takes out comments, it settles what a line end means, and
+it brings in the files `%INCLUDE` names. The rules are the 1983 manual's
+7.2 and 7.4.
+
+**Why a pass of its own?** A lexer wants to look at characters and say
+"this is a name, this is a number." It doesn't want to know that the
+characters came from three files, that a comment ran across two lines,
+or which column a character was in. But the messages a compiler writes
+must know exactly that, to quote the line the programmer wrote and point
+at the right column. So the source pass hands on a `Text` with two
+parallel slices: `Chars`, the characters, and `Pos`, where each one came
+from (its `Line`, which knows its file and number, and its column). Any
+later pass that has the index of a character can say where it was
+written.
+
+**Reading a file as cells.** `newFrame` turns a file into one long slice
+of cells, each a character and its position, every line's characters
+followed by a newline cell. A comment, a string, or a `%INCLUDE`
+statement can then be scanned across lines as simply as within one: the
+scanner just walks the slice. The main loop (`readFile`) looks at each
+cell and does one of four things: `/*` starts a comment, an apostrophe
+starts a string, `%` starts a preprocessor statement, and anything else
+is copied to the `Text` as it is.
+
+**Comments** become one blank, at the position of their `/*`, because a
+comment separates tokens (`DECLARE/*COUNTER*/A` declares `A`). The
+scanner finds the first `*/` after the `/*`, which is why PL/I's
+comments don't nest. A comment that runs to the end of the file is
+reported there, `UNCLOSEDCOMMENT`, rather than swallowing a file joined
+to it with `+`.
+
+**Line ends** become newline characters, which the lexer will treat as
+blanks: PL/I is free-form, and a statement may span lines. The one
+exception is inside a string constant, the only token that may span
+lines: the source pass drops the line end, and the string goes on with
+the next line's first column. To do that it has to know where strings
+start and end, so it scans them, an apostrophe to the next lone
+apostrophe (two together are one apostrophe inside the string). It
+leaves the doubled apostrophes for the lexer to turn into one.
+
+**`%INCLUDE 'file';`** is read where it stands, between statements or in
+the middle of one. The pass reads the statement's name, asks its
+`Opener` for the file (the command's Opener finds a name without a type
+as `.PLI`, in the including file's directory), and reads that file's
+cells right there, with a depth one more than the file that included it.
+At most four levels are allowed (`MaxIncludeDepth`, the manual's limit).
+A file that can't be read, or a fifth level, is a fatal message
+(`INCLOPEN`, `INCLDEPTH`), and the pass stops reading.
+
+Here it is on a small program. SIEVE.PLI:
+
+```pli
+SIEVE: PROCEDURE OPTIONS(MAIN);   /* primes
+                                     below LIMIT */
+%INCLUDE 'LIMITS';
+    PUT SKIP LIST('DONE');
+END SIEVE;
+```
+
+and LIMITS.PLI:
+
+```pli
+DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);
+```
+
+The `Text`'s characters, as a Go string, are:
+
+```text
+"SIEVE: PROCEDURE OPTIONS(MAIN);    \n DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);\n\n    PUT SKIP LIST('DONE');\nEND SIEVE;\n"
+```
+
+The comment is one blank, and line 1's line end went with it, since it
+was inside the comment. The `%INCLUDE` statement is one blank followed by
+LIMITS.PLI's text and its newline, then the newline that ended line 3.
+The positions say where each character came from: the `P` of `PROCEDURE`
+is SIEVE.PLI line 1, column 8; the `D` of `DECLARE` is LIMITS.PLI line 1,
+column 1; the `P` of `PUT` is SIEVE.PLI line 4, column 5.
+
+The pass also keeps `Text.Lines`, every line in the order it was read,
+an included file's lines after the line that included them, each knowing
+how deep its file is included. The driver writes them into the MACRO
+file as comments (`;1   1  DECLARE LIMIT ...` for a line included one
+deep), and Phase 132's listing will be made from the same lines.
+
+**The preprocessor's place.** PL/I's other `%` statements (`%DECLARE`,
+`%IF`, `%DO`, `%REPLACE`, ...) are a small programming language that runs
+at compile time and rewrites the program's text. That is the
+preprocessor's work, a pass of its own between this one and the lexer
+(Decision 5), built in Phase 122. It will read this pass's `Text` and
+split it into tokens by the lexer's own rules, so that `%` statements and
+program text agree on what a token is. It will then run the `%`
+statements and hand the remaining and replaced tokens on, each with its
+origin. Until then the source pass reports every `%` statement but
+`%INCLUDE 'file';` as `NOTIMPL` and leaves its text in the stream.
+`%INCLUDE` itself moves into the preprocessor in Phase 122, because a
+`%INCLUDE` inside a `%IF` branch that isn't taken shouldn't be read at
+all, and only the preprocessor knows which branches are taken.

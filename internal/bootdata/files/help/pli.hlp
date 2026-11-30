@@ -65,10 +65,27 @@
    From the host shell, "govax pli filespec..." runs this command, with
    --macro file or --no-macro.
 
+2 GOVAX$PLIRTL
+
+   Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
+   shareable image written in MACRO-32 and built into govax.  It does
+   what VMS's PLIRTL does for DIGITAL's compiler, but it is govax's own:
+   its routines are named PLIG$..., never PLIRTL's PLI$..., so a system
+   can hold both.  LINK finds its routines without an options file, and
+   RUN finds the image.  Both look for a file of one's own first: a
+   logical name GOVAX$PLIRTL, SYS$SHARE:GOVAX$PLIRTL.EXE, or
+   GOVAX$PLIRTL.EXE in the host library directory.  The system volume
+   has its sources, and SYS$SOURCES:BUILDPLIRTL.COM, which rebuilds it.
+
+   So far it has PLIG$VERSION, which returns the library's version
+   (^X00010000 for V1.0) and, given a string, writes its text there,
+   and PLIG$STOP, PL/I's STOP statement, which ends the image.  MACRO
+   programs can call both.
+
 2 Qualifiers
 /HOST
 
-   After a source, identifies is as a native host file system name.
+   After a source, identifies it as a native host file system name.
 
 /LIBRARY
 

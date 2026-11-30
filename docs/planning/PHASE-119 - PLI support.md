@@ -1,6 +1,7 @@
 # Phase 119 — PL/I: the plan, the decisions, and the groundwork
 
-**Status:** planned (2026-11-29). Subtask 1 (this plan: Part A, the
+**Status:** done (2026-11-30); "Where things stand", before the progress
+log, is the follow-up list. Subtask 1 (this plan: Part A, the
 survey; Part B, the decisions; Part C, the phases, with a skeletal doc
 for each of Phases 120 to 134) is done: the author reviewed it the same
 day and answered questions 2, 3, 5, and 6 ("The review", at the end);
@@ -10,7 +11,8 @@ author says otherwise. Subtask 2 (the compiler's skeleton and the PLI
 command) is done (2026-11-30), and so are subtask 3 (the source pass,
 2026-11-30) and subtask 4 (the run-time library's pipeline and the
 built-in images, 2026-11-30) and subtask 5 (`tools/testtimes`,
-2026-11-30); subtask 6, the close-out, is next. The run-time library,
+2026-11-30) and subtask 6 (the close-out, 2026-11-30). Phase 120 is
+next. The run-time library,
 first named PLIGRTL, is GOVAX$PLIRTL since 2026-11-30 (the author's
 direction; "The review").
 
@@ -849,7 +851,7 @@ NOTIMPL, and nothing else in govax changes behavior.
    (and subtests) over a limit, slowest first, with a `-fail` mode for a
    close-out's check; documented in the README of `tools/` and used on
    the PL/I packages from here on.
-6. **Close-out**: CLAUDE.md's package descriptions (`internal/pli`,
+6. **Close-out** (done 2026-11-30): CLAUDE.md's package descriptions (`internal/pli`,
    `internal/plirtl`), HELP PLI, PLI.md's chapter skeleton with the
    PLI command, PLI-INTERNALS.md's first sections (the passes, the
    preprocessor's place, the source pass), PLAN.md.
@@ -928,6 +930,33 @@ PLAN.md, and the manuals were changed to the new name.
 Questions 1 (the dialect), 4 (the names), 7 (`/OPTIMIZE` as the default),
 and 8 (the 30-second rule checked by `tools/testtimes`) weren't raised;
 they stand as proposed.
+
+## Where things stand
+
+Phase 119 is done (2026-11-30). govax has the PLI command (`/MACRO`,
+`/NOMACRO`, `/LIBRARY`, `+` and `,`), the compiler's driver and messages,
+the source pass with `%INCLUDE` of files, GOVAX$PLIRTL's pipeline with its
+first two routines, the table of built-in images, and `tools/testtimes`.
+A PL/I source compiles to a MACRO file holding its lines as comments, which
+MACRO assembles to an empty module; nothing is code yet.
+
+Left for later phases, each named where it belongs:
+
+- **Phase 120**: `internal/macgen` (the MACRO writer and instruction list
+  moved out of `internal/fortran`, FORTRAN's output unchanged byte for
+  byte), replacing `internal/pli/macro.go`; the lexer, parser, sema, IR,
+  and code generator for a first subset; `testdata/pli` and
+  `TestPLIPrograms`; PLI.md's chapters 2 and 13 and PLI-INTERNALS.md's
+  section 4.
+- **Phase 121**: `%REPLACE` (the source pass reports it NOTIMPL now).
+- **Phase 122**: the preprocessor, `internal/pli/prep`, taking over
+  `%INCLUDE` from the source pass; `%INCLUDE module;` from text libraries
+  (the `/LIBRARY` element is read and checked now, but not searched); the
+  open question of a `%INCLUDE` inside a `%IF` that isn't taken.
+- **Phase 127**: `PLIG$STOP` signaling FINISH before it ends the image;
+  STOP's status, SS$_NORMAL, is govax's choice, unconfirmed.
+- **Every PL/I phase's close-out**: `tools/testtimes -fail` on the PL/I
+  tests, splitting any test over 30 seconds (README in `tools/`).
 
 ## Progress log
 
@@ -1079,3 +1108,23 @@ they stand as proposed.
   `cmd/govax`): 36 tests, none over 30 seconds, the slowest
   `TestSystemPLIRTL` at 0.63s. Tests: `tools/testtimes`'s `main_test.go`
   (reading, parents, judging, the report, `-top`, `-fail`, files, usage).
+- **2026-11-30:** Subtask 6, the close-out. CLAUDE.md describes
+  `internal/pli` (the driver, `diag`, `source`), `internal/plirtl` (an
+  entry of its own now, no longer a note under FTNRTL's),
+  `internal/rtlbuild`, and `internal/builtinimage`. HELP PLI has a
+  GOVAX$PLIRTL topic (where it's found, how to rebuild it, its two
+  routines), and the `/HOST` text's typo is fixed ("identifies it as");
+  `helplib.hlb` rebuilt. PLI.md: the status, chapter 14 (GOVAX$PLIRTL:
+  where LINK and RUN find it, building one's own, the transfer vector and
+  GSMATCH, a table of its routines), chapter 17's list of govax's choices
+  so far (the summary only when something was reported; an open comment
+  or string ending at its file; `% INCLUDE`; apostrophes split by a line
+  end; STOP's status), and the contents' link to chapter 14, broken by
+  the library's rename. PLI-INTERNALS.md: the status, section 2's "What
+  exists so far" and "How GOVAX$PLIRTL is built and found", and section 3,
+  the source pass (cells, comments, line ends and strings, `%INCLUDE`,
+  SIEVE.PLI followed through the pass with the `Text` it makes, and the
+  preprocessor's place, `%INCLUDE` moving into it in Phase 122). PLAN.md's
+  row and section. `tools/testtimes -fail` on the PL/I tests (44, with
+  `tools/testtimes`'s own): none over 30 seconds, the slowest
+  `TestSystemPLIRTL` at 0.63s. Phase 119 done.
