@@ -6,7 +6,8 @@ every recommendation of A.9 ("The review", after it). Subtask 2,
 `internal/macgen`, done 2026-11-30. Subtask 3, the lexer, done
 2026-11-30. Subtask 4, the AST and parser, done 2026-11-30. Subtask 5,
 semantic analysis, done 2026-11-30. Subtask 6, the IR and lowering,
-done 2026-11-30. Subtask 7 is next. Needs Phase 119 (the PLI command, the
+done 2026-11-30. Subtask 7, the code generator, done 2026-11-30. Subtask 8
+is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -115,7 +116,7 @@ a working pipeline rather than build one. The subset:
 6. **The IR and lowering** (`internal/pli/ir`; done 2026-11-30): routines, frames, blocks, assignments, the
    loops by the manual's DO rules (14.1.4: the limit and increment
    evaluated once), PUT as GOVAX$PLIRTL calls.
-7. **The code generator**: the MACRO file's layout, the storage map,
+7. **The code generator** (`internal/pli/codegen`; done 2026-11-30): the MACRO file's layout, the storage map,
    source lines as comments, Sethi–Ullman registers, branches through
    `macgen`.
 8. **GOVAX$PLIRTL's stream output** and the main procedure's return.
@@ -894,3 +895,51 @@ the survey:
   `TestCheckRefuses` spoils a good routine each way Check looks for. Also
   fixed: `sema/testdata/types.sema` was stale at subtask 5's commit (its
   procedure at column 2), so sema's golden test failed; regenerated.
+- **2026-11-30:** Subtask 7, the code generator, `internal/pli/codegen`,
+  joined to `Compile` after lowering (`generate`: a panic in it, or a
+  routine's `macgen.Code` failing `Check`, is COMPILERBUG, as lowering's
+  faults are). The driver's `writeSource` is gone: `sourceLines`
+  (`source.go`) writes each line once, before the code of the first
+  statement on it, a statement over several lines whole (its end found by
+  the first semicolon outside a string after its start), with the file and
+  `%INCLUDE` marks as before; the lines before the PROCEDURE statement go
+  before `.ENTRY`, and those after the last END before `.END`, which now
+  names the main procedure. A.6's shapes, with these choices: the storage
+  map is a comment table of the frame's slots, then each slot's symbol
+  defined as its displacement (`SQUARES.I = -4`); `$PDATA` has its longword
+  items first (control blocks, descriptors, binary constants), then
+  `.PACKED` constants zero-padded to their precision (`.PACKED` counts the
+  digits written) and `.ASCII` strings (FORTRAN's `asciiPieces` moved to
+  `macgen.ASCII` for both); a complete descriptor's address is `.ADDRESS`,
+  a prototype's 0. Values (`expr.go`): Sethi–Ullman in R0–R5, a constant
+  or variable an operand in place, an operation's operands giving their
+  registers back before its result takes one; past six registers a part
+  goes to a frame spill slot, `$Xn` (`fit`), which the map lists and the
+  `SUBL2` covers (written once the code is, `frameItem`); the two-operand
+  form when the result's place is the changed operand (`ADDL2
+  #1,SQUARES.I(FP)`), SUBL3/DIVL3 with the subtrahend and divisor first; 0
+  stored by CLR. Strings (`routine.go`): a whole move of up to 16 bytes by
+  MOVQ/MOVL/MOVW/MOVB, which changes no register (a refinement of A.6's
+  `MOVC3 #12` for a descriptor's prototype), else MOVC3, or MOVC5 with a
+  blank fill; CMPC3 or CMPC5 and unsigned branches. Branches: jumping code
+  (`jumpIf`), & and | tested only as far as they must be, every conditional
+  branch round a BRW as A.6 says, nothing written to go on to the next
+  block, and a label only on a block something goes to. The entry mask is
+  `^M<IV,DV>` and the registers from R2 up the routine changes, MOVC's and
+  CMPC's included. A PL/I name starting with `$` gets another (`$T1` is
+  `SQUARES.$$T1`), since names like `$T1` are the compiler's (govax's
+  choice). INITIAL's code comes right after the entry, before the DECLARE
+  lines' comments, which come with the next statement's. Golden files in
+  `codegen/testdata` (IR's five programs; `-update`), each assembled by
+  govax's MACRO with its system macros and nothing said; `TestSpills` (a
+  sum of 128 products needs `$X1`, one of 64 uses R5 and no spill) and
+  `TestDollarNames`. `internal/console`'s `TestPLICodeRuns` compiles,
+  assembles, links, and runs a program that checks itself (precedence,
+  truncating division, byte and word conversions, the four DO forms,
+  strings padded, cut, and compared, short-circuit tests, the 128-leaf
+  expression), any wrong answer dividing by zero, in both paging modes; it
+  needs no GOVAX$PLIRTL entry, having no PUT. Also fixed: `TestDispatch_pli`
+  joined two whole programs with `+`, which sema has refused since subtask 5
+  (a second procedure); it joins a file holding only a comment now. The
+  driver's tests, PLI.md's first program, and HELP PLI's description show
+  the code now.

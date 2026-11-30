@@ -36,15 +36,15 @@
 //
 // diag holds every pass's messages.
 //
-// The passes are built a phase at a time (PHASE-119's Part C). So far the
-// compiler has its driver (this package), its messages (diag), the source
-// pass, the lexer, the parser, with the syntax tree (ast), and semantic
-// analysis (sema): Compile reads the source, %INCLUDE files and all, lexes,
-// parses, and analyzes it, reporting what is wrong or not implemented yet,
-// and copies every line read into a MACRO file as comments, which MACRO
-// assembles into an empty module. The analyzed program goes no further until
-// the IR. The MACRO file is laid out by internal/macgen's
-// Writer, which the FORTRAN compiler shares (PHASE-119's Decision 4).
+// The passes are built a phase at a time (PHASE-119's Part C). Since Phase
+// 120 every pass but prep and opt is in place for a small subset of the
+// language: Compile reads the source, %INCLUDE files and all, lexes,
+// parses, and analyzes it, reporting what is wrong or not implemented yet;
+// a program with no errors is lowered to the IR and its code generated, a
+// MACRO file with each source line as a comment before its code. A fault in
+// lowering or the code generator is COMPILERBUG, a fatal message, never a
+// wrong file. The MACRO file is laid out by internal/macgen's Writer and
+// Code, which the FORTRAN compiler shares (PHASE-119's Decision 4).
 //
 // The compiler is plain Go. It knows nothing of govax's console, RMS, or
 // the emulated machine: the PLI command (internal/dclcmd/pli.go) reads the

@@ -1,0 +1,206 @@
+package codegen
+
+import (
+	"errors"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/macgen"
+	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/ir"
+	"github.com/tucats/govax/internal/pli/lex"
+	"github.com/tucats/govax/internal/pli/parse"
+	"github.com/tucats/govax/internal/pli/sema"
+	"github.com/tucats/govax/internal/pli/source"
+)
+
+// update rewrites the golden files from what the code generator writes:
+// go test ./internal/pli/codegen -update. Review the diff before committing.
+var update = flag.Bool("update", false, "rewrite the golden .mar files")
+
+// generateLines compiles a file of the lines given through every pass and
+// returns the MACRO file's lines (without the driver's header), failing the
+// test if anything but a warning was reported.
+func generateLines(t *testing.T, lines ...string) []string {
+	t.Helper()
+
+	var messages diag.List
+
+	text := source.Read([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
+	prog := sema.Analyze(parse.Parse(lex.Lex(text, &messages), &messages), &messages)
+
+	if messages.Failed() {
+		for _, m := range messages.Messages() {
+			t.Errorf("%d:%d %s %s", m.Pos.Line, m.Pos.Column, m.Ident, m.Text)
+		}
+
+		t.FailNow()
+	}
+
+	lowered := ir.Lower(prog)
+
+	for _, r := range lowered.Routines {
+		if err := ir.Check(r); err != nil {
+			t.Fatalf("Check: %v\n%s", err, ir.Dump(lowered))
+		}
+	}
+
+	var w macgen.Writer
+
+	w.Statement("", ".TITLE", "T", "")
+	Generate(&w, lowered, text, false)
+
+	return w.Lines()
+}
+
+// assemble assembles a MACRO file with govax's own MACRO and its system
+// macros, and fails the test if MACRO says anything at all: every .MAR file
+// the compiler writes must assemble without a message (Decision 3).
+func assemble(t *testing.T, lines []string) {
+	t.Helper()
+
+	lib, err := asm.SystemMacros()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a := asm.New(false)
+	a.SetDialect(asm.DialectMACRO)
+	a.SetMacroLibraries(lib)
+
+	if _, err := a.Assemble(strings.Join(lines, "\n") + "\n"); err != nil {
+		var list *asm.Errors
+		if errors.As(err, &list) {
+			err = errors.Join(list.List...)
+		}
+
+		t.Fatalf("the MACRO file doesn't assemble: %v", err)
+	}
+
+	if w := a.Warnings(); len(w) > 0 {
+		t.Errorf("MACRO warns: %v", errors.Join(w...))
+	}
+
+	if m := a.Messages(); len(m) > 0 {
+		t.Errorf("MACRO says: %s", strings.Join(m, "\n"))
+	}
+
+	if _, err := a.Object(asm.ObjectOptions{}); err != nil {
+		t.Errorf("no object module: %v", err)
+	}
+}
+
+// TestGolden compiles each testdata/*.pli, compares the MACRO file with
+// its .mar file, and assembles it.
+func TestGolden(t *testing.T) {
+	t.Parallel()
+
+	sources, err := filepath.Glob("testdata/*.pli")
+	if err != nil || len(sources) == 0 {
+		t.Fatalf("no test sources: %v", err)
+	}
+
+	for _, src := range sources {
+		t.Run(filepath.Base(src), func(t *testing.T) {
+			t.Parallel()
+
+			data, err := os.ReadFile(src)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+			out := generateLines(t, lines...)
+			got := strings.Join(out, "\n") + "\n"
+			want := strings.TrimSuffix(src, ".pli") + ".mar"
+
+			assemble(t, out)
+
+			if *update {
+				if err := os.WriteFile(want, []byte(got), 0o644); err != nil {
+					t.Fatal(err)
+				}
+
+				return
+			}
+
+			data, err = os.ReadFile(want)
+			if err != nil {
+				t.Fatalf("%v (run with -update to create it)", err)
+			}
+
+			if got != string(data) {
+				t.Errorf("%s differs from its golden file:\n%s", src, got)
+			}
+		})
+	}
+}
+
+// deepSum is a sum of 2^levels products I*J, as a balanced tree: an
+// expression needing levels+1 registers.
+func deepSum(levels int) string {
+	if levels == 0 {
+		return "I*J"
+	}
+
+	return "(" + deepSum(levels-1) + "+" + deepSum(levels-1) + ")"
+}
+
+// TestSpills checks that an expression needing more registers than R0 to
+// R5 has parts computed into spill slots in the frame, which the storage
+// map lists and the frame covers, and that one needing six has none.
+// internal/console's TestPLICodeRuns runs such an expression.
+func TestSpills(t *testing.T) {
+	t.Parallel()
+
+	program := func(levels int) []string {
+		return []string{
+			"DEEP: PROCEDURE OPTIONS(MAIN);",
+			"    DECLARE (I, J, K) FIXED BINARY(31);",
+			"    K = " + deepSum(levels) + ";",
+			"END DEEP;",
+		}
+	}
+
+	out := generateLines(t, program(6)...)
+	assemble(t, out)
+
+	text := strings.Join(out, "\n")
+	for _, want := range []string{"DEEP.$X1 = -16", "SUBL2\t#16,SP", "R5"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("seven registers' need: no %q in\n%s", want, text)
+		}
+	}
+
+	out = generateLines(t, program(5)...)
+	assemble(t, out)
+
+	if text := strings.Join(out, "\n"); strings.Contains(text, "$X1") || !strings.Contains(text, "R5") {
+		t.Errorf("six registers' need: a spill, or R5 unused:\n%s", text)
+	}
+}
+
+// TestDollarNames checks that a PL/I variable named like one of the
+// compiler's temporaries ($T1) gets a symbol of its own.
+func TestDollarNames(t *testing.T) {
+	t.Parallel()
+
+	out := generateLines(t,
+		"D: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE ($T1, I) FIXED BINARY(31);",
+		"    PUT LIST(I + 1, $T1);",
+		"END D;",
+	)
+	assemble(t, out)
+
+	text := strings.Join(out, "\n")
+	for _, want := range []string{"D.$$T1 = -4", "D.$T1 = "} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+}

@@ -6,8 +6,10 @@
    image RUN runs.
 
    The PL/I compiler is being built a phase at a time.  This version
-   reads the source and writes a MACRO file holding it as comments,
-   which MACRO assembles into an empty module; it compiles no code yet.
+   compiles a small subset (FIXED BINARY and CHARACTER variables,
+   assignment, IF, DO, and PUT LIST) into a MACRO file of the program's
+   code, each source line a comment before its code, and reports the
+   rest of the language as not implemented yet.
 
    Format
 

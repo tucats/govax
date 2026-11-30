@@ -3389,7 +3389,7 @@ expect adjustment as phases land):
   `Writer` (the columns, 132-character lines, `SourceLineAt`, `AddLines`),
   `Code` (a routine's instructions as `Item`s, `AddInstruction`/`AddLabel`/
   `AddText`, `Bound`, `Check`, `Write`), the instruction passes `Peephole` and
-  `Branches`, and `Names` (PREFIX.NAME, `.$Nn` past 31 characters). It knows
+  `Branches`, `ASCII` (a text as `.ASCII` operands), and `Names` (PREFIX.NAME, `.$Nn` past 31 characters). It knows
   neither language: what a pass knows of a variable is a `Variable` (volatile;
   `InStorage` with a region, offset, and size, `Apart`, or `Unknown`), which
   FORTRAN's `codegen` fills in (`facts`: a dummy argument `Apart`, the
@@ -3416,9 +3416,9 @@ expect adjustment as phases land):
   supplies the `%INCLUDE` opener, `pliIncludes`). The driver is
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
   of several joined by `+`, named by `ModuleName`); so far it runs the source
-  pass, the lexer, the parser, sema, and lowering (`lowerProgram`, a fault a
-  fatal COMPILERBUG), and writes every line read into the MACRO file as a numbered comment
-  between a header and `.END`, through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
+  pass, the lexer, the parser, sema, lowering (`lowerProgram`), and the code
+  generator (`generate`), a fault in either of the last two a fatal
+  COMPILERBUG, writing the MACRO file through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
   with the line quoted and a caret, a `List` with `Failed`, `Worst`, and
   `Summary` (the closing `%PLIG-I-SUMMARY`, only when something was
   reported). `source` is the first pass (Phase 119, subtask 3): `Read` makes
@@ -3453,7 +3453,16 @@ expect adjustment as phases land):
   `Return`, `NoReturn`) over longword value trees with `Convert` between
   widths; the controlled DO by A.4's expansion, PUT as GOVAX$PLIRTL's
   calls with a descriptor per item; `Check` verifies a routine; golden dumps
-  in `ir/testdata`.
+  in `ir/testdata`. `codegen` is the last (Phase 120, subtask 7):
+  `Generate` writes `$DSCDEF`, each routine's storage map (its frame
+  slots as `SQUARES.I = -4`), `$PDATA` (longwords first, `.PACKED`,
+  `.ASCII` by `macgen.ASCII`), and `$CODE` (each line once before its
+  statement's code, `sourceLines`; Sethi–Ullman in R0–R5, `$Xn` spill
+  slots past them; jumping code, every conditional branch round a BRW;
+  short moves by MOVQ/MOVL, else MOVC3/MOVC5), as a `macgen.Code` checked
+  before it is written; `.END` names the main procedure. Golden `.mar`
+  files in `codegen/testdata`; `internal/console`'s `TestPLICodeRuns`
+  runs a self-checking program.
   Tests in memory, each MACRO file assembled by
   `internal/asm`; `internal/dclcmd`'s `pli_test.go` for volume and host files.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone's scientific

@@ -14,8 +14,8 @@ import (
 
 // The PLI command (docs/planning/PHASE-119 - PLI support.md, subtask 2),
 // through DCL: it reads a PL/I source from the host or a volume and writes
-// a MACRO file, the source's lines as comments, which MACRO assembles
-// without a message. The command's own cases are internal/dclcmd's
+// a MACRO file, its code with the source's lines as comments, which MACRO
+// assembles without a message. The command's own cases are internal/dclcmd's
 // pli_test.go; these are the grammar and the console's binding.
 
 // pliSource is a small program.
@@ -78,6 +78,12 @@ func TestDispatch_pli(t *testing.T) {
 		}
 	}
 
+	// C.PLI is only a comment, to be joined to METRIC by +: a program is
+	// one procedure (a second is NOTIMPL until Phase 125).
+	if _, err := s.CreateRecordFile(rms.FileLocation{Name: "DUA0:[000000]C.PLI"}, rms.TextRecords, splitSource("/* The end. */\n")); err != nil {
+		t.Fatal(err)
+	}
+
 	if err := d.Dispatch("PLI METRIC"); err != nil {
 		t.Fatalf("PLI: %v", err)
 	}
@@ -101,14 +107,14 @@ func TestDispatch_pli(t *testing.T) {
 	}
 
 	hostMAR := filepath.Join(t.TempDir(), "metric.mar")
-	if err := d.Dispatch(`PLI METRIC+B/MACRO="` + hostMAR + `"`); err != nil {
-		t.Fatalf("PLI A+B/MACRO=: %v", err)
+	if err := d.Dispatch(`PLI METRIC+C/MACRO="` + hostMAR + `"`); err != nil {
+		t.Fatalf("PLI A+C/MACRO=: %v", err)
 	}
 
 	checkPLIMACRO(t, c, buf, rms.FileLocation{Host: true, Name: hostMAR}, "METRIC")
 
-	if text := strings.Join(readMACRO(t, c, rms.FileLocation{Host: true, Name: hostMAR}), "\n"); !strings.Contains(text, "; and DUA0:[000000]B.PLI;1") {
-		t.Errorf("A+B's MACRO file doesn't name B:\n%s", text)
+	if text := strings.Join(readMACRO(t, c, rms.FileLocation{Host: true, Name: hostMAR}), "\n"); !strings.Contains(text, "; and DUA0:[000000]C.PLI;1") {
+		t.Errorf("A+C's MACRO file doesn't name C:\n%s", text)
 	}
 
 	// A list with a missing file in it: its failure shown, the others

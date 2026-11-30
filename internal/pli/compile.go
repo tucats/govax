@@ -2,11 +2,11 @@ package pli
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/macgen"
+	"github.com/tucats/govax/internal/pli/codegen"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/ir"
 	"github.com/tucats/govax/internal/pli/lex"
@@ -104,21 +104,17 @@ func Compile(opts Options, files []File) Result {
 	// stopped short: a fatal message means the text isn't all there, and
 	// parsing what is would only report its missing ENDs. Sema runs even
 	// after the parser's errors, to report what else is wrong. Lowering
-	// runs only on a program with no errors; the code generator, which
-	// will read its routines, is Phase 120's subtask 7.
+	// and the code generator run only on a program with no errors.
 	if worst, _ := messages.Worst(); worst != diag.Fatal {
 		prog := sema.Analyze(parse.Parse(lex.Lex(text, &messages), &messages), &messages)
 
 		if !messages.Failed() {
-			lowerProgram(prog, &messages)
+			if lowered := lowerProgram(prog, &messages); lowered != nil {
+				writeHeader(&w, opts, files, module)
+				generate(&w, lowered, text, len(files) > 1, &messages)
+			}
 		}
 	}
-
-	writeHeader(&w, opts, files, module)
-	writeSource(&w, text, len(files) > 1)
-
-	w.Blank()
-	w.Statement("", ".END", "", "")
 
 	result := Result{
 		Module:   module,
@@ -163,36 +159,17 @@ func lowerProgram(prog *sema.Program, messages *diag.List) (lowered *ir.Program)
 	return lowered
 }
 
-// writeSource copies every line the source pass read into the MACRO file
-// as comments, in the order read, with a comment where a file starts or
-// reading goes back to one. For now that is all the file holds; later
-// phases put each statement's code after its lines.
-func writeSource(w *macgen.Writer, text *source.Text, joined bool) {
-	var (
-		current *source.File
-		files   int
-	)
-
-	for _, line := range text.Lines {
-		if line.File != current {
-			current = line.File
-
-			switch {
-			case line.Number == 1 && line.Depth() > 0:
-				w.Comment("%INCLUDE file " + strconv.Itoa(line.Depth()) + " deep: " + current.Spec)
-			case line.Number == 1:
-				files++
-
-				if joined {
-					w.Comment("File " + strconv.Itoa(files) + ": " + current.Spec)
-				}
-			default:
-				w.Comment("Continuing " + current.Spec)
-			}
+// generate writes the program's MACRO after the header, reporting a fault
+// in the code generator as COMPILERBUG, as lowerProgram does a fault in
+// lowering: a fatal message, and no MACRO file.
+func generate(w *macgen.Writer, prog *ir.Program, text *source.Text, joined bool, messages *diag.List) {
+	defer func() {
+		if r := recover(); r != nil {
+			messages.Report("COMPILERBUG", diag.Position{}, fmt.Sprint(r))
 		}
+	}()
 
-		w.SourceLineAt(line.Depth(), line.Number, line.Text)
-	}
+	codegen.Generate(w, prog, text, joined)
 }
 
 // writeHeader writes the MACRO file's opening: the module's .TITLE and
@@ -220,10 +197,9 @@ func writeHeader(w *macgen.Writer, opts Options, files []File, module string) {
 	}
 
 	w.Comment("")
-	w.Comment("Each line of the PL/I source appears below as a comment, with its line number;")
-	w.Comment("a line of a %INCLUDE file has the depth it is included at before its number.")
-	w.Comment("This version of the compiler generates no code yet; MACRO assembles this file")
-	w.Comment("into an empty module.")
+	w.Comment("Each line of the PL/I source appears as a comment, with its line number, before")
+	w.Comment("the code of the first statement on it; a line of a %INCLUDE file has the depth")
+	w.Comment("it is included at before its number.")
 	w.Comment("")
 }
 

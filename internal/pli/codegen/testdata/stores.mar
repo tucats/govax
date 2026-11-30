@@ -1,0 +1,115 @@
+	.TITLE	T
+
+; Storage map for STORES, the main procedure: a frame of 20 bytes below FP
+;   L    FIXED BINARY(31)         -4(FP)   STORES.L
+;   W    FIXED BINARY(15)         -6(FP)   STORES.W
+;   B    FIXED BINARY(7)          -7(FP)   STORES.B
+;   S    CHARACTER(6)             -13(FP)  STORES.S
+;   T    CHARACTER(3)             -16(FP)  STORES.T
+;   $T1  a value for a statement  -20(FP)  STORES.$T1
+;
+STORES.L = -4				; L, FIXED BINARY(31)
+STORES.W = -6				; W, FIXED BINARY(15)
+STORES.B = -7				; B, FIXED BINARY(7)
+STORES.S = -13				; S, CHARACTER(6)
+STORES.T = -16				; T, CHARACTER(3)
+STORES.$T1 = -20			; $T1, a value for a statement
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+STORES.$K1:				; 'ab    '
+	.ASCII	/ab    /
+STORES.$K2:				; 'xyzzy'
+	.ASCII	/xyzzy/
+STORES.$K3:				; 'yes'
+	.ASCII	/yes/
+STORES.$K4:				; 'no '
+	.ASCII	/no /
+STORES.$K5:				; 'ab'
+	.ASCII	/ab/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Assignments to every width, with several targets, and INITIAL. */
+;    2  STORES: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	STORES,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#20,SP			; the frame
+	MOVL	#100,STORES.L(FP)
+	MOVW	#-1,STORES.W(FP)
+	MOVB	#5,STORES.B(FP)
+	MOVL	STORES.$K1,STORES.S(FP)
+	MOVW	STORES.$K1+4,STORES.S+4(FP)
+;    3      DECLARE L FIXED BINARY(31) INITIAL(100), W FIXED BINARY(15) INITIAL(-1);
+;    4      DECLARE B FIXED BINARY(7) INITIAL(5), S CHAR(6) INITIAL('ab'), T CHAR(3);
+;    5      L = W;
+	CVTWL	STORES.W(FP),STORES.L(FP)
+;    6      W = B;
+	CVTBW	STORES.B(FP),STORES.W(FP)
+;    7      B = W;
+	CVTWB	STORES.W(FP),STORES.B(FP)
+;    8      B = L + 1;
+	ADDL3	STORES.L(FP),#1,R0
+	CVTLB	R0,STORES.B(FP)
+;    9      W = -B;
+	CVTBL	STORES.B(FP),R0
+	MNEGL	R0,R0
+	CVTLW	R0,STORES.W(FP)
+;   10      L, W, B = 7;
+	MOVL	#7,STORES.L(FP)
+	MOVW	#7,STORES.W(FP)
+	MOVB	#7,STORES.B(FP)
+;   11      L, W, B = L * 2;
+	MULL3	STORES.L(FP),#2,STORES.$T1(FP)
+	MOVL	STORES.$T1(FP),STORES.L(FP)
+	CVTLW	STORES.$T1(FP),STORES.W(FP)
+	CVTLB	STORES.$T1(FP),STORES.B(FP)
+;   12      W, B = W;
+	CVTWB	STORES.W(FP),STORES.B(FP)
+;   13      S, T = 'xyzzy';
+	MOVC5	#5,STORES.$K2,#^A/ /,#6,STORES.S(FP)
+	MOVC5	#5,STORES.$K2,#^A/ /,#3,STORES.T(FP)
+;   14      T = S;
+	MOVC5	#6,STORES.S(FP),#^A/ /,#3,STORES.T(FP)
+;   15      S, T = T;
+	MOVC5	#3,STORES.T(FP),#^A/ /,#6,STORES.S(FP)
+;   16      IF S < T | ^(L > W) THEN
+;   17          T = 'yes';
+	CMPC5	#6,STORES.S(FP),#^A/ /,#3,STORES.T(FP)
+	BGEQU	STORES.$7
+	BRW	STORES.$6
+STORES.$7:
+	CVTWL	STORES.W(FP),R0
+	CMPL	STORES.L(FP),R0
+	BLEQ	STORES.$8
+	BRW	STORES.$1
+STORES.$8:
+STORES.$6:
+	MOVW	STORES.$K3,STORES.T(FP)
+	MOVB	STORES.$K3+2,STORES.T+2(FP)
+	BRW	STORES.$2
+STORES.$1:				; IF's ELSE
+;   18      ELSE
+;   19          T = 'no';
+	MOVW	STORES.$K4,STORES.T(FP)
+	MOVB	STORES.$K4+2,STORES.T+2(FP)
+STORES.$2:				; after the IF
+;   20      IF S = 'ab' THEN
+;   21          IF L = 1 THEN B = 1;
+	CMPC5	#6,STORES.S(FP),#^A/ /,#2,STORES.$K5
+	BEQL	STORES.$9
+	BRW	STORES.$3
+STORES.$9:
+	CMPL	STORES.L(FP),#1
+	BEQL	STORES.$10
+	BRW	STORES.$4
+STORES.$10:
+	MOVB	#1,STORES.B(FP)
+	BRW	STORES.$5
+STORES.$4:				; IF's ELSE
+;   22          ELSE B = 2;
+	MOVB	#2,STORES.B(FP)
+STORES.$5:				; after the IF
+STORES.$3:				; after the IF
+;   23  END STORES;
+	MOVL	#1,R0
+	RET
+
+	.END	STORES

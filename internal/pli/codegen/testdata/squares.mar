@@ -1,0 +1,57 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for SQUARES, the main procedure: a frame of 20 bytes below FP
+;   I    FIXED BINARY(31)          -4(FP)   SQUARES.I
+;   $D1  a LIST item's descriptor  -16(FP)  SQUARES.$D1
+;   $T1  a value for a statement   -20(FP)  SQUARES.$T1
+;
+SQUARES.I = -4				; I, FIXED BINARY(31)
+SQUARES.$D1 = -16			; $D1, a LIST item's descriptor
+SQUARES.$T1 = -20			; $T1, a value for a statement
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SQUARES.$K1:				; a PUT statement's control block
+	.LONG	1			; SKIP's count, 0 for none
+SQUARES.$K2:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  SQUARES: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	SQUARES,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+;    2      DECLARE I FIXED BINARY(31);
+;    3      DO I = 1 TO 5;
+	MOVL	#1,SQUARES.I(FP)
+SQUARES.$2:				; DO's test
+	CMPL	SQUARES.I(FP),#5
+	BLEQ	SQUARES.$3
+	BRW	SQUARES.$1
+SQUARES.$3:
+;    4          PUT SKIP LIST(I, I*I);
+	PUSHAB	SQUARES.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	SQUARES.$K2,SQUARES.$D1(FP)
+	MOVL	SQUARES.$K2+8,SQUARES.$D1+8(FP)
+	MOVAB	SQUARES.I(FP),SQUARES.$D1+4(FP)
+	PUSHAB	SQUARES.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MULL3	SQUARES.I(FP),SQUARES.I(FP),SQUARES.$T1(FP)
+	MOVQ	SQUARES.$K2,SQUARES.$D1(FP)
+	MOVL	SQUARES.$K2+8,SQUARES.$D1+8(FP)
+	MOVAB	SQUARES.$T1(FP),SQUARES.$D1+4(FP)
+	PUSHAB	SQUARES.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;    5      END;
+	ADDL2	#1,SQUARES.I(FP)
+	BRW	SQUARES.$2
+SQUARES.$1:				; after the DO
+;    6  END SQUARES;
+	MOVL	#1,R0
+	RET
+
+	.END	SQUARES

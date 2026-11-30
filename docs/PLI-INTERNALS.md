@@ -131,13 +131,14 @@ Phase 119 built the pieces every later phase stands on:
 - **The driver**, `internal/pli` (`compile.go`): `Compile(Options,
   []File) Result` runs one compilation, of one file or of several the
   command joined with `+`, and returns the MACRO file's text and the
-  messages. Today it runs the source pass and writes every line read into
-  the MACRO file as a numbered comment, between a header and `.END`, a
-  module MACRO assembles to nothing. Each later pass slots in between.
-  The MACRO file is laid out by `internal/macgen`'s `Writer` (since
-  Phase 120), the same writer FORTRAN's code generator uses; `macgen` also
-  holds the instruction list and the branch passes the code generator will
-  share.
+  messages. Phase 119's driver ran only the source pass and wrote every
+  line read as a numbered comment, a module MACRO assembled to nothing;
+  since Phase 120 it runs every pass but the preprocessor and the
+  optimizer, and the MACRO file holds the program's code with each line
+  as a comment before it. The MACRO file is laid out by
+  `internal/macgen`'s `Writer` and `Code` (since Phase 120), which
+  FORTRAN's code generator uses too; `macgen` also holds the branch passes
+  the PL/I optimizer will share.
 - **The messages**, `internal/pli/diag`: one table of identifiers,
   severities, and texts (`messages.go`); a `Message` prints as
   `%PLIG-E-NOTIMPL, ...` with the line quoted and a caret under the

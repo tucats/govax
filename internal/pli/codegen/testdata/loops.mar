@@ -1,0 +1,261 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for LOOPS, the main procedure: a frame of 40 bytes below FP
+;   I    FIXED BINARY(31)                         -4(FP)   LOOPS.I
+;   N    FIXED BINARY(31)                         -8(FP)   LOOPS.N
+;   K    FIXED BINARY(31)                         -12(FP)  LOOPS.K
+;   W    FIXED BINARY(15)                         -14(FP)  LOOPS.W
+;   B    FIXED BINARY(7)                          -15(FP)  LOOPS.B
+;   $E1  a controlled DO's start, limit, or step  -20(FP)  LOOPS.$E1
+;   $D1  a LIST item's descriptor                 -32(FP)  LOOPS.$D1
+;   $E2  a controlled DO's start, limit, or step  -36(FP)  LOOPS.$E2
+;   $E3  a controlled DO's start, limit, or step  -40(FP)  LOOPS.$E3
+;
+LOOPS.I = -4				; I, FIXED BINARY(31)
+LOOPS.N = -8				; N, FIXED BINARY(31)
+LOOPS.K = -12				; K, FIXED BINARY(31)
+LOOPS.W = -14				; W, FIXED BINARY(15)
+LOOPS.B = -15				; B, FIXED BINARY(7)
+LOOPS.$E1 = -20				; $E1, a controlled DO's start, limit, or step
+LOOPS.$D1 = -32				; $D1, a LIST item's descriptor
+LOOPS.$E2 = -36				; $E2, a controlled DO's start, limit, or step
+LOOPS.$E3 = -40				; $E3, a controlled DO's start, limit, or step
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+LOOPS.$K1:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+LOOPS.$K2:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+LOOPS.$K3:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,15,0,0		; scale, digits
+LOOPS.$K4:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,7,0,0			; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Every form of DO, the limit and step held or constant (A.4). */
+;    2  LOOPS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	LOOPS,^M<IV,DV>
+	SUBL2	#40,SP			; the frame
+;    3      DECLARE (I, N, K) FIXED BINARY(31), W FIXED BINARY(15), B FIXED BIN(7);
+;    4      N = 10;
+	MOVL	#10,LOOPS.N(FP)
+;    5      K = -2;
+	MOVL	#-2,LOOPS.K(FP)
+;    6      DO I = 1 TO N;
+	MOVL	LOOPS.N(FP),LOOPS.$E1(FP)
+	MOVL	#1,LOOPS.I(FP)
+LOOPS.$2:				; DO's test
+	CMPL	LOOPS.I(FP),LOOPS.$E1(FP)
+	BLEQ	LOOPS.$18
+	BRW	LOOPS.$1
+LOOPS.$18:
+;    7          PUT LIST(I);
+	PUSHAB	LOOPS.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	LOOPS.$K2,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K2+8,LOOPS.$D1+8(FP)
+	MOVAB	LOOPS.I(FP),LOOPS.$D1+4(FP)
+	PUSHAB	LOOPS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;    8      END;
+	ADDL2	#1,LOOPS.I(FP)
+	BRW	LOOPS.$2
+LOOPS.$1:				; after the DO
+;    9      DO I = I + 1 TO I * 2 BY K;
+	ADDL3	LOOPS.I(FP),#1,LOOPS.$E1(FP)
+	MULL3	LOOPS.I(FP),#2,LOOPS.$E2(FP)
+	MOVL	LOOPS.K(FP),LOOPS.$E3(FP)
+	MOVL	LOOPS.$E1(FP),LOOPS.I(FP)
+LOOPS.$4:				; DO's test
+	TSTL	LOOPS.$E3(FP)
+	BGEQ	LOOPS.$21
+	BRW	LOOPS.$20
+LOOPS.$21:
+	CMPL	LOOPS.I(FP),LOOPS.$E2(FP)
+	BGTR	LOOPS.$22
+	BRW	LOOPS.$19
+LOOPS.$22:
+LOOPS.$20:
+	TSTL	LOOPS.$E3(FP)
+	BLSS	LOOPS.$23
+	BRW	LOOPS.$3
+LOOPS.$23:
+	CMPL	LOOPS.I(FP),LOOPS.$E2(FP)
+	BGEQ	LOOPS.$24
+	BRW	LOOPS.$3
+LOOPS.$24:
+LOOPS.$19:
+;   10          PUT LIST(I);
+	PUSHAB	LOOPS.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	LOOPS.$K2,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K2+8,LOOPS.$D1+8(FP)
+	MOVAB	LOOPS.I(FP),LOOPS.$D1+4(FP)
+	PUSHAB	LOOPS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   11      END;
+	ADDL2	LOOPS.$E3(FP),LOOPS.I(FP)
+	BRW	LOOPS.$4
+LOOPS.$3:				; after the DO
+;   12      DO W = 10 TO 1 BY -3;
+	MOVW	#10,LOOPS.W(FP)
+LOOPS.$6:				; DO's test
+	CVTWL	LOOPS.W(FP),R0
+	CMPL	R0,#1
+	BGEQ	LOOPS.$25
+	BRW	LOOPS.$5
+LOOPS.$25:
+;   13          PUT LIST(W);
+	PUSHAB	LOOPS.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	LOOPS.$K3,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K3+8,LOOPS.$D1+8(FP)
+	MOVAB	LOOPS.W(FP),LOOPS.$D1+4(FP)
+	PUSHAB	LOOPS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   14      END;
+	CVTWL	LOOPS.W(FP),R0
+	ADDL2	#-3,R0
+	CVTLW	R0,LOOPS.W(FP)
+	BRW	LOOPS.$6
+LOOPS.$5:				; after the DO
+;   15      DO B = 1 BY K TO N;
+	MOVL	LOOPS.K(FP),LOOPS.$E1(FP)
+	MOVL	LOOPS.N(FP),LOOPS.$E2(FP)
+	MOVB	#1,LOOPS.B(FP)
+LOOPS.$8:				; DO's test
+	TSTL	LOOPS.$E1(FP)
+	BGEQ	LOOPS.$28
+	BRW	LOOPS.$27
+LOOPS.$28:
+	CVTBL	LOOPS.B(FP),R0
+	CMPL	R0,LOOPS.$E2(FP)
+	BGTR	LOOPS.$29
+	BRW	LOOPS.$26
+LOOPS.$29:
+LOOPS.$27:
+	TSTL	LOOPS.$E1(FP)
+	BLSS	LOOPS.$30
+	BRW	LOOPS.$7
+LOOPS.$30:
+	CVTBL	LOOPS.B(FP),R0
+	CMPL	R0,LOOPS.$E2(FP)
+	BGEQ	LOOPS.$31
+	BRW	LOOPS.$7
+LOOPS.$31:
+LOOPS.$26:
+;   16          PUT LIST(B);
+	PUSHAB	LOOPS.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	LOOPS.$K4,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K4+8,LOOPS.$D1+8(FP)
+	MOVAB	LOOPS.B(FP),LOOPS.$D1+4(FP)
+	PUSHAB	LOOPS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   17      END;
+	CVTBL	LOOPS.B(FP),R0
+	ADDL2	LOOPS.$E1(FP),R0
+	CVTLB	R0,LOOPS.B(FP)
+	BRW	LOOPS.$8
+LOOPS.$7:				; after the DO
+;   18      DO I = N;
+	MOVL	LOOPS.N(FP),LOOPS.I(FP)
+;   19          PUT LIST(I);
+	PUSHAB	LOOPS.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	LOOPS.$K2,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K2+8,LOOPS.$D1+8(FP)
+	MOVAB	LOOPS.I(FP),LOOPS.$D1+4(FP)
+	PUSHAB	LOOPS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   20      END;
+;   21      DO I = 1 BY 2;
+	MOVL	#1,LOOPS.I(FP)
+LOOPS.$10:				; DO's body
+;   22          IF I > N THEN STOP;
+	CMPL	LOOPS.I(FP),LOOPS.N(FP)
+	BGTR	LOOPS.$32
+	BRW	LOOPS.$9
+LOOPS.$32:
+	CALLS	#0,G^PLIG$STOP
+LOOPS.$9:				; after the IF
+;   23      END;
+	ADDL2	#2,LOOPS.I(FP)
+	BRW	LOOPS.$10
+;   24      DO WHILE (I > 0 & N ^= 0);
+LOOPS.$12:				; DO WHILE's test
+	TSTL	LOOPS.I(FP)
+	BGTR	LOOPS.$33
+	BRW	LOOPS.$11
+LOOPS.$33:
+	TSTL	LOOPS.N(FP)
+	BNEQ	LOOPS.$34
+	BRW	LOOPS.$11
+LOOPS.$34:
+;   25          I = I - 1;
+	SUBL2	#1,LOOPS.I(FP)
+;   26      END;
+	BRW	LOOPS.$12
+LOOPS.$11:				; after the DO
+;   27  OUTER:
+;   28      DO I = 1 TO 3;
+	MOVL	#1,LOOPS.I(FP)
+LOOPS.$17:				; DO's test
+	CMPL	LOOPS.I(FP),#3
+	BLEQ	LOOPS.$35
+	BRW	LOOPS.$13
+LOOPS.$35:
+;   29          DO W = I TO 3;
+	CVTLW	LOOPS.I(FP),LOOPS.W(FP)
+LOOPS.$16:				; DO's test
+	CVTWL	LOOPS.W(FP),R0
+	CMPL	R0,#3
+	BLEQ	LOOPS.$36
+	BRW	LOOPS.$14
+LOOPS.$36:
+;   30              IF W = 2 THEN RETURN;
+	CVTWL	LOOPS.W(FP),R0
+	CMPL	R0,#2
+	BEQL	LOOPS.$37
+	BRW	LOOPS.$15
+LOOPS.$37:
+	MOVL	#1,R0
+	RET
+LOOPS.$15:				; after the IF
+;   31          END;
+	CVTWL	LOOPS.W(FP),R0
+	ADDL2	#1,R0
+	CVTLW	R0,LOOPS.W(FP)
+	BRW	LOOPS.$16
+LOOPS.$14:				; after the DO
+;   32      END OUTER;
+	ADDL2	#1,LOOPS.I(FP)
+	BRW	LOOPS.$17
+LOOPS.$13:				; after the DO
+;   33      DO;
+;   34          I = 0;
+	CLRL	LOOPS.I(FP)
+;   35          RETURN;
+	MOVL	#1,R0
+	RET
+;   36      END;
+;   37  END LOOPS;
+	MOVL	#1,R0
+	RET
+
+	.END	LOOPS

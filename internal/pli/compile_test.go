@@ -24,8 +24,14 @@ var fixed = time.Date(2026, 11, 29, 14, 5, 11, 200_000_000, time.UTC)
 func assemble(t *testing.T, lines []string) {
 	t.Helper()
 
+	lib, err := asm.SystemMacros()
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	a := asm.New(false)
 	a.SetDialect(asm.DialectMACRO)
+	a.SetMacroLibraries(lib)
 
 	if _, err := a.Assemble(strings.Join(lines, "\n") + "\n"); err != nil {
 		var list *asm.Errors
@@ -49,8 +55,9 @@ func assemble(t *testing.T, lines []string) {
 	}
 }
 
-// TestCompileMetric checks the skeleton's whole output for a small
-// program: the header, each line as a comment, and .END.
+// TestCompileMetric checks the whole output for a small program: the
+// header, $DSCDEF, the storage map, the constant data, the code with each
+// line as a comment before it, and .END naming the main procedure.
 func TestCompileMetric(t *testing.T) {
 	t.Parallel()
 
@@ -76,16 +83,38 @@ func TestCompileMetric(t *testing.T) {
 		"; from DUA1:[WORK]METRIC.PLI;1",
 		"; by the command PLI METRIC",
 		";",
-		"; Each line of the PL/I source appears below as a comment, with its line number;",
-		"; a line of a %INCLUDE file has the depth it is included at before its number.",
-		"; This version of the compiler generates no code yet; MACRO assembles this file",
-		"; into an empty module.",
+		"; Each line of the PL/I source appears as a comment, with its line number, before",
+		"; the code of the first statement on it; a line of a %INCLUDE file has the depth",
+		"; it is included at before its number.",
 		";",
-		";    1  METRIC: PROCEDURE OPTIONS(MAIN);",
-		";    2  \tPUT SKIP LIST('Hello');",
-		";    3  END METRIC;",
+		"\t$DSCDEF\t\t\t\t; descriptor codes, DSC$K_",
 		"",
-		"\t.END",
+		"; Storage map for METRIC, the main procedure: no frame",
+		"",
+		"\t.PSECT\t$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG",
+		"METRIC.$K1:\t\t\t\t; a PUT statement's control block",
+		"\t.LONG\t1\t\t\t; SKIP's count, 0 for none",
+		"METRIC.$K3:\t\t\t\t; a descriptor",
+		"\t.WORD\t5\t\t\t; length",
+		"\t.BYTE\tDSC$K_DTYPE_T,DSC$K_CLASS_S",
+		"\t.ADDRESS METRIC.$K2",
+		"METRIC.$K2:\t\t\t\t; 'Hello'",
+		"\t.ASCII\t/Hello/",
+		"",
+		"\t.PSECT\t$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG",
+		";    1  METRIC: PROCEDURE OPTIONS(MAIN);",
+		"\t.ENTRY\tMETRIC,^M<IV,DV>",
+		";    2  \tPUT SKIP LIST('Hello');",
+		"\tPUSHAB\tMETRIC.$K1",
+		"\tCALLS\t#1,G^PLIG$PUT_BEGIN",
+		"\tPUSHAB\tMETRIC.$K3",
+		"\tCALLS\t#1,G^PLIG$PUT_ITEM",
+		"\tCALLS\t#0,G^PLIG$PUT_END",
+		";    3  END METRIC;",
+		"\tMOVL\t#1,R0",
+		"\tRET",
+		"",
+		"\t.END\tMETRIC",
 	}
 
 	if got := strings.Join(result.MACRO, "\n"); got != strings.Join(want, "\n") {
@@ -115,7 +144,7 @@ func TestCompileJoined(t *testing.T) {
 	for _, want := range []string{
 		"\t.TITLE\tA\n",
 		"; from a.pli\n; and b.pli\n; with the text library DUA1:[WORK]DEFS.TLB;1\n",
-		"; File 1: a.pli\n;    1  A: PROC OPTIONS(MAIN);\n; File 2: b.pli\n;    1  END A;\n",
+		"; File 1: a.pli\n;    1  A: PROC OPTIONS(MAIN);\n\t.ENTRY\tA,^M<IV,DV>\n; File 2: b.pli\n;    1  END A;\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("MACRO file lacks %q:\n%s", want, text)
@@ -228,10 +257,11 @@ func TestCompileInclude(t *testing.T) {
 	}})
 
 	text := strings.Join(result.MACRO, "\n")
-	want := ";    1  MAIN: PROC OPTIONS(MAIN);\n;    2  %INCLUDE 'DEFS';\n" +
+	want := ";    1  MAIN: PROC OPTIONS(MAIN);\n\t.ENTRY\tMAIN,^M<IV,DV>\n\tSUBL2\t#8,SP\t\t\t; the frame\n" +
+		";    2  %INCLUDE 'DEFS';\n" +
 		"; %INCLUDE file 1 deep: DEFS.PLI\n;1   1  DECLARE LIMIT FIXED;\n;1   2  %INCLUDE 'MORE';\n" +
 		"; %INCLUDE file 2 deep: MORE.PLI\n;2   1  DECLARE MORE FIXED;\n" +
-		"; Continuing main.pli\n;    3  END MAIN;\n"
+		"; Continuing main.pli\n;    3  END MAIN;\n\tMOVL\t#1,R0\n"
 
 	if !strings.Contains(text, want) {
 		t.Errorf("MACRO file lacks\n%s\nin\n%s", want, text)

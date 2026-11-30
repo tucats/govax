@@ -391,8 +391,8 @@ func TestTexts(t *testing.T) {
 	}
 
 	for text, want := range cases {
-		if got := asciiPieces(text); strings.Join(got, " ") != strings.Join(want, " ") {
-			t.Errorf("asciiPieces(%q) = %q, want %q", text, got, want)
+		if got := macgen.ASCII(text); strings.Join(got, " ") != strings.Join(want, " ") {
+			t.Errorf("macgen.ASCII(%q) = %q, want %q", text, got, want)
 		}
 	}
 

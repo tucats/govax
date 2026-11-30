@@ -1,0 +1,276 @@
+package codegen
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/tucats/govax/internal/macgen"
+	"github.com/tucats/govax/internal/pli/ir"
+	"github.com/tucats/govax/internal/pli/source"
+)
+
+// The program sections the code goes in. $CODE is the instructions,
+// shareable and not writable; $PDATA the constant data beside them, read
+// only as well. A PL/I program's AUTOMATIC variables are in each block's
+// stack frame, so there is no section of writable storage yet (STATIC is
+// Phase 121's).
+const (
+	codePsect  = "$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG"
+	pdataPsect = "$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG"
+)
+
+// Generate writes the program's MACRO-32 into w, after the header the
+// driver wrote: $DSCDEF if a routine has descriptors, then each routine's
+// storage map, constant data, and code, with the source's lines as
+// comments before the code they start, and .END naming the main procedure.
+// text is the source pass's text, whose lines it writes; joined says the
+// compilation is of several files joined by +.
+//
+// A routine's code is a macgen.Code list, which Phase 131's /OPTIMIZE will
+// hand to macgen's instruction passes; Generate checks the list (a label
+// defined twice, a branch to none) and panics on a fault, which the driver
+// reports as COMPILERBUG.
+func Generate(w *macgen.Writer, prog *ir.Program, text *source.Text, joined bool) {
+	var names macgen.Names
+
+	lines := newSourceLines(text, joined)
+	gens := make([]*routineGen, len(prog.Routines))
+
+	for i, r := range prog.Routines {
+		g := newRoutineGen(r, &names, lines)
+		g.generate()
+
+		if err := g.code.Check(); err != nil {
+			panic(fmt.Sprintf("codegen: %s: %v", r.Name, err))
+		}
+
+		gens[i] = g
+	}
+
+	if hasDescriptors(prog) {
+		w.Statement("", "$DSCDEF", "", "descriptor codes, DSC$K_")
+	}
+
+	pdata := 0 // $PDATA's size so far, to keep each routine's data aligned
+	main := ""
+
+	for _, g := range gens {
+		w.Blank()
+		g.writeMap(w)
+		pdata = g.writeData(w, pdata)
+
+		w.Blank()
+		w.Statement("", ".PSECT", codePsect, "")
+		w.AddLines(g.head...)
+		w.Statement("", ".ENTRY", g.r.Name+","+g.mask(), "")
+		g.code.Write(w)
+
+		if g.r.Main && main == "" {
+			main = g.r.Name
+		}
+	}
+
+	w.AddLines(lines.rest()...)
+	w.Blank()
+	w.Statement("", ".END", main, "")
+}
+
+// hasDescriptors reports whether any routine has a descriptor among its
+// data, whose codes $DSCDEF defines.
+func hasDescriptors(prog *ir.Program) bool {
+	for _, r := range prog.Routines {
+		for _, d := range r.Data {
+			if d.Kind == ir.DescriptorDatum {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// writeMap writes the routine's storage map, a comment table of its
+// frame's slots, then each slot's symbol defined as its displacement from
+// FP (SQUARES.I = -4), which the code names it by: MOVL #1,SQUARES.I(FP).
+func (g *routineGen) writeMap(w *macgen.Writer) {
+	what := "an external procedure"
+	if g.r.Main {
+		what = "the main procedure"
+	}
+
+	slots := g.slots()
+	if len(slots) == 0 {
+		w.Comment(fmt.Sprintf("Storage map for %s, %s: no frame", g.r.Name, what))
+
+		return
+	}
+
+	w.Comment(fmt.Sprintf("Storage map for %s, %s: a frame of %d bytes below FP", g.r.Name, what, g.frame))
+	rows := make([][]string, len(slots))
+
+	for i, s := range slots {
+		rows[i] = []string{s.Name, s.Note, strconv.Itoa(s.Offset) + "(FP)", g.slotSymbol(s)}
+	}
+
+	widths := make([]int, 4)
+
+	for _, row := range rows {
+		for i, cell := range row {
+			widths[i] = max(widths[i], len(cell))
+		}
+	}
+
+	for _, row := range rows {
+		var b strings.Builder
+
+		for i, cell := range row {
+			b.WriteString("  ")
+
+			if i < len(row)-1 {
+				b.WriteString(cell + strings.Repeat(" ", widths[i]-len(cell)))
+			} else {
+				b.WriteString(cell)
+			}
+		}
+
+		w.Comment(b.String())
+	}
+
+	w.Comment("")
+
+	for _, s := range slots {
+		w.Assignment(g.slotSymbol(s), strconv.Itoa(s.Offset), s.Name+", "+s.Note)
+	}
+}
+
+// writeData writes the routine's constant data in $PDATA, the longword
+// items first (descriptors, PUT control blocks, binary constants) and the
+// byte strings after them, so the longwords are aligned. size is the
+// section's size before the routine's data, and the size after is
+// returned: a routine's data starts on a longword, by .ALIGN if the one
+// before left the section short of one.
+func (g *routineGen) writeData(w *macgen.Writer, size int) int {
+	if len(g.r.Data) == 0 {
+		return size
+	}
+
+	w.Blank()
+	w.Statement("", ".PSECT", pdataPsect, "")
+
+	if size%4 != 0 {
+		w.Statement("", ".ALIGN", "LONG", "")
+		size += 4 - size%4
+	}
+
+	longword := func(d *ir.Datum) bool {
+		switch d.Kind {
+		case ir.DescriptorDatum, ir.ControlDatum, ir.LongDatum:
+			return true
+		}
+
+		return false
+	}
+
+	for _, first := range []bool{true, false} {
+		for _, d := range g.r.Data {
+			if longword(d) == first {
+				g.writeDatum(w, d)
+				size += d.Size()
+			}
+		}
+	}
+
+	return size
+}
+
+// writeDatum writes one datum, its label on a line of its own.
+func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
+	label := g.names.Symbol(d.Name)
+
+	switch d.Kind {
+	case ir.TextDatum:
+		pieces := macgen.ASCII(d.Text)
+		shown := d.Text
+		if len(shown) > 40 {
+			shown = shown[:37] + "..."
+		}
+
+		w.LabelComment(label, "'"+strings.ReplaceAll(shown, "'", "''")+"'")
+
+		for _, p := range pieces {
+			w.Statement("", ".ASCII", p, "")
+		}
+
+	case ir.PackedDatum:
+		w.Label(label)
+		w.Statement("", ".PACKED", packed(d), fmt.Sprintf("FIXED DECIMAL(%d)", d.Digits))
+
+	case ir.LongDatum:
+		w.Label(label)
+		w.Statement("", ".LONG", d.Value.String(), "")
+
+	case ir.ControlDatum:
+		w.LabelComment(label, "a PUT statement's control block")
+		w.Statement("", ".LONG", strconv.Itoa(d.Skip), "SKIP's count, 0 for none")
+
+	case ir.DescriptorDatum:
+		g.writeDescriptor(w, label, d.Descriptor)
+	}
+}
+
+// packed is a FIXED DECIMAL constant as .PACKED's operand: its digits,
+// with leading zeros so there are as many as its precision, since .PACKED
+// counts the digits written, and a sign if it is negative.
+func packed(d *ir.Datum) string {
+	digits := new(strings.Builder)
+
+	v := d.Value.String()
+	if strings.HasPrefix(v, "-") {
+		digits.WriteByte('-')
+		v = v[1:]
+	}
+
+	if n := d.Digits - len(v); n > 0 {
+		digits.WriteString(strings.Repeat("0", n))
+	}
+
+	digits.WriteString(v)
+
+	return digits.String()
+}
+
+// dtypeNames and classNames are the descriptor codes' names, as $DSCDEF
+// defines them.
+var (
+	dtypeNames = map[ir.Dtype]string{
+		ir.DtypeB: "DSC$K_DTYPE_B", ir.DtypeW: "DSC$K_DTYPE_W", ir.DtypeL: "DSC$K_DTYPE_L",
+		ir.DtypeT: "DSC$K_DTYPE_T", ir.DtypeP: "DSC$K_DTYPE_P",
+	}
+	classNames = map[ir.Class]string{ir.ClassS: "DSC$K_CLASS_S", ir.ClassSD: "DSC$K_CLASS_SD"}
+)
+
+// writeDescriptor writes a descriptor: DSC$W_LENGTH, DSC$B_DTYPE,
+// DSC$B_CLASS, DSC$A_POINTER, and for class SD DSC$B_SCALE, DSC$B_DIGITS,
+// DSC$B_AFLAGS, and a reserved byte. A prototype's address is 0, filled in
+// at each use from a copy in the frame.
+func (g *routineGen) writeDescriptor(w *macgen.Writer, label string, d *ir.Descriptor) {
+	what := "a descriptor"
+	if d.Points == nil {
+		what = "a descriptor's prototype"
+	}
+
+	w.LabelComment(label, what)
+	w.Statement("", ".WORD", strconv.Itoa(d.Length), "length")
+	w.Statement("", ".BYTE", dtypeNames[d.Dtype]+","+classNames[d.Class], "")
+
+	if d.Points != nil {
+		w.Statement("", ".ADDRESS", g.names.Symbol(d.Points.Name), "")
+	} else {
+		w.Statement("", ".LONG", "0", "address: set at each use")
+	}
+
+	if d.Class == ir.ClassSD {
+		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,0,0", d.Scale, d.Digits), "scale, digits")
+	}
+}

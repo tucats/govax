@@ -12,8 +12,9 @@ describes how the compiler and GOVAX$PLIRTL work.
 > (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
 > 119 to 134): so far the PLI command, the source text and `%INCLUDE` of
 > files (chapters 3 and 4), and GOVAX$PLIRTL's first routines (chapter
-> 14). The compiler writes the source into a MACRO file as comments; it
-> compiles no code yet. This manual grows with it: each chapter below is filled in
+> 14). The compiler compiles a small subset (Phase 120: FIXED BINARY and
+> CHARACTER variables, assignment, IF, DO, PUT LIST) into MACRO code,
+> reporting the rest as not implemented yet. This manual grows with it: each chapter below is filled in
 > by the phase that builds what it describes, and until then says only
 > what is planned. Every example in a finished chapter is run on govax,
 > and its output is what govax printed.
@@ -133,9 +134,9 @@ or a fatal error (F) no MACRO file is written, so a failed compilation
 never replaces a good one, and the command ends with `DCL-E-PLIERRORS`;
 after warnings (W) the file is written and `$STATUS` is a warning.
 
-So far the compiler only copies the source into the MACRO file, each
-line a comment with its number, between a header and `.END`; MACRO
-assembles it into an empty module:
+The MACRO file is the program's code, each source line a comment with
+its number before the code of the first statement on it, after a storage
+map of the procedure's stack frame and its constant data (Phase 120):
 
 ```text
 $ PLI METRIC
@@ -143,22 +144,48 @@ $ TYPE METRIC.MAR
         .TITLE  METRIC
         .IDENT  /01/
 ;
-; Compiled by govax PL/I V1.0-... on 30-NOV-2026 09:00:57.35
+; Compiled by govax PL/I V1.0-... on 30-NOV-2026 12:19:38.12
 ; from DUA1:[WORK]METRIC.PLI;1
 ; by the command PLI METRIC
 ;
-; Each line of the PL/I source appears below as a comment, with its line number;
-; a line of a %INCLUDE file has the depth it is included at before its number.
-; This version of the compiler generates no code yet; MACRO assembles this file
-; into an empty module.
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
 ;
-;    1  METRIC: PROCEDURE OPTIONS(MAIN);
-;    2      PUT SKIP LIST('Hello');
-;    3  END METRIC;
+        $DSCDEF                         ; descriptor codes, DSC$K_
 
-        .END
+; Storage map for METRIC, the main procedure: no frame
+
+        .PSECT  $PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+METRIC.$K1:                             ; a PUT statement's control block
+        .LONG   1                       ; SKIP's count, 0 for none
+METRIC.$K3:                             ; a descriptor
+        .WORD   5                       ; length
+        .BYTE   DSC$K_DTYPE_T,DSC$K_CLASS_S
+        .ADDRESS METRIC.$K2
+METRIC.$K2:                             ; 'Hello'
+        .ASCII  /Hello/
+
+        .PSECT  $CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  METRIC: PROCEDURE OPTIONS(MAIN);
+        .ENTRY  METRIC,^M<IV,DV>
+;    2      PUT SKIP LIST('Hello');
+        PUSHAB  METRIC.$K1
+        CALLS   #1,G^PLIG$PUT_BEGIN
+        PUSHAB  METRIC.$K3
+        CALLS   #1,G^PLIG$PUT_ITEM
+        CALLS   #0,G^PLIG$PUT_END
+;    3  END METRIC;
+        MOVL    #1,R0
+        RET
+
+        .END    METRIC
 $ MACRO METRIC
 ```
+
+Until GOVAX$PLIRTL can write (Phase 120's subtask 8), LINK reports
+`PLIG$PUT_BEGIN` and the other stream routines undefined; a program
+without PUT links and runs.
 
 From the host shell, `govax pli source...` runs the command, with
 `--macro file` or `--no-macro`; `govax pli a+b+defs/library` joins files
