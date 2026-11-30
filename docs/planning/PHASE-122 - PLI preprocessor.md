@@ -1,6 +1,8 @@
 # Phase 122 — the PL/I preprocessor
 
-**Status:** planned (2026-11-29). Needs Phase 121. Part of the PL/I
+**Status:** in progress. Subtask 1, the survey (Part A, at the end of
+this doc, before the progress log), written 2026-11-30 for the author's
+review; its questions are A.13. Needs Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
 ## Goal
@@ -72,14 +74,20 @@ describes them, run as a pass between the source text and the lexer:
 ## Open questions
 
 - The exact rescanning rules where chapter 20 is brief; the IBM manual's
-  preprocessor chapter may settle them (cited where used).
+  preprocessor chapter may settle them (cited where used). *Answered by
+  the survey (A.6, A.7): IBM's rules where DIGITAL is silent, DIGITAL's
+  where it speaks (keyword arguments are scanned).*
 - Whether a `%INCLUDE` inside a preprocessor `%IF` that isn't taken is
-  read at all (it shouldn't be).
+  read at all (it shouldn't be). *Answered (A.2): it isn't, once
+  `%INCLUDE` moves into the preprocessor (A.13, question 1).*
+- Part A's own questions for the review are A.13.
 
 ## Subtasks (provisional)
 
-1. **Survey**: chapter 20 statement by statement, Tables 20-1 and 20-2,
-   the PLI command's `/VARIANT` and `/SHOW` options for the preprocessor.
+1. **Survey** (written 2026-11-30, for review): chapter 20 statement by
+   statement, Tables 20-1 and 20-2, the PLI command's `/VARIANT` and
+   `/SHOW` options for the preprocessor. A.13's question 12 proposes the
+   list below be revised.
 2. **`internal/pli/prep`'s framework**: tokens with origins, `%INCLUDE`
    and `%REPLACE` moved in, nothing else changed.
 3. **Preprocessor variables, expressions, and assignment.**
@@ -94,6 +102,578 @@ describes them, run as a pass between the source text and the lexer:
 10. **Close-out**: PLI-INTERNALS.md's section on the preprocessor;
     PLI.md's chapter.
 
+# Part A — the survey (2026-11-30)
+
+What the preprocessor must do, from the 1983 manual (*Programming in
+VAX-11 PL/I*, cited by section; chapter 20 is the preprocessor, 3.2's
+`/SHOW` and `/VARIANT` and 3.3's text libraries are the command's side),
+with the 1980 User's Guide beside it (cited as **UG**; it predates the
+embedded preprocessor and adds only text libraries, its 2.4), and IBM's
+manual (*Enterprise PL/I for z/OS Language Reference*, chapter 20) only
+where DIGITAL's is silent (PHASE-119's Decision 1; each such use is marked
+**IBM**). Two passages the OCR mangled were read from the PDF: 20.2.3.11's
+rule for `%GOTO` (page 389) and Table 3-2's first row (page 51). Choices
+the manuals leave to govax are marked *unconfirmed*; there is no VAX-11
+PL/I to ask, so none can be settled by a probe.
+
+A.1 is where earlier phases left things; A.2 is where the pass runs and
+what it hands on; A.3 is every statement of Table 20-1; A.4 to A.8 are the
+rules (data and expressions, control, replacement, procedures, text
+libraries); A.9 is the diagnostics and Table 20-2's built-ins; A.10 the
+listing controls, `/SHOW`, and `/VARIANT`; A.11 the messages; A.12 where
+the manual's own examples disagree with its rules; A.13 the questions for
+the review.
+
+## A.1 Where earlier phases left the preprocessor
+
+- **The source pass** (Phase 119, `internal/pli/source`) obeys `%INCLUDE
+  'file';` at the character level, before the lexer, and reports every
+  other `%` statement but `%REPLACE` as NOTIMPL, leaving its text in the
+  stream. `%INCLUDE module;` is NOTIMPL there too.
+- **The lexer** makes `%` a `Percent` token.
+- **`internal/pli/prep`** (Phase 121, subtask 8) runs on the lexer's
+  tokens before the parser: it obeys `%REPLACE` (a signed value put in
+  parentheses, keywords refused, each replacing token keeping its use's
+  position and its `%REPLACE`'s in `Token.From`) and drops every other
+  `%` statement through its semicolon, since the source pass reported it.
+- **The PLI command** (`internal/dclcmd/pli.go`) reads `/LIBRARY` files
+  positionally and passes their specifications to the compiler, which only
+  names them in the MACRO file's header. `fortranIncludes` (FORTRAN's)
+  already reads text libraries, searches a logical name's equivalences and
+  a `SYS$LIBRARY` default, and falls back on govax's built-in modules.
+
+So `%INCLUDE` is in the wrong place for this phase: a `%INCLUDE` in a
+`%IF`'s branch not taken must not be read (the skeletal doc's second open
+question), and only the preprocessor knows which branch is taken.
+
+## A.2 Where the pass runs, and what it hands on
+
+Decision 5 puts the preprocessor between the source and the parser,
+working on tokens. The survey keeps that and settles the details:
+
+- **The source pass reads one file at a time.** `source.Read` makes a
+  `Text` of one file (comments one blank, line ends newlines, strings
+  across lines, as now) and no longer obeys `%INCLUDE`. The lexer lexes
+  each `Text`. The preprocessor drives both: it starts with the first file
+  named, and asks for an included file or module (through the command's
+  `Opener`) when it obeys a `%INCLUDE`, which it does only where control
+  reaches. That answers the skeletal doc's open question: a `%INCLUDE`
+  that isn't reached is never read, and its file needn't exist. Files
+  joined by `+` are read in turn as one text: the preprocessor's
+  variables, activations, and `%REPLACE` names carry from one into the
+  next (they are one compilation, 3.2).
+- **Every token has an origin.** Today a token's `Start` and `End` index
+  the compilation's one `Text`; with a `Text` per file the token must also
+  name its `Text`. A token the preprocessor made (a replacement value, a
+  procedure's returned text, a `%REPLACE` constant) has an origin chain:
+  what made it (a variable, a procedure, `%REPLACE`), where that happened
+  (the use it replaced), and the origin of the text it was made from, so
+  a rescan's tokens point back through each step. Messages quote the line
+  the programmer wrote (the outermost use), as `%REPLACE`'s do now; Phase
+  132's listing walks the chain for `/SHOW=TRACE` and `EXPANSION` (A.10).
+  `Token.From` becomes this chain.
+- **What it hands on**: the program text's tokens, with every `%`
+  statement taken out and every replacement made, ending with `EOF`, as
+  `prep.Process` returns now; and a record of what happened, for the
+  listing (A.10) and for the MACRO file's source comments: the lines in
+  the order read (so `Text.Lines`' role moves to the preprocessor), each
+  marked used, not used (skipped by `%IF` or `%GOTO`), in a preprocessor
+  procedure, or included.
+- **Tokens, not characters.** The value of a `CHARACTER` variable or a
+  procedure's returned text is lexed, by the lexer's own rules, into
+  tokens that take the reference's place; nothing is pasted to the tokens
+  beside it. IBM's preprocessor works on characters, so that `A%;C` can
+  run a value into the text after it (IBM, "Execution of input text");
+  DIGITAL's manual never says so, and Decision 5 chose tokens. A value
+  with a comment in it is read by the source pass's rules first (the
+  comment a blank); a value with an unclosed string or comment, or a `%`,
+  is an error (20.2.3.20: "The value returned ... may not itself contain
+  preprocessor statements"; IBM: "Replacement values must not contain %
+  symbols, unmatched quotation marks, or unmatched comment delimiters").
+
+## A.3 Every statement (Table 20-1)
+
+Each statement, the manual's section, what it does here, and the subtask
+(A.13, question 12) that makes it work. "In a procedure" says whether it
+may stand in a preprocessor procedure's body, where no statement needs its
+`%` (20.2.3, 20.2.3.18).
+
+| Statement | 20.2.3. | What it does | In a procedure | Subtask |
+|---|---|---|---|---|
+| `%target = expr;` | 1 | evaluates, converts to the target's type, assigns | yes | 3 |
+| `%;` | 2 | nothing; the null action of `%THEN` and `%ELSE` | yes | 4 |
+| `%ACTIVATE` / `%ACT` | 3 | makes names eligible for replacement, `RESCAN` (default) or `NORESCAN` | yes | 5 |
+| `%DEACTIVATE` / `%DEACT` | 4 | makes names ineligible | yes | 5 |
+| `%DECLARE` / `%DCL` | 5 | declares `FIXED` (the default), `CHARACTER`, or `BIT` variables, factored lists, and activates them with `RESCAN` | yes (a local) | 3 |
+| `%DICTIONARY` | 6 | the CDD: an error, NOCDD (non-goal) | no | 8 |
+| `%DO;` ... `%END;` | 7, 8 | a group, not a loop: one unit for `%IF`; may hold program text | yes | 4 |
+| `%ERROR`, `%WARN`, `%INFORM`, `%FATAL` | 9, 10, 14, 23 | a message of the user's, `%PLIG-s-USERDIAG, text` | yes | 8 |
+| `%GOTO` | 11 | forward only, to a preprocessor label | yes (inside it) | 4 |
+| `%IF ... %THEN ... [%ELSE ...]` | 12 | one statement or `%DO` group per branch | yes | 4 |
+| `%INCLUDE` | 13 | a file (moved in) or a text library's module | no | 2, 7 |
+| `%[NO]LIST_ALL`, `_DICTIONARY`, `_INCLUDE`, `_MACHINE`, `_SOURCE` | 15, 16 | recorded for the listing | no | 8 |
+| `%PAGE` | 17 | recorded for the listing | no | 8 |
+| `%label: PROCEDURE` ... `%END;` | 18 | a preprocessor procedure: stored, not run | (no nesting) | 6 |
+| `%REPLACE` | 19 | as now (Phase 121) | no | 2 |
+| `%RETURN (expr);` | 20 | a procedure's value | only there | 6 |
+| `%SBTTL expr;`, `%TITLE expr;` | 21, 22 | recorded for the listing, 30 characters | no | 8 |
+
+The manual's syntax for `%SBTTL` and `%TITLE` shows no semicolon; every
+preprocessor statement ends with one (20.2.3: "All statements are preceded
+by a percent sign (%) and are terminated by a semicolon"), so these do too.
+
+**Classifying a statement.** After `%` (or at a statement's start in a
+procedure), by shape first, as Decision 6 does for program text: a name
+then `:` is a label (`%L: stmt`); a name then `=` an assignment (so
+`%DO = 1;` assigns a variable named DO); then the keyword, with the
+abbreviations `ACT`, `DEACT`, `DCL`, and `PROC` (the last not in chapter
+20's syntax, but every other PL/I has it and the language's `PROCEDURE`
+statement does, *unconfirmed*). Anything else is PREPSTMT.
+
+**Labels** (20.2.3): `%label: statement;`, unsubscripted, on any
+preprocessor statement; a label of the program (`L: X = 1;`) is the
+program's. A procedure's label is its name.
+
+**`%INCLUDE`'s place** is anywhere (7.4.3), including the middle of a
+program statement (Figure 7-1), but not in a procedure's body, whose
+statements are all preprocessor statements and which chapter 20 doesn't
+list it among (PREPINPROC). Nesting is at most four deep, a module counting
+as a file (7.4.3); INCLOPEN and INCLDEPTH stay fatal.
+
+## A.4 Preprocessor data, expressions, and scope
+
+**Variables** (20.2.3.5). `%DECLARE name [FIXED | CHARACTER | BIT]`, with
+neither precision nor length (PREPATTR otherwise), `FIXED` if no type is
+given, factored as program declarations are (`%DECLARE (A,B) CHARACTER,
+C BIT;`). Their attributes are fixed:
+
+| Declared | Attributes | Initial value |
+|---|---|---|
+| `FIXED` | `FIXED DECIMAL(10,0)` | 0 |
+| `CHARACTER` | `CHARACTER(255) VARYING` | `''` |
+| `BIT` | `BIT(31)` | `(31)'0'B` |
+
+(Note the manual's own warning: `FIXED` is `DECIMAL` here, `BINARY` in
+program declarations.) A declaration activates the name with `RESCAN`.
+Declaring a name twice in one scope is PREPDUP (*unconfirmed*: the manual
+is silent; IBM forbids repeated attributes, not redeclaration, but a
+second declaration of a global could only reset it, which is what an
+assignment is for).
+
+**Scope** (20.2.3.5, 20.2.3.18): a variable declared outside procedures is
+known in all the text after its declaration; one declared in a procedure
+(and a procedure's parameters) is local to it. 20.2.3.18 says more: "The
+scope of a preprocessor procedure is the procedure itself; that is,
+variables, labels, and any %GOTO statements used inside of the procedure
+must be local." Read as written, a procedure can't read or assign a
+variable declared outside it (IBM's can). Question 4.
+
+**Undeclared names.** A name in a preprocessor expression that is no
+preprocessor variable, parameter, procedure, `%REPLACE` name, or built-in
+is PREPUNDECL (*unconfirmed*; IBM declares it CHARACTER with a message).
+`%ACTIVATE` of an undeclared name is the manual's rule: a warning,
+PREPIMPLICIT, and the name declared `FIXED` (20.2.3.3). An assignment to
+an undeclared name is PREPUNDECL too.
+
+**Constants.** Numbers (a fraction truncated, 20.2.3.1), character
+strings, and bit strings, with replication factors (the manual's own
+`(31)'0'B`). A floating-point constant is converted to `FIXED DECIMAL(10,0)`
+like any operand. A `%REPLACE` name stands for its constant in a
+preprocessor expression too (question 7).
+
+**Expressions** (20.2.3.1: "Any valid PL/I expression"). Every operator of
+Table 12-2 at its precedence: prefix `+`, `-`, `^`; `**`, `*`, `/`, `+`,
+`-`; `||`; the comparisons; `&`; `|`. The arithmetic is "only decimal
+integer arithmetic of precision (10,0)": every operand and result is
+converted to `FIXED DECIMAL(10,0)`, fractions truncated, so `7/2` is 3. A
+result past ten digits is FIXEDOVERFLOW, division by zero ZERODIVIDE, each
+an error message at the statement (*govax*'s identifiers, A.11). `**` with
+a negative exponent is PREPPOWER (*unconfirmed*: IBM forbids `**`
+outright; DIGITAL allows "any valid PL/I expression", and an integer power
+is well defined). Comparisons follow 12.4's rules: two strings compare as
+strings (the shorter padded, with blanks or zeros), a string with a number
+as numbers (a character string converted to arithmetic, A.1.4), and yield
+`BIT(1)`. `&`, `|`, and `^` take bit strings (others converted). `||`
+takes strings (numbers converted to character, A.3.1.1).
+
+**Conversions** are Appendix A's, at the preprocessor's precisions:
+
+- `FIXED` to `CHARACTER` (A.3.1.1): a `FIXED DECIMAL(10,0)` value is a
+  13-character string, right-justified, its sign before its first digit:
+  `5` becomes `'            5'`. A `CHARACTER VARYING` target keeps the
+  leading blanks (A.3: only trailing spaces are dropped), so `'X'||5` is
+  `'X            5'`, as in a program; TRIM removes them.
+- `CHARACTER` to `FIXED` (A.1.4): the string read as a constant, blanks or
+  the empty string 0; anything else CONVERSION, an error (the run-time
+  ERROR condition, 20.2.1's `HOUR = SUBSTR(TIME(),1,2)` depends on this).
+- `FIXED` to `BIT` (A.2.1): the absolute value as a 31-bit binary
+  integer; `BIT` to `FIXED` (A.1.3): the bits as a nonnegative integer.
+- `CHARACTER` to `BIT` (A.2.2): `'0'`s and `'1'`s, anything else
+  CONVERSION; `BIT` to `CHARACTER` (A.3.3): the digits.
+- A string longer than its target is cut: 255 characters, 31 bits. PL/I
+  does that silently; a cut `CHARACTER` value here is likely a returned
+  statement that will no longer parse, so govax warns, PREPTRUNC
+  (*govax*'s; question 8).
+
+**`%IF`'s test** (20.2.3.12) is converted to a bit string: true if any bit
+is 1 (so a nonzero `FIXED` is true, `''` false).
+
+## A.5 `%IF`, `%DO`, `%GOTO`, and labels
+
+**`%IF test %THEN action [%ELSE action]`** (20.2.3.12). An action is one
+unlabeled preprocessor statement, a `%DO` group, a `%GOTO`, or the null
+statement, never `%END`. The examples write an action with and without its
+`%` (`%THEN %FATAL '...';`, `%THEN DO;`, `%THEN ;`, `%THEN %;`), and
+20.2.3 says all text up to the statement's semicolon is preprocessor text,
+so: within the `%IF` statement (its `THEN` and the action's first word)
+the `%` is optional. `%ELSE` comes after that semicolon, among program
+text, so in program text it needs its `%`: a bare `ELSE` there is the
+program's (`%IF A %THEN %DO; IF X THEN Y=1; %END; ELSE ...` keeps its
+`ELSE`). In a procedure's body nothing needs a `%`. A branch not taken is
+skipped whole: its program text is not output, its preprocessor statements
+not run, its `%INCLUDE`s not read, though they are still marked `*` in
+the listing (A.10).
+
+**`%DO;` ... `%END;`** (20.2.3.7): no loop control (PREPDOLOOP for `%DO
+WHILE` or `%DO I = ...`); the group holds program text and preprocessor
+statements. A `%END` with no open `%DO` or procedure is PREPEND; a file or
+the compilation ending inside a group is PREPOPEN at the `%DO`
+(*unconfirmed*: whether a group may span an `%INCLUDE` file's end; govax
+allows it, the text being one stream).
+
+**`%GOTO label;`** (20.2.3.11, from the PDF: "only forward transfers are
+allowed"). The preprocessor skips the text after the statement, running
+nothing, reading no `%INCLUDE`, until it meets the label as a statement
+label. Inside a procedure the label must be in the procedure (and is found
+by the same forward search through its body); outside one, the search
+passes over procedures' bodies (a `%GOTO` "may not transfer control into
+another preprocessor procedure"). A label behind the `%GOTO`, or none
+before the end, is PREPGOTO. The skip leaves `%DO` groups it passes the
+end of (they close); it may not enter one, which would leave a `%END`
+without its `%DO` (PREPGOTO; IBM forbids it too). With forward transfers
+only and `%DO` not iterating, the preprocessor can loop only by recursion
+(A.7).
+
+**Order.** Statements run as the text is read (20.2.1): a variable's value
+at each replaced use is the one it had there.
+
+## A.6 Replacement
+
+**Activation** (20.2.3.3, 20.2.3.4): `%DECLARE` and `%ACTIVATE` make a
+variable or procedure name active, with `RESCAN` (the default) or
+`NORESCAN`; `%DEACTIVATE` stops it. A procedure name may be activated and
+deactivated but not declared. Whether a procedure is active once defined
+is question 5.
+
+**What is replaced.** An active name that is an identifier token of the
+program text, outside strings (comments are gone already), wherever it
+stands: a declaration's name, an assignment's target, a keyword. Names in
+preprocessor statements aren't replaced: there a variable is read as a
+variable, whether or not active (20.2.3.3's example reads deactivated A),
+and `%ACTIVATE`'s names, a `%GOTO`'s label, and `%INCLUDE`'s module are
+names. The preprocessor's built-ins are never replaced in program text:
+`DATE()` in a program is the run-time DATE (20.2.3: built-ins "are
+contained within preprocessor statements").
+
+**What a value becomes.** The variable's or procedure's value, as text,
+lexed into tokens (A.2):
+
+- `CHARACTER`: its characters, as program text. 20.2.1: "during
+  preprocessing, single quotes are stripped off of string constants", so
+  to put a string constant in the program the value must hold its
+  apostrophes (`%T = '''Compiled on ''' || DATE() ...`).
+- `FIXED`: its conversion to `CHARACTER` (A.4), blanks and sign and
+  digits, so `-5` becomes the tokens `-` and `5`. Unlike `%REPLACE`'s
+  signed constant (Phase 121, put in parentheses), nothing is
+  parenthesized: this is text replacement, as in every PL/I preprocessor.
+- `BIT`: question 6.
+
+**Rescanning** (20.2.3.3; IBM, "Execution of input text"): a value
+replaced under `RESCAN` is scanned again, its active names replaced in
+turn, until none is left; under `NORESCAN` it goes into the output as it
+is. The NORESCAN-ness is the replaced name's: a `RESCAN` value holding a
+`NORESCAN` name gets that name's value unscanned. A name whose value holds
+itself would rescan forever (IBM has no guard); govax stops at a depth of
+50 replacements within one use, PREPDEPTH (*govax*'s limit).
+
+**`%REPLACE` beside the rest** (20.2.3.19): "you may not use the same
+identifier as both a %REPLACE identifier and a declared preprocessor
+identifier" (PREPREPLACE, either order). A `%REPLACE` constant is never
+rescanned (it is a constant).
+
+## A.7 Preprocessor procedures
+
+**Definition** (20.2.2, 20.2.3.18): `%label: PROCEDURE [(param, ...)]
+[STATEMENT] RETURNS(CHARACTER | FIXED | BIT);`, then preprocessor
+statements, none needing its `%`, to the matching `[%]END;`. `RETURNS` is
+required (the syntax shows no brackets; PREPRETURNS). Procedures don't
+nest (PREPNEST). Reading a definition stores its tokens and runs nothing;
+the text goes on after its `END`. A procedure must be defined before it is
+referenced (20.2.1: "must be declared and activated before replacement
+occurs"); IBM lets an active name stand before its definition, which a
+token stream read once can't do.
+
+**Parameters** are declared in the body (`DECLARE (STRING, TO)
+CHARACTER;` in the APPEND example; `DECLARE X FIXED;` in the Fibonacci
+one). A parameter the body doesn't declare is question 9.
+
+**Invocation from a preprocessor statement** (20.2.3.18): a function
+reference, its arguments expressions, converted to the parameters' types.
+`F(X-1) + F(X-2)` recurses (the Fibonacci example).
+
+**Invocation from program text** (20.2.2, 20.2.3.18), only while the name
+is active:
+
+- *Positional*: `NAME(arg, ...)`. Each argument is the text up to a comma
+  or right parenthesis outside balanced parentheses (`(Q(E,D), XYZ)` is
+  `'Q(E,D)'` and `'XYZ'`), a character string, converted to the
+  parameter's type. IBM adds what DIGITAL leaves out, taken here: the text
+  is scanned for replacement before it is passed (commas the replacement
+  brings aren't delimiters); a string or comment inside an argument
+  doesn't end it; too many arguments are ignored, too few leave the
+  parameters 0, `''`, or `''B`. The text is the source's characters
+  between the delimiters, a comment one blank and a line end one blank,
+  leading and trailing blanks kept (IBM); text a replacement made is its
+  tokens' texts joined by single blanks.
+- *A name with no list*: invoked with no arguments (IBM; *unconfirmed*).
+- *`STATEMENT`*: `NAME [(positional, ...)] KEY(arg) ... ;` — keyword
+  arguments, in any order, each a parameter's name and its argument in
+  parentheses, the reference ending at the semicolon, which is dropped
+  ("the semicolon that delimits the invocation is not retained"). A
+  keyword argument names no parameter: PREPKEYWORD; a parameter given
+  twice (by position and keyword): PREPKEYWORD too, the first kept (IBM).
+  The manual's warning ("if you have a preprocessor procedure (A) with a
+  label that is the same as the name of a keyword argument in another
+  preprocessor procedure (B) ... the keyword argument is treated as a
+  call to procedure A") means the keywords are scanned for replacement
+  with the rest; IBM says the opposite, and DIGITAL's explicit sentence
+  wins.
+
+**The value** (20.2.3.20): `[%]RETURN (expr);`, converted to the
+`RETURNS` type (`CHARACTER(255)`, `FIXED(10)`, `BIT(31)`), replaces the
+reference (in program text, as A.6 says, rescanned if the name is active
+with `RESCAN`). Several `RETURN`s may stand in a procedure; reaching its
+`END` without one is PREPNORETURN, and the value `''`, 0, or `''B`.
+
+**Recursion** is allowed (20.2.2). govax limits the depth to 200 calls
+and the statements one compilation's preprocessor runs to 1,000,000,
+PREPDEPTH and PREPSTEPS (*govax*'s), so a runaway recursion is a message,
+not a hung compiler.
+
+**Inside the body**: assignment, `DECLARE` (locals), `IF`, `DO` groups,
+`GOTO` (forward, within it), `RETURN`, the null statement, `ACTIVATE` and
+`DEACTIVATE`, and the diagnostics statements (A.3's table). No program
+text: every statement in it is a preprocessor statement.
+
+## A.8 `%INCLUDE` of text library modules
+
+`%INCLUDE name;` (7.4.3, 20.2.3.13; 3.3; UG 2.4) reads a module, 1 to 31
+characters, from the first of these that has it:
+
+1. the libraries `/LIBRARY` names in the compilation's `+` list, in their
+   order, wherever they stand in the list (3.3.1: "The order of appearance
+   of the library file specification within a concatenated list of files is
+   irrelevant"); default type `.TLB`;
+2. `PLI$LIBRARY`'s libraries (3.3.2), from the first table that defines it
+   (the manual says process, group, system; govax searches FORTRAN's four,
+   with the job table, as `LNM$FILE_DEV` does), each equivalence of a
+   search list in turn;
+3. `SYS$LIBRARY:PLISYSDEF.TLB`, if there is one (3.3.2);
+4. govax's own modules, Phase 130's (`internal/pli/sysdef`), none yet.
+
+A module found nowhere is fatal (UG 2.4.1: "If PL/I cannot locate a
+specified file or module, it issues a fatal error message"): INCLMODULE.
+`fortranIncludes`' code does all four for FORTRAN with `FORT$LIBRARY` and
+`FORSYSDEF.TLB`; subtask 7 makes its default search a table of two rows
+(the logical name and default library each language uses) and gives the
+PLI command the same `OpenModule`. The `%INCLUDE` statement itself takes
+only a string or a name: no expression (7.4.3), so nothing is evaluated.
+
+## A.9 Diagnostics and the built-ins
+
+**`%INFORM`, `%WARN`, `%ERROR`, `%FATAL`** (20.2.3.9, 10, 14, 23; 3.5):
+the expression's value, converted to `CHARACTER`, cut to 64 characters,
+is a message at the statement: `%PLIG-I-USERDIAG, text`, `-W-`, `-E-`,
+`-F-`. VAX-11 PL/I's facility name was PLIG (3.5's example prints
+`%PLIG-F-USERDIAG`), so these read exactly as on VMS. An error stops the
+MACRO file being written (the manual: "inhibit production of an object
+file"), as any error does; a fatal one ends the compilation there, after
+the message (20.2.3.10). 20.2.3.9 says `%ERROR` increments "the
+informational diagnostic count", plainly copied from `%INFORM`'s section;
+it counts as an error.
+
+**Table 20-2's built-ins**, each by Chapter 19's rules at the
+preprocessor's types (20.2.4: "they have the same effect as run-time PL/I
+built-in functions with the same name"):
+
+| Category | Functions | Notes |
+|---|---|---|
+| Arithmetic | `ABS(x)`, `MAX(x1,x2)`, `MIN(x1,x2)`, `MOD(x,y)`, `SIGN(x)` | `FIXED(10)`; MAX and MIN take two arguments, as the table gives them |
+| String | `COPY(s,c)`, `INDEX(s,c)`, `LENGTH(s)`, `SEARCH(s,c)`, `SUBSTR(s,i[,j])`, `TRANSLATE(s,c[,d])`, `TRIM(s[,e,f])`, `VERIFY(s,c)` | on `CHARACTER` or `BIT`; SUBSTR out of range is PREPSUBSTR |
+| Conversion | `BYTE(x)`, `RANK(c)` | ASCII |
+| Time | `DATE()`, `TIME()` | of the compilation: `YYMMDD` and `HHMMSSXX` (hundredths), from `Options.Compiled`, so tests fix them |
+| Miscellaneous | `ERROR()`, `WARN()`, `INFORM()` | counts so far (question 10) |
+| | `LINE()` | the line number holding the end (`;`) of the statement that calls it, in that statement's file; in a procedure, the procedure's statement's line (*unconfirmed*) |
+| | `VARIANT()` | `/VARIANT`'s value, `''` without it (A.10) |
+
+A preprocessor variable or parameter of a built-in's name hides it in its
+scope (*unconfirmed*; the table's names aren't reserved, as no PL/I name
+is). A built-in with the wrong number of arguments is PREPARGS.
+
+## A.10 The listing, `/SHOW`, and `/VARIANT`
+
+The listing is Phase 132's; this phase records what it needs, kept with
+the compilation's result:
+
+- **Each line's marks** (Table 3-2, read from the PDF): `|` a comment
+  only (the source pass knows), `*` text "not used at compile time"
+  (skipped by `%IF`, `%GOTO`, or a procedure's definition — *unconfirmed*:
+  whether a definition's lines are `*` as well as `P`), `P` a line in a
+  preprocessor procedure, `I` a line included by `%INCLUDE`, `D` CDD text
+  (never, with no CDD). `|`, `*`, and `P` show with `/LIST`; `I` needs
+  `/SHOW=INCLUDE`.
+- **Replacement steps**: for `/SHOW=TRACE` (`T`: "each step of
+  preprocessor replacement and rescanning") and `/SHOW=EXPANSION` (`E`:
+  "the final replacement values"), each replaced use with its chain of
+  values (A.2's origins hold it).
+- **The listing controls**, each at its line: `%[NO]LIST_x` (effective
+  "starting with the listing line following" them, and "only ... when you
+  give the appropriate value to the /SHOW qualifier"), `%PAGE`, `%TITLE`
+  and `%SBTTL` (their text, 30 characters). "%LIST statements may not be
+  nested" is taken as: they set switches, with no stack.
+
+`/SHOW` itself stays Phase 132's (Decision 17), with `/LIST`.
+
+**`/VARIANT[=string]`** (3.2, 20.2.4.4) is this phase's: `/VARIANT=SPECIAL`
+or `/VARIANT="special"`, its value what `VARIANT()` returns; without the
+qualifier or without a value, `''`. DCL uppercases an unquoted value and
+keeps a quoted one's case, as VMS's does. The grammar gets the qualifier
+(`$string`, default empty), `HELP PLI` a qualifier line (the Phase 90 tests
+require one), and `pli.Options` a `Variant` field.
+
+## A.11 New messages
+
+All `%PLIG-`, the user's diagnostics VAX-11 PL/I's own (USERDIAG), the
+rest govax's identifiers and texts, each with the statement's position
+(the line quoted, the caret at the `%` or the token concerned):
+
+| Identifier | Severity | For |
+|---|---|---|
+| USERDIAG | I, W, E, F | `%INFORM`, `%WARN`, `%ERROR`, `%FATAL` |
+| PREPSTMT | E | a `%` followed by no statement |
+| PREPATTR | E | `%DECLARE` with an attribute other than the three, or a precision or length |
+| PREPDUP | E | a second declaration in one scope |
+| PREPUNDECL | E | an undeclared name in a preprocessor statement |
+| PREPIMPLICIT | W | `%ACTIVATE` of an undeclared name, declared `FIXED` |
+| PREPREPLACE | E | one name both `%REPLACE`d and declared |
+| PREPEND, PREPOPEN | E | a `%END` without its group; a group or procedure never ended |
+| PREPDOLOOP | E | `%DO` with loop control |
+| PREPGOTO | E | a label behind, missing, or inside a group |
+| PREPINPROC | E | a statement a procedure's body can't hold (`%INCLUDE`, `%PROCEDURE`, a listing control) |
+| PREPNEST, PREPRETURNS, PREPNORETURN | E | procedures nested; no `RETURNS`; `END` reached without `RETURN` |
+| PREPKEYWORD | E | a keyword argument naming no parameter, or a parameter given twice |
+| PREPARGS | E | a built-in with the wrong arguments |
+| PREPVALUE | E | a value with `%`, or an unclosed string or comment |
+| PREPDEPTH, PREPSTEPS | E | rescanning or recursion too deep; too many statements run |
+| PREPTRUNC | W | a value cut to 255 characters or 31 bits |
+| FIXEDOVERFLOW, ZERODIVIDE, CONVERSION, PREPPOWER, PREPSUBSTR | E | the run-time conditions' cases, at compile time |
+| INCLMODULE | F | a module in no library |
+| NOCDD | E | `%DICTIONARY` |
+
+Each `NOTIMPL` the source pass and `prep` give today for `%` statements
+goes as its statement arrives.
+
+## A.12 Where the manual's examples disagree with its rules
+
+The prose is the rule; the examples are shown in PLI.md only where they
+work. Three are wrong as printed:
+
+- **20.2.3.4's `%DEACTIVATE` example** sets preprocessor `A = 1` and `B =
+  (A + A)`, deactivates A, then has the program assign `B = 900`, and says
+  C is "1100 + (A + A)" and B "2200". By the prose B is a `FIXED` variable
+  holding 2, still active, so `B = 900;` becomes `2 = 900;`, which doesn't
+  parse; and a `FIXED` variable can't hold the text `(A + A)`. 20.2.3.3's
+  example of the same code says C is `1+2`, by the prose.
+- **20.2.4.1 and 20.2.4.2** say `ERROR()` and `INFORM()` count "warning
+  messages", copied from 20.2.4.5; Table 20-2 says each counts its own
+  severity, which govax follows.
+- **20.2.3.11's example** has `%ELSE; %GOTO INSERT_TEXT;`, a null `%ELSE`
+  followed by a `%GOTO` that always runs, though its text says the
+  `%GOTO` is the `%ELSE`'s. govax reads it as written (it parses either
+  way); the corpus won't copy it.
+
+## A.13 Questions for the review
+
+1. **`%INCLUDE` moves into the preprocessor** (A.2): the source pass reads
+   one file at a time and the preprocessor reads each `%INCLUDE`d file or
+   module only where control reaches it, so a `%INCLUDE` in a branch not
+   taken is never read?
+2. **Tokens, not characters** (A.2): values and returned text are lexed
+   into tokens and never pasted to the text beside them (IBM's `A%;C` has
+   no counterpart), a value with `%` or an unclosed string an error?
+3. **`%ELSE` keeps its `%`** in program text (A.5), while `THEN` and the
+   action's first word may drop theirs inside the `%IF` statement, and
+   nothing needs one inside a procedure?
+4. **Globals in procedures** (A.4): read 20.2.3.18 literally, so a
+   procedure may use only its own parameters and locals (and call other
+   procedures and the built-ins), a global variable inside one being
+   PREPUNDECL? Or IBM's rule, globals visible where no local hides them?
+   The survey recommends DIGITAL's sentence, which is plain; IBM's is the
+   more useful, and nothing a VAX-11 PL/I program did would break under it.
+5. **Procedures active once defined**, with `RESCAN`? The manual never
+   shows an `%ACTIVATE` of one, and its APPEND example is invoked from
+   program text right after its definition, which works only if so; IBM
+   requires an activation. The survey recommends active on definition.
+6. **An active `BIT` variable in program text** becomes what? (a) a
+   bit-string constant, `'0...0101'B` (the survey's recommendation: the
+   program sees the value it has, as a `FIXED` gives a number); or (b) its
+   conversion to `CHARACTER`, 31 digits, lexed as one decimal number (the
+   strict reading of "replaced by its value" through A.3.3, and IBM has no
+   `BIT` variables to compare).
+7. **`%REPLACE` names in preprocessor expressions** stand for their
+   constants (`%REPLACE MAX BY 10; %IF MAX > 5 ...`)? The manual says
+   `%REPLACE` replaces "all occurrences" from its statement on.
+8. **PREPTRUNC**: warn when a value is cut to 255 characters or 31 bits,
+   where PL/I itself would say nothing?
+9. **A parameter the body doesn't declare** is `CHARACTER` (what text
+   passes; the survey's recommendation), or `FIXED` as an undeclared
+   `%DECLARE` default would make it, or an error?
+10. **`ERROR()`, `WARN()`, `INFORM()`** count only the user's own messages
+    (`%ERROR` and the rest), as Table 20-2 says ("Count of user-generated
+    diagnostic ... messages"), or every message of that severity so far?
+    The survey recommends the user's only: at the preprocessor's time the
+    compiler proper hasn't run, so "every message" would mean only the
+    source pass's, the lexer's, and the preprocessor's, which differs from
+    VAX-11 PL/I in a way no one could predict.
+11. **govax's limits** (A.6, A.7): 50 replacements within one use, 200
+    nested procedure calls, 1,000,000 statements per compilation?
+12. **The subtasks**, revised by this survey: 2 the framework (a `Text`
+    and tokens per file, the origin chain, `%INCLUDE` of files and
+    `%REPLACE` moved into `prep` with nothing else changed, the line
+    record); 3 variables, `%DECLARE`, expressions, conversions, and
+    assignment (A.4), with the built-ins that need no listing or command
+    (A.9's first four rows) so tests can compute; 4 `%IF`, `%DO`, `%GOTO`,
+    labels, the null statement (A.5); 5 replacement, `%ACTIVATE`,
+    `%DEACTIVATE`, rescanning, `%REPLACE` beside them (A.6); 6 procedures,
+    both invocations, `STATEMENT`, `%RETURN`, recursion (A.7); 7 text
+    library modules (A.8); 8 the diagnostics statements and their counts,
+    `LINE()`, `VARIANT()` and `/VARIANT`, the listing record (A.10),
+    `%DICTIONARY`; 9 end to end (the corpus's conditional compilation, a
+    program built in variants, the manual's working examples); 10 the
+    close-out (PLI-INTERNALS.md's section 6, PLI.md's chapter 4, HELP PLI).
+    Agreed?
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
+- **2026-11-30:** Subtask 1, the survey, written as Part A for the
+  author's review. Read the 1983 manual's chapter 20 whole (20.2.3.11's
+  `%GOTO` rule, "only forward transfers are allowed", and Table 3-2's
+  first mark, `|`, from the PDF, the OCR being mangled there), 3.2's
+  `/SHOW` and `/VARIANT`, 3.3 and 3.5, Appendix A's conversions, the UG's
+  2.4 on text libraries, and IBM's chapter 20 for what DIGITAL leaves out
+  (arguments from program text, rescanning). VAX-11 PL/I's own facility
+  was PLIG (3.5 prints `%PLIG-F-USERDIAG`), so the user's diagnostics
+  match VMS's exactly. Three of the manual's examples contradict its rules
+  (A.12). The skeletal doc's open questions are answered (A.2, A.6);
+  twelve questions for the review are A.13.
