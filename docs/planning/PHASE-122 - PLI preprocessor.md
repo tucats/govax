@@ -9,7 +9,8 @@ and the null statement, done 2026-11-30. Subtask 5, replacement, done
 2026-11-30. Subtask 6, preprocessor procedures, done 2026-11-30.
 Subtask 7, text library modules, done 2026-11-30. Subtask 8, the
 diagnostics statements, `LINE()`, `VARIANT()` and `/VARIANT`, the
-listing record, and `%DICTIONARY`, done 2026-11-30. Needs
+listing record, and `%DICTIONARY`, done 2026-11-30. Subtask 9, end to
+end, done 2026-11-30. Needs
 Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
@@ -119,7 +120,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
 8. **The diagnostics statements and their counts, `LINE()`,
    `VARIANT()` and `/VARIANT`, the listing record, `%DICTIONARY`**
    (done 2026-11-30) (A.9, A.10).
-9. **End to end**: conditional compilation in the corpus, a program
+9. **End to end** (done 2026-11-30): conditional compilation in the corpus, a program
    built in variants, the manual's working examples.
 10. **Close-out**: PLI-INTERNALS.md's section 6, PLI.md's chapter 4,
     HELP PLI.
@@ -1039,3 +1040,38 @@ questions:
   `TestPLICommand`. PLI.md's chapter 3 (`/VARIANT`) and chapter 4 (the
   user's messages, the built-ins, the listing controls, `%DICTIONARY`)
   describe them.
+- **2026-11-30:** Subtask 9, end to end. Three programs join
+  `testdata/pli`: `ppfib.pli`, 20.2.3.18's working example as the manual
+  prints it (OCR corrected), printing 89, 144, 233, and `Fibonacci Test` as
+  the manual says; `activate.pli`, 20.2.3.3's `%ACTIVATE` example (C is
+  `1+2`, then `1+B`), 20.2.3.4's `%DEACTIVATE` example corrected as A.12
+  says (B deactivated before the program assigns to it), and 20.2.3.18's
+  A1 invoked bare from program text (12); and `prepgen.pli` (with
+  `prepdefs.inc`), conditional compilation and generated code: declarations
+  chosen by a `%REPLACE` name used in `%IF`, an include file guarded so a
+  second `%INCLUDE` of it reads nothing, a table's eight assignments made
+  by a recursive STATEMENT procedure, a STATEMENT procedure invoked with
+  keyword arguments in either order and with positional ones, program text
+  from COPY, SUBSTR, TRANSLATE, TRIM, and LENGTH, a `BIT` variable tested,
+  and text passed over by `%IF` and by a forward `%GOTO` to a labeled null
+  statement. Writing it showed three rules a program must mind, each as
+  the manual has it and none a govax bug: a guard tested as `^FLAG` is
+  always true once `'1'B` is assigned (a `BIT` variable is `BIT(31)`, so
+  the `^` has thirty 1 bits; the guard is `FLAG = '0'B`); `%GOTO` goes only
+  forward, so a preprocessor loop is recursion; and an argument from
+  program text is text converted to the parameter's type, so
+  `TABLESIZE-1` there is CONVERSION while `TABLESIZE` (a `%REPLACE` name
+  replaced first) is 8. `testdata/pli/variants` is programs built in
+  variants (`TestPLIVariants`, `internal/console/pliprograms_test.go`): each
+  line of `builds.txt` a build (program, expected file, PLI's qualifiers),
+  its file what PLI says followed by what RUN prints, MACRO and LINK
+  silent; `copyPLIIncludes` now takes its directory. `greeting.pli` is
+  20.2.1's compilation control and 20.2.4.4's `SPECIAL.SRC`, the prime-time
+  `%FATAL` and DATE() left out so every build prints the same, and the
+  run-time `||` (not yet compiled) built by the preprocessor instead; six
+  builds: no `/VARIANT`, an empty one, NORMAL, `special` unquoted (SPECIAL,
+  its `%INFORM` and the included file), `"NONE"` (the null `%THEN`, no
+  messages), and `"Test"` quoted (as typed: the `%WARN`, its summary, and
+  the unknown variant's greeting). The manual's APPEND example (20.2.2)
+  stays in `prep`'s golden `procedures.pli`: its text needs VARYING,
+  LENGTH, SIZE, `||`, and SIGNAL, which the compiler doesn't have yet.

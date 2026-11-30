@@ -44,6 +44,9 @@ Every program stays as later phases add theirs.
 | `statics.pli` | STATIC storage of every class: a READONLY table, STATIC arrays and a structure whose INITIAL values are in the image (`*` leaving an element zero), a variable declared outside the procedure and changed, an AUTOMATIC INITIAL list whose iteration factor is that variable, EXTERNAL, GLOBALDEF, and GLOBALDEF VALUE variables, VMS's `SS$_NORMAL` as a GLOBALREF VALUE, and a STATIC variable initialized to a VALUE symbol (Phase 121) |
 | `stock.pli` | A stock report: a STATIC table of parts outside the procedure, an array of structures three levels deep with INITIAL values in the image, values worked out and the table sorted by exchanging whole structures through one declared identical (LIKE would copy the members' INITIAL lists too), a factored declaration nested in another, members qualified where an inner name hides them, a substructure given a scalar (Phase 121) |
 | `calendar.pli` | Calendar arithmetic on initialized tables: READONLY day names with a lower bound of 0, a STATIC table of months as structures, Gauss's rule for the weekday a year begins on, leap years, each month's first weekday and a tally of them, a day of the year; `%REPLACE` for the year (Phase 121) |
+| `ppfib.pli` | The manual's working example of a preprocessor procedure (20.2.3.18), as printed: a recursive procedure computing Fibonacci numbers while the program compiles, a preprocessor Y standing for each in a PUT statement, the program's own Y seen once it is deactivated (Phase 122) |
+| `activate.pli` | 20.2.3.3's `%ACTIVATE` example as a program, 20.2.3.4's `%DEACTIVATE` example corrected (it is wrong as printed: the phase doc's A.12), and 20.2.3.18's procedure A1 invoked with no arguments from program text (Phase 122) |
+| `prepgen.pli` | Conditional compilation and generated code: declarations chosen by a `%REPLACE` name, an include file (`prepdefs.inc`) guarded so it is read once (by `= '0'B`: the `^` of a `BIT(31)` holding `'1'B` is true), a table's assignments made by a recursive STATEMENT procedure, a STATEMENT procedure with keyword arguments in either order and with positional ones, program text from COPY, SUBSTR, TRANSLATE, and LENGTH, a BIT variable tested, and text passed over by `%IF` and by a forward `%GOTO` to a labeled null statement (Phase 122) |
 | `overflow.pli` | FIXEDOVERFLOW before Phase 127's conditions: a store too big for a word traps, VMS's catch-all reports it, and the line already begun is written after it by the exit handler (Phase 120) |
 
 ## Programs of several compilations
@@ -60,3 +63,18 @@ nothing.
 | Program | What it exercises |
 | ------- | ----------------- |
 | `shared` | EXTERNAL and GLOBALDEF variables shared between three compilations, two of them data alone: an EXTERNAL structure whose INITIAL values one module gives, an EXTERNAL variable another gives and one no other module declares, a GLOBALDEF VALUE symbol, a GLOBALDEF variable, and a READONLY GLOBALDEF one (Phase 121) |
+
+## Programs built in variants
+
+`variants/` holds programs compiled more than once with different PLI
+qualifiers (Phase 122, subtask 9), `/VARIANT`'s above all. Each line of
+`variants/builds.txt` is one build: the program, the file of what it should
+print, and PLI's qualifiers (the rest of the line). `TestPLIVariants` builds
+and runs each, and holds what PLI says (a variant reported by `%INFORM` or
+`%WARN`, with its summary) followed by what RUN prints to that file; MACRO
+and LINK must say nothing. Any other file there but `.txt` and `.out` files
+(`special.src`) is copied to the volume for `%INCLUDE`.
+
+| Program | What it exercises |
+| ------- | ----------------- |
+| `greeting` | 20.2.1's example of compilation control and 20.2.4.4's: VARIANT() with no `/VARIANT`, with an empty one, unquoted (in capitals) and quoted (as typed); a greeting built by the preprocessor with its quotes; a known variant reported by `%INFORM`, an unknown one by `%WARN`; NONE taking the null statement; `SPECIAL.SRC` included only for SPECIAL (Phase 122) |

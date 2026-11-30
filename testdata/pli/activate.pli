@@ -1,0 +1,40 @@
+/* 20.2.3.3's %ACTIVATE example and 20.2.3.18's procedure A1, as a
+   program: preprocessor variables sharing names with the program's own
+   stand for their values while active, and the program's own are seen
+   once they are deactivated. 20.2.3.4's %DEACTIVATE example is wrong as
+   printed (the phase doc's A.12); its corrected form is the second half,
+   B deactivated before the program assigns to it. */
+ACTIVATE: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B, C) FIXED;
+    %DECLARE (A, B) FIXED;
+    %ACTIVATE (A, B);
+    %A = 1;
+    %B = (A + A);
+    C = A + B;
+    PUT SKIP LIST(C);
+    %DEACTIVATE B;
+    B = 900;
+    C = A + B;
+    PUT SKIP LIST(C);
+
+    /* A deactivated, B active: B's value is 2, A + A the program's. */
+    %DEACTIVATE A;
+    %ACTIVATE B;
+    A = 1100;
+    C = A + B;
+    PUT SKIP LIST(C);
+    %DEACTIVATE (A, B);
+    C = A + B;
+    PUT SKIP LIST(C);
+
+    /* A procedure with no parameters, whose statements need no %. */
+    %A1: PROCEDURE RETURNS(FIXED);
+        DECLARE (A, B, C) FIXED;
+        A = 2;
+        B = 10;
+        C = A + B;
+        RETURN(C);
+    END;
+    C = A1;
+    PUT SKIP LIST(C);
+END ACTIVATE;

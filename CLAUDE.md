@@ -1905,6 +1905,9 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   on for `pliPagingPrograms`; code addresses masked. `modules/` is programs
   of several compilations sharing EXTERNAL and GLOBALDEF variables, each
   linked once per line of its `links.txt` (`TestPLIModules`, Phase 121).
+  `variants/` is programs built with several PLI qualifiers, a build per
+  line of its `builds.txt`, PLI's messages and the run held to that line's
+  file (`TestPLIVariants`, Phase 122).
 - `testdata/dif116/` — Phase 116's probe of DIFFERENCES (README.md): `gen.go` writes
   `cases.txt` (every input file's records and all 859 cases, in sections LAYOUT to
   GENERATED; the one record the tests read), `dif116.com` and round 2's `dif116b.com`,

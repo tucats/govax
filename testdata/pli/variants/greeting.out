@@ -1,0 +1,7 @@
+%PLIG-I-USERDIAG, NORMAL
+  at line 17 of DUA1:[000000]GREETING.PLI;1
+          %INFORM 'NORMAL';
+          ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 0 warning(s), 1 informational message(s)
+Compiled for ""                         
+  $STATUS == "%X00000001"

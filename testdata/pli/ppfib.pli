@@ -1,0 +1,23 @@
+/* 20.2.3.18's working example, as the manual prints it: a recursive
+   preprocessor procedure computes Fibonacci numbers while the program is
+   compiled, a preprocessor variable that shares a name with the program's
+   own carries each into a PUT statement, and once it is deactivated the
+   program's own Y is seen again. */
+PPFIB: PROCEDURE OPTIONS(MAIN);
+    DECLARE Y CHAR(14) INITIAL('Fibonacci Test');
+    %DECLARE Y FIXED;
+    %F: PROCEDURE(X) RETURNS(FIXED);
+        DECLARE X FIXED;
+        IF (X <= 1)
+            THEN RETURN(1);
+            ELSE RETURN(F(X-1)+F(X-2));
+    END;            /* End Preprocessor Procedure */
+    %Y = F(10);
+    PUT SKIP LIST(Y);
+    %Y = F(11);
+    PUT SKIP LIST(Y);
+    %Y = F(12);
+    PUT SKIP LIST(Y);
+    %DEACTIVATE Y;
+    PUT SKIP LIST(Y);
+END;                /* End run-time Procedure */

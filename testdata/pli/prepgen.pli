@@ -1,0 +1,84 @@
+/* Conditional compilation and generated code: a table of powers of two
+   written out by a recursive preprocessor procedure, a choice of
+   declarations by a %REPLACE name, an include file read only once however
+   often it is named, a STATEMENT procedure used as a statement, the string
+   built-ins making program text, a BIT variable tested, and text the
+   preprocessor passes over by %IF and by %GOTO. */
+PREPGEN: PROCEDURE OPTIONS(MAIN);
+    %REPLACE TABLESIZE BY 8;
+    %REPLACE WIDE BY 1;
+
+    /* The width of the table's elements, chosen by WIDE. */
+    %IF WIDE = 1 %THEN %DO;
+    DECLARE POWERS(0:TABLESIZE-1) FIXED BINARY(31);
+    %END;
+    %ELSE %DO;
+    DECLARE POWERS(0:TABLESIZE-1) FIXED BINARY(15);
+    %END;
+    DECLARE (I, SUM) FIXED BINARY(31);
+
+    /* PREPDEFS.INC is guarded by PREPDEFS_READ, so naming it twice
+       reads it once. */
+    %DECLARE PREPDEFS_READ BIT;
+    %DEACTIVATE PREPDEFS_READ;
+    %INCLUDE 'PREPDEFS.INC';
+    %INCLUDE 'PREPDEFS.INC';
+
+    /* One assignment per element, made by a recursive procedure: %DO
+       is noniterative and %GOTO goes only forward, so a preprocessor
+       loop is recursion. Each call's text is its own assignment and the
+       rest's; TRIM drops the blanks a FIXED value has as CHARACTER. An
+       argument from program text is text, converted to the parameter's
+       type, so TABLESIZE (8) may be one but TABLESIZE-1 may not. */
+    %ASSIGNMENTS: PROCEDURE(N, P, COUNT) STATEMENT RETURNS(CHARACTER);
+        DECLARE (N, P, COUNT) FIXED;
+        IF N >= COUNT THEN RETURN('');
+        RETURN('POWERS(' || TRIM(N) || ') = ' || TRIM(P) || ';'
+            || ASSIGNMENTS(N + 1, P + P, COUNT));
+    END;
+    ASSIGNMENTS(0, 1, TABLESIZE);
+
+    SUM = 0;
+    DO I = 0 TO TABLESIZE - 1;
+        SUM = SUM + POWERS(I);
+    END;
+    PUT LIST(TITLE, SUM);
+
+    /* A procedure used as a statement: keyword arguments in any order. */
+    %SHOW: PROCEDURE(WHAT, VALUE) STATEMENT RETURNS(CHARACTER);
+        RETURN('PUT SKIP LIST(''' || WHAT || ''', ' || VALUE || ');');
+    END;
+    SHOW WHAT(Last element) VALUE(POWERS(TABLESIZE-1));
+    SHOW VALUE(POWERS(3) + POWERS(4)) WHAT(Third plus fourth);
+    SHOW (Count, TABLESIZE);
+
+    /* Program text from the string built-ins. */
+    %DECLARE (WORD, STARS) CHARACTER;
+    %DEACTIVATE (WORD, STARS);
+    %WORD = 'preprocessor';
+    %STARS = '''' || COPY('*', 3) || TRANSLATE(SUBSTR(WORD, 1, 3), 'PRE', 'pre')
+        || COPY('*', 3) || '''';
+    %ACTIVATE STARS;
+    PUT SKIP LIST(STARS, LENGTH_OF_WORD);
+    %DEACTIVATE STARS;
+
+    /* A BIT variable's value is left-justified, as PL/I's assignment
+       of a shorter bit string to a longer one pads it on the right. */
+    %DECLARE FLAGS BIT;
+    %DEACTIVATE FLAGS;
+    %FLAGS = '101'B;
+    %IF SUBSTR(FLAGS, 1, 3) = '101'B & SUBSTR(FLAGS, 4) = '0'B %THEN %DO;
+    PUT SKIP LIST('FLAGS ends in 101');
+    %END;
+
+    /* Never compiled: the preprocessor passes over both, so the program
+       text in them need not even make sense. A %GOTO goes only forward,
+       here to a labeled null statement (20.2.3.11's use, skipping text). */
+    %IF WIDE ^= 1 %THEN %DO;
+    THIS IS NOT PL/I AT ALL;
+    %END;
+    %IF ERROR() = 0 %THEN %GOTO PAST;
+    NOR IS THIS;
+    %PAST: ;
+    PUT SKIP LIST('Done');
+END PREPGEN;

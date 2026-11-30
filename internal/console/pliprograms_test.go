@@ -2,6 +2,7 @@ package console
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // The PL/I end-to-end harness (docs/planning/PHASE-120 - PLI first
@@ -76,7 +78,7 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 
 	d, c, buf := shareFindConsole(t, paging)
 
-	copyPLIIncludes(t, c)
+	copyPLIIncludes(t, c, pliPrograms)
 
 	for _, source := range sources {
 		name := strings.TrimSuffix(filepath.Base(source), ".pli")
@@ -123,20 +125,21 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 	}
 }
 
-// copyPLIIncludes copies every file of testdata/pli that isn't a program or
-// an expected output to the volume's [000000], where a program's %INCLUDE
-// finds it beside the program.
-func copyPLIIncludes(t *testing.T, c *Console) {
+// copyPLIIncludes copies every file of dir (testdata/pli or one of its
+// directories) that isn't a program, an expected output, or the harness's
+// own to the volume's [000000], where a program's %INCLUDE finds it beside
+// the program.
+func copyPLIIncludes(t *testing.T, c *Console, dir string) {
 	t.Helper()
 
-	files, err := os.ReadDir(pliPrograms)
+	files, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, file := range files {
 		switch filepath.Ext(file.Name()) {
-		case ".pli", ".out", ".in", ".md", "":
+		case ".pli", ".out", ".in", ".md", ".txt", "":
 			continue
 		}
 
@@ -144,7 +147,7 @@ func copyPLIIncludes(t *testing.T, c *Console) {
 			continue
 		}
 
-		text, err := os.ReadFile(filepath.Join(pliPrograms, file.Name()))
+		text, err := os.ReadFile(filepath.Join(dir, file.Name()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -253,5 +256,93 @@ func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, pr
 		if got := shareRun(t, d, buf, image); got != string(want) {
 			t.Errorf("after LINK %s, RUN %s printed:\n%s\nwant:\n%s", order, image, got, want)
 		}
+	}
+}
+
+// TestPLIVariants runs testdata/pli/variants: programs built in variants,
+// each line of builds.txt one build (a program, the file of what it should
+// print, and PLI's qualifiers, /VARIANT's among them). A build's expected
+// file is what PLI says (a variant may be reported by %INFORM or %WARN)
+// followed by what RUN prints; MACRO and LINK must say nothing. Each
+// build is a subtest named by its line number in builds.txt.
+func TestPLIVariants(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	dir := filepath.Join(pliPrograms, "variants")
+
+	builds, err := os.ReadFile(filepath.Join(dir, "builds.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	d, c, buf := shareFindConsole(t, false)
+
+	copyPLIIncludes(t, c, dir)
+
+	for number, line := range strings.Split(string(builds), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+			continue
+		}
+
+		if len(fields) < 2 {
+			t.Fatalf("builds.txt line %d: want a program and an output file: %q", number+1, line)
+		}
+
+		program, expected := fields[0], fields[1]
+		qualifiers := strings.Join(fields[2:], " ")
+
+		t.Run(fmt.Sprintf("%s-%d", program, number+1), func(t *testing.T) {
+			runPLIVariant(t, d, c, buf, dir, program, expected, qualifiers)
+		})
+	}
+}
+
+// runPLIVariant builds one of TestPLIVariants's programs with PLI's
+// qualifiers and holds what PLI and RUN print to the expected file.
+func runPLIVariant(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, dir, program, expected, qualifiers string) {
+	t.Helper()
+
+	text, err := os.ReadFile(filepath.Join(dir, program+".pli"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want, err := os.ReadFile(filepath.Join(dir, expected))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	upper := strings.ToUpper(program)
+	deleteFilesAfter(t, d, upper)
+
+	if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA1:[000000]" + upper + ".PLI"},
+		rms.TextRecords, splitSource(string(text))); err != nil {
+		t.Fatal(err)
+	}
+
+	// A build whose PLI warns ends with a status, shown as cmd/govax
+	// shows it.
+	buf.Reset()
+
+	if err := d.Dispatch("PLI" + qualifiers + " " + upper); err != nil && !vmserrors.MessageInhibited(err) {
+		fmt.Fprintf(buf, "%%%s\n", err)
+	}
+
+	compiled := buf.String()
+
+	for _, command := range []string{"MACRO ", "LINK "} {
+		buf.Reset()
+		shareFindRun(t, d, command+upper)
+
+		if out := buf.String(); out != "" {
+			t.Fatalf("PLI%s, then %s%s said:\n%s", qualifiers, command, upper, out)
+		}
+	}
+
+	if got := compiled + shareRun(t, d, buf, upper); got != string(want) {
+		t.Errorf("PLI%s %s, then RUN, printed:\n%s\nwant:\n%s", qualifiers, upper, got, want)
 	}
 }

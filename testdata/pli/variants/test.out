@@ -1,0 +1,7 @@
+%PLIG-W-USERDIAG, unknown variant Test
+  at line 28 of DUA1:[000000]GREETING.PLI;1
+          %WARN 'unknown variant ' || VARIANT();
+          ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 1 warning(s), 0 informational message(s)
+"Test" is an unknown variant            
+  $STATUS == "%X00000001"

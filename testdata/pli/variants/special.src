@@ -1,0 +1,2 @@
+/* GREETING's special code, included only when VARIANT() is SPECIAL. */
+    PUT SKIP LIST('Special code included');

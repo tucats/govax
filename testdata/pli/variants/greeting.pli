@@ -1,0 +1,37 @@
+/* 20.2.1's example of compilation control, built in variants: VARIANT()
+   is the PLI command's /VARIANT, the program's greeting is made by the
+   preprocessor, a known variant is reported by %INFORM and an unknown one
+   by %WARN, and 20.2.4.4's SPECIAL.SRC is included only for SPECIAL. The
+   manual's prime-time %FATAL and DATE() are left out, so every build
+   prints the same thing whenever it is compiled, and its INIT_MESSAGE ||
+   ' with ' || T is built by the preprocessor, the compiler having no ||
+   yet. Note the quotes around T's value: the preprocessor strips one
+   level, and the program's text must still be a string constant. */
+GREETING: PROCEDURE OPTIONS(MAIN);
+    %DECLARE T CHARACTER;
+    %ACTIVATE T NORESCAN;
+    %T = '''Compiled for "' || VARIANT() || '"''';
+    DECLARE INIT_MESSAGE CHARACTER(40) INITIAL(T);
+    %IF VARIANT() = '' | VARIANT() = 'NORMAL'
+    %THEN
+        %INFORM 'NORMAL';
+    %ELSE
+    %IF VARIANT() = 'SPECIAL'
+    %THEN
+        %INFORM 'SPECIAL';
+    %ELSE
+    %IF VARIANT() = 'NONE'
+    %THEN %;
+    %ELSE
+    %DO;
+        %T = '''"' || VARIANT() || '" is an unknown variant''';
+        %WARN 'unknown variant ' || VARIANT();
+        INIT_MESSAGE = T;
+    %END;
+    PUT LIST(INIT_MESSAGE);
+    %IF VARIANT() = 'SPECIAL'
+    %THEN
+        %INCLUDE 'SPECIAL.SRC';
+    %IF VARIANT() = 'NONE'
+    %THEN;
+END GREETING;

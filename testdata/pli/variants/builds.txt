@@ -1,0 +1,8 @@
+# Each line is one build: the program, the file holding what PLI and RUN
+# print, and PLI's qualifiers (the rest of the line, if any).
+greeting  greeting.out
+greeting  greeting.out   /VARIANT
+greeting  normal.out     /VARIANT=NORMAL
+greeting  special.out    /VARIANT=special
+greeting  none.out       /VARIANT="NONE"
+greeting  test.out       /VARIANT="Test"
