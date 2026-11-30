@@ -11,7 +11,7 @@ never had.
 
 The `docs/` tree (since 2026-11-11): `docs/` itself holds what a user or a
 developer learning govax reads (MANUAL.md, FORTRAN.md, VAX-VMS-INTERNALS.md,
-FORTRAN-INTERNALS.md, DEVIATIONS.md, PERFORMANCE.md, DEBUG-RECORDS.md,
+FORTRAN-INTERNALS.md, PLI.md, PLI-INTERNALS.md, DEVIATIONS.md, PERFORMANCE.md, DEBUG-RECORDS.md,
 MODE-STACKS.md, DISK-DEVICES.md, RMS-MACROS.md); `docs/planning/` holds
 the project's planning record: PLAN.md, every phase doc, and
 DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
@@ -1545,6 +1545,24 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   (`historyvol.go`) when `vax.console.history` is true, the host files in
   `~/.govax` otherwise; the WAIT fix, `Engine.ForgetCtrlC`, forgets a CTRL/C
   left from the last command.
+  Phases 119–134 (planned 2026-11-29, for the author's review) are the
+  PL/I program: `PHASE-119 - PLI support.md`'s Part A is the survey, Part
+  B the decisions, Part C the phases, each later phase a skeletal doc. A
+  `PLI` command compiles DIGITAL's VAX-11 PL/I (ANSI Subset G plus
+  DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, OCR text
+  `~/Documents/Technical Doc/VMS/Programming_in_VAX-11_PLI_1983.txt`, and
+  the *VAX-11 PL/I User's Guide*, 1980, `VAX-11_PL1_Users_Manual_1980.txt`,
+  beside their PDFs; IBM's `IBM_PL1_Language_Standard.txt` only to settle
+  what they leave ambiguous, never to add a feature) into an annotated
+  MACRO-32 file, linked against PLIGRTL.EXE (MACRO we write,
+  `internal/pligrtl`, entries `PLIG$`, never VMS PLIRTL's `PLI$`; condition
+  values VMS's `PLI$_`, from PLIMSG.EXE by a probe). The compiler is
+  `internal/pli` (a package per pass, a preprocessor pass of its own, its
+  own IR and code generator; compiler messages `%PLIG-`), sharing only
+  FORTRAN's MACRO writer and instruction list through `internal/macgen`.
+  The milestone is PCALC, fcalc rewritten in PL/I (Phase 133). New PL/I
+  tests run in parallel, no subtest over 30 seconds (`tools/testtimes`).
+  "PL/I" in prose, "PLI" in file names.
   Read the relevant phase doc
   before starting work on that subsystem, and extend its progress log as you go.
 - `docs/MANUAL.md` — the user's manual (2026-10-20): what govax is, the command
@@ -1555,6 +1573,12 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   2026-11-29): the FORTRAN command, VAX FORTRAN and Fortran 90/95 as compiled,
   FTNRTL, the optimizer, the debugger on FORTRAN, and fcalc. A phase doc's
   "MANUAL.md's 14.n" is now FORTRAN.md's section n. Update it as MANUAL.md.
+- `docs/PLI.md` — the PL/I user's manual (2026-11-29, a skeleton that grows
+  with Phases 119–134): the PLI command, VAX-11 PL/I as compiled, PLIGRTL,
+  debugging, PCALC. MANUAL.md's 6.5 has only a short section pointing to it.
+- `docs/PLI-INTERNALS.md` — a guided tour of the PL/I compiler and PLIGRTL
+  for readers new to compilers, a section per PL/I phase (as
+  FORTRAN-INTERNALS.md is for FORTRAN).
 - `docs/DEVIATIONS.md` — running log of suspected ISA/behavior fidelity issues found in
   the C source during porting (see "Bug-fixing policy" below).
 - `docs/DEBUG-RECORDS.md` — a clean-room description of the debug symbol

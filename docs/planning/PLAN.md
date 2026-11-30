@@ -168,6 +168,22 @@ questions, and a progress log extended as that phase is worked.
 | 116 | [PHASE-116 - DIFFERENCES](PHASE-116%20-%20DIFFERENCES.md) | DCL's DIFFERENCES: VMS's matching rule, listing forms, and statuses, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
 | 117 | [PHASE-117 - SUMSLP](PHASE-117%20-%20SUMSLP.md) | SUMSLP, VMS's batch editor, as EDIT/SUM (and EDIT/SLP): SLP scripts like DIFFERENCES/SLP's merged and applied to a file, and MACRO/UPDATE, held to a VMS 7.1 probe — planned 2026-11-25; done 2026-11-25 |
 | 118 | [PHASE-118 - Windows terminal](PHASE-118%20-%20Windows%20terminal.md) | The terminal on Windows: echo, line editing, and the VMS keys at a Windows console; the pump never holding a console read across a mode change; github.com/ergochat/readline in place of chzyer's; the prompt histories optionally on the account's volume — planned 2026-11-29; done 2026-11-29 |
+| 119 | [PHASE-119 - PLI support](PHASE-119%20-%20PLI%20support.md) | The PL/I program's plan (Phases 119–134): VAX-11 PL/I compiled to annotated MACRO-32, PLIGRTL.EXE written in MACRO and built by govax's own MACRO and LINK, `internal/macgen` shared with FORTRAN; its groundwork: the PLI command, source text and `%INCLUDE`, PLIGRTL's pipeline and the locator's built-in images, `tools/testtimes` — planned 2026-11-29, for review |
+| 120 | [PHASE-120 - PLI first light](PHASE-120%20-%20PLI%20first%20light.md) | Every pass for a small subset: a main procedure, FIXED BINARY and CHARACTER, IF, DO, PUT LIST; `internal/macgen`; the corpus `testdata/pli` — planned 2026-11-29 |
+| 121 | [PHASE-121 - PLI front end](PHASE-121%20-%20PLI%20front%20end.md) | Every statement parsed; blocks and scope, the declaration rules, attribute sets, arrays, structures, LIKE, INITIAL, `%REPLACE`; storage layout of every class — planned 2026-11-29 |
+| 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29 |
+| 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29 |
+| 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29 |
+| 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29 |
+| 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29 |
+| 127 | [PHASE-127 - PLI conditions](PHASE-127%20-%20PLI%20conditions.md) | ON, REVERT, SIGNAL, every condition, ON-units through PLIGRTL's handler, non-local GOTO, ONCODE, the main procedure's default handling; the PLIMSG probe — planned 2026-11-29 |
+| 128 | [PHASE-128 - PLI stream IO](PHASE-128%20-%20PLI%20stream%20IO.md) | Files, OPEN and CLOSE, GET and PUT LIST and EDIT, every format item, print files, STRING, ENDFILE and UNDEFINEDFILE — planned 2026-11-29 |
+| 129 | [PHASE-129 - PLI record IO and files](PHASE-129%20-%20PLI%20record%20IO%20and%20files.md) | READ, WRITE, REWRITE, DELETE on sequential, relative, and indexed files, the ENVIRONMENT options, the file-handling built-in subroutines, KEY, sharing — planned 2026-11-29 |
+| 130 | [PHASE-130 - PLI and VMS](PHASE-130%20-%20PLI%20and%20VMS.md) | govax's definition modules, services and RTL routines, global symbols, handlers and ASTs, interoperation with FORTRAN and MACRO — planned 2026-11-29 |
+| 131 | [PHASE-131 - PLI optimizer](PHASE-131%20-%20PLI%20optimizer.md) | `/OPTIMIZE` for PL/I's IR — planned 2026-11-29 |
+| 132 | [PHASE-132 - PLI compiler usability](PHASE-132%20-%20PLI%20compiler%20usability.md) | Listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I, traceback by PL/I line — planned 2026-11-29 |
+| 133 | [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md) | PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped — planned 2026-11-29 |
+| 134 | [PHASE-134 - PLI close-out](PHASE-134%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -1385,3 +1401,29 @@ taking the echo away from a read that went on in line mode.
 MANUAL.md (the control keys, the line editor, the configuration keys), HELP KEYS, HELP
 CONFIGURATION KEYS, and VAX-VMS-INTERNALS.md's 8.8 describe it; the phase doc's "Where things
 stand" lists what it left.
+
+## The PL/I program (Phases 119–134)
+
+Phase 119 (planned 2026-11-29, for the author's review) lays out a second compiler, built as the
+FORTRAN one was. PHASE-119's Part A is the survey, Part B the decisions, and Part C the phases; each
+later phase has a skeletal doc.
+
+- **The compiler.** `PLI` will compile DIGITAL's VAX-11 PL/I (the ANSI General-Purpose Subset with
+  DIGITAL's extensions; *Programming in VAX-11 PL/I*, 1983, and the *VAX-11 PL/I User's Guide*, 1980,
+  with IBM's manual only to settle ambiguity) into an annotated MACRO-32 file. `internal/pli` is a
+  package per pass, with a preprocessor pass of its own; PL/I has its own IR and code generator, and
+  shares FORTRAN's MACRO writer and instruction list through `internal/macgen`.
+- **The library.** PLIGRTL.EXE (the "G" for govax) is MACRO we write (`internal/pligrtl`), built by
+  govax's own MACRO and LINK, embedded, and on the system volume with its sources; its entries are
+  `PLIG$`, distinct from VMS's PLIRTL, and its condition values VMS's `PLI$_`, read from PLIMSG.EXE by a
+  probe.
+- **The design.** AUTOMATIC storage in each block's frame (every procedure recursive), static links in
+  R1 for nested blocks, FIXED DECIMAL on the VAX's packed instructions and pictures on EDITPC, ON-units
+  dispatched by a PLIGRTL frame handler, non-local GOTO by `$UNWIND`.
+- **The milestone.** PCALC, govax's Fortran 90 calculator fcalc rewritten in PL/I, held to fcalc's
+  scripts and shipped beside it (Phase 133); then a VMS round and the documents finished (Phase 134).
+- **Tests.** Fast pass tests in `internal/pli/...`; the corpus `testdata/pli` in shards, no subtest
+  over 30 seconds, checked by `tools/testtimes`.
+
+`docs/PLI.md` is the user's manual and `docs/PLI-INTERNALS.md` the guided tour, each begun as a
+skeleton; MANUAL.md's 6.5 points to PLI.md.

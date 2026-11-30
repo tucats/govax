@@ -1,0 +1,179 @@
+# govax PL/I User's Manual
+
+This is the user's manual for PL/I on govax: the PLI command, the
+language it compiles (DIGITAL's VAX-11 PL/I), PLIGRTL, the run-time
+library, and how to build, run, and debug what it compiles. It is a
+companion to the [govax User's Manual](MANUAL.md), which describes the
+rest of the system (DCL, files and volumes, MACRO-32, LINK, LIBRARY, RUN,
+and the debugger), and to [Inside govax's PL/I](PLI-INTERNALS.md), which
+describes how the compiler and PLIGRTL work.
+
+> **Status (2026-11-29).** The PL/I compiler is planned, not yet built
+> (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
+> 119 to 134). This manual grows with it: each chapter below is filled in
+> by the phase that builds what it describes, and until then says only
+> what is planned. Every example in a finished chapter is run on govax,
+> and its output is what govax printed.
+
+## Contents
+
+1. [What PL/I on govax is](#1-what-pli-on-govax-is)
+2. [A first program](#2-a-first-program)
+3. [The PLI command](#3-the-pli-command)
+4. [Source text and the preprocessor](#4-source-text-and-the-preprocessor)
+5. [Declarations, scope, and storage](#5-declarations-scope-and-storage)
+6. [Data types and expressions](#6-data-types-and-expressions)
+7. [Control flow and procedures](#7-control-flow-and-procedures)
+8. [Based data, areas, and pointers](#8-based-data-areas-and-pointers)
+9. [Conditions and ON-units](#9-conditions-and-on-units)
+10. [Stream input and output](#10-stream-input-and-output)
+11. [Record input and output, and files](#11-record-input-and-output-and-files)
+12. [Calling VMS from PL/I](#12-calling-vms-from-pli)
+13. [The MACRO file](#13-the-macro-file)
+14. [PLIGRTL, the run-time library](#14-pligrtl-the-run-time-library)
+15. [What /OPTIMIZE does](#15-what-optimize-does)
+16. [Listings and debugging](#16-listings-and-debugging)
+17. [Differences from VAX-11 PL/I](#17-differences-from-vax-11-pli)
+18. [PCALC, a whole program](#18-pcalc-a-whole-program)
+
+## 1. What PL/I on govax is
+
+govax's PL/I compiler reads programs written in VAX-11 PL/I, DIGITAL's
+PL/I for VMS: the ANSI PL/I General-Purpose Subset ("Subset G") with
+DIGITAL's extensions, as *Programming in VAX-11 PL/I* (1983) and the
+*VAX-11 PL/I User's Guide* (1980) describe it. It doesn't write object
+code. It writes a MACRO-32 source file, with your PL/I source in it as
+comments, which govax's MACRO assembles and LINK links against
+**PLIGRTL.EXE**, the PL/I run-time library, written in MACRO-32 and
+built into govax:
+
+```text
+$ PLI METRIC               ! METRIC.PLI -> METRIC.MAR
+$ MACRO METRIC             ! METRIC.MAR -> METRIC.OBJ
+$ LINK METRIC              ! METRIC.OBJ + PLIGRTL.EXE -> METRIC.EXE
+$ RUN METRIC
+```
+
+PLIGRTL is govax's own library (the "G" is for govax). It is not VMS's
+PLIRTL.EXE, and its entry points have names of their own (`PLIG$...`), so
+a govax system can hold both. Its MACRO sources are on the system volume,
+so you can read them, change them, and build your own.
+
+There was no VAX-11 PL/I compiler to compare with while this one was
+written. It is faithful to the language as the manuals describe it, to
+the run-time behavior they document, and to the VAX calling standard,
+so PL/I programs call VMS services and routines in other languages, and
+are called by them. It doesn't try to produce the code DIGITAL's
+compiler produced. Where the manuals leave a rule open, the compiler
+makes a choice, and [section 17](#17-differences-from-vax-11-pli) lists
+them.
+
+## 2. A first program
+
+*(Phase 120.)* This chapter will walk through compiling, linking, and
+running a first program:
+
+```pli
+SQUARES: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    DO I = 1 TO 5;
+        PUT SKIP LIST(I, I*I);
+    END;
+END SQUARES;
+```
+
+## 3. The PLI command
+
+*(Phase 119, and each phase that adds a qualifier.)*
+
+```text
+PLI source[,...]  /MACRO[=file] | /NOMACRO  /LIBRARY
+```
+
+The planned qualifiers, with the phase that adds each: `/MACRO`,
+`/NOMACRO`, and `/LIBRARY` (119); `/VARIANT` (122); `/G_FLOAT` (123);
+`/OPTIMIZE` (131); `/LIST`, `/SHOW`, `/CROSS_REFERENCE`, `/CHECK`,
+`/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`, `/MACHINE_CODE`, and `/OBJECT`
+(132). `govax pli` is the one-shot form.
+
+## 4. Source text and the preprocessor
+
+*(Phases 119 and 122.)* Free-form source, comments, `%INCLUDE` of files
+and text library modules, and the compile-time facilities: `%DECLARE`,
+`%IF`, `%DO`, `%PROCEDURE`, `%REPLACE`, `%ACTIVATE`, and the rest.
+
+## 5. Declarations, scope, and storage
+
+*(Phase 121.)* Blocks and scope, the DECLARE statement and its
+attributes, the defaults, arrays and structures, INITIAL, and how storage
+is laid out.
+
+## 6. Data types and expressions
+
+*(Phases 123 and 124.)* FIXED and FLOAT, BINARY and DECIMAL, CHARACTER and
+VARYING, BIT, PICTURE; expressions, conversions, and the built-in
+functions.
+
+## 7. Control flow and procedures
+
+*(Phase 125.)* DO, SELECT, IF, GOTO, LEAVE; BEGIN blocks, internal and
+external procedures, recursion, arguments and parameters, functions,
+ENTRY, and calls to procedures in other languages.
+
+## 8. Based data, areas, and pointers
+
+*(Phase 126.)* BASED, CONTROLLED, and DEFINED variables, ALLOCATE and
+FREE, AREA and OFFSET, REFER, EXTERNAL, GLOBALDEF, and GLOBALREF.
+
+## 9. Conditions and ON-units
+
+*(Phase 127.)* ON, REVERT, SIGNAL, every condition, what an ON-unit may
+do, ONCODE and its companions, and how PL/I's conditions relate to VMS's
+condition handling.
+
+## 10. Stream input and output
+
+*(Phase 128.)* Files, OPEN and CLOSE, GET and PUT with LIST and EDIT, the
+format items, print files, and STRING.
+
+## 11. Record input and output, and files
+
+*(Phase 129.)* READ, WRITE, REWRITE, and DELETE on sequential, relative,
+and indexed files, the ENVIRONMENT options, and the file-handling
+built-in subroutines.
+
+## 12. Calling VMS from PL/I
+
+*(Phase 130.)* govax's definition modules, system services and run-time
+library routines, status values, global symbols, handlers and ASTs, and
+working with FORTRAN and MACRO.
+
+## 13. The MACRO file
+
+*(Phase 120 on.)* What the compiler writes, and how to read it.
+
+## 14. PLIGRTL, the run-time library
+
+*(Phase 119 on.)* What PLIGRTL is, where it is found, how to build your
+own, and a table of its entry points.
+
+## 15. What /OPTIMIZE does
+
+*(Phase 131.)*
+
+## 16. Listings and debugging
+
+*(Phase 132.)* `/LIST` and its map and cross reference, `/CHECK`, and the
+debugger on PL/I programs.
+
+## 17. Differences from VAX-11 PL/I
+
+*(Every phase.)* The choices the compiler and PLIGRTL make where the
+manuals are silent, and what VAX-11 PL/I has that govax's doesn't. Left
+out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's callable
+interface, DECnet task-to-task files, and magnetic tape.
+
+## 18. PCALC, a whole program
+
+*(Phase 133.)* PCALC, the scientific calculator rewritten from govax's
+Fortran 90 FCALC in PL/I, as an example of a large PL/I program.

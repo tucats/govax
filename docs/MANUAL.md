@@ -33,7 +33,8 @@ times, node names, and version numbers will differ on your system.
 13. [Internals](#13-internals)
 14. [Appendices](#14-appendices)
 
-FORTRAN has a manual of its own, the [govax FORTRAN User's Manual](FORTRAN.md).
+FORTRAN has a manual of its own, the [govax FORTRAN User's Manual](FORTRAN.md). PL/I, being
+added now, has one too, the [govax PL/I User's Manual](PLI.md).
 
 ---
 
@@ -2629,6 +2630,7 @@ These commands are described fully in their own sections:
 | Command | Section |
 | --- | --- |
 | `FORTRAN source[,...] [qualifiers]` | [FORTRAN](#fortran), below |
+| `PLI source[,...] [qualifiers]` | [PL/I](#pli), below (planned) |
 | `MACRO source [qualifiers]` | [8. Programming in MACRO-32](#8-programming-in-macro-32) |
 | `LINK file[,...] [qualifiers]` | [9. The linker](#9-the-linker) |
 | `LIBRARY library [input[,...]] [qualifiers]` | [10. The librarian](#10-the-librarian) |
@@ -2679,6 +2681,29 @@ After an error no MACRO file is written, and the command fails with
 warning. The [govax FORTRAN User's Manual](FORTRAN.md) describes the
 compiler, its source forms, the MACRO file, and FTNRTL, the run-time
 library programs link against.
+
+#### PL/I
+
+PL/I is govax's second compiler, being built now (Phases 119 to 134; the
+plan is `docs/planning/PHASE-119 - PLI support.md`). The `PLI` command will
+compile DIGITAL's VAX-11 PL/I, the ANSI PL/I General-Purpose Subset with
+DIGITAL's extensions, the way `FORTRAN` compiles FORTRAN: into a MACRO-32
+file, with the PL/I source in it as comments, which MACRO assembles and
+LINK links against PLIGRTL.EXE, govax's own PL/I run-time library. PLIGRTL
+is written in MACRO-32, built into govax, and copied with its sources to
+the system volume; it is not VMS's PLIRTL.EXE, and its entry names
+(`PLIG$...`) are its own, so both can be on one system:
+
+```text
+$ PLI METRIC               ! METRIC.PLI -> METRIC.MAR
+$ MACRO METRIC
+$ LINK METRIC              ! with PLIGRTL.EXE, found without an options file
+$ RUN METRIC
+```
+
+The [govax PL/I User's Manual](PLI.md) describes the command, the
+language as govax compiles it, PLIGRTL, and debugging, and grows as each
+phase lands; until the PLI command exists, govax doesn't recognize it.
 
 ### 6.6 Running programs and processes
 
