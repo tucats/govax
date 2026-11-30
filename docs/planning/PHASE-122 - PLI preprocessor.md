@@ -1,8 +1,8 @@
 # Phase 122 — the PL/I preprocessor
 
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
-this doc, before the progress log), written 2026-11-30 for the author's
-review; its questions are A.13. Needs Phase 121. Part of the PL/I
+this doc, before the progress log), done 2026-11-30: the author accepted
+every recommendation of A.13 ("The review", after it). Needs Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
 ## Goal
@@ -84,23 +84,37 @@ describes them, run as a pass between the source text and the lexer:
 
 ## Subtasks (provisional)
 
-1. **Survey** (written 2026-11-30, for review): chapter 20 statement by
-   statement, Tables 20-1 and 20-2, the PLI command's `/VARIANT` and
-   `/SHOW` options for the preprocessor. A.13's question 12 proposes the
-   list below be revised.
-2. **`internal/pli/prep`'s framework**: tokens with origins, `%INCLUDE`
-   and `%REPLACE` moved in, nothing else changed.
-3. **Preprocessor variables, expressions, and assignment.**
-4. **`%IF`, `%DO`, `%GOTO`, labels.**
-5. **Replacement**: `%ACTIVATE`, `%DEACTIVATE`, rescanning.
-6. **Preprocessor procedures** and `%RETURN`.
-7. **Text library modules** for `%INCLUDE`: the search order.
-8. **Diagnostics statements, listing controls, the built-ins**,
-   `/VARIANT`.
+Revised by the survey (A.13, question 12) and accepted at its review.
+
+1. **Survey** (done 2026-11-30; accepted by the author, "The review"):
+   chapter 20 statement by statement, Tables 20-1 and 20-2, the PLI
+   command's `/VARIANT` and `/SHOW` options for the preprocessor.
+2. **The framework** (A.2): `source.Read` making a `Text` per file and
+   the lexer lexing each; tokens naming their `Text`, with the origin
+   chain in place of `Token.From`; `%INCLUDE` of files and `%REPLACE` in
+   `prep`, which reads included files only where it obeys a `%INCLUDE`;
+   the record of lines in the order read, for the MACRO file's comments;
+   nothing else changed.
+3. **Variables, expressions, and assignment** (A.4): `%DECLARE`, scope,
+   the conversions, `%target = expr;`, `%REPLACE` names in expressions,
+   PREPTRUNC, and the built-ins needing no listing or command (Table
+   20-2's arithmetic, string, conversion, and time rows).
+4. **`%IF`, `%DO`, `%GOTO`, labels, the null statement** (A.5).
+5. **Replacement** (A.6): `%ACTIVATE`, `%DEACTIVATE`, each type's value as
+   tokens (a `BIT` value a bit-string constant), rescanning and its limit,
+   `%REPLACE` beside them.
+6. **Preprocessor procedures** (A.7): definition, active once defined,
+   invocation from statements and from program text, `STATEMENT`'s
+   keyword arguments, `%RETURN`, recursion and the limits.
+7. **Text library modules** for `%INCLUDE` (A.8): `/LIBRARY`,
+   `PLI$LIBRARY`, `SYS$LIBRARY:PLISYSDEF.TLB`, govax's own (none yet).
+8. **The diagnostics statements and their counts, `LINE()`,
+   `VARIANT()` and `/VARIANT`, the listing record, `%DICTIONARY`**
+   (A.9, A.10).
 9. **End to end**: conditional compilation in the corpus, a program
-   built in variants.
-10. **Close-out**: PLI-INTERNALS.md's section on the preprocessor;
-    PLI.md's chapter.
+   built in variants, the manual's working examples.
+10. **Close-out**: PLI-INTERNALS.md's section 6, PLI.md's chapter 4,
+    HELP PLI.
 
 # Part A — the survey (2026-11-30)
 
@@ -663,6 +677,35 @@ work. Three are wrong as printed:
     close-out (PLI-INTERNALS.md's section 6, PLI.md's chapter 4, HELP PLI).
     Agreed?
 
+## The review (2026-11-30)
+
+The author accepted the survey's recommendation on each of A.13's twelve
+questions:
+
+1. **`%INCLUDE` moves into the preprocessor**: the source pass reads one
+   file at a time, and a `%INCLUDE` control doesn't reach is never read.
+2. **Tokens, not characters**: values and returned text are lexed into
+   tokens, never pasted to the text beside them; a value with `%` or an
+   unclosed string or comment is PREPVALUE.
+3. **`%ELSE` keeps its `%`** in program text; `THEN` and the action's
+   first word may drop theirs inside the `%IF` statement; nothing in a
+   procedure needs one.
+4. **No globals in procedures**: 20.2.3.18 read literally, a procedure
+   using only its parameters and locals (and calling procedures and
+   built-ins); a global variable inside one is PREPUNDECL.
+5. **Procedures are active once defined**, with `RESCAN`.
+6. **An active `BIT` variable** becomes a bit-string constant in program
+   text.
+7. **`%REPLACE` names** stand for their constants in preprocessor
+   expressions.
+8. **PREPTRUNC** warns when a value is cut to 255 characters or 31 bits.
+9. **A parameter the body doesn't declare** is `CHARACTER`.
+10. **`ERROR()`, `WARN()`, `INFORM()`** count only the user's own
+    messages (Table 20-2).
+11. **govax's limits**: 50 replacements within one use, 200 nested
+    procedure calls, 1,000,000 statements per compilation.
+12. **The subtasks** as revised (the list above).
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -677,3 +720,6 @@ work. Three are wrong as printed:
   match VMS's exactly. Three of the manual's examples contradict its rules
   (A.12). The skeletal doc's open questions are answered (A.2, A.6);
   twelve questions for the review are A.13.
+- **2026-11-30:** The review: the author accepted every recommendation
+  of A.13 ("The review"). The subtask list follows question 12; subtask 1
+  is done.
