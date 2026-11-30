@@ -9,7 +9,6 @@ import (
 	"github.com/tucats/govax/internal/pli/codegen"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/ir"
-	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/parse"
 	"github.com/tucats/govax/internal/pli/prep"
 	"github.com/tucats/govax/internal/pli/sema"
@@ -92,28 +91,28 @@ func Compile(opts Options, files []File) Result {
 
 	module := ModuleName(files[0].Name)
 
-	// The first pass: the files' lines into one text, comments taken out
-	// and %INCLUDE files read in.
+	// The preprocessor reads the files, each through the source pass and
+	// the lexer as it reaches it, %INCLUDE files where it obeys their
+	// statements, and hands on the program's tokens.
 	sources := make([]*source.File, len(files))
 	for i, f := range files {
 		sources[i] = &source.File{Spec: f.Spec, Lines: f.Lines, Handle: f.Handle}
 	}
 
-	text := source.Read(sources, opts.Opener, &messages)
+	pre := prep.Process(sources, opts.Opener, &messages)
 
-	// The lexer, the preprocessor (%REPLACE), the parser, and semantic
-	// analysis, unless the source pass
-	// stopped short: a fatal message means the text isn't all there, and
-	// parsing what is would only report its missing ENDs. Sema runs even
-	// after the parser's errors, to report what else is wrong. Lowering
-	// and the code generator run only on a program with no errors.
+	// The parser and semantic analysis, unless the preprocessor stopped
+	// short: a fatal message means the text isn't all there, and parsing
+	// what is would only report its missing ENDs. Sema runs even after the
+	// parser's errors, to report what else is wrong. Lowering and the code
+	// generator run only on a program with no errors.
 	if worst, _ := messages.Worst(); worst != diag.Fatal {
-		prog := sema.Analyze(parse.Parse(prep.Process(lex.Lex(text, &messages), &messages), &messages), &messages)
+		prog := sema.Analyze(parse.Parse(pre.Tokens, &messages), &messages)
 
 		if !messages.Failed() {
 			if lowered := lowerProgram(prog, &messages); lowered != nil {
 				writeHeader(&w, opts, files, module)
-				generate(&w, lowered, text, len(files) > 1, &messages)
+				generate(&w, lowered, pre.Lines, len(files) > 1, &messages)
 			}
 		}
 	}
@@ -164,14 +163,14 @@ func lowerProgram(prog *sema.Program, messages *diag.List) (lowered *ir.Program)
 // generate writes the program's MACRO after the header, reporting a fault
 // in the code generator as COMPILERBUG, as lowerProgram does a fault in
 // lowering: a fatal message, and no MACRO file.
-func generate(w *macgen.Writer, prog *ir.Program, text *source.Text, joined bool, messages *diag.List) {
+func generate(w *macgen.Writer, prog *ir.Program, lines []*source.Line, joined bool, messages *diag.List) {
 	defer func() {
 		if r := recover(); r != nil {
 			messages.Report("COMPILERBUG", diag.Position{}, fmt.Sprint(r))
 		}
 	}()
 
-	codegen.Generate(w, prog, text, joined)
+	codegen.Generate(w, prog, lines, joined)
 }
 
 // writeHeader writes the MACRO file's opening: the module's .TITLE and

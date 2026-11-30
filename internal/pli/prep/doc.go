@@ -1,13 +1,29 @@
-// Package prep is the PL/I compiler's preprocessor pass: it runs on the
-// lexer's tokens, before the parser, and obeys the % statements the source
-// pass left in the text.
+// Package prep is the PL/I compiler's preprocessor pass (the 1983 manual's
+// chapter 20; docs/planning/PHASE-122 - PLI preprocessor.md): it works on
+// tokens, between the lexer and the parser, and obeys the % statements.
 //
-// So far it obeys one, %REPLACE (the 1983 manual's 20.2.3.19):
+// # It drives the reading
+//
+// The preprocessor reads the compilation's files itself (input.go), each
+// through the source pass and the lexer, and only when it reaches it: the
+// files the PLI command named one after another, as one text, and a file
+// an %INCLUDE statement names where it obeys the statement (include.go).
+// An %INCLUDE it never reaches (one after a fatal message now, one in a
+// branch of %IF not taken later) is never read, and its file needn't
+// exist. As it hands out each file's tokens it records the lines they
+// came from, so Output.Lines is every line read, in the order read, an
+// included file's after the line its %INCLUDE ends on: the MACRO file's
+// comments are written from it. Each token names the Text it came from
+// (lex.Token.Source), one per file.
+//
+// # %REPLACE
+//
+// The 1983 manual's 20.2.3.19:
 //
 //	%REPLACE identifier BY constant-value;
 //
 // From the statement on, to the end of the compilation (across procedures
-// and %INCLUDE files, which are one text by now), every identifier token
+// and %INCLUDE files, which are one stream of tokens here), every identifier token
 // spelled as the identifier is replaced by the constant's token: a number,
 // a floating-point constant, a string, or a bit string. So
 //
@@ -30,13 +46,17 @@
 //     keywords. A name both replaced and declared needs no check of its
 //     own: the declaration's name is replaced too, and the parser then
 //     finds a constant where the name should be.
-//   - A token put in place of a name keeps the name's position (Pos, Start,
-//     End), so that a message about it quotes the line the programmer
-//     wrote, and records where its %REPLACE stands (lex.Token.From).
+//   - A token put in place of a name keeps the name's place (Source, Start,
+//     End, Pos), so that a message about it quotes the line the programmer
+//     wrote, and has an Origin (lex.Origin) saying it was %REPLACE's, which
+//     name it replaced, and where the %REPLACE stands. Origins chain, for
+//     the replacements to come whose values are rescanned: each names the
+//     origin of the use it replaced.
 //
-// Every other % statement (%IF, %DECLARE, %INCLUDE of a library module,
-// ...) is Phase 122's. The source pass has reported it as not implemented
-// yet; this pass drops its tokens, through its semicolon, so that the
-// parser doesn't report it again. Phase 122 grows this package into the
-// whole preprocessor (PHASE-119's Decision 5).
+// # Still to come
+//
+// Every other % statement (%IF, %DECLARE, %INCLUDE of a text library's
+// module, ...) is a later subtask's of Phase 122: it is reported as not
+// implemented yet, and its tokens, through its semicolon, dropped. A % with
+// no keyword after it is left for the parser.
 package prep

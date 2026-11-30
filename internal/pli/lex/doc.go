@@ -1,6 +1,8 @@
-// Package lex is the PL/I compiler's second pass: it splits the program's
-// text, as the source pass made it, into tokens (docs/planning/PHASE-120 -
-// PLI first light.md, subtask 3).
+// Package lex is the PL/I compiler's second pass: it splits a file's text,
+// as the source pass made it, into tokens (docs/planning/PHASE-120 - PLI
+// first light.md, subtask 3). The preprocessor (internal/pli/prep) calls it
+// for each file it reads, and each token names the file's Text it came
+// from (Token.Source), since a compilation is several.
 //
 // # What a lexer is for
 //

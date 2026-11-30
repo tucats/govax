@@ -23,7 +23,7 @@ var update = flag.Bool("update", false, "rewrite the golden .ast files")
 func parseLines(lines ...string) (*ast.File, []diag.Message) {
 	var messages diag.List
 
-	text := source.Read([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
+	text := source.Read(&source.File{Spec: "T.PLI", Lines: lines}, &messages)
 	file := Parse(lex.Lex(text, &messages), &messages)
 
 	return file, messages.Messages()

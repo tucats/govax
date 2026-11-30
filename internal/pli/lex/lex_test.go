@@ -20,7 +20,7 @@ var update = flag.Bool("update", false, "rewrite the golden .tokens files")
 func lexLines(lines ...string) ([]Token, []diag.Message) {
 	var messages diag.List
 
-	text := source.Read([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
+	text := source.Read(&source.File{Spec: "T.PLI", Lines: lines}, &messages)
 	tokens := Lex(text, &messages)
 
 	return tokens[:len(tokens)-1], messages.Messages()

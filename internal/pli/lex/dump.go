@@ -49,8 +49,8 @@ func Dump(tokens []Token) string {
 			fmt.Fprintf(&b, " x%d", t.Repeat)
 		}
 
-		if t.From.Line != nil {
-			fmt.Fprintf(&b, "  (%%REPLACE at %d:%d)", t.From.Line.Number, t.From.Column)
+		for o := t.Origin; o != nil; o = o.Outer {
+			fmt.Fprintf(&b, "  (%s at %d:%d)", o.Maker, o.At.Line.Number, o.At.Column)
 		}
 
 		out.WriteString(strings.TrimRight(b.String(), " ") + "\n")

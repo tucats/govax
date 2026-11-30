@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/pli/diag"
-	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/parse"
 	"github.com/tucats/govax/internal/pli/prep"
 	"github.com/tucats/govax/internal/pli/sema"
@@ -78,8 +77,8 @@ func analyzedBlock(t *testing.T, lines ...string) *sema.Block {
 
 	var messages diag.List
 
-	text := source.Read([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
-	prog := sema.Analyze(parse.Parse(prep.Process(lex.Lex(text, &messages), &messages), &messages), &messages)
+	pre := prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
+	prog := sema.Analyze(parse.Parse(pre.Tokens, &messages), &messages)
 
 	if messages.Failed() {
 		t.Fatalf("messages: %v", messages.Messages())

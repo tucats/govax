@@ -22,8 +22,8 @@ const MaxBitText = 1000
 // this one is govax's (unconfirmed).
 const MaxRepeat = 32767
 
-// Lex splits the program's text into tokens, reporting what isn't a token
-// to messages. The list always ends with an EOF token, at the text's end.
+// Lex splits one file's text into tokens, reporting what isn't a token to
+// messages. The list always ends with an EOF token, at the text's end.
 func Lex(text *source.Text, messages *diag.List) []Token {
 	l := &lexer{text: text, messages: messages}
 
@@ -38,7 +38,7 @@ func Lex(text *source.Text, messages *diag.List) []Token {
 	}
 
 	end := len(text.Chars)
-	eof := Token{Kind: EOF, Start: end, End: end}
+	eof := Token{Kind: EOF, Source: text, Start: end, End: end}
 
 	if end > 0 {
 		eof.Pos = text.Pos[end-1]
@@ -78,6 +78,7 @@ func (l *lexer) add(kind Kind, start int) *Token {
 		Text:   text,
 		Value:  text,
 		Repeat: 1,
+		Source: l.text,
 		Start:  start,
 		End:    l.i,
 		Pos:    l.text.Pos[start],

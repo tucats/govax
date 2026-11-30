@@ -2,7 +2,8 @@
 
 **Status:** in progress. Subtask 1, the survey (Part A, at the end of
 this doc, before the progress log), done 2026-11-30: the author accepted
-every recommendation of A.13 ("The review", after it). Needs Phase 121. Part of the PL/I
+every recommendation of A.13 ("The review", after it). Subtask 2, the
+framework, done 2026-11-30. Needs Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
 ## Goal
@@ -89,7 +90,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
 1. **Survey** (done 2026-11-30; accepted by the author, "The review"):
    chapter 20 statement by statement, Tables 20-1 and 20-2, the PLI
    command's `/VARIANT` and `/SHOW` options for the preprocessor.
-2. **The framework** (A.2): `source.Read` making a `Text` per file and
+2. **The framework** (done 2026-11-30) (A.2): `source.Read` making a `Text` per file and
    the lexer lexing each; tokens naming their `Text`, with the origin
    chain in place of `Token.From`; `%INCLUDE` of files and `%REPLACE` in
    `prep`, which reads included files only where it obeys a `%INCLUDE`;
@@ -723,3 +724,39 @@ questions:
 - **2026-11-30:** The review: the author accepted every recommendation
   of A.13 ("The review"). The subtask list follows question 12; subtask 1
   is done.
+- **2026-11-30:** Subtask 2, the framework. `source.Read` now reads one
+  file into a `Text` (`Text.File`, and `File.Text` back to it; `Lines`
+  the file's own) and obeys no `%` statement: `include.go` is gone from
+  `source`, which keeps the `Opener` interface and `MaxIncludeDepth`.
+  `prep.Process(files, opener, messages)` drives the reading
+  (`prep/input.go`): a stack of frames, the command's files read in turn
+  as one stream and each file read through the source pass and the lexer
+  only when reached; `next` hands out one token at a time and `unread`
+  puts tokens back; as it hands out a file's tokens it records their
+  lines, so `Output.Lines` is every line in the order read (an included
+  file's after the line its `%INCLUDE` ends on, a file's trailing comment
+  lines at its end, every open file's lines after a fatal message), which
+  the code generator's `sourceLines` now takes in place of the joined
+  `Text` (`endOf` scans the statement's own file, passing over a `%`
+  statement's semicolon, so a statement with an `%INCLUDE` in its middle
+  still ends at its own semicolon). `prep/include.go` obeys `%INCLUDE
+  'file';` on tokens (BADINCLUDE skipping, as before, past the first
+  semicolon on the `%`'s line or to its end, `skipBadStatement`; a
+  replicated string or a bit string is BADINCLUDE too), the file's depth
+  and `From` set, INCLDEPTH and INCLOPEN fatal and reading stopped
+  (`input.stop`); `%INCLUDE module;` stays NOTIMPL for subtask 7. Every
+  other `%` statement is reported NOTIMPL by `prep` once, at its `%`, and
+  dropped through its semicolon (the source pass used to report it, and
+  a `%THEN` inside a `%IF` statement too). A token names its `Text`
+  (`lex.Token.Source`), and `Token.From` is replaced by the origin chain,
+  `lex.Origin` (its `Maker`, `Replace` so far; the name replaced; `At`,
+  where the maker stands; `Use`; `Outer`, the origin of the name it
+  replaced), one per use; `lex.Dump` prints each link, so the golden
+  dumps are unchanged but for the dropped `%THEN` message. Messages now
+  come in the order text is read: a file's source-pass and lexer messages
+  before an included file's. Every test helper of the passes after `prep`
+  calls `prep.Process` on a file; the include tests moved from `source`
+  to `prep` (`include_test.go`: Figure 7-1, nesting, the problems, files
+  joined with a `%REPLACE` carried across, and that nothing is opened
+  after a fatal message). PLI-INTERNALS.md's section 3 describes the new
+  arrangement; its whole account of the preprocessor is the close-out's.

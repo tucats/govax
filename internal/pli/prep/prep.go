@@ -3,92 +3,154 @@ package prep
 import (
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/lex"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
-// Process obeys the % statements among a compilation's tokens (doc.go) and
-// returns the tokens the parser reads, still ending with the EOF token.
-// Messages go to messages.
-func Process(tokens []lex.Token, messages *diag.List) []lex.Token {
-	p := &preprocessor{tokens: tokens, messages: messages, replace: map[string][]lex.Token{}}
+// Output is what the preprocessor hands on.
+type Output struct {
+	// Tokens are the tokens the parser reads: the program text's, with
+	// every % statement taken out and every replacement made, ending with
+	// an EOF token at the end of the last file.
+	Tokens []lex.Token
 
-	return p.run()
+	// Lines are every line read, in the order read: an %INCLUDE file's
+	// lines after the line its statement ends on. The MACRO file's
+	// comments are written from them.
+	Lines []*source.Line
 }
 
-// preprocessor is one pass over a compilation's tokens.
+// Process preprocesses a compilation: the files the PLI command named, the
+// first and any joined to it by +, read in turn as one text (doc.go).
+// opener reads %INCLUDE files; with a nil opener, a %INCLUDE of a file is
+// fatal. Messages, the source pass's and the lexer's among them, go to
+// messages.
+//
+// After a fatal message (an %INCLUDE file that can't be read, or nesting
+// too deep) reading stops, and the Output holds what was read before it.
+func Process(files []*source.File, opener source.Opener, messages *diag.List) *Output {
+	p := &preprocessor{
+		in:       newInput(files, opener, messages),
+		messages: messages,
+		replace:  map[string]replacement{},
+	}
+
+	p.run()
+
+	return &Output{Tokens: p.out, Lines: p.in.lines}
+}
+
+// preprocessor is one pass over a compilation.
 type preprocessor struct {
-	tokens   []lex.Token
+	in       *input
 	messages *diag.List
 	out      []lex.Token
 
-	// replace is each name %REPLACE has replaced so far: the tokens it
-	// stands for, each carrying its %REPLACE's position in From.
-	replace map[string][]lex.Token
+	// replace is each name %REPLACE has replaced so far.
+	replace map[string]replacement
+}
+
+// replacement is what %REPLACE replaces a name by: its constant's tokens,
+// and where the statement stands, its %.
+type replacement struct {
+	tokens []lex.Token
+	at     source.Pos
 }
 
 // run copies the tokens to the output, obeying % statements and putting
 // each replaced name's tokens in its place.
-func (p *preprocessor) run() []lex.Token {
-	for i := 0; i < len(p.tokens); {
-		t := p.tokens[i]
+func (p *preprocessor) run() {
+	for {
+		t := p.in.next()
 
 		switch {
-		case t.Kind == lex.Percent && p.at(i+1).Is("REPLACE"):
-			i = p.replaceStatement(i)
-		case t.Kind == lex.Percent && p.at(i+1).Kind == lex.Ident:
-			// Phase 122's statement, which the source pass reported.
-			i = p.statementEnd(i)
-		case t.Kind == lex.Ident && p.replace[t.Value] != nil:
+		case t.Kind == lex.EOF:
+			p.out = append(p.out, t)
+
+			return
+
+		case t.Kind == lex.Percent:
+			p.statement(t)
+
+		case t.Kind == lex.Ident && p.replace[t.Value].tokens != nil:
 			p.out = append(p.out, p.replaced(t)...)
-			i++
+
 		default:
 			p.out = append(p.out, t)
-			i++
 		}
 	}
-
-	return p.out
 }
 
-// at is the token at index i, or the EOF token past the end.
-func (p *preprocessor) at(i int) lex.Token {
-	if i < len(p.tokens) {
-		return p.tokens[i]
+// statement obeys the % statement whose % is percent.
+func (p *preprocessor) statement(percent lex.Token) {
+	keyword := p.in.next()
+
+	switch {
+	case keyword.Is("REPLACE"):
+		p.replaceStatement(percent)
+
+	case keyword.Is("INCLUDE"):
+		p.includeStatement(percent)
+
+	case keyword.Kind == lex.Ident:
+		// A later subtask's statement.
+		p.messages.Report("NOTIMPL", percent.Pos.Diag(), "the %"+keyword.Value+" statement")
+		p.statementRest()
+
+	default:
+		// A % with no keyword is left for the parser.
+		p.out = append(p.out, percent)
+		p.in.unread(keyword)
 	}
-
-	return p.tokens[len(p.tokens)-1]
 }
 
-// statementEnd is the index after the semicolon that ends the statement
-// starting at i, or of the EOF token if none does.
-func (p *preprocessor) statementEnd(i int) int {
-	for ; i < len(p.tokens)-1; i++ {
-		if p.tokens[i].Kind == lex.Semi {
-			return i + 1
+// statementRest reads the rest of a statement, through its semicolon, and
+// returns its tokens, the semicolon last; without one, every token to the
+// end of the text (and the EOF token is put back).
+func (p *preprocessor) statementRest() []lex.Token {
+	var tokens []lex.Token
+
+	for {
+		t := p.in.next()
+
+		switch t.Kind {
+		case lex.EOF:
+			p.in.unread(t)
+
+			return tokens
+
+		case lex.Semi:
+			return append(tokens, t)
 		}
-	}
 
-	return len(p.tokens) - 1
+		tokens = append(tokens, t)
+	}
 }
 
-// replaceStatement reads the %REPLACE statement whose % is at index i and,
-// if it is right, records its name's replacement. It returns the index
-// after the statement.
-func (p *preprocessor) replaceStatement(i int) int {
-	percent := p.tokens[i]
-	end := p.statementEnd(i)
+// replaceStatement reads the %REPLACE statement whose % is percent, its
+// keyword already read, and, if it is right, records its name's
+// replacement.
+func (p *preprocessor) replaceStatement(percent lex.Token) {
+	stmt := p.statementRest()
 
-	name := p.at(i + 2)
+	at := func(k int) lex.Token {
+		if k < len(stmt) {
+			return stmt[k]
+		}
 
-	j := i + 4
+		return lex.Token{Kind: lex.EOF}
+	}
+
+	name := at(0)
+	j := 2
 
 	var value []lex.Token
 
-	if sign := p.at(j); sign.Kind == lex.Plus || sign.Kind == lex.Minus {
+	if sign := at(j); sign.Kind == lex.Plus || sign.Kind == lex.Minus {
 		value = append(value, sign)
 		j++
 	}
 
-	constant := p.at(j)
+	constant := at(j)
 
 	switch constant.Kind {
 	case lex.Number, lex.Float, lex.String, lex.BitString:
@@ -99,8 +161,8 @@ func (p *preprocessor) replaceStatement(i int) int {
 	value = append(value, constant)
 
 	switch {
-	case name.Kind != lex.Ident || !p.at(i+3).Is("BY") || constant.Kind == lex.Bad ||
-		p.at(j+1).Kind != lex.Semi || (len(value) == 2 && !arithmetic(constant)):
+	case name.Kind != lex.Ident || !at(1).Is("BY") || constant.Kind == lex.Bad ||
+		at(j+1).Kind != lex.Semi || (len(value) == 2 && !arithmetic(constant)):
 		p.messages.Report("REPLFORM", percent.Pos.Diag())
 	case keywords[name.Value]:
 		p.messages.Report("REPLKEYWORD", name.Pos.Diag(), name.Value)
@@ -114,14 +176,8 @@ func (p *preprocessor) replaceStatement(i int) int {
 			}
 		}
 
-		for k := range value {
-			value[k].From = percent.Pos
-		}
-
-		p.replace[name.Value] = value
+		p.replace[name.Value] = replacement{tokens: value, at: percent.Pos}
 	}
-
-	return end
 }
 
 // arithmetic reports whether a constant token is a number, the only kind
@@ -131,13 +187,14 @@ func arithmetic(t lex.Token) bool {
 }
 
 // replaced is the tokens a replaced name's use stands for, each at the
-// name's place in the source.
+// name's place in the source, with an Origin saying how they were made.
 func (p *preprocessor) replaced(use lex.Token) []lex.Token {
-	value := p.replace[use.Value]
-	out := make([]lex.Token, len(value))
+	r := p.replace[use.Value]
+	origin := &lex.Origin{Maker: lex.Replace, Name: use.Value, At: r.at, Use: use.Pos, Outer: use.Origin}
+	out := make([]lex.Token, len(r.tokens))
 
-	for k, t := range value {
-		t.Pos, t.Start, t.End = use.Pos, use.Start, use.End
+	for k, t := range r.tokens {
+		t.Source, t.Start, t.End, t.Pos, t.Origin = use.Source, use.Start, use.End, use.Pos, origin
 		out[k] = t
 	}
 

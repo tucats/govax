@@ -24,17 +24,17 @@ const (
 // sections (statics.go), then each routine's storage map, constant data,
 // and code, with the source's lines as
 // comments before the code they start, and .END naming the main procedure.
-// text is the source pass's text, whose lines it writes; joined says the
-// compilation is of several files joined by +.
+// source is every line the preprocessor read, in the order read, which it
+// writes; joined says the compilation is of several files joined by +.
 //
 // A routine's code is a macgen.Code list, which Phase 131's /OPTIMIZE will
 // hand to macgen's instruction passes; Generate checks the list (a label
 // defined twice, a branch to none) and panics on a fault, which the driver
 // reports as COMPILERBUG.
-func Generate(w *macgen.Writer, prog *ir.Program, text *source.Text, joined bool) {
+func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined bool) {
 	var names macgen.Names
 
-	lines := newSourceLines(text, joined)
+	lines := newSourceLines(source, joined)
 	gens := make([]*routineGen, len(prog.Routines))
 
 	for i, r := range prog.Routines {

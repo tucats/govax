@@ -8,25 +8,25 @@ import (
 )
 
 // sourceLines writes the program's lines into the MACRO file as comments,
-// each once, in the order the source pass read them. The code generator
+// each once, in the order the preprocessor read them. The code generator
 // asks for a statement's lines as it reaches the statement's code
 // (statement), and for whatever is left at the end (rest); a line already
 // written is never written again, so the IR's two Line marks on one line
 // (an IF and the action on its line) write it once.
 type sourceLines struct {
-	text *source.Text
+	lines []*source.Line
 
 	// joined says the compilation is of several files joined by +, so each
 	// file's first line is marked with the file's name.
 	joined bool
 
-	// order is each line's place in text.Lines; first is the index in
-	// text.Chars of each line's first character, for the lines that have
+	// order is each line's place in lines; first is the index in its
+	// file's Text of each line's first character, for the lines that have
 	// any.
 	order map[*source.Line]int
 	first map[*source.Line]int
 
-	// next is the place in text.Lines of the first line not yet written.
+	// next is the place in lines of the first line not yet written.
 	next int
 
 	// current is the file of the last line written, and files counts the
@@ -36,22 +36,28 @@ type sourceLines struct {
 	files   int
 }
 
-// newSourceLines makes the tracker of text's lines.
-func newSourceLines(text *source.Text, joined bool) *sourceLines {
+// newSourceLines makes the tracker of the lines read.
+func newSourceLines(lines []*source.Line, joined bool) *sourceLines {
 	s := &sourceLines{
-		text:   text,
+		lines:  lines,
 		joined: joined,
-		order:  make(map[*source.Line]int, len(text.Lines)),
+		order:  make(map[*source.Line]int, len(lines)),
 		first:  map[*source.Line]int{},
 	}
 
-	for i, line := range text.Lines {
-		s.order[line] = i
-	}
+	texts := map[*source.Text]bool{}
 
-	for i, p := range text.Pos {
-		if _, ok := s.first[p.Line]; !ok && p.Line != nil {
-			s.first[p.Line] = i
+	for i, line := range lines {
+		s.order[line] = i
+
+		if text := line.File.Text; text != nil && !texts[text] {
+			texts[text] = true
+
+			for j, p := range text.Pos {
+				if _, ok := s.first[p.Line]; !ok && p.Line != nil {
+					s.first[p.Line] = j
+				}
+			}
 		}
 	}
 
@@ -73,26 +79,28 @@ func (s *sourceLines) statement(pos source.Pos) []string {
 // rest is the comment lines for every line not yet written: those after
 // the last procedure's END.
 func (s *sourceLines) rest() []string {
-	return s.through(len(s.text.Lines) - 1)
+	return s.through(len(s.lines) - 1)
 }
 
 // endOf is the line the statement starting at pos ends on: the line of the
-// first semicolon after pos that isn't in a string constant. (Comments are
-// already blanks in the text.) A statement with no semicolon after it,
-// which the parser would have reported, ends on its own line.
+// first semicolon after pos in its file that isn't in a string constant or
+// ends a % statement (an %INCLUDE in the middle of the statement, say).
+// (Comments are already blanks in the text.) A statement with no semicolon
+// after it, which the parser would have reported, ends on its own line.
 func (s *sourceLines) endOf(pos source.Pos) *source.Line {
 	i, ok := s.first[pos.Line]
 	if !ok {
 		return pos.Line
 	}
 
-	chars := s.text.Chars
+	text := pos.Line.File.Text
+	chars := text.Chars
 
-	for i < len(chars) && s.text.Pos[i].Line == pos.Line && s.text.Pos[i].Column < pos.Column {
+	for i < len(chars) && text.Pos[i].Line == pos.Line && text.Pos[i].Column < pos.Column {
 		i++
 	}
 
-	quoted := false
+	quoted, percent := false, false
 
 	for ; i < len(chars); i++ {
 		switch c := chars[i]; {
@@ -100,8 +108,12 @@ func (s *sourceLines) endOf(pos source.Pos) *source.Line {
 			// A doubled apostrophe in a string turns quoting off and on
 			// again, which leaves it on: the right answer.
 			quoted = !quoted
+		case c == '%' && !quoted:
+			percent = true
+		case c == ';' && !quoted && percent:
+			percent = false
 		case c == ';' && !quoted:
-			return s.text.Pos[i].Line
+			return text.Pos[i].Line
 		}
 	}
 
@@ -109,13 +121,13 @@ func (s *sourceLines) endOf(pos source.Pos) *source.Line {
 }
 
 // through is the comment lines for the lines not yet written up to and
-// including text.Lines[last], with a comment where a file starts or
+// including lines[last], with a comment where a file starts or
 // reading goes back to one.
 func (s *sourceLines) through(last int) []string {
 	var w macgen.Writer
 
 	for ; s.next <= last; s.next++ {
-		line := s.text.Lines[s.next]
+		line := s.lines[s.next]
 
 		if line.File != s.current {
 			s.current = line.File

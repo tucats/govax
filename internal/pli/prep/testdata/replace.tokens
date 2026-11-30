@@ -41,14 +41,6 @@
 14:5   identifier   REPLACE
 14:12  ;
 14:13  end of text
-%PLIG-E-NOTIMPL, the %IF statement is not implemented yet
-  at line 13 of T.PLI
-      %IF LOW > 0 %THEN;
-      ^
-%PLIG-E-NOTIMPL, the %THEN statement is not implemented yet
-  at line 13 of T.PLI
-      %IF LOW > 0 %THEN;
-                  ^
 %PLIG-E-REPLKEYWORD, IF is a keyword of PL/I, which %REPLACE can't replace (20.2.3.19)
   at line 11 of T.PLI
       %REPLACE IF BY 1;
@@ -56,4 +48,8 @@
 %PLIG-E-REPLFORM, a %REPLACE statement must be %REPLACE identifier BY constant;
   at line 12 of T.PLI
       %REPLACE BAD BY X;
+      ^
+%PLIG-E-NOTIMPL, the %IF statement is not implemented yet
+  at line 13 of T.PLI
+      %IF LOW > 0 %THEN;
       ^

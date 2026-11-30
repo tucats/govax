@@ -3433,22 +3433,28 @@ expect adjustment as phases land):
   (the PLI command, `internal/dclcmd/pli.go`, reads and writes the files and
   supplies the `%INCLUDE` opener, `pliIncludes`). The driver is
   `Compile(Options, []File) Result` (`compile.go`; one compilation of a file or
-  of several joined by `+`, named by `ModuleName`); so far it runs the source
-  pass, the lexer, the preprocessor (`prep`, `%REPLACE` only until Phase 122;
-  other `%` statements dropped after the source pass's NOTIMPL), the parser,
+  of several joined by `+`, named by `ModuleName`); so far it runs the
+  preprocessor (`prep.Process`, which reads each file through the source pass
+  and the lexer as it reaches it; `%REPLACE` and `%INCLUDE 'file';` so far in
+  Phase 122, other `%` statements NOTIMPL and dropped), the parser,
   sema, lowering (`lowerProgram`), and the code
   generator (`generate`), a fault in either of the last two a fatal
   COMPILERBUG, writing the MACRO file through `macgen.Writer` (Phase 120). `diag` is the messages: one table (`messages.go`), `%PLIG-s-IDENT`
   with the line quoted and a caret, a `List` with `Failed`, `Worst`, and
   `Summary` (the closing `%PLIG-I-SUMMARY`, only when something was
-  reported). `source` is the first pass (Phase 119, subtask 3): `Read` makes
-  the files one `Text` (`Chars`, a `Pos` per character, `Lines` in the order
-  read), a file scanned as one run of cells across lines; comments one blank,
-  line ends newlines but inside strings, `%INCLUDE 'file';` through an
-  `Opener` (`MaxIncludeDepth` 4; INCLOPEN and INCLDEPTH fatal), every other
-  `%` statement NOTIMPL until the preprocessor (`prep`, Phase 122, which takes
-  `%INCLUDE` over). `lex` is the second (Phase 120, subtask 3): `Lex` turns
-  the `Text` into `Token`s (keywords are identifiers, `Token.Is`; numbers with
+  reported). `source` is the first pass (Phase 119, subtask 3; a file at a
+  time since Phase 122): `Read` makes one file a `Text` (`Chars`, a `Pos` per
+  character, the file's `Lines`; `File.Text` back to it), scanned as one run
+  of cells across lines; comments one blank, line ends newlines but inside
+  strings, `%` statements left as text; it has the `Opener` interface and
+  `MaxIncludeDepth` (4). `prep` (Phase 121's `%REPLACE`; Phase 122 grows it
+  into the whole preprocessor) drives the reading (`input.go`: a stack of
+  file frames, each read and lexed when reached, tokens put back by `unread`,
+  `Output.Lines` every line in the order read) and obeys `%INCLUDE 'file';`
+  (`include.go`; INCLOPEN and INCLDEPTH fatal, reading stopping); a token it
+  makes has a `lex.Origin` chain (maker, name, where, the outer origin).
+  `lex` is the second (Phase 120, subtask 3): `Lex` turns
+  a file's `Text` into `Token`s (each naming its `Source` Text; keywords are identifiers, `Token.Is`; numbers with
   their precision and scale, `101B` a `BinaryNumber` sema refuses; strings and
   bit strings with their values and replication factors; a malformed number a
   `Bad` token, reported once), golden dumps in `lex/testdata`. `ast` and `parse` are

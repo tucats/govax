@@ -84,9 +84,8 @@ const (
 	Colon  // :
 	Arrow  // -> (pointer qualification)
 
-	// Percent begins a preprocessor statement the source pass left in the
-	// text: %REPLACE, which internal/pli/prep obeys, or another it has
-	// reported as not implemented yet, which prep drops.
+	// Percent begins a preprocessor statement, which internal/pli/prep
+	// obeys and takes out of the tokens the parser reads.
 	Percent // %
 )
 
@@ -148,17 +147,64 @@ type Token struct {
 	// for B4.
 	Base int
 
-	// Start and End are the token's place in the source.Text: Chars[Start:End].
+	// Source is the Text the token was lexed from (one file's), and Start
+	// and End its place there: Source.Chars[Start:End].
+	Source     *source.Text
 	Start, End int
 
 	// Pos is where the token's first character came from, for messages.
 	Pos source.Pos
 
-	// From is set on a token %REPLACE put in place of an identifier
-	// (internal/pli/prep): where that %REPLACE statement stands, its %.
-	// The token keeps its use's Pos, Start, and End, so a message about it
-	// points at the name the programmer wrote. Otherwise From.Line is nil.
-	From source.Pos
+	// Origin is set on a token the preprocessor made (internal/pli/prep):
+	// what made it, and where. Such a token keeps the Source, Start, End,
+	// and Pos of the use it replaced, so a message about it points at the
+	// text the programmer wrote. A token of the source itself has none.
+	Origin *Origin
+}
+
+// Maker is what made a token that isn't the source's own.
+type Maker int
+
+// The makers of tokens.
+const (
+	// Replace is %REPLACE: the token is its constant.
+	Replace Maker = iota + 1
+)
+
+// makerNames are the makers' names, for dumps.
+var makerNames = map[Maker]string{Replace: "%REPLACE"}
+
+// String is the maker's name.
+func (m Maker) String() string {
+	if name, ok := makerNames[m]; ok {
+		return name
+	}
+
+	return "maker?"
+}
+
+// Origin is how the preprocessor made a token: by what (a %REPLACE, and
+// later a variable's or a procedure's value), from which name, where. A
+// value may be rescanned and its names replaced in turn, so an origin
+// names the origin of the use it replaced, Outer: a chain from the token
+// back to the name the programmer wrote, which a listing walks to show each
+// step of the replacement (PHASE-122's A.2 and A.10).
+type Origin struct {
+	Maker Maker
+
+	// Name is the name replaced, in capitals.
+	Name string
+
+	// At is where the maker stands: a %REPLACE statement's %.
+	At source.Pos
+
+	// Use is where the name replaced was: the outermost use's position, as
+	// every token of the chain has it.
+	Use source.Pos
+
+	// Outer is the origin of the name replaced, if the preprocessor made
+	// that too; nil if it was the source's own.
+	Outer *Origin
 }
 
 // Is reports whether the token is the identifier word, which must be given

@@ -29,7 +29,8 @@ var messages = map[string]kind{
 	"UNCLOSEDCOMMENT": {Error, "this comment has no closing */ before the end of %s"},
 	"UNCLOSEDSTRING":  {Error, "this string constant has no closing apostrophe before the end of %s"},
 
-	// BADINCLUDE is a %INCLUDE statement of neither of its forms.
+	// BADINCLUDE is a %INCLUDE statement of neither of its forms
+	// (internal/pli/prep, as are INCLOPEN and INCLDEPTH).
 	"BADINCLUDE": {Error, "a %%INCLUDE statement must be %%INCLUDE 'file'; or %%INCLUDE module;"},
 
 	// INCLOPEN is a %INCLUDE file that can't be read, and INCLDEPTH

@@ -56,15 +56,17 @@ closer to the machine. govax's PL/I compiler has these:
  METRIC.PLI
      |
      v
- source text ----- the file's lines become one stream of characters,
+ source text ----- each file's lines become one stream of characters,
      |             each remembering its file, line, and column; comments
-     |             are removed; %INCLUDE pulls in other files
-     v
- preprocessor ---- PL/I's compile-time language runs: %DECLARE, %IF,
-     |             %DO, %PROCEDURE, %REPLACE rewrite the program's text
+     |             are removed
      v
  lexer ----------- characters become tokens: names, numbers, strings,
      |             operators, punctuation
+     v
+ preprocessor ---- PL/I's compile-time language runs: %DECLARE, %IF,
+     |             %DO, %PROCEDURE, %REPLACE rewrite the program's tokens;
+     |             %INCLUDE pulls in other files (read by the two passes
+     |             above when the preprocessor reaches them)
      v
  parser ---------- tokens become a tree of statements and expressions
      |             (the "syntax tree"), following PL/I's grammar
@@ -202,16 +204,16 @@ on.
 
 ## 3. Source text and `%INCLUDE`
 
-The first pass, `internal/pli/source`, turns the files a compilation
-reads into one sequence of characters for the passes after it. It does
-three jobs: it takes out comments, it settles what a line end means, and
-it brings in the files `%INCLUDE` names. The rules are the 1983 manual's
-7.2 and 7.4.
+The first pass, `internal/pli/source`, turns a source file into one
+sequence of characters for the passes after it. It does two jobs: it
+takes out comments, and it settles what a line end means. The rules are
+the 1983 manual's 7.2 and 7.4. The files `%INCLUDE` names are the
+preprocessor's to bring in (the end of this section).
 
 **Why a pass of its own?** A lexer wants to look at characters and say
 "this is a name, this is a number." It doesn't want to know that the
-characters came from three files, that a comment ran across two lines,
-or which column a character was in. But the messages a compiler writes
+characters came from a file included by another, that a comment ran
+across two lines, or which column a character was in. But the messages a compiler writes
 must know exactly that, to quote the line the programmer wrote and point
 at the right column. So the source pass hands on a `Text` with two
 parallel slices: `Chars`, the characters, and `Pos`, where each one came
@@ -221,12 +223,11 @@ written.
 
 **Reading a file as cells.** `newFrame` turns a file into one long slice
 of cells, each a character and its position, every line's characters
-followed by a newline cell. A comment, a string, or a `%INCLUDE`
-statement can then be scanned across lines as simply as within one: the
-scanner just walks the slice. The main loop (`readFile`) looks at each
-cell and does one of four things: `/*` starts a comment, an apostrophe
-starts a string, `%` starts a preprocessor statement, and anything else
-is copied to the `Text` as it is.
+followed by a newline cell. A comment or a string can then be scanned
+across lines as simply as within one: the scanner just walks the slice.
+The main loop (`readFile`) looks at each cell and does one of three
+things: `/*` starts a comment, an apostrophe starts a string, and
+anything else is copied to the `Text` as it is, `%` statements included.
 
 **Comments** become one blank, at the position of their `/*`, because a
 comment separates tokens (`DECLARE/*COUNTER*/A` declares `A`). The
@@ -244,14 +245,22 @@ start and end, so it scans them, an apostrophe to the next lone
 apostrophe (two together are one apostrophe inside the string). It
 leaves the doubled apostrophes for the lexer to turn into one.
 
-**`%INCLUDE 'file';`** is read where it stands, between statements or in
-the middle of one. The pass reads the statement's name, asks its
-`Opener` for the file (the command's Opener finds a name without a type
-as `.PLI`, in the including file's directory), and reads that file's
-cells right there, with a depth one more than the file that included it.
-At most four levels are allowed (`MaxIncludeDepth`, the manual's limit).
-A file that can't be read, or a fifth level, is a fatal message
-(`INCLOPEN`, `INCLDEPTH`), and the pass stops reading.
+**`%INCLUDE 'file';`** may stand anywhere, between statements or in the
+middle of one, and brings another file's text in where it stands. It is
+the preprocessor's to obey (`internal/pli/prep`, `include.go`), because
+a `%INCLUDE` in a branch of `%IF` that isn't taken mustn't be read at
+all, and only the preprocessor knows which branches are taken. So the
+preprocessor drives the reading (`input.go`): it reads the first file
+the command named, through this pass and the lexer, and hands out its
+tokens; at an `%INCLUDE` it asks its `Opener` for the file (the command's
+Opener finds a name without a type as `.PLI`, in the including file's
+directory), reads it the same way, with a depth one more than the file
+that included it, and hands out its tokens before going on with the rest
+of the including file. At the end of a file the command named, it reads
+the next one joined to it by `+`. At most four levels of `%INCLUDE` are
+allowed (`MaxIncludeDepth`, the manual's limit). A file that can't be
+read, or a fifth level, is a fatal message (`INCLOPEN`, `INCLDEPTH`), and
+reading stops.
 
 Here it is on a small program. SIEVE.PLI:
 
@@ -269,47 +278,46 @@ and LIMITS.PLI:
 DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);
 ```
 
-The `Text`'s characters, as a Go string, are:
+SIEVE.PLI's `Text`, as a Go string, is:
 
 ```text
-"SIEVE: PROCEDURE OPTIONS(MAIN);    \n DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);\n\n    PUT SKIP LIST('DONE');\nEND SIEVE;\n"
+"SIEVE: PROCEDURE OPTIONS(MAIN);    \n%INCLUDE 'LIMITS';\n    PUT SKIP LIST('DONE');\nEND SIEVE;\n"
 ```
 
 The comment is one blank, and line 1's line end went with it, since it
-was inside the comment. The `%INCLUDE` statement is one blank followed by
-LIMITS.PLI's text and its newline, then the newline that ended line 3.
-The positions say where each character came from: the `P` of `PROCEDURE`
-is SIEVE.PLI line 1, column 8; the `D` of `DECLARE` is LIMITS.PLI line 1,
-column 1; the `P` of `PUT` is SIEVE.PLI line 4, column 5.
+was inside the comment. The `%INCLUDE` statement is still there, for the
+preprocessor; LIMITS.PLI is a `Text` of its own, read only when the
+preprocessor obeys the statement. Each token remembers its `Text`
+(`lex.Token.Source`) and where its first character came from: the `P` of
+`PROCEDURE` is SIEVE.PLI line 1, column 8; the `D` of `DECLARE` is
+LIMITS.PLI line 1, column 1; the `P` of `PUT` is SIEVE.PLI line 4, column
+5. The parser sees `SIEVE : PROCEDURE ... ; DECLARE LIMIT ... ; PUT ...`,
+the `%INCLUDE` gone and LIMITS.PLI's tokens in its place.
 
-The pass also keeps `Text.Lines`, every line in the order it was read,
-an included file's lines after the line that included them, each knowing
-how deep its file is included. The driver writes them into the MACRO
-file as comments (`;1   1  DECLARE LIMIT ...` for a line included one
-deep), and Phase 132's listing will be made from the same lines.
+As it hands out each file's tokens, the preprocessor records the lines
+they came from (`prep.Output.Lines`): every line in the order it was
+read, an included file's lines after the line that included them, each
+knowing how deep its file is included. The driver writes them into the
+MACRO file as comments (`;1   1  DECLARE LIMIT ...` for a line included
+one deep), and Phase 132's listing will be made from the same lines.
 
 **The preprocessor's place.** PL/I's other `%` statements (`%DECLARE`,
-`%IF`, `%DO`, `%REPLACE`, ...) are a small programming language that runs
-at compile time and rewrites the program's text. That is the
-preprocessor's work, a pass of its own between this one and the lexer
-(Decision 5), built in Phase 122. It will read this pass's `Text` and
-split it into tokens by the lexer's own rules, so that `%` statements and
-program text agree on what a token is. It will then run the `%`
-statements and hand the remaining and replaced tokens on, each with its
-origin. Its first statement is already there (Phase 121): `%REPLACE name
-BY constant;` is obeyed by `internal/pli/prep` on the lexer's tokens,
-before the parser sees them. From the statement on, each identifier token
-spelled `name` is replaced by the constant's token, which keeps the
-name's position (so a message about it points where the programmer wrote
-the name) and records in `lex.Token.From` where the `%REPLACE` stands. A
-signed value, `%REPLACE LOW BY -5;`, becomes `( - 5 )`, one operand, so
-that `LOW ** 2` is 25. The source pass leaves `%REPLACE` in the stream,
-reports every other `%` statement but `%INCLUDE 'file';` as `NOTIMPL`,
-and leaves its text too, which `prep` drops through its semicolon so that
-the parser doesn't report it again.
-`%INCLUDE` itself moves into the preprocessor in Phase 122, because a
-`%INCLUDE` inside a `%IF` branch that isn't taken shouldn't be read at
-all, and only the preprocessor knows which branches are taken.
+`%IF`, `%DO`, `%REPLACE`, ...) are a small programming language that
+runs at compile time and rewrites the program's text. That is the
+preprocessor's work, a pass of its own between the lexer and the parser
+(Decision 5), built in Phase 122, whose close-out describes it whole. It
+works on the lexer's tokens, so that `%` statements and program text
+agree on what a token is, runs the `%` statements, and hands the
+remaining and replaced tokens on, each made one with its origin
+(`lex.Origin`: what made it, from which name, where, and the origin of
+the name it replaced, a chain for rescanned values). Its first statement
+came in Phase 121: `%REPLACE name BY constant;`. From the statement on,
+each identifier token spelled `name` is replaced by the constant's
+token, which keeps the name's place (so a message about it points where
+the programmer wrote the name) and has an Origin naming the `%REPLACE`.
+A signed value, `%REPLACE LOW BY -5;`, becomes `( - 5 )`, one operand,
+so that `LOW ** 2` is 25. The statements still to come are reported as
+`NOTIMPL` and dropped through their semicolons.
 
 ## 4. One program through every pass
 
@@ -345,7 +353,7 @@ compiler never writes wrong code for something it doesn't know.
 ### 4.1 Source text
 
 The source pass (section 3) has little to do here: no comments, no
-`%INCLUDE`. It makes the file one `Text`, its line ends newline
+`%` statements. It makes the file one `Text`, its line ends newline
 characters, each character remembering its line and column.
 
 ### 4.2 The lexer: characters into tokens
@@ -741,12 +749,12 @@ GRADES: PROCEDURE OPTIONS(MAIN);
 
 `%REPLACE STUDENTS BY 3;` is a preprocessor statement, but a simple one:
 from here on, the identifier `STUDENTS` is the constant 3. govax does it
-on tokens, in the new pass `internal/pli/prep` (`Process`), between the
+on tokens, in the pass `internal/pli/prep` (`Process`), between the
 lexer and the parser. It takes the statement out of the token stream and
 puts a copy of the constant's token wherever the name's identifier token
 appears later. The copy keeps the place of the *use*, so a message about
 it points at `STUDENTS` in the DECLARE, not at the `%REPLACE`; and it
-records where its value came from (`lex.Token.From`), which the token
+records where its value came from (`lex.Token.Origin`), which the token
 dump shows. A signed value is put in parentheses, so `%REPLACE LOW BY -5;`
 makes `LOW ** 2` the square of -5. Doing it on tokens, not text, is why a
 replaced name inside a string or a comment stays as it is, with no rule

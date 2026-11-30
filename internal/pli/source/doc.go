@@ -1,16 +1,14 @@
-// Package source is the PL/I compiler's first pass: it reads a program's
-// source files and makes them one stream of text for the passes after it,
-// remembering where every character came from
-// (docs/planning/PHASE-119 - PLI support.md, subtask 3).
+// Package source is the PL/I compiler's first pass: it reads a source file
+// and makes it a stream of text for the passes after it, remembering where
+// every character came from (docs/planning/PHASE-119 - PLI support.md,
+// subtask 3; since PHASE-122's subtask 2, a file at a time).
 //
 // # What a source pass is for
 //
 // A compiler's later passes want to think about tokens and statements,
 // not about files, lines, and comments. This pass stands between: it reads
-// the lines of the files the PLI command named (one file, or several
-// joined by +, which PL/I reads as one text, each after the one before),
-// and hands on a single sequence of characters, a Text. Three things
-// happen on the way:
+// one file's lines and hands on a single sequence of characters, a Text.
+// Two things happen on the way:
 //
 //   - Comments are taken out. A comment, from /* to the next */, may be
 //     anywhere a blank may be, and may span lines; it can't be nested
@@ -27,29 +25,30 @@
 //     string goes on with the next line's first column, blanks and tabs
 //     included.
 //
-//   - %INCLUDE 'file'; brings another file's text in where the statement
-//     stands (7.4.3): the file named, of default type PLI, found relative
-//     to the file that includes it. Included files may include others, at
-//     most four deep. A file that can't be read is fatal: the compiler
-//     stops, as VAX-11 PL/I's did.
+// A comment or a string the file doesn't close is reported, and ends at
+// the file's end: neither runs on into another file.
+//
+// # Who calls it
+//
+// The preprocessor (internal/pli/prep) does. A compilation of several
+// files joined by + on the command line is one text to PL/I, each file
+// after the one before, and %INCLUDE 'file'; brings another file in where
+// the statement stands (7.4.3). Only the preprocessor knows when a file is
+// needed: an %INCLUDE in a branch of %IF that isn't taken must not be read
+// at all. So it reads each file, through this pass and the lexer, when it
+// reaches it; this package has the Opener interface the PLI command
+// supplies for finding %INCLUDE files, and MaxIncludeDepth.
 //
 // # Positions
 //
 // Every character of the Text has a Pos, the line and column it came
 // from, so that a later pass's message about a token can quote the line
 // the programmer wrote and point at the column, whichever file it is in.
-// Text.Lines is every line read, in the order read (an included file's
-// lines after the line that included them), for the MACRO file's
-// comments and, later, the listing.
 //
 // # What is left for later passes
 //
 // The pass knows strings and comments only well enough to find where they
-// end, so that a /* inside a string isn't a comment, or a %INCLUDE inside
-// a comment isn't obeyed. Splitting the text into tokens is the lexer's
-// work. %REPLACE is left in the stream for internal/pli/prep, which obeys
-// it on the lexer's tokens. The preprocessor's other % statements (%IF,
-// %DECLARE, ...) and %INCLUDE of a text library's module are Phase 122's:
-// for now this pass reports them as NOTIMPL and leaves their text in the
-// stream, which prep drops.
+// end, so that a /* inside a string isn't a comment, or a % inside a
+// comment isn't a preprocessor statement. Splitting the text into tokens
+// is the lexer's work, and the % statements are the preprocessor's.
 package source

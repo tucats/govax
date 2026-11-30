@@ -269,6 +269,24 @@ func TestCompileInclude(t *testing.T) {
 
 	assemble(t, result.MACRO)
 
+	// An %INCLUDE in the middle of a statement: the statement still ends
+	// at its own semicolon, so all its lines, the included file's among
+	// them, come before its code.
+	opener["PLUS"] = []string{"+ 1"}
+	result = Compile(Options{Compiled: fixed, Opener: opener}, []File{{
+		Spec:  "main.pli",
+		Name:  "main",
+		Lines: []string{"MAIN: PROC OPTIONS(MAIN);", "DECLARE A FIXED;", "A = 1 %INCLUDE 'PLUS';", "  + 2;", "END MAIN;"},
+	}})
+
+	text = strings.Join(result.MACRO, "\n")
+	want = ";    3  A = 1 %INCLUDE 'PLUS';\n; %INCLUDE file 1 deep: PLUS.PLI\n;1   1  + 1\n" +
+		"; Continuing main.pli\n;    4    + 2;\n\tMOVL\t"
+
+	if !strings.Contains(text, want) {
+		t.Errorf("MACRO file lacks\n%s\nin\n%s", want, text)
+	}
+
 	result = Compile(Options{Compiled: fixed, Opener: opener}, []File{{
 		Spec:  "main.pli",
 		Name:  "main",

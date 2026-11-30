@@ -12,7 +12,6 @@ import (
 	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/ir"
-	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/parse"
 	"github.com/tucats/govax/internal/pli/prep"
 	"github.com/tucats/govax/internal/pli/sema"
@@ -31,8 +30,8 @@ func generateLines(t *testing.T, lines ...string) []string {
 
 	var messages diag.List
 
-	text := source.Read([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
-	prog := sema.Analyze(parse.Parse(prep.Process(lex.Lex(text, &messages), &messages), &messages), &messages)
+	pre := prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
+	prog := sema.Analyze(parse.Parse(pre.Tokens, &messages), &messages)
 
 	if messages.Failed() {
 		for _, m := range messages.Messages() {
@@ -53,7 +52,7 @@ func generateLines(t *testing.T, lines ...string) []string {
 	var w macgen.Writer
 
 	w.Statement("", ".TITLE", "T", "")
-	Generate(&w, lowered, text, false)
+	Generate(&w, lowered, pre.Lines, false)
 
 	return w.Lines()
 }

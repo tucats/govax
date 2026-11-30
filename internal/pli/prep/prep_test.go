@@ -16,15 +16,14 @@ import (
 // go test ./internal/pli/prep -update. Review the diff before committing.
 var update = flag.Bool("update", false, "rewrite the golden .tokens files")
 
-// process runs a file of the lines given through the source pass, the
-// lexer, and this pass, and returns the tokens and the messages.
+// process runs a file of the lines given through this pass, and returns
+// the tokens and the messages.
 func process(lines ...string) ([]lex.Token, []diag.Message) {
 	var messages diag.List
 
-	text := source.Read([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
-	tokens := Process(lex.Lex(text, &messages), &messages)
+	out := Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, nil, &messages)
 
-	return tokens, messages.Messages()
+	return out.Tokens, messages.Messages()
 }
 
 // texts is the tokens' texts, blank separated, without the EOF.
@@ -73,8 +72,7 @@ func TestReplace(t *testing.T) {
 		// A keyword can't be replaced.
 		{[]string{"%REPLACE FIXED BY 10; DECLARE X FIXED;"}, "DECLARE X FIXED ;", "REPLKEYWORD"},
 		{[]string{"%REPLACE then BY 1;"}, "", "REPLKEYWORD"},
-		// Phase 122's statements: the source pass reports them, and this
-		// pass drops them.
+		// Later subtasks' statements: reported and dropped.
 		{[]string{"%DECLARE V FIXED; X = 1;"}, "X = 1 ;", "NOTIMPL"},
 		// A % with no keyword is left for the parser.
 		{[]string{"% ; X = 1;"}, "% ; X = 1 ;", ""},
@@ -114,12 +112,18 @@ func TestReplacedPlace(t *testing.T) {
 		t.Errorf("the replaced token is %q at %d:%d", n.Text, n.Pos.Line.Number, n.Pos.Column)
 	}
 
-	if n.From.Line == nil || n.From.Line.Number != 1 || n.From.Column != 1 {
-		t.Errorf("the replaced token's From is %+v", n.From)
+	o := n.Origin
+	if o == nil || o.Maker != lex.Replace || o.Name != "N" || o.At.Line.Number != 1 || o.At.Column != 1 ||
+		o.Use != n.Pos || o.Outer != nil {
+		t.Errorf("the replaced token's Origin is %+v", o)
 	}
 
-	if tokens[0].From.Line != nil {
-		t.Errorf("an unreplaced token has a From")
+	if n.Source == nil || string(n.Source.Chars[n.Start:n.End]) != "N" {
+		t.Errorf("the replaced token's place in its text is not its use's")
+	}
+
+	if tokens[0].Origin != nil {
+		t.Errorf("an unreplaced token has an Origin")
 	}
 }
 

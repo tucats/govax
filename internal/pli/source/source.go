@@ -27,13 +27,17 @@ type File struct {
 	Handle any
 
 	// Depth is how deeply the file is included: 0 for a file the command
-	// named. The reader sets it.
+	// named. The preprocessor sets it.
 	Depth int
 
 	// From is where the %INCLUDE statement that brought the file in
-	// stands (its %), or nil for a file the command named. The reader
-	// sets it.
+	// stands (its %), or nil for a file the command named. The
+	// preprocessor sets it.
 	From *Pos
+
+	// Text is the file as Read made it, which Read sets: so a pass
+	// holding a Line can reach its file's characters.
+	Text *Text
 }
 
 // Opener finds and reads the file a %INCLUDE statement names. The PLI
@@ -84,10 +88,12 @@ func (p Pos) Diag() diag.Position {
 	}
 }
 
-// Text is the program as the passes after this one read it: the source's
-// characters with comments taken out and %INCLUDE statements replaced by
-// the files they name (doc.go).
+// Text is one source file as the lexer reads it: its characters with
+// comments taken out (doc.go).
 type Text struct {
+	// File is the file the Text was read from.
+	File *File
+
 	// Chars are the program's characters. Line ends are newlines, but
 	// inside a string constant, where they are dropped; each comment is
 	// one blank.
@@ -96,8 +102,10 @@ type Text struct {
 	// Pos is where each character came from: Pos[i] is Chars[i]'s.
 	Pos []Pos
 
-	// Lines are every line read, in the order read: an included file's
-	// lines follow the line its %INCLUDE statement ends on.
+	// Lines are the file's lines, in order. Which lines of which files
+	// were read, in what order, is the preprocessor's record
+	// (internal/pli/prep), since only it knows where an %INCLUDE file's
+	// lines come.
 	Lines []*Line
 }
 

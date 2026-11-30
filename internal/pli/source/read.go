@@ -1,59 +1,44 @@
 package source
 
 import (
-	"strings"
-
 	"github.com/tucats/govax/internal/pli/diag"
 )
 
-// Read reads a compilation's source files, the first the PLI command named
-// and any joined to it by +, into one Text, reporting problems to messages.
-// opener reads %INCLUDE files; with a nil opener, a %INCLUDE of a file is
-// fatal.
-//
-// After a fatal message (an %INCLUDE file that can't be read, or nesting
-// too deep) reading stops, and the Text holds what was read before it.
-func Read(files []*File, opener Opener, messages *diag.List) *Text {
-	r := &reader{opener: opener, messages: messages, text: &Text{}}
+// Read reads one source file into a Text, reporting problems to messages.
+// The preprocessor (internal/pli/prep) calls it for each file the PLI
+// command named, in turn, and for each file a %INCLUDE statement names,
+// when it obeys the statement: the % statements themselves, %INCLUDE
+// among them, are its business, so this pass leaves their text in the
+// Text like any other.
+func Read(f *File, messages *diag.List) *Text {
+	r := &reader{messages: messages, text: &Text{File: f}}
+	f.Text = r.text
 
-	for _, f := range files {
-		if r.stopped {
-			break
-		}
-
-		f.Depth, f.From = 0, nil
-		r.readFile(f)
-	}
+	r.readFile(f)
 
 	return r.text
 }
 
-// reader is one reading of a compilation.
+// reader is one reading of a file.
 type reader struct {
-	opener   Opener
 	messages *diag.List
 	text     *Text
-
-	// stopped is set by a fatal message: nothing more is read.
-	stopped bool
 }
 
 // cell is one character of a file, with where it came from. A file is read
 // as one sequence of cells, each line's characters followed by a newline
-// cell, so that a comment, a string, or a %INCLUDE statement can be
+// cell, so that a comment or a string can be
 // scanned across lines as easily as within one.
 type cell struct {
 	c   byte
 	pos Pos
 }
 
-// frame is a file being read: its cells, and how many of its lines have
-// been added to the Text's Lines.
+// frame is a file being read: its cells and its lines.
 type frame struct {
-	file    *File
-	cells   []cell
-	lines   []*Line
-	reached int
+	file  *File
+	cells []cell
+	lines []*Line
 }
 
 // newFrame makes a file's cells.
@@ -87,11 +72,10 @@ func (fr *frame) at(i int) byte {
 // readFile reads one file into the Text.
 func (r *reader) readFile(f *File) {
 	fr := newFrame(f)
+	r.text.Lines = fr.lines
 	i := 0
 
-	for i < len(fr.cells) && !r.stopped {
-		r.reach(fr, i)
-
+	for i < len(fr.cells) {
 		switch c := fr.cells[i].c; {
 		case c == '/' && fr.at(i+1) == '*':
 			i = r.comment(fr, i)
@@ -99,34 +83,10 @@ func (r *reader) readFile(f *File) {
 		case c == '\'':
 			i = r.str(fr, i)
 
-		case c == '%':
-			i = r.percent(fr, i)
-
 		default:
 			r.emit(c, fr.cells[i].pos)
 			i++
 		}
-	}
-
-	// Every line is listed, even after a fatal message, so the lines up to
-	// the problem are all in the MACRO file's comments.
-	r.reach(fr, len(fr.cells)-1)
-}
-
-// reach adds to the Text's Lines every line of the file up to and including
-// the line of the cell at index i that isn't there yet. The main loop calls
-// it at each cell it reaches, and %INCLUDE before reading the file it names,
-// so the lines are in the order read.
-func (r *reader) reach(fr *frame, i int) {
-	if i < 0 || i >= len(fr.cells) {
-		return
-	}
-
-	last := fr.cells[i].pos.Line.Number
-
-	for fr.reached < last {
-		r.text.Lines = append(r.text.Lines, fr.lines[fr.reached])
-		fr.reached++
 	}
 }
 
@@ -204,65 +164,4 @@ func (r *reader) str(fr *frame, i int) int {
 	}
 
 	return end
-}
-
-// isBlank reports whether c separates tokens as a blank does: a blank, a
-// tab, a line end, or a form feed (which a listing reads as a new page).
-func isBlank(c byte) bool {
-	switch c {
-	case ' ', '\t', '\n', '\f', '\v', '\r':
-		return true
-	}
-
-	return false
-}
-
-// isNameStart and isNameChar are the characters a PL/I identifier starts
-// with and goes on with (the 1983 manual's 7.2.3): letters, digits after
-// the first, the dollar sign, and the underscore.
-func isNameStart(c byte) bool {
-	return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c == '$' || c == '_'
-}
-
-func isNameChar(c byte) bool {
-	return isNameStart(c) || c >= '0' && c <= '9'
-}
-
-// name is the identifier starting at index i, and the index after it; ""
-// if there is none.
-func (fr *frame) name(i int) (string, int) {
-	if !isNameStart(fr.at(i)) {
-		return "", i
-	}
-
-	var b strings.Builder
-
-	for isNameChar(fr.at(i)) {
-		b.WriteByte(fr.cells[i].c)
-		i++
-	}
-
-	return b.String(), i
-}
-
-// skipSpace is the index of the first character at or after i that isn't a
-// blank or in a comment. An unclosed comment stops it at its /*.
-func (fr *frame) skipSpace(i int) int {
-	for i < len(fr.cells) {
-		switch {
-		case isBlank(fr.cells[i].c):
-			i++
-		case fr.cells[i].c == '/' && fr.at(i+1) == '*':
-			end, ok := fr.commentEnd(i)
-			if !ok {
-				return i
-			}
-
-			i = end
-		default:
-			return i
-		}
-	}
-
-	return i
 }
