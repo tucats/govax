@@ -906,7 +906,9 @@ implementation per Shell (`libcli.go`), the chain run after an image
     otherwise, abbreviations, every level's locals, P1, AMBSYMDEF's
     rule, the tables, DELETE's.
   - Logical names: SS$_SUPERSEDE for every success in the default
-    table; LIB$_WRONUMARG for the name alone; DELETE_LOGICAL leaves a
+    table *(corrected in Phase 114: VMS's log was the second run in one
+    login, so its LNM$PROCESS names were the first run's; a new name is
+    SS$_NORMAL, as testdata/for114's F5 shows in a fresh process)*; LIB$_WRONUMARG for the name alone; DELETE_LOGICAL leaves a
     user-mode name. Confirmed: case kept, the attributes, the item list,
     the tables, SS$_IVLOGNAM for empty names and 256-character values.
   - The common area: every choice confirmed (a subprocess's starts

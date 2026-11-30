@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -100,8 +101,12 @@ func lib57Compared(text string) string {
 
 // lib57RunHistory is VMS's log as it would be in a fresh process: the
 // author ran the probe twice on the VAX, in one login, and the second
-// run's log is the one kept, so two things in it are the first run's
-// doing. The common area held the first run's last text when COM1 first
+// run's log is the one kept, so three things in it are the first run's
+// doing. S3's LIB$SET_LOGICAL calls in LNM$PROCESS returned SS$_SUPERSEDE,
+// replacing the first run's names, which nothing deleted (the job and
+// group names, deassigned at the section's end, came back SS$_NORMAL); in
+// a fresh process each is a new name, SS$_NORMAL, as testdata/for114's F5
+// shows, but for "LIB57_A again", which replaces the line before's. The common area held the first run's last text when COM1 first
 // read it ("after an exit handler", from RUNEXH); govax's process starts
 // with it empty, as VMS's did. And LIB57N.OUT, the no-CLI child's
 // SYS$OUTPUT, has the child's lines twice: the second run's were
@@ -117,6 +122,19 @@ func lib57RunHistory(t *testing.T, text string) string {
 	}
 
 	text = strings.Replace(text, firstGet, "GET first R0=00000001\n  D: 0 \"\"\n  L: 00000000\n", 1)
+
+	superseded := regexp.MustCompile(`(?m)^(SET [^\n]*) R0=00000631$`)
+	if len(superseded.FindAllString(text, -1)) != 13 {
+		t.Fatal("VMS's log hasn't S3's 13 SUPERSEDEs: lib57RunHistory is out of date")
+	}
+
+	text = superseded.ReplaceAllStringFunc(text, func(line string) string {
+		if strings.HasPrefix(line, "SET LIB57_A again ") {
+			return line
+		}
+
+		return strings.TrimSuffix(line, "00000631") + "00000001"
+	})
 
 	start := strings.Index(text, "$ TYPE LIB57N.OUT\n")
 	end := strings.Index(text, "$ IF F$SEARCH(\"LIB57N.ERR\")")

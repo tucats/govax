@@ -5,7 +5,8 @@
 done 2026-11-29 (Part A, below), accepted by the author the same day with every
 recommendation ("The author's answers"); subtask 2, the probe's VMS run, done the same day
 (A.8, "What the probe settled"); subtask 3, `CVT$CONVERT_FLOAT`, done the same day;
-subtask 4, part F on VMS's FORRTL over govax's routine, is next. Needs
+subtask 4, part F on VMS's FORRTL over govax's routine, done the same day (A.9); subtask 5,
+FTNRTL, is next. Needs
 Phases 81 and 113.
 
 ## Goal
@@ -284,7 +285,7 @@ outputs as well as inputs: a VAX value below IEEE's normal range becomes a denor
 - **Not shown,** since the probe printed a READ's items only after a statement that wasn't
   unwound: FLOCONFAI's other arguments, and what a failing READ leaves in its items. Over govax
   only the routine will be govax's once subtask 3 is done, so subtask 4's run of part F on VMS's
-  FORRTL over govax finds them, as FORRTL's own behavior.
+  FORRTL over govax finds them, as FORRTL's own behavior. *(Found by subtask 4, A.9.)*
 - **`FOR$CONVERTnnn`:** a name of the nine, in any case, trailing blanks allowed. Any other
   value (`JUNK`, `2`, `BIG`, a leading blank) makes the OPEN fail with FOR$_KEYVALERR
   (^X18816C, returned to an OPEN with ERR=; a later WRITE's implicit open signals it), even
@@ -300,6 +301,37 @@ outputs as well as inputs: a VAX value below IEEE's normal range becomes a denor
 
 (Three of part C's titles misname their cases: the F rows "IBM tie" are a quarter and three
 quarters of IBM's last place, not ties; the D and G ties are the true ones.)
+
+### A.9 FORRTL over govax's routine (subtask 4, 2026-11-29)
+
+`TestFor114Oracle` runs FOR114 (both parts) on VMS's FORRTL from the local system disk over
+govax's `CVT$CONVERT_FLOAT`: every one of part C's 1,321 rows and part F's 80 cases is VMS's,
+but for LIB$SET_LOGICAL's status in F5, which showed a Phase 57 rule wrong. VMS returned
+SS$_NORMAL for a new name in LNM$PROCESS, where govax returned SS$_SUPERSEDE for every success
+with no table given. testdata/lib57's log, which had set that rule, was the second run in one
+login, so its process names were the first run's (the job and group names, deassigned between
+runs, had come back SS$_NORMAL). LIB$SET_LOGICAL now returns `$CRELNM`'s status, and
+`lib57RunHistory` turns the log's twelve first-run SUPERSEDEs into SS$_NORMAL.
+
+The probe never printed what A.8 left open, so `for114x.mar` (by hand) has FORRTL fail five
+statements under a handler that prints every longword of the signal array; its run over govax is
+kept as `vax/for114x-forrtl.txt`, held by `TestFor114XOracle`, FORRTL's behavior for subtask 5:
+
+- **FLOCONFAI's signal array** is 11 longwords: the condition (^X1882FC), 3 (its FAO count), the
+  unit, the address of the file's name (a descriptor, as for ENDDURREA), the user PC; then RMS's
+  STS and STV, both 0 (where ENDDURREA has RMS$_EOF and its STV); then `CVT$CONVERT_FLOAT`'s
+  status (`CVT$_POSINF`, `INVVAL`, `OVERFLOW`, ...) and 0, its FAO count; then the PC and PSL.
+  `$PUTMSG` shows it as `%FOR-F-FLOCONFAI`, the unit-and-file line, and `-CVT-E-...`: the zero
+  RMS status adds no line.
+- **A failing READ's items:** the items before the failing one hold their converted values; the
+  failing one holds what the routine wrote (F's reserved operand for an infinity or NaN read into
+  F); the items after it are untouched. A COMPLEX whose imaginary part fails keeps its converted
+  real part.
+- **A failing WRITE** writes no record: reading the file back is ENDDURREA.
+- **The user PC** was 0 for a WRITE's failure and for a READ whose failing item was a second
+  F item, and the item call's return address for a READ failing at its first item and at a
+  COMPLEX's imaginary part. Unconfirmed: whether VMS gives the same, or govax's shim frames
+  change how FORRTL finds it.
 
 ### A.7 Proposed subtasks
 
@@ -324,7 +356,7 @@ quarters of IBM's last place, not ties; the D and G ties are the true ones.)
    the `$CVTDEF` macro, and A.8, "What the probe settled".
 3. `vaxfloat`'s foreign formats and LIBRTL's `CVT$CONVERT_FLOAT`, held to part C (done
    2026-11-29).
-4. Part F on VMS's FORRTL over govax's routine (`TestFor114Oracle`).
+4. Part F on VMS's FORRTL over govax's routine (`TestFor114Oracle`) (done 2026-11-29).
 5. FTNRTL: the unit's conversion (OPEN, `FOR$CONVERTnnn`, INQUIRE) and sequential
    unformatted items, held to part F (`TestFor114OnFTNRTL`).
 6. Direct and keyed I/O (the key's value unconverted, A.8).
@@ -380,3 +412,12 @@ quarters of IBM's last place, not ties; the D and G ties are the true ones.)
   reported only for a result of zero, not for a denormal one; and a value just below a VAX
   format's least that rounds up to it is kept (rounded to the precision first, then the range
   checked, as `vaxfloat.Round` does).
+- **2026-11-29, subtask 4, part F on FORRTL over govax.** `TestFor114Oracle`
+  (`internal/console/for114_test.go`) runs FOR114 on VMS's FORRTL from a local volume over govax's
+  `CVT$CONVERT_FLOAT`; both parts match VMS's run case for case. The one difference found,
+  LIB$SET_LOGICAL's SS$_SUPERSEDE for a new name, was a Phase 57 rule read from a second run's log;
+  LIB$SET_LOGICAL now returns `$CRELNM`'s status (`librtl/logical.go`), `lib57RunHistory` takes the
+  first run's SUPERSEDEs out of VMS's lib57 log, and Phase 57's doc and DEVIATIONS-RESOLVED.md are
+  marked. `for114x.mar` and `TestFor114XOracle` (A.9) settle what A.8 left open: FLOCONFAI's 11
+  longwords, a failing READ's items, a failing WRITE's missing record; the user PC is logged
+  unconfirmed.

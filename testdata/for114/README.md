@@ -7,7 +7,7 @@ used, never its code). FORRTL does every floating conversion by calling LIBRTL's
 `CVT$CONVERT_FLOAT`, a documented routine (the VSI LIB$ manual's CVT$ chapter), so the probe
 also calls that routine directly, row by row.
 
-`gen.go` writes everything here but this README, `decode.go`, and the output files:
+`gen.go` writes everything here but this README, `decode.go`, `for114x.mar`, and the output files:
 
     go run testdata/for114/gen.go
 
@@ -20,7 +20,8 @@ also calls that routine directly, row by row.
 | `exchange.cmd`, `copyout.cmd` | The govax console scripts for the exchange volume |
 | `decode.go` | Turns `vax/def_cvt.obj` into `defined.txt`, names and values only, and FOR114M's lines in `vax/for114.log` into `messages.txt`, the `CVT$_` values |
 | `defined.txt`, `messages.txt` | What `decode.go` wrote; `internal/vmsdef/gen` merged them, and mkdefs makes `$CVTDEF` from `defined.txt` |
-| `vax/` | VMS 7.1's run (2026-11-29): `for114-vax.txt`, `for114.log`, `def_cvt.obj` |
+| `for114x.mar` | By hand (subtask 4): five failing statements under a handler that prints every longword of FLOCONFAI's signal array and `$PUTMSG`'s text, and a failing READ's items after it |
+| `vax/` | VMS 7.1's run (2026-11-29): `for114-vax.txt`, `for114.log`, `def_cvt.obj`; and `for114x-forrtl.txt`, FOR114X run on VMS's FORRTL over govax (no VAX run) |
 
 ## What the output says
 
@@ -95,6 +96,13 @@ line `FOR114-VAX.TXT` reached.
    which bring back `vax/for114-vax.txt`, `vax/for114.log`, and `vax/def_cvt.obj`, and write
    `defined.txt`.
 
-On govax today every `CVT$CONVERT_FLOAT` call is GOVAX-E-NOTIMPL, so part C shows only the
-inputs, and part F's floating items fail with FOR$_FLOCONFAI; the run was rehearsed so (it
+## Over govax
+
+`internal/console`'s `TestFor114Oracle` runs FOR114 on VMS's FORRTL from a local volume over
+govax's `CVT$CONVERT_FLOAT` (subtask 4) and holds both parts to `vax/for114-vax.txt`, every
+case the same; `TestFor114XOracle` holds FOR114X to `vax/for114x-forrtl.txt` (`FOR114X_WRITE`
+rewrites it). Both skip without FORRTL.EXE on a local volume.
+
+Before subtask 3, every `CVT$CONVERT_FLOAT` call was GOVAX-E-NOTIMPL, so part C showed only the
+inputs, and part F's floating items failed with FOR$_FLOCONFAI; the run was rehearsed so (it
 assembles, links against VMS's FORRTL from a local volume, and runs to its end).

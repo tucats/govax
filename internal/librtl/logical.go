@@ -4,11 +4,7 @@ import (
 	"errors"
 
 	"github.com/tucats/govax/internal/corevms"
-	"github.com/tucats/govax/internal/vmsdef"
 )
-
-// ssSupersede is SS$_SUPERSEDE, LIB$SET_LOGICAL's success in LNM$PROCESS.
-var ssSupersede = vmsdef.Symbols["SS$_SUPERSEDE"]
 
 // The logical-name routines of the 5.0 manual's section 2.2.4
 // (docs/planning/PHASE-57, "Logical names"): DCL's DEFINE and DEASSIGN for a
@@ -73,10 +69,11 @@ func logicalTable(env *corevms.Environment, addr uint32) (string, uint32, error)
 // LNM$M_NO_ALIAS for the name, and, without an item list, LNM$M_CONCEALED
 // and LNM$M_TERMINAL for the value.
 //
-// It returns SS$_NORMAL; SS$_SUPERSEDE when it replaced a definition,
-// and whenever it succeeds with no table given (VMS V7.1 returned it for
-// every name it defined in LNM$PROCESS that way, new ones too, and
-// SS$_NORMAL for new names in a table named: testdata/lib57); LIB$_WRONUMARG
+// It returns SS$_NORMAL for a new name and SS$_SUPERSEDE when it replaced
+// a definition, as $CRELNM does, in any table (VMS V7.1 in a fresh
+// process, testdata/for114's F5; testdata/lib57's log, where every
+// LNM$PROCESS name came back SUPERSEDE, was a second run in one login,
+// its names the first run's); LIB$_WRONUMARG
 // for a call with the name alone (VMS V7.1); LIB$_INVARG when neither
 // value-string nor item-list is given otherwise (unconfirmed);
 // LIB$_NOCLI; LIB$_INVSTRDES; SS$_ACCVIO for an argument it can't read;
@@ -126,12 +123,7 @@ func libSetLogical(env *corevms.Environment, argv []uint32) (uint32, error) {
 		}
 	}
 
-	status, err = env.SetSupervisorLogical(table, name, attributes, value, itemList)
-	if err == nil && status&1 != 0 && arg(argv, 2) == 0 {
-		status = ssSupersede
-	}
-
-	return status, err
+	return env.SetSupervisorLogical(table, name, attributes, value, itemList)
 }
 
 // libDeleteLogical is LIB$DELETE_LOGICAL (LIB-113):

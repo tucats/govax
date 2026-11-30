@@ -71,15 +71,15 @@ func TestLibLogical_noCLI(t *testing.T) {
 }
 
 // TestLibSetLogical: the name goes into LNM$PROCESS at supervisor mode,
-// its case kept, the status SS$_SUPERSEDE even for a new name when no
-// table is given (VMS V7.1); a named table is used, a new name there
-// SS$_NORMAL; the name alone is LIB$_WRONUMARG, and a value and item
+// its case kept, the status SS$_NORMAL for a new name and SS$_SUPERSEDE
+// for a replaced one (VMS V7.1, testdata/for114); a named table is used, a
+// new name there SS$_NORMAL; the name alone is LIB$_WRONUMARG, and a value and item
 // list both omitted LIB$_INVARG.
 func TestLibSetLogical(t *testing.T) {
 	env, _, a := cliFixture(t)
 
-	if r0 := call(t, env, "LIB$SET_LOGICAL", a.desc("MyName"), a.desc("Disk:[Dir]")); r0 != ssSupersedeTest {
-		t.Fatalf("status %#x, want SS$_SUPERSEDE", r0)
+	if r0 := call(t, env, "LIB$SET_LOGICAL", a.desc("MyName"), a.desc("Disk:[Dir]")); r0 != ssNormal {
+		t.Fatalf("status %#x, want SS$_NORMAL", r0)
 	}
 
 	e := lookupLogical(t, env, "LNM$PROCESS", "MyName")
@@ -118,7 +118,7 @@ func TestLibSetLogical_attributes(t *testing.T) {
 	env, _, a := cliFixture(t)
 
 	attrs := a.long(lnm.AttrConfine | lnm.AttrConcealed)
-	if r0 := call(t, env, "LIB$SET_LOGICAL", a.desc("HIDDEN"), a.desc("DUA0:"), 0, attrs); r0 != ssSupersedeTest {
+	if r0 := call(t, env, "LIB$SET_LOGICAL", a.desc("HIDDEN"), a.desc("DUA0:"), 0, attrs); r0 != ssNormal {
 		t.Fatalf("status %#x", r0)
 	}
 
@@ -128,7 +128,7 @@ func TestLibSetLogical_attributes(t *testing.T) {
 	}
 
 	list := a.itemList([]string{"ONE", "TWO"}, []uint32{0, lnm.AttrTerminal})
-	if r0 := call(t, env, "LIB$SET_LOGICAL", a.desc("LIST"), a.desc("ignored"), 0, 0, list); r0 != ssSupersedeTest {
+	if r0 := call(t, env, "LIB$SET_LOGICAL", a.desc("LIST"), a.desc("ignored"), 0, 0, list); r0 != ssNormal {
 		t.Fatalf("item list: status %#x", r0)
 	}
 

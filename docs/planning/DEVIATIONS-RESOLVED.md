@@ -2347,7 +2347,9 @@ widened."
     LIB$_UNECLIERR.
   - LIB$SET_LOGICAL returns SS$_SUPERSEDE for every success with no
     table argument, new names too, and LIB$_WRONUMARG for the name
-    alone; LIB$DELETE_LOGICAL deletes the supervisor-mode name only, so
+    alone *(the first part corrected in Phase 114: the log was a second
+    run in one login, its names the first run's; a new name is
+    SS$_NORMAL, testdata/for114's F5)*; LIB$DELETE_LOGICAL deletes the supervisor-mode name only, so
     a user-mode name is SS$_NOLOGNAM.
   - LIB$DO_COMMAND takes more than 255 characters (govax: up to DCL's
     1024-byte buffer, unconfirmed); LIB$RUN_PROGRAM's text after the name
