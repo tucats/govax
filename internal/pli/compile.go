@@ -19,12 +19,12 @@ import (
 // qualifiers, and what the MACRO file's header says.
 type Options struct {
 	// Libraries are the text libraries the command named with /LIBRARY,
-	// as their specifications, in order. %INCLUDE module; will search
-	// them (Phase 122 and Decision 18); for now the header names them.
+	// as their specifications, in order, which the header names. The
+	// Opener is what searches them for %INCLUDE module;.
 	Libraries []string
 
-	// Opener reads the files %INCLUDE statements name. With none, a
-	// %INCLUDE of a file is fatal.
+	// Opener reads the files and modules %INCLUDE statements name. With
+	// none, a %INCLUDE of either is fatal.
 	Opener source.Opener
 
 	// Version is govax's version ("1.0-115"), named in the header as the

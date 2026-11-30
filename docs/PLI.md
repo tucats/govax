@@ -189,8 +189,9 @@ object.
 - **Text libraries.** An element followed by `/LIBRARY` is a text library
   (`.TLB` by default) for that compilation's `%INCLUDE module;`
   statements. It must be a text library; `PLI PROG+DEFS/LIBRARY` compiles
-  `PROG.PLI` with `DEFS.TLB`. (The search itself comes with `%INCLUDE`,
-  [chapter 4](#4-source-text-and-the-preprocessor).)
+  `PROG.PLI` with `DEFS.TLB`, searched before `PLI$LIBRARY`'s libraries
+  and `SYS$LIBRARY:PLISYSDEF.TLB` ([chapter
+  4](#4-source-text-and-the-preprocessor)).
 - **`/MACRO=file`** names the MACRO file (a VMS name without a type gets
   `MAR`), and **`/NOMACRO`** compiles and reports without writing one. A
   host source whose type is already `MAR` is refused unless `/MACRO`
@@ -282,8 +283,8 @@ The qualifiers still to come, with the phase that adds each: `/VARIANT`
 ## 4. Source text and the preprocessor
 
 *(Phases 119, 121, and 122.)* The compile-time facilities (`%DECLARE`,
-`%IF`, `%DO`, `%PROCEDURE`, `%ACTIVATE`, and the rest) and `%INCLUDE` of
-text library modules come with Phase 122; until then each is reported as
+`%IF`, `%DO`, `%PROCEDURE`, `%ACTIVATE`, and the rest) come with Phase
+122, and this chapter will describe them; any not yet there is reported as
 `NOTIMPL`. `%REPLACE` works now (the 1983 manual's 20.2.3.19):
 
 ```pli
@@ -354,8 +355,30 @@ them, each marked with how deeply it is included:
 ; Continuing DUA1:[SRC]SIEVE.PLI;1
 ```
 
-`%INCLUDE module;`, a name without apostrophes, reads a module of a text
-library instead; that comes with Phase 122.
+**`%INCLUDE module;`**, a name without apostrophes, reads a module of a
+text library instead, from the first library that has it, searched in this
+order:
+
+1. the libraries the compilation names with `/LIBRARY`, in the order
+   given, wherever they stand in the `+` list;
+2. the libraries the logical name `PLI$LIBRARY` names (a search list names
+   several), from the first of the process, job, group, and system tables
+   that defines it;
+3. `SYS$LIBRARY:PLISYSDEF.TLB`, if there is one.
+
+```text
+$ LIBRARY/CREATE/TEXT DEFS LIMITS.PLI
+$ DEFINE PLI$LIBRARY DEFS
+$ PLI SIEVE
+```
+
+A module in none of them is fatal (`%PLIG-F-INCLMODULE`), and so is a
+library in the search that can't be read or isn't a text library
+(`%PLIG-F-INCLLIBRARY`). A module counts toward the four levels of nesting
+as a file does, and a `%INCLUDE 'file';` in a module reads a file in the
+library's directory. In the MACRO file a module's lines are marked as a
+file's, the module named after its library: `; %INCLUDE file 1 deep:
+DUA1:[SRC]DEFS.TLB;1(LIMITS)`.
 
 ## 5. Declarations, scope, and storage
 

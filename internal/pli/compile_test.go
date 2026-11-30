@@ -239,6 +239,16 @@ func (fs includes) OpenInclude(name string, _ *source.File) (*source.File, error
 	return &source.File{Spec: strings.ToUpper(name) + ".PLI", Lines: lines}, nil
 }
 
+// OpenModule finds a module among the same names, as if they were a text
+// library's too.
+func (fs includes) OpenModule(module string, from *source.File) (*source.File, error) {
+	if _, ok := fs[module]; !ok {
+		return nil, source.ErrNoModule
+	}
+
+	return fs.OpenInclude(module, from)
+}
+
 // TestCompileInclude checks that a %INCLUDE file's lines are in the MACRO
 // file after the line that includes them, marked with their depth, and that
 // a file that can't be read stops the compilation with no MACRO file.

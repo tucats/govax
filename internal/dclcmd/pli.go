@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/tucats/govax/internal/pli"
@@ -33,9 +34,10 @@ import (
 // the first; each name's missing parts come from the name before it.
 //
 // An element with /LIBRARY is a text library for that compilation's
-// %INCLUDE module; statements (Decision 18). It must be one, and is
-// checked now; the search itself is Phase 122's. %INCLUDE 'file'; reads a
-// file through pliIncludes (subtask 3).
+// %INCLUDE module; statements (Decision 18), read and checked before
+// compiling. %INCLUDE 'file'; reads a file, and %INCLUDE module; a module,
+// through pliIncludes: the module from /LIBRARY's libraries, PLI$LIBRARY's,
+// then SYS$LIBRARY:PLISYSDEF.TLB (the 1983 manual's 3.3; includelib.go).
 
 // PLIOptions is one PLI command.
 type PLIOptions struct {
@@ -108,6 +110,8 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		prev      rms.FileLocation
 	)
 
+	includes := &pliIncludes{c: c, libraries: textLibraries{c: c, search: &pliModuleSearch}}
+
 	for i, item := range group {
 		var (
 			loc rms.FileLocation
@@ -125,13 +129,12 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		}
 
 		if item.Library {
-			includes := &fortranIncludes{c: c}
-
-			_, found, err := includes.readLibrary(loc)
+			lib, found, err := c.readTextLibrary(loc)
 			if err != nil {
 				return err
 			}
 
+			includes.libraries.named = append(includes.libraries.named, lib)
 			libraries = append(libraries, sourceSpec(found))
 			prev = found
 
@@ -182,7 +185,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		Version:     BuildVersion,
 		Compiled:    time.Now(),
 		CommandLine: opts.CommandLine,
-		Opener:      &pliIncludes{c: c},
+		Opener:      includes,
 	}, files)
 
 	for _, m := range result.Messages {
@@ -238,13 +241,36 @@ func linesToRecords(lines []string) [][]byte {
 	return records
 }
 
-// pliIncludes reads the files a compilation's %INCLUDE statements name
-// (source.Opener): "if a file in an %INCLUDE statement does not specify a
-// device and/or directory, the compiler uses the device and directory of the
-// file in which the %INCLUDE statement was read" (the 1983 manual's 4.3.3),
-// and a name without a type is of type PLI (7.4.3).
+// pliIncludes reads the files and modules a compilation's %INCLUDE
+// statements name (source.Opener): "if a file in an %INCLUDE statement does
+// not specify a device and/or directory, the compiler uses the device and
+// directory of the file in which the %INCLUDE statement was read" (the 1983
+// manual's 4.3.3), and a name without a type is of type PLI (7.4.3).
 type pliIncludes struct {
 	c *Context
+
+	// libraries are the text libraries %INCLUDE module; searches.
+	libraries textLibraries
+}
+
+// OpenModule reads the text library module named module, from the first
+// library in the search that has it; one in none wraps source.ErrNoModule.
+func (pi *pliIncludes) OpenModule(module string, from *source.File) (*source.File, error) {
+	found, err := pi.libraries.find(module)
+
+	switch {
+	case errors.Is(err, errNoModule):
+		return nil, fmt.Errorf("%w %s", source.ErrNoModule, module)
+	case err != nil:
+		return nil, err
+	}
+
+	handle := found.handle
+	if handle == nil {
+		handle = from.Handle
+	}
+
+	return &source.File{Spec: found.spec, Lines: found.lines, Handle: handle}, nil
 }
 
 // OpenInclude reads the file named name, which the file from includes.

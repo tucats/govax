@@ -30,7 +30,7 @@ var messages = map[string]kind{
 	"UNCLOSEDSTRING":  {Error, "this string constant has no closing apostrophe before the end of %s"},
 
 	// BADINCLUDE is a %INCLUDE statement of neither of its forms
-	// (internal/pli/prep, as are INCLOPEN and INCLDEPTH).
+	// (internal/pli/prep, as are the other INCL messages).
 	"BADINCLUDE": {Error, "a %%INCLUDE statement must be %%INCLUDE 'file'; or %%INCLUDE module;"},
 
 	// INCLOPEN is a %INCLUDE file that can't be read, and INCLDEPTH
@@ -40,6 +40,13 @@ var messages = map[string]kind{
 	// compilation" (the 1983 manual's 7.4.3).
 	"INCLOPEN":  {Fatal, "can't read the %%INCLUDE file '%s': %s"},
 	"INCLDEPTH": {Fatal, "the %%INCLUDE files are nested more than %d deep"},
+
+	// INCLMODULE is a %INCLUDE module; in none of the text libraries
+	// searched (VAX-11 PL/I's LIBLOOKUP), and INCLLIBRARY a library that
+	// couldn't be read in the search, or isn't a text library (its
+	// LIBERROR). Both are fatal, as the manual's are.
+	"INCLMODULE":  {Fatal, "no text library searched has the %%INCLUDE module %s"},
+	"INCLLIBRARY": {Fatal, "can't search for the %%INCLUDE module %s: %s"},
 
 	// The lexer's messages (internal/pli/lex), each about the character or
 	// token where the problem starts.

@@ -1,6 +1,7 @@
 package prep
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/lex"
@@ -14,12 +15,15 @@ import (
 //	%INCLUDE text-module-name;
 //
 // The first reads a file, of default type PLI, from the including file's
-// device and directory unless the name says otherwise (the Opener's
-// business). Its tokens are handed out next, as if they stood in the
-// statement's place, which may be anywhere, between statements or in the
-// middle of one (the manual's Figure 7-1 includes the middle of a
-// DECLARE). The second reads a module of a text library, which is subtask
-// 7's work: for now it is NOTIMPL.
+// device and directory unless the name says otherwise; the second a module
+// of a text library, from the first library in the search that has it
+// (3.3: the command's /LIBRARY libraries, PLI$LIBRARY's, then
+// SYS$LIBRARY:PLISYSDEF.TLB). Both are the Opener's business. The text's
+// tokens are handed out next, as if they stood in the statement's place,
+// which may be anywhere, between statements or in the middle of one (the
+// manual's Figure 7-1 includes the middle of a DECLARE). A module counts
+// toward the nesting limit as a file does ("INCLUDE files and/or
+// modules", the User's Guide's INCDEPTH).
 func (p *preprocessor) includeStatement(percent lex.Token) {
 	target := p.in.next()
 	consumed := []lex.Token{target}
@@ -50,13 +54,7 @@ func (p *preprocessor) includeStatement(percent lex.Token) {
 		return
 	}
 
-	if module != "" {
-		p.messages.Report("NOTIMPL", percent.Pos.Diag(), "%INCLUDE of a text library module ("+module+")")
-
-		return
-	}
-
-	p.include(spec, percent)
+	p.include(spec, module, percent)
 }
 
 // skipBadStatement goes past a malformed statement whose % is percent,
@@ -97,16 +95,28 @@ func (p *preprocessor) skipBadStatement(percent lex.Token, consumed []lex.Token)
 	}
 }
 
-// include reads the file named spec, which the %INCLUDE statement whose %
-// is percent names, so that its tokens are handed out next. A file that
-// can't be read, or nesting too deep, is fatal: reading stops.
-func (p *preprocessor) include(spec string, percent lex.Token) {
+// include reads the file named spec, or the text library module named
+// module, which the %INCLUDE statement whose % is percent names, so that
+// its tokens are handed out next. A file or module that can't be read, or
+// nesting too deep, is fatal: reading stops.
+func (p *preprocessor) include(spec, module string, percent lex.Token) {
 	from := percent.Source.File
 	depth := from.Depth + 1
+
+	name := spec
+	if module != "" {
+		name = module
+	}
 
 	switch {
 	case depth > source.MaxIncludeDepth:
 		p.messages.Report("INCLDEPTH", percent.Pos.Diag(), source.MaxIncludeDepth)
+		p.in.stop()
+
+		return
+
+	case p.in.opener == nil && module != "":
+		p.messages.Report("INCLLIBRARY", percent.Pos.Diag(), module, "no text libraries can be read here")
 		p.in.stop()
 
 		return
@@ -118,9 +128,28 @@ func (p *preprocessor) include(spec string, percent lex.Token) {
 		return
 	}
 
-	f, err := p.in.opener.OpenInclude(spec, from)
+	var (
+		f   *source.File
+		err error
+	)
+
+	if module != "" {
+		f, err = p.in.opener.OpenModule(module, from)
+	} else {
+		f, err = p.in.opener.OpenInclude(spec, from)
+	}
+
+	switch {
+	case err == nil:
+	case module == "":
+		p.messages.Report("INCLOPEN", percent.Pos.Diag(), name, err.Error())
+	case errors.Is(err, source.ErrNoModule):
+		p.messages.Report("INCLMODULE", percent.Pos.Diag(), name)
+	default:
+		p.messages.Report("INCLLIBRARY", percent.Pos.Diag(), name, err.Error())
+	}
+
 	if err != nil {
-		p.messages.Report("INCLOPEN", percent.Pos.Diag(), spec, err.Error())
 		p.in.stop()
 
 		return

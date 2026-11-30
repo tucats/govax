@@ -6,7 +6,8 @@ every recommendation of A.13 ("The review", after it). Subtask 2, the
 framework, done 2026-11-30. Subtask 3, variables, expressions, and
 assignment, done 2026-11-30. Subtask 4, `%IF`, `%DO`, `%GOTO`, labels,
 and the null statement, done 2026-11-30. Subtask 5, replacement, done
-2026-11-30. Subtask 6, preprocessor procedures, done 2026-11-30. Needs
+2026-11-30. Subtask 6, preprocessor procedures, done 2026-11-30.
+Subtask 7, text library modules, done 2026-11-30. Needs
 Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5, 17, 18).
 
@@ -111,7 +112,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
 6. **Preprocessor procedures** (done 2026-11-30) (A.7): definition, active once defined,
    invocation from statements and from program text, `STATEMENT`'s
    keyword arguments, `%RETURN`, recursion and the limits.
-7. **Text library modules** for `%INCLUDE` (A.8): `/LIBRARY`,
+7. **Text library modules** for `%INCLUDE` (done 2026-11-30) (A.8): `/LIBRARY`,
    `PLI$LIBRARY`, `SYS$LIBRARY:PLISYSDEF.TLB`, govax's own (none yet).
 8. **The diagnostics statements and their counts, `LINE()`,
    `VARIANT()` and `/VARIANT`, the listing record, `%DICTIONARY`**
@@ -596,7 +597,8 @@ rest govax's identifiers and texts, each with the statement's position
 | PREPDEPTH, PREPSTEPS | E | rescanning or recursion too deep; too many statements run |
 | PREPTRUNC | W | a value cut to 255 characters or 31 bits |
 | FIXEDOVERFLOW, ZERODIVIDE, CONVERSION, PREPPOWER, PREPSUBSTR | E | the run-time conditions' cases, at compile time |
-| INCLMODULE | F | a module in no library |
+| INCLMODULE | F | a module in no library (VAX-11 PL/I's LIBLOOKUP) |
+| INCLLIBRARY | F | a library in the search that can't be read (its LIBERROR; added at subtask 7) |
 | NOCDD | E | `%DICTIONARY` |
 
 Each `NOTIMPL` the source pass and `prep` give today for `%` statements
@@ -950,3 +952,30 @@ questions:
   `TestProcedureLimits`, `TestProcedureOrigin`,
   `TestProcedureMessagesPoint`) and the golden `testdata/procedures.pli`
   (20.2.3.18's Fibonacci and A1, 20.2.2's APPEND).
+- **2026-11-30:** Subtask 7, text library modules. `%INCLUDE module;`
+  (`prep/include.go`) now asks the Opener, which gains `OpenModule(module,
+  from)` (`source.Opener`), for the module, named in capitals as the lexer
+  gives it; a module counts toward the four levels as a file does (the
+  User's Guide's INCDEPTH: "INCLUDE files and/or modules"), and one in a
+  `%IF` not taken is never asked for. An error wrapping the new
+  `source.ErrNoModule` is INCLMODULE, any other INCLLIBRARY (new: a library
+  in the search that can't be read or isn't a text library), both fatal,
+  reading stopped, as the User's Guide's LIBLOOKUP and LIBERROR are; with
+  no Opener a module is INCLLIBRARY. The search is shared with FORTRAN's
+  INCLUDE '(module)' (`dclcmd/includelib.go`, out of `fortran.go`):
+  `textLibraries.find` searches the `/LIBRARY` libraries in order, the
+  logical name's (process, job, group, system tables, the first defining
+  it, each equivalence in turn), the SYS$LIBRARY library, then the built-in
+  modules, by `moduleSearch`, a row per language (`fortranModuleSearch`:
+  FORT$LIBRARY, FORSYSDEF.TLB, `sysdef.Module`; `pliModuleSearch`:
+  PLI$LIBRARY, PLISYSDEF.TLB, no built-ins until Phase 130); the 1983
+  manual's 3.3 gives PL/I's search, its order of `/LIBRARY` elements in
+  the `+` list irrelevant to where they are searched. `readTextLibrary`
+  is now a `Context` method. The PLI command keeps each `/LIBRARY` library
+  it reads and checks (`pliIncludes.libraries`); a module's file is named
+  `LIB.TLB;1(NAME)`, and a `%INCLUDE 'file';` inside it is in the
+  library's directory, as FORTRAN's. Tests: `prep`'s `TestIncludeModules`
+  and `TestIncludeProblems`' module cases, `dclcmd`'s
+  `TestPLIIncludeModules` (the whole search, a module from the first
+  library having it, INCLMODULE, a bad PLI$LIBRARY); FORTRAN's library
+  tests unchanged. PLI.md's chapter 4 and HELP PLI describe the search.

@@ -13,10 +13,28 @@ import (
 
 // files is an Opener over files in memory, by name: the name a %INCLUDE
 // gives, in capitals, with .PLI added if it has no type, as the PLI
-// command's opener gives the default type. It counts the files it opens.
+// command's opener gives the default type. Its modules are a text
+// library's, by name; a module named BROKEN is a library that can't be
+// read. It counts the files and modules it opens.
 type files struct {
-	lines  map[string][]string
-	opened []string
+	lines   map[string][]string
+	modules map[string][]string
+	opened  []string
+}
+
+func (fs *files) OpenModule(module string, _ *source.File) (*source.File, error) {
+	if module == "BROKEN" {
+		return nil, errors.New("SYS$LIBRARY:PLISYSDEF.TLB is no text library")
+	}
+
+	lines, ok := fs.modules[module]
+	if !ok {
+		return nil, fmt.Errorf("%w %s", source.ErrNoModule, module)
+	}
+
+	fs.opened = append(fs.opened, "("+module+")")
+
+	return &source.File{Spec: "LIB.TLB(" + module + ")", Lines: lines}, nil
 }
 
 func (fs *files) OpenInclude(name string, _ *source.File) (*source.File, error) {
@@ -213,8 +231,12 @@ func TestIncludeProblems(t *testing.T) {
 		{[]string{"%INCLUDE (2)'OK'; Y = 2;"}, "BADINCLUDE", "Y = 2 ;"},
 		{[]string{"%INCLUDE '1'B; Y = 2;"}, "BADINCLUDE", "Y = 2 ;"},
 		{[]string{"%INCLUDE"}, "BADINCLUDE", ""},
-		// A text library's module is subtask 7's.
-		{[]string{"%INCLUDE $STSDEF; Y = 2;"}, "NOTIMPL", "Y = 2 ;"},
+		// A module in no library, or a library that can't be read, is
+		// fatal; a module named in apostrophes is a file.
+		{[]string{"%INCLUDE $NOSUCH; Y = 2;"}, "INCLMODULE", ""},
+		{[]string{"%INCLUDE BROKEN; Y = 2;"}, "INCLLIBRARY", ""},
+		{[]string{"%INCLUDE '$STSDEF'; Y = 2;"}, "INCLOPEN", ""},
+		{[]string{"%INCLUDE $STSDEF Y = 2;", "Z = 3;"}, "BADINCLUDE", "Z = 3 ;"},
 		// Inside a comment or a string, a %INCLUDE is only text.
 		{[]string{"/* %INCLUDE 'GONE'; */ S = '%INCLUDE ''GONE'';';"}, "", "S = '%INCLUDE ''GONE'';' ;"},
 	}
@@ -247,13 +269,82 @@ func TestIncludeProblems(t *testing.T) {
 		t.Errorf("NOTIMPL's text: %s", got)
 	}
 
-	// With no opener, a %INCLUDE of a file is fatal.
+	_, messages = include(&files{}, "  %include $nosuch;")
+	if got := messages[0].String(); got != "%PLIG-F-INCLMODULE, no text library searched has the %INCLUDE module $NOSUCH\n"+
+		"  at line 1 of MAIN.PLI\n    %include $nosuch;\n    ^" {
+		t.Errorf("message:\n%s", got)
+	}
+
+	_, messages = include(&files{}, "%INCLUDE BROKEN;")
+	if got := messages[0].Text; got != "can't search for the %INCLUDE module BROKEN: SYS$LIBRARY:PLISYSDEF.TLB is no text library" {
+		t.Errorf("INCLLIBRARY's text: %s", got)
+	}
+
+	// With no opener, a %INCLUDE of a file or a module is fatal.
 	var list diag.List
 
 	Process([]*source.File{{Spec: "MAIN.PLI", Lines: []string{"%INCLUDE 'OK';"}}}, Options{}, &list)
 
 	if m := list.Messages(); idents(m) != "INCLOPEN" || !strings.Contains(m[0].Text, "no %INCLUDE files can be read here") {
 		t.Errorf("no opener: %v", m)
+	}
+
+	list = diag.List{}
+
+	Process([]*source.File{{Spec: "MAIN.PLI", Lines: []string{"%INCLUDE $STSDEF;"}}}, Options{}, &list)
+
+	if m := list.Messages(); idents(m) != "INCLLIBRARY" || !strings.Contains(m[0].Text, "no text libraries can be read here") {
+		t.Errorf("no opener: %v", m)
+	}
+}
+
+// TestIncludeModules checks %INCLUDE of text library modules: a module's
+// tokens in the statement's place, its lines recorded after the including
+// line, a module including a file and another module, the nesting limit
+// counting modules and files together, and a module in a %IF not taken
+// never asked for.
+func TestIncludeModules(t *testing.T) {
+	t.Parallel()
+
+	fs := &files{
+		lines: map[string][]string{"MORE.PLI": {"%INCLUDE INNER;"}},
+		modules: map[string][]string{
+			"$STSDEF": {"%REPLACE STS$K_SUCCESS BY 1;", "DECLARE STS$V_SUCCESS FIXED;"},
+			"OUTER":   {"%INCLUDE 'MORE';"},
+			"INNER":   {"X = STS$K_SUCCESS;"},
+			"DEEP1":   {"%INCLUDE DEEP2;"},
+			"DEEP2":   {"%INCLUDE DEEP3;"},
+			"DEEP3":   {"%INCLUDE DEEP4;"},
+			"DEEP4":   {"%INCLUDE DEEP5;"},
+			"DEEP5":   {"FIVE = 5;"},
+		},
+	}
+
+	out, messages := include(fs, "%include $stsdef; Y = STS$K_SUCCESS;", "%INCLUDE OUTER;")
+	if len(messages) != 0 {
+		t.Fatalf("messages: %v", messages)
+	}
+
+	if got := texts(out.Tokens); got != "DECLARE STS$V_SUCCESS FIXED ; Y = 1 ; X = 1 ;" {
+		t.Errorf("tokens %q", got)
+	}
+
+	wantOrder := "MAIN.PLI:1/0 LIB.TLB($STSDEF):1/1 LIB.TLB($STSDEF):2/1 MAIN.PLI:2/0 LIB.TLB(OUTER):1/1 " +
+		"MORE.PLI:1/2 LIB.TLB(INNER):1/3"
+	if got := order(out.Lines); got != wantOrder {
+		t.Errorf("lines in order\n%s\nwant\n%s", got, wantOrder)
+	}
+
+	_, messages = include(fs, "%INCLUDE DEEP1;")
+	if idents(messages) != "INCLDEPTH" || messages[0].Pos.File != "LIB.TLB(DEEP4)" {
+		t.Errorf("five deep: %v", messages)
+	}
+
+	fs.opened = nil
+
+	out, messages = include(fs, "%IF 0 %THEN %INCLUDE $NOSUCH; Z = 1;")
+	if len(messages) != 0 || len(fs.opened) != 0 || texts(out.Tokens) != "Z = 1 ;" {
+		t.Errorf("not taken: %q, %v, opened %v", texts(out.Tokens), messages, fs.opened)
 	}
 }
 

@@ -1,6 +1,8 @@
 package source
 
 import (
+	"errors"
+
 	"github.com/tucats/govax/internal/pli/diag"
 )
 
@@ -40,9 +42,9 @@ type File struct {
 	Text *Text
 }
 
-// Opener finds and reads the file a %INCLUDE statement names. The PLI
-// command supplies one that reads host and volume files; tests supply
-// files from memory.
+// Opener finds and reads the file or text library module a %INCLUDE
+// statement names. The PLI command supplies one that reads host and volume
+// files and text libraries; tests supply files from memory.
 type Opener interface {
 	// OpenInclude reads the file named name (the %INCLUDE statement's
 	// string, without its apostrophes and surrounding blanks), which the
@@ -50,7 +52,19 @@ type Opener interface {
 	// without a device or directory is in from's (the 1983 manual's
 	// 4.3.3): the Opener's business, not this package's.
 	OpenInclude(name string, from *File) (*File, error)
+
+	// OpenModule reads the text library module named module (the
+	// %INCLUDE statement's name, in capitals), which the file from
+	// includes, from the first library that has it: those the command
+	// named with /LIBRARY, PLI$LIBRARY's, then SYS$LIBRARY:PLISYSDEF.TLB
+	// (the manual's 3.3). A module in none of them is an error wrapping
+	// ErrNoModule; any other error is a library that couldn't be read.
+	OpenModule(module string, from *File) (*File, error)
 }
+
+// ErrNoModule is what an Opener's error wraps when no library has the
+// module a %INCLUDE statement names.
+var ErrNoModule = errors.New("no text library has the module")
 
 // Line is one line of a source file.
 type Line struct {

@@ -47,8 +47,13 @@
    reads the file where the statement stands.  A name without a type is
    .PLI, and one without a device or directory is in the including
    file's.  Included files may include others, four deep at most.  A
-   file that can't be read stops the compilation.  %INCLUDE module;
-   (without apostrophes), a text library's module, isn't available yet.
+   file that can't be read stops the compilation.
+
+   %INCLUDE module; (without apostrophes) reads a text library's
+   module, from the first library that has it: those the compilation
+   names with /LIBRARY, in order; those the logical name PLI$LIBRARY
+   names; then SYS$LIBRARY:PLISYSDEF.TLB.  A module in none of them
+   stops the compilation.
 
    The compiler reports each problem it finds with the line it is on,
    and ends with a summary of what it reported:
@@ -158,8 +163,8 @@
 
    5.$ PLI PROG+DEFS/LIBRARY
 
-     Compiles PROG.PLI, its %INCLUDE module; statements reading
-     DEFS.TLB first.
+     Compiles PROG.PLI, its %INCLUDE module; statements searching
+     DEFS.TLB first, then PLI$LIBRARY's libraries and PLISYSDEF.TLB.
 
    6.$ PLI/NOMACRO PROG
 

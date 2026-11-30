@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/lbr"
+	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -228,6 +229,142 @@ func TestPLILibraries(t *testing.T) {
 	sources = []FortranSource{{Name: tlb, Library: true}}
 	if err := c.PLI(PLIOptions{Sources: sources}); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLINOSOURCE {
 		t.Errorf("a library alone: err = %v", err)
+	}
+}
+
+// textLibrary returns a text library's bytes, a module of each name given
+// holding the one line given for it.
+func textLibrary(t *testing.T, modules map[string]string) []byte {
+	t.Helper()
+
+	b, err := lbr.Create(lbr.TypeText)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for name, line := range modules {
+		if err := b.Insert(lbr.TextModule(name, [][]byte{[]byte(line)})); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return b.Bytes()
+}
+
+// TestPLIIncludeModules checks %INCLUDE module; through the whole search
+// (the 1983 manual's 3.3): the /LIBRARY libraries in their order, wherever
+// they stand in the + list, then PLI$LIBRARY's (a search list), then
+// SYS$LIBRARY:PLISYSDEF.TLB, each module from the first that has it; a
+// module in none is INCLMODULE, a PLI$LIBRARY that is no text library
+// INCLLIBRARY, both fatal; and a module's own %INCLUDE 'file' is in the
+// library's directory.
+func TestPLIIncludeModules(t *testing.T) {
+	t.Parallel()
+
+	c, out := newFortranContext(t, nil)
+	s := c.ContainerSession
+
+	for _, dir := range []string{"[SRC]", "[LIB]", "[SYSLIB]"} {
+		if _, err := s.CreateDirectory("DUA0:"+dir, rms.CreateDirectoryOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write := func(name string, lines ...string) {
+		if _, err := s.CreateRecordFile(rms.FileLocation{Name: name}, rms.TextRecords, linesToRecords(lines)); err != nil {
+			t.Fatal(name, err)
+		}
+	}
+
+	writeRaw := func(name string, data []byte) {
+		if _, err := s.CreateRecordFile(rms.FileLocation{Name: name}, rms.ImageBlocks, libraryBlocks(data)); err != nil {
+			t.Fatal(name, err)
+		}
+	}
+
+	// Each library has A; only later ones have B, C, D, and E.
+	writeRaw("DUA0:[LIB]FIRST.TLB", textLibrary(t, map[string]string{"A": "DECLARE A_FIRST FIXED;"}))
+	writeRaw("DUA0:[LIB]SECOND.TLB", textLibrary(t, map[string]string{"A": "WRONG;", "B": "DECLARE B_SECOND FIXED;"}))
+	writeRaw("DUA0:[LIB]USER1.TLB", textLibrary(t, map[string]string{"A": "WRONG;", "B": "WRONG;", "C": "DECLARE C_USER1 FIXED;"}))
+	writeRaw("DUA0:[LIB]USER2.TLB", textLibrary(t, map[string]string{"A": "WRONG;", "D": "DECLARE D_USER2 FIXED;"}))
+	writeRaw("DUA0:[SYSLIB]PLISYSDEF.TLB", textLibrary(t, map[string]string{
+		"A": "WRONG;", "D": "WRONG;", "$STSDEF": "%INCLUDE 'STS';",
+	}))
+	write("DUA0:[SYSLIB]STS.PLI", "DECLARE STS$K_SUCCESS FIXED;")
+	write("DUA0:[SRC]MAIN.PLI", "MAIN: PROC OPTIONS(MAIN);", "%INCLUDE A;", "%INCLUDE B;", "%include c;",
+		"%INCLUDE D;", "%INCLUDE $STSDEF;", "END MAIN;")
+
+	define := func(name string, values ...string) {
+		var eqs []lnm.Equivalence
+		for _, v := range values {
+			eqs = append(eqs, lnm.Equivalence{Value: v})
+		}
+
+		if _, err := s.Logicals.Define(lnm.ProcessTableName, name, lnm.User, 0, eqs); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	define("SYS$LIBRARY", "DUA0:[SYSLIB]")
+	define("PLI$LIBRARY", "DUA0:[LIB]USER1", "DUA0:[LIB]USER2")
+
+	// The libraries before and after the source: the order is theirs.
+	sources := []FortranSource{
+		{Name: "[LIB]FIRST", Library: true, Joined: true},
+		{Name: "[SRC]MAIN", Joined: true},
+		{Name: "[LIB]SECOND", Library: true},
+	}
+	if err := c.PLI(PLIOptions{Sources: sources, Macro: "[SRC]MAIN"}); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	if out.Len() != 0 {
+		t.Errorf("the compiler said:\n%s", out)
+	}
+
+	text := strings.Join(readVolumeFile(t, c, "DUA0:[SRC]MAIN.MAR"), "\n")
+
+	for _, want := range []string{
+		"; %INCLUDE file 1 deep: DUA0:[LIB]FIRST.TLB;1(A)\n;1   1  DECLARE A_FIRST FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[LIB]SECOND.TLB;1(B)\n;1   1  DECLARE B_SECOND FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[LIB]USER1.TLB;1(C)\n;1   1  DECLARE C_USER1 FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[LIB]USER2.TLB;1(D)\n;1   1  DECLARE D_USER2 FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[SYSLIB]PLISYSDEF.TLB;1($STSDEF)\n",
+		"; %INCLUDE file 2 deep: DUA0:[SYSLIB]STS.PLI;1\n;2   1  DECLARE STS$K_SUCCESS FIXED;\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("MAIN.MAR lacks %q:\n%s", want, text)
+		}
+	}
+
+	if strings.Contains(text, "WRONG") {
+		t.Errorf("a module came from a library later in the search:\n%s", text)
+	}
+
+	// A module in no library.
+	out.Reset()
+	write("DUA0:[SRC]GONE.PLI", "GONE: PROC OPTIONS(MAIN);", "  %INCLUDE $NOSUCH;", "END;")
+
+	var vmsErr vmserrors.VMSError
+	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoMacro: true}); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
+		t.Errorf("a missing module: err = %v", err)
+	}
+
+	if want := "%PLIG-F-INCLMODULE, no text library searched has the %INCLUDE module $NOSUCH\n" +
+		"  at line 2 of DUA0:[SRC]GONE.PLI;1\n    %INCLUDE $NOSUCH;\n    ^\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("output lacks %q:\n%s", want, out)
+	}
+
+	// PLI$LIBRARY naming something that isn't a text library.
+	out.Reset()
+	define("PLI$LIBRARY", "DUA0:[SRC]MAIN.PLI")
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoMacro: true}); err == nil {
+		t.Error("a bad PLI$LIBRARY: no error")
+	}
+
+	if !strings.Contains(out.String(), "%PLIG-F-INCLLIBRARY, can't search for the %INCLUDE module $NOSUCH: ") {
+		t.Errorf("a bad PLI$LIBRARY:\n%s", out)
 	}
 }
 

@@ -13,9 +13,6 @@ import (
 	"github.com/tucats/govax/internal/fortran/listing"
 	"github.com/tucats/govax/internal/fortran/sema"
 	"github.com/tucats/govax/internal/fortran/source"
-	"github.com/tucats/govax/internal/fortran/sysdef"
-	"github.com/tucats/govax/internal/lbr"
-	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -344,15 +341,11 @@ func (opts FortranOptions) debug() (fortran.Debug, error) {
 
 // defaultFortranType is the file type FORTRAN gives a source named
 // without one, as VMS's FORTRAN command does, and defaultTextLibraryType a
-// text library's. fortLibraryName and forSysDefFile name the libraries
-// searched by default.
+// text library's. The libraries searched by default are includelib.go's.
 const (
 	defaultFortranType     = "FOR"
 	fortran90Type          = "F90"
 	defaultTextLibraryType = "TLB"
-	fortLibraryName        = "FORT$LIBRARY"
-	forSysDefFile          = "FORSYSDEF.TLB"
-	builtinModuleSpec      = "FORSYSDEF.TLB (built into govax)"
 )
 
 // Fortran compiles each source file and, unless opts.NoMacro, writes its
@@ -462,7 +455,7 @@ func (c *Context) Fortran(opts FortranOptions) (err error) {
 // libraries among them.
 func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) error {
 	s := c.ContainerSession
-	includes := &fortranIncludes{c: c}
+	includes := newFortranIncludes(c)
 
 	var (
 		files []fortran.File
@@ -486,12 +479,12 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 		}
 
 		if item.Library {
-			lib, found, err := includes.readLibrary(loc)
+			lib, found, err := c.readTextLibrary(loc)
 			if err != nil {
 				return err
 			}
 
-			includes.named = append(includes.named, lib)
+			includes.libraries.named = append(includes.libraries.named, lib)
 			prev = found
 
 			continue
@@ -629,181 +622,56 @@ func (c *Context) assembleFortran(written, found rms.FileLocation, opts FortranO
 type fortranIncludes struct {
 	c *Context
 
-	// named are the libraries /LIBRARY named, in order.
-	named []*includeLibrary
-
-	// defaults are the libraries found by name, read at the first
-	// INCLUDE '(module)' that gets past named; searched says they have been.
-	defaults []*includeLibrary
-	searched bool
+	// libraries are the text libraries INCLUDE '(module)' searches
+	// (includelib.go): /LIBRARY's, FORT$LIBRARY's, FORSYSDEF.TLB's.
+	libraries textLibraries
 }
 
-// includeLibrary is a text library a compilation has read.
-type includeLibrary struct {
-	lib   *lbr.Library
-	found rms.FileLocation
-}
-
-// readLibrary reads the text library at loc, of default type TLB.
-func (fi *fortranIncludes) readLibrary(loc rms.FileLocation) (*includeLibrary, rms.FileLocation, error) {
-	loc = loc.WithDefaultType(defaultTextLibraryType)
-
-	data, found, err := fi.c.ContainerSession.ReadRawFile(loc)
-	if err != nil {
-		return nil, found, FileFailure(err, loc.Name)
-	}
-
-	lib, err := openTextLibrary(data, found)
-	if err != nil {
-		return nil, found, err
-	}
-
-	return lib, found, nil
-}
-
-// openTextLibrary makes a library's bytes an includeLibrary, if it is a
-// text library.
-func openTextLibrary(data []byte, found rms.FileLocation) (*includeLibrary, error) {
-	lib, err := lbr.Open(data)
-	if err != nil {
-		return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, err, found.Name)
-	}
-
-	if lib.Type != lbr.TypeText {
-		err := fmt.Errorf("%s is a %s library, not a text library", found.Name, lib.Type)
-
-		return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, err, found.Name)
-	}
-
-	return &includeLibrary{lib: lib, found: found}, nil
-}
-
-// module returns the library's module of that name, as an included file, or
-// nil if it has none. A name is tried as written, then in capitals, as
-// LIBRARY writes a name given without quotes.
-func (il *includeLibrary) module(name string) (*source.File, error) {
-	rfa, ok := il.lib.Lookup(name)
-	if !ok {
-		name = strings.ToUpper(name)
-
-		if rfa, ok = il.lib.Lookup(name); !ok {
-			return nil, nil
-		}
-	}
-
-	m, err := il.lib.Module(rfa)
-	if err != nil {
-		return nil, err
-	}
-
-	return &source.File{Spec: sourceSpec(il.found) + "(" + name + ")", Lines: recordLines(m.Records), Handle: il.found}, nil
-}
-
-// defaultLibraries finds the libraries searched after those /LIBRARY names:
-// FORT$LIBRARY's, then SYS$LIBRARY:FORSYSDEF.TLB. A name that doesn't lead to
-// a file adds nothing; one that leads to anything but a text library is an
-// error, as a /LIBRARY's is.
-func (fi *fortranIncludes) defaultLibraries() ([]*includeLibrary, error) {
-	if fi.searched {
-		return fi.defaults, nil
-	}
-
-	fi.searched = true
-
-	s := fi.c.ContainerSession
-
-	db := fi.c.Logicals
-	if db == nil && s != nil {
-		db = s.Logicals
-	}
-
-	if db != nil {
-		for _, table := range []string{"LNM$PROCESS", "LNM$JOB", "LNM$GROUP", "LNM$SYSTEM"} {
-			e, err := db.Translate(table, fortLibraryName, lnm.User, 0)
-			if err != nil {
-				continue
-			}
-
-			for _, equivalence := range e.Equivalences {
-				loc, err := s.Locate(equivalence.Value, false)
-				if err != nil {
-					return nil, FileFailure(err, equivalence.Value)
-				}
-
-				lib, _, err := fi.readLibrary(loc)
-				if err != nil {
-					return nil, err
-				}
-
-				fi.defaults = append(fi.defaults, lib)
-			}
-
-			break
-		}
-	}
-
-	data, found, err := fi.c.readLibraryFile("SYS$LIBRARY", forSysDefFile)
-	if err != nil {
-		return nil, FileFailure(err, forSysDefFile)
-	}
-
-	if data != nil {
-		lib, err := openTextLibrary(data, found)
-		if err != nil {
-			return nil, err
-		}
-
-		fi.defaults = append(fi.defaults, lib)
-	}
-
-	return fi.defaults, nil
+// newFortranIncludes is a compilation's opener, its libraries not yet named.
+func newFortranIncludes(c *Context) *fortranIncludes {
+	return &fortranIncludes{c: c, libraries: textLibraries{c: c, search: &fortranModuleSearch}}
 }
 
 // OpenModule reads a text library's module (source.Opener).
 func (fi *fortranIncludes) OpenModule(library, module string, from *source.File) (*source.File, error) {
-	var search []*includeLibrary
-
 	if library != "" {
 		loc, err := fi.related(library, from)
 		if err != nil {
 			return nil, err
 		}
 
-		lib, _, err := fi.readLibrary(loc)
+		lib, _, err := fi.c.readTextLibrary(loc)
 		if err != nil {
 			return nil, err
 		}
 
-		search = []*includeLibrary{lib}
-	} else {
-		defaults, err := fi.defaultLibraries()
+		found, err := lib.module(module)
 		if err != nil {
 			return nil, err
 		}
 
-		search = append(append(search, fi.named...), defaults...)
-	}
-
-	for _, lib := range search {
-		file, err := lib.module(module)
-		if err != nil {
-			return nil, err
+		if found == nil {
+			return nil, fmt.Errorf("the library has no module %s", module)
 		}
 
-		if file != nil {
-			return file, nil
-		}
+		return &source.File{Spec: found.spec, Lines: found.lines, Handle: found.handle}, nil
 	}
 
-	if library != "" {
-		return nil, fmt.Errorf("the library has no module %s", module)
+	found, err := fi.libraries.find(module)
+
+	switch {
+	case errors.Is(err, errNoModule):
+		return nil, fmt.Errorf("no library has a module %s", module)
+	case err != nil:
+		return nil, err
 	}
 
-	if lines, ok := sysdef.Module(module); ok {
-		return &source.File{Spec: builtinModuleSpec + "(" + strings.ToUpper(module) + ")", Lines: lines, Handle: from.Handle}, nil
+	handle := found.handle
+	if handle == nil {
+		handle = from.Handle
 	}
 
-	return nil, fmt.Errorf("no library has a module %s", module)
+	return &source.File{Spec: found.spec, Lines: found.lines, Handle: handle}, nil
 }
 
 // OpenInclude reads the file named name, which the file from includes:
