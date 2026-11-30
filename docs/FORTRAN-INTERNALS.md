@@ -6,7 +6,7 @@ write a compiler of their own for the VAX under VMS. It was written with
 the compiler, a phase at a time (`docs/planning/PHASE-74 - FORTRAN plan.md` lays out
 the program; its Part B holds the decisions this tour refers to), and a
 later section may say what an earlier phase added. The user's side is the
-manual's chapter 14, "Programming in FORTRAN".
+[govax FORTRAN User's Manual](FORTRAN.md).
 
 The compiler parses every statement of the language, gives every
 declaration its meaning and its storage, and compiles the executable
@@ -40,7 +40,7 @@ array-valued functions (section 29), derived types (section 30), modules and sep
 optimizer) taught the new language (section 35). Fortran 95's additions, FORALL, PURE and
 ELEMENTAL procedures, `NULL()`, default initialization, and WHERE inside WHERE, are compiled under
 the same `/F90` (section 37). What it leaves out is a short list of corners, each refused by name
-(the manual's 14.13, "What Fortran 90 isn't here").
+(the FORTRAN manual's ["What Fortran 90 isn't here"](FORTRAN.md#what-fortran-90-isnt-here)).
 
 A real program in each language builds and runs, and has run on a real VAX: DUNGEON, about
 11,600 lines of VAX FORTRAN (section 20), and fcalc, a scientific calculator of about 11,000 lines
@@ -1070,7 +1070,7 @@ symbol and FORTRAN names can't hold one, so these never collide, and the
 debugger can name every variable. A name longer than MACRO's 31
 characters becomes a numbered one, `.$Nn`, listed in the storage map.
 
-The manual's section 14.5 shows a whole MACRO file.
+The FORTRAN manual's [section 5](FORTRAN.md#5-the-macro-file) shows a whole MACRO file.
 
 ## 11. Every type and its instructions
 
@@ -2289,7 +2289,7 @@ is a handful of details, and what it asks of a run-time library is a good deal m
 
 `INCLUDE '($SSDEF)'` is an INCLUDE like any other. `source.Opener` has a method for
 modules, and the command's opener (`dclcmd`'s `fortranIncludes`) searches the libraries
-named, FORT$LIBRARY, and FORSYSDEF.TLB, in the order the manual's section 14.4 gives. Its last
+named, FORT$LIBRARY, and FORSYSDEF.TLB, in the order the FORTRAN manual's [section 4](FORTRAN.md#4-source-lines) gives. Its last
 place is `internal/fortran/sysdef`, which makes FORTRAN text from `vmsdef`, the table of
 VMS's names the assembler and LINK use. A module is a list of prefixes, a name goes to the
 module with its longest matching prefix so that no name is in two, and each comes out as
@@ -5091,7 +5091,7 @@ without TARGET, `q => t` would be NOTTARGET, and the compiler would have been fr
 register too. That is the whole bargain: the programmer says, by TARGET, which variables a pointer
 may reach, and the compiler keeps every other one fast. A program that points where the standard
 doesn't allow (through EQUIVALENCE to a non-TARGET in another unit, say, or by passing a
-non-TARGET's address to MACRO code that keeps it) gets what it asked for; MANUAL.md's 14.9 lists
+non-TARGET's address to MACRO code that keeps it) gets what it asked for; the FORTRAN manual's [section 9](FORTRAN.md#9-what-optimize-does) lists
 it among the rules `/OPTIMIZE` takes at their word.
 
 Two smaller choices are worth knowing. A TARGET is judged by its type whether or not the unit
@@ -6329,7 +6329,7 @@ something, which uses whatever it needs, in whatever combination. For VAX FORTRA
 DUNGEON (section 20), written by other people long ago. No Fortran 90 program of that kind was at
 hand, so Phase 111 wrote one: **fcalc**, a scientific calculator at a prompt, with complex values,
 vectors and matrices, user-defined functions, equation solving and integration, ASCII plots, and
-saved sessions. The manual's 6.6 is how to use it, and its 14.13 has a table of its sixteen files
+saved sessions. The user's manual's [6.6](MANUAL.md#fcalc-a-calculator) is how to use it, and the FORTRAN manual's [section 13](FORTRAN.md#fcalc-a-whole-program) has a table of its sixteen files
 and what each shows of Fortran 90. This section uses it the way section 1 used AVERAGE, but the
 other way round: not one small program through every pass, but one large program through the
 parts of the compiler only a large program reaches.

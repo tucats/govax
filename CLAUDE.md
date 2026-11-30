@@ -10,7 +10,7 @@ by rewriting it in idiomatic Go, with a comprehensive unit test suite the C vers
 never had.
 
 The `docs/` tree (since 2026-11-11): `docs/` itself holds what a user or a
-developer learning govax reads (MANUAL.md, VAX-VMS-INTERNALS.md,
+developer learning govax reads (MANUAL.md, FORTRAN.md, VAX-VMS-INTERNALS.md,
 FORTRAN-INTERNALS.md, DEVIATIONS.md, PERFORMANCE.md, DEBUG-RECORDS.md,
 MODE-STACKS.md, DISK-DEVICES.md, RMS-MACROS.md); `docs/planning/` holds
 the project's planning record: PLAN.md, every phase doc, and
@@ -1549,8 +1549,12 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   before starting work on that subsystem, and extend its progress log as you go.
 - `docs/MANUAL.md` — the user's manual (2026-10-20): what govax is, the command
   line and configuration, every DCL command, command procedures, MACRO, LINK,
-  LIBRARY, RUN, the debugger, internals, and FORTRAN (chapter 14). Its examples were run on govax; when
+  LIBRARY, RUN, the debugger, and internals. Its examples were run on govax; when
   a change alters a command, a message, or an example's output, update it too.
+- `docs/FORTRAN.md` — the FORTRAN user's manual (chapter 14 of MANUAL.md until
+  2026-11-29): the FORTRAN command, VAX FORTRAN and Fortran 90/95 as compiled,
+  FTNRTL, the optimizer, the debugger on FORTRAN, and fcalc. A phase doc's
+  "MANUAL.md's 14.n" is now FORTRAN.md's section n. Update it as MANUAL.md.
 - `docs/DEVIATIONS.md` — running log of suspected ISA/behavior fidelity issues found in
   the C source during porting (see "Bug-fixing policy" below).
 - `docs/DEBUG-RECORDS.md` — a clean-room description of the debug symbol
@@ -1566,7 +1570,7 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   page protections, and what was deliberately left unchanged.
 - `docs/FORTRAN-INTERNALS.md` — a guided tour of the FORTRAN compiler and
   FTNRTL (Phase 74 on), for someone who wants to write a compiler for the
-  VAX under VMS; each FORTRAN phase extends it. MANUAL.md's chapter 14 is
+  VAX under VMS; each FORTRAN phase extends it. FORTRAN.md is
   the user's side.
 - `docs/VAX-VMS-INTERNALS.md` — a standalone, tutorial guide to how govax
   is a VAX and gives a user-mode program VMS (Phase 92, Part A): a primer,

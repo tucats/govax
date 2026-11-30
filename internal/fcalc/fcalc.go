@@ -1,7 +1,7 @@
 // Package fcalc is FCALC.EXE, a scientific calculator written in Fortran 90:
 // the Fortran 90 program's milestone (docs/planning/PHASE-111 - Fortran 90
 // milestone.md), which govax ships on its system volume as a tool and as an
-// example of a whole program in modules (docs/MANUAL.md, chapter 14).
+// example of a whole program in modules (docs/FORTRAN.md, section 13).
 //
 // Its sources are here, the file a module each but the last, the main
 // program:
