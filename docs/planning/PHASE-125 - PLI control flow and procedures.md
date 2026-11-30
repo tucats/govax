@@ -89,7 +89,10 @@ Every control statement and the whole of PL/I's procedure model:
 8. **ENTRY statements, entry constants and variables.**
 9. **Non-PL/I calls**: VALUE, REFERENCE, DESCRIPTOR, ANY,
    OPTIONS(VARIABLE), a MACRO and a FORTRAN routine called and calling
-   back.
+   back. Calling FORTRAN is a test the author asked for along the way
+   (PHASE-119's review, answer 5): a corpus program links a FORTRAN
+   routine compiled by govax's FORTRAN, passing numbers, CHARACTER
+   arguments by descriptor, and arrays.
 10. **End to end**: recursive algorithms (a tree walk, the Ackermann
     function, Towers of Hanoi), nested procedures sharing variables.
 11. **Close-out**: PLI-INTERNALS.md's section on blocks, frames, and

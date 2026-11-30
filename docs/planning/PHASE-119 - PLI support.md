@@ -2,9 +2,11 @@
 
 **Status:** planned (2026-11-29). Subtask 1 (this plan: Part A, the
 survey; Part B, the decisions; Part C, the phases, with a skeletal doc
-for each of Phases 120 to 134) is written for the author's review. No
-implementation has started. The plan's questions are under "Questions
-for the review" at the end.
+for each of Phases 120 to 134) is done: the author reviewed it the same
+day and answered questions 2, 3, 5, and 6 ("The review", at the end);
+the decisions and later phases' docs follow the answers. Questions 1, 4,
+7, and 8 weren't raised in the review and stand as proposed unless the
+author says otherwise. Subtask 2 is next.
 
 govax has one high-level language compiler, FORTRAN (Phases 74–115). It
 reads VAX FORTRAN and Fortran 90/95 and writes an annotated MACRO-32
@@ -89,9 +91,9 @@ user's side; MANUAL.md gets a short section that points to it.
 
 The clean-room rules (CLAUDE.md) apply as before. The compiler and
 PLIGRTL are written from the manuals above. VMS's PLIRTL.EXE is neither
-used nor studied: PLIGRTL is our own design (the review's question 3 asks
-whether calling PLIRTL as a black box, as FORRTL was called, is wanted;
-the plan assumes not). VMS's message file `SYS$MESSAGE:PLIMSG.EXE`, on
+used nor studied: PLIGRTL is our own design, its entries whatever the
+compiler's design needs (the review's answer 3: no reverse engineering of
+PLIRTL's interfaces, not even as a black box). VMS's message file `SYS$MESSAGE:PLIMSG.EXE`, on
 the local VMS 7.1 system disk, gives PL/I's condition values through
 `$GETMSG` on the simh VAX (Decision 16's probe); its texts aren't copied.
 The definitions a PL/I program INCLUDEs come from govax's own `vmsdef`
@@ -361,7 +363,11 @@ knows nothing of either language, moves out of `internal/fortran` into a
 new package, `internal/macgen`: the MACRO writer (`Writer`), the
 instruction list (`Code`, `Bound`, `Check`), and the passes over it
 (peephole and branch lengths). FORTRAN's golden `.mar` files are the move's
-test: byte for byte unchanged (Phase 120's subtask 2). The compiler
+test: byte for byte unchanged (Phase 120's subtask 2). *Accepted by
+the author (the review's answer 2), knowing that FORTRAN must then be
+retested whenever `macgen` changes: every subtask that touches `macgen`
+runs FORTRAN's codegen goldens and corpus, and each PL/I phase's
+close-out runs FORTRAN's whole suite.* The compiler
 imports `macgen`, `vaxfloat`, `vmsdef`, and `lbr`, and nothing of the
 machine, the console, or RMS; it reads files through an interface the PLI
 command supplies, so it is tested on in-memory sources.
@@ -470,6 +476,10 @@ numbered form, as FORTRAN's do.
   passed as a dummy argument, a temporary of the parameter's type. A
   parameter with `*` extents (`CHARACTER(*)`, `(*)` bounds) receives a
   descriptor (class S, VS, or A), so its length and bounds are known.
+- *The author accepted the static link in R1 (the review's answer 5):
+  the VAX calling standard comes first, so PL/I calls FORTRAN and is
+  called by it, which is tested along the way (Phase 125's subtask 9,
+  Phase 130's subtask 6), not only at the end.*
 - **To non-PL/I procedures**: `VALUE` and `REFERENCE` in parameter
   descriptors, the `DESCRIPTOR` built-in, `ANY`, `OPTIONS(VARIABLE)`,
   and omitted trailing arguments, as the User's Guide's chapter 14 and the
@@ -659,6 +669,15 @@ defines `PCALC`, and `HELP PCALC` describes it. It is held to
 output is FCALC's, line for line, or the difference is listed and
 explained (complex values computed by procedures rather than intrinsic
 arithmetic may differ in a last digit; such lines are compared by value).
+*The name accepted by the author (the review's answer 6).* **The same
+scripts drive both** where that's practical: fcalc's tests are input files
+(`testdata/fcalc/name.in`, typed at the prompt) and DCL procedures that
+name the image through a symbol (`fcalc = "$" + f$parse("FCALC.EXE")`), so
+the harness runs each with PCALC in FCALC's place, and the procedures take
+the image from a logical name (`CALC$IMAGE`, FCALC.EXE when undefined)
+rather than spelling it. Only where a script can't be shared (output that
+names the program, `fcalc>` and `%FCALC-`, compared with the name mapped;
+HELP's topic) does PCALC get a clone of its own (Phase 133).
 
 **Decision 22 — what the program finds missing elsewhere, it fixes**,
 as PHASE-74's Decision 21: bugs in MACRO, LINK, RMS, the CPU, the
@@ -788,10 +807,10 @@ NOTIMPL, and nothing else in govax changes behavior.
 
 ## Phase 119 — groundwork subtasks (this phase)
 
-1. **The survey and plan** (this doc, the skeletal docs of Phases 120 to
-   134, PLAN.md's rows and section, CLAUDE.md's overview, `docs/PLI.md`
-   and `docs/PLI-INTERNALS.md` begun, MANUAL.md's pointer): written
-   2026-11-29, for review.
+1. **The survey and plan** (done 2026-11-29; this doc, the skeletal docs
+   of Phases 120 to 134, PLAN.md's rows and section, CLAUDE.md's overview,
+   `docs/PLI.md` and `docs/PLI-INTERNALS.md` begun, MANUAL.md's pointer),
+   reviewed by the author the same day.
 2. **The compiler's skeleton and the PLI command**: the driver
    (`internal/pli`: `Options`, `Compile`, `Result`), `diag` with
    `%PLIG-` messages and the closing SUMMARY, the PLI verb in
@@ -870,6 +889,29 @@ NOTIMPL, and nothing else in govax changes behavior.
    each close-out rather than by a failing test, since a busy machine can
    slow any test. Agreed?
 
+## The review (2026-11-29)
+
+The author's answers, numbered by the questions above; the decisions and
+the later phases' docs have been changed to follow them.
+
+2. **Sharing with FORTRAN.** **Answer** Create the common MACRO writer,
+   knowing FORTRAN must be retested periodically (Decision 4's note).
+3. **PLIRTL.** **Answer** PLIRTL is more opaque, larger, and more complex;
+   don't reverse-engineer its interfaces. PLIGRTL starts from scratch, its
+   entries what the compiler's design needs. PLIMSG's values are wanted
+   (Decision 16; Phase 127's probe).
+5. **The static link in R1.** **Answer** Acceptable: the VAX calling
+   standard must be kept so PL/I can call FORTRAN code, which should be a
+   test along the way (Decision 10's note; Phases 125 and 130).
+6. **PCALC.** **Answer** PCALC is the name. Ideally a logical name or
+   symbol swaps PCALC in for FCALC so fcalc's scripts are reused; if
+   that's not practical, PCALC gets a clone of them (Decision 21's note,
+   Phase 133's design).
+
+Questions 1 (the dialect), 4 (the names), 7 (`/OPTIMIZE` as the default),
+and 8 (the 30-second rule checked by `tools/testtimes`) weren't raised;
+they stand as proposed.
+
 ## Progress log
 
 - **2026-11-29:** Survey written (Part A), decisions proposed (Part B),
@@ -879,3 +921,9 @@ NOTIMPL, and nothing else in govax changes behavior.
   `docs/PLI.md` and `docs/PLI-INTERNALS.md` begun as skeletons, MANUAL.md
   given a pointer to PLI.md, PLAN.md and CLAUDE.md updated. For review
   before any implementation.
+- **2026-11-29:** The author reviewed the plan ("The review"): `macgen`
+  shared with FORTRAN, retested periodically; PLIRTL not studied, PLIMSG's
+  values captured; the static link in R1, with PL/I calling FORTRAN tested
+  along the way; PCALC, reusing fcalc's scripts through a logical name
+  where practical. Decisions 4, 10, and 21, the Sources, and Phases 125,
+  130, and 133's docs follow the answers. Subtask 1 done.

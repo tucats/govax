@@ -45,7 +45,8 @@ manual's chapter 15, the User's Guide's chapter 17):
 
 ## What must be created
 
-- **The probe** (`testdata/pli127`): a MACRO program on the simh VAX that
+- **The probe** (`testdata/pli127`; wanted by the author, PHASE-119's
+  review, answer 3): a MACRO program on the simh VAX that
   finds the PLI facility's number from one known message and calls
   `$GETMSG` for each message number, printing each value and
   identification (no texts kept), and a procedure to run it; its log in

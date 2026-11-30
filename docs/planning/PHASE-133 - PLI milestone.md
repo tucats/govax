@@ -14,6 +14,16 @@ fcalc is:
   its expression syntax, functions, matrices, polynomials, numeric
   methods, plots, state files, and messages, so that
   `testdata/fcalc`'s scripts drive both;
+- **the same scripts** (the author's answer 6 to PHASE-119's review):
+  fcalc's tests are input files typed at the prompt
+  (`testdata/fcalc/name.in`) and DCL procedures that name the image
+  through a symbol; the harness runs each with PCALC in FCALC's place, and
+  the procedures (`oneshot.com`, `fcalcd.com`, and the rest) take the
+  image from a logical name, `CALC$IMAGE` (FCALC.EXE when undefined), so a
+  user can swap PCALC in too. Expected output that names the program
+  (`fcalc>`, `%FCALC-E-`, HELP's topic) is compared with the name mapped;
+  only a script that still can't be shared gets a PCALC clone, in
+  `testdata/pcalc`;
 - **held to fcalc**: `TestPcalcMilestone` runs every script of
   `testdata/fcalc` on PCALC and compares with FCALC's output, line for
   line, or by value within a stated tolerance for lines whose numbers come
@@ -66,7 +76,8 @@ fcalc is:
 
 ## Open questions
 
-- PCALC's name (the review's question 6 of PHASE-119).
+- PCALC's prompt and message prefix: `pcalc>` and `%PCALC-` (mapped in
+  the comparison), or fcalc's own, so the outputs compare unmapped.
 - Whether fcalc's HELP text is shared, with a PCALC topic pointing to it.
 
 ## Subtasks (provisional)
@@ -74,8 +85,9 @@ fcalc is:
 1. **Survey**: fcalc's modules mapped to PL/I's constructs, the order,
    what PL/I lacks (and how each is written instead), the comparison
    harness.
-2. **The harness**: `TestPcalcMilestone` comparing with FCALC, the
-   differences list, shards.
+2. **The harness**: `CALC$IMAGE` in fcalc's procedures (FCALC's tests
+   unchanged), `TestPcalcMilestone` running fcalc's scripts on PCALC with
+   the program's name mapped, the differences list, shards.
 3. **Platform, kinds, messages, values.**
 4. **Arrays, lexer, tree.**
 5. **Symbols and functions.**
