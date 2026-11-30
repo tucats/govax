@@ -1,0 +1,8 @@
+/* The first program: a title, then a controlled DO with two items a line. */
+SQUARES: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    PUT LIST('The squares of 1 to 10');
+    DO I = 1 TO 10;
+        PUT SKIP LIST(I, I*I);
+    END;
+END SQUARES;

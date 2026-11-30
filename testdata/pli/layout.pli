@@ -1,0 +1,20 @@
+/* LIST output's layout at the edges, on the test terminal's 80 columns:
+   items ending on and before a tab stop, items that just fit and don't,
+   items longer than a line, PUT LIST(...) SKIP, and blank lines. */
+LAYOUT: PROCEDURE OPTIONS(MAIN);
+    DECLARE S CHARACTER(16) INITIAL('abcdefghijklmnop');
+    PUT LIST(S, 'x');
+    PUT SKIP LIST('abcdefghijklmno', 'y');
+    PUT SKIP LIST('1234567', 'z');
+    PUT SKIP LIST('12345678', 'w');
+    PUT SKIP LIST('a', (70)'b');
+    PUT SKIP LIST('a', (72)'c');
+    PUT SKIP LIST('a', (73)'d');
+    PUT SKIP LIST((85)'e');
+    PUT LIST('f');
+    PUT SKIP LIST('h', (90)'g');
+    PUT LIST('y') SKIP;
+    PUT SKIP;
+    PUT SKIP LIST('after a blank line');
+    PUT SKIP(3) LIST('after two blank lines');
+END LAYOUT;

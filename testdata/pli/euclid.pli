@@ -1,0 +1,48 @@
+/* Three small algorithms in the subset: Euclid's greatest common divisor,
+   the Collatz sequence's steps and highest value, and the primes below 50
+   by trial division, written five to a line by PUT LIST alone. A remainder
+   is A - (A / B) * B, MOD being Phase 123's. */
+EUCLID: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B, R, X, Y) FIXED BINARY(31);
+    DECLARE (N, STEPS, P, D) FIXED BINARY(31);
+    DECLARE PRIME CHARACTER(1);
+    PUT LIST('Greatest common divisors');
+    DO X = 12 TO 60 BY 24;
+        DO Y = 18 TO 42 BY 12;
+            A = X; B = Y;
+            DO WHILE (B ^= 0);
+                R = A - (A / B) * B;
+                A = B; B = R;
+            END;
+            PUT SKIP LIST(X, Y, A);
+        END;
+    END;
+    A = 1071; B = 462;
+    DO WHILE (B ^= 0);
+        R = A - (A / B) * B;
+        A = B; B = R;
+    END;
+    PUT SKIP LIST(1071, 462, A);
+    PUT SKIP(2) LIST('Collatz');
+    DO N = 7 TO 27 BY 20;
+        X = N; STEPS = 0; Y = N;
+        DO WHILE (X ^= 1);
+            IF X - (X / 2) * 2 = 0 THEN X = X / 2;
+            ELSE X = 3 * X + 1;
+            IF X > Y THEN Y = X;
+            STEPS = STEPS + 1;
+        END;
+        PUT SKIP LIST(N, STEPS, Y);
+    END;
+    PUT SKIP(2) LIST('Primes below 50');
+    PUT SKIP;
+    DO P = 2 TO 50;
+        PRIME = 'Y';
+        D = 2;
+        DO WHILE (D * D <= P & PRIME = 'Y');
+            IF P - (P / D) * D = 0 THEN PRIME = 'N';
+            D = D + 1;
+        END;
+        IF PRIME = 'Y' THEN PUT LIST(P);
+    END;
+END EUCLID;

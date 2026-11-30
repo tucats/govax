@@ -1,0 +1,12 @@
+/* FIXEDOVERFLOW before Phase 127's conditions: a value too big for a
+   FIXED BINARY(15) target traps when it is stored, the line PUT LIST had
+   begun is written as the image ends, and VMS's catch-all reports the
+   trap. */
+OVERFLOW: PROCEDURE OPTIONS(MAIN);
+    DECLARE H FIXED BINARY(15), I FIXED BINARY(31);
+    H = 32767;
+    PUT LIST('before', H);
+    I = 40000;
+    H = I;
+    PUT SKIP LIST('never');
+END OVERFLOW;

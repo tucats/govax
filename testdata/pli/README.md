@@ -1,0 +1,41 @@
+# The PL/I end-to-end programs
+
+`docs/planning/PHASE-120 - PLI first light.md`'s subtask 9 (and
+PHASE-119's Decision 20): each `name.pli` is a PL/I program and
+`name.out` what running it prints at the terminal, followed by SHOW
+SYMBOL's line for `$STATUS`. `TestPLIPrograms`
+(`internal/console/pliprograms_test.go`) copies each source to a volume,
+runs PLI, MACRO, LINK, and RUN on govax, checks that the first three said
+nothing, and compares RUN's output with `name.out`. Every program runs
+with paging off; those in `pliPagingPrograms` run with paging on too. The
+programs run in shards of 16, each shard a process of its own, so no
+subtest comes near the 30-second rule (`tools/testtimes`).
+
+Any other file here but this README and `.gitignore` (`name.inc`, a file
+a program's `%INCLUDE` names) is copied to the volume beside the programs
+before they run.
+
+The expected output is worked by hand from the 1983 manual's rules and the
+phase docs' choices (Phase 120's Part A: A.3.3's derived precisions, A.5's
+LIST layout on the test terminal's 80 columns), never copied from a run:
+there is no VAX-11 PL/I to check against. A program ended by a trap shows
+VMS's catch-all message and traceback, whose layout is held to VMS's own
+by `testdata/tb70` (the header line ends with a carriage return, as VMS's
+does); its code addresses aren't compared, since they move whenever the
+code generator changes. To add a program, add both files; this
+directory's `.gitignore` keeps `*.out` from the repository's own rule.
+Every program stays as later phases add theirs.
+
+| Program | What it exercises |
+| ------- | ----------------- |
+| `squares.pli` | The first program: a title, then a controlled DO writing two FIXED BINARY(31) items a line (Phase 120) |
+| `arith.pli` | FIXED BINARY arithmetic: precedence, division truncating toward zero, each result's derived precision and so its LIST width (BIN(15)+BIN(7) is 16, a constant's r), bytes and words, integer constants as FIXED DECIMAL of their digits, folded (Phase 120) |
+| `loops.pli` | Every DO of the subset: TO, BY, a negative step, BY before TO, no passes, one pass, a limit and step evaluated once, DO WHILE, a labeled nest closed by `END OUTER`, the control variable afterwards; PUT LIST continuing a line until an item doesn't fit (Phase 120) |
+| `chars.pli` | CHARACTER values: truncation and padding, INITIAL with a replication factor, comparisons with the shorter padded, ASCII order, multiple targets, a doubled apostrophe, trailing blanks of an item kept (Phase 120) |
+| `logic.pli` | IF and ELSE IF chains, a dangling ELSE and `ELSE;`, every comparison operator, `&`, `\|`, and `^` with their precedence, and govax's short-circuit tests (12.3 allows them) stepping round a division by zero (Phase 120) |
+| `euclid.pli` | Three small algorithms in the subset: greatest common divisors, the Collatz sequence, primes by trial division written five to a line by PUT LIST alone (Phase 120) |
+| `incl.pli` | `%INCLUDE` of declarations from `incl.inc`, which includes `incltwo.inc` (Phase 120) |
+| `stops.pli` | STOP inside nested loops, its open line written as the image ends (Phase 120) |
+| `early.pli` | RETURN from the main procedure in a loop, the line PUT LIST built written at image exit (Phase 120) |
+| `layout.pli` | LIST layout at its edges: items ending on and before a tab stop, items that just fit in 80 columns and don't, items longer than a line split, `PUT LIST(...) SKIP`, blank lines from SKIP and SKIP(3) (Phase 120) |
+| `overflow.pli` | FIXEDOVERFLOW before Phase 127's conditions: a store too big for a word traps, VMS's catch-all reports it, and the line already begun is written after it by the exit handler (Phase 120) |

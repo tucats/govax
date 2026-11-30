@@ -1,0 +1,17 @@
+             1  small
+             2  small
+             3  three or five
+             4  other
+             5  three or five
+             6  other
+inner else
+outer else
+<       ^=      <=      ^>
+=       <=      >=      ^<      ^>
+& before |
+| after &
+not
+signs
+| stops at true
+& stops at false
+  $STATUS == "%X00000001"

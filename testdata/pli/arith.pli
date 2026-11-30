@@ -1,0 +1,20 @@
+/* FIXED BINARY arithmetic: precedence, division truncating toward zero,
+   each result's derived precision (which sets its width in LIST output),
+   bytes and words, and integer constants, which are FIXED DECIMAL. */
+ARITH: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J, K) FIXED BINARY(31);
+    DECLARE H FIXED BINARY(15), B FIXED BINARY(7), T FIXED BINARY(3);
+    I = 17; J = 5;
+    PUT LIST(I + J, I - J, I * J, I / J);
+    PUT SKIP LIST(-I / J, I / -J, -I + J * 2 - (I - 1) / 4);
+    H = 1000; B = -100; T = 3;
+    PUT SKIP LIST(H, B, T);
+    PUT SKIP LIST(H + B, B + T, T + T, T * T);
+    PUT SKIP LIST(H * B, T + 1, H + 1, B - 1);
+    PUT SKIP LIST(1, 22, 333, -4444, 2+3, 2*3*7, 100-1);
+    K = H * B / T;
+    PUT SKIP LIST(K);
+    B = H / 10 - 1;
+    H = B * B * 3;
+    PUT SKIP LIST(B, H);
+END ARITH;

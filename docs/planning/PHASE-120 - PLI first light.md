@@ -7,7 +7,8 @@ every recommendation of A.9 ("The review", after it). Subtask 2,
 2026-11-30. Subtask 4, the AST and parser, done 2026-11-30. Subtask 5,
 semantic analysis, done 2026-11-30. Subtask 6, the IR and lowering,
 done 2026-11-30. Subtask 7, the code generator, done 2026-11-30. Subtask 8,
-GOVAX$PLIRTL's stream output, done 2026-11-30. Subtask 9 is next. Needs Phase 119 (the PLI command, the
+GOVAX$PLIRTL's stream output, done 2026-11-30. Subtask 9, end to end,
+done 2026-11-30. Subtask 10 is next. Needs Phase 119 (the PLI command, the
 source pass, GOVAX$PLIRTL's pipeline). Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 3, 4, 6–10, 12, 19, 20).
 
@@ -120,7 +121,7 @@ a working pipeline rather than build one. The subset:
    source lines as comments, Sethi–Ullman registers, branches through
    `macgen`.
 8. **GOVAX$PLIRTL's stream output** and the main procedure's return (done 2026-11-30).
-9. **End to end**: `testdata/pli/` and `TestPLIPrograms`, both paging
+9. **End to end** (done 2026-11-30): `testdata/pli/` and `TestPLIPrograms`, both paging
    modes for a subset, `tools/testtimes` run on it.
 10. **Close-out**: PLI-INTERNALS.md's walk through every pass, PLI.md's
     first program, HELP PLI's example.
@@ -981,3 +982,29 @@ the survey:
   line written as STOP ends the image; both paging modes. `TestImage` knows
   the new offsets. PLI.md's sections 3 and 14, PLI-INTERNALS.md's build
   picture, and HELP PLI GOVAX$PLIRTL describe them.
+- **2026-11-30:** Subtask 9, end to end. The corpus, `testdata/pli/`
+  (README.md, a row per program): `squares`, `arith` (derived precisions
+  and so LIST widths, bytes and words, folded FIXED DECIMAL constants),
+  `loops` (every DO of the subset, a limit and step evaluated once, the
+  control variable afterwards, a line filled until an item doesn't fit),
+  `chars` (truncation, padding, comparisons, multiple targets), `logic`
+  (ELSE IF chains, the dangling ELSE, every comparison operator, the
+  short-circuit tests round a division by zero), `euclid` (gcd, Collatz,
+  primes by trial division), `incl` (`%INCLUDE` of `incl.inc`, which
+  includes `incltwo.inc`), `stops`, `early` (RETURN mid-loop), `layout`
+  (A.5.3's edges at 80 columns), and `overflow` (FIXEDOVERFLOW reaching
+  VMS's catch-all, then the begun line written by the exit handler).
+  Each `.out` was worked by hand from A.3 and A.5; every one matched the
+  first run. The runner, `internal/console/pliprograms_test.go`'s
+  `TestPLIPrograms`: shards of `corpusShardSize` programs, each in a
+  process of its own (`testproc.Isolate`), each in both loaders
+  (`eachLoader`; with paging on only `pliPagingPrograms`, seven of the
+  eleven) on a console of its own; PLI, MACRO, and LINK must say nothing;
+  any other file of the directory (`.inc`) is copied to the volume first;
+  code addresses are masked (`maskCodeAddresses`), since a trap's message
+  and traceback show them. `overflow.out`'s traceback header ends with a
+  carriage return, as VMS's does (`testdata/tb70`). `tools/testtimes -fail`
+  on every PL/I test, the README's command: 0 of 91 over 30 seconds, the
+  slowest `TestSystemPLIRTL` at 0.63s, the corpus's shard 0.09s. One
+  /OPTIMIZE mode waits for Phase 131, when the runner gains modes as
+  FORTRAN's did.

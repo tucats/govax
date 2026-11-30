@@ -1,0 +1,3 @@
+Sum of 1 to 100                   5050
+from INCLTWO.INC
+  $STATUS == "%X00000001"

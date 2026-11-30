@@ -1,0 +1,24 @@
+/* CHARACTER values: truncation and padding in assignment, INITIAL with a
+   replication factor, comparisons with the shorter padded, ASCII order,
+   multiple targets, and a doubled apostrophe. */
+CHARS: PROCEDURE OPTIONS(MAIN);
+    DECLARE A CHARACTER(5), B CHARACTER(10), C CHAR;
+    DECLARE D CHAR(3) INITIAL((3)'ab'), E CHAR(8) INITIAL('init');
+    A = 'abcdefgh';
+    B = A;
+    C = B;
+    PUT LIST(A, B, C, D, E, '|');
+    IF A = 'abcde' THEN PUT SKIP LIST('A = abcde');
+    IF B = 'abcde' THEN PUT SKIP LIST('B = abcde, padded');
+    IF B = A THEN PUT SKIP LIST('B = A');
+    IF 'abc' < 'abd' THEN PUT SKIP LIST('abc < abd');
+    IF 'ab' < 'ab ' THEN PUT SKIP LIST('wrong');
+    ELSE PUT SKIP LIST('ab = ab and a blank');
+    IF 'ab' < 'ab!' THEN PUT SKIP LIST('ab < ab!');
+    IF 'Z' < 'a' THEN PUT SKIP LIST('Z < a');
+    IF D ^= 'abab' THEN PUT SKIP LIST('D ^= abab');
+    IF E >= 'init' & E <= 'init    ' THEN PUT SKIP LIST('E = init');
+    A, B = 'xy';
+    PUT SKIP LIST(A, B, '|');
+    PUT SKIP LIST((3)'-=', 'It''s', '''');
+END CHARS;

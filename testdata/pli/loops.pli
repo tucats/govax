@@ -1,0 +1,49 @@
+/* Every DO of the subset: TO, BY, a negative step, a loop of no passes,
+   one pass, a limit and a step evaluated once, DO WHILE, nested loops
+   with a label, and what the control variable holds afterwards. */
+LOOPS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J, N) FIXED BINARY(31);
+    DECLARE W FIXED BINARY(15);
+    DO I = 1 TO 5;
+        PUT LIST(I);
+    END;
+    PUT SKIP LIST('after', I);
+    DO I = 10 BY -3 TO 1;
+        PUT SKIP LIST(I);
+    END;
+    PUT SKIP LIST('after', I);
+    DO I = 1 TO 0;
+        PUT SKIP LIST('never');
+    END;
+    PUT SKIP LIST('none', I);
+    DO I = 7;
+        PUT SKIP LIST('once', I);
+    END;
+    N = 3;
+    DO I = 1 TO N BY 1;
+        N = N + 1;
+    END;
+    PUT SKIP LIST(I, N);
+    J = 2;
+    PUT SKIP;
+    DO I = 0 TO 10 BY J;
+        J = 5;
+        PUT LIST(I);
+    END;
+    W = 1;
+    DO WHILE (W < 1000);
+        W = W * 3;
+    END;
+    DO WHILE (W < 0);
+        PUT LIST('never');
+    END;
+    PUT SKIP LIST(W);
+OUTER:
+    DO I = 1 TO 3;
+        PUT SKIP;
+        DO J = 1 TO I;
+            PUT LIST(I*10+J);
+        END;
+    END OUTER;
+    PUT SKIP LIST('done', I, J);
+END LOOPS;

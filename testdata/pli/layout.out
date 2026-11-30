@@ -1,0 +1,20 @@
+abcdefghijklmnop        x
+abcdefghijklmno y
+1234567 z
+12345678        w
+a       bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+a       cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+a
+ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeee   f
+h
+gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggg
+y
+
+after a blank line
+
+
+after two blank lines
+  $STATUS == "%X00000001"

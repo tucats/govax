@@ -1,0 +1,13 @@
+abcde   abcde           a       aba     init            |
+A = abcde
+B = abcde, padded
+B = A
+abc < abd
+ab = ab and a blank
+ab < ab!
+Z < a
+D ^= abab
+E = init
+xy      xy              |
+-=-=-=  It's    '
+  $STATUS == "%X00000001"

@@ -1,0 +1,54 @@
+/* IF, ELSE IF chains, a dangling ELSE and the null statement, every
+   comparison operator, and &, |, ^ with their precedence. */
+LOGIC: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J, ZERO) FIXED BINARY(31);
+    DO I = 1 TO 6;
+        IF I < 3 THEN
+            PUT SKIP LIST(I, 'small');
+        ELSE IF I = 3 | I = 5 THEN
+            PUT SKIP LIST(I, 'three or five');
+        ELSE IF ^(I > 5) & I ^= 4 THEN
+            PUT SKIP LIST(I, 'never');
+        ELSE
+            DO;
+                PUT SKIP LIST(I);
+                PUT LIST('other');
+            END;
+    END;
+    I = 5;
+    IF I > 0 THEN IF I > 10 THEN PUT SKIP LIST('big');
+    ELSE PUT SKIP LIST('inner else');
+    I = -1;
+    IF I > 0 THEN IF I > 10 THEN PUT SKIP LIST('big');
+    ELSE;
+    ELSE PUT SKIP LIST('outer else');
+    I = 5; J = 7;
+    PUT SKIP;
+    IF I < J THEN PUT LIST('<');
+    IF I > J THEN PUT LIST('>');
+    IF I = J THEN PUT LIST('=');
+    IF I ^= J THEN PUT LIST('^=');
+    IF I <= J THEN PUT LIST('<=');
+    IF I >= J THEN PUT LIST('>=');
+    IF I ^< J THEN PUT LIST('^<');
+    IF I ^> J THEN PUT LIST('^>');
+    I = 7;
+    PUT SKIP;
+    IF I < J THEN PUT LIST('<');
+    IF I > J THEN PUT LIST('>');
+    IF I = J THEN PUT LIST('=');
+    IF I ^= J THEN PUT LIST('^=');
+    IF I <= J THEN PUT LIST('<=');
+    IF I >= J THEN PUT LIST('>=');
+    IF I ^< J THEN PUT LIST('^<');
+    IF I ^> J THEN PUT LIST('^>');
+    IF I = 6 & J = 7 | I = 7 & J = 7 THEN PUT SKIP LIST('& before |');
+    IF I = 7 | J = 6 & I = 6 THEN PUT SKIP LIST('| after &');
+    IF ^(I = 7) | ^(J ^= 6) THEN PUT SKIP LIST('wrong');
+    ELSE PUT SKIP LIST('not');
+    IF I > -3 & -I < 0 THEN PUT SKIP LIST('signs');
+    ZERO = 0;
+    IF ZERO = 0 | 10 / ZERO > 1 THEN PUT SKIP LIST('| stops at true');
+    IF ZERO ^= 0 & 10 / ZERO > 1 THEN PUT SKIP LIST('wrong');
+    ELSE PUT SKIP LIST('& stops at false');
+END LOGIC;

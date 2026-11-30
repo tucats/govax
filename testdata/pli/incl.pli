@@ -1,0 +1,10 @@
+/* %INCLUDE of declarations, one included file including another. */
+INCL: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE 'INCL.INC';
+    TOTAL = 0;
+    DO I = 1 TO LIMIT;
+        TOTAL = TOTAL + I;
+    END;
+    PUT LIST(TITLE, TOTAL);
+    PUT SKIP LIST(NOTE);
+END INCL;

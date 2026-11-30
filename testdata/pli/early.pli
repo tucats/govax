@@ -1,0 +1,10 @@
+/* RETURN from the main procedure in the middle of a loop: the line PUT
+   LIST built is written at image exit. */
+EARLY: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    DO I = 1 TO 100;
+        PUT LIST(I);
+        IF I = 3 THEN RETURN;
+    END;
+    PUT SKIP LIST('never');
+END EARLY;

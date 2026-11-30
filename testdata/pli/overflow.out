@@ -1,0 +1,7 @@
+%SYSTEM-F-INTOVF, arithmetic trap, integer overflow at PC=00000458, PSL=03C000AA
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+OVERFLOW        OVERFLOW                                   00000058  00000458
+before      32767
+  $STATUS == "%X1000047C"

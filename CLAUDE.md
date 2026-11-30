@@ -1892,6 +1892,13 @@ DEVIATIONS-RESOLVED.md. New phase docs go in `docs/planning/`; a doc in
   corpus runs, and `modules/` by `TestFortran90Modules`; `testdata/fortran/
   gfortran/compare.py`'s `PROGRAMS90` builds them with `gfortran -std=f95` as a
   witness.
+- `testdata/pli/` — the PL/I end-to-end programs (Phase 120, subtask 9;
+  README.md): each `name.pli` with `name.out`, worked by hand from the
+  1983 manual and the phase docs' choices; `name.inc` files are copied to
+  the volume for `%INCLUDE`. `TestPLIPrograms`
+  (`internal/console/pliprograms_test.go`) runs PLI, MACRO, LINK, and RUN
+  on each in shards of 16, each shard a process of its own, with paging
+  on for `pliPagingPrograms`; code addresses masked.
 - `testdata/dif116/` — Phase 116's probe of DIFFERENCES (README.md): `gen.go` writes
   `cases.txt` (every input file's records and all 859 cases, in sections LAYOUT to
   GENERATED; the one record the tests read), `dif116.com` and round 2's `dif116b.com`,
