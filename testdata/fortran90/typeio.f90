@@ -69,6 +69,15 @@ program typeio
   write (*, '(1x, a, 2f5.1, 3i3)') u
   write (*, '(2i4, 2f9.1)') c%first, c%last, c%values(1), c%values(20000)
 
+  ! A structure constructor's value is its bytes too, a constant's and one built
+  ! as the statement runs.
+  open (11, status='SCRATCH', form='UNFORMATTED')
+  write (11) point(0.5, 1.5), point(c%first, 2.5)
+  rewind (11)
+  read (11) q, p
+  close (11)
+  write (*, '(4f6.2)') q, p
+
 contains
 
   function mid(a, b)

@@ -7,7 +7,8 @@ recommendation ("The author's answers"); subtask 2, the probe's VMS run, done th
 (A.8, "What the probe settled"); subtask 3, `CVT$CONVERT_FLOAT`, done the same day;
 subtask 4, part F on VMS's FORRTL over govax's routine, done the same day (A.9); subtask 5,
 FTNRTL, done the same day; subtask 6, direct and keyed I/O, done the same day (A.10);
-subtask 7, programs end to end and the manuals, is next. Needs
+subtask 7, programs end to end and the manuals, done the same day; subtask 8, the
+close-out, is next. Needs
 Phases 81 and 113.
 
 ## Goal
@@ -401,8 +402,9 @@ does the same (no case had one; govax keeps the description whole, as before).
 6. Direct and keyed I/O (the key's value unconverted, A.8) (done 2026-11-29): round 2,
    `for114d.mar` (A.10).
 7. FORTRAN programs end to end; MANUAL.md's 14.7 and its table, HELP FORTRAN,
-   FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT`.
-8. The close-out.
+   FORTRAN-INTERNALS.md, Appendix B's `CVT$CONVERT_FLOAT` (done 2026-11-29).
+8. The close-out, with a VMS round: `testdata/ftn86` and `testdata/f90r` run again on the
+   simh VAX (the author's offer, 2026-11-29), for CONVERT, USEROPEN, and TYPEIO.
 
 ## Progress log
 
@@ -500,3 +502,31 @@ does the same (no case had one; govax keeps the description whole, as before).
   to be FOR$_INCRECLEN (Phase 81's "fails at the open", now named), and FTN$CLOSE of a unit only
   described to end the description; D2 to D4 matched as they stood. No vector entry changed, so
   GSMATCH stays 1,33. The full test suite passes.
+- **2026-11-29, subtask 7, programs end to end and the manuals.** `testdata/fortran/convert.for`
+  writes REAL 1.5, DOUBLE PRECISION 1.5, and INTEGER 1 under each of the nine conversions and
+  reads each record back as bytes through a unit with none and as values through one with the
+  same; every kind of item (INTEGER\*2 and \*4, LOGICAL\*2, BYTE, an INTEGER\*2 array, text,
+  COMPLEX, REAL\*8, REAL\*16) in BIG_ENDIAN records; 0.1 through IBM's hexadecimal digits;
+  `FOR$CONVERTnnn` over OPEN's CONVERT= for an OPENed unit and one opened by its first WRITE, with
+  INQUIRE's answers and KEYVALERR for a bad value; an IEEE infinity read and F's reserved operand
+  written (FLOCONFAI, the earlier item converted, the record used, no record written); a
+  /G_FLOATING unit's REAL\*8 written as D under VAXD and 1D300 too big for IBM; direct access
+  under CRAY; an indexed file's key found by its reversed bytes. Every byte in `convert.out`
+  was worked by hand and govax printed the same. `testdata/fortran90/convert.f90` is the same
+  with kinds (INTEGER(1), (2), default, REAL(4), (8)) under BIG_ENDIAN and LITTLE_ENDIAN, on a
+  direct file whose RECL= is INQUIRE (IOLENGTH=)'s, a section, an allocatable array, a derived
+  type's object (read back only: its bytes are unconverted, as FORRTL's RECORDs, where gfortran
+  converts each component), and BACKSPACE; gfortran prints the same, built `-std=gnu`
+  (`compare.py`'s new `GNU90`), and `TestStandardF90Witness` lists its four CONVERT= extensions.
+  Both programs run in every optimizer, recursive, and paging mode. Writing `convert.f90` found
+  a bug of Phase 105's: a structure constructor as an unformatted output item
+  (`WRITE (2) PAIR(3, 4.5D0)`) was a descriptor of the record's length over a constant holding
+  only its first component, `ir`'s `item` making every constant a number; a record's constant is
+  now described in its bytes and a constructor's value in its temporary, as assignment had them
+  (`typeio.f90` writes both kinds). MANUAL.md's 14.7 has a row for `/CONVERT` and OPTIONS/CONVERT
+  (left out) and a choice for CONVERT='s unconfirmed rules; Appendix B has `CVT$CONVERT_FLOAT`;
+  HELP FORTRAN's Language topic describes CONVERT= and `FOR$CONVERTnnn`; FORTRAN-INTERNALS.md's
+  section 39 is the phase. `testdata/ftn86`'s and `testdata/f90r`'s procedures are regenerated
+  with both programs (`ftn86AwaitingVMS`, `f90rAwaitingVMS`), and `TYPEIO` is among
+  `f90rVMSDifferences` for its new line; the author offered a VAX run, which subtask 8 is to
+  include: those two rounds again, for CONVERT, USEROPEN, and TYPEIO. The full test suite passes.

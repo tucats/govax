@@ -20,7 +20,8 @@ What's changed in gfortran's copy only says in its dialect what VAX FORTRAN says
 
 The Fortran 90 corpus (PROGRAMS90) is given to gfortran as it is, each file in the form its type
 says, with -std=f95: gfortran has no -std=f90, and the corpus keeps Fortran 95's additions out by
-review. Its programs read name.in, if there is one, as their input. A program of several files
+review (CONVERT, whose CONVERT= is an extension gfortran shares, is built -std=gnu: GNU90).
+Its programs read name.in, if there is one, as their input. A program of several files
 names its main program's file first and the rest in the order their modules need; gfortran is
 given the rest first, then the main program's.
 
@@ -54,6 +55,10 @@ CORPUS = HERE.parent
 CORPUS90 = CORPUS.parent / "fortran90"
 FLAGS = "-std=legacy -fdec -frecursive -fno-range-check -w -O0".split()
 FLAGS90 = "-std=f95 -O0".split()
+
+# Programs that use an extension gfortran has too, built with -std=gnu in place of -std=f95:
+# OPEN's CONVERT= (Phase 114) is the HP Fortran manual's and gfortran's, not the standard's.
+GNU90 = {"convert"}
 
 # Each program: its source files, relative to testdata/fortran, the main one first.
 PROGRAMS = {
@@ -180,6 +185,7 @@ PROGRAMS90 = {
     "zerowid": ["zerowid.f90"],
     "optfuse": ["optfuse.f90"],
     "optstride": ["optstride.f90"],
+    "convert": ["convert.f90"],
     "mixed": ["modules/mixed/mixed.f90", "modules/mixed/fill.for", "modules/mixed/report.f90"],
     "standard": ["modules/standard/standard.f90", "modules/standard/globals.f90", "modules/standard/strings.f90",
                  "modules/standard/library.f90", "modules/standard/renames.f90", "modules/standard/users.f90",
@@ -467,6 +473,8 @@ def compare(name, work):
         # them first, so each module is compiled before a USE reads it.
         sources = [str(CORPUS90 / file) for file in [*files[1:], files[0]]]
         flags = [*FLAGS90, f"-I{main.parent}"]
+        if name in GNU90:
+            flags = ["-std=gnu" if flag == "-std=f95" else flag for flag in flags]
     else:
         files = PROGRAMS[name]
         main = CORPUS / files[0]

@@ -131,6 +131,7 @@ each topic to the files that hold it.
 **A second look**
 
 - [38. The errata: what a second look found](#38-the-errata-what-a-second-look-found-phase-113)
+- [39. Other machines' numbers: CONVERT=](#39-other-machines-numbers-convert-phase-114)
 
 ## 1. The shape of the compiler
 
@@ -7295,6 +7296,101 @@ failed on a VAX after running on govax.
 ### What is left
 
 The phase doc's "Where things stand" is the list. In short: `CONVERT=` other than NATIVE is Phase
-114, the compiler's remaining NOTIMPLs Phase 115; real FORTRAN debugger records are not planned;
+114 (*resolved in Phase 114*, section 39), the compiler's remaining NOTIMPLs Phase 115; real FORTRAN debugger records are not planned;
 and the oracles' lists of differences hold only what is explained (a stack address, an undefined
 value, a timing).
+
+## 39. Other machines' numbers: CONVERT= (Phase 114)
+
+An unformatted file is the program's memory written out: an INTEGER's four bytes low byte first,
+a REAL's F_floating bits with its two words swapped. Another machine reads neither. OPEN's
+`CONVERT=` (the HP Fortran manual's; VAX FORTRAN V5.0's manual hasn't it, but VMS 7.1's
+FORTRAN library does) names the file's form, and the library converts each item on its way in
+and out. Nine names: `NATIVE`, IEEE's `LITTLE_ENDIAN` and `BIG_ENDIAN`, `CRAY`, `IBM`, and four
+that are VAX formats all the same, `VAXD`, `VAXG`, `FDX`, and `FGX`, which differ in what a
+REAL\*8 or REAL\*16 is in the file.
+
+### Finding out what the library does
+
+The manual gives a table of formats and little else: not what an infinity read into an F
+variable becomes, not whether a failure is a warning, not how a unit's logical name and its
+OPEN combine. The answer came from running VMS's FORRTL.EXE over govax, as section 14's rule
+allows, with a deliberately unfinished govax underneath. The first thing FORRTL asked for that
+govax couldn't give was LIBRTL's `CVT$CONVERT_FLOAT`, a documented routine (the VSI LIB$
+manual has it) that converts one floating value between any two of ten formats. So FORRTL
+does no floating conversion itself: it calls the routine once per value, a COMPLEX's parts in
+two calls, with the program's format, the file's, and an options longword, and reverses
+integers' bytes in its own code. A stand-in routine that only logged its arguments gave the
+whole table (the phase doc's A.2): which pairs each conversion uses, and which formats it
+leaves alone (a REAL\*4 under `CRAY`, which the manual leaves blank, is written as the VAX
+holds it, without a message).
+
+That turned one question into two, each with its own oracle. `testdata/for114`'s part C calls
+`CVT$CONVERT_FLOAT` 1,321 times on a real VAX, on each format's limits, ties, denormals,
+infinities, NaNs, and each option; part F is 80 FORRTL cases. Govax's routine is held to part C
+row by row (`TestCVTConvertFloatAsVMS`), and then VMS's FORRTL, running over govax's routine,
+is held to part F (`TestFor114Oracle`): when both agree, what is left is FTNRTL's.
+
+### The routine
+
+`internal/librtl/cvt.go` is `CVT$CONVERT_FLOAT`, on `vaxfloat`'s exact values. Each foreign
+format (`vaxfloat/foreign.go`) is unpacked to a `Value` and packed from one, its bytes in order
+of significance so that the byte order is a separate, last step; IBM's exponent is a power of
+16, so a normalized IBM number may start with three zero bits, and CRAY's fraction has an
+explicit leading bit. `vaxfloat/grid.go` sees every format as one shape, a grid of
+0.ddd×radix^E, with IEEE's denormals as the grid continuing below its least exponent, so one
+rounding routine serves all ten formats in any of the routine's modes. VMS's defaults are
+not one rule: to nearest with ties to even for an IEEE, IBM, or CRAY result, ties away from
+zero for a VAX result, as the VAX's own instructions round. What part C settled beyond the
+manual (an IEEE infinity is `CVT$_POSINF` with the output's "invalid" form written, a VAX
+reserved operand for a VAX output and a particular signaling NaN for an IEEE one; a value too
+small is a quiet zero unless `ERR_UNDERFLOW`) is in the phase doc's A.8.
+
+### FTNRTL
+
+The unit's block keeps its conversion, `UB_CONVERT`, OPEN's code for the name, set when the
+unit is opened, by OPEN or by a statement's implicit open or a DEFINE FILE unit's first
+direct statement. `FTN$$OPEN_CONVERT` (`ftn_open.mar`) first translates `FOR$CONVERTnnn`
+(nnn the unit), which wins over OPEN's keyword, so a program can be given a conversion
+without recompiling; a value that isn't one of the nine fails the OPEN with `KEYVALERR`,
+even if OPEN's own is good. INQUIRE answers the code's name.
+
+Every unformatted item, sequential, direct, keyed, or REWRITE, already went through one
+routine, `FTN$$UNF_ITEM` (`ftn_unformatted.mar`), with the item's descriptor. On a unit with
+a conversion it goes to `CONVERT_ITEM` instead, which is two tables. `KINDS` sorts the
+descriptor's type: bytes, text, and anything else as they are; a word or longword integer or
+logical to be reversed under the three big-endian conversions; a floating format (16 more for
+a complex). `FLOATS` is A.2's table, a row per program format and a column per conversion,
+each entry the file's `CVT$` type or -1 for "as it is". A WRITE converts a copy of each part
+before it goes into the record; a READ moves each part into the variable and converts it
+there, which is what FORRTL does (its call's input and output are the same address) and is
+why a failing READ leaves the earlier items converted, the failing part as the routine wrote
+it, and the later ones untouched. An array, by a class A or NCA descriptor, goes an element at
+a time.
+
+A failure is `FLOCONFAI` with severity F, though `$FORDEF` gives its value as an error: VMS's
+library signals ^X1882FC, and the statement ends, a WRITE writing no record. The routine's own
+status rides along as the signal's second condition, so the message reads
+`%FOR-F-FLOCONFAI` then `-CVT-E-POSINF`. A RECORD or derived-type object is its bytes, as
+FORRTL writes a RECORD: neither library can know its fields' types from a descriptor.
+
+### A keyed READ's key
+
+The one surprise of direct and keyed I/O was the key. Records written under `BIG_ENDIAN` hold
+their integer keys reversed, so RMS sorts them by the reversed bytes; but a keyed READ's value
+goes to RMS as the program holds it, unconverted. A record written with key 256 is found by
+`KEY=65536`, whose bytes are 256's the other way round, and `KEY=256` finds nothing. The survey
+had read the rehearsal's log the other way; only the VAX's run showed it, and FTNRTL does as
+VMS does (`testdata/fortran/convert.for` ends with the case).
+
+### What the programs found
+
+`testdata/fortran/convert.for` writes every conversion's bytes and reads them back;
+`testdata/fortran90/convert.f90` does the same with kinds and a direct file whose RECL= is
+INQUIRE (IOLENGTH=)'s, and prints what gfortran prints, since gfortran's `BIG_ENDIAN` and
+`LITTLE_ENDIAN` write the same IEEE bytes for the same numbers. Writing it found a bug of
+Phase 105's, not this phase's: a structure constructor as an unformatted output item, such as
+`WRITE (2) PAIR(3, 4.5D0)`, was described as a 12-byte item over a constant holding only its
+first component, because the item code made every constant a number. A record's constant is
+now described in its bytes, and a constructor's value in the temporary it is built in, as an
+assignment of either always was (`ir`'s `item`).

@@ -1,0 +1,17 @@
+BIG_ENDIAN
+  Integers 01 02   FF FF FF FE
+  Reals    3F C0 00 00   C0 02 00 00 00 00 00 00
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+LITTLE_ENDIAN
+  Integers 02 01   FE FF FF FF
+  Reals    00 00 C0 3F   00 00 00 00 00 00 02 C0
+  Byte     05
+  Read back  258 -2  1.5 -2.25 5
+Section  3F 80 00 00 40 40 00 00 40 A0 00 00
+Unit 2: BIG_ENDIAN
+Scalars:    7  1024.125  -0.375
+Array:    0.50  1.00  1.50  2.00
+Object:   3  4.50
+Again:    0.50  1.00
+  $STATUS == "%X00000001"

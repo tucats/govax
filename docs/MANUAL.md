@@ -7835,6 +7835,7 @@ $ DEFINE FTNRTL DUA1:[WORK]FTNRTL.EXE
 | Parallel directives | `CPAR$` lines are comments, and `NWORKERS` is 1 |
 | Threads, HP Fortran's `/REENTRANCY` and `NON_RECURSIVE` | A RECURSIVE routine is safe under ASTs and handlers; there are no threads to be safe under, and `OPTIONS /NORECURSIVE` exempts a unit from `/RECURSIVE` |
 | Output identical to VAX FORTRAN's | Object code, messages, and listings are govax's own, by design |
+| HP Fortran's `/CONVERT` qualifier and `OPTIONS /CONVERT` | VAX FORTRAN had neither; OPEN's `CONVERT=` and the logical name `FOR$CONVERTnnn` give a unit its conversion (section 14.2), the name without recompiling |
 | A few corners of Fortran 90 | `%FORT-E-NOTIMPL` where each stands; [section 14.13](#1413-fortran-90)'s "What Fortran 90 isn't here" lists them |
 
 What a program can see of the optimizer is in [section 14.9](#149-what-optimize-does).
@@ -7890,6 +7891,14 @@ FORTRAN run-time library, which could be run:
   `OPENCONFLICT`, `NEEDRECL`, `RECORDUNIT`, `RECORDFORM`, `KEYEDREC`,
   `USEROPENNAME`); INQUIRE by both a unit and a file is an error, where VMS's
   library answers for the file.
+- `CONVERT=` follows VMS 7.1's FORTRAN run-time library, which a probe ran (each
+  conversion's pairs, what a failure does, `FOR$CONVERTnnn`'s rules, a keyed READ's key
+  value going to RMS unconverted, so its bytes are the program's and not the file's).
+  govax's own choices: a RECORD's or a derived type's object is its bytes, unconverted,
+  as VMS's library writes a RECORD (gfortran converts each component); FLOCONFAI's user
+  PC is always the failing item's call, where VMS's library sometimes gave 0; and
+  `FOR$CONVERTnnn` is read, and a bad value refused, for a formatted unit too, which
+  VMS's runs showed only with a good value.
 - REWIND, BACKSPACE, and ENDFILE leave a unit with no current record for
   REWRITE or DELETE, as the language manual says any statement does; VMS's
   runs showed it only after a WRITE and a DELETE by number.
@@ -11239,7 +11248,7 @@ and run, but signals `GOVAX-E-NOTIMPL` if called.
 | --- | --- |
 | Output and input | `LIB$PUT_OUTPUT`, `LIB$GET_INPUT`, `LIB$GET_COMMAND`, `LIB$GET_FOREIGN` |
 | Strings and descriptors | `STR$` (all of them, the arithmetic routines too), `LIB$SCOPY_DXDX`, `LIB$SCOPY_R_DX`, `LIB$SGET1_DD`, `LIB$SFREE1_DD`, `LIB$SFREEN_DD`, `LIB$ANALYZE_SDESC`, `LIB$LEN`, `LIB$CHAR`, `LIB$ICHAR`, `LIB$INDEX`, `LIB$LOCC`, `LIB$SKPC`, `LIB$SCANC`, `LIB$SPANC`, `LIB$MATCHC`, `LIB$MOVC3`, `LIB$MOVC5`, `LIB$MOVTC`, `LIB$MOVTUC`, `LIB$TRA_ASC_EBC`, `LIB$TRA_EBC_ASC`, `LIB$LOOKUP_KEY`, `LIB$CVT_DX_DX` |
-| Conversion | `LIB$CVT_DTB`, `LIB$CVT_HTB`, `LIB$CVT_OTB` |
+| Conversion | `LIB$CVT_DTB`, `LIB$CVT_HTB`, `LIB$CVT_OTB`; `CVT$CONVERT_FLOAT` (every pair of VAX F, D, G, H, IEEE S, T, X, IBM short and long, and CRAY, in either byte order and any of its roundings, as VMS 7.1's; `CVT$FTOF` is a stub) |
 | Arithmetic and bits | `LIB$ADDX`, `LIB$SUBX`, `LIB$EMUL`, `LIB$EDIV`, `LIB$ADAWI`, `LIB$EMODF`/`D`/`G`/`H`, `LIB$POLYF`/`D`/`G`/`H`, `LIB$EXTV`, `LIB$EXTZV`, `LIB$INSV`, `LIB$FFC`, `LIB$FFS`, `LIB$BBSSI`, `LIB$BBCCI`, `LIB$CRC`, `LIB$CRC_TABLE` |
 | Queues | `LIB$INSQHI`, `LIB$INSQTI`, `LIB$REMQHI`, `LIB$REMQTI` |
 | Conditions | `LIB$SIGNAL`, `LIB$STOP`, `LIB$ESTABLISH`, `LIB$REVERT`, `LIB$SIG_TO_RET`, `LIB$SIG_TO_STOP`, `LIB$MATCH_COND`, `LIB$FIXUP_FLT`, `LIB$INT_OVER`, `LIB$DEC_OVER`, `LIB$FLT_UNDER`, `LIB$CALLG` |

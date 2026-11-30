@@ -271,8 +271,8 @@ var ftn86VMSDifferences = map[string]string{
 }
 
 // ftn86AwaitingVMS are corpus programs newer than VMS's last run of the procedure, which
-// the next VMS round is to run. Round 6 ran them all.
-var ftn86AwaitingVMS = []string{}
+// the next VMS round is to run. Round 6 ran them all but CONVERT, Phase 114's.
+var ftn86AwaitingVMS = []string{"CONVERT"}
 
 // ftn86NewModules are FTNRTL's modules newer than VMS's last run of the procedure, each a
 // MACRO command, and a success in $STATUS, more in govax's FTNRTL section than in VMS's

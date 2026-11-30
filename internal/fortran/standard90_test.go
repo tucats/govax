@@ -163,6 +163,13 @@ var witnessExtensions = map[string][]string{
 		"examples.f90:250 obsolescent in Fortran 95: a terminal statement shared by DO loops",
 		"examples.f90:250 obsolescent in Fortran 95: a DO loop ending at an assignment",
 	},
+	"convert": {
+		// CONVERT= is the HP Fortran manual's, and gfortran's (built -std=gnu, compare.py's GNU90).
+		"convert.f90:93 extension to Fortran 90: the CONVERT specifier",
+		"convert.f90:48 extension to Fortran 90: the CONVERT specifier",
+		"convert.f90:60 extension to Fortran 90: the CONVERT specifier",
+		"convert.f90:61 extension to Fortran 90: the CONVERT specifier",
+	},
 	"seqargs": {
 		"seqargs.f90:82 obsolescent in Fortran 95: an alternate return",
 		"seqargs.f90:145 obsolescent in Fortran 95: an alternate return",

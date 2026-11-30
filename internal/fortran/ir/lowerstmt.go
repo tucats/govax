@@ -745,7 +745,16 @@ func (l *lowerer) item(e sema.Expr) *Mem {
 			return l.textDescriptor(e.Text)
 		}
 
+		// A derived type's constant is its bytes in $PDATA, not a number.
+		if t.Kind == sema.Record {
+			return l.describe(d, l.mem(e))
+		}
+
 		return l.describe(d, l.constant(l.constOf(e)))
+
+	case *sema.StructValue:
+		// A constructor's value is built in a temporary, described there.
+		return l.describe(d, l.mem(e))
 
 	case *sema.ArrayRef:
 		return l.arrayDescriptor(e.Sym)
