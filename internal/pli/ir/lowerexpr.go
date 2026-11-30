@@ -17,6 +17,10 @@ func (l *lowerer) long(e sema.Expr) Value {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: Long}
 	case *sema.Ref, *sema.Elem:
+		if v := symbolic(e); v != nil {
+			return narrowed(v, Long)
+		}
+
 		return l.valueAt(e, Long)
 	case *sema.Unary:
 		if e.Op != sema.Neg {
@@ -43,6 +47,10 @@ func (l *lowerer) valueAt(e sema.Expr, w Width) Value {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: w}
 	case *sema.Ref, *sema.Elem:
+		if v := symbolic(e); v != nil {
+			return narrowed(v, w)
+		}
+
 		load := &Load{From: l.placeOf(e), W: WidthOf(e.Type())}
 		if load.W == w {
 			return load
@@ -52,6 +60,18 @@ func (l *lowerer) valueAt(e sema.Expr, w Width) Value {
 	}
 
 	return narrowed(l.long(e), w)
+}
+
+// symbolic is a reference to a VALUE variable as its global symbol's value,
+// of the variable's width; nil for any other expression. Such a variable
+// has no storage (sema's storage.go).
+func symbolic(e sema.Expr) Value {
+	r, ok := e.(*sema.Ref)
+	if !ok || r.Sym.Home() != sema.ValueHome {
+		return nil
+	}
+
+	return &Symbolic{Name: r.Sym.Name, W: WidthOf(r.Sym.Type)}
 }
 
 // narrowed is a longword value converted to width w, if w is narrower.

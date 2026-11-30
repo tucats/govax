@@ -1,0 +1,143 @@
+value  TEMP == 10
+static $$FILE.COUNT  static $DATA  2 bytes  FIXED BINARY(15)
+  +0  3.W
+static $$FILE.OUTER  static $DATA  8 bytes  structure of 8 bytes
+  +0  7.L
+  +4  'OUT '
+static STATICS.TABLE  static $DATA  24 bytes  (1:2, 1:3) FIXED BINARY(31)
+  +0  1.L
+  +4  1.L
+  +8  1.L
+  +12  2.L
+  +20  4.L
+static STATICS.WORDS  static $DATA  8 bytes  (1:4) CHARACTER(2)
+  +0  'A '
+  +2  'BC'
+  +4  'DE'
+static STATICS.REC  static $DATA  5 bytes  structure of 5 bytes
+  +0  -1.B
+  +1  5.W
+  +3  6.W
+static STATICS.LIMITS  readonly $PDATA  6 bytes  (1:3) FIXED BINARY(15)
+  +0  10.W
+  +2  20.W
+  +4  30.W
+static SHARED  external SHARED  4 bytes  FIXED BINARY(31)
+  +0  42.L
+static FIXEDNAME  external FIXEDNAME  5 bytes  CHARACTER(5)
+  +0  'ABCDE'
+static GD  globaldef $DATA  4 bytes  FIXED BINARY(31)
+  +0  99.L
+static GP  globaldef MYDATA  2 bytes  FIXED BINARY(15)
+static GR  globalref  4 bytes  FIXED BINARY(31)
+static STATICS.FROMTEMP  static $DATA  4 bytes  FIXED BINARY(31)
+  +0  #TEMP.L
+routine STATICS main frame 60
+  slot  AUTO   -14   10  (1:5) FIXED BINARY(15)
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  $E1    -20   4   the next element INITIAL gives a value
+  slot  $T1    -24   4   how many elements an INITIAL item has still to give
+  slot  $T2    -28   4   how many elements an INITIAL item has still to give
+  slot  $D1    -40   12  a LIST item's descriptor
+  slot  $D2    -48   8   a LIST item's descriptor
+  slot  $D3    -60   12  a LIST item's descriptor
+  datum $K1    control SKIP(0)
+  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K3    descriptor S T length 4 (prototype)
+  datum $K4    descriptor SD B length 1 digits 7 scale 0 (prototype)
+  datum $K5    descriptor SD W length 2 digits 15 scale 0 (prototype)
+B1:
+  ; line 6
+  assign $E1 = 0.L
+  assign $T1 = cvt.L($$FILE.COUNT.W)
+  jump B2
+B2:  ; the count's test for each element INITIAL gives 8:BIN(5)
+  branch gt($T1.L, 0.L) B3 B5
+B3:  ; the elements' test for each element INITIAL gives 8:BIN(5)
+  branch lt($E1.L, 5.L) B4 B5
+B4:  ; each element INITIAL gives 8:BIN(5)
+  assign AUTO[$E1.L*2] = 8.W
+  assign $E1 = add($E1.L, 1.L)
+  assign $T1 = sub($T1.L, 1.L)
+  jump B2
+B5:  ; after each element INITIAL gives 8:BIN(5)
+  assign $T2 = 1.L
+  jump B6
+B6:  ; the count's test for each element INITIAL gives 9:BIN(5)
+  branch gt($T2.L, 0.L) B7 B9
+B7:  ; the elements' test for each element INITIAL gives 9:BIN(5)
+  branch lt($E1.L, 5.L) B8 B9
+B8:  ; each element INITIAL gives 9:BIN(5)
+  assign AUTO[$E1.L*2] = 9.W
+  assign $E1 = add($E1.L, 1.L)
+  assign $T2 = sub($T2.L, 1.L)
+  jump B6
+B9:  ; after each element INITIAL gives 9:BIN(5)
+  ; line 21
+  assign I = add(#SS$_NORMAL.L, #TEMP.L)
+  ; line 22
+  assign STATICS.TABLE-8[mul(I.L, 3.L)*4] = add(cvt.L(STATICS.LIMITS-2[I.L*2].W), cvt.L($$FILE.COUNT.W))
+  ; line 23
+  move STATICS.WORDS-2[I.L*2](2) = FIXEDNAME(5)
+  ; line 24
+  assign STATICS.REC+3 = cvt.W(STATICS.REC.B)
+  ; line 25
+  assign SHARED = add(add(SHARED.L, GD.L), GR.L)
+  ; line 26
+  assign GP = cvt.W($$FILE.OUTER.L)
+  ; line 27
+  assign GR = I.L
+  ; line 28
+  call PLIG$PUT_BEGIN(addr($K1))
+  assign $T1 = #SS$_NORMAL.L
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = 0.L
+  jump B10
+B10:  ; the test for each element of TABLE
+  branch lt($E1.L, 6.L) B11 B12
+B11:  ; each element of TABLE
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(STATICS.TABLE[$E1.L*4])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B10
+B12:  ; after each element of TABLE
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($$FILE.OUTER)
+  call PLIG$PUT_ITEM(addr($D1))
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr($$FILE.OUTER+4)
+  call PLIG$PUT_ITEM(addr($D2))
+  move $D1(12) = $K4(12)
+  assign $D1+4 = addr(STATICS.REC)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = 0.L
+  jump B13
+B13:  ; the test for each element of REC.Y
+  branch lt($E1.L, 2.L) B14 B15
+B14:  ; each element of REC.Y
+  move $D3(12) = $K5(12)
+  assign $D3+4 = addr(STATICS.REC+1[mul($E1.L, 2.L)*1])
+  call PLIG$PUT_ITEM(addr($D3))
+  assign $E1 = add($E1.L, 1.L)
+  jump B13
+B15:  ; after each element of REC.Y
+  assign $E1 = 0.L
+  jump B16
+B16:  ; the test for each element of AUTO
+  branch lt($E1.L, 5.L) B17 B18
+B17:  ; each element of AUTO
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(AUTO[$E1.L*2])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B16
+B18:  ; after each element of AUTO
+  move $D3(12) = $K2(12)
+  assign $D3+4 = addr(STATICS.FROMTEMP)
+  call PLIG$PUT_ITEM(addr($D3))
+  call PLIG$PUT_END()
+  ; line 29
+  return 1.L

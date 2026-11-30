@@ -197,6 +197,14 @@ var messages = map[string]kind{
 	"STRUCTASSIGN":  {Error, "the structure %s can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)"},
 	"UNCONNECTED":   {Error, "%s is an unconnected array, a member of an array of structures, and can't be assigned as a whole (10.2.4.2)"},
 
+	// Storage (sema's storage.go, PHASE-121's A.8; the User's Guide's
+	// chapter 15). NOTWRITABLE, VALUEFORM, and GLOBALTWICE are govax's
+	// readings where the manuals give the rule but no message.
+	"NOTWRITABLE": {Error, "%s is %s, and can't be assigned a value"},
+	"VALUEFORM":   {Error, "%s is VALUE, a global symbol's value, so it must be a FIXED BINARY scalar, not %s (15.2.2)"},
+	"VALUEINIT":   {Error, "%s is GLOBALDEF VALUE, so its INITIAL list must give it one constant value (15.2.2)"},
+	"GLOBALTWICE": {Error, "%s is defined GLOBALDEF at line %d already, and only one declaration may define it (15.1.1)"},
+
 	// The constants' messages. NOBINCONST is a form another PL/I has:
 	// "There is no representation in VAX-11 PL/I for a fixed-point binary
 	// constant" (8.2.1). CONSTRANGE and CONSTOVERFLOW are FIXEDOVERFLOW

@@ -7,7 +7,8 @@ parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
 Subtask 4, blocks and scope, done 2026-11-30. Subtask 5, completion and
 conflicts, done 2026-11-30. Subtask 6, arrays, done 2026-11-30. Subtask 7,
 structures, done 2026-11-30. Subtask 8, INITIAL and `%REPLACE`, done
-2026-11-30. Subtask 9 is next. Needs Phase 120. Part of the PL/I
+2026-11-30. Subtask 9, storage of every class, done 2026-11-30. Subtask
+10 is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -126,8 +127,8 @@ Revised by the survey (A.10, question 9) and accepted at its review.
    (from subtask 5), members and whole aggregates compiled.
 8. **INITIAL and `%REPLACE`** (done 2026-11-30): values folded, AUTOMATIC INITIAL of arrays
    and members as entry code; `%REPLACE` in the new `internal/pli/prep`.
-9. **Storage of every class** (A.8): psects, STATIC data in the `.MAR`
-   file, names, and the storage map.
+9. **Storage of every class** (done 2026-11-30; A.8): psects, STATIC data
+   in the `.MAR` file, names, and the storage map.
 10. **End to end**: programs with nested declarations, structures, and
     initialized tables, and `testdata/pli/modules` for EXTERNAL variables
     shared between compilations.
@@ -1240,3 +1241,90 @@ questions:
   against `arrays.out`) and right the first time. Docs: PLI.md's section
   4 (`%REPLACE`) and section 2's list, PLI-INTERNALS.md's "The
   preprocessor's place", the corpus README.
+- **2026-11-30:** Subtask 9, storage of every class (`sema/storage.go`,
+  `ir/statics.go`, `codegen/statics.go`). Every variable has a home,
+  `Symbol.Home` from its completed set (a member's from its major
+  structure's): the frame (AUTOMATIC), `StaticHome` (INTERNAL STATIC,
+  `$DATA`), `ReadOnlyHome` (INTERNAL STATIC READONLY, `$PDATA`),
+  `ExternalHome` (a section of the variable's name), `GlobalDefHome`
+  (`$DATA`, `$PDATA` if READONLY, or GLOBALDEF's section), `GlobalRefHome`,
+  and `ValueHome` (VALUE: no storage); `Symbol.Psect` names the section,
+  and the dump shows the home in place of a frame offset. STATIC,
+  INTERNAL, EXTERNAL, GLOBALDEF, GLOBALREF, READONLY, and VALUE now
+  compile (`subsetWords`), and a major structure's STATIC, INTERNAL, and
+  EXTERNAL (10.2.1 allows a structure no other: GLOBALDEF, GLOBALREF,
+  READONLY, and VALUE stay STRUCTATTR); declarations outside every
+  procedure are STATIC variables (their NOTIMPL gone), AUTOMATIC there
+  still OUTSIDEAUTO. Only frame variables are in the frame (`layout`).
+  The User's Guide settled three rules the subtask needed (its chapter 15,
+  read in the OCR; the PDF has only the odd pages, so 15-2 and 15-4 are
+  lost): GLOBALREF conflicts with INITIAL (15.1.1, a new row of
+  `attrRules`); VALUE goes with GLOBALDEF too, not only GLOBALREF
+  (15.2.2's example, `TEMP GLOBALDEF FIXED VALUE INITIAL(10)`; the row
+  now "needs GLOBALREF or GLOBALDEF"), and every declaration of the name
+  must have it (15.2.2's item 4: VALUE joins `dataKey`, so EXTDISAGREE);
+  and a VALUE variable may initialize a STATIC one of its own type
+  (15.2.2: `ABC FIXED STATIC INIT(TEMP)`; `sameValueSymbol`, written
+  `.LONG TEMP`). govax's rules where the manuals give none
+  (*unconfirmed*): a VALUE variable must be a FIXED BINARY scalar
+  (`VALUEFORM`; its value is a global symbol's), a GLOBALDEF VALUE one
+  must have one constant INITIAL value, the symbol's (`VALUEINIT`, not
+  reported again after the list's own error), assigning to a VALUE or
+  READONLY variable is `NOTWRITABLE` (in `target`, so a DO's control
+  variable too), and two GLOBALDEF declarations of one name in a
+  compilation are `GLOBALTWICE` (15.1.1 says one in a program). A member
+  of a STATIC structure is STATIC for INITIAL's rules (`initial` asked
+  the member's own set, which has no storage class: fixed).
+  Lowering (`ir/statics.go`): `newStatics` makes a `Static` per STATIC
+  variable of the file block and each procedure, an INTERNAL one per
+  declaration and an EXTERNAL, GLOBALDEF, or GLOBALREF one per name
+  (later declarations share the first's); a GLOBALDEF VALUE variable is a
+  `GlobalValue`, and each GLOBALREF name (VALUE or not) one of
+  `Program.Externals`. A Static's INITIAL values are `Piece`s at their
+  offsets (`initialPieces`: a variable's list, or each member's, element
+  by element in row-major order by `elementOffset`, `*` leaving a gap): a
+  number of the element's size, a text, or a VALUE symbol. `Mem.Static`
+  is a place in one; `varMem` finds it, so arrays, members, and every
+  statement reach statics as they reach slots (`elemMem`'s check of a
+  displacement's range is now the frame's only). A VALUE variable's
+  reference is `ir.Symbolic`, the symbol as an immediate (`symbolic`, in
+  `long`, `valueAt`, `holdValue`, and PUT's `item`, which computes it into
+  a temporary). `Routine.Statics` are a block's own, for its map. STATIC
+  INITIAL is data, never entry code; the file block's STATIC variables
+  now let an AUTOMATIC INITIAL list use a computed factor, so the code
+  `TestComputedFactors` checks is reached by a program
+  (`testdata/pli/statics.pli`).
+  The code generator (`codegen/statics.go`): `writeStatics` writes the
+  GLOBALDEF VALUE symbols (`LIMIT == 1000`), a `.EXTRN` per GLOBALREF
+  name, then each section in the order first used, its variables in
+  declaration order each on its boundary (`.ALIGN`), labeled, its pieces
+  written (`.LONG 1[3]` for a run of one value, `.ASCII`, `.LONG TEMP`,
+  `.BLKB` for the gaps and the rest). Sections as A.8 and the review
+  settled: `$DATA` PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT; `$PDATA` as
+  before; an EXTERNAL one NAME,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT (NOWRT if
+  READONLY); a named GLOBALDEF one CON rather than OVR; all LONG. Symbols:
+  INTERNAL `BLOCK.NAME` (`$$FILE.NAME` outside every procedure, *govax*'s
+  prefix, `ir.FilePrefix`), EXTERNAL `NAME.$BASE` at its section's start
+  (local: the section is what modules share, as FORTRAN's COMMON
+  `$BASE`), GLOBALDEF `NAME::`, GLOBALREF `G^NAME` (`staticPlace`);
+  `#NAME` for a `Symbolic`. Its `$PDATA` comes first, the routines' data
+  after it, still aligned. Pieces that overlap (INITIAL on two members of
+  a union) are settled by bytes, the later winning as the entry code of
+  an AUTOMATIC one would leave them (`settled`; *govax*). The storage
+  map: a map of the variables outside every procedure
+  (`writeOutsideMap`), and in each routine's, after its slots, a row per
+  STATIC variable with its home and symbol; a structure's members under
+  it, indented by depth, with their places (`memberRows`, `+5`, `+1.3`),
+  for frame structures too, which changed `initial.mar` and
+  `structs.mar`. govax's MACRO took every form first (`#SS$_NORMAL`,
+  `G^X+4`, `G^X[R0]`, `.EXTRN`, `X::`, `==`, `.LONG X`, `.LONG 5[3]`).
+  Goldens: `sema/testdata/storage.pli` (every home and rule; the homes
+  changed `complete`, `scope`, `notimpl`, and `structerrors`), `ir` and
+  `codegen`'s `statics.pli`; `testdata/pli/statics.pli` runs in both
+  loaders, LINK finding `SS$_NORMAL` in the system's symbols, its output
+  worked from PLI.md's LIST layout (one line of the hand-worked file was
+  wrong, FIXED BINARY(15)'s width, 9: fixed in the expected file, not the
+  compiler). EXTERNAL variables shared between two compilations are
+  subtask 10's `testdata/pli/modules`. Docs: PLI.md's section 2 list,
+  section 13's STATIC sections and map, and section 17's sections and
+  VALUE entries; the corpus README.

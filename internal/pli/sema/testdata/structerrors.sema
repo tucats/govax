@@ -82,7 +82,6 @@
 4:21 STRUCTATTR TYPED is a structure, and can't be given FIXED (10.2.1)
 4:27 STRUCTATTR TYPED is a structure, and can't be given BINARY (10.2.1)
 5:26 STRUCTATTR S.MINOR is a structure, and can't be given CHARACTER (10.2.1)
-6:17 NOTIMPL the STATIC attribute is not implemented yet
 6:29 MEMBERATTR T.U is a member of a structure, and can't be given AUTOMATIC (10.2.1)
 6:50 MEMBERATTR T.V is a member of a structure, and can't be given EXTERNAL (10.2.1)
 6:70 MEMBERATTR T.W is a member of a structure, and can't be given READONLY (10.2.1)

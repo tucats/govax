@@ -24,9 +24,10 @@ const Normal = 1
 // lower is a compiler bug, a panic.
 func Lower(p *sema.Program) *Program {
 	prog := &Program{}
+	st := newStatics(p, prog)
 
 	for _, b := range p.Procedures {
-		prog.Routines = append(prog.Routines, lowerBlock(b))
+		prog.Routines = append(prog.Routines, lowerBlock(b, st))
 	}
 
 	return prog
@@ -49,14 +50,16 @@ type lowerer struct {
 	counts map[string]int
 	data   map[string]*Datum
 
-	// vars are the variables' slots, by symbol.
-	vars map[*sema.Symbol]*Slot
+	// vars are the variables' slots, by symbol; statics the program's
+	// STATIC variables.
+	vars    map[*sema.Symbol]*Slot
+	statics *statics
 }
 
 // lowerBlock lowers a procedure: its variables' slots, the INITIAL
 // assignments that start each activation, its statements, and the return
 // at its END.
-func lowerBlock(b *sema.Block) *Routine {
+func lowerBlock(b *sema.Block, st *statics) *Routine {
 	l := &lowerer{
 		r: &Routine{
 			Name:      b.Name,
@@ -65,9 +68,10 @@ func lowerBlock(b *sema.Block) *Routine {
 			EndPos:    b.EndPos,
 			FrameSize: b.FrameSize,
 		},
-		counts: map[string]int{},
-		data:   map[string]*Datum{},
-		vars:   map[*sema.Symbol]*Slot{},
+		counts:  map[string]int{},
+		data:    map[string]*Datum{},
+		vars:    map[*sema.Symbol]*Slot{},
+		statics: st,
 	}
 
 	for _, sym := range b.Symbols {
@@ -75,9 +79,12 @@ func lowerBlock(b *sema.Block) *Routine {
 			continue
 		}
 
-		note := sym.Type.String()
-		if sym.Array != nil {
-			note = sym.Array.String() + " " + note
+		if static := st.bySym[sym]; static != nil {
+			l.r.Statics = append(l.r.Statics, static)
+		}
+
+		if sym.Home() != sema.FrameHome {
+			continue
 		}
 
 		slot := &Slot{
@@ -86,7 +93,7 @@ func lowerBlock(b *sema.Block) *Routine {
 			Offset: sym.Offset,
 			Size:   sym.Size(),
 			Sym:    sym,
-			Note:   note,
+			Note:   variableNote(sym),
 		}
 
 		l.r.Slots = append(l.r.Slots, slot)
@@ -97,9 +104,10 @@ func lowerBlock(b *sema.Block) *Routine {
 	l.add(&Line{Pos: b.Pos})
 
 	// 11.1.5: an AUTOMATIC variable's initial value "assigned at block
-	// activation", in the order the variables were declared.
+	// activation", in the order the variables were declared. A STATIC
+	// one's is in its program section (statics.go).
 	for _, sym := range b.Symbols {
-		if sym.Class == sema.Variable {
+		if sym.Class == sema.Variable && sym.Home() == sema.FrameHome {
 			l.initials(sym)
 		}
 	}
@@ -269,15 +277,19 @@ func (l *lowerer) initials(sym *sema.Symbol) {
 	}
 }
 
-// varMem is a variable's place: a structure member's is its major
-// structure's slot, at the member's offset (its first element's, for an
-// array).
+// varMem is a variable's place, its slot or its Static: a structure
+// member's is its major structure's, at the member's offset (its first
+// element's, for an array).
 func (l *lowerer) varMem(sym *sema.Symbol) Mem {
 	offset := 0
 
 	if sym.Member != nil {
 		offset = int(sym.Member.Offset / 8)
 		sym = sym.Member.Major
+	}
+
+	if static := l.statics.bySym[sym]; static != nil {
+		return Mem{Static: static, Offset: offset}
 	}
 
 	slot, ok := l.vars[sym]

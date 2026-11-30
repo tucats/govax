@@ -46,7 +46,7 @@ func TestComputedFactors(t *testing.T) {
 		t.Fatalf("%d lists made computed, want 3", computed)
 	}
 
-	r := lowerBlock(block)
+	r := lowerBlock(block, newStatics(&sema.Program{}, &Program{}))
 	if err := Check(r); err != nil {
 		t.Fatalf("Check: %v", err)
 	}

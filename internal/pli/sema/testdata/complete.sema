@@ -15,17 +15,17 @@
 6:28     U  CHARACTER(10)  at -29
 6:41     V  (broken)  [BIT(3) ALIGNED AUTOMATIC INTERNAL]
 6:59     W  CHARACTER(3)  at -32
-7:13     NOTYPE  (broken)  defaulted  [FIXED BINARY(31,0) STATIC INTERNAL]
+7:13     NOTYPE  FIXED BINARY(31)  static $DATA  defaulted
 7:28     ALSO  FIXED BINARY(31)  at -12  defaulted
 8:13     L  (broken)  [LABEL AUTOMATIC INTERNAL VARIABLE]
 8:22     EC  entry  external  [ENTRY EXTERNAL]
 8:32     EV  (broken)  [ENTRY AUTOMATIC INTERNAL VARIABLE]
 8:51     FC  file  external  [FILE EXTERNAL]
 8:60     FV  (broken)  [FILE AUTOMATIC INTERNAL VARIABLE]
-9:13     GD  (broken)  external  [FIXED BINARY(31,0) STATIC EXTERNAL GLOBALDEF]
-9:33     GR  (broken)  external  [FIXED BINARY(31,0) STATIC EXTERNAL GLOBALREF READONLY VALUE]
-10:13    RO1  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL READONLY]
-10:40    RO2  (broken)  external  [CHARACTER(3) STATIC EXTERNAL READONLY]
+9:13     GD  FIXED BINARY(31)  globaldef $DATA  external
+9:33     GR  FIXED BINARY(31)  value  external
+10:13    RO1  FIXED BINARY(31)  readonly $PDATA
+10:40    RO2  CHARACTER(3)  external RO2  external
 11:13    RO3  (broken)  [FIXED READONLY (broken)]
 12:13    BP  (broken)  [FLOAT(114) (broken)]
 12:28    BD  (broken)  [DECIMAL(32) (broken)]
@@ -55,10 +55,10 @@
 24:13    E1  entry  external  [ENTRY(FIXED BINARY(31,0), CHARACTER(*), (*) FLOAT DECIMAL(7), BIT(2) ALIGNED, ANY) RETURNS(CHARACTER(*) VARYING) EXTERNAL]
 26:13    E2  entry  external  [ENTRY(FIXED STATIC, CHARACTER(N)) RETURNS((5) FIXED (broken)) (broken)]
 27:13    E3  entry  external  [ENTRY RETURNS(AREA (broken)) (broken)]
-30:13    X1  (broken)  external  [FIXED BINARY(15,0) STATIC EXTERNAL]
-30:40    X2  (broken)  external  [CHARACTER(10) STATIC EXTERNAL INITIAL('A')]
-31:13    X3  (broken)  external  [(1:10) FIXED BINARY(31,0) STATIC EXTERNAL]
-31:36    X4  (broken)  external  [FIXED BINARY(15,0) STATIC EXTERNAL GLOBALDEF]
+30:13    X1  FIXED BINARY(15)  external X1  external
+30:40    X2  CHARACTER(10)  external X2  external  INITIAL('A         ':CHAR(10))
+31:13    X3  (1:10) FIXED BINARY(31)  strides 4  origin -4  external X3  external
+31:36    X4  FIXED BINARY(15)  globaldef $DATA  external
 36:1     INNER  entry
 33:5     U = 'ABCDEFGHIJ':CHAR(10)
 34:5     PUT LIST(U)
@@ -67,10 +67,10 @@
 37:29      P2  parameter  [FIXED STATIC (broken)]
 37:46      P3  parameter  [CHARACTER(N) (broken)]
 37:58      P4  parameter  [ANY INTERNAL]
-38:17      X1  (broken)  external  [FIXED BINARY(31,0) STATIC EXTERNAL]
-38:44      X2  (broken)  external  [CHARACTER(10) STATIC EXTERNAL INITIAL('B')]
-39:17      X3  (broken)  external  [(1:10) FIXED BINARY(31,0) STATIC EXTERNAL]
-39:48      X4  (broken)  external  [FIXED BINARY(15,0) STATIC EXTERNAL]
+38:17      X1  FIXED BINARY(31)  external X1  external
+38:44      X2  CHARACTER(10)  external X2  external  INITIAL('B         ':CHAR(10))
+39:17      X3  (1:10) FIXED BINARY(31)  strides 4  origin -4  external X3  external
+39:48      X4  FIXED BINARY(15)  external X4  external
 40:5     END INNER
 41:1   END COMPLETE
 --- messages
@@ -85,7 +85,6 @@
 6:43 NOTIMPL the BIT attribute is not implemented yet
 6:50 NOTIMPL the ALIGNED attribute is not implemented yet
 7:13 DEFAULTED NOTYPE is declared with no data type, and is FIXED BINARY(31)
-7:20 NOTIMPL the STATIC attribute is not implemented yet
 7:28 DEFAULTED ALSO is declared with no data type, and is FIXED BINARY(31)
 8:15 NOTIMPL the LABEL attribute is not implemented yet
 8:25 NOTIMPL the ENTRY attribute is not implemented yet
@@ -94,14 +93,6 @@
 8:54 NOTIMPL the FILE attribute is not implemented yet
 8:63 NOTIMPL the FILE attribute is not implemented yet
 8:68 NOTIMPL the VARIABLE attribute is not implemented yet
-9:16 NOTIMPL the GLOBALDEF attribute is not implemented yet
-9:36 NOTIMPL the GLOBALREF attribute is not implemented yet
-9:46 NOTIMPL the VALUE attribute is not implemented yet
-9:52 NOTIMPL the READONLY attribute is not implemented yet
-10:17 NOTIMPL the STATIC attribute is not implemented yet
-10:24 NOTIMPL the READONLY attribute is not implemented yet
-10:44 NOTIMPL the EXTERNAL attribute is not implemented yet
-10:53 NOTIMPL the READONLY attribute is not implemented yet
 11:17 ATTRNEEDS RO3 is given READONLY, which needs STATIC
 12:16 BADPRECISION the precision of BP must be an integer constant from 1 to 113
 12:31 BADPRECISION the precision of BD must be an integer constant from 1 to 31
@@ -122,7 +113,7 @@
 19:28 ATTRCONFLICT C10 can't be both DEFINED and EXTERNAL
 19:48 ATTRCONFLICT C11 can't be both LABEL and INITIAL
 19:70 ATTRCONFLICT C12 can't be both INTERNAL and GLOBALDEF
-20:23 ATTRNEEDS C13 is given VALUE, which needs GLOBALREF
+20:23 ATTRNEEDS C13 is given VALUE, which needs GLOBALREF or GLOBALDEF
 20:34 ATTRNEEDS C14 is given INPUT, which needs FILE
 20:56 ATTRCONFLICT C15 can't be both PRINT and RECORD
 21:28 ATTRCONFLICT C16 can't be both KEYED and STREAM
@@ -134,16 +125,8 @@
 26:41 EXTENTCONST the length of a parameter descriptor must be a constant or *, since it is a descriptor
 26:53 ATTRNOTHERE the returns descriptor can't be an array
 27:30 ATTRNOTHERE the returns descriptor can't be AREA
-30:30 NOTIMPL the EXTERNAL attribute is not implemented yet
-30:52 NOTIMPL the EXTERNAL attribute is not implemented yet
-31:26 NOTIMPL the EXTERNAL attribute is not implemented yet
-31:39 NOTIMPL the GLOBALDEF attribute is not implemented yet
 37:38 ATTRNOTHERE the parameter P2 can't be STATIC
 37:54 EXTENTCONST the length of the parameter P3 must be a constant or *, since it is a parameter
-38:34 NOTIMPL the EXTERNAL attribute is not implemented yet
-38:56 NOTIMPL the EXTERNAL attribute is not implemented yet
-39:43 NOTIMPL the EXTERNAL attribute is not implemented yet
-39:68 NOTIMPL the EXTERNAL attribute is not implemented yet
 38:17 EXTDISAGREE the EXTERNAL name X1 is FIXED BINARY(15,0) at line 30, and must be the same here, not FIXED BINARY(31,0) (9.4)
 38:44 EXTINITIAL the EXTERNAL name X2 must have the same INITIAL values as at line 30 (9.4)
 36:1 NOTIMPL an internal procedure is not implemented yet

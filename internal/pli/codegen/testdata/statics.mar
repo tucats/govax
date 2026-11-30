@@ -1,0 +1,270 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   COUNT    FIXED BINARY(15)      STATIC in $DATA  $$FILE.COUNT
+;   OUTER    structure of 8 bytes  STATIC in $DATA  $$FILE.OUTER
+;     .N     FIXED BINARY(31)      +0
+;     .NAME  CHARACTER(4)          +4
+
+TEMP == 10				; TEMP, GLOBALDEF VALUE
+
+	.EXTRN	GR			; GLOBALREF
+	.EXTRN	SS$_NORMAL		; GLOBALREF
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+$$FILE.COUNT:				; COUNT, FIXED BINARY(15), STATIC in $DATA
+	.WORD	3
+	.ALIGN	LONG
+$$FILE.OUTER:				; OUTER, structure of 8 bytes, STATIC in $DATA
+	.LONG	7
+	.ASCII	/OUT /
+STATICS.TABLE:				; TABLE, (1:2, 1:3) FIXED BINARY(31), STATIC in $DATA
+	.LONG	1[3]
+	.LONG	2
+	.BLKB	4
+	.LONG	4
+STATICS.WORDS:				; WORDS, (1:4) CHARACTER(2), STATIC in $DATA
+	.ASCII	/A /
+	.ASCII	/BC/
+	.ASCII	/DE/
+	.BLKB	2
+STATICS.REC:				; REC, structure of 5 bytes, STATIC in $DATA
+	.BYTE	-1
+	.WORD	5
+	.WORD	6
+	.ALIGN	LONG
+GD::					; GD, FIXED BINARY(31), GLOBALDEF in $DATA
+	.LONG	99
+STATICS.FROMTEMP:			; FROMTEMP, FIXED BINARY(31), STATIC in $DATA
+	.LONG	TEMP			; a VALUE symbol's value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+STATICS.LIMITS:				; LIMITS, (1:3) FIXED BINARY(15), READONLY in $PDATA
+	.WORD	10
+	.WORD	20
+	.WORD	30
+
+	.PSECT	SHARED,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+SHARED.$BASE:				; SHARED, FIXED BINARY(31), EXTERNAL, section SHARED
+	.LONG	42
+
+	.PSECT	FIXEDNAME,PIC,OVR,REL,GBL,SHR,NOEXE,RD,NOWRT,LONG
+FIXEDNAME.$BASE:			; FIXEDNAME, CHARACTER(5), EXTERNAL, section FIXEDNAME
+	.ASCII	/ABCDE/
+
+	.PSECT	MYDATA,PIC,CON,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+GP::					; GP, FIXED BINARY(15), GLOBALDEF in MYDATA
+	.BLKB	2
+
+; Storage map for STATICS, the main procedure: a frame of 60 bytes below FP
+;   AUTO       (1:5) FIXED BINARY(15)                               -14(FP)                      STATICS.AUTO
+;   I          FIXED BINARY(31)                                     -4(FP)                       STATICS.I
+;   $E1        the next element INITIAL gives a value               -20(FP)                      STATICS.$E1
+;   $T1        how many elements an INITIAL item has still to give  -24(FP)                      STATICS.$T1
+;   $T2        how many elements an INITIAL item has still to give  -28(FP)                      STATICS.$T2
+;   $D1        a LIST item's descriptor                             -40(FP)                      STATICS.$D1
+;   $D2        a LIST item's descriptor                             -48(FP)                      STATICS.$D2
+;   $D3        a LIST item's descriptor                             -60(FP)                      STATICS.$D3
+;   TABLE      (1:2, 1:3) FIXED BINARY(31)                          STATIC in $DATA              STATICS.TABLE
+;   WORDS      (1:4) CHARACTER(2)                                   STATIC in $DATA              STATICS.WORDS
+;   REC        structure of 5 bytes                                 STATIC in $DATA              STATICS.REC
+;     .X       FIXED BINARY(7)                                      +0
+;     .Y       (1:2) FIXED BINARY(15)                               +1
+;   LIMITS     (1:3) FIXED BINARY(15)                               READONLY in $PDATA           STATICS.LIMITS
+;   SHARED     FIXED BINARY(31)                                     EXTERNAL, section SHARED     SHARED.$BASE
+;   FIXEDNAME  CHARACTER(5)                                         EXTERNAL, section FIXEDNAME  FIXEDNAME.$BASE
+;   GD         FIXED BINARY(31)                                     GLOBALDEF in $DATA           GD
+;   GP         FIXED BINARY(15)                                     GLOBALDEF in MYDATA          GP
+;   GR         FIXED BINARY(31)                                     GLOBALREF, another module's  GR
+;   FROMTEMP   FIXED BINARY(31)                                     STATIC in $DATA              STATICS.FROMTEMP
+;
+STATICS.AUTO = -14			; AUTO, (1:5) FIXED BINARY(15)
+STATICS.I = -4				; I, FIXED BINARY(31)
+STATICS.$E1 = -20			; $E1, the next element INITIAL gives a value
+STATICS.$T1 = -24			; $T1, how many elements an INITIAL item has still to give
+STATICS.$T2 = -28			; $T2, how many elements an INITIAL item has still to give
+STATICS.$D1 = -40			; $D1, a LIST item's descriptor
+STATICS.$D2 = -48			; $D2, a LIST item's descriptor
+STATICS.$D3 = -60			; $D3, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+STATICS.$K1:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+STATICS.$K2:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+STATICS.$K3:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STATICS.$K4:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,7,0,0			; scale, digits
+STATICS.$K5:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,15,0,0		; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* STATIC storage of every class: $DATA, $PDATA, EXTERNAL sections,
+;    2     GLOBALDEF, GLOBALREF, and VALUE symbols. */
+;    3  DECLARE COUNT FIXED BIN(15) INITIAL(3);
+;    4  DECLARE 1 OUTER, 2 N FIXED BIN(31) INITIAL(7), 2 NAME CHAR(4) INITIAL('OUT');
+;    5  DECLARE TEMP GLOBALDEF FIXED BIN(31) VALUE INITIAL(10);
+;    6  STATICS: PROC OPTIONS(MAIN);
+	.ENTRY	STATICS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#60,SP			; the frame
+	CLRL	STATICS.$E1(FP)
+	CVTWL	$$FILE.COUNT,STATICS.$T1(FP)
+STATICS.$2:				; the count's test for each element INITIAL gives 8:BIN(5)
+	TSTL	STATICS.$T1(FP)
+	BGTR	STATICS.$11
+	BRW	STATICS.$1
+STATICS.$11:
+	CMPL	STATICS.$E1(FP),#5
+	BLSS	STATICS.$12
+	BRW	STATICS.$1
+STATICS.$12:
+	MOVL	STATICS.$E1(FP),R0
+	MOVW	#8,STATICS.AUTO(FP)[R0]
+	ADDL2	#1,STATICS.$E1(FP)
+	SUBL2	#1,STATICS.$T1(FP)
+	BRW	STATICS.$2
+STATICS.$1:				; after each element INITIAL gives 8:BIN(5)
+	MOVL	#1,STATICS.$T2(FP)
+STATICS.$4:				; the count's test for each element INITIAL gives 9:BIN(5)
+	TSTL	STATICS.$T2(FP)
+	BGTR	STATICS.$13
+	BRW	STATICS.$3
+STATICS.$13:
+	CMPL	STATICS.$E1(FP),#5
+	BLSS	STATICS.$14
+	BRW	STATICS.$3
+STATICS.$14:
+	MOVL	STATICS.$E1(FP),R0
+	MOVW	#9,STATICS.AUTO(FP)[R0]
+	ADDL2	#1,STATICS.$E1(FP)
+	SUBL2	#1,STATICS.$T2(FP)
+	BRW	STATICS.$4
+STATICS.$3:				; after each element INITIAL gives 9:BIN(5)
+;    7      DECLARE TABLE(2, 3) FIXED BIN(31) STATIC INITIAL((3) 1, 2, *, 4);
+;    8      DECLARE WORDS(4) CHAR(2) STATIC INITIAL('A', (2) 'BC', 'DEF');
+;    9      DECLARE 1 REC STATIC, 2 X FIXED BIN(7) INITIAL(-1), 2 Y(2) FIXED BIN(15) INITIAL(5, 6);
+;   10      DECLARE LIMITS(3) FIXED BIN(15) STATIC READONLY INITIAL(10, 20, 30);
+;   11      DECLARE SHARED EXTERNAL FIXED BIN(31) INITIAL(42);
+;   12      DECLARE FIXEDNAME EXTERNAL READONLY CHAR(5) INITIAL('ABCDE');
+;   13      DECLARE GD GLOBALDEF FIXED BIN(31) INITIAL(99);
+;   14      DECLARE GP GLOBALDEF(MYDATA) FIXED BIN(15);
+;   15      DECLARE GR GLOBALREF FIXED BIN(31);
+;   16      DECLARE SS$_NORMAL GLOBALREF FIXED BIN(31) VALUE;
+;   17      DECLARE FROMTEMP FIXED BIN(31) STATIC INITIAL(TEMP);
+;   18      DECLARE AUTO(5) FIXED BIN(15) INITIAL((COUNT) 8, 9);
+;   19      DECLARE I FIXED BIN(31);
+;   20
+;   21      I = SS$_NORMAL + TEMP;
+	ADDL3	#SS$_NORMAL,#TEMP,STATICS.I(FP)
+;   22      TABLE(I, 2) = LIMITS(I) + COUNT;
+	MULL3	STATICS.I(FP),#3,R0
+	MOVL	STATICS.I(FP),R1
+	CVTWL	STATICS.LIMITS-2[R1],R1
+	CVTWL	$$FILE.COUNT,R2
+	ADDL3	R1,R2,STATICS.TABLE-8[R0]
+;   23      WORDS(I) = FIXEDNAME;
+	MOVL	STATICS.I(FP),R0
+	MULL2	#2,R0
+	MOVC5	#5,FIXEDNAME.$BASE,#^A/ /,#2,STATICS.WORDS-2[R0]
+;   24      REC.Y(2) = REC.X;
+	CVTBW	STATICS.REC,STATICS.REC+3
+;   25      SHARED = SHARED + GD + GR;
+	ADDL3	SHARED.$BASE,GD,R0
+	ADDL3	R0,G^GR,SHARED.$BASE
+;   26      GP = OUTER.N;
+	CVTLW	$$FILE.OUTER,GP
+;   27      GR = I;
+	MOVL	STATICS.I(FP),G^GR
+;   28      PUT LIST(SS$_NORMAL, TABLE, OUTER, REC, AUTO, FROMTEMP);
+	PUSHAB	STATICS.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVL	#SS$_NORMAL,STATICS.$T1(FP)
+	MOVQ	STATICS.$K2,STATICS.$D1(FP)
+	MOVL	STATICS.$K2+8,STATICS.$D1+8(FP)
+	MOVAB	STATICS.$T1(FP),STATICS.$D1+4(FP)
+	PUSHAB	STATICS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	STATICS.$E1(FP)
+STATICS.$6:				; the test for each element of TABLE
+	CMPL	STATICS.$E1(FP),#6
+	BLSS	STATICS.$15
+	BRW	STATICS.$5
+STATICS.$15:
+	MOVQ	STATICS.$K2,STATICS.$D1(FP)
+	MOVL	STATICS.$K2+8,STATICS.$D1+8(FP)
+	MOVL	STATICS.$E1(FP),R0
+	MOVAL	STATICS.TABLE[R0],STATICS.$D1+4(FP)
+	PUSHAB	STATICS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,STATICS.$E1(FP)
+	BRW	STATICS.$6
+STATICS.$5:				; after each element of TABLE
+	MOVQ	STATICS.$K2,STATICS.$D1(FP)
+	MOVL	STATICS.$K2+8,STATICS.$D1+8(FP)
+	MOVAB	$$FILE.OUTER,STATICS.$D1+4(FP)
+	PUSHAB	STATICS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MOVQ	STATICS.$K3,STATICS.$D2(FP)
+	MOVAB	$$FILE.OUTER+4,STATICS.$D2+4(FP)
+	PUSHAB	STATICS.$D2(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MOVQ	STATICS.$K4,STATICS.$D1(FP)
+	MOVL	STATICS.$K4+8,STATICS.$D1+8(FP)
+	MOVAB	STATICS.REC,STATICS.$D1+4(FP)
+	PUSHAB	STATICS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	STATICS.$E1(FP)
+STATICS.$8:				; the test for each element of REC.Y
+	CMPL	STATICS.$E1(FP),#2
+	BLSS	STATICS.$16
+	BRW	STATICS.$7
+STATICS.$16:
+	MOVQ	STATICS.$K5,STATICS.$D3(FP)
+	MOVL	STATICS.$K5+8,STATICS.$D3+8(FP)
+	MULL3	STATICS.$E1(FP),#2,R0
+	MOVAB	STATICS.REC+1[R0],STATICS.$D3+4(FP)
+	PUSHAB	STATICS.$D3(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,STATICS.$E1(FP)
+	BRW	STATICS.$8
+STATICS.$7:				; after each element of REC.Y
+	CLRL	STATICS.$E1(FP)
+STATICS.$10:				; the test for each element of AUTO
+	CMPL	STATICS.$E1(FP),#5
+	BLSS	STATICS.$17
+	BRW	STATICS.$9
+STATICS.$17:
+	MOVQ	STATICS.$K5,STATICS.$D1(FP)
+	MOVL	STATICS.$K5+8,STATICS.$D1+8(FP)
+	MOVL	STATICS.$E1(FP),R0
+	MOVAW	STATICS.AUTO(FP)[R0],STATICS.$D1+4(FP)
+	PUSHAB	STATICS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,STATICS.$E1(FP)
+	BRW	STATICS.$10
+STATICS.$9:				; after each element of AUTO
+	MOVQ	STATICS.$K2,STATICS.$D3(FP)
+	MOVL	STATICS.$K2+8,STATICS.$D3+8(FP)
+	MOVAB	STATICS.FROMTEMP,STATICS.$D3+4(FP)
+	PUSHAB	STATICS.$D3(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   29  END STATICS;
+	MOVL	#1,R0
+	RET
+
+	.END	STATICS

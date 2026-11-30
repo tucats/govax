@@ -20,6 +20,10 @@ type routineGen struct {
 	names  *macgen.RoutineNames
 	source *sourceLines
 
+	// module is the module's namer, for the STATIC variables' symbols,
+	// which aren't all the routine's.
+	module *macgen.Names
+
 	// code is the routine's instructions as macgen's list; head the source
 	// lines before the PROCEDURE statement's code, written before .ENTRY;
 	// frameItem the SUBL2 that makes the frame, whose size is known only
@@ -53,6 +57,7 @@ func newRoutineGen(r *ir.Routine, names *macgen.Names, source *sourceLines) *rou
 	return &routineGen{
 		r:      r,
 		names:  names.Routine(r.Name),
+		module: names,
 		source: source,
 		frame:  r.FrameSize,
 		labels: map[*ir.Block]string{},

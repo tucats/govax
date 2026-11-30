@@ -162,7 +162,10 @@ strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
 `DO i = m TO n BY k`; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
 `RETURN`, `STOP`, and `%INCLUDE 'file';`. Phase 121 adds, so far,
 arrays and structures of those types, `INITIAL` lists (iteration
-factors, `*`, arrays and members), and `%REPLACE`. The programs in govax's
+factors, `*`, arrays and members), `%REPLACE`, and every storage class
+but BASED, CONTROLLED, and DEFINED: STATIC (its INITIAL values written
+into the object module), READONLY, EXTERNAL, GLOBALDEF, GLOBALREF, and
+VALUE, and declarations outside the procedure. The programs in govax's
 `testdata/pli` directory use all of it.
 
 ## 3. The PLI command
@@ -485,14 +488,31 @@ Its parts, in order:
   what command. The module's name (`.TITLE`) is the first source's.
 - **`$DSCDEF`**, a system macro defining the descriptor codes
   (`DSC$K_DTYPE_L` and the rest), when the program passes descriptors.
+- **The STATIC variables**, if there are any: first a storage map of
+  those declared outside every procedure; then any GLOBALDEF VALUE
+  symbol (`LIMIT == 1000`) and a `.EXTRN` for each GLOBALREF name; then
+  each program section with its variables, each on its own boundary,
+  its initial values written out (`.LONG 1[3]` for three elements of 1,
+  `.ASCII`, `.BLKB` for what INITIAL doesn't give, which is zero when
+  the image runs). INTERNAL STATIC variables are in `$DATA`, READONLY
+  ones in `$PDATA`; an EXTERNAL variable is a section of its own name,
+  overlaid, so every module declaring it shares it, as a FORTRAN COMMON
+  block of the name would; a GLOBALDEF variable is in `$DATA` (or the
+  section it names) with a global label, `TOTAL::`.
 - **A storage map** for each procedure: its stack frame, the slots below
   FP that hold its AUTOMATIC variables and the compiler's temporaries,
-  first as a table, then each defined as a symbol. A name is the
-  procedure's, a period, and the variable's (`SQUARES.I`), so in the
-  debugger `EXAMINE SQUARES.I(FP)` shows `I`. The compiler's own names
-  start with `$`: `$Dn` a descriptor built for a PUT item, `$Tn` a value
-  held for one statement, `$Kn` a constant, `$n` a label, `$Xn` a value
-  set aside when an expression needs more than six registers.
+  then its STATIC variables with where each is, a structure's members
+  under it with their places (`+4`, or `+1.3` for a bit string starting
+  at bit 3 of byte 1); first as a table, then each slot defined as a
+  symbol. A name is the procedure's, a period, and the variable's
+  (`SQUARES.I`), so in the debugger `EXAMINE SQUARES.I(FP)` shows `I`. A
+  STATIC variable is `SQUARES.TABLE` in its section (no `(FP)`),
+  `$$FILE.N` if declared outside every procedure, `N.$BASE` if EXTERNAL,
+  and its own name if GLOBALDEF or GLOBALREF (reached as `G^N`). The
+  compiler's own names start with `$`: `$Dn` a descriptor built for a
+  PUT item, `$Tn` a value held for one statement, `$Kn` a constant, `$n`
+  a label, `$Xn` a value set aside when an expression needs more than
+  six registers.
 - **`$PDATA`**, the constant data, read-only: PUT's control blocks,
   descriptors, packed decimal constants (`.PACKED`), and strings
   (`.ASCII`).
@@ -671,6 +691,19 @@ The choices so far:
   manual's defaults make them, with a warning (`IMPLICIT`, `DEFAULTED`).
 - **`101B`**, a binary constant some PL/I compilers have, isn't VAX-11
   PL/I's (the 1983 manual's 8.2.1); it is an error, `NOBINCONST`.
+- **Program sections.** STATIC variables are in the User's Guide's
+  sections (its Table 18-2) but two: INTERNAL READONLY variables are in
+  `$PDATA`, beside the compiler's constants, not `$CODE`; and a GLOBALDEF
+  variable without a section of its own is in `$DATA` with `$DATA`'s
+  INTERNAL STATIC attributes (the table gives `$DATA` two sets, which one
+  module can't have). An EXTERNAL variable's section is on a longword.
+- **VALUE.** A VALUE variable must be a FIXED BINARY scalar (its value is
+  a global symbol's, a longword). With GLOBALDEF it must have one
+  INITIAL value, a constant, which becomes the symbol's
+  (`VALUEINIT`); the User's Guide's 15.2.2 shows `GLOBALDEF ... VALUE
+  INITIAL(10)` but its page of rules is lost. Assigning to a VALUE or
+  READONLY variable is an error, `NOTWRITABLE`, and two GLOBALDEF
+  declarations of one name in a compilation are `GLOBALTWICE`.
 
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
 callable interface, DECnet task-to-task files, and magnetic tape.

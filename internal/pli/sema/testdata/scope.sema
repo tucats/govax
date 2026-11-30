@@ -1,13 +1,13 @@
 -      FILE BLOCK
 5:1      SCOPE  entry  external
-2:9      GLOBAL  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL]
+2:9      GLOBAL  FIXED BINARY(31)  static $DATA
 3:9      LOCAL  (broken)  [FIXED BINARY(31,0) AUTOMATIC INTERNAL]
 14:14    SYSPRINT  file  external  contextual
 15:14    SYSIN  file  external  contextual
 5:1    PROCEDURE SCOPE OPTIONS(MAIN) frame 20
 6:13     I  FIXED BINARY(15)  at -14
 6:33     C  CHARACTER(4)  at -18
-7:13     SHARED  (broken)  external  [FIXED BINARY(31,0) STATIC EXTERNAL]
+7:13     SHARED  FIXED BINARY(31)  external SHARED  external
 7:36     TWICE  entry  external  [ENTRY EXTERNAL]
 7:49     TWICE2  file  external  [FILE EXTERNAL]
 41:1     INNER  entry
@@ -57,12 +57,9 @@
 33:1 DUPLABEL the label STEP is already used at line 30
 8:13 ENTRYDECL INNER is the name of the procedure at line 41, and can't also be declared in the block holding it (13.1.8.1)
 41:16 PARAMIMPLICIT the parameter B is never declared, and is FIXED BINARY(31)
-2:29 NOTIMPL the STATIC attribute is not implemented yet
 3:21 OUTSIDEAUTO LOCAL is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)
-7:26 NOTIMPL the EXTERNAL attribute is not implemented yet
 7:42 NOTIMPL the ENTRY attribute is not implemented yet
 7:56 NOTIMPL the FILE attribute is not implemented yet
-7:61 NOTIMPL the EXTERNAL attribute is not implemented yet
 10:13 DEFAULTED B is declared with no data type, and is FIXED BINARY(31)
 10:15 NOTIMPL the BASED attribute is not implemented yet
 10:25 DEFAULTED B2 is declared with no data type, and is FIXED BINARY(31)

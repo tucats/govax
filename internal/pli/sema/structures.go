@@ -457,14 +457,14 @@ func (a *analyzer) settleStructure(major *Symbol) {
 		return
 	}
 
-	if major.Block.Kind == FileBlock {
-		a.outsideVariable(major, major.Attributes)
+	if major.Block.Kind == FileBlock && !a.outsideVariable(major, major.Attributes) {
 		a.breakAll(major)
 
 		return
 	}
 
 	a.layoutStructure(major)
+	a.checkStorage(major)
 }
 
 // settleNode completes one name of a structure and each of its members.
@@ -559,13 +559,12 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 }
 
 // structureWordsImplemented reports NOTIMPL for a major structure's words
-// that this phase doesn't compile: every storage class but AUTOMATIC, and
-// the scopes (subtask 9's STATIC storage, Phase 126's BASED, CONTROLLED,
-// and DEFINED).
+// that this phase doesn't compile: BASED, CONTROLLED, and DEFINED (Phase
+// 126's).
 func (a *analyzer) structureWordsImplemented(sym *Symbol, set *Attributes) {
 	for _, attr := range set.given {
 		switch name := canonical(attr.Name); name {
-		case "AUTOMATIC", "LIKE", "UNION":
+		case "AUTOMATIC", "LIKE", "UNION", "STATIC", "INTERNAL", "EXTERNAL":
 		default:
 			a.notImpl(attr.Pos, "the "+name+" attribute")
 

@@ -59,6 +59,8 @@ func Analyze(file *ast.File, messages *diag.List) *Program {
 		a.initial(p.sym, p.attr)
 	}
 
+	a.checkValues()
+
 	for _, p := range a.based {
 		a.checkLocator(p)
 	}
@@ -114,6 +116,10 @@ type analyzer struct {
 	// read once every declaration has been.
 	initials []pendingInitial
 	based    []pendingBased
+
+	// values are the GLOBALDEF VALUE variables, whose INITIAL lists are
+	// checked once read (checkValues).
+	values []*Symbol
 
 	// initialOf is the variable whose INITIAL list is being read, nil
 	// otherwise: a name used there may not be of its block (initialUse).
@@ -473,11 +479,22 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
-		return &Ref{Sym: sym, Pos: e.Pos}
+		ref := &Ref{Sym: sym, Pos: e.Pos}
+		if !a.writable(sym, ref) {
+			return nil
+		}
+
+		return ref
 	case *ast.Apply, *ast.Qualified:
 		switch r := a.ref(e).(type) {
-		case *Elem, *Ref:
-			return r
+		case *Elem:
+			if a.writable(r.Sym, r) {
+				return r
+			}
+		case *Ref:
+			if a.writable(r.Sym, r) {
+				return r
+			}
 		}
 
 		return nil

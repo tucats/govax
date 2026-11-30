@@ -42,7 +42,8 @@ func suffix(w ir.Width) string {
 }
 
 // immediate is a constant as an immediate operand: #5, #-7. MACRO makes
-// one from 0 to 63 a short literal by itself.
+// one from 0 to 63 a short literal by itself. A VALUE variable's is its
+// symbol, #SS$_NORMAL, whose value the linker gives.
 func immediate(v int64) string {
 	return "#" + strconv.FormatInt(v, 10)
 }
@@ -205,7 +206,8 @@ func (g *routineGen) free(ops ...operand) {
 }
 
 // mem is the operand for a place without an index: a frame slot's symbol
-// from FP (SQUARES.I(FP), SQUARES.$D1+4(FP)) or a datum's (SQUARES.$K1).
+// from FP (SQUARES.I(FP), SQUARES.$D1+4(FP)), a datum's (SQUARES.$K1), or a
+// STATIC variable's (SQUARES.TABLE+4, G^NAME; statics.go).
 func (g *routineGen) mem(m ir.Mem) string {
 	if m.Index != nil {
 		panic("codegen: an indexed place where none can be")
@@ -213,6 +215,10 @@ func (g *routineGen) mem(m ir.Mem) string {
 
 	if m.Slot != nil {
 		return withOffset(g.slotSymbol(m.Slot), m.Offset) + "(FP)"
+	}
+
+	if m.Static != nil {
+		return staticPlace(g.module, m.Static, m.Offset)
 	}
 
 	return withOffset(g.names.Symbol(m.Datum.Name), m.Offset)
@@ -312,6 +318,8 @@ func (g *routineGen) operand(v ir.Value) operand {
 	switch v := v.(type) {
 	case *ir.Const:
 		return operand{text: immediate(v.Value), reg: -1}
+	case *ir.Symbolic:
+		return operand{text: "#" + v.Name, reg: -1}
 	case *ir.Load:
 		return g.place(v.From, int(v.W))
 	}
@@ -365,6 +373,12 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 		} else {
 			g.emit("MOV"+suffix(v.W), "", immediate(v.Value), t.text)
 		}
+
+		return t
+
+	case *ir.Symbolic:
+		t := target()
+		g.emit("MOV"+suffix(v.W), "", "#"+v.Name, t.text)
 
 		return t
 

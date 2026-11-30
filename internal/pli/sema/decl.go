@@ -202,9 +202,12 @@ func (a *analyzer) settle(sym *Symbol) {
 		a.layoutArray(sym, set)
 	}
 
-	if sym.Class == Variable && sym.Block.Kind == FileBlock && !sym.broken {
-		a.outsideVariable(sym, set)
+	if sym.Class == Variable && sym.Block.Kind == FileBlock && !sym.broken && !a.outsideVariable(sym, set) {
+		sym.broken = true
+		sym.Type = invalid
 	}
+
+	a.checkStorage(sym)
 
 	if initial := set.word(fieldInitial); initial != nil && !sym.broken {
 		a.initials = append(a.initials, pendingInitial{sym, initial})
@@ -263,21 +266,23 @@ func (a *analyzer) builtinDeclared(sym *Symbol, set *Attributes) {
 
 // outsideVariable judges a variable declared outside every procedure
 // (11.1.4): it may have any storage class but AUTOMATIC, and is STATIC if
-// it has none, so its storage is subtask 9's.
-func (a *analyzer) outsideVariable(sym *Symbol, set *Attributes) {
+// it has none. It reports whether the variable may stand there.
+func (a *analyzer) outsideVariable(sym *Symbol, set *Attributes) bool {
 	if set.Storage == AutomaticStorage {
 		a.report("OUTSIDEAUTO", set.word(fieldStorage).Pos, sym.Name)
-	} else {
-		a.notImpl(sym.Pos, "a STATIC variable declared outside every procedure")
+
+		return false
 	}
 
-	sym.broken = true
-	sym.Type = invalid
+	return true
 }
 
-// subsetWords are the attributes the subset compiles (Phase 120's A.2).
+// subsetWords are the attributes the subset compiles (Phase 120's A.2), with
+// the storage classes and scopes this phase lays out (A.8).
 var subsetWords = map[string]bool{
 	"FIXED": true, "BINARY": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
+	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
+	"READONLY": true, "VALUE": true,
 }
 
 // attributes gives a variable the subset's type from its completed set:
@@ -345,7 +350,7 @@ func (a *analyzer) layout(block *Block) {
 	var vars []*Symbol
 
 	for _, sym := range block.Symbols {
-		if sym.Class == Variable && !sym.broken && !sym.Parameter {
+		if sym.Class == Variable && !sym.broken && !sym.Parameter && sym.Home() == FrameHome {
 			vars = append(vars, sym)
 		}
 	}

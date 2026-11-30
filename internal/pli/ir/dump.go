@@ -24,6 +24,18 @@ import (
 func Dump(p *Program) string {
 	var b strings.Builder
 
+	for _, v := range p.Values {
+		fmt.Fprintf(&b, "value  %s == %d\n", v.Name, v.Value)
+	}
+
+	for _, s := range p.Statics {
+		fmt.Fprintf(&b, "static %s  %s  %d bytes  %s\n", s.Label(), strings.TrimSpace(s.Home.String()+" "+s.Psect), s.Size, s.Note)
+
+		for _, piece := range s.Pieces {
+			fmt.Fprintf(&b, "  +%d  %s\n", piece.Offset, piece)
+		}
+	}
+
 	for _, r := range p.Routines {
 		dumpRoutine(&b, r)
 	}
@@ -158,6 +170,8 @@ func mem(m Mem) string {
 		name = m.Slot.Name
 	case m.Datum != nil:
 		name = m.Datum.Name
+	case m.Static != nil:
+		name = m.Static.Label()
 	}
 
 	if m.Offset != 0 {
@@ -186,6 +200,8 @@ func value(v Value) string {
 		return fmt.Sprintf("%d.%s", v.Value, widthNames[v.W])
 	case *Load:
 		return fmt.Sprintf("%s.%s", mem(v.From), widthNames[v.W])
+	case *Symbolic:
+		return fmt.Sprintf("#%s.%s", v.Name, widthNames[v.W])
 	case *Addr:
 		return "addr(" + mem(v.Of) + ")"
 	case *Op:

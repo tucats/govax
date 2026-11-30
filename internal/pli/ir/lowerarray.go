@@ -98,7 +98,14 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 
 	offset, index := build(true)
 
-	if total := offset + int64(m.Slot.Offset+m.Offset); total < math.MinInt32 || total > math.MaxInt32 {
+	// A STATIC variable's displacement is its symbol's plus the offset,
+	// which the linker's relocation adds; a frame slot's is a number.
+	base := int64(m.Offset)
+	if m.Slot != nil {
+		base += int64(m.Slot.Offset)
+	}
+
+	if total := offset + base; total < math.MinInt32 || total > math.MaxInt32 {
 		offset, index = build(false)
 	}
 
@@ -181,6 +188,10 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 	case *sema.Const:
 		return held{binary: &Const{Value: constValue(e), W: Long}}
 	case *sema.Ref:
+		if v := symbolic(e); v != nil {
+			return held{binary: v}
+		}
+
 		return held{binary: &Load{From: l.varMem(e.Sym), W: WidthOf(e.Sym.Type)}}
 	}
 

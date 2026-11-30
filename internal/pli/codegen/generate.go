@@ -13,16 +13,16 @@ import (
 // The program sections the code goes in. $CODE is the instructions,
 // shareable and not writable; $PDATA the constant data beside them, read
 // only as well. A PL/I program's AUTOMATIC variables are in each block's
-// stack frame, so there is no section of writable storage yet (STATIC is
-// Phase 121's).
+// stack frame; its STATIC ones are in the sections statics.go writes.
 const (
 	codePsect  = "$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG"
 	pdataPsect = "$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG"
 )
 
 // Generate writes the program's MACRO-32 into w, after the header the
-// driver wrote: $DSCDEF if a routine has descriptors, then each routine's
-// storage map, constant data, and code, with the source's lines as
+// driver wrote: $DSCDEF if a routine has descriptors, the STATIC variables'
+// sections (statics.go), then each routine's storage map, constant data,
+// and code, with the source's lines as
 // comments before the code they start, and .END naming the main procedure.
 // text is the source pass's text, whose lines it writes; joined says the
 // compilation is of several files joined by +.
@@ -52,7 +52,10 @@ func Generate(w *macgen.Writer, prog *ir.Program, text *source.Text, joined bool
 		w.Statement("", "$DSCDEF", "", "descriptor codes, DSC$K_")
 	}
 
-	pdata := 0 // $PDATA's size so far, to keep each routine's data aligned
+	// The STATIC variables' sections come first; $PDATA's size so far
+	// keeps each routine's data after them aligned.
+	writeOutsideMap(w, prog, &names)
+	pdata := writeStatics(w, prog, &names)
 	main := ""
 
 	for _, g := range gens {
@@ -91,8 +94,10 @@ func hasDescriptors(prog *ir.Program) bool {
 }
 
 // writeMap writes the routine's storage map, a comment table of its
-// frame's slots, then each slot's symbol defined as its displacement from
-// FP (SQUARES.I = -4), which the code names it by: MOVL #1,SQUARES.I(FP).
+// frame's slots and its STATIC variables (a structure's members under it,
+// with their places), then each slot's symbol defined as its displacement
+// from FP (SQUARES.I = -4), which the code names it by: MOVL
+// #1,SQUARES.I(FP).
 func (g *routineGen) writeMap(w *macgen.Writer) {
 	what := "an external procedure"
 	if g.r.Main {
@@ -100,41 +105,36 @@ func (g *routineGen) writeMap(w *macgen.Writer) {
 	}
 
 	slots := g.slots()
-	if len(slots) == 0 {
-		w.Comment(fmt.Sprintf("Storage map for %s, %s: no frame", g.r.Name, what))
 
+	frame := "no frame"
+	if len(slots) > 0 {
+		frame = fmt.Sprintf("a frame of %d bytes below FP", g.frame)
+	}
+
+	w.Comment(fmt.Sprintf("Storage map for %s, %s: %s", g.r.Name, what, frame))
+
+	// A row per slot, then per STATIC variable the block declares, each
+	// structure's members under it.
+	var rows [][]string
+
+	for _, s := range slots {
+		rows = append(rows, []string{s.Name, s.Note, strconv.Itoa(s.Offset) + "(FP)", g.slotSymbol(s)})
+		rows = append(rows, memberRows(s.Sym)...)
+	}
+
+	for _, s := range g.r.Statics {
+		rows = append(rows, []string{s.Name, s.Note, homeText(s), staticSymbol(g.module, s)})
+		rows = append(rows, memberRows(s.Sym)...)
+	}
+
+	if len(rows) == 0 {
 		return
 	}
 
-	w.Comment(fmt.Sprintf("Storage map for %s, %s: a frame of %d bytes below FP", g.r.Name, what, g.frame))
-	rows := make([][]string, len(slots))
+	mapRows(w, rows)
 
-	for i, s := range slots {
-		rows[i] = []string{s.Name, s.Note, strconv.Itoa(s.Offset) + "(FP)", g.slotSymbol(s)}
-	}
-
-	widths := make([]int, 4)
-
-	for _, row := range rows {
-		for i, cell := range row {
-			widths[i] = max(widths[i], len(cell))
-		}
-	}
-
-	for _, row := range rows {
-		var b strings.Builder
-
-		for i, cell := range row {
-			b.WriteString("  ")
-
-			if i < len(row)-1 {
-				b.WriteString(cell + strings.Repeat(" ", widths[i]-len(cell)))
-			} else {
-				b.WriteString(cell)
-			}
-		}
-
-		w.Comment(b.String())
+	if len(slots) == 0 {
+		return
 	}
 
 	w.Comment("")

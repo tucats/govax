@@ -164,10 +164,10 @@ func symbol(sym *Symbol) string {
 	case sym.broken:
 		text = sym.Name + "  (broken)"
 	case sym.Array != nil:
-		text = fmt.Sprintf("%s  %s %s  strides %s  origin %d  at %d",
-			sym.Name, sym.Array, sym.Type, joinInts(sym.Array.Strides), sym.Array.Origin, sym.Offset)
+		text = fmt.Sprintf("%s  %s %s  strides %s  origin %d  %s",
+			sym.Name, sym.Array, sym.Type, joinInts(sym.Array.Strides), sym.Array.Origin, sym.placeText())
 	default:
-		text = fmt.Sprintf("%s  %s  at %d", sym.Name, sym.Type, sym.Offset)
+		text = fmt.Sprintf("%s  %s  %s", sym.Name, sym.Type, sym.placeText())
 	}
 
 	for _, mark := range []struct {

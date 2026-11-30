@@ -7,9 +7,17 @@ import (
 	"github.com/tucats/govax/internal/pli/source"
 )
 
-// Program is a compilation's lowered procedures, a Routine for each block.
+// Program is a compilation's lowered procedures, a Routine for each block,
+// with the STATIC variables they share (statics.go): those in program
+// sections, and the GLOBALDEF VALUE symbols.
 type Program struct {
 	Routines []*Routine
+	Statics  []*Static
+	Values   []*GlobalValue
+
+	// Externals are the GLOBALREF names the program uses, each once: the
+	// module's references to other modules' symbols.
+	Externals []string
 }
 
 // Routine is one block of the program, lowered: its frame, its constant
@@ -32,6 +40,10 @@ type Routine struct {
 	// Slots are the frame's places, below FP: the block's AUTOMATIC
 	// variables at sema's offsets, then the temporaries lowering adds.
 	Slots []*Slot
+
+	// Statics are the block's own STATIC variables, in the order
+	// declared, for the storage map; the program has them.
+	Statics []*Static
 
 	// FrameSize is how many bytes the frame takes below FP, a whole
 	// number of longwords: the entry code's SUBL2 #FrameSize,SP.
@@ -252,7 +264,8 @@ func (d *Descriptor) Size() int {
 	return 8
 }
 
-// Mem is a place in memory: Offset bytes past a frame slot or a datum,
+// Mem is a place in memory: Offset bytes past a frame slot, a datum, or a
+// STATIC variable,
 // and, for an array's element whose subscripts aren't all constants, Index
 // times Scale bytes further. Index is a longword, an element's number from
 // the virtual origin (sema's Array), and Scale the element's size, so the
@@ -262,6 +275,7 @@ func (d *Descriptor) Size() int {
 type Mem struct {
 	Slot   *Slot
 	Datum  *Datum
+	Static *Static
 	Offset int
 	Index  Value
 	Scale  int

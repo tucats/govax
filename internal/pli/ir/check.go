@@ -158,25 +158,27 @@ func (c *checker) stmt(s Stmt) error {
 	return nil
 }
 
-// place checks that n bytes at m are within its slot or datum.
+// place checks that n bytes at m are within its slot, datum, or static.
 func (c *checker) place(m Mem, n int) error {
 	var size int
 
 	switch {
-	case m.Slot != nil && m.Datum == nil:
+	case m.Static != nil && m.Slot == nil && m.Datum == nil:
+		size = m.Static.Size
+	case m.Slot != nil && m.Datum == nil && m.Static == nil:
 		if !c.slots[m.Slot] {
 			return fmt.Errorf("slot %s isn't the routine's", m.Slot.Name)
 		}
 
 		size = m.Slot.Size
-	case m.Datum != nil && m.Slot == nil:
+	case m.Datum != nil && m.Slot == nil && m.Static == nil:
 		if !c.data[m.Datum] {
 			return fmt.Errorf("datum %s isn't the routine's", m.Datum.Name)
 		}
 
 		size = m.Datum.Size()
 	default:
-		return fmt.Errorf("a place that is neither a slot nor a datum")
+		return fmt.Errorf("a place that is not one slot, datum, or static")
 	}
 
 	// An indexed place's element is chosen when the program runs, so only
@@ -214,6 +216,10 @@ func (c *checker) value(v Value, w Width) error {
 		}
 	case *Load:
 		return c.place(v.From, int(v.W))
+	case *Symbolic:
+		if v.Name == "" {
+			return fmt.Errorf("a symbol's value with no name")
+		}
 	case *Addr:
 		return c.place(v.Of, 0)
 	case *Op:

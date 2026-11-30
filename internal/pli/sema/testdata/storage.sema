@@ -1,0 +1,58 @@
+-      FILE BLOCK
+5:1      STORE  entry  external
+36:1     OTHER  entry  external
+3:9      OUTSIDE  FIXED BINARY(15)  static $DATA  INITIAL(1:BIN(5))
+4:9      TEMP  FIXED BINARY(31)  value  external  INITIAL(10:BIN(8))
+5:1    PROCEDURE STORE OPTIONS(MAIN) frame 0
+6:13     A  FIXED BINARY(31)  static $DATA  INITIAL(5:BIN(5))
+7:13     B  (1:3) CHARACTER(2)  strides 2  origin -2  readonly $PDATA  INITIAL('X ':CHAR(2), 'Y ':CHAR(2), 'Z ':CHAR(2))
+8:13     C  FIXED BINARY(31)  external C  external
+9:13     D  FIXED BINARY(15)  external D  external  INITIAL(4:BIN(5))
+10:13    E  FIXED BINARY(31)  globaldef $DATA  external
+11:13    F  CHARACTER(3)  globaldef MINE  external  INITIAL('ABC':CHAR(3))
+12:13    G  FIXED BINARY(31)  globalref  external
+13:13    H  FIXED BINARY(31)  value  external
+14:15    S  structure of 4 bytes  static $DATA
+14:27      2 M  FIXED BINARY(15)  +0  INITIAL(2:BIN(5))
+14:57      2 N  FIXED BINARY(15)  +2
+15:13    GOOD  FIXED BINARY(31)  static $DATA  INITIAL(TEMP)
+16:13    WIDE  FIXED BINARY(15)  static $DATA
+17:13    VARY  FIXED BINARY(31)  static $DATA
+18:13    VA  (broken)  external  [(1:2) FIXED BINARY(31,0) STATIC EXTERNAL GLOBALREF VALUE]
+19:13    VC  (broken)  external  [CHARACTER(4) STATIC EXTERNAL GLOBALREF VALUE]
+20:15    VS  (broken)  [1 GLOBALREF VALUE]
+20:37      2 P  (broken)  [2 FIXED BINARY(31,0)]
+21:13    NOINIT  (broken)  external  [FIXED BINARY(31,0) STATIC EXTERNAL GLOBALDEF VALUE]
+22:13    TWOINIT  FIXED BINARY(31)  value  external
+23:13    NOTCONST  FIXED BINARY(31)  value  external
+24:13    WITHINIT  (broken)  [FIXED BINARY(31) GLOBALREF INITIAL(1) (broken)]
+25:13    AUTOVALUE  (broken)  [FIXED BINARY(31) VALUE (broken)]
+27:5     A = (H + TEMP):BIN(31)
+34:5     S.M = A
+35:1   END STORE
+36:1   PROCEDURE OTHER frame 0
+37:13    E  FIXED BINARY(31)  globaldef $DATA  external
+38:13    H  FIXED BINARY(31)  globalref  external
+39:1   END OTHER
+--- messages
+18:13 VALUEFORM VA is VALUE, a global symbol's value, so it must be a FIXED BINARY scalar, not an array (15.2.2)
+19:13 VALUEFORM VC is VALUE, a global symbol's value, so it must be a FIXED BINARY scalar, not CHARACTER(4) (15.2.2)
+20:18 STRUCTATTR VS is a structure, and can't be given GLOBALREF (10.2.1)
+20:28 STRUCTATTR VS is a structure, and can't be given VALUE (10.2.1)
+24:46 ATTRCONFLICT WITHINIT can't be both GLOBALREF and INITIAL
+25:37 ATTRNEEDS AUTOVALUE is given VALUE, which needs GLOBALREF or GLOBALDEF
+37:13 GLOBALTWICE E is defined GLOBALDEF at line 10 already, and only one declaration may define it (15.1.1)
+38:13 EXTDISAGREE the EXTERNAL name H is FIXED BINARY(31,0) VALUE at line 13, and must be the same here, not FIXED BINARY(31,0) (9.4)
+14:81 INITSTATIC S.N is STATIC, so each INITIAL value must be a constant (11.1.5)
+16:47 INITSTATIC WIDE is STATIC, so each INITIAL value must be a constant (11.1.5)
+17:47 INITLOCAL A is declared in the same block as VARY, so its INITIAL list can't use it (11.1.5)
+22:51 TOOMANYINIT TWOINIT is a scalar, which takes one INITIAL value, not 2
+23:52 TOOMANYINIT NOTCONST is a scalar, which takes one INITIAL value, not 2
+21:13 VALUEINIT NOINIT is GLOBALDEF VALUE, so its INITIAL list must give it one constant value (15.2.2)
+28:5 NOTWRITABLE B is READONLY, and can't be assigned a value
+29:5 NOTWRITABLE D is READONLY, and can't be assigned a value
+30:5 NOTWRITABLE H is a VALUE global symbol, a constant the linker gives, and can't be assigned a value
+31:5 NOTWRITABLE TEMP is a VALUE global symbol, a constant the linker gives, and can't be assigned a value
+32:8 NOTWRITABLE H is a VALUE global symbol, a constant the linker gives, and can't be assigned a value
+36:1 NOTIMPL a second external procedure in one compilation is not implemented yet
+36:1 NOTIMPL an external procedure without OPTIONS(MAIN) is not implemented yet

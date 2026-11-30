@@ -90,7 +90,9 @@ func (a *analyzer) initial(sym *Symbol, attr *ast.Attr) {
 	a.initialOf = sym
 	defer func() { a.initialOf = nil }()
 
-	static := sym.Attributes.Storage == StaticStorage
+	// A member of a STATIC structure is STATIC: its home is the
+	// structure's.
+	static := sym.Home() != FrameHome
 	elements := int64(1)
 
 	if sym.Array != nil {
@@ -186,7 +188,7 @@ func (a *analyzer) initItem(sym *Symbol, written *ast.InitItem, static bool) (*I
 		return item, false
 	}
 
-	if _, isConst := converted.(*Const); static && !isConst {
+	if _, isConst := converted.(*Const); static && !isConst && !sameValueSymbol(converted, sym.Type) {
 		a.report("INITSTATIC", written.Value.Position(), sym.QualifiedName(), "value")
 
 		return item, false
@@ -195,6 +197,17 @@ func (a *analyzer) initItem(sym *Symbol, written *ast.InitItem, static bool) (*I
 	item.Value = converted
 
 	return item, ok
+}
+
+// sameValueSymbol reports whether a STATIC variable's INITIAL value is a
+// VALUE global symbol of the variable's own type, which the linker gives
+// its value: "A variable declared with the VALUE attribute can be specified
+// as a value to initialize another variable; it must have the same data
+// type" (the User's Guide's 15.2.2).
+func sameValueSymbol(e Expr, t Type) bool {
+	r, ok := e.(*Ref)
+
+	return ok && r.Sym.Home() == ValueHome && r.Sym.Type == t
 }
 
 // elementsOf is how many elements a variable has, 1 for a scalar.

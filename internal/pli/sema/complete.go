@@ -101,10 +101,13 @@ var attrRules = []attrRule{
 	{section: "Table 7-3", kind: needs, word: "ANY", others: []string{"parameter", "descriptor"}},
 	{section: "9.7", kind: needs, word: "POSITION", others: []string{"DEFINED"}},
 
-	// External names (9.4; the User's Guide's 18.1.2).
+	// External names (9.4; the User's Guide's 15.1.1, 15.2.2, and 18.1.2:
+	// VALUE with GLOBALDEF from 15.2.2's example, TEMP GLOBALDEF FIXED
+	// VALUE INITIAL(10), the page stating the rule being lost).
 	{section: "9.4", kind: conflicts, word: "EXTERNAL", others: []string{"AUTOMATIC", "BASED", "CONTROLLED", "DEFINED"}},
 	{section: "18.1.2", kind: conflicts, word: "INTERNAL", others: []string{"GLOBALDEF", "GLOBALREF"}},
-	{section: "18.1.2", kind: needs, word: "VALUE", others: []string{"GLOBALREF"}, notInDescriptor: true},
+	{section: "15.1.1", kind: conflicts, word: "GLOBALREF", others: []string{"INITIAL"}},
+	{section: "15.2.2", kind: needs, word: "VALUE", others: []string{"GLOBALREF", "GLOBALDEF"}, notInDescriptor: true},
 	{section: "Table 7-3", kind: needs, word: "READONLY", others: []string{"STATIC"}, completed: true},
 
 	// BASED, CONTROLLED, and DEFINED variables (9.5.2, 9.6, 9.7).
@@ -690,6 +693,12 @@ func dataKey(c *Attributes) string {
 		parts = append(parts, "OPTIONS("+ast.OptionsText(c.Options)+")")
 	}
 
+	// "All declarations of the variable must specify the VALUE attribute"
+	// (the User's Guide's 15.2.2).
+	if c.Value {
+		parts = append(parts, "VALUE")
+	}
+
 	return strings.Join(parts, " ")
 }
 
@@ -702,12 +711,23 @@ func dataKey(c *Attributes) string {
 // Separate compilations' agreement is the linker's, and isn't checked.
 func (a *analyzer) agreeExternals() {
 	for _, name := range a.externalOrder {
-		var first *Symbol
+		var first, defined *Symbol
 
 		for _, sym := range a.externalDecls[name] {
 			set := sym.Attributes
 			if set == nil || !set.Completed {
 				continue
+			}
+
+			// One declaration of a program defines a GLOBALDEF name (the
+			// User's Guide's 15.1.1); two in one compilation would define
+			// its symbol twice.
+			if set.Global == GlobalDef {
+				if defined != nil {
+					a.report("GLOBALTWICE", sym.Pos, name, defined.Pos.Line.Number)
+				} else {
+					defined = sym
+				}
 			}
 
 			if first == nil {

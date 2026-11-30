@@ -332,7 +332,10 @@ func (l *lowerer) item(e sema.Expr) Mem {
 
 		return Mem{Datum: l.descriptor(d)}
 	case *sema.Ref, *sema.Elem:
-		return l.itemAt(t, l.placeOf(e))
+		// A VALUE variable has no place: its value goes in a temporary.
+		if symbolic(e) == nil {
+			return l.itemAt(t, l.placeOf(e))
+		}
 	}
 
 	temp := l.temporary(Temporary, 4, "a value for a statement")

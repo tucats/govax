@@ -1,7 +1,7 @@
 -      FILE BLOCK
 2:1      LATER  entry  external
 41:1     SECOND  entry  external
-43:9     OUTER  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL]
+43:9     OUTER  FIXED BINARY(31)  static $DATA
 30:14    SYSPRINT  file  external  contextual
 2:1    PROCEDURE LATER OPTIONS(MAIN) frame 60
 3:13     F  (broken)  [FLOAT BINARY(24) AUTOMATIC INTERNAL]
@@ -33,7 +33,6 @@
 --- messages
 31:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
 2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
-43:9 NOTIMPL a STATIC variable declared outside every procedure is not implemented yet
 3:15 NOTIMPL the FLOAT attribute is not implemented yet
 3:30 NOTIMPL the DECIMAL attribute is not implemented yet
 3:53 NOTIMPL the VARYING attribute is not implemented yet
