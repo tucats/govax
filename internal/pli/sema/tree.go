@@ -68,7 +68,10 @@ type Block struct {
 	// return when control reaches it).
 	EndPos source.Pos
 
-	names map[string]*Symbol
+	// names are the block's own names; members its structures' members,
+	// by their own names, each perhaps several (10.2.3).
+	names   map[string]*Symbol
+	members map[string][]*Symbol
 }
 
 // Lookup returns the block's own symbol named name (in capitals), or nil;
@@ -144,7 +147,12 @@ type Symbol struct {
 	Type Type
 
 	// Array is an array variable's layout (arrays.go), nil for a scalar.
+	// A structure member's has the dimensions it inherits first.
 	Array *Array
+
+	// Member is where a name of a structure stands in it (structures.go),
+	// nil for any other name. A structure's type is Structure.
+	Member *Member
 
 	// Implicit is whether a variable was never declared (11.1.1: it is
 	// FIXED BINARY(31) AUTOMATIC, with a warning), and Defaulted whether it
@@ -182,7 +190,8 @@ type Symbol struct {
 	broken bool
 }
 
-// Size is how many bytes a variable takes: an array's every element.
+// Size is how many bytes a variable takes: an array's every element. (A
+// member inheriting dimensions isn't connected: its size isn't asked.)
 func (s *Symbol) Size() int {
 	if s.Array != nil {
 		return int(s.Array.Count) * s.Type.Size()

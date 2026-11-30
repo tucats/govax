@@ -43,6 +43,17 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 		return m
 	}
 
+	// The index counts elements when every stride is a whole number of
+	// them; a member of an array of structures has its structure's stride,
+	// which needn't be, and then the index counts bytes.
+	unit := size
+
+	for _, stride := range arr.Strides {
+		if stride%size != 0 {
+			unit = 1
+		}
+	}
+
 	build := func(fromOrigin bool) (int64, Value) {
 		var offset int64
 
@@ -71,7 +82,7 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 				term = &Op{Kind: Sub, Left: term, Right: &Const{Value: lower, W: Long}}
 			}
 
-			if k := stride / size; k != 1 {
+			if k := stride / unit; k != 1 {
 				term = &Op{Kind: Mul, Left: term, Right: &Const{Value: k, W: Long}}
 			}
 
@@ -87,14 +98,14 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 
 	offset, index := build(true)
 
-	if total := offset + int64(m.Slot.Offset); total < math.MinInt32 || total > math.MaxInt32 {
+	if total := offset + int64(m.Slot.Offset+m.Offset); total < math.MinInt32 || total > math.MaxInt32 {
 		offset, index = build(false)
 	}
 
-	m.Offset = int(offset)
+	m.Offset += int(offset)
 
 	if index != nil {
-		m.Index, m.Scale = index, int(size)
+		m.Index, m.Scale = index, int(unit)
 	}
 
 	return m
@@ -198,20 +209,9 @@ func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
 	}
 }
 
-// copyArray assigns one whole array to another of its type and bounds
-// (10.1.4): their storage, byte for byte, as one move.
-func (l *lowerer) copyArray(to, from *sema.Symbol) {
-	size := to.Size()
-	if to == from || size == 0 {
-		return
-	}
-
-	l.add(&Move{To: Text{At: l.varMem(to), Length: size}, From: Text{At: l.varMem(from), Length: size}})
-}
-
 // fillArray gives every element of a whole array a held value (10.1.4).
 func (l *lowerer) fillArray(sym *sema.Symbol, h held) {
-	l.eachElement(sym.Array.Count, "each element of "+sym.Name, func(index Value) {
+	l.eachElement(sym.Array.Count, "each element of "+sym.QualifiedName(), func(index Value) {
 		l.storeHeld(l.nthElement(sym, index), sym.Type, h)
 	})
 }

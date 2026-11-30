@@ -99,8 +99,8 @@ func lowerBlock(b *sema.Block) *Routine {
 	// 11.1.5: an AUTOMATIC variable's initial value "assigned at block
 	// activation", in the order the variables were declared.
 	for _, sym := range b.Symbols {
-		if sym.Class == sema.Variable && sym.Initial != nil {
-			l.store(&sema.Ref{Sym: sym, Pos: sym.Pos}, sym.Initial)
+		if sym.Class == sema.Variable {
+			l.initials(sym)
 		}
 	}
 
@@ -255,14 +255,37 @@ func (l *lowerer) control(skip int) *Datum {
 	})
 }
 
-// varMem is a variable's place.
+// initials assigns a variable's INITIAL value, or a structure's members'
+// in the order declared (10.2.1).
+func (l *lowerer) initials(sym *sema.Symbol) {
+	if sym.Initial != nil {
+		l.store(&sema.Ref{Sym: sym, Pos: sym.Pos}, sym.Initial)
+	}
+
+	if sym.Member != nil {
+		for _, m := range sym.Member.Members {
+			l.initials(m)
+		}
+	}
+}
+
+// varMem is a variable's place: a structure member's is its major
+// structure's slot, at the member's offset (its first element's, for an
+// array).
 func (l *lowerer) varMem(sym *sema.Symbol) Mem {
+	offset := 0
+
+	if sym.Member != nil {
+		offset = int(sym.Member.Offset / 8)
+		sym = sym.Member.Major
+	}
+
 	slot, ok := l.vars[sym]
 	if !ok {
 		panic("ir: no slot for " + sym.Name)
 	}
 
-	return Mem{Slot: slot}
+	return Mem{Slot: slot, Offset: offset}
 }
 
 // statements lowers a list of statements.

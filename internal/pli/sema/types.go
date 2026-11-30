@@ -27,6 +27,12 @@ const (
 	// Bit is BIT(n). In the subset only BIT(1), the value of a comparison
 	// and of &, |, and ^ on comparisons, used only as a test.
 	Bit
+
+	// Structure is a major or minor structure (10.2), or one element of an
+	// array of them, as a whole: its Length is its size in bytes. It is
+	// never an operand, only an assignment's target or value and a PUT
+	// LIST item.
+	Structure
 )
 
 // MaxBinary and MaxDecimal are the largest precisions of FIXED BINARY and
@@ -93,16 +99,22 @@ func (t Type) Size() int {
 		return t.Length
 	case Bit:
 		return (t.Length + 7) / 8
+	case Structure:
+		return t.Length
 	}
 
 	return 0
 }
 
 // Align is the boundary a variable of the type is placed on in the frame:
-// a binary number's own size, anything else a byte.
+// a binary number's own size, a structure a longword (A.8, govax's choice),
+// anything else a byte.
 func (t Type) Align() int {
-	if t.Kind == FixedBinary {
+	switch t.Kind {
+	case FixedBinary:
 		return t.Size()
+	case Structure:
+		return 4
 	}
 
 	return 1
@@ -120,6 +132,8 @@ func (t Type) String() string {
 		return fmt.Sprintf("CHARACTER(%d)", t.Length)
 	case Bit:
 		return fmt.Sprintf("BIT(%d)", t.Length)
+	case Structure:
+		return fmt.Sprintf("structure of %d bytes", t.Length)
 	}
 
 	return "invalid"
@@ -137,6 +151,8 @@ func (t Type) Short() string {
 		return fmt.Sprintf("CHAR(%d)", t.Length)
 	case Bit:
 		return fmt.Sprintf("BIT(%d)", t.Length)
+	case Structure:
+		return fmt.Sprintf("STRUCT(%d)", t.Length)
 	}
 
 	return "?"

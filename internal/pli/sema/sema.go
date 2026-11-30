@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"fmt"
 	"math/big"
 
 	"github.com/tucats/govax/internal/pli/ast"
@@ -23,6 +24,8 @@ func Analyze(file *ast.File, messages *diag.List) *Program {
 		externals:     map[string]*Symbol{},
 		externalDecls: map[string][]*Symbol{},
 		blocks:        map[*ast.Block]*Block{},
+		likes:         map[*Symbol]likeState{},
+		reported:      map[string]bool{},
 	}
 
 	a.file = a.newBlock(FileBlock, "", source.Pos{}, nil)
@@ -44,6 +47,8 @@ func Analyze(file *ast.File, messages *diag.List) *Program {
 	for _, b := range file.Procedures {
 		prog.Procedures = append(prog.Procedures, a.buildBlock(b, a.file))
 	}
+
+	a.expandLikes(a.file)
 
 	a.settleTree(a.file)
 
@@ -98,6 +103,13 @@ type analyzer struct {
 	externalDecls map[string][]*Symbol
 	externalOrder []string
 
+	// likes is how far each structure name's LIKE has been expanded.
+	likes map[*Symbol]likeState
+
+	// reported are the messages reported, so that one about a member
+	// copied by LIKE, at the original's place, isn't reported twice.
+	reported map[string]bool
+
 	// initials and based are the INITIAL attributes and BASED pointers
 	// read once every declaration has been.
 	initials []pendingInitial
@@ -116,6 +128,12 @@ type analyzer struct {
 
 // report records a message about pos.
 func (a *analyzer) report(ident string, pos source.Pos, args ...any) {
+	key := fmt.Sprint(ident, pos.Diag(), args)
+	if a.reported[key] {
+		return
+	}
+
+	a.reported[key] = true
 	a.messages.Report(ident, pos.Diag(), args...)
 }
 
@@ -308,14 +326,16 @@ func (a *analyzer) action(s ast.Stmt) Stmt {
 	return &Null{StmtBase: StmtBase{Pos: s.Base().Pos}}
 }
 
-// assign analyzes an assignment: each target a variable, an element, or
-// a whole array, and the value one that converts to each target's type in
-// the subset (A.3.4). A whole array's value is every element's (10.1.4);
-// an array as the value goes only to arrays of its type and bounds.
+// assign analyzes an assignment: each target a variable, an element, or a
+// whole array or structure, and the value one that converts to each
+// target's type in the subset (A.3.4). A whole array's value is every
+// element's (10.1.4), a structure's every base member's; an aggregate as
+// the value goes only to one like it (10.1.4, 10.2.3).
 func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 	value := a.aggregate(s.Value)
 	stmt := &Assign{StmtBase: base, Value: value}
 	ok := value.Type().Kind != Invalid
+	whole := false
 
 	for _, t := range s.Targets {
 		target := a.target(t)
@@ -327,29 +347,31 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 
 		stmt.Targets = append(stmt.Targets, target)
 
-		if isWhole(value) {
-			if ok && (!isWhole(target) || !sameArray(target.(*Ref).Sym, value.(*Ref).Sym)) {
-				a.report("ARRAYASSIGN", value.Position(), value.(*Ref).Sym.Name)
+		switch {
+		case !ok:
+		case isAggregate(value):
+			ok = a.aggregateAssign(target, value)
+		case target.Type().Kind == Structure:
+			whole = true
+			ok = a.fill(target, value, t.Position())
+		case isWhole(target) && unconnected(target):
+			a.report("UNCONNECTED", target.Position(), refName(target))
 
-				ok = false
-			}
-
-			continue
-		}
-
-		if converted, fits := a.convertTo(value, target.Type(), t.Position()); fits {
-			if len(s.Targets) == 1 {
+			ok = false
+		default:
+			converted, fits := a.convertTo(value, target.Type(), t.Position())
+			if fits && len(s.Targets) == 1 {
 				stmt.Value = converted
 			}
-		} else {
-			ok = false
+
+			ok = fits
 		}
 	}
 
-	// With several targets the value stays as it is, and is converted to
-	// each target's type as it is stored. A decimal constant is made
-	// binary once: if it got this far, every target is FIXED BINARY.
-	if len(s.Targets) > 1 && ok {
+	// With several targets, or a structure given a scalar, the value stays
+	// as it is, and is converted to each target's type as it is stored. A
+	// decimal constant is made binary once if every target is FIXED BINARY.
+	if ok && (len(s.Targets) > 1 || whole) && allBinary(stmt.Targets) {
 		stmt.Value = a.toBinary(value)
 	}
 
@@ -360,8 +382,81 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 	return stmt
 }
 
+// allBinary reports whether every scalar an assignment stores into is
+// FIXED BINARY: each target, or each base member of a structure target.
+func allBinary(targets []Expr) bool {
+	binary := true
+
+	for _, t := range targets {
+		if t.Type().Kind != Structure {
+			binary = binary && t.Type().Kind == FixedBinary
+
+			continue
+		}
+
+		eachBase(nodeOf(t), func(m *Symbol) {
+			binary = binary && m.Type.Kind == FixedBinary
+		})
+	}
+
+	return binary
+}
+
+// aggregateAssign checks an aggregate value given to a target: a whole
+// array to an array of its type and bounds (10.1.4), a structure to one
+// identical to it (10.2.3), neither an unconnected array (10.2.4.2).
+func (a *analyzer) aggregateAssign(target, value Expr) bool {
+	for _, e := range []Expr{value, target} {
+		if unconnected(e) {
+			a.report("UNCONNECTED", e.Position(), refName(e))
+
+			return false
+		}
+	}
+
+	switch {
+	case aggregateBroken(value) || aggregateBroken(target):
+		return false
+	case sameAggregate(target, value):
+		return true
+	case value.Type().Kind == Structure:
+		a.report("STRUCTASSIGN", value.Position(), refName(value))
+	default:
+		a.report("ARRAYASSIGN", value.Position(), refName(value))
+	}
+
+	return false
+}
+
+// fill checks a scalar value given to a structure: every base member is
+// given it converted to its own type (A.9). (A whole array given a scalar
+// is converted to its elements' type, as a scalar target is.) An array of
+// structures that is a member of another is unconnected, and can't be
+// assigned (10.2.4.2).
+func (a *analyzer) fill(target, value Expr, pos source.Pos) bool {
+	if unconnected(target) {
+		a.report("UNCONNECTED", target.Position(), refName(target))
+
+		return false
+	}
+
+	if aggregateBroken(target) {
+		return false
+	}
+
+	ok := true
+
+	eachBase(nodeOf(target), func(m *Symbol) {
+		if ok {
+			_, ok = a.convertTo(value, m.Type, pos)
+		}
+	})
+
+	return ok
+}
+
 // target is an assignment's target: a Ref to a variable (perhaps a whole
-// array) or an Elem; nil if it is neither (reported).
+// array or structure) or an Elem; nil if it is neither (reported).
 func (a *analyzer) target(e ast.Expr) Expr {
 	switch e := e.(type) {
 	case *ast.Name:
@@ -379,9 +474,10 @@ func (a *analyzer) target(e ast.Expr) Expr {
 		}
 
 		return &Ref{Sym: sym, Pos: e.Pos}
-	case *ast.Apply:
-		if elem, ok := a.apply(e).(*Elem); ok {
-			return elem
+	case *ast.Apply, *ast.Qualified:
+		switch r := a.ref(e).(type) {
+		case *Elem, *Ref:
+			return r
 		}
 
 		return nil
@@ -554,7 +650,11 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 	case *Ref:
 		switch {
 		case v.Sym.Array != nil:
-			a.report("ARRAYSCALAR", v.Pos, v.Sym.Name)
+			a.report("ARRAYSCALAR", v.Pos, v.Sym.QualifiedName())
+
+			ok = false
+		case v.Sym.Type.Kind == Structure:
+			a.report("STRUCTSCALAR", v.Pos, v.Sym.QualifiedName())
 
 			ok = false
 		case v.Sym.Type.Kind != FixedBinary:
@@ -676,8 +776,9 @@ func (a *analyzer) skipCount(e ast.Expr) (int, bool) {
 }
 
 // listItem analyzes one item of a LIST: a FIXED or CHARACTER expression,
-// or a whole array of them, written an element at a time in row-major
-// order (10.1.5). A decimal constant stays decimal: it is written as FIXED
+// a whole array of them, written an element at a time in row-major order
+// (10.1.5), or a structure, written a base member at a time in the order
+// declared, each element of an array of structures in turn (17.1.2.1). A decimal constant stays decimal: it is written as FIXED
 // DECIMAL, in fewer columns than its binary conversion would take (A.5.2).
 func (a *analyzer) listItem(e ast.Expr) Expr {
 	if _, ok := e.(*ast.DataDo); ok {
@@ -691,6 +792,10 @@ func (a *analyzer) listItem(e ast.Expr) Expr {
 	switch t := value.Type(); t.Kind {
 	case Invalid:
 		return nil
+	case Structure:
+		if aggregateBroken(value) {
+			return nil
+		}
 	case Bit:
 		a.notImpl(e.Position(), "a BIT value in PUT LIST")
 

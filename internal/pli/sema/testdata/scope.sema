@@ -70,7 +70,6 @@
 43:18 EXTDIFFER the EXTERNAL name SHARED is a variable at line 7, and can't be an entry here (9.4)
 43:34 NOTIMPL the ENTRY attribute is not implemented yet
 43:26 EXTDIFFER the EXTERNAL name TWICE2 is a file at line 7, and can't be an entry here (9.4)
-43:34 NOTIMPL the ENTRY attribute is not implemented yet
 10:21 NOPOINTER P, the pointer a BASED variable is located by, is never declared: declare it POINTER
 15:5 NOTIMPL the GET statement is not implemented yet
 16:14 FILEUNDECL the file OUTFILE is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)

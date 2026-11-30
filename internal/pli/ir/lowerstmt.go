@@ -20,29 +20,27 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 	l.add(&Assign{To: to, Value: l.valueAt(e, WidthOf(t))})
 }
 
-// assign lowers an assignment. A whole array as the value is copied into
-// each target, an array of its type and bounds (10.1.4). Otherwise one
-// target that isn't a whole array is given the value directly; with
-// several targets, or a whole array given a scalar, the value is computed
-// once (12.1, holdValue) and each target, or each element, given it with
-// its own conversion. Assigning a scalar variable to itself changes
-// nothing, so storing it in one target can't change what the next one
-// gets, and such a store is left out.
+// assign lowers an assignment. An aggregate as the value is copied into
+// each target, an aggregate like it (10.1.4, 10.2.3). Otherwise one target
+// that isn't an aggregate is given the value directly; with several
+// targets, or an aggregate given a scalar, the value is computed once
+// (12.1, holdValue) and each target, or each element or base member, given
+// it with its own conversion. Assigning a scalar variable to itself
+// changes nothing, so storing it in one target can't change what the next
+// one gets, and such a store is left out.
 func (l *lowerer) assign(s *sema.Assign) {
-	if v, ok := s.Value.(*sema.Ref); ok && v.Sym.Array != nil {
+	if isAggregate(s.Value) {
 		for _, t := range s.Targets {
-			l.copyArray(t.(*sema.Ref).Sym, v.Sym)
+			l.copyAggregate(t, s.Value)
 		}
 
 		return
 	}
 
-	if len(s.Targets) == 1 {
-		if r, ok := s.Targets[0].(*sema.Ref); !ok || r.Sym.Array == nil {
-			l.store(s.Targets[0], s.Value)
+	if len(s.Targets) == 1 && !isAggregate(s.Targets[0]) {
+		l.store(s.Targets[0], s.Value)
 
-			return
-		}
+		return
 	}
 
 	h := l.holdValue(s.Value)
@@ -52,8 +50,12 @@ func (l *lowerer) assign(s *sema.Assign) {
 		r, isRef := t.(*sema.Ref)
 
 		switch {
-		case isRef && r.Sym.Array != nil:
+		case plainArray(t):
 			l.fillArray(r.Sym, h)
+		case isAggregate(t):
+			l.eachScalar(t, func(at Mem, typ sema.Type) {
+				l.storeHeld(at, typ, h)
+			})
 		case isRef && value != nil && r.Sym == value.Sym:
 			// A scalar given itself.
 		default:
@@ -269,13 +271,20 @@ func (l *lowerer) put(s *sema.Put) {
 	for _, item := range s.Items {
 		held := len(l.taken)
 
-		if r, ok := item.(*sema.Ref); ok && r.Sym.Array != nil {
+		switch r, _ := item.(*sema.Ref); {
+		case plainArray(item):
 			// A whole array, an element at a time (10.1.5).
-			l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.Name, func(index Value) {
+			l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.QualifiedName(), func(index Value) {
 				at := l.itemAt(r.Sym.Type, l.nthElement(r.Sym, index))
 				l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: at}}})
 			})
-		} else {
+		case isAggregate(item):
+			// A structure, or an array of them or of a member, a scalar at
+			// a time (17.1.2.1).
+			l.eachScalar(item, func(at Mem, t sema.Type) {
+				l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: l.itemAt(t, at)}}})
+			})
+		default:
 			l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: l.item(item)}}})
 		}
 

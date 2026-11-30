@@ -43,7 +43,9 @@ func TestAttributeSets(t *testing.T) {
 		// Arrays, INITIAL, LIKE, BUILTIN, UNION, ANY.
 		{"A(10) FIXED INIT((10) 0), B(0:3, 5) CHAR(2) INITIAL('A', *), C LIKE S, DATE BUILTIN, E UNION",
 			[]string{"A: (10) FIXED INITIAL((10) 0)", "B: (0:3, 5) CHARACTER(2) INITIAL('A', *)",
-				"C: LIKE S", "DATE: BUILTIN", "E: UNION"}, nil},
+				"C: LIKE S", "DATE: BUILTIN", "E: UNION"},
+			[]string{"LIKELEVEL C is given LIKE, which needs a level number before the name (10.2.2.1)",
+				"UNIONSCALAR E is given UNION, but only a structure with members can be a union (10.2.2.3)"}},
 		// Factored lists: the inner words first, then the outer (11.1.3),
 		// and the bounds after a list given to each name in it.
 		{"(A FIXED, B) BINARY, (C, (D, E) STATIC) CHAR(5), (F, G)(4) FIXED",

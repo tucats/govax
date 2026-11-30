@@ -1,0 +1,18 @@
+/* Structures: members at their offsets, elements of arrays of structures,
+   whole structures copied, given a scalar, and written. */
+STRUCTS: PROC OPTIONS(MAIN);
+    DECLARE 1 S, 2 A FIXED BIN(15), 2 B CHAR(3), 2 C FIXED BIN(31) INITIAL(4);
+    DECLARE 1 T LIKE S;
+    DECLARE 1 V(4), 2 X FIXED BIN(31), 2 Y(2) CHAR(5);
+    DECLARE 1 W(3), 2 P FIXED BIN(15), 2 Q FIXED BIN(7);
+    DECLARE I FIXED BIN(31);
+
+    S.A = 1;
+    S.C = S.A + T.C;
+    V(I).X = V(2).X;
+    V(I).Y(I) = 'HELLO';
+    S = T;
+    V(I) = V(1);
+    W = 0;
+    PUT LIST(S, V.X, V(I));
+END STRUCTS;

@@ -93,6 +93,10 @@ type Attributes struct {
 	// less than was written, and nothing should be built on it.
 	Broken bool
 
+	// Structure is set, before completion, on a major or minor
+	// structure's set: it has members, so no data type (10.2.1).
+	Structure bool
+
 	// Completed is set on a set complete() filled in (complete.go): every
 	// default applied, so a later pass reads its answer from a field.
 	// Digits and Factor are an arithmetic type's precision and scale

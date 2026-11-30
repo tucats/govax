@@ -74,6 +74,14 @@
 // (eachElement, a Control slot counting them), or, from another array of
 // its type and bounds, one Move of its storage.
 //
+// A structure member's place is its major structure's slot at the
+// member's offset (varMem). A member of an array of structures has its
+// structure's stride, which needn't be a whole number of its own elements,
+// so its index counts bytes, a Scale of 1. A whole structure, or an array
+// of them, is copied as one Move; given a scalar or written by PUT LIST it
+// is walked a scalar at a time (lowerstruct.go's eachScalar): a loop per
+// dimension, its index a count of bytes, then each member at its offset.
+//
 // Conditions are trees too: a longword comparison (Cmp), a character one
 // (TextCmp, the shorter string padded with blanks, 12.2.2), and And, Or,
 // and Not of them.

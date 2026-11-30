@@ -90,7 +90,7 @@ func init() {
 // each row citing its section. Two words for one field (FIXED FLOAT, STATIC
 // AUTOMATIC, INPUT OUTPUT) are the merge's (attrs.go) and aren't here.
 // Structures' rules (a data type on a structure name, a member's storage
-// class, INITIAL on a structure) come with the structures (subtask 7).
+// class, INITIAL on a structure) are structures.go's.
 var attrRules = []attrRule{
 	// The data types' companions (8.3, 8.4, 13.1.7, Table 7-3).
 	{section: "8.3", kind: needs, word: "VARYING", others: []string{"CHARACTER"}},
@@ -321,7 +321,7 @@ func (a *analyzer) completeData(who string, c *Attributes, where place) {
 	case NoData:
 		// A structure's name, LIKE's copy, and BUILTIN have no data type of
 		// their own; anything else is 11.1.1's default.
-		if c.Builtin || c.Level > 0 || c.Like != nil || c.Union {
+		if c.Builtin || c.Structure || c.Like != nil || c.Union || (c.Level > 0 && where.isDescriptor()) {
 			return
 		}
 
@@ -720,7 +720,7 @@ func (a *analyzer) agreeExternals() {
 				continue // EXTDIFFER, already
 			}
 
-			if want, got := dataKey(first.Attributes), dataKey(set); want != got {
+			if want, got := symbolKey(first), symbolKey(sym); want != got {
 				a.report("EXTDISAGREE", sym.Pos, name, want, first.Pos.Line.Number, got)
 
 				continue

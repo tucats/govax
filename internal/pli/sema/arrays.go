@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/lex"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // Arrays (PHASE-121's A.6; the 1983 manual's 10.1).
@@ -378,30 +379,22 @@ func (a *analyzer) layoutArray(sym *Symbol, set *Attributes) {
 }
 
 // element types a subscripted reference to an array: as many subscripts
-// as it has dimensions, each an integer value (10.1.2), a constant one
-// within its dimension's bounds. * as a subscript, IBM's cross section, is
-// no part of VAX-11 PL/I.
-func (a *analyzer) element(sym *Symbol, e *ast.Apply, fn *ast.Name) Expr {
-	if sym.broken || sym.Array == nil {
-		for _, arg := range e.Args {
-			a.expr(arg)
-		}
-
-		return &broken{pos: fn.Pos}
-	}
-
+// as it has dimensions (a structure member's inherited ones first), each an
+// integer value (10.1.2), a constant one within its dimension's bounds. *
+// as a subscript, IBM's cross section, is no part of VAX-11 PL/I.
+func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 	arr := sym.Array
 
-	if len(e.Args) != len(arr.Bounds) {
-		a.report("SUBSCRIPTS", fn.Pos, sym.Name, len(arr.Bounds), len(e.Args))
+	if len(subs) != len(arr.Bounds) {
+		a.report("SUBSCRIPTS", pos, sym.QualifiedName(), len(arr.Bounds), len(subs))
 
-		return &broken{pos: fn.Pos}
+		return &broken{pos: pos}
 	}
 
-	elem := &Elem{Sym: sym, Pos: fn.Pos}
+	elem := &Elem{Sym: sym, Pos: pos}
 	ok := true
 
-	for i, arg := range e.Args {
+	for i, arg := range subs {
 		if star, isStar := arg.(*ast.Star); isStar {
 			a.report("LEFTOUT", star.Pos, "an array cross section, with * as a subscript,")
 
@@ -429,7 +422,7 @@ func (a *analyzer) element(sym *Symbol, e *ast.Apply, fn *ast.Name) Expr {
 		if c, isConst := value.(*Const); isConst {
 			b := arr.Bounds[i]
 			if !c.Value.IsInt64() || c.Value.Int64() < b.Lower || c.Value.Int64() > b.Upper {
-				a.report("SUBRANGE", c.Pos, c.Value.String(), i+1, sym.Name, b.Lower, b.Upper)
+				a.report("SUBRANGE", c.Pos, c.Value.String(), i+1, sym.QualifiedName(), b.Lower, b.Upper)
 
 				ok = false
 
@@ -446,19 +439,23 @@ func (a *analyzer) element(sym *Symbol, e *ast.Apply, fn *ast.Name) Expr {
 	}
 
 	if !ok {
-		return &broken{pos: fn.Pos}
+		return &broken{pos: pos}
 	}
 
 	return elem
 }
 
-// aggregate types an expression that may be a whole array: an assignment's
-// value, a PUT LIST item. Anything else is an expression, as expr types it.
+// aggregate types an expression that may be a whole array or structure: an
+// assignment's value, a PUT LIST item. Anything else is an expression, as
+// expr types it.
 func (a *analyzer) aggregate(e ast.Expr) Expr {
-	if name, ok := e.(*ast.Name); ok && !a.constant {
-		if sym := a.find(name.Name); sym != nil && sym.Class == Variable && sym.Array != nil && !sym.broken {
-			return &Ref{Sym: sym, Pos: name.Pos}
-		}
+	if a.constant {
+		return a.expr(e)
+	}
+
+	switch e.(type) {
+	case *ast.Name, *ast.Apply, *ast.Qualified:
+		return a.ref(e)
 	}
 
 	return a.expr(e)
@@ -471,8 +468,9 @@ func isWhole(e Expr) bool {
 	return ok && r.Sym.Array != nil
 }
 
-// sameArray reports whether two whole arrays can be assigned one to the
-// other (10.1.4): "identical data type attributes and dimensions".
+// sameArray reports whether two whole arrays of scalars can be assigned
+// one to the other (10.1.4): "identical data type attributes and
+// dimensions".
 func sameArray(x, y *Symbol) bool {
 	return x.Type == y.Type && sameBounds(x.Array, y.Array)
 }

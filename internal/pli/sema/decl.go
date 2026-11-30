@@ -41,13 +41,6 @@ func (a *analyzer) declarations(stmts []ast.Stmt) {
 	}
 }
 
-// declareStmt reads a DECLARE statement's items into the block being read.
-func (a *analyzer) declareStmt(s *ast.Declare) {
-	for _, item := range s.Items {
-		a.declItem(item)
-	}
-}
-
 // declared is one name's declaration once its factored lists are
 // expanded (11.1.3): its level, its bounds, and its words, each in the
 // order they apply, the name's own first and each list's around it after.
@@ -64,7 +57,7 @@ type declared struct {
 // CHARACTER(10) CHARACTER(4), which is CHARACTER twice. The parser keeps
 // the lists as written, so its dump shows them; sema reads one name at a
 // time. A level inside a factored list and another outside it are
-// structures' (subtask 7), so the inner one simply wins here.
+// structures' (declareStmt), and the inner one wins.
 func expand(item *ast.DeclItem, outer declared) []declared {
 	here := declared{level: item.Level, attrs: slices.Concat(item.Attrs, outer.attrs)}
 	if here.level == 0 {
@@ -96,27 +89,14 @@ func expand(item *ast.DeclItem, outer declared) []declared {
 	return out
 }
 
-// declItem reads one declaration, a name or a factored list of them, into
-// an attribute set per name.
-func (a *analyzer) declItem(item *ast.DeclItem) {
-	for _, d := range expand(item, declared{}) {
-		a.declName(d)
-	}
-}
-
 // declName declares one name with its attribute set as written. Its class
 // is its data type's: ENTRY or FILE without VARIABLE is a constant
 // (13.2.1.1, 16.1.1), BUILTIN the built-in, anything else a variable. The
 // set is completed later (settle), once the block's parameters are known.
-func (a *analyzer) declName(d declared) {
+// It returns the symbol, nil if the name was declared already.
+func (a *analyzer) declName(d declared) *Symbol {
 	name := d.name
 	set := a.mergeAttributes(name.Name, name.Pos, d.level, d.dims, d.attrs)
-
-	if d.level != 0 {
-		a.notImpl(name.Pos, "a structure")
-
-		return
-	}
 
 	sym := &Symbol{Name: name.Name, Class: declaredClass(set), Pos: name.Pos, Attributes: set, Declared: set}
 	sym.External = isExternal(set)
@@ -124,7 +104,7 @@ func (a *analyzer) declName(d declared) {
 	if old := a.block.names[name.Name]; old != nil {
 		a.clash(old, sym)
 
-		return
+		return nil
 	}
 
 	a.declare(sym)
@@ -136,6 +116,8 @@ func (a *analyzer) declName(d declared) {
 	if sym.Class == Builtin {
 		a.builtinDeclared(sym, set)
 	}
+
+	return sym
 }
 
 // settleBlock completes the attribute set of every name a DECLARE gave the
@@ -143,7 +125,11 @@ func (a *analyzer) declName(d declared) {
 // variable what the subset compiles of it.
 func (a *analyzer) settleBlock(block *Block) {
 	for _, sym := range block.Symbols {
-		if sym.Declared != nil && sym.Class != Builtin {
+		switch {
+		case sym.Declared == nil || sym.Class == Builtin:
+		case sym.Member != nil:
+			a.settleStructure(sym)
+		default:
 			a.settle(sym)
 		}
 	}
@@ -153,6 +139,22 @@ func (a *analyzer) settleBlock(block *Block) {
 // the compilation's table, and, for a variable, gives it the subset's type
 // and reads its INITIAL later. A parameter's code is Phase 125's.
 func (a *analyzer) settle(sym *Symbol) {
+	// LIKE and UNION are a structure's (10.2.2.1, 10.2.2.3), and need a
+	// level number.
+	if d := sym.Declared; (d.Like != nil || d.Union) && !sym.Parameter {
+		word, ident := d.word(fieldLike), "LIKELEVEL"
+		if d.Like == nil {
+			word, ident = d.word(fieldUnion), "UNIONSCALAR"
+		}
+
+		a.report(ident, word.Pos, sym.Name)
+
+		sym.broken = true
+		sym.Type = invalid
+
+		return
+	}
+
 	where, who := inBlock, sym.Name
 
 	switch {
@@ -384,9 +386,10 @@ func (a *analyzer) initial(sym *Symbol, attr *ast.Attr) {
 }
 
 // layout places the block's variables in its frame, below FP: longwords
-// first, then words, then bytes and character strings, each kind in the
-// order declared (an array by its elements' kind), so that every binary
-// variable is on its own boundary with no padding between them (A.2). The
+// and structures first, then words, then bytes and character strings, each
+// kind in the order declared (an array by its elements' kind), so that
+// every binary variable and every structure is on its own boundary (A.2,
+// A.8), with no padding but after a structure. The
 // frame's size is a whole number of longwords, so SP stays longword
 // aligned.
 func (a *analyzer) layout(block *Block) {
@@ -404,9 +407,12 @@ func (a *analyzer) layout(block *Block) {
 
 	size := 0
 
-	// An array is aligned as its elements are, and takes them all.
+	// An array is aligned as its elements are, and takes them all; a
+	// structure, whose size needn't be a multiple of its alignment, may
+	// leave a gap below it.
 	for _, sym := range vars {
-		size += sym.Size()
+		align := sym.Type.Align()
+		size = (size + sym.Size() + align - 1) / align * align
 		sym.Offset = -size
 	}
 

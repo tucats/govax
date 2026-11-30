@@ -1,0 +1,52 @@
+/* Structures (10.2): levels, layout, LIKE, UNION, qualified references. */
+STRUCTS: PROCEDURE OPTIONS(MAIN);
+    /* The manual's examples: levels need not be consecutive, factored. */
+    DECLARE 1 PAYROLL,
+              2 NAME,
+                3 (LAST, FIRST) CHARACTER(20),
+              2 SALARY FIXED BINARY(31);
+    DECLARE 1 STATE(5),
+              2 NAME CHARACTER(10),
+              2 POPULATION FIXED BINARY(31),
+              2 CAPITAL,
+                3 NAME CHARACTER(12),
+                3 POPULATION FIXED BINARY(31),
+              2 TEMPS(12) FIXED BINARY(15);
+    DECLARE 1 LEVELS, 5 A, 9 B CHARACTER(3), 9 B2 FIXED BINARY(15), 5 C FIXED BINARY(7);
+    /* Packed members: no padding, unaligned bits at the next bit. */
+    DECLARE 1 PACKED, 2 X CHARACTER(1), 2 Y FIXED BINARY(31), 2 F1 BIT(3), 2 F2 BIT(6),
+              2 Z FIXED BINARY(15);
+    /* UNION: every immediate member at the union's start. */
+    DECLARE 1 PHONE, 2 DATA UNION, 3 WHOLE CHARACTER(8),
+              3 PARTS, 4 AREA CHARACTER(3), 4 REST CHARACTER(5), 2 NEXT FIXED BINARY(15);
+    /* LIKE: the members copied, not the storage class or dimension. */
+    DECLARE 1 COPY(2) LIKE PAYROLL, 1 INNER LIKE PHONE.DATA;
+    DECLARE 1 LATER LIKE DECLAREDAFTER, 1 DECLAREDAFTER, 2 Q FIXED BINARY(31);
+    /* A level-1 name with no members is a plain variable. */
+    DECLARE 1 ALONE FIXED BINARY(15);
+    DECLARE 1 INIT, 2 FIRST FIXED BINARY(15) INITIAL(7), 2 SECOND CHARACTER(2) INITIAL('AB');
+    DECLARE I FIXED BINARY(31);
+
+    PAYROLL.NAME.LAST = 'ROOSEVELT';
+    LAST = 'X';
+    PAYROLL.SALARY = 100;
+    SALARY = SALARY + 1;
+    STATE(2).CAPITAL.POPULATION = 5;
+    STATE.CAPITAL(2).POPULATION = 6;
+    STATE.CAPITAL.POPULATION(I) = 7;
+    STATE(I).TEMPS(3) = 1;
+    STATE.TEMPS(I, 3) = 2;
+    CAPITAL.NAME(1) = 'PARIS';
+    STATE(1).NAME = 'OHIO';
+    PAYROLL = COPY(1);
+    COPY(2) = PAYROLL;
+    COPY = COPY;
+    PAYROLL = 'A';
+    STATE(I) = STATE(1);
+    INNER = PHONE.DATA;
+    LEVELS = 0;
+    PUT LIST(PAYROLL, STATE, STATE.TEMPS, COPY(I).NAME);
+    AREA = 'ABC';
+    LATER.Q = DECLAREDAFTER.Q;
+    I = ALONE;
+END STRUCTS;

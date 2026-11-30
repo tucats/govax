@@ -1,0 +1,66 @@
+/* Structures: members by qualified and partly qualified names, arrays of
+   structures and their members' elements, LIKE, a union, INITIAL members,
+   whole structures assigned and written, and an unconnected array written
+   a member at a time. */
+STRUCTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 PAYROLL,
+              2 NAME,
+                3 (LAST, FIRST) CHARACTER(8),
+              2 SALARY FIXED BINARY(31);
+    DECLARE 1 STAFF(3) LIKE PAYROLL;
+    DECLARE 1 STATE(2),
+              2 CODE CHARACTER(2),
+              2 TEMPS(3) FIXED BINARY(15);
+    DECLARE 1 COUNTS,
+              2 HITS FIXED BINARY(15) INITIAL(7),
+              2 MISSES FIXED BINARY(15) INITIAL(2);
+    DECLARE 1 BOX, 2 SIDES(4) FIXED BINARY(15), 2 TAG CHARACTER(2);
+    DECLARE 1 PHONE,
+              2 DATA UNION,
+                3 WHOLE CHARACTER(8),
+                3 PARTS,
+                  4 AREA CHARACTER(3),
+                  4 REST CHARACTER(5);
+    DECLARE (I, J) FIXED BINARY(31);
+
+    PAYROLL.NAME.LAST = 'LOVELACE';
+    PAYROLL.FIRST = 'ADA';
+    PAYROLL.SALARY = 1200;
+    PUT LIST(PAYROLL);
+
+    STAFF(2) = PAYROLL;
+    STAFF(1) = STAFF(2);
+    STAFF(3).NAME.LAST = 'HOPPER';
+    STAFF.FIRST(3) = 'GRACE';
+    STAFF(3).SALARY = STAFF(1).SALARY + 300;
+    DO I = 1 TO 3;
+        PUT SKIP LIST(STAFF(I).LAST, STAFF.SALARY(I));
+    END;
+    I = 3;
+    PUT SKIP LIST(STAFF(I));
+
+    STATE(1).CODE = 'OH';
+    STATE(2).CODE = 'NY';
+    DO I = 1 TO 2;
+        DO J = 1 TO 3;
+            STATE(I).TEMPS(J) = I * 10 + J;
+        END;
+    END;
+    PUT SKIP LIST(STATE.TEMPS);
+    PUT SKIP LIST(STATE);
+
+    PUT SKIP LIST(COUNTS);
+    COUNTS = 5;
+    MISSES = MISSES + HITS;
+    PUT LIST(COUNTS);
+
+    BOX.SIDES = 3;
+    SIDES(2) = 9;
+    TAG = 'SQ';
+    PUT SKIP LIST(BOX);
+
+    WHOLE = '614-5550';
+    PUT SKIP LIST(AREA, REST, PARTS);
+    PARTS.AREA = '212';
+    PUT SKIP LIST(PHONE.DATA.WHOLE);
+END STRUCTS;

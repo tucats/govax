@@ -161,6 +161,32 @@ var messages = map[string]kind{
 	"ARRAYSCALAR": {Error, "%s is an array, and stands here only with subscripts"},
 	"ARRAYASSIGN": {Error, "the array %s can be assigned only to an array with the same type and bounds (10.1.4)"},
 
+	// Structures (sema's structures.go and refs.go, PHASE-121's A.7, the
+	// 1983 manual's 10.2): level numbers, the attributes a structure and a
+	// member may have, LIKE and UNION, qualified references, and assigning
+	// whole structures. DUPMEMBER and LIKEMEMBERS are govax's rules where
+	// the manual is silent (A.7).
+	"NOLEVELONE":    {Error, "%s has the level number %d, but no level-1 structure is being declared before it in this DECLARE statement (10.2.1)"},
+	"LEVELBIG":      {Error, "the level number %d of %s is larger than 32767 (10.2.1)"},
+	"DEEPSTRUCT":    {Error, "%s is at logical level %d of its structure, and the deepest is %d (10.2.1)"},
+	"DUPMEMBER":     {Error, "%s is already a member of %s, at line %d"},
+	"STRUCTATTR":    {Error, "%s is a structure, and can't be given %s (10.2.1)"},
+	"MEMBERATTR":    {Error, "%s is a member of a structure, and can't be given %s (10.2.1)"},
+	"UNIONSCALAR":   {Error, "%s is given UNION, but only a structure with members can be a union (10.2.2.3)"},
+	"LIKELEVEL":     {Error, "%s is given LIKE, which needs a level number before the name (10.2.2.1)"},
+	"LIKEREF":       {Error, "the LIKE attribute of %s must name a structure, without subscripts (10.2.2.1)"},
+	"LIKEUNDECL":    {Error, "%s, which %s is LIKE, is never declared (10.2.2.1)"},
+	"LIKENOTSTRUCT": {Error, "%s, which %s is LIKE, is %s, not a structure (10.2.2.1)"},
+	"LIKEMEMBERS":   {Error, "%s is LIKE %s, and can't also have members of its own"},
+	"LIKECYCLE":     {Error, "%s is LIKE %s, which is or contains %s itself"},
+	"LIKEREFER":     {Error, "%s can't be LIKE %s, which uses REFER (10.2.2.2)"},
+	"AMBIGUOUS":     {Error, "the reference %s could mean %s or %s: qualify it further (10.2.3)"},
+	"NOMEMBER":      {Error, "no structure member %s is declared"},
+	"SUBLISTS":      {Error, "%s is followed by two lists of subscripts"},
+	"STRUCTSCALAR":  {Error, "%s is a structure, and stands only as an assignment's target or value or a PUT LIST item"},
+	"STRUCTASSIGN":  {Error, "the structure %s can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)"},
+	"UNCONNECTED":   {Error, "%s is an unconnected array, a member of an array of structures, and can't be assigned as a whole (10.2.4.2)"},
+
 	// The constants' messages. NOBINCONST is a form another PL/I has:
 	// "There is no representation in VAX-11 PL/I for a fixed-point binary
 	// constant" (8.2.1). CONSTRANGE and CONSTOVERFLOW are FIXEDOVERFLOW

@@ -32,7 +32,7 @@ import (
 
 // newBlock makes a block inside parent (nil for the file block).
 func (a *analyzer) newBlock(kind BlockKind, name string, pos source.Pos, parent *Block) *Block {
-	b := &Block{Kind: kind, Name: name, Pos: pos, Parent: parent, names: map[string]*Symbol{}}
+	b := &Block{Kind: kind, Name: name, Pos: pos, Parent: parent, names: map[string]*Symbol{}, members: map[string][]*Symbol{}}
 	if parent != nil {
 		parent.Blocks = append(parent.Blocks, b)
 	}
@@ -354,9 +354,11 @@ func (a *analyzer) blockName(s *ast.BlockStmt) {
 }
 
 // find returns the symbol a name means where it is used, or nil if no
-// block around the use declares it.
-func (a *analyzer) find(name string) *Symbol {
-	return a.block.Find(name)
+// block around the use declares it: a block's own name, or a structure
+// member the name alone identifies (10.2.3). A name that could be either
+// of two members is reported, and is a broken variable.
+func (a *analyzer) find(name *ast.Name) *Symbol {
+	return a.resolve([]string{name.Name}, name.Pos)
 }
 
 // lookup returns the symbol a name in an expression refers to. A name no
@@ -364,7 +366,7 @@ func (a *analyzer) find(name string) *Symbol {
 // BINARY(31) AUTOMATIC, with a warning (11.1.1). nil means the name was
 // reported.
 func (a *analyzer) lookup(name *ast.Name) *Symbol {
-	if sym := a.find(name.Name); sym != nil {
+	if sym := a.find(name); sym != nil {
 		return sym
 	}
 
@@ -393,7 +395,7 @@ func (a *analyzer) fileOption(options []*ast.Option) (*Symbol, bool) {
 			return nil, false
 		}
 
-		sym := a.find(name.Name)
+		sym := a.find(name)
 
 		switch {
 		case sym == nil && (name.Name == "SYSIN" || name.Name == "SYSPRINT"):
@@ -446,7 +448,7 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 		return &broken{pos: e.Position()}
 	}
 
-	sym := a.find(fn.Name)
+	sym := a.find(fn)
 
 	if sym == nil {
 		switch builtins[fn.Name] {
@@ -464,8 +466,10 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 	}
 
 	switch {
-	case sym.Class == Variable && sym.Attributes != nil && sym.Attributes.Dims != nil:
-		return a.element(sym, e, fn)
+	case sym.Class == Variable && (sym.Member != nil || (sym.Attributes != nil && sym.Attributes.Dims != nil)):
+		parts, _ := flatten(e)
+
+		return a.variableRef(sym, parts)
 	case sym.broken:
 	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
 		a.report("BUILTINCALL", fn.Pos, fn.Name)
@@ -474,7 +478,7 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 	case sym.Class == Entry || isData(sym, EntryData):
 		a.notImpl(e.Position(), "a function reference, "+fn.Name+"(...)")
 	case sym.Class == Variable:
-		a.report("NOTARRAY", fn.Pos, fn.Name)
+		a.report("NOTARRAY", fn.Pos, sym.QualifiedName())
 	default:
 		a.notImpl(e.Position(), "a reference with arguments, "+fn.Name+"(...)")
 	}
@@ -497,7 +501,7 @@ func (a *analyzer) call(s *ast.Call) bool {
 		return true
 	}
 
-	sym := a.find(name.Name)
+	sym := a.find(name)
 
 	if sym == nil {
 		switch builtins[name.Name] {
@@ -547,7 +551,11 @@ type pendingBased struct {
 // pointer at all.
 func (a *analyzer) checkLocator(p pendingBased) {
 	name, ok := p.locator.(*ast.Name)
-	if !ok || p.block.Find(name.Name) != nil {
+	if !ok {
+		return
+	}
+
+	if sym, ambiguous := p.block.Resolve([]string{name.Name}); sym != nil || ambiguous != nil {
 		return
 	}
 

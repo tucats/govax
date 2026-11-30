@@ -1,0 +1,79 @@
+-      FILE BLOCK
+2:1      STRUCTS  entry  external
+2:1    PROCEDURE STRUCTS OPTIONS(MAIN) frame 472
+4:15     PAYROLL  structure of 44 bytes  at -44
+5:17       2 NAME  structure of 40 bytes  +0
+6:20         3 LAST  CHARACTER(20)  +0
+6:26         3 FIRST  CHARACTER(20)  +20
+7:17       2 SALARY  FIXED BINARY(31)  +40
+8:15     STATE  (1:5) structure of 54 bytes  strides 54  origin -54  at -316
+9:17       2 NAME  (1:5) CHARACTER(10)  strides 54  origin -54  +0
+10:17      2 POPULATION  (1:5) FIXED BINARY(31)  strides 54  origin -54  +10
+11:17      2 CAPITAL  (1:5) structure of 16 bytes  strides 54  origin -54  +14
+12:19        3 NAME  (1:5) CHARACTER(12)  strides 54  origin -54  +14
+13:19        3 POPULATION  (1:5) FIXED BINARY(31)  strides 54  origin -54  +26
+14:17      2 TEMPS  (1:5, 1:12) FIXED BINARY(15)  strides 54,2  origin -56  +30
+15:15    LEVELS  structure of 6 bytes  at -324
+15:25      5 A  structure of 5 bytes  +0
+15:30        9 B  CHARACTER(3)  +0
+15:48        9 B2  FIXED BINARY(15)  +3
+15:71      5 C  FIXED BINARY(7)  +5
+17:15    PACKED  structure of 9 bytes  at -336
+17:25      2 X  CHARACTER(1)  +0
+17:43      2 Y  FIXED BINARY(31)  +1
+17:65      2 F1  (broken)  +5  [2 BIT(3)]
+17:78      2 F2  (broken)  +5.3  [2 BIT(6)]
+18:17      2 Z  FIXED BINARY(15)  +7
+20:15    PHONE  structure of 10 bytes  at -348
+20:24      2 DATA  structure of 8 bytes  union  +0
+20:38        3 WHOLE  CHARACTER(8)  +0
+21:17        3 PARTS  structure of 8 bytes  +0
+21:26          4 AREA  CHARACTER(3)  +0
+21:47          4 REST  CHARACTER(5)  +3
+21:68      2 NEXT  FIXED BINARY(15)  +8
+23:15    COPY  (1:2) structure of 44 bytes  strides 44  origin -44  at -436
+5:17       2 NAME  (1:2) structure of 40 bytes  strides 44  origin -44  +0
+6:20         3 LAST  (1:2) CHARACTER(20)  strides 44  origin -44  +0
+6:26         3 FIRST  (1:2) CHARACTER(20)  strides 44  origin -44  +20
+7:17       2 SALARY  (1:2) FIXED BINARY(31)  strides 44  origin -44  +40
+23:39    INNER  structure of 16 bytes  at -452
+20:38      2 WHOLE  CHARACTER(8)  +0
+21:17      2 PARTS  structure of 8 bytes  +8
+21:26        3 AREA  CHARACTER(3)  +8
+21:47        3 REST  CHARACTER(5)  +11
+24:15    LATER  structure of 4 bytes  at -456
+24:60      2 Q  FIXED BINARY(31)  +0
+24:43    DECLAREDAFTER  structure of 4 bytes  at -460
+24:60      2 Q  FIXED BINARY(31)  +0
+26:15    ALONE  FIXED BINARY(15)  at -470
+27:15    INIT  structure of 4 bytes  at -464
+27:23      2 FIRST  FIXED BINARY(15)  +0  INITIAL(7:BIN(5))
+27:60      2 SECOND  CHARACTER(2)  +2  INITIAL('AB':CHAR(2))
+28:13    I  FIXED BINARY(31)  at -468
+30:5     PAYROLL.NAME.LAST = 'ROOSEVELT           ':CHAR(20)
+32:5     PAYROLL.SALARY = 100:BIN(11)
+34:5     STATE.CAPITAL.POPULATION(2:BIN(5)) = 5:BIN(5)
+35:5     STATE.CAPITAL.POPULATION(2:BIN(5)) = 6:BIN(5)
+36:5     STATE.CAPITAL.POPULATION(I) = 7:BIN(5)
+37:5     STATE.TEMPS(I, 3:BIN(5)) = 1:BIN(5)
+38:5     STATE.TEMPS(I, 3:BIN(5)) = 2:BIN(5)
+39:5     STATE.CAPITAL.NAME(1:BIN(5)) = 'PARIS       ':CHAR(12)
+40:5     STATE.NAME(1:BIN(5)) = 'OHIO      ':CHAR(10)
+41:5     PAYROLL = COPY(1:BIN(5))
+42:5     COPY(2:BIN(5)) = PAYROLL
+43:5     COPY = COPY
+45:5     STATE(I) = STATE(1:BIN(5))
+48:5     PUT LIST(PAYROLL, STATE, STATE.TEMPS, COPY.NAME(I))
+50:5     LATER.Q = DECLAREDAFTER.Q
+51:5     I = ALONE
+52:1   END STRUCTS
+--- messages
+17:68 NOTIMPL the BIT attribute is not implemented yet
+17:81 NOTIMPL the BIT attribute is not implemented yet
+31:5 AMBIGUOUS the reference LAST could mean PAYROLL.NAME.LAST or COPY.NAME.LAST: qualify it further (10.2.3)
+33:14 AMBIGUOUS the reference SALARY could mean PAYROLL.SALARY or COPY.SALARY: qualify it further (10.2.3)
+33:5 AMBIGUOUS the reference SALARY could mean PAYROLL.SALARY or COPY.SALARY: qualify it further (10.2.3)
+44:5 NOTIMPL converting CHARACTER(1) to FIXED BINARY(31) is not implemented yet
+46:13 STRUCTASSIGN the structure PHONE.DATA can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
+47:5 NOTIMPL converting FIXED DECIMAL(1) to CHARACTER(3) is not implemented yet
+49:5 AMBIGUOUS the reference AREA could mean PHONE.DATA.PARTS.AREA or INNER.PARTS.AREA: qualify it further (10.2.3)

@@ -35,7 +35,7 @@ var pliPrograms = filepath.Join("..", "..", "testdata", "pli")
 
 // pliPagingPrograms are the programs also run with paging on (Decision 20:
 // both paging modes for a subset).
-var pliPagingPrograms = []string{"arith", "arrays", "chars", "euclid", "layout", "loops", "overflow", "squares"}
+var pliPagingPrograms = []string{"arith", "arrays", "chars", "euclid", "layout", "loops", "overflow", "squares", "structs"}
 
 // TestPLIPrograms runs the PL/I corpus in shards of corpusShardSize
 // programs, each shard a subtest in a process of its own, so the shards run

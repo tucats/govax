@@ -72,6 +72,7 @@ func (d *dumper) block(b *Block, depth int) {
 
 	for _, sym := range b.Symbols {
 		d.line(sym.Pos, depth+1, symbol(sym))
+		d.members(sym, depth+2)
 	}
 
 	d.body(b.Body, depth+1)
@@ -81,6 +82,67 @@ func (d *dumper) block(b *Block, depth int) {
 	}
 
 	d.line(b.EndPos, depth, strings.TrimSpace("END "+b.Name))
+}
+
+// members writes a structure's members, each at a depth of its own: its
+// name, its type (or its completed set), its place from the major
+// structure's start in bytes, or bytes and bits as +1.3, and an array's
+// bounds, strides, and origin.
+func (d *dumper) members(sym *Symbol, depth int) {
+	if sym.Member == nil {
+		return
+	}
+
+	for _, m := range sym.Member.Members {
+		d.line(m.Pos, depth, member(m))
+		d.members(m, depth+1)
+	}
+}
+
+// member is a structure member's line.
+func member(m *Symbol) string {
+	text := fmt.Sprintf("%d %s", m.Member.Level, m.Name)
+
+	switch {
+	case m.broken:
+		text += "  (broken)"
+	case m.Array != nil:
+		text += fmt.Sprintf("  %s %s  strides %s  origin %d", m.Array, m.Type, joinInts(m.Array.Strides), m.Array.Origin)
+	default:
+		text += "  " + m.Type.String()
+	}
+
+	if m.Member.Union {
+		text += "  union"
+	}
+
+	if !m.broken || m.Member.Bits > 0 {
+		text += "  +" + bitPlace(m.Member.Offset)
+	}
+
+	if m.Defaulted {
+		text += "  defaulted"
+	}
+
+	if m.Initial != nil {
+		text += "  INITIAL(" + Expression(m.Initial) + ")"
+	}
+
+	if m.broken && m.Attributes != nil {
+		text += "  [" + m.Attributes.String() + "]"
+	}
+
+	return text
+}
+
+// bitPlace is a place in bits as the dump writes it: whole bytes as a
+// number, else bytes and bits, 1.3.
+func bitPlace(bits int64) string {
+	if bits%8 == 0 {
+		return fmt.Sprint(bits / 8)
+	}
+
+	return fmt.Sprintf("%d.%d", bits/8, bits%8)
 }
 
 // symbol is a symbol's line.
@@ -245,9 +307,9 @@ func Expression(e Expr) string {
 
 		return e.Value.String() + ":" + e.T.Short()
 	case *Ref:
-		return e.Sym.Name
+		return e.Sym.QualifiedName()
 	case *Elem:
-		return e.Sym.Name + subscriptsText(e)
+		return e.Sym.QualifiedName() + subscriptsText(e)
 	case *Unary:
 		return "(" + e.Op.String() + Expression(e.Operand) + "):" + e.T.Short()
 	case *Arith:

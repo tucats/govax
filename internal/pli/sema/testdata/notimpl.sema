@@ -3,20 +3,22 @@
 41:1     SECOND  entry  external
 43:9     OUTER  (broken)  [FIXED BINARY(31,0) STATIC INTERNAL]
 30:14    SYSPRINT  file  external  contextual
-2:1    PROCEDURE LATER OPTIONS(MAIN) frame 64
+2:1    PROCEDURE LATER OPTIONS(MAIN) frame 68
 3:13     F  (broken)  [FLOAT BINARY(24) AUTOMATIC INTERNAL]
 3:22     D  (broken)  [FIXED DECIMAL(5,0) AUTOMATIC INTERNAL]
 3:42     V  (broken)  [CHARACTER(10) VARYING AUTOMATIC INTERNAL]
 3:62     ARR  (1:10) FIXED BINARY(31)  strides 4  origin -4  at -40
+4:15     S  structure of 4 bytes  at -44
+4:20       2 M  FIXED BINARY(31)  +0
 5:13     P  (broken)  [FIXED BINARY(15,2) AUTOMATIC INTERNAL]
 5:35     STAR  (broken)  [CHARACTER(*) (broken)]
 5:49     LEN  (broken)  [CHARACTER(N) AUTOMATIC INTERNAL]
-6:13     G  FIXED BINARY(31)  at -44
-6:36     H  FIXED BINARY(31)  at -48
-6:56     K  CHARACTER(4)  at -56
-7:13     J  FIXED BINARY(31)  at -52
-7:30     C  CHARACTER(5)  at -61
-7:41     B  CHARACTER(1)  at -62
+6:13     G  FIXED BINARY(31)  at -48
+6:36     H  FIXED BINARY(31)  at -52
+6:56     K  CHARACTER(4)  at -60
+7:13     J  FIXED BINARY(31)  at -56
+7:30     C  CHARACTER(5)  at -65
+7:41     B  CHARACTER(1)  at -66
 9:1      L  label
 2:13     X  parameter  implicit
 15:9     MOD  built-in  contextual
@@ -32,8 +34,6 @@
 42:1   END SECOND
 --- messages
 31:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
-4:15 NOTIMPL a structure is not implemented yet
-4:20 NOTIMPL a structure is not implemented yet
 2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 43:9 NOTIMPL a STATIC variable declared outside every procedure is not implemented yet
 3:15 NOTIMPL the FLOAT attribute is not implemented yet

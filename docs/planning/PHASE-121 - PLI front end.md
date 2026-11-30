@@ -5,8 +5,8 @@ this doc, before the progress log), done 2026-11-30: the author accepted
 every recommendation of A.10 ("The review", after it). Subtask 2, the
 parser, done 2026-11-30. Subtask 3, attribute sets, done 2026-11-30.
 Subtask 4, blocks and scope, done 2026-11-30. Subtask 5, completion and
-conflicts, done 2026-11-30. Subtask 6, arrays, done 2026-11-30. Subtask 7
-is next. Needs Phase 120. Part of the PL/I
+conflicts, done 2026-11-30. Subtask 6, arrays, done 2026-11-30. Subtask 7,
+structures, done 2026-11-30. Subtask 8 is next. Needs Phase 120. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 5–7, 9, 19).
 
 ## Goal
@@ -120,7 +120,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
 6. **Arrays** (done 2026-11-30; A.6): bounds of every kind, `*` bounds for parameters,
    strides and virtual origins, element addresses compiled; run-time
    extents marked for Phase 125.
-7. **Structures** (A.7): levels, LIKE, UNION, packed member layout,
+7. **Structures** (done 2026-11-30; A.7): levels, LIKE, UNION, packed member layout,
    qualified member names (from subtask 4), structures' attribute rules
    (from subtask 5), members and whole aggregates compiled.
 8. **INITIAL and `%REPLACE`**: values folded, AUTOMATIC INITIAL of arrays
@@ -1077,3 +1077,91 @@ questions:
   (every rule), `ir` and `codegen`'s `arrays.pli`; `testdata/pli/arrays.pli`
   runs in both loaders (`pliPagingPrograms`), its output worked from
   Phase 120's LIST layout rules.
+- **2026-11-30:** Subtask 7, structures (`sema/structures.go`,
+  `sema/refs.go`, `ir/lowerstruct.go`). A DECLARE statement is read a name
+  at a time once its factored lists are expanded (`declareStmt`, `declOne`),
+  the level numbers making a tree: level 1 a major structure, each later
+  name with a higher level a member of the nearest one before it with a
+  lower level (`NOLEVELONE` with none open, `LEVELBIG` past 32767); a name
+  without a level, or with level 1, ends the structure. Every name of a
+  structure is a `Symbol` with a `Member` (its major structure, parent,
+  members, level and logical depth, how many of its dimensions are its own,
+  and once laid out its offset and size in bits, `Unaligned`, `Union`); the
+  major structure is a name of its block, members are kept apart in
+  `Block.members`, a list per name. Two members of one structure with the
+  same name are `DUPMEMBER` (*govax*: they could never be told apart).
+  LIKE is expanded once every block's declarations are read
+  (`expandLikes`), so it may name a structure declared later; a structure
+  with LIKE of its own is expanded first; the copies are new symbols with
+  copies of the original sets, their levels relative to the LIKE name's.
+  Its errors: `LIKEREF` (subscripts), `LIKEUNDECL`, `LIKENOTSTRUCT`,
+  `LIKECYCLE` (through other LIKEs or to a structure around the name),
+  `LIKEMEMBERS` (*govax*, IBM's rule: no members of its own), `LIKEREFER`
+  (10.2.2.2); LIKE or UNION on a name without a level is `LIKELEVEL` or
+  `UNIONSCALAR`. LIKE copies the members, not the named structure's own
+  UNION (*unconfirmed*: 10.2.2.1 says only "member declarations").
+  Completing (`settleStructure`, `settleNode`): 10.2.1's attribute rules
+  first, a table each (`structureWords`, `majorOnly`, `memberBarred`):
+  a structure has no data type or INITIAL, a minor structure no storage
+  class or scope (`STRUCTATTR`), a member none of 10.2.1's list plus
+  INTERNAL (*govax*) (`MEMBERATTR`), UNION only on a structure
+  (`UNIONSCALAR`), at most 15 logical levels (`DEEPSTRUCT`). Then each set
+  is completed, a member's with its major structure's storage class and
+  scope (so a STATIC structure's members must have constant extents), then
+  taken out again; `Attributes.Structure` keeps Table 8-1's data type off a
+  structure's name (a level-2 base member with no data type is DEFAULTED,
+  as any name is); a member's ENTRY or FILE is VARIABLE (IBM's rule). A
+  level-1 name with no members is a plain variable (IBM's reading;
+  *unconfirmed*). Of a major structure's words only AUTOMATIC, LIKE, and
+  UNION compile; the rest are NOTIMPL (STATIC is subtask 9's).
+  Layout (`layoutStructure`): sizes in bits for every type (`storageBits`,
+  A.8's table; `pictureLength` counts a picture's characters; an AREA
+  without a constant size, a run-time extent, or a set reported wrong
+  leaves the structure without a layout, quietly), members packed (A.8):
+  each at the next byte, an unaligned BIT member at the next bit, a union's
+  each at its start and its size its largest member's; a structure that
+  isn't all unaligned bits takes whole bytes. Offsets count from the major
+  structure's (element's) start. Each name with dimensions, its own or
+  inherited, gets an `Array` whose inherited dimensions come first with
+  their structures' element strides (10.2.4; `TOOMANYDIMS` past 8 in all),
+  its origin counted from the name's first element; a name whose places
+  aren't whole bytes is an unaligned bit string (its BIT attribute already
+  NOTIMPL) and stays broken. A structure's `Type` is the new `Structure`
+  kind, its length the element's bytes, aligned to a longword in the frame
+  (A.8), whose layout now rounds each place to its alignment. INITIAL on a
+  scalar member is read as any variable's and assigned at entry; on a
+  member that is an array it is NOTIMPL until subtask 8.
+  References (`refs.go`): `flatten` lays out a reference of names, periods,
+  and subscripts; `Block.Resolve` finds the nearest block declaring a name
+  it may mean (its names in order, intermediate ones left out), a complete
+  qualification winning over partial ones, a block's own name over its
+  members for a single name; two left is `AMBIGUOUS`, none `NOMEMBER` (or,
+  for one name, the implicit declaration as before). `find` and `lookup`
+  go through it, so an unqualified member name works everywhere a variable
+  does. Subscripts are taken in order wherever written (10.2.4), as many as
+  the member's dimensions, inherited first (`SUBSCRIPTS`; `SUBLISTS` for
+  `A(1)(2)`). A whole structure, like a whole array, stands only as an
+  assignment's target or value and as a PUT LIST item (`STRUCTSCALAR`
+  elsewhere, as a DO's control variable too). A structure, or an element of
+  an array of them, is assigned one identical to it (10.2.3: `shapeKey`,
+  each member's own dimensions and type, a union marked, names not
+  compared; `STRUCTASSIGN`), or a scalar, converted to every base member's
+  type (A.9); a whole member of an array of structures is an unconnected
+  array (10.2.4.2) and can't be assigned (`UNCONNECTED`), only written.
+  EXTERNAL structures agree by their members too (`symbolKey`). Repeated
+  messages at one place are reported once (`analyzer.reported`), so a
+  member copied by LIKE doesn't repeat its original's.
+  Lowering: a member's place is its major structure's slot at its offset
+  (`varMem`); `elemMem` counts its index in bytes (Scale 1) when a stride
+  isn't a whole number of elements, as a member of an array of structures'
+  isn't. A structure from an identical one is one `Move`; given a scalar or
+  written by PUT LIST it is walked (`eachScalar`, `walk`): a loop per
+  dimension, its index a count of bytes, then each member at its offset
+  with its own dimensions; PUT LIST writes an array of structures a
+  structure at a time, member by member (*govax*'s reading of 17.1.2.1).
+  A plain array (and a member array in one block of storage) keeps
+  subtask 6's loops. Goldens: `sema/testdata/structures.pli` (the manual's
+  examples, layout, LIKE, UNION, every reference form) and
+  `structerrors.pli` (every rule), `ir` and `codegen`'s `structs.pli`;
+  `testdata/pli/structs.pli` runs in both loaders, its output worked from
+  Phase 120's LIST layout and right the first time.

@@ -1,0 +1,107 @@
+-      FILE BLOCK
+2:1      BAD  entry  external
+2:1    PROCEDURE BAD OPTIONS(MAIN) frame 80
+4:15     TYPED  (broken)  [1 FIXED BINARY(15)]
+4:41       2 M  (broken)  [2 FIXED BINARY(31,0)]
+5:15     S  structure of 4 bytes  at -4
+5:20       2 MINOR  (broken)  +0  [2 CHARACTER(4)]
+5:42         3 DEEP  FIXED BINARY(31)  +0
+6:15     T  (broken)  [1 STATIC INTERNAL]
+6:27       2 U  (broken)  [2 FIXED AUTOMATIC]
+6:48       2 V  (broken)  [2 FIXED EXTERNAL]
+6:68       2 W  (broken)  [2 FIXED READONLY]
+7:15     R  (broken)  [1 INITIAL(0)]
+7:31       2 R1  (broken)  [2 FIXED BINARY(31,0)]
+8:15     MAJ  structure of 4 bytes  at -8
+8:22       2 MIN  (broken)  +0  [2 STATIC]
+8:36         3 M1  FIXED BINARY(31)  +0
+9:15     UN  (broken)  [1 AUTOMATIC INTERNAL]
+9:21       2 SCALAR  (broken)  union  [2 FIXED UNION]
+10:15    DUP  (broken)  [1 AUTOMATIC INTERNAL]
+10:22      2 A  (broken)  +0  [2 FIXED BINARY(31,0)]
+10:33      2 A  (broken)  [2 FIXED]
+11:15    BIGLEVEL  FIXED BINARY(31)  at -12  defaulted
+12:15    L1  (broken)  [1 LIKE NOWHERE]
+12:34    L2  (broken)  [1 LIKE I]
+12:47    L3  (broken)  [1 LIKE L4]
+12:61    L4  (broken)  [1 LIKE L3]
+13:15    L5  (broken)  [1 LIKE S]
+13:28      2 OWN  (broken)  [2 FIXED BINARY(31,0)]
+14:15    L6  (broken)  [1 AUTOMATIC INTERNAL]
+14:21      2 L7  (broken)  [2 LIKE L6]
+15:15    L8  (broken)  [1 LIKE S(1)]
+16:15    ONE  structure of 4 bytes  at -16
+16:22      2 NAME  FIXED BINARY(31)  +0
+16:36    TWO  structure of 4 bytes  at -20
+16:43      2 NAME  FIXED BINARY(31)  +0
+17:15    ARR  (1:3) structure of 12 bytes  strides 12  origin -12  at -56
+17:25      2 E  (1:3) FIXED BINARY(31)  strides 12  origin -12  +0
+17:36      2 F  (1:3, 1:2) FIXED BINARY(31)  strides 12,4  origin -16  +4
+18:15    OTHER  structure of 6 bytes  at -64
+18:24      2 E  FIXED BINARY(31)  +0
+18:35      2 G  CHARACTER(2)  +4
+19:13    I  FIXED BINARY(31)  at -68
+19:22    C  CHARACTER(4)  at -80
+20:15    D1  (broken)  [1 AUTOMATIC INTERNAL]
+20:21      2 D2  (broken)  [2]
+20:27        3 D3  (broken)  [3]
+20:33          4 D4  (broken)  [4]
+20:39            5 D5  (broken)  [5]
+20:45              6 D6  (broken)  [6]
+20:51                7 D7  (broken)  [7]
+20:57                  8 D8  (broken)  [8]
+20:63                    9 D9  (broken)  [9]
+20:70                      10 D10  (broken)  [10]
+20:78                        11 D11  (broken)  [11]
+20:86                          12 D12  (broken)  [12]
+21:18                            13 D13  (broken)  [13]
+21:26                              14 D14  (broken)  [14]
+21:34                                15 D15  (broken)  [15]
+21:42                                  16 D16  (broken)  [16 FIXED]
+22:15    BIGDIMS  (broken)  [1 (1:2, 1:2, 1:2) AUTOMATIC INTERNAL]
+22:35      2 M  (broken)  +0  [2 (1:2, 1:2, 1:2, 1:2, 1:2, 1:2) FIXED BINARY(31,0)]
+23:15    FL  structure of 8 bytes  at -76
+23:21      2 FLT  (broken)  +0  [2 FLOAT BINARY(24)]
+23:34      2 OK  FIXED BINARY(31)  +4
+26:5     I = (ONE.NAME + TWO.NAME):BIN(31)
+33:5     ONE = TWO
+36:5     ARR = 0:BIN(5)
+38:5     I = 0:BIN(5)
+42:5     FL.OK = 1:BIN(5)
+44:1   END BAD
+--- messages
+3:15 NOLEVELONE ORPHAN has the level number 2, but no level-1 structure is being declared before it in this DECLARE statement (10.2.1)
+10:33 DUPMEMBER A is already a member of DUP, at line 10
+11:31 LEVELBIG the level number 40000 of X is larger than 32767 (10.2.1)
+12:23 LIKEUNDECL NOWHERE, which L1 is LIKE, is never declared (10.2.2.1)
+12:42 LIKENOTSTRUCT I, which L2 is LIKE, is a variable, not a structure (10.2.2.1)
+12:69 LIKECYCLE L4 is LIKE L3, which is or contains L4 itself
+13:23 LIKEMEMBERS L5 is LIKE S, and can't also have members of its own
+14:29 LIKECYCLE L6.L7 is LIKE L6, which is or contains L6.L7 itself
+15:23 LIKEREF the LIKE attribute of L8 must name a structure, without subscripts (10.2.2.1)
+4:21 STRUCTATTR TYPED is a structure, and can't be given FIXED (10.2.1)
+4:27 STRUCTATTR TYPED is a structure, and can't be given BINARY (10.2.1)
+5:26 STRUCTATTR S.MINOR is a structure, and can't be given CHARACTER (10.2.1)
+6:17 NOTIMPL the STATIC attribute is not implemented yet
+6:29 MEMBERATTR T.U is a member of a structure, and can't be given AUTOMATIC (10.2.1)
+6:50 MEMBERATTR T.V is a member of a structure, and can't be given EXTERNAL (10.2.1)
+6:70 MEMBERATTR T.W is a member of a structure, and can't be given READONLY (10.2.1)
+7:17 STRUCTATTR R is a structure, and can't be given INITIAL (10.2.1)
+8:26 STRUCTATTR MAJ.MIN is a structure, and can't be given STATIC (10.2.1)
+9:34 UNIONSCALAR UN.SCALAR is given UNION, but only a structure with members can be a union (10.2.2.3)
+11:15 DEFAULTED BIGLEVEL is declared with no data type, and is FIXED BINARY(31)
+21:42 DEEPSTRUCT D1.D2.D3.D4.D5.D6.D7.D8.D9.D10.D11.D12.D13.D14.D15.D16 is at logical level 16 of its structure, and the deepest is 15 (10.2.1)
+22:35 TOOMANYDIMS BIGDIMS.M has 9 dimensions, and an array has at most 8 (10.1.1)
+23:25 NOTIMPL the FLOAT attribute is not implemented yet
+25:9 AMBIGUOUS the reference NAME could mean ONE.NAME or TWO.NAME: qualify it further (10.2.3)
+27:9 NOMEMBER no structure member NOSUCH.MEMBER is declared
+28:9 STRUCTASSIGN the structure ONE can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
+29:9 ARRAYSCALAR ARR.E is an array, and stands here only with subscripts
+30:5 UNCONNECTED ARR.E is an unconnected array, a member of an array of structures, and can't be assigned as a whole (10.2.4.2)
+31:9 SUBSCRIPTS ARR.F has 2 dimension(s), but is given 3 subscript(s) (10.1.2)
+32:9 SUBLISTS ARR is followed by two lists of subscripts
+34:13 STRUCTASSIGN the structure ONE can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
+35:11 STRUCTASSIGN the structure OTHER can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
+37:9 STRUCTASSIGN the structure ARR can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
+39:8 STRUCTSCALAR ONE is a structure, and stands only as an assignment's target or value or a PUT LIST item
+43:9 SUBSCRIPTS ARR.E has 1 dimension(s), but is given 2 subscript(s) (10.1.2)

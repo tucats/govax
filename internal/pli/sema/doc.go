@@ -95,6 +95,30 @@
 // given a scalar's value in every element, or a whole array of its type
 // and bounds (ARRAYASSIGN otherwise).
 //
+// # Structures
+//
+// A DECLARE statement's level numbers make each structure a tree of
+// symbols (structures.go): the major structure a name of its block, each
+// member a Symbol with a Member (its major structure, its parent, its own
+// members, its place in bits), kept apart in Block.members, since member
+// names repeat. LIKE copies a structure's members once every block's
+// declarations are read; then each structure's names are completed, a
+// member's set with its major structure's storage class, and laid out,
+// packed: each member at the next byte, an unaligned bit string at the
+// next bit, a union's members at its start. A member inherits the
+// dimensions of the structures around it, so its Array has theirs first,
+// with their elements' strides, then its own.
+//
+// A reference of several names, S.A(I).B, is found by Block.Resolve
+// (refs.go): the nearest block that declares a name the names may mean,
+// a complete qualification winning over a partial one, AMBIGUOUS if two
+// are left. Its subscripts, wherever written, are taken in order, as many
+// as the member's dimensions. A structure's type is Structure, and like a
+// whole array it stands only as an assignment's target or value (to or
+// from one identical to it, or given a scalar in every base member) or a
+// PUT LIST item; a member of an array of structures, as a whole, is an
+// unconnected array (10.2.4.2), which can only be written.
+//
 // # Types and the derived precision
 //
 // Every expression has a Type: FIXED BINARY(p), FIXED DECIMAL(p),
@@ -135,9 +159,10 @@
 // # The frame
 //
 // AUTOMATIC variables live in the procedure's stack frame, below FP. Sema
-// places them (layout): longwords first, then words, then bytes and
-// character strings, an array by its elements' kind, so each binary
-// variable is aligned to its size with no padding. Block.FrameSize is their total, a whole number of longwords;
+// places them (layout): longwords and structures first, then words, then
+// bytes and character strings, an array by its elements' kind, so each
+// binary variable is aligned to its size, and each structure to a
+// longword. Block.FrameSize is their total, a whole number of longwords;
 // the IR's temporaries go beneath it.
 //
 // Dump writes a Program as text for golden tests (testdata/*.sema).

@@ -14,7 +14,7 @@ import (
 func (a *analyzer) expr(e ast.Expr) Expr {
 	switch e := e.(type) {
 	case *ast.Name:
-		return a.name(e)
+		return a.scalar(a.name(e))
 	case *ast.Number:
 		return a.number(e.Token)
 	case *ast.String:
@@ -27,12 +27,12 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 		return a.infix(e)
 	case *ast.Apply:
 		if !a.constant {
-			return a.apply(e)
+			return a.scalar(a.ref(e))
 		}
 
 		a.notImpl(e.Position(), "an INITIAL value that isn't a constant")
 	case *ast.Qualified:
-		a.notImpl(e.Position(), "a structure member reference")
+		return a.scalar(a.qualified(e))
 	case *ast.Locate:
 		a.notImpl(e.Position(), "a pointer-qualified reference (->)")
 	case *ast.DataDo:
@@ -46,7 +46,8 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 	return &broken{pos: e.Position()}
 }
 
-// name types a reference to a variable.
+// name types a reference of one name: a variable, perhaps a whole array or
+// structure (which expr then refuses).
 func (a *analyzer) name(e *ast.Name) Expr {
 	if a.constant {
 		a.notImpl(e.Pos, "an INITIAL value that isn't a constant")
@@ -73,12 +74,6 @@ func (a *analyzer) name(e *ast.Name) Expr {
 		return &broken{pos: e.Pos}
 	case sym.Class != Variable:
 		a.notImpl(e.Pos, "using "+sym.describe()+", "+e.Name+", as a value")
-
-		return &broken{pos: e.Pos}
-	case sym.Array != nil:
-		// A whole array stands only where aggregate reads it: arithmetic
-		// "cannot have arrays as operands" (10.1.4).
-		a.report("ARRAYSCALAR", e.Pos, e.Name)
 
 		return &broken{pos: e.Pos}
 	}
