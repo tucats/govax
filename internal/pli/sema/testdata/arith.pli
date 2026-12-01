@@ -17,7 +17,8 @@ ARITH: PROCEDURE OPTIONS(MAIN);
     I = 2.5E0 * 2;
     I = 1E10;
 
-    /* Integer contexts: NOTINT, the fraction dropped. */
+    /* Integer contexts: NOTINT, the fraction dropped. A DO's parts aren't
+       one: a part that isn't an integer is compared in the derived type. */
     A(2.9) = 0;
     DO I = 1.5 TO 3.0E0;
     END;
@@ -34,7 +35,7 @@ ARITH: PROCEDURE OPTIONS(MAIN);
     D5 = D5 + D10 * 2;
     PUT LIST(D5 / 3, 1.25);
 
-    /* Run-time conversions between decimal and binary wait for subtask 6. */
+    /* Run-time conversions between decimal and binary (subtask 6). */
     I = D10;
     D10 = I;
     I = I + D10;
@@ -55,8 +56,8 @@ ARITH: PROCEDURE OPTIONS(MAIN);
     END;
 
     /* FLOAT is computed (Phase 123's subtask 5), constants converted to
-       the operation's format; FIXED values the program computes meeting
-       FLOAT wait for subtask 6. */
+       the operation's format, FIXED values when the program runs
+       (subtask 6). */
     F24 = F24 * 2 + 0.1E0;
     F53 = F24 + F53;
     IF F7 < F15 THEN F7 = -F7;
@@ -64,4 +65,22 @@ ARITH: PROCEDURE OPTIONS(MAIN);
     I = F24;
     F24 = I;
     F53 = F53 + I;
+
+    /* Every pair of kinds, both ways (subtask 6). */
+    D5 = F24;
+    F7 = D5;
+    D5 = B15;
+    B15 = D5;
+    F15 = D5 + F15;
+    IF D10 < F24 THEN D10 = F53 * D10;
+
+    /* A DO's control variable of any arithmetic type, its parts in theirs. */
+    DO D5 = 0.5 TO D10 BY 0.25;
+    END;
+    DO F24 = 1 TO 2E0 BY F53;
+    END;
+    DO B15 = 1 BY D10;
+    END;
+    DO I = 1 TO F24;
+    END;
 END ARITH;

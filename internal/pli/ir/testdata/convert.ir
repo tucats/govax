@@ -1,0 +1,129 @@
+routine CONVERT main frame 168
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  W      -22   2   FIXED BINARY(15)
+  slot  B      -24   2   FIXED BINARY(15,4)
+  slot  N      -8    4   FIXED BINARY(31,-3)
+  slot  D      -28   4   FIXED DECIMAL(7,2)
+  slot  K      -33   5   FIXED DECIMAL(9)
+  slot  X      -12   4   FLOAT BINARY(24)
+  slot  Y      -20   8   FLOAT BINARY(53)
+  slot  $P1    -44   6   a FIXED DECIMAL value
+  slot  $P2    -52   7   a FIXED DECIMAL value
+  slot  $P3    -60   6   a FIXED DECIMAL value
+  slot  $P4    -64   3   a FIXED DECIMAL value
+  slot  $T1    -68   4   a converted value
+  slot  $P5    -84   16  a FIXED DECIMAL value
+  slot  $P6    -100  16  a FIXED DECIMAL value
+  slot  $D1    -112  12  a converted value's descriptor
+  slot  $D2    -124  12  a converted value's descriptor
+  slot  $F1    -132  8   a FLOAT value
+  slot  $F2    -140  8   a FLOAT value
+  slot  $F3    -148  8   a FLOAT value
+  slot  $F4    -152  4   a FLOAT value
+  slot  $F5    -156  4   a FLOAT value
+  slot  $E1    -164  5   a controlled DO's start, limit, or step
+  slot  $E2    -168  4   a controlled DO's start, limit, or step
+  datum $K1    packed 625 digits 3
+  datum $K2    packed 8 digits 1
+  datum $K3    packed 4 digits 1
+  datum $K4    packed 25 digits 2
+  datum $K5    float F 6.2500000E-02
+  datum $K6    descriptor SD P length 9 digits 9 scale 0 (prototype)
+  datum $K7    descriptor SD D length 8 digits 0 scale 0 (prototype)
+  datum $K8    float D 1.6000000000000000E+01
+  datum $K9    descriptor SD F length 4 digits 0 scale 0 (prototype)
+  datum $K10   descriptor SD P length 7 digits 7 scale -2 (prototype)
+  datum $K11   float F 1.5000000E+00
+  datum $K12   packed 50 digits 7
+  datum $K13   packed 0 digits 3
+B1:
+  ; line 5
+  ; line 11
+  packed $P1.P10 = cvt(I.L)
+  shift D.P7 = $P1.P10 << 2
+  ; line 12
+  packed $P1.P10 = cvt(cvt.L(B.W))
+  packed $P2.P13 = mul($P1.P10, $K1.P3)
+  shift D.P7 = $P2.P13 >> 2
+  ; line 13
+  packed $P1.P10 = cvt(N.L)
+  packed $P3.P11 = mul($P1.P10, $K2.P1)
+  shift K.P9 = $P3.P11
+  ; line 14
+  shift $P4.P5 = D.P7 >> 2
+  assign $T1 = cvt($P4.P5)
+  assign I = $T1.L
+  ; line 15
+  packed $P5.P31 = mul(D.P7, $K3.P1)
+  packed $P6.P31 = div($P5.P31, $K4.P2)
+  assign $T1 = cvt($P6.P31)
+  assign B = cvt.W($T1.L)
+  ; line 16
+  assign $T1 = cvt(K.P9)
+  assign N = div($T1.L, 8.L)
+  ; line 17
+  float X.F = cvt(cvt.L(B.W))
+  float X.F = mul(X.F, $K5.F)
+  ; line 18
+  move $D1(12) = $K6(12)
+  assign $D1+4 = addr(K)
+  move $D2(12) = $K7(12)
+  assign $D2+4 = addr(Y)
+  call PLIG$CVT_PF(addr($D1), addr($D2))
+  ; line 19
+  assign $T1 = cvt(X.F)
+  assign I = $T1.L
+  ; line 20
+  float $F1.D = mul(Y.D, $K8.D)
+  assign $T1 = cvt($F1.D)
+  assign B = cvt.W($T1.L)
+  ; line 21
+  move $D1(12) = $K9(12)
+  assign $D1+4 = addr(X)
+  move $D2(12) = $K10(12)
+  assign $D2+4 = addr(D)
+  call PLIG$CVT_FP(addr($D1), addr($D2))
+  ; line 22
+  assign $T1 = cvt(K.P9)
+  assign W = cvt.W(add($T1.L, cvt.L(W.W)))
+  ; line 23
+  move $D1(12) = $K6(12)
+  assign $D1+4 = addr(K)
+  move $D2(12) = $K7(12)
+  assign $D2+4 = addr($F1)
+  call PLIG$CVT_PF(addr($D1), addr($D2))
+  float $F2.D = X.F
+  float $F3.D = mul($F1.D, $F2.D)
+  float X.F = $F3.D
+  ; line 24
+  branch {assign $T1 = cvt(K.P9)} gt($T1.L, cvt.L(W.W)) B2 B3
+B2:  ; IF's THEN
+  ; line 24
+  assign I = 0.L
+  jump B3
+B3:  ; after the IF
+  ; line 25
+  float $F5.F = cvt(cvt.L(W.W))
+  float $F4.F = mul($F5.F, $K11.F)
+  assign $T1 = cvt($F4.F)
+  assign I = $T1.L
+  move $D1(12) = $K9(12)
+  assign $D1+4 = addr($F4)
+  move $D2(12) = $K10(12)
+  assign $D2+4 = addr(D)
+  call PLIG$CVT_FP(addr($D1), addr($D2))
+  float X.F = $F4.F
+  ; line 26
+  shift $E1.P9 = K.P9
+  shift $E2.P7 = D.P7
+  shift D.P7 = $K12.P7
+  jump B4
+B4:  ; DO's test
+  branch or(and(ge.dec($E2.P7, $K13.P3), {shift $P1.P11 = $E1.P9 << 2} le.dec(D.P7, $P1.P11)), and(lt.dec($E2.P7, $K13.P3), {shift $P3.P11 = $E1.P9 << 2} ge.dec(D.P7, $P3.P11))) B5 B6
+B5:  ; DO's body
+  ; line 27
+  packed D.P7 = add(D.P7, $E2.P7)
+  jump B4
+B6:  ; after the DO
+  ; line 28
+  return 1.L

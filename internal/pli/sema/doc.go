@@ -67,11 +67,10 @@
 // the compilation must agree with the first in data type, dimensions, and
 // extents, and in INITIAL (agreeExternals, 9.4).
 //
-// The subset's variables take their Type from the completed set: FIXED
-// BINARY(p,0), or CHARACTER(n) of a constant length (CHAR(2*5) is
-// CHARACTER(10)), AUTOMATIC. Any attribute written outside the subset is
-// NOTIMPL, naming it, as are a scale factor and a length the program
-// computes.
+// The subset's variables take their Type from the completed set: any
+// arithmetic type, or CHARACTER(n) of a constant length (CHAR(2*5) is
+// CHARACTER(10)). Any attribute written outside the subset is NOTIMPL,
+// naming it, as is a length the program computes.
 //
 // # Arrays
 //
@@ -151,13 +150,22 @@
 // type's precision, not its value.
 //
 // FIXED BINARY and FIXED DECIMAL of every scale, and FLOAT in every
-// format, are computed, but values the program computes aren't yet
-// converted between FIXED BINARY, FIXED DECIMAL, and FLOAT (toBinary,
-// toFloat, and convertTo say NOTIMPL; a constant is converted when
-// compiling), nor is a scaled or FLOAT value the program computes made an
-// integer where one is needed (integer), nor a scaled control variable:
-// Phase 123's subtask 6. Every operand of a FLOAT operation is made FLOAT
-// (toFloat): a constant rounded once to the operation's format.
+// format, are computed, and converted to one another when the program runs
+// (A.5): sema writes a Convert wherever a value the program computes meets
+// a type of another kind, an operand of a mixed operation (toBinary for an
+// unscaled decimal meeting binary, toFloat for any FIXED value meeting
+// FLOAT), an assignment's value (convertTo), or a value where an integer
+// is needed (integer, with NOTINT); a value of the same kind and another
+// scale or format is lined up by the IR itself. Every operand of a FLOAT
+// operation is made FLOAT: a constant rounded once to the operation's
+// format.
+//
+// A controlled DO's variable may be of any arithmetic type (14.1.4). A
+// FIXED BINARY(p) variable whose start, limit, and step are integers keeps
+// the IR's longword loop; any other gets a test and a next value written
+// in PL/I's own types (controlled, generalDo): the limit and step kept in
+// their types and read through Held values, compared and added in the
+// derived type, the sum converted back to the variable's.
 //
 // # Constants: folded, and converted when compiling
 //

@@ -66,8 +66,10 @@ func (l *lowerer) decInto(e sema.Expr, into *Packed) Packed {
 	switch e := e.(type) {
 	case *sema.Const:
 		return Packed{At: Mem{Datum: l.packed(e.Value, t.Precision)}, Digits: t.Precision}
-	case *sema.Ref, *sema.Elem:
+	case *sema.Ref, *sema.Elem, *sema.Held:
 		return Packed{At: l.placeOf(e), Digits: t.Precision}
+	case *sema.Convert:
+		return l.convertPacked(e, into)
 	case *sema.Unary:
 		if e.Op != sema.Neg {
 			break
@@ -217,7 +219,7 @@ func (l *lowerer) storeDecimal(target sema.Expr, to Mem, t sema.Type, e sema.Exp
 	from := e.Type()
 
 	switch c := e.(type) {
-	case *sema.Arith, *sema.Unary:
+	case *sema.Arith, *sema.Unary, *sema.Convert:
 		if from.Scale == t.Scale && (!overlaps(target, e) || inPlace(target, e)) {
 			l.decInto(e, &dst)
 

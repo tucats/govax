@@ -1,0 +1,12 @@
+%PLIG-W-FLOATPREC, H is FLOAT of precision 30, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
+  at line 8 of DUA1:[000000]CVTFMTS.PLI;1
+      DECLARE Y FLOAT BINARY(53), H FLOAT DECIMAL(30);
+                                          ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 1 warning(s), 0 informational message(s)
+-1.234567801234568E+07
+-1.23456780123457E+07
+  -12345678.012      -12345.678
+-1.234558593750000E+03
+-1.23455859375000E+03
+     -2469.117
+  $STATUS == "%X00000001"

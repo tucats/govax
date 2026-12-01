@@ -1,0 +1,14 @@
+/* FIXEDOVERFLOW in a conversion before Phase 127's conditions: a FIXED
+   BINARY value too large for its FIXED DECIMAL(3) target traps as CVTLP
+   stores it (SS$_DECOVF, with the entry mask's DV set), the line PUT LIST
+   had begun is written as the image ends, and VMS's catch-all reports the
+   trap. */
+CVTOVF: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31), D FIXED DECIMAL(3);
+    I = 999;
+    D = I;
+    PUT LIST('fits', D);
+    I = I + 1;
+    D = I;
+    PUT SKIP LIST('never');
+END CVTOVF;

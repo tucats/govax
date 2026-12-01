@@ -1,0 +1,15 @@
+%PLIG-W-NOTINT, this FLOAT BINARY(24) value isn't an integer, and is converted to one here, its fraction dropped
+  at line 9 of DUA1:[000000]NOTINT.PLI;1
+      PUT LIST(A(X), A(D), A(-X));
+                 ^
+%PLIG-W-NOTINT, this FIXED DECIMAL(5,2) value isn't an integer, and is converted to one here, its fraction dropped
+  at line 9 of DUA1:[000000]NOTINT.PLI;1
+      PUT LIST(A(X), A(D), A(-X));
+                       ^
+%PLIG-W-NOTINT, this FLOAT BINARY(24) value isn't an integer, and is converted to one here, its fraction dropped
+  at line 9 of DUA1:[000000]NOTINT.PLI;1
+      PUT LIST(A(X), A(D), A(-X));
+                             ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 3 warning(s), 0 informational message(s)
+        2              -1              -2
+  $STATUS == "%X00000001"

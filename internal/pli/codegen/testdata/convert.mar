@@ -1,0 +1,239 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for CONVERT, the main procedure: a frame of 168 bytes below FP
+;   I    FIXED BINARY(31)                         -4(FP)    CONVERT.I
+;   W    FIXED BINARY(15)                         -22(FP)   CONVERT.W
+;   B    FIXED BINARY(15,4)                       -24(FP)   CONVERT.B
+;   N    FIXED BINARY(31,-3)                      -8(FP)    CONVERT.N
+;   D    FIXED DECIMAL(7,2)                       -28(FP)   CONVERT.D
+;   K    FIXED DECIMAL(9)                         -33(FP)   CONVERT.K
+;   X    FLOAT BINARY(24)                         -12(FP)   CONVERT.X
+;   Y    FLOAT BINARY(53)                         -20(FP)   CONVERT.Y
+;   $P1  a FIXED DECIMAL value                    -44(FP)   CONVERT.$P1
+;   $P2  a FIXED DECIMAL value                    -52(FP)   CONVERT.$P2
+;   $P3  a FIXED DECIMAL value                    -60(FP)   CONVERT.$P3
+;   $P4  a FIXED DECIMAL value                    -64(FP)   CONVERT.$P4
+;   $T1  a converted value                        -68(FP)   CONVERT.$T1
+;   $P5  a FIXED DECIMAL value                    -84(FP)   CONVERT.$P5
+;   $P6  a FIXED DECIMAL value                    -100(FP)  CONVERT.$P6
+;   $D1  a converted value's descriptor           -112(FP)  CONVERT.$D1
+;   $D2  a converted value's descriptor           -124(FP)  CONVERT.$D2
+;   $F1  a FLOAT value                            -132(FP)  CONVERT.$F1
+;   $F2  a FLOAT value                            -140(FP)  CONVERT.$F2
+;   $F3  a FLOAT value                            -148(FP)  CONVERT.$F3
+;   $F4  a FLOAT value                            -152(FP)  CONVERT.$F4
+;   $F5  a FLOAT value                            -156(FP)  CONVERT.$F5
+;   $E1  a controlled DO's start, limit, or step  -164(FP)  CONVERT.$E1
+;   $E2  a controlled DO's start, limit, or step  -168(FP)  CONVERT.$E2
+;
+CONVERT.I = -4				; I, FIXED BINARY(31)
+CONVERT.W = -22				; W, FIXED BINARY(15)
+CONVERT.B = -24				; B, FIXED BINARY(15,4)
+CONVERT.N = -8				; N, FIXED BINARY(31,-3)
+CONVERT.D = -28				; D, FIXED DECIMAL(7,2)
+CONVERT.K = -33				; K, FIXED DECIMAL(9)
+CONVERT.X = -12				; X, FLOAT BINARY(24)
+CONVERT.Y = -20				; Y, FLOAT BINARY(53)
+CONVERT.$P1 = -44			; $P1, a FIXED DECIMAL value
+CONVERT.$P2 = -52			; $P2, a FIXED DECIMAL value
+CONVERT.$P3 = -60			; $P3, a FIXED DECIMAL value
+CONVERT.$P4 = -64			; $P4, a FIXED DECIMAL value
+CONVERT.$T1 = -68			; $T1, a converted value
+CONVERT.$P5 = -84			; $P5, a FIXED DECIMAL value
+CONVERT.$P6 = -100			; $P6, a FIXED DECIMAL value
+CONVERT.$D1 = -112			; $D1, a converted value's descriptor
+CONVERT.$D2 = -124			; $D2, a converted value's descriptor
+CONVERT.$F1 = -132			; $F1, a FLOAT value
+CONVERT.$F2 = -140			; $F2, a FLOAT value
+CONVERT.$F3 = -148			; $F3, a FLOAT value
+CONVERT.$F4 = -152			; $F4, a FLOAT value
+CONVERT.$F5 = -156			; $F5, a FLOAT value
+CONVERT.$E1 = -164			; $E1, a controlled DO's start, limit, or step
+CONVERT.$E2 = -168			; $E2, a controlled DO's start, limit, or step
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+CONVERT.$K5:
+	.LONG	^X00003E80		; F_floating 6.2500000E-02
+CONVERT.$K6:				; a descriptor's prototype
+	.WORD	9			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,9,0,0			; scale, digits
+CONVERT.$K7:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_D,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,0,0			; scale, digits
+CONVERT.$K8:
+	.LONG	^X00004280,^X00000000	; D_floating 1.6000000000000000E+01
+CONVERT.$K9:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,0,0			; scale, digits
+CONVERT.$K10:				; a descriptor's prototype
+	.WORD	7			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,7,0,0		; scale, digits
+CONVERT.$K11:
+	.LONG	^X000040C0		; F_floating 1.5000000E+00
+CONVERT.$K1:
+	.PACKED	625			; FIXED DECIMAL(3)
+CONVERT.$K2:
+	.PACKED	8			; FIXED DECIMAL(1)
+CONVERT.$K3:
+	.PACKED	4			; FIXED DECIMAL(1)
+CONVERT.$K4:
+	.PACKED	25			; FIXED DECIMAL(2)
+CONVERT.$K12:
+	.PACKED	0000050			; FIXED DECIMAL(7)
+CONVERT.$K13:
+	.PACKED	000			; FIXED DECIMAL(3)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Conversions between the arithmetic kinds (Phase 123's A.5 and A.8):
+;    2     each pair both ways, mixed operands, a comparison whose operand is
+;    3     converted (Cmp's own statements), several targets of three kinds, and a
+;    4     controlled DO of a FIXED DECIMAL variable with a held limit and step. */
+;    5  CONVERT: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	CONVERT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#168,SP			; the frame
+;    6      DECLARE I FIXED BINARY(31), W FIXED BINARY(15);
+;    7      DECLARE B FIXED BINARY(15,4), N FIXED BINARY(31,-3);
+;    8      DECLARE D FIXED DECIMAL(7,2), K FIXED DECIMAL(9);
+;    9      DECLARE X FLOAT BINARY(24), Y FLOAT BINARY(53);
+;   10
+;   11      D = I;
+	CVTLP	CONVERT.I(FP),#10,CONVERT.$P1(FP)
+	ASHP	#2,#10,CONVERT.$P1(FP),#0,#7,CONVERT.D(FP)
+;   12      D = B;
+	CVTWL	CONVERT.B(FP),R0
+	CVTLP	R0,#10,CONVERT.$P1(FP)
+	MULP	#10,CONVERT.$P1(FP),#3,CONVERT.$K1,#13,CONVERT.$P2(FP)
+	ASHP	#-2,#13,CONVERT.$P2(FP),#0,#7,CONVERT.D(FP)
+;   13      K = N;
+	CVTLP	CONVERT.N(FP),#10,CONVERT.$P1(FP)
+	MULP	#10,CONVERT.$P1(FP),#1,CONVERT.$K2,#11,CONVERT.$P3(FP)
+	ASHP	#0,#11,CONVERT.$P3(FP),#0,#9,CONVERT.K(FP)
+;   14      I = D;
+	ASHP	#-2,#7,CONVERT.D(FP),#0,#5,CONVERT.$P4(FP)
+	CVTPL	#5,CONVERT.$P4(FP),CONVERT.$T1(FP)
+	MOVL	CONVERT.$T1(FP),CONVERT.I(FP)
+;   15      B = D;
+	MULP	#7,CONVERT.D(FP),#1,CONVERT.$K3,#31,CONVERT.$P5(FP)
+	DIVP	#2,CONVERT.$K4,#31,CONVERT.$P5(FP),#31,CONVERT.$P6(FP)
+	CVTPL	#31,CONVERT.$P6(FP),CONVERT.$T1(FP)
+	CVTLW	CONVERT.$T1(FP),CONVERT.B(FP)
+;   16      N = K;
+	CVTPL	#9,CONVERT.K(FP),CONVERT.$T1(FP)
+	DIVL3	#8,CONVERT.$T1(FP),CONVERT.N(FP)
+;   17      X = B;
+	CVTWL	CONVERT.B(FP),R0
+	CVTLF	R0,CONVERT.X(FP)
+	MULF2	CONVERT.$K5,CONVERT.X(FP)
+;   18      Y = K;
+	MOVQ	CONVERT.$K6,CONVERT.$D1(FP)
+	MOVL	CONVERT.$K6+8,CONVERT.$D1+8(FP)
+	MOVAB	CONVERT.K(FP),CONVERT.$D1+4(FP)
+	MOVQ	CONVERT.$K7,CONVERT.$D2(FP)
+	MOVL	CONVERT.$K7+8,CONVERT.$D2+8(FP)
+	MOVAB	CONVERT.Y(FP),CONVERT.$D2+4(FP)
+	PUSHAB	CONVERT.$D2(FP)
+	PUSHAB	CONVERT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_PF
+;   19      I = X;
+	CVTFL	CONVERT.X(FP),CONVERT.$T1(FP)
+	MOVL	CONVERT.$T1(FP),CONVERT.I(FP)
+;   20      B = Y;
+	MULD3	CONVERT.Y(FP),CONVERT.$K8,CONVERT.$F1(FP)
+	CVTDL	CONVERT.$F1(FP),CONVERT.$T1(FP)
+	CVTLW	CONVERT.$T1(FP),CONVERT.B(FP)
+;   21      D = X;
+	MOVQ	CONVERT.$K9,CONVERT.$D1(FP)
+	MOVL	CONVERT.$K9+8,CONVERT.$D1+8(FP)
+	MOVAB	CONVERT.X(FP),CONVERT.$D1+4(FP)
+	MOVQ	CONVERT.$K10,CONVERT.$D2(FP)
+	MOVL	CONVERT.$K10+8,CONVERT.$D2+8(FP)
+	MOVAB	CONVERT.D(FP),CONVERT.$D2+4(FP)
+	PUSHAB	CONVERT.$D2(FP)
+	PUSHAB	CONVERT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_FP
+;   22      W = K + W;
+	CVTPL	#9,CONVERT.K(FP),CONVERT.$T1(FP)
+	CVTWL	CONVERT.W(FP),R0
+	ADDL2	CONVERT.$T1(FP),R0
+	CVTLW	R0,CONVERT.W(FP)
+;   23      X = K * X;
+	MOVQ	CONVERT.$K6,CONVERT.$D1(FP)
+	MOVL	CONVERT.$K6+8,CONVERT.$D1+8(FP)
+	MOVAB	CONVERT.K(FP),CONVERT.$D1+4(FP)
+	MOVQ	CONVERT.$K7,CONVERT.$D2(FP)
+	MOVL	CONVERT.$K7+8,CONVERT.$D2+8(FP)
+	MOVAB	CONVERT.$F1(FP),CONVERT.$D2+4(FP)
+	PUSHAB	CONVERT.$D2(FP)
+	PUSHAB	CONVERT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_PF
+	CVTFD	CONVERT.X(FP),CONVERT.$F2(FP)
+	MULD3	CONVERT.$F1(FP),CONVERT.$F2(FP),CONVERT.$F3(FP)
+	CVTDF	CONVERT.$F3(FP),CONVERT.X(FP)
+;   24      IF K > W THEN I = 0;
+	CVTPL	#9,CONVERT.K(FP),CONVERT.$T1(FP)
+	CVTWL	CONVERT.W(FP),R0
+	CMPL	CONVERT.$T1(FP),R0
+	BGTR	CONVERT.$4
+	BRW	CONVERT.$1
+CONVERT.$4:
+	CLRL	CONVERT.I(FP)
+CONVERT.$1:				; after the IF
+;   25      I, D, X = W * 1.5E0;
+	CVTWL	CONVERT.W(FP),R0
+	CVTLF	R0,CONVERT.$F5(FP)
+	MULF3	CONVERT.$F5(FP),CONVERT.$K11,CONVERT.$F4(FP)
+	CVTFL	CONVERT.$F4(FP),CONVERT.$T1(FP)
+	MOVL	CONVERT.$T1(FP),CONVERT.I(FP)
+	MOVQ	CONVERT.$K9,CONVERT.$D1(FP)
+	MOVL	CONVERT.$K9+8,CONVERT.$D1+8(FP)
+	MOVAB	CONVERT.$F4(FP),CONVERT.$D1+4(FP)
+	MOVQ	CONVERT.$K10,CONVERT.$D2(FP)
+	MOVL	CONVERT.$K10+8,CONVERT.$D2+8(FP)
+	MOVAB	CONVERT.D(FP),CONVERT.$D2+4(FP)
+	PUSHAB	CONVERT.$D2(FP)
+	PUSHAB	CONVERT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_FP
+	MOVF	CONVERT.$F4(FP),CONVERT.X(FP)
+;   26      DO D = 0.5 TO K BY D;
+	MOVP	#9,CONVERT.K(FP),CONVERT.$E1(FP)
+	MOVP	#7,CONVERT.D(FP),CONVERT.$E2(FP)
+	MOVP	#7,CONVERT.$K12,CONVERT.D(FP)
+CONVERT.$3:				; DO's test
+	CMPP4	#7,CONVERT.$E2(FP),#3,CONVERT.$K13
+	BGEQ	CONVERT.$7
+	BRW	CONVERT.$6
+CONVERT.$7:
+	ASHP	#2,#9,CONVERT.$E1(FP),#0,#11,CONVERT.$P1(FP)
+	CMPP4	#7,CONVERT.D(FP),#11,CONVERT.$P1(FP)
+	BGTR	CONVERT.$8
+	BRW	CONVERT.$5
+CONVERT.$8:
+CONVERT.$6:
+	CMPP4	#7,CONVERT.$E2(FP),#3,CONVERT.$K13
+	BLSS	CONVERT.$9
+	BRW	CONVERT.$2
+CONVERT.$9:
+	ASHP	#2,#9,CONVERT.$E1(FP),#0,#11,CONVERT.$P3(FP)
+	CMPP4	#7,CONVERT.D(FP),#11,CONVERT.$P3(FP)
+	BGEQ	CONVERT.$10
+	BRW	CONVERT.$2
+CONVERT.$10:
+CONVERT.$5:
+;   27      END;
+	ADDP4	#7,CONVERT.$E2(FP),#7,CONVERT.D(FP)
+	BRW	CONVERT.$3
+CONVERT.$2:				; after the DO
+;   28  END CONVERT;
+	MOVL	#1,R0
+	RET
+
+	.END	CONVERT

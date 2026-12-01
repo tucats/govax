@@ -103,7 +103,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
 5. **FLOAT** in every format (done 2026-11-30): storage, INITIAL, the instructions,
    conversions among formats, PUT LIST of FLOAT (A.11), `OPTIONS
    (UNDERFLOW)`'s FU.
-6. **Mixed expressions and conversions** between all arithmetic types
+6. **Mixed expressions and conversions** (done 2026-11-30) between all arithmetic types
    (A.5, A.8's decimal–FLOAT routines), a DO's control variable of any
    arithmetic type, NOTINT in integer contexts.
 7. **Exponentiation** (A.6).
@@ -800,3 +800,62 @@ questions:
   34, FLOAT DECIMAL's limit; a floating constant's precision counts its
   mantissa's leading zero (`0.1E0` is FLOAT DECIMAL(2)), as a FIXED
   constant's does.
+- **2026-11-30:** Subtask 6, mixed expressions and conversions. sema has
+  a `Convert` node (`tree.go`), written wherever a value the program
+  computes meets a type of another kind: `toBinary` (an unscaled decimal
+  meeting binary, FIXED BINARY(1+⌈3.32p⌉)), `toFloat` (any FIXED value
+  meeting FLOAT, straight to the operation's type, one rounding),
+  `convertTo` (an assignment's value, straight to the target's type), and
+  `integer` (any non-integer value where an integer is needed, with NOTINT,
+  "this FLOAT BINARY(24) value isn't an integer"); a value of the same
+  kind and another scale or format is left for the IR to line up, as
+  before. `arithmetic` and `compare` take an operator's position rather
+  than an `ast.Infix`, so other code can build them. A controlled DO's
+  variable may be of any arithmetic type (`controlled`): a FIXED BINARY(p)
+  variable with integer parts keeps the longword loop; any other is
+  `generalDo`'s, the start converted to the variable's type, the limit and
+  step kept in their own types and read as `Held` values, `Do.Test` the
+  comparison in the derived type (by the step's sign, tested each pass when
+  it isn't a constant) and `Do.Next` the variable plus the step converted
+  back. The IR (`ir/lowerconvert.go`, whose comment has the table) lowers a
+  Convert by its pair of kinds, exact until one truncation or rounding:
+  binary to decimal by the new `LongToPacked` (CVTLP), then a MULP by 5^q
+  (or 2^-q) and an ASHP to the target's scale; decimal to binary by ASHP,
+  MULP by a power of 2, and DIVP by a power of 5, then the new
+  `PackedToLong` (CVTPL) into a temporary, then a DIVL by 2^-q' for a
+  negative scale; binary to FLOAT by `LongToFloat` (CVTLx) and a MULx by
+  2^-q; FLOAT to binary by a MULx by 2^q' and `FloatToLong` (CVTxL,
+  truncating); decimal and FLOAT by GOVAX$PLIRTL. A held value of
+  several targets is converted per target (`storeConverted`). `Cmp` has
+  `Before` statements, as DecimalCmp and FloatCmp do, for a converted
+  operand's. `generalDo` holds the limit and step (and the start, by the
+  longword loop's rule) in slots of their types, the places of sema's
+  `Held` values (`lowerer.helds`). The code generator writes each new
+  statement as its instruction (`codegen/convert.go`). GOVAX$PLIRTL's
+  routines (A.8's shape settled here): `PLIG$CVT_PF` (offset 40) and
+  `PLIG$CVT_FP` (48), each given the source's and the target's class SD
+  descriptors, in the new module `plirtl_convert.mar` (GSMATCH 1,3; the
+  options file, BUILDPLIRTL.COM, and the system volume's sources list
+  it): CVTPS and LIBRTL's `OTS$CVT_T_x` with the fraction's digits one
+  way; the other, `OTS$$CVT_x_T_R8`'s exact unrounded digits (its G kind),
+  the first e+q read by CVTSP with the sign written in the guard digit's
+  place, an ASHP into the target finding a value too large (the entry
+  mask's DV: SS$_DECOVF). Golden `convert.pli` in `ir/testdata` and
+  `codegen/testdata`, `testdata/arith.pli`'s new cases in sema; the
+  corpus's `convert.pli` and `doarith.pli` (both also with paging on) and
+  `cvtovf.pli`, and the variants `cvtfmts.pli` (without and with
+  `/G_FLOAT`, D, then G and H through both routines) and `notint.pli`,
+  every output worked by an independent model of A.5's layout and VAX
+  rounding before the run, which matched it but for one line of mine laid
+  out by hand without the model. PLI.md's chapter 2 example (CUBES) now
+  stops at `**` (subtask 7), and chapter 14 lists the two routines.
+  Choices, unconfirmed: a DO's start, limit, and step are no longer an
+  integer context (no NOTINT): an integer variable with a FLOAT or scaled
+  limit is compared in the derived type, so `DO I = -5 TO -2.5E0` stops
+  after -3, and MIXEDSCALE applies to the DO's test as to any expression
+  (`DO I = 1 TO 2.5` is refused); an assignment converts straight to the
+  target's type, not through IBM's intermediate precision (A.5's last
+  column is only for a value with no target); a FLOAT value made scaled
+  FIXED BINARY is multiplied by 2^q' in its own format first, so one far
+  too large may be OVERFLOW rather than FIXEDOVERFLOW; a FLOAT value
+  converted to FIXED DECIMAL that truncates to zero is +0.

@@ -1,0 +1,28 @@
+/* Conversions between the arithmetic kinds (Phase 123's A.5 and A.8):
+   each pair both ways, mixed operands, a comparison whose operand is
+   converted (Cmp's own statements), several targets of three kinds, and a
+   controlled DO of a FIXED DECIMAL variable with a held limit and step. */
+CONVERT: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31), W FIXED BINARY(15);
+    DECLARE B FIXED BINARY(15,4), N FIXED BINARY(31,-3);
+    DECLARE D FIXED DECIMAL(7,2), K FIXED DECIMAL(9);
+    DECLARE X FLOAT BINARY(24), Y FLOAT BINARY(53);
+
+    D = I;
+    D = B;
+    K = N;
+    I = D;
+    B = D;
+    N = K;
+    X = B;
+    Y = K;
+    I = X;
+    B = Y;
+    D = X;
+    W = K + W;
+    X = K * X;
+    IF K > W THEN I = 0;
+    I, D, X = W * 1.5E0;
+    DO D = 0.5 TO K BY D;
+    END;
+END CONVERT;

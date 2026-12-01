@@ -139,7 +139,7 @@ $ TYPE CUBES.PLI
 CUBES: PROCEDURE OPTIONS(MAIN);
     DECLARE X FLOAT;
     DO I = 1 TO 3;
-        X = I*I*I;
+        X = I**3;
         PUT SKIP LIST(I, X);
     END;
 END CUBES;
@@ -148,10 +148,10 @@ $ PLI CUBES
   at line 3 of DUA1:[WORK]CUBES.PLI;1
       DO I = 1 TO 3;
          ^
-%PLIG-E-NOTIMPL, converting a FIXED BINARY(31) value to FLOAT is not implemented yet
+%PLIG-E-NOTIMPL, the ** operator is not implemented yet
   at line 4 of DUA1:[WORK]CUBES.PLI;1
-          X = I*I*I;
-              ^
+          X = I**3;
+               ^
 %PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
 %DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
 ```
@@ -161,11 +161,11 @@ What the compiler handles so far: one external procedure with
 `FIXED DECIMAL(p,q)`, `FLOAT BINARY(p)`, `FLOAT DECIMAL(p)`, and
 `CHARACTER(n)` variables, scalars, arrays, and structures, in every storage class but
 BASED, CONTROLLED, and DEFINED (declarations are
-[chapter 5](#5-declarations-scope-and-storage)), a FIXED value meeting a
-FLOAT one only as a constant; fixed- and floating-point constants and
-character strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
-`|`, and `^`; `IF ... THEN ... ELSE`, `DO; ... END;`, `DO WHILE`, and
-`DO i = m TO n BY k`; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
+[chapter 5](#5-declarations-scope-and-storage)), converted from one
+arithmetic type to another wherever they meet; fixed- and floating-point
+constants and character strings; assignment; `+`, `-`, `*`, and `/`, the
+comparisons, and `&`, `|`, and `^`; `IF ... THEN ... ELSE`, `DO; ...
+END;`, `DO WHILE`, and `DO v = m TO n BY k` with `v` of any arithmetic type; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
 `RETURN`, `STOP`, `%INCLUDE 'file';`, and `%REPLACE`. The programs in
 govax's `testdata/pli` directory use all of it.
 
@@ -1340,8 +1340,8 @@ any shareable image, and take the built-in copy only if they find none:
 4. the copy built into govax.
 
 **Building your own.** The system volume holds the library's MACRO
-sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`, and
-`PLIRTL_STREAM.MAR`, with the options
+sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
+`PLIRTL_STREAM.MAR`, and `PLIRTL_CONVERT.MAR`, with the options
 file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
 assembles and links them into a new version of
 `SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
@@ -1352,6 +1352,7 @@ point the logical name at it:
 $ MACRO PLIRTL_VECTOR
 $ MACRO PLIRTL_CONTROL
 $ MACRO PLIRTL_STREAM
+$ MACRO PLIRTL_CONVERT
 $ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 $ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
 ```
@@ -1376,6 +1377,8 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$PUT_BEGIN(block)` | 16 | Begins a PUT statement to SYSPRINT: block is a longword, the SKIP count (0 for none). Opens SYSPRINT at its first use and does the SKIP, which comes before any item wherever it was written. |
 | `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS, or packed decimal with its digits in DSC$W_LENGTH and the negative of its fractional digits in DSC$B_SCALE, or of a FLOAT value, its data type F, D, G, or H and its decimal precision in DSC$B_DIGITS. |
 | `PLIG$PUT_END()` | 32 | Ends a PUT statement. |
+| `PLIG$CVT_PF(source, target)` | 40 | Converts a FIXED DECIMAL value to FLOAT, rounded once to the target's format: both arguments class SD descriptors, the source's packed (its digits in DSC$W_LENGTH, the negative of its fractional digits in DSC$B_SCALE), the target's of data type F, D, G, or H. The VAX has no instruction between packed decimal and floating, so a compiled program calls this one; it goes through the digits as text (CVTPS, then LIBRTL's OTS$CVT_T_x). |
+| `PLIG$CVT_FP(source, target)` | 48 | Converts a FLOAT value to FIXED DECIMAL, its excess fractional digits truncated: the descriptors the other way round. A value with more integral digits than the target has is a decimal overflow trap, SS$_DECOVF (FIXEDOVERFLOW). The digits are the value's exact ones, from LIBRTL's OTS$$CVT_x_T_R8. |
 
 **SYSPRINT** is SYS$OUTPUT, its records written with FORTRAN carriage
 control, as FTNRTL writes its terminal units; it is opened at the first

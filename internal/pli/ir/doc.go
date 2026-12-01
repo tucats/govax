@@ -130,6 +130,22 @@
 // FloatCmp with its conversions as its own statements. A procedure with
 // OPTIONS(UNDERFLOW) is a Routine with Underflow set.
 //
+// # Conversions
+//
+// Sema's Convert, a value of one arithmetic kind made another, becomes
+// instructions by the pair of kinds (lowerconvert.go, whose comment has
+// the table and why each is exact until its one truncation or rounding):
+// LongToPacked and PackedToLong (CVTLP, CVTPL) with exact packed
+// multiplications and divisions by powers of 2 and 5 for the scales,
+// LongToFloat and FloatToLong (CVTLx, CVTxL) with exact multiplications by
+// powers of 2, and between packed decimal and floating point a Call of
+// GOVAX$PLIRTL's PLIG$CVT_PF or PLIG$CVT_FP with the two descriptors. A
+// longword a conversion makes is left in a temporary, so a comparison
+// reading one (Cmp) has the statements that make it as its own, Before. A
+// controlled DO of any other than a FIXED BINARY(p) variable keeps its
+// limit and step in temporaries of their own types, the places of sema's
+// Held values (generalDo).
+//
 // # PUT LIST's descriptors
 //
 // Each LIST item goes to PLIG$PUT_ITEM by a VAX calling standard

@@ -17,6 +17,8 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 		return l.varMem(e.Sym)
 	case *sema.Elem:
 		return l.elemMem(e)
+	case *sema.Held:
+		return l.helds[e.Part]
 	}
 
 	panic("ir: a place of a " + sema.Expression(e))
@@ -255,6 +257,10 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 // storeHeld stores a held value at a place of type t: a string moved,
 // padded or cut (12.1); a binary value converted to the place's width.
 func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
+	if h.constant == nil && !h.isText && l.storeConverted(to, t, h) {
+		return
+	}
+
 	switch {
 	case h.isText:
 		l.add(&Move{To: Text{At: to, Length: t.Length}, From: h.text})

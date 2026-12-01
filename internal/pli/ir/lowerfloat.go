@@ -102,8 +102,10 @@ func (l *lowerer) fltInto(e sema.Expr, into *Floating) Floating {
 	switch e := e.(type) {
 	case *sema.Const:
 		return Floating{At: Mem{Datum: l.floatDatum(e, t.Format)}, Format: t.Format}
-	case *sema.Ref, *sema.Elem:
+	case *sema.Ref, *sema.Elem, *sema.Held:
 		return Floating{At: l.placeOf(e), Format: t.Format}
+	case *sema.Convert:
+		return l.convertFloat(e, into)
 	case *sema.Unary:
 		if e.Op != sema.Neg {
 			break
@@ -162,7 +164,7 @@ func (l *lowerer) storeFloat(to Mem, t sema.Type, e sema.Expr) {
 	dst := Floating{At: to, Format: t.Format}
 
 	switch e.(type) {
-	case *sema.Arith, *sema.Unary:
+	case *sema.Arith, *sema.Unary, *sema.Convert:
 		if e.Type().Format == t.Format {
 			l.fltInto(e, &dst)
 

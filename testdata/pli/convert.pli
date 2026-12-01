@@ -1,0 +1,74 @@
+/* Conversions between the arithmetic types when the program runs (A.5):
+   FIXED BINARY and FIXED DECIMAL each way, scaled, with a negative scale,
+   and into a word; FIXED to FLOAT, rounded once (2**24+1 in F_floating is
+   2**24+2); FLOAT to FIXED, truncated toward zero (-0.0099 is 0.00); mixed
+   operands converted to their derived type, in arithmetic and comparisons;
+   several targets of different kinds given one value; a FIXED DECIMAL
+   value as a subscript. FIXED DECIMAL and FLOAT meet through GOVAX$PLIRTL. */
+CONVERT: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31), W FIXED BINARY(15);
+    DECLARE B FIXED BINARY(15,4), N FIXED BINARY(31,-3), S FIXED BINARY(31,20);
+    DECLARE D FIXED DECIMAL(7,2), K FIXED DECIMAL(9), Q FIXED DECIMAL(5,4);
+    DECLARE X FLOAT BINARY(24), Y FLOAT BINARY(53), F FLOAT DECIMAL(4);
+    DECLARE A(5) FIXED BINARY(15) INITIAL(10, 20, 30, 40, 50);
+
+    /* FIXED BINARY to FIXED DECIMAL: exact, then truncated to the scale. */
+    I = -40; D = I;
+    PUT LIST(D);
+    B = 3.8125; D = B; Q = B;
+    PUT LIST(D, Q);
+    N = -1000; K = N;
+    PUT LIST(K);
+    S = -2.0009765625; D = S; Q = S;
+    PUT SKIP LIST(D, Q);
+
+    /* FIXED DECIMAL to FIXED BINARY, truncated toward zero. */
+    D = -99.99; I = D; W = D;
+    PUT SKIP LIST(I, W);
+    D = 2.30; B = D;
+    PUT LIST(B);
+    Q = -0.0625; B = Q;
+    PUT LIST(B);
+    Q = 0.1234; S = Q;
+    PUT SKIP LIST(S);
+    K = 123456789; N = K;
+    PUT LIST(N);
+
+    /* FIXED to FLOAT, rounded once to the format. */
+    I = 16777217; X = I; Y = I;
+    PUT SKIP LIST(X, Y);
+    B = -3.8125; X = B;
+    PUT LIST(X);
+    D = 0.10; X = D; Y = D;
+    PUT SKIP LIST(X, Y);
+    K = -123456789; F = K;
+    PUT LIST(F);
+
+    /* FLOAT to FIXED, truncated toward zero. */
+    X = -7.9375E0; I = X; B = X; D = X;
+    PUT SKIP LIST(I, B, D);
+    Y = 1234.56789E0; D = Y; Q = Y / 10000;
+    PUT SKIP LIST(D, Q);
+    X = -0.0099E0; D = X;
+    PUT LIST(D);
+
+    /* Mixed operands, each converted to the derived type. */
+    K = 1000; W = 7;
+    PUT SKIP LIST(K + W, K / W, W - K);
+    X = 0.5E0;
+    PUT SKIP LIST(K * X);
+    D = 1.25; Y = 4;
+    PUT SKIP LIST(D + X, D * Y);
+    IF K > X THEN PUT SKIP LIST('K > X');
+    IF W = 7.0E0 THEN PUT LIST('W = 7');
+    IF K > W THEN PUT LIST('K > W');
+    IF Q < X THEN PUT LIST('Q < X');
+
+    /* One value, four targets of three kinds. */
+    I, D, X, K = W * 1.5E0;
+    PUT SKIP LIST(I, D, X, K);
+
+    /* A FIXED DECIMAL subscript. */
+    A(K - 8) = 0;
+    PUT SKIP LIST(A);
+END CONVERT;

@@ -1,0 +1,10 @@
+/* A value the program computes that isn't an integer where one is needed,
+   a subscript: NOTINT, a warning, and the value converted to FIXED
+   BINARY(31) when the program runs, its fraction truncated toward zero. */
+NOTINT: PROCEDURE OPTIONS(MAIN);
+    DECLARE A(-3:3) FIXED BINARY(15) INITIAL(-3, -2, -1, 0, 1, 2, 3);
+    DECLARE X FLOAT BINARY(24), D FIXED DECIMAL(5,2);
+    X = 2.75E0;
+    D = -1.5;
+    PUT LIST(A(X), A(D), A(-X));
+END NOTINT;

@@ -1,0 +1,28 @@
+/* Conversions to and from every floating format, built twice: without
+   /G_FLOAT, FLOAT BINARY(53) is D_floating and FLOAT DECIMAL(30) is made
+   FLOAT DECIMAL(15) (FLOATPREC); with it, G_ and H_floating. FIXED DECIMAL
+   meets each format through GOVAX$PLIRTL (PLIG$CVT_PF, PLIG$CVT_FP), and
+   scaled FIXED BINARY through CVTLx and CVTxL, a power of two between. */
+CVTFMTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE D FIXED DECIMAL(18,10), E FIXED DECIMAL(12,3);
+    DECLARE Y FLOAT BINARY(53), H FLOAT DECIMAL(30);
+    DECLARE B FIXED BINARY(31,8);
+
+    D = -12345678.0123456789;
+    Y = D;
+    H = D;
+    PUT LIST(Y);
+    PUT SKIP LIST(H);
+    E = Y;
+    PUT SKIP LIST(E);
+    E = H / 1000;
+    PUT LIST(E);
+
+    B = -1234.56;
+    Y = B;
+    H = B;
+    PUT SKIP LIST(Y);
+    PUT SKIP LIST(H);
+    B = H * 2;
+    PUT SKIP LIST(B);
+END CVTFMTS;

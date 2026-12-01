@@ -264,6 +264,13 @@ const (
 // Do is a DO group. A DoWhile has While; a DoControlled has Var, Start, To,
 // and By (To nil for DO v = start;, which runs once; By nil for a step of
 // 1). The limit and step are evaluated once, after the start (A.4).
+//
+// A FIXED BINARY(p) variable with integer parts has them all FIXED BINARY,
+// and Next nil: the IR's longword loop. Any other has Start converted to
+// the variable's type, To and By in their own types, Next the variable's
+// next value (v + step, converted to its type), and Test, when there is a
+// limit, the test before each pass; both read the limit and step as Held
+// values, the IR's temporaries, unless they are constants.
 type Do struct {
 	StmtBase
 	Kind       DoKind
@@ -271,9 +278,30 @@ type Do struct {
 	Var        *Symbol
 	Start, To  Expr
 	By         Expr
+	Test, Next Expr
 	Body       []Stmt
 	EndPos     source.Pos
 	ByBeforeTo bool
+}
+
+// HeldPart is which part of a controlled DO a Held value is.
+type HeldPart int
+
+// The parts of a controlled DO the IR holds in temporaries. Sema writes
+// only HeldLimit and HeldStep; the IR holds the start too, when the limit
+// or step computed after it may read the variable (DO I = I+1 TO I*2).
+const (
+	HeldLimit HeldPart = iota
+	HeldStep
+	HeldStart
+)
+
+// Held is a controlled DO's limit, step, or start as the loop reads it: the
+// value the IR computed once, before the loop, into a temporary of type T.
+type Held struct {
+	Part HeldPart
+	T    Type
+	Pos  source.Pos
 }
 
 // Put is PUT [SKIP[(n)]] [LIST(items)] to SYSPRINT. Skip is the number of
@@ -379,18 +407,33 @@ type Unary struct {
 	Pos     source.Pos
 }
 
-// Arith is Left Op Right for Add, Sub, Mul, and Div on FIXED BINARY
-// values, T their derived type (A.3.3). A decimal constant operand has
-// been converted to binary.
+// Arith is Left Op Right for Add, Sub, Mul, and Div, T their derived type
+// (arith.go). Its operands are of T's kind, binary, decimal, or FLOAT,
+// perhaps of other scales or formats, which the IR lines up: an operand of
+// another kind has been converted, a constant now, any other by a Convert.
 type Arith struct {
 	Op          Op
 	Left, Right Expr
 	T           Type
 }
 
-// Compare is a comparison, BIT(1). Its operands are both FIXED BINARY
-// (compared as longwords) or both CHARACTER (the shorter padded with
-// blanks, 12.2.2).
+// Convert is Operand's value converted to the arithmetic type T, of
+// another kind, or of another scale where no operation lines it up
+// (PHASE-123's A.5): FIXED BINARY and FIXED DECIMAL truncated toward zero
+// to T's scale, a FIXED target judged by its storage (binary) or its
+// precision (decimal), FLOAT rounded to T's format. Sema writes one
+// wherever a value the program computes meets a type of another kind: an
+// operand of a mixed operation, an assignment's value, a value where an
+// integer is needed (NOTINT). A constant is converted when compiling
+// instead (convertConst), so Operand is never one.
+type Convert struct {
+	Operand Expr
+	T       Type
+}
+
+// Compare is a comparison, BIT(1). Its operands are both of one
+// arithmetic kind, converted to their derived type's as Arith's are, or
+// both CHARACTER (the shorter padded with blanks, 12.2.2).
 type Compare struct {
 	Op          Op
 	Left, Right Expr
@@ -409,6 +452,8 @@ func (e *Ref) Type() Type     { return e.Sym.Type }
 func (e *Elem) Type() Type    { return e.Sym.Type }
 func (e *Unary) Type() Type   { return e.T }
 func (e *Arith) Type() Type   { return e.T }
+func (e *Convert) Type() Type { return e.T }
+func (e *Held) Type() Type    { return e.T }
 func (e *Compare) Type() Type { return bit1 }
 func (e *Logical) Type() Type { return bit1 }
 
@@ -418,6 +463,8 @@ func (e *Ref) Position() source.Pos     { return e.Pos }
 func (e *Elem) Position() source.Pos    { return e.Pos }
 func (e *Unary) Position() source.Pos   { return e.Pos }
 func (e *Arith) Position() source.Pos   { return e.Left.Position() }
+func (e *Convert) Position() source.Pos { return e.Operand.Position() }
+func (e *Held) Position() source.Pos    { return e.Pos }
 func (e *Compare) Position() source.Pos { return e.Left.Position() }
 func (e *Logical) Position() source.Pos { return e.Left.Position() }
 

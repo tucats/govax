@@ -442,14 +442,49 @@ type FloatMove struct {
 	To, From Floating
 }
 
-func (*Line) stmt()      {}
-func (*Assign) stmt()    {}
-func (*Move) stmt()      {}
-func (*Call) stmt()      {}
-func (*Decimal) stmt()   {}
-func (*Shift) stmt()     {}
-func (*Float) stmt()     {}
-func (*FloatMove) stmt() {}
+// LongToPacked converts a longword to packed decimal: CVTLP From,To. A
+// value too large for To's digits is a decimal overflow trap
+// (FIXEDOVERFLOW). It changes R0 to R3.
+type LongToPacked struct {
+	To   Packed
+	From Value
+}
+
+// PackedToLong converts packed decimal, an integer, to a longword at To:
+// CVTPL From,To. A value that doesn't fit a longword is an integer
+// overflow trap (FIXEDOVERFLOW). It changes R0 to R3.
+type PackedToLong struct {
+	To   Mem
+	From Packed
+}
+
+// LongToFloat converts a longword to a floating format, rounding:
+// CVTLx From,To.
+type LongToFloat struct {
+	To   Floating
+	From Value
+}
+
+// FloatToLong converts a floating value to a longword at To, truncating
+// toward zero: CVTxL From,To. A value that doesn't fit a longword is an
+// integer overflow trap (FIXEDOVERFLOW).
+type FloatToLong struct {
+	To   Mem
+	From Floating
+}
+
+func (*Line) stmt()         {}
+func (*Assign) stmt()       {}
+func (*Move) stmt()         {}
+func (*Call) stmt()         {}
+func (*Decimal) stmt()      {}
+func (*Shift) stmt()        {}
+func (*Float) stmt()        {}
+func (*FloatMove) stmt()    {}
+func (*LongToPacked) stmt() {}
+func (*PackedToLong) stmt() {}
+func (*LongToFloat) stmt()  {}
+func (*FloatToLong) stmt()  {}
 
 // Text is a character string in memory: its first byte and its length.
 type Text struct {
@@ -615,10 +650,12 @@ var relationNames = [...]string{"eq", "ne", "lt", "le", "gt", "ge"}
 // String is the relation's name.
 func (r Relation) String() string { return relationNames[r] }
 
-// Cmp compares two longwords, signed.
+// Cmp compares two longwords, signed. Before are the statements that
+// compute what its operands read (a conversion's), as DecimalCmp's.
 type Cmp struct {
 	Rel         Relation
 	Left, Right Value
+	Before      []Stmt
 }
 
 // TextCmp compares two character strings, the shorter padded with blanks

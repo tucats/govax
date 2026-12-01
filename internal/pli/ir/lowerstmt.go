@@ -157,6 +157,12 @@ func (l *lowerer) doWhile(s *sema.Do, note string) {
 // TO or BY expression to change the value of the variable"); with BY but no
 // TO it runs until something leaves it.
 func (l *lowerer) controlled(s *sema.Do, note string) {
+	if t := s.Var.Type; s.Next != nil || t.Kind != sema.FixedBinary || t.Scale != 0 {
+		l.generalDo(s, note)
+
+		return
+	}
+
 	w := WidthOf(s.Var.Type)
 	varMem := l.varMem(s.Var)
 
@@ -250,6 +256,98 @@ func (l *lowerer) controlled(s *sema.Do, note string) {
 
 	l.add(&Line{Pos: s.EndPos})
 	l.add(&Assign{To: varMem, Value: narrowed(&Op{Kind: Add, Left: value(), Right: step}, w)})
+	l.jumpTo(test)
+
+	l.place(after)
+
+	for _, slot := range held {
+		l.release(slot)
+	}
+}
+
+// generalDo lowers a controlled DO whose variable isn't FIXED BINARY(p) or
+// whose parts aren't all integers, by the same expansion in PL/I's own
+// types (sema's generalDo): the limit and step that aren't constants held
+// in temporaries of their types (the Held values sema's Test and Next
+// read), in the order written, after the start, which is held too (in a
+// temporary of the variable's type) when the parts after it may read the
+// variable; then the variable set; the test before each pass; the
+// variable given Next after it.
+func (l *lowerer) generalDo(s *sema.Do, note string) {
+	v := &sema.Ref{Sym: s.Var}
+	l.helds = map[sema.HeldPart]Mem{}
+
+	var held []*Slot
+
+	// hold computes e, of type t, into a new slot until the loop ends: the
+	// place of the Held value part.
+	hold := func(part sema.HeldPart, e sema.Expr, t sema.Type) {
+		slot := l.hold(Control, t.Size(), "a controlled DO's start, limit, or step")
+		held = append(held, slot)
+		l.helds[part] = Mem{Slot: slot}
+		l.store(&sema.Held{Part: part, T: t}, e)
+	}
+
+	_, startConst := s.Start.(*sema.Const)
+	_, toConst := s.To.(*sema.Const)
+	_, byConst := s.By.(*sema.Const)
+	later := (s.To != nil && !toConst) || (s.By != nil && !byConst)
+	start := s.Start
+
+	if !startConst && later {
+		hold(sema.HeldStart, s.Start, s.Var.Type)
+		start = &sema.Held{Part: sema.HeldStart, T: s.Var.Type}
+	}
+
+	parts := []func(){
+		func() {
+			if s.To != nil && !toConst {
+				hold(sema.HeldLimit, s.To, s.To.Type())
+			}
+		},
+		func() {
+			if s.By != nil && !byConst {
+				hold(sema.HeldStep, s.By, s.By.Type())
+			}
+		},
+	}
+
+	if s.ByBeforeTo {
+		parts[0], parts[1] = parts[1], parts[0]
+	}
+
+	for _, part := range parts {
+		part()
+	}
+
+	l.store(v, start)
+
+	if s.To == nil && s.By == nil {
+		l.statements(s.Body)
+		l.add(&Line{Pos: s.EndPos})
+
+		return
+	}
+
+	body := l.pending(note)
+	after := l.pending("after the DO")
+	test := body
+
+	if s.Test != nil {
+		test = l.pending("DO's test")
+		l.place(test)
+		l.branch(s.Test, body, after)
+	}
+
+	l.place(body)
+
+	// The body may hold a DO of its own: its held values are its own.
+	saved := l.helds
+	l.statements(s.Body)
+	l.helds = saved
+
+	l.add(&Line{Pos: s.EndPos})
+	l.store(v, s.Next)
 	l.jumpTo(test)
 
 	l.place(after)
@@ -427,8 +525,13 @@ func decimalItem(t sema.Type) Descriptor {
 // prototype d copied whole into a descriptor slot, then the value's
 // address stored in its pointer, 4 bytes in.
 func (l *lowerer) framed(d Descriptor, of Mem) Mem {
+	return l.described(d, of, "a LIST item's descriptor")
+}
+
+// described is framed's work, the slot's note saying what it describes.
+func (l *lowerer) described(d Descriptor, of Mem, note string) Mem {
 	proto := l.descriptor(d)
-	slot := l.temporary(DescriptorSlot, d.Size(), "a LIST item's descriptor")
+	slot := l.temporary(DescriptorSlot, d.Size(), note)
 
 	l.add(&Move{To: Text{At: Mem{Slot: slot}, Length: d.Size()}, From: Text{At: Mem{Datum: proto}, Length: d.Size()}})
 	l.add(&Assign{To: Mem{Slot: slot, Offset: 4}, Value: &Addr{Of: of}})

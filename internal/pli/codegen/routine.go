@@ -217,6 +217,18 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.FloatMove:
 		g.floatMove(s)
 
+	case *ir.LongToPacked:
+		g.longToPacked(s)
+
+	case *ir.PackedToLong:
+		g.packedToLong(s)
+
+	case *ir.LongToFloat:
+		g.longToFloat(s)
+
+	case *ir.FloatToLong:
+		g.floatToLong(s)
+
 	default:
 		panic(fmt.Sprintf("codegen: a statement of type %T", s))
 	}
@@ -480,6 +492,10 @@ func (g *routineGen) branchOn(branches [6]string, rel ir.Relation, sense bool, t
 
 // compare writes a longword comparison: CMPL, or TSTL against 0.
 func (g *routineGen) compare(c *ir.Cmp) {
+	for _, s := range c.Before {
+		g.statement(s)
+	}
+
 	left, right := g.fit(c.Left), g.fit(c.Right)
 
 	if k, ok := right.(*ir.Const); ok && k.Value == 0 {

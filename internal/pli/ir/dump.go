@@ -170,6 +170,14 @@ func Statement(s Stmt) string {
 		return fmt.Sprintf("float %s = %s(%s, %s)", floating(s.To), s.Kind, floating(s.Left), floating(s.Right))
 	case *FloatMove:
 		return fmt.Sprintf("float %s = %s", floating(s.To), floating(s.From))
+	case *LongToPacked:
+		return fmt.Sprintf("packed %s = cvt(%s)", packed(s.To), value(s.From))
+	case *PackedToLong:
+		return fmt.Sprintf("assign %s = cvt(%s)", mem(s.To), packed(s.From))
+	case *LongToFloat:
+		return fmt.Sprintf("float %s = cvt(%s)", floating(s.To), value(s.From))
+	case *FloatToLong:
+		return fmt.Sprintf("assign %s = cvt(%s)", mem(s.To), floating(s.From))
 	}
 
 	return "?"
@@ -278,7 +286,7 @@ func statements(stmts []Stmt) string {
 func condition(c Cond) string {
 	switch c := c.(type) {
 	case *Cmp:
-		return fmt.Sprintf("%s(%s, %s)", c.Rel, value(c.Left), value(c.Right))
+		return fmt.Sprintf("%s%s(%s, %s)", statements(c.Before), c.Rel, value(c.Left), value(c.Right))
 	case *TextCmp:
 		return fmt.Sprintf("%s.text(%s, %s)", c.Rel, text(c.Left), text(c.Right))
 	case *DecimalCmp:

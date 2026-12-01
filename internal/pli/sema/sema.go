@@ -530,12 +530,13 @@ func (a *analyzer) target(e ast.Expr) Expr {
 // integer constant made binary (and checked to fit the target's storage,
 // A.1.1), any other arithmetic constant converted to the target's type
 // (convertConst), a character constant padded or cut to the target's
-// length. A FLOAT value the program computes may be given to a FLOAT
-// target of any format; FIXED and FLOAT values the program computes are
-// converted to each other when it runs, Phase 123's subtask 6, NOTIMPL
-// until then. Conversions between arithmetic and character values are Phase 124's.
+// length. A value the program computes of another arithmetic kind is
+// converted to the target's type when it runs (Convert, A.5); one of the
+// same kind is moved to the target's scale or format by the store itself.
+// Conversions between arithmetic and character values are Phase 124's.
 func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 	from := value.Type()
+	c, isConst := value.(*Const)
 
 	switch {
 	case from.Kind == Invalid || to.Kind == Invalid:
@@ -544,36 +545,18 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 		a.notImpl(value.Position(), "storing a BIT value")
 
 		return value, false
+	case from.IsArithmetic() && to.IsArithmetic() && !isConst:
+		if from.Kind == to.Kind || from.IsFloat() && to.IsFloat() {
+			return value, true
+		}
+
+		return &Convert{Operand: value, T: to}, true
 	case from.IsArithmetic() && to.IsFloat():
 		converted := a.toFloat(value, to)
 
 		return converted, converted.Type().Kind != Invalid
-	case from.IsFloat() && to.IsFixed():
-		if c, ok := value.(*Const); ok {
-			return a.convertConst(c, to)
-		}
-
-		// CVTxL, or through packed decimal: Phase 123's subtask 6.
-		a.notImpl(value.Position(), "converting a "+from.String()+" value to "+to.String())
-
-		return value, false
 	case from.IsArithmetic() && to.IsArithmetic():
-		c, ok := value.(*Const)
-
-		switch {
-		case !ok && to.Kind == FixedBinary:
-			converted := a.toBinary(value)
-
-			return converted, converted.Type().Kind != Invalid
-		case !ok && from.Kind != FixedDecimal:
-			// A binary value into a decimal target: CVTLP, Phase 123's
-			// subtask 6.
-			a.notImpl(value.Position(), "converting a "+from.String()+" value to "+to.String())
-
-			return value, false
-		case !ok:
-			return value, true
-		case to.Kind == FixedDecimal || to.Scale != 0 || c.T.Kind != FixedDecimal || c.T.Scale != 0:
+		if to.Kind == FixedDecimal || to.Scale != 0 || c.T.Kind != FixedDecimal || c.T.Scale != 0 {
 			return a.convertConst(c, to)
 		}
 
@@ -585,7 +568,7 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 
 		return a.toBinary(c), true
 	case from.Kind == Character && to.Kind == Character:
-		if c, ok := value.(*Const); ok {
+		if isConst {
 			return &Const{T: to, Text: padded(c.Text, to.Length), Pos: c.Pos}, true
 		}
 
@@ -685,8 +668,16 @@ func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 }
 
 // controlled analyzes a controlled DO's variable and its one
-// specification, start [TO end] [BY step]. The variable is FIXED BINARY,
-// and so is each expression, a decimal constant converted.
+// specification, start [TO end] [BY step]. The variable may be of any
+// arithmetic type (14.1.4); the start is assigned to it, converted (A.5).
+//
+// A FIXED BINARY(p) variable whose start, limit, and step are all integers
+// has the IR's longword loop (each part made FIXED BINARY). Any other is
+// done as IBM's expansion of the DO says, in PL/I's own types: the limit
+// and the step are held in temporaries of their own types (Held), the
+// test compares the variable with the limit in their derived type, and the
+// variable is given its value plus the step, computed in their derived
+// type and converted back (Do.Test and Do.Next).
 func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 	if len(s.Specs) > 1 {
 		a.notImpl(s.Specs[1].Pos, "a DO with several specifications")
@@ -708,6 +699,8 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 		}
 	}
 
+	var ref *Ref
+
 	switch v := a.target(s.Var).(type) {
 	case nil:
 		ok = false
@@ -725,41 +718,141 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 			a.report("STRUCTSCALAR", v.Pos, v.Sym.QualifiedName())
 
 			ok = false
-		case !v.Sym.Type.IsInteger() || v.Sym.Type.Kind != FixedBinary:
+		case !v.Sym.Type.IsArithmetic():
 			a.notImpl(v.Pos, "a "+v.Sym.Type.String()+" control variable")
 
 			ok = false
 		default:
 			stmt.Var = v.Sym
+			ref = v
 		}
 	}
 
 	stmt.ByBeforeTo = spec.ByBeforeTo
 
-	fixed := func(e ast.Expr, what string) Expr {
+	// part analyzes a start, limit, or step: an arithmetic value.
+	part := func(e ast.Expr, what string) Expr {
 		if e == nil {
 			return nil
 		}
 
-		value := a.integer(a.expr(e))
+		value := a.expr(e)
 
 		switch t := value.Type(); {
 		case t.Kind == Invalid:
 			ok = false
-		case !t.IsInteger():
+		case !t.IsArithmetic():
 			a.notImpl(e.Position(), "a "+t.String()+" "+what+" in a DO")
 
 			ok = false
 		}
 
-		return a.toBinary(value)
+		return value
 	}
 
-	stmt.Start = fixed(spec.Start, "start")
-	stmt.To = fixed(spec.To, "limit")
-	stmt.By = fixed(spec.By, "step")
+	start, limit, step := part(spec.Start, "start"), part(spec.To, "limit"), part(spec.By, "step")
 
-	return ok
+	if !ok {
+		return false
+	}
+
+	simple := stmt.Var.Type.Kind == FixedBinary && stmt.Var.Type.Scale == 0
+
+	for _, x := range []Expr{start, limit, step} {
+		simple = simple && (x == nil || x.Type().IsInteger())
+	}
+
+	if simple {
+		binary := func(e Expr) Expr {
+			if e == nil {
+				return nil
+			}
+
+			return a.toBinary(e)
+		}
+
+		stmt.Start, stmt.To, stmt.By = binary(start), binary(limit), binary(step)
+
+		for _, x := range []Expr{stmt.Start, stmt.To, stmt.By} {
+			ok = ok && (x == nil || x.Type().Kind != Invalid)
+		}
+
+		return ok
+	}
+
+	return a.generalDo(stmt, ref, start, limit, step)
+}
+
+// generalDo fills in a controlled DO that isn't the longword loop: its
+// start converted to the variable's type, its limit and step kept, and
+// Test and Next built from the variable and the held values (Held; a
+// constant needs no holding). The test is the variable at most the limit
+// for a step of 0 or more, at least the limit for a negative one (a
+// constant step's sign known now); with no limit there is none.
+func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
+	t := stmt.Var.Type
+
+	converted, ok := a.convertTo(start, t, start.Position())
+	if !ok {
+		return false
+	}
+
+	stmt.Start = converted
+	stmt.To, stmt.By = limit, step
+
+	if limit == nil && step == nil {
+		return true
+	}
+
+	// held is a limit or step as the loop reads it.
+	held := func(e Expr, part HeldPart) Expr {
+		if _, isConst := e.(*Const); isConst {
+			return e
+		}
+
+		return &Held{Part: part, T: e.Type(), Pos: e.Position()}
+	}
+
+	pos := v.Pos
+
+	by := Expr(&Const{T: Decimal(1), Value: big.NewInt(1), Pos: pos})
+	if step != nil {
+		by = held(step, HeldStep)
+	}
+
+	sum := a.arithmetic(pos, Add, v, by)
+	if sum.Type().Kind == Invalid {
+		return false
+	}
+
+	stmt.Next, ok = a.convertTo(sum, t, pos)
+	if !ok || limit == nil {
+		return ok
+	}
+
+	to := held(limit, HeldLimit)
+	upward := a.compare(pos, Le, v, to)
+	downward := a.compare(pos, Ge, v, to)
+
+	if upward.Type().Kind == Invalid || downward.Type().Kind == Invalid {
+		return false
+	}
+
+	switch c, isConst := by.(*Const); {
+	case isConst && c.Rat().Sign() >= 0:
+		stmt.Test = upward
+	case isConst:
+		stmt.Test = downward
+	default:
+		zero := &Const{T: Decimal(1), Value: big.NewInt(0), Pos: pos}
+		stmt.Test = &Logical{
+			Op:    Or,
+			Left:  &Logical{Op: And, Left: a.compare(pos, Ge, by, zero), Right: upward},
+			Right: &Logical{Op: And, Left: a.compare(pos, Lt, by, zero), Right: downward},
+		}
+	}
+
+	return true
 }
 
 // put analyzes a PUT statement: SKIP and LIST to SYSPRINT, once each.

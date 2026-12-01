@@ -6,6 +6,7 @@ import (
 
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/lex"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // expr types an expression (A.3). Something wrong or not implemented is
@@ -72,11 +73,10 @@ func (a *analyzer) name(e *ast.Name) Expr {
 }
 
 // integer is a value where an integer is needed (a subscript, an
-// iteration factor, a DO's start, limit, or step, a count): an integer as
-// it is; a constant with a fraction or a FLOAT one converted to FIXED
-// BINARY(31) now, its fraction truncated, with NOTINT (the User's Guide's
-// message for an implicit conversion to an integer). A scaled FIXED value
-// the program computes is NOTIMPL, its conversion Phase 123's subtask 6.
+// iteration factor, a count): an integer as it is; any other arithmetic
+// value converted to FIXED BINARY(31), its fraction truncated toward zero,
+// with NOTINT (the User's Guide's message for an implicit conversion to an
+// integer): a constant now, a value the program computes when it runs.
 // Anything else is returned as it is, for the caller to refuse.
 func (a *analyzer) integer(value Expr) Expr {
 	t := value.Type()
@@ -87,10 +87,9 @@ func (a *analyzer) integer(value Expr) Expr {
 	}
 
 	if !isConst {
-		// Converting it when the program runs is Phase 123's subtask 6.
-		a.notImpl(value.Position(), "a "+t.String()+" value where an integer is needed")
+		a.report("NOTINT", value.Position(), "this "+t.String()+" value")
 
-		return &broken{pos: value.Position()}
+		return &Convert{Operand: value, T: Binary(MaxBinary)}
 	}
 
 	a.report("NOTINT", c.Pos, c.Literal())
@@ -138,7 +137,7 @@ func (a *analyzer) prefix(e *ast.Prefix) Expr {
 		return &Unary{Op: Neg, Operand: operand, T: t, Pos: e.Pos}
 	case e.Op == lex.Not && t.Kind == Bit:
 		if c, ok := operand.(*Const); ok {
-			return bitConst(c.Value.Sign() == 0, e)
+			return bitConst(c.Value.Sign() == 0, e.Pos)
 		}
 
 		return &Unary{Op: Not, Operand: operand, T: bit1, Pos: e.Pos}
@@ -164,11 +163,11 @@ func (a *analyzer) infix(e *ast.Infix) Expr {
 	case lex.Concat:
 		a.notImpl(e.OpPos, "the || operator")
 	case lex.Plus, lex.Minus, lex.Star, lex.Slash:
-		return a.arithmetic(e, arithOps[e.Op], left, right)
+		return a.arithmetic(e.OpPos, arithOps[e.Op], left, right)
 	case lex.And, lex.Or:
 		return a.logical(e, left, right)
 	default:
-		return a.compare(e, compareOps[e.Op], left, right)
+		return a.compare(e.OpPos, compareOps[e.Op], left, right)
 	}
 
 	return &broken{pos: e.Position()}
@@ -187,43 +186,44 @@ var (
 // table (arith.go). Two constants are folded exactly (consts.go);
 // otherwise an unscaled decimal constant meeting a binary operand is made
 // binary (toBinary), and every operand of a FLOAT operation is made FLOAT
-// (toFloat).
-func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
+// (toFloat). opPos is where the operator stands.
+func (a *analyzer) arithmetic(opPos source.Pos, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
+	pos := left.Position()
 
 	for _, t := range []Type{lt, rt} {
 		if !t.IsArithmetic() {
-			a.notImpl(e.OpPos, "arithmetic on a "+t.String()+" value")
+			a.notImpl(opPos, "arithmetic on a "+t.String()+" value")
 
-			return &broken{pos: e.Position()}
+			return &broken{pos: pos}
 		}
 	}
 
 	t, problem := arithResult(op, lt, rt, a.gFloat)
 	if problem != "" {
-		a.report(problem, e.OpPos, op.String())
+		a.report(problem, opPos, op.String())
 
-		return &broken{pos: e.Position()}
+		return &broken{pos: pos}
 	}
 
 	lc, lconst := left.(*Const)
 	rc, rconst := right.(*Const)
 
 	if lconst && rconst {
-		return a.fold(e.OpPos, op, lc, rc, t)
+		return a.fold(opPos, op, lc, rc, t)
 	}
 
 	if t.IsFloat() {
 		left, right = a.toFloat(left, t), a.toFloat(right, t)
 		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
-			return &broken{pos: e.Position()}
+			return &broken{pos: pos}
 		}
 	}
 
 	if t.Kind == FixedBinary {
 		left, right = a.toBinary(left), a.toBinary(right)
 		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
-			return &broken{pos: e.Position()}
+			return &broken{pos: pos}
 		}
 	}
 
@@ -233,9 +233,9 @@ func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 // toFloat is an operand of an operation done in FLOAT type t: a constant
 // converted to t now, rounded once from its exact value (8.2.3.3: "The
 // target type for the conversion depends on the context"); a FLOAT value as
-// it is, the IR converting it to t's format if its own is another. A FIXED
-// value the program computes would be converted when it runs, which is
-// Phase 123's subtask 6: NOTIMPL until then.
+// it is, the IR converting it to t's format if its own is another; a FIXED
+// value the program computes converted to t when it runs (Convert: A.5,
+// rounded once to t's format).
 func (a *analyzer) toFloat(e Expr, t Type) Expr {
 	switch c, ok := e.(*Const); {
 	case ok:
@@ -249,24 +249,20 @@ func (a *analyzer) toFloat(e Expr, t Type) Expr {
 		return e
 	}
 
-	a.notImpl(e.Position(), "converting a "+e.Type().String()+" value to FLOAT")
-
-	return &broken{pos: e.Position()}
+	return &Convert{Operand: e, T: t}
 }
 
 // toBinary is an unscaled FIXED DECIMAL constant converted to FIXED BINARY,
 // as the compiler converts one that meets a binary operand, target, or
 // limit (Phase 120's review): its precision 1+⌈3.32·p⌉, at most 31. A
 // value beyond a longword is reported. A FIXED DECIMAL value the program
-// computes would need converting when it runs (CVTPL), which is Phase
-// 123's subtask 6: NOTIMPL until then. Anything else is returned as it is.
+// computes is converted when it runs (Convert), to FIXED BINARY(1+⌈3.32·p⌉,
+// ⌈3.32·q⌉) (A.5). Anything else is returned as it is.
 func (a *analyzer) toBinary(e Expr) Expr {
 	c, ok := e.(*Const)
 
-	if !ok && e.Type().Kind == FixedDecimal {
-		a.notImpl(e.Position(), "converting a "+e.Type().String()+" value to FIXED BINARY")
-
-		return &broken{pos: e.Position()}
+	if t := e.Type(); !ok && t.Kind == FixedDecimal {
+		return &Convert{Operand: e, T: Fixed(FixedBinary, BinaryFromDecimal(t.Precision), min(MaxBinary, bitsOfDigits(t.Scale)))}
 	}
 
 	if !ok || c.T.Kind != FixedDecimal || c.T.Scale != 0 {
@@ -287,9 +283,10 @@ func (a *analyzer) toBinary(e Expr) Expr {
 // compare types a comparison (12.2.2): arithmetic with arithmetic, in
 // their derived type (compareType), or CHARACTER with CHARACTER. Two
 // constants are folded: FIXED ones exactly, FLOAT ones in the derived
-// format.
-func (a *analyzer) compare(e *ast.Infix, op Op, left, right Expr) Expr {
+// format. opPos is where the operator stands.
+func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
+	pos := left.Position()
 	lc, lconst := left.(*Const)
 	rc, rconst := right.(*Const)
 
@@ -299,35 +296,35 @@ func (a *analyzer) compare(e *ast.Infix, op Op, left, right Expr) Expr {
 
 		switch {
 		case problem != "":
-			a.report(problem, e.OpPos, op.String())
+			a.report(problem, opPos, op.String())
 
-			return &broken{pos: e.Position()}
+			return &broken{pos: pos}
 		case lconst && rconst && t.IsFloat():
 			l, err1 := floatOf(lc, t.Format)
 			r, err2 := floatOf(rc, t.Format)
 
 			if err1 != nil || err2 != nil {
-				a.report("CONSTOVERFLOW", e.OpPos, "an operand", t.String())
+				a.report("CONSTOVERFLOW", opPos, "an operand", t.String())
 
-				return &broken{pos: e.Position()}
+				return &broken{pos: pos}
 			}
 
-			return bitConst(holds(op, l.Cmp(r)), e)
+			return bitConst(holds(op, l.Cmp(r)), pos)
 		case lconst && rconst:
-			return bitConst(holds(op, lc.Rat().Cmp(rc.Rat())), e)
+			return bitConst(holds(op, lc.Rat().Cmp(rc.Rat())), pos)
 		}
 
 		if t.IsFloat() {
 			left, right = a.toFloat(left, t), a.toFloat(right, t)
 			if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
-				return &broken{pos: e.Position()}
+				return &broken{pos: pos}
 			}
 		}
 
 		if t.Kind == FixedBinary {
 			left, right = a.toBinary(left), a.toBinary(right)
 			if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
-				return &broken{pos: e.Position()}
+				return &broken{pos: pos}
 			}
 		}
 
@@ -336,17 +333,17 @@ func (a *analyzer) compare(e *ast.Infix, op Op, left, right Expr) Expr {
 		if lconst && rconst {
 			n := max(len(lc.Text), len(rc.Text))
 
-			return bitConst(holds(op, strings.Compare(padded(lc.Text, n), padded(rc.Text, n))), e)
+			return bitConst(holds(op, strings.Compare(padded(lc.Text, n), padded(rc.Text, n))), pos)
 		}
 
 		return &Compare{Op: op, Left: left, Right: right}
 	case lt.Kind == Bit && rt.Kind == Bit:
-		a.notImpl(e.OpPos, "comparing BIT values")
+		a.notImpl(opPos, "comparing BIT values")
 	default:
-		a.notImpl(e.OpPos, "comparing a "+lt.String()+" value with a "+rt.String()+" one")
+		a.notImpl(opPos, "comparing a "+lt.String()+" value with a "+rt.String()+" one")
 	}
 
-	return &broken{pos: e.Position()}
+	return &broken{pos: pos}
 }
 
 // holds reports whether a comparison op is true of operands that compare
@@ -391,7 +388,7 @@ func (a *analyzer) logical(e *ast.Infix, left, right Expr) Expr {
 		if c, ok := pair[0].(*Const); ok {
 			set := c.Value.Sign() != 0
 			if set == (op == Or) {
-				return bitConst(set, e)
+				return bitConst(set, e.Position())
 			}
 
 			return pair[1]
@@ -401,9 +398,9 @@ func (a *analyzer) logical(e *ast.Infix, left, right Expr) Expr {
 	return &Logical{Op: op, Left: left, Right: right}
 }
 
-// bitConst is a folded BIT(1) value, '1'B or '0'B, at e's position.
-func bitConst(v bool, e ast.Expr) *Const {
-	c := &Const{T: bit1, Value: big.NewInt(0), Pos: e.Position()}
+// bitConst is a folded BIT(1) value, '1'B or '0'B, at pos.
+func bitConst(v bool, pos source.Pos) *Const {
+	c := &Const{T: bit1, Value: big.NewInt(0), Pos: pos}
 	if v {
 		c.Value.SetInt64(1)
 	}

@@ -284,10 +284,20 @@ func doHeader(s *Do) string {
 		}
 
 		if s.ByBeforeTo {
-			return text + by + to
+			to, by = by, to
 		}
 
-		return text + to + by
+		text += to + by
+
+		if s.Test != nil {
+			text += " TEST " + Expression(s.Test)
+		}
+
+		if s.Next != nil {
+			text += " NEXT " + Expression(s.Next)
+		}
+
+		return text
 	}
 
 	return "DO"
@@ -314,6 +324,10 @@ func Expression(e Expr) string {
 		return "(" + e.Op.String() + Expression(e.Operand) + "):" + e.T.Short()
 	case *Arith:
 		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + "):" + e.T.Short()
+	case *Held:
+		return [...]string{"$limit", "$step", "$start"}[e.Part] + ":" + e.T.Short()
+	case *Convert:
+		return "cvt(" + Expression(e.Operand) + "):" + e.T.Short()
 	case *Compare:
 		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
 	case *Logical:

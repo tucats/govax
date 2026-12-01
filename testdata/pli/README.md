@@ -55,6 +55,9 @@ Every program stays as later phases add theirs.
 | `floats.pli` | FLOAT in F_ and D_floating: each operation in its derived type's format, a shorter operand converted first (X+Y with X F and Y D), constants rounded once to the format they are used in (`X = 1/3E0` holds), comparisons, arrays, STATIC and AUTOMATIC INITIAL, an underflow that is zero without OPTIONS(UNDERFLOW), and LIST output by A.3.1.2 (` 3.3333334E-01`, FLOAT DECIMAL(1)'s ` 0.E+00`); worked with an independent model of VAX rounding and the layout (Phase 123) |
 | `floovf.pli` | OVERFLOW: 1E38*10 in F_floating, the floating overflow fault, SS$_FLTOVF_F, reported by VMS's catch-all (Phase 123) |
 | `flound.pli` | UNDERFLOW with OPTIONS(UNDERFLOW): the entry code sets FU, so 1E-30*1E-30 is the floating underflow fault, SS$_FLTUND_F (Phase 123) |
+| `convert.pli` | Conversions when the program runs: FIXED BINARY and FIXED DECIMAL each way, scaled, with a negative scale, and into a word; FIXED to FLOAT rounded once (2**24+1 in F_floating is 2**24+2); FLOAT to FIXED truncated toward zero (-0.0099 is 0.00); mixed operands in arithmetic and comparisons; one value given to targets of three kinds; a FIXED DECIMAL subscript; FIXED DECIMAL and FLOAT through GOVAX$PLIRTL's PLIG$CVT_PF and PLIG$CVT_FP (Phase 123) |
+| `doarith.pli` | A controlled DO's variable of every arithmetic type: FIXED DECIMAL by a scaled step, downward by a constant, scaled FIXED BINARY by a FLOAT step from a variable, a FLOAT variable to a limit held before the loop changes it, an integer to a FLOAT limit compared exactly, a start held because the limit reads the variable, a DO with no TO or BY (Phase 123) |
+| `cvtovf.pli` | FIXEDOVERFLOW in a conversion: a FIXED BINARY value too large for FIXED DECIMAL(3), CVTLP's decimal overflow trap, SS$_DECOVF (Phase 123) |
 
 ## Programs of several compilations
 
@@ -86,3 +89,5 @@ and LINK must say nothing. Any other file there but `.txt` and `.out` files
 | ------- | ----------------- |
 | `greeting` | 20.2.1's example of compilation control and 20.2.4.4's: VARIANT() with no `/VARIANT`, with an empty one, unquoted (in capitals) and quoted (as typed); a greeting built by the preprocessor with its quotes; a known variant reported by `%INFORM`, an unknown one by `%WARN`; NONE taking the null statement; `SPECIAL.SRC` included only for SPECIAL (Phase 122) |
 | `formats` | Table 8-3's formats, built without `/G_FLOAT` (D_floating, and FLOATPREC making FLOAT DECIMAL(34) and FLOAT BINARY(113) 15 and 53) and with it (G_ and H_floating, three- and four-digit exponents): CVTFD/CVTFG and CVTDH/CVTGH before an operation, FLOAT BINARY(113) written in 34 digits (Phase 123) |
+| `cvtfmts` | Conversions to and from every floating format, built without `/G_FLOAT` (D_floating, FLOATPREC making FLOAT DECIMAL(30) 15) and with it (G_ and H_floating): FIXED DECIMAL through PLIG$CVT_PF and PLIG$CVT_FP, scaled FIXED BINARY through CVTLx and CVTxL with a power of two between (Phase 123) |
+| `notint` | NOTINT when the program runs: a FLOAT and a scaled FIXED DECIMAL subscript, each a warning, converted to FIXED BINARY(31) and truncated toward zero (Phase 123) |

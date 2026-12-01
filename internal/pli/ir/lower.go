@@ -54,6 +54,10 @@ type lowerer struct {
 	// STATIC variables.
 	vars    map[*sema.Symbol]*Slot
 	statics *statics
+
+	// helds are the places of the limit and step of the controlled DO
+	// being lowered (sema's Held).
+	helds map[sema.HeldPart]Mem
 }
 
 // lowerBlock lowers a procedure: its variables' slots, the INITIAL

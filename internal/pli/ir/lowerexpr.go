@@ -17,12 +17,14 @@ func (l *lowerer) long(e sema.Expr) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: Long}
-	case *sema.Ref, *sema.Elem:
+	case *sema.Ref, *sema.Elem, *sema.Held:
 		if v := symbolic(e); v != nil {
 			return narrowed(v, Long)
 		}
 
 		return l.valueAt(e, Long)
+	case *sema.Convert:
+		return l.convertLong(e)
 	case *sema.Unary:
 		if e.Op != sema.Neg {
 			break
@@ -47,7 +49,7 @@ func (l *lowerer) valueAt(e sema.Expr, w Width) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: w}
-	case *sema.Ref, *sema.Elem:
+	case *sema.Ref, *sema.Elem, *sema.Held:
 		if v := symbolic(e); v != nil {
 			return narrowed(v, w)
 		}

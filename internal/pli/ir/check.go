@@ -181,6 +181,38 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.floating(s.From.Format, false, s.From)
+	case *LongToPacked:
+		if err := c.packed(true, s.To); err != nil {
+			return err
+		}
+
+		return c.value(s.From, Long)
+	case *PackedToLong:
+		if s.To.Datum != nil {
+			return fmt.Errorf("a store into constant data")
+		}
+
+		if err := c.place(s.To, int(Long)); err != nil {
+			return err
+		}
+
+		return c.packed(false, s.From)
+	case *LongToFloat:
+		if err := c.floating(s.To.Format, true, s.To); err != nil {
+			return err
+		}
+
+		return c.value(s.From, Long)
+	case *FloatToLong:
+		if s.To.Datum != nil {
+			return fmt.Errorf("a store into constant data")
+		}
+
+		if err := c.place(s.To, int(Long)); err != nil {
+			return err
+		}
+
+		return c.floating(s.From.Format, false, s.From)
 	case *Call:
 		if s.Routine == "" {
 			return fmt.Errorf("a call of no routine")
@@ -357,6 +389,12 @@ func (c *checker) value(v Value, w Width) error {
 func (c *checker) cond(x Cond) error {
 	switch x := x.(type) {
 	case *Cmp:
+		for _, s := range x.Before {
+			if err := c.stmt(s); err != nil {
+				return err
+			}
+		}
+
 		if err := c.value(x.Left, Long); err != nil {
 			return err
 		}

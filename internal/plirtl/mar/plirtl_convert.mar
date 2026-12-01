@@ -1,0 +1,171 @@
+	.TITLE	PLIRTL_CONVERT - FIXED DECIMAL and FLOAT, both ways
+	.IDENT	/V1.0/
+;
+; The conversions between packed decimal and the floating formats, which
+; the VAX has no instruction for (docs/planning/PHASE-123 - PLI
+; arithmetic.md, A.5 and A.8). A compiled program converts every other
+; pair of arithmetic types in line; for these two it calls
+;
+;	PLIG$CVT_PF(source, target)	FIXED DECIMAL to FLOAT
+;	PLIG$CVT_FP(source, target)	FLOAT to FIXED DECIMAL
+;
+; each argument the address of a class SD descriptor (the VAX calling
+; standard's descriptor of a scaled number): a packed one's DSC$W_LENGTH
+; its digits and DSC$B_SCALE the negative of its fractional digits, as
+; PLIG$PUT_ITEM takes it; a floating one's DSC$B_DTYPE its format,
+; DSC$K_DTYPE_F, D, G, or H. Both go through decimal digits as text, the
+; one exact meeting place of the two: a packed number's digits are
+; exactly its value, and so are a floating value's, all of them (a
+; binary fraction has a finite decimal expansion).
+;
+; Each rounds or truncates once, as PL/I's conversions do (A.1.1): to
+; FLOAT the value is rounded to the format; to FIXED DECIMAL the excess
+; fractional digits are truncated, and a value with more integral digits
+; than the target has is FIXEDOVERFLOW, the VAX's decimal overflow trap,
+; which PLIG$CVT_FP's entry mask enables (DV) for the instruction that
+; finds it.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields and codes
+	$SSDEF				; SS$_NORMAL
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$CVT_PF(source, target)
+;
+; Converts a FIXED DECIMAL value to FLOAT, rounded to the target's format.
+; CVTPS writes the packed digits as text, a sign then the digits, and
+; LIBRTL's OTS$CVT_T_F (or its D, G, or H form) reads it, told that the
+; last q digits are the fraction (its digits-in-fraction argument): one
+; rounding, from the exact value. No packed value, at most 31 digits, is
+; outside any format's range, and none but 0 too small for one, so the
+; conversion can't fail. Returns SS$_NORMAL in R0.
+;
+P_TEXT		= -32			; the digits as text: a sign, 31 digits
+P_DESC		= -40			; its descriptor, class S
+P_FRAME		= 40			; the frame's size
+
+	.ENTRY	PLIG$CVT_PF,^M<R2,R3,R4,R5,R6,R7>
+	SUBL2	#P_FRAME,SP
+	MOVL	4(AP),R6		; the source's descriptor
+	MOVL	8(AP),R7		; the target's
+	MOVZWL	DSC$W_LENGTH(R6),R4	; p, its digits
+	CVTPS	R4,@DSC$A_POINTER(R6),R4,P_TEXT(FP) ; changes R0 to R3
+	ADDW3	#1,R4,P_DESC+DSC$W_LENGTH(FP) ; the sign and the digits
+	MOVB	#DSC$K_DTYPE_T,P_DESC+DSC$B_DTYPE(FP)
+	MOVB	#DSC$K_CLASS_S,P_DESC+DSC$B_CLASS(FP)
+	MOVAB	P_TEXT(FP),P_DESC+DSC$A_POINTER(FP)
+	;
+	; OTS$CVT_T_x(text, value, digits-in-fraction, scale-factor, flags):
+	; pushed last first.
+	;
+	CLRL	-(SP)			; flags: none
+	CLRL	-(SP)			; scale factor: none
+	CVTBL	DSC$B_SCALE(R6),R0	; -q
+	MNEGL	R0,-(SP)		; q, the fraction's digits
+	PUSHL	DSC$A_POINTER(R7)	; the target
+	PUSHAB	P_DESC(FP)		; the text
+	CMPB	DSC$B_DTYPE(R7),#DSC$K_DTYPE_D
+	BEQL	20$
+	CMPB	DSC$B_DTYPE(R7),#DSC$K_DTYPE_G
+	BEQL	30$
+	CMPB	DSC$B_DTYPE(R7),#DSC$K_DTYPE_H
+	BEQL	40$
+	CALLS	#5,G^OTS$CVT_T_F
+	BRB	50$
+20$:	CALLS	#5,G^OTS$CVT_T_D
+	BRB	50$
+30$:	CALLS	#5,G^OTS$CVT_T_G
+	BRB	50$
+40$:	CALLS	#5,G^OTS$CVT_T_H
+50$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$CVT_FP(source, target)
+;
+; Converts a FLOAT value to FIXED DECIMAL(p,q), truncated toward zero.
+; LIBRTL's OTS$$CVT_F_T_R8 (or its D, G, or H form; PLIRTL_STREAM's
+; FLOAT_ITEM explains how it is called) gives the value's exact digits,
+; unrounded (its G kind), and e, its decimal exponent: the value is
+; 0.ddd... x 10**e. So the integer the target holds, the value times
+; 10**q truncated, is the first n = e+q digits: CVTSP reads them, with the
+; sign written just before the first, where the routine left a guard
+; digit. n of 0 or less is a value below the target's last place: 0.
+; More than p digits don't fit: the ASHP into the target's p digits finds
+; it, a decimal overflow (FIXEDOVERFLOW); more than 31 can't even be read,
+; so 31 are, and shifted one digit further, which overflows too.
+; Returns SS$_NORMAL in R0.
+;
+CVT_KIND	= -9			; byte: 1 for G's exact digits
+CVT_SIGNIF	= -16			; the significant digits wanted
+CVT_BUFFER	= -20			; the digit buffer's address
+CVT_SIGN	= -24			; out: 1, -1, or 0 for zero
+CVT_EXPONENT	= -28			; out: the value is 0.ddd x 10**this
+CVT_FIRST	= -32			; out: the first digit's offset
+CVT_FDIGITS	= -36			; F's rounding: unused here
+F_SPARE		= 28			; bytes between the buffer and CVT_FDIGITS
+F_SIZE		= 64			; the digit buffer's size
+F_BUFFER	= -<36+F_SPARE+F_SIZE>	; the digit buffer
+F_PACKED	= F_BUFFER-16		; the digits read, 31 packed
+F_FRAME		= 36+F_SPARE+F_SIZE+16	; the frame's size
+
+	.ENTRY	PLIG$CVT_FP,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11,DV>
+	SUBL2	#F_FRAME,SP
+	MOVL	4(AP),R9		; the source's descriptor
+	MOVL	8(AP),R10		; the target's
+	MOVB	#1,CVT_KIND(FP)		; G: the exact digits, not rounded
+	MOVL	#31,CVT_SIGNIF(FP)	; at least 31 of them
+	MOVAB	F_BUFFER(FP),CVT_BUFFER(FP)
+	CLRL	CVT_SIGN(FP)
+	CLRL	CVT_EXPONENT(FP)
+	CLRL	CVT_FIRST(FP)
+	CLRL	CVT_FDIGITS(FP)
+	MOVL	DSC$A_POINTER(R9),R0	; the value
+	MOVL	FP,R1			; the frame
+	MOVL	#F_SIZE,R2		; the buffer's size
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_D
+	BEQL	20$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_G
+	BEQL	30$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_H
+	BEQL	40$
+	JSB	G^OTS$$CVT_F_T_R8
+	BRB	50$
+20$:	JSB	G^OTS$$CVT_D_T_R8
+	BRB	50$
+30$:	JSB	G^OTS$$CVT_G_T_R8
+	BRB	50$
+40$:	JSB	G^OTS$$CVT_H_T_R8
+	;
+	; n = e + q, the digits before the target's last place.
+	;
+50$:	MOVZWL	DSC$W_LENGTH(R10),R11	; p
+	CVTBL	DSC$B_SCALE(R10),R6	; -q
+	SUBL3	R6,CVT_EXPONENT(FP),R7	; e - (-q)
+	TSTL	CVT_SIGN(FP)
+	BEQL	80$			; zero
+	TSTL	R7
+	BLEQ	80$			; below the last place: 0
+	CLRL	R8			; the shift: none
+	CMPL	R7,#31
+	BLEQ	60$
+	MOVL	#31,R7			; too many digits to read: 31, and
+	MOVL	#1,R8			;  a shift that overflows
+60$:	MOVAB	F_BUFFER(FP),R3
+	ADDL2	CVT_FIRST(FP),R3	; the first digit
+	MOVB	#^A/+/,-(R3)		; the sign, in the guard digit's place
+	TSTL	CVT_SIGN(FP)
+	BGTR	70$
+	MOVB	#^A/-/,(R3)
+70$:	CVTSP	R7,(R3),#31,F_PACKED(FP)
+	ASHP	R8,#31,F_PACKED(FP),#0,R11,@DSC$A_POINTER(R10)
+	BRB	90$
+80$:	CVTLP	#0,R11,@DSC$A_POINTER(R10)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+	.END

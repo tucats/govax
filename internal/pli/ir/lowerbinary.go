@@ -142,7 +142,13 @@ func (l *lowerer) binaryArith(e *sema.Arith) Value {
 func (l *lowerer) binaryCmp(e *sema.Compare) Cond {
 	q := max(e.Left.Type().Scale, e.Right.Type().Scale)
 
-	return &Cmp{Rel: relations[e.Op], Left: l.binaryAt(e.Left, q), Right: l.binaryAt(e.Right, q)}
+	c := &Cmp{Rel: relations[e.Op]}
+	c.Before = l.collect(func() {
+		c.Left = l.binaryAt(e.Left, q)
+		c.Right = l.binaryAt(e.Right, q)
+	})
+
+	return c
 }
 
 // binaryValue is an arithmetic constant as the integer a FIXED BINARY of

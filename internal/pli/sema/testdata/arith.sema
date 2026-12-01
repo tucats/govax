@@ -21,46 +21,61 @@
 15:5     I = 1:BIN(31)
 16:5     I = 3:BIN(31)
 17:5     I = 5:BIN(31)
-21:5     A(2:BIN(31)) = 0:BIN(5)
-22:5     DO I = 1:BIN(31) TO 3:BIN(31)
-23:5     END
-30:5     IF '1'B THEN
-30:23      I = 1:BIN(5)
-33:5     D5 = 1.25:DEC(5,2)
-34:5     D5 = (D5 + (D10 * 2:DEC(1)):DEC(12)):DEC(15,2)
-35:5     PUT LIST((D5 / 3:DEC(1)):DEC(31,28), 1.25:DEC(3,2))
-43:5     DO I = 1:BIN(5) TO ?
-44:5     END
-47:5     B15 = 0.0625:BIN(15,4)
-48:5     B15 = (B15 + B7):BIN(16,4)
-49:5     B15 = ((B15 * B15):BIN(31,8) - B31):BIN(31,8)
-50:5     B7 = (B15 / B7):BIN(31,20)
-51:5     IF (B15 < B31) THEN
-51:23      B15 = 2.0000:BIN(15,4)
-52:5     PUT LIST(B15, (B31 * 2:BIN(5)):BIN(31,-3))
-60:5     F24 = ((F24 * 2.0000000E+00:FLT BIN(24) F):FLT BIN(24) F + 1.0000000E-01:FLT BIN(24) F):FLT BIN(24) F
-61:5     F53 = (F24 + F53):FLT BIN(53) D
-62:5     IF (F7 < F15) THEN
-62:22      F7 = (-F7):FLT DEC(7) F
-63:5     PUT LIST(F24, 2.5E+25:FLT DEC(2) F)
-67:1   END ARITH
+22:5     A(2:BIN(31)) = 0:BIN(5)
+23:5     DO I = 1:BIN(31) TO 3.0E+00:FLT DEC(2) F TEST (cvt(I):FLT BIN(31) D <= 3.000000000E+00:FLT BIN(31) D) NEXT (I + 1:BIN(5)):BIN(31)
+24:5     END
+31:5     IF '1'B THEN
+31:23      I = 1:BIN(5)
+34:5     D5 = 1.25:DEC(5,2)
+35:5     D5 = (D5 + (D10 * 2:DEC(1)):DEC(12)):DEC(15,2)
+36:5     PUT LIST((D5 / 3:DEC(1)):DEC(31,28), 1.25:DEC(3,2))
+39:5     I = cvt(D10):BIN(31)
+40:5     D10 = cvt(I):DEC(10)
+41:5     I = (I + cvt(D10):BIN(31)):BIN(31)
+42:5     A(cvt(D10):BIN(31)) = 0:BIN(5)
+43:5     IF (cvt(D10):BIN(31) > I) THEN
+43:21      I = 0:BIN(5)
+44:5     DO I = 1:BIN(5) TO cvt(D10):BIN(31)
+45:5     END
+48:5     B15 = 0.0625:BIN(15,4)
+49:5     B15 = (B15 + B7):BIN(16,4)
+50:5     B15 = ((B15 * B15):BIN(31,8) - B31):BIN(31,8)
+51:5     B7 = (B15 / B7):BIN(31,20)
+52:5     IF (B15 < B31) THEN
+52:23      B15 = 2.0000:BIN(15,4)
+53:5     PUT LIST(B15, (B31 * 2:BIN(5)):BIN(31,-3))
+54:5     A(cvt(B15):BIN(31)) = 0:BIN(5)
+55:5     DO B15 = 1.0000:BIN(15,4) TO 2:DEC(1) TEST (B15 <= 2:BIN(5)) NEXT (B15 + 1:BIN(5)):BIN(16,4)
+56:5     END
+61:5     F24 = ((F24 * 2.0000000E+00:FLT BIN(24) F):FLT BIN(24) F + 1.0000000E-01:FLT BIN(24) F):FLT BIN(24) F
+62:5     F53 = (F24 + F53):FLT BIN(53) D
+63:5     IF (F7 < F15) THEN
+63:22      F7 = (-F7):FLT DEC(7) F
+64:5     PUT LIST(F24, 2.5E+25:FLT DEC(2) F)
+65:5     I = cvt(F24):BIN(31)
+66:5     F24 = cvt(I):FLT BIN(24) F
+67:5     F53 = (F53 + cvt(I):FLT BIN(53) D):FLT BIN(53) D
+70:5     D5 = cvt(F24):DEC(5,2)
+71:5     F7 = cvt(D5):FLT DEC(7) F
+72:5     D5 = cvt(B15):DEC(5,2)
+73:5     B15 = cvt(D5):BIN(15,4)
+74:5     F15 = (cvt(D5):FLT DEC(15) D + F15):FLT DEC(15) D
+75:5     IF (cvt(D10):FLT BIN(34) D < F24) THEN
+75:23      D10 = cvt((F53 * cvt(D10):FLT BIN(53) D):FLT BIN(53) D):DEC(10)
+78:5     DO D5 = 0.50:DEC(5,2) TO D10 BY 0.25:DEC(3,2) TEST (D5 <= $limit:DEC(10)) NEXT (D5 + 0.25:DEC(3,2)):DEC(6,2)
+79:5     END
+80:5     DO F24 = 1.0000000E+00:FLT BIN(24) F TO 2E+00:FLT DEC(1) F BY F53 TEST ((($step:FLT BIN(53) D >= 0.000000000000000E+00:FLT BIN(53) D) & (F24 <= 2.0000000E+00:FLT BIN(24) F)) | (($step:FLT BIN(53) D < 0.000000000000000E+00:FLT BIN(53) D) & (F24 >= 2.0000000E+00:FLT BIN(24) F))) NEXT (F24 + $step:FLT BIN(53) D):FLT BIN(53) D
+81:5     END
+82:5     DO B15 = 1.0000:BIN(15,4) BY D10 NEXT (B15 + cvt($step:DEC(10)):BIN(31)):BIN(31,4)
+83:5     END
+84:5     DO I = 1:BIN(5) TO F24 TEST (cvt(I):FLT BIN(31) D <= $limit:FLT BIN(24) F) NEXT (I + 1:BIN(5)):BIN(31)
+85:5     END
+86:1   END ARITH
 --- messages
 8:25 FLOATPREC H113 is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
 8:48 FLOATPREC H34 is FLOAT of precision 34, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
 18:9 CONSTRANGE the value 1E+10 doesn't fit in the storage of FIXED BINARY(31)
-21:7 NOTINT 2.9 isn't an integer, and is converted to one here, its fraction dropped
-22:12 NOTINT 1.5 isn't an integer, and is converted to one here, its fraction dropped
-22:19 NOTINT 3.0E+00 isn't an integer, and is converted to one here, its fraction dropped
-26:11 MIXEDSCALE * combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
-27:10 MIXEDSCALE > combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
-38:9 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
-39:11 NOTIMPL converting a FIXED BINARY(31) value to FIXED DECIMAL(10) is not implemented yet
-40:13 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
-41:7 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
-42:8 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
-43:17 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
-53:7 NOTIMPL a FIXED BINARY(15,4) value where an integer is needed is not implemented yet
-54:8 NOTIMPL a FIXED BINARY(15,4) control variable is not implemented yet
-64:9 NOTIMPL converting a FLOAT BINARY(24) value to FIXED BINARY(31) is not implemented yet
-65:11 NOTIMPL converting a FIXED BINARY(31) value to FLOAT is not implemented yet
-66:17 NOTIMPL converting a FIXED BINARY(31) value to FLOAT is not implemented yet
+22:7 NOTINT 2.9 isn't an integer, and is converted to one here, its fraction dropped
+27:11 MIXEDSCALE * combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+28:10 MIXEDSCALE > combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+54:7 NOTINT this FIXED BINARY(15,4) value isn't an integer, and is converted to one here, its fraction dropped

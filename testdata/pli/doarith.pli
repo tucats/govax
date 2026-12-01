@@ -1,0 +1,49 @@
+/* A controlled DO's variable of every arithmetic type (14.1.4), its start
+   assigned to it converted, its limit and step evaluated once and kept in
+   their own types, the test and the step's addition done in the derived
+   type: a FIXED DECIMAL variable by a scaled step; downward by a constant;
+   scaled FIXED BINARY by a FLOAT step from a variable, its sign tested each
+   pass; a FLOAT variable to a limit held before the loop changes it; an
+   integer to a FLOAT limit compared exactly (-2.5, not -2); a start held
+   because the limit reads the variable; and a DO with no TO or BY. */
+DOARITH: PROCEDURE OPTIONS(MAIN);
+    DECLARE D FIXED DECIMAL(5,2), K FIXED DECIMAL(3);
+    DECLARE B FIXED BINARY(15,4), I FIXED BINARY(31);
+    DECLARE X FLOAT BINARY(24), S FLOAT BINARY(24);
+
+    DO D = 1.5 TO 2.5 BY 0.25;
+        PUT LIST(D);
+    END;
+    PUT SKIP LIST('after', D);
+
+    DO K = 10 TO 1 BY -3;
+        PUT LIST(K);
+    END;
+    PUT SKIP LIST('after', K);
+
+    S = -0.5E0;
+    DO B = 1 TO -1 BY S;
+        PUT SKIP LIST(B);
+    END;
+    PUT LIST('after', B);
+
+    I = 3;
+    DO X = 0.5E0 TO I;
+        PUT SKIP LIST(X, I);
+        I = 0;
+    END;
+
+    PUT SKIP;
+    DO I = -5 TO -2.5E0;
+        PUT LIST(I);
+    END;
+
+    D = 1;
+    DO D = D + 0.5 TO D * 3;
+        PUT SKIP LIST(D);
+    END;
+
+    DO X = 2.5E0;
+        PUT SKIP LIST(X);
+    END;
+END DOARITH;
