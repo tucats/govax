@@ -128,7 +128,9 @@ F_IGNORE	= 10			;  IGNORE_LINE_MARKS,
 F_PLAIN		= 11			;  plain records (not print, not FTN),
 F_REPLIED	= 12			;  a reply typed since the line was shown,
 F_READ		= 13			;  a line has been read,
-F_FF		= 14			;  a new page before the next record
+F_FF		= 14			;  a new page before the next record,
+F_STRING	= 15			;  a GET STRING's or PUT STRING's string
+					;  (PLIRTL_STREAM's STRING_BEGIN)
 
 PRINT_SIZE	= 132			; a print file's line size (17.2.1)
 STREAM_SIZE	= 510			; another stream file's (17.2.1), and
@@ -746,7 +748,9 @@ PLIG$$FINISH_LINE::
 PLIG$$NEW_LINE::
 	.WORD	^M<R2,R11>
 	MOVL	4(AP),R11
-	MOVL	8(AP),R2
+	BBC	#F_STRING,FCB_FLAGS(R11),1$
+	CALLS	#0,STRING_ERROR		; a string has no next line
+1$:	MOVL	8(AP),R2
 	BBS	#F_BEGUN,FCB_FLAGS(R11),10$
 	BBSS	#F_BEGUN,FCB_FLAGS(R11),5$ ; the first line
 5$:	TSTL	R2
@@ -1014,6 +1018,9 @@ CTL_PURGE	= 10
 PLIG$$READ_RECORD::
 	.WORD	^M<R2,R3,R11>
 	MOVL	4(AP),R11
+	BBC	#F_STRING,FCB_FLAGS(R11),2$
+	CALLS	#0,STRING_ERROR		; a string has no next line
+2$:
 	BBC	#F_EOF,FCB_FLAGS(R11),1$
 	BRW	80$
 1$:	MOVAB	FCB_RAB(R11),R2
@@ -1062,6 +1069,20 @@ PLIG$$READ_RECORD::
 	CALLS	#2,PLIG$$SIGNAL_FILE
 	CLRL	R0
 	RET
+
+;
+; STRING_ERROR: a GET STRING or PUT STRING ran past its string's end, or
+; a GET STRING's end came inside a quoted string (17.2.3): the ERROR
+; condition, PLI$_ENDSTRING. It doesn't return (as PLIG$ERROR).
+;
+STRING_ERROR:
+	.WORD	^M<>
+	CLRL	-(SP)			; the cause's $FAO count: 0
+	PUSHL	#PLI$_ENDSTRING
+	CLRL	-(SP)			; ERROR's: 0
+	PUSHL	#PLI$_ERROR
+	CALLS	#4,G^LIB$SIGNAL
+	$EXIT_S	#PLI$_ERROR
 
 ;
 ; MARK_REPLIED: a line was read at the terminal, and its Return ended the

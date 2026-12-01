@@ -209,6 +209,7 @@ var messages = map[string]kind{
 	"NOTFORMAT":     {Error, "%s is not the label of a FORMAT statement (17.1.3)"},
 	"FORMATBLOCK":   {Error, "the FORMAT statement %s must be in the block of the R item that names it"},
 	"FORMATCYCLE":   {Error, "the remote format item R(%s) leads back to its own FORMAT statement"},
+	"STRINGOPTION":  {Error, "the %s option can't be given with STRING in a %s statement (17.1.1.1, 17.1.2.1)"},
 	"NOTPRINTFILE":  {Error, "the PAGE and LINE options need a print file, and %s is declared as one that can't be (17.1.2.1)"},
 	"UNDECLCALL":    {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
 	"UNDECLAPPLY":   {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},

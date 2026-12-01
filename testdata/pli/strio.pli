@@ -1,0 +1,33 @@
+/* PUT STRING and GET STRING (Phase 128; 17.2.3): the manual's GSTR; LIST
+   into a VARYING string, whose length is what was written, and a string
+   in apostrophes as in a file that isn't a print file; EDIT into a fixed
+   string, padded; GET STRING EDIT, its last field padded where the string
+   ends; then past the end of a string written and of one read, inside a
+   quoted string: ERROR, ONCODE PLI$_ENDSTRING. */
+STRIO: PROCEDURE OPTIONS(MAIN);
+    DECLARE STREXP CHARACTER(80) VARYING;
+    DECLARE (A, B, C, D, E) FIXED;
+    DECLARE F CHARACTER(20), V CHARACTER(30) VARYING, X CHARACTER(5);
+    DECLARE 1 NAME, 2 FIRST CHARACTER(10), 2 LAST CHARACTER(20);
+    DECLARE TRIES FIXED BINARY(31) INITIAL(0);
+    DECLARE PLI$_ENDSTRING GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR BEGIN;
+        TRIES = TRIES + 1;
+        PUT SKIP LIST('ERROR', ONCODE() = PLI$_ENDSTRING);
+        IF TRIES = 1 THEN GOTO SECOND;
+        STOP;
+    END;
+    STREXP = '1,2,3,4,5';
+    GET STRING(STREXP) LIST(A, B, C, D, E);
+    PUT SKIP LIST(A, B, C, D, E);
+    PUT STRING(V) LIST(1, 'x''y');
+    PUT SKIP LIST(LENGTH(V), V);
+    PUT STRING(F) EDIT('ab', 42) (A(3), X(2), F(4));
+    PUT SKIP LIST('[' || F || ']');
+    GET STRING('Philip    Q. Rothberg') EDIT(NAME.FIRST, NAME.LAST) (A(10), X(3), A(20));
+    PUT SKIP LIST(NAME.FIRST || '|' || NAME.LAST || '|');
+    PUT STRING(X) LIST('too long');
+SECOND:
+    GET STRING('1 ''abc') LIST(A, V);
+END STRIO;

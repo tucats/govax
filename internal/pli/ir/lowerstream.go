@@ -55,8 +55,26 @@ func (l *lowerer) stream(s *sema.Stream) {
 	}
 
 	var file Value = &Const{Value: 0, W: Long}
-	if s.File != nil {
+
+	switch {
+	case s.File != nil:
 		file = l.long(s.File)
+	case s.String != nil && s.Get:
+		// GET STRING(e): the string's descriptor (17.2.3).
+		control |= ctlString
+		file = &Addr{Of: l.item(s.String)}
+	case s.String != nil:
+		// PUT STRING(v): the variable's, class VS for VARYING, whose
+		// length GOVAX$PLIRTL sets.
+		control |= ctlString
+		t := s.String.Type()
+		d := Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}
+
+		if t.Varying {
+			d = Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length}
+		}
+
+		file = &Addr{Of: l.framed(d, l.placeOf(s.String))}
 	}
 
 	skip, line := Value(&Const{Value: 0, W: Long}), Value(&Const{Value: 0, W: Long})

@@ -111,7 +111,7 @@ Revised by the survey (A.18, question 14).
 8. **Print files** (done 2026-12-01): pages and lines, the LINE and PAGE format items, TAB,
    ENDPAGE and its default (the main handler's page), PAGESIZE and
    LINESIZE, LINENO, PAGENO, the PAGENO pseudovariable.
-9. **PUT STRING and GET STRING.**
+9. **PUT STRING and GET STRING** (done 2026-12-01).
 10. **Conversion errors and the rest of A.14**: CNVERR with its file,
     the I/O errors' messages, RECURSIO and the state in the frame, an
     ON-unit writing to the file its condition came from.
@@ -298,6 +298,25 @@ Revised by the survey (A.18, question 14).
   line after the page's last and the next page's heading, the
   interrupted statement going on there; ENDPAGE's default page; LINENO,
   PAGENO, PAGENO set), right at its first run.
+- **2026-12-01:** Subtask 9, PUT STRING and GET STRING. sema: STRING(x),
+  for a PUT a CHARACTER variable (fixed or VARYING; CHARACTER(*) and a
+  pseudovariable NOTIMPL), for a GET a character expression; FILE, SKIP,
+  LINE, PAGE, and OPTIONS with it STRINGOPTION; only X among the control
+  format items (FORMATSTRING, subtask 5). The IR passes the string's
+  descriptor in the file's place (class VS for a VARYING target).
+  GOVAX$PLIRTL gives the string an FCB of its own for the statement
+  (`STRING_BEGIN`, LIB$GET_VM, 80 bytes, its buffer the string itself,
+  its line size the string's length), so every LIST and EDIT routine
+  works on it unchanged; NEW_LINE and READ_RECORD on it are ERROR,
+  PLI$_ENDSTRING (`STRING_ERROR`): past a string's end, or a quoted string
+  the string ends inside, while a field ended by the string's end is
+  good (GSTR, A.12). `STRING_END` sets a VARYING target's length or pads
+  a fixed one with blanks, and gives the FCB (and a GET's field buffer)
+  back; a GOTO out of an ON-unit during the statement leaves them
+  allocated (govax's, unconfirmed). New program `strio` (GSTR; LIST to a
+  VARYING string with an apostrophe doubled; EDIT to a fixed one, padded;
+  GET STRING EDIT with its last field padded; both ENDSTRINGs), right at
+  its first run.
 
 # Part A — the survey (2026-12-01)
 

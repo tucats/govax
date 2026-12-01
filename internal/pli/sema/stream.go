@@ -77,9 +77,8 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 			stmt.File = a.fileExpr(o.Arg())
 			ok = ok && stmt.File != nil
 		case "STRING":
-			a.notImpl(o.Pos, name+"'s STRING option")
-
-			ok = false
+			stmt.String = a.stringOption(o, get)
+			ok = ok && stmt.String != nil
 		case "SKIP":
 			stmt.Skip = &Const{T: Binary(MaxBinary), Value: big.NewInt(1), Pos: o.Pos}
 
@@ -121,6 +120,17 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 		}
 	}
 
+	if stmt.String != nil {
+		for _, o := range options {
+			switch o.Name {
+			case "FILE", "SKIP", "LINE", "PAGE", "OPTIONS":
+				a.report("STRINGOPTION", o.Pos, o.Name, name)
+
+				ok = false
+			}
+		}
+	}
+
 	if stmt.File == nil && stmt.String == nil && ok {
 		stmt.File = a.defaultFile(map[bool]string{true: "SYSIN", false: "SYSPRINT"}[get], base.Pos)
 		ok = stmt.File != nil
@@ -137,6 +147,43 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 	}
 
 	return stmt
+}
+
+// stringOption analyzes STRING(x) (17.1.1.1, 17.1.2.1): for a PUT a
+// reference to a CHARACTER variable, fixed or VARYING, that the output
+// goes to; for a GET a character-string expression that the input comes
+// from.
+func (a *analyzer) stringOption(o *ast.Option, get bool) Expr {
+	if get {
+		return a.textOption(o)
+	}
+
+	target := a.target(o.Arg())
+	if target == nil {
+		return nil
+	}
+
+	switch t := target.Type(); {
+	case t.Kind == Invalid:
+		return nil
+	case t.Kind != Character:
+		a.report("OPTIONTYPE", o.Arg().Position(), "STRING", "a CHARACTER variable", t.String())
+
+		return nil
+	case t.Star:
+		a.notImpl(o.Arg().Position(), "PUT STRING to a CHARACTER(*) string")
+
+		return nil
+	}
+
+	switch target.(type) {
+	case *Ref, *Elem:
+		return target
+	}
+
+	a.notImpl(o.Arg().Position(), "PUT STRING to a pseudovariable")
+
+	return nil
 }
 
 // hasOption reports whether a statement's options include name.
