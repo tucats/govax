@@ -49,6 +49,9 @@ exercise yet of VMS's MTHRTL under govax's code: fcalc is built `/G_FLOATING`.
 mistake in it shows here first: FTNRTL builds with no message, every corpus program prints its
 `name.out` but for `f90rFileDifferences`, and each fcalc build prints every script's `name.out`,
 writes the files `testdata/fcalc/expected` holds, and runs `ONESHOT.COM` as `oneshot.out` says.
+To run side by side, the tests split the procedure into three parts (`f90rShards`), each with
+FTNRTL's build: fcalc's first two variants, its last two, and the corpus, each on a volume of
+its own; the checks read their logs joined as one run's.
 
 ## What reading a file changes
 

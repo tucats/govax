@@ -2,8 +2,11 @@ package console
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -69,12 +72,203 @@ func f90rFileOut(script string) ([]byte, error) {
 	return os.ReadFile(base + ".out")
 }
 
-// runF90R builds the volume as exchange.cmd does and runs F90R.COM on it.
-func runF90R(t *testing.T) (string, *Console, *Dispatcher) {
+// f90rShards is how many pieces the tests split F90R.COM into, each run on a volume
+// of its own in a process of its own, so the pieces run side by side. Run whole, the
+// procedure takes some 45 seconds, the longest run in the console suite; each piece
+// builds FTNRTL (with the volume, some 6 seconds), and then fcalc's first two
+// variants, its last two, or the corpus (some 12, 12, and 15 seconds).
+const f90rShards = 3
+
+// f90rUnitStart is the first line of one of F90R.COM's units, which run independently
+// of each other, each in a directory of its own: an fcalc variant's block, which
+// starts with its bare name's section ("==== FCALCN"; its scripts' sections have a
+// dot), or a corpus program's run by ONE.
+var f90rUnitStart = regexp.MustCompile(`^\$ (WRITE SYS\$OUTPUT "==== FCALC[A-Z]*"|CALL ONE )`)
+
+// f90rSection is the name of the section a line of F90R.COM starts, if it starts one.
+var f90rSection = regexp.MustCompile(`^\$ (?:WRITE SYS\$OUTPUT "==== ([^"]+)"|CALL ONE (\S+))`)
+
+// f90rShardProcedure is shard's part of F90R.COM (text): what comes before the first
+// unit (FTNRTL's build), the shard's units, and what comes after the last (END and the
+// subroutines). fcalc's variants are spread over every shard but the last, which has
+// the corpus. It also returns the names of the sections the part writes.
+func f90rShardProcedure(text string, shard int) (string, map[string]bool) {
+	lines := strings.Split(text, "\n")
+
+	end := slices.Index(lines, `$ WRITE SYS$OUTPUT "==== END"`)
+	first := slices.IndexFunc(lines, f90rUnitStart.MatchString)
+
+	// The units, by the line each starts at; each runs to the next's start.
+	var starts []int
+
+	for i := first; i < end; i++ {
+		if f90rUnitStart.MatchString(lines[i]) {
+			starts = append(starts, i)
+		}
+	}
+
+	variants := 0
+	for _, at := range starts {
+		if !strings.Contains(lines[at], "CALL ONE ") {
+			variants++
+		}
+	}
+
+	part := slices.Clone(lines[:first])
+	variant := 0
+
+	for u, at := range starts {
+		owner := f90rShards - 1
+		if !strings.Contains(lines[at], "CALL ONE ") {
+			owner = variant * (f90rShards - 1) / variants
+			variant++
+		}
+
+		if owner != shard {
+			continue
+		}
+
+		next := end
+		if u+1 < len(starts) {
+			next = starts[u+1]
+		}
+
+		part = append(part, lines[at:next]...)
+	}
+
+	part = append(part, lines[end:]...)
+
+	names := map[string]bool{}
+
+	for _, line := range part {
+		if m := f90rSection.FindStringSubmatch(line); m != nil && !strings.Contains(m[1], "'") {
+			names[m[1]+m[2]] = true
+		}
+	}
+
+	return strings.Join(part, "\n"), names
+}
+
+// runF90RShard is a function that builds the volume as exchange.cmd does and runs
+// shard's part of F90R.COM on it, in F90R.COM's place.
+func runF90RShard(shard int) func(t *testing.T) (string, *Console, *Dispatcher) {
+	return func(t *testing.T) (string, *Console, *Dispatcher) {
+		t.Helper()
+
+		text, err := os.ReadFile(filepath.Join(testdataDir, "f90r", "f90r.com"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		part, _ := f90rShardProcedure(string(text), shard)
+
+		host := filepath.Join(t.TempDir(), "f90r.com")
+		if err := os.WriteFile(host, []byte(part), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		// gen.go's headers and directories. The copy makes a new version of
+		// F90R.COM, which @F90R runs.
+		return runVMSRound(t, "f90r", 200000, "F90R", rms.ContainerSpace{Headers: 6000, Directories: 800},
+			`COPY/QUIET "`+host+`"/HOST F90R.COM`)
+	}
+}
+
+// f90rShardLog is shard's log, run once in a whole go test run (sharedRoundLog).
+func f90rShardLog(t *testing.T, shard int) string {
 	t.Helper()
 
-	// gen.go's headers and directories.
-	return runVMSRound(t, "f90r", 200000, "F90R", rms.ContainerSpace{Headers: 6000, Directories: 800})
+	return sharedRoundLog(t, fmt.Sprintf("f90r-%d", shard), runF90RShard(shard))
+}
+
+// runF90RShards runs F90R.COM's shards side by side, each a subtest in a process of
+// its own, and returns when all have finished. A test that reads the whole log
+// (f90rLog) calls it first and reads the log in a subtest after it; the tests that do
+// share each shard's run, whichever asks first making it.
+//
+// Each shard's subtest checks that its run wrote the sections its part of the
+// procedure does and no others.
+func runF90RShards(t *testing.T) {
+	t.Helper()
+
+	text, err := os.ReadFile(filepath.Join(testdataDir, "f90r", "f90r.com"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("shards", func(t *testing.T) {
+		for shard := range f90rShards {
+			t.Run(fmt.Sprint(shard), func(t *testing.T) {
+				if testproc.Isolate(t) {
+					return
+				}
+
+				_, names := f90rShardProcedure(string(text), shard)
+
+				for name := range ftn86Sections(f90rShardLog(t, shard)) {
+					if !names[name] {
+						t.Errorf("the run wrote %s, which isn't in its part of the procedure", name)
+					}
+
+					delete(names, name)
+				}
+
+				for name := range names {
+					t.Errorf("the run didn't write %s", name)
+				}
+			})
+		}
+	})
+}
+
+// f90rLog is F90R.COM's log as one run of the whole procedure would write it, made of
+// its shards' logs: their sections in order, FTNRTL's and END's once. Each shard
+// builds FTNRTL and reaches END on its own, and must say there what the first did.
+func f90rLog(t *testing.T) string {
+	t.Helper()
+
+	header := regexp.MustCompile(`(?m)^==== (\S+)\n`)
+
+	var b strings.Builder
+
+	var once map[string]string
+
+	for shard := range f90rShards {
+		log := f90rShardLog(t, shard)
+		sections := ftn86Sections(log)
+
+		if shard == 0 {
+			once = map[string]string{"FTNRTL": sections["FTNRTL"], "END": sections["END"]}
+		}
+
+		for name, want := range once {
+			if got, ok := sections[name]; !ok || got != want {
+				t.Errorf("shard %d's %s section is:\n%s\nshard 0's:\n%s", shard, name, got, want)
+			}
+		}
+
+		// Each section, by where its header starts, to the next header.
+		at := header.FindAllStringSubmatchIndex(log, -1)
+		if shard == 0 && len(at) > 0 {
+			b.WriteString(log[:at[0][0]])
+		}
+
+		for i, m := range at {
+			name := log[m[2]:m[3]]
+			if name == "FTNRTL" && shard > 0 || name == "END" && shard < f90rShards-1 {
+				continue
+			}
+
+			next := len(log)
+			if i+1 < len(at) {
+				next = at[i+1][0]
+			}
+
+			b.WriteString(log[m[0]:next])
+		}
+	}
+
+	return b.String()
 }
 
 // fcalcVariantsF90R are fcalc's directories in F90R.COM: gen.go's fcalcVariants.
@@ -85,11 +279,21 @@ var fcalcVariantsF90R = []string{"FCALC", "FCALCN", "FCALCR", "FCALCC"}
 // f90rFileDifferences, which it's held to as well; and fcalc, in each variant, builds
 // with no message, prints each script's name.out but for f90rFcalcDifferences, writes
 // the files testdata/fcalc/expected holds, and runs ONESHOT.COM as oneshot.out says.
+//
+// The procedure runs in shards (runF90RShards); the checks run in a subtest after them.
 func TestF90RProcedure(t *testing.T) {
+	testproc.Parallel(t)
+	runF90RShards(t)
+	t.Run("check", checkF90RProcedure)
+}
+
+// checkF90RProcedure is TestF90RProcedure's checks of the whole procedure's log.
+func checkF90RProcedure(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	log := sharedRoundLog(t, "f90r", runF90R)
+
+	log := f90rLog(t)
 	sections := ftn86Sections(log)
 
 	if _, ok := sections["END"]; !ok {
@@ -301,17 +505,27 @@ func f90rVerifiedData(t *testing.T, text string) string {
 // govax's compiler made, assembled and linked by VMS's MACRO and LINK against an FTNRTL
 // built there from its sources, on a real VAX's instruction set and VMS's own LIBRTL,
 // MTHRTL, and RMS.
+//
+// The procedure runs in shards (runF90RShards); the checks run in a subtest after them.
 func TestF90ROracle(t *testing.T) {
+	testproc.Parallel(t)
+	runF90RShards(t)
+	t.Run("check", checkF90ROracle)
+}
+
+// checkF90ROracle is TestF90ROracle's checks of the whole procedure's log.
+func checkF90ROracle(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
+
 	vms, err := os.ReadFile(filepath.Join(testdataDir, "f90r", "vax", "f90r.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// fcalc's saved files are headed by the time they were written.
-	log := fcalcTime.ReplaceAllString(sharedRoundLog(t, "f90r", runF90R), fcalcTimeMask)
+	log := fcalcTime.ReplaceAllString(f90rLog(t), fcalcTimeMask)
 	got := ftn86Sections(log)
 	want := ftn86Sections(ftn86Lines(fcalcTime.ReplaceAllString(string(vms), fcalcTimeMask)))
 
