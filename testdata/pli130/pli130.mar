@@ -1,0 +1,196 @@
+	.TITLE	PLI130 - a condition signaled in an AST routine
+	.IDENT	/V1.0/
+;
+; Phase 130's probe (testdata/pli130/README.md): how VMS's condition
+; handling works around an AST routine, which PL/I's ON-units depend on
+; when an AST routine signals (the User's Guide's 19-6 to 19-8) and when
+; an ON-unit that took the signal leaves by GOTO.
+;
+; Test 1. MAIN establishes HANDLER in its own frame and declares an AST,
+; AST1, which signals COND1 with LIB$SIGNAL and goes on. Is HANDLER
+; called? With what mechanism array: its depth (frames from the one that
+; signaled to the establisher), and is its frame MAIN's? When HANDLER
+; returns SS$_CONTINUE, does AST1 go on after LIB$SIGNAL?
+;
+; Test 2. DRIVER, which MAIN calls, establishes HANDLER and declares an
+; AST, AST2, which signals COND2. HANDLER, seeing COND2, unwinds with
+; $UNWIND to the caller of DRIVER (no depth given: the establisher's
+; caller) at RESUME in MAIN, as a PL/I GOTO out of an ON-unit to an outer
+; block's label would. Does MAIN go on at RESUME? Then MAIN declares a third AST,
+; AST3: is it delivered (or is the unwound AST still active, so that
+; user-mode ASTs are blocked)? If it isn't at once, $SETAST(1) is
+; called, and whether AST3 has run is asked again.
+;
+; Its lines:
+;
+;	T1 AST1 before			AST1 runs, before its LIB$SIGNAL
+;	H1 xxxxxxxx d=n f=MAIN|OTHER a=n
+;					HANDLER called: the condition, the
+;					mechanism array's depth, its frame,
+;					the signal array's count
+;	T1 AST1 after			AST1 went on after LIB$SIGNAL
+;	T1 MAIN after			MAIN after the first $DCLAST
+;	H2 xxxxxxxx d=n f=DRIVER|OTHER	HANDLER called for AST2's signal
+;	T2 RESUME			MAIN went on at RESUME
+;	T2 DCLAST xxxxxxxx ran=n	the third $DCLAST's status, and
+;					whether AST3 has run
+;	T2 SETAST xxxxxxxx ran=n	$SETAST(1)'s status, and whether
+;					AST3 has run since
+;	E				the end
+;
+	$SSDEF
+
+COND1 = ^X0800A3C3			; a facility's own condition values:
+COND2 = ^X0800A3CB			; facility 2048, severity 3 (I)
+
+	.PSECT	PLI130_D,NOEXE,WRT,LONG
+MODE:	.LONG	0			; 1: continue COND1; 2: unwind COND2
+MAINFP:	.LONG	0			; MAIN's frame
+DRVFP:	.LONG	0			; DRIVER's frame
+RAN3:	.LONG	0			; AST3 has run
+STATUS:	.LONG	0
+BUF:	.BLKB	80
+BUFD:	.WORD	80			; the line, class S, type T
+	.BYTE	14,1
+	.ADDRESS BUF
+LEN:	.WORD	0
+
+	.PSECT	PLI130_C,NOWRT,EXE,LONG
+F_T1B:	.ASCID	/T1 AST1 before/
+F_H1:	.ASCID	/H1 !XL d=!UL f=!AS a=!UL/
+F_T1A:	.ASCID	/T1 AST1 after/
+F_T1M:	.ASCID	/T1 MAIN after/
+F_H2:	.ASCID	/H2 !XL d=!UL f=!AS/
+F_T2R:	.ASCID	/T2 RESUME/
+F_T2D:	.ASCID	/T2 DCLAST !XL ran=!UL/
+F_T2S:	.ASCID	/T2 SETAST !XL ran=!UL/
+F_E:	.ASCID	/E/
+S_MAIN:	.ASCID	/MAIN/
+S_DRV:	.ASCID	/DRIVER/
+S_OTH:	.ASCID	/OTHER/
+
+; SAY: $FAOL of the control string 4(AP) with the argument list 8(AP), the
+; line written to SYS$OUTPUT.
+	.ENTRY	SAY,^M<>
+	MOVW	#80,BUFD
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LEN,OUTBUF=BUFD,PRMLST=@8(AP)
+	MOVW	LEN,BUFD
+	PUSHAB	BUFD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; LINE: a line with no arguments, its control string 4(AP).
+	.ENTRY	LINE,^M<>
+	PUSHAL	(SP)			; any address: no arguments are read
+	PUSHL	4(AP)
+	CALLS	#2,SAY
+	RET
+
+	.ENTRY	MAIN,^M<>
+	MOVL	FP,MAINFP
+	MOVAB	HANDLER,(FP)		; HANDLER is MAIN's condition handler
+
+	; Test 1.
+	MOVL	#1,MODE
+	$DCLAST_S ASTADR=AST1
+	PUSHAB	F_T1M
+	CALLS	#1,LINE
+
+	; Test 2.
+	MOVL	#2,MODE
+	CALLS	#0,DRIVER
+	BRB	DONE			; DRIVER returned: no unwind happened
+
+RESUME:	PUSHAB	F_T2R			; $UNWIND brings MAIN here
+	CALLS	#1,LINE
+	CLRL	RAN3
+	$DCLAST_S ASTADR=AST3
+	MOVL	R0,STATUS
+	PUSHL	RAN3
+	PUSHL	STATUS
+	PUSHAL	(SP)			; the argument list: STATUS, RAN3
+	PUSHAB	F_T2D
+	CALLS	#2,SAY
+	ADDL2	#8,SP
+	$SETAST_S ENBFLG=#1
+	MOVL	R0,STATUS
+	PUSHL	RAN3
+	PUSHL	STATUS
+	PUSHAL	(SP)
+	PUSHAB	F_T2S
+	CALLS	#2,SAY
+	ADDL2	#8,SP
+
+DONE:	PUSHAB	F_E
+	CALLS	#1,LINE
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; DRIVER: HANDLER established here; AST2's signal unwinds to MAIN.
+	.ENTRY	DRIVER,^M<>
+	MOVL	FP,DRVFP
+	MOVAB	HANDLER,(FP)
+	$DCLAST_S ASTADR=AST2
+	RET
+
+	.ENTRY	AST1,^M<>
+	PUSHAB	F_T1B
+	CALLS	#1,LINE
+	PUSHL	#COND1
+	CALLS	#1,G^LIB$SIGNAL
+	PUSHAB	F_T1A
+	CALLS	#1,LINE
+	RET
+
+	.ENTRY	AST2,^M<>
+	PUSHL	#COND2
+	CALLS	#1,G^LIB$SIGNAL
+	RET
+
+	.ENTRY	AST3,^M<>
+	MOVL	#1,RAN3
+	RET
+
+; HANDLER(SIGARGS, MECHARGS): writes a line for COND1 or COND2. COND1 is
+; continued; COND2 unwound to DRIVER's caller at RESUME. Anything else
+; is resignaled.
+	.ENTRY	HANDLER,^M<R2,R3,R4>
+	MOVL	4(AP),R2		; the signal array
+	MOVL	8(AP),R3		; the mechanism array
+	CMPL	4(R2),#COND1
+	BEQL	10$
+	CMPL	4(R2),#COND2
+	BEQL	20$
+	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+10$:	MOVAB	S_OTH,R4		; which frame established HANDLER
+	CMPL	4(R3),MAINFP
+	BNEQ	11$
+	MOVAB	S_MAIN,R4
+11$:	PUSHL	(R2)			; the signal array's count
+	PUSHL	R4
+	PUSHL	8(R3)			; the depth
+	PUSHL	4(R2)			; the condition
+	PUSHAL	(SP)
+	PUSHAB	F_H1
+	CALLS	#2,SAY
+	ADDL2	#16,SP
+	MOVL	#SS$_CONTINUE,R0
+	RET
+
+20$:	MOVAB	S_OTH,R4
+	CMPL	4(R3),DRVFP
+	BNEQ	21$
+	MOVAB	S_DRV,R4
+21$:	PUSHL	R4
+	PUSHL	8(R3)
+	PUSHL	4(R2)
+	PUSHAL	(SP)
+	PUSHAB	F_H2
+	CALLS	#2,SAY
+	ADDL2	#12,SP
+	$UNWIND_S NEWPC=RESUME		; no depth: to DRIVER's caller, MAIN
+	RET
+
+	.END	MAIN

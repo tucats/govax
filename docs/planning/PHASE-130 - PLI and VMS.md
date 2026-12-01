@@ -100,7 +100,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
 7. **Parameters with `*` extents** (done 2026-12-01) (A.11): arrays by class A descriptor,
    `CHARACTER(*) VARYING`, `BIT(*)`, from PL/I and from FORTRAN and
    MACRO, both ways.
-8. **A VMS probe** (A.12): a signal from an AST routine and a GOTO out
+8. **A VMS probe** (written and rehearsed 2026-12-01; the VAX run waits for the author) (A.12): a signal from an AST routine and a GOTO out
    of one, on the simh VAX in MACRO.
 9. **End to end**: a program using `$GETJPI`, `$TRNLNM`, timers and ASTs,
    LIB$ routines, and a FORTRAN library.
@@ -353,9 +353,32 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   format's X(1) after the last data item doesn't run, as PLI.md's 10.6
   says.) PLI.md's 7.6; Phase 125's follow-up marked.
 
+- **2026-12-01:** Subtask 8, the probe, written and rehearsed on govax
+  (`testdata/pli130`: `pli130.mar`, `pli130.com`, `exchange.cmd`,
+  `copyout.cmd`, README; the exchange volume built, gitignored). Test 1:
+  a handler in MAIN's frame, an AST that signals with LIB$SIGNAL and
+  goes on; test 2: a handler in DRIVER's frame unwinding out of an AST to
+  RESUME in MAIN, then a third AST declared. govax's answers: the
+  handler is called across the AST (depth 2), the AST goes on after
+  SS$_CONTINUE, the unwind reaches RESUME, and **after the unwind the AST
+  stays active, so the third AST is never delivered**, even after
+  `$SETAST(1)`. For PL/I that means a GOTO out of an ON-unit run at AST
+  level leaves ASTs blocked for the rest of the image on govax: the VAX
+  run says whether VMS does the same (it may: nothing returns through
+  the AST's exit), and if not, the unwind is to clear the AST's active
+  state. Found by the rehearsal, in the probe: `$UNWIND` given the
+  mechanism array's depth unwinds to the establisher, not its caller
+  (VSI's text: a depth counts from the signaler; none given is the
+  establisher's caller), so the probe gives none. `TestPLI130Probe`
+  runs it on govax: until `vax/pli130-vax.txt` exists, held to the
+  manual-settled lines' prefixes (the depths and the third AST left
+  open); after, line for line.
+
 ## Where things stand
 
-Subtasks 1 to 7 are done; subtask 8 (the VMS probe) is next.
+Subtasks 1 to 7 are done, and subtask 8's probe is written and
+rehearsed; its VAX run is the author's (testdata/pli130/README.md's
+steps). Subtask 9 (end to end) is next.
 
 # Part A — the survey (2026-12-01)
 
