@@ -90,6 +90,10 @@ VERSION_LEN	= .-VERSION_TEXT
 ;	3	a GOTO to an element of a label array that labels no
 ;		statement (14.6.1)
 ;	4	a function reached its END without a RETURN (13.1.6)
+;	5	a reference to a CONTROLLED variable with no generation, or a
+;		FREE of one (9.6)
+;	6	ALLOCATE couldn't get storage, or FREE was given a null
+;		pointer (9.5.3, 9.5.4)
 ;
 ; It never returns.
 ;
@@ -100,7 +104,9 @@ ERROR_TEXTS:				; a counted string per code, from 1
 	.ASCIC	/%PLIG-F-ERROR, a GOTO went to a label of another block activation, which can't be done yet/
 	.ASCIC	/%PLIG-F-ERROR, a GOTO went to an element of a label array that labels no statement/
 	.ASCIC	/%PLIG-F-ERROR, a function reached its END without a RETURN statement/
-ERROR_COUNT	= 4
+	.ASCIC	/%PLIG-F-ERROR, a CONTROLLED variable was used or freed with no generation allocated/
+	.ASCIC	/%PLIG-F-ERROR, ALLOCATE found no storage, or FREE was given a null pointer/
+ERROR_COUNT	= 6
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 

@@ -593,10 +593,35 @@ func (l *lowerer) symMem(sym *sema.Symbol, locator sema.Expr) Mem {
 	}
 
 	offset, bit := memberPlace(sym)
+
+	// A CHARACTER(N) BASED's place is like a CHARACTER(*) parameter's: a
+	// slot holding its address and its length, N computed now.
+	if sym.Type.Star && sym.Extent != nil {
+		ptr := l.temporary(Temporary, 8, "a based string's address and length")
+		l.add(&Assign{To: Mem{Slot: ptr}, Value: l.long(locator)})
+		l.add(&Assign{To: Mem{Slot: ptr, Offset: 4}, Value: l.long(sym.Extent)})
+
+		return Mem{Slot: ptr, Deferred: true}
+	}
+
 	ptr := l.temporary(Temporary, 4, "a based variable's address")
 	l.add(&Assign{To: Mem{Slot: ptr}, Value: l.long(locator)})
 
 	return Mem{Slot: ptr, Deferred: true, Offset: offset, Bit: bit}
+}
+
+// The GOVAX$PLIRTL routines of ALLOCATE and FREE (PLIRTL_STORAGE).
+const (
+	AllocateRoutine = "PLIG$ALLOCATE"
+	FreeRoutine     = "PLIG$FREE"
+)
+
+// allocate lowers ALLOCATE (9.5.3): PLIG$ALLOCATE given the size, its
+// address stored in the pointer.
+func (l *lowerer) allocate(s *sema.Allocate) {
+	at := Mem{Slot: l.temporary(Temporary, 4, "ALLOCATE's storage")}
+	l.add(&Call{Routine: AllocateRoutine, Args: []Value{l.long(s.Size)}, Result: &at})
+	l.add(&Assign{To: l.placeOf(s.Set), Value: &Load{From: at, W: Long}})
 }
 
 // statements lowers a list of statements.
@@ -636,6 +661,10 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.begin(s)
 	case *sema.Call:
 		l.callStmt(s)
+	case *sema.Allocate:
+		l.allocate(s)
+	case *sema.Free:
+		l.add(&Call{Routine: FreeRoutine, Args: []Value{l.long(s.Locator)}})
 	case *sema.Stop:
 		l.add(&Call{Routine: Stop})
 		l.current.End = &NoReturn{}
@@ -786,7 +815,7 @@ func (l *lowerer) paramSlot(sym *sema.Symbol) *Slot {
 // length in the variable's slot.
 func (l *lowerer) runTimeExtents(b *sema.Block) {
 	for _, sym := range b.Symbols {
-		if sym.Extent == nil {
+		if sym.Extent == nil || sym.Home() == sema.BasedHome {
 			continue
 		}
 

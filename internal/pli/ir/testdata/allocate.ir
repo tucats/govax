@@ -1,0 +1,33 @@
+routine ALLOC main frame 24
+  slot  P      -4    4   POINTER
+  slot  Q      -8    4   POINTER
+  slot  N      -12   4   FIXED BINARY(31)
+  slot  $T1    -16   4   ALLOCATE's storage
+  slot  $T2    -24   8   a based string's address and length
+  datum $K1    text "text"
+B1:
+  ; line 2
+  ; line 6
+  call $T1 = PLIG$ALLOCATE(7.L)
+  assign P = $T1.L
+  ; line 7
+  assign $T1 = P.L
+  assign @$T1 = 1.L
+  ; line 8
+  assign N = 4.L
+  ; line 9
+  call $T1 = PLIG$ALLOCATE(N.L)
+  assign Q = $T1.L
+  ; line 10
+  assign $T2 = Q.L
+  assign $T2+4 = N.L
+  move @$T2($T2+4.L<=32767) = $K1(4)
+  ; line 11
+  call $T1 = PLIG$ALLOCATE(10.L)
+  assign Q = $T1.L
+  ; line 12
+  call PLIG$FREE(P.L)
+  ; line 13
+  call PLIG$FREE(Q.L)
+  ; line 14
+  return 1.L

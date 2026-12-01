@@ -286,6 +286,10 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+text)
 	case *Stop:
 		d.line(base.Pos, depth, label+"STOP")
+	case *Allocate:
+		d.line(base.Pos, depth, label+"ALLOCATE "+s.Sym.Name+" SIZE("+Expression(s.Size)+") SET("+Expression(s.Set)+")")
+	case *Free:
+		d.line(base.Pos, depth, label+"FREE "+s.Sym.Name+" AT("+Expression(s.Locator)+")")
 	case *EntryStmt:
 		text := "ENTRY " + s.Entry.Name
 		if names := paramNames(s.Entry.Params); names != "" {
@@ -442,9 +446,9 @@ func Expression(e Expr) string {
 
 		return e.Literal() + ":" + e.T.Short()
 	case *Ref:
-		return e.Sym.QualifiedName()
+		return locatorText(e.Locator) + e.Sym.QualifiedName()
 	case *Elem:
-		return e.Sym.QualifiedName() + subscriptsText(e)
+		return locatorText(e.Locator) + e.Sym.QualifiedName() + subscriptsText(e)
 	case *Unary:
 		return "(" + e.Op.String() + Expression(e.Operand) + "):" + e.T.Short()
 	case *Arith:
@@ -530,4 +534,13 @@ func paramNames(params []*Symbol) string {
 	}
 
 	return strings.Join(names, ", ")
+}
+
+// locatorText is a based reference's locator as text, "P->"; "" for none.
+func locatorText(q Expr) string {
+	if q == nil {
+		return ""
+	}
+
+	return Expression(q) + "->"
 }

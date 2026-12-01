@@ -2091,9 +2091,8 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 *(In progress.)* PL/I's pointers and the storage classes beyond
 AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
-GLOBALREF, READONLY, and VALUE). Still to come: ALLOCATE and FREE, AREA
-and OFFSET, CONTROLLED and DEFINED variables, REFER, and the storage
-built-ins.
+GLOBALREF, READONLY, and VALUE). Still to come: AREA and OFFSET,
+CONTROLLED and DEFINED variables, REFER, and the storage built-ins.
 
 ### 8.1 Pointers and based variables
 
@@ -2141,6 +2140,44 @@ PUT LIST(EXP, SIGN);                          /* '10000001'B '0'B */
 Nothing checks that a pointer is valid: a based reference through a null
 or stale pointer reads or writes whatever is there, or ends the program
 with an access violation.
+
+### 8.2 ALLOCATE and FREE
+
+`ALLOCATE X` gets new storage for a based variable and stores its
+address in the pointer its declaration names; `ALLOCATE X SET(P)` in P
+instead (9.5.3). `FREE X` gives back the storage at X's pointer, and
+`FREE P->X` the storage at P (9.5.4):
+
+```pli
+DECLARE 1 NODE BASED(P), 2 KEY FIXED BINARY(31), 2 NEXT POINTER,
+        (P, HEAD) POINTER;
+
+HEAD = NULL();
+DO I = 1 TO 5;
+    ALLOCATE NODE;                  /* P is the new node */
+    KEY = I * I;
+    NEXT = HEAD;
+    HEAD = P;
+END;
+...
+FREE HEAD->NODE;
+```
+
+A based CHARACTER(N) whose N is an expression gets N characters at
+ALLOCATE, and has N's current value as its length at each reference. The
+target must be a based variable's own name (`%PLIG-E-NOTBASED`), and a
+variable whose declaration names no pointer variable needs SET
+(`%PLIG-E-ALLOCSET`).
+
+The storage comes from LIBRTL's LIB$GET_VM, each block with a hidden
+header of 8 bytes before it holding its size, so FREE gives back what
+ALLOCATE got whatever has changed since. Storage never freed is given
+back when the image ends. FREE of a null pointer, or an ALLOCATE that
+finds no storage, stops the program:
+
+```
+%PLIG-F-ERROR, ALLOCATE found no storage, or FREE was given a null pointer
+```
 
 ## 9. Conditions and ON-units
 

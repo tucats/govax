@@ -1,0 +1,33 @@
+-      FILE BLOCK
+2:1      ALLOC  entry  external
+2:1    PROCEDURE ALLOC OPTIONS(MAIN) frame 16
+3:14     P  POINTER  at -4
+3:17     Q  POINTER  at -8
+3:29     N  FIXED BINARY(31)  at -12
+3:49     I  FIXED BINARY(31)  at -16
+4:13     X  FIXED BINARY(31)  based
+4:42     Y  CHARACTER(10)  based
+5:13     S  CHARACTER(*)  based
+5:38     Z  FIXED BINARY(31)  based
+6:15     R  structure of 7 bytes  based
+6:29       2 A  FIXED BINARY(31)  +0
+6:51       2 B  CHARACTER(3)  +4
+21:1     F  entry
+7:5      ALLOCATE X SIZE(4:BIN(31)) SET(P)
+8:5      ALLOCATE Y SIZE(10:BIN(31)) SET(Q)
+11:5     ALLOCATE S SIZE(N) SET(Q)
+12:5     ALLOCATE R SIZE(7:BIN(31)) SET(P)
+16:5     FREE X AT(P)
+17:5     FREE Y AT(Q)
+18:5     FREE R AT(P)
+21:1     PROCEDURE F RETURNS(POINTER) in R0:R1 frame 0
+22:5       RETURN(P)
+23:1     END F
+24:1   END ALLOC
+--- messages
+9:14 ALLOCSET an ALLOCATE of Y needs SET(pointer): its declaration names no pointer variable to set (9.5.3)
+10:20 NOTLOCATOR N isn't a pointer or offset value, which a locator qualifier must be (9.5.5)
+13:14 NOTBASED R.A isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)
+14:14 NOTBASED I isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)
+15:14 ALLOCSET an ALLOCATE of Z needs SET(pointer): its declaration names no pointer variable to set (9.5.3)
+19:10 NOTBASED I isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)

@@ -1,0 +1,54 @@
+/* ALLOCATE and FREE (9.5.3, 9.5.4): a linked list of based structures
+   built by ALLOCATE through the structure's own pointer, walked with ->,
+   and freed node by node with FREE P->X; a based CHARACTER(N) whose N is
+   computed at ALLOCATE and again at each reference; ALLOCATE with SET; and
+   a thousand allocations each freed, which must reuse the heap. */
+HEAP: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 NODE BASED(P), 2 KEY FIXED BINARY(31), 2 NEXT POINTER,
+            (P, HEAD, Q, T, B) POINTER, (I, TOTAL, N) FIXED BINARY(31),
+            TEXT CHARACTER(N) BASED(T), BUF CHARACTER(10) BASED;
+
+    HEAD = NULL();
+    DO I = 1 TO 5;
+        ALLOCATE NODE;
+        KEY = I * I;
+        NEXT = HEAD;
+        HEAD = P;
+    END;
+
+    TOTAL = 0;
+    Q = HEAD;
+    DO WHILE (Q ^= NULL());
+        PUT LIST(Q->KEY);
+        TOTAL = TOTAL + Q->KEY;
+        Q = Q->NEXT;
+    END;
+    PUT SKIP LIST('total', TOTAL);
+
+    DO WHILE (HEAD ^= NULL());
+        Q = HEAD->NEXT;
+        FREE HEAD->NODE;
+        HEAD = Q;
+    END;
+    PUT SKIP LIST('freed');
+
+    N = 5;
+    ALLOCATE TEXT;
+    TEXT = 'abcdefgh';
+    PUT SKIP LIST(TEXT, LENGTH(TEXT));
+    N = 3;
+    PUT SKIP LIST(TEXT, LENGTH(TEXT));
+    FREE TEXT;
+
+    ALLOCATE BUF SET(B);
+    B->BUF = 'set by SET';
+    PUT SKIP LIST(B->BUF);
+    FREE B->BUF;
+
+    DO I = 1 TO 1000;
+        ALLOCATE NODE;
+        KEY = I;
+        FREE NODE;
+    END;
+    PUT SKIP LIST('cycled');
+END HEAP;

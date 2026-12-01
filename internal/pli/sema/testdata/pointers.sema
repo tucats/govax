@@ -17,14 +17,14 @@
 8:9      ADDR  built-in  contextual
 18:12    NULL  built-in  contextual
 8:5      P = ADDR(I):PTR
-9:5      J = 1:BIN(5)
-11:5     K = 3:BIN(5)
+9:5      P->J = 1:BIN(5)
+11:5     P->K = 3:BIN(5)
 18:5     IF (P = 0:PTR) THEN
-18:24      I = S.A
-19:5     Q = ADDR(S.B):PTR
+18:24      I = P->S.A
+19:5     Q = ADDR(P->S.B):PTR
 24:1   END PTRS
 --- messages
-4:42 LOCNEED K is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)
+10:5 LOCNEED K is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)
 12:8 NOLOCNEED I isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)
 13:9 NOTLOCATOR N isn't a pointer or offset value, which a locator qualifier must be (9.5.5)
 5:38 NOTLOCATOR N isn't a pointer or offset value, which a locator qualifier must be (9.5.5)

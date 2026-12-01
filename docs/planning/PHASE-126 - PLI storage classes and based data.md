@@ -81,7 +81,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 2. **POINTER, BASED, ADDR, NULL** (done 2026-12-01): pointer values, `P->X` and
    `P->Q->X`, a based variable's own locator, based scalars, arrays, and
    structures with constant extents, = and ^=.
-3. **ALLOCATE and FREE** in the heap: SET, the declared locator,
+3. **ALLOCATE and FREE** (done 2026-12-01) in the heap: SET, the declared locator,
    extents computed at ALLOCATE (a based CHARACTER(N)), a block's size
    kept in a hidden header for FREE.
 4. **AREA and OFFSET**: area storage and assignment, offsets and their
@@ -148,6 +148,24 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   locator (a COMPILERBUG, fixed by routing every reference through
   `ref`). Corpus: `pointers.pli` (both paging modes); goldens `pointers`
   in sema (every message), ir, and codegen. PLI.md's 8.1.
+- **2026-12-01:** Subtask 3, ALLOCATE and FREE. GOVAX$PLIRTL's new
+  PLIRTL_STORAGE module: `PLIG$ALLOCATE(size)` (LIB$GET_VM of the size
+  and an 8-byte header holding it, R0 the address after the header) and
+  `PLIG$FREE(address)` (LIB$FREE_VM of the header's size and the header);
+  a null pointer, or no storage, is `PLIG$ERROR` code 6 (code 5 named for
+  subtask 5's CONTROLLED); vector entries 216 and 224, GSMATCH 1,10, the
+  options file, BUILDPLIRTL.COM, and the system volume's sources list
+  updated. sema: `Allocate` (the size, a constant or a CHARACTER(N)
+  BASED's N, and the pointer to set, SET's or the declaration's) and
+  `Free` (the locator); NOTBASED (the target not a based variable's own
+  name), ALLOCSET (no SET, and no pointer variable declared); LOCNEED now
+  where the unqualified reference stands. A BASED CHARACTER(N) with N an
+  expression is a `Star` string like a CHARACTER(*) parameter: its place a
+  temporary holding its address and N's value, computed at each reference
+  (`symMem`), and not laid out at block entry (`runTimeExtents` skips it).
+  The dump writes a based reference as `P->X`. Corpus: `heap.pli` (both
+  paging modes); goldens `allocate` in sema (every message), ir, and
+  codegen. PLI.md's 8.2.
 
 # Part A — the survey (2026-12-01)
 

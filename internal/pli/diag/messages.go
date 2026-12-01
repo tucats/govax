@@ -358,6 +358,8 @@ var messages = map[string]kind{
 	"LOCNEED":    {Error, "%s is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)"},
 	"NOLOCNEED":  {Error, "%s isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)"},
 	"NOTLOCATOR": {Error, "%s isn't a pointer or offset value, which a locator qualifier must be (9.5.5)"},
+	"NOTBASED":   {Error, "%s isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)"},
+	"ALLOCSET":   {Error, "an ALLOCATE of %s needs SET(pointer): its declaration names no pointer variable to set (9.5.3)"},
 	"ADDRARG":    {Error, "%s takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)"},
 
 	// Calls to non-PL/I procedures (13.2.2). BADANYARG is the User's

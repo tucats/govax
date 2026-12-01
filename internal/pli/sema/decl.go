@@ -332,9 +332,12 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 
 	switch {
 	case sym.broken:
-	case set.Data == CharacterData && !set.Varying && (set.StarExtent || set.RunTimeExtent && set.Storage == AutomaticStorage && sym.Member == nil):
+	case set.Data == CharacterData && !set.Varying && (set.StarExtent ||
+		set.RunTimeExtent && (set.Storage == AutomaticStorage || set.Storage == BasedStorage) && sym.Member == nil):
 		// A CHARACTER(*) parameter, or an AUTOMATIC CHARACTER(n) with n an
-		// expression, evaluated at block entry (Phase 125's A.7).
+		// expression, evaluated at block entry (Phase 125's A.7), or a
+		// BASED one, evaluated at each reference and at ALLOCATE (Phase
+		// 126's A.3).
 		sym.Type = starChar
 		if set.RunTimeExtent {
 			sym.ExtentAST = set.Extent

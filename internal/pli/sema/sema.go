@@ -382,6 +382,10 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 		}
 	case *ast.Call:
 		return a.callStmt(base, s)
+	case *ast.Allocate:
+		return a.allocateStmt(base, s)
+	case *ast.Free:
+		return a.freeStmt(base, s)
 	default:
 		a.notImpl(src.Pos, "the "+statementName(s)+" statement")
 	case *ast.Bad:

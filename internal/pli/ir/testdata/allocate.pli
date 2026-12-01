@@ -1,0 +1,14 @@
+/* ALLOCATE and FREE (Phase 126's A.4). */
+ALLOC: PROCEDURE OPTIONS(MAIN);
+    DECLARE (P, Q) POINTER, N FIXED BINARY(31),
+            1 R BASED(P), 2 A FIXED BINARY(31), 2 B CHARACTER(3),
+            S CHARACTER(N) BASED(Q), Y CHARACTER(10) BASED;
+    ALLOCATE R;
+    A = 1;
+    N = 4;
+    ALLOCATE S;
+    S = 'text';
+    ALLOCATE Y SET(Q);
+    FREE P->R;
+    FREE Q->Y;
+END ALLOC;

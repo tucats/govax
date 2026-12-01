@@ -4,6 +4,7 @@ import (
 	"math/big"
 
 	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // Pointers and based variables (9.5; Phase 126's A.2 and A.3).
@@ -58,7 +59,7 @@ func (a *analyzer) locate(e Expr, q Expr) Expr {
 	}
 
 	if q == nil {
-		q = a.declaredLocator(sym)
+		q = a.declaredLocator(sym, e.Position())
 		if q == nil {
 			return &broken{pos: e.Position()}
 		}
@@ -78,8 +79,9 @@ func (a *analyzer) locate(e Expr, q Expr) Expr {
 
 // declaredLocator is the locator a based variable's declaration names
 // (its major structure's, for a member), analyzed once in the declaring
-// block; nil, reported, if it has none (LOCNEED) or it isn't a pointer.
-func (a *analyzer) declaredLocator(sym *Symbol) Expr {
+// block; nil, reported, if it has none (LOCNEED, at pos, the reference
+// that needs one) or it isn't a pointer.
+func (a *analyzer) declaredLocator(sym *Symbol, pos source.Pos) Expr {
 	major := sym
 	if sym.Member != nil {
 		major = sym.Member.Major
@@ -95,8 +97,7 @@ func (a *analyzer) declaredLocator(sym *Symbol) Expr {
 
 	loc := major.Attributes.Locator
 	if loc == nil {
-		a.report("LOCNEED", sym.Pos, sym.Name)
-		major.locator = &broken{pos: sym.Pos}
+		a.report("LOCNEED", pos, sym.Name)
 
 		return nil
 	}
@@ -210,4 +211,130 @@ func (a *analyzer) nullBuiltin(c *builtinCall) Expr {
 	}
 
 	return &Const{T: pointerType, Value: big.NewInt(0), Text: "NULL()", Pos: c.pos, Converted: true}
+}
+
+// ALLOCATE and FREE (9.5.3, 9.5.4; Phase 126's A.4). ALLOCATE X gets
+// storage for a based variable's current extents (a CHARACTER(N) BASED's N
+// evaluated now) and stores its address in SET's pointer, or else in the
+// pointer variable X's declaration names; FREE X, or FREE P->X, gives the
+// storage at X's locator back. The heap is GOVAX$PLIRTL's PLIG$ALLOCATE
+// and PLIG$FREE, over LIBRTL's LIB$GET_VM.
+
+// allocateStmt analyzes ALLOCATE: its target a based variable's name
+// (NOTBASED for anything else), its SET a pointer variable, or the
+// variable's own, which must then be one (ALLOCSET).
+func (a *analyzer) allocateStmt(base StmtBase, s *ast.Allocate) Stmt {
+	sym := a.allocTarget(s.Target, "ALLOCATE")
+	if sym == nil {
+		return nil
+	}
+
+	stmt := &Allocate{StmtBase: base, Sym: sym, Size: a.sizeOf(sym)}
+
+	if s.Set != nil {
+		stmt.Set = a.target(s.Set)
+		if stmt.Set == nil {
+			return nil
+		}
+
+		if t := stmt.Set.Type(); !t.IsLocator() {
+			a.report("NOTLOCATOR", stmt.Set.Position(), Expression(stmt.Set))
+
+			return nil
+		}
+
+		return stmt
+	}
+
+	if sym.Attributes.Locator == nil {
+		a.report("ALLOCSET", s.Target.Position(), sym.Name)
+
+		return nil
+	}
+
+	q := a.declaredLocator(sym, s.Target.Position())
+	if q == nil {
+		return nil
+	}
+
+	switch r := q.(type) {
+	case *Ref:
+		if a.writable(r.Sym, r) {
+			stmt.Set = q
+		}
+	case *Elem:
+		if a.writable(r.Sym, r) {
+			stmt.Set = q
+		}
+	default:
+		a.report("ALLOCSET", s.Target.Position(), sym.Name)
+	}
+
+	if stmt.Set == nil {
+		return nil
+	}
+
+	a.usesLocator(q)
+
+	return stmt
+}
+
+// freeStmt analyzes FREE: its target a based variable, its locator the
+// one written or declared.
+func (a *analyzer) freeStmt(base StmtBase, s *ast.Free) Stmt {
+	target := s.Target
+	if l, ok := target.(*ast.Locate); ok {
+		target = l.Target
+	}
+
+	if a.allocTarget(target, "FREE") == nil {
+		return nil
+	}
+
+	r, ok := a.ref(s.Target).(*Ref)
+	if !ok || r.Locator == nil {
+		return nil
+	}
+
+	return &Free{StmtBase: base, Sym: r.Sym, Locator: r.Locator}
+}
+
+// allocTarget is ALLOCATE's or FREE's variable: a based variable's own
+// name, scalar, array, or major structure (9.5.3).
+func (a *analyzer) allocTarget(e ast.Expr, stmt string) *Symbol {
+	name, ok := e.(*ast.Name)
+	if !ok {
+		a.report("NOTBASED", e.Position(), ast.Expression(e))
+
+		return nil
+	}
+
+	sym := a.find(name)
+
+	switch {
+	case sym == nil:
+		a.report("NOTBASED", name.Pos, name.Name)
+
+		return nil
+	case sym.broken:
+		return nil
+	case sym.Class != Variable || sym.Member != nil && sym.Member.Parent != nil || sym.Home() != BasedHome:
+		a.report("NOTBASED", name.Pos, name.Name)
+
+		return nil
+	}
+
+	return sym
+}
+
+// sizeOf is a based variable's size in bytes as ALLOCATE gets it: a
+// constant, or a CHARACTER(N)'s N computed now.
+func (a *analyzer) sizeOf(sym *Symbol) Expr {
+	if sym.Type.Star && sym.Extent != nil {
+		a.usesLocator(sym.Extent)
+
+		return sym.Extent
+	}
+
+	return &Const{T: Binary(MaxBinary), Value: big.NewInt(int64(sym.Size())), Pos: sym.Pos, Converted: true}
 }

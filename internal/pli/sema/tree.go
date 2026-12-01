@@ -435,6 +435,24 @@ type EntryStmt struct {
 	Entry *EntryPoint
 }
 
+// Allocate is ALLOCATE (9.5.3): Size bytes (a FIXED BINARY(31) value) of
+// new storage for Sym, a based variable, their address stored in Set, a
+// pointer variable (the SET option's, or the one Sym's declaration names).
+type Allocate struct {
+	StmtBase
+	Sym  *Symbol
+	Size Expr
+	Set  Expr
+}
+
+// Free is FREE (9.5.4): the storage of Sym, a based variable, at Locator's
+// pointer given back.
+type Free struct {
+	StmtBase
+	Sym     *Symbol
+	Locator Expr
+}
+
 // Stop is STOP; the program's end, wherever it is (14.8).
 type Stop struct {
 	StmtBase

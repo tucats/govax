@@ -1,0 +1,71 @@
+	.TITLE	PLIRTL_STORAGE - GOVAX$PLIRTL's heap for ALLOCATE and FREE
+	.IDENT	/V1.0/
+;
+; The storage of BASED variables that ALLOCATE makes and FREE gives back
+; (the 1983 manual's 9.5.3 and 9.5.4). The heap is LIBRTL's: LIB$GET_VM and
+; LIB$FREE_VM in the default zone, which every other user of LIBRTL in the
+; image shares.
+;
+; LIB$FREE_VM must be told how many bytes it is given back, and a based
+; variable's size when it is freed may not be what it was when it was
+; allocated (its length an expression whose variables have changed since,
+; or a REFER object the program has changed). So each block has a hidden
+; header of eight bytes before the address ALLOCATE gives the program:
+;
+;	+0	the size the program asked for, in bytes
+;	+4	reserved (zero), so the program's storage stays on a quadword,
+;		as LIB$GET_VM's blocks are
+;	+8	the program's storage: the address PLIG$ALLOCATE returns
+;
+; and FREE gives back the header's size plus eight. Neither routine
+; checks more than it must: a pointer FREE is given that ALLOCATE didn't
+; make is undefined (9.5.4), as it is on VMS.
+;
+; Like every routine of the library, each is called with CALLS, by the VAX
+; calling standard; see PLIRTL_CONTROL.MAR's introduction, and
+; FTN_VECTOR.MAR's "Reading these sources".
+;
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+;
+; PLIG$ALLOCATE(size): R0 = the address of size bytes of new storage (by
+; value; a negative size is taken as 0). If LIB$GET_VM can't get them, it
+; is PL/I's ERROR condition: PLIG$ERROR code 6.
+;
+	.ENTRY	PLIG$ALLOCATE,^M<R2>
+	MOVL	4(AP),R2		; the size asked for
+	BGEQ	10$
+	CLRL	R2			; a negative one is none
+10$:	SUBL2	#8,SP			; (SP) the length to get, 4(SP) the
+	ADDL3	#8,R2,(SP)		;  block's address LIB$GET_VM gives
+	PUSHAL	4(SP)			; base-address, by reference
+	PUSHAL	4(SP)			; number-of-bytes, by reference (SP has
+					;  moved down 4 since the first PUSHAL)
+	CALLS	#2,G^LIB$GET_VM
+	BLBC	R0,90$			; no storage
+	MOVL	4(SP),R1		; the block
+	MOVL	R2,(R1)+		; the header: the size,
+	CLRL	(R1)+			;  and its reserved longword
+	MOVL	R1,R0			; the program's storage, after it
+	RET
+90$:	PUSHL	#6			; ERROR: no storage, or a null pointer
+	CALLS	#1,G^PLIG$ERROR		; never returns
+;
+; PLIG$FREE(address): gives back the storage at address (by value), which
+; PLIG$ALLOCATE returned. A null pointer (0) is PL/I's ERROR condition,
+; PLIG$ERROR code 6.
+;
+	.ENTRY	PLIG$FREE,^M<>
+	MOVL	4(AP),R1		; the program's storage
+	BEQL	90$			; null
+	SUBL2	#8,R1			; its header, the block's start
+	SUBL2	#8,SP			; (SP) the length, 4(SP) the address
+	MOVL	R1,4(SP)
+	ADDL3	#8,(R1),(SP)		; the size asked for, and the header
+	PUSHAL	4(SP)			; base-address, by reference
+	PUSHAL	4(SP)			; number-of-bytes, by reference
+	CALLS	#2,G^LIB$FREE_VM
+	RET
+90$:	PUSHL	#6
+	CALLS	#1,G^PLIG$ERROR
+
+	.END
