@@ -3,6 +3,7 @@ package opt
 import (
 	"slices"
 
+	"github.com/tucats/govax/internal/flow"
 	"github.com/tucats/govax/internal/fortran/ir"
 )
 
@@ -64,88 +65,61 @@ import (
 // each one's immediate dominator to the nearest common ancestor of what's known for
 // its predecessors, until nothing changes.
 
+// The graph, its dominators, and its loops are internal/flow's, which the
+// PL/I compiler's optimizer shares (Decision 3 of docs/planning/PHASE-131 -
+// PLI optimizer.md); what is FORTRAN's is which blocks are its nodes'
+// successors and which are ways in.
+
 // Edge is one way from a block to another.
-type Edge struct {
-	From, To *ir.Block
-}
+type Edge = flow.Edge[*ir.Block]
+
+// Loop is a natural loop (loops.go).
+type Loop = flow.Loop[*ir.Block]
 
 // Graph is a routine's control flow graph, with its dominators and loops. It is a
 // picture of the routine when it was made: a pass that changes the blocks makes a
-// new one.
+// new one. Its Entries are the ways into the routine, the first block first; its
+// Order is every block reachable from an entry, in reverse postorder; its Loops
+// are the natural loops, an outer loop before those inside it; and its
+// Irreducible are the edges that close a cycle that isn't a natural loop, one with
+// a second way in: an ENTRY statement in a loop's body, say. The blocks of such a
+// cycle are in no loop for it, and no pass may move code out of it.
 type Graph struct {
+	*flow.Graph[*ir.Block]
+
 	// Routine is the routine the graph is of.
 	Routine *ir.Routine
-
-	// Entries are the ways into the routine, the first block first.
-	Entries []*ir.Block
-
-	// Order is every block reachable from an entry, in reverse postorder: unless
-	// an edge closes a cycle, a block comes before the blocks it goes to, which is
-	// the order a forward analysis wants. A block not here can't run.
-	Order []*ir.Block
-
-	// Loops are the routine's natural loops, an outer loop before those inside it
-	// (loops.go).
-	Loops []*Loop
-
-	// Irreducible are the edges that close a cycle that isn't a natural loop, one
-	// with a second way in: an ENTRY statement in a loop's body, say. The blocks of
-	// such a cycle are in no loop for it, and no pass may move code out of it.
-	Irreducible []Edge
-
-	succs, preds map[*ir.Block][]*ir.Block
-	number       map[*ir.Block]int
-	idom         map[*ir.Block]*ir.Block
-	innermost    map[*ir.Block]*Loop
 }
 
 // NewGraph makes routine r's graph. A block data subprogram's has no blocks.
 func NewGraph(r *ir.Routine) *Graph {
-	g := &Graph{
-		Routine: r,
-		succs:   map[*ir.Block][]*ir.Block{},
-		preds:   map[*ir.Block][]*ir.Block{},
-		number:  map[*ir.Block]int{},
-		idom:    map[*ir.Block]*ir.Block{},
-	}
-
 	if len(r.Blocks) == 0 {
-		return g
+		return &Graph{Graph: flow.New[*ir.Block](nil, nil), Routine: r}
 	}
 
-	assigned := g.assignedBlocks()
+	assigned := assignedBlocks(r)
 
-	for _, b := range r.Blocks {
-		g.succs[b] = ir.Successors(b.End)
+	succs := func(b *ir.Block) []*ir.Block {
+		list := ir.Successors(b.End)
 
 		if _, ok := b.End.(*ir.IndirectJump); ok {
-			g.succs[b] = union(g.succs[b], assigned)
+			list = union(list, assigned)
 		}
+
+		return list
 	}
 
-	g.findEntries(assigned)
-	retreating := g.walk()
-
-	for _, b := range g.Order {
-		for _, s := range g.succs[b] {
-			g.preds[s] = append(g.preds[s], b)
-		}
-	}
-
-	g.findDominators()
-	g.findLoops(retreating)
-
-	return g
+	return &Graph{Graph: flow.New(findEntries(r, assigned, succs), succs), Routine: r}
 }
 
 // assignedBlocks are the blocks whose labels an ASSIGN in the routine takes, each
 // once.
-func (g *Graph) assignedBlocks() []*ir.Block {
-	storage := &Storage{r: g.Routine}
+func assignedBlocks(r *ir.Routine) []*ir.Block {
+	storage := &Storage{r: r}
 
 	var list []*ir.Block
 
-	for _, b := range g.Routine.Blocks {
+	for _, b := range r.Blocks {
 		list = union(list, storage.BlockEffects(b).Labels)
 	}
 
@@ -165,209 +139,32 @@ func union(list, more []*ir.Block) []*ir.Block {
 
 // findEntries lists the routine's entries: the first block, the ENTRY statements',
 // the variable format expressions', and any assigned block those don't reach.
-func (g *Graph) findEntries(assigned []*ir.Block) {
-	r := g.Routine
-	g.Entries = union(g.Entries, r.Blocks[:1])
+func findEntries(r *ir.Routine, assigned []*ir.Block, succs func(*ir.Block) []*ir.Block) []*ir.Block {
+	entries := union(nil, r.Blocks[:1])
 
 	for _, e := range r.Entries {
 		if e.First != nil {
-			g.Entries = union(g.Entries, []*ir.Block{e.First})
+			entries = union(entries, []*ir.Block{e.First})
 		}
 	}
 
 	for _, v := range r.VFEs {
-		g.Entries = union(g.Entries, v.Cases)
+		entries = union(entries, v.Cases)
 	}
 
 	for _, b := range assigned {
-		if !g.reachable()[b] {
-			g.Entries = append(g.Entries, b)
-		}
-	}
-}
-
-// reachable is the set of blocks the entries so far reach.
-func (g *Graph) reachable() map[*ir.Block]bool {
-	reached := map[*ir.Block]bool{}
-
-	var visit func(*ir.Block)
-
-	visit = func(b *ir.Block) {
-		if reached[b] {
-			return
-		}
-
-		reached[b] = true
-
-		for _, s := range g.succs[b] {
-			visit(s)
+		if !flow.Reach(entries, succs)[b] {
+			entries = append(entries, b)
 		}
 	}
 
-	for _, b := range g.Entries {
-		visit(b)
-	}
-
-	return reached
-}
-
-// walk visits the graph depth first from the entries, setting Order and each
-// block's number, and returns the retreating edges, each of which goes back to a
-// block still being visited: every cycle has at least one.
-func (g *Graph) walk() []Edge {
-	var (
-		post       []*ir.Block
-		retreating []Edge
-	)
-
-	const (
-		visiting = 1
-		finished = 2
-	)
-
-	state := map[*ir.Block]int{}
-
-	var visit func(*ir.Block)
-
-	visit = func(b *ir.Block) {
-		state[b] = visiting
-
-		for _, s := range g.succs[b] {
-			switch state[s] {
-			case 0:
-				visit(s)
-			case visiting:
-				retreating = append(retreating, Edge{b, s})
-			}
-		}
-
-		state[b] = finished
-
-		post = append(post, b)
-	}
-
-	for _, b := range g.Entries {
-		if state[b] == 0 {
-			visit(b)
-		}
-	}
-
-	g.Order = make([]*ir.Block, len(post))
-
-	for i, b := range post {
-		place := len(post) - 1 - i
-		g.Order[place] = b
-		g.number[b] = place
-	}
-
-	return retreating
-}
-
-// findDominators sets each block's immediate dominator (see the top of this file).
-// A block is known by its place in Order plus 1, 0 being the imaginary root, so
-// that walking up the tree always goes to a smaller number.
-func (g *Graph) findDominators() {
-	const root = 0
-
-	entry := map[*ir.Block]bool{}
-	for _, b := range g.Entries {
-		entry[b] = true
-	}
-
-	// doms[n] is what's known of block n's immediate dominator, -1 for nothing yet.
-	doms := make([]int, len(g.Order)+1)
-	for i := range doms {
-		doms[i] = -1
-	}
-
-	doms[root] = root
-
-	common := func(a, b int) int {
-		for a != b {
-			for a > b {
-				a = doms[a]
-			}
-
-			for b > a {
-				b = doms[b]
-			}
-		}
-
-		return a
-	}
-
-	for changed := true; changed; {
-		changed = false
-
-		for i, b := range g.Order {
-			n, nearest := i+1, -1
-
-			if entry[b] {
-				nearest = root
-			}
-
-			for _, p := range g.preds[b] {
-				m := g.number[p] + 1
-
-				switch {
-				case doms[m] == -1:
-					// Not reached yet on this round: it says nothing so far.
-				case nearest == -1:
-					nearest = m
-				default:
-					nearest = common(nearest, m)
-				}
-			}
-
-			if nearest != doms[n] {
-				doms[n] = nearest
-				changed = true
-			}
-		}
-	}
-
-	for i, b := range g.Order {
-		if d := doms[i+1]; d != root {
-			g.idom[b] = g.Order[d-1]
-		}
-	}
-}
-
-// Succs are the blocks b can go to.
-func (g *Graph) Succs(b *ir.Block) []*ir.Block { return g.succs[b] }
-
-// Preds are the reachable blocks that can go to b. An entry may have some too, and
-// is also reached by a call.
-func (g *Graph) Preds(b *ir.Block) []*ir.Block { return g.preds[b] }
-
-// Reachable reports whether b can run.
-func (g *Graph) Reachable(b *ir.Block) bool {
-	_, ok := g.number[b]
-
-	return ok
-}
-
-// IsEntry reports whether b is one of the ways into the routine.
-func (g *Graph) IsEntry(b *ir.Block) bool {
-	return slices.Contains(g.Entries, b)
+	return entries
 }
 
 // IDom is b's immediate dominator, or nil for a block only the imaginary root
 // dominates, as an entry is, or one that can't run.
-func (g *Graph) IDom(b *ir.Block) *ir.Block { return g.idom[b] }
+func (g *Graph) IDom(b *ir.Block) *ir.Block {
+	d, _ := g.Graph.IDom(b)
 
-// Dominates reports whether every path from an entry to b goes through a. A block
-// dominates itself; a block that can't run neither dominates nor is dominated.
-func (g *Graph) Dominates(a, b *ir.Block) bool {
-	if !g.Reachable(a) || !g.Reachable(b) {
-		return false
-	}
-
-	for ; b != nil; b = g.idom[b] {
-		if a == b {
-			return true
-		}
-	}
-
-	return false
+	return d
 }

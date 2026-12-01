@@ -1027,7 +1027,7 @@ func checkEdges(t *testing.T, g *Graph, b *ir.Block) {
 			t.Errorf("%s: %s isn't a predecessor of %s", g.Routine.Name, b.Name, s.Name)
 		}
 
-		if g.number[s] <= g.number[b] && !closesCycle(g, b, s) {
+		if slices.Index(g.Order, s) <= slices.Index(g.Order, b) && !closesCycle(g, b, s) {
 			t.Errorf("%s: %s comes after %s, with no cycle", g.Routine.Name, b.Name, s.Name)
 		}
 	}
@@ -1086,7 +1086,7 @@ func checkLoop(t *testing.T, g *Graph, l *Loop) {
 		}
 
 		for _, s := range g.Succs(b) {
-			exit := slices.Contains(l.Exits, Edge{b, s})
+			exit := slices.Contains(l.Exits, Edge{From: b, To: s})
 			if exit == l.Contains(s) {
 				t.Errorf("%s: the edge %s to %s is wrongly an exit or not", name, b.Name, s.Name)
 			}

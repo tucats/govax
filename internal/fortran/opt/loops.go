@@ -1,7 +1,5 @@
 package opt
 
-import "github.com/tucats/govax/internal/fortran/ir"
-
 // Natural loops. An edge from N to H is a back edge if H dominates N: control has
 // to pass H to get to N, and N goes back to H. The natural loop of that edge is H
 // and every block that can reach N without going through H. Since H dominates N,
@@ -29,108 +27,11 @@ import "github.com/tucats/govax/internal/fortran/ir"
 // Two back edges to one header are one loop, as when two GO TOs go back to the top
 // of a GO TO loop. Any two loops with different headers are either nested or have
 // no block in common.
-
-// Loop is a natural loop.
-type Loop struct {
-	// Header is the loop's only way in. Every block of the loop is dominated by it.
-	Header *ir.Block
-
-	// Blocks are the loop's blocks in the graph's Order, so the header is first.
-	Blocks []*ir.Block
-
-	// Latches are the blocks with an edge back to the header.
-	Latches []*ir.Block
-
-	// Exits are the edges from a block in the loop to one outside.
-	Exits []Edge
-
-	// Parent is the smallest loop this one is inside; nil for an outermost loop.
-	Parent *Loop
-
-	// Children are the loops immediately inside this one.
-	Children []*Loop
-
-	// Depth is how many loops the loop is in, itself included: 1 for an outermost
-	// loop.
-	Depth int
-
-	body map[*ir.Block]bool
-}
-
-// Contains reports whether b is in the loop, or in a loop inside it.
-func (l *Loop) Contains(b *ir.Block) bool { return l.body[b] }
-
-// LoopOf is the smallest loop b is in, or nil.
-func (g *Graph) LoopOf(b *ir.Block) *Loop { return g.innermost[b] }
-
-// findLoops sorts the retreating edges into back edges and the rest, and makes
-// the loops of the back edges.
-func (g *Graph) findLoops(retreating []Edge) {
-	byHeader := map[*ir.Block]*Loop{}
-
-	for _, e := range retreating {
-		if !g.Dominates(e.To, e.From) {
-			g.Irreducible = append(g.Irreducible, e)
-
-			continue
-		}
-
-		l := byHeader[e.To]
-		if l == nil {
-			l = &Loop{Header: e.To, body: map[*ir.Block]bool{e.To: true}}
-			byHeader[e.To] = l
-		}
-
-		l.Latches = append(l.Latches, e.From)
-		g.addToLoop(l, e.From)
-	}
-
-	// In Order an outer loop's header comes before the headers of the loops inside
-	// it, since it dominates them.
-	for _, b := range g.Order {
-		if l := byHeader[b]; l != nil {
-			g.Loops = append(g.Loops, l)
-		}
-	}
-
-	g.innermost = map[*ir.Block]*Loop{}
-
-	for _, l := range g.Loops {
-		// The loop's parent is the innermost of the loops before it holding its
-		// header: as they nest, that's the smallest one holding all of it.
-		if p := g.innermost[l.Header]; p != nil {
-			l.Parent = p
-			l.Depth = p.Depth
-			p.Children = append(p.Children, l)
-		}
-
-		l.Depth++
-
-		for _, b := range g.Order {
-			if l.body[b] {
-				l.Blocks = append(l.Blocks, b)
-				g.innermost[b] = l
-
-				for _, s := range g.succs[b] {
-					if !l.body[s] {
-						l.Exits = append(l.Exits, Edge{b, s})
-					}
-				}
-			}
-		}
-	}
-}
-
-// addToLoop adds b and everything that reaches b to loop l, walking predecessors
-// back until they stop at blocks already in it, the header first among them.
-func (g *Graph) addToLoop(l *Loop, b *ir.Block) {
-	if l.body[b] {
-		return
-	}
-
-	l.body[b] = true
-
-	for _, p := range g.preds[b] {
-		g.addToLoop(l, p)
-	}
-}
+//
+// The loops themselves are internal/flow's (graph.go): a Loop's Header is its only
+// way in, its Blocks are in the graph's Order (the header first), its Latches are the
+// blocks with an edge back to the header, its Exits the edges from a block in it to
+// one outside, its Parent the smallest loop it is inside, its Children those
+// immediately inside it, and its Depth how many loops it is in, itself included;
+// Contains says whether a block is in it, and the graph's LoopOf is the smallest loop
+// a block is in.

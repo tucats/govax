@@ -8,10 +8,12 @@ import (
 )
 
 // Pass is one optimization: its name, for the MACRO file's header and for a
-// message if it breaks a routine, and the function that improves a routine.
+// message if it breaks a routine, and the function that improves a routine,
+// given what the routine's analyses know of storage (Storage, with the
+// program's Summary).
 type Pass struct {
 	Name string
-	Run  func(*ir.Routine)
+	Run  func(*ir.Routine, *Storage)
 }
 
 // Passes are the optimizer's passes over the IR, in the order they run.
@@ -21,7 +23,7 @@ type Pass struct {
 //   - rotate (rotate.go): a loop's test moved from its top to its bottom,
 //     so each trip takes one branch, not two.
 var Passes = []Pass{
-	{"rotate", Rotate},
+	{"rotate", func(r *ir.Routine, _ *Storage) { Rotate(r) }},
 }
 
 // CodePass is one optimization of a routine's instructions, after the code
@@ -66,17 +68,23 @@ func Optimize(prog *ir.Program) {
 	run(prog, Passes)
 }
 
-// run runs the given passes on each routine, checking the routine first
+// run runs the given passes on each routine, checking each routine first
 // and after each pass. A routine that fails the check is a mistake of the
 // compiler's and can't be compiled, so that is a panic, which the driver
 // reports as COMPILERBUG: a message naming the pass is better than a
-// program that silently goes wrong.
+// program that silently goes wrong. Each pass runs on every routine before
+// the next, with the program's Summary found afresh, since a pass may
+// change what a routine reaches.
 func run(prog *ir.Program, passes []Pass) {
 	for _, r := range prog.Routines {
 		check(r, "lowering")
+	}
 
-		for _, p := range passes {
-			p.Run(r)
+	for _, p := range passes {
+		sum := Summarize(prog)
+
+		for _, r := range prog.Routines {
+			p.Run(r, NewStorage(r, sum))
 			check(r, p.Name)
 		}
 	}

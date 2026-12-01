@@ -496,7 +496,7 @@ The survey's decisions drew no objection, and stand.
    - a pointer's member at a constant offset;
    - `SUBSTR(s, i, 1)` as one byte;
    - constant tests folded.
-5. **The analyses**: `internal/flow` shared with FORTRAN (its output
+5. **The analyses** (done 2026-12-01): `internal/flow` shared with FORTRAN (its output
    unchanged), PL/I's graph with every entry, loops, places, and effects
    (Decisions 4 and 5, and question 2's summary).
 6. **Forwarding and dead code.**
@@ -633,3 +633,50 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     out of /NOOPTIMIZE's.
   - **Gains** so far: `sieve` −51.3%, `textk` −27.5%, `nested` −19.3%,
     `matmul` −21.8%, `interest` −18.6%, `arrays` −47.7%, `recurse` −4.0%.
+- **2026-12-01:** Subtask 5, the analyses.
+  - **FORTRAN on `internal/flow`.** FORTRAN's `opt` now uses it: `Graph`
+    wraps `flow.Graph[*ir.Block]` with its Routine, `Loop` and `Edge` are
+    flow's, and `graph.go` keeps only what is FORTRAN's (successors with
+    assigned GO TO's targets; the entries, from ENTRY, VFEs, and
+    unreached assigned blocks). Its tests pass unchanged.
+    - **Output check.** Every FORTRAN corpus program, Fortran 90 program,
+      and Phase 84 kernel that compiles alone (236) was compiled
+      `/OPTIMIZE` by the previous commit's govax and by this one. The
+      MACRO was byte-identical but for the header's date and path.
+  - **PL/I's places** (`places.go`):
+    - a frame slot (this routine's or an outer block's) or a Static, and
+      its bytes;
+    - constant data, which nothing writes;
+    - Anywhere, through an address, which reaches only what an address
+      can (`Reachable`).
+
+    UNION and DEFINED need nothing more, since lowering puts them in
+    their base's slot at their offsets. Two places through one pointer
+    are apart where their constant offsets are.
+  - **Effects and the Summary** (`effects.go`, answer 2):
+    - the outer slots each routine reaches, through what it calls and the
+      ON-units it establishes, to their end;
+    - which routines call one the compilation doesn't have;
+    - the slots reached by routines whose address goes out (ON-units,
+      ENTRY values), which any call may touch, since any callee may raise
+      a condition (Decision 5's ON-visible set);
+    - the address-taken slots.
+  - **A refinement the tests forced.** PUT LIST's descriptors give every
+    item's address to GOVAX$PLIRTL, so every variable a program writes
+    out was address-taken, and so out of reach of every pass. An address
+    that goes only to PLIG$ routines, directly or in a descriptor passed
+    only to them, is now `rtl`: those calls touch it, and nothing else
+    does. GOVAX$PLIRTL keeps such an address only within one statement's
+    calls (GET STRING's target) and never where the program can read it.
+    An address that goes anywhere else, to a user procedure or a system
+    service, or into a variable by ADDR, is `taken`, and that is answer
+    3's escaping storage.
+  - **What can raise** (`Effects.Raises`, Decision 5): calls, packed and
+    floating operations, conversions, longword arithmetic other than the
+    bit operations, and narrowing conversions.
+  - **Passes** now get the routine's `Storage`, with the Summary found
+    afresh before each pass.
+  - **Tests.** `TestSummary` covers a nested program's reaches,
+    ON-visibility, and escape. `TestConflicts` covers UNION members,
+    based members, and taken slots. `TestRaises`, and
+    `TestAnalysesOnCorpus` on 115 programs (299 routines, 226 loops).

@@ -116,7 +116,7 @@ func TestOptimizeChecksEachPass(t *testing.T) {
 
 	prog := lower(t, strings.Split(squares, "\n")...)
 
-	breaker := Pass{"breaker", func(r *ir.Routine) { r.Blocks[0].End = nil }}
+	breaker := Pass{"breaker", func(r *ir.Routine, _ *Storage) { r.Blocks[0].End = nil }}
 
 	defer func() {
 		got, _ := recover().(string)
