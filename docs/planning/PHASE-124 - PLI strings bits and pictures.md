@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
-**Status:** in progress. Subtask 1, the survey (Part A), written
-2026-11-30 for the author's review; its A.15 has the questions. Needs
+**Status:** in progress. Subtask 1, the survey (Part A), accepted by
+the author 2026-11-30 ("The review"). Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -82,25 +82,39 @@ involves them:
 - TRIM's and TRANSLATE's details where the manual's examples are the only
   rule.
 
-## Subtasks (provisional)
+## Subtasks
 
-1. **Survey** (done 2026-11-30; Part A, for the author's review):
-   chapter 8.2.4, 8.3, 8.4, 12.5, Appendix A's string rows, chapter 19's
-   string and conversion functions. A.15's question 10 proposes a revised
-   list of the subtasks below.
-2. **CHARACTER and VARYING**: assignment, comparison, concatenation,
-   SUBSTR, run-time-length temporaries.
-3. **BIT strings**: storage, the operators, BIT(1) as truth values.
-4. **Conversions between arithmetic and character** (GOVAX$PLIRTL's routines,
-   held to Appendix A's examples).
-5. **Conversions involving bit strings.**
-6. **PICTURE**: `EDITPC` patterns, assignment both ways, VALID.
-7. **The string built-ins.**
-8. **The conversion built-ins and pseudovariables.**
+Revised by the survey (A.15, question 10) and accepted at its review.
+
+1. **Survey** (done 2026-11-30; accepted by the author, "The review"):
+   8.2.4, 8.3, 8.4, 12.5, Appendix A's string rows, chapter 19's string
+   and conversion functions.
+2. **CHARACTER and VARYING**: VARYING's storage and INITIAL; assignment,
+   comparison, `||`, SUBSTR (built-in and pseudovariable), LENGTH; frame
+   and stack temporaries (A.8); PUT LIST of VARYING; the `strfn` package
+   and folding.
+3. **BIT strings**: constants, storage aligned and unaligned (the
+   structures' bit members compiled), assignment, `^ & |` and `||` of any
+   length, comparison, SUBSTR of bits, BIT(n) tests and stored BIT(1)
+   values, NOTBIT, PUT LIST of bits, the long-string routines.
+4. **Arithmetic and character conversions**: `PLIG$CVT_TEXT` cut from PUT
+   LIST, `PLIG$CVT_FROM_TEXT`, `arith.go`'s string rows, ASSIGNCVT,
+   INITCVT, NOTARITH, BADCOMPARE, CHARACTER(), the interim ERROR.
+5. **Conversions involving bits**: numbers to and from bits (IBM's
+   lengths, the reversal), characters to and from bits, BIT().
+6. **PICTURE**: the `picture` package (rules, p and q, patterns, the Go
+   model), storage and INITIAL, assignment both ways, a picture in
+   expressions and comparisons, VALID, ROUND of a picture, PUT LIST of a
+   picture.
+7. **The string built-ins**: BOOL, COLLATE, COPY, HIGH, INDEX, LOW,
+   SEARCH, TRANSLATE, TRIM, VERIFY.
+8. **The conversion built-ins and pseudovariables**: BYTE, RANK, UNSPEC
+   and STRING (built-ins and pseudovariables), BINARY, DECIMAL, FIXED, and
+   FLOAT of strings.
 9. **End to end**: text processing, bit maps, report formatting with
-   pictures.
-10. **Close-out**: PLI-INTERNALS.md's section on strings and pictures;
-    PLI.md's chapter.
+   pictures (the manual's examples among them), both paging modes.
+10. **Close-out**: PLI-INTERNALS.md's section on strings and pictures,
+    PLI.md's chapter and section 17's choices, HELP PLI's topic.
 
 # Part A — the survey (2026-11-30)
 
@@ -690,6 +704,35 @@ is required) are as they are.
 
     Agreed?
 
+## The review (2026-11-30)
+
+The author accepted the survey's recommendation on each of A.15's ten
+questions:
+
+1. **Pictures** checked by 8.2.4.4's rules in a Go `picture` package that
+   is also the run time's model; one `EDITPC` with fix-ups for Y and T, I,
+   R; extraction and VALID by GOVAX$PLIRTL, VALID being "extracts, and
+   edits back the same".
+2. **A negative value into an unsigned picture is ERROR** (A.4).
+3. **Operators by 12.2.2**: BADCOMPARE for a number with a string;
+   character with bit compares characters; a picture arithmetic against
+   numbers, characters against strings; BADCONCAT; NOTBIT for a nonbit
+   test or logical operand, converted.
+4. **ASSIGNCVT, INITCVT, NOTARITH** only across arithmetic, character,
+   and bit.
+5. **IBM's bit lengths** for numbers.
+6. **FIXEDOVERFLOW** converting to CHARACTER a FIXED BINARY value past its
+   converted precision; PUT LIST keeps widening.
+7. **Interim ERROR**: `OTS$_INPCONERR` and `OTS$_OUTCONERR` until Phase
+   127.
+8. **Scope**: STRING of aggregates (built-in and pseudovariable) moves
+   here from Phase 126; UNSPEC of the computational types here; PUT LIST
+   of BIT, VARYING, and PICTURE here; run-time extents of AUTOMATIC
+   strings to Phase 125 with `*` extents.
+9. **One Go definition of the string built-ins** (`strfn`), shared by the
+   preprocessor and sema's folding.
+10. **The subtasks** as revised (the list above).
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -712,3 +755,6 @@ is required) are as they are.
   (A.1), the CPU's string, bit-field, and decimal string instructions,
   and the descriptor classes and types for VARYING and unaligned bit
   strings in `vmsdef`.
+- **2026-11-30:** The survey's review: the author accepted every
+  recommendation (above); the subtask list revised; Phase 126's STRING of
+  aggregates and Phase 125's run-time extents marked.

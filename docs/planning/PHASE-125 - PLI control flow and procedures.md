@@ -19,7 +19,9 @@ Every control statement and the whole of PL/I's procedure model:
   AUTOMATIC variables through the static link (Decision 10);
 - **recursion**, every procedure;
 - **parameters and arguments**: by reference, dummy arguments for
-  mismatched types and expressions, `*` extents through descriptors,
+  mismatched types and expressions, `*` extents through descriptors
+  (and, from Phase 124's review, AUTOMATIC CHARACTER and BIT lengths that
+  are expressions, on the stack at block entry),
   structures and arrays as arguments, ENTRY declarations with parameter
   descriptors checked against calls;
 - **functions**: RETURNS of every type, values in R0/R1 or through a
@@ -89,7 +91,8 @@ Every control statement and the whole of PL/I's procedure model:
 3. **SELECT and GOTO** with label constants, arrays, and variables.
 4. **BEGIN blocks** as routines.
 5. **Internal procedures and static links.**
-6. **Parameters, arguments, and dummy arguments**; `*` extents.
+6. **Parameters, arguments, and dummy arguments**; `*` extents; run-time
+   extents of AUTOMATIC strings (Phase 124's review).
 7. **Functions and RETURNS** of every type.
 8. **ENTRY statements, entry constants and variables.**
 9. **Non-PL/I calls**: VALUE, REFERENCE, DESCRIPTOR, ANY,

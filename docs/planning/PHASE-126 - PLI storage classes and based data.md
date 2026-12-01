@@ -25,7 +25,9 @@ and 18 describe them:
   COMMON and MACRO psects; **GLOBALDEF** (with a psect name),
   **GLOBALREF**, **READONLY**, **VALUE**;
 - the storage built-ins INT, POSINT, SIZE, STRING of aggregates, UNSPEC
-  of any variable.
+  of any variable. *(STRING of aggregates, built-in and pseudovariable,
+  and UNSPEC of the computational types moved to Phase 124 by its
+  review; UNSPEC of pointers, offsets, areas, and the rest stays here.)*
 
 ## Non-goals
 
