@@ -403,14 +403,14 @@ F_FRAME		= 36+F_SPARE+F_SIZE+16	; the frame's size
 ; read as an arithmetic constant (A.1.4), blanks at either end, then an
 ; optional sign, digits with at most one point (at least one digit), and
 ; optionally E (or e), an optional sign, and digits; a null or blank
-; string is 0. Anything else is the ERROR condition, which until Phase
-; 127 this routine signals as OTS$_INPCONERR, severe, with LIB$STOP.
+; string is 0. Anything else is the ERROR condition, PLIG$ERROR code 8,
+; whose cause is PLI$_CNVERR.
 ; (Internal/pli/sema's ParseNumber reads by the same rule when compiling.)
 ;
 ; target is class SD, packed (DSC$W_LENGTH p digits, DSC$B_SCALE -q) or
 ; floating. A floating target is given the checked text by LIBRTL's
 ; OTS$CVT_T_F (or its D, G, or H form), which rounds once from the exact
-; value; one too large for the format is its OTS$_INPCONERR too.
+; value; one too large for the format is the ERROR condition too.
 ;
 ; A packed target gets the value truncated to q fractional digits. The
 ; string's n significant digits D (leading zeros dropped, the point
@@ -441,8 +441,8 @@ T_FRAME		= 60			; the frame's size
 	BNEQ	3$
 	DECL	R6
 	BRB	1$
-9$:	PUSHL	#OTS$_INPCONERR		; not a number: ERROR
-	CALLS	#1,G^LIB$STOP
+9$:	PUSHL	#8			; not a number: ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
 3$:	SKPC	#^A/ /,R6,(R7)		; leading blanks skipped
 	MOVL	R0,R10			; the text's length
 	MOVL	R1,R11			;  and its first character
@@ -523,8 +523,8 @@ T_FRAME		= 60			; the frame's size
 	BLBC	R1,32$
 	MNEGL	T_EXP(FP),T_EXP(FP)
 	BRB	32$
-29$:	PUSHL	#OTS$_INPCONERR		; not a number: ERROR
-	CALLS	#1,G^LIB$STOP
+29$:	PUSHL	#8			; not a number: ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
 30$:	BBC	#2,R9,29$		; no digit at all
 	;
 	; A floating target: OTS$CVT_T_x(text, value, digits-in-fraction,
@@ -556,8 +556,8 @@ T_FRAME		= 60			; the frame's size
 	BRB	40$
 38$:	CALLS	#5,G^OTS$CVT_T_H
 40$:	BLBS	R0,90$
-	PUSHL	R0			; too large: its status
-	CALLS	#1,G^LIB$STOP
+	PUSHL	#8			; too large: ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
 	;
 	; A packed target: k = n + e - f + q in R1, the digits read in R2,
 	; the shift in R8 (CVTSP changes R0 to R3).
@@ -688,8 +688,8 @@ T_FRAME		= 60			; the frame's size
 ; (A.2.2): a bit for each character, 0 for "0" and 1 for "1", padded with
 ; zeros or cut to the target's length. Every character is checked, those
 ; cut too, since the conversion makes the whole string first: any but 0
-; and 1, a blank too, is the ERROR condition, which until Phase 127 is
-; OTS$_INPCONERR, by LIB$STOP. Returns SS$_NORMAL in R0.
+; and 1, a blank too, is the ERROR condition (PLIG$ERROR code 8,
+; PLI$_CNVERR). Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$CVT_TEXT_BITS,^M<R2,R3,R4,R5,R6,R7>
 	MOVL	4(AP),R6		; the characters' descriptor
@@ -717,8 +717,8 @@ T_FRAME		= 60			; the frame's size
 	BRB	20$
 30$:	MOVL	#SS$_NORMAL,R0
 	RET
-90$:	PUSHL	#OTS$_INPCONERR		; not a bit: ERROR
-	CALLS	#1,G^LIB$STOP
+90$:	PUSHL	#8			; not a bit: ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
 
 ;
 ; FLOAT_ITEM(descriptor)

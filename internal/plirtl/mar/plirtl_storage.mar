@@ -29,7 +29,7 @@
 ;
 ; PLIG$ALLOCATE(size): R0 = the address of size bytes of new storage (by
 ; value; a negative size is taken as 0). If LIB$GET_VM can't get them, it
-; is PL/I's ERROR condition: PLIG$ERROR code 6.
+; is PL/I's ERROR condition: PLIG$ERROR code 6, PLI$_NOVIRMEM.
 ;
 	.ENTRY	PLIG$ALLOCATE,^M<R2>
 	MOVL	4(AP),R2		; the size asked for
@@ -47,12 +47,12 @@
 	CLRL	(R1)+			;  and its reserved longword
 	MOVL	R1,R0			; the program's storage, after it
 	RET
-90$:	PUSHL	#6			; ERROR: no storage, or a null pointer
+90$:	PUSHL	#6			; ERROR: no storage
 	CALLS	#1,G^PLIG$ERROR		; never returns
 ;
 ; PLIG$FREE(address): gives back the storage at address (by value), which
 ; PLIG$ALLOCATE returned. A null pointer (0) is PL/I's ERROR condition,
-; PLIG$ERROR code 6.
+; PLIG$ERROR code 7.
 ;
 	.ENTRY	PLIG$FREE,^M<>
 	MOVL	4(AP),R1		; the program's storage
@@ -65,7 +65,7 @@
 	PUSHAL	4(SP)			; number-of-bytes, by reference
 	CALLS	#2,G^LIB$FREE_VM
 	RET
-90$:	PUSHL	#6
+90$:	PUSHL	#7			; ERROR: a null pointer
 	CALLS	#1,G^PLIG$ERROR
 
 	.END

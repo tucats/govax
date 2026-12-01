@@ -1,6 +1,6 @@
 /* ERROR converting a character string to a bit string: every character
    must be 0 or 1, a blank no more than a letter. GOVAX$PLIRTL signals
-   OTS$_INPCONERR until Phase 127. */
+   PLI$_ERROR with the cause, PLI$_CNVERR. */
 BITERR: PROCEDURE OPTIONS(MAIN);
     DECLARE S CHARACTER(4), B BIT(4);
     S = '0101';

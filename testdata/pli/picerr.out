@@ -1,10 +1,10 @@
 %PLI-F-ERROR, PL/I ERROR condition
--PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 00178034
-%OTS-F-OUTCONERR, output conversion error
+-PLI-I-CVTPICERR, a value can't be edited by its picture
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
                                                            00000000  00000000
+                                                           00000000  00000000
 PICERR          PICERR                                     00000000  00000000
   5
-  $STATUS == "%X10178034"
+  $STATUS == "%X101E802C"

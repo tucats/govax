@@ -162,12 +162,6 @@ func (a *analyzer) gotoElement(stmt *Goto, sym *Symbol, pos source.Pos, arg ast.
 	index := a.toBinary(a.integer(a.expr(arg)))
 
 	if sym.Block != a.block {
-		if _, ok := intConst(index); !ok {
-			a.notImpl(pos, "a GOTO to an element of an outer block's label array, "+sym.Name+", by a subscript computed when the program runs")
-
-			return nil
-		}
-
 		stmt.Block = sym.Block
 		a.upLevel(sym)
 	}

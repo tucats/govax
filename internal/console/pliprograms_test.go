@@ -39,7 +39,7 @@ var pliPrograms = filepath.Join("..", "..", "testdata", "pli")
 
 // pliPagingPrograms are the programs also run with paging on (Decision 20:
 // both paging modes for a subset).
-var pliPagingPrograms = []string{"arealloc", "areas", "args", "arith", "arrays", "begins", "bitcvt", "bits", "bitsets", "builtin", "calendar", "chars", "conds", "control", "convert", "convfns", "decimal", "defined", "doarith", "doforms", "entries", "euclid", "finish", "floats", "funcs", "gotos", "heap", "initial", "layout", "ledger", "loops", "mathfns", "nonlocal", "numeric", "oncode", "onfaults", "overflow", "pictures", "pointers", "powers", "procs", "recurse", "refer", "report", "scaled", "squares", "statics", "stock", "storfns", "strcvt", "strfns", "structs", "textproc", "treeheap", "varying"}
+var pliPagingPrograms = []string{"arealloc", "areas", "args", "arith", "arrays", "begins", "bitcvt", "bits", "bitsets", "builtin", "calendar", "chars", "conds", "control", "convert", "convfns", "decimal", "defined", "doarith", "doforms", "entries", "errcodes", "euclid", "finish", "floats", "funcs", "gotos", "heap", "initial", "layout", "ledger", "loops", "mathfns", "nonlocal", "numeric", "oncode", "onfaults", "overflow", "pictures", "pointers", "powers", "procs", "recurse", "refer", "report", "scaled", "squares", "statics", "stock", "storfns", "strcvt", "strfns", "structs", "textproc", "treeheap", "varying"}
 
 // TestPLIPrograms runs the PL/I corpus in shards of corpusShardSize
 // programs, each shard a subtest in a process of its own, so the shards run

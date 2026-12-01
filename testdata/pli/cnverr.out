@@ -1,10 +1,10 @@
 %PLI-F-ERROR, PL/I ERROR condition
--PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 0017802C
-%OTS-F-INPCONERR, input conversion error
+-PLI-I-CNVERR, conversion error
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
                                                            00000000  00000000
+                                                           00000000  00000000
 CNVERR          CNVERR                                     00000000  00000000
 fits        2.50
-  $STATUS == "%X1017802C"
+  $STATUS == "%X101E802C"

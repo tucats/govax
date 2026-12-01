@@ -1,6 +1,6 @@
 /* A CONTROLLED variable referred to with no generation allocated: the
-   ERROR condition (9.6), PLIG$ERROR's message and SS$_ABORT until
-   ON-units come. */
+   ERROR condition (9.6), signaled as PLI$_ERROR with govax's cause,
+   GOVAX-I-NOGENERATION (PLIMSG has none for it). */
 CTLERR: PROCEDURE OPTIONS(MAIN);
     DECLARE STR CHARACTER(5) CONTROLLED;
     ALLOCATE STR;

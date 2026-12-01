@@ -10,5 +10,6 @@ PRINT: K = 1;
 PART(1): K = 2;
 P: PROCEDURE;
     GOTO PART(1);
+    GOTO PART(K);
 END P;
 END N;

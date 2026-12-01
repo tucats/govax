@@ -22,8 +22,9 @@ import (
 // A GOTO through a LABEL value of another activation, or to a label of an
 // outer block, is a non-local GOTO: GOVAX$PLIRTL's PLIG$GOTO.
 
-// ErrorRoutine is GOVAX$PLIRTL's routine for the ERROR condition until
-// Phase 127, given one of the codes below (by value).
+// ErrorRoutine is GOVAX$PLIRTL's routine for the ERROR condition where the
+// compiled code finds it, given one of the codes below (by value): it
+// signals PLI$_ERROR with the code's cause (PLIRTL_CONTROL.MAR).
 const ErrorRoutine = "PLIG$ERROR"
 
 // PLIG$ERROR's codes.
@@ -85,6 +86,25 @@ func (l *lowerer) gotoStmt(s *sema.Goto) {
 		l.current.End = &NoReturn{}
 	case s.Label != "":
 		l.current.End = &Jump{To: l.labelBlock(s.Label)}
+	case s.Array != nil && s.Block != nil:
+		// An outer block's label array's element, chosen when the program
+		// runs: the subscript compared with each element's, and a
+		// non-local GOTO to the one it is.
+		index := Mem{Slot: l.temporary(Temporary, 4, "a label array's subscript")}
+		l.add(&Assign{To: index, Value: widened(l.long(s.Index))})
+
+		for _, k := range s.Array.Subscripts {
+			there, next := l.pending("the subscript's element"), l.pending("the next element")
+			l.current.End = &Branch{If: &Cmp{Rel: Eq, Left: &Load{From: index, W: Long}, Right: &Const{Value: k, W: Long}}, Then: there, Else: next}
+			l.place(there)
+
+			r, b := l.outerLabel(s.Block, fmt.Sprintf("%s(%d)", s.Array.Name, k))
+			l.add(&Call{Routine: GotoRtn, Args: []Value{&CodeAddr{Routine: r, Block: b}, l.frameOf(r)}})
+			l.current.End = &NoReturn{}
+			l.place(next)
+		}
+
+		l.errorCall(ErrorNoLabel)
 	case s.Array != nil:
 		subs := s.Array.Subscripts
 		low, high := slices.Min(subs), slices.Max(subs)

@@ -121,7 +121,7 @@ Revised by the survey (A.14; A.15, question 13).
 7. **The main procedure's default handling and FINISH** (done 2026-12-01): `PLIG$MAIN_HANDLER`,
    STOP's and the main RETURN's FINISH, the exit handler's, the
    unhandled condition's message in PL/I's terms.
-8. **The interim conditions become PL/I's**: `PLIG$ERROR`'s codes,
+8. **The interim conditions become PL/I's** (done 2026-12-01): `PLIG$ERROR`'s codes,
    the conversions' `OTS$_` values, MTHRTL's conditions, LIB$GET_VM's
    failure (A.12).
 9. **End to end**: programs that recover from overflow and zero division,
@@ -338,6 +338,31 @@ Revised by the survey (A.14; A.15, question 13).
   procedure changed; PLI.md's METRIC and SQUARES listings, and
   PLI-INTERNALS.md's. Corpus: `finish.pli` (both paging modes),
   `finerr.pli`. PLI.md's 9.6. The full suite passed.
+- **2026-12-01:** Subtask 8, the interim conditions become PL/I's.
+  PLIG$ERROR(code) now signals PLI$_ERROR with the cause as a second
+  message (the User's Guide's 16.5.3's chain) by LIB$SIGNAL, so ERROR and
+  ANYCONDITION ON-units take it: 1 PLI$_NOSELECT, 3 PLI$_LABELRANGE, 4
+  PLI$_INCRETURN, 5 GOVAX-I-NOGENERATION, 6 PLI$_NOVIRMEM, 7 (new: FREE
+  of a null pointer, split from 6) GOVAX-I-FREENULL, 8 PLI$_CNVERR, 9
+  PLI$_CVTPICERR; the two govax causes are messages of govax's own
+  facility (vmsdef's `GovaxNoGeneration`, `GovaxFreeNull`). An ON-unit
+  that ends normally can't continue these: the image exits with
+  PLI$_ERROR (unconfirmed). The conversions (PLIRTL_CONVERT's three, a
+  float too large for its format among them, and PLIRTL_PICTURE's two)
+  call PLIG$ERROR instead of LIB$STOP of OTS$_INPCONERR or
+  OTS$_OUTCONERR. PLIG$ONCODE gives the cause for such an ERROR (Table
+  17-1's "specific status value"; 16.5.2's ONCODE() = RMS$_RNF). MTHRTL's
+  conditions other than FLOOVEMAT and FLOUNDMAT stay VMS conditions PL/I
+  has no name for, ERROR by the main procedure's default. Found while
+  testing: a GOTO from an ON-unit to an element of an outer block's label
+  array by a computed subscript was NOTIMPL, now compiled as a chain of
+  tests and non-local GOTOs (LABELRANGE for none). The six corpus
+  programs ending in these errors (selerr, ctlerr, cnverr, biterr,
+  picbad, picerr) show the PLI$_ERROR chain, status %X101E802C, the four
+  conversions with PLIG$ERROR's frame added to their tracebacks; their
+  comments and README rows updated. Corpus: `errcodes.pli` (with its
+  `.msg`; both paging modes). PLI.md's 9.7, and the ERROR texts in 6.10,
+  7.2, 7.7, 8.2, 8.4, and 17. The full suite passed.
 
 # Part A — the survey (2026-12-01)
 

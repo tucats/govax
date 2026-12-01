@@ -54,24 +54,39 @@ N.$G6:					; PART(1):
 	MOVL	#2,N.K(FP)
 ;   11  P: PROCEDURE;
 ;   12      GOTO PART(1);
-;   13  END P;
-;   14  END N;
+;   13      GOTO PART(K);
+;   14  END P;
+;   15  END N;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 
-; Storage map for N.P, an internal procedure: a frame of 4 bytes below FP
+; Storage map for N.P, an internal procedure: a frame of 8 bytes below FP
 ;   $LINK  the static link, the parent block's FP  -4(FP)  N.P.$LINK
+;   $T1    a label array's subscript               -8(FP)  N.P.$T1
 ;
 N.P.$LINK = -4				; $LINK, the static link, the parent block's FP
+N.P.$T1 = -8				; $T1, a label array's subscript
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 	.ENTRY	N.P,^M<IV,DV>
-	SUBL2	#4,SP			; the frame
+	SUBL2	#8,SP			; the frame
 	MOVL	R1,N.P.$LINK(FP)
 	PUSHL	N.P.$LINK(FP)
 	PUSHAB	N.$G6
 	CALLS	#2,G^PLIG$GOTO
+	MOVL	N.P.$LINK(FP),R0
+	MOVL	N.K(R0),N.P.$T1(FP)
+	CMPL	N.P.$T1(FP),#1
+	BEQL	N.P.$2
+	BRW	N.P.$1
+N.P.$2:
+	PUSHL	N.P.$LINK(FP)
+	PUSHAB	N.$G6
+	CALLS	#2,G^PLIG$GOTO
+N.P.$1:					; the next element
+	PUSHL	#3
+	CALLS	#1,G^PLIG$ERROR
 	MOVL	#1,R0
 	RET
 

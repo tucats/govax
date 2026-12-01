@@ -867,13 +867,26 @@ SPECIFIER:
 ; ONCODE() in an ON-unit (19.2): the condition value of the condition it is
 ; handling, from the argument list the handler called it with (the
 ; compiler passes the ON-unit's AP, saved at its entry): its second
-; longword is the signal array's address, whose second is the value.
+; longword is the signal array's address, whose second is the value. For
+; ERROR as GOVAX$PLIRTL signals it (PLIG$ERROR: PLI$_ERROR, 0, the cause,
+; 0), the cause: "a specific status value associated with the error"
+; (the User's Guide's Table 17-1), as its 16.5.2 tests ONCODE() for
+; RMS$_RNF.
 ;
-	.ENTRY	PLIG$ONCODE,^M<>
+	.ENTRY	PLIG$ONCODE,^M<R2,R3>
 	MOVL	4(AP),R0		; the argument list
 	BEQL	10$
-	MOVL	4(R0),R0		; the signal array
-	MOVL	4(R0),R0		; the condition value
+	MOVL	4(R0),R1		; the signal array
+	MOVL	4(R1),R0		; the condition value
+	BICL3	#NOT_COND_ID,R0,R2
+	BICL3	#NOT_COND_ID,#PLI$_ERROR,R3
+	CMPL	R2,R3			; ERROR, with a cause?
+	BNEQ	10$
+	CMPL	(R1),#6
+	BLSS	10$
+	TSTL	8(R1)			; (ERROR's $FAO count, 0)
+	BNEQ	10$
+	MOVL	12(R1),R0		; the cause
 10$:	RET
 
 ;

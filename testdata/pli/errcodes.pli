@@ -1,0 +1,56 @@
+/* The ERROR condition's causes (the User's Guide's Table 17-1: ONCODE is
+   "a specific status value associated with the error"): an ERROR ON-unit
+   takes each run-time error GOVAX$PLIRTL signals as PLI$_ERROR with a
+   cause, names it by ONCODE, and goes on by a GOTO to an element of a
+   label array chosen by a subscript: an unmatched SELECT, a label array's
+   element that labels nothing, a function's END reached, a CONTROLLED
+   variable with no generation, FREE of a null pointer, a conversion of a
+   string that isn't a number, and a picture that can't show a sign. */
+ERRCODES: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, K) FIXED BINARY(31), D FIXED DECIMAL(5,2), S CHARACTER(4);
+    DECLARE C FIXED BINARY(31) CONTROLLED;
+    DECLARE P POINTER, X FIXED BINARY(31) BASED(P);
+    DECLARE PIC PICTURE '999';
+    DECLARE (PLI$_NOSELECT, PLI$_LABELRANGE, PLI$_INCRETURN, PLI$_CNVERR,
+             PLI$_CVTPICERR) GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR BEGIN;
+        IF ONCODE() = PLI$_NOSELECT THEN PUT SKIP LIST('NOSELECT');
+        IF ONCODE() = PLI$_LABELRANGE THEN PUT SKIP LIST('LABELRANGE');
+        IF ONCODE() = PLI$_INCRETURN THEN PUT SKIP LIST('INCRETURN');
+        IF ONCODE() = 268402707 THEN PUT SKIP LIST('NOGENERATION');
+        IF ONCODE() = 268402715 THEN PUT SKIP LIST('FREENULL');
+        IF ONCODE() = PLI$_CNVERR THEN PUT SKIP LIST('CNVERR');
+        IF ONCODE() = PLI$_CVTPICERR THEN PUT SKIP LIST('CVTPICERR');
+        K = K + 1;
+        GOTO STEP(K);
+    END;
+
+    K = 1;
+    I = 1;
+    SELECT;
+        WHEN (I = 2) PUT SKIP LIST('not reached');
+    END;
+STEP(2):
+    I = 3;
+    GOTO PART(I);
+PART(1):
+    PUT SKIP LIST('not reached');
+STEP(3):
+    I = F();
+STEP(4):
+    I = C;
+STEP(5):
+    P = NULL();
+    FREE X;
+STEP(6):
+    S = 'ABCD';
+    D = S;
+STEP(7):
+    PIC = -5;
+STEP(8):
+    PUT SKIP LIST('done');
+
+F: PROCEDURE RETURNS(FIXED BINARY(31));
+END F;
+END ERRCODES;

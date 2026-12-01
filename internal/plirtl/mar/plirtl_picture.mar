@@ -35,10 +35,10 @@
 ; is VALID's definition (19.2), and makes extraction and VALID agree with
 ; editing by construction.
 ;
-; The conditions, until Phase 127 gives them ON-units: a negative value
-; given a picture that can't show a sign is ERROR (A.4), signaled as
-; OTS$_OUTCONERR; characters the picture couldn't have made are ERROR
-; (8.2.4.3), signaled as OTS$_INPCONERR; both severe, by LIB$STOP.
+; The conditions: a negative value given a picture that can't show a sign
+; is ERROR (A.4), PLIG$ERROR code 9, whose cause is PLI$_CVTPICERR;
+; characters the picture couldn't have made are ERROR (8.2.4.3), code 8,
+; PLI$_CNVERR.
 ;
 ; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
 ; sources".
@@ -80,8 +80,8 @@ MINUS_DIGITS:	.ASCII	/}JKLMNOPQR/
 	BLBC	R0,90$			; not negative
 	MOVL	8(AP),R1
 	BLBS	P_FLAGS(R1),90$		; negative, and the picture has a sign
-	PUSHL	#OTS$_OUTCONERR		; no sign to show: ERROR
-	CALLS	#1,G^LIB$STOP
+	PUSHL	#9			; no sign to show: ERROR, PLI$_CVTPICERR
+	CALLS	#1,G^PLIG$ERROR
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
 
@@ -104,8 +104,8 @@ MINUS_DIGITS:	.ASCII	/}JKLMNOPQR/
 	BLBC	R0,90$
 	MOVL	#SS$_NORMAL,R0
 	RET
-90$:	PUSHL	#OTS$_INPCONERR		; not the picture's: ERROR
-	CALLS	#1,G^LIB$STOP
+90$:	PUSHL	#8			; not the picture's: ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
 
 ;
 ; PLIG$PIC_VALID(block, text)

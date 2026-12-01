@@ -223,10 +223,23 @@ const GovaxFacility = 0xFFF
 // 15), message 1, severity E.
 const GovaxNotImplemented = GovaxFacility<<16 | 1<<15 | 1<<3 | 2
 
+// GovaxNoGeneration and GovaxFreeNull are the causes GOVAX$PLIRTL gives
+// for PL/I's ERROR condition where VMS's PLI facility has no message for
+// one (docs/planning/PHASE-127 - PLI conditions.md, A.12): a CONTROLLED
+// variable used or freed with no generation, and FREE of a null pointer.
+// Messages 2 and 3, severity I, as a secondary message after PLI$_ERROR,
+// as PLI's causes are (PLIRTL_CONTROL.MAR has their values).
+const (
+	GovaxNoGeneration = GovaxFacility<<16 | 1<<15 | 2<<3 | 3
+	GovaxFreeNull     = GovaxFacility<<16 | 1<<15 | 3<<3 | 3
+)
+
 // govaxMessages are govax's own messages, in GovaxFacility. LookupMessage
 // finds them after the system's.
 var govaxMessages = map[uint32]Message{
 	GovaxNotImplemented & messageKeyMask: {Facility: "GOVAX", Ident: "NOTIMPL", Text: "routine !AS is not implemented in govax", FAOCount: 1},
+	GovaxNoGeneration & messageKeyMask:   {Facility: "GOVAX", Ident: "NOGENERATION", Text: "a CONTROLLED variable was used or freed with no generation allocated"},
+	GovaxFreeNull & messageKeyMask:       {Facility: "GOVAX", Ident: "FREENULL", Text: "FREE was given a null pointer"},
 }
 
 // FacilityName is facility fac's name as a message shows it: the system

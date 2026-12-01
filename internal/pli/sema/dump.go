@@ -339,6 +339,9 @@ func (d *dumper) stmt(s Stmt, depth int) {
 			text += s.Label
 		case s.Array != nil:
 			text += s.Array.Name + "(" + Expression(s.Index) + ")"
+			if s.Block != nil {
+				text += " OUT OF THE BLOCK"
+			}
 		default:
 			text += Expression(s.Var)
 		}

@@ -1609,8 +1609,10 @@ K = FLAGS;                     /* 5 (ASSIGNCVT) */
 ```
 
 A string that isn't a number, or a character other than 0 and 1 given to
-a bit string, read when the program runs, is PL/I's ERROR condition; until ON-units come, the program stops with
-`%OTS-F-INPCONERR, input conversion error`. A FIXED BINARY value with
+a bit string, read when the program runs, is PL/I's ERROR condition, its
+cause `PLI$_CNVERR` (ONCODE in an ERROR ON-unit); with no ON-unit, the
+program stops with `%PLI-F-ERROR, PL/I ERROR condition` and `-PLI-I-CNVERR,
+conversion error` ([9.6](#96-when-no-on-unit-takes-it-the-main-procedures-default)). A FIXED BINARY value with
 more digits than its converted precision (a FIXED BINARY(3) variable
 holding 100, which its byte can) has no room in its characters, and is
 FIXEDOVERFLOW when converted to CHARACTER, though PUT LIST writes it in a
@@ -1652,9 +1654,8 @@ A picture against the manual's rules (a `$` among the digits, Z right of
 9, two V's, a digit left of a drifting string) is `%PLIG-E-BADPICTURE`,
 naming the rule; one with two signs, `%PLIG-E-DUPSIGN`. A negative value
 given a picture that can't show a sign is the ERROR condition, and so are
-characters a picture couldn't have made when its value is needed; until
-ON-units come, the program stops with `%OTS-F-OUTCONERR` or
-`%OTS-F-INPCONERR`.
+characters a picture couldn't have made when its value is needed, their
+causes `PLI$_CVTPICERR` and `PLI$_CNVERR`.
 
 **The string built-in functions** (19.2):
 
@@ -1779,8 +1780,9 @@ END;
 
 A WHEN's tests are tried in order, and no more of them once one is true.
 With no WHEN true, OTHERWISE's action runs; with no OTHERWISE that is
-PL/I's ERROR condition, which for now stops the program with
-`%PLIG-F-ERROR, no WHEN clause of a SELECT was true, and it has no
+PL/I's ERROR condition, its cause `PLI$_NOSELECT`: with no ON-unit, the
+program stops with `%PLI-F-ERROR, PL/I ERROR condition` and
+`-PLI-F-NOSELECT, no WHEN clause of a SELECT was true, and it has no
 OTHERWISE`. `OTHERWISE;` does nothing. VAX-11 PL/I's SELECT takes no
 expression of its own (`SELECT (X);` is IBM's).
 
@@ -1927,11 +1929,12 @@ number returned as CHARACTER for instance, is converted with a warning
 (`%PLIG-W-RETVALCVT`), as an assignment's would be; one that can't be
 converted, a LABEL value for a number, is `%PLIG-E-BADRETVAL`. A RETURN
 in a begin block inside a function returns from the function, with its
-value. A function that reaches its END without a RETURN stops the
-program:
+value. A function that reaches its END without a RETURN is the ERROR
+condition, its cause `PLI$_INCRETURN`:
 
 ```
-%PLIG-F-ERROR, a function reached its END without a RETURN statement
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-INCRETURN, a function ended without returning a value
 ```
 
 RETURNS takes one scalar type of any kind: an arithmetic type, a
@@ -2186,11 +2189,14 @@ variable whose declaration names no pointer variable needs SET
 The storage comes from LIBRTL's LIB$GET_VM, each block with a hidden
 header of 8 bytes before it holding its size, so FREE gives back what
 ALLOCATE got whatever has changed since. Storage never freed is given
-back when the image ends. FREE of a null pointer, or an ALLOCATE that
-finds no storage, stops the program:
+back when the image ends. An ALLOCATE that finds no storage is the ERROR
+condition, its cause `PLI$_NOVIRMEM`; FREE of a null pointer too, its
+cause govax's `GOVAX-I-FREENULL` (VMS's PLI facility has no message for
+it):
 
 ```
-%PLIG-F-ERROR, ALLOCATE found no storage, or FREE was given a null pointer
+%PLI-F-ERROR, PL/I ERROR condition
+-GOVAX-I-FREENULL, FREE was given a null pointer
 ```
 
 ### 8.3 Areas and offsets
@@ -2265,10 +2271,12 @@ ALLOCATE takes no SET (`%PLIG-E-CTLSET`), and a controlled variable no
 there is none, so a based variable can keep reaching a generation that
 later ones hide. A CHARACTER(N) CONTROLLED gets N's value at each
 ALLOCATE and keeps it with that generation. Using a controlled variable
-(or freeing it) when it has no generation stops the program:
+(or freeing it) when it has no generation is the ERROR condition, its
+cause govax's:
 
 ```
-%PLIG-F-ERROR, a CONTROLLED variable was used or freed with no generation allocated
+%PLI-F-ERROR, PL/I ERROR condition
+-GOVAX-I-NOGENERATION, a CONTROLLED variable was used or freed with no generation allocated
 ```
 
 ### 8.5 Defined variables
@@ -2526,7 +2534,7 @@ END;
 ```
 
 An ON-unit may also leave by GOTO (9.5), stop the program with STOP, or
-pass the condition on with RESIGNAL (9.7).
+pass the condition on with RESIGNAL (9.8).
 
 A condition raised while an ON-unit runs is searched for from the ON-unit
 outward, through the blocks the first condition happened in (the User's
@@ -2624,7 +2632,37 @@ An ON-unit for FINISH that goes to a label continues the program there;
 otherwise the program ends when it does. `SIGNAL FINISH` runs it too,
 and the program goes on after the SIGNAL; it may run again at the end.
 
-### 9.7 Passing a condition on: RESIGNAL
+### 9.7 The ERROR condition's causes
+
+The errors GOVAX$PLIRTL finds are signaled as `PLI$_ERROR`, fatal, with
+the cause as a second message, as VAX-11 PL/I's run-time library does
+(the User's Guide's 16.5.3). In an ERROR ON-unit, ONCODE is the cause:
+
+| ONCODE | When |
+|---|---|
+| `PLI$_NOSELECT` | no WHEN of a SELECT was true, and it has no OTHERWISE |
+| `PLI$_LABELRANGE` | a GOTO to a label array's element that labels nothing |
+| `PLI$_INCRETURN` | a function reached its END without a RETURN |
+| `PLI$_NOVIRMEM` | ALLOCATE found no storage |
+| `PLI$_CNVERR` | a string that isn't a number, or a character that isn't a bit, converted; characters a picture couldn't have made |
+| `PLI$_CVTPICERR` | a value a picture can't show |
+| `GOVAX-I-NOGENERATION` (`%X0FFF8013`) | a CONTROLLED variable used or freed with no generation |
+| `GOVAX-I-FREENULL` (`%X0FFF801B`) | FREE of a null pointer |
+
+The last two are govax's own, in its GOVAX facility, since VMS's PLI
+facility has nothing that fits. None of these can be continued: an
+ERROR ON-unit for one should go to a label or STOP. One that ends
+normally has the image exit with `PLI$_ERROR` as its status.
+
+```pli
+DECLARE PLI$_CNVERR GLOBALREF FIXED BINARY(31) VALUE;
+ON ERROR BEGIN;
+    IF ONCODE() = PLI$_CNVERR THEN PUT SKIP LIST('not a number:', TEXT);
+    GOTO NEXT_RECORD;
+END;
+```
+
+### 9.8 Passing a condition on: RESIGNAL
 
 `CALL RESIGNAL();` in an ON-unit says it doesn't handle the condition
 after all: when the ON-unit ends, the search goes on outward from the
@@ -3095,8 +3133,8 @@ The choices so far:
   value too wide for its converted precision is FIXEDOVERFLOW in a
   conversion and a wider item in PUT LIST. A string read as a number may
   have blanks only at its ends, as IBM's PL/I allows; a string too large
-  for a FLOAT target stops the program with `INPCONERR`, as a string that
-  isn't a number does, until ON-units come. Implicit conversions between
+  for a FLOAT target is the ERROR condition with `PLI$_CNVERR`, as a
+  string that isn't a number is. Implicit conversions between
   numbers, characters, and bits are warned of (ASSIGNCVT, INITCVT,
   NOTARITH), those between two arithmetic types are not; a comparison of a
   number with a string is an error (BADCOMPARE), where IBM's PL/I would

@@ -1,6 +1,6 @@
 /* ERROR editing a picture: a negative value given a picture that can't
-   show a sign (A.4). GOVAX$PLIRTL signals OTS$_OUTCONERR until Phase
-   127. */
+   show a sign (A.4). GOVAX$PLIRTL signals PLI$_ERROR with the cause,
+   PLI$_CVTPICERR. */
 PICERR: PROCEDURE OPTIONS(MAIN);
     DECLARE P PICTURE 'ZZ9', K FIXED BINARY(15);
     K = 5;

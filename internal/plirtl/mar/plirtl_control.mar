@@ -1,4 +1,4 @@
-	.TITLE	PLIRTL_CONTROL - GOVAX$PLIRTL's version and STOP
+	.TITLE	PLIRTL_CONTROL - GOVAX$PLIRTL's version, STOP, and ERROR
 	.IDENT	/V1.0/
 ;
 ; The routines of GOVAX$PLIRTL that control a program as a whole:
@@ -78,57 +78,63 @@ VERSION_LEN	= .-VERSION_TEXT
 ;
 ; PLIG$ERROR(code)
 ;
-; PL/I's ERROR condition where the language raises it outside a
-; conversion, until Phase 127 gives conditions ON-units: code, itself (not
-; its address), says why, and the routine writes that as a message to
-; SYS$OUTPUT (LIB$PUT_OUTPUT) and ends the image with LIB$STOP of
-; SS$_ABORT, so VMS's catch-all writes its message and traceback. The
-; codes (ir's ErrorSelect and the rest):
+; PL/I's ERROR condition where the language raises it outside the
+; hardware's conditions (docs/planning/PHASE-127 - PLI conditions.md,
+; A.12): it signals PLI$_ERROR, fatal, with the cause as a second message
+; (the User's Guide's 16.5.3 shows such a chain), by LIB$SIGNAL, so an
+; ERROR ON-unit, or ANYCONDITION's, can take it; ONCODE is then the
+; cause (PLIG$ONCODE). code, itself (not its address), says which:
 ;
-;	1	no WHEN clause of a SELECT was true, and it has no OTHERWISE
-;		(14.5)
-;	2	a GOTO through a LABEL value of another block activation, a
-;		nonlocal GOTO, which needs Phase 127's unwinding
-;	3	a GOTO to an element of a label array that labels no
-;		statement (14.6.1)
-;	4	a function reached its END without a RETURN (13.1.6)
-;	5	a reference to a CONTROLLED variable with no generation, or a
-;		FREE of one (9.6)
-;	6	ALLOCATE couldn't get storage, or FREE was given a null
-;		pointer (9.5.3, 9.5.4)
+;	1	PLI$_NOSELECT: no WHEN clause of a SELECT was true, and it has
+;		no OTHERWISE (14.5)
+;	2	(unused: a non-local GOTO, now PLIG$GOTO's)
+;	3	PLI$_LABELRANGE: a GOTO to an element of a label array that
+;		labels no statement (14.6.1)
+;	4	PLI$_INCRETURN: a function reached its END without a RETURN
+;		(13.1.6)
+;	5	GOVAX-I-NOGENERATION: a reference to a CONTROLLED variable with
+;		no generation, or a FREE of one (9.6)
+;	6	PLI$_NOVIRMEM: ALLOCATE found no storage (9.5.3)
+;	7	GOVAX-I-FREENULL: FREE was given a null pointer (9.5.4)
+;	8	PLI$_CNVERR: a character that isn't part of a number, or not a
+;		bit, in a conversion; characters a picture can't have made
+;	9	PLI$_CVTPICERR: a value a picture can't show
 ;
-; It never returns.
+; None of these lets the program go on where it was: if an ON-unit ends
+; normally, the image exits with PLI$_ERROR as its status (unconfirmed;
+; the 1983 manual calls such a return "unpredictable"). An ON-unit that
+; goes to a label, or STOP, is the way on. It never returns.
 ;
+GOVAX_NOGENERATION = ^X0FFF8013		; govax's causes (vmsdef's
+GOVAX_FREENULL	= ^X0FFF801B		; GovaxNoGeneration, GovaxFreeNull)
+
 	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
 
-ERROR_TEXTS:				; a counted string per code, from 1
-	.ASCIC	/%PLIG-F-ERROR, no WHEN clause of a SELECT was true, and it has no OTHERWISE/
-	.ASCIC	/%PLIG-F-ERROR, a GOTO went to a label of another block activation, which can't be done yet/
-	.ASCIC	/%PLIG-F-ERROR, a GOTO went to an element of a label array that labels no statement/
-	.ASCIC	/%PLIG-F-ERROR, a function reached its END without a RETURN statement/
-	.ASCIC	/%PLIG-F-ERROR, a CONTROLLED variable was used or freed with no generation allocated/
-	.ASCIC	/%PLIG-F-ERROR, ALLOCATE found no storage, or FREE was given a null pointer/
-ERROR_COUNT	= 6
+ERROR_CAUSES:				; the cause, by code from 1
+	.LONG	PLI$_NOSELECT
+	.LONG	PLI$_INTERNAL
+	.LONG	PLI$_LABELRANGE
+	.LONG	PLI$_INCRETURN
+	.LONG	GOVAX_NOGENERATION
+	.LONG	PLI$_NOVIRMEM
+	.LONG	GOVAX_FREENULL
+	.LONG	PLI$_CNVERR
+	.LONG	PLI$_CVTPICERR
+ERROR_COUNT	= 9
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
-	.ENTRY	PLIG$ERROR,^M<R2,R3>
+	.ENTRY	PLIG$ERROR,^M<R2>
 	MOVL	4(AP),R2		; the code
+	MOVL	#PLI$_INTERNAL,R0	; none of these: an internal error
 	CMPL	R2,#ERROR_COUNT
-	BGTRU	20$			; none of these: no message
-	MOVAB	ERROR_TEXTS,R3
-10$:	DECL	R2			; past the texts before it
-	BLEQ	15$
-	MOVZBL	(R3),R0
-	ADDL2	R0,R3
-	INCL	R3
-	BRB	10$
-15$:	MOVZBL	(R3)+,R0		; its length, R3 its text
-	PUSHL	R3			; a string descriptor of it, class S,
-	BISL3	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,R0,-(SP) ;  type T
-	PUSHL	SP
-	CALLS	#1,G^LIB$PUT_OUTPUT
-20$:	PUSHL	#SS$_ABORT
-	CALLS	#1,G^LIB$STOP
+	BGTRU	10$
+	MOVL	ERROR_CAUSES-4[R2],R0	; its cause
+10$:	CLRL	-(SP)			; the cause's $FAO count: 0
+	PUSHL	R0			; the cause
+	CLRL	-(SP)			; ERROR's $FAO count: 0
+	PUSHL	#PLI$_ERROR
+	CALLS	#4,G^LIB$SIGNAL
+	$EXIT_S	#PLI$_ERROR		; an ON-unit ended normally
 
 	.END

@@ -29,10 +29,11 @@ B5:  ; PRINT:
 B6:  ; PART(1):
   ; line 10
   assign K = 2.L
-  ; line 14
+  ; line 15
   return 1.L
-routine N.P frame 4
+routine N.P frame 8
   slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $T1    -8    4   a label array's subscript
 B1:
   ; line 11
   assign $LINK = R1
@@ -41,6 +42,16 @@ B1:
   noreturn
 B2:  ; after a GOTO
   ; line 13
+  assign $T1 = N.K($LINK.L).L
+  branch eq($T1.L, 1.L) B3 B4
+B3:  ; the subscript's element
+  call PLIG$GOTO(addr(N.B6), $LINK.L)
+  noreturn
+B4:  ; the next element
+  call PLIG$ERROR(3.L)
+  noreturn
+B5:  ; after a GOTO
+  ; line 14
   return 1.L
 routine N.ON$3 frame 8
   slot  $LINK  -4    4   the static link, the parent block's FP
