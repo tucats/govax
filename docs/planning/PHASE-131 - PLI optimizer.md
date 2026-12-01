@@ -1,7 +1,7 @@
 # Phase 131 — the PL/I optimizer
 
-**Status:** in progress. Subtask 1, the survey (Part A), was written
-2026-12-01 and waits for the author's review. Planned 2026-11-29. Needs
+**Status:** in progress. Subtask 1, the survey (Part A), was written and
+reviewed by the author on 2026-12-01. Planned 2026-11-29. Needs
 Phase 130. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 8, 20).
 
@@ -57,7 +57,8 @@ off, adapted to PL/I's IR and to what PL/I programs do most:
 
 # Part A — the survey (2026-12-01)
 
-Written for the author's review. The questions are at the end.
+Reviewed by the author on 2026-12-01. Their answers follow the questions
+below. One of them adds a subtask the survey had recommended against.
 
 ## Summary
 
@@ -456,7 +457,27 @@ real compiler's code generator may have done itself.
    Guide we don't have. **Recommended:** `/[NO]OPTIMIZE` only, in this
    phase. Phase 132 (usability) decides on option keywords.
 
-## Subtasks (revised by the survey, for the author's review)
+## The author's answers (2026-12-01)
+
+1. **Parameters that alias:** as recommended. A parameter may overlap
+   anything the caller can name, with no qualifier.
+2. **Up-level effects of internal procedures:** as recommended. The
+   per-compilation summary is allowed.
+3. **ASTs, and no VOLATILE:** as recommended. Storage an AST could reach is
+   never held in a register nor read out of a loop.
+4. **Lowering's forms only under /OPTIMIZE:** as recommended.
+5. **GOVAX$PLIRTL's OPEN, CLOSE, and PUT paths:** **in this phase**,
+   against the recommendation. They are tuned by hand in a subtask of their
+   own (subtask 11), as FTNRTL's were in Phase 84.
+6. **The default:** as recommended. /OPTIMIZE becomes the default at the
+   close-out if the corpus, the modules, and the kernels pass both ways.
+   Phase 133's milestone program is also run both ways.
+7. **/OPTIMIZE's options:** /OPTIMIZE is a plain on-or-off qualifier,
+   `/[NO]OPTIMIZE`, with no option keywords.
+
+The survey's decisions drew no objection, and stand.
+
+## Subtasks (revised by the survey and the review)
 
 1. **Survey** (done 2026-12-01): this Part A.
 2. **The pass framework**: `internal/pli/opt`, `/[NO]OPTIMIZE` and
@@ -485,7 +506,12 @@ real compiler's code generator may have done itself.
 9. **Register allocation**, static links included.
 10. **Loop forms**: strength reduction for packed and character strides,
     `ACBL` for BY loops, `AOBLEQ` on limits.
-11. **Close-out**: the gains against this survey's tables, `/OPTIMIZE` the
+11. **GOVAX$PLIRTL's paths** (the author's answer 5): OPEN's and CLOSE's
+    ENVIRONMENT handling (`PLIG$$ENV_PREPARE`, `_MERGE`, `_CLOSE`,
+    `PLIG$$IMPLICIT_OPEN`) and PUT's per-statement and per-item paths,
+    tuned by hand as the corpus measures them, held to the existing
+    oracles. No new entry points, so GSMATCH stays as it is.
+12. **Close-out**: the gains against this survey's tables, `/OPTIMIZE` the
     default, PLI-INTERNALS.md's section, PLI.md's.
 
 ## Superseded: the provisional subtasks (2026-11-29)
@@ -508,3 +534,7 @@ allocation. 7. Loop forms and decimal and string strength reduction.
   `Code.Check` held, and every program printed the same. There is no
   separate subtask for them, since they gain little until loops are
   rotated.
+- **2026-12-01:** The author's review: answers 1–4 and 6 as recommended.
+  GOVAX$PLIRTL's OPEN, CLOSE, and PUT paths are added to this phase as
+  subtask 11, against the recommendation (the close-out is now 12).
+  /OPTIMIZE is a plain on-or-off qualifier.
