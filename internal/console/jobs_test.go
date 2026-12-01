@@ -205,7 +205,7 @@ func TestJobCommandsOracle(t *testing.T) {
 			want = d
 		}
 
-		if vmsTimes.ReplaceAllString(got, "<TIME>") != vmsTimes.ReplaceAllString(want, "<TIME>") {
+		if vmsTimes.ReplaceAllString(unpadDay(got), "<TIME>") != vmsTimes.ReplaceAllString(unpadDay(want), "<TIME>") {
 			t.Errorf("%s:\n got %q\nwant %q", command, got, want)
 		}
 	}

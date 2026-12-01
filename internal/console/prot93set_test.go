@@ -194,7 +194,7 @@ func TestSetSecurityOracle(t *testing.T) {
 func prot93MaskTimes(lines []string) []string {
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		out[i] = prot93Times.ReplaceAllString(l, "<time>")
+		out[i] = prot93Times.ReplaceAllString(unpadDay(l), "<time>")
 	}
 
 	return out

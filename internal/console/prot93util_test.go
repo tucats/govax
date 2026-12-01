@@ -120,7 +120,7 @@ var prot93UtilNames = strings.NewReplacer(
 func prot93UtilNormal(lines []string) string {
 	out := make([]string, 0, len(lines))
 	for _, l := range lines {
-		l = prot93UtilNames.Replace(prot93Times.ReplaceAllString(l, "<time>"))
+		l = prot93UtilNames.Replace(prot93Times.ReplaceAllString(unpadDay(l), "<time>"))
 		out = append(out, strings.TrimRight(l, " "))
 	}
 

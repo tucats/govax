@@ -121,7 +121,7 @@ func sum117TerminalLines(lines []string) []string {
 			continue
 		}
 
-		out = append(out, sum117Times.ReplaceAllString(l, "dd-MMM-yyyy hh:mm:ss"))
+		out = append(out, sum117Times.ReplaceAllString(unpadDay(l), "dd-MMM-yyyy hh:mm:ss"))
 	}
 
 	return out

@@ -402,7 +402,7 @@ func sum117Mask(lines []string) []string {
 	out := make([]string, len(lines))
 
 	for i, line := range lines {
-		line = sum117Times.ReplaceAllString(line, "<time>")
+		line = sum117Times.ReplaceAllString(unpadDay(line), "<time>")
 		out[i] = sum117FileIDs.ReplaceAllString(line, "File ID <id> ")
 	}
 

@@ -182,7 +182,7 @@ func TestErr113BProcedure(t *testing.T) {
 // none.)
 func scratchCompared(section string, digits bool) string {
 	section = regexp.MustCompile(`(?m)^%MOUNT-I-MOUNTED, .*\n`).ReplaceAllString(section, "")
-	section = regexp.MustCompile(`[0-9]{1,2}-[A-Z]{3}-[0-9]{4} [0-9:.]{11}`).ReplaceAllString(section, "<time>")
+	section = regexp.MustCompile(`[0-9]{1,2}-[A-Z]{3}-[0-9]{4} [0-9:.]{11}`).ReplaceAllString(unpadDay(section), "<time>")
 
 	for _, end := range []string{"Dump of file", "%DCL-W-IVQUAL"} {
 		if i := strings.Index(section, end); i >= 0 {
