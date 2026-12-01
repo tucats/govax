@@ -1,0 +1,72 @@
+/* The 1983 manual's sequential record examples (18.1.1, 18.1.2, 18.1.3),
+   each an internal procedure called in turn, as printed but for what is
+   noted: COPY, a file of variable-length records (recfile.dat) read into a
+   VARYING string and written to COPYFILE.DAT; TRUNC, the same records
+   written to TRUNCFILE.DAT as 80-byte fixed-length records
+   (FIXED_LENGTH_RECORDS and MAXIMUM_RECORD_SIZE in OPEN's ENVIRONMENT);
+   and CHANGE_HEADER, READ SET and REWRITE without FROM changing the first
+   record of a file of 80-byte records: TRUNCFILE.DAT, by a TITLE the
+   example doesn't have (it names no file, so TITLE_PAGE.DAT). */
+MANSEQ: PROCEDURE OPTIONS(MAIN);
+    CALL COPY;
+    CALL TRUNC;
+    CALL CHANGE_HEADER;
+    PUT SKIP LIST('done');
+
+COPY: PROCEDURE;
+    DECLARE INREC CHARACTER(80) VARYING,
+        ENDED BIT(1) STATIC INIT('0'B),
+        (INFILE, OUTFILE) FILE;
+
+    OPEN FILE(INFILE) RECORD INPUT
+        TITLE('RECFILE.DAT');
+    OPEN FILE(OUTFILE) RECORD OUTPUT
+        TITLE('COPYFILE.DAT');
+    ON ENDFILE(INFILE) ENDED = '1'B;
+    READ FILE(INFILE) INTO(INREC);
+    DO WHILE(^ENDED);
+        WRITE FILE(OUTFILE) FROM(INREC);
+        READ FILE(INFILE) INTO(INREC);
+    END;
+    CLOSE FILE(INFILE);
+    CLOSE FILE(OUTFILE);
+    RETURN;
+END COPY;
+
+TRUNC: PROCEDURE;
+    DECLARE INREC CHARACTER(80) VARYING,
+        OUTREC CHARACTER(80),
+        ENDED BIT(1) STATIC INIT('0'B),
+        (INFILE, OUTFILE) FILE;
+
+    OPEN FILE(INFILE) RECORD INPUT
+        TITLE('RECFILE.DAT');
+    OPEN FILE(OUTFILE) RECORD OUTPUT
+        TITLE('TRUNCFILE.DAT')
+        ENVIRONMENT(FIXED_LENGTH_RECORDS,
+            MAXIMUM_RECORD_SIZE(80));
+    ON ENDFILE(INFILE) ENDED = '1'B;
+    READ FILE(INFILE) INTO(INREC);
+    DO WHILE(^ENDED);
+        OUTREC = INREC;
+        WRITE FILE(OUTFILE) FROM(OUTREC);
+        READ FILE(INFILE) INTO(INREC);
+    END;
+    CLOSE FILE(INFILE);
+    CLOSE FILE(OUTFILE);
+    RETURN;
+END TRUNC;
+
+CHANGE_HEADER: PROCEDURE;
+    DECLARE TITLE_PAGE FILE SEQUENTIAL UPDATE,
+        INREC CHARACTER(80) BASED(P),
+        P POINTER;
+
+    OPEN FILE(TITLE_PAGE) TITLE('TRUNCFILE.DAT');
+    READ FILE(TITLE_PAGE) SET(P);
+    INREC = 'Summary of Courses for Fall 1983';
+    REWRITE FILE(TITLE_PAGE);
+    CLOSE FILE(TITLE_PAGE);
+    RETURN;
+END CHANGE_HEADER;
+END MANSEQ;

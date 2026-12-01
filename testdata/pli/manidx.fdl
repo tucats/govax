@@ -1,0 +1,28 @@
+FILE
+    NAME STATEDATA.DAT
+    ORGANIZATION indexed
+RECORD
+    FORMAT fixed
+    SIZE 84
+KEY 0
+    TYPE string
+    SEG0_POSITION 0
+    SEG0_LENGTH 20
+KEY 1
+    TYPE string
+    SEG0_POSITION 44
+    SEG0_LENGTH 20
+    DUPLICATES yes
+    CHANGES yes
+KEY 2
+    TYPE string
+    SEG0_POSITION 64
+    SEG0_LENGTH 20
+    DUPLICATES yes
+    CHANGES yes
+KEY 3
+    TYPE int4
+    SEG0_POSITION 20
+    SEG0_LENGTH 4
+    DUPLICATES yes
+    CHANGES yes

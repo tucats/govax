@@ -1,0 +1,15 @@
+/* File blocks (Phase 129): an EXTERNAL file's block is one for its every
+   declaration; an INTERNAL file of the same name has a block of its own. */
+CELLS: PROCEDURE OPTIONS(MAIN);
+    DECLARE PARTS FILE RECORD;
+    DECLARE R CHARACTER(4);
+
+    READ FILE(PARTS) INTO(R);
+    CALL INNER;
+
+INNER: PROCEDURE;
+    DECLARE PARTS FILE INTERNAL RECORD OUTPUT;
+
+    WRITE FILE(PARTS) FROM(R);
+END INNER;
+END CELLS;

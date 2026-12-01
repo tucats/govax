@@ -1,0 +1,7 @@
+bolt     0.35    500     20
+         Relative record number   101 Part number: 101
+hinge     2.75     40    100
+         Relative record number   150 Part number: 150
+washer     0.05   2000      0
+         Relative record number   205 Part number: 205
+  $STATUS == "%X00000001"

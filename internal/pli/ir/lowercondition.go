@@ -1,6 +1,8 @@
 package ir
 
 import (
+	"fmt"
+
 	"github.com/tucats/govax/internal/pli/sema"
 )
 
@@ -176,7 +178,14 @@ func (l *lowerer) qualifier(c *sema.Condition) Value {
 // flags, its name as a counted string of at most 31 characters, and
 // DEFAULT_FILE_NAME's text as another, if it has one.
 func (s *statics) fileCell(file *sema.Symbol) *Static {
+	// An EXTERNAL file's block is one for every declaration of its name;
+	// an INTERNAL one's is its declaration's own, even where an EXTERNAL
+	// file has the name (another procedure's).
 	key := "file " + file.Name
+	if !file.External && !file.Contextual {
+		key = fmt.Sprintf("file %s %p", file.Name, file)
+	}
+
 	if st := s.byName[key]; st != nil {
 		return st
 	}

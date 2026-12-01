@@ -1,0 +1,99 @@
+/* The 1983 manual's relative file examples of 18.1 (18.1.1's PRINT_DATA,
+   18.1.2's ADD_EMPLOYEE, 18.1.3's NEW_SALARY), each an internal procedure
+   called in turn, as printed but for what is noted. The employees'
+   relative file, EMP_FILE.DAT, is made empty first (DIRECT OUTPUT, then
+   CLOSE). ADD_EMPLOYEE asks for two employees at the terminal
+   (manrel.in), writing each by KEYFROM of its number; NEW_SALARY reads
+   employee 2 by KEY, changes the salary, and REWRITEs it by KEY; and
+   PRINT_DATA reads the file SEQUENTIAL KEYED with SET and KEYTO. Changed:
+   NEW_SALARY's SALARY and PAY are FIXED DECIMAL(6,2), as ADD_EMPLOYEE's
+   and PRINT_DATA's SALARY are (the manual gives (8,2), a record a byte
+   longer than the others write); PRINT_DATA isn't OPTIONS(MAIN), and it
+   writes SALARY after MIDDLE_INIT, so NEW_SALARY's change shows. */
+MANREL: PROCEDURE OPTIONS(MAIN);
+    DECLARE EMP_FILE FILE;
+
+    OPEN FILE(EMP_FILE) DIRECT OUTPUT;
+    CLOSE FILE(EMP_FILE);
+    CALL ADD_EMPLOYEE;
+    CALL NEW_SALARY(2, 4100.00);
+    CALL PRINT_DATA;
+
+ADD_EMPLOYEE: PROCEDURE;
+    DECLARE 1 EMPLOYEE,
+        2 NAME,
+            3 LAST CHAR(30),
+            3 FIRST CHAR(20),
+            3 MIDDLE_INIT CHAR(1),
+        2 DEPARTMENT CHAR(4),
+        2 SALARY FIXED DECIMAL(6,2),
+        EMP_FILE FILE;
+    DECLARE MORE_INPUT BIT(1) STATIC INIT('1'B),
+        NUMBER FIXED DECIMAL(5,0);
+
+    OPEN FILE(EMP_FILE) DIRECT UPDATE;
+    DO WHILE(MORE_INPUT);
+        PUT SKIP LIST('Employee Number');
+        GET LIST(NUMBER);
+        PUT SKIP LIST('Name (Last, First, Middle Initial)');
+        GET LIST(EMPLOYEE.NAME.LAST, EMPLOYEE.NAME.FIRST,
+            EMPLOYEE.NAME.MIDDLE_INIT);
+        PUT SKIP LIST('Department');
+        GET LIST(EMPLOYEE.DEPARTMENT);
+        PUT SKIP LIST('Starting salary');
+        GET LIST(EMPLOYEE.SALARY);
+        WRITE FILE(EMP_FILE)
+            FROM(EMPLOYEE) KEYFROM(NUMBER);
+        PUT SKIP LIST('More (0 or 1)?');
+        GET LIST(MORE_INPUT);
+    END;
+    CLOSE FILE(EMP_FILE);
+    RETURN;
+END ADD_EMPLOYEE;
+
+NEW_SALARY: PROCEDURE(EMPLOYEE_NUMBER, PAY);
+    DECLARE EMPLOYEE_NUMBER FIXED DECIMAL(5,0),
+        PAY FIXED DECIMAL(6,2);
+    DECLARE 1 EMPLOYEE,
+        2 NAME,
+            3 LAST CHAR(30),
+            3 FIRST CHAR(20),
+            3 MIDDLE_INIT CHAR(1),
+        2 DEPARTMENT CHAR(4),
+        2 SALARY FIXED DECIMAL(6,2),
+        EMP_FILE FILE;
+
+    OPEN FILE(EMP_FILE) DIRECT UPDATE;
+    READ FILE(EMP_FILE) INTO(EMPLOYEE)
+        KEY(EMPLOYEE_NUMBER);
+    EMPLOYEE.SALARY = PAY;
+    REWRITE FILE(EMP_FILE) FROM(EMPLOYEE)
+        KEY(EMPLOYEE_NUMBER);
+    CLOSE FILE(EMP_FILE);
+    RETURN;
+END NEW_SALARY;
+
+PRINT_DATA: PROCEDURE;
+    DECLARE 1 EMPLOYEE BASED(EP),
+        2 NAME,
+            3 LAST CHAR(30),
+            3 FIRST CHAR(20),
+            3 MIDDLE_INIT CHAR(1),
+        2 DEPARTMENT CHAR(4),
+        2 SALARY FIXED DECIMAL(6,2),
+        EP POINTER,
+        EMP_FILE FILE;
+    DECLARE EOF BIT(1) STATIC INIT('0'B),
+        NUMBER FIXED BIN(31);
+
+    ON ENDFILE(EMP_FILE) EOF = '1'B;
+    OPEN FILE(EMP_FILE) INPUT SEQUENTIAL KEYED;
+    READ FILE(EMP_FILE) SET(EP) KEYTO(NUMBER);
+    DO WHILE(^EOF);
+        PUT SKIP LIST('EMPLOYEE', NUMBER,
+            NAME.FIRST, NAME.LAST, MIDDLE_INIT, SALARY);
+        READ FILE(EMP_FILE) SET(EP) KEYTO(NUMBER);
+    END;
+    CLOSE FILE(EMP_FILE);
+END PRINT_DATA;
+END MANREL;

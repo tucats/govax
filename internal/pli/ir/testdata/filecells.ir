@@ -1,0 +1,40 @@
+static $$FILE.PARTS  static $DATA  44 bytes  the file PARTS's block: its control block's address, then its description
+  +4  10.L
+  +8  0.L
+  +12  5.B
+  +13  'PARTS'
+static PARTS  external PARTS  44 bytes  the file PARTS's block: its control block's address, then its description
+  +4  2.L
+  +8  0.L
+  +12  5.B
+  +13  'PARTS'
+routine CELLS main frame 16
+  slot  R      -8    4   CHARACTER(4)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $D1    -16   8   a record statement's variable's storage, described
+  datum $K1    descriptor S T length 4 (prototype)
+B1:
+  ; line 3
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
+  ; line 7
+  move $D1(8) = $K1(8)
+  assign $D1+4 = addr(R)
+  call PLIG$READ(addr(PARTS), 1.L, addr($D1), 0.L, 0.L, 0.L)
+  ; line 8
+  call CELLS.INNER(link FP)
+  ; line 15
+  return 1.L
+routine CELLS.INNER frame 12
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $D1    -12   8   a record statement's variable's storage, described
+  datum $K1    descriptor S T length 4 (prototype)
+B1:
+  ; line 10
+  assign $LINK = R1
+  ; line 13
+  move $D1(8) = $K1(8)
+  assign $D1+4 = addr(CELLS.R($LINK.L))
+  call PLIG$WRITE(addr($$FILE.PARTS), 1.L, addr($D1), 0.L, 0.L, 0.L)
+  ; line 14
+  return 1.L

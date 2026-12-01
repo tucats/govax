@@ -1,0 +1,5 @@
+Employee NumberName (Last, First, Middle Initial)DepartmentStarting salaryMore (0 or 1)?Employee NumberName (Last, First, Middle Initial)DepartmentStarting salaryMore (0 or 1)?EMPLOYEE                     1  Ann                 
+Smith                           B         3200.00
+EMPLOYEE                     2  Carl                
+Jones                           D         4100.00
+  $STATUS == "%X00000001"

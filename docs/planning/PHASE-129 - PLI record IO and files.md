@@ -125,7 +125,7 @@ Revised by the survey (A.19, question 15).
 8. **The built-in subroutines** (done 2026-12-01): DISPLAY and `PLI_FILE_DISPLAY` (A.12),
    EXTEND, FLUSH, REWIND (a stream file's ENDFILE cleared), SPACEBLOCK
    (RMS: `$SPACE`, A.17), NEXT_VOLUME refused.
-9. **End to end**: an indexed inventory, a relative file of records,
+9. **End to end** (done 2026-12-01): an indexed inventory, a relative file of records,
    files shared with a FORTRAN program, the manual's examples (COPY,
    TRUNC, PRINT_DATA, ADD_EMPLOYEE, NEW_SALARY, CHANGE_HEADER,
    BAD_RECORD, COPY_TO_RELATIVE, PRINT_PART, the STATE_FILE fragments).
@@ -376,6 +376,26 @@ Revised by the survey (A.19, question 15).
   makes such an operand with `place`, its register freed with the
   instruction's other operands (MOVC3, MOVC5, CMPC3, CMPC5). Corpus:
   `bifs`, with `bifs.fdl`.
+- **2026-12-01:** Subtask 9, end to end. The manual's examples as four
+  corpus programs, each example an internal procedure as printed but for
+  what the program's comment notes: `manseq` (COPY, TRUNC, CHANGE_HEADER,
+  its file named by a TITLE), `manrel` (ADD_EMPLOYEE at the terminal,
+  NEW_SALARY, PRINT_DATA), `manpart` (COPY_TO_RELATIVE, PRINT_PART), and
+  `manidx` (the STATE_FILE fragments, BAD_RECORD, 16.5.2's ON-unit, UG
+  7.2.5), the indexed inventory and relative files the plan names. The
+  manual's own inconsistencies, recorded beside A.16's: NEW_SALARY's
+  SALARY is FIXED DECIMAL(8,2) where ADD_EMPLOYEE's and PRINT_DATA's is
+  (6,2) (a record a byte longer); COPY_TO_RELATIVE's MAXIMUM_RECORD_SIZE(38)
+  isn't PARTLIST's 36 (its FIXED(31) members FIXED BINARY, VAX-11 PL/I's
+  default base); and examples written as programs of their own, combined
+  in one, need an EXTERNAL file's declarations to agree, so one is made
+  INTERNAL. `TestPLIFortranShare` (internal/console): FORTRAN makes an
+  indexed file (INTEGER and CHARACTER*8 keys) and a relative one, PL/I
+  reads FORTRAN's records by each key and by number and writes its own,
+  FORTRAN reads PL/I's back. Found and fixed: the IR's `fileCell` keyed a
+  file's block by its name alone, so an INTERNAL file and an EXTERNAL one
+  of one name shared a block; an INTERNAL one's is now its declaration's
+  (IR golden `filecells`).
 
 # Part A — the survey (2026-12-01)
 

@@ -1,0 +1,142 @@
+/* The 1983 manual's indexed file examples (18.1.1's keyed READ, 18.1.4's
+   BAD_RECORD, 18.4.3's WRITE, sequential reading, alternate keys, and
+   update, 16.5.2's KEY ON-unit) and the User's Guide's 7.2.5 (MATCH_GREATER
+   with INDEX_NUMBER), on one file of states, STATEDATA.DAT (manidx.fdl:
+   the name the primary key, the flower, the bird, and the population
+   alternate keys 1, 2, and 3), its states made up for the test. The
+   fragments are as printed, around one STATE structure; each takes its
+   value from an assignment where the manual's reads the terminal, and the
+   format lists the scan loses are (A, X(1), A, X(1), A) and
+   (A, P'ZZ,ZZZ,ZZZ'); BAD_RECORD's STATE_FILE is INTERNAL, as in the
+   manual it is a program of its own (one image's EXTERNAL file has one
+   file block, whose declared attributes must agree, 16.1.1). 16.5.2's
+   ON-unit, last, stops the program. */
+MANIDX: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 STATE BASED(STATE_PTR),
+        2 NAME CHARACTER(20),
+        2 POPULATION FIXED BINARY(31),
+        2 CAPITAL CHARACTER(20),
+        2 FLOWER CHARACTER(20),
+        2 BIRD CHARACTER(20);
+    DECLARE STATE_PTR POINTER,
+        STATE_FILE FILE,
+        EOF BIT(1) INITIAL('0'B);
+    DECLARE (STATENAME, NEWFLOWER, INPUT_NAME) CHARACTER(30) VARYING,
+        SIZE FIXED BINARY(31);
+
+    ALLOCATE STATE;
+    OPEN FILE(STATE_FILE) RECORD DIRECT UPDATE TITLE('STATEDATA.DAT');
+    CALL ADD('Ohio', 4200, 'Columbus', 'carnation', 'cardinal');
+    CALL ADD('Texas', 9600, 'Austin', 'bluebonnet', 'mockingbird');
+    CALL ADD('Mississippi', 2100, 'Jackson', 'magnolia', 'mockingbird');
+    CALL ADD('Arkansas', 1800, 'Little Rock', 'apple blossom', 'mockingbird');
+    CALL ADD('Maine', 900, 'Augusta', 'pine cone', 'chickadee');
+    CLOSE FILE(STATE_FILE);
+
+    /* 18.1.1: a keyed READ. */
+    OPEN FILE(STATE_FILE) KEYED TITLE('STATEDATA.DAT');
+    INPUT_NAME = 'Texas';
+    READ FILE(STATE_FILE) INTO(STATE)
+        KEY(INPUT_NAME);
+    PUT SKIP LIST('The flower of', STATE.NAME,
+        'is the', FLOWER);
+    CLOSE FILE(STATE_FILE);
+
+    /* 18.4.3.2: by an alternate key, and in an alternate index's order. */
+    OPEN FILE(STATE_FILE) KEYED INPUT TITLE('STATEDATA.DAT');
+    READ FILE(STATE_FILE) SET(STATE_PTR) KEY('magnolia')
+        OPTIONS(INDEX_NUMBER(1));
+    PUT SKIP LIST(STATE.NAME, STATE.FLOWER);
+    CLOSE FILE(STATE_FILE);
+    ON ENDFILE(STATE_FILE) EOF = '1'B;
+    OPEN FILE(STATE_FILE) SEQUENTIAL INPUT ENV(
+        INDEX_NUMBER(2)) TITLE('STATEDATA.DAT');
+    READ FILE(STATE_FILE) SET(STATE_PTR);
+    DO WHILE(^EOF);
+        PUT SKIP EDIT(STATE.BIRD, 'is the bird of',
+            STATE.NAME)
+            (A, X(1), A, X(1), A);
+        READ FILE(STATE_FILE) SET(STATE_PTR);
+    END;
+    CLOSE FILE(STATE_FILE);
+
+    /* UG 7.2.5: MATCH_GREATER on the population. */
+    OPEN FILE(STATE_FILE) RECORD INPUT KEYED SEQUENTIAL TITLE('STATEDATA.DAT');
+    SIZE = 2000000;
+    READ FILE(STATE_FILE) INTO(STATE) KEY(SIZE)
+        OPTIONS(MATCH_GREATER, INDEX_NUMBER(3));
+    PUT SKIP LIST(STATE.NAME, STATE.POPULATION);
+    CLOSE FILE(STATE_FILE);
+
+    /* 18.4.3.3: a READ SET's record corrected and rewritten. */
+    OPEN FILE(STATE_FILE) KEYED SEQUENTIAL UPDATE TITLE('STATEDATA.DAT');
+    STATENAME = 'Maine';
+    READ FILE(STATE_FILE) SET(STATE_PTR)
+        KEY(STATENAME);
+    NEWFLOWER = 'white pine cone';
+    STATE.FLOWER = NEWFLOWER;
+    REWRITE FILE(STATE_FILE);
+    CLOSE FILE(STATE_FILE);
+
+    /* 18.1.4: BAD_RECORD, as an internal procedure. */
+    CALL BAD_RECORD;
+
+    /* 18.4.3.1: the file in its primary key's order. */
+    EOF = '0'B;
+    OPEN FILE(STATE_FILE) INPUT SEQUENTIAL TITLE('STATEDATA.DAT');
+    READ FILE(STATE_FILE) SET(STATE_PTR);
+    DO WHILE(^EOF);
+        PUT SKIP(2) LIST('State:', STATE.NAME);
+        PUT SKIP(2) EDIT('Population:', STATE.POPULATION)
+            (A, P'ZZ,ZZZ,ZZZ');
+        PUT SKIP LIST(STATE.FLOWER);
+        READ FILE(STATE_FILE) SET(STATE_PTR);
+    END;
+    CLOSE FILE(STATE_FILE);
+
+    /* 16.5.2: the KEY ON-unit. */
+    ON KEY(STATE_FILE) BEGIN;
+        DECLARE (RMS$_RNF, RMS$_DUP) GLOBALREF
+            FIXED BINARY(31) VALUE;
+
+        /* Check for a record not found */
+        IF ONCODE() = RMS$_RNF THEN DO;       /* if record not found */
+            PUT SKIP EDIT(STATENAME, 'Not found.')
+                (A, X, A);
+            STOP;
+        END;
+
+        /* Check for duplicate key */
+        ELSE IF ONCODE() = RMS$_DUP THEN DO;
+            PUT SKIP EDIT('Record already exists for',
+                STATENAME)
+                (A, X, A);
+            STOP;
+        END;
+    END;
+    OPEN FILE(STATE_FILE) KEYED INPUT TITLE('STATEDATA.DAT');
+    STATENAME = 'Nevada';
+    READ FILE(STATE_FILE) INTO(STATE) KEY(STATENAME);
+    PUT SKIP LIST('not reached');
+
+/* ADD writes a state's record by its name (18.4.3). */
+ADD: PROCEDURE(N, P, C, F, B);
+    DECLARE (N, C, F, B) CHARACTER(20), P FIXED BINARY(31);
+
+    STATE.NAME = N;
+    STATE.POPULATION = P * 1000;
+    STATE.CAPITAL = C;
+    STATE.FLOWER = F;
+    STATE.BIRD = B;
+    WRITE FILE(STATE_FILE) FROM(STATE)
+        KEYFROM(STATE.NAME);
+END ADD;
+
+BAD_RECORD: PROCEDURE;
+    DECLARE STATE_FILE FILE INTERNAL KEYED UPDATE;
+    OPEN FILE(STATE_FILE) TITLE('STATEDATA.DAT');
+    DELETE FILE(STATE_FILE) KEY('Arkansas');
+    CLOSE FILE(STATE_FILE);
+    RETURN;
+END BAD_RECORD;
+END MANIDX;

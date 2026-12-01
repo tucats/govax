@@ -1,0 +1,94 @@
+/* The 1983 manual's 18.3.3 examples, COPY_TO_RELATIVE and PRINT_PART:
+   a sequential file of fixed-length records (OLDFILE.DAT, written first
+   here) copied into a relative file (PARTS.DAT) by KEYFROM of each part's
+   number, a CHARACTER(3) field converted to FIXED BINARY(15); then read in
+   sequence with KEYTO and written by PUT EDIT. As printed but for what is
+   noted: MAXIMUM_RECORD_SIZE is 36, PARTLIST's size (its FIXED(31)
+   members are FIXED BINARY(31), VAX-11 PL/I's default base), not the
+   manual's 38, which would make each WRITE an ERROR; the end of
+   OLDFILE leaves COPY_TO_RELATIVE (the manual's STOP would end the
+   program before PRINT_PART), which closes its files; PRINT_PART's first
+   format list, unreadable in the scan, is (A, X(2), F(7,2), X(2), F(5),
+   X(2), F(5)); and COPY_TO_RELATIVE's PARTS is INTERNAL: in the manual the
+   two are programs of their own, and in one image an EXTERNAL file's
+   declarations share one file block, whose attributes must agree (16.1.1),
+   so OUTPUT would be PRINT_PART's PARTS's too. PRINT_PART's ON ENDFILE
+   STOP ends the program. */
+MANPART: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 PARTLIST,
+        2 NAME CHARACTER(20) VARYING,
+        2 NUMBER CHAR(3),
+        2 UNIT_PRICE FIXED DECIMAL(5,2),
+        2 QUANTITY,
+            3 IN_STOCK FIXED(31),
+            3 ON_ORDER FIXED(31);
+    DECLARE NEWPARTS FILE RECORD OUTPUT
+        ENV(FIXED_LENGTH_RECORDS, MAXIMUM_RECORD_SIZE(36));
+
+    OPEN FILE(NEWPARTS) TITLE('OLDFILE.DAT');
+    CALL PART('bolt', '101', 0.35, 500, 20);
+    CALL PART('washer', '205', 0.05, 2000, 0);
+    CALL PART('hinge', '150', 2.75, 40, 100);
+    CLOSE FILE(NEWPARTS);
+    CALL COPY_TO_RELATIVE;
+    CALL PRINT_PART;
+
+/* PART writes a part's record to OLDFILE.DAT. */
+PART: PROCEDURE(N, NO, PRICE, STOCK, ORDER);
+    DECLARE N CHARACTER(20) VARYING, NO CHARACTER(3), PRICE FIXED DECIMAL(5,2),
+        (STOCK, ORDER) FIXED(31);
+
+    PARTLIST.NAME = N;
+    PARTLIST.NUMBER = NO;
+    PARTLIST.UNIT_PRICE = PRICE;
+    PARTLIST.IN_STOCK = STOCK;
+    PARTLIST.ON_ORDER = ORDER;
+    WRITE FILE(NEWPARTS) FROM(PARTLIST);
+END PART;
+
+COPY_TO_RELATIVE: PROCEDURE;
+    DECLARE OLDFILE FILE INPUT RECORD SEQUENTIAL;
+    ON ENDFILE(OLDFILE) GOTO DONE;
+
+    DECLARE PARTS FILE INTERNAL OUTPUT KEYED RECORD ENVIRONMENT(
+        MAXIMUM_RECORD_NUMBER(600),
+        FIXED_LENGTH_RECORDS,
+        MAXIMUM_RECORD_SIZE(36));
+
+    DECLARE RECORD_NUMBER FIXED BIN(15);
+
+    OPEN FILE(OLDFILE);
+    OPEN FILE(PARTS);
+LOOP:
+    READ FILE(OLDFILE) INTO(PARTLIST);
+    RECORD_NUMBER = PARTLIST.NUMBER;
+    WRITE FILE(PARTS) FROM(PARTLIST)
+        KEYFROM(RECORD_NUMBER);
+    GOTO LOOP;
+DONE:
+    CLOSE FILE(OLDFILE);
+    CLOSE FILE(PARTS);
+END COPY_TO_RELATIVE;
+
+PRINT_PART: PROCEDURE;
+    DECLARE PARTS FILE,
+        CHECK_NUM FIXED;
+
+    OPEN FILE(PARTS) INPUT SEQUENTIAL RECORD KEYED;
+    ON ENDFILE(PARTS) STOP;
+LOOP:
+    READ FILE(PARTS) INTO(PARTLIST) KEYTO(CHECK_NUM);
+
+    PUT SKIP EDIT(PARTLIST.NAME,
+        UNIT_PRICE,
+        IN_STOCK,
+        ON_ORDER)
+        (A, X(2), F(7,2), X(2), F(5), X(2), F(5));    /* Output data */
+
+    PUT SKIP EDIT('Relative record number', CHECK_NUM,
+        'Part number:', PARTLIST.NUMBER)
+        (COLUMN(10), A, X(1), F(5), X(1), A, X(1), A); /* Output
+                                                         verification */
+    GOTO LOOP;
+END PRINT_PART;
+END MANPART;
