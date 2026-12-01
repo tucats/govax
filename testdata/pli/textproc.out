@@ -1,0 +1,15 @@
+             1  the
+             2  quick
+             3  brown
+             4  fox
+             5  jumps
+             6  over
+             7  the
+             8  lazy
+             9  dog
+[dog lazy the over jumps fox brown quick the]
+[THE QUICK  BROWN FOX JUMPS OVER THE LAZY DOG]
+o appears                    4
+AMANAPLANACANALPANAMA   '1'B
+[         AMANAPLANACANALPANAMA]
+  $STATUS == "%X00000001"

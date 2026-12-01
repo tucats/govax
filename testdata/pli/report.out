@@ -1,0 +1,10 @@
+INVOICE 11/30/26
+Widgets       12       $4.95      $59.40  
+Gadgets        3     $129.50     $388.50  
+Sprockets    150       $0.75     $112.50  
+Returns        2       $4.95       $9.90CR
+                                 $550.50  
+not an amount:  [$1234.50  ]
+not an amount:  [  $12.3   ]
+sum          1241.50
+  $STATUS == "%X00000001"

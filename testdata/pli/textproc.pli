@@ -1,0 +1,53 @@
+/* Text processing with strings: words found with VERIFY and INDEX and
+   taken with SUBSTR, a sentence reversed a word at a time into a VARYING
+   string, case changed with TRANSLATE, a letter counted, a palindrome
+   checked, and a line centered with COPY. */
+TEXTPROC: PROCEDURE OPTIONS(MAIN);
+    DECLARE TEXT CHARACTER(60) VARYING, WORD CHARACTER(20) VARYING,
+            REV CHARACTER(60) VARYING, S CHARACTER(40) VARYING,
+            T CHARACTER(40) VARYING, R CHARACTER(40) VARYING,
+            (I, J, N, WORDS) FIXED BINARY(31);
+    DECLARE LOWER CHARACTER(26) STATIC INITIAL('abcdefghijklmnopqrstuvwxyz'),
+            UPPER CHARACTER(26) STATIC INITIAL('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+
+    TEXT = '  the quick  brown fox jumps over the lazy dog  ';
+    WORDS = 0;
+    REV = '';
+    I = VERIFY(TEXT, ' ');
+    DO WHILE (I > 0);
+        J = INDEX(SUBSTR(TEXT, I), ' ');
+        IF J = 0 THEN J = LENGTH(TEXT) - I + 2;
+        WORD = SUBSTR(TEXT, I, J - 1);
+        WORDS = WORDS + 1;
+        REV = WORD || ' ' || REV;
+        PUT SKIP LIST(WORDS, WORD);
+        I = I + J - 1;
+        N = VERIFY(SUBSTR(TEXT, I), ' ');
+        IF N = 0 THEN I = 0;
+        ELSE I = I + N - 1;
+    END;
+    PUT SKIP LIST('[' || TRIM(REV) || ']');
+    PUT SKIP LIST('[' || TRANSLATE(TRIM(TEXT), UPPER, LOWER) || ']');
+
+    N = 0;
+    I = INDEX(TEXT, 'o');
+    DO WHILE (I > 0);
+        N = N + 1;
+        J = INDEX(SUBSTR(TEXT, I + 1), 'o');
+        IF J = 0 THEN I = 0;
+        ELSE I = I + J;
+    END;
+    PUT SKIP LIST('o appears', N);
+
+    S = TRANSLATE('A man a plan a canal Panama', UPPER, LOWER);
+    T = '';
+    DO I = 1 TO LENGTH(S);
+        IF SUBSTR(S, I, 1) ^= ' ' THEN T = T || SUBSTR(S, I, 1);
+    END;
+    R = '';
+    DO I = LENGTH(T) TO 1 BY -1;
+        R = R || SUBSTR(T, I, 1);
+    END;
+    PUT SKIP LIST(T, R = T);
+    PUT SKIP LIST('[' || COPY(' ', (40 - LENGTH(T)) / 2) || T || ']');
+END TEXTPROC;

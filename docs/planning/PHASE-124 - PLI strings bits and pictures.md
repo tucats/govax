@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtasks 2 to 8 done 2026-11-30. Needs
+the author 2026-11-30 ("The review"); subtasks 2 to 9 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -112,7 +112,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
 8. **The conversion built-ins and pseudovariables** (done 2026-11-30): BYTE, RANK, UNSPEC
    and STRING (built-ins and pseudovariables), BINARY, DECIMAL, FIXED, and
    FLOAT of strings.
-9. **End to end**: text processing, bit maps, report formatting with
+9. **End to end** (done 2026-11-30): text processing, bit maps, report formatting with
    pictures (the manual's examples among them), both paging modes.
 10. **Close-out**: PLI-INTERNALS.md's section on strings and pictures,
     PLI.md's chapter and section 17's choices, HELP PLI's topic.
@@ -1006,3 +1006,19 @@ questions:
   value is its code mod 128 made 0 to 127; UNSPEC of a VARYING string
   counts its length word; STRING of a character structure includes its
   pictures' characters (IBM counts pictures as character data).
+- **2026-11-30:** Subtask 9, end to end. Three corpus programs, each in
+  both paging modes, whose expected output was worked by an independent
+  Python model of the program (the text and the sieve) or by hand (the
+  pictures), and which all passed their first run: `textproc.pli` (words
+  by VERIFY, INDEX, and SUBSTR of a VARYING string in a loop, a sentence
+  reversed word by word, TRANSLATE, a letter counted, a palindrome built
+  and reversed, a line centered by COPY of a computed count),
+  `bitsets.pli` (the primes to 1000 in a BIT(1000) sieve read and written
+  by SUBSTR at computed places, 168 of them; sets of 1 to 30 as BIT(30)
+  strings with `& | ^` and BOOL), and `report.pli` (an invoice as a
+  structure of strings and pictures written whole by STRING, ZZZ9, a
+  drifting `$` with a comma, CR, a date picture, a total with two commas,
+  and typed amounts checked with VALID through a picture STRING fills).
+  The manual's own picture examples are `pictures.pli`'s. The sieve's
+  program is BITSETS: a program named BITMAP collides with the volume's
+  [000000]BITMAP.SYS when the harness deletes its files.

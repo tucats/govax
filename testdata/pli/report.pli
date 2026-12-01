@@ -1,0 +1,48 @@
+/* A report formatted with pictures: invoice lines built as a structure of
+   character strings and pictures and written as one string by STRING, a
+   credit shown with CR, a total with commas, a date, and amounts typed as
+   text checked with VALID before they are added. */
+REPORT: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 LINE,
+              2 ITEM CHARACTER(12),
+              2 QTY PICTURE 'ZZZ9',
+              2 FILL1 CHARACTER(2),
+              2 PRICE PICTURE '$$$,$$9V.99',
+              2 FILL2 CHARACTER(2),
+              2 AMOUNT PICTURE '$$$,$$9V.99CR';
+    DECLARE NAMES(4) CHARACTER(12) INITIAL('Widgets', 'Gadgets', 'Sprockets', 'Returns'),
+            COUNTS(4) FIXED DECIMAL(5) INITIAL(12, 3, 150, 2),
+            PRICES(4) FIXED DECIMAL(7,2) INITIAL(4.95, 129.50, 0.75, 4.95),
+            TOTAL FIXED DECIMAL(9,2), A FIXED DECIMAL(9,2), I FIXED BINARY(15);
+    DECLARE TODAY PICTURE '99/99/99' INITIAL(113026);
+    DECLARE TOTPIC PICTURE '$$,$$$,$$9V.99CR';
+    DECLARE TYPED(4) CHARACTER(10) INITIAL(' $1,234.50', '$1234.50', '     $7.00', '  $12.3'),
+            1 ENTRY,
+              2 VALUE PICTURE '$$$,$$9V.99',
+            SUM FIXED DECIMAL(9,2);
+
+    PUT SKIP LIST('INVOICE ' || TODAY);
+    TOTAL = 0;
+    FILL1 = '';
+    FILL2 = '';
+    DO I = 1 TO 4;
+        ITEM = NAMES(I);
+        QTY = COUNTS(I);
+        PRICE = PRICES(I);
+        A = COUNTS(I) * PRICES(I);
+        IF I = 4 THEN A = -A;
+        AMOUNT = A;
+        TOTAL = TOTAL + A;
+        PUT SKIP LIST(STRING(LINE));
+    END;
+    TOTPIC = TOTAL;
+    PUT SKIP LIST(COPY(' ', 27) || TOTPIC);
+
+    SUM = 0;
+    DO I = 1 TO 4;
+        STRING(ENTRY) = TYPED(I);
+        IF VALID(VALUE) THEN SUM = SUM + VALUE;
+        ELSE PUT SKIP LIST('not an amount:', '[' || TYPED(I) || ']');
+    END;
+    PUT SKIP LIST('sum', SUM);
+END REPORT;

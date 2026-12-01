@@ -1,0 +1,51 @@
+/* Bit maps: the primes to 1000 by the sieve of Eratosthenes in a BIT(1000)
+   string, its bits cleared with SUBSTR as a pseudovariable and tested
+   with SUBSTR; and sets of the numbers 1 to 30 as BIT(30) strings, with &
+   (intersection), | (union), ^ (complement), and BOOL. */
+BITSETS: PROCEDURE OPTIONS(MAIN);
+    DECLARE SIEVE BIT(1000), (I, J, COUNT) FIXED BINARY(31);
+    DECLARE LINE CHARACTER(80) VARYING;
+    DECLARE (EVENS, THREES, BOTH, EITHER, ODD, ONE) BIT(30);
+
+    SIEVE = COPY('1'B, 1000);
+    SUBSTR(SIEVE, 1, 1) = '0'B;
+    DO I = 2 TO 31;
+        IF SUBSTR(SIEVE, I, 1) THEN
+            DO J = I * I TO 1000 BY I;
+                SUBSTR(SIEVE, J, 1) = '0'B;
+            END;
+    END;
+    COUNT = 0;
+    LINE = '';
+    DO I = 1 TO 1000;
+        IF SUBSTR(SIEVE, I, 1) THEN DO;
+            COUNT = COUNT + 1;
+            IF COUNT <= 15 THEN LINE = LINE || TRIM(CHARACTER(I)) || ' ';
+        END;
+    END;
+    PUT SKIP LIST(COUNT, TRIM(LINE));
+    PUT SKIP LIST(SUBSTR(SIEVE, 1, 40));
+    PUT SKIP LIST(BINARY(SUBSTR(SIEVE, 1, 8)), INDEX(SUBSTR(SIEVE, 900), '1'B) + 899);
+
+    EVENS = '0'B;
+    THREES = '0'B;
+    DO I = 2 TO 30 BY 2;
+        SUBSTR(EVENS, I, 1) = '1'B;
+    END;
+    DO I = 3 TO 30 BY 3;
+        SUBSTR(THREES, I, 1) = '1'B;
+    END;
+    BOTH = EVENS & THREES;
+    EITHER = EVENS | THREES;
+    ODD = ^EVENS;
+    ONE = BOOL(EVENS, THREES, '0110'B);
+    PUT SKIP LIST(BOTH);
+    PUT SKIP LIST(EITHER);
+    PUT SKIP LIST(ODD);
+    PUT SKIP LIST(ONE);
+    COUNT = 0;
+    DO I = 1 TO 30;
+        IF SUBSTR(EITHER, I, 1) THEN COUNT = COUNT + 1;
+    END;
+    PUT SKIP LIST(COUNT, INDEX(BOTH, '1'B), INDEX(ODD, '11'B), BOTH = '0'B);
+END BITSETS;
