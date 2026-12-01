@@ -2091,8 +2091,7 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 *(In progress.)* PL/I's pointers and the storage classes beyond
 AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
-GLOBALREF, READONLY, and VALUE). Still to come: REFER and the storage
-built-ins.
+GLOBALREF, READONLY, and VALUE). Still to come: the storage built-ins.
 
 ### 8.1 Pointers and based variables
 
@@ -2286,6 +2285,37 @@ defined variable's own extents must be constants.
 
 A structure declared UNION (chapter 5) is the other way to see storage
 two ways: its members share it.
+
+### 8.6 REFER: self-defining structures
+
+In a BASED structure, a member's extent written `e REFER(I)` is e when
+the structure is allocated, stored then in I, an earlier member, and I's
+value from then on (10.2.2.2), so each allocation carries its own
+lengths:
+
+```pli
+DECLARE 1 S BASED(P),
+          2 I FIXED BINARY(15),
+          2 J FIXED BINARY(15),
+          2 A CHARACTER(X * 2 + 2 REFER(I)),
+          2 K FIXED BINARY(31),
+          2 B CHARACTER(Y REFER(J));
+
+X = 5;
+Y = 10;
+ALLOCATE S;                        /* I = 12, J = 10 */
+A = 'ABCDEFGHIJKL';
+```
+
+The members after a REFER'd one move with its length, which govax reads
+from its object at each reference; assigning the object changes the
+structure's layout from then on. The element may not use the structure
+itself, since it is evaluated before the storage exists. govax takes
+REFER for a CHARACTER string or an AREA that is a member of a BASED
+structure (no array of structures, no union), its object an earlier
+FIXED BINARY scalar member (`%PLIG-E-REFERUSE`); a REFER'd array, bit
+string, or VARYING string is not yet accepted, nor is such a structure
+assigned or written whole.
 
 ## 9. Conditions and ON-units
 

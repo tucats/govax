@@ -1,0 +1,33 @@
+routine REFS main frame 32
+  slot  P      -4    4   POINTER
+  slot  N      -8    4   FIXED BINARY(31)
+  slot  $T1    -12   4   ALLOCATE's storage
+  slot  $T2    -16   4   a string's length
+  slot  $T3    -20   4   a based variable's address
+  slot  $T4    -28   8   a REFER'd member's address and length
+  slot  $T5    -32   4   a string's length
+  datum $K1    text "x"
+B1:
+  ; line 2
+  ; line 5
+  assign N = 5.L
+  ; line 6
+  assign $T2 = N.L
+  call $T1 = PLIG$ALLOCATE(add(6.L, $T2.L))
+  assign P = $T1.L
+  assign $T3 = P.L
+  assign @$T3 = cvt.W($T2.L)
+  ; line 7
+  assign $T1 = P.L
+  assign $T4 = addr(@$T1+2)
+  assign $T2 = P.L
+  assign $T4+4 = cvt.L(@$T2.W)
+  move @$T4($T4+4.L<=32767) = $K1(1)
+  ; line 8
+  assign $T3 = P.L
+  assign $T1 = P.L
+  assign $T2 = cvt.L(@$T1.W)
+  assign $T5 = $T2.L
+  assign @$T3+2[$T5.L*1] = 1.L
+  ; line 9
+  return 1.L

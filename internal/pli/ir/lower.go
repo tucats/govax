@@ -618,8 +618,55 @@ func (l *lowerer) symMem(sym *sema.Symbol, locator sema.Expr) Mem {
 
 	ptr := l.temporary(Temporary, 4, "a based variable's address")
 	l.add(&Assign{To: Mem{Slot: ptr}, Value: l.long(locator)})
+	m := Mem{Slot: ptr, Deferred: true, Offset: offset, Bit: bit}
 
-	return Mem{Slot: ptr, Deferred: true, Offset: offset, Bit: bit}
+	// After a REFER'd member, a place moves on by the lengths the REFER'd
+	// members before it have now, each its object's value (sema's
+	// refer.go).
+	if len(sym.ReferAfter) > 0 {
+		m = after(m, l.referSizes(sym.ReferAfter, locator))
+	}
+
+	// A REFER'd member is a string (or area) of its object's length: its
+	// place holds its address and that length, as a CHARACTER(*)'s.
+	if sym.Refer != nil {
+		place := l.temporary(Temporary, 8, "a REFER'd member's address and length")
+		l.add(&Assign{To: Mem{Slot: place}, Value: &Addr{Of: m}})
+		l.add(&Assign{To: Mem{Slot: place, Offset: 4}, Value: l.referLength(sym, locator)})
+
+		return Mem{Slot: place, Deferred: true}
+	}
+
+	return m
+}
+
+// referLength is a REFER'd member's length now: its object's value, in
+// the storage the locator gives.
+func (l *lowerer) referLength(sym *sema.Symbol, locator sema.Expr) Value {
+	obj := sym.Refer.Object
+	v := &Load{From: l.symMem(obj, locator), W: WidthOf(obj.Type)}
+
+	if v.W == Long {
+		return v
+	}
+
+	return &Convert{To: Long, From: v}
+}
+
+// referSizes is the sum of REFER'd members' lengths now, in bytes.
+func (l *lowerer) referSizes(members []*sema.Symbol, locator sema.Expr) Value {
+	var sum Value
+
+	for _, m := range members {
+		n := l.heldLength(l.referLength(m, locator))
+		if sum == nil {
+			sum = n
+		} else {
+			sum = &Op{Kind: Add, Left: sum, Right: n}
+		}
+	}
+
+	return l.heldLength(sum)
 }
 
 // relocate is a locator converted between POINTER and OFFSET (9.5.1.2):
@@ -844,8 +891,25 @@ func (l *lowerer) allocate(s *sema.Allocate) {
 	}
 
 	at := Mem{Slot: l.temporary(Temporary, 4, "ALLOCATE's storage")}
-	l.add(&Call{Routine: AllocateRoutine, Args: []Value{l.long(s.Size)}, Result: &at})
+
+	// A structure with REFER: its elements computed first, its size the
+	// constant part and theirs, each stored in its object once the
+	// storage is got (10.2.2.2).
+	size := l.long(s.Size)
+	values := make([]Value, len(s.Refers))
+
+	for i, r := range s.Refers {
+		values[i] = l.heldLength(l.long(r.Value))
+		size = &Op{Kind: Add, Left: size, Right: values[i]}
+	}
+
+	l.add(&Call{Routine: AllocateRoutine, Args: []Value{size}, Result: &at})
 	l.add(&Assign{To: l.placeOf(s.Set), Value: &Load{From: at, W: Long}})
+
+	for i, r := range s.Refers {
+		obj := r.Member.Refer.Object
+		l.add(&Assign{To: l.symMem(obj, s.Set), Value: narrowed(values[i], WidthOf(obj.Type))})
+	}
 
 	if t := s.Sym.Type; t.Kind == sema.AreaValue && (t.Star || t.Length >= 4) && s.Sym.Array == nil {
 		l.zeroArea(Mem{Slot: at.Slot, Deferred: true})

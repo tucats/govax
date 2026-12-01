@@ -92,7 +92,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 6. **DEFINED and POSITION** (done 2026-12-01): simple and string overlay defining, a base
    reference's subscripts evaluated at each use, the VAX's looser
    matching; UNION checked in the IR.
-7. **REFER**: a based structure's extents read from its own members.
+7. **REFER** (done 2026-12-01; REFER'd arrays left, see the log): a based structure's extents read from its own members.
 8. **Sharing storage**: EXTERNAL with FORTRAN COMMON and MACRO psects,
    GLOBALDEF(psect), GLOBALREF VALUE as a link-time constant.
 9. **The storage built-ins**: SIZE, INT and POSINT (and their
@@ -228,6 +228,26 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   call), MACRO-32's behavior winning. Corpus: `defined.pli` (both paging
   modes); goldens `defined` in sema (every message), ir, and codegen.
   PLI.md's 8.5.
+- **2026-12-01:** Subtask 7, REFER. sema (`refer.go`): a CHARACTER (not
+  VARYING) or AREA member of a BASED structure with `e REFER(I)` is a
+  `Star` string or area with a `Refer` (its element; its object found by
+  `referLayout`, a FIXED BINARY scalar member before it, REFERUSE
+  otherwise, or for a structure that isn't BASED); it is laid out with no
+  size (`sizeNode`), and every member after it gets `ReferAfter`. ALLOCATE
+  of such a structure has `Refers`, each element analyzed in the
+  allocating block, the size the constant part. The IR: a REFER'd member's
+  place holds its address and its object's value as its length; a member
+  after one adds the REFER'd members' current lengths to its offset
+  (`referSizes`, each object read through the same locator); ALLOCATE
+  computes the elements, gets the constant part plus their sum, and
+  stores each in its object in order, the later objects' places using
+  the earlier lengths just stored. Left NOTIMPL: a REFER'd array (its
+  bounds; arrays with computed bounds in BASED and CONTROLLED structures
+  were refused with no message before, now NOTIMPL), REFER of a bit or
+  VARYING string, REFER in an array of structures or a union; the
+  structure used whole (assignment, PUT) isn't checked and would use the
+  constant part's layout. Corpus: `refer.pli` (both paging modes); goldens
+  `refer` in sema (every message), ir, and codegen. PLI.md's 8.6.
 
 # Part A — the survey (2026-12-01)
 

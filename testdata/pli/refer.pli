@@ -1,0 +1,44 @@
+/* REFER (10.2.2.2): the manual's self-defining structure (a string whose
+   length ALLOCATE stores in an earlier member, from an expression), a
+   member after it moved on by that length, a second REFER'd string after
+   the first, and an AREA sized by REFER; the lengths changed by assigning
+   the objects, and each allocation reading its own. */
+REFER: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 S BASED(P),
+              2 I FIXED BINARY(15),
+              2 J FIXED BINARY(15),
+              2 A CHARACTER(X * 2 + 2 REFER(I)),
+              2 K FIXED BINARY(31),
+              2 B CHARACTER(Y REFER(J)),
+            1 T BASED(Q),
+              2 N FIXED BINARY(31),
+              2 SPACE AREA(M * 8 REFER(N)),
+            (P, Q, P1) POINTER, (X, Y, M) FIXED BINARY(31);
+
+    X = 5;
+    Y = 10;
+    ALLOCATE S;
+    A = 'ABCDEFGHIJKL';
+    K = 42;
+    B = 'NOW IS THE TIME';
+    PUT SKIP LIST(I, J, K);
+    PUT SKIP LIST(A, LENGTH(A));
+    PUT SKIP LIST(B, LENGTH(B));
+    P1 = P;
+
+    X = 2;
+    Y = 3;
+    ALLOCATE S;
+    A = 'abcdefgh';
+    K = 7;
+    B = 'xyz';
+    PUT SKIP LIST(A, B, K);
+    PUT SKIP LIST(P1->A, P1->B, P1->K);
+
+    P1->I = 4;
+    PUT SKIP LIST(P1->A);
+
+    M = 2;
+    ALLOCATE T;
+    PUT SKIP LIST(N);
+END REFER;

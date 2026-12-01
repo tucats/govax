@@ -257,6 +257,10 @@ func (a *analyzer) allocateStmt(base StmtBase, s *ast.Allocate) Stmt {
 
 	stmt := &Allocate{StmtBase: base, Sym: sym, Size: a.sizeOf(sym)}
 
+	if sym.IsStructure() && hasRefer(sym) {
+		stmt.Size, stmt.Refers = referSize(sym), a.referInits(sym)
+	}
+
 	// A controlled variable's generation goes on its own stack (9.6).
 	if sym.Home() == ControlledHome {
 		if s.Set != nil {

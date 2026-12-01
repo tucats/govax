@@ -333,6 +333,27 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 
 	switch {
 	case sym.broken:
+	case (set.Data == CharacterData && !set.Varying || set.Data == AreaData) && isRefer(set.Extent):
+		// REFER (10.2.2.2): a based structure's member, its length its
+		// object's (refer.go).
+		if sym.Member == nil || sym.Member.Major.Attributes == nil || sym.Member.Major.Attributes.Storage != BasedStorage {
+			a.report("REFERUSE", set.Extent.Position(), sym.Name)
+
+			sym.broken = true
+
+			break
+		}
+
+		sym.Type = starChar
+		if set.Data == AreaData {
+			sym.Type = Type{Kind: AreaValue, Star: true}
+		}
+
+		sym.Refer = &Refer{Element: set.Extent.(*ast.Refer).Value}
+	case isRefer(set.Extent):
+		a.notImpl(set.Extent.Position(), "REFER of a "+map[bool]string{true: "VARYING string", false: "bit string"}[set.Varying])
+
+		sym.broken = true
 	case set.Data == CharacterData && !set.Varying && (set.StarExtent ||
 		set.RunTimeExtent && (set.Storage == AutomaticStorage || set.Storage == BasedStorage ||
 			set.Storage == ControlledStorage) && sym.Member == nil):

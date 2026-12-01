@@ -369,6 +369,7 @@ var messages = map[string]kind{
 	"DEFPOSITION": {Error, "%s has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)"},
 	"DEFMATCH":    {Warning, "%s matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)"},
 	"DEFSIZE":     {Error, "%s reaches %d bytes into its base, which has %d (9.7)"},
+	"REFERUSE":    {Error, "%s's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)"},
 	"ADDRARG":     {Error, "%s takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)"},
 
 	// Calls to non-PL/I procedures (13.2.2). BADANYARG is the User's

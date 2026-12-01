@@ -1,0 +1,61 @@
+	.TITLE	T
+
+; Storage map for REFS, the main procedure: a frame of 32 bytes below FP
+;   P    POINTER                                -4(FP)   REFS.P
+;   N    FIXED BINARY(31)                       -8(FP)   REFS.N
+;   $T1  ALLOCATE's storage                     -12(FP)  REFS.$T1
+;   $T2  a string's length                      -16(FP)  REFS.$T2
+;   $T3  a based variable's address             -20(FP)  REFS.$T3
+;   $T4  a REFER'd member's address and length  -28(FP)  REFS.$T4
+;   $T5  a string's length                      -32(FP)  REFS.$T5
+;
+REFS.P = -4				; P, POINTER
+REFS.N = -8				; N, FIXED BINARY(31)
+REFS.$T1 = -12				; $T1, ALLOCATE's storage
+REFS.$T2 = -16				; $T2, a string's length
+REFS.$T3 = -20				; $T3, a based variable's address
+REFS.$T4 = -28				; $T4, a REFER'd member's address and length
+REFS.$T5 = -32				; $T5, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+REFS.$K1:				; 'x'
+	.ASCII	/x/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* REFER (Phase 126's A.9). */
+;    2  REFS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	REFS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#32,SP			; the frame
+;    3      DECLARE 1 S BASED(P), 2 I FIXED BINARY(15), 2 A CHARACTER(N REFER(I)), 2 K FIXED BINARY(31),
+;    4              P POINTER, N FIXED BINARY(31);
+;    5      N = 5;
+	MOVL	#5,REFS.N(FP)
+;    6      ALLOCATE S;
+	MOVL	REFS.N(FP),REFS.$T2(FP)
+	ADDL3	#6,REFS.$T2(FP),R0
+	PUSHL	R0
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,REFS.$T1(FP)
+	MOVL	REFS.$T1(FP),REFS.P(FP)
+	MOVL	REFS.P(FP),REFS.$T3(FP)
+	CVTLW	REFS.$T2(FP),@REFS.$T3(FP)
+;    7      A = 'x';
+	MOVL	REFS.P(FP),REFS.$T1(FP)
+	MOVL	#2,R0
+	MOVAB	@REFS.$T1(FP)[R0],REFS.$T4(FP)
+	MOVL	REFS.P(FP),REFS.$T2(FP)
+	CVTWL	@REFS.$T2(FP),REFS.$T4+4(FP)
+	MOVC5	#1,REFS.$K1,#^A/ /,REFS.$T4+4(FP),@REFS.$T4(FP)
+;    8      K = 1;
+	MOVL	REFS.P(FP),REFS.$T3(FP)
+	MOVL	REFS.P(FP),REFS.$T1(FP)
+	CVTWL	@REFS.$T1(FP),REFS.$T2(FP)
+	MOVL	REFS.$T2(FP),REFS.$T5(FP)
+	ADDL3	REFS.$T5(FP),#2,R0
+	MOVAB	@REFS.$T3(FP)[R0],R0
+	MOVL	#1,(R0)
+;    9  END REFS;
+	MOVL	#1,R0
+	RET
+
+	.END	REFS

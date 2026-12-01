@@ -215,6 +215,12 @@ type Symbol struct {
 	Position    Expr
 	definedDone bool
 
+	// Refer is a REFER'd member's REFER (refer.go), and ReferAfter the
+	// REFER'd members before a member of the same structure, whose sizes
+	// its place adds to its constant offset.
+	Refer      *Refer
+	ReferAfter []*Symbol
+
 	// Pass is how a declared entry's parameter is passed: PL/I's way, or
 	// by VALUE, ANY VALUE, or ANY (13.2.2).
 	Pass PassMode
@@ -448,11 +454,16 @@ type EntryStmt struct {
 // Allocate is ALLOCATE (9.5.3): Size bytes (a FIXED BINARY(31) value) of
 // new storage for Sym, a based variable, their address stored in Set, a
 // pointer variable (the SET option's, or the one Sym's declaration names).
+//
+// Of a structure with REFER, Refers are the REFER elements, stored in
+// their objects once the storage is got, and Size the constant part, each
+// element adding its value.
 type Allocate struct {
 	StmtBase
-	Sym  *Symbol
-	Size Expr
-	Set  Expr
+	Sym    *Symbol
+	Size   Expr
+	Set    Expr
+	Refers []ReferInit
 }
 
 // Free is FREE (9.5.4): the storage of Sym, a based variable, at Locator's

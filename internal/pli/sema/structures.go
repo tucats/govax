@@ -486,6 +486,10 @@ func (a *analyzer) settleStructure(major *Symbol) {
 
 	a.layoutStructure(major)
 	a.checkStorage(major)
+
+	if hasRefer(major) && !major.broken && !a.referLayout(major) {
+		a.breakAll(major)
+	}
 }
 
 // settleNode completes one name of a structure and each of its members.
@@ -548,8 +552,13 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 	if set.RunTimeBounds && !sym.broken && !sym.Parameter {
 		a.boundsLocal(sym)
 
-		if !set.Broken && where != asParameter && set.Storage == AutomaticStorage {
+		switch {
+		case set.Broken || where == asParameter:
+		case set.Storage == AutomaticStorage:
 			a.notImpl(sym.Pos, "an array with bounds that aren't constants")
+		case set.Storage == BasedStorage || set.Storage == ControlledStorage:
+			a.notImpl(sym.Pos, "an array whose bounds aren't constants (REFER'd bounds among them) in a "+
+				map[bool]string{true: "BASED", false: "CONTROLLED"}[set.Storage == BasedStorage]+" structure")
 		}
 
 		sym.broken = true
@@ -636,6 +645,14 @@ func (a *analyzer) sizeNode(sym *Symbol) bool {
 	m := sym.Member
 
 	if !sym.IsStructure() {
+		// A REFER'd member's size is its object's when the program runs:
+		// none, laid out (refer.go).
+		if sym.Refer != nil {
+			m.Bits, m.Unaligned = 0, false
+
+			return true
+		}
+
 		bits, unaligned, ok := storageBits(sym.Attributes)
 		m.Bits, m.Unaligned = bits, unaligned
 

@@ -1,0 +1,8 @@
+       12              10                   42
+ABCDEFGHIJKL                12
+NOW IS THE                  10
+abcdef  xyz                  7
+ABCDEFGHIJKL    NOW IS THE                  42
+ABCD
+            16
+  $STATUS == "%X00000001"
