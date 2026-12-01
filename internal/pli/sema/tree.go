@@ -677,6 +677,15 @@ const (
 	FnSize
 	FnInt
 	FnPosint
+
+	// FnOncode, FnOnargslist, FnOnfile, and FnOnkey are the condition
+	// built-ins (19.2), no arguments, inside an ON-unit (conditions.go):
+	// ONCODE() FIXED BINARY(31), ONARGSLIST() POINTER, ONFILE() and
+	// ONKEY() CHARACTER VARYING.
+	FnOncode
+	FnOnargslist
+	FnOnfile
+	FnOnkey
 )
 
 // fnNames are the built-ins' names.
@@ -686,6 +695,7 @@ var fnNames = [...]string{
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
 	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION", "SIZE", "INT", "POSINT",
+	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY",
 }
 
 // String is the built-in's name.

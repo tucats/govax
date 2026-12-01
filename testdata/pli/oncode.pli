@@ -1,0 +1,74 @@
+/* The condition built-ins (19.2; the User's Guide's 17.1.2 and 17.1.3):
+   ONCODE in an ON-unit and in a begin block inside one, each hardware
+   condition's value and a SIGNAL's; ONARGSLIST's argument list read
+   through based structures laid out as the User's Guide's Figure 17-2
+   (the signal array's count, value, PC, and PSL, the mechanism array's
+   frame and depth); ONFILE and ONKEY the null string after a SIGNAL;
+   and all four outside an ON-unit: 0, a null pointer, the null string. */
+ONCODES: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N) FIXED BINARY(31);
+    DECLARE (SS$_INTDIV, SS$_INTOVF, PLI$_ENDFILE, PLI$_ERROR)
+        GLOBALREF FIXED BINARY(31) VALUE;
+    DECLARE P POINTER;
+    DECLARE 1 ARGS BASED(P),
+              2 COUNT FIXED BINARY(31),
+              2 SIG POINTER,
+              2 MECH POINTER;
+    DECLARE 1 SIGNAL_ARRAY BASED,
+              2 ARGS FIXED BINARY(31),
+              2 NAME FIXED BINARY(31);
+    DECLARE 1 MECHANISM_ARRAY BASED,
+              2 ARGS FIXED BINARY(31),
+              2 FRAME POINTER,
+              2 DEPTH FIXED BINARY(31);
+
+    N = 0;
+    ON ZERODIVIDE BEGIN;
+        IF ONCODE() = SS$_INTDIV THEN
+            PUT SKIP LIST('ONCODE is SS$_INTDIV');
+        BEGIN;
+            IF ONCODE() = SS$_INTDIV THEN
+                PUT SKIP LIST('and in a begin block inside the ON-unit');
+        END;
+        P = ONARGSLIST();
+        IF COUNT = 2 THEN PUT SKIP LIST('two arguments');
+        IF SIG->SIGNAL_ARRAY.ARGS = 3 THEN
+            PUT SKIP LIST('the signal array: the value, PC, and PSL');
+        IF SIG->SIGNAL_ARRAY.NAME = ONCODE() THEN
+            PUT SKIP LIST('its value is ONCODE');
+        IF MECH->MECHANISM_ARRAY.ARGS = 4 THEN
+            PUT SKIP LIST('the mechanism array: four longwords');
+        IF MECH->MECHANISM_ARRAY.DEPTH = 1 THEN
+            PUT SKIP LIST('depth 1: one call away from its establisher');
+        IF LENGTH(ONFILE()) = 0 & LENGTH(ONKEY()) = 0 THEN
+            PUT SKIP LIST('no file, no key');
+    END;
+    CALL DIVIDE;
+
+    ON FIXEDOVERFLOW BEGIN;
+        IF ONCODE() = SS$_INTOVF THEN PUT SKIP LIST('ONCODE is SS$_INTOVF');
+    END;
+    I = 2147483647;
+    I = I + 1;
+
+    ON ENDFILE(SYSIN) BEGIN;
+        IF ONCODE() = PLI$_ENDFILE THEN PUT SKIP LIST('ONCODE is PLI$_ENDFILE');
+        IF LENGTH(ONFILE()) = 0 THEN
+            PUT SKIP LIST('ONFILE is the null string after SIGNAL');
+    END;
+    SIGNAL ENDFILE(SYSIN);
+
+    ON ERROR BEGIN;
+        IF ONCODE() = PLI$_ERROR THEN PUT SKIP LIST('ONCODE is PLI$_ERROR');
+    END;
+    SIGNAL ERROR;
+
+    IF ONCODE() = 0 THEN PUT SKIP LIST('outside an ON-unit: ONCODE is 0');
+    IF ONARGSLIST() = NULL() THEN PUT SKIP LIST('ONARGSLIST is null');
+    IF LENGTH(ONFILE()) = 0 & LENGTH(ONKEY()) = 0 THEN
+        PUT SKIP LIST('ONFILE and ONKEY are the null string');
+
+DIVIDE: PROCEDURE;
+    I = 1 / N;
+END DIVIDE;
+END ONCODES;

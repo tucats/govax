@@ -78,8 +78,10 @@ type Routine struct {
 	Entries []*Entry
 
 	// OnTable is the frame's ON-unit table, at its top: nil for a block
-	// with no ON statements (lowercondition.go).
-	OnTable *Slot
+	// with no ON statements (lowercondition.go). ArgList is an ON-unit's
+	// slot holding its AP, the handler's argument list, which the
+	// condition built-ins read.
+	OnTable, ArgList *Slot
 }
 
 // Entry is an ENTRY statement's entry point into a routine (PHASE-125's
@@ -789,6 +791,7 @@ type Register struct {
 // The registers a Register names.
 const (
 	R1 = 1
+	AP = 12
 	FP = 13
 )
 

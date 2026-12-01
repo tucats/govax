@@ -203,6 +203,12 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
 	}
 
+	if b.OnUnit {
+		l.r.ArgList = l.hold(Control, 4, "the ON-unit's argument list: the signal and mechanism arrays")
+		l.r.ArgList.Name = "$ARGLIST"
+		l.add(&Assign{To: Mem{Slot: l.r.ArgList}, Value: &Register{N: AP}})
+	}
+
 	l.establish(b)
 	l.functionResult(&b.Signature)
 	l.parameters(&b.Signature)

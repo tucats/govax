@@ -115,6 +115,10 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	switch e.Fn {
 	case sema.FnIndex, sema.FnSearch, sema.FnVerify:
 		return l.stringPosition(e)
+	case sema.FnOncode:
+		return l.callValue(OncodeRtn, l.onArgs())
+	case sema.FnOnargslist:
+		return l.onArgs()
 	case sema.FnAddr:
 		// ADDR(x): x's address, a POINTER (9.5); a whole controlled
 		// variable's newest generation's, or null (9.6.2).

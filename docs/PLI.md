@@ -2450,7 +2450,51 @@ followed by the message's name (`PLI$_ZERODIV`, `PLI$_ENDFILE`, ...),
 whose values are VMS's; OVERFLOW and UNDERFLOW, which have none, signal
 `SS$_FLTOVF` and `SS$_FLTUND`.
 
-### 9.3 Passing a condition on: RESIGNAL
+### 9.3 What an ON-unit knows: ONCODE and its companions
+
+| Built-in | Returns |
+|---|---|
+| `ONCODE()` | the condition value, FIXED BINARY(31): `SS$_INTDIV`, `SS$_INTOVF`, `PLI$_ENDFILE`, a VAXCONDITION's value, ... |
+| `ONARGSLIST()` | a POINTER to the argument list VMS gave the condition handler (below) |
+| `ONFILE()` | the name of the file of a file's condition, CHARACTER(31) VARYING |
+| `ONKEY()` | the key that caused a KEY condition, CHARACTER(255) VARYING |
+
+They mean something in an ON-unit and in the begin blocks inside it.
+Anywhere else (in a procedure, even one an ON-unit calls) ONCODE is 0,
+ONARGSLIST a null pointer, and ONFILE and ONKEY the null string; so are
+ONFILE and ONKEY in an ON-unit a SIGNAL statement started, and for a
+condition that isn't a file's.
+
+```pli
+DECLARE SS$_INTDIV GLOBALREF FIXED BINARY(31) VALUE;
+ON ZERODIVIDE BEGIN;
+    IF ONCODE() = SS$_INTDIV THEN PUT SKIP LIST('integer division');
+END;
+```
+
+ONARGSLIST's argument list is the User's Guide's Figure 17-2: its count,
+2; the signal array's address; and the mechanism array's. The signal
+array holds its count of longwords after the first, the condition value,
+the condition's own arguments, and the PC and PSL where it happened; the
+mechanism array holds its count, 4, the frame of the block that
+established the ON-unit, the depth (how many calls the condition happened
+below that block), and R0 and R1 as they were. Based structures read
+them:
+
+```pli
+DECLARE P POINTER;
+DECLARE 1 ARGS BASED(P), 2 COUNT FIXED BINARY(31),
+                         2 SIG POINTER, 2 MECH POINTER;
+DECLARE 1 SIGNAL_ARRAY BASED, 2 ARGS FIXED BINARY(31),
+                              2 NAME FIXED BINARY(31);
+P = ONARGSLIST();
+IF SIG->SIGNAL_ARRAY.NAME = ONCODE() THEN ...
+```
+
+A program that declares a procedure or variable named ONCODE (as a main
+procedure of that name does) hides the built-in in its scope.
+
+### 9.4 Passing a condition on: RESIGNAL
 
 `CALL RESIGNAL();` in an ON-unit says it doesn't handle the condition
 after all: when the ON-unit ends, the search goes on outward from the

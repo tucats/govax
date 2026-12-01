@@ -1,18 +1,19 @@
 static SYSIN  external SYSIN  4 bytes  the file SYSIN's cell: its control block's address
 static SYSPRINT  external SYSPRINT  4 bytes  the file SYSPRINT's cell: its control block's address
-routine C main frame 60
-  slot  I      -56   4   FIXED BINARY(31)
-  slot  J      -60   4   FIXED BINARY(31)
-  slot  $ONTABLE -52   52  the ON-unit table: its cells, then their count
+routine C main frame 76
+  slot  I      -72   4   FIXED BINARY(31)
+  slot  J      -76   4   FIXED BINARY(31)
+  slot  $ONTABLE -68   68  the ON-unit table: its cells, then their count
   datum $K1    text "SYSPRINT"
   datum $K2    descriptor S T length 8 -> $K1
 B1:
   ; line 1
   sethandler PLIG$HANDLER
-  assign $ONTABLE+48 = 3.L
+  assign $ONTABLE+64 = 4.L
   assign $ONTABLE = 0.L
   assign $ONTABLE+16 = 0.L
   assign $ONTABLE+32 = 0.L
+  assign $ONTABLE+48 = 0.L
   ; line 4
   call PLIG$ON(0.L, 12.L, 0.L, addr(C.ON$4))
   ; line 5
@@ -26,35 +27,94 @@ B1:
   ; line 9
   call LIB$SIGNAL(J.L)
   ; line 10
-  call LIB$SIGNAL(#PLI$_ENDPAGE.L, 3.L, addr($K2), addr(SYSPRINT), 1.L)
+  call LIB$SIGNAL(#PLI$_ENDPAGE.L, 4.L, addr($K2), addr(SYSPRINT), 1.L, 0.L)
   ; line 11
   call PLIG$RESIGNAL()
   ; line 12
+  call PLIG$ON(3.L, 4.L, 0.L, addr(C.ON$12))
+  ; line 20
+  assign I = 0.L
+  ; line 21
   return 1.L
-routine C.ON$4 frame 4
+routine C.ON$4 frame 8
   slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $ARGLIST -8    4   the ON-unit's argument list: the signal and mechanism arrays
 B1:
   ; line 4
   assign $LINK = R1
+  assign $ARGLIST = AP
   ; line 4
   assign C.I($LINK.L) = 0.L
   ; line 4
   return 0.L
-routine C.ON$5 frame 4
+routine C.ON$5 frame 8
   slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $ARGLIST -8    4   the ON-unit's argument list: the signal and mechanism arrays
 B1:
   ; line 5
   assign $LINK = R1
+  assign $ARGLIST = AP
   ; line 5
   assign C.J($LINK.L) = 2.L
   ; line 5
   return 0.L
-routine C.ON$6 frame 4
+routine C.ON$6 frame 8
   slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $ARGLIST -8    4   the ON-unit's argument list: the signal and mechanism arrays
 B1:
   ; line 6
   assign $LINK = R1
+  assign $ARGLIST = AP
   ; line 6
   assign C.I($LINK.L) = 3.L
   ; line 6
+  return 0.L
+routine C.ON$12 frame 16
+  slot  P      -4    4   POINTER
+  slot  $LINK  -8    4   the static link, the parent block's FP
+  slot  $ARGLIST -12   4   the ON-unit's argument list: the signal and mechanism arrays
+  slot  $T1    -16   4   a function's value
+B1:
+  ; line 12
+  assign $LINK = R1
+  assign $ARGLIST = AP
+  ; line 14
+  call $T1 = PLIG$ONCODE($ARGLIST.L)
+  assign C.I($LINK.L) = $T1.L
+  ; line 15
+  call $T1 = C.ON$12.BEGIN$15(link FP)
+  branch eq($T1.L, 1.L) B2 B3
+B2:  ; a RETURN in the begin block
+  return 1.L
+B3:  ; after the begin block
+  ; line 19
+  return 0.L
+routine C.ON$12.BEGIN$15 frame 304
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $T1    -36   31  an ONFILE value
+  slot  $T2    -40   4   an ONFILE value's length
+  slot  $D1    -48   8   a LIST item's descriptor
+  slot  $T3    -304  255 an ONKEY value
+  datum $K1    control SKIP(0)
+  datum $K2    descriptor S T length 31 (prototype)
+  datum $K3    descriptor S T length 255 (prototype)
+B1:
+  ; line 15
+  assign $LINK = R1
+  ; line 16
+  assign C.ON$12.P($LINK.L) = C.ON$12.$ARGLIST($LINK.L).L
+  ; line 17
+  call PLIG$PUT_BEGIN(addr($K1))
+  call PLIG$ONFILE(C.ON$12.$ARGLIST($LINK.L).L, addr($T1), addr($T2))
+  move $D1(8) = $K2(8)
+  assign $D1+4 = addr($T1)
+  assign $D1 = cvt.W($T2.L)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$ONKEY(C.ON$12.$ARGLIST($LINK.L).L, addr($T3), addr($T2))
+  move $D1(8) = $K3(8)
+  assign $D1+4 = addr($T3)
+  assign $D1 = cvt.W($T2.L)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 18
   return 0.L

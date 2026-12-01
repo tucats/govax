@@ -354,8 +354,11 @@ func value(v Value) string {
 	case *Arg:
 		return fmt.Sprintf("arg%d", v.N)
 	case *Register:
-		if v.N == FP {
+		switch v.N {
+		case FP:
 			return "FP"
+		case AP:
+			return "AP"
 		}
 
 		return fmt.Sprintf("R%d", v.N)

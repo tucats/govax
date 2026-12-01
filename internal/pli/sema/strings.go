@@ -46,6 +46,11 @@ func init() {
 		"PTR":        (*analyzer).pointerBuiltin,
 		"LENGTH":     (*analyzer).lengthBuiltin,
 
+		"ONCODE":     func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOncode) },
+		"ONARGSLIST": func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnargslist) },
+		"ONFILE":     func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnfile) },
+		"ONKEY":      func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnkey) },
+
 		"CHARACTER": (*analyzer).charBuiltin,
 		"BIT":       (*analyzer).bitBuiltin,
 		"VALID":     (*analyzer).validBuiltin,

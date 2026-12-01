@@ -31,6 +31,9 @@ const (
 	SignalRtn = "LIB$SIGNAL"
 
 	ResignalRtn = "PLIG$RESIGNAL"
+	OncodeRtn   = "PLIG$ONCODE"
+	OnfileRtn   = "PLIG$ONFILE"
+	OnkeyRtn    = "PLIG$ONKEY"
 )
 
 // signalFromStatement is the flags longword of a file condition's signal
@@ -83,11 +86,13 @@ func (l *lowerer) revert(s *sema.Revert) {
 }
 
 // signal lowers a SIGNAL statement: LIB$SIGNAL of VAXCONDITION's value, or
-// of the condition's own (sema's SignalValue). A file's condition has three
+// of the condition's own (sema's SignalValue). A file's condition has four
 // arguments after its value, as GOVAX$PLIRTL's own signals of it will
 // (Phase 128's PLIG$SIGNAL_FILE): the file's name, a class S descriptor
-// for the message's !AS; the file's cell, which the handler matches with
-// an ON-unit's; and the flags, 1 for a SIGNAL statement.
+// for the message's !AS and ONFILE; the file's cell, which the handler
+// matches with an ON-unit's; the flags, 1 for a SIGNAL statement (ONFILE
+// and ONKEY are then the null string, 19.2); and the key's descriptor,
+// for ONKEY, 0 for none.
 func (l *lowerer) signal(s *sema.Signal) {
 	c := s.Cond
 
@@ -100,10 +105,11 @@ func (l *lowerer) signal(s *sema.Signal) {
 		name := l.descriptor(Descriptor{Class: ClassS, Dtype: DtypeT, Length: len(c.File.Name), Points: l.text(c.File.Name)})
 		args = []Value{
 			&Symbolic{Name: c.Code.SignalValue(), W: Long},
-			&Const{Value: 3, W: Long},
+			&Const{Value: 4, W: Long},
 			&Addr{Of: Mem{Datum: name}},
 			&Addr{Of: Mem{Static: l.statics.fileCell(c.File)}},
 			&Const{Value: signalFromStatement, W: Long},
+			&Const{Value: 0, W: Long},
 		}
 	default:
 		args = []Value{&Symbolic{Name: c.Code.SignalValue(), W: Long}}
@@ -150,4 +156,18 @@ func (s *statics) fileCell(file *sema.Symbol) *Static {
 	s.prog.Statics = append(s.prog.Statics, st)
 
 	return st
+}
+
+// onArgs is the argument list of the ON-unit the block being lowered is
+// in (itself, or a begin block in it): the handler's, whose second and
+// third longwords are the signal and mechanism arrays' addresses, saved
+// in the ON-unit's frame at its entry and reached through the static
+// links. Sema makes the condition built-ins only inside an ON-unit.
+func (l *lowerer) onArgs() Value {
+	r := l.r
+	for !r.OnUnit {
+		r = r.Parent
+	}
+
+	return &Load{From: Mem{Slot: r.ArgList, Frame: l.frameOf(r)}, W: Long}
 }

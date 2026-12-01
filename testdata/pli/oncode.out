@@ -1,0 +1,16 @@
+ONCODE is SS$_INTDIV
+and in a begin block inside the ON-unit
+two arguments
+the signal array: the value, PC, and PSL
+its value is ONCODE
+the mechanism array: four longwords
+depth 1: one call away from its establisher
+no file, no key
+ONCODE is SS$_INTOVF
+ONCODE is PLI$_ENDFILE
+ONFILE is the null string after SIGNAL
+ONCODE is PLI$_ERROR
+outside an ON-unit: ONCODE is 0
+ONARGSLIST is null
+ONFILE and ONKEY are the null string
+  $STATUS == "%X00000001"

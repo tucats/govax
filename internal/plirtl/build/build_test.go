@@ -42,7 +42,7 @@ func TestImage(t *testing.T) {
 	}
 
 	image, ok := src.Image(plirtl.Name)
-	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 11 {
+	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 12 {
 		t.Errorf("image %+v", image)
 	}
 
@@ -58,6 +58,7 @@ func TestImage(t *testing.T) {
 		"PLIG$ERROR": 208,
 		"PLIG$ALLOCATE": 216, "PLIG$FREE": 224,
 		"PLIG$ON": 232, "PLIG$REVERT": 240, "PLIG$HANDLER": 248, "PLIG$RESIGNAL": 256,
+		"PLIG$ONCODE": 264, "PLIG$ONFILE": 272, "PLIG$ONKEY": 280,
 	}
 
 	for symbol, offset := range entries {

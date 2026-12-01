@@ -1,6 +1,8 @@
 package sema
 
 import (
+	"math/big"
+
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/source"
@@ -306,4 +308,44 @@ func (a *analyzer) condition(c *ast.Condition) (*Condition, bool) {
 	}
 
 	return cond, true
+}
+
+// The longest strings ONFILE and ONKEY return: a file constant's name, a
+// PL/I identifier (31 characters), and a key (255, govax's choice: an
+// indexed file's longest key).
+const (
+	OnfileLength = 31
+	OnkeyLength  = 255
+)
+
+// onBuiltin types ONCODE(), ONARGSLIST(), ONFILE(), or ONKEY() (19.2):
+// in an ON-unit (or a begin block in one) the condition's value, the
+// handler's argument list, the file's name, or the key, which the IR reads
+// from the ON-unit's argument list; anywhere else 0, a null pointer, or
+// the null string ("If the function is used in any context other than an
+// ON-unit, it returns zero").
+func (a *analyzer) onBuiltin(c *builtinCall, fn Fn) Expr {
+	if !a.argCount(c, 0, 0) {
+		return &broken{pos: c.pos}
+	}
+
+	t := map[Fn]Type{
+		FnOncode:     Binary(MaxBinary),
+		FnOnargslist: pointerType,
+		FnOnfile:     VaryingChar(OnfileLength),
+		FnOnkey:      VaryingChar(OnkeyLength),
+	}[fn]
+
+	if !a.inOnUnit {
+		switch fn {
+		case FnOncode:
+			return &Const{T: Binary(MaxBinary), Value: big.NewInt(0), Pos: c.pos, Converted: true}
+		case FnOnargslist:
+			return &Const{T: pointerType, Value: big.NewInt(0), Text: "NULL()", Pos: c.pos, Converted: true}
+		}
+
+		return &Const{T: Char(0), Text: "", Pos: c.pos}
+	}
+
+	return &BuiltinCall{Fn: fn, T: t, Pos: c.pos}
 }

@@ -111,7 +111,7 @@ Revised by the survey (A.14; A.15, question 13).
 3. **ON, REVERT, SIGNAL** (done 2026-12-01) and the ON-unit table; `PLIG$HANDLER` and its
    condition map for the computational conditions; sema's rules
    (CNDNAMEVAL, NOTINTVAL, RETURNON).
-4. **ON-units as nested blocks**, ONCODE, ONARGSLIST, ONFILE, ONKEY,
+4. **ON-units as nested blocks** (done 2026-12-01), ONCODE, ONARGSLIST, ONFILE, ONKEY,
    VAXCONDITION, ANYCONDITION, SS$_UNWIND to an ON-unit.
 5. **Non-local GOTO** and unwinding (`PLIG$GOTO`), from ON-units and
    nested blocks, through label constants of enclosing blocks and LABEL
@@ -228,6 +228,25 @@ Revised by the survey (A.14; A.15, question 13).
   procedure, and an ON-unit are named so. Corpus: `conds.pli` (both
   paging modes); goldens `conditions` in sema (every message), ir, and
   codegen; `statements` changed. PLI.md's 9.1 to 9.3, and 6.9.
+- **2026-12-01:** Subtask 4, the condition built-ins. ON-units were
+  nested blocks from subtask 3 (VAXCONDITION and ANYCONDITION too); here
+  ONCODE(), ONARGSLIST(), ONFILE(), and ONKEY() (sema's `onBuiltin`, four
+  new `Fn`s of `BuiltinCall`): inside an ON-unit or a begin block in one
+  (the same `inOnUnit` as RETURNON) they read the ON-unit's argument list,
+  which every ON-unit's entry code saves from AP (`$ARGLIST`; the IR's
+  `Register` takes AP now) and the built-ins reach through the static
+  links (`onArgs`); anywhere else they are the constants 0, NULL(), and
+  ''. ONCODE is GOVAX$PLIRTL's PLIG$ONCODE(argument list) (the signal
+  array's value), ONARGSLIST the argument list itself, and ONFILE and
+  ONKEY PLIG$ONFILE and PLIG$ONKEY(argument list, string, length), which
+  copy a file condition's name (at most 31 characters) or key (255) into a
+  frame temporary, the null string for a SIGNAL's (flags bit 0) or any
+  other condition. A file condition's signal now has four arguments: the
+  name, the cell, the flags, and the key's descriptor (0 for none).
+  Vector entries 264 to 280, GSMATCH 1,12. SS$_UNWIND reaching an
+  ON-unit needs an unwind, so it is tested with subtask 5's non-local
+  GOTO. Corpus: `oncode.pli` (both paging modes); goldens `conditions` in
+  sema, ir, and codegen extended. PLI.md's 9.3.
 
 # Part A — the survey (2026-12-01)
 

@@ -516,7 +516,7 @@ func (c *checker) value(v Value, w Width) error {
 			return fmt.Errorf("argument %d of the argument list", v.N)
 		}
 	case *Register:
-		if v.N != R1 && v.N != FP {
+		if v.N != R1 && v.N != AP && v.N != FP {
 			return fmt.Errorf("register %d's value", v.N)
 		}
 	case *Const:

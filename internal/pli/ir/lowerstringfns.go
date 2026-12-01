@@ -119,6 +119,13 @@ func (l *lowerer) stringCall(e *sema.BuiltinCall) Text {
 		skip := l.callValue(StringTrim, args...)
 
 		return Text{At: after(s.At, skip), Length: s.Length, Len: &Load{From: length, W: Long}}
+	case sema.FnOnfile, sema.FnOnkey:
+		routine := map[sema.Fn]string{sema.FnOnfile: OnfileRtn, sema.FnOnkey: OnkeyRtn}[e.Fn]
+		dst := Mem{Slot: l.temporary(Temporary, e.T.Length, "an "+e.Fn.String()+" value")}
+		length := Mem{Slot: l.temporary(Temporary, 4, "an "+e.Fn.String()+" value's length")}
+		l.add(&Call{Routine: routine, Args: []Value{l.onArgs(), &Addr{Of: dst}, &Addr{Of: length}}})
+
+		return Text{At: dst, Length: e.T.Length, Len: &Load{From: length, W: Long}}
 	case sema.FnByte:
 		// BYTE(x): the character of code x mod 128 (19.2).
 		at := Mem{Slot: l.temporary(Temporary, 1, "a BYTE value")}

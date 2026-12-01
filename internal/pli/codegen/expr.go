@@ -25,8 +25,11 @@ type operand struct {
 
 // register is the name of register n: R0.
 func register(n int) string {
-	if n == ir.FP {
+	switch n {
+	case ir.FP:
 		return "FP"
+	case ir.AP:
+		return "AP"
 	}
 
 	return "R" + strconv.Itoa(n)

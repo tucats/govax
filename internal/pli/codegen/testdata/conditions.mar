@@ -15,14 +15,14 @@ SYSIN.$BASE:				; SYSIN, the file SYSIN's cell: its control block's address, EXT
 SYSPRINT.$BASE:				; SYSPRINT, the file SYSPRINT's cell: its control block's address, EXTERNAL, section SYSPRINT
 	.BLKB	4
 
-; Storage map for C, the main procedure: a frame of 60 bytes below FP
-;   I         FIXED BINARY(31)                                -56(FP)  C.I
-;   J         FIXED BINARY(31)                                -60(FP)  C.J
-;   $ONTABLE  the ON-unit table: its cells, then their count  -52(FP)  C.$ONTABLE
+; Storage map for C, the main procedure: a frame of 76 bytes below FP
+;   I         FIXED BINARY(31)                                -72(FP)  C.I
+;   J         FIXED BINARY(31)                                -76(FP)  C.J
+;   $ONTABLE  the ON-unit table: its cells, then their count  -68(FP)  C.$ONTABLE
 ;
-C.I = -56				; I, FIXED BINARY(31)
-C.J = -60				; J, FIXED BINARY(31)
-C.$ONTABLE = -52			; $ONTABLE, the ON-unit table: its cells, then their count
+C.I = -72				; I, FIXED BINARY(31)
+C.J = -76				; J, FIXED BINARY(31)
+C.$ONTABLE = -68			; $ONTABLE, the ON-unit table: its cells, then their count
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 C.$K2:					; a descriptor
@@ -35,12 +35,13 @@ C.$K1:					; 'SYSPRINT'
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  C: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	C,^M<IV,DV>
-	SUBL2	#60,SP			; the frame
+	SUBL2	#76,SP			; the frame
 	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
-	MOVL	#3,C.$ONTABLE+48(FP)
+	MOVL	#4,C.$ONTABLE+64(FP)
 	CLRL	C.$ONTABLE(FP)
 	CLRL	C.$ONTABLE+16(FP)
 	CLRL	C.$ONTABLE+32(FP)
+	CLRL	C.$ONTABLE+48(FP)
 ;    2      DECLARE (I, J) FIXED BINARY(31);
 ;    3      DECLARE SS$_ACCVIO GLOBALREF FIXED BINARY(31) VALUE;
 ;    4      ON ZERODIVIDE BEGIN; I = 0; END;
@@ -73,57 +74,174 @@ C.$K1:					; 'SYSPRINT'
 	PUSHL	C.J(FP)
 	CALLS	#1,G^LIB$SIGNAL
 ;   10      SIGNAL ENDPAGE(SYSPRINT);
+	PUSHL	#0
 	PUSHL	#1
 	PUSHAB	SYSPRINT.$BASE
 	PUSHAB	C.$K2
-	PUSHL	#3
+	PUSHL	#4
 	PUSHL	#PLI$_ENDPAGE
-	CALLS	#5,G^LIB$SIGNAL
+	CALLS	#6,G^LIB$SIGNAL
 ;   11      CALL RESIGNAL();
 	CALLS	#0,G^PLIG$RESIGNAL
-;   12  END C;
+;   12      ON ERROR BEGIN;
+	PUSHAB	G^C.ON$12
+	PUSHL	#0
+	PUSHL	#4
+	PUSHL	#3
+	CALLS	#4,G^PLIG$ON
+;   13          DECLARE P POINTER;
+;   14          I = ONCODE();
+;   15          BEGIN;
+;   16              P = ONARGSLIST();
+;   17              PUT LIST(ONFILE(), ONKEY());
+;   18          END;
+;   19      END;
+;   20      I = ONCODE();
+	CLRL	C.I(FP)
+;   21  END C;
 	MOVL	#1,R0
 	RET
 
-; Storage map for C.ON$4, an ON-unit: a frame of 4 bytes below FP
-;   $LINK  the static link, the parent block's FP  -4(FP)  C.ON$4.$LINK
+; Storage map for C.ON$4, an ON-unit: a frame of 8 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)  C.ON$4.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)  C.ON$4.$ARGLIST
 ;
 C.ON$4.$LINK = -4			; $LINK, the static link, the parent block's FP
+C.ON$4.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 	.ENTRY	C.ON$4,^M<IV,DV>
-	SUBL2	#4,SP			; the frame
+	SUBL2	#8,SP			; the frame
 	MOVL	R1,C.ON$4.$LINK(FP)
+	MOVL	AP,C.ON$4.$ARGLIST(FP)
 	MOVL	C.ON$4.$LINK(FP),R0
 	CLRL	C.I(R0)
 	CLRL	R0
 	RET
 
-; Storage map for C.ON$5, an ON-unit: a frame of 4 bytes below FP
-;   $LINK  the static link, the parent block's FP  -4(FP)  C.ON$5.$LINK
+; Storage map for C.ON$5, an ON-unit: a frame of 8 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)  C.ON$5.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)  C.ON$5.$ARGLIST
 ;
 C.ON$5.$LINK = -4			; $LINK, the static link, the parent block's FP
+C.ON$5.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 	.ENTRY	C.ON$5,^M<IV,DV>
-	SUBL2	#4,SP			; the frame
+	SUBL2	#8,SP			; the frame
 	MOVL	R1,C.ON$5.$LINK(FP)
+	MOVL	AP,C.ON$5.$ARGLIST(FP)
 	MOVL	C.ON$5.$LINK(FP),R0
 	MOVL	#2,C.J(R0)
 	CLRL	R0
 	RET
 
-; Storage map for C.ON$6, an ON-unit: a frame of 4 bytes below FP
-;   $LINK  the static link, the parent block's FP  -4(FP)  C.ON$6.$LINK
+; Storage map for C.ON$6, an ON-unit: a frame of 8 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)  C.ON$6.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)  C.ON$6.$ARGLIST
 ;
 C.ON$6.$LINK = -4			; $LINK, the static link, the parent block's FP
+C.ON$6.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 	.ENTRY	C.ON$6,^M<IV,DV>
-	SUBL2	#4,SP			; the frame
+	SUBL2	#8,SP			; the frame
 	MOVL	R1,C.ON$6.$LINK(FP)
+	MOVL	AP,C.ON$6.$ARGLIST(FP)
 	MOVL	C.ON$6.$LINK(FP),R0
 	MOVL	#3,C.I(R0)
+	CLRL	R0
+	RET
+
+; Storage map for C.ON$12, an ON-unit: a frame of 16 bytes below FP
+;   P         POINTER                                                       -4(FP)   C.ON$12.P
+;   $LINK     the static link, the parent block's FP                        -8(FP)   C.ON$12.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -12(FP)  C.ON$12.$ARGLIST
+;   $T1       a function's value                                            -16(FP)  C.ON$12.$T1
+;
+C.ON$12.P = -4				; P, POINTER
+C.ON$12.$LINK = -8			; $LINK, the static link, the parent block's FP
+C.ON$12.$ARGLIST = -12			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
+C.ON$12.$T1 = -16			; $T1, a function's value
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	C.ON$12,^M<IV,DV>
+	SUBL2	#16,SP			; the frame
+	MOVL	R1,C.ON$12.$LINK(FP)
+	MOVL	AP,C.ON$12.$ARGLIST(FP)
+	PUSHL	C.ON$12.$ARGLIST(FP)
+	CALLS	#1,G^PLIG$ONCODE
+	MOVL	R0,C.ON$12.$T1(FP)
+	MOVL	C.ON$12.$LINK(FP),R0
+	MOVL	C.ON$12.$T1(FP),C.I(R0)
+	MOVL	FP,R1
+	CALLS	#0,G^C.ON$12.BEGIN$15
+	MOVL	R0,C.ON$12.$T1(FP)
+	CMPL	C.ON$12.$T1(FP),#1
+	BEQL	C.ON$12.$2
+	BRW	C.ON$12.$1
+C.ON$12.$2:
+	MOVL	#1,R0
+	RET
+C.ON$12.$1:				; after the begin block
+	CLRL	R0
+	RET
+
+; Storage map for C.ON$12.BEGIN$15, a begin block: a frame of 304 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)    C.ON$12.BEGIN$15.$LINK
+;   $T1    an ONFILE value                         -36(FP)   C.ON$12.BEGIN$15.$T1
+;   $T2    an ONFILE value's length                -40(FP)   C.ON$12.BEGIN$15.$T2
+;   $D1    a LIST item's descriptor                -48(FP)   C.ON$12.BEGIN$15.$D1
+;   $T3    an ONKEY value                          -304(FP)  C.ON$12.BEGIN$15.$T3
+;
+C.ON$12.BEGIN$15.$LINK = -4		; $LINK, the static link, the parent block's FP
+C.ON$12.BEGIN$15.$T1 = -36		; $T1, an ONFILE value
+C.ON$12.BEGIN$15.$T2 = -40		; $T2, an ONFILE value's length
+C.ON$12.BEGIN$15.$D1 = -48		; $D1, a LIST item's descriptor
+C.ON$12.BEGIN$15.$T3 = -304		; $T3, an ONKEY value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+C.ON$12.BEGIN$15.$K1:			; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+C.ON$12.BEGIN$15.$K2:			; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+C.ON$12.BEGIN$15.$K3:			; a descriptor's prototype
+	.WORD	255			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	C.ON$12.BEGIN$15,^M<IV,DV>
+	SUBL2	#304,SP			; the frame
+	MOVL	R1,C.ON$12.BEGIN$15.$LINK(FP)
+	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R0
+	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R1
+	MOVL	C.ON$12.$ARGLIST(R1),C.ON$12.P(R0)
+	PUSHAB	C.ON$12.BEGIN$15.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	PUSHAB	C.ON$12.BEGIN$15.$T2(FP)
+	PUSHAB	C.ON$12.BEGIN$15.$T1(FP)
+	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R0
+	PUSHL	C.ON$12.$ARGLIST(R0)
+	CALLS	#3,G^PLIG$ONFILE
+	MOVQ	C.ON$12.BEGIN$15.$K2,C.ON$12.BEGIN$15.$D1(FP)
+	MOVAB	C.ON$12.BEGIN$15.$T1(FP),C.ON$12.BEGIN$15.$D1+4(FP)
+	CVTLW	C.ON$12.BEGIN$15.$T2(FP),C.ON$12.BEGIN$15.$D1(FP)
+	PUSHAB	C.ON$12.BEGIN$15.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	C.ON$12.BEGIN$15.$T2(FP)
+	PUSHAB	C.ON$12.BEGIN$15.$T3(FP)
+	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R0
+	PUSHL	C.ON$12.$ARGLIST(R0)
+	CALLS	#3,G^PLIG$ONKEY
+	MOVQ	C.ON$12.BEGIN$15.$K3,C.ON$12.BEGIN$15.$D1(FP)
+	MOVAB	C.ON$12.BEGIN$15.$T3(FP),C.ON$12.BEGIN$15.$D1+4(FP)
+	CVTLW	C.ON$12.BEGIN$15.$T2(FP),C.ON$12.BEGIN$15.$D1(FP)
+	PUSHAB	C.ON$12.BEGIN$15.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
 	CLRL	R0
 	RET
 
