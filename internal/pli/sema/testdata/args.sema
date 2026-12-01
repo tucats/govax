@@ -49,7 +49,6 @@
 36:1     END P5
 37:1   END ARGS
 --- messages
-35:60 NOTIMPL a BIT parameter with a * length is not implemented yet
 6:16 DUMMYARG argument 2 of P1 is a dummy argument: a FIXED BINARY(15) variable where a FIXED BINARY(31) parameter is (13.1.8.2)
 6:19 DUMMYARG argument 3 of P1 is a dummy argument: a CHARACTER(10) variable where a CHARACTER(4) parameter is (13.1.8.2)
 8:10 ARGCOUNT P1 takes 3 arguments, not 1 (13.1.8.2)

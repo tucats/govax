@@ -604,6 +604,12 @@ func (l *lowerer) varMem(sym *sema.Symbol) Mem {
 		m.Frame = l.frameOf(slot.Routine)
 	}
 
+	if sym.Type.Kind == sema.Bit && sym.Type.Star {
+		// A BIT(*) parameter's string starts at the bit its slot holds
+		// after the address and the length (DSC$L_POS).
+		m.Bit = &Load{From: Mem{Slot: slot, Offset: 8, Frame: m.Frame}, W: Long}
+	}
+
 	return m
 }
 
@@ -1125,9 +1131,10 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 			continue
 		}
 
-		// A CHARACTER(*)'s class S descriptor, or a CHARACTER(*) VARYING's
-		// class VS: the string's address (a VARYING one's length word's),
-		// then DSC$W_LENGTH or DSC$W_MAXSTRLEN.
+		// A CHARACTER(*)'s class S descriptor, a CHARACTER(*) VARYING's
+		// class VS, or a BIT(*)'s class UBS: the string's address (a
+		// VARYING one's length word's), then DSC$W_LENGTH (in bits for
+		// UBS) or DSC$W_MAXSTRLEN, and for UBS DSC$L_POS, its first bit.
 
 		desc := Mem{Slot: l.hold(Control, 4, "a descriptor's address")}
 		l.add(&Assign{To: desc, Value: arg})
@@ -1138,6 +1145,12 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 		pointer.Offset = 4
 		l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: pointer, W: Long}})
 		l.add(&Assign{To: Mem{Slot: slot, Offset: 4}, Value: &Convert{To: Long, From: &Load{From: deferred, W: Word}}})
+
+		if sym.Type.Kind == sema.Bit {
+			pos := deferred
+			pos.Offset = 8
+			l.add(&Assign{To: Mem{Slot: slot, Offset: 8}, Value: &Load{From: pos, W: Long}})
+		}
 	}
 }
 
@@ -1156,7 +1169,11 @@ func (l *lowerer) paramSlot(sym *sema.Symbol) *Slot {
 	}
 
 	size := 4
-	if sym.Type.Star || sym.Type.MaxStar {
+
+	switch {
+	case sym.Type.Star && sym.Type.Kind == sema.Bit:
+		size = 12
+	case sym.Type.Star || sym.Type.MaxStar:
 		size = 8
 	}
 
@@ -1215,6 +1232,10 @@ func (l *lowerer) arguments(args []*sema.Argument) []Value {
 			values[i] = &Addr{Of: l.dummy(arg.Value, *arg.As)}
 		case arg.Param.Pass == sema.PassAny:
 			values[i] = &Addr{Of: l.placeOf(arg.Value)}
+		case pt.Star && pt.Kind == sema.Bit && arg.ByRef:
+			values[i] = l.bitDesc(l.bitsOf(arg.Value))
+		case pt.Star && pt.Kind == sema.Bit:
+			values[i] = l.bitDummy(arg.Value)
 		case pt.MaxStar && arg.ByRef:
 			values[i] = &Addr{Of: l.vsDescriptor(l.placeOf(arg.Value), arg.Value.Type(), "a class VS descriptor")}
 		case pt.MaxStar:

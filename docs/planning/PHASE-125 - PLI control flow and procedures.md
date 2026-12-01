@@ -737,6 +737,9 @@ The phase is done. Left for later, each where it belongs:
   AUTOMATIC arrays of computed bounds need too), `CHARACTER(*) VARYING`
   and `BIT(*)` parameters, and structures with `*` extents are NOTIMPL
   (A.7), as are structure descriptors in an ENTRY declaration.
+  *(Resolved in Phase 130 for arrays with `*` bounds of scalars,
+  `CHARACTER(*) VARYING`, and `BIT(*)` parameters; structures with `*`
+  extents or bounds, and AUTOMATIC arrays of computed bounds, remain.)*
 - **An ENTRY statement whose RETURNS differs from its procedure's** is
   NOTIMPL: RETURN would have to convert to the type of the entry point
   the procedure was entered by (A.9).

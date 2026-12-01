@@ -1,0 +1,16 @@
+/* BIT(*) parameters (A.11): any bit-string variable by reference,
+   wherever in a byte it starts; any other bit string as a dummy. */
+SB: PROCEDURE OPTIONS(MAIN);
+    DECLARE B BIT(12), 1 S, 2 PAD BIT(3), 2 M BIT(5), P(4) BIT(3),
+            C CHARACTER(4), Q ENTRY(BIT(*));
+    CALL Q(B);
+    CALL Q(S.M);
+    CALL Q(P(2));
+    CALL Q(B || '1'B);
+    CALL Q(C);
+INNER: PROCEDURE(X, Y);
+    DECLARE X BIT(*), Y(2) BIT(*);
+    X = '1'B;
+    CALL Q(X);
+END INNER;
+END SB;

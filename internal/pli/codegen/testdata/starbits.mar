@@ -1,0 +1,128 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for SB, the main procedure: a frame of 20 bytes below FP
+;   S         structure of 1 bytes                            -8(FP)   SB.S
+;     .PAD    BIT(3)                                          +0
+;     .M      BIT(5)                                          +0.3
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SB.$ONTABLE
+;   $D1       a bit string's descriptor                       -20(FP)  SB.$D1
+;
+SB.S = -8				; S, structure of 1 bytes
+SB.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+SB.$D1 = -20				; $D1, a bit string's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SB.$K1:					; a descriptor's prototype
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	3			; the first bit's position
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* A BIT(*) parameter: its slot holds the class UBS descriptor's address,
+;    2     length, and first bit (DSC$L_POS); a structure's member that starts
+;    3     inside a byte passed by a descriptor of it. */
+;    4  SB: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	SB,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	SB.$ONTABLE(FP)
+;    5      DECLARE 1 S, 2 PAD BIT(3), 2 M BIT(5), FLIP ENTRY(BIT(*));
+;    6      CALL FLIP(S.M);
+	MOVQ	SB.$K1,SB.$D1(FP)
+	MOVL	SB.$K1+8,SB.$D1+8(FP)
+	MOVAB	SB.S(FP),SB.$D1+4(FP)
+	PUSHAB	SB.$D1(FP)
+	CALLS	#1,G^FLIP
+;    7  END SB;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+; Storage map for FLIP, an external procedure: a frame of 4176 bytes below FP
+;   X    the address of BIT(*)      -12(FP)    FLIP.X
+;   $E2  a descriptor's address     -16(FP)    FLIP.$E2
+;   $T1  a bit string's value       -4112(FP)  FLIP.$T1
+;   $T2  a string's length          -4116(FP)  FLIP.$T2
+;   $D1  a bit string's descriptor  -4128(FP)  FLIP.$D1
+;   $D2  a bit string's descriptor  -4140(FP)  FLIP.$D2
+;   $D3  a bit string's descriptor  -4152(FP)  FLIP.$D3
+;   $D4  a bit string's descriptor  -4164(FP)  FLIP.$D4
+;   $D5  a bit string's descriptor  -4176(FP)  FLIP.$D5
+;
+FLIP.X = -12				; X, the address of BIT(*)
+FLIP.$E2 = -16				; $E2, a descriptor's address
+FLIP.$T1 = -4112			; $T1, a bit string's value
+FLIP.$T2 = -4116			; $T2, a string's length
+FLIP.$D1 = -4128			; $D1, a bit string's descriptor
+FLIP.$D2 = -4140			; $D2, a bit string's descriptor
+FLIP.$D3 = -4152			; $D3, a bit string's descriptor
+FLIP.$D4 = -4164			; $D4, a bit string's descriptor
+FLIP.$D5 = -4176			; $D5, a bit string's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+FLIP.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    8
+;    9  FLIP: PROCEDURE(X);
+	.ENTRY	FLIP,^M<IV,DV>
+	SUBL2	#4176,SP		; the frame
+	MOVL	4(AP),FLIP.$E2(FP)
+	MOVL	#4,R0
+	MOVAB	@FLIP.$E2(FP)[R0],R0
+	MOVL	(R0),FLIP.X(FP)
+	CVTWL	@FLIP.$E2(FP),FLIP.X+4(FP)
+	MOVL	#8,R0
+	MOVAB	@FLIP.$E2(FP)[R0],R0
+	MOVL	(R0),FLIP.X+8(FP)
+;   10      DECLARE X BIT(*);
+;   11      X = ^X;
+	MOVL	FLIP.X+4(FP),FLIP.$T2(FP)
+	CMPL	FLIP.$T2(FP),FLIP.X+4(FP)
+	BLSS	FLIP.$2
+	BRW	FLIP.$1
+FLIP.$2:
+	MOVL	FLIP.X+4(FP),FLIP.$T2(FP)
+FLIP.$1:
+	MOVQ	FLIP.$K1,FLIP.$D1(FP)
+	MOVL	FLIP.$K1+8,FLIP.$D1+8(FP)
+	MOVAB	@FLIP.X(FP),FLIP.$D1+4(FP)
+	MOVL	FLIP.X+8(FP),FLIP.$D1+8(FP)
+	CVTLW	FLIP.X+4(FP),FLIP.$D1(FP)
+	MOVQ	FLIP.$K1,FLIP.$D2(FP)
+	MOVL	FLIP.$K1+8,FLIP.$D2+8(FP)
+	MOVAB	@FLIP.X(FP),FLIP.$D2+4(FP)
+	MOVL	FLIP.X+8(FP),FLIP.$D2+8(FP)
+	CVTLW	FLIP.X+4(FP),FLIP.$D2(FP)
+	MOVQ	FLIP.$K1,FLIP.$D3(FP)
+	MOVL	FLIP.$K1+8,FLIP.$D3+8(FP)
+	MOVAB	FLIP.$T1(FP),FLIP.$D3+4(FP)
+	CVTLW	FLIP.$T2(FP),FLIP.$D3(FP)
+	PUSHAB	FLIP.$D3(FP)
+	PUSHAB	FLIP.$D2(FP)
+	PUSHAB	FLIP.$D1(FP)
+	PUSHL	#3
+	CALLS	#4,G^PLIG$BIT_OP
+	MOVQ	FLIP.$K1,FLIP.$D4(FP)
+	MOVL	FLIP.$K1+8,FLIP.$D4+8(FP)
+	MOVAB	FLIP.$T1(FP),FLIP.$D4+4(FP)
+	CVTLW	FLIP.$T2(FP),FLIP.$D4(FP)
+	MOVQ	FLIP.$K1,FLIP.$D5(FP)
+	MOVL	FLIP.$K1+8,FLIP.$D5+8(FP)
+	MOVAB	@FLIP.X(FP),FLIP.$D5+4(FP)
+	MOVL	FLIP.X+8(FP),FLIP.$D5+8(FP)
+	CVTLW	FLIP.X+4(FP),FLIP.$D5(FP)
+	PUSHAB	FLIP.$D5(FP)
+	PUSHAB	FLIP.$D4(FP)
+	CALLS	#2,G^PLIG$BIT_MOVE
+;   12  END FLIP;
+	MOVL	#1,R0
+	RET
+
+	.END	SB

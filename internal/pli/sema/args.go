@@ -124,7 +124,7 @@ func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argumen
 	// length; a CHARACTER(*) VARYING one's a VARYING copy, its maximum the
 	// value's length.
 	if pt.Star || pt.MaxStar {
-		if vt.Kind != Character {
+		if vt.Kind != pt.Kind {
 			a.notImpl(v.Position(), "a "+vt.String()+" argument of a "+pt.String()+" parameter")
 
 			return arg, false
@@ -163,6 +163,10 @@ func byReference(v Expr, pt Type) bool {
 	sym := nodeOf(v)
 
 	switch {
+	case pt.Star && pt.Kind == Bit:
+		// BIT(*): any bit-string variable, wherever in a byte it starts,
+		// by a class UBS descriptor.
+		return vt.Kind == Bit && (!vt.Varying || vt.Star)
 	case pt.Star:
 		return vt.Kind == Character && (!vt.Varying || vt.Star)
 	case pt.MaxStar:

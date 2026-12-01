@@ -97,7 +97,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
 6. **Handlers, ASTs, exit handlers, callbacks** (done 2026-12-01) (A.10): PL/I procedures
    given to `$SETIMR`, `$DCLAST`, `$QIO`, `$DCLEXH`, LIB$ESTABLISH;
    signals from an AST routine; the ESTABLISH warning.
-7. **Parameters with `*` extents** (A.11): arrays by class A descriptor,
+7. **Parameters with `*` extents** (done 2026-12-01) (A.11): arrays by class A descriptor,
    `CHARACTER(*) VARYING`, `BIT(*)`, from PL/I and from FORTRAN and
    MACRO, both ways.
 8. **A VMS probe** (A.12): a signal from an AST routine and a GOTO out
@@ -330,10 +330,32 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   `starvarying`, `args` loses its NOTIMPL; codegen golden `starvarying`;
   corpus `starvary.pli`. PLI.md's 7.6.
 
+- **2026-12-01:** Subtask 7, part 3: BIT(*) parameters, which finishes
+  the subtask. The type is a bit string of run-time length as
+  CHARACTER(*)'s is (`starBits`: Varying and Star); the slot holds the
+  class UBS descriptor's address, length in bits, and DSC$L_POS
+  (twelve bytes), and the parameter's place has that position as its
+  Bit (`varMem`), so a bit string anywhere in a byte can be passed by
+  reference: a byte-aligned variable, a structure's member starting
+  inside a byte, a packed array's element (Phase 125's A.7 named class
+  UBS; the descriptor's position makes reference work where PL/I's own
+  BIT(n) parameters need a byte). Its length is the slot's
+  (`bitVariable`, for reading and assigning); every operation on it goes
+  the long way, through GOVAX$PLIRTL's UBS routines (its Length is the
+  most a bit string can be, so an operation's temporary takes 4 KB of the
+  frame: correct, if roomy). Any other bit value is a dummy copy
+  (`bitDummy`); SIZE is its bytes. An array of BIT(*) is NOTIMPL.
+  Tests: sema golden `starbits`, `args` loses its last NOTIMPL; codegen
+  golden `starbits`; corpus `starbits.pli`; `modules/starargs` gains
+  MACRO reading the UBS and VS descriptors PL/I makes for BIT(*) and
+  CHARACTER(*) VARYING arguments and calling a PL/I BIT(*) function
+  with a UBS descriptor of four bits from a byte's bit 4. (Mine: a
+  format's X(1) after the last data item doesn't run, as PLI.md's 10.6
+  says.) PLI.md's 7.6; Phase 125's follow-up marked.
+
 ## Where things stand
 
-Subtasks 1 to 6 are done; subtask 7 has its arrays and CHARACTER(*)
-VARYING; BIT(*) parameters are next.
+Subtasks 1 to 7 are done; subtask 8 (the VMS probe) is next.
 
 # Part A — the survey (2026-12-01)
 

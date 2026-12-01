@@ -1,0 +1,36 @@
+/* BIT(*) parameters (the 1983 manual's 13.1.8): bit strings of any length
+   by class UBS descriptors, wherever in a byte they start: a BIT(12)
+   variable, a structure's member three bits into its byte, an element of
+   a packed array; an expression as a dummy; the parameter passed on to
+   another BIT(*). An assignment to the parameter changes the argument in
+   place, its neighbors untouched. */
+STARBITS: PROCEDURE OPTIONS(MAIN);
+    DECLARE B BIT(12) STATIC INITIAL('101100111000'B),
+            1 S STATIC,
+              2 PAD BIT(3) INITIAL('101'B),
+              2 M BIT(5) INITIAL('11100'B),
+              2 REST BIT(8) INITIAL('10000001'B),
+            P(4) BIT(3) STATIC INITIAL('001'B, '010'B, '100'B, '111'B),
+            FLIP ENTRY(BIT(*)), SHOW ENTRY(BIT(*));
+
+    CALL SHOW(B);
+    CALL FLIP(B);
+    PUT SKIP EDIT('B: ', B) (A, B);
+    CALL FLIP(S.M);
+    PUT SKIP EDIT('S: ', S.PAD, ' ', S.M, ' ', S.REST) (A, B, A, B, A, B);
+    CALL FLIP(P(3));
+    PUT SKIP EDIT('P: ', P) (A, 4 (B, X(1)));
+    CALL SHOW('1100'B || '01'B);
+END STARBITS;
+
+FLIP: PROCEDURE(X);
+    DECLARE X BIT(*), SHOW ENTRY(BIT(*));
+    X = ^X;
+    CALL SHOW(X);
+END FLIP;
+
+SHOW: PROCEDURE(X);
+    DECLARE X BIT(*);
+    PUT SKIP EDIT('SHOW: ', X, ', ', LENGTH(X), ' bits in ', SIZE(X), ' bytes')
+        (A, B, A, F(2), A, F(1), A);
+END SHOW;

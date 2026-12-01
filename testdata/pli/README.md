@@ -158,6 +158,7 @@ Every program stays as later phases add theirs.
 | `libcalls.pli` | LIB$ routines through govax's modules (`%INCLUDE LIB$GET_INPUT;` ...): LIB$GET_INPUT with its prompt omitted, LIB$PUT_OUTPUT for every line, LIB$SYS_FAO's !AD by ANY VALUE, LIB$CVT_DTB given a constant by reference, LIB$EXTZV's address by POINTER VALUE, LIB$GET_VM and LIB$FREE_VM through a POINTER, LIB$SIGNAL taken by an ON VAXCONDITION(LIB$_INVARG) unit, LIB$MATCH_COND (Phase 130) |
 | `handlers.pli` | PL/I procedures VMS calls: AST routines from SYS$DCLAST (one taking `ADDR(COUNT)` as its parameter), SYS$SETIMR, and a SYS$QIO mailbox read; a signal at AST level taken by the main procedure's ON-unit; a LIB$ESTABLISH handler in a begin block reading `$CHFDEF`'s CHFDEF1, continuing one condition and resignaling another; an exit handler from SYS$DCLEXH whose PUT comes before GOVAX$PLIRTL's own exit handler closes SYSPRINT (Phase 130) |
 | `starvary.pli` | CHARACTER(*) VARYING parameters: VARYING variables of maximum 10 and 4 passed by class VS descriptors, an assignment to the parameter cut to the argument's maximum and seen by the caller, a fixed string and an expression passed as VARYING dummies, SIZE of the parameter (Phase 130) |
+| `starbits.pli` | BIT(*) parameters: a BIT(12) variable, a structure's member starting three bits into its byte, and a packed array's element passed by class UBS descriptors and flipped in place, their neighbors untouched; an expression as a dummy; the parameter passed on; LENGTH and SIZE of it (Phase 130) |
 
 ## Programs of several compilations
 

@@ -1,0 +1,9 @@
+SHOW: 101100111000, 12 bits in 2 bytes
+SHOW: 010011000111, 12 bits in 2 bytes
+B: 010011000111
+SHOW: 00011,  5 bits in 1 bytes
+S: 101 00011 10000001
+SHOW: 011,  3 bits in 1 bytes
+P: 001 010 011 111
+SHOW: 110001,  6 bits in 1 bytes
+  $STATUS == "%X00000001"

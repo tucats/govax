@@ -1,0 +1,26 @@
+-      FILE BLOCK
+3:1      SB  entry  external
+3:1    PROCEDURE SB OPTIONS(MAIN) frame 16
+4:13     B  BIT(12)  at -10
+4:26     S  structure of 1 bytes  at -8
+4:31       2 PAD  BIT(3)  +0
+4:45       2 M  BIT(5)  +0.3
+4:55     P  (1:4) BIT(3)  bit strides 3  origin -3  at -12
+5:13     C  CHARACTER(4)  at -16
+5:29     Q  entry  external  [ENTRY(BIT(*)) EXTERNAL]
+11:1     INNER  entry
+6:5      CALL Q(B)
+7:5      CALL Q(S.M)
+8:5      CALL Q(P(2:BIN(5)))
+9:5      CALL Q(dummy (B || '1'B):BIT(13))
+11:1     PROCEDURE INNER frame 0
+12:13      X  parameter  [BIT(*) INTERNAL]
+12:23      Y  parameter  [(1:2) BIT(*) INTERNAL]
+13:5       X = '1'B
+14:5       CALL Q(X)
+15:1     END INNER
+16:1   END SB
+--- messages
+12:23 NOTIMPL an array of BIT(*) is not implemented yet
+10:12 DUMMYARG argument 1 of Q is a dummy argument: a CHARACTER(4) variable where a BIT(*) parameter is (13.1.8.2)
+10:12 NOTIMPL a CHARACTER(4) argument of a BIT(*) parameter is not implemented yet

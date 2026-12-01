@@ -1,0 +1,12 @@
+/* A BIT(*) parameter: its slot holds the class UBS descriptor's address,
+   length, and first bit (DSC$L_POS); a structure's member that starts
+   inside a byte passed by a descriptor of it. */
+SB: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 S, 2 PAD BIT(3), 2 M BIT(5), FLIP ENTRY(BIT(*));
+    CALL FLIP(S.M);
+END SB;
+
+FLIP: PROCEDURE(X);
+    DECLARE X BIT(*);
+    X = ^X;
+END FLIP;

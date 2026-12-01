@@ -266,7 +266,7 @@ func (l *lowerer) bitsOf(e sema.Expr) bitStr {
 	case *sema.Const:
 		return bitStr{At: Mem{Datum: l.bitsDatum(e.Text)}, Length: len(e.Text)}
 	case *sema.Ref, *sema.Elem, *sema.FuncCall, *sema.Shared:
-		return bitStr{At: l.placeOf(e), Length: t.Length}
+		return l.bitVariable(e)
 	case *sema.Substr:
 		return l.bitSubstr(e)
 	case *sema.Concat:
@@ -442,7 +442,7 @@ func (l *lowerer) storeBits(target, e sema.Expr) {
 		// UNSPEC or STRING as a pseudovariable (12.5).
 		to = l.bitsOf(t)
 	default:
-		to = bitStr{At: l.placeOf(target), Length: target.Type().Length}
+		to = l.bitVariable(target)
 	}
 
 	if to.Length <= maxField && short(e.Type()) {
@@ -576,4 +576,29 @@ func (l *lowerer) holdBits(e sema.Expr) bitStr {
 	}
 
 	return b
+}
+
+// bitVariable is a bit-string variable's place and length: a BIT(*)
+// parameter's length is its argument's, which its slot holds after the
+// address.
+func (l *lowerer) bitVariable(e sema.Expr) bitStr {
+	t := e.Type()
+	at := l.placeOf(e)
+
+	if !t.Star {
+		return bitStr{At: at, Length: t.Length}
+	}
+
+	return bitStr{At: at, Length: t.Length, Len: &Load{From: Mem{Slot: at.Slot, Offset: 4, Frame: at.Frame}, W: Long}}
+}
+
+// bitDummy is a dummy argument for a BIT(*) parameter: a copy of a bit
+// string's value in the frame, and the address of a class UBS descriptor
+// of it.
+func (l *lowerer) bitDummy(e sema.Expr) Value {
+	from := l.bitsOf(e)
+	to := bitStr{At: l.bitTemp(from.Length, "a BIT dummy argument"), Length: from.Length, Len: from.Len}
+	l.moveBits(to, from)
+
+	return l.bitDesc(to)
 }

@@ -1977,8 +1977,14 @@ or an expression, is passed as a VARYING dummy whose maximum is its own
 length (a fixed string variable with `%PLIG-W-DUMMYARG`). The string
 comes with a class VS descriptor, which a MACRO routine can build.
 
-Parameters of `BIT(*)`, and structures with `*` extents or bounds in
-them, are still to come.
+A `BIT(*)` parameter takes a bit string of any length by reference,
+wherever in a byte it starts: a structure's member or a packed array's
+element as well as a bit-string variable, by a class UBS descriptor
+(length in bits and first bit). Assigning to it pads or cuts to that
+length and changes the argument in place, its neighbors untouched; any
+other bit-string value is passed as a dummy.
+
+Structures with `*` extents or bounds in them are still to come.
 
 ### 7.7 Functions
 

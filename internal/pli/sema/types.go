@@ -138,8 +138,9 @@ type Type struct {
 	// Picture is a PICTURE type's picture, its iteration factors expanded.
 	Picture string
 
-	// Star is set on a CHARACTER string whose length is known only when
-	// the program runs and whose storage has no length word: a
+	// Star is set on a CHARACTER string (or a BIT(*) parameter's bit
+	// string, starBits) whose length is known only when the program runs
+	// and whose storage has no length word: a
 	// CHARACTER(*) parameter's (its argument's length) or an AUTOMATIC
 	// CHARACTER(n) with n an expression (evaluated at block entry). Such a
 	// type is VARYING too, at most Length, for every rule that needs only
@@ -162,6 +163,13 @@ var starChar = Type{Kind: Character, Length: MaxLength, Varying: true, Star: tru
 
 // starVarying is a CHARACTER(*) VARYING parameter's type.
 var starVarying = Type{Kind: Character, Length: MaxLength, Varying: true, MaxStar: true}
+
+// starBits is a BIT(*) parameter's type: a bit string whose length is its
+// argument's, known when the program runs, as a CHARACTER(*)'s is (Star,
+// and Varying for every rule that needs only a run-time length). Its
+// variable's slot holds the class UBS descriptor's address, length, and
+// first bit's position (A.11).
+var starBits = Type{Kind: Bit, Length: MaxLength, Varying: true, Star: true}
 
 // PictureOf is the type of a picture read by package picture.
 func PictureOf(p *picture.Picture) Type {
@@ -376,6 +384,10 @@ func (t Type) String() string {
 
 		return fmt.Sprintf("CHARACTER(%d)", t.Length)
 	case Bit:
+		if t.Star {
+			return "BIT(*)"
+		}
+
 		return fmt.Sprintf("BIT(%d)", t.Length)
 	case Structure:
 		return fmt.Sprintf("structure of %d bytes", t.Length)

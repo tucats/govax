@@ -142,6 +142,13 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 			return &Load{From: Mem{Slot: l.placeOf(e.Args[0]).Slot, Offset: 4}, W: Long}
 		}
 
+		if t.Kind == sema.Bit {
+			// A BIT(*) parameter's: its bits' bytes, rounded up.
+			bits := l.bitsOf(e.Args[0]).size()
+
+			return &Op{Kind: Div, Left: &Op{Kind: Add, Left: bits, Right: &Const{Value: 7, W: Long}}, Right: &Const{Value: 8, W: Long}}
+		}
+
 		if t.MaxStar {
 			// A CHARACTER(*) VARYING parameter's: its length word and its
 			// argument's maximum.

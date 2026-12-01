@@ -7,14 +7,22 @@
    MACSUM reads the descriptor PL/I made for it; FORTRAN's FTNCALL calls
    SHOWPL with %DESCR of an INTEGER IA(2:3,4) array, stored by columns
    (FL_COLUMN), so M(I,J) is IA(I,J); and MACRO's MACCALL calls SQUARES
-   with a descriptor it built by hand, of an array of bounds 1:3. */
+   with a descriptor it built by hand, of an array of bounds 1:3. A BIT(*)
+   and a CHARACTER(*) VARYING argument go to MACRO by class UBS and VS
+   descriptors, and MACRO calls ONES, a BIT(*) function, with a class UBS
+   descriptor of four bits from a byte's bit 4. */
 STARARGS: PROCEDURE OPTIONS(MAIN);
     DECLARE A(-2:3) FIXED BINARY(31), R(5) FLOAT, I FIXED BINARY(31);
     DECLARE SQUARES ENTRY((*) FIXED BINARY(31)),
             FTNARRAY ENTRY((*) FLOAT),
             MACSUM ENTRY((*) FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
             FTNCALL ENTRY,
-            MACCALL ENTRY RETURNS(FIXED BINARY(31));
+            MACCALL ENTRY RETURNS(FIXED BINARY(31)),
+            MACBITS ENTRY(BIT(*)) RETURNS(FIXED BINARY(31)),
+            MACVS ENTRY(CHARACTER(*) VARYING) RETURNS(FIXED BINARY(31)),
+            MACCALLB ENTRY RETURNS(FIXED BINARY(31)),
+            1 S STATIC, 2 PAD BIT(3), 2 M BIT(5),
+            V CHARACTER(10) VARYING STATIC INITIAL('abc');
 
     CALL SQUARES(A);
     PUT SKIP EDIT('A: ', A) (A, 6 F(3));
@@ -28,6 +36,12 @@ STARARGS: PROCEDURE OPTIONS(MAIN);
     CALL FTNCALL;
     I = MACCALL();      /* not in the PUT: MACCALL's SQUARES does a PUT */
     PUT SKIP EDIT('MACCALL: B(1) + 100*B(2) + 10000*B(3) is ', I) (A, F(5));
+
+    /* BIT(*) and CHARACTER(*) VARYING to MACRO, and MACRO's descriptor of
+       four bits from bit 4 to PL/I's ONES. */
+    PUT SKIP EDIT('MACBITS of S.M (length 5, bit 3): ', MACBITS(S.M)) (A, F(3));
+    PUT SKIP EDIT('MACVS of V (at most 10, now 3): ', MACVS(V)) (A, F(4));
+    PUT SKIP EDIT('MACCALLB: ONES of 1101 is ', MACCALLB()) (A, F(1));
 END STARARGS;
 
 SQUARES: PROCEDURE(ARRAY);
@@ -46,6 +60,15 @@ DECLARE (S, X(*)) FLOAT;
 S = SUM(X, DIM(X,1));
 PUT SKIP EDIT('FTNARRAY: SUM of ', DIM(X, 1), ' elements is ', S) (A, F(1), A, F(4,1));
 END FTNARRAY;
+
+ONES: PROCEDURE(X) RETURNS(FIXED BINARY(31));
+    DECLARE X BIT(*), (I, N) FIXED BINARY(31);
+    N = 0;
+    DO I = 1 TO LENGTH(X);
+        IF SUBSTR(X, I, 1) THEN N = N + 1;
+    END;
+    RETURN(N);
+END ONES;
 
 SHOWPL: PROCEDURE(M);
     DECLARE M(*,*) FIXED BINARY(31), (I, J) FIXED BINARY(31);

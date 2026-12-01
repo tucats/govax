@@ -7,4 +7,7 @@ SHOWPL: 2 by 4, rows 2 to 3
   31  32  33  34
 SQUARES: 3 elements,  1 to 3
 MACCALL: B(1) + 100*B(2) + 10000*B(3) is 90401
+MACBITS of S.M (length 5, bit 3): 503
+MACVS of V (at most 10, now 3): 1003
+MACCALLB: ONES of 1101 is 3
   $STATUS == "%X00000001"

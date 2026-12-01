@@ -375,8 +375,12 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		// A CHARACTER(*) VARYING parameter: its argument's VARYING string,
 		// by a class VS descriptor (A.11).
 		sym.Type = starVarying
+	case set.Data == BitData && set.StarExtent && set.Bounds == nil:
+		// A BIT(*) parameter: its argument's bit string, by a class UBS
+		// descriptor, wherever in a byte it starts (A.11).
+		sym.Type = starBits
 	case set.StarExtent:
-		what := map[bool]string{true: "a BIT parameter with a * length", false: "an array of CHARACTER(*) VARYING"}[set.Data == BitData]
+		what := map[bool]string{true: "an array of BIT(*)", false: "an array of CHARACTER(*) VARYING"}[set.Data == BitData]
 		a.notImpl(sym.Pos, what)
 
 		sym.broken = true
