@@ -39,7 +39,7 @@ mechanism is the same.
 7. [Arithmetic and packed decimal](#7-arithmetic-and-packed-decimal)
 8. [Strings, bits, and pictures](#8-strings-bits-and-pictures)
 9. [Blocks, frames, and calls](#9-blocks-frames-and-calls)
-10. Based storage and areas (Phase 126)
+10. [Storage classes and based data](#10-storage-classes-and-based-data)
 11. Conditions and ON-units (Phase 127)
 12. Stream I/O and GOVAX$PLIRTL's files (Phase 128)
 13. Record I/O and ENVIRONMENT (Phase 129)
@@ -1894,3 +1894,108 @@ differs from its procedure's. A computed-length string, a
 assignment, a PUT, or a RETURN. Omitted arguments in the middle of a list
 aren't read. Up-level references walk the link at every use until
 Phase 131's /OPTIMIZE.
+
+## 10. Storage classes and based data
+
+Beyond AUTOMATIC and STATIC (section 5), PL/I has variables with no
+storage of their own (BASED, DEFINED), storage the program makes and
+gives back (ALLOCATE, FREE, CONTROLLED), pointers and offsets to reach
+it, and areas to put it in. This section is how govax compiles them (the
+user's side is PLI.md's chapter 8; `docs/planning/PHASE-126 - PLI
+storage classes and based data.md`'s Part A has the survey).
+
+The design in one sentence: **a reference carries where its storage is
+(a locator, a base, a generation), and the IR turns each reference into
+a place reached through a temporary holding that address, computed at
+the reference, so every path that reads or writes a variable works
+unchanged.**
+
+### 10.1 Locators
+
+POINTER and OFFSET are longwords (`PointerValue`, `OffsetValue`, sema's
+`IsLocator`); with LABEL and ENTRY values they are `Noncomputational`:
+`=` and `^=` only, assigned only from their own kind. In the IR a
+locator is just a longword value: stores, compares, arguments, and R0
+need nothing new. An offset converts to a pointer by its area's address
+(`Relocate`: the value, if not null, plus or minus `ADDR(area)` in a
+`When`), made by assignment (the value's area, or the target's through
+`areaHint`), when an offset locates a based variable, and by the OFFSET
+and POINTER built-ins. NULL() is 0, and so is the null offset, which an
+area's reserved first longword keeps from being any block's.
+
+### 10.2 Based references
+
+Sema gives every reference to a BASED variable (or a member or element
+of one) a `Locator`: the one written with `->`, or the declaration's,
+analyzed once in the declaring block and marked for the static link of
+the block using it (`locate`, `declaredLocator`, `usesLocator`; P->Q->X
+is X at the Q found at P). Every reference goes through `ref`, which
+does this. The IR's `symMem` loads the locator into a temporary and
+returns a deferred place through it, a member's offset and bit added;
+`placeOf`, `elemMem`, and the aggregate walks all ask it, so a based
+array's element or a based structure's member costs nothing more than
+the load. A based CHARACTER(N) whose N is an expression is a `Star`
+string, its place a temporary holding its address and N's current value,
+as a CHARACTER(*) parameter's slot does.
+
+### 10.3 The heap and controlled generations
+
+ALLOCATE and FREE of a based variable call GOVAX$PLIRTL's PLIRTL_STORAGE
+(`PLIG$ALLOCATE`, `PLIG$FREE`), over LIB$GET_VM and LIB$FREE_VM, each
+block with an 8-byte header holding its size so that FREE gives back what
+ALLOCATE got whatever has changed since. A CONTROLLED variable has an
+anchor longword in `$DATA`, its newest generation's address; a generation
+is a heap block with a 16-byte header (the previous generation, the
+count, the extent, reserved), linked and counted in line at ALLOCATE and
+unlinked at FREE; a reference loads the anchor and is the ERROR condition
+(`PLIG$ERROR` 5) with none; ALLOCATION reads the count, ADDR the newest's
+storage or null.
+
+### 10.4 Areas
+
+An AREA is storage the program manages (VAX-11 PL/I has no ALLOCATE IN):
+its first longword is made zero when an area is made, it is assigned
+whole from an area of its extent (a `Move`), and it is in no expression.
+The User's Guide's Sample Program 18-1, an allocator in PL/I itself, is
+the corpus's `arealloc.pli`.
+
+### 10.5 Defined variables and REFER
+
+A DEFINED variable's place is its base reference's, lowered at each
+reference so the base's subscripts follow their variables
+(`definedMem`), moved on by POSITION (bytes, or bits for a bit overlay).
+Sema's rules are 9.7's, plus VAX-11 PL/I's looser view of a base's
+storage when no rule matches (DEFMATCH).
+
+In a BASED structure, a CHARACTER or AREA member with REFER is laid out
+with no size; each member after it carries the REFER'd members before it
+(`ReferAfter`), and its place adds their lengths, read from their objects
+through the same locator, to its constant offset (`referSizes`). ALLOCATE
+computes the REFER elements, gets the constant part plus their sum, and
+stores each in its object in order.
+
+### 10.6 The storage built-ins
+
+SIZE is a constant except for a string of a run-time length; INT and
+POSINT are a `Field` (signed, EXTV, for INT; zero-extended, EXTZV, for
+POSINT) at the storage's place moved on by the position, and as
+pseudovariables an `Insert` (INSV).
+
+### 10.7 How it is tested
+
+Each pass's golden files (`pointers`, `allocate`, `areas`, `controlled`,
+`defined`, `refer`, `storfns`) hold the types, every message, the
+statements, and the MACRO. The corpus runs `pointers`, `heap`, `areas`,
+`control`, `ctlerr` (no generation), `defined`, `refer`, `storfns`,
+`arealloc`, and `treeheap`; the modules corpus `common` shares storage
+with govax's FORTRAN COMMON blocks and a MACRO psect.
+
+### 10.8 What the phase leaves for later
+
+The ERROR condition is `PLIG$ERROR` until Phase 127. READ SET is Phase
+129's. A REFER'd array, bit string, or VARYING string, REFER in an array
+of structures or a union, and such a structure used whole; AREA(*)
+parameters and AUTOMATIC areas of computed extent; arrays with computed
+bounds in BASED and CONTROLLED structures (with the AUTOMATIC ones); and
+a defined variable of computed extents are NOTIMPL. Abbreviations other
+than ALLOCN and PTR (BIN, DEC, CHAR, ...) aren't recognized.

@@ -1,8 +1,9 @@
 # Phase 126 — PL/I storage classes and based data
 
-**Status:** in progress. Subtask 1, the survey (Part A), written
+**Status:** done 2026-12-01. Subtask 1, the survey (Part A), written
 2026-12-01 and accepted under the author's standing instruction ("The
-review"). Needs Phase 125. Part of the PL/I program laid out in
+review"); subtasks 2 to 11 done 2026-12-01. "Where things stand", at the
+end, is the follow-up list. Needs Phase 125. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 9, 13).
 
 ## Goal
@@ -100,7 +101,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 10. **End to end** (done 2026-12-01): a linked list and a tree in the heap, the User's
     Guide's Sample Program 18-1 managing an area, a program sharing data
     with a FORTRAN routine.
-11. **Close-out**: PLI-INTERNALS.md's section on storage; PLI.md's
+11. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on storage; PLI.md's
     chapter 8; HELP PLI's topic.
 
 ## Progress log
@@ -294,6 +295,12 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   subtask 3's `heap.pli`, and the program sharing data with FORTRAN
   subtask 8's `modules/common`. Corpus: `arealloc.pli`, `treeheap.pli`
   (both paging modes); the sema `entries` golden gains the mixed case.
+- **2026-12-01:** Subtask 11, the close-out: PLI-INTERNALS.md's section
+  10 (locators, based references, the heap and controlled generations,
+  areas, defined variables and REFER, the storage built-ins, testing,
+  what is left); PLI.md's chapter 8 finished; HELP PLI Storage
+  (helplib.hlb regenerated); PLAN.md's summary; "Where things stand"
+  below. The full suite passed.
 
 # Part A — the survey (2026-12-01)
 
@@ -543,3 +550,27 @@ previous scalar member).
 The author's standing instruction, given 2026-11-30 while Phase 124 was
 being finished, is to accept the survey's recommendations for each next
 phase: each of A.14's fourteen is accepted as proposed.
+
+## Where things stand
+
+The phase is done. Left for later, each where it belongs:
+
+- **The ERROR condition** is `PLIG$ERROR` (code 5, no generation; 6, no
+  storage or FREE of null) until Phase 127; INT's and POSINT's computed
+  fields aren't checked.
+- **READ ... SET** (9.5.5) is Phase 129's.
+- **REFER**: a REFER'd array, bit string, or VARYING string; REFER in an
+  array of structures or a union; and a REFER structure used whole
+  (assigned, written, SIZE) are NOTIMPL or unchecked.
+- **Computed extents**: AREA(*) parameters, AUTOMATIC areas and DEFINED
+  variables of computed extent, and arrays with computed bounds in BASED
+  and CONTROLLED structures, with Phase 125's AUTOMATIC ones.
+- **An entry point returning another type than its procedure's** (or a
+  function entry of a subroutine) is NOTIMPL; a function returning in
+  R0:R1 may now have subroutine entry points.
+- **Abbreviations** of built-ins other than ALLOCN and PTR (BIN, DEC,
+  CHAR, DIM, ...) aren't recognized; they belong with the conversion
+  built-ins.
+- **Interoperation with real VAX-11 PL/I object code**: govax's heap
+  header, generation header, and the AREA(*) descriptor convention aren't
+  VMS's PLIRTL's; programs exchange areas through files only as bytes.

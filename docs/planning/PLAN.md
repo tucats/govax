@@ -175,7 +175,7 @@ questions, and a progress log extended as that phase is worked.
 | 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
-| 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29 |
+| 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 127 | [PHASE-127 - PLI conditions](PHASE-127%20-%20PLI%20conditions.md) | ON, REVERT, SIGNAL, every condition, ON-units through GOVAX$PLIRTL's handler, non-local GOTO, ONCODE, the main procedure's default handling; the PLIMSG probe — planned 2026-11-29 |
 | 128 | [PHASE-128 - PLI stream IO](PHASE-128%20-%20PLI%20stream%20IO.md) | Files, OPEN and CLOSE, GET and PUT LIST and EDIT, every format item, print files, STRING, ENDFILE and UNDEFINEDFILE — planned 2026-11-29 |
 | 129 | [PHASE-129 - PLI record IO and files](PHASE-129%20-%20PLI%20record%20IO%20and%20files.md) | READ, WRITE, REWRITE, DELETE on sequential, relative, and indexed files, the ENVIRONMENT options, the file-handling built-in subroutines, KEY, sharing — planned 2026-11-29 |
@@ -1523,3 +1523,15 @@ OPTIONS(VARIABLE); an internal procedure passed by value must need no link (NOLI
 programs (`doforms`, `gotos`, `begins`, `procs`, `args`, `funcs`, `entries`, `recurse`, ...) and the modules
 program `mixed`, which links PL/I with MACRO and govax's FORTRAN, both calling back. PLI.md's chapter 7,
 PLI-INTERNALS.md's section 9, and HELP PLI Procedures are written.
+
+**Phase 126** (done 2026-12-01) is storage: POINTER and OFFSET values (longwords, = and ^= only), ADDR,
+NULL, OFFSET, POINTER; BASED variables, every reference given its locator (`P->X`, `P->Q->X`, or the
+declared one at each reference) and lowered through the pointer's value in a temporary; ALLOCATE and
+FREE over GOVAX$PLIRTL's new PLIRTL_STORAGE (LIB$GET_VM, a hidden size header); AREA as storage the
+program manages (VAX-11 PL/I has no ALLOCATE IN; its first longword zeroed) and OFFSETs that survive
+copying it; CONTROLLED generations stacked in the heap behind a static anchor, ALLOCATION; DEFINED
+variables with POSITION, by 9.7's rules and VAX-11 PL/I's looser view; REFER in BASED structures, later
+members' offsets read from the objects; SIZE, INT, POSINT (and pseudovariables). The corpus gains eleven
+programs, among them the User's Guide's Sample Program 18-1 (`arealloc`) and the manual's controlled and
+defined examples, and the modules program `common`, sharing EXTERNAL data with govax's FORTRAN COMMON.
+PLI.md's chapter 8, PLI-INTERNALS.md's section 10, and HELP PLI Storage are written.

@@ -2093,9 +2093,9 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 ## 8. Based data, areas, and pointers
 
-*(In progress.)* PL/I's pointers and the storage classes beyond
-AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
-GLOBALREF, READONLY, and VALUE).
+PL/I's pointers and the storage classes beyond AUTOMATIC and STATIC
+(chapter 5 has those, and EXTERNAL, GLOBALDEF, GLOBALREF, READONLY, and
+VALUE).
 
 ### 8.1 Pointers and based variables
 

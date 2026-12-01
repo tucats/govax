@@ -207,6 +207,25 @@
    OPTIONS(VARIABLE) say how each argument goes; an internal procedure
    passed by value must use nothing of the blocks around it (NOLINK).
 
+2 Storage
+
+   POINTER and OFFSET values locate storage; BASED variables describe
+   storage a pointer locates, by their own pointer or with P->X:
+
+     DECLARE 1 NODE BASED(P), 2 KEY FIXED BINARY(31), 2 NEXT POINTER;
+     ALLOCATE NODE;                 /* P is the new node's address */
+     KEY = 10;
+     FREE P->NODE;
+
+   ADDR, NULL, OFFSET, and POINTER make locators.  ALLOCATE and FREE use
+   the heap (LIB$GET_VM).  CONTROLLED variables are stacks of
+   generations (ALLOCATION counts them); DEFINED variables view another
+   variable's storage, at a POSITION; REFER makes a BASED structure
+   self-defining.  An AREA(n) is storage the program manages, an OFFSET a
+   place in it that survives copying the area.  EXTERNAL variables share
+   storage with FORTRAN COMMON blocks of their names.  SIZE, INT, and
+   POSINT look at storage itself.
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
