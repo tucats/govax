@@ -1,7 +1,10 @@
 # Phase 127 — PL/I conditions: ON-units, SIGNAL, and non-local GOTO
 
-**Status:** planned (2026-11-29). Needs Phase 125. Part of the PL/I
-program laid out in `PHASE-119 - PLI support.md` (Decisions 11, 16).
+**Status:** in progress. Subtask 1, the survey (Part A) and the probe
+(`testdata/pli127`), written 2026-12-01; its recommendations accepted under
+the author's standing instruction, but for A.15's question 1, which waits
+for the author ("The review"). Needs Phase 125. Part of the PL/I program
+laid out in `PHASE-119 - PLI support.md` (Decisions 11, 16).
 
 ## Goal
 
@@ -11,7 +14,8 @@ manual's chapter 15, the User's Guide's chapter 17):
 - **ON** for every condition of Table 15-1 (ANYCONDITION, ENDFILE,
   ENDPAGE, ERROR, FINISH, FIXEDOVERFLOW, KEY, OVERFLOW, UNDEFINEDFILE,
   UNDERFLOW, VAXCONDITION(value), ZERODIVIDE), with an ON-unit (a
-  statement or BEGIN block) or SYSTEM; **REVERT**; **SIGNAL**;
+  statement or BEGIN block) or SYSTEM *(SYSTEM is IBM's, not VAX-11
+  PL/I's: dropped by the survey, A.2)*; **REVERT**; **SIGNAL**;
 - the ON-unit table in each establishing frame and GOVAX$PLIRTL's
   `PLIG$HANDLER` (Decision 11), mapping VMS's conditions to PL/I's;
 - **ON-units** compiled as nested blocks, with **ONCODE**, **ONFILE**,
@@ -86,27 +90,507 @@ manual's chapter 15, the User's Guide's chapter 17):
 
 - Which hardware conditions VAX-11 PL/I's handler maps to which PL/I
   conditions beyond Table 17-1 (`SS$_FLTOVF_F` and the fault forms).
+  *(Answered by the survey, A.4 and A.9: both forms; MTHRTL's
+  FLOOVEMAT and FLOUNDMAT too, unconfirmed.)*
 - Whether ERROR's default action for a warning-severity VMS condition is
-  to continue (the manual's text suggests it).
+  to continue (the manual's text suggests it). *(Answered by the survey,
+  A.10: it is reported and the program goes on.)*
 
-## Subtasks (provisional)
+## Subtasks
 
-1. **Survey**: chapter 15, User's Guide 17, the probe written.
-2. **The PLIMSG probe** run on the simh VAX; `PLI$_` values in `vmsdef`,
-   our texts, `$PLIDEF` values for Phase 130.
-3. **ON, REVERT, SIGNAL** and the ON-unit table; `PLIG$HANDLER` for the
-   computational conditions.
-4. **ON-units as nested blocks**, ONCODE, ONARGSLIST, VAXCONDITION,
-   ANYCONDITION.
-5. **Non-local GOTO** and unwinding, from ON-units and nested blocks.
-6. **RESIGNAL and each condition's completion rule.**
-7. **The main procedure's default handling and FINISH.**
-8. **End to end**: programs that recover from overflow and zero division,
+Revised by the survey (A.14; A.15, question 13).
+
+1. **Survey** (done 2026-12-01): chapter 15, 16.5, and 19.2's condition
+   built-ins; the User's Guide's chapters 4.1.1 and 17 and Appendix B; the
+   probe written and rehearsed on govax (`testdata/pli127`), written as
+   Part A.
+2. **The PLIMSG probe** run on the simh VAX; `PLI$_` values in `vmsdef`
+   (they are also what Phase 130's `$PLIDEF` module declares), our texts
+   in `vmsdef/plimessages.go`, a test holding both to the run.
+3. **ON, REVERT, SIGNAL** and the ON-unit table; `PLIG$HANDLER` and its
+   condition map for the computational conditions; sema's rules
+   (CNDNAMEVAL, NOTINTVAL, RETURNON).
+4. **ON-units as nested blocks**, ONCODE, ONARGSLIST, ONFILE, ONKEY,
+   VAXCONDITION, ANYCONDITION, SS$_UNWIND to an ON-unit.
+5. **Non-local GOTO** and unwinding (`PLIG$GOTO`), from ON-units and
+   nested blocks, through label constants of enclosing blocks and LABEL
+   values of other activations.
+6. **RESIGNAL, each condition's completion rule, and conditions within
+   ON-units** (the search past the earlier condition's frames, A.6).
+7. **The main procedure's default handling and FINISH**: `PLIG$MAIN_HANDLER`,
+   STOP's and the main RETURN's FINISH, the exit handler's, the
+   unhandled condition's message in PL/I's terms.
+8. **The interim conditions become PL/I's**: `PLIG$ERROR`'s codes,
+   the conversions' `OTS$_` values, MTHRTL's conditions, LIB$GET_VM's
+   failure (A.12).
+9. **End to end**: programs that recover from overflow and zero division,
    a recursive search abandoned by a GOTO, FINISH cleanup, traceback of
    an unhandled condition.
-9. **Close-out**: PLI-INTERNALS.md's section on conditions; PLI.md's
-   chapter.
+10. **Close-out**: PLI-INTERNALS.md's section on conditions; PLI.md's
+    chapter; HELP PLI's topic.
 
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
+- **2026-12-01:** Subtask 1, the survey, written as Part A: the 1983
+  manual's chapter 15, 16.5, 14.8, and 19.2's ONARGSLIST, ONCODE, ONFILE,
+  and ONKEY; the User's Guide's 4.1.1 (Table 4-1), chapter 17, and
+  Appendix B's run-time messages; what earlier phases left. The scanned
+  User's Guide has only its odd pages (the PDF too), so 17.1.1, 17.2.2's
+  start, 17.3.3's start, 17.4's start and 17.4.1's first half are lost;
+  what survives, with the 1983 manual, settles both of the phase's open
+  questions (A.8, A.10). Found: a second condition raised in an ON-unit
+  is searched for in the frames the first one's search passed, the same
+  ON-unit and all (the Guide's 17.4.3, Figure 17-7), where VMS's own
+  search skips them (A.6); floating overflow, divide, and underflow are
+  faults on the VAX, so an ON-unit's normal return re-executes the
+  instruction (A.9); the Guide's Table 4-1 and 17.4.1 disagree on FINISH
+  after a fatal ERROR (A.10); `ON ... SYSTEM` and SNAP aren't VAX-11
+  PL/I's (Phase 121 already reports them LEFTOUT), so the goal's "or
+  SYSTEM" goes (A.2). The probe (`testdata/pli127`: `pli127.mar`,
+  `pli127p.mar`, `pli127.com`, the exchange scripts, README) finds the
+  PLI facility's number, from `PLI$_ERROR` if LINK defines it and by a
+  scan of `$GETMSG`'s facility names otherwise, and lists every message's
+  value and identification, no text; since `$GETMSG` shows the asked-for
+  severity, not the message's, a second stage LINKs a `.LONG PLI$_ident`
+  per message to get each value whole (A.13). Rehearsed on govax with FOR
+  in PLI's place (the 72 FOR messages, their severities from LINK) and
+  with PLI (no PLIMSG.EXE: the scan of all 4,095 facilities ends with
+  `N PLI`); govax has no SEARCH, so the procedure TYPEs its output.
+- **2026-12-01:** The review: accepted under the author's standing
+  instruction, but for question 1 (A.15), which touches Phase 119's
+  answer 3 and waits for the author ("The review").
+
+# Part A — the survey (2026-12-01)
+
+What PL/I's conditions must do, from the 1983 manual (*Programming in
+VAX-11 PL/I*: chapter 15, 16.5, 14.8, and 19.2, cited by section) and the
+1980 *VAX-11 PL/I User's Guide* (UG, cited by section; its scan has odd
+pages only, so some of chapter 17 is lost), with what govax has and the
+choices this phase makes.
+
+## A.1 Where earlier phases left conditions
+
+- **The parser** reads ON (`ast.On`: the condition, its parenthesized
+  file or value, the on-unit), REVERT, and SIGNAL; `ON ... SNAP` and
+  `ON ... SYSTEM;` are LEFTOUT (Phase 121). sema checks an on-unit's
+  statement kind (BADACTION) and reports ON as NOTIMPL; REVERT and
+  SIGNAL are NOTIMPL too. ONARGSLIST, ONCODE, ONFILE, ONKEY, and the
+  RESIGNAL subroutine are known built-in names, not compiled.
+- **The hardware conditions already happen**: every routine's entry mask
+  sets IV and DV (integer and decimal overflow trap), and a procedure
+  with `OPTIONS(UNDERFLOW)` sets PSW<FU> with BISPSW after its `.ENTRY`.
+  They reach VMS's catch-all.
+- **The interim ERRORs** (A.12): `PLIG$ERROR(code)` writes a `%PLIG-F-ERROR`
+  line and does LIB$STOP of SS$_ABORT: 1, an unmatched SELECT; 2, a GOTO
+  through a LABEL value of another activation; 3, a label array element
+  that labels nothing; 4, a function's END reached; 5, a CONTROLLED
+  variable with no generation; 6, ALLOCATE's or FREE's failure. The
+  conversions signal `OTS$_INPCONERR` and `OTS$_OUTCONERR` with LIB$STOP.
+- **STOP** is `PLIG$STOP`: `$EXIT` of SS$_NORMAL, no FINISH. The main
+  procedure's RETURN is a RET (R0 = 1); the image's exit handler (Phase
+  120's) writes SYSPRINT's last line. No handler is at `0(FP)` anywhere
+  (Phase 120 left `PLIG$MAIN_HANDLER` and `PLIG$MAIN_RETURN` here).
+- **Blocks and labels** (Phase 125): every block, begin blocks included,
+  is a routine with its own frame, called with its parent's FP in R1 (the
+  static link); a begin block's RETURN is passed out by a code in R0. A
+  LABEL value is two longwords, the statement's address and its
+  activation's FP. A GOTO to a label of another block is NOTIMPL in sema
+  (`a GOTO out of its block`), and one through a LABEL value of another
+  activation is `PLIG$ERROR` code 2 at run time.
+- **VMS's side** (Phase 70 and earlier): frame handlers at `0(FP)`, the
+  signal and mechanism arrays, LIB$SIGNAL, LIB$STOP, `$UNWIND` (depth and
+  new PC; each removed frame's handler called with SS$_UNWIND), the
+  search's "multiply active signals" skip (`pastSearchedFrames`, after a
+  handler's own frame's handler is called), exit handlers called from
+  `$EXIT`'s own context, the catch-all (message and traceback; the image
+  ends only for a severe condition or LIB$STOP).
+
+## A.2 The ON statement (15.1)
+
+- `ON condition on-unit;` is executable: it establishes the on-unit for
+  the rest of its block's activation and every activation dynamically
+  descended from it, until the block ends, a REVERT, or another ON for the
+  same condition in the same block (which replaces it). An ON in a
+  descendant block hides it while that block is active.
+- **The conditions** (Table 15-1): ANYCONDITION, ENDFILE(f), ENDPAGE(f),
+  ERROR, FINISH, FIXEDOVERFLOW, KEY(f), OVERFLOW, UNDEFINEDFILE(f),
+  UNDERFLOW, VAXCONDITION(e), ZERODIVIDE; the abbreviations sema knows
+  for them as the manual gives them. A parenthesized argument on any
+  other is CNDNAMEVAL (UG, E); a file condition's argument must be a file
+  constant or variable (the UG's message is on a lost page: govax's
+  name, unconfirmed); VAXCONDITION's is an expression **evaluated when
+  the ON statement runs** (15.1.4), converted to FIXED BINARY(31), a
+  noninteger value NOTINTVAL (UG, W).
+- **The on-unit** (15.1.1): one unlabeled statement other than DECLARE,
+  DO, END, ENTRY, FORMAT, IF, ON, PROCEDURE, RETURN, SELECT; or an
+  unlabeled begin block, which may hold anything but RETURN (RETURNON,
+  UG, E, at any depth inside it); or a null statement. A file condition
+  needs a file; ENDPAGE's a PRINT file (Phase 128 checks).
+- **SYSTEM and SNAP**: neither is in the 1983 manual's ON statement, and
+  Phase 121 reports both LEFTOUT. The goal's "or SYSTEM" is IBM's; it
+  goes (A.15, question 2).
+
+## A.3 REVERT and SIGNAL (15.2, 15.3)
+
+- `REVERT condition;` cancels the current block's on-unit for that
+  condition (with the same file or value), if it has one; otherwise it
+  does nothing. The outer activations' on-units, or the default, apply
+  again.
+- `SIGNAL condition;` signals it. Footnote 1 of the UG's Table 17-1: for
+  a PL/I condition "the ONCODE value corresponds to the condition message
+  associated with the condition, for example, PLI$_UNDFILE, PLI$_KEY", so
+  SIGNAL ZERODIVIDE is LIB$SIGNAL of `PLI$_ZERODIV`, not of a hardware
+  value; SIGNAL VAXCONDITION(e) is LIB$SIGNAL of e's value. A SIGNAL of a
+  file condition carries the file (ONFILE is then the null string, 19.2:
+  so the file only finds the on-unit). Each condition's `PLI$_` value
+  comes from the probe (A.13).
+- After an on-unit for a SIGNAL ends normally, the statement after the
+  SIGNAL runs (15.1.3: "ON-units that execute as a result of a SIGNAL
+  statement" are the predictable case).
+
+## A.4 What each condition is, and how its on-unit completes (15.1.3, 15.1.4)
+
+| Condition | Raised by | ONCODE (UG Table 17-1) | Normal completion |
+|---|---|---|---|
+| ANYCONDITION | any condition no specific on-unit takes | its value | as that condition's |
+| ENDFILE(f) | GET or READ past the end (Phases 128, 129) | PLI$_ENDFILE | the statement after the GET or READ |
+| ENDPAGE(f) | PUT past the page size (Phase 128) | PLI$_ENDPAGE | line set to 1, the PUT goes on |
+| ERROR | the RTL's errors, SIGNAL ERROR, the default for others | the original error's value | "unpredictable", but for documented cases |
+| FINISH | STOP, the main procedure's RETURN or END, image exit, SIGNAL FINISH | PLI$_FINISH | after SIGNAL FINISH: the next statement; otherwise the program ends |
+| FIXEDOVERFLOW | SS$_INTOVF, SS$_DECOVF | either | back to the point of interruption, "unpredictable" |
+| KEY(f) | a key error (Phase 129) | RMS$_RNF, RMS$_DUP, ... or a PLI$_ value | the statement after |
+| OVERFLOW | SS$_FLTOVF (SS$_FLTOVF_F on this VAX, A.9) | SS$_FLTOVF | the point of interruption, "unpredictable" |
+| UNDEFINEDFILE(f) | OPEN's failure (Phases 128, 129) | an RMS$_ or PLI$_ value | after an explicit OPEN, the next statement; see 15.1.4 for the implicit |
+| UNDERFLOW | SS$_FLTUND (_F), only under `OPTIONS(UNDERFLOW)` | SS$_FLTUND | the point of interruption, "unpredictable" |
+| VAXCONDITION(v) | a condition whose value is v | v | the point of interruption |
+| ZERODIVIDE | SS$_INTDIV, SS$_FLTDIV (and DIVP's, which is SS$_FLTDIV), SS$_FLTDIV_F | SS$_FLTDIV | the point of interruption, "unpredictable" |
+
+- **The condition map** is a table in GOVAX$PLIRTL (the phase's "each
+  condition's continuation rule, as a table ... with its source in the
+  manual"): VMS value (without severity) to PL/I condition, every
+  `PLI$_` value of a PL/I condition included, so SIGNAL's and the
+  hardware's meet.
+- **A condition's search within one frame** (UG 17.4.2): a VAXCONDITION
+  on-unit for the exact value first, then the PL/I condition's on-unit
+  (with its file, for a file condition), then ANYCONDITION.
+- **SS$_UNWIND**: during an unwind, each removed frame's handler is
+  called with SS$_UNWIND; VAX-11 PL/I gives it to a VAXCONDITION(SS$_UNWIND)
+  or ANYCONDITION on-unit of that frame (UG 17.4.3's last page), and the
+  unwind goes on when the on-unit ends. An ANYCONDITION on-unit that
+  leaves by GOTO is therefore entered again by its own unwind; the UG's
+  "special coding" (17.3.3, a lost page) is presumably a test of ONCODE()
+  for SS$_UNWIND, and govax's corpus does that.
+
+## A.5 The ON-unit table and the handlers (Decision 11)
+
+- **One handler per frame.** A block (procedure, begin block, or on-unit)
+  whose own statements include ON has, at block entry, `PLIG$HANDLER` put
+  at `0(FP)` and an **ON-unit table** in its frame: a cell per ON
+  statement of the block (the count fixed at compile time), each four
+  longwords: the condition's number (0, empty), its qualifier (the file's
+  address, or VAXCONDITION's value), the on-unit routine's address, and
+  0 (reserved). The table's address and count are at a fixed place the
+  handler finds from FP: govax puts the table's address at `-4(FP)` and
+  its count first in the table (unconfirmed layout; VAX-11 PL/I's isn't
+  documented).
+- **ON** fills its own cell, first emptying any other live cell of the
+  block for the same condition and qualifier; **REVERT** empties the live
+  cell for the condition and qualifier. The frame's going away drops them
+  all. A block with no ON statements has no handler, so VMS's search
+  passes it to its caller, as PL/I's dynamic rule wants (15.1.2).
+- **The main procedure** (OPTIONS(MAIN)) always gets a handler,
+  `PLIG$MAIN_HANDLER`: its own cells (if it has ON statements) and then
+  the default handling (A.10). Every ENTRY of a block sets its handler,
+  as every entry sets up its frame.
+- **On-units are nested blocks** (`outer.ON$n`, as `outer.BEGIN$n`):
+  routines the handler calls with CALLG of its own argument list (the
+  signal and mechanism arrays' addresses) and R1 = the establishing
+  block's FP, the static link, so they see that block's variables
+  (15.1.3: "as if it were a procedure having no parameters"). A
+  statement on-unit is compiled as a begin block holding it.
+- **Handler results**: an on-unit's normal end returns SS$_CONTINUE; a
+  CALL RESIGNAL() in it sets a flag the handler reads after the on-unit
+  returns (15.4: "resignalling does not occur until execution of the
+  ON-unit is completed"), and the handler returns SS$_RESIGNAL. A frame
+  with no cell for the condition returns SS$_RESIGNAL at once.
+
+## A.6 Conditions raised inside an on-unit (UG 17.4.3)
+
+The UG's Figure 17-7: ERROR is signaled in C; B's ERROR on-unit runs;
+inside it FIXEDOVERFLOW is signaled, and "PL/I locates the ON-unit
+established for FIXEDOVERFLOW conditions in procedure C". And: "if the
+second condition is the same condition as the first, and the ON-unit does
+not establish another ON-unit, the same ON-unit will be executed
+repeatedly", and STOP in a FINISH or ANYCONDITION on-unit loops for ever.
+So PL/I searches **the frames the first condition's search passed**,
+which VMS's own search skips (the "multiply active signals" rule: after a
+handler's own frame, it goes on above the establisher).
+
+- VMS does call the handler's own frame's handler before skipping. So
+  `PLIG$HANDLER` (and the main handler) put a second routine,
+  `PLIG$NESTED_HANDLER`, at their own `0(FP)` while an on-unit runs. It
+  gets any condition raised in the on-unit after the on-unit's own
+  frames, and searches the frames from the earlier condition's frame
+  upward (found from the earlier mechanism array: the frame chain from
+  the handler's frame to its establisher, `depth` frames above the
+  condition's) by the same PL/I rules, calling the on-unit it finds as
+  the handler would, and then returning SS$_CONTINUE or SS$_RESIGNAL. On
+  SS$_RESIGNAL VMS goes on above the establisher, as for any condition.
+- The loops the UG describes then happen as on VMS (A.15, question 3).
+
+## A.7 Non-local GOTO (14.6, UG 17.3.3)
+
+- A GOTO to a label of an enclosing block (a label constant, reached
+  through the static links' frames), a GOTO through a LABEL value of
+  another activation, and a GOTO out of an on-unit are non-local: the
+  frames between the current one and the label's are removed, each
+  frame's handler first seeing SS$_UNWIND (the UG's Figure 17-5, and its
+  "each call frame ... is examined to determine if a condition ON-unit
+  exists for that frame. If so, the ON-unit is called with the condition
+  value SS$_UNWIND").
+- **`PLIG$GOTO(address, frame)`** does it with VMS's `$UNWIND`, which
+  works only inside a condition's handling. So PLIG$GOTO puts a handler
+  of its own at its `0(FP)` and signals a condition private to
+  GOVAX$PLIRTL (a value of govax's, unconfirmed: VAX-11 PL/I's mechanism
+  is undocumented); its handler, the first VMS calls, counts the frames
+  from the signal's to the target and calls `$UNWIND(depth, address)`, so
+  the target frame resumes at the label. The same path serves every
+  non-local GOTO, inside an on-unit or not, and unwinds through a
+  handler's and VMS's dispatcher frames when it leaves an on-unit.
+- After the unwind the target frame's SP is what it was when it made the
+  call that led away; code after a label doesn't depend on SP (stack
+  strings keep their addresses in slots), so a loop of GOTOs out of
+  calls made with arguments half pushed would only grow the stack. The
+  codegen's pushes are balanced within a statement, so no case is known.
+- sema: a GOTO to a label of an enclosing block becomes a `Goto` with the
+  label's block; NONLOCALGOTO's NOTIMPL and `PLIG$ERROR` code 2 go.
+  A GOTO into a block that isn't active (an inner block's label) stays
+  an error (Phase 125).
+
+## A.8 ONCODE, ONARGSLIST, ONFILE, ONKEY (19.2, UG 17.1.3)
+
+- **ONARGSLIST()** "returns a pointer to the location in memory of the
+  argument list for an exception condition", whose layout is the UG's
+  Figure 17-2: the count, the signal array's address, the mechanism
+  array's (count 4, the establisher's frame, the depth, R0, R1). That is
+  the handler's own argument list, which it passes to the on-unit with
+  CALLG: ONARGSLIST is the on-unit's AP. Outside an on-unit, null.
+- **ONCODE()** is the signal array's condition value, FIXED BINARY(31);
+  0 outside an on-unit. **ONFILE()** is the file constant's name, a
+  VARYING string, from the file a file condition's signal carries (Phase
+  128's `PLIG$SIGNAL_FILE`); the null string outside an on-unit or for a
+  SIGNAL. **ONKEY()** is the key, the same way (Phase 129).
+- "Outside an on-unit" is **lexical**: in the on-unit's block or a block
+  nested in it, the built-ins read the on-unit's AP through the static
+  links; anywhere else they are the constants 0, null, and ''. A
+  procedure called from an on-unit is outside it (19.2: "in any context
+  other than an ON-unit, it returns zero").
+- For an ERROR on-unit reached by the default handling (A.10), the
+  arguments are the original condition's, so ONCODE is its value (UG
+  Table 17-1's "a specific status value associated with the error"); the
+  mechanism array's frame is then the main procedure's, not the on-unit's
+  establisher's (unconfirmed).
+
+## A.9 Faults, traps, and continuing
+
+- On this VAX, integer overflow, integer divide by zero, decimal
+  overflow, and DIVP's divide by zero are **traps** (the instruction has
+  finished; SS$_CONTINUE goes on after it); floating overflow, divide by
+  zero, and underflow are **faults** (SS$_FLTOVF_F, SS$_FLTDIV_F,
+  SS$_FLTUND_F: the instruction hasn't finished, and SS$_CONTINUE runs it
+  again). The UG's Table 17-1 names the trap forms (SS$_FLTOVF,
+  SS$_FLTUND, SS$_FLTDIV), from the 11/780's early microcode; the map
+  takes both forms (the phase's first open question).
+- An OVERFLOW or ZERODIVIDE on-unit that ends normally after a fault
+  would run the instruction again and fault again, for ever. The manual
+  calls the continuation "unpredictable"; govax stops the loop: the
+  handler remembers the PC of a fault it continued, and the same fault at
+  the same PC next is the ERROR condition (A.15, question 6).
+- **UNDERFLOW's default** (15, the main handler's list): "a message is
+  printed and execution continues. The value that caused the condition
+  is replaced by zero." With PSW<FU> clear the VAX gives 0 itself, so the
+  handler writes the message, clears FU in the signal array's saved PSL,
+  and continues: the instruction runs again and stores 0. FU stays clear
+  for the rest of that activation (CALLS and RET keep it per frame), so a
+  second underflow in it is 0 with no message (unconfirmed; A.15,
+  question 6).
+- MTHRTL's routines signal their own conditions. govax maps
+  MTH$_FLOOVEMAT to OVERFLOW and MTH$_FLOUNDMAT to UNDERFLOW, and leaves
+  the rest (MTH$_UNDEXP, MTH$_SQUROONEG, MTH$_LOGZERNEG, ...) to the
+  default, where they become ERROR (unconfirmed: the manuals don't say;
+  the phase's first open question).
+
+## A.10 The main procedure's default handling, and FINISH
+
+**The default** (15; UG 17.4.1), only in a program with an
+OPTIONS(MAIN) procedure (17.4.2: otherwise conditions go on to VMS):
+
+1. ENDPAGE: PUT PAGE for the file, then continue (Phase 128 gives the
+   PUT PAGE; until then, continue).
+2. ERROR of fatal severity: signal FINISH; if a FINISH on-unit runs and
+   leaves by GOTO or signals another condition, the program goes on;
+   otherwise (none, or it ends normally) resignal to VMS, which writes the
+   message and traceback and ends the image.
+3. UNDERFLOW: message, zero, continue (A.9).
+4. Anything else: ERROR "with the severity of the original condition":
+   an ERROR on-unit found runs, and if it ends normally the program goes
+   on; with none, resignal to VMS, which writes the message and
+   traceback and ends the image only if the condition is severe. **This
+   answers the phase's second open question**: a warning or error
+   severity condition with no on-unit is reported and the program goes on.
+
+- **How**: the specific search has already passed every frame when the
+  signal reaches the main handler (each PL/I frame's handler declined
+  it). The main handler then walks the frame chain itself, innermost
+  first, from the condition's frame up to its own, for an ERROR cell, and
+  calls the first it finds as `PLIG$HANDLER` would (A.8's arguments).
+  FINISH after a fatal ERROR is searched the same way.
+- **The message in PL/I's terms**: the UG's 4.1.1 ("If there is a default
+  PL/I condition handler, the message describes the error that occurred
+  in PL/I terms") and Appendix B (FIXOVF "is displayed when the
+  FIXEDOVERFLOW condition occurs or is signaled and no ON-unit exists";
+  16.5.3's `%PLI-F-ERROR, PL/I ERROR condition.` and its `-PLI-I-`
+  lines). govax: the main handler writes `%PLI-F-ERROR, PL/I ERROR
+  condition` and the PL/I condition's line (`-PLI-F-ZERODIV, ...`) with
+  `$PUTMSG`, then resignals, so VMS's catch-all writes the original
+  condition's message and the traceback (unconfirmed shape; A.15,
+  question 7).
+- **Table 4-1 disagrees with 17.4.1**: its footnote 1 says "If the
+  FINISH condition is signaled by the PL/I default condition handler
+  following an ERROR condition, no FINISH ON-unit is executed", where
+  17.4.1 and the 1983 manual's chapter 15 say the FINISH on-unit is
+  "given a chance to execute". govax follows the 1983 manual, the
+  dialect's first source (PHASE-119's Decision 1).
+
+**FINISH** is signaled (Table 15-1, 15.1.4, 14.8):
+
+- by **STOP** (`PLIG$STOP`: LIB$SIGNAL of PLI$_FINISH, which finds
+  on-units in every active block, then `$EXIT`). The texts disagree on a
+  FINISH on-unit that leaves by GOTO: 15.1.4 says that after STOP, the
+  main RETURN, or image exit "the program terminates", while Table 4-1
+  says "If the ON-unit does not execute a nonlocal GOTO, the program
+  terminates". govax follows Table 4-1: a GOTO unwinds past PLIG$STOP
+  and the program goes on; any other end of the on-unit reaches the
+  `$EXIT` (unconfirmed);
+- by the **main procedure's RETURN or END**: `PLIG$MAIN_RETURN`
+  (deferred here by Phase 120) signals it before the RET, while the main
+  frame and its on-units exist;
+- by **image exit** otherwise (an unhandled severe condition, `$EXIT`
+  from anywhere, Ctrl/Y and EXIT): GOVAX$PLIRTL's exit handler signals it
+  once, if STOP or the main RETURN hasn't, while `$EXIT`'s caller's
+  frames are still below it; an on-unit in "any block that is active"
+  (15.1.5) runs;
+- by **SIGNAL FINISH**: the next statement after a normal end.
+
+PLI$_FINISH is success severity (UG Appendix B), so with no on-unit the
+default resignals it and VMS writes nothing for it outside the debugger
+(Table 4-1's footnote 2): the main handler simply continues it
+(unconfirmed).
+
+## A.11 SIGNAL's values and the main handler's map
+
+The probe (A.13) gives the `PLI$_` values. The UG's Appendix B names,
+among its odd pages: ENDPAGE's (its ident on a lost page), ERROR,
+FINISH, FIXOVF, KEY, UNDFILE, VAXCOND ("User-defined condition"), and
+ZERODIV; ENDFILE and the run-time error identifications (CNVERR,
+IOERROR, FILENAME, NOTKEYD, ...) appear in 16.5.3 and Table 17-1. The
+map's rows for OVERFLOW and UNDERFLOW wait for the probe's names.
+
+## A.12 The interim conditions become PL/I's
+
+- `PLIG$ERROR(code)` signals PLI$_ERROR (fatal) with a secondary
+  condition naming the cause: a `PLI$_` value where PLIMSG has one that
+  fits, else a govax `PLIG$_` value of its own (its texts the present
+  ones). Its LIB$STOP becomes LIB$SIGNAL, so an ERROR on-unit can
+  handle it; code 2 (a non-local GOTO) goes, as PLIG$GOTO does it.
+- The conversions' `OTS$_INPCONERR` and `OTS$_OUTCONERR` become
+  PLI$_ERROR with PLI$_CNVERR (UG Table 17-1's example), when the probe
+  confirms the name; LIB$GET_VM's failure (`PLIG$ALLOCATE`) the same with
+  LIB$_INSVIRMEM.
+- Every old test that expects `%PLIG-F-ERROR` and SS$_ABORT changes with
+  them, in the subtask that changes them.
+
+## A.13 The PLIMSG probe (`testdata/pli127`)
+
+- **Stage 1** (`pli127.mar`): `PLI$_ERROR` as LINK resolved it (0 if no
+  default library defines it); if 0, a scan of facility numbers 1 to
+  4095, asking `$GETMSG` for the facility's name only (flags 8) of
+  message numbers 0 to 63 with and without the facility-specific bit,
+  until one says `%PLI`; then the identification only (flags 2) of each
+  of its 8,192 message numbers, with the `$FAO` count and user value.
+  `SET MESSAGE SYS$MESSAGE:PLIMSG` first, so `$GETMSG` knows its
+  messages.
+- **Stage 2** (`pli127.com`, `pli127p.mar`): `$GETMSG`'s line shows the
+  severity of the value it was given, not the message's (VMS's rule;
+  govax's follows dcl50's probe), so the severities come from LINK: the
+  procedure writes a `.LONG PLI$_ident` for each message into
+  `PLI127N.MAR` and links it with the default libraries, and again with
+  `SYS$LIBRARY:PLIRTL/SHAREABLE` in case only PLIRTL's symbol table
+  defines them (A.15, question 1).
+- **No text** is asked for. The rehearsal on govax, with FOR in PLI's
+  place, gave the 72 FOR messages and their severities; with PLI, the
+  scan of 4,095 facilities ran to `N PLI` (no PLIMSG.EXE) in 9.4 million
+  instructions.
+- If neither link defines a value, its severity comes from UG Appendix
+  B where its page survives, else is govax's choice, each marked in
+  `plimessages.go`.
+
+## A.14 New messages and pieces
+
+- sema, from the UG: CNDNAMEVAL (E), NOTINTVAL (W), RETURNON (E); govax's
+  own for a file condition's argument that isn't a file (the UG's is on
+  a lost page), and the NOTIMPL of ON, REVERT, SIGNAL, the built-ins, and
+  non-local GOTO removed.
+- GOVAX$PLIRTL: `plirtl_condition.mar` (PLIG$HANDLER, PLIG$MAIN_HANDLER,
+  PLIG$NESTED_HANDLER, PLIG$SIGNAL, PLIG$REVERT/ON helpers if the inline
+  code grows, PLIG$RESIGNAL, PLIG$MAIN_RETURN, the exit handler's FINISH,
+  the condition map), `plirtl_goto.mar` (PLIG$GOTO), `PLIG$SIGNAL_FILE`
+  for Phases 128 and 129; GSMATCH's minor id raised with each entry.
+- `vmsdef/plimessages.go` (subtask 2): the `PLI$_` values and govax's
+  texts; `PLI$_` symbols for LINK.
+
+## A.15 Questions for the review
+
+1. **The probe links against PLIRTL.EXE** (stage 2's second link) only
+   so that LINK reads `PLI$_` values from its symbol table, if the
+   default libraries lack them; nothing of PLIRTL is run or looked at.
+   Phase 119's answer 3 put PLIRTL off the table. Acceptable, or should
+   stage 2 use the default libraries only (severities then from UG
+   Appendix B, partly lost, and govax's choices)?
+2. **SYSTEM and SNAP** stay LEFTOUT; the goal's "or SYSTEM" goes?
+3. **Conditions inside an on-unit** searched in the earlier condition's
+   frames (`PLIG$NESTED_HANDLER`), so Figure 17-7 works, and the loops
+   the UG describes (the same on-unit again; STOP in a FINISH on-unit)
+   happen as on VMS?
+4. **The ON-unit table**: a cell per ON statement in the frame, its
+   address at `-4(FP)`; handlers only in blocks with ON statements and in
+   the main procedure?
+5. **Non-local GOTO by PLIG$GOTO** signaling a private condition its own
+   handler turns into `$UNWIND` to the label, for every non-local GOTO?
+6. **Faults**: an OVERFLOW or ZERODIVIDE on-unit's normal end after a
+   floating fault continues once, and the same fault at the same PC next
+   is ERROR; UNDERFLOW's default clears FU in the saved PSL so the
+   instruction gives 0, later underflows in that activation 0 silently?
+7. **The unhandled condition's message**: `%PLI-F-ERROR` and the PL/I
+   condition's line by `$PUTMSG`, then VMS's own message and traceback?
+8. **ONCODE and its siblings lexical**: an on-unit's AP through the
+   static links, constants elsewhere?
+9. **FINISH**: STOP, the main RETURN (PLIG$MAIN_RETURN), and an exit
+   handler for any other exit, once; after a fatal ERROR the FINISH
+   on-unit runs (the 1983 manual and 17.4.1, not Table 4-1's footnote)?
+10. **SIGNAL** of a PL/I condition signals its `PLI$_` value (Table 17-1's
+    footnote 1), of a file condition with the file?
+11. **MTHRTL's conditions**: FLOOVEMAT to OVERFLOW, FLOUNDMAT to
+    UNDERFLOW, the rest ERROR by default?
+12. **The interim ERRORs** become PLI$_ERROR with a cause (A.12), LIB$STOP
+    becoming LIB$SIGNAL so on-units can handle them?
+13. **The subtasks** as revised (the list above)?
+
+## The review (2026-12-01)
+
+The author's standing instruction, given 2026-11-30, is to accept the
+survey's recommendations for each next phase: questions 2 to 13 are
+accepted as proposed. Question 1 touches the author's own answer to
+PHASE-119's question 3 (PLIRTL), so it waits for the author before the
+probe is run (subtask 2).

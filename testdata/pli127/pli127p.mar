@@ -1,0 +1,56 @@
+	.TITLE	PLI127P - the facility's symbols, as LINK defined them
+	.IDENT	/V1.0/
+;
+; Phase 127's PLIMSG probe, stage 2 (testdata/pli127/README.md). PLI127.COM
+; writes PLI127N.MAR from stage 1's lines: for each message, a longword
+; holding the symbol PLI$_ident (in psect P_CODES) and the symbol's name
+; as a counted string (in P_NAMES), and the count of them, COUNT. LINK
+; fills each longword in from whatever library defines the symbol, with
+; the message's own severity, or leaves it 0 (and warns) where none does.
+; This module, linked first, starts both psects, and writes a line for
+; each symbol:
+;
+;	S PLI$_ident xxxxxxxx
+;
+	.PSECT	P_CODES,NOEXE,WRT,LONG
+CODES:					; PLI127N's longwords follow
+	.PSECT	P_NAMES,NOEXE,WRT,BYTE
+NAMES:					; and its names
+
+	.PSECT	PLI127P_D,NOEXE,WRT,LONG
+LD:	.WORD	0			; a line's descriptor, as $FAOL made it
+	.BYTE	14,1
+	.ADDRESS BF
+BD:	.WORD	400			; the line buffer's descriptor
+	.BYTE	14,1
+	.ADDRESS BF
+BF:	.BLKB	400
+CTL_S:	.ASCID	~S !AC !XL~
+
+	.PSECT	PLI127P_C,EXE,NOWRT,LONG
+	.ENTRY	PLI127P,^M<R2,R3,R4,R5,R6,R7,R8>
+	MOVAL	CODES,R6
+	MOVAB	NAMES,R7
+	MOVL	COUNT,R8		; PLI127N's count
+	BEQL	20$
+10$:	PUSHL	(R6)+			; the value
+	PUSHL	R7			; the name
+	PUSHAB	CTL_S
+	CALLS	#3,OUT
+	MOVZBL	(R7),R0			; past the name
+	ADDL2	R0,R7
+	INCL	R7
+	SOBGTR	R8,10$
+20$:	MOVL	#1,R0
+	RET
+
+;
+; OUT(control, arguments...): one line, as PLI127.MAR's.
+;
+	.ENTRY	OUT,^M<R2,R3,R4,R5>
+	MOVW	#400,BD
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LD,OUTBUF=BD,PRMLST=8(AP)
+	PUSHAB	LD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+	.END	PLI127P

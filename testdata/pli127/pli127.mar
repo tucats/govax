@@ -1,0 +1,185 @@
+	.TITLE	PLI127 - a facility's message numbers and identifications
+	.IDENT	/V1.0/
+;
+; Phase 127's PLIMSG probe, stage 1 (testdata/pli127/README.md). It finds
+; the number of the facility named on its command line (PLI when none is
+; given) and asks $GETMSG for each of that facility's 8,192 message
+; numbers, writing a line for every message found: its number, its value
+; (with severity 0: $GETMSG shows the severity it is asked about, not the
+; message's own, so stage 2 finds that), the number of $FAO arguments its
+; text takes, its user value, and its identification. No message's text
+; is asked for: every $GETMSG here selects only the facility's name or
+; only the identification.
+;
+; The facility's number comes from PLI$_ERROR when LINK found a
+; definition of it (only for PLI, with no command line); otherwise from
+; a scan of the facility numbers 1 to 4095, asking for the facility name
+; ($GETMSG's flags 8) of message numbers 0 to 63 of each, with and
+; without the facility-specific bit (bit 15 of the value). A facility
+; whose message is found but is named otherwise is passed over at once.
+;
+; Its lines:
+;
+;	K PLI$_ERROR xxxxxxxx		LINK's value of PLI$_ERROR (0: none)
+;	F name number ^Xnnnn how	the facility, found by "link" or "scan"
+;	N name				no facility of that name was found
+;	M nnnn xxxxxxxx f u %IDENT	a message: number, value, $FAO
+;					arguments, user value, identification
+;	E count				the number of messages found
+;
+	$SSDEF				; SS$_NORMAL
+
+	.PSECT	PLI127_D,NOEXE,WRT,LONG
+KNOWN:	.LONG	PLI$_ERROR		; LINK's value, 0 if it found none
+ARG:	.BLKB	32			; the command line: a facility's name
+ARGD:	.WORD	32			; its descriptor, class S, type T
+	.BYTE	14,1
+	.ADDRESS ARG
+ARGLEN:	.WORD	0			; its length
+WANT:	.ASCII	/%PLI/			; what $GETMSG's flags 8 returns
+	.BLKB	32			; for the facility: "%" and its name
+WANTLEN: .LONG	4
+FAC:	.LONG	0			; the facility's number
+FOUND:	.LONG	0			; the messages found
+OUTA:	.LONG	0			; $GETMSG's four bytes: 0, the $FAO
+					; argument count, the user value, 0
+ML:	.WORD	0			; $GETMSG's length
+MB:	.BLKB	256			; and its buffer
+MBD:	.WORD	256
+	.BYTE	14,1
+	.ADDRESS MB
+LD:	.WORD	0			; a line's descriptor, as $FAOL made it
+	.BYTE	14,1
+	.ADDRESS BF
+BD:	.WORD	400			; the line buffer's descriptor
+	.BYTE	14,1
+	.ADDRESS BF
+BF:	.BLKB	400
+;
+; The message numbers the scan tries in each facility: 0 to 63, then the
+; same with the facility-specific bit (message number + 4096).
+;
+SCANM:
+N	= 0
+	.REPT	64
+	.LONG	N
+N	= N+1
+	.ENDR
+N	= 4096
+	.REPT	64
+	.LONG	N
+N	= N+1
+	.ENDR
+SCANN	= 128
+
+CTL_K:	.ASCID	~K PLI$_ERROR !XL~
+CTL_FL:	.ASCID	~F !AD !UL ^X!XW link~
+CTL_FS:	.ASCID	~F !AD !UL ^X!XW scan~
+CTL_N:	.ASCID	~N !AD~
+CTL_M:	.ASCID	~M !XW !XL !UL !UL !AD~
+CTL_E:	.ASCID	~E !UL~
+
+	.PSECT	PLI127_C,EXE,NOWRT,LONG
+	.ENTRY	PLI127,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10>
+	;
+	; The command line, if any, names the facility.
+	;
+	PUSHAW	ARGLEN			; its length
+	CLRL	-(SP)			; no prompt
+	PUSHAB	ARGD			; the line
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVZWL	ARGLEN,R0
+	BEQL	10$			; none: PLI
+	MOVC3	R0,ARG,WANT+1		; "%" and the name (MOVC3 changes R0-R5)
+	MOVZWL	ARGLEN,R0
+	ADDL3	#1,R0,WANTLEN
+	BRB	20$			; and scan for it
+	;
+	; PLI: did LINK find PLI$_ERROR?
+	;
+10$:	PUSHL	KNOWN
+	PUSHAB	CTL_K
+	CALLS	#2,OUT
+	MOVL	KNOWN,R0
+	BEQL	20$			; no: scan
+	EXTZV	#16,#12,R0,FAC		; bits 16-27 are the facility
+	PUSHL	FAC
+	PUSHL	FAC
+	PUSHAB	WANT+1
+	SUBL3	#1,WANTLEN,-(SP)
+	PUSHAB	CTL_FL
+	CALLS	#5,OUT
+	BRW	40$
+	;
+	; The scan: R6 the facility number, R7 the next message number's
+	; place in SCANM, R8 how many are left, R9 the value asked about,
+	; R10 $GETMSG's status.
+	;
+20$:	MOVL	#1,R6
+21$:	MOVAL	SCANM,R7
+	MOVL	#SCANN,R8
+22$:	ASHL	#16,R6,R9		; the facility
+	ASHL	#3,(R7)+,R0		; the message number, bits 3-15
+	BISL2	R0,R9
+	$GETMSG_S MSGID=R9,MSGLEN=ML,BUFADR=MBD,FLAGS=#8
+	MOVL	R0,R10
+	MOVZWL	ML,R0
+	CMPL	R0,WANTLEN
+	BNEQ	23$
+	CMPC3	R0,MB,WANT		; the name wanted? (changes R0-R3)
+	BEQL	30$			; yes
+23$:	CMPL	R10,#SS$_NORMAL		; a message of another facility?
+	BEQL	24$			; yes: on to the next facility
+	SOBGTR	R8,22$
+24$:	ACBL	#4095,#1,R6,21$
+	PUSHAB	WANT+1			; none has the name
+	SUBL3	#1,WANTLEN,-(SP)
+	PUSHAB	CTL_N
+	CALLS	#3,OUT
+	MOVL	#1,R0
+	RET
+30$:	MOVL	R6,FAC
+	PUSHL	FAC
+	PUSHL	FAC
+	PUSHAB	WANT+1
+	SUBL3	#1,WANTLEN,-(SP)
+	PUSHAB	CTL_FS
+	CALLS	#5,OUT
+	;
+	; Every message number of the facility: R6 the number, R9 the value.
+	;
+40$:	CLRL	R6
+41$:	ASHL	#16,FAC,R9
+	ASHL	#3,R6,R0
+	BISL2	R0,R9
+	CLRL	OUTA
+	$GETMSG_S MSGID=R9,MSGLEN=ML,BUFADR=MBD,FLAGS=#2,OUTADR=OUTA
+	CMPL	R0,#SS$_NORMAL		; found? (SS$_MSGNOTFND if not)
+	BNEQ	42$
+	INCL	FOUND
+	PUSHAB	MB			; the identification
+	MOVZWL	ML,-(SP)
+	MOVZBL	OUTA+2,-(SP)		; the user value
+	MOVZBL	OUTA+1,-(SP)		; the $FAO argument count
+	PUSHL	R9
+	PUSHL	R6
+	PUSHAB	CTL_M
+	CALLS	#7,OUT
+42$:	ACBL	#8191,#1,R6,41$
+	PUSHL	FOUND
+	PUSHAB	CTL_E
+	CALLS	#2,OUT
+	MOVL	#1,R0
+	RET
+
+;
+; OUT(control, arguments...): one line, $FAOL of the control string with
+; the arguments after it, written by LIB$PUT_OUTPUT.
+;
+	.ENTRY	OUT,^M<R2,R3,R4,R5>
+	MOVW	#400,BD
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LD,OUTBUF=BD,PRMLST=8(AP)
+	PUSHAB	LD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+	.END	PLI127
