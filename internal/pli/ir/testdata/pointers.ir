@@ -1,0 +1,36 @@
+routine PTRS main frame 20
+  slot  P      -4    4   POINTER
+  slot  Q      -8    4   POINTER
+  slot  I      -12   4   FIXED BINARY(31)
+  slot  $T1    -16   4   a based variable's address
+  slot  $T2    -20   4   a based variable's address
+  datum $K1    text "world"
+  datum $K2    text "abcd"
+B1:
+  ; line 2
+  ; line 6
+  assign P = addr(I)
+  ; line 7
+  assign $T1 = P.L
+  assign $T2 = P.L
+  assign @$T1 = add(@$T2.L, 1.L)
+  ; line 8
+  assign $T1 = Q.L
+  move @$T1(5) = $K1(5)
+  ; line 9
+  assign $T1 = P.L
+  assign $T2 = @$T1.L
+  assign I = @$T2.L
+  ; line 10
+  assign $T2 = Q.L
+  move @$T2+4(4) = $K2(4)
+  ; line 11
+  branch ne(P.L, 0.L) B2 B3
+B2:  ; IF's THEN
+  ; line 11
+  assign $T1 = Q.L
+  assign @$T1 = 0.L
+  jump B3
+B3:  ; after the IF
+  ; line 12
+  return 1.L

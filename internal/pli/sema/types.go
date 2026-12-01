@@ -61,6 +61,10 @@ const (
 	// external procedure's).
 	EntryValue
 
+	// PointerValue is a POINTER (9.5.1.1): a longword, an address; NULL()
+	// is 0 (Phase 126's A.2).
+	PointerValue
+
 	// Picture is PICTURE 'p' (8.2.4): Length characters, holding a FIXED
 	// DECIMAL(Precision, Scale) value edited by the picture, whose text,
 	// iteration factors expanded, is Picture (internal/pli/picture). In
@@ -194,6 +198,15 @@ func (t Type) IsString() bool { return t.Kind == Character || t.Kind == Bit }
 // which only a variable of the same kind may be given.
 func (t Type) IsPair() bool { return t.Kind == LabelValue || t.Kind == EntryValue }
 
+// IsLocator reports whether the type is a POINTER (or, with areas, an
+// OFFSET): a longword address.
+func (t Type) IsLocator() bool { return t.Kind == PointerValue }
+
+// Noncomputational reports whether the type is a LABEL, ENTRY, or
+// locator value: compared only by = and ^=, given only a value of its own
+// kind.
+func (t Type) Noncomputational() bool { return t.IsPair() || t.IsLocator() }
+
 // FloatFormat is Table 8-3, the VAX format of FLOAT BINARY(p) (binary) or
 // FLOAT DECIMAL(p):
 //
@@ -279,6 +292,8 @@ func (t Type) Size() int {
 		return t.Length
 	case LabelValue, EntryValue:
 		return 8
+	case PointerValue:
+		return 4
 	}
 
 	return 0
@@ -292,7 +307,7 @@ func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
-	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue:
+	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue, PointerValue:
 		return 4
 	case Character:
 		if t.Star {
@@ -338,6 +353,8 @@ func (t Type) String() string {
 		return "LABEL"
 	case EntryValue:
 		return "ENTRY"
+	case PointerValue:
+		return "POINTER"
 	}
 
 	return "invalid"
@@ -389,6 +406,8 @@ func (t Type) Short() string {
 		return "LABEL"
 	case EntryValue:
 		return "ENTRY"
+	case PointerValue:
+		return "PTR"
 	}
 
 	return "?"

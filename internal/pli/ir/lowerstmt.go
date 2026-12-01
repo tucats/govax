@@ -87,7 +87,7 @@ func (l *lowerer) assign(s *sema.Assign) {
 
 		switch {
 		case plainArray(t):
-			l.fillArray(r.Sym, h)
+			l.fillArray(r, h)
 		case isAggregate(t):
 			l.eachScalar(t, func(at Mem, typ sema.Type) {
 				l.storeHeld(at, typ, h)
@@ -516,8 +516,9 @@ func (l *lowerer) put(s *sema.Put) {
 		switch r, _ := item.(*sema.Ref); {
 		case plainArray(item):
 			// A whole array, an element at a time (10.1.5).
+			base := l.placeOf(r)
 			l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.QualifiedName(), func(index Value) {
-				at := l.itemAt(r.Sym.Type, l.nthElement(r.Sym, index))
+				at := l.itemAt(r.Sym.Type, l.nthElement(r.Sym, base, index))
 				l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: at}}})
 			})
 		case isAggregate(item):

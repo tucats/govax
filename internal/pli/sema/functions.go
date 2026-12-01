@@ -60,7 +60,7 @@ const (
 // bit string is ALIGNED.
 func mechanismOf(t Type, aligned bool) ResultMechanism {
 	switch {
-	case t.Kind == FixedBinary, t.IsPair():
+	case t.Kind == FixedBinary, t.IsPair(), t.IsLocator():
 		return ResultInRegisters
 	case t.IsFloat() && t.Format != vaxfloat.H:
 		return ResultInRegisters
@@ -211,7 +211,7 @@ func (a *analyzer) returnStmt(base StmtBase, s *ast.Return) Stmt {
 	switch {
 	case from.Kind == Invalid:
 		return nil
-	case from.IsPair() != to.IsPair(), from.IsPair() && from.Kind != to.Kind, isAggregate(value), from.Kind == Structure:
+	case from.Noncomputational() != to.Noncomputational(), from.Noncomputational() && from.Kind != to.Kind, isAggregate(value), from.Kind == Structure:
 		a.report("BADRETVAL", value.Position(), from.String(), to.String())
 
 		return nil

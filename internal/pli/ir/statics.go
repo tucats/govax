@@ -221,7 +221,7 @@ func (s *statics) block(b *sema.Block, prefix string) {
 		}
 
 		switch home := sym.Home(); home {
-		case sema.FrameHome:
+		case sema.FrameHome, sema.BasedHome:
 		case sema.ValueHome:
 			s.value(sym)
 		default:

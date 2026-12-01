@@ -15,7 +15,7 @@ import (
 func (a *analyzer) expr(e ast.Expr) Expr {
 	switch e := e.(type) {
 	case *ast.Name:
-		return a.scalar(a.name(e))
+		return a.scalar(a.ref(e))
 	case *ast.Number:
 		return a.number(e.Token)
 	case *ast.String:
@@ -29,9 +29,9 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 	case *ast.Apply:
 		return a.scalar(a.ref(e))
 	case *ast.Qualified:
-		return a.scalar(a.qualified(e))
+		return a.scalar(a.ref(e))
 	case *ast.Locate:
-		a.notImpl(e.Position(), "a pointer-qualified reference (->)")
+		return a.scalar(a.locateRef(e, nil))
 	case *ast.DataDo:
 		a.notImpl(e.Position(), "a repetitive item, (... DO ...)")
 	case *ast.Star:
@@ -303,7 +303,7 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	// Two LABEL values are equal if they are the same statement in the same
 	// activation (14.6), two ENTRY values if the same entry point with the
 	// same link (13.2.1.2); = and ^= are their only comparisons.
-	if lt.IsPair() || rt.IsPair() {
+	if lt.Noncomputational() || rt.Noncomputational() {
 		if lt.Kind != rt.Kind || op != Eq && op != Ne {
 			a.report(pairUse(lt, rt), opPos)
 

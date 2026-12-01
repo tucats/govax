@@ -554,13 +554,13 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
-		ref := &Ref{Sym: sym, Pos: e.Pos}
-		if !a.writable(sym, ref) {
+		ref, ok := a.locate(&Ref{Sym: sym, Pos: e.Pos}, nil).(*Ref)
+		if !ok || !a.writable(sym, ref) {
 			return nil
 		}
 
 		return ref
-	case *ast.Apply, *ast.Qualified:
+	case *ast.Apply, *ast.Qualified, *ast.Locate:
 		switch r := a.ref(e).(type) {
 		case *Elem:
 			if a.writable(r.Sym, r) {
@@ -615,9 +615,9 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 	}
 
 	switch {
-	case from.IsPair() && from.Kind == to.Kind:
+	case from.Noncomputational() && from.Kind == to.Kind:
 		return value, true
-	case from.IsPair() || to.IsPair():
+	case from.Noncomputational() || to.Noncomputational():
 		a.report(pairUse(from, to), value.Position())
 
 		return value, false

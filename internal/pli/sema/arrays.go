@@ -472,7 +472,7 @@ func (a *analyzer) aggregate(e ast.Expr) Expr {
 	}
 
 	switch e.(type) {
-	case *ast.Name, *ast.Apply, *ast.Qualified:
+	case *ast.Name, *ast.Apply, *ast.Qualified, *ast.Locate:
 		return a.ref(e)
 	}
 

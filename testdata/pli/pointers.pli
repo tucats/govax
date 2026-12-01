@@ -1,0 +1,65 @@
+/* Pointers and based variables (9.5): ADDR of a scalar, a string, a
+   structure, and an array element; a based variable with its own pointer
+   (BASED(P)) and one with none, reached with ->; a based structure's
+   members by its declared pointer and by ->; a based pointer and P->Q->X;
+   NULL and the comparisons = and ^=; a pointer as a parameter and a
+   function's value; the manual's FLOAT laid bare by a based structure of
+   bit fields (9.5.7.3). */
+POINTERS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (P, Q, H) POINTER, I FIXED BINARY(31), J FIXED BINARY(31) BASED(P),
+            S CHARACTER(5) BASED, T CHARACTER(5), A(3) FIXED BINARY(31),
+            1 R BASED(Q), 2 X FIXED BINARY(31), 2 Y CHARACTER(4),
+            1 RR, 2 XX FIXED BINARY(31), 2 YY CHARACTER(4),
+            NEXT POINTER BASED, V FIXED BINARY(31) BASED,
+            F FLOAT BINARY(24),
+            1 BITS BASED(H), 2 FRAC1 BIT(7), 2 EXP BIT(8), 2 SIGN BIT(1), 2 FRAC2 BIT(16);
+
+    I = 5;
+    P = ADDR(I);
+    J = J + 1;
+    PUT SKIP LIST(I, J);
+
+    T = 'hello';
+    Q = ADDR(T);
+    PUT SKIP LIST(Q->S);
+    Q->S = 'world';
+    PUT SKIP LIST(T);
+
+    Q = ADDR(RR);
+    X = 7;
+    Y = 'abcd';
+    PUT SKIP LIST(XX, YY, R.X, Q->R.Y);
+
+    P = NULL();
+    IF P = NULL() THEN PUT SKIP LIST('null');
+    P = ADDR(A(2));
+    J = 42;
+    PUT SKIP LIST(A(2), ADDR(A(3)) ^= ADDR(A(2)), P = ADDR(A(2)));
+
+    /* H points at a pointer to A(3): H->NEXT->V is A(3). */
+    A(3) = 99;
+    Q = ADDR(A(3));
+    H = ADDR(Q);
+    PUT SKIP LIST(H->NEXT->V);
+    H->NEXT->V = 100;
+    PUT SKIP LIST(A(3));
+
+    CALL BUMP(ADDR(I));
+    PUT SKIP LIST(I, WHERE(A, 1) = ADDR(A(1)));
+
+    F = 1.5E0;
+    H = ADDR(F);
+    PUT SKIP LIST(EXP, SIGN);
+    SIGN = '1'B;
+    PUT SKIP LIST(F);
+
+BUMP: PROCEDURE(PTR);
+    DECLARE PTR POINTER, K FIXED BINARY(31) BASED(PTR);
+    K = K * 10;
+END BUMP;
+
+WHERE: PROCEDURE(B, N) RETURNS(POINTER);
+    DECLARE B(3) FIXED BINARY(31), N FIXED BINARY(31);
+    RETURN(ADDR(B(N)));
+END WHERE;
+END POINTERS;

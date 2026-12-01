@@ -95,7 +95,7 @@ type dim struct {
 func (l *lowerer) eachScalar(e sema.Expr, visit func(at Mem, t sema.Type)) {
 	switch e := e.(type) {
 	case *sema.Ref:
-		l.walk(e.Sym, l.varMem(e.Sym), allDims(e.Sym), visit)
+		l.walk(e.Sym, l.symMem(e.Sym, e.Locator), allDims(e.Sym), visit)
 	case *sema.Elem:
 		l.walk(e.Sym, l.elemMem(e), nil, visit)
 	}

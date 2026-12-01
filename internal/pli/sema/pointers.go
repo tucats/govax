@@ -1,0 +1,213 @@
+package sema
+
+import (
+	"math/big"
+
+	"github.com/tucats/govax/internal/pli/ast"
+)
+
+// Pointers and based variables (9.5; Phase 126's A.2 and A.3).
+//
+// A POINTER is a longword, an address, NULL() 0. A BASED variable has no
+// storage of its own: each reference to it (or to a member or element of
+// it) carries a Locator, the pointer its storage is at, either written
+// before it, P->X, or the one its declaration names, BASED(P), evaluated
+// at each reference. P->Q->X is X at the pointer Q found at P.
+//
+//	LOCNEED     a based variable with no locator, declared or written
+//	NOLOCNEED   a locator written before a variable that isn't based
+//	NOTLOCATOR  a locator that isn't a pointer
+//
+// ADDR(x) is x's address: x a variable that starts on a byte (not a VALUE
+// one, nor a bit string inside a byte), any element or member of one, or a
+// whole array or structure.
+
+// pointerType is a POINTER's type.
+var pointerType = Type{Kind: PointerValue}
+
+// locate gives a reference to a based variable its locator: q, written
+// with ->, or else the declaration's; LOCNEED without either, NOLOCNEED
+// for q before a variable that isn't based. Any other expression is
+// returned as it is.
+func (a *analyzer) locate(e Expr, q Expr) Expr {
+	var sym *Symbol
+
+	switch r := e.(type) {
+	case *Ref:
+		sym = r.Sym
+	case *Elem:
+		sym = r.Sym
+	default:
+		if q != nil && e.Type().Kind != Invalid {
+			a.report("NOLOCNEED", e.Position(), Expression(e))
+
+			return &broken{pos: e.Position()}
+		}
+
+		return e
+	}
+
+	if sym.Home() != BasedHome {
+		if q != nil {
+			a.report("NOLOCNEED", e.Position(), sym.Name)
+
+			return &broken{pos: e.Position()}
+		}
+
+		return e
+	}
+
+	if q == nil {
+		q = a.declaredLocator(sym)
+		if q == nil {
+			return &broken{pos: e.Position()}
+		}
+
+		a.usesLocator(q)
+	}
+
+	switch r := e.(type) {
+	case *Ref:
+		r.Locator = q
+	case *Elem:
+		r.Locator = q
+	}
+
+	return e
+}
+
+// declaredLocator is the locator a based variable's declaration names
+// (its major structure's, for a member), analyzed once in the declaring
+// block; nil, reported, if it has none (LOCNEED) or it isn't a pointer.
+func (a *analyzer) declaredLocator(sym *Symbol) Expr {
+	major := sym
+	if sym.Member != nil {
+		major = sym.Member.Major
+	}
+
+	if major.locator != nil {
+		if major.locator.Type().Kind == Invalid {
+			return nil
+		}
+
+		return major.locator
+	}
+
+	loc := major.Attributes.Locator
+	if loc == nil {
+		a.report("LOCNEED", sym.Pos, sym.Name)
+		major.locator = &broken{pos: sym.Pos}
+
+		return nil
+	}
+
+	outer := a.block
+	a.block = major.Block
+	q := a.expr(loc)
+	a.block = outer
+
+	if t := q.Type(); t.Kind != Invalid && !t.IsLocator() {
+		a.report("NOTLOCATOR", q.Position(), Expression(q))
+
+		q = &broken{pos: q.Position()}
+	}
+
+	major.locator = q
+
+	if q.Type().Kind == Invalid {
+		return nil
+	}
+
+	return q
+}
+
+// usesLocator notes, for each variable a declared locator reads, that the
+// block using it reaches that variable's block (upLevel): the locator was
+// analyzed in the declaring block, the use may be deeper.
+func (a *analyzer) usesLocator(q Expr) {
+	switch e := q.(type) {
+	case *Ref:
+		a.upLevel(e.Sym)
+
+		if e.Locator != nil {
+			a.usesLocator(e.Locator)
+		}
+	case *Elem:
+		a.upLevel(e.Sym)
+
+		for _, s := range e.Subscripts {
+			a.usesLocator(s)
+		}
+
+		if e.Locator != nil {
+			a.usesLocator(e.Locator)
+		}
+	}
+}
+
+// locateRef analyzes P->X (9.5.5): P a locator, X then found there.
+// P->Q->X is X at the pointer Q found at P: qualifier is the pointer that
+// locates e's own pointer reference (nil at the outermost).
+func (a *analyzer) locateRef(e *ast.Locate, qualifier Expr) Expr {
+	p := a.locate(a.refRaw(e.Pointer), qualifier)
+
+	if t := p.Type(); t.Kind == Invalid {
+		return p
+	} else if !t.IsLocator() {
+		a.report("NOTLOCATOR", p.Position(), Expression(p))
+
+		return &broken{pos: p.Position()}
+	}
+
+	if inner, ok := e.Target.(*ast.Locate); ok {
+		return a.locateRef(inner, p)
+	}
+
+	return a.locate(a.refRaw(e.Target), p)
+}
+
+// addrBuiltin types ADDR(x) (19.2): x's address, a POINTER; x a variable,
+// element, member, or whole aggregate that starts on a byte.
+func (a *analyzer) addrBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 1, 1) {
+		return &broken{pos: c.pos}
+	}
+
+	r := a.storageRef(c, "ADDRARG")
+	if r.Type().Kind == Invalid {
+		return &broken{pos: c.pos}
+	}
+
+	if !addressable(r) {
+		a.report("ADDRARG", r.Position(), c.name)
+
+		return &broken{pos: c.pos}
+	}
+
+	return &BuiltinCall{Fn: FnAddr, Args: []Expr{r}, T: pointerType, Pos: c.pos}
+}
+
+// addressable reports whether a reference's storage starts on a byte
+// (9.5): not a bit string that is a member of a structure or an element of
+// a packed array of them, nor an unconnected array.
+func addressable(r Expr) bool {
+	sym := nodeOf(r)
+
+	switch {
+	case unconnected(r):
+		return false
+	case sym.Type.Kind == Bit && (sym.Member != nil && sym.Member.Offset%8 != 0 || sym.Array != nil && sym.Array.Bits):
+		return false
+	}
+
+	return true
+}
+
+// nullBuiltin types NULL() (19.2): the null pointer, 0.
+func (a *analyzer) nullBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 0, 0) {
+		return &broken{pos: c.pos}
+	}
+
+	return &Const{T: pointerType, Value: big.NewInt(0), Text: "NULL()", Pos: c.pos, Converted: true}
+}

@@ -170,6 +170,16 @@ func (a *analyzer) resolve(path []string, pos source.Pos) *Symbol {
 // with arguments that isn't a variable, a function or built-in's reference
 // (apply). expr then insists on a scalar.
 func (a *analyzer) ref(e ast.Expr) Expr {
+	if l, ok := e.(*ast.Locate); ok {
+		return a.locateRef(l, nil)
+	}
+
+	return a.locate(a.refRaw(e), nil)
+}
+
+// refRaw is ref's work, a based variable's reference not yet given its
+// locator.
+func (a *analyzer) refRaw(e ast.Expr) Expr {
 	switch e := e.(type) {
 	case *ast.Name:
 		return a.name(e)

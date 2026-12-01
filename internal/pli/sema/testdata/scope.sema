@@ -15,8 +15,8 @@
 9:24     SQRT  built-in  [BUILTIN]
 9:38     NOSUCH  built-in  [BUILTIN]
 9:54     SUBSTR  built-in  [FIXED BUILTIN]
-10:13    B  (broken)  defaulted  [FIXED BINARY(31,0) BASED(P) INTERNAL]
-10:25    B2  (broken)  defaulted  [FIXED BINARY(31,0) BASED(Q) INTERNAL]
+10:13    B  FIXED BINARY(31)  based  defaulted
+10:25    B2  FIXED BINARY(31)  based  defaulted
 11:13    Q  FIXED BINARY(31)  at -4
 30:1     STEP  label array (1)
 47:1     ALT  entry
@@ -71,9 +71,7 @@
 3:21 OUTSIDEAUTO LOCAL is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)
 7:56 NOTIMPL the FILE attribute is not implemented yet
 10:13 DEFAULTED B is declared with no data type, and is FIXED BINARY(31)
-10:15 NOTIMPL the BASED attribute is not implemented yet
 10:25 DEFAULTED B2 is declared with no data type, and is FIXED BINARY(31)
-10:28 NOTIMPL the BASED attribute is not implemented yet
 43:18 EXTDIFFER the EXTERNAL name SHARED is a variable at line 7, and can't be an entry here (9.4)
 43:26 EXTDIFFER the EXTERNAL name TWICE2 is a file at line 7, and can't be an entry here (9.4)
 10:21 NOPOINTER P, the pointer a BASED variable is located by, is never declared: declare it POINTER

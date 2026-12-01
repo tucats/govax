@@ -1,20 +1,20 @@
 -      FILE BLOCK
 2:1      COMPLETE  entry  external
-2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 80
+2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 84
 4:13     A  FIXED BINARY(31)  at -4
 4:22     B  FIXED BINARY(31)  at -8
 4:32     C  FLOAT BINARY(24)  at -12
-4:41     D  FIXED DECIMAL(10)  at -58
+4:41     D  FIXED DECIMAL(10)  at -62
 4:52     E  FLOAT DECIMAL(7)  at -16
-5:13     F  FIXED BINARY(15)  at -50
-5:27     G  FIXED DECIMAL(5,2)  at -61
-5:43     H  FIXED BINARY(15,-3)  at -52
+5:13     F  FIXED BINARY(15)  at -54
+5:27     G  FIXED DECIMAL(5,2)  at -65
+5:43     H  FIXED BINARY(15,-3)  at -56
 5:63     I  FLOAT BINARY(53)  at -24
-6:13     S  CHARACTER(1)  at -62
-6:21     T  BIT(1)  at -63
-6:28     U  CHARACTER(10)  at -73
-6:41     V  BIT(3)  at -74
-6:59     W  CHARACTER(3)  at -77
+6:13     S  CHARACTER(1)  at -66
+6:21     T  BIT(1)  at -67
+6:28     U  CHARACTER(10)  at -77
+6:41     V  BIT(3)  at -78
+6:59     W  CHARACTER(3)  at -81
 7:13     NOTYPE  FIXED BINARY(31)  static $DATA  defaulted
 7:28     ALSO  FIXED BINARY(31)  at -28  defaulted
 8:13     L  LABEL  at -36
@@ -43,7 +43,7 @@
 17:62    C7  (broken)  [POSITION(2) (broken)]
 18:13    C8  (broken)  external  [AUTOMATIC EXTERNAL (broken)]
 18:36    C9  (broken)  [BASED(PP) INITIAL(1) (broken)]
-18:61    PP  (broken)  [POINTER AUTOMATIC INTERNAL]
+18:61    PP  POINTER  at -52
 19:13    C10  (broken)  external  [DEFINED(A) EXTERNAL (broken)]
 19:38    C11  (broken)  [LABEL INITIAL(0) (broken)]
 19:57    C12  (broken)  [INTERNAL GLOBALDEF (broken)]
@@ -94,7 +94,6 @@
 17:65 ATTRNEEDS C7 is given POSITION, which needs DEFINED
 18:25 ATTRCONFLICT C8 can't be both EXTERNAL and AUTOMATIC
 18:49 ATTRCONFLICT C9 can't be both BASED and INITIAL
-18:64 NOTIMPL the POINTER attribute is not implemented yet
 19:28 ATTRCONFLICT C10 can't be both DEFINED and EXTERNAL
 19:48 ATTRCONFLICT C11 can't be both LABEL and INITIAL
 19:70 ATTRCONFLICT C12 can't be both INTERNAL and GLOBALDEF

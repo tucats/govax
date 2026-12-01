@@ -115,6 +115,9 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	switch e.Fn {
 	case sema.FnIndex, sema.FnSearch, sema.FnVerify:
 		return l.stringPosition(e)
+	case sema.FnAddr:
+		// ADDR(x): x's address, a POINTER (9.5).
+		return &Addr{Of: l.placeOf(e.Args[0])}
 	case sema.FnRank:
 		// RANK(c): the character's code, 0 to 255, by EXTZV of its byte.
 		return &Field{At: l.textOf(e.Args[0]).At, Size: &Const{Value: 8, W: Long}}

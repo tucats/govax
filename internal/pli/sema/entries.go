@@ -270,10 +270,14 @@ func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 	return sig
 }
 
-// pairUse is the message for a LABEL or ENTRY value used with something
-// else: ENTRYUSE when either is an ENTRY value, else LABELUSE.
+// pairUse is the message for a LABEL, ENTRY, or POINTER value used with
+// something else: POINTERUSE when either is a pointer, ENTRYUSE an ENTRY
+// value, else LABELUSE.
 func pairUse(x, y Type) string {
-	if x.Kind == EntryValue || y.Kind == EntryValue {
+	switch {
+	case x.IsLocator() || y.IsLocator():
+		return "POINTERUSE"
+	case x.Kind == EntryValue || y.Kind == EntryValue:
 		return "ENTRYUSE"
 	}
 

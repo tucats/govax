@@ -1,0 +1,62 @@
+	.TITLE	T
+
+; Storage map for PTRS, the main procedure: a frame of 20 bytes below FP
+;   P    POINTER                     -4(FP)   PTRS.P
+;   Q    POINTER                     -8(FP)   PTRS.Q
+;   I    FIXED BINARY(31)            -12(FP)  PTRS.I
+;   $T1  a based variable's address  -16(FP)  PTRS.$T1
+;   $T2  a based variable's address  -20(FP)  PTRS.$T2
+;
+PTRS.P = -4				; P, POINTER
+PTRS.Q = -8				; Q, POINTER
+PTRS.I = -12				; I, FIXED BINARY(31)
+PTRS.$T1 = -16				; $T1, a based variable's address
+PTRS.$T2 = -20				; $T2, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+PTRS.$K1:				; 'world'
+	.ASCII	/world/
+PTRS.$K2:				; 'abcd'
+	.ASCII	/abcd/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Pointers and based variables (Phase 126's A.2, A.3). */
+;    2  PTRS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	PTRS,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+;    3      DECLARE (P, Q) POINTER, I FIXED BINARY(31), J FIXED BINARY(31) BASED(P),
+;    4              S CHARACTER(5) BASED, NEXT POINTER BASED, V FIXED BINARY(31) BASED,
+;    5              1 R BASED(Q), 2 X FIXED BINARY(31), 2 Y CHARACTER(4);
+;    6      P = ADDR(I);
+	MOVAB	PTRS.I(FP),PTRS.P(FP)
+;    7      J = J + 1;
+	MOVL	PTRS.P(FP),PTRS.$T1(FP)
+	MOVL	PTRS.P(FP),PTRS.$T2(FP)
+	ADDL3	@PTRS.$T2(FP),#1,@PTRS.$T1(FP)
+;    8      Q->S = 'world';
+	MOVL	PTRS.Q(FP),PTRS.$T1(FP)
+	MOVAB	@PTRS.$T1(FP),R0
+	MOVL	PTRS.$K1,(R0)
+	MOVB	PTRS.$K1+4,4(R0)
+;    9      I = P->NEXT->V;
+	MOVL	PTRS.P(FP),PTRS.$T1(FP)
+	MOVL	@PTRS.$T1(FP),PTRS.$T2(FP)
+	MOVL	@PTRS.$T2(FP),PTRS.I(FP)
+;   10      Y = 'abcd';
+	MOVL	PTRS.Q(FP),PTRS.$T2(FP)
+	MOVL	#4,R0
+	MOVAB	@PTRS.$T2(FP)[R0],R0
+	MOVL	PTRS.$K2,(R0)
+;   11      IF P ^= NULL() THEN R.X = 0;
+	TSTL	PTRS.P(FP)
+	BNEQ	PTRS.$2
+	BRW	PTRS.$1
+PTRS.$2:
+	MOVL	PTRS.Q(FP),PTRS.$T1(FP)
+	CLRL	@PTRS.$T1(FP)
+PTRS.$1:				; after the IF
+;   12  END PTRS;
+	MOVL	#1,R0
+	RET
+
+	.END	PTRS

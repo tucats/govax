@@ -1,0 +1,24 @@
+/* Pointers and based variables (Phase 126's A.2, A.3). */
+PTRS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (P, Q) POINTER, I FIXED BINARY(31), N FIXED BINARY(31),
+            J FIXED BINARY(31) BASED(P), K FIXED BINARY(31) BASED,
+            W FIXED BINARY(31) BASED(N), L LABEL,
+            1 S BASED(P), 2 A FIXED BINARY(31), 2 B BIT(3), 2 C BIT(5),
+            V FIXED BINARY(31) VALUE GLOBALREF;
+    P = ADDR(I);
+    J = 1;
+    K = 2;
+    P->K = 3;
+    Q->I = 4;
+    I = N->J;
+    W = 5;
+    P = I;
+    I = P;
+    IF P < Q THEN I = 0;
+    IF P = NULL() THEN I = P->S.A;
+    Q = ADDR(S.B);
+    Q = ADDR(S.C);
+    Q = ADDR(V);
+    Q = ADDR(I + 1);
+    L = P;
+END PTRS;

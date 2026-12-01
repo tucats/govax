@@ -1,0 +1,37 @@
+-      FILE BLOCK
+2:1      PTRS  entry  external
+2:1    PROCEDURE PTRS OPTIONS(MAIN) frame 24
+3:14     P  POINTER  at -4
+3:17     Q  POINTER  at -8
+3:29     I  FIXED BINARY(31)  at -12
+3:49     N  FIXED BINARY(31)  at -16
+4:13     J  FIXED BINARY(31)  based
+4:42     K  FIXED BINARY(31)  based
+5:13     W  FIXED BINARY(31)  based
+5:42     L  LABEL  at -24
+6:15     S  structure of 5 bytes  based
+6:29       2 A  FIXED BINARY(31)  +0
+6:51       2 B  BIT(3)  +4
+6:63       2 C  BIT(5)  +4.3
+7:13     V  FIXED BINARY(31)  value  external
+8:9      ADDR  built-in  contextual
+18:12    NULL  built-in  contextual
+8:5      P = ADDR(I):PTR
+9:5      J = 1:BIN(5)
+11:5     K = 3:BIN(5)
+18:5     IF (P = 0:PTR) THEN
+18:24      I = S.A
+19:5     Q = ADDR(S.B):PTR
+24:1   END PTRS
+--- messages
+4:42 LOCNEED K is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)
+12:8 NOLOCNEED I isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)
+13:9 NOTLOCATOR N isn't a pointer or offset value, which a locator qualifier must be (9.5.5)
+5:38 NOTLOCATOR N isn't a pointer or offset value, which a locator qualifier must be (9.5.5)
+15:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons
+16:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons
+17:10 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons
+20:14 ADDRARG ADDR takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)
+21:14 ADDRARG ADDR takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)
+22:14 ADDRARG ADDR takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)
+23:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons

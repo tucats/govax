@@ -2089,8 +2089,58 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 ## 8. Based data, areas, and pointers
 
-*(Phase 126.)* BASED, CONTROLLED, and DEFINED variables, ALLOCATE and
-FREE, AREA and OFFSET, REFER, EXTERNAL, GLOBALDEF, and GLOBALREF.
+*(In progress.)* PL/I's pointers and the storage classes beyond
+AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
+GLOBALREF, READONLY, and VALUE). Still to come: ALLOCATE and FREE, AREA
+and OFFSET, CONTROLLED and DEFINED variables, REFER, and the storage
+built-ins.
+
+### 8.1 Pointers and based variables
+
+A POINTER holds an address (9.5.1.1). ADDR(x) gives a variable's, and
+NULL() the null pointer, which points at nothing; pointers are assigned
+and compared with `=` and `^=`, and nothing else (`%PLIG-E-POINTERUSE`).
+A function may return one, and a parameter may be one.
+
+A BASED variable has no storage of its own: it describes storage a
+pointer locates (9.5). Its declaration may name the pointer, which is
+then read at each reference; any reference may name another with `->`:
+
+```pli
+DECLARE P POINTER, I FIXED BINARY(31),
+        J FIXED BINARY(31) BASED(P),          /* J is wherever P points */
+        S CHARACTER(5) BASED,                 /* S needs a qualifier */
+        T CHARACTER(5);
+
+P = ADDR(I);
+J = J + 1;                                    /* I + 1 */
+Q = ADDR(T);
+Q->S = 'world';                               /* T = 'world' */
+```
+
+A based variable may be a scalar, an array, or a structure; `P->S.M(2)`
+reaches a member's element of the structure at P, and `P->Q->X` the X at
+the pointer Q found at P. A based variable with no pointer of its own
+must be qualified (`%PLIG-E-LOCNEED`); a variable that isn't based can't
+be (`%PLIG-E-NOLOCNEED`); the qualifier must be a pointer
+(`%PLIG-E-NOTLOCATOR`). ADDR takes a variable that starts on a byte: not
+a constant or an expression, a VALUE variable, an unconnected array, or
+a bit string in the middle of a byte (`%PLIG-E-ADDRARG`).
+
+As in VAX-11 PL/I, a based reference may describe its storage any way it
+likes (9.5.7.3), so a FLOAT can be read as its bits:
+
+```pli
+DECLARE F FLOAT BINARY(24), H POINTER,
+        1 BITS BASED(H), 2 FRAC1 BIT(7), 2 EXP BIT(8), 2 SIGN BIT(1), 2 FRAC2 BIT(16);
+F = 1.5E0;
+H = ADDR(F);
+PUT LIST(EXP, SIGN);                          /* '10000001'B '0'B */
+```
+
+Nothing checks that a pointer is valid: a based reference through a null
+or stale pointer reads or writes whatever is there, or ends the program
+with an access violation.
 
 ## 9. Conditions and ON-units
 

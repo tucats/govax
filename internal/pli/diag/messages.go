@@ -353,6 +353,13 @@ var messages = map[string]kind{
 	"RETLENGTH":  {Error, "a returns descriptor can't be an array, a structure, or an area"},
 	"RETSTAR":    {Error, "a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))"},
 
+	// Pointers and based variables (9.5). LOCNEED, NOLOCNEED, and
+	// NOTLOCATOR are the User's Guide's; ADDRARG is govax's.
+	"LOCNEED":    {Error, "%s is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)"},
+	"NOLOCNEED":  {Error, "%s isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)"},
+	"NOTLOCATOR": {Error, "%s isn't a pointer or offset value, which a locator qualifier must be (9.5.5)"},
+	"ADDRARG":    {Error, "%s takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)"},
+
 	// Calls to non-PL/I procedures (13.2.2). BADANYARG is the User's
 	// Guide's; the others are govax's.
 	"BADANYARG":   {Error, "%s can't be passed to an ANY or ANY VALUE parameter (13.2.2)"},
@@ -361,10 +368,11 @@ var messages = map[string]kind{
 	"DESCUSE":     {Error, "the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)"},
 	"NOLINK":      {Error, "%s uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself"},
 
-	"NOLABEL":  {Error, "no statement is labeled %s (14.6.1)"},
-	"NOTLABEL": {Error, "a GOTO needs a label, not a %s value (14.6)"},
-	"LABELUSE": {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},
-	"ENTRYUSE": {Error, "an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons"},
+	"NOLABEL":    {Error, "no statement is labeled %s (14.6.1)"},
+	"NOTLABEL":   {Error, "a GOTO needs a label, not a %s value (14.6)"},
+	"LABELUSE":   {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},
+	"POINTERUSE": {Error, "a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons"},
+	"ENTRYUSE":   {Error, "an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons"},
 
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is

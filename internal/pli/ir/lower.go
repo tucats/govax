@@ -541,16 +541,9 @@ func (l *lowerer) initials(sym *sema.Symbol) {
 // An unaligned bit string's member may start inside a byte: its place's
 // Bit says where.
 func (l *lowerer) varMem(sym *sema.Symbol) Mem {
-	offset := 0
-
-	var bit Value
+	offset, bit := memberPlace(sym)
 
 	if sym.Member != nil {
-		offset = int(sym.Member.Offset / 8)
-		if b := sym.Member.Offset % 8; b != 0 {
-			bit = &Const{Value: b, W: Long}
-		}
-
 		sym = sym.Member.Major
 	}
 
@@ -572,6 +565,38 @@ func (l *lowerer) varMem(sym *sema.Symbol) Mem {
 	}
 
 	return m
+}
+
+// memberPlace is where a structure member is in its major structure: a
+// byte offset, and the bit in that byte where an unaligned bit string
+// starts (nil if on a byte); 0 and nil for any other variable.
+func memberPlace(sym *sema.Symbol) (int, Value) {
+	if sym.Member == nil {
+		return 0, nil
+	}
+
+	var bit Value
+	if b := sym.Member.Offset % 8; b != 0 {
+		bit = &Const{Value: b, W: Long}
+	}
+
+	return int(sym.Member.Offset / 8), bit
+}
+
+// symMem is a variable's place as a reference with a locator reaches it:
+// a BASED variable's (or its member's) at the pointer the locator gives,
+// loaded into a temporary at each reference (9.5.5); any other
+// variable's, varMem's.
+func (l *lowerer) symMem(sym *sema.Symbol, locator sema.Expr) Mem {
+	if locator == nil || sym.Home() != sema.BasedHome {
+		return l.varMem(sym)
+	}
+
+	offset, bit := memberPlace(sym)
+	ptr := l.temporary(Temporary, 4, "a based variable's address")
+	l.add(&Assign{To: Mem{Slot: ptr}, Value: l.long(locator)})
+
+	return Mem{Slot: ptr, Deferred: true, Offset: offset, Bit: bit}
 }
 
 // statements lowers a list of statements.

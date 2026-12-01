@@ -78,7 +78,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 1. **Survey** (done 2026-12-01; accepted, "The review"): chapter 9,
    10.2.2.2, 19.2's storage built-ins, the User's Guide's 18.1 and 18.2
    and its messages, written as Part A.
-2. **POINTER, BASED, ADDR, NULL**: pointer values, `P->X` and
+2. **POINTER, BASED, ADDR, NULL** (done 2026-12-01): pointer values, `P->X` and
    `P->Q->X`, a based variable's own locator, based scalars, arrays, and
    structures with constant extents, = and ^=.
 3. **ALLOCATE and FREE** in the heap: SET, the declared locator,
@@ -124,6 +124,30 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 - **2026-12-01:** The review: the author's standing instruction is to
   accept the survey's recommendations; every one of A.14's is accepted
   ("The review").
+- **2026-12-01:** Subtask 2, pointers and based variables. sema
+  (`pointers.go`): the POINTER kind (`PointerValue`, a longword; `IsLocator`,
+  and `Noncomputational`, which with LABEL and ENTRY values gets = and ^=
+  only and assignment only from its own kind: POINTERUSE); BASED's home
+  (`BasedHome`: no storage, nothing laid out); `Ref` and `Elem` carry a
+  `Locator`, given by `locate` to every reference of a based variable (or
+  its member or element): the one written with `->` (`locateRef`, and
+  P->Q->X the X at the Q found at P), else the declaration's, analyzed
+  once in the declaring block (`declaredLocator`) and its variables marked
+  for the using block's static link (`usesLocator`); LOCNEED, NOLOCNEED,
+  NOTLOCATOR. Every name, qualified name, and `->` reference now goes
+  through `ref`, which locates. ADDR (ADDRARG: a variable starting on a
+  byte) and NULL() (a constant 0); POINTER and BASED in the subset, and
+  BASED on a major structure. The IR: a pointer is a longword value
+  throughout (stores, compares, arguments, R0); `symMem` makes a based
+  reference's place: its locator's value in a temporary, the place reached
+  through it (`Mem.Deferred`), a member's offset and bit added
+  (`memberPlace`); every place a reference's symbol alone gave
+  (`placeOf`, `elemMem`, `holdOf`, `eachScalar`, `nthElement`'s callers)
+  now passes the locator. ADDR is an `Addr` value. Found while testing:
+  `expr` analyzed a plain name without `ref`, so a based one lost its
+  locator (a COMPILERBUG, fixed by routing every reference through
+  `ref`). Corpus: `pointers.pli` (both paging modes); goldens `pointers`
+  in sema (every message), ir, and codegen. PLI.md's 8.1.
 
 # Part A — the survey (2026-12-01)
 

@@ -580,12 +580,11 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 }
 
 // structureWordsImplemented reports NOTIMPL for a major structure's words
-// that this phase doesn't compile: BASED, CONTROLLED, and DEFINED (Phase
-// 126's).
+// not yet compiled: CONTROLLED and DEFINED.
 func (a *analyzer) structureWordsImplemented(sym *Symbol, set *Attributes) {
 	for _, attr := range set.given {
 		switch name := canonical(attr.Name); name {
-		case "AUTOMATIC", "LIKE", "UNION", "STATIC", "INTERNAL", "EXTERNAL":
+		case "AUTOMATIC", "LIKE", "UNION", "STATIC", "INTERNAL", "EXTERNAL", "BASED":
 		default:
 			a.notImpl(attr.Pos, "the "+name+" attribute")
 

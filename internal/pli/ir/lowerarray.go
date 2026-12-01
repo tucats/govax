@@ -14,7 +14,7 @@ import (
 func (l *lowerer) placeOf(e sema.Expr) Mem {
 	switch e := e.(type) {
 	case *sema.Ref:
-		return l.varMem(e.Sym)
+		return l.symMem(e.Sym, e.Locator)
 	case *sema.Elem:
 		return l.elemMem(e)
 	case *sema.Held:
@@ -46,7 +46,7 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 func (l *lowerer) elemMem(e *sema.Elem) Mem {
 	arr := e.Sym.Array
 	size := int64(e.Sym.Type.Size())
-	m := l.varMem(e.Sym)
+	m := l.symMem(e.Sym, e.Locator)
 
 	if arr.Bits {
 		return l.bitElem(e, m)
@@ -198,10 +198,9 @@ func (l *lowerer) eachElement(count int64, note string, body func(index Value)) 
 	l.release(counter)
 }
 
-// nthElement is a whole array's element at a number from its start.
-func (l *lowerer) nthElement(sym *sema.Symbol, index Value) Mem {
-	m := l.varMem(sym)
-
+// nthElement is a whole array's element at a number from its start, m
+// the array's place.
+func (l *lowerer) nthElement(sym *sema.Symbol, m Mem, index Value) Mem {
 	if sym.Array.Bits {
 		return bitAt(m, &Op{Kind: Mul, Left: index, Right: &Const{Value: int64(sym.Type.Length), W: Long}})
 	}
@@ -327,7 +326,7 @@ func (l *lowerer) holdOf(e sema.Expr) held {
 			return held{binary: v, binScale: q}
 		}
 
-		return held{binary: &Load{From: l.varMem(e.Sym), W: WidthOf(e.Sym.Type)}, binScale: q}
+		return held{binary: &Load{From: l.placeOf(e), W: WidthOf(e.Sym.Type)}, binScale: q}
 	}
 
 	temp := l.temporary(Temporary, 4, "a value for a statement")
@@ -376,8 +375,11 @@ func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
 }
 
 // fillArray gives every element of a whole array a held value (10.1.4).
-func (l *lowerer) fillArray(sym *sema.Symbol, h held) {
+func (l *lowerer) fillArray(r *sema.Ref, h held) {
+	sym := r.Sym
+	base := l.placeOf(r)
+
 	l.eachElement(sym.Array.Count, "each element of "+sym.QualifiedName(), func(index Value) {
-		l.storeHeld(l.nthElement(sym, index), sym.Type, h)
+		l.storeHeld(l.nthElement(sym, base, index), sym.Type, h)
 	})
 }

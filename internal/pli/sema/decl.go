@@ -308,6 +308,7 @@ var subsetWords = map[string]bool{
 	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
 	"READONLY": true, "VALUE": true, "VARYING": true, "BIT": true, "ALIGNED": true,
 	"PICTURE": true, "LABEL": true, "VARIABLE": true, "ENTRY": true, "RETURNS": true, "OPTIONS": true,
+	"POINTER": true, "BASED": true,
 }
 
 // attributes gives a variable its type from its completed set: an
@@ -354,6 +355,8 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.Type = Bits(set.Length)
 	case set.Data == LabelData:
 		sym.Type = labelType
+	case set.Data == PointerData:
+		sym.Type = pointerType
 	case set.Data == EntryData:
 		sym.Type = entryType
 		sym.Sig = a.declaredSig(sym, set)

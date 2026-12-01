@@ -201,6 +201,10 @@ type Symbol struct {
 	Proc  *Block
 	Entry *EntryPoint
 
+	// locator is a BASED variable's declared locator, analyzed at its
+	// first reference (declaredLocator).
+	locator Expr
+
 	// Pass is how a declared entry's parameter is passed: PL/I's way, or
 	// by VALUE, ANY VALUE, or ANY (13.2.2).
 	Pass PassMode
@@ -500,17 +504,23 @@ type Const struct {
 
 // Ref is a reference to a variable: to an array, the whole array, which
 // stands only as an assignment's target or value and a PUT LIST item.
+//
+// A reference to a BASED variable (or a member or element of one) has a
+// Locator, the POINTER value its storage is at (9.5.5): written before it
+// with ->, or the one its declaration gives, evaluated at each reference.
 type Ref struct {
-	Sym *Symbol
-	Pos source.Pos
+	Sym     *Symbol
+	Pos     source.Pos
+	Locator Expr
 }
 
 // Elem is a reference to an array's element, its subscripts FIXED BINARY
-// (10.1.2).
+// (10.1.2); Locator as Ref's.
 type Elem struct {
 	Sym        *Symbol
 	Subscripts []Expr
 	Pos        source.Pos
+	Locator    Expr
 }
 
 // Unary is -Operand (arithmetic) or ^Operand (a bit string, each bit
@@ -605,6 +615,9 @@ const (
 	// FnByte is BYTE(x), CHARACTER(1); FnRank RANK(c), FIXED BINARY(15).
 	FnByte
 	FnRank
+
+	// FnAddr is ADDR(x), x's POINTER (19.2).
+	FnAddr
 )
 
 // fnNames are the built-ins' names.
@@ -613,7 +626,7 @@ var fnNames = [...]string{
 	"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP", "LOG",
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
-	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK",
+	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR",
 }
 
 // String is the built-in's name.
