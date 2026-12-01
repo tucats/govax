@@ -2,8 +2,8 @@
 
 **Status:** in progress. Subtask 1, the survey (Part A) and the probe
 (`testdata/pli127`), written 2026-12-01; its recommendations accepted under
-the author's standing instruction, but for A.15's question 1, which waits
-for the author ("The review"). Needs Phase 125. Part of the PL/I program
+the author's standing instruction, and A.15's question 1 answered by the
+author the same day ("The review"). The probe is ready to run (subtask 2). Needs Phase 125. Part of the PL/I program
 laid out in `PHASE-119 - PLI support.md` (Decisions 11, 16).
 
 ## Goal
@@ -160,6 +160,9 @@ Revised by the survey (A.14; A.15, question 13).
 - **2026-12-01:** The review: accepted under the author's standing
   instruction, but for question 1 (A.15), which touches Phase 119's
   answer 3 and waits for the author ("The review").
+- **2026-12-01:** Question 1 answered: PLIRTL and PLIMSG may be used for
+  messages and condition values, short of working out PLIRTL's entry
+  points and parameters; the probe's link against PLIRTL.EXE stays.
 
 # Part A — the survey (2026-12-01)
 
@@ -591,6 +594,12 @@ map's rows for OVERFLOW and UNDERFLOW wait for the probe's names.
 
 The author's standing instruction, given 2026-11-30, is to accept the
 survey's recommendations for each next phase: questions 2 to 13 are
-accepted as proposed. Question 1 touches the author's own answer to
-PHASE-119's question 3 (PLIRTL), so it waits for the author before the
-probe is run (subtask 2).
+accepted as proposed. Question 1 touched the author's own answer to
+PHASE-119's question 3 (PLIRTL), so it waited for the author.
+
+1. **Answer** (2026-12-01): "I'm happy to do what you need to get the
+   best info regarding messages and PLIRTL at this point (short of
+   reverse-engineering entrypoints and their parameters)." Stage 2's
+   link against PLIRTL.EXE stays: PLIRTL and PLIMSG may be used for
+   condition values and messages; their entry points and parameters are
+   still not to be worked out.
