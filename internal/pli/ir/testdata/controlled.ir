@@ -1,17 +1,20 @@
 static CTL.S  static $DATA  4 bytes  the newest generation of CHARACTER(10)
 static CTL.T  static $DATA  4 bytes  the newest generation of CHARACTER(*)
-routine CTL main frame 32
-  slot  N      -4    4   FIXED BINARY(31)
-  slot  P      -8    4   POINTER
-  slot  I      -12   4   FIXED BINARY(31)
-  slot  $T1    -16   4   the generation's length
-  slot  $T2    -20   4   the new generation
-  slot  $T3    -24   4   the newest generation of S
-  slot  $T4    -32   8   a controlled string's address and length
+routine CTL main frame 36
+  slot  N      -8    4   FIXED BINARY(31)
+  slot  P      -12   4   POINTER
+  slot  I      -16   4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -20   4   the generation's length
+  slot  $T2    -24   4   the new generation
+  slot  $T3    -28   4   the newest generation of S
+  slot  $T4    -36   8   a controlled string's address and length
   datum $K1    text "x         "
   datum $K2    text "abc"
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 5
   assign $T1 = 10.L
   call $T2 = PLIG$ALLOCATE(add($T1.L, 16.L))

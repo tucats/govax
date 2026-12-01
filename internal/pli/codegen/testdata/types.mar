@@ -1,26 +1,28 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for TYPES, the main procedure: a frame of 44 bytes below FP
-;   B3   FIXED BINARY(3)           -11(FP)  TYPES.B3
-;   B7   FIXED BINARY(7)           -12(FP)  TYPES.B7
-;   B15  FIXED BINARY(15)          -10(FP)  TYPES.B15
-;   B16  FIXED BINARY(16)          -4(FP)   TYPES.B16
-;   B31  FIXED BINARY(31)          -8(FP)   TYPES.B31
-;   C1   CHARACTER(1)              -13(FP)  TYPES.C1
-;   C10  CHARACTER(10)             -23(FP)  TYPES.C10
-;   $D1  a LIST item's descriptor  -36(FP)  TYPES.$D1
-;   $D2  a LIST item's descriptor  -44(FP)  TYPES.$D2
+; Storage map for TYPES, the main procedure: a frame of 48 bytes below FP
+;   B3        FIXED BINARY(3)                                 -15(FP)  TYPES.B3
+;   B7        FIXED BINARY(7)                                 -16(FP)  TYPES.B7
+;   B15       FIXED BINARY(15)                                -14(FP)  TYPES.B15
+;   B16       FIXED BINARY(16)                                -8(FP)   TYPES.B16
+;   B31       FIXED BINARY(31)                                -12(FP)  TYPES.B31
+;   C1        CHARACTER(1)                                    -17(FP)  TYPES.C1
+;   C10       CHARACTER(10)                                   -27(FP)  TYPES.C10
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   TYPES.$ONTABLE
+;   $D1       a LIST item's descriptor                        -40(FP)  TYPES.$D1
+;   $D2       a LIST item's descriptor                        -48(FP)  TYPES.$D2
 ;
-TYPES.B3 = -11				; B3, FIXED BINARY(3)
-TYPES.B7 = -12				; B7, FIXED BINARY(7)
-TYPES.B15 = -10				; B15, FIXED BINARY(15)
-TYPES.B16 = -4				; B16, FIXED BINARY(16)
-TYPES.B31 = -8				; B31, FIXED BINARY(31)
-TYPES.C1 = -13				; C1, CHARACTER(1)
-TYPES.C10 = -23				; C10, CHARACTER(10)
-TYPES.$D1 = -36				; $D1, a LIST item's descriptor
-TYPES.$D2 = -44				; $D2, a LIST item's descriptor
+TYPES.B3 = -15				; B3, FIXED BINARY(3)
+TYPES.B7 = -16				; B7, FIXED BINARY(7)
+TYPES.B15 = -14				; B15, FIXED BINARY(15)
+TYPES.B16 = -8				; B16, FIXED BINARY(16)
+TYPES.B31 = -12				; B31, FIXED BINARY(31)
+TYPES.C1 = -17				; C1, CHARACTER(1)
+TYPES.C10 = -27				; C10, CHARACTER(10)
+TYPES.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+TYPES.$D1 = -40				; $D1, a LIST item's descriptor
+TYPES.$D2 = -48				; $D2, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 TYPES.$K1:				; a PUT statement's control block
@@ -104,7 +106,9 @@ TYPES.$K21:				; 'T'
 ;    1  /* Derived types and precisions (A.3.3), and LIST's items. */
 ;    2  TYPES: PROC OPTIONS(MAIN);
 	.ENTRY	TYPES,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#44,SP			; the frame
+	SUBL2	#48,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	TYPES.$ONTABLE(FP)
 ;    3      DECLARE B3 BIN(3), B7 BIN(7), B15 BIN(15), B16 BIN(16), B31 BIN(31);
 ;    4      DECLARE C1 CHAR, C10 CHAR(10);
 ;    5      B31 = B15 + 1;
@@ -233,6 +237,7 @@ TYPES.$7:
 	CALLS	#0,G^PLIG$STOP
 TYPES.$4:				; after the IF
 ;   29  END TYPES;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

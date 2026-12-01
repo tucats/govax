@@ -1,11 +1,11 @@
 -      FILE BLOCK
 2:1      ENTS  entry  external
 42:1     OTHER  entry  external
-2:1    PROCEDURE ENTS OPTIONS(MAIN) frame 28
-3:13     E  ENTRY  at -8
-3:49     I  FIXED BINARY(31)  at -12
-3:69     L  LABEL  at -20
-4:13     F  ENTRY  at -28
+2:1    PROCEDURE ENTS OPTIONS(MAIN) frame 32
+3:13     E  ENTRY  at -12
+3:49     I  FIXED BINARY(31)  at -16
+3:69     L  LABEL  at -24
+4:13     F  ENTRY  at -32
 5:13     X  entry  external  [ENTRY(FIXED BINARY(31,0), CHARACTER(*)) RETURNS(CHARACTER(*)) EXTERNAL]
 6:13     Y  entry  external  [ENTRY(1, 2 FIXED BINARY(31,0)) EXTERNAL]
 23:1     P  entry

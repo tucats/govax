@@ -219,4 +219,14 @@ PLIG$$HANDLER_ENTRY::		; the entry's own address, the one a
 	.MASK	PLIG$GOTO
 	JMP	L^PLIG$GOTO+2
 
+PLIG$$MAIN_ENTRY::		; as PLIG$$HANDLER_ENTRY, for the main
+				; procedure's frames
+	.TRANSFER PLIG$MAIN_HANDLER ; 296: the main procedure's condition
+	.MASK	PLIG$MAIN_HANDLER   ;      handler (PLIRTL_CONDITION)
+	JMP	L^PLIG$MAIN_HANDLER+2
+
+	.TRANSFER PLIG$FINISH	; 304: FINISH at the main procedure's end
+	.MASK	PLIG$FINISH	;      (PLIRTL_CONDITION)
+	JMP	L^PLIG$FINISH+2
+
 	.END

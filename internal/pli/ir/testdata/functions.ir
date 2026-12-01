@@ -1,29 +1,32 @@
-routine FUNCS main frame 112
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  D      -18   4   FIXED DECIMAL(7)
-  slot  V      -14   10  CHARACTER(8) VARYING
-  slot  S      -26   8   CHARACTER(8)
-  slot  $RESULT -36   8   the function's value, returned in R0:R1
-  slot  $T1    -40   4   a dummy argument
-  slot  $T2    -48   8   a function's value, from R0:R1
-  slot  $T3    -52   2   a value computed once
-  slot  $P1    -56   2   a FIXED DECIMAL value
-  slot  $T4    -60   2   a function's value
-  slot  $P2    -64   3   a FIXED DECIMAL value
-  slot  $D1    -72   8   a LIST item's descriptor
-  slot  $T5    -84   10  a function's value
-  slot  $D2    -92   8   a class VS descriptor of a function's value
-  slot  $T6    -96   1   a dummy argument
-  slot  $T7    -100  4   a string's length
-  slot  $T8    -104  4   the function's string's address
-  slot  $T9    -108  4   the stack pointer at the statement's start
-  slot  $T10   -112  4   a function's CHARACTER(*) value
+routine FUNCS main frame 116
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  D      -22   4   FIXED DECIMAL(7)
+  slot  V      -18   10  CHARACTER(8) VARYING
+  slot  S      -30   8   CHARACTER(8)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $RESULT -40   8   the function's value, returned in R0:R1
+  slot  $T1    -44   4   a dummy argument
+  slot  $T2    -52   8   a function's value, from R0:R1
+  slot  $T3    -56   2   a value computed once
+  slot  $P1    -60   2   a FIXED DECIMAL value
+  slot  $T4    -64   2   a function's value
+  slot  $P2    -68   3   a FIXED DECIMAL value
+  slot  $D1    -76   8   a LIST item's descriptor
+  slot  $T5    -88   10  a function's value
+  slot  $D2    -96   8   a class VS descriptor of a function's value
+  slot  $T6    -100  1   a dummy argument
+  slot  $T7    -104  4   a string's length
+  slot  $T8    -108  4   the function's string's address
+  slot  $T9    -112  4   the stack pointer at the statement's start
+  slot  $T10   -116  4   a function's CHARACTER(*) value
   datum $K1    text "ab"
   datum $K2    descriptor S T length 2 (prototype)
   datum $K3    text "x"
   datum $K4    descriptor S T length 1 (prototype)
 B1:
   ; line 4
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 6
   assign $T1 = 5.L
   call quad $T2 = FUNCS.SIGN3(addr($T1), link FP)

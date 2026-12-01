@@ -1,7 +1,4 @@
-%SYSTEM-F-FLTUND_F, arithmetic fault, floating underflow at PC=00000451, PSL=03C000E0
-%TRACE-F-TRACEBACK, symbolic stack dump follows
-module name     routine name                     line       rel PC    abs PC
-
-FLOUND          FLOUND                                     00000051  00000451
+%SYSTEM-W-FLTUND_F, arithmetic fault, floating underflow at PC=00000451, PSL=03C000E0
 before   1.0000000E-30
-  $STATUS == "%X100004C4"
+after
+  $STATUS == "%X00000001"

@@ -1,21 +1,24 @@
-routine FOREIGN main frame 76
-  slot  C      -10   6   CHARACTER(4) VARYING
-  slot  N      -4    4   FIXED BINARY(31)
-  slot  D      -13   3   FIXED DECIMAL(5,2)
-  slot  $T1    -24   8   a function's value, from R0:R1
-  slot  $T2    -32   8   a function's value, from R0:R1
-  slot  $T3    -36   4   a dummy argument
-  slot  $T4    -40   4   a value for a statement
-  slot  $T5    -48   5   a || value
-  slot  $T6    -56   5   a dummy argument
-  slot  $D1    -64   8   a class VS descriptor
-  slot  $D2    -76   12  a LIST item's descriptor
+routine FOREIGN main frame 80
+  slot  C      -14   6   CHARACTER(4) VARYING
+  slot  N      -8    4   FIXED BINARY(31)
+  slot  D      -17   3   FIXED DECIMAL(5,2)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -28   8   a function's value, from R0:R1
+  slot  $T2    -36   8   a function's value, from R0:R1
+  slot  $T3    -40   4   a dummy argument
+  slot  $T4    -44   4   a value for a statement
+  slot  $T5    -52   5   a || value
+  slot  $T6    -60   5   a dummy argument
+  slot  $D1    -68   8   a class VS descriptor
+  slot  $D2    -80   12  a LIST item's descriptor
   datum $K1    bits '10100000000000000000000000000000'B
   datum $K2    text "x"
   datum $K3    descriptor  ? length 4 (prototype)
   datum $K4    descriptor SD P length 5 digits 5 scale -2 (prototype)
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 7
   call quad $T1 = V()
   call quad $T2 = V(1.L, 2.L)

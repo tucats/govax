@@ -1,24 +1,25 @@
-routine BITCVT main frame 160
-  slot  B      -7    1   BIT(4)
-  slot  L      -12   5   BIT(40)
-  slot  S      -16   4   CHARACTER(4)
-  slot  K      -6    2   FIXED BINARY(15)
-  slot  D      -19   3   FIXED DECIMAL(5,2)
-  slot  X      -4    4   FLOAT DECIMAL(6)
-  slot  $T1    -24   2   a converted value
-  slot  $D1    -36   12  a bit string's descriptor
-  slot  $P1    -40   2   a FIXED DECIMAL value
-  slot  $T2    -44   4   a converted value
-  slot  $T3    -48   3   a converted value
-  slot  $D2    -60   12  a bit string's descriptor
-  slot  $D3    -72   12  a bit string's descriptor
-  slot  $P2    -80   6   a FIXED DECIMAL value
-  slot  $T4    -84   1   a converted value
-  slot  $D4    -92   8   a LIST item's descriptor
-  slot  $T5    -132  40  a converted value
-  slot  $P3    -148  16  a FIXED DECIMAL value
-  slot  $D5    -156  8   a LIST item's descriptor
-  slot  $T6    -160  4   a function's value
+routine BITCVT main frame 164
+  slot  B      -11   1   BIT(4)
+  slot  L      -16   5   BIT(40)
+  slot  S      -20   4   CHARACTER(4)
+  slot  K      -10   2   FIXED BINARY(15)
+  slot  D      -23   3   FIXED DECIMAL(5,2)
+  slot  X      -8    4   FLOAT DECIMAL(6)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -28   2   a converted value
+  slot  $D1    -40   12  a bit string's descriptor
+  slot  $P1    -44   2   a FIXED DECIMAL value
+  slot  $T2    -48   4   a converted value
+  slot  $T3    -52   3   a converted value
+  slot  $D2    -64   12  a bit string's descriptor
+  slot  $D3    -76   12  a bit string's descriptor
+  slot  $P2    -84   6   a FIXED DECIMAL value
+  slot  $T4    -88   1   a converted value
+  slot  $D4    -96   8   a LIST item's descriptor
+  slot  $T5    -136  40  a converted value
+  slot  $P3    -152  16  a FIXED DECIMAL value
+  slot  $D5    -160  8   a LIST item's descriptor
+  slot  $T6    -164  4   a function's value
   datum $K1    descriptor UBS VU length 15 (prototype)
   datum $K2    descriptor UBS VU length 10 (prototype)
   datum $K3    descriptor UBS VU length 20 (prototype)
@@ -29,6 +30,8 @@ routine BITCVT main frame 160
   datum $K8    descriptor SD P length 31 digits 31 scale 0 (prototype)
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 6
   move $D1(12) = $K1(12)
   assign $D1+4 = addr($T1)

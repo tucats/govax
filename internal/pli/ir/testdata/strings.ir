@@ -3,17 +3,18 @@ static STRS.A  static $DATA  21 bytes  (1:3) CHARACTER(5) VARYING
   +2  'X'
   +7  2.W
   +9  'YY'
-routine STRS main frame 72
-  slot  V      -14   10  CHARACTER(8) VARYING
-  slot  W      -20   6   CHARACTER(4) VARYING
-  slot  F      -26   6   CHARACTER(6)
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  $T1    -32   4   a string's length
-  slot  $T2    -44   10  a || value
-  slot  $T3    -48   4   a string's length
-  slot  $T4    -60   9   a || value
-  slot  $D1    -68   8   a LIST item's descriptor
-  slot  $E1    -72   4   an element's number, in a whole array
+routine STRS main frame 76
+  slot  V      -18   10  CHARACTER(8) VARYING
+  slot  W      -24   6   CHARACTER(4) VARYING
+  slot  F      -30   6   CHARACTER(6)
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -36   4   a string's length
+  slot  $T2    -48   10  a || value
+  slot  $T3    -52   4   a string's length
+  slot  $T4    -64   9   a || value
+  slot  $D1    -72   8   a LIST item's descriptor
+  slot  $E1    -76   4   an element's number, in a whole array
   datum $K1    text "ABC"
   datum $K2    text "Z"
   datum $K3    control SKIP(0)
@@ -21,6 +22,8 @@ routine STRS main frame 72
   datum $K5    descriptor S T length 5 (prototype)
 B1:
   ; line 3
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 6
   move V+2(3) = $K1(3)
   assign V = cvt.W(3.L)

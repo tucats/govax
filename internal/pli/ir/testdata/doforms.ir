@@ -1,14 +1,17 @@
-routine DOFORMS main frame 28
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  J      -8    4   FIXED BINARY(31)
-  slot  A      -18   10  (1:5) FIXED BINARY(15)
-  slot  C      -19   1   CHARACTER(1)
-  slot  $E1    -24   4   which of a DO's specifications runs
-  slot  $T1    -28   1   a BYTE value
+routine DOFORMS main frame 32
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  J      -12   4   FIXED BINARY(31)
+  slot  A      -22   10  (1:5) FIXED BINARY(15)
+  slot  C      -23   1   CHARACTER(1)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $E1    -28   4   which of a DO's specifications runs
+  slot  $T1    -32   1   a BYTE value
   datum $K1    text "A"
   datum $K2    text "E"
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 5
   jump B2
 B2:  ; DO WHILE's test

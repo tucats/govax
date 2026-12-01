@@ -1,7 +1,10 @@
-routine PROCS main frame 4
-  slot  N      -4    4   FIXED BINARY(31)
+routine PROCS main frame 8
+  slot  N      -8    4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 4
   call PROCS.OUTER(link FP)
   ; line 17

@@ -1,4 +1,6 @@
 %PLIG-F-ERROR, a CONTROLLED variable was used or freed with no generation allocated
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 0000002C
 %SYSTEM-F-ABORT, abort
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC

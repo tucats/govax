@@ -1,17 +1,18 @@
-routine SUBSET main frame 52
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  J      -10   2   FIXED BINARY(15)
-  slot  A      -18   4   CHARACTER(4)
-  slot  B      -22   4   CHARACTER(4)
-  slot  K      -8    4   FIXED BINARY(31)
-  slot  L      -23   1   FIXED BINARY(7)
-  slot  NAME   -24   1   CHARACTER(1)
-  slot  N      -12   2   FIXED BINARY(15)
-  slot  TINY   -25   1   FIXED BINARY(3)
-  slot  W      -14   2   FIXED BINARY(10)
-  slot  $D1    -40   12  a LIST item's descriptor
-  slot  $T1    -44   4   a value for a statement
-  slot  $D2    -52   8   a LIST item's descriptor
+routine SUBSET main frame 56
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  J      -14   2   FIXED BINARY(15)
+  slot  A      -22   4   CHARACTER(4)
+  slot  B      -26   4   CHARACTER(4)
+  slot  K      -12   4   FIXED BINARY(31)
+  slot  L      -27   1   FIXED BINARY(7)
+  slot  NAME   -28   1   CHARACTER(1)
+  slot  N      -16   2   FIXED BINARY(15)
+  slot  TINY   -29   1   FIXED BINARY(3)
+  slot  W      -18   2   FIXED BINARY(10)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $D1    -44   12  a LIST item's descriptor
+  slot  $T1    -48   4   a value for a statement
+  slot  $D2    -56   8   a LIST item's descriptor
   datum $K1    text "ABCD"
   datum $K2    text "x"
   datum $K3    text "long"
@@ -39,6 +40,8 @@ routine SUBSET main frame 52
   datum $K25   descriptor SD L length 4 digits 3 scale 0 (prototype)
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   assign J = -7.W
   move A(4) = $K1(4)
   move B(4) = $K1(4)

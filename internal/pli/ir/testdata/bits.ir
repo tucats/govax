@@ -1,23 +1,24 @@
 static BITS.INIT  static $DATA  1 bytes  (1:2) BIT(3)
   +0  53.B
-routine BITS main frame 116
-  slot  A      -9    1   BIT(4)
-  slot  B      -10   1   BIT(8)
-  slot  L      -15   5   BIT(40)
-  slot  M      -23   8   BIT(64)
-  slot  D      -24   1   BIT(1)
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  F      -28   4   (1:10) BIT(3)
-  slot  S      -8    3   structure of 3 bytes
-  slot  $T1    -32   4   a || value
-  slot  $T2    -44   9   a || value
-  slot  $D1    -56   12  a bit string's descriptor
-  slot  $D2    -68   12  a bit string's descriptor
-  slot  $D3    -80   12  a bit string's descriptor
-  slot  $D4    -92   12  a bit string's descriptor
-  slot  $T3    -100  5   a bit string's value
-  slot  $D5    -112  12  a bit string's descriptor
-  slot  $E1    -116  4   an element's number, in a whole array
+routine BITS main frame 120
+  slot  A      -13   1   BIT(4)
+  slot  B      -14   1   BIT(8)
+  slot  L      -19   5   BIT(40)
+  slot  M      -27   8   BIT(64)
+  slot  D      -28   1   BIT(1)
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  F      -32   4   (1:10) BIT(3)
+  slot  S      -12   3   structure of 3 bytes
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -36   4   a || value
+  slot  $T2    -48   9   a || value
+  slot  $D1    -60   12  a bit string's descriptor
+  slot  $D2    -72   12  a bit string's descriptor
+  slot  $D3    -84   12  a bit string's descriptor
+  slot  $D4    -96   12  a bit string's descriptor
+  slot  $T3    -104  5   a bit string's value
+  slot  $D5    -116  12  a bit string's descriptor
+  slot  $E1    -120  4   an element's number, in a whole array
   datum $K1    descriptor UBS VU length 64 (prototype)
   datum $K2    descriptor UBS VU length 64 pos 4 (prototype)
   datum $K3    descriptor UBS VU length 68 (prototype)
@@ -27,6 +28,8 @@ routine BITS main frame 116
   datum $K7    descriptor UBS VU length 3 (prototype)
 B1:
   ; line 5
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 10
   insert A:4.L = 5.L
   ; line 11

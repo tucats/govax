@@ -36,7 +36,7 @@ C.$K1:					; 'SYSPRINT'
 ;    1  C: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	C,^M<IV,DV>
 	SUBL2	#76,SP			; the frame
-	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	MOVL	#4,C.$ONTABLE+64(FP)
 	CLRL	C.$ONTABLE(FP)
 	CLRL	C.$ONTABLE+16(FP)
@@ -99,6 +99,7 @@ C.$K1:					; 'SYSPRINT'
 ;   20      I = ONCODE();
 	CLRL	C.I(FP)
 ;   21  END C;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

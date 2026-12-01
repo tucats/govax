@@ -1,20 +1,20 @@
 -      FILE BLOCK
 2:1      DEFS  entry  external
-2:1    PROCEDURE DEFS OPTIONS(MAIN) frame 32
-3:13     A  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -16
+2:1    PROCEDURE DEFS OPTIONS(MAIN) frame 36
+3:13     A  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -20
 3:36     B  (1:4) FIXED BINARY(31)  strides 4  origin -4  defined
-4:13     C  CHARACTER(8)  at -32
+4:13     C  CHARACTER(8)  at -36
 4:29     D  CHARACTER(3)  defined
 5:13     E  FIXED BINARY(31)  defined
 6:13     F  CHARACTER(3)  defined
 7:13     G  FLOAT BINARY(53)  defined
 8:13     H  FIXED BINARY(15)  defined
-9:13     P  POINTER  at -20
+9:13     P  POINTER  at -24
 9:24     X  FIXED BINARY(31)  based
 10:13    Y  FIXED BINARY(31)  defined
 10:44    Z  FIXED BINARY(31)  defined
 11:13    BIG  CHARACTER(20)  defined
-11:43    I  FIXED BINARY(31)  at -24
+11:43    I  FIXED BINARY(31)  at -28
 12:5     B(2:BIN(5)) = 1:BIN(5)
 13:5     D = 'abc':CHAR(3)
 16:5     G = 1.000000000000000E+00:FLT BIN(53) D

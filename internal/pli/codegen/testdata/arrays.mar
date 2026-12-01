@@ -1,32 +1,34 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for ARRAYS, the main procedure: a frame of 164 bytes below FP
-;   A    (1:10) FIXED BINARY(15)                -28(FP)   ARRAYS.A
-;   B    (2:4, 0:9) FIXED BINARY(15)            -88(FP)   ARRAYS.B
-;   C    (-5:5) CHARACTER(3)                    -123(FP)  ARRAYS.C
-;   G    (1:3) CHARACTER(2)                     -129(FP)  ARRAYS.G
-;   H    (1:3) CHARACTER(2)                     -135(FP)  ARRAYS.H
-;   I    FIXED BINARY(31)                       -4(FP)    ARRAYS.I
-;   J    FIXED BINARY(31)                       -8(FP)    ARRAYS.J
-;   K    FIXED BINARY(15)                       -90(FP)   ARRAYS.K
-;   $D1  a LIST item's descriptor               -148(FP)  ARRAYS.$D1
-;   $D2  a LIST item's descriptor               -156(FP)  ARRAYS.$D2
-;   $E1  an element's number, in a whole array  -160(FP)  ARRAYS.$E1
-;   $T1  a value for a statement                -164(FP)  ARRAYS.$T1
+; Storage map for ARRAYS, the main procedure: a frame of 168 bytes below FP
+;   A         (1:10) FIXED BINARY(15)                         -32(FP)   ARRAYS.A
+;   B         (2:4, 0:9) FIXED BINARY(15)                     -92(FP)   ARRAYS.B
+;   C         (-5:5) CHARACTER(3)                             -127(FP)  ARRAYS.C
+;   G         (1:3) CHARACTER(2)                              -133(FP)  ARRAYS.G
+;   H         (1:3) CHARACTER(2)                              -139(FP)  ARRAYS.H
+;   I         FIXED BINARY(31)                                -8(FP)    ARRAYS.I
+;   J         FIXED BINARY(31)                                -12(FP)   ARRAYS.J
+;   K         FIXED BINARY(15)                                -94(FP)   ARRAYS.K
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    ARRAYS.$ONTABLE
+;   $D1       a LIST item's descriptor                        -152(FP)  ARRAYS.$D1
+;   $D2       a LIST item's descriptor                        -160(FP)  ARRAYS.$D2
+;   $E1       an element's number, in a whole array           -164(FP)  ARRAYS.$E1
+;   $T1       a value for a statement                         -168(FP)  ARRAYS.$T1
 ;
-ARRAYS.A = -28				; A, (1:10) FIXED BINARY(15)
-ARRAYS.B = -88				; B, (2:4, 0:9) FIXED BINARY(15)
-ARRAYS.C = -123				; C, (-5:5) CHARACTER(3)
-ARRAYS.G = -129				; G, (1:3) CHARACTER(2)
-ARRAYS.H = -135				; H, (1:3) CHARACTER(2)
-ARRAYS.I = -4				; I, FIXED BINARY(31)
-ARRAYS.J = -8				; J, FIXED BINARY(31)
-ARRAYS.K = -90				; K, FIXED BINARY(15)
-ARRAYS.$D1 = -148			; $D1, a LIST item's descriptor
-ARRAYS.$D2 = -156			; $D2, a LIST item's descriptor
-ARRAYS.$E1 = -160			; $E1, an element's number, in a whole array
-ARRAYS.$T1 = -164			; $T1, a value for a statement
+ARRAYS.A = -32				; A, (1:10) FIXED BINARY(15)
+ARRAYS.B = -92				; B, (2:4, 0:9) FIXED BINARY(15)
+ARRAYS.C = -127				; C, (-5:5) CHARACTER(3)
+ARRAYS.G = -133				; G, (1:3) CHARACTER(2)
+ARRAYS.H = -139				; H, (1:3) CHARACTER(2)
+ARRAYS.I = -8				; I, FIXED BINARY(31)
+ARRAYS.J = -12				; J, FIXED BINARY(31)
+ARRAYS.K = -94				; K, FIXED BINARY(15)
+ARRAYS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+ARRAYS.$D1 = -152			; $D1, a LIST item's descriptor
+ARRAYS.$D2 = -160			; $D2, a LIST item's descriptor
+ARRAYS.$E1 = -164			; $E1, an element's number, in a whole array
+ARRAYS.$T1 = -168			; $T1, a value for a statement
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 ARRAYS.$K4:				; a PUT statement's control block
@@ -57,7 +59,9 @@ ARRAYS.$K7:				; 'Q '
 ;    1  /* Arrays: elements by constant and computed subscripts, whole arrays. */
 ;    2  ARRAYS: PROC OPTIONS(MAIN);
 	.ENTRY	ARRAYS,^M<IV,DV,R2,R3>
-	SUBL2	#164,SP			; the frame
+	SUBL2	#168,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	ARRAYS.$ONTABLE(FP)
 ;    3      DECLARE A(10) FIXED BIN(15), B(2:4, 0:9) FIXED BIN(15), C(-5:5) CHAR(3);
 ;    4      DECLARE (G, H)(3) CHAR(2), (I, J) FIXED BIN(31), K FIXED BIN(15);
 ;    5
@@ -226,6 +230,7 @@ ARRAYS.$22:
 ARRAYS.$13:				; after each element of G
 	CALLS	#0,G^PLIG$PUT_END
 ;   22  END ARRAYS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

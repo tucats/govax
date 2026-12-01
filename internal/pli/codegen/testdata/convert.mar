@@ -1,56 +1,58 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for CONVERT, the main procedure: a frame of 168 bytes below FP
-;   I    FIXED BINARY(31)                         -4(FP)    CONVERT.I
-;   W    FIXED BINARY(15)                         -22(FP)   CONVERT.W
-;   B    FIXED BINARY(15,4)                       -24(FP)   CONVERT.B
-;   N    FIXED BINARY(31,-3)                      -8(FP)    CONVERT.N
-;   D    FIXED DECIMAL(7,2)                       -28(FP)   CONVERT.D
-;   K    FIXED DECIMAL(9)                         -33(FP)   CONVERT.K
-;   X    FLOAT BINARY(24)                         -12(FP)   CONVERT.X
-;   Y    FLOAT BINARY(53)                         -20(FP)   CONVERT.Y
-;   $P1  a FIXED DECIMAL value                    -44(FP)   CONVERT.$P1
-;   $P2  a FIXED DECIMAL value                    -52(FP)   CONVERT.$P2
-;   $P3  a FIXED DECIMAL value                    -60(FP)   CONVERT.$P3
-;   $P4  a FIXED DECIMAL value                    -64(FP)   CONVERT.$P4
-;   $T1  a converted value                        -68(FP)   CONVERT.$T1
-;   $P5  a FIXED DECIMAL value                    -84(FP)   CONVERT.$P5
-;   $P6  a FIXED DECIMAL value                    -100(FP)  CONVERT.$P6
-;   $D1  a converted value's descriptor           -112(FP)  CONVERT.$D1
-;   $D2  a converted value's descriptor           -124(FP)  CONVERT.$D2
-;   $F1  a FLOAT value                            -132(FP)  CONVERT.$F1
-;   $F2  a FLOAT value                            -140(FP)  CONVERT.$F2
-;   $F3  a FLOAT value                            -148(FP)  CONVERT.$F3
-;   $F4  a FLOAT value                            -152(FP)  CONVERT.$F4
-;   $F5  a FLOAT value                            -156(FP)  CONVERT.$F5
-;   $E1  a controlled DO's start, limit, or step  -164(FP)  CONVERT.$E1
-;   $E2  a controlled DO's start, limit, or step  -168(FP)  CONVERT.$E2
+; Storage map for CONVERT, the main procedure: a frame of 172 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)    CONVERT.I
+;   W         FIXED BINARY(15)                                -26(FP)   CONVERT.W
+;   B         FIXED BINARY(15,4)                              -28(FP)   CONVERT.B
+;   N         FIXED BINARY(31,-3)                             -12(FP)   CONVERT.N
+;   D         FIXED DECIMAL(7,2)                              -32(FP)   CONVERT.D
+;   K         FIXED DECIMAL(9)                                -37(FP)   CONVERT.K
+;   X         FLOAT BINARY(24)                                -16(FP)   CONVERT.X
+;   Y         FLOAT BINARY(53)                                -24(FP)   CONVERT.Y
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    CONVERT.$ONTABLE
+;   $P1       a FIXED DECIMAL value                           -48(FP)   CONVERT.$P1
+;   $P2       a FIXED DECIMAL value                           -56(FP)   CONVERT.$P2
+;   $P3       a FIXED DECIMAL value                           -64(FP)   CONVERT.$P3
+;   $P4       a FIXED DECIMAL value                           -68(FP)   CONVERT.$P4
+;   $T1       a converted value                               -72(FP)   CONVERT.$T1
+;   $P5       a FIXED DECIMAL value                           -88(FP)   CONVERT.$P5
+;   $P6       a FIXED DECIMAL value                           -104(FP)  CONVERT.$P6
+;   $D1       a converted value's descriptor                  -116(FP)  CONVERT.$D1
+;   $D2       a converted value's descriptor                  -128(FP)  CONVERT.$D2
+;   $F1       a FLOAT value                                   -136(FP)  CONVERT.$F1
+;   $F2       a FLOAT value                                   -144(FP)  CONVERT.$F2
+;   $F3       a FLOAT value                                   -152(FP)  CONVERT.$F3
+;   $F4       a FLOAT value                                   -156(FP)  CONVERT.$F4
+;   $F5       a FLOAT value                                   -160(FP)  CONVERT.$F5
+;   $E1       a controlled DO's start, limit, or step         -168(FP)  CONVERT.$E1
+;   $E2       a controlled DO's start, limit, or step         -172(FP)  CONVERT.$E2
 ;
-CONVERT.I = -4				; I, FIXED BINARY(31)
-CONVERT.W = -22				; W, FIXED BINARY(15)
-CONVERT.B = -24				; B, FIXED BINARY(15,4)
-CONVERT.N = -8				; N, FIXED BINARY(31,-3)
-CONVERT.D = -28				; D, FIXED DECIMAL(7,2)
-CONVERT.K = -33				; K, FIXED DECIMAL(9)
-CONVERT.X = -12				; X, FLOAT BINARY(24)
-CONVERT.Y = -20				; Y, FLOAT BINARY(53)
-CONVERT.$P1 = -44			; $P1, a FIXED DECIMAL value
-CONVERT.$P2 = -52			; $P2, a FIXED DECIMAL value
-CONVERT.$P3 = -60			; $P3, a FIXED DECIMAL value
-CONVERT.$P4 = -64			; $P4, a FIXED DECIMAL value
-CONVERT.$T1 = -68			; $T1, a converted value
-CONVERT.$P5 = -84			; $P5, a FIXED DECIMAL value
-CONVERT.$P6 = -100			; $P6, a FIXED DECIMAL value
-CONVERT.$D1 = -112			; $D1, a converted value's descriptor
-CONVERT.$D2 = -124			; $D2, a converted value's descriptor
-CONVERT.$F1 = -132			; $F1, a FLOAT value
-CONVERT.$F2 = -140			; $F2, a FLOAT value
-CONVERT.$F3 = -148			; $F3, a FLOAT value
-CONVERT.$F4 = -152			; $F4, a FLOAT value
-CONVERT.$F5 = -156			; $F5, a FLOAT value
-CONVERT.$E1 = -164			; $E1, a controlled DO's start, limit, or step
-CONVERT.$E2 = -168			; $E2, a controlled DO's start, limit, or step
+CONVERT.I = -8				; I, FIXED BINARY(31)
+CONVERT.W = -26				; W, FIXED BINARY(15)
+CONVERT.B = -28				; B, FIXED BINARY(15,4)
+CONVERT.N = -12				; N, FIXED BINARY(31,-3)
+CONVERT.D = -32				; D, FIXED DECIMAL(7,2)
+CONVERT.K = -37				; K, FIXED DECIMAL(9)
+CONVERT.X = -16				; X, FLOAT BINARY(24)
+CONVERT.Y = -24				; Y, FLOAT BINARY(53)
+CONVERT.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+CONVERT.$P1 = -48			; $P1, a FIXED DECIMAL value
+CONVERT.$P2 = -56			; $P2, a FIXED DECIMAL value
+CONVERT.$P3 = -64			; $P3, a FIXED DECIMAL value
+CONVERT.$P4 = -68			; $P4, a FIXED DECIMAL value
+CONVERT.$T1 = -72			; $T1, a converted value
+CONVERT.$P5 = -88			; $P5, a FIXED DECIMAL value
+CONVERT.$P6 = -104			; $P6, a FIXED DECIMAL value
+CONVERT.$D1 = -116			; $D1, a converted value's descriptor
+CONVERT.$D2 = -128			; $D2, a converted value's descriptor
+CONVERT.$F1 = -136			; $F1, a FLOAT value
+CONVERT.$F2 = -144			; $F2, a FLOAT value
+CONVERT.$F3 = -152			; $F3, a FLOAT value
+CONVERT.$F4 = -156			; $F4, a FLOAT value
+CONVERT.$F5 = -160			; $F5, a FLOAT value
+CONVERT.$E1 = -168			; $E1, a controlled DO's start, limit, or step
+CONVERT.$E2 = -172			; $E2, a controlled DO's start, limit, or step
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 CONVERT.$K5:
@@ -99,7 +101,9 @@ CONVERT.$K13:
 ;    4     controlled DO of a FIXED DECIMAL variable with a held limit and step. */
 ;    5  CONVERT: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	CONVERT,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#168,SP			; the frame
+	SUBL2	#172,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	CONVERT.$ONTABLE(FP)
 ;    6      DECLARE I FIXED BINARY(31), W FIXED BINARY(15);
 ;    7      DECLARE B FIXED BINARY(15,4), N FIXED BINARY(31,-3);
 ;    8      DECLARE D FIXED DECIMAL(7,2), K FIXED DECIMAL(9);
@@ -237,6 +241,7 @@ CONVERT.$3:				; DO's body
 	BRW	CONVERT.$5
 CONVERT.$2:				; after the DO
 ;   28  END CONVERT;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

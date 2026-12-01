@@ -1,11 +1,11 @@
 -      FILE BLOCK
 2:1      STRS  entry  external
-2:1    PROCEDURE STRS OPTIONS(MAIN) frame 44
-3:13     NAME  CHARACTER(20) VARYING  at -26  INITIAL('COOPER':CHAR(20) VAR)
-4:13     FIX  CHARACTER(10)  at -38
-4:27     SHORT  CHARACTER(4)  at -42
-4:42     I  FIXED BINARY(15)  at -28
-4:59     N  FIXED BINARY(31)  at -4
+2:1    PROCEDURE STRS OPTIONS(MAIN) frame 48
+3:13     NAME  CHARACTER(20) VARYING  at -30  INITIAL('COOPER':CHAR(20) VAR)
+4:13     FIX  CHARACTER(10)  at -42
+4:27     SHORT  CHARACTER(4)  at -46
+4:42     I  FIXED BINARY(15)  at -32
+4:59     N  FIXED BINARY(31)  at -8
 5:13     NAMES  (1:3) CHARACTER(8) VARYING  strides 10  origin -10  static $DATA  INITIAL('A':CHAR(8) VAR, 'BB':CHAR(8) VAR, 'CCC':CHAR(8) VAR)
 10:11    SUBSTR  built-in  contextual
 15:9     LENGTH  built-in  contextual

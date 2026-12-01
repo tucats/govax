@@ -1,20 +1,20 @@
 -      FILE BLOCK
 1:1      ARITH  entry  external
-1:1    PROCEDURE ARITH OPTIONS(MAIN) frame 92
+1:1    PROCEDURE ARITH OPTIONS(MAIN) frame 96
 3:14     B7  FIXED BINARY(7)  static $DATA
 3:34     B15  FIXED BINARY(15,4)  static $DATA
 3:58     B31  FIXED BINARY(31,-3)  static $DATA
-4:14     D5  FIXED DECIMAL(5,2)  at -67
-4:37     D10  FIXED DECIMAL(10)  at -73
-4:50     D31  FIXED DECIMAL(31,31)  at -89
-5:14     F24  FLOAT BINARY(24)  at -4
-5:36     F53  FLOAT BINARY(53)  at -12
-5:58     F7  FLOAT DECIMAL(7)  at -16
-6:14     F15  FLOAT DECIMAL(15)  at -24
-8:14     H113  FLOAT BINARY(53)  at -32
-8:38     H34  FLOAT DECIMAL(15)  at -40
-9:14     I  FIXED BINARY(31)  at -44
-9:34     A  (1:5) FIXED BINARY(31)  strides 4  origin -4  at -64
+4:14     D5  FIXED DECIMAL(5,2)  at -71
+4:37     D10  FIXED DECIMAL(10)  at -77
+4:50     D31  FIXED DECIMAL(31,31)  at -93
+5:14     F24  FLOAT BINARY(24)  at -8
+5:36     F53  FLOAT BINARY(53)  at -16
+5:58     F7  FLOAT DECIMAL(7)  at -20
+6:14     F15  FLOAT DECIMAL(15)  at -28
+8:14     H113  FLOAT BINARY(53)  at -36
+8:38     H34  FLOAT DECIMAL(15)  at -44
+9:14     I  FIXED BINARY(31)  at -48
+9:34     A  (1:5) FIXED BINARY(31)  strides 4  origin -4  at -68
 12:5     I = 3:BIN(31)
 13:5     I = -3:BIN(31)
 14:5     I = 2500:BIN(31)

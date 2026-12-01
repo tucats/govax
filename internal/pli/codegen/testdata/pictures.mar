@@ -1,44 +1,46 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for PICS, the main procedure: a frame of 140 bytes below FP
-;   PRICE   PICTURE '$$9V.99'               -10(FP)   PICS.PRICE
-;   CREDIT  PICTURE '$99999V.99DB'          -21(FP)   PICS.CREDIT
-;   CODE    PICTURE '99T'                   -24(FP)   PICS.CODE
-;   D       FIXED DECIMAL(7,2)              -28(FP)   PICS.D
-;   K       FIXED BINARY(31)                -4(FP)    PICS.K
-;   C       CHARACTER(8)                    -36(FP)   PICS.C
-;   $P1     a FIXED DECIMAL value           -40(FP)   PICS.$P1
-;   $D1     a picture's value's descriptor  -52(FP)   PICS.$D1
-;   $D2     a picture's descriptor          -60(FP)   PICS.$D2
-;   $P2     a FIXED DECIMAL value           -68(FP)   PICS.$P2
-;   $P3     a FIXED DECIMAL value           -72(FP)   PICS.$P3
-;   $D3     a picture's value's descriptor  -84(FP)   PICS.$D3
-;   $D4     a picture's descriptor          -92(FP)   PICS.$D4
-;   $T1     a || value                      -100(FP)  PICS.$T1
-;   $T2     a function's value              -104(FP)  PICS.$T2
-;   $P4     a FIXED DECIMAL value           -120(FP)  PICS.$P4
-;   $D5     a converted value's descriptor  -132(FP)  PICS.$D5
-;   $D6     a LIST item's descriptor        -140(FP)  PICS.$D6
+; Storage map for PICS, the main procedure: a frame of 144 bytes below FP
+;   PRICE     PICTURE '$$9V.99'                               -14(FP)   PICS.PRICE
+;   CREDIT    PICTURE '$99999V.99DB'                          -25(FP)   PICS.CREDIT
+;   CODE      PICTURE '99T'                                   -28(FP)   PICS.CODE
+;   D         FIXED DECIMAL(7,2)                              -32(FP)   PICS.D
+;   K         FIXED BINARY(31)                                -8(FP)    PICS.K
+;   C         CHARACTER(8)                                    -40(FP)   PICS.C
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    PICS.$ONTABLE
+;   $P1       a FIXED DECIMAL value                           -44(FP)   PICS.$P1
+;   $D1       a picture's value's descriptor                  -56(FP)   PICS.$D1
+;   $D2       a picture's descriptor                          -64(FP)   PICS.$D2
+;   $P2       a FIXED DECIMAL value                           -72(FP)   PICS.$P2
+;   $P3       a FIXED DECIMAL value                           -76(FP)   PICS.$P3
+;   $D3       a picture's value's descriptor                  -88(FP)   PICS.$D3
+;   $D4       a picture's descriptor                          -96(FP)   PICS.$D4
+;   $T1       a || value                                      -104(FP)  PICS.$T1
+;   $T2       a function's value                              -108(FP)  PICS.$T2
+;   $P4       a FIXED DECIMAL value                           -124(FP)  PICS.$P4
+;   $D5       a converted value's descriptor                  -136(FP)  PICS.$D5
+;   $D6       a LIST item's descriptor                        -144(FP)  PICS.$D6
 ;
-PICS.PRICE = -10			; PRICE, PICTURE '$$9V.99'
-PICS.CREDIT = -21			; CREDIT, PICTURE '$99999V.99DB'
-PICS.CODE = -24				; CODE, PICTURE '99T'
-PICS.D = -28				; D, FIXED DECIMAL(7,2)
-PICS.K = -4				; K, FIXED BINARY(31)
-PICS.C = -36				; C, CHARACTER(8)
-PICS.$P1 = -40				; $P1, a FIXED DECIMAL value
-PICS.$D1 = -52				; $D1, a picture's value's descriptor
-PICS.$D2 = -60				; $D2, a picture's descriptor
-PICS.$P2 = -68				; $P2, a FIXED DECIMAL value
-PICS.$P3 = -72				; $P3, a FIXED DECIMAL value
-PICS.$D3 = -84				; $D3, a picture's value's descriptor
-PICS.$D4 = -92				; $D4, a picture's descriptor
-PICS.$T1 = -100				; $T1, a || value
-PICS.$T2 = -104				; $T2, a function's value
-PICS.$P4 = -120				; $P4, a FIXED DECIMAL value
-PICS.$D5 = -132				; $D5, a converted value's descriptor
-PICS.$D6 = -140				; $D6, a LIST item's descriptor
+PICS.PRICE = -14			; PRICE, PICTURE '$$9V.99'
+PICS.CREDIT = -25			; CREDIT, PICTURE '$99999V.99DB'
+PICS.CODE = -28				; CODE, PICTURE '99T'
+PICS.D = -32				; D, FIXED DECIMAL(7,2)
+PICS.K = -8				; K, FIXED BINARY(31)
+PICS.C = -40				; C, CHARACTER(8)
+PICS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+PICS.$P1 = -44				; $P1, a FIXED DECIMAL value
+PICS.$D1 = -56				; $D1, a picture's value's descriptor
+PICS.$D2 = -64				; $D2, a picture's descriptor
+PICS.$P2 = -72				; $P2, a FIXED DECIMAL value
+PICS.$P3 = -76				; $P3, a FIXED DECIMAL value
+PICS.$D3 = -88				; $D3, a picture's value's descriptor
+PICS.$D4 = -96				; $D4, a picture's descriptor
+PICS.$T1 = -104				; $T1, a || value
+PICS.$T2 = -108				; $T2, a function's value
+PICS.$P4 = -124				; $P4, a FIXED DECIMAL value
+PICS.$D5 = -136				; $D5, a converted value's descriptor
+PICS.$D6 = -144				; $D6, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 PICS.$K2:				; a descriptor's prototype
@@ -90,7 +92,9 @@ PICS.$K8:				; '!'
 ;    1  /* Pictures (Phase 124's A.6). */
 ;    2  PICS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	PICS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#140,SP			; the frame
+	SUBL2	#144,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	PICS.$ONTABLE(FP)
 	MOVW	PICS.$K1,PICS.CODE(FP)
 	MOVB	PICS.$K1+2,PICS.CODE+2(FP)
 ;    3      DECLARE PRICE PICTURE '$$9V.99', CREDIT PIC '$99999V.99DB';
@@ -217,6 +221,7 @@ PICS.$1:				; after the IF
 	CALLS	#3,G^PLIG$PIC_VALUE
 	ASHP	#0,#4,PICS.$P1(FP),#0,#7,PICS.D(FP)
 ;   16  END PICS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

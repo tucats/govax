@@ -1,28 +1,29 @@
-routine CONVERT main frame 168
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  W      -22   2   FIXED BINARY(15)
-  slot  B      -24   2   FIXED BINARY(15,4)
-  slot  N      -8    4   FIXED BINARY(31,-3)
-  slot  D      -28   4   FIXED DECIMAL(7,2)
-  slot  K      -33   5   FIXED DECIMAL(9)
-  slot  X      -12   4   FLOAT BINARY(24)
-  slot  Y      -20   8   FLOAT BINARY(53)
-  slot  $P1    -44   6   a FIXED DECIMAL value
-  slot  $P2    -52   7   a FIXED DECIMAL value
-  slot  $P3    -60   6   a FIXED DECIMAL value
-  slot  $P4    -64   3   a FIXED DECIMAL value
-  slot  $T1    -68   4   a converted value
-  slot  $P5    -84   16  a FIXED DECIMAL value
-  slot  $P6    -100  16  a FIXED DECIMAL value
-  slot  $D1    -112  12  a converted value's descriptor
-  slot  $D2    -124  12  a converted value's descriptor
-  slot  $F1    -132  8   a FLOAT value
-  slot  $F2    -140  8   a FLOAT value
-  slot  $F3    -148  8   a FLOAT value
-  slot  $F4    -152  4   a FLOAT value
-  slot  $F5    -156  4   a FLOAT value
-  slot  $E1    -164  5   a controlled DO's start, limit, or step
-  slot  $E2    -168  4   a controlled DO's start, limit, or step
+routine CONVERT main frame 172
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  W      -26   2   FIXED BINARY(15)
+  slot  B      -28   2   FIXED BINARY(15,4)
+  slot  N      -12   4   FIXED BINARY(31,-3)
+  slot  D      -32   4   FIXED DECIMAL(7,2)
+  slot  K      -37   5   FIXED DECIMAL(9)
+  slot  X      -16   4   FLOAT BINARY(24)
+  slot  Y      -24   8   FLOAT BINARY(53)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $P1    -48   6   a FIXED DECIMAL value
+  slot  $P2    -56   7   a FIXED DECIMAL value
+  slot  $P3    -64   6   a FIXED DECIMAL value
+  slot  $P4    -68   3   a FIXED DECIMAL value
+  slot  $T1    -72   4   a converted value
+  slot  $P5    -88   16  a FIXED DECIMAL value
+  slot  $P6    -104  16  a FIXED DECIMAL value
+  slot  $D1    -116  12  a converted value's descriptor
+  slot  $D2    -128  12  a converted value's descriptor
+  slot  $F1    -136  8   a FLOAT value
+  slot  $F2    -144  8   a FLOAT value
+  slot  $F3    -152  8   a FLOAT value
+  slot  $F4    -156  4   a FLOAT value
+  slot  $F5    -160  4   a FLOAT value
+  slot  $E1    -168  5   a controlled DO's start, limit, or step
+  slot  $E2    -172  4   a controlled DO's start, limit, or step
   datum $K1    packed 625 digits 3
   datum $K2    packed 8 digits 1
   datum $K3    packed 4 digits 1
@@ -38,6 +39,8 @@ routine CONVERT main frame 168
   datum $K13   packed 0 digits 3
 B1:
   ; line 5
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 11
   packed $P1.P10 = cvt(I.L)
   shift D.P7 = $P1.P10 << 2

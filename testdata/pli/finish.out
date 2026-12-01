@@ -1,0 +1,6 @@
+FINISH ON-unit
+after SIGNAL FINISH
+P: ERROR ON-unit, ONCODE SS$_INTDIV
+DIVIDE: after the division
+Q: FINISH ON-unit, at STOP
+  $STATUS == "%X00000001"

@@ -57,15 +57,16 @@ FIXEDNAME.$BASE:			; FIXEDNAME, CHARACTER(5), EXTERNAL, section FIXEDNAME
 GP::					; GP, FIXED BINARY(15), GLOBALDEF in MYDATA
 	.BLKB	2
 
-; Storage map for STATICS, the main procedure: a frame of 60 bytes below FP
-;   AUTO       (1:5) FIXED BINARY(15)                               -14(FP)                      STATICS.AUTO
-;   I          FIXED BINARY(31)                                     -4(FP)                       STATICS.I
-;   $E1        the next element INITIAL gives a value               -20(FP)                      STATICS.$E1
-;   $T1        how many elements an INITIAL item has still to give  -24(FP)                      STATICS.$T1
-;   $T2        how many elements an INITIAL item has still to give  -28(FP)                      STATICS.$T2
-;   $D1        a LIST item's descriptor                             -40(FP)                      STATICS.$D1
-;   $D2        a LIST item's descriptor                             -48(FP)                      STATICS.$D2
-;   $D3        a LIST item's descriptor                             -60(FP)                      STATICS.$D3
+; Storage map for STATICS, the main procedure: a frame of 64 bytes below FP
+;   AUTO       (1:5) FIXED BINARY(15)                               -18(FP)                      STATICS.AUTO
+;   I          FIXED BINARY(31)                                     -8(FP)                       STATICS.I
+;   $ONTABLE   the ON-unit table: its cells, then their count       -4(FP)                       STATICS.$ONTABLE
+;   $E1        the next element INITIAL gives a value               -24(FP)                      STATICS.$E1
+;   $T1        how many elements an INITIAL item has still to give  -28(FP)                      STATICS.$T1
+;   $T2        how many elements an INITIAL item has still to give  -32(FP)                      STATICS.$T2
+;   $D1        a LIST item's descriptor                             -44(FP)                      STATICS.$D1
+;   $D2        a LIST item's descriptor                             -52(FP)                      STATICS.$D2
+;   $D3        a LIST item's descriptor                             -64(FP)                      STATICS.$D3
 ;   TABLE      (1:2, 1:3) FIXED BINARY(31)                          STATIC in $DATA              STATICS.TABLE
 ;   WORDS      (1:4) CHARACTER(2)                                   STATIC in $DATA              STATICS.WORDS
 ;   REC        structure of 5 bytes                                 STATIC in $DATA              STATICS.REC
@@ -79,14 +80,15 @@ GP::					; GP, FIXED BINARY(15), GLOBALDEF in MYDATA
 ;   GR         FIXED BINARY(31)                                     GLOBALREF, another module's  GR
 ;   FROMTEMP   FIXED BINARY(31)                                     STATIC in $DATA              STATICS.FROMTEMP
 ;
-STATICS.AUTO = -14			; AUTO, (1:5) FIXED BINARY(15)
-STATICS.I = -4				; I, FIXED BINARY(31)
-STATICS.$E1 = -20			; $E1, the next element INITIAL gives a value
-STATICS.$T1 = -24			; $T1, how many elements an INITIAL item has still to give
-STATICS.$T2 = -28			; $T2, how many elements an INITIAL item has still to give
-STATICS.$D1 = -40			; $D1, a LIST item's descriptor
-STATICS.$D2 = -48			; $D2, a LIST item's descriptor
-STATICS.$D3 = -60			; $D3, a LIST item's descriptor
+STATICS.AUTO = -18			; AUTO, (1:5) FIXED BINARY(15)
+STATICS.I = -8				; I, FIXED BINARY(31)
+STATICS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+STATICS.$E1 = -24			; $E1, the next element INITIAL gives a value
+STATICS.$T1 = -28			; $T1, how many elements an INITIAL item has still to give
+STATICS.$T2 = -32			; $T2, how many elements an INITIAL item has still to give
+STATICS.$D1 = -44			; $D1, a LIST item's descriptor
+STATICS.$D2 = -52			; $D2, a LIST item's descriptor
+STATICS.$D3 = -64			; $D3, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 	.ALIGN	LONG
@@ -120,7 +122,9 @@ STATICS.$K5:				; a descriptor's prototype
 ;    5  DECLARE TEMP GLOBALDEF FIXED BIN(31) VALUE INITIAL(10);
 ;    6  STATICS: PROC OPTIONS(MAIN);
 	.ENTRY	STATICS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#60,SP			; the frame
+	SUBL2	#64,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	STATICS.$ONTABLE(FP)
 	CLRL	STATICS.$E1(FP)
 	CVTWL	$$FILE.COUNT,STATICS.$T1(FP)
 STATICS.$2:				; the count's test for each element INITIAL gives 8:BIN(5)
@@ -264,6 +268,7 @@ STATICS.$9:				; after each element of AUTO
 	CALLS	#1,G^PLIG$PUT_ITEM
 	CALLS	#0,G^PLIG$PUT_END
 ;   29  END STATICS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

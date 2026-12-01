@@ -1,21 +1,22 @@
 static DECIMAL.S  static $DATA  3 bytes  FIXED DECIMAL(5,2)
   +0  -1250.P5
-routine DECIMAL main frame 100
-  slot  A      -9    3   FIXED DECIMAL(5,2)
-  slot  B      -11   2   FIXED DECIMAL(3,1)
-  slot  C      -15   4   FIXED DECIMAL(7,2)
-  slot  Q      -31   16  FIXED DECIMAL(31,27)
-  slot  N      -34   3   FIXED DECIMAL(4)
-  slot  T      -46   12  (1:3) FIXED DECIMAL(6,2)
-  slot  I      -6    2   FIXED BINARY(15)
-  slot  J      -4    4   FIXED BINARY(31)
-  slot  P      -50   4   FIXED DECIMAL(6,2)
-  slot  $P1    -56   3   a FIXED DECIMAL value
-  slot  $P2    -64   5   a FIXED DECIMAL value
-  slot  $P3    -80   16  a FIXED DECIMAL value
-  slot  $P4    -84   4   a FIXED DECIMAL value
-  slot  $D1    -96   12  a LIST item's descriptor
-  slot  $E1    -100  4   an element's number, in a whole array
+routine DECIMAL main frame 104
+  slot  A      -13   3   FIXED DECIMAL(5,2)
+  slot  B      -15   2   FIXED DECIMAL(3,1)
+  slot  C      -19   4   FIXED DECIMAL(7,2)
+  slot  Q      -35   16  FIXED DECIMAL(31,27)
+  slot  N      -38   3   FIXED DECIMAL(4)
+  slot  T      -50   12  (1:3) FIXED DECIMAL(6,2)
+  slot  I      -10   2   FIXED BINARY(15)
+  slot  J      -8    4   FIXED BINARY(31)
+  slot  P      -54   4   FIXED DECIMAL(6,2)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $P1    -60   3   a FIXED DECIMAL value
+  slot  $P2    -68   5   a FIXED DECIMAL value
+  slot  $P3    -84   16  a FIXED DECIMAL value
+  slot  $P4    -88   4   a FIXED DECIMAL value
+  slot  $D1    -100  12  a LIST item's descriptor
+  slot  $E1    -104  4   an element's number, in a whole array
   datum $K1    packed 325 digits 6
   datum $K2    packed 0 digits 1
   datum $K3    packed 150 digits 3
@@ -34,6 +35,8 @@ routine DECIMAL main frame 100
   datum $K16   descriptor SD P length 3 digits 3 scale -2 -> $K15
 B1:
   ; line 3
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   shift P.P6 = $K1.P6
   ; line 9
   shift $P1.P4 = B.P3 << 1

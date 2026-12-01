@@ -1,22 +1,22 @@
 -      FILE BLOCK
 2:1      AREAS  entry  external
-2:1    PROCEDURE AREAS OPTIONS(MAIN) frame 1432
-3:14     A  AREA(100)  at -100
-3:17     B  AREA(100)  at -200
-3:31     C  AREA(200)  at -400
-3:44     D  AREA(1000)  at -1400
-3:52     N  FIXED BINARY(31)  at -1404
+2:1    PROCEDURE AREAS OPTIONS(MAIN) frame 1436
+3:14     A  AREA(100)  at -104
+3:17     B  AREA(100)  at -204
+3:31     C  AREA(200)  at -404
+3:44     D  AREA(1000)  at -1404
+3:52     N  FIXED BINARY(31)  at -1408
 4:13     E  (broken)  [AREA(N) AUTOMATIC INTERNAL]
 4:24     F  AREA(*)  based
-4:44     G  AREA(2)  at -1408
-5:14     O  OFFSET  at -1412
-5:17     O2  OFFSET  at -1416
-5:32     U  OFFSET  at -1420
-5:42     X  OFFSET  at -1424
+4:44     G  AREA(2)  at -1412
+5:14     O  OFFSET  at -1416
+5:17     O2  OFFSET  at -1420
+5:32     U  OFFSET  at -1424
+5:42     X  OFFSET  at -1428
 6:13     V  FIXED BINARY(31)  based
 6:42     W  FIXED BINARY(31)  based
-7:14     P  POINTER  at -1428
-7:17     Q  POINTER  at -1432
+7:14     P  POINTER  at -1432
+7:17     Q  POINTER  at -1436
 17:9     NULL  built-in  contextual
 20:9     POINTER  built-in  contextual
 21:9     OFFSET  built-in  contextual

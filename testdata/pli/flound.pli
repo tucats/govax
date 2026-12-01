@@ -1,11 +1,12 @@
 /* UNDERFLOW with OPTIONS(UNDERFLOW): the procedure's entry code sets the
    PSW's FU bit, so a product too small for F_floating is the hardware's
-   floating underflow fault rather than zero (15.1.4), reported by VMS's
-   catch-all until Phase 127's conditions. */
+   floating underflow fault rather than zero (15.1.4). With no ON-unit for
+   it, the main procedure's default handling writes the condition's message
+   (as a warning) and goes on with zero as the result (chapter 15). */
 FLOUND: PROCEDURE OPTIONS(MAIN, UNDERFLOW);
     DECLARE X FLOAT BINARY(24);
     X = 1E-30;
     PUT LIST('before', X);
     X = X * X;
-    PUT SKIP LIST('never');
+    PUT SKIP LIST('after');
 END FLOUND;

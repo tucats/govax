@@ -1,22 +1,23 @@
-routine PICS main frame 140
-  slot  PRICE  -10   6   PICTURE '$$9V.99'
-  slot  CREDIT -21   11  PICTURE '$99999V.99DB'
-  slot  CODE   -24   3   PICTURE '99T'
-  slot  D      -28   4   FIXED DECIMAL(7,2)
-  slot  K      -4    4   FIXED BINARY(31)
-  slot  C      -36   8   CHARACTER(8)
-  slot  $P1    -40   3   a FIXED DECIMAL value
-  slot  $D1    -52   12  a picture's value's descriptor
-  slot  $D2    -60   8   a picture's descriptor
-  slot  $P2    -68   6   a FIXED DECIMAL value
-  slot  $P3    -72   4   a FIXED DECIMAL value
-  slot  $D3    -84   12  a picture's value's descriptor
-  slot  $D4    -92   8   a picture's descriptor
-  slot  $T1    -100  7   a || value
-  slot  $T2    -104  4   a function's value
-  slot  $P4    -120  16  a FIXED DECIMAL value
-  slot  $D5    -132  12  a converted value's descriptor
-  slot  $D6    -140  8   a LIST item's descriptor
+routine PICS main frame 144
+  slot  PRICE  -14   6   PICTURE '$$9V.99'
+  slot  CREDIT -25   11  PICTURE '$99999V.99DB'
+  slot  CODE   -28   3   PICTURE '99T'
+  slot  D      -32   4   FIXED DECIMAL(7,2)
+  slot  K      -8    4   FIXED BINARY(31)
+  slot  C      -40   8   CHARACTER(8)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $P1    -44   3   a FIXED DECIMAL value
+  slot  $D1    -56   12  a picture's value's descriptor
+  slot  $D2    -64   8   a picture's descriptor
+  slot  $P2    -72   6   a FIXED DECIMAL value
+  slot  $P3    -76   4   a FIXED DECIMAL value
+  slot  $D3    -88   12  a picture's value's descriptor
+  slot  $D4    -96   8   a picture's descriptor
+  slot  $T1    -104  7   a || value
+  slot  $T2    -108  4   a function's value
+  slot  $P4    -124  16  a FIXED DECIMAL value
+  slot  $D5    -136  12  a converted value's descriptor
+  slot  $D6    -144  8   a LIST item's descriptor
   datum $K1    text "12L"
   datum $K2    descriptor SD P length 4 digits 4 scale -2 (prototype)
   datum $K3    descriptor S T length 6 (prototype)
@@ -30,6 +31,8 @@ routine PICS main frame 140
   datum $K11   descriptor SD P length 31 digits 31 scale 0 (prototype)
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   move CODE(3) = $K1(3)
   ; line 7
   shift $P1.P4 = D.P7

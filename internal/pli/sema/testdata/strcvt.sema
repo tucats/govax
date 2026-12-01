@@ -1,13 +1,13 @@
 -      FILE BLOCK
 2:1      STRCVT  entry  external
-2:1    PROCEDURE STRCVT OPTIONS(MAIN) frame 40
-3:13     C  CHARACTER(12)  at -30
-3:30     S  CHARACTER(4)  at -34
-3:46     V  CHARACTER(8) VARYING  at -18
-4:13     D  FIXED DECIMAL(7,5)  at -38
-4:35     K  FIXED BINARY(31)  at -4
-4:55     X  FLOAT BINARY(24)  at -8
-5:13     B  BIT(4)  at -39
+2:1    PROCEDURE STRCVT OPTIONS(MAIN) frame 44
+3:13     C  CHARACTER(12)  at -34
+3:30     S  CHARACTER(4)  at -38
+3:46     V  CHARACTER(8) VARYING  at -22
+4:13     D  FIXED DECIMAL(7,5)  at -42
+4:35     K  FIXED BINARY(31)  at -8
+4:55     X  FLOAT BINARY(24)  at -12
+5:13     B  BIT(4)  at -43
 5:23     T  CHARACTER(6)  static $DATA  INITIAL('   42 ':CHAR(6))
 12:9     CHARACTER  built-in  contextual
 29:9     ABS  built-in  contextual

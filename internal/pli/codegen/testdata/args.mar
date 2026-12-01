@@ -1,21 +1,23 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for ARGS, the main procedure: a frame of 32 bytes below FP
-;   I     FIXED BINARY(31)          -4(FP)   ARGS.I
-;   K     FIXED BINARY(15)          -10(FP)  ARGS.K
-;   S     CHARACTER(10)             -20(FP)  ARGS.S
-;   R     structure of 4 bytes      -8(FP)   ARGS.R
-;     .X  FIXED BINARY(31)          +0
-;   $T1   a dummy argument          -24(FP)  ARGS.$T1
-;   $D1   a LIST item's descriptor  -32(FP)  ARGS.$D1
+; Storage map for ARGS, the main procedure: a frame of 36 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   ARGS.I
+;   K         FIXED BINARY(15)                                -14(FP)  ARGS.K
+;   S         CHARACTER(10)                                   -24(FP)  ARGS.S
+;   R         structure of 4 bytes                            -12(FP)  ARGS.R
+;     .X      FIXED BINARY(31)                                +0
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   ARGS.$ONTABLE
+;   $T1       a dummy argument                                -28(FP)  ARGS.$T1
+;   $D1       a LIST item's descriptor                        -36(FP)  ARGS.$D1
 ;
-ARGS.I = -4				; I, FIXED BINARY(31)
-ARGS.K = -10				; K, FIXED BINARY(15)
-ARGS.S = -20				; S, CHARACTER(10)
-ARGS.R = -8				; R, structure of 4 bytes
-ARGS.$T1 = -24				; $T1, a dummy argument
-ARGS.$D1 = -32				; $D1, a LIST item's descriptor
+ARGS.I = -8				; I, FIXED BINARY(31)
+ARGS.K = -14				; K, FIXED BINARY(15)
+ARGS.S = -24				; S, CHARACTER(10)
+ARGS.R = -12				; R, structure of 4 bytes
+ARGS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+ARGS.$T1 = -28				; $T1, a dummy argument
+ARGS.$D1 = -36				; $D1, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 ARGS.$K1:				; a descriptor's prototype
@@ -27,7 +29,9 @@ ARGS.$K1:				; a descriptor's prototype
 ;    1  /* Parameters and arguments (Phase 125's A.7). */
 ;    2  ARGS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	ARGS,^M<IV,DV>
-	SUBL2	#32,SP			; the frame
+	SUBL2	#36,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	ARGS.$ONTABLE(FP)
 ;    3      DECLARE I FIXED BINARY(31), K FIXED BINARY(15), S CHARACTER(10), 1 R, 2 X FIXED BINARY(31);
 ;    4      CALL P(I, K, S, R);
 	CVTWL	ARGS.K(FP),ARGS.$T1(FP)
@@ -50,6 +54,7 @@ ARGS.$K1:				; a descriptor's prototype
 ;   13      END INNER;
 ;   14  END P;
 ;   15  END ARGS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

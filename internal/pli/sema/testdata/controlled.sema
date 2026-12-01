@@ -1,14 +1,14 @@
 -      FILE BLOCK
 2:1      CTL  entry  external
-2:1    PROCEDURE CTL OPTIONS(MAIN) frame 12
+2:1    PROCEDURE CTL OPTIONS(MAIN) frame 16
 3:13     S  CHARACTER(10)  controlled
-3:41     N  FIXED BINARY(31)  at -4
+3:41     N  FIXED BINARY(31)  at -8
 3:61     T  CHARACTER(*)  controlled
 4:15     R  structure of 7 bytes  controlled
 4:31       2 A  FIXED BINARY(31)  +0
 4:53       2 B  CHARACTER(3)  +4
-5:13     P  POINTER  at -8
-5:24     I  FIXED BINARY(31)  at -12
+5:13     P  POINTER  at -12
+5:24     I  FIXED BINARY(31)  at -16
 10:9     ALLOCATION  built-in  contextual
 13:9     ADDR  built-in  contextual
 6:5      ALLOCATE S SIZE(10:BIN(31)) SET(?)

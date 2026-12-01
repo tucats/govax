@@ -1,21 +1,25 @@
 	.TITLE	T
 
-; Storage map for BEGINS, the main procedure: a frame of 36 bytes below FP
-;   I    FIXED BINARY(31)        -4(FP)   BEGINS.I
-;   N    FIXED BINARY(31)        -8(FP)   BEGINS.N
-;   S    CHARACTER(20) VARYING   -30(FP)  BEGINS.S
-;   $T1  a begin block's ending  -36(FP)  BEGINS.$T1
+; Storage map for BEGINS, the main procedure: a frame of 40 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   BEGINS.I
+;   N         FIXED BINARY(31)                                -12(FP)  BEGINS.N
+;   S         CHARACTER(20) VARYING                           -34(FP)  BEGINS.S
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   BEGINS.$ONTABLE
+;   $T1       a begin block's ending                          -40(FP)  BEGINS.$T1
 ;
-BEGINS.I = -4				; I, FIXED BINARY(31)
-BEGINS.N = -8				; N, FIXED BINARY(31)
-BEGINS.S = -30				; S, CHARACTER(20) VARYING
-BEGINS.$T1 = -36			; $T1, a begin block's ending
+BEGINS.I = -8				; I, FIXED BINARY(31)
+BEGINS.N = -12				; N, FIXED BINARY(31)
+BEGINS.S = -34				; S, CHARACTER(20) VARYING
+BEGINS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+BEGINS.$T1 = -40			; $T1, a begin block's ending
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* BEGIN blocks (Phase 125's A.5, A.6). */
 ;    2  BEGINS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	BEGINS,^M<IV,DV>
-	SUBL2	#36,SP			; the frame
+	SUBL2	#40,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	BEGINS.$ONTABLE(FP)
 ;    3      DECLARE (I, N) FIXED BINARY(31), S CHARACTER(20) VARYING;
 ;    4      BEGIN;
 	MOVL	FP,R1
@@ -25,6 +29,7 @@ BEGINS.$T1 = -36			; $T1, a begin block's ending
 	BEQL	BEGINS.$2
 	BRW	BEGINS.$1
 BEGINS.$2:
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 BEGINS.$1:				; after the begin block
@@ -38,6 +43,7 @@ BEGINS.$1:				; after the begin block
 ;   12          END;
 ;   13      END;
 ;   14  END BEGINS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

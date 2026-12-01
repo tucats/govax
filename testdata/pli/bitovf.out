@@ -1,3 +1,5 @@
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-FIXOVF, PL/I FIXEDOVERFLOW condition
 %SYSTEM-F-INTOVF, arithmetic trap, integer overflow at PC=00000000, PSL=03C0002A
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC

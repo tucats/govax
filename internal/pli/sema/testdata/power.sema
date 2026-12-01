@@ -1,15 +1,15 @@
 -      FILE BLOCK
 4:1      POWER  entry  external
-4:1    PROCEDURE POWER OPTIONS(MAIN) frame 40
-5:13     I  FIXED BINARY(15)  at -26
-5:30     J  FIXED BINARY(31)  at -4
-5:47     B  FIXED BINARY(7,3)  at -27
-6:13     D  FIXED DECIMAL(5,2)  at -30
-6:31     E  FIXED DECIMAL(15)  at -38
-6:48     K  FIXED DECIMAL(3)  at -40
-7:13     X  FLOAT BINARY(24)  at -8
-7:30     Y  FLOAT DECIMAL(15)  at -16
-7:47     Z  FLOAT BINARY(53)  at -24
+4:1    PROCEDURE POWER OPTIONS(MAIN) frame 44
+5:13     I  FIXED BINARY(15)  at -30
+5:30     J  FIXED BINARY(31)  at -8
+5:47     B  FIXED BINARY(7,3)  at -31
+6:13     D  FIXED DECIMAL(5,2)  at -34
+6:31     E  FIXED DECIMAL(15)  at -42
+6:48     K  FIXED DECIMAL(3)  at -44
+7:13     X  FLOAT BINARY(24)  at -12
+7:30     Y  FLOAT DECIMAL(15)  at -20
+7:47     Z  FLOAT BINARY(53)  at -28
 10:5     D = (D * D):DEC(11,4)
 11:5     E = (D * (D * D):DEC(11,4)):DEC(17,6)
 12:5     E = ((K * (K * K):DEC(7)):DEC(11) * ((K * K):DEC(7) * (K * K):DEC(7)):DEC(15)):DEC(27)

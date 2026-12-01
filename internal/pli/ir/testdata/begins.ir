@@ -1,10 +1,13 @@
-routine BEGINS main frame 36
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  N      -8    4   FIXED BINARY(31)
-  slot  S      -30   22  CHARACTER(20) VARYING
-  slot  $T1    -36   4   a begin block's ending
+routine BEGINS main frame 40
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  N      -12   4   FIXED BINARY(31)
+  slot  S      -34   22  CHARACTER(20) VARYING
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -40   4   a begin block's ending
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 4
   call $T1 = BEGINS.BEGIN$4(link FP)
   branch eq($T1.L, 1.L) B2 B3

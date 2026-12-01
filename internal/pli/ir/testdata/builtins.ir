@@ -1,32 +1,33 @@
-routine BUILTINS main frame 160
-  slot  I      -18   2   FIXED BINARY(15)
-  slot  J      -4    4   FIXED BINARY(31)
-  slot  B      -20   2   FIXED BINARY(15,4)
-  slot  D      -24   4   FIXED DECIMAL(7,2)
-  slot  E      -27   3   FIXED DECIMAL(5)
-  slot  K      -29   2   FIXED DECIMAL(3,1)
-  slot  X      -8    4   FLOAT BINARY(24)
-  slot  Y      -16   8   FLOAT BINARY(53)
-  slot  $T1    -36   4   a built-in's value
-  slot  $P1    -40   4   a FIXED DECIMAL value
-  slot  $F1    -44   4   a FLOAT value
-  slot  $T2    -48   4   a built-in's value
-  slot  $T3    -52   4   a built-in's value
-  slot  $P2    -56   3   a FIXED DECIMAL value
-  slot  $F2    -64   8   a FLOAT value
-  slot  $F3    -72   8   a FLOAT value
-  slot  $P3    -76   3   a FIXED DECIMAL value
-  slot  $P4    -80   4   a FIXED DECIMAL value
-  slot  $P5    -88   5   a FIXED DECIMAL value
-  slot  $P6    -96   5   a FIXED DECIMAL value
-  slot  $P7    -100  4   a FIXED DECIMAL value
-  slot  $P8    -104  4   a FIXED DECIMAL value
-  slot  $F4    -112  8   a FLOAT value
-  slot  $F5    -120  8   a FLOAT value
-  slot  $P9    -128  8   a FIXED DECIMAL value
-  slot  $P10   -144  16  a FIXED DECIMAL value
-  slot  $P11   -152  6   a FIXED DECIMAL value
-  slot  $P12   -160  7   a FIXED DECIMAL value
+routine BUILTINS main frame 164
+  slot  I      -22   2   FIXED BINARY(15)
+  slot  J      -8    4   FIXED BINARY(31)
+  slot  B      -24   2   FIXED BINARY(15,4)
+  slot  D      -28   4   FIXED DECIMAL(7,2)
+  slot  E      -31   3   FIXED DECIMAL(5)
+  slot  K      -33   2   FIXED DECIMAL(3,1)
+  slot  X      -12   4   FLOAT BINARY(24)
+  slot  Y      -20   8   FLOAT BINARY(53)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -40   4   a built-in's value
+  slot  $P1    -44   4   a FIXED DECIMAL value
+  slot  $F1    -48   4   a FLOAT value
+  slot  $T2    -52   4   a built-in's value
+  slot  $T3    -56   4   a built-in's value
+  slot  $P2    -60   3   a FIXED DECIMAL value
+  slot  $F2    -68   8   a FLOAT value
+  slot  $F3    -76   8   a FLOAT value
+  slot  $P3    -80   3   a FIXED DECIMAL value
+  slot  $P4    -84   4   a FIXED DECIMAL value
+  slot  $P5    -92   5   a FIXED DECIMAL value
+  slot  $P6    -100  5   a FIXED DECIMAL value
+  slot  $P7    -104  4   a FIXED DECIMAL value
+  slot  $P8    -108  4   a FIXED DECIMAL value
+  slot  $F4    -116  8   a FLOAT value
+  slot  $F5    -124  8   a FLOAT value
+  slot  $P9    -132  8   a FIXED DECIMAL value
+  slot  $P10   -148  16  a FIXED DECIMAL value
+  slot  $P11   -156  6   a FIXED DECIMAL value
+  slot  $P12   -164  7   a FIXED DECIMAL value
   datum $K1    packed 0 digits 1
   datum $K2    float F 0.0000000E+00
   datum $K3    float D 0.0000000000000000E+00
@@ -37,6 +38,8 @@ routine BUILTINS main frame 160
   datum $K8    packed 100 digits 3
 B1:
   ; line 3
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 9
   assign $T1 = cvt.L(I.W)
   when lt($T1.L, 0.L) {assign $T1 = neg($T1.L)}

@@ -1,29 +1,33 @@
 	.TITLE	T
 
-; Storage map for SFNS, the main procedure: a frame of 36 bytes below FP
-;   S    FIXED BINARY(31)                     -4(FP)   SFNS.S
-;   B16  BIT(16)                              -18(FP)  SFNS.B16
-;   I    FIXED BINARY(31)                     -8(FP)   SFNS.I
-;   N    FIXED BINARY(31)                     -12(FP)  SFNS.N
-;   P    POINTER                              -16(FP)  SFNS.P
-;   $T1  a based string's address and length  -28(FP)  SFNS.$T1
-;   $X1  a part of an expression              -32(FP)  SFNS.$X1
-;   $X2  a part of an expression              -36(FP)  SFNS.$X2
+; Storage map for SFNS, the main procedure: a frame of 40 bytes below FP
+;   S         FIXED BINARY(31)                                -8(FP)   SFNS.S
+;   B16       BIT(16)                                         -22(FP)  SFNS.B16
+;   I         FIXED BINARY(31)                                -12(FP)  SFNS.I
+;   N         FIXED BINARY(31)                                -16(FP)  SFNS.N
+;   P         POINTER                                         -20(FP)  SFNS.P
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SFNS.$ONTABLE
+;   $T1       a based string's address and length             -32(FP)  SFNS.$T1
+;   $X1       a part of an expression                         -36(FP)  SFNS.$X1
+;   $X2       a part of an expression                         -40(FP)  SFNS.$X2
 ;
-SFNS.S = -4				; S, FIXED BINARY(31)
-SFNS.B16 = -18				; B16, BIT(16)
-SFNS.I = -8				; I, FIXED BINARY(31)
-SFNS.N = -12				; N, FIXED BINARY(31)
-SFNS.P = -16				; P, POINTER
-SFNS.$T1 = -28				; $T1, a based string's address and length
-SFNS.$X1 = -32				; $X1, a part of an expression
-SFNS.$X2 = -36				; $X2, a part of an expression
+SFNS.S = -8				; S, FIXED BINARY(31)
+SFNS.B16 = -22				; B16, BIT(16)
+SFNS.I = -12				; I, FIXED BINARY(31)
+SFNS.N = -16				; N, FIXED BINARY(31)
+SFNS.P = -20				; P, POINTER
+SFNS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+SFNS.$T1 = -32				; $T1, a based string's address and length
+SFNS.$X1 = -36				; $X1, a part of an expression
+SFNS.$X2 = -40				; $X2, a part of an expression
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* The storage built-ins (Phase 126's A.11). */
 ;    2  SFNS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	SFNS,^M<IV,DV>
-	SUBL2	#36,SP			; the frame
+	SUBL2	#40,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	SFNS.$ONTABLE(FP)
 ;    3      DECLARE S FIXED BINARY(31), B16 BIT(16), I FIXED BINARY(31), N FIXED BINARY(31),
 ;    4              T CHARACTER(N) BASED(P), P POINTER;
 ;    5      I = INT(B16) + POSINT(S, 9, 8);
@@ -40,6 +44,7 @@ SFNS.$X2 = -36				; $X2, a part of an expression
 	MOVL	SFNS.N(FP),SFNS.$T1+4(FP)
 	MOVL	SFNS.$T1+4(FP),SFNS.I(FP)
 ;    8  END SFNS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

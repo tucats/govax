@@ -3,7 +3,7 @@
 36:1     OTHER  entry  external
 3:9      OUTSIDE  FIXED BINARY(15)  static $DATA  INITIAL(1:BIN(5))
 4:9      TEMP  FIXED BINARY(31)  value  external  INITIAL(10:BIN(8))
-5:1    PROCEDURE STORE OPTIONS(MAIN) frame 0
+5:1    PROCEDURE STORE OPTIONS(MAIN) frame 4
 6:13     A  FIXED BINARY(31)  static $DATA  INITIAL(5:BIN(5))
 7:13     B  (1:3) CHARACTER(2)  strides 2  origin -2  readonly $PDATA  INITIAL('X ':CHAR(2), 'Y ':CHAR(2), 'Z ':CHAR(2))
 8:13     C  FIXED BINARY(31)  external C  external

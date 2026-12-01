@@ -25,10 +25,12 @@ import (
 
 // GOVAX$PLIRTL's condition routines (PLIRTL_CONDITION.MAR).
 const (
-	Handler   = "PLIG$HANDLER"
-	OnRtn     = "PLIG$ON"
-	RevertRtn = "PLIG$REVERT"
-	SignalRtn = "LIB$SIGNAL"
+	Handler     = "PLIG$HANDLER"
+	MainHandler = "PLIG$MAIN_HANDLER"
+	FinishRtn   = "PLIG$FINISH"
+	OnRtn       = "PLIG$ON"
+	RevertRtn   = "PLIG$REVERT"
+	SignalRtn   = "LIB$SIGNAL"
 
 	ResignalRtn = "PLIG$RESIGNAL"
 	OncodeRtn   = "PLIG$ONCODE"
@@ -44,18 +46,24 @@ const signalFromStatement = 1
 // establish makes a block's ON-unit table and puts its condition handler
 // at 0(FP): at the routine's start, and at each entry point's.
 func (l *lowerer) establish(b *sema.Block) {
-	if b.OnCells == 0 {
+	if b.OnTableSize() == 0 {
 		return
 	}
 
 	if l.r.OnTable == nil {
-		size := sema.OnTableSize(b.OnCells)
+		size := b.OnTableSize()
 		l.r.OnTable = &Slot{Name: "$ONTABLE", Kind: Control, Offset: -size, Size: size, Note: "the ON-unit table: its cells, then their count", Routine: l.r}
 		l.r.Slots = append(l.r.Slots, l.r.OnTable)
 	}
 
 	table := l.r.OnTable
-	l.add(&SetHandler{Routine: Handler})
+
+	handler := Handler
+	if b.Main {
+		handler = MainHandler
+	}
+
+	l.add(&SetHandler{Routine: handler})
 	l.add(&Assign{To: Mem{Slot: table, Offset: table.Size - 4}, Value: &Const{Value: int64(b.OnCells), W: Long}})
 
 	for k := range b.OnCells {

@@ -1,4 +1,6 @@
   0.333333333333333333333333333333
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-FIXOVF, PL/I FIXEDOVERFLOW condition
 %SYSTEM-F-DECOVF, arithmetic trap, decimal overflow at PC=00000480, PSL=03C000A2
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC

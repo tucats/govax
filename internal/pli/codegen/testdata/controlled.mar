@@ -6,24 +6,26 @@ CTL.S:					; S, the newest generation of CHARACTER(10), STATIC in $DATA
 CTL.T:					; T, the newest generation of CHARACTER(*), STATIC in $DATA
 	.BLKB	4
 
-; Storage map for CTL, the main procedure: a frame of 32 bytes below FP
-;   N    FIXED BINARY(31)                          -4(FP)           CTL.N
-;   P    POINTER                                   -8(FP)           CTL.P
-;   I    FIXED BINARY(31)                          -12(FP)          CTL.I
-;   $T1  the generation's length                   -16(FP)          CTL.$T1
-;   $T2  the new generation                        -20(FP)          CTL.$T2
-;   $T3  the newest generation of S                -24(FP)          CTL.$T3
-;   $T4  a controlled string's address and length  -32(FP)          CTL.$T4
-;   S    the newest generation of CHARACTER(10)    STATIC in $DATA  CTL.S
-;   T    the newest generation of CHARACTER(*)     STATIC in $DATA  CTL.T
+; Storage map for CTL, the main procedure: a frame of 36 bytes below FP
+;   N         FIXED BINARY(31)                                -8(FP)           CTL.N
+;   P         POINTER                                         -12(FP)          CTL.P
+;   I         FIXED BINARY(31)                                -16(FP)          CTL.I
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)           CTL.$ONTABLE
+;   $T1       the generation's length                         -20(FP)          CTL.$T1
+;   $T2       the new generation                              -24(FP)          CTL.$T2
+;   $T3       the newest generation of S                      -28(FP)          CTL.$T3
+;   $T4       a controlled string's address and length        -36(FP)          CTL.$T4
+;   S         the newest generation of CHARACTER(10)          STATIC in $DATA  CTL.S
+;   T         the newest generation of CHARACTER(*)           STATIC in $DATA  CTL.T
 ;
-CTL.N = -4				; N, FIXED BINARY(31)
-CTL.P = -8				; P, POINTER
-CTL.I = -12				; I, FIXED BINARY(31)
-CTL.$T1 = -16				; $T1, the generation's length
-CTL.$T2 = -20				; $T2, the new generation
-CTL.$T3 = -24				; $T3, the newest generation of S
-CTL.$T4 = -32				; $T4, a controlled string's address and length
+CTL.N = -8				; N, FIXED BINARY(31)
+CTL.P = -12				; P, POINTER
+CTL.I = -16				; I, FIXED BINARY(31)
+CTL.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+CTL.$T1 = -20				; $T1, the generation's length
+CTL.$T2 = -24				; $T2, the new generation
+CTL.$T3 = -28				; $T3, the newest generation of S
+CTL.$T4 = -36				; $T4, a controlled string's address and length
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 CTL.$K1:				; 'x         '
@@ -35,7 +37,9 @@ CTL.$K2:				; 'abc'
 ;    1  /* Controlled variables (Phase 126's A.6). */
 ;    2  CTL: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	CTL,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#32,SP			; the frame
+	SUBL2	#36,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	CTL.$ONTABLE(FP)
 ;    3      DECLARE S CHARACTER(10) CONTROLLED, N FIXED BINARY(31), T CHARACTER(N) CONTROLLED,
 ;    4              P POINTER, I FIXED BINARY(31);
 ;    5      ALLOCATE S;
@@ -150,6 +154,7 @@ CTL.$13:
 	PUSHL	CTL.$T2(FP)
 	CALLS	#1,G^PLIG$FREE
 ;   13  END CTL;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

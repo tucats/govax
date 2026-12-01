@@ -1,19 +1,22 @@
-routine LOOPS main frame 40
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  N      -8    4   FIXED BINARY(31)
-  slot  K      -12   4   FIXED BINARY(31)
-  slot  W      -14   2   FIXED BINARY(15)
-  slot  B      -15   1   FIXED BINARY(7)
-  slot  $E1    -20   4   a controlled DO's start, limit, or step
-  slot  $D1    -32   12  a LIST item's descriptor
-  slot  $E2    -36   4   a controlled DO's start, limit, or step
-  slot  $E3    -40   4   a controlled DO's start, limit, or step
+routine LOOPS main frame 44
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  N      -12   4   FIXED BINARY(31)
+  slot  K      -16   4   FIXED BINARY(31)
+  slot  W      -18   2   FIXED BINARY(15)
+  slot  B      -19   1   FIXED BINARY(7)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $E1    -24   4   a controlled DO's start, limit, or step
+  slot  $D1    -36   12  a LIST item's descriptor
+  slot  $E2    -40   4   a controlled DO's start, limit, or step
+  slot  $E3    -44   4   a controlled DO's start, limit, or step
   datum $K1    control SKIP(0)
   datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
   datum $K3    descriptor SD W length 2 digits 15 scale 0 (prototype)
   datum $K4    descriptor SD B length 1 digits 7 scale 0 (prototype)
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 4
   assign N = 10.L
   ; line 5

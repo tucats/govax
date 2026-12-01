@@ -1,19 +1,20 @@
-routine POWER main frame 112
-  slot  I      -42   2   FIXED BINARY(15)
-  slot  J      -4    4   FIXED BINARY(31)
-  slot  K      -44   2   FIXED DECIMAL(3)
-  slot  D      -47   3   FIXED DECIMAL(5,2)
-  slot  E      -55   8   FIXED DECIMAL(15)
-  slot  X      -8    4   FLOAT BINARY(24)
-  slot  Z      -16   8   FLOAT BINARY(53)
-  slot  V      -40   24  (1:3) FLOAT BINARY(53)
-  slot  $P1    -64   6   a FIXED DECIMAL value
-  slot  $F1    -68   4   a FLOAT value
-  slot  $F2    -72   4   a FLOAT value
-  slot  $T1    -76   4   a converted value
-  slot  $F3    -84   8   a FLOAT value
-  slot  $D1    -96   12  a LIST item's descriptor
-  slot  $P2    -112  16  a FIXED DECIMAL value
+routine POWER main frame 116
+  slot  I      -46   2   FIXED BINARY(15)
+  slot  J      -8    4   FIXED BINARY(31)
+  slot  K      -48   2   FIXED DECIMAL(3)
+  slot  D      -51   3   FIXED DECIMAL(5,2)
+  slot  E      -59   8   FIXED DECIMAL(15)
+  slot  X      -12   4   FLOAT BINARY(24)
+  slot  Z      -20   8   FLOAT BINARY(53)
+  slot  V      -44   24  (1:3) FLOAT BINARY(53)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $P1    -68   6   a FIXED DECIMAL value
+  slot  $F1    -72   4   a FLOAT value
+  slot  $F2    -76   4   a FLOAT value
+  slot  $T1    -80   4   a converted value
+  slot  $F3    -88   8   a FLOAT value
+  slot  $D1    -100  12  a LIST item's descriptor
+  slot  $P2    -116  16  a FIXED DECIMAL value
   datum $K1    float F 5.0000000E-01
   datum $K2    float F 1.0000000E+00
   datum $K3    float D 1.0000000000000000E+00
@@ -23,6 +24,8 @@ routine POWER main frame 112
   datum $K7    descriptor SD P length 31 digits 31 scale 0 (prototype)
 B1:
   ; line 4
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 8
   packed $P1.P11 = mul(D.P5, D.P5)
   shift D.P5 = $P1.P11 >> 2

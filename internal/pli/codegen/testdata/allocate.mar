@@ -1,17 +1,19 @@
 	.TITLE	T
 
-; Storage map for ALLOC, the main procedure: a frame of 24 bytes below FP
-;   P    POINTER                              -4(FP)   ALLOC.P
-;   Q    POINTER                              -8(FP)   ALLOC.Q
-;   N    FIXED BINARY(31)                     -12(FP)  ALLOC.N
-;   $T1  ALLOCATE's storage                   -16(FP)  ALLOC.$T1
-;   $T2  a based string's address and length  -24(FP)  ALLOC.$T2
+; Storage map for ALLOC, the main procedure: a frame of 28 bytes below FP
+;   P         POINTER                                         -8(FP)   ALLOC.P
+;   Q         POINTER                                         -12(FP)  ALLOC.Q
+;   N         FIXED BINARY(31)                                -16(FP)  ALLOC.N
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   ALLOC.$ONTABLE
+;   $T1       ALLOCATE's storage                              -20(FP)  ALLOC.$T1
+;   $T2       a based string's address and length             -28(FP)  ALLOC.$T2
 ;
-ALLOC.P = -4				; P, POINTER
-ALLOC.Q = -8				; Q, POINTER
-ALLOC.N = -12				; N, FIXED BINARY(31)
-ALLOC.$T1 = -16				; $T1, ALLOCATE's storage
-ALLOC.$T2 = -24				; $T2, a based string's address and length
+ALLOC.P = -8				; P, POINTER
+ALLOC.Q = -12				; Q, POINTER
+ALLOC.N = -16				; N, FIXED BINARY(31)
+ALLOC.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+ALLOC.$T1 = -20				; $T1, ALLOCATE's storage
+ALLOC.$T2 = -28				; $T2, a based string's address and length
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 ALLOC.$K1:				; 'text'
@@ -21,7 +23,9 @@ ALLOC.$K1:				; 'text'
 ;    1  /* ALLOCATE and FREE (Phase 126's A.4). */
 ;    2  ALLOC: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	ALLOC,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#24,SP			; the frame
+	SUBL2	#28,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	ALLOC.$ONTABLE(FP)
 ;    3      DECLARE (P, Q) POINTER, N FIXED BINARY(31),
 ;    4              1 R BASED(P), 2 A FIXED BINARY(31), 2 B CHARACTER(3),
 ;    5              S CHARACTER(N) BASED(Q), Y CHARACTER(10) BASED;
@@ -56,6 +60,7 @@ ALLOC.$K1:				; 'text'
 	PUSHL	ALLOC.Q(FP)
 	CALLS	#1,G^PLIG$FREE
 ;   14  END ALLOC;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

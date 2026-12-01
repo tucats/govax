@@ -1,11 +1,14 @@
-routine SQUARES main frame 20
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  $D1    -16   12  a LIST item's descriptor
-  slot  $T1    -20   4   a value for a statement
+routine SQUARES main frame 24
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $D1    -20   12  a LIST item's descriptor
+  slot  $T1    -24   4   a value for a statement
   datum $K1    control SKIP(1)
   datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
 B1:
   ; line 1
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 3
   assign I = 1.L
   jump B2

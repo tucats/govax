@@ -64,13 +64,15 @@ VERSION_LEN	= .-VERSION_TEXT
 ; the program regardless of the current block activation, signals the
 ; FINISH condition, and closes all open files". It writes nothing, unlike
 ; FORTRAN's STOP, and passes no value back, even from a main procedure
-; with RETURNS. Here it ends the image with $EXIT, which runs the image's
-; exit handlers and runs the image down, closing its files. Signaling
-; FINISH first, so a FINISH ON-unit runs before the end, is Phase 127's,
-; when the library has ON-units; the status, SS$_NORMAL, is govax's
-; choice, unconfirmed (the manuals give none). It never returns.
+; with RETURNS. FINISH first (PLIG$FINISH): an ON-unit for it in any
+; active block runs, and one that goes to a label goes on there (the
+; User's Guide's Table 4-1). Then $EXIT, which runs the image's exit
+; handlers and runs the image down, closing its files; the status,
+; SS$_NORMAL, is govax's choice, unconfirmed (the manuals give none). It
+; never returns.
 ;
 	.ENTRY	PLIG$STOP,^M<>
+	CALLS	#0,G^PLIG$FINISH	; FINISH's ON-units (PLIRTL_CONDITION)
 	$EXIT_S	#SS$_NORMAL		; end the image
 
 ;

@@ -1,11 +1,14 @@
-routine DEFS main frame 68
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  V      -44   40  (1:10) FIXED BINARY(31)
-  slot  ZIP    -64   20  CHARACTER(20)
-  slot  FLAGS  -66   2   BIT(16)
+routine DEFS main frame 72
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  V      -48   40  (1:10) FIXED BINARY(31)
+  slot  ZIP    -68   20  CHARACTER(20)
+  slot  FLAGS  -70   2   BIT(16)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
   datum $K1    text "z         "
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 6
   assign I = 3.L
   ; line 7

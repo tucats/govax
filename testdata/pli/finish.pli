@@ -1,0 +1,36 @@
+/* The main procedure's default handling and FINISH (chapter 15; the User's
+   Guide's 4.1.1 and 17.4.1): SIGNAL FINISH runs the FINISH ON-unit, and
+   the program goes on; a ZERODIVIDE with no ON-unit for it is ERROR by
+   default, taken by P's ERROR ON-unit, ONCODE still SS$_INTDIV, and the
+   division's procedure goes on; STOP in Q signals FINISH, which Q's own
+   FINISH ON-unit takes (the innermost), and the program ends. */
+FINPROG: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N) FIXED BINARY(31);
+    DECLARE SS$_INTDIV GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON FINISH PUT SKIP LIST('FINISH ON-unit');
+    SIGNAL FINISH;
+    PUT SKIP LIST('after SIGNAL FINISH');
+    CALL P;
+    CALL Q;
+    PUT SKIP LIST('not reached');
+
+P: PROCEDURE;
+    ON ERROR BEGIN;
+        IF ONCODE() = SS$_INTDIV THEN
+            PUT SKIP LIST('P: ERROR ON-unit, ONCODE SS$_INTDIV');
+    END;
+    CALL DIVIDE;
+END P;
+
+DIVIDE: PROCEDURE;
+    N = 0;
+    I = 1 / N;
+    PUT SKIP LIST('DIVIDE: after the division');
+END DIVIDE;
+
+Q: PROCEDURE;
+    ON FINISH PUT SKIP LIST('Q: FINISH ON-unit, at STOP');
+    STOP;
+END Q;
+END FINPROG;

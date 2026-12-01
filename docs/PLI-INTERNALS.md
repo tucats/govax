@@ -577,14 +577,16 @@ uses too. After the header the driver writes, SQUARES.MAR is:
 ```text
         $DSCDEF                         ; descriptor codes, DSC$K_
 
-; Storage map for SQUARES, the main procedure: a frame of 20 bytes below FP
-;   I    FIXED BINARY(31)          -4(FP)   SQUARES.I
-;   $D1  a LIST item's descriptor  -16(FP)  SQUARES.$D1
-;   $T1  a value for a statement   -20(FP)  SQUARES.$T1
+; Storage map for SQUARES, the main procedure: a frame of 24 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   SQUARES.I
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SQUARES.$ONTABLE
+;   $D1       a LIST item's descriptor                        -20(FP)  SQUARES.$D1
+;   $T1       a value for a statement                         -24(FP)  SQUARES.$T1
 ;
-SQUARES.I = -4                          ; I, FIXED BINARY(31)
-SQUARES.$D1 = -16                       ; $D1, a LIST item's descriptor
-SQUARES.$T1 = -20                       ; $T1, a value for a statement
+SQUARES.I = -8                          ; I, FIXED BINARY(31)
+SQUARES.$ONTABLE = -4                   ; $ONTABLE, the ON-unit table: its cells, then their count
+SQUARES.$D1 = -20                       ; $D1, a LIST item's descriptor
+SQUARES.$T1 = -24                       ; $T1, a value for a statement
 
         .PSECT  $PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 SQUARES.$K1:                            ; a PUT statement's control block
@@ -598,7 +600,9 @@ SQUARES.$K2:                            ; a descriptor's prototype
         .PSECT  $CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  SQUARES: PROCEDURE OPTIONS(MAIN);
         .ENTRY  SQUARES,^M<IV,DV>
-        SUBL2   #20,SP                  ; the frame
+        SUBL2   #24,SP                  ; the frame
+        MOVAB   G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+        CLRL    SQUARES.$ONTABLE(FP)
 ;    2      DECLARE I FIXED BINARY(31);
 ;    3      DO I = 1 TO 5;
         MOVL    #1,SQUARES.I(FP)
@@ -627,6 +631,7 @@ SQUARES.$3:
         BRW     SQUARES.$2
 SQUARES.$1:                             ; after the DO
 ;    6  END SQUARES;
+        CALLS   #0,G^PLIG$FINISH        ; FINISH, at the main procedure's end
         MOVL    #1,R0
         RET
 
@@ -637,7 +642,7 @@ Reading it from the top:
 
 - **The storage map** is a comment table of the frame, then each slot
   defined as a symbol, its displacement from FP. The code can then say
-  `SQUARES.I(FP)`, which reads better than `-4(FP)`, and a person in the
+  `SQUARES.I(FP)`, which reads better than `-8(FP)`, and a person in the
   debugger can examine `SQUARES.I`. Every name the routine owns is the
   routine's name, a period, and the thing's name, so two procedures'
   `I`s never clash.
@@ -648,7 +653,11 @@ Reading it from the top:
   expects kept (none here), and the IV and DV bits, which make integer
   and decimal overflow trap. The VAX's `CALLS` builds the frame's top
   (saving FP, AP, and the PC to return to); the compiler's `SUBL2
-  #20,SP` makes room below it for the 20 bytes of slots.
+  #24,SP` makes room below it for the 24 bytes of slots. A main
+  procedure then puts its condition handler, `PLIG$MAIN_HANDLER`, in
+  the frame's first longword, where VMS looks for one, and sets its
+  ON-unit table's count, at -4(FP), to 0 (section 11); at its END it
+  calls `PLIG$FINISH` before it returns.
 - **Each basic block** becomes its instructions, with a label only where
   something jumps to it. B2's `branch le(I.L, 5.L) B3 B4` becomes a CMPL
   and a branch. A conditional branch on the VAX reaches only 127 bytes,

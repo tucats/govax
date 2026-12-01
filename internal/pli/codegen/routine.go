@@ -614,6 +614,12 @@ func (g *routineGen) terminator(t ir.Terminator) {
 		}
 
 	case *ir.Return:
+		if g.r.Main {
+			// The main procedure's RETURN or END: FINISH first (Table
+			// 15-1), while its frame and ON-units are there.
+			g.emit("CALLS", "FINISH, at the main procedure's end", "#0", "G^"+ir.FinishRtn)
+		}
+
 		if t.Result != nil {
 			g.emit("MOVQ", "the function's value, in R0:R1", g.mem(*t.Result), "R0")
 			g.uses(0, 1)

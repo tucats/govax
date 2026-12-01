@@ -174,6 +174,34 @@ FAULT_OPS:				; prefix, opcode, operands, their sizes
 	.BYTE	^XFD,^XF7,2,16,8,0		; CVTHD
 	.BYTE	^XFF				; the end
 
+;
+; Each PL/I condition's message, by its number from 1, for PLI_MESSAGE:
+; 0 for those it doesn't use.
+;
+PLI_MESSAGES:
+	.LONG	PLI$_ANYCOND		; ANYCONDITION
+	.LONG	PLI$_ENDFILE
+	.LONG	PLI$_ENDPAGE
+	.LONG	PLI$_ERROR
+	.LONG	PLI$_FINISH
+	.LONG	PLI$_FIXOVF		; FIXEDOVERFLOW
+	.LONG	PLI$_KEY
+	.LONG	0			; OVERFLOW
+	.LONG	PLI$_UNDFILE		; UNDEFINEDFILE
+	.LONG	0			; UNDERFLOW
+	.LONG	PLI$_VAXCOND		; VAXCONDITION
+	.LONG	PLI$_ZERODIV		; ZERODIVIDE
+
+	.PSECT	$PLIG_DATA,NOEXE,WRT,PIC,NOSHR,LONG
+
+FINISH_DONE:	.LONG	0		; bit 0: FINISH has been done
+FINISH_DECLARED: .LONG	0		; bit 0: EXIT_FINISH is declared
+FINISH_EXIT:	.LONG	0		; EXIT_FINISH's exit control block:
+		.LONG	0		; the handler, set when declared,
+		.LONG	1		; one argument,
+		.LONG	0		; the status's address
+FINISH_STATUS:	.LONG	0
+
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
 ;
@@ -204,7 +232,13 @@ FAULT_OPS:				; prefix, opcode, operands, their sizes
 	MOVL	8(AP),C_COND(R2)	; the condition
 	MOVL	12(AP),C_QUAL(R2)	; its qualifier
 	MOVL	16(AP),C_UNIT(R2)	; and its ON-unit
-	RET
+	CMPL	8(AP),#COND_FINISH	; the first FINISH ON-unit?
+	BNEQ	90$
+	BBSS	#0,FINISH_DECLARED,90$
+	MOVAB	PLIG$$EXIT_FINISH,FINISH_EXIT+4	; FINISH at image exit
+	MOVAB	FINISH_STATUS,FINISH_EXIT+12
+	$DCLEXH_S DESBLK=FINISH_EXIT
+90$:	RET
 
 ;
 ; TABLE: a frame's ON-unit table. Given the frame's FP in R0, it leaves
@@ -414,69 +448,116 @@ UNIT_RETURN:
 ; those too: the User's Guide's Figure 17-7 has a FIXEDOVERFLOW raised in
 ; B's ERROR ON-unit taken by C's FIXEDOVERFLOW ON-unit, C being the
 ; procedure the ERROR happened in, and 17.4.3 has the same ON-unit taken
-; again by the same condition, for ever. So this handler searches them:
-; the PL/I frames (PLIG$HANDLER's) from the first condition's frame out to
-; its establisher, by SEARCH_FRAME's rules, calling an ON-unit it finds
-; with the second condition's signal array and a mechanism array naming
-; the frame that established it (depth 0: the depth from it is not
-; reckoned). If none takes it, VMS goes on as it would.
+; again by the same condition, for ever. So this handler has WALK_FRAMES
+; search them, from the first condition's frame out to its establisher;
+; if none takes it, VMS goes on as it would.
 ;
 ; The first condition is found from CALL_UNIT's frame: its argument list
 ; (kept at -8 in the frame) has the handler's argument list, whose
 ; mechanism array gives the establisher and the depth of the condition's
 ; frame below it.
 ;
-	.ENTRY	NESTED_HANDLER,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
-	SUBL2	#40,SP			; -32 an argument list, -20 a
-					; mechanism array, -36 and -40 counts
-	MOVL	4(AP),R5		; the second condition's signal array
-	CMPL	4(R5),#SS$_UNWIND	; this frame being removed?
-	BNEQ	1$
-	BRW	95$
-1$:	BSBW	CLASSIFY		; R6, R7, R8
-	MOVL	8(AP),R0		; the mechanism array
-	MOVL	4(R0),R9		; CALL_UNIT's frame
-	MOVL	-8(R9),R0		; CALL_UNIT's AP
-	MOVL	4(R0),R0		; the first condition's argument list
-	MOVL	8(R0),R1		; its mechanism array
-	MOVL	4(R1),R10		; its establisher
-	MOVL	8(R1),R11		; the depth below it
-	BGEQ	2$
-	BRW	95$			; (not a frame's handler's)
-2$:
-	;
-	; How many frames out from CALL_UNIT's the establisher is.
-	;
+	.ENTRY	NESTED_HANDLER,^M<R2>
+	MOVL	4(AP),R0		; the second condition's signal array
+	CMPL	4(R0),#SS$_UNWIND	; this frame being removed?
+	BEQL	90$
+	MOVL	8(AP),R1		; its mechanism array
+	MOVL	4(R1),R2		; CALL_UNIT's frame
+	MOVL	-8(R2),R1		; CALL_UNIT's AP
+	MOVL	4(R1),R1		; the first condition's argument list
+	MOVL	8(R1),R1		; its mechanism array
+	TSTL	8(R1)			; a frame's handler's? (depth from 0)
+	BLSS	90$
+	PUSHL	8(AP)			; the second condition's R0 and R1
+	CLRL	-(SP)			; the condition as it is
+	PUSHL	8(R1)			; the first's depth
+	PUSHL	4(R1)			; and establisher
+	PUSHL	R2			; from CALL_UNIT's frame
+	PUSHL	R0			; the second condition
+	CALLS	#6,WALK_FRAMES
+	RET
+90$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+;
+; WALK_FRAMES(signal array, from, to, depth, as, mechanism array)
+;
+; Searches PL/I frames for an ON-unit that takes a condition, frame by
+; frame from from out along the saved FPs, by SEARCH_FRAME's rules, and
+; calls the first it finds (CALL_UNIT), with the condition's signal array
+; and a mechanism array of its own naming the frame (depth 0: the depth
+; isn't reckoned; R0 and R1 from the mechanism array given, or 0). An
+; ON-unit that resignals sends the search on. It returns SS$_CONTINUE when
+; one has handled it, SS$_RESIGNAL when none did.
+;
+; The frames: with depth 0 or more, those from the one depth frames below
+; to (counted along the chain from from) out to to; with depth -1, every
+; frame from from to the stack's end (a saved FP of 0, or one that isn't a
+; longword's address, as govax's outermost is). A PL/I frame is one whose
+; handler is PLIG$HANDLER or PLIG$MAIN_HANDLER, by their vector entries'
+; addresses, which is what a program's code puts at 0(FP).
+;
+; as, if not 0, is the condition to search for instead of the signal's:
+; the main procedure's default handling searches for ERROR (PLI$_ERROR)
+; with the original condition's signal array, so ONCODE is its value
+; (the User's Guide's Table 17-1).
+;
+; The frame: -32 an argument list (3 longwords), -20 a mechanism array
+; (5), -36 the frame's index along the chain, -40 the first index
+; searched.
+;
+	.ENTRY	WALK_FRAMES,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#40,SP
+	MOVL	4(AP),R5		; the signal array
+	BSBW	CLASSIFY		; R6, R7, R8
+	MOVL	20(AP),R0		; another condition to search for?
+	BEQL	5$
+	BICL3	#NOT_COND_ID,R0,R6
+	BSBW	MAP
+	CLRL	R8
+5$:	MOVL	8(AP),R9		; from
+	MOVL	12(AP),R10		; to
 	CLRL	-40(FP)
+	MOVL	16(AP),R11		; the depth
+	BLSS	20$			; -1: every frame
+	CLRL	R1			; how many frames from from to to
 	MOVL	R9,R4
 10$:	CMPL	R4,R10
-	BEQL	20$
+	BEQL	15$
 	TSTL	R4
-	BEQL	95$			; not found: leave it to VMS
-	INCL	-40(FP)
+	BEQL	12$			; to isn't there
+	BITL	#3,R4
+	BNEQ	12$
+	INCL	R1
 	MOVL	12(R4),R4
 	BRB	10$
-	;
-	; The frames from the first condition's (the establisher's index
-	; less the depth) out to the establisher.
-	;
-20$:	SUBL3	R11,-40(FP),R11		; the first to search
-	CLRL	-36(FP)			; this frame's index
+12$:	BRW	95$
+15$:	SUBL3	R11,R1,-40(FP)		; the first to search
+20$:	CLRL	-36(FP)
 	MOVL	R9,R4
-30$:	CMPL	-36(FP),R11
-	BLSS	40$			; not yet
-	MOVAB	G^PLIG$$HANDLER_ENTRY,R0 ; a PL/I frame? (its vector entry)
+30$:	TSTL	R4			; the stack's end?
+	BEQL	95$
+	BITL	#3,R4
+	BNEQ	95$
+	CMPL	-36(FP),-40(FP)		; not yet?
+	BLSS	40$
+	MOVAB	G^PLIG$$HANDLER_ENTRY,R0 ; a PL/I frame?
+	CMPL	(R4),R0
+	BEQL	35$
+	MOVAB	G^PLIG$$MAIN_ENTRY,R0
 	CMPL	(R4),R0
 	BNEQ	40$
-	BSBW	SEARCH_FRAME
+35$:	BSBW	SEARCH_FRAME
 	TSTL	R2
 	BEQL	40$
 	MOVL	#4,-20(FP)		; a mechanism array: its count,
 	MOVL	R4,-16(FP)		; the establisher,
 	CLRL	-12(FP)			; depth 0,
-	MOVL	8(AP),R0
-	MOVQ	12(R0),-8(FP)		; R0 and R1
-	MOVL	#2,-32(FP)		; and the argument list
+	CLRQ	-8(FP)			; R0 and R1
+	MOVL	24(AP),R0
+	BEQL	37$
+	MOVQ	12(R0),-8(FP)
+37$:	MOVL	#2,-32(FP)		; and the argument list
 	MOVL	R5,-28(FP)
 	MOVAL	-20(FP),-24(FP)
 	PUSHL	R4			; the ON-unit's static link
@@ -485,13 +566,204 @@ UNIT_RETURN:
 	CALLS	#3,CALL_UNIT
 	CMPL	R0,#SS$_RESIGNAL	; resignaled: on to the next frame
 	BNEQ	99$
-40$:	CMPL	R4,R10			; the establisher done?
+40$:	CMPL	R4,R10			; to done?
 	BEQL	95$
 	INCL	-36(FP)
 	MOVL	12(R4),R4
 	BRB	30$
 95$:	MOVL	#SS$_RESIGNAL,R0
 99$:	RET
+
+;
+; PLIG$MAIN_HANDLER(signal array, mechanism array)
+;
+; The main procedure's condition handler (OPTIONS(MAIN)): its own ON-units
+; first, as PLIG$HANDLER's, and then, for a condition no ON-unit took
+; (none was found, or the last resignaled), PL/I's default handling (the
+; 1983 manual's chapter 15; the User's Guide's 17.4.1):
+;
+;	ENDPAGE		the program goes on (Phase 128 will put out a page
+;			first)
+;	FINISH		the program goes on: a SIGNAL FINISH with no ON-unit
+;	UNDERFLOW	a message (the condition's, its severity shown as a
+;			warning, since the program goes on: govax's choice,
+;			unconfirmed), and the program goes on with zero as the
+;			result: the PSW's FU bit is cleared in the signal
+;			array's PSL, so the faulting instruction runs again
+;			and the VAX gives zero itself; FU stays clear for the
+;			rest of that activation, so a second underflow in it
+;			is zero with no message (unconfirmed)
+;	ERROR, fatal	FINISH (PLIG$FINISH: its ON-units run), then VMS
+;			reports it and the image ends
+;	ERROR, not	VMS reports it, and the program goes on
+;	the rest	"the ERROR condition with the severity of the
+;			original": an ERROR ON-unit is searched for in every
+;			frame from the condition's out to this one
+;			(WALK_FRAMES, with the original signal array); with
+;			none, the error is reported in PL/I's terms
+;			(PLI_MESSAGE), then VMS reports the condition itself
+;			with its traceback, ending the image if it is severe
+;
+; SS$_UNWIND, as this frame is removed, is resignaled.
+;
+	.ENTRY	PLIG$MAIN_HANDLER,^M<R2,R3,R4,R5,R6,R7,R8>
+	MOVL	4(AP),R5		; the signal array
+	MOVL	8(AP),R4
+	MOVL	4(R4),R4		; the main procedure's frame
+	BSBW	CLASSIFY
+	BSBW	SEARCH_FRAME		; its own ON-units first
+	TSTL	R2
+	BEQL	10$
+	PUSHL	R4
+	PUSHL	C_UNIT(R2)
+	PUSHL	AP
+	CALLS	#3,CALL_UNIT
+	CMPL	R0,#SS$_RESIGNAL
+	BEQL	10$
+	RET				; handled
+10$:	CMPL	R6,#<SS$_UNWIND&^C7>	; being removed
+	BEQL	90$
+	CMPL	R7,#COND_ENDPAGE
+	BEQL	80$
+	CMPL	R7,#COND_FINISH
+	BEQL	80$
+	CMPL	R7,#COND_UNDERFLOW
+	BEQL	50$
+	CMPL	R7,#COND_ERROR
+	BNEQ	30$
+	BICL3	#^C7,4(R5),R0		; ERROR: fatal?
+	CMPL	R0,#4
+	BNEQ	90$
+	CALLS	#0,PLIG$FINISH		; then FINISH
+	BRB	90$
+	;
+	; Any other condition: ERROR's ON-units.
+	;
+30$:	PUSHL	8(AP)			; R0 and R1
+	PUSHL	#PLI$_ERROR		; as ERROR
+	MOVL	8(AP),R0
+	PUSHL	8(R0)			; the condition's depth
+	PUSHL	R4			; to this frame
+	PUSHL	FP			; from this handler's
+	PUSHL	R5
+	CALLS	#6,WALK_FRAMES
+	CMPL	R0,#SS$_RESIGNAL
+	BEQL	40$
+	RET				; an ERROR ON-unit handled it
+40$:	BSBW	PLI_MESSAGE		; none: reported in PL/I's terms,
+	BRB	90$			; then by VMS
+	;
+	; UNDERFLOW: its message, then zero.
+	;
+50$:	MOVL	4(R5),R2		; the condition, as a warning (the
+	BICL2	#7,4(R5)		; program goes on: govax's choice)
+	PUSHL	R5			; the signal array as a message vector
+	CALLS	#1,G^SYS$PUTMSG
+	MOVL	R2,4(R5)
+	MOVL	(R5),R0			; the PSL: the array's last longword
+	BICL2	#^X40,(R5)[R0]		; FU cleared
+80$:	MOVL	#SS$_CONTINUE,R0
+	RET
+90$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+;
+; PLI_MESSAGE: an error reported in PL/I's terms (the User's Guide's
+; 4.1.1: "If there is a default PL/I condition handler, the message
+; describes the error that occurred in PL/I terms"), before VMS reports
+; the condition itself: PLI$_ERROR with the condition's severity, then
+; the PL/I condition's own message, with the file's name for a file's
+; condition (from its signal), VAXCOND with the value for a condition that
+; is no PL/I condition's, and nothing more for OVERFLOW and UNDERFLOW,
+; which PLIMSG has no message for. Given CLASSIFY's R5 to R8, it builds the
+; message vector on the stack and calls $PUTMSG. (The shape of this
+; report is govax's, unconfirmed.)
+;
+PLI_MESSAGE:
+	MOVL	SP,R3			; to put back
+	BICL3	#^C7,4(R5),R2		; the condition's severity
+	BICL3	#7,#PLI$_ERROR,R1	; ERROR of that severity
+	BISL2	R2,R1
+	TSTL	R7			; what follows it
+	BEQL	30$			; no PL/I condition's: VAXCOND
+	CMPL	R7,#COND_OVERFLOW
+	BEQL	50$
+	CMPL	R7,#COND_UNDERFLOW
+	BEQL	50$
+	MOVAL	PLI_MESSAGES-4[R7],R0	; the condition's message
+	TSTL	R8			; a file's, with its name?
+	BEQL	20$
+	PUSHL	S_NAME(R5)		; the name
+	PUSHL	#1
+	PUSHL	(R0)
+	PUSHL	#0
+	PUSHL	R1
+	PUSHL	#5
+	BRB	60$
+20$:	PUSHL	#0
+	PUSHL	(R0)
+	PUSHL	#0
+	PUSHL	R1
+	PUSHL	#4
+	BRB	60$
+30$:	PUSHL	4(R5)			; VAXCOND and the value
+	PUSHL	#1
+	PUSHL	#PLI$_VAXCOND
+	PUSHL	#0
+	PUSHL	R1
+	PUSHL	#5
+	BRB	60$
+50$:	PUSHL	#0			; ERROR alone
+	PUSHL	R1
+	PUSHL	#2
+60$:	MOVL	SP,R0
+	PUSHL	R0
+	CALLS	#1,G^SYS$PUTMSG
+	MOVL	R3,SP
+	RSB
+
+;
+; PLIG$FINISH
+;
+; The FINISH condition at the program's end (Table 15-1; the User's
+; Guide's 4.1.1): at STOP (PLIG$STOP), at the main procedure's RETURN or
+; END (the compiled code calls it before it returns), for a fatal ERROR
+; (PLIG$MAIN_HANDLER), and at image exit otherwise (EXIT_FINISH, an exit
+; handler): once, whichever comes first. A FINISH ON-unit "established in
+; any block that is active" (15.1.5) runs: every frame from the caller
+; out is searched (WALK_FRAMES), with a signal array of PLI$_FINISH made
+; here, and the first ON-unit found handles it. One that goes to a label
+; ends the activations between, and the program goes on there (Table
+; 4-1). Without one, nothing is written (Table 4-1: "The program
+; terminates normally"). It returns R0 and R1 as they were.
+;
+	.ENTRY	PLIG$FINISH,^M<>
+	BBSS	#0,FINISH_DONE,90$	; once
+	SUBL2	#16,SP			; a signal array, at -16(FP)
+	MOVQ	R0,-(SP)		; R0 and R1, given back
+	MOVL	#3,-16(FP)		; the array's count,
+	MOVL	#PLI$_FINISH,-12(FP)	; the condition,
+	MOVL	16(FP),-8(FP)		; the caller's PC,
+	CLRL	-4(FP)			; and a PSL
+	CLRL	-(SP)			; no mechanism array
+	CLRL	-(SP)			; FINISH as it is
+	MNEGL	#1,-(SP)		; every frame
+	CLRL	-(SP)
+	PUSHL	FP			; from here out
+	PUSHAL	-16(FP)
+	CALLS	#6,WALK_FRAMES
+	MOVQ	(SP)+,R0
+90$:	RET
+
+;
+; EXIT_FINISH: an exit handler, declared by PLIG$ON when a FINISH ON-unit
+; is first established, and called also by SYSPRINT's exit handler before
+; it writes the last line: FINISH at image exit, if it hasn't been.
+;
+	.ENTRY	PLIG$$EXIT_FINISH,^M<>
+	CALLS	#0,PLIG$FINISH
+	MOVL	#SS$_NORMAL,R0
+	RET
 
 ;
 ; SKIP: the instruction after a floating fault's. Given the faulting

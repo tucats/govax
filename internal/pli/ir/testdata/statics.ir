@@ -32,15 +32,16 @@ static GP  globaldef MYDATA  2 bytes  FIXED BINARY(15)
 static GR  globalref  4 bytes  FIXED BINARY(31)
 static STATICS.FROMTEMP  static $DATA  4 bytes  FIXED BINARY(31)
   +0  #TEMP.L
-routine STATICS main frame 60
-  slot  AUTO   -14   10  (1:5) FIXED BINARY(15)
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  $E1    -20   4   the next element INITIAL gives a value
-  slot  $T1    -24   4   how many elements an INITIAL item has still to give
-  slot  $T2    -28   4   how many elements an INITIAL item has still to give
-  slot  $D1    -40   12  a LIST item's descriptor
-  slot  $D2    -48   8   a LIST item's descriptor
-  slot  $D3    -60   12  a LIST item's descriptor
+routine STATICS main frame 64
+  slot  AUTO   -18   10  (1:5) FIXED BINARY(15)
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $E1    -24   4   the next element INITIAL gives a value
+  slot  $T1    -28   4   how many elements an INITIAL item has still to give
+  slot  $T2    -32   4   how many elements an INITIAL item has still to give
+  slot  $D1    -44   12  a LIST item's descriptor
+  slot  $D2    -52   8   a LIST item's descriptor
+  slot  $D3    -64   12  a LIST item's descriptor
   datum $K1    control SKIP(0)
   datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
   datum $K3    descriptor S T length 4 (prototype)
@@ -48,6 +49,8 @@ routine STATICS main frame 60
   datum $K5    descriptor SD W length 2 digits 15 scale 0 (prototype)
 B1:
   ; line 6
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   assign $E1 = 0.L
   assign $T1 = cvt.L($$FILE.COUNT.W)
   jump B2

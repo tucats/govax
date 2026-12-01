@@ -5,39 +5,41 @@
 DECIMAL.S:				; S, FIXED DECIMAL(5,2), STATIC in $DATA
 	.PACKED	-01250			; FIXED DECIMAL(5)
 
-; Storage map for DECIMAL, the main procedure: a frame of 100 bytes below FP
-;   A    FIXED DECIMAL(5,2)                     -9(FP)           DECIMAL.A
-;   B    FIXED DECIMAL(3,1)                     -11(FP)          DECIMAL.B
-;   C    FIXED DECIMAL(7,2)                     -15(FP)          DECIMAL.C
-;   Q    FIXED DECIMAL(31,27)                   -31(FP)          DECIMAL.Q
-;   N    FIXED DECIMAL(4)                       -34(FP)          DECIMAL.N
-;   T    (1:3) FIXED DECIMAL(6,2)               -46(FP)          DECIMAL.T
-;   I    FIXED BINARY(15)                       -6(FP)           DECIMAL.I
-;   J    FIXED BINARY(31)                       -4(FP)           DECIMAL.J
-;   P    FIXED DECIMAL(6,2)                     -50(FP)          DECIMAL.P
-;   $P1  a FIXED DECIMAL value                  -56(FP)          DECIMAL.$P1
-;   $P2  a FIXED DECIMAL value                  -64(FP)          DECIMAL.$P2
-;   $P3  a FIXED DECIMAL value                  -80(FP)          DECIMAL.$P3
-;   $P4  a FIXED DECIMAL value                  -84(FP)          DECIMAL.$P4
-;   $D1  a LIST item's descriptor               -96(FP)          DECIMAL.$D1
-;   $E1  an element's number, in a whole array  -100(FP)         DECIMAL.$E1
-;   S    FIXED DECIMAL(5,2)                     STATIC in $DATA  DECIMAL.S
+; Storage map for DECIMAL, the main procedure: a frame of 104 bytes below FP
+;   A         FIXED DECIMAL(5,2)                              -13(FP)          DECIMAL.A
+;   B         FIXED DECIMAL(3,1)                              -15(FP)          DECIMAL.B
+;   C         FIXED DECIMAL(7,2)                              -19(FP)          DECIMAL.C
+;   Q         FIXED DECIMAL(31,27)                            -35(FP)          DECIMAL.Q
+;   N         FIXED DECIMAL(4)                                -38(FP)          DECIMAL.N
+;   T         (1:3) FIXED DECIMAL(6,2)                        -50(FP)          DECIMAL.T
+;   I         FIXED BINARY(15)                                -10(FP)          DECIMAL.I
+;   J         FIXED BINARY(31)                                -8(FP)           DECIMAL.J
+;   P         FIXED DECIMAL(6,2)                              -54(FP)          DECIMAL.P
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)           DECIMAL.$ONTABLE
+;   $P1       a FIXED DECIMAL value                           -60(FP)          DECIMAL.$P1
+;   $P2       a FIXED DECIMAL value                           -68(FP)          DECIMAL.$P2
+;   $P3       a FIXED DECIMAL value                           -84(FP)          DECIMAL.$P3
+;   $P4       a FIXED DECIMAL value                           -88(FP)          DECIMAL.$P4
+;   $D1       a LIST item's descriptor                        -100(FP)         DECIMAL.$D1
+;   $E1       an element's number, in a whole array           -104(FP)         DECIMAL.$E1
+;   S         FIXED DECIMAL(5,2)                              STATIC in $DATA  DECIMAL.S
 ;
-DECIMAL.A = -9				; A, FIXED DECIMAL(5,2)
-DECIMAL.B = -11				; B, FIXED DECIMAL(3,1)
-DECIMAL.C = -15				; C, FIXED DECIMAL(7,2)
-DECIMAL.Q = -31				; Q, FIXED DECIMAL(31,27)
-DECIMAL.N = -34				; N, FIXED DECIMAL(4)
-DECIMAL.T = -46				; T, (1:3) FIXED DECIMAL(6,2)
-DECIMAL.I = -6				; I, FIXED BINARY(15)
-DECIMAL.J = -4				; J, FIXED BINARY(31)
-DECIMAL.P = -50				; P, FIXED DECIMAL(6,2)
-DECIMAL.$P1 = -56			; $P1, a FIXED DECIMAL value
-DECIMAL.$P2 = -64			; $P2, a FIXED DECIMAL value
-DECIMAL.$P3 = -80			; $P3, a FIXED DECIMAL value
-DECIMAL.$P4 = -84			; $P4, a FIXED DECIMAL value
-DECIMAL.$D1 = -96			; $D1, a LIST item's descriptor
-DECIMAL.$E1 = -100			; $E1, an element's number, in a whole array
+DECIMAL.A = -13				; A, FIXED DECIMAL(5,2)
+DECIMAL.B = -15				; B, FIXED DECIMAL(3,1)
+DECIMAL.C = -19				; C, FIXED DECIMAL(7,2)
+DECIMAL.Q = -35				; Q, FIXED DECIMAL(31,27)
+DECIMAL.N = -38				; N, FIXED DECIMAL(4)
+DECIMAL.T = -50				; T, (1:3) FIXED DECIMAL(6,2)
+DECIMAL.I = -10				; I, FIXED BINARY(15)
+DECIMAL.J = -8				; J, FIXED BINARY(31)
+DECIMAL.P = -54				; P, FIXED DECIMAL(6,2)
+DECIMAL.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+DECIMAL.$P1 = -60			; $P1, a FIXED DECIMAL value
+DECIMAL.$P2 = -68			; $P2, a FIXED DECIMAL value
+DECIMAL.$P3 = -84			; $P3, a FIXED DECIMAL value
+DECIMAL.$P4 = -88			; $P4, a FIXED DECIMAL value
+DECIMAL.$D1 = -100			; $D1, a LIST item's descriptor
+DECIMAL.$E1 = -104			; $E1, an element's number, in a whole array
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 DECIMAL.$K10:				; a PUT statement's control block
@@ -90,7 +92,9 @@ DECIMAL.$K15:
 ;    2     packed temporaries or straight into the target, comparisons, LIST. */
 ;    3  DECIMAL: PROC OPTIONS(MAIN);
 	.ENTRY	DECIMAL,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#100,SP			; the frame
+	SUBL2	#104,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	DECIMAL.$ONTABLE(FP)
 	MOVP	#6,DECIMAL.$K1,DECIMAL.P(FP)
 ;    4      DECLARE A FIXED DEC(5,2), B FIXED DEC(3,1), C FIXED DEC(7,2);
 ;    5      DECLARE Q FIXED DEC(31,27), N FIXED DEC(4), T(3) FIXED DEC(6,2);
@@ -180,6 +184,7 @@ DECIMAL.$3:				; after each element of T
 	CALLS	#1,G^PLIG$PUT_ITEM
 	CALLS	#0,G^PLIG$PUT_END
 ;   21  END DECIMAL;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

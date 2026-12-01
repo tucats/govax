@@ -8,7 +8,7 @@ routine C main frame 76
   datum $K2    descriptor S T length 8 -> $K1
 B1:
   ; line 1
-  sethandler PLIG$HANDLER
+  sethandler PLIG$MAIN_HANDLER
   assign $ONTABLE+64 = 4.L
   assign $ONTABLE = 0.L
   assign $ONTABLE+16 = 0.L

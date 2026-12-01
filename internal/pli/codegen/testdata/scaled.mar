@@ -5,35 +5,37 @@
 SCALED.S:				; S, FIXED BINARY(15,4), STATIC in $DATA
 	.WORD	-40
 
-; Storage map for SCALED, the main procedure: a frame of 64 bytes below FP
-;   A    FIXED BINARY(15,4)                     -18(FP)          SCALED.A
-;   B    FIXED BINARY(15,2)                     -20(FP)          SCALED.B
-;   C    FIXED BINARY(31,8)                     -4(FP)           SCALED.C
-;   D    FIXED BINARY(31,20)                    -8(FP)           SCALED.D
-;   E    FIXED BINARY(7,-3)                     -29(FP)          SCALED.E
-;   I    FIXED BINARY(31)                       -12(FP)          SCALED.I
-;   W    FIXED BINARY(31,16)                    -16(FP)          SCALED.W
-;   H    (1:3) FIXED BINARY(15,4)               -26(FP)          SCALED.H
-;   P    FIXED BINARY(15,4)                     -28(FP)          SCALED.P
-;   $D1  a LIST item's descriptor               -44(FP)          SCALED.$D1
-;   $T1  a value for a statement                -48(FP)          SCALED.$T1
-;   $E1  an element's number, in a whole array  -52(FP)          SCALED.$E1
-;   $Q   a quadword product or dividend         -64(FP)          SCALED.$Q
-;   S    FIXED BINARY(15,4)                     STATIC in $DATA  SCALED.S
+; Storage map for SCALED, the main procedure: a frame of 68 bytes below FP
+;   A         FIXED BINARY(15,4)                              -22(FP)          SCALED.A
+;   B         FIXED BINARY(15,2)                              -24(FP)          SCALED.B
+;   C         FIXED BINARY(31,8)                              -8(FP)           SCALED.C
+;   D         FIXED BINARY(31,20)                             -12(FP)          SCALED.D
+;   E         FIXED BINARY(7,-3)                              -33(FP)          SCALED.E
+;   I         FIXED BINARY(31)                                -16(FP)          SCALED.I
+;   W         FIXED BINARY(31,16)                             -20(FP)          SCALED.W
+;   H         (1:3) FIXED BINARY(15,4)                        -30(FP)          SCALED.H
+;   P         FIXED BINARY(15,4)                              -32(FP)          SCALED.P
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)           SCALED.$ONTABLE
+;   $D1       a LIST item's descriptor                        -48(FP)          SCALED.$D1
+;   $T1       a value for a statement                         -52(FP)          SCALED.$T1
+;   $E1       an element's number, in a whole array           -56(FP)          SCALED.$E1
+;   $Q        a quadword product or dividend                  -68(FP)          SCALED.$Q
+;   S         FIXED BINARY(15,4)                              STATIC in $DATA  SCALED.S
 ;
-SCALED.A = -18				; A, FIXED BINARY(15,4)
-SCALED.B = -20				; B, FIXED BINARY(15,2)
-SCALED.C = -4				; C, FIXED BINARY(31,8)
-SCALED.D = -8				; D, FIXED BINARY(31,20)
-SCALED.E = -29				; E, FIXED BINARY(7,-3)
-SCALED.I = -12				; I, FIXED BINARY(31)
-SCALED.W = -16				; W, FIXED BINARY(31,16)
-SCALED.H = -26				; H, (1:3) FIXED BINARY(15,4)
-SCALED.P = -28				; P, FIXED BINARY(15,4)
-SCALED.$D1 = -44			; $D1, a LIST item's descriptor
-SCALED.$T1 = -48			; $T1, a value for a statement
-SCALED.$E1 = -52			; $E1, an element's number, in a whole array
-SCALED.$Q = -64				; $Q, a quadword product or dividend
+SCALED.A = -22				; A, FIXED BINARY(15,4)
+SCALED.B = -24				; B, FIXED BINARY(15,2)
+SCALED.C = -8				; C, FIXED BINARY(31,8)
+SCALED.D = -12				; D, FIXED BINARY(31,20)
+SCALED.E = -33				; E, FIXED BINARY(7,-3)
+SCALED.I = -16				; I, FIXED BINARY(31)
+SCALED.W = -20				; W, FIXED BINARY(31,16)
+SCALED.H = -30				; H, (1:3) FIXED BINARY(15,4)
+SCALED.P = -32				; P, FIXED BINARY(15,4)
+SCALED.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+SCALED.$D1 = -48			; $D1, a LIST item's descriptor
+SCALED.$T1 = -52			; $T1, a value for a statement
+SCALED.$E1 = -56			; $E1, an element's number, in a whole array
+SCALED.$Q = -68				; $Q, a quadword product or dividend
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 SCALED.$K1:				; a PUT statement's control block
@@ -59,7 +61,9 @@ SCALED.$K4:				; a descriptor's prototype
 ;    2     products and scaled quotients through a quadword, comparisons, LIST. */
 ;    3  SCALED: PROC OPTIONS(MAIN);
 	.ENTRY	SCALED,^M<IV,DV>
-	SUBL2	#64,SP			; the frame
+	SUBL2	#68,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	SCALED.$ONTABLE(FP)
 	MOVW	#1,SCALED.P(FP)
 ;    4      DECLARE A FIXED BIN(15,4), B FIXED BIN(15,2), C FIXED BIN(31,8);
 ;    5      DECLARE D FIXED BIN(31,20), E FIXED BIN(7,-3), I FIXED BIN(31);
@@ -172,6 +176,7 @@ SCALED.$2:				; after each element of H
 	CALLS	#1,G^PLIG$PUT_ITEM
 	CALLS	#0,G^PLIG$PUT_END
 ;   23  END SCALED;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

@@ -1,33 +1,33 @@
 -      FILE BLOCK
 2:1      INIT  entry  external
-2:1    PROCEDURE INIT OPTIONS(MAIN) frame 248
-3:13     A  (1:5) FIXED BINARY(15)  strides 2  origin -2  at -210  INITIAL(1:BIN(5), 2:BIN(5), (2) 3:BIN(5))
-4:13     T  (1:2, 1:3) FIXED BINARY(31)  strides 12,4  origin -16  at -24  INITIAL((4) 7:BIN(5), *, 9:BIN(5))
-5:13     M  (1:12) CHARACTER(3)  strides 3  origin -3  at -246  INITIAL('JAN':CHAR(3), 'FEB':CHAR(3), (10) '...':CHAR(3))
-6:13     Z  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -40  INITIAL((0) 5:BIN(5), (4) 0:BIN(5))
-7:13     S  FIXED BINARY(31)  at -44  INITIAL(4:BIN(5))
-7:37     U  FIXED BINARY(31)  at -48  INITIAL(*)
-8:14     P  FIXED BINARY(31)  at -52  INITIAL(10:BIN(8))
-8:17     Q  FIXED BINARY(31)  at -56  INITIAL(10:BIN(8))
-9:15     REC  (1:2) structure of 7 bytes  strides 7  origin -7  at -72
+2:1    PROCEDURE INIT OPTIONS(MAIN) frame 252
+3:13     A  (1:5) FIXED BINARY(15)  strides 2  origin -2  at -214  INITIAL(1:BIN(5), 2:BIN(5), (2) 3:BIN(5))
+4:13     T  (1:2, 1:3) FIXED BINARY(31)  strides 12,4  origin -16  at -28  INITIAL((4) 7:BIN(5), *, 9:BIN(5))
+5:13     M  (1:12) CHARACTER(3)  strides 3  origin -3  at -250  INITIAL('JAN':CHAR(3), 'FEB':CHAR(3), (10) '...':CHAR(3))
+6:13     Z  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -44  INITIAL((0) 5:BIN(5), (4) 0:BIN(5))
+7:13     S  FIXED BINARY(31)  at -48  INITIAL(4:BIN(5))
+7:37     U  FIXED BINARY(31)  at -52  INITIAL(*)
+8:14     P  FIXED BINARY(31)  at -56  INITIAL(10:BIN(8))
+8:17     Q  FIXED BINARY(31)  at -60  INITIAL(10:BIN(8))
+9:15     REC  (1:2) structure of 7 bytes  strides 7  origin -7  at -76
 9:25       2 N  (1:2) FIXED BINARY(31)  strides 7  origin -7  +0  INITIAL(1:BIN(5), 2:BIN(5))
 9:50       2 C  (1:2, 1:3) CHARACTER(1)  strides 7,1  origin -8  +4  INITIAL('A':CHAR(1), (5) 'B':CHAR(1))
-10:13    R  FIXED BINARY(31)  at -76  INITIAL(20:BIN(15))
-10:39    V  (1:3) FIXED BINARY(31)  strides 4  origin -4  at -88  INITIAL((2) 5:BIN(5), -1:BIN(5))
-13:13    E1  (1:2) FIXED BINARY(31)  strides 4  origin -4  at -96
-13:43    E2  FIXED BINARY(31)  at -100
-14:13    E3  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -116
-14:42    E4  FIXED BINARY(31)  at -120
-15:13    E5  FIXED BINARY(31)  at -124
-15:37    E6  FIXED BINARY(31)  at -128
-16:13    E7  FIXED BINARY(31)  at -132
-16:41    E8  FIXED BINARY(31)  at -136
-17:13    E9  (1:3) FIXED BINARY(31)  strides 4  origin -4  at -148
-17:43    E10  FIXED BINARY(31)  at -152  INITIAL(7:BIN(31))
-18:13    E11  (1:10) FIXED BINARY(31)  strides 4  origin -4  at -192
-19:15    S2  structure of 4 bytes  at -196
+10:13    R  FIXED BINARY(31)  at -80  INITIAL(20:BIN(15))
+10:39    V  (1:3) FIXED BINARY(31)  strides 4  origin -4  at -92  INITIAL((2) 5:BIN(5), -1:BIN(5))
+13:13    E1  (1:2) FIXED BINARY(31)  strides 4  origin -4  at -100
+13:43    E2  FIXED BINARY(31)  at -104
+14:13    E3  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -120
+14:42    E4  FIXED BINARY(31)  at -124
+15:13    E5  FIXED BINARY(31)  at -128
+15:37    E6  FIXED BINARY(31)  at -132
+16:13    E7  FIXED BINARY(31)  at -136
+16:41    E8  FIXED BINARY(31)  at -140
+17:13    E9  (1:3) FIXED BINARY(31)  strides 4  origin -4  at -152
+17:43    E10  FIXED BINARY(31)  at -156  INITIAL(7:BIN(31))
+18:13    E11  (1:10) FIXED BINARY(31)  strides 4  origin -4  at -196
+19:15    S2  structure of 4 bytes  at -200
 19:21      2 X  FIXED BINARY(31)  +0
-16:58    NEVER  FIXED BINARY(31)  at -200  implicit
+16:58    NEVER  FIXED BINARY(31)  at -204  implicit
 20:5     PUT LIST(A, T, M, Z, S, U, P, Q, R, V)
 21:1   END INIT
 --- messages

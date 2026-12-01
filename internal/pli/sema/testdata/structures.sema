@@ -1,55 +1,55 @@
 -      FILE BLOCK
 2:1      STRUCTS  entry  external
-2:1    PROCEDURE STRUCTS OPTIONS(MAIN) frame 472
-4:15     PAYROLL  structure of 44 bytes  at -44
+2:1    PROCEDURE STRUCTS OPTIONS(MAIN) frame 476
+4:15     PAYROLL  structure of 44 bytes  at -48
 5:17       2 NAME  structure of 40 bytes  +0
 6:20         3 LAST  CHARACTER(20)  +0
 6:26         3 FIRST  CHARACTER(20)  +20
 7:17       2 SALARY  FIXED BINARY(31)  +40
-8:15     STATE  (1:5) structure of 54 bytes  strides 54  origin -54  at -316
+8:15     STATE  (1:5) structure of 54 bytes  strides 54  origin -54  at -320
 9:17       2 NAME  (1:5) CHARACTER(10)  strides 54  origin -54  +0
 10:17      2 POPULATION  (1:5) FIXED BINARY(31)  strides 54  origin -54  +10
 11:17      2 CAPITAL  (1:5) structure of 16 bytes  strides 54  origin -54  +14
 12:19        3 NAME  (1:5) CHARACTER(12)  strides 54  origin -54  +14
 13:19        3 POPULATION  (1:5) FIXED BINARY(31)  strides 54  origin -54  +26
 14:17      2 TEMPS  (1:5, 1:12) FIXED BINARY(15)  strides 54,2  origin -56  +30
-15:15    LEVELS  structure of 6 bytes  at -324
+15:15    LEVELS  structure of 6 bytes  at -328
 15:25      5 A  structure of 5 bytes  +0
 15:30        9 B  CHARACTER(3)  +0
 15:48        9 B2  FIXED BINARY(15)  +3
 15:71      5 C  FIXED BINARY(7)  +5
-17:15    PACKED  structure of 9 bytes  at -336
+17:15    PACKED  structure of 9 bytes  at -340
 17:25      2 X  CHARACTER(1)  +0
 17:43      2 Y  FIXED BINARY(31)  +1
 17:65      2 F1  BIT(3)  +5
 17:78      2 F2  BIT(6)  +5.3
 18:17      2 Z  FIXED BINARY(15)  +7
-20:15    PHONE  structure of 10 bytes  at -348
+20:15    PHONE  structure of 10 bytes  at -352
 20:24      2 DATA  structure of 8 bytes  union  +0
 20:38        3 WHOLE  CHARACTER(8)  +0
 21:17        3 PARTS  structure of 8 bytes  +0
 21:26          4 AREA  CHARACTER(3)  +0
 21:47          4 REST  CHARACTER(5)  +3
 21:68      2 NEXT  FIXED BINARY(15)  +8
-23:15    COPY  (1:2) structure of 44 bytes  strides 44  origin -44  at -436
+23:15    COPY  (1:2) structure of 44 bytes  strides 44  origin -44  at -440
 5:17       2 NAME  (1:2) structure of 40 bytes  strides 44  origin -44  +0
 6:20         3 LAST  (1:2) CHARACTER(20)  strides 44  origin -44  +0
 6:26         3 FIRST  (1:2) CHARACTER(20)  strides 44  origin -44  +20
 7:17       2 SALARY  (1:2) FIXED BINARY(31)  strides 44  origin -44  +40
-23:39    INNER  structure of 16 bytes  at -452
+23:39    INNER  structure of 16 bytes  at -456
 20:38      2 WHOLE  CHARACTER(8)  +0
 21:17      2 PARTS  structure of 8 bytes  +8
 21:26        3 AREA  CHARACTER(3)  +8
 21:47        3 REST  CHARACTER(5)  +11
-24:15    LATER  structure of 4 bytes  at -456
+24:15    LATER  structure of 4 bytes  at -460
 24:60      2 Q  FIXED BINARY(31)  +0
-24:43    DECLAREDAFTER  structure of 4 bytes  at -460
+24:43    DECLAREDAFTER  structure of 4 bytes  at -464
 24:60      2 Q  FIXED BINARY(31)  +0
-26:15    ALONE  FIXED BINARY(15)  at -470
-27:15    INIT  structure of 4 bytes  at -464
+26:15    ALONE  FIXED BINARY(15)  at -474
+27:15    INIT  structure of 4 bytes  at -468
 27:23      2 FIRST  FIXED BINARY(15)  +0  INITIAL(7:BIN(5))
 27:60      2 SECOND  CHARACTER(2)  +2  INITIAL('AB':CHAR(2))
-28:13    I  FIXED BINARY(31)  at -468
+28:13    I  FIXED BINARY(31)  at -472
 30:5     PAYROLL.NAME.LAST = 'ROOSEVELT           ':CHAR(20)
 32:5     PAYROLL.SALARY = 100:BIN(11)
 34:5     STATE.CAPITAL.POPULATION(2:BIN(5)) = 5:BIN(5)

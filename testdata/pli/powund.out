@@ -1,3 +1,5 @@
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 00168294
 %MTH-F-UNDEXP, undefined exponentiation
   user PC 00000462
 %TRACE-F-TRACEBACK, symbolic stack dump follows

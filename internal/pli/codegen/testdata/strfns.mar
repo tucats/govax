@@ -1,56 +1,58 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for STRFNS, the main procedure: a frame of 196 bytes below FP
-;   S     CHARACTER(11)                               -59(FP)   STRFNS.S
-;   V     CHARACTER(40) VARYING                       -46(FP)   STRFNS.V
-;   N     FIXED BINARY(15)                            -48(FP)   STRFNS.N
-;   B     BIT(8)                                      -60(FP)   STRFNS.B
-;   K     FIXED BINARY(31)                            -4(FP)    STRFNS.K
-;   $T1   a string's length                           -64(FP)   STRFNS.$T1
-;   $T2   a string's length                           -68(FP)   STRFNS.$T2
-;   $T3   the stack pointer at the statement's start  -72(FP)   STRFNS.$T3
-;   $T4   a HIGH value                                -76(FP)   STRFNS.$T4
-;   $D1   a LIST item's descriptor                    -84(FP)   STRFNS.$D1
-;   $D2   a LIST item's descriptor                    -92(FP)   STRFNS.$D2
-;   $T5   a string's length                           -96(FP)   STRFNS.$T5
-;   $T6   a || value                                  -100(FP)  STRFNS.$T6
-;   $T7   a string's length                           -104(FP)  STRFNS.$T7
-;   $T8   a string's length                           -108(FP)  STRFNS.$T8
-;   $D3   a LIST item's descriptor                    -116(FP)  STRFNS.$D3
-;   $D4   a LIST item's descriptor                    -124(FP)  STRFNS.$D4
-;   $D5   a LIST item's descriptor                    -132(FP)  STRFNS.$D5
-;   $D6   a LIST item's descriptor                    -140(FP)  STRFNS.$D6
-;   $T9   a TRANSLATE value                           -152(FP)  STRFNS.$T9
-;   $T10  a BOOL value                                -156(FP)  STRFNS.$T10
-;   $D7   a bit string's descriptor                   -168(FP)  STRFNS.$D7
-;   $D8   a bit string's descriptor                   -180(FP)  STRFNS.$D8
-;   $T11  a converted value                           -196(FP)  STRFNS.$T11
+; Storage map for STRFNS, the main procedure: a frame of 200 bytes below FP
+;   S         CHARACTER(11)                                   -63(FP)   STRFNS.S
+;   V         CHARACTER(40) VARYING                           -50(FP)   STRFNS.V
+;   N         FIXED BINARY(15)                                -52(FP)   STRFNS.N
+;   B         BIT(8)                                          -64(FP)   STRFNS.B
+;   K         FIXED BINARY(31)                                -8(FP)    STRFNS.K
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    STRFNS.$ONTABLE
+;   $T1       a string's length                               -68(FP)   STRFNS.$T1
+;   $T2       a string's length                               -72(FP)   STRFNS.$T2
+;   $T3       the stack pointer at the statement's start      -76(FP)   STRFNS.$T3
+;   $T4       a HIGH value                                    -80(FP)   STRFNS.$T4
+;   $D1       a LIST item's descriptor                        -88(FP)   STRFNS.$D1
+;   $D2       a LIST item's descriptor                        -96(FP)   STRFNS.$D2
+;   $T5       a string's length                               -100(FP)  STRFNS.$T5
+;   $T6       a || value                                      -104(FP)  STRFNS.$T6
+;   $T7       a string's length                               -108(FP)  STRFNS.$T7
+;   $T8       a string's length                               -112(FP)  STRFNS.$T8
+;   $D3       a LIST item's descriptor                        -120(FP)  STRFNS.$D3
+;   $D4       a LIST item's descriptor                        -128(FP)  STRFNS.$D4
+;   $D5       a LIST item's descriptor                        -136(FP)  STRFNS.$D5
+;   $D6       a LIST item's descriptor                        -144(FP)  STRFNS.$D6
+;   $T9       a TRANSLATE value                               -156(FP)  STRFNS.$T9
+;   $T10      a BOOL value                                    -160(FP)  STRFNS.$T10
+;   $D7       a bit string's descriptor                       -172(FP)  STRFNS.$D7
+;   $D8       a bit string's descriptor                       -184(FP)  STRFNS.$D8
+;   $T11      a converted value                               -200(FP)  STRFNS.$T11
 ;
-STRFNS.S = -59				; S, CHARACTER(11)
-STRFNS.V = -46				; V, CHARACTER(40) VARYING
-STRFNS.N = -48				; N, FIXED BINARY(15)
-STRFNS.B = -60				; B, BIT(8)
-STRFNS.K = -4				; K, FIXED BINARY(31)
-STRFNS.$T1 = -64			; $T1, a string's length
-STRFNS.$T2 = -68			; $T2, a string's length
-STRFNS.$T3 = -72			; $T3, the stack pointer at the statement's start
-STRFNS.$T4 = -76			; $T4, a HIGH value
-STRFNS.$D1 = -84			; $D1, a LIST item's descriptor
-STRFNS.$D2 = -92			; $D2, a LIST item's descriptor
-STRFNS.$T5 = -96			; $T5, a string's length
-STRFNS.$T6 = -100			; $T6, a || value
-STRFNS.$T7 = -104			; $T7, a string's length
-STRFNS.$T8 = -108			; $T8, a string's length
-STRFNS.$D3 = -116			; $D3, a LIST item's descriptor
-STRFNS.$D4 = -124			; $D4, a LIST item's descriptor
-STRFNS.$D5 = -132			; $D5, a LIST item's descriptor
-STRFNS.$D6 = -140			; $D6, a LIST item's descriptor
-STRFNS.$T9 = -152			; $T9, a TRANSLATE value
-STRFNS.$T10 = -156			; $T10, a BOOL value
-STRFNS.$D7 = -168			; $D7, a bit string's descriptor
-STRFNS.$D8 = -180			; $D8, a bit string's descriptor
-STRFNS.$T11 = -196			; $T11, a converted value
+STRFNS.S = -63				; S, CHARACTER(11)
+STRFNS.V = -50				; V, CHARACTER(40) VARYING
+STRFNS.N = -52				; N, FIXED BINARY(15)
+STRFNS.B = -64				; B, BIT(8)
+STRFNS.K = -8				; K, FIXED BINARY(31)
+STRFNS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+STRFNS.$T1 = -68			; $T1, a string's length
+STRFNS.$T2 = -72			; $T2, a string's length
+STRFNS.$T3 = -76			; $T3, the stack pointer at the statement's start
+STRFNS.$T4 = -80			; $T4, a HIGH value
+STRFNS.$D1 = -88			; $D1, a LIST item's descriptor
+STRFNS.$D2 = -96			; $D2, a LIST item's descriptor
+STRFNS.$T5 = -100			; $T5, a string's length
+STRFNS.$T6 = -104			; $T6, a || value
+STRFNS.$T7 = -108			; $T7, a string's length
+STRFNS.$T8 = -112			; $T8, a string's length
+STRFNS.$D3 = -120			; $D3, a LIST item's descriptor
+STRFNS.$D4 = -128			; $D4, a LIST item's descriptor
+STRFNS.$D5 = -136			; $D5, a LIST item's descriptor
+STRFNS.$D6 = -144			; $D6, a LIST item's descriptor
+STRFNS.$T9 = -156			; $T9, a TRANSLATE value
+STRFNS.$T10 = -160			; $T10, a BOOL value
+STRFNS.$D7 = -172			; $D7, a bit string's descriptor
+STRFNS.$D8 = -184			; $D8, a bit string's descriptor
+STRFNS.$T11 = -200			; $T11, a converted value
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 STRFNS.$K2:				; a descriptor's prototype
@@ -121,7 +123,9 @@ STRFNS.$K21:				; '-'
 ;    1  /* The string built-ins (Phase 124's A.9). */
 ;    2  STRFNS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	STRFNS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#196,SP			; the frame
+	SUBL2	#200,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	STRFNS.$ONTABLE(FP)
 ;    3      DECLARE S CHARACTER(11), V CHARACTER(40) VARYING, N FIXED BINARY(15);
 ;    4      DECLARE B BIT(8), K FIXED BINARY(31);
 ;    5
@@ -392,6 +396,7 @@ STRFNS.$26:
 	BRW	STRFNS.$2
 STRFNS.$1:				; after the DO
 ;   16  END STRFNS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

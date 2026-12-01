@@ -4,9 +4,9 @@
 3:9      LOCAL  (broken)  [FIXED BINARY(31,0) AUTOMATIC INTERNAL]
 14:14    SYSPRINT  file  external  contextual
 15:14    SYSIN  file  external  contextual
-5:1    PROCEDURE SCOPE OPTIONS(MAIN) frame 24
-6:13     I  FIXED BINARY(15)  at -18
-6:33     C  CHARACTER(4)  at -22
+5:1    PROCEDURE SCOPE OPTIONS(MAIN) frame 28
+6:13     I  FIXED BINARY(15)  at -22
+6:33     C  CHARACTER(4)  at -26
 7:13     SHARED  FIXED BINARY(31)  external SHARED  external
 7:36     TWICE  entry  external  [ENTRY EXTERNAL]
 7:49     TWICE2  file  external  [FILE EXTERNAL]
@@ -17,15 +17,15 @@
 9:54     SUBSTR  built-in  [FIXED BUILTIN]
 10:13    B  FIXED BINARY(31)  based  defaulted
 10:25    B2  FIXED BINARY(31)  based  defaulted
-11:13    Q  FIXED BINARY(31)  at -4
+11:13    Q  FIXED BINARY(31)  at -8
 30:1     STEP  label array (1)
 47:1     ALT  entry
 49:1     BLK  label array (1)
-18:9     UNDECL  FIXED BINARY(31)  at -8  implicit
+18:9     UNDECL  FIXED BINARY(31)  at -12  implicit
 19:9     DATE  built-in  contextual
 24:10    RESIGNAL  built-in  contextual
-32:6     J  FIXED BINARY(31)  at -12  implicit
-38:9     DEEP  FIXED BINARY(31)  at -16  implicit
+32:6     J  FIXED BINARY(31)  at -16  implicit
+38:9     DEEP  FIXED BINARY(31)  at -20  implicit
 12:5     I = 1:BIN(5)
 13:5     C = 'AB  ':CHAR(4)
 14:5     PUT LIST(I, C)

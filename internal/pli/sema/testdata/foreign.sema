@@ -1,17 +1,17 @@
 -      FILE BLOCK
 2:1      FOREIGN  entry  external
-2:1    PROCEDURE FOREIGN OPTIONS(MAIN) frame 20
+2:1    PROCEDURE FOREIGN OPTIONS(MAIN) frame 24
 3:13     V  entry  external  [ENTRY(ANY VALUE) OPTIONS(VARIABLE) EXTERNAL]
 4:13     W  entry  external  [ENTRY(FIXED BINARY(31,0) VALUE, BIT(32) ALIGNED VALUE, ENTRY VALUE) EXTERNAL]
 5:13     X  entry  external  [ENTRY(FIXED BINARY(15,0) VALUE, CHARACTER(4) VALUE) EXTERNAL]
 6:13     Y  entry  external  [ENTRY(ANY) EXTERNAL]
 7:13     Z  entry  external  [ENTRY OPTIONS(VARIABLE) EXTERNAL]
-8:13     B  BIT(8)  at -15
-8:23     BA  BIT(8)  at -16
-8:42     C  CHARACTER(4) VARYING  at -14
-8:66     F  FLOAT BINARY(24)  at -4
-9:13     D  FIXED DECIMAL(5,2)  at -19
-9:35     N  FIXED BINARY(31)  at -8
+8:13     B  BIT(8)  at -19
+8:23     BA  BIT(8)  at -20
+8:42     C  CHARACTER(4) VARYING  at -18
+8:66     F  FLOAT BINARY(24)  at -8
+9:13     D  FIXED DECIMAL(5,2)  at -23
+9:35     N  FIXED BINARY(31)  at -12
 24:1     INNER  entry
 27:1     OUTER  entry
 22:9     DESCRIPTOR  built-in  contextual

@@ -5,48 +5,50 @@
 BITS.INIT:				; INIT, (1:2) BIT(3), STATIC in $DATA
 	.BYTE	53
 
-; Storage map for BITS, the main procedure: a frame of 120 bytes below FP
-;   A     BIT(4)                                 -9(FP)           BITS.A
-;   B     BIT(8)                                 -10(FP)          BITS.B
-;   L     BIT(40)                                -15(FP)          BITS.L
-;   M     BIT(64)                                -23(FP)          BITS.M
-;   D     BIT(1)                                 -24(FP)          BITS.D
-;   I     FIXED BINARY(31)                       -4(FP)           BITS.I
-;   F     (1:10) BIT(3)                          -28(FP)          BITS.F
-;   S     structure of 3 bytes                   -8(FP)           BITS.S
-;     .X  CHARACTER(1)                           +0
-;     .P  BIT(3)                                 +1
-;     .Q  BIT(6)                                 +1.3
-;   $T1   a || value                             -32(FP)          BITS.$T1
-;   $T2   a || value                             -44(FP)          BITS.$T2
-;   $D1   a bit string's descriptor              -56(FP)          BITS.$D1
-;   $D2   a bit string's descriptor              -68(FP)          BITS.$D2
-;   $D3   a bit string's descriptor              -80(FP)          BITS.$D3
-;   $D4   a bit string's descriptor              -92(FP)          BITS.$D4
-;   $T3   a bit string's value                   -100(FP)         BITS.$T3
-;   $D5   a bit string's descriptor              -112(FP)         BITS.$D5
-;   $E1   an element's number, in a whole array  -116(FP)         BITS.$E1
-;   $X1   a part of an expression                -120(FP)         BITS.$X1
-;   INIT  (1:2) BIT(3)                           STATIC in $DATA  BITS.INIT
+; Storage map for BITS, the main procedure: a frame of 124 bytes below FP
+;   A         BIT(4)                                          -13(FP)          BITS.A
+;   B         BIT(8)                                          -14(FP)          BITS.B
+;   L         BIT(40)                                         -19(FP)          BITS.L
+;   M         BIT(64)                                         -27(FP)          BITS.M
+;   D         BIT(1)                                          -28(FP)          BITS.D
+;   I         FIXED BINARY(31)                                -8(FP)           BITS.I
+;   F         (1:10) BIT(3)                                   -32(FP)          BITS.F
+;   S         structure of 3 bytes                            -12(FP)          BITS.S
+;     .X      CHARACTER(1)                                    +0
+;     .P      BIT(3)                                          +1
+;     .Q      BIT(6)                                          +1.3
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)           BITS.$ONTABLE
+;   $T1       a || value                                      -36(FP)          BITS.$T1
+;   $T2       a || value                                      -48(FP)          BITS.$T2
+;   $D1       a bit string's descriptor                       -60(FP)          BITS.$D1
+;   $D2       a bit string's descriptor                       -72(FP)          BITS.$D2
+;   $D3       a bit string's descriptor                       -84(FP)          BITS.$D3
+;   $D4       a bit string's descriptor                       -96(FP)          BITS.$D4
+;   $T3       a bit string's value                            -104(FP)         BITS.$T3
+;   $D5       a bit string's descriptor                       -116(FP)         BITS.$D5
+;   $E1       an element's number, in a whole array           -120(FP)         BITS.$E1
+;   $X1       a part of an expression                         -124(FP)         BITS.$X1
+;   INIT      (1:2) BIT(3)                                    STATIC in $DATA  BITS.INIT
 ;
-BITS.A = -9				; A, BIT(4)
-BITS.B = -10				; B, BIT(8)
-BITS.L = -15				; L, BIT(40)
-BITS.M = -23				; M, BIT(64)
-BITS.D = -24				; D, BIT(1)
-BITS.I = -4				; I, FIXED BINARY(31)
-BITS.F = -28				; F, (1:10) BIT(3)
-BITS.S = -8				; S, structure of 3 bytes
-BITS.$T1 = -32				; $T1, a || value
-BITS.$T2 = -44				; $T2, a || value
-BITS.$D1 = -56				; $D1, a bit string's descriptor
-BITS.$D2 = -68				; $D2, a bit string's descriptor
-BITS.$D3 = -80				; $D3, a bit string's descriptor
-BITS.$D4 = -92				; $D4, a bit string's descriptor
-BITS.$T3 = -100				; $T3, a bit string's value
-BITS.$D5 = -112				; $D5, a bit string's descriptor
-BITS.$E1 = -116				; $E1, an element's number, in a whole array
-BITS.$X1 = -120				; $X1, a part of an expression
+BITS.A = -13				; A, BIT(4)
+BITS.B = -14				; B, BIT(8)
+BITS.L = -19				; L, BIT(40)
+BITS.M = -27				; M, BIT(64)
+BITS.D = -28				; D, BIT(1)
+BITS.I = -8				; I, FIXED BINARY(31)
+BITS.F = -32				; F, (1:10) BIT(3)
+BITS.S = -12				; S, structure of 3 bytes
+BITS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+BITS.$T1 = -36				; $T1, a || value
+BITS.$T2 = -48				; $T2, a || value
+BITS.$D1 = -60				; $D1, a bit string's descriptor
+BITS.$D2 = -72				; $D2, a bit string's descriptor
+BITS.$D3 = -84				; $D3, a bit string's descriptor
+BITS.$D4 = -96				; $D4, a bit string's descriptor
+BITS.$T3 = -104				; $T3, a bit string's value
+BITS.$D5 = -116				; $D5, a bit string's descriptor
+BITS.$E1 = -120				; $E1, an element's number, in a whole array
+BITS.$X1 = -124				; $X1, a part of an expression
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 BITS.$K1:				; a descriptor's prototype
@@ -89,7 +91,9 @@ BITS.$K7:				; a descriptor's prototype
 ;    4     strings through GOVAX$PLIRTL's routines, PUT LIST of bits. */
 ;    5  BITS: PROC OPTIONS(MAIN);
 	.ENTRY	BITS,^M<IV,DV,R2>
-	SUBL2	#120,SP			; the frame
+	SUBL2	#124,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	BITS.$ONTABLE(FP)
 ;    6      DECLARE A BIT(4), B BIT(8), L BIT(40), M BIT(64), D BIT(1), I FIXED BIN(31);
 ;    7      DECLARE F(10) BIT(3);
 ;    8      DECLARE 1 S, 2 X CHAR(1), 2 P BIT(3), 2 Q BIT(6);
@@ -265,6 +269,7 @@ BITS.$17:
 BITS.$6:				; after each element of INIT
 	CALLS	#0,G^PLIG$PUT_END
 ;   21  END BITS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

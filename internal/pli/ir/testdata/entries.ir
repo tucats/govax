@@ -1,10 +1,13 @@
-routine ENTS main frame 24
-  slot  E      -8    8   ENTRY
-  slot  T      -12   4   FIXED BINARY(31)
-  slot  $T1    -16   4   a dummy argument
-  slot  $T2    -24   8   an ENTRY value
+routine ENTS main frame 28
+  slot  E      -12   8   ENTRY
+  slot  T      -16   4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -20   4   a dummy argument
+  slot  $T2    -28   8   an ENTRY value
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 4
   setentry E = ENTS.ADD, link FP
   ; line 5

@@ -1,15 +1,19 @@
 	.TITLE	T
 
-; Storage map for PROCS, the main procedure: a frame of 4 bytes below FP
-;   N  FIXED BINARY(31)  -4(FP)  PROCS.N
+; Storage map for PROCS, the main procedure: a frame of 8 bytes below FP
+;   N         FIXED BINARY(31)                                -8(FP)  PROCS.N
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)  PROCS.$ONTABLE
 ;
-PROCS.N = -4				; N, FIXED BINARY(31)
+PROCS.N = -8				; N, FIXED BINARY(31)
+PROCS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* Internal procedures and the static link (Phase 125's A.6). */
 ;    2  PROCS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	PROCS,^M<IV,DV>
-	SUBL2	#4,SP			; the frame
+	SUBL2	#8,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	PROCS.$ONTABLE(FP)
 ;    3      DECLARE N FIXED BINARY(31);
 ;    4      CALL OUTER;
 	MOVL	FP,R1
@@ -27,6 +31,7 @@ PROCS.N = -4				; N, FIXED BINARY(31)
 ;   15      END SIBLING;
 ;   16  END OUTER;
 ;   17  END PROCS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

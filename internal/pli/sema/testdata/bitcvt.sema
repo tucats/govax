@@ -1,13 +1,13 @@
 -      FILE BLOCK
 2:1      BITCVT  entry  external
-2:1    PROCEDURE BITCVT OPTIONS(MAIN) frame 24
-3:13     B  BIT(4)  at -7
-3:23     W  BIT(10)  at -9
-3:34     L  BIT(40)  at -14
-3:45     S  CHARACTER(4)  at -18
-4:13     K  FIXED BINARY(15)  at -6
-4:33     D  FIXED DECIMAL(5,2)  at -21
-4:55     X  FLOAT DECIMAL(6)  at -4
+2:1    PROCEDURE BITCVT OPTIONS(MAIN) frame 28
+3:13     B  BIT(4)  at -11
+3:23     W  BIT(10)  at -13
+3:34     L  BIT(40)  at -18
+3:45     S  CHARACTER(4)  at -22
+4:13     K  FIXED BINARY(15)  at -10
+4:33     D  FIXED DECIMAL(5,2)  at -25
+4:55     X  FLOAT DECIMAL(6)  at -8
 5:13     F  BIT(8)  static $DATA  INITIAL('00110000'B)
 24:9     BIT  built-in  contextual
 28:9     CHARACTER  built-in  contextual

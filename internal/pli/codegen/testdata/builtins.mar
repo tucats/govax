@@ -1,65 +1,67 @@
 	.TITLE	T
 
-; Storage map for BUILTINS, the main procedure: a frame of 172 bytes below FP
-;   I     FIXED BINARY(15)                -18(FP)   BUILTINS.I
-;   J     FIXED BINARY(31)                -4(FP)    BUILTINS.J
-;   B     FIXED BINARY(15,4)              -20(FP)   BUILTINS.B
-;   D     FIXED DECIMAL(7,2)              -24(FP)   BUILTINS.D
-;   E     FIXED DECIMAL(5)                -27(FP)   BUILTINS.E
-;   K     FIXED DECIMAL(3,1)              -29(FP)   BUILTINS.K
-;   X     FLOAT BINARY(24)                -8(FP)    BUILTINS.X
-;   Y     FLOAT BINARY(53)                -16(FP)   BUILTINS.Y
-;   $T1   a built-in's value              -36(FP)   BUILTINS.$T1
-;   $P1   a FIXED DECIMAL value           -40(FP)   BUILTINS.$P1
-;   $F1   a FLOAT value                   -44(FP)   BUILTINS.$F1
-;   $T2   a built-in's value              -48(FP)   BUILTINS.$T2
-;   $T3   a built-in's value              -52(FP)   BUILTINS.$T3
-;   $P2   a FIXED DECIMAL value           -56(FP)   BUILTINS.$P2
-;   $F2   a FLOAT value                   -64(FP)   BUILTINS.$F2
-;   $F3   a FLOAT value                   -72(FP)   BUILTINS.$F3
-;   $P3   a FIXED DECIMAL value           -76(FP)   BUILTINS.$P3
-;   $P4   a FIXED DECIMAL value           -80(FP)   BUILTINS.$P4
-;   $P5   a FIXED DECIMAL value           -88(FP)   BUILTINS.$P5
-;   $P6   a FIXED DECIMAL value           -96(FP)   BUILTINS.$P6
-;   $P7   a FIXED DECIMAL value           -100(FP)  BUILTINS.$P7
-;   $P8   a FIXED DECIMAL value           -104(FP)  BUILTINS.$P8
-;   $F4   a FLOAT value                   -112(FP)  BUILTINS.$F4
-;   $F5   a FLOAT value                   -120(FP)  BUILTINS.$F5
-;   $P9   a FIXED DECIMAL value           -128(FP)  BUILTINS.$P9
-;   $P10  a FIXED DECIMAL value           -144(FP)  BUILTINS.$P10
-;   $P11  a FIXED DECIMAL value           -152(FP)  BUILTINS.$P11
-;   $P12  a FIXED DECIMAL value           -160(FP)  BUILTINS.$P12
-;   $Q    a quadword product or dividend  -172(FP)  BUILTINS.$Q
+; Storage map for BUILTINS, the main procedure: a frame of 176 bytes below FP
+;   I         FIXED BINARY(15)                                -22(FP)   BUILTINS.I
+;   J         FIXED BINARY(31)                                -8(FP)    BUILTINS.J
+;   B         FIXED BINARY(15,4)                              -24(FP)   BUILTINS.B
+;   D         FIXED DECIMAL(7,2)                              -28(FP)   BUILTINS.D
+;   E         FIXED DECIMAL(5)                                -31(FP)   BUILTINS.E
+;   K         FIXED DECIMAL(3,1)                              -33(FP)   BUILTINS.K
+;   X         FLOAT BINARY(24)                                -12(FP)   BUILTINS.X
+;   Y         FLOAT BINARY(53)                                -20(FP)   BUILTINS.Y
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    BUILTINS.$ONTABLE
+;   $T1       a built-in's value                              -40(FP)   BUILTINS.$T1
+;   $P1       a FIXED DECIMAL value                           -44(FP)   BUILTINS.$P1
+;   $F1       a FLOAT value                                   -48(FP)   BUILTINS.$F1
+;   $T2       a built-in's value                              -52(FP)   BUILTINS.$T2
+;   $T3       a built-in's value                              -56(FP)   BUILTINS.$T3
+;   $P2       a FIXED DECIMAL value                           -60(FP)   BUILTINS.$P2
+;   $F2       a FLOAT value                                   -68(FP)   BUILTINS.$F2
+;   $F3       a FLOAT value                                   -76(FP)   BUILTINS.$F3
+;   $P3       a FIXED DECIMAL value                           -80(FP)   BUILTINS.$P3
+;   $P4       a FIXED DECIMAL value                           -84(FP)   BUILTINS.$P4
+;   $P5       a FIXED DECIMAL value                           -92(FP)   BUILTINS.$P5
+;   $P6       a FIXED DECIMAL value                           -100(FP)  BUILTINS.$P6
+;   $P7       a FIXED DECIMAL value                           -104(FP)  BUILTINS.$P7
+;   $P8       a FIXED DECIMAL value                           -108(FP)  BUILTINS.$P8
+;   $F4       a FLOAT value                                   -116(FP)  BUILTINS.$F4
+;   $F5       a FLOAT value                                   -124(FP)  BUILTINS.$F5
+;   $P9       a FIXED DECIMAL value                           -132(FP)  BUILTINS.$P9
+;   $P10      a FIXED DECIMAL value                           -148(FP)  BUILTINS.$P10
+;   $P11      a FIXED DECIMAL value                           -156(FP)  BUILTINS.$P11
+;   $P12      a FIXED DECIMAL value                           -164(FP)  BUILTINS.$P12
+;   $Q        a quadword product or dividend                  -176(FP)  BUILTINS.$Q
 ;
-BUILTINS.I = -18			; I, FIXED BINARY(15)
-BUILTINS.J = -4				; J, FIXED BINARY(31)
-BUILTINS.B = -20			; B, FIXED BINARY(15,4)
-BUILTINS.D = -24			; D, FIXED DECIMAL(7,2)
-BUILTINS.E = -27			; E, FIXED DECIMAL(5)
-BUILTINS.K = -29			; K, FIXED DECIMAL(3,1)
-BUILTINS.X = -8				; X, FLOAT BINARY(24)
-BUILTINS.Y = -16			; Y, FLOAT BINARY(53)
-BUILTINS.$T1 = -36			; $T1, a built-in's value
-BUILTINS.$P1 = -40			; $P1, a FIXED DECIMAL value
-BUILTINS.$F1 = -44			; $F1, a FLOAT value
-BUILTINS.$T2 = -48			; $T2, a built-in's value
-BUILTINS.$T3 = -52			; $T3, a built-in's value
-BUILTINS.$P2 = -56			; $P2, a FIXED DECIMAL value
-BUILTINS.$F2 = -64			; $F2, a FLOAT value
-BUILTINS.$F3 = -72			; $F3, a FLOAT value
-BUILTINS.$P3 = -76			; $P3, a FIXED DECIMAL value
-BUILTINS.$P4 = -80			; $P4, a FIXED DECIMAL value
-BUILTINS.$P5 = -88			; $P5, a FIXED DECIMAL value
-BUILTINS.$P6 = -96			; $P6, a FIXED DECIMAL value
-BUILTINS.$P7 = -100			; $P7, a FIXED DECIMAL value
-BUILTINS.$P8 = -104			; $P8, a FIXED DECIMAL value
-BUILTINS.$F4 = -112			; $F4, a FLOAT value
-BUILTINS.$F5 = -120			; $F5, a FLOAT value
-BUILTINS.$P9 = -128			; $P9, a FIXED DECIMAL value
-BUILTINS.$P10 = -144			; $P10, a FIXED DECIMAL value
-BUILTINS.$P11 = -152			; $P11, a FIXED DECIMAL value
-BUILTINS.$P12 = -160			; $P12, a FIXED DECIMAL value
-BUILTINS.$Q = -172			; $Q, a quadword product or dividend
+BUILTINS.I = -22			; I, FIXED BINARY(15)
+BUILTINS.J = -8				; J, FIXED BINARY(31)
+BUILTINS.B = -24			; B, FIXED BINARY(15,4)
+BUILTINS.D = -28			; D, FIXED DECIMAL(7,2)
+BUILTINS.E = -31			; E, FIXED DECIMAL(5)
+BUILTINS.K = -33			; K, FIXED DECIMAL(3,1)
+BUILTINS.X = -12			; X, FLOAT BINARY(24)
+BUILTINS.Y = -20			; Y, FLOAT BINARY(53)
+BUILTINS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+BUILTINS.$T1 = -40			; $T1, a built-in's value
+BUILTINS.$P1 = -44			; $P1, a FIXED DECIMAL value
+BUILTINS.$F1 = -48			; $F1, a FLOAT value
+BUILTINS.$T2 = -52			; $T2, a built-in's value
+BUILTINS.$T3 = -56			; $T3, a built-in's value
+BUILTINS.$P2 = -60			; $P2, a FIXED DECIMAL value
+BUILTINS.$F2 = -68			; $F2, a FLOAT value
+BUILTINS.$F3 = -76			; $F3, a FLOAT value
+BUILTINS.$P3 = -80			; $P3, a FIXED DECIMAL value
+BUILTINS.$P4 = -84			; $P4, a FIXED DECIMAL value
+BUILTINS.$P5 = -92			; $P5, a FIXED DECIMAL value
+BUILTINS.$P6 = -100			; $P6, a FIXED DECIMAL value
+BUILTINS.$P7 = -104			; $P7, a FIXED DECIMAL value
+BUILTINS.$P8 = -108			; $P8, a FIXED DECIMAL value
+BUILTINS.$F4 = -116			; $F4, a FLOAT value
+BUILTINS.$F5 = -124			; $F5, a FLOAT value
+BUILTINS.$P9 = -132			; $P9, a FIXED DECIMAL value
+BUILTINS.$P10 = -148			; $P10, a FIXED DECIMAL value
+BUILTINS.$P11 = -156			; $P11, a FIXED DECIMAL value
+BUILTINS.$P12 = -164			; $P12, a FIXED DECIMAL value
+BUILTINS.$Q = -176			; $Q, a quadword product or dividend
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 BUILTINS.$K2:
@@ -84,7 +86,9 @@ BUILTINS.$K8:
 ;    2     with a test or two, in binary, decimal, and FLOAT. */
 ;    3  BUILTINS: PROC OPTIONS(MAIN);
 	.ENTRY	BUILTINS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#172,SP			; the frame
+	SUBL2	#176,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	BUILTINS.$ONTABLE(FP)
 ;    4      DECLARE I FIXED BIN(15), J FIXED BIN(31), B FIXED BIN(15,4);
 ;    5      DECLARE D FIXED DEC(7,2), E FIXED DEC(5), K FIXED DEC(3,1);
 ;    6      DECLARE X FLOAT BIN(24), Y FLOAT BIN(53);
@@ -420,6 +424,7 @@ BUILTINS.$74:
 	MOVL	#1,BUILTINS.J(FP)
 BUILTINS.$1:				; after the IF
 ;   36  END BUILTINS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

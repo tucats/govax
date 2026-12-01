@@ -1,13 +1,14 @@
-routine TYPES main frame 44
-  slot  B3     -11   1   FIXED BINARY(3)
-  slot  B7     -12   1   FIXED BINARY(7)
-  slot  B15    -10   2   FIXED BINARY(15)
-  slot  B16    -4    4   FIXED BINARY(16)
-  slot  B31    -8    4   FIXED BINARY(31)
-  slot  C1     -13   1   CHARACTER(1)
-  slot  C10    -23   10  CHARACTER(10)
-  slot  $D1    -36   12  a LIST item's descriptor
-  slot  $D2    -44   8   a LIST item's descriptor
+routine TYPES main frame 48
+  slot  B3     -15   1   FIXED BINARY(3)
+  slot  B7     -16   1   FIXED BINARY(7)
+  slot  B15    -14   2   FIXED BINARY(15)
+  slot  B16    -8    4   FIXED BINARY(16)
+  slot  B31    -12   4   FIXED BINARY(31)
+  slot  C1     -17   1   CHARACTER(1)
+  slot  C10    -27   10  CHARACTER(10)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $D1    -40   12  a LIST item's descriptor
+  slot  $D2    -48   8   a LIST item's descriptor
   datum $K1    control SKIP(0)
   datum $K2    descriptor SD B length 1 digits 3 scale 0 (prototype)
   datum $K3    descriptor SD B length 1 digits 7 scale 0 (prototype)
@@ -31,6 +32,8 @@ routine TYPES main frame 44
   datum $K21   text "T"
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 5
   assign B31 = add(cvt.L(B15.W), 1.L)
   ; line 6

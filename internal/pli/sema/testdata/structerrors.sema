@@ -1,9 +1,9 @@
 -      FILE BLOCK
 3:1      BAD  entry  external
-3:1    PROCEDURE BAD OPTIONS(MAIN) frame 80
+3:1    PROCEDURE BAD OPTIONS(MAIN) frame 84
 5:15     TYPED  (broken)  [1 FIXED BINARY(15)]
 5:41       2 M  (broken)  [2 FIXED BINARY(31,0)]
-6:15     S  structure of 4 bytes  at -4
+6:15     S  structure of 4 bytes  at -8
 6:20       2 MINOR  (broken)  +0  [2 CHARACTER(4)]
 6:42         3 DEEP  FIXED BINARY(31)  +0
 7:15     T  (broken)  [1 STATIC INTERNAL]
@@ -12,7 +12,7 @@
 7:68       2 W  (broken)  [2 FIXED READONLY]
 8:15     R  (broken)  [1 INITIAL(0)]
 8:31       2 R1  (broken)  [2 FIXED BINARY(31,0)]
-9:15     MAJ  structure of 4 bytes  at -8
+9:15     MAJ  structure of 4 bytes  at -12
 9:22       2 MIN  (broken)  +0  [2 STATIC]
 9:36         3 M1  FIXED BINARY(31)  +0
 10:15    UN  (broken)  [1 AUTOMATIC INTERNAL]
@@ -20,7 +20,7 @@
 11:15    DUP  (broken)  [1 AUTOMATIC INTERNAL]
 11:22      2 A  (broken)  +0  [2 FIXED BINARY(31,0)]
 11:33      2 A  (broken)  [2 FIXED]
-12:15    BIGLEVEL  FIXED BINARY(31)  at -12  defaulted
+12:15    BIGLEVEL  FIXED BINARY(31)  at -16  defaulted
 13:15    L1  (broken)  [1 LIKE NOWHERE]
 13:34    L2  (broken)  [1 LIKE I]
 13:47    L3  (broken)  [1 LIKE L4]
@@ -30,18 +30,18 @@
 15:15    L6  (broken)  [1 AUTOMATIC INTERNAL]
 15:21      2 L7  (broken)  [2 LIKE L6]
 16:15    L8  (broken)  [1 LIKE S(1)]
-17:15    ONE  structure of 4 bytes  at -16
+17:15    ONE  structure of 4 bytes  at -20
 17:22      2 NAME  FIXED BINARY(31)  +0
-17:36    TWO  structure of 4 bytes  at -20
+17:36    TWO  structure of 4 bytes  at -24
 17:43      2 NAME  FIXED BINARY(31)  +0
-18:15    ARR  (1:3) structure of 12 bytes  strides 12  origin -12  at -56
+18:15    ARR  (1:3) structure of 12 bytes  strides 12  origin -12  at -60
 18:25      2 E  (1:3) FIXED BINARY(31)  strides 12  origin -12  +0
 18:36      2 F  (1:3, 1:2) FIXED BINARY(31)  strides 12,4  origin -16  +4
-19:15    OTHER  structure of 6 bytes  at -64
+19:15    OTHER  structure of 6 bytes  at -68
 19:24      2 E  FIXED BINARY(31)  +0
 19:35      2 G  CHARACTER(2)  +4
-20:13    I  FIXED BINARY(31)  at -68
-20:22    C  CHARACTER(4)  at -80
+20:13    I  FIXED BINARY(31)  at -72
+20:22    C  CHARACTER(4)  at -84
 21:15    D1  (broken)  [1 AUTOMATIC INTERNAL]
 21:21      2 D2  (broken)  [2]
 21:27        3 D3  (broken)  [3]
@@ -60,7 +60,7 @@
 22:42                                  16 D16  (broken)  [16 FIXED]
 23:15    BIGDIMS  (broken)  [1 (1:2, 1:2, 1:2) AUTOMATIC INTERNAL]
 23:35      2 M  (broken)  +0  [2 (1:2, 1:2, 1:2, 1:2, 1:2, 1:2) FIXED BINARY(31,0)]
-24:15    FL  structure of 8 bytes  at -76
+24:15    FL  structure of 8 bytes  at -80
 24:21      2 FLT  FLOAT BINARY(24)  +0
 24:34      2 OK  FIXED BINARY(31)  +4
 27:5     I = (ONE.NAME + TWO.NAME):BIN(31)

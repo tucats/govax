@@ -1,21 +1,25 @@
 	.TITLE	T
 
-; Storage map for GOTOS, the main procedure: a frame of 32 bytes below FP
-;   I   FIXED BINARY(31)  -4(FP)   GOTOS.I
-;   K   FIXED BINARY(31)  -8(FP)   GOTOS.K
-;   L   LABEL             -16(FP)  GOTOS.L
-;   LL  (1:2) LABEL       -32(FP)  GOTOS.LL
+; Storage map for GOTOS, the main procedure: a frame of 36 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   GOTOS.I
+;   K         FIXED BINARY(31)                                -12(FP)  GOTOS.K
+;   L         LABEL                                           -20(FP)  GOTOS.L
+;   LL        (1:2) LABEL                                     -36(FP)  GOTOS.LL
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   GOTOS.$ONTABLE
 ;
-GOTOS.I = -4				; I, FIXED BINARY(31)
-GOTOS.K = -8				; K, FIXED BINARY(31)
-GOTOS.L = -16				; L, LABEL
-GOTOS.LL = -32				; LL, (1:2) LABEL
+GOTOS.I = -8				; I, FIXED BINARY(31)
+GOTOS.K = -12				; K, FIXED BINARY(31)
+GOTOS.L = -20				; L, LABEL
+GOTOS.LL = -36				; LL, (1:2) LABEL
+GOTOS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* SELECT, GOTO, and LABEL values (Phase 125's A.3, A.4). */
 ;    2  GOTOS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	GOTOS,^M<IV,DV>
-	SUBL2	#32,SP			; the frame
+	SUBL2	#36,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	GOTOS.$ONTABLE(FP)
 ;    3      DECLARE (I, K) FIXED BINARY(31), L LABEL, LL(2) LABEL VARIABLE;
 ;    4
 ;    5      SELECT;
@@ -101,6 +105,7 @@ GOTOS.$9:				; CASE(3):
 ;   21      I = 3;
 	MOVL	#3,GOTOS.I(FP)
 ;   22  END GOTOS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

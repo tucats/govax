@@ -1,12 +1,12 @@
 -      FILE BLOCK
 2:1      SFNS  entry  external
-2:1    PROCEDURE SFNS OPTIONS(MAIN) frame 40
-3:13     S  FIXED BINARY(31)  at -4
-3:33     C  CHARACTER(5) VARYING  at -24
-3:57     A  (1:4) FIXED BINARY(15)  strides 2  origin -2  at -32
-4:13     B  BIT(40)  at -37
-4:24     D  FLOAT BINARY(53)  at -12
-4:44     I  FIXED BINARY(31)  at -16
+2:1    PROCEDURE SFNS OPTIONS(MAIN) frame 44
+3:13     S  FIXED BINARY(31)  at -8
+3:33     C  CHARACTER(5) VARYING  at -28
+3:57     A  (1:4) FIXED BINARY(15)  strides 2  origin -2  at -36
+4:13     B  BIT(40)  at -41
+4:24     D  FLOAT BINARY(53)  at -16
+4:44     I  FIXED BINARY(31)  at -20
 5:9      SIZE  built-in  contextual
 7:9      INT  built-in  contextual
 7:18     POSINT  built-in  contextual

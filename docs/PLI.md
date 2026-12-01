@@ -258,7 +258,10 @@ $ TYPE METRIC.MAR
 ;
         $DSCDEF                         ; descriptor codes, DSC$K_
 
-; Storage map for METRIC, the main procedure: no frame
+; Storage map for METRIC, the main procedure: a frame of 4 bytes below FP
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)  METRIC.$ONTABLE
+;
+METRIC.$ONTABLE = -4                    ; $ONTABLE, the ON-unit table: its cells, then their count
 
         .PSECT  $PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 METRIC.$K1:                             ; a PUT statement's control block
@@ -273,6 +276,9 @@ METRIC.$K2:                             ; 'Hello'
         .PSECT  $CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  METRIC: PROCEDURE OPTIONS(MAIN);
         .ENTRY  METRIC,^M<IV,DV>
+        SUBL2   #4,SP                   ; the frame
+        MOVAB   G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+        CLRL    METRIC.$ONTABLE(FP)
 ;    2      PUT SKIP LIST('Hello');
         PUSHAB  METRIC.$K1
         CALLS   #1,G^PLIG$PUT_BEGIN
@@ -280,6 +286,7 @@ METRIC.$K2:                             ; 'Hello'
         CALLS   #1,G^PLIG$PUT_ITEM
         CALLS   #0,G^PLIG$PUT_END
 ;    3  END METRIC;
+        CALLS   #0,G^PLIG$FINISH        ; FINISH, at the main procedure's end
         MOVL    #1,R0
         RET
 
@@ -2519,7 +2526,7 @@ END;
 ```
 
 An ON-unit may also leave by GOTO (9.5), stop the program with STOP, or
-pass the condition on with RESIGNAL (9.6).
+pass the condition on with RESIGNAL (9.7).
 
 A condition raised while an ON-unit runs is searched for from the ON-unit
 outward, through the blocks the first condition happened in (the User's
@@ -2571,7 +2578,53 @@ govax does it as VMS's languages do: GOVAX$PLIRTL's `PLIG$GOTO` signals a
 condition of its own, and its frame's handler asks VMS's `$UNWIND` to
 remove the frames down to the label's and resume at the label.
 
-### 9.6 Passing a condition on: RESIGNAL
+### 9.6 When no ON-unit takes it: the main procedure's default
+
+A program whose main procedure has OPTIONS(MAIN) has PL/I's default
+handling for a condition no ON-unit takes (chapter 15; the User's Guide's
+17.4.1):
+
+| Condition | Default |
+|---|---|
+| ENDPAGE | a new page, and the program goes on |
+| FINISH | the program goes on (after SIGNAL FINISH) |
+| UNDERFLOW | its message, as a warning, and the program goes on with zero as the result |
+| ERROR, severe | FINISH, then VMS reports it, with a traceback, and the program ends |
+| ERROR, not severe | VMS reports it, and the program goes on |
+| any other | ERROR: an ERROR ON-unit in any active block takes it, innermost first, with ONCODE the original condition's; with none, it is reported in PL/I's terms and then by VMS, and the program ends if it is severe |
+
+So an ERROR ON-unit is the catch-all for whatever has no ON-unit of its
+own, and with none a division by zero reads:
+
+```text
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-ZERODIV, PL/I ZERODIVIDE condition
+%SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=00000430, PSL=03C000A2
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+...
+```
+
+The first line has the condition's severity (`%PLI-W-ERROR` for a
+warning). The second is the PL/I condition's (FIXEDOVERFLOW, ZERODIVIDE,
+a file's condition with its file's name), or for a VMS condition PL/I has
+no name for, VAXCOND with its value; OVERFLOW and UNDERFLOW have none.
+Without OPTIONS(MAIN) there is no default: a condition no ON-unit takes
+goes to VMS as it is.
+
+**FINISH** is the program's end. It is signaled by STOP, by the main
+procedure's RETURN or END, and as the image exits for any other reason (a
+severe condition, an `$EXIT`), once: a FINISH ON-unit established in any
+active block runs, the innermost, to close files or write a summary:
+
+```pli
+ON FINISH PUT SKIP LIST(COUNT, 'records read');
+```
+
+An ON-unit for FINISH that goes to a label continues the program there;
+otherwise the program ends when it does. `SIGNAL FINISH` runs it too,
+and the program goes on after the SIGNAL; it may run again at the end.
+
+### 9.7 Passing a condition on: RESIGNAL
 
 `CALL RESIGNAL();` in an ON-unit says it doesn't handle the condition
 after all: when the ON-unit ends, the search goes on outward from the
@@ -2615,14 +2668,16 @@ SQUARES.MAR, from [chapter 2](#2-a-first-program)'s program, is:
 ;
         $DSCDEF                         ; descriptor codes, DSC$K_
 
-; Storage map for SQUARES, the main procedure: a frame of 20 bytes below FP
-;   I    FIXED BINARY(31)          -4(FP)   SQUARES.I
-;   $D1  a LIST item's descriptor  -16(FP)  SQUARES.$D1
-;   $T1  a value for a statement   -20(FP)  SQUARES.$T1
+; Storage map for SQUARES, the main procedure: a frame of 24 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   SQUARES.I
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SQUARES.$ONTABLE
+;   $D1       a LIST item's descriptor                        -20(FP)  SQUARES.$D1
+;   $T1       a value for a statement                         -24(FP)  SQUARES.$T1
 ;
-SQUARES.I = -4                          ; I, FIXED BINARY(31)
-SQUARES.$D1 = -16                       ; $D1, a LIST item's descriptor
-SQUARES.$T1 = -20                       ; $T1, a value for a statement
+SQUARES.I = -8                          ; I, FIXED BINARY(31)
+SQUARES.$ONTABLE = -4                   ; $ONTABLE, the ON-unit table: its cells, then their count
+SQUARES.$D1 = -20                       ; $D1, a LIST item's descriptor
+SQUARES.$T1 = -24                       ; $T1, a value for a statement
 
         .PSECT  $PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 SQUARES.$K1:                            ; a PUT statement's control block
@@ -2636,7 +2691,9 @@ SQUARES.$K2:                            ; a descriptor's prototype
         .PSECT  $CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  SQUARES: PROCEDURE OPTIONS(MAIN);
         .ENTRY  SQUARES,^M<IV,DV>
-        SUBL2   #20,SP                  ; the frame
+        SUBL2   #24,SP                  ; the frame
+        MOVAB   G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+        CLRL    SQUARES.$ONTABLE(FP)
 ;    2      DECLARE I FIXED BINARY(31);
 ;    3      DO I = 1 TO 5;
         MOVL    #1,SQUARES.I(FP)
@@ -2665,6 +2722,7 @@ SQUARES.$3:
         BRW     SQUARES.$2
 SQUARES.$1:                             ; after the DO
 ;    6  END SQUARES;
+        CALLS   #0,G^PLIG$FINISH        ; FINISH, at the main procedure's end
         MOVL    #1,R0
         RET
 
@@ -2710,6 +2768,11 @@ Its parts, in order:
 - **`$CODE`**, the instructions. `.ENTRY` makes the procedure callable,
   its entry mask saving the registers the code changes and enabling
   integer and decimal overflow traps (IV, DV); `SUBL2` makes the frame.
+  A main procedure, and any block with ON statements, then puts its
+  condition handler in the frame's first longword (`MOVAB
+  G^PLIG$MAIN_HANDLER,(FP)`) and sets up its ON-unit table, at the top
+  of the frame ([chapter 9](#9-conditions-and-on-units)); a main
+  procedure's END or RETURN calls `PLIG$FINISH` first.
   Then each statement's code, its source lines as comments before it.
 - **`.END`** names the main procedure, where RUN starts.
 

@@ -1,26 +1,28 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for INIT, the main procedure: a frame of 92 bytes below FP
-;   A     (1:5) FIXED BINARY(15)                 -50(FP)  INIT.A
-;   T     (1:2, 1:3) FIXED BINARY(31)            -24(FP)  INIT.T
-;   M     (1:4) CHARACTER(3)                     -62(FP)  INIT.M
-;   REC   (1:2) structure of 7 bytes             -40(FP)  INIT.REC
-;     .N  FIXED BINARY(31)                       +0
-;     .C  (1:3) CHARACTER(1)                     +4
-;   $E1   an element's number, in a whole array  -68(FP)  INIT.$E1
-;   $D1   a LIST item's descriptor               -80(FP)  INIT.$D1
-;   $D2   a LIST item's descriptor               -88(FP)  INIT.$D2
-;   $E2   an element's number, in a whole array  -92(FP)  INIT.$E2
+; Storage map for INIT, the main procedure: a frame of 96 bytes below FP
+;   A         (1:5) FIXED BINARY(15)                          -54(FP)  INIT.A
+;   T         (1:2, 1:3) FIXED BINARY(31)                     -28(FP)  INIT.T
+;   M         (1:4) CHARACTER(3)                              -66(FP)  INIT.M
+;   REC       (1:2) structure of 7 bytes                      -44(FP)  INIT.REC
+;     .N      FIXED BINARY(31)                                +0
+;     .C      (1:3) CHARACTER(1)                              +4
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   INIT.$ONTABLE
+;   $E1       an element's number, in a whole array           -72(FP)  INIT.$E1
+;   $D1       a LIST item's descriptor                        -84(FP)  INIT.$D1
+;   $D2       a LIST item's descriptor                        -92(FP)  INIT.$D2
+;   $E2       an element's number, in a whole array           -96(FP)  INIT.$E2
 ;
-INIT.A = -50				; A, (1:5) FIXED BINARY(15)
-INIT.T = -24				; T, (1:2, 1:3) FIXED BINARY(31)
-INIT.M = -62				; M, (1:4) CHARACTER(3)
-INIT.REC = -40				; REC, (1:2) structure of 7 bytes
-INIT.$E1 = -68				; $E1, an element's number, in a whole array
-INIT.$D1 = -80				; $D1, a LIST item's descriptor
-INIT.$D2 = -88				; $D2, a LIST item's descriptor
-INIT.$E2 = -92				; $E2, an element's number, in a whole array
+INIT.A = -54				; A, (1:5) FIXED BINARY(15)
+INIT.T = -28				; T, (1:2, 1:3) FIXED BINARY(31)
+INIT.M = -66				; M, (1:4) CHARACTER(3)
+INIT.REC = -44				; REC, (1:2) structure of 7 bytes
+INIT.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+INIT.$E1 = -72				; $E1, an element's number, in a whole array
+INIT.$D1 = -84				; $D1, a LIST item's descriptor
+INIT.$D2 = -92				; $D2, a LIST item's descriptor
+INIT.$E2 = -96				; $E2, an element's number, in a whole array
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 INIT.$K5:				; a PUT statement's control block
@@ -56,7 +58,9 @@ INIT.$K4:				; 'B'
 ;    1  /* INITIAL lists as entry code: single elements, runs, *, and members. */
 ;    2  INIT: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	INIT,^M<IV,DV>
-	SUBL2	#92,SP			; the frame
+	SUBL2	#96,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	INIT.$ONTABLE(FP)
 	MOVW	#1,INIT.A(FP)
 	CLRL	INIT.$E1(FP)
 INIT.$2:				; the test for each element INITIAL gives 2:BIN(5)
@@ -204,6 +208,7 @@ INIT.$16:				; after each element of REC.C
 INIT.$15:				; after each element of REC
 	CALLS	#0,G^PLIG$PUT_END
 ;    8  END INIT;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

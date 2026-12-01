@@ -1,15 +1,17 @@
 	.TITLE	T
 
-; Storage map for DEFS, the main procedure: a frame of 68 bytes below FP
-;   I      FIXED BINARY(31)         -4(FP)   DEFS.I
-;   V      (1:10) FIXED BINARY(31)  -44(FP)  DEFS.V
-;   ZIP    CHARACTER(20)            -64(FP)  DEFS.ZIP
-;   FLAGS  BIT(16)                  -66(FP)  DEFS.FLAGS
+; Storage map for DEFS, the main procedure: a frame of 72 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   DEFS.I
+;   V         (1:10) FIXED BINARY(31)                         -48(FP)  DEFS.V
+;   ZIP       CHARACTER(20)                                   -68(FP)  DEFS.ZIP
+;   FLAGS     BIT(16)                                         -70(FP)  DEFS.FLAGS
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   DEFS.$ONTABLE
 ;
-DEFS.I = -4				; I, FIXED BINARY(31)
-DEFS.V = -44				; V, (1:10) FIXED BINARY(31)
-DEFS.ZIP = -64				; ZIP, CHARACTER(20)
-DEFS.FLAGS = -66			; FLAGS, BIT(16)
+DEFS.I = -8				; I, FIXED BINARY(31)
+DEFS.V = -48				; V, (1:10) FIXED BINARY(31)
+DEFS.ZIP = -68				; ZIP, CHARACTER(20)
+DEFS.FLAGS = -70			; FLAGS, BIT(16)
+DEFS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 DEFS.$K1:				; 'z         '
@@ -19,7 +21,9 @@ DEFS.$K1:				; 'z         '
 ;    1  /* Defined variables (Phase 126's A.7). */
 ;    2  DEFS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	DEFS,^M<IV,DV>
-	SUBL2	#68,SP			; the frame
+	SUBL2	#72,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	DEFS.$ONTABLE(FP)
 ;    3      DECLARE I FIXED BINARY(31), V(10) FIXED BINARY(31), S FIXED BINARY(31) DEFINED(V(I)),
 ;    4              ZIP CHARACTER(20), ZONE CHARACTER(10) DEFINED(ZIP) POSITION(I),
 ;    5              FLAGS BIT(16), 1 F DEFINED(FLAGS), 2 LOW BIT(4), 2 MID BIT(8);
@@ -36,6 +40,7 @@ DEFS.$K1:				; 'z         '
 ;    9      MID = '1'B;
 	INSV	#1,#4,#8,DEFS.FLAGS(FP)
 ;   10  END DEFS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

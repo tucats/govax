@@ -1,36 +1,38 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for CONVFNS, the main procedure: a frame of 100 bytes below FP
-;   K         FIXED BINARY(31)                -4(FP)    CONVFNS.K
-;   I         FIXED BINARY(15)                -30(FP)   CONVFNS.I
-;   C1        CHARACTER(1)                    -63(FP)   CONVFNS.C1
-;   S         CHARACTER(5)                    -68(FP)   CONVFNS.S
-;   V         CHARACTER(30) VARYING           -62(FP)   CONVFNS.V
-;   B         BIT(16)                         -70(FP)   CONVFNS.B
-;   D         FIXED DECIMAL(5,2)              -73(FP)   CONVFNS.D
-;   NAME      structure of 20 bytes           -24(FP)   CONVFNS.NAME
-;     .FIRST  CHARACTER(10)                   +0
-;     .LAST   CHARACTER(10)                   +10
-;   FLAGS     structure of 1 bytes            -28(FP)   CONVFNS.FLAGS
-;     .F1     BIT(1)                          +0
-;     .F2     BIT(3)                          +0.1
-;   $T1       a BYTE value                    -80(FP)   CONVFNS.$T1
-;   $D1       a converted value's descriptor  -92(FP)   CONVFNS.$D1
-;   $D2       a LIST item's descriptor        -100(FP)  CONVFNS.$D2
+; Storage map for CONVFNS, the main procedure: a frame of 104 bytes below FP
+;   K         FIXED BINARY(31)                                -8(FP)    CONVFNS.K
+;   I         FIXED BINARY(15)                                -34(FP)   CONVFNS.I
+;   C1        CHARACTER(1)                                    -67(FP)   CONVFNS.C1
+;   S         CHARACTER(5)                                    -72(FP)   CONVFNS.S
+;   V         CHARACTER(30) VARYING                           -66(FP)   CONVFNS.V
+;   B         BIT(16)                                         -74(FP)   CONVFNS.B
+;   D         FIXED DECIMAL(5,2)                              -77(FP)   CONVFNS.D
+;   NAME      structure of 20 bytes                           -28(FP)   CONVFNS.NAME
+;     .FIRST  CHARACTER(10)                                   +0
+;     .LAST   CHARACTER(10)                                   +10
+;   FLAGS     structure of 1 bytes                            -32(FP)   CONVFNS.FLAGS
+;     .F1     BIT(1)                                          +0
+;     .F2     BIT(3)                                          +0.1
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    CONVFNS.$ONTABLE
+;   $T1       a BYTE value                                    -84(FP)   CONVFNS.$T1
+;   $D1       a converted value's descriptor                  -96(FP)   CONVFNS.$D1
+;   $D2       a LIST item's descriptor                        -104(FP)  CONVFNS.$D2
 ;
-CONVFNS.K = -4				; K, FIXED BINARY(31)
-CONVFNS.I = -30				; I, FIXED BINARY(15)
-CONVFNS.C1 = -63			; C1, CHARACTER(1)
-CONVFNS.S = -68				; S, CHARACTER(5)
-CONVFNS.V = -62				; V, CHARACTER(30) VARYING
-CONVFNS.B = -70				; B, BIT(16)
-CONVFNS.D = -73				; D, FIXED DECIMAL(5,2)
-CONVFNS.NAME = -24			; NAME, structure of 20 bytes
-CONVFNS.FLAGS = -28			; FLAGS, structure of 1 bytes
-CONVFNS.$T1 = -80			; $T1, a BYTE value
-CONVFNS.$D1 = -92			; $D1, a converted value's descriptor
-CONVFNS.$D2 = -100			; $D2, a LIST item's descriptor
+CONVFNS.K = -8				; K, FIXED BINARY(31)
+CONVFNS.I = -34				; I, FIXED BINARY(15)
+CONVFNS.C1 = -67			; C1, CHARACTER(1)
+CONVFNS.S = -72				; S, CHARACTER(5)
+CONVFNS.V = -66				; V, CHARACTER(30) VARYING
+CONVFNS.B = -74				; B, BIT(16)
+CONVFNS.D = -77				; D, FIXED DECIMAL(5,2)
+CONVFNS.NAME = -28			; NAME, structure of 20 bytes
+CONVFNS.FLAGS = -32			; FLAGS, structure of 1 bytes
+CONVFNS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+CONVFNS.$T1 = -84			; $T1, a BYTE value
+CONVFNS.$D1 = -96			; $D1, a converted value's descriptor
+CONVFNS.$D2 = -104			; $D2, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 CONVFNS.$K2:				; a descriptor's prototype
@@ -49,7 +51,9 @@ CONVFNS.$K1:				; 'FRANKLIN D. ROOSEVEL'
 ;    1  /* BYTE, RANK, UNSPEC, STRING, and the conversion built-ins of strings. */
 ;    2  CONVFNS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	CONVFNS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#100,SP			; the frame
+	SUBL2	#104,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	CONVFNS.$ONTABLE(FP)
 ;    3      DECLARE K FIXED BINARY(31), I FIXED BINARY(15), C1 CHARACTER(1), S CHARACTER(5);
 ;    4      DECLARE V CHARACTER(30) VARYING, B BIT(16), D FIXED DECIMAL(5,2);
 ;    5      DECLARE 1 NAME, 2 FIRST CHARACTER(10), 2 LAST CHARACTER(10);
@@ -83,6 +87,7 @@ CONVFNS.$K1:				; 'FRANKLIN D. ROOSEVEL'
 	PUSHAB	CONVFNS.$D2(FP)
 	CALLS	#2,G^PLIG$CVT_FROM_TEXT
 ;   16  END CONVFNS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

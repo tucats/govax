@@ -1,11 +1,11 @@
 -      FILE BLOCK
 2:1      STRFNS  entry  external
-2:1    PROCEDURE STRFNS OPTIONS(MAIN) frame 60
-3:13     S  CHARACTER(11)  at -59
-3:30     V  CHARACTER(40) VARYING  at -46
-3:55     N  FIXED BINARY(15)  at -48
-4:13     B  BIT(8)  at -60
-4:23     K  FIXED BINARY(31)  at -4
+2:1    PROCEDURE STRFNS OPTIONS(MAIN) frame 64
+3:13     S  CHARACTER(11)  at -63
+3:30     V  CHARACTER(40) VARYING  at -50
+3:55     N  FIXED BINARY(15)  at -52
+4:13     B  BIT(8)  at -64
+4:23     K  FIXED BINARY(31)  at -8
 6:9      COLLATE  built-in  contextual
 7:9      HIGH  built-in  contextual
 7:20     LOW  built-in  contextual

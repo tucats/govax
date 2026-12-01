@@ -1,12 +1,15 @@
-routine AREAS main frame 216
-  slot  A      -100  100 AREA(100)
-  slot  B      -200  100 AREA(100)
-  slot  O      -204  4   OFFSET
-  slot  P      -208  4   POINTER
-  slot  $T1    -212  4   a pointer or offset converted
-  slot  $T2    -216  4   a pointer or offset converted
+routine AREAS main frame 220
+  slot  A      -104  100 AREA(100)
+  slot  B      -204  100 AREA(100)
+  slot  O      -208  4   OFFSET
+  slot  P      -212  4   POINTER
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -216  4   a pointer or offset converted
+  slot  $T2    -220  4   a pointer or offset converted
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   assign A = 0.L
   assign B = 0.L
   ; line 4

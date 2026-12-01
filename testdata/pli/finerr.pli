@@ -1,0 +1,13 @@
+/* FINISH at image exit (Table 15-1: "when the program exits due to an
+   error that is not handled"): a division by zero with no ON-unit is
+   reported in PL/I's terms by the main procedure's default handling, then
+   by VMS with its traceback, and as the image exits, the FINISH ON-unit
+   runs, writing after the line the program had begun. */
+FINERR: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N) FIXED BINARY(31);
+    ON FINISH PUT SKIP LIST('FINISH ON-unit, at image exit');
+    PUT SKIP LIST('before');
+    N = 0;
+    I = 1 / N;
+    PUT SKIP LIST('not reached');
+END FINERR;

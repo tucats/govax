@@ -1,10 +1,10 @@
 -      FILE BLOCK
 2:1      ALLOC  entry  external
-2:1    PROCEDURE ALLOC OPTIONS(MAIN) frame 16
-3:14     P  POINTER  at -4
-3:17     Q  POINTER  at -8
-3:29     N  FIXED BINARY(31)  at -12
-3:49     I  FIXED BINARY(31)  at -16
+2:1    PROCEDURE ALLOC OPTIONS(MAIN) frame 20
+3:14     P  POINTER  at -8
+3:17     Q  POINTER  at -12
+3:29     N  FIXED BINARY(31)  at -16
+3:49     I  FIXED BINARY(31)  at -20
 4:13     X  FIXED BINARY(31)  based
 4:42     Y  CHARACTER(10)  based
 5:13     S  CHARACTER(*)  based

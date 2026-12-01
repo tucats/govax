@@ -1,26 +1,28 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for LOOPS, the main procedure: a frame of 40 bytes below FP
-;   I    FIXED BINARY(31)                         -4(FP)   LOOPS.I
-;   N    FIXED BINARY(31)                         -8(FP)   LOOPS.N
-;   K    FIXED BINARY(31)                         -12(FP)  LOOPS.K
-;   W    FIXED BINARY(15)                         -14(FP)  LOOPS.W
-;   B    FIXED BINARY(7)                          -15(FP)  LOOPS.B
-;   $E1  a controlled DO's start, limit, or step  -20(FP)  LOOPS.$E1
-;   $D1  a LIST item's descriptor                 -32(FP)  LOOPS.$D1
-;   $E2  a controlled DO's start, limit, or step  -36(FP)  LOOPS.$E2
-;   $E3  a controlled DO's start, limit, or step  -40(FP)  LOOPS.$E3
+; Storage map for LOOPS, the main procedure: a frame of 44 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   LOOPS.I
+;   N         FIXED BINARY(31)                                -12(FP)  LOOPS.N
+;   K         FIXED BINARY(31)                                -16(FP)  LOOPS.K
+;   W         FIXED BINARY(15)                                -18(FP)  LOOPS.W
+;   B         FIXED BINARY(7)                                 -19(FP)  LOOPS.B
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   LOOPS.$ONTABLE
+;   $E1       a controlled DO's start, limit, or step         -24(FP)  LOOPS.$E1
+;   $D1       a LIST item's descriptor                        -36(FP)  LOOPS.$D1
+;   $E2       a controlled DO's start, limit, or step         -40(FP)  LOOPS.$E2
+;   $E3       a controlled DO's start, limit, or step         -44(FP)  LOOPS.$E3
 ;
-LOOPS.I = -4				; I, FIXED BINARY(31)
-LOOPS.N = -8				; N, FIXED BINARY(31)
-LOOPS.K = -12				; K, FIXED BINARY(31)
-LOOPS.W = -14				; W, FIXED BINARY(15)
-LOOPS.B = -15				; B, FIXED BINARY(7)
-LOOPS.$E1 = -20				; $E1, a controlled DO's start, limit, or step
-LOOPS.$D1 = -32				; $D1, a LIST item's descriptor
-LOOPS.$E2 = -36				; $E2, a controlled DO's start, limit, or step
-LOOPS.$E3 = -40				; $E3, a controlled DO's start, limit, or step
+LOOPS.I = -8				; I, FIXED BINARY(31)
+LOOPS.N = -12				; N, FIXED BINARY(31)
+LOOPS.K = -16				; K, FIXED BINARY(31)
+LOOPS.W = -18				; W, FIXED BINARY(15)
+LOOPS.B = -19				; B, FIXED BINARY(7)
+LOOPS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+LOOPS.$E1 = -24				; $E1, a controlled DO's start, limit, or step
+LOOPS.$D1 = -36				; $D1, a LIST item's descriptor
+LOOPS.$E2 = -40				; $E2, a controlled DO's start, limit, or step
+LOOPS.$E3 = -44				; $E3, a controlled DO's start, limit, or step
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 LOOPS.$K1:				; a PUT statement's control block
@@ -45,7 +47,9 @@ LOOPS.$K4:				; a descriptor's prototype
 ;    1  /* Every form of DO, the limit and step held or constant (A.4). */
 ;    2  LOOPS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	LOOPS,^M<IV,DV>
-	SUBL2	#40,SP			; the frame
+	SUBL2	#44,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	LOOPS.$ONTABLE(FP)
 ;    3      DECLARE (I, N, K) FIXED BINARY(31), W FIXED BINARY(15), B FIXED BIN(7);
 ;    4      N = 10;
 	MOVL	#10,LOOPS.N(FP)
@@ -234,6 +238,7 @@ LOOPS.$36:
 	BEQL	LOOPS.$37
 	BRW	LOOPS.$15
 LOOPS.$37:
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 LOOPS.$15:				; after the IF
@@ -251,10 +256,12 @@ LOOPS.$13:				; after the DO
 ;   34          I = 0;
 	CLRL	LOOPS.I(FP)
 ;   35          RETURN;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 ;   36      END;
 ;   37  END LOOPS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

@@ -1,17 +1,19 @@
 	.TITLE	T
 
-; Storage map for PTRS, the main procedure: a frame of 20 bytes below FP
-;   P    POINTER                     -4(FP)   PTRS.P
-;   Q    POINTER                     -8(FP)   PTRS.Q
-;   I    FIXED BINARY(31)            -12(FP)  PTRS.I
-;   $T1  a based variable's address  -16(FP)  PTRS.$T1
-;   $T2  a based variable's address  -20(FP)  PTRS.$T2
+; Storage map for PTRS, the main procedure: a frame of 24 bytes below FP
+;   P         POINTER                                         -8(FP)   PTRS.P
+;   Q         POINTER                                         -12(FP)  PTRS.Q
+;   I         FIXED BINARY(31)                                -16(FP)  PTRS.I
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   PTRS.$ONTABLE
+;   $T1       a based variable's address                      -20(FP)  PTRS.$T1
+;   $T2       a based variable's address                      -24(FP)  PTRS.$T2
 ;
-PTRS.P = -4				; P, POINTER
-PTRS.Q = -8				; Q, POINTER
-PTRS.I = -12				; I, FIXED BINARY(31)
-PTRS.$T1 = -16				; $T1, a based variable's address
-PTRS.$T2 = -20				; $T2, a based variable's address
+PTRS.P = -8				; P, POINTER
+PTRS.Q = -12				; Q, POINTER
+PTRS.I = -16				; I, FIXED BINARY(31)
+PTRS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+PTRS.$T1 = -20				; $T1, a based variable's address
+PTRS.$T2 = -24				; $T2, a based variable's address
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 PTRS.$K1:				; 'world'
@@ -23,7 +25,9 @@ PTRS.$K2:				; 'abcd'
 ;    1  /* Pointers and based variables (Phase 126's A.2, A.3). */
 ;    2  PTRS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	PTRS,^M<IV,DV>
-	SUBL2	#20,SP			; the frame
+	SUBL2	#24,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	PTRS.$ONTABLE(FP)
 ;    3      DECLARE (P, Q) POINTER, I FIXED BINARY(31), J FIXED BINARY(31) BASED(P),
 ;    4              S CHARACTER(5) BASED, NEXT POINTER BASED, V FIXED BINARY(31) BASED,
 ;    5              1 R BASED(Q), 2 X FIXED BINARY(31), 2 Y CHARACTER(4);
@@ -56,6 +60,7 @@ PTRS.$2:
 	CLRL	@PTRS.$T1(FP)
 PTRS.$1:				; after the IF
 ;   12  END PTRS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

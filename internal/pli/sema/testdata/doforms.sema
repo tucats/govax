@@ -1,12 +1,12 @@
 -      FILE BLOCK
 2:1      DOFORMS  entry  external
-2:1    PROCEDURE DOFORMS OPTIONS(MAIN) frame 28
-3:14     I  FIXED BINARY(31)  at -4
-3:17     J  FIXED BINARY(31)  at -8
-3:38     A  (1:5) FIXED BINARY(15)  strides 2  origin -2  at -22
-3:61     D  FIXED DECIMAL(5,2)  at -25
-4:13     C  CHARACTER(1)  at -26
-4:29     X  FLOAT BINARY(24)  at -12
+2:1    PROCEDURE DOFORMS OPTIONS(MAIN) frame 32
+3:14     I  FIXED BINARY(31)  at -8
+3:17     J  FIXED BINARY(31)  at -12
+3:38     A  (1:5) FIXED BINARY(15)  strides 2  origin -2  at -26
+3:61     D  FIXED DECIMAL(5,2)  at -29
+4:13     C  CHARACTER(1)  at -30
+4:29     X  FLOAT BINARY(24)  at -16
 23:1     L1  label
 24:1     L2  label
 31:1     L3  label

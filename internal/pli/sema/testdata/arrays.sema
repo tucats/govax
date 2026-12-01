@@ -1,15 +1,15 @@
 -      FILE BLOCK
 2:1      ARRAYS  entry  external
-2:1    PROCEDURE ARRAYS OPTIONS(MAIN) frame 1192
-5:13     A  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -1084
-5:34     B  (2:4, 0:9) FIXED BINARY(15)  strides 20,2  origin -40  at -1144
-5:61     C  (-5:5) CHARACTER(3)  strides 3  origin 15  at -1179
-6:13     D  (1:6) FIXED BINARY(31)  strides 4  origin -4  at -24
-6:27     E  (5:5) FIXED BINARY(7)  strides 1  origin -5  at -1180
-6:48     F  (1:2, 1:2, 1:2, 1:2, 1:2, 1:2, 1:2, 1:2) FIXED BINARY(31)  strides 512,256,128,64,32,16,8,4  origin -1020  at -1048
-7:14     G  (1:3) CHARACTER(2)  strides 2  origin -2  at -1186
-7:17     H  (1:3) CHARACTER(2)  strides 2  origin -2  at -1192
-7:32     Z  (1:4) CHARACTER(0)  strides 0  origin 0  at -1192
+2:1    PROCEDURE ARRAYS OPTIONS(MAIN) frame 1196
+5:13     A  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -1088
+5:34     B  (2:4, 0:9) FIXED BINARY(15)  strides 20,2  origin -40  at -1148
+5:61     C  (-5:5) CHARACTER(3)  strides 3  origin 15  at -1183
+6:13     D  (1:6) FIXED BINARY(31)  strides 4  origin -4  at -28
+6:27     E  (5:5) FIXED BINARY(7)  strides 1  origin -5  at -1184
+6:48     F  (1:2, 1:2, 1:2, 1:2, 1:2, 1:2, 1:2, 1:2) FIXED BINARY(31)  strides 512,256,128,64,32,16,8,4  origin -1020  at -1052
+7:14     G  (1:3) CHARACTER(2)  strides 2  origin -2  at -1190
+7:17     H  (1:3) CHARACTER(2)  strides 2  origin -2  at -1196
+7:32     Z  (1:4) CHARACTER(0)  strides 0  origin 0  at -1196
 10:13    W1  (broken)  [(2, 2, 2, 2, 2, 2, 2, 2, 2) FIXED (broken)]
 10:42    W2  (broken)  [(*) FIXED (broken)]
 10:55    W3  (broken)  [(5:1) FIXED (broken)]
@@ -18,15 +18,15 @@
 11:43    W6  (broken)  [(*, 3) FIXED (broken)]
 11:59    W7  (broken)  [((-N)) FIXED STATIC (broken)]
 12:13    W8  (broken)  [(N) FIXED STATIC (broken)]
-12:33    N  FIXED BINARY(31)  at -1052
+12:33    N  FIXED BINARY(31)  at -1056
 12:42    W9  (broken)  [(1:100000, 1:100000) FIXED BINARY(31,0) AUTOMATIC INTERNAL]
 16:13    R1  (broken)  [(1:N) FIXED BINARY(31,0) AUTOMATIC INTERNAL (broken)]
 16:26    R2  (broken)  [(1:(M + 1)) FIXED BINARY(31,0) AUTOMATIC INTERNAL (broken)]
-16:41    M  FIXED BINARY(31)  at -1056
+16:41    M  FIXED BINARY(31)  at -1060
 19:13    EN  entry  external  [ENTRY((*) FIXED, (*, *) CHARACTER(2), (*, 3) FIXED) (broken)]
-21:14    I  FIXED BINARY(31)  at -1060
-21:17    J  FIXED BINARY(31)  at -1064
-21:35    K  FIXED BINARY(15)  at -1146
+21:14    I  FIXED BINARY(31)  at -1064
+21:17    J  FIXED BINARY(31)  at -1068
+21:35    K  FIXED BINARY(15)  at -1150
 24:5     A(1:BIN(5)) = 5:BIN(5)
 25:5     A(I) = (A((I + 1:BIN(5)):BIN(31)) * 2:BIN(5)):BIN(21)
 26:5     B(I, J) = (B(2:BIN(5), 9:BIN(5)) + B(I, 0:BIN(5))):BIN(16)

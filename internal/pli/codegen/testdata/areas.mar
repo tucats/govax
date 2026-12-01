@@ -1,25 +1,29 @@
 	.TITLE	T
 
-; Storage map for AREAS, the main procedure: a frame of 216 bytes below FP
-;   A    AREA(100)                      -100(FP)  AREAS.A
-;   B    AREA(100)                      -200(FP)  AREAS.B
-;   O    OFFSET                         -204(FP)  AREAS.O
-;   P    POINTER                        -208(FP)  AREAS.P
-;   $T1  a pointer or offset converted  -212(FP)  AREAS.$T1
-;   $T2  a pointer or offset converted  -216(FP)  AREAS.$T2
+; Storage map for AREAS, the main procedure: a frame of 220 bytes below FP
+;   A         AREA(100)                                       -104(FP)  AREAS.A
+;   B         AREA(100)                                       -204(FP)  AREAS.B
+;   O         OFFSET                                          -208(FP)  AREAS.O
+;   P         POINTER                                         -212(FP)  AREAS.P
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    AREAS.$ONTABLE
+;   $T1       a pointer or offset converted                   -216(FP)  AREAS.$T1
+;   $T2       a pointer or offset converted                   -220(FP)  AREAS.$T2
 ;
-AREAS.A = -100				; A, AREA(100)
-AREAS.B = -200				; B, AREA(100)
-AREAS.O = -204				; O, OFFSET
-AREAS.P = -208				; P, POINTER
-AREAS.$T1 = -212			; $T1, a pointer or offset converted
-AREAS.$T2 = -216			; $T2, a pointer or offset converted
+AREAS.A = -104				; A, AREA(100)
+AREAS.B = -204				; B, AREA(100)
+AREAS.O = -208				; O, OFFSET
+AREAS.P = -212				; P, POINTER
+AREAS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+AREAS.$T1 = -216			; $T1, a pointer or offset converted
+AREAS.$T2 = -220			; $T2, a pointer or offset converted
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* Areas and offsets (Phase 126's A.5). */
 ;    2  AREAS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	AREAS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#216,SP			; the frame
+	SUBL2	#220,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	AREAS.$ONTABLE(FP)
 	CLRL	AREAS.A(FP)
 	CLRL	AREAS.B(FP)
 ;    3      DECLARE (A, B) AREA(100), O OFFSET(A), V FIXED BINARY(31) BASED(O), P POINTER;
@@ -77,6 +81,7 @@ AREAS.$9:
 ;    9      B = A;
 	MOVC3	#100,AREAS.A(FP),AREAS.B(FP)
 ;   10  END AREAS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

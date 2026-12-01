@@ -170,7 +170,7 @@ func TestSpills(t *testing.T) {
 	assemble(t, out)
 
 	text := strings.Join(out, "\n")
-	for _, want := range []string{"DEEP.$X1 = -16", "SUBL2\t#16,SP", "R5"} {
+	for _, want := range []string{"DEEP.$X1 = -20", "SUBL2\t#20,SP", "R5"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("seven registers' need: no %q in\n%s", want, text)
 		}
@@ -198,7 +198,7 @@ func TestDollarNames(t *testing.T) {
 	assemble(t, out)
 
 	text := strings.Join(out, "\n")
-	for _, want := range []string{"D.$$T1 = -4", "D.$T1 = "} {
+	for _, want := range []string{"D.$$T1 = -8", "D.$T1 = "} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}

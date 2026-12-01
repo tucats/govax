@@ -1,30 +1,32 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for FOREIGN, the main procedure: a frame of 76 bytes below FP
-;   C    CHARACTER(4) VARYING            -10(FP)  FOREIGN.C
-;   N    FIXED BINARY(31)                -4(FP)   FOREIGN.N
-;   D    FIXED DECIMAL(5,2)              -13(FP)  FOREIGN.D
-;   $T1  a function's value, from R0:R1  -24(FP)  FOREIGN.$T1
-;   $T2  a function's value, from R0:R1  -32(FP)  FOREIGN.$T2
-;   $T3  a dummy argument                -36(FP)  FOREIGN.$T3
-;   $T4  a value for a statement         -40(FP)  FOREIGN.$T4
-;   $T5  a || value                      -48(FP)  FOREIGN.$T5
-;   $T6  a dummy argument                -56(FP)  FOREIGN.$T6
-;   $D1  a class VS descriptor           -64(FP)  FOREIGN.$D1
-;   $D2  a LIST item's descriptor        -76(FP)  FOREIGN.$D2
+; Storage map for FOREIGN, the main procedure: a frame of 80 bytes below FP
+;   C         CHARACTER(4) VARYING                            -14(FP)  FOREIGN.C
+;   N         FIXED BINARY(31)                                -8(FP)   FOREIGN.N
+;   D         FIXED DECIMAL(5,2)                              -17(FP)  FOREIGN.D
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   FOREIGN.$ONTABLE
+;   $T1       a function's value, from R0:R1                  -28(FP)  FOREIGN.$T1
+;   $T2       a function's value, from R0:R1                  -36(FP)  FOREIGN.$T2
+;   $T3       a dummy argument                                -40(FP)  FOREIGN.$T3
+;   $T4       a value for a statement                         -44(FP)  FOREIGN.$T4
+;   $T5       a || value                                      -52(FP)  FOREIGN.$T5
+;   $T6       a dummy argument                                -60(FP)  FOREIGN.$T6
+;   $D1       a class VS descriptor                           -68(FP)  FOREIGN.$D1
+;   $D2       a LIST item's descriptor                        -80(FP)  FOREIGN.$D2
 ;
-FOREIGN.C = -10				; C, CHARACTER(4) VARYING
-FOREIGN.N = -4				; N, FIXED BINARY(31)
-FOREIGN.D = -13				; D, FIXED DECIMAL(5,2)
-FOREIGN.$T1 = -24			; $T1, a function's value, from R0:R1
-FOREIGN.$T2 = -32			; $T2, a function's value, from R0:R1
-FOREIGN.$T3 = -36			; $T3, a dummy argument
-FOREIGN.$T4 = -40			; $T4, a value for a statement
-FOREIGN.$T5 = -48			; $T5, a || value
-FOREIGN.$T6 = -56			; $T6, a dummy argument
-FOREIGN.$D1 = -64			; $D1, a class VS descriptor
-FOREIGN.$D2 = -76			; $D2, a LIST item's descriptor
+FOREIGN.C = -14				; C, CHARACTER(4) VARYING
+FOREIGN.N = -8				; N, FIXED BINARY(31)
+FOREIGN.D = -17				; D, FIXED DECIMAL(5,2)
+FOREIGN.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+FOREIGN.$T1 = -28			; $T1, a function's value, from R0:R1
+FOREIGN.$T2 = -36			; $T2, a function's value, from R0:R1
+FOREIGN.$T3 = -40			; $T3, a dummy argument
+FOREIGN.$T4 = -44			; $T4, a value for a statement
+FOREIGN.$T5 = -52			; $T5, a || value
+FOREIGN.$T6 = -60			; $T6, a dummy argument
+FOREIGN.$D1 = -68			; $D1, a class VS descriptor
+FOREIGN.$D2 = -80			; $D2, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 FOREIGN.$K3:				; a descriptor's prototype
@@ -45,7 +47,9 @@ FOREIGN.$K2:				; 'x'
 ;    1  /* Calls to non-PL/I procedures (Phase 125's A.10). */
 ;    2  FOREIGN: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	FOREIGN,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#76,SP			; the frame
+	SUBL2	#80,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	FOREIGN.$ONTABLE(FP)
 ;    3      DECLARE V ENTRY(ANY VALUE) OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31)),
 ;    4              W ENTRY(FIXED BINARY(31) VALUE, BIT(32) ALIGNED VALUE, ENTRY VALUE),
 ;    5              Y ENTRY(ANY),
@@ -98,6 +102,7 @@ FOREIGN.$K2:				; 'x'
 	PUSHAB	FOREIGN.$D2(FP)
 	CALLS	#1,G^Y
 ;   14  END FOREIGN;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

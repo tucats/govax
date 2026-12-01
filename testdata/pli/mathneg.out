@@ -1,3 +1,5 @@
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 001682A4
 %MTH-F-SQUROONEG, square root of negative value
   user PC 00000462
 %TRACE-F-TRACEBACK, symbolic stack dump follows

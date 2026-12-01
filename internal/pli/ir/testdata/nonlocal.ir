@@ -6,7 +6,7 @@ routine N main frame 40
   slot  $T1    -40   4   a begin block's ending
 B1:
   ; line 1
-  sethandler PLIG$HANDLER
+  sethandler PLIG$MAIN_HANDLER
   assign $ONTABLE+16 = 1.L
   assign $ONTABLE = 0.L
   ; line 3

@@ -22,7 +22,9 @@ The expected output is worked by hand from the 1983 manual's rules and the
 phase docs' choices (Phase 120's Part A: A.3.3's derived precisions, A.5's
 LIST layout on the test terminal's 80 columns), never copied from a run:
 there is no VAX-11 PL/I to check against. A program ended by a trap shows
-VMS's catch-all message and traceback, whose layout is held to VMS's own
+the main procedure's default report in PL/I's terms (`%PLI-F-ERROR` and
+the PL/I condition's line, Phase 127), then VMS's catch-all message and
+traceback, whose layout is held to VMS's own
 by `testdata/tb70` (the header line ends with a carriage return, as VMS's
 does); its code addresses aren't compared, since they move whenever the
 code generator changes. To add a program, add both files; this
@@ -57,7 +59,7 @@ Every program stays as later phases add theirs.
 | `binovf.pli` | FIXEDOVERFLOW of scaled FIXED BINARY: 1.5*1.5 as FIXED BINARY(31,31), whose EDIV back into a longword traps with IV set, SS$_INTOVF (Phase 123) |
 | `floats.pli` | FLOAT in F_ and D_floating: each operation in its derived type's format, a shorter operand converted first (X+Y with X F and Y D), constants rounded once to the format they are used in (`X = 1/3E0` holds), comparisons, arrays, STATIC and AUTOMATIC INITIAL, an underflow that is zero without OPTIONS(UNDERFLOW), and LIST output by A.3.1.2 (` 3.3333334E-01`, FLOAT DECIMAL(1)'s ` 0.E+00`); worked with an independent model of VAX rounding and the layout (Phase 123) |
 | `floovf.pli` | OVERFLOW: 1E38*10 in F_floating, the floating overflow fault, SS$_FLTOVF_F, reported by VMS's catch-all (Phase 123) |
-| `flound.pli` | UNDERFLOW with OPTIONS(UNDERFLOW): the entry code sets FU, so 1E-30*1E-30 is the floating underflow fault, SS$_FLTUND_F (Phase 123) |
+| `flound.pli` | UNDERFLOW with OPTIONS(UNDERFLOW): the entry code sets FU, so 1E-30*1E-30 is the floating underflow fault, SS$_FLTUND_F (Phase 123); with no ON-unit, the main procedure's default writes its message as a warning and goes on with zero (Phase 127) |
 | `convert.pli` | Conversions when the program runs: FIXED BINARY and FIXED DECIMAL each way, scaled, with a negative scale, and into a word; FIXED to FLOAT rounded once (2**24+1 in F_floating is 2**24+2); FLOAT to FIXED truncated toward zero (-0.0099 is 0.00); mixed operands in arithmetic and comparisons; one value given to targets of three kinds; a FIXED DECIMAL subscript; FIXED DECIMAL and FLOAT through GOVAX$PLIRTL's PLIG$CVT_PF and PLIG$CVT_FP (Phase 123) |
 | `doarith.pli` | A controlled DO's variable of every arithmetic type: FIXED DECIMAL by a scaled step, downward by a constant, scaled FIXED BINARY by a FLOAT step from a variable, a FLOAT variable to a limit held before the loop changes it, an integer to a FLOAT limit compared exactly, a start held because the limit reads the variable, a DO with no TO or BY (Phase 123) |
 | `cvtovf.pli` | FIXEDOVERFLOW in a conversion: a FIXED BINARY value too large for FIXED DECIMAL(3), CVTLP's decimal overflow trap, SS$_DECOVF (Phase 123) |
@@ -108,6 +110,8 @@ Every program stays as later phases add theirs.
 | `oncode.pli` | The condition built-ins: ONCODE in an ON-unit and in a begin block inside it, SS$_INTDIV's, SS$_INTOVF's, and a SIGNAL's PLI$_ values; ONARGSLIST's argument list read through based structures laid out as the User's Guide's Figure 17-2 (two arguments; the signal array's count and value; the mechanism array's four longwords and depth 1, the condition one call from its establisher); ONFILE and ONKEY the null string after SIGNAL; all four outside an ON-unit: 0, null, '' (Phase 127) |
 | `nonlocal.pli` | Non-local GOTO: out of an ERROR ON-unit to the main procedure past two procedures, one with a VAXCONDITION(SS$_UNWIND) ON-unit that sees the unwind (the User's Guide's Figure 17-5); out of a begin block; a recursive search abandoned from its fifth activation; a LABEL value passed down three recursive calls and gone to; out of a ZERODIVIDE ON-unit in a loop, three times; an ANYCONDITION ON-unit leaving by GOTO and entered again by its own unwinding (the Guide's "special coding") (Phase 127) |
 | `onfaults.pli` | How ON-units end: floating division by zero in F and D, a floating overflow, and divisions by zero in a loop, each a fault, the program going on after the faulting instruction when the ON-unit ends; the User's Guide's Figure 17-7, a FIXEDOVERFLOW raised in B's ERROR ON-unit taken by C's FIXEDOVERFLOW ON-unit, C being where the ERROR happened (Phase 127) |
+| `finish.pli` | The main procedure's default handling and FINISH: SIGNAL FINISH running the FINISH ON-unit, the program going on; a ZERODIVIDE with no ON-unit made ERROR by default and taken by an ERROR ON-unit of the procedure that called the division's, ONCODE still SS$_INTDIV; STOP signaling FINISH, taken by the innermost FINISH ON-unit (Phase 127) |
+| `finerr.pli` | FINISH at image exit: a division by zero with no ON-unit reported in PL/I's terms, then by VMS with its traceback, and the FINISH ON-unit running as the image exits, after the line the program had begun (Phase 127) |
 
 ## Programs of several compilations
 

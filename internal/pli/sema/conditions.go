@@ -98,15 +98,17 @@ func (c CondCode) SignalValue() string { return conditionValues[c] }
 // reserved.
 const OnCellSize = 16
 
-// OnTableSize is the bytes a block with n ON statements reserves at the
-// top of its frame for its ON-unit table: the cells, then, at -4(FP), the
-// count of them.
-func OnTableSize(n int) int {
-	if n == 0 {
+// OnTableSize is the bytes a block reserves at the top of its frame for its
+// ON-unit table: the cells, a cell for each of its n ON statements, then,
+// at -4(FP), the count of them. A main procedure always has the count, its
+// condition handler (PLIG$MAIN_HANDLER) being there for PL/I's default
+// handling; another block with no ON statements has no table.
+func (b *Block) OnTableSize() int {
+	if b.OnCells == 0 && !b.Main {
 		return 0
 	}
 
-	return 4 + n*OnCellSize
+	return 4 + b.OnCells*OnCellSize
 }
 
 // Condition is a condition as ON, REVERT, and SIGNAL name it: Code, and

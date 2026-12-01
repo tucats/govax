@@ -1,11 +1,11 @@
 -      FILE BLOCK
 2:1      IMPL  entry  external
-2:1    PROCEDURE IMPL OPTIONS(MAIN) frame 20
-3:13     D  FIXED BINARY(31)  at -4  defaulted
-4:13     C  CHARACTER(3)  at -19
-4:34     Z  FIXED BINARY(31)  at -8  defaulted  INITIAL(9:BIN(5))
-5:5      COUNT  FIXED BINARY(31)  at -12  implicit
-6:8      X  FIXED BINARY(31)  at -16  implicit
+2:1    PROCEDURE IMPL OPTIONS(MAIN) frame 24
+3:13     D  FIXED BINARY(31)  at -8  defaulted
+4:13     C  CHARACTER(3)  at -23
+4:34     Z  FIXED BINARY(31)  at -12  defaulted  INITIAL(9:BIN(5))
+5:5      COUNT  FIXED BINARY(31)  at -16  implicit
+6:8      X  FIXED BINARY(31)  at -20  implicit
 5:5      COUNT = 1:BIN(5)
 6:5      DO X = 1:BIN(5) TO COUNT
 7:9        PUT LIST(X, D, Z)

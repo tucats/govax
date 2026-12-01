@@ -1,10 +1,13 @@
-routine GOTOS main frame 32
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  K      -8    4   FIXED BINARY(31)
-  slot  L      -16   8   LABEL
-  slot  LL     -32   16  (1:2) LABEL
+routine GOTOS main frame 36
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  K      -12   4   FIXED BINARY(31)
+  slot  L      -20   8   LABEL
+  slot  LL     -36   16  (1:2) LABEL
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 5
   branch eq(I.L, 1.L) B4 B2
 B2:  ; WHEN's next test

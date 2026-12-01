@@ -1,46 +1,48 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for FUNCS, the main procedure: a frame of 112 bytes below FP
-;   I        FIXED BINARY(31)                             -4(FP)    FUNCS.I
-;   D        FIXED DECIMAL(7)                             -18(FP)   FUNCS.D
-;   V        CHARACTER(8) VARYING                         -14(FP)   FUNCS.V
-;   S        CHARACTER(8)                                 -26(FP)   FUNCS.S
-;   $RESULT  the function's value, returned in R0:R1      -36(FP)   FUNCS.$$RESULT
-;   $T1      a dummy argument                             -40(FP)   FUNCS.$T1
-;   $T2      a function's value, from R0:R1               -48(FP)   FUNCS.$T2
-;   $T3      a value computed once                        -52(FP)   FUNCS.$T3
-;   $P1      a FIXED DECIMAL value                        -56(FP)   FUNCS.$P1
-;   $T4      a function's value                           -60(FP)   FUNCS.$T4
-;   $P2      a FIXED DECIMAL value                        -64(FP)   FUNCS.$P2
-;   $D1      a LIST item's descriptor                     -72(FP)   FUNCS.$D1
-;   $T5      a function's value                           -84(FP)   FUNCS.$T5
-;   $D2      a class VS descriptor of a function's value  -92(FP)   FUNCS.$D2
-;   $T6      a dummy argument                             -96(FP)   FUNCS.$T6
-;   $T7      a string's length                            -100(FP)  FUNCS.$T7
-;   $T8      the function's string's address              -104(FP)  FUNCS.$T8
-;   $T9      the stack pointer at the statement's start   -108(FP)  FUNCS.$T9
-;   $T10     a function's CHARACTER(*) value              -112(FP)  FUNCS.$T10
+; Storage map for FUNCS, the main procedure: a frame of 116 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)    FUNCS.I
+;   D         FIXED DECIMAL(7)                                -22(FP)   FUNCS.D
+;   V         CHARACTER(8) VARYING                            -18(FP)   FUNCS.V
+;   S         CHARACTER(8)                                    -30(FP)   FUNCS.S
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    FUNCS.$ONTABLE
+;   $RESULT   the function's value, returned in R0:R1         -40(FP)   FUNCS.$$RESULT
+;   $T1       a dummy argument                                -44(FP)   FUNCS.$T1
+;   $T2       a function's value, from R0:R1                  -52(FP)   FUNCS.$T2
+;   $T3       a value computed once                           -56(FP)   FUNCS.$T3
+;   $P1       a FIXED DECIMAL value                           -60(FP)   FUNCS.$P1
+;   $T4       a function's value                              -64(FP)   FUNCS.$T4
+;   $P2       a FIXED DECIMAL value                           -68(FP)   FUNCS.$P2
+;   $D1       a LIST item's descriptor                        -76(FP)   FUNCS.$D1
+;   $T5       a function's value                              -88(FP)   FUNCS.$T5
+;   $D2       a class VS descriptor of a function's value     -96(FP)   FUNCS.$D2
+;   $T6       a dummy argument                                -100(FP)  FUNCS.$T6
+;   $T7       a string's length                               -104(FP)  FUNCS.$T7
+;   $T8       the function's string's address                 -108(FP)  FUNCS.$T8
+;   $T9       the stack pointer at the statement's start      -112(FP)  FUNCS.$T9
+;   $T10      a function's CHARACTER(*) value                 -116(FP)  FUNCS.$T10
 ;
-FUNCS.I = -4				; I, FIXED BINARY(31)
-FUNCS.D = -18				; D, FIXED DECIMAL(7)
-FUNCS.V = -14				; V, CHARACTER(8) VARYING
-FUNCS.S = -26				; S, CHARACTER(8)
-FUNCS.$$RESULT = -36			; $RESULT, the function's value, returned in R0:R1
-FUNCS.$T1 = -40				; $T1, a dummy argument
-FUNCS.$T2 = -48				; $T2, a function's value, from R0:R1
-FUNCS.$T3 = -52				; $T3, a value computed once
-FUNCS.$P1 = -56				; $P1, a FIXED DECIMAL value
-FUNCS.$T4 = -60				; $T4, a function's value
-FUNCS.$P2 = -64				; $P2, a FIXED DECIMAL value
-FUNCS.$D1 = -72				; $D1, a LIST item's descriptor
-FUNCS.$T5 = -84				; $T5, a function's value
-FUNCS.$D2 = -92				; $D2, a class VS descriptor of a function's value
-FUNCS.$T6 = -96				; $T6, a dummy argument
-FUNCS.$T7 = -100			; $T7, a string's length
-FUNCS.$T8 = -104			; $T8, the function's string's address
-FUNCS.$T9 = -108			; $T9, the stack pointer at the statement's start
-FUNCS.$T10 = -112			; $T10, a function's CHARACTER(*) value
+FUNCS.I = -8				; I, FIXED BINARY(31)
+FUNCS.D = -22				; D, FIXED DECIMAL(7)
+FUNCS.V = -18				; V, CHARACTER(8) VARYING
+FUNCS.S = -30				; S, CHARACTER(8)
+FUNCS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+FUNCS.$$RESULT = -40			; $RESULT, the function's value, returned in R0:R1
+FUNCS.$T1 = -44				; $T1, a dummy argument
+FUNCS.$T2 = -52				; $T2, a function's value, from R0:R1
+FUNCS.$T3 = -56				; $T3, a value computed once
+FUNCS.$P1 = -60				; $P1, a FIXED DECIMAL value
+FUNCS.$T4 = -64				; $T4, a function's value
+FUNCS.$P2 = -68				; $P2, a FIXED DECIMAL value
+FUNCS.$D1 = -76				; $D1, a LIST item's descriptor
+FUNCS.$T5 = -88				; $T5, a function's value
+FUNCS.$D2 = -96				; $D2, a class VS descriptor of a function's value
+FUNCS.$T6 = -100			; $T6, a dummy argument
+FUNCS.$T7 = -104			; $T7, a string's length
+FUNCS.$T8 = -108			; $T8, the function's string's address
+FUNCS.$T9 = -112			; $T9, the stack pointer at the statement's start
+FUNCS.$T10 = -116			; $T10, a function's CHARACTER(*) value
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 FUNCS.$K2:				; a descriptor's prototype
@@ -62,7 +64,9 @@ FUNCS.$K3:				; 'x'
 ;    3     of a function reference calling it once. */
 ;    4  FUNCS: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
 	.ENTRY	FUNCS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#112,SP			; the frame
+	SUBL2	#116,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	FUNCS.$ONTABLE(FP)
 ;    5      DECLARE I FIXED BINARY(31), D FIXED DECIMAL(7), V CHARACTER(8) VARYING, S CHARACTER(8);
 ;    6      I = SIGN3(5);
 	MOVL	#5,FUNCS.$T1(FP)
@@ -122,6 +126,7 @@ FUNCS.$K3:				; 'x'
 	MOVL	FUNCS.$T9(FP),SP	; the statement's stack room given back
 ;   10      RETURN(I);
 	MOVL	FUNCS.I(FP),FUNCS.$$RESULT(FP)
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVQ	FUNCS.$$RESULT(FP),R0	; the function's value, in R0:R1
 	RET
 

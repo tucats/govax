@@ -1,24 +1,27 @@
 static SCALED.S  static $DATA  2 bytes  FIXED BINARY(15,4)
   +0  -40.W
-routine SCALED main frame 52
-  slot  A      -18   2   FIXED BINARY(15,4)
-  slot  B      -20   2   FIXED BINARY(15,2)
-  slot  C      -4    4   FIXED BINARY(31,8)
-  slot  D      -8    4   FIXED BINARY(31,20)
-  slot  E      -29   1   FIXED BINARY(7,-3)
-  slot  I      -12   4   FIXED BINARY(31)
-  slot  W      -16   4   FIXED BINARY(31,16)
-  slot  H      -26   6   (1:3) FIXED BINARY(15,4)
-  slot  P      -28   2   FIXED BINARY(15,4)
-  slot  $D1    -44   12  a LIST item's descriptor
-  slot  $T1    -48   4   a value for a statement
-  slot  $E1    -52   4   an element's number, in a whole array
+routine SCALED main frame 56
+  slot  A      -22   2   FIXED BINARY(15,4)
+  slot  B      -24   2   FIXED BINARY(15,2)
+  slot  C      -8    4   FIXED BINARY(31,8)
+  slot  D      -12   4   FIXED BINARY(31,20)
+  slot  E      -33   1   FIXED BINARY(7,-3)
+  slot  I      -16   4   FIXED BINARY(31)
+  slot  W      -20   4   FIXED BINARY(31,16)
+  slot  H      -30   6   (1:3) FIXED BINARY(15,4)
+  slot  P      -32   2   FIXED BINARY(15,4)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $D1    -48   12  a LIST item's descriptor
+  slot  $T1    -52   4   a value for a statement
+  slot  $E1    -56   4   an element's number, in a whole array
   datum $K1    control SKIP(0)
   datum $K2    descriptor SD W length 2 digits 15 scale -4 binary (prototype)
   datum $K3    descriptor SD L length 4 digits 21 scale -2 binary (prototype)
   datum $K4    descriptor SD B length 1 digits 7 scale 3 binary (prototype)
 B1:
   ; line 3
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   assign P = 1.W
   ; line 9
   assign C = ash(add(cvt.L(A.W), ash(cvt.L(B.W), 2.L)), 4.L)

@@ -5,31 +5,33 @@
 FLOAT.S:				; S, FLOAT BINARY(24), STATIC in $DATA
 	.LONG	^XCCCD3ECC		; F_floating 1.0000000E-01
 
-; Storage map for FLOAT, the main procedure: a frame of 80 bytes below FP
-;   X    FLOAT BINARY(24)                       -4(FP)           FLOAT.X
-;   Y    FLOAT DECIMAL(15)                      -12(FP)          FLOAT.Y
-;   Z    FLOAT BINARY(53)                       -20(FP)          FLOAT.Z
-;   V    (1:3) FLOAT BINARY(24)                 -32(FP)          FLOAT.V
-;   I    FIXED BINARY(15)                       -42(FP)          FLOAT.I
-;   T    FLOAT DECIMAL(10)                      -40(FP)          FLOAT.T
-;   $F1  a FLOAT value                          -52(FP)          FLOAT.$F1
-;   $F2  a FLOAT value                          -60(FP)          FLOAT.$F2
-;   $F3  a FLOAT value                          -64(FP)          FLOAT.$F3
-;   $E1  an element's number, in a whole array  -68(FP)          FLOAT.$E1
-;   $D1  a LIST item's descriptor               -80(FP)          FLOAT.$D1
-;   S    FLOAT BINARY(24)                       STATIC in $DATA  FLOAT.S
+; Storage map for FLOAT, the main procedure: a frame of 84 bytes below FP
+;   X         FLOAT BINARY(24)                                -8(FP)           FLOAT.X
+;   Y         FLOAT DECIMAL(15)                               -16(FP)          FLOAT.Y
+;   Z         FLOAT BINARY(53)                                -24(FP)          FLOAT.Z
+;   V         (1:3) FLOAT BINARY(24)                          -36(FP)          FLOAT.V
+;   I         FIXED BINARY(15)                                -46(FP)          FLOAT.I
+;   T         FLOAT DECIMAL(10)                               -44(FP)          FLOAT.T
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)           FLOAT.$ONTABLE
+;   $F1       a FLOAT value                                   -56(FP)          FLOAT.$F1
+;   $F2       a FLOAT value                                   -64(FP)          FLOAT.$F2
+;   $F3       a FLOAT value                                   -68(FP)          FLOAT.$F3
+;   $E1       an element's number, in a whole array           -72(FP)          FLOAT.$E1
+;   $D1       a LIST item's descriptor                        -84(FP)          FLOAT.$D1
+;   S         FLOAT BINARY(24)                                STATIC in $DATA  FLOAT.S
 ;
-FLOAT.X = -4				; X, FLOAT BINARY(24)
-FLOAT.Y = -12				; Y, FLOAT DECIMAL(15)
-FLOAT.Z = -20				; Z, FLOAT BINARY(53)
-FLOAT.V = -32				; V, (1:3) FLOAT BINARY(24)
-FLOAT.I = -42				; I, FIXED BINARY(15)
-FLOAT.T = -40				; T, FLOAT DECIMAL(10)
-FLOAT.$F1 = -52				; $F1, a FLOAT value
-FLOAT.$F2 = -60				; $F2, a FLOAT value
-FLOAT.$F3 = -64				; $F3, a FLOAT value
-FLOAT.$E1 = -68				; $E1, an element's number, in a whole array
-FLOAT.$D1 = -80				; $D1, a LIST item's descriptor
+FLOAT.X = -8				; X, FLOAT BINARY(24)
+FLOAT.Y = -16				; Y, FLOAT DECIMAL(15)
+FLOAT.Z = -24				; Z, FLOAT BINARY(53)
+FLOAT.V = -36				; V, (1:3) FLOAT BINARY(24)
+FLOAT.I = -46				; I, FIXED BINARY(15)
+FLOAT.T = -44				; T, FLOAT DECIMAL(10)
+FLOAT.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+FLOAT.$F1 = -56				; $F1, a FLOAT value
+FLOAT.$F2 = -64				; $F2, a FLOAT value
+FLOAT.$F3 = -68				; $F3, a FLOAT value
+FLOAT.$E1 = -72				; $E1, an element's number, in a whole array
+FLOAT.$D1 = -84				; $D1, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 FLOAT.$K1:
@@ -82,7 +84,9 @@ FLOAT.$K15:				; a descriptor
 ;    4  FLOAT: PROC OPTIONS(MAIN, UNDERFLOW);
 	.ENTRY	FLOAT,^M<IV,DV>
 	BISPSW	#^X40			; FU: floating underflow traps
-	SUBL2	#80,SP			; the frame
+	SUBL2	#84,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	FLOAT.$ONTABLE(FP)
 	MOVD	FLOAT.$K1,FLOAT.T(FP)
 ;    5      DECLARE X FLOAT BIN(24), Y FLOAT DEC(15), Z FLOAT BIN(53);
 ;    6      DECLARE V(3) FLOAT, I FIXED BIN(15);
@@ -180,6 +184,7 @@ FLOAT.$12:
 FLOAT.$5:				; after each element of V
 	CALLS	#0,G^PLIG$PUT_END
 ;   20  END FLOAT;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

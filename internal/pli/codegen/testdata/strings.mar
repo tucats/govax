@@ -10,29 +10,31 @@ STRS.A:					; A, (1:3) CHARACTER(5) VARYING, STATIC in $DATA
 	.ASCII	/YY/
 	.BLKB	10
 
-; Storage map for STRS, the main procedure: a frame of 72 bytes below FP
-;   V    CHARACTER(8) VARYING                   -14(FP)          STRS.V
-;   W    CHARACTER(4) VARYING                   -20(FP)          STRS.W
-;   F    CHARACTER(6)                           -26(FP)          STRS.F
-;   I    FIXED BINARY(31)                       -4(FP)           STRS.I
-;   $T1  a string's length                      -32(FP)          STRS.$T1
-;   $T2  a || value                             -44(FP)          STRS.$T2
-;   $T3  a string's length                      -48(FP)          STRS.$T3
-;   $T4  a || value                             -60(FP)          STRS.$T4
-;   $D1  a LIST item's descriptor               -68(FP)          STRS.$D1
-;   $E1  an element's number, in a whole array  -72(FP)          STRS.$E1
-;   A    (1:3) CHARACTER(5) VARYING             STATIC in $DATA  STRS.A
+; Storage map for STRS, the main procedure: a frame of 76 bytes below FP
+;   V         CHARACTER(8) VARYING                            -18(FP)          STRS.V
+;   W         CHARACTER(4) VARYING                            -24(FP)          STRS.W
+;   F         CHARACTER(6)                                    -30(FP)          STRS.F
+;   I         FIXED BINARY(31)                                -8(FP)           STRS.I
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)           STRS.$ONTABLE
+;   $T1       a string's length                               -36(FP)          STRS.$T1
+;   $T2       a || value                                      -48(FP)          STRS.$T2
+;   $T3       a string's length                               -52(FP)          STRS.$T3
+;   $T4       a || value                                      -64(FP)          STRS.$T4
+;   $D1       a LIST item's descriptor                        -72(FP)          STRS.$D1
+;   $E1       an element's number, in a whole array           -76(FP)          STRS.$E1
+;   A         (1:3) CHARACTER(5) VARYING                      STATIC in $DATA  STRS.A
 ;
-STRS.V = -14				; V, CHARACTER(8) VARYING
-STRS.W = -20				; W, CHARACTER(4) VARYING
-STRS.F = -26				; F, CHARACTER(6)
-STRS.I = -4				; I, FIXED BINARY(31)
-STRS.$T1 = -32				; $T1, a string's length
-STRS.$T2 = -44				; $T2, a || value
-STRS.$T3 = -48				; $T3, a string's length
-STRS.$T4 = -60				; $T4, a || value
-STRS.$D1 = -68				; $D1, a LIST item's descriptor
-STRS.$E1 = -72				; $E1, an element's number, in a whole array
+STRS.V = -18				; V, CHARACTER(8) VARYING
+STRS.W = -24				; W, CHARACTER(4) VARYING
+STRS.F = -30				; F, CHARACTER(6)
+STRS.I = -8				; I, FIXED BINARY(31)
+STRS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+STRS.$T1 = -36				; $T1, a string's length
+STRS.$T2 = -48				; $T2, a || value
+STRS.$T3 = -52				; $T3, a string's length
+STRS.$T4 = -64				; $T4, a || value
+STRS.$D1 = -72				; $D1, a LIST item's descriptor
+STRS.$E1 = -76				; $E1, an element's number, in a whole array
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 STRS.$K3:				; a PUT statement's control block
@@ -55,7 +57,9 @@ STRS.$K2:				; 'Z'
 ;    2     a comparison computing its operands, PUT LIST of a VARYING value. */
 ;    3  STRS: PROC OPTIONS(MAIN);
 	.ENTRY	STRS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#72,SP			; the frame
+	SUBL2	#76,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	STRS.$ONTABLE(FP)
 ;    4      DECLARE V CHAR(8) VARYING, W CHAR(4) VARYING, F CHAR(6), I FIXED BIN(31);
 ;    5      DECLARE A(3) CHAR(5) VARYING STATIC INIT('X', 'YY');
 ;    6      V = 'ABC';
@@ -157,6 +161,7 @@ STRS.$9:
 STRS.$2:				; after each element of A
 	CALLS	#0,G^PLIG$PUT_END
 ;   15  END STRS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

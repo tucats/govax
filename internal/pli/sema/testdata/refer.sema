@@ -1,6 +1,6 @@
 -      FILE BLOCK
 2:1      REFS  entry  external
-2:1    PROCEDURE REFS OPTIONS(MAIN) frame 8
+2:1    PROCEDURE REFS OPTIONS(MAIN) frame 12
 3:15     S  structure of 8 bytes  based
 3:29       2 I  FIXED BINARY(31)  +0
 3:51       2 A  CHARACTER(*)  +4
@@ -20,8 +20,8 @@
 8:15     X  (broken)  [1 AUTOMATIC INTERNAL]
 8:20       2 Q  (broken)  +0  [2 FIXED BINARY(31,0)]
 8:42       2 H  (broken)  [2 CHARACTER(N REFER(Q))]
-9:13     P  POINTER  at -4
-9:24     N  FIXED BINARY(31)  at -8
+9:13     P  POINTER  at -8
+9:24     N  FIXED BINARY(31)  at -12
 12:9     LENGTH  built-in  contextual
 10:5     ALLOCATE S SIZE(8:BIN(31)) SET(P)
 11:5     P->S.A = 'x':CHAR(*)

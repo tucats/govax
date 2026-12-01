@@ -118,7 +118,7 @@ Revised by the survey (A.14; A.15, question 13).
    values of other activations.
 6. **RESIGNAL, each condition's completion rule, and conditions within
    ON-units** (done 2026-12-01) (the search past the earlier condition's frames, A.6).
-7. **The main procedure's default handling and FINISH**: `PLIG$MAIN_HANDLER`,
+7. **The main procedure's default handling and FINISH** (done 2026-12-01): `PLIG$MAIN_HANDLER`,
    STOP's and the main RETURN's FINISH, the exit handler's, the
    unhandled condition's message in PL/I's terms.
 8. **The interim conditions become PL/I's**: `PLIG$ERROR`'s codes,
@@ -302,6 +302,42 @@ Revised by the survey (A.14; A.15, question 13).
   program's frames hold, so the vector has a global label of its own for
   it, PLIG$$HANDLER_ENTRY. Checked with /G_FLOAT too (DIVG, DIVH).
   Corpus: `onfaults.pli` (both paging modes). PLI.md's 9.4.
+- **2026-12-01:** Subtask 7, the main procedure's default handling and
+  FINISH. Every main procedure now has PLIG$MAIN_HANDLER at 0(FP) and an
+  ON-unit table, its count alone when it has no ON statements (sema's
+  `Block.OnTableSize`), and its RETURN and END call PLIG$FINISH before the
+  value goes in R0 (codegen). PLIG$MAIN_HANDLER: the main procedure's own
+  ON-units, then, for a condition none took (A.10): ENDPAGE and FINISH go
+  on; UNDERFLOW writes the condition's message with its severity made a
+  warning (the program goes on: govax's choice) and clears FU in the
+  signal array's PSL, so the instruction runs again and gives zero; a
+  fatal ERROR runs FINISH and is resignaled; any other is ERROR,
+  searched for (`WALK_FRAMES` with PLI$_ERROR, the original signal array,
+  so ONCODE is the original) in every frame from the condition's out,
+  and with none reported in PL/I's terms (`PLI_MESSAGE`: PLI$_ERROR with
+  the condition's severity, then the PL/I condition's message, a file's
+  with its name, VAXCOND with the value for a condition PL/I has no name
+  for, nothing more for OVERFLOW and UNDERFLOW) before VMS reports it.
+  `WALK_FRAMES` (from, to, depth, or every frame to the stack's end) is
+  now NESTED_HANDLER's search too, and knows a main procedure's frames
+  by a second vector label, PLIG$$MAIN_ENTRY. FINISH (PLIG$FINISH, once,
+  whichever comes first): STOP (PLIG$STOP calls it before $EXIT), the
+  main procedure's end, a fatal ERROR, and image exit otherwise, through
+  an exit handler PLIG$ON declares with the first FINISH ON-unit
+  (EXIT_FINISH), which SYSPRINT's exit handler also calls first, so a
+  FINISH ON-unit's PUT at exit is written; it searches every active
+  frame with a PLI$_FINISH signal array of its own, the innermost ON-unit
+  taking it, and with none writes nothing (Table 4-1). STOP in a FINISH
+  ON-unit therefore ends the program rather than looping as the User's
+  Guide's 17.4.3 warns (once only; unconfirmed). Vector entries 296 and
+  304, GSMATCH 1,14. The seventeen corpus programs that end in an
+  unhandled condition gained the PL/I lines (checked to differ from
+  their old outputs by those lines only), and `flound` now goes on after
+  its underflow; tests holding a main procedure's frame offsets or MACRO
+  file (TestCompileMetric and the rest) and every golden with a main
+  procedure changed; PLI.md's METRIC and SQUARES listings, and
+  PLI-INTERNALS.md's. Corpus: `finish.pli` (both paging modes),
+  `finerr.pli`. PLI.md's 9.6. The full suite passed.
 
 # Part A — the survey (2026-12-01)
 

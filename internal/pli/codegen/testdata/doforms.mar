@@ -1,19 +1,21 @@
 	.TITLE	T
 
-; Storage map for DOFORMS, the main procedure: a frame of 28 bytes below FP
-;   I    FIXED BINARY(31)                     -4(FP)   DOFORMS.I
-;   J    FIXED BINARY(31)                     -8(FP)   DOFORMS.J
-;   A    (1:5) FIXED BINARY(15)               -18(FP)  DOFORMS.A
-;   C    CHARACTER(1)                         -19(FP)  DOFORMS.C
-;   $E1  which of a DO's specifications runs  -24(FP)  DOFORMS.$E1
-;   $T1  a BYTE value                         -28(FP)  DOFORMS.$T1
+; Storage map for DOFORMS, the main procedure: a frame of 32 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)   DOFORMS.I
+;   J         FIXED BINARY(31)                                -12(FP)  DOFORMS.J
+;   A         (1:5) FIXED BINARY(15)                          -22(FP)  DOFORMS.A
+;   C         CHARACTER(1)                                    -23(FP)  DOFORMS.C
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   DOFORMS.$ONTABLE
+;   $E1       which of a DO's specifications runs             -28(FP)  DOFORMS.$E1
+;   $T1       a BYTE value                                    -32(FP)  DOFORMS.$T1
 ;
-DOFORMS.I = -4				; I, FIXED BINARY(31)
-DOFORMS.J = -8				; J, FIXED BINARY(31)
-DOFORMS.A = -18				; A, (1:5) FIXED BINARY(15)
-DOFORMS.C = -19				; C, CHARACTER(1)
-DOFORMS.$E1 = -24			; $E1, which of a DO's specifications runs
-DOFORMS.$T1 = -28			; $T1, a BYTE value
+DOFORMS.I = -8				; I, FIXED BINARY(31)
+DOFORMS.J = -12				; J, FIXED BINARY(31)
+DOFORMS.A = -22				; A, (1:5) FIXED BINARY(15)
+DOFORMS.C = -23				; C, CHARACTER(1)
+DOFORMS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+DOFORMS.$E1 = -28			; $E1, which of a DO's specifications runs
+DOFORMS.$T1 = -32			; $T1, a BYTE value
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 DOFORMS.$K1:				; 'A'
@@ -25,7 +27,9 @@ DOFORMS.$K2:				; 'E'
 ;    1  /* Every DO form and LEAVE (Phase 125's A.2). */
 ;    2  DOFORMS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	DOFORMS,^M<IV,DV,R2,R3>
-	SUBL2	#28,SP			; the frame
+	SUBL2	#32,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	DOFORMS.$ONTABLE(FP)
 ;    3      DECLARE (I, J) FIXED BINARY(31), A(5) FIXED BINARY(15), C CHARACTER(1);
 ;    4
 ;    5      DO WHILE (I < 10) UNTIL (I = 3);
@@ -146,6 +150,7 @@ DOFORMS.$18:				; after the DO
 	BRW	DOFORMS.$21
 DOFORMS.$17:				; after the DO
 ;   22  END DOFORMS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

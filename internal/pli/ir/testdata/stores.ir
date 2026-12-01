@@ -1,10 +1,11 @@
-routine STORES main frame 20
-  slot  L      -4    4   FIXED BINARY(31)
-  slot  W      -6    2   FIXED BINARY(15)
-  slot  B      -7    1   FIXED BINARY(7)
-  slot  S      -13   6   CHARACTER(6)
-  slot  T      -16   3   CHARACTER(3)
-  slot  $T1    -20   4   a value for a statement
+routine STORES main frame 24
+  slot  L      -8    4   FIXED BINARY(31)
+  slot  W      -10   2   FIXED BINARY(15)
+  slot  B      -11   1   FIXED BINARY(7)
+  slot  S      -17   6   CHARACTER(6)
+  slot  T      -20   3   CHARACTER(3)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -24   4   a value for a statement
   datum $K1    text "ab    "
   datum $K2    text "xyzzy"
   datum $K3    text "yes"
@@ -12,6 +13,8 @@ routine STORES main frame 20
   datum $K5    text "ab"
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   assign L = 100.L
   assign W = -1.W
   assign B = 5.B

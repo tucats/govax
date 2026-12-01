@@ -1,14 +1,14 @@
 -      FILE BLOCK
 2:1      PTRS  entry  external
-2:1    PROCEDURE PTRS OPTIONS(MAIN) frame 24
-3:14     P  POINTER  at -4
-3:17     Q  POINTER  at -8
-3:29     I  FIXED BINARY(31)  at -12
-3:49     N  FIXED BINARY(31)  at -16
+2:1    PROCEDURE PTRS OPTIONS(MAIN) frame 28
+3:14     P  POINTER  at -8
+3:17     Q  POINTER  at -12
+3:29     I  FIXED BINARY(31)  at -16
+3:49     N  FIXED BINARY(31)  at -20
 4:13     J  FIXED BINARY(31)  based
 4:42     K  FIXED BINARY(31)  based
 5:13     W  FIXED BINARY(31)  based
-5:42     L  LABEL  at -24
+5:42     L  LABEL  at -28
 6:15     S  structure of 5 bytes  based
 6:29       2 A  FIXED BINARY(31)  +0
 6:51       2 B  BIT(3)  +4

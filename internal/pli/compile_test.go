@@ -89,7 +89,10 @@ func TestCompileMetric(t *testing.T) {
 		";",
 		"\t$DSCDEF\t\t\t\t; descriptor codes, DSC$K_",
 		"",
-		"; Storage map for METRIC, the main procedure: no frame",
+		"; Storage map for METRIC, the main procedure: a frame of 4 bytes below FP",
+		";   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)  METRIC.$ONTABLE",
+		";",
+		"METRIC.$ONTABLE = -4\t\t\t; $ONTABLE, the ON-unit table: its cells, then their count",
 		"",
 		"\t.PSECT\t$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG",
 		"METRIC.$K1:\t\t\t\t; a PUT statement's control block",
@@ -104,6 +107,9 @@ func TestCompileMetric(t *testing.T) {
 		"\t.PSECT\t$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG",
 		";    1  METRIC: PROCEDURE OPTIONS(MAIN);",
 		"\t.ENTRY\tMETRIC,^M<IV,DV>",
+		"\tSUBL2\t#4,SP\t\t\t; the frame",
+		"\tMOVAB\tG^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler",
+		"\tCLRL\tMETRIC.$ONTABLE(FP)",
 		";    2  \tPUT SKIP LIST('Hello');",
 		"\tPUSHAB\tMETRIC.$K1",
 		"\tCALLS\t#1,G^PLIG$PUT_BEGIN",
@@ -111,6 +117,7 @@ func TestCompileMetric(t *testing.T) {
 		"\tCALLS\t#1,G^PLIG$PUT_ITEM",
 		"\tCALLS\t#0,G^PLIG$PUT_END",
 		";    3  END METRIC;",
+		"\tCALLS\t#0,G^PLIG$FINISH\t; FINISH, at the main procedure's end",
 		"\tMOVL\t#1,R0",
 		"\tRET",
 		"",
@@ -144,7 +151,9 @@ func TestCompileJoined(t *testing.T) {
 	for _, want := range []string{
 		"\t.TITLE\tA\n",
 		"; from a.pli\n; and b.pli\n; with the text library DUA1:[WORK]DEFS.TLB;1\n",
-		"; File 1: a.pli\n;    1  A: PROC OPTIONS(MAIN);\n\t.ENTRY\tA,^M<IV,DV>\n; File 2: b.pli\n;    1  END A;\n",
+		"; File 1: a.pli\n;    1  A: PROC OPTIONS(MAIN);\n\t.ENTRY\tA,^M<IV,DV>\n",
+		"\tMOVAB\tG^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler\n",
+		"; File 2: b.pli\n;    1  END A;\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("MACRO file lacks %q:\n%s", want, text)
@@ -267,11 +276,12 @@ func TestCompileInclude(t *testing.T) {
 	}})
 
 	text := strings.Join(result.MACRO, "\n")
-	want := ";    1  MAIN: PROC OPTIONS(MAIN);\n\t.ENTRY\tMAIN,^M<IV,DV>\n\tSUBL2\t#8,SP\t\t\t; the frame\n" +
+	want := ";    1  MAIN: PROC OPTIONS(MAIN);\n\t.ENTRY\tMAIN,^M<IV,DV>\n\tSUBL2\t#12,SP\t\t\t; the frame\n" +
+		"\tMOVAB\tG^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler\n\tCLRL\tMAIN.$ONTABLE(FP)\n" +
 		";    2  %INCLUDE 'DEFS';\n" +
 		"; %INCLUDE file 1 deep: DEFS.PLI\n;1   1  DECLARE LIMIT FIXED;\n;1   2  %INCLUDE 'MORE';\n" +
 		"; %INCLUDE file 2 deep: MORE.PLI\n;2   1  DECLARE MORE FIXED;\n" +
-		"; Continuing main.pli\n;    3  END MAIN;\n\tMOVL\t#1,R0\n"
+		"; Continuing main.pli\n;    3  END MAIN;\n\tCALLS\t#0,G^PLIG$FINISH\t; FINISH, at the main procedure's end\n\tMOVL\t#1,R0\n"
 
 	if !strings.Contains(text, want) {
 		t.Errorf("MACRO file lacks\n%s\nin\n%s", want, text)

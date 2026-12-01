@@ -1,3 +1,5 @@
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 00178034
 %OTS-F-OUTCONERR, output conversion error
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC

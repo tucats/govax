@@ -17,7 +17,7 @@ N.$T1 = -40				; $T1, a begin block's ending
 ;    1  N: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	N,^M<IV,DV>
 	SUBL2	#40,SP			; the frame
-	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	MOVL	#1,N.$ONTABLE+16(FP)
 	CLRL	N.$ONTABLE(FP)
 ;    2      DECLARE (I, K) FIXED BINARY(31), L LABEL;
@@ -35,6 +35,7 @@ N.$T1 = -40				; $T1, a begin block's ending
 	BEQL	N.$5
 	BRW	N.$1
 N.$5:
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 N.$1:					; after the begin block
@@ -55,6 +56,7 @@ N.$G6:					; PART(1):
 ;   12      GOTO PART(1);
 ;   13  END P;
 ;   14  END N;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

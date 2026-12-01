@@ -1,16 +1,16 @@
 -      FILE BLOCK
 3:1      BUILTINS  entry  external
-3:1    PROCEDURE BUILTINS OPTIONS(MAIN) frame 36
-4:13     I  FIXED BINARY(15)  at -18
-4:30     J  FIXED BINARY(31)  at -4
-4:47     B  FIXED BINARY(15,4)  at -20
-4:66     N  FIXED BINARY(15,-2)  at -22
-5:13     D  FIXED DECIMAL(7,2)  at -26
-5:31     E  FIXED DECIMAL(5)  at -29
-5:47     K  FIXED DECIMAL(3,1)  at -31
-6:13     X  FLOAT BINARY(24)  at -8
-6:30     Y  FLOAT DECIMAL(15)  at -16
-6:47     C  CHARACTER(4)  at -35
+3:1    PROCEDURE BUILTINS OPTIONS(MAIN) frame 40
+4:13     I  FIXED BINARY(15)  at -22
+4:30     J  FIXED BINARY(31)  at -8
+4:47     B  FIXED BINARY(15,4)  at -24
+4:66     N  FIXED BINARY(15,-2)  at -26
+5:13     D  FIXED DECIMAL(7,2)  at -30
+5:31     E  FIXED DECIMAL(5)  at -33
+5:47     K  FIXED DECIMAL(3,1)  at -35
+6:13     X  FLOAT BINARY(24)  at -12
+6:30     Y  FLOAT DECIMAL(15)  at -20
+6:47     C  CHARACTER(4)  at -39
 9:9      ABS  built-in  contextual
 12:9     SIGN  built-in  contextual
 16:9     MAX  built-in  contextual

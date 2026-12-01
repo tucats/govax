@@ -1,15 +1,18 @@
-routine COMPUTED main frame 36
-  slot  A      -24   12  (1:6) FIXED BINARY(15)
-  slot  S      -4    4   FIXED BINARY(31)
-  slot  REC    -12   6   (1:2) structure of 3 bytes
-  slot  $E1    -28   4   an element's number, in a whole array
-  slot  $T1    -32   4   how many elements an INITIAL item has still to give
-  slot  $T2    -36   4   how many elements an INITIAL item has still to give
+routine COMPUTED main frame 40
+  slot  A      -28   12  (1:6) FIXED BINARY(15)
+  slot  S      -8    4   FIXED BINARY(31)
+  slot  REC    -16   6   (1:2) structure of 3 bytes
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $E1    -32   4   an element's number, in a whole array
+  slot  $T1    -36   4   how many elements an INITIAL item has still to give
+  slot  $T2    -40   4   how many elements an INITIAL item has still to give
   datum $K1    text "A"
   datum $K2    text "B"
   datum $K3    text "C"
 B1:
   ; line 1
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   assign A = 1.W
   assign $E1 = 0.L
   jump B2

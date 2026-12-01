@@ -1,38 +1,40 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for STRCVT, the main procedure: a frame of 128 bytes below FP
-;   C    CHARACTER(12)                   -32(FP)   STRCVT.C
-;   S    CHARACTER(4)                    -36(FP)   STRCVT.S
-;   V    CHARACTER(8) VARYING            -18(FP)   STRCVT.V
-;   D    FIXED DECIMAL(7,5)              -40(FP)   STRCVT.D
-;   K    FIXED BINARY(31)                -4(FP)    STRCVT.K
-;   B    FIXED BINARY(15,4)              -20(FP)   STRCVT.B
-;   X    FLOAT BINARY(24)                -8(FP)    STRCVT.X
-;   $T1  a converted value               -52(FP)   STRCVT.$T1
-;   $D1  a LIST item's descriptor        -64(FP)   STRCVT.$D1
-;   $D2  a converted value's descriptor  -72(FP)   STRCVT.$D2
-;   $T2  a converted value               -88(FP)   STRCVT.$T2
-;   $T3  a converted value               -92(FP)   STRCVT.$T3
-;   $P1  a FIXED DECIMAL value           -108(FP)  STRCVT.$P1
-;   $P2  a FIXED DECIMAL value           -124(FP)  STRCVT.$P2
-;   $P3  a FIXED DECIMAL value           -128(FP)  STRCVT.$P3
+; Storage map for STRCVT, the main procedure: a frame of 132 bytes below FP
+;   C         CHARACTER(12)                                   -36(FP)   STRCVT.C
+;   S         CHARACTER(4)                                    -40(FP)   STRCVT.S
+;   V         CHARACTER(8) VARYING                            -22(FP)   STRCVT.V
+;   D         FIXED DECIMAL(7,5)                              -44(FP)   STRCVT.D
+;   K         FIXED BINARY(31)                                -8(FP)    STRCVT.K
+;   B         FIXED BINARY(15,4)                              -24(FP)   STRCVT.B
+;   X         FLOAT BINARY(24)                                -12(FP)   STRCVT.X
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    STRCVT.$ONTABLE
+;   $T1       a converted value                               -56(FP)   STRCVT.$T1
+;   $D1       a LIST item's descriptor                        -68(FP)   STRCVT.$D1
+;   $D2       a converted value's descriptor                  -76(FP)   STRCVT.$D2
+;   $T2       a converted value                               -92(FP)   STRCVT.$T2
+;   $T3       a converted value                               -96(FP)   STRCVT.$T3
+;   $P1       a FIXED DECIMAL value                           -112(FP)  STRCVT.$P1
+;   $P2       a FIXED DECIMAL value                           -128(FP)  STRCVT.$P2
+;   $P3       a FIXED DECIMAL value                           -132(FP)  STRCVT.$P3
 ;
-STRCVT.C = -32				; C, CHARACTER(12)
-STRCVT.S = -36				; S, CHARACTER(4)
-STRCVT.V = -18				; V, CHARACTER(8) VARYING
-STRCVT.D = -40				; D, FIXED DECIMAL(7,5)
-STRCVT.K = -4				; K, FIXED BINARY(31)
-STRCVT.B = -20				; B, FIXED BINARY(15,4)
-STRCVT.X = -8				; X, FLOAT BINARY(24)
-STRCVT.$T1 = -52			; $T1, a converted value
-STRCVT.$D1 = -64			; $D1, a LIST item's descriptor
-STRCVT.$D2 = -72			; $D2, a converted value's descriptor
-STRCVT.$T2 = -88			; $T2, a converted value
-STRCVT.$T3 = -92			; $T3, a converted value
-STRCVT.$P1 = -108			; $P1, a FIXED DECIMAL value
-STRCVT.$P2 = -124			; $P2, a FIXED DECIMAL value
-STRCVT.$P3 = -128			; $P3, a FIXED DECIMAL value
+STRCVT.C = -36				; C, CHARACTER(12)
+STRCVT.S = -40				; S, CHARACTER(4)
+STRCVT.V = -22				; V, CHARACTER(8) VARYING
+STRCVT.D = -44				; D, FIXED DECIMAL(7,5)
+STRCVT.K = -8				; K, FIXED BINARY(31)
+STRCVT.B = -24				; B, FIXED BINARY(15,4)
+STRCVT.X = -12				; X, FLOAT BINARY(24)
+STRCVT.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+STRCVT.$T1 = -56			; $T1, a converted value
+STRCVT.$D1 = -68			; $D1, a LIST item's descriptor
+STRCVT.$D2 = -76			; $D2, a converted value's descriptor
+STRCVT.$T2 = -92			; $T2, a converted value
+STRCVT.$T3 = -96			; $T3, a converted value
+STRCVT.$P1 = -112			; $P1, a FIXED DECIMAL value
+STRCVT.$P2 = -128			; $P2, a FIXED DECIMAL value
+STRCVT.$P3 = -132			; $P3, a FIXED DECIMAL value
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 STRCVT.$K1:				; a descriptor's prototype
@@ -90,7 +92,9 @@ STRCVT.$K12:
 ;    1  /* Conversions between numbers and character strings (Phase 124's A.5). */
 ;    2  STRCVT: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	STRCVT,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#128,SP			; the frame
+	SUBL2	#132,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	STRCVT.$ONTABLE(FP)
 ;    3      DECLARE C CHARACTER(12), S CHARACTER(4), V CHARACTER(8) VARYING;
 ;    4      DECLARE D FIXED DECIMAL(7,5), K FIXED BINARY(31), B FIXED BINARY(15,4);
 ;    5      DECLARE X FLOAT BINARY(24);
@@ -205,6 +209,7 @@ STRCVT.$K12:
 	PUSHAB	STRCVT.$D2(FP)
 	CALLS	#2,G^PLIG$CVT_FROM_TEXT
 ;   17  END STRCVT;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
 

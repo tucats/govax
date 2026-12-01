@@ -1,13 +1,16 @@
-routine ARGS main frame 32
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  K      -10   2   FIXED BINARY(15)
-  slot  S      -20   10  CHARACTER(10)
-  slot  R      -8    4   structure of 4 bytes
-  slot  $T1    -24   4   a dummy argument
-  slot  $D1    -32   8   a LIST item's descriptor
+routine ARGS main frame 36
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  K      -14   2   FIXED BINARY(15)
+  slot  S      -24   10  CHARACTER(10)
+  slot  R      -12   4   structure of 4 bytes
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -28   4   a dummy argument
+  slot  $D1    -36   8   a LIST item's descriptor
   datum $K1    descriptor S T length 10 (prototype)
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 4
   assign $T1 = cvt.L(K.W)
   move $D1(8) = $K1(8)

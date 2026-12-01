@@ -1,28 +1,29 @@
-routine STRFNS main frame 196
-  slot  S      -59   11  CHARACTER(11)
-  slot  V      -46   42  CHARACTER(40) VARYING
-  slot  N      -48   2   FIXED BINARY(15)
-  slot  B      -60   1   BIT(8)
-  slot  K      -4    4   FIXED BINARY(31)
-  slot  $T1    -64   4   a string's length
-  slot  $T2    -68   4   a string's length
-  slot  $T3    -72   4   the stack pointer at the statement's start
-  slot  $T4    -76   4   a HIGH value
-  slot  $D1    -84   8   a LIST item's descriptor
-  slot  $D2    -92   8   a LIST item's descriptor
-  slot  $T5    -96   4   a string's length
-  slot  $T6    -100  4   a || value
-  slot  $T7    -104  4   a string's length
-  slot  $T8    -108  4   a string's length
-  slot  $D3    -116  8   a LIST item's descriptor
-  slot  $D4    -124  8   a LIST item's descriptor
-  slot  $D5    -132  8   a LIST item's descriptor
-  slot  $D6    -140  8   a LIST item's descriptor
-  slot  $T9    -152  11  a TRANSLATE value
-  slot  $T10   -156  1   a BOOL value
-  slot  $D7    -168  12  a bit string's descriptor
-  slot  $D8    -180  12  a bit string's descriptor
-  slot  $T11   -196  14  a converted value
+routine STRFNS main frame 200
+  slot  S      -63   11  CHARACTER(11)
+  slot  V      -50   42  CHARACTER(40) VARYING
+  slot  N      -52   2   FIXED BINARY(15)
+  slot  B      -64   1   BIT(8)
+  slot  K      -8    4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -68   4   a string's length
+  slot  $T2    -72   4   a string's length
+  slot  $T3    -76   4   the stack pointer at the statement's start
+  slot  $T4    -80   4   a HIGH value
+  slot  $D1    -88   8   a LIST item's descriptor
+  slot  $D2    -96   8   a LIST item's descriptor
+  slot  $T5    -100  4   a string's length
+  slot  $T6    -104  4   a || value
+  slot  $T7    -108  4   a string's length
+  slot  $T8    -112  4   a string's length
+  slot  $D3    -120  8   a LIST item's descriptor
+  slot  $D4    -128  8   a LIST item's descriptor
+  slot  $D5    -136  8   a LIST item's descriptor
+  slot  $D6    -144  8   a LIST item's descriptor
+  slot  $T9    -156  11  a TRANSLATE value
+  slot  $T10   -160  1   a BOOL value
+  slot  $D7    -172  12  a bit string's descriptor
+  slot  $D8    -184  12  a bit string's descriptor
+  slot  $T11   -200  14  a converted value
   datum $K1    text "\xff"
   datum $K2    descriptor S T length 1 (prototype)
   datum $K3    descriptor S T length 32767 (prototype)
@@ -46,6 +47,8 @@ routine STRFNS main frame 196
   datum $K21   text "-"
 B1:
   ; line 2
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 6
   assign $T1 = cvt.L(N.W)
   when lt($T1.L, 0.L) {assign $T1 = 0.L}
