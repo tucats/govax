@@ -1,0 +1,68 @@
+routine ENTS main frame 24
+  slot  E      -8    8   ENTRY
+  slot  T      -12   4   FIXED BINARY(31)
+  slot  $T1    -16   4   a dummy argument
+  slot  $T2    -24   8   an ENTRY value
+B1:
+  ; line 2
+  ; line 4
+  setentry E = ENTS.ADD, link FP
+  ; line 5
+  assign $T1 = 1.L
+  call @E(addr($T1), link E+4.L)
+  ; line 6
+  assign $T1 = 2.L
+  call ENTS.SUB(addr($T1), link FP)
+  ; line 7
+  branch and({setentry $T2 = ENTS.SUB, link FP} eq(E.L, $T2.L), eq(E+4.L, $T2+4.L)) B2 B3
+B2:  ; IF's THEN
+  ; line 7
+  assign T = 0.L
+  jump B3
+B3:  ; after the IF
+  ; line 8
+  call SHOW(addr(T))
+  ; line 16
+  return 1.L
+routine ENTS.ADD frame 16
+  entry ENTS.SUB at B3
+  slot  M      -4    4   FIXED BINARY(31)
+  slot  $LINK  -8    4   the static link, the parent block's FP
+  slot  N      -12   4   the address of FIXED BINARY(31)
+  slot  K      -16   4   the address of FIXED BINARY(31)
+B1:
+  ; line 10
+  assign $LINK = R1
+  assign N = arg1
+  assign M = 0.L
+  ; line 12
+  assign M = @N.L
+  ; line 13
+  jump B2
+B2:  ; the ENTRY statement SUB
+  ; line 14
+  assign ENTS.T($LINK.L) = add(ENTS.T($LINK.L).L, M.L)
+  ; line 15
+  return 1.L
+B3:  ; the entry point SUB
+  ; line 13
+  assign $LINK = R1
+  assign K = arg1
+  assign M = 0.L
+  jump B2
+routine SHOW frame 16
+  slot  V      -4    4   the address of FIXED BINARY(31)
+  slot  $D1    -16   12  a LIST item's descriptor
+  datum $K1    control SKIP(0)
+  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+B1:
+  ; line 18
+  assign V = arg1
+  ; line 20
+  call PLIG$PUT_BEGIN(addr($K1))
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(@V)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_END()
+  ; line 21
+  return 1.L

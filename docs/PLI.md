@@ -1701,8 +1701,8 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 ## 7. Control flow and procedures
 
 *(In progress.)* This chapter is PL/I's statements that choose and
-repeat, and its procedures. Still to come: external procedures, ENTRY,
-and calls to procedures in other languages.
+repeat, and its procedures. Still to come: calls to procedures in other
+languages.
 
 ### 7.1 DO groups
 
@@ -1848,8 +1848,8 @@ END DEPTH;
 `RETURN;` or the procedure's END goes back to the statement after the
 CALL. (VAX-11 PL/I's RECURSIVE option says what every procedure may do
 anyway; govax reads and ignores it.) A procedure with RETURNS is a
-function instead ([section 7.7](#77-functions)); calls of external
-procedures are still to come.
+function instead ([section 7.7](#77-functions)); other entry points and
+external procedures are [section 7.8](#78-entry-points-entry-values-and-external-procedures)'s.
 
 ### 7.6 Parameters and arguments
 
@@ -1961,6 +1961,81 @@ FUNCS: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
     ...
     RETURN(268435459);                 /* $STATUS == "%X10000003" */
 ```
+
+### 7.8 Entry points, entry values, and external procedures
+
+A procedure may be entered at an ENTRY statement as well as at its
+PROCEDURE statement (13.1.3). Each entry point has its own parameters,
+declared in the procedure like the PROCEDURE statement's, and is called
+by its label. Entered there, the procedure starts as it would at its
+top, with its AUTOMATIC variables made afresh, and goes on at the
+statement after the ENTRY; reached in sequence, an ENTRY statement does
+nothing:
+
+```pli
+CALL ADD(5);                    /* TOTAL + 5 */
+CALL SUB(2);                    /* TOTAL - 2 */
+
+ADD: PROCEDURE(N);
+    DECLARE (N, M) FIXED BINARY(31);
+    M = N;
+    GOTO COMMON;
+SUB: ENTRY(K);
+    DECLARE K FIXED BINARY(31);
+    M = -K;
+COMMON:
+    TOTAL = TOTAL + M;
+END ADD;
+```
+
+A parameter that isn't on the entry point a call came in by has no
+argument, and using it is undefined. An ENTRY statement can't stand in a
+begin block or a DO group that repeats (`%PLIG-E-ENTRYPLACE`). A
+function's entry points all return its own RETURNS type; one with
+another type is not yet accepted.
+
+**Entry values.** An ENTRY variable holds an entry point (13.2.1). It is
+given one by naming the entry with no argument list, and is called as the
+entry would be, with the arguments its declaration's descriptors give;
+with RETURNS, it is a function:
+
+```pli
+DECLARE E ENTRY(FIXED BINARY(31)) VARIABLE,
+        F ENTRY(FIXED BINARY(31)) RETURNS(FIXED BINARY(31)) VARIABLE;
+E = SUB;
+CALL E(1);
+F = SQUARE;
+PUT LIST(F(7));
+IF E = SUB THEN ...
+```
+
+An entry value carries the activation it was taken in: an internal
+procedure called through it sees that activation's variables, even when
+the call comes from somewhere else. A parameter declared ENTRY is an
+entry variable, its argument an entry constant or another variable, so
+a procedure may be passed to another and called there. Entry values may
+be compared only with `=` and `^=`, and given only to ENTRY variables
+(`%PLIG-E-ENTRYUSE`).
+
+**External procedures.** A compilation may hold several external
+procedures, at most one of them OPTIONS(MAIN). Another procedure, in the
+same compilation or another, is declared with ENTRY, its parameters'
+descriptors, and its RETURNS (13.2), and called by its name; its ENTRY
+statements' labels are entry points of their own, declared the same way:
+
+```pli
+DECLARE SCALE ENTRY(FIXED BINARY(31), FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
+        (SHOW, LOUD) ENTRY(CHARACTER(*));
+PUT LIST(SCALE(6, 7));
+CALL LOUD('x');
+...
+END ENTRIES;
+
+SCALE: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+    ...
+```
+
+Descriptors of structures, and ANY and VALUE, are still to come.
 
 ## 8. Based data, areas, and pointers
 

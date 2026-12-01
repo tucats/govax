@@ -12,6 +12,7 @@
 24:5     DO I = 1:BIN(5) TO 2:BIN(5)
 26:5     END
 27:5     DO
+28:1       ENTRY E2
 29:5     END
 31:5     GOTO L
 37:5     SELECT
@@ -65,8 +66,6 @@
 22:5 NOTIMPL the FORMAT statement is not implemented yet
 23:1 NOTIMPL the FORMAT statement is not implemented yet
 25:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.1.1)
-25:9 NOTIMPL the ENTRY statement is not implemented yet
-28:9 NOTIMPL the ENTRY statement is not implemented yet
 30:10 UNDECLCALL X is never declared: an entry must be declared ENTRY to be called (13.2)
 32:1 BADLEAVE this LEAVE isn't inside a DO group in its block (14.7)
 33:5 NOTIMPL the ALLOCATE statement is not implemented yet

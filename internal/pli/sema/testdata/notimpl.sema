@@ -62,7 +62,6 @@
 2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
 6:28 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to CHARACTER(4)
-2:1 NOTIMPL a procedure with parameters is not implemented yet
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
 2:58 NOTIMPL the PROCEDURE option RECURSIVE is not implemented yet
 5:58 IMPLICIT N is used but never declared, and is FIXED BINARY(31) AUTOMATIC
@@ -80,6 +79,5 @@
 33:10 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 34:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
 34:9 ASSIGNCVT this BIT(31) value is converted to FIXED BINARY(31) by the assignment
-35:9 NOTIMPL using an entry, LATER, as a value is not implemented yet
+35:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
 36:9 LABELUSE a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value
-41:1 NOTIMPL a second external procedure in one compilation is not implemented yet

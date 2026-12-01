@@ -53,6 +53,8 @@ func (a *analyzer) name(e *ast.Name) Expr {
 		return &broken{pos: e.Pos}
 	case sym.Class == Label:
 		return a.labelConst(sym, e.Pos, 0, false)
+	case sym.Class == Entry:
+		return a.entryConst(sym, e)
 	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
 		a.report("BUILTINCALL", e.Pos, e.Name)
 
@@ -299,10 +301,11 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
 
 	// Two LABEL values are equal if they are the same statement in the same
-	// activation (14.6); = and ^= are their only comparisons.
-	if lt.Kind == LabelValue || rt.Kind == LabelValue {
+	// activation (14.6), two ENTRY values if the same entry point with the
+	// same link (13.2.1.2); = and ^= are their only comparisons.
+	if lt.IsPair() || rt.IsPair() {
 		if lt.Kind != rt.Kind || op != Eq && op != Ne {
-			a.report("LABELUSE", opPos)
+			a.report(pairUse(lt, rt), opPos)
 
 			return &broken{pos: left.Position()}
 		}

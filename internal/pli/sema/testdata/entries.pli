@@ -1,0 +1,38 @@
+/* ENTRY statements and entry data (Phase 125's A.9). */
+ENTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE E ENTRY(FIXED BINARY(31)) VARIABLE, I FIXED BINARY(31), L LABEL,
+            F ENTRY RETURNS(FIXED BINARY(15)) VARIABLE,
+            X ENTRY(FIXED BINARY(31), CHARACTER(*)) RETURNS(CHARACTER(*)),
+            Y ENTRY(1, 2 FIXED BINARY(31));
+    E = P;
+    E = Q;
+    CALL E(1);
+    CALL E;
+    CALL Q(2);
+    I = F();
+    CALL F;
+    IF E = P THEN CALL P(3);
+    IF E < P THEN CALL P(3);
+    E = 5;
+    L = E;
+    I = R(1) + R2(2);
+    CALL X(I, 'ab');
+
+P: PROCEDURE(N);
+    DECLARE (N, M) FIXED BINARY(31);
+Q:  ENTRY(M);
+    DO I = 1 TO 2;
+QQ:     ENTRY;
+    END;
+END P;
+R: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    RETURN(N);
+R2: ENTRY(N) RETURNS(FIXED BINARY(15));
+END R;
+END ENTS;
+
+OTHER: PROCEDURE(G);
+    DECLARE G ENTRY;
+    CALL G;
+END OTHER;

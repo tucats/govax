@@ -40,6 +40,7 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 		externals:     map[string]*Symbol{},
 		externalDecls: map[string][]*Symbol{},
 		blocks:        map[*ast.Block]*Block{},
+		entryStmts:    map[*ast.Entry]*EntryPoint{},
 		likes:         map[*Symbol]likeState{},
 		reported:      map[string]bool{},
 	}
@@ -81,11 +82,9 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 		a.checkLocator(p)
 	}
 
-	for i, b := range file.Procedures {
-		if i > 0 {
-			a.notImpl(b.Pos, "a second external procedure in one compilation")
-		}
+	linkProcedures(a.file)
 
+	for _, b := range file.Procedures {
 		a.procedure(b)
 	}
 
@@ -128,6 +127,9 @@ type analyzer struct {
 
 	// blocks are the blocks made for the syntax tree's.
 	blocks map[*ast.Block]*Block
+
+	// entryStmts are the entry points made for the ENTRY statements.
+	entryStmts map[*ast.Entry]*EntryPoint
 
 	// externals are the EXTERNAL names of the compilation, each its first
 	// declaration (A.4); externalDecls every declaration of each, in the
@@ -200,15 +202,10 @@ func (a *analyzer) procedure(b *ast.Block) {
 	block := a.blocks[b]
 	a.block, a.outer = block, block
 	a.loops, a.inBegin, a.dos = 0, false, nil
-	linkProcedures(block)
-
-	if b.Params != nil {
-		a.notImpl(b.Pos, "a procedure with parameters")
-	}
 
 	// A main procedure's value is its image's exit status (13.1.6), in
 	// R0; one returned another way has no one to take it.
-	if block.HiddenResult() {
+	if block.Main && block.HiddenResult() {
 		a.notImpl(b.Pos, "a main procedure whose RETURNS type isn't returned in R0")
 	}
 
@@ -225,10 +222,6 @@ func (a *analyzer) procedure(b *ast.Block) {
 
 	for _, o := range b.Others {
 		a.notImpl(o.Pos, "the PROCEDURE option "+o.Name)
-	}
-
-	if !block.Main {
-		a.notImpl(b.Pos, "an external procedure without OPTIONS(MAIN)")
 	}
 
 	a.extents(block)
@@ -270,7 +263,8 @@ func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 // declaration of an EXTERNAL name is the first written.
 func (a *analyzer) settleTree(b *Block) {
 	a.settleBlock(b)
-	a.returnsOf(b)
+	a.returnsOf(&b.Signature, b)
+	a.entryReturns(b)
 
 	for _, inner := range b.Blocks {
 		a.settleTree(inner)
@@ -358,9 +352,15 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	case *ast.Entry:
 		if where := a.entryBarred(); where != "" {
 			a.report("ENTRYPLACE", s.KeywordPos, where)
+
+			return nil
 		}
 
-		a.notImpl(s.KeywordPos, "the ENTRY statement")
+		if ep := a.entryStmts[s]; ep != nil {
+			base.Label = "" // the entry constant's, not a statement's label
+
+			return &EntryStmt{StmtBase: base, Entry: ep}
+		}
 	case *ast.Get, *ast.Open, *ast.Close, *ast.RecordIO:
 		a.ioStatement(s)
 	case *ast.On:
@@ -610,10 +610,10 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 	}
 
 	switch {
-	case from.Kind == LabelValue && to.Kind == LabelValue:
+	case from.IsPair() && from.Kind == to.Kind:
 		return value, true
-	case from.Kind == LabelValue || to.Kind == LabelValue:
-		a.report("LABELUSE", value.Position())
+	case from.IsPair() || to.IsPair():
+		a.report(pairUse(from, to), value.Position())
 
 		return value, false
 	case to.Kind == Picture:

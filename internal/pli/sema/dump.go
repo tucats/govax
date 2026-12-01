@@ -286,10 +286,21 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+text)
 	case *Stop:
 		d.line(base.Pos, depth, label+"STOP")
+	case *EntryStmt:
+		text := "ENTRY " + s.Entry.Name
+		if names := paramNames(s.Entry.Params); names != "" {
+			text += "(" + names + ")"
+		}
+
+		if s.Entry.Returns != nil {
+			text += " RETURNS(" + s.Entry.Returns.String() + ")"
+		}
+
+		d.line(base.Pos, depth, label+text)
 	case *Null:
 		d.line(base.Pos, depth, label+"(null)")
 	case *Call:
-		text := "CALL " + s.Proc.Name
+		text := "CALL " + s.Callee.Name()
 
 		if len(s.Args) > 0 {
 			text += "(" + argumentsText(s.Args) + ")"
@@ -450,7 +461,9 @@ func Expression(e Expr) string {
 	case *Held:
 		return [...]string{"$limit", "$step", "$start"}[e.Part] + ":" + e.T.Short()
 	case *FuncCall:
-		return e.Proc.Name + "(" + argumentsText(e.Args) + "):" + e.T.Short()
+		return e.Callee.Name() + "(" + argumentsText(e.Args) + "):" + e.T.Short()
+	case *EntryConst:
+		return e.Callee.Name() + ":ENTRY"
 	case *Shared:
 		return "once(" + Expression(e.Of) + ")"
 	case *Convert:
@@ -499,4 +512,14 @@ func argumentsText(args []*Argument) string {
 	}
 
 	return strings.Join(texts, ", ")
+}
+
+// paramNames is a list of parameters' names, for a dump.
+func paramNames(params []*Symbol) string {
+	names := make([]string, len(params))
+	for i, p := range params {
+		names[i] = p.Name
+	}
+
+	return strings.Join(names, ", ")
 }

@@ -54,5 +54,3 @@
 30:5 NOTWRITABLE H is a VALUE global symbol, a constant the linker gives, and can't be assigned a value
 31:5 NOTWRITABLE TEMP is a VALUE global symbol, a constant the linker gives, and can't be assigned a value
 32:8 NOTWRITABLE H is a VALUE global symbol, a constant the linker gives, and can't be assigned a value
-36:1 NOTIMPL a second external procedure in one compilation is not implemented yet
-36:1 NOTIMPL an external procedure without OPTIONS(MAIN) is not implemented yet

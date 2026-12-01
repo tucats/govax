@@ -20,7 +20,7 @@ import (
 
 // arguments matches a call's written arguments to an internal procedure's
 // parameters, one for one (EMPTYARG, ARGCOUNT).
-func (a *analyzer) arguments(name string, pos source.Pos, proc *Block, args []ast.Expr) ([]*Argument, bool) {
+func (a *analyzer) arguments(name string, pos source.Pos, proc *Signature, args []ast.Expr) ([]*Argument, bool) {
 	switch {
 	case len(args) == len(proc.Params):
 	case len(proc.Params) == 0:

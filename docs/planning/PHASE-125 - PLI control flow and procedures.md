@@ -108,7 +108,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 7. **Functions and RETURNS** (done 2026-12-01) of every type: R0/R1, the hidden argument,
    RETURNS(CHARACTER(*)) by a dynamic descriptor; the main procedure's
    status.
-8. **ENTRY statements, entry constants and variables.**
+8. **ENTRY statements, entry constants and variables** (done 2026-12-01).
 9. **Non-PL/I calls**: VALUE, ANY, the DESCRIPTOR built-in,
    OPTIONS(VARIABLE), omitted trailing arguments; a MACRO routine and a
    FORTRAN routine compiled by govax's FORTRAN called, and calling back.
@@ -299,6 +299,40 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   the main procedure's RETURN); goldens `functions` in sema, ir, and
   codegen (sema's with every message). PLI.md's 7.7 and a chapter 17
   note.
+- **2026-12-01:** Subtask 8, ENTRY statements and entry data. sema
+  (`entries.go`): a `Signature` (parameters and RETURNS) is what a call is
+  matched to; a procedure's block embeds its PROCEDURE statement's, each
+  ENTRY statement an `EntryPoint` with its own (`entryPoints`, made when
+  the block is built, its parameters declared in the procedure as the
+  PROCEDURE statement's are; `linkProcedures`, now run once over the whole
+  tree, links its label's entry constant). Every entry point of a function
+  must return the procedure's RETURNS type and shares its `$RESULT`
+  (another type is NOTIMPL: RETURN would have to convert by the entry
+  used). A declared entry (`DECLARE X ENTRY(...) RETURNS(...)`, ENTRY and
+  RETURNS now in the subset) gets a `Signature` from its descriptors
+  (`declaredSig`: each a parameter symbol of its own; a structure's
+  descriptor, ANY, VALUE, and `*` bounds NOTIMPL), and so does an ENTRY
+  variable or an ENTRY parameter (a parameter declared ENTRY is made a
+  variable). A call's `Callee` (`calleeOf`) is an internal procedure (or
+  its entry point), an external one by its global name (a procedure of the
+  compilation by its own signature, a declared one by its declaration's),
+  or an entry value; CALL and function references share it. The ENTRY
+  value (`EntryValue`, two longwords like LABEL's: `IsPair`), an
+  `EntryConst` for an entry constant used as a value, = and ^= only
+  (ENTRYUSE). A second external procedure, and one without OPTIONS(MAIN),
+  are no longer NOTIMPL. The IR: an ENTRY statement is a block boundary
+  (`entryTarget`); after the body each entry point gets a prologue among
+  the routine's blocks (`entryPrologue`: the link saved, its result and
+  parameters' addresses, run-time extents, AUTOMATIC INITIAL, a jump to
+  the ENTRY statement), named `Routine.Entries`; every entry point's
+  parameters have slots before the body (`paramSlot`). `SetEntry` makes
+  an ENTRY value (MOVAB of the routine, the link or 0); `Call.Via` calls
+  through one (the routine's address in a register, R1 from the value's
+  second longword, `CALLS #n,(Rn)`). Codegen writes each entry point's
+  `.ENTRY` with the routine's mask, and its frame, where its prologue's
+  first block starts. Found while testing: nothing. Corpus:
+  `entries.pli` (both paging modes); goldens `entries` in sema, ir, and
+  codegen. PLI.md's 7.8.
 
 # Part A — the survey (2026-11-30)
 

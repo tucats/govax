@@ -53,23 +53,11 @@ type Block struct {
 	// the program.
 	Main bool
 
-	// Params are a procedure's parameters, in its PROCEDURE statement's
-	// order.
-	Params []*Symbol
-
-	// Returns is a function's RETURNS type, nil for a subroutine (or a
-	// function whose descriptor was wrong); ResultBy is how its value
-	// comes back, and Result the value's place inside it, the symbol
-	// $RESULT: a frame variable for a value in R0:R1, else a parameter,
-	// the hidden first argument (functions.go).
-	Returns  *Type
-	ResultBy ResultMechanism
-	Result   *Symbol
-
-	// returns is the PROCEDURE statement's RETURNS descriptor, and
-	// returnsPos where it stands, until returnsOf types it.
-	returns    []*ast.Attr
-	returnsPos source.Pos
+	// Signature is a procedure's PROCEDURE statement's parameters and
+	// RETURNS (entries.go); Entries are its ENTRY statements' entry
+	// points, in the order written.
+	Signature
+	Entries []*EntryPoint
 
 	// Underflow is whether the procedure has OPTIONS(UNDERFLOW): a
 	// floating result too small for its format is then the UNDERFLOW
@@ -202,9 +190,17 @@ type Symbol struct {
 	// (14.6.1); nil for a plain label.
 	Subscripts []int64
 
-	// Proc is an internal procedure's block, for its entry constant (the
-	// procedure's name); nil for any other name.
-	Proc *Block
+	// Proc is a procedure's block, for its entry constant (the
+	// procedure's name, or an ENTRY statement's label, whose EntryPoint
+	// is Entry); nil for any other name.
+	Proc  *Block
+	Entry *EntryPoint
+
+	// Sig is a declared entry's parameter descriptors and RETURNS, for an
+	// entry constant declared with ENTRY (an external procedure), an
+	// ENTRY variable, or an ENTRY parameter (13.2.1): what its calls are
+	// checked against.
+	Sig *Signature
 
 	// ExtentAST is an AUTOMATIC CHARACTER(n)'s n when it is an expression,
 	// and Extent that expression analyzed, a FIXED BINARY(31) value the
@@ -337,12 +333,11 @@ type DoSpec struct {
 	Repeat        bool
 }
 
-// Call is a CALL statement of an internal procedure (13.1.4): Proc is the
-// procedure's block, Args its arguments, one per parameter. (External
-// procedures and entry variables come with later subtasks.)
+// Call is a CALL statement (13.1.4): Callee what it invokes, Args its
+// arguments, one per parameter.
 type Call struct {
 	StmtBase
-	Proc *Block
+	Callee
 	Args []*Argument
 }
 
@@ -408,6 +403,14 @@ type Return struct {
 	StmtBase
 	Value  Expr
 	Target Expr
+}
+
+// EntryStmt is an ENTRY statement (13.1.3): where its entry point's
+// prologue goes on in the procedure's body. Reached in sequence, it does
+// nothing.
+type EntryStmt struct {
+	StmtBase
+	Entry *EntryPoint
 }
 
 // Stop is STOP; the program's end, wherever it is (14.8).
@@ -714,11 +717,11 @@ type Logical struct {
 	T           Type
 }
 
-// FuncCall is a function reference (13.1.5): Proc, a function, invoked
-// with Args; its value is of T, Proc's RETURNS type (a VARYING string on
-// the stack for RETURNS(CHARACTER(*))).
+// FuncCall is a function reference (13.1.5): Callee, a function, invoked
+// with Args; its value is of T, its RETURNS type (a VARYING string on the
+// stack for RETURNS(CHARACTER(*))).
 type FuncCall struct {
-	Proc *Block
+	Callee
 	Args []*Argument
 	T    Type
 	Pos  source.Pos

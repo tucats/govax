@@ -1,0 +1,131 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for ENTS, the main procedure: a frame of 24 bytes below FP
+;   E    ENTRY             -8(FP)   ENTS.E
+;   T    FIXED BINARY(31)  -12(FP)  ENTS.T
+;   $T1  a dummy argument  -16(FP)  ENTS.$T1
+;   $T2  an ENTRY value    -24(FP)  ENTS.$T2
+;
+ENTS.E = -8				; E, ENTRY
+ENTS.T = -12				; T, FIXED BINARY(31)
+ENTS.$T1 = -16				; $T1, a dummy argument
+ENTS.$T2 = -24				; $T2, an ENTRY value
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* ENTRY statements and entry values (Phase 125's A.9). */
+;    2  ENTS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	ENTS,^M<IV,DV>
+	SUBL2	#24,SP			; the frame
+;    3      DECLARE E ENTRY(FIXED BINARY(31)) VARIABLE, T FIXED BINARY(31);
+;    4      E = ADD;
+	MOVAB	ENTS.E(FP),R0
+	MOVAB	G^ENTS.ADD,(R0)		; an ENTRY value: the routine
+	MOVL	FP,4(R0)
+;    5      CALL E(1);
+	MOVL	#1,ENTS.$T1(FP)
+	PUSHAB	ENTS.$T1(FP)
+	MOVL	ENTS.E(FP),R0
+	MOVL	ENTS.E+4(FP),R1
+	CALLS	#1,(R0)
+;    6      CALL SUB(2);
+	MOVL	#2,ENTS.$T1(FP)
+	PUSHAB	ENTS.$T1(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^ENTS.SUB
+;    7      IF E = SUB THEN T = 0;
+	MOVAB	ENTS.$T2(FP),R0
+	MOVAB	G^ENTS.SUB,(R0)		; an ENTRY value: the routine
+	MOVL	FP,4(R0)
+	CMPL	ENTS.E(FP),ENTS.$T2(FP)
+	BEQL	ENTS.$2
+	BRW	ENTS.$1
+ENTS.$2:
+	CMPL	ENTS.E+4(FP),ENTS.$T2+4(FP)
+	BEQL	ENTS.$3
+	BRW	ENTS.$1
+ENTS.$3:
+	CLRL	ENTS.T(FP)
+ENTS.$1:				; after the IF
+;    8      CALL SHOW(T);
+	PUSHAB	ENTS.T(FP)
+	CALLS	#1,G^SHOW
+;    9
+;   10  ADD: PROCEDURE(N);
+;   11      DECLARE (N, K) FIXED BINARY(31), M FIXED BINARY(31) INITIAL(0);
+;   12      M = N;
+;   13  SUB: ENTRY(K);
+;   14      T = T + M;
+;   15  END ADD;
+;   16  END ENTS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for ENTS.ADD, an external procedure: a frame of 16 bytes below FP
+;   M      FIXED BINARY(31)                        -4(FP)   ENTS.ADD.M
+;   $LINK  the static link, the parent block's FP  -8(FP)   ENTS.ADD.$LINK
+;   N      the address of FIXED BINARY(31)         -12(FP)  ENTS.ADD.N
+;   K      the address of FIXED BINARY(31)         -16(FP)  ENTS.ADD.K
+;
+ENTS.ADD.M = -4				; M, FIXED BINARY(31)
+ENTS.ADD.$LINK = -8			; $LINK, the static link, the parent block's FP
+ENTS.ADD.N = -12			; N, the address of FIXED BINARY(31)
+ENTS.ADD.K = -16			; K, the address of FIXED BINARY(31)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	ENTS.ADD,^M<IV,DV>
+	SUBL2	#16,SP			; the frame
+	MOVL	R1,ENTS.ADD.$LINK(FP)
+	MOVL	4(AP),ENTS.ADD.N(FP)
+	CLRL	ENTS.ADD.M(FP)
+	MOVL	@ENTS.ADD.N(FP),ENTS.ADD.M(FP)
+ENTS.ADD.$1:				; the ENTRY statement SUB
+	MOVL	ENTS.ADD.$LINK(FP),R0
+	MOVL	ENTS.ADD.$LINK(FP),R1
+	ADDL3	ENTS.T(R1),ENTS.ADD.M(FP),ENTS.T(R0)
+	MOVL	#1,R0
+	RET
+	.ENTRY	ENTS.SUB,^M<IV,DV>
+	SUBL2	#16,SP			; the frame
+	MOVL	R1,ENTS.ADD.$LINK(FP)
+	MOVL	4(AP),ENTS.ADD.K(FP)
+	CLRL	ENTS.ADD.M(FP)
+	BRW	ENTS.ADD.$1
+
+; Storage map for SHOW, an external procedure: a frame of 16 bytes below FP
+;   V    the address of FIXED BINARY(31)  -4(FP)   SHOW.V
+;   $D1  a LIST item's descriptor         -16(FP)  SHOW.$D1
+;
+SHOW.V = -4				; V, the address of FIXED BINARY(31)
+SHOW.$D1 = -16				; $D1, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SHOW.$K1:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+SHOW.$K2:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   17
+;   18  SHOW: PROCEDURE(V);
+	.ENTRY	SHOW,^M<IV,DV>
+	SUBL2	#16,SP			; the frame
+	MOVL	4(AP),SHOW.V(FP)
+;   19      DECLARE V FIXED BINARY(31);
+;   20      PUT LIST(V);
+	PUSHAB	SHOW.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	SHOW.$K2,SHOW.$D1(FP)
+	MOVL	SHOW.$K2+8,SHOW.$D1+8(FP)
+	MOVAB	@SHOW.V(FP),SHOW.$D1+4(FP)
+	PUSHAB	SHOW.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   21  END SHOW;
+	MOVL	#1,R0
+	RET
+
+	.END	ENTS

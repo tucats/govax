@@ -117,6 +117,10 @@ type lowerer struct {
 	// expressions computed so far.
 	resultRegs *Mem
 	shared     map[*sema.Shared]Mem
+
+	// entryTargets are the ENTRY statements' places in the body, where
+	// their entry points' prologues go.
+	entryTargets map[*sema.EntryPoint]*Block
 }
 
 // lowerBlock lowers a procedure: its variables' slots, the INITIAL
@@ -135,13 +139,15 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 			Parent:    parent,
 			Begin:     b.Kind == sema.BeginBlock,
 		},
-		ctx: ctx,
-		counts:  map[string]int{},
-		data:    map[string]*Datum{},
-		vars:    map[*sema.Symbol]*Slot{},
-		exits:   map[*sema.Do]*Block{},
-		labels:  map[string]*Block{},
-		statics: st,
+		ctx:    ctx,
+		counts: map[string]int{},
+		data:   map[string]*Datum{},
+		vars:   map[*sema.Symbol]*Slot{},
+		exits:  map[*sema.Do]*Block{},
+		labels: map[string]*Block{},
+
+		entryTargets: map[*sema.EntryPoint]*Block{},
+		statics:      st,
 	}
 
 	for _, sym := range b.Symbols {
@@ -158,13 +164,13 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		}
 
 		slot := &Slot{
-			Name:    sym.Name,
-			Kind:    Variable,
-			Offset:  sym.Offset,
-			Size:    sym.Size(),
-			Sym:     sym,
-			Note:    variableNote(sym),
-			Routine: l.r,
+			Name:     sym.Name,
+			Kind:     Variable,
+			Offset:   sym.Offset,
+			Size:     sym.Size(),
+			Sym:      sym,
+			Note:     variableNote(sym),
+			Routine:  l.r,
 			Indirect: sym.Type.Star,
 		}
 
@@ -191,9 +197,17 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
 	}
 
-	l.functionResult(b)
-	l.parameters(b)
+	l.functionResult(&b.Signature)
+	l.parameters(&b.Signature)
 	l.runTimeExtents(b)
+
+	// Every entry point's parameters have their slots before the body is
+	// lowered, whichever entry the body's code was reached by.
+	for _, ep := range b.Entries {
+		for _, p := range ep.Params {
+			l.paramSlot(p)
+		}
+	}
 
 	// The block's internal procedures, each a routine of its own, made
 	// once whatever calls it (a begin block's is made where it stands).
@@ -225,7 +239,59 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		}
 	}
 
+	for _, ep := range b.Entries {
+		l.entryPrologue(b, ep, parent)
+	}
+
 	return l.r
+}
+
+// entryPrologue lowers an ENTRY statement's entry point (A.9), after the
+// body: what the routine's own start does (the static link saved, the
+// function value's place and the entry's own parameters' addresses taken
+// from its argument list, the run-time extents and AUTOMATIC INITIAL
+// made), then a jump to the ENTRY statement's place in the body.
+func (l *lowerer) entryPrologue(b *sema.Block, ep *sema.EntryPoint, parent *Routine) {
+	target := l.entryTargets[ep]
+	if target == nil {
+		return
+	}
+
+	held := len(l.taken)
+	first := l.newBlock("the entry point " + ep.Name)
+	l.current = first
+	l.add(&Line{Pos: ep.Pos})
+
+	if parent != nil {
+		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
+	}
+
+	l.functionResult(&ep.Signature)
+	l.parameters(&ep.Signature)
+	l.runTimeExtents(b)
+
+	for _, sym := range b.Symbols {
+		if sym.Class == sema.Variable && sym.Home() == sema.FrameHome {
+			l.initials(sym)
+		}
+	}
+
+	l.jumpTo(target)
+	l.giveBack(held)
+	l.r.Entries = append(l.r.Entries, &Entry{Name: entryName(parent, ep), First: first})
+}
+
+// entryTarget is the block an ENTRY statement's entry point goes to: the
+// statement's place in the body, made the first time.
+func (l *lowerer) entryTarget(ep *sema.EntryPoint) *Block {
+	if b := l.entryTargets[ep]; b != nil {
+		return b
+	}
+
+	b := l.pending("the ENTRY statement " + ep.Name)
+	l.entryTargets[ep] = b
+
+	return b
 }
 
 // returning is the terminator of a RETURN: from a begin block, 1 (A.5);
@@ -246,44 +312,44 @@ func (l *lowerer) returning() Terminator {
 // RETURN loads; for a hidden argument's, a slot holding the address the
 // first argument gives (a class VS descriptor's string's, for VARYING), or
 // for RETURNS(CHARACTER(*)), the class D descriptor's own.
-func (l *lowerer) functionResult(b *sema.Block) {
-	sym := b.Result
+func (l *lowerer) functionResult(sig *sema.Signature) {
+	sym := sig.Result
 	if sym == nil {
 		return
 	}
 
-	switch b.ResultBy {
-	case sema.ResultInRegisters:
-		slot := l.hold(Control, max(8, sym.Size()), "the function's value, returned in R0:R1")
+	// The procedure's entry points share the value's slot: the first
+	// prologue lowered makes it.
+	slot := l.vars[sym]
+
+	switch {
+	case slot != nil:
+	case sig.ResultBy == sema.ResultInRegisters:
+		slot = l.hold(Control, max(8, sym.Size()), "the function's value, returned in R0:R1")
 		slot.Name, slot.Kind, slot.Sym = sym.Name, Variable, sym
-		l.vars[sym], l.ctx.vars[sym] = slot, slot
 		l.resultRegs = &Mem{Slot: slot}
-
-		return
-	case sema.ResultByDynamicDescriptor:
-		slot := l.hold(Control, 4, "the address of the class D descriptor of the function's value")
+	case sig.ResultBy == sema.ResultByDynamicDescriptor:
+		slot = l.hold(Control, 4, "the address of the class D descriptor of the function's value")
 		slot.Name, slot.Sym = sym.Name, sym
-		l.vars[sym], l.ctx.vars[sym] = slot, slot
-		l.add(&Assign{To: Mem{Slot: slot}, Value: &Arg{N: 1}})
-
-		return
+	default:
+		slot = l.hold(Control, 4, "the address of the function's value")
+		slot.Name, slot.Kind, slot.Sym, slot.Indirect = sym.Name, Variable, sym, true
+		slot.Note = "the address of the function's value, " + sym.Type.String()
 	}
 
-	slot := l.hold(Control, 4, "the address of the function's value")
-	slot.Name, slot.Kind, slot.Sym, slot.Indirect = sym.Name, Variable, sym, true
-	slot.Note = "the address of the function's value, " + sym.Type.String()
 	l.vars[sym], l.ctx.vars[sym] = slot, slot
 
-	if b.ResultBy == sema.ResultByReference {
+	switch sig.ResultBy {
+	case sema.ResultInRegisters:
+	case sema.ResultByDynamicDescriptor, sema.ResultByReference:
 		l.add(&Assign{To: Mem{Slot: slot}, Value: &Arg{N: 1}})
-
-		return
+	case sema.ResultByVaryingDescriptor:
+		// A class VS descriptor: its pointer, at 4, is the string's
+		// address.
+		desc := Mem{Slot: l.hold(Control, 4, "a descriptor's address")}
+		l.add(&Assign{To: desc, Value: &Arg{N: 1}})
+		l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: Mem{Slot: desc.Slot, Deferred: true, Offset: 4}, W: Long}})
 	}
-
-	// A class VS descriptor: its pointer, at 4, is the string's address.
-	desc := Mem{Slot: l.hold(Control, 4, "a descriptor's address")}
-	l.add(&Assign{To: desc, Value: &Arg{N: 1}})
-	l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: Mem{Slot: desc.Slot, Deferred: true, Offset: 4}, W: Long}})
 }
 
 // endStatus is what the routine returns in R0 at its END: SS$_NORMAL from
@@ -539,6 +605,8 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.withStack(func() { l.put(s) })
 	case *sema.Return:
 		l.returnStmt(s)
+	case *sema.EntryStmt:
+		l.place(l.entryTarget(s.Entry))
 	case *sema.Begin:
 		l.begin(s)
 	case *sema.Call:
@@ -618,38 +686,27 @@ func (l *lowerer) stackSpace(size Value, note string) Mem {
 	return Mem{Slot: ptr, Deferred: true}
 }
 
-// callStmt lowers CALL of an internal procedure (13.1.4): its routine,
-// called with the static link it needs, the frame of the activation of the
-// block it is declared in: this one's FP when that is this block, else the
-// link walked out to it (A.6).
+// callStmt lowers CALL (13.1.4): the arguments, then the call of the
+// routine callee names, with the static link it needs.
 func (l *lowerer) callStmt(s *sema.Call) {
-	name, link := l.callee(s.Proc)
-	l.add(&Call{Routine: name, Args: l.arguments(s.Args), Link: link})
+	args := l.arguments(s.Args)
+	name, via, link := l.callee(s.Callee)
+	l.add(&Call{Routine: name, Via: via, Args: args, Link: link})
 }
 
 // parameters gives each of a procedure's parameters its slot, the address
 // of its argument, copied there from the argument list at entry (A.7): a
 // CHARACTER(*) parameter's argument is a class S descriptor, whose address
 // and length the slot holds.
-func (l *lowerer) parameters(b *sema.Block) {
-	for i, sym := range b.Params {
-		if sym.Type.Kind == sema.Invalid {
+func (l *lowerer) parameters(sig *sema.Signature) {
+	for i, sym := range sig.Params {
+		slot := l.paramSlot(sym)
+		if slot == nil {
 			continue
 		}
 
-		size := 4
-		if sym.Type.Star {
-			size = 8
-		}
-
-		slot := l.hold(Control, size, "the parameter "+sym.Name+"'s address")
-		slot.Name, slot.Kind, slot.Sym, slot.Indirect = sym.Name, Variable, sym, true
-		slot.Note = "the address of " + variableNote(sym)
-		l.vars[sym] = slot
-		l.ctx.vars[sym] = slot
-
 		arg := &Arg{N: i + 1}
-		if b.HiddenResult() {
+		if sig.HiddenResult() {
 			arg.N++
 		}
 
@@ -669,6 +726,33 @@ func (l *lowerer) parameters(b *sema.Block) {
 		l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: pointer, W: Long}})
 		l.add(&Assign{To: Mem{Slot: slot, Offset: 4}, Value: &Convert{To: Long, From: &Load{From: deferred, W: Word}}})
 	}
+}
+
+// paramSlot is a parameter's slot, made the first time: it holds its
+// argument's address (and a CHARACTER(*) one's length too). A parameter
+// of several entry points has one slot. nil for a parameter sema found
+// wrong.
+func (l *lowerer) paramSlot(sym *sema.Symbol) *Slot {
+	if sym.Type.Kind == sema.Invalid {
+		return nil
+	}
+
+	if slot := l.vars[sym]; slot != nil {
+		return slot
+	}
+
+	size := 4
+	if sym.Type.Star {
+		size = 8
+	}
+
+	slot := l.hold(Control, size, "the parameter "+sym.Name+"'s address")
+	slot.Name, slot.Kind, slot.Sym, slot.Indirect = sym.Name, Variable, sym, true
+	slot.Note = "the address of " + variableNote(sym)
+	l.vars[sym] = slot
+	l.ctx.vars[sym] = slot
+
+	return slot
 }
 
 // runTimeExtents lays out a block's AUTOMATIC CHARACTER(n) strings whose n

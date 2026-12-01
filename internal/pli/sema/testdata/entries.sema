@@ -1,0 +1,50 @@
+-      FILE BLOCK
+2:1      ENTS  entry  external
+35:1     OTHER  entry  external
+2:1    PROCEDURE ENTS OPTIONS(MAIN) frame 28
+3:13     E  ENTRY  at -8
+3:49     I  FIXED BINARY(31)  at -12
+3:69     L  LABEL  at -20
+4:13     F  ENTRY  at -28
+5:13     X  entry  external  [ENTRY(FIXED BINARY(31,0), CHARACTER(*)) RETURNS(CHARACTER(*)) EXTERNAL]
+6:13     Y  entry  external  [ENTRY(1, 2 FIXED BINARY(31,0)) EXTERNAL]
+21:1     P  entry
+23:1     Q  entry
+25:1     QQ  entry
+28:1     R  entry
+31:1     R2  entry
+7:5      E = P:ENTRY
+8:5      E = Q:ENTRY
+9:5      CALL E(dummy 1:DEC(1))
+11:5     CALL Q(dummy 2:DEC(1))
+12:5     I = F():BIN(15)
+14:5     IF (E = P:ENTRY) THEN
+14:19      CALL P(dummy 3:DEC(1))
+18:5     I = (R(dummy 1:DEC(1)):BIN(31) + R2(dummy 2:DEC(1)):BIN(15)):BIN(31)
+21:1     PROCEDURE P frame 0
+22:14      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+22:17      M  parameter  [FIXED BINARY(31,0) INTERNAL]
+23:1       ENTRY Q(M)
+24:5       DO I = 1:BIN(5) TO 2:BIN(5)
+26:5       END
+27:1     END P
+28:1     PROCEDURE R RETURNS(FIXED BINARY(31)) in R0:R1 frame 0
+29:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+30:5       RETURN(N)
+31:1       ENTRY R2(N) RETURNS(FIXED BINARY(15))
+32:1     END R
+33:1   END ENTS
+35:1   PROCEDURE OTHER frame 0
+36:13    G  parameter  [ENTRY INTERNAL VARIABLE]
+37:5     CALL G
+38:1   END OTHER
+--- messages
+6:21 NOTIMPL a structure's parameter descriptor is not implemented yet
+31:5 NOTIMPL an ENTRY statement whose RETURNS isn't its procedure's is not implemented yet
+10:10 ARGCOUNT E takes 1 arguments, not 0 (13.1.8.2)
+13:10 NOTSUBROUT F is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
+15:10 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
+16:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
+17:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
+19:10 NOTSUBROUT X is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
+25:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.1.1)

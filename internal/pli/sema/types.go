@@ -55,6 +55,12 @@ const (
 	// frame pointer (PHASE-119's Decision 10).
 	LabelValue
 
+	// EntryValue is an ENTRY value (13.2.1.2): an entry point and the
+	// static link its call needs, two longwords, the routine's address and
+	// the frame pointer of the activation it was taken in (0 for an
+	// external procedure's).
+	EntryValue
+
 	// Picture is PICTURE 'p' (8.2.4): Length characters, holding a FIXED
 	// DECIMAL(Precision, Scale) value edited by the picture, whose text,
 	// iteration factors expanded, is Picture (internal/pli/picture). In
@@ -183,6 +189,11 @@ func VaryingBits(n int) Type { return Type{Kind: Bit, Length: n, Varying: true} 
 // IsString reports whether the type is CHARACTER or BIT.
 func (t Type) IsString() bool { return t.Kind == Character || t.Kind == Bit }
 
+// IsPair reports whether the type is a LABEL or ENTRY value: two
+// longwords, an address and a frame, which only = and ^= compare and
+// which only a variable of the same kind may be given.
+func (t Type) IsPair() bool { return t.Kind == LabelValue || t.Kind == EntryValue }
+
 // FloatFormat is Table 8-3, the VAX format of FLOAT BINARY(p) (binary) or
 // FLOAT DECIMAL(p):
 //
@@ -266,7 +277,7 @@ func (t Type) Size() int {
 		return (t.Length + 7) / 8
 	case Structure, Picture:
 		return t.Length
-	case LabelValue:
+	case LabelValue, EntryValue:
 		return 8
 	}
 
@@ -281,7 +292,7 @@ func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
-	case FloatBinary, FloatDecimal, Structure, LabelValue:
+	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue:
 		return 4
 	case Character:
 		if t.Star {
@@ -325,6 +336,8 @@ func (t Type) String() string {
 		return "PICTURE '" + t.Picture + "'"
 	case LabelValue:
 		return "LABEL"
+	case EntryValue:
+		return "ENTRY"
 	}
 
 	return "invalid"
@@ -374,6 +387,8 @@ func (t Type) Short() string {
 		return "PIC'" + t.Picture + "'"
 	case LabelValue:
 		return "LABEL"
+	case EntryValue:
+		return "ENTRY"
 	}
 
 	return "?"

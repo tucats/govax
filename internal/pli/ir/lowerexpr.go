@@ -115,7 +115,7 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 	case *sema.Compare:
 		rel := relations[e.Op]
 
-		if e.Left.Type().Kind == sema.LabelValue {
+		if e.Left.Type().IsPair() {
 			return l.labelCond(e)
 		}
 

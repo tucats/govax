@@ -1,0 +1,12 @@
+total                3
+via E               12
+E is SUB
+E is not ADD
+            49
+            27
+            42
+            42
+[external]
+{x}
+bumped               2
+  $STATUS == "%X00000001"

@@ -1,0 +1,102 @@
+/* ENTRY statements and entry data (13.1.3, 13.2): a subroutine entered at
+   its PROCEDURE statement or at an ENTRY statement with its own parameter,
+   a function with a second entry point, each starting its AUTOMATIC
+   variable afresh; ENTRY variables given entry constants, compared, and
+   called; an internal function passed as an ENTRY argument and called
+   through its parameter; an entry value carrying the static link of the
+   activation it was taken in; and two more external procedures in the
+   compilation, declared ENTRY and called by their global names, one
+   through its own ENTRY statement. */
+ENTRIES: PROCEDURE OPTIONS(MAIN);
+    DECLARE TOTAL FIXED BINARY(31),
+            E ENTRY(FIXED BINARY(31)) VARIABLE,
+            F ENTRY(FIXED BINARY(31)) RETURNS(FIXED BINARY(31)) VARIABLE,
+            SCALE ENTRY(FIXED BINARY(31), FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
+            (SHOW, LOUD) ENTRY(CHARACTER(*));
+
+    TOTAL = 0;
+    CALL ADD(5);
+    CALL SUB(2);
+    PUT SKIP LIST('total', TOTAL);
+    E = ADD;
+    CALL E(10);
+    E = SUB;
+    CALL E(1);
+    PUT SKIP LIST('via E', TOTAL);
+    IF E = SUB THEN PUT SKIP LIST('E is SUB');
+    IF E ^= ADD THEN PUT SKIP LIST('E is not ADD');
+    F = SQUARE;
+    PUT SKIP LIST(F(7));
+    F = CUBE;
+    PUT SKIP LIST(F(3));
+    CALL APPLY(DOUBLE, 21);
+    PUT SKIP LIST(SCALE(6, 7));
+    CALL SHOW('external');
+    CALL LOUD('x');
+    CALL COUNTER;
+
+ADD: PROCEDURE(N);
+    DECLARE (N, M) FIXED BINARY(31);
+    M = N;
+    GOTO COMMON;
+SUB: ENTRY(K);
+    DECLARE K FIXED BINARY(31);
+    M = -K;
+COMMON:
+    TOTAL = TOTAL + M;
+END ADD;
+
+SQUARE: PROCEDURE(X) RETURNS(FIXED BINARY(31));
+    DECLARE (X, Y, B, P, J) FIXED BINARY(31), R FIXED BINARY(31) INITIAL(1);
+    B = X;
+    P = 2;
+    GOTO POWER;
+CUBE: ENTRY(Y) RETURNS(FIXED BINARY(31));
+    B = Y;
+    P = 3;
+POWER:
+    DO J = 1 TO P;
+        R = R * B;
+    END;
+    RETURN(R);
+END SQUARE;
+
+DOUBLE: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    RETURN(N * 2);
+END DOUBLE;
+
+APPLY: PROCEDURE(G, N);
+    DECLARE G ENTRY(FIXED BINARY(31)) RETURNS(FIXED BINARY(31)), N FIXED BINARY(31);
+    PUT SKIP LIST(G(N));
+END APPLY;
+
+TWICE: PROCEDURE(H);
+    DECLARE H ENTRY;
+    CALL H;
+    CALL H;
+END TWICE;
+
+COUNTER: PROCEDURE;
+    DECLARE N FIXED BINARY(31);
+    N = 0;
+    CALL TWICE(BUMP);
+    PUT SKIP LIST('bumped', N);
+BUMP: PROCEDURE;
+        N = N + 1;
+    END BUMP;
+END COUNTER;
+END ENTRIES;
+
+SCALE: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+    DECLARE (A, B) FIXED BINARY(31);
+    RETURN(A * B);
+END SCALE;
+
+SHOW: PROCEDURE(T);
+    DECLARE T CHARACTER(*);
+    PUT SKIP LIST('[' || T || ']');
+    RETURN;
+LOUD: ENTRY(T);
+    PUT SKIP LIST('{' || T || '}');
+END SHOW;

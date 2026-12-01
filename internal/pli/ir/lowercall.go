@@ -36,64 +36,92 @@ func descriptorHead(length int, dtype Dtype, class Class) *Const {
 	return &Const{Value: int64(length) | int64(dtype)<<16 | int64(class)<<24, W: Long}
 }
 
-// callee is the routine of an internal procedure the current block calls,
-// and the static link it needs (A.6): this activation's FP when the
-// procedure is declared in this block, else the link walked out to the
-// block it is declared in. The callee's routine may not be made yet (a
-// procedure called from a sibling lowered before it), but its name follows
-// from its parent's, which is made: the parent's activation is this one or
-// around it.
-func (l *lowerer) callee(proc *sema.Block) (string, Value) {
-	parent := l.ctx.routines[proc.Parent]
-	name := nestedName(parent.Name, proc)
+// callee is what a call invokes: a routine and the static link it needs,
+// or an ENTRY value's place (the routine's address and the link it holds).
+//
+// An internal procedure's link is this activation's FP when the procedure
+// is declared in this block, else the link walked out to the block it is
+// declared in (A.6). Its routine may not be made yet (a procedure called
+// from a sibling lowered before it), but its name follows from its
+// parent's, which is made: the parent's activation is this one or around
+// it. An ENTRY statement's entry point is named as a procedure in the same
+// block would be. An external procedure is its global name, with no link.
+func (l *lowerer) callee(c sema.Callee) (string, *Mem, Value) {
+	switch {
+	case c.Value != nil:
+		at := l.placeOf(c.Value)
+
+		return "", &at, &Load{From: after(at, &Const{Value: 4, W: Long}), W: Long}
+	case c.Proc == nil:
+		return c.Global, nil, nil
+	}
+
+	parent := l.ctx.routines[c.Proc.Parent]
+	name := nestedName(parent.Name, c.Proc)
+
+	if c.Entry != nil {
+		name = parent.Name + "." + c.Entry.Name
+	}
 
 	var link Value = &Register{N: FP}
-	if proc.Parent != l.block {
+	if c.Proc.Parent != l.block {
 		link = l.frameOf(parent)
 	}
 
-	return name, link
+	return name, nil, link
+}
+
+// entryName is the routine name of an entry point of a procedure whose
+// routine's parent is parent (nil for an external procedure, whose entry
+// points are global names of their own).
+func entryName(parent *Routine, ep *sema.EntryPoint) string {
+	if parent == nil {
+		return ep.Name
+	}
+
+	return parent.Name + "." + ep.Name
 }
 
 // funcCall lowers a function reference: the call, and the value's place.
 func (l *lowerer) funcCall(e *sema.FuncCall) Mem {
-	name, link := l.callee(e.Proc)
 	args := l.arguments(e.Args)
-	t := *e.Proc.Returns
+	name, via, link := l.callee(e.Callee)
+	t := *e.Sig.Returns
 
-	switch e.Proc.ResultBy {
+	switch e.Sig.ResultBy {
 	case sema.ResultInRegisters:
 		at := Mem{Slot: l.temporary(Temporary, 8, "a function's value, from R0:R1")}
-		l.add(&Call{Routine: name, Args: args, Link: link, Result: &at, Quad: true})
+		l.add(&Call{Routine: name, Via: via, Args: args, Link: link, Result: &at, Quad: true})
 
 		return at
 	case sema.ResultByDynamicDescriptor:
-		return l.dynamicResult(name, link, args)
+		return l.dynamicResult(&Call{Routine: name, Via: via, Link: link}, args)
 	}
 
 	at := Mem{Slot: l.temporary(Temporary, max(t.Size(), 1), "a function's value")}
 	hidden := Value(&Addr{Of: at})
 
-	if e.Proc.ResultBy == sema.ResultByVaryingDescriptor {
+	if e.Sig.ResultBy == sema.ResultByVaryingDescriptor {
 		desc := Mem{Slot: l.temporary(DescriptorSlot, 8, "a class VS descriptor of a function's value")}
 		l.add(&Assign{To: desc, Value: descriptorHead(t.Length, DtypeVT, ClassVS)})
 		l.add(&Assign{To: Mem{Slot: desc.Slot, Offset: 4}, Value: &Addr{Of: at}})
 		hidden = &Addr{Of: desc}
 	}
 
-	l.add(&Call{Routine: name, Args: append([]Value{hidden}, args...), Link: link})
+	l.add(&Call{Routine: name, Via: via, Args: append([]Value{hidden}, args...), Link: link})
 
 	return at
 }
 
-// dynamicResult calls a RETURNS(CHARACTER(*)) function with an empty class
-// D descriptor first, and copies the string it is given to the stack, a
+// dynamicResult makes call, of a RETURNS(CHARACTER(*)) function, with an
+// empty class D descriptor first, and copies the string it is given to the stack, a
 // VARYING value: its length word, then its characters.
-func (l *lowerer) dynamicResult(name string, link Value, args []Value) Mem {
+func (l *lowerer) dynamicResult(call *Call, args []Value) Mem {
 	desc := l.temporary(DescriptorSlot, 8, "a class D descriptor of a function's value")
 	l.add(&Assign{To: Mem{Slot: desc}, Value: descriptorHead(0, DtypeT, ClassD)})
 	l.add(&Assign{To: Mem{Slot: desc, Offset: 4}, Value: &Const{Value: 0, W: Long}})
-	l.add(&Call{Routine: name, Args: append([]Value{&Addr{Of: Mem{Slot: desc}}}, args...), Link: link})
+	call.Args = append([]Value{&Addr{Of: Mem{Slot: desc}}}, args...)
+	l.add(call)
 
 	length := l.heldLength(&Convert{To: Long, From: &Load{From: Mem{Slot: desc}, W: Word}})
 	pointer := l.temporary(Temporary, 4, "the function's string's address")

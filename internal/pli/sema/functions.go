@@ -60,7 +60,7 @@ const (
 // bit string is ALIGNED.
 func mechanismOf(t Type, aligned bool) ResultMechanism {
 	switch {
-	case t.Kind == FixedBinary, t.Kind == LabelValue:
+	case t.Kind == FixedBinary, t.IsPair():
 		return ResultInRegisters
 	case t.IsFloat() && t.Format != vaxfloat.H:
 		return ResultInRegisters
@@ -77,81 +77,97 @@ func mechanismOf(t Type, aligned bool) ResultMechanism {
 
 // HiddenResult reports whether the function's value comes back through a
 // hidden first argument, so its parameters' arguments start at the second.
-func (b *Block) HiddenResult() bool {
-	return b.ResultBy != NoResult && b.ResultBy != ResultInRegisters
+func (s *Signature) HiddenResult() bool {
+	return s.ResultBy != NoResult && s.ResultBy != ResultInRegisters
 }
 
-// returnsOf types a procedure's RETURNS descriptor (13.1.7): one scalar
-// (RETLENGTH for an array, a structure, or an area), not ANY (RETANY),
-// with a * extent only as CHARACTER(*) (RETSTAR). The block's Returns,
-// ResultBy, and Result are set if it is good.
-func (a *analyzer) returnsOf(b *Block) {
-	if b.returns == nil {
+// returnsOf types a procedure's or ENTRY statement's RETURNS descriptor
+// (13.1.7): one scalar (RETLENGTH for an array, a structure, or an area),
+// not ANY (RETANY), with a * extent only as CHARACTER(*) (RETSTAR). The
+// signature's Returns, ResultBy, and Result are set if it is good, Result
+// a symbol of owner, the procedure.
+func (a *analyzer) returnsOf(sig *Signature, owner *Block) {
+	if sig.returns == nil {
 		return
 	}
 
+	sig.Written = true
 	who := "the returns descriptor"
-	d := a.mergeAttributes(who, b.returnsPos, 0, nil, b.returns)
+	d := a.mergeAttributes(who, sig.returnsPos, 0, nil, sig.returns)
 
 	switch {
 	case d.Broken:
 		return
-	case d.Data == AnyData:
-		a.report("RETANY", d.word(fieldData).Pos)
-
-		return
 	case d.Dims != nil || d.Data == AreaData || d.Like != nil:
-		a.report("RETLENGTH", b.returnsPos)
+		a.report("RETLENGTH", sig.returnsPos)
+
+		return
+	case d.Data == AnyData:
+	default:
+		d = a.complete(who, d, asReturns)
+	}
+
+	a.resultOf(sig, d, sig.returnsPos, owner)
+}
+
+// resultOf gives a signature the RETURNS type of a completed returns
+// descriptor, checking what completion doesn't: ANY (RETANY) and a *
+// extent (RETSTAR). owner is the procedure whose $RESULT it is, nil for a
+// declared entry's.
+func (a *analyzer) resultOf(sig *Signature, set *Attributes, pos source.Pos, owner *Block) {
+	switch {
+	case set.Broken:
+		return
+	case set.Data == AnyData:
+		a.report("RETANY", pos)
+
+		return
+	case set.StarExtent && (set.Data != CharacterData || set.Varying):
+		a.report("RETSTAR", pos)
 
 		return
 	}
 
-	set := a.complete(who, d, asReturns)
-	if set.Broken {
-		return
-	}
-
-	if set.StarExtent && (set.Data != CharacterData || set.Varying) {
-		a.report("RETSTAR", b.returnsPos)
-
-		return
-	}
-
-	sym := &Symbol{Name: "$RESULT", Class: Variable, Pos: b.returnsPos, Block: b, Declared: d}
+	sym := &Symbol{Name: "$RESULT", Class: Variable, Pos: pos, Block: owner, Declared: set}
 	a.attributes(sym, set)
 
 	if sym.Type.Kind == Invalid {
 		return
 	}
 
-	b.ResultBy = mechanismOf(sym.Type, set.Aligned)
-	sym.Parameter = b.HiddenResult()
-	b.Result = sym
-	b.Returns = &sym.Type
+	sig.ResultBy = mechanismOf(sym.Type, set.Aligned)
+	sym.Parameter = sig.HiddenResult()
+	sig.Result = sym
+	sig.Returns = &sym.Type
 }
 
-// functionRef analyzes a reference to an internal procedure with
-// arguments, F(...) (13.1.5): a function's invocation, of its RETURNS type
-// (SUBROUT if the procedure has none). A RETURNS(CHARACTER(*)) value is
-// copied to the stack, so it may stand only where such strings may.
+// functionRef analyzes a reference with arguments to an entry, F(...)
+// (13.1.5): a function's invocation, of its RETURNS type (SUBROUT if it
+// has none). A RETURNS(CHARACTER(*)) value is copied to the stack, so it
+// may stand only where such strings may.
 func (a *analyzer) functionRef(sym *Symbol, name *ast.Name, written []ast.Expr, pos source.Pos) Expr {
-	proc := sym.Proc
+	callee, ok := a.calleeOf(sym, name)
+	if !ok {
+		return &broken{pos: pos}
+	}
 
-	if proc.ResultBy == NoResult {
-		if proc.returns == nil {
+	sig := callee.Sig
+
+	if sig.ResultBy == NoResult {
+		if !sig.Written {
 			a.report("SUBROUT", name.Pos, name.Name)
 		}
 
 		return &broken{pos: pos}
 	}
 
-	args, good := a.arguments(name.Name, name.Pos, proc, written)
+	args, good := a.arguments(name.Name, name.Pos, sig, written)
 	if !good {
 		return &broken{pos: pos}
 	}
 
-	t := *proc.Returns
-	if proc.ResultBy == ResultByDynamicDescriptor {
+	t := *sig.Returns
+	if sig.ResultBy == ResultByDynamicDescriptor {
 		if !a.needStack(pos, "a reference to a function that returns CHARACTER(*)") {
 			return &broken{pos: pos}
 		}
@@ -159,7 +175,7 @@ func (a *analyzer) functionRef(sym *Symbol, name *ast.Name, written []ast.Expr, 
 		t = VaryingChar(MaxLength)
 	}
 
-	return &FuncCall{Proc: proc, Args: args, T: t, Pos: pos}
+	return &FuncCall{Callee: callee, Args: args, T: t, Pos: pos}
 }
 
 // returnStmt analyzes RETURN (13.1.6): from a function, with its value
@@ -171,11 +187,11 @@ func (a *analyzer) returnStmt(base StmtBase, s *ast.Return) Stmt {
 	stmt := &Return{StmtBase: base}
 
 	switch {
-	case proc.returns == nil && s.Value != nil:
+	case !proc.Written && s.Value != nil:
 		a.report("RETVAL", s.Value.Position())
 
 		return nil
-	case proc.returns == nil:
+	case !proc.Written:
 		return stmt
 	case s.Value == nil:
 		a.report("NORETVAL", base.Pos)
@@ -195,7 +211,7 @@ func (a *analyzer) returnStmt(base StmtBase, s *ast.Return) Stmt {
 	switch {
 	case from.Kind == Invalid:
 		return nil
-	case (from.Kind == LabelValue) != (to.Kind == LabelValue), isAggregate(value), from.Kind == Structure:
+	case from.IsPair() != to.IsPair(), from.IsPair() && from.Kind != to.Kind, isAggregate(value), from.Kind == Structure:
 		a.report("BADRETVAL", value.Position(), from.String(), to.String())
 
 		return nil

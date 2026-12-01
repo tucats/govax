@@ -57,6 +57,10 @@ func dumpRoutine(b *strings.Builder, r *Routine) {
 
 	fmt.Fprintf(b, "%s frame %d\n", heading, r.FrameSize)
 
+	for _, e := range r.Entries {
+		fmt.Fprintf(b, "  entry %s at %s\n", e.Name, e.First.Name)
+	}
+
 	for _, s := range r.Slots {
 		fmt.Fprintf(b, "  slot  %-6s %-5d %-3d %s\n", s.Name, s.Offset, s.Size, s.Note)
 	}
@@ -153,6 +157,13 @@ func Statement(s Stmt) string {
 		return fmt.Sprintf("savesp %s", mem(s.To))
 	case *SetLabel:
 		return fmt.Sprintf("setlabel %s = %s", mem(s.To), s.Block.Name)
+	case *SetEntry:
+		link := "0"
+		if s.Link != nil {
+			link = value(s.Link)
+		}
+
+		return fmt.Sprintf("setentry %s = %s, link %s", mem(s.To), s.Routine, link)
 	case *RestoreSP:
 		return fmt.Sprintf("restoresp %s", mem(s.From))
 	case *StackAlloc:
@@ -167,16 +178,21 @@ func Statement(s Stmt) string {
 			args = append(args, "link "+value(s.Link))
 		}
 
+		routine := s.Routine
+		if s.Via != nil {
+			routine = "@" + mem(*s.Via)
+		}
+
 		if s.Result != nil {
 			what := ""
 			if s.Quad {
 				what = "quad "
 			}
 
-			return fmt.Sprintf("call %s%s = %s(%s)", what, mem(*s.Result), s.Routine, strings.Join(args, ", "))
+			return fmt.Sprintf("call %s%s = %s(%s)", what, mem(*s.Result), routine, strings.Join(args, ", "))
 		}
 
-		return fmt.Sprintf("call %s(%s)", s.Routine, strings.Join(args, ", "))
+		return fmt.Sprintf("call %s(%s)", routine, strings.Join(args, ", "))
 	case *Insert:
 		return fmt.Sprintf("insert %s:%s = %s", mem(s.To), value(s.Size), value(s.Value))
 	case *Decimal:

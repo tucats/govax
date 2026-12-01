@@ -1,25 +1,25 @@
 -      FILE BLOCK
 2:1      COMPLETE  entry  external
-2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 72
+2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 80
 4:13     A  FIXED BINARY(31)  at -4
 4:22     B  FIXED BINARY(31)  at -8
 4:32     C  FLOAT BINARY(24)  at -12
-4:41     D  FIXED DECIMAL(10)  at -50
+4:41     D  FIXED DECIMAL(10)  at -58
 4:52     E  FLOAT DECIMAL(7)  at -16
-5:13     F  FIXED BINARY(15)  at -42
-5:27     G  FIXED DECIMAL(5,2)  at -53
-5:43     H  FIXED BINARY(15,-3)  at -44
+5:13     F  FIXED BINARY(15)  at -50
+5:27     G  FIXED DECIMAL(5,2)  at -61
+5:43     H  FIXED BINARY(15,-3)  at -52
 5:63     I  FLOAT BINARY(53)  at -24
-6:13     S  CHARACTER(1)  at -54
-6:21     T  BIT(1)  at -55
-6:28     U  CHARACTER(10)  at -65
-6:41     V  BIT(3)  at -66
-6:59     W  CHARACTER(3)  at -69
+6:13     S  CHARACTER(1)  at -62
+6:21     T  BIT(1)  at -63
+6:28     U  CHARACTER(10)  at -73
+6:41     V  BIT(3)  at -74
+6:59     W  CHARACTER(3)  at -77
 7:13     NOTYPE  FIXED BINARY(31)  static $DATA  defaulted
 7:28     ALSO  FIXED BINARY(31)  at -28  defaulted
 8:13     L  LABEL  at -36
 8:22     EC  entry  external  [ENTRY EXTERNAL]
-8:32     EV  (broken)  [ENTRY AUTOMATIC INTERNAL VARIABLE]
+8:32     EV  ENTRY  at -44
 8:51     FC  file  external  [FILE EXTERNAL]
 8:60     FV  (broken)  [FILE AUTOMATIC INTERNAL VARIABLE]
 9:13     GD  FIXED BINARY(31)  globaldef $DATA  external
@@ -33,7 +33,7 @@
 12:65    BR  (broken)  [DECIMAL(5,(-1)) (broken)]
 13:13    BS  (broken)  [FLOAT(10,2) (broken)]
 13:29    BT  (broken)  [CHARACTER(N) STATIC (broken)]
-13:48    N  FIXED BINARY(31)  at -40
+13:48    N  FIXED BINARY(31)  at -48
 16:13    C1  (broken)  [FIXED VARYING (broken)]
 16:31    C2  (broken)  [CHARACTER ALIGNED (broken)]
 16:48    C3  (broken)  [FIXED RETURNS(FIXED) (broken)]
@@ -76,8 +76,6 @@
 --- messages
 7:13 DEFAULTED NOTYPE is declared with no data type, and is FIXED BINARY(31)
 7:28 DEFAULTED ALSO is declared with no data type, and is FIXED BINARY(31)
-8:25 NOTIMPL the ENTRY attribute is not implemented yet
-8:35 NOTIMPL the ENTRY attribute is not implemented yet
 8:54 NOTIMPL the FILE attribute is not implemented yet
 8:63 NOTIMPL the FILE attribute is not implemented yet
 11:17 ATTRNEEDS RO3 is given READONLY, which needs STATIC
@@ -106,8 +104,9 @@
 21:28 ATTRCONFLICT C16 can't be both KEYED and STREAM
 21:59 ATTRCONFLICT C17 can't be both BASED and EXTERNAL
 21:49 ATTRCONFLICT C17 can't be both READONLY and BASED
-24:16 NOTIMPL the ENTRY attribute is not implemented yet
-25:9 NOTIMPL the RETURNS attribute is not implemented yet
+24:38 NOTIMPL an array parameter descriptor with * bounds is not implemented yet
+24:73 NOTIMPL ANY in a parameter descriptor is not implemented yet
+25:17 RETSTAR a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))
 26:28 ATTRNOTHERE a parameter descriptor can't be STATIC
 26:41 EXTENTCONST the length of a parameter descriptor must be a constant or *, since it is a descriptor
 26:53 ATTRNOTHERE the returns descriptor can't be an array

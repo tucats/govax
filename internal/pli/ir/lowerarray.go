@@ -254,8 +254,8 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 
 // holdOf is holdValue's work, the value's type not yet set.
 func (l *lowerer) holdOf(e sema.Expr) held {
-	if e.Type().Kind == sema.LabelValue {
-		at := Mem{Slot: l.temporary(Temporary, 8, "a LABEL value for a statement")}
+	if e.Type().IsPair() {
+		at := Mem{Slot: l.temporary(Temporary, 8, pairNote(e.Type())+" for a statement")}
 		l.storeLabel(at, e)
 
 		return held{text: Text{At: at, Length: 8}, isText: true}
@@ -339,7 +339,7 @@ func (l *lowerer) holdOf(e sema.Expr) held {
 // storeHeld stores a held value at a place of type t: a string moved,
 // padded or cut (12.1); a binary value converted to the place's width.
 func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
-	if t.Kind == sema.LabelValue {
+	if t.IsPair() {
 		l.add(&Move{To: Text{At: to, Length: 8}, From: h.text})
 
 		return

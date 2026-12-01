@@ -291,6 +291,18 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.place(s.To, 8)
+	case *SetEntry:
+		if s.Routine == "" {
+			return fmt.Errorf("an ENTRY value of no routine")
+		}
+
+		if s.Link != nil {
+			if err := c.value(s.Link, Long); err != nil {
+				return err
+			}
+		}
+
+		return c.place(s.To, 8)
 	case *RestoreSP:
 		return c.place(s.From, 4)
 	case *StackAlloc:
@@ -300,8 +312,14 @@ func (c *checker) stmt(s Stmt) error {
 
 		return c.value(s.Size, Long)
 	case *Call:
-		if s.Routine == "" {
-			return fmt.Errorf("a call of no routine")
+		if (s.Routine == "") == (s.Via == nil) {
+			return fmt.Errorf("a call of no routine, or of a routine and an ENTRY value")
+		}
+
+		if s.Via != nil {
+			if err := c.place(*s.Via, 8); err != nil {
+				return err
+			}
 		}
 
 		if s.Result != nil {

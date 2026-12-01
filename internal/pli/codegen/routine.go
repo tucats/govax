@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -147,20 +148,52 @@ func (g *routineGen) generate() {
 	g.frameItem = &macgen.Item{Kind: macgen.Instruction, Opcode: "SUBL2", Comment: "the frame"}
 	g.code.Items = append(g.code.Items, g.frameItem)
 
+	// An ENTRY statement's entry point starts as the routine does: its
+	// .ENTRY, whose mask is the routine's, and the frame (PHASE-125's
+	// A.9). Both are known only once all the code is written.
+	entries := map[*ir.Block]string{}
+	for _, e := range g.r.Entries {
+		entries[e.First] = e.Name
+	}
+
+	var entryItems, frameItems []*macgen.Item
+
 	for i, b := range g.r.Blocks {
 		g.next = nil
 		if i+1 < len(g.r.Blocks) {
 			g.next = g.r.Blocks[i+1]
 		}
 
+		if name, ok := entries[b]; ok {
+			entry := &macgen.Item{Kind: macgen.Instruction, Opcode: ".ENTRY", Operands: []string{name}}
+			frame := &macgen.Item{Kind: macgen.Instruction, Opcode: "SUBL2", Comment: "the frame"}
+			entryItems, frameItems = append(entryItems, entry), append(frameItems, frame)
+			g.code.Items = append(g.code.Items, entry)
+
+			if g.r.Underflow {
+				g.emit("BISPSW", "FU: floating underflow traps", "#^X40")
+			}
+
+			g.code.Items = append(g.code.Items, frame)
+		}
+
 		g.block(b, i == 0)
 	}
 
-	// The frame is known now that the spill slots are.
+	for _, e := range entryItems {
+		e.Operands = append(e.Operands, g.mask())
+	}
+
+	// The frame is known now that the spill slots are: with none, its
+	// SUBL2s go.
+	frameItems = append(frameItems, g.frameItem)
+
 	if g.frame == 0 {
-		g.code.Items = g.code.Items[1:]
+		g.code.Items = slices.DeleteFunc(g.code.Items, func(it *macgen.Item) bool { return slices.Contains(frameItems, it) })
 	} else {
-		g.frameItem.Operands = []string{immediate(int64(g.frame)), "SP"}
+		for _, f := range frameItems {
+			f.Operands = []string{immediate(int64(g.frame)), "SP"}
+		}
 	}
 
 	for _, s := range g.slots() {
@@ -235,6 +268,18 @@ func (g *routineGen) statement(s ir.Stmt) {
 		at := g.address(g.fitMem(s.To, numRegisters-1))
 		g.emit("MOVAB", "a LABEL value: the statement", g.labels[s.Block], "("+at.text+")")
 		g.emit("MOVL", "and this activation's frame", "FP", "4("+at.text+")")
+
+	case *ir.SetEntry:
+		at := g.address(g.fitMem(s.To, numRegisters-1))
+		g.emit("MOVAB", "an ENTRY value: the routine", "G^"+s.Routine, "("+at.text+")")
+
+		if s.Link == nil {
+			g.emit("CLRL", "and no static link", "4("+at.text+")")
+		} else {
+			g.compute(g.fitIn(s.Link, numRegisters-1), "4("+at.text+")")
+		}
+
+		g.free(at)
 
 	case *ir.RestoreSP:
 		g.emit("MOVL", "the statement's stack room given back", g.mem(s.From), "SP")
@@ -468,11 +513,24 @@ func (g *routineGen) call(c *ir.Call) {
 
 	g.uses(0, 1)
 
+	routine := "G^" + c.Routine
+
+	if c.Via != nil {
+		// Through an ENTRY value: its routine's address in a register
+		// other than R1, which the link goes in after.
+		g.inUse[1] = true
+		at := g.compute(g.fit(&ir.Load{From: *c.Via, W: ir.Long}), "")
+		g.inUse[1] = false
+		routine = "(" + at.text + ")"
+
+		defer g.free(at)
+	}
+
 	if c.Link != nil {
 		g.compute(g.fit(c.Link), "R1")
 	}
 
-	g.emit("CALLS", "", immediate(int64(len(c.Args))), "G^"+c.Routine)
+	g.emit("CALLS", "", immediate(int64(len(c.Args))), routine)
 
 	switch {
 	case c.Result != nil && c.Quad:

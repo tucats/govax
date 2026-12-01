@@ -117,11 +117,18 @@ func (l *lowerer) selectStmt(s *sema.Select) {
 	l.place(after)
 }
 
-// storeLabel stores a LABEL value: a label constant's (its block and this
-// activation's frame), or a LABEL variable's two longwords copied.
+// storeLabel stores a LABEL or ENTRY value: a label constant's (its block
+// and this activation's frame), an entry constant's (its routine and the
+// static link its call needs), or a variable's two longwords copied.
 func (l *lowerer) storeLabel(to Mem, e sema.Expr) {
-	if c, ok := e.(*sema.LabelConst); ok {
+	switch c := e.(type) {
+	case *sema.LabelConst:
 		l.add(&SetLabel{To: to, Block: l.labelBlock(c.Name)})
+
+		return
+	case *sema.EntryConst:
+		name, _, link := l.callee(c.Callee)
+		l.add(&SetEntry{To: to, Routine: name, Link: link})
 
 		return
 	}
@@ -129,12 +136,13 @@ func (l *lowerer) storeLabel(to Mem, e sema.Expr) {
 	l.add(&Move{To: Text{At: to, Length: 8}, From: Text{At: l.placeOf(e), Length: 8}})
 }
 
-// labelPlace is a LABEL value's place: a variable's or element's, or a
-// label constant's made in a temporary.
+// labelPlace is a LABEL or ENTRY value's place: a variable's or
+// element's, or a constant's made in a temporary.
 func (l *lowerer) labelPlace(e sema.Expr) Mem {
-	if c, ok := e.(*sema.LabelConst); ok {
-		at := Mem{Slot: l.temporary(Temporary, 8, "a LABEL value")}
-		l.add(&SetLabel{To: at, Block: l.labelBlock(c.Name)})
+	switch e.(type) {
+	case *sema.LabelConst, *sema.EntryConst:
+		at := Mem{Slot: l.temporary(Temporary, 8, pairNote(e.Type()))}
+		l.storeLabel(at, e)
 
 		return at
 	}
@@ -142,8 +150,8 @@ func (l *lowerer) labelPlace(e sema.Expr) Mem {
 	return l.placeOf(e)
 }
 
-// labelCond is LABEL values compared (14.6): equal when both longwords,
-// the statement and the activation, are.
+// labelCond is LABEL or ENTRY values compared (14.6, 13.2.1.2): equal when
+// both longwords, the address and the activation, are.
 func (l *lowerer) labelCond(e *sema.Compare) Cond {
 	var left, right Mem
 
@@ -167,4 +175,13 @@ func (l *lowerer) labelCond(e *sema.Compare) Cond {
 	}
 
 	return same
+}
+
+// pairNote names a LABEL or ENTRY value, for a slot's note.
+func pairNote(t sema.Type) string {
+	if t.Kind == sema.EntryValue {
+		return "an ENTRY value"
+	}
+
+	return "a LABEL value"
 }

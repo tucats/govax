@@ -66,7 +66,8 @@ func (a *analyzer) buildBlock(src *ast.Block, parent *Block) *Block {
 	a.declarations(src.Body)
 
 	if kind == ProcedureBlock {
-		a.parameters(src.Params)
+		block.Params = a.parameters(src.Params)
+		a.entryPoints(src, block)
 	}
 
 	a.block = outer
@@ -151,7 +152,9 @@ func walkStatements(stmts []ast.Stmt, visit func(ast.Stmt)) {
 // (Block.Params): a parameter the block declares is marked one, and one it
 // doesn't is FIXED BINARY(31) with a warning (11.1.1's default,
 // unconfirmed for parameters).
-func (a *analyzer) parameters(params []*ast.Name) {
+func (a *analyzer) parameters(params []*ast.Name) []*Symbol {
+	var list []*Symbol
+
 	for _, p := range params {
 		sym := a.block.names[p.Name]
 
@@ -160,6 +163,11 @@ func (a *analyzer) parameters(params []*ast.Name) {
 			sym = &Symbol{Name: p.Name, Class: Variable, Pos: p.Pos, Type: Binary(MaxBinary), Implicit: true}
 			a.declare(sym)
 			a.report("PARAMIMPLICIT", p.Pos, p.Name)
+		case sym.Class == Entry && sym.Declared != nil && sym.Declared.Data == EntryData:
+			// A parameter declared ENTRY is an entry variable: its
+			// argument's value (13.2.1).
+			sym.Class, sym.External = Variable, false
+			sym.Declared.Variable = true
 		case sym.Class != Variable:
 			a.report("NOTPARAM", p.Pos, p.Name, sym.describe())
 
@@ -167,8 +175,10 @@ func (a *analyzer) parameters(params []*ast.Name) {
 		}
 
 		sym.Parameter = true
-		a.block.Params = append(a.block.Params, sym)
+		list = append(list, sym)
 	}
+
+	return list
 }
 
 // declareIn adds a symbol to a block.
@@ -483,10 +493,10 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 		}
 
 		a.notImpl(fn.Pos, "the built-in function "+fn.Name)
-	case sym.Class == Entry && sym.Proc != nil:
+	case sym.Class == Entry || sym.Class == Variable && sym.Type.Kind == EntryValue:
 		return a.functionRef(sym, fn, e.Args, e.Position())
-	case sym.Class == Entry || isData(sym, EntryData):
-		a.notImpl(e.Position(), "a function reference, "+fn.Name+"(...)")
+	case isData(sym, EntryData):
+		a.notImpl(e.Position(), "a function reference through an array of entries, "+fn.Name+"(...)")
 	case sym.Class == Variable:
 		a.report("NOTARRAY", fn.Pos, sym.QualifiedName())
 	case sym.Class == Label && sym.Subscripts != nil && len(e.Args) == 1:
@@ -516,15 +526,22 @@ func linkProcedures(b *Block) {
 			if sym := b.names[nb.Name]; sym != nil && sym.Class == Entry {
 				sym.Proc = nb
 			}
+
+			for _, ep := range nb.Entries {
+				if sym := b.names[ep.Name]; sym != nil && sym.Class == Entry {
+					sym.Proc, sym.Entry = nb, ep
+				}
+			}
 		}
 
 		linkProcedures(nb)
 	}
 }
 
-// callStmt analyzes a CALL statement: for now, of an internal procedure
-// with no arguments. Any other CALL is judged as before (call) and
-// reported NOTIMPL.
+// callStmt analyzes a CALL statement (13.1.4): of an internal procedure
+// or one of its ENTRY statements' entry points, an external procedure, or
+// an entry value, but not of a function (NOTSUBROUT). Its arguments are
+// matched to the callee's parameters.
 func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 	if !a.call(s) {
 		return nil
@@ -537,31 +554,40 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 		target = apply.Fn
 	}
 
-	if name, ok := target.(*ast.Name); ok {
-		if sym := a.find(name); sym != nil && sym.Class == Entry && sym.Proc != nil {
-			if sym.Proc.returns != nil {
-				a.report("NOTSUBROUT", name.Pos, name.Name)
+	name, ok := target.(*ast.Name)
+	if !ok {
+		a.notImpl(base.Pos, "a CALL of a qualified reference")
 
-				return nil
-			}
-
-			var written []ast.Expr
-			if hasArgs {
-				written = apply.Args
-			}
-
-			args, good := a.arguments(name.Name, name.Pos, sym.Proc, written)
-			if !good {
-				return nil
-			}
-
-			return &Call{StmtBase: base, Proc: sym.Proc, Args: args}
-		}
+		return nil
 	}
 
-	a.notImpl(base.Pos, "the CALL statement of an external procedure or an entry variable")
+	sym := a.find(name)
+	if sym == nil || sym.broken {
+		return nil
+	}
 
-	return nil
+	callee, ok := a.calleeOf(sym, name)
+	if !ok {
+		return nil
+	}
+
+	if callee.Sig.Written {
+		a.report("NOTSUBROUT", name.Pos, name.Name)
+
+		return nil
+	}
+
+	var written []ast.Expr
+	if hasArgs {
+		written = apply.Args
+	}
+
+	args, good := a.arguments(name.Name, name.Pos, callee.Sig, written)
+	if !good {
+		return nil
+	}
+
+	return &Call{StmtBase: base, Callee: callee, Args: args}
 }
 
 // call judges a CALL statement's entry: a declared entry, constant or

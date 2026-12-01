@@ -68,6 +68,20 @@ type Routine struct {
 	// Blocks are the routine's code in layout order; the first is where
 	// it starts.
 	Blocks []*Block
+
+	// Entries are its ENTRY statements' entry points, each a prologue
+	// among the Blocks, after the body.
+	Entries []*Entry
+}
+
+// Entry is an ENTRY statement's entry point into a routine (PHASE-125's
+// A.9): Name is its .ENTRY symbol, and First the block its prologue
+// starts at, which makes the frame as the routine's own start does,
+// copies its arguments' addresses, makes the block's AUTOMATIC variables,
+// and goes to the ENTRY statement's place in the body.
+type Entry struct {
+	Name  string
+	First *Block
 }
 
 // Width is the size in bytes of a FIXED BINARY value in memory or in an
@@ -467,6 +481,15 @@ type SetLabel struct {
 	Block *Block
 }
 
+// SetEntry stores at To an ENTRY value (13.2.1.2): Routine's address, then
+// Link, the static link a call through the value gives it (0 if nil: an
+// external procedure needs none).
+type SetEntry struct {
+	To      Mem
+	Routine string
+	Link    Value
+}
+
 // Assign stores Value at To, in Value's width.
 type Assign struct {
 	To    Mem
@@ -487,8 +510,12 @@ type Move struct {
 // a place without an index; R0:R1, a quadword, if Quad is set. Link, when
 // it isn't nil, is put in R1 just before the CALLS: a nested block's
 // static link (PHASE-125's A.6).
+//
+// A call through an ENTRY value has no Routine: Via is the value's place,
+// its first longword the routine's address (Link its second).
 type Call struct {
 	Routine string
+	Via     *Mem
 	Args    []Value
 	Result  *Mem
 	Quad    bool
@@ -633,6 +660,7 @@ func (*When) stmt()         {}
 func (*Power) stmt()        {}
 func (*Assign) stmt()       {}
 func (*SetLabel) stmt()     {}
+func (*SetEntry) stmt()     {}
 func (*SaveSP) stmt()       {}
 func (*RestoreSP) stmt()    {}
 func (*StackAlloc) stmt()   {}
