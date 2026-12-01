@@ -1802,7 +1802,7 @@ in the same activation. `DECLARE PROCESS(5) LABEL;` is an array of them.
 A GOTO may go to a label of any block around the one it is in, and a
 LABEL value may hold one: a *non-local GOTO*, which ends every activation
 between the GOTO's and the label's, as if each had returned, and goes on
-at the label in its activation ([9.4](#94-leaving-by-goto)). An element of
+at the label in its activation ([9.5](#95-leaving-by-goto)). An element of
 an outer block's label array is gone to only by a constant subscript
 (`%PLIG-E-NOTIMPL` for a computed one).
 
@@ -2498,7 +2498,38 @@ IF SIG->SIGNAL_ARRAY.NAME = ONCODE() THEN ...
 A program that declares a procedure or variable named ONCODE (as a main
 procedure of that name does) hides the built-in in its scope.
 
-### 9.4 Leaving by GOTO
+### 9.4 How an ON-unit ends
+
+An ON-unit that runs to its END has *handled* the condition, and the
+program goes on where it was interrupted (15.1.3): after the SIGNAL, the
+I/O statement, or the operation that failed. What the failed operation
+left is undefined: an integer division by zero leaves its dividend as the
+quotient (the VAX's rule), a floating one nothing. The VAX reports
+floating overflow, underflow, and division by zero as *faults*, before
+the instruction has finished, where going on would run it again and fail
+again for ever; GOVAX$PLIRTL goes on after it instead, as after the
+integer *traps*. So a loop whose ON-unit just counts its failures runs to
+its end:
+
+```pli
+ON ZERODIVIDE ZEROS = ZEROS + 1;
+DO I = 1 TO N;
+    R(I) = 10 / B(I);                 /* a B(I) of 0 leaves R(I) undefined */
+END;
+```
+
+An ON-unit may also leave by GOTO (9.5), stop the program with STOP, or
+pass the condition on with RESIGNAL (9.6).
+
+A condition raised while an ON-unit runs is searched for from the ON-unit
+outward, through the blocks the first condition happened in (the User's
+Guide's Figure 17-7): an ERROR ON-unit of B that overflows can be taken
+by a FIXEDOVERFLOW ON-unit of C, the procedure B called, where the ERROR
+was signaled. The same ON-unit is found again if the second condition is
+the same as the first, so an ON-unit that raises its own condition runs
+until the stack is used up, as the Guide warns.
+
+### 9.5 Leaving by GOTO
 
 An ON-unit may end by going to a label outside itself, in the block that
 established it or any block around that: the activations between, the
@@ -2540,7 +2571,7 @@ govax does it as VMS's languages do: GOVAX$PLIRTL's `PLIG$GOTO` signals a
 condition of its own, and its frame's handler asks VMS's `$UNWIND` to
 remove the frames down to the label's and resume at the label.
 
-### 9.5 Passing a condition on: RESIGNAL
+### 9.6 Passing a condition on: RESIGNAL
 
 `CALL RESIGNAL();` in an ON-unit says it doesn't handle the condition
 after all: when the ON-unit ends, the search goes on outward from the

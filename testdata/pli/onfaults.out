@@ -1,0 +1,14 @@
+B: ERROR ON-unit
+C: FIXEDOVERFLOW ON-unit
+B: back in the ERROR ON-unit
+C: after the SIGNAL
+ZERODIVIDE: SS$_FLTDIV_F
+after the F division
+ZERODIVIDE: SS$_FLTDIV_F
+after the D division
+OVERFLOW: SS$_FLTOVF_F
+after the overflow
+ZERODIVIDE: SS$_FLTDIV_F
+ZERODIVIDE: SS$_FLTDIV_F
+five passes, two of them divisions by zero
+  $STATUS == "%X00000001"

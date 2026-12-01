@@ -1,0 +1,57 @@
+/* How ON-units complete (15.1.3; the User's Guide's 17.3 and 17.4.3):
+   floating division by zero in F and D, a floating overflow, and divisions
+   by zero in a loop are faults (the instruction hasn't finished), and when
+   the ON-unit ends the program goes on after the instruction, its result
+   undefined; the Guide's Figure 17-7, a FIXEDOVERFLOW raised in B's ERROR
+   ON-unit taken by C's ON-unit, C being the procedure the ERROR happened
+   in, then the ERROR ON-unit and C going on. */
+ONFAULTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, K) FIXED BINARY(31);
+    DECLARE (X, Y, Z) FLOAT BINARY(24), (DX, DY) FLOAT BINARY(53);
+    DECLARE B(5) FLOAT BINARY(24) INITIAL(1, 0, 2, 0, 4);
+    DECLARE (SS$_FLTDIV_F, SS$_FLTOVF_F) GLOBALREF FIXED BINARY(31) VALUE;
+
+    CALL BB;
+
+    ON ZERODIVIDE BEGIN;
+        IF ONCODE() = SS$_FLTDIV_F THEN
+            PUT SKIP LIST('ZERODIVIDE: SS$_FLTDIV_F');
+    END;
+    ON OVERFLOW BEGIN;
+        IF ONCODE() = SS$_FLTOVF_F THEN
+            PUT SKIP LIST('OVERFLOW: SS$_FLTOVF_F');
+    END;
+    X = 1;
+    Y = 0;
+    Z = X / Y;
+    PUT SKIP LIST('after the F division');
+    DX = 1;
+    DY = 0;
+    DX = DX / DY;
+    PUT SKIP LIST('after the D division');
+    X = 1E38;
+    X = X * 1E10;
+    PUT SKIP LIST('after the overflow');
+    K = 0;
+    DO I = 1 TO 5;
+        Z = 10 / B(I);
+        K = K + 1;
+    END;
+    IF K = 5 THEN PUT SKIP LIST('five passes, two of them divisions by zero');
+
+BB: PROCEDURE;
+    ON ERROR BEGIN;
+        PUT SKIP LIST('B: ERROR ON-unit');
+        I = 2147483647;
+        I = I + 1;
+        PUT SKIP LIST('B: back in the ERROR ON-unit');
+    END;
+    CALL CC;
+END BB;
+
+CC: PROCEDURE;
+    ON FIXEDOVERFLOW PUT SKIP LIST('C: FIXEDOVERFLOW ON-unit');
+    SIGNAL ERROR;
+    PUT SKIP LIST('C: after the SIGNAL');
+END CC;
+END ONFAULTS;

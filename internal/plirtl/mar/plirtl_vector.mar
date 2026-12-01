@@ -190,6 +190,11 @@
 	.MASK	PLIG$REVERT
 	JMP	L^PLIG$REVERT+2
 
+PLIG$$HANDLER_ENTRY::		; the entry's own address, the one a
+				; program's frames hold at 0(FP), which
+				; the library's code compares a frame's
+				; handler with (inside the image, the name
+				; PLIG$HANDLER is the routine, not this)
 	.TRANSFER PLIG$HANDLER	; 248: a PL/I frame's condition handler
 	.MASK	PLIG$HANDLER	;      (PLIRTL_CONDITION)
 	JMP	L^PLIG$HANDLER+2

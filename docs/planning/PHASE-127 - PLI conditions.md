@@ -117,7 +117,7 @@ Revised by the survey (A.14; A.15, question 13).
    nested blocks, through label constants of enclosing blocks and LABEL
    values of other activations.
 6. **RESIGNAL, each condition's completion rule, and conditions within
-   ON-units** (the search past the earlier condition's frames, A.6).
+   ON-units** (done 2026-12-01) (the search past the earlier condition's frames, A.6).
 7. **The main procedure's default handling and FINISH**: `PLIG$MAIN_HANDLER`,
    STOP's and the main RETURN's FINISH, the exit handler's, the
    unhandled condition's message in PL/I's terms.
@@ -277,6 +277,31 @@ Revised by the survey (A.14; A.15, question 13).
   `nonlocal.pli` (both paging modes); goldens `nonlocal` in ir and
   codegen, sema's `gotos` and `conditions`, codegen's `gotos` (PLIG$GOTO).
   PLI.md's 7.3 and 9.4.
+- **2026-12-01:** Subtask 6, completion and conditions inside ON-units.
+  RESIGNAL was subtask 3's. **Faults** (revisiting A.9 and question 6's
+  guard, which would end a loop whose ON-unit mends a divisor and meets
+  another zero at the same PC): an ON-unit that ends normally after
+  SS$_FLTOVF_F, SS$_FLTDIV_F, or SS$_FLTUND_F has the program go on after
+  the faulting instruction, as after a trap (CALL_UNIT moves the signal
+  array's PC with SKIP, which decodes the instruction's length: the
+  opcodes that can fault, the F, D, G, and H ADD, SUB, MUL, and DIV and the
+  narrowing CVTs, in a table with their operands' sizes, and the operand
+  specifiers by the VAX Architecture's modes; an opcode not in the table
+  is resignaled); its result is left undefined, as 15.1.4 says.
+  **Conditions inside an ON-unit** (A.6): CALL_UNIT's frame has
+  NESTED_HANDLER, which VMS calls after the ON-unit's own frames and
+  before it skips to the first condition's establisher's caller; it
+  searches the PL/I frames from the first condition's frame (the
+  establisher's index less the mechanism array's depth, counted along the
+  frame chain from CALL_UNIT's, whose own AP it keeps at -8(FP), a frame's
+  saved AP being its caller's) out to the establisher, calling an ON-unit
+  it finds with the second condition and a mechanism array naming its
+  frame, going on past one that resignals. The per-frame search is
+  SEARCH_FRAME, PLIG$HANDLER's too. Found while testing: inside the
+  image, the name PLIG$HANDLER is the routine, not the vector entry a
+  program's frames hold, so the vector has a global label of its own for
+  it, PLIG$$HANDLER_ENTRY. Checked with /G_FLOAT too (DIVG, DIVH).
+  Corpus: `onfaults.pli` (both paging modes). PLI.md's 9.4.
 
 # Part A — the survey (2026-12-01)
 
