@@ -32,6 +32,10 @@ const (
 	ErrorNonlocal = 2 // a GOTO through a label of another activation
 	ErrorNoLabel  = 3 // a GOTO to a label array's element that labels nothing
 	ErrorNoReturn = 4 // a function's END reached without a RETURN
+
+	// ErrorNoGeneration is a CONTROLLED variable used or freed with no
+	// generation (9.6).
+	ErrorNoGeneration = 5
 )
 
 // labelBlock is the block a label's statement starts, made the first time

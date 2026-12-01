@@ -116,8 +116,15 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	case sema.FnIndex, sema.FnSearch, sema.FnVerify:
 		return l.stringPosition(e)
 	case sema.FnAddr:
-		// ADDR(x): x's address, a POINTER (9.5).
+		// ADDR(x): x's address, a POINTER (9.5); a whole controlled
+		// variable's newest generation's, or null (9.6.2).
+		if r, ok := e.Args[0].(*sema.Ref); ok && r.Sym.Home() == sema.ControlledHome && (r.Sym.Member == nil || r.Sym.Member.Parent == nil) {
+			return l.controlledAddr(r.Sym)
+		}
+
 		return &Addr{Of: l.placeOf(e.Args[0])}
+	case sema.FnAllocation:
+		return l.allocation(e.Args[0].(*sema.Ref).Sym)
 	case sema.FnRank:
 		// RANK(c): the character's code, 0 to 255, by EXTZV of its byte.
 		return &Field{At: l.textOf(e.Args[0]).At, Size: &Const{Value: 8, W: Long}}

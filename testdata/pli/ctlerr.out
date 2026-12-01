@@ -1,0 +1,9 @@
+%PLIG-F-ERROR, a CONTROLLED variable was used or freed with no generation allocated
+%SYSTEM-F-ABORT, abort
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+                                                           00000000  00000000
+CTLERR          CTLERR                                     00000000  00000000
+once                 1
+  $STATUS == "%X1000002C"

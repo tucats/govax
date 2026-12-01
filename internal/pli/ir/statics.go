@@ -222,12 +222,33 @@ func (s *statics) block(b *sema.Block, prefix string) {
 
 		switch home := sym.Home(); home {
 		case sema.FrameHome, sema.BasedHome:
+		case sema.ControlledHome:
+			s.anchor(sym, prefix)
 		case sema.ValueHome:
 			s.value(sym)
 		default:
 			s.make(sym, home, prefix)
 		}
 	}
+}
+
+// anchor makes a CONTROLLED variable's anchor (9.6; Phase 126's A.6): a
+// longword in $DATA, zero until ALLOCATE, holding the address of its
+// newest generation's header.
+func (s *statics) anchor(sym *sema.Symbol, prefix string) {
+	st := &Static{
+		Name:   sym.Name,
+		Prefix: prefix,
+		Home:   sema.StaticHome,
+		Psect:  "$DATA",
+		Size:   4,
+		Align:  4,
+		Sym:    sym,
+		Note:   "the newest generation of " + variableNote(sym),
+	}
+
+	s.bySym[sym] = st
+	s.prog.Statics = append(s.prog.Statics, st)
 }
 
 // value records a GLOBALDEF VALUE variable's symbol; a GLOBALREF VALUE one

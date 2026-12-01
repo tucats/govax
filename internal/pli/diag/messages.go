@@ -359,6 +359,8 @@ var messages = map[string]kind{
 	"NOLOCNEED":  {Error, "%s isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)"},
 	"NOTLOCATOR": {Error, "%s isn't a pointer or offset value, which a locator qualifier must be (9.5.5)"},
 	"NOTBASED":   {Error, "%s isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)"},
+	"CTLSET":     {Error, "an ALLOCATE of %s, a CONTROLLED variable, can't have SET: its generations are its own (9.5.3)"},
+	"NOTCTL":     {Error, "the ALLOCATION built-in takes a CONTROLLED variable's name, not %s (19.2)"},
 	"ALLOCSET":   {Error, "an ALLOCATE of %s needs SET(pointer): its declaration names no pointer variable to set (9.5.3)"},
 	"OFFSETAREA": {Error, "%s can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)"},
 	"AREAUSE":    {Error, "an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)"},

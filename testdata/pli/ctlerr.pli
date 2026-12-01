@@ -1,0 +1,11 @@
+/* A CONTROLLED variable referred to with no generation allocated: the
+   ERROR condition (9.6), PLIG$ERROR's message and SS$_ABORT until
+   ON-units come. */
+CTLERR: PROCEDURE OPTIONS(MAIN);
+    DECLARE STR CHARACTER(5) CONTROLLED;
+    ALLOCATE STR;
+    STR = 'once';
+    PUT LIST(STR, ALLOCATION(STR));
+    FREE STR;
+    STR = 'twice';
+END CTLERR;

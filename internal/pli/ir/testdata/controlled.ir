@@ -1,0 +1,59 @@
+static CTL.S  static $DATA  4 bytes  the newest generation of CHARACTER(10)
+static CTL.T  static $DATA  4 bytes  the newest generation of CHARACTER(*)
+routine CTL main frame 32
+  slot  N      -4    4   FIXED BINARY(31)
+  slot  P      -8    4   POINTER
+  slot  I      -12   4   FIXED BINARY(31)
+  slot  $T1    -16   4   the generation's length
+  slot  $T2    -20   4   the new generation
+  slot  $T3    -24   4   the newest generation of S
+  slot  $T4    -32   8   a controlled string's address and length
+  datum $K1    text "x         "
+  datum $K2    text "abc"
+B1:
+  ; line 2
+  ; line 5
+  assign $T1 = 10.L
+  call $T2 = PLIG$ALLOCATE(add($T1.L, 16.L))
+  assign $T3 = CTL.S.L
+  assign @$T2 = $T3.L
+  assign @$T2+4 = 1.L
+  when ne($T3.L, 0.L) {assign @$T2+4 = add(@$T3+4.L, 1.L)}
+  assign @$T2+8 = $T1.L
+  assign CTL.S = $T2.L
+  ; line 6
+  assign $T1 = CTL.S.L
+  when eq($T1.L, 0.L) {call PLIG$ERROR(5.L)}
+  move @$T1+16(10) = $K1(10)
+  ; line 7
+  assign N = 3.L
+  ; line 8
+  assign $T2 = N.L
+  call $T3 = PLIG$ALLOCATE(add($T2.L, 16.L))
+  assign $T1 = CTL.T.L
+  assign @$T3 = $T1.L
+  assign @$T3+4 = 1.L
+  when ne($T1.L, 0.L) {assign @$T3+4 = add(@$T1+4.L, 1.L)}
+  assign @$T3+8 = $T2.L
+  assign CTL.T = $T3.L
+  ; line 9
+  assign $T2 = CTL.T.L
+  when eq($T2.L, 0.L) {call PLIG$ERROR(5.L)}
+  assign $T4 = add($T2.L, 16.L)
+  assign $T4+4 = @$T2+8.L
+  move @$T4($T4+4.L<=32767) = $K2(3)
+  ; line 10
+  assign $T3 = CTL.S.L
+  when ne($T3.L, 0.L) {assign $T3 = @$T3+4.L}
+  assign I = $T3.L
+  ; line 11
+  assign $T1 = CTL.S.L
+  when ne($T1.L, 0.L) {assign $T1 = add($T1.L, 16.L)}
+  assign P = $T1.L
+  ; line 12
+  assign $T2 = CTL.S.L
+  when eq($T2.L, 0.L) {call PLIG$ERROR(5.L)}
+  assign CTL.S = @$T2.L
+  call PLIG$FREE($T2.L)
+  ; line 13
+  return 1.L

@@ -87,7 +87,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 4. **AREA and OFFSET** (done 2026-12-01): area storage and assignment, offsets and their
    conversions to and from pointers, OFFSET() and POINTER(), a based
    variable located by an offset, null offsets.
-5. **CONTROLLED** and ALLOCATION: generations stacked by GOVAX$PLIRTL,
+5. **CONTROLLED** and ALLOCATION (done 2026-12-01): generations stacked by GOVAX$PLIRTL,
    ADDR of a generation, ERROR with none.
 6. **DEFINED and POSITION**: simple and string overlay defining, a base
    reference's subscripts evaluated at each use, the VAX's looser
@@ -186,6 +186,27 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   made and after ALLOCATE of a based one (`zeroArea`; STATIC areas are
   zero already). Corpus: `areas.pli` (both paging modes); goldens `areas`
   in sema (every message), ir, and codegen. PLI.md's 8.3.
+- **2026-12-01:** Subtask 5, controlled variables. sema: CONTROLLED's
+  home (`ControlledHome`), in the subset and on major structures; a
+  CHARACTER(N) CONTROLLED is a `Star` string, N analyzed for ALLOCATE;
+  ALLOCATE and FREE of a controlled variable (CTLSET for SET; a `->`
+  qualifier is NOLOCNEED); ALLOCATION (and ALLOCN), NOTCTL for anything
+  but a controlled variable's name. The IR, all in line, no new run-time
+  routine (A.6's plan had GOVAX$PLIRTL keep the stacks; lowering them
+  needed nothing it couldn't write): an anchor longword in `$DATA` per
+  variable (`statics.go`'s `anchor`); a generation a PLIG$ALLOCATE block
+  with a 16-byte header (the previous generation, the count, the extent,
+  reserved: `genPrevious` and the rest), linked and counted at ALLOCATE
+  (`allocateGeneration`), unlinked and freed at FREE (`freeGeneration`);
+  a reference's place the newest generation's storage, the ERROR
+  condition with none (`generation`, PLIG$ERROR code 5); ALLOCATION the
+  newest's count; ADDR of a whole controlled variable the newest's
+  storage or null. Found while testing: ALLOCATION refused a controlled
+  structure (a major structure has a member record too; fixed); a
+  traceback's header line ends in a carriage return, which an expected
+  file must keep. Corpus: `control.pli` (both paging modes) and
+  `ctlerr.pli`; goldens `controlled` in sema (every message), ir, and
+  codegen. PLI.md's 8.4.
 
 # Part A — the survey (2026-12-01)
 

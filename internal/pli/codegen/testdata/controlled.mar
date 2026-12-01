@@ -1,0 +1,156 @@
+	.TITLE	T
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+CTL.S:					; S, the newest generation of CHARACTER(10), STATIC in $DATA
+	.BLKB	4
+CTL.T:					; T, the newest generation of CHARACTER(*), STATIC in $DATA
+	.BLKB	4
+
+; Storage map for CTL, the main procedure: a frame of 32 bytes below FP
+;   N    FIXED BINARY(31)                          -4(FP)           CTL.N
+;   P    POINTER                                   -8(FP)           CTL.P
+;   I    FIXED BINARY(31)                          -12(FP)          CTL.I
+;   $T1  the generation's length                   -16(FP)          CTL.$T1
+;   $T2  the new generation                        -20(FP)          CTL.$T2
+;   $T3  the newest generation of S                -24(FP)          CTL.$T3
+;   $T4  a controlled string's address and length  -32(FP)          CTL.$T4
+;   S    the newest generation of CHARACTER(10)    STATIC in $DATA  CTL.S
+;   T    the newest generation of CHARACTER(*)     STATIC in $DATA  CTL.T
+;
+CTL.N = -4				; N, FIXED BINARY(31)
+CTL.P = -8				; P, POINTER
+CTL.I = -12				; I, FIXED BINARY(31)
+CTL.$T1 = -16				; $T1, the generation's length
+CTL.$T2 = -20				; $T2, the new generation
+CTL.$T3 = -24				; $T3, the newest generation of S
+CTL.$T4 = -32				; $T4, a controlled string's address and length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+CTL.$K1:				; 'x         '
+	.ASCII	/x         /
+CTL.$K2:				; 'abc'
+	.ASCII	/abc/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Controlled variables (Phase 126's A.6). */
+;    2  CTL: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	CTL,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#32,SP			; the frame
+;    3      DECLARE S CHARACTER(10) CONTROLLED, N FIXED BINARY(31), T CHARACTER(N) CONTROLLED,
+;    4              P POINTER, I FIXED BINARY(31);
+;    5      ALLOCATE S;
+	MOVL	#10,CTL.$T1(FP)
+	ADDL3	CTL.$T1(FP),#16,R0
+	PUSHL	R0
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,CTL.$T2(FP)
+	MOVL	CTL.S,CTL.$T3(FP)
+	MOVL	CTL.$T3(FP),@CTL.$T2(FP)
+	MOVL	#4,R0
+	MOVAB	@CTL.$T2(FP)[R0],R0
+	MOVL	#1,(R0)
+	TSTL	CTL.$T3(FP)
+	BNEQ	CTL.$2
+	BRW	CTL.$1
+CTL.$2:
+	MOVL	#4,R0
+	MOVAB	@CTL.$T2(FP)[R0],R0
+	MOVL	#4,R1
+	MOVAB	@CTL.$T3(FP)[R1],R1
+	ADDL3	(R1),#1,(R0)
+CTL.$1:
+	MOVL	#8,R0
+	MOVAB	@CTL.$T2(FP)[R0],R0
+	MOVL	CTL.$T1(FP),(R0)
+	MOVL	CTL.$T2(FP),CTL.S
+;    6      S = 'x';
+	MOVL	CTL.S,CTL.$T1(FP)
+	TSTL	CTL.$T1(FP)
+	BEQL	CTL.$4
+	BRW	CTL.$3
+CTL.$4:
+	PUSHL	#5
+	CALLS	#1,G^PLIG$ERROR
+CTL.$3:
+	MOVL	#16,R0
+	MOVAB	@CTL.$T1(FP)[R0],R0
+	MOVQ	CTL.$K1,(R0)
+	MOVW	CTL.$K1+8,8(R0)
+;    7      N = 3;
+	MOVL	#3,CTL.N(FP)
+;    8      ALLOCATE T;
+	MOVL	CTL.N(FP),CTL.$T2(FP)
+	ADDL3	CTL.$T2(FP),#16,R0
+	PUSHL	R0
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,CTL.$T3(FP)
+	MOVL	CTL.T,CTL.$T1(FP)
+	MOVL	CTL.$T1(FP),@CTL.$T3(FP)
+	MOVL	#4,R0
+	MOVAB	@CTL.$T3(FP)[R0],R0
+	MOVL	#1,(R0)
+	TSTL	CTL.$T1(FP)
+	BNEQ	CTL.$6
+	BRW	CTL.$5
+CTL.$6:
+	MOVL	#4,R0
+	MOVAB	@CTL.$T3(FP)[R0],R0
+	MOVL	#4,R1
+	MOVAB	@CTL.$T1(FP)[R1],R1
+	ADDL3	(R1),#1,(R0)
+CTL.$5:
+	MOVL	#8,R0
+	MOVAB	@CTL.$T3(FP)[R0],R0
+	MOVL	CTL.$T2(FP),(R0)
+	MOVL	CTL.$T3(FP),CTL.T
+;    9      T = 'abc';
+	MOVL	CTL.T,CTL.$T2(FP)
+	TSTL	CTL.$T2(FP)
+	BEQL	CTL.$8
+	BRW	CTL.$7
+CTL.$8:
+	PUSHL	#5
+	CALLS	#1,G^PLIG$ERROR
+CTL.$7:
+	ADDL3	CTL.$T2(FP),#16,CTL.$T4(FP)
+	MOVL	#8,R0
+	MOVAB	@CTL.$T2(FP)[R0],R0
+	MOVL	(R0),CTL.$T4+4(FP)
+	MOVC5	#3,CTL.$K2,#^A/ /,CTL.$T4+4(FP),@CTL.$T4(FP)
+;   10      I = ALLOCATION(S);
+	MOVL	CTL.S,CTL.$T3(FP)
+	TSTL	CTL.$T3(FP)
+	BNEQ	CTL.$10
+	BRW	CTL.$9
+CTL.$10:
+	MOVL	#4,R0
+	MOVAB	@CTL.$T3(FP)[R0],R0
+	MOVL	(R0),CTL.$T3(FP)
+CTL.$9:
+	MOVL	CTL.$T3(FP),CTL.I(FP)
+;   11      P = ADDR(S);
+	MOVL	CTL.S,CTL.$T1(FP)
+	TSTL	CTL.$T1(FP)
+	BNEQ	CTL.$12
+	BRW	CTL.$11
+CTL.$12:
+	ADDL2	#16,CTL.$T1(FP)
+CTL.$11:
+	MOVL	CTL.$T1(FP),CTL.P(FP)
+;   12      FREE S;
+	MOVL	CTL.S,CTL.$T2(FP)
+	TSTL	CTL.$T2(FP)
+	BEQL	CTL.$14
+	BRW	CTL.$13
+CTL.$14:
+	PUSHL	#5
+	CALLS	#1,G^PLIG$ERROR
+CTL.$13:
+	MOVL	@CTL.$T2(FP),CTL.S
+	PUSHL	CTL.$T2(FP)
+	CALLS	#1,G^PLIG$FREE
+;   13  END CTL;
+	MOVL	#1,R0
+	RET
+
+	.END	CTL

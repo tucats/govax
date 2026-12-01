@@ -97,6 +97,8 @@ Every program stays as later phases add theirs.
 | `pointers.pli` | Pointers and based variables: ADDR of a scalar, a string, a structure, and an element; BASED(P) and a based variable reached only with ->; a based structure's members by its pointer and by ->; a based pointer and P->Q->X; NULL, = and ^=; a pointer as a dummy argument and as a function's value; a FLOAT's bits read and its sign set through a based structure of bit fields (Phase 126) |
 | `heap.pli` | ALLOCATE and FREE: a linked list of based structures allocated through the structure's own pointer, walked with ->, and freed node by node with FREE P->X; a based CHARACTER(N) whose N is computed at ALLOCATE and at each reference; ALLOCATE with SET; a thousand allocations each freed (Phase 126) |
 | `areas.pli` | Areas and offsets: an AREA managed by the program through a based structure laid over it (its reserved first longword zero when made), a list of cells linked by OFFSETs made with the OFFSET built-in and walked through a based structure located by an offset, the area copied whole and the same offsets walking the copy, POINTER, pointer = offset and offset = pointer, NULL as the null offset (Phase 126) |
+| `control.pli` | Controlled variables: the manual's examples (STR's three generations freed newest first, NEXT_MOVE as a stack emptied by ALLOCATION, ADDR of a generation of STOPS kept by a based MIDPOINT while later ones hide it), a CHARACTER(N) CONTROLLED whose N is kept with each generation, and a recursive procedure pushing a generation per level (Phase 126) |
+| `ctlerr.pli` | A CONTROLLED variable used with no generation: PLIG$ERROR's message and SS$_ABORT until Phase 127 (Phase 126) |
 
 ## Programs of several compilations
 

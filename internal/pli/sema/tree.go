@@ -448,7 +448,8 @@ type Allocate struct {
 }
 
 // Free is FREE (9.5.4): the storage of Sym, a based variable, at Locator's
-// pointer given back.
+// pointer given back; for a CONTROLLED variable (no Locator), its newest
+// generation (9.6).
 type Free struct {
 	StmtBase
 	Sym     *Symbol
@@ -636,8 +637,10 @@ const (
 	FnByte
 	FnRank
 
-	// FnAddr is ADDR(x), x's POINTER (19.2).
+	// FnAddr is ADDR(x), x's POINTER (19.2); FnAllocation ALLOCATION(x),
+	// a CONTROLLED variable's generations.
 	FnAddr
+	FnAllocation
 )
 
 // fnNames are the built-ins' names.
@@ -646,7 +649,7 @@ var fnNames = [...]string{
 	"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP", "LOG",
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
-	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR",
+	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION",
 }
 
 // String is the built-in's name.

@@ -1,0 +1,14 @@
+Third                        3
+Second                       2
+First                        1
+left                 0
+Go West
+Go South
+Go East
+Go North
+stop 9  stop 5
+abcdefg              7
+abcd                 4
+depth                3
+after                0
+  $STATUS == "%X00000001"

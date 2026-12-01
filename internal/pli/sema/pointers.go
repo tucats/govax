@@ -223,7 +223,9 @@ func (a *analyzer) nullBuiltin(c *builtinCall) Expr {
 	return &Const{T: pointerType, Value: big.NewInt(0), Text: "NULL()", Pos: c.pos, Converted: true}
 }
 
-// ALLOCATE and FREE (9.5.3, 9.5.4; Phase 126's A.4). ALLOCATE X gets
+// ALLOCATE and FREE (9.5.3, 9.5.4, 9.6; Phase 126's A.4 and A.6). Of a
+// CONTROLLED variable, ALLOCATE pushes a new generation and FREE pops the
+// newest; neither takes a pointer. Of a BASED one, ALLOCATE X gets
 // storage for a based variable's current extents (a CHARACTER(N) BASED's N
 // evaluated now) and stores its address in SET's pointer, or else in the
 // pointer variable X's declaration names; FREE X, or FREE P->X, gives the
@@ -240,6 +242,17 @@ func (a *analyzer) allocateStmt(base StmtBase, s *ast.Allocate) Stmt {
 	}
 
 	stmt := &Allocate{StmtBase: base, Sym: sym, Size: a.sizeOf(sym)}
+
+	// A controlled variable's generation goes on its own stack (9.6).
+	if sym.Home() == ControlledHome {
+		if s.Set != nil {
+			a.report("CTLSET", s.Set.Position(), sym.Name)
+
+			return nil
+		}
+
+		return stmt
+	}
 
 	if s.Set != nil {
 		stmt.Set = a.target(s.Set)
@@ -297,8 +310,13 @@ func (a *analyzer) freeStmt(base StmtBase, s *ast.Free) Stmt {
 		target = l.Target
 	}
 
-	if a.allocTarget(target, "FREE") == nil {
+	sym := a.allocTarget(target, "FREE")
+	if sym == nil {
 		return nil
+	}
+
+	if sym.Home() == ControlledHome && target == s.Target {
+		return &Free{StmtBase: base, Sym: sym}
 	}
 
 	r, ok := a.ref(s.Target).(*Ref)
@@ -328,7 +346,8 @@ func (a *analyzer) allocTarget(e ast.Expr, stmt string) *Symbol {
 		return nil
 	case sym.broken:
 		return nil
-	case sym.Class != Variable || sym.Member != nil && sym.Member.Parent != nil || sym.Home() != BasedHome:
+	case sym.Class != Variable || sym.Member != nil && sym.Member.Parent != nil ||
+		sym.Home() != BasedHome && sym.Home() != ControlledHome:
 		a.report("NOTBASED", name.Pos, name.Name)
 
 		return nil
@@ -347,4 +366,36 @@ func (a *analyzer) sizeOf(sym *Symbol) Expr {
 	}
 
 	return &Const{T: Binary(MaxBinary), Value: big.NewInt(int64(sym.Size())), Pos: sym.Pos, Converted: true}
+}
+
+// allocationBuiltin types ALLOCATION(x) (19.2): how many generations of
+// x, a CONTROLLED variable's name, exist (NOTCTL for anything else).
+func (a *analyzer) allocationBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 1, 1) {
+		return &broken{pos: c.pos}
+	}
+
+	name, ok := c.args[0].(*ast.Name)
+	if !ok {
+		a.report("NOTCTL", c.args[0].Position(), ast.Expression(c.args[0]))
+
+		return &broken{pos: c.pos}
+	}
+
+	sym := a.find(name)
+
+	switch {
+	case sym == nil:
+		a.report("NOTCTL", name.Pos, name.Name)
+
+		return &broken{pos: c.pos}
+	case sym.broken:
+		return &broken{pos: c.pos}
+	case sym.Class != Variable || sym.Member != nil && sym.Member.Parent != nil || sym.Home() != ControlledHome:
+		a.report("NOTCTL", name.Pos, name.Name)
+
+		return &broken{pos: c.pos}
+	}
+
+	return &BuiltinCall{Fn: FnAllocation, Args: []Expr{&Ref{Sym: sym, Pos: name.Pos}}, T: Binary(MaxBinary), Pos: c.pos}
 }

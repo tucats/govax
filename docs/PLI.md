@@ -2091,8 +2091,8 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 *(In progress.)* PL/I's pointers and the storage classes beyond
 AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
-GLOBALREF, READONLY, and VALUE). Still to come: CONTROLLED and DEFINED
-variables, REFER, and the storage built-ins.
+GLOBALREF, READONLY, and VALUE). Still to come: DEFINED variables,
+REFER, and the storage built-ins.
 
 ### 8.1 Pointers and based variables
 
@@ -2219,6 +2219,39 @@ and `POINTER(o, a)`; a null one stays null. A conversion with no area to
 go by is `%PLIG-E-OFFSETAREA`. An offset assigned to an offset is copied
 as it is, whatever areas they name. Offsets compare with `=` and `^=`,
 with each other and with `NULL()`.
+
+### 8.4 Controlled variables
+
+A CONTROLLED variable has no storage until `ALLOCATE` makes a
+generation of it; each ALLOCATE makes another, hiding the one before,
+and `FREE` gives back the newest, uncovering the one before (9.6). A
+reference is always to the newest, and `ALLOCATION(x)` says how many
+there are, so a controlled variable is a stack:
+
+```pli
+DECLARE NEXT_MOVE CHARACTER(5) CONTROLLED;
+DO D = 1 TO 4;
+    ALLOCATE NEXT_MOVE;
+    NEXT_MOVE = DIRECTIONS(D);
+END;
+DO WHILE (ALLOCATION(NEXT_MOVE) ^= 0);   /* West, South, East, North */
+    PUT SKIP LIST('Go ' || TRIM(NEXT_MOVE));
+    FREE NEXT_MOVE;
+END;
+```
+
+A controlled variable's generations are the program's, not a block
+activation's: a recursive procedure's ALLOCATEs pile up on one stack.
+ALLOCATE takes no SET (`%PLIG-E-CTLSET`), and a controlled variable no
+`->` qualifier. `ADDR(x)` is the newest generation's address, or null if
+there is none, so a based variable can keep reaching a generation that
+later ones hide. A CHARACTER(N) CONTROLLED gets N's value at each
+ALLOCATE and keeps it with that generation. Using a controlled variable
+(or freeing it) when it has no generation stops the program:
+
+```
+%PLIG-F-ERROR, a CONTROLLED variable was used or freed with no generation allocated
+```
 
 ## 9. Conditions and ON-units
 

@@ -1,0 +1,27 @@
+-      FILE BLOCK
+2:1      CTL  entry  external
+2:1    PROCEDURE CTL OPTIONS(MAIN) frame 12
+3:13     S  CHARACTER(10)  controlled
+3:41     N  FIXED BINARY(31)  at -4
+3:61     T  CHARACTER(*)  controlled
+4:15     R  structure of 7 bytes  controlled
+4:31       2 A  FIXED BINARY(31)  +0
+4:53       2 B  CHARACTER(3)  +4
+5:13     P  POINTER  at -8
+5:24     I  FIXED BINARY(31)  at -12
+10:9     ALLOCATION  built-in  contextual
+13:9     ADDR  built-in  contextual
+6:5      ALLOCATE S SIZE(10:BIN(31)) SET(?)
+7:5      ALLOCATE T SIZE(N) SET(?)
+8:5      ALLOCATE R SIZE(7:BIN(31)) SET(?)
+10:5     I = (ALLOCATION(S):BIN(31) + ALLOCATION(R):BIN(31)):BIN(31)
+13:5     P = ADDR(S):PTR
+15:5     FREE S AT(?)
+16:5     FREE R AT(?)
+18:1   END CTL
+--- messages
+9:20 CTLSET an ALLOCATE of S, a CONTROLLED variable, can't have SET: its generations are its own (9.5.3)
+11:20 NOTCTL the ALLOCATION built-in takes a CONTROLLED variable's name, not I (19.2)
+12:20 NOTCTL the ALLOCATION built-in takes a CONTROLLED variable's name, not R.A (19.2)
+14:8 NOLOCNEED S isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)
+17:13 NOLOCNEED S isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)

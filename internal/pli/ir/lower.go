@@ -593,6 +593,10 @@ func memberPlace(sym *sema.Symbol) (int, Value) {
 // loaded into a temporary at each reference (9.5.5); any other
 // variable's, varMem's.
 func (l *lowerer) symMem(sym *sema.Symbol, locator sema.Expr) Mem {
+	if sym.Home() == sema.ControlledHome {
+		return l.generation(sym)
+	}
+
 	if locator == nil || sym.Home() != sema.BasedHome {
 		return l.varMem(sym)
 	}
@@ -641,6 +645,127 @@ func (l *lowerer) zeroArea(at Mem) {
 	l.add(&Assign{To: at, Value: &Const{Value: 0, W: Long}})
 }
 
+// A CONTROLLED variable's generations (9.6; Phase 126's A.6) are blocks of
+// the heap, each with a header before the variable's storage, the newest's
+// address in the variable's anchor (statics.go's anchor):
+//
+//	+0	the previous generation's header, 0 for the first
+//	+4	how many generations there are with this one, ALLOCATION's value
+//	+8	the variable's length, for a CHARACTER(N) whose N was computed
+//		when the generation was allocated
+//	+12	reserved
+//	+16	the variable
+const (
+	genPrevious = 0
+	genCount    = 4
+	genExtent   = 8
+	genHeader   = 16
+)
+
+// newest loads a controlled variable's anchor into a temporary: its
+// newest generation's header, 0 if it has none.
+func (l *lowerer) newest(sym *sema.Symbol) Mem {
+	t := Mem{Slot: l.temporary(Temporary, 4, "the newest generation of "+sym.Name)}
+	l.add(&Assign{To: t, Value: &Load{From: l.varMem(sym), W: Long}})
+
+	return t
+}
+
+// generation is a reference to a controlled variable's (or its member's)
+// storage, in its newest generation; with none it is the ERROR condition
+// (PLIG$ERROR code 5). A CHARACTER(N)'s place holds its address and the
+// length its generation was made with, as a CHARACTER(*) parameter's.
+func (l *lowerer) generation(sym *sema.Symbol) Mem {
+	major := sym
+	if sym.Member != nil {
+		major = sym.Member.Major
+	}
+
+	t := l.newest(major)
+	l.add(&When{
+		If:   &Cmp{Rel: Eq, Left: &Load{From: t, W: Long}, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Call{Routine: ErrorRoutine, Args: []Value{&Const{Value: ErrorNoGeneration, W: Long}}}},
+	})
+
+	offset, bit := memberPlace(sym)
+
+	if sym.Type.Star {
+		place := Mem{Slot: l.temporary(Temporary, 8, "a controlled string's address and length")}
+		l.add(&Assign{To: place, Value: &Op{Kind: Add, Left: &Load{From: t, W: Long}, Right: &Const{Value: genHeader, W: Long}}})
+		l.add(&Assign{To: Mem{Slot: place.Slot, Offset: 4}, Value: &Load{From: Mem{Slot: t.Slot, Deferred: true, Offset: genExtent}, W: Long}})
+
+		return Mem{Slot: place.Slot, Deferred: true}
+	}
+
+	return Mem{Slot: t.Slot, Deferred: true, Offset: genHeader + offset, Bit: bit}
+}
+
+// allocateGeneration lowers ALLOCATE of a controlled variable: a block of
+// the variable's size and the header, linked to the generation before it,
+// counted, and made the newest.
+func (l *lowerer) allocateGeneration(s *sema.Allocate) {
+	sym := s.Sym
+	size := Mem{Slot: l.temporary(Temporary, 4, "the generation's length")}
+	l.add(&Assign{To: size, Value: l.long(s.Size)})
+
+	block := Mem{Slot: l.temporary(Temporary, 4, "the new generation")}
+	total := &Op{Kind: Add, Left: &Load{From: size, W: Long}, Right: &Const{Value: genHeader, W: Long}}
+	l.add(&Call{Routine: AllocateRoutine, Args: []Value{total}, Result: &block})
+
+	prev := l.newest(sym)
+	header := func(field int) Mem { return Mem{Slot: block.Slot, Deferred: true, Offset: field} }
+
+	l.add(&Assign{To: header(genPrevious), Value: &Load{From: prev, W: Long}})
+	l.add(&Assign{To: header(genCount), Value: &Const{Value: 1, W: Long}})
+	l.add(&When{
+		If: &Cmp{Rel: Ne, Left: &Load{From: prev, W: Long}, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Assign{To: header(genCount), Value: &Op{Kind: Add,
+			Left: &Load{From: Mem{Slot: prev.Slot, Deferred: true, Offset: genCount}, W: Long}, Right: &Const{Value: 1, W: Long}}}},
+	})
+	l.add(&Assign{To: header(genExtent), Value: &Load{From: size, W: Long}})
+	l.add(&Assign{To: l.varMem(sym), Value: &Load{From: block, W: Long}})
+
+	if t := sym.Type; t.Kind == sema.AreaValue && (t.Star || t.Length >= 4) && sym.Array == nil {
+		l.zeroArea(header(genHeader))
+	}
+}
+
+// freeGeneration lowers FREE of a controlled variable: its newest
+// generation given back, the one before it the newest; with none, the
+// ERROR condition.
+func (l *lowerer) freeGeneration(sym *sema.Symbol) {
+	t := l.newest(sym)
+	l.add(&When{
+		If:   &Cmp{Rel: Eq, Left: &Load{From: t, W: Long}, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Call{Routine: ErrorRoutine, Args: []Value{&Const{Value: ErrorNoGeneration, W: Long}}}},
+	})
+	l.add(&Assign{To: l.varMem(sym), Value: &Load{From: Mem{Slot: t.Slot, Deferred: true, Offset: genPrevious}, W: Long}})
+	l.add(&Call{Routine: FreeRoutine, Args: []Value{&Load{From: t, W: Long}}})
+}
+
+// allocation is ALLOCATION(x): the newest generation's count, 0 with none.
+func (l *lowerer) allocation(sym *sema.Symbol) Value {
+	t := l.newest(sym)
+	l.add(&When{
+		If:   &Cmp{Rel: Ne, Left: &Load{From: t, W: Long}, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Assign{To: t, Value: &Load{From: Mem{Slot: t.Slot, Deferred: true, Offset: genCount}, W: Long}}},
+	})
+
+	return &Load{From: t, W: Long}
+}
+
+// controlledAddr is ADDR of a whole controlled variable: its newest
+// generation's storage, or null with none (9.6.2).
+func (l *lowerer) controlledAddr(sym *sema.Symbol) Value {
+	t := l.newest(sym)
+	l.add(&When{
+		If:   &Cmp{Rel: Ne, Left: &Load{From: t, W: Long}, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Assign{To: t, Value: &Op{Kind: Add, Left: &Load{From: t, W: Long}, Right: &Const{Value: genHeader, W: Long}}}},
+	})
+
+	return &Load{From: t, W: Long}
+}
+
 // The GOVAX$PLIRTL routines of ALLOCATE and FREE (PLIRTL_STORAGE).
 const (
 	AllocateRoutine = "PLIG$ALLOCATE"
@@ -650,6 +775,12 @@ const (
 // allocate lowers ALLOCATE (9.5.3): PLIG$ALLOCATE given the size, its
 // address stored in the pointer.
 func (l *lowerer) allocate(s *sema.Allocate) {
+	if s.Sym.Home() == sema.ControlledHome {
+		l.allocateGeneration(s)
+
+		return
+	}
+
 	at := Mem{Slot: l.temporary(Temporary, 4, "ALLOCATE's storage")}
 	l.add(&Call{Routine: AllocateRoutine, Args: []Value{l.long(s.Size)}, Result: &at})
 	l.add(&Assign{To: l.placeOf(s.Set), Value: &Load{From: at, W: Long}})
@@ -699,7 +830,11 @@ func (l *lowerer) statement(s sema.Stmt) {
 	case *sema.Allocate:
 		l.allocate(s)
 	case *sema.Free:
-		l.add(&Call{Routine: FreeRoutine, Args: []Value{l.long(s.Locator)}})
+		if s.Locator == nil {
+			l.freeGeneration(s.Sym)
+		} else {
+			l.add(&Call{Routine: FreeRoutine, Args: []Value{l.long(s.Locator)}})
+		}
 	case *sema.Stop:
 		l.add(&Call{Routine: Stop})
 		l.current.End = &NoReturn{}
@@ -850,7 +985,7 @@ func (l *lowerer) paramSlot(sym *sema.Symbol) *Slot {
 // length in the variable's slot.
 func (l *lowerer) runTimeExtents(b *sema.Block) {
 	for _, sym := range b.Symbols {
-		if sym.Extent == nil || sym.Home() == sema.BasedHome {
+		if sym.Extent == nil || sym.Home() != sema.FrameHome {
 			continue
 		}
 

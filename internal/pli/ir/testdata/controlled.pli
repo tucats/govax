@@ -1,0 +1,13 @@
+/* Controlled variables (Phase 126's A.6). */
+CTL: PROCEDURE OPTIONS(MAIN);
+    DECLARE S CHARACTER(10) CONTROLLED, N FIXED BINARY(31), T CHARACTER(N) CONTROLLED,
+            P POINTER, I FIXED BINARY(31);
+    ALLOCATE S;
+    S = 'x';
+    N = 3;
+    ALLOCATE T;
+    T = 'abc';
+    I = ALLOCATION(S);
+    P = ADDR(S);
+    FREE S;
+END CTL;

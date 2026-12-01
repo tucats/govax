@@ -308,7 +308,7 @@ var subsetWords = map[string]bool{
 	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
 	"READONLY": true, "VALUE": true, "VARYING": true, "BIT": true, "ALIGNED": true,
 	"PICTURE": true, "LABEL": true, "VARIABLE": true, "ENTRY": true, "RETURNS": true, "OPTIONS": true,
-	"POINTER": true, "BASED": true, "OFFSET": true, "AREA": true,
+	"POINTER": true, "BASED": true, "OFFSET": true, "AREA": true, "CONTROLLED": true,
 }
 
 // attributes gives a variable its type from its completed set: an
@@ -333,11 +333,13 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 	switch {
 	case sym.broken:
 	case set.Data == CharacterData && !set.Varying && (set.StarExtent ||
-		set.RunTimeExtent && (set.Storage == AutomaticStorage || set.Storage == BasedStorage) && sym.Member == nil):
+		set.RunTimeExtent && (set.Storage == AutomaticStorage || set.Storage == BasedStorage ||
+			set.Storage == ControlledStorage) && sym.Member == nil):
 		// A CHARACTER(*) parameter, or an AUTOMATIC CHARACTER(n) with n an
-		// expression, evaluated at block entry (Phase 125's A.7), or a
-		// BASED one, evaluated at each reference and at ALLOCATE (Phase
-		// 126's A.3).
+		// expression, evaluated at block entry (Phase 125's A.7); a BASED
+		// one, evaluated at each reference and at ALLOCATE (Phase 126's
+		// A.3); a CONTROLLED one, at ALLOCATE and kept with the generation
+		// (A.6).
 		sym.Type = starChar
 		if set.RunTimeExtent {
 			sym.ExtentAST = set.Extent

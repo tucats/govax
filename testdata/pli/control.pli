@@ -1,0 +1,66 @@
+/* Controlled variables (9.6): the manual's examples (three generations of
+   STR freed newest first; NEXT_MOVE as a stack, ALLOCATION telling when
+   it is empty; ADDR of a generation of STOPS kept by a based MIDPOINT
+   while later generations hide it), a CHARACTER(N) CONTROLLED whose N is
+   computed at each ALLOCATE and kept with its generation, and a recursive
+   procedure pushing a generation at each level. */
+CONTROL: PROCEDURE OPTIONS(MAIN);
+    DECLARE STR CHARACTER(10) CONTROLLED,
+            NEXT_MOVE CHARACTER(5) CONTROLLED,
+            DIRECTIONS(4) CHARACTER(5) INITIAL('North', 'East', 'South', 'West'),
+            D FIXED BINARY(7),
+            STOPS CHARACTER(20) VARYING CONTROLLED,
+            MIDPOINT CHARACTER(20) VARYING BASED(P), P POINTER, I FIXED BINARY(31),
+            N FIXED BINARY(31), LINE CHARACTER(N) CONTROLLED;
+
+    ALLOCATE STR;
+    STR = 'First';
+    ALLOCATE STR;
+    STR = 'Second';
+    ALLOCATE STR;
+    STR = 'Third';
+    PUT SKIP LIST(STR, ALLOCATION(STR));
+    FREE STR;
+    PUT SKIP LIST(STR, ALLOCATION(STR));
+    FREE STR;
+    PUT SKIP LIST(STR, ALLOCATION(STR));
+    FREE STR;
+    PUT SKIP LIST('left', ALLOCATION(STR));
+
+    DO D = 1 TO 4;
+        ALLOCATE NEXT_MOVE;
+        NEXT_MOVE = DIRECTIONS(D);
+    END;
+    DO WHILE (ALLOCATION(NEXT_MOVE) ^= 0);
+        PUT SKIP LIST('Go ' || TRIM(NEXT_MOVE));
+        FREE NEXT_MOVE;
+    END;
+
+    DO I = 1 TO 9;
+        ALLOCATE STOPS;
+        STOPS = 'stop ' || TRIM(CHARACTER(I));
+        IF I = 5 THEN P = ADDR(STOPS);
+    END;
+    PUT SKIP LIST(STOPS, MIDPOINT);
+
+    N = 4;
+    ALLOCATE LINE;
+    LINE = 'abcdefg';
+    N = 7;
+    ALLOCATE LINE;
+    LINE = 'abcdefg';
+    PUT SKIP LIST(LINE, LENGTH(LINE));
+    FREE LINE;
+    PUT SKIP LIST(LINE, LENGTH(LINE));
+
+    CALL DEPTH(3);
+    PUT SKIP LIST('after', ALLOCATION(STR));
+
+DEPTH: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31);
+    ALLOCATE STR;
+    IF K > 1 THEN CALL DEPTH(K - 1);
+    ELSE PUT SKIP LIST('depth', ALLOCATION(STR));
+    FREE STR;
+END DEPTH;
+END CONTROL;
