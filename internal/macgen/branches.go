@@ -592,6 +592,10 @@ func (v *layout) sweep() {
 			}
 
 		case Instruction:
+			// An entry point in the list (a PL/I ENTRY statement's) is a
+			// way in, as a label something goes to is.
+			live = live || it.Opcode == ".ENTRY"
+
 			if !live {
 				v.remove(i)
 
@@ -617,11 +621,12 @@ func (v *layout) sweep() {
 }
 
 // symbolsIn are the names in an operand that could be labels: an operand of a
-// branch or of MOVAB is one, and a .WORD of a table is two, one less the other.
+// branch or of MOVAB is one, and a .WORD of a table is two, one less the other,
+// for each of the values it lists.
 func symbolsIn(operand string) []string {
 	return strings.FieldsFunc(operand, func(r rune) bool {
 		switch r {
-		case '+', '-', '(', ')', '[', ']', '@', '#', '^':
+		case '+', '-', '(', ')', '[', ']', '@', '#', '^', ',':
 			return true
 		}
 

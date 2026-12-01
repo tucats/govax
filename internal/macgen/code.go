@@ -201,7 +201,14 @@ func (c *Code) Bound(it *Item) int {
 	}
 
 	if it.Opcode == ".WORD" {
-		return 2
+		// A word for each value, which may be one operand of several
+		// values, A-T,B-T (a PL/I CASEL table's line of four).
+		n := 0
+		for _, o := range it.Operands {
+			n += 2 * (strings.Count(o, ",") + 1)
+		}
+
+		return n
 	}
 
 	n := opcodeBound(it.Opcode)

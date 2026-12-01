@@ -15,7 +15,14 @@ type Pass struct {
 }
 
 // Passes are the optimizer's passes over the IR, in the order they run.
-var Passes = []Pass{}
+// Each pass's file opens with a PL/I example and the code before and
+// after; in a line each:
+//
+//   - rotate (rotate.go): a loop's test moved from its top to its bottom,
+//     so each trip takes one branch, not two.
+var Passes = []Pass{
+	{"rotate", Rotate},
+}
 
 // CodePass is one optimization of a routine's instructions, after the code
 // generator has chosen them and before they are written.
@@ -24,8 +31,17 @@ type CodePass struct {
 	Run  func(*macgen.Code)
 }
 
-// CodePasses are the instruction passes, in the order they run.
-var CodePasses = []CodePass{}
+// CodePasses are the instruction passes, in the order they run, both in
+// internal/macgen, which the FORTRAN compiler shares: peephole
+// (macgen.Peephole), single instructions made shorter (MOVL #0,R0 is CLRL
+// R0); and branches (macgen.Branches), short branch forms where the
+// target is near, jumps to jumps threaded, and loops closed with SOBGTR,
+// AOBLEQ, or ACBL. What they know of PL/I's variables is the code
+// generator's facts, by PL/I's rules (codegen's describeVariables).
+var CodePasses = []CodePass{
+	{"peephole", macgen.Peephole},
+	{"branches", macgen.Branches},
+}
 
 // Improve runs every instruction pass on a routine's code: what the code
 // generator is given to call under /OPTIMIZE.

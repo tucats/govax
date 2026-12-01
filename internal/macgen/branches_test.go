@@ -146,6 +146,9 @@ func TestBranchRules(t *testing.T) {
 		{"a branch to what comes next goes",
 			[]string{"BRW S", "S:", "FILL 2", "BEQL U", "U:", "RET"},
 			"FILL 2; RET"},
+		{"an entry point after a return is a way in, and stays",
+			[]string{"RET", ".ENTRY T.E,^M<>", "FILL 2", "RET"},
+			"RET; .ENTRY T.E,^M<>; FILL 2; RET"},
 		{"a low bit's branch to what comes next reads its operand, and stays",
 			[]string{"BLBC T.V,U", "U:", "RET"},
 			"BLBC T.V,U; U:; RET"},
@@ -313,6 +316,39 @@ func TestPeephole(t *testing.T) {
 
 		if got := shown(code); got != want {
 			t.Errorf("%s became %s, want %s", in, got, want)
+		}
+	}
+}
+
+// TestTableOfSeveralValues: a .WORD line of several values (a PL/I CASEL
+// table's) is a word for each, and keeps every label it names.
+func TestTableOfSeveralValues(t *testing.T) {
+	c := &Code{}
+	c.AddInstruction("CASEL", "", []string{"R0", "#0", "#2"})
+	c.AddLabel("T", "", false)
+	c.AddInstruction(".WORD", "", []string{"A-T,B-T,C-T"})
+	c.AddLabel("A", "", false)
+	c.AddInstruction("RET", "", nil)
+	c.AddLabel("B", "", false)
+	c.AddInstruction("RET", "", nil)
+	c.AddLabel("C", "", false)
+	c.AddInstruction("RET", "", nil)
+
+	if got := c.Bound(c.Items[2]); got != 6 {
+		t.Errorf("Bound(.WORD A-T,B-T,C-T) = %d, want 6", got)
+	}
+
+	Branches(c)
+
+	for _, name := range []string{"A", "B", "C"} {
+		found := false
+
+		for _, it := range c.Items {
+			found = found || (it.Kind == Label && it.Name == name)
+		}
+
+		if !found {
+			t.Errorf("the label %s, which the table names, went", name)
 		}
 	}
 }

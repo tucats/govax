@@ -2,6 +2,7 @@ package ir
 
 import (
 	"math/big"
+	"slices"
 
 	"github.com/tucats/govax/internal/pli/picture"
 	"github.com/tucats/govax/internal/pli/sema"
@@ -1092,3 +1093,33 @@ func (*FloatCmp) cond()   {}
 func (*And) cond()        {}
 func (*Or) cond()         {}
 func (*Not) cond()        {}
+
+// Successors are the blocks a terminator can go to, each once, in the
+// order it names them. A JumpVia's are whichever blocks the routine has
+// made LABEL values of, which the terminator doesn't name: nil here, and
+// a caller that needs them finds them (internal/pli/opt's graph).
+func Successors(t Terminator) []*Block {
+	var list []*Block
+
+	add := func(b *Block) {
+		if b != nil && !slices.Contains(list, b) {
+			list = append(list, b)
+		}
+	}
+
+	switch t := t.(type) {
+	case *Jump:
+		add(t.To)
+	case *Branch:
+		add(t.Then)
+		add(t.Else)
+	case *Switch:
+		for _, b := range t.Targets {
+			add(b)
+		}
+
+		add(t.Default)
+	}
+
+	return list
+}

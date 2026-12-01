@@ -207,14 +207,50 @@ func (g *routineGen) generate() {
 	for _, s := range g.slots() {
 		g.code.Displacements[g.slotSymbol(s)] = s.Offset
 	}
+
+	g.describeVariables()
 }
 
-// target gives a block a label, if it hasn't one.
+// describeVariables tells the instruction passes (macgen.Code.Variables)
+// what an operand naming a whole slot of the frame is: a place in the
+// frame, which overlaps another slot only where their bytes do; or, for a
+// slot that holds a parameter's address (@SYM(FP)), a place that may
+// overlap anything, since a PL/I parameter is its argument's own storage
+// (Decision 4 of docs/planning/PHASE-131 - PLI optimizer.md). Nothing in
+// PL/I is volatile: an AST can reach only storage whose address was taken,
+// which no pass keeps out of memory (the author's answer 3).
+func (g *routineGen) describeVariables() {
+	g.code.Variables = map[string]*macgen.Variable{}
+
+	for _, s := range g.slots() {
+		if s.Routine != nil && s.Routine != g.r {
+			continue
+		}
+
+		if s.Indirect {
+			g.code.Variables["@"+g.slotSymbol(s)+"(FP)"] = &macgen.Variable{Overlap: macgen.Unknown}
+
+			continue
+		}
+
+		g.code.Variables[g.slotSymbol(s)+"(FP)"] = &macgen.Variable{Overlap: macgen.InStorage, Region: "frame", Offset: s.Offset, Size: s.Size}
+	}
+}
+
+// target gives a block a label, if it hasn't one. An exported block's
+// label is reached from outside the routine's code, by a nested routine,
+// so no instruction pass may take it out (macgen.Code.Outside).
 func (g *routineGen) target(b *ir.Block) {
 	if g.labels[b] == "" {
 		g.labels[b] = g.newLabel()
 		if b.Exported {
 			g.labels[b] = exportedLabel(g.names, b)
+
+			if g.code.Outside == nil {
+				g.code.Outside = map[string]bool{}
+			}
+
+			g.code.Outside[g.labels[b]] = true
 		}
 	}
 }

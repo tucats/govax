@@ -484,7 +484,7 @@ The survey's decisions drew no objection, and stand.
    `--optimize`, `ir.Check` after each pass, the corpus and modules both
    ways with their counts logged, and the kernels in the harness with
    their `.out` files.
-3. **Rotated loops and the instruction passes**: DO loops tested at the
+3. **Rotated loops and the instruction passes** (done 2026-12-01): DO loops tested at the
    bottom (`AOBLEQ`, `SOBGTR` on counts in memory), and `macgen.Peephole`
    and `macgen.Branches` on PL/I's code.
 4. **PL/I's forms in lowering** (patterns 4–9 and 12):
@@ -565,3 +565,36 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     programs by file name.
   - **Docs.** HELP PLI, PLI.md, and MANUAL.md's synopsis now describe
     `/OPTIMIZE` and the flags.
+- **2026-12-01:** Subtask 3, rotated loops and the instruction passes.
+  - **`internal/flow`** is the graph, its dominators, and its natural
+    loops, generic over the node type (Decision 3), with its own tests.
+    I built it here rather than in subtask 5 because rotation needs loops.
+    FORTRAN's `opt` moves onto it in subtask 5.
+  - **PL/I's graph** (`opt/graph.go`) has every way in from Decision 1:
+    the first block, ENTRY prologues, exported blocks, and LABEL-valued
+    blocks nothing else reaches. A `JumpVia` goes to every LABEL-valued
+    block.
+  - **`Rotate`** is FORTRAN's pass, plus one step FORTRAN left undone: the
+    way in gets a copy of the test (`ir.CloneCond`, of longword
+    comparisons and And, Or, and Not of them) in place of a jump to it.
+    Without the copy, the jump in lands between the step and the test, and
+    `macgen.Branches` can't join them into `AOBLEQ`.
+  - **The code generator now tells the instruction passes** what they
+    need to know:
+    - which operands are whole frame slots (`Code.Variables`, in the
+      frame by offset);
+    - that a parameter's `@SYM(FP)` may overlap anything (Decision 4);
+    - which labels nested routines reach (`Code.Outside`, exported blocks).
+  - **Two fixes in `macgen`:**
+    - An `.ENTRY` in the list (a PL/I ENTRY statement's) is a way in, so
+      the sweep of code after a jump keeps it.
+    - A `.WORD` line of several values (PL/I's CASEL tables, four to a
+      line) is bounded at a word each, and the sweep sees every label it
+      names. Before that fix, `gotos` lost two of its CASEL targets.
+    - FORTRAN's corpus and tests pass unchanged.
+  - **`TestBoundsHold`** in `internal/pli/opt` holds `Code.Bound` to MACRO
+    for every corpus program and kernel, both ways: 228 compilations,
+    72,612 instructions.
+  - **Gains** (instructions, `go test -v`): `matmul` −21.8% (the survey's
+    hand version was −21.6%), `sieve` −32.9%, `interest` −18.6%, `textk`
+    −16.8%, `nested` −14.2%, `arrays` −47.7%, `recurse` −3.5%.
