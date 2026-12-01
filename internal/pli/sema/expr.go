@@ -237,28 +237,38 @@ func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 		return &broken{pos: e.Position()}
 	}
 
-	left, right = a.toBinary(left), a.toBinary(right)
-	if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
-		return &broken{pos: e.Position()}
+	if t.Kind == FixedBinary {
+		left, right = a.toBinary(left), a.toBinary(right)
+		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
+			return &broken{pos: e.Position()}
+		}
 	}
 
 	return &Arith{Op: op, Left: left, Right: right, T: t}
 }
 
 // compiled reports whether the code generator computes values of an
-// arithmetic type yet: FIXED BINARY(p,0) only, until Phase 123's later
-// subtasks (FIXED DECIMAL, scaled binary, FLOAT). A FIXED DECIMAL(p,0)
-// constant also reaches run time, as a PUT LIST item (Phase 120).
+// arithmetic type yet: FIXED BINARY(p,0) and FIXED DECIMAL(p,q), until
+// Phase 123's later subtasks (scaled binary, FLOAT).
 func compiled(t Type) bool {
-	return !t.IsArithmetic() || t.Kind == FixedBinary && t.Scale == 0
+	return !t.IsArithmetic() || t.Kind == FixedBinary && t.Scale == 0 || t.Kind == FixedDecimal
 }
 
 // toBinary is an unscaled FIXED DECIMAL constant converted to FIXED BINARY,
 // as the compiler converts one that meets a binary operand, target, or
 // limit (Phase 120's review): its precision 1+⌈3.32·p⌉, at most 31. A
-// value beyond a longword is reported. Anything else is returned as it is.
+// value beyond a longword is reported. A FIXED DECIMAL value the program
+// computes would need converting when it runs (CVTPL), which is Phase
+// 123's subtask 6: NOTIMPL until then. Anything else is returned as it is.
 func (a *analyzer) toBinary(e Expr) Expr {
 	c, ok := e.(*Const)
+
+	if !ok && e.Type().Kind == FixedDecimal {
+		a.notImpl(e.Position(), "converting a "+e.Type().String()+" value to FIXED BINARY")
+
+		return &broken{pos: e.Position()}
+	}
+
 	if !ok || c.T.Kind != FixedDecimal || c.T.Scale != 0 {
 		return e
 	}
@@ -311,9 +321,11 @@ func (a *analyzer) compare(e *ast.Infix, op Op, left, right Expr) Expr {
 			return &broken{pos: e.Position()}
 		}
 
-		left, right = a.toBinary(left), a.toBinary(right)
-		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
-			return &broken{pos: e.Position()}
+		if t.Kind == FixedBinary {
+			left, right = a.toBinary(left), a.toBinary(right)
+			if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
+				return &broken{pos: e.Position()}
+			}
 		}
 
 		return &Compare{Op: op, Left: left, Right: right}

@@ -139,27 +139,32 @@ $ TYPE CUBES.PLI
 CUBES: PROCEDURE OPTIONS(MAIN);
     DECLARE X FLOAT;
     DO I = 1 TO 3;
-        PUT SKIP LIST(I, I*I*I);
+        X = I*I*I;
+        PUT SKIP LIST(I, X);
     END;
 END CUBES;
 $ PLI CUBES
-%PLIG-E-NOTIMPL, the FLOAT attribute is not implemented yet
-  at line 2 of DUA1:[WORK]CUBES.PLI;1
-      DECLARE X FLOAT;
-                ^
 %PLIG-W-IMPLICIT, I is used but never declared, and is FIXED BINARY(31) AUTOMATIC
   at line 3 of DUA1:[WORK]CUBES.PLI;1
       DO I = 1 TO 3;
          ^
-%PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
+%PLIG-E-NOTIMPL, the FLOAT BINARY(24) variable X is not implemented yet
+  at line 4 of DUA1:[WORK]CUBES.PLI;1
+          X = I*I*I;
+          ^
+%PLIG-E-NOTIMPL, the FLOAT BINARY(24) variable X is not implemented yet
+  at line 5 of DUA1:[WORK]CUBES.PLI;1
+          PUT SKIP LIST(I, X);
+                           ^
+%PLIG-I-SUMMARY, Completed with 2 error(s), 1 warning(s), 0 informational message(s)
+%DCL-E-PLIERRORS, 2 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
 ```
 
 What the compiler handles so far: one external procedure with
-`OPTIONS(MAIN)`; `FIXED BINARY(p)` (p up to 31) and `CHARACTER(n)`
-variables, scalars, arrays, and structures, in every storage class but
+`OPTIONS(MAIN)`; `FIXED BINARY(p)` (p up to 31), `FIXED DECIMAL(p,q)`,
+and `CHARACTER(n)` variables, scalars, arrays, and structures, in every storage class but
 BASED, CONTROLLED, and DEFINED (declarations are
-[chapter 5](#5-declarations-scope-and-storage)); integer constants and character
+[chapter 5](#5-declarations-scope-and-storage)); fixed-point constants and character
 strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
 `|`, and `^`; `IF ... THEN ... ELSE`, `DO; ... END;`, `DO WHILE`, and
 `DO i = m TO n BY k`; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
@@ -733,7 +738,7 @@ A declaration gives a name its attributes: its data type,
 its dimensions or members, where it is stored, and who else can see it.
 This chapter is how govax reads declarations and lays out storage. Every
 declaration of the 1983 manual is read and checked; the attributes whose
-*code* isn't written yet (FLOAT, DECIMAL, BIT, PICTURE, POINTER, BASED,
+*code* isn't written yet (FLOAT, scaled BINARY, BIT, PICTURE, POINTER, BASED,
 and the rest) are reported as `NOTIMPL`, naming them, where a program
 uses them.
 
@@ -1371,7 +1376,7 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$VERSION([text])` | 0 | Returns the library's version in R0, the major number in the high word and the minor in the low (^X00010000 for V1.0). Given a string descriptor, it also writes the text `GOVAX$PLIRTL V1.0` there, padded with blanks or cut short to the string's length. |
 | `PLIG$STOP` | 8 | PL/I's STOP statement: ends the image with `$EXIT` and the status SS$_NORMAL, running its exit handlers and closing its files. It writes nothing, unlike FORTRAN's STOP, and never returns. |
 | `PLIG$PUT_BEGIN(block)` | 16 | Begins a PUT statement to SYSPRINT: block is a longword, the SKIP count (0 for none). Opens SYSPRINT at its first use and does the SKIP, which comes before any item wherever it was written. |
-| `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS, or packed decimal with its digits in DSC$W_LENGTH. |
+| `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS, or packed decimal with its digits in DSC$W_LENGTH and the negative of its fractional digits in DSC$B_SCALE. |
 | `PLIG$PUT_END()` | 32 | Ends a PUT statement. |
 
 **SYSPRINT** is SYS$OUTPUT, its records written with FORTRAN carriage
@@ -1381,7 +1386,10 @@ line, however the program ends (RETURN, END, or STOP). A LIST item is
 written as PL/I converts it to a character string (the 1983 manual's
 A.3.1.1): a FIXED DECIMAL(p) value as p+3 characters (two blanks, the
 digits right-justified with a minus sign just before the first, leading
-zeros blank but the last), a FIXED BINARY(p) value as FIXED
+zeros blank but the last); a FIXED DECIMAL(p,q) one as p+3 characters
+too, all q fractional digits after a point with at least one digit
+before it (`  283.472` for FIXED DECIMAL(6,3), `-0.003344` for (6,6));
+a FIXED BINARY(p) value as FIXED
 DECIMAL(1+CEIL(p/3.32)) (a FIXED BINARY(31) value is 14 characters, a
 FIXED BINARY(15) one 9), and a string as it is. The first item of a line
 starts in column 1, each later one at the next tab stop (columns 1, 9,

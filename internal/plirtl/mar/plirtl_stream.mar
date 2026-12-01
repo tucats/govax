@@ -114,6 +114,7 @@ COLUMN:		.LONG	0		; the characters in the line so far
 LINE_SIZE:	.LONG	0		; the line size
 
 PACKED:		.BLKB	16		; a value as 31 packed digits
+EDIT_PATTERN:	.BLKB	16		; a scaled value's pattern (SCALED_PATTERN)
 FIELD:		.BLKB	FIELD_LEN	; it edited
 RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 
@@ -146,13 +147,20 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 ;	class SD, dtype B, W, or L  a FIXED BINARY value in a byte, word, or
 ;				longword, DSC$B_DIGITS its precision;
 ;	class SD, dtype P	a FIXED DECIMAL value, packed, DSC$W_LENGTH
-;				its digits.
+;				its digits, DSC$B_SCALE the negative of
+;				its fractional digits (-2 for FIXED
+;				DECIMAL(5,2)), as the calling standard
+;				has it: a power of ten.
 ;
 ; Class SD is the VAX calling standard's descriptor of a scaled number,
-; its digits and scale given, so a scaled value (Phase 123) needs no new
-; form. A FIXED value of p decimal digits (a binary one's converted
-; precision) is p+3 characters (A.5.2), or more if its value has more
-; digits than p. Returns SS$_NORMAL in R0.
+; its digits and scale given. A FIXED value of p decimal digits (a binary
+; one's converted precision) is p+3 characters (A.5.2), or more if its
+; value has more digits than p. A value with fractional digits is laid
+; out by A.3.1.1's other two cases: all its fractional digits after a
+; point, at least one digit before the point, and the sign just before
+; the first digit, so FIXED DECIMAL(6,3)'s 283.472 is "  283.472" and
+; FIXED DECIMAL(6,6)'s -.003344 "-0.003344", p+3 characters both.
+; Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$PUT_ITEM,^M<R2,R3,R4,R5,R6,R7>
 	BLBS	OPENED,1$		; open even without PLIG$PUT_BEGIN
@@ -172,7 +180,19 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	BNEQ	20$
 	MOVZWL	DSC$W_LENGTH(R6),R7	; a decimal value: its digits
 	ASHP	#0,R7,@DSC$A_POINTER(R6),#0,#31,PACKED
-	BRB	40$
+	CVTBL	DSC$B_SCALE(R6),R0	; -q
+	MNEGL	R0,R0			; q, its fractional digits
+	BGTR	12$
+	BRB	40$			; none: an integer
+12$:	PUSHL	R0
+	CALLS	#1,SCALED_PATTERN	; the pattern for q, in EDIT_PATTERN
+	EDITPC	#31,PACKED,EDIT_PATTERN,FIELD
+	SKPC	#^A/ /,#FIELD_LEN,FIELD
+	ADDL2	#3,R7			; p+3 characters, or all of them
+	CMPL	R0,R7
+	BLEQ	44$
+	MOVL	R0,R7
+	BRB	44$
 20$:	MOVL	DSC$A_POINTER(R6),R0	; a binary value, made a longword
 	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_B
 	BNEQ	22$
@@ -214,6 +234,66 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	CALLS	#2,PUT_TEXT
 	MOVL	#SS$_NORMAL,R0
 	RET
+
+;
+; SCALED_PATTERN(q)
+;
+; Writes in EDIT_PATTERN the EDITPC pattern that makes a 31-digit packed
+; number with q fractional digits (1 to 31) A.3.1.1's characters, 34 of
+; them, as PATTERN does for an integer:
+;
+;	EO$FILL 1	a blank, so the field has 34 characters;
+;	EO$FLOAT n	the integral digits but the last (31-q-1 of them, in
+;			runs of at most 15), the sign floating before the
+;			first that isn't zero;
+;	EO$END_FLOAT	the sign, if none of them was significant;
+;	EO$MOVE 1	the last integral digit, a 0 if it is one: the point
+;			is always preceded by a digit;
+;	EO$INSERT "."	the point (significance is set, so not a fill);
+;	EO$MOVE q	the fractional digits;
+;	EO$END		the end.
+;
+; With no integral digits (q = 31), the sign, then EO$INSERT "0" and the
+; point: "-0." or " 0.", as A.3.1.1 begins such a value.
+;
+SCALED_PATTERN:
+	.WORD	^M<R2,R3>
+	MOVAB	EDIT_PATTERN,R3
+	SUBL3	4(AP),#31,R2		; the integral digits
+	BEQL	10$
+	MOVB	#^X81,(R3)+		; EO$FILL 1
+	DECL	R2			; all but the last, floating
+	MOVL	#^XA0,R1		; EO$FLOAT
+	BSBB	PATTERN_RUN
+	MOVB	#^X01,(R3)+		; EO$END_FLOAT
+	MOVB	#^X91,(R3)+		; EO$MOVE 1
+	BRB	20$
+10$:	MOVB	#^X01,(R3)+		; EO$END_FLOAT
+	MOVB	#^X44,(R3)+		; EO$INSERT "0"
+	MOVB	#^A/0/,(R3)+
+20$:	MOVB	#^X44,(R3)+		; EO$INSERT "."
+	MOVB	#^A/./,(R3)+
+	MOVL	4(AP),R2		; the fractional digits
+	MOVL	#^X90,R1		; EO$MOVE
+	BSBB	PATTERN_RUN
+	CLRB	(R3)			; EO$END
+	RET
+
+;
+; PATTERN_RUN: writes at R3 (advanced past them) the operator in R1
+; (EO$FLOAT or EO$MOVE) for R2 digits, in runs of at most 15, since an
+; operator's count is a nibble; nothing for 0. Changes R2.
+;
+PATTERN_RUN:
+	CMPL	R2,#15
+	BLEQ	10$
+	ADDB3	#15,R1,(R3)+
+	SUBL2	#15,R2
+	BRB	PATTERN_RUN
+10$:	TSTL	R2
+	BEQL	20$
+	ADDB3	R2,R1,(R3)+
+20$:	RSB
 
 ;
 ; PLIG$PUT_END()

@@ -195,6 +195,12 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.Call:
 		g.call(s)
 
+	case *ir.Decimal:
+		g.decimal(s)
+
+	case *ir.Shift:
+		g.shift(s)
+
 	default:
 		panic(fmt.Sprintf("codegen: a statement of type %T", s))
 	}
@@ -401,6 +407,10 @@ func (g *routineGen) jumpIf(c ir.Cond, sense bool, target string) {
 	case *ir.TextCmp:
 		g.compareText(c)
 		g.branchOn(unsignedBranch, c.Rel, sense, target)
+
+	case *ir.DecimalCmp:
+		g.compareDecimal(c)
+		g.branchOn(signedBranch, c.Rel, sense, target)
 
 	case *ir.Not:
 		g.jumpIf(c.Of, !sense, target)

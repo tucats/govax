@@ -2,6 +2,7 @@ package ir
 
 import (
 	"fmt"
+	"math/big"
 	"sort"
 
 	"github.com/tucats/govax/internal/pli/sema"
@@ -61,6 +62,10 @@ const (
 	// SymbolPiece is a VALUE global symbol's value, which the linker gives
 	// (the User's Guide's 15.2.2), of Size bytes.
 	SymbolPiece
+
+	// PackedPiece is a FIXED DECIMAL value, Packed, as packed decimal of
+	// Digits digits.
+	PackedPiece
 )
 
 // Piece is one initial value of a Static: Offset bytes from its start.
@@ -71,15 +76,49 @@ type Piece struct {
 	Value  int64
 	Text   string
 	Symbol string
+	Packed *big.Int
+	Digits int
 }
 
 // Bytes is how many bytes the piece fills.
 func (p Piece) Bytes() int {
-	if p.Kind == TextPiece {
+	switch p.Kind {
+	case TextPiece:
 		return len(p.Text)
+	case PackedPiece:
+		return p.Digits/2 + 1
 	}
 
 	return p.Size
+}
+
+// PackedBytes is v as VAX packed decimal of digits digits (the VAX
+// Architecture's 9.2.2): two digits to a byte, the most significant first,
+// the last byte's low nibble the sign, 12 (^XC) for + and 13 (^XD) for -;
+// an even number of digits leaves the first byte's high nibble 0.
+func PackedBytes(v *big.Int, digits int) []byte {
+	text := new(big.Int).Abs(v).String()
+	nibbles := make([]byte, digits+1)
+
+	for i := range text {
+		nibbles[digits-len(text)+i] = text[i] - '0'
+	}
+
+	nibbles[digits] = 12
+	if v.Sign() < 0 {
+		nibbles[digits] = 13
+	}
+
+	if len(nibbles)%2 != 0 {
+		nibbles = append([]byte{0}, nibbles...)
+	}
+
+	out := make([]byte, len(nibbles)/2)
+	for i := range out {
+		out[i] = nibbles[2*i]<<4 | nibbles[2*i+1]
+	}
+
+	return out
 }
 
 // GlobalValue is a GLOBALDEF VALUE variable: a global symbol whose value is
@@ -277,8 +316,11 @@ func listPieces(sym *sema.Symbol) []Piece {
 func valuePiece(e sema.Expr, t sema.Type) Piece {
 	switch e := e.(type) {
 	case *sema.Const:
-		if t.Kind == sema.Character {
+		switch t.Kind {
+		case sema.Character:
 			return Piece{Kind: TextPiece, Text: e.Text}
+		case sema.FixedDecimal:
+			return Piece{Kind: PackedPiece, Packed: fixedValue(e, t.Scale), Digits: t.Precision}
 		}
 
 		return Piece{Kind: IntPiece, Size: t.Size(), Value: constValue(e)}
@@ -325,6 +367,8 @@ func (p Piece) String() string {
 		return "'" + p.Text + "'"
 	case SymbolPiece:
 		return fmt.Sprintf("#%s.%s", p.Symbol, widthNames[Width(p.Size)])
+	case PackedPiece:
+		return fmt.Sprintf("%s.P%d", p.Packed, p.Digits)
 	}
 
 	return fmt.Sprintf("%d.%s", p.Value, widthNames[Width(p.Size)])

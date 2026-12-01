@@ -1,6 +1,7 @@
 package codegen
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -221,6 +222,8 @@ func settled(pieces []ir.Piece) []ir.Piece {
 				value[p.Offset+k] = int64(p.Text[k])
 			case ir.IntPiece:
 				value[p.Offset+k] = p.Value >> (8 * k) & 0xFF
+			case ir.PackedPiece:
+				value[p.Offset+k] = int64(ir.PackedBytes(p.Packed, p.Digits)[k])
 			}
 		}
 	}
@@ -286,6 +289,8 @@ func writePieces(w *macgen.Writer, pieces []ir.Piece, size int) {
 			}
 		case ir.SymbolPiece:
 			w.Statement("", directives[p.Size], p.Symbol, "a VALUE symbol's value")
+		case ir.PackedPiece:
+			w.Statement("", ".PACKED", packed(p.Packed, p.Digits), fmt.Sprintf("FIXED DECIMAL(%d)", p.Digits))
 		default:
 			for i+n < len(pieces) && sameNumber(pieces[i+n], p, p.Offset+n*p.Size) {
 				n++

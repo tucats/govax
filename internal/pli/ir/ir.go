@@ -97,12 +97,18 @@ const (
 	// describes is in the frame: written whole at each use, from a
 	// prototype in $PDATA, then given its address.
 	DescriptorSlot
+
+	// PackedTemporary is a FIXED DECIMAL value for a while, packed
+	// decimal: an operation's result, an operand moved to another scale
+	// (lowerdecimal.go).
+	PackedTemporary
 )
 
 // Slot is a place in the routine's frame, a negative displacement from FP.
 type Slot struct {
 	// Name is the variable's name, or the temporary's: $Tn for a
-	// Temporary, $En for a Control value, $Dn for a descriptor.
+	// Temporary, $En for a Control value, $Dn for a descriptor, $Pn for a
+	// packed decimal value.
 	Name string
 	Kind SlotKind
 
@@ -246,8 +252,10 @@ type Descriptor struct {
 	// bytes, a packed value's digits (the standard's rule for DTYPE_P).
 	Length int
 
-	// Digits and Scale are a class SD descriptor's precision and scale
-	// factor.
+	// Digits and Scale are a class SD descriptor's DSC$B_DIGITS and
+	// DSC$B_SCALE: the precision, and the power of ten the stored integer
+	// is multiplied by, so -q for FIXED DECIMAL(p,q) (the calling
+	// standard's rule).
 	Digits, Scale int
 
 	// Points is the datum described; nil in a prototype, whose address
@@ -328,10 +336,39 @@ type Call struct {
 	Args    []Value
 }
 
-func (*Line) stmt()   {}
-func (*Assign) stmt() {}
-func (*Move) stmt()   {}
-func (*Call) stmt()   {}
+// Packed is a packed decimal operand: Digits digits at a place, ⌊Digits/2⌋+1
+// bytes. Its scale isn't kept: lowering has lined the operands of every
+// statement up (lowerdecimal.go), so the instructions see integers.
+type Packed struct {
+	At     Mem
+	Digits int
+}
+
+// Decimal computes Left op Right into To, packed decimal: ADDP6, SUBP6,
+// MULP, or DIVP for Add, Sub, Mul, and Div (no Neg: lowering subtracts from
+// a zero). A result too large for To's digits is a decimal overflow trap
+// (the entry mask's DV: FIXEDOVERFLOW), a division by zero a trap always.
+// DIVP's quotient is truncated toward zero.
+type Decimal struct {
+	Kind            OpKind
+	To, Left, Right Packed
+}
+
+// Shift stores From in To shifted Count digits, left for a positive count
+// and right for a negative one, the digits shifted out truncated (A.1.1):
+// ASHP, or MOVP for a copy of the same length. A value too large for To's
+// digits is a decimal overflow trap.
+type Shift struct {
+	To, From Packed
+	Count    int
+}
+
+func (*Line) stmt()    {}
+func (*Assign) stmt()  {}
+func (*Move) stmt()    {}
+func (*Call) stmt()    {}
+func (*Decimal) stmt() {}
+func (*Shift) stmt()   {}
 
 // Text is a character string in memory: its first byte and its length.
 type Text struct {
@@ -486,8 +523,20 @@ type Not struct {
 	Of Cond
 }
 
-func (*Cmp) cond()     {}
-func (*TextCmp) cond() {}
-func (*And) cond()     {}
-func (*Or) cond()      {}
-func (*Not) cond()     {}
+// DecimalCmp compares two packed decimal values of one scale, signed:
+// CMPP3 for operands of one length, else CMPP4.
+type DecimalCmp struct {
+	Rel         Relation
+	Left, Right Packed
+
+	// Before are the statements that compute the operands, written just
+	// before the comparison, so that they run only when the test does.
+	Before []Stmt
+}
+
+func (*Cmp) cond()        {}
+func (*TextCmp) cond()    {}
+func (*DecimalCmp) cond() {}
+func (*And) cond()        {}
+func (*Or) cond()         {}
+func (*Not) cond()        {}

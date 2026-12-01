@@ -546,11 +546,21 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 		return value, false
 	case from.IsArithmetic() && compiled(to) && to.IsArithmetic():
 		c, ok := value.(*Const)
-		if !ok {
-			return value, true
-		}
 
-		if c.T.Kind != FixedDecimal || c.T.Scale != 0 {
+		switch {
+		case !ok && to.Kind == FixedBinary:
+			converted := a.toBinary(value)
+
+			return converted, converted.Type().Kind != Invalid
+		case !ok && from.Kind != FixedDecimal:
+			// A binary value into a decimal target: CVTLP, Phase 123's
+			// subtask 6.
+			a.notImpl(value.Position(), "converting a "+from.String()+" value to "+to.String())
+
+			return value, false
+		case !ok:
+			return value, true
+		case to.Kind == FixedDecimal || c.T.Kind != FixedDecimal || c.T.Scale != 0:
 			return a.convertConst(c, to)
 		}
 
@@ -847,10 +857,10 @@ func (a *analyzer) listItem(e ast.Expr) Expr {
 		return nil
 	}
 
-	// What PUT LIST writes so far: FIXED BINARY, CHARACTER, and an integer
-	// constant (Phase 120's A.5.2); the other arithmetic types are Phase
-	// 123's later subtasks.
-	if t := value.Type(); !compiled(t) && !(t.Kind == FixedDecimal && t.Scale == 0) {
+	// What PUT LIST writes so far: FIXED BINARY, FIXED DECIMAL, and
+	// CHARACTER (Phase 120's A.5.2, Phase 123's A.11); scaled binary and
+	// FLOAT are Phase 123's later subtasks.
+	if t := value.Type(); !compiled(t) {
 		a.notImpl(e.Position(), "a "+t.String()+" value in PUT LIST")
 
 		return nil

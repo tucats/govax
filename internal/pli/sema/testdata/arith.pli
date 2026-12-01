@@ -29,8 +29,21 @@ ARITH: PROCEDURE OPTIONS(MAIN);
     /* Comparisons of constants. */
     IF 1.5 < 2E0 THEN I = 1;
 
-    /* What the code generator can't compute yet. */
+    /* FIXED DECIMAL of every scale is computed (Phase 123's subtask 3). */
     D5 = 1.25;
+    D5 = D5 + D10 * 2;
+    PUT LIST(D5 / 3, 1.25);
+
+    /* Run-time conversions between decimal and binary wait for subtask 6. */
+    I = D10;
+    D10 = I;
+    I = I + D10;
+    A(D10) = 0;
+    IF D10 > I THEN I = 0;
+    DO I = 1 TO D10;
+    END;
+
+    /* What the code generator can't compute yet. */
     I = F24;
-    PUT LIST(2.5E25, 1.25);
+    PUT LIST(2.5E25);
 END ARITH;

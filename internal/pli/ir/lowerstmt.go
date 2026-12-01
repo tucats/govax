@@ -5,14 +5,20 @@ import (
 )
 
 // store assigns a value to a variable or an element: a character value
-// moved, padded or cut to the target's length (12.1); a FIXED BINARY one
-// converted to the target's width.
+// moved, padded or cut to the target's length (12.1); a FIXED DECIMAL one
+// computed into it or shifted to its scale (storeDecimal); a FIXED BINARY
+// one converted to the target's width.
 func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 	to := l.placeOf(target)
 	t := target.Type()
 
-	if t.Kind == sema.Character {
+	switch t.Kind {
+	case sema.Character:
 		l.add(&Move{To: Text{At: to, Length: t.Length}, From: l.textOf(e)})
+
+		return
+	case sema.FixedDecimal:
+		l.storeDecimal(target, to, t, e)
 
 		return
 	}
@@ -297,7 +303,8 @@ func (l *lowerer) put(s *sema.Put) {
 // item is a LIST item's descriptor (A.7): class S of text for a CHARACTER
 // value; class SD for a FIXED one, its digits the precision that sets the
 // item's width in the line (A.5.2), of a byte, word, or longword for a
-// binary value and packed for a decimal constant. What is in $PDATA is
+// binary value and packed for a decimal one, with its scale (decimalItem).
+// What is in $PDATA is
 // described there; what is in the frame needs a descriptor in the frame,
 // copied from a prototype and given the address at each use (so a
 // recursive activation can't see another's, FORTRAN's Phase 89 rule). A
@@ -317,11 +324,20 @@ func (l *lowerer) item(e sema.Expr) Mem {
 
 		return l.itemAt(t, l.placeOf(e))
 	case sema.FixedDecimal:
-		c := e.(*sema.Const)
-		d := Descriptor{Class: ClassSD, Dtype: DtypeP, Length: t.Precision, Digits: t.Precision}
-		d.Points = l.packed(c.Value, t.Precision)
+		d := decimalItem(t)
 
-		return Mem{Datum: l.descriptor(d)}
+		switch x := e.(type) {
+		case *sema.Const:
+			d.Points = l.packed(x.Value, t.Precision)
+
+			return Mem{Datum: l.descriptor(d)}
+		case *sema.Ref, *sema.Elem:
+			return l.framed(d, l.placeOf(e))
+		}
+
+		temp := l.packedTemp(t.Precision)
+
+		return l.framed(d, l.decInto(e, &temp).At)
 	}
 
 	d := Descriptor{Class: ClassSD, Dtype: DtypeL, Length: 4, Digits: t.Precision}
@@ -347,13 +363,24 @@ func (l *lowerer) item(e sema.Expr) Mem {
 // itemAt is the descriptor of a variable or element of type t at a place:
 // class S for CHARACTER, class SD of its width for FIXED BINARY.
 func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
-	if t.Kind == sema.Character {
+	switch t.Kind {
+	case sema.Character:
 		return l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, at)
+	case sema.FixedDecimal:
+		return l.framed(decimalItem(t), at)
 	}
 
 	w := WidthOf(t)
 
 	return l.framed(Descriptor{Class: ClassSD, Dtype: DtypeOf(w), Length: int(w), Digits: t.Precision}, at)
+}
+
+// decimalItem is the class SD descriptor of a FIXED DECIMAL(p,q) value
+// (its pointer not yet given): packed, DSC$W_LENGTH its p digits, and
+// DSC$B_SCALE -q, the calling standard's power of ten the integer the
+// digits make is multiplied by.
+func decimalItem(t sema.Type) Descriptor {
+	return Descriptor{Class: ClassSD, Dtype: DtypeP, Length: t.Precision, Digits: t.Precision, Scale: -t.Scale}
 }
 
 // framed is a descriptor in the frame for a value in the frame: the

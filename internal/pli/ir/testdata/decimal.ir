@@ -1,0 +1,101 @@
+static DECIMAL.S  static $DATA  3 bytes  FIXED DECIMAL(5,2)
+  +0  -1250.P5
+routine DECIMAL main frame 100
+  slot  A      -9    3   FIXED DECIMAL(5,2)
+  slot  B      -11   2   FIXED DECIMAL(3,1)
+  slot  C      -15   4   FIXED DECIMAL(7,2)
+  slot  Q      -31   16  FIXED DECIMAL(31,27)
+  slot  N      -34   3   FIXED DECIMAL(4)
+  slot  T      -46   12  (1:3) FIXED DECIMAL(6,2)
+  slot  I      -6    2   FIXED BINARY(15)
+  slot  J      -4    4   FIXED BINARY(31)
+  slot  P      -50   4   FIXED DECIMAL(6,2)
+  slot  $P1    -56   3   a FIXED DECIMAL value
+  slot  $P2    -64   5   a FIXED DECIMAL value
+  slot  $P3    -80   16  a FIXED DECIMAL value
+  slot  $P4    -84   4   a FIXED DECIMAL value
+  slot  $D1    -96   12  a LIST item's descriptor
+  slot  $E1    -100  4   an element's number, in a whole array
+  datum $K1    packed 325 digits 6
+  datum $K2    packed 0 digits 1
+  datum $K3    packed 150 digits 3
+  datum $K4    packed 700 digits 7
+  datum $K5    packed 250 digits 5
+  datum $K6    packed 250 digits 7
+  datum $K7    packed 1 digits 4
+  datum $K8    packed 3 digits 1
+  datum $K9    packed 2 digits 4
+  datum $K10   control SKIP(0)
+  datum $K11   descriptor SD P length 5 digits 5 scale -2 (prototype)
+  datum $K12   packed 2 digits 1
+  datum $K13   descriptor SD P length 5 digits 5 scale -1 (prototype)
+  datum $K14   descriptor SD P length 6 digits 6 scale -2 (prototype)
+  datum $K15   packed 25 digits 3
+  datum $K16   descriptor SD P length 3 digits 3 scale -2 -> $K15
+B1:
+  ; line 3
+  shift P.P6 = $K1.P6
+  ; line 9
+  shift $P1.P4 = B.P3 << 1
+  packed C.P7 = add(A.P5, $P1.P4)
+  ; line 10
+  shift $P1.P4 = B.P3 << 1
+  packed A.P5 = add(A.P5, $P1.P4)
+  ; line 11
+  packed $P2.P9 = mul(A.P5, B.P3)
+  shift C.P7 = $P2.P9 >> 1
+  ; line 12
+  shift $P3.P31 = A.P5 << 26
+  packed Q.P31 = div($P3.P31, B.P3)
+  ; line 13
+  packed $P1.P4 = sub($K2.P1, N.P4)
+  shift N.P4 = $P1.P4
+  ; line 14
+  packed $P4.P7 = sub(T-4[cvt.L(I.W)*4].P6, $K3.P3)
+  shift T-4[cvt.L(I.W)*4].P6 = $P4.P7
+  ; line 15
+  shift C.P7 = $K4.P7
+  ; line 16
+  shift A.P5 = $K5.P5
+  shift C.P7 = $K6.P7
+  ; line 17
+  assign I = 2.W
+  assign J = 2.L
+  ; line 18
+  branch {shift $P1.P4 = B.P3 << 1} gt.dec(A.P5, $P1.P4) B2 B3
+B2:  ; IF's THEN
+  ; line 18
+  shift N.P4 = $K7.P4
+  jump B3
+B3:  ; after the IF
+  ; line 19
+  branch and({shift $P1.P4 = B.P3 << 1} eq.dec(A.P5, $P1.P4), lt.dec(N.P4, $K8.P1)) B4 B5
+B4:  ; IF's THEN
+  ; line 19
+  shift N.P4 = $K9.P4
+  jump B5
+B5:  ; after the IF
+  ; line 20
+  call PLIG$PUT_BEGIN(addr($K10))
+  move $D1(12) = $K11(12)
+  assign $D1+4 = addr(A)
+  call PLIG$PUT_ITEM(addr($D1))
+  packed $P1.P5 = mul(B.P3, $K12.P1)
+  move $D1(12) = $K13(12)
+  assign $D1+4 = addr($P1)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = 0.L
+  jump B6
+B6:  ; the test for each element of T
+  branch lt($E1.L, 3.L) B7 B8
+B7:  ; each element of T
+  move $D1(12) = $K14(12)
+  assign $D1+4 = addr(T[$E1.L*4])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B6
+B8:  ; after each element of T
+  call PLIG$PUT_ITEM(addr($K16))
+  call PLIG$PUT_END()
+  ; line 21
+  return 1.L

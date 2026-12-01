@@ -1,0 +1,21 @@
+/* FIXED DECIMAL at run time: operands lined up to a scale, results in
+   packed temporaries or straight into the target, comparisons, LIST. */
+DECIMAL: PROC OPTIONS(MAIN);
+    DECLARE A FIXED DEC(5,2), B FIXED DEC(3,1), C FIXED DEC(7,2);
+    DECLARE Q FIXED DEC(31,27), N FIXED DEC(4), T(3) FIXED DEC(6,2);
+    DECLARE I FIXED BIN(15), J FIXED BIN(31);
+    DECLARE S FIXED DEC(5,2) STATIC INITIAL(-12.5);
+    DECLARE P FIXED DEC(6,2) INITIAL(3.25);
+    C = A + B;
+    A = A + B;
+    C = A * B;
+    Q = A / B;
+    N = -N;
+    T(I) = T(I) - 1.5;
+    C = 7;
+    A, C = 2.5;
+    I, J = 2.5;
+    IF A > B THEN N = 1;
+    IF A = B & N < 3 THEN N = 2;
+    PUT LIST(A, B * 2, T, 0.25);
+END DECIMAL;

@@ -1,0 +1,12 @@
+/* FIXEDOVERFLOW of FIXED DECIMAL before Phase 127's conditions: a sum too
+   big for its FIXED DECIMAL(3) target traps as it is stored (ADDP4 into
+   three digits, with the entry mask's DV set), the line PUT LIST had begun
+   is written as the image ends, and VMS's catch-all reports the trap. */
+DECOVF: PROCEDURE OPTIONS(MAIN);
+    DECLARE N FIXED DECIMAL(3), P FIXED DECIMAL(5,2);
+    N = 999;
+    P = 999.99;
+    PUT LIST('before', N, P);
+    N = N + 1;
+    PUT SKIP LIST('never');
+END DECOVF;

@@ -156,13 +156,19 @@ func (l *lowerer) nthElement(sym *sema.Symbol, index Value) Mem {
 	return m
 }
 
-// held is a value computed once to be stored in several places: a binary
-// value (a constant, a variable's load, or a temporary's), or a character
+// held is a value computed once to be stored in several places: an
+// arithmetic constant, converted to each place's type as it is stored; a
+// binary value (a variable's load, or a temporary's); a packed decimal
+// value of a scale (a variable's place, or a temporary's); or a character
 // string's place.
 type held struct {
-	binary Value
-	text   Text
-	isText bool
+	constant *sema.Const
+	binary   Value
+	text     Text
+	isText   bool
+	dec      Packed
+	decScale int
+	isDec    bool
 }
 
 // holdValue computes an assignment's scalar value once, for several
@@ -184,9 +190,28 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 		return held{text: t, isText: true}
 	}
 
+	if c, ok := e.(*sema.Const); ok {
+		return held{constant: c}
+	}
+
+	if t := e.Type(); t.Kind == sema.FixedDecimal {
+		h := held{decScale: t.Scale, isDec: true}
+
+		switch e.(type) {
+		case *sema.Ref:
+			h.dec = l.dec(e)
+		case *sema.Elem:
+			h.dec = l.packedTemp(t.Precision)
+			l.add(&Shift{To: h.dec, From: l.dec(e)})
+		default:
+			temp := l.packedTemp(t.Precision)
+			h.dec = l.decInto(e, &temp)
+		}
+
+		return h
+	}
+
 	switch e := e.(type) {
-	case *sema.Const:
-		return held{binary: &Const{Value: constValue(e), W: Long}}
 	case *sema.Ref:
 		if v := symbolic(e); v != nil {
 			return held{binary: v}
@@ -204,19 +229,17 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 // storeHeld stores a held value at a place of type t: a string moved,
 // padded or cut (12.1); a binary value converted to the place's width.
 func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
-	if h.isText {
+	switch {
+	case h.isText:
 		l.add(&Move{To: Text{At: to, Length: t.Length}, From: h.text})
-
-		return
-	}
-
-	w := WidthOf(t)
-
-	switch v := h.binary.(type) {
-	case *Const:
-		l.add(&Assign{To: to, Value: &Const{Value: v.Value, W: w}})
+	case h.constant != nil && t.Kind == sema.FixedDecimal:
+		l.add(&Shift{To: Packed{At: to, Digits: t.Precision}, From: l.constAt(h.constant, t)})
+	case h.constant != nil:
+		l.add(&Assign{To: to, Value: &Const{Value: fixedValue(h.constant, 0).Int64(), W: WidthOf(t)}})
+	case h.isDec:
+		l.add(&Shift{To: Packed{At: to, Digits: t.Precision}, From: h.dec, Count: t.Scale - h.decScale})
 	default:
-		l.add(&Assign{To: to, Value: narrowed(v, w)})
+		l.add(&Assign{To: to, Value: narrowed(h.binary, WidthOf(t))})
 	}
 }
 

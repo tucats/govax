@@ -26,7 +26,12 @@
 23:5     END
 30:5     IF '1'B THEN
 30:23      I = 1:BIN(5)
-36:1   END ARITH
+33:5     D5 = 1.25:DEC(5,2)
+34:5     D5 = (D5 + (D10 * 2:DEC(1)):DEC(12)):DEC(15,2)
+35:5     PUT LIST((D5 / 3:DEC(1)):DEC(31,28), 1.25:DEC(3,2))
+43:5     DO I = 1:BIN(5) TO ?
+44:5     END
+49:1   END ARITH
 --- messages
 8:25 FLOATPREC H113 is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
 8:48 FLOATPREC H34 is FLOAT of precision 34, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
@@ -36,7 +41,11 @@
 22:19 NOTINT 3.0E+00 isn't an integer, and is converted to one here, its fraction dropped
 26:11 MIXEDSCALE * combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
 27:10 MIXEDSCALE > combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
-33:5 NOTIMPL the FIXED DECIMAL(5,2) variable D5 is not implemented yet
-34:9 NOTIMPL the FLOAT BINARY(24) variable F24 is not implemented yet
-35:14 NOTIMPL a FLOAT DECIMAL(2) value in PUT LIST is not implemented yet
-35:22 NOTIMPL a FIXED DECIMAL(3,2) value in PUT LIST is not implemented yet
+38:9 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
+39:11 NOTIMPL converting a FIXED BINARY(31) value to FIXED DECIMAL(10) is not implemented yet
+40:13 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
+41:7 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
+42:8 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
+43:17 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
+47:9 NOTIMPL the FLOAT BINARY(24) variable F24 is not implemented yet
+48:14 NOTIMPL a FLOAT DECIMAL(2) value in PUT LIST is not implemented yet

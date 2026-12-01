@@ -151,10 +151,12 @@
 // type's precision, not its value.
 //
 // Values of the types the code generator doesn't compute yet (compiled:
-// FIXED DECIMAL, scaled FIXED BINARY, and FLOAT, until Phase 123's later
-// subtasks) are typed but NOTIMPL wherever the program would need them at
-// run time: a reference to such a variable (awaitsCode), an operation
-// giving one that isn't folded, a PUT LIST item.
+// scaled FIXED BINARY and FLOAT, until Phase 123's later subtasks) are
+// typed but NOTIMPL wherever the program would need them at run time: a
+// reference to such a variable (awaitsCode), an operation giving one that
+// isn't folded, a PUT LIST item. FIXED DECIMAL of every scale is computed,
+// but not yet converted to or from FIXED BINARY when the program runs
+// (toBinary and convertTo say NOTIMPL; subtask 6).
 //
 // # Constants: folded, and converted when compiling
 //
@@ -169,8 +171,8 @@
 // integer is needed (integer, with NOTINT), is converted now, its fraction
 // truncated (A.1.1). An integer constant that meets a binary operand, or a
 // controlled DO's start, limit, or step, is converted to FIXED BINARY here
-// (toBinary), so later passes see only binary arithmetic: a decimal value
-// reaches run time only as a PUT LIST item, which PUT writes as decimal. A
+// (toBinary), so later passes see binary arithmetic or decimal arithmetic,
+// never the two mixed. A
 // comparison of constants becomes a BIT(1) constant, and & or | with a
 // constant operand is settled or left to the other operand.
 //

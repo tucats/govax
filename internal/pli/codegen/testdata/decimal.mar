@@ -1,0 +1,186 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+DECIMAL.S:				; S, FIXED DECIMAL(5,2), STATIC in $DATA
+	.PACKED	-01250			; FIXED DECIMAL(5)
+
+; Storage map for DECIMAL, the main procedure: a frame of 100 bytes below FP
+;   A    FIXED DECIMAL(5,2)                     -9(FP)           DECIMAL.A
+;   B    FIXED DECIMAL(3,1)                     -11(FP)          DECIMAL.B
+;   C    FIXED DECIMAL(7,2)                     -15(FP)          DECIMAL.C
+;   Q    FIXED DECIMAL(31,27)                   -31(FP)          DECIMAL.Q
+;   N    FIXED DECIMAL(4)                       -34(FP)          DECIMAL.N
+;   T    (1:3) FIXED DECIMAL(6,2)               -46(FP)          DECIMAL.T
+;   I    FIXED BINARY(15)                       -6(FP)           DECIMAL.I
+;   J    FIXED BINARY(31)                       -4(FP)           DECIMAL.J
+;   P    FIXED DECIMAL(6,2)                     -50(FP)          DECIMAL.P
+;   $P1  a FIXED DECIMAL value                  -56(FP)          DECIMAL.$P1
+;   $P2  a FIXED DECIMAL value                  -64(FP)          DECIMAL.$P2
+;   $P3  a FIXED DECIMAL value                  -80(FP)          DECIMAL.$P3
+;   $P4  a FIXED DECIMAL value                  -84(FP)          DECIMAL.$P4
+;   $D1  a LIST item's descriptor               -96(FP)          DECIMAL.$D1
+;   $E1  an element's number, in a whole array  -100(FP)         DECIMAL.$E1
+;   S    FIXED DECIMAL(5,2)                     STATIC in $DATA  DECIMAL.S
+;
+DECIMAL.A = -9				; A, FIXED DECIMAL(5,2)
+DECIMAL.B = -11				; B, FIXED DECIMAL(3,1)
+DECIMAL.C = -15				; C, FIXED DECIMAL(7,2)
+DECIMAL.Q = -31				; Q, FIXED DECIMAL(31,27)
+DECIMAL.N = -34				; N, FIXED DECIMAL(4)
+DECIMAL.T = -46				; T, (1:3) FIXED DECIMAL(6,2)
+DECIMAL.I = -6				; I, FIXED BINARY(15)
+DECIMAL.J = -4				; J, FIXED BINARY(31)
+DECIMAL.P = -50				; P, FIXED DECIMAL(6,2)
+DECIMAL.$P1 = -56			; $P1, a FIXED DECIMAL value
+DECIMAL.$P2 = -64			; $P2, a FIXED DECIMAL value
+DECIMAL.$P3 = -80			; $P3, a FIXED DECIMAL value
+DECIMAL.$P4 = -84			; $P4, a FIXED DECIMAL value
+DECIMAL.$D1 = -96			; $D1, a LIST item's descriptor
+DECIMAL.$E1 = -100			; $E1, an element's number, in a whole array
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+DECIMAL.$K10:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+DECIMAL.$K11:				; a descriptor's prototype
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,5,0,0		; scale, digits
+DECIMAL.$K13:				; a descriptor's prototype
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-1,5,0,0		; scale, digits
+DECIMAL.$K14:				; a descriptor's prototype
+	.WORD	6			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,6,0,0		; scale, digits
+DECIMAL.$K16:				; a descriptor
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.ADDRESS DECIMAL.$K15
+	.BYTE	-2,3,0,0		; scale, digits
+DECIMAL.$K1:
+	.PACKED	000325			; FIXED DECIMAL(6)
+DECIMAL.$K2:
+	.PACKED	0			; FIXED DECIMAL(1)
+DECIMAL.$K3:
+	.PACKED	150			; FIXED DECIMAL(3)
+DECIMAL.$K4:
+	.PACKED	0000700			; FIXED DECIMAL(7)
+DECIMAL.$K5:
+	.PACKED	00250			; FIXED DECIMAL(5)
+DECIMAL.$K6:
+	.PACKED	0000250			; FIXED DECIMAL(7)
+DECIMAL.$K7:
+	.PACKED	0001			; FIXED DECIMAL(4)
+DECIMAL.$K8:
+	.PACKED	3			; FIXED DECIMAL(1)
+DECIMAL.$K9:
+	.PACKED	0002			; FIXED DECIMAL(4)
+DECIMAL.$K12:
+	.PACKED	2			; FIXED DECIMAL(1)
+DECIMAL.$K15:
+	.PACKED	025			; FIXED DECIMAL(3)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* FIXED DECIMAL at run time: operands lined up to a scale, results in
+;    2     packed temporaries or straight into the target, comparisons, LIST. */
+;    3  DECIMAL: PROC OPTIONS(MAIN);
+	.ENTRY	DECIMAL,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#100,SP			; the frame
+	MOVP	#6,DECIMAL.$K1,DECIMAL.P(FP)
+;    4      DECLARE A FIXED DEC(5,2), B FIXED DEC(3,1), C FIXED DEC(7,2);
+;    5      DECLARE Q FIXED DEC(31,27), N FIXED DEC(4), T(3) FIXED DEC(6,2);
+;    6      DECLARE I FIXED BIN(15), J FIXED BIN(31);
+;    7      DECLARE S FIXED DEC(5,2) STATIC INITIAL(-12.5);
+;    8      DECLARE P FIXED DEC(6,2) INITIAL(3.25);
+;    9      C = A + B;
+	ASHP	#1,#3,DECIMAL.B(FP),#0,#4,DECIMAL.$P1(FP)
+	ADDP6	#5,DECIMAL.A(FP),#4,DECIMAL.$P1(FP),#7,DECIMAL.C(FP)
+;   10      A = A + B;
+	ASHP	#1,#3,DECIMAL.B(FP),#0,#4,DECIMAL.$P1(FP)
+	ADDP4	#4,DECIMAL.$P1(FP),#5,DECIMAL.A(FP)
+;   11      C = A * B;
+	MULP	#5,DECIMAL.A(FP),#3,DECIMAL.B(FP),#9,DECIMAL.$P2(FP)
+	ASHP	#-1,#9,DECIMAL.$P2(FP),#0,#7,DECIMAL.C(FP)
+;   12      Q = A / B;
+	ASHP	#26,#5,DECIMAL.A(FP),#0,#31,DECIMAL.$P3(FP)
+	DIVP	#3,DECIMAL.B(FP),#31,DECIMAL.$P3(FP),#31,DECIMAL.Q(FP)
+;   13      N = -N;
+	SUBP6	#4,DECIMAL.N(FP),#1,DECIMAL.$K2,#4,DECIMAL.$P1(FP)
+	MOVP	#4,DECIMAL.$P1(FP),DECIMAL.N(FP)
+;   14      T(I) = T(I) - 1.5;
+	CVTWL	DECIMAL.I(FP),R0
+	MULL2	#4,R0
+	SUBP6	#3,DECIMAL.$K3,#6,DECIMAL.T-4(FP)[R0],#7,DECIMAL.$P4(FP)
+	CVTWL	DECIMAL.I(FP),R0
+	MULL2	#4,R0
+	ASHP	#0,#7,DECIMAL.$P4(FP),#0,#6,DECIMAL.T-4(FP)[R0]
+;   15      C = 7;
+	MOVP	#7,DECIMAL.$K4,DECIMAL.C(FP)
+;   16      A, C = 2.5;
+	MOVP	#5,DECIMAL.$K5,DECIMAL.A(FP)
+	MOVP	#7,DECIMAL.$K6,DECIMAL.C(FP)
+;   17      I, J = 2.5;
+	MOVW	#2,DECIMAL.I(FP)
+	MOVL	#2,DECIMAL.J(FP)
+;   18      IF A > B THEN N = 1;
+	ASHP	#1,#3,DECIMAL.B(FP),#0,#4,DECIMAL.$P1(FP)
+	CMPP4	#5,DECIMAL.A(FP),#4,DECIMAL.$P1(FP)
+	BGTR	DECIMAL.$5
+	BRW	DECIMAL.$1
+DECIMAL.$5:
+	MOVP	#4,DECIMAL.$K7,DECIMAL.N(FP)
+DECIMAL.$1:				; after the IF
+;   19      IF A = B & N < 3 THEN N = 2;
+	ASHP	#1,#3,DECIMAL.B(FP),#0,#4,DECIMAL.$P1(FP)
+	CMPP4	#5,DECIMAL.A(FP),#4,DECIMAL.$P1(FP)
+	BEQL	DECIMAL.$6
+	BRW	DECIMAL.$2
+DECIMAL.$6:
+	CMPP4	#4,DECIMAL.N(FP),#1,DECIMAL.$K8
+	BLSS	DECIMAL.$7
+	BRW	DECIMAL.$2
+DECIMAL.$7:
+	MOVP	#4,DECIMAL.$K9,DECIMAL.N(FP)
+DECIMAL.$2:				; after the IF
+;   20      PUT LIST(A, B * 2, T, 0.25);
+	PUSHAB	DECIMAL.$K10
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	DECIMAL.$K11,DECIMAL.$D1(FP)
+	MOVL	DECIMAL.$K11+8,DECIMAL.$D1+8(FP)
+	MOVAB	DECIMAL.A(FP),DECIMAL.$D1+4(FP)
+	PUSHAB	DECIMAL.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MULP	#3,DECIMAL.B(FP),#1,DECIMAL.$K12,#5,DECIMAL.$P1(FP)
+	MOVQ	DECIMAL.$K13,DECIMAL.$D1(FP)
+	MOVL	DECIMAL.$K13+8,DECIMAL.$D1+8(FP)
+	MOVAB	DECIMAL.$P1(FP),DECIMAL.$D1+4(FP)
+	PUSHAB	DECIMAL.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	DECIMAL.$E1(FP)
+DECIMAL.$4:				; the test for each element of T
+	CMPL	DECIMAL.$E1(FP),#3
+	BLSS	DECIMAL.$8
+	BRW	DECIMAL.$3
+DECIMAL.$8:
+	MOVQ	DECIMAL.$K14,DECIMAL.$D1(FP)
+	MOVL	DECIMAL.$K14+8,DECIMAL.$D1+8(FP)
+	MOVL	DECIMAL.$E1(FP),R0
+	MOVAL	DECIMAL.T(FP)[R0],DECIMAL.$D1+4(FP)
+	PUSHAB	DECIMAL.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,DECIMAL.$E1(FP)
+	BRW	DECIMAL.$4
+DECIMAL.$3:				; after each element of T
+	PUSHAB	DECIMAL.$K16
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   21  END DECIMAL;
+	MOVL	#1,R0
+	RET
+
+	.END	DECIMAL

@@ -120,6 +120,10 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 	case *sema.Compare:
 		rel := relations[e.Op]
 
+		if e.Left.Type().Kind == sema.FixedDecimal {
+			return l.decCond(e)
+		}
+
 		if e.Left.Type().Kind == sema.Character {
 			return &TextCmp{Rel: rel, Left: l.textOf(e.Left), Right: l.textOf(e.Right)}
 		}

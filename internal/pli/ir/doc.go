@@ -52,7 +52,8 @@
 // Jump, a Branch on a condition, a Return, or NoReturn after STOP).
 // Nothing jumps into a block's middle. The statements are few: Assign
 // (store a binary value), Move (copy a character string, padding it with
-// blanks), Call (a GOVAX$PLIRTL routine), and Line (a PL/I statement's code
+// blanks), Call (a GOVAX$PLIRTL routine), Decimal and Shift (packed
+// decimal arithmetic and moves, below), and Line (a PL/I statement's code
 // starts here, for the code generator's source comments).
 //
 // Values are trees, not three-address code, because the VAX's
@@ -86,8 +87,23 @@
 // dimension, its index a count of bytes, then each member at its offset.
 //
 // Conditions are trees too: a longword comparison (Cmp), a character one
-// (TextCmp, the shorter string padded with blanks, 12.2.2), and And, Or,
-// and Not of them.
+// (TextCmp, the shorter string padded with blanks, 12.2.2), a packed
+// decimal one (DecimalCmp), and And, Or, and Not of them.
+//
+// # FIXED DECIMAL
+//
+// Packed decimal values aren't register values: the VAX's packed
+// instructions take each operand as a length in digits and an address, and
+// write their results to memory. So a FIXED DECIMAL expression isn't a tree
+// but three-address code (lowerdecimal.go): Decimal statements (ADDP6,
+// SUBP6, MULP, DIVP) and Shift statements (ASHP, MOVP) over Packed
+// operands, each result in a packed temporary ($Pn) of its derived
+// precision, or in the assignment's target itself when it has the
+// result's scale. The instructions see only integers, so lowering lines
+// the operands' scales up first, shifting one left by the digits its
+// scale lacks; the file's comment works A+B and A/B through. A
+// comparison's statements belong to its DecimalCmp (Before), so that an &
+// or | still tests only as far as it must.
 //
 // # PUT LIST's descriptors
 //
@@ -95,11 +111,12 @@
 // descriptor (A.7): class S of text for a CHARACTER value, class SD for a
 // FIXED one, whose digits are the precision that sets how wide the item is
 // in the line (A.5.2), its data a byte, word, or longword, or packed
-// decimal for a constant. A constant's descriptor is complete in $PDATA.
+// decimal with its scale (DSC$B_SCALE, -q). A constant's descriptor is
+// complete in $PDATA.
 // A variable is in the frame, so its descriptor is built in the frame for
 // each use: a prototype copied whole from $PDATA, then the address stored
 // in it. A binary expression is computed into a temporary first, which is
-// then described the same way.
+// then described the same way, a decimal one into a packed temporary.
 //
 // # Checking
 //

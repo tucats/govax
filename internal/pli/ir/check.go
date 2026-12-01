@@ -143,6 +143,18 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.place(s.From.At, s.From.Length)
+	case *Decimal:
+		if s.Kind == Neg {
+			return fmt.Errorf("a packed negation")
+		}
+
+		return c.packed(true, s.To, s.Left, s.Right)
+	case *Shift:
+		if s.Count < -MaxDigits || s.Count > MaxDigits {
+			return fmt.Errorf("a shift of %d digits", s.Count)
+		}
+
+		return c.packed(true, s.To, s.From)
 	case *Call:
 		if s.Routine == "" {
 			return fmt.Errorf("a call of no routine")
@@ -152,6 +164,30 @@ func (c *checker) stmt(s Stmt) error {
 			if err := c.value(a, Long); err != nil {
 				return err
 			}
+		}
+	}
+
+	return nil
+}
+
+// MaxDigits is the most digits a packed decimal operand has, the VAX's
+// limit.
+const MaxDigits = 31
+
+// packed checks packed decimal operands: each of 1 to 31 digits, its bytes
+// within its place; the first not constant data if it is stored into.
+func (c *checker) packed(stored bool, ps ...Packed) error {
+	for i, p := range ps {
+		if p.Digits < 1 || p.Digits > MaxDigits {
+			return fmt.Errorf("%s has %d digits", mem(p.At), p.Digits)
+		}
+
+		if i == 0 && stored && p.At.Datum != nil {
+			return fmt.Errorf("a store into constant data")
+		}
+
+		if err := c.place(p.At, p.Digits/2+1); err != nil {
+			return err
 		}
 	}
 
@@ -260,6 +296,14 @@ func (c *checker) cond(x Cond) error {
 		}
 
 		return c.place(x.Right.At, x.Right.Length)
+	case *DecimalCmp:
+		for _, s := range x.Before {
+			if err := c.stmt(s); err != nil {
+				return err
+			}
+		}
+
+		return c.packed(false, x.Left, x.Right)
 	case *And:
 		if err := c.cond(x.Left); err != nil {
 			return err

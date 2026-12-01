@@ -48,6 +48,8 @@ Every program stays as later phases add theirs.
 | `activate.pli` | 20.2.3.3's `%ACTIVATE` example as a program, 20.2.3.4's `%DEACTIVATE` example corrected (it is wrong as printed: the phase doc's A.12), and 20.2.3.18's procedure A1 invoked with no arguments from program text (Phase 122) |
 | `prepgen.pli` | Conditional compilation and generated code: declarations chosen by a `%REPLACE` name, an include file (`prepdefs.inc`) guarded so it is read once (by `= '0'B`: the `^` of a `BIT(31)` holding `'1'B` is true), a table's assignments made by a recursive STATEMENT procedure, a STATEMENT procedure with keyword arguments in either order and with positional ones, program text from COPY, SUBSTR, TRANSLATE, and LENGTH, a BIT variable tested, and text passed over by `%IF` and by a forward `%GOTO` to a labeled null statement (Phase 122) |
 | `overflow.pli` | FIXEDOVERFLOW before Phase 127's conditions: a store too big for a word traps, VMS's catch-all reports it, and the line already begun is written after it by the exit handler (Phase 120) |
+| `decimal.pli` | FIXED DECIMAL at run time: each operator's derived precision and scale, and so its LIST width (A/B as DEC(31,27)); fractional digits truncated as a value is stored; comparisons of values of different scales; A.3.1.1's layouts (`-0.123000`, `  135.75`); a STATIC array and an AUTOMATIC one with iteration factors in INITIAL; a structure with a decimal member; a bill with tax (Phase 123) |
+| `decovf.pli` | FIXEDOVERFLOW of FIXED DECIMAL: an ADDP4 into three digits traps with DV set, SS$_DECOVF, VMS's catch-all reports it (Phase 123) |
 
 ## Programs of several compilations
 

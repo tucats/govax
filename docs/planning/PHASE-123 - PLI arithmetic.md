@@ -95,7 +95,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
    command and the compiler's options, FLOATPREC); constants of every
    form, folded exactly; the result-type table (`sema/arith.go`, A.4) and
    its golden dumps; MIXEDSCALE.
-3. **FIXED DECIMAL at run time** (A.8): storage, INITIAL, the IR's decimal
+3. **FIXED DECIMAL at run time** (done 2026-11-30; A.8): storage, INITIAL, the IR's decimal
    nodes and packed temporaries, the packed instructions, assignment and
    comparison, PUT LIST of FIXED DECIMAL(p,q).
 4. **FIXED BINARY with scale**: every operator, assignment, and
@@ -684,3 +684,41 @@ questions:
   unconfirmed: a capped product's scale is made at most its precision, and
   a binary scale at least -31 (`fixedResult`); a comparison's type is the
   derived type of `+`.
+- **2026-11-30:** Subtask 3, FIXED DECIMAL at run time. sema's `compiled`
+  takes FIXED DECIMAL of every scale; a decimal value the program computes
+  meeting a binary operand, target, subscript, factor, or DO part, and a
+  binary value given to a decimal target, are NOTIMPL until subtask 6
+  (`toBinary`, `convertTo`; `testdata/arith.pli`'s cases). The IR has
+  packed decimal as three-address code (`ir/lowerdecimal.go`): `Packed`
+  operands (a place and its digits), `Decimal` (Add, Sub, Mul, Div),
+  `Shift` (a count of digits, truncating), and the condition `DecimalCmp`,
+  whose `Before` statements line its operands up only when the test is
+  reached, so `&` and `|` still stop early; packed temporaries are `$Pn`
+  slots. Lowering lines scales up by A.8's rules (the file's comment works
+  A+B and A/B through): `+ -` each operand shifted to the result's scale,
+  `*` MULP at q1+q2 then shifted right where the cap made the scale
+  smaller, `/` the dividend shifted 31-p1 digits, `-x` a subtraction from
+  a packed zero; a constant operand is a datum already shifted. A result
+  goes straight into the target when the scales agree and the target isn't
+  an operand of the last operation, or is the left operand of `+` or `-`
+  (ADDP4, SUBP4). Stores, multiple targets, aggregates given a scalar,
+  AUTOMATIC INITIAL (`held` now keeps a constant, converted per target:
+  this also fixes `I, J = 2.5;`, which stored 25), STATIC INITIAL
+  (`PackedPiece`, `.PACKED`; `ir.PackedBytes` for a union's overlaps), and
+  PUT LIST items of every form. The code generator writes one instruction
+  per statement (`codegen/decimal.go`: ADDP4/ADDP6, SUBP4/SUBP6, MULP,
+  DIVP, ASHP, MOVP, CMPP3/CMPP4 and signed branches), an element's index
+  in a register only while its operands are read. GOVAX$PLIRTL's
+  PLIG$PUT_ITEM lays out a scaled value by A.3.1.1 (`SCALED_PATTERN`
+  builds an EDITPC pattern from DSC$B_SCALE: `  283.472`, `-0.003344`, p+3
+  characters). Golden `decimal.pli` in `ir/testdata` and
+  `codegen/testdata`; the corpus's `decimal.pli` (also with paging on) and
+  `decovf.pli` (SS$_DECOVF from an ADDP4 into three digits). PLI.md's
+  chapter 2 example, stale since subtask 2 (a FLOAT declaration alone is
+  no longer refused), now uses its FLOAT variable. Choices, unconfirmed: a
+  descriptor's DSC$B_SCALE is -q, the calling standard's power of ten; a
+  product whose scale the cap reduced is computed in 31 digits, so one
+  whose exact value needs more traps (FIXEDOVERFLOW) though its truncated
+  result would fit; a division whose scale was made 0 (A.4's third choice)
+  shifts its dividend past 31 digits and traps unless the dividend's
+  leading digits are zeros.

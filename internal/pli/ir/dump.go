@@ -19,6 +19,7 @@ import (
 //	  assign I = 1.L
 //	  jump B2
 //
+// A packed decimal operand is its place, .P, and its digits: $P1.P6.
 // A value's width follows it as .B, .W, or .L; an operation's is always
 // .L. A place is a slot's or datum's name, with +n for an offset.
 func Dump(p *Program) string {
@@ -140,9 +141,25 @@ func Statement(s Stmt) string {
 		}
 
 		return fmt.Sprintf("call %s(%s)", s.Routine, strings.Join(args, ", "))
+	case *Decimal:
+		return fmt.Sprintf("packed %s = %s(%s, %s)", packed(s.To), s.Kind, packed(s.Left), packed(s.Right))
+	case *Shift:
+		switch {
+		case s.Count > 0:
+			return fmt.Sprintf("shift %s = %s << %d", packed(s.To), packed(s.From), s.Count)
+		case s.Count < 0:
+			return fmt.Sprintf("shift %s = %s >> %d", packed(s.To), packed(s.From), -s.Count)
+		}
+
+		return fmt.Sprintf("shift %s = %s", packed(s.To), packed(s.From))
 	}
 
 	return "?"
+}
+
+// packed is a packed decimal operand: its place, then .P and its digits.
+func packed(p Packed) string {
+	return fmt.Sprintf("%s.P%d", mem(p.At), p.Digits)
 }
 
 // terminator is a terminator as the dump writes it.
@@ -224,6 +241,19 @@ func condition(c Cond) string {
 		return fmt.Sprintf("%s(%s, %s)", c.Rel, value(c.Left), value(c.Right))
 	case *TextCmp:
 		return fmt.Sprintf("%s.text(%s, %s)", c.Rel, text(c.Left), text(c.Right))
+	case *DecimalCmp:
+		before := ""
+
+		if len(c.Before) > 0 {
+			parts := make([]string, len(c.Before))
+			for i, s := range c.Before {
+				parts[i] = Statement(s)
+			}
+
+			before = "{" + strings.Join(parts, "; ") + "} "
+		}
+
+		return fmt.Sprintf("%s%s.dec(%s, %s)", before, c.Rel, packed(c.Left), packed(c.Right))
 	case *And:
 		return fmt.Sprintf("and(%s, %s)", condition(c.Left), condition(c.Right))
 	case *Or:

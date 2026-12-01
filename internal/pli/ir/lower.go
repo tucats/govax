@@ -195,7 +195,7 @@ func (l *lowerer) hold(kind SlotKind, size int, note string) *Slot {
 		}
 	}
 
-	prefix := map[SlotKind]string{Temporary: "$T", Control: "$E", DescriptorSlot: "$D"}[kind]
+	prefix := map[SlotKind]string{Temporary: "$T", Control: "$E", DescriptorSlot: "$D", PackedTemporary: "$P"}[kind]
 	l.r.FrameSize += (size + 3) &^ 3
 
 	slot := &Slot{Name: l.name(prefix), Kind: kind, Offset: -l.r.FrameSize, Size: size, Note: note}

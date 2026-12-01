@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"fmt"
+	"math/big"
 	"strconv"
 	"strings"
 
@@ -204,7 +205,7 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 
 	case ir.PackedDatum:
 		w.Label(label)
-		w.Statement("", ".PACKED", packed(d), fmt.Sprintf("FIXED DECIMAL(%d)", d.Digits))
+		w.Statement("", ".PACKED", packed(d.Value, d.Digits), fmt.Sprintf("FIXED DECIMAL(%d)", d.Digits))
 
 	case ir.LongDatum:
 		w.Label(label)
@@ -222,16 +223,16 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 // packed is a FIXED DECIMAL constant as .PACKED's operand: its digits,
 // with leading zeros so there are as many as its precision, since .PACKED
 // counts the digits written, and a sign if it is negative.
-func packed(d *ir.Datum) string {
+func packed(value *big.Int, n int) string {
 	digits := new(strings.Builder)
 
-	v := d.Value.String()
+	v := value.String()
 	if strings.HasPrefix(v, "-") {
 		digits.WriteByte('-')
 		v = v[1:]
 	}
 
-	if n := d.Digits - len(v); n > 0 {
+	if n := n - len(v); n > 0 {
 		digits.WriteString(strings.Repeat("0", n))
 	}
 

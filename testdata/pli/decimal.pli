@@ -1,0 +1,48 @@
+/* FIXED DECIMAL at run time: each result's derived precision and scale
+   (which set its width in LIST output), fractional digits truncated where
+   a value is stored, comparisons of values of different scales, arrays
+   and structures of decimal values, STATIC and AUTOMATIC INITIAL, and a
+   bill with tax worked in decimal. */
+DECIMAL: PROCEDURE OPTIONS(MAIN);
+    DECLARE A FIXED DECIMAL(5,2), B FIXED DECIMAL(3,1);
+    DECLARE C FIXED DECIMAL(7,2), N FIXED DECIMAL(4);
+    DECLARE F FIXED DECIMAL(6,6), I FIXED BINARY(31);
+    DECLARE PRICE(4) FIXED DECIMAL(7,2) STATIC INITIAL(19.99, 5.25, 100, 0.5);
+    DECLARE TOTAL FIXED DECIMAL(9,2) INITIAL(0);
+    DECLARE RATE FIXED DECIMAL(4,3) INITIAL(0.075);
+    DECLARE TAX FIXED DECIMAL(9,2);
+    DECLARE V(4) FIXED DECIMAL(4,1) INITIAL((2) 1.5, (2) -2);
+    DECLARE 1 PART,
+              2 NAME CHARACTER(6),
+              2 COST FIXED DECIMAL(5,2);
+
+    A = 123.45; B = 12.3;
+    PUT LIST(A, B, A + B, A - B);
+    PUT SKIP LIST(A * B, A / B);
+
+    C = A / B; N = A; F = B / 100;
+    PUT SKIP LIST(C, N, F, -F, -A);
+    N = -N;
+    A = A + B;
+    PUT SKIP LIST(N, A, 0.5, -0.25, 7);
+
+    IF A > B THEN PUT SKIP LIST('A > B');
+    IF 12.30 = B THEN PUT LIST('12.30 = B');
+    IF A < 135.751 & A ^< 135.75 THEN PUT LIST('A = 135.75');
+    IF -F < F THEN PUT LIST('-F < F');
+
+    DO I = 1 TO 4;
+        TOTAL = TOTAL + PRICE(I);
+    END;
+    TAX = TOTAL * RATE;
+    PUT SKIP LIST(PRICE, TOTAL);
+    PUT SKIP LIST(TAX, TOTAL + TAX, TOTAL * RATE);
+
+    I, A = 7;
+    PART.NAME = 'BOLT'; PART.COST = 0.35;
+    PUT SKIP LIST(I, A, PART);
+
+    PUT SKIP LIST(V);
+    V = 0.25;
+    PUT SKIP LIST(V);
+END DECIMAL;
