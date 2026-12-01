@@ -74,7 +74,7 @@
 18:9 IMPLICIT UNDECL is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 19:9 NOTIMPL the built-in function DATE is not implemented yet
 20:9 NOTIMPL the built-in function DATE is not implemented yet
-21:9 NOTIMPL the built-in function SQRT is not implemented yet
+21:9 BUILTINARGS SQRT takes 1 argument, not 0
 22:9 UNDECLAPPLY NEVER is never declared: an array, or an entry, must be declared to take arguments
 23:9 NOTARRAY I is a scalar variable, which takes no subscripts
 24:10 NOTIMPL the built-in subroutine RESIGNAL is not implemented yet

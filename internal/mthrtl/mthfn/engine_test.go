@@ -1,4 +1,4 @@
-package mthrtl
+package mthfn
 
 import (
 	"errors"
@@ -11,9 +11,6 @@ import (
 	"github.com/tucats/govax/internal/vaxfloat"
 )
 
-// The floating formats, for tests that run in all of them.
-var allFormats = []vaxfloat.Format{vaxfloat.F, vaxfloat.D, vaxfloat.G, vaxfloat.H}
-
 // Values to about 100 digits, published constants, none of them from this
 // package's arithmetic.
 const (
@@ -24,42 +21,6 @@ const (
 	digitsLb10  = "3.321928094887362347870319429489390175864831393024580612054756395815934776608625215850139743359370155"
 	digitsSqrt2 = "1.414213562373095048801688724209698078569671875376948073176679737990732478462107038850387534327641573"
 )
-
-// decimal is a long decimal number, as a big.Float.
-func decimal(t *testing.T, s string) *big.Float {
-	t.Helper()
-
-	x, _, err := big.ParseFloat(s, 10, 1024, big.ToNearestEven)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return x
-}
-
-// closeTo reports whether x and y differ by less than 2^-bits, relative to y.
-func closeTo(x, y *big.Float, bits int) bool {
-	difference := newFloat(2048).Sub(x, y)
-
-	return difference.Sign() == 0 || difference.MantExp(nil) < y.MantExp(nil)-bits
-}
-
-// value is a decimal number rounded to f.
-func value(t *testing.T, f vaxfloat.Format, s string) vaxfloat.Value {
-	t.Helper()
-
-	x, err := vaxfloat.Parse(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	v, err := vaxfloat.Round(f, x)
-	if err != nil {
-		t.Fatalf("%s in %v: %v", s, f, err)
-	}
-
-	return v
-}
 
 // TestConstants checks ln 2 and ln 10 against their published digits, at the
 // precision they're first asked for and at a higher one asked for after it.
@@ -112,101 +73,10 @@ func TestWorkingPrecisionUnderConstantFloor(t *testing.T) {
 	}
 }
 
-// The reference: the functions by other means, at far more bits than any
+// The reference (mthtest, shared with MTHRTL's tests): the functions by other means, at far more bits than any
 // format's result needs to be rounded correctly. The exponential is the Taylor
 // series after halving the argument, with no ln 2 in it; the logarithm solves
 // e^y = x by iteration (Halley's method), from a start the size of the answer.
-
-const referenceBits = 512
-
-func referenceExp(x *big.Float) *big.Float {
-	const halvings = 24
-
-	z := newFloat(referenceBits).Set(x)
-	z.SetMantExp(z, -halvings)
-
-	sum := newFloat(referenceBits).SetInt64(1)
-	term := newFloat(referenceBits).SetInt64(1)
-
-	for j := int64(1); j < 200; j++ {
-		term.Mul(term, z)
-		term.Quo(term, newFloat(referenceBits).SetInt64(j))
-		sum.Add(sum, term)
-	}
-
-	for range halvings {
-		sum.Mul(sum, sum)
-	}
-
-	return sum
-}
-
-func referenceLog(x *big.Float) *big.Float {
-	// The start is x's exponent times ln 2, with a float64 for the fraction.
-	m := new(big.Float)
-	n := x.MantExp(m)
-	fraction, _ := m.Float64()
-	y := newFloat(referenceBits).SetFloat64(float64(n)*0.693147180559945 + 1.4*(fraction-0.75))
-
-	// y += 2 * (x - e^y) / (x + e^y): the error cubes each time.
-	for range 8 {
-		e := referenceExp(y)
-		difference := newFloat(referenceBits).Sub(x, e)
-		sum := newFloat(referenceBits).Add(x, e)
-		step := newFloat(referenceBits).Quo(difference, sum)
-		y.Add(y, step.Mul(step, big.NewFloat(2)))
-	}
-
-	return y
-}
-
-// randomValue returns a value of format f with random fraction bits, in
-// [2^(exponent-1), 2^exponent), of either sign if signed.
-func randomValue(rng *rand.Rand, f vaxfloat.Format, exponent int, signed bool) vaxfloat.Value {
-	mantissa := new(big.Int).SetBit(new(big.Int), int(f.Precision())-1, 1)
-
-	for i := 0; i < int(f.Precision())-1; i++ {
-		mantissa.SetBit(mantissa, i, rng.UintN(2))
-	}
-
-	x := new(big.Float).SetInt(mantissa)
-	x.SetMantExp(x, exponent-int(f.Precision()))
-
-	if signed && rng.UintN(2) == 0 {
-		x.Neg(x)
-	}
-
-	return vaxfloat.FromBig(x)
-}
-
-// formatExponents are the range of a format's exponents, as a value's
-// MantExp reports them: the values run from 2^(low-1) to just under 2^high.
-func formatExponents(f vaxfloat.Format) (low, high int) {
-	switch f {
-	case vaxfloat.G:
-		return -1023, 1023
-	case vaxfloat.H:
-		return -16383, 16383
-	default:
-		return -127, 127
-	}
-}
-
-// expectRounded compares a function's result with the reference's, rounded
-// to f once. They must be the same value: the engine's result differs only
-// where the true value lies within 2^-40 of an ulp of a rounding boundary,
-// which these seeded runs don't reach.
-func expectRounded(t *testing.T, name string, f vaxfloat.Format, x, got vaxfloat.Value, err error, reference *big.Float) {
-	t.Helper()
-
-	want, werr := vaxfloat.Round(f, vaxfloat.FromBig(reference))
-
-	if !errors.Is(err, werr) {
-		t.Errorf("%s %v(%s): error %v, want %v", name, f, x, err, werr)
-	} else if got.Cmp(want) != 0 {
-		t.Errorf("%s %v(%s) = %s, want %s", name, f, x, got, want)
-	}
-}
 
 // TestExpAgainstReference: all across each format's range of results, and
 // out of it at both ends, and for arguments small enough that e^x is near 1.
@@ -403,9 +273,9 @@ func TestExpRoundsOneUp(t *testing.T) {
 // manual's -709.774 is a question for the VMS probe.
 func TestManualsLimits(t *testing.T) {
 	for _, c := range []struct {
-		f                vaxfloat.Format
-		fits, over       string
-		fitsLow, under   string
+		f              vaxfloat.Format
+		fits, over     string
+		fitsLow, under string
 	}{
 		{vaxfloat.F, "88.029", "88.0297", "-88.7228", "-88.7229"},
 		{vaxfloat.D, "88.029", "88.0297", "-88.7228", "-88.7229"},
@@ -447,7 +317,7 @@ func TestDomains(t *testing.T) {
 			name string
 			fn   function
 			arg  int64
-			want domainError
+			want DomainError
 		}{
 			{"SQRT", squareRoot, -1, errSqrtNeg},
 			{"LOG", naturalLog, 0, errLogZeroNeg},

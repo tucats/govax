@@ -1,4 +1,4 @@
-package mthrtl
+package mthfn
 
 import (
 	"github.com/tucats/govax/internal/vaxfloat"

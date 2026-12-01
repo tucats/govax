@@ -1,4 +1,4 @@
-package mthrtl
+package mthfn
 
 import (
 	"errors"
@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
+	"github.com/tucats/govax/internal/mthrtl/mthfn/mthtest"
 	"github.com/tucats/govax/internal/vaxfloat"
 )
 
@@ -23,36 +24,7 @@ const (
 // format's result needs. A difference of exponentials cancels about as many bits
 // as x is below 1, so for a tiny x the reference is the first terms of the power
 // series instead, each next term too small to reach a format's rounding.
-const referenceTinyExponent = -64
-
-// referencePolynomial is x + a * x^3 + b * x^5.
-func referencePolynomial(x *big.Float, a, b *big.Rat) *big.Float {
-	cube := newFloat(referenceBits).Mul(x, newFloat(referenceBits).Mul(x, x))
-	fifth := newFloat(referenceBits).Mul(cube, newFloat(referenceBits).Mul(x, x))
-
-	sum := newFloat(referenceBits).Set(x)
-	sum.Add(sum, newFloat(referenceBits).Mul(cube, newFloat(referenceBits).SetRat(a)))
-
-	return sum.Add(sum, newFloat(referenceBits).Mul(fifth, newFloat(referenceBits).SetRat(b)))
-}
-
-func referenceSinh(x *big.Float) *big.Float {
-	if x.Sign() != 0 && x.MantExp(nil) < referenceTinyExponent {
-		return referencePolynomial(x, big.NewRat(1, 6), big.NewRat(1, 120))
-	}
-
-	e := referenceExp(x)
-	difference := newFloat(referenceBits).Sub(e, newFloat(referenceBits).Quo(big.NewFloat(1), e))
-
-	return difference.SetMantExp(difference, -1)
-}
-
-func referenceCosh(x *big.Float) *big.Float {
-	e := referenceExp(x)
-	sum := newFloat(referenceBits).Add(e, newFloat(referenceBits).Quo(big.NewFloat(1), e))
-
-	return sum.SetMantExp(sum, -1)
-}
+const referenceTinyExponent = mthtest.ReferenceTinyExponent
 
 func referenceTanh(x *big.Float) *big.Float {
 	if x.Sign() != 0 && x.MantExp(nil) < referenceTinyExponent {
@@ -82,36 +54,6 @@ func referenceAtanh(x *big.Float) *big.Float {
 	result := referenceLog(ratio)
 
 	return result.SetMantExp(result, -1)
-}
-
-// referenceAtan2 adds pi to the arc tangent of the quotient, at the reference's
-// length, and gives the cases the code doesn't divide for their answers. The
-// test's known values check the rule itself.
-func referenceAtan2(y, x *big.Float) *big.Float {
-	w := uint(trigReferenceBits)
-	half := newFloat(w).Set(referencePi())
-	half.SetMantExp(half, -1)
-
-	if x.Sign() == 0 {
-		if y.Signbit() {
-			half.Neg(half)
-		}
-
-		return half
-	}
-
-	angle := referenceAtan(newFloat(w).Quo(y, x))
-
-	if x.Signbit() {
-		whole := half.SetMantExp(half, 1)
-		if y.Signbit() {
-			whole.Neg(whole)
-		}
-
-		angle.Add(angle, whole)
-	}
-
-	return angle
 }
 
 // hyperbolicArgument is one of the kinds of argument that matter to a hyperbolic

@@ -183,6 +183,13 @@
 // arguments is BUILTINARGS, and ROUND of anything but scaled FIXED DECIMAL
 // BUILTINTYPE.
 //
+// The mathematical built-ins, ACOS to TANH, are builtinmath.go's (A.10):
+// the argument made FLOAT of its own base and converted precision, the
+// result that type (ATAN and ATAND of two arguments their derived FLOAT
+// type), a BuiltinCall the IR makes a call of MTHRTL. Constant arguments
+// are folded with MTHRTL's own arithmetic (internal/mthrtl/mthfn), unless
+// the routine would signal a condition.
+//
 // A controlled DO's variable may be of any arithmetic type (14.1.4). A
 // FIXED BINARY(p) variable whose start, limit, and step are integers keeps
 // the IR's longword loop; any other gets a test and a next value written

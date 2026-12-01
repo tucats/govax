@@ -168,7 +168,7 @@ func (l *lowerer) storeFloat(to Mem, t sema.Type, e sema.Expr) {
 	dst := Floating{At: to, Format: t.Format}
 
 	switch e.(type) {
-	case *sema.Arith, *sema.Unary, *sema.Convert, *sema.Power:
+	case *sema.Arith, *sema.Unary, *sema.Convert, *sema.Power, *sema.BuiltinCall:
 		if e.Type().Format == t.Format {
 			l.fltInto(e, &dst)
 

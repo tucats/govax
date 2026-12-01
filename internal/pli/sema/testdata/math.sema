@@ -1,0 +1,65 @@
+-      FILE BLOCK
+4:1      MATH  entry  external
+4:1    PROCEDURE MATH OPTIONS(MAIN) frame 44
+5:13     I  FIXED BINARY(15)  at -26
+5:30     J  FIXED BINARY(31)  at -4
+5:47     B  FIXED BINARY(15,4)  at -28
+6:13     D  FIXED DECIMAL(7,2)  at -32
+6:31     E  FIXED DECIMAL(15)  at -40
+7:13     X  FLOAT BINARY(24)  at -8
+7:30     Y  FLOAT BINARY(53)  at -16
+7:47     Z  FLOAT DECIMAL(15)  at -24
+7:64     C  CHARACTER(4)  at -44
+10:9     SQRT  built-in  contextual
+19:9     ACOS  built-in  contextual
+19:19    ASIN  built-in  contextual
+19:29    ATAN  built-in  contextual
+19:39    ATAND  built-in  contextual
+19:50    ATANH  built-in  contextual
+20:9     COS  built-in  contextual
+20:18    COSD  built-in  contextual
+20:28    COSH  built-in  contextual
+20:38    EXP  built-in  contextual
+21:9     LOG  built-in  contextual
+21:18    LOG10  built-in  contextual
+21:29    LOG2  built-in  contextual
+22:9     SIN  built-in  contextual
+22:18    SIND  built-in  contextual
+22:28    SINH  built-in  contextual
+22:38    TAN  built-in  contextual
+22:47    TAND  built-in  contextual
+22:57    TANH  built-in  contextual
+10:5     X = SQRT(X):FLT BIN(24) F
+11:5     Y = SQRT(Y):FLT BIN(53) D
+12:5     Z = SQRT(Z):FLT DEC(15) D
+13:5     Y = SQRT(cvt(J):FLT BIN(31) D):FLT BIN(31) D
+14:5     X = SQRT(cvt(I):FLT BIN(15) F):FLT BIN(15) F
+15:5     X = SQRT(cvt(B):FLT BIN(15) F):FLT BIN(15) F
+16:5     X = SQRT(cvt(D):FLT DEC(7) F):FLT DEC(7) F
+17:5     Y = SQRT(cvt(E):FLT DEC(15) D):FLT DEC(15) D
+19:5     X = ((((ACOS(X):FLT BIN(24) F + ASIN(X):FLT BIN(24) F):FLT BIN(24) F + ATAN(X):FLT BIN(24) F):FLT BIN(24) F + ATAND(X):FLT BIN(24) F):FLT BIN(24) F + ATANH(X):FLT BIN(24) F):FLT BIN(24) F
+20:5     X = (((COS(X):FLT BIN(24) F + COSD(X):FLT BIN(24) F):FLT BIN(24) F + COSH(X):FLT BIN(24) F):FLT BIN(24) F + EXP(X):FLT BIN(24) F):FLT BIN(24) F
+21:5     X = ((LOG(X):FLT BIN(24) F + LOG10(X):FLT BIN(24) F):FLT BIN(24) F + LOG2(X):FLT BIN(24) F):FLT BIN(24) F
+22:5     X = (((((SIN(X):FLT BIN(24) F + SIND(X):FLT BIN(24) F):FLT BIN(24) F + SINH(X):FLT BIN(24) F):FLT BIN(24) F + TAN(X):FLT BIN(24) F):FLT BIN(24) F + TAND(X):FLT BIN(24) F):FLT BIN(24) F + TANH(X):FLT BIN(24) F):FLT BIN(24) F
+24:5     Y = ATAN(X, Y):FLT BIN(53) D
+25:5     X = ATAND(X, cvt(D):FLT BIN(24) F):FLT BIN(24) F
+26:5     Y = ATAN(cvt(J):FLT BIN(31) D, cvt(I):FLT BIN(31) D):FLT BIN(31) D
+28:5     X = 1.4142135E+00:FLT BIN(24) F
+29:5     Y = 1.414213562373095E+00:FLT BIN(53) D
+30:5     Y = 2.302585092994046E+00:FLT BIN(53) D
+31:5     X = 4.5000000E+01:FLT BIN(24) F
+32:5     X = 5.0000000E-01:FLT BIN(24) F
+33:5     Y = 2.718281828459045E+00:FLT BIN(53) D
+34:5     X = SQRT((X + 1.0000000E+00:FLT BIN(24) F):FLT BIN(24) F):FLT BIN(24) F
+36:5     X = SQRT(-1E+00:FLT DEC(1) F):FLT DEC(1) F
+37:5     X = LOG(0E+00:FLT DEC(1) F):FLT DEC(1) F
+38:5     X = ATAN(0E+00:FLT DEC(1) F, 0E+00:FLT DEC(1) F):FLT DEC(1) F
+39:5     X = EXP(1.000E+03:FLT DEC(4) F):FLT DEC(4) F
+40:5     X = ATANH(1E+00:FLT DEC(1) F):FLT DEC(1) F
+47:1   END MATH
+--- messages
+42:9 BUILTINARGS SQRT takes 1 argument, not 0
+43:9 BUILTINARGS SQRT takes 1 argument, not 2
+44:9 BUILTINARGS ATAN takes 1 or 2 arguments, not 3
+45:14 NOTIMPL a CHARACTER(4) argument of SQRT is not implemented yet
+46:9 BUILTINARGS ATANH takes 1 argument, not 2

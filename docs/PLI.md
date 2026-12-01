@@ -166,8 +166,12 @@ arithmetic type to another wherever they meet; fixed- and floating-point
 constants and character strings; assignment; `+`, `-`, `*`, `/`, and `**`, the
 comparisons, and `&`, `|`, and `^`; the arithmetic built-in functions
 (`ABS`, `ADD`, `CEIL`, `DIVIDE`, `FLOOR`, `MAX`, `MIN`, `MOD`,
-`MULTIPLY`, `ROUND`, `SIGN`, `TRUNC`) and the conversions `BINARY`,
-`DECIMAL`, `FIXED`, and `FLOAT`; `IF ... THEN ... ELSE`, `DO; ...
+`MULTIPLY`, `ROUND`, `SIGN`, `TRUNC`), the conversions `BINARY`,
+`DECIMAL`, `FIXED`, and `FLOAT`, and the mathematical built-in functions
+(`ACOS`, `ASIN`, `ATAN`, `ATAND`, `ATANH`, `COS`, `COSD`, `COSH`, `EXP`,
+`LOG`, `LOG10`, `LOG2`, `SIN`, `SIND`, `SINH`, `SQRT`, `TAN`, `TAND`,
+`TANH`), each a call of MTHRTL in its argument's floating format;
+`IF ... THEN ... ELSE`, `DO; ...
 END;`, `DO WHILE`, and `DO v = m TO n BY k` with `v` of any arithmetic type; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
 `RETURN`, `STOP`, `%INCLUDE 'file';`, and `%REPLACE`. The programs in
 govax's `testdata/pli` directory use all of it.

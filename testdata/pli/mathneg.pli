@@ -1,0 +1,12 @@
+/* A mathematical built-in with no value: the square root of a negative
+   number, which MTHRTL's MTH$SQRT signals as MTH$_SQUROONEG, a severe
+   error. Before Phase 127's ON-units VMS's catch-all reports it and the
+   image ends with it as its status; the line PUT LIST had begun is
+   written as the image ends. */
+MATHNEG: PROCEDURE OPTIONS(MAIN);
+    DECLARE X FLOAT BINARY(24);
+    X = -1;
+    PUT LIST('before');
+    X = SQRT(X);
+    PUT SKIP LIST('after');
+END MATHNEG;

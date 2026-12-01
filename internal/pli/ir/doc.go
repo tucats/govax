@@ -144,6 +144,10 @@
 // (lowerbuiltin.go, whose comment has each one's code). FLOAT's FLOOR,
 // CEIL, TRUNC, and MOD call MTHRTL's MTH$xINT and MTH$xMOD, a MathCall
 // statement, the arguments by reference; ROUND is a Shift with Round set.
+// The mathematical built-ins (ACOS to TANH) are each one MathCall of the
+// MTH$ routine of their name and format (MTH$DSQRT, MTH$ALOG for F's LOG,
+// MTH$GATAN2 for ATAN(y,x)), the result straight into the target when it
+// has no index.
 //
 // # Conversions
 //

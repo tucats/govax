@@ -414,7 +414,7 @@ there a twelve-byte stub that hands the call to Go (section 10).
 | Package | What it is |
 | --- | --- |
 | `librtl` | LIBRTL.EXE's LIB$ and STR$ routines, and the C library routines a program may call. |
-| `mthrtl` | MTHRTL.EXE, the mathematics library. |
+| `mthrtl` | MTHRTL.EXE, the mathematics library; its functions' arithmetic, which the PL/I compiler also folds constants with, is `mthrtl/mthfn`. |
 | `lbrrtl` | LBRSHR.EXE, the librarian's routines. |
 | `vmheap` | The heap's mechanisms beneath LIB$GET_VM and its zones. |
 | `ftnrtl` | FTNRTL.EXE, the FORTRAN run-time library: unlike the others, real VAX code, written in MACRO-32, assembled and linked by govax, and carried inside it. |

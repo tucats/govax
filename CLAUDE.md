@@ -154,7 +154,9 @@ this is the map.
   checks, the queue manager, batch jobs.
 - `internal/librtl` — LIBRTL's LIB$/STR$/OTS$/CVT$ routines as shims (`Routines`
   table; missing entries signal NOTIMPL). `internal/mthrtl` (MTHRTL), `internal/lbrrtl`
-  (LBRSHR), `internal/securertl` (SECURESHR) are built the same way.
+  (LBRSHR), `internal/securertl` (SECURESHR) are built the same way. MTHRTL's
+  functions' arithmetic is `internal/mthrtl/mthfn`, a leaf the PL/I compiler folds
+  constants with.
 - `internal/rms` — RMS over real ODS-2 volumes (`ods2`) and host files: name
   processing, $PARSE/$SEARCH, sequential, relative, and indexed files, sharing and
   record locks, the mount table, the host/volume decision (`Session.Locate`), and the

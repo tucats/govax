@@ -3,6 +3,7 @@ package ir
 import (
 	"fmt"
 	"math/big"
+	"strings"
 
 	"github.com/tucats/govax/internal/pli/sema"
 	"github.com/tucats/govax/internal/vaxfloat"
@@ -30,6 +31,8 @@ import (
 //	TRUNC(x)    FLOAT only (sema made a FIXED one a Convert): MTH$xINT
 //	ROUND(x,k)  ASHP to scale k with the round operand 5: half away from
 //	            zero
+//	SQRT(x) ... the mathematical built-ins, ACOS to TANH: r = MTH$xSQRT(x),
+//	            x made r's format, by mathRoutine's name
 //
 // MOD's quotient is exact: trunc(u/w) of two integers at one scale is DIVL
 // or DIVP's quotient, and |w·trunc(u/w)| ≤ |u|, so the product needs no
@@ -249,6 +252,11 @@ func (l *lowerer) decBuiltin(e *sema.BuiltinCall, into *Packed) Packed {
 // format, then moved into *into if into isn't nil.
 func (l *lowerer) floatBuiltin(e *sema.BuiltinCall, into *Floating) Floating {
 	f := e.T.Format
+
+	if e.Fn.IsMath() {
+		return l.mathBuiltin(e, into)
+	}
+
 	r := l.floatTemp(f)
 	zero := l.floatNumber(0, f)
 	cmp := func(x Floating, rel Relation) Cond { return &FloatCmp{Rel: rel, Left: x, Right: zero} }
@@ -296,4 +304,58 @@ func (l *lowerer) floatBuiltin(e *sema.BuiltinCall, into *Floating) Floating {
 	}
 
 	return r
+}
+
+// mathBuiltin is a mathematical built-in's value (sema's builtinmath.go):
+// the MTH$ routine of its name and format called with its arguments, each
+// made the result's format first. The result goes straight into into when
+// that is given and has no index (the call changes the registers an index
+// would be in), else into a temporary, then moved to into if into isn't
+// nil.
+func (l *lowerer) mathBuiltin(e *sema.BuiltinCall, into *Floating) Floating {
+	f := e.T.Format
+
+	args := make([]Floating, len(e.Args))
+	for i, x := range e.Args {
+		args[i] = l.fltAs(x, f)
+	}
+
+	var r Floating
+	if into != nil && into.At.Index == nil {
+		r = *into
+	} else {
+		r = l.floatTemp(f)
+	}
+
+	l.add(&MathCall{Routine: mathRoutine(e.Fn, len(args), f), To: r, Args: args})
+
+	if into != nil && into.At.Index != nil {
+		l.add(&FloatMove{To: *into, From: r})
+
+		return *into
+	}
+
+	return r
+}
+
+// mathRoutine is the MTH$ routine computing fn of count arguments in format
+// f: MTH$ and the format's letter (none for F) before the name, ATAN and
+// ATAND of two arguments being the ATAN2 and ATAND2 families. F's
+// logarithms are named for FORTRAN's ALOG: MTH$ALOG, MTH$ALOG10, MTH$ALOG2.
+//
+//	SQRT   MTH$SQRT  MTH$DSQRT  MTH$GSQRT  MTH$HSQRT
+//	LOG    MTH$ALOG  MTH$DLOG   MTH$GLOG   MTH$HLOG
+//	ATAN(y,x)   MTH$ATAN2  MTH$DATAN2  MTH$GATAN2  MTH$HATAN2
+func mathRoutine(fn sema.Fn, count int, f vaxfloat.Format) string {
+	name := fn.String()
+	if count == 2 {
+		name += "2"
+	}
+
+	letter := map[vaxfloat.Format]string{vaxfloat.F: "", vaxfloat.D: "D", vaxfloat.G: "G", vaxfloat.H: "H"}[f]
+	if f == vaxfloat.F && strings.HasPrefix(name, "LOG") {
+		letter = "A"
+	}
+
+	return "MTH$" + letter + name
 }

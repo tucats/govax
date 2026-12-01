@@ -2,9 +2,9 @@ package mthrtl
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/mthrtl/mthfn"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vaxfloat"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -16,34 +16,69 @@ import (
 // routines themselves are made from a function by callEntry and jsbEntry,
 // each one line of the tables in routines.go.
 
-// function computes one of the library's functions of one floating argument,
-// rounded to format f. Its error says why it has no result:
-// vaxfloat.ErrOverflow or vaxfloat.ErrUnderflow, or a domainError.
-type function func(f vaxfloat.Format, x vaxfloat.Value) (vaxfloat.Value, error)
-
-// binaryFunction is a function of two floating arguments: MTH$ATAN2's sine and
-// cosine. Its errors are a function's.
-type binaryFunction func(f vaxfloat.Format, a, b vaxfloat.Value) (vaxfloat.Value, error)
-
-// domainError is an argument a function isn't defined on, as the condition
-// value its routine signals.
-type domainError uint32
-
-func (d domainError) Error() string { return "argument out of the function's domain" }
+// The function types, the domain errors, and the functions themselves are
+// mthfn's (the package doc's Files), named here as this package's files use
+// them.
+type (
+	function       = mthfn.Function
+	binaryFunction = mthfn.BinaryFunction
+	pairFunction   = mthfn.PairFunction
+	domainError    = mthfn.DomainError
+)
 
 var (
-	errLogZeroNeg = domainError(vmsdef.LibrarySymbols["MTH$_LOGZERNEG"])
-	errSqrtNeg    = domainError(vmsdef.LibrarySymbols["MTH$_SQUROONEG"])
-	errInvalidArg = domainError(vmsdef.LibrarySymbols["MTH$_INVARGMAT"])
+	errLogZeroNeg = mthfn.ErrLogZeroNeg
+	errInvalidArg = mthfn.ErrInvalidArg
+	errNoAngle    = mthfn.ErrNoAngle
 
 	mthFloOveMat = vmsdef.LibrarySymbols["MTH$_FLOOVEMAT"]
 	mthFloUndMat = vmsdef.LibrarySymbols["MTH$_FLOUNDMAT"]
 )
 
-// errNoAngle is MTH$_INVARGMAT for ATAN2 of (0, 0), which is the one failure of an H
-// routine that leaves the result through its first argument untouched, on VMS 7.1
-// (testdata/mth77): the others store the reserved operand there first.
-var errNoAngle = fmt.Errorf("%w: no angle at the origin", errInvalidArg)
+var (
+	squareRoot        = mthfn.Sqrt
+	exp               = mthfn.Exp
+	naturalLog        = mthfn.Log
+	base2Log          = mthfn.Log2
+	base10Log         = mthfn.Log10
+	sine              = mthfn.Sin
+	cosine            = mthfn.Cos
+	tangent           = mthfn.Tan
+	sineCosine        = mthfn.SinCos
+	sineDegrees       = mthfn.SinD
+	cosineDegrees     = mthfn.CosD
+	tangentDegrees    = mthfn.TanD
+	sineCosineDegrees = mthfn.SinCosD
+
+	arcSine           = mthfn.Asin
+	arcCosine         = mthfn.Acos
+	arcTangent        = mthfn.Atan
+	arcSineDegrees    = mthfn.AsinD
+	arcCosineDegrees  = mthfn.AcosD
+	arcTangentDegrees = mthfn.AtanD
+
+	arcTangent2        = mthfn.Atan2
+	arcTangent2Degrees = mthfn.Atan2D
+
+	hyperbolicSine       = mthfn.Sinh
+	hyperbolicCosine     = mthfn.Cosh
+	hyperbolicTangent    = mthfn.Tanh
+	arcHyperbolicTangent = mthfn.Atanh
+
+	exponential      = mthfn.Exponential
+	logarithm        = mthfn.Logarithm
+	sinCos           = mthfn.SinCosBig
+	sinhCosh         = mthfn.SinhCoshBig
+	arcTan2          = mthfn.Atan2Big
+	newFloat         = mthfn.NewFloat
+	rounded          = mthfn.Rounded
+	workingPrecision = mthfn.WorkingPrecision
+)
+
+const (
+	scratchBits           = mthfn.ScratchBits
+	exponentialOutOfRange = mthfn.ExponentialOutOfRange
+)
 
 // gateUnderflow is what a function's result and error mean to the routine's
 // caller. An underflow is an error only for a caller that set PSW<FU> (floating
@@ -314,12 +349,6 @@ func jsbSignEntry(env *corevms.Environment, regs *corevms.JSBRegisters) error {
 
 	return nil
 }
-
-// pairFunction computes two results of one floating argument, rounded to
-// format f: MTH$SINCOS's sine and cosine. The only error is
-// vaxfloat.ErrUnderflow, for a first result too small for the format, and the
-// results are still good: that first result is 0.0, and the second is right.
-type pairFunction func(f vaxfloat.Format, x vaxfloat.Value) (first, second vaxfloat.Value, err error)
 
 // evaluatePair runs fn on x for the routine's caller. It returns the results
 // and whether to signal the underflow: only for a caller that set PSW<FU>, as

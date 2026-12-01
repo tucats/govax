@@ -111,8 +111,9 @@ func logGain(t *testing.T, name string, before, after runCounts) {
 }
 
 // codeAddresses are what a program's output says of where its code is: the PC in a
-// condition's message, and the last two columns of a line of a traceback.
-var codeAddresses = regexp.MustCompile(`PC=[0-9A-F]{8}|[0-9A-F]{8}  [0-9A-F]{8}$`)
+// condition's message (PC=, or an MTH$ condition's "user PC"), and the last two
+// columns of a line of a traceback.
+var codeAddresses = regexp.MustCompile(`PC=[0-9A-F]{8}|user PC [0-9A-F]{8}|[0-9A-F]{8}  [0-9A-F]{8}$`)
 
 // maskCodeAddresses is text with those taken out, line by line.
 func maskCodeAddresses(text string) string {

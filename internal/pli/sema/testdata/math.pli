@@ -1,0 +1,47 @@
+/* The mathematical built-ins (Phase 123's subtask 9, A.10): the argument
+   made FLOAT of its own base and converted precision, constants folded
+   with MTHRTL's arithmetic, and the errors. */
+MATH: PROC OPTIONS(MAIN);
+    DECLARE I FIXED BIN(15), J FIXED BIN(31), B FIXED BIN(15,4);
+    DECLARE D FIXED DEC(7,2), E FIXED DEC(15);
+    DECLARE X FLOAT BIN(24), Y FLOAT BIN(53), Z FLOAT DEC(15), C CHAR(4);
+
+    /* FLOAT arguments keep their type; FIXED ones their base and precision. */
+    X = SQRT(X);
+    Y = SQRT(Y);
+    Z = SQRT(Z);
+    Y = SQRT(J);
+    X = SQRT(I);
+    X = SQRT(B);
+    X = SQRT(D);
+    Y = SQRT(E);
+    /* Every function. */
+    X = ACOS(X) + ASIN(X) + ATAN(X) + ATAND(X) + ATANH(X);
+    X = COS(X) + COSD(X) + COSH(X) + EXP(X);
+    X = LOG(X) + LOG10(X) + LOG2(X);
+    X = SIN(X) + SIND(X) + SINH(X) + TAN(X) + TAND(X) + TANH(X);
+    /* ATAN(y,x) and ATAND(y,x): the derived FLOAT type. */
+    Y = ATAN(X, Y);
+    X = ATAND(X, D);
+    Y = ATAN(J, I);
+    /* Constants are folded, to the routine's bits. */
+    X = SQRT(2);
+    Y = SQRT(2.000000000000000);
+    Y = LOG(10.00000000000000);
+    X = ATAND(1, 1);
+    X = COSD(60E0);
+    Y = EXP(1.0000000000000000E0);
+    X = SQRT(X + 1);
+    /* An argument the routine fails on is left to run time. */
+    X = SQRT(-1E0);
+    X = LOG(0);
+    X = ATAN(0, 0);
+    X = EXP(1000E0);
+    X = ATANH(1E0);
+    /* Errors. */
+    X = SQRT;
+    X = SQRT(X, Y);
+    X = ATAN(X, Y, Z);
+    X = SQRT(C);
+    X = ATANH(1, 2);
+END MATH;

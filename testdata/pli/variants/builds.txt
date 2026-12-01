@@ -15,3 +15,5 @@ powfmts   powfmts.out
 powfmts   powfmtsg.out   /G_FLOAT
 bifmts    bifmts.out
 bifmts    bifmtsg.out    /G_FLOAT
+mathfmts  mathfmts.out
+mathfmts  mathfmtsg.out  /G_FLOAT

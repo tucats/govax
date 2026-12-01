@@ -1,14 +1,13 @@
-package mthrtl
+package mthfn
 
 import (
 	"errors"
 	"fmt"
-	"math"
 	"math/big"
 	"math/rand/v2"
-	"sync"
 	"testing"
 
+	"github.com/tucats/govax/internal/mthrtl/mthfn/mthtest"
 	"github.com/tucats/govax/internal/vaxfloat"
 )
 
@@ -24,104 +23,16 @@ const (
 	digitsAtan2  = "1.10714871779409050301706546017853704007004764540419"
 )
 
-// The reference: the functions by other means, at far more bits than any
+// The reference (mthtest, shared with MTHRTL's tests): the functions by other means, at far more bits than any
 // format's result needs to be rounded correctly. Pi is Gauss and Legendre's
 // iteration, not a series; an angle is reduced by 2*pi with no quadrants, and
 // goes straight into the Taylor series however large what's left of it is; the
 // arc tangent solves tan y = x by iteration, from a start from float64.
 
 const (
-	trigReferenceBits = 1024
-
-	// piReferenceBits is enough for H_floating's largest angles and all the
-	// reference's bits left over.
-	piReferenceBits = 18000
+	trigReferenceBits = mthtest.TrigReferenceBits
+	piReferenceBits   = mthtest.PiReferenceBits
 )
-
-// referencePi is pi by the Gauss-Legendre iteration, each step doubling its
-// correct digits, made once since it's long.
-var referencePi = sync.OnceValue(func() *big.Float {
-	w := uint(piReferenceBits + 64)
-	a := newFloat(w).SetInt64(1)
-	b := newFloat(w).Quo(a, newFloat(w).Sqrt(newFloat(w).SetInt64(2)))
-	t := newFloat(w).Quo(a, newFloat(w).SetInt64(4))
-	p := newFloat(w).SetInt64(1)
-
-	for range 16 {
-		next := newFloat(w).Add(a, b)
-		next.SetMantExp(next, -1)
-
-		difference := newFloat(w).Sub(a, next)
-		difference.Mul(difference, difference)
-		t.Sub(t, difference.Mul(difference, p))
-
-		b.Sqrt(newFloat(w).Mul(a, b))
-		a = next
-		p.SetMantExp(p, 1)
-	}
-
-	sum := newFloat(w).Add(a, b)
-	sum.Mul(sum, sum)
-	t.SetMantExp(t, 2)
-
-	return sum.Quo(sum, t)
-})
-
-// referenceTaylor sums sin and cos of r directly, for any r of moderate size.
-// A tiny r's sine is good relative to r: the sum starts from r itself, and
-// stops relative to it too.
-func referenceTaylor(r *big.Float) (sine, cosine *big.Float) {
-	w := uint(trigReferenceBits)
-	sine = newFloat(w).Set(r)
-	cosine = newFloat(w).SetInt64(1)
-
-	if r.Sign() == 0 {
-		return sine, cosine
-	}
-
-	smallest := min(r.MantExp(nil), 0) - int(w) - 8
-	term := newFloat(w).Set(r)
-
-	for k := int64(2); ; k++ {
-		term.Mul(term, r)
-		term.Quo(term, newFloat(w).SetInt64(k))
-
-		// Past k = r the terms only fall.
-		if k > 16 && (term.Sign() == 0 || term.MantExp(nil) < smallest) {
-			return sine, cosine
-		}
-
-		switch k % 4 {
-		case 0:
-			cosine.Add(cosine, term)
-		case 1:
-			sine.Add(sine, term)
-		case 2:
-			cosine.Sub(cosine, term)
-		case 3:
-			sine.Sub(sine, term)
-		}
-	}
-}
-
-// referenceSinCos reduces x by 2*pi at pi's whole length and sums what's left.
-func referenceSinCos(x *big.Float) (sine, cosine *big.Float) {
-	if new(big.Float).Abs(x).Cmp(big.NewFloat(6)) < 0 {
-		return referenceTaylor(x)
-	}
-
-	w := uint(piReferenceBits)
-	twoPi := newFloat(w).Set(referencePi())
-	twoPi.SetMantExp(twoPi, 1)
-
-	q := newFloat(w).Quo(x, twoPi)
-	n, _ := q.Int(nil)
-
-	r := newFloat(w).Mul(newFloat(w).SetInt(n), twoPi)
-	r.Sub(x, r)
-
-	return referenceTaylor(r)
-}
 
 // referenceDegrees reduces x by 360 in rational arithmetic, and gives a
 // multiple of 90 its exact answers, as a rational can show it is.
@@ -146,24 +57,6 @@ func referenceDegrees(x *big.Float) (sine, cosine *big.Float) {
 	r.Mul(r, referencePi())
 
 	return referenceTaylor(r.Quo(r, newFloat(w).SetInt64(180)))
-}
-
-// referenceAtan solves tan y = x: y gains the angle whose tangent is
-// (x - tan y) / (1 + x tan y), which is the error, to within its cube.
-func referenceAtan(x *big.Float) *big.Float {
-	w := uint(trigReferenceBits)
-	f, _ := x.Float64()
-
-	y := newFloat(w).SetFloat64(math.Atan(f))
-
-	for range 5 {
-		s, c := referenceTaylor(y)
-		number := newFloat(w).Sub(newFloat(w).Mul(x, c), s)
-		denominator := newFloat(w).Add(c, newFloat(w).Mul(x, s))
-		y.Add(y, number.Quo(number, denominator))
-	}
-
-	return y
 }
 
 // referenceAsin is the atan form at the reference's length, and pi/2 at the
@@ -274,12 +167,6 @@ func angleCases(rng *rand.Rand, f vaxfloat.Format, i int) vaxfloat.Value {
 
 		return x
 	}
-}
-
-func halfReferencePi() *big.Float {
-	half := newFloat(piReferenceBits).Set(referencePi())
-
-	return half.SetMantExp(half, -1)
 }
 
 // TestSinCosAgainstReference: sine, cosine, tangent, and the pair together, in
@@ -627,13 +514,6 @@ func TestExactAngles(t *testing.T) {
 	}
 }
 
-// smallest is format f's smallest value: 2^-128, 2^-1024, or 2^-16384.
-func smallest(f vaxfloat.Format) vaxfloat.Value {
-	low, _ := formatExponents(f)
-
-	return vaxfloat.FromBig(new(big.Float).SetMantExp(big.NewFloat(1), low-1))
-}
-
 // TestTinyAngles: what's the angle itself at the small end, where the argument
 // is the format's smallest value, and what's about pi/2.
 func TestTinyAngles(t *testing.T) {
@@ -681,17 +561,6 @@ func TestTinyAngles(t *testing.T) {
 			}
 		}
 	}
-}
-
-func referenceRounded(t *testing.T, f vaxfloat.Format, x *big.Float) vaxfloat.Value {
-	t.Helper()
-
-	v, err := rounded(f, x)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return v
 }
 
 // TestLargeArcTangents: the far end, where an arc tangent is pi/2 or 90.

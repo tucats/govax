@@ -108,7 +108,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
    arithmetic type, NOTINT in integer contexts.
 7. **Exponentiation** (done 2026-11-30; A.6).
 8. **The arithmetic and conversion built-ins** (done 2026-11-30; A.9).
-9. **The mathematical built-ins** through MTHRTL (A.10).
+9. **The mathematical built-ins** through MTHRTL (done 2026-11-30; A.10).
 10. **End to end**: financial arithmetic in decimal (IBM's 25+1/3 among
     it), numeric programs in floating point, every format and `/G_FLOAT`,
     both paging modes.
@@ -956,3 +956,41 @@ questions:
   FIXED to a smaller binary precision doesn't narrow the value, a target
   judging it by its storage when it is stored; a FLOAT constant argument
   is rounded to the result's format before it is folded.
+- **2026-11-30:** Subtask 9, the mathematical built-ins. MTHRTL's
+  functions' arithmetic (the big-float engine and the function families,
+  `engine.go` to `hyperbolic.go` and their tests) moved to a leaf package,
+  `internal/mthrtl/mthfn`, which the PL/I compiler imports to fold
+  constants without the machine; `internal/mthrtl` names its functions,
+  errors, and engine primitives through aliases (`function.go`), and the
+  reference functions both packages' tests use are `mthfn/mthtest`'s.
+  sema's `builtinmath.go` types the 19 functions by A.10: the argument
+  made FLOAT of its own base and converted precision (`floatResult` of it
+  with itself), the result that type, ATAN and ATAND of two arguments
+  their derived FLOAT type; a `BuiltinCall` of the new Fn values FnAcos to
+  FnTanh (`Fn.IsMath`). Constant arguments fold with `mthfn`'s function of
+  the routine's family, so a folded value is the routine's to the bit,
+  except where the routine would signal (SQRT(-1E0), LOG(0), ATAN(0,0), an
+  EXP out of range, an underflow), which are left to run time. The IR's
+  `mathBuiltin` is one `MathCall` of `mathRoutine`'s name (MTH$ and the
+  format's letter, A for F's logarithms, ATAN2 and ATAND2 for two
+  arguments), its arguments made the result's format, its result straight
+  into an unindexed target (`storeFloat` now passes any `BuiltinCall` its
+  target). `TestMathRoutinesExist` holds every name the IR can call, in
+  every format, to `mthrtl.Routines`. Golden `math.pli` in `sema/testdata`
+  (with the errors; `scope.pli`'s bare `SQRT` is now BUILTINARGS rather
+  than NOTIMPL), `ir/testdata`, and `codegen/testdata`; the corpus's
+  `mathfns.pli` (also with paging on), `mathneg.pli` (MTH$_SQUROONEG,
+  severe, through VMS's catch-all), and the variant `mathfmts.pli`, built
+  without and with `/G_FLOAT` (D, then G and H through MTH$Gxxx and
+  MTH$Hxxx); every value worked before the run by an independent model
+  (Python's decimal module at 90 digits, VAX rounding, the LIST layouts).
+  The model's first answers were wrong twice, and the run right: `60E0`
+  is FLOAT DECIMAL(2), and MTH$_SQUROONEG is a severe error (VMS's
+  definition, %X1682A4), not a warning. The PL/I programs test's address
+  mask now also covers an MTH$ condition's `user PC` line, which `powund`
+  matched only by chance. PLI.md's list of what the compiler handles names
+  the functions. Choices, unconfirmed: a function of constants the
+  routine would fail on compiles without a message and fails at run time,
+  as a power's does; a FIXED argument's FLOAT precision follows A.5, so
+  SQRT(2) is FLOAT DECIMAL(1) and is written in one digit, as IBM's rule
+  gives.

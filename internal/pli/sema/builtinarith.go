@@ -56,7 +56,7 @@ type builtinCall struct {
 	args []ast.Expr
 }
 
-// arithBuiltins are the built-ins this file types, by name.
+// arithBuiltins are the built-ins this file and builtinmath.go type, by name.
 var arithBuiltins map[string]func(*analyzer, *builtinCall) Expr
 
 func init() {
@@ -77,6 +77,10 @@ func init() {
 		"DECIMAL":  (*analyzer).convertBuiltin,
 		"FIXED":    (*analyzer).convertBuiltin,
 		"FLOAT":    (*analyzer).convertBuiltin,
+	}
+
+	for name, m := range mathFunctions {
+		arithBuiltins[name] = func(a *analyzer, c *builtinCall) Expr { return a.mathBuiltin(c, m.fn) }
 	}
 }
 

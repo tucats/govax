@@ -1,0 +1,22 @@
+/* The mathematical built-ins in every floating format, built twice:
+   without /G_FLOAT, FLOAT BINARY(53) and FIXED BINARY(31)'s FLOAT
+   BINARY(31) are D_floating and FLOAT BINARY(113) is made FLOAT
+   BINARY(53) (FLOATPREC), by MTH$DSQRT and its kind; with it, G_ and
+   H_floating, by MTH$GSQRT and MTH$HSQRT and theirs, the H routines'
+   results through a hidden first argument. */
+MATHFMTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE Y FLOAT BINARY(53), H FLOAT BINARY(113), J FIXED BINARY(31);
+
+    Y = 2; H = 2; J = 31;
+    PUT LIST(SQRT(Y), LOG(Y), SQRT(J));
+    PUT SKIP LIST(SQRT(H));
+    PUT SKIP LIST(EXP(H));
+    PUT SKIP LIST(LOG10(H));
+    H = 0.5;
+    PUT SKIP LIST(SIN(H));
+    PUT SKIP LIST(ATANH(H));
+    PUT SKIP LIST(ATAN(H, -H));
+    PUT SKIP LIST(ATAND(-H, H));
+    H = COSD(H * 120) * 4;
+    PUT SKIP LIST(H);
+END MATHFMTS;

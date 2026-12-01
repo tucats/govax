@@ -445,13 +445,42 @@ const (
 	FnCeil
 	FnTrunc
 	FnRound
+
+	// The mathematical built-ins (builtinmath.go), each a call of MTHRTL.
+	FnAcos
+	FnAsin
+	FnAtan
+	FnAtand
+	FnAtanh
+	FnCos
+	FnCosd
+	FnCosh
+	FnExp
+	FnLog
+	FnLog10
+	FnLog2
+	FnSin
+	FnSind
+	FnSinh
+	FnSqrt
+	FnTan
+	FnTand
+	FnTanh
 )
 
 // fnNames are the built-ins' names.
-var fnNames = [...]string{"ABS", "SIGN", "MAX", "MIN", "MOD", "FLOOR", "CEIL", "TRUNC", "ROUND"}
+var fnNames = [...]string{
+	"ABS", "SIGN", "MAX", "MIN", "MOD", "FLOOR", "CEIL", "TRUNC", "ROUND",
+	"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP", "LOG",
+	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
+}
 
 // String is the built-in's name.
 func (f Fn) String() string { return fnNames[f] }
+
+// IsMath reports whether the built-in is a mathematical one, computed by
+// MTHRTL's routine of its name.
+func (f Fn) IsMath() bool { return f >= FnAcos }
 
 // BuiltinCall is an arithmetic built-in function's value, of type T, which the
 // IR computes with a test or two (lowerbuiltin.go). Sema has made each
@@ -465,6 +494,9 @@ func (f Fn) String() string { return fnNames[f] }
 //	                scale above 0, T's being 0
 //	TRUNC           a FLOAT x of type T
 //	ROUND(x,k)      Args is x alone, FIXED DECIMAL of a scale above k, T's
+//	ACOS ... TANH   FLOAT arguments, one (two for ATAN and ATAND), T's type
+//	                or, for a FLOAT one, of its own format, which the IR
+//	                converts to T's
 //
 // A constant argument is folded instead, so only a BuiltinCall with at least
 // one argument the program computes is made.

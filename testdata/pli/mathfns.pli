@@ -1,0 +1,48 @@
+/* The mathematical built-ins at run time, in F_ and D_floating: each a
+   call of MTHRTL's routine of its name and its argument's format
+   (MTH$SQRT, MTH$DSQRT, MTH$ALOG, MTH$DATAN2, ...). A FIXED argument is
+   made FLOAT of its own base and precision first: FIXED BINARY(31) is
+   FLOAT BINARY(31), D_floating, written in 10 digits; FIXED DECIMAL(7,2)
+   is FLOAT DECIMAL(7), F_floating. ATAN and ATAND of two arguments are the
+   angle of the point (x,y), in their derived FLOAT type. A function of
+   constants is folded to the routine's own bits, of the constants' own
+   precision: COSD(60E0) is FLOAT DECIMAL(2), ATAND(1E0, -1E0) FLOAT
+   DECIMAL(1), 135 written in one digit. */
+MATHFNS: PROCEDURE OPTIONS(MAIN);
+    DECLARE X FLOAT BINARY(24), Y FLOAT BINARY(53), P FLOAT BINARY(53);
+    DECLARE J FIXED BINARY(31), D FIXED DECIMAL(7,2);
+    DECLARE A(3) FLOAT BINARY(24);
+
+    X = 2; Y = 2;
+    PUT LIST(SQRT(X), SQRT(Y));
+    PUT SKIP LIST(EXP(Y), LOG(Y), LOG10(Y));
+    PUT SKIP LIST(LOG2(X), EXP(X), LOG(X), LOG10(X));
+
+    /* Radians and degrees, and the inverse functions. */
+    Y = 1;
+    P = 4 * ATAN(Y);
+    PUT SKIP LIST(P, SIN(P/6), COS(P/3));
+    X = 30;
+    PUT SKIP LIST(SIND(X), COSD(X), TAND(X), TAN(X));
+    X = 0.5;
+    PUT SKIP LIST(ASIN(X), ACOS(X), ATAN(X), ATAND(X));
+    PUT SKIP LIST(SINH(X), COSH(X), TANH(X), ATANH(X));
+    PUT SKIP LIST(ATAN(Y, -Y), ATAND(-Y, -Y), ATAND(X, Y));
+
+    /* FIXED arguments. */
+    J = 31; D = 2.25;
+    PUT SKIP LIST(SQRT(J), SQRT(D), EXP(D));
+
+    /* Constants, folded. */
+    PUT SKIP LIST(SQRT(2.000000), COSD(60E0), ATAND(1E0, -1E0), LOG(1E0));
+
+    /* An array, a loop, and a test. */
+    DO J = 1 TO 3;
+        A(J) = SQRT(J);
+    END;
+    PUT SKIP LIST(A);
+    A(2) = LOG(A(2)) * 2;
+    PUT SKIP LIST(A(2), EXP(A(2)));
+    IF SQRT(Y + Y) * SQRT(Y + Y) = Y + Y THEN PUT SKIP LIST('exact');
+    ELSE PUT SKIP LIST('rounded');
+END MATHFNS;

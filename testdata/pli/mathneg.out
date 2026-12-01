@@ -1,0 +1,8 @@
+%MTH-F-SQUROONEG, square root of negative value
+  user PC 00000462
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+MATHNEG         MATHNEG                                    00000062  00000462
+before
+  $STATUS == "%X101682A4"

@@ -1,0 +1,21 @@
+/* The mathematical built-ins (Phase 123's subtask 9, A.10): a call of the
+   MTH$ routine of each one's name and format, arguments by reference. */
+MATH: PROC OPTIONS(MAIN);
+    DECLARE J FIXED BIN(31), D FIXED DEC(7,2);
+    DECLARE X FLOAT BIN(24), Y FLOAT BIN(53), A(3) FLOAT BIN(53);
+
+    /* Straight into the target: F's and D's routines. */
+    X = SQRT(X);
+    Y = LOG(Y);
+    X = LOG10(X) + LOG2(X);
+    /* A FIXED argument converted first. */
+    Y = SIN(J);
+    X = COSD(D);
+    /* Two arguments, made one format: MTH$DATAN2. */
+    Y = ATAN(X, Y);
+    Y = ATAND(Y, 1E0);
+    /* An indexed target takes the result from a temporary. */
+    A(J) = EXP(A(J));
+    /* In a test, and in another function's argument. */
+    IF TANH(X) > 0.5E0 THEN Y = SQRT(ABS(Y));
+END MATH;
