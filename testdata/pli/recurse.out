@@ -1,0 +1,10 @@
+20 30 35 40 50 60 65 70 80
+depth                4
+ack(2,3)                     9
+ack(3,3)                    61
+AC AB CB AC BA BC AC                 7
+moves             1023
+          6765              21
+noisrucer
+ABC ACB BAC BCA CAB CBA
+  $STATUS == "%X00000001"

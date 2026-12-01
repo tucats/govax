@@ -1,0 +1,129 @@
+/* Recursion end to end: a binary search tree kept in arrays, built by a
+   recursive procedure that changes its caller's link through a parameter
+   (an array element passed by reference) and walked in order; its depth
+   by a recursive function; Ackermann's function; the Towers of Hanoi,
+   recording the moves of three disks and counting those of ten;
+   Fibonacci and Euclid's GCD; a string reversed by a function returning
+   CHARACTER(*); and the permutations of a string, made by a procedure
+   nested in another, sharing its variables, calling itself. */
+RECURSE: PROCEDURE OPTIONS(MAIN);
+    DECLARE (LEFT(20), RIGHT(20), KEY(20)) FIXED BINARY(31),
+            (COUNT, ROOT, I, MOVES) FIXED BINARY(31),
+            KEYS(9) FIXED BINARY(31) INITIAL(50, 30, 70, 20, 40, 60, 80, 35, 65),
+            (LINE, PATH) CHARACTER(80) VARYING, RECORD BIT(1);
+
+    COUNT = 0;
+    ROOT = 0;
+    DO I = 1 TO 9;
+        CALL INSERT(ROOT, KEYS(I));
+    END;
+    LINE = '';
+    CALL WALK(ROOT);
+    PUT SKIP LIST(SUBSTR(LINE, 2));
+    PUT SKIP LIST('depth', DEPTH(ROOT));
+    PUT SKIP LIST('ack(2,3)', ACK(2, 3));
+    PUT SKIP LIST('ack(3,3)', ACK(3, 3));
+
+    MOVES = 0;
+    PATH = '';
+    RECORD = '1'B;
+    CALL HANOI(3, 'A', 'C', 'B');
+    PUT SKIP LIST(SUBSTR(PATH, 2), MOVES);
+    MOVES = 0;
+    RECORD = '0'B;
+    CALL HANOI(10, 'A', 'C', 'B');
+    PUT SKIP LIST('moves', MOVES);
+
+    PUT SKIP LIST(FIB(20), GCD(1071, 462));
+    PUT SKIP LIST(REVERSE('recursion'));
+    CALL PERMS('ABC');
+
+INSERT: PROCEDURE(T, K);
+    DECLARE (T, K) FIXED BINARY(31);
+    IF T = 0 THEN DO;
+        COUNT = COUNT + 1;
+        KEY(COUNT) = K;
+        LEFT(COUNT) = 0;
+        RIGHT(COUNT) = 0;
+        T = COUNT;
+        RETURN;
+    END;
+    IF K < KEY(T) THEN CALL INSERT(LEFT(T), K);
+    ELSE CALL INSERT(RIGHT(T), K);
+END INSERT;
+
+WALK: PROCEDURE(T);
+    DECLARE T FIXED BINARY(31);
+    IF T = 0 THEN RETURN;
+    CALL WALK(LEFT(T));
+    LINE = LINE || ' ' || TRIM(CHARACTER(KEY(T)));
+    CALL WALK(RIGHT(T));
+END WALK;
+
+DEPTH: PROCEDURE(T) RETURNS(FIXED BINARY(31));
+    DECLARE T FIXED BINARY(31);
+    IF T = 0 THEN RETURN(0);
+    RETURN(1 + MAX(DEPTH(LEFT(T)), DEPTH(RIGHT(T))));
+END DEPTH;
+
+ACK: PROCEDURE(M, N) RETURNS(FIXED BINARY(31));
+    DECLARE (M, N) FIXED BINARY(31);
+    IF M = 0 THEN RETURN(N + 1);
+    IF N = 0 THEN RETURN(ACK(M - 1, 1));
+    RETURN(ACK(M - 1, ACK(M, N - 1)));
+END ACK;
+
+HANOI: PROCEDURE(N, SRC, DST, SPARE);
+    DECLARE N FIXED BINARY(31), (SRC, DST, SPARE) CHARACTER(1);
+    IF N = 0 THEN RETURN;
+    CALL HANOI(N - 1, SRC, SPARE, DST);
+    MOVES = MOVES + 1;
+    IF RECORD THEN PATH = PATH || ' ' || SRC || DST;
+    CALL HANOI(N - 1, SPARE, DST, SRC);
+END HANOI;
+
+FIB: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    IF N < 2 THEN RETURN(N);
+    RETURN(FIB(N - 1) + FIB(N - 2));
+END FIB;
+
+GCD: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+    DECLARE (A, B) FIXED BINARY(31);
+    IF B = 0 THEN RETURN(A);
+    RETURN(GCD(B, MOD(A, B)));
+END GCD;
+
+REVERSE: PROCEDURE(S) RETURNS(CHARACTER(*));
+    DECLARE S CHARACTER(*);
+    IF LENGTH(S) <= 1 THEN RETURN(S);
+    RETURN(REVERSE(SUBSTR(S, 2)) || SUBSTR(S, 1, 1));
+END REVERSE;
+
+PERMS: PROCEDURE(S);
+    DECLARE S CHARACTER(*), USED(10) BIT(1), BUF CHARACTER(10) VARYING,
+            OUT CHARACTER(80) VARYING;
+    USED = '0'B;
+    BUF = '';
+    OUT = '';
+    CALL TRY;
+    PUT SKIP LIST(SUBSTR(OUT, 2));
+
+TRY: PROCEDURE;
+        DECLARE J FIXED BINARY(31);
+        IF LENGTH(BUF) = LENGTH(S) THEN DO;
+            OUT = OUT || ' ' || BUF;
+            RETURN;
+        END;
+        DO J = 1 TO LENGTH(S);
+            IF ^USED(J) THEN DO;
+                USED(J) = '1'B;
+                BUF = BUF || SUBSTR(S, J, 1);
+                CALL TRY;
+                BUF = SUBSTR(BUF, 1, LENGTH(BUF) - 1);
+                USED(J) = '0'B;
+            END;
+        END;
+    END TRY;
+END PERMS;
+END RECURSE;

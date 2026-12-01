@@ -112,7 +112,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 9. **Non-PL/I calls** (done 2026-12-01): VALUE, ANY, the DESCRIPTOR built-in,
    OPTIONS(VARIABLE), omitted trailing arguments; a MACRO routine and a
    FORTRAN routine compiled by govax's FORTRAN called, and calling back.
-10. **End to end**: recursive algorithms (a tree walk, Ackermann, Towers
+10. **End to end** (done 2026-12-01): recursive algorithms (a tree walk, Ackermann, Towers
     of Hanoi), nested procedures sharing variables.
 11. **Close-out**: PLI-INTERNALS.md's section on blocks, frames, and
     calls; PLI.md's chapter 7; HELP PLI's topic.
@@ -362,6 +362,18 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   `mixmac.mar`, `mixfor.for`, linked in two orders, both paging modes);
   goldens `foreign` in sema (every message), ir, and codegen. PLI.md's
   7.9 and a chapter 17 note.
+- **2026-12-01:** Subtask 10, end to end: `recurse.pli`, a binary search
+  tree kept in arrays (built by a recursive procedure that sets its
+  caller's link through an array element passed by reference, walked in
+  order, its depth a recursive function given MAX of two calls of
+  itself), Ackermann's function to (3,3), the Towers of Hanoi (three
+  disks' moves recorded through outer variables, ten disks' 1023
+  counted), Fibonacci(20) and Euclid's GCD, a string reversed by a
+  recursive RETURNS(CHARACTER(*)) function, and permutations made by a
+  procedure nested in another, sharing its VARYING buffers, its packed
+  BIT(1) array, and its CHARACTER(*) parameter. Its expected output was
+  worked by hand; it ran right the first time, in both paging modes, so
+  nothing was found to fix.
 
 # Part A — the survey (2026-11-30)
 
