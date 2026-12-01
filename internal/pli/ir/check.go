@@ -155,6 +155,12 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.texts(s.To, s.From)
+	case *Fill:
+		if s.To.Datum != nil || s.To.Index != nil || s.Length <= 0 || s.Length > 65535 {
+			return fmt.Errorf("a fill of %d bytes at a place it can't be", s.Length)
+		}
+
+		return c.place(s.To, s.Length)
 	case *Decimal:
 		if s.Kind == Neg {
 			return fmt.Errorf("a packed negation")

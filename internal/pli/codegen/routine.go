@@ -316,6 +316,13 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.Move:
 		g.move(s)
 
+	case *ir.Fill:
+		// MOVC5 with nothing to copy: all fill. Its source's address is
+		// never read, but must be an address; the fill's own will do.
+		to := g.mem(s.To)
+		g.uses(0, 1, 2, 3, 4, 5)
+		g.emit("MOVC5", "", "#0", to, immediate(int64(int8(s.Byte))), immediate(int64(s.Length)), to)
+
 	case *ir.Insert:
 		g.insert(s)
 
@@ -464,6 +471,10 @@ const maxMove = 65535
 // program runs (Text.Len) is the instruction's length operand, read from
 // its place.
 func (g *routineGen) move(m *ir.Move) {
+	if g.opts.Optimize && g.oneByteMove(m) {
+		return
+	}
+
 	same := ir.SameLength(m.To, m.From)
 
 	if same && m.To.Len == nil && m.To.Length <= 16 {
@@ -633,6 +644,10 @@ func (g *routineGen) call(c *ir.Call) {
 // value is computed, then the place's index, if it has one, is held while
 // the INSV runs.
 func (g *routineGen) insert(s *ir.Insert) {
+	if g.opts.Optimize && g.constantBit(s) {
+		return
+	}
+
 	pos, size := g.bitPosition(s.To.Bit, numRegisters), g.leaf(s.Size, numRegisters)
 	value := g.operand(g.fit(s.Value))
 	base := g.place(g.fitMem(byteMem(s.To), numRegisters-1), 1)
@@ -714,11 +729,18 @@ func inverse(rel ir.Relation) ir.Relation {
 func (g *routineGen) jumpIf(c ir.Cond, sense bool, target string) {
 	switch c := c.(type) {
 	case *ir.Cmp:
+		if g.opts.Optimize && (g.bitTest(c, sense, target) || g.constantTest(c, sense, target)) {
+			return
+		}
+
 		g.compare(c)
 		g.branchOn(signedBranch, c.Rel, sense, target)
 
 	case *ir.TextCmp:
-		g.compareText(c)
+		if !g.opts.Optimize || !g.oneCharacter(c) {
+			g.compareText(c)
+		}
+
 		g.branchOn(unsignedBranch, c.Rel, sense, target)
 
 	case *ir.DecimalCmp:

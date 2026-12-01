@@ -487,7 +487,7 @@ The survey's decisions drew no objection, and stand.
 3. **Rotated loops and the instruction passes** (done 2026-12-01): DO loops tested at the
    bottom (`AOBLEQ`, `SOBGTR` on counts in memory), and `macgen.Peephole`
    and `macgen.Branches` on PL/I's code.
-4. **PL/I's forms in lowering** (patterns 4–9 and 12):
+4. **PL/I's forms in lowering** (done 2026-12-01) (patterns 4–9 and 12):
    - a whole bit array filled by `MOVC5`;
    - BIT(1) tests by `BBS`/`BBC`, and constant bits by `BISB2`/`BICB2`;
    - one-character comparisons by `CMPB`, and short moves by
@@ -598,3 +598,38 @@ allocation. 7. Loop forms and decimal and string strength reduction.
   - **Gains** (instructions, `go test -v`): `matmul` −21.8% (the survey's
     hand version was −21.6%), `sieve` −32.9%, `interest` −18.6%, `textk`
     −16.8%, `nested` −14.2%, `arrays` −47.7%, `recurse` −3.5%.
+- **2026-12-01:** Subtask 4, PL/I's forms. All of them apply only under
+  /OPTIMIZE (Decision 7). /NOOPTIMIZE's golden files are unchanged.
+  - **Lowering** (`ir.LowerWith`, `ir.Options.Optimize`):
+    - `fillBits`: a whole packed bit array given a value whose every bit
+      is the same becomes a new `Fill` statement (MOVC5 with nothing to
+      copy) and one INSV for the last bits. `sieve`'s `FLAGS = '1'B` was
+      57,337 instructions a pass and is now two.
+    - `appendInPlace`: `S = S || x` stores x where S ends and lengthens S.
+      For an x of known length, that is a When: a short move if it fits,
+      otherwise as many characters as there is room for. x is computed
+      first, and the append writes only past S's characters, so an x that
+      reads S (`S = S || S`) is right.
+  - **The code generator** (`codegen/optforms.go`):
+    - one-bit tests as BBS/BBC (macgen now knows them as branches with
+      opposites), and constant bits stored as BISB2/BICB2;
+    - one-character comparisons as CMPB, a constant's character as an
+      immediate;
+    - one-character moves as one indexed MOVB (`SUBSTR(L, I, 1)`);
+    - a based member at a constant offset as `4(Rn)`;
+    - comparisons of two constants settled when compiling (MOD by a
+      constant's `TSTL #13`).
+  - **Already there.** Short moves of known length (MOVQ, MOVL, MOVW,
+    MOVB) were already the code generator's, so nothing more was needed.
+  - **Tests.** `optforms.pli` joins the corpus. It tests the forms' edges:
+    - appends cut at the maximum, `S = S || S`, a VARYING x, a SUBSTR;
+    - 13 bits filled;
+    - '111'B, which fills, and '1'B, which pads to '100'B and doesn't;
+    - one-bit tests both ways, character comparisons, MOD's signs, and
+      based members.
+
+    Its output was worked by hand and passed as written.
+    `TestOptimizeForms` holds each form to /OPTIMIZE's code and keeps it
+    out of /NOOPTIMIZE's.
+  - **Gains** so far: `sieve` −51.3%, `textk` −27.5%, `nested` −19.3%,
+    `matmul` −21.8%, `interest` −18.6%, `arrays` −47.7%, `recurse` −4.0%.

@@ -383,7 +383,66 @@ func (l *lowerer) fillArray(r *sema.Ref, h held) {
 	sym := r.Sym
 	base := l.placeOf(r)
 
+	if l.fillBits(sym, base, h) {
+		return
+	}
+
 	l.eachElement(sym.Array.Count, "each element of "+sym.QualifiedName(), func(index Value) {
 		l.storeHeld(l.nthElement(sym, base, index), sym.Type, h)
 	})
+}
+
+// fillBits, under /OPTIMIZE, gives a whole packed array of bit strings
+// one value whose every bit is the same, '1'B or '0'B to a BIT(1) array
+// say, a byte at a time: its bits lie one after another from the array's
+// first, so all but the last few are whole bytes, filled with ^XFF or 0
+// (Fill, MOVC5), and the rest are one INSV. A loop over 8,191 elements of
+// BIT(1), an INSV each, is then two instructions. It reports false, and
+// lowers nothing, for any other array or value.
+func (l *lowerer) fillBits(sym *sema.Symbol, base Mem, h held) bool {
+	if !l.ctx.opts.Optimize || !sym.Array.Bits || !h.isBits || h.bits.Len != nil || h.bits.At.Datum == nil ||
+		h.bits.At.Datum.Kind != BitsDatum || base.Bit != nil || base.Index != nil || base.Frame != nil || base.Deferred {
+		return false
+	}
+
+	// The element's value: the constant's bits, padded with zeros or cut
+	// to the element's length (8.4.2), every one of them the same.
+	n := sym.Type.Length
+	bits := h.bits.At.Datum.Text
+	value := byte('0')
+
+	for i := range n {
+		b := byte('0')
+		if i < len(bits) && i < h.bits.Length {
+			b = bits[i]
+		}
+
+		if i == 0 {
+			value = b
+		} else if b != value {
+			return false
+		}
+	}
+
+	total := sym.Array.Count * int64(n)
+	if n == 0 || total > 8*65535 {
+		return false
+	}
+
+	fill, ones := byte(0), int64(0)
+	if value == '1' {
+		fill, ones = 0xFF, 1
+	}
+
+	if whole := int(total / 8); whole > 0 {
+		l.add(&Fill{To: base, Length: whole, Byte: fill})
+	}
+
+	if rest := total % 8; rest > 0 {
+		at := base
+		at.Offset += int(total / 8)
+		l.add(&Insert{To: at, Size: &Const{Value: rest, W: Long}, Value: &Const{Value: ones * (1<<rest - 1), W: Long}})
+	}
+
+	return true
 }

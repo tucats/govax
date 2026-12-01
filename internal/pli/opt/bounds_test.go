@@ -49,7 +49,7 @@ func compileProbed(t *testing.T, path string, optimized bool) ([]string, []probe
 		return nil, nil, false
 	}
 
-	lowered := ir.Lower(prog)
+	lowered := ir.LowerWith(prog, ir.Options{Optimize: optimized})
 	if optimized {
 		Optimize(lowered)
 	}

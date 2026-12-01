@@ -35,8 +35,22 @@ const Normal = 1
 // run only on a program sema found no error in, and anything it can't
 // lower is a compiler bug, a panic.
 func Lower(p *sema.Program) *Program {
+	return LowerWith(p, Options{})
+}
+
+// Options are lowering's choices.
+type Options struct {
+	// Optimize is /OPTIMIZE: lowering may write the forms only /OPTIMIZE
+	// uses (Decision 7 of docs/planning/PHASE-131 - PLI optimizer.md): a
+	// whole bit array of one value filled a byte at a time (fillBits), and
+	// S = S || x appended where S's characters end (appendInPlace).
+	Optimize bool
+}
+
+// LowerWith is Lower, with the choices given.
+func LowerWith(p *sema.Program, opts Options) *Program {
 	prog := &Program{}
-	ctx := &lowering{prog: prog, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}, routines: map[*sema.Block]*Routine{}, lowerers: map[*sema.Block]*lowerer{}}
+	ctx := &lowering{prog: prog, opts: opts, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}, routines: map[*sema.Block]*Routine{}, lowerers: map[*sema.Block]*lowerer{}}
 
 	for _, b := range p.Procedures {
 		lowerBlock(ctx, b, nil, b.Name)
@@ -50,6 +64,7 @@ func Lower(p *sema.Program) *Program {
 // those nested in it; its STATIC variables; and every block's variables'
 // slots, so that a nested block finds an outer block's (varMem).
 type lowering struct {
+	opts     Options
 	prog     *Program
 	statics  *statics
 	vars     map[*sema.Symbol]*Slot

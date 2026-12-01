@@ -158,6 +158,8 @@ func Statement(s Stmt) string {
 		return fmt.Sprintf("assign %s = %s", mem(s.To), value(s.Value))
 	case *Move:
 		return fmt.Sprintf("move %s = %s", text(s.To), text(s.From))
+	case *Fill:
+		return fmt.Sprintf("fill %s %d bytes = %d", mem(s.To), s.Length, s.Byte)
 	case *SaveSP:
 		return fmt.Sprintf("savesp %s", mem(s.To))
 	case *SetHandler:

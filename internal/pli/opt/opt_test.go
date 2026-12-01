@@ -26,6 +26,14 @@ type compiled struct {
 func lower(t *testing.T, lines ...string) compiled {
 	t.Helper()
 
+	return lowerWith(t, false, lines...)
+}
+
+// lowerWith is lower, with lowering's /OPTIMIZE forms if optimizeLowering
+// is set.
+func lowerWith(t *testing.T, optimizeLowering bool, lines ...string) compiled {
+	t.Helper()
+
 	var messages diag.List
 
 	pre := prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, prep.Options{}, &messages)
@@ -39,7 +47,7 @@ func lower(t *testing.T, lines ...string) compiled {
 		t.FailNow()
 	}
 
-	lowered := ir.Lower(prog)
+	lowered := ir.LowerWith(prog, ir.Options{Optimize: optimizeLowering})
 
 	for _, r := range lowered.Routines {
 		if err := ir.Check(r); err != nil {

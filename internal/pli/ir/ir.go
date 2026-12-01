@@ -571,6 +571,15 @@ type Move struct {
 	To, From Text
 }
 
+// Fill stores Byte in each of the Length bytes at To: MOVC5 with nothing
+// to copy, so all of it is fill. Lowering writes it only under /OPTIMIZE,
+// for a whole bit array given one value (lowerarray.go's fillBits).
+type Fill struct {
+	To     Mem
+	Length int
+	Byte   byte
+}
+
 // Call calls a routine by the VAX calling standard: Args pushed last
 // first, CALLS. An argument passed by reference is an Addr; by value, a
 // longword. A function's value, R0, is stored at Result if it isn't nil:
@@ -733,6 +742,7 @@ func (*SaveSP) stmt()       {}
 func (*RestoreSP) stmt()    {}
 func (*StackAlloc) stmt()   {}
 func (*Move) stmt()         {}
+func (*Fill) stmt()         {}
 func (*Insert) stmt()       {}
 func (*Call) stmt()         {}
 func (*Decimal) stmt()      {}

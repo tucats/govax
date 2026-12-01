@@ -351,6 +351,10 @@ func (g *routineGen) mem(m ir.Mem) string {
 // other reached through the element's address, MOVAB ...[R0],R0 and (R0).
 // The register is held until the operand is freed.
 func (g *routineGen) place(m ir.Mem, size int) operand {
+	if p, ok := g.memberPlace(m); ok {
+		return p
+	}
+
 	// A place reached through an address can't have a displacement after
 	// the deferral: its offset becomes (part of) an index of bytes.
 	if m.Deferred && m.Offset != 0 {

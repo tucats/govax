@@ -1,0 +1,83 @@
+/* The shorter forms /OPTIMIZE writes (docs/planning/PHASE-131 - PLI
+   optimizer.md, subtask 4), each at its edges: S = S || x appended where
+   S ends, cut at S's maximum, with x a constant, S itself, a VARYING
+   variable, and a SUBSTR; a whole BIT(1) array filled by bytes, of 13
+   bits, so not a whole number of bytes; BIT(3) arrays given '111'B, which
+   fills, and '1'B, which pads to '100'B and doesn't; one-bit tests both
+   ways; one-character comparisons; MOD by a constant, whose sign tests
+   are settled when compiling; and members of a based structure. Every
+   program prints the same both ways; this one is there to catch the
+   forms' mistakes. */
+OPTFORMS: PROCEDURE OPTIONS(MAIN);
+    DECLARE S CHARACTER(5) VARYING, T CHARACTER(3) VARYING;
+    DECLARE A(0:12) BIT(1), B(5) BIT(3), C(3) BIT(3);
+    DECLARE (I, N, M) FIXED BINARY(31);
+    DECLARE CH CHARACTER(1);
+    DECLARE 1 NODE BASED(P), 2 V FIXED BINARY(31), 2 W FIXED BINARY(31);
+    DECLARE P POINTER;
+
+    S = 'AB';
+    S = S || 'C';
+    S = S || 'DEF';
+    PUT SKIP EDIT(S, LENGTH(S)) (A, F(3));
+    S = 'XY';
+    S = S || S;
+    S = S || S;
+    PUT SKIP EDIT(S, LENGTH(S)) (A, F(3));
+    T = 'Q';
+    S = '';
+    DO I = 1 TO 7;
+        S = S || T;
+    END;
+    PUT SKIP EDIT(S, LENGTH(S)) (A, F(3));
+    S = 'Z';
+    S = S || SUBSTR('PQRS', 2, 2);
+    PUT SKIP EDIT(S, LENGTH(S)) (A, F(3));
+
+    A = '1'B;
+    A(3) = '0'B;
+    A(12) = '0'B;
+    N = 0;
+    DO I = 0 TO 12;
+        IF A(I) THEN N = N + 1;
+        IF ^A(I) THEN N = N + 100;
+    END;
+    PUT SKIP EDIT(N) (F(5));
+    A = '0'B;
+    A(5) = '1'B;
+    N = 0;
+    DO I = 0 TO 12;
+        IF A(I) THEN N = N + I;
+    END;
+    PUT SKIP EDIT(N) (F(5));
+
+    B = '111'B;
+    B(2) = '010'B;
+    C = '1'B;
+    N = 0;
+    DO I = 1 TO 5;
+        IF B(I) = '111'B THEN N = N + 1;
+    END;
+    DO I = 1 TO 3;
+        IF C(I) = '100'B THEN N = N + 10;
+    END;
+    IF B(2) = '010'B THEN N = N + 1000;
+    PUT SKIP EDIT(N) (F(5));
+
+    CH = 'a';
+    N = 0;
+    IF CH = 'a' THEN N = N + 1;
+    IF CH < 'b' THEN N = N + 10;
+    IF CH > 'A' THEN N = N + 100;
+    IF CH ^= 'a' THEN N = N + 1000;
+    PUT SKIP EDIT(N) (F(5));
+
+    I = -17;
+    M = 17;
+    PUT SKIP EDIT(MOD(I, 5), MOD(M, -5), MOD(M, 5)) (F(4), F(4), F(4));
+
+    ALLOCATE NODE;
+    V = 7;
+    P->W = 9;
+    PUT SKIP EDIT(P->W - V, W + P->V) (F(4), F(4));
+END OPTFORMS;

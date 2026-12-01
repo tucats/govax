@@ -273,6 +273,10 @@ func (l *lowerer) storeText(at Mem, t sema.Type, from Text) {
 // SUBSTR as a pseudovariable (12.5), whose characters are stored in place,
 // padded or cut to its length, a VARYING string's length unchanged.
 func (l *lowerer) storeString(target, e sema.Expr) {
+	if l.appendInPlace(target, e) {
+		return
+	}
+
 	from := l.textOf(e)
 
 	switch t := target.(type) {
@@ -334,4 +338,101 @@ func (l *lowerer) varyingDummy(e sema.Expr) Value {
 	l.add(&Assign{To: d, Value: narrowed(n, Word)})
 
 	return &Addr{Of: d}
+}
+
+
+// appendInPlace, under /OPTIMIZE, lowers S = S || x, S a VARYING variable,
+// as x's characters stored where S's end and S's length made longer:
+//
+//	OUT = OUT || C;
+//
+// is, as written, OUT copied into a temporary, C after it, and the whole
+// copied back, about a dozen instructions and two MOVC3s; appended, it is
+//
+//	        CVTWL   T.OUT(FP),R0        ; OUT's length
+//	        ...                         ; room for one more?
+//	        MOVB    T.C(FP),T.OUT+2(FP)[R0]
+//	        INCW    T.OUT(FP)
+//
+// The result is the same (8.3.2.2): S's characters are unchanged, x's
+// follow, as many as fit in S's maximum, and the length is what that
+// makes it. x is computed before anything is stored, and an x that reads
+// S itself reads only S's characters, which the append doesn't touch.
+// It reports false, and lowers nothing, for any other assignment: S must
+// be a variable of a VARYING type of a length known when compiling, at a
+// place of its own frame or static storage, and the || its first operand
+// S itself.
+func (l *lowerer) appendInPlace(target, e sema.Expr) bool {
+	if !l.ctx.opts.Optimize {
+		return false
+	}
+
+	c, ok := e.(*sema.Concat)
+	if !ok {
+		return false
+	}
+
+	s, ok1 := target.(*sema.Ref)
+	left, ok2 := c.Left.(*sema.Ref)
+
+	if !ok1 || !ok2 || s.Sym != left.Sym || s.Locator != nil || left.Locator != nil {
+		return false
+	}
+
+	t := s.Type()
+	if !t.Varying || t.Star || t.MaxStar || !c.T.Varying {
+		return false
+	}
+
+	at := l.placeOf(target)
+	if at.Index != nil || at.Frame != nil || at.Deferred || at.Bit != nil {
+		return false
+	}
+
+	right := l.textOf(c.Right)
+
+	chars := at
+	chars.Offset += 2
+
+	room := &Const{Value: int64(t.Length), W: Long}
+	n := l.heldLength(narrowed(&Load{From: at, W: Word}, Long))
+	end := after(chars, n)
+
+	if right.Len == nil {
+		// x's length is known: if it fits, a move of that many characters,
+		// which for a few is MOVB, MOVW, or MOVL; if it doesn't, as many
+		// as there is room for.
+		sum := &Op{Kind: Add, Left: n, Right: &Const{Value: int64(right.Length), W: Long}}
+		k := l.temporary(Temporary, 4, "a string's length")
+		kLoad := &Load{From: Mem{Slot: k}, W: Long}
+
+		l.add(&When{
+			If: &Cmp{Rel: Le, Left: sum, Right: room},
+			Then: []Stmt{
+				&Move{To: Text{At: end, Length: right.Length}, From: Text{At: right.At, Length: right.Length}},
+				&Assign{To: at, Value: narrowed(CloneValue(sum), Word)},
+			},
+			Else: []Stmt{
+				&Assign{To: Mem{Slot: k}, Value: &Op{Kind: Sub, Left: room, Right: CloneValue(n)}},
+				&Move{To: Text{At: end, Length: t.Length, Len: kLoad}, From: Text{At: right.At, Length: right.Length, Len: kLoad}},
+				&Assign{To: at, Value: narrowed(room, Word)},
+			},
+		})
+
+		return true
+	}
+
+	// x's length is known only when the program runs: as many of its
+	// characters as fit.
+	k := l.heldLength(narrowed(right.Len, Long))
+	kMem := k.(*Load).From
+
+	l.add(&When{
+		If:   &Cmp{Rel: Gt, Left: &Op{Kind: Add, Left: n, Right: k}, Right: room},
+		Then: []Stmt{&Assign{To: kMem, Value: &Op{Kind: Sub, Left: room, Right: CloneValue(n)}}},
+	})
+	l.add(&Move{To: Text{At: end, Length: t.Length, Len: CloneValue(k)}, From: Text{At: right.At, Length: right.Length, Len: CloneValue(k)}})
+	l.add(&Assign{To: at, Value: narrowed(&Op{Kind: Add, Left: CloneValue(n), Right: CloneValue(k)}, Word)})
+
+	return true
 }

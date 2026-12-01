@@ -158,7 +158,7 @@ func IsConditional(opcode string) bool {
 // branches to its last operand; 0 if it doesn't.
 func branchReach(opcode string) int {
 	switch opcode {
-	case "BRB", "BLBC", "BLBS", "SOBGTR", "SOBGEQ", "AOBLEQ", "AOBLSS":
+	case "BRB", "BLBC", "BLBS", "BBC", "BBS", "SOBGTR", "SOBGEQ", "AOBLEQ", "AOBLSS":
 		return 1
 	case "BRW", "ACBL":
 		return 2

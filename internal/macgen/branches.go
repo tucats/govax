@@ -233,6 +233,7 @@ var inverted = map[string]string{
 	"BEQL": "BNEQ", "BNEQ": "BEQL", "BLSS": "BGEQ", "BGEQ": "BLSS", "BLEQ": "BGTR", "BGTR": "BLEQ",
 	"BLSSU": "BGEQU", "BGEQU": "BLSSU", "BLEQU": "BGTRU", "BGTRU": "BLEQU",
 	"BVS": "BVC", "BVC": "BVS", "BCS": "BCC", "BCC": "BCS", "BLBC": "BLBS", "BLBS": "BLBC",
+	"BBC": "BBS", "BBS": "BBC",
 }
 
 // improve tries the rules on the branch at item i.
@@ -252,8 +253,8 @@ func (v *layout) improve(i int) {
 		}
 	}
 
-	// A branch to what comes next, but not BLBC's or BLBS's: those read an
-	// operand, which may be VOLATILE.
+	// A branch to what comes next, but not BLBC's, BLBS's, BBC's, or
+	// BBS's: those read an operand, which may be VOLATILE.
 	if (isJump(it.Opcode) || IsConditional(it.Opcode)) && v.follows(i, target) {
 		v.remove(i)
 
