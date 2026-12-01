@@ -1,7 +1,9 @@
 # Phase 126 — PL/I storage classes and based data
 
-**Status:** planned (2026-11-29). Needs Phase 125. Part of the PL/I
-program laid out in `PHASE-119 - PLI support.md` (Decisions 9, 13).
+**Status:** in progress. Subtask 1, the survey (Part A), written
+2026-12-01 and accepted under the author's standing instruction ("The
+review"). Needs Phase 125. Part of the PL/I program laid out in
+`PHASE-119 - PLI support.md` (Decisions 9, 13).
 
 ## Goal
 
@@ -69,23 +71,305 @@ and 18 describe them:
 - The heap: LIB$GET_VM's default zone or a zone of GOVAX$PLIRTL's own.
 - How ALLOCATE of a CONTROLLED array with run-time bounds records them.
 
-## Subtasks (provisional)
+## Subtasks
 
-1. **Survey**: chapter 9, User's Guide 15 and 18.2.
-2. **BASED, POINTER, ADDR, NULL**, references through pointers.
-3. **ALLOCATE and FREE** in the heap.
-4. **AREA and OFFSET**, ALLOCATE IN, the area functions.
-5. **CONTROLLED** and ALLOCATION.
-6. **DEFINED and POSITION**; UNION.
-7. **REFER.**
-8. **EXTERNAL, GLOBALDEF, GLOBALREF, READONLY, VALUE**; sharing with
-   FORTRAN and MACRO.
-9. **The storage built-ins.**
-10. **End to end**: linked lists and trees in the heap and in areas, a
-    program sharing data with a FORTRAN routine.
+Revised by the survey (A.14, question 14) and accepted at its review.
+
+1. **Survey** (done 2026-12-01; accepted, "The review"): chapter 9,
+   10.2.2.2, 19.2's storage built-ins, the User's Guide's 18.1 and 18.2
+   and its messages, written as Part A.
+2. **POINTER, BASED, ADDR, NULL**: pointer values, `P->X` and
+   `P->Q->X`, a based variable's own locator, based scalars, arrays, and
+   structures with constant extents, = and ^=.
+3. **ALLOCATE and FREE** in the heap: SET, the declared locator,
+   extents computed at ALLOCATE (a based CHARACTER(N)), a block's size
+   kept in a hidden header for FREE.
+4. **AREA and OFFSET**: area storage and assignment, offsets and their
+   conversions to and from pointers, OFFSET() and POINTER(), a based
+   variable located by an offset, null offsets.
+5. **CONTROLLED** and ALLOCATION: generations stacked by GOVAX$PLIRTL,
+   ADDR of a generation, ERROR with none.
+6. **DEFINED and POSITION**: simple and string overlay defining, a base
+   reference's subscripts evaluated at each use, the VAX's looser
+   matching; UNION checked in the IR.
+7. **REFER**: a based structure's extents read from its own members.
+8. **Sharing storage**: EXTERNAL with FORTRAN COMMON and MACRO psects,
+   GLOBALDEF(psect), GLOBALREF VALUE as a link-time constant.
+9. **The storage built-ins**: SIZE, INT and POSINT (and their
+   pseudovariables), UNSPEC of pointers, offsets, and areas.
+10. **End to end**: a linked list and a tree in the heap, the User's
+    Guide's Sample Program 18-1 managing an area, a program sharing data
+    with a FORTRAN routine.
 11. **Close-out**: PLI-INTERNALS.md's section on storage; PLI.md's
-    chapter.
+    chapter 8; HELP PLI's topic.
 
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
+- **2026-12-01:** Subtask 1, the survey, written as Part A: the 1983
+  manual's chapter 9 (storage classes, 9.5's based variables, pointers,
+  areas and offsets, ALLOCATE and FREE, 9.5.7's matching, 9.6's
+  controlled variables, 9.7's defined variables), 10.2.2.2's REFER, and
+  19.2's ADDR, ALLOCATION, INT, NULL, OFFSET, POINTER, POSINT, and SIZE;
+  the User's Guide's 18.1 (psects, sharing with FORTRAN COMMON) and 18.2
+  (allocation in an area, Sample Program 18-1) and its messages (LOCNEED,
+  NOLOCNEED, NOTBASED, NOTLOCATOR, NONCONEXTN); what Phase 121 left.
+  Found that VAX-11 PL/I has no ALLOCATE ... IN(area) and no AREA
+  condition (the User's Guide's 18.2: it "does not provide support for
+  allocation of storage for variables within the area"; the program
+  manages an area itself, as Sample Program 18-1 does), so the phase's
+  goal names IBM's features there; that an area's first longword is
+  reserved and a null offset is 0; and that Phase 121 already compiles
+  EXTERNAL, GLOBALDEF, GLOBALREF, READONLY, VALUE, and UNION.
+- **2026-12-01:** The review: the author's standing instruction is to
+  accept the survey's recommendations; every one of A.14's is accepted
+  ("The review").
+
+# Part A — the survey (2026-12-01)
+
+What PL/I's storage classes and pointer data must do, from the 1983
+manual (*Programming in VAX-11 PL/I*: chapter 9, 10.2.2.2, 19.2, cited by
+section) and the 1980 *VAX-11 PL/I User's Guide* (UG, cited by chapter),
+with what govax has and the choices this phase makes.
+
+## A.1 Where earlier phases left storage
+
+- **The parser** reads every statement and attribute of this phase:
+  `ast.Allocate` (target, SET), `ast.Free`, `ast.Locate` (`P->X`),
+  `ast.Refer`; ALLOCATE has no IN option to read (A.5).
+- **Attribute sets** (Phase 121) merge and complete BASED[(loc)],
+  CONTROLLED, DEFINED(ref), POSITION(e), POINTER, OFFSET[(area)],
+  AREA[(n)], with the manual's conflicts (EXTERNAL against BASED,
+  CONTROLLED, DEFINED; INITIAL against all three; ...).
+- **Compiled already**: AUTOMATIC, STATIC, EXTERNAL (a psect per
+  variable, OVR GBL SHR), GLOBALDEF (with a psect name), GLOBALREF,
+  READONLY, VALUE (a global symbol's value), UNION and LIKE layouts
+  (`modules/shared` links three compilations sharing them).
+- **NOTIMPL now**: the words POINTER, OFFSET, AREA, BASED, CONTROLLED,
+  DEFINED, POSITION (`subsetWords`); `->`; ALLOCATE and FREE; ADDR, NULL,
+  OFFSET, POINTER, ALLOCATION, SIZE, INT, POSINT; REFER; Phase 125's
+  POINTER and OFFSET VALUE parameters.
+- **LIBRTL** has LIB$GET_VM and LIB$FREE_VM (Phase 59), the default zone
+  and user zones.
+
+## A.2 Pointers (9.5.1.1, 19.2)
+
+- A POINTER is a longword, the address of its data; **NULL()** is 0
+  (unconfirmed: the manual never says, and 0 can't be a variable's
+  address in govax's P0 space, whose page 0 is no access).
+- Pointers are assigned and compared with `=` and `^=` only; a pointer
+  converts to and from an offset by assignment (A.5).
+- **ADDR(x)**: x must be addressable (9.5: not suitable for bit-string
+  overlay defining, not an unconnected array, not VALUE); a parameter's
+  address is valid only during its procedure's activation; ADDR of a
+  CONTROLLED variable is its current generation's, or null with none
+  (9.6.2).
+- A pointer is a scalar of 4 bytes, ALIGNED on a longword in the frame;
+  a function may return one (R0) and a parameter be one, by reference or
+  VALUE (Phase 125's A.10 left POINTER VALUE here).
+
+## A.3 Based variables (9.5.2, 9.5.5, 9.5.7)
+
+- `DECLARE X ... BASED [(loc)]`: no storage of its own. loc, when given,
+  is a reference to a pointer variable, a pointer-valued function, or an
+  offset variable declared with an area, **evaluated at each reference**
+  to X written without a qualifier. A reference with no loc and no
+  qualifier is **LOCNEED** (UG); a qualifier on a variable that isn't
+  BASED is **NOLOCNEED**; a qualifier that isn't a pointer or offset is
+  **NOTLOCATOR**.
+- `P->X`: P evaluated, then X's storage there; `P->Q->X` when Q is
+  itself a based pointer (Q located by P); `P->S.M(I)` reaches a member
+  or element of a based structure or array; a qualifier on a member
+  qualifies its level-1 structure.
+- A based variable may be a scalar, an array, an area, or a major
+  structure; its extents may be expressions (CHARACTER(N) BASED),
+  evaluated at each reference (A.4) or REFER'd (A.9).
+- **Matching** (9.5.7): VAX-11 PL/I allows any based reference whose
+  size is no more than the storage's (9.5.7.3): govax checks nothing
+  (it can't, at compile time), and the manual's REPRESENTATION example
+  (a FLOAT's bits as a structure) is a test.
+- In the IR a based variable's place is a pointer value: `Mem` reached
+  through a slot holding the address (the `Deferred` form Phase 124 made
+  for stack strings), the pointer loaded into a temporary at each
+  reference.
+
+## A.4 ALLOCATE and FREE (9.5.3, 9.5.4)
+
+- `ALLOCATE X [SET(p)]`: storage for X's current extents (expressions
+  evaluated now, REFER elements stored in their objects), its address
+  in p, or in X's own loc (which must then be a pointer: NOTBASED if X
+  isn't based or controlled). The heap is **LIB$GET_VM's default zone**
+  (PHASE-126's open question; one zone shared with LIBRTL's other
+  users, nothing for GOVAX$PLIRTL to keep).
+- `FREE X` or `FREE p->X`: gives the storage back. LIB$FREE_VM needs the
+  size, and X's extents may have changed since (a REFER object, an
+  expression's variables), so **each block has a hidden header**, 8 bytes
+  before the address ALLOCATE gives, holding the size asked for; FREE
+  gives back what the header says. FREE of a null pointer is the ERROR
+  condition (unconfirmed).
+- GOVAX$PLIRTL's new PLIRTL_STORAGE module: `PLIG$ALLOCATE(size)` →
+  R0 the address, `PLIG$FREE(address)`, with LIB$GET_VM's failure
+  signaled (LIB$_INSVIRMEM) as the ERROR condition until Phase 127.
+- READ ... SET (9.5.5) is Phase 129's.
+
+## A.5 Areas and offsets (9.5.1.2, UG 18.2)
+
+- `AREA(n)`: n bytes (to 500,000,000), any storage class; `AREA(*)`
+  for a parameter or descriptor, an expression extent for AUTOMATIC or
+  BASED. **The first longword is reserved to DIGITAL and must be zero**
+  (9.5.1.2, UG 18.2): govax makes an area's first longword zero when it
+  is made (block entry, STATIC data, ALLOCATE), its other bytes
+  undefined. An area is assigned only from an area of the same extent,
+  the whole copied (AREAASSIGN otherwise), and is in no expression.
+- **No ALLOCATE ... IN, no EMPTY, no AREA condition**: the 1983 manual's
+  ALLOCATE has only SET, and the User's Guide's 18.2 says VAX-11 PL/I
+  "does not provide support for allocation of storage for variables
+  within the area": the program manages an area, as Sample Program 18-1
+  does with a free list of OFFSETs. The phase's goal named IBM's
+  features: dropped (A.14, question 3).
+- `OFFSET[(area)]`: a longword, the byte offset from the area's start;
+  the **null offset is 0** (UG Figure 18-3: "The NEXT field is set to
+  zero", where Figure 18-1 called it "a null offset value"), never a
+  block's offset since the first longword is reserved.
+- Conversions (9.5.1.2): `pointer = offset` (offset + ADDR(area), null
+  to null), `offset = pointer` (pointer − ADDR(area), null to null), the
+  offset variable needing its area; `offset = offset` ignores areas.
+  `OFFSET(p, a)` and `POINTER(o, a)` (19.2) do the same explicitly. An
+  offset compares with `=` and `^=` only, with an offset or NULL().
+- A based variable located by an offset (`BASED(O)`, or `O->X`) is at
+  POINTER(O, O's area).
+
+## A.6 Controlled variables (9.6)
+
+- `CONTROLLED`: no storage until ALLOCATE pushes a generation; FREE pops
+  the newest; a reference is to the newest; none is the ERROR condition
+  (`PLIG$ERROR`, a new code, until Phase 127). INTERNAL only (EXTERNAL
+  conflicts, 9.4).
+- **Generations** are kept in the heap: each a block with a header
+  (the previous generation's address, the count, the extents of this
+  generation), the variable's anchor a longword in `$DATA` holding the
+  newest. One anchor per variable for the program, so recursion shares
+  the stack, as 9.6 means.
+- **ALLOCATION(x)**: the count, from the newest generation's header (0
+  with none). **ADDR(x)**: the newest's address or null.
+- A string's computed extent (CHARACTER(N) CONTROLLED) is recorded in
+  the generation's header and read at each reference; an array with
+  computed bounds waits with the AUTOMATIC ones (Phase 125's "Where
+  things stand").
+- The phase's open question, "how ALLOCATE of a CONTROLLED array with
+  run-time bounds records them", is answered: in the header, when such
+  arrays come.
+
+## A.7 Defined variables (9.7)
+
+- `DEFINED(base) [POSITION(e)]`: no storage; a reference is to the
+  base's storage. The base reference (and the position) is evaluated at
+  **each** reference (9.7's `S FIXED DEFINED(A(I))` example), so sema
+  analyzes it once and the IR lowers it at each use.
+- The base must not be BASED or DEFINED; the two must match: identical
+  types, or both suitable for character (or bit) string overlay
+  defining, which POSITION requires (its value a character or bit
+  position, from 1).
+- **The User's Guide's Sample Program 18-1 defines a FIXED BINARY(31) on
+  an OFFSET** (`NEXT_OFFSET_VALUE FIXED BINARY(31) DEFINED(NEXT_OFFSET)`),
+  which none of 9.7's three rules allows: VAX-11 PL/I accepted it. govax
+  accepts a defined variable that matches no rule when its size is no
+  more than the base's (9.5.7.3's rule for based references), and warns
+  (DEFMATCH, govax's) unless both are scalars of 4 bytes or fewer
+  (unconfirmed: the sample compiled without a message).
+- Extents of a defined variable are fixed at block activation (constant
+  for now; computed ones with the AUTOMATIC ones).
+
+## A.8 UNION and the structures (10.2.2.3)
+
+- Phase 121 lays a UNION out (its members overlaid, the largest's size);
+  this phase tests reading one member's bytes through another in the IR
+  (a based structure over a union is the manual's common use).
+
+## A.9 REFER (10.2.2.2)
+
+- In a BASED structure, `CHARACTER(e REFER(I))`, `(e REFER(N))` bounds,
+  or `AREA(e REFER(N))`: ALLOCATE evaluates e and stores it in the earlier
+  member I (a computational scalar, not subscripted, not qualified);
+  every reference after reads I. The members after a REFER'd one have
+  **offsets computed at each reference** from the refer objects' values
+  (the design note: the compiler comments the arithmetic).
+- The structure's size, for ALLOCATE, is computed the same way from the
+  refer elements.
+- Restrictions: a REFER object of a level-1 structure only (not in an
+  array of structures), one dimension per REFER'd array (others NOTIMPL).
+
+## A.10 Sharing storage (UG 18.1)
+
+- EXTERNAL variables are psects named for them, PIC OVR REL GBL SHR
+  NOEXE RD WRT (UG Table 18-2), so a FORTRAN COMMON /XYZ/ and a PL/I
+  `XYZ EXTERNAL` share bytes; Phase 121's psects already follow this.
+  Tested here with govax's FORTRAN and a MACRO psect.
+- GLOBALDEF(psect) puts a variable in a named psect (Table 18-2); a
+  GLOBALREF VALUE (a link-time constant such as SS$_NORMAL) compares as
+  an immediate operand (the design note): both checked, fixed if not.
+
+## A.11 The storage built-ins (19.2)
+
+| Built-in | Result |
+|---|---|
+| ADDR(x) | POINTER: x's address (A.2) |
+| NULL() | POINTER 0 |
+| OFFSET(p, a) | OFFSET: p − ADDR(a), null to null |
+| POINTER(o, a) | POINTER: ADDR(a) + o, null to null |
+| ALLOCATION(x) | FIXED BINARY(31): x's generations |
+| SIZE(x) | FIXED BINARY(31): x's bytes, a whole array's for an element, a VARYING string's with its length word |
+| INT(x[,p[,l]]) | FIXED BINARY(31): the l bits from bit p of x's storage, sign-extended (EXTV); a pseudovariable (INSV) |
+| POSINT(x[,p[,l]]) | the same, zero-extended (EXTZV) |
+
+UNSPEC of a pointer, offset, or area is its storage's bits (Phase 124's
+A.10 left these here).
+
+## A.12 Conditions, until Phase 127
+
+`PLIG$ERROR` gains codes: 5, a reference to a CONTROLLED variable with no
+generation (or FREE of one); 6, FREE of a null pointer or ALLOCATE's
+LIB$GET_VM failing. INT and POSINT of a field past 32 bits are compile-
+time errors for constants and ERROR (code 7) at run time.
+
+## A.13 New messages
+
+From the UG: LOCNEED, NOLOCNEED, NOTBASED, NOTLOCATOR, NONCONEXTN (E).
+govax's own: DEFMATCH (W, A.7), AREAASSIGN (E, an area given anything but
+an area of its extent), POINTERUSE (E, a pointer or offset in an
+expression other than = and ^=, or given a value of another kind),
+REFERUSE (E, REFER outside a based structure, or its object not a
+previous scalar member).
+
+## A.14 Questions for the review
+
+1. **NULL() is 0** and a null offset is 0?
+2. **The heap is LIB$GET_VM's default zone**, each block with a hidden
+   8-byte header holding its size for FREE?
+3. **No ALLOCATE IN, EMPTY, or AREA condition**: VAX-11 PL/I's areas are
+   managed by the program (UG 18.2), the goal's IBM features dropped?
+4. **An area's first longword made zero** when the area is made?
+5. **Pointer ↔ offset conversions** by the area's address, null to
+   null?
+6. **CONTROLLED generations** in the heap, a header per generation, an
+   anchor longword per variable in `$DATA`?
+7. **DEFINED's base reference** analyzed once, lowered at each use?
+8. **DEFINED's looser matching**: any defined variable no larger than its
+   base accepted, DEFMATCH warning unless both are scalars of 4 bytes or
+   fewer (for Sample Program 18-1)?
+9. **No matching check for based references** (9.5.7.3)?
+10. **REFER** with offsets computed at each reference; REFER in an array
+    of structures NOTIMPL?
+11. **PLIG$ERROR codes 5–7** for no generation, FREE of null or a failed
+    allocation, and INT's field too long?
+12. **Sharing with FORTRAN COMMON and MACRO psects** tested with govax's
+    FORTRAN, Phase 121's psects kept?
+13. **Sample Program 18-1** (allocation in an area) as the end-to-end
+    corpus program, worked by hand?
+14. **The subtasks** as revised (the list above)?
+
+## The review (2026-12-01)
+
+The author's standing instruction, given 2026-11-30 while Phase 124 was
+being finished, is to accept the survey's recommendations for each next
+phase: each of A.14's fourteen is accepted as proposed.
