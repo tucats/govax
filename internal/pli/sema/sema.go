@@ -173,6 +173,10 @@ type analyzer struct {
 	// in either an ENTRY statement can't stand (13.1.1.1).
 	loops   int
 	inBegin bool
+
+	// inOnUnit is set inside an ON-unit, in it and in the begin blocks
+	// in it, where RETURN can't stand (RETURNON).
+	inOnUnit bool
 }
 
 // report records a message about pos.
@@ -210,7 +214,7 @@ func (a *analyzer) outside(s ast.Stmt) {
 func (a *analyzer) procedure(b *ast.Block) {
 	block := a.blocks[b]
 	a.block, a.outer = block, block
-	a.loops, a.inBegin, a.dos = 0, false, nil
+	a.loops, a.inBegin, a.inOnUnit, a.dos = 0, false, false, nil
 
 	// A main procedure's value is its image's exit status (13.1.6), in
 	// R0; one returned another way has no one to take it.
@@ -242,19 +246,19 @@ func (a *analyzer) procedure(b *ast.Block) {
 // internal procedure runs where it is called).
 func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	block := a.blocks[s.Block]
-	outer, loops, inBegin, dos := a.block, a.loops, a.inBegin, a.dos
+	outer, loops, inBegin, inOnUnit, dos := a.block, a.loops, a.inBegin, a.inOnUnit, a.dos
 	a.dos = nil // a LEAVE may leave only a DO of its own block
 
 	if block.Kind == BeginBlock {
 		a.inBegin = true
 	} else {
-		a.inBegin, a.loops = false, 0
+		a.inBegin, a.loops, a.inOnUnit = false, 0, false
 	}
 
 	a.block = block
 	a.extents(block)
 	block.Body = a.statements(s.Block.Body)
-	a.block, a.loops, a.inBegin, a.dos = outer, loops, inBegin, dos
+	a.block, a.loops, a.inBegin, a.inOnUnit, a.dos = outer, loops, inBegin, inOnUnit, dos
 
 	if block.Kind != BeginBlock {
 		return nil
@@ -373,7 +377,11 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	case *ast.Get, *ast.Open, *ast.Close, *ast.RecordIO:
 		a.ioStatement(s)
 	case *ast.On:
-		a.onStatement(s)
+		return a.onStatement(base, s)
+	case *ast.Revert:
+		return a.revertStatement(base, s)
+	case *ast.Signal:
+		return a.signalStatement(base, s)
 	case *ast.Format:
 		if src.Label == "" {
 			a.report("FORMATLABEL", src.Pos)

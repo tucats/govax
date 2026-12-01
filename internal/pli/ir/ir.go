@@ -45,6 +45,10 @@ type Routine struct {
 	Link   *Slot
 	Begin  bool
 
+	// OnUnit is whether the block is an ON-unit, a begin block the
+	// condition handler calls (lowercondition.go).
+	OnUnit bool
+
 	// Pos is where the PROCEDURE statement stands, EndPos its END.
 	Pos, EndPos source.Pos
 
@@ -72,6 +76,10 @@ type Routine struct {
 	// Entries are its ENTRY statements' entry points, each a prologue
 	// among the Blocks, after the body.
 	Entries []*Entry
+
+	// OnTable is the frame's ON-unit table, at its top: nil for a block
+	// with no ON statements (lowercondition.go).
+	OnTable *Slot
 }
 
 // Entry is an ENTRY statement's entry point into a routine (PHASE-125's
@@ -490,6 +498,12 @@ type SetEntry struct {
 	Link    Value
 }
 
+// SetHandler puts Routine, a condition handler, at 0(FP), where VMS looks
+// for the frame's handler: MOVAB G^Routine,(FP).
+type SetHandler struct {
+	Routine string
+}
+
 // Assign stores Value at To, in Value's width.
 type Assign struct {
 	To    Mem
@@ -660,6 +674,7 @@ func (*When) stmt()         {}
 func (*Power) stmt()        {}
 func (*Assign) stmt()       {}
 func (*SetLabel) stmt()     {}
+func (*SetHandler) stmt()   {}
 func (*SetEntry) stmt()     {}
 func (*SaveSP) stmt()       {}
 func (*RestoreSP) stmt()    {}
@@ -806,6 +821,17 @@ type Load struct {
 type Addr struct {
 	Of Mem
 }
+
+// GlobalAddr is the address of a global symbol, a longword: a routine of
+// GOVAX$PLIRTL (PLIG$HANDLER, put at 0(FP) as a frame's condition handler)
+// or of the program (an ON-unit's routine). MACRO writes it G^name, which
+// LINK resolves wherever the symbol is, in this image or a shareable one.
+type GlobalAddr struct {
+	Name string
+}
+
+// Width returns the value's width.
+func (*GlobalAddr) Width() Width { return Long }
 
 // OpKind is an operation of Op.
 type OpKind int

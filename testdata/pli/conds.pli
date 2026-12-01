@@ -1,0 +1,83 @@
+/* Conditions (15.1 to 15.4; the User's Guide's 17.2 to 17.4): ON-units
+   for the hardware's ZERODIVIDE and FIXEDOVERFLOW, found in the block that
+   established them from the blocks it called; an inner ON-unit hiding an
+   outer one until REVERT; a second ON in a block replacing the first;
+   VAXCONDITION taken before the condition's own ON-unit and ANYCONDITION
+   after it; RESIGNAL passing a condition outward; SIGNAL of a PL/I
+   condition, of a VAXCONDITION value, and of a file's condition, matched
+   by its file; and a recursive procedure whose activations each have
+   their own ON-unit, seeing their own variables. */
+CONDS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N, COUNT) FIXED BINARY(31);
+    DECLARE SS$_INTDIV GLOBALREF FIXED BINARY(31) VALUE;
+    DECLARE USER FIXED BINARY(31) INITIAL(134250505); /* ^X08008009 */
+
+    COUNT = 0;
+    N = 0;
+    ON ZERODIVIDE BEGIN;
+        COUNT = COUNT + 1;
+        PUT SKIP LIST('main: ZERODIVIDE');
+    END;
+    I = 7 / N;
+    CALL DIVIDE(10);
+    CALL INNER;
+
+    ON FIXEDOVERFLOW PUT SKIP LIST('main: FIXEDOVERFLOW 1');
+    ON FIXEDOVERFLOW PUT SKIP LIST('main: FIXEDOVERFLOW 2');
+    I = 2147483647;
+    I = I + 1;
+    SIGNAL FIXEDOVERFLOW;
+    REVERT FIXEDOVERFLOW;
+
+    ON VAXCONDITION(SS$_INTDIV) PUT SKIP LIST('main: VAXCONDITION(SS$_INTDIV)');
+    I = 7 / N;
+    SIGNAL ZERODIVIDE;
+
+    ON ANYCONDITION PUT SKIP LIST('main: ANYCONDITION');
+    SIGNAL VAXCONDITION(USER);
+    SIGNAL ERROR;
+    ON VAXCONDITION(USER) PUT SKIP LIST('main: the user''s condition');
+    SIGNAL VAXCONDITION(USER);
+    CALL RESIG;
+
+    ON ENDFILE(SYSIN) PUT SKIP LIST('main: ENDFILE(SYSIN)');
+    SIGNAL ENDFILE(SYSIN);
+    SIGNAL ENDFILE(SYSPRINT);
+    REVERT ANYCONDITION;
+
+    CALL RECURSE(3);
+    PUT SKIP LIST(COUNT);
+
+DIVIDE: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31);
+    I = K / N;
+    PUT SKIP LIST('divide: back');
+END DIVIDE;
+
+INNER: PROCEDURE;
+    ON ZERODIVIDE PUT SKIP LIST('inner: ZERODIVIDE');
+    I = 1 / N;
+    REVERT ZERODIVIDE;
+    I = 1 / N;
+END INNER;
+
+RESIG: PROCEDURE;
+    ON VAXCONDITION(USER) BEGIN;
+        PUT SKIP LIST('resig: passing it on');
+        CALL RESIGNAL();
+    END;
+    SIGNAL VAXCONDITION(USER);
+    PUT SKIP LIST('resig: back');
+END RESIG;
+
+RECURSE: PROCEDURE(L);
+    DECLARE (L, M) FIXED BINARY(31);
+    M = L;
+    ON ZERODIVIDE BEGIN;
+        PUT SKIP LIST('recurse: ZERODIVIDE at level');
+        PUT SKIP LIST(M);
+    END;
+    IF L > 1 THEN CALL RECURSE(L - 1);
+    I = 1 / N;
+END RECURSE;
+END CONDS;

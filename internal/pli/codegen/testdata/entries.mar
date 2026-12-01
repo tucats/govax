@@ -61,7 +61,7 @@ ENTS.$1:				; after the IF
 	MOVL	#1,R0
 	RET
 
-; Storage map for ENTS.ADD, an external procedure: a frame of 16 bytes below FP
+; Storage map for ENTS.ADD, an internal procedure: a frame of 16 bytes below FP
 ;   M      FIXED BINARY(31)                        -4(FP)   ENTS.ADD.M
 ;   $LINK  the static link, the parent block's FP  -8(FP)   ENTS.ADD.$LINK
 ;   N      the address of FIXED BINARY(31)         -12(FP)  ENTS.ADD.N

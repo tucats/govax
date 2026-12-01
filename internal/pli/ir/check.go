@@ -285,6 +285,10 @@ func (c *checker) stmt(s Stmt) error {
 		return c.value(s.Value, Long)
 	case *SaveSP:
 		return c.place(s.To, 4)
+	case *SetHandler:
+		if s.Routine == "" {
+			return fmt.Errorf("a condition handler with no name")
+		}
 	case *SetLabel:
 		if err := c.target(s.Block); err != nil {
 			return err
@@ -528,6 +532,10 @@ func (c *checker) value(v Value, w Width) error {
 		}
 	case *Addr:
 		return c.place(v.Of, 0)
+	case *GlobalAddr:
+		if v.Name == "" {
+			return fmt.Errorf("a global symbol's address with no name")
+		}
 	case *Op:
 		if err := c.value(v.Left, Long); err != nil {
 			return err

@@ -34,6 +34,8 @@ func (a *analyzer) declarations(stmts []ast.Stmt) {
 		case *ast.BlockStmt:
 			a.blockName(s)
 			inner = append(inner, s.Block)
+		case *ast.On:
+			a.wrapOnUnit(s)
 		}
 	})
 
@@ -471,7 +473,9 @@ func (a *analyzer) layout(block *Block) {
 		return y.Type.Align() - x.Type.Align()
 	})
 
-	size := 0
+	// A block with ON statements has its ON-unit table at the top of its
+	// frame, where GOVAX$PLIRTL's handler finds it (conditions.go).
+	size := OnTableSize(block.OnCells)
 
 	// An array is aligned as its elements are, and takes them all; a
 	// structure, whose size needn't be a multiple of its alignment, may

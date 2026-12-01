@@ -264,6 +264,9 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.SaveSP:
 		g.emit("MOVL", "the stack pointer, saved", "SP", g.mem(s.To))
 
+	case *ir.SetHandler:
+		g.emit("MOVAB", "the frame's condition handler", "G^"+s.Routine, "(FP)")
+
 	case *ir.SetLabel:
 		at := g.address(g.fitMem(s.To, numRegisters-1))
 		g.emit("MOVAB", "a LABEL value: the statement", g.labels[s.Block], "("+at.text+")")
@@ -504,6 +507,8 @@ func (g *routineGen) call(c *ir.Call) {
 			of, letter := g.addressOf(g.fitMem(a.Of, numRegisters))
 			g.free(of)
 			g.emit("PUSHA"+letter, "", of.text)
+		case *ir.GlobalAddr:
+			g.emit("PUSHAB", "", "G^"+a.Name)
 		default:
 			o := g.operand(g.fit(a))
 			g.free(o)

@@ -75,6 +75,12 @@ type Block struct {
 	// hardware's floating underflow trap.
 	Underflow bool
 
+	// OnCells is how many ON statements the block's own statements have,
+	// each a cell of its frame's ON-unit table (conditions.go); OnUnit is
+	// set on a block that is an ON statement's ON-unit.
+	OnCells int
+	OnUnit  bool
+
 	// Symbols are the block's names in the order they were declared (a
 	// DECLARE's, a label's, a nested procedure's) or, for a name used
 	// without a declaration, first used.

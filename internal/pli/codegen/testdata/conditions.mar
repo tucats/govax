@@ -1,0 +1,130 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   SYSIN     the file SYSIN's cell: its control block's address     EXTERNAL, section SYSIN     SYSIN.$BASE
+;   SYSPRINT  the file SYSPRINT's cell: its control block's address  EXTERNAL, section SYSPRINT  SYSPRINT.$BASE
+
+	.EXTRN	SS$_ACCVIO		; GLOBALREF
+
+	.PSECT	SYSIN,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+SYSIN.$BASE:				; SYSIN, the file SYSIN's cell: its control block's address, EXTERNAL, section SYSIN
+	.BLKB	4
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+SYSPRINT.$BASE:				; SYSPRINT, the file SYSPRINT's cell: its control block's address, EXTERNAL, section SYSPRINT
+	.BLKB	4
+
+; Storage map for C, the main procedure: a frame of 60 bytes below FP
+;   I         FIXED BINARY(31)                                -56(FP)  C.I
+;   J         FIXED BINARY(31)                                -60(FP)  C.J
+;   $ONTABLE  the ON-unit table: its cells, then their count  -52(FP)  C.$ONTABLE
+;
+C.I = -56				; I, FIXED BINARY(31)
+C.J = -60				; J, FIXED BINARY(31)
+C.$ONTABLE = -52			; $ONTABLE, the ON-unit table: its cells, then their count
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+C.$K2:					; a descriptor
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS C.$K1
+C.$K1:					; 'SYSPRINT'
+	.ASCII	/SYSPRINT/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  C: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	C,^M<IV,DV>
+	SUBL2	#60,SP			; the frame
+	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVL	#3,C.$ONTABLE+48(FP)
+	CLRL	C.$ONTABLE(FP)
+	CLRL	C.$ONTABLE+16(FP)
+	CLRL	C.$ONTABLE+32(FP)
+;    2      DECLARE (I, J) FIXED BINARY(31);
+;    3      DECLARE SS$_ACCVIO GLOBALREF FIXED BINARY(31) VALUE;
+;    4      ON ZERODIVIDE BEGIN; I = 0; END;
+	PUSHAB	G^C.ON$4
+	PUSHL	#0
+	PUSHL	#12
+	PUSHL	#0
+	CALLS	#4,G^PLIG$ON
+;    5      ON ENDFILE(SYSIN) J = 2;
+	PUSHAB	G^C.ON$5
+	PUSHAB	SYSIN.$BASE
+	PUSHL	#2
+	PUSHL	#1
+	CALLS	#4,G^PLIG$ON
+;    6      ON VAXCONDITION(SS$_ACCVIO + J) I = 3;
+	PUSHAB	G^C.ON$6
+	ADDL3	#SS$_ACCVIO,C.J(FP),R0
+	PUSHL	R0
+	PUSHL	#11
+	PUSHL	#2
+	CALLS	#4,G^PLIG$ON
+;    7      REVERT ENDFILE(SYSIN);
+	PUSHAB	SYSIN.$BASE
+	PUSHL	#2
+	CALLS	#2,G^PLIG$REVERT
+;    8      SIGNAL ERROR;
+	PUSHL	#PLI$_ERROR
+	CALLS	#1,G^LIB$SIGNAL
+;    9      SIGNAL VAXCONDITION(J);
+	PUSHL	C.J(FP)
+	CALLS	#1,G^LIB$SIGNAL
+;   10      SIGNAL ENDPAGE(SYSPRINT);
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHAB	C.$K2
+	PUSHL	#3
+	PUSHL	#PLI$_ENDPAGE
+	CALLS	#5,G^LIB$SIGNAL
+;   11      CALL RESIGNAL();
+	CALLS	#0,G^PLIG$RESIGNAL
+;   12  END C;
+	MOVL	#1,R0
+	RET
+
+; Storage map for C.ON$4, an ON-unit: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  C.ON$4.$LINK
+;
+C.ON$4.$LINK = -4			; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	C.ON$4,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,C.ON$4.$LINK(FP)
+	MOVL	C.ON$4.$LINK(FP),R0
+	CLRL	C.I(R0)
+	CLRL	R0
+	RET
+
+; Storage map for C.ON$5, an ON-unit: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  C.ON$5.$LINK
+;
+C.ON$5.$LINK = -4			; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	C.ON$5,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,C.ON$5.$LINK(FP)
+	MOVL	C.ON$5.$LINK(FP),R0
+	MOVL	#2,C.J(R0)
+	CLRL	R0
+	RET
+
+; Storage map for C.ON$6, an ON-unit: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  C.ON$6.$LINK
+;
+C.ON$6.$LINK = -4			; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	C.ON$6,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,C.ON$6.$LINK(FP)
+	MOVL	C.ON$6.$LINK(FP),R0
+	MOVL	#3,C.I(R0)
+	CLRL	R0
+	RET
+
+	.END	C

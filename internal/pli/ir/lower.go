@@ -46,12 +46,17 @@ type lowering struct {
 
 // nestedName is a nested block's routine's name (PHASE-119's Decision 9):
 // outer.inner for a procedure, outer.BEGIN$n for a begin block, n the line
-// its BEGIN is on, as VAX-11 PL/I's traceback names one.
+// its BEGIN is on, as VAX-11 PL/I's traceback names one, and outer.ON$n
+// for an ON-unit, n the line its unit starts on (govax's name).
 func nestedName(outer string, b *sema.Block) string {
 	if b.Kind == sema.BeginBlock {
 		line := 0
 		if b.Pos.Line != nil {
 			line = b.Pos.Line.Number
+		}
+
+		if b.OnUnit {
+			return fmt.Sprintf("%s.ON$%d", outer, line)
 		}
 
 		return fmt.Sprintf("%s.BEGIN$%d", outer, line)
@@ -138,6 +143,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 			FrameSize: b.FrameSize,
 			Parent:    parent,
 			Begin:     b.Kind == sema.BeginBlock,
+			OnUnit:    b.OnUnit,
 		},
 		ctx:    ctx,
 		counts: map[string]int{},
@@ -197,6 +203,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
 	}
 
+	l.establish(b)
 	l.functionResult(&b.Signature)
 	l.parameters(&b.Signature)
 	l.runTimeExtents(b)
@@ -266,6 +273,7 @@ func (l *lowerer) entryPrologue(b *sema.Block, ep *sema.EntryPoint, parent *Rout
 		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
 	}
 
+	l.establish(b)
 	l.functionResult(&ep.Signature)
 	l.parameters(&ep.Signature)
 	l.runTimeExtents(b)
@@ -964,6 +972,14 @@ func (l *lowerer) statement(s sema.Stmt) {
 	case *sema.Stop:
 		l.add(&Call{Routine: Stop})
 		l.current.End = &NoReturn{}
+	case *sema.On:
+		l.on(s)
+	case *sema.Revert:
+		l.revert(s)
+	case *sema.Resignal:
+		l.add(&Call{Routine: ResignalRtn})
+	case *sema.Signal:
+		l.signal(s)
 	case *sema.Leave:
 		l.leave(s)
 	case *sema.Goto:

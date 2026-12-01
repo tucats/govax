@@ -1445,10 +1445,10 @@ MTH$_SQUROONEG.
 
 ### 6.9 When arithmetic fails
 
-PL/I names four arithmetic conditions. Until ON-units come
-([chapter 9](#9-conditions-and-on-units)), each is the VAX's trap or
-MTHRTL's error, reported by VMS's catch-all handler, and the program
-ends:
+PL/I names four arithmetic conditions, each the VAX's trap or fault or
+MTHRTL's error. An ON-unit can take each
+([chapter 9](#9-conditions-and-on-units)); without one, VMS's catch-all
+handler reports it and the program ends:
 
 | Condition | When | VMS reports |
 |---|---|---|
@@ -2361,9 +2361,101 @@ a pointer, an offset, or an area is its storage's bits.
 
 ## 9. Conditions and ON-units
 
-*(Phase 127.)* ON, REVERT, SIGNAL, every condition, what an ON-unit may
-do, ONCODE and its companions, and how PL/I's conditions relate to VMS's
-condition handling.
+A *condition* is something that interrupts a program: a division by zero,
+an overflow, the end of a file, an error the run-time library finds, or
+one the program signals itself. An *ON-unit* is the program's answer to
+one, established by an ON statement (the 1983 manual's chapter 15, the
+User's Guide's chapter 17).
+
+### 9.1 ON, REVERT, and SIGNAL
+
+```pli
+COUNT = 0;
+ON ZERODIVIDE BEGIN;                  /* the ON-unit */
+    COUNT = COUNT + 1;
+    PUT SKIP LIST('division by zero');
+END;
+I = 7 / N;                            /* N is 0: the ON-unit runs, */
+...                                   /* then the program goes on */
+REVERT ZERODIVIDE;                    /* cancelled */
+SIGNAL ZERODIVIDE;                    /* as if it had happened */
+```
+
+`ON condition on-unit;` is a statement the program executes: from then
+on, until the block it is in ends, the ON-unit runs when the condition
+happens in that block or in any procedure or block it calls, however
+deeply (15.1.2: the search goes from the block the condition happens in
+to the block that called it, and so on). An ON statement in a block that
+is called later hides the outer one while that block is active; a second
+ON for the same condition in the same block replaces the first; `REVERT
+condition;` cancels the block's own, so the outer one (or the default)
+applies again.
+
+An ON-unit is a single statement or a begin block. It may not be labeled,
+and a single statement may not be DECLARE, DO, END, ENTRY, FORMAT, IF,
+ON, PROCEDURE, RETURN, or SELECT (`%PLIG-E-BADACTION`); a begin block may
+hold anything but RETURN (`%PLIG-E-RETURNON`). The ON-unit sees the
+variables of the block whose ON statement established it, as of that
+block's activation: a recursive procedure's ON-unit sees its own
+activation's. When it ends, the program goes on where it was
+interrupted.
+
+`SIGNAL condition;` signals the condition as if it had happened, and the
+statement after it runs when the ON-unit ends.
+
+### 9.2 The conditions
+
+| Condition | Happens when |
+|---|---|
+| ANYCONDITION | any condition for which no more specific ON-unit is established in the same block |
+| ENDFILE(*file*) | a GET or READ finds the end of the file |
+| ENDPAGE(*file*) | a PUT goes past a print file's page |
+| ERROR | the run-time library finds an error with no condition of its own, or SIGNAL ERROR |
+| FINISH | the program ends: STOP, the main procedure's RETURN or END |
+| FIXEDOVERFLOW | a FIXED result or conversion too large (`SS$_INTOVF`, `SS$_DECOVF`) |
+| KEY(*file*) | a keyed I/O statement's key is wrong |
+| OVERFLOW | a FLOAT result too large (`SS$_FLTOVF_F`) |
+| UNDEFINEDFILE(*file*) | a file can't be opened |
+| UNDERFLOW | a FLOAT result too small, with `OPTIONS(UNDERFLOW)` (`SS$_FLTUND_F`) |
+| VAXCONDITION(*value*) | the VMS condition with that value |
+| ZERODIVIDE | a division by zero (`SS$_INTDIV`, `SS$_FLTDIV`, `SS$_FLTDIV_F`) |
+
+The four file conditions name the file in parentheses, and their
+ON-units are the file's own: `ON ENDFILE(SYSIN)` doesn't take SYSPRINT's
+end of file. Until files other than SYSIN and SYSPRINT can be declared,
+those two are the only ones to name. Any other name in parentheses is
+`%PLIG-E-CNDNAMEVAL`, and a name not in the table is `%PLIG-E-CONDNAME`
+(full PL/I's CONVERSION, SIZE, and the like aren't VAX-11 PL/I's).
+
+`VAXCONDITION(value)` takes any VMS condition value, a FIXED BINARY(31)
+expression evaluated when the ON statement runs (15.1.4): a system
+service's status, an RMS code, or a value of your own, declared GLOBALREF
+VALUE or written as a number:
+
+```pli
+DECLARE SS$_INTDIV GLOBALREF FIXED BINARY(31) VALUE;
+ON VAXCONDITION(SS$_INTDIV) PUT SKIP LIST('integer division by zero');
+SIGNAL VAXCONDITION(134250505);       /* a condition of your own */
+```
+
+When a condition happens, a block's ON-units are tried in the User's
+Guide's order (17.4.2): a VAXCONDITION ON-unit for exactly that value,
+then the PL/I condition's, then ANYCONDITION's. So with both
+`ON VAXCONDITION(SS$_INTDIV)` and `ON ZERODIVIDE` established, an integer
+division by zero runs the first. A condition value's severity and
+control bits don't matter to the match.
+
+SIGNAL of a PL/I condition signals its own condition value, `PLI$_`
+followed by the message's name (`PLI$_ZERODIV`, `PLI$_ENDFILE`, ...),
+whose values are VMS's; OVERFLOW and UNDERFLOW, which have none, signal
+`SS$_FLTOVF` and `SS$_FLTUND`.
+
+### 9.3 Passing a condition on: RESIGNAL
+
+`CALL RESIGNAL();` in an ON-unit says it doesn't handle the condition
+after all: when the ON-unit ends, the search goes on outward from the
+block that established it, as if it hadn't been there (15.4). It takes
+effect only when the ON-unit ends; the statements after it still run.
 
 ## 10. Stream input and output
 

@@ -1,0 +1,153 @@
+package ir
+
+import (
+	"github.com/tucats/govax/internal/pli/sema"
+)
+
+// Conditions (docs/planning/PHASE-127 - PLI conditions.md, Part A's A.5).
+//
+// A block whose statements include ON has GOVAX$PLIRTL's condition handler
+// at 0(FP), where VMS looks for a frame's handler, and an ON-unit table at
+// the top of its frame, which the handler reads:
+//
+//	-4(FP)                   the number of cells, n
+//	-4-16n(FP) + 16k         cell k: the condition's number (0, empty),
+//	                         the file's cell or VAXCONDITION's value, the
+//	                         ON-unit routine's address, a longword reserved
+//
+// Each ON statement of the block has its own cell. The entry code puts the
+// handler and the count in and empties every cell; an ON statement calls
+// PLIG$ON, which empties any other cell of the block for the same
+// condition and fills its own; REVERT calls PLIG$REVERT, which empties the
+// cell for the condition. When the block's activation ends, its frame and
+// its ON-units go with it. A SIGNAL statement calls LIB$SIGNAL with the
+// condition's value.
+
+// GOVAX$PLIRTL's condition routines (PLIRTL_CONDITION.MAR).
+const (
+	Handler   = "PLIG$HANDLER"
+	OnRtn     = "PLIG$ON"
+	RevertRtn = "PLIG$REVERT"
+	SignalRtn = "LIB$SIGNAL"
+
+	ResignalRtn = "PLIG$RESIGNAL"
+)
+
+// signalFromStatement is the flags longword of a file condition's signal
+// that a SIGNAL statement made, not the run-time library: ONFILE is then
+// the null string (19.2).
+const signalFromStatement = 1
+
+// establish makes a block's ON-unit table and puts its condition handler
+// at 0(FP): at the routine's start, and at each entry point's.
+func (l *lowerer) establish(b *sema.Block) {
+	if b.OnCells == 0 {
+		return
+	}
+
+	if l.r.OnTable == nil {
+		size := sema.OnTableSize(b.OnCells)
+		l.r.OnTable = &Slot{Name: "$ONTABLE", Kind: Control, Offset: -size, Size: size, Note: "the ON-unit table: its cells, then their count", Routine: l.r}
+		l.r.Slots = append(l.r.Slots, l.r.OnTable)
+	}
+
+	table := l.r.OnTable
+	l.add(&SetHandler{Routine: Handler})
+	l.add(&Assign{To: Mem{Slot: table, Offset: table.Size - 4}, Value: &Const{Value: int64(b.OnCells), W: Long}})
+
+	for k := range b.OnCells {
+		l.add(&Assign{To: Mem{Slot: table, Offset: k * sema.OnCellSize}, Value: &Const{Value: 0, W: Long}})
+	}
+}
+
+// on lowers an ON statement: its ON-unit's routine, made here (a nested
+// block, its static link the establishing block's frame, which the handler
+// passes it), and PLIG$ON(cell, condition, qualifier, ON-unit).
+func (l *lowerer) on(s *sema.On) {
+	r := lowerBlock(l.ctx, s.Unit, l.r, nestedName(l.r.Name, s.Unit))
+
+	l.add(&Call{Routine: OnRtn, Args: []Value{
+		&Const{Value: int64(s.Cell), W: Long},
+		&Const{Value: int64(s.Cond.Code), W: Long},
+		l.qualifier(s.Cond),
+		&GlobalAddr{Name: r.Name},
+	}})
+}
+
+// revert lowers a REVERT statement: PLIG$REVERT(condition, qualifier).
+func (l *lowerer) revert(s *sema.Revert) {
+	l.add(&Call{Routine: RevertRtn, Args: []Value{
+		&Const{Value: int64(s.Cond.Code), W: Long},
+		l.qualifier(s.Cond),
+	}})
+}
+
+// signal lowers a SIGNAL statement: LIB$SIGNAL of VAXCONDITION's value, or
+// of the condition's own (sema's SignalValue). A file's condition has three
+// arguments after its value, as GOVAX$PLIRTL's own signals of it will
+// (Phase 128's PLIG$SIGNAL_FILE): the file's name, a class S descriptor
+// for the message's !AS; the file's cell, which the handler matches with
+// an ON-unit's; and the flags, 1 for a SIGNAL statement.
+func (l *lowerer) signal(s *sema.Signal) {
+	c := s.Cond
+
+	var args []Value
+
+	switch {
+	case c.Code == sema.CondVax:
+		args = []Value{l.long(c.Value)}
+	case c.File != nil:
+		name := l.descriptor(Descriptor{Class: ClassS, Dtype: DtypeT, Length: len(c.File.Name), Points: l.text(c.File.Name)})
+		args = []Value{
+			&Symbolic{Name: c.Code.SignalValue(), W: Long},
+			&Const{Value: 3, W: Long},
+			&Addr{Of: Mem{Datum: name}},
+			&Addr{Of: Mem{Static: l.statics.fileCell(c.File)}},
+			&Const{Value: signalFromStatement, W: Long},
+		}
+	default:
+		args = []Value{&Symbolic{Name: c.Code.SignalValue(), W: Long}}
+	}
+
+	l.add(&Call{Routine: SignalRtn, Args: args})
+}
+
+// qualifier is what an ON-unit cell's second longword holds for a
+// condition: its file's cell's address, VAXCONDITION's value, or 0.
+func (l *lowerer) qualifier(c *sema.Condition) Value {
+	switch {
+	case c.File != nil:
+		return &Addr{Of: Mem{Static: l.statics.fileCell(c.File)}}
+	case c.Value != nil:
+		return l.long(c.Value)
+	}
+
+	return &Const{Value: 0, W: Long}
+}
+
+// fileCell is a file constant's cell (PHASE-119's Decision 12): a longword
+// in a section named for the file, overlaid by every module that names it,
+// as an EXTERNAL variable's is, which will hold the address of the file's
+// control block once it is opened (Phase 128). Its address is the file's
+// identity, which a file condition's ON-unit is matched by.
+func (s *statics) fileCell(file *sema.Symbol) *Static {
+	key := "file " + file.Name
+	if st := s.byName[key]; st != nil {
+		return st
+	}
+
+	st := &Static{
+		Name:  file.Name,
+		Home:  sema.ExternalHome,
+		Psect: file.Name,
+		Size:  4,
+		Align: 4,
+		Sym:   file,
+		Note:  "the file " + file.Name + "'s cell: its control block's address",
+	}
+
+	s.byName[key] = st
+	s.prog.Statics = append(s.prog.Statics, st)
+
+	return st
+}

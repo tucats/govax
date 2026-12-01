@@ -125,7 +125,7 @@ FUNCS.$K3:				; 'x'
 	MOVQ	FUNCS.$$RESULT(FP),R0	; the function's value, in R0:R1
 	RET
 
-; Storage map for FUNCS.SIGN3, an external procedure: a frame of 20 bytes below FP
+; Storage map for FUNCS.SIGN3, an internal procedure: a frame of 20 bytes below FP
 ;   $LINK    the static link, the parent block's FP   -4(FP)   FUNCS.SIGN3.$LINK
 ;   $RESULT  the function's value, returned in R0:R1  -12(FP)  FUNCS.SIGN3.$$RESULT
 ;   N        the address of FIXED BINARY(31)          -16(FP)  FUNCS.SIGN3.N
@@ -162,7 +162,7 @@ FUNCS.SIGN3.$1:				; after the begin block
 	MOVQ	FUNCS.SIGN3.$$RESULT(FP),R0 ; the function's value, in R0:R1
 	RET
 
-; Storage map for FUNCS.SIGN3.BEGIN$14, an external procedure: a frame of 4 bytes below FP
+; Storage map for FUNCS.SIGN3.BEGIN$14, a begin block: a frame of 4 bytes below FP
 ;   $LINK  the static link, the parent block's FP  -4(FP)  FUNCS.SIGN3.BEGIN$14.$LINK
 ;
 FUNCS.SIGN3.BEGIN$14.$LINK = -4		; $LINK, the static link, the parent block's FP
@@ -184,7 +184,7 @@ FUNCS.SIGN3.BEGIN$14.$1:		; after the IF
 	CLRL	R0
 	RET
 
-; Storage map for FUNCS.CUBE, an external procedure: a frame of 12 bytes below FP
+; Storage map for FUNCS.CUBE, an internal procedure: a frame of 12 bytes below FP
 ;   $LINK    the static link, the parent block's FP                 -4(FP)   FUNCS.CUBE.$LINK
 ;   $RESULT  the address of the function's value, FIXED DECIMAL(2)  -8(FP)   FUNCS.CUBE.$$RESULT
 ;   N        the address of FIXED BINARY(31)                        -12(FP)  FUNCS.CUBE.N
@@ -207,7 +207,7 @@ FUNCS.CUBE.N = -12			; N, the address of FIXED BINARY(31)
 	MOVL	#1,R0
 	RET
 
-; Storage map for FUNCS.NAME, an external procedure: a frame of 40 bytes below FP
+; Storage map for FUNCS.NAME, an internal procedure: a frame of 40 bytes below FP
 ;   $LINK    the static link, the parent block's FP                     -4(FP)   FUNCS.NAME.$LINK
 ;   $RESULT  the address of the function's value, CHARACTER(8) VARYING  -8(FP)   FUNCS.NAME.$$RESULT
 ;   $E3      a descriptor's address                                     -12(FP)  FUNCS.NAME.$E3
@@ -281,7 +281,7 @@ FUNCS.NAME.$3:
 	MOVL	#1,R0
 	RET
 
-; Storage map for FUNCS.DUP, an external procedure: a frame of 68 bytes below FP
+; Storage map for FUNCS.DUP, an internal procedure: a frame of 68 bytes below FP
 ;   $LINK    the static link, the parent block's FP                         -4(FP)   FUNCS.DUP.$LINK
 ;   $RESULT  the address of the class D descriptor of the function's value  -8(FP)   FUNCS.DUP.$RESULT
 ;   T        the address of CHARACTER(*)                                    -16(FP)  FUNCS.DUP.T

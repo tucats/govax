@@ -1,0 +1,320 @@
+	.TITLE	PLIRTL_CONDITION - GOVAX$PLIRTL's conditions and ON-units
+	.IDENT	/V1.0/
+;
+; PL/I's conditions on VMS's (Programming in VAX-11 PL/I, chapter 15; the
+; VAX-11 PL/I User's Guide, chapter 17; docs/planning/PHASE-127 - PLI
+; conditions.md, Part A).
+;
+; How a condition reaches an ON-unit. When something goes wrong (an
+; integer overflow, a division by zero) the VAX raises an exception, and
+; VMS turns it into a *condition*: a 32-bit condition value (SS$_INTOVF)
+; and a *signal array* describing it. A program can also signal one
+; itself, with LIB$SIGNAL. VMS then looks for a *condition handler*: a
+; routine whose address a procedure put in the first longword of its call
+; frame, 0(FP). It starts at the frame the condition happened in and walks
+; outward through the frames' saved FPs, calling each handler it finds
+; with two arguments, the signal array and the *mechanism array* (whose
+; second longword is the frame that handler belongs to, the
+; "establisher"). A handler returns SS$_CONTINUE (handled: the program
+; goes on where it was) or SS$_RESIGNAL (not mine: VMS goes on to the next
+; frame out). If no handler takes it, VMS's own writes the message and a
+; traceback, and ends the image if the condition is severe.
+;
+; A PL/I block with ON statements puts PLIG$HANDLER at its 0(FP), and keeps
+; an ON-unit table at the top of its frame (the compiler's
+; ir/lowercondition.go makes it):
+;
+;	-4(FP)			n, the number of cells
+;	-4-16n(FP) + 16k	cell k:	C_COND	the condition's number, 0 empty
+;					C_QUAL	its file's cell, or VAXCONDITION's
+;						value, else 0
+;					C_UNIT	the ON-unit routine's address
+;					(and a longword reserved)
+;
+; An ON statement calls PLIG$ON to fill its cell, REVERT calls PLIG$REVERT
+; to empty one. When VMS calls PLIG$HANDLER for its frame, the handler
+; turns the condition value into a PL/I condition (the map below), looks in
+; that frame's table, and calls the ON-unit it finds there. The search
+; from frame to frame is VMS's: a frame whose block has no ON statements
+; has no handler, and VMS passes over it to its caller, which is PL/I's
+; rule (15.1.2: "it searches the block that activated the current block").
+;
+; An ON-unit is a routine the compiler made from the ON statement's unit,
+; a nested block of the block that established it: it reaches that
+; block's variables through the static link in R1, as every nested PL/I
+; block does, so the handler puts the establisher's FP there. The handler
+; calls it with CALLG and its own argument list, so the ON-unit's AP
+; addresses the two arguments the User's Guide's Figure 17-2 shows (what
+; ONARGSLIST returns): the signal array's and the mechanism array's
+; addresses.
+;
+	$SSDEF				; the condition values
+
+;
+; The PL/I conditions' numbers, as the compiler writes them in a cell
+; (sema's CondCode).
+;
+COND_ANY	= 1			; ANYCONDITION
+COND_ENDFILE	= 2
+COND_ENDPAGE	= 3
+COND_ERROR	= 4
+COND_FINISH	= 5
+COND_FIXOVF	= 6			; FIXEDOVERFLOW
+COND_KEY	= 7
+COND_OVERFLOW	= 8
+COND_UNDFILE	= 9			; UNDEFINEDFILE
+COND_UNDERFLOW	= 10
+COND_VAX	= 11			; VAXCONDITION
+COND_ZERODIV	= 12			; ZERODIVIDE
+
+CELL_SIZE	= 16			; an ON-unit cell
+C_COND		= 0
+C_QUAL		= 4
+C_UNIT		= 8
+
+;
+; A condition value's identity is its facility and message number, bits
+; 3 to 27: its severity (bits 0-2) and control bits (28-31) are cleared
+; before two values are compared (VMS's STS$M_COND_ID, LIB$MATCH_COND's
+; rule).
+;
+NOT_COND_ID	= ^XF0000007
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+;
+; The condition map: each VMS condition value a PL/I condition stands for
+; (PHASE-127's Part A, A.4 and A.9), a pair of longwords, the value and
+; the condition's number; then 0. The hardware's traps and faults come
+; first, then the values a SIGNAL statement signals (the PLI$_ ones, the
+; User's Guide's Table 17-1, footnote 1), then MTHRTL's floating overflow
+; and underflow (govax's choice, unconfirmed). A value not here is no
+; PL/I condition's: only a VAXCONDITION or ANYCONDITION ON-unit takes it.
+;
+COND_MAP:
+	.LONG	SS$_INTOVF,COND_FIXOVF		; integer overflow trap
+	.LONG	SS$_DECOVF,COND_FIXOVF		; decimal overflow trap
+	.LONG	PLI$_FIXOVF,COND_FIXOVF		; SIGNAL FIXEDOVERFLOW
+	.LONG	SS$_INTDIV,COND_ZERODIV		; integer divide by zero trap
+	.LONG	SS$_FLTDIV,COND_ZERODIV		; floating/decimal divide trap
+	.LONG	SS$_FLTDIV_F,COND_ZERODIV	; floating divide by zero fault
+	.LONG	PLI$_ZERODIV,COND_ZERODIV	; SIGNAL ZERODIVIDE
+	.LONG	SS$_FLTOVF,COND_OVERFLOW	; floating overflow trap, and
+	.LONG	SS$_FLTOVF_F,COND_OVERFLOW	; fault (SIGNAL OVERFLOW too)
+	.LONG	MTH$_FLOOVEMAT,COND_OVERFLOW	; MTHRTL's floating overflow
+	.LONG	SS$_FLTUND,COND_UNDERFLOW	; floating underflow trap, and
+	.LONG	SS$_FLTUND_F,COND_UNDERFLOW	; fault (SIGNAL UNDERFLOW too)
+	.LONG	MTH$_FLOUNDMAT,COND_UNDERFLOW	; MTHRTL's floating underflow
+	.LONG	PLI$_ENDFILE,COND_ENDFILE
+	.LONG	PLI$_ENDPAGE,COND_ENDPAGE
+	.LONG	PLI$_ERROR,COND_ERROR
+	.LONG	PLI$_FINISH,COND_FINISH
+	.LONG	PLI$_KEY,COND_KEY
+	.LONG	PLI$_UNDFILE,COND_UNDFILE
+	.LONG	0
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$ON(cell, condition, qualifier, on-unit)
+;
+; The ON statement (15.1), called by the block that runs it: it fills
+; that block's ON-unit table's cell (an index from 0) with the condition's
+; number, its qualifier, and the ON-unit routine's address, first emptying
+; any other cell of the table for the same condition and qualifier ("an ON
+; statement for a specific condition cancels the previous ON-unit"). Every
+; argument is a value. The caller's frame is found from this routine's
+; own: the FP a CALLS saved, 12(FP).
+;
+	.ENTRY	PLIG$ON,^M<R2,R3>
+	MOVL	12(FP),R0		; the caller's frame
+	BSBB	TABLE			; R2 its first cell, R3 the count
+10$:	CMPL	C_COND(R2),8(AP)	; the same condition?
+	BNEQ	20$
+	CMPL	C_QUAL(R2),12(AP)	; and qualifier?
+	BNEQ	20$
+	CLRL	C_COND(R2)		; yes: emptied
+20$:	ADDL2	#CELL_SIZE,R2
+	SOBGTR	R3,10$
+	MOVL	12(FP),R0		; the table again, for cell k
+	BSBB	TABLE
+	MULL3	#CELL_SIZE,4(AP),R0
+	ADDL2	R0,R2
+	MOVL	8(AP),C_COND(R2)	; the condition
+	MOVL	12(AP),C_QUAL(R2)	; its qualifier
+	MOVL	16(AP),C_UNIT(R2)	; and its ON-unit
+	RET
+
+;
+; TABLE: a frame's ON-unit table. Given the frame's FP in R0, it leaves
+; the first cell's address in R2 and the number of cells in R3.
+;
+TABLE:	MOVL	-4(R0),R3		; n
+	MULL3	#CELL_SIZE,R3,R2	; 16n
+	SUBL3	R2,R0,R2		; FP - 16n
+	SUBL2	#4,R2			; FP - 4 - 16n: cell 0
+	RSB
+
+;
+; PLIG$REVERT(condition, qualifier)
+;
+; The REVERT statement (15.2): the calling block's cell for the condition
+; and qualifier, if it has one, is emptied, so an outer block's ON-unit,
+; or the default, applies again.
+;
+	.ENTRY	PLIG$REVERT,^M<R2,R3>
+	MOVL	12(FP),R0		; the caller's frame
+	BSBB	TABLE
+10$:	CMPL	C_COND(R2),4(AP)
+	BNEQ	20$
+	CMPL	C_QUAL(R2),8(AP)
+	BNEQ	20$
+	CLRL	C_COND(R2)
+20$:	ADDL2	#CELL_SIZE,R2
+	SOBGTR	R3,10$
+	RET
+
+;
+; PLIG$HANDLER(signal array, mechanism array)
+;
+; A PL/I block's condition handler, which VMS calls for the block's frame.
+; It looks in that frame's ON-unit table for an ON-unit that takes the
+; condition, in the User's Guide's order (17.4.2): a VAXCONDITION ON-unit
+; for exactly this value, then the PL/I condition's ON-unit (for a file's
+; condition, the same file's), then an ANYCONDITION ON-unit. It calls the
+; one it finds and returns what CALL_UNIT says (SS$_CONTINUE, or
+; SS$_RESIGNAL after RESIGNAL); with none, SS$_RESIGNAL, and VMS goes on
+; to the frames outside.
+;
+; The signal array is: its count of longwords after the first, the
+; condition value, the condition's own arguments, the PC, the PSL. A
+; file's condition's arguments are three (ir/lowercondition.go's signal):
+; the file's name, the file's cell, and flags; so the file's cell is the
+; array's fifth longword.
+;
+	.ENTRY	PLIG$HANDLER,^M<R2,R3,R4,R5,R6,R7,R8>
+	MOVL	4(AP),R5		; the signal array
+	MOVL	8(AP),R4		; the mechanism array
+	MOVL	4(R4),R4		; its establisher frame: this block's
+	BICL3	#NOT_COND_ID,4(R5),R6	; the condition's identity
+	BSBW	MAP			; R7 its PL/I condition, or 0
+	CLRL	R8			; the file's cell, if a file's condition
+	CMPL	R7,#COND_ENDFILE
+	BEQL	5$
+	CMPL	R7,#COND_ENDPAGE
+	BEQL	5$
+	CMPL	R7,#COND_KEY
+	BEQL	5$
+	CMPL	R7,#COND_UNDFILE
+	BNEQ	8$
+5$:	CMPL	(R5),#6			; are the file's arguments there?
+	BLSS	8$
+	MOVL	16(R5),R8		; the file's cell
+	;
+	; First, a VAXCONDITION ON-unit for this value.
+	;
+8$:	MOVL	R4,R0
+	BSBW	TABLE
+10$:	CMPL	C_COND(R2),#COND_VAX
+	BNEQ	15$
+	BICL3	#NOT_COND_ID,C_QUAL(R2),R0
+	CMPL	R0,R6
+	BEQL	FOUND
+15$:	ADDL2	#CELL_SIZE,R2
+	SOBGTR	R3,10$
+	;
+	; Then the PL/I condition's, the file's for a file's condition.
+	;
+	TSTL	R7
+	BEQL	30$			; no PL/I condition
+	MOVL	R4,R0
+	BSBW	TABLE
+20$:	CMPL	C_COND(R2),R7
+	BNEQ	25$
+	TSTL	R8			; a file's?
+	BEQL	FOUND			; no
+	CMPL	C_QUAL(R2),R8		; yes: the same file?
+	BEQL	FOUND
+25$:	ADDL2	#CELL_SIZE,R2
+	SOBGTR	R3,20$
+	;
+	; Last, ANYCONDITION's.
+	;
+30$:	MOVL	R4,R0
+	BSBW	TABLE
+35$:	CMPL	C_COND(R2),#COND_ANY
+	BEQL	FOUND
+	ADDL2	#CELL_SIZE,R2
+	SOBGTR	R3,35$
+	MOVL	#SS$_RESIGNAL,R0	; none: not this frame's
+	RET
+
+FOUND:	PUSHL	R4			; the ON-unit's static link
+	PUSHL	C_UNIT(R2)		; the ON-unit
+	PUSHL	AP			; the handler's own argument list
+	CALLS	#3,CALL_UNIT
+	RET
+
+;
+; MAP: the PL/I condition a condition value stands for. Given the value's
+; identity in R6, it leaves the condition's number in R7, or 0. It changes
+; R0 and R1.
+;
+MAP:	MOVAL	COND_MAP,R1
+10$:	TSTL	(R1)			; the end?
+	BEQL	20$
+	BICL3	#NOT_COND_ID,(R1)+,R0	; this pair's value's identity
+	CMPL	R0,R6
+	BEQL	30$
+	TSTL	(R1)+			; past its number
+	BRB	10$
+20$:	CLRL	R7
+	RSB
+30$:	MOVL	(R1),R7			; its number
+	RSB
+
+;
+; CALL_UNIT(argument list, on-unit, static link)
+;
+; Calls an ON-unit: R1 the static link, the establisher's FP, and CALLG
+; with the handler's argument list. Its frame holds one longword, at
+; -4(FP): set by PLIG$RESIGNAL while the ON-unit runs, it makes the
+; result SS$_RESIGNAL; otherwise SS$_CONTINUE. PLIG$RESIGNAL finds this
+; frame by the ON-unit's frame above it, whose saved PC is UNIT_RETURN.
+;
+	.ENTRY	CALL_UNIT,^M<>
+	SUBL2	#4,SP			; the RESIGNAL flag
+	CLRL	-4(FP)
+	MOVL	12(AP),R1		; the static link
+	CALLG	@4(AP),@8(AP)		; the ON-unit
+UNIT_RETURN:
+	MOVL	#SS$_CONTINUE,R0	; handled
+	TSTL	-4(FP)
+	BEQL	10$
+	MOVL	#SS$_RESIGNAL,R0	; RESIGNAL was called
+10$:	RET
+
+;
+; PLIG$RESIGNAL
+;
+; CALL RESIGNAL() (15.4): the ON-unit, when it ends, passes the condition
+; on rather than handling it. It only marks the call of the ON-unit being
+; run (the nearest on the stack): the frame chain is walked out from the
+; caller to the ON-unit's frame, the one whose saved PC is UNIT_RETURN,
+; and CALL_UNIT's frame above it gets its flag set. Outside an ON-unit it
+; does nothing.
+;
+	.ENTRY	PLIG$RESIGNAL,^M<R2>
+	MOVAB	UNIT_RETURN,R2
+	MOVL	12(FP),R0		; the caller's frame
+10$:	TSTL	R0
+	BEQL	90$			; the stack's end: not in an ON-unit
+	CMPL	16(R0),R2		; the ON-unit's frame?
+	BEQL	20$
+	MOVL	12(R0),R0		; out a frame
+	BRB	10$
+20$:	MOVL	12(R0),R0		; CALL_UNIT's frame
+	MOVL	#1,-4(R0)		; its flag
+90$:	RET
+
+	.END

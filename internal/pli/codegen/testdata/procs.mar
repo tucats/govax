@@ -30,7 +30,7 @@ PROCS.N = -4				; N, FIXED BINARY(31)
 	MOVL	#1,R0
 	RET
 
-; Storage map for PROCS.OUTER, an external procedure: a frame of 8 bytes below FP
+; Storage map for PROCS.OUTER, an internal procedure: a frame of 8 bytes below FP
 ;   X      FIXED BINARY(31)                        -4(FP)  PROCS.OUTER.X
 ;   $LINK  the static link, the parent block's FP  -8(FP)  PROCS.OUTER.$LINK
 ;
@@ -46,7 +46,7 @@ PROCS.OUTER.$LINK = -8			; $LINK, the static link, the parent block's FP
 	MOVL	#1,R0
 	RET
 
-; Storage map for PROCS.OUTER.MIDDLE, an external procedure: a frame of 4 bytes below FP
+; Storage map for PROCS.OUTER.MIDDLE, an internal procedure: a frame of 4 bytes below FP
 ;   $LINK  the static link, the parent block's FP  -4(FP)  PROCS.OUTER.MIDDLE.$LINK
 ;
 PROCS.OUTER.MIDDLE.$LINK = -4		; $LINK, the static link, the parent block's FP
@@ -67,7 +67,7 @@ PROCS.OUTER.MIDDLE.$LINK = -4		; $LINK, the static link, the parent block's FP
 	MOVL	#1,R0
 	RET
 
-; Storage map for PROCS.OUTER.SIBLING, an external procedure: a frame of 4 bytes below FP
+; Storage map for PROCS.OUTER.SIBLING, an internal procedure: a frame of 4 bytes below FP
 ;   $LINK  the static link, the parent block's FP  -4(FP)  PROCS.OUTER.SIBLING.$LINK
 ;
 PROCS.OUTER.SIBLING.$LINK = -4		; $LINK, the static link, the parent block's FP

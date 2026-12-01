@@ -155,6 +155,8 @@ func Statement(s Stmt) string {
 		return fmt.Sprintf("move %s = %s", text(s.To), text(s.From))
 	case *SaveSP:
 		return fmt.Sprintf("savesp %s", mem(s.To))
+	case *SetHandler:
+		return "sethandler " + s.Routine
 	case *SetLabel:
 		return fmt.Sprintf("setlabel %s = %s", mem(s.To), s.Block.Name)
 	case *SetEntry:
@@ -359,6 +361,8 @@ func value(v Value) string {
 		return fmt.Sprintf("R%d", v.N)
 	case *Addr:
 		return "addr(" + mem(v.Of) + ")"
+	case *GlobalAddr:
+		return "addr(" + v.Name + ")"
 	case *Op:
 		if v.Right == nil {
 			return fmt.Sprintf("%s(%s)", v.Kind, value(v.Left))

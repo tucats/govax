@@ -2,7 +2,6 @@ package sema
 
 import (
 	"github.com/tucats/govax/internal/pli/ast"
-	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -136,22 +135,6 @@ func (a *analyzer) ioStatement(s ast.Stmt) {
 	}
 
 	a.notImpl(s.Base().Pos, "the "+name+" statement")
-}
-
-// onStatement checks an ON statement's on-unit, which may be "any single
-// unlabeled statement except DECLARE, DO, END, ENTRY, FORMAT, IF, ON,
-// PROCEDURE, RETURN, or SELECT", or an unlabeled begin block (15.1); the
-// parser has already refused those no action may be. Then it reports the
-// statement as not implemented (Phase 127's).
-func (a *analyzer) onStatement(s *ast.On) {
-	if s.Unit != nil {
-		switch u := s.Unit.(type) {
-		case *ast.Do, *ast.If, *ast.On, *ast.Return, *ast.Select:
-			a.report("BADACTION", u.Base().Pos, diag.Article(statementName(u)), "an ON statement")
-		}
-	}
-
-	a.notImpl(s.Pos, "the ON statement")
 }
 
 // statementName is a statement's keyword, as messages name it.

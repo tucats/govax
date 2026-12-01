@@ -30,6 +30,7 @@
 13:5     C = 'AB  ':CHAR(4)
 14:5     PUT LIST(I, C)
 18:5     I = UNDECL
+24:5     CALL RESIGNAL
 30:1     STEP(1): I = 2:BIN(5)
 31:1     STEP(1): I = 4:BIN(5)
 32:1     STEP: I = 5:BIN(5)
@@ -84,7 +85,6 @@
 21:9 BUILTINARGS SQRT takes 1 argument, not 0
 22:9 UNDECLAPPLY NEVER is never declared: an array, or an entry, must be declared to take arguments
 23:9 NOTARRAY I is a scalar variable, which takes no subscripts
-24:10 NOTIMPL the built-in subroutine RESIGNAL is not implemented yet
 25:10 BUILTINFUNC SQRT is a built-in function, not a subroutine, and can't be called
 26:10 UNDECLCALL MISSING is never declared: an entry must be declared ENTRY to be called (13.2)
 27:10 NOTENTRY I is a variable, not an entry, and can't be called

@@ -143,6 +143,15 @@ var messages = map[string]kind{
 	// an error, not NOTIMPL: it isn't coming.
 	"LEFTOUT": {Error, "%s isn't part of VAX-11 PL/I"},
 
+	// Conditions (15.1 to 15.3). CNDNAMEVAL, NOTINTVAL, and RETURNON are
+	// the User's Guide's; CONDNAME, CONDFILE, and CONDVALUE govax's.
+	"CONDNAME":   {Error, "%s isn't a condition name of VAX-11 PL/I (Table 15-1)"},
+	"CNDNAMEVAL": {Error, "a parenthesized name or value is not valid with the %s condition (15.1.4)"},
+	"CONDFILE":   {Error, "the %s condition needs a file reference in parentheses (15.1.4)"},
+	"CONDVALUE":  {Error, "the VAXCONDITION condition needs a condition value in parentheses (15.1.4)"},
+	"NOTINTVAL":  {Warning, "a noninteger value is given as a VAXCONDITION value, and is converted to an integer"},
+	"RETURNON":   {Error, "a RETURN statement is not allowed in an ON-unit (15.1.1)"},
+
 	// The SELECT group's messages (14.5): a group holds WHEN clauses, then
 	// at most one OTHERWISE, then its END.
 	"STRAYWHEN":   {Error, "this %s clause stands in no SELECT group"},

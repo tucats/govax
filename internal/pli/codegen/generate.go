@@ -109,8 +109,16 @@ func hasDescriptors(prog *ir.Program) bool {
 // #1,SQUARES.I(FP).
 func (g *routineGen) writeMap(w *macgen.Writer) {
 	what := "an external procedure"
-	if g.r.Main {
+
+	switch {
+	case g.r.Main:
 		what = "the main procedure"
+	case g.r.OnUnit:
+		what = "an ON-unit"
+	case g.r.Begin:
+		what = "a begin block"
+	case g.r.Parent != nil:
+		what = "an internal procedure"
 	}
 
 	slots := g.slots()

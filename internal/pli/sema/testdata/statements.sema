@@ -2,19 +2,38 @@
 1:1      S  entry  external
 25:1     E1  entry  external
 28:1     E2  entry  external
-1:1    PROCEDURE S OPTIONS(MAIN) frame 8
-2:14     I  FIXED BINARY(31)  at -4
-2:17     K  FIXED BINARY(31)  at -8
+1:1    PROCEDURE S OPTIONS(MAIN) frame 108
+2:14     I  FIXED BINARY(31)  at -104
+2:17     K  FIXED BINARY(31)  at -108
 23:1     FMT  label
 32:1     L  label
 39:1     INNER  entry
 40:1     PART  label array (1)
+16:5     ON ERROR CELL(0) BEGIN
+16:14      (null)
+16:14    END
+17:5     ON ERROR CELL(1) BEGIN
+17:14      (null)
+17:14    END
+18:5     ON ERROR CELL(2) BEGIN
+18:14      (null)
+18:14    END
+19:5     ON ERROR CELL(3) BEGIN
+19:14      (null)
+19:14    END
+20:5     ON ERROR CELL(4) BEGIN
+20:21    END
+21:5     ON ERROR CELL(5) BEGIN
+21:14      I = 1:BIN(5)
+21:14    END
 24:5     DO I = 1:BIN(5) TO 2:BIN(5)
 26:5     END
 27:5     DO
 28:1       ENTRY E2
 29:5     END
 31:5     GOTO L
+35:5     REVERT ERROR
+36:5     SIGNAL ERROR
 37:5     SELECT
 -          OTHERWISE
 37:22        (null)
@@ -22,14 +41,33 @@
 38:5     BEGIN
 38:12    END
 40:1     PART(1): I = 2:BIN(5)
-20:14    BEGIN frame 0
+16:14    ON-UNIT frame 0
+16:14      (null)
+16:14    END
+17:14    ON-UNIT frame 0
+17:14      (null)
+17:14    END
+18:14    ON-UNIT frame 0
+18:14      (null)
+18:14    END
+19:14    ON-UNIT frame 0
+19:14      (null)
+19:14    END
+20:14    ON-UNIT frame 0
 20:21    END
+21:14    ON-UNIT frame 0
+21:14      I = 1:BIN(5)
+21:14    END
 38:5     BEGIN frame 0
 38:12    END
 39:1     PROCEDURE INNER frame 0
 39:19    END INNER
 41:1   END S
 --- messages
+16:14 BADACTION a DO statement can't be the action of an ON statement
+17:14 BADACTION an IF statement can't be the action of an ON statement
+18:14 BADACTION a RETURN statement can't be the action of an ON statement
+19:14 BADACTION a SELECT statement can't be the action of an ON statement
 3:14 NOTIMPL PUT's PAGE option is not implemented yet
 4:9 BADOPTION FOO is no option of the PUT statement
 5:9 ONEARG the SKIP option takes one expression in parentheses
@@ -52,16 +90,6 @@
 14:5 NOTIMPL the REWRITE statement is not implemented yet
 15:20 ONEARG the KEY option takes one expression in parentheses
 15:5 NOTIMPL the DELETE statement is not implemented yet
-16:14 BADACTION a DO statement can't be the action of an ON statement
-16:5 NOTIMPL the ON statement is not implemented yet
-17:14 BADACTION an IF statement can't be the action of an ON statement
-17:5 NOTIMPL the ON statement is not implemented yet
-18:14 BADACTION a RETURN statement can't be the action of an ON statement
-18:5 NOTIMPL the ON statement is not implemented yet
-19:14 BADACTION a SELECT statement can't be the action of an ON statement
-19:5 NOTIMPL the ON statement is not implemented yet
-20:5 NOTIMPL the ON statement is not implemented yet
-21:5 NOTIMPL the ON statement is not implemented yet
 22:5 FORMATLABEL a FORMAT statement must have a label (17.1.3)
 22:5 NOTIMPL the FORMAT statement is not implemented yet
 23:1 NOTIMPL the FORMAT statement is not implemented yet
@@ -70,5 +98,3 @@
 32:1 BADLEAVE this LEAVE isn't inside a DO group in its block (14.7)
 33:14 NOTBASED I isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)
 34:10 NOTBASED I isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)
-35:5 NOTIMPL the REVERT statement is not implemented yet
-36:5 NOTIMPL the SIGNAL statement is not implemented yet

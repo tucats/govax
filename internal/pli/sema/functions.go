@@ -183,6 +183,12 @@ func (a *analyzer) functionRef(sym *Symbol, name *ast.Name, written []ast.Expr, 
 // a conversion between kinds of value, BADRETVAL refuses an impossible
 // one); from a subroutine, without one (RETVAL).
 func (a *analyzer) returnStmt(base StmtBase, s *ast.Return) Stmt {
+	if a.inOnUnit {
+		a.report("RETURNON", base.Pos)
+
+		return nil
+	}
+
 	proc := a.procedureOf(a.block)
 	stmt := &Return{StmtBase: base}
 

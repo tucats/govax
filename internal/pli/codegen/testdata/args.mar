@@ -53,7 +53,7 @@ ARGS.$K1:				; a descriptor's prototype
 	MOVL	#1,R0
 	RET
 
-; Storage map for ARGS.P, an external procedure: a frame of 36 bytes below FP
+; Storage map for ARGS.P, an internal procedure: a frame of 36 bytes below FP
 ;   BUF    CHARACTER(*)                            -8(FP)   ARGS.P.BUF
 ;   $LINK  the static link, the parent block's FP  -12(FP)  ARGS.P.$LINK
 ;   A      the address of FIXED BINARY(31)         -16(FP)  ARGS.P.A
@@ -102,7 +102,7 @@ ARGS.P.$1:
 	MOVL	#1,R0
 	RET
 
-; Storage map for ARGS.P.INNER, an external procedure: a frame of 8 bytes below FP
+; Storage map for ARGS.P.INNER, an internal procedure: a frame of 8 bytes below FP
 ;   $LINK  the static link, the parent block's FP  -4(FP)  ARGS.P.INNER.$LINK
 ;   $T1    a string's length                       -8(FP)  ARGS.P.INNER.$T1
 ;

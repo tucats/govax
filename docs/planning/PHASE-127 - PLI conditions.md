@@ -108,7 +108,7 @@ Revised by the survey (A.14; A.15, question 13).
 2. **The PLIMSG probe** (done 2026-12-01) run on the simh VAX; `PLI$_` values in `vmsdef`
    (they are also what Phase 130's `$PLIDEF` module declares), our texts
    in `vmsdef/plimessages.go`, a test holding both to the run.
-3. **ON, REVERT, SIGNAL** and the ON-unit table; `PLIG$HANDLER` and its
+3. **ON, REVERT, SIGNAL** (done 2026-12-01) and the ON-unit table; `PLIG$HANDLER` and its
    condition map for the computational conditions; sema's rules
    (CNDNAMEVAL, NOTINTVAL, RETURNON).
 4. **ON-units as nested blocks**, ONCODE, ONARGSLIST, ONFILE, ONKEY,
@@ -192,6 +192,42 @@ Revised by the survey (A.14; A.15, question 13).
   known to the test. Checked on govax: a MACRO program signaling
   `PLI$_ENDFILE` with a file name gets `%PLI-F-ENDFILE, PL/I ENDFILE
   condition, file SYSPRINT` and the traceback.
+- **2026-12-01:** Subtask 3, ON, REVERT, and SIGNAL. sema
+  (`conditions.go`): Table 15-1's conditions by GOVAX$PLIRTL's numbers
+  (`CondCode`), each with the value SIGNAL signals (A.16); `On` (the
+  condition, the ON-unit block, its cell), `Revert`, `Signal`, and
+  `Resignal` (CALL RESIGNAL(), no arguments); a single-statement ON-unit
+  made a begin block while the declarations are read (`wrapOnUnit`, which
+  now reports BADACTION), every ON-unit a nested block marked `OnUnit`;
+  a file's condition takes SYSIN or SYSPRINT (`fileRef`, shared with the
+  FILE option; the FILE attribute is still Phase 128's); VAXCONDITION's
+  value converted to FIXED BINARY(31); messages CONDNAME, CNDNAMEVAL,
+  CONDFILE, CONDVALUE, NOTINTVAL, RETURNON (in an ON-unit and its begin
+  blocks, not its procedures); a block with ON statements reserves its
+  ON-unit table at the top of its frame (`OnTableSize`: 16 bytes a cell,
+  the count at -4(FP)). The IR (`lowercondition.go`): `SetHandler` puts
+  PLIG$HANDLER at 0(FP), and the entry code (and each entry point's) sets
+  the count and empties the cells; ON makes the ON-unit's routine
+  (`outer.ON$n`) and calls PLIG$ON(cell, condition, qualifier, routine);
+  REVERT calls PLIG$REVERT; SIGNAL calls LIB$SIGNAL with the condition's
+  value, a file's condition with three arguments more (the file's name
+  by descriptor, for the message's !AS; the file's cell; flags, 1 for
+  SIGNAL); a file's identity is its cell, an external longword in a
+  section named for it (Decision 12's "cell in the program holding the
+  FCB's address", made here for Phase 128); `GlobalAddr` is a global
+  symbol's address (G^). GOVAX$PLIRTL's PLIRTL_CONDITION: PLIG$ON,
+  PLIG$REVERT, PLIG$HANDLER (the condition map from VMS values to PL/I
+  conditions, hardware traps and faults, the PLI$_ values, MTHRTL's
+  FLOOVEMAT and FLOUNDMAT; the frame's cells searched VAXCONDITION, the
+  condition's own (its file's), ANYCONDITION; the ON-unit called through
+  CALL_UNIT with CALLG of the handler's own argument list, R1 the
+  establisher's FP), and PLIG$RESIGNAL (finds the ON-unit's frame by its
+  saved PC, UNIT_RETURN, and sets CALL_UNIT's flag); vector entries 232
+  to 256, GSMATCH 1,11. Found while testing: the storage map called every
+  routine "an external procedure"; now a begin block, an internal
+  procedure, and an ON-unit are named so. Corpus: `conds.pli` (both
+  paging modes); goldens `conditions` in sema (every message), ir, and
+  codegen; `statements` changed. PLI.md's 9.1 to 9.3, and 6.9.
 
 # Part A — the survey (2026-12-01)
 

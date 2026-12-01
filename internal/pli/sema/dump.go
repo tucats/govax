@@ -64,6 +64,10 @@ func (d *dumper) block(b *Block, depth int) {
 		heading = strings.TrimSpace("BEGIN " + b.Name)
 	}
 
+	if b.OnUnit {
+		heading = "ON-UNIT"
+	}
+
 	if b.Main {
 		heading += " OPTIONS(MAIN)"
 	}
@@ -315,6 +319,16 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+"BEGIN")
 		d.body(s.Block.Body, depth+1)
 		d.line(s.Block.EndPos, depth, "END")
+	case *On:
+		d.line(base.Pos, depth, fmt.Sprintf("%sON %s CELL(%d) BEGIN", label, conditionText(s.Cond), s.Cell))
+		d.body(s.Unit.Body, depth+1)
+		d.line(s.Unit.EndPos, depth, "END")
+	case *Resignal:
+		d.line(base.Pos, depth, label+"CALL RESIGNAL")
+	case *Revert:
+		d.line(base.Pos, depth, label+"REVERT "+conditionText(s.Cond))
+	case *Signal:
+		d.line(base.Pos, depth, label+"SIGNAL "+conditionText(s.Cond))
 	case *Goto:
 		text := "GOTO "
 
@@ -550,4 +564,17 @@ func locatorText(q Expr) string {
 	}
 
 	return Expression(q) + "->"
+}
+
+// conditionText is a condition as the dump shows it: its name, then its
+// file or its value in parentheses.
+func conditionText(c *Condition) string {
+	switch {
+	case c.File != nil:
+		return c.Name + "(" + c.File.Name + ")"
+	case c.Value != nil:
+		return c.Name + "(" + Expression(c.Value) + ")"
+	}
+
+	return c.Name
 }

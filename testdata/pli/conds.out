@@ -1,0 +1,25 @@
+main: ZERODIVIDE
+main: ZERODIVIDE
+divide: back
+inner: ZERODIVIDE
+main: ZERODIVIDE
+main: FIXEDOVERFLOW 2
+main: FIXEDOVERFLOW 2
+main: VAXCONDITION(SS$_INTDIV)
+main: ZERODIVIDE
+main: ANYCONDITION
+main: ANYCONDITION
+main: the user's condition
+resig: passing it on
+main: the user's condition
+resig: back
+main: ENDFILE(SYSIN)
+main: ANYCONDITION
+recurse: ZERODIVIDE at level
+             1
+recurse: ZERODIVIDE at level
+             2
+recurse: ZERODIVIDE at level
+             3
+             4
+  $STATUS == "%X00000001"

@@ -408,29 +408,38 @@ func (a *analyzer) fileOption(options []*ast.Option) (*Symbol, bool) {
 			return nil, false
 		}
 
-		sym := a.find(name)
-
-		switch {
-		case sym == nil && (name.Name == "SYSIN" || name.Name == "SYSPRINT"):
-			sym = &Symbol{Name: name.Name, Class: File, Pos: name.Pos, Contextual: true, External: true}
-			a.declareIn(a.file, sym)
-			a.external(sym)
-		case sym == nil:
-			a.report("FILEUNDECL", name.Pos, name.Name)
-
-			return nil, false
-		case sym.broken:
-			return nil, false
-		case sym.Class != File && !isData(sym, FileData):
-			a.report("NOTFILE", name.Pos, name.Name, sym.describe())
-
-			return nil, false
-		}
-
-		return sym, true
+		return a.fileRef(name)
 	}
 
 	return nil, true
+}
+
+// fileRef finds the file a name refers to where a file is wanted (a FILE
+// option, a file's condition): a declared file constant or variable, or
+// SYSIN or SYSPRINT, which need no declaration (16.1.1) and become file
+// constants of the file block on first use. ok is false if it was
+// reported.
+func (a *analyzer) fileRef(name *ast.Name) (*Symbol, bool) {
+	sym := a.find(name)
+
+	switch {
+	case sym == nil && (name.Name == "SYSIN" || name.Name == "SYSPRINT"):
+		sym = &Symbol{Name: name.Name, Class: File, Pos: name.Pos, Contextual: true, External: true}
+		a.declareIn(a.file, sym)
+		a.external(sym)
+	case sym == nil:
+		a.report("FILEUNDECL", name.Pos, name.Name)
+
+		return nil, false
+	case sym.broken:
+		return nil, false
+	case sym.Class != File && !isData(sym, FileData):
+		a.report("NOTFILE", name.Pos, name.Name, sym.describe())
+
+		return nil, false
+	}
+
+	return sym, true
 }
 
 // isData reports whether a symbol was declared with a data type: a FILE
@@ -568,6 +577,10 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 		return nil
 	}
 
+	if sym.Class == Builtin && sym.Name == "RESIGNAL" {
+		return a.resignal(base, name, apply)
+	}
+
 	callee, ok := a.calleeOf(sym, name)
 	if !ok {
 		return nil
@@ -631,6 +644,8 @@ func (a *analyzer) call(s *ast.Call) bool {
 		a.report("BUILTINFUNC", name.Pos, name.Name)
 
 		return false
+	case sym.Class == Builtin && sym.Name == "RESIGNAL":
+		return true
 	case sym.Class == Builtin:
 		a.notImpl(name.Pos, "the built-in subroutine "+name.Name)
 

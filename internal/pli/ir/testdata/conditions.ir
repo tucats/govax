@@ -1,0 +1,60 @@
+static SYSIN  external SYSIN  4 bytes  the file SYSIN's cell: its control block's address
+static SYSPRINT  external SYSPRINT  4 bytes  the file SYSPRINT's cell: its control block's address
+routine C main frame 60
+  slot  I      -56   4   FIXED BINARY(31)
+  slot  J      -60   4   FIXED BINARY(31)
+  slot  $ONTABLE -52   52  the ON-unit table: its cells, then their count
+  datum $K1    text "SYSPRINT"
+  datum $K2    descriptor S T length 8 -> $K1
+B1:
+  ; line 1
+  sethandler PLIG$HANDLER
+  assign $ONTABLE+48 = 3.L
+  assign $ONTABLE = 0.L
+  assign $ONTABLE+16 = 0.L
+  assign $ONTABLE+32 = 0.L
+  ; line 4
+  call PLIG$ON(0.L, 12.L, 0.L, addr(C.ON$4))
+  ; line 5
+  call PLIG$ON(1.L, 2.L, addr(SYSIN), addr(C.ON$5))
+  ; line 6
+  call PLIG$ON(2.L, 11.L, add(#SS$_ACCVIO.L, J.L), addr(C.ON$6))
+  ; line 7
+  call PLIG$REVERT(2.L, addr(SYSIN))
+  ; line 8
+  call LIB$SIGNAL(#PLI$_ERROR.L)
+  ; line 9
+  call LIB$SIGNAL(J.L)
+  ; line 10
+  call LIB$SIGNAL(#PLI$_ENDPAGE.L, 3.L, addr($K2), addr(SYSPRINT), 1.L)
+  ; line 11
+  call PLIG$RESIGNAL()
+  ; line 12
+  return 1.L
+routine C.ON$4 frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 4
+  assign $LINK = R1
+  ; line 4
+  assign C.I($LINK.L) = 0.L
+  ; line 4
+  return 0.L
+routine C.ON$5 frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 5
+  assign $LINK = R1
+  ; line 5
+  assign C.J($LINK.L) = 2.L
+  ; line 5
+  return 0.L
+routine C.ON$6 frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 6
+  assign $LINK = R1
+  ; line 6
+  assign C.I($LINK.L) = 3.L
+  ; line 6
+  return 0.L
