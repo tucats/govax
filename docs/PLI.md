@@ -1672,6 +1672,26 @@ V = TRIM('  XY  ');                    /* 'XY' */
 V = COPY('-=', N);                     /* N = 4: '-=-=-=-=' */
 ```
 
+**Conversion and storage built-ins.** `BYTE(x)` is the character of code
+x mod 128, and `RANK(c)` a one-character string's code, 0 to 255, FIXED
+BINARY(15). `UNSPEC(r)` is the storage of a scalar variable or element as
+a bit string, its lowest bit first, so FIXED BINARY(15) 2 is
+`'0100000000000000'B`. `STRING(r)` is the characters (or bits) of a whole
+array or structure whose parts are all fixed character strings and
+pictures (or all unaligned bit strings), one after another. Both may be
+assigned to, as pseudovariables: `UNSPEC(I) = '110'B` makes I 3, and
+
+```pli
+DECLARE 1 NAME, 2 FIRST CHARACTER(10), 2 MIDDLE CHARACTER(3), 2 LAST CHARACTER(10);
+STRING(NAME) = 'FRANKLIN D. ROOSEVELT';    /* 'FRANKLIN D', '. R', 'OOSEVELT  ' */
+```
+
+`BINARY`, `DECIMAL`, `FIXED`, and `FLOAT` take strings too: a character
+string counts as FIXED DECIMAL(31,0) and a bit string as FIXED
+BINARY(31,0) in choosing the result's type, and is then converted
+straight to it, so `DECIMAL('12.75', 5, 2)` is 12.75 and `FLOAT('0.1',
+6)` is FLOAT DECIMAL(6), without a warning.
+
 With constant arguments each is computed when compiling. A string whose
 length is known only when the program runs, such as `COPY(s, n)` with a
 computed n, `HIGH(n)`, or `CHARACTER(x, n)`, is made on the stack and

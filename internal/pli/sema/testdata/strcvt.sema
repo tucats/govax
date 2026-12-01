@@ -31,6 +31,7 @@
 28:5     K = 6:BIN(31)
 29:5     K = cvt(ABS(cvt(S):DEC(31)):DEC(31)):BIN(31)
 30:5     K = cvt((-cvt(S):DEC(31)):DEC(31)):BIN(31)
+35:5     D = cvt(S):DEC(31)
 36:1   END STRCVT
 --- messages
 5:53 INITCVT this INITIAL value, FIXED DECIMAL(2), is converted to CHARACTER(6)
@@ -54,4 +55,3 @@
 30:10 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 33:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(4) one; convert one with a conversion built-in (12.2.2)
 34:10 BADCOMPARE a BIT(4) value can't be compared with a FIXED DECIMAL(1) one; convert one with a conversion built-in (12.2.2)
-35:17 NOTIMPL a CHARACTER(4) argument of DECIMAL is not implemented yet

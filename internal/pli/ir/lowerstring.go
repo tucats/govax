@@ -51,6 +51,9 @@ func (l *lowerer) textOf(e sema.Expr) Text {
 		return l.convertText(e)
 	case *sema.BuiltinCall:
 		return l.stringCall(e)
+	case *sema.StringOf:
+		// STRING(r): r's storage itself (19.2).
+		return Text{At: l.placeOf(e.Of), Length: e.T.Length}
 	}
 
 	panic(fmt.Sprintf("ir: %T as a character value", e))
@@ -243,8 +246,15 @@ func (l *lowerer) storeText(at Mem, t sema.Type, from Text) {
 func (l *lowerer) storeString(target, e sema.Expr) {
 	from := l.textOf(e)
 
-	if s, ok := target.(*sema.Substr); ok {
-		l.add(&Move{To: l.substr(s), From: from})
+	switch t := target.(type) {
+	case *sema.Substr:
+		l.add(&Move{To: l.substr(t), From: from})
+
+		return
+	case *sema.StringOf:
+		// STRING as a pseudovariable (12.5): the value across r's storage,
+		// padded or cut.
+		l.add(&Move{To: l.textOf(t), From: from})
 
 		return
 	}

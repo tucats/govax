@@ -1,0 +1,42 @@
+routine CONVFNS main frame 100
+  slot  K      -4    4   FIXED BINARY(31)
+  slot  I      -30   2   FIXED BINARY(15)
+  slot  C1     -63   1   CHARACTER(1)
+  slot  S      -68   5   CHARACTER(5)
+  slot  V      -62   32  CHARACTER(30) VARYING
+  slot  B      -70   2   BIT(16)
+  slot  D      -73   3   FIXED DECIMAL(5,2)
+  slot  NAME   -24   20  structure of 20 bytes
+  slot  FLAGS  -28   1   structure of 1 bytes
+  slot  $T1    -80   1   a BYTE value
+  slot  $D1    -92   12  a converted value's descriptor
+  slot  $D2    -100  8   a LIST item's descriptor
+  datum $K1    text "FRANKLIN D. ROOSEVEL"
+  datum $K2    descriptor SD P length 5 digits 5 scale -2 (prototype)
+  datum $K3    descriptor S T length 5 (prototype)
+B1:
+  ; line 2
+  ; line 8
+  assign $T1 = cvt.B(and(K.L, 127.L))
+  move C1(1) = $T1(1)
+  ; line 9
+  assign K = field(C1:8.L)
+  ; line 10
+  insert B:16.L = field(I:16.L)
+  ; line 11
+  insert I:16.L = 3.L
+  ; line 12
+  move V+2(20) = NAME(20)
+  assign V = cvt.W(20.L)
+  ; line 13
+  move NAME(20) = $K1(20)
+  ; line 14
+  insert FLAGS:4.L = 0.L
+  ; line 15
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr(D)
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(S)
+  call PLIG$CVT_FROM_TEXT(addr($D2), addr($D1))
+  ; line 16
+  return 1.L

@@ -534,6 +534,10 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			}
 		case *Substr:
 			return a.substrTarget(r)
+		case *Unspec:
+			return a.overlayTarget(r, r.Of)
+		case *StringOf:
+			return a.overlayTarget(r, r.Of)
 		case *broken:
 		default:
 			a.report("NOTVARIABLE", e.Position(), "this", "an expression")

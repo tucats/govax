@@ -49,6 +49,10 @@ func init() {
 		"TRANSLATE": (*analyzer).translateBuiltin,
 		"TRIM":      (*analyzer).trimBuiltin,
 		"BOOL":      (*analyzer).boolBuiltin,
+		"BYTE":      (*analyzer).byteBuiltin,
+		"RANK":      (*analyzer).rankBuiltin,
+		"UNSPEC":    (*analyzer).unspecBuiltin,
+		"STRING":    (*analyzer).stringBuiltin,
 	}
 }
 

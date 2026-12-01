@@ -354,6 +354,10 @@ func Expression(e Expr) string {
 		return [...]string{"$limit", "$step", "$start"}[e.Part] + ":" + e.T.Short()
 	case *Convert:
 		return "cvt(" + Expression(e.Operand) + "):" + e.T.Short()
+	case *Unspec:
+		return "UNSPEC(" + Expression(e.Of) + "):" + e.T.Short()
+	case *StringOf:
+		return "STRING(" + Expression(e.Of) + "):" + e.T.Short()
 	case *Compare:
 		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
 	case *Logical:

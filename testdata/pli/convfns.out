@@ -1,0 +1,13 @@
+A       B       H
+       65             122             255
+'0100000000000000'B
+        3       '10000010'B
+[FRANKLIN D]    [. R]   [OOSEVELT  ]
+[FRANKLIN D. ROOSEVELT  ]       [ABCDEF]
+'010'B
+'0'B
+'1'B       10.50
+   12.75             3   1.00000E-01
+            11   5.000E+00
+    2.50              2
+  $STATUS == "%X00000001"

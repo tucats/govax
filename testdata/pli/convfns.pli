@@ -1,0 +1,49 @@
+/* The conversion built-ins BYTE, RANK, UNSPEC, STRING, and BINARY,
+   DECIMAL, FIXED, and FLOAT of strings (19.2), and UNSPEC and STRING as
+   pseudovariables (12.5). */
+CONVFNS: PROCEDURE OPTIONS(MAIN);
+    DECLARE K FIXED BINARY(31), I FIXED BINARY(15), C1 CHARACTER(1);
+    DECLARE S CHARACTER(5), V CHARACTER(30) VARYING;
+    DECLARE 1 NAME,
+              2 FIRST CHARACTER(10),
+              2 MIDDLE CHARACTER(3),
+              2 LAST CHARACTER(10);
+    DECLARE A(3) CHARACTER(2) INITIAL('AB', 'CD', 'EF');
+    DECLARE 1 FLAGS,
+              2 F1 BIT(1),
+              2 F2 BIT(1),
+              2 F3 BIT(1);
+    DECLARE 1 PS,
+              2 P PICTURE '$$9V.99';
+
+    K = 66;
+    PUT SKIP LIST(BYTE(65), BYTE(K), BYTE(200));
+    C1 = 'z';
+    PUT SKIP LIST(RANK('A'), RANK(C1), RANK(HIGH(1)));
+
+    I = 2;
+    PUT SKIP LIST(UNSPEC(I));
+    UNSPEC(I) = '110'B;
+    C1 = 'A';
+    PUT SKIP LIST(I, UNSPEC(C1));
+
+    STRING(NAME) = 'FRANKLIN D. ROOSEVELT';
+    PUT SKIP LIST('[' || FIRST || ']', '[' || MIDDLE || ']', '[' || LAST || ']');
+    V = STRING(NAME);
+    PUT SKIP LIST('[' || V || ']', '[' || STRING(A) || ']');
+    F1 = '1'B;
+    F3 = '1'B;
+    STRING(FLAGS) = '0'B;
+    F2 = '1'B;
+    PUT SKIP LIST(STRING(FLAGS));
+
+    STRING(PS) = 'ABCDEF';
+    PUT SKIP LIST(VALID(P));
+    STRING(PS) = ' $9.50';
+    PUT SKIP LIST(VALID(P), P + 1);
+
+    PUT SKIP LIST(DECIMAL('12.75', 5, 2), FIXED('3.9', 3), FLOAT('0.1', 6));
+    PUT SKIP LIST(BINARY('1011'B), FLOAT('101'B, 10));
+    S = ' 2.5 ';
+    PUT SKIP LIST(FIXED(S, 5, 2), DECIMAL(S, 4));
+END CONVFNS;

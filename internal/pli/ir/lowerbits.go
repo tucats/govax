@@ -155,7 +155,7 @@ func (l *lowerer) bitValue(e sema.Expr) (Value, Value) {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: bitsValue(e.Text), W: Long}, nil
-	case *sema.Ref, *sema.Elem, *sema.Substr, *sema.Convert:
+	case *sema.Ref, *sema.Elem, *sema.Substr, *sema.Convert, *sema.Unspec, *sema.StringOf:
 		b := l.bitsOf(e)
 
 		return &Field{At: b.At, Size: b.size()}, b.Len
@@ -283,6 +283,11 @@ func (l *lowerer) bitsOf(e sema.Expr) bitStr {
 		if e.Fn != sema.FnValid {
 			return l.bitCall(e)
 		}
+	case *sema.Unspec:
+		// UNSPEC(r): r's storage's bits, from its first (19.2).
+		return bitStr{At: l.placeOf(e.Of), Length: t.Length}
+	case *sema.StringOf:
+		return bitStr{At: l.placeOf(e.Of), Length: t.Length}
 	}
 
 	v, n := l.bitValue(e)
@@ -430,9 +435,13 @@ func (l *lowerer) moveBits(to, from bitStr) {
 func (l *lowerer) storeBits(target, e sema.Expr) {
 	var to bitStr
 
-	if s, ok := target.(*sema.Substr); ok {
-		to = l.bitSubstr(s)
-	} else {
+	switch t := target.(type) {
+	case *sema.Substr:
+		to = l.bitSubstr(t)
+	case *sema.Unspec, *sema.StringOf:
+		// UNSPEC or STRING as a pseudovariable (12.5).
+		to = l.bitsOf(t)
+	default:
 		to = bitStr{At: l.placeOf(target), Length: target.Type().Length}
 	}
 

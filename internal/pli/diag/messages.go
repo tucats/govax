@@ -328,6 +328,8 @@ var messages = map[string]kind{
 	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
 	"BADPICTURE": {Error, "the picture '%s' breaks a rule of 8.2.4.4: %s"},
 	"DUPSIGN":    {Error, "the picture '%s' has more than one sign: %s"},
+	"BADUNSPREF": {Error, "%s takes a scalar variable or an element, not a constant, an expression, or a structure"},
+	"STRINGBIF":  {Error, "%s takes a variable whose parts are all fixed character strings and pictures, or all unaligned bit strings, and are connected"},
 	"BADCONARG":  {Error, "%s converts a computational value, not a %s one"},
 	"CONSTCONV":  {Warning, "the constant %s can't be converted to %s, so the conversion will fail when the program runs"},
 

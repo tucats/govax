@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtasks 2 to 7 done 2026-11-30. Needs
+the author 2026-11-30 ("The review"); subtasks 2 to 8 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -109,7 +109,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
 7. **The string built-ins** (done 2026-11-30): BOOL, COLLATE, COPY, HIGH, INDEX, LOW,
    SEARCH, TRANSLATE, TRIM, VERIFY; the stack temporaries of A.8, and
    with them CHARACTER(x,n) with a computed n (from subtask 4).
-8. **The conversion built-ins and pseudovariables**: BYTE, RANK, UNSPEC
+8. **The conversion built-ins and pseudovariables** (done 2026-11-30): BYTE, RANK, UNSPEC
    and STRING (built-ins and pseudovariables), BINARY, DECIMAL, FIXED, and
    FLOAT of strings.
 9. **End to end**: text processing, bit maps, report formatting with
@@ -980,3 +980,29 @@ questions:
   Choices, unconfirmed: a negative count or length is 0; a computed
   length past 32767 is 32767; a result over 4096 bytes goes on the stack
   where it can.
+- **2026-11-30:** Subtask 8, the conversion built-ins and
+  pseudovariables. sema's `overlay.go`: BYTE (folded, else `FnByte`, x
+  AND 127 into a byte), RANK (a string of one character, else
+  BUILTINTYPE; `FnRank`, EXTZV of its byte), UNSPEC (`Unspec`, BIT(n) of a
+  scalar's or element's storage, a bit string's own bits; BADUNSPREF for a
+  constant, an expression, a structure, or a VALUE variable), and STRING
+  (`StringOf`: every scalar a fixed character string or picture, or every
+  one an unaligned bit string, and connected, else STRINGBIF; the length
+  the bytes of packed characters, or the bits summed, a structure of bit
+  strings with arrays in it NOTIMPL). Both are targets (12.5), checked by
+  `overlayTarget`; their arguments are analyzed as aggregates. The IR sees
+  each as its argument's place: STRING's text or bits, UNSPEC's bits, and
+  a store into either a move padded or cut. BINARY, DECIMAL, FIXED, and
+  FLOAT of a string: the result type found as if the string were FIXED
+  DECIMAL(31,0) (characters) or FIXED BINARY(31,0) (bits), 12.4.2, and the
+  string converted straight to it (`fromText`, `fromBits`) without a
+  warning, so DECIMAL('12.75', 5, 2) is 12.75, not 12.00 through
+  DECIMAL(31,0). STRING as a pseudovariable is how a picture can hold
+  characters it couldn't have made, so `picbad.pli` now tests
+  PLIG$PIC_VALUE's ERROR and `convfns.pli` a VALID of '0'B (left over from
+  subtask 6). Corpus: `convfns.pli` (both paging modes), `picbad.pli`;
+  goldens `sema/testdata/convfns`, `ir/testdata/convfns`,
+  `codegen/testdata/convfns`. Choices, unconfirmed: BYTE of a negative
+  value is its code mod 128 made 0 to 127; UNSPEC of a VARYING string
+  counts its length word; STRING of a character structure includes its
+  pictures' characters (IBM counts pictures as character data).

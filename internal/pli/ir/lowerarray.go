@@ -19,6 +19,10 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 		return l.elemMem(e)
 	case *sema.Held:
 		return l.helds[e.Part]
+	case *sema.Unspec:
+		return l.placeOf(e.Of)
+	case *sema.StringOf:
+		return l.placeOf(e.Of)
 	}
 
 	panic("ir: a place of a " + sema.Expression(e))

@@ -1,0 +1,14 @@
+/* ERROR reading a picture's value from characters the picture couldn't
+   have made (8.2.4.3), which STRING as a pseudovariable can put there.
+   GOVAX$PLIRTL signals OTS$_INPCONERR until Phase 127. */
+PICBAD: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 PS,
+              2 P PICTURE '$$9V.99';
+    DECLARE D FIXED DECIMAL(5,2);
+    STRING(PS) = ' $9.50';
+    D = P;
+    PUT LIST(D);
+    STRING(PS) = ' $9X50';
+    D = P;
+    PUT SKIP LIST('never');
+END PICBAD;

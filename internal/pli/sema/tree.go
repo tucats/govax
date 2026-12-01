@@ -499,6 +499,10 @@ const (
 	FnBool
 	FnCharacter
 	FnBit
+
+	// FnByte is BYTE(x), CHARACTER(1); FnRank RANK(c), FIXED BINARY(15).
+	FnByte
+	FnRank
 )
 
 // fnNames are the built-ins' names.
@@ -507,7 +511,7 @@ var fnNames = [...]string{
 	"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP", "LOG",
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
-	"BOOL", "CHARACTER", "BIT",
+	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK",
 }
 
 // String is the built-in's name.
@@ -580,6 +584,27 @@ type Substr struct {
 	Pos                   source.Pos
 }
 
+// Unspec is UNSPEC(Of) (19.2): the storage of a scalar variable or element
+// as a bit string, its first bit the storage's lowest; BIT(n), n its
+// storage's bits (a bit string's own bits). As an assignment's target (the
+// pseudovariable, 12.5) the value is stored into that storage.
+type Unspec struct {
+	Of  Expr
+	T   Type
+	Pos source.Pos
+}
+
+// StringOf is STRING(Of) (19.2): the characters or bits of a variable's or
+// element's whole storage, an array's elements or a structure's members in
+// order, one string (they are suited to overlay defining: all characters
+// or pictures, or all unaligned bits). As a target (12.5), the value is
+// stored across them.
+type StringOf struct {
+	Of  Expr
+	T   Type
+	Pos source.Pos
+}
+
 // StringLength is LENGTH(Of) of a CHARACTER or BIT value whose length is known
 // only when the program runs (19.2: a VARYING string's current length):
 // FIXED BINARY(31). A length known when compiling is a constant instead.
@@ -621,6 +646,8 @@ func (e *Held) Type() Type         { return e.T }
 func (e *Compare) Type() Type      { return bit1 }
 func (e *Concat) Type() Type       { return e.T }
 func (e *Substr) Type() Type       { return e.T }
+func (e *Unspec) Type() Type       { return e.T }
+func (e *StringOf) Type() Type     { return e.T }
 func (e *StringLength) Type() Type { return Binary(MaxBinary) }
 func (e *Logical) Type() Type      { return e.T }
 
@@ -637,6 +664,8 @@ func (e *Held) Position() source.Pos         { return e.Pos }
 func (e *Compare) Position() source.Pos      { return e.Left.Position() }
 func (e *Concat) Position() source.Pos       { return e.Left.Position() }
 func (e *Substr) Position() source.Pos       { return e.Pos }
+func (e *Unspec) Position() source.Pos       { return e.Pos }
+func (e *StringOf) Position() source.Pos     { return e.Pos }
 func (e *StringLength) Position() source.Pos { return e.Pos }
 func (e *Logical) Position() source.Pos      { return e.Left.Position() }
 

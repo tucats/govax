@@ -1,0 +1,89 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for CONVFNS, the main procedure: a frame of 100 bytes below FP
+;   K         FIXED BINARY(31)                -4(FP)    CONVFNS.K
+;   I         FIXED BINARY(15)                -30(FP)   CONVFNS.I
+;   C1        CHARACTER(1)                    -63(FP)   CONVFNS.C1
+;   S         CHARACTER(5)                    -68(FP)   CONVFNS.S
+;   V         CHARACTER(30) VARYING           -62(FP)   CONVFNS.V
+;   B         BIT(16)                         -70(FP)   CONVFNS.B
+;   D         FIXED DECIMAL(5,2)              -73(FP)   CONVFNS.D
+;   NAME      structure of 20 bytes           -24(FP)   CONVFNS.NAME
+;     .FIRST  CHARACTER(10)                   +0
+;     .LAST   CHARACTER(10)                   +10
+;   FLAGS     structure of 1 bytes            -28(FP)   CONVFNS.FLAGS
+;     .F1     BIT(1)                          +0
+;     .F2     BIT(3)                          +0.1
+;   $T1       a BYTE value                    -80(FP)   CONVFNS.$T1
+;   $D1       a converted value's descriptor  -92(FP)   CONVFNS.$D1
+;   $D2       a LIST item's descriptor        -100(FP)  CONVFNS.$D2
+;
+CONVFNS.K = -4				; K, FIXED BINARY(31)
+CONVFNS.I = -30				; I, FIXED BINARY(15)
+CONVFNS.C1 = -63			; C1, CHARACTER(1)
+CONVFNS.S = -68				; S, CHARACTER(5)
+CONVFNS.V = -62				; V, CHARACTER(30) VARYING
+CONVFNS.B = -70				; B, BIT(16)
+CONVFNS.D = -73				; D, FIXED DECIMAL(5,2)
+CONVFNS.NAME = -24			; NAME, structure of 20 bytes
+CONVFNS.FLAGS = -28			; FLAGS, structure of 1 bytes
+CONVFNS.$T1 = -80			; $T1, a BYTE value
+CONVFNS.$D1 = -92			; $D1, a converted value's descriptor
+CONVFNS.$D2 = -100			; $D2, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+CONVFNS.$K2:				; a descriptor's prototype
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,5,0,0		; scale, digits
+CONVFNS.$K3:				; a descriptor's prototype
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+CONVFNS.$K1:				; 'FRANKLIN D. ROOSEVEL'
+	.ASCII	/FRANKLIN D. ROOSEVEL/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* BYTE, RANK, UNSPEC, STRING, and the conversion built-ins of strings. */
+;    2  CONVFNS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	CONVFNS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#100,SP			; the frame
+;    3      DECLARE K FIXED BINARY(31), I FIXED BINARY(15), C1 CHARACTER(1), S CHARACTER(5);
+;    4      DECLARE V CHARACTER(30) VARYING, B BIT(16), D FIXED DECIMAL(5,2);
+;    5      DECLARE 1 NAME, 2 FIRST CHARACTER(10), 2 LAST CHARACTER(10);
+;    6      DECLARE 1 FLAGS, 2 F1 BIT(1), 2 F2 BIT(3);
+;    7
+;    8      C1 = BYTE(K);
+	BICL3	#-128,CONVFNS.K(FP),R0
+	CVTLB	R0,CONVFNS.$T1(FP)
+	MOVB	CONVFNS.$T1(FP),CONVFNS.C1(FP)
+;    9      K = RANK(C1);
+	EXTZV	#0,#8,CONVFNS.C1(FP),CONVFNS.K(FP)
+;   10      B = UNSPEC(I);
+	EXTZV	#0,#16,CONVFNS.I(FP),R0
+	INSV	R0,#0,#16,CONVFNS.B(FP)
+;   11      UNSPEC(I) = '110'B;
+	INSV	#3,#0,#16,CONVFNS.I(FP)
+;   12      V = STRING(NAME);
+	MOVC3	#20,CONVFNS.NAME(FP),CONVFNS.V+2(FP)
+	CVTLW	#20,CONVFNS.V(FP)
+;   13      STRING(NAME) = 'FRANKLIN D. ROOSEVELT';
+	MOVC3	#20,CONVFNS.$K1,CONVFNS.NAME(FP)
+;   14      STRING(FLAGS) = '0'B;
+	INSV	#0,#0,#4,CONVFNS.FLAGS(FP)
+;   15      D = FIXED(S, 5, 2);
+	MOVQ	CONVFNS.$K2,CONVFNS.$D1(FP)
+	MOVL	CONVFNS.$K2+8,CONVFNS.$D1+8(FP)
+	MOVAB	CONVFNS.D(FP),CONVFNS.$D1+4(FP)
+	MOVQ	CONVFNS.$K3,CONVFNS.$D2(FP)
+	MOVAB	CONVFNS.S(FP),CONVFNS.$D2+4(FP)
+	PUSHAB	CONVFNS.$D1(FP)
+	PUSHAB	CONVFNS.$D2(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+;   16  END CONVFNS;
+	MOVL	#1,R0
+	RET
+
+	.END	CONVFNS

@@ -624,14 +624,22 @@ func (a *analyzer) convertBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	// A string argument has rules of its own (12.4.2: a character string
-	// DECIMAL(31,0), FLOAT(char,p) FLOAT DECIMAL(p)), not the operand's
-	// conversion with NOTARITH: the conversion built-ins' subtask's.
+	// A string argument has a type of its own (12.4.2): a character string
+	// FIXED DECIMAL(31,0), a bit string FIXED BINARY(31,0), so that
+	// DECIMAL(char) and FLOAT(char,p), FLOAT DECIMAL(p), need no other
+	// precision, and FLOAT(bit,p) is FLOAT BINARY(p). The result's type is
+	// found from that, and the string converted straight to it, exact
+	// until its one truncation or rounding (Phase 124's A.5), with no
+	// warning: a conversion built-in is how not to be warned.
 	x := a.expr(c.args[0])
-	if t := x.Type(); t.IsString() {
-		a.notImpl(x.Position(), "a "+t.String()+" argument of "+c.name)
 
-		return &broken{pos: x.Position()}
+	var str Expr
+
+	switch t := x.Type(); t.Kind {
+	case Character:
+		str, x = x, &Convert{Operand: x, T: textOperand}
+	case Bit:
+		str, x = x, &Convert{Operand: x, T: Binary(MaxBinary)}
 	}
 
 	x = a.arithOperand(x, "as "+c.name+"'s argument")
@@ -672,6 +680,23 @@ func (a *analyzer) convertBuiltin(c *builtinCall) Expr {
 
 	if !ok {
 		return &broken{pos: c.pos}
+	}
+
+	switch {
+	case str != nil && str.Type().Kind == Character:
+		converted, good := a.fromText(str, t)
+		if !good {
+			return &broken{pos: c.pos}
+		}
+
+		return converted
+	case str != nil:
+		converted, good := a.fromBits(str, t)
+		if !good {
+			return &broken{pos: c.pos}
+		}
+
+		return converted
 	}
 
 	return a.converted(c, x, t)

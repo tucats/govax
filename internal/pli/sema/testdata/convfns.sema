@@ -1,0 +1,51 @@
+-      FILE BLOCK
+2:1      CONVFNS  entry  external
+2:1    PROCEDURE CONVFNS OPTIONS(MAIN) frame 92
+3:13     K  FIXED BINARY(31)  at -4
+3:33     I  FIXED BINARY(15)  at -38
+3:53     C1  CHARACTER(1)  at -71
+3:70     S  CHARACTER(5)  at -76
+4:13     V  CHARACTER(30) VARYING  at -70
+4:38     B  BIT(8)  at -77
+4:48     D  FIXED DECIMAL(5,2)  at -80
+4:70     X  FLOAT DECIMAL(6)  at -8
+5:15     NAME  structure of 20 bytes  at -28
+5:23       2 FIRST  CHARACTER(10)  +0
+5:46       2 LAST  CHARACTER(10)  +10
+6:15     MIXED  structure of 4 bytes  at -32
+6:24       2 M1  CHARACTER(2)  +0
+6:43       2 M2  FIXED BINARY(15)  +2
+7:15     FLAGS  structure of 1 bytes  at -36
+7:24       2 F1  BIT(1)  +0
+7:37       2 F2  BIT(3)  +0.1
+8:13     A  (1:3) CHARACTER(2)  strides 2  origin -2  at -86
+8:32     AB  (1:4) BIT(2)  strides 1  origin -1  at -90
+10:10    BYTE  built-in  contextual
+11:9     RANK  built-in  contextual
+13:9     UNSPEC  built-in  contextual
+18:9     STRING  built-in  contextual
+25:9     DECIMAL  built-in  contextual
+25:34    FIXED  built-in  contextual
+25:52    BINARY  built-in  contextual
+26:9     FLOAT  built-in  contextual
+10:5     C1 = ('AH':CHAR(2) || BYTE(K):CHAR(1)):CHAR(3)
+11:5     K = (65:BIN(15) + RANK(C1):BIN(15)):BIN(16)
+13:5     B = (UNSPEC(I):BIT(16) | UNSPEC(C1):BIT(8)):BIT(16)
+14:5     UNSPEC(I):BIT(16) = '1100000000000000'B
+18:5     V = ((STRING(NAME):CHAR(20) || STRING(A):CHAR(6)):CHAR(26) || STRING(S):CHAR(5)):CHAR(31)
+19:5     STRING(NAME):CHAR(20) = 'FRANKLIN D. ROOSEVEL':CHAR(20)
+20:5     B = STRING(FLAGS):BIT(4)
+21:5     STRING(FLAGS):BIT(4) = '0000'B
+26:5     X = (5.100000E+00:FLT BIN(20) F + cvt(S):FLT DEC(6) F):FLT BIN(20) F
+27:5     D = (cvt(S):DEC(5,2) + cvt('X1':CHAR(2)):DEC(31)):DEC(31,2)
+28:1   END CONVFNS
+--- messages
+12:14 BUILTINTYPE RANK takes a string of one character, not CHARACTER(5)
+15:16 BADUNSPREF UNSPEC takes a scalar variable or an element, not a constant, an expression, or a structure
+16:16 BADUNSPREF UNSPEC takes a scalar variable or an element, not a constant, an expression, or a structure
+17:16 BADUNSPREF UNSPEC takes a scalar variable or an element, not a constant, an expression, or a structure
+22:16 STRINGBIF STRING takes a variable whose parts are all fixed character strings and pictures, or all unaligned bit strings, and are connected
+23:16 STRINGBIF STRING takes a variable whose parts are all fixed character strings and pictures, or all unaligned bit strings, and are connected
+24:16 STRINGBIF STRING takes a variable whose parts are all fixed character strings and pictures, or all unaligned bit strings, and are connected
+25:50 MIXEDSCALE + combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+27:34 CONSTCONV the constant 'X1' can't be converted to FIXED DECIMAL(31), so the conversion will fail when the program runs
