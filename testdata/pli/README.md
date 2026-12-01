@@ -167,16 +167,20 @@ subtask 10), a directory each, as `testdata/fortran/modules` does for
 FORTRAN: `name/name.pli` is the main program, and every other `.pli` file
 in the directory a compilation of its own, as is a `.for` file (compiled
 by govax's FORTRAN) and a `.mar` file (MACRO-32 written by hand).
-`TestPLIModules` compiles and assembles each alone, links the objects once per line of `links.txt` (the
-modules in that order, the image named for the directory), and holds every
-run to `name.out`, in both paging modes; PLI, MACRO, and LINK must say
-nothing.
+`TestPLIModules` compiles and assembles each alone, makes the object
+libraries `library.txt` names, if there is one (each line a library and
+its modules, by `LIBRARY/CREATE`), links the objects once per line of
+`links.txt` (the modules in that order, a library with `/LIBRARY`, the
+image named for the directory), and holds every run to `name.out`, in both
+paging modes; PLI, MACRO, LIBRARY, and LINK must say nothing.
 
 | Program | What it exercises |
 | ------- | ----------------- |
 | `shared` | EXTERNAL and GLOBALDEF variables shared between three compilations, two of them data alone: an EXTERNAL structure whose INITIAL values one module gives, an EXTERNAL variable another gives and one no other module declares, a GLOBALDEF VALUE symbol, a GLOBALDEF variable, and a READONLY GLOBALDEF one (Phase 121) |
 | `mixed` | Calls to other languages: MACRO routines (`mixmac.mar`) given arguments by VALUE and ANY VALUE, an array by ANY, descriptors by the DESCRIPTOR built-in (class S, VS, and SD), an OPTIONS(VARIABLE) list of none and of three, and a PL/I procedure by value to call back (an external one, and an internal one that uses nothing around it); FORTRAN functions (`mixfor.for`) given arrays by ANY with their counts (INTEGER and REAL results, R0) and strings by descriptor (CHARACTER(*), a VARYING string's dummy), and a FORTRAN subroutine calling back an external PL/I procedure, by reference (Phase 125) |
 | `common` | Storage shared with other languages: an EXTERNAL structure and an EXTERNAL string a FORTRAN subroutine (`fillcom.for`) fills through COMMON blocks of their names, an EXTERNAL array a MACRO module's (`tablemac.mar`) overlaid psect initializes, a GLOBALDEF(MYDATA) variable MACRO reads by its global symbol, and a GLOBALREF VALUE constant MACRO defines, compared as an immediate operand (Phase 126) |
+| `starargs` | Arrays with `*` bounds by class A descriptors, both ways: PL/I to PL/I with bounds -2:3, the User's Guide's FTNARRAY passing its parameter to FORTRAN's SUM (`starfor.for`) by reference with DIM, MACRO (`starmac.mar`) reading PL/I's descriptor, FORTRAN's `%DESCR` of `IA(2:3,4)`, stored by columns, to a PL/I M(*,*), MACRO's hand-built descriptor to a PL/I X(*); BIT(*) and CHARACTER(*) VARYING arguments to MACRO by class UBS and VS descriptors, and MACRO calling a PL/I BIT(*) function with a UBS descriptor of four bits from a byte's bit 4 (Phase 130) |
+| `vmsinfo` | The end-to-end program of VMS from PL/I, everything declared by govax's modules: SYS$GETJPIW's item list checked against LIB$GETJPI; logical names made by SYS$CRELNM and LIB$SET_LOGICAL and read back by SYS$TRNLNM's item list, then deleted; a timer whose AST routine wakes the hibernating program; LIB$SYS_FAO; FSTATS and FCOUNT from a FORTRAN object library (`statsfor.for` in `FSTATS.OLB`, `library.txt`); around it all the User's Guide's 19-9 TIMRB and TIMRE (`timer.pli`), SYS$GETJPI's counters and the SECNDS clock (Phase 130) |
 
 ## Programs built in variants
 

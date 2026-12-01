@@ -345,6 +345,26 @@ func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, pr
 		}
 	}
 
+	// library.txt, if there is one, makes object libraries of the
+	// modules before any link: each line a library's name, then the
+	// modules it holds (a FORTRAN library the program links with
+	// LINK's /LIBRARY, Phase 130).
+	if libraries, err := os.ReadFile(filepath.Join(program, "library.txt")); err == nil {
+		for _, line := range strings.Split(string(libraries), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 2 {
+				continue
+			}
+
+			deleteFilesAfter(t, d, fields[0])
+			shareFindRun(t, d, "LIBRARY/CREATE "+fields[0]+" "+strings.Join(fields[1:], ","))
+
+			if out := buf.String(); out != "" {
+				t.Fatalf("LIBRARY/CREATE %s said:\n%s", fields[0], out)
+			}
+		}
+	}
+
 	image := strings.ToUpper(name)
 
 	for _, order := range strings.Fields(string(links)) {

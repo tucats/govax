@@ -1,0 +1,115 @@
+/* A program that uses VMS as the User's Guide's Part III shows, end to
+   end, everything declared by govax's modules: SYS$GETJPIW's item list
+   checked against LIB$GETJPI; a logical name made by SYS$CRELNM and by
+   LIB$SET_LOGICAL and read back by SYS$TRNLNM's item list; a timer whose
+   AST routine wakes the hibernating program; LIB$SYS_FAO; statistics
+   from FSTATS and FCOUNT, FORTRAN routines from an object library; and,
+   around it all, TIMRB and TIMRE (timer.pli), the User's Guide's 19-9,
+   reading SYS$GETJPI's counters and FTNRTL's SECNDS clock. */
+VMSINFO: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE SYS$GETJPIW;
+    %INCLUDE SYS$CRELNM;
+    %INCLUDE SYS$TRNLNM;
+    %INCLUDE SYS$DELLNM;
+    %INCLUDE SYS$SETIMR;
+    %INCLUDE SYS$BINTIM;
+    %INCLUDE SYS$HIBER;
+    %INCLUDE LIB$GETJPI;
+    %INCLUDE LIB$SET_LOGICAL;
+    %INCLUDE LIB$DELETE_LOGICAL;
+    %INCLUDE LIB$SYS_FAO;
+    %INCLUDE $LNMDEF;
+    %INCLUDE $SSDEF;
+    %INCLUDE $STSDEF;
+
+    DECLARE (TIMRB, TIMRE, WAKER) ENTRY,
+            FSTATS ENTRY(ANY, FIXED BINARY(31), FLOAT, FLOAT),
+            FCOUNT ENTRY(ANY, FIXED BINARY(31), FLOAT) RETURNS(FIXED BINARY(31)),
+            TICKS FIXED BINARY(31) EXTERNAL;
+    DECLARE (PID, PID2) FIXED BINARY(31), (USER, USER2) CHARACTER(12),
+            (ULEN, ULEN2, NAMELEN, TLEN) FIXED BINARY(15),
+            NAME CHARACTER(32), TEXT CHARACTER(80), WHEN BIT(64) ALIGNED,
+            DATA(6) FLOAT STATIC INITIAL(3.5, 1.25, 8, 2.75, 6.5, 2),
+            (MEAN, BIG) FLOAT;
+    DECLARE 1 JPI_LIST STATIC,
+              2 PID_ITEM,
+                3 LEN FIXED BINARY(15) INITIAL(4),
+                3 CODE FIXED BINARY(15) INITIAL(JPI$_PID),
+                3 BUF POINTER INITIAL(NULL()),
+                3 RET POINTER INITIAL(NULL()),
+              2 USER_ITEM,
+                3 LEN FIXED BINARY(15) INITIAL(12),
+                3 CODE FIXED BINARY(15) INITIAL(JPI$_USERNAME),
+                3 BUF POINTER INITIAL(NULL()),
+                3 RET POINTER INITIAL(NULL()),
+              2 STOP FIXED BINARY(31) INITIAL(0);
+    DECLARE ORBIT CHARACTER(6) STATIC INITIAL('HALLEY'),
+            1 CRE_LIST STATIC,
+              2 LEN FIXED BINARY(15) INITIAL(6),
+              2 CODE FIXED BINARY(15) INITIAL(LNM$_STRING),
+              2 BUF POINTER INITIAL(NULL()),
+              2 RET POINTER INITIAL(NULL()),
+              2 STOP FIXED BINARY(31) INITIAL(0),
+            1 TRN_LIST STATIC,
+              2 LEN FIXED BINARY(15) INITIAL(32),
+              2 CODE FIXED BINARY(15) INITIAL(LNM$_STRING),
+              2 BUF POINTER INITIAL(NULL()),
+              2 RET POINTER INITIAL(NULL()),
+              2 STOP FIXED BINARY(31) INITIAL(0);
+
+    CALL TIMRB;
+
+    /* SYS$GETJPIW and LIB$GETJPI, which must agree. */
+    JPI_LIST.PID_ITEM.BUF = ADDR(PID);
+    JPI_LIST.USER_ITEM.BUF = ADDR(USER);
+    JPI_LIST.USER_ITEM.RET = ADDR(ULEN);
+    STS$VALUE = SYS$GETJPIW(,,,JPI_LIST,,,);
+    STS$VALUE = LIB$GETJPI(JPI$_PID,,, PID2,,);
+    STS$VALUE = LIB$GETJPI(JPI$_USERNAME,,,, USER2, ULEN2);
+    IF PID = PID2 & SUBSTR(USER, 1, ULEN) = SUBSTR(USER2, 1, ULEN2) THEN
+        PUT EDIT('SYS$GETJPIW and LIB$GETJPI agree on the PID and user name') (A);
+    ELSE
+        PUT EDIT('SYS$GETJPIW and LIB$GETJPI disagree') (A);
+
+    /* A process logical name by SYS$CRELNM, another by LIB$SET_LOGICAL,
+       each read back by SYS$TRNLNM's item list. */
+    CRE_LIST.BUF = ADDR(ORBIT);
+    TRN_LIST.BUF = ADDR(NAME);
+    TRN_LIST.RET = ADDR(NAMELEN);
+    STS$VALUE = SYS$CRELNM(, 'LNM$PROCESS_TABLE', 'PLI_ORBIT', , CRE_LIST);
+    STS$VALUE = SYS$TRNLNM(, 'LNM$PROCESS_TABLE', 'PLI_ORBIT', , TRN_LIST);
+    IF STS$SUCCESS THEN
+        PUT SKIP EDIT('PLI_ORBIT is ', SUBSTR(NAME, 1, NAMELEN)) (A, A);
+    STS$VALUE = LIB$SET_LOGICAL('PLI_COMET', 'ENCKE', , , );
+    STS$VALUE = SYS$TRNLNM(, 'LNM$PROCESS_TABLE', 'PLI_COMET', , TRN_LIST);
+    IF STS$SUCCESS THEN
+        PUT SKIP EDIT('PLI_COMET is ', SUBSTR(NAME, 1, NAMELEN)) (A, A);
+    STS$VALUE = LIB$DELETE_LOGICAL('PLI_COMET', );
+    STS$VALUE = SYS$DELLNM('LNM$PROCESS_TABLE', 'PLI_ORBIT', );
+    STS$VALUE = SYS$TRNLNM(, 'LNM$PROCESS_TABLE', 'PLI_ORBIT', , TRN_LIST);
+    IF STS$VALUE = SS$_NOLOGNAM THEN
+        PUT SKIP EDIT('PLI_ORBIT is gone') (A);
+
+    /* A timer's AST wakes the program from hibernation. */
+    TICKS = 0;
+    STS$VALUE = SYS$BINTIM('0 00:00:00.20', WHEN);
+    STS$VALUE = SYS$SETIMR(, WHEN, WAKER, , );
+    STS$VALUE = SYS$HIBER();
+    PUT SKIP EDIT('woken by the timer''s AST, which ran ', TICKS, ' time') (A, F(1), A);
+
+    /* A FORTRAN library's routines, and LIB$SYS_FAO. */
+    CALL FSTATS(DATA, 6, MEAN, BIG);
+    STS$VALUE = LIB$SYS_FAO('FSTATS: !UL values, !UL above the mean', TLEN, TEXT,
+        6, FCOUNT(DATA, 6, MEAN));
+    PUT SKIP EDIT(SUBSTR(TEXT, 1, TLEN)) (A);
+    PUT SKIP EDIT('mean ', MEAN, ', largest ', BIG) (A, F(4,2), A, F(4,2));
+
+    CALL TIMRE;
+END VMSINFO;
+
+WAKER: PROCEDURE;
+    %INCLUDE SYS$WAKE;
+    DECLARE TICKS FIXED BINARY(31) EXTERNAL, S FIXED BINARY(31);
+    TICKS = TICKS + 1;
+    S = SYS$WAKE(,);
+END WAKER;

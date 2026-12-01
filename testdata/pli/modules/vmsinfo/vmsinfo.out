@@ -1,0 +1,9 @@
+SYS$GETJPIW and LIB$GETJPI agree on the PID and user name
+PLI_ORBIT is HALLEY
+PLI_COMET is ENCKE
+PLI_ORBIT is gone
+woken by the timer's AST, which ran 1 time
+FSTATS: 6 values, 2 above the mean
+mean 4.00, largest 8.00
+TIMRE: CPU time, elapsed time, faults, and I/O are 1
+  $STATUS == "%X00000001"

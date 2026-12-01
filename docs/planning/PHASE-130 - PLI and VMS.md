@@ -102,7 +102,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
    MACRO, both ways.
 8. **A VMS probe** (written and rehearsed 2026-12-01; the VAX run waits for the author) (A.12): a signal from an AST routine and a GOTO out
    of one, on the simh VAX in MACRO.
-9. **End to end**: a program using `$GETJPI`, `$TRNLNM`, timers and ASTs,
+9. **End to end** (done 2026-12-01): a program using `$GETJPI`, `$TRNLNM`, timers and ASTs,
    LIB$ routines, and a FORTRAN library.
 10. **Close-out**: PLI-INTERNALS.md's section on VMS; PLI.md's chapter;
     HELP PLI's topic on the modules.
@@ -374,11 +374,30 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   manual-settled lines' prefixes (the depths and the third AST left
   open); after, line for line.
 
+- **2026-12-01:** Subtask 9 done: `modules/vmsinfo`, every service and
+  routine declared by govax's modules: SYS$GETJPIW's item list (JPI$_PID
+  and JPI$_USERNAME) held to LIB$GETJPI's answers; process logical names
+  made by SYS$CRELNM's item list and by LIB$SET_LOGICAL, read back by
+  SYS$TRNLNM's, deleted by LIB$DELETE_LOGICAL and SYS$DELLNM (then
+  SS$_NOLOGNAM); a SYS$SETIMR AST routine waking the program from
+  SYS$HIBER with SYS$WAKE; LIB$SYS_FAO; FSTATS and FCOUNT, FORTRAN, from
+  an object library; around it the User's Guide's 19-9 TIMRB and TIMRE
+  (`timer.pli`, a procedure of two ENTRY points with SYS$GETJPI's STATIC
+  item list of `$JPIDEF` codes), writing what holds of the numbers on
+  every run rather than the numbers. The harness gained `library.txt`
+  (object libraries made by LIBRARY/CREATE before the links). Found:
+  **FOR$SECNDS**, which UG 19-9 calls and A.1 thought FTNRTL had, isn't
+  there: govax's FTNRTL names its entries FTN$ (FTN$SECNDS), never VMS
+  FORRTL's FOR$; the program calls FTN$SECNDS, and whether FTNRTL should
+  also answer to FOR$ names a PL/I (or MACRO) program may call is left
+  for the author. Nothing else was missing. (Mine: of 3.5, 1.25, 8,
+  2.75, 6.5, 2, two are above the mean of 4, not three.)
+
 ## Where things stand
 
-Subtasks 1 to 7 are done, and subtask 8's probe is written and
+Subtasks 1 to 7 and 9 are done, and subtask 8's probe is written and
 rehearsed; its VAX run is the author's (testdata/pli130/README.md's
-steps). Subtask 9 (end to end) is next.
+steps). Subtask 10 (close-out) is next.
 
 # Part A — the survey (2026-12-01)
 

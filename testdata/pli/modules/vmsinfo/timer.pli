@@ -1,0 +1,71 @@
+/* TIMRB and TIMRE, the User's Guide's 19-9: TIMRB keeps the process's
+   buffered I/O count, CPU time, direct I/O count, and page faults
+   (SYS$GETJPI's item list, a STATIC structure whose codes are $JPIDEF's
+   %REPLACEd names) and the SECNDS(0) clock; TIMRE takes them again and
+   the differences. As printed, TIMRE writes the numbers, which are each
+   run's own; here it writes what holds of them on every run. The User's
+   Guide calls VMS's FORRTL for the clock, FOR$SECNDS; govax's FTNRTL
+   names its own entries FTN$, so here it is FTN$SECNDS. */
+TIME: PROCEDURE;
+
+%INCLUDE SYS$GETJPI;
+%INCLUDE SYS$WAITFR;
+%INCLUDE $STSDEF;
+DECLARE 1 JPI_LIST STATIC EXTERNAL,
+          2 JPI_BUFIO,                          /* Buffered I/O count */
+            3 LENGTH FIXED BIN(15) INIT(4),
+            3 CODE FIXED BIN(15) INIT(JPI$_BUFIO),
+            3 ADDRESS PTR,
+            3 RETURN_LENGTH FIXED BIN(31) INIT(0),
+          2 JPI_CPUTIM,                         /* CPU time */
+            3 LENGTH FIXED BIN(15) INIT(4),
+            3 CODE FIXED BIN(15) INIT(JPI$_CPUTIM),
+            3 ADDRESS PTR,
+            3 RETURN_LENGTH FIXED BIN(31) INIT(0),
+          2 JPI_DIRIO,                          /* Direct I/O count */
+            3 LENGTH FIXED BIN(15) INIT(4),
+            3 CODE FIXED BIN(15) INIT(JPI$_DIRIO),
+            3 ADDRESS PTR,
+            3 RETURN_LENGTH FIXED BIN(31) INIT(0),
+          2 JPI_PAGEFLTS,                       /* Page faults */
+            3 LENGTH FIXED BIN(15) INIT(4),
+            3 CODE FIXED BIN(15) INIT(JPI$_PAGEFLTS),
+            3 ADDRESS PTR,
+            3 RETURN_LENGTH FIXED BIN(31) INIT(0),
+          2 ENDLIST FIXED BIN(31) INIT(0);
+DECLARE (T0, CLOCK_TIME) FLOAT BIN(24) STATIC EXTERNAL;
+DECLARE FTN$SECNDS ENTRY (FLOAT BIN(24)) RETURNS (FLOAT BIN(24));
+DECLARE (BUFIO, END_BUFIO, CPUTIM, END_CPUTIM, DIRIO, END_DIRIO,
+         PAGEFLTS, END_PAGEFLTS) FIXED BIN(31) STATIC EXTERNAL;
+DECLARE CPUSECONDS FLOAT BIN(24);
+DECLARE SS$_NORMAL GLOBALREF FIXED BIN(31) VALUE;
+
+TIMRB: ENTRY;
+JPI_BUFIO.ADDRESS = ADDR(BUFIO);
+JPI_CPUTIM.ADDRESS = ADDR(CPUTIM);
+JPI_DIRIO.ADDRESS = ADDR(DIRIO);
+JPI_PAGEFLTS.ADDRESS = ADDR(PAGEFLTS);
+STS$VALUE = SYS$GETJPI(1,,,JPI_LIST,,,);
+STS$VALUE = SYS$WAITFR(1);
+T0 = FTN$SECNDS(0E0);
+RETURN;
+
+TIMRE: ENTRY;
+JPI_BUFIO.ADDRESS = ADDR(END_BUFIO);
+JPI_CPUTIM.ADDRESS = ADDR(END_CPUTIM);
+JPI_DIRIO.ADDRESS = ADDR(END_DIRIO);
+JPI_PAGEFLTS.ADDRESS = ADDR(END_PAGEFLTS);
+
+IF SYS$GETJPI(1,,,JPI_LIST,,,) ^= SS$_NORMAL
+THEN PUT SKIP LIST('Error from SYS$GETJPI');
+STS$VALUE = SYS$WAITFR(1);
+
+CLOCK_TIME = FTN$SECNDS(T0);
+CPUSECONDS = (END_CPUTIM - CPUTIM) / 100E0;
+BUFIO = END_BUFIO - BUFIO;
+DIRIO = END_DIRIO - DIRIO;
+PAGEFLTS = END_PAGEFLTS - PAGEFLTS;
+PUT SKIP EDIT('TIMRE: CPU time, elapsed time, faults, and I/O are ',
+    (CPUSECONDS >= 0 & CLOCK_TIME >= 0 & PAGEFLTS >= 0 & DIRIO >= 0 & BUFIO >= 0))
+    (A, B);
+END TIME;
