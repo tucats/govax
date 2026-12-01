@@ -336,6 +336,8 @@ func (a *analyzer) completeData(who string, c *Attributes, where place) {
 		a.completeExtent(who, c, "CHARACTER", where)
 	case BitData:
 		a.completeExtent(who, c, "BIT", where)
+	case AreaData:
+		a.completeArea(who, c, where)
 	case LabelData:
 		c.Variable = true
 	case EntryData:

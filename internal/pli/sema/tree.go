@@ -202,8 +202,10 @@ type Symbol struct {
 	Entry *EntryPoint
 
 	// locator is a BASED variable's declared locator, analyzed at its
-	// first reference (declaredLocator).
+	// first reference (declaredLocator); area an OFFSET variable's
+	// declared area (offsetArea).
 	locator Expr
+	area    Expr
 
 	// Pass is how a declared entry's parameter is passed: PL/I's way, or
 	// by VALUE, ANY VALUE, or ANY (13.2.2).

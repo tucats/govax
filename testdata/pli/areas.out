@@ -1,0 +1,6 @@
+reserved                     0
+list                40              30              20              10
+copy                40              30              20              10
+pointer             40              99
+'1'B    '1'B
+  $STATUS == "%X00000001"

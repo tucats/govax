@@ -1,0 +1,83 @@
+	.TITLE	T
+
+; Storage map for AREAS, the main procedure: a frame of 216 bytes below FP
+;   A    AREA(100)                      -100(FP)  AREAS.A
+;   B    AREA(100)                      -200(FP)  AREAS.B
+;   O    OFFSET                         -204(FP)  AREAS.O
+;   P    POINTER                        -208(FP)  AREAS.P
+;   $T1  a pointer or offset converted  -212(FP)  AREAS.$T1
+;   $T2  a pointer or offset converted  -216(FP)  AREAS.$T2
+;
+AREAS.A = -100				; A, AREA(100)
+AREAS.B = -200				; B, AREA(100)
+AREAS.O = -204				; O, OFFSET
+AREAS.P = -208				; P, POINTER
+AREAS.$T1 = -212			; $T1, a pointer or offset converted
+AREAS.$T2 = -216			; $T2, a pointer or offset converted
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Areas and offsets (Phase 126's A.5). */
+;    2  AREAS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	AREAS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#216,SP			; the frame
+	CLRL	AREAS.A(FP)
+	CLRL	AREAS.B(FP)
+;    3      DECLARE (A, B) AREA(100), O OFFSET(A), V FIXED BINARY(31) BASED(O), P POINTER;
+;    4      O = OFFSET(ADDR(B), A);
+	MOVAB	AREAS.B(FP),AREAS.$T1(FP)
+	TSTL	AREAS.$T1(FP)
+	BNEQ	AREAS.$2
+	BRW	AREAS.$1
+AREAS.$2:
+	MOVAB	AREAS.A(FP),R0
+	SUBL2	R0,AREAS.$T1(FP)
+AREAS.$1:
+	MOVL	AREAS.$T1(FP),AREAS.O(FP)
+;    5      V = 1;
+	MOVL	AREAS.O(FP),AREAS.$T2(FP)
+	TSTL	AREAS.$T2(FP)
+	BNEQ	AREAS.$4
+	BRW	AREAS.$3
+AREAS.$4:
+	MOVAB	AREAS.A(FP),R0
+	ADDL2	R0,AREAS.$T2(FP)
+AREAS.$3:
+	MOVL	AREAS.$T2(FP),AREAS.$T1(FP)
+	MOVL	#1,@AREAS.$T1(FP)
+;    6      P = O;
+	MOVL	AREAS.O(FP),AREAS.$T1(FP)
+	TSTL	AREAS.$T1(FP)
+	BNEQ	AREAS.$6
+	BRW	AREAS.$5
+AREAS.$6:
+	MOVAB	AREAS.A(FP),R0
+	ADDL2	R0,AREAS.$T1(FP)
+AREAS.$5:
+	MOVL	AREAS.$T1(FP),AREAS.P(FP)
+;    7      O = P;
+	MOVL	AREAS.P(FP),AREAS.$T2(FP)
+	TSTL	AREAS.$T2(FP)
+	BNEQ	AREAS.$8
+	BRW	AREAS.$7
+AREAS.$8:
+	MOVAB	AREAS.A(FP),R0
+	SUBL2	R0,AREAS.$T2(FP)
+AREAS.$7:
+	MOVL	AREAS.$T2(FP),AREAS.O(FP)
+;    8      P = POINTER(O, A);
+	MOVL	AREAS.O(FP),AREAS.$T1(FP)
+	TSTL	AREAS.$T1(FP)
+	BNEQ	AREAS.$10
+	BRW	AREAS.$9
+AREAS.$10:
+	MOVAB	AREAS.A(FP),R0
+	ADDL2	R0,AREAS.$T1(FP)
+AREAS.$9:
+	MOVL	AREAS.$T1(FP),AREAS.P(FP)
+;    9      B = A;
+	MOVC3	#100,AREAS.A(FP),AREAS.B(FP)
+;   10  END AREAS;
+	MOVL	#1,R0
+	RET
+
+	.END	AREAS

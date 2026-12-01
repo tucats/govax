@@ -84,7 +84,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 3. **ALLOCATE and FREE** (done 2026-12-01) in the heap: SET, the declared locator,
    extents computed at ALLOCATE (a based CHARACTER(N)), a block's size
    kept in a hidden header for FREE.
-4. **AREA and OFFSET**: area storage and assignment, offsets and their
+4. **AREA and OFFSET** (done 2026-12-01): area storage and assignment, offsets and their
    conversions to and from pointers, OFFSET() and POINTER(), a based
    variable located by an offset, null offsets.
 5. **CONTROLLED** and ALLOCATION: generations stacked by GOVAX$PLIRTL,
@@ -166,6 +166,26 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   The dump writes a based reference as `P->X`. Corpus: `heap.pli` (both
   paging modes); goldens `allocate` in sema (every message), ir, and
   codegen. PLI.md's 8.2.
+- **2026-12-01:** Subtask 4, areas and offsets. sema (`areas.go`): the
+  OFFSET kind (a locator, like POINTER) and the AREA kind (its extent the
+  type's Length; `completeArea`, 0 to 500,000,000, AREA alone 1,000
+  bytes as IBM's default, unconfirmed); a BASED AREA(n) with n an
+  expression is a `Star` area, its size at ALLOCATE (any other computed
+  extent NOTIMPL). An OFFSET variable's area (`offsetArea`, analyzed once
+  in its block; a member's own declaration's). `Relocate`, a locator
+  converted between POINTER and OFFSET by an area, made by assignment
+  (`convertTo`: to a pointer by the value's area, `areaOf`; to an offset
+  by the target's, `areaHint`, which `assign` sets), by an offset locating
+  a based variable (`locate`), and by the OFFSET and POINTER built-ins; a
+  NULL() constant converts with no area, and compares with an offset as
+  the null offset; OFFSETAREA without an area. An area is assigned only an
+  area of its extent (AREAASSIGN) and is in no expression (AREAUSE). The
+  IR: `relocate` (the value, if nonzero, plus or minus the area's
+  address, in a `When`); an area assigned as a `Move` of its bytes; its
+  first longword zeroed when an AUTOMATIC area of four bytes or more is
+  made and after ALLOCATE of a based one (`zeroArea`; STATIC areas are
+  zero already). Corpus: `areas.pli` (both paging modes); goldens `areas`
+  in sema (every message), ir, and codegen. PLI.md's 8.3.
 
 # Part A — the survey (2026-12-01)
 

@@ -37,6 +37,8 @@ func (l *lowerer) long(e sema.Expr) Value {
 		return l.binaryBuiltin(e)
 	case *sema.StringLength:
 		return l.stringLength(e)
+	case *sema.Relocate:
+		return l.relocate(e)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a binary value", e))

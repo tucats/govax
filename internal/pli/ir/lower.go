@@ -527,6 +527,11 @@ func (l *lowerer) initials(sym *sema.Symbol) {
 		l.initialList(sym)
 	}
 
+	// An AUTOMATIC area, made now, has its first longword zero (9.5.1.2).
+	if sym.Type.Kind == sema.AreaValue && sym.Type.Length >= 4 && sym.Array == nil && sym.Member == nil {
+		l.zeroArea(l.varMem(sym))
+	}
+
 	if sym.Member != nil {
 		for _, m := range sym.Member.Members {
 			l.initials(m)
@@ -610,6 +615,32 @@ func (l *lowerer) symMem(sym *sema.Symbol, locator sema.Expr) Mem {
 	return Mem{Slot: ptr, Deferred: true, Offset: offset, Bit: bit}
 }
 
+// relocate is a locator converted between POINTER and OFFSET (9.5.1.2):
+// its value, if not null (0), plus the area's address (to a pointer) or
+// minus it (to an offset).
+func (l *lowerer) relocate(e *sema.Relocate) Value {
+	v := Mem{Slot: l.temporary(Temporary, 4, "a pointer or offset converted")}
+	l.add(&Assign{To: v, Value: l.long(e.Of)})
+
+	op := Sub
+	if e.T.Kind == sema.PointerValue {
+		op = Add
+	}
+
+	l.add(&When{
+		If:   &Cmp{Rel: Ne, Left: &Load{From: v, W: Long}, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Assign{To: v, Value: &Op{Kind: op, Left: &Load{From: v, W: Long}, Right: &Addr{Of: l.placeOf(e.Area)}}}},
+	})
+
+	return &Load{From: v, W: Long}
+}
+
+// zeroArea makes an area's first longword zero, as it must be whenever an
+// area of at least four bytes is made (9.5.1.2).
+func (l *lowerer) zeroArea(at Mem) {
+	l.add(&Assign{To: at, Value: &Const{Value: 0, W: Long}})
+}
+
 // The GOVAX$PLIRTL routines of ALLOCATE and FREE (PLIRTL_STORAGE).
 const (
 	AllocateRoutine = "PLIG$ALLOCATE"
@@ -622,6 +653,10 @@ func (l *lowerer) allocate(s *sema.Allocate) {
 	at := Mem{Slot: l.temporary(Temporary, 4, "ALLOCATE's storage")}
 	l.add(&Call{Routine: AllocateRoutine, Args: []Value{l.long(s.Size)}, Result: &at})
 	l.add(&Assign{To: l.placeOf(s.Set), Value: &Load{From: at, W: Long}})
+
+	if t := s.Sym.Type; t.Kind == sema.AreaValue && (t.Star || t.Length >= 4) && s.Sym.Array == nil {
+		l.zeroArea(Mem{Slot: at.Slot, Deferred: true})
+	}
 }
 
 // statements lowers a list of statements.

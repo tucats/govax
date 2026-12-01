@@ -360,6 +360,9 @@ var messages = map[string]kind{
 	"NOTLOCATOR": {Error, "%s isn't a pointer or offset value, which a locator qualifier must be (9.5.5)"},
 	"NOTBASED":   {Error, "%s isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)"},
 	"ALLOCSET":   {Error, "an ALLOCATE of %s needs SET(pointer): its declaration names no pointer variable to set (9.5.3)"},
+	"OFFSETAREA": {Error, "%s can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)"},
+	"AREAUSE":    {Error, "an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)"},
+	"AREAASSIGN": {Error, "this %s value can't be given to %s: an area is given only an area of its extent, and is in no other expression (9.5.1.2)"},
 	"ADDRARG":    {Error, "%s takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)"},
 
 	// Calls to non-PL/I procedures (13.2.2). BADANYARG is the User's

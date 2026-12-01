@@ -1,0 +1,10 @@
+/* Areas and offsets (Phase 126's A.5). */
+AREAS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B) AREA(100), O OFFSET(A), V FIXED BINARY(31) BASED(O), P POINTER;
+    O = OFFSET(ADDR(B), A);
+    V = 1;
+    P = O;
+    O = P;
+    P = POINTER(O, A);
+    B = A;
+END AREAS;

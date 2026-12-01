@@ -130,6 +130,10 @@ type analyzer struct {
 	// blocks are the blocks made for the syntax tree's.
 	blocks map[*ast.Block]*Block
 
+	// areaHint is the area of the OFFSET variable an assignment's value
+	// is being converted for, nil otherwise (convertTo).
+	areaHint Expr
+
 	// entryStmts are the entry points made for the ENTRY statements;
 	// linkChecks the internal procedures' entry constants passed by value,
 	// for checkLinks.
@@ -439,7 +443,12 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 
 			ok = false
 		default:
+			if target.Type().Kind == OffsetValue {
+				a.areaHint = a.areaOf(target)
+			}
+
 			converted, fits := a.convertTo(value, target.Type(), t.Position(), "ASSIGNCVT")
+			a.areaHint = nil
 			if fits && len(s.Targets) == 1 {
 				stmt.Value = converted
 			}
@@ -619,8 +628,22 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 	}
 
 	switch {
+	case from.Kind == AreaValue && to.Kind == AreaValue && (from.Length != to.Length || from.Star || to.Star),
+		(from.Kind == AreaValue) != (to.Kind == AreaValue):
+		a.report("AREAASSIGN", value.Position(), from.String(), to.String())
+
+		return value, false
 	case from.Noncomputational() && from.Kind == to.Kind:
 		return value, true
+	case from.IsLocator() && to.IsLocator():
+		// POINTER and OFFSET convert by an area: an offset variable's
+		// own, or the target's (areaHint).
+		area := a.areaHint
+		if to.Kind == PointerValue {
+			area = a.areaOf(value)
+		}
+
+		return a.relocate(value, to, area, value.Position())
 	case from.Noncomputational() || to.Noncomputational():
 		a.report(pairUse(from, to), value.Position())
 

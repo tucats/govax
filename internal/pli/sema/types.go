@@ -65,6 +65,14 @@ const (
 	// is 0 (Phase 126's A.2).
 	PointerValue
 
+	// OffsetValue is an OFFSET (9.5.1.2): a longword, a byte offset from
+	// its area's start; the null offset is 0 (Phase 126's A.5).
+	OffsetValue
+
+	// AreaValue is an AREA(n) (9.5.1.2): n bytes, its first longword
+	// reserved and zero; Length is n.
+	AreaValue
+
 	// Picture is PICTURE 'p' (8.2.4): Length characters, holding a FIXED
 	// DECIMAL(Precision, Scale) value edited by the picture, whose text,
 	// iteration factors expanded, is Picture (internal/pli/picture). In
@@ -200,12 +208,14 @@ func (t Type) IsPair() bool { return t.Kind == LabelValue || t.Kind == EntryValu
 
 // IsLocator reports whether the type is a POINTER (or, with areas, an
 // OFFSET): a longword address.
-func (t Type) IsLocator() bool { return t.Kind == PointerValue }
+func (t Type) IsLocator() bool { return t.Kind == PointerValue || t.Kind == OffsetValue }
 
 // Noncomputational reports whether the type is a LABEL, ENTRY, or
 // locator value: compared only by = and ^=, given only a value of its own
 // kind.
-func (t Type) Noncomputational() bool { return t.IsPair() || t.IsLocator() }
+func (t Type) Noncomputational() bool {
+	return t.IsPair() || t.IsLocator() || t.Kind == AreaValue
+}
 
 // FloatFormat is Table 8-3, the VAX format of FLOAT BINARY(p) (binary) or
 // FLOAT DECIMAL(p):
@@ -292,8 +302,10 @@ func (t Type) Size() int {
 		return t.Length
 	case LabelValue, EntryValue:
 		return 8
-	case PointerValue:
+	case PointerValue, OffsetValue:
 		return 4
+	case AreaValue:
+		return t.Length
 	}
 
 	return 0
@@ -307,7 +319,7 @@ func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
-	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue, PointerValue:
+	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue, PointerValue, OffsetValue, AreaValue:
 		return 4
 	case Character:
 		if t.Star {
@@ -355,6 +367,14 @@ func (t Type) String() string {
 		return "ENTRY"
 	case PointerValue:
 		return "POINTER"
+	case OffsetValue:
+		return "OFFSET"
+	case AreaValue:
+		if t.Star {
+			return "AREA(*)"
+		}
+
+		return fmt.Sprintf("AREA(%d)", t.Length)
 	}
 
 	return "invalid"
@@ -408,6 +428,10 @@ func (t Type) Short() string {
 		return "ENTRY"
 	case PointerValue:
 		return "PTR"
+	case OffsetValue:
+		return "OFFSET"
+	case AreaValue:
+		return fmt.Sprintf("AREA(%d)", t.Length)
 	}
 
 	return "?"

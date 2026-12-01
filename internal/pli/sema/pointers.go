@@ -67,6 +67,16 @@ func (a *analyzer) locate(e Expr, q Expr) Expr {
 		a.usesLocator(q)
 	}
 
+	// An offset locates by its area (9.5.5).
+	if q.Type().Kind == OffsetValue {
+		p, ok := a.relocate(q, pointerType, a.areaOf(q), q.Position())
+		if !ok {
+			return &broken{pos: e.Position()}
+		}
+
+		q = p
+	}
+
 	switch r := e.(type) {
 	case *Ref:
 		r.Locator = q

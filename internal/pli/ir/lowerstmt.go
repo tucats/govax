@@ -31,6 +31,12 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 		l.storeLabel(l.placeOf(target), e)
 
 		return
+	case sema.AreaValue:
+		// The whole area copied (9.5.1.2).
+		n := target.Type().Length
+		l.add(&Move{To: Text{At: l.placeOf(target), Length: n}, From: Text{At: l.placeOf(e), Length: n}})
+
+		return
 	}
 
 	to := l.placeOf(target)

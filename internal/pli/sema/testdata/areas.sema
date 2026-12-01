@@ -1,0 +1,44 @@
+-      FILE BLOCK
+2:1      AREAS  entry  external
+2:1    PROCEDURE AREAS OPTIONS(MAIN) frame 1432
+3:14     A  AREA(100)  at -100
+3:17     B  AREA(100)  at -200
+3:31     C  AREA(200)  at -400
+3:44     D  AREA(1000)  at -1400
+3:52     N  FIXED BINARY(31)  at -1404
+4:13     E  (broken)  [AREA(N) AUTOMATIC INTERNAL]
+4:24     F  AREA(*)  based
+4:44     G  AREA(2)  at -1408
+5:14     O  OFFSET  at -1412
+5:17     O2  OFFSET  at -1416
+5:32     U  OFFSET  at -1420
+5:42     X  OFFSET  at -1424
+6:13     V  FIXED BINARY(31)  based
+6:42     W  FIXED BINARY(31)  based
+7:14     P  POINTER  at -1428
+7:17     Q  POINTER  at -1432
+17:9     NULL  built-in  contextual
+20:9     POINTER  built-in  contextual
+21:9     OFFSET  built-in  contextual
+8:5      A = B
+12:5     P = POINTER(O, A)
+13:5     O = OFFSET(P, A)
+16:5     O2 = U
+17:5     O = 0:OFFSET
+18:5     IF (O = 0:OFFSET) THEN
+18:24      N = POINTER(O, A)->V
+20:5     P = POINTER(O, A)
+21:5     O = OFFSET(P, A)
+25:1   END AREAS
+--- messages
+4:13 NOTIMPL an AREA whose extent isn't a constant, unless it is BASED is not implemented yet
+9:9 AREAASSIGN this AREA(200) value can't be given to AREA(100): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
+10:9 AREAASSIGN this AREA(100) value can't be given to FIXED BINARY(31): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
+11:10 AREAUSE an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)
+14:9 OFFSETAREA U can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
+15:9 OFFSETAREA P can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
+6:67 OFFSETAREA U can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
+22:16 BUILTINTYPE OFFSET takes a pointer, not OFFSET
+23:20 BUILTINTYPE POINTER takes an area, not FIXED BINARY(31)
+5:51 OFFSETAREA X can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
+24:9 OFFSETAREA X can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)

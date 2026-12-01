@@ -468,6 +468,13 @@ func Expression(e Expr) string {
 		return e.Callee.Name() + "(" + argumentsText(e.Args) + "):" + e.T.Short()
 	case *EntryConst:
 		return e.Callee.Name() + ":ENTRY"
+	case *Relocate:
+		name := "OFFSET"
+		if e.T.Kind == PointerValue {
+			name = "POINTER"
+		}
+
+		return name + "(" + Expression(e.Of) + ", " + Expression(e.Area) + ")"
 	case *Shared:
 		return "once(" + Expression(e.Of) + ")"
 	case *Convert:

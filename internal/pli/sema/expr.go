@@ -304,7 +304,16 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	// activation (14.6), two ENTRY values if the same entry point with the
 	// same link (13.2.1.2); = and ^= are their only comparisons.
 	if lt.Noncomputational() || rt.Noncomputational() {
-		if lt.Kind != rt.Kind || op != Eq && op != Ne {
+		// NULL() compares with an offset as the null offset.
+		if lt.IsLocator() && rt.IsLocator() && lt.Kind != rt.Kind {
+			if c, ok := right.(*Const); ok {
+				right, rt = &Const{T: lt, Value: c.Value, Text: c.Text, Pos: c.Pos, Converted: true}, lt
+			} else if c, ok := left.(*Const); ok {
+				left, lt = &Const{T: rt, Value: c.Value, Text: c.Text, Pos: c.Pos, Converted: true}, rt
+			}
+		}
+
+		if lt.Kind != rt.Kind || op != Eq && op != Ne || lt.Kind == AreaValue {
 			a.report(pairUse(lt, rt), opPos)
 
 			return &broken{pos: left.Position()}

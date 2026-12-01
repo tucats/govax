@@ -1,0 +1,51 @@
+/* Areas and offsets (9.5.1.2): an AREA managed by the program, as VAX-11
+   PL/I leaves it to (the User's Guide's 18.2), through a based structure
+   laid over it (its reserved first longword zero when the area is made,
+   a count, and cells); a list of cells linked by OFFSETs, built with the
+   OFFSET built-in and walked through a based structure located by an
+   offset; the whole area copied to another, where the same offsets find
+   the copy's cells; the POINTER built-in; pointer = offset and offset =
+   pointer; NULL as the null offset. */
+AREAS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B) AREA(400),
+            1 MAP BASED(H), 2 RESERVED FIXED BINARY(31), 2 COUNT FIXED BINARY(31),
+              2 SLOT(49), 3 SKEY FIXED BINARY(31), 3 SLINK OFFSET(A),
+            (O, HEAD) OFFSET(A), OB OFFSET(B),
+            1 CELL BASED(O), 2 KEY FIXED BINARY(31), 2 LINK OFFSET(A),
+            1 CELLB BASED(OB), 2 BKEY FIXED BINARY(31), 2 BLINK OFFSET(B),
+            (H, P) POINTER, I FIXED BINARY(31);
+
+    H = ADDR(A);
+    PUT SKIP LIST('reserved', RESERVED);
+    COUNT = 0;
+    HEAD = NULL();
+    DO I = 1 TO 4;
+        COUNT = COUNT + 1;
+        O = OFFSET(ADDR(SLOT(COUNT)), A);
+        KEY = I * 10;
+        LINK = HEAD;
+        HEAD = O;
+    END;
+
+    PUT SKIP LIST('list');
+    O = HEAD;
+    DO WHILE (O ^= NULL());
+        PUT LIST(KEY);
+        O = LINK;
+    END;
+
+    B = A;
+    SKEY(1) = 99;
+    PUT SKIP LIST('copy');
+    OB = HEAD;
+    DO WHILE (OB ^= NULL());
+        PUT LIST(BKEY);
+        OB = BLINK;
+    END;
+
+    P = POINTER(HEAD, A);
+    PUT SKIP LIST('pointer', P->CELL.KEY, SKEY(1));
+    P = HEAD;
+    O = P;
+    PUT SKIP LIST(O = HEAD, OFFSET(ADDR(B), B) = NULL());
+END AREAS;

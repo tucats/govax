@@ -308,7 +308,7 @@ var subsetWords = map[string]bool{
 	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
 	"READONLY": true, "VALUE": true, "VARYING": true, "BIT": true, "ALIGNED": true,
 	"PICTURE": true, "LABEL": true, "VARIABLE": true, "ENTRY": true, "RETURNS": true, "OPTIONS": true,
-	"POINTER": true, "BASED": true,
+	"POINTER": true, "BASED": true, "OFFSET": true, "AREA": true,
 }
 
 // attributes gives a variable its type from its completed set: an
@@ -360,6 +360,19 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.Type = labelType
 	case set.Data == PointerData:
 		sym.Type = pointerType
+	case set.Data == OffsetData:
+		sym.Type = offsetType
+	case set.Data == AreaData && set.RunTimeExtent && set.Storage == BasedStorage && sym.Member == nil:
+		// A BASED AREA(n) with n an expression: its size at ALLOCATE, as a
+		// CHARACTER(N) BASED's.
+		sym.Type = Type{Kind: AreaValue, Star: true}
+		sym.ExtentAST = set.Extent
+	case set.Data == AreaData && (set.RunTimeExtent || set.StarExtent):
+		a.notImpl(sym.Pos, "an AREA whose extent isn't a constant, unless it is BASED")
+
+		sym.broken = true
+	case set.Data == AreaData:
+		sym.Type = Type{Kind: AreaValue, Length: set.Length}
 	case set.Data == EntryData:
 		sym.Type = entryType
 		sym.Sig = a.declaredSig(sym, set)

@@ -1,0 +1,36 @@
+routine AREAS main frame 216
+  slot  A      -100  100 AREA(100)
+  slot  B      -200  100 AREA(100)
+  slot  O      -204  4   OFFSET
+  slot  P      -208  4   POINTER
+  slot  $T1    -212  4   a pointer or offset converted
+  slot  $T2    -216  4   a pointer or offset converted
+B1:
+  ; line 2
+  assign A = 0.L
+  assign B = 0.L
+  ; line 4
+  assign $T1 = addr(B)
+  when ne($T1.L, 0.L) {assign $T1 = sub($T1.L, addr(A))}
+  assign O = $T1.L
+  ; line 5
+  assign $T2 = O.L
+  when ne($T2.L, 0.L) {assign $T2 = add($T2.L, addr(A))}
+  assign $T1 = $T2.L
+  assign @$T1 = 1.L
+  ; line 6
+  assign $T1 = O.L
+  when ne($T1.L, 0.L) {assign $T1 = add($T1.L, addr(A))}
+  assign P = $T1.L
+  ; line 7
+  assign $T2 = P.L
+  when ne($T2.L, 0.L) {assign $T2 = sub($T2.L, addr(A))}
+  assign O = $T2.L
+  ; line 8
+  assign $T1 = O.L
+  when ne($T1.L, 0.L) {assign $T1 = add($T1.L, addr(A))}
+  assign P = $T1.L
+  ; line 9
+  move B(100) = A(100)
+  ; line 10
+  return 1.L

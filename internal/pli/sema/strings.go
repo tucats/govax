@@ -33,10 +33,13 @@ var stringBuiltins map[string]func(*analyzer, *builtinCall) Expr
 
 func init() {
 	stringBuiltins = map[string]func(*analyzer, *builtinCall) Expr{
-		"SUBSTR": (*analyzer).substrBuiltin,
-		"ADDR":   (*analyzer).addrBuiltin,
-		"NULL":   (*analyzer).nullBuiltin,
-		"LENGTH": (*analyzer).lengthBuiltin,
+		"SUBSTR":  (*analyzer).substrBuiltin,
+		"ADDR":    (*analyzer).addrBuiltin,
+		"NULL":    (*analyzer).nullBuiltin,
+		"OFFSET":  (*analyzer).offsetBuiltin,
+		"POINTER": (*analyzer).pointerBuiltin,
+		"PTR":     (*analyzer).pointerBuiltin,
+		"LENGTH":  (*analyzer).lengthBuiltin,
 
 		"CHARACTER": (*analyzer).charBuiltin,
 		"BIT":       (*analyzer).bitBuiltin,

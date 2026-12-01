@@ -275,6 +275,8 @@ func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 // value, else LABELUSE.
 func pairUse(x, y Type) string {
 	switch {
+	case x.Kind == AreaValue || y.Kind == AreaValue:
+		return "AREAUSE"
 	case x.IsLocator() || y.IsLocator():
 		return "POINTERUSE"
 	case x.Kind == EntryValue || y.Kind == EntryValue:

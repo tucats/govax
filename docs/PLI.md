@@ -2091,8 +2091,8 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 *(In progress.)* PL/I's pointers and the storage classes beyond
 AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
-GLOBALREF, READONLY, and VALUE). Still to come: AREA and OFFSET,
-CONTROLLED and DEFINED variables, REFER, and the storage built-ins.
+GLOBALREF, READONLY, and VALUE). Still to come: CONTROLLED and DEFINED
+variables, REFER, and the storage built-ins.
 
 ### 8.1 Pointers and based variables
 
@@ -2178,6 +2178,47 @@ finds no storage, stops the program:
 ```
 %PLIG-F-ERROR, ALLOCATE found no storage, or FREE was given a null pointer
 ```
+
+### 8.3 Areas and offsets
+
+An `AREA(n)` is n bytes (to 500,000,000) that a program manages itself:
+VAX-11 PL/I has no `ALLOCATE ... IN`, and leaves placing variables in an
+area to the program (the User's Guide's 18.2). Its first longword is
+reserved and must stay zero, and govax makes it zero whenever an area of
+four bytes or more is made. An area may be assigned only an area of the
+same extent, which copies it whole, and stands in no other expression
+(`%PLIG-E-AREAASSIGN`, `%PLIG-E-AREAUSE`). `AREA` alone is 1,000 bytes;
+a BASED area's extent may be an expression, evaluated at ALLOCATE.
+
+An `OFFSET(A)` holds a byte offset from area A's start, so it keeps its
+meaning when the area is copied: the same offset finds the copy's data in
+the copy. A based variable may be located by an offset, which then
+stands for the pointer A's address plus it. The null offset is 0, which
+is never a variable's offset since the first longword is reserved.
+
+```pli
+DECLARE A AREA(400),
+        1 MAP BASED(H), 2 RESERVED FIXED BINARY(31), 2 COUNT FIXED BINARY(31),
+          2 SLOT(49), 3 SKEY FIXED BINARY(31), 3 SLINK OFFSET(A),
+        (O, HEAD) OFFSET(A),
+        1 CELL BASED(O), 2 KEY FIXED BINARY(31), 2 LINK OFFSET(A),
+        H POINTER;
+
+H = ADDR(A);
+COUNT = COUNT + 1;
+O = OFFSET(ADDR(SLOT(COUNT)), A);   /* the next cell, as an offset */
+KEY = 10;                           /* CELL at O */
+LINK = HEAD;
+HEAD = O;
+```
+
+Pointers and offsets convert to each other by assignment, a pointer
+given an offset variable's value by the offset's area, an offset
+variable given a pointer by its own, and by the built-ins `OFFSET(p, a)`
+and `POINTER(o, a)`; a null one stays null. A conversion with no area to
+go by is `%PLIG-E-OFFSETAREA`. An offset assigned to an offset is copied
+as it is, whatever areas they name. Offsets compare with `=` and `^=`,
+with each other and with `NULL()`.
 
 ## 9. Conditions and ON-units
 

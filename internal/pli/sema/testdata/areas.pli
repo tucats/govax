@@ -1,0 +1,25 @@
+/* Areas and offsets (Phase 126's A.5). */
+AREAS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B) AREA(100), C AREA(200), D AREA, N FIXED BINARY(31),
+            E AREA(N), F AREA(N) BASED(P), G AREA(2),
+            (O, O2) OFFSET(A), U OFFSET, X OFFSET(N),
+            V FIXED BINARY(31) BASED(O), W FIXED BINARY(31) BASED(U),
+            (P, Q) POINTER;
+    A = B;
+    A = C;
+    N = A;
+    IF A = B THEN N = 0;
+    P = O;
+    O = P;
+    P = U;
+    U = P;
+    O2 = U;
+    O = NULL();
+    IF O = NULL() THEN N = V;
+    N = W;
+    P = POINTER(O, A);
+    O = OFFSET(P, A);
+    O = OFFSET(O, A);
+    P = POINTER(O, N);
+    P = X;
+END AREAS;
