@@ -115,7 +115,7 @@ Revised by the survey (A.18, question 14).
 10. **Conversion errors and the rest of A.14** (done 2026-12-01): CNVERR with its file,
     the I/O errors' messages, RECURSIO and the state in the frame, an
     ON-unit writing to the file its condition came from.
-11. **End to end**: reports with headings and page breaks, programs
+11. **End to end** (done 2026-12-01): reports with headings and page breaks, programs
     reading terminal input (`name.in`) and files they wrote, the manual's
     examples (PUTE, GETS, GSTR, PUTL).
 12. **Close-out**: PLI-INTERNALS.md's section on stream I/O; PLI.md's
@@ -339,6 +339,18 @@ Revised by the survey (A.18, question 14).
   line's end ending a field). Also met: the scratch volume a test run
   killed by a timeout left inconsistent (an ad-hoc run's, not the
   corpus's).
+- **2026-12-01:** Subtask 11, end to end. `putl`: the 1983 manual's PUTL,
+  its input from a file, written to a print file and to a stream file
+  that isn't one, matching the manual's two lines (and Phase 120's
+  measurement of the first). `payroll`: employees read by GET EDIT from
+  fixed columns; a report of 40 columns and 8 lines a page with headings
+  (PUT PAGE, COLUMN, PAGENO), an ENDPAGE ON-unit's footing and next
+  headings, the interrupted row going on after them, and a total; a
+  summary written by PUT LIST, closed, opened for input, and read back by
+  GET LIST; ENDFILE ending the loop. Both worked by hand and right at
+  their first run. With `getlist` (GETS), `strio` (GSTR), `putedit`
+  (PUTE), and `asking` (terminal input, `asking.in`), every example of
+  chapter 17 whose output the manual shows is in the corpus.
 
 # Part A — the survey (2026-12-01)
 

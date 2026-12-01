@@ -1,0 +1,52 @@
+/* End to end (Phase 128): a payroll report. Employees read by GET EDIT
+   from fixed columns (F's d placing the point the rate hasn't); a print
+   file of 40 columns and 8 lines a page, its headings by PUT PAGE and
+   COLUMN, page numbers by PAGENO; an ENDPAGE ON-unit writing a footing and
+   the next page's headings, the row that ran past the page going on after
+   them; the total; a summary file written by PUT LIST, closed, opened
+   again for input, and read back by GET LIST; ENDFILE ending the loop. */
+PAYROLL: PROCEDURE OPTIONS(MAIN);
+    DECLARE EMP FILE INPUT, REPORT FILE PRINT, SUMMARY FILE STREAM;
+    DECLARE NAME CHARACTER(12), DEPT CHARACTER(4), HOURS FIXED DECIMAL(5,1),
+            RATE FIXED DECIMAL(5,2), PAY FIXED DECIMAL(9,2),
+            TOTAL FIXED DECIMAL(11,2) INITIAL(0), COUNT FIXED BINARY(31) INITIAL(0),
+            MORE BIT(1) INITIAL('1'B);
+
+    ON ENDFILE(EMP) MORE = '0'B;
+    ON ENDPAGE(REPORT) BEGIN;
+        PUT FILE(REPORT) SKIP EDIT('continued') (COLUMN(30), A);
+        CALL HEADING;
+    END;
+    OPEN FILE(EMP) TITLE('PAYROLL.DAT');
+    OPEN FILE(REPORT) TITLE('PAYROLL.LIS') PAGESIZE(8) LINESIZE(40);
+    CALL HEADING;
+    GET FILE(EMP) EDIT(NAME, DEPT, HOURS, RATE) (A(12), A(4), F(5,1), F(6,2));
+    DO WHILE (MORE);
+        PAY = HOURS * RATE;
+        TOTAL = TOTAL + PAY;
+        COUNT = COUNT + 1;
+        PUT FILE(REPORT) SKIP EDIT(NAME, DEPT, HOURS, RATE, PAY)
+            (A(12), A(5), F(6,1), F(7,2), F(10,2));
+        GET FILE(EMP) SKIP EDIT(NAME, DEPT, HOURS, RATE) (A(12), A(4), F(5,1), F(6,2));
+    END;
+    PUT FILE(REPORT) SKIP(2) EDIT('Total', TOTAL) (A, COLUMN(28), F(13,2));
+    CLOSE FILE(REPORT);
+
+    OPEN FILE(SUMMARY) OUTPUT TITLE('PAYROLL.SUM');
+    PUT FILE(SUMMARY) LIST(COUNT, TOTAL, 'payroll');
+    CLOSE FILE(SUMMARY);
+    OPEN FILE(SUMMARY) INPUT TITLE('PAYROLL.SUM');
+    BEGIN;
+        DECLARE N FIXED BINARY(31), T FIXED DECIMAL(11,2), W CHARACTER(10) VARYING;
+
+        GET FILE(SUMMARY) LIST(N, T, W);
+        PUT SKIP LIST(W, N, T);
+    END;
+
+HEADING: PROCEDURE;
+    PUT FILE(REPORT) PAGE EDIT('Payroll', 'page', PAGENO(REPORT)) (A, COLUMN(30), A, F(3));
+    PUT FILE(REPORT) SKIP EDIT('Name', 'Dept', 'Hours', 'Rate', 'Pay')
+        (A, COLUMN(13), A, COLUMN(19), A, COLUMN(26), A, COLUMN(36), A);
+    PUT FILE(REPORT) SKIP;
+END HEADING;
+END PAYROLL;

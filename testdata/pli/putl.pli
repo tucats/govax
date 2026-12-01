@@ -1,0 +1,18 @@
+/* The 1983 manual's PUTL (17.1.2.4), its input from a file: GET LIST of
+   a number, a FLOAT, a picture, and a string in apostrophes, then PUT LIST
+   of them to a print file (tab stops, no apostrophes) and to a stream
+   file that isn't one (one blank between, apostrophes), as the manual's
+   two output lines show. */
+PUTL: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY, F FLOAT, P PICTURE '99V.99', S CHARACTER(10);
+    DECLARE INFILE STREAM INPUT FILE;
+    DECLARE OUTFILE PRINT FILE;
+    DECLARE PLAIN STREAM OUTPUT FILE;
+
+    OPEN FILE(INFILE) TITLE('PUTL.DAT');
+    OPEN FILE(OUTFILE) TITLE('PUTL.LIS');
+    OPEN FILE(PLAIN) TITLE('PUTL.TXT');
+    GET FILE(INFILE) LIST(I, F, P, S);
+    PUT FILE(OUTFILE) SKIP LIST(I, F, P, S);
+    PUT FILE(PLAIN) SKIP LIST(I, F, P, S);
+END PUTL;

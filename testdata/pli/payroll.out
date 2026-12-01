@@ -1,0 +1,19 @@
+payroll              7         2830.50
+  $STATUS == "%X00000001"
+Payroll                      page  1
+Name        Dept  Hours  Rate      Pay
+
+Adams       SHOP   40.0  12.50    500.00
+Baker       SHOP   38.5  11.00    423.50
+Cole        OFFC   40.0  15.75    630.00
+Diaz        OFFC   20.0   9.80    196.00
+Evans       SHOP   45.5  12.00    546.00
+
+                             continued
+Payroll                      page  2
+Name        Dept  Hours  Rate      Pay
+Ford        DOCK   40.0  10.25    410.00
+Green       DOCK   12.5  10.00    125.00
+
+Total                            2830.50
+             7        2830.50 'payroll'
