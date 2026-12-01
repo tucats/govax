@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"slices"
 	"fmt"
 	"strings"
 
@@ -454,14 +455,22 @@ func (a *analyzer) settleStructure(major *Symbol) {
 	// argument's (Phase 125's A.7); one with a member of a * extent needs a
 	// descriptor of its own (UG's CMPLXDOPE), NOTIMPL.
 	if major.Parameter && !major.broken {
-		star := false
+		starBounds := func(s *Symbol) bool {
+			return s.Attributes != nil && slices.ContainsFunc(s.Attributes.Bounds, func(b Bound) bool { return b.Star })
+		}
+
+		star := starBounds(major)
 
 		eachBase(major, func(m *Symbol) {
 			star = star || m.Type.Star || m.Attributes != nil && m.Attributes.StarExtent
+
+			for n := m; n != nil && n != major && n.Member != nil; n = n.Member.Parent {
+				star = star || starBounds(n)
+			}
 		})
 
 		if star {
-			a.notImpl(major.Pos, "a structure parameter with a * extent in it")
+			a.notImpl(major.Pos, "a structure parameter with a * extent or * bounds in it")
 			a.breakAll(major)
 
 			return

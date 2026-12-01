@@ -1,0 +1,14 @@
+/* Arrays with * bounds: a class A descriptor made for a constant-bound
+   array, and a parameter's entry code (its descriptor's address, A0, and
+   strides, by rows or, with FL_COLUMN, by columns), its elements, and
+   DIMENSION, LBOUND, and HBOUND read from the descriptor. */
+STARS: PROCEDURE OPTIONS(MAIN);
+    DECLARE B(2:3, 4) FLOAT, SHOW ENTRY((*,*) FLOAT);
+    CALL SHOW(B);
+END STARS;
+
+SHOW: PROCEDURE(M);
+    DECLARE M(*,*) FLOAT, (I, J) FIXED BINARY(31), N FIXED BINARY(31);
+    N = DIM(M, 1) + LBOUND(M, 2) + HBOUND(M, 2);
+    M(I, J) = M(2, 3);
+END SHOW;

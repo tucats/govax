@@ -1,0 +1,119 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for STARS, the main procedure: a frame of 80 bytes below FP
+;   B         (2:3, 1:4) FLOAT BINARY(24)                     -36(FP)  STARS.B
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   STARS.$ONTABLE
+;   $D1       a class A descriptor                            -80(FP)  STARS.$D1
+;
+STARS.B = -36				; B, (2:3, 1:4) FLOAT BINARY(24)
+STARS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+STARS.$D1 = -80				; $D1, a class A descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+STARS.$K1:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_A
+	.LONG	0			; address: set at each use
+	.BYTE	0,8,^XC0,2		; scale, digits, coefficients and bounds, dimensions
+	.LONG	32			; the array's bytes
+	.LONG	0			; A0, element (0, ...)'s address: set at each use
+	.LONG	2			; a multiplier: the dimension's extent
+	.LONG	4			; a multiplier: the dimension's extent
+	.LONG	2,3			; the dimension's bounds
+	.LONG	1,4			; the dimension's bounds
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Arrays with * bounds: a class A descriptor made for a constant-bound
+;    2     array, and a parameter's entry code (its descriptor's address, A0, and
+;    3     strides, by rows or, with FL_COLUMN, by columns), its elements, and
+;    4     DIMENSION, LBOUND, and HBOUND read from the descriptor. */
+;    5  STARS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	STARS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#80,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	STARS.$ONTABLE(FP)
+;    6      DECLARE B(2:3, 4) FLOAT, SHOW ENTRY((*,*) FLOAT);
+;    7      CALL SHOW(B);
+	MOVC3	#44,STARS.$K1,STARS.$D1(FP)
+	MOVAB	STARS.B(FP),STARS.$D1+4(FP)
+	ADDL3	STARS.$D1+4(FP),#-36,STARS.$D1+16(FP)
+	PUSHAB	STARS.$D1(FP)
+	CALLS	#1,G^SHOW
+;    8  END STARS;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+; Storage map for SHOW, an external procedure: a frame of 32 bytes below FP
+;   I    FIXED BINARY(31)                        -4(FP)   SHOW.I
+;   J    FIXED BINARY(31)                        -8(FP)   SHOW.J
+;   N    FIXED BINARY(31)                        -12(FP)  SHOW.N
+;   M    the address of (*, *) FLOAT BINARY(24)  -16(FP)  SHOW.M
+;   $E2  the descriptor's address of M           -20(FP)  SHOW.$E2
+;   $E3  the address of element (0, ...) of M    -24(FP)  SHOW.$E3
+;   $E4  a stride of M, in elements              -28(FP)  SHOW.$E4
+;   $E5  a stride of M, in elements              -32(FP)  SHOW.$E5
+;
+SHOW.I = -4				; I, FIXED BINARY(31)
+SHOW.J = -8				; J, FIXED BINARY(31)
+SHOW.N = -12				; N, FIXED BINARY(31)
+SHOW.M = -16				; M, the address of (*, *) FLOAT BINARY(24)
+SHOW.$E2 = -20				; $E2, the descriptor's address of M
+SHOW.$E3 = -24				; $E3, the address of element (0, ...) of M
+SHOW.$E4 = -28				; $E4, a stride of M, in elements
+SHOW.$E5 = -32				; $E5, a stride of M, in elements
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    9
+;   10  SHOW: PROCEDURE(M);
+	.ENTRY	SHOW,^M<IV,DV,R2>
+	SUBL2	#32,SP			; the frame
+	MOVL	4(AP),SHOW.$E2(FP)
+	MOVL	#4,R0
+	MOVAB	@SHOW.$E2(FP)[R0],R0
+	MOVL	(R0),SHOW.M(FP)
+	MOVL	#16,R0
+	MOVAB	@SHOW.$E2(FP)[R0],R0
+	MOVL	(R0),SHOW.$E3(FP)
+	MOVL	#10,R0
+	CVTBL	@SHOW.$E2(FP)[R0],R0
+	BICL3	#-33,R0,R0
+	TSTL	R0
+	BNEQ	SHOW.$2
+	BRW	SHOW.$1
+SHOW.$2:
+	MOVL	#1,SHOW.$E4(FP)
+	MOVL	#20,R0
+	MOVAB	@SHOW.$E2(FP)[R0],R0
+	MULL3	SHOW.$E4(FP),(R0),SHOW.$E5(FP)
+	BRW	SHOW.$3
+SHOW.$1:
+	MOVL	#1,SHOW.$E5(FP)
+	MOVL	#24,R0
+	MOVAB	@SHOW.$E2(FP)[R0],R0
+	MULL3	SHOW.$E5(FP),(R0),SHOW.$E4(FP)
+SHOW.$3:
+;   11      DECLARE M(*,*) FLOAT, (I, J) FIXED BINARY(31), N FIXED BINARY(31);
+;   12      N = DIM(M, 1) + LBOUND(M, 2) + HBOUND(M, 2);
+	MOVL	#20,R0
+	MOVAB	@SHOW.$E2(FP)[R0],R0
+	MOVL	#36,R1
+	MOVAB	@SHOW.$E2(FP)[R1],R1
+	ADDL3	(R0),(R1),R0
+	MOVL	#40,R1
+	MOVAB	@SHOW.$E2(FP)[R1],R1
+	ADDL3	R0,(R1),SHOW.N(FP)
+;   13      M(I, J) = M(2, 3);
+	MULL3	#2,SHOW.$E4(FP),R0
+	MULL3	#3,SHOW.$E5(FP),R1
+	ADDL2	R1,R0
+	MULL3	SHOW.I(FP),SHOW.$E4(FP),R1
+	MULL3	SHOW.J(FP),SHOW.$E5(FP),R2
+	ADDL2	R2,R1
+	MOVF	@SHOW.$E3(FP)[R0],@SHOW.$E3(FP)[R1]
+;   14  END SHOW;
+	MOVL	#1,R0
+	RET
+
+	.END	STARS

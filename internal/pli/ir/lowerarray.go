@@ -45,6 +45,10 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 // lower bound is taken from it first, so the offset is within the array.
 func (l *lowerer) elemMem(e *sema.Elem) Mem {
 	arr := e.Sym.Array
+	if arr.Star {
+		return l.starElem(e)
+	}
+
 	size := int64(e.Sym.Type.Size())
 	m := l.symMem(e.Sym, e.Locator)
 

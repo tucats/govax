@@ -183,17 +183,18 @@ func (a *analyzer) settle(sym *Symbol) {
 	}
 
 	// A parameter's attributes give it its type; its storage is its
-	// argument's (Phase 125's A.7). An array with * bounds is NOTIMPL
-	// (left for later: its element addressing needs bounds the program
-	// reads from a descriptor).
+	// argument's (Phase 125's A.7). An array with * bounds takes its
+	// argument's bounds from a class A descriptor (starArray).
 	if sym.Parameter {
 		switch {
 		case set.Broken:
 			sym.broken = true
 		case set.Bounds != nil && (set.RunTimeBounds || slices.ContainsFunc(set.Bounds, func(b Bound) bool { return b.Star })):
-			a.notImpl(sym.Pos, "an array parameter with * bounds")
+			a.attributes(sym, set)
 
-			sym.broken = true
+			if !sym.broken {
+				a.starArray(sym, set, sym.Pos)
+			}
 		default:
 			a.attributes(sym, set)
 

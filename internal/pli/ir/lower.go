@@ -59,6 +59,9 @@ type lowering struct {
 	// nested blocks are lowered, so that a non-local GOTO finds the block
 	// its label starts in the routine around it (outerLabel).
 	lowerers map[*sema.Block]*lowerer
+
+	// stars are the parameters with * bounds' slots (lowerstar.go).
+	stars map[*sema.Symbol]*starSlots
 }
 
 // nestedName is a nested block's routine's name (PHASE-119's Decision 9):
@@ -547,7 +550,7 @@ func (l *lowerer) descriptor(d Descriptor) *Datum {
 		points = d.Points.Name
 	}
 
-	key := fmt.Sprintf("descriptor %d %d %d %d %d %t %d %s", d.Class, d.Dtype, d.Length, d.Digits, d.Scale, d.BinaryScale, d.Pos, points)
+	key := fmt.Sprintf("descriptor %d %d %d %d %d %t %d %s %v %d", d.Class, d.Dtype, d.Length, d.Digits, d.Scale, d.BinaryScale, d.Pos, points, d.Bounds, d.ArraySize)
 
 	return l.datum(key, func() *Datum { return &Datum{Kind: DescriptorDatum, Descriptor: &d} })
 }
@@ -1110,6 +1113,12 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 			arg.N++
 		}
 
+		if sym.Array != nil && sym.Array.Star {
+			l.starEntry(sym, slot, arg)
+
+			continue
+		}
+
 		if !sym.Type.Star {
 			l.add(&Assign{To: Mem{Slot: slot}, Value: arg})
 
@@ -1187,6 +1196,8 @@ func (l *lowerer) arguments(args []*sema.Argument) []Value {
 		pt := arg.Param.Type
 
 		switch {
+		case arg.ArrayDesc:
+			values[i] = l.arrayDescArg(arg.Value)
 		case arg.Omitted:
 			// B.2.3: a zero longword, which a VMS routine reads as the
 			// argument not given.

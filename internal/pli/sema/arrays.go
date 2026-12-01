@@ -53,12 +53,18 @@ type Bound struct {
 // after the one before (8.4.3: "only as many bits as are needed"), as is a
 // member of an array of structures of nothing but unaligned bit strings:
 // then Bits is set, and the strides and origin count bits, not bytes.
+//
+// A parameter (or an ENTRY's parameter descriptor) with * bounds, X(*),
+// has Star set and no strides, origin, or count: its bounds and its
+// elements' places are its argument's, which a class A descriptor gives
+// when the program runs (docs/planning/PHASE-130 - PLI and VMS.md, A.11).
 type Array struct {
 	Bounds  []Bound
 	Strides []int64
 	Origin  int64
 	Count   int64
 	Bits    bool
+	Star    bool
 }
 
 // newArray lays out an array of elements of size bytes with constant
@@ -437,7 +443,7 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 			continue
 		}
 
-		if c, isConst := value.(*Const); isConst {
+		if c, isConst := value.(*Const); isConst && !arr.Star {
 			b := arr.Bounds[i]
 			if !c.Value.IsInt64() || c.Value.Int64() < b.Lower || c.Value.Int64() > b.Upper {
 				a.report("SUBRANGE", c.Pos, c.Value.String(), i+1, sym.QualifiedName(), b.Lower, b.Upper)
@@ -467,6 +473,20 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 // assignment's value, a PUT LIST item. Anything else is an expression, as
 // expr types it.
 func (a *analyzer) aggregate(e ast.Expr) Expr {
+	r := a.aggregateStarOK(e)
+
+	if isStarWhole(r) {
+		a.notImpl(r.Position(), "a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are)")
+
+		return &broken{pos: r.Position()}
+	}
+
+	return r
+}
+
+// aggregateStarOK is aggregate allowing a whole array with * bounds: an
+// argument, ANY's or another such parameter's, or the array built-ins'.
+func (a *analyzer) aggregateStarOK(e ast.Expr) Expr {
 	if a.initialOf != nil {
 		return a.expr(e)
 	}
@@ -533,4 +553,36 @@ func walkExpr(e ast.Expr, visit func(ast.Expr)) {
 		walkExpr(e.Value, visit)
 		walkExpr(e.Object, visit)
 	}
+}
+
+// starArray gives a parameter or descriptor with * bounds its Array, or
+// reports what can't have one yet (NOTIMPL): elements of a fixed size,
+// not structures, packed bit strings, or strings of * length.
+func (a *analyzer) starArray(sym *Symbol, set *Attributes, pos source.Pos) {
+	t := sym.Type
+
+	switch {
+	case set.RunTimeBounds:
+		a.notImpl(pos, "an array parameter with bounds that are expressions")
+	case sym.IsStructure() || t.Kind == Structure:
+		a.notImpl(pos, "an array of structures parameter with * bounds")
+	case t.Kind == Bit && !set.Aligned:
+		a.notImpl(pos, "an array of unaligned bit strings with * bounds")
+	case t.Star || t.Size() == 0 || t.Kind == AreaValue:
+		a.notImpl(pos, "an array of "+t.String()+" with * bounds")
+	default:
+		sym.Array = &Array{Bounds: set.Bounds, Star: true}
+
+		return
+	}
+
+	sym.broken = true
+}
+
+// isStarWhole reports whether an expression is a whole array with *
+// bounds.
+func isStarWhole(e Expr) bool {
+	r, ok := e.(*Ref)
+
+	return ok && r.Sym.Array != nil && r.Sym.Array.Star
 }

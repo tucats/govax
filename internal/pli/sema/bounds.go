@@ -32,15 +32,17 @@ func init() {
 }
 
 // boundBuiltin types DIMENSION(a,d), HBOUND(a,d), or LBOUND(a,d): the
-// array a reference to a whole array (NOTARRAY, the User's Guide's
-// message, if not), d its dimension (BOUNDDIM if not an integer constant
-// in range).
+// array a reference to a whole array (BOUNDARRAY if not), d its dimension
+// (BOUNDDIM if not an integer constant in range). A parameter with *
+// bounds has its argument's, which the program reads from the descriptor
+// it was passed (a BuiltinCall of FnDimension, FnHbound, or FnLbound,
+// Args the array and the dimension).
 func (a *analyzer) boundBuiltin(c *builtinCall) Expr {
 	if !a.argCount(c, 2, 2) {
 		return &broken{pos: c.pos}
 	}
 
-	r := a.aggregate(c.args[0])
+	r := a.aggregateStarOK(c.args[0])
 	if r.Type().Kind == Invalid {
 		return &broken{pos: c.pos}
 	}
@@ -58,6 +60,13 @@ func (a *analyzer) boundBuiltin(c *builtinCall) Expr {
 		a.report("BOUNDDIM", c.args[1].Position(), c.name, len(arr.Bounds))
 
 		return &broken{pos: c.pos}
+	}
+
+	if arr.Star {
+		fn := map[string]Fn{"DIMENSION": FnDimension, "HBOUND": FnHbound, "LBOUND": FnLbound}[c.name]
+		dim := &Const{T: Binary(MaxBinary), Value: big.NewInt(d), Pos: c.args[1].Position(), Converted: true}
+
+		return &BuiltinCall{Fn: fn, Args: []Expr{r, dim}, T: Binary(MaxBinary), Pos: c.pos}
 	}
 
 	b := arr.Bounds[d-1]

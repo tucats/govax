@@ -399,14 +399,19 @@ type Call struct {
 // An Omitted argument, nothing written between its commas (allowed only
 // for an OPTIONS(VARIABLE) entry), has no Value: a zero longword stands in
 // the list, which a VMS routine reads as the argument not given.
+//
+// An array given to a parameter with * bounds goes by a class A
+// descriptor (ArrayDesc): one made for it, or, for a parameter with *
+// bounds passed on, the descriptor it came with.
 type Argument struct {
-	Value   Expr
-	Param   *Symbol
-	ByRef   bool
-	ByValue bool
-	ByDesc  bool
-	Omitted bool
-	As      *Type
+	Value     Expr
+	Param     *Symbol
+	ByRef     bool
+	ByValue   bool
+	ByDesc    bool
+	Omitted   bool
+	ArrayDesc bool
+	As        *Type
 }
 
 // Begin is a begin block where it stands among its parent's statements
@@ -692,6 +697,14 @@ const (
 	// pseudovariable too (12.5). Args[0] is the file.
 	FnLineno
 	FnPageno
+
+	// FnDimension, FnHbound, and FnLbound are DIMENSION(a,d), HBOUND(a,d),
+	// and LBOUND(a,d) of a parameter with * bounds (19.2), read from its
+	// descriptor; Args[0] is the array, Args[1] the dimension, a
+	// constant. (Of an array of constant bounds each is a constant.)
+	FnDimension
+	FnHbound
+	FnLbound
 )
 
 // fnNames are the built-ins' names.
@@ -702,6 +715,7 @@ var fnNames = [...]string{
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
 	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION", "SIZE", "INT", "POSINT",
 	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY", "LINENO", "PAGENO",
+	"DIMENSION", "HBOUND", "LBOUND",
 }
 
 // String is the built-in's name.

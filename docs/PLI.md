@@ -1941,8 +1941,36 @@ SHOUT: PROCEDURE(T);
     ...
 ```
 
-Parameters of `CHARACTER(*) VARYING` and `BIT(*)`, arrays with `*`
-bounds, and structures with `*` extents in them are still to come.
+An array parameter with `*` bounds, `X(*)` or `M(*,*)`, takes an array
+of any bounds with its number of dimensions and its elements' type.
+`DIMENSION` (`DIM`), `LBOUND`, and `HBOUND` tell its bounds, and its
+elements are used as any array's:
+
+```pli
+SQUARES: PROCEDURE(ARRAY);
+    DECLARE ARRAY(*) FIXED BINARY(31), I FIXED BINARY(31);
+    DO I = LBOUND(ARRAY, 1) TO HBOUND(ARRAY, 1);
+        ARRAY(I) = I * I;
+    END;
+END SQUARES;
+```
+
+The array comes with a class A descriptor (the VAX calling standard's
+array descriptor), which the caller makes, so a FORTRAN routine may pass
+one with `%DESCR(A)` and MACRO one built by hand (with its coefficients
+and bounds); a FORTRAN array, stored by columns, says so in its
+descriptor, and `M(I,J)` is still FORTRAN's `A(I,J)`. Passed on, to
+another such parameter, the descriptor goes as it came; to an ANY
+parameter, the array goes by reference, its first element's address, as
+a FORTRAN routine wants it (the User's Guide's FTNARRAY passes `X` and
+`DIM(X,1)` to FORTRAN's SUM). For now such an array is used by its
+elements, as an argument, and by these built-ins: assigning it whole,
+writing it whole, or `DESCRIPTOR` of it is not yet accepted, and neither
+are arrays of structures, of unaligned bit strings, or of strings of `*`
+length with `*` bounds.
+
+Parameters of `CHARACTER(*) VARYING` and `BIT(*)`, and structures with
+`*` extents or bounds in them, are still to come.
 
 ### 7.7 Functions
 

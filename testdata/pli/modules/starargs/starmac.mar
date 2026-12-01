@@ -1,0 +1,41 @@
+; MACRO routines STARARGS.PLI calls, with class A descriptors.
+;
+	.TITLE	STARMAC
+	$DSCDEF
+
+	.PSECT	STARMAC_DATA,NOEXE,WRT,LONG
+; B, three longwords, and a class A descriptor of it by hand: bounds
+; 1:3, so A0, element 0's address, is a longword before B.
+B:	.LONG	0,0,0
+BDESC:	.WORD	4				; an element's length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_A
+	.ADDRESS B				; the first element
+	.BYTE	0,0,^XC0,1			; scale, digits, FL_COEFF and FL_BOUNDS, 1 dimension
+	.LONG	12				; the array's bytes
+	.ADDRESS B-4				; A0
+	.LONG	3				; the multiplier
+	.LONG	1,3				; the bounds
+
+	.PSECT	$CODE,PIC,SHR,NOWRT,EXE,LONG
+; MACSUM(A): the sum of the elements of the array its descriptor
+; describes, DSC$L_ARSIZE bytes from DSC$A_POINTER.
+	.ENTRY	MACSUM,^M<R2,R3>
+	MOVL	4(AP),R1			; the descriptor
+	MOVL	DSC$A_POINTER(R1),R2		; the first element
+	DIVL3	#4,DSC$L_ARSIZE(R1),R3		; how many
+	CLRL	R0
+10$:	ADDL2	(R2)+,R0
+	SOBGTR	R3,10$
+	RET
+
+; MACCALL: SQUARES(B) by BDESC; then B's elements as one number,
+; B(1) + 100*B(2) + 10000*B(3).
+	.ENTRY	MACCALL,^M<>
+	PUSHAB	BDESC
+	CALLS	#1,G^SQUARES
+	MULL3	#10000,B+8,R0
+	MULL3	#100,B+4,R1
+	ADDL2	R1,R0
+	ADDL2	B,R0
+	RET
+	.END

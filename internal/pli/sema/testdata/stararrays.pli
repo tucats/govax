@@ -1,0 +1,32 @@
+/* Arrays with * bounds (A.11): parameters and descriptors, what they're
+   passed, and what isn't allowed yet. */
+SA: PROCEDURE OPTIONS(MAIN);
+    DECLARE A(-2:3) FIXED BINARY(31), B(2,3) FIXED BINARY(31), F(5) FLOAT,
+            1 S(3), 2 X FIXED BINARY(31), 2 Y FLOAT,
+            P(4) BIT(3), N FIXED BINARY(31);
+    DECLARE ONE ENTRY((*) FIXED BINARY(31)), TWO ENTRY((*,*) FIXED BINARY(31)),
+            ANYONE ENTRY(ANY);
+    CALL ONE(A);
+    CALL TWO(B);
+    CALL ONE(B);
+    CALL ONE(F);
+    CALL ONE(S.X);
+    CALL ONE(N);
+    CALL ANYONE(DESCRIPTOR(A));
+INNER: PROCEDURE(V, W);
+    DECLARE V(*) FIXED BINARY(31), W(*,*) FIXED BINARY(31),
+            FIXED3 ENTRY((3) FIXED BINARY(31));
+    V(1) = W(2, LBOUND(W, 2)) + DIM(V, 1) + HBOUND(W, 1);
+    CALL ONE(V);
+    CALL ANYONE(V);
+    CALL FIXED3(V);
+    V = 0;
+    N = V;
+    PUT LIST(V);
+    CALL ANYONE(DESCRIPTOR(V));
+    N = DIM(V, 2);
+END INNER;
+BAD: PROCEDURE(Q, R, T);
+    DECLARE Q(*) BIT(3), 1 R(*), 2 R1 FIXED, T(*) CHARACTER(*);
+END BAD;
+END SA;

@@ -74,11 +74,23 @@ func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argumen
 		return a.anyArgument(x, p)
 	}
 
-	v := a.aggregate(x)
+	v := a.aggregateStarOK(x)
 	vt, pt := v.Type(), p.Type
 	arg := &Argument{Value: v, Param: p}
 
 	if vt.Kind == Invalid || pt.Kind == Invalid {
+		return arg, false
+	}
+
+	if p.Array != nil && p.Array.Star {
+		return a.starArgument(name, n, v, p)
+	}
+
+	if isStarWhole(v) {
+		// Its bounds aren't known until the program runs, so a parameter
+		// of constant bounds can't be checked against them.
+		a.report("TOPOLOGY", v.Position(), n, name)
+
 		return arg, false
 	}
 
@@ -171,4 +183,28 @@ func (a *analyzer) extents(block *Block) {
 			}
 		}
 	}
+}
+
+// starArgument matches an argument to a parameter with * bounds: a whole
+// connected array of as many dimensions, its elements of the parameter's
+// type (TOPOLOGY otherwise), passed by a class A descriptor. An array of
+// unaligned bit strings is packed, which a class A descriptor can't
+// describe (NOTIMPL).
+func (a *analyzer) starArgument(name string, n int, v Expr, p *Symbol) (*Argument, bool) {
+	arg := &Argument{Value: v, Param: p, ByRef: true, ArrayDesc: true}
+
+	sym := nodeOf(v)
+
+	switch {
+	case !isWhole(v) || unconnected(v) || len(sym.Array.Bounds) != len(p.Array.Bounds) || sym.Type != p.Type || sym.IsStructure():
+		a.report("TOPOLOGY", v.Position(), n, name)
+
+		return arg, false
+	case sym.Array.Bits:
+		a.notImpl(v.Position(), "a packed array of bit strings to a parameter with * bounds")
+
+		return arg, false
+	}
+
+	return arg, true
 }

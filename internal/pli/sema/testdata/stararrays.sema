@@ -1,0 +1,51 @@
+-      FILE BLOCK
+3:1      SA  entry  external
+3:1    PROCEDURE SA OPTIONS(MAIN) frame 104
+4:13     A  (-2:3) FIXED BINARY(31)  strides 4  origin 8  at -28
+4:39     B  (1:2, 1:3) FIXED BINARY(31)  strides 12,4  origin -16  at -52
+4:64     F  (1:5) FLOAT BINARY(24)  strides 4  origin -4  at -72
+5:15     S  (1:3) structure of 8 bytes  strides 8  origin -8  at -96
+5:23       2 X  (1:3) FIXED BINARY(31)  strides 8  origin -8  +0
+5:45       2 Y  (1:3) FLOAT BINARY(24)  strides 8  origin -8  +4
+6:13     P  (1:4) BIT(3)  bit strides 3  origin -3  at -102
+6:26     N  FIXED BINARY(31)  at -100
+7:13     ONE  entry  external  [ENTRY((*) FIXED BINARY(31,0)) EXTERNAL]
+7:46     TWO  entry  external  [ENTRY((*, *) FIXED BINARY(31,0)) EXTERNAL]
+8:13     ANYONE  entry  external  [ENTRY(ANY) EXTERNAL]
+16:1     INNER  entry
+29:1     BAD  entry
+19:17    LBOUND  built-in  contextual
+19:33    DIM  built-in  contextual
+19:45    HBOUND  built-in  contextual
+9:5      CALL ONE(A)
+10:5     CALL TWO(B)
+16:1     PROCEDURE INNER frame 0
+17:13      V  parameter  [(*) FIXED BINARY(31,0) INTERNAL]
+17:36      W  parameter  [(*, *) FIXED BINARY(31,0) INTERNAL]
+18:13      FIXED3  entry  external  [ENTRY((1:3) FIXED BINARY(31,0)) EXTERNAL]
+19:5       V(1:BIN(5)) = ((W(2:BIN(5), LBOUND(W, 2:BIN(31)):BIN(31)) + DIMENSION(V, 1:BIN(31)):BIN(31)):BIN(31) + HBOUND(W, 1:BIN(31)):BIN(31)):BIN(31)
+20:5       CALL ONE(V)
+21:5       CALL ANYONE(V)
+28:1     END INNER
+29:1     PROCEDURE BAD frame 0
+30:13      Q  parameter  [(*) BIT(3) INTERNAL]
+30:28      R  parameter  [1 (*) INTERNAL]
+30:36        2 R1  (broken)  [2 FIXED BINARY(31,0)]
+30:46      T  parameter  [(*) CHARACTER(*) INTERNAL]
+31:1     END BAD
+32:1   END SA
+--- messages
+30:13 NOTIMPL an array of unaligned bit strings with * bounds is not implemented yet
+30:28 NOTIMPL a structure parameter with a * extent or * bounds in it is not implemented yet
+30:46 NOTIMPL an array of CHARACTER(*) with * bounds is not implemented yet
+11:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
+12:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
+13:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
+14:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
+15:28 NOTIMPL DESCRIPTOR of FIXED BINARY(31) is not implemented yet
+22:17 TOPOLOGY argument 1 of FIXED3 must be an array or structure of its parameter's shape (13.1.8.2)
+23:5 NOTIMPL a whole array with * bounds as a target (its elements are) is not implemented yet
+24:9 NOTIMPL a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
+25:14 NOTIMPL a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
+26:28 NOTIMPL DESCRIPTOR of an array with * bounds is not implemented yet
+27:16 BOUNDDIM DIMENSION's second argument must be an integer constant from 1 to the array's 1 dimensions (19.2)

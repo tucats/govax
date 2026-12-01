@@ -320,6 +320,7 @@ type Dtype int
 
 // The data types used so far.
 const (
+	DtypeZ  Dtype = 0  // unspecified
 	DtypeB  Dtype = 6  // a byte integer
 	DtypeW  Dtype = 7  // a word integer
 	DtypeL  Dtype = 8  // a longword integer
@@ -421,13 +422,23 @@ type Descriptor struct {
 	// Points is the datum described; nil in a prototype, whose address
 	// is filled in at each use.
 	Points *Datum
+
+	// Bounds and ArraySize are a class A descriptor's: each dimension's
+	// lower and upper bounds, and DSC$L_ARSIZE, the array's bytes
+	// (lowerstar.go). Its Length is an element's.
+	Bounds    []sema.Bound
+	ArraySize int
 }
 
 // Size is the descriptor's size in bytes: 8 for class S, 12 for SD and
-// UBS.
+// UBS, and for class A 20 and three longwords a dimension (its multiplier
+// and its bounds).
 func (d *Descriptor) Size() int {
-	if d.Class == ClassSD || d.Class == ClassUBS {
+	switch d.Class {
+	case ClassSD, ClassUBS:
 		return 12
+	case ClassA:
+		return 20 + 12*len(d.Bounds)
 	}
 
 	return 8

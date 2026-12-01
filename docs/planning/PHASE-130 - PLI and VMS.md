@@ -279,10 +279,43 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   PLI.md's 9.9. (A mistake of mine worth noting: an F(1) format given 20
   prints 0, the field cut on the left as 17.3.1 says.)
 
+- **2026-12-01:** Subtask 7, part 1: arrays with `*` bounds. sema: an
+  Array's `Star` (bounds from a descriptor, no strides), given to a
+  parameter or an ENTRY's descriptor of fixed-size scalar elements
+  (`starArray`; arrays of structures, of unaligned bits, of `*`-length
+  strings NOTIMPL); constant subscripts unchecked; an argument to one
+  must be a whole connected array of as many dimensions and the
+  element's type (TOPOLOGY), passed by a class A descriptor
+  (`Argument.ArrayDesc`); a `*` array to a constant-bound parameter is
+  TOPOLOGY; any other whole use (assignment, PUT, DESCRIPTOR) NOTIMPL
+  (`aggregate` refuses one but where `aggregateStarOK` is asked for);
+  DIMENSION, LBOUND, HBOUND of one a BuiltinCall (FnDimension, FnLbound,
+  FnHbound). IR (`lowerstar.go`): the parameter's slot holds the first
+  element's address (DSC$A_POINTER), so ANY by reference is FORTRAN's
+  array; at entry the descriptor's address, A0, and each dimension's
+  stride in elements, by rows, or by columns when DSC$V_FL_COLUMN is set
+  (FORTRAN's `%DESCR`); an element is `@A0(FP)[index]`; the bounds are
+  read from the descriptor (multipliers at 20, bounds after them); a
+  caller's descriptor is a prototype (FL_COEFF and FL_BOUNDS, the
+  multipliers and bounds) copied to the frame, its pointer and A0 (the
+  address plus the virtual origin, computed, since it may be outside the
+  array) set at the call; a `*` array passed on passes its own
+  descriptor. Codegen writes the class A prototype. Found: a structure
+  parameter with `*` bounds was laid out as if they were constants,
+  silently; now NOTIMPL with the `*` extents. Tests: sema golden
+  `stararrays` (passing, TOPOLOGY, NOTIMPL), `args` and `complete` lose
+  their NOTIMPL; codegen golden `stararrays`; module program
+  `modules/starargs` (PL/I to PL/I with bounds -2:3, the User's Guide's
+  FTNARRAY as printed to FORTRAN's SUM, MACRO reading PL/I's descriptor,
+  FORTRAN's `%DESCR` of `IA(2:3,4)` to SHOWPL by columns, MACRO's
+  hand-built descriptor to SQUARES), both link orders. PLI.md's 7.6.
+  (Mine: calling MACCALL, whose SQUARES PUTs, inside a PUT's list is
+  recursive I/O, which govax rightly reports.)
+
 ## Where things stand
 
-Subtasks 1 to 6 are done; subtask 7 (parameters with `*` extents) is
-next.
+Subtasks 1 to 6 are done; subtask 7 has its arrays; CHARACTER(*)
+VARYING and BIT(*) parameters are next.
 
 # Part A — the survey (2026-12-01)
 

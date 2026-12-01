@@ -604,6 +604,12 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
+		if isStarWhole(ref) {
+			a.notImpl(ref.Pos, "a whole array with * bounds as a target (its elements are)")
+
+			return nil
+		}
+
 		return ref
 	case *ast.Apply, *ast.Qualified, *ast.Locate:
 		switch r := a.ref(e).(type) {

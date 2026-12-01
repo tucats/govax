@@ -255,9 +255,11 @@ func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 				ps.broken = true
 			}
 		case p.Bounds != nil && (p.RunTimeBounds || slices.ContainsFunc(p.Bounds, func(b Bound) bool { return b.Star })):
-			a.notImpl(p.Pos, "an array parameter descriptor with * bounds")
+			a.attributes(ps, p)
 
-			ps.broken = true
+			if !ps.broken {
+				a.starArray(ps, p, p.Pos)
+			}
 		default:
 			a.attributes(ps, p)
 
@@ -403,7 +405,13 @@ func (a *analyzer) anyArgument(x ast.Expr, p *Symbol) (*Argument, bool) {
 		desc, x = true, call.Args[0]
 	}
 
-	v := a.aggregate(x)
+	v := a.aggregateStarOK(x)
+	if desc && isStarWhole(v) {
+		a.notImpl(v.Position(), "DESCRIPTOR of an array with * bounds")
+
+		return &Argument{Param: p}, false
+	}
+
 	vt := v.Type()
 	arg := &Argument{Value: v, Param: p, ByDesc: desc}
 

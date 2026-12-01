@@ -1,0 +1,243 @@
+package ir
+
+import (
+	"github.com/tucats/govax/internal/pli/sema"
+)
+
+// Arrays with * bounds (docs/planning/PHASE-130 - PLI and VMS.md, A.11).
+//
+// A parameter declared X(*), X(*,*), ... takes its argument's bounds,
+// which the argument brings in a class A descriptor (the VAX calling
+// standard's array descriptor), whoever made it: a PL/I caller, FORTRAN's
+// %DESCR, or MACRO by hand. Its fields, by offset:
+//
+//	 0  DSC$W_LENGTH   an element's bytes
+//	 2  DSC$B_DTYPE    the elements' type
+//	 3  DSC$B_CLASS    4, DSC$K_CLASS_A
+//	 4  DSC$A_POINTER  the first element's address
+//	 8  DSC$B_SCALE, DSC$B_DIGITS
+//	10  DSC$B_AFLAGS   bit 5 FL_COLUMN (column-major, FORTRAN's order),
+//	                   bit 6 FL_COEFF, bit 7 FL_BOUNDS
+//	11  DSC$B_DIMCT    the dimensions, n
+//	12  DSC$L_ARSIZE   the array's bytes
+//	16  DSC$A_A0       the address of element (0, ..., 0), wherever that is
+//	20  DSC$L_M1 ...   each dimension's extent (the multipliers)
+//	20+4n              the bounds: L1, U1, L2, U2, ...
+//
+// The parameter's slot holds the first element's address, as any
+// parameter's holds its argument's, so the whole array by reference (to
+// an ANY parameter, FORTRAN's SUM in the User's Guide's 14.3.3) is that
+// address. At entry the procedure keeps the descriptor's address, A0, and
+// each dimension's stride, counted in elements: the last dimension's 1
+// and each one to its left the stride to its right times that dimension's
+// extent, or, when FL_COLUMN is set, the first dimension's 1 and each to
+// its right the one before times its extent. Element (i1, ..., in) is
+// then A0 plus i1·s1 + ... + in·sn elements, @A0(FP)[index]. DIMENSION is
+// a dimension's multiplier, LBOUND and HBOUND its bounds, read from the
+// descriptor where they are used.
+//
+// So the descriptor must have its coefficients and bounds (FL_COEFF and
+// FL_BOUNDS, as PL/I's and FORTRAN's do).
+
+// Class A descriptor offsets and flags.
+const (
+	dscPointer    = 4
+	dscAflags     = 10
+	dscA0         = 16
+	dscM1         = 20
+	flagColumn    = 0x20
+	flagCoeff     = 0x40
+	flagBounds    = 0x80
+	ClassA  Class = 4 // an array: DSC$K_CLASS_A
+)
+
+// starSlots are a parameter with * bounds' slots besides its own (which
+// holds the first element's address): its descriptor's address, A0, and
+// each dimension's stride in elements.
+type starSlots struct {
+	desc, a0 *Slot
+	strides  []*Slot
+}
+
+// starInfo is a parameter with * bounds' slots, made the first time (a
+// parameter of several entry points has one set).
+func (l *lowerer) starInfo(sym *sema.Symbol) *starSlots {
+	if info := l.ctx.stars[sym]; info != nil {
+		return info
+	}
+
+	info := &starSlots{
+		desc: l.hold(Control, 4, "the descriptor's address of "+sym.Name),
+		a0:   l.hold(Control, 4, "the address of element (0, ...) of "+sym.Name),
+	}
+
+	for range sym.Array.Bounds {
+		info.strides = append(info.strides, l.hold(Control, 4, "a stride of "+sym.Name+", in elements"))
+	}
+
+	if l.ctx.stars == nil {
+		l.ctx.stars = map[*sema.Symbol]*starSlots{}
+	}
+
+	l.ctx.stars[sym] = info
+
+	return info
+}
+
+// at is a slot's place from this routine: its own, or an outer block's
+// through the static link.
+func (l *lowerer) at(slot *Slot) Mem {
+	m := Mem{Slot: slot}
+	if slot.Routine != l.r {
+		m.Frame = l.frameOf(slot.Routine)
+	}
+
+	return m
+}
+
+// starEntry is a parameter with * bounds' entry code: arg its argument,
+// the descriptor's address, slot its own slot.
+func (l *lowerer) starEntry(sym *sema.Symbol, slot *Slot, arg Value) {
+	info := l.starInfo(sym)
+	l.add(&Assign{To: Mem{Slot: info.desc}, Value: arg})
+
+	desc := func(offset int) Mem {
+		return Mem{Slot: info.desc, Deferred: true, Offset: offset}
+	}
+
+	l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: desc(dscPointer), W: Long}})
+	l.add(&Assign{To: Mem{Slot: info.a0}, Value: &Load{From: desc(dscA0), W: Long}})
+
+	n := len(info.strides)
+	one := &Const{Value: 1, W: Long}
+	extent := func(k int) Value { return &Load{From: desc(dscM1 + 4*k), W: Long} }
+	stride := func(k int) Value { return &Load{From: Mem{Slot: info.strides[k]}, W: Long} }
+
+	if n == 1 {
+		l.add(&Assign{To: Mem{Slot: info.strides[0]}, Value: one})
+
+		return
+	}
+
+	var row, column []Stmt
+
+	row = append(row, &Assign{To: Mem{Slot: info.strides[n-1]}, Value: one})
+	for k := n - 2; k >= 0; k-- {
+		row = append(row, &Assign{To: Mem{Slot: info.strides[k]}, Value: &Op{Kind: Mul, Left: stride(k + 1), Right: extent(k + 1)}})
+	}
+
+	column = append(column, &Assign{To: Mem{Slot: info.strides[0]}, Value: one})
+	for k := 1; k < n; k++ {
+		column = append(column, &Assign{To: Mem{Slot: info.strides[k]}, Value: &Op{Kind: Mul, Left: stride(k - 1), Right: extent(k - 1)}})
+	}
+
+	flags := &Convert{To: Long, From: &Load{From: desc(dscAflags), W: Byte}}
+	l.add(&When{
+		If:   &Cmp{Rel: Ne, Left: &Op{Kind: BitAnd, Left: flags, Right: &Const{Value: flagColumn, W: Long}}, Right: &Const{Value: 0, W: Long}},
+		Then: column,
+		Else: row,
+	})
+}
+
+// starElem is an element's place in an array with * bounds: A0 indexed by
+// the subscripts times the strides, in elements.
+func (l *lowerer) starElem(e *sema.Elem) Mem {
+	info := l.starInfo(e.Sym)
+
+	var index Value
+
+	for k, sub := range e.Subscripts {
+		term := Value(&Op{Kind: Mul, Left: l.long(sub), Right: &Load{From: l.at(info.strides[k]), W: Long}})
+		if index == nil {
+			index = term
+		} else {
+			index = &Op{Kind: Add, Left: index, Right: term}
+		}
+	}
+
+	m := l.at(info.a0)
+	m.Deferred, m.Index, m.Scale = true, index, e.Sym.Type.Size()
+
+	return m
+}
+
+// starBound is DIMENSION, HBOUND, or LBOUND of an array with * bounds:
+// the dimension's multiplier, or a bound from the descriptor's bounds
+// after the multipliers.
+func (l *lowerer) starBound(e *sema.BuiltinCall) Value {
+	sym := e.Args[0].(*sema.Ref).Sym
+	info := l.starInfo(sym)
+	n := len(sym.Array.Bounds)
+	k := int(constValue(e.Args[1].(*sema.Const))) - 1
+
+	offset := dscM1 + 4*k
+
+	switch e.Fn {
+	case sema.FnLbound:
+		offset = dscM1 + 4*n + 8*k
+	case sema.FnHbound:
+		offset = dscM1 + 4*n + 8*k + 4
+	}
+
+	m := l.at(info.desc)
+	m.Deferred, m.Offset = true, offset
+
+	return &Load{From: m, W: Long}
+}
+
+// arrayDescArg is an array's argument to a parameter with * bounds: the
+// address of a class A descriptor of it, made from a prototype with its
+// element's size and type and its bounds (sema allows only constant ones
+// here), its pointer and A0 set now; or a parameter with * bounds' own
+// descriptor, passed on.
+func (l *lowerer) arrayDescArg(v sema.Expr) Value {
+	sym := v.(*sema.Ref).Sym
+	if sym.Array.Star {
+		return &Load{From: l.at(l.starInfo(sym).desc), W: Long}
+	}
+
+	t := sym.Type
+	d := l.elementDescriptor(t)
+	d.Class, d.Bounds = ClassA, sym.Array.Bounds
+	d.ArraySize = int(sym.Array.Count) * t.Size()
+
+	proto := l.descriptor(d)
+	slot := l.temporary(DescriptorSlot, d.Size(), "a class A descriptor")
+	place := l.placeOf(v)
+
+	// A0 is the address element (0, ...) would have, which may be outside
+	// the array: its first element's plus the virtual origin.
+	pointer := Mem{Slot: slot, Offset: dscPointer}
+
+	l.add(&Move{To: Text{At: Mem{Slot: slot}, Length: d.Size()}, From: Text{At: Mem{Datum: proto}, Length: d.Size()}})
+	l.add(&Assign{To: pointer, Value: &Addr{Of: place}})
+	l.add(&Assign{To: Mem{Slot: slot, Offset: dscA0}, Value: &Op{Kind: Add, Left: &Load{From: pointer, W: Long}, Right: &Const{Value: sym.Array.Origin, W: Long}}})
+
+	return &Addr{Of: Mem{Slot: slot}}
+}
+
+// elementDescriptor is the descriptor of one element of type t: its
+// length in bytes (a packed decimal's in digits, the standard's rule for
+// DTYPE_P) and its type.
+func (l *lowerer) elementDescriptor(t sema.Type) Descriptor {
+	switch t.Kind {
+	case sema.FixedDecimal:
+		return decimalItem(t)
+	case sema.FloatBinary, sema.FloatDecimal:
+		return floatItem(t)
+	case sema.FixedBinary:
+		return binaryItem(t, WidthOf(t))
+	case sema.Character:
+		if t.Varying {
+			return Descriptor{Dtype: DtypeVT, Length: t.Size()}
+		}
+
+		return Descriptor{Dtype: DtypeT, Length: t.Length}
+	case sema.Bit:
+		return Descriptor{Dtype: DtypeVU, Length: t.Size()}
+	case sema.Picture:
+		return Descriptor{Dtype: DtypeNU, Length: t.Length}
+	}
+
+	return Descriptor{Dtype: DtypeZ, Length: t.Size()}
+}

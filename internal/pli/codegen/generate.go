@@ -339,18 +339,21 @@ var (
 		ir.DtypeB: "DSC$K_DTYPE_B", ir.DtypeW: "DSC$K_DTYPE_W", ir.DtypeL: "DSC$K_DTYPE_L",
 		ir.DtypeT: "DSC$K_DTYPE_T", ir.DtypeNU: "DSC$K_DTYPE_NU", ir.DtypeP: "DSC$K_DTYPE_P",
 		ir.DtypeF: "DSC$K_DTYPE_F", ir.DtypeD: "DSC$K_DTYPE_D", ir.DtypeG: "DSC$K_DTYPE_G", ir.DtypeH: "DSC$K_DTYPE_H",
-		ir.DtypeVU: "DSC$K_DTYPE_VU", ir.DtypeVT: "DSC$K_DTYPE_VT",
+		ir.DtypeVU: "DSC$K_DTYPE_VU", ir.DtypeVT: "DSC$K_DTYPE_VT", ir.DtypeZ: "DSC$K_DTYPE_Z",
 	}
 	classNames = map[ir.Class]string{
 		ir.ClassS: "DSC$K_CLASS_S", ir.ClassD: "DSC$K_CLASS_D", ir.ClassSD: "DSC$K_CLASS_SD",
-		ir.ClassVS: "DSC$K_CLASS_VS", ir.ClassUBS: "DSC$K_CLASS_UBS",
+		ir.ClassVS: "DSC$K_CLASS_VS", ir.ClassUBS: "DSC$K_CLASS_UBS", ir.ClassA: "DSC$K_CLASS_A",
 	}
 )
 
 // writeDescriptor writes a descriptor: DSC$W_LENGTH, DSC$B_DTYPE,
 // DSC$B_CLASS, DSC$A_POINTER, and for class SD DSC$B_SCALE, DSC$B_DIGITS,
-// DSC$B_AFLAGS, and a reserved byte; for class UBS DSC$L_POS. A prototype's address is 0, filled in
-// at each use from a copy in the frame.
+// DSC$B_AFLAGS, and a reserved byte; for class UBS DSC$L_POS; for class A
+// (an array, ir's lowerstar.go) the scale and digits, the flags
+// FL_COEFF and FL_BOUNDS, the dimensions, the array's size, A0, the
+// multipliers, and the bounds. A prototype's address is 0, filled in at
+// each use from a copy in the frame, and so is a class A prototype's A0.
 func (g *routineGen) writeDescriptor(w *macgen.Writer, label string, d *ir.Descriptor) {
 	what := "a descriptor"
 	if d.Points == nil {
@@ -375,6 +378,23 @@ func (g *routineGen) writeDescriptor(w *macgen.Writer, label string, d *ir.Descr
 		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,0,0", d.Scale, d.Digits), "scale, digits")
 	case d.Class == ir.ClassUBS:
 		w.Statement("", ".LONG", strconv.Itoa(d.Pos), "the first bit's position")
+	case d.Class == ir.ClassA:
+		flags := 0xC0 // DSC$M_FL_COEFF and DSC$M_FL_BOUNDS
+		if d.BinaryScale {
+			flags |= 8
+		}
+
+		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,^X%X,%d", d.Scale, d.Digits, flags, len(d.Bounds)), "scale, digits, coefficients and bounds, dimensions")
+		w.Statement("", ".LONG", strconv.Itoa(d.ArraySize), "the array's bytes")
+		w.Statement("", ".LONG", "0", "A0, element (0, ...)'s address: set at each use")
+
+		for _, b := range d.Bounds {
+			w.Statement("", ".LONG", strconv.FormatInt(b.Upper-b.Lower+1, 10), "a multiplier: the dimension's extent")
+		}
+
+		for _, b := range d.Bounds {
+			w.Statement("", ".LONG", fmt.Sprintf("%d,%d", b.Lower, b.Upper), "the dimension's bounds")
+		}
 	}
 }
 
