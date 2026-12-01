@@ -377,6 +377,22 @@ func (c *checker) place(m Mem, n int) error {
 		return fmt.Errorf("%s has a bit offset, where bytes are read or written", mem(m))
 	}
 
+	// A place in another activation's frame is a slot of an outer
+	// routine, its frame a longword value.
+	if m.Frame != nil {
+		if m.Slot == nil || m.Slot.Routine == nil {
+			return fmt.Errorf("%s is in another frame but no routine's slot", mem(m))
+		}
+
+		if m.Index != nil {
+			if err := c.value(m.Index, Long); err != nil {
+				return err
+			}
+		}
+
+		return c.value(m.Frame, Long)
+	}
+
 	// A place reached through an address has its room checked where the
 	// room was made (StackAlloc); the address is a longword slot's.
 	if m.Deferred {
@@ -464,6 +480,10 @@ func (c *checker) value(v Value, w Width) error {
 	}
 
 	switch v := v.(type) {
+	case *Register:
+		if v.N != R1 && v.N != FP {
+			return fmt.Errorf("register %d's value", v.N)
+		}
 	case *Const:
 		bits := uint(8 * v.W)
 		if limit := int64(1) << (bits - 1); v.Value < -limit || v.Value >= limit {

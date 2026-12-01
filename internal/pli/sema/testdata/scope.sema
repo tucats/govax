@@ -34,6 +34,13 @@
 31:1     STEP(1): I = 4:BIN(5)
 32:1     STEP: I = 5:BIN(5)
 33:1     STEP: I = 6:BIN(5)
+34:5     BEGIN
+36:9       I = 'XY':CHAR(2)
+37:9       C = 'CD  ':CHAR(4)
+38:9       DEEP = 1:BIN(5)
+40:5     END
+49:1     BLK(1): BEGIN
+49:16    END
 34:5     BEGIN frame 4
 35:17      I  CHARACTER(2)  at -2
 36:9       I = 'XY':CHAR(2)
@@ -85,7 +92,6 @@
 28:5 NOTIMPL the CALL statement is not implemented yet
 29:9 BUILTINCALL RESIGNAL is a built-in subroutine, invoked only by CALL
 32:6 IMPLICIT J is used but never declared, and is FIXED BINARY(31) AUTOMATIC
-34:5 NOTIMPL a BEGIN block is not implemented yet
 38:9 IMPLICIT DEEP is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 39:15 ENTRYPLACE an ENTRY statement can't stand in a BEGIN block (13.1.1.1)
 39:15 NOTIMPL the ENTRY statement is not implemented yet
@@ -93,4 +99,3 @@
 45:9 NOTIMPL the CALL statement is not implemented yet
 46:9 NOTIMPL the CALL statement is not implemented yet
 47:9 NOTIMPL the ENTRY statement is not implemented yet
-49:1 NOTIMPL a BEGIN block is not implemented yet

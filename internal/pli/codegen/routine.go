@@ -88,11 +88,18 @@ func (g *routineGen) newLabel() string {
 // symbol: a variable's name starting with one gets another before it,
 // and no name of the compiler's starts with two.
 func (g *routineGen) slotSymbol(s *ir.Slot) string {
-	if s.Kind == ir.Variable && strings.HasPrefix(s.Name, "$") {
-		return g.names.Symbol("$" + s.Name)
+	// A slot of another routine (an outer block's variable, reached
+	// through the static link) has that routine's symbol.
+	names := g.names
+	if s.Routine != nil && s.Routine != g.r {
+		names = g.module.Routine(s.Routine.Name)
 	}
 
-	return g.names.Symbol(s.Name)
+	if s.Kind == ir.Variable && strings.HasPrefix(s.Name, "$") {
+		return names.Symbol("$" + s.Name)
+	}
+
+	return names.Symbol(s.Name)
 }
 
 // generate writes the routine's code into g.code: the frame, then each
@@ -316,7 +323,7 @@ func (g *routineGen) release() {
 // An element's index is computed first and held in a register, so the
 // value has one register fewer to use.
 func (g *routineGen) assign(s *ir.Assign) {
-	if s.To.Index == nil {
+	if direct(s.To) {
 		g.compute(g.fit(s.Value), g.mem(s.To))
 
 		return
@@ -458,6 +465,11 @@ func (g *routineGen) call(c *ir.Call) {
 	}
 
 	g.uses(0, 1)
+
+	if c.Link != nil {
+		g.compute(g.fit(c.Link), "R1")
+	}
+
 	g.emit("CALLS", "", immediate(int64(len(c.Args))), "G^"+c.Routine)
 
 	if c.Result != nil {

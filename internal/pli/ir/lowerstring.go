@@ -74,10 +74,11 @@ func (l *lowerer) textAt(at Mem, t sema.Type) Text {
 
 // lengthWord is a VARYING variable's length, the word at its place, as a
 // Text's Len: the load of the word itself, or of a temporary longword it
-// is converted into when the place has an index.
+// is converted into when the place has an index or is in another
+// activation's frame.
 func (l *lowerer) lengthWord(at Mem) Value {
 	word := &Load{From: at, W: Word}
-	if at.Index == nil {
+	if at.Index == nil && at.Frame == nil {
 		return word
 	}
 

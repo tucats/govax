@@ -274,6 +274,10 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+"STOP")
 	case *Null:
 		d.line(base.Pos, depth, label+"(null)")
+	case *Begin:
+		d.line(base.Pos, depth, label+"BEGIN")
+		d.body(s.Block.Body, depth+1)
+		d.line(s.Block.EndPos, depth, "END")
 	case *Goto:
 		text := "GOTO "
 

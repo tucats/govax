@@ -1701,9 +1701,9 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 ## 7. Control flow and procedures
 
 *(In progress.)* This chapter is PL/I's statements that choose and
-repeat, and its procedures. Still to come: BEGIN blocks, internal and
-external procedures, arguments and parameters, functions, ENTRY, and
-calls to procedures in other languages.
+repeat, and its procedures. Still to come: internal and external
+procedures, arguments and parameters, functions, ENTRY, and calls to
+procedures in other languages.
 
 ### 7.1 DO groups
 
@@ -1803,6 +1803,27 @@ in the same activation. `DECLARE PROCESS(5) LABEL;` is an array of them. A
 GOTO to a label outside the block it is in (a nonlocal GOTO, which must
 end the blocks between) is still to come: for now it is `NOTIMPL` when
 compiling, and through a LABEL variable it stops the program.
+
+### 7.4 Begin blocks
+
+`BEGIN; ... END;` is a block where it stands: its statements run there,
+and the variables it declares are its own, made when it starts and gone
+when it ends (14.2). A name it declares hides the same name outside it;
+any other name is the enclosing block's, however deep the nesting:
+
+```pli
+DECLARE (I, N) FIXED BINARY(31);
+BEGIN;
+    DECLARE I FIXED BINARY(31), T CHARACTER(5);   /* a new I */
+    I = 10;
+    N = N + I;                                    /* the outer N */
+END;
+```
+
+A begin block in a loop starts afresh each time, its AUTOMATIC variables
+given their INITIAL values again. `RETURN` in a begin block returns from
+the procedure the block is in, not only from the block (13.1.6). A GOTO
+out of a begin block, to a label outside it, is still to come.
 
 ## 8. Based data, areas, and pointers
 

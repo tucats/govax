@@ -227,16 +227,16 @@ func (a *analyzer) procedure(b *ast.Block) {
 	block.Body = a.statements(b.Body)
 }
 
-// nested analyzes the statements of an internal procedure or begin block,
-// whose code is Phase 125's: the block is reported NOTIMPL, and its
-// statements analyzed for what else they hold.
-func (a *analyzer) nested(s *ast.BlockStmt) {
+// nested analyzes the statements of a begin block or an internal
+// procedure, and returns the begin block, which runs where it stands (an
+// internal procedure is called; its code is a later subtask's, NOTIMPL
+// for now).
+func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	block := a.blocks[s.Block]
 	outer, loops, inBegin, dos := a.block, a.loops, a.inBegin, a.dos
 	a.dos = nil // a LEAVE may leave only a DO of its own block
 
 	if block.Kind == BeginBlock {
-		a.notImpl(s.Pos, "a BEGIN block")
 		a.inBegin = true
 	} else {
 		a.notImpl(s.Pos, "an internal procedure")
@@ -246,6 +246,16 @@ func (a *analyzer) nested(s *ast.BlockStmt) {
 	a.block = block
 	block.Body = a.statements(s.Block.Body)
 	a.block, a.loops, a.inBegin, a.dos = outer, loops, inBegin, dos
+
+	if block.Kind != BeginBlock {
+		return nil
+	}
+
+	if s.Block.End != nil {
+		block.EndPos = s.Block.End.Pos
+	}
+
+	return block
 }
 
 // settleTree completes the declared names' sets of a block and of every
@@ -358,7 +368,9 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 
 		a.notImpl(src.Pos, "the FORMAT statement")
 	case *ast.BlockStmt:
-		a.nested(s)
+		if b := a.nested(s); b != nil {
+			return &Begin{StmtBase: base, Block: b}
+		}
 	case *ast.Call:
 		if a.call(s) {
 			a.notImpl(src.Pos, "the CALL statement")

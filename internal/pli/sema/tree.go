@@ -308,6 +308,14 @@ type DoSpec struct {
 	Repeat        bool
 }
 
+// Begin is a begin block where it stands among its parent's statements
+// (14.2): Block, its own block, is run there, a routine with its own
+// AUTOMATIC storage.
+type Begin struct {
+	StmtBase
+	Block *Block
+}
+
 // Leave is LEAVE [label] (14.7): Target is the DO group it leaves.
 type Leave struct {
 	StmtBase

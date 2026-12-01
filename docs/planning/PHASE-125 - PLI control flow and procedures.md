@@ -98,7 +98,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 3. **SELECT and GOTO** (done 2026-11-30): WHEN lists, OTHERWISE, the interim ERROR; GOTO to
    label constants, label arrays (CASEL), and label variables; LABEL
    values and their comparison.
-4. **BEGIN blocks** as routines, with the static link, RETURN out of
+4. **BEGIN blocks** (done 2026-12-01) as routines, with the static link, RETURN out of
    one, and up-level references (the IR's frame base).
 5. **Internal procedures and static links**: CALL and the link's walk,
    nested to any depth, recursion, STATIC and AUTOMATIC outer variables.
@@ -181,6 +181,29 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   `selerr.pli`, both passing their first run; goldens
   `sema/testdata/gotos`, `ir/testdata/gotos`, `codegen/testdata/gotos`.
   PLI.md's 7.2 and 7.3.
+- **2026-12-01:** Subtask 4, BEGIN blocks. sema: a begin block is a
+  `Begin` statement where it stands (`nested` no longer NOTIMPL for one;
+  an internal procedure still is), its block's END position kept. The
+  IR: lowering shares a `lowering` (the program, the STATIC variables,
+  every block's variables' slots); each routine joins the program before
+  those nested in it, so an outer routine's slot symbols come first in
+  the MACRO file; a nested routine (`nestedName`: `outer.BEGIN$n`, n its
+  BEGIN's line) saves R1, its static link, in `$LINK` first; `begin` calls
+  it with `Call.Link` = FP and, when it returns 1 (a RETURN in it; its END
+  returns 0), returns too. Up-level references: `Mem.Frame` (the
+  activation's FP, `frameOf` walking the links a Load per block), each
+  `Slot` knowing its `Routine` (whose symbol it has), STATIC variables of
+  nested blocks collected under their routines' names; a VARYING string's
+  length word in another frame is copied to a temporary (Text.Len reads
+  only plain places). The IR's `Register` value (R1, FP). Codegen:
+  `framePlace` (`I(R1)`, `@I(R1)` deferred, an element's address made
+  first), `memNeed` counting the frame's register, `direct`, `store` and
+  `assign` through `place` for such places, `MOVL link,R1` before CALLS.
+  Found while testing: a VARYING up-level string's length word (fixed
+  above). Corpus: `begins.pli` (both paging modes); goldens
+  `ir/testdata/begins`, `codegen/testdata/begins`; sema's `scope`,
+  `statements`, and `notimpl` goldens now show begin blocks. PLI.md's
+  7.4.
 
 # Part A — the survey (2026-11-30)
 

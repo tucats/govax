@@ -24,18 +24,59 @@ const Normal = 1
 // lower is a compiler bug, a panic.
 func Lower(p *sema.Program) *Program {
 	prog := &Program{}
-	st := newStatics(p, prog)
+	ctx := &lowering{prog: prog, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}}
 
 	for _, b := range p.Procedures {
-		prog.Routines = append(prog.Routines, lowerBlock(b, st))
+		lowerBlock(ctx, b, nil, b.Name)
 	}
 
 	return prog
 }
 
+// lowering is what every routine of a compilation shares while it is
+// lowered: the program its routines are added to, in order, each before
+// those nested in it; its STATIC variables; and every block's variables'
+// slots, so that a nested block finds an outer block's (varMem).
+type lowering struct {
+	prog    *Program
+	statics *statics
+	vars    map[*sema.Symbol]*Slot
+}
+
+// nestedName is a nested block's routine's name (PHASE-119's Decision 9):
+// outer.inner for a procedure, outer.BEGIN$n for a begin block, n the line
+// its BEGIN is on, as VAX-11 PL/I's traceback names one.
+func nestedName(outer string, b *sema.Block) string {
+	if b.Kind == sema.BeginBlock {
+		line := 0
+		if b.Pos.Line != nil {
+			line = b.Pos.Line.Number
+		}
+
+		return fmt.Sprintf("%s.BEGIN$%d", outer, line)
+	}
+
+	return outer + "." + b.Name
+}
+
+// frameOf is the frame pointer of the activation of an outer routine whose
+// frame a place is in: the static link walked from this routine out (A.6),
+// one Load per block between.
+func (l *lowerer) frameOf(target *Routine) Value {
+	var v Value
+
+	for r := l.r; r != target; r = r.Parent {
+		link := Mem{Slot: r.Link, Frame: v}
+		v = &Load{From: link, W: Long}
+	}
+
+	return v
+}
+
 // lowerer lowers one block into a routine.
 type lowerer struct {
-	r *Routine
+	r   *Routine
+	ctx *lowering
 
 	// current is the block statements are added to.
 	current *Block
@@ -73,16 +114,20 @@ type lowerer struct {
 // lowerBlock lowers a procedure: its variables' slots, the INITIAL
 // assignments that start each activation, its statements, and the return
 // at its END.
-func lowerBlock(b *sema.Block, st *statics) *Routine {
+func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Routine {
+	st := ctx.statics
 	l := &lowerer{
 		r: &Routine{
-			Name:      b.Name,
+			Name:      name,
 			Main:      b.Main,
 			Underflow: b.Underflow,
 			Pos:       b.Pos,
 			EndPos:    b.EndPos,
 			FrameSize: b.FrameSize,
+			Parent:    parent,
+			Begin:     b.Kind == sema.BeginBlock,
 		},
+		ctx: ctx,
 		counts:  map[string]int{},
 		data:    map[string]*Datum{},
 		vars:    map[*sema.Symbol]*Slot{},
@@ -105,20 +150,35 @@ func lowerBlock(b *sema.Block, st *statics) *Routine {
 		}
 
 		slot := &Slot{
-			Name:   sym.Name,
-			Kind:   Variable,
-			Offset: sym.Offset,
-			Size:   sym.Size(),
-			Sym:    sym,
-			Note:   variableNote(sym),
+			Name:    sym.Name,
+			Kind:    Variable,
+			Offset:  sym.Offset,
+			Size:    sym.Size(),
+			Sym:     sym,
+			Note:    variableNote(sym),
+			Routine: l.r,
 		}
 
 		l.r.Slots = append(l.r.Slots, slot)
 		l.vars[sym] = slot
+		ctx.vars[sym] = slot
 	}
+
+	// The routine goes in before any nested in it, so the MACRO file
+	// defines an outer routine's slots' symbols before a nested one uses
+	// them.
+	ctx.prog.Routines = append(ctx.prog.Routines, l.r)
 
 	l.current = l.newBlock("")
 	l.add(&Line{Pos: b.Pos})
+
+	// A nested block's caller passes its static link, the parent's frame
+	// pointer, in R1: saved first, before anything can change R1.
+	if parent != nil {
+		l.r.Link = l.hold(Control, 4, "the static link, the parent block's FP")
+		l.r.Link.Name = "$LINK"
+		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
+	}
 
 	// 11.1.5: an AUTOMATIC variable's initial value "assigned at block
 	// activation", in the order the variables were declared. A STATIC
@@ -133,10 +193,37 @@ func lowerBlock(b *sema.Block, st *statics) *Routine {
 
 	if l.current.End == nil {
 		l.add(&Line{Pos: b.EndPos})
-		l.current.End = &Return{Status: &Const{Value: Normal, W: Long}}
+		l.current.End = &Return{Status: &Const{Value: l.endStatus(), W: Long}}
 	}
 
 	return l.r
+}
+
+// endStatus is what the routine returns in R0 at its END: SS$_NORMAL from
+// a procedure, 0 from a begin block (its RETURN returning 1, A.5).
+func (l *lowerer) endStatus() int64 {
+	if l.r.Begin {
+		return 0
+	}
+
+	return Normal
+}
+
+// begin lowers a begin block (14.2): its routine, called with this
+// activation's FP as its static link; when it returns 1 (a RETURN in it,
+// which returns from the procedure around it, 13.1.6), this routine
+// returns too.
+func (l *lowerer) begin(s *sema.Begin) {
+	r := lowerBlock(l.ctx, s.Block, l.r, nestedName(l.r.Name, s.Block))
+	status := Mem{Slot: l.temporary(Temporary, 4, "a begin block's ending")}
+	l.add(&Call{Routine: r.Name, Link: &Register{N: FP}, Result: &status})
+
+	returned := l.pending("a RETURN in the begin block")
+	after := l.pending("after the begin block")
+	l.current.End = &Branch{If: &Cmp{Rel: Eq, Left: &Load{From: status, W: Long}, Right: &Const{Value: 1, W: Long}}, Then: returned, Else: after}
+	l.place(returned)
+	l.current.End = &Return{Status: &Const{Value: Normal, W: Long}}
+	l.place(after)
 }
 
 // newBlock adds a block to the routine's layout, after the others.
@@ -215,7 +302,7 @@ func (l *lowerer) hold(kind SlotKind, size int, note string) *Slot {
 	prefix := map[SlotKind]string{Temporary: "$T", Control: "$E", DescriptorSlot: "$D", PackedTemporary: "$P", FloatTemporary: "$F"}[kind]
 	l.r.FrameSize += (size + 3) &^ 3
 
-	slot := &Slot{Name: l.name(prefix), Kind: kind, Offset: -l.r.FrameSize, Size: size, Note: note}
+	slot := &Slot{Name: l.name(prefix), Kind: kind, Offset: -l.r.FrameSize, Size: size, Note: note, Routine: l.r}
 	l.r.Slots = append(l.r.Slots, slot)
 
 	return slot
@@ -318,12 +405,17 @@ func (l *lowerer) varMem(sym *sema.Symbol) Mem {
 		return Mem{Static: static, Offset: offset, Bit: bit}
 	}
 
-	slot, ok := l.vars[sym]
+	if slot, ok := l.vars[sym]; ok {
+		return Mem{Slot: slot, Offset: offset, Bit: bit}
+	}
+
+	// An outer block's variable, in its activation's frame (A.6).
+	slot, ok := l.ctx.vars[sym]
 	if !ok {
 		panic("ir: no slot for " + sym.Name)
 	}
 
-	return Mem{Slot: slot, Offset: offset, Bit: bit}
+	return Mem{Slot: slot, Offset: offset, Bit: bit, Frame: l.frameOf(slot.Routine)}
 }
 
 // statements lowers a list of statements.
@@ -356,7 +448,11 @@ func (l *lowerer) statement(s sema.Stmt) {
 	case *sema.Put:
 		l.withStack(func() { l.put(s) })
 	case *sema.Return:
+		// From a begin block, 1 says it was a RETURN (A.5); SS$_NORMAL is
+		// 1 too.
 		l.current.End = &Return{Status: &Const{Value: Normal, W: Long}}
+	case *sema.Begin:
+		l.begin(s)
 	case *sema.Stop:
 		l.add(&Call{Routine: Stop})
 		l.current.End = &NoReturn{}

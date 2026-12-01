@@ -1,0 +1,6 @@
+            10              10
+deep            7                   27
+             1              27  outer and inner     3.00
+loop                33
+before the RETURN
+  $STATUS == "%X00000001"

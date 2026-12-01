@@ -37,8 +37,13 @@ type Routine struct {
 	Underflow bool
 
 	// Parent is the block this one is nested in; nil for an external
-	// procedure, the only kind for now.
+	// procedure. Link is the slot a nested block's entry code saves its
+	// static link in, its parent's frame pointer (R1 at the call); Begin is
+	// whether it is a begin block, whose RETURN returns 1 in R0 so that
+	// the code that called it returns too (A.5).
 	Parent *Routine
+	Link   *Slot
+	Begin  bool
 
 	// Pos is where the PROCEDURE statement stands, EndPos its END.
 	Pos, EndPos source.Pos
@@ -133,6 +138,9 @@ type Slot struct {
 	// Note says what the slot holds, for the dump and the MACRO file's
 	// storage map: a variable's type, a temporary's use.
 	Note string
+
+	// Routine is the routine whose frame the slot is in.
+	Routine *Routine
 }
 
 // DatumKind is what a datum holds.
@@ -383,6 +391,11 @@ type Mem struct {
 	// string made on the stack (A.8), @slot(FP). Its Offset is added as
 	// an index would be.
 	Deferred bool
+
+	// Frame, when it isn't nil, is the frame pointer of the activation
+	// whose frame Slot is in, a longword value (the static link walked,
+	// PHASE-125's A.6): an outer block's variable, Slot(Rn).
+	Frame Value
 }
 
 // Block is a basic block: statements that run one after another, then a
@@ -455,11 +468,13 @@ type Move struct {
 // Call calls a routine by the VAX calling standard: Args pushed last
 // first, CALLS. An argument passed by reference is an Addr; by value, a
 // longword. A function's value, R0, is stored at Result if it isn't nil:
-// a place without an index.
+// a place without an index. Link, when it isn't nil, is put in R1 just
+// before the CALLS: a nested block's static link (PHASE-125's A.6).
 type Call struct {
 	Routine string
 	Args    []Value
 	Result  *Mem
+	Link    Value
 }
 
 // Insert stores the low Size bits of Value, a longword, in the bit field
@@ -699,6 +714,22 @@ func (*JumpVia) terminator()  {}
 type Value interface {
 	Width() Width
 }
+
+// Register is a register's value, a longword: R1, where a nested block's
+// caller puts its static link, or FP, the current activation's frame
+// pointer (PHASE-125's A.6).
+type Register struct {
+	N int
+}
+
+// The registers a Register names.
+const (
+	R1 = 1
+	FP = 13
+)
+
+// Width returns the value's width.
+func (*Register) Width() Width { return Long }
 
 // Const is a constant of a width.
 type Const struct {

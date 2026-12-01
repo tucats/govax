@@ -163,6 +163,10 @@ func Statement(s Stmt) string {
 			args[i] = value(a)
 		}
 
+		if s.Link != nil {
+			args = append(args, "link "+value(s.Link))
+		}
+
 		if s.Result != nil {
 			return fmt.Sprintf("call %s = %s(%s)", mem(*s.Result), s.Routine, strings.Join(args, ", "))
 		}
@@ -269,6 +273,11 @@ func mem(m Mem) string {
 	name := "?"
 
 	switch {
+	case m.Slot != nil && m.Frame != nil:
+		name = m.Slot.Routine.Name + "." + m.Slot.Name + "(" + value(m.Frame) + ")"
+		if m.Deferred {
+			name = "@" + name
+		}
 	case m.Slot != nil && m.Deferred:
 		name = "@" + m.Slot.Name
 	case m.Slot != nil:
@@ -315,6 +324,12 @@ func value(v Value) string {
 		return fmt.Sprintf("%s.%s", mem(v.From), widthNames[v.W])
 	case *Symbolic:
 		return fmt.Sprintf("#%s.%s", v.Name, widthNames[v.W])
+	case *Register:
+		if v.N == FP {
+			return "FP"
+		}
+
+		return fmt.Sprintf("R%d", v.N)
 	case *Addr:
 		return "addr(" + mem(v.Of) + ")"
 	case *Op:

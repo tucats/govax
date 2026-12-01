@@ -1,0 +1,130 @@
+	.TITLE	T
+
+; Storage map for BEGINS, the main procedure: a frame of 36 bytes below FP
+;   I    FIXED BINARY(31)        -4(FP)   BEGINS.I
+;   N    FIXED BINARY(31)        -8(FP)   BEGINS.N
+;   S    CHARACTER(20) VARYING   -30(FP)  BEGINS.S
+;   $T1  a begin block's ending  -36(FP)  BEGINS.$T1
+;
+BEGINS.I = -4				; I, FIXED BINARY(31)
+BEGINS.N = -8				; N, FIXED BINARY(31)
+BEGINS.S = -30				; S, CHARACTER(20) VARYING
+BEGINS.$T1 = -36			; $T1, a begin block's ending
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* BEGIN blocks (Phase 125's A.5, A.6). */
+;    2  BEGINS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	BEGINS,^M<IV,DV>
+	SUBL2	#36,SP			; the frame
+;    3      DECLARE (I, N) FIXED BINARY(31), S CHARACTER(20) VARYING;
+;    4      BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^BEGINS.BEGIN$4
+	MOVL	R0,BEGINS.$T1(FP)
+	CMPL	BEGINS.$T1(FP),#1
+	BEQL	BEGINS.$2
+	BRW	BEGINS.$1
+BEGINS.$2:
+	MOVL	#1,R0
+	RET
+BEGINS.$1:				; after the begin block
+;    5          DECLARE I FIXED BINARY(31);
+;    6          I = 10;
+;    7          N = N + I;
+;    8          S = S || 'x';
+;    9          BEGIN;
+;   10              N = N + I;
+;   11              IF N > 0 THEN RETURN;
+;   12          END;
+;   13      END;
+;   14  END BEGINS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for BEGINS.BEGIN$4, an external procedure: a frame of 44 bytes below FP
+;   I      FIXED BINARY(31)                        -4(FP)   BEGINS.BEGIN$4.I
+;   $LINK  the static link, the parent block's FP  -8(FP)   BEGINS.BEGIN$4.$LINK
+;   $T1    a string's length                       -12(FP)  BEGINS.BEGIN$4.$T1
+;   $T2    a || value                              -36(FP)  BEGINS.BEGIN$4.$T2
+;   $T3    a string's length                       -40(FP)  BEGINS.BEGIN$4.$T3
+;   $T4    a string's length                       -44(FP)  BEGINS.BEGIN$4.$T4
+;
+BEGINS.BEGIN$4.I = -4			; I, FIXED BINARY(31)
+BEGINS.BEGIN$4.$LINK = -8		; $LINK, the static link, the parent block's FP
+BEGINS.BEGIN$4.$T1 = -12		; $T1, a string's length
+BEGINS.BEGIN$4.$T2 = -36		; $T2, a || value
+BEGINS.BEGIN$4.$T3 = -40		; $T3, a string's length
+BEGINS.BEGIN$4.$T4 = -44		; $T4, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+BEGINS.BEGIN$4.$K1:			; 'x'
+	.ASCII	/x/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	BEGINS.BEGIN$4,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#44,SP			; the frame
+	MOVL	R1,BEGINS.BEGIN$4.$LINK(FP)
+	MOVL	#10,BEGINS.BEGIN$4.I(FP)
+	MOVL	BEGINS.BEGIN$4.$LINK(FP),R0
+	MOVL	BEGINS.BEGIN$4.$LINK(FP),R1
+	ADDL3	BEGINS.N(R1),BEGINS.BEGIN$4.I(FP),BEGINS.N(R0)
+	MOVL	BEGINS.BEGIN$4.$LINK(FP),R0
+	CVTWL	BEGINS.S(R0),BEGINS.BEGIN$4.$T1(FP)
+	MOVL	BEGINS.BEGIN$4.$LINK(FP),R0
+	MOVC3	BEGINS.BEGIN$4.$T1(FP),BEGINS.S+2(R0),BEGINS.BEGIN$4.$T2(FP)
+	MOVL	BEGINS.BEGIN$4.$T1(FP),R0
+	MOVAB	BEGINS.BEGIN$4.$T2(FP)[R0],R0
+	MOVB	BEGINS.BEGIN$4.$K1,(R0)
+	ADDL3	BEGINS.BEGIN$4.$T1(FP),#1,BEGINS.BEGIN$4.$T3(FP)
+	MOVL	BEGINS.BEGIN$4.$T3(FP),BEGINS.BEGIN$4.$T4(FP)
+	CMPL	BEGINS.BEGIN$4.$T4(FP),#20
+	BGTR	BEGINS.BEGIN$4.$3
+	BRW	BEGINS.BEGIN$4.$2
+BEGINS.BEGIN$4.$3:
+	MOVL	#20,BEGINS.BEGIN$4.$T4(FP)
+BEGINS.BEGIN$4.$2:
+	MOVL	BEGINS.BEGIN$4.$LINK(FP),R0
+	MOVC3	BEGINS.BEGIN$4.$T4(FP),BEGINS.BEGIN$4.$T2(FP),BEGINS.S+2(R0)
+	MOVL	BEGINS.BEGIN$4.$LINK(FP),R0
+	CVTLW	BEGINS.BEGIN$4.$T4(FP),BEGINS.S(R0)
+	MOVL	FP,R1
+	CALLS	#0,G^BEGINS.BEGIN$4.BEGIN$9
+	MOVL	R0,BEGINS.BEGIN$4.$T1(FP)
+	CMPL	BEGINS.BEGIN$4.$T1(FP),#1
+	BEQL	BEGINS.BEGIN$4.$4
+	BRW	BEGINS.BEGIN$4.$1
+BEGINS.BEGIN$4.$4:
+	MOVL	#1,R0
+	RET
+BEGINS.BEGIN$4.$1:			; after the begin block
+	CLRL	R0
+	RET
+
+; Storage map for BEGINS.BEGIN$4.BEGIN$9, an external procedure: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  BEGINS.BEGIN$4.BEGIN$9.$LINK
+;
+BEGINS.BEGIN$4.BEGIN$9.$LINK = -4	; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	BEGINS.BEGIN$4.BEGIN$9,^M<IV,DV,R2>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,BEGINS.BEGIN$4.BEGIN$9.$LINK(FP)
+	MOVL	BEGINS.BEGIN$4.BEGIN$9.$LINK(FP),R0
+	MOVL	BEGINS.BEGIN$4.$LINK(R0),R0
+	MOVL	BEGINS.BEGIN$4.BEGIN$9.$LINK(FP),R1
+	MOVL	BEGINS.BEGIN$4.$LINK(R1),R1
+	MOVL	BEGINS.BEGIN$4.BEGIN$9.$LINK(FP),R2
+	ADDL3	BEGINS.N(R1),BEGINS.BEGIN$4.I(R2),BEGINS.N(R0)
+	MOVL	BEGINS.BEGIN$4.BEGIN$9.$LINK(FP),R0
+	MOVL	BEGINS.BEGIN$4.$LINK(R0),R0
+	TSTL	BEGINS.N(R0)
+	BGTR	BEGINS.BEGIN$4.BEGIN$9.$2
+	BRW	BEGINS.BEGIN$4.BEGIN$9.$1
+BEGINS.BEGIN$4.BEGIN$9.$2:
+	MOVL	#1,R0
+	RET
+BEGINS.BEGIN$4.BEGIN$9.$1:		; after the IF
+	CLRL	R0
+	RET
+
+	.END	BEGINS

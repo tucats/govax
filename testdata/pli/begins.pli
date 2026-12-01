@@ -1,0 +1,44 @@
+/* BEGIN blocks (14.2): each a block with its own AUTOMATIC variables (one
+   shadowing an outer one, one with INITIAL), reaching its parent's and its
+   grandparent's variables through the static link, run afresh in a loop,
+   and a RETURN in one returning from the procedure around it (13.1.6). */
+BEGINS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N) FIXED BINARY(31), S CHARACTER(20) VARYING,
+            D FIXED DECIMAL(5,2);
+
+    I = 1;
+    N = 0;
+    S = 'outer';
+    D = 1.5;
+    BEGIN;
+        DECLARE I FIXED BINARY(31), T CHARACTER(5);
+        I = 10;
+        T = 'inner';
+        N = N + I;
+        S = S || ' and ' || T;
+        D = D * 2;
+        PUT SKIP LIST(I, N);
+        BEGIN;
+            DECLARE K FIXED BINARY(15) INITIAL(7);
+            N = N + K + I;
+            PUT SKIP LIST('deep', K, N);
+        END;
+    END;
+    PUT SKIP LIST(I, N, S, D);
+
+    DO I = 1 TO 3;
+        BEGIN;
+            DECLARE C FIXED BINARY(31) INITIAL(0);
+            C = C + I;
+            N = N + C;
+        END;
+    END;
+    PUT SKIP LIST('loop', N);
+
+    BEGIN;
+        PUT SKIP LIST('before the RETURN');
+        IF N > 0 THEN RETURN;
+        PUT SKIP LIST('never');
+    END;
+    PUT SKIP LIST('never either');
+END BEGINS;

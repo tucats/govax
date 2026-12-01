@@ -88,6 +88,7 @@ Every program stays as later phases add theirs.
 | `doforms.pli` | Every DO form: DO UNTIL (run at least once), WHILE and UNTIL together, a controlled DO's UNTIL tested before the step and WHILE after the assignment, several specifications, REPEAT with a CHARACTER variable and with doubling, an array element and a FIXED DECIMAL value as the control variable, and LEAVE of the innermost group, of a labeled one, and of a simple DO; worked with an independent Python model (Phase 125) |
 | `gotos.pli` | SELECT with WHEN lists, a WHEN's DO group, OTHERWISE, and a nested SELECT with a null OTHERWISE; a loop made of a GOTO to a label constant; a GOTO to a label array's element by a computed subscript; LABEL variables and an array of them given label constants (one before its label) and gone to; LABEL values compared (Phase 125) |
 | `selerr.pli` | A SELECT with no WHEN true and no OTHERWISE: PLIG$ERROR's message and SS$_ABORT until Phase 127 (Phase 125) |
+| `begins.pli` | BEGIN blocks: a variable shadowing an outer one, the parent's and the grandparent's variables (binary, VARYING, decimal) reached through the static link, an AUTOMATIC INITIAL made afresh in a loop, and RETURN in a begin block returning from the procedure (Phase 125) |
 
 ## Programs of several compilations
 

@@ -1,0 +1,14 @@
+/* BEGIN blocks (Phase 125's A.5, A.6). */
+BEGINS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N) FIXED BINARY(31), S CHARACTER(20) VARYING;
+    BEGIN;
+        DECLARE I FIXED BINARY(31);
+        I = 10;
+        N = N + I;
+        S = S || 'x';
+        BEGIN;
+            N = N + I;
+            IF N > 0 THEN RETURN;
+        END;
+    END;
+END BEGINS;

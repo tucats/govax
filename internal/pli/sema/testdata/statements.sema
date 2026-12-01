@@ -18,6 +18,8 @@
 -          OTHERWISE
 37:22        (null)
 37:24    END
+38:5     BEGIN
+38:12    END
 40:1     PART(1): I = 2:BIN(5)
 20:14    BEGIN frame 0
 20:21    END
@@ -71,5 +73,4 @@
 34:5 NOTIMPL the FREE statement is not implemented yet
 35:5 NOTIMPL the REVERT statement is not implemented yet
 36:5 NOTIMPL the SIGNAL statement is not implemented yet
-38:5 NOTIMPL a BEGIN block is not implemented yet
 39:1 NOTIMPL an internal procedure is not implemented yet

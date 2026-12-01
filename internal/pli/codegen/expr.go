@@ -25,6 +25,10 @@ type operand struct {
 
 // register is the name of register n: R0.
 func register(n int) string {
+	if n == ir.FP {
+		return "FP"
+	}
+
 	return "R" + strconv.Itoa(n)
 }
 
@@ -58,15 +62,12 @@ func immediate(v int64) string {
 func need(v ir.Value) int {
 	switch v := v.(type) {
 	case *ir.Addr:
-		return max(need(v.Of.Index), 1)
+		return max(memNeed(v.Of), 1)
 	case *ir.Load:
 		// An element's index is in a register while the instruction that
-		// reads the element runs: A(FP)[R0].
-		if v.From.Index != nil {
-			return max(need(v.From.Index), 1)
-		}
-
-		return 0
+		// reads the element runs: A(FP)[R0]; so is another activation's
+		// frame, reached through the static link: I(R1).
+		return memNeed(v.From)
 	case *ir.Convert:
 		return max(need(v.From), 1)
 	case *ir.Op:
@@ -86,12 +87,28 @@ func need(v ir.Value) int {
 	case *ir.Field:
 		// Its position and size are leaves (fitIn), and its place's index
 		// is held while EXTZV runs.
-		return max(need(v.At.Index), 1)
+		return max(memNeed(v.At), 1)
 	case *ir.BitOrder:
 		return needPair(v.Left, v.Right) + 1
 	}
 
 	return 0
+}
+
+// memNeed is the registers a place holds while an instruction uses it:
+// its index's and its frame's, each at least one.
+func memNeed(m ir.Mem) int {
+	n := 0
+
+	if m.Index != nil {
+		n += max(need(m.Index), 1)
+	}
+
+	if m.Frame != nil {
+		n += max(need(m.Frame), 1)
+	}
+
+	return n
 }
 
 // needPair is need of an operation on two operands.
@@ -189,6 +206,17 @@ func byteMem(m ir.Mem) ir.Mem {
 
 // fitMem is a place with its index fitted into n registers.
 func (g *routineGen) fitMem(m ir.Mem, n int) ir.Mem {
+	if m.Frame != nil {
+		// Another activation's frame, held in a register while the place
+		// is used: its static link's walk spilled if it needs too many.
+		m.Frame = g.fitIn(m.Frame, max(n-1, 1))
+		for need(m.Frame) > max(n-1, 1) {
+			m.Frame = g.spill(m.Frame)
+		}
+
+		n--
+	}
+
 	if m.Index != nil {
 		m.Index = g.fitIn(m.Index, n)
 		for need(m.Index) > n {
@@ -198,6 +226,10 @@ func (g *routineGen) fitMem(m ir.Mem, n int) ir.Mem {
 
 	return m
 }
+
+// direct reports whether a place is an operand as it is (mem), with no
+// index or frame to compute first.
+func direct(m ir.Mem) bool { return m.Index == nil && m.Frame == nil }
 
 // fitOp fits an operation into n registers, spilling its harder operand
 // until it fits.
@@ -281,8 +313,8 @@ func (g *routineGen) free(ops ...operand) {
 // from FP (SQUARES.I(FP), SQUARES.$D1+4(FP)), a datum's (SQUARES.$K1), or a
 // STATIC variable's (SQUARES.TABLE+4, G^NAME; statics.go).
 func (g *routineGen) mem(m ir.Mem) string {
-	if m.Index != nil {
-		panic("codegen: an indexed place where none can be")
+	if m.Index != nil || m.Frame != nil {
+		panic("codegen: an indexed place, or one in another activation, where none can be")
 	}
 
 	if m.Deferred {
@@ -329,6 +361,10 @@ func (g *routineGen) place(m ir.Mem, size int) operand {
 		}
 
 		m.Offset, m.Scale = 0, 1
+	}
+
+	if m.Frame != nil {
+		return g.framePlace(m, size)
 	}
 
 	if m.Index == nil {
@@ -418,6 +454,8 @@ func (g *routineGen) operand(v ir.Value) operand {
 		return operand{text: immediate(v.Value), reg: -1}
 	case *ir.Symbolic:
 		return operand{text: "#" + v.Name, reg: -1}
+	case *ir.Register:
+		return operand{text: register(v.N), reg: -1}
 	case *ir.Load:
 		return g.place(v.From, int(v.W))
 	}
@@ -443,7 +481,42 @@ func (g *routineGen) pair(left, right ir.Value) (operand, operand) {
 
 // store writes the code that stores v at m, in v's width.
 func (g *routineGen) store(m ir.Mem, v ir.Value) {
-	g.compute(v, g.mem(m))
+	if direct(m) {
+		g.compute(v, g.mem(m))
+
+		return
+	}
+
+	to := g.place(m, int(v.Width()))
+	g.compute(v, to.text)
+	g.free(to)
+}
+
+// framePlace is the operand for a place in another activation's frame: the
+// frame's FP computed into a register (the static link walked), then the
+// slot's displacement from it, I(R1), or through it, @I(R1); with an
+// index, the element's address made in that register first.
+func (g *routineGen) framePlace(m ir.Mem, size int) operand {
+	fr := g.compute(m.Frame, "")
+	base := withOffset(g.slotSymbol(m.Slot), m.Offset) + "(" + fr.text + ")"
+
+	if m.Deferred {
+		base = "@" + base
+	}
+
+	if m.Index == nil {
+		return operand{text: base, reg: fr.reg}
+	}
+
+	idx := g.compute(m.Index, "")
+	if m.Scale != 1 {
+		g.emit("MULL2", "", immediate(int64(m.Scale)), idx.text)
+	}
+
+	g.emit("MOVAB", "", base+"["+idx.text+"]", fr.text)
+	g.free(idx)
+
+	return operand{text: "(" + fr.text + ")", reg: fr.reg}
 }
 
 // compute writes the code that computes v into dst, an operand in memory
@@ -477,6 +550,12 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 	case *ir.Symbolic:
 		t := target()
 		g.emit("MOV"+suffix(v.W), "", "#"+v.Name, t.text)
+
+		return t
+
+	case *ir.Register:
+		t := target()
+		g.emit("MOVL", "", register(v.N), t.text)
 
 		return t
 

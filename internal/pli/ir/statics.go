@@ -206,6 +206,15 @@ func newStatics(p *sema.Program, prog *Program) *statics {
 // block makes the statics of a block's variables, whose INTERNAL ones'
 // symbols have the prefix.
 func (s *statics) block(b *sema.Block, prefix string) {
+	// A nested block's STATIC variables are named for its routine (the
+	// file block's nested blocks are the external procedures, which come
+	// on their own).
+	if b.Kind != sema.FileBlock {
+		for _, nb := range b.Blocks {
+			s.block(nb, nestedName(prefix, nb))
+		}
+	}
+
 	for _, sym := range b.Symbols {
 		if sym.Class != sema.Variable || sym.Parameter || sym.Type.Kind == sema.Invalid {
 			continue

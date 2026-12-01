@@ -1,0 +1,62 @@
+routine BEGINS main frame 36
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  N      -8    4   FIXED BINARY(31)
+  slot  S      -30   22  CHARACTER(20) VARYING
+  slot  $T1    -36   4   a begin block's ending
+B1:
+  ; line 2
+  ; line 4
+  call $T1 = BEGINS.BEGIN$4(link FP)
+  branch eq($T1.L, 1.L) B2 B3
+B2:  ; a RETURN in the begin block
+  return 1.L
+B3:  ; after the begin block
+  ; line 14
+  return 1.L
+routine BEGINS.BEGIN$4 frame 44
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  $LINK  -8    4   the static link, the parent block's FP
+  slot  $T1    -12   4   a string's length
+  slot  $T2    -36   21  a || value
+  slot  $T3    -40   4   a string's length
+  slot  $T4    -44   4   a string's length
+  datum $K1    text "x"
+B1:
+  ; line 4
+  assign $LINK = R1
+  ; line 6
+  assign I = 10.L
+  ; line 7
+  assign BEGINS.N($LINK.L) = add(BEGINS.N($LINK.L).L, I.L)
+  ; line 8
+  assign $T1 = cvt.L(BEGINS.S($LINK.L).W)
+  move $T2($T1.L<=20) = BEGINS.S($LINK.L)+2($T1.L<=20)
+  move $T2[$T1.L*1](1) = $K1(1)
+  assign $T3 = add($T1.L, 1.L)
+  assign $T4 = $T3.L
+  when gt($T4.L, 20.L) {assign $T4 = 20.L}
+  move BEGINS.S($LINK.L)+2($T4.L<=20) = $T2($T4.L<=21)
+  assign BEGINS.S($LINK.L) = cvt.W($T4.L)
+  ; line 9
+  call $T1 = BEGINS.BEGIN$4.BEGIN$9(link FP)
+  branch eq($T1.L, 1.L) B2 B3
+B2:  ; a RETURN in the begin block
+  return 1.L
+B3:  ; after the begin block
+  ; line 13
+  return 0.L
+routine BEGINS.BEGIN$4.BEGIN$9 frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 9
+  assign $LINK = R1
+  ; line 10
+  assign BEGINS.N(BEGINS.BEGIN$4.$LINK($LINK.L).L) = add(BEGINS.N(BEGINS.BEGIN$4.$LINK($LINK.L).L).L, BEGINS.BEGIN$4.I($LINK.L).L)
+  ; line 11
+  branch gt(BEGINS.N(BEGINS.BEGIN$4.$LINK($LINK.L).L).L, 0.L) B2 B3
+B2:  ; IF's THEN
+  ; line 11
+  return 1.L
+B3:  ; after the IF
+  ; line 12
+  return 0.L
