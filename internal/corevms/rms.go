@@ -114,7 +114,7 @@ var rmsBlockKinds = map[string]rmsKind{
 	"SYS$UPDATE": rmsTakesRAB, "SYS$DELETE": rmsTakesRAB, "SYS$TRUNCATE": rmsTakesRAB,
 	"SYS$REWIND": rmsTakesRAB, "SYS$FLUSH": rmsTakesRAB, "SYS$FREE": rmsTakesRAB,
 	"SYS$RELEASE": rmsTakesRAB, "SYS$READ": rmsTakesRAB, "SYS$WRITE": rmsTakesRAB,
-	"SYS$WAIT": rmsTakesEither,
+	"SYS$SPACE": rmsTakesRAB, "SYS$WAIT": rmsTakesEither,
 }
 
 // rmsInUseKey is the ImageData key of the image's RMS blocks in use: a
@@ -271,7 +271,8 @@ func (env *Environment) rmsCompletion(name string, argv []uint32, r0 uint32) {
 
 // rmsServices are the RMS services, by name: Phase 22's and 33's,
 // Phase 49's record operations past $GET and $PUT ($FIND, $UPDATE,
-// $TRUNCATE, $DELETE, $REWIND), and Phase 88's $EXTEND.
+// $TRUNCATE, $DELETE, $REWIND), Phase 88's $EXTEND, and Phase 129's
+// $SPACE.
 var rmsServices = map[string]func(*rms.Context, []uint32) (uint32, error){
 	"SYS$CREATE":     rms.SysCreate,
 	"SYS$CONNECT":    rms.SysConnect,
@@ -297,4 +298,5 @@ var rmsServices = map[string]func(*rms.Context, []uint32) (uint32, error){
 	"SYS$READ":       rms.SysRead,
 	"SYS$WRITE":      rms.SysWrite,
 	"SYS$DISCONNECT": rms.SysDisconnect,
+	"SYS$SPACE":      rms.SysSpace,
 }

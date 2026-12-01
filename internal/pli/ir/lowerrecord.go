@@ -121,3 +121,21 @@ func (l *lowerer) record(s *sema.Record) {
 		l.long(s.File), &Const{Value: int64(control), W: Long}, data, key, keyto, options,
 	}})
 }
+
+// fileBuiltin lowers CALL of a file-handling built-in subroutine
+// (PHASE-129's A.11): PLIG$ and its name, with the file's block, then
+// EXTEND's or SPACEBLOCK's count, or DISPLAY's structure's storage as a
+// fixed string, class S, which GOVAX$PLIRTL fills as far as it reaches.
+func (l *lowerer) fileBuiltin(s *sema.FileBuiltin) {
+	args := []Value{l.long(s.File)}
+
+	switch {
+	case s.Value != nil:
+		args = append(args, l.long(s.Value))
+	case s.Target != nil:
+		args = append(args, &Addr{Of: l.described(Descriptor{Class: ClassS, Dtype: DtypeT, Length: s.Size},
+			l.placeOf(s.Target), "DISPLAY's structure's storage, described")})
+	}
+
+	l.add(&Call{Routine: "PLIG$" + s.Name, Args: args})
+}

@@ -233,6 +233,66 @@ func TestBlockIO(t *testing.T) {
 	wantSts(t, "$WRITE without write access", service(t, f.ctx, SysWrite, testRabAddr), rmsFACNotAllowed)
 }
 
+// TestSpace: $SPACE moves a block stream's next block by RAB$L_BKT,
+// forward or back, STV the blocks skipped; not before block 1 nor past
+// the block after the last; a record stream's is RMS$_IOP (PHASE-129's
+// A.17).
+func TestSpace(t *testing.T) {
+	f := newCreateFixture(t, true)
+	newFileFAB(t, f.ctx, "DUA0:S.DAT", facBIO|facPut, 512, 0)
+	wantSts(t, "$CREATE", service(t, f.ctx, SysCreate, testFabAddr), rmsNormal)
+	connectRAB(t, f.ctx, testFabAddr)
+
+	for b := byte(1); b <= 4; b++ {
+		putLongwordAt(t, f.ctx, testRabAddr+rabBKT, 0)
+		putRecord(t, f.ctx, testRabAddr, bytes.Repeat([]byte{b}, 512))
+		wantSts(t, "$WRITE", service(t, f.ctx, SysWrite, testRabAddr), rmsNormal)
+	}
+
+	wantSts(t, "$CLOSE", service(t, f.ctx, SysClose, testFabAddr), rmsNormal)
+	putByte(t, f.ctx, testFabAddr+fabFAC, facBIO)
+	wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), rmsNormal)
+	connectRAB(t, f.ctx, testFabAddr)
+
+	space := func(n int32, skipped uint32) {
+		t.Helper()
+		putLongwordAt(t, f.ctx, testRabAddr+rabBKT, uint32(n))
+		wantSts(t, "$SPACE", service(t, f.ctx, SysSpace, testRabAddr), rmsNormal)
+
+		if stv := readLongword(t, f.ctx, testRabAddr+rabSTV); stv != skipped {
+			t.Errorf("$SPACE %d: STV %d, want %d", n, stv, skipped)
+		}
+	}
+
+	next := func(want byte) {
+		t.Helper()
+		putLongwordAt(t, f.ctx, testRabAddr+rabBKT, 0)
+		putLongwordAt(t, f.ctx, testRabAddr+rabUBF, testBlockAddr)
+		putWord(t, f.ctx, testRabAddr+rabUSZ, 512)
+		wantSts(t, "$READ", service(t, f.ctx, SysRead, testRabAddr), rmsNormal)
+
+		if b := readByte(t, f.ctx, testBlockAddr); b != want {
+			t.Errorf("read block holding %d, want %d", b, want)
+		}
+	}
+
+	space(2, 2)
+	next(3)
+	space(-3, 3)
+	next(1)
+	space(-5, 1)
+	next(1)
+	space(10, 3)
+	putLongwordAt(t, f.ctx, testRabAddr+rabBKT, 0)
+	wantSts(t, "$READ past the end", service(t, f.ctx, SysRead, testRabAddr), rmsEOF)
+
+	g := newCreateFixture(t, true)
+	newFileFAB(t, g.ctx, "DUA0:R.DAT", facPut, 80, 0)
+	wantSts(t, "$CREATE", service(t, g.ctx, SysCreate, testFabAddr), rmsNormal)
+	connectRAB(t, g.ctx, testFabAddr)
+	wantSts(t, "$SPACE on a record stream", service(t, g.ctx, SysSpace, testRabAddr), rmsIOP)
+}
+
 func TestBlockIOSharing(t *testing.T) {
 	f := newCreateFixture(t, true)
 	newFileFAB(t, f.ctx, "DUA0:B.DAT", facPut, 16, 0)

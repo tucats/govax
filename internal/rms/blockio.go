@@ -295,3 +295,50 @@ func SysDisconnect(ctx *Context, argv []uint32) (uint32, error) {
 
 	return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsNormal)
 }
+
+// SysSpace implements SYS$SPACE (RAB at argv[0]; PHASE-129's A.17): a
+// block stream's place moved RAB$L_BKT blocks, forward if positive and
+// back if negative, from the block the next transfer would use; RAB$L_STV
+// the blocks actually skipped, always positive. From the RMS manual: "The
+// Space service is intended primarily for use with magnetic tape files ...
+// For disk files, the next block pointer (NBP) is updated to reflect the
+// new sequential operation position." A move back stops at the file's
+// first block, and one forward at the block after its last data
+// (unconfirmed: what VMS does past either end). A record stream's is
+// RMS$_IOP, as $READ's.
+func SysSpace(ctx *Context, argv []uint32) (uint32, error) {
+	rabAddr := argv[0]
+
+	h, sts, err := ctx.streamOf(rabAddr)
+	if err != nil || sts != 0 {
+		return sts, err
+	}
+
+	if h.IsConsole() || h.IsRecordDevice() || !h.stream.blocks {
+		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsIOP)
+	}
+
+	count, err := ctx.loadLongword(rabAddr + rabBKT)
+	if err != nil {
+		return 0, err
+	}
+
+	from := int64(max(h.stream.nextBlock, 1))
+	to := from + int64(int32(count))
+	to = max(to, 1)
+	to = min(to, int64(h.lastDataBlock())+1)
+
+	h.stream.nextBlock = uint32(to)
+
+	skipped := to - from
+	if skipped < 0 {
+		skipped = -skipped
+	}
+
+	sts, err = storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsNormal)
+	if err != nil {
+		return 0, err
+	}
+
+	return sts, ctx.storeLongword(rabAddr+rabSTV, uint32(skipped))
+}

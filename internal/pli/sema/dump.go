@@ -274,6 +274,8 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+"CLOSE FILE("+Expression(s.File)+")"+envText(s.EnvList))
 	case *Record:
 		d.line(base.Pos, depth, label+recordText(s))
+	case *FileBuiltin:
+		d.line(base.Pos, depth, label+fileBuiltinText(s))
 	case *Return:
 		text := "RETURN"
 		if s.Value != nil {

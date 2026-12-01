@@ -1,0 +1,15 @@
+FILE
+    NAME BIFS.IDX
+    ORGANIZATION indexed
+RECORD
+    FORMAT fixed
+    SIZE 10
+KEY 0
+    TYPE string
+    SEG0_POSITION 0
+    SEG0_LENGTH 4
+KEY 1
+    TYPE string
+    SEG0_POSITION 4
+    SEG0_LENGTH 6
+    DUPLICATES yes

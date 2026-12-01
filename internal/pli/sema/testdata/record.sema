@@ -33,6 +33,12 @@
 14:58    CTL  FIXED BINARY(15)  at -200
 15:13    RO  CHARACTER(4)  readonly $PDATA  INITIAL('ABCD':CHAR(4))
 57:29    ONKEY  built-in  contextual
+80:10    DISPLAY  built-in  contextual
+81:10    EXTEND  built-in  contextual
+82:10    FLUSH  built-in  contextual
+83:10    NXTVOL  built-in  contextual
+84:10    REWIND  built-in  contextual
+85:10    SPACEBLOCK  built-in  contextual
 17:5     READ FILE(IN) INTO(LINE) varying
 18:5     READ FILE(IN) INTO(REC) 25 bytes
 19:5     READ FILE(IN) INTO(TABLE) 20 bytes
@@ -63,10 +69,16 @@
 72:5     DELETE FILE(ANY) KEY('A':CHAR(1)) FAST_DELETE INDEX_NUMBER(2:BIN(5))
 75:5     READ FILE(ANY) INTO(REC) 25 bytes RECORD_ID(IDS) RECORD_ID_TO(IDS) FIXED_CONTROL(CTL) 2 bytes
 76:5     REWRITE FILE(ANY) FROM(REC) 25 bytes RECORD_ID(IDS) FIXED_CONTROL(REC) 25 bytes
+80:5     CALL DISPLAY(ANY, REC 25 bytes)
+81:5     CALL EXTEND(ANY, 5:BIN(5))
+82:5     CALL FLUSH(F)
+83:5     CALL NEXT_VOLUME(ANY)
+84:5     CALL REWIND(ANY)
+85:5     CALL SPACEBLOCK(ANY, (K * 2:BIN(5)):BIN(31))
 57:15    ON-UNIT frame 0
 57:15      PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(ONKEY():CHAR(255) VAR)
 57:15    END
-80:1   END RECORD
+90:1   END RECORD
 --- messages
 31:5 RECORDNEEDS a READ statement needs the INTO or SET option (18.1.1)
 32:30 RECORDCOMBO the INTO and SET options can't both be given in a READ statement (18.1)
@@ -101,3 +113,7 @@
 78:39 BADOPTION FIXED_CONTROL_TO is no option of the WRITE OPTIONS statement
 79:55 RECORDTARGET the FIXED_CONTROL_TO option's variable must be a variable reference, not an expression (18.1)
 79:75 OPTIONTYPE RECORD_ID's value must be a (2) FIXED BINARY(31) array, not FIXED BINARY(15)
+86:10 BUILTINARGS DISPLAY takes a file and a structure variable
+87:22 OPTIONTYPE EXTEND's value must be an integer, not POINTER
+88:17 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(31) (16.1.1)
+89:23 NOTWRITABLE RO is READONLY, and can't be assigned a value

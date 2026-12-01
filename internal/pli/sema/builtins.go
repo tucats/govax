@@ -46,7 +46,7 @@ func init() {
 	}
 
 	for _, name := range []string{
-		"DISPLAY", "EXTEND", "FLUSH", "NEXT_VOLUME", "REWIND", "SPACEBLOCK", "RESIGNAL",
+		"DISPLAY", "EXTEND", "FLUSH", "NEXT_VOLUME", "NXTVOL", "REWIND", "SPACEBLOCK", "RESIGNAL",
 	} {
 		builtins[name] = builtinSubroutine
 	}

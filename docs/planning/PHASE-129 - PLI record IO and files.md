@@ -122,7 +122,7 @@ Revised by the survey (A.19, question 15).
 7. **Sharing and record locking** (done 2026-12-01): SHARED_READ, SHARED_WRITE, NO_SHARE
    (RMS$_FLK at OPEN), RMS$_RLK as ERROR, the locks' release (A.10); two
    processes in the test.
-8. **The built-in subroutines**: DISPLAY and `PLI_FILE_DISPLAY` (A.12),
+8. **The built-in subroutines** (done 2026-12-01): DISPLAY and `PLI_FILE_DISPLAY` (A.12),
    EXTEND, FLUSH, REWIND (a stream file's ENDFILE cleared), SPACEBLOCK
    (RMS: `$SPACE`, A.17), NEXT_VOLUME refused.
 9. **End to end**: an indexed inventory, a relative file of records,
@@ -344,6 +344,38 @@ Revised by the survey (A.19, question 15).
   (`TestLink_capturedRoutineWithoutLibraries` failed once in a full run
   and passed alone and in the next run: two images linked moments apart,
   unrelated to this phase.)
+- **2026-12-01:** Subtask 8, the built-in subroutines. `internal/pli/sysdef`,
+  govax's own PL/I definition modules, `%INCLUDE`'s last place (dclcmd's
+  `pliModuleSearch`), with its first module, PLI_FILE_DISPLAY (A.12:
+  Table 16-6's members, then 16-7's, then 16-8's device bits for DEVICE
+  and SPOOLING_DEVICE, every BIT(1) ALIGNED; 363 bytes). sema: CALL of a
+  file built-in is `FileBuiltin` (DISPLAY's structure checked as INTO's
+  variable, EXTEND's and SPACEBLOCK's count an integer; NXTVOL is
+  NEXT_VOLUME). GOVAX$PLIRTL's `plirtl_filebif.mar` (GSMATCH 1,33):
+  PLIG$DISPLAY (a buffer filled by `DISPLAY_TABLE`, each member's source an
+  option, a FAB, RAB, or FCB field or bit, or an attribute, and by code for
+  the file ID, dates, owner, protections as letters, the expanded title,
+  the organization, and the device bits from FAB$L_DEV and FAB$L_SDC, after
+  a `$DISPLAY` with a XABPRO and XABDAT; copied as far as the structure's
+  storage reaches), PLIG$EXTEND (FAB$L_ALQ, or DEQ for 0; the file opened
+  OUTPUT if it isn't open, as 16.4.2 says), PLIG$FLUSH, PLIG$NEXT_VOLUME
+  (ERROR with RMS$_IOP), PLIG$REWIND (`$FLUSH`, `$REWIND`; no current
+  record, no SET buffer; a stream file's ENDFILE and place cleared, so UG
+  8.5's ON-unit reads on), PLIG$SPACEBLOCK (`$SPACE`; a file not open is
+  opened through PLIG$OPEN with an ENVIRONMENT list of BLOCK_IO, one open
+  without it CONBLOKIO). sema's `TestDisplayOffsets` lays out the module
+  and holds each member's offset to PLIRTL_FILEBIF's D_ symbols. RMS
+  (A.17's item 1): `SysSpace` moves a block stream's next block (STV the
+  blocks skipped, kept between block 1 and the block after the last data;
+  a record stream's RMS$_IOP), with corevms's `rmsBlockKinds` (a RAB
+  service) and `unprivilegedServices` given SYS$SPACE; test `TestSpace`.
+  Found and fixed (Decision 22): the code generator's character
+  instructions read a VARYING string's length word with `mem`, which can't
+  reach a place through an address at an offset, so `'<' || P->MEMBER`
+  for a VARYING member of a based structure was COMPILERBUG; `length` now
+  makes such an operand with `place`, its register freed with the
+  instruction's other operands (MOVC3, MOVC5, CMPC3, CMPC5). Corpus:
+  `bifs`, with `bifs.fdl`.
 
 # Part A — the survey (2026-12-01)
 

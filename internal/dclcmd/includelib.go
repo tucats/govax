@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/fortran/sysdef"
+	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
@@ -43,7 +44,8 @@ type moduleSearch struct {
 }
 
 // fortranModuleSearch and pliModuleSearch are the two languages' rows.
-// PL/I's built-in modules are Phase 130's (internal/pli/sysdef, to come).
+// PL/I's built-in modules are internal/pli/sysdef's (Phase 129's
+// PLI_FILE_DISPLAY; Phase 130's the rest).
 var (
 	fortranModuleSearch = moduleSearch{
 		logical:     "FORT$LIBRARY",
@@ -52,8 +54,10 @@ var (
 		builtinSpec: "FORSYSDEF.TLB (built into govax)",
 	}
 	pliModuleSearch = moduleSearch{
-		logical: "PLI$LIBRARY",
-		library: "PLISYSDEF.TLB",
+		logical:     "PLI$LIBRARY",
+		library:     "PLISYSDEF.TLB",
+		builtin:     plisysdef.Module,
+		builtinSpec: "PLISYSDEF.TLB (built into govax)",
 	}
 )
 

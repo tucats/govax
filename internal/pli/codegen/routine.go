@@ -442,27 +442,38 @@ func (g *routineGen) move(m *ir.Move) {
 	fromAt, toAt := g.fitMem(m.From.At, numRegisters), g.fitMem(m.To.At, numRegisters-1)
 	from := g.place(fromAt, 1)
 	to := g.place(toAt, 1)
-	g.free(from, to)
+	toLen := g.length(m.To, numRegisters-2)
 	g.uses(0, 1, 2, 3, 4, 5)
 
 	if same {
-		g.emit("MOVC3", "", g.length(m.To), from.text, to.text)
+		g.free(from, to, toLen)
+		g.emit("MOVC3", "", toLen.text, from.text, to.text)
 
 		return
 	}
 
-	g.emit("MOVC5", "", g.length(m.From), from.text, blank, g.length(m.To), to.text)
+	fromLen := g.length(m.From, numRegisters-3)
+	g.free(from, to, toLen, fromLen)
+	g.emit("MOVC5", "", fromLen.text, from.text, blank, toLen.text, to.text)
 }
 
 // length is a string's length as a character instruction's word operand:
 // an immediate, or the word or longword it is read from (a longword's low
-// word is its value, a length being at most 32767).
-func (g *routineGen) length(t ir.Text) string {
+// word is its value, a length being at most 32767). A length word reached
+// through an address at an offset (a VARYING member of a based
+// structure's) has that address in a register, from the regs free, which
+// the caller frees with the instruction's other operands.
+func (g *routineGen) length(t ir.Text, regs int) operand {
 	if t.Len == nil {
-		return immediate(int64(t.Length))
+		return operand{text: immediate(int64(t.Length)), reg: -1}
 	}
 
-	return g.mem(t.Len.(*ir.Load).From)
+	from := t.Len.(*ir.Load).From
+	if direct(from) {
+		return operand{text: g.mem(from), reg: -1}
+	}
+
+	return g.place(g.fitMem(from, regs), 2)
 }
 
 // shortMove copies 16 bytes or fewer by MOVQ, MOVL, MOVW, and MOVB. An
@@ -759,15 +770,18 @@ func (g *routineGen) compareText(c *ir.TextCmp) {
 	l, r := c.Left, c.Right
 	leftAt, rightAt := g.fitMem(l.At, numRegisters), g.fitMem(r.At, numRegisters-1)
 	left, right := g.place(leftAt, 1), g.place(rightAt, 1)
-	g.free(left, right)
+	leftLen := g.length(l, numRegisters-2)
 
 	if ir.SameLength(l, r) {
-		g.emit("CMPC3", "", g.length(l), left.text, right.text)
+		g.free(left, right, leftLen)
+		g.emit("CMPC3", "", leftLen.text, left.text, right.text)
 
 		return
 	}
 
-	g.emit("CMPC5", "", g.length(l), left.text, blank, g.length(r), right.text)
+	rightLen := g.length(r, numRegisters-3)
+	g.free(left, right, leftLen, rightLen)
+	g.emit("CMPC5", "", leftLen.text, left.text, blank, rightLen.text, right.text)
 }
 
 // mask is the routine's entry mask: IV and DV, so integer and decimal

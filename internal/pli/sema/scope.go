@@ -561,6 +561,10 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 		return a.resignal(base, name, apply)
 	}
 
+	if sym.Class == Builtin {
+		return a.fileBuiltin(base, name, apply)
+	}
+
 	callee, ok := a.calleeOf(sym, name)
 	if !ok {
 		return nil
@@ -624,12 +628,8 @@ func (a *analyzer) call(s *ast.Call) bool {
 		a.report("BUILTINFUNC", name.Pos, name.Name)
 
 		return false
-	case sym.Class == Builtin && sym.Name == "RESIGNAL":
-		return true
 	case sym.Class == Builtin:
-		a.notImpl(name.Pos, "the built-in subroutine "+name.Name)
-
-		return false
+		return true
 	case sym.Class != Entry && !isData(sym, EntryData):
 		a.report("NOTENTRY", name.Pos, name.Name, sym.describe())
 

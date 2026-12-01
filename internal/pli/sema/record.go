@@ -407,7 +407,7 @@ func (a *analyzer) recordData(stmt *Record, o *ast.Option) bool {
 		return false
 	}
 
-	if (o.Name == "INTO" || o.Name == "FIXED_CONTROL_TO") && !a.writable(sym, r) {
+	if (o.Name == "INTO" || o.Name == "FIXED_CONTROL_TO" || o.Name == "DISPLAY") && !a.writable(sym, r) {
 		return false
 	}
 
