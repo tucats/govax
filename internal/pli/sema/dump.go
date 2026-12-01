@@ -275,7 +275,21 @@ func (d *dumper) stmt(s Stmt, depth int) {
 	case *Null:
 		d.line(base.Pos, depth, label+"(null)")
 	case *Call:
-		d.line(base.Pos, depth, label+"CALL "+s.Proc.Name)
+		text := "CALL " + s.Proc.Name
+
+		if len(s.Args) > 0 {
+			args := make([]string, len(s.Args))
+			for i, arg := range s.Args {
+				args[i] = Expression(arg.Value)
+				if !arg.ByRef {
+					args[i] = "dummy " + args[i]
+				}
+			}
+
+			text += "(" + strings.Join(args, ", ") + ")"
+		}
+
+		d.line(base.Pos, depth, label+text)
 	case *Begin:
 		d.line(base.Pos, depth, label+"BEGIN")
 		d.body(s.Block.Body, depth+1)

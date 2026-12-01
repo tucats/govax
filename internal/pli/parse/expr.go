@@ -105,6 +105,10 @@ func (p *parser) primary() ast.Expr {
 		e := p.expression()
 		p.expect(lex.RParen, "an operator or a closing parenthesis")
 
+		if p.file != nil {
+			p.file.Parenthesized[e] = true
+		}
+
 		return e
 	}
 

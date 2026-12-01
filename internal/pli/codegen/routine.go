@@ -395,7 +395,9 @@ func (g *routineGen) shortMove(m *ir.Move) {
 	defer func() { g.free(held...) }()
 
 	at := func(p ir.Mem) func(int) string {
-		if p.Index == nil {
+		// A place reached through an address or in another frame can't
+		// take the pieces' offsets: its address is made in a register.
+		if p.Index == nil && p.Frame == nil && !p.Deferred {
 			return func(k int) string {
 				p := p
 				p.Offset += k

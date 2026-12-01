@@ -480,6 +480,10 @@ func (c *checker) value(v Value, w Width) error {
 	}
 
 	switch v := v.(type) {
+	case *Arg:
+		if v.N < 1 || v.N > 255 {
+			return fmt.Errorf("argument %d of the argument list", v.N)
+		}
 	case *Register:
 		if v.N != R1 && v.N != FP {
 			return fmt.Errorf("register %d's value", v.N)

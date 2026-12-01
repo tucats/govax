@@ -450,8 +450,24 @@ func (a *analyzer) settleStructure(major *Symbol) {
 
 	a.settleNode(major, nil, where)
 
-	if major.Parameter {
-		major.broken = true
+	// A structure parameter is laid out as any structure, its storage its
+	// argument's (Phase 125's A.7); one with a member of a * extent needs a
+	// descriptor of its own (UG's CMPLXDOPE), NOTIMPL.
+	if major.Parameter && !major.broken {
+		star := false
+
+		eachBase(major, func(m *Symbol) {
+			star = star || m.Type.Star || m.Attributes != nil && m.Attributes.StarExtent
+		})
+
+		if star {
+			a.notImpl(major.Pos, "a structure parameter with a * extent in it")
+			a.breakAll(major)
+
+			return
+		}
+
+		a.layoutStructure(major)
 
 		return
 	}

@@ -1,0 +1,123 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for ARGS, the main procedure: a frame of 32 bytes below FP
+;   I     FIXED BINARY(31)          -4(FP)   ARGS.I
+;   K     FIXED BINARY(15)          -10(FP)  ARGS.K
+;   S     CHARACTER(10)             -20(FP)  ARGS.S
+;   R     structure of 4 bytes      -8(FP)   ARGS.R
+;     .X  FIXED BINARY(31)          +0
+;   $T1   a dummy argument          -24(FP)  ARGS.$T1
+;   $D1   a LIST item's descriptor  -32(FP)  ARGS.$D1
+;
+ARGS.I = -4				; I, FIXED BINARY(31)
+ARGS.K = -10				; K, FIXED BINARY(15)
+ARGS.S = -20				; S, CHARACTER(10)
+ARGS.R = -8				; R, structure of 4 bytes
+ARGS.$T1 = -24				; $T1, a dummy argument
+ARGS.$D1 = -32				; $D1, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+ARGS.$K1:				; a descriptor's prototype
+	.WORD	10			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Parameters and arguments (Phase 125's A.7). */
+;    2  ARGS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	ARGS,^M<IV,DV>
+	SUBL2	#32,SP			; the frame
+;    3      DECLARE I FIXED BINARY(31), K FIXED BINARY(15), S CHARACTER(10), 1 R, 2 X FIXED BINARY(31);
+;    4      CALL P(I, K, S, R);
+	CVTWL	ARGS.K(FP),ARGS.$T1(FP)
+	MOVQ	ARGS.$K1,ARGS.$D1(FP)
+	MOVAB	ARGS.S(FP),ARGS.$D1+4(FP)
+	PUSHAB	ARGS.R(FP)
+	PUSHAB	ARGS.$D1(FP)
+	PUSHAB	ARGS.$T1(FP)
+	PUSHAB	ARGS.I(FP)
+	MOVL	FP,R1
+	CALLS	#4,G^ARGS.P
+;    5  P: PROCEDURE(A, B, T, Q);
+;    6      DECLARE A FIXED BINARY(31), B FIXED BINARY(31), T CHARACTER(*), 1 Q, 2 X FIXED BINARY(31),
+;    7              BUF CHARACTER(A);
+;    8      A = B + Q.X;
+;    9      BUF = T;
+;   10      CALL INNER;
+;   11  INNER: PROCEDURE;
+;   12          A = LENGTH(T);
+;   13      END INNER;
+;   14  END P;
+;   15  END ARGS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for ARGS.P, an external procedure: a frame of 36 bytes below FP
+;   BUF    CHARACTER(*)                            -8(FP)   ARGS.P.BUF
+;   $LINK  the static link, the parent block's FP  -12(FP)  ARGS.P.$LINK
+;   A      the address of FIXED BINARY(31)         -16(FP)  ARGS.P.A
+;   B      the address of FIXED BINARY(31)         -20(FP)  ARGS.P.B
+;   T      the address of CHARACTER(*)             -28(FP)  ARGS.P.T
+;   $E5    a descriptor's address                  -32(FP)  ARGS.P.$E5
+;   Q      the address of structure of 4 bytes     -36(FP)  ARGS.P.Q
+;     .X   FIXED BINARY(31)                        +0
+;
+ARGS.P.BUF = -8				; BUF, CHARACTER(*)
+ARGS.P.$LINK = -12			; $LINK, the static link, the parent block's FP
+ARGS.P.A = -16				; A, the address of FIXED BINARY(31)
+ARGS.P.B = -20				; B, the address of FIXED BINARY(31)
+ARGS.P.T = -28				; T, the address of CHARACTER(*)
+ARGS.P.$E5 = -32			; $E5, a descriptor's address
+ARGS.P.Q = -36				; Q, the address of structure of 4 bytes
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	ARGS.P,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#36,SP			; the frame
+	MOVL	R1,ARGS.P.$LINK(FP)
+	MOVL	4(AP),ARGS.P.A(FP)
+	MOVL	8(AP),ARGS.P.B(FP)
+	MOVL	12(AP),ARGS.P.$E5(FP)
+	MOVL	#4,R0
+	MOVAB	@ARGS.P.$E5(FP)[R0],R0
+	MOVL	(R0),ARGS.P.T(FP)
+	CVTWL	@ARGS.P.$E5(FP),ARGS.P.T+4(FP)
+	MOVL	16(AP),ARGS.P.Q(FP)
+	MOVL	@ARGS.P.A(FP),ARGS.P.BUF+4(FP)
+	TSTL	ARGS.P.BUF+4(FP)
+	BLSS	ARGS.P.$2
+	BRW	ARGS.P.$1
+ARGS.P.$2:
+	CLRL	ARGS.P.BUF+4(FP)
+ARGS.P.$1:
+	MOVL	ARGS.P.BUF+4(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,ARGS.P.BUF(FP)
+	ADDL3	@ARGS.P.B(FP),@ARGS.P.Q(FP),@ARGS.P.A(FP)
+	MOVC5	ARGS.P.T+4(FP),@ARGS.P.T(FP),#^A/ /,ARGS.P.BUF+4(FP),@ARGS.P.BUF(FP)
+	MOVL	FP,R1
+	CALLS	#0,G^ARGS.P.INNER
+	MOVL	#1,R0
+	RET
+
+; Storage map for ARGS.P.INNER, an external procedure: a frame of 8 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  ARGS.P.INNER.$LINK
+;   $T1    a string's length                       -8(FP)  ARGS.P.INNER.$T1
+;
+ARGS.P.INNER.$LINK = -4			; $LINK, the static link, the parent block's FP
+ARGS.P.INNER.$T1 = -8			; $T1, a string's length
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	ARGS.P.INNER,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+	MOVL	R1,ARGS.P.INNER.$LINK(FP)
+	MOVL	ARGS.P.INNER.$LINK(FP),R0
+	MOVL	ARGS.P.T+4(R0),ARGS.P.INNER.$T1(FP)
+	MOVL	ARGS.P.INNER.$LINK(FP),R0
+	MOVL	ARGS.P.INNER.$T1(FP),@ARGS.P.A(R0)
+	MOVL	#1,R0
+	RET
+
+	.END	ARGS

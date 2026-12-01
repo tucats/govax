@@ -1,0 +1,88 @@
+/* Parameters and arguments (13.1.8): a variable of its parameter's type
+   passed by reference, one of another type, a parenthesized one, and an
+   expression passed as dummy arguments; a FIXED DECIMAL parameter; a
+   CHARACTER(*) parameter given a fixed string, a constant, and a VARYING
+   string; an array and a structure; an AUTOMATIC CHARACTER(N) whose N is a
+   parameter; and a nested procedure changing its parent's parameter. */
+ARGS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J) FIXED BINARY(31), K FIXED BINARY(15), D FIXED DECIMAL(7,2),
+            S CHARACTER(10), V CHARACTER(20) VARYING,
+            A(3) FIXED BINARY(31) INITIAL(1, 2, 3),
+            1 R,
+              2 X FIXED BINARY(31),
+              2 Y CHARACTER(4);
+
+    I = 5;
+    CALL TWICE(I);
+    PUT SKIP LIST('twice', I);
+    K = 7;
+    CALL TWICE(K);
+    PUT SKIP LIST('dummy', K);
+    CALL TWICE((I));
+    CALL TWICE(I + 1);
+    PUT SKIP LIST('parens', I);
+    D = 1.25;
+    CALL SCALE(D, 3);
+    PUT SKIP LIST('scaled', D);
+    S = 'hello';
+    CALL SHOUT(S);
+    CALL SHOUT('abc');
+    V = 'xyz';
+    CALL SHOUT(V);
+    PUT SKIP LIST('[' || S || ']', V);
+    CALL SUMUP(A, J);
+    PUT SKIP LIST('sum', J);
+    R.X = 3;
+    R.Y = 'abcd';
+    CALL REC(R);
+    PUT SKIP LIST(R.X, R.Y);
+    CALL LOCAL(4);
+    CALL NEST(2);
+
+TWICE: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    N = N * 2;
+END TWICE;
+
+SCALE: PROCEDURE(X, F);
+    DECLARE X FIXED DECIMAL(7,2), F FIXED DECIMAL(3);
+    X = X * F;
+END SCALE;
+
+SHOUT: PROCEDURE(T);
+    DECLARE T CHARACTER(*);
+    T = TRANSLATE(T, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
+    PUT SKIP LIST('[' || T || ']', LENGTH(T));
+END SHOUT;
+
+SUMUP: PROCEDURE(B, TOTAL);
+    DECLARE B(3) FIXED BINARY(31), TOTAL FIXED BINARY(31), I FIXED BINARY(31);
+    TOTAL = 0;
+    DO I = 1 TO 3;
+        TOTAL = TOTAL + B(I);
+    END;
+END SUMUP;
+
+REC: PROCEDURE(Q);
+    DECLARE 1 Q,
+              2 X FIXED BINARY(31),
+              2 Y CHARACTER(4);
+    Q.X = Q.X + 1;
+    Q.Y = 'wxyz';
+END REC;
+
+LOCAL: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31), BUF CHARACTER(N);
+    BUF = 'abcdefgh';
+    PUT SKIP LIST('[' || BUF || ']', LENGTH(BUF));
+END LOCAL;
+
+NEST: PROCEDURE(M);
+    DECLARE M FIXED BINARY(31);
+    CALL INNER;
+    PUT SKIP LIST('nest', M);
+INNER: PROCEDURE;
+        M = M + 100;
+    END INNER;
+END NEST;
+END ARGS;

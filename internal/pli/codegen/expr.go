@@ -228,8 +228,11 @@ func (g *routineGen) fitMem(m ir.Mem, n int) ir.Mem {
 }
 
 // direct reports whether a place is an operand as it is (mem), with no
-// index or frame to compute first.
-func direct(m ir.Mem) bool { return m.Index == nil && m.Frame == nil }
+// index or frame to compute first, nor an offset past an address (a
+// structure parameter's member), which becomes an index.
+func direct(m ir.Mem) bool {
+	return m.Index == nil && m.Frame == nil && !(m.Deferred && m.Offset != 0)
+}
 
 // fitOp fits an operation into n registers, spilling its harder operand
 // until it fits.
@@ -456,6 +459,8 @@ func (g *routineGen) operand(v ir.Value) operand {
 		return operand{text: "#" + v.Name, reg: -1}
 	case *ir.Register:
 		return operand{text: register(v.N), reg: -1}
+	case *ir.Arg:
+		return operand{text: strconv.Itoa(4*v.N) + "(AP)", reg: -1}
 	case *ir.Load:
 		return g.place(v.From, int(v.W))
 	}
@@ -556,6 +561,12 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 	case *ir.Register:
 		t := target()
 		g.emit("MOVL", "", register(v.N), t.text)
+
+		return t
+
+	case *ir.Arg:
+		t := target()
+		g.emit("MOVL", "", strconv.Itoa(4*v.N)+"(AP)", t.text)
 
 		return t
 

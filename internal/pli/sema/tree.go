@@ -3,6 +3,7 @@ package sema
 import (
 	"math/big"
 
+	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/vaxfloat"
 )
@@ -51,6 +52,10 @@ type Block struct {
 	// Main is whether the procedure has OPTIONS(MAIN), where RUN starts
 	// the program.
 	Main bool
+
+	// Params are a procedure's parameters, in its PROCEDURE statement's
+	// order.
+	Params []*Symbol
 
 	// Underflow is whether the procedure has OPTIONS(UNDERFLOW): a
 	// floating result too small for its format is then the UNDERFLOW
@@ -187,6 +192,12 @@ type Symbol struct {
 	// procedure's name); nil for any other name.
 	Proc *Block
 
+	// ExtentAST is an AUTOMATIC CHARACTER(n)'s n when it is an expression,
+	// and Extent that expression analyzed, a FIXED BINARY(31) value the
+	// block's entry code computes (Phase 125's A.7).
+	ExtentAST ast.Expr
+	Extent    Expr
+
 	// Initial is a variable's INITIAL list, analyzed (initial.go); nil if
 	// it has none. An AUTOMATIC variable's is assigned by the block's
 	// entry code at each activation (11.1.5).
@@ -312,12 +323,23 @@ type DoSpec struct {
 	Repeat        bool
 }
 
-// Call is a CALL statement of an internal procedure without parameters
-// (13.1.4): Proc is the procedure's block. (Arguments, external
-// procedures, and entry variables come with later subtasks.)
+// Call is a CALL statement of an internal procedure (13.1.4): Proc is the
+// procedure's block, Args its arguments, one per parameter. (External
+// procedures and entry variables come with later subtasks.)
 type Call struct {
 	StmtBase
 	Proc *Block
+	Args []*Argument
+}
+
+// Argument is one argument of a call (13.1.8.2): Value, the written
+// argument, passed by reference when ByRef (a variable of the parameter's
+// type, or an array or structure), else as a dummy argument, Value
+// converted to Param's type in a temporary.
+type Argument struct {
+	Value Expr
+	Param *Symbol
+	ByRef bool
 }
 
 // Begin is a begin block where it stands among its parent's statements

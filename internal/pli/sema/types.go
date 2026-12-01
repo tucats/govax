@@ -112,7 +112,20 @@ type Type struct {
 
 	// Picture is a PICTURE type's picture, its iteration factors expanded.
 	Picture string
+
+	// Star is set on a CHARACTER string whose length is known only when
+	// the program runs and whose storage has no length word: a
+	// CHARACTER(*) parameter's (its argument's length) or an AUTOMATIC
+	// CHARACTER(n) with n an expression (evaluated at block entry). Such a
+	// type is VARYING too, at most Length, for every rule that needs only
+	// "a length known when the program runs"; assignment to one pads and
+	// cuts as to a fixed string. Its variable's slot holds the string's
+	// address and its length (Phase 125's A.7).
+	Star bool
 }
+
+// starChar is the type of a CHARACTER string of a run-time length.
+var starChar = Type{Kind: Character, Length: MaxLength, Varying: true, Star: true}
 
 // PictureOf is the type of a picture read by package picture.
 func PictureOf(p *picture.Picture) Type {
@@ -241,7 +254,10 @@ func (t Type) Size() int {
 	case FloatBinary, FloatDecimal:
 		return t.Format.Size()
 	case Character:
-		if t.Varying {
+		switch {
+		case t.Star:
+			return 8 // its address and its length
+		case t.Varying:
 			return t.Length + 2
 		}
 
@@ -268,6 +284,10 @@ func (t Type) Align() int {
 	case FloatBinary, FloatDecimal, Structure, LabelValue:
 		return 4
 	case Character:
+		if t.Star {
+			return 4
+		}
+
 		if t.Varying {
 			return 2
 		}
@@ -289,7 +309,10 @@ func (t Type) String() string {
 	case FloatDecimal:
 		return "FLOAT DECIMAL" + t.precision()
 	case Character:
-		if t.Varying {
+		switch {
+		case t.Star:
+			return "CHARACTER(*)"
+		case t.Varying:
 			return fmt.Sprintf("CHARACTER(%d) VARYING", t.Length)
 		}
 
@@ -330,6 +353,10 @@ func (t Type) Short() string {
 	case FloatDecimal:
 		return "FLT DEC" + t.precision() + " " + t.Format.String()
 	case Character:
+		if t.Star {
+			return "CHAR(*)"
+		}
+
 		if t.Varying {
 			return fmt.Sprintf("CHAR(%d) VAR", t.Length)
 		}

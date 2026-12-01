@@ -143,11 +143,10 @@ func walkStatements(stmts []ast.Stmt, visit func(ast.Stmt)) {
 	}
 }
 
-// parameters declares a procedure's parameters in its block: a parameter
-// the block declares is marked one, and one it doesn't is FIXED BINARY(31)
-// with a warning (11.1.1's default, unconfirmed for parameters). A
-// parameter's storage is Phase 125's, so its symbol says nothing to the
-// code (broken).
+// parameters declares a procedure's parameters in its block, in order
+// (Block.Params): a parameter the block declares is marked one, and one it
+// doesn't is FIXED BINARY(31) with a warning (11.1.1's default,
+// unconfirmed for parameters).
 func (a *analyzer) parameters(params []*ast.Name) {
 	for _, p := range params {
 		sym := a.block.names[p.Name]
@@ -164,7 +163,7 @@ func (a *analyzer) parameters(params []*ast.Name) {
 		}
 
 		sym.Parameter = true
-		sym.broken = true
+		a.block.Params = append(a.block.Params, sym)
 	}
 }
 
@@ -534,13 +533,17 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 
 	if name, ok := target.(*ast.Name); ok {
 		if sym := a.find(name); sym != nil && sym.Class == Entry && sym.Proc != nil {
-			if hasArgs && len(apply.Args) > 0 {
-				a.notImpl(base.Pos, "a CALL with arguments")
+			var written []ast.Expr
+			if hasArgs {
+				written = apply.Args
+			}
 
+			args, good := a.arguments(name.Name, name.Pos, sym.Proc, written)
+			if !good {
 				return nil
 			}
 
-			return &Call{StmtBase: base, Proc: sym.Proc}
+			return &Call{StmtBase: base, Proc: sym.Proc, Args: args}
 		}
 	}
 

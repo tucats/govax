@@ -147,7 +147,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 			l.r.Statics = append(l.r.Statics, static)
 		}
 
-		if sym.Home() != sema.FrameHome {
+		if sym.Home() != sema.FrameHome || sym.Parameter {
 			continue
 		}
 
@@ -159,6 +159,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 			Sym:     sym,
 			Note:    variableNote(sym),
 			Routine: l.r,
+			Indirect: sym.Type.Star,
 		}
 
 		l.r.Slots = append(l.r.Slots, slot)
@@ -183,6 +184,9 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		l.r.Link.Name = "$LINK"
 		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
 	}
+
+	l.parameters(b)
+	l.runTimeExtents(b)
 
 	// The block's internal procedures, each a routine of its own, made
 	// once whatever calls it (a begin block's is made where it stands).
@@ -417,17 +421,20 @@ func (l *lowerer) varMem(sym *sema.Symbol) Mem {
 		return Mem{Static: static, Offset: offset, Bit: bit}
 	}
 
-	if slot, ok := l.vars[sym]; ok {
-		return Mem{Slot: slot, Offset: offset, Bit: bit}
-	}
-
-	// An outer block's variable, in its activation's frame (A.6).
-	slot, ok := l.ctx.vars[sym]
+	slot, ok := l.vars[sym]
 	if !ok {
-		panic("ir: no slot for " + sym.Name)
+		// An outer block's variable, in its activation's frame (A.6).
+		if slot, ok = l.ctx.vars[sym]; !ok {
+			panic("ir: no slot for " + sym.Name)
+		}
 	}
 
-	return Mem{Slot: slot, Offset: offset, Bit: bit, Frame: l.frameOf(slot.Routine)}
+	m := Mem{Slot: slot, Offset: offset, Bit: bit, Deferred: slot.Indirect}
+	if slot.Routine != l.r {
+		m.Frame = l.frameOf(slot.Routine)
+	}
+
+	return m
 }
 
 // statements lowers a list of statements.
@@ -558,5 +565,98 @@ func (l *lowerer) callStmt(s *sema.Call) {
 		link = l.frameOf(parent)
 	}
 
-	l.add(&Call{Routine: name, Link: link})
+	l.add(&Call{Routine: name, Args: l.arguments(s.Args), Link: link})
+}
+
+// parameters gives each of a procedure's parameters its slot, the address
+// of its argument, copied there from the argument list at entry (A.7): a
+// CHARACTER(*) parameter's argument is a class S descriptor, whose address
+// and length the slot holds.
+func (l *lowerer) parameters(b *sema.Block) {
+	for i, sym := range b.Params {
+		if sym.Type.Kind == sema.Invalid {
+			continue
+		}
+
+		size := 4
+		if sym.Type.Star {
+			size = 8
+		}
+
+		slot := l.hold(Control, size, "the parameter "+sym.Name+"'s address")
+		slot.Name, slot.Kind, slot.Sym, slot.Indirect = sym.Name, Variable, sym, true
+		slot.Note = "the address of " + variableNote(sym)
+		l.vars[sym] = slot
+		l.ctx.vars[sym] = slot
+
+		arg := &Arg{N: i + 1}
+
+		if !sym.Type.Star {
+			l.add(&Assign{To: Mem{Slot: slot}, Value: arg})
+
+			continue
+		}
+
+		desc := Mem{Slot: l.hold(Control, 4, "a descriptor's address")}
+		l.add(&Assign{To: desc, Value: arg})
+		deferred := desc
+		deferred.Deferred = true
+
+		pointer := deferred
+		pointer.Offset = 4
+		l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: pointer, W: Long}})
+		l.add(&Assign{To: Mem{Slot: slot, Offset: 4}, Value: &Convert{To: Long, From: &Load{From: deferred, W: Word}}})
+	}
+}
+
+// runTimeExtents lays out a block's AUTOMATIC CHARACTER(n) strings whose n
+// is an expression (A.7): n computed (a negative one made 0), and that
+// many bytes made on the stack for the block's life, their address and
+// length in the variable's slot.
+func (l *lowerer) runTimeExtents(b *sema.Block) {
+	for _, sym := range b.Symbols {
+		if sym.Extent == nil {
+			continue
+		}
+
+		slot := l.vars[sym]
+		length := Mem{Slot: slot, Offset: 4}
+		l.add(&Assign{To: length, Value: l.long(sym.Extent)})
+		l.add(&When{
+			If:   &Cmp{Rel: Lt, Left: &Load{From: length, W: Long}, Right: &Const{Value: 0, W: Long}},
+			Then: []Stmt{&Assign{To: length, Value: &Const{Value: 0, W: Long}}},
+		})
+		l.add(&StackAlloc{Size: &Load{From: length, W: Long}, To: Mem{Slot: slot}})
+	}
+}
+
+// arguments are a call's arguments, each an address (13.1.8.2): a variable
+// passed by reference, its place's (a CHARACTER(*) parameter's argument a
+// class S descriptor of it); any other value converted to its parameter's
+// type in a dummy argument, a temporary, whose address is passed.
+func (l *lowerer) arguments(args []*sema.Argument) []Value {
+	values := make([]Value, len(args))
+
+	for i, arg := range args {
+		pt := arg.Param.Type
+
+		switch {
+		case pt.Star && arg.ByRef:
+			values[i] = &Addr{Of: l.textItem(l.textOf(arg.Value))}
+		case pt.Star:
+			// A copy of the character value, its own length.
+			from := l.textOf(arg.Value)
+			to := Text{At: l.room(from.Length, lengthValue(from), "a dummy argument"), Length: from.Length, Len: from.Len}
+			l.add(&Move{To: to, From: from})
+			values[i] = &Addr{Of: l.textItem(to)}
+		case arg.ByRef:
+			values[i] = &Addr{Of: l.placeOf(arg.Value)}
+		default:
+			at := Mem{Slot: l.temporary(Temporary, max(pt.Size(), 1), "a dummy argument")}
+			l.storeHeld(at, pt, l.holdValue(arg.Value))
+			values[i] = &Addr{Of: at}
+		}
+	}
+
+	return values
 }

@@ -90,6 +90,7 @@ Every program stays as later phases add theirs.
 | `selerr.pli` | A SELECT with no WHEN true and no OTHERWISE: PLIG$ERROR's message and SS$_ABORT until Phase 127 (Phase 125) |
 | `begins.pli` | BEGIN blocks: a variable shadowing an outer one, the parent's and the grandparent's variables (binary, VARYING, decimal) reached through the static link, an AUTOMATIC INITIAL made afresh in a loop, and RETURN in a begin block returning from the procedure (Phase 125) |
 | `procs.pli` | Internal procedures: recursion through outer variables (5!), a recursive procedure's AUTOMATIC variable per activation, procedures nested three deep reaching their parent's and grandparent's variables and the main procedure's STATIC one, and a call from the deepest to a procedure declared two blocks out (Phase 125) |
+| `args.pli` | Parameters and arguments: by reference, a dummy for a mismatched variable (DUMMYARG, in `args.msg`), a parenthesized variable and an expression as dummies, a FIXED DECIMAL parameter given a constant, a CHARACTER(*) parameter given a fixed string (changed in place), a constant, and a VARYING string, an array and a structure by reference, an AUTOMATIC CHARACTER(N) of a parameter's length, and a nested procedure changing its parent's parameter (Phase 125) |
 
 ## Programs of several compilations
 

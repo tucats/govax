@@ -337,6 +337,10 @@ var messages = map[string]kind{
 	// in a DO group of its own block, or names a label that isn't on one
 	// around it (14.7).
 	"BADLEAVE": {Error, "this LEAVE %s (14.7)"},
+	"ARGCOUNT": {Error, "%s takes %d arguments, not %d (13.1.8.2)"},
+	"EMPTYARG": {Error, "%s takes no arguments"},
+	"TOPOLOGY": {Error, "argument %d of %s must be an array or structure of its parameter's shape (13.1.8.2)"},
+	"DUMMYARG": {Warning, "argument %d of %s is a dummy argument: a %s variable where a %s parameter is (13.1.8.2)"},
 	"NOLABEL":  {Error, "no statement is labeled %s (14.6.1)"},
 	"NOTLABEL": {Error, "a GOTO needs a label, not a %s value (14.6)"},
 	"LABELUSE": {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},

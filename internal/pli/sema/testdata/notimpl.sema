@@ -3,22 +3,23 @@
 41:1     SECOND  entry  external
 43:9     OUTER  FIXED BINARY(31)  static $DATA
 30:14    SYSPRINT  file  external  contextual
-2:1    PROCEDURE LATER OPTIONS(MAIN) frame 80
+2:1    PROCEDURE LATER OPTIONS(MAIN) frame 92
 3:13     F  FLOAT BINARY(24)  at -4
-3:22     D  FIXED DECIMAL(5)  at -69
-3:42     V  CHARACTER(10) VARYING  at -64
+3:22     D  FIXED DECIMAL(5)  at -81
+3:42     V  CHARACTER(10) VARYING  at -76
 3:62     ARR  (1:10) FIXED BINARY(31)  strides 4  origin -4  at -44
 4:15     S  structure of 4 bytes  at -48
 4:20       2 M  FIXED BINARY(31)  +0
-5:13     P  FIXED BINARY(15,2)  at -66
+5:13     P  FIXED BINARY(15,2)  at -78
 5:35     STAR  (broken)  [CHARACTER(*) (broken)]
-5:49     LEN  (broken)  [CHARACTER(N) AUTOMATIC INTERNAL]
-6:13     K  CHARACTER(4)  at -73  INITIAL('   5':CHAR(4))
-7:13     J  FIXED BINARY(31)  at -52
-7:30     C  CHARACTER(5)  at -78
-7:41     B  CHARACTER(1)  at -79
+5:49     LEN  CHARACTER(*)  at -56
+6:13     K  CHARACTER(4)  at -85  INITIAL('   5':CHAR(4))
+7:13     J  FIXED BINARY(31)  at -60
+7:30     C  CHARACTER(5)  at -90
+7:41     B  CHARACTER(1)  at -91
 9:1      L  label
 2:13     X  parameter  implicit
+5:58     N  FIXED BINARY(31)  at -64  implicit
 15:9     INDEX  built-in  contextual
 8:5      GOTO L
 9:1      L: J = cvt((cvt(J):FLT BIN(53) D ** cvt(cvt(C):DEC(31)):BIN(31)):FLT BIN(53) D):BIN(31)
@@ -60,12 +61,12 @@
 31:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
 2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
-5:58 NOTIMPL a string length that isn't a constant is not implemented yet
 6:28 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to CHARACTER(4)
 2:1 NOTIMPL a procedure with parameters is not implemented yet
 2:1 NOTIMPL the RETURNS option is not implemented yet
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
 2:58 NOTIMPL the PROCEDURE option RECURSIVE is not implemented yet
+5:58 IMPLICIT N is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 9:14 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as an operand of **
 11:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED BINARY(31) by the assignment
 12:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(5) by the assignment

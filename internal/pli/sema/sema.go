@@ -34,6 +34,7 @@ type Options struct {
 // AnalyzeWith is Analyze under the command's options.
 func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 	a := &analyzer{
+		parens:        file.Parenthesized,
 		gFloat:        opts.GFloat,
 		messages:      messages,
 		externals:     map[string]*Symbol{},
@@ -103,6 +104,9 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 // and where the analysis stands.
 type analyzer struct {
 	messages *diag.List
+
+	// parens are the expressions written in parentheses of their own.
+	parens map[ast.Expr]bool
 
 	// dos are the DO groups around the statement being analyzed, in its
 	// block, innermost last: what a LEAVE may leave.
@@ -225,6 +229,7 @@ func (a *analyzer) procedure(b *ast.Block) {
 		a.notImpl(b.Pos, "an external procedure without OPTIONS(MAIN)")
 	}
 
+	a.extents(block)
 	block.Body = a.statements(b.Body)
 }
 
@@ -240,10 +245,6 @@ func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	if block.Kind == BeginBlock {
 		a.inBegin = true
 	} else {
-		if s.Block.Params != nil {
-			a.notImpl(s.Pos, "an internal procedure with parameters")
-		}
-
 		if s.Block.Returns != nil {
 			a.notImpl(s.Pos, "an internal procedure with RETURNS")
 		}
@@ -252,6 +253,7 @@ func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	}
 
 	a.block = block
+	a.extents(block)
 	block.Body = a.statements(s.Block.Body)
 	a.block, a.loops, a.inBegin, a.dos = outer, loops, inBegin, dos
 

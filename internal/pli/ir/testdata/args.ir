@@ -1,0 +1,56 @@
+routine ARGS main frame 32
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  K      -10   2   FIXED BINARY(15)
+  slot  S      -20   10  CHARACTER(10)
+  slot  R      -8    4   structure of 4 bytes
+  slot  $T1    -24   4   a dummy argument
+  slot  $D1    -32   8   a LIST item's descriptor
+  datum $K1    descriptor S T length 10 (prototype)
+B1:
+  ; line 2
+  ; line 4
+  assign $T1 = cvt.L(K.W)
+  move $D1(8) = $K1(8)
+  assign $D1+4 = addr(S)
+  call ARGS.P(addr(I), addr($T1), addr($D1), addr(R), link FP)
+  ; line 15
+  return 1.L
+routine ARGS.P frame 36
+  slot  BUF    -8    8   CHARACTER(*)
+  slot  $LINK  -12   4   the static link, the parent block's FP
+  slot  A      -16   4   the address of FIXED BINARY(31)
+  slot  B      -20   4   the address of FIXED BINARY(31)
+  slot  T      -28   8   the address of CHARACTER(*)
+  slot  $E5    -32   4   a descriptor's address
+  slot  Q      -36   4   the address of structure of 4 bytes
+B1:
+  ; line 5
+  assign $LINK = R1
+  assign A = arg1
+  assign B = arg2
+  assign $E5 = arg3
+  assign T = @$E5+4.L
+  assign T+4 = cvt.L(@$E5.W)
+  assign Q = arg4
+  assign BUF+4 = @A.L
+  when lt(BUF+4.L, 0.L) {assign BUF+4 = 0.L}
+  stackalloc BUF = BUF+4.L bytes
+  ; line 8
+  assign @A = add(@B.L, @Q.L)
+  ; line 9
+  move @BUF(BUF+4.L<=32767) = @T(T+4.L<=32767)
+  ; line 10
+  call ARGS.P.INNER(link FP)
+  ; line 14
+  return 1.L
+routine ARGS.P.INNER frame 8
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $T1    -8    4   a string's length
+B1:
+  ; line 11
+  assign $LINK = R1
+  ; line 12
+  assign $T1 = ARGS.P.T($LINK.L)+4.L
+  assign @ARGS.P.A($LINK.L) = $T1.L
+  ; line 13
+  return 1.L

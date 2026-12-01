@@ -62,6 +62,19 @@ func (l *lowerer) textOf(e sema.Expr) Text {
 // textAt is the string of a CHARACTER variable of type t at a place: n
 // characters there, or for VARYING its characters after its length word.
 func (l *lowerer) textAt(at Mem, t sema.Type) Text {
+	if t.Star {
+		// Reached through its slot, which holds its length after its
+		// address (a CHARACTER(*) parameter's, or a run-time extent's).
+		length := Mem{Slot: at.Slot, Offset: at.Offset + 4, Frame: at.Frame}
+
+		var n Value = &Load{From: length, W: Long}
+		if at.Frame != nil {
+			n = l.heldLength(n)
+		}
+
+		return Text{At: at, Length: t.Length, Len: n}
+	}
+
 	if !t.Varying {
 		return Text{At: at, Length: t.Length}
 	}
@@ -205,6 +218,13 @@ func (l *lowerer) stringLength(e *sema.StringLength) Value {
 // (12.1): a fixed target given it padded with blanks or cut; a VARYING one
 // given at most its maximum, and that length in its word.
 func (l *lowerer) storeText(at Mem, t sema.Type, from Text) {
+	if t.Star {
+		// Padded or cut to its run-time length, as a fixed string.
+		l.add(&Move{To: l.textAt(at, t), From: from})
+
+		return
+	}
+
 	if !t.Varying {
 		l.add(&Move{To: Text{At: at, Length: t.Length}, From: from})
 

@@ -324,6 +324,8 @@ func value(v Value) string {
 		return fmt.Sprintf("%s.%s", mem(v.From), widthNames[v.W])
 	case *Symbolic:
 		return fmt.Sprintf("#%s.%s", v.Name, widthNames[v.W])
+	case *Arg:
+		return fmt.Sprintf("arg%d", v.N)
 	case *Register:
 		if v.N == FP {
 			return "FP"

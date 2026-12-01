@@ -141,6 +141,13 @@ type Slot struct {
 
 	// Routine is the routine whose frame the slot is in.
 	Routine *Routine
+
+	// Indirect is set on a variable's slot that holds the variable's
+	// address, not the variable: a parameter's (its argument's address),
+	// or a string of a run-time length's (made on the stack at entry); a
+	// CHARACTER(*) string's slot holds its length after the address. The
+	// variable's place is reached through it (Mem.Deferred).
+	Indirect bool
 }
 
 // DatumKind is what a datum holds.
@@ -730,6 +737,16 @@ const (
 
 // Width returns the value's width.
 func (*Register) Width() Width { return Long }
+
+// Arg is the nth longword of the routine's argument list, n from 1: n(AP),
+// an argument's address (or a descriptor's), which the entry code copies
+// to its parameter's slot.
+type Arg struct {
+	N int
+}
+
+// Width returns the value's width.
+func (*Arg) Width() Width { return Long }
 
 // Const is a constant of a width.
 type Const struct {

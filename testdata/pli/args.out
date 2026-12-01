@@ -1,0 +1,13 @@
+twice               10
+dummy           7
+parens              10
+scaled        3.75
+[HELLO     ]                10
+[ABC]                3
+[XYZ]                3
+[HELLO     ]    xyz
+sum                  6
+             4  wxyz
+[abcd]               4
+nest               102
+  $STATUS == "%X00000001"

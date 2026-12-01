@@ -114,6 +114,6 @@
 27:30 ATTRNOTHERE the returns descriptor can't be AREA
 37:38 ATTRNOTHERE the parameter P2 can't be STATIC
 37:54 EXTENTCONST the length of the parameter P3 must be a constant or *, since it is a parameter
+37:61 NOTIMPL the ANY attribute is not implemented yet
 38:17 EXTDISAGREE the EXTERNAL name X1 is FIXED BINARY(15,0) at line 30, and must be the same here, not FIXED BINARY(31,0) (9.4)
 38:44 EXTINITIAL the EXTERNAL name X2 must have the same INITIAL values as at line 30 (9.4)
-36:1 NOTIMPL an internal procedure with parameters is not implemented yet

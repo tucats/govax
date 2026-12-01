@@ -1,0 +1,149 @@
+package sema
+
+import (
+	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/source"
+)
+
+// Arguments and parameters (13.1.8; Phase 125's A.7).
+//
+// A written argument that is a variable of exactly its parameter's type is
+// passed by reference: the parameter is that variable. Anything else, a
+// constant, an expression, or a variable of another type, is converted to
+// a dummy argument, a temporary of the parameter's type made for the call,
+// so the procedure's changes to it don't reach the caller; a variable so
+// converted is warned of (DUMMYARG), unless it is written in parentheses
+// of its own, which says the dummy is meant. An array or a structure must
+// have its parameter's shape (TOPOLOGY) and is always passed by reference.
+// A CHARACTER(*) parameter takes any fixed character string by reference,
+// with its length; any other character value as a dummy.
+
+// arguments matches a call's written arguments to an internal procedure's
+// parameters, one for one (EMPTYARG, ARGCOUNT).
+func (a *analyzer) arguments(name string, pos source.Pos, proc *Block, args []ast.Expr) ([]*Argument, bool) {
+	switch {
+	case len(args) == len(proc.Params):
+	case len(proc.Params) == 0:
+		a.report("EMPTYARG", pos, name)
+
+		return nil, false
+	default:
+		a.report("ARGCOUNT", pos, name, len(proc.Params), len(args))
+
+		return nil, false
+	}
+
+	var out []*Argument
+
+	ok := true
+
+	for i, x := range args {
+		p := proc.Params[i]
+		arg, good := a.argument(name, i+1, x, p)
+		ok = ok && good
+		out = append(out, arg)
+	}
+
+	return out, ok
+}
+
+// argument matches one written argument, the nth, to its parameter.
+func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argument, bool) {
+	v := a.aggregate(x)
+	vt, pt := v.Type(), p.Type
+	arg := &Argument{Value: v, Param: p}
+
+	if vt.Kind == Invalid || pt.Kind == Invalid {
+		return arg, false
+	}
+
+	valueAgg := isAggregate(v) || vt.Kind == Structure
+	paramAgg := p.Array != nil || p.IsStructure()
+
+	switch {
+	case valueAgg || paramAgg:
+		if !valueAgg || !paramAgg || !sameAggregate(v, &Ref{Sym: p, Pos: p.Pos}) {
+			a.report("TOPOLOGY", v.Position(), n, name)
+
+			return arg, false
+		}
+
+		arg.ByRef = true
+
+		return arg, true
+	case a.parens[x]:
+	case byReference(v, pt):
+		arg.ByRef = true
+
+		return arg, true
+	case isVariable(v):
+		a.report("DUMMYARG", v.Position(), n, name, vt.String(), pt.String())
+	}
+
+	// A dummy: the value must convert to the parameter's type. A
+	// CHARACTER(*) parameter's dummy is a character value's copy, its own
+	// length.
+	if pt.Star {
+		if vt.Kind != Character {
+			a.notImpl(v.Position(), "a "+vt.String()+" argument of a CHARACTER(*) parameter")
+
+			return arg, false
+		}
+
+		return arg, true
+	}
+
+	_, good := a.convertTo(v, pt, v.Position(), "")
+
+	return arg, good
+}
+
+// isVariable reports whether an expression is a variable reference, a Ref
+// or an Elem.
+func isVariable(e Expr) bool {
+	switch e.(type) {
+	case *Ref, *Elem:
+		return true
+	}
+
+	return false
+}
+
+// byReference reports whether a variable argument may be passed by
+// reference to a parameter of type pt: its type exactly pt's (a fixed
+// character string, or another CHARACTER(*), for a CHARACTER(*)), and its
+// storage starting on a byte (a bit string that is a structure's member or
+// a packed array's element is passed as a dummy).
+func byReference(v Expr, pt Type) bool {
+	if !isVariable(v) {
+		return false
+	}
+
+	vt := v.Type()
+	sym := nodeOf(v)
+
+	switch {
+	case pt.Star:
+		return vt.Kind == Character && (!vt.Varying || vt.Star)
+	case vt != pt:
+		return false
+	case vt.Kind == Bit:
+		return sym.Member == nil && (sym.Array == nil || !sym.Array.Bits)
+	}
+
+	return true
+}
+
+// extents analyzes the expressions of a block's AUTOMATIC CHARACTER(n)
+// variables whose n is one, which its entry code computes (Phase 125's
+// A.7): FIXED BINARY(31) integers.
+func (a *analyzer) extents(block *Block) {
+	for _, sym := range block.Symbols {
+		if sym.ExtentAST != nil {
+			sym.Extent = a.toBinary(a.integer(a.expr(sym.ExtentAST)))
+			if t := sym.Extent.Type(); t.Kind != Invalid && !t.IsInteger() {
+				a.report("NOTINT", sym.Extent.Position(), "this "+t.String()+" value")
+			}
+		}
+	}
+}

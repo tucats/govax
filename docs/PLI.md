@@ -1702,8 +1702,7 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 
 *(In progress.)* This chapter is PL/I's statements that choose and
 repeat, and its procedures. Still to come: external procedures,
-arguments and parameters, functions, ENTRY, and calls to procedures in
-other languages.
+functions, ENTRY, and calls to procedures in other languages.
 
 ### 7.1 DO groups
 
@@ -1848,8 +1847,48 @@ END DEPTH;
 
 `RETURN;` or the procedure's END goes back to the statement after the
 CALL. (VAX-11 PL/I's RECURSIVE option says what every procedure may do
-anyway; govax reads and ignores it.) Parameters, functions, and calls of
-external procedures are still to come.
+anyway; govax reads and ignores it.) Functions and calls of external
+procedures are still to come.
+
+### 7.6 Parameters and arguments
+
+A procedure's parameters are named in its PROCEDURE statement and
+declared in it; a CALL gives one argument for each (13.1.8):
+
+```pli
+CALL TWICE(I);
+
+TWICE: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    N = N * 2;               /* I is doubled */
+END TWICE;
+```
+
+An argument that is a variable of exactly its parameter's type is passed
+**by reference**: the parameter is that variable, and changing it changes
+the variable. Anything else is passed as a **dummy argument**, a copy
+converted to the parameter's type, which the procedure may change without
+the caller seeing it: a constant, an expression, or a variable of another
+type. For a variable, PLI warns that this happened
+(`%PLIG-W-DUMMYARG`); writing it in parentheses of its own, `CALL
+TWICE((I))`, says the copy is meant, and there is no warning. An array or
+a structure must have its parameter's shape (`%PLIG-E-TOPOLOGY`) and is
+always passed by reference. The number of arguments must be the number of
+parameters (`%PLIG-E-ARGCOUNT`, `%PLIG-E-EMPTYARG`).
+
+A `CHARACTER(*)` parameter takes a character string of any length, which
+`LENGTH` tells; assigning to it pads or cuts to that length. An AUTOMATIC
+`CHARACTER(n)` whose n is an expression, a parameter for instance, gets
+its length when its block starts:
+
+```pli
+SHOUT: PROCEDURE(T);
+    DECLARE T CHARACTER(*), COPY CHARACTER(LENGTH(T));
+    ...
+```
+
+Parameters of `CHARACTER(*) VARYING` and `BIT(*)`, arrays with `*`
+bounds, and structures with `*` extents in them are still to come.
 
 ## 8. Based data, areas, and pointers
 

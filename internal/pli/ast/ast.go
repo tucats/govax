@@ -14,6 +14,11 @@ type File struct {
 	// declarations there are 11.1.4's, anything else an error. The parser
 	// keeps them for sema to judge.
 	Outside []Stmt
+
+	// Parenthesized are the expressions written in parentheses of their
+	// own, (X): an argument so written is passed as a dummy argument with
+	// no warning (13.1.8.2).
+	Parenthesized map[Expr]bool
 }
 
 // BlockKind is what kind of block a Block is.

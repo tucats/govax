@@ -180,7 +180,30 @@ func (a *analyzer) settle(sym *Symbol) {
 		sym.Defaulted = true
 	}
 
+	// A parameter's attributes give it its type; its storage is its
+	// argument's (Phase 125's A.7). An array with * bounds is NOTIMPL
+	// (left for later: its element addressing needs bounds the program
+	// reads from a descriptor).
 	if sym.Parameter {
+		switch {
+		case set.Broken:
+			sym.broken = true
+		case set.Bounds != nil && (set.RunTimeBounds || slices.ContainsFunc(set.Bounds, func(b Bound) bool { return b.Star })):
+			a.notImpl(sym.Pos, "an array parameter with * bounds")
+
+			sym.broken = true
+		default:
+			a.attributes(sym, set)
+
+			if set.Bounds != nil && !sym.broken {
+				a.layoutArray(sym, set)
+			}
+		}
+
+		if sym.broken {
+			sym.Type = invalid
+		}
+
 		return
 	}
 
@@ -308,6 +331,17 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 
 	switch {
 	case sym.broken:
+	case set.Data == CharacterData && !set.Varying && (set.StarExtent || set.RunTimeExtent && set.Storage == AutomaticStorage && sym.Member == nil):
+		// A CHARACTER(*) parameter, or an AUTOMATIC CHARACTER(n) with n an
+		// expression, evaluated at block entry (Phase 125's A.7).
+		sym.Type = starChar
+		if set.RunTimeExtent {
+			sym.ExtentAST = set.Extent
+		}
+	case set.StarExtent:
+		a.notImpl(sym.Pos, "a "+map[bool]string{true: "BIT", false: "CHARACTER VARYING"}[set.Data == BitData]+" parameter with a * length")
+
+		sym.broken = true
 	case (set.Data == CharacterData || set.Data == BitData) && set.RunTimeExtent:
 		a.notImpl(set.Extent.Position(), "a string length that isn't a constant")
 

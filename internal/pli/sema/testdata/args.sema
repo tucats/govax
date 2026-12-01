@@ -1,0 +1,62 @@
+-      FILE BLOCK
+2:1      ARGS  entry  external
+2:1    PROCEDURE ARGS OPTIONS(MAIN) frame 56
+3:13     I  FIXED BINARY(31)  at -4
+3:33     K  FIXED BINARY(15)  at -38
+3:53     S  CHARACTER(10)  at -56
+3:70     V  CHARACTER(5) VARYING  at -46
+4:13     A  (1:3) FIXED BINARY(31)  strides 4  origin -4  at -16
+4:36     B  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -32
+4:61     R  structure of 4 bytes  at -36
+4:66       2 X  FIXED BINARY(31)  +0
+19:1     P0  entry
+21:1     P1  entry
+24:1     P2  entry
+27:1     P3  entry
+31:1     P4  entry
+34:1     P5  entry
+28:41    LENGTH  built-in  contextual
+6:5      CALL P1(I, dummy K, dummy S)
+7:5      CALL P1(dummy I, dummy (I + 1:BIN(5)):BIN(31), dummy 'abc':CHAR(3))
+10:5     CALL P0
+11:5     CALL P2(A)
+14:5     CALL P3(S)
+15:5     CALL P3(dummy V)
+17:5     CALL P4(R)
+19:1     PROCEDURE P0 frame 0
+20:1     END P0
+21:1     PROCEDURE P1 frame 0
+22:13      X  parameter  [FIXED BINARY(31,0) INTERNAL]
+22:33      Y  parameter  [FIXED BINARY(31,0) INTERNAL]
+22:53      Z  parameter  [CHARACTER(4) INTERNAL]
+23:1     END P1
+24:1     PROCEDURE P2 frame 0
+25:13      Q  parameter  [(1:3) FIXED BINARY(31,0) INTERNAL]
+26:1     END P2
+27:1     PROCEDURE P3 frame 8
+28:13      T  parameter  [CHARACTER(*) INTERNAL]
+28:29      U  CHARACTER(*)  at -8
+29:5       U = T
+30:1     END P3
+31:1     PROCEDURE P4 frame 0
+32:15      W  parameter  [1 INTERNAL]
+32:20        2 X  FIXED BINARY(31)  +0
+33:1     END P4
+34:1     PROCEDURE P5 frame 0
+35:13      C  parameter  [(*) FIXED BINARY(31,0) INTERNAL]
+35:36      D  parameter  [CHARACTER(*) VARYING INTERNAL]
+35:60      E  parameter  [BIT(*) INTERNAL]
+36:1     END P5
+37:1   END ARGS
+--- messages
+35:13 NOTIMPL an array parameter with * bounds is not implemented yet
+35:36 NOTIMPL a CHARACTER VARYING parameter with a * length is not implemented yet
+35:60 NOTIMPL a BIT parameter with a * length is not implemented yet
+6:16 DUMMYARG argument 2 of P1 is a dummy argument: a FIXED BINARY(15) variable where a FIXED BINARY(31) parameter is (13.1.8.2)
+6:19 DUMMYARG argument 3 of P1 is a dummy argument: a CHARACTER(10) variable where a CHARACTER(4) parameter is (13.1.8.2)
+8:10 ARGCOUNT P1 takes 3 arguments, not 1 (13.1.8.2)
+9:10 EMPTYARG P0 takes no arguments
+12:13 TOPOLOGY argument 1 of P2 must be an array or structure of its parameter's shape (13.1.8.2)
+13:13 TOPOLOGY argument 1 of P2 must be an array or structure of its parameter's shape (13.1.8.2)
+15:13 DUMMYARG argument 1 of P3 is a dummy argument: a CHARACTER(5) VARYING variable where a CHARACTER(*) parameter is (13.1.8.2)
+16:13 NOTIMPL a FIXED DECIMAL(1) argument of a CHARACTER(*) parameter is not implemented yet

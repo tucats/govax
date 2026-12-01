@@ -11,8 +11,8 @@ import (
 // syntax tree, reporting what doesn't parse to messages. It always returns
 // a tree, of whatever it could read.
 func Parse(tokens []lex.Token, messages *diag.List) *ast.File {
-	p := &parser{tokens: tokens, messages: messages}
-	file := &ast.File{}
+	file := &ast.File{Parenthesized: map[ast.Expr]bool{}}
+	p := &parser{tokens: tokens, messages: messages, file: file}
 
 	for !p.at(lex.EOF) {
 		stmt, end := p.item()
@@ -39,6 +39,7 @@ func Parse(tokens []lex.Token, messages *diag.List) *ast.File {
 type parser struct {
 	tokens   []lex.Token
 	messages *diag.List
+	file     *ast.File
 	i        int // the next token
 
 	// start is where the statement being parsed starts, so that fail can

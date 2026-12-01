@@ -102,7 +102,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
    one, and up-level references (the IR's frame base).
 5. **Internal procedures and static links** (done 2026-12-01): CALL and the link's walk,
    nested to any depth, recursion, STATIC and AUTOMATIC outer variables.
-6. **Parameters, arguments, and dummy arguments**: by reference,
+6. **Parameters, arguments, and dummy arguments** (done 2026-12-01; `*` arrays, `CHARACTER(*) VARYING`, and `BIT(*)` left, see the log): by reference,
    DUMMYARG, `*` extents by descriptor (class S, VS, A, UBS), arrays and
    structures, run-time extents of AUTOMATIC strings and arrays.
 7. **Functions and RETURNS** of every type: R0/R1, the hidden argument,
@@ -220,6 +220,41 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   from a procedure to a sibling declared after it (fixed by naming the
   callee from its parent). Corpus: `procs.pli` (both paging modes);
   goldens `ir/testdata/procs`, `codegen/testdata/procs`. PLI.md's 7.5.
+- **2026-12-01:** Subtask 6, parameters, arguments, and dummy arguments.
+  The parser records the expressions written in parentheses of their own
+  (`ast.File.Parenthesized`, a side table, so no other pass meets a new
+  node). sema: a block's `Params` in order; a parameter's declaration now
+  types it (arrays and structures laid out as any, a structure parameter
+  with a `*` member NOTIMPL); `Type.Star` for a string whose length is
+  known only when the program runs and whose storage has no length word:
+  a `CHARACTER(*)` parameter, or an AUTOMATIC `CHARACTER(n)` with n an
+  expression (`Symbol.Extent`, analyzed before the block's statements by
+  `extents`); such a type is VARYING too for every typing rule, 8 bytes in
+  the frame (address and length). `args.go`: `arguments` matches a call's
+  written arguments to the parameters (EMPTYARG, ARGCOUNT), each by
+  reference when a variable of the parameter's type (a fixed or `*`
+  string for `CHARACTER(*)`, a bit string only on a byte), an array or
+  structure only of its parameter's shape (TOPOLOGY), else a dummy, its
+  conversion checked, a mismatched variable warned of (DUMMYARG) unless
+  parenthesized. The IR: `Arg` (n(AP)); `Slot.Indirect`, a slot holding
+  its variable's address (`varMem` makes the place deferred); each
+  parameter's address copied at entry (`parameters`; a `CHARACTER(*)`'s
+  class S descriptor's pointer and length), run-time extents laid out on
+  the stack at entry (`runTimeExtents`), a `Star` string's text and stores
+  by its slot's length; `arguments` passes addresses: a variable's place,
+  a `CHARACTER(*)` argument's class S descriptor (a copy for anything but
+  a fixed string), a dummy made by `storeHeld` into a temporary of the
+  parameter's type. Codegen: `direct` excludes a deferred place with an
+  offset, and `shortMove` makes such places' addresses in a register.
+  Found while testing: a structure parameter was left unlaid out (fixed in
+  `structures.go`); a structure parameter's member's MOVQ/MOVL pieces
+  needed its address in a register. Left for later, NOTIMPL: arrays with
+  `*` bounds (their element addressing needs bounds read from a class A
+  descriptor, and AUTOMATIC arrays of computed bounds the same), and
+  `CHARACTER(*) VARYING` and `BIT(*)` parameters; noted in "Where things
+  stand". Corpus: `args.pli` (both paging modes, warnings in `args.msg`);
+  goldens `sema/testdata/args`, `ir/testdata/args`, `codegen/testdata/args`.
+  PLI.md's 7.6.
 
 # Part A — the survey (2026-11-30)
 
