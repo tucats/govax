@@ -4,6 +4,14 @@ import (
 	"github.com/tucats/govax/internal/pli/sema"
 )
 
+// GOVAX$PLIRTL's print files' routines: LINENO, PAGENO, and PAGENO as a
+// pseudovariable.
+const (
+	LinenoRtn    = "PLIG$LINENO"
+	PagenoRtn    = "PLIG$PAGENO"
+	SetPagenoRtn = "PLIG$SET_PAGENO"
+)
+
 // StateSize is how many bytes of the frame a GET or PUT statement's state
 // takes while it runs (PHASE-128's A.4): GOVAX$PLIRTL's to use, from the
 // statement's begin to its end, PLIRTL_STREAM.MAR's ST_ fields. In the

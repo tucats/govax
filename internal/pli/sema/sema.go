@@ -612,6 +612,11 @@ func (a *analyzer) target(e ast.Expr) Expr {
 				return a.intTarget(r)
 			}
 
+			if r.Fn == FnPageno {
+				// PAGENO(f) = n sets the page's number (12.5).
+				return r
+			}
+
 			a.report("NOTVARIABLE", e.Position(), "this", "an expression")
 
 			return nil

@@ -127,7 +127,8 @@ F_TERM		= 9			;  a terminal,
 F_IGNORE	= 10			;  IGNORE_LINE_MARKS,
 F_PLAIN		= 11			;  plain records (not print, not FTN),
 F_REPLIED	= 12			;  a reply typed since the line was shown,
-F_READ		= 13			;  a line has been read
+F_READ		= 13			;  a line has been read,
+F_FF		= 14			;  a new page before the next record
 
 PRINT_SIZE	= 132			; a print file's line size (17.2.1)
 STREAM_SIZE	= 510			; another stream file's (17.2.1), and
@@ -754,18 +755,46 @@ PLIG$$NEW_LINE::
 6$:	MOVL	R2,FCB_ADVANCE(R11)
 	ADDL2	R2,FCB_LINE(R11)
 	BRB	90$
-10$:	ADDL2	R2,FCB_LINE(R11)
+	;
+	; A print file's page: a move past its last line, the first since
+	; the page began, goes to the line after it, and is ENDPAGE (17.1.2.1,
+	; 15); the rest of the move is dropped (IBM), and the line number
+	; counts on unless an ON-unit starts a page (A.6).
+	;
+10$:	BBC	#F_PRINT,FCB_FLAGS(R11),20$
+	BBS	#F_ENDPAGE,FCB_FLAGS(R11),20$
 	TSTL	R2
-	BEQL	20$
-	TSTL	FCB_COLUMN(R11)
-	BNEQ	20$
-	ADDL2	R2,FCB_ADVANCE(R11)	; an empty line: further on
+	BLEQ	20$
+	SUBL3	FCB_LINE(R11),FCB_PAGESIZE(R11),R0 ; the lines left
+	BLSS	20$
+	CMPL	R2,R0
+	BLEQ	20$
+	ADDL3	#1,R0,R2		; to the page's end
+	BSBB	MOVE
+	BBSS	#F_ENDPAGE,FCB_FLAGS(R11),15$
+15$:	PUSHL	#PLI$_ENDPAGE
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,PLIG$$SIGNAL_FILE
 	BRB	90$
-20$:	PUSHL	R11
-	CALLS	#1,PLIG$$WRITE_LINE
-	MOVL	R2,FCB_ADVANCE(R11)
+20$:	BSBB	MOVE
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
+	;
+	; MOVE: the line number moved by R2, and the line ended: a line with
+	; characters, or any for 0, written now; an empty one's advance added
+	; to.
+	;
+MOVE:	ADDL2	R2,FCB_LINE(R11)
+	TSTL	R2
+	BEQL	30$
+	TSTL	FCB_COLUMN(R11)
+	BNEQ	30$
+	ADDL2	R2,FCB_ADVANCE(R11)	; an empty line: further on
+	RSB
+30$:	PUSHL	R11
+	CALLS	#1,PLIG$$WRITE_LINE
+	MOVL	R2,FCB_ADVANCE(R11)
+	RSB
 
 ;
 ; PLIG$$NEW_PAGE(fcb)
@@ -785,7 +814,8 @@ PLIG$$NEW_PAGE::
 	BEQL	20$
 	PUSHL	R11
 	CALLS	#1,PLIG$$WRITE_LINE
-20$:	MNEGL	#1,FCB_ADVANCE(R11)	; a form feed before the next
+20$:	MOVL	#1,FCB_ADVANCE(R11)	; a form feed before the next
+	BISL2	#<1@F_FF>,FCB_FLAGS(R11)
 	INCL	FCB_PAGE(R11)
 	MOVL	#1,FCB_LINE(R11)
 	BICL2	#<1@F_ENDPAGE>,FCB_FLAGS(R11)
@@ -803,6 +833,19 @@ PLIG$$WRITE_LINE::
 	.WORD	^M<R2,R11>
 	MOVL	4(AP),R11
 	MOVL	FCB_ADVANCE(R11),R2
+	BBCC	#F_FF,FCB_FLAGS(R11),305$ ; a new page first?
+	CMPL	R2,#1
+	BGTR	303$
+	MNEGL	#1,R2			; the page's first line: a form feed
+	BRB	305$			;  before it
+303$:	PUSHL	FCB_COLUMN(R11)		; a line further on: the form feed in
+	CLRL	FCB_COLUMN(R11)		;  an empty record first
+	MNEGL	#1,FCB_ADVANCE(R11)
+	PUSHL	R11
+	CALLS	#1,PLIG$$WRITE_LINE
+	MOVL	(SP)+,FCB_COLUMN(R11)
+	DECL	R2
+305$:
 	BBC	#F_PRINT,FCB_FLAGS(R11),40$
 	BBS	#F_FTN,FCB_FLAGS(R11),20$
 	;
@@ -925,6 +968,7 @@ PLIG$$FLUSH_LINE::
 	BGEQ	90$			; nothing new
 	TSTL	R1
 	BNEQ	30$
+	BBS	#F_FF,FCB_FLAGS(R11),90$ ; a page's first line waits
 	MOVL	FCB_ADVANCE(R11),R2	; the line's first part
 	BLEQ	90$
 10$:	DECL	R2			; the blank lines before it

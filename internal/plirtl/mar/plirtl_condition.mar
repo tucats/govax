@@ -582,8 +582,8 @@ UNIT_RETURN:
 ; (none was found, or the last resignaled), PL/I's default handling (the
 ; 1983 manual's chapter 15; the User's Guide's 17.4.1):
 ;
-;	ENDPAGE		the program goes on (Phase 128 will put out a page
-;			first)
+;	ENDPAGE		a new page for the file (PLIRTL_PRINT's DEFAULT_PAGE),
+;			if the library signaled it, and the program goes on
 ;	FINISH		the program goes on: a SIGNAL FINISH with no ON-unit
 ;	UNDERFLOW	a message (the condition's, its severity shown as a
 ;			warning, since the program goes on: govax's choice,
@@ -622,10 +622,17 @@ UNIT_RETURN:
 	BEQL	10$
 	RET				; handled
 10$:	CMPL	R6,#<SS$_UNWIND&^C7>	; being removed
-	BEQL	90$
-	CMPL	R7,#COND_ENDPAGE
-	BEQL	80$
-	CMPL	R7,#COND_FINISH
+	BNEQ	11$
+	BRW	90$
+11$:	CMPL	R7,#COND_ENDPAGE
+	BNEQ	20$
+	CMPL	(R5),#S_COUNT		; ENDPAGE the library signaled: a new
+	BLSS	12$			;  page (PLIRTL_PRINT); a SIGNAL
+	BLBS	S_FLAGS(R5),12$		;  statement's: none (15)
+	PUSHL	S_CELL(R5)
+	CALLS	#1,G^PLIG$$DEFAULT_PAGE
+12$:	BRW	80$
+20$:	CMPL	R7,#COND_FINISH
 	BEQL	80$
 	CMPL	R7,#COND_UNDERFLOW
 	BEQL	50$

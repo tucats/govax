@@ -677,6 +677,12 @@ const (
 	FnOnargslist
 	FnOnfile
 	FnOnkey
+
+	// FnLineno and FnPageno are LINENO(f) and PAGENO(f) (19.2), a print
+	// file's line and page, FIXED BINARY(15); PAGENO(f) is a
+	// pseudovariable too (12.5). Args[0] is the file.
+	FnLineno
+	FnPageno
 )
 
 // fnNames are the built-ins' names.
@@ -686,7 +692,7 @@ var fnNames = [...]string{
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
 	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION", "SIZE", "INT", "POSINT",
-	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY",
+	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY", "LINENO", "PAGENO",
 }
 
 // String is the built-in's name.

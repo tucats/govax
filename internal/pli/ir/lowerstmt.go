@@ -17,6 +17,13 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 	// INT or POSINT as a pseudovariable: the value's low bits put in the
 	// field, INSV (12.5).
 	if b, ok := target.(*sema.BuiltinCall); ok {
+		if b.Fn == sema.FnPageno {
+			// PAGENO(f) = n: GOVAX$PLIRTL sets it (12.5).
+			l.add(&Call{Routine: SetPagenoRtn, Args: []Value{l.long(b.Args[0]), l.long(e)}})
+
+			return
+		}
+
 		l.add(&Insert{To: l.intField(b), Size: l.long(b.Args[2]), Value: l.long(e)})
 
 		return

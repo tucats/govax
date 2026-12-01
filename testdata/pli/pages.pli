@@ -1,0 +1,25 @@
+/* Print files' pages (Phase 128): PAGESIZE; ENDPAGE taken by an ON-unit
+   that writes a footing on the line after the page's last and starts the
+   next page with a heading, the statement that ran past the page going on
+   there without the rest of its SKIP (15, IBM); ENDPAGE with no ON-unit, a
+   new page by default; LINENO, PAGENO, and the PAGENO pseudovariable. */
+PAGES: PROCEDURE OPTIONS(MAIN);
+DECLARE R FILE PRINT, Q FILE PRINT;
+DECLARE I FIXED BINARY(15);
+ON ENDPAGE(R) BEGIN;
+   PUT FILE(R) SKIP LIST('-- foot', PAGENO(R));
+   PUT FILE(R) PAGE LIST('Report page', PAGENO(R));
+   PUT FILE(R) SKIP;
+END;
+OPEN FILE(R) TITLE('PAGES.R') PAGESIZE(6);
+OPEN FILE(Q) TITLE('PAGES.Q') PAGESIZE(4);
+PUT FILE(R) LIST('Report page', PAGENO(R));
+PUT FILE(R) SKIP;
+DO I = 1 TO 9;
+   PUT FILE(R) SKIP LIST(I, LINENO(R));
+   PUT FILE(Q) SKIP LIST(I);
+END;
+PAGENO(Q) = 10;
+PUT FILE(Q) PAGE LIST('page', PAGENO(Q));
+PUT SKIP LIST('lines', LINENO(R), LINENO(Q), 'pages', PAGENO(R), PAGENO(Q));
+END PAGES;

@@ -424,6 +424,22 @@ func (a *analyzer) integerValue(name string, e ast.Expr) Expr {
 	return converted
 }
 
+// printBuiltin types LINENO(f) or PAGENO(f) (19.2): a file's current line
+// or page, FIXED BINARY(15), which GOVAX$PLIRTL keeps (0 for a file never
+// opened; a closed file's last).
+func (a *analyzer) printBuiltin(c *builtinCall, fn Fn) Expr {
+	if !a.argCount(c, 1, 1) {
+		return &broken{pos: c.pos}
+	}
+
+	file := a.fileExpr(c.args[0])
+	if file == nil {
+		return &broken{pos: c.pos}
+	}
+
+	return &BuiltinCall{Fn: fn, Args: []Expr{file}, T: Binary(15), Pos: c.pos}
+}
+
 // closeStmt analyzes a CLOSE statement (16.1.3): FILE; ENVIRONMENT's
 // options take effect at a close (Phase 129).
 func (a *analyzer) closeStmt(base StmtBase, s *ast.Close) Stmt {

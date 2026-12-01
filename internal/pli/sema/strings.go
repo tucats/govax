@@ -50,6 +50,8 @@ func init() {
 		"ONARGSLIST": func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnargslist) },
 		"ONFILE":     func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnfile) },
 		"ONKEY":      func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnkey) },
+		"LINENO":     func(a *analyzer, c *builtinCall) Expr { return a.printBuiltin(c, FnLineno) },
+		"PAGENO":     func(a *analyzer, c *builtinCall) Expr { return a.printBuiltin(c, FnPageno) },
 
 		"CHARACTER": (*analyzer).charBuiltin,
 		"BIT":       (*analyzer).bitBuiltin,

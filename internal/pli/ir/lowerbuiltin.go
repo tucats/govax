@@ -117,6 +117,10 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 		return l.stringPosition(e)
 	case sema.FnOncode:
 		return l.callValue(OncodeRtn, l.onArgs())
+	case sema.FnLineno:
+		return l.callValue(LinenoRtn, l.long(e.Args[0]))
+	case sema.FnPageno:
+		return l.callValue(PagenoRtn, l.long(e.Args[0]))
 	case sema.FnOnargslist:
 		return l.onArgs()
 	case sema.FnAddr:

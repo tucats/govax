@@ -108,7 +108,7 @@ Revised by the survey (A.18, question 14).
    COLUMN, SKIP; line ends ending fields.
 7. **Format specifications** (done 2026-12-01): the bare iteration factor in the parser;
    groups, factors, cycling; FORMAT statements and R.
-8. **Print files**: pages and lines, the LINE and PAGE format items, TAB,
+8. **Print files** (done 2026-12-01): pages and lines, the LINE and PAGE format items, TAB,
    ENDPAGE and its default (the main handler's page), PAGESIZE and
    LINESIZE, LINENO, PAGENO, the PAGENO pseudovariable.
 9. **PUT STRING and GET STRING.**
@@ -280,6 +280,24 @@ Revised by the survey (A.18, question 14).
   R) and `getedit` (every input item, `getedit.dat`), both right at
   their first run; sema's and the IR's `files.pli` have format lists and
   their messages.
+- **2026-12-01:** Subtask 8, print files. ENDPAGE (A.6): a move past a
+  print file's last line (SKIP, LINE, a full line, an EDIT item), the
+  first since the page began, goes to the line after it and signals
+  ENDPAGE; the rest of the move is dropped (IBM), so a statement goes on
+  where the ON-unit left the file; the line number counts on, and no
+  ENDPAGE comes again, until a new page (`PLIG$$NEW_LINE`'s MOVE). A page
+  is now a pending form feed beside the advance (F_FF), so a SKIP after a
+  PAGE keeps it (it was lost in an ADVANCE of -1 before). The main
+  procedure's default for an ENDPAGE the library signaled is a new page
+  (`PLIG$$DEFAULT_PAGE`, from `PLIG$MAIN_HANDLER`), a SIGNAL statement's
+  none (15). LINENO(f), PAGENO(f), and `PAGENO(f) = n` (sema's
+  `printBuiltin`, `FnLineno`, `FnPageno`, the pseudovariable a target;
+  GOVAX$PLIRTL's `PLIG$LINENO`, `PLIG$PAGENO`, `PLIG$SET_PAGENO`, three
+  entries, GSMATCH 1,23). TAB, LINE, PAGE, PAGESIZE, and LINESIZE came
+  with subtasks 2 and 5. New program `pages` (an ON-unit's footing on the
+  line after the page's last and the next page's heading, the
+  interrupted statement going on there; ENDPAGE's default page; LINENO,
+  PAGENO, PAGENO set), right at its first run.
 
 # Part A — the survey (2026-12-01)
 
