@@ -119,11 +119,17 @@ B3:  ; after the IF
   shift D.P7 = $K12.P7
   jump B4
 B4:  ; DO's test
-  branch or(and(ge.dec($E2.P7, $K13.P3), {shift $P1.P11 = $E1.P9 << 2} le.dec(D.P7, $P1.P11)), and(lt.dec($E2.P7, $K13.P3), {shift $P3.P11 = $E1.P9 << 2} ge.dec(D.P7, $P3.P11))) B5 B6
-B5:  ; DO's body
-  ; line 27
+  branch or(and(ge.dec($E2.P7, $K13.P3), {shift $P1.P11 = $E1.P9 << 2} le.dec(D.P7, $P1.P11)), and(lt.dec($E2.P7, $K13.P3), {shift $P3.P11 = $E1.P9 << 2} ge.dec(D.P7, $P3.P11))) B5 B9
+B5:  ; DO's WHILE
+  jump B8
+B6:  ; DO's UNTIL
+  jump B7
+B7:  ; DO's step
   packed D.P7 = add(D.P7, $E2.P7)
   jump B4
-B6:  ; after the DO
+B8:  ; DO's body
+  ; line 27
+  jump B6
+B9:  ; after the DO
   ; line 28
   return 1.L

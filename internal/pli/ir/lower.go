@@ -59,6 +59,10 @@ type lowerer struct {
 	// being lowered (sema's Held).
 	helds map[sema.HeldPart]Mem
 
+	// exits are each DO group's exit, the block after its END, where a
+	// LEAVE of it goes.
+	exits map[*sema.Do]*Block
+
 	// stack is the statement being lowered's strings made on the stack,
 	// nil where none may be (withStack).
 	stack *stackScope
@@ -80,6 +84,7 @@ func lowerBlock(b *sema.Block, st *statics) *Routine {
 		counts:  map[string]int{},
 		data:    map[string]*Datum{},
 		vars:    map[*sema.Symbol]*Slot{},
+		exits:   map[*sema.Do]*Block{},
 		statics: st,
 	}
 
@@ -347,6 +352,8 @@ func (l *lowerer) statement(s sema.Stmt) {
 	case *sema.Stop:
 		l.add(&Call{Routine: Stop})
 		l.current.End = &NoReturn{}
+	case *sema.Leave:
+		l.leave(s)
 	case *sema.Null:
 	default:
 		panic(fmt.Sprintf("ir: statement %T", s))

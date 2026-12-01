@@ -92,7 +92,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 1. **Survey** (done 2026-11-30; accepted, "The review"): chapters 13 and
    14, the User's Guide's chapter 14 and its messages, and the calling
    decisions, written as Part A.
-2. **Every DO form and LEAVE**: UNTIL, REPEAT, WHILE and UNTIL in a
+2. **Every DO form and LEAVE** (done 2026-11-30): UNTIL, REPEAT, WHILE and UNTIL in a
    controlled DO, several specifications, an element as the control
    variable, LEAVE with and without a label.
 3. **SELECT and GOTO**: WHEN lists, OTHERWISE, the interim ERROR; GOTO to
@@ -138,6 +138,24 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 - **2026-11-30:** The review: the author's standing instruction (given
   2026-11-30 while Phase 124 was under way) is to accept the survey's
   recommendations; every one of A.17's is accepted ("The review").
+- **2026-11-30:** Subtask 2, every DO form and LEAVE. sema: `Do` has
+  `Until`, `Var` as an expression (a Ref or an Elem), and `Specs`, each a
+  `DoSpec` (start, limit, step, Test and Next for the general loop,
+  WHILE, UNTIL, REPEAT); `doSpec` keeps the longword loop for a lone FIXED
+  BINARY specification of integers with no WHILE, UNTIL, or REPEAT, and
+  makes every other the general loop; REPEAT's start and value are
+  converted to the variable's type (which with REPEAT may be any
+  computational type). `Leave` names its DO; sema keeps the DO groups
+  around a statement in its block (`dos`, emptied at each nested block)
+  and reports BADLEAVE for a LEAVE outside one or naming a label not on
+  one around it. The IR: each DO has an exit block (`exits`), where LEAVE
+  jumps; `doWhile` tests WHILE before and UNTIL after; `longLoop` is the
+  old longword loop; `generalDo` lays out each specification's init,
+  test, WHILE, entry, UNTIL, and step around one body, a hidden longword
+  saying which specification's UNTIL follows the body when there are
+  several. Corpus: `doforms.pli` (both paging modes; it passed its first
+  run); goldens `sema/testdata/doforms`, `ir/testdata/doforms`,
+  `codegen/testdata/doforms`. PLI.md's chapter 7 begins (7.1).
 
 # Part A — the survey (2026-11-30)
 

@@ -272,27 +272,46 @@ const (
 	DoControlled
 )
 
-// Do is a DO group. A DoWhile has While; a DoControlled has Var, Start, To,
-// and By (To nil for DO v = start;, which runs once; By nil for a step of
-// 1). The limit and step are evaluated once, after the start (A.4).
-//
-// A FIXED BINARY(p) variable with integer parts has them all FIXED BINARY,
-// and Next nil: the IR's longword loop. Any other has Start converted to
-// the variable's type, To and By in their own types, Next the variable's
-// next value (v + step, converted to its type), and Test, when there is a
-// limit, the test before each pass; both read the limit and step as Held
-// values, the IR's temporaries, unless they are constants.
+// Do is a DO group (14.1). A DoWhile has While, Until, or both: While
+// tested before each pass, Until after. A DoControlled has Var, its control
+// variable (a Ref or an Elem), and Specs, its specifications, each run in
+// turn with the one Body (several are IBM's; Phase 125's A.2).
 type Do struct {
 	StmtBase
-	Kind       DoKind
-	While      Expr
-	Var        *Symbol
-	Start, To  Expr
-	By         Expr
-	Test, Next Expr
-	Body       []Stmt
-	EndPos     source.Pos
-	ByBeforeTo bool
+	Kind         DoKind
+	While, Until Expr
+	Var          Expr
+	Specs        []*DoSpec
+	Body         []Stmt
+	EndPos       source.Pos
+}
+
+// DoSpec is one specification of a controlled DO: start [TO limit] [BY
+// step] or start REPEAT next, then [WHILE (w)] [UNTIL (u)] (14.1.4,
+// 14.1.5). The limit and step are evaluated once, after the start.
+//
+// A FIXED BINARY(p) variable with integer parts, alone, with no WHILE,
+// UNTIL, or REPEAT, has them all FIXED BINARY and Next nil: the IR's
+// longword loop. Any other has Start converted to the variable's type, To
+// and By in their own types, Next the variable's next value (v + step, or
+// REPEAT's value, converted to its type; nil when there is neither TO, BY,
+// nor REPEAT, so the specification runs once), and Test, when there is a
+// limit, the test before each pass; both read the limit and step as Held
+// values, the IR's temporaries, unless they are constants. While is tested
+// after the variable is set, before each pass; Until after each pass,
+// before the variable is stepped (14.1.4).
+type DoSpec struct {
+	Start, To, By Expr
+	Test, Next    Expr
+	While, Until  Expr
+	ByBeforeTo    bool
+	Repeat        bool
+}
+
+// Leave is LEAVE [label] (14.7): Target is the DO group it leaves.
+type Leave struct {
+	StmtBase
+	Target *Do
 }
 
 // HeldPart is which part of a controlled DO a Held value is.

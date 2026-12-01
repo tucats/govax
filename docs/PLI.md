@@ -1700,9 +1700,61 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 
 ## 7. Control flow and procedures
 
-*(Phase 125.)* DO, SELECT, IF, GOTO, LEAVE; BEGIN blocks, internal and
-external procedures, recursion, arguments and parameters, functions,
+*(In progress.)* This chapter is PL/I's statements that choose and
+repeat, and its procedures. Still to come: SELECT, GOTO, BEGIN blocks,
+internal and external procedures, arguments and parameters, functions,
 ENTRY, and calls to procedures in other languages.
+
+### 7.1 DO groups
+
+A DO group is statements between `DO` and `END`, run as the DO says
+(14.1):
+
+| DO | Runs the group |
+|---|---|
+| `DO;` | once |
+| `DO WHILE (t);` | while t is true, tested before each pass |
+| `DO UNTIL (u);` | until u is true, tested after each pass, so at least once |
+| `DO WHILE (t) UNTIL (u);` | both |
+| `DO v = s TO e BY b;` | for v from s, stepped by b while it hasn't passed e (b 1 if not given; e and b evaluated once, before the first pass) |
+| `DO v = s BY b;` | for ever, v stepped each time |
+| `DO v = s;` | once, with v set to s |
+| `DO v = s REPEAT (r);` | with v set to s, then to r before each later pass, for ever unless WHILE or UNTIL ends it |
+
+A test is true if any bit of its value is 1. A controlled DO may add
+`WHILE (t)`, tested after v is set and before each pass, and `UNTIL (u)`,
+tested after each pass and before v is stepped, so
+
+```pli
+DO I = 1 TO 10 UNTIL (I = 3);  END;     /* I is 3 after it, not 4 */
+DO I = 1 TO 10 WHILE (I*I < 30);  END;  /* I is 6 after it */
+```
+
+A controlled DO may also list several specifications, run one after
+another with the one group (an extension VAX-11 PL/I's manual doesn't
+show; IBM's PL/I has it):
+
+```pli
+DO I = 1 TO 3, 10 TO 12, 20;   /* I is 1, 2, 3, 10, 11, 12, 20 */
+```
+
+The control variable may be of any arithmetic type, or with REPEAT of any
+type a value can be assigned to, and may be an array element, whose
+subscripts are evaluated each time it is used.
+
+`LEAVE;` goes to the statement after the END of the innermost DO group
+around it, and `LEAVE label;` to the one after the END of the DO group
+with that label, which must be around the LEAVE in the same block
+(`%PLIG-E-BADLEAVE` otherwise):
+
+```pli
+OUTER: DO I = 1 TO 5;
+           DO J = 1 TO 5;
+               IF J > I THEN LEAVE;          /* to the next I */
+               IF I*J > 6 THEN LEAVE OUTER;  /* out of both */
+           END;
+       END;
+```
 
 ## 8. Based data, areas, and pointers
 

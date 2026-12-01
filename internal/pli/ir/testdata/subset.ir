@@ -58,10 +58,10 @@ B1:
 B2:  ; IF's THEN
   ; line 13
   assign J = 1.W
-  jump B7
+  jump B8
 B3:  ; IF's ELSE
   ; line 14
-  branch eq(I.L, cvt.L(J.W)) B4 B5
+  branch eq(I.L, cvt.L(J.W)) B4 B6
 B4:  ; IF's THEN
   ; line 15
   ; line 16
@@ -69,29 +69,31 @@ B4:  ; IF's THEN
   ; line 17
   assign K = 3.L
   ; line 18
-  jump B6
-B5:  ; IF's ELSE
+  jump B5
+B5:  ; after the DO
+  jump B7
+B6:  ; IF's ELSE
   ; line 19
-  jump B6
-B6:  ; after the IF
   jump B7
 B7:  ; after the IF
-  ; line 20
   jump B8
-B8:  ; DO WHILE's test
-  branch le(I.L, 10.L) B9 B10
-B9:  ; DO's body
+B8:  ; after the IF
+  ; line 20
+  jump B9
+B9:  ; DO WHILE's test
+  branch le(I.L, 10.L) B10 B11
+B10:  ; DO's body
   ; line 21
   assign I = add(I.L, 1.L)
   ; line 22
-  jump B8
-B10:  ; after the DO
+  jump B9
+B11:  ; after the DO
   ; line 23
   assign I = 1.L
-  jump B11
-B11:  ; DO's test
-  branch le(I.L, 10.L) B12 B13
-B12:  ; LOOP's body
+  jump B12
+B12:  ; DO's test
+  branch le(I.L, 10.L) B13 B14
+B13:  ; LOOP's body
   ; line 25
   call PLIG$PUT_BEGIN(addr($K4))
   move $D1(12) = $K5(12)
@@ -105,14 +107,14 @@ B12:  ; LOOP's body
   call PLIG$PUT_END()
   ; line 26
   assign I = add(I.L, 2.L)
-  jump B11
-B13:  ; after the DO
+  jump B12
+B14:  ; after the DO
   ; line 27
   assign J = 10.W
-  jump B14
-B14:  ; DO's test
-  branch ge(cvt.L(J.W), 1.L) B15 B16
-B15:  ; DO's body
+  jump B15
+B15:  ; DO's test
+  branch ge(cvt.L(J.W), 1.L) B16 B17
+B16:  ; DO's body
   ; line 28
   call PLIG$PUT_BEGIN(addr($K8))
   move $D1(12) = $K9(12)
@@ -124,8 +126,8 @@ B15:  ; DO's body
   call PLIG$PUT_END()
   ; line 29
   assign J = cvt.W(add(cvt.L(J.W), -1.L))
-  jump B14
-B16:  ; after the DO
+  jump B15
+B17:  ; after the DO
   ; line 30
   assign K = 5.L
   ; line 31
@@ -133,6 +135,8 @@ B16:  ; after the DO
   call PLIG$PUT_ITEM(addr($K18))
   call PLIG$PUT_END()
   ; line 32
+  jump B18
+B18:  ; after the DO
   ; line 33
   call PLIG$PUT_BEGIN(addr($K4))
   call PLIG$PUT_END()
@@ -143,25 +147,25 @@ B16:  ; after the DO
   call PLIG$PUT_ITEM(addr($D2))
   call PLIG$PUT_END()
   ; line 35
-  branch eq.text(A(4), B(4)) B17 B18
-B17:  ; IF's THEN
+  branch eq.text(A(4), B(4)) B19 B20
+B19:  ; IF's THEN
   ; line 35
   return 1.L
-B18:  ; after the IF
-  ; line 36
-  branch gt.text(A(4), $K20(2)) B19 B20
-B19:  ; IF's THEN
-  ; line 36
-  call PLIG$STOP()
-  noreturn
 B20:  ; after the IF
-  ; line 37
-  jump B21
+  ; line 36
+  branch gt.text(A(4), $K20(2)) B21 B22
 B21:  ; IF's THEN
-  ; line 37
+  ; line 36
   call PLIG$STOP()
   noreturn
 B22:  ; after the IF
+  ; line 37
+  jump B23
+B23:  ; IF's THEN
+  ; line 37
+  call PLIG$STOP()
+  noreturn
+B24:  ; after the IF
   ; line 38
   assign TINY = 3.B
   ; line 39

@@ -274,6 +274,13 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+"STOP")
 	case *Null:
 		d.line(base.Pos, depth, label+"(null)")
+	case *Leave:
+		text := "LEAVE"
+		if s.Target.Label != "" {
+			text += " " + s.Target.Label
+		}
+
+		d.line(base.Pos, depth, label+text)
 	}
 }
 
@@ -281,9 +288,35 @@ func (d *dumper) stmt(s Stmt, depth int) {
 func doHeader(s *Do) string {
 	switch s.Kind {
 	case DoWhile:
-		return "DO WHILE (" + Expression(s.While) + ")"
+		text := "DO"
+		if s.While != nil {
+			text += " WHILE (" + Expression(s.While) + ")"
+		}
+
+		if s.Until != nil {
+			text += " UNTIL (" + Expression(s.Until) + ")"
+		}
+
+		return text
 	case DoControlled:
-		text := "DO " + s.Var.Name + " = " + Expression(s.Start)
+		specs := make([]string, len(s.Specs))
+		for i, spec := range s.Specs {
+			specs[i] = specText(spec)
+		}
+
+		return "DO " + Expression(s.Var) + " = " + strings.Join(specs, ", ")
+	}
+
+	return "DO"
+}
+
+// specText is a DO specification's text.
+func specText(s *DoSpec) string {
+	text := Expression(s.Start)
+
+	if s.Repeat {
+		text += " REPEAT " + Expression(s.Next)
+	} else {
 		to, by := "", ""
 
 		if s.To != nil {
@@ -307,11 +340,17 @@ func doHeader(s *Do) string {
 		if s.Next != nil {
 			text += " NEXT " + Expression(s.Next)
 		}
-
-		return text
 	}
 
-	return "DO"
+	if s.While != nil {
+		text += " WHILE (" + Expression(s.While) + ")"
+	}
+
+	if s.Until != nil {
+		text += " UNTIL (" + Expression(s.Until) + ")"
+	}
+
+	return text
 }
 
 // Expression is an expression as text: every operation parenthesized, and

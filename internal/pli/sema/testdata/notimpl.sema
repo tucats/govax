@@ -33,6 +33,14 @@
 18:15      J = 1:BIN(5)
 20:5     J = cvt((J < 1:BIN(5))):BIN(31)
 21:5     PUT LIST((J < 1:BIN(5)))
+22:5     DO WHILE ((J < 1:BIN(5))) UNTIL ((J > 5:BIN(5)))
+22:37    END
+23:5     DO J = 1:BIN(5) TO 5:DEC(1) TEST (J <= 5:BIN(5)) NEXT (J + 1:BIN(5)):BIN(31) WHILE ((J < 3:BIN(5)))
+23:34    END
+24:5     DO J = 1:BIN(5) TO 5:DEC(1) TEST (J <= 5:BIN(5)) NEXT (J + 1:BIN(5)):BIN(31), 7:BIN(5)
+24:23    END
+26:5     DO J = 1:BIN(5) REPEAT (J + 1:BIN(5)):BIN(31)
+26:28    END
 30:5     PUT LIST(J)
 31:13    J = 1:BIN(5)
 32:5     RETURN
@@ -62,11 +70,7 @@
 18:8 NOTBIT this FIXED BINARY(31) value is converted to a bit string for IF's test
 19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
 20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment
-22:29 NOTIMPL DO UNTIL is not implemented yet
-23:26 NOTIMPL WHILE in a controlled DO is not implemented yet
-24:20 NOTIMPL a DO with several specifications is not implemented yet
 25:8 NOTIMPL a CHARACTER(5) control variable is not implemented yet
-26:21 NOTIMPL DO ... REPEAT is not implemented yet
 27:9 NOTIMPL PUT's EDIT option is not implemented yet
 28:14 NOTIMPL SKIP(0) is not implemented yet
 29:14 NOTIMPL SKIP with a count that isn't an integer constant is not implemented yet

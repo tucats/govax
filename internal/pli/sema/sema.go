@@ -3,6 +3,7 @@ package sema
 import (
 	"fmt"
 	"math/big"
+	"strings"
 
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/diag"
@@ -103,6 +104,10 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 type analyzer struct {
 	messages *diag.List
 
+	// dos are the DO groups around the statement being analyzed, in its
+	// block, innermost last: what a LEAVE may leave.
+	dos []*Do
+
 	// stackOK is set while an assignment or a PUT statement is analyzed:
 	// a string whose length is known only when the program runs, made on
 	// the stack (Phase 124's A.8), may be computed there and nowhere else
@@ -190,7 +195,7 @@ func (a *analyzer) outside(s ast.Stmt) {
 func (a *analyzer) procedure(b *ast.Block) {
 	block := a.blocks[b]
 	a.block, a.outer = block, block
-	a.loops, a.inBegin = 0, false
+	a.loops, a.inBegin, a.dos = 0, false, nil
 
 	if b.Params != nil {
 		a.notImpl(b.Pos, "a procedure with parameters")
@@ -227,7 +232,8 @@ func (a *analyzer) procedure(b *ast.Block) {
 // statements analyzed for what else they hold.
 func (a *analyzer) nested(s *ast.BlockStmt) {
 	block := a.blocks[s.Block]
-	outer, loops, inBegin := a.block, a.loops, a.inBegin
+	outer, loops, inBegin, dos := a.block, a.loops, a.inBegin, a.dos
+	a.dos = nil // a LEAVE may leave only a DO of its own block
 
 	if block.Kind == BeginBlock {
 		a.notImpl(s.Pos, "a BEGIN block")
@@ -239,7 +245,7 @@ func (a *analyzer) nested(s *ast.BlockStmt) {
 
 	a.block = block
 	block.Body = a.statements(s.Block.Body)
-	a.block, a.loops, a.inBegin = outer, loops, inBegin
+	a.block, a.loops, a.inBegin, a.dos = outer, loops, inBegin, dos
 }
 
 // settleTree completes the declared names' sets of a block and of every
@@ -307,6 +313,8 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 		return stmt
 	case *ast.Do:
 		return a.do(base, s)
+	case *ast.Leave:
+		return a.leave(base, s)
 	case *ast.Put:
 		a.stackOK = true
 		defer func() { a.stackOK = false }()
@@ -641,7 +649,9 @@ func (a *analyzer) test(e ast.Expr, of string) Expr {
 	return a.bitOperand(a.expr(e), "for "+of+"'s test")
 }
 
-// do analyzes a DO group: its kind's parts, then its statements.
+// do analyzes a DO group: its kind's parts, then its statements. The
+// group is on the stack of DO groups a LEAVE in it may leave (dos) while
+// its statements are analyzed.
 func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 	stmt := &Do{StmtBase: base}
 
@@ -657,15 +667,14 @@ func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 	case ast.DoWhile:
 		stmt.Kind = DoWhile
 
-		if s.Until != nil {
-			a.notImpl(s.Until.Position(), "DO UNTIL")
-
-			ok = false
-		}
-
 		if s.While != nil {
 			stmt.While = a.test(s.While, "DO WHILE")
 			ok = ok && stmt.While.Type().Kind != Invalid
+		}
+
+		if s.Until != nil {
+			stmt.Until = a.test(s.Until, "DO UNTIL")
+			ok = ok && stmt.Until.Type().Kind != Invalid
 		}
 	case ast.DoControlled:
 		stmt.Kind = DoControlled
@@ -676,7 +685,9 @@ func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 		a.loops++
 	}
 
+	a.dos = append(a.dos, stmt)
 	stmt.Body = a.statements(s.Body)
+	a.dos = a.dos[:len(a.dos)-1]
 
 	if stmt.Kind != DoGroup {
 		a.loops--
@@ -689,71 +700,125 @@ func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 	return stmt
 }
 
-// controlled analyzes a controlled DO's variable and its one
-// specification, start [TO end] [BY step]. The variable may be of any
-// arithmetic type (14.1.4); the start is assigned to it, converted (A.5).
-//
-// A FIXED BINARY(p) variable whose start, limit, and step are all integers
-// has the IR's longword loop (each part made FIXED BINARY). Any other is
-// done as IBM's expansion of the DO says, in PL/I's own types: the limit
-// and the step are held in temporaries of their own types (Held), the
-// test compares the variable with the limit in their derived type, and the
-// variable is given its value plus the step, computed in their derived
-// type and converted back (Do.Test and Do.Next).
-func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
-	if len(s.Specs) > 1 {
-		a.notImpl(s.Specs[1].Pos, "a DO with several specifications")
+// leave analyzes LEAVE [label] (14.7): the innermost DO group around it,
+// or the one its label names, which must be a label constant (a
+// subscripted one with a constant subscript) on a DO around it in its
+// block (BADLEAVE otherwise).
+func (a *analyzer) leave(base StmtBase, s *ast.Leave) Stmt {
+	if len(a.dos) == 0 {
+		a.report("BADLEAVE", base.Pos, "isn't inside a DO group in its block")
 
-		return false
+		return nil
 	}
 
-	spec := s.Specs[0]
-	ok := true
+	if s.Target == nil {
+		return &Leave{StmtBase: base, Target: a.dos[len(a.dos)-1]}
+	}
 
-	for _, part := range []struct {
-		e    ast.Expr
-		what string
-	}{{spec.Repeat, "DO ... REPEAT"}, {spec.While, "WHILE in a controlled DO"}, {spec.Until, "UNTIL in a controlled DO"}} {
-		if part.e != nil {
-			a.notImpl(part.e.Position(), part.what)
+	name := ""
 
-			ok = false
+	switch t := s.Target.(type) {
+	case *ast.Name:
+		name = t.Name
+	case *ast.Apply:
+		if n, ok := t.Fn.(*ast.Name); ok && len(t.Args) == 1 {
+			if v := a.integer(a.expr(t.Args[0])); v != nil {
+				if k, isConst := intConst(v); isConst {
+					name = fmt.Sprintf("%s(%d)", n.Name, k)
+				}
+			}
 		}
 	}
 
-	var ref *Ref
+	for i := len(a.dos) - 1; i >= 0 && name != ""; i-- {
+		if strings.EqualFold(a.dos[i].Label, name) {
+			return &Leave{StmtBase: base, Target: a.dos[i]}
+		}
+	}
 
-	switch v := a.target(s.Var).(type) {
+	a.report("BADLEAVE", s.Target.Position(), "names no DO group around it in its block")
+
+	return nil
+}
+
+// controlled analyzes a controlled DO's variable and its specifications
+// (14.1.4, 14.1.5). The variable may be of any arithmetic type, or of any
+// scalar type with REPEAT; each start is assigned to it, converted (A.5).
+//
+// A FIXED BINARY(p) variable whose one specification has an integer start,
+// limit, and step, and no WHILE, UNTIL, or REPEAT, has the IR's longword
+// loop (each part made FIXED BINARY). Any other is done as IBM's expansion
+// of the DO says, in PL/I's own types: the limit and the step are held in
+// temporaries of their own types (Held), the test compares the variable
+// with the limit in their derived type, and the variable is given its
+// value plus the step, computed in their derived type and converted back
+// (DoSpec.Test and DoSpec.Next).
+func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
+	ok := true
+	repeat := false
+
+	for _, spec := range s.Specs {
+		repeat = repeat || spec.Repeat != nil
+	}
+
+	var v Expr
+
+	switch r := a.target(s.Var).(type) {
 	case nil:
 		ok = false
-	case *Elem:
-		a.notImpl(v.Pos, "an array element as a DO's control variable")
+	case *Elem, *Ref:
+		t := r.Type()
 
-		ok = false
-	case *Ref:
 		switch {
-		case v.Sym.Array != nil:
-			a.report("ARRAYSCALAR", v.Pos, v.Sym.QualifiedName())
+		case t.Kind == Structure:
+			a.report("STRUCTSCALAR", r.Position(), refName(r))
 
 			ok = false
-		case v.Sym.Type.Kind == Structure:
-			a.report("STRUCTSCALAR", v.Pos, v.Sym.QualifiedName())
+		case isAggregate(r):
+			a.report("ARRAYSCALAR", r.Position(), refName(r))
 
 			ok = false
-		case !v.Sym.Type.IsArithmetic():
-			a.notImpl(v.Pos, "a "+v.Sym.Type.String()+" control variable")
+		case !t.IsArithmetic() && !(repeat && computational(t)):
+			a.notImpl(r.Position(), "a "+t.String()+" control variable")
 
 			ok = false
 		default:
-			stmt.Var = v.Sym
-			ref = v
+			v = r
 		}
+	default:
+		ok = false
 	}
 
-	stmt.ByBeforeTo = spec.ByBeforeTo
+	if !ok {
+		return false
+	}
 
-	// part analyzes a start, limit, or step: an arithmetic value.
-	part := func(e ast.Expr, what string) Expr {
+	stmt.Var = v
+
+	for _, spec := range s.Specs {
+		ds, good := a.doSpec(stmt, len(s.Specs) == 1, spec)
+		if !good {
+			ok = false
+
+			continue
+		}
+
+		stmt.Specs = append(stmt.Specs, ds)
+	}
+
+	return ok
+}
+
+// doSpec analyzes one specification of a controlled DO; alone reports
+// whether it is the DO's only one (which the longword loop needs).
+func (a *analyzer) doSpec(stmt *Do, alone bool, spec *ast.DoSpec) (*DoSpec, bool) {
+	ok := true
+	ds := &DoSpec{ByBeforeTo: spec.ByBeforeTo, Repeat: spec.Repeat != nil}
+	vt := stmt.Var.Type()
+
+	// part analyzes a start, limit, or step: an arithmetic value (a REPEAT
+	// DO's start may be any value assignable to its variable).
+	part := func(e ast.Expr, what string, anyType bool) Expr {
 		if e == nil {
 			return nil
 		}
@@ -763,7 +828,7 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 		switch t := value.Type(); {
 		case t.Kind == Invalid:
 			ok = false
-		case !t.IsArithmetic():
+		case !t.IsArithmetic() && !(anyType && computational(t)):
 			a.notImpl(e.Position(), "a "+t.String()+" "+what+" in a DO")
 
 			ok = false
@@ -772,13 +837,31 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 		return value
 	}
 
-	start, limit, step := part(spec.Start, "start"), part(spec.To, "limit"), part(spec.By, "step")
+	start := part(spec.Start, "start", ds.Repeat)
+	limit, step := part(spec.To, "limit", false), part(spec.By, "step", false)
 
-	if !ok {
-		return false
+	var next Expr
+	if ds.Repeat {
+		next = part(spec.Repeat, "REPEAT value", true)
 	}
 
-	simple := stmt.Var.Type.Kind == FixedBinary && stmt.Var.Type.Scale == 0
+	if spec.While != nil {
+		ds.While = a.test(spec.While, "WHILE")
+		ok = ok && ds.While.Type().Kind != Invalid
+	}
+
+	if spec.Until != nil {
+		ds.Until = a.test(spec.Until, "UNTIL")
+		ok = ok && ds.Until.Type().Kind != Invalid
+	}
+
+	if !ok {
+		return nil, false
+	}
+
+	_, isRef := stmt.Var.(*Ref)
+	simple := alone && isRef && !ds.Repeat && ds.While == nil && ds.Until == nil &&
+		vt.Kind == FixedBinary && vt.Scale == 0
 
 	for _, x := range []Expr{start, limit, step} {
 		simple = simple && (x == nil || x.Type().IsInteger())
@@ -793,34 +876,48 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 			return a.toBinary(e)
 		}
 
-		stmt.Start, stmt.To, stmt.By = binary(start), binary(limit), binary(step)
+		ds.Start, ds.To, ds.By = binary(start), binary(limit), binary(step)
 
-		for _, x := range []Expr{stmt.Start, stmt.To, stmt.By} {
+		for _, x := range []Expr{ds.Start, ds.To, ds.By} {
 			ok = ok && (x == nil || x.Type().Kind != Invalid)
 		}
 
-		return ok
+		return ds, ok
 	}
 
-	return a.generalDo(stmt, ref, start, limit, step)
+	if ds.Repeat {
+		converted, good := a.convertTo(start, vt, start.Position(), "ASSIGNCVT")
+		if !good {
+			return nil, false
+		}
+
+		ds.Start = converted
+
+		ds.Next, good = a.convertTo(next, vt, next.Position(), "ASSIGNCVT")
+
+		return ds, good
+	}
+
+	return ds, a.generalDo(ds, stmt.Var, start, limit, step)
 }
 
-// generalDo fills in a controlled DO that isn't the longword loop: its
+// generalDo fills in a specification that isn't the longword loop: its
 // start converted to the variable's type, its limit and step kept, and
 // Test and Next built from the variable and the held values (Held; a
 // constant needs no holding). The test is the variable at most the limit
 // for a step of 0 or more, at least the limit for a negative one (a
-// constant step's sign known now); with no limit there is none.
-func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
-	t := stmt.Var.Type
+// constant step's sign known now); with no limit there is none. With
+// neither limit nor step, Next is nil: the specification runs once.
+func (a *analyzer) generalDo(ds *DoSpec, v Expr, start, limit, step Expr) bool {
+	t := v.Type()
 
 	converted, ok := a.convertTo(start, t, start.Position(), "ASSIGNCVT")
 	if !ok {
 		return false
 	}
 
-	stmt.Start = converted
-	stmt.To, stmt.By = limit, step
+	ds.Start = converted
+	ds.To, ds.By = limit, step
 
 	if limit == nil && step == nil {
 		return true
@@ -835,7 +932,7 @@ func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
 		return &Held{Part: part, T: e.Type(), Pos: e.Position()}
 	}
 
-	pos := v.Pos
+	pos := v.Position()
 
 	by := Expr(&Const{T: Decimal(1), Value: big.NewInt(1), Pos: pos})
 	if step != nil {
@@ -847,7 +944,7 @@ func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
 		return false
 	}
 
-	stmt.Next, ok = a.convertTo(sum, t, pos, "")
+	ds.Next, ok = a.convertTo(sum, t, pos, "")
 	if !ok || limit == nil {
 		return ok
 	}
@@ -862,12 +959,12 @@ func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
 
 	switch c, isConst := by.(*Const); {
 	case isConst && c.Rat().Sign() >= 0:
-		stmt.Test = upward
+		ds.Test = upward
 	case isConst:
-		stmt.Test = downward
+		ds.Test = downward
 	default:
 		zero := &Const{T: Decimal(1), Value: big.NewInt(0), Pos: pos}
-		stmt.Test = &Logical{
+		ds.Test = &Logical{
 			Op:    Or,
 			Left:  &Logical{Op: And, Left: a.compare(pos, Ge, by, zero), Right: upward, T: bit1},
 			Right: &Logical{Op: And, Left: a.compare(pos, Lt, by, zero), Right: downward, T: bit1},

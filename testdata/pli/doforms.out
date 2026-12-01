@@ -1,0 +1,12 @@
+until ran                   10
+while until                  3
+until in DO                  3
+while in DO                  6              15
+1 2 3 10 11 12 20 30 25 20
+ABCDE              127
+element              9              -1
+decimal              5      1.75
+leave                3               3               5
+simple
+done
+  $STATUS == "%X00000001"

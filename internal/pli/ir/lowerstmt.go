@@ -121,12 +121,16 @@ func (l *lowerer) ifStmt(s *sema.If) {
 	l.place(after)
 }
 
-// do lowers a DO group of any kind.
+// do lowers a DO group (14.1). Its exit, the block after its END, is
+// where a LEAVE of it goes (exits).
 func (l *lowerer) do(s *sema.Do) {
 	body := "DO's body"
 	if s.Label != "" {
 		body = s.Label + "'s body"
 	}
+
+	after := l.pending("after the DO")
+	l.exits[s] = after
 
 	switch s.Kind {
 	case sema.DoGroup:
@@ -134,51 +138,82 @@ func (l *lowerer) do(s *sema.Do) {
 		l.statements(s.Body)
 		l.add(&Line{Pos: s.EndPos})
 	case sema.DoWhile:
-		l.doWhile(s, body)
+		l.doWhile(s, body, after)
 	case sema.DoControlled:
-		l.controlled(s, body)
+		l.controlled(s, body, after)
 	}
+
+	l.jumpTo(after)
+	l.place(after)
 }
 
-// doWhile lowers DO WHILE (test); ... END; (14.1.2): the test before each
-// pass, the group's end going back to it.
-func (l *lowerer) doWhile(s *sema.Do, note string) {
+// leave lowers LEAVE: a jump to its DO group's exit (14.7).
+func (l *lowerer) leave(s *sema.Leave) {
+	l.current.End = &Jump{To: l.exits[s.Target]}
+	l.place(l.pending("after a LEAVE"))
+}
+
+// doWhile lowers DO WHILE (w) UNTIL (u) (14.1.2, 14.1.3): w tested before
+// each pass, u after it, either or both.
+func (l *lowerer) doWhile(s *sema.Do, note string, after *Block) {
 	test := l.pending("DO WHILE's test")
 	body := l.pending(note)
-	after := l.pending("after the DO")
 
 	l.place(test)
-	l.branch(s.While, body, after)
+
+	if s.While != nil {
+		l.branch(s.While, body, after)
+	} else {
+		l.jumpTo(body)
+	}
 
 	l.place(body)
 	l.statements(s.Body)
 	l.add(&Line{Pos: s.EndPos})
-	l.jumpTo(test)
 
-	l.place(after)
-}
-
-// controlled lowers DO v = start [TO limit] [BY step]; ... END; by the
-// expansion Part A's A.4 gives (14.1.4, with IBM's order): the start, the
-// limit, and the step evaluated once, the start first, then the variable
-// set; before each pass the variable compared with the limit by the step's
-// sign; after each pass the step added to it, converted to its width (so a
-// step past its storage is FIXEDOVERFLOW). After the loop the variable
-// holds the first value out of range.
-//
-// A constant needs no temporary, and its sign makes the test one
-// comparison. Without TO or BY the group runs once (14.1.4: "there is no
-// TO or BY expression to change the value of the variable"); with BY but no
-// TO it runs until something leaves it.
-func (l *lowerer) controlled(s *sema.Do, note string) {
-	if t := s.Var.Type; s.Next != nil || t.Kind != sema.FixedBinary || t.Scale != 0 {
-		l.generalDo(s, note)
+	if s.Until != nil {
+		l.branch(s.Until, after, test)
 
 		return
 	}
 
-	w := WidthOf(s.Var.Type)
-	varMem := l.varMem(s.Var)
+	l.jumpTo(test)
+}
+
+// controlled lowers a controlled DO: the longword loop when sema made its
+// one specification FIXED BINARY (longLoop), else the general loop.
+func (l *lowerer) controlled(s *sema.Do, note string, after *Block) {
+	if spec := s.Specs[0]; len(s.Specs) == 1 && spec.Next == nil && spec.Test == nil && spec.While == nil &&
+		spec.Until == nil && !spec.Repeat {
+		if t := s.Var.Type(); t.Kind == sema.FixedBinary && t.Scale == 0 && isIntegerSpec(spec) {
+			l.longLoop(s, spec, note, after)
+
+			return
+		}
+	}
+
+	l.generalDo(s, note, after)
+}
+
+// isIntegerSpec reports whether sema made a specification's parts FIXED
+// BINARY integers, the longword loop's.
+func isIntegerSpec(spec *sema.DoSpec) bool {
+	for _, x := range []sema.Expr{spec.Start, spec.To, spec.By} {
+		if x != nil && (x.Type().Kind != sema.FixedBinary || x.Type().Scale != 0) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// longLoop lowers a controlled DO whose variable and parts are FIXED
+// BINARY integers as a longword loop: the limit and step held in
+// temporaries (constants as they are), the test by the step's sign
+// (inRange), the step added in place.
+func (l *lowerer) longLoop(s *sema.Do, spec *sema.DoSpec, note string, after *Block) {
+	w := WidthOf(s.Var.Type())
+	varMem := l.placeOf(s.Var)
 
 	var held []*Slot
 
@@ -200,32 +235,32 @@ func (l *lowerer) controlled(s *sema.Do, note string) {
 	// evaluated, since they may use the variable's value before the loop:
 	// DO I = I+1 TO I*2. So a start that isn't constant is held too when
 	// there is a limit or step to evaluate after it.
-	_, startConst := s.Start.(*sema.Const)
-	_, toConst := s.To.(*sema.Const)
-	_, byConst := s.By.(*sema.Const)
-	later := (s.To != nil && !toConst) || (s.By != nil && !byConst)
+	_, startConst := spec.Start.(*sema.Const)
+	_, toConst := spec.To.(*sema.Const)
+	_, byConst := spec.By.(*sema.Const)
+	later := (spec.To != nil && !toConst) || (spec.By != nil && !byConst)
 
 	var start Value
 	if !startConst && later {
-		start = narrowed(once(s.Start), w)
+		start = narrowed(once(spec.Start), w)
 	}
 
 	var limit, step Value
 
 	parts := []func(){
 		func() {
-			if s.To != nil {
-				limit = once(s.To)
+			if spec.To != nil {
+				limit = once(spec.To)
 			}
 		},
 		func() {
-			if s.By != nil {
-				step = once(s.By)
+			if spec.By != nil {
+				step = once(spec.By)
 			}
 		},
 	}
 
-	if s.ByBeforeTo {
+	if spec.ByBeforeTo {
 		parts[0], parts[1] = parts[1], parts[0]
 	}
 
@@ -234,7 +269,7 @@ func (l *lowerer) controlled(s *sema.Do, note string) {
 	}
 
 	if start == nil {
-		start = l.valueAt(s.Start, w)
+		start = l.valueAt(spec.Start, w)
 	}
 
 	l.add(&Assign{To: varMem, Value: start})
@@ -247,7 +282,7 @@ func (l *lowerer) controlled(s *sema.Do, note string) {
 		return narrowed(&Load{From: varMem, W: w}, Long)
 	}
 
-	if s.To == nil && s.By == nil {
+	if spec.To == nil && spec.By == nil {
 		l.statements(s.Body)
 		l.add(&Line{Pos: s.EndPos})
 
@@ -256,7 +291,6 @@ func (l *lowerer) controlled(s *sema.Do, note string) {
 
 	// With no limit there is no test: the step goes back to the body.
 	body := l.pending(note)
-	after := l.pending("after the DO")
 	test := body
 
 	if limit != nil {
@@ -272,29 +306,135 @@ func (l *lowerer) controlled(s *sema.Do, note string) {
 	l.add(&Assign{To: varMem, Value: narrowed(&Op{Kind: Add, Left: value(), Right: step}, w)})
 	l.jumpTo(test)
 
-	l.place(after)
-
+	// The held values stay taken until the DO's exit is placed, which the
+	// caller does next; releasing them now is safe, since nothing between
+	// here and the exit computes anything.
 	for _, slot := range held {
 		l.release(slot)
 	}
 }
 
-// generalDo lowers a controlled DO whose variable isn't FIXED BINARY(p) or
-// whose parts aren't all integers, by the same expansion in PL/I's own
-// types (sema's generalDo): the limit and step that aren't constants held
-// in temporaries of their types (the Held values sema's Test and Next
-// read), in the order written, after the start, which is held too (in a
-// temporary of the variable's type) when the parts after it may read the
-// variable; then the variable set; the test before each pass; the
-// variable given Next after it.
-func (l *lowerer) generalDo(s *sema.Do, note string) {
-	v := &sema.Ref{Sym: s.Var}
-	l.helds = map[sema.HeldPart]Mem{}
+// generalDo lowers a controlled DO in PL/I's own types (sema's DoSpec),
+// each specification in turn with the one body (Phase 125's A.2). For a
+// specification:
+//
+//	init:  its limit and step held (Held), the variable given its start
+//	test:  its Test (the limit's), then its WHILE; false goes on to the
+//	       next specification's init (after the last, the DO's exit)
+//	enter: the specification's number in a hidden longword, when there
+//	       are several, and on to the body
+//	cont:  after the body, its UNTIL (true goes on to the next
+//	       specification), then step
+//	step:  the variable given Next, and back to test; with no Next (no
+//	       TO, BY, or REPEAT), on to the next specification
+//
+// After the body, the hidden number says which specification's cont
+// follows.
+func (l *lowerer) generalDo(s *sema.Do, note string, after *Block) {
+	body := l.pending(note)
+	n := len(s.Specs)
+
+	var which Mem
+	if n > 1 {
+		which = Mem{Slot: l.hold(Control, 4, "which of a DO's specifications runs")}
+	}
 
 	var held []*Slot
 
-	// hold computes e, of type t, into a new slot until the loop ends: the
-	// place of the Held value part.
+	conts := make([]*Block, n)
+	saved := l.helds
+
+	for i, spec := range s.Specs {
+		next := after
+		if i+1 < n {
+			next = l.pending("a DO's next specification")
+		}
+
+		l.helds = map[sema.HeldPart]Mem{}
+		held = append(held, l.specInit(s.Var, spec)...)
+
+		test := l.pending("DO's test")
+		l.jumpTo(test)
+		l.place(test)
+
+		if spec.Test != nil {
+			passed := l.pending("DO's WHILE")
+			l.branch(spec.Test, passed, next)
+			l.place(passed)
+		}
+
+		if spec.While != nil {
+			passed := l.pending("DO's entry")
+			l.branch(spec.While, passed, next)
+			l.place(passed)
+		}
+
+		if n > 1 {
+			l.add(&Assign{To: which, Value: &Const{Value: int64(i), W: Long}})
+		}
+
+		l.jumpTo(body)
+
+		// cont and step, reached from the body's end.
+		conts[i] = l.pending("DO's UNTIL")
+		l.place(conts[i])
+
+		step := l.pending("DO's step")
+
+		if spec.Until != nil {
+			l.branch(spec.Until, next, step)
+		} else {
+			l.jumpTo(step)
+		}
+
+		l.place(step)
+
+		if spec.Next == nil && spec.To == nil && spec.By == nil {
+			l.jumpTo(next)
+		} else {
+			l.store(s.Var, spec.Next)
+			l.jumpTo(test)
+		}
+
+		if next != after {
+			l.place(next)
+		}
+	}
+
+	l.helds = saved
+
+	// The last specification's test went on to the exit; the body follows.
+	l.jumpTo(after)
+	l.place(body)
+	l.statements(s.Body)
+	l.helds = saved
+	l.add(&Line{Pos: s.EndPos})
+
+	// Which specification's cont follows the body.
+	for i := 0; i < n-1; i++ {
+		other := l.pending("DO's next specification's UNTIL")
+		l.current.End = &Branch{If: &Cmp{Rel: Eq, Left: &Load{From: which, W: Long}, Right: &Const{Value: int64(i), W: Long}}, Then: conts[i], Else: other}
+		l.place(other)
+	}
+
+	l.jumpTo(conts[n-1])
+
+	for _, slot := range held {
+		l.release(slot)
+	}
+
+	if n > 1 {
+		l.release(which.Slot)
+	}
+}
+
+// specInit holds a specification's limit and step (constants as they are)
+// and gives the variable its start, returning the slots it held. The start
+// is held first when the limit or step computed after it may read the
+// variable (DO I = I+1 TO I*2).
+func (l *lowerer) specInit(v sema.Expr, spec *sema.DoSpec) []*Slot {
+	var held []*Slot
+
 	hold := func(part sema.HeldPart, e sema.Expr, t sema.Type) {
 		slot := l.hold(Control, t.Size(), "a controlled DO's start, limit, or step")
 		held = append(held, slot)
@@ -302,31 +442,31 @@ func (l *lowerer) generalDo(s *sema.Do, note string) {
 		l.store(&sema.Held{Part: part, T: t}, e)
 	}
 
-	_, startConst := s.Start.(*sema.Const)
-	_, toConst := s.To.(*sema.Const)
-	_, byConst := s.By.(*sema.Const)
-	later := (s.To != nil && !toConst) || (s.By != nil && !byConst)
-	start := s.Start
+	_, startConst := spec.Start.(*sema.Const)
+	_, toConst := spec.To.(*sema.Const)
+	_, byConst := spec.By.(*sema.Const)
+	later := (spec.To != nil && !toConst) || (spec.By != nil && !byConst)
+	start := spec.Start
 
 	if !startConst && later {
-		hold(sema.HeldStart, s.Start, s.Var.Type)
-		start = &sema.Held{Part: sema.HeldStart, T: s.Var.Type}
+		hold(sema.HeldStart, spec.Start, v.Type())
+		start = &sema.Held{Part: sema.HeldStart, T: v.Type()}
 	}
 
 	parts := []func(){
 		func() {
-			if s.To != nil && !toConst {
-				hold(sema.HeldLimit, s.To, s.To.Type())
+			if spec.To != nil && !toConst {
+				hold(sema.HeldLimit, spec.To, spec.To.Type())
 			}
 		},
 		func() {
-			if s.By != nil && !byConst {
-				hold(sema.HeldStep, s.By, s.By.Type())
+			if spec.By != nil && !byConst {
+				hold(sema.HeldStep, spec.By, spec.By.Type())
 			}
 		},
 	}
 
-	if s.ByBeforeTo {
+	if spec.ByBeforeTo {
 		parts[0], parts[1] = parts[1], parts[0]
 	}
 
@@ -336,39 +476,7 @@ func (l *lowerer) generalDo(s *sema.Do, note string) {
 
 	l.store(v, start)
 
-	if s.To == nil && s.By == nil {
-		l.statements(s.Body)
-		l.add(&Line{Pos: s.EndPos})
-
-		return
-	}
-
-	body := l.pending(note)
-	after := l.pending("after the DO")
-	test := body
-
-	if s.Test != nil {
-		test = l.pending("DO's test")
-		l.place(test)
-		l.branch(s.Test, body, after)
-	}
-
-	l.place(body)
-
-	// The body may hold a DO of its own: its held values are its own.
-	saved := l.helds
-	l.statements(s.Body)
-	l.helds = saved
-
-	l.add(&Line{Pos: s.EndPos})
-	l.store(v, s.Next)
-	l.jumpTo(test)
-
-	l.place(after)
-
-	for _, slot := range held {
-		l.release(slot)
-	}
+	return held
 }
 
 // inRange is the condition for another pass of a controlled DO: the

@@ -1,0 +1,120 @@
+routine DOFORMS main frame 28
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  J      -8    4   FIXED BINARY(31)
+  slot  A      -18   10  (1:5) FIXED BINARY(15)
+  slot  C      -19   1   CHARACTER(1)
+  slot  $E1    -24   4   which of a DO's specifications runs
+  slot  $T1    -28   1   a BYTE value
+  datum $K1    text "A"
+  datum $K2    text "E"
+B1:
+  ; line 2
+  ; line 5
+  jump B2
+B2:  ; DO WHILE's test
+  branch lt(I.L, 10.L) B3 B4
+B3:  ; DO's body
+  ; line 6
+  assign I = add(I.L, 1.L)
+  ; line 7
+  branch eq(I.L, 3.L) B4 B2
+B4:  ; after the DO
+  ; line 8
+  assign I = 1.L
+  jump B5
+B5:  ; DO's test
+  branch le(I.L, 10.L) B6 B11
+B6:  ; DO's WHILE
+  branch gt(J.L, 0.L) B7 B11
+B7:  ; DO's entry
+  jump B10
+B8:  ; DO's UNTIL
+  branch eq(I.L, 3.L) B11 B9
+B9:  ; DO's step
+  assign I = add(I.L, 1.L)
+  jump B5
+B10:  ; DO's body
+  ; line 9
+  assign J = sub(J.L, 1.L)
+  ; line 10
+  jump B8
+B11:  ; after the DO
+  ; line 11
+  assign I = 1.L
+  jump B12
+B12:  ; DO's test
+  branch le(I.L, 3.L) B13 B16
+B13:  ; DO's WHILE
+  assign $E1 = 0.L
+  jump B20
+B14:  ; DO's UNTIL
+  jump B15
+B15:  ; DO's step
+  assign I = add(I.L, 1.L)
+  jump B12
+B16:  ; a DO's next specification
+  assign I = 20.L
+  jump B17
+B17:  ; DO's test
+  assign $E1 = 1.L
+  jump B20
+B18:  ; DO's UNTIL
+  jump B19
+B19:  ; DO's step
+  jump B22
+B20:  ; DO's body
+  ; line 12
+  assign J = add(J.L, I.L)
+  ; line 13
+  branch eq($E1.L, 0.L) B14 B21
+B21:  ; DO's next specification's UNTIL
+  jump B18
+B22:  ; after the DO
+  ; line 14
+  move C(1) = $K1(1)
+  jump B23
+B23:  ; DO's test
+  jump B26
+B24:  ; DO's UNTIL
+  branch eq.text(C(1), $K2(1)) B27 B25
+B25:  ; DO's step
+  assign $T1 = cvt.B(and(add(field(C:8.L), 1.L), 127.L))
+  move C(1) = $T1(1)
+  jump B23
+B26:  ; DO's body
+  ; line 15
+  jump B24
+B27:  ; after the DO
+  ; line 16
+  assign I = 1.L
+  jump B28
+B28:  ; DO's test
+  branch le(I.L, 5.L) B29 B37
+B29:  ; OUTER's body
+  ; line 17
+  assign J = 1.L
+  jump B30
+B30:  ; DO's test
+  branch le(J.L, 5.L) B31 B36
+B31:  ; DO's body
+  ; line 18
+  branch gt(J.L, I.L) B32 B34
+B32:  ; IF's THEN
+  ; line 18
+  jump B36
+B33:  ; after a LEAVE
+  jump B34
+B34:  ; after the IF
+  ; line 19
+  jump B37
+B35:  ; after a LEAVE
+  ; line 20
+  assign J = add(J.L, 1.L)
+  jump B30
+B36:  ; after the DO
+  ; line 21
+  assign I = add(I.L, 1.L)
+  jump B28
+B37:  ; after the DO
+  ; line 22
+  return 1.L

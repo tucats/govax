@@ -333,6 +333,11 @@ var messages = map[string]kind{
 	"BADCONARG":  {Error, "%s converts a computational value, not a %s one"},
 	"CONSTCONV":  {Warning, "the constant %s can't be converted to %s, so the conversion will fail when the program runs"},
 
+	// Control flow's (Phase 125's A.13). BADLEAVE is a LEAVE that isn't
+	// in a DO group of its own block, or names a label that isn't on one
+	// around it (14.7).
+	"BADLEAVE": {Error, "this LEAVE %s (14.7)"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

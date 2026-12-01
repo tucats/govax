@@ -62,7 +62,7 @@
 28:9 NOTIMPL the ENTRY statement is not implemented yet
 30:10 UNDECLCALL X is never declared: an entry must be declared ENTRY to be called (13.2)
 31:5 NOTIMPL the GOTO statement is not implemented yet
-32:1 NOTIMPL the LEAVE statement is not implemented yet
+32:1 BADLEAVE this LEAVE isn't inside a DO group in its block (14.7)
 33:5 NOTIMPL the ALLOCATE statement is not implemented yet
 34:5 NOTIMPL the FREE statement is not implemented yet
 35:5 NOTIMPL the REVERT statement is not implemented yet

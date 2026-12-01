@@ -46,6 +46,8 @@
 41:5     A, I = 7:BIN(5)
 42:5     PUT LIST(A, G, 'END':CHAR(3))
 53:5     I = cvt('A':CHAR(1)):BIN(31)
+56:5     DO A(1:BIN(5)) = 1:BIN(5) TO 2:DEC(1) TEST (A(1:BIN(5)) <= 2:BIN(5)) NEXT (A(1:BIN(5)) + 1:BIN(5)):BIN(16)
+56:23    END
 58:1   END ARRAYS
 --- messages
 10:13 TOOMANYDIMS W1 has 9 dimensions, and an array has at most 8 (10.1.1)
@@ -72,5 +74,4 @@
 53:9 CONSTCONV the constant 'A' can't be converted to FIXED BINARY(31), so the conversion will fail when the program runs
 54:7 NOTIMPL a CHARACTER(1) subscript is not implemented yet
 55:8 ARRAYSCALAR A is an array, and stands here only with subscripts
-56:8 NOTIMPL an array element as a DO's control variable is not implemented yet
 57:5 NOTARRAY I is a scalar variable, which takes no subscripts

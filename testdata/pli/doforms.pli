@@ -1,0 +1,72 @@
+/* Every DO form (14.1) and LEAVE (14.7): DO UNTIL, WHILE and UNTIL
+   together, a controlled DO with UNTIL (tested before the step) and with
+   WHILE (after the assignment), several specifications, REPEAT, an
+   element as the control variable, a FIXED DECIMAL control variable, and
+   LEAVE of the innermost group, of a labeled one, and of a simple DO. */
+DOFORMS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J, K, N) FIXED BINARY(31), A(5) FIXED BINARY(31),
+            D FIXED DECIMAL(5,2), C CHARACTER(1), S CHARACTER(40) VARYING;
+
+    I = 10;
+    DO UNTIL (I > 5);
+        PUT SKIP LIST('until ran', I);
+        I = I + 1;
+    END;
+    I = 0;
+    DO WHILE (I < 10) UNTIL (I = 3);
+        I = I + 1;
+    END;
+    PUT SKIP LIST('while until', I);
+
+    DO I = 1 TO 10 UNTIL (I = 3);
+    END;
+    PUT SKIP LIST('until in DO', I);
+    N = 0;
+    DO I = 1 TO 10 WHILE (I * I < 30);
+        N = N + I;
+    END;
+    PUT SKIP LIST('while in DO', I, N);
+
+    S = '';
+    DO I = 1 TO 3, 10 TO 12, 20, 30 BY -5 TO 20;
+        S = S || TRIM(CHARACTER(I)) || ' ';
+    END;
+    PUT SKIP LIST(TRIM(S));
+    S = '';
+    DO C = 'A' REPEAT (BYTE(RANK(C) + 1)) UNTIL (C = 'E');
+        S = S || C;
+    END;
+    N = 0;
+    DO I = 1 REPEAT (I * 2) WHILE (I < 100);
+        N = N + I;
+    END;
+    PUT SKIP LIST(S, N);
+
+    K = 0;
+    DO A(2) = 5 TO 1 BY -2;
+        K = K + A(2);
+    END;
+    PUT SKIP LIST('element', K, A(2));
+    K = 0;
+    DO D = 0.5 TO 1.5 BY 0.25;
+        K = K + 1;
+    END;
+    PUT SKIP LIST('decimal', K, D);
+
+    N = 0;
+OUTER:
+    DO I = 1 TO 5;
+        DO J = 1 TO 5;
+            IF J > I THEN LEAVE;
+            IF I * J > 6 THEN LEAVE OUTER;
+            N = N + 1;
+        END;
+    END;
+    PUT SKIP LIST('leave', I, J, N);
+    DO;
+        PUT SKIP LIST('simple');
+        IF N > 0 THEN LEAVE;
+        PUT SKIP LIST('never');
+    END;
+    PUT SKIP LIST('done');
+END DOFORMS;

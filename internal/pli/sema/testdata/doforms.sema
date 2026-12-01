@@ -1,0 +1,42 @@
+-      FILE BLOCK
+2:1      DOFORMS  entry  external
+2:1    PROCEDURE DOFORMS OPTIONS(MAIN) frame 28
+3:14     I  FIXED BINARY(31)  at -4
+3:17     J  FIXED BINARY(31)  at -8
+3:38     A  (1:5) FIXED BINARY(15)  strides 2  origin -2  at -22
+3:61     D  FIXED DECIMAL(5,2)  at -25
+4:13     C  CHARACTER(1)  at -26
+4:29     X  FLOAT BINARY(24)  at -12
+23:1     L1  label
+24:1     L2  label
+31:1     L3  label
+14:24    BYTE  built-in  contextual
+14:29    RANK  built-in  contextual
+6:5      DO UNTIL ((I > 5:BIN(5)))
+7:5      END
+8:5      DO WHILE ((I < 10:BIN(8))) UNTIL ((I = 3:BIN(5)))
+9:5      END
+10:5     DO I = 1:BIN(5) TO 10:DEC(2) TEST (I <= 10:BIN(8)) NEXT (I + 1:BIN(5)):BIN(31) WHILE ((J > 0:BIN(5))) UNTIL ((I = 3:BIN(5)))
+11:5     END
+12:5     DO I = 1:BIN(5) TO 3:DEC(1) TEST (I <= 3:BIN(5)) NEXT (I + 1:BIN(5)):BIN(31), 10:BIN(8) TO 12:DEC(2) BY 2:DEC(1) TEST (I <= 12:BIN(8)) NEXT (I + 2:BIN(5)):BIN(31), 20:BIN(8)
+13:5     END
+14:5     DO C = 'A':CHAR(1) REPEAT BYTE((RANK(C):BIN(15) + 1:BIN(5)):BIN(16)):CHAR(1) UNTIL ((C = 'E':CHAR(1)))
+15:5     END
+16:5     DO A(I) = 1:BIN(5) TO 5:DEC(1) TEST (A(I) <= 5:BIN(5)) NEXT (A(I) + 1:BIN(5)):BIN(16)
+17:5     END
+18:5     DO X = 0.0000000E+00:FLT BIN(24) F TO 1:DEC(1) BY 0.25:DEC(3,2) TEST (X <= 1.0000000E+00:FLT BIN(24) F) NEXT (X + 2.5000000E-01:FLT BIN(24) F):FLT BIN(24) F
+19:5     END
+20:5     DO I = 1:BIN(5) BY 1:BIN(5)
+21:9       LEAVE
+22:5     END
+23:1     L1: DO I = 1:BIN(5) TO 2:BIN(5)
+24:1       L2: DO
+25:13        LEAVE L1
+26:13        LEAVE L2
+28:9       END
+29:5     END
+31:1     L3: I = 1:BIN(5)
+32:1   END DOFORMS
+--- messages
+27:19 BADLEAVE this LEAVE names no DO group around it in its block (14.7)
+30:5 BADLEAVE this LEAVE isn't inside a DO group in its block (14.7)

@@ -97,63 +97,67 @@ B13:  ; after the DO
   call PLIG$PUT_ITEM(addr($D1))
   call PLIG$PUT_END()
   ; line 20
+  jump B14
+B14:  ; after the DO
   ; line 21
   assign I = 1.L
-  jump B14
-B14:  ; DO's body
+  jump B15
+B15:  ; DO's body
   ; line 22
-  branch gt(I.L, N.L) B15 B16
-B15:  ; IF's THEN
+  branch gt(I.L, N.L) B16 B17
+B16:  ; IF's THEN
   ; line 22
   call PLIG$STOP()
   noreturn
-B16:  ; after the IF
+B17:  ; after the IF
   ; line 23
   assign I = add(I.L, 2.L)
-  jump B14
-B17:  ; after the DO
+  jump B15
+B18:  ; after the DO
   ; line 24
-  jump B18
-B18:  ; DO WHILE's test
-  branch and(gt(I.L, 0.L), ne(N.L, 0.L)) B19 B20
-B19:  ; DO's body
+  jump B19
+B19:  ; DO WHILE's test
+  branch and(gt(I.L, 0.L), ne(N.L, 0.L)) B20 B21
+B20:  ; DO's body
   ; line 25
   assign I = sub(I.L, 1.L)
   ; line 26
-  jump B18
-B20:  ; after the DO
+  jump B19
+B21:  ; after the DO
   ; line 27
   assign I = 1.L
-  jump B21
-B21:  ; DO's test
-  branch le(I.L, 3.L) B22 B28
-B22:  ; OUTER's body
+  jump B22
+B22:  ; DO's test
+  branch le(I.L, 3.L) B23 B29
+B23:  ; OUTER's body
   ; line 29
   assign W = cvt.W(I.L)
-  jump B23
-B23:  ; DO's test
-  branch le(cvt.L(W.W), 3.L) B24 B27
-B24:  ; DO's body
+  jump B24
+B24:  ; DO's test
+  branch le(cvt.L(W.W), 3.L) B25 B28
+B25:  ; DO's body
   ; line 30
-  branch eq(cvt.L(W.W), 2.L) B25 B26
-B25:  ; IF's THEN
+  branch eq(cvt.L(W.W), 2.L) B26 B27
+B26:  ; IF's THEN
   ; line 30
   return 1.L
-B26:  ; after the IF
+B27:  ; after the IF
   ; line 31
   assign W = cvt.W(add(cvt.L(W.W), 1.L))
-  jump B23
-B27:  ; after the DO
+  jump B24
+B28:  ; after the DO
   ; line 32
   assign I = add(I.L, 1.L)
-  jump B21
-B28:  ; after the DO
+  jump B22
+B29:  ; after the DO
   ; line 33
   ; line 34
   assign I = 0.L
   ; line 35
   return 1.L
-B29:  ; unreachable
+B30:  ; unreachable
   ; line 36
+  jump B31
+B31:  ; after the DO
   ; line 37
   return 1.L
