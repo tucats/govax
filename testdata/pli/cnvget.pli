@@ -1,0 +1,20 @@
+/* A GET's conversion errors (Phase 128): one an ERROR ON-unit takes,
+   ONCODE PLI$_CNVERR, leaving by a GOTO in the middle of the GET (so the
+   file's next GET is no recursive I/O); then one with no ON-unit, reported
+   with the file's name and specification after the cause (16.5.3's form;
+   CONVFILE and FILENAME). */
+CNVGET: PROCEDURE OPTIONS(MAIN);
+    DECLARE IN FILE INPUT, (I, J) FIXED BINARY(31);
+    DECLARE PLI$_CNVERR GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR BEGIN;
+        PUT SKIP LIST('ERROR', ONCODE() = PLI$_CNVERR);
+        GOTO NEXT;
+    END;
+    OPEN FILE(IN) TITLE('CNVGET.DAT');
+    GET FILE(IN) LIST(I, J);
+NEXT:
+    REVERT ERROR;
+    GET FILE(IN) SKIP LIST(I);
+    PUT SKIP LIST(I);
+END CNVGET;

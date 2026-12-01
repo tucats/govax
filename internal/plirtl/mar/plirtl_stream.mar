@@ -94,7 +94,8 @@ F_STRING	= 15
 FCB_RECLEN	= 36
 FCB_FIELD	= 72
 FCB_FIELDSIZE	= 76
-STRING_FCB	= 80			; a string's FCB's size: PLIRTL_FILE's
+FCB_BUSYSTATE	= 80
+STRING_FCB	= 84			; a string's FCB's size: PLIRTL_FILE's
 					;  fields before its FAB
 A_STREAM	= 1
 A_INPUT		= 4
@@ -124,6 +125,8 @@ SHIM_STATE:	.BLKB	ST_SIZE
 ; does PAGE, LINE, and SKIP, in that order. Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$IO_BEGIN,^M<R2,R3,R4,R5,R6,R11>
+	PUSHL	#1			; no GET's field is being converted
+	CALLS	#1,G^PLIG$$FIELD_FILE
 	MOVL	4(AP),R6		; the state, all zeros at first
 	MOVC5	#0,(R6),#0,#ST_SIZE,(R6)
 	MOVL	8(AP),ST_CONTROL(R6)
@@ -158,9 +161,14 @@ SHIM_STATE:	.BLKB	ST_SIZE
 	MOVL	#PLI$_NOTINPUT,R0
 	BRW	90$
 13$:	BBCS	#F_BUSY,FCB_FLAGS(R11),14$
-	MOVL	#PLI$_RECURSIO,R0
-	BRW	90$
-14$:	MOVL	R11,ST_FCB(R6)
+	CMPL	FCB_BUSYSTATE(R11),12(FP) ; busy: a statement of a frame still
+	BLEQU	14$			;  active outside the caller's: I/O
+	MOVL	#PLI$_RECURSIO,R0	;  on a file whose statement hasn't
+	BRW	90$			;  finished (UG B's RECURSIO); one in
+					;  the caller's frame, or a frame gone,
+					;  a GOTO left (A.4)
+14$:	MOVL	R6,FCB_BUSYSTATE(R11)
+	MOVL	R11,ST_FCB(R6)
 	BBS	#CTL_PUT,8(AP),15$
 	BBS	#CTL_SKIP,8(AP),140$	; a GET's SKIP (17.1.1.1)
 	BRW	50$
@@ -273,6 +281,8 @@ SHIM_STATE:	.BLKB	ST_SIZE
 ; statement"); its file is free for the next. Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$IO_END,^M<R11>
+	PUSHL	#1			; no GET's field is being converted
+	CALLS	#1,G^PLIG$$FIELD_FILE
 	MOVL	4(AP),R0
 	MOVL	ST_FCB(R0),R11
 	BEQL	90$

@@ -46,6 +46,12 @@ BITS_AT		= 32768			; where in the field buffer a bit
 					;  string's bits or value are made
 FIELD_SIZE	= 65536			; the field buffer's size
 
+	.PSECT	$PLIG_DATA,NOEXE,WRT,PIC,NOSHR,LONG
+
+FIELD_FCB:	.LONG	0		; the FCB of the field PLIG$IO_GET gave
+					;  last, until the statement's next
+					;  call or its end, or 0 (FIELD_FILE)
+
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
 ;
@@ -61,22 +67,37 @@ FIELD_SIZE	= 65536			; the field buffer's size
 ; normal return goes on after the GET (15), so the rest of its targets
 ; keep their values.
 ;
-	.ENTRY	PLIG$IO_GET,^M<>
-	MOVL	4(AP),R0
-	BBS	#ST_V_ENDED,ST_FLAGS(R0),10$
+	.ENTRY	PLIG$IO_GET,^M<R2>
+	CLRL	FIELD_FCB
+	MOVL	4(AP),R2
+	BBS	#ST_V_ENDED,ST_FLAGS(R2),10$
 	PUSHL	12(AP)
-	BBC	#CTL_EDIT,ST_CONTROL(R0),5$
-	PUSHL	8(AP)			; EDIT: PLIRTL_EDIT's
-	PUSHL	R0
-	CALLS	#3,G^PLIG$$GET_EDIT
-	RET
-5$:
 	PUSHL	8(AP)
-	PUSHL	R0
-	CALLS	#3,LIST_FIELD
-	RET
+	PUSHL	R2
+	BBC	#CTL_EDIT,ST_CONTROL(R2),5$
+	CALLS	#3,G^PLIG$$GET_EDIT	; EDIT: PLIRTL_EDIT's
+	BRB	8$
+5$:	CALLS	#3,LIST_FIELD
+8$:	BLBC	R0,10$
+	MOVL	ST_FCB(R2),FIELD_FCB	; a field: its file's, for an error
+	RET				;  converting it
 10$:	CLRL	R0
 	RET
+
+;
+; fcb = PLIG$$FIELD_FILE(clear)
+;
+; The FCB of the field PLIG$IO_GET gave last, which the compiled code is
+; converting (PLIRTL_CONTROL's PLIG$ERROR names its file in a conversion's
+; error), or 0; with clear 1, forgotten (PLIRTL_STREAM's IO_BEGIN and
+; IO_END).
+;
+PLIG$$FIELD_FILE::
+	.WORD	^M<>
+	MOVL	FIELD_FCB,R0
+	BLBC	4(AP),10$
+	CLRL	FIELD_FCB
+10$:	RET
 
 ;
 ; got = LIST_FIELD(state, field, kind): PLIG$IO_GET's work. R11 is the

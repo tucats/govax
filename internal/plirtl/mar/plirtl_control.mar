@@ -20,6 +20,9 @@
 ;
 	$DSCDEF				; descriptors' fields and codes
 	$SSDEF				; SS$_NORMAL
+	$FABDEF				; RMS blocks' sizes, for the FCB's layout
+	$RABDEF
+	$NAMDEF
 
 ; The library's version, 1.0, as PLIG$VERSION returns it: the major number
 ; in the high word, the minor number in the low.
@@ -105,6 +108,12 @@ VERSION_LEN	= .-VERSION_TEXT
 ; the 1983 manual calls such a return "unpredictable"). An ON-unit that
 ; goes to a label, or STOP, is the way on. It never returns.
 ;
+FB_NAME		= 12			; PLIRTL_FILE's file block's and FCB's
+FCB_BLOCK	= 4			;  fields used here
+FCB_FLAGS	= 12
+FCB_TITLE	= 84+FAB$C_BLN+RAB$C_BLN+NAM$C_BLN+256
+F_STRING	= 15
+
 GOVAX_NOGENERATION = ^X0FFF8013		; govax's causes (vmsdef's
 GOVAX_FREENULL	= ^X0FFF801B		; GovaxNoGeneration, GovaxFreeNull)
 
@@ -124,17 +133,47 @@ ERROR_COUNT	= 9
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
-	.ENTRY	PLIG$ERROR,^M<R2>
+	.ENTRY	PLIG$ERROR,^M<R2,R3,R4,R5>
 	MOVL	4(AP),R2		; the code
 	MOVL	#PLI$_INTERNAL,R0	; none of these: an internal error
 	CMPL	R2,#ERROR_COUNT
 	BGTRU	10$
 	MOVL	ERROR_CAUSES-4[R2],R0	; its cause
-10$:	CLRL	-(SP)			; the cause's $FAO count: 0
-	PUSHL	R0			; the cause
+10$:	MOVL	R0,R5
+	MOVL	#4,R4			; the arguments
+	CMPL	R2,#8			; a conversion: a GET's field's?
+	BNEQ	20$
+	CLRL	-(SP)
+	CALLS	#1,G^PLIG$$FIELD_FILE
+	TSTL	R0
+	BEQL	20$
+	BBS	#F_STRING,FCB_FLAGS(R0),20$ ; (a GET STRING's: no file)
+	MOVL	R0,R3			; its file: CONVFILE, FILENAME after
+	MOVAB	FCB_TITLE(R3),R1	;  the cause (16.5.3's form)
+	MOVZBL	(R1)+,R0		; FILENAME's descriptor
+	PUSHL	R1
+	PUSHL	R0
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,(SP)
+	MOVL	SP,R2
+	MOVL	FCB_BLOCK(R3),R1	; the file's name's
+	ADDL2	#FB_NAME,R1
+	MOVZBL	(R1)+,R0
+	PUSHL	R1
+	PUSHL	R0
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,(SP)
+	MOVL	SP,R3
+	PUSHL	R2			; FILENAME
+	PUSHL	#1
+	PUSHL	#PLI$_FILENAME
+	PUSHL	R3			; CONVFILE, the file's name
+	PUSHL	#1
+	PUSHL	#PLI$_CONVFILE
+	ADDL2	#6,R4
+20$:	CLRL	-(SP)			; the cause's $FAO count: 0
+	PUSHL	R5			; the cause
 	CLRL	-(SP)			; ERROR's $FAO count: 0
 	PUSHL	#PLI$_ERROR
-	CALLS	#4,G^LIB$SIGNAL
+	CALLS	R4,G^LIB$SIGNAL
 	$EXIT_S	#PLI$_ERROR		; an ON-unit ended normally
 
 	.END

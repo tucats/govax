@@ -112,7 +112,7 @@ Revised by the survey (A.18, question 14).
    ENDPAGE and its default (the main handler's page), PAGESIZE and
    LINESIZE, LINENO, PAGENO, the PAGENO pseudovariable.
 9. **PUT STRING and GET STRING** (done 2026-12-01).
-10. **Conversion errors and the rest of A.14**: CNVERR with its file,
+10. **Conversion errors and the rest of A.14** (done 2026-12-01): CNVERR with its file,
     the I/O errors' messages, RECURSIO and the state in the frame, an
     ON-unit writing to the file its condition came from.
 11. **End to end**: reports with headings and page breaks, programs
@@ -317,6 +317,28 @@ Revised by the survey (A.18, question 14).
   VARYING string with an apostrophe doubled; EDIT to a fixed one, padded;
   GET STRING EDIT with its last field padded; both ENDSTRINGs), right at
   its first run.
+- **2026-12-01:** Subtask 10, conversion errors and positioning. A GET's
+  conversion error (the compiled code's conversion of the field the
+  library gave, `PLIG$ERROR` code 8) is reported in 16.5.3's form, the
+  cause then CONVFILE with the file's name and FILENAME with its
+  specification (`PLIG$$FIELD_FILE`: the FCB of the field `PLIG$IO_GET`
+  gave last, forgotten at every statement's begin and end; a GET
+  STRING's has no file). A.14's "an ERROR ON-unit's normal return goes on
+  with the next item" is not done: like every other ERROR the library
+  raises (Phase 127's rule), a normal return ends the image; an ON-unit
+  that leaves by GOTO goes on. RECURSIO (A.4) was too strict: a GOTO out
+  of an ON-unit in the middle of a statement left its file busy, and
+  every later statement on it was RECURSIO; now the FCB keeps the busy
+  statement's state (`FCB_BUSYSTATE`), and a statement whose state is in
+  the new one's caller's frame, or in a frame gone, is one a GOTO left
+  (RECURSIO only for one in an outer frame still active: a function an
+  item calls writing to the file). New program `cnvget` (a conversion
+  error an ON-unit takes, ONCODE PLI$_CNVERR, leaving the GET by GOTO;
+  the file's next GET; one with no ON-unit, its report). Positioning was
+  each subtask's (SKIP, COLUMN, X, LINE, the field after a separator, a
+  line's end ending a field). Also met: the scratch volume a test run
+  killed by a timeout left inconsistent (an ad-hoc run's, not the
+  corpus's).
 
 # Part A — the survey (2026-12-01)
 

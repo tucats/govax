@@ -106,7 +106,9 @@ FCB_SHOWN	= 68			; a terminal's line: the characters of it
 					;  shown already (FLUSH_LINE)
 FCB_FIELD	= 72			; input: GET's field buffer, its address
 FCB_FIELDSIZE	= 76			;  and size
-FCB_FAB		= 80
+FCB_BUSYSTATE	= 80			; the state of the statement F_BUSY says
+					;  is running (PLIRTL_STREAM's IO_BEGIN)
+FCB_FAB		= 84
 FCB_RAB		= FCB_FAB+FAB$C_BLN
 FCB_NAM		= FCB_RAB+RAB$C_BLN
 FCB_ESA		= FCB_NAM+NAM$C_BLN	; the expanded name (255)
