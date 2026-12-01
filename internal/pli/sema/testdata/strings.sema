@@ -1,5 +1,6 @@
 -      FILE BLOCK
 2:1      STRS  entry  external
+20:5     SYSPRINT  file  external  contextual
 2:1    PROCEDURE STRS OPTIONS(MAIN) frame 48
 3:13     NAME  CHARACTER(20) VARYING  at -30  INITIAL('COOPER':CHAR(20) VAR)
 4:13     FIX  CHARACTER(10)  at -42
@@ -25,7 +26,7 @@
 18:31      N = 1:BIN(5)
 19:5     IF '1'B THEN
 19:44      N = 2:BIN(5)
-20:5     PUT LIST(NAME, SUBSTR(FIX, 2:BIN(5)):CHAR(9), (FIX || 'Q':CHAR(1)):CHAR(11))
+20:5     PUT FILE(SYSPRINT) LIST(NAME, SUBSTR(FIX, 2:BIN(5)):CHAR(9), (FIX || 'Q':CHAR(1)):CHAR(11))
 21:5     N = 5:BIN(31)
 25:5     FIX = SUBSTR(FIX, 2:BIN(31)):CHAR(9)
 30:1   END STRS

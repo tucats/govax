@@ -22,6 +22,7 @@ import (
 //	INTERNAL STATIC     $DATA   PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT
 //	INTERNAL READONLY   $PDATA  PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT
 //	EXTERNAL STATIC     name    PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT (NOWRT if READONLY)
+//	a file constant     name    PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT
 //	GLOBALDEF(psect)    psect   PIC,CON,REL,GBL,SHR,NOEXE,RD,WRT (NOWRT if READONLY)
 //
 // each on a longword. An EXTERNAL variable's section is overlaid, so every
@@ -80,6 +81,10 @@ func psectAttributes(s *ir.Static) string {
 		return dataPsect
 	case s.Psect == "$PDATA":
 		return pdataPsect
+	case s.Home == sema.ExternalHome && s.Sym != nil && s.Sym.Class == sema.File:
+		// A file constant's block: as an EXTERNAL STATIC variable's
+		// section, but NOSHR (the User's Guide's Table 18-2, footnote 2).
+		return s.Psect + ",PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG"
 	case s.Home == sema.ExternalHome:
 		return s.Psect + ",PIC,OVR,REL,GBL,SHR,NOEXE,RD," + write + ",LONG"
 	}

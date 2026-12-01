@@ -117,7 +117,10 @@ func TestSession_typeStreamFile(t *testing.T) {
 // TestSession_typeVFCFile confirms VFC records of a print file (RAT=PRN)
 // are rendered with their carriage control expanded, not left as raw
 // framed bytes -- the "record-format-aware" half of this subtask's own
-// requirement, which a Stream_LF-only test fixture can't exercise.
+// requirement, which a Stream_LF-only test fixture can't exercise. Each
+// record's control here is 00 01: nothing before, a line feed after, which
+// TYPE carries out as the terminal does (ftncc.go's PrintTerminalText: the
+// line ended, then the line feed's line).
 func TestSession_typeVFCFile(t *testing.T) {
 	s, vol := newTypeTestSession(t)
 	createVFCTestFile(t, vol, "REPORT.LIS", ondisk.AttrPrintCC, []string{"LINE1", "LINE2"})
@@ -127,7 +130,7 @@ func TestSession_typeVFCFile(t *testing.T) {
 		t.Fatalf("Type: %v", err)
 	}
 
-	const want = "LINE1\n\rLINE2\n\r"
+	const want = "LINE1\n\nLINE2\n\n"
 	if text != want {
 		t.Errorf("Type(REPORT.LIS) = %q, want %q", text, want)
 	}

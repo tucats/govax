@@ -1,18 +1,32 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for INIT, the main procedure: a frame of 96 bytes below FP
-;   A         (1:5) FIXED BINARY(15)                          -54(FP)  INIT.A
-;   T         (1:2, 1:3) FIXED BINARY(31)                     -28(FP)  INIT.T
-;   M         (1:4) CHARACTER(3)                              -66(FP)  INIT.M
-;   REC       (1:2) structure of 7 bytes                      -44(FP)  INIT.REC
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for INIT, the main procedure: a frame of 192 bytes below FP
+;   A         (1:5) FIXED BINARY(15)                          -54(FP)   INIT.A
+;   T         (1:2, 1:3) FIXED BINARY(31)                     -28(FP)   INIT.T
+;   M         (1:4) CHARACTER(3)                              -66(FP)   INIT.M
+;   REC       (1:2) structure of 7 bytes                      -44(FP)   INIT.REC
 ;     .N      FIXED BINARY(31)                                +0
 ;     .C      (1:3) CHARACTER(1)                              +4
-;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   INIT.$ONTABLE
-;   $E1       an element's number, in a whole array           -72(FP)  INIT.$E1
-;   $D1       a LIST item's descriptor                        -84(FP)  INIT.$D1
-;   $D2       a LIST item's descriptor                        -92(FP)  INIT.$D2
-;   $E2       an element's number, in a whole array           -96(FP)  INIT.$E2
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    INIT.$ONTABLE
+;   $E1       an element's number, in a whole array           -72(FP)   INIT.$E1
+;   $T1       a GET or PUT statement's state                  -168(FP)  INIT.$T1
+;   $D1       a LIST item's descriptor                        -180(FP)  INIT.$D1
+;   $D2       a LIST item's descriptor                        -188(FP)  INIT.$D2
+;   $E2       an element's number, in a whole array           -192(FP)  INIT.$E2
 ;
 INIT.A = -54				; A, (1:5) FIXED BINARY(15)
 INIT.T = -28				; T, (1:2, 1:3) FIXED BINARY(31)
@@ -20,28 +34,27 @@ INIT.M = -66				; M, (1:4) CHARACTER(3)
 INIT.REC = -44				; REC, (1:2) structure of 7 bytes
 INIT.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
 INIT.$E1 = -72				; $E1, an element's number, in a whole array
-INIT.$D1 = -84				; $D1, a LIST item's descriptor
-INIT.$D2 = -92				; $D2, a LIST item's descriptor
-INIT.$E2 = -96				; $E2, an element's number, in a whole array
+INIT.$T1 = -168				; $T1, a GET or PUT statement's state
+INIT.$D1 = -180				; $D1, a LIST item's descriptor
+INIT.$D2 = -188				; $D2, a LIST item's descriptor
+INIT.$E2 = -192				; $E2, an element's number, in a whole array
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-INIT.$K5:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-INIT.$K6:				; a descriptor's prototype
+INIT.$K5:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,15,0,0		; scale, digits
-INIT.$K7:				; a descriptor's prototype
+INIT.$K6:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,31,0,0		; scale, digits
-INIT.$K8:				; a descriptor's prototype
+INIT.$K7:				; a descriptor's prototype
 	.WORD	3			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-INIT.$K9:				; a descriptor's prototype
+INIT.$K8:				; a descriptor's prototype
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
@@ -58,7 +71,7 @@ INIT.$K4:				; 'B'
 ;    1  /* INITIAL lists as entry code: single elements, runs, *, and members. */
 ;    2  INIT: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	INIT,^M<IV,DV>
-	SUBL2	#96,SP			; the frame
+	SUBL2	#192,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	INIT.$ONTABLE(FP)
 	MOVW	#1,INIT.A(FP)
@@ -129,20 +142,28 @@ INIT.$7:				; after each element INITIAL gives 'B':CHAR(1)
 ;    5              M(4) CHARACTER(3) INITIAL('JAN', (3) ('...'));
 ;    6      DECLARE 1 REC(2), 2 N FIXED INITIAL(1, 2), 2 C(3) CHAR(1) INITIAL('A', (5) ('B'));
 ;    7      PUT LIST(A, T, M, REC);
-	PUSHAB	INIT.$K5
-	CALLS	#1,G^PLIG$PUT_BEGIN
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	INIT.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
 	CLRL	INIT.$E1(FP)
 INIT.$10:				; the test for each element of A
 	CMPL	INIT.$E1(FP),#5
 	BLSS	INIT.$23
 	BRW	INIT.$9
 INIT.$23:
-	MOVQ	INIT.$K6,INIT.$D1(FP)
-	MOVL	INIT.$K6+8,INIT.$D1+8(FP)
+	MOVQ	INIT.$K5,INIT.$D1(FP)
+	MOVL	INIT.$K5+8,INIT.$D1+8(FP)
 	MOVL	INIT.$E1(FP),R0
 	MOVAW	INIT.A(FP)[R0],INIT.$D1+4(FP)
 	PUSHAB	INIT.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	INIT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,INIT.$E1(FP)
 	BRW	INIT.$10
 INIT.$9:				; after each element of A
@@ -152,12 +173,13 @@ INIT.$12:				; the test for each element of T
 	BLSS	INIT.$24
 	BRW	INIT.$11
 INIT.$24:
-	MOVQ	INIT.$K7,INIT.$D1(FP)
-	MOVL	INIT.$K7+8,INIT.$D1+8(FP)
+	MOVQ	INIT.$K6,INIT.$D1(FP)
+	MOVL	INIT.$K6+8,INIT.$D1+8(FP)
 	MOVL	INIT.$E1(FP),R0
 	MOVAL	INIT.T(FP)[R0],INIT.$D1+4(FP)
 	PUSHAB	INIT.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	INIT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,INIT.$E1(FP)
 	BRW	INIT.$12
 INIT.$11:				; after each element of T
@@ -167,12 +189,13 @@ INIT.$14:				; the test for each element of M
 	BLSS	INIT.$25
 	BRW	INIT.$13
 INIT.$25:
-	MOVQ	INIT.$K8,INIT.$D2(FP)
+	MOVQ	INIT.$K7,INIT.$D2(FP)
 	MOVL	INIT.$E1(FP),R0
 	MULL2	#3,R0
 	MOVAB	INIT.M(FP)[R0],INIT.$D2+4(FP)
 	PUSHAB	INIT.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	INIT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,INIT.$E1(FP)
 	BRW	INIT.$14
 INIT.$13:				; after each element of M
@@ -182,31 +205,34 @@ INIT.$18:				; the test for each element of REC
 	BLSS	INIT.$26
 	BRW	INIT.$15
 INIT.$26:
-	MOVQ	INIT.$K7,INIT.$D1(FP)
-	MOVL	INIT.$K7+8,INIT.$D1+8(FP)
+	MOVQ	INIT.$K6,INIT.$D1(FP)
+	MOVL	INIT.$K6+8,INIT.$D1+8(FP)
 	MULL3	INIT.$E1(FP),#7,R0
 	MOVAB	INIT.REC(FP)[R0],INIT.$D1+4(FP)
 	PUSHAB	INIT.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	INIT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CLRL	INIT.$E2(FP)
 INIT.$17:				; the test for each element of REC.C
 	CMPL	INIT.$E2(FP),#3
 	BLSS	INIT.$27
 	BRW	INIT.$16
 INIT.$27:
-	MOVQ	INIT.$K9,INIT.$D2(FP)
+	MOVQ	INIT.$K8,INIT.$D2(FP)
 	MULL3	INIT.$E1(FP),#7,R0
 	ADDL2	INIT.$E2(FP),R0
 	MOVAB	INIT.REC+4(FP)[R0],INIT.$D2+4(FP)
 	PUSHAB	INIT.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	INIT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,INIT.$E2(FP)
 	BRW	INIT.$17
 INIT.$16:				; after each element of REC.C
 	ADDL2	#1,INIT.$E1(FP)
 	BRW	INIT.$18
 INIT.$15:				; after each element of REC
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	INIT.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;    8  END INIT;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

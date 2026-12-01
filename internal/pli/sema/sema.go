@@ -355,7 +355,7 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 		a.stackOK = true
 		defer func() { a.stackOK = false }()
 
-		return a.put(base, s)
+		return a.stream(base, s.Options, false)
 	case *ast.Return:
 		return a.returnStmt(base, s)
 	case *ast.Stop:
@@ -374,7 +374,11 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 
 			return &EntryStmt{StmtBase: base, Entry: ep}
 		}
-	case *ast.Get, *ast.Open, *ast.Close, *ast.RecordIO:
+	case *ast.Open:
+		return a.open(base, s)
+	case *ast.Close:
+		return a.closeStmt(base, s)
+	case *ast.Get, *ast.RecordIO:
 		a.ioStatement(s)
 	case *ast.On:
 		return a.onStatement(base, s)
@@ -1054,87 +1058,6 @@ func (a *analyzer) generalDo(ds *DoSpec, v Expr, start, limit, step Expr) bool {
 	}
 
 	return true
-}
-
-// put analyzes a PUT statement: SKIP and LIST to SYSPRINT, once each.
-func (a *analyzer) put(base StmtBase, s *ast.Put) Stmt {
-	stmt := &Put{StmtBase: base}
-	ok := a.checkOptions("PUT", base.Pos, s.Options)
-
-	// FILE(SYSPRINT), SYSPRINT undeclared, is the file PUT writes anyway.
-	var file *Symbol
-	if ok {
-		file, ok = a.fileOption(s.Options)
-	}
-
-	for _, o := range s.Options {
-		if !ok {
-			break
-		}
-
-		switch o.Name {
-		case "SKIP":
-			stmt.Skip = 1
-
-			if o.Arg() != nil {
-				n, good := a.skipCount(o.Arg())
-				stmt.Skip = n
-				ok = ok && good
-			}
-		case "FILE":
-			if !file.Contextual || file.Name != "SYSPRINT" {
-				a.notImpl(o.Pos, "PUT to a file other than SYSPRINT")
-
-				ok = false
-			}
-		case "LIST":
-			for _, item := range o.Items {
-				if e := a.listItem(item); e != nil {
-					stmt.Items = append(stmt.Items, e)
-				} else {
-					ok = false
-				}
-			}
-		default:
-			a.notImpl(o.Pos, "PUT's "+o.Name+" option")
-
-			ok = false
-		}
-	}
-
-	if !ok {
-		return nil
-	}
-
-	return stmt
-}
-
-// skipCount is SKIP(n)'s n: a constant of at least 1. SKIP(0), which
-// returns to the line's start, and a count that isn't constant are Phase
-// 128's.
-func (a *analyzer) skipCount(e ast.Expr) (int, bool) {
-	value := a.integer(a.expr(e))
-
-	c, ok := value.(*Const)
-
-	switch {
-	case value.Type().Kind == Invalid:
-		return 1, false
-	case !ok || !c.T.IsInteger():
-		a.notImpl(e.Position(), "SKIP with a count that isn't an integer constant")
-
-		return 1, false
-	case c.Value.Sign() == 0:
-		a.notImpl(e.Position(), "SKIP(0)")
-
-		return 1, false
-	case c.Value.Sign() < 0 || !c.Value.IsInt64() || c.Value.Int64() > 32767:
-		a.report("BADSKIP", e.Position(), c.Value.String())
-
-		return 1, false
-	}
-
-	return int(c.Value.Int64()), true
 }
 
 // listItem analyzes one item of a LIST: a FIXED or CHARACTER expression,

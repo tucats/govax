@@ -1,7 +1,20 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for STRFNS, the main procedure: a frame of 200 bytes below FP
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for STRFNS, the main procedure: a frame of 296 bytes below FP
 ;   S         CHARACTER(11)                                   -63(FP)   STRFNS.S
 ;   V         CHARACTER(40) VARYING                           -50(FP)   STRFNS.V
 ;   N         FIXED BINARY(15)                                -52(FP)   STRFNS.N
@@ -27,6 +40,7 @@
 ;   $D7       a bit string's descriptor                       -172(FP)  STRFNS.$D7
 ;   $D8       a bit string's descriptor                       -184(FP)  STRFNS.$D8
 ;   $T11      a converted value                               -200(FP)  STRFNS.$T11
+;   $T12      a GET or PUT statement's state                  -296(FP)  STRFNS.$T12
 ;
 STRFNS.S = -63				; S, CHARACTER(11)
 STRFNS.V = -50				; V, CHARACTER(40) VARYING
@@ -53,6 +67,7 @@ STRFNS.$T10 = -160			; $T10, a BOOL value
 STRFNS.$D7 = -172			; $D7, a bit string's descriptor
 STRFNS.$D8 = -184			; $D8, a bit string's descriptor
 STRFNS.$T11 = -200			; $T11, a converted value
+STRFNS.$T12 = -296			; $T12, a GET or PUT statement's state
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 STRFNS.$K2:				; a descriptor's prototype
@@ -94,8 +109,6 @@ STRFNS.$K19:				; a descriptor's prototype
 	.WORD	14			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-STRFNS.$K20:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
 STRFNS.$K1:				; 'ÿ'
 	.ASCII	<255>
 STRFNS.$K5:				; '!'
@@ -116,14 +129,14 @@ STRFNS.$K14:				; ' '
 	.ASCII	/ /
 STRFNS.$K15:				; '1'B
 	.BYTE	^X01
-STRFNS.$K21:				; '-'
+STRFNS.$K20:				; '-'
 	.ASCII	/-/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* The string built-ins (Phase 124's A.9). */
 ;    2  STRFNS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	STRFNS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#200,SP			; the frame
+	SUBL2	#296,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	STRFNS.$ONTABLE(FP)
 ;    3      DECLARE S CHARACTER(11), V CHARACTER(40) VARYING, N FIXED BINARY(15);
@@ -350,8 +363,15 @@ STRFNS.$2:				; DO's test
 	BRW	STRFNS.$1
 STRFNS.$23:
 ;   14         PUT LIST(COPY('-', N));
-	PUSHAB	STRFNS.$K20
-	CALLS	#1,G^PLIG$PUT_BEGIN
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	STRFNS.$T12(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
 	CVTWL	STRFNS.N(FP),STRFNS.$T3(FP)
 	TSTL	STRFNS.$T3(FP)
 	BLSS	STRFNS.$25
@@ -374,7 +394,7 @@ STRFNS.$26:
 	SUBL2	R0,SP
 	MOVL	SP,STRFNS.$T7(FP)
 	MOVQ	STRFNS.$K2,STRFNS.$D3(FP)
-	MOVAB	STRFNS.$K21,STRFNS.$D3+4(FP)
+	MOVAB	STRFNS.$K20,STRFNS.$D3+4(FP)
 	MOVQ	STRFNS.$K3,STRFNS.$D4(FP)
 	MOVAB	@STRFNS.$T7(FP),STRFNS.$D4+4(FP)
 	CVTLW	STRFNS.$T5(FP),STRFNS.$D4(FP)
@@ -386,8 +406,10 @@ STRFNS.$26:
 	MOVAB	@STRFNS.$T7(FP),STRFNS.$D5+4(FP)
 	CVTLW	STRFNS.$T5(FP),STRFNS.$D5(FP)
 	PUSHAB	STRFNS.$D5(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	STRFNS.$T12(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	STRFNS.$T12(FP)
+	CALLS	#1,G^PLIG$IO_END
 	MOVL	STRFNS.$T6(FP),SP	; the statement's stack room given back
 ;   15      END;
 	CVTWL	STRFNS.N(FP),R0

@@ -1,8 +1,9 @@
 -      FILE BLOCK
 1:1      SQUARES  entry  external
+4:9      SYSPRINT  file  external  contextual
 1:1    PROCEDURE SQUARES OPTIONS(MAIN) frame 8
 2:13     I  FIXED BINARY(31)  at -8
 3:5      DO I = 1:BIN(5) TO 5:BIN(5)
-4:9        PUT SKIP(1) LIST(I, (I * I):BIN(31))
+4:9        PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(I, (I * I):BIN(31))
 5:5      END
 6:1    END SQUARES

@@ -1,4 +1,9 @@
-routine STRFNS main frame 200
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine STRFNS main frame 296
   slot  S      -63   11  CHARACTER(11)
   slot  V      -50   42  CHARACTER(40) VARYING
   slot  N      -52   2   FIXED BINARY(15)
@@ -24,6 +29,7 @@ routine STRFNS main frame 200
   slot  $D7    -172  12  a bit string's descriptor
   slot  $D8    -184  12  a bit string's descriptor
   slot  $T11   -200  14  a converted value
+  slot  $T12   -296  96  a GET or PUT statement's state
   datum $K1    text "\xff"
   datum $K2    descriptor S T length 1 (prototype)
   datum $K3    descriptor S T length 32767 (prototype)
@@ -43,8 +49,7 @@ routine STRFNS main frame 200
   datum $K17   descriptor UBS VU length 1 -> $K15
   datum $K18   descriptor SD L length 4 digits 31 scale 0 (prototype)
   datum $K19   descriptor S T length 14 (prototype)
-  datum $K20   control SKIP(0)
-  datum $K21   text "-"
+  datum $K20   text "-"
 B1:
   ; line 2
   sethandler PLIG$MAIN_HANDLER
@@ -162,7 +167,7 @@ B2:  ; DO's test
   branch le(cvt.L(N.W), 10.L) B3 B4
 B3:  ; DO's body
   ; line 14
-  call PLIG$PUT_BEGIN(addr($K20))
+  call PLIG$IO_BEGIN(addr($T12), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
   assign $T3 = cvt.L(N.W)
   when lt($T3.L, 0.L) {assign $T3 = 0.L}
   when gt($T3.L, 32767.L) {assign $T3 = 32767.L}
@@ -171,7 +176,7 @@ B3:  ; DO's body
   savesp $T6
   stackalloc $T7 = $T5.L bytes
   move $D3(8) = $K2(8)
-  assign $D3+4 = addr($K21)
+  assign $D3+4 = addr($K20)
   move $D4(8) = $K3(8)
   assign $D4+4 = addr(@$T7)
   assign $D4 = cvt.W($T5.L)
@@ -179,8 +184,8 @@ B3:  ; DO's body
   move $D5(8) = $K3(8)
   assign $D5+4 = addr(@$T7)
   assign $D5 = cvt.W($T5.L)
-  call PLIG$PUT_ITEM(addr($D5))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T12), addr($D5))
+  call PLIG$IO_END(addr($T12))
   restoresp $T6
   ; line 15
   assign N = cvt.W(add(cvt.L(N.W), 1.L))

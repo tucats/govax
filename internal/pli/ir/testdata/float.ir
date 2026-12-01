@@ -1,6 +1,11 @@
 static FLOAT.S  static $DATA  4 bytes  FLOAT BINARY(24)
   +0  1.0000000E-01.F
-routine FLOAT main underflow frame 84
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine FLOAT main underflow frame 180
   slot  X      -8    4   FLOAT BINARY(24)
   slot  Y      -16   8   FLOAT DECIMAL(15)
   slot  Z      -24   8   FLOAT BINARY(53)
@@ -12,7 +17,8 @@ routine FLOAT main underflow frame 84
   slot  $F2    -64   8   a FLOAT value
   slot  $F3    -68   4   a FLOAT value
   slot  $E1    -72   4   an element's number, in a whole array
-  slot  $D1    -84   12  a LIST item's descriptor
+  slot  $T1    -168  96  a GET or PUT statement's state
+  slot  $D1    -180  12  a LIST item's descriptor
   datum $K1    float D 2.5000000000000000E+00
   datum $K2    float F 1.0000000E+00
   datum $K3    float D 1.0000000000000000E+00
@@ -22,12 +28,11 @@ routine FLOAT main underflow frame 84
   datum $K7    float D 1.0000000000000000E-01
   datum $K8    float F 0.0000000E+00
   datum $K9    float F 2.0000000E+00
-  datum $K10   control SKIP(0)
-  datum $K11   descriptor SD F length 4 digits 8 scale 0 (prototype)
-  datum $K12   descriptor SD D length 8 digits 15 scale 0 (prototype)
-  datum $K13   descriptor SD D length 8 digits 16 scale 0 (prototype)
-  datum $K14   float F 2.5000001E+25
-  datum $K15   descriptor SD F length 4 digits 2 scale 0 -> $K14
+  datum $K10   descriptor SD F length 4 digits 8 scale 0 (prototype)
+  datum $K11   descriptor SD D length 8 digits 15 scale 0 (prototype)
+  datum $K12   descriptor SD D length 8 digits 16 scale 0 (prototype)
+  datum $K13   float F 2.5000001E+25
+  datum $K14   descriptor SD F length 4 digits 2 scale 0 -> $K13
 B1:
   ; line 4
   sethandler PLIG$MAIN_HANDLER
@@ -77,29 +82,29 @@ B7:  ; IF's THEN
   jump B8
 B8:  ; after the IF
   ; line 19
-  call PLIG$PUT_BEGIN(addr($K10))
-  move $D1(12) = $K11(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K10(12)
   assign $D1+4 = addr(X)
-  call PLIG$PUT_ITEM(addr($D1))
-  move $D1(12) = $K12(12)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  move $D1(12) = $K11(12)
   assign $D1+4 = addr(Y)
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   float $F1.D = add(Z.D, $K3.D)
-  move $D1(12) = $K13(12)
+  move $D1(12) = $K12(12)
   assign $D1+4 = addr($F1)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_ITEM(addr($K15))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($K14))
   assign $E1 = 0.L
   jump B9
 B9:  ; the test for each element of V
   branch lt($E1.L, 3.L) B10 B11
 B10:  ; each element of V
-  move $D1(12) = $K11(12)
+  move $D1(12) = $K10(12)
   assign $D1+4 = addr(V[$E1.L*4])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B9
 B11:  ; after each element of V
-  call PLIG$PUT_END()
+  call PLIG$IO_END(addr($T1))
   ; line 20
   return 1.L

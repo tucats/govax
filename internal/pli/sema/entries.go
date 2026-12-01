@@ -286,6 +286,8 @@ func pairUse(x, y Type) string {
 		return "AREAUSE"
 	case x.IsLocator() || y.IsLocator():
 		return "POINTERUSE"
+	case x.Kind == FileValue || y.Kind == FileValue:
+		return "FILEUSE"
 	case x.Kind == EntryValue || y.Kind == EntryValue:
 		return "ENTRYUSE"
 	}

@@ -1,5 +1,6 @@
 -      FILE BLOCK
 2:1      SUBSET  entry  external
+25:9     SYSPRINT  file  external  contextual
 2:1    PROCEDURE SUBSET OPTIONS(MAIN) frame 32
 3:13     I  FIXED BINARY(31)  at -8
 3:33     J  FIXED BINARY(15)  at -14  INITIAL(-7:BIN(5))
@@ -30,16 +31,16 @@
 21:9       I = (I + 1:BIN(5)):BIN(31)
 22:5     END
 23:1     LOOP: DO I = 1:BIN(5) TO 10:BIN(8) BY 2:BIN(5)
-25:9       PUT SKIP(1) LIST(I, (I * I):BIN(31), 'text':CHAR(4))
+25:9       PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(I, (I * I):BIN(31), 'text':CHAR(4))
 26:5     END
 27:5     DO J = 10:BIN(8) BY -1:BIN(5) TO 1:BIN(5)
-28:9       PUT LIST(J, 5:DEC(1), -12:DEC(2), 5:DEC(2))
+28:9       PUT FILE(SYSPRINT) LIST(J, 5:DEC(1), -12:DEC(2), 5:DEC(2))
 29:5     END
 30:5     DO K = 5:BIN(5)
-31:9       PUT SKIP(2) LIST('once':CHAR(4))
+31:9       PUT FILE(SYSPRINT) SKIP(2:BIN(5)) LIST('once':CHAR(4))
 32:5     END
-33:5     PUT SKIP(1)
-34:5     PUT SKIP(1) LIST(A)
+33:5     PUT FILE(SYSPRINT) SKIP(1:BIN(31))
+34:5     PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(A)
 35:5     IF (A = B) THEN
 35:19      RETURN
 36:5     IF (A > 'AB':CHAR(2)) THEN
@@ -51,5 +52,5 @@
 40:5     W = (W * TINY):BIN(14)
 41:5     W = (W / 2:BIN(5)):BIN(31)
 42:5     W = (-W):BIN(10)
-43:5     PUT LIST(TINY, W, (TINY + W):BIN(11), (TINY * W):BIN(14), (W / TINY):BIN(31), (-TINY):BIN(3))
+43:5     PUT FILE(SYSPRINT) LIST(TINY, W, (TINY + W):BIN(11), (TINY * W):BIN(14), (W / TINY):BIN(31), (-TINY):BIN(3))
 44:1   END SUBSET

@@ -1,21 +1,35 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for SUBSET, the main procedure: a frame of 56 bytes below FP
-;   I         FIXED BINARY(31)                                -8(FP)   SUBSET.I
-;   J         FIXED BINARY(15)                                -14(FP)  SUBSET.J
-;   A         CHARACTER(4)                                    -22(FP)  SUBSET.A
-;   B         CHARACTER(4)                                    -26(FP)  SUBSET.B
-;   K         FIXED BINARY(31)                                -12(FP)  SUBSET.K
-;   L         FIXED BINARY(7)                                 -27(FP)  SUBSET.L
-;   NAME      CHARACTER(1)                                    -28(FP)  SUBSET.NAME
-;   N         FIXED BINARY(15)                                -16(FP)  SUBSET.N
-;   TINY      FIXED BINARY(3)                                 -29(FP)  SUBSET.TINY
-;   W         FIXED BINARY(10)                                -18(FP)  SUBSET.W
-;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SUBSET.$ONTABLE
-;   $D1       a LIST item's descriptor                        -44(FP)  SUBSET.$D1
-;   $T1       a value for a statement                         -48(FP)  SUBSET.$T1
-;   $D2       a LIST item's descriptor                        -56(FP)  SUBSET.$D2
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for SUBSET, the main procedure: a frame of 152 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)    SUBSET.I
+;   J         FIXED BINARY(15)                                -14(FP)   SUBSET.J
+;   A         CHARACTER(4)                                    -22(FP)   SUBSET.A
+;   B         CHARACTER(4)                                    -26(FP)   SUBSET.B
+;   K         FIXED BINARY(31)                                -12(FP)   SUBSET.K
+;   L         FIXED BINARY(7)                                 -27(FP)   SUBSET.L
+;   NAME      CHARACTER(1)                                    -28(FP)   SUBSET.NAME
+;   N         FIXED BINARY(15)                                -16(FP)   SUBSET.N
+;   TINY      FIXED BINARY(3)                                 -29(FP)   SUBSET.TINY
+;   W         FIXED BINARY(10)                                -18(FP)   SUBSET.W
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    SUBSET.$ONTABLE
+;   $T1       a GET or PUT statement's state                  -128(FP)  SUBSET.$T1
+;   $D1       a LIST item's descriptor                        -140(FP)  SUBSET.$D1
+;   $T2       a value for a statement                         -144(FP)  SUBSET.$T2
+;   $D2       a LIST item's descriptor                        -152(FP)  SUBSET.$D2
 ;
 SUBSET.I = -8				; I, FIXED BINARY(31)
 SUBSET.J = -14				; J, FIXED BINARY(15)
@@ -28,75 +42,70 @@ SUBSET.N = -16				; N, FIXED BINARY(15)
 SUBSET.TINY = -29			; TINY, FIXED BINARY(3)
 SUBSET.W = -18				; W, FIXED BINARY(10)
 SUBSET.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
-SUBSET.$D1 = -44			; $D1, a LIST item's descriptor
-SUBSET.$T1 = -48			; $T1, a value for a statement
-SUBSET.$D2 = -56			; $D2, a LIST item's descriptor
+SUBSET.$T1 = -128			; $T1, a GET or PUT statement's state
+SUBSET.$D1 = -140			; $D1, a LIST item's descriptor
+SUBSET.$T2 = -144			; $T2, a value for a statement
+SUBSET.$D2 = -152			; $D2, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-SUBSET.$K4:				; a PUT statement's control block
-	.LONG	1			; SKIP's count, 0 for none
-SUBSET.$K5:				; a descriptor's prototype
+SUBSET.$K4:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,31,0,0		; scale, digits
-SUBSET.$K7:				; a descriptor
+SUBSET.$K6:				; a descriptor
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS SUBSET.$K6
-SUBSET.$K8:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-SUBSET.$K9:				; a descriptor's prototype
+	.ADDRESS SUBSET.$K5
+SUBSET.$K7:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,15,0,0		; scale, digits
-SUBSET.$K11:				; a descriptor
+SUBSET.$K9:				; a descriptor
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
-	.ADDRESS SUBSET.$K10
+	.ADDRESS SUBSET.$K8
 	.BYTE	0,1,0,0			; scale, digits
+SUBSET.$K11:				; a descriptor
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.ADDRESS SUBSET.$K10
+	.BYTE	0,2,0,0			; scale, digits
 SUBSET.$K13:				; a descriptor
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
 	.ADDRESS SUBSET.$K12
 	.BYTE	0,2,0,0			; scale, digits
 SUBSET.$K15:				; a descriptor
-	.WORD	2			; length
-	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
-	.ADDRESS SUBSET.$K14
-	.BYTE	0,2,0,0			; scale, digits
-SUBSET.$K16:				; a PUT statement's control block
-	.LONG	2			; SKIP's count, 0 for none
-SUBSET.$K18:				; a descriptor
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS SUBSET.$K17
-SUBSET.$K19:				; a descriptor's prototype
+	.ADDRESS SUBSET.$K14
+SUBSET.$K16:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-SUBSET.$K21:				; a descriptor's prototype
+SUBSET.$K18:				; a descriptor's prototype
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,3,0,0			; scale, digits
-SUBSET.$K22:				; a descriptor's prototype
+SUBSET.$K19:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,10,0,0		; scale, digits
-SUBSET.$K23:				; a descriptor's prototype
+SUBSET.$K20:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,11,0,0		; scale, digits
-SUBSET.$K24:				; a descriptor's prototype
+SUBSET.$K21:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,14,0,0		; scale, digits
-SUBSET.$K25:				; a descriptor's prototype
+SUBSET.$K22:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
@@ -107,24 +116,24 @@ SUBSET.$K2:				; 'x'
 	.ASCII	/x/
 SUBSET.$K3:				; 'long'
 	.ASCII	/long/
-SUBSET.$K6:				; 'text'
+SUBSET.$K5:				; 'text'
 	.ASCII	/text/
-SUBSET.$K10:
+SUBSET.$K8:
 	.PACKED	5			; FIXED DECIMAL(1)
-SUBSET.$K12:
+SUBSET.$K10:
 	.PACKED	-12			; FIXED DECIMAL(2)
-SUBSET.$K14:
+SUBSET.$K12:
 	.PACKED	05			; FIXED DECIMAL(2)
-SUBSET.$K17:				; 'once'
+SUBSET.$K14:				; 'once'
 	.ASCII	/once/
-SUBSET.$K20:				; 'AB'
+SUBSET.$K17:				; 'AB'
 	.ASCII	/AB/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* Every form of Phase 120's subset, with nothing wrong. */
 ;    2  SUBSET: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	SUBSET,^M<IV,DV,R2,R3>
-	SUBL2	#56,SP			; the frame
+	SUBL2	#152,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	SUBSET.$ONTABLE(FP)
 	MOVW	#-7,SUBSET.J(FP)
@@ -210,22 +219,33 @@ SUBSET.$8:				; DO's test
 	BRW	SUBSET.$7
 SUBSET.$20:
 ;   25          PUT SKIP LIST(I, I*I, 'text');
-	PUSHAB	SUBSET.$K4
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	SUBSET.$K5,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K5+8,SUBSET.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SUBSET.$K4,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K4+8,SUBSET.$D1+8(FP)
 	MOVAB	SUBSET.I(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MULL3	SUBSET.I(FP),SUBSET.I(FP),SUBSET.$T1(FP)
-	MOVQ	SUBSET.$K5,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K5+8,SUBSET.$D1+8(FP)
-	MOVAB	SUBSET.$T1(FP),SUBSET.$D1+4(FP)
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MULL3	SUBSET.I(FP),SUBSET.I(FP),SUBSET.$T2(FP)
+	MOVQ	SUBSET.$K4,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K4+8,SUBSET.$D1+8(FP)
+	MOVAB	SUBSET.$T2(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	SUBSET.$K7
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SUBSET.$K6
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   26      END LOOP;
 	ADDL2	#2,SUBSET.I(FP)
 	BRW	SUBSET.$8
@@ -239,20 +259,32 @@ SUBSET.$10:				; DO's test
 	BRW	SUBSET.$9
 SUBSET.$21:
 ;   28          PUT LIST(J, 5, -12, 2+3);
-	PUSHAB	SUBSET.$K8
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	SUBSET.$K9,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K9+8,SUBSET.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SUBSET.$K7,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K7+8,SUBSET.$D1+8(FP)
 	MOVAB	SUBSET.J(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SUBSET.$K9
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	PUSHAB	SUBSET.$K11
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	PUSHAB	SUBSET.$K13
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	SUBSET.$K15
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   29      END;
 	CVTWL	SUBSET.J(FP),R0
 	ADDL2	#-1,R0
@@ -262,24 +294,50 @@ SUBSET.$9:				; after the DO
 ;   30      DO K = 5;
 	MOVL	#5,SUBSET.K(FP)
 ;   31          PUT SKIP(2) LIST('once');
-	PUSHAB	SUBSET.$K16
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	PUSHAB	SUBSET.$K18
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#2
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	SUBSET.$K15
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   32      END;
 ;   33      PUT SKIP;
-	PUSHAB	SUBSET.$K4
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#17
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   34      PUT LIST(A) SKIP;
-	PUSHAB	SUBSET.$K4
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	SUBSET.$K19,SUBSET.$D2(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SUBSET.$K16,SUBSET.$D2(FP)
 	MOVAB	SUBSET.A(FP),SUBSET.$D2+4(FP)
 	PUSHAB	SUBSET.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   35      IF A = B THEN RETURN;
 	CMPC3	#4,SUBSET.A(FP),SUBSET.B(FP)
 	BEQL	SUBSET.$22
@@ -290,7 +348,7 @@ SUBSET.$22:
 	RET
 SUBSET.$11:				; after the IF
 ;   36      IF A > 'AB' THEN STOP;
-	CMPC5	#4,SUBSET.A(FP),#^A/ /,#2,SUBSET.$K20
+	CMPC5	#4,SUBSET.A(FP),#^A/ /,#2,SUBSET.$K17
 	BGTRU	SUBSET.$23
 	BRW	SUBSET.$12
 SUBSET.$23:
@@ -318,50 +376,64 @@ SUBSET.$12:				; after the IF
 	MNEGL	R0,R0
 	CVTLW	R0,SUBSET.W(FP)
 ;   43      PUT LIST(TINY, W, TINY + W, TINY * W, W / TINY, -TINY);
-	PUSHAB	SUBSET.$K8
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	SUBSET.$K21,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K21+8,SUBSET.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SUBSET.$K18,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K18+8,SUBSET.$D1+8(FP)
 	MOVAB	SUBSET.TINY(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	SUBSET.$K22,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K22+8,SUBSET.$D1+8(FP)
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	SUBSET.$K19,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K19+8,SUBSET.$D1+8(FP)
 	MOVAB	SUBSET.W(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CVTBL	SUBSET.TINY(FP),R0
 	CVTWL	SUBSET.W(FP),R1
-	ADDL3	R0,R1,SUBSET.$T1(FP)
-	MOVQ	SUBSET.$K23,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K23+8,SUBSET.$D1+8(FP)
-	MOVAB	SUBSET.$T1(FP),SUBSET.$D1+4(FP)
+	ADDL3	R0,R1,SUBSET.$T2(FP)
+	MOVQ	SUBSET.$K20,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K20+8,SUBSET.$D1+8(FP)
+	MOVAB	SUBSET.$T2(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CVTBL	SUBSET.TINY(FP),R0
 	CVTWL	SUBSET.W(FP),R1
-	MULL3	R0,R1,SUBSET.$T1(FP)
-	MOVQ	SUBSET.$K24,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K24+8,SUBSET.$D1+8(FP)
-	MOVAB	SUBSET.$T1(FP),SUBSET.$D1+4(FP)
+	MULL3	R0,R1,SUBSET.$T2(FP)
+	MOVQ	SUBSET.$K21,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K21+8,SUBSET.$D1+8(FP)
+	MOVAB	SUBSET.$T2(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CVTWL	SUBSET.W(FP),R0
 	CVTBL	SUBSET.TINY(FP),R1
-	DIVL3	R1,R0,SUBSET.$T1(FP)
-	MOVQ	SUBSET.$K5,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K5+8,SUBSET.$D1+8(FP)
-	MOVAB	SUBSET.$T1(FP),SUBSET.$D1+4(FP)
+	DIVL3	R1,R0,SUBSET.$T2(FP)
+	MOVQ	SUBSET.$K4,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K4+8,SUBSET.$D1+8(FP)
+	MOVAB	SUBSET.$T2(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CVTBL	SUBSET.TINY(FP),R0
-	MNEGL	R0,SUBSET.$T1(FP)
-	MOVQ	SUBSET.$K25,SUBSET.$D1(FP)
-	MOVL	SUBSET.$K25+8,SUBSET.$D1+8(FP)
-	MOVAB	SUBSET.$T1(FP),SUBSET.$D1+4(FP)
+	MNEGL	R0,SUBSET.$T2(FP)
+	MOVQ	SUBSET.$K22,SUBSET.$D1(FP)
+	MOVL	SUBSET.$K22+8,SUBSET.$D1+8(FP)
+	MOVAB	SUBSET.$T2(FP),SUBSET.$D1+4(FP)
 	PUSHAB	SUBSET.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SUBSET.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   44  END SUBSET;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

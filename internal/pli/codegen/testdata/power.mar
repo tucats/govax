@@ -1,7 +1,20 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for POWER, the main procedure: a frame of 116 bytes below FP
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for POWER, the main procedure: a frame of 212 bytes below FP
 ;   I         FIXED BINARY(15)                                -46(FP)   POWER.I
 ;   J         FIXED BINARY(31)                                -8(FP)    POWER.J
 ;   K         FIXED DECIMAL(3)                                -48(FP)   POWER.K
@@ -16,8 +29,9 @@
 ;   $F2       a FLOAT value                                   -76(FP)   POWER.$F2
 ;   $T1       a converted value                               -80(FP)   POWER.$T1
 ;   $F3       a FLOAT value                                   -88(FP)   POWER.$F3
-;   $D1       a LIST item's descriptor                        -100(FP)  POWER.$D1
-;   $P2       a FIXED DECIMAL value                           -116(FP)  POWER.$P2
+;   $T2       a GET or PUT statement's state                  -184(FP)  POWER.$T2
+;   $D1       a LIST item's descriptor                        -196(FP)  POWER.$D1
+;   $P2       a FIXED DECIMAL value                           -212(FP)  POWER.$P2
 ;
 POWER.I = -46				; I, FIXED BINARY(15)
 POWER.J = -8				; J, FIXED BINARY(31)
@@ -33,8 +47,9 @@ POWER.$F1 = -72				; $F1, a FLOAT value
 POWER.$F2 = -76				; $F2, a FLOAT value
 POWER.$T1 = -80				; $T1, a converted value
 POWER.$F3 = -88				; $F3, a FLOAT value
-POWER.$D1 = -100			; $D1, a LIST item's descriptor
-POWER.$P2 = -116			; $P2, a FIXED DECIMAL value
+POWER.$T2 = -184			; $T2, a GET or PUT statement's state
+POWER.$D1 = -196			; $D1, a LIST item's descriptor
+POWER.$P2 = -212			; $P2, a FIXED DECIMAL value
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 POWER.$K1:
@@ -45,14 +60,12 @@ POWER.$K3:
 	.LONG	^X00004080,^X00000000	; D_floating 1.0000000000000000E+00
 POWER.$K4:
 	.LONG	^X00003F80		; F_floating 2.5000000E-01
-POWER.$K5:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-POWER.$K6:				; a descriptor's prototype
+POWER.$K5:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,8,0,0			; scale, digits
-POWER.$K7:				; a descriptor's prototype
+POWER.$K6:				; a descriptor's prototype
 	.WORD	31			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
@@ -64,7 +77,7 @@ POWER.$K7:				; a descriptor's prototype
 ;    3     as a longword (OTS$POWxJ), a FLOAT one in the base's format (POWxx). */
 ;    4  POWER: PROC OPTIONS(MAIN);
 	.ENTRY	POWER,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#116,SP			; the frame
+	SUBL2	#212,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	POWER.$ONTABLE(FP)
 ;    5      DECLARE I FIXED BIN(15), J FIXED BIN(31), K FIXED DEC(3);
@@ -139,24 +152,34 @@ POWER.$2:
 	MOVF	POWER.$K4,POWER.X(FP)
 POWER.$1:				; after the IF
 ;   18      PUT LIST(X ** 2, E ** 2);
-	PUSHAB	POWER.$K5
-	CALLS	#1,G^PLIG$PUT_BEGIN
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	POWER.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
 	PUSHL	#2
 	PUSHL	POWER.X(FP)
 	CALLS	#2,G^OTS$POWRJ
 	MOVL	R0,POWER.$F2(FP)
-	MOVQ	POWER.$K6,POWER.$D1(FP)
-	MOVL	POWER.$K6+8,POWER.$D1+8(FP)
+	MOVQ	POWER.$K5,POWER.$D1(FP)
+	MOVL	POWER.$K5+8,POWER.$D1+8(FP)
 	MOVAB	POWER.$F2(FP),POWER.$D1+4(FP)
 	PUSHAB	POWER.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	POWER.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	MULP	#15,POWER.E(FP),#15,POWER.E(FP),#31,POWER.$P2(FP)
-	MOVQ	POWER.$K7,POWER.$D1(FP)
-	MOVL	POWER.$K7+8,POWER.$D1+8(FP)
+	MOVQ	POWER.$K6,POWER.$D1(FP)
+	MOVL	POWER.$K6+8,POWER.$D1+8(FP)
 	MOVAB	POWER.$P2(FP),POWER.$D1+4(FP)
 	PUSHAB	POWER.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	POWER.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	POWER.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   19  END POWER;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

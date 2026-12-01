@@ -24,8 +24,9 @@ import (
 // from the manual's rules and the phase docs' choices, never copied from a
 // run. A file of another type in the directory (name.inc, a file a
 // program's %INCLUDE names) is copied to the volume before any program
-// runs. A program that reads the terminal will have name.in, the lines
-// typed, once PL/I has GET (Phase 128).
+// runs. A program that reads the terminal has name.in, the lines typed;
+// one that writes files has name.type, the files TYPE shows after it runs
+// (Phase 128).
 //
 // A program a trap ends (FIXEDOVERFLOW, until Phase 127's conditions) has
 // VMS's catch-all message and traceback in its output; their addresses
@@ -131,14 +132,61 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 				buf.Reset()
 			}
 
+			// A program that reads the terminal has name.in, the lines
+			// typed (Phase 128).
+			input, err := os.ReadFile(strings.TrimSuffix(source, ".pli") + ".in")
+			if err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+
+			c.In = strings.NewReader(string(input))
+
+			got := shareRun(t, d, buf, upper)
+
+			// A program that writes files has name.type, the files TYPE
+			// shows after it runs, each line a file, their text after the
+			// program's own output (Phase 128).
+			got += typePLIFiles(t, d, buf, strings.TrimSuffix(source, ".pli")+".type")
+
 			// A program ended by a trap shows where its code is, in the
 			// message and the traceback, which moves whenever the code
 			// generator changes; that isn't what the corpus checks.
-			if got := shareRun(t, d, buf, upper); maskCodeAddresses(got) != maskCodeAddresses(string(want)) {
+			if maskCodeAddresses(got) != maskCodeAddresses(string(want)) {
 				t.Errorf("RUN %s printed:\n%s\nwant:\n%s", upper, got, want)
 			}
 		})
 	}
+}
+
+// typePLIFiles TYPEs each file named in list, a file of names one to a
+// line, and returns what TYPE wrote; nothing if there is no list.
+func typePLIFiles(t *testing.T, d *Dispatcher, buf *bytes.Buffer, list string) string {
+	t.Helper()
+
+	names, err := os.ReadFile(list)
+	if os.IsNotExist(err) {
+		return ""
+	}
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var out strings.Builder
+
+	for _, name := range strings.Fields(string(names)) {
+		buf.Reset()
+
+		if err := d.Dispatch("TYPE " + name); err != nil && !vmserrors.MessageInhibited(err) {
+			fmt.Fprintf(buf, "%%%s\n", err)
+		}
+
+		out.WriteString(buf.String())
+	}
+
+	buf.Reset()
+
+	return out.String()
 }
 
 // copyPLIIncludes copies every file of dir (testdata/pli or one of its
@@ -155,7 +203,7 @@ func copyPLIIncludes(t *testing.T, c *Console, dir string) {
 
 	for _, file := range files {
 		switch filepath.Ext(file.Name()) {
-		case ".pli", ".out", ".msg", ".in", ".md", ".txt", "":
+		case ".pli", ".out", ".msg", ".in", ".type", ".md", ".txt", "":
 			continue
 		}
 

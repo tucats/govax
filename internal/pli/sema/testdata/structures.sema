@@ -1,5 +1,6 @@
 -      FILE BLOCK
 2:1      STRUCTS  entry  external
+48:5     SYSPRINT  file  external  contextual
 2:1    PROCEDURE STRUCTS OPTIONS(MAIN) frame 476
 4:15     PAYROLL  structure of 44 bytes  at -48
 5:17       2 NAME  structure of 40 bytes  +0
@@ -65,7 +66,7 @@
 44:5     PAYROLL = 'A':CHAR(1)
 45:5     STATE(I) = STATE(1:BIN(5))
 47:5     LEVELS = 0:DEC(1)
-48:5     PUT LIST(PAYROLL, STATE, STATE.TEMPS, COPY.NAME(I))
+48:5     PUT FILE(SYSPRINT) LIST(PAYROLL, STATE, STATE.TEMPS, COPY.NAME(I))
 50:5     LATER.Q = DECLAREDAFTER.Q
 51:5     I = ALONE
 52:1   END STRUCTS

@@ -1,7 +1,20 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for STRUCTS, the main procedure: a frame of 136 bytes below FP
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for STRUCTS, the main procedure: a frame of 232 bytes below FP
 ;   S         structure of 9 bytes                            -16(FP)   STRUCTS.S
 ;     .A      FIXED BINARY(15)                                +0
 ;     .B      CHARACTER(3)                                    +2
@@ -19,9 +32,10 @@
 ;   I         FIXED BINARY(31)                                -100(FP)  STRUCTS.I
 ;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    STRUCTS.$ONTABLE
 ;   $E1       an element's number, in a whole array           -104(FP)  STRUCTS.$E1
-;   $D1       a LIST item's descriptor                        -116(FP)  STRUCTS.$D1
-;   $D2       a LIST item's descriptor                        -124(FP)  STRUCTS.$D2
-;   $D3       a LIST item's descriptor                        -136(FP)  STRUCTS.$D3
+;   $T1       a GET or PUT statement's state                  -200(FP)  STRUCTS.$T1
+;   $D1       a LIST item's descriptor                        -212(FP)  STRUCTS.$D1
+;   $D2       a LIST item's descriptor                        -220(FP)  STRUCTS.$D2
+;   $D3       a LIST item's descriptor                        -232(FP)  STRUCTS.$D3
 ;
 STRUCTS.S = -16				; S, structure of 9 bytes
 STRUCTS.T = -28				; T, structure of 9 bytes
@@ -30,28 +44,27 @@ STRUCTS.W = -96				; W, (1:3) structure of 3 bytes
 STRUCTS.I = -100			; I, FIXED BINARY(31)
 STRUCTS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
 STRUCTS.$E1 = -104			; $E1, an element's number, in a whole array
-STRUCTS.$D1 = -116			; $D1, a LIST item's descriptor
-STRUCTS.$D2 = -124			; $D2, a LIST item's descriptor
-STRUCTS.$D3 = -136			; $D3, a LIST item's descriptor
+STRUCTS.$T1 = -200			; $T1, a GET or PUT statement's state
+STRUCTS.$D1 = -212			; $D1, a LIST item's descriptor
+STRUCTS.$D2 = -220			; $D2, a LIST item's descriptor
+STRUCTS.$D3 = -232			; $D3, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-STRUCTS.$K2:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-STRUCTS.$K3:				; a descriptor's prototype
+STRUCTS.$K2:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,15,0,0		; scale, digits
-STRUCTS.$K4:				; a descriptor's prototype
+STRUCTS.$K3:				; a descriptor's prototype
 	.WORD	3			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-STRUCTS.$K5:				; a descriptor's prototype
+STRUCTS.$K4:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,31,0,0		; scale, digits
-STRUCTS.$K6:				; a descriptor's prototype
+STRUCTS.$K5:				; a descriptor's prototype
 	.WORD	5			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
@@ -63,7 +76,7 @@ STRUCTS.$K1:				; 'HELLO'
 ;    2     whole structures copied, given a scalar, and written. */
 ;    3  STRUCTS: PROC OPTIONS(MAIN);
 	.ENTRY	STRUCTS,^M<IV,DV>
-	SUBL2	#136,SP			; the frame
+	SUBL2	#232,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	STRUCTS.$ONTABLE(FP)
 	MOVL	#4,STRUCTS.S+5(FP)
@@ -116,61 +129,75 @@ STRUCTS.$7:
 	BRW	STRUCTS.$2
 STRUCTS.$1:				; after each element of W
 ;   17      PUT LIST(S, V.X, V(I));
-	PUSHAB	STRUCTS.$K2
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	STRUCTS.$K3,STRUCTS.$D1(FP)
-	MOVL	STRUCTS.$K3+8,STRUCTS.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	STRUCTS.$K2,STRUCTS.$D1(FP)
+	MOVL	STRUCTS.$K2+8,STRUCTS.$D1+8(FP)
 	MOVAB	STRUCTS.S(FP),STRUCTS.$D1+4(FP)
 	PUSHAB	STRUCTS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	STRUCTS.$K4,STRUCTS.$D2(FP)
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	STRUCTS.$K3,STRUCTS.$D2(FP)
 	MOVAB	STRUCTS.S+2(FP),STRUCTS.$D2+4(FP)
 	PUSHAB	STRUCTS.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	STRUCTS.$K5,STRUCTS.$D3(FP)
-	MOVL	STRUCTS.$K5+8,STRUCTS.$D3+8(FP)
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	STRUCTS.$K4,STRUCTS.$D3(FP)
+	MOVL	STRUCTS.$K4+8,STRUCTS.$D3+8(FP)
 	MOVAB	STRUCTS.S+5(FP),STRUCTS.$D3+4(FP)
 	PUSHAB	STRUCTS.$D3(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CLRL	STRUCTS.$E1(FP)
 STRUCTS.$4:				; the test for each element of V.X
 	CMPL	STRUCTS.$E1(FP),#4
 	BLSS	STRUCTS.$8
 	BRW	STRUCTS.$3
 STRUCTS.$8:
-	MOVQ	STRUCTS.$K5,STRUCTS.$D1(FP)
-	MOVL	STRUCTS.$K5+8,STRUCTS.$D1+8(FP)
+	MOVQ	STRUCTS.$K4,STRUCTS.$D1(FP)
+	MOVL	STRUCTS.$K4+8,STRUCTS.$D1+8(FP)
 	MULL3	STRUCTS.$E1(FP),#14,R0
 	MOVAB	STRUCTS.V(FP)[R0],STRUCTS.$D1+4(FP)
 	PUSHAB	STRUCTS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,STRUCTS.$E1(FP)
 	BRW	STRUCTS.$4
 STRUCTS.$3:				; after each element of V.X
-	MOVQ	STRUCTS.$K5,STRUCTS.$D3(FP)
-	MOVL	STRUCTS.$K5+8,STRUCTS.$D3+8(FP)
+	MOVQ	STRUCTS.$K4,STRUCTS.$D3(FP)
+	MOVL	STRUCTS.$K4+8,STRUCTS.$D3+8(FP)
 	MOVL	STRUCTS.I(FP),R0
 	MULL2	#14,R0
 	MOVAB	STRUCTS.V-14(FP)[R0],STRUCTS.$D3+4(FP)
 	PUSHAB	STRUCTS.$D3(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CLRL	STRUCTS.$E1(FP)
 STRUCTS.$6:				; the test for each element of V.Y
 	CMPL	STRUCTS.$E1(FP),#2
 	BLSS	STRUCTS.$9
 	BRW	STRUCTS.$5
 STRUCTS.$9:
-	MOVQ	STRUCTS.$K6,STRUCTS.$D2(FP)
+	MOVQ	STRUCTS.$K5,STRUCTS.$D2(FP)
 	MULL3	STRUCTS.I(FP),#14,R0
 	MULL3	STRUCTS.$E1(FP),#5,R1
 	ADDL2	R1,R0
 	MOVAB	STRUCTS.V-10(FP)[R0],STRUCTS.$D2+4(FP)
 	PUSHAB	STRUCTS.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,STRUCTS.$E1(FP)
 	BRW	STRUCTS.$6
 STRUCTS.$5:				; after each element of V.Y
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	STRUCTS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   18  END STRUCTS;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

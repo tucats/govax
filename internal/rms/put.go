@@ -114,8 +114,13 @@ func SysPut(ctx *Context, argv []uint32) (uint32, error) {
 	record := []byte(recordString)
 
 	// An indirect accessor's record to a VFC file takes the fixed
-	// control its record attributes call for (ppfaccess.go).
-	record = ctx.indirectRecord(ifi, handle, record)
+	// control its record attributes call for (ppfaccess.go); anyone
+	// else's, the fixed control at RAB$L_RHB (vfcControl).
+	if ifi&ppfIFI != 0 {
+		record = ctx.indirectRecord(ifi, handle, record)
+	} else if record, err = ctx.vfcControl(rabAddr, handle, record); err != nil {
+		return 0, err
+	}
 
 	// An indexed file's record goes where its keys say (indexedrecords.go).
 	if onVolume && handle.indexedRecords() {
@@ -224,4 +229,44 @@ func (ctx *Context) putPosition(rabAddr uint32, h *FileHandle) (uint32, error) {
 	h.truncateAt(h.stream.next)
 
 	return 0, nil
+}
+
+// vfcControl is a record $PUT writes to a sequential file of
+// variable-length records with fixed control (VFC) on a volume, when the
+// RAB names a record header buffer: the fixed control, FAB$B_FSZ bytes
+// from RAB$L_RHB, then the record (the RMS Reference Manual's RAB$L_RHB:
+// "the address of the buffer that contains the fixed-length control
+// field ... written on a $PUT"). With RHB 0, as with any other file, the
+// record is returned as it is: govax's older callers (DCL's own files, the
+// process-permanent files' tests) give the control in the record itself,
+// where VMS would write zeros (unconfirmed difference, kept for them).
+// A process-permanent file keeps its own rules (ppfaccess.go).
+func (ctx *Context) vfcControl(rabAddr uint32, h *FileHandle, record []byte) ([]byte, error) {
+	size := h.seqVFCSize()
+	if size == 0 {
+		return record, nil
+	}
+
+	rhb, err := ctx.loadLongword(rabAddr + rabRHB)
+	if err != nil || rhb == 0 {
+		return record, err
+	}
+
+	control, err := ctx.loadBytes(rhb, size)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(control, record...), nil
+}
+
+// seqVFCSize is the fixed control's size of a sequential VFC file on a
+// volume, 0 for any other handle (the terminal, a device, a relative or
+// indexed file, which keep their own).
+func (h *FileHandle) seqVFCSize() int {
+	if h.File == nil || h.IsConsole() || h.IsRecordDevice() || h.relativeRecords() || h.indexedRecords() {
+		return 0
+	}
+
+	return h.vfcSize()
 }

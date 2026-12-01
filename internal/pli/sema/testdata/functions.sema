@@ -1,5 +1,6 @@
 -      FILE BLOCK
 2:1      FUNCS  entry  external
+9:5      SYSPRINT  file  external  contextual
 2:1    PROCEDURE FUNCS OPTIONS(MAIN) RETURNS(FIXED BINARY(31)) in R0:R1 frame 28
 3:13     I  FIXED BINARY(31)  at -8
 3:33     D  FIXED DECIMAL(5,2)  at -19
@@ -23,7 +24,7 @@
 6:5      D = F2(I):DEC(5,2)
 7:5      S = (F3(dummy 'ab':CHAR(2)):CHAR(4) VAR || F4():CHAR(2)):CHAR(6) VAR
 8:5      S = F5(dummy 4:DEC(1)):CHAR(32767) VAR
-9:5      PUT LIST(F5(dummy 2:DEC(1)):CHAR(32767) VAR, F6(dummy 1:DEC(1)):BIT(4))
+9:5      PUT FILE(SYSPRINT) LIST(F5(dummy 2:DEC(1)):CHAR(32767) VAR, F6(dummy 1:DEC(1)):BIT(4))
 10:5     I = cvt(F7(dummy 1:DEC(1)):FLT BIN(24) F):BIN(31)
 11:5     L = F8():LABEL
 15:5     D = ((once(F12(dummy 2:DEC(1)):DEC(3)) * (once(F12(dummy 2:DEC(1)):DEC(3)) * once(F12(dummy 2:DEC(1)):DEC(3))):DEC(7)):DEC(11) + (once(F12(dummy 1:DEC(1)):DEC(3)) * once(F12(dummy 1:DEC(1)):DEC(3))):DEC(7)):DEC(12)

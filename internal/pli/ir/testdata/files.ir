@@ -1,0 +1,58 @@
+static REPORT  external REPORT  52 bytes  the file REPORT's block: its control block's address, then its description
+  +4  32.L
+  +8  2.L
+  +12  6.B
+  +13  'REPORT'
+  +44  4.B
+  +45  '.LIS'
+static IN  external IN  44 bytes  the file IN's block: its control block's address, then its description
+  +4  4.L
+  +8  1.L
+  +12  2.B
+  +13  'IN'
+routine FILES main frame 156
+  slot  F      -8    4   FILE
+  slot  I      -12   4   FIXED BINARY(31)
+  slot  N      -16   4   FIXED BINARY(31)
+  slot  T      -38   22  CHARACTER(20) VARYING
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $D1    -48   8   a LIST item's descriptor
+  slot  $T1    -144  96  a GET or PUT statement's state
+  slot  $D2    -156  12  a LIST item's descriptor
+  datum $K1    descriptor S T length 20 (prototype)
+  datum $K2    text "X.DAT"
+  datum $K3    descriptor S T length 5 -> $K2
+  datum $K4    descriptor SD L length 4 digits 31 scale 0 (prototype)
+B1:
+  ; line 3
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
+  ; line 10
+  assign F = addr(REPORT)
+  ; line 11
+  move $D1(8) = $K1(8)
+  assign $D1+4 = addr(T+2)
+  assign $D1 = T.W
+  call PLIG$OPEN(F.L, 458752.L, addr($D1), add(N.L, 1.L), 50.L, 0.L, 0.L)
+  ; line 12
+  call PLIG$OPEN(addr(IN), 5.L, 0.L, 0.L, 0.L, 3.L, addr($K3))
+  ; line 13
+  call PLIG$IO_BEGIN(addr($T1), 115.L, F.L, N.L, 3.L, 0.L, 0.L, 0.L)
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(I)
+  call PLIG$IO_PUT(addr($T1), addr($D2))
+  call PLIG$IO_END(addr($T1))
+  ; line 14
+  call PLIG$IO_BEGIN(addr($T1), 2065.L, addr(REPORT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  call PLIG$IO_END(addr($T1))
+  ; line 15
+  call PLIG$CLOSE(addr(REPORT))
+  ; line 16
+  branch eq(F.L, addr(REPORT)) B2 B3
+B2:  ; IF's THEN
+  ; line 16
+  call PLIG$CLOSE(F.L)
+  jump B3
+B3:  ; after the IF
+  ; line 17
+  return 1.L

@@ -1,0 +1,14 @@
+No file MISSING '1'B
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-UNDFILE, PL/I UNDEFINEDFILE condition, file OUT
+%PLI-F-UNDFILE, PL/I UNDEFINEDFILE condition, file OUT
+-PLI-I-FILENAME, file name OUT
+-PLI-I-CONATTR, the file's attributes conflict
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+                                                           00000000  00000000
+                                                           00000000  00000000
+UNDEFF          UNDEFF                                     00000000  00000000
+After the OPEN, tries                1
+  $STATUS == "%X101E801C"

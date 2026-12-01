@@ -55,6 +55,8 @@ func (a *analyzer) name(e *ast.Name) Expr {
 		return a.labelConst(sym, e.Pos, 0, false)
 	case sym.Class == Entry:
 		return a.entryConst(sym, e)
+	case sym.Class == File:
+		return &FileConst{Sym: sym, Pos: e.Pos}
 	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
 		a.report("BUILTINCALL", e.Pos, e.Name)
 

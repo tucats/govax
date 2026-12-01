@@ -1,4 +1,9 @@
-routine TYPES main frame 48
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine TYPES main frame 144
   slot  B3     -15   1   FIXED BINARY(3)
   slot  B7     -16   1   FIXED BINARY(7)
   slot  B15    -14   2   FIXED BINARY(15)
@@ -7,29 +12,29 @@ routine TYPES main frame 48
   slot  C1     -17   1   CHARACTER(1)
   slot  C10    -27   10  CHARACTER(10)
   slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
-  slot  $D1    -40   12  a LIST item's descriptor
-  slot  $D2    -48   8   a LIST item's descriptor
-  datum $K1    control SKIP(0)
-  datum $K2    descriptor SD B length 1 digits 3 scale 0 (prototype)
-  datum $K3    descriptor SD B length 1 digits 7 scale 0 (prototype)
-  datum $K4    descriptor SD W length 2 digits 15 scale 0 (prototype)
-  datum $K5    descriptor SD L length 4 digits 16 scale 0 (prototype)
-  datum $K6    descriptor SD L length 4 digits 31 scale 0 (prototype)
-  datum $K7    packed 1 digits 1
-  datum $K8    descriptor SD P length 1 digits 1 scale 0 -> $K7
-  datum $K9    packed 7 digits 3
-  datum $K10   descriptor SD P length 3 digits 3 scale 0 -> $K9
-  datum $K11   packed -5 digits 1
-  datum $K12   descriptor SD P length 1 digits 1 scale 0 -> $K11
-  datum $K13   packed 3 digits 2
-  datum $K14   descriptor SD P length 2 digits 2 scale 0 -> $K13
-  datum $K15   descriptor S T length 1 (prototype)
-  datum $K16   descriptor S T length 10 (prototype)
-  datum $K17   text ""
-  datum $K18   descriptor S T length 0 -> $K17
-  datum $K19   text "it's"
-  datum $K20   descriptor S T length 4 -> $K19
-  datum $K21   text "T"
+  slot  $T1    -124  96  a GET or PUT statement's state
+  slot  $D1    -136  12  a LIST item's descriptor
+  slot  $D2    -144  8   a LIST item's descriptor
+  datum $K1    descriptor SD B length 1 digits 3 scale 0 (prototype)
+  datum $K2    descriptor SD B length 1 digits 7 scale 0 (prototype)
+  datum $K3    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K4    descriptor SD L length 4 digits 16 scale 0 (prototype)
+  datum $K5    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K6    packed 1 digits 1
+  datum $K7    descriptor SD P length 1 digits 1 scale 0 -> $K6
+  datum $K8    packed 7 digits 3
+  datum $K9    descriptor SD P length 3 digits 3 scale 0 -> $K8
+  datum $K10   packed -5 digits 1
+  datum $K11   descriptor SD P length 1 digits 1 scale 0 -> $K10
+  datum $K12   packed 3 digits 2
+  datum $K13   descriptor SD P length 2 digits 2 scale 0 -> $K12
+  datum $K14   descriptor S T length 1 (prototype)
+  datum $K15   descriptor S T length 10 (prototype)
+  datum $K16   text ""
+  datum $K17   descriptor S T length 0 -> $K16
+  datum $K18   text "it's"
+  datum $K19   descriptor S T length 4 -> $K18
+  datum $K20   text "T"
 B1:
   ; line 2
   sethandler PLIG$MAIN_HANDLER
@@ -67,39 +72,39 @@ B1:
   ; line 20
   assign B15 = 32767.W
   ; line 21
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K2(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(B3)
-  call PLIG$PUT_ITEM(addr($D1))
-  move $D1(12) = $K3(12)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  move $D1(12) = $K2(12)
   assign $D1+4 = addr(B7)
-  call PLIG$PUT_ITEM(addr($D1))
-  move $D1(12) = $K4(12)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  move $D1(12) = $K3(12)
   assign $D1+4 = addr(B15)
-  call PLIG$PUT_ITEM(addr($D1))
-  move $D1(12) = $K5(12)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  move $D1(12) = $K4(12)
   assign $D1+4 = addr(B16)
-  call PLIG$PUT_ITEM(addr($D1))
-  move $D1(12) = $K6(12)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  move $D1(12) = $K5(12)
   assign $D1+4 = addr(B31)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_ITEM(addr($K8))
-  call PLIG$PUT_ITEM(addr($K10))
-  call PLIG$PUT_ITEM(addr($K12))
-  call PLIG$PUT_ITEM(addr($K14))
-  move $D2(8) = $K15(8)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($K7))
+  call PLIG$IO_PUT(addr($T1), addr($K9))
+  call PLIG$IO_PUT(addr($T1), addr($K11))
+  call PLIG$IO_PUT(addr($T1), addr($K13))
+  move $D2(8) = $K14(8)
   assign $D2+4 = addr(C1)
-  call PLIG$PUT_ITEM(addr($D2))
-  move $D2(8) = $K16(8)
+  call PLIG$IO_PUT(addr($T1), addr($D2))
+  move $D2(8) = $K15(8)
   assign $D2+4 = addr(C10)
-  call PLIG$PUT_ITEM(addr($D2))
-  call PLIG$PUT_ITEM(addr($K18))
-  call PLIG$PUT_ITEM(addr($K20))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D2))
+  call PLIG$IO_PUT(addr($T1), addr($K17))
+  call PLIG$IO_PUT(addr($T1), addr($K19))
+  call PLIG$IO_END(addr($T1))
   ; line 22
   move C10(10) = C1(1)
   ; line 23
-  move C1(1) = $K21(1)
+  move C1(1) = $K20(1)
   ; line 24
   branch eq.text(C1(1), C10(10)) B2 B3
 B2:  ; IF's THEN

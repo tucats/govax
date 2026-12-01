@@ -111,7 +111,7 @@ func (a *analyzer) checkOptions(stmt string, pos source.Pos, options []*ast.Opti
 	return ok
 }
 
-// ioStatement checks a GET, OPEN, CLOSE, or record I/O statement's options,
+// ioStatement checks a GET or record I/O statement's options,
 // then reports the statement as not implemented: their code is Phases 128
 // and 129's.
 func (a *analyzer) ioStatement(s ast.Stmt) {
@@ -121,10 +121,6 @@ func (a *analyzer) ioStatement(s ast.Stmt) {
 
 	switch s := s.(type) {
 	case *ast.Get:
-		options = s.Options
-	case *ast.Open:
-		options = s.Options
-	case *ast.Close:
 		options = s.Options
 	case *ast.RecordIO:
 		options = s.Options

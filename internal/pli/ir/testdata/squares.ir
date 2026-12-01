@@ -1,10 +1,15 @@
-routine SQUARES main frame 24
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine SQUARES main frame 120
   slot  I      -8    4   FIXED BINARY(31)
   slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
-  slot  $D1    -20   12  a LIST item's descriptor
-  slot  $T1    -24   4   a value for a statement
-  datum $K1    control SKIP(1)
-  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  slot  $T1    -104  96  a GET or PUT statement's state
+  slot  $D1    -116  12  a LIST item's descriptor
+  slot  $T2    -120  4   a value for a statement
+  datum $K1    descriptor SD L length 4 digits 31 scale 0 (prototype)
 B1:
   ; line 1
   sethandler PLIG$MAIN_HANDLER
@@ -16,15 +21,15 @@ B2:  ; DO's test
   branch le(I.L, 5.L) B3 B4
 B3:  ; DO's body
   ; line 4
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K2(12)
+  call PLIG$IO_BEGIN(addr($T1), 19.L, addr(SYSPRINT), 1.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(I)
-  call PLIG$PUT_ITEM(addr($D1))
-  assign $T1 = mul(I.L, I.L)
-  move $D1(12) = $K2(12)
-  assign $D1+4 = addr($T1)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  assign $T2 = mul(I.L, I.L)
+  move $D1(12) = $K1(12)
+  assign $D1+4 = addr($T2)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 5
   assign I = add(I.L, 1.L)
   jump B2

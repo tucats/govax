@@ -87,7 +87,7 @@ Revised by the survey (A.18, question 14).
    16-3 and 17-1, chapter 15's file conditions, LINENO and PAGENO; the
    UG's 6.2.24, 9.4, 9.5, Table 18-2, and Appendix B; IBM's chapters 12
    and 13 where they fill gaps; written as Part A.
-2. **Files**: file blocks and descriptions, FILE VARIABLE values; OPEN
+2. **Files** (done 2026-12-01): file blocks and descriptions, FILE VARIABLE values; OPEN
    and CLOSE; the FCB; the attribute merge, TITLE, DEFAULT_FILE_NAME,
    SYSIN and SYSPRINT and their logical names; implicit opening;
    UNDEFINEDFILE; RMS's VFC records through RAB$L_RHB; print files in PRN
@@ -144,6 +144,57 @@ Revised by the survey (A.18, question 14).
   typeset spacing fits no rule (A.7). Both open questions are answered.
 - **2026-12-01:** The review: accepted under the author's standing
   instruction ("The review").
+- **2026-12-01:** Subtask 2, files. sema (`files.go`, `stream.go`): the
+  FILE value type (`FileValue`, a longword, noncomputational: assigned,
+  passed, and compared with `=` and `^=` only, FILEUSE); a file
+  constant used as a value (`FileConst`); FILE VARIABLE; the description
+  attributes as bits shared with GOVAX$PLIRTL (`FileStream` ...), and a
+  declaration's `Description` (with ENVIRONMENT's DEFAULT_FILE_NAME and
+  IGNORE_LINE_MARKS, constants in a declaration); OPEN (`Open`: TITLE
+  and DEFAULT_FILE_NAME as CHARACTER, LINESIZE and PAGESIZE as integers,
+  the statement's own conflicting attributes OPENCONFLICT) and CLOSE;
+  any file reference, constant, variable, or expression of type FILE
+  (FILEEXPR); PUT is now `Stream` (shared with GET), with FILE of any
+  file, SKIP of any count (BADSKIP for a constant out of 0 to 32767),
+  LINE, PAGE (NOTPRINTFILE where the declaration rules out PRINT), and
+  OPTIONS(CANCEL_CONTROL_O); STRING, EDIT, GET, and repetitive items
+  wait for their subtasks. The IR (`lowerstream.go`): a statement's state
+  in the frame (`StateSize`, 96 bytes) and `PLIG$IO_BEGIN` with its
+  control bits, file, and positioning values, a `PLIG$IO_PUT` per item,
+  `PLIG$IO_END`; `PLIG$OPEN` and `PLIG$CLOSE`; Phase 127's file cell is
+  now the file block (`fileCell`: the FCB's cell, then the attributes,
+  the ENVIRONMENT bits, the name, and DEFAULT_FILE_NAME), in a NOSHR
+  section (Table 18-2's footnote 2); Phase 120's PUT control datum is
+  gone. GOVAX$PLIRTL: `plirtl_file.mar` (the FCB on a list kept for the
+  image's life; OPEN with 16.1.2.2's merge, implications, defaults, and
+  checks; SYSIN and SYSPRINT by their logical names or SYS$INPUT and
+  SYS$OUTPUT; `.DAT` and DEFAULT_FILE_NAME; input by `$OPEN`, output by
+  `$CREATE`, a print file PRN, made again with FTN carriage control on a
+  terminal or process-permanent file; line sizes 132, 510, or the
+  terminal's; implicit opening, UNDEFINEDFILE (the name, the
+  specification tried, the cause) and ERROR when an ON-unit didn't open
+  the file; CLOSE; the exit handler closing every open file; a line's
+  record with its advance as PRN, FTN, or plain records;
+  `PLIG$$FILE_ERROR`'s `%PLI-F-ERROR`, IOERROR, FILENAME, cause, RMS
+  status; `PLIG$$SIGNAL_FILE`); `plirtl_stream.mar` over FCBs
+  (`PLIG$IO_BEGIN`'s checks NOTSTREAM, NOTOUT, NOTINPUT, RECURSIO,
+  NOTPRINT, INVSKIP; LIST's tab stops in a print file and one blank in
+  another); `plirtl_print.mar` (LINE, to be finished by subtask 8);
+  PLIG$ONCODE gives UNDEFINEDFILE's and a file ERROR's cause (RMS$_FNF in
+  an ON-unit). Phase 120's three entries are SYSPRINT shims; five new
+  entries, GSMATCH 1,19. RMS: a sequential `$PUT` to a VFC file takes its
+  fixed control from RAB$L_RHB and `$GET` gives it back there, when the
+  RAB names one (with RHB 0 a record is as before, for DCL's own files and
+  the process-permanent files' tests); TYPE shows a PRN file's control as
+  the terminal does (`writePrintRecords`; ods2's rendering was right only
+  for DCL's `01 8D`, and its test's expectation is corrected). The corpus
+  runner types `name.in` and TYPEs the files `name.type` lists; `files`
+  (a print file's PRN records, SKIP(2), PAGE's form feed, a non-print
+  file, FILE VARIABLEs compared) and `undeff` (an ON-unit taking an
+  OPEN's failure with ONFILE and ONCODE = RMS$_FNF; an unhandled
+  conflict's report). Goldens: sema's and the IR's `files.pli`; every PUT
+  program's MACRO now has SYSPRINT's block. Found: a PUT line still
+  appears after an error's messages (the terminal flush is subtask 4's).
 
 # Part A — the survey (2026-12-01)
 

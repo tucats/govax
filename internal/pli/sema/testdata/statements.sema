@@ -2,6 +2,7 @@
 1:1      S  entry  external
 25:1     E1  entry  external
 28:1     E2  entry  external
+3:5      SYSPRINT  file  external  contextual
 1:1    PROCEDURE S OPTIONS(MAIN) frame 108
 2:14     I  FIXED BINARY(31)  at -104
 2:17     K  FIXED BINARY(31)  at -108
@@ -9,6 +10,7 @@
 32:1     L  label
 39:1     INNER  entry
 40:1     PART  label array (1)
+3:5      PUT FILE(SYSPRINT) PAGE SKIP(1:BIN(31)) LIST(I)
 16:5     ON ERROR CELL(0) BEGIN
 16:14      (null)
 16:14    END
@@ -68,7 +70,6 @@
 17:14 BADACTION an IF statement can't be the action of an ON statement
 18:14 BADACTION a RETURN statement can't be the action of an ON statement
 19:14 BADACTION a SELECT statement can't be the action of an ON statement
-3:14 NOTIMPL PUT's PAGE option is not implemented yet
 4:9 BADOPTION FOO is no option of the PUT statement
 5:9 ONEARG the SKIP option takes one expression in parentheses
 6:9 ONEARG the FILE option takes one expression in parentheses
@@ -76,12 +77,9 @@
 8:25 DUPOPTION the FILE option is given twice in this GET statement
 8:5 NOTIMPL the GET statement is not implemented yet
 9:5 NOFILE the OPEN statement must name its file, with FILE(...)
-9:5 NOTIMPL the OPEN statement is not implemented yet
 10:30 DUPOPTION the ENVIRONMENT option is given twice in this OPEN statement
 10:54 DUPOPTION the SEQUENTIAL option is given twice in this OPEN statement
-10:5 NOTIMPL the OPEN statement is not implemented yet
 11:19 BADOPTION INPUT is no option of the CLOSE statement
-11:5 NOTIMPL the CLOSE statement is not implemented yet
 12:26 BADOPTION KEYFROM is no option of the READ statement
 12:5 NOTIMPL the READ statement is not implemented yet
 13:5 NOFILE the WRITE statement must name its file, with FILE(...)

@@ -2,7 +2,7 @@
 2:1      LATER  entry  external
 41:1     SECOND  entry  external
 43:9     OUTER  FIXED BINARY(31)  static $DATA
-30:14    SYSPRINT  file  external  contextual
+21:5     SYSPRINT  file  external  contextual
 2:1    PROCEDURE LATER OPTIONS(MAIN) RETURNS(FIXED BINARY(31)) in R0:R1 frame 96
 3:13     F  FLOAT BINARY(24)  at -8
 3:22     D  FIXED DECIMAL(5)  at -85
@@ -34,7 +34,7 @@
 18:5     IF cvt(J):BIT(31) THEN
 18:15      J = 1:BIN(5)
 20:5     J = cvt((J < 1:BIN(5))):BIN(31)
-21:5     PUT LIST((J < 1:BIN(5)))
+21:5     PUT FILE(SYSPRINT) LIST((J < 1:BIN(5)))
 22:5     DO WHILE ((J < 1:BIN(5))) UNTIL ((J > 5:BIN(5)))
 22:37    END
 23:5     DO J = 1:BIN(5) TO 5:DEC(1) TEST (J <= 5:BIN(5)) NEXT (J + 1:BIN(5)):BIN(31) WHILE ((J < 3:BIN(5)))
@@ -43,7 +43,9 @@
 24:23    END
 26:5     DO J = 1:BIN(5) REPEAT (J + 1:BIN(5)):BIN(31)
 26:28    END
-30:5     PUT LIST(J)
+28:5     PUT FILE(SYSPRINT) SKIP(0:BIN(5)) LIST(J)
+29:5     PUT FILE(SYSPRINT) SKIP(J) LIST(J)
+30:5     PUT FILE(SYSPRINT) LIST(J)
 31:13    J = 1:BIN(5)
 32:5     RETURN(J)
 33:5     J = cvt((-cvt(C):DEC(31)):DEC(31)):BIN(31)
@@ -73,9 +75,7 @@
 19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
 20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment
 25:8 NOTIMPL a CHARACTER(5) control variable is not implemented yet
-27:9 NOTIMPL PUT's EDIT option is not implemented yet
-28:14 NOTIMPL SKIP(0) is not implemented yet
-29:14 NOTIMPL SKIP with a count that isn't an integer constant is not implemented yet
+27:9 NOTIMPL PUT EDIT is not implemented yet
 33:10 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 34:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
 34:9 ASSIGNCVT this BIT(31) value is converted to FIXED BINARY(31) by the assignment

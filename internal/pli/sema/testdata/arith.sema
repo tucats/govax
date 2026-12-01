@@ -1,5 +1,6 @@
 -      FILE BLOCK
 1:1      ARITH  entry  external
+36:5     SYSPRINT  file  external  contextual
 1:1    PROCEDURE ARITH OPTIONS(MAIN) frame 96
 3:14     B7  FIXED BINARY(7)  static $DATA
 3:34     B15  FIXED BINARY(15,4)  static $DATA
@@ -28,7 +29,7 @@
 31:23      I = 1:BIN(5)
 34:5     D5 = 1.25:DEC(5,2)
 35:5     D5 = (D5 + (D10 * 2:DEC(1)):DEC(12)):DEC(15,2)
-36:5     PUT LIST((D5 / 3:DEC(1)):DEC(31,28), 1.25:DEC(3,2))
+36:5     PUT FILE(SYSPRINT) LIST((D5 / 3:DEC(1)):DEC(31,28), 1.25:DEC(3,2))
 39:5     I = cvt(D10):BIN(31)
 40:5     D10 = cvt(I):DEC(10)
 41:5     I = (I + cvt(D10):BIN(31)):BIN(31)
@@ -43,7 +44,7 @@
 51:5     B7 = (B15 / B7):BIN(31,20)
 52:5     IF (B15 < B31) THEN
 52:23      B15 = 2.0000:BIN(15,4)
-53:5     PUT LIST(B15, (B31 * 2:BIN(5)):BIN(31,-3))
+53:5     PUT FILE(SYSPRINT) LIST(B15, (B31 * 2:BIN(5)):BIN(31,-3))
 54:5     A(cvt(B15):BIN(31)) = 0:BIN(5)
 55:5     DO B15 = 1.0000:BIN(15,4) TO 2:DEC(1) TEST (B15 <= 2:BIN(5)) NEXT (B15 + 1:BIN(5)):BIN(16,4)
 56:5     END
@@ -51,7 +52,7 @@
 62:5     F53 = (F24 + F53):FLT BIN(53) D
 63:5     IF (F7 < F15) THEN
 63:22      F7 = (-F7):FLT DEC(7) F
-64:5     PUT LIST(F24, 2.5E+25:FLT DEC(2) F)
+64:5     PUT FILE(SYSPRINT) LIST(F24, 2.5E+25:FLT DEC(2) F)
 65:5     I = cvt(F24):BIN(31)
 66:5     F24 = cvt(I):FLT BIN(24) F
 67:5     F53 = (F53 + cvt(I):FLT BIN(53) D):FLT BIN(53) D

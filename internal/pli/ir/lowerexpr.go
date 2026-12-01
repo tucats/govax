@@ -39,6 +39,8 @@ func (l *lowerer) long(e sema.Expr) Value {
 		return l.stringLength(e)
 	case *sema.Relocate:
 		return l.relocate(e)
+	case *sema.FileConst:
+		return &Addr{Of: Mem{Static: l.statics.fileCell(e.Sym)}}
 	}
 
 	panic(fmt.Sprintf("ir: %T as a binary value", e))

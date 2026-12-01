@@ -1,11 +1,24 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
 	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
 FLOAT.S:				; S, FLOAT BINARY(24), STATIC in $DATA
 	.LONG	^XCCCD3ECC		; F_floating 1.0000000E-01
 
-; Storage map for FLOAT, the main procedure: a frame of 84 bytes below FP
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for FLOAT, the main procedure: a frame of 180 bytes below FP
 ;   X         FLOAT BINARY(24)                                -8(FP)           FLOAT.X
 ;   Y         FLOAT DECIMAL(15)                               -16(FP)          FLOAT.Y
 ;   Z         FLOAT BINARY(53)                                -24(FP)          FLOAT.Z
@@ -17,7 +30,8 @@ FLOAT.S:				; S, FLOAT BINARY(24), STATIC in $DATA
 ;   $F2       a FLOAT value                                   -64(FP)          FLOAT.$F2
 ;   $F3       a FLOAT value                                   -68(FP)          FLOAT.$F3
 ;   $E1       an element's number, in a whole array           -72(FP)          FLOAT.$E1
-;   $D1       a LIST item's descriptor                        -84(FP)          FLOAT.$D1
+;   $T1       a GET or PUT statement's state                  -168(FP)         FLOAT.$T1
+;   $D1       a LIST item's descriptor                        -180(FP)         FLOAT.$D1
 ;   S         FLOAT BINARY(24)                                STATIC in $DATA  FLOAT.S
 ;
 FLOAT.X = -8				; X, FLOAT BINARY(24)
@@ -31,7 +45,8 @@ FLOAT.$F1 = -56				; $F1, a FLOAT value
 FLOAT.$F2 = -64				; $F2, a FLOAT value
 FLOAT.$F3 = -68				; $F3, a FLOAT value
 FLOAT.$E1 = -72				; $E1, an element's number, in a whole array
-FLOAT.$D1 = -84				; $D1, a LIST item's descriptor
+FLOAT.$T1 = -168			; $T1, a GET or PUT statement's state
+FLOAT.$D1 = -180			; $D1, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 FLOAT.$K1:
@@ -52,29 +67,27 @@ FLOAT.$K8:
 	.LONG	^X00000000		; F_floating 0.0000000E+00
 FLOAT.$K9:
 	.LONG	^X00004100		; F_floating 2.0000000E+00
-FLOAT.$K10:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-FLOAT.$K11:				; a descriptor's prototype
+FLOAT.$K10:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,8,0,0			; scale, digits
-FLOAT.$K12:				; a descriptor's prototype
+FLOAT.$K11:				; a descriptor's prototype
 	.WORD	8			; length
 	.BYTE	DSC$K_DTYPE_D,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,15,0,0		; scale, digits
-FLOAT.$K13:				; a descriptor's prototype
+FLOAT.$K12:				; a descriptor's prototype
 	.WORD	8			; length
 	.BYTE	DSC$K_DTYPE_D,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,16,0,0		; scale, digits
-FLOAT.$K14:
+FLOAT.$K13:
 	.LONG	^X6FA66AA5		; F_floating 2.5000001E+25
-FLOAT.$K15:				; a descriptor
+FLOAT.$K14:				; a descriptor
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
-	.ADDRESS FLOAT.$K14
+	.ADDRESS FLOAT.$K13
 	.BYTE	0,2,0,0			; scale, digits
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
@@ -84,7 +97,7 @@ FLOAT.$K15:				; a descriptor
 ;    4  FLOAT: PROC OPTIONS(MAIN, UNDERFLOW);
 	.ENTRY	FLOAT,^M<IV,DV>
 	BISPSW	#^X40			; FU: floating underflow traps
-	SUBL2	#84,SP			; the frame
+	SUBL2	#180,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	FLOAT.$ONTABLE(FP)
 	MOVD	FLOAT.$K1,FLOAT.T(FP)
@@ -147,42 +160,55 @@ FLOAT.$9:
 	MOVF	FLOAT.$K9,FLOAT.X(FP)
 FLOAT.$4:				; after the IF
 ;   19      PUT LIST(X, Y, Z + 1, 2.5E25, V);
-	PUSHAB	FLOAT.$K10
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	FLOAT.$K11,FLOAT.$D1(FP)
-	MOVL	FLOAT.$K11+8,FLOAT.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	FLOAT.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	FLOAT.$K10,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K10+8,FLOAT.$D1+8(FP)
 	MOVAB	FLOAT.X(FP),FLOAT.$D1+4(FP)
 	PUSHAB	FLOAT.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	FLOAT.$K12,FLOAT.$D1(FP)
-	MOVL	FLOAT.$K12+8,FLOAT.$D1+8(FP)
+	PUSHAB	FLOAT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	FLOAT.$K11,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K11+8,FLOAT.$D1+8(FP)
 	MOVAB	FLOAT.Y(FP),FLOAT.$D1+4(FP)
 	PUSHAB	FLOAT.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	FLOAT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDD3	FLOAT.Z(FP),FLOAT.$K3,FLOAT.$F1(FP)
-	MOVQ	FLOAT.$K13,FLOAT.$D1(FP)
-	MOVL	FLOAT.$K13+8,FLOAT.$D1+8(FP)
+	MOVQ	FLOAT.$K12,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K12+8,FLOAT.$D1+8(FP)
 	MOVAB	FLOAT.$F1(FP),FLOAT.$D1+4(FP)
 	PUSHAB	FLOAT.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	FLOAT.$K15
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	FLOAT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	FLOAT.$K14
+	PUSHAB	FLOAT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CLRL	FLOAT.$E1(FP)
 FLOAT.$6:				; the test for each element of V
 	CMPL	FLOAT.$E1(FP),#3
 	BLSS	FLOAT.$12
 	BRW	FLOAT.$5
 FLOAT.$12:
-	MOVQ	FLOAT.$K11,FLOAT.$D1(FP)
-	MOVL	FLOAT.$K11+8,FLOAT.$D1+8(FP)
+	MOVQ	FLOAT.$K10,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K10+8,FLOAT.$D1+8(FP)
 	MOVL	FLOAT.$E1(FP),R0
 	MOVAL	FLOAT.V(FP)[R0],FLOAT.$D1+4(FP)
 	PUSHAB	FLOAT.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	FLOAT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,FLOAT.$E1(FP)
 	BRW	FLOAT.$6
 FLOAT.$5:				; after each element of V
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	FLOAT.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   20  END FLOAT;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

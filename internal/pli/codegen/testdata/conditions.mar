@@ -2,18 +2,28 @@
 	$DSCDEF				; descriptor codes, DSC$K_
 
 ; Storage map for the variables declared outside every procedure
-;   SYSIN     the file SYSIN's cell: its control block's address     EXTERNAL, section SYSIN     SYSIN.$BASE
-;   SYSPRINT  the file SYSPRINT's cell: its control block's address  EXTERNAL, section SYSPRINT  SYSPRINT.$BASE
+;   SYSIN     the file SYSIN's block: its control block's address, then its description     EXTERNAL, section SYSIN     SYSIN.$BASE
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
 
 	.EXTRN	SS$_ACCVIO		; GLOBALREF
 
-	.PSECT	SYSIN,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
-SYSIN.$BASE:				; SYSIN, the file SYSIN's cell: its control block's address, EXTERNAL, section SYSIN
+	.PSECT	SYSIN,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+SYSIN.$BASE:				; SYSIN, the file SYSIN's block: its control block's address, then its description, EXTERNAL, section SYSIN
 	.BLKB	4
+	.LONG	0[2]
+	.BYTE	5
+	.ASCII	/SYSIN/
+	.BLKB	26
 
-	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
-SYSPRINT.$BASE:				; SYSPRINT, the file SYSPRINT's cell: its control block's address, EXTERNAL, section SYSPRINT
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
 	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
 
 ; Storage map for C, the main procedure: a frame of 76 bytes below FP
 ;   I         FIXED BINARY(31)                                -72(FP)  C.I
@@ -188,61 +198,71 @@ C.ON$12.$1:				; after the begin block
 	CLRL	R0
 	RET
 
-; Storage map for C.ON$12.BEGIN$15, a begin block: a frame of 304 bytes below FP
+; Storage map for C.ON$12.BEGIN$15, a begin block: a frame of 400 bytes below FP
 ;   $LINK  the static link, the parent block's FP  -4(FP)    C.ON$12.BEGIN$15.$LINK
-;   $T1    an ONFILE value                         -36(FP)   C.ON$12.BEGIN$15.$T1
-;   $T2    an ONFILE value's length                -40(FP)   C.ON$12.BEGIN$15.$T2
-;   $D1    a LIST item's descriptor                -48(FP)   C.ON$12.BEGIN$15.$D1
-;   $T3    an ONKEY value                          -304(FP)  C.ON$12.BEGIN$15.$T3
+;   $T1    a GET or PUT statement's state          -100(FP)  C.ON$12.BEGIN$15.$T1
+;   $T2    an ONFILE value                         -132(FP)  C.ON$12.BEGIN$15.$T2
+;   $T3    an ONFILE value's length                -136(FP)  C.ON$12.BEGIN$15.$T3
+;   $D1    a LIST item's descriptor                -144(FP)  C.ON$12.BEGIN$15.$D1
+;   $T4    an ONKEY value                          -400(FP)  C.ON$12.BEGIN$15.$T4
 ;
 C.ON$12.BEGIN$15.$LINK = -4		; $LINK, the static link, the parent block's FP
-C.ON$12.BEGIN$15.$T1 = -36		; $T1, an ONFILE value
-C.ON$12.BEGIN$15.$T2 = -40		; $T2, an ONFILE value's length
-C.ON$12.BEGIN$15.$D1 = -48		; $D1, a LIST item's descriptor
-C.ON$12.BEGIN$15.$T3 = -304		; $T3, an ONKEY value
+C.ON$12.BEGIN$15.$T1 = -100		; $T1, a GET or PUT statement's state
+C.ON$12.BEGIN$15.$T2 = -132		; $T2, an ONFILE value
+C.ON$12.BEGIN$15.$T3 = -136		; $T3, an ONFILE value's length
+C.ON$12.BEGIN$15.$D1 = -144		; $D1, a LIST item's descriptor
+C.ON$12.BEGIN$15.$T4 = -400		; $T4, an ONKEY value
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-C.ON$12.BEGIN$15.$K1:			; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-C.ON$12.BEGIN$15.$K2:			; a descriptor's prototype
+C.ON$12.BEGIN$15.$K1:			; a descriptor's prototype
 	.WORD	31			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-C.ON$12.BEGIN$15.$K3:			; a descriptor's prototype
+C.ON$12.BEGIN$15.$K2:			; a descriptor's prototype
 	.WORD	255			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 	.ENTRY	C.ON$12.BEGIN$15,^M<IV,DV>
-	SUBL2	#304,SP			; the frame
+	SUBL2	#400,SP			; the frame
 	MOVL	R1,C.ON$12.BEGIN$15.$LINK(FP)
 	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R0
 	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R1
 	MOVL	C.ON$12.$ARGLIST(R1),C.ON$12.P(R0)
-	PUSHAB	C.ON$12.BEGIN$15.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	PUSHAB	C.ON$12.BEGIN$15.$T2(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
 	PUSHAB	C.ON$12.BEGIN$15.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	C.ON$12.BEGIN$15.$T3(FP)
+	PUSHAB	C.ON$12.BEGIN$15.$T2(FP)
 	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R0
 	PUSHL	C.ON$12.$ARGLIST(R0)
 	CALLS	#3,G^PLIG$ONFILE
-	MOVQ	C.ON$12.BEGIN$15.$K2,C.ON$12.BEGIN$15.$D1(FP)
-	MOVAB	C.ON$12.BEGIN$15.$T1(FP),C.ON$12.BEGIN$15.$D1+4(FP)
-	CVTLW	C.ON$12.BEGIN$15.$T2(FP),C.ON$12.BEGIN$15.$D1(FP)
+	MOVQ	C.ON$12.BEGIN$15.$K1,C.ON$12.BEGIN$15.$D1(FP)
+	MOVAB	C.ON$12.BEGIN$15.$T2(FP),C.ON$12.BEGIN$15.$D1+4(FP)
+	CVTLW	C.ON$12.BEGIN$15.$T3(FP),C.ON$12.BEGIN$15.$D1(FP)
 	PUSHAB	C.ON$12.BEGIN$15.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	C.ON$12.BEGIN$15.$T2(FP)
+	PUSHAB	C.ON$12.BEGIN$15.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	PUSHAB	C.ON$12.BEGIN$15.$T3(FP)
+	PUSHAB	C.ON$12.BEGIN$15.$T4(FP)
 	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R0
 	PUSHL	C.ON$12.$ARGLIST(R0)
 	CALLS	#3,G^PLIG$ONKEY
-	MOVQ	C.ON$12.BEGIN$15.$K3,C.ON$12.BEGIN$15.$D1(FP)
-	MOVAB	C.ON$12.BEGIN$15.$T3(FP),C.ON$12.BEGIN$15.$D1+4(FP)
-	CVTLW	C.ON$12.BEGIN$15.$T2(FP),C.ON$12.BEGIN$15.$D1(FP)
+	MOVQ	C.ON$12.BEGIN$15.$K2,C.ON$12.BEGIN$15.$D1(FP)
+	MOVAB	C.ON$12.BEGIN$15.$T4(FP),C.ON$12.BEGIN$15.$D1+4(FP)
+	CVTLW	C.ON$12.BEGIN$15.$T3(FP),C.ON$12.BEGIN$15.$D1(FP)
 	PUSHAB	C.ON$12.BEGIN$15.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	C.ON$12.BEGIN$15.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	C.ON$12.BEGIN$15.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 	CLRL	R0
 	RET
 

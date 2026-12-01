@@ -9,10 +9,16 @@ import (
 
 // GOVAX$PLIRTL's routines the lowered code calls (Part A's A.7).
 const (
-	PutBegin = "PLIG$PUT_BEGIN"
-	PutItem  = "PLIG$PUT_ITEM"
-	PutEnd   = "PLIG$PUT_END"
-	Stop     = "PLIG$STOP"
+	Stop = "PLIG$STOP"
+
+	// The stream statements' calls (PHASE-128's A.4): a statement's
+	// begin, an item, and its end; OPEN and CLOSE.
+	IOBegin   = "PLIG$IO_BEGIN"
+	IOPut     = "PLIG$IO_PUT"
+	IOGet     = "PLIG$IO_GET"
+	IOEnd     = "PLIG$IO_END"
+	OpenFile  = "PLIG$OPEN"
+	CloseFile = "PLIG$CLOSE"
 )
 
 // Normal is SS$_NORMAL, the status a main procedure returns (5.2: "a
@@ -533,13 +539,6 @@ func (l *lowerer) descriptor(d Descriptor) *Datum {
 	return l.datum(key, func() *Datum { return &Datum{Kind: DescriptorDatum, Descriptor: &d} })
 }
 
-// control is a PUT statement's control block.
-func (l *lowerer) control(skip int) *Datum {
-	return l.datum(fmt.Sprintf("control %d", skip), func() *Datum {
-		return &Datum{Kind: ControlDatum, Skip: skip}
-	})
-}
-
 // initials assigns a variable's INITIAL value, or a structure's members'
 // in the order declared (10.2.1).
 func (l *lowerer) initials(sym *sema.Symbol) {
@@ -963,8 +962,12 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.ifStmt(s)
 	case *sema.Do:
 		l.do(s)
-	case *sema.Put:
-		l.withStack(func() { l.put(s) })
+	case *sema.Stream:
+		l.withStack(func() { l.stream(s) })
+	case *sema.Open:
+		l.withStack(func() { l.open(s) })
+	case *sema.Close:
+		l.closeFile(s)
 	case *sema.Return:
 		l.returnStmt(s)
 	case *sema.EntryStmt:

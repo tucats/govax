@@ -1,0 +1,21 @@
+/* UNDEFINEDFILE (Phase 128): an OPEN of a file that isn't there, taken by
+   an ON-unit that reads ONFILE and ONCODE (RMS's status, 16.5.1) and lets
+   the program go on after the OPEN; then an OPEN whose attributes
+   conflict with the file's declared ones (16.1.2.2), which no ON-unit
+   takes: reported in PL/I's terms, then by VMS, the file's specification
+   and the cause after the condition. */
+UNDEFF: PROCEDURE OPTIONS(MAIN);
+    DECLARE MISSING FILE INPUT;
+    DECLARE RMS$_FNF GLOBALREF FIXED BINARY(31) VALUE;
+    DECLARE OUT FILE OUTPUT;
+    DECLARE TRIES FIXED BINARY(31) INITIAL(0);
+
+    ON UNDEFINEDFILE(MISSING) BEGIN;
+        TRIES = TRIES + 1;
+        PUT SKIP LIST('No file', ONFILE(), ONCODE() = RMS$_FNF);
+    END;
+    OPEN FILE(MISSING) TITLE('UNDEFF.NONE');
+    PUT SKIP LIST('After the OPEN, tries', TRIES);
+    OPEN FILE(OUT) TITLE('UNDEFF.OUT') INPUT;
+    PUT SKIP LIST('not reached');
+END UNDEFF;

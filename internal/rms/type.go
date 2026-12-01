@@ -155,6 +155,11 @@ func (s *Session) typeMatch(buf *bytes.Buffer, vol *volume.Volume, r resolvedSpe
 		return writeUncontrolledRecords(buf, f)
 	}
 
+	if ra := f.Header.RecordAttributes; ra.Attributes&ondisk.AttrPrintCC != 0 &&
+		ra.Format == ondisk.RecordFormatVFC && ra.VfcSize == 2 {
+		return writePrintRecords(buf, f)
+	}
+
 	return writeRecords(buf, f, lfLineEnding)
 }
 
@@ -264,6 +269,51 @@ func writeFortranRecords(w io.Writer, f *volume.File) error {
 		var text []byte
 
 		text, open = ftnTerminalText(rec, open)
+		if _, err := w.Write(text); err != nil {
+			return err
+		}
+	}
+
+	if open {
+		_, err := w.Write(lfLineEnding)
+
+		return err
+	}
+
+	return nil
+}
+
+// writePrintRecords writes the records of f, a print file (VFC with two
+// bytes of fixed control, FAB$M_PRN), to w as TYPE shows them: each
+// record's control, a prefix and a postfix, carried out as at the terminal
+// (ftncc.go's PrintTerminalText): n line feeds before, a form feed, a
+// carriage return after. A line the last record leaves open is ended.
+func writePrintRecords(w io.Writer, f *volume.File) error {
+	r, err := odsrms.NewReader(f)
+	if err != nil {
+		return err
+	}
+
+	open := false
+
+	for {
+		rec, err := r.Next()
+		if err == io.EOF {
+			break
+		}
+
+		if err != nil {
+			return err
+		}
+
+		prefix, postfix := byte(1), byte(0x8D)
+		if len(rec) >= 2 {
+			prefix, postfix, rec = rec[0], rec[1], rec[2:]
+		}
+
+		var text []byte
+
+		text, open = PrintTerminalText(rec, prefix, postfix, open)
 		if _, err := w.Write(text); err != nil {
 			return err
 		}

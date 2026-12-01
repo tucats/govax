@@ -1,6 +1,10 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
 	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
 STRS.A:					; A, (1:3) CHARACTER(5) VARYING, STATIC in $DATA
 	.WORD	1
@@ -10,7 +14,16 @@ STRS.A:					; A, (1:3) CHARACTER(5) VARYING, STATIC in $DATA
 	.ASCII	/YY/
 	.BLKB	10
 
-; Storage map for STRS, the main procedure: a frame of 76 bytes below FP
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for STRS, the main procedure: a frame of 172 bytes below FP
 ;   V         CHARACTER(8) VARYING                            -18(FP)          STRS.V
 ;   W         CHARACTER(4) VARYING                            -24(FP)          STRS.W
 ;   F         CHARACTER(6)                                    -30(FP)          STRS.F
@@ -20,8 +33,9 @@ STRS.A:					; A, (1:3) CHARACTER(5) VARYING, STATIC in $DATA
 ;   $T2       a || value                                      -48(FP)          STRS.$T2
 ;   $T3       a string's length                               -52(FP)          STRS.$T3
 ;   $T4       a || value                                      -64(FP)          STRS.$T4
-;   $D1       a LIST item's descriptor                        -72(FP)          STRS.$D1
-;   $E1       an element's number, in a whole array           -76(FP)          STRS.$E1
+;   $T5       a GET or PUT statement's state                  -160(FP)         STRS.$T5
+;   $D1       a LIST item's descriptor                        -168(FP)         STRS.$D1
+;   $E1       an element's number, in a whole array           -172(FP)         STRS.$E1
 ;   A         (1:3) CHARACTER(5) VARYING                      STATIC in $DATA  STRS.A
 ;
 STRS.V = -18				; V, CHARACTER(8) VARYING
@@ -33,17 +47,16 @@ STRS.$T1 = -36				; $T1, a string's length
 STRS.$T2 = -48				; $T2, a || value
 STRS.$T3 = -52				; $T3, a string's length
 STRS.$T4 = -64				; $T4, a || value
-STRS.$D1 = -72				; $D1, a LIST item's descriptor
-STRS.$E1 = -76				; $E1, an element's number, in a whole array
+STRS.$T5 = -160				; $T5, a GET or PUT statement's state
+STRS.$D1 = -168				; $D1, a LIST item's descriptor
+STRS.$E1 = -172				; $E1, an element's number, in a whole array
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-STRS.$K3:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-STRS.$K4:				; a descriptor's prototype
+STRS.$K3:				; a descriptor's prototype
 	.WORD	8			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-STRS.$K5:				; a descriptor's prototype
+STRS.$K4:				; a descriptor's prototype
 	.WORD	5			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
@@ -57,7 +70,7 @@ STRS.$K2:				; 'Z'
 ;    2     a comparison computing its operands, PUT LIST of a VARYING value. */
 ;    3  STRS: PROC OPTIONS(MAIN);
 	.ENTRY	STRS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#76,SP			; the frame
+	SUBL2	#172,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	STRS.$ONTABLE(FP)
 ;    4      DECLARE V CHAR(8) VARYING, W CHAR(4) VARYING, F CHAR(6), I FIXED BIN(31);
@@ -133,20 +146,28 @@ STRS.$1:				; after the IF
 	MOVAB	STRS.A-7[R0],R0
 	CVTLW	STRS.$T3(FP),(R0)
 ;   14      PUT LIST(V, A);
-	PUSHAB	STRS.$K3
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	STRS.$K4,STRS.$D1(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	STRS.$T5(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	STRS.$K3,STRS.$D1(FP)
 	MOVAB	STRS.V+2(FP),STRS.$D1+4(FP)
 	MOVW	STRS.V(FP),STRS.$D1(FP)
 	PUSHAB	STRS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	STRS.$T5(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CLRL	STRS.$E1(FP)
 STRS.$3:				; the test for each element of A
 	CMPL	STRS.$E1(FP),#3
 	BLSS	STRS.$9
 	BRW	STRS.$2
 STRS.$9:
-	MOVQ	STRS.$K5,STRS.$D1(FP)
+	MOVQ	STRS.$K4,STRS.$D1(FP)
 	MOVL	STRS.$E1(FP),R0
 	MULL2	#7,R0
 	MOVAB	STRS.A+2[R0],STRS.$D1+4(FP)
@@ -155,11 +176,13 @@ STRS.$9:
 	MOVAB	STRS.A[R0],R0
 	MOVW	(R0),STRS.$D1(FP)
 	PUSHAB	STRS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	STRS.$T5(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,STRS.$E1(FP)
 	BRW	STRS.$3
 STRS.$2:				; after each element of A
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	STRS.$T5(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   15  END STRS;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

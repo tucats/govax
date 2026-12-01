@@ -871,7 +871,10 @@ SPECIFIER:
 ; ERROR as GOVAX$PLIRTL signals it (PLIG$ERROR: PLI$_ERROR, 0, the cause,
 ; 0), the cause: "a specific status value associated with the error"
 ; (the User's Guide's Table 17-1), as its 16.5.2 tests ONCODE() for
-; RMS$_RNF.
+; RMS$_RNF. For UNDEFINEDFILE, and for ERROR on a file, as PLIRTL_FILE
+; signals them, the cause: RMS's status, or the PLI$_ cause (16.5.1:
+; "a unique 32-bit condition value from the system, from RMS, or from the
+; PL/I run-time system, which indicates the reason for the error").
 ;
 	.ENTRY	PLIG$ONCODE,^M<R2,R3>
 	MOVL	4(AP),R0		; the argument list
@@ -879,6 +882,9 @@ SPECIFIER:
 	MOVL	4(R0),R1		; the signal array
 	MOVL	4(R1),R0		; the condition value
 	BICL3	#NOT_COND_ID,R0,R2
+	BICL3	#NOT_COND_ID,#PLI$_UNDFILE,R3
+	CMPL	R2,R3			; UNDEFINEDFILE, from the library?
+	BEQL	20$
 	BICL3	#NOT_COND_ID,#PLI$_ERROR,R3
 	CMPL	R2,R3			; ERROR, with a cause?
 	BNEQ	10$
@@ -886,8 +892,24 @@ SPECIFIER:
 	BLSS	10$
 	TSTL	8(R1)			; (ERROR's $FAO count, 0)
 	BNEQ	10$
-	MOVL	12(R1),R0		; the cause
+	MOVL	12(R1),R0		; the cause, or a file's error's
+	BICL3	#NOT_COND_ID,R0,R2	;  IOERROR, whose cause follows its
+	BICL3	#NOT_COND_ID,#PLI$_IOERROR,R3 ; FILENAME (PLIRTL_FILE's
+	CMPL	R2,R3			;  PLIG$$FILE_ERROR)
+	BNEQ	10$
+	CMPL	(R1),#10
+	BLSS	10$
+	MOVL	36(R1),R0
 10$:	RET
+	;
+	; UNDEFINEDFILE as PLIRTL_FILE signals it: the file's arguments,
+	; FILENAME and its one, then the cause, an RMS status or a PLI$_ one.
+	;
+20$:	CMPL	(R1),#12
+	BLSS	10$
+	BLBS	S_FLAGS(R1),10$		; a SIGNAL statement's
+	MOVL	40(R1),R0
+	RET
 
 ;
 ; length = PLIG$ONFILE(argument list, string, length)
@@ -898,9 +920,9 @@ SPECIFIER:
 ; other condition, for a file's condition a SIGNAL statement made, or with
 ; no key. The characters are copied to string (31 or 255 bytes, the
 ; longest each returns) and their count stored in length, a longword.
-; Until files come (Phases 128 and 129), only SIGNAL makes a file's
-; condition, so both give the null string; the run-time library's own
-; signals will carry the name and the key (S_NAME, S_KEY).
+; A SIGNAL statement's file condition gives the null string; the run-time
+; library's own signals carry the name and the key (S_NAME, S_KEY;
+; PLIRTL_FILE's PLIG$$SIGNAL_FILE and FAIL).
 ;
 	.ENTRY	PLIG$ONFILE,^M<R2,R3,R4,R5,R6,R7>
 	MOVL	#S_NAME,R2		; the name's place

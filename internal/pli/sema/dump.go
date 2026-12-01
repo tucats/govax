@@ -265,22 +265,12 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+doHeader(s))
 		d.body(s.Body, depth+1)
 		d.line(s.EndPos, depth, "END")
-	case *Put:
-		text := "PUT"
-		if s.Skip > 0 {
-			text += fmt.Sprintf(" SKIP(%d)", s.Skip)
-		}
-
-		if s.Items != nil {
-			items := make([]string, len(s.Items))
-			for i, item := range s.Items {
-				items[i] = Expression(item)
-			}
-
-			text += " LIST(" + strings.Join(items, ", ") + ")"
-		}
-
-		d.line(base.Pos, depth, label+text)
+	case *Stream:
+		d.line(base.Pos, depth, label+streamText(s))
+	case *Open:
+		d.line(base.Pos, depth, label+openText(s))
+	case *Close:
+		d.line(base.Pos, depth, label+"CLOSE FILE("+Expression(s.File)+")")
 	case *Return:
 		text := "RETURN"
 		if s.Value != nil {
@@ -464,6 +454,8 @@ func Expression(e Expr) string {
 		}
 
 		return e.Literal() + ":" + e.T.Short()
+	case *FileConst:
+		return e.Sym.Name
 	case *Ref:
 		return locatorText(e.Locator) + e.Sym.QualifiedName()
 	case *Elem:
@@ -586,4 +578,77 @@ func conditionText(c *Condition) string {
 	}
 
 	return c.Name
+}
+
+// streamText is a GET or PUT statement as the dump writes it.
+func streamText(s *Stream) string {
+	text := map[bool]string{true: "GET", false: "PUT"}[s.Get]
+
+	if s.File != nil {
+		text += " FILE(" + Expression(s.File) + ")"
+	}
+
+	if s.String != nil {
+		text += " STRING(" + Expression(s.String) + ")"
+	}
+
+	if s.Page {
+		text += " PAGE"
+	}
+
+	if s.Line != nil {
+		text += " LINE(" + Expression(s.Line) + ")"
+	}
+
+	if s.Skip != nil {
+		text += " SKIP(" + Expression(s.Skip) + ")"
+	}
+
+	if s.Options != 0 || s.Prompt != nil {
+		text += fmt.Sprintf(" OPTIONS(%#x", s.Options)
+		if s.Prompt != nil {
+			text += ", PROMPT(" + Expression(s.Prompt) + ")"
+		}
+
+		text += ")"
+	}
+
+	if s.Mode != NoItems {
+		items := make([]string, len(s.Items))
+		for i, item := range s.Items {
+			items[i] = Expression(item)
+		}
+
+		text += map[StreamMode]string{ListMode: " LIST(", EditMode: " EDIT("}[s.Mode] + strings.Join(items, ", ") + ")"
+	}
+
+	return text
+}
+
+// openText is an OPEN statement as the dump writes it.
+func openText(s *Open) string {
+	text := fmt.Sprintf("OPEN FILE(%s) ATTRIBUTES(%#x)", Expression(s.File), s.Attrs)
+
+	if s.Title != nil {
+		text += " TITLE(" + Expression(s.Title) + ")"
+	}
+
+	if s.LineSize != nil {
+		text += " LINESIZE(" + Expression(s.LineSize) + ")"
+	}
+
+	if s.PageSize != nil {
+		text += " PAGESIZE(" + Expression(s.PageSize) + ")"
+	}
+
+	if s.Env != 0 {
+		text += fmt.Sprintf(" ENV(%#x", s.Env)
+		if s.DefaultName != nil {
+			text += ", " + Expression(s.DefaultName)
+		}
+
+		text += ")"
+	}
+
+	return text
 }

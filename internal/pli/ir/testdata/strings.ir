@@ -3,7 +3,12 @@ static STRS.A  static $DATA  21 bytes  (1:3) CHARACTER(5) VARYING
   +2  'X'
   +7  2.W
   +9  'YY'
-routine STRS main frame 76
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine STRS main frame 172
   slot  V      -18   10  CHARACTER(8) VARYING
   slot  W      -24   6   CHARACTER(4) VARYING
   slot  F      -30   6   CHARACTER(6)
@@ -13,13 +18,13 @@ routine STRS main frame 76
   slot  $T2    -48   10  a || value
   slot  $T3    -52   4   a string's length
   slot  $T4    -64   9   a || value
-  slot  $D1    -72   8   a LIST item's descriptor
-  slot  $E1    -76   4   an element's number, in a whole array
+  slot  $T5    -160  96  a GET or PUT statement's state
+  slot  $D1    -168  8   a LIST item's descriptor
+  slot  $E1    -172  4   an element's number, in a whole array
   datum $K1    text "ABC"
   datum $K2    text "Z"
-  datum $K3    control SKIP(0)
-  datum $K4    descriptor S T length 8 (prototype)
-  datum $K5    descriptor S T length 5 (prototype)
+  datum $K3    descriptor S T length 8 (prototype)
+  datum $K4    descriptor S T length 5 (prototype)
 B1:
   ; line 3
   sethandler PLIG$MAIN_HANDLER
@@ -62,23 +67,23 @@ B3:  ; after the IF
   move STRS.A-5[I.L*7]($T3.L<=5) = STRS.A-4[I.L*7]($T3.L<=4)
   assign STRS.A-7[I.L*7] = cvt.W($T3.L)
   ; line 14
-  call PLIG$PUT_BEGIN(addr($K3))
-  move $D1(8) = $K4(8)
+  call PLIG$IO_BEGIN(addr($T5), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(8) = $K3(8)
   assign $D1+4 = addr(V+2)
   assign $D1 = V.W
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T5), addr($D1))
   assign $E1 = 0.L
   jump B4
 B4:  ; the test for each element of A
   branch lt($E1.L, 3.L) B5 B6
 B5:  ; each element of A
-  move $D1(8) = $K5(8)
+  move $D1(8) = $K4(8)
   assign $D1+4 = addr(STRS.A+2[$E1.L*7])
   assign $D1 = STRS.A[$E1.L*7].W
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T5), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B4
 B6:  ; after each element of A
-  call PLIG$PUT_END()
+  call PLIG$IO_END(addr($T5))
   ; line 15
   return 1.L

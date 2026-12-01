@@ -1,5 +1,6 @@
 -      FILE BLOCK
 3:1      BAD  entry  external
+42:5     SYSPRINT  file  external  contextual
 3:1    PROCEDURE BAD OPTIONS(MAIN) frame 84
 5:15     TYPED  (broken)  [1 FIXED BINARY(15)]
 5:41       2 M  (broken)  [2 FIXED BINARY(31,0)]
@@ -68,7 +69,7 @@
 37:5     ARR = 0:BIN(5)
 39:5     I = 0:BIN(5)
 41:5     FL = 0:DEC(1)
-42:5     PUT LIST(FL)
+42:5     PUT FILE(SYSPRINT) LIST(FL)
 43:5     FL.OK = 1:BIN(5)
 45:1   END BAD
 --- messages

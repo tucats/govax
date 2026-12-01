@@ -32,21 +32,26 @@ static GP  globaldef MYDATA  2 bytes  FIXED BINARY(15)
 static GR  globalref  4 bytes  FIXED BINARY(31)
 static STATICS.FROMTEMP  static $DATA  4 bytes  FIXED BINARY(31)
   +0  #TEMP.L
-routine STATICS main frame 64
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine STATICS main frame 160
   slot  AUTO   -18   10  (1:5) FIXED BINARY(15)
   slot  I      -8    4   FIXED BINARY(31)
   slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
   slot  $E1    -24   4   the next element INITIAL gives a value
   slot  $T1    -28   4   how many elements an INITIAL item has still to give
   slot  $T2    -32   4   how many elements an INITIAL item has still to give
-  slot  $D1    -44   12  a LIST item's descriptor
-  slot  $D2    -52   8   a LIST item's descriptor
-  slot  $D3    -64   12  a LIST item's descriptor
-  datum $K1    control SKIP(0)
-  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
-  datum $K3    descriptor S T length 4 (prototype)
-  datum $K4    descriptor SD B length 1 digits 7 scale 0 (prototype)
-  datum $K5    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  slot  $T3    -128  96  a GET or PUT statement's state
+  slot  $D1    -140  12  a LIST item's descriptor
+  slot  $D2    -148  8   a LIST item's descriptor
+  slot  $D3    -160  12  a LIST item's descriptor
+  datum $K1    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K2    descriptor S T length 4 (prototype)
+  datum $K3    descriptor SD B length 1 digits 7 scale 0 (prototype)
+  datum $K4    descriptor SD W length 2 digits 15 scale 0 (prototype)
 B1:
   ; line 6
   sethandler PLIG$MAIN_HANDLER
@@ -91,39 +96,39 @@ B9:  ; after each element INITIAL gives 9:BIN(5)
   ; line 27
   assign GR = I.L
   ; line 28
-  call PLIG$PUT_BEGIN(addr($K1))
+  call PLIG$IO_BEGIN(addr($T3), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
   assign $T1 = #SS$_NORMAL.L
-  move $D1(12) = $K2(12)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr($T1)
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T3), addr($D1))
   assign $E1 = 0.L
   jump B10
 B10:  ; the test for each element of TABLE
   branch lt($E1.L, 6.L) B11 B12
 B11:  ; each element of TABLE
-  move $D1(12) = $K2(12)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(STATICS.TABLE[$E1.L*4])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T3), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B10
 B12:  ; after each element of TABLE
-  move $D1(12) = $K2(12)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr($$FILE.OUTER)
-  call PLIG$PUT_ITEM(addr($D1))
-  move $D2(8) = $K3(8)
+  call PLIG$IO_PUT(addr($T3), addr($D1))
+  move $D2(8) = $K2(8)
   assign $D2+4 = addr($$FILE.OUTER+4)
-  call PLIG$PUT_ITEM(addr($D2))
-  move $D1(12) = $K4(12)
+  call PLIG$IO_PUT(addr($T3), addr($D2))
+  move $D1(12) = $K3(12)
   assign $D1+4 = addr(STATICS.REC)
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T3), addr($D1))
   assign $E1 = 0.L
   jump B13
 B13:  ; the test for each element of REC.Y
   branch lt($E1.L, 2.L) B14 B15
 B14:  ; each element of REC.Y
-  move $D3(12) = $K5(12)
+  move $D3(12) = $K4(12)
   assign $D3+4 = addr(STATICS.REC+1[mul($E1.L, 2.L)*1])
-  call PLIG$PUT_ITEM(addr($D3))
+  call PLIG$IO_PUT(addr($T3), addr($D3))
   assign $E1 = add($E1.L, 1.L)
   jump B13
 B15:  ; after each element of REC.Y
@@ -132,15 +137,15 @@ B15:  ; after each element of REC.Y
 B16:  ; the test for each element of AUTO
   branch lt($E1.L, 5.L) B17 B18
 B17:  ; each element of AUTO
-  move $D1(12) = $K5(12)
+  move $D1(12) = $K4(12)
   assign $D1+4 = addr(AUTO[$E1.L*2])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T3), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B16
 B18:  ; after each element of AUTO
-  move $D3(12) = $K2(12)
+  move $D3(12) = $K1(12)
   assign $D3+4 = addr(STATICS.FROMTEMP)
-  call PLIG$PUT_ITEM(addr($D3))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T3), addr($D3))
+  call PLIG$IO_END(addr($T3))
   ; line 29
   return 1.L

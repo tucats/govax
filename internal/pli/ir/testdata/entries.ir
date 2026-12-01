@@ -1,3 +1,8 @@
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
 routine ENTS main frame 28
   slot  E      -12   8   ENTRY
   slot  T      -16   4   FIXED BINARY(31)
@@ -53,19 +58,19 @@ B3:  ; the entry point SUB
   assign K = arg1
   assign M = 0.L
   jump B2
-routine SHOW frame 16
+routine SHOW frame 112
   slot  V      -4    4   the address of FIXED BINARY(31)
-  slot  $D1    -16   12  a LIST item's descriptor
-  datum $K1    control SKIP(0)
-  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  slot  $T1    -100  96  a GET or PUT statement's state
+  slot  $D1    -112  12  a LIST item's descriptor
+  datum $K1    descriptor SD L length 4 digits 31 scale 0 (prototype)
 B1:
   ; line 18
   assign V = arg1
   ; line 20
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K2(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(@V)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 21
   return 1.L

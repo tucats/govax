@@ -243,24 +243,16 @@ func (s *Session) readInput(spec, dna string, krf int, share bool) (*ConvertInpu
 // ErrNoSuchKey is /KEY past an indexed input's keys.
 var ErrNoSuchKey = errors.New("rms: no such key")
 
-// split parts a record read from a VFC file: a sequential file's $GET has its
-// control in front, and a relative file's leaves it at RAB$L_RHB.
+// split parts a record read from a VFC file: $GET leaves its fixed control
+// at RAB$L_RHB (get.go; relative.go), the data alone in the buffer.
 func (in *ConvertInput) split(ctx *Context, data []byte) ConvertRecord {
 	if in.VFCSize == 0 {
 		return ConvertRecord{Data: data}
 	}
 
-	if in.org == orgRel {
-		control, _ := ctx.loadBytes(convRHBAddr, in.VFCSize)
+	control, _ := ctx.loadBytes(convRHBAddr, in.VFCSize)
 
-		return ConvertRecord{Control: control, Data: data}
-	}
-
-	if len(data) < in.VFCSize {
-		return ConvertRecord{Control: make([]byte, in.VFCSize), Data: data}
-	}
-
-	return ConvertRecord{Control: data[:in.VFCSize], Data: data[in.VFCSize:]}
+	return ConvertRecord{Control: control, Data: data}
 }
 
 // capture copies what CreateLike needs from an open file.
@@ -562,12 +554,10 @@ func (o *ConvertOutput) Put(control, data []byte, loading, fill bool) (uint32, u
 		return rmsNormal, 0
 	}
 
-	// A sequential file's fixed control goes in front of its record ($GET's split
-	// has the other side of this); a relative file's at RAB$L_RHB.
+	// A VFC record's fixed control goes at RAB$L_RHB, where $PUT takes it
+	// (put.go's vfcControl; relative.go).
 	if o.VFCSize != 0 {
-		if o.Sequential {
-			record = append(append(make([]byte, 0, len(control)+len(data)), control...), data...)
-		} else if err := ctx.storeBytes(convRHBAddr, control); err != nil {
+		if err := ctx.storeBytes(convRHBAddr, control); err != nil {
 			return rmsDeviceError, 0
 		}
 	}

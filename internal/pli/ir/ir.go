@@ -65,7 +65,7 @@ type Routine struct {
 	FrameSize int
 
 	// Data is the routine's constant data, the $PDATA psect: string and
-	// packed constants, descriptors, PUT control blocks. Each datum is
+	// packed constants, descriptors, pictures. Each datum is
 	// there once, however many statements use it.
 	Data []*Datum
 
@@ -198,11 +198,6 @@ const (
 	// is how the program wrote it, for the MACRO file's comment.
 	FloatDatum
 
-	// ControlDatum is a PUT statement's control block for
-	// GOVAX$PLIRTL's PLIG$PUT_BEGIN: for now a longword, the SKIP count
-	// (0 for none); the options Phase 128 adds will be flags beside it.
-	ControlDatum
-
 	// BitsDatum is a bit-string constant, Text its bits as 0s and 1s, the
 	// first in the first byte's lowest bit (Phase 124's A.2): ⌈n/8⌉ bytes.
 	BitsDatum
@@ -230,9 +225,6 @@ type Datum struct {
 
 	// Descriptor is a DescriptorDatum's descriptor.
 	Descriptor *Descriptor
-
-	// Skip is a ControlDatum's SKIP count.
-	Skip int
 
 	// Float, Format, and Spelling are a FloatDatum's value, already
 	// rounded to its format, the format, and the value as PL/I writes it.

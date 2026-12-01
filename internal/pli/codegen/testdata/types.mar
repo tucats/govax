@@ -1,17 +1,31 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for TYPES, the main procedure: a frame of 48 bytes below FP
-;   B3        FIXED BINARY(3)                                 -15(FP)  TYPES.B3
-;   B7        FIXED BINARY(7)                                 -16(FP)  TYPES.B7
-;   B15       FIXED BINARY(15)                                -14(FP)  TYPES.B15
-;   B16       FIXED BINARY(16)                                -8(FP)   TYPES.B16
-;   B31       FIXED BINARY(31)                                -12(FP)  TYPES.B31
-;   C1        CHARACTER(1)                                    -17(FP)  TYPES.C1
-;   C10       CHARACTER(10)                                   -27(FP)  TYPES.C10
-;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   TYPES.$ONTABLE
-;   $D1       a LIST item's descriptor                        -40(FP)  TYPES.$D1
-;   $D2       a LIST item's descriptor                        -48(FP)  TYPES.$D2
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for TYPES, the main procedure: a frame of 144 bytes below FP
+;   B3        FIXED BINARY(3)                                 -15(FP)   TYPES.B3
+;   B7        FIXED BINARY(7)                                 -16(FP)   TYPES.B7
+;   B15       FIXED BINARY(15)                                -14(FP)   TYPES.B15
+;   B16       FIXED BINARY(16)                                -8(FP)    TYPES.B16
+;   B31       FIXED BINARY(31)                                -12(FP)   TYPES.B31
+;   C1        CHARACTER(1)                                    -17(FP)   TYPES.C1
+;   C10       CHARACTER(10)                                   -27(FP)   TYPES.C10
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    TYPES.$ONTABLE
+;   $T1       a GET or PUT statement's state                  -124(FP)  TYPES.$T1
+;   $D1       a LIST item's descriptor                        -136(FP)  TYPES.$D1
+;   $D2       a LIST item's descriptor                        -144(FP)  TYPES.$D2
 ;
 TYPES.B3 = -15				; B3, FIXED BINARY(3)
 TYPES.B7 = -16				; B7, FIXED BINARY(7)
@@ -21,92 +35,91 @@ TYPES.B31 = -12				; B31, FIXED BINARY(31)
 TYPES.C1 = -17				; C1, CHARACTER(1)
 TYPES.C10 = -27				; C10, CHARACTER(10)
 TYPES.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
-TYPES.$D1 = -40				; $D1, a LIST item's descriptor
-TYPES.$D2 = -48				; $D2, a LIST item's descriptor
+TYPES.$T1 = -124			; $T1, a GET or PUT statement's state
+TYPES.$D1 = -136			; $D1, a LIST item's descriptor
+TYPES.$D2 = -144			; $D2, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-TYPES.$K1:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
+TYPES.$K1:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,3,0,0			; scale, digits
 TYPES.$K2:				; a descriptor's prototype
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
-	.BYTE	0,3,0,0			; scale, digits
-TYPES.$K3:				; a descriptor's prototype
-	.WORD	1			; length
-	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
-	.LONG	0			; address: set at each use
 	.BYTE	0,7,0,0			; scale, digits
-TYPES.$K4:				; a descriptor's prototype
+TYPES.$K3:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,15,0,0		; scale, digits
-TYPES.$K5:				; a descriptor's prototype
+TYPES.$K4:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,16,0,0		; scale, digits
-TYPES.$K6:				; a descriptor's prototype
+TYPES.$K5:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,31,0,0		; scale, digits
-TYPES.$K8:				; a descriptor
+TYPES.$K7:				; a descriptor
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
-	.ADDRESS TYPES.$K7
+	.ADDRESS TYPES.$K6
 	.BYTE	0,1,0,0			; scale, digits
-TYPES.$K10:				; a descriptor
+TYPES.$K9:				; a descriptor
 	.WORD	3			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
-	.ADDRESS TYPES.$K9
+	.ADDRESS TYPES.$K8
 	.BYTE	0,3,0,0			; scale, digits
-TYPES.$K12:				; a descriptor
+TYPES.$K11:				; a descriptor
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
-	.ADDRESS TYPES.$K11
+	.ADDRESS TYPES.$K10
 	.BYTE	0,1,0,0			; scale, digits
-TYPES.$K14:				; a descriptor
+TYPES.$K13:				; a descriptor
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
-	.ADDRESS TYPES.$K13
+	.ADDRESS TYPES.$K12
 	.BYTE	0,2,0,0			; scale, digits
-TYPES.$K15:				; a descriptor's prototype
+TYPES.$K14:				; a descriptor's prototype
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-TYPES.$K16:				; a descriptor's prototype
+TYPES.$K15:				; a descriptor's prototype
 	.WORD	10			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-TYPES.$K18:				; a descriptor
+TYPES.$K17:				; a descriptor
 	.WORD	0			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS TYPES.$K17
-TYPES.$K20:				; a descriptor
+	.ADDRESS TYPES.$K16
+TYPES.$K19:				; a descriptor
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
-	.ADDRESS TYPES.$K19
-TYPES.$K7:
+	.ADDRESS TYPES.$K18
+TYPES.$K6:
 	.PACKED	1			; FIXED DECIMAL(1)
-TYPES.$K9:
+TYPES.$K8:
 	.PACKED	007			; FIXED DECIMAL(3)
-TYPES.$K11:
+TYPES.$K10:
 	.PACKED	-5			; FIXED DECIMAL(1)
-TYPES.$K13:
+TYPES.$K12:
 	.PACKED	03			; FIXED DECIMAL(2)
-TYPES.$K17:				; ''
-TYPES.$K19:				; 'it''s'
+TYPES.$K16:				; ''
+TYPES.$K18:				; 'it''s'
 	.ASCII	/it's/
-TYPES.$K21:				; 'T'
+TYPES.$K20:				; 'T'
 	.ASCII	/T/
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* Derived types and precisions (A.3.3), and LIST's items. */
 ;    2  TYPES: PROC OPTIONS(MAIN);
 	.ENTRY	TYPES,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#48,SP			; the frame
+	SUBL2	#144,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	TYPES.$ONTABLE(FP)
 ;    3      DECLARE B3 BIN(3), B7 BIN(7), B15 BIN(15), B16 BIN(16), B31 BIN(31);
@@ -154,58 +167,79 @@ TYPES.$K21:				; 'T'
 ;   20      B15 = 32767;
 	MOVW	#32767,TYPES.B15(FP)
 ;   21      PUT LIST(B3, B7, B15, B16, B31, 1, 007, -5, 1 + 2, C1, C10, '', 'it''s');
-	PUSHAB	TYPES.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	TYPES.$K2,TYPES.$D1(FP)
-	MOVL	TYPES.$K2+8,TYPES.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	TYPES.$K1,TYPES.$D1(FP)
+	MOVL	TYPES.$K1+8,TYPES.$D1+8(FP)
 	MOVAB	TYPES.B3(FP),TYPES.$D1+4(FP)
 	PUSHAB	TYPES.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	TYPES.$K3,TYPES.$D1(FP)
-	MOVL	TYPES.$K3+8,TYPES.$D1+8(FP)
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	TYPES.$K2,TYPES.$D1(FP)
+	MOVL	TYPES.$K2+8,TYPES.$D1+8(FP)
 	MOVAB	TYPES.B7(FP),TYPES.$D1+4(FP)
 	PUSHAB	TYPES.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	TYPES.$K4,TYPES.$D1(FP)
-	MOVL	TYPES.$K4+8,TYPES.$D1+8(FP)
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	TYPES.$K3,TYPES.$D1(FP)
+	MOVL	TYPES.$K3+8,TYPES.$D1+8(FP)
 	MOVAB	TYPES.B15(FP),TYPES.$D1+4(FP)
 	PUSHAB	TYPES.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	TYPES.$K5,TYPES.$D1(FP)
-	MOVL	TYPES.$K5+8,TYPES.$D1+8(FP)
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	TYPES.$K4,TYPES.$D1(FP)
+	MOVL	TYPES.$K4+8,TYPES.$D1+8(FP)
 	MOVAB	TYPES.B16(FP),TYPES.$D1+4(FP)
 	PUSHAB	TYPES.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	TYPES.$K6,TYPES.$D1(FP)
-	MOVL	TYPES.$K6+8,TYPES.$D1+8(FP)
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	TYPES.$K5,TYPES.$D1(FP)
+	MOVL	TYPES.$K5+8,TYPES.$D1+8(FP)
 	MOVAB	TYPES.B31(FP),TYPES.$D1+4(FP)
 	PUSHAB	TYPES.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	TYPES.$K8
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	TYPES.$K10
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	TYPES.$K12
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	TYPES.$K14
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	TYPES.$K15,TYPES.$D2(FP)
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TYPES.$K7
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TYPES.$K9
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TYPES.$K11
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TYPES.$K13
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	TYPES.$K14,TYPES.$D2(FP)
 	MOVAB	TYPES.C1(FP),TYPES.$D2+4(FP)
 	PUSHAB	TYPES.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	TYPES.$K16,TYPES.$D2(FP)
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	TYPES.$K15,TYPES.$D2(FP)
 	MOVAB	TYPES.C10(FP),TYPES.$D2+4(FP)
 	PUSHAB	TYPES.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	TYPES.$K18
-	CALLS	#1,G^PLIG$PUT_ITEM
-	PUSHAB	TYPES.$K20
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TYPES.$K17
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TYPES.$K19
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TYPES.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   22      C10 = C1;
 	MOVC5	#1,TYPES.C1(FP),#^A/ /,#10,TYPES.C10(FP)
 ;   23      C1 = 'TWO';
-	MOVB	TYPES.$K21,TYPES.C1(FP)
+	MOVB	TYPES.$K20,TYPES.C1(FP)
 ;   24      IF C1 = C10 THEN STOP;
 	CMPC5	#1,TYPES.C1(FP),#^A/ /,#10,TYPES.C10(FP)
 	BEQL	TYPES.$5

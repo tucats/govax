@@ -1,6 +1,11 @@
 static BITS.INIT  static $DATA  1 bytes  (1:2) BIT(3)
   +0  53.B
-routine BITS main frame 120
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine BITS main frame 216
   slot  A      -13   1   BIT(4)
   slot  B      -14   1   BIT(8)
   slot  L      -19   5   BIT(40)
@@ -18,14 +23,14 @@ routine BITS main frame 120
   slot  $D4    -96   12  a bit string's descriptor
   slot  $T3    -104  5   a bit string's value
   slot  $D5    -116  12  a bit string's descriptor
-  slot  $E1    -120  4   an element's number, in a whole array
+  slot  $T4    -212  96  a GET or PUT statement's state
+  slot  $E1    -216  4   an element's number, in a whole array
   datum $K1    descriptor UBS VU length 64 (prototype)
   datum $K2    descriptor UBS VU length 64 pos 4 (prototype)
   datum $K3    descriptor UBS VU length 68 (prototype)
   datum $K4    descriptor UBS VU length 40 (prototype)
-  datum $K5    control SKIP(0)
-  datum $K6    descriptor UBS VU length 4 (prototype)
-  datum $K7    descriptor UBS VU length 3 (prototype)
+  datum $K5    descriptor UBS VU length 4 (prototype)
+  datum $K6    descriptor UBS VU length 3 (prototype)
 B1:
   ; line 5
   sethandler PLIG$MAIN_HANDLER
@@ -91,22 +96,22 @@ B7:  ; after the IF
   assign $T1 = sub(I.L, 1.L)
   insert L{bit $T1.L}:3.L = field(A{bit 1.L}:3.L)
   ; line 20
-  call PLIG$PUT_BEGIN(addr($K5))
-  move $D4(12) = $K6(12)
+  call PLIG$IO_BEGIN(addr($T4), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D4(12) = $K5(12)
   assign $D4+4 = addr(A)
-  call PLIG$PUT_ITEM(addr($D4))
+  call PLIG$IO_PUT(addr($T4), addr($D4))
   move $D5(12) = $K4(12)
   assign $D5+4 = addr(L)
-  call PLIG$PUT_ITEM(addr($D5))
+  call PLIG$IO_PUT(addr($T4), addr($D5))
   assign $E1 = 0.L
   jump B8
 B8:  ; the test for each element of F
   branch lt($E1.L, 10.L) B9 B10
 B9:  ; each element of F
-  move $D1(12) = $K7(12)
+  move $D1(12) = $K6(12)
   assign $D1+4 = addr(F)
   assign $D1+8 = mul($E1.L, 3.L)
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T4), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B8
 B10:  ; after each element of F
@@ -115,13 +120,13 @@ B10:  ; after each element of F
 B11:  ; the test for each element of INIT
   branch lt($E1.L, 2.L) B12 B13
 B12:  ; each element of INIT
-  move $D2(12) = $K7(12)
+  move $D2(12) = $K6(12)
   assign $D2+4 = addr(BITS.INIT)
   assign $D2+8 = mul($E1.L, 3.L)
-  call PLIG$PUT_ITEM(addr($D2))
+  call PLIG$IO_PUT(addr($T4), addr($D2))
   assign $E1 = add($E1.L, 1.L)
   jump B11
 B13:  ; after each element of INIT
-  call PLIG$PUT_END()
+  call PLIG$IO_END(addr($T4))
   ; line 21
   return 1.L

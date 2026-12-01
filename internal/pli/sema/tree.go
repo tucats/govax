@@ -434,15 +434,6 @@ type Held struct {
 	Pos  source.Pos
 }
 
-// Put is PUT [SKIP[(n)]] [LIST(items)] to SYSPRINT. Skip is the number of
-// lines SKIP moves (0 without SKIP), done before the items (17.1.2). Each
-// item is a computational value, or a whole array or structure of them.
-type Put struct {
-	StmtBase
-	Skip  int
-	Items []Expr
-}
-
 // Return is RETURN; the main procedure's end.
 //
 // A function's RETURN(e) has Value, e converted to the RETURNS type (for

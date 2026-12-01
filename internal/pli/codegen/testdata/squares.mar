@@ -1,21 +1,34 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for SQUARES, the main procedure: a frame of 24 bytes below FP
-;   I         FIXED BINARY(31)                                -8(FP)   SQUARES.I
-;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SQUARES.$ONTABLE
-;   $D1       a LIST item's descriptor                        -20(FP)  SQUARES.$D1
-;   $T1       a value for a statement                         -24(FP)  SQUARES.$T1
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for SQUARES, the main procedure: a frame of 120 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)    SQUARES.I
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    SQUARES.$ONTABLE
+;   $T1       a GET or PUT statement's state                  -104(FP)  SQUARES.$T1
+;   $D1       a LIST item's descriptor                        -116(FP)  SQUARES.$D1
+;   $T2       a value for a statement                         -120(FP)  SQUARES.$T2
 ;
 SQUARES.I = -8				; I, FIXED BINARY(31)
 SQUARES.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
-SQUARES.$D1 = -20			; $D1, a LIST item's descriptor
-SQUARES.$T1 = -24			; $T1, a value for a statement
+SQUARES.$T1 = -104			; $T1, a GET or PUT statement's state
+SQUARES.$D1 = -116			; $D1, a LIST item's descriptor
+SQUARES.$T2 = -120			; $T2, a value for a statement
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-SQUARES.$K1:				; a PUT statement's control block
-	.LONG	1			; SKIP's count, 0 for none
-SQUARES.$K2:				; a descriptor's prototype
+SQUARES.$K1:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
@@ -24,7 +37,7 @@ SQUARES.$K2:				; a descriptor's prototype
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  SQUARES: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	SQUARES,^M<IV,DV>
-	SUBL2	#24,SP			; the frame
+	SUBL2	#120,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	SQUARES.$ONTABLE(FP)
 ;    2      DECLARE I FIXED BINARY(31);
@@ -36,20 +49,30 @@ SQUARES.$2:				; DO's test
 	BRW	SQUARES.$1
 SQUARES.$3:
 ;    4          PUT SKIP LIST(I, I*I);
-	PUSHAB	SQUARES.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	SQUARES.$K2,SQUARES.$D1(FP)
-	MOVL	SQUARES.$K2+8,SQUARES.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	SQUARES.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SQUARES.$K1,SQUARES.$D1(FP)
+	MOVL	SQUARES.$K1+8,SQUARES.$D1+8(FP)
 	MOVAB	SQUARES.I(FP),SQUARES.$D1+4(FP)
 	PUSHAB	SQUARES.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MULL3	SQUARES.I(FP),SQUARES.I(FP),SQUARES.$T1(FP)
-	MOVQ	SQUARES.$K2,SQUARES.$D1(FP)
-	MOVL	SQUARES.$K2+8,SQUARES.$D1+8(FP)
-	MOVAB	SQUARES.$T1(FP),SQUARES.$D1+4(FP)
+	PUSHAB	SQUARES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MULL3	SQUARES.I(FP),SQUARES.I(FP),SQUARES.$T2(FP)
+	MOVQ	SQUARES.$K1,SQUARES.$D1(FP)
+	MOVL	SQUARES.$K1+8,SQUARES.$D1+8(FP)
+	MOVAB	SQUARES.$T2(FP),SQUARES.$D1+4(FP)
 	PUSHAB	SQUARES.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	SQUARES.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SQUARES.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;    5      END;
 	ADDL2	#1,SQUARES.I(FP)
 	BRW	SQUARES.$2

@@ -139,25 +139,63 @@ func (l *lowerer) qualifier(c *sema.Condition) Value {
 	return &Const{Value: 0, W: Long}
 }
 
-// fileCell is a file constant's cell (PHASE-119's Decision 12): a longword
-// in a section named for the file, overlaid by every module that names it,
-// as an EXTERNAL variable's is, which will hold the address of the file's
-// control block once it is opened (Phase 128). Its address is the file's
-// identity, which a file condition's ON-unit is matched by.
+// fileCell is a file constant's block (PHASE-119's Decision 12, made
+// concrete by PHASE-128's A.2): an EXTERNAL one's is its own program
+// section, named for the file, overlaid by every module that names it, as
+// an EXTERNAL variable's is; an INTERNAL one's is in $DATA. Its first
+// longword, the cell, holds the address of GOVAX$PLIRTL's file control
+// block once the file is first opened; its address is the file's identity,
+// which a FILE value holds and a file condition's ON-unit is matched by.
+// The rest is the file's description, which GOVAX$PLIRTL opens it by
+// (PLIRTL_FILE.MAR's FB_ fields): its declared attributes, its ENVIRONMENT
+// flags, its name as a counted string of at most 31 characters, and
+// DEFAULT_FILE_NAME's text as another, if it has one.
 func (s *statics) fileCell(file *sema.Symbol) *Static {
 	key := "file " + file.Name
 	if st := s.byName[key]; st != nil {
 		return st
 	}
 
+	d := file.Description()
+	name := file.Name
+
+	if len(name) > sema.MaxFileName {
+		name = name[:sema.MaxFileName]
+	}
+
+	pieces := []Piece{
+		{Offset: fileAttrs, Kind: IntPiece, Size: 4, Value: int64(d.Attrs)},
+		{Offset: fileEnv, Kind: IntPiece, Size: 4, Value: int64(d.Env)},
+		{Offset: fileName, Kind: IntPiece, Size: 1, Value: int64(len(name))},
+		{Offset: fileName + 1, Kind: TextPiece, Size: len(name), Text: name},
+	}
+	size := fileDefaultName
+
+	if d.Env&sema.EnvDefaultName != 0 {
+		text := d.DefaultName
+		if len(text) > 255 {
+			text = text[:255]
+		}
+
+		pieces = append(pieces,
+			Piece{Offset: fileDefaultName, Kind: IntPiece, Size: 1, Value: int64(len(text))},
+			Piece{Offset: fileDefaultName + 1, Kind: TextPiece, Size: len(text), Text: text})
+		size += 1 + len(text)
+	}
+
 	st := &Static{
-		Name:  file.Name,
-		Home:  sema.ExternalHome,
-		Psect: file.Name,
-		Size:  4,
-		Align: 4,
-		Sym:   file,
-		Note:  "the file " + file.Name + "'s cell: its control block's address",
+		Name:   file.Name,
+		Home:   sema.ExternalHome,
+		Psect:  file.Name,
+		Size:   (size + 3) &^ 3,
+		Align:  4,
+		Sym:    file,
+		Note:   "the file " + file.Name + "'s block: its control block's address, then its description",
+		Pieces: pieces,
+	}
+
+	if !file.External && !file.Contextual {
+		st.Prefix, st.Home, st.Psect = FilePrefix, sema.StaticHome, "$DATA"
 	}
 
 	s.byName[key] = st
@@ -165,6 +203,15 @@ func (s *statics) fileCell(file *sema.Symbol) *Static {
 
 	return st
 }
+
+// A file's block's fields (fileCell), which PLIRTL_FILE.MAR's FB_ fields
+// match.
+const (
+	fileAttrs       = 4  // the declared attributes (sema's File bits)
+	fileEnv         = 8  // the ENVIRONMENT flags (sema's Env bits)
+	fileName        = 12 // the name, a counted string of up to 31
+	fileDefaultName = 44 // DEFAULT_FILE_NAME's text, a counted string
+)
 
 // onArgs is the argument list of the ON-unit the block being lowered is
 // in (itself, or a begin block in it): the handler's, whose second and

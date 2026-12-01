@@ -102,8 +102,6 @@ func datum(d *Datum) string {
 		return fmt.Sprintf("long %s", d.Value)
 	case DescriptorDatum:
 		return descriptor(d.Descriptor)
-	case ControlDatum:
-		return fmt.Sprintf("control SKIP(%d)", d.Skip)
 	case FloatDatum:
 		return fmt.Sprintf("float %s %s", d.Format, d.Spelling)
 	}

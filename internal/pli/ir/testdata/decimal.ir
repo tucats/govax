@@ -1,6 +1,11 @@
 static DECIMAL.S  static $DATA  3 bytes  FIXED DECIMAL(5,2)
   +0  -1250.P5
-routine DECIMAL main frame 104
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine DECIMAL main frame 200
   slot  A      -13   3   FIXED DECIMAL(5,2)
   slot  B      -15   2   FIXED DECIMAL(3,1)
   slot  C      -19   4   FIXED DECIMAL(7,2)
@@ -15,8 +20,9 @@ routine DECIMAL main frame 104
   slot  $P2    -68   5   a FIXED DECIMAL value
   slot  $P3    -84   16  a FIXED DECIMAL value
   slot  $P4    -88   4   a FIXED DECIMAL value
-  slot  $D1    -100  12  a LIST item's descriptor
-  slot  $E1    -104  4   an element's number, in a whole array
+  slot  $T1    -184  96  a GET or PUT statement's state
+  slot  $D1    -196  12  a LIST item's descriptor
+  slot  $E1    -200  4   an element's number, in a whole array
   datum $K1    packed 325 digits 6
   datum $K2    packed 0 digits 1
   datum $K3    packed 150 digits 3
@@ -26,13 +32,12 @@ routine DECIMAL main frame 104
   datum $K7    packed 1 digits 4
   datum $K8    packed 3 digits 1
   datum $K9    packed 2 digits 4
-  datum $K10   control SKIP(0)
-  datum $K11   descriptor SD P length 5 digits 5 scale -2 (prototype)
-  datum $K12   packed 2 digits 1
-  datum $K13   descriptor SD P length 5 digits 5 scale -1 (prototype)
-  datum $K14   descriptor SD P length 6 digits 6 scale -2 (prototype)
-  datum $K15   packed 25 digits 3
-  datum $K16   descriptor SD P length 3 digits 3 scale -2 -> $K15
+  datum $K10   descriptor SD P length 5 digits 5 scale -2 (prototype)
+  datum $K11   packed 2 digits 1
+  datum $K12   descriptor SD P length 5 digits 5 scale -1 (prototype)
+  datum $K13   descriptor SD P length 6 digits 6 scale -2 (prototype)
+  datum $K14   packed 25 digits 3
+  datum $K15   descriptor SD P length 3 digits 3 scale -2 -> $K14
 B1:
   ; line 3
   sethandler PLIG$MAIN_HANDLER
@@ -79,26 +84,26 @@ B4:  ; IF's THEN
   jump B5
 B5:  ; after the IF
   ; line 20
-  call PLIG$PUT_BEGIN(addr($K10))
-  move $D1(12) = $K11(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K10(12)
   assign $D1+4 = addr(A)
-  call PLIG$PUT_ITEM(addr($D1))
-  packed $P1.P5 = mul(B.P3, $K12.P1)
-  move $D1(12) = $K13(12)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  packed $P1.P5 = mul(B.P3, $K11.P1)
+  move $D1(12) = $K12(12)
   assign $D1+4 = addr($P1)
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   assign $E1 = 0.L
   jump B6
 B6:  ; the test for each element of T
   branch lt($E1.L, 3.L) B7 B8
 B7:  ; each element of T
-  move $D1(12) = $K14(12)
+  move $D1(12) = $K13(12)
   assign $D1+4 = addr(T[$E1.L*4])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B6
 B8:  ; after each element of T
-  call PLIG$PUT_ITEM(addr($K16))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($K15))
+  call PLIG$IO_END(addr($T1))
   ; line 21
   return 1.L

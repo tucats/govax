@@ -1,22 +1,27 @@
-routine INIT main frame 96
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine INIT main frame 192
   slot  A      -54   10  (1:5) FIXED BINARY(15)
   slot  T      -28   24  (1:2, 1:3) FIXED BINARY(31)
   slot  M      -66   12  (1:4) CHARACTER(3)
   slot  REC    -44   14  (1:2) structure of 7 bytes
   slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
   slot  $E1    -72   4   an element's number, in a whole array
-  slot  $D1    -84   12  a LIST item's descriptor
-  slot  $D2    -92   8   a LIST item's descriptor
-  slot  $E2    -96   4   an element's number, in a whole array
+  slot  $T1    -168  96  a GET or PUT statement's state
+  slot  $D1    -180  12  a LIST item's descriptor
+  slot  $D2    -188  8   a LIST item's descriptor
+  slot  $E2    -192  4   an element's number, in a whole array
   datum $K1    text "JAN"
   datum $K2    text "..."
   datum $K3    text "A"
   datum $K4    text "B"
-  datum $K5    control SKIP(0)
-  datum $K6    descriptor SD W length 2 digits 15 scale 0 (prototype)
-  datum $K7    descriptor SD L length 4 digits 31 scale 0 (prototype)
-  datum $K8    descriptor S T length 3 (prototype)
-  datum $K9    descriptor S T length 1 (prototype)
+  datum $K5    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K6    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K7    descriptor S T length 3 (prototype)
+  datum $K8    descriptor S T length 1 (prototype)
 B1:
   ; line 2
   sethandler PLIG$MAIN_HANDLER
@@ -64,15 +69,15 @@ B12:  ; each element INITIAL gives 'B':CHAR(1)
   jump B11
 B13:  ; after each element INITIAL gives 'B':CHAR(1)
   ; line 7
-  call PLIG$PUT_BEGIN(addr($K5))
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
   assign $E1 = 0.L
   jump B14
 B14:  ; the test for each element of A
   branch lt($E1.L, 5.L) B15 B16
 B15:  ; each element of A
-  move $D1(12) = $K6(12)
+  move $D1(12) = $K5(12)
   assign $D1+4 = addr(A[$E1.L*2])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B14
 B16:  ; after each element of A
@@ -81,9 +86,9 @@ B16:  ; after each element of A
 B17:  ; the test for each element of T
   branch lt($E1.L, 6.L) B18 B19
 B18:  ; each element of T
-  move $D1(12) = $K7(12)
+  move $D1(12) = $K6(12)
   assign $D1+4 = addr(T[$E1.L*4])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B17
 B19:  ; after each element of T
@@ -92,9 +97,9 @@ B19:  ; after each element of T
 B20:  ; the test for each element of M
   branch lt($E1.L, 4.L) B21 B22
 B21:  ; each element of M
-  move $D2(8) = $K8(8)
+  move $D2(8) = $K7(8)
   assign $D2+4 = addr(M[$E1.L*3])
-  call PLIG$PUT_ITEM(addr($D2))
+  call PLIG$IO_PUT(addr($T1), addr($D2))
   assign $E1 = add($E1.L, 1.L)
   jump B20
 B22:  ; after each element of M
@@ -103,23 +108,23 @@ B22:  ; after each element of M
 B23:  ; the test for each element of REC
   branch lt($E1.L, 2.L) B24 B28
 B24:  ; each element of REC
-  move $D1(12) = $K7(12)
+  move $D1(12) = $K6(12)
   assign $D1+4 = addr(REC[mul($E1.L, 7.L)*1])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   assign $E2 = 0.L
   jump B25
 B25:  ; the test for each element of REC.C
   branch lt($E2.L, 3.L) B26 B27
 B26:  ; each element of REC.C
-  move $D2(8) = $K9(8)
+  move $D2(8) = $K8(8)
   assign $D2+4 = addr(REC+4[add(mul($E1.L, 7.L), $E2.L)*1])
-  call PLIG$PUT_ITEM(addr($D2))
+  call PLIG$IO_PUT(addr($T1), addr($D2))
   assign $E2 = add($E2.L, 1.L)
   jump B25
 B27:  ; after each element of REC.C
   assign $E1 = add($E1.L, 1.L)
   jump B23
 B28:  ; after each element of REC
-  call PLIG$PUT_END()
+  call PLIG$IO_END(addr($T1))
   ; line 8
   return 1.L

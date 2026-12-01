@@ -312,6 +312,8 @@ var subsetWords = map[string]bool{
 	"PICTURE": true, "LABEL": true, "VARIABLE": true, "ENTRY": true, "RETURNS": true, "OPTIONS": true,
 	"POINTER": true, "BASED": true, "OFFSET": true, "AREA": true, "CONTROLLED": true,
 	"DEFINED": true, "POSITION": true,
+	"FILE": true, "STREAM": true, "RECORD": true, "INPUT": true, "OUTPUT": true, "UPDATE": true,
+	"PRINT": true, "SEQUENTIAL": true, "DIRECT": true, "KEYED": true, "ENVIRONMENT": true,
 }
 
 // attributes gives a variable its type from its completed set: an
@@ -399,6 +401,9 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.broken = true
 	case set.Data == AreaData:
 		sym.Type = Type{Kind: AreaValue, Length: set.Length}
+	case set.Data == FileData:
+		sym.Type = fileType
+		a.checkDeclaredEnvironment(sym, set)
 	case set.Data == EntryData:
 		sym.Type = entryType
 		sym.Sig = a.declaredSig(sym, set)

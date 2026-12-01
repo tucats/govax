@@ -184,7 +184,7 @@ var messages = map[string]kind{
 	"NOFILE":       {Error, "the %s statement must name its file, with FILE(...)"},
 	"ENTRYPLACE":   {Error, "an ENTRY statement can't stand in %s (13.1.1.1)"},
 	"FORMATLABEL":  {Error, "a FORMAT statement must have a label (17.1.3)"},
-	"BADSKIP":      {Error, "the count of SKIP(%s) must be from 1 to 32767"},
+	"BADSKIP":      {Error, "the count of SKIP(%s) must be from 0 to 32767, and 0 only for a print file (17.1.2.1)"},
 	"STARVALUE":    {Error, "* stands only as an argument or a bound, not as a value"},
 
 	// Blocks and scope (sema's scope.go, PHASE-121's A.4).
@@ -198,6 +198,10 @@ var messages = map[string]kind{
 	"OUTSIDEAUTO":   {Error, "%s is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)"},
 	"FILEUNDECL":    {Error, "the file %s is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)"},
 	"NOTFILE":       {Error, "%s is %s, not a file"},
+	"FILEEXPR":      {Error, "a file is wanted here, not a value of type %s (16.1.1)"},
+	"OPENCONFLICT":  {Error, "an OPEN can't give %s: they conflict (16.1.2.1)"},
+	"OPTIONTYPE":    {Error, "%s's value must be %s, not %s"},
+	"NOTPRINTFILE":  {Error, "the PAGE and LINE options need a print file, and %s is declared as one that can't be (17.1.2.1)"},
 	"UNDECLCALL":    {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
 	"UNDECLAPPLY":   {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},
 	"NOTENTRY":      {Error, "%s is %s, not an entry, and can't be called"},
@@ -393,6 +397,7 @@ var messages = map[string]kind{
 	"NOTLABEL":   {Error, "a GOTO needs a label, not a %s value (14.6)"},
 	"LABELUSE":   {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},
 	"POINTERUSE": {Error, "a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons"},
+	"FILEUSE":    {Error, "a FILE value can be given only to a FILE variable, and a FILE variable only a FILE value; = and ^= are its only comparisons (16.1.1)"},
 	"ENTRYUSE":   {Error, "an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons"},
 
 	// SUMMARY closes a compilation that reported anything (List.Summary).

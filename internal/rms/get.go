@@ -92,7 +92,40 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 		return r0, err
 	}
 
-	return storeRecordStatus(ctx, rabAddr, found.record, found.sts)
+	record := found.record
+
+	// A VFC record's fixed control goes to RAB$L_RHB, when the RAB names
+	// one, and the data alone to the user's buffer (put.go's vfcControl,
+	// which says why RHB 0 leaves the record whole).
+	if size := handle.seqVFCSize(); size > 0 && ifiOf(ctx, rabAddr)&ppfIFI == 0 {
+		rhb, err := ctx.loadLongword(rabAddr + rabRHB)
+		if err != nil {
+			return 0, err
+		}
+
+		if rhb != 0 {
+			n := min(size, len(record))
+			control := make([]byte, size) // a record shorter than its control: zeros
+			copy(control, record[:n])
+			record = record[n:]
+
+			if err := ctx.storeBytes(rhb, control); err != nil {
+				return 0, err
+			}
+		}
+	}
+
+	return storeRecordStatus(ctx, rabAddr, record, found.sts)
+}
+
+// ifiOf is a RAB's RAB$W_ISI, 0 if it can't be read.
+func ifiOf(ctx *Context, rabAddr uint32) uint16 {
+	isi, err := ctx.loadWord(rabAddr + rabISI)
+	if err != nil {
+		return 0
+	}
+
+	return isi
 }
 
 // nextRecord reads handle's next record, or returns the status for why

@@ -1,11 +1,24 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
 	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
 SCALED.S:				; S, FIXED BINARY(15,4), STATIC in $DATA
 	.WORD	-40
 
-; Storage map for SCALED, the main procedure: a frame of 68 bytes below FP
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for SCALED, the main procedure: a frame of 164 bytes below FP
 ;   A         FIXED BINARY(15,4)                              -22(FP)          SCALED.A
 ;   B         FIXED BINARY(15,2)                              -24(FP)          SCALED.B
 ;   C         FIXED BINARY(31,8)                              -8(FP)           SCALED.C
@@ -16,10 +29,11 @@ SCALED.S:				; S, FIXED BINARY(15,4), STATIC in $DATA
 ;   H         (1:3) FIXED BINARY(15,4)                        -30(FP)          SCALED.H
 ;   P         FIXED BINARY(15,4)                              -32(FP)          SCALED.P
 ;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)           SCALED.$ONTABLE
-;   $D1       a LIST item's descriptor                        -48(FP)          SCALED.$D1
-;   $T1       a value for a statement                         -52(FP)          SCALED.$T1
-;   $E1       an element's number, in a whole array           -56(FP)          SCALED.$E1
-;   $Q        a quadword product or dividend                  -68(FP)          SCALED.$Q
+;   $T1       a GET or PUT statement's state                  -132(FP)         SCALED.$T1
+;   $D1       a LIST item's descriptor                        -144(FP)         SCALED.$D1
+;   $T2       a value for a statement                         -148(FP)         SCALED.$T2
+;   $E1       an element's number, in a whole array           -152(FP)         SCALED.$E1
+;   $Q        a quadword product or dividend                  -164(FP)         SCALED.$Q
 ;   S         FIXED BINARY(15,4)                              STATIC in $DATA  SCALED.S
 ;
 SCALED.A = -22				; A, FIXED BINARY(15,4)
@@ -32,25 +46,24 @@ SCALED.W = -20				; W, FIXED BINARY(31,16)
 SCALED.H = -30				; H, (1:3) FIXED BINARY(15,4)
 SCALED.P = -32				; P, FIXED BINARY(15,4)
 SCALED.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
-SCALED.$D1 = -48			; $D1, a LIST item's descriptor
-SCALED.$T1 = -52			; $T1, a value for a statement
-SCALED.$E1 = -56			; $E1, an element's number, in a whole array
-SCALED.$Q = -68				; $Q, a quadword product or dividend
+SCALED.$T1 = -132			; $T1, a GET or PUT statement's state
+SCALED.$D1 = -144			; $D1, a LIST item's descriptor
+SCALED.$T2 = -148			; $T2, a value for a statement
+SCALED.$E1 = -152			; $E1, an element's number, in a whole array
+SCALED.$Q = -164			; $Q, a quadword product or dividend
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-SCALED.$K1:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-SCALED.$K2:				; a descriptor's prototype
+SCALED.$K1:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	-4,15,8,0		; scale, digits, binary scale
-SCALED.$K3:				; a descriptor's prototype
+SCALED.$K2:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	-2,21,8,0		; scale, digits, binary scale
-SCALED.$K4:				; a descriptor's prototype
+SCALED.$K3:				; a descriptor's prototype
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
@@ -61,7 +74,7 @@ SCALED.$K4:				; a descriptor's prototype
 ;    2     products and scaled quotients through a quadword, comparisons, LIST. */
 ;    3  SCALED: PROC OPTIONS(MAIN);
 	.ENTRY	SCALED,^M<IV,DV>
-	SUBL2	#68,SP			; the frame
+	SUBL2	#164,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	SCALED.$ONTABLE(FP)
 	MOVW	#1,SCALED.P(FP)
@@ -140,41 +153,53 @@ SCALED.$4:
 	MOVL	#1,SCALED.I(FP)
 SCALED.$1:				; after the IF
 ;   22      PUT LIST(A, B * 2, H, E);
-	PUSHAB	SCALED.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	SCALED.$K2,SCALED.$D1(FP)
-	MOVL	SCALED.$K2+8,SCALED.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	SCALED.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SCALED.$K1,SCALED.$D1(FP)
+	MOVL	SCALED.$K1+8,SCALED.$D1+8(FP)
 	MOVAB	SCALED.A(FP),SCALED.$D1+4(FP)
 	PUSHAB	SCALED.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SCALED.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CVTWL	SCALED.B(FP),R0
-	MULL3	R0,#2,SCALED.$T1(FP)
-	MOVQ	SCALED.$K3,SCALED.$D1(FP)
-	MOVL	SCALED.$K3+8,SCALED.$D1+8(FP)
-	MOVAB	SCALED.$T1(FP),SCALED.$D1+4(FP)
+	MULL3	R0,#2,SCALED.$T2(FP)
+	MOVQ	SCALED.$K2,SCALED.$D1(FP)
+	MOVL	SCALED.$K2+8,SCALED.$D1+8(FP)
+	MOVAB	SCALED.$T2(FP),SCALED.$D1+4(FP)
 	PUSHAB	SCALED.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SCALED.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	CLRL	SCALED.$E1(FP)
 SCALED.$3:				; the test for each element of H
 	CMPL	SCALED.$E1(FP),#3
 	BLSS	SCALED.$5
 	BRW	SCALED.$2
 SCALED.$5:
-	MOVQ	SCALED.$K2,SCALED.$D1(FP)
-	MOVL	SCALED.$K2+8,SCALED.$D1+8(FP)
+	MOVQ	SCALED.$K1,SCALED.$D1(FP)
+	MOVL	SCALED.$K1+8,SCALED.$D1+8(FP)
 	MOVL	SCALED.$E1(FP),R0
 	MOVAW	SCALED.H(FP)[R0],SCALED.$D1+4(FP)
 	PUSHAB	SCALED.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	SCALED.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,SCALED.$E1(FP)
 	BRW	SCALED.$3
 SCALED.$2:				; after each element of H
-	MOVQ	SCALED.$K4,SCALED.$D1(FP)
-	MOVL	SCALED.$K4+8,SCALED.$D1+8(FP)
+	MOVQ	SCALED.$K3,SCALED.$D1(FP)
+	MOVL	SCALED.$K3+8,SCALED.$D1+8(FP)
 	MOVAB	SCALED.E(FP),SCALED.$D1+4(FP)
 	PUSHAB	SCALED.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	SCALED.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SCALED.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   23  END SCALED;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

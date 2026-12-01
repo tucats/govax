@@ -28,7 +28,7 @@
 38:9     DEEP  FIXED BINARY(31)  at -20  implicit
 12:5     I = 1:BIN(5)
 13:5     C = 'AB  ':CHAR(4)
-14:5     PUT LIST(I, C)
+14:5     PUT FILE(SYSPRINT) LIST(I, C)
 18:5     I = UNDECL
 24:5     CALL RESIGNAL
 30:1     STEP(1): I = 2:BIN(5)
@@ -70,7 +70,6 @@
 8:13 ENTRYDECL INNER is the name of the procedure at line 41, and can't also be declared in the block holding it (13.1.8.1)
 41:16 PARAMIMPLICIT the parameter B is never declared, and is FIXED BINARY(31)
 3:21 OUTSIDEAUTO LOCAL is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)
-7:56 NOTIMPL the FILE attribute is not implemented yet
 10:13 DEFAULTED B is declared with no data type, and is FIXED BINARY(31)
 10:25 DEFAULTED B2 is declared with no data type, and is FIXED BINARY(31)
 43:18 EXTDIFFER the EXTERNAL name SHARED is a variable at line 7, and can't be an entry here (9.4)
@@ -78,7 +77,7 @@
 10:21 NOPOINTER P, the pointer a BASED variable is located by, is never declared: declare it POINTER
 15:5 NOTIMPL the GET statement is not implemented yet
 16:14 FILEUNDECL the file OUTFILE is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)
-17:14 NOTFILE I is a variable, not a file
+17:14 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(15) (16.1.1)
 18:9 IMPLICIT UNDECL is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 19:9 NOTIMPL the built-in function DATE is not implemented yet
 20:9 NOTIMPL the built-in function DATE is not implemented yet

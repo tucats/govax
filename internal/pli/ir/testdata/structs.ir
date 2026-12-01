@@ -1,4 +1,9 @@
-routine STRUCTS main frame 136
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine STRUCTS main frame 232
   slot  S      -16   9   structure of 9 bytes
   slot  T      -28   9   structure of 9 bytes
   slot  V      -84   56  (1:4) structure of 14 bytes
@@ -6,15 +11,15 @@ routine STRUCTS main frame 136
   slot  I      -100  4   FIXED BINARY(31)
   slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
   slot  $E1    -104  4   an element's number, in a whole array
-  slot  $D1    -116  12  a LIST item's descriptor
-  slot  $D2    -124  8   a LIST item's descriptor
-  slot  $D3    -136  12  a LIST item's descriptor
+  slot  $T1    -200  96  a GET or PUT statement's state
+  slot  $D1    -212  12  a LIST item's descriptor
+  slot  $D2    -220  8   a LIST item's descriptor
+  slot  $D3    -232  12  a LIST item's descriptor
   datum $K1    text "HELLO"
-  datum $K2    control SKIP(0)
-  datum $K3    descriptor SD W length 2 digits 15 scale 0 (prototype)
-  datum $K4    descriptor S T length 3 (prototype)
-  datum $K5    descriptor SD L length 4 digits 31 scale 0 (prototype)
-  datum $K6    descriptor S T length 5 (prototype)
+  datum $K2    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K3    descriptor S T length 3 (prototype)
+  datum $K4    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K5    descriptor S T length 5 (prototype)
 B1:
   ; line 3
   sethandler PLIG$MAIN_HANDLER
@@ -45,41 +50,41 @@ B3:  ; each element of W
   jump B2
 B4:  ; after each element of W
   ; line 17
-  call PLIG$PUT_BEGIN(addr($K2))
-  move $D1(12) = $K3(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K2(12)
   assign $D1+4 = addr(S)
-  call PLIG$PUT_ITEM(addr($D1))
-  move $D2(8) = $K4(8)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  move $D2(8) = $K3(8)
   assign $D2+4 = addr(S+2)
-  call PLIG$PUT_ITEM(addr($D2))
-  move $D3(12) = $K5(12)
+  call PLIG$IO_PUT(addr($T1), addr($D2))
+  move $D3(12) = $K4(12)
   assign $D3+4 = addr(S+5)
-  call PLIG$PUT_ITEM(addr($D3))
+  call PLIG$IO_PUT(addr($T1), addr($D3))
   assign $E1 = 0.L
   jump B5
 B5:  ; the test for each element of V.X
   branch lt($E1.L, 4.L) B6 B7
 B6:  ; each element of V.X
-  move $D1(12) = $K5(12)
+  move $D1(12) = $K4(12)
   assign $D1+4 = addr(V[mul($E1.L, 14.L)*1])
-  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$IO_PUT(addr($T1), addr($D1))
   assign $E1 = add($E1.L, 1.L)
   jump B5
 B7:  ; after each element of V.X
-  move $D3(12) = $K5(12)
+  move $D3(12) = $K4(12)
   assign $D3+4 = addr(V-14[I.L*14])
-  call PLIG$PUT_ITEM(addr($D3))
+  call PLIG$IO_PUT(addr($T1), addr($D3))
   assign $E1 = 0.L
   jump B8
 B8:  ; the test for each element of V.Y
   branch lt($E1.L, 2.L) B9 B10
 B9:  ; each element of V.Y
-  move $D2(8) = $K6(8)
+  move $D2(8) = $K5(8)
   assign $D2+4 = addr(V-10[add(mul(I.L, 14.L), mul($E1.L, 5.L))*1])
-  call PLIG$PUT_ITEM(addr($D2))
+  call PLIG$IO_PUT(addr($T1), addr($D2))
   assign $E1 = add($E1.L, 1.L)
   jump B8
 B10:  ; after each element of V.Y
-  call PLIG$PUT_END()
+  call PLIG$IO_END(addr($T1))
   ; line 18
   return 1.L

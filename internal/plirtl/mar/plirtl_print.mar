@@ -1,0 +1,47 @@
+	.TITLE	PLIRTL_PRINT - PL/I's print files: lines and pages
+	.IDENT	/V1.0/
+;
+; A print file's lines and pages (Programming in VAX-11 PL/I, 17.1.2.1 and
+; 17.2.2; docs/planning/PHASE-128 - PLI stream IO.md, A.6): LINE.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$SSDEF				; SS$_NORMAL
+
+FCB_FLAGS	= 12			; PLIRTL_FILE's FCB fields used here
+FCB_LINE	= 24
+FCB_COLUMN	= 32
+F_BEGUN		= 8
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$$TO_LINE(fcb, n)
+;
+; LINE(n) (17.1.2.1): to the start of line n of the page. At its start
+; already, nothing; before it, blank lines to it; past it, a new page.
+; n less than 1 is 1 (IBM's rule; A.6).
+;
+PLIG$$TO_LINE::
+	.WORD	^M<R2,R11>
+	MOVL	4(AP),R11
+	MOVL	8(AP),R2
+	BGTR	10$
+	MOVL	#1,R2
+10$:	BBC	#F_BEGUN,FCB_FLAGS(R11),30$ ; nothing yet: line n of page 1
+	SUBL2	FCB_LINE(R11),R2
+	BGTR	30$			; before it: on
+	BLSS	20$
+	TSTL	FCB_COLUMN(R11)		; at it: nothing, if at its start
+	BEQL	90$
+20$:	PUSHL	R11			; past it: a new page
+	CALLS	#1,G^PLIG$$NEW_PAGE
+	BRB	90$
+30$:	PUSHL	R2
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+	.END

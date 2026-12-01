@@ -1,0 +1,10 @@
+done
+F is REPORT
+F is not G
+  $STATUS == "%X00000001"
+Report          7
+
+two lines on
+a new page
+        7         8
+       -7

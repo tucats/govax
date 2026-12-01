@@ -1,7 +1,20 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for ARRAYS, the main procedure: a frame of 168 bytes below FP
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for ARRAYS, the main procedure: a frame of 264 bytes below FP
 ;   A         (1:10) FIXED BINARY(15)                         -32(FP)   ARRAYS.A
 ;   B         (2:4, 0:9) FIXED BINARY(15)                     -92(FP)   ARRAYS.B
 ;   C         (-5:5) CHARACTER(3)                             -127(FP)  ARRAYS.C
@@ -11,10 +24,11 @@
 ;   J         FIXED BINARY(31)                                -12(FP)   ARRAYS.J
 ;   K         FIXED BINARY(15)                                -94(FP)   ARRAYS.K
 ;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    ARRAYS.$ONTABLE
-;   $D1       a LIST item's descriptor                        -152(FP)  ARRAYS.$D1
-;   $D2       a LIST item's descriptor                        -160(FP)  ARRAYS.$D2
-;   $E1       an element's number, in a whole array           -164(FP)  ARRAYS.$E1
-;   $T1       a value for a statement                         -168(FP)  ARRAYS.$T1
+;   $T1       a GET or PUT statement's state                  -236(FP)  ARRAYS.$T1
+;   $D1       a LIST item's descriptor                        -248(FP)  ARRAYS.$D1
+;   $D2       a LIST item's descriptor                        -256(FP)  ARRAYS.$D2
+;   $E1       an element's number, in a whole array           -260(FP)  ARRAYS.$E1
+;   $T2       a value for a statement                         -264(FP)  ARRAYS.$T2
 ;
 ARRAYS.A = -32				; A, (1:10) FIXED BINARY(15)
 ARRAYS.B = -92				; B, (2:4, 0:9) FIXED BINARY(15)
@@ -25,24 +39,23 @@ ARRAYS.I = -8				; I, FIXED BINARY(31)
 ARRAYS.J = -12				; J, FIXED BINARY(31)
 ARRAYS.K = -94				; K, FIXED BINARY(15)
 ARRAYS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
-ARRAYS.$D1 = -152			; $D1, a LIST item's descriptor
-ARRAYS.$D2 = -160			; $D2, a LIST item's descriptor
-ARRAYS.$E1 = -164			; $E1, an element's number, in a whole array
-ARRAYS.$T1 = -168			; $T1, a value for a statement
+ARRAYS.$T1 = -236			; $T1, a GET or PUT statement's state
+ARRAYS.$D1 = -248			; $D1, a LIST item's descriptor
+ARRAYS.$D2 = -256			; $D2, a LIST item's descriptor
+ARRAYS.$E1 = -260			; $E1, an element's number, in a whole array
+ARRAYS.$T2 = -264			; $T2, a value for a statement
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-ARRAYS.$K4:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-ARRAYS.$K5:				; a descriptor's prototype
+ARRAYS.$K4:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,15,0,0		; scale, digits
-ARRAYS.$K6:				; a descriptor's prototype
+ARRAYS.$K5:				; a descriptor's prototype
 	.WORD	3			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-ARRAYS.$K8:				; a descriptor's prototype
+ARRAYS.$K7:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
@@ -52,14 +65,14 @@ ARRAYS.$K2:				; 'XYZ'
 	.ASCII	/XYZ/
 ARRAYS.$K3:				; 'X  '
 	.ASCII	/X  /
-ARRAYS.$K7:				; 'Q '
+ARRAYS.$K6:				; 'Q '
 	.ASCII	/Q /
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  /* Arrays: elements by constant and computed subscripts, whole arrays. */
 ;    2  ARRAYS: PROC OPTIONS(MAIN);
 	.ENTRY	ARRAYS,^M<IV,DV,R2,R3>
-	SUBL2	#168,SP			; the frame
+	SUBL2	#264,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	ARRAYS.$ONTABLE(FP)
 ;    3      DECLARE A(10) FIXED BIN(15), B(2:4, 0:9) FIXED BIN(15), C(-5:5) CHAR(3);
@@ -121,25 +134,36 @@ ARRAYS.$2:				; after the IF
 	CVTWL	ARRAYS.A-2(FP)[R0],R0
 	MOVW	#1,ARRAYS.A-2(FP)[R0]
 ;   14      PUT LIST(A(3), B(I, J), C(0));
-	PUSHAB	ARRAYS.$K4
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	ARRAYS.$K5,ARRAYS.$D1(FP)
-	MOVL	ARRAYS.$K5+8,ARRAYS.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	ARRAYS.$K4,ARRAYS.$D1(FP)
+	MOVL	ARRAYS.$K4+8,ARRAYS.$D1+8(FP)
 	MOVAB	ARRAYS.A+4(FP),ARRAYS.$D1+4(FP)
 	PUSHAB	ARRAYS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	ARRAYS.$K5,ARRAYS.$D1(FP)
-	MOVL	ARRAYS.$K5+8,ARRAYS.$D1+8(FP)
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	ARRAYS.$K4,ARRAYS.$D1(FP)
+	MOVL	ARRAYS.$K4+8,ARRAYS.$D1+8(FP)
 	MULL3	ARRAYS.I(FP),#10,R0
 	ADDL2	ARRAYS.J(FP),R0
 	MOVAW	ARRAYS.B-40(FP)[R0],ARRAYS.$D1+4(FP)
 	PUSHAB	ARRAYS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	MOVQ	ARRAYS.$K6,ARRAYS.$D2(FP)
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	ARRAYS.$K5,ARRAYS.$D2(FP)
 	MOVAB	ARRAYS.C+15(FP),ARRAYS.$D2+4(FP)
 	PUSHAB	ARRAYS.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   15
 ;   16      A = 0;
 	CLRL	ARRAYS.$E1(FP)
@@ -155,7 +179,7 @@ ARRAYS.$17:
 ARRAYS.$3:				; after each element of A
 ;   17      A = A(I);
 	MOVL	ARRAYS.I(FP),R0
-	CVTWL	ARRAYS.A-2(FP)[R0],ARRAYS.$T1(FP)
+	CVTWL	ARRAYS.A-2(FP)[R0],ARRAYS.$T2(FP)
 	CLRL	ARRAYS.$E1(FP)
 ARRAYS.$6:				; the test for each element of A
 	CMPL	ARRAYS.$E1(FP),#10
@@ -163,7 +187,7 @@ ARRAYS.$6:				; the test for each element of A
 	BRW	ARRAYS.$5
 ARRAYS.$18:
 	MOVL	ARRAYS.$E1(FP),R0
-	CVTLW	ARRAYS.$T1(FP),ARRAYS.A(FP)[R0]
+	CVTLW	ARRAYS.$T2(FP),ARRAYS.A(FP)[R0]
 	ADDL2	#1,ARRAYS.$E1(FP)
 	BRW	ARRAYS.$6
 ARRAYS.$5:				; after each element of A
@@ -176,7 +200,7 @@ ARRAYS.$8:				; the test for each element of G
 ARRAYS.$19:
 	MOVL	ARRAYS.$E1(FP),R0
 	MOVAW	ARRAYS.G(FP)[R0],R0
-	MOVW	ARRAYS.$K7,(R0)
+	MOVW	ARRAYS.$K6,(R0)
 	ADDL2	#1,ARRAYS.$E1(FP)
 	BRW	ARRAYS.$8
 ARRAYS.$7:				; after each element of G
@@ -197,20 +221,28 @@ ARRAYS.$20:
 ARRAYS.$9:				; after each element of A
 	MOVL	#7,ARRAYS.I(FP)
 ;   21      PUT LIST(A, G);
-	PUSHAB	ARRAYS.$K4
-	CALLS	#1,G^PLIG$PUT_BEGIN
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
 	CLRL	ARRAYS.$E1(FP)
 ARRAYS.$12:				; the test for each element of A
 	CMPL	ARRAYS.$E1(FP),#10
 	BLSS	ARRAYS.$21
 	BRW	ARRAYS.$11
 ARRAYS.$21:
-	MOVQ	ARRAYS.$K5,ARRAYS.$D1(FP)
-	MOVL	ARRAYS.$K5+8,ARRAYS.$D1+8(FP)
+	MOVQ	ARRAYS.$K4,ARRAYS.$D1(FP)
+	MOVL	ARRAYS.$K4+8,ARRAYS.$D1+8(FP)
 	MOVL	ARRAYS.$E1(FP),R0
 	MOVAW	ARRAYS.A(FP)[R0],ARRAYS.$D1+4(FP)
 	PUSHAB	ARRAYS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,ARRAYS.$E1(FP)
 	BRW	ARRAYS.$12
 ARRAYS.$11:				; after each element of A
@@ -220,15 +252,17 @@ ARRAYS.$14:				; the test for each element of G
 	BLSS	ARRAYS.$22
 	BRW	ARRAYS.$13
 ARRAYS.$22:
-	MOVQ	ARRAYS.$K8,ARRAYS.$D2(FP)
+	MOVQ	ARRAYS.$K7,ARRAYS.$D2(FP)
 	MOVL	ARRAYS.$E1(FP),R0
 	MOVAW	ARRAYS.G(FP)[R0],ARRAYS.$D2+4(FP)
 	PUSHAB	ARRAYS.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
 	ADDL2	#1,ARRAYS.$E1(FP)
 	BRW	ARRAYS.$14
 ARRAYS.$13:				; after each element of G
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	ARRAYS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   22  END ARRAYS;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0

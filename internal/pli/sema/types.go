@@ -73,6 +73,13 @@ const (
 	// reserved and zero; Length is n.
 	AreaValue
 
+	// FileValue is a FILE value (16.1.1): a longword, the address of the
+	// file's block, the file constant's program section (GOVAX$PLIRTL's
+	// file control block's address, then its description: PHASE-128's
+	// A.2). A file constant names its block; a FILE VARIABLE holds one's
+	// address.
+	FileValue
+
 	// Picture is PICTURE 'p' (8.2.4): Length characters, holding a FIXED
 	// DECIMAL(Precision, Scale) value edited by the picture, whose text,
 	// iteration factors expanded, is Picture (internal/pli/picture). In
@@ -214,7 +221,7 @@ func (t Type) IsLocator() bool { return t.Kind == PointerValue || t.Kind == Offs
 // locator value: compared only by = and ^=, given only a value of its own
 // kind.
 func (t Type) Noncomputational() bool {
-	return t.IsPair() || t.IsLocator() || t.Kind == AreaValue
+	return t.IsPair() || t.IsLocator() || t.Kind == AreaValue || t.Kind == FileValue
 }
 
 // FloatFormat is Table 8-3, the VAX format of FLOAT BINARY(p) (binary) or
@@ -302,7 +309,7 @@ func (t Type) Size() int {
 		return t.Length
 	case LabelValue, EntryValue:
 		return 8
-	case PointerValue, OffsetValue:
+	case PointerValue, OffsetValue, FileValue:
 		return 4
 	case AreaValue:
 		return t.Length
@@ -319,7 +326,7 @@ func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
-	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue, PointerValue, OffsetValue, AreaValue:
+	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue, PointerValue, OffsetValue, AreaValue, FileValue:
 		return 4
 	case Character:
 		if t.Star {
@@ -367,6 +374,8 @@ func (t Type) String() string {
 		return "ENTRY"
 	case PointerValue:
 		return "POINTER"
+	case FileValue:
+		return "FILE"
 	case OffsetValue:
 		return "OFFSET"
 	case AreaValue:
@@ -428,6 +437,8 @@ func (t Type) Short() string {
 		return "ENTRY"
 	case PointerValue:
 		return "PTR"
+	case FileValue:
+		return "FILE"
 	case OffsetValue:
 		return "OFFSET"
 	case AreaValue:

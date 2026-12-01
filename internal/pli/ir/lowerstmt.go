@@ -517,40 +517,6 @@ func inRange(value func() Value, limit, step Value) Cond {
 	}
 }
 
-// put lowers PUT [SKIP[(n)]] [LIST(items)] to SYSPRINT as GOVAX$PLIRTL's
-// calls (Part A's A.7): PLIG$PUT_BEGIN with the statement's control block,
-// which does the SKIP (17.1.2: before any item, wherever it was written);
-// PLIG$PUT_ITEM with each item's descriptor; PLIG$PUT_END.
-func (l *lowerer) put(s *sema.Put) {
-	l.add(&Call{Routine: PutBegin, Args: []Value{&Addr{Of: Mem{Datum: l.control(s.Skip)}}}})
-
-	for _, item := range s.Items {
-		held := len(l.taken)
-
-		switch r, _ := item.(*sema.Ref); {
-		case plainArray(item):
-			// A whole array, an element at a time (10.1.5).
-			base := l.placeOf(r)
-			l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.QualifiedName(), func(index Value) {
-				at := l.itemAt(r.Sym.Type, l.nthElement(r.Sym, base, index))
-				l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: at}}})
-			})
-		case isAggregate(item):
-			// A structure, or an array of them or of a member, a scalar at
-			// a time (17.1.2.1).
-			l.eachScalar(item, func(at Mem, t sema.Type) {
-				l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: l.itemAt(t, at)}}})
-			})
-		default:
-			l.add(&Call{Routine: PutItem, Args: []Value{&Addr{Of: l.item(item)}}})
-		}
-
-		l.giveBack(held)
-	}
-
-	l.add(&Call{Routine: PutEnd})
-}
-
 // item is a LIST item's descriptor (A.7): class S of text for a CHARACTER
 // value; class SD for a FIXED one, its digits the precision that sets the
 // item's width in the line (A.5.2), of a byte, word, or longword for a

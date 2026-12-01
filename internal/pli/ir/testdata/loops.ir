@@ -1,4 +1,9 @@
-routine LOOPS main frame 44
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine LOOPS main frame 140
   slot  I      -8    4   FIXED BINARY(31)
   slot  N      -12   4   FIXED BINARY(31)
   slot  K      -16   4   FIXED BINARY(31)
@@ -6,13 +11,13 @@ routine LOOPS main frame 44
   slot  B      -19   1   FIXED BINARY(7)
   slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
   slot  $E1    -24   4   a controlled DO's start, limit, or step
-  slot  $D1    -36   12  a LIST item's descriptor
-  slot  $E2    -40   4   a controlled DO's start, limit, or step
-  slot  $E3    -44   4   a controlled DO's start, limit, or step
-  datum $K1    control SKIP(0)
-  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
-  datum $K3    descriptor SD W length 2 digits 15 scale 0 (prototype)
-  datum $K4    descriptor SD B length 1 digits 7 scale 0 (prototype)
+  slot  $T1    -120  96  a GET or PUT statement's state
+  slot  $D1    -132  12  a LIST item's descriptor
+  slot  $E2    -136  4   a controlled DO's start, limit, or step
+  slot  $E3    -140  4   a controlled DO's start, limit, or step
+  datum $K1    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K2    descriptor SD W length 2 digits 15 scale 0 (prototype)
+  datum $K3    descriptor SD B length 1 digits 7 scale 0 (prototype)
 B1:
   ; line 2
   sethandler PLIG$MAIN_HANDLER
@@ -29,11 +34,11 @@ B2:  ; DO's test
   branch le(I.L, $E1.L) B3 B4
 B3:  ; DO's body
   ; line 7
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K2(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(I)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 8
   assign I = add(I.L, 1.L)
   jump B2
@@ -48,11 +53,11 @@ B5:  ; DO's test
   branch or(and(ge($E3.L, 0.L), le(I.L, $E2.L)), and(lt($E3.L, 0.L), ge(I.L, $E2.L))) B6 B7
 B6:  ; DO's body
   ; line 10
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K2(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(I)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 11
   assign I = add(I.L, $E3.L)
   jump B5
@@ -64,11 +69,11 @@ B8:  ; DO's test
   branch ge(cvt.L(W.W), 1.L) B9 B10
 B9:  ; DO's body
   ; line 13
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K3(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K2(12)
   assign $D1+4 = addr(W)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 14
   assign W = cvt.W(add(cvt.L(W.W), -3.L))
   jump B8
@@ -82,11 +87,11 @@ B11:  ; DO's test
   branch or(and(ge($E1.L, 0.L), le(cvt.L(B.B), $E2.L)), and(lt($E1.L, 0.L), ge(cvt.L(B.B), $E2.L))) B12 B13
 B12:  ; DO's body
   ; line 16
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K4(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K3(12)
   assign $D1+4 = addr(B)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 17
   assign B = cvt.B(add(cvt.L(B.B), $E1.L))
   jump B11
@@ -94,11 +99,11 @@ B13:  ; after the DO
   ; line 18
   assign I = N.L
   ; line 19
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K2(12)
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(I)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 20
   jump B14
 B14:  ; after the DO

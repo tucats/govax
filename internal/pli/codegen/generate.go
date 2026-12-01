@@ -183,7 +183,7 @@ func (g *routineGen) writeData(w *macgen.Writer, size int) int {
 
 	longword := func(d *ir.Datum) bool {
 		switch d.Kind {
-		case ir.DescriptorDatum, ir.ControlDatum, ir.LongDatum, ir.FloatDatum:
+		case ir.DescriptorDatum, ir.LongDatum, ir.FloatDatum:
 			return true
 		}
 
@@ -237,10 +237,6 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 	case ir.FloatDatum:
 		w.Label(label)
 		writeFloat(w, d.Format, d.Float)
-
-	case ir.ControlDatum:
-		w.LabelComment(label, "a PUT statement's control block")
-		w.Statement("", ".LONG", strconv.Itoa(d.Skip), "SKIP's count, 0 for none")
 
 	case ir.DescriptorDatum:
 		g.writeDescriptor(w, label, d.Descriptor)

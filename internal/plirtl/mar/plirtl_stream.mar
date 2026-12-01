@@ -1,138 +1,207 @@
-	.TITLE	PLIRTL_STREAM - SYSPRINT and PUT LIST
+	.TITLE	PLIRTL_STREAM - GET and PUT
 	.IDENT	/V1.0/
 ;
-; PL/I's stream output to SYSPRINT, the print file a PUT statement with no
-; FILE option writes (Programming in VAX-11 PL/I, 17.1.2 and 17.2): for
-; now PUT [SKIP[(n)]] LIST(item, ...), whose items are FIXED BINARY,
-; FIXED DECIMAL, and FLOAT values, CHARACTER strings, and BIT strings. A compiled PUT statement is
-; three kinds of call (docs/planning/PHASE-120 - PLI first light.md, A.7):
+; PL/I's stream I/O statements (Programming in VAX-11 PL/I, chapter 17;
+; docs/planning/PHASE-128 - PLI stream IO.md). A compiled GET or PUT is
+; three kinds of call (A.4):
 ;
-;	PLIG$PUT_BEGIN(block)	once, first: opens SYSPRINT at its first
-;				use and does the statement's SKIP, which
-;				17.1.2 says comes before any item, wherever
-;				it was written;
-;	PLIG$PUT_ITEM(descriptor) once per LIST item, in order;
-;	PLIG$PUT_END()		once, last.
+;	PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format,
+;		      arguments)	once, first: the file found (and opened
+;				if it isn't, PLIRTL_FILE), checked, and
+;				positioned: PAGE, LINE, and SKIP, which
+;				17.1.2.1 says come first, wherever written;
+;	PLIG$IO_PUT(state, descriptor), PLIG$IO_GET(state, descriptor)
+;				once per data item, in order;
+;	PLIG$IO_END(state)	once, last.
 ;
-; SYSPRINT here is always SYS$OUTPUT, its records written with FORTRAN
-; carriage control (RAT=FTN), as FTNRTL writes its terminal units: each
-; record starts with a blank, which RMS turns into "a new line" at a
-; terminal and keeps in a file. (The logical name SYSPRINT, print-file
-; records, and the other PUT options are Phase 128's.)
+; state is the statement's own block in its caller's frame (the ST_
+; fields below), so that a statement an ON-unit runs while another is
+; under way on the same file (a PUT in an ENDPAGE ON-unit) has a state of
+; its own. control is the statement's bits (the CTL_ ones, the compiler's
+; ir/lowerstream.go); file the file's block (PLIRTL_FILE); skip and line
+; the SKIP and LINE options' values.
 ;
-; The layout of a line (A.5): each item is converted to characters, a
-; FIXED value as PL/I converts one to a CHARACTER string (the 1983
-; manual's A.3.1.1: two blanks, then the digits with a minus sign just
-; before the first, leading zeros blank but the last), and placed at the
-; next tab stop, the stops being columns 1, 9, 17, ... (17.2.2). An item
-; that doesn't fit in what is left of the line starts the next one, and
-; an item longer than a whole line is split across lines. The line size
-; is the terminal's width when SYS$OUTPUT is a terminal, else 132 (17.2.1).
+; The layout of a LIST line (17.1.2.4, 17.2.2; Phase 120's A.5): each item
+; is converted to characters, a number as PL/I converts one to a CHARACTER
+; string (the 1983 manual's A.3.1), and placed in the line: in a print
+; file at the next tab stop, the stops being columns 1, 9, 17, ...; in any
+; other, after one blank. An item that doesn't fit in what is left of the
+; line starts the next one, and one longer than a whole line is split
+; across lines. Choices the manuals don't settle, govax's own and
+; unconfirmed (Phase 120's A.5.3, A.5.4): an item after another starts at
+; a tab stop at least one blank past it; the file starts with no current
+; line, so the first output, a SKIP or an item, begins line 1; and a FIXED
+; BINARY value too large for the converted precision of its declared
+; precision is written with all its digits, the item that much wider.
 ;
-; A line is written as a record when it ends: at a SKIP, when an item
-; doesn't fit, and at image exit, when an exit handler writes the line
-; still open (unless nothing was put in it) and closes SYSPRINT. So a
-; program's last line is written however the program ends: by its main procedure's RETURN or END (a RET
-; whose image exit runs the handler) or by STOP ($EXIT, the same).
+; Phase 120's three routines, PLIG$PUT_BEGIN, PLIG$PUT_ITEM, and
+; PLIG$PUT_END, which a program compiled before stream files called for
+; PUT LIST to SYSPRINT, stay in the transfer vector, and do that through
+; these with a SYSPRINT block and a state of their own.
 ;
-; Choices the manuals don't settle, govax's own and unconfirmed (A.5.3,
-; A.5.4): an item after another starts at a tab stop at least one blank
-; past it; the file starts with no current line, so the first output,
-; a SKIP or an item, begins line 1; and a FIXED BINARY value too large
-; for the converted precision of its declared precision (a FIXED
-; BINARY(3) variable holding 100, which its byte can) is written with all
-; its digits, the item that much wider, rather than cut.
-;
-; The file's state is one SYSPRINT's, in this module's static data (Phase
-; 128 makes it a file control block). The MACRO conventions are
-; explained in FTN_VECTOR.MAR's "Reading these sources".
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
 ;
 	$DSCDEF				; descriptors' fields and codes
-	$FABDEF				; the FAB's fields
-	$RABDEF				; the RAB's fields
-	$DVIDEF				; $GETDVI's item codes
 	$SSDEF				; SS$_NORMAL
 
-DEFAULT_SIZE	= 132			; the line size of a print file that
-					;  isn't a terminal (17.2.1)
-LINE_MAX	= 1000			; the longest line kept: a wider terminal's
-					;  lines are this long
-DC_TERM		= 66			; DC$_TERM, a terminal's device class
+;
+; The statement's state (the compiler's ir.StateSize, 96 bytes).
+;
+ST_FCB		= 0			; the file's FCB
+ST_CONTROL	= 4			; the CTL_ bits
+ST_FLAGS	= 8			; the statement's own flags
+ST_STRING	= 12			; STRING's descriptor
+ST_STRPOS	= 16			; and the place in it
+ST_FORMAT	= 20			; EDIT's format list
+ST_ARGS		= 24			; and its arguments' values
+ST_FPOS		= 28			; the place in the format list
+ST_GROUPS	= 32			; the groups' counters (64 bytes)
+ST_SIZE		= 96
 
-	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+CTL_PUT		= 0			; the control's bits: PUT (else GET),
+CTL_LIST	= 1			;  LIST,
+CTL_EDIT	= 2			;  EDIT,
+CTL_STRING	= 3			;  STRING,
+CTL_SKIP	= 4			;  SKIP,
+CTL_LINE	= 5			;  LINE,
+CTL_PAGE	= 6			;  PAGE
 
-OUTPUT_NAME:	.ASCII	/SYS$OUTPUT/	; SYSPRINT's file
-OUTPUT_LEN	= .-OUTPUT_NAME
-
+;
+; PLIRTL_FILE's fields used here: a file's block's and its FCB's.
+;
+FB_FCB		= 0
+FCB_BLOCK	= 4
+FCB_ATTR	= 8
+FCB_FLAGS	= 12
+FCB_LINESIZE	= 16
+FCB_LINE	= 24
+FCB_COLUMN	= 32
+FCB_BUFFER	= 40
+F_OPEN		= 0
+F_PRINT		= 1
+F_INPUT		= 3
+F_OUTPUT	= 4
+F_BUSY		= 7
+F_BEGUN		= 8
+A_STREAM	= 1
+A_INPUT		= 4
+A_OUTPUT	= 8
 
 	.PSECT	$PLIG_DATA,NOEXE,WRT,PIC,NOSHR,LONG
 
 ;
-; SYSPRINT's FAB and RAB, given their addresses when the file is opened:
-; the library is position-independent, so its data holds no addresses
-; until its code stores them.
+; Phase 120's routines' SYSPRINT: a file's block, and a statement's state.
 ;
-SYSPRINT_FAB:	$FAB	FAC=PUT,RAT=FTN,RFM=VAR
-SYSPRINT_RAB:	$RAB
-
-EXIT_BLOCK:	.LONG	0, 0, 1, 0	; link, handler, one argument, its address
-EXIT_STATUS:	.LONG	0		; where VMS puts the exit status
-
-OPENED:		.LONG	0		; bit 0: SYSPRINT is open
-LINE_OPEN:	.LONG	0		; bit 0: a line has begun (none at first)
-COLUMN:		.LONG	0		; the characters in the line so far
-LINE_SIZE:	.LONG	0		; the line size
-
-RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
+SHIM_FILE:	.LONG	0, 0, 0
+		.ASCIC	/SYSPRINT/
+		.BLKB	32-9
+SHIM_STATE:	.BLKB	ST_SIZE
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
 ;
-; PLIG$PUT_BEGIN(block)
+; PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format,
+;		arguments)
 ;
-; Begins a PUT statement to SYSPRINT. block is the statement's control
-; block, a longword: its SKIP count, 0 if it has no SKIP option. SYSPRINT
-; is opened at its first use. Returns SS$_NORMAL in R0.
+; Begins a GET or PUT statement: finds its file's FCB, opening the file
+; if it isn't open (STREAM and OUTPUT for a PUT, STREAM and INPUT for a
+; GET, merged with the file's declared attributes, 17.1.1.1, 17.1.2.1);
+; checks that the statement may use it (a PUT an output stream file, a GET
+; an input one; neither a file whose statement is still running, A.4); and
+; does PAGE, LINE, and SKIP, in that order. Returns SS$_NORMAL in R0.
 ;
-	.ENTRY	PLIG$PUT_BEGIN,^M<R2>
-	BLBS	OPENED,10$
-	CALLS	#0,OPEN_SYSPRINT
-10$:	MOVL	@4(AP),R2		; the SKIP count
-	BEQL	20$			; none
-	PUSHL	R2
-	CALLS	#1,SKIP_LINES
-20$:	MOVL	#SS$_NORMAL,R0
+	.ENTRY	PLIG$IO_BEGIN,^M<R2,R3,R4,R5,R6,R11>
+	MOVL	4(AP),R6		; the state, all zeros at first
+	MOVC5	#0,(R6),#0,#ST_SIZE,(R6)
+	MOVL	8(AP),ST_CONTROL(R6)
+	MOVL	28(AP),ST_FORMAT(R6)
+	MOVL	32(AP),ST_ARGS(R6)
+	MOVL	12(AP),R3		; the file's block
+	MOVL	FB_FCB(R3),R11
+	BEQL	5$
+	BBS	#F_OPEN,FCB_FLAGS(R11),10$
+5$:	MOVL	#A_STREAM!A_INPUT,R0	; closed: opened now
+	BBC	#CTL_PUT,8(AP),6$
+	MOVL	#A_STREAM!A_OUTPUT,R0
+6$:	PUSHL	R0
+	PUSHL	R3
+	CALLS	#2,G^PLIG$$IMPLICIT_OPEN
+	MOVL	R0,R11
+10$:	BITL	#A_STREAM,FCB_ATTR(R11)	; the checks
+	BNEQ	11$
+	MOVL	#PLI$_NOTSTREAM,R0
+	BRW	90$
+11$:	BBC	#CTL_PUT,8(AP),12$
+	BBS	#F_OUTPUT,FCB_FLAGS(R11),13$
+	MOVL	#PLI$_NOTOUT,R0
+	BRW	90$
+12$:	BBS	#F_INPUT,FCB_FLAGS(R11),13$
+	MOVL	#PLI$_NOTINPUT,R0
+	BRW	90$
+13$:	BBCS	#F_BUSY,FCB_FLAGS(R11),14$
+	MOVL	#PLI$_RECURSIO,R0
+	BRW	90$
+14$:	MOVL	R11,ST_FCB(R6)
+	BBC	#CTL_PUT,8(AP),50$
+	;
+	; A PUT's PAGE, LINE, and SKIP (17.1.2.1).
+	;
+	BBC	#CTL_PAGE,8(AP),20$
+	BBS	#F_PRINT,FCB_FLAGS(R11),15$
+	MOVL	#PLI$_NOTPRINT,R0
+	BRW	90$
+15$:	PUSHL	R11
+	CALLS	#1,G^PLIG$$NEW_PAGE
+20$:	BBC	#CTL_LINE,8(AP),30$
+	BBS	#F_PRINT,FCB_FLAGS(R11),25$
+	MOVL	#PLI$_NOTPRINT,R0
+	BRW	90$
+25$:	PUSHL	20(AP)
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$TO_LINE
+30$:	BBC	#CTL_SKIP,8(AP),50$
+	MOVL	16(AP),R0		; the count: at least 1, or 0 for a
+	BGTR	35$			;  print file
+	BLSS	31$
+	BBS	#F_PRINT,FCB_FLAGS(R11),35$
+31$:	MOVL	#PLI$_INVSKIP,R0
+	BRW	90$
+35$:	PUSHL	R0
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+50$:	MOVL	#SS$_NORMAL,R0
 	RET
+90$:	PUSHL	R0			; ERROR, with the cause
+	PUSHL	R3
+	CALLS	#2,G^PLIG$$FILE_ERROR
 
 ;
-; PLIG$PUT_ITEM(descriptor)
+; PLIG$IO_PUT(state, descriptor)
 ;
-; Writes one LIST item, given by its descriptor:
+; Writes one data item, given by its descriptor, as LIST does
+; (17.1.2.4):
 ;
 ;	class S, dtype T	a CHARACTER string, all of its characters
 ;				(trailing blanks too);
 ;	class UBS		a bit string (BIT_ITEM);
 ;	class SD		a FIXED BINARY, FIXED DECIMAL, or FLOAT value,
 ;				as PLIRTL_CONVERT's PLIG$$EDIT_NUMBER takes
-;				it.
+;				it, the characters a conversion to CHARACTER
+;				makes (PLIG$CVT_TEXT's rule too).
 ;
-; A number is written as the characters PL/I converts it to (the 1983
-; manual's A.3.1), which PLIG$$EDIT_NUMBER makes, the routine PLIG$CVT_TEXT
-; uses too, so that PUT LIST and a conversion to CHARACTER are one rule. A
-; FIXED BINARY value with more digits than its converted precision is
-; written with all of them, where the conversion is FIXEDOVERFLOW.
 ; Returns SS$_NORMAL in R0.
 ;
-	.ENTRY	PLIG$PUT_ITEM,^M<R2,R3,R4,R5,R6,R7>
-	BLBS	OPENED,1$		; open even without PLIG$PUT_BEGIN
-	CALLS	#0,OPEN_SYSPRINT
-1$:	MOVL	4(AP),R6		; the descriptor
+	.ENTRY	PLIG$IO_PUT,^M<R2,R3,R4,R5,R6,R7,R11>
+	MOVL	4(AP),R0
+	MOVL	ST_FCB(R0),R11
+	MOVL	8(AP),R6		; the descriptor
 	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_UBS
 	BNEQ	2$
 	PUSHL	R6			; a bit string: BIT_ITEM puts it
-	CALLS	#1,BIT_ITEM
-	MOVL	#SS$_NORMAL,R0
-	RET
+	PUSHL	R11
+	CALLS	#2,BIT_ITEM
+	BRB	90$
 2$:	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_SD
 	BEQL	10$
 	MOVZWL	DSC$W_LENGTH(R6),R7	; a string: its length
@@ -144,11 +213,27 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	MOVL	R1,R6			; where
 50$:	PUSHL	R7
 	PUSHL	R6
-	CALLS	#2,PUT_TEXT
-	MOVL	#SS$_NORMAL,R0
+	PUSHL	R11
+	CALLS	#3,PUT_TEXT
+90$:	MOVL	#SS$_NORMAL,R0
 	RET
+
 ;
-; BIT_ITEM(descriptor)
+; PLIG$IO_END(state)
+;
+; Ends a GET or PUT statement: its file is free for the next. Returns
+; SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$IO_END,^M<R11>
+	MOVL	4(AP),R0
+	MOVL	ST_FCB(R0),R11
+	BEQL	90$
+	BICL2	#<1@F_BUSY>,FCB_FLAGS(R11)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; BIT_ITEM(fcb, descriptor)
 ;
 ; Puts a bit string in the line as PUT LIST does (17.1.2.4: "with
 ; enclosing apostrophes, followed by the letter B"), a 0 or 1 for each bit,
@@ -160,7 +245,7 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 ;
 BIT_ITEM:
 	.WORD	^M<R2,R3,R4,R5>
-	MOVL	4(AP),R2		; the descriptor
+	MOVL	8(AP),R2		; the descriptor
 	MOVZWL	DSC$W_LENGTH(R2),R4	; its bits
 	ADDL3	#3+3,R4,R0		; room for the characters, in
 	BICL2	#3,R0			;  longwords
@@ -177,204 +262,101 @@ BIT_ITEM:
 	BRB	10$
 20$:	MOVB	#^A/'/,(R3)+
 	MOVB	#^A/B/,(R3)+
-	ADDL3	#3,R4,-(SP)		; PUT_TEXT(address, length)
+	ADDL3	#3,R4,-(SP)		; PUT_TEXT(fcb, address, length)
 	PUSHAB	4(SP)
-	CALLS	#2,PUT_TEXT
+	PUSHL	4(AP)
+	CALLS	#3,PUT_TEXT
 	RET
 
 
 ;
-; PLIG$PUT_END()
+; PLIG$PUT_BEGIN(block), PLIG$PUT_ITEM(descriptor), PLIG$PUT_END()
 ;
-; Ends a PUT statement. Nothing is written: a line is written when it ends
-; (A.5.4). 17.2.2's "If the print file is a terminal, the output is written
-; to it at the conclusion of each PUT statement" matters only to a program
-; that reads the terminal between PUTs, which GET (Phase 128) will make
-; possible; this is where it will be done. Returns SS$_NORMAL in R0.
+; Phase 120's PUT LIST to SYSPRINT, for a program compiled before stream
+; files: block is the statement's control block, a longword, its SKIP
+; count, 0 for none.
 ;
-	.ENTRY	PLIG$PUT_END,^M<>
-	MOVL	#SS$_NORMAL,R0
-	RET
-
-;
-; OPEN_SYSPRINT
-;
-; Opens SYSPRINT: a $CREATE of SYS$OUTPUT, which for a process-permanent
-; file such as a terminal or a procedure's log is indirect access to the
-; file already open (so nothing new is made), then $CONNECT. Finds the
-; line size, and declares the exit handler that writes the last line.
-; A failure ends the image, signaled with RMS's status (LIB$STOP), as
-; PL/I's UNDEFINEDFILE condition will once there are ON-units (Phase 127).
-;
-OPEN_SYSPRINT:
-	.WORD	^M<R2,R3>
-	MOVAB	SYSPRINT_FAB,R2
-	MOVAB	SYSPRINT_RAB,R3
-	MOVAB	OUTPUT_NAME,FAB$L_FNA(R2)
-	MOVB	#OUTPUT_LEN,FAB$B_FNS(R2)
-	MOVL	R2,RAB$L_FAB(R3)
-	$CREATE	FAB=R2
-	BLBC	R0,90$
-	$CONNECT RAB=R3
-	BLBC	R0,90$
-	MOVB	#^A/ /,RECORD		; every record's carriage control: a new
-					;  line
-	CALLS	#0,TERMINAL_WIDTH	; the line size
-	MOVL	R0,LINE_SIZE
-	MOVL	#1,OPENED
-	CLRL	LINE_OPEN
-	CLRL	COLUMN
-	MOVAB	EXIT_HANDLER,EXIT_BLOCK+4
-	MOVAB	EXIT_STATUS,EXIT_BLOCK+12
-	$DCLEXH_S DESBLK=EXIT_BLOCK
-	RET
-90$:	PUSHL	R0
-	CALLS	#1,G^LIB$STOP
-
-;
-; TERMINAL_WIDTH
-;
-; Returns in R0 SYSPRINT's line size: a terminal's width (its device's
-; buffer size, DVI$_DEVBUFSIZ) when SYS$OUTPUT is a terminal, else
-; DEFAULT_SIZE; at most LINE_MAX. $GETDVIW's item list is built on the
-; stack, two items and a longword of 0 ending the list, each item a word
-; of the answer's size, a word of the item's code, the answer's address,
-; and the address for the answer's length (0: not wanted).
-;
-TERMINAL_WIDTH:
-	.WORD	^M<R2,R3,R4>
-	CLRQ	-(SP)			; the answers: device class, buffer size
-	MOVL	SP,R2
-	CLRL	-(SP)			; the list's end
-	CLRL	-(SP)
-	PUSHAL	4(R2)
-	PUSHL	#<DVI$_DEVBUFSIZ@16>!4
-	CLRL	-(SP)
-	PUSHAL	(R2)
-	PUSHL	#<DVI$_DEVCLASS@16>!4
-	MOVL	SP,R3			; the item list
-	PUSHAB	OUTPUT_NAME		; a string descriptor of the name
-	PUSHL	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>!OUTPUT_LEN
-	MOVL	SP,R4
-	$GETDVIW_S DEVNAM=(R4),ITMLST=(R3)
-	BLBC	R0,10$			; no answer: not a terminal
-	CMPL	(R2),#DC_TERM
-	BNEQ	10$
-	MOVL	4(R2),R0		; a terminal's width
+	.ENTRY	PLIG$PUT_BEGIN,^M<R2>
+	MOVL	@4(AP),R0		; the SKIP count
+	MOVL	#<1@CTL_PUT>!<1@CTL_LIST>,R1
+	TSTL	R0
 	BEQL	10$
-	CMPL	R0,#LINE_MAX
-	BLEQU	20$
-	MOVL	#LINE_MAX,R0
-	BRB	20$
-10$:	MOVL	#DEFAULT_SIZE,R0
-20$:	RET
+	BISL2	#1@CTL_SKIP,R1
+10$:	CLRQ	-(SP)			; no format
+	CLRQ	-(SP)			; no prompt, no line
+	PUSHL	R0			; skip
+	PUSHAB	SHIM_FILE
+	PUSHL	R1
+	PUSHAB	SHIM_STATE
+	CALLS	#8,PLIG$IO_BEGIN
+	RET
 
-;
-; SKIP_LINES(n)
-;
-; SKIP(n) (17.2.2): ends the current line, if one has begun, and begins
-; the line n on, the n-1 between blank. With no current line (the file's
-; start), the first line begun is line n, after n-1 blank ones.
-;
-SKIP_LINES:
-	.WORD	^M<R2>
-	BLBC	LINE_OPEN,10$
-	CALLS	#0,WRITE_LINE		; the current line
-10$:	SUBL3	#1,4(AP),R2		; the blank lines between
-	BLEQ	30$
-20$:	CALLS	#0,WRITE_LINE		; an empty line (COLUMN is 0)
-	SOBGTR	R2,20$
-30$:	MOVL	#1,LINE_OPEN		; the new line, empty
-	CLRL	COLUMN
+	.ENTRY	PLIG$PUT_ITEM,^M<>
+	PUSHL	4(AP)
+	PUSHAB	SHIM_STATE
+	CALLS	#2,PLIG$IO_PUT
+	RET
+
+	.ENTRY	PLIG$PUT_END,^M<>
+	PUSHAB	SHIM_STATE
+	CALLS	#1,PLIG$IO_END
 	RET
 
 ;
-; PUT_TEXT(address, length)
+; PUT_TEXT(fcb, address, length)
 ;
-; Places an item's characters in the line: at the next tab stop past what
-; is there (at least one blank between), or at the start of an empty line;
-; on the next line if it doesn't fit; split across lines if it is longer
-; than a line. MOVC3 and MOVC5 change R0 to R5, so what lasts across them
-; is in R6 to R8.
+; Places a LIST item's characters in the line: in a print file at the next
+; tab stop past what is there (at least one blank between), in any other
+; after one blank, or at the start of an empty line; on the next line if
+; it doesn't fit; split across lines if it is longer than a line. MOVC3
+; and MOVC5 change R0 to R5, so what lasts across them is in R6 to R11.
 ;
 PUT_TEXT:
-	.WORD	^M<R2,R3,R4,R5,R6,R7,R8>
-	MOVL	4(AP),R6		; the characters
-	MOVL	8(AP),R7		;  and how many
-	BLBS	LINE_OPEN,10$
-	MOVL	#1,LINE_OPEN		; the first item begins a line
-	CLRL	COLUMN
-10$:	MOVL	COLUMN,R8
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R11>
+	MOVL	4(AP),R11		; the FCB
+	MOVL	8(AP),R6		; the characters
+	MOVL	12(AP),R7		;  and how many
+	BBS	#F_BEGUN,FCB_FLAGS(R11),10$
+	PUSHL	#1			; the first item begins a line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+10$:	MOVL	FCB_COLUMN(R11),R8
 	BEQL	30$			; an empty line: the item starts it
-	BICL2	#7,R8			; the next tab stop: a multiple of 8 past
-	ADDL2	#8,R8			;  the line's end
-	ADDL3	R8,R7,R0
-	CMPL	R0,LINE_SIZE
+	INCL	R8			; one blank past the line's end
+	BBC	#F_PRINT,FCB_FLAGS(R11),15$
+	DECL	R8			; a print file: the next tab stop, a
+	BICL2	#7,R8			;  multiple of 8 past the line's end
+	ADDL2	#8,R8
+15$:	ADDL3	R8,R7,R0
+	CMPL	R0,FCB_LINESIZE(R11)
 	BLEQ	20$
-	CALLS	#0,WRITE_LINE		; it doesn't fit: the next line
+	PUSHL	#1			; it doesn't fit: the next line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
 	BRB	30$
-20$:	SUBL3	COLUMN,R8,R0		; blanks up to the tab stop
-	MOVAB	RECORD+1,R3
-	ADDL2	COLUMN,R3
+20$:	SUBL3	FCB_COLUMN(R11),R8,R0	; blanks up to the place
+	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R3
+	INCL	R3
 	MOVC5	#0,(R3),#^A/ /,R0,(R3)	; MOVC5 of nothing: all fill
-	MOVL	R8,COLUMN
+	MOVL	R8,FCB_COLUMN(R11)
 30$:	TSTL	R7
 	BEQL	90$
-40$:	SUBL3	COLUMN,LINE_SIZE,R8	; the room left in the line
+40$:	SUBL3	FCB_COLUMN(R11),FCB_LINESIZE(R11),R8 ; the room left
 	BGTR	50$
-	CALLS	#0,WRITE_LINE		; none: on to the next
+	PUSHL	#1			; none: on to the next line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
 	BRB	40$
 50$:	CMPL	R8,R7
 	BLEQ	60$
 	MOVL	R7,R8			; all that is left fits
-60$:	MOVAB	RECORD+1,R3
-	ADDL2	COLUMN,R3
+60$:	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R3
+	INCL	R3
 	MOVC3	R8,(R6),(R3)		; leaves R1 past the characters moved
 	MOVL	R1,R6
-	ADDL2	R8,COLUMN
+	ADDL2	R8,FCB_COLUMN(R11)
 	SUBL2	R8,R7
 	BGTR	40$
 90$:	RET
-
-;
-; WRITE_LINE
-;
-; Writes the line as a record, its carriage control and COLUMN
-; characters, and empties it (the line stays begun: what comes next is on
-; the next line). A failure ends the image with RMS's status.
-;
-WRITE_LINE:
-	.WORD	^M<R2>
-	MOVAB	SYSPRINT_RAB,R2
-	MOVAB	RECORD,RAB$L_RBF(R2)
-	ADDW3	#1,COLUMN,RAB$W_RSZ(R2)
-	$PUT	RAB=R2
-	BLBC	R0,90$
-	CLRL	COLUMN
-	RET
-90$:	PUSHL	R0
-	CALLS	#1,G^LIB$STOP
-
-;
-; EXIT_HANDLER: at image exit, writes the line still open and closes
-; SYSPRINT. A line a SKIP began that nothing was put in isn't written, so
-; a program ending its last line with PUT SKIP doesn't end with a blank
-; line (govax's choice, unconfirmed).
-;
-EXIT_HANDLER:
-	.WORD	^M<R2>
-	CALLS	#0,G^PLIG$$EXIT_FINISH	; FINISH's ON-units first, which may
-					; write more (PLIRTL_CONDITION)
-	BLBC	OPENED,20$
-	BLBC	LINE_OPEN,10$
-	TSTL	COLUMN
-	BEQL	10$
-	CALLS	#0,WRITE_LINE
-	CLRL	LINE_OPEN
-10$:	MOVAB	SYSPRINT_FAB,R2
-	$CLOSE	FAB=R2
-	CLRL	OPENED
-20$:	MOVL	#SS$_NORMAL,R0
-	RET
 
 	.END

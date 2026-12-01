@@ -1,0 +1,23 @@
+/* Files (Phase 128): file constants and variables, OPEN with TITLE, a
+   print file and a stream file that isn't one, CLOSE, and SYSPRINT. */
+FILES: PROCEDURE OPTIONS(MAIN);
+    DECLARE REPORT FILE PRINT;
+    DECLARE LOG FILE STREAM OUTPUT;
+    DECLARE (F, G) FILE VARIABLE;
+    DECLARE I FIXED BINARY(15) INITIAL(7);
+
+    F = REPORT;
+    G = LOG;
+    OPEN FILE(F) TITLE('FILES.LIS');
+    PUT FILE(F) LIST('Report', I);
+    PUT FILE(F) SKIP(2) LIST('two lines on');
+    PUT FILE(REPORT) PAGE LIST('a new page');
+    CLOSE FILE(F);
+    OPEN FILE(G) TITLE('FILES.LOG');
+    PUT FILE(LOG) LIST(I, I+1);
+    PUT FILE(G) SKIP LIST(-I);
+    CLOSE FILE(LOG);
+    PUT SKIP LIST('done');
+    IF F = REPORT THEN PUT SKIP LIST('F is REPORT');
+    IF F ^= G THEN PUT SKIP LIST('F is not G');
+END FILES;

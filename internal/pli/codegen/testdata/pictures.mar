@@ -1,7 +1,20 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for PICS, the main procedure: a frame of 144 bytes below FP
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for PICS, the main procedure: a frame of 240 bytes below FP
 ;   PRICE     PICTURE '$$9V.99'                               -14(FP)   PICS.PRICE
 ;   CREDIT    PICTURE '$99999V.99DB'                          -25(FP)   PICS.CREDIT
 ;   CODE      PICTURE '99T'                                   -28(FP)   PICS.CODE
@@ -18,9 +31,10 @@
 ;   $D4       a picture's descriptor                          -96(FP)   PICS.$D4
 ;   $T1       a || value                                      -104(FP)  PICS.$T1
 ;   $T2       a function's value                              -108(FP)  PICS.$T2
-;   $P4       a FIXED DECIMAL value                           -124(FP)  PICS.$P4
-;   $D5       a converted value's descriptor                  -136(FP)  PICS.$D5
-;   $D6       a LIST item's descriptor                        -144(FP)  PICS.$D6
+;   $T3       a GET or PUT statement's state                  -204(FP)  PICS.$T3
+;   $P4       a FIXED DECIMAL value                           -220(FP)  PICS.$P4
+;   $D5       a converted value's descriptor                  -232(FP)  PICS.$D5
+;   $D6       a LIST item's descriptor                        -240(FP)  PICS.$D6
 ;
 PICS.PRICE = -14			; PRICE, PICTURE '$$9V.99'
 PICS.CREDIT = -25			; CREDIT, PICTURE '$99999V.99DB'
@@ -38,9 +52,10 @@ PICS.$D3 = -88				; $D3, a picture's value's descriptor
 PICS.$D4 = -96				; $D4, a picture's descriptor
 PICS.$T1 = -104				; $T1, a || value
 PICS.$T2 = -108				; $T2, a function's value
-PICS.$P4 = -124				; $P4, a FIXED DECIMAL value
-PICS.$D5 = -136				; $D5, a converted value's descriptor
-PICS.$D6 = -144				; $D6, a LIST item's descriptor
+PICS.$T3 = -204				; $T3, a GET or PUT statement's state
+PICS.$P4 = -220				; $P4, a FIXED DECIMAL value
+PICS.$D5 = -232				; $D5, a converted value's descriptor
+PICS.$D6 = -240				; $D6, a LIST item's descriptor
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 PICS.$K2:				; a descriptor's prototype
@@ -61,13 +76,11 @@ PICS.$K7:				; a descriptor's prototype
 	.WORD	11			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-PICS.$K9:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-PICS.$K10:				; a descriptor's prototype
+PICS.$K9:				; a descriptor's prototype
 	.WORD	8			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-PICS.$K11:				; a descriptor's prototype
+PICS.$K10:				; a descriptor's prototype
 	.WORD	31			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
@@ -92,7 +105,7 @@ PICS.$K8:				; '!'
 ;    1  /* Pictures (Phase 124's A.6). */
 ;    2  PICS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	PICS,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#144,SP			; the frame
+	SUBL2	#240,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	PICS.$ONTABLE(FP)
 	MOVW	PICS.$K1,PICS.CODE(FP)
@@ -173,18 +186,27 @@ PICS.$2:
 	MOVL	#1,PICS.K(FP)
 PICS.$1:				; after the IF
 ;   13      PUT LIST(PRICE);
-	PUSHAB	PICS.$K9
-	CALLS	#1,G^PLIG$PUT_BEGIN
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	PICS.$T3(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
 	MOVQ	PICS.$K3,PICS.$D2(FP)
 	MOVAB	PICS.PRICE(FP),PICS.$D2+4(FP)
 	PUSHAB	PICS.$D2(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	PICS.$T3(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	PICS.$T3(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   14      PRICE, K = C;
 	MOVQ	PICS.$K2,PICS.$D3(FP)
 	MOVL	PICS.$K2+8,PICS.$D3+8(FP)
 	MOVAB	PICS.$P1(FP),PICS.$D3+4(FP)
-	MOVQ	PICS.$K10,PICS.$D4(FP)
+	MOVQ	PICS.$K9,PICS.$D4(FP)
 	MOVAB	PICS.C(FP),PICS.$D4+4(FP)
 	PUSHAB	PICS.$D3(FP)
 	PUSHAB	PICS.$D4(FP)
@@ -198,10 +220,10 @@ PICS.$1:				; after the IF
 	PUSHAB	PICS.$K4
 	PUSHAB	PICS.$D1(FP)
 	CALLS	#3,G^PLIG$PIC_EDIT
-	MOVQ	PICS.$K11,PICS.$D5(FP)
-	MOVL	PICS.$K11+8,PICS.$D5+8(FP)
+	MOVQ	PICS.$K10,PICS.$D5(FP)
+	MOVL	PICS.$K10+8,PICS.$D5+8(FP)
 	MOVAB	PICS.$P4(FP),PICS.$D5+4(FP)
-	MOVQ	PICS.$K10,PICS.$D6(FP)
+	MOVQ	PICS.$K9,PICS.$D6(FP)
 	MOVAB	PICS.C(FP),PICS.$D6+4(FP)
 	PUSHAB	PICS.$D5(FP)
 	PUSHAB	PICS.$D6(FP)

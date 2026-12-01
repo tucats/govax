@@ -34,7 +34,7 @@
 13:9 CONSTRANGE the value 100000000000 doesn't fit in the storage of FIXED BINARY(15)
 14:9 CONSTRANGE the value 40000 doesn't fit in the storage of FIXED BINARY(15)
 15:14 DUPOPTION the SKIP option is given twice in this PUT statement
-16:14 BADSKIP the count of SKIP(40000) must be from 1 to 32767
+16:14 BADSKIP the count of SKIP(40000) must be from 0 to 32767, and 0 only for a print file (17.1.2.1)
 17:9 CONSTRANGE the value 2147483648 doesn't fit in the storage of FIXED BINARY(31)
 18:9 CONSTRANGE the value 2147483648 doesn't fit in the storage of FIXED BINARY(31)
 20:1 OUTSIDE this statement stands outside every procedure

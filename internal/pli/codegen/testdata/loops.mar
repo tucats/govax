@@ -1,17 +1,31 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for LOOPS, the main procedure: a frame of 44 bytes below FP
-;   I         FIXED BINARY(31)                                -8(FP)   LOOPS.I
-;   N         FIXED BINARY(31)                                -12(FP)  LOOPS.N
-;   K         FIXED BINARY(31)                                -16(FP)  LOOPS.K
-;   W         FIXED BINARY(15)                                -18(FP)  LOOPS.W
-;   B         FIXED BINARY(7)                                 -19(FP)  LOOPS.B
-;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   LOOPS.$ONTABLE
-;   $E1       a controlled DO's start, limit, or step         -24(FP)  LOOPS.$E1
-;   $D1       a LIST item's descriptor                        -36(FP)  LOOPS.$D1
-;   $E2       a controlled DO's start, limit, or step         -40(FP)  LOOPS.$E2
-;   $E3       a controlled DO's start, limit, or step         -44(FP)  LOOPS.$E3
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for LOOPS, the main procedure: a frame of 140 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)    LOOPS.I
+;   N         FIXED BINARY(31)                                -12(FP)   LOOPS.N
+;   K         FIXED BINARY(31)                                -16(FP)   LOOPS.K
+;   W         FIXED BINARY(15)                                -18(FP)   LOOPS.W
+;   B         FIXED BINARY(7)                                 -19(FP)   LOOPS.B
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    LOOPS.$ONTABLE
+;   $E1       a controlled DO's start, limit, or step         -24(FP)   LOOPS.$E1
+;   $T1       a GET or PUT statement's state                  -120(FP)  LOOPS.$T1
+;   $D1       a LIST item's descriptor                        -132(FP)  LOOPS.$D1
+;   $E2       a controlled DO's start, limit, or step         -136(FP)  LOOPS.$E2
+;   $E3       a controlled DO's start, limit, or step         -140(FP)  LOOPS.$E3
 ;
 LOOPS.I = -8				; I, FIXED BINARY(31)
 LOOPS.N = -12				; N, FIXED BINARY(31)
@@ -20,24 +34,23 @@ LOOPS.W = -18				; W, FIXED BINARY(15)
 LOOPS.B = -19				; B, FIXED BINARY(7)
 LOOPS.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
 LOOPS.$E1 = -24				; $E1, a controlled DO's start, limit, or step
-LOOPS.$D1 = -36				; $D1, a LIST item's descriptor
-LOOPS.$E2 = -40				; $E2, a controlled DO's start, limit, or step
-LOOPS.$E3 = -44				; $E3, a controlled DO's start, limit, or step
+LOOPS.$T1 = -120			; $T1, a GET or PUT statement's state
+LOOPS.$D1 = -132			; $D1, a LIST item's descriptor
+LOOPS.$E2 = -136			; $E2, a controlled DO's start, limit, or step
+LOOPS.$E3 = -140			; $E3, a controlled DO's start, limit, or step
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-LOOPS.$K1:				; a PUT statement's control block
-	.LONG	0			; SKIP's count, 0 for none
-LOOPS.$K2:				; a descriptor's prototype
+LOOPS.$K1:				; a descriptor's prototype
 	.WORD	4			; length
 	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,31,0,0		; scale, digits
-LOOPS.$K3:				; a descriptor's prototype
+LOOPS.$K2:				; a descriptor's prototype
 	.WORD	2			; length
 	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
 	.BYTE	0,15,0,0		; scale, digits
-LOOPS.$K4:				; a descriptor's prototype
+LOOPS.$K3:				; a descriptor's prototype
 	.WORD	1			; length
 	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
@@ -47,7 +60,7 @@ LOOPS.$K4:				; a descriptor's prototype
 ;    1  /* Every form of DO, the limit and step held or constant (A.4). */
 ;    2  LOOPS: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	LOOPS,^M<IV,DV>
-	SUBL2	#44,SP			; the frame
+	SUBL2	#140,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	LOOPS.$ONTABLE(FP)
 ;    3      DECLARE (I, N, K) FIXED BINARY(31), W FIXED BINARY(15), B FIXED BIN(7);
@@ -64,14 +77,23 @@ LOOPS.$2:				; DO's test
 	BRW	LOOPS.$1
 LOOPS.$18:
 ;    7          PUT LIST(I);
-	PUSHAB	LOOPS.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	LOOPS.$K2,LOOPS.$D1(FP)
-	MOVL	LOOPS.$K2+8,LOOPS.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	LOOPS.$K1,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K1+8,LOOPS.$D1+8(FP)
 	MOVAB	LOOPS.I(FP),LOOPS.$D1+4(FP)
 	PUSHAB	LOOPS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;    8      END;
 	ADDL2	#1,LOOPS.I(FP)
 	BRW	LOOPS.$2
@@ -101,14 +123,23 @@ LOOPS.$23:
 LOOPS.$24:
 LOOPS.$19:
 ;   10          PUT LIST(I);
-	PUSHAB	LOOPS.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	LOOPS.$K2,LOOPS.$D1(FP)
-	MOVL	LOOPS.$K2+8,LOOPS.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	LOOPS.$K1,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K1+8,LOOPS.$D1+8(FP)
 	MOVAB	LOOPS.I(FP),LOOPS.$D1+4(FP)
 	PUSHAB	LOOPS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   11      END;
 	ADDL2	LOOPS.$E3(FP),LOOPS.I(FP)
 	BRW	LOOPS.$4
@@ -122,14 +153,23 @@ LOOPS.$6:				; DO's test
 	BRW	LOOPS.$5
 LOOPS.$25:
 ;   13          PUT LIST(W);
-	PUSHAB	LOOPS.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	LOOPS.$K3,LOOPS.$D1(FP)
-	MOVL	LOOPS.$K3+8,LOOPS.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	LOOPS.$K2,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K2+8,LOOPS.$D1+8(FP)
 	MOVAB	LOOPS.W(FP),LOOPS.$D1+4(FP)
 	PUSHAB	LOOPS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   14      END;
 	CVTWL	LOOPS.W(FP),R0
 	ADDL2	#-3,R0
@@ -162,14 +202,23 @@ LOOPS.$30:
 LOOPS.$31:
 LOOPS.$26:
 ;   16          PUT LIST(B);
-	PUSHAB	LOOPS.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	LOOPS.$K4,LOOPS.$D1(FP)
-	MOVL	LOOPS.$K4+8,LOOPS.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	LOOPS.$K3,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K3+8,LOOPS.$D1+8(FP)
 	MOVAB	LOOPS.B(FP),LOOPS.$D1+4(FP)
 	PUSHAB	LOOPS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   17      END;
 	CVTBL	LOOPS.B(FP),R0
 	ADDL2	LOOPS.$E1(FP),R0
@@ -179,14 +228,23 @@ LOOPS.$7:				; after the DO
 ;   18      DO I = N;
 	MOVL	LOOPS.N(FP),LOOPS.I(FP)
 ;   19          PUT LIST(I);
-	PUSHAB	LOOPS.$K1
-	CALLS	#1,G^PLIG$PUT_BEGIN
-	MOVQ	LOOPS.$K2,LOOPS.$D1(FP)
-	MOVL	LOOPS.$K2+8,LOOPS.$D1+8(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#3
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	LOOPS.$K1,LOOPS.$D1(FP)
+	MOVL	LOOPS.$K1+8,LOOPS.$D1+8(FP)
 	MOVAB	LOOPS.I(FP),LOOPS.$D1+4(FP)
 	PUSHAB	LOOPS.$D1(FP)
-	CALLS	#1,G^PLIG$PUT_ITEM
-	CALLS	#0,G^PLIG$PUT_END
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	LOOPS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
 ;   20      END;
 ;   21      DO I = 1 BY 2;
 	MOVL	#1,LOOPS.I(FP)

@@ -1,5 +1,6 @@
 -      FILE BLOCK
 4:1      BITS  entry  external
+32:5     SYSPRINT  file  external  contextual
 4:1    PROCEDURE BITS OPTIONS(MAIN) frame 40
 5:13     A  BIT(4)  at -17
 5:23     B  BIT(8)  at -18
@@ -47,7 +48,7 @@
 29:5     I = LENGTH(SUBSTR(C, I):BIT(40) VAR):BIN(31)
 30:5     I = 40:BIN(31)
 31:5     R.N(2:BIN(5)) = S.T.V
-32:5     PUT LIST(A, C, F, S, '10'B)
+32:5     PUT FILE(SYSPRINT) LIST(A, C, F, S, '10'B)
 33:5     A = '1000'B
 36:5     IF cvt(I):BIT(31) THEN
 36:15      I = 3:BIN(5)
