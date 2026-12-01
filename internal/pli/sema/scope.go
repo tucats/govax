@@ -502,6 +502,53 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 	return &broken{pos: fn.Pos}
 }
 
+// linkProcedures gives each internal procedure's entry constant in the
+// tree its block (Symbol.Proc), before any statement is analyzed, so a
+// CALL may come before the procedure.
+func linkProcedures(b *Block) {
+	for _, nb := range b.Blocks {
+		if nb.Kind == ProcedureBlock && nb.Name != "" {
+			if sym := b.names[nb.Name]; sym != nil && sym.Class == Entry {
+				sym.Proc = nb
+			}
+		}
+
+		linkProcedures(nb)
+	}
+}
+
+// callStmt analyzes a CALL statement: for now, of an internal procedure
+// with no arguments. Any other CALL is judged as before (call) and
+// reported NOTIMPL.
+func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
+	if !a.call(s) {
+		return nil
+	}
+
+	target := s.Target
+	apply, hasArgs := target.(*ast.Apply)
+
+	if hasArgs {
+		target = apply.Fn
+	}
+
+	if name, ok := target.(*ast.Name); ok {
+		if sym := a.find(name); sym != nil && sym.Class == Entry && sym.Proc != nil {
+			if hasArgs && len(apply.Args) > 0 {
+				a.notImpl(base.Pos, "a CALL with arguments")
+
+				return nil
+			}
+
+			return &Call{StmtBase: base, Proc: sym.Proc}
+		}
+	}
+
+	a.notImpl(base.Pos, "the CALL statement of an external procedure or an entry variable")
+
+	return nil
+}
+
 // call judges a CALL statement's entry: a declared entry, constant or
 // variable (13.2 requires the declaration), or a built-in subroutine
 // (16.4, 15.x's RESIGNAL). It reports whether the statement may go on to be

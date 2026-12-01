@@ -1,0 +1,40 @@
+routine PROCS main frame 4
+  slot  N      -4    4   FIXED BINARY(31)
+B1:
+  ; line 2
+  ; line 4
+  call PROCS.OUTER(link FP)
+  ; line 17
+  return 1.L
+routine PROCS.OUTER frame 8
+  slot  X      -4    4   FIXED BINARY(31)
+  slot  $LINK  -8    4   the static link, the parent block's FP
+B1:
+  ; line 5
+  assign $LINK = R1
+  ; line 7
+  call PROCS.OUTER.MIDDLE(link FP)
+  ; line 16
+  return 1.L
+routine PROCS.OUTER.MIDDLE frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 8
+  assign $LINK = R1
+  ; line 9
+  assign PROCS.OUTER.X($LINK.L) = add(PROCS.OUTER.X($LINK.L).L, PROCS.N(PROCS.OUTER.$LINK($LINK.L).L).L)
+  ; line 10
+  call PROCS.OUTER.SIBLING(link $LINK.L)
+  ; line 11
+  call PROCS.OUTER.MIDDLE(link $LINK.L)
+  ; line 12
+  return 1.L
+routine PROCS.OUTER.SIBLING frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 13
+  assign $LINK = R1
+  ; line 14
+  assign PROCS.N(PROCS.OUTER.$LINK($LINK.L).L) = PROCS.OUTER.X($LINK.L).L
+  ; line 15
+  return 1.L

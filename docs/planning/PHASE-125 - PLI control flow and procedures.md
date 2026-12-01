@@ -100,7 +100,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
    values and their comparison.
 4. **BEGIN blocks** (done 2026-12-01) as routines, with the static link, RETURN out of
    one, and up-level references (the IR's frame base).
-5. **Internal procedures and static links**: CALL and the link's walk,
+5. **Internal procedures and static links** (done 2026-12-01): CALL and the link's walk,
    nested to any depth, recursion, STATIC and AUTOMATIC outer variables.
 6. **Parameters, arguments, and dummy arguments**: by reference,
    DUMMYARG, `*` extents by descriptor (class S, VS, A, UBS), arrays and
@@ -204,6 +204,22 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   `ir/testdata/begins`, `codegen/testdata/begins`; sema's `scope`,
   `statements`, and `notimpl` goldens now show begin blocks. PLI.md's
   7.4.
+- **2026-12-01:** Subtask 5, internal procedures and static links.
+  sema: an entry constant of an internal procedure knows its block
+  (`Symbol.Proc`, set by `linkProcedures` before any statement is
+  analyzed, so a CALL may come first); an internal procedure without
+  parameters or RETURNS is no longer NOTIMPL (those are subtasks 6 and
+  7); `callStmt` makes a `Call` of one with no arguments (a CALL of an
+  external procedure or an entry variable stays NOTIMPL). The IR: each
+  block's internal procedures are lowered once, right after its own
+  routine is made (`ctx.routines` by block), so a procedure's routine
+  comes after its parent's in the MACRO file; `callStmt` names the callee
+  from its parent's routine (a sibling may not be lowered yet) and passes
+  the link: FP when the callee is declared in the calling block, else the
+  walked link to that block's activation. Found while testing: a call
+  from a procedure to a sibling declared after it (fixed by naming the
+  callee from its parent). Corpus: `procs.pli` (both paging modes);
+  goldens `ir/testdata/procs`, `codegen/testdata/procs`. PLI.md's 7.5.
 
 # Part A — the survey (2026-11-30)
 

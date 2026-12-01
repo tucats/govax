@@ -196,6 +196,7 @@ func (a *analyzer) procedure(b *ast.Block) {
 	block := a.blocks[b]
 	a.block, a.outer = block, block
 	a.loops, a.inBegin, a.dos = 0, false, nil
+	linkProcedures(block)
 
 	if b.Params != nil {
 		a.notImpl(b.Pos, "a procedure with parameters")
@@ -229,8 +230,8 @@ func (a *analyzer) procedure(b *ast.Block) {
 
 // nested analyzes the statements of a begin block or an internal
 // procedure, and returns the begin block, which runs where it stands (an
-// internal procedure is called; its code is a later subtask's, NOTIMPL
-// for now).
+// internal procedure runs where it is called; one with parameters or
+// RETURNS is a later subtask's, NOTIMPL for now).
 func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	block := a.blocks[s.Block]
 	outer, loops, inBegin, dos := a.block, a.loops, a.inBegin, a.dos
@@ -239,7 +240,14 @@ func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	if block.Kind == BeginBlock {
 		a.inBegin = true
 	} else {
-		a.notImpl(s.Pos, "an internal procedure")
+		if s.Block.Params != nil {
+			a.notImpl(s.Pos, "an internal procedure with parameters")
+		}
+
+		if s.Block.Returns != nil {
+			a.notImpl(s.Pos, "an internal procedure with RETURNS")
+		}
+
 		a.inBegin, a.loops = false, 0
 	}
 
@@ -372,9 +380,7 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 			return &Begin{StmtBase: base, Block: b}
 		}
 	case *ast.Call:
-		if a.call(s) {
-			a.notImpl(src.Pos, "the CALL statement")
-		}
+		return a.callStmt(base, s)
 	default:
 		a.notImpl(src.Pos, "the "+statementName(s)+" statement")
 	case *ast.Bad:

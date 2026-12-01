@@ -89,6 +89,7 @@ Every program stays as later phases add theirs.
 | `gotos.pli` | SELECT with WHEN lists, a WHEN's DO group, OTHERWISE, and a nested SELECT with a null OTHERWISE; a loop made of a GOTO to a label constant; a GOTO to a label array's element by a computed subscript; LABEL variables and an array of them given label constants (one before its label) and gone to; LABEL values compared (Phase 125) |
 | `selerr.pli` | A SELECT with no WHEN true and no OTHERWISE: PLIG$ERROR's message and SS$_ABORT until Phase 127 (Phase 125) |
 | `begins.pli` | BEGIN blocks: a variable shadowing an outer one, the parent's and the grandparent's variables (binary, VARYING, decimal) reached through the static link, an AUTOMATIC INITIAL made afresh in a loop, and RETURN in a begin block returning from the procedure (Phase 125) |
+| `procs.pli` | Internal procedures: recursion through outer variables (5!), a recursive procedure's AUTOMATIC variable per activation, procedures nested three deep reaching their parent's and grandparent's variables and the main procedure's STATIC one, and a call from the deepest to a procedure declared two blocks out (Phase 125) |
 
 ## Programs of several compilations
 

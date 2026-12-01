@@ -1,0 +1,17 @@
+/* Internal procedures and the static link (Phase 125's A.6). */
+PROCS: PROCEDURE OPTIONS(MAIN);
+    DECLARE N FIXED BINARY(31);
+    CALL OUTER;
+OUTER: PROCEDURE;
+    DECLARE X FIXED BINARY(31);
+    CALL MIDDLE;
+MIDDLE: PROCEDURE;
+        X = X + N;
+        CALL SIBLING;
+        CALL MIDDLE;
+    END MIDDLE;
+SIBLING: PROCEDURE;
+        N = X;
+    END SIBLING;
+END OUTER;
+END PROCS;

@@ -1,0 +1,7 @@
+5!                 120
+3 2 1 0
+sibling sees x             111
+middle y                    11
+outer x            111
+count               11
+  $STATUS == "%X00000001"

@@ -30,6 +30,7 @@
 13:5     C = 'AB  ':CHAR(4)
 14:5     PUT LIST(I, C)
 18:5     I = UNDECL
+28:5     CALL INNER
 30:1     STEP(1): I = 2:BIN(5)
 31:1     STEP(1): I = 4:BIN(5)
 32:1     STEP: I = 5:BIN(5)
@@ -52,6 +53,7 @@
 43:18      SHARED  entry  external  [ENTRY EXTERNAL]
 43:26      TWICE2  entry  external  [ENTRY EXTERNAL]
 41:16      B  parameter  implicit
+45:9       CALL INNER
 48:5     END INNER
 49:1     BEGIN BLK frame 0
 49:16    END BLK
@@ -89,13 +91,11 @@
 25:10 BUILTINFUNC SQRT is a built-in function, not a subroutine, and can't be called
 26:10 UNDECLCALL MISSING is never declared: an entry must be declared ENTRY to be called (13.2)
 27:10 NOTENTRY I is a variable, not an entry, and can't be called
-28:5 NOTIMPL the CALL statement is not implemented yet
 29:9 BUILTINCALL RESIGNAL is a built-in subroutine, invoked only by CALL
 32:6 IMPLICIT J is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 38:9 IMPLICIT DEEP is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 39:15 ENTRYPLACE an ENTRY statement can't stand in a BEGIN block (13.1.1.1)
 39:15 NOTIMPL the ENTRY statement is not implemented yet
-41:1 NOTIMPL an internal procedure is not implemented yet
-45:9 NOTIMPL the CALL statement is not implemented yet
-46:9 NOTIMPL the CALL statement is not implemented yet
+41:1 NOTIMPL an internal procedure with parameters is not implemented yet
+46:9 NOTIMPL the CALL statement of an external procedure or an entry variable is not implemented yet
 47:9 NOTIMPL the ENTRY statement is not implemented yet

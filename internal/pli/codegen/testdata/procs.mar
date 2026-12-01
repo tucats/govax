@@ -1,0 +1,86 @@
+	.TITLE	T
+
+; Storage map for PROCS, the main procedure: a frame of 4 bytes below FP
+;   N  FIXED BINARY(31)  -4(FP)  PROCS.N
+;
+PROCS.N = -4				; N, FIXED BINARY(31)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Internal procedures and the static link (Phase 125's A.6). */
+;    2  PROCS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	PROCS,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+;    3      DECLARE N FIXED BINARY(31);
+;    4      CALL OUTER;
+	MOVL	FP,R1
+	CALLS	#0,G^PROCS.OUTER
+;    5  OUTER: PROCEDURE;
+;    6      DECLARE X FIXED BINARY(31);
+;    7      CALL MIDDLE;
+;    8  MIDDLE: PROCEDURE;
+;    9          X = X + N;
+;   10          CALL SIBLING;
+;   11          CALL MIDDLE;
+;   12      END MIDDLE;
+;   13  SIBLING: PROCEDURE;
+;   14          N = X;
+;   15      END SIBLING;
+;   16  END OUTER;
+;   17  END PROCS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for PROCS.OUTER, an external procedure: a frame of 8 bytes below FP
+;   X      FIXED BINARY(31)                        -4(FP)  PROCS.OUTER.X
+;   $LINK  the static link, the parent block's FP  -8(FP)  PROCS.OUTER.$LINK
+;
+PROCS.OUTER.X = -4			; X, FIXED BINARY(31)
+PROCS.OUTER.$LINK = -8			; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	PROCS.OUTER,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+	MOVL	R1,PROCS.OUTER.$LINK(FP)
+	MOVL	FP,R1
+	CALLS	#0,G^PROCS.OUTER.MIDDLE
+	MOVL	#1,R0
+	RET
+
+; Storage map for PROCS.OUTER.MIDDLE, an external procedure: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  PROCS.OUTER.MIDDLE.$LINK
+;
+PROCS.OUTER.MIDDLE.$LINK = -4		; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	PROCS.OUTER.MIDDLE,^M<IV,DV,R2>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,PROCS.OUTER.MIDDLE.$LINK(FP)
+	MOVL	PROCS.OUTER.MIDDLE.$LINK(FP),R0
+	MOVL	PROCS.OUTER.MIDDLE.$LINK(FP),R1
+	MOVL	PROCS.OUTER.MIDDLE.$LINK(FP),R2
+	MOVL	PROCS.OUTER.$LINK(R2),R2
+	ADDL3	PROCS.OUTER.X(R1),PROCS.N(R2),PROCS.OUTER.X(R0)
+	MOVL	PROCS.OUTER.MIDDLE.$LINK(FP),R1
+	CALLS	#0,G^PROCS.OUTER.SIBLING
+	MOVL	PROCS.OUTER.MIDDLE.$LINK(FP),R1
+	CALLS	#0,G^PROCS.OUTER.MIDDLE
+	MOVL	#1,R0
+	RET
+
+; Storage map for PROCS.OUTER.SIBLING, an external procedure: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  PROCS.OUTER.SIBLING.$LINK
+;
+PROCS.OUTER.SIBLING.$LINK = -4		; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	PROCS.OUTER.SIBLING,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,PROCS.OUTER.SIBLING.$LINK(FP)
+	MOVL	PROCS.OUTER.SIBLING.$LINK(FP),R0
+	MOVL	PROCS.OUTER.$LINK(R0),R0
+	MOVL	PROCS.OUTER.SIBLING.$LINK(FP),R1
+	MOVL	PROCS.OUTER.X(R1),PROCS.N(R0)
+	MOVL	#1,R0
+	RET
+
+	.END	PROCS

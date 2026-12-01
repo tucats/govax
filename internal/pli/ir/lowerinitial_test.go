@@ -46,7 +46,7 @@ func TestComputedFactors(t *testing.T) {
 	}
 
 	prog := &Program{}
-	ctx := &lowering{prog: prog, statics: newStatics(&sema.Program{}, prog), vars: map[*sema.Symbol]*Slot{}}
+	ctx := &lowering{prog: prog, statics: newStatics(&sema.Program{}, prog), vars: map[*sema.Symbol]*Slot{}, routines: map[*sema.Block]*Routine{}}
 	r := lowerBlock(ctx, block, nil, block.Name)
 	if err := Check(r); err != nil {
 		t.Fatalf("Check: %v", err)

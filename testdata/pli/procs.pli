@@ -1,0 +1,62 @@
+/* Internal procedures (13.1): recursion through outer variables, each
+   recursive activation with its own AUTOMATIC variable, procedures nested
+   three deep reaching their parent's and grandparent's variables and a
+   STATIC one of the main procedure, and a call from the deepest to a
+   procedure declared two blocks out, its static link walked. */
+PROCS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (N, RESULT, LEVEL) FIXED BINARY(31), TRAIL CHARACTER(40) VARYING;
+    DECLARE COUNT FIXED BINARY(31) STATIC INITIAL(0);
+
+    N = 5;
+    RESULT = 1;
+    CALL FACT;
+    PUT SKIP LIST('5!', RESULT);
+    LEVEL = 0;
+    TRAIL = '';
+    CALL DEPTH;
+    PUT SKIP LIST(TRIM(TRAIL));
+    CALL OUTER;
+    PUT SKIP LIST('count', COUNT);
+
+FACT: PROCEDURE;
+    IF N <= 1 THEN RETURN;
+    RESULT = RESULT * N;
+    N = N - 1;
+    CALL FACT;
+END FACT;
+
+DEPTH: PROCEDURE;
+    DECLARE MINE FIXED BINARY(31);
+    MINE = LEVEL;
+    LEVEL = LEVEL + 1;
+    IF LEVEL < 4 THEN CALL DEPTH;
+    TRAIL = TRAIL || TRIM(CHARACTER(MINE)) || ' ';
+END DEPTH;
+
+OUTER: PROCEDURE;
+    DECLARE X FIXED BINARY(31);
+    X = 100;
+    CALL MIDDLE;
+    PUT SKIP LIST('outer x', X);
+
+MIDDLE: PROCEDURE;
+        DECLARE Y FIXED BINARY(31);
+        Y = 10;
+        X = X + Y;
+        CALL INNER;
+        PUT SKIP LIST('middle y', Y);
+
+INNER:  PROCEDURE;
+            X = X + 1;
+            Y = Y + 1;
+            COUNT = COUNT + 1;
+            CALL SIBLING;
+        END INNER;
+    END MIDDLE;
+
+SIBLING: PROCEDURE;
+        COUNT = COUNT + 10;
+        PUT SKIP LIST('sibling sees x', X);
+    END SIBLING;
+END OUTER;
+END PROCS;

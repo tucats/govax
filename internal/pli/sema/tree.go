@@ -183,6 +183,10 @@ type Symbol struct {
 	// (14.6.1); nil for a plain label.
 	Subscripts []int64
 
+	// Proc is an internal procedure's block, for its entry constant (the
+	// procedure's name); nil for any other name.
+	Proc *Block
+
 	// Initial is a variable's INITIAL list, analyzed (initial.go); nil if
 	// it has none. An AUTOMATIC variable's is assigned by the block's
 	// entry code at each activation (11.1.5).
@@ -306,6 +310,14 @@ type DoSpec struct {
 	While, Until  Expr
 	ByBeforeTo    bool
 	Repeat        bool
+}
+
+// Call is a CALL statement of an internal procedure without parameters
+// (13.1.4): Proc is the procedure's block. (Arguments, external
+// procedures, and entry variables come with later subtasks.)
+type Call struct {
+	StmtBase
+	Proc *Block
 }
 
 // Begin is a begin block where it stands among its parent's statements

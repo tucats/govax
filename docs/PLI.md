@@ -1701,9 +1701,9 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 ## 7. Control flow and procedures
 
 *(In progress.)* This chapter is PL/I's statements that choose and
-repeat, and its procedures. Still to come: internal and external
-procedures, arguments and parameters, functions, ENTRY, and calls to
-procedures in other languages.
+repeat, and its procedures. Still to come: external procedures,
+arguments and parameters, functions, ENTRY, and calls to procedures in
+other languages.
 
 ### 7.1 DO groups
 
@@ -1824,6 +1824,32 @@ A begin block in a loop starts afresh each time, its AUTOMATIC variables
 given their INITIAL values again. `RETURN` in a begin block returns from
 the procedure the block is in, not only from the block (13.1.6). A GOTO
 out of a begin block, to a label outside it, is still to come.
+
+### 7.5 Internal procedures
+
+A procedure written inside another is an internal procedure, run by
+`CALL name;` from the block it is in or any block inside that one (13.1).
+It is skipped where it stands. Like a begin block, it sees the variables
+of the blocks around it, however deep, and its own AUTOMATIC variables
+are made afresh at each call, so every procedure may call itself:
+
+```pli
+LEVEL = 0;
+CALL DEPTH;
+
+DEPTH: PROCEDURE;
+    DECLARE MINE FIXED BINARY(31);   /* each call has its own */
+    MINE = LEVEL;
+    LEVEL = LEVEL + 1;
+    IF LEVEL < 4 THEN CALL DEPTH;
+    PUT LIST(MINE);                  /* 3, 2, 1, 0 */
+END DEPTH;
+```
+
+`RETURN;` or the procedure's END goes back to the statement after the
+CALL. (VAX-11 PL/I's RECURSIVE option says what every procedure may do
+anyway; govax reads and ignores it.) Parameters, functions, and calls of
+external procedures are still to come.
 
 ## 8. Based data, areas, and pointers
 

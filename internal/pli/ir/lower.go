@@ -24,7 +24,7 @@ const Normal = 1
 // lower is a compiler bug, a panic.
 func Lower(p *sema.Program) *Program {
 	prog := &Program{}
-	ctx := &lowering{prog: prog, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}}
+	ctx := &lowering{prog: prog, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}, routines: map[*sema.Block]*Routine{}}
 
 	for _, b := range p.Procedures {
 		lowerBlock(ctx, b, nil, b.Name)
@@ -38,9 +38,10 @@ func Lower(p *sema.Program) *Program {
 // those nested in it; its STATIC variables; and every block's variables'
 // slots, so that a nested block finds an outer block's (varMem).
 type lowering struct {
-	prog    *Program
-	statics *statics
-	vars    map[*sema.Symbol]*Slot
+	prog     *Program
+	statics  *statics
+	vars     map[*sema.Symbol]*Slot
+	routines map[*sema.Block]*Routine
 }
 
 // nestedName is a nested block's routine's name (PHASE-119's Decision 9):
@@ -75,8 +76,9 @@ func (l *lowerer) frameOf(target *Routine) Value {
 
 // lowerer lowers one block into a routine.
 type lowerer struct {
-	r   *Routine
-	ctx *lowering
+	r     *Routine
+	ctx   *lowering
+	block *sema.Block
 
 	// current is the block statements are added to.
 	current *Block
@@ -168,6 +170,8 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 	// defines an outer routine's slots' symbols before a nested one uses
 	// them.
 	ctx.prog.Routines = append(ctx.prog.Routines, l.r)
+	ctx.routines[b] = l.r
+	l.block = b
 
 	l.current = l.newBlock("")
 	l.add(&Line{Pos: b.Pos})
@@ -178,6 +182,14 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		l.r.Link = l.hold(Control, 4, "the static link, the parent block's FP")
 		l.r.Link.Name = "$LINK"
 		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
+	}
+
+	// The block's internal procedures, each a routine of its own, made
+	// once whatever calls it (a begin block's is made where it stands).
+	for _, nb := range b.Blocks {
+		if nb.Kind == sema.ProcedureBlock {
+			lowerBlock(ctx, nb, l.r, nestedName(name, nb))
+		}
 	}
 
 	// 11.1.5: an AUTOMATIC variable's initial value "assigned at block
@@ -453,6 +465,8 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.current.End = &Return{Status: &Const{Value: Normal, W: Long}}
 	case *sema.Begin:
 		l.begin(s)
+	case *sema.Call:
+		l.callStmt(s)
 	case *sema.Stop:
 		l.add(&Call{Routine: Stop})
 		l.current.End = &NoReturn{}
@@ -526,4 +540,23 @@ func (l *lowerer) stackSpace(size Value, note string) Mem {
 	l.add(&StackAlloc{Size: size, To: Mem{Slot: ptr}})
 
 	return Mem{Slot: ptr, Deferred: true}
+}
+
+// callStmt lowers CALL of an internal procedure (13.1.4): its routine,
+// called with the static link it needs, the frame of the activation of the
+// block it is declared in: this one's FP when that is this block, else the
+// link walked out to it (A.6).
+func (l *lowerer) callStmt(s *sema.Call) {
+	// The callee's routine may not be made yet (a procedure called from a
+	// sibling lowered before it), but its name follows from its parent's,
+	// which is made: the parent's activation is this one or around it.
+	parent := l.ctx.routines[s.Proc.Parent]
+	name := nestedName(parent.Name, s.Proc)
+
+	var link Value = &Register{N: FP}
+	if s.Proc.Parent != l.block {
+		link = l.frameOf(parent)
+	}
+
+	l.add(&Call{Routine: name, Link: link})
 }

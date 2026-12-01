@@ -274,6 +274,8 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+"STOP")
 	case *Null:
 		d.line(base.Pos, depth, label+"(null)")
+	case *Call:
+		d.line(base.Pos, depth, label+"CALL "+s.Proc.Name)
 	case *Begin:
 		d.line(base.Pos, depth, label+"BEGIN")
 		d.body(s.Block.Body, depth+1)
