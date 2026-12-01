@@ -183,7 +183,7 @@ func (a *analyzer) initItem(sym *Symbol, written *ast.InitItem, static bool) (*I
 		return item, false
 	}
 
-	converted, good := a.convertTo(value, sym.Type, written.Value.Position())
+	converted, good := a.convertTo(value, sym.Type, written.Value.Position(), "INITCVT")
 	if !good {
 		return item, false
 	}

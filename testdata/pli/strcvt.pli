@@ -1,0 +1,62 @@
+/* Conversions between numbers and character strings (Appendix A): a
+   number becomes its PUT LIST characters, padded or cut; a string is read
+   as an arithmetic constant, truncated to a FIXED target or rounded to a
+   FLOAT one. */
+STRCVT: PROCEDURE OPTIONS(MAIN);
+    DECLARE C CHARACTER(12), S CHARACTER(4), V CHARACTER(20) VARYING;
+    DECLARE D FIXED DECIMAL(7,5), E FIXED DECIMAL(6,6), F FIXED DECIMAL(5,2);
+    DECLARE I FIXED BINARY(15), K FIXED BINARY(31), B FIXED BINARY(15,4);
+    DECLARE X FLOAT DECIMAL(2), Y FLOAT BINARY(24);
+    DECLARE T CHARACTER(6) STATIC INITIAL(42);
+    DECLARE G FIXED DECIMAL(4,1) INITIAL('12.25');
+
+    D = 12.34567;
+    PUT SKIP LIST('[' || CHARACTER(D) || ']');
+    PUT SKIP LIST('[' || CHARACTER(D, 4) || ']');
+    C = D;
+    PUT SKIP LIST('[' || C || ']');
+    E = -.003344;
+    PUT SKIP LIST('[' || CHARACTER(E) || ']');
+    F = -5;
+    PUT SKIP LIST('[' || CHARACTER(F) || ']');
+    I = -42;
+    PUT SKIP LIST('[' || CHARACTER(I) || ']');
+    K = 2147483647;
+    PUT SKIP LIST('[' || CHARACTER(K) || ']');
+    B = 1.6875;
+    PUT SKIP LIST('[' || CHARACTER(B) || ']');
+    X = 25E25;
+    PUT SKIP LIST('[' || CHARACTER(X) || ']');
+    Y = -0.15625;
+    PUT SKIP LIST('[' || CHARACTER(Y) || ']');
+    V = F;
+    PUT SKIP LIST('[' || V || ']', LENGTH(V));
+    C = 5;
+    PUT SKIP LIST('[' || C || ']');
+    C = -1.5E1;
+    PUT SKIP LIST('[' || C || ']');
+    PUT SKIP LIST('[' || T || ']', G);
+
+    F = ' -1.5E1 ';
+    PUT SKIP LIST(F);
+    F = '3.14159';
+    PUT SKIP LIST(F);
+    F = '';
+    PUT SKIP LIST(F);
+    K = '  +123  ';
+    PUT SKIP LIST(K);
+    B = '1.7';
+    PUT SKIP LIST(B);
+    Y = '0.1';
+    PUT SKIP LIST(Y);
+    S = '1.5';
+    K = S + 1;
+    F = S;
+    PUT SKIP LIST(K, F);
+    C, K = 7;
+    PUT SKIP LIST('[' || C || ']', K);
+    S, F = '2.5';
+    PUT SKIP LIST('[' || S || ']', F);
+    V = 1E-3 * K;
+    PUT SKIP LIST(V);
+END STRCVT;

@@ -56,10 +56,11 @@
 38:5     X = ATAN(0E+00:FLT DEC(1) F, 0E+00:FLT DEC(1) F):FLT DEC(1) F
 39:5     X = EXP(1.000E+03:FLT DEC(4) F):FLT DEC(4) F
 40:5     X = ATANH(1E+00:FLT DEC(1) F):FLT DEC(1) F
+45:5     X = SQRT(cvt(cvt(C):DEC(31)):FLT DEC(15) D):FLT DEC(15) D
 47:1   END MATH
 --- messages
 42:9 BUILTINARGS SQRT takes 1 argument, not 0
 43:9 BUILTINARGS SQRT takes 1 argument, not 2
 44:9 BUILTINARGS ATAN takes 1 or 2 arguments, not 3
-45:14 NOTIMPL a CHARACTER(4) argument of SQRT is not implemented yet
+45:14 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as SQRT's argument
 46:9 BUILTINARGS ATANH takes 1 argument, not 2

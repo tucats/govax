@@ -47,6 +47,8 @@ func (l *lowerer) textOf(e sema.Expr) Text {
 		return l.concat(e)
 	case *sema.Substr:
 		return l.substr(e)
+	case *sema.Convert:
+		return l.convertText(e)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a character value", e))

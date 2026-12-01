@@ -45,6 +45,7 @@
 40:5     G = H
 41:5     A, I = 7:BIN(5)
 42:5     PUT LIST(A, G, 'END':CHAR(3))
+53:5     I = cvt('A':CHAR(1)):BIN(31)
 58:1   END ARRAYS
 --- messages
 10:13 TOOMANYDIMS W1 has 9 dimensions, and an array has at most 8 (10.1.1)
@@ -67,7 +68,8 @@
 50:9 ARRAYASSIGN the array A can be assigned only to an array with the same type and bounds (10.1.4)
 51:9 ARRAYASSIGN the array C can be assigned only to an array with the same type and bounds (10.1.4)
 52:9 ARRAYASSIGN the array B can be assigned only to an array with the same type and bounds (10.1.4)
-53:5 NOTIMPL converting CHARACTER(1) to FIXED BINARY(31) is not implemented yet
+53:9 ASSIGNCVT this CHARACTER(1) value is converted to FIXED BINARY(31) by the assignment
+53:9 CONSTCONV the constant 'A' isn't a number, so converting it to FIXED BINARY(31) will fail when the program runs
 54:7 NOTIMPL a CHARACTER(1) subscript is not implemented yet
 55:8 ARRAYSCALAR A is an array, and stands here only with subscripts
 56:8 NOTIMPL an array element as a DO's control variable is not implemented yet

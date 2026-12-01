@@ -19,7 +19,8 @@ import (
 // is compiled by PLI, assembled by MACRO, linked by LINK against
 // GOVAX$PLIRTL, and run, and what it prints is compared with name.out, the
 // expected terminal output followed by SHOW SYMBOL's line for $STATUS. PLI,
-// MACRO, and LINK must say nothing. The expected output is worked by hand
+// MACRO, and LINK must say nothing, but for PLI's warnings in name.msg, a
+// program's that converts implicitly (12.4.3). The expected output is worked by hand
 // from the manual's rules and the phase docs' choices, never copied from a
 // run. A file of another type in the directory (name.inc, a file a
 // program's %INCLUDE names) is copied to the volume before any program
@@ -38,7 +39,7 @@ var pliPrograms = filepath.Join("..", "..", "testdata", "pli")
 
 // pliPagingPrograms are the programs also run with paging on (Decision 20:
 // both paging modes for a subset).
-var pliPagingPrograms = []string{"arith", "arrays", "bits", "builtin", "calendar", "chars", "convert", "decimal", "doarith", "euclid", "floats", "initial", "layout", "ledger", "loops", "mathfns", "numeric", "overflow", "powers", "scaled", "squares", "statics", "stock", "structs", "varying"}
+var pliPagingPrograms = []string{"arith", "arrays", "bits", "builtin", "calendar", "chars", "convert", "decimal", "doarith", "euclid", "floats", "initial", "layout", "ledger", "loops", "mathfns", "numeric", "overflow", "powers", "scaled", "squares", "statics", "stock", "strcvt", "structs", "varying"}
 
 // TestPLIPrograms runs the PL/I corpus in shards of corpusShardSize
 // programs, each shard a subtest in a process of its own, so the shards run
@@ -105,14 +106,29 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 				t.Fatal(err)
 			}
 
+			// A program that converts between numbers and strings
+			// implicitly has the warnings PLI must give in name.msg
+			// (12.4.3); any other must compile without a word.
+			messages, err := os.ReadFile(strings.TrimSuffix(source, ".pli") + ".msg")
+			if err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+
 			buf.Reset()
 
 			for _, command := range []string{"PLI ", "MACRO ", "LINK "} {
 				shareFindRun(t, d, command+upper)
 
-				if out := buf.String(); out != "" {
-					t.Fatalf("%s%s said:\n%s", command, upper, out)
+				expected := ""
+				if command == "PLI " {
+					expected = string(messages)
 				}
+
+				if out := buf.String(); out != expected {
+					t.Fatalf("%s%s said:\n%s\nwant:\n%s", command, upper, out, expected)
+				}
+
+				buf.Reset()
 			}
 
 			// A program ended by a trap shows where its code is, in the
@@ -139,7 +155,7 @@ func copyPLIIncludes(t *testing.T, c *Console, dir string) {
 
 	for _, file := range files {
 		switch filepath.Ext(file.Name()) {
-		case ".pli", ".out", ".in", ".md", ".txt", "":
+		case ".pli", ".out", ".msg", ".in", ".md", ".txt", "":
 			continue
 		}
 

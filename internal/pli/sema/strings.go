@@ -35,6 +35,8 @@ func init() {
 	stringBuiltins = map[string]func(*analyzer, *builtinCall) Expr{
 		"SUBSTR": (*analyzer).substrBuiltin,
 		"LENGTH": (*analyzer).lengthBuiltin,
+
+		"CHARACTER": (*analyzer).charBuiltin,
 	}
 }
 
@@ -90,8 +92,8 @@ func unit(t Type) string {
 }
 
 // stringArg analyzes a string built-in's argument i, which must be a
-// CHARACTER or BIT value; any other is BUILTINTYPE (a conversion to
-// character is subtask 4's).
+// CHARACTER or BIT value; any other is BUILTINTYPE (19.2 names a string;
+// CHARACTER() converts a number to one).
 func (a *analyzer) stringArg(c *builtinCall, i int) Expr {
 	e := a.expr(c.args[i])
 

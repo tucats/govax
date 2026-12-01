@@ -59,6 +59,17 @@ const (
 	ConvertFloatPacked = "PLIG$CVT_FP"
 )
 
+// GOVAX$PLIRTL's conversions between arithmetic values and characters
+// (PHASE-124's A.5 and A.11): PLIG$CVT_TEXT(source, target) makes an
+// arithmetic value, described as a PUT LIST item is, the characters PL/I
+// converts it to, fitted to a class S target; PLIG$CVT_FROM_TEXT(source,
+// target) reads a class S string as an arithmetic constant into a class
+// SD packed or floating target.
+const (
+	ConvertToText   = "PLIG$CVT_TEXT"
+	ConvertFromText = "PLIG$CVT_FROM_TEXT"
+)
+
 // longDigits is how many decimal digits any longword has room for: CVTLP's
 // result of a longword is at most 10 digits.
 const longDigits = 10
@@ -238,6 +249,8 @@ func (l *lowerer) convertLong(e *sema.Convert) Value {
 		return l.packedToBinary(l.dec(e.Operand), from.Scale, to.Scale)
 	case from.IsFloat():
 		return l.floatToBinary(l.flt(e.Operand), to.Scale)
+	case from.Kind == sema.Character:
+		return l.textToLong(l.textOf(e.Operand), to.Scale)
 	}
 
 	panic(fmt.Sprintf("ir: converting %s to %s", from, to))
@@ -256,6 +269,8 @@ func (l *lowerer) convertPacked(e *sema.Convert, into *Packed) Packed {
 		l.add(&Shift{To: dst, From: l.dec(e.Operand), Count: to.Scale - from.Scale})
 	case from.IsFloat():
 		l.floatToPacked(l.flt(e.Operand), dst, to.Scale)
+	case from.Kind == sema.Character:
+		l.textToPacked(l.textOf(e.Operand), dst, to.Scale)
 	default:
 		panic(fmt.Sprintf("ir: converting %s to %s", from, to))
 	}
@@ -276,6 +291,8 @@ func (l *lowerer) convertFloat(e *sema.Convert, into *Floating) Floating {
 		l.packedToFloat(l.dec(e.Operand), from.Scale, dst)
 	case from.IsFloat():
 		l.add(&FloatMove{To: dst, From: l.flt(e.Operand)})
+	case from.Kind == sema.Character:
+		l.textToFloat(l.textOf(e.Operand), dst)
 	default:
 		panic(fmt.Sprintf("ir: converting %s to %s", from, to))
 	}
@@ -305,4 +322,111 @@ func (l *lowerer) storeConverted(to Mem, t sema.Type, h held) bool {
 	}
 
 	return true
+}
+
+// textToPacked stores the number a string reads as (A.1.4) in dst, packed
+// decimal of scale dq, its excess fractional digits truncated:
+// GOVAX$PLIRTL's PLIG$CVT_FROM_TEXT.
+func (l *lowerer) textToPacked(t Text, dst Packed, dq int) {
+	to := l.described(packedDescriptor(dst, dq), dst.At, "a converted value's descriptor")
+	l.add(&Call{Routine: ConvertFromText, Args: []Value{&Addr{Of: l.textItem(t)}, &Addr{Of: to}}})
+}
+
+// textToFloat stores the number a string reads as in dst, rounded to its
+// format: PLIG$CVT_FROM_TEXT.
+func (l *lowerer) textToFloat(t Text, dst Floating) {
+	to := l.described(floatDescriptor(dst.Format), dst.At, "a converted value's descriptor")
+	l.add(&Call{Routine: ConvertFromText, Args: []Value{&Addr{Of: l.textItem(t)}, &Addr{Of: to}}})
+}
+
+// textToLong is the number a string reads as, as a longword holding the
+// FIXED BINARY value of scale bq it converts to: read into FIXED
+// DECIMAL(31, max(bq,0)) first, which keeps every fractional digit that
+// matters (each multiple of 2^-bq has bq decimal places, so truncating to
+// them truncates to a multiple of 2^-bq too), then converted as any packed
+// value is.
+func (l *lowerer) textToLong(t Text, bq int) Value {
+	q := max(bq, 0)
+	p := l.packedTemp(sema.MaxDecimal)
+	l.textToPacked(t, p, q)
+
+	return l.packedToBinary(p, q, bq)
+}
+
+// convertText is a Convert to CHARACTER(n): an arithmetic value made the
+// characters PL/I converts it to (A.5) by PLIG$CVT_TEXT, padded with
+// blanks or cut to n, in a temporary of n bytes; a character value (19.2's
+// CHARACTER(s, n)) moved there, padded or cut.
+func (l *lowerer) convertText(e *sema.Convert) Text {
+	n := e.T.Length
+	slot := l.temporary(Temporary, max(n, 1), "a converted value")
+	dst := Text{At: Mem{Slot: slot}, Length: n}
+
+	if e.Operand.Type().Kind == sema.Character {
+		l.add(&Move{To: dst, From: l.textOf(e.Operand)})
+
+		return dst
+	}
+
+	l.toText(l.item(e.Operand), dst)
+
+	return dst
+}
+
+// toText converts the arithmetic value src describes (a PUT LIST item's
+// descriptor) into dst's characters, padded or cut: PLIG$CVT_TEXT.
+func (l *lowerer) toText(src Mem, dst Text) {
+	to := l.described(Descriptor{Class: ClassS, Dtype: DtypeT, Length: dst.Length}, dst.At, "a converted value's descriptor")
+	l.add(&Call{Routine: ConvertToText, Args: []Value{&Addr{Of: src}, &Addr{Of: to}}})
+}
+
+// storeCrossing stores a held value at a place of type t when one is
+// arithmetic and the other a character string, converting it (A.5); it
+// reports whether it did.
+func (l *lowerer) storeCrossing(to Mem, t sema.Type, h held) bool {
+	switch {
+	case h.isText && t.Kind == sema.FixedDecimal:
+		l.textToPacked(h.text, Packed{At: to, Digits: t.Precision}, t.Scale)
+	case h.isText && t.IsFloat():
+		l.textToFloat(h.text, Floating{At: to, Format: t.Format})
+	case h.isText && t.Kind == sema.FixedBinary:
+		l.add(&Assign{To: to, Value: narrowed(l.textToLong(h.text, t.Scale), WidthOf(t))})
+	case t.Kind == sema.Character && h.typ.IsArithmetic():
+		text := l.heldText(h)
+		l.storeText(to, t, text)
+	default:
+		return false
+	}
+
+	return true
+}
+
+// heldText is a held arithmetic value as the characters it converts to: a
+// constant's made now, any other's by PLIG$CVT_TEXT into a temporary.
+func (l *lowerer) heldText(h held) Text {
+	if h.constant != nil {
+		s := sema.TextForm(h.constant)
+
+		return Text{At: Mem{Datum: l.text(s)}, Length: len(s)}
+	}
+
+	var src Mem
+
+	switch {
+	case h.isDec:
+		src = l.framed(decimalItem(h.typ), h.dec.At)
+	case h.isFloat:
+		src = l.framed(floatItem(h.typ), h.flt.At)
+	default:
+		temp := l.temporary(Temporary, 4, "a value for a statement")
+		l.add(&Assign{To: Mem{Slot: temp}, Value: widened(h.binary)})
+		src = l.framed(binaryItem(h.typ, Long), Mem{Slot: temp})
+	}
+
+	n := sema.TextLength(h.typ)
+	slot := l.temporary(Temporary, n, "a converted value")
+	dst := Text{At: Mem{Slot: slot}, Length: n}
+	l.toText(src, dst)
+
+	return dst
 }

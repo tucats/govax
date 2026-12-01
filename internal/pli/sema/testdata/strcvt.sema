@@ -1,0 +1,57 @@
+-      FILE BLOCK
+2:1      STRCVT  entry  external
+2:1    PROCEDURE STRCVT OPTIONS(MAIN) frame 40
+3:13     C  CHARACTER(12)  at -30
+3:30     S  CHARACTER(4)  at -34
+3:46     V  CHARACTER(8) VARYING  at -18
+4:13     D  FIXED DECIMAL(7,5)  at -38
+4:35     K  FIXED BINARY(31)  at -4
+4:55     X  FLOAT BINARY(24)  at -8
+5:13     B  BIT(4)  at -39
+5:23     T  CHARACTER(6)  static $DATA  INITIAL('   42 ':CHAR(6))
+12:9     CHARACTER  built-in  contextual
+29:9     ABS  built-in  contextual
+35:9     DECIMAL  built-in  contextual
+8:5      C = '   5        ':CHAR(12)
+9:5      C = '-1.5E+01    ':CHAR(12)
+10:5     C = cvt(D):CHAR(10)
+11:5     V = cvt(K):CHAR(14)
+12:5     S = cvt(D):CHAR(4)
+13:5     C = cvt(X):CHAR(14)
+14:5     C = cvt(S):CHAR(2)
+15:5     C = '  12        ':CHAR(12)
+21:5     D = -15.00000:DEC(7,5)
+22:5     D = cvt('1.2.3':CHAR(5)):DEC(7,5)
+23:5     K = cvt('A':CHAR(1)):BIN(31)
+25:5     K = cvt(S):BIN(31)
+26:5     X = cvt(S):FLT BIN(24) F
+27:5     K = cvt((cvt(S):DEC(31) + 1:DEC(1)):DEC(31)):BIN(31)
+28:5     K = 6:BIN(31)
+29:5     K = cvt(ABS(cvt(S):DEC(31)):DEC(31)):BIN(31)
+30:5     K = cvt((-cvt(S):DEC(31)):DEC(31)):BIN(31)
+36:1   END STRCVT
+--- messages
+5:53 INITCVT this INITIAL value, FIXED DECIMAL(2), is converted to CHARACTER(6)
+8:9 ASSIGNCVT this FIXED DECIMAL(1) value is converted to CHARACTER(12) by the assignment
+9:9 ASSIGNCVT this FLOAT DECIMAL(2) value is converted to CHARACTER(12) by the assignment
+10:9 ASSIGNCVT this FIXED DECIMAL(7,5) value is converted to CHARACTER(12) by the assignment
+11:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(8) VARYING by the assignment
+16:22 NOTIMPL CHARACTER with a computed length is not implemented yet
+17:22 BADLENGTH the result length of CHARACTER must be an integer constant from 0 to 32767
+18:19 NOTIMPL CHARACTER of a BIT(4) value is not implemented yet
+21:9 ASSIGNCVT this CHARACTER(8) value is converted to FIXED DECIMAL(7,5) by the assignment
+22:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED DECIMAL(7,5) by the assignment
+22:9 CONSTCONV the constant '1.2.3' isn't a number, so converting it to FIXED DECIMAL(7,5) will fail when the program runs
+23:9 ASSIGNCVT this CHARACTER(1) value is converted to FIXED BINARY(31) by the assignment
+23:9 CONSTCONV the constant 'A' isn't a number, so converting it to FIXED BINARY(31) will fail when the program runs
+24:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED DECIMAL(7,5) by the assignment
+24:9 CONSTRANGE the value 99999 doesn't fit in the storage of FIXED DECIMAL(7,5)
+25:9 ASSIGNCVT this CHARACTER(4) value is converted to FIXED BINARY(31) by the assignment
+26:9 ASSIGNCVT this CHARACTER(4) value is converted to FLOAT BINARY(24) by the assignment
+27:9 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as an operand of +
+28:9 NOTARITH this CHARACTER(1) value is converted to FIXED DECIMAL(31) as an operand of *
+29:13 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as ABS's argument
+30:10 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as prefix -'s operand
+33:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(4) one; convert one with a conversion built-in (12.2.2)
+34:10 BADCOMPARE a BIT(4) value can't be compared with a FIXED DECIMAL(1) one; convert one with a conversion built-in (12.2.2)
+35:17 NOTIMPL a CHARACTER(4) argument of DECIMAL is not implemented yet

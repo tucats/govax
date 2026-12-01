@@ -126,6 +126,10 @@ func (a *analyzer) str(t lex.Token) Expr {
 // operand is folded.
 func (a *analyzer) prefix(e *ast.Prefix) Expr {
 	operand := a.expr(e.Operand)
+	if e.Op == lex.Plus || e.Op == lex.Minus {
+		operand = a.arithOperand(operand, "as prefix "+e.Op.String()+"'s operand")
+	}
+
 	t := operand.Type()
 
 	switch {
@@ -197,15 +201,13 @@ var (
 // binary (toBinary), and every operand of a FLOAT operation is made FLOAT
 // (toFloat). opPos is where the operator stands.
 func (a *analyzer) arithmetic(opPos source.Pos, op Op, left, right Expr) Expr {
-	lt, rt := left.Type(), right.Type()
 	pos := left.Position()
+	what := "as an operand of " + op.String()
+	left, right = a.arithOperand(left, what), a.arithOperand(right, what)
+	lt, rt := left.Type(), right.Type()
 
-	for _, t := range []Type{lt, rt} {
-		if !t.IsArithmetic() {
-			a.notImpl(opPos, "arithmetic on a "+t.String()+" value")
-
-			return &broken{pos: pos}
-		}
+	if lt.Kind == Invalid || rt.Kind == Invalid {
+		return &broken{pos: pos}
 	}
 
 	t, problem := arithResult(op, lt, rt, a.gFloat)
@@ -353,6 +355,8 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 		}
 
 		return &Compare{Op: op, Left: left, Right: right}
+	case lt.IsArithmetic() && rt.IsString() || lt.IsString() && rt.IsArithmetic():
+		a.report("BADCOMPARE", opPos, lt.String(), rt.String())
 	default:
 		a.notImpl(opPos, "comparing a "+lt.String()+" value with a "+rt.String()+" one")
 	}

@@ -1,0 +1,36 @@
+/* Conversions between numbers and character strings (Phase 124's A.5). */
+STRCVT: PROCEDURE OPTIONS(MAIN);
+    DECLARE C CHARACTER(12), S CHARACTER(4), V CHARACTER(8) VARYING;
+    DECLARE D FIXED DECIMAL(7,5), K FIXED BINARY(31), X FLOAT BINARY(24);
+    DECLARE B BIT(4), T CHARACTER(6) STATIC INITIAL(42);
+
+    /* A number to characters: folded, or a Convert of its length. */
+    C = 5;
+    C = -1.5E1;
+    C = D;
+    V = K;
+    S = CHARACTER(D, 4);
+    C = CHARACTER(X);
+    C = CHARACTER(S, 2);
+    C = CHARACTER(12.34567, 4);
+    C = CHARACTER(K, K);
+    C = CHARACTER(K, 40000);
+    C = CHARACTER(B);
+
+    /* Characters to a number: folded, CONSTCONV, or a Convert. */
+    D = ' -1.5E1 ';
+    D = '1.2.3';
+    K = 'A';
+    D = '99999';
+    K = S;
+    X = S;
+    K = S + 1;
+    K = '2' * 3;
+    K = ABS(S);
+    K = -S;
+
+    /* No comparison of a number with a string. */
+    IF K = S THEN K = 1;
+    IF B > 1 THEN K = 1;
+    D = DECIMAL(S);
+END STRCVT;

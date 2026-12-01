@@ -1,0 +1,17 @@
+/* Conversions between numbers and character strings (Phase 124's A.5). */
+STRCVT: PROCEDURE OPTIONS(MAIN);
+    DECLARE C CHARACTER(12), S CHARACTER(4), V CHARACTER(8) VARYING;
+    DECLARE D FIXED DECIMAL(7,5), K FIXED BINARY(31), B FIXED BINARY(15,4);
+    DECLARE X FLOAT BINARY(24);
+
+    C = D;
+    V = K;
+    S = CHARACTER(X, 4);
+    D = S;
+    K = S;
+    B = S;
+    X = V;
+    K = S + 1;
+    C, K = D;
+    S, D = V;
+END STRCVT;

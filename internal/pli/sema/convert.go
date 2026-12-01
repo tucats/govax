@@ -1,0 +1,476 @@
+package sema
+
+import (
+	"math/big"
+	"strings"
+
+	"github.com/tucats/govax/internal/vaxfloat"
+)
+
+// Conversions between arithmetic values and character strings
+// (docs/planning/PHASE-124 - PLI strings bits and pictures.md, A.5; the
+// 1983 manual's Appendix A and 12.4).
+//
+// Each conversion makes an intermediate value of the source, then fits it
+// to the target:
+//
+//   - An arithmetic value becomes a character string of a length fixed by
+//     its type (TextLength): a FIXED DECIMAL(p,q) value p+3 characters, its
+//     digits right-justified with a point before the last q and a minus
+//     just before the first (A.3.1.1); a FIXED BINARY(p,q) value first
+//     made FIXED DECIMAL(1+⌈p/3.32⌉, ⌈q/3.32⌉), its excess fractional
+//     digits truncated; a FLOAT value an E form of its decimal precision's
+//     digits, rounded (A.3.1.2). The string is then padded with blanks or
+//     cut, as any character value given a character target is. This is
+//     exactly what PUT LIST writes (GOVAX$PLIRTL's PLIG$CVT_TEXT does both),
+//     except that a FIXED BINARY value with more digits than its converted
+//     precision is FIXEDOVERFLOW here and a wider item in PUT LIST.
+//   - A character string becomes a number by being read as an arithmetic
+//     constant (A.1.4): blanks at either end, an optional sign, a fixed-
+//     or floating-point decimal constant; a null or blank string is 0;
+//     anything else is the ERROR condition (until Phase 127, GOVAX$PLIRTL
+//     signals OTS$_INPCONERR). The value is exact until its one truncation
+//     or rounding to the target (A.1.1). Where a character value is an
+//     operand of an arithmetic operator, its type is FIXED DECIMAL(31,0)
+//     (12.4.2), so '1.5' + 1 is 2.
+//
+// Worked through: FIXED DECIMAL(7,5) 12.34567 is "  12.34567"; given a
+// CHARACTER(4) target, "  12" (19.2's CHARACTER example). FIXED BINARY(15)
+// -42 is FIXED DECIMAL(6), "    -42". FLOAT DECIMAL(2) 25E25 is " 2.5E+26".
+// ' -1.5E1 ' given FIXED DECIMAL(5,1) is -15.0.
+//
+// A constant is converted now, by the same rules (TextForm, ParseNumber);
+// a character constant that isn't a number is CONSTCONV, a warning, and is
+// left to fail when the program runs. Each assignment, INITIAL value, or
+// operand that crosses between arithmetic, character, and bit values is
+// reported (ASSIGNCVT, INITCVT, NOTARITH: 12.4.3's warning), not one
+// between arithmetic types; a conversion built-in is how not to be warned.
+
+// class is which of the three families of computational values a type is
+// in, for the implicit-conversion warnings: arithmetic, character, or bit.
+func class(t Type) Kind {
+	if t.IsArithmetic() {
+		return FixedDecimal
+	}
+
+	return t.Kind
+}
+
+// crosses reports whether a conversion from one type to another crosses
+// between arithmetic, character, and bit values.
+func crosses(from, to Type) bool {
+	return class(from) != class(to)
+}
+
+// TextLength is the length of the character string an arithmetic value of
+// type t converts to (A.5): p+3 for FIXED DECIMAL(p,q); for FIXED
+// BINARY(p,q) the same of its converted precision, 1+⌈p/3.32⌉ (1+⌈(p-q)/
+// 3.32⌉ when q is negative, the value an integer of that many more bits);
+// for FLOAT, its decimal precision p and p+6 (F and D), p+7 (G), or p+8
+// (H): a sign, a digit, a point, p-1 digits, E, a sign, and the exponent's
+// digits.
+func TextLength(t Type) int {
+	switch t.Kind {
+	case FixedDecimal:
+		return t.Precision + 3
+	case FixedBinary:
+		return binaryDigits(t) + 3
+	}
+
+	return t.DecimalPrecision() + 4 + exponentDigits(t.Format)
+}
+
+// binaryDigits is the precision of the FIXED DECIMAL value a FIXED
+// BINARY(p,q) value converts to on its way to characters.
+func binaryDigits(t Type) int {
+	if t.Scale < 0 {
+		return DecimalFromBinary(t.Precision - t.Scale)
+	}
+
+	return DecimalFromBinary(min(t.Precision, MaxBinary))
+}
+
+// binaryFraction is the fractional digits of the FIXED DECIMAL value a
+// FIXED BINARY(p,q) value converts to: ⌈q/3.32⌉, 0 for q ≤ 0.
+func binaryFraction(t Type) int {
+	if t.Scale <= 0 {
+		return 0
+	}
+
+	return (100*t.Scale + 331) / 332
+}
+
+// exponentDigits is how many digits a FLOAT value's exponent is written
+// with: two for F_ and D_floating, three for G_, four for H_.
+func exponentDigits(f vaxfloat.Format) int {
+	switch f {
+	case vaxfloat.G:
+		return 3
+	case vaxfloat.H:
+		return 4
+	}
+
+	return 2
+}
+
+// TextForm is an arithmetic constant as the character string it converts
+// to (A.5), TextLength(c.T) characters, or more for a FIXED BINARY value
+// with more digits than its converted precision (as PUT LIST widens it).
+func TextForm(c *Const) string {
+	t := c.T
+
+	if t.IsFloat() {
+		v, err := floatOf(c, t.Format)
+		if err != nil {
+			v = c.Float
+		}
+
+		return floatForm(v.Rat(), min(t.DecimalPrecision(), MaxFloatDecimal), exponentDigits(t.Format))
+	}
+
+	p, q := t.Precision, t.Scale
+	if t.Kind == FixedBinary {
+		p, q = binaryDigits(t), binaryFraction(t)
+	}
+
+	return fixedForm(scaled(c.Rat(), Fixed(FixedDecimal, p, q)), p, q)
+}
+
+// fixedForm is A.3.1.1's characters for the integer v, a FIXED DECIMAL(p,q)
+// value's digits: right-justified in p+3 characters (more if v has more
+// than p digits), the point before the last q digits with at least one
+// digit before it, the sign just before the first digit.
+func fixedForm(v *big.Int, p, q int) string {
+	digits := new(big.Int).Abs(v).String()
+
+	if q > 0 {
+		if len(digits) <= q {
+			digits = strings.Repeat("0", q-len(digits)+1) + digits
+		}
+
+		digits = digits[:len(digits)-q] + "." + digits[len(digits)-q:]
+	}
+
+	if v.Sign() < 0 {
+		digits = "-" + digits
+	}
+
+	width := p + 3
+	if q > 0 {
+		width = max(width, len(digits))
+	} else {
+		width = max(width, len(digits)+3-signWidth(v))
+	}
+
+	return strings.Repeat(" ", width-len(digits)) + digits
+}
+
+// signWidth is 1 for a negative value, whose minus takes the sign's place,
+// 0 otherwise.
+func signWidth(v *big.Int) int {
+	if v.Sign() < 0 {
+		return 1
+	}
+
+	return 0
+}
+
+// floatForm is A.3.1.2's characters for the value r of a FLOAT type of
+// decimal precision p whose exponent has e digits: a minus or a blank, a
+// digit (0 only for zero), a point, p-1 digits, E, the exponent's sign and
+// digits; the value rounded to p significant digits, half up.
+func floatForm(r *big.Rat, p, e int) string {
+	sign := " "
+	if r.Sign() < 0 {
+		sign = "-"
+	}
+
+	mag := new(big.Rat).Abs(r)
+	exp := 0
+	digits := strings.Repeat("0", p)
+
+	if mag.Sign() != 0 {
+		// exp is the value's decimal exponent as 0.ddd x 10**exp: 10**(exp-1)
+		// ≤ mag < 10**exp.
+		exp = len(mag.Num().String()) - len(mag.Denom().String())
+		for mag.Cmp(pow10Rat(exp)) >= 0 {
+			exp++
+		}
+
+		for mag.Cmp(pow10Rat(exp-1)) < 0 {
+			exp--
+		}
+
+		// The p digits, rounded half up; a carry out of them (9.99 to 10.0)
+		// moves the exponent.
+		s := new(big.Rat).Mul(mag, pow10Rat(p-exp))
+		s.Add(s, big.NewRat(1, 2))
+		n := new(big.Int).Quo(s.Num(), s.Denom())
+
+		if len(n.String()) > p {
+			n.Quo(n, big.NewInt(10))
+			exp++
+		}
+
+		digits = n.String()
+		exp-- // d.ddd x 10**(exp-1)
+	}
+
+	esign := "+"
+	if exp < 0 {
+		esign, exp = "-", -exp
+	}
+
+	ed := big.NewInt(int64(exp)).String()
+	ed = strings.Repeat("0", max(0, e-len(ed))) + ed
+
+	return sign + digits[:1] + "." + digits[1:] + "E" + esign + ed
+}
+
+// pow10Rat is 10**n as a rational, n of either sign.
+func pow10Rat(n int) *big.Rat {
+	p := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(abs(n))), nil)
+	if n < 0 {
+		return new(big.Rat).SetFrac(big.NewInt(1), p)
+	}
+
+	return new(big.Rat).SetInt(p)
+}
+
+// maxExponent is the largest exponent ParseNumber keeps: a value of more
+// is past every target's range, of less below every target's last place,
+// and a larger one would only take time to compute.
+const maxExponent = 1000
+
+// ParseNumber reads a character string as an arithmetic constant (A.1.4):
+// blanks at either end; an optional sign; digits with at most one point,
+// at least one digit; then optionally E (or e), an optional sign, and
+// digits. A null or all-blank string is 0. It returns the value exactly
+// as a FIXED DECIMAL constant's digits and scale (an exponent folded in),
+// and whether the string is a number. Blanks within it are not allowed
+// (unconfirmed: the manual says only "a valid arithmetic constant"; IBM
+// allows blanks only at the ends too). GOVAX$PLIRTL's PLIG$CVT_FROM_TEXT
+// reads by the same rule.
+func ParseNumber(text string) (v *big.Int, scale int, ok bool) {
+	s := strings.Trim(text, " ")
+	if s == "" {
+		return new(big.Int), 0, true
+	}
+
+	negative := false
+
+	if s[0] == '+' || s[0] == '-' {
+		negative = s[0] == '-'
+		s = s[1:]
+	}
+
+	var mantissa strings.Builder
+
+	point, seen, frac := false, false, 0
+
+	for s != "" && (s[0] >= '0' && s[0] <= '9' || s[0] == '.') {
+		switch {
+		case s[0] == '.' && point:
+			return nil, 0, false
+		case s[0] == '.':
+			point = true
+		default:
+			mantissa.WriteByte(s[0])
+
+			seen = true
+
+			if point {
+				frac++
+			}
+		}
+
+		s = s[1:]
+	}
+
+	if !seen {
+		return nil, 0, false
+	}
+
+	exp := 0
+
+	if s != "" && (s[0] == 'E' || s[0] == 'e') {
+		s = s[1:]
+
+		eneg := false
+		if s != "" && (s[0] == '+' || s[0] == '-') {
+			eneg = s[0] == '-'
+			s = s[1:]
+		}
+
+		if s == "" {
+			return nil, 0, false
+		}
+
+		for s != "" && s[0] >= '0' && s[0] <= '9' {
+			exp = min(10*exp+int(s[0]-'0'), maxExponent)
+			s = s[1:]
+		}
+
+		if eneg {
+			exp = -exp
+		}
+	}
+
+	if s != "" {
+		return nil, 0, false
+	}
+
+	v, _ = new(big.Int).SetString(mantissa.String(), 10)
+	if negative {
+		v.Neg(v)
+	}
+
+	scale = frac - exp
+	if scale < 0 {
+		v.Mul(v, new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(-scale)), nil))
+		scale = 0
+	}
+
+	return v, scale, true
+}
+
+// toText converts an arithmetic value to a character target of type to:
+// a constant now, to its TextForm fitted to the target; any other value to
+// a Convert of its TextLength's characters, which the target's store fits.
+func (a *analyzer) toText(value Expr, to Type) Expr {
+	if c, ok := value.(*Const); ok {
+		text := TextForm(c)
+
+		return convertString(&Const{T: Char(len(text)), Text: text, Pos: c.Pos}, to)
+	}
+
+	return &Convert{Operand: value, T: Char(TextLength(value.Type()))}
+}
+
+// fromText converts a character value to arithmetic type to: a constant
+// now, if it is a number (A.1.4), with convertConst's checks of the
+// target's range; one that isn't is CONSTCONV, a warning, and is converted
+// when the program runs, where it fails. ok is false only when an error
+// was reported.
+func (a *analyzer) fromText(value Expr, to Type) (Expr, bool) {
+	c, isConst := value.(*Const)
+	if !isConst {
+		return &Convert{Operand: value, T: to}, true
+	}
+
+	v, scale, ok := ParseNumber(c.Text)
+	if !ok {
+		a.report("CONSTCONV", c.Pos, quoted(c.Text), to.String())
+
+		return &Convert{Operand: value, T: to}, true
+	}
+
+	number := &Const{T: Fixed(FixedDecimal, max(1, len(new(big.Int).Abs(v).String())), scale), Value: v, Pos: c.Pos}
+
+	converted, good := a.convertConst(number, to)
+	if !good {
+		return &broken{pos: c.Pos}, false
+	}
+
+	return converted, true
+}
+
+// quoted is a character constant as PL/I writes it, for a message.
+func quoted(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
+// textOperand is the type a character value has as an operand of an
+// arithmetic operator or built-in (12.4.2): FIXED DECIMAL(31,0).
+var textOperand = Decimal(MaxDecimal)
+
+// arithOperand is a value where an arithmetic one is needed, an operand of
+// + - * / ** or prefix + and -, or an arithmetic built-in's argument: an
+// arithmetic value as it is; a character string converted to FIXED
+// DECIMAL(31,0) (12.4.2), with NOTARITH. what says where, for the message.
+// A bit string's conversion is NOTIMPL until the conversions of bits.
+func (a *analyzer) arithOperand(e Expr, what string) Expr {
+	switch t := e.Type(); {
+	case t.Kind == Invalid, t.IsArithmetic():
+		return e
+	case t.Kind == Character:
+		a.report("NOTARITH", e.Position(), t.String(), textOperand.String(), what)
+
+		converted, _ := a.fromText(e, textOperand)
+
+		return converted
+	case t.Kind == Bit:
+		a.report("NOTARITH", e.Position(), t.String(), Binary(MaxBinary).String(), what)
+		a.notImpl(e.Position(), "converting a "+t.String()+" value to "+Binary(MaxBinary).String())
+	default:
+		a.notImpl(e.Position(), "a "+t.String()+" value "+what)
+	}
+
+	return &broken{pos: e.Position()}
+}
+
+// charBuiltin types CHARACTER(x[,l]) (19.2): x converted to a character
+// string by A.5's rules, the conversion built-in that makes no warning; with
+// l, a constant from 0 to 32767, the result is CHARACTER(l), the converted
+// string padded with blanks or cut. 19.2's example: FIXED DECIMAL(7,5)
+// 12.34567 is "  12.34567", and with l = 4 "  12". A character x is itself,
+// or fitted to l. A computed l, whose string is made on the stack (A.8), is
+// the string built-ins' subtask's; a bit x the conversions of bits'.
+func (a *analyzer) charBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 1, 2) {
+		return &broken{pos: c.pos}
+	}
+
+	x := a.expr(c.args[0])
+	xt := x.Type()
+
+	if xt.Kind == Invalid {
+		return x
+	}
+
+	length := -1
+
+	if len(c.args) == 2 {
+		e := a.integerArg(c, 1)
+
+		switch n, ok := intConst(e); {
+		case e.Type().Kind == Invalid:
+			return &broken{pos: c.pos}
+		case !ok:
+			a.notImpl(e.Position(), "CHARACTER with a computed length")
+
+			return &broken{pos: c.pos}
+		case n < 0 || n > MaxLength:
+			a.report("BADLENGTH", e.Position(), "result", "CHARACTER", MaxLength)
+
+			return &broken{pos: c.pos}
+		default:
+			length = int(n)
+		}
+	}
+
+	switch {
+	case xt.IsArithmetic() && length < 0:
+		return a.toText(x, Char(TextLength(xt)))
+	case xt.IsArithmetic():
+		if _, isConst := x.(*Const); isConst {
+			return a.toText(x, Char(length))
+		}
+
+		return &Convert{Operand: x, T: Char(length)}
+	case xt.Kind == Character && length < 0:
+		return x
+	case xt.Kind == Character:
+		if _, isConst := x.(*Const); isConst {
+			return convertString(x, Char(length))
+		}
+
+		return &Convert{Operand: x, T: Char(length)}
+	case xt.Kind == Bit:
+		a.notImpl(x.Position(), "CHARACTER of a "+xt.String()+" value")
+	default:
+		a.report("BADCONARG", x.Position(), c.name, xt.String())
+	}
+
+	return &broken{pos: c.pos}
+}

@@ -227,6 +227,9 @@ type held struct {
 	// flt is a FLOAT value, if isFloat.
 	flt     Floating
 	isFloat bool
+
+	// typ is the value's type.
+	typ sema.Type
 }
 
 // holdValue computes an assignment's scalar value once, for several
@@ -235,6 +238,14 @@ type held struct {
 // temporary; an element does, since a target may be its array, and so
 // does a computed value.
 func (l *lowerer) holdValue(e sema.Expr) held {
+	h := l.holdOf(e)
+	h.typ = e.Type()
+
+	return h
+}
+
+// holdOf is holdValue's work, the value's type not yet set.
+func (l *lowerer) holdOf(e sema.Expr) held {
 	if e.Type().Kind == sema.Bit {
 		return held{bits: l.holdBits(e), isBits: true}
 	}
@@ -313,6 +324,10 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 // storeHeld stores a held value at a place of type t: a string moved,
 // padded or cut (12.1); a binary value converted to the place's width.
 func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
+	if l.storeCrossing(to, t, h) {
+		return
+	}
+
 	if h.constant == nil && !h.isText && !h.isBits && l.storeConverted(to, t, h) {
 		return
 	}

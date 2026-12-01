@@ -125,20 +125,10 @@ func (a *analyzer) argCount(c *builtinCall, least, most int) bool {
 }
 
 // arithArg analyzes a built-in's argument i, which must be arithmetic: a
-// CHARACTER or BIT one would be converted (Phase 124's), reported NOTIMPL
-// for now. A broken argument is returned as it is.
+// character string is converted to FIXED DECIMAL(31,0) with NOTARITH
+// (arithOperand). A broken argument is returned as it is.
 func (a *analyzer) arithArg(c *builtinCall, i int) Expr {
-	e := a.expr(c.args[i])
-
-	switch t := e.Type(); {
-	case t.Kind == Invalid:
-	case !t.IsArithmetic():
-		a.notImpl(e.Position(), "a "+t.String()+" argument of "+c.name)
-
-		return &broken{pos: e.Position()}
-	}
-
-	return e
+	return a.arithOperand(a.expr(c.args[i]), "as "+c.name+"'s argument")
 }
 
 // arithArgs analyzes a built-in's first n arguments, all arithmetic, and
@@ -634,7 +624,17 @@ func (a *analyzer) convertBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	x := a.arithArg(c, 0)
+	// A string argument has rules of its own (12.4.2: a character string
+	// DECIMAL(31,0), FLOAT(char,p) FLOAT DECIMAL(p)), not the operand's
+	// conversion with NOTARITH: the conversion built-ins' subtask's.
+	x := a.expr(c.args[0])
+	if t := x.Type(); t.IsString() {
+		a.notImpl(x.Position(), "a "+t.String()+" argument of "+c.name)
+
+		return &broken{pos: x.Position()}
+	}
+
+	x = a.arithOperand(x, "as "+c.name+"'s argument")
 	xt := x.Type()
 
 	if xt.Kind == Invalid {

@@ -385,7 +385,7 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 
 			ok = false
 		default:
-			converted, fits := a.convertTo(value, target.Type(), t.Position())
+			converted, fits := a.convertTo(value, target.Type(), t.Position(), "ASSIGNCVT")
 			if fits && len(s.Targets) == 1 {
 				stmt.Value = converted
 			}
@@ -470,11 +470,16 @@ func (a *analyzer) fill(target, value Expr, pos source.Pos) bool {
 		return false
 	}
 
-	ok := true
+	// One ASSIGNCVT for the statement, at the first member the value
+	// crosses to.
+	ok, warn := true, "ASSIGNCVT"
 
 	eachBase(nodeOf(target), func(m *Symbol) {
 		if ok {
-			_, ok = a.convertTo(value, m.Type, pos)
+			_, ok = a.convertTo(value, m.Type, pos, warn)
+			if crosses(value.Type(), m.Type) {
+				warn = ""
+			}
 		}
 	})
 
@@ -536,17 +541,25 @@ func (a *analyzer) target(e ast.Expr) Expr {
 // A.1.1), any other arithmetic constant converted to the target's type
 // (convertConst), a character constant padded or cut to the target's
 // length, a bit constant padded with zeros or cut. A value the program
-// computes of another arithmetic kind is
-// converted to the target's type when it runs (Convert, A.5); one of the
-// same kind is moved to the target's scale or format by the store itself.
-// Conversions between arithmetic and character values are Phase 124's.
-func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
+// computes of another arithmetic kind is converted to the target's type
+// when it runs (Convert, A.5); one of the same kind is moved to the
+// target's scale or format by the store itself. Between arithmetic and
+// character values the conversion is convert.go's (toText, fromText).
+// warn is the message for a conversion between arithmetic, character, and
+// bit values (ASSIGNCVT or INITCVT), "" for none.
+func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (Expr, bool) {
 	from := value.Type()
 	c, isConst := value.(*Const)
 
-	switch {
-	case from.Kind == Invalid || to.Kind == Invalid:
+	if from.Kind == Invalid || to.Kind == Invalid {
 		return value, false
+	}
+
+	if warn != "" && crosses(from, to) && (from.IsArithmetic() || from.IsString()) && (to.IsArithmetic() || to.IsString()) {
+		a.report(warn, value.Position(), from.String(), to.String())
+	}
+
+	switch {
 	case from.IsArithmetic() && to.IsArithmetic() && !isConst:
 		if from.Kind == to.Kind || from.IsFloat() && to.IsFloat() {
 			return value, true
@@ -571,6 +584,10 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 		return a.toBinary(c), true
 	case from.IsString() && from.Kind == to.Kind:
 		return convertString(value, to), true
+	case from.IsArithmetic() && to.Kind == Character:
+		return a.toText(value, to), true
+	case from.Kind == Character && to.IsArithmetic():
+		return a.fromText(value, to)
 	}
 
 	a.notImpl(pos, "converting "+from.String()+" to "+to.String())
@@ -768,7 +785,7 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
 	t := stmt.Var.Type
 
-	converted, ok := a.convertTo(start, t, start.Position())
+	converted, ok := a.convertTo(start, t, start.Position(), "ASSIGNCVT")
 	if !ok {
 		return false
 	}
@@ -801,7 +818,7 @@ func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
 		return false
 	}
 
-	stmt.Next, ok = a.convertTo(sum, t, pos)
+	stmt.Next, ok = a.convertTo(sum, t, pos, "")
 	if !ok || limit == nil {
 		return ok
 	}

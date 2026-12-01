@@ -1,0 +1,14 @@
+/* ERROR in a conversion before Phase 127's conditions: a string that
+   isn't a number given to a FIXED DECIMAL target. GOVAX$PLIRTL signals
+   OTS$_INPCONERR, severe, the line PUT LIST had begun is written as the
+   image ends, and VMS's catch-all reports it, with GOVAX$PLIRTL's frame,
+   which has no traceback records, first. */
+CNVERR: PROCEDURE OPTIONS(MAIN);
+    DECLARE S CHARACTER(4), F FIXED DECIMAL(5,2);
+    S = '2.5';
+    F = S;
+    PUT LIST('fits', F);
+    S = '2.X';
+    F = S;
+    PUT SKIP LIST('never');
+END CNVERR;

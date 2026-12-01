@@ -1,0 +1,211 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for STRCVT, the main procedure: a frame of 128 bytes below FP
+;   C    CHARACTER(12)                   -32(FP)   STRCVT.C
+;   S    CHARACTER(4)                    -36(FP)   STRCVT.S
+;   V    CHARACTER(8) VARYING            -18(FP)   STRCVT.V
+;   D    FIXED DECIMAL(7,5)              -40(FP)   STRCVT.D
+;   K    FIXED BINARY(31)                -4(FP)    STRCVT.K
+;   B    FIXED BINARY(15,4)              -20(FP)   STRCVT.B
+;   X    FLOAT BINARY(24)                -8(FP)    STRCVT.X
+;   $T1  a converted value               -52(FP)   STRCVT.$T1
+;   $D1  a LIST item's descriptor        -64(FP)   STRCVT.$D1
+;   $D2  a converted value's descriptor  -72(FP)   STRCVT.$D2
+;   $T2  a converted value               -88(FP)   STRCVT.$T2
+;   $T3  a converted value               -92(FP)   STRCVT.$T3
+;   $P1  a FIXED DECIMAL value           -108(FP)  STRCVT.$P1
+;   $P2  a FIXED DECIMAL value           -124(FP)  STRCVT.$P2
+;   $P3  a FIXED DECIMAL value           -128(FP)  STRCVT.$P3
+;
+STRCVT.C = -32				; C, CHARACTER(12)
+STRCVT.S = -36				; S, CHARACTER(4)
+STRCVT.V = -18				; V, CHARACTER(8) VARYING
+STRCVT.D = -40				; D, FIXED DECIMAL(7,5)
+STRCVT.K = -4				; K, FIXED BINARY(31)
+STRCVT.B = -20				; B, FIXED BINARY(15,4)
+STRCVT.X = -8				; X, FLOAT BINARY(24)
+STRCVT.$T1 = -52			; $T1, a converted value
+STRCVT.$D1 = -64			; $D1, a LIST item's descriptor
+STRCVT.$D2 = -72			; $D2, a converted value's descriptor
+STRCVT.$T2 = -88			; $T2, a converted value
+STRCVT.$T3 = -92			; $T3, a converted value
+STRCVT.$P1 = -108			; $P1, a FIXED DECIMAL value
+STRCVT.$P2 = -124			; $P2, a FIXED DECIMAL value
+STRCVT.$P3 = -128			; $P3, a FIXED DECIMAL value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+STRCVT.$K1:				; a descriptor's prototype
+	.WORD	7			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-5,7,0,0		; scale, digits
+STRCVT.$K2:				; a descriptor's prototype
+	.WORD	10			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRCVT.$K3:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+STRCVT.$K4:				; a descriptor's prototype
+	.WORD	14			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRCVT.$K5:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,8,0,0			; scale, digits
+STRCVT.$K6:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRCVT.$K7:				; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+STRCVT.$K8:				; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-4,31,0,0		; scale, digits
+STRCVT.$K10:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,0,0			; scale, digits
+STRCVT.$K11:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRCVT.$K9:
+	.PACKED	625			; FIXED DECIMAL(3)
+STRCVT.$K12:
+	.PACKED	1			; FIXED DECIMAL(1)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Conversions between numbers and character strings (Phase 124's A.5). */
+;    2  STRCVT: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	STRCVT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#128,SP			; the frame
+;    3      DECLARE C CHARACTER(12), S CHARACTER(4), V CHARACTER(8) VARYING;
+;    4      DECLARE D FIXED DECIMAL(7,5), K FIXED BINARY(31), B FIXED BINARY(15,4);
+;    5      DECLARE X FLOAT BINARY(24);
+;    6
+;    7      C = D;
+	MOVQ	STRCVT.$K1,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K1+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.D(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K2,STRCVT.$D2(FP)
+	MOVAB	STRCVT.$T1(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	MOVC5	#10,STRCVT.$T1(FP),#^A/ /,#12,STRCVT.C(FP)
+;    8      V = K;
+	MOVQ	STRCVT.$K3,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K3+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.K(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K4,STRCVT.$D2(FP)
+	MOVAB	STRCVT.$T2(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	MOVQ	STRCVT.$T2(FP),STRCVT.V+2(FP)
+	CVTLW	#8,STRCVT.V(FP)
+;    9      S = CHARACTER(X, 4);
+	MOVQ	STRCVT.$K5,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K5+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.X(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K6,STRCVT.$D2(FP)
+	MOVAB	STRCVT.$T3(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	MOVL	STRCVT.$T3(FP),STRCVT.S(FP)
+;   10      D = S;
+	MOVQ	STRCVT.$K1,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K1+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.D(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K6,STRCVT.$D2(FP)
+	MOVAB	STRCVT.S(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+;   11      K = S;
+	MOVQ	STRCVT.$K7,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K7+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.$P1(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K6,STRCVT.$D2(FP)
+	MOVAB	STRCVT.S(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+	CVTPL	#31,STRCVT.$P1(FP),STRCVT.$T3(FP)
+	MOVL	STRCVT.$T3(FP),STRCVT.K(FP)
+;   12      B = S;
+	MOVQ	STRCVT.$K8,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K8+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.$P1(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K6,STRCVT.$D2(FP)
+	MOVAB	STRCVT.S(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+	DIVP	#3,STRCVT.$K9,#31,STRCVT.$P1(FP),#31,STRCVT.$P2(FP)
+	CVTPL	#31,STRCVT.$P2(FP),STRCVT.$T3(FP)
+	CVTLW	STRCVT.$T3(FP),STRCVT.B(FP)
+;   13      X = V;
+	MOVQ	STRCVT.$K10,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K10+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.X(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K11,STRCVT.$D2(FP)
+	MOVAB	STRCVT.V+2(FP),STRCVT.$D2+4(FP)
+	MOVW	STRCVT.V(FP),STRCVT.$D2(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+;   14      K = S + 1;
+	MOVQ	STRCVT.$K7,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K7+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.$P1(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K6,STRCVT.$D2(FP)
+	MOVAB	STRCVT.S(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+	ADDP6	#31,STRCVT.$P1(FP),#1,STRCVT.$K12,#31,STRCVT.$P2(FP)
+	CVTPL	#31,STRCVT.$P2(FP),STRCVT.$T3(FP)
+	MOVL	STRCVT.$T3(FP),STRCVT.K(FP)
+;   15      C, K = D;
+	MOVQ	STRCVT.$K1,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K1+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.D(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K2,STRCVT.$D2(FP)
+	MOVAB	STRCVT.$T1(FP),STRCVT.$D2+4(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	MOVC5	#10,STRCVT.$T1(FP),#^A/ /,#12,STRCVT.C(FP)
+	ASHP	#-5,#7,STRCVT.D(FP),#0,#2,STRCVT.$P3(FP)
+	CVTPL	#2,STRCVT.$P3(FP),STRCVT.$T3(FP)
+	MOVL	STRCVT.$T3(FP),STRCVT.K(FP)
+;   16      S, D = V;
+	MOVC5	STRCVT.V(FP),STRCVT.V+2(FP),#^A/ /,#4,STRCVT.S(FP)
+	MOVQ	STRCVT.$K1,STRCVT.$D1(FP)
+	MOVL	STRCVT.$K1+8,STRCVT.$D1+8(FP)
+	MOVAB	STRCVT.D(FP),STRCVT.$D1+4(FP)
+	MOVQ	STRCVT.$K11,STRCVT.$D2(FP)
+	MOVAB	STRCVT.V+2(FP),STRCVT.$D2+4(FP)
+	MOVW	STRCVT.V(FP),STRCVT.$D2(FP)
+	PUSHAB	STRCVT.$D1(FP)
+	PUSHAB	STRCVT.$D2(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+;   17  END STRCVT;
+	MOVL	#1,R0
+	RET
+
+	.END	STRCVT

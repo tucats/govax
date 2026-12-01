@@ -46,15 +46,12 @@ import (
 
 // power types left ** right. opPos is where the operator stands.
 func (a *analyzer) power(opPos source.Pos, left, right Expr) Expr {
-	lt, rt := left.Type(), right.Type()
 	pos := left.Position()
+	left, right = a.arithOperand(left, "as an operand of **"), a.arithOperand(right, "as an operand of **")
+	lt, rt := left.Type(), right.Type()
 
-	for _, t := range []Type{lt, rt} {
-		if !t.IsArithmetic() {
-			a.notImpl(opPos, "exponentiation of a "+t.String()+" value")
-
-			return &broken{pos: pos}
-		}
+	if lt.Kind == Invalid || rt.Kind == Invalid {
+		return &broken{pos: pos}
 	}
 
 	if n, ok := powerCount(right); ok && lt.IsFixed() && (lt.Precision+1)*n-1 <= MaxDecimal {

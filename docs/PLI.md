@@ -1522,9 +1522,67 @@ A bit string of 32 bits or fewer is worked on in a register, by the VAX's
 bit-field instructions; a longer one by GOVAX$PLIRTL's routines. A value
 that isn't a bit string, where one is needed (a test of a number, `^` of
 a character string), is reported as `%PLIG-W-NOTBIT`; the conversion
-itself is still to come, with the other conversions between strings and
-numbers. PICTURE, those conversions, and the other string built-in
-functions are still to come.
+itself, and the other conversions involving bit strings, are still to
+come.
+
+**Strings and numbers.** A number given to a character string becomes
+the characters PUT LIST would write for it, then padded with blanks or
+cut, as any character value is (Appendix A):
+
+- FIXED DECIMAL(p,q) is p+3 characters, the digits at the right, a point
+  before the last q of them and at least one digit before the point, a
+  minus sign just before the first digit: FIXED DECIMAL(7,5) 12.34567 is
+  `  12.34567`, FIXED DECIMAL(6,6) -0.003344 is `-0.003344`.
+- FIXED BINARY(p,q) is first made FIXED DECIMAL(1+⌈p/3.32⌉, ⌈q/3.32⌉),
+  its extra fractional digits dropped: FIXED BINARY(15) -42 is
+  `      -42`, FIXED BINARY(15,4) 1.6875 is `     1.68`.
+- FLOAT is a sign or blank, one digit, a point, the rest of its decimal
+  precision's digits, and an exponent: FLOAT DECIMAL(2) 25E25 is
+  ` 2.5E+26`, FLOAT BINARY(24) -0.15625 is `-1.5625000E-01`.
+
+A character string given to a number is read as an arithmetic constant:
+blanks at either end, an optional sign, digits with at most one point,
+and optionally `E`, a sign, and digits. A null or blank string is 0.
+The value is exact until it is fitted to the target, truncated for FIXED
+and rounded for FLOAT, so `' -1.5E1 '` given to FIXED DECIMAL(5,2) is
+-15.00. Where a character string is an operand of an arithmetic operator
+or built-in function, it is read as FIXED DECIMAL(31,0) (12.4.2), so
+`S + 1` with S `'1.5'` is 2.
+
+```pli
+DECLARE C CHARACTER(12), S CHARACTER(4), F FIXED DECIMAL(5,2);
+F = -5;
+C = F;                      /* '   -5.00    ' */
+S = CHARACTER(F, 4);        /* '   -' */
+F = ' 3.14159';             /* 3.14 */
+```
+
+Each such conversion that a program writes without a conversion built-in
+is reported, a warning, since it is easy to make by mistake (12.4.3):
+`ASSIGNCVT` for an assignment, `INITCVT` for an INITIAL value, `NOTARITH`
+for an operand. `CHARACTER(x)` and `CHARACTER(x, n)` convert without a
+warning; n must be a constant for now. A comparison of a number with a
+string is an error, `BADCOMPARE` (12.2.2): convert one of them first. A
+character constant that isn't a number is `CONSTCONV`, a warning, and the
+conversion fails when the program runs.
+
+```text
+$ PLI PRICES
+%PLIG-W-ASSIGNCVT, this CHARACTER(4) value is converted to FIXED DECIMAL(5,2) by the assignment
+  at line 4 of DUA1:[WORK]PRICES.PLI;1
+      PRICE = '12.5';
+              ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 1 warning(s), 0 informational message(s)
+```
+
+A string that isn't a number, read when the program runs, is PL/I's
+ERROR condition; until ON-units come, the program stops with
+`%OTS-F-INPCONERR, input conversion error`. A FIXED BINARY value with
+more digits than its converted precision (a FIXED BINARY(3) variable
+holding 100, which its byte can) has no room in its characters, and is
+FIXEDOVERFLOW when converted to CHARACTER, though PUT LIST writes it in a
+wider item. PICTURE and the other string built-in functions are still to
+come.
 
 ## 7. Control flow and procedures
 
@@ -1954,6 +2012,18 @@ The choices so far:
   whole, the item that much wider; a line a SKIP began and nothing was
   put in not written at image exit.
 - **A replication factor** (`(3)'AB'`) is at most 32,767.
+- **Strings and numbers.** A number converts to the characters PUT LIST
+  writes for it, so the two never disagree, except that a FIXED BINARY
+  value too wide for its converted precision is FIXEDOVERFLOW in a
+  conversion and a wider item in PUT LIST. A string read as a number may
+  have blanks only at its ends, as IBM's PL/I allows; a string too large
+  for a FLOAT target stops the program with `INPCONERR`, as a string that
+  isn't a number does, until ON-units come. Implicit conversions between
+  numbers, characters, and bits are warned of (ASSIGNCVT, INITCVT,
+  NOTARITH), those between two arithmetic types are not; a comparison of a
+  number with a string is an error (BADCOMPARE), where IBM's PL/I would
+  convert the string. A conversion's ERROR is `OTS$_INPCONERR` until
+  PL/I's own condition values come with ON-units.
 - **An undeclared name** is FIXED BINARY(31) AUTOMATIC, and one declared
   with no data type (`DECLARE X STATIC;`) FIXED BINARY(31), as the
   manual's defaults make them, with a warning (`IMPLICIT`, `DEFAULTED`).

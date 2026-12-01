@@ -11,9 +11,12 @@ with paging off; those in `pliPagingPrograms` run with paging on too. The
 programs run in shards of 16, each shard a process of its own, so no
 subtest comes near the 30-second rule (`tools/testtimes`).
 
-Any other file here but this README and `.gitignore` (`name.inc`, a file
-a program's `%INCLUDE` names) is copied to the volume beside the programs
-before they run.
+A program that converts between numbers and strings without a conversion
+built-in has `name.msg`, the warnings PLI must give it (12.4.3: ASSIGNCVT,
+INITCVT, NOTARITH), worked by hand like the output; PLI must give exactly
+those. Any other file here but this README and `.gitignore` (`name.inc`, a
+file a program's `%INCLUDE` names) is copied to the volume beside the
+programs before they run.
 
 The expected output is worked by hand from the 1983 manual's rules and the
 phase docs' choices (Phase 120's Part A: A.3.3's derived precisions, A.5's
@@ -68,6 +71,9 @@ Every program stays as later phases add theirs.
 | `onethird.pli` | IBM's 25+1/3 when the program runs: 1/D is FIXED DECIMAL(31,30), and 25 beside it needs a second integral digit FIXED DECIMAL(31,30) doesn't have, so the ADDP6 traps (FIXEDOVERFLOW, SS$_DECOVF), reported by VMS's catch-all (Phase 123) |
 | `numeric.pli` | Numeric programs in F_ and D_floating, end to end: Newton's square root of 2 against SQRT, Simpson's rule for pi against 4·ATAN(1), e as the sum of 1/k! against EXP(1); 1E0/N, FLOAT DECIMAL(1) over FIXED BINARY(15), computed in F_floating though its target is D_floating (` 1.000000014901161E-01`); every operation worked by an independent model of VAX rounding, the functions by Python's decimal module (Phase 123) |
 | `varying.pli` | CHARACTER VARYING: the current length after each assignment (8.3.2.2), a value cut to the maximum, a fixed string's blanks kept, a null string, `\|\|` of fixed and varying strings (one cut at the maximum), SUBSTR read with constant and computed positions and lengths and written as a pseudovariable (12.5's ISAAC NEWTON) in a scalar and an array element, LENGTH, comparisons padded with blanks, a string reversed a character at a time, STATIC and AUTOMATIC INITIAL (one value cut), an array and a structure of VARYING strings written by PUT LIST, several targets, and a string moved onto itself (Phase 124) |
+| `strcvt.pli` | Numbers to characters and back (Appendix A): FIXED DECIMAL, scaled and negative, FIXED BINARY, scaled, and FLOAT converted by assignment (padded, cut, into VARYING) and by CHARACTER() with and without a length; constants folded when compiling; strings read as numbers with blanks, signs, points, and exponents, truncated to FIXED DECIMAL and FIXED BINARY targets and rounded to FLOAT; a null string; a string as an operand of `+` (FIXED DECIMAL(31,0)); STATIC and AUTOMATIC INITIAL; several targets of both kinds; with its warnings in `strcvt.msg` (Phase 124) |
+| `cnverr.pli` | ERROR in a conversion: a string that isn't a number, GOVAX$PLIRTL's OTS$_INPCONERR until Phase 127, with GOVAX$PLIRTL's frame in the traceback (Phase 124) |
+| `chrovf.pli` | FIXEDOVERFLOW converting to CHARACTER a FIXED BINARY(3) value past its converted precision, where PUT LIST widens the item instead (Phase 124) |
 
 ## Programs of several compilations
 

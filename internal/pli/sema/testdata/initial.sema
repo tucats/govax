@@ -41,6 +41,7 @@
 16:58 IMPLICIT NEVER is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 16:58 INITLOCAL NEVER is declared in the same block as E8, so its INITIAL list can't use it (11.1.5)
 17:34 NOTIMPL a CHARACTER(1) iteration factor is not implemented yet
+17:61 INITCVT this INITIAL value, BIT(3), is converted to FIXED BINARY(31)
 17:61 NOTIMPL converting BIT(3) to FIXED BINARY(31) is not implemented yet
 18:36 CONSTRANGE the value 3000000000 doesn't fit in the storage of FIXED BINARY(31)
 19:29 TOOMANYINIT S2.X is a scalar, which takes one INITIAL value, not 2

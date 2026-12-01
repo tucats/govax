@@ -13,14 +13,17 @@
 5:13     P  FIXED BINARY(15,2)  at -66
 5:35     STAR  (broken)  [CHARACTER(*) (broken)]
 5:49     LEN  (broken)  [CHARACTER(N) AUTOMATIC INTERNAL]
-6:13     K  CHARACTER(4)  at -73
+6:13     K  CHARACTER(4)  at -73  INITIAL('   5':CHAR(4))
 7:13     J  FIXED BINARY(31)  at -52
 7:30     C  CHARACTER(5)  at -78
 7:41     B  CHARACTER(1)  at -79
 9:1      L  label
 2:13     X  parameter  implicit
 15:9     INDEX  built-in  contextual
+9:1      L: J = cvt((cvt(J):FLT BIN(53) D ** cvt(cvt(C):DEC(31)):BIN(31)):FLT BIN(53) D):BIN(31)
 10:5     C = (C || C):CHAR(10)
+11:5     J = cvt(C):BIN(31)
+12:5     C = cvt(J):CHAR(14)
 13:5     J = 200003:BIN(31)
 16:5     J = 3:BIN(31)
 17:5     J = (7:BIN(5) / J):BIN(31)
@@ -28,6 +31,7 @@
 30:5     PUT LIST(J)
 31:13    J = 1:BIN(5)
 32:5     RETURN
+33:5     J = cvt((-cvt(C):DEC(31)):DEC(31)):BIN(31)
 37:5     BEGIN frame 0
 38:9       J = 1:BIN(5)
 39:5     END
@@ -39,20 +43,22 @@
 2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
 5:58 NOTIMPL a string length that isn't a constant is not implemented yet
-6:28 NOTIMPL converting FIXED DECIMAL(1) to CHARACTER(4) is not implemented yet
+6:28 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to CHARACTER(4)
 2:1 NOTIMPL a procedure with parameters is not implemented yet
 2:1 NOTIMPL the RETURNS option is not implemented yet
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
 2:58 NOTIMPL the PROCEDURE option RECURSIVE is not implemented yet
 8:5 NOTIMPL the GOTO statement is not implemented yet
-9:11 NOTIMPL exponentiation of a CHARACTER(5) value is not implemented yet
-11:5 NOTIMPL converting CHARACTER(5) to FIXED BINARY(31) is not implemented yet
-12:5 NOTIMPL converting FIXED BINARY(31) to CHARACTER(5) is not implemented yet
-14:17 NOTIMPL arithmetic on a BIT(1) value is not implemented yet
+9:14 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as an operand of **
+11:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED BINARY(31) by the assignment
+12:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(5) by the assignment
+14:19 NOTARITH this BIT(1) value is converted to FIXED BINARY(31) as an operand of +
+14:19 NOTIMPL converting a BIT(1) value to FIXED BINARY(31) is not implemented yet
 15:9 NOTIMPL the built-in function INDEX is not implemented yet
 18:8 NOTBIT this FIXED BINARY(31) value is converted to a bit string for IF's test
 18:8 NOTIMPL converting a FIXED BINARY(31) value to BIT is not implemented yet
-19:10 NOTIMPL comparing a FIXED BINARY(31) value with a CHARACTER(5) one is not implemented yet
+19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
+20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment
 20:5 NOTIMPL converting BIT(1) to FIXED BINARY(31) is not implemented yet
 22:29 NOTIMPL DO UNTIL is not implemented yet
 23:26 NOTIMPL WHILE in a controlled DO is not implemented yet
@@ -63,7 +69,7 @@
 28:14 NOTIMPL SKIP(0) is not implemented yet
 29:14 NOTIMPL SKIP with a count that isn't an integer constant is not implemented yet
 32:13 NOTIMPL RETURN with a value is not implemented yet
-33:9 NOTIMPL prefix - of a CHARACTER(5) value is not implemented yet
+33:10 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 34:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
 34:10 NOTIMPL converting a FIXED BINARY(31) value to BIT is not implemented yet
 35:9 NOTIMPL using an entry, LATER, as a value is not implemented yet

@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtasks 2 and 3 done 2026-11-30. Needs
+the author 2026-11-30 ("The review"); subtasks 2 to 4 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -97,7 +97,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
    structures' bit members compiled), assignment, `^ & |` and `||` of any
    length, comparison, SUBSTR of bits, BIT(n) tests and stored BIT(1)
    values, NOTBIT, PUT LIST of bits, the long-string routines.
-4. **Arithmetic and character conversions**: `PLIG$CVT_TEXT` cut from PUT
+4. **Arithmetic and character conversions** (done 2026-11-30): `PLIG$CVT_TEXT` cut from PUT
    LIST, `PLIG$CVT_FROM_TEXT`, `arith.go`'s string rows, ASSIGNCVT,
    INITCVT, NOTARITH, BADCOMPARE, CHARACTER(), the interim ERROR.
 5. **Conversions involving bits**: numbers to and from bits (IBM's
@@ -107,7 +107,8 @@ Revised by the survey (A.15, question 10) and accepted at its review.
    expressions and comparisons, VALID, ROUND of a picture, PUT LIST of a
    picture.
 7. **The string built-ins**: BOOL, COLLATE, COPY, HIGH, INDEX, LOW,
-   SEARCH, TRANSLATE, TRIM, VERIFY.
+   SEARCH, TRANSLATE, TRIM, VERIFY; the stack temporaries of A.8, and
+   with them CHARACTER(x,n) with a computed n (from subtask 4).
 8. **The conversion built-ins and pseudovariables**: BYTE, RANK, UNSPEC
    and STRING (built-ins and pseudovariables), BINARY, DECIMAL, FIXED, and
    FLOAT of strings.
@@ -829,3 +830,47 @@ questions:
   a structure unaligned); a bit-string comparison with a character string,
   and a test or logical operand that isn't a bit string, wait for subtask
   5's conversions.
+- **2026-11-30:** Subtask 4, arithmetic and character conversions.
+  sema's `convert.go`: `TextLength` (A.5's lengths: p+3; a FIXED
+  BINARY(p,q)'s 1+⌈p/3.32⌉+3, or 1+⌈(p−q)/3.32⌉+3 for a negative q; a
+  FLOAT's decimal precision and 6, 7, or 8 by format), `TextForm` (a
+  constant's characters, the same as PUT LIST's), `ParseNumber` (A.1.4's
+  syntax, exact digits and scale), `toText` and `fromText` (a constant
+  folded, any other value a `Convert` to CHARACTER(TextLength) or to the
+  arithmetic target), `arithOperand` (a character operand of `+ - * / **`,
+  prefix `+ -`, or an arithmetic built-in made FIXED DECIMAL(31,0), with
+  NOTARITH), and CHARACTER(x[,n]) (a constant n; a computed one NOTIMPL
+  until the stack temporaries of subtask 7). `convertTo` takes the
+  warning to give: ASSIGNCVT for assignments (once for a structure given
+  a scalar) and a DO's start, INITCVT for INITIAL. A comparison of a
+  number with a string is BADCOMPARE; a character constant that isn't a
+  number CONSTCONV, compiled to fail when it runs; a noncomputational
+  argument of CHARACTER BADCONARG. The conversion built-ins BINARY,
+  DECIMAL, FIXED, and FLOAT of a string stay NOTIMPL until subtask 8,
+  whose rules differ. The IR: `textOf` of a Convert (`convertText`: a
+  temporary of the target's length, `PLIG$CVT_TEXT` given the value's
+  PUT LIST descriptor, or a character value moved, for CHARACTER(s,n));
+  `convertPacked`, `convertFloat`, and `convertLong` of a string by
+  `PLIG$CVT_FROM_TEXT` (a FIXED BINARY(p,q) target through FIXED
+  DECIMAL(31, max(q,0)), whose truncation is the binary one's too, since
+  every multiple of 2⁻ᵠ has q decimal places); `held` keeps its type, and
+  `storeHeld` converts across for several targets (`storeCrossing`).
+  GOVAX$PLIRTL: PUT LIST's number editing moved to `plirtl_convert.mar`
+  as `PLIG$$EDIT_NUMBER` (global, not in the vector), which PUT_ITEM and
+  the new `PLIG$CVT_TEXT` (a class S or VS target; an ASHP into the
+  converted precision, DV enabled, makes a too-wide FIXED BINARY value
+  FIXEDOVERFLOW, the review's question 6) both call;
+  `PLIG$CVT_FROM_TEXT` (the same syntax as `ParseNumber`; to packed,
+  CVTSP of the first min(n,k) significant digits and an ASHP by the rest,
+  a k past 31 forced to overflow; to FLOAT, the checked text to
+  OTS$CVT_T_x; OTS$_INPCONERR by LIB$STOP for anything else, the interim
+  ERROR). GSMATCH 1,5. Found while testing: CVTSP clears R0 to R3, so the
+  shift count lives in R8. The corpus harness takes `name.msg`, the
+  warnings PLI must give a program that converts implicitly. Corpus:
+  `strcvt.pli` (both paging modes), `cnverr.pli`, `chrovf.pli`; goldens
+  `sema/testdata/strcvt`, `ir/testdata/strcvt`, `codegen/testdata/strcvt`;
+  `TestTextForm`, `TestParseNumber`. Choices, unconfirmed: a string too
+  large for a FLOAT target is OTS$CVT_T_x's OTS$_INPCONERR, not OVERFLOW,
+  until Phase 127; a VARYING target of a converted number gets the
+  intermediate string, leading blanks and all, cut to its maximum (A.3's
+  rule for any character value).

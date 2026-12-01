@@ -85,6 +85,7 @@
 70:5     J = 12:BIN(31)
 71:5     D = 12.50:DEC(7,2)
 81:5     X = cvt(X):FLT BIN(53) D
+89:5     J = cvt(ABS(cvt(C):DEC(31)):DEC(31)):BIN(31)
 92:1   END BUILTINS
 --- messages
 67:18 FLOATPREC FLOAT's result is FLOAT of precision 20, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
@@ -104,6 +105,6 @@
 86:9 BUILTINARGS BINARY of a scaled FIXED DECIMAL value takes a precision, BINARY(x,p)
 87:9 MIXEDSCALE MAX combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
 88:9 MIXEDSCALE MIN combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
-89:13 NOTIMPL a CHARACTER(4) argument of ABS is not implemented yet
+89:13 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as ABS's argument
 90:25 CONSTZERODIV this constant expression divides by zero
 91:9 CONSTOVERFLOW this constant expression's value, 100000, is too large for FIXED DECIMAL(5)

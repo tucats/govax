@@ -315,6 +315,20 @@ var messages = map[string]kind{
 	// expression is true", 14.4).
 	"NOTBIT": {Warning, "this %s value is converted to a bit string %s"},
 
+	// Conversions between arithmetic, character, and bit values (Phase
+	// 124's A.5 and A.13). ASSIGNCVT, INITCVT, and NOTARITH are the User's
+	// Guide's names for 12.4.3's "the compiler issues a warning message
+	// that an implicit conversion is taking place"; BADCOMPARE is its error
+	// for a comparison of a number with a string, which 12.2.2 forbids;
+	// CONSTCONV a constant that can't be converted, compiled to fail when
+	// the program runs, as Phase 123's constant conditions are.
+	"ASSIGNCVT":  {Warning, "this %s value is converted to %s by the assignment"},
+	"INITCVT":    {Warning, "this INITIAL value, %s, is converted to %s"},
+	"NOTARITH":   {Warning, "this %s value is converted to %s %s"},
+	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
+	"BADCONARG":  {Error, "%s converts a computational value, not a %s one"},
+	"CONSTCONV":  {Warning, "the constant %s isn't a number, so converting it to %s will fail when the program runs"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.
