@@ -195,9 +195,12 @@ func (a *analyzer) procedure(b *ast.Block) {
 	}
 
 	for _, o := range b.Options {
-		if o.Name == "MAIN" && !o.Parens {
+		switch {
+		case o.Name == "MAIN" && !o.Parens:
 			block.Main = true
-		} else {
+		case o.Name == "UNDERFLOW" && !o.Parens:
+			block.Underflow = true
+		default:
 			a.notImpl(o.Pos, "OPTIONS("+o.Name+")")
 		}
 	}
@@ -496,10 +499,6 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
-		if a.awaitsCode(sym, e.Pos) {
-			return nil
-		}
-
 		ref := &Ref{Sym: sym, Pos: e.Pos}
 		if !a.writable(sym, ref) {
 			return nil
@@ -531,9 +530,10 @@ func (a *analyzer) target(e ast.Expr) Expr {
 // integer constant made binary (and checked to fit the target's storage,
 // A.1.1), any other arithmetic constant converted to the target's type
 // (convertConst), a character constant padded or cut to the target's
-// length. A target of an arithmetic type the code generator can't store
-// yet (compiled) is NOTIMPL.
-// Conversions between arithmetic and character values are Phase 124's.
+// length. A FLOAT value the program computes may be given to a FLOAT
+// target of any format; FIXED and FLOAT values the program computes are
+// converted to each other when it runs, Phase 123's subtask 6, NOTIMPL
+// until then. Conversions between arithmetic and character values are Phase 124's.
 func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 	from := value.Type()
 
@@ -544,7 +544,20 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 		a.notImpl(value.Position(), "storing a BIT value")
 
 		return value, false
-	case from.IsArithmetic() && compiled(to) && to.IsArithmetic():
+	case from.IsArithmetic() && to.IsFloat():
+		converted := a.toFloat(value, to)
+
+		return converted, converted.Type().Kind != Invalid
+	case from.IsFloat() && to.IsFixed():
+		if c, ok := value.(*Const); ok {
+			return a.convertConst(c, to)
+		}
+
+		// CVTxL, or through packed decimal: Phase 123's subtask 6.
+		a.notImpl(value.Position(), "converting a "+from.String()+" value to "+to.String())
+
+		return value, false
+	case from.IsArithmetic() && to.IsArithmetic():
 		c, ok := value.(*Const)
 
 		switch {
@@ -853,15 +866,6 @@ func (a *analyzer) listItem(e ast.Expr) Expr {
 		}
 	case Bit:
 		a.notImpl(e.Position(), "a BIT value in PUT LIST")
-
-		return nil
-	}
-
-	// What PUT LIST writes so far: FIXED BINARY, FIXED DECIMAL, and
-	// CHARACTER (Phase 120's A.5.2, Phase 123's A.11); scaled binary and
-	// FLOAT are Phase 123's later subtasks.
-	if t := value.Type(); !compiled(t) {
-		a.notImpl(e.Position(), "a "+t.String()+" value in PUT LIST")
 
 		return nil
 	}

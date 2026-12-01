@@ -1,0 +1,10 @@
+/* OVERFLOW before Phase 127's conditions: a product too big for
+   F_floating is the hardware's floating overflow fault, the line PUT LIST
+   had begun is written as the image ends, and VMS's catch-all reports it. */
+FLOOVF: PROCEDURE OPTIONS(MAIN);
+    DECLARE X FLOAT BINARY(24);
+    X = 1E38;
+    PUT LIST('before', X);
+    X = X * 10;
+    PUT SKIP LIST('never');
+END FLOOVF;

@@ -6,3 +6,5 @@ greeting  normal.out     /VARIANT=NORMAL
 greeting  special.out    /VARIANT=special
 greeting  none.out       /VARIANT="NONE"
 greeting  test.out       /VARIANT="Test"
+formats   formats.out
+formats   gfloat.out     /G_FLOAT

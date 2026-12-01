@@ -6,7 +6,6 @@ import (
 
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/lex"
-	"github.com/tucats/govax/internal/pli/source"
 )
 
 // expr types an expression (A.3). Something wrong or not implemented is
@@ -69,32 +68,7 @@ func (a *analyzer) name(e *ast.Name) Expr {
 		return &broken{pos: e.Pos}
 	}
 
-	if a.awaitsCode(sym, e.Pos) {
-		return &broken{pos: e.Pos}
-	}
-
 	return &Ref{Sym: sym, Pos: e.Pos}
-}
-
-// awaitsCode reports a reference to a variable of an arithmetic type the
-// code generator can't reach yet (compiled), or a structure with such a
-// member, as NOTIMPL, and whether it did.
-func (a *analyzer) awaitsCode(sym *Symbol, pos source.Pos) bool {
-	var waiting *Symbol
-
-	eachBase(sym, func(m *Symbol) {
-		if waiting == nil && !compiled(m.Type) {
-			waiting = m
-		}
-	})
-
-	if waiting == nil {
-		return false
-	}
-
-	a.notImpl(pos, "the "+waiting.Type.String()+" variable "+waiting.QualifiedName())
-
-	return true
 }
 
 // integer is a value where an integer is needed (a subscript, an
@@ -212,8 +186,8 @@ var (
 // arithmetic types + - * / on arithmetic operands by the result-type
 // table (arith.go). Two constants are folded exactly (consts.go);
 // otherwise an unscaled decimal constant meeting a binary operand is made
-// binary (toBinary), and anything the code generator can't compute yet is
-// NOTIMPL (compiled).
+// binary (toBinary), and every operand of a FLOAT operation is made FLOAT
+// (toFloat).
 func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
 
@@ -239,10 +213,11 @@ func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 		return a.fold(e.OpPos, op, lc, rc, t)
 	}
 
-	if !compiled(t) {
-		a.notImpl(e.OpPos, "arithmetic giving a "+t.String()+" value")
-
-		return &broken{pos: e.Position()}
+	if t.IsFloat() {
+		left, right = a.toFloat(left, t), a.toFloat(right, t)
+		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
+			return &broken{pos: e.Position()}
+		}
 	}
 
 	if t.Kind == FixedBinary {
@@ -255,11 +230,28 @@ func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 	return &Arith{Op: op, Left: left, Right: right, T: t}
 }
 
-// compiled reports whether the code generator computes values of an
-// arithmetic type yet: FIXED BINARY(p,q) and FIXED DECIMAL(p,q), until
-// Phase 123's subtask 5 (FLOAT).
-func compiled(t Type) bool {
-	return !t.IsArithmetic() || t.IsFixed()
+// toFloat is an operand of an operation done in FLOAT type t: a constant
+// converted to t now, rounded once from its exact value (8.2.3.3: "The
+// target type for the conversion depends on the context"); a FLOAT value as
+// it is, the IR converting it to t's format if its own is another. A FIXED
+// value the program computes would be converted when it runs, which is
+// Phase 123's subtask 6: NOTIMPL until then.
+func (a *analyzer) toFloat(e Expr, t Type) Expr {
+	switch c, ok := e.(*Const); {
+	case ok:
+		converted, good := a.convertConst(c, t)
+		if !good {
+			return &broken{pos: c.Pos}
+		}
+
+		return converted
+	case e.Type().IsFloat():
+		return e
+	}
+
+	a.notImpl(e.Position(), "converting a "+e.Type().String()+" value to FLOAT")
+
+	return &broken{pos: e.Position()}
 }
 
 // toBinary is an unscaled FIXED DECIMAL constant converted to FIXED BINARY,
@@ -323,10 +315,13 @@ func (a *analyzer) compare(e *ast.Infix, op Op, left, right Expr) Expr {
 			return bitConst(holds(op, l.Cmp(r)), e)
 		case lconst && rconst:
 			return bitConst(holds(op, lc.Rat().Cmp(rc.Rat())), e)
-		case !compiled(t):
-			a.notImpl(e.OpPos, "comparing values as "+t.String())
+		}
 
-			return &broken{pos: e.Position()}
+		if t.IsFloat() {
+			left, right = a.toFloat(left, t), a.toFloat(right, t)
+			if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
+				return &broken{pos: e.Position()}
+			}
 		}
 
 		if t.Kind == FixedBinary {

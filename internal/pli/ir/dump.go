@@ -51,6 +51,10 @@ func dumpRoutine(b *strings.Builder, r *Routine) {
 		heading += " main"
 	}
 
+	if r.Underflow {
+		heading += " underflow"
+	}
+
 	fmt.Fprintf(b, "%s frame %d\n", heading, r.FrameSize)
 
 	for _, s := range r.Slots {
@@ -92,6 +96,8 @@ func datum(d *Datum) string {
 		return descriptor(d.Descriptor)
 	case ControlDatum:
 		return fmt.Sprintf("control SKIP(%d)", d.Skip)
+	case FloatDatum:
+		return fmt.Sprintf("float %s %s", d.Format, d.Spelling)
 	}
 
 	return "?"
@@ -156,6 +162,14 @@ func Statement(s Stmt) string {
 		}
 
 		return fmt.Sprintf("shift %s = %s", packed(s.To), packed(s.From))
+	case *Float:
+		if s.Kind == Neg {
+			return fmt.Sprintf("float %s = neg(%s)", floating(s.To), floating(s.Left))
+		}
+
+		return fmt.Sprintf("float %s = %s(%s, %s)", floating(s.To), s.Kind, floating(s.Left), floating(s.Right))
+	case *FloatMove:
+		return fmt.Sprintf("float %s = %s", floating(s.To), floating(s.From))
 	}
 
 	return "?"
@@ -164,6 +178,11 @@ func Statement(s Stmt) string {
 // packed is a packed decimal operand: its place, then .P and its digits.
 func packed(p Packed) string {
 	return fmt.Sprintf("%s.P%d", mem(p.At), p.Digits)
+}
+
+// floating is a floating operand: its place, then its format's letter.
+func floating(f Floating) string {
+	return fmt.Sprintf("%s.%s", mem(f.At), f.Format)
 }
 
 // terminator is a terminator as the dump writes it.
@@ -240,6 +259,21 @@ func value(v Value) string {
 	return "?"
 }
 
+// statements are a condition's own statements, in braces before it; "" if
+// it has none.
+func statements(stmts []Stmt) string {
+	if len(stmts) == 0 {
+		return ""
+	}
+
+	parts := make([]string, len(stmts))
+	for i, s := range stmts {
+		parts[i] = Statement(s)
+	}
+
+	return "{" + strings.Join(parts, "; ") + "} "
+}
+
 // condition is a condition tree.
 func condition(c Cond) string {
 	switch c := c.(type) {
@@ -260,6 +294,8 @@ func condition(c Cond) string {
 		}
 
 		return fmt.Sprintf("%s%s.dec(%s, %s)", before, c.Rel, packed(c.Left), packed(c.Right))
+	case *FloatCmp:
+		return fmt.Sprintf("%s%s.float(%s, %s)", statements(c.Before), c.Rel, floating(c.Left), floating(c.Right))
 	case *And:
 		return fmt.Sprintf("and(%s, %s)", condition(c.Left), condition(c.Right))
 	case *Or:

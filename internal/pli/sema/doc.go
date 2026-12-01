@@ -150,14 +150,14 @@
 // matters to the program: PUT LIST writes a value in a width set by its
 // type's precision, not its value.
 //
-// Values of the types the code generator doesn't compute yet (compiled:
-// FLOAT, until Phase 123's subtask 5) are typed but NOTIMPL wherever the
-// program would need them at run time: a reference to such a variable
-// (awaitsCode), an operation giving one that isn't folded, a PUT LIST item.
-// FIXED BINARY and FIXED DECIMAL of every scale are computed, but not yet
-// converted to each other when the program runs (toBinary and convertTo
-// say NOTIMPL), nor is a scaled value the program computes made an integer
-// where one is needed (integer), nor a scaled control variable: subtask 6.
+// FIXED BINARY and FIXED DECIMAL of every scale, and FLOAT in every
+// format, are computed, but values the program computes aren't yet
+// converted between FIXED BINARY, FIXED DECIMAL, and FLOAT (toBinary,
+// toFloat, and convertTo say NOTIMPL; a constant is converted when
+// compiling), nor is a scaled or FLOAT value the program computes made an
+// integer where one is needed (integer), nor a scaled control variable:
+// Phase 123's subtask 6. Every operand of a FLOAT operation is made FLOAT
+// (toFloat): a constant rounded once to the operation's format.
 //
 // # Constants: folded, and converted when compiling
 //

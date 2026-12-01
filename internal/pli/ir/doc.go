@@ -98,7 +98,8 @@
 //
 // Conditions are trees too: a longword comparison (Cmp), a character one
 // (TextCmp, the shorter string padded with blanks, 12.2.2), a packed
-// decimal one (DecimalCmp), and And, Or, and Not of them.
+// decimal one (DecimalCmp), a floating one (FloatCmp), and And, Or, and Not
+// of them.
 //
 // # FIXED DECIMAL
 //
@@ -115,6 +116,20 @@
 // comparison's statements belong to its DecimalCmp (Before), so that an &
 // or | still tests only as far as it must.
 //
+// # FLOAT
+//
+// FLOAT values are three-address code too (lowerfloat.go), since the VAX's
+// floating instructions take their operands from memory as readily as from
+// registers and an H value would take four registers: Float statements
+// (ADDx3, SUBx3, MULx3, DIVx3, MNEGx) and FloatMove statements (MOVx, and
+// CVTxy between formats) over Floating operands, a place and a format, each
+// result in a floating temporary ($Fn) or the assignment's target. An
+// operation is done in its derived type's format, a shorter operand
+// converted first; sema has made each constant operand the operation's
+// type, and it is a datum of that format (FloatDatum). A comparison is a
+// FloatCmp with its conversions as its own statements. A procedure with
+// OPTIONS(UNDERFLOW) is a Routine with Underflow set.
+//
 // # PUT LIST's descriptors
 //
 // Each LIST item goes to PLIG$PUT_ITEM by a VAX calling standard
@@ -124,12 +139,14 @@
 // decimal with its scale (DSC$B_SCALE, -q). A scaled binary one has its
 // scale too, -q as a power of two (DSC$V_FL_BINSCALE in DSC$B_AFLAGS:
 // Descriptor.BinaryScale), and GOVAX$PLIRTL converts it to decimal (A.5,
-// A.11). A constant's descriptor is
+// A.11). A FLOAT one is class SD of its format's data type (F, D, G, H),
+// its digits its decimal precision (A.3.1.2). A constant's descriptor is
 // complete in $PDATA.
 // A variable is in the frame, so its descriptor is built in the frame for
 // each use: a prototype copied whole from $PDATA, then the address stored
 // in it. A binary expression is computed into a temporary first, which is
-// then described the same way, a decimal one into a packed temporary.
+// then described the same way, a decimal one into a packed temporary, a
+// floating one into a floating temporary.
 //
 // # Checking
 //

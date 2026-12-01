@@ -1,0 +1,38 @@
+/* FLOAT at run time in F_ and D_floating: each operation in its derived
+   type's format (Table 25: the larger precision wins), a shorter operand
+   converted first, constants rounded once to the format they are used in,
+   comparisons, arrays, STATIC and AUTOMATIC INITIAL, an underflow that is
+   zero without OPTIONS(UNDERFLOW), and LIST output by A.3.1.2: a sign or
+   blank, a digit, a point, p-1 digits, E, and a two-digit exponent, p+6
+   characters, a FLOAT BINARY(p) value written as FLOAT DECIMAL(CEIL(p/3.32)). */
+FLOATS: PROCEDURE OPTIONS(MAIN);
+    DECLARE X FLOAT BINARY(24), Y FLOAT BINARY(53), Z FLOAT BINARY(53);
+    DECLARE D FLOAT DECIMAL(7), E FLOAT DECIMAL(15);
+    DECLARE V(3) FLOAT BINARY(24) INITIAL(1, 2.5, -0.125E0);
+    DECLARE S FLOAT DECIMAL(4) STATIC INITIAL(-12.5);
+    DECLARE T FLOAT DECIMAL(3) INITIAL(6.02E23);
+
+    X = 1; X = X / 3;
+    Y = 1; Y = Y / 3;
+    PUT LIST(X, Y);
+    Z = X + Y;
+    PUT SKIP LIST(Z, Z - Y);
+
+    D = 2.5E0; E = D * 4 - 0.5;
+    PUT SKIP LIST(D, E, S, T);
+    PUT SKIP LIST(-X, X - X, 0E0, 25E25, -1.233325E-5);
+
+    IF X > Y THEN PUT SKIP LIST('X > Y');
+    IF X = 1/3E0 THEN PUT LIST('X = 1/3E0');
+    IF Y < X & -X < 0 THEN PUT LIST('Y < X');
+
+    V(2) = V(2) * V(3) + V(1);
+    PUT SKIP LIST(V);
+    V = 0.1E0;
+    Y = V(3);
+    PUT SKIP LIST(V(1), Y, 0.1E0 + 0);
+
+    X = 1E-30;
+    X = X * X;
+    PUT SKIP LIST(X);
+END FLOATS;

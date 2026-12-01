@@ -52,6 +52,12 @@ type Block struct {
 	// the program.
 	Main bool
 
+	// Underflow is whether the procedure has OPTIONS(UNDERFLOW): a
+	// floating result too small for its format is then the UNDERFLOW
+	// condition, not zero (15.1.4), which the PSW's FU bit makes the
+	// hardware's floating underflow trap.
+	Underflow bool
+
 	// Symbols are the block's names in the order they were declared (a
 	// DECLARE's, a label's, a nested procedure's) or, for a name used
 	// without a declaration, first used.

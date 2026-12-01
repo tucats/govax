@@ -224,6 +224,8 @@ func settled(pieces []ir.Piece) []ir.Piece {
 				value[p.Offset+k] = p.Value >> (8 * k) & 0xFF
 			case ir.PackedPiece:
 				value[p.Offset+k] = int64(ir.PackedBytes(p.Packed, p.Digits)[k])
+			case ir.FloatPiece:
+				value[p.Offset+k] = int64(ir.FloatBytes(p.Format, p.Float)[k])
 			}
 		}
 	}
@@ -291,6 +293,8 @@ func writePieces(w *macgen.Writer, pieces []ir.Piece, size int) {
 			w.Statement("", directives[p.Size], p.Symbol, "a VALUE symbol's value")
 		case ir.PackedPiece:
 			w.Statement("", ".PACKED", packed(p.Packed, p.Digits), fmt.Sprintf("FIXED DECIMAL(%d)", p.Digits))
+		case ir.FloatPiece:
+			writeFloat(w, p.Format, p.Float)
 		default:
 			for i+n < len(pieces) && sameNumber(pieces[i+n], p, p.Offset+n*p.Size) {
 				n++

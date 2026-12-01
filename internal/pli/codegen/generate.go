@@ -68,6 +68,13 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 		w.Statement("", ".PSECT", codePsect, "")
 		w.AddLines(g.head...)
 		w.Statement("", ".ENTRY", g.r.Name+","+g.mask(), "")
+
+		if g.r.Underflow {
+			// OPTIONS(UNDERFLOW): the PSW's FU, which CALLS cleared, so
+			// that a floating underflow traps (15.1.4).
+			w.Statement("", "BISPSW", "#^X40", "FU: floating underflow traps")
+		}
+
 		g.code.Write(w)
 
 		if g.r.Main && main == "" {
@@ -146,7 +153,8 @@ func (g *routineGen) writeMap(w *macgen.Writer) {
 }
 
 // writeData writes the routine's constant data in $PDATA, the longword
-// items first (descriptors, PUT control blocks, binary constants) and the
+// items first (descriptors, PUT control blocks, binary and floating
+// constants) and the
 // byte strings after them, so the longwords are aligned. size is the
 // section's size before the routine's data, and the size after is
 // returned: a routine's data starts on a longword, by .ALIGN if the one
@@ -166,7 +174,7 @@ func (g *routineGen) writeData(w *macgen.Writer, size int) int {
 
 	longword := func(d *ir.Datum) bool {
 		switch d.Kind {
-		case ir.DescriptorDatum, ir.ControlDatum, ir.LongDatum:
+		case ir.DescriptorDatum, ir.ControlDatum, ir.LongDatum, ir.FloatDatum:
 			return true
 		}
 
@@ -211,6 +219,10 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 		w.Label(label)
 		w.Statement("", ".LONG", d.Value.String(), "")
 
+	case ir.FloatDatum:
+		w.Label(label)
+		writeFloat(w, d.Format, d.Float)
+
 	case ir.ControlDatum:
 		w.LabelComment(label, "a PUT statement's control block")
 		w.Statement("", ".LONG", strconv.Itoa(d.Skip), "SKIP's count, 0 for none")
@@ -247,6 +259,7 @@ var (
 	dtypeNames = map[ir.Dtype]string{
 		ir.DtypeB: "DSC$K_DTYPE_B", ir.DtypeW: "DSC$K_DTYPE_W", ir.DtypeL: "DSC$K_DTYPE_L",
 		ir.DtypeT: "DSC$K_DTYPE_T", ir.DtypeP: "DSC$K_DTYPE_P",
+		ir.DtypeF: "DSC$K_DTYPE_F", ir.DtypeD: "DSC$K_DTYPE_D", ir.DtypeG: "DSC$K_DTYPE_G", ir.DtypeH: "DSC$K_DTYPE_H",
 	}
 	classNames = map[ir.Class]string{ir.ClassS: "DSC$K_CLASS_S", ir.ClassSD: "DSC$K_CLASS_SD"}
 )

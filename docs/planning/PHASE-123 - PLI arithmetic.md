@@ -100,7 +100,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
    comparison, PUT LIST of FIXED DECIMAL(p,q).
 4. **FIXED BINARY with scale** (done 2026-11-30): every operator, assignment, and
    comparison; PUT LIST through decimal.
-5. **FLOAT** in every format: storage, INITIAL, the instructions,
+5. **FLOAT** in every format (done 2026-11-30): storage, INITIAL, the instructions,
    conversions among formats, PUT LIST of FLOAT (A.11), `OPTIONS
    (UNDERFLOW)`'s FU.
 6. **Mixed expressions and conversions** between all arithmetic types
@@ -760,3 +760,43 @@ questions:
   value at the result's scale needs more than 31 bits traps, as the
   decimal one does; a value too small for a scale 32 bits below its own
   is 0 when moved there.
+- **2026-11-30:** Subtask 5, FLOAT in every format. sema computes FLOAT
+  values (`compiled` and `awaitsCode` are gone, every arithmetic type now
+  compiling): every operand of a FLOAT operation or comparison is made FLOAT
+  by `toFloat`, a constant converted to the operation's type, rounded once
+  from its exact value (A.3), a FIXED value the program computes NOTIMPL
+  until subtask 6, as is a FLOAT value the program computes given to a FIXED
+  target (`convertTo`). `OPTIONS(UNDERFLOW)` is read (`Block.Underflow`).
+  The IR has FLOAT as three-address code, as packed decimal
+  (`ir/lowerfloat.go`, whose comment works X*Y+1 through): `Floating`
+  operands (a place and a format), `Float` (Add, Sub, Mul, Div, Neg) and
+  `FloatMove` (a copy or a conversion between formats), and `FloatCmp` with
+  its own statements; results in `$Fn` floating temporaries or the target
+  itself; an operation done in its derived type's format, a shorter operand
+  converted first; constants `FloatDatum`s of the format they are used in;
+  held values for several targets and arrays, AUTOMATIC INITIAL, STATIC
+  INITIAL (`FloatPiece`, `ir.FloatBytes`), and PUT LIST items of every form
+  (class SD, DSC$K_DTYPE_F, D, G, or H, DSC$B_DIGITS the decimal precision,
+  `sema.Type.DecimalPrecision`). `ir.Check` refuses a conversion between D
+  and G, which the VAX lacks and lowering never asks for. The code generator
+  writes one instruction per statement (`codegen/float.go`: ADDx3 to DIVx3,
+  the two-operand forms when the result is an operand, MNEGx, MOVx, CVTxy,
+  CMPx and signed branches), floating constants as hexadecimal longwords
+  with the value in a comment (Decision 15), and for OPTIONS(UNDERFLOW)
+  `BISPSW #^X40` after the .ENTRY, CALLS having cleared FU. GOVAX$PLIRTL's
+  PLIG$PUT_ITEM lays a FLOAT value out by A.3.1.2 (`plirtl_stream.mar`'s
+  `FLOAT_ITEM`, over LIBRTL's `OTS$$CVT_x_T_R8`, the digits rounded half up
+  to p significant): ` 3.3333334E-01`, three exponent digits for G, four
+  for H. Golden `float.pli` in `ir/testdata` and `codegen/testdata`,
+  `testdata/arith.pli`'s FLOAT cases in sema; the corpus's `floats.pli`
+  (also with paging on), whose output was worked by an independent model
+  of VAX rounding and the layout, `floovf.pli` (SS$_FLTOVF_F), `flound.pli`
+  (SS$_FLTUND_F under OPTIONS(UNDERFLOW)), and `variants/formats.pli`, built
+  without and with `/G_FLOAT` (D, then G and H). PLI.md's chapter 2 example
+  (CUBES) now stops only at its FIXED-to-FLOAT conversion. Choices,
+  unconfirmed: FLOAT DECIMAL(1) is written with a point and no digit after
+  it (` 2.E+10`), A.3.1.2's "a decimal point, p-1 fractional digits" read
+  literally; FLOAT BINARY(113)'s decimal precision, 35 by ⌈p/3.32⌉, is made
+  34, FLOAT DECIMAL's limit; a floating constant's precision counts its
+  mantissa's leading zero (`0.1E0` is FLOAT DECIMAL(2)), as a FIXED
+  constant's does.

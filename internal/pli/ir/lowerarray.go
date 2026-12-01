@@ -159,8 +159,8 @@ func (l *lowerer) nthElement(sym *sema.Symbol, index Value) Mem {
 // held is a value computed once to be stored in several places: an
 // arithmetic constant, converted to each place's type as it is stored; a
 // binary value (a variable's load, or a temporary's); a packed decimal
-// value of a scale (a variable's place, or a temporary's); or a character
-// string's place.
+// value of a scale (a variable's place, or a temporary's); a FLOAT value
+// (likewise); or a character string's place.
 type held struct {
 	constant *sema.Const
 	binary   Value
@@ -172,6 +172,10 @@ type held struct {
 
 	// binScale is a binary value's scale.
 	binScale int
+
+	// flt is a FLOAT value, if isFloat.
+	flt     Floating
+	isFloat bool
 }
 
 // holdValue computes an assignment's scalar value once, for several
@@ -214,6 +218,23 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 		return h
 	}
 
+	if t := e.Type(); t.IsFloat() {
+		h := held{isFloat: true}
+
+		switch e.(type) {
+		case *sema.Ref:
+			h.flt = l.flt(e)
+		case *sema.Elem:
+			h.flt = l.floatTemp(t.Format)
+			l.add(&FloatMove{To: h.flt, From: l.flt(e)})
+		default:
+			temp := l.floatTemp(t.Format)
+			h.flt = l.fltInto(e, &temp)
+		}
+
+		return h
+	}
+
 	q := e.Type().Scale
 
 	switch e := e.(type) {
@@ -237,6 +258,10 @@ func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
 	switch {
 	case h.isText:
 		l.add(&Move{To: Text{At: to, Length: t.Length}, From: h.text})
+	case h.constant != nil && t.IsFloat():
+		l.add(&FloatMove{To: Floating{At: to, Format: t.Format}, From: Floating{At: Mem{Datum: l.floatDatum(h.constant, t.Format)}, Format: t.Format}})
+	case h.isFloat:
+		l.add(&FloatMove{To: Floating{At: to, Format: t.Format}, From: h.flt})
 	case h.constant != nil && t.Kind == sema.FixedDecimal:
 		l.add(&Shift{To: Packed{At: to, Digits: t.Precision}, From: l.constAt(h.constant, t)})
 	case h.constant != nil:

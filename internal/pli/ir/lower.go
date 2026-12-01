@@ -64,6 +64,7 @@ func lowerBlock(b *sema.Block, st *statics) *Routine {
 		r: &Routine{
 			Name:      b.Name,
 			Main:      b.Main,
+			Underflow: b.Underflow,
 			Pos:       b.Pos,
 			EndPos:    b.EndPos,
 			FrameSize: b.FrameSize,
@@ -195,7 +196,7 @@ func (l *lowerer) hold(kind SlotKind, size int, note string) *Slot {
 		}
 	}
 
-	prefix := map[SlotKind]string{Temporary: "$T", Control: "$E", DescriptorSlot: "$D", PackedTemporary: "$P"}[kind]
+	prefix := map[SlotKind]string{Temporary: "$T", Control: "$E", DescriptorSlot: "$D", PackedTemporary: "$P", FloatTemporary: "$F"}[kind]
 	l.r.FrameSize += (size + 3) &^ 3
 
 	slot := &Slot{Name: l.name(prefix), Kind: kind, Offset: -l.r.FrameSize, Size: size, Note: note}

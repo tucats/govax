@@ -148,24 +148,22 @@ $ PLI CUBES
   at line 3 of DUA1:[WORK]CUBES.PLI;1
       DO I = 1 TO 3;
          ^
-%PLIG-E-NOTIMPL, the FLOAT BINARY(24) variable X is not implemented yet
+%PLIG-E-NOTIMPL, converting a FIXED BINARY(31) value to FLOAT is not implemented yet
   at line 4 of DUA1:[WORK]CUBES.PLI;1
           X = I*I*I;
-          ^
-%PLIG-E-NOTIMPL, the FLOAT BINARY(24) variable X is not implemented yet
-  at line 5 of DUA1:[WORK]CUBES.PLI;1
-          PUT SKIP LIST(I, X);
-                           ^
-%PLIG-I-SUMMARY, Completed with 2 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 2 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
+              ^
+%PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
+%DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
 ```
 
 What the compiler handles so far: one external procedure with
-`OPTIONS(MAIN)`; `FIXED BINARY(p)` (p up to 31), `FIXED DECIMAL(p,q)`,
-and `CHARACTER(n)` variables, scalars, arrays, and structures, in every storage class but
+`OPTIONS(MAIN)` (and `UNDERFLOW`); `FIXED BINARY(p,q)` (p up to 31),
+`FIXED DECIMAL(p,q)`, `FLOAT BINARY(p)`, `FLOAT DECIMAL(p)`, and
+`CHARACTER(n)` variables, scalars, arrays, and structures, in every storage class but
 BASED, CONTROLLED, and DEFINED (declarations are
-[chapter 5](#5-declarations-scope-and-storage)); fixed-point constants and character
-strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
+[chapter 5](#5-declarations-scope-and-storage)), a FIXED value meeting a
+FLOAT one only as a constant; fixed- and floating-point constants and
+character strings; assignment; `+`, `-`, `*`, and `/`, the comparisons, and `&`,
 `|`, and `^`; `IF ... THEN ... ELSE`, `DO; ... END;`, `DO WHILE`, and
 `DO i = m TO n BY k`; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
 `RETURN`, `STOP`, `%INCLUDE 'file';`, and `%REPLACE`. The programs in
@@ -294,7 +292,7 @@ From the host shell, `govax pli source...` runs the command, with
 typed); `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
 describes the command.
 
-The qualifiers still to come, with the phase that adds each: `/G_FLOAT` (123); `/OPTIMIZE` (131); `/LIST`, `/SHOW`,
+The qualifiers still to come, with the phase that adds each: `/OPTIMIZE` (131); `/LIST`, `/SHOW`,
 `/CROSS_REFERENCE`, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`,
 `/MACHINE_CODE`, and `/OBJECT` (132).
 
@@ -738,7 +736,7 @@ A declaration gives a name its attributes: its data type,
 its dimensions or members, where it is stored, and who else can see it.
 This chapter is how govax reads declarations and lays out storage. Every
 declaration of the 1983 manual is read and checked; the attributes whose
-*code* isn't written yet (FLOAT, BIT, PICTURE, POINTER, BASED,
+*code* isn't written yet (BIT, PICTURE, POINTER, BASED,
 and the rest) are reported as `NOTIMPL`, naming them, where a program
 uses them.
 
@@ -1376,7 +1374,7 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$VERSION([text])` | 0 | Returns the library's version in R0, the major number in the high word and the minor in the low (^X00010000 for V1.0). Given a string descriptor, it also writes the text `GOVAX$PLIRTL V1.0` there, padded with blanks or cut short to the string's length. |
 | `PLIG$STOP` | 8 | PL/I's STOP statement: ends the image with `$EXIT` and the status SS$_NORMAL, running its exit handlers and closing its files. It writes nothing, unlike FORTRAN's STOP, and never returns. |
 | `PLIG$PUT_BEGIN(block)` | 16 | Begins a PUT statement to SYSPRINT: block is a longword, the SKIP count (0 for none). Opens SYSPRINT at its first use and does the SKIP, which comes before any item wherever it was written. |
-| `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS, or packed decimal with its digits in DSC$W_LENGTH and the negative of its fractional digits in DSC$B_SCALE. |
+| `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS, or packed decimal with its digits in DSC$W_LENGTH and the negative of its fractional digits in DSC$B_SCALE, or of a FLOAT value, its data type F, D, G, or H and its decimal precision in DSC$B_DIGITS. |
 | `PLIG$PUT_END()` | 32 | Ends a PUT statement. |
 
 **SYSPRINT** is SYS$OUTPUT, its records written with FORTRAN carriage
@@ -1391,7 +1389,12 @@ too, all q fractional digits after a point with at least one digit
 before it (`  283.472` for FIXED DECIMAL(6,3), `-0.003344` for (6,6));
 a FIXED BINARY(p) value as FIXED
 DECIMAL(1+CEIL(p/3.32)) (a FIXED BINARY(31) value is 14 characters, a
-FIXED BINARY(15) one 9), and a string as it is. The first item of a line
+FIXED BINARY(15) one 9); a FLOAT DECIMAL(p) value (A.3.1.2) as a minus
+sign or a blank, one digit, a point, p-1 more digits rounded, E, the
+exponent's sign, and its digits, two for F_ and D_floating, three for G_,
+four for H_floating, p+6, p+7, or p+8 characters (`25E25` is
+` 2.5E+26`), a FLOAT BINARY(p) value as FLOAT DECIMAL(CEIL(p/3.32)), at
+most 34 (FLOAT BINARY(24) is ` 3.3333334E-01`); and a string as it is. The first item of a line
 starts in column 1, each later one at the next tab stop (columns 1, 9,
 17, ...) at least one blank past the item before it. The line size is a
 terminal's width, or 132 when SYS$OUTPUT is a file; an item that doesn't
@@ -1399,7 +1402,8 @@ fit in the rest of a line starts the next one, and one longer than a line
 is split across lines. A line is written when it ends: at a SKIP, when an
 item doesn't fit, or at image exit, where a line a SKIP began and nothing
 was put in isn't written. govax's choices where the manuals are silent:
-the at-least-one-blank rule, the file's first output beginning line 1
+the at-least-one-blank rule, FLOAT DECIMAL(1)'s point with no digit after
+it (` 2.E+10`), the file's first output beginning line 1
 with no blank line before it (with SKIP or without), and a FIXED BINARY
 value with more digits than its precision's width (a FIXED BINARY(3)
 variable holding 100) written whole, the item that much wider.

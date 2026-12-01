@@ -5,6 +5,7 @@ import (
 
 	"github.com/tucats/govax/internal/pli/sema"
 	"github.com/tucats/govax/internal/pli/source"
+	"github.com/tucats/govax/internal/vaxfloat"
 )
 
 // Program is a compilation's lowered procedures, a Routine for each block,
@@ -29,6 +30,10 @@ type Routine struct {
 	// whether it has OPTIONS(MAIN), where RUN starts the program.
 	Name string
 	Main bool
+
+	// Underflow is whether the procedure has OPTIONS(UNDERFLOW): its entry
+	// code sets the PSW's FU bit, so a floating underflow traps (15.1.4).
+	Underflow bool
 
 	// Parent is the block this one is nested in; nil for an external
 	// procedure, the only kind for now.
@@ -102,13 +107,18 @@ const (
 	// decimal: an operation's result, an operand moved to another scale
 	// (lowerdecimal.go).
 	PackedTemporary
+
+	// FloatTemporary is a FLOAT value for a while, in its format: an
+	// operation's result, an operand converted to another format
+	// (lowerfloat.go).
+	FloatTemporary
 )
 
 // Slot is a place in the routine's frame, a negative displacement from FP.
 type Slot struct {
 	// Name is the variable's name, or the temporary's: $Tn for a
 	// Temporary, $En for a Control value, $Dn for a descriptor, $Pn for a
-	// packed decimal value.
+	// packed decimal value, $Fn for a floating one.
 	Name string
 	Kind SlotKind
 
@@ -144,6 +154,10 @@ const (
 	// from.
 	DescriptorDatum
 
+	// FloatDatum is a FLOAT constant, Float in Format's bytes; Spelling
+	// is how the program wrote it, for the MACRO file's comment.
+	FloatDatum
+
 	// ControlDatum is a PUT statement's control block for
 	// GOVAX$PLIRTL's PLIG$PUT_BEGIN: for now a longword, the SKIP count
 	// (0 for none); the options Phase 128 adds will be flags beside it.
@@ -169,6 +183,12 @@ type Datum struct {
 
 	// Skip is a ControlDatum's SKIP count.
 	Skip int
+
+	// Float, Format, and Spelling are a FloatDatum's value, already
+	// rounded to its format, the format, and the value as PL/I writes it.
+	Float    vaxfloat.Value
+	Format   vaxfloat.Format
+	Spelling string
 }
 
 // Size is the datum's size in bytes.
@@ -180,6 +200,8 @@ func (d *Datum) Size() int {
 		return d.Digits/2 + 1
 	case DescriptorDatum:
 		return d.Descriptor.Size()
+	case FloatDatum:
+		return d.Format.Size()
 	}
 
 	return 4
@@ -206,8 +228,12 @@ const (
 	DtypeB Dtype = 6  // a byte integer
 	DtypeW Dtype = 7  // a word integer
 	DtypeL Dtype = 8  // a longword integer
+	DtypeF Dtype = 10 // F_floating
+	DtypeD Dtype = 11 // D_floating
 	DtypeT Dtype = 14 // text: CHARACTER
 	DtypeP Dtype = 21 // packed decimal
+	DtypeG Dtype = 27 // G_floating
+	DtypeH Dtype = 28 // H_floating
 )
 
 // String is the type's letter, as DSC$K_DTYPE_ names it.
@@ -223,6 +249,14 @@ func (t Dtype) String() string {
 		return "T"
 	case DtypeP:
 		return "P"
+	case DtypeF:
+		return "F"
+	case DtypeD:
+		return "D"
+	case DtypeG:
+		return "G"
+	case DtypeH:
+		return "H"
 	}
 
 	return "?"
@@ -238,6 +272,20 @@ func DtypeOf(w Width) Dtype {
 	}
 
 	return DtypeL
+}
+
+// FloatDtype is the descriptor data type of a floating format.
+func FloatDtype(f vaxfloat.Format) Dtype {
+	switch f {
+	case vaxfloat.D:
+		return DtypeD
+	case vaxfloat.G:
+		return DtypeG
+	case vaxfloat.H:
+		return DtypeH
+	}
+
+	return DtypeF
 }
 
 // Descriptor is a VAX calling standard descriptor: DSC$W_LENGTH,
@@ -368,12 +416,40 @@ type Shift struct {
 	Count    int
 }
 
-func (*Line) stmt()    {}
-func (*Assign) stmt()  {}
-func (*Move) stmt()    {}
-func (*Call) stmt()    {}
-func (*Decimal) stmt() {}
-func (*Shift) stmt()   {}
+// Floating is a FLOAT operand: a value of a VAX floating format at a place
+// (lowerfloat.go): F 4 bytes, D and G 8, H 16.
+type Floating struct {
+	At     Mem
+	Format vaxfloat.Format
+}
+
+// Float computes Left op Right into To, all of one format: ADDx3, SUBx3,
+// MULx3, or DIVx3 (the two-operand forms when To is an operand), or for
+// Neg, which has no Right, MNEGx. The result is rounded to the format; one
+// too large is a floating overflow fault (OVERFLOW), a division by zero a
+// fault always (ZERODIVIDE), and one too small zero, or a fault if the
+// PSW's FU is set (UNDERFLOW, OPTIONS(UNDERFLOW)).
+type Float struct {
+	Kind            OpKind
+	To, Left, Right Floating
+}
+
+// FloatMove stores From in To: MOVx for one format, else the conversion
+// CVTxy, rounding (CVTRxy isn't needed: the VAX's floating conversions to a
+// shorter format round). The VAX has no conversion between D and G, and
+// lowering never asks for one: a compilation has only one of them.
+type FloatMove struct {
+	To, From Floating
+}
+
+func (*Line) stmt()      {}
+func (*Assign) stmt()    {}
+func (*Move) stmt()      {}
+func (*Call) stmt()      {}
+func (*Decimal) stmt()   {}
+func (*Shift) stmt()     {}
+func (*Float) stmt()     {}
+func (*FloatMove) stmt() {}
 
 // Text is a character string in memory: its first byte and its length.
 type Text struct {
@@ -579,9 +655,18 @@ type DecimalCmp struct {
 	Before []Stmt
 }
 
+// FloatCmp compares two FLOAT values of one format, signed: CMPx. Before
+// are the statements that compute the operands, as DecimalCmp's.
+type FloatCmp struct {
+	Rel         Relation
+	Left, Right Floating
+	Before      []Stmt
+}
+
 func (*Cmp) cond()        {}
 func (*TextCmp) cond()    {}
 func (*DecimalCmp) cond() {}
+func (*FloatCmp) cond()   {}
 func (*And) cond()        {}
 func (*Or) cond()         {}
 func (*Not) cond()        {}

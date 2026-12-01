@@ -1,0 +1,102 @@
+static FLOAT.S  static $DATA  4 bytes  FLOAT BINARY(24)
+  +0  1.0000000E-01.F
+routine FLOAT main underflow frame 80
+  slot  X      -4    4   FLOAT BINARY(24)
+  slot  Y      -12   8   FLOAT DECIMAL(15)
+  slot  Z      -20   8   FLOAT BINARY(53)
+  slot  V      -32   12  (1:3) FLOAT BINARY(24)
+  slot  I      -42   2   FIXED BINARY(15)
+  slot  T      -40   8   FLOAT DECIMAL(10)
+  slot  $F1    -52   8   a FLOAT value
+  slot  $F2    -60   8   a FLOAT value
+  slot  $F3    -64   4   a FLOAT value
+  slot  $E1    -68   4   an element's number, in a whole array
+  slot  $D1    -80   12  a LIST item's descriptor
+  datum $K1    float D 2.5000000000000000E+00
+  datum $K2    float F 1.0000000E+00
+  datum $K3    float D 1.0000000000000000E+00
+  datum $K4    float F 2.5000000E+00
+  datum $K5    float F 3.0000000E+00
+  datum $K6    float F 1.0000000E-01
+  datum $K7    float D 1.0000000000000000E-01
+  datum $K8    float F 0.0000000E+00
+  datum $K9    float F 2.0000000E+00
+  datum $K10   control SKIP(0)
+  datum $K11   descriptor SD F length 4 digits 8 scale 0 (prototype)
+  datum $K12   descriptor SD D length 8 digits 15 scale 0 (prototype)
+  datum $K13   descriptor SD D length 8 digits 16 scale 0 (prototype)
+  datum $K14   float F 2.5000001E+25
+  datum $K15   descriptor SD F length 4 digits 2 scale 0 -> $K14
+B1:
+  ; line 4
+  float T.D = $K1.D
+  ; line 9
+  float X.F = add(X.F, $K2.F)
+  ; line 10
+  float $F1.D = X.F
+  float $F2.D = mul($F1.D, Y.D)
+  float Z.D = add($F2.D, $K3.D)
+  ; line 11
+  float $F1.D = div(Y.D, Z.D)
+  float X.F = $F1.D
+  ; line 12
+  float Y.D = neg(Y.D)
+  ; line 13
+  float $F3.F = mul($K4.F, X.F)
+  float X.F = sub(X.F, $F3.F)
+  ; line 14
+  float V-4[cvt.L(I.W)*4].F = div(V-4[cvt.L(I.W)*4].F, $K5.F)
+  ; line 15
+  float X.F = $K6.F
+  float Z.D = $K7.D
+  ; line 16
+  assign $E1 = 0.L
+  jump B2
+B2:  ; the test for each element of V
+  branch lt($E1.L, 3.L) B3 B4
+B3:  ; each element of V
+  float V[$E1.L*4].F = X.F
+  assign $E1 = add($E1.L, 1.L)
+  jump B2
+B4:  ; after each element of V
+  ; line 17
+  branch {float $F2.D = X.F} gt.float($F2.D, Y.D) B5 B6
+B5:  ; IF's THEN
+  ; line 17
+  float X.F = $K8.F
+  jump B6
+B6:  ; after the IF
+  ; line 18
+  branch or(eq.float(X.F, $K2.F), lt.float(V-4[cvt.L(I.W)*4].F, $K8.F)) B7 B8
+B7:  ; IF's THEN
+  ; line 18
+  float X.F = $K9.F
+  jump B8
+B8:  ; after the IF
+  ; line 19
+  call PLIG$PUT_BEGIN(addr($K10))
+  move $D1(12) = $K11(12)
+  assign $D1+4 = addr(X)
+  call PLIG$PUT_ITEM(addr($D1))
+  move $D1(12) = $K12(12)
+  assign $D1+4 = addr(Y)
+  call PLIG$PUT_ITEM(addr($D1))
+  float $F1.D = add(Z.D, $K3.D)
+  move $D1(12) = $K13(12)
+  assign $D1+4 = addr($F1)
+  call PLIG$PUT_ITEM(addr($D1))
+  call PLIG$PUT_ITEM(addr($K15))
+  assign $E1 = 0.L
+  jump B9
+B9:  ; the test for each element of V
+  branch lt($E1.L, 3.L) B10 B11
+B10:  ; each element of V
+  move $D1(12) = $K11(12)
+  assign $D1+4 = addr(V[$E1.L*4])
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B9
+B11:  ; after each element of V
+  call PLIG$PUT_END()
+  ; line 20
+  return 1.L

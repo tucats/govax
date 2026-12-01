@@ -1,0 +1,24 @@
+/* FLOAT's formats by precision (Table 8-3), built twice. Without /G_FLOAT
+   FLOAT BINARY(25) to (53) is D_floating, and a precision past 53 bits or
+   15 digits is a warning, FLOATPREC, that makes it 53 or 15; with it, G_
+   and H_floating, each written with its exponent's digits (A.3.1.2: three
+   for G, four for H). A shorter operand is converted to the operation's
+   format first: CVTFD or CVTFG, CVTDH or CVTGH. */
+FORMATS: PROCEDURE OPTIONS(MAIN);
+    DECLARE F FLOAT BINARY(24), D FLOAT BINARY(53), Q FLOAT DECIMAL(34);
+    DECLARE R FLOAT BINARY(113) STATIC INITIAL(2E0);
+
+    F = 1; F = F / 3;
+    D = 1; D = D / 3;
+    Q = 1; Q = Q / 3;
+    PUT LIST(F);
+    PUT SKIP LIST(D);
+    PUT SKIP LIST(Q);
+
+    D = D + F;
+    Q = Q * D;
+    PUT SKIP LIST(D);
+    PUT SKIP LIST(Q);
+    IF Q < D THEN PUT SKIP LIST('Q < D');
+    PUT SKIP LIST(R / 3E0, -R);
+END FORMATS;

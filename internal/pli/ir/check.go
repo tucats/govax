@@ -2,6 +2,8 @@ package ir
 
 import (
 	"fmt"
+
+	"github.com/tucats/govax/internal/vaxfloat"
 )
 
 // Check verifies a routine's shape, the rules every later pass relies on:
@@ -155,6 +157,30 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.packed(true, s.To, s.From)
+	case *Float:
+		if s.Kind == Neg {
+			if s.Right != (Floating{}) {
+				return fmt.Errorf("a floating negation with two operands")
+			}
+
+			return c.floating(s.To.Format, true, s.To, s.Left)
+		}
+
+		if s.Kind != Add && s.Kind != Sub && s.Kind != Mul && s.Kind != Div {
+			return fmt.Errorf("a floating %s", s.Kind)
+		}
+
+		return c.floating(s.To.Format, true, s.To, s.Left, s.Right)
+	case *FloatMove:
+		if dg(s.To.Format, s.From.Format) {
+			return fmt.Errorf("a conversion between D and G, which the VAX has no instruction for")
+		}
+
+		if err := c.floating(s.To.Format, true, s.To); err != nil {
+			return err
+		}
+
+		return c.floating(s.From.Format, false, s.From)
 	case *Call:
 		if s.Routine == "" {
 			return fmt.Errorf("a call of no routine")
@@ -192,6 +218,31 @@ func (c *checker) packed(stored bool, ps ...Packed) error {
 	}
 
 	return nil
+}
+
+// floating checks floating operands, each of format f, its bytes within its
+// place; the first not constant data if it is stored into.
+func (c *checker) floating(f vaxfloat.Format, stored bool, fs ...Floating) error {
+	for i, x := range fs {
+		if x.Format != f {
+			return fmt.Errorf("%s is %s, in an operation in %s", mem(x.At), x.Format, f)
+		}
+
+		if i == 0 && stored && x.At.Datum != nil {
+			return fmt.Errorf("a store into constant data")
+		}
+
+		if err := c.place(x.At, f.Size()); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// dg reports whether two formats are D and G, either way round.
+func dg(a, b vaxfloat.Format) bool {
+	return a == vaxfloat.D && b == vaxfloat.G || a == vaxfloat.G && b == vaxfloat.D
 }
 
 // place checks that n bytes at m are within its slot, datum, or static.
@@ -325,6 +376,14 @@ func (c *checker) cond(x Cond) error {
 		}
 
 		return c.packed(false, x.Left, x.Right)
+	case *FloatCmp:
+		for _, s := range x.Before {
+			if err := c.stmt(s); err != nil {
+				return err
+			}
+		}
+
+		return c.floating(x.Left.Format, false, x.Left, x.Right)
 	case *And:
 		if err := c.cond(x.Left); err != nil {
 			return err

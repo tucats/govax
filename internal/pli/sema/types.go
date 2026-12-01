@@ -277,3 +277,16 @@ func BinaryFromDecimal(p int) int {
 func DecimalFromBinary(p int) int {
 	return 1 + (100*p+331)/332
 }
+
+// DecimalPrecision is a FLOAT type's precision in decimal digits: a FLOAT
+// DECIMAL(p)'s p, a FLOAT BINARY(p)'s ⌈p/3.32⌉, the FLOAT DECIMAL
+// precision PL/I converts it to before it becomes characters (A.3.1.2, with
+// IBM's rule for the conversion; FLOAT BINARY(24) is 8 digits, (53) 16),
+// at most 34, FLOAT DECIMAL's limit (so FLOAT BINARY(113)'s 35 is 34).
+func (t Type) DecimalPrecision() int {
+	if t.Kind == FloatBinary {
+		return min(MaxFloatDecimal, (100*t.Precision+331)/332)
+	}
+
+	return t.Precision
+}

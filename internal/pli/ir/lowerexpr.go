@@ -125,6 +125,10 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 			return l.decCond(e)
 		}
 
+		if e.Left.Type().IsFloat() {
+			return l.floatCond(e)
+		}
+
 		if e.Left.Type().Kind == sema.Character {
 			return &TextCmp{Rel: rel, Left: l.textOf(e.Left), Right: l.textOf(e.Right)}
 		}

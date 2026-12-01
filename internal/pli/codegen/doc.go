@@ -18,8 +18,10 @@
 //     debugging can EXAMINE SQUARES.I;
 //   - its constant data in the $PDATA psect, longword items first so they
 //     are aligned: PUT's control blocks, descriptors (a prototype's address
-//     0, filled in at each use), .PACKED decimal constants with as many
-//     digits as their precision, .ASCII strings (macgen.ASCII);
+//     0, filled in at each use), floating constants as hexadecimal
+//     longwords with the value in a comment (float.go's writeFloat),
+//     .PACKED decimal constants with as many digits as their precision,
+//     .ASCII strings (macgen.ASCII);
 //   - its code in $CODE: the source lines up to the PROCEDURE statement,
 //     .ENTRY with the entry mask, the frame made by SUBL2, then each basic
 //     block, each PL/I statement's source lines as comments before its
@@ -69,6 +71,11 @@
 // EDIV #2^k back into a longword; a scaled quotient is EMUL #1 (the
 // dividend sign-extended), ASHQ #s, then EDIV by the divisor. EDIV traps
 // (IV) when the quotient doesn't fit.
+//
+// FLOAT is float.go's: each Float, FloatMove, and FloatCmp one floating
+// instruction on memory operands, which changes no register. A procedure
+// with OPTIONS(UNDERFLOW) sets the PSW's FU bit after its .ENTRY, BISPSW
+// #^X40, since CALLS clears it: a floating underflow then traps.
 //
 // # Array elements
 //

@@ -52,6 +52,9 @@ Every program stays as later phases add theirs.
 | `decovf.pli` | FIXEDOVERFLOW of FIXED DECIMAL: an ADDP4 into three digits traps with DV set, SS$_DECOVF, VMS's catch-all reports it (Phase 123) |
 | `scaled.pli` | Scaled FIXED BINARY at run time: operands lined up by shifts, fractions truncated toward zero as a value is stored (`-1.6875` into FIXED BINARY(31) is `-1`), a capped product and quotients through a quadword, a negative scale, comparisons, arrays, STATIC and AUTOMATIC INITIAL, and LIST output through FIXED DECIMAL (FIXED BINARY(15,4)'s 1.6875 as `1.68`); worked with an independent model of A.4's and A.5's rules (Phase 123) |
 | `binovf.pli` | FIXEDOVERFLOW of scaled FIXED BINARY: 1.5*1.5 as FIXED BINARY(31,31), whose EDIV back into a longword traps with IV set, SS$_INTOVF (Phase 123) |
+| `floats.pli` | FLOAT in F_ and D_floating: each operation in its derived type's format, a shorter operand converted first (X+Y with X F and Y D), constants rounded once to the format they are used in (`X = 1/3E0` holds), comparisons, arrays, STATIC and AUTOMATIC INITIAL, an underflow that is zero without OPTIONS(UNDERFLOW), and LIST output by A.3.1.2 (` 3.3333334E-01`, FLOAT DECIMAL(1)'s ` 0.E+00`); worked with an independent model of VAX rounding and the layout (Phase 123) |
+| `floovf.pli` | OVERFLOW: 1E38*10 in F_floating, the floating overflow fault, SS$_FLTOVF_F, reported by VMS's catch-all (Phase 123) |
+| `flound.pli` | UNDERFLOW with OPTIONS(UNDERFLOW): the entry code sets FU, so 1E-30*1E-30 is the floating underflow fault, SS$_FLTUND_F (Phase 123) |
 
 ## Programs of several compilations
 
@@ -82,3 +85,4 @@ and LINK must say nothing. Any other file there but `.txt` and `.out` files
 | Program | What it exercises |
 | ------- | ----------------- |
 | `greeting` | 20.2.1's example of compilation control and 20.2.4.4's: VARIANT() with no `/VARIANT`, with an empty one, unquoted (in capitals) and quoted (as typed); a greeting built by the preprocessor with its quotes; a known variant reported by `%INFORM`, an unknown one by `%WARN`; NONE taking the null statement; `SPECIAL.SRC` included only for SPECIAL (Phase 122) |
+| `formats` | Table 8-3's formats, built without `/G_FLOAT` (D_floating, and FLOATPREC making FLOAT DECIMAL(34) and FLOAT BINARY(113) 15 and 53) and with it (G_ and H_floating, three- and four-digit exponents): CVTFD/CVTFG and CVTDH/CVTGH before an operation, FLOAT BINARY(113) written in 34 digits (Phase 123) |

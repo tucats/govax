@@ -3,8 +3,8 @@
 ;
 ; PL/I's stream output to SYSPRINT, the print file a PUT statement with no
 ; FILE option writes (Programming in VAX-11 PL/I, 17.1.2 and 17.2): for
-; now PUT [SKIP[(n)]] LIST(item, ...), whose items are FIXED BINARY and
-; FIXED DECIMAL values and CHARACTER strings. A compiled PUT statement is
+; now PUT [SKIP[(n)]] LIST(item, ...), whose items are FIXED BINARY,
+; FIXED DECIMAL, and FLOAT values and CHARACTER strings. A compiled PUT statement is
 ; three kinds of call (docs/planning/PHASE-120 - PLI first light.md, A.7):
 ;
 ;	PLIG$PUT_BEGIN(block)	once, first: opens SYSPRINT at its first
@@ -59,6 +59,9 @@ LINE_MAX	= 1000			; the longest line kept: a wider terminal's
 					;  lines are this long
 FIELD_LEN	= 34			; a FIXED value edited at 31 digits: two
 					;  blanks, a sign's place, 31 digits
+FLOAT_LEN	= 48			; a FLOAT value edited: at most 34 digits
+					;  and 8 characters (A.3.1.2)
+MAX_FLOAT	= 34			; the most digits FLOAT_ITEM shows
 DC_TERM		= 66			; DC$_TERM, a terminal's device class
 FL_BINSCALE	= 3			; DSC$V_FL_BINSCALE, the bit of
 					;  DSC$B_AFLAGS that makes DSC$B_SCALE
@@ -122,6 +125,7 @@ POWER_OF:	.BLKB	16		; a power, 31 packed digits (POWER)
 BASE_DIGIT:	.BLKB	1		; its base, one packed digit
 EDIT_PATTERN:	.BLKB	16		; a scaled value's pattern (SCALED_PATTERN)
 FIELD:		.BLKB	FIELD_LEN	; it edited
+FLOAT_FIELD:	.BLKB	FLOAT_LEN	; a FLOAT value edited (FLOAT_ITEM)
 RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
@@ -159,7 +163,9 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 ;				its digits, DSC$B_SCALE the negative of
 ;				its fractional digits (-2 for FIXED
 ;				DECIMAL(5,2)), as the calling standard
-;				has it: a power of ten.
+;				has it: a power of ten;
+;	class SD, dtype F, D, G, or H  a FLOAT value, DSC$B_DIGITS its
+;				decimal precision (FLOAT_ITEM).
 ;
 ; Class SD is the VAX calling standard's descriptor of a scaled number,
 ; its digits and scale given. A FIXED value of p decimal digits (a binary
@@ -194,7 +200,15 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	; precision: ASHP shifts a packed number by 0 digits into a longer
 	; field (widening it), and CVTLP converts a longword to packed.
 	;
-10$:	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_P
+10$:	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_F
+	BEQL	16$
+	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_D
+	BEQL	16$
+	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_G
+	BEQL	16$
+	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_H
+	BEQL	16$
+	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_P
 	BNEQ	20$
 	MOVZWL	DSC$W_LENGTH(R6),R7	; a decimal value: its digits
 	ASHP	#0,R7,@DSC$A_POINTER(R6),#0,#31,PACKED
@@ -212,6 +226,11 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	BRW	44$
 14$:	MOVL	R0,R7
 	BRW	44$
+16$:	PUSHL	R6			; a floating value: FLOAT_ITEM edits it
+	CALLS	#1,FLOAT_ITEM
+	MOVL	R0,R7			; its length
+	MOVAB	FLOAT_FIELD,R6		;  and its characters
+	BRW	50$
 20$:	MOVL	DSC$A_POINTER(R6),R0	; a binary value, made a longword
 	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_B
 	BNEQ	22$
@@ -260,6 +279,122 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	PUSHL	R6
 	CALLS	#2,PUT_TEXT
 	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; FLOAT_ITEM(descriptor)
+;
+; Edits a FLOAT value into FLOAT_FIELD as PL/I converts one to characters
+; (the 1983 manual's A.3.1.2), and returns in R0 how many characters it
+; wrote. p is DSC$B_DIGITS, the value's decimal precision: a FLOAT
+; DECIMAL(p)'s p, a FLOAT BINARY(p)'s CEIL(p/3.32), the FLOAT DECIMAL
+; PL/I converts it to first. The characters are a minus sign or a blank,
+; one digit (0 only for zero), a point, p-1 more digits, E, the exponent's
+; sign, always + or -, and its digits, two for F_ and D_floating, three
+; for G_, four for H_floating: p+6, p+7, or p+8 characters. The digits are
+; the value's rounded to p significant digits, half up; zero is all zeros,
+; its exponent too. So 25E25, FLOAT DECIMAL(2), is " 2.5E+26".
+;
+; The digits come from LIBRTL's OTS$$CVT_F_T_R8 (and its D, G, and H
+; forms), the routine FORTRAN's run-time libraries edit with: a JSB entry
+; that reads its arguments and writes its answers at fixed offsets from
+; the FP given in R1 (internal/librtl/otscvtfor.go has the layout), and
+; changes R0 and R2 to R8, which this routine's entry mask saves. The
+; buffer it fills is F_SIZE bytes, enough for 34 digits and the 19 more
+; its groups of nine may write; F_SPARE bytes above it take any that run
+; past.
+;
+; A choice of govax's, unconfirmed: FLOAT DECIMAL(1)'s one digit is
+; followed by the point and no more, " 2.E+10", as A.3.1.2's "a decimal
+; point, p-1 fractional digits" reads.
+;
+CVT_KIND	= -9			; byte: 0 for E's rounding
+CVT_SIGNIF	= -16			; the significant digits to round to
+CVT_BUFFER	= -20			; the digit buffer's address
+CVT_SIGN	= -24			; out: 1, -1, or 0 for zero
+CVT_EXPONENT	= -28			; out: the value is 0.ddd x 10**this
+CVT_FIRST	= -32			; out: the first digit's offset
+CVT_FDIGITS	= -36			; F's rounding: unused here
+F_SPARE		= 28			; bytes between the buffer and CVT_FDIGITS
+F_SIZE		= 64			; the digit buffer's size
+F_BUFFER	= -<36+F_SPARE+F_SIZE>	; the digit buffer
+F_FRAME		= 36+F_SPARE+F_SIZE	; the frame's size
+
+FLOAT_ITEM:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#F_FRAME,SP
+	MOVL	4(AP),R9		; the descriptor
+	MOVZBL	DSC$B_DIGITS(R9),R10	; p, from 1 to MAX_FLOAT
+	BNEQ	1$
+	MOVL	#1,R10
+1$:	CMPL	R10,#MAX_FLOAT
+	BLEQ	2$
+	MOVL	#MAX_FLOAT,R10
+2$:	CLRB	CVT_KIND(FP)		; rounded to p significant digits
+	MOVL	R10,CVT_SIGNIF(FP)
+	MOVAB	F_BUFFER(FP),CVT_BUFFER(FP)
+	CLRL	CVT_SIGN(FP)
+	CLRL	CVT_EXPONENT(FP)
+	CLRL	CVT_FIRST(FP)
+	CLRL	CVT_FDIGITS(FP)
+	MOVL	DSC$A_POINTER(R9),R0	; the value
+	MOVL	FP,R1			; the frame
+	MOVL	#F_SIZE,R2		; the buffer's size
+	MOVL	#2,R11			; the exponent's digits
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_D
+	BEQL	20$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_G
+	BEQL	30$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_H
+	BEQL	40$
+	JSB	G^OTS$$CVT_F_T_R8
+	BRB	50$
+20$:	JSB	G^OTS$$CVT_D_T_R8
+	BRB	50$
+30$:	JSB	G^OTS$$CVT_G_T_R8
+	MOVL	#3,R11
+	BRB	50$
+40$:	JSB	G^OTS$$CVT_H_T_R8
+	MOVL	#4,R11
+	;
+	; The sign, the first digit, the point, and the other p-1 digits.
+	;
+50$:	MOVAB	FLOAT_FIELD,R3
+	MOVB	#^A/ /,(R3)+
+	TSTL	CVT_SIGN(FP)
+	BGEQ	52$
+	MOVB	#^A/-/,-1(R3)
+52$:	MOVAB	F_BUFFER(FP),R4
+	ADDL2	CVT_FIRST(FP),R4	; the first digit
+	MOVB	(R4)+,(R3)+
+	MOVB	#^A/./,(R3)+
+	SUBL3	#1,R10,R5		; the digits after the point
+	BEQL	54$
+	MOVC3	R5,(R4),(R3)		; leaves R3 past them
+	;
+	; E, the exponent's sign, and its R11 digits: e-1, for the value is
+	; d.ddd x 10**(e-1); 0 for zero.
+	;
+54$:	MOVB	#^A/E/,(R3)+
+	CLRL	R6
+	TSTL	CVT_SIGN(FP)
+	BEQL	56$
+	SUBL3	#1,CVT_EXPONENT(FP),R6
+56$:	MOVB	#^A/+/,(R3)+
+	TSTL	R6
+	BGEQ	58$
+	MOVB	#^A/-/,-1(R3)
+	MNEGL	R6,R6
+58$:	ADDL2	R11,R3			; past the exponent's digits, which are
+	MOVL	R3,R7			;  written from the last
+60$:	DIVL3	#10,R6,R0		; the exponent over ten
+	MULL3	#10,R0,R1
+	SUBL3	R1,R6,R1		; its last digit
+	ADDB3	#^A/0/,R1,-(R7)
+	MOVL	R0,R6
+	SOBGTR	R11,60$
+	MOVAB	FLOAT_FIELD,R0
+	SUBL3	R0,R3,R0		; the characters written
 	RET
 
 ;

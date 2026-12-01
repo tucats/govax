@@ -293,7 +293,7 @@ func negate(c *Const, pos source.Pos) *Const {
 // messages and the dump: 3.25, -0.0625, 1.5E+03.
 func (c *Const) Literal() string {
 	if c.T.IsFloat() {
-		return c.Float.Text('E', max(c.T.Precision-1, 0))
+		return c.Float.Text('E', max(c.T.DecimalPrecision()-1, 0))
 	}
 
 	return literal(c.Rat(), c.T)

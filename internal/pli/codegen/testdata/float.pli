@@ -1,0 +1,20 @@
+/* FLOAT at run time: each operation in its derived format, a shorter
+   operand converted first, constants made in the operation's format,
+   results in floating temporaries or straight into the target. */
+FLOAT: PROC OPTIONS(MAIN, UNDERFLOW);
+    DECLARE X FLOAT BIN(24), Y FLOAT DEC(15), Z FLOAT BIN(53);
+    DECLARE V(3) FLOAT, I FIXED BIN(15);
+    DECLARE S FLOAT BIN(24) STATIC INITIAL(0.1E0);
+    DECLARE T FLOAT DEC(10) INITIAL(2.5);
+    X = X + 1;
+    Z = X * Y + 1;
+    X = Y / Z;
+    Y = -Y;
+    X = X - 2.5E0 * X;
+    V(I) = V(I) / 3;
+    X, Z = 0.1E0;
+    V = X;
+    IF X > Y THEN X = 0;
+    IF X = 1 | V(I) < 0 THEN X = 2;
+    PUT LIST(X, Y, Z + 1, 2.5E25, V);
+END FLOAT;

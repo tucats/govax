@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/tucats/govax/internal/pli/sema"
+	"github.com/tucats/govax/internal/vaxfloat"
 )
 
 // STATIC storage (PHASE-121's A.8; sema's storage.go). Every variable that
@@ -66,6 +67,9 @@ const (
 	// PackedPiece is a FIXED DECIMAL value, Packed, as packed decimal of
 	// Digits digits.
 	PackedPiece
+
+	// FloatPiece is a FLOAT value, Float in Format (Size bytes).
+	FloatPiece
 )
 
 // Piece is one initial value of a Static: Offset bytes from its start.
@@ -78,6 +82,8 @@ type Piece struct {
 	Symbol string
 	Packed *big.Int
 	Digits int
+	Float  vaxfloat.Value
+	Format vaxfloat.Format
 }
 
 // Bytes is how many bytes the piece fills.
@@ -87,6 +93,8 @@ func (p Piece) Bytes() int {
 		return len(p.Text)
 	case PackedPiece:
 		return p.Digits/2 + 1
+	case FloatPiece:
+		return p.Format.Size()
 	}
 
 	return p.Size
@@ -116,6 +124,27 @@ func PackedBytes(v *big.Int, digits int) []byte {
 	out := make([]byte, len(nibbles)/2)
 	for i := range out {
 		out[i] = nibbles[2*i]<<4 | nibbles[2*i+1]
+	}
+
+	return out
+}
+
+// FloatBytes is v, already rounded to format f, as f's bytes in memory, the
+// VAX's word order (the Architecture's 1.2.4: the sign, exponent, and
+// fraction's high bits in the first word).
+func FloatBytes(f vaxfloat.Format, v vaxfloat.Value) []byte {
+	bits, err := vaxfloat.Pack(f, v)
+	if err != nil {
+		bits = vaxfloat.Zero()
+	}
+
+	out := make([]byte, f.Size())
+	for i := range out {
+		if i < 8 {
+			out[i] = byte(bits.Lo >> (8 * i))
+		} else {
+			out[i] = byte(bits.Hi >> (8 * (i - 8)))
+		}
 	}
 
 	return out
@@ -321,6 +350,8 @@ func valuePiece(e sema.Expr, t sema.Type) Piece {
 			return Piece{Kind: TextPiece, Text: e.Text}
 		case sema.FixedDecimal:
 			return Piece{Kind: PackedPiece, Packed: fixedValue(e, t.Scale), Digits: t.Precision}
+		case sema.FloatBinary, sema.FloatDecimal:
+			return Piece{Kind: FloatPiece, Size: t.Size(), Float: floatValue(e, t.Format), Format: t.Format}
 		}
 
 		return Piece{Kind: IntPiece, Size: t.Size(), Value: constValue(e)}
@@ -369,6 +400,8 @@ func (p Piece) String() string {
 		return fmt.Sprintf("#%s.%s", p.Symbol, widthNames[Width(p.Size)])
 	case PackedPiece:
 		return fmt.Sprintf("%s.P%d", p.Packed, p.Digits)
+	case FloatPiece:
+		return p.Float.Text('E', floatDigits(p.Format)) + "." + p.Format.String()
 	}
 
 	return fmt.Sprintf("%d.%s", p.Value, widthNames[Width(p.Size)])

@@ -1,0 +1,17 @@
+%PLIG-W-FLOATPREC, Q is FLOAT of precision 34, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
+  at line 8 of DUA1:[000000]FORMATS.PLI;1
+      DECLARE F FLOAT BINARY(24), D FLOAT BINARY(53), Q FLOAT DECIMAL(34);
+                                                              ^
+%PLIG-W-FLOATPREC, R is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
+  at line 9 of DUA1:[000000]FORMATS.PLI;1
+      DECLARE R FLOAT BINARY(113) STATIC INITIAL(2E0);
+                      ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 2 warning(s), 0 informational message(s)
+ 3.3333334E-01
+ 3.333333333333333E-01
+ 3.33333333333333E-01
+ 6.666666766007741E-01
+ 2.22222225533591E-01
+Q < D
+ 6.666666666666667E-01  -2.000000000000000E+00
+  $STATUS == "%X00000001"

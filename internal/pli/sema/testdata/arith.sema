@@ -38,7 +38,12 @@
 51:5     IF (B15 < B31) THEN
 51:23      B15 = 2.0000:BIN(15,4)
 52:5     PUT LIST(B15, (B31 * 2:BIN(5)):BIN(31,-3))
-60:1   END ARITH
+60:5     F24 = ((F24 * 2.0000000E+00:FLT BIN(24) F):FLT BIN(24) F + 1.0000000E-01:FLT BIN(24) F):FLT BIN(24) F
+61:5     F53 = (F24 + F53):FLT BIN(53) D
+62:5     IF (F7 < F15) THEN
+62:22      F7 = (-F7):FLT DEC(7) F
+63:5     PUT LIST(F24, 2.5E+25:FLT DEC(2) F)
+67:1   END ARITH
 --- messages
 8:25 FLOATPREC H113 is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
 8:48 FLOATPREC H34 is FLOAT of precision 34, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
@@ -56,5 +61,6 @@
 43:17 NOTIMPL converting a FIXED DECIMAL(10) value to FIXED BINARY is not implemented yet
 53:7 NOTIMPL a FIXED BINARY(15,4) value where an integer is needed is not implemented yet
 54:8 NOTIMPL a FIXED BINARY(15,4) control variable is not implemented yet
-58:9 NOTIMPL the FLOAT BINARY(24) variable F24 is not implemented yet
-59:14 NOTIMPL a FLOAT DECIMAL(2) value in PUT LIST is not implemented yet
+64:9 NOTIMPL converting a FLOAT BINARY(24) value to FIXED BINARY(31) is not implemented yet
+65:11 NOTIMPL converting a FIXED BINARY(31) value to FLOAT is not implemented yet
+66:17 NOTIMPL converting a FIXED BINARY(31) value to FLOAT is not implemented yet

@@ -54,7 +54,14 @@ ARITH: PROCEDURE OPTIONS(MAIN);
     DO B15 = 1 TO 2;
     END;
 
-    /* What the code generator can't compute yet. */
+    /* FLOAT is computed (Phase 123's subtask 5), constants converted to
+       the operation's format; FIXED values the program computes meeting
+       FLOAT wait for subtask 6. */
+    F24 = F24 * 2 + 0.1E0;
+    F53 = F24 + F53;
+    IF F7 < F15 THEN F7 = -F7;
+    PUT LIST(F24, 2.5E25);
     I = F24;
-    PUT LIST(2.5E25);
+    F24 = I;
+    F53 = F53 + I;
 END ARITH;

@@ -1,0 +1,186 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+FLOAT.S:				; S, FLOAT BINARY(24), STATIC in $DATA
+	.LONG	^XCCCD3ECC		; F_floating 1.0000000E-01
+
+; Storage map for FLOAT, the main procedure: a frame of 80 bytes below FP
+;   X    FLOAT BINARY(24)                       -4(FP)           FLOAT.X
+;   Y    FLOAT DECIMAL(15)                      -12(FP)          FLOAT.Y
+;   Z    FLOAT BINARY(53)                       -20(FP)          FLOAT.Z
+;   V    (1:3) FLOAT BINARY(24)                 -32(FP)          FLOAT.V
+;   I    FIXED BINARY(15)                       -42(FP)          FLOAT.I
+;   T    FLOAT DECIMAL(10)                      -40(FP)          FLOAT.T
+;   $F1  a FLOAT value                          -52(FP)          FLOAT.$F1
+;   $F2  a FLOAT value                          -60(FP)          FLOAT.$F2
+;   $F3  a FLOAT value                          -64(FP)          FLOAT.$F3
+;   $E1  an element's number, in a whole array  -68(FP)          FLOAT.$E1
+;   $D1  a LIST item's descriptor               -80(FP)          FLOAT.$D1
+;   S    FLOAT BINARY(24)                       STATIC in $DATA  FLOAT.S
+;
+FLOAT.X = -4				; X, FLOAT BINARY(24)
+FLOAT.Y = -12				; Y, FLOAT DECIMAL(15)
+FLOAT.Z = -20				; Z, FLOAT BINARY(53)
+FLOAT.V = -32				; V, (1:3) FLOAT BINARY(24)
+FLOAT.I = -42				; I, FIXED BINARY(15)
+FLOAT.T = -40				; T, FLOAT DECIMAL(10)
+FLOAT.$F1 = -52				; $F1, a FLOAT value
+FLOAT.$F2 = -60				; $F2, a FLOAT value
+FLOAT.$F3 = -64				; $F3, a FLOAT value
+FLOAT.$E1 = -68				; $E1, an element's number, in a whole array
+FLOAT.$D1 = -80				; $D1, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+FLOAT.$K1:
+	.LONG	^X00004120,^X00000000	; D_floating 2.5000000000000000E+00
+FLOAT.$K2:
+	.LONG	^X00004080		; F_floating 1.0000000E+00
+FLOAT.$K3:
+	.LONG	^X00004080,^X00000000	; D_floating 1.0000000000000000E+00
+FLOAT.$K4:
+	.LONG	^X00004120		; F_floating 2.5000000E+00
+FLOAT.$K5:
+	.LONG	^X00004140		; F_floating 3.0000000E+00
+FLOAT.$K6:
+	.LONG	^XCCCD3ECC		; F_floating 1.0000000E-01
+FLOAT.$K7:
+	.LONG	^XCCCC3ECC,^XCCCDCCCC	; D_floating 1.0000000000000000E-01
+FLOAT.$K8:
+	.LONG	^X00000000		; F_floating 0.0000000E+00
+FLOAT.$K9:
+	.LONG	^X00004100		; F_floating 2.0000000E+00
+FLOAT.$K10:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+FLOAT.$K11:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,8,0,0			; scale, digits
+FLOAT.$K12:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_D,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,15,0,0		; scale, digits
+FLOAT.$K13:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_D,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,16,0,0		; scale, digits
+FLOAT.$K14:
+	.LONG	^X6FA66AA5		; F_floating 2.5000001E+25
+FLOAT.$K15:				; a descriptor
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
+	.ADDRESS FLOAT.$K14
+	.BYTE	0,2,0,0			; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* FLOAT at run time: each operation in its derived format, a shorter
+;    2     operand converted first, constants made in the operation's format,
+;    3     results in floating temporaries or straight into the target. */
+;    4  FLOAT: PROC OPTIONS(MAIN, UNDERFLOW);
+	.ENTRY	FLOAT,^M<IV,DV>
+	BISPSW	#^X40			; FU: floating underflow traps
+	SUBL2	#80,SP			; the frame
+	MOVD	FLOAT.$K1,FLOAT.T(FP)
+;    5      DECLARE X FLOAT BIN(24), Y FLOAT DEC(15), Z FLOAT BIN(53);
+;    6      DECLARE V(3) FLOAT, I FIXED BIN(15);
+;    7      DECLARE S FLOAT BIN(24) STATIC INITIAL(0.1E0);
+;    8      DECLARE T FLOAT DEC(10) INITIAL(2.5);
+;    9      X = X + 1;
+	ADDF2	FLOAT.$K2,FLOAT.X(FP)
+;   10      Z = X * Y + 1;
+	CVTFD	FLOAT.X(FP),FLOAT.$F1(FP)
+	MULD3	FLOAT.$F1(FP),FLOAT.Y(FP),FLOAT.$F2(FP)
+	ADDD3	FLOAT.$F2(FP),FLOAT.$K3,FLOAT.Z(FP)
+;   11      X = Y / Z;
+	DIVD3	FLOAT.Z(FP),FLOAT.Y(FP),FLOAT.$F1(FP)
+	CVTDF	FLOAT.$F1(FP),FLOAT.X(FP)
+;   12      Y = -Y;
+	MNEGD	FLOAT.Y(FP),FLOAT.Y(FP)
+;   13      X = X - 2.5E0 * X;
+	MULF3	FLOAT.$K4,FLOAT.X(FP),FLOAT.$F3(FP)
+	SUBF2	FLOAT.$F3(FP),FLOAT.X(FP)
+;   14      V(I) = V(I) / 3;
+	CVTWL	FLOAT.I(FP),R0
+	CVTWL	FLOAT.I(FP),R1
+	DIVF3	FLOAT.$K5,FLOAT.V-4(FP)[R0],FLOAT.V-4(FP)[R1]
+;   15      X, Z = 0.1E0;
+	MOVF	FLOAT.$K6,FLOAT.X(FP)
+	MOVD	FLOAT.$K7,FLOAT.Z(FP)
+;   16      V = X;
+	CLRL	FLOAT.$E1(FP)
+FLOAT.$2:				; the test for each element of V
+	CMPL	FLOAT.$E1(FP),#3
+	BLSS	FLOAT.$7
+	BRW	FLOAT.$1
+FLOAT.$7:
+	MOVL	FLOAT.$E1(FP),R0
+	MOVF	FLOAT.X(FP),FLOAT.V(FP)[R0]
+	ADDL2	#1,FLOAT.$E1(FP)
+	BRW	FLOAT.$2
+FLOAT.$1:				; after each element of V
+;   17      IF X > Y THEN X = 0;
+	CVTFD	FLOAT.X(FP),FLOAT.$F2(FP)
+	CMPD	FLOAT.$F2(FP),FLOAT.Y(FP)
+	BGTR	FLOAT.$8
+	BRW	FLOAT.$3
+FLOAT.$8:
+	MOVF	FLOAT.$K8,FLOAT.X(FP)
+FLOAT.$3:				; after the IF
+;   18      IF X = 1 | V(I) < 0 THEN X = 2;
+	CMPF	FLOAT.X(FP),FLOAT.$K2
+	BNEQ	FLOAT.$10
+	BRW	FLOAT.$9
+FLOAT.$10:
+	CVTWL	FLOAT.I(FP),R0
+	CMPF	FLOAT.V-4(FP)[R0],FLOAT.$K8
+	BLSS	FLOAT.$11
+	BRW	FLOAT.$4
+FLOAT.$11:
+FLOAT.$9:
+	MOVF	FLOAT.$K9,FLOAT.X(FP)
+FLOAT.$4:				; after the IF
+;   19      PUT LIST(X, Y, Z + 1, 2.5E25, V);
+	PUSHAB	FLOAT.$K10
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	FLOAT.$K11,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K11+8,FLOAT.$D1+8(FP)
+	MOVAB	FLOAT.X(FP),FLOAT.$D1+4(FP)
+	PUSHAB	FLOAT.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MOVQ	FLOAT.$K12,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K12+8,FLOAT.$D1+8(FP)
+	MOVAB	FLOAT.Y(FP),FLOAT.$D1+4(FP)
+	PUSHAB	FLOAT.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDD3	FLOAT.Z(FP),FLOAT.$K3,FLOAT.$F1(FP)
+	MOVQ	FLOAT.$K13,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K13+8,FLOAT.$D1+8(FP)
+	MOVAB	FLOAT.$F1(FP),FLOAT.$D1+4(FP)
+	PUSHAB	FLOAT.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	PUSHAB	FLOAT.$K15
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	FLOAT.$E1(FP)
+FLOAT.$6:				; the test for each element of V
+	CMPL	FLOAT.$E1(FP),#3
+	BLSS	FLOAT.$12
+	BRW	FLOAT.$5
+FLOAT.$12:
+	MOVQ	FLOAT.$K11,FLOAT.$D1(FP)
+	MOVL	FLOAT.$K11+8,FLOAT.$D1+8(FP)
+	MOVL	FLOAT.$E1(FP),R0
+	MOVAL	FLOAT.V(FP)[R0],FLOAT.$D1+4(FP)
+	PUSHAB	FLOAT.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,FLOAT.$E1(FP)
+	BRW	FLOAT.$6
+FLOAT.$5:				; after each element of V
+	CALLS	#0,G^PLIG$PUT_END
+;   20  END FLOAT;
+	MOVL	#1,R0
+	RET
+
+	.END	FLOAT

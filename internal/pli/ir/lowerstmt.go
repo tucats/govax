@@ -6,7 +6,8 @@ import (
 
 // store assigns a value to a variable or an element: a character value
 // moved, padded or cut to the target's length (12.1); a FIXED DECIMAL one
-// computed into it or shifted to its scale (storeDecimal); a FIXED BINARY
+// computed into it or shifted to its scale (storeDecimal); a FLOAT one
+// computed into it or converted to its format (storeFloat); a FIXED BINARY
 // one moved to the target's scale (lowerbinary.go) and converted to its
 // width.
 func (l *lowerer) store(target sema.Expr, e sema.Expr) {
@@ -20,6 +21,10 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 		return
 	case sema.FixedDecimal:
 		l.storeDecimal(target, to, t, e)
+
+		return
+	case sema.FloatBinary, sema.FloatDecimal:
+		l.storeFloat(to, t, e)
 
 		return
 	}
@@ -345,6 +350,21 @@ func (l *lowerer) item(e sema.Expr) Mem {
 		temp := l.packedTemp(t.Precision)
 
 		return l.framed(d, l.decInto(e, &temp).At)
+	case sema.FloatBinary, sema.FloatDecimal:
+		d := floatItem(t)
+
+		switch x := e.(type) {
+		case *sema.Const:
+			d.Points = l.floatDatum(x, t.Format)
+
+			return Mem{Datum: l.descriptor(d)}
+		case *sema.Ref, *sema.Elem:
+			return l.framed(d, l.placeOf(e))
+		}
+
+		temp := l.floatTemp(t.Format)
+
+		return l.framed(d, l.fltInto(e, &temp).At)
 	}
 
 	d := binaryItem(t, Long)
@@ -375,6 +395,8 @@ func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 		return l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, at)
 	case sema.FixedDecimal:
 		return l.framed(decimalItem(t), at)
+	case sema.FloatBinary, sema.FloatDecimal:
+		return l.framed(floatItem(t), at)
 	}
 
 	return l.framed(binaryItem(t, WidthOf(t)), at)
