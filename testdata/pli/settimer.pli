@@ -1,0 +1,55 @@
+/* The 1983 manual's B.4.2 (the User's Guide's 19-4 and 19-5): GETBINTIM
+   and SET_TIMER as printed, through the service modules, but for the
+   timer's length, one second here, not ten. SYS$SETIMR is given an
+   omitted AST routine and parameter. */
+SET_TIMER: PROCEDURE OPTIONS(MAIN) RETURNS
+(FIXED BINARY(31));
+
+%INCLUDE SYS$CLREF;
+%INCLUDE SYS$SETIMR;
+%INCLUDE SYS$WAITFR;
+%INCLUDE $STSDEF;
+DECLARE GETBINTIM ENTRY
+    (CHAR(*)) /* character-string time */
+    RETURNS (BIT(64) ALIGNED);
+
+/* Clear event flag 5 */
+STS$VALUE = SYS$CLREF(5);
+IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+/* Set the timer for 1 second */
+STS$VALUE = SYS$SETIMR(5,GETBINTIM('0 00:00:01'),,);
+IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+
+/* Wait for event flag 5 */
+STS$VALUE = SYS$WAITFR(5);
+IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+
+PUT SKIP LIST('Timer up!');
+
+RETURN(1);
+END;
+
+/*
+This procedure converts a time given in ASCII format to a
+64-bit time value that is used internally by VAX/VMS.
+Input strings must be of the form:
+
+dd-mmm-yyyy hh:mm:ss.cc (for an absolute date or time)
+dddd hh:mm:ss.cc (for a delta time)
+*/
+GETBINTIM: PROCEDURE(ASCII_STRING) RETURNS(BIT(64) ALIGNED);
+
+%INCLUDE SYS$BINTIM;
+%INCLUDE $STSDEF;
+
+DECLARE ASCII_STRING CHARACTER(*),
+        BINARY_TIME BIT(64) ALIGNED;
+
+STS$VALUE = SYS$BINTIM(ASCII_STRING,BINARY_TIME);
+/*
+If successful, return binary time to point of invocation. Otherwise,
+return 0 - this results in absolute time 17-NOV-1858.
+*/
+IF STS$SUCCESS THEN RETURN(BINARY_TIME);
+ELSE RETURN('0'B);
+END;

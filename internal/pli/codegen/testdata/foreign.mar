@@ -1,7 +1,7 @@
 	.TITLE	T
 	$DSCDEF				; descriptor codes, DSC$K_
 
-; Storage map for FOREIGN, the main procedure: a frame of 80 bytes below FP
+; Storage map for FOREIGN, the main procedure: a frame of 84 bytes below FP
 ;   C         CHARACTER(4) VARYING                            -14(FP)  FOREIGN.C
 ;   N         FIXED BINARY(31)                                -8(FP)   FOREIGN.N
 ;   D         FIXED DECIMAL(5,2)                              -17(FP)  FOREIGN.D
@@ -14,6 +14,7 @@
 ;   $T6       a dummy argument                                -60(FP)  FOREIGN.$T6
 ;   $D1       a class VS descriptor                           -68(FP)  FOREIGN.$D1
 ;   $D2       a LIST item's descriptor                        -80(FP)  FOREIGN.$D2
+;   $T7       a dummy argument                                -84(FP)  FOREIGN.$T7
 ;
 FOREIGN.C = -14				; C, CHARACTER(4) VARYING
 FOREIGN.N = -8				; N, FIXED BINARY(31)
@@ -27,6 +28,7 @@ FOREIGN.$T5 = -52			; $T5, a || value
 FOREIGN.$T6 = -60			; $T6, a dummy argument
 FOREIGN.$D1 = -68			; $D1, a class VS descriptor
 FOREIGN.$D2 = -80			; $D2, a LIST item's descriptor
+FOREIGN.$T7 = -84			; $T7, a dummy argument
 
 	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
 FOREIGN.$K3:				; a descriptor's prototype
@@ -47,7 +49,7 @@ FOREIGN.$K2:				; 'x'
 ;    1  /* Calls to non-PL/I procedures (Phase 125's A.10). */
 ;    2  FOREIGN: PROCEDURE OPTIONS(MAIN);
 	.ENTRY	FOREIGN,^M<IV,DV,R2,R3,R4,R5>
-	SUBL2	#80,SP			; the frame
+	SUBL2	#84,SP			; the frame
 	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
 	CLRL	FOREIGN.$ONTABLE(FP)
 ;    3      DECLARE V ENTRY(ANY VALUE) OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31)),
@@ -108,7 +110,16 @@ FOREIGN.$K2:				; 'x'
 	CALLS	#3,G^V
 	MOVQ	R0,FOREIGN.$T2(FP)	; the function's value
 	MOVL	FOREIGN.$T2(FP),FOREIGN.N(FP)
-;   15  END FOREIGN;
+;   15      N = V(ADDR(N), NULL());
+	MOVAB	FOREIGN.N(FP),FOREIGN.$T3(FP)
+	MOVL	FOREIGN.$T3(FP),FOREIGN.$T4(FP)
+	CLRL	FOREIGN.$T7(FP)
+	PUSHL	FOREIGN.$T7(FP)
+	PUSHL	FOREIGN.$T4(FP)
+	CALLS	#2,G^V
+	MOVQ	R0,FOREIGN.$T1(FP)	; the function's value
+	MOVL	FOREIGN.$T1(FP),FOREIGN.N(FP)
+;   16  END FOREIGN;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
@@ -116,10 +127,10 @@ FOREIGN.$K2:				; 'x'
 ; Storage map for OUTER, an external procedure: no frame
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;   16
-;   17  OUTER: PROCEDURE;
+;   17
+;   18  OUTER: PROCEDURE;
 	.ENTRY	OUTER,^M<IV,DV>
-;   18  END OUTER;
+;   19  END OUTER;
 	MOVL	#1,R0
 	RET
 

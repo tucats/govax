@@ -1,0 +1,33 @@
+/* The 1983 manual's B.4.1 (the User's Guide's 19-1): ORION, as printed,
+   translates CYGNUS with SYS$TRNLOG through its module, the last four
+   arguments omitted. The main procedure calls it before CYGNUS is
+   defined, which answers SS$_NOTRAN, and after SYS$CRELOG defines it in
+   the process table (table flag 2). */
+TRANSLATE: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE SYS$CRELOG;
+    %INCLUDE SYS$DELLOG;
+    DECLARE ORION ENTRY RETURNS(FIXED BINARY(31)),
+            STATUS FIXED BINARY(31);
+
+    STATUS = ORION();
+    STATUS = SYS$CRELOG(2, 'CYGNUS', 'ALPHA_CYGNI', );
+    STATUS = ORION();
+    STATUS = SYS$DELLOG(2, 'CYGNUS', );
+END TRANSLATE;
+
+ORION: PROCEDURE RETURNS(FIXED BINARY(31));
+%INCLUDE SYS$TRNLOG;
+%INCLUDE $STSDEF;
+DECLARE CYGDES CHARACTER(6) STATIC INITIAL('CYGNUS'),
+        NAMEDES CHARACTER(63),
+        NAMELEN FIXED BINARY(15);
+DECLARE SS$_NOTRAN GLOBALREF FIXED BINARY(31) VALUE;
+STS$VALUE = SYS$TRNLOG(CYGDES,NAMELEN,NAMEDES,,,,);
+IF STS$VALUE = SS$_NOTRAN THEN
+    PUT SKIP LIST('CYGNUS not defined');
+ELSE
+    IF STS$SUCCESS THEN
+        PUT LIST('CYGNUS is',
+                 SUBSTR(NAMEDES,1,NAMELEN));
+RETURN(STS$VALUE);
+END;

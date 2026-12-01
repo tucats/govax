@@ -1,0 +1,7 @@
+flags 2 and 3 by reference: 01
+NUMTIM by POINTER VALUE:  1980    6   19   14   30    5   25
+process name: ORION
+FAO: 2 + 3 = 5, 000000FF, LYRAE
+ASCTIM: 19-JUN-1980 14:30:05.25
+the time alone: 14:30:05.25
+  $STATUS == "%X00000001"

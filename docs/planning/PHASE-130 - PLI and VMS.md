@@ -87,7 +87,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
 3. **Omitted arguments** (done 2026-12-01) (A.8): the parser's empty argument, sema's
    rule (OPTIONS(VARIABLE) only), a zero longword; the built-in
    abbreviations the manuals' examples use (`DIM`, ...).
-4. **The service modules** (A.5): the signature table generated from
+4. **The service modules** (done 2026-12-01) (A.5): the signature table generated from
    the VSI text and checked against `starlet.mar`'s `_S` macros, the
    mapping to Tables B-1 and B-2, the overrides the manuals print; the
    manuals' examples (A.13) as corpus programs.
@@ -171,9 +171,62 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   the bound built-ins of a `(-2:5, 3)` array). PLI.md's 5.4, 6.7, 7.9,
   and its differences.
 
+- **2026-12-01:** Subtask 4 done. `internal/pli/sysdef/gen`, run by
+  hand, reads VSI's two system services texts (each service's Format
+  lines, several to a block for `$FAO`/`$FAOL`, continued lines joined,
+  brackets nested or not, hyphenated names like `new-dir-addr`; the
+  argument blocks up to the next Format, since an argument's own table
+  may have a "Description" heading; a W service's blocks from its base,
+  `$QIO`'s P2 to P6 from P1) and writes `services_generated.go`: 155
+  services of govax's vector, each argument's name, usage, type, access,
+  mechanism, optional, repeated, cut to govax's `$name_S` macro's count.
+  `services.go` maps them by Tables B-1 and B-2 (`descriptorFor`) and
+  writes each `SYS$name` module in the printed modules' form. Overrides:
+  `$TRNLOG` as B.4.1 prints it; `$CRELOG`, `$DELLOG` (govax's macros'
+  arguments) and `$CANWAK` (the VMS 5.0 manual), which VSI's text lacks;
+  RMS's 28 services (the RMS manual's 8.1 and govax's `$OPEN` and the
+  rest: control block ANY, ERR and SUC ENTRY VALUE; `$RENAME`'s new FAB;
+  `$WAIT`'s RAB alone); `$SETIMR`'s and `$CANTIM`'s request ID FIXED
+  BINARY(31) VALUE and `$CREMBX`'s protection mask BIT(32) ALIGNED VALUE,
+  as UG 19-5 and 19-2 print them. The VMS 5.0 manual's other services
+  aren't read: its scan's text is too noisy (`SVS$`, `SYS$BI NTI M`,
+  brackets read as braces); the 88 left without a module are obsolete,
+  internal, or Alpha's (`TestServiceCoverage` lists them). Departures
+  from A.5, each from the manuals: **OPTIONS(VARIABLE) only where an
+  argument may be omitted** (the printed `SYS$BINTIM`, `SYS$CLREF`,
+  `SYS$WAITFR`, `SYS$DELMBX` lack it), so too few arguments to those is
+  an error when compiling; **a printed module's descriptors are a
+  prefix** of govax's, the arguments VMS added after (`$ASSIGN`'s and
+  `$CREMBX`'s flags) following, since OPTIONS(VARIABLE) would otherwise
+  pass a flags longword by the last, CHARACTER(*), descriptor; **only
+  Table 19-3's includes** (`SYS$GETJPI` `$JPIDEF`, `SYS$CREPRC` `$PQLDEF`
+  and `$PRVDEF`, `SYS$SETPRV` `$PRVDEF`, `$CRMPSC`/`$MGBLSC`/`$DGBLSC`
+  `$SECDEF`, `SYS$SNDOPR` `$OPCDEF`), not A.5's govax additions: UG 19-6
+  and 20-2 declare IO$ names GLOBALREF after `%INCLUDE SYS$QIO`, which a
+  `$IODEF` there would turn into numbers; **a longword mask by
+  reference is BIT(32) ALIGNED** (UG 14.3's `$READEF`). `$QIO`'s P1 to
+  P6 ride on the AST parameter's ANY VALUE as UG 19-6 prints; `$FAO`'s
+  P1 is ANY VALUE (UG 14.5.1). Found by the manuals' examples: **a VALUE
+  descriptor of POINTER or OFFSET was VALUEDESC, and ANY VALUE refused a
+  pointer** (A.8 thought both worked); UG 14.2's table gives both, and
+  `$QIO`'s `ADDR(MESSAGE)` needs the second; fixed in sema
+  (`valueType`, `valueArgument`). Tests: `services_test.go` (the table
+  against the macros, a prefix, placeholder names like NULLARG and
+  ARG12 alike; the printed modules and UG 14.3's `$READEF`; the whole
+  `SYS$QIO` text; Table 19-3's includes; the manuals' calls through the
+  modules; every service in the vector covered); every module still
+  compiles alone and all together; sema and codegen goldens `foreign`.
+  Corpus: `orion.pli` (B.4.1 as printed, before and after `$CRELOG`),
+  `settimer.pli` (B.4.2 as printed, a one-second timer), `mailbox.pli`
+  (UG 19-2, 19-3, 20-2), `argpass.pli` (UG chapter 14: `$READEF`,
+  `$NUMTIM` by POINTER VALUE, Figure 14-7's built descriptor, `$FAO`,
+  `$ASCTIM`). A.13's others: UG 19-9's TIMRE/TIMRB waits for subtask 9,
+  19-6's CTRL/C AST for subtask 6; UG 15.1.2's two compilations are
+  Phase 126's `modules/common`. PLI.md's 4.2 and 7.9.
+
 ## Where things stand
 
-Subtasks 1 to 3 are done; subtask 4 (the service modules) is next.
+Subtasks 1 to 4 are done; subtask 5 (the RTL routine modules) is next.
 
 # Part A — the survey (2026-12-01)
 

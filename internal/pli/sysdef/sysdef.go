@@ -27,8 +27,10 @@
 //     and $CHFDEF, has its constants first and its structures after; a
 //     constant whose name the structures use for a member is left out,
 //     since the %REPLACE would replace the member's name.
-//   - Entry declarations for the system services and RTL routines (later
-//     subtasks of Phase 130).
+//   - Entry declarations: a module per system service, SYS$ASSIGN
+//     declaring $ASSIGN an external entry with a parameter descriptor per
+//     argument (services.go), as the 1983 manual's B.1 says VAX-11
+//     PL/I's were.
 //
 // A program pays nothing for the names it doesn't use: a %REPLACE makes
 // no code or storage, and a BASED structure no storage.
@@ -75,6 +77,10 @@ var built = sync.OnceValue(func() map[string][]string {
 
 	for name, lines := range written {
 		text[name] = append(text[name], lines...)
+	}
+
+	for _, s := range Services() {
+		text[s.Name] = serviceLines(s)
 	}
 
 	return text

@@ -1,0 +1,65 @@
+/* The User's Guide's 19-2, 19-3, and 20-2: a mailbox created with
+   SYS$CREMBX, omitting its optional arguments as 19-2 does; two messages
+   written to it and an end of file; read back as 20-2 reads, a SYS$QIO
+   in a DO WHILE that ends on SS$_ENDOFFILE in the I/O status block,
+   with IO$ names declared GLOBALREF after %INCLUDE SYS$QIO; then the
+   mailbox deleted as 19-3 deletes it. */
+MAILBOX: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
+    %INCLUDE SYS$CREMBX;
+    %INCLUDE SYS$DELMBX;
+    %INCLUDE SYS$QIO;
+    %INCLUDE SYS$QIOW;
+    %INCLUDE SYS$WAITFR;
+    %INCLUDE $STSDEF;
+    %REPLACE MESSAGE_SIZE BY 132;
+
+    DECLARE (SS$_ENDOFFILE, IO$_READVBLK, IO$_WRITEVBLK, IO$_WRITEOF, IO$M_NOW)
+                FIXED BINARY(31) GLOBALREF VALUE,
+            1 IO_STATUS,
+              2 VALUE FIXED BINARY(15),
+              2 BYTES_TRANSFERRED FIXED BINARY(15),
+              2 NOT_USED FIXED BINARY(31),
+            IO_SUCCESS BIT(1) ALIGNED BASED(ADDR(IO_STATUS.VALUE));
+    DECLARE PERMANENT FIXED BINARY(31) STATIC INITIAL(1),
+            CHANNEL FIXED BINARY(15),
+            MAILLENGTH FIXED BINARY(31) STATIC INITIAL(MESSAGE_SIZE),
+            PROT_MASK BIT(32) ALIGNED STATIC INITIAL('FF00'B4),
+            MAILBOX_NAME CHARACTER(11) STATIC INITIAL('PLI_MAILBOX'),
+            MESSAGE CHARACTER(MESSAGE_SIZE),
+            TEXT(2) CHARACTER(20) VARYING STATIC
+                INITIAL('first message', 'and the second');
+    DECLARE I FIXED BINARY(31);
+
+    /* Call SYS$CREMBX omitting optional arguments. */
+    STS$VALUE = SYS$CREMBX(PERMANENT, CHANNEL, MAILLENGTH,
+        , PROT_MASK, , MAILBOX_NAME);
+    IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+    PUT EDIT('created ', MAILBOX_NAME) (A, A);
+
+    DO I = 1 TO 2;
+        MESSAGE = TEXT(I);
+        STS$VALUE = SYS$QIOW(1, CHANNEL, IO$_WRITEVBLK+IO$M_NOW, IO_STATUS,,,
+            ADDR(MESSAGE), LENGTH(TEXT(I)),,,,);
+        IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+    END;
+    STS$VALUE = SYS$QIOW(1, CHANNEL, IO$_WRITEOF+IO$M_NOW, IO_STATUS,,,,,,,,);
+
+    IO_STATUS.VALUE = 1;
+    DO WHILE(IO_STATUS.VALUE ^= SS$_ENDOFFILE);
+        STS$VALUE = SYS$QIO(1, CHANNEL,
+            IO$_READVBLK+IO$M_NOW,
+            IO_STATUS,,,
+            ADDR(MESSAGE), LENGTH(MESSAGE),,,,);
+        IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+        STS$VALUE = SYS$WAITFR(1);
+        IF IO_SUCCESS THEN
+            PUT SKIP EDIT('read ', IO_STATUS.BYTES_TRANSFERRED, ' bytes: ',
+                SUBSTR(MESSAGE, 1, IO_STATUS.BYTES_TRANSFERRED)) (A, F(2), A, A);
+    END;
+    PUT SKIP EDIT('end of file') (A);
+
+    /* Call SYS$DELMBX; the channel goes at image exit. */
+    STS$VALUE = SYS$DELMBX(CHANNEL);
+    IF STS$SUCCESS THEN PUT SKIP EDIT('deleted') (A);
+    RETURN(STS$VALUE);
+END MAILBOX;

@@ -418,7 +418,10 @@ order:
    that defines it;
 3. `SYS$LIBRARY:PLISYSDEF.TLB`, if there is one;
 4. govax's own modules, built in (the system volume has a copy to read,
-   `SYS$LIBRARY:PLIGSYSDEF.TLB`).
+   `SYS$LIBRARY:PLIGSYSDEF.TLB`): VMS's definitions as `%REPLACE`s
+   (`$SSDEF`, `$IODEF`, `$JPIDEF`, ...), `$STSDEF` and `$CHFDEF`'s
+   structures, and a module per system service declaring it an external
+   entry (`%INCLUDE SYS$ASSIGN;`), as the manual's Appendix B describes.
 
 ```text
 $ LIBRARY/CREATE/TEXT DEFS LIMITS.PLI
@@ -2106,10 +2109,11 @@ that say how each argument goes (13.2.2):
   one, else its own type.
 - **By immediate value**, `VALUE`: the argument converted to the
   descriptor's type, which must fit in a longword: FIXED BINARY(31),
-  BIT(32) ALIGNED, or ENTRY (`%PLIG-E-VALUEDESC` for another). `ANY
-  VALUE` takes FIXED BINARY or FIXED DECIMAL(p,0) values as FIXED
-  BINARY(31), bit strings as BIT(32) ALIGNED, and ENTRY values; anything
-  else is `%PLIG-E-BADANYARG`. An ENTRY value passed this way is its
+  BIT(32) ALIGNED, ENTRY, POINTER, or OFFSET (`%PLIG-E-VALUEDESC` for
+  another). `ANY VALUE` takes FIXED BINARY or FIXED DECIMAL(p,0) values
+  as FIXED BINARY(31), bit strings as BIT(32) ALIGNED, and ENTRY,
+  POINTER, and OFFSET values, so `ADDR(BUFFER)` goes to `$QIO`'s P1 as
+  an address; anything else is `%PLIG-E-BADANYARG`. An ENTRY value passed this way is its
   routine's address, which is what VMS and other languages call.
 - **By descriptor**: a `CHARACTER(*)` parameter's argument, and, for an
   ANY parameter, an argument written `DESCRIPTOR(x)`: a class S

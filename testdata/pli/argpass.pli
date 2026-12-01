@@ -1,0 +1,80 @@
+/* The User's Guide's chapter 14, passing arguments to system services:
+   SYS$READEF's flags by reference (14.3); SYS$NUMTIM's buffer and time by
+   POINTER VALUE (14.3.4, which shows SYS$READEF so declared, but a
+   program's declarations of one EXTERNAL name must agree, 9.4, and this
+   one has SYS$READEF's module); SYS$SETPRN given a descriptor the program
+   builds (Figure 14-7, the service declared ENTRY(ANY)), the name read
+   back with SYS$GETJPIW and an item list from $JPIDEF; SYS$FAO with
+   arguments past its descriptors passed by ANY VALUE (14.5.1); and
+   SYS$ASCTIM with one omitted (14.5.2). */
+ARGPASS: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE SYS$SETEF;
+    %INCLUDE SYS$CLREF;
+    %INCLUDE SYS$READEF;
+    %INCLUDE SYS$GETJPIW;
+    %INCLUDE SYS$FAO;
+    %INCLUDE SYS$BINTIM;
+    %INCLUDE SYS$ASCTIM;
+    %INCLUDE $STSDEF;
+
+    DECLARE FLAGS BIT(32) ALIGNED,
+            NAME CHARACTER(5) STATIC INITIAL('LYRAE'),
+            PRCNAM CHARACTER(15), PRCLEN FIXED BINARY(15),
+            1 JPI_LIST STATIC,
+              2 BUFLEN FIXED BINARY(15) INITIAL(15),
+              2 CODE FIXED BINARY(15) INITIAL(JPI$_PRCNAM),
+              2 BUFADR POINTER,
+              2 RETADR POINTER,
+              2 LAST FIXED BINARY(31) INITIAL(0),
+            LINE CHARACTER(60), OUTLEN FIXED BINARY(15),
+            WHEN BIT(64) ALIGNED;
+
+    /* 14.3: SYS$READEF(FIXED BINARY(31) VALUE, BIT(32) ALIGNED). A bit
+       string's first bit is the flag numbered 0, so SUBSTR(FLAGS, 3, 2)
+       is flags 2 and 3. */
+    STS$VALUE = SYS$CLREF(2);
+    STS$VALUE = SYS$SETEF(3);
+    STS$VALUE = SYS$READEF(1, FLAGS);
+    PUT EDIT('flags 2 and 3 by reference: ', SUBSTR(FLAGS, 3, 2)) (A, B);
+
+    /* 14.3.4: pointers in the argument list where a service wants
+       addresses: SYS$NUMTIM's seven words and the time they come from. */
+    STS$VALUE = SYS$BINTIM('19-JUN-1980 14:30:05.25', WHEN);
+    BEGIN;
+        DECLARE SYS$NUMTIM ENTRY(POINTER VALUE, POINTER VALUE)
+                    RETURNS(FIXED BINARY(31)),
+                PARTS(7) FIXED BINARY(15);
+        STS$VALUE = SYS$NUMTIM(ADDR(PARTS), ADDR(WHEN));
+        PUT SKIP EDIT('NUMTIM by POINTER VALUE: ', PARTS) (A, 7 F(5));
+    END;
+
+    /* Figure 14-7: the process name by a descriptor the program builds,
+       SYS$SETPRN declared to take it by reference; read back. */
+    BEGIN;
+        DECLARE SYS$SETPRN ENTRY(ANY) RETURNS(FIXED BINARY(31)),
+                1 NAME_DESC,
+                  2 NAME_LENGTH FIXED BINARY(31),
+                  2 NAME_ADDRESS POINTER,
+                NEWNAME CHARACTER(5) STATIC INITIAL('ORION');
+        NAME_DESC.NAME_LENGTH = LENGTH(NEWNAME);
+        NAME_DESC.NAME_ADDRESS = ADDR(NEWNAME);
+        STS$VALUE = SYS$SETPRN(NAME_DESC);
+    END;
+    JPI_LIST.BUFADR = ADDR(PRCNAM);
+    JPI_LIST.RETADR = ADDR(PRCLEN);
+    STS$VALUE = SYS$GETJPIW(,,,JPI_LIST,,,);
+    PUT SKIP EDIT('process name: ', SUBSTR(PRCNAM, 1, PRCLEN)) (A, A);
+
+    /* 14.5.1: FAO's directives' arguments past the four descriptors go by
+       the last, ANY VALUE: numbers, and for !AD a length and an address. */
+    STS$VALUE = SYS$FAO('!UL + !UL = !UL, !XL, !AD', OUTLEN, LINE,
+        2, 3, 5, 255, LENGTH(NAME), ADDR(NAME));
+    PUT SKIP EDIT('FAO: ', SUBSTR(LINE, 1, OUTLEN)) (A, A);
+
+    /* 14.5.2: SYS$ASCTIM's length returned, its conversion flag omitted
+       but for its comma, and then given as 1, the time alone. */
+    STS$VALUE = SYS$ASCTIM(OUTLEN, LINE, WHEN, );
+    PUT SKIP EDIT('ASCTIM: ', SUBSTR(LINE, 1, OUTLEN)) (A, A);
+    STS$VALUE = SYS$ASCTIM(OUTLEN, LINE, WHEN, 1);
+    PUT SKIP EDIT('the time alone: ', SUBSTR(LINE, 1, OUTLEN)) (A, A);
+END ARGPASS;

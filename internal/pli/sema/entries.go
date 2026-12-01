@@ -318,16 +318,15 @@ const (
 )
 
 // valueType reports whether a VALUE parameter's type can be passed in a
-// longword (13.2.2.1): FIXED BINARY(31), BIT(32) ALIGNED, or ENTRY (whose
-// value is then its routine's address alone). POINTER and OFFSET come with
-// based data.
+// longword (13.2.2.1): FIXED BINARY(31), BIT(32) ALIGNED, ENTRY (whose
+// value is then its routine's address alone), POINTER, or OFFSET.
 func valueType(t Type, set *Attributes) bool {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Precision == MaxBinary && t.Scale == 0
 	case Bit:
 		return t.Length == 32 && set.Aligned
-	case EntryValue:
+	case EntryValue, PointerValue, OffsetValue:
 		return true
 	}
 
@@ -337,7 +336,9 @@ func valueType(t Type, set *Attributes) bool {
 // valueArgument matches a written argument to a VALUE or ANY VALUE
 // parameter: a longword. ANY VALUE makes FIXED BINARY and FIXED
 // DECIMAL(p,0) FIXED BINARY(31), a bit string BIT(32) ALIGNED, and keeps an
-// ENTRY value; anything else is BADANYARG. An ENTRY value so passed is its
+// ENTRY, POINTER, or OFFSET value (UG 14.2's table: so ADDR(BUFFER) goes
+// to $QIO's P1 as the User's Guide's 19-6 passes it); anything else is
+// BADANYARG. An ENTRY value so passed is its
 // routine's address alone: an internal procedure that needs its static
 // link can't be passed this way (NOLINK, judged once every block's
 // references are known).
@@ -360,6 +361,8 @@ func (a *analyzer) valueArgument(x ast.Expr, p *Symbol) (*Argument, bool) {
 			to = Bits(32)
 		case vt.Kind == EntryValue:
 			to = entryType
+		case vt.IsLocator():
+			to = vt
 		default:
 			a.report("BADANYARG", v.Position(), Expression(v))
 

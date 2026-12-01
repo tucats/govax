@@ -1,0 +1,6 @@
+created PLI_MAILBOX
+read 13 bytes: first message
+read 14 bytes: and the second
+end of file
+deleted
+  $STATUS == "%X00000001"

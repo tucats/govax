@@ -6,41 +6,46 @@
 5:13     X  entry  external  [ENTRY(FIXED BINARY(15,0) VALUE, CHARACTER(4) VALUE) EXTERNAL]
 6:13     Y  entry  external  [ENTRY(ANY) EXTERNAL]
 7:13     Z  entry  external  [ENTRY OPTIONS(VARIABLE) EXTERNAL]
-8:13     B  BIT(8)  at -19
-8:23     BA  BIT(8)  at -20
-8:42     C  CHARACTER(4) VARYING  at -18
-8:66     F  FLOAT BINARY(24)  at -8
-9:13     D  FIXED DECIMAL(5,2)  at -23
-9:35     N  FIXED BINARY(31)  at -12
-28:1     INNER  entry
-31:1     OUTER  entry
-22:9     DESCRIPTOR  built-in  contextual
-26:9     MOD  built-in  contextual
-10:5     CALL V
-13:5     CALL W(value N, value '10100000000000000000000000000000'B, value INNER:ENTRY)
-14:5     CALL W(value N, value BA, value OUTER:ENTRY)
-16:5     CALL Y(BA)
-17:5     CALL Y(C)
-18:5     CALL Y(dummy (C || 'x':CHAR(1)):CHAR(5) VAR)
-19:5     CALL Y(dummy (N + 1:BIN(5)):BIN(31))
-20:5     CALL Y(descriptor C)
-21:5     CALL Y(descriptor dummy (N * 2:BIN(5)):BIN(31))
-23:5     CALL V(omitted, value N, omitted)
-28:1     PROCEDURE INNER frame 0
-29:5       N = 1:BIN(5)
-30:1     END INNER
-31:1     PROCEDURE OUTER frame 0
-32:1     END OUTER
-33:1   END FOREIGN
+8:13     P  entry  external  [ENTRY(POINTER VALUE, OFFSET VALUE) EXTERNAL]
+9:13     B  BIT(8)  at -19
+9:23     BA  BIT(8)  at -20
+9:42     C  CHARACTER(4) VARYING  at -18
+9:66     F  FLOAT BINARY(24)  at -8
+10:13    D  FIXED DECIMAL(5,2)  at -23
+10:35    N  FIXED BINARY(31)  at -12
+31:1     INNER  entry
+34:1     OUTER  entry
+23:9     DESCRIPTOR  built-in  contextual
+27:9     MOD  built-in  contextual
+28:12    ADDR  built-in  contextual
+28:21    NULL  built-in  contextual
+11:5     CALL V
+14:5     CALL W(value N, value '10100000000000000000000000000000'B, value INNER:ENTRY)
+15:5     CALL W(value N, value BA, value OUTER:ENTRY)
+17:5     CALL Y(BA)
+18:5     CALL Y(C)
+19:5     CALL Y(dummy (C || 'x':CHAR(1)):CHAR(5) VAR)
+20:5     CALL Y(dummy (N + 1:BIN(5)):BIN(31))
+21:5     CALL Y(descriptor C)
+22:5     CALL Y(descriptor dummy (N * 2:BIN(5)):BIN(31))
+24:5     CALL V(omitted, value N, omitted)
+28:5     CALL P(value ADDR(N):PTR, value 0:OFFSET)
+29:5     CALL V(value ADDR(N):PTR, value 0:PTR)
+31:1     PROCEDURE INNER frame 0
+32:5       N = 1:BIN(5)
+33:1     END INNER
+34:1     PROCEDURE OUTER frame 0
+35:1     END OUTER
+36:1   END FOREIGN
 --- messages
 5:21 VALUEDESC a FIXED BINARY(15) parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)
 5:45 VALUEDESC a CHARACTER(4) parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)
 7:13 OPTVARIABLE Z has OPTIONS(VARIABLE) but no parameter descriptor to pass its extra arguments by (13.2.1.1)
-11:21 BADANYARG F can't be passed to an ANY or ANY VALUE parameter (13.2.2)
-12:12 BADANYARG D can't be passed to an ANY or ANY VALUE parameter (13.2.2)
-15:12 BADANYARG B can't be passed to an ANY or ANY VALUE parameter (13.2.2)
-22:9 DESCUSE the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)
-24:10 EMPTYARG Z takes no arguments
-25:15 OMITTEDARG argument 2 of W is left out, which only an entry declared OPTIONS(VARIABLE) allows (B.2.3)
-26:16 OMITTED nothing is written here: an argument may be left out only in a call of an entry declared OPTIONS(VARIABLE) (B.2.3)
-13:23 NOLINK INNER uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself
+12:21 BADANYARG F can't be passed to an ANY or ANY VALUE parameter (13.2.2)
+13:12 BADANYARG D can't be passed to an ANY or ANY VALUE parameter (13.2.2)
+16:12 BADANYARG B can't be passed to an ANY or ANY VALUE parameter (13.2.2)
+23:9 DESCUSE the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)
+25:10 EMPTYARG Z takes no arguments
+26:15 OMITTEDARG argument 2 of W is left out, which only an entry declared OPTIONS(VARIABLE) allows (B.2.3)
+27:16 OMITTED nothing is written here: an argument may be left out only in a call of an entry declared OPTIONS(VARIABLE) (B.2.3)
+14:23 NOLINK INNER uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself
