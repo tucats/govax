@@ -88,6 +88,8 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 		a.procedure(b)
 	}
 
+	a.checkLinks()
+
 	// What stands outside every procedure is reported last: most often it
 	// follows the program, a statement after its END.
 	for _, s := range file.Outside {
@@ -128,8 +130,11 @@ type analyzer struct {
 	// blocks are the blocks made for the syntax tree's.
 	blocks map[*ast.Block]*Block
 
-	// entryStmts are the entry points made for the ENTRY statements.
+	// entryStmts are the entry points made for the ENTRY statements;
+	// linkChecks the internal procedures' entry constants passed by value,
+	// for checkLinks.
 	entryStmts map[*ast.Entry]*EntryPoint
+	linkChecks []*EntryConst
 
 	// externals are the EXTERNAL names of the compilation, each its first
 	// declaration (A.4); externalDecls every declaration of each, in the

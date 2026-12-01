@@ -109,7 +109,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
    RETURNS(CHARACTER(*)) by a dynamic descriptor; the main procedure's
    status.
 8. **ENTRY statements, entry constants and variables** (done 2026-12-01).
-9. **Non-PL/I calls**: VALUE, ANY, the DESCRIPTOR built-in,
+9. **Non-PL/I calls** (done 2026-12-01): VALUE, ANY, the DESCRIPTOR built-in,
    OPTIONS(VARIABLE), omitted trailing arguments; a MACRO routine and a
    FORTRAN routine compiled by govax's FORTRAN called, and calling back.
 10. **End to end**: recursive algorithms (a tree walk, Ackermann, Towers
@@ -333,6 +333,35 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   first block starts. Found while testing: nothing. Corpus:
   `entries.pli` (both paging modes); goldens `entries` in sema, ir, and
   codegen. PLI.md's 7.8.
+- **2026-12-01:** Subtask 9, calls to non-PL/I procedures. sema: a
+  declared entry's parameter carries how it is passed (`Symbol.Pass`:
+  PL/I's way, VALUE, ANY VALUE, ANY); OPTIONS (now in the subset) gives a
+  declared entry `Signature.Variable` (fewer or more arguments than
+  descriptors, the last serving for extras; OPTVARIABLE with none). A
+  typed VALUE must be FIXED BINARY(31), BIT(32) ALIGNED, or ENTRY
+  (VALUEDESC); `valueArgument` converts to it, or for ANY VALUE by UG
+  14.2's table (BADANYARG otherwise); `anyArgument` passes a variable by
+  reference (a bit-string variable only ALIGNED: BADANYARG), a constant or
+  an expression as a dummy of UG 14.3.3.2's type (`Argument.As`), and
+  `DESCRIPTOR(x)` by descriptor (`ByDesc`; DESCUSE anywhere else; of an
+  array, a structure, a picture, or a LABEL or ENTRY value NOTIMPL).
+  NOLINK (A.17, question 13): every name resolved marks the blocks between
+  the use and its declaring block as needing their static link
+  (`upLevel`, `Block.UsesLink`), and an internal procedure's entry
+  constant passed by value is checked once the whole program is analyzed
+  (`checkLinks`). The IR (`lowercall.go`): `valueArg` (a longword: a
+  FIXED BINARY(31) value, a BIT(32)'s bits through a dummy, an ENTRY
+  value's first longword), `descriptorArg` (class S, VS for a VARYING
+  variable, SD, UBS: the PUT items' descriptors), `dummy`. The modules
+  harness (`TestPLIModules`) now builds `.for` files with FORTRAN and
+  `.mar` files with MACRO. Found while testing: nothing; a PL/I
+  procedure called back from govax's FORTRAN through an EXTERNAL dummy
+  worked at once, as did FORTRAN's INTEGER and REAL functions' R0. Left:
+  omitted arguments in the middle of a list (the parser doesn't read
+  them; A.17, question 15). Corpus: `modules/mixed` (`mixed.pli`,
+  `mixmac.mar`, `mixfor.for`, linked in two orders, both paging modes);
+  goldens `foreign` in sema (every message), ir, and codegen. PLI.md's
+  7.9 and a chapter 17 note.
 
 # Part A — the survey (2026-11-30)
 

@@ -23,6 +23,9 @@ import (
 func (a *analyzer) arguments(name string, pos source.Pos, proc *Signature, args []ast.Expr) ([]*Argument, bool) {
 	switch {
 	case len(args) == len(proc.Params):
+	case proc.Variable && len(proc.Params) > 0:
+		// OPTIONS(VARIABLE): any count, the last descriptor serving for
+		// each argument past the others.
 	case len(proc.Params) == 0:
 		a.report("EMPTYARG", pos, name)
 
@@ -38,7 +41,7 @@ func (a *analyzer) arguments(name string, pos source.Pos, proc *Signature, args 
 	ok := true
 
 	for i, x := range args {
-		p := proc.Params[i]
+		p := proc.Params[min(i, len(proc.Params)-1)]
 		arg, good := a.argument(name, i+1, x, p)
 		ok = ok && good
 		out = append(out, arg)
@@ -49,6 +52,13 @@ func (a *analyzer) arguments(name string, pos source.Pos, proc *Signature, args 
 
 // argument matches one written argument, the nth, to its parameter.
 func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argument, bool) {
+	switch p.Pass {
+	case PassValue, PassAnyValue:
+		return a.valueArgument(x, p)
+	case PassAny:
+		return a.anyArgument(x, p)
+	}
+
 	v := a.aggregate(x)
 	vt, pt := v.Type(), p.Type
 	arg := &Argument{Value: v, Param: p}

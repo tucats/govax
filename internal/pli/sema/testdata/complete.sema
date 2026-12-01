@@ -105,7 +105,6 @@
 21:59 ATTRCONFLICT C17 can't be both BASED and EXTERNAL
 21:49 ATTRCONFLICT C17 can't be both READONLY and BASED
 24:38 NOTIMPL an array parameter descriptor with * bounds is not implemented yet
-24:73 NOTIMPL ANY in a parameter descriptor is not implemented yet
 25:17 RETSTAR a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))
 26:28 ATTRNOTHERE a parameter descriptor can't be STATIC
 26:41 EXTENTCONST the length of a parameter descriptor must be a constant or *, since it is a descriptor

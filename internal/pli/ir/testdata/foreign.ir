@@ -1,0 +1,53 @@
+routine FOREIGN main frame 76
+  slot  C      -10   6   CHARACTER(4) VARYING
+  slot  N      -4    4   FIXED BINARY(31)
+  slot  D      -13   3   FIXED DECIMAL(5,2)
+  slot  $T1    -24   8   a function's value, from R0:R1
+  slot  $T2    -32   8   a function's value, from R0:R1
+  slot  $T3    -36   4   a dummy argument
+  slot  $T4    -40   4   a value for a statement
+  slot  $T5    -48   5   a || value
+  slot  $T6    -56   5   a dummy argument
+  slot  $D1    -64   8   a class VS descriptor
+  slot  $D2    -76   12  a LIST item's descriptor
+  datum $K1    bits '10100000000000000000000000000000'B
+  datum $K2    text "x"
+  datum $K3    descriptor  ? length 4 (prototype)
+  datum $K4    descriptor SD P length 5 digits 5 scale -2 (prototype)
+B1:
+  ; line 2
+  ; line 7
+  call quad $T1 = V()
+  call quad $T2 = V(1.L, 2.L)
+  assign N = add($T1.L, $T2.L)
+  ; line 8
+  insert $T3:32.L = field($K1:32.L)
+  setentry $T1 = OUTER, link 0
+  call W(N.L, $T3.L, $T1.L)
+  ; line 9
+  call Y(addr(N))
+  ; line 10
+  assign $T4 = add(N.L, 1.L)
+  assign $T3 = $T4.L
+  call Y(addr($T3))
+  ; line 11
+  move $T5(C.W<=4) = C+2(C.W<=4)
+  move $T5[cvt.L(C.W)*1](1) = $K2(1)
+  assign $T3 = add(cvt.L(C.W), 1.L)
+  move $T6($T3.L<=5) = $T5($T3.L<=5)
+  call Y(addr($T6))
+  ; line 12
+  move $D1(8) = $K3(8)
+  assign $D1+4 = addr(C)
+  call Y(addr($D1))
+  ; line 13
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(D)
+  call Y(addr($D2))
+  ; line 14
+  return 1.L
+routine OUTER frame 0
+B1:
+  ; line 16
+  ; line 17
+  return 1.L

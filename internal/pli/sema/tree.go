@@ -59,6 +59,11 @@ type Block struct {
 	Signature
 	Entries []*EntryPoint
 
+	// UsesLink is set on a nested block whose code, or a block's nested in
+	// it, reaches a variable, label, or procedure of a block around it, so
+	// that it needs the static link its caller gives it.
+	UsesLink bool
+
 	// Underflow is whether the procedure has OPTIONS(UNDERFLOW): a
 	// floating result too small for its format is then the UNDERFLOW
 	// condition, not zero (15.1.4), which the PSW's FU bit makes the
@@ -195,6 +200,10 @@ type Symbol struct {
 	// is Entry); nil for any other name.
 	Proc  *Block
 	Entry *EntryPoint
+
+	// Pass is how a declared entry's parameter is passed: PL/I's way, or
+	// by VALUE, ANY VALUE, or ANY (13.2.2).
+	Pass PassMode
 
 	// Sig is a declared entry's parameter descriptors and RETURNS, for an
 	// entry constant declared with ENTRY (an external procedure), an
@@ -345,10 +354,19 @@ type Call struct {
 // argument, passed by reference when ByRef (a variable of the parameter's
 // type, or an array or structure), else as a dummy argument, Value
 // converted to Param's type in a temporary.
+//
+// To a non-PL/I procedure (13.2.2), an argument may instead go ByValue, a
+// longword in the list (Value converted to As), or ByDesc, the address of
+// a descriptor of Value's place (a dummy's of type As if Value isn't a
+// variable); As, when not nil, is a dummy's type where it isn't the
+// parameter's (an ANY parameter's, by UG 14.3.3.2's table).
 type Argument struct {
-	Value Expr
-	Param *Symbol
-	ByRef bool
+	Value   Expr
+	Param   *Symbol
+	ByRef   bool
+	ByValue bool
+	ByDesc  bool
+	As      *Type
 }
 
 // Begin is a begin block where it stands among its parent's statements

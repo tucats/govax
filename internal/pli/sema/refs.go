@@ -157,6 +157,8 @@ func (a *analyzer) resolve(path []string, pos source.Pos) *Symbol {
 	}
 
 	if sym != nil {
+		a.upLevel(sym)
+
 		return a.initialUse(sym, pos)
 	}
 

@@ -499,14 +499,22 @@ func Expression(e Expr) string {
 	return "?"
 }
 
-// argumentsText is a call's arguments as text, each passed as a dummy
-// argument marked so.
+// argumentsText is a call's arguments as text, each marked with how it
+// goes, unless by reference: a dummy, by value, or by descriptor.
 func argumentsText(args []*Argument) string {
 	texts := make([]string, len(args))
 
 	for i, arg := range args {
 		texts[i] = Expression(arg.Value)
-		if !arg.ByRef {
+
+		switch {
+		case arg.ByValue:
+			texts[i] = "value " + texts[i]
+		case arg.ByDesc && arg.ByRef:
+			texts[i] = "descriptor " + texts[i]
+		case arg.ByDesc:
+			texts[i] = "descriptor dummy " + texts[i]
+		case !arg.ByRef:
 			texts[i] = "dummy " + texts[i]
 		}
 	}

@@ -1701,8 +1701,7 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 ## 7. Control flow and procedures
 
 *(In progress.)* This chapter is PL/I's statements that choose and
-repeat, and its procedures. Still to come: calls to procedures in other
-languages.
+repeat, and its procedures, and calls to procedures in other languages.
 
 ### 7.1 DO groups
 
@@ -2035,7 +2034,58 @@ SCALE: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
     ...
 ```
 
-Descriptors of structures, and ANY and VALUE, are still to come.
+Descriptors of structures are still to come.
+
+### 7.9 Calling procedures in other languages
+
+A procedure written in MACRO, FORTRAN, or any other language, or a VMS
+routine, is declared ENTRY like any external procedure, with descriptors
+that say how each argument goes (13.2.2):
+
+- **By reference**, the default: the address of the argument (or of a
+  dummy). **ANY** without a type takes any variable by reference, whatever
+  its type: an array or a structure, for instance. A bit-string variable
+  must be ALIGNED (`%PLIG-E-BADANYARG`). A constant or an expression is a
+  dummy: FIXED BINARY(31) for a FIXED BINARY or FIXED DECIMAL(p,0) value,
+  BIT ALIGNED for a bit string, a fixed string of its length for a VARYING
+  one, else its own type.
+- **By immediate value**, `VALUE`: the argument converted to the
+  descriptor's type, which must fit in a longword: FIXED BINARY(31),
+  BIT(32) ALIGNED, or ENTRY (`%PLIG-E-VALUEDESC` for another). `ANY
+  VALUE` takes FIXED BINARY or FIXED DECIMAL(p,0) values as FIXED
+  BINARY(31), bit strings as BIT(32) ALIGNED, and ENTRY values; anything
+  else is `%PLIG-E-BADANYARG`. An ENTRY value passed this way is its
+  routine's address, which is what VMS and other languages call.
+- **By descriptor**: a `CHARACTER(*)` parameter's argument, and, for an
+  ANY parameter, an argument written `DESCRIPTOR(x)`: a class S
+  descriptor for a CHARACTER value, class VS for a VARYING variable,
+  class SD for a FIXED DECIMAL or FIXED BINARY one, class S for FLOAT,
+  class UBS for a bit string. DESCRIPTOR can stand nowhere else
+  (`%PLIG-E-DESCUSE`).
+
+`OPTIONS(VARIABLE)` on the declaration lets a call give fewer arguments
+than there are descriptors, or more, the last descriptor serving for each
+extra one (`%PLIG-E-OPTVARIABLE` if there are none). A function's value
+comes back as section 7.7 says, a FORTRAN INTEGER or REAL function's in
+R0:
+
+```pli
+DECLARE SUMLONGS ENTRY(FIXED BINARY(31) VALUE, ANY) RETURNS(FIXED BINARY(31)),
+        DESCINFO ENTRY(ANY) RETURNS(FIXED BINARY(31)),
+        AVG ENTRY(ANY, FIXED BINARY(31)) RETURNS(FLOAT BINARY(24)),
+        FCALL ENTRY(ENTRY VALUE, FIXED BINARY(31));
+DECLARE A(5) FIXED BINARY(31), R(4) FLOAT BINARY(24), S CHARACTER(7);
+
+PUT LIST(SUMLONGS(5, A), AVG(R, 4));   /* MACRO, then FORTRAN */
+PUT LIST(DESCINFO(DESCRIPTOR(S)));
+CALL FCALL(SHOW, 41);                   /* FORTRAN calls SHOW back */
+```
+
+A procedure another language calls back is best an external one. An
+internal procedure may be passed by value only if it uses nothing of the
+blocks around it, since the routine it is passed to can't give it the
+static link it would need to reach them (`%PLIG-E-NOLINK`). An argument
+can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 ## 8. Based data, areas, and pointers
 
@@ -2380,6 +2430,15 @@ The choices so far:
   accepted, as IBM's PL/I accepts it.
 - **Two apostrophes split by a line end** are one string's end and
   another's start, not an apostrophe inside one string.
+- **Calls to other languages.** An internal procedure passed by value
+  (an AST routine, a FORTRAN callback) must use nothing of the blocks
+  around it (`NOLINK`): the routine that calls it can't supply the static
+  link, and govax makes no run-time code to carry one. A bit-string
+  variable passed to ANY must be ALIGNED, as the manual says of every
+  by-reference bit string; PL/I procedures' own BIT(n) parameters take a
+  bit string on a byte boundary by reference. `OPTIONS(VARIABLE)` allows
+  fewer arguments than descriptors as well as more; omitting one from the
+  middle of a list isn't read.
 - **STOP's status.** `PLIG$STOP` ends the image with SS$_NORMAL; the
   manuals give no status. A main procedure with RETURNS, of a type
   returned in R0, ends with its RETURN's value; one returning a type

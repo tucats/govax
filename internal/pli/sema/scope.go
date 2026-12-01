@@ -487,6 +487,8 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 	case sym.broken:
 	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
 		a.report("BUILTINCALL", fn.Pos, fn.Name)
+	case sym.Class == Builtin && sym.Name == "DESCRIPTOR":
+		a.report("DESCUSE", fn.Pos)
 	case sym.Class == Builtin:
 		if value, ok := a.builtinValue(sym.Name, fn.Pos, e.Args); ok {
 			return value

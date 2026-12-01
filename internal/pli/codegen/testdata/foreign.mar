@@ -1,0 +1,114 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for FOREIGN, the main procedure: a frame of 76 bytes below FP
+;   C    CHARACTER(4) VARYING            -10(FP)  FOREIGN.C
+;   N    FIXED BINARY(31)                -4(FP)   FOREIGN.N
+;   D    FIXED DECIMAL(5,2)              -13(FP)  FOREIGN.D
+;   $T1  a function's value, from R0:R1  -24(FP)  FOREIGN.$T1
+;   $T2  a function's value, from R0:R1  -32(FP)  FOREIGN.$T2
+;   $T3  a dummy argument                -36(FP)  FOREIGN.$T3
+;   $T4  a value for a statement         -40(FP)  FOREIGN.$T4
+;   $T5  a || value                      -48(FP)  FOREIGN.$T5
+;   $T6  a dummy argument                -56(FP)  FOREIGN.$T6
+;   $D1  a class VS descriptor           -64(FP)  FOREIGN.$D1
+;   $D2  a LIST item's descriptor        -76(FP)  FOREIGN.$D2
+;
+FOREIGN.C = -10				; C, CHARACTER(4) VARYING
+FOREIGN.N = -4				; N, FIXED BINARY(31)
+FOREIGN.D = -13				; D, FIXED DECIMAL(5,2)
+FOREIGN.$T1 = -24			; $T1, a function's value, from R0:R1
+FOREIGN.$T2 = -32			; $T2, a function's value, from R0:R1
+FOREIGN.$T3 = -36			; $T3, a dummy argument
+FOREIGN.$T4 = -40			; $T4, a value for a statement
+FOREIGN.$T5 = -48			; $T5, a || value
+FOREIGN.$T6 = -56			; $T6, a dummy argument
+FOREIGN.$D1 = -64			; $D1, a class VS descriptor
+FOREIGN.$D2 = -76			; $D2, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+FOREIGN.$K3:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+FOREIGN.$K4:				; a descriptor's prototype
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,5,0,0		; scale, digits
+FOREIGN.$K1:				; '10100000000000000000000000000000'B
+	.BYTE	^X05,^X00,^X00,^X00
+FOREIGN.$K2:				; 'x'
+	.ASCII	/x/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Calls to non-PL/I procedures (Phase 125's A.10). */
+;    2  FOREIGN: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	FOREIGN,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#76,SP			; the frame
+;    3      DECLARE V ENTRY(ANY VALUE) OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31)),
+;    4              W ENTRY(FIXED BINARY(31) VALUE, BIT(32) ALIGNED VALUE, ENTRY VALUE),
+;    5              Y ENTRY(ANY),
+;    6              C CHARACTER(4) VARYING, N FIXED BINARY(31), D FIXED DECIMAL(5,2);
+;    7      N = V() + V(1, 2);
+	CALLS	#0,G^V
+	MOVQ	R0,FOREIGN.$T1(FP)	; the function's value
+	PUSHL	#2
+	PUSHL	#1
+	CALLS	#2,G^V
+	MOVQ	R0,FOREIGN.$T2(FP)	; the function's value
+	ADDL3	FOREIGN.$T1(FP),FOREIGN.$T2(FP),FOREIGN.N(FP)
+;    8      CALL W(N, '101'B, OUTER);
+	EXTZV	#0,#32,FOREIGN.$K1,R0
+	INSV	R0,#0,#32,FOREIGN.$T3(FP)
+	MOVAB	FOREIGN.$T1(FP),R0
+	MOVAB	G^OUTER,(R0)		; an ENTRY value: the routine
+	CLRL	4(R0)			; and no static link
+	PUSHL	FOREIGN.$T1(FP)
+	PUSHL	FOREIGN.$T3(FP)
+	PUSHL	FOREIGN.N(FP)
+	CALLS	#3,G^W
+;    9      CALL Y(N);
+	PUSHAB	FOREIGN.N(FP)
+	CALLS	#1,G^Y
+;   10      CALL Y(N + 1);
+	ADDL3	FOREIGN.N(FP),#1,FOREIGN.$T4(FP)
+	MOVL	FOREIGN.$T4(FP),FOREIGN.$T3(FP)
+	PUSHAB	FOREIGN.$T3(FP)
+	CALLS	#1,G^Y
+;   11      CALL Y(C || 'x');
+	MOVC3	FOREIGN.C(FP),FOREIGN.C+2(FP),FOREIGN.$T5(FP)
+	CVTWL	FOREIGN.C(FP),R0
+	MOVAB	FOREIGN.$T5(FP)[R0],R0
+	MOVB	FOREIGN.$K2,(R0)
+	CVTWL	FOREIGN.C(FP),R0
+	ADDL3	R0,#1,FOREIGN.$T3(FP)
+	MOVC3	FOREIGN.$T3(FP),FOREIGN.$T5(FP),FOREIGN.$T6(FP)
+	PUSHAB	FOREIGN.$T6(FP)
+	CALLS	#1,G^Y
+;   12      CALL Y(DESCRIPTOR(C));
+	MOVQ	FOREIGN.$K3,FOREIGN.$D1(FP)
+	MOVAB	FOREIGN.C(FP),FOREIGN.$D1+4(FP)
+	PUSHAB	FOREIGN.$D1(FP)
+	CALLS	#1,G^Y
+;   13      CALL Y(DESCRIPTOR(D));
+	MOVQ	FOREIGN.$K4,FOREIGN.$D2(FP)
+	MOVL	FOREIGN.$K4+8,FOREIGN.$D2+8(FP)
+	MOVAB	FOREIGN.D(FP),FOREIGN.$D2+4(FP)
+	PUSHAB	FOREIGN.$D2(FP)
+	CALLS	#1,G^Y
+;   14  END FOREIGN;
+	MOVL	#1,R0
+	RET
+
+; Storage map for OUTER, an external procedure: no frame
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   15
+;   16  OUTER: PROCEDURE;
+	.ENTRY	OUTER,^M<IV,DV>
+;   17  END OUTER;
+	MOVL	#1,R0
+	RET
+
+	.END	FOREIGN

@@ -353,6 +353,14 @@ var messages = map[string]kind{
 	"RETLENGTH":  {Error, "a returns descriptor can't be an array, a structure, or an area"},
 	"RETSTAR":    {Error, "a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))"},
 
+	// Calls to non-PL/I procedures (13.2.2). BADANYARG is the User's
+	// Guide's; the others are govax's.
+	"BADANYARG":   {Error, "%s can't be passed to an ANY or ANY VALUE parameter (13.2.2)"},
+	"VALUEDESC":   {Error, "a %s parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)"},
+	"OPTVARIABLE": {Error, "%s has OPTIONS(VARIABLE) but no parameter descriptor to pass its extra arguments by (13.2.1.1)"},
+	"DESCUSE":     {Error, "the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)"},
+	"NOLINK":      {Error, "%s uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself"},
+
 	"NOLABEL":  {Error, "no statement is labeled %s (14.6.1)"},
 	"NOTLABEL": {Error, "a GOTO needs a label, not a %s value (14.6)"},
 	"LABELUSE": {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},

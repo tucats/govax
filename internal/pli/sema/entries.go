@@ -44,6 +44,11 @@ type Signature struct {
 	// Written says RETURNS was written, good or not: a function.
 	Written bool
 
+	// Variable is OPTIONS(VARIABLE), a declared entry's (13.2.1.1): a call
+	// may give fewer arguments than there are descriptors, or more, the
+	// last descriptor serving for each extra one.
+	Variable bool
+
 	// returns is the RETURNS descriptor, and returnsPos where it stands,
 	// until returnsOf types it.
 	returns    []*ast.Attr
@@ -191,11 +196,23 @@ func (a *analyzer) entryConst(sym *Symbol, name *ast.Name) Expr {
 }
 
 // declaredSig is a declared entry's signature: its parameter descriptors
-// each a parameter of its own, and its RETURNS (13.2.1). A descriptor of a
-// structure, or with ANY or VALUE, is NOTIMPL (a structure's leaves the
-// signature with no parameters).
+// each a parameter of its own, with how it is passed (VALUE, ANY), and its
+// RETURNS and OPTIONS(VARIABLE) (13.2.1, 13.2.2). A structure's descriptor
+// is NOTIMPL, and leaves the signature with no parameters.
 func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 	sig := &Signature{}
+
+	for _, o := range set.Options {
+		if o.Name == "VARIABLE" && !o.Parens {
+			sig.Variable = true
+		} else {
+			a.notImpl(o.Pos, "OPTIONS("+o.Name+") of an entry")
+		}
+	}
+
+	if sig.Variable && len(set.Params) == 0 {
+		a.report("OPTVARIABLE", sym.Pos, sym.Name)
+	}
 
 	// A structure's descriptor is a level-1 descriptor and its members'.
 	for _, p := range set.Params {
@@ -213,14 +230,19 @@ func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 		switch {
 		case p.Broken:
 			ps.broken = true
+		case p.Data == AnyData && p.Value:
+			ps.Pass = PassAnyValue
 		case p.Data == AnyData:
-			a.notImpl(p.Pos, "ANY in a parameter descriptor")
-
-			ps.broken = true
+			ps.Pass = PassAny
 		case p.Value:
-			a.notImpl(p.Pos, "VALUE in a parameter descriptor")
+			ps.Pass = PassValue
+			a.attributes(ps, p)
 
-			ps.broken = true
+			if t := ps.Type; t.Kind != Invalid && !valueType(t, p) {
+				a.report("VALUEDESC", p.Pos, t.String())
+
+				ps.broken = true
+			}
 		case p.Bounds != nil && (p.RunTimeBounds || slices.ContainsFunc(p.Bounds, func(b Bound) bool { return b.Star })):
 			a.notImpl(p.Pos, "an array parameter descriptor with * bounds")
 
@@ -233,8 +255,8 @@ func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 			}
 		}
 
-		if ps.broken {
-			ps.Type = invalid
+		if ps.broken || ps.Pass == PassAny || ps.Pass == PassAnyValue {
+			ps.Type = invalid // ANY has no type of its own
 		}
 
 		sig.Params = append(sig.Params, ps)
@@ -256,4 +278,217 @@ func pairUse(x, y Type) string {
 	}
 
 	return "LABELUSE"
+}
+
+// PassMode is how an argument goes to a declared entry's parameter (13.2.2).
+type PassMode int
+
+const (
+	// PassDefault is PL/I's way: by reference (a dummy for anything but a
+	// variable of the parameter's type), a CHARACTER(*)'s by descriptor.
+	PassDefault PassMode = iota
+
+	// PassValue is VALUE with a type: the argument converted to it, a
+	// longword in the argument list.
+	PassValue
+
+	// PassAnyValue is ANY VALUE: a longword, the argument made FIXED
+	// BINARY(31), BIT(32) ALIGNED, or ENTRY by UG 14.2's table.
+	PassAnyValue
+
+	// PassAny is ANY: by reference, any variable; a constant or an
+	// expression a dummy by UG 14.3.3.2's table; DESCRIPTOR(x) by
+	// descriptor.
+	PassAny
+)
+
+// valueType reports whether a VALUE parameter's type can be passed in a
+// longword (13.2.2.1): FIXED BINARY(31), BIT(32) ALIGNED, or ENTRY (whose
+// value is then its routine's address alone). POINTER and OFFSET come with
+// based data.
+func valueType(t Type, set *Attributes) bool {
+	switch t.Kind {
+	case FixedBinary:
+		return t.Precision == MaxBinary && t.Scale == 0
+	case Bit:
+		return t.Length == 32 && set.Aligned
+	case EntryValue:
+		return true
+	}
+
+	return false
+}
+
+// valueArgument matches a written argument to a VALUE or ANY VALUE
+// parameter: a longword. ANY VALUE makes FIXED BINARY and FIXED
+// DECIMAL(p,0) FIXED BINARY(31), a bit string BIT(32) ALIGNED, and keeps an
+// ENTRY value; anything else is BADANYARG. An ENTRY value so passed is its
+// routine's address alone: an internal procedure that needs its static
+// link can't be passed this way (NOLINK, judged once every block's
+// references are known).
+func (a *analyzer) valueArgument(x ast.Expr, p *Symbol) (*Argument, bool) {
+	v := a.expr(x)
+	vt := v.Type()
+	arg := &Argument{Value: v, Param: p, ByValue: true}
+
+	if vt.Kind == Invalid {
+		return arg, false
+	}
+
+	to := p.Type
+
+	if p.Pass == PassAnyValue {
+		switch {
+		case vt.Kind == FixedBinary, vt.Kind == FixedDecimal && vt.Scale == 0:
+			to = Binary(MaxBinary)
+		case vt.Kind == Bit:
+			to = Bits(32)
+		case vt.Kind == EntryValue:
+			to = entryType
+		default:
+			a.report("BADANYARG", v.Position(), Expression(v))
+
+			return arg, false
+		}
+	}
+
+	converted, ok := a.convertTo(v, to, v.Position(), "")
+	arg.Value, arg.As = converted, &to
+
+	if ec, isConst := v.(*EntryConst); isConst && ec.Proc != nil {
+		a.linkChecks = append(a.linkChecks, ec)
+	}
+
+	return arg, ok
+}
+
+// anyArgument matches a written argument to an ANY parameter (13.2.2.2,
+// 13.2.2.3): a variable by reference, whatever its type (a bit string
+// only if ALIGNED: BADANYARG); DESCRIPTOR(x) by descriptor; a constant or
+// an expression a dummy, of FIXED BINARY(31) for FIXED BINARY or FIXED
+// DECIMAL(p,0), BIT ALIGNED for a bit string, a fixed string of its
+// length for CHARACTER VARYING, else its own type (UG 14.3.3.2).
+func (a *analyzer) anyArgument(x ast.Expr, p *Symbol) (*Argument, bool) {
+	desc := false
+
+	if call, ok := x.(*ast.Apply); ok && a.isBuiltinRef(call.Fn, "DESCRIPTOR") {
+		if len(call.Args) != 1 {
+			a.report("BUILTINARGS", call.Position(), "DESCRIPTOR", "1 argument")
+
+			return &Argument{Param: p}, false
+		}
+
+		desc, x = true, call.Args[0]
+	}
+
+	v := a.aggregate(x)
+	vt := v.Type()
+	arg := &Argument{Value: v, Param: p, ByDesc: desc}
+
+	switch {
+	case vt.Kind == Invalid:
+		return arg, false
+	case desc && (isAggregate(v) || vt.Kind == Structure || vt.IsPair() || vt.Kind == Picture):
+		a.notImpl(v.Position(), "DESCRIPTOR of "+vt.String())
+
+		return arg, false
+	case isAggregate(v) || vt.Kind == Structure:
+		arg.ByRef = true
+
+		return arg, true
+	case isVariable(v) && vt.Kind == Bit && !aligned(v):
+		a.report("BADANYARG", v.Position(), Expression(v))
+
+		return arg, false
+	case isVariable(v) && symbolic(v) == nil:
+		arg.ByRef = true
+
+		return arg, true
+	}
+
+	as := vt
+
+	switch {
+	case vt.Kind == FixedBinary, vt.Kind == FixedDecimal && vt.Scale == 0:
+		as = Binary(MaxBinary)
+	case vt.Kind == Character && vt.Varying:
+		as = starChar
+	}
+
+	if desc && as.Star {
+		as = vt // DESCRIPTOR of a VARYING value describes it as VARYING
+	}
+
+	arg.As = &as
+
+	if as.Star || as == vt {
+		return arg, true
+	}
+
+	converted, ok := a.convertTo(v, as, v.Position(), "")
+	arg.Value = converted
+
+	return arg, ok
+}
+
+// aligned reports whether a bit-string variable is ALIGNED.
+func aligned(v Expr) bool {
+	sym := nodeOf(v)
+
+	return sym != nil && sym.Attributes != nil && sym.Attributes.Aligned
+}
+
+// symbolic reports whether a reference is to a VALUE variable, which has
+// no storage to pass by reference.
+func symbolic(v Expr) *Symbol {
+	if r, ok := v.(*Ref); ok && r.Sym.Home() == ValueHome {
+		return r.Sym
+	}
+
+	return nil
+}
+
+// isBuiltinRef reports whether e names the built-in name: undeclared, or
+// declared BUILTIN.
+func (a *analyzer) isBuiltinRef(e ast.Expr, name string) bool {
+	n, ok := e.(*ast.Name)
+	if !ok || n.Name != name {
+		return false
+	}
+
+	sym := a.block.Find(name)
+
+	return sym == nil || sym.Class == Builtin
+}
+
+// upLevel notes that the block being analyzed uses sym, which may need the
+// frame of the block that declares it: a variable in a frame, a label, or
+// an internal procedure (whose call needs its parent's frame). Each block
+// from this one out to that one needs its static link (Block.UsesLink).
+func (a *analyzer) upLevel(sym *Symbol) {
+	if a.block == nil || sym.Block == nil || sym.Block.Kind == FileBlock {
+		return
+	}
+
+	switch {
+	case sym.Class == Entry && sym.Proc != nil, sym.Class == Label:
+	case sym.Class == Variable && (sym.Parameter || sym.Home() == FrameHome):
+	default:
+		return
+	}
+
+	for b := a.block; b != nil && b != sym.Block; b = b.Parent {
+		b.UsesLink = true
+	}
+}
+
+// checkLinks reports each internal procedure passed by value that needs
+// its static link (NOLINK): the routine VMS or another language calls
+// knows nothing of the link.
+func (a *analyzer) checkLinks() {
+	for _, ec := range a.linkChecks {
+		if ec.Proc.UsesLink {
+			a.report("NOLINK", ec.Pos, ec.Callee.Name())
+		}
+	}
 }

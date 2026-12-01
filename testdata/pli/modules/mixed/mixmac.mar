@@ -1,0 +1,45 @@
+	.TITLE	MIXMAC	MACRO routines MIXED.PLI calls
+;
+; Each takes its arguments as the declarations in MIXED.PLI pass them.
+;
+	.PSECT	$CODE,PIC,SHR,NOWRT,EXE,LONG
+;
+; COUNTARGS(...): R0 = how many arguments it was given.
+;
+	.ENTRY	COUNTARGS,^M<>
+	MOVZBL	(AP),R0
+	RET
+;
+; SUMLONGS(n by value, array by reference): R0 = the sum of its first n
+; longwords.
+;
+	.ENTRY	SUMLONGS,^M<R2>
+	MOVL	4(AP),R1
+	MOVL	8(AP),R2
+	CLRL	R0
+	TSTL	R1
+	BLEQ	20$
+10$:	ADDL2	(R2)+,R0
+	SOBGTR	R1,10$
+20$:	RET
+;
+; DESCINFO(descriptor): R0 = 1000 times its class plus its length.
+;
+	.ENTRY	DESCINFO,^M<>
+	MOVL	4(AP),R1
+	MOVZWL	(R1),R0
+	MOVZBL	3(R1),R1
+	MULL2	#1000,R1
+	ADDL2	R1,R0
+	RET
+;
+; CALLBACK(routine by value, n by value): calls the routine twice, giving
+; it n by reference.
+;
+	.ENTRY	CALLBACK,^M<>
+	PUSHAL	8(AP)
+	CALLS	#1,@4(AP)
+	PUSHAL	8(AP)
+	CALLS	#1,@4(AP)
+	RET
+	.END

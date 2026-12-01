@@ -179,3 +179,64 @@ func (l *lowerer) sharedPlace(e *sema.Shared) Mem {
 
 	return at
 }
+
+// Arguments for non-PL/I procedures (A.10): by immediate value, a
+// longword in the list; by descriptor, a descriptor's address (the
+// DESCRIPTOR built-in's); an ANY parameter's dummy, of the type sema
+// chose.
+
+// valueArg is a VALUE or ANY VALUE argument's longword: a FIXED
+// BINARY(31) value, a BIT(32) ALIGNED string's 32 bits, or an ENTRY
+// value's routine address.
+func (l *lowerer) valueArg(arg *sema.Argument) Value {
+	t := *arg.As
+
+	switch t.Kind {
+	case sema.FixedBinary:
+		return l.long(arg.Value)
+	case sema.EntryValue:
+		return &Load{From: l.labelPlace(arg.Value), W: Long}
+	}
+
+	return &Load{From: l.dummy(arg.Value, t), W: Long}
+}
+
+// descriptorArg is DESCRIPTOR(x)'s argument (13.2.2.3): a descriptor of x,
+// a variable, or of a dummy holding x's value.
+func (l *lowerer) descriptorArg(arg *sema.Argument) Value {
+	t := arg.Value.Type()
+
+	var at Mem
+	if arg.ByRef {
+		at = l.placeOf(arg.Value)
+	} else {
+		at = l.dummy(arg.Value, t)
+	}
+
+	switch {
+	case t.Kind == sema.Character && t.Varying && !t.Star:
+		return &Addr{Of: l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length}, at, "a class VS descriptor")}
+	case t.Kind == sema.Character:
+		return &Addr{Of: l.textItem(l.textAt(at, t))}
+	}
+
+	return &Addr{Of: l.itemAt(t, at)}
+}
+
+// dummy is a dummy argument of type t holding e's value, its place; a
+// CHARACTER(*) dummy (a VARYING value made fixed, UG 14.3.3.2) is a copy
+// of the string's characters, its own length.
+func (l *lowerer) dummy(e sema.Expr, t sema.Type) Mem {
+	if t.Star {
+		from := l.textOf(e)
+		to := Text{At: l.room(from.Length, lengthValue(from), "a dummy argument"), Length: from.Length, Len: from.Len}
+		l.add(&Move{To: to, From: from})
+
+		return to.At
+	}
+
+	at := Mem{Slot: l.temporary(Temporary, max(t.Size(), 4), "a dummy argument")}
+	l.storeHeld(at, t, l.holdValue(e))
+
+	return at
+}

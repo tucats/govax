@@ -178,7 +178,8 @@ func copyPLIIncludes(t *testing.T, c *Console, dir string) {
 // TestPLIModules runs testdata/pli/modules: programs of several
 // compilations, a directory each (name/name.pli the main program, every
 // other .pli file a compilation of its own), which share EXTERNAL and
-// GLOBALDEF variables. Each source is compiled and assembled alone, then
+// GLOBALDEF variables, or call each other, a .mar's MACRO and a .for's
+// FORTRAN among them. Each source is compiled and assembled alone, then
 // linked once per line of links.txt (the modules in that order, the image
 // named for the directory), and every link must print name.out, as
 // testdata/fortran/modules does for FORTRAN.
@@ -224,38 +225,54 @@ func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, pr
 		t.Fatal(err)
 	}
 
-	sources, err := filepath.Glob(filepath.Join(program, "*.pli"))
+	sources, err := filepath.Glob(filepath.Join(program, "*.*"))
 	if err != nil || len(sources) == 0 {
 		t.Fatalf("no sources in %s (%v)", program, err)
 	}
 
-	var modules []string
+	// Each source is built by its language's commands: a .pli compiled
+	// by PLI, a .for by FORTRAN, then assembled; a .mar only assembled.
+	builds := map[string][]string{".pli": {"PLI ", "MACRO "}, ".for": {"FORTRAN ", "MACRO "}, ".mar": {"MACRO "}}
+
+	type module struct {
+		name     string
+		commands []string
+	}
+
+	var modules []module
 
 	for _, source := range sources {
+		ext := filepath.Ext(source)
+
+		commands, ok := builds[ext]
+		if !ok {
+			continue
+		}
+
 		text, err := os.ReadFile(source)
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		upper := strings.ToUpper(strings.TrimSuffix(filepath.Base(source), ".pli"))
+		upper := strings.ToUpper(strings.TrimSuffix(filepath.Base(source), ext))
 		deleteFilesAfter(t, d, upper)
 
-		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA1:[000000]" + upper + ".PLI"},
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA1:[000000]" + upper + strings.ToUpper(ext)},
 			rms.TextRecords, splitSource(string(text))); err != nil {
 			t.Fatal(err)
 		}
 
-		modules = append(modules, upper)
+		modules = append(modules, module{upper, commands})
 	}
 
 	buf.Reset()
 
-	for _, module := range modules {
-		for _, command := range []string{"PLI ", "MACRO "} {
-			shareFindRun(t, d, command+module)
+	for _, m := range modules {
+		for _, command := range m.commands {
+			shareFindRun(t, d, command+m.name)
 
 			if out := buf.String(); out != "" {
-				t.Fatalf("%s%s said:\n%s", command, module, out)
+				t.Fatalf("%s%s said:\n%s", command, m.name, out)
 			}
 		}
 	}

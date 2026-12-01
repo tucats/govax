@@ -99,8 +99,9 @@ Every program stays as later phases add theirs.
 `modules/` holds programs built from several compilations (Phase 121,
 subtask 10), a directory each, as `testdata/fortran/modules` does for
 FORTRAN: `name/name.pli` is the main program, and every other `.pli` file
-in the directory a compilation of its own. `TestPLIModules` compiles and
-assembles each alone, links the objects once per line of `links.txt` (the
+in the directory a compilation of its own, as is a `.for` file (compiled
+by govax's FORTRAN) and a `.mar` file (MACRO-32 written by hand).
+`TestPLIModules` compiles and assembles each alone, links the objects once per line of `links.txt` (the
 modules in that order, the image named for the directory), and holds every
 run to `name.out`, in both paging modes; PLI, MACRO, and LINK must say
 nothing.
@@ -108,6 +109,7 @@ nothing.
 | Program | What it exercises |
 | ------- | ----------------- |
 | `shared` | EXTERNAL and GLOBALDEF variables shared between three compilations, two of them data alone: an EXTERNAL structure whose INITIAL values one module gives, an EXTERNAL variable another gives and one no other module declares, a GLOBALDEF VALUE symbol, a GLOBALDEF variable, and a READONLY GLOBALDEF one (Phase 121) |
+| `mixed` | Calls to other languages: MACRO routines (`mixmac.mar`) given arguments by VALUE and ANY VALUE, an array by ANY, descriptors by the DESCRIPTOR built-in (class S, VS, and SD), an OPTIONS(VARIABLE) list of none and of three, and a PL/I procedure by value to call back (an external one, and an internal one that uses nothing around it); FORTRAN functions (`mixfor.for`) given arrays by ANY with their counts (INTEGER and REAL results, R0) and strings by descriptor (CHARACTER(*), a VARYING string's dummy), and a FORTRAN subroutine calling back an external PL/I procedure, by reference (Phase 125) |
 
 ## Programs built in variants
 

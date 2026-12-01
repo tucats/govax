@@ -1,0 +1,47 @@
+/* Calls to procedures in other languages (13.2.2): MACRO routines taking
+   arguments by immediate value (VALUE, ANY VALUE), by reference (ANY: an
+   array), and by descriptor (the DESCRIPTOR built-in), one counting an
+   OPTIONS(VARIABLE) argument list, one calling back a PL/I procedure
+   given by value; FORTRAN functions given arrays (ANY) and counts, and a
+   CHARACTER(*) argument by descriptor; a FORTRAN subroutine calling back
+   an external PL/I procedure; and an internal procedure that uses nothing
+   around it, passed by value. */
+MIXED: PROCEDURE OPTIONS(MAIN);
+    DECLARE COUNTARGS ENTRY(ANY VALUE) OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31)),
+            SUMLONGS ENTRY(FIXED BINARY(31) VALUE, ANY) RETURNS(FIXED BINARY(31)),
+            DESCINFO ENTRY(ANY) RETURNS(FIXED BINARY(31)),
+            CALLBACK ENTRY(ENTRY VALUE, ANY VALUE),
+            ISUM ENTRY(ANY, FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
+            AVG ENTRY(ANY, FIXED BINARY(31)) RETURNS(FLOAT BINARY(24)),
+            FCALL ENTRY(ENTRY VALUE, FIXED BINARY(31)),
+            LENSTR ENTRY(CHARACTER(*)) RETURNS(FIXED BINARY(31)),
+            SHOW ENTRY(FIXED BINARY(31));
+    DECLARE A(5) FIXED BINARY(31) INITIAL(1, 2, 3, 4, 5),
+            R(4) FLOAT BINARY(24) INITIAL(1, 2, 3, 6),
+            S CHARACTER(7) INITIAL('abcdefg'), V CHARACTER(10) VARYING,
+            D FIXED DECIMAL(7,2), K FIXED BINARY(15);
+
+    PUT SKIP LIST(COUNTARGS(), COUNTARGS(1, 2, 3));
+    PUT SKIP LIST(SUMLONGS(5, A), SUMLONGS(3, A));
+    K = 4;
+    PUT SKIP LIST(SUMLONGS(K, A));
+    V = 'xyz';
+    PUT SKIP LIST(DESCINFO(DESCRIPTOR(S)), DESCINFO(DESCRIPTOR(V)));
+    D = 12.5;
+    PUT SKIP LIST(DESCINFO(DESCRIPTOR(D)));
+    CALL CALLBACK(SHOW, 7);
+    CALL CALLBACK(QUIET, 1);
+    PUT SKIP LIST(ISUM(A, 5), AVG(R, 4));
+    CALL FCALL(SHOW, 41);
+    PUT SKIP LIST(LENSTR(S), LENSTR((V)), LENSTR('hello'));
+
+QUIET: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    PUT SKIP LIST('quiet', N);
+END QUIET;
+END MIXED;
+
+SHOW: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    PUT SKIP LIST('called back with', N);
+END SHOW;

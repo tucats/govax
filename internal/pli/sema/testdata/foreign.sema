@@ -1,0 +1,41 @@
+-      FILE BLOCK
+2:1      FOREIGN  entry  external
+2:1    PROCEDURE FOREIGN OPTIONS(MAIN) frame 20
+3:13     V  entry  external  [ENTRY(ANY VALUE) OPTIONS(VARIABLE) EXTERNAL]
+4:13     W  entry  external  [ENTRY(FIXED BINARY(31,0) VALUE, BIT(32) ALIGNED VALUE, ENTRY VALUE) EXTERNAL]
+5:13     X  entry  external  [ENTRY(FIXED BINARY(15,0) VALUE, CHARACTER(4) VALUE) EXTERNAL]
+6:13     Y  entry  external  [ENTRY(ANY) EXTERNAL]
+7:13     Z  entry  external  [ENTRY OPTIONS(VARIABLE) EXTERNAL]
+8:13     B  BIT(8)  at -15
+8:23     BA  BIT(8)  at -16
+8:42     C  CHARACTER(4) VARYING  at -14
+8:66     F  FLOAT BINARY(24)  at -4
+9:13     D  FIXED DECIMAL(5,2)  at -19
+9:35     N  FIXED BINARY(31)  at -8
+24:1     INNER  entry
+27:1     OUTER  entry
+22:9     DESCRIPTOR  built-in  contextual
+10:5     CALL V
+13:5     CALL W(value N, value '10100000000000000000000000000000'B, value INNER:ENTRY)
+14:5     CALL W(value N, value BA, value OUTER:ENTRY)
+16:5     CALL Y(BA)
+17:5     CALL Y(C)
+18:5     CALL Y(dummy (C || 'x':CHAR(1)):CHAR(5) VAR)
+19:5     CALL Y(dummy (N + 1:BIN(5)):BIN(31))
+20:5     CALL Y(descriptor C)
+21:5     CALL Y(descriptor dummy (N * 2:BIN(5)):BIN(31))
+24:1     PROCEDURE INNER frame 0
+25:5       N = 1:BIN(5)
+26:1     END INNER
+27:1     PROCEDURE OUTER frame 0
+28:1     END OUTER
+29:1   END FOREIGN
+--- messages
+5:21 VALUEDESC a FIXED BINARY(15) parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)
+5:45 VALUEDESC a CHARACTER(4) parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)
+7:13 OPTVARIABLE Z has OPTIONS(VARIABLE) but no parameter descriptor to pass its extra arguments by (13.2.1.1)
+11:21 BADANYARG F can't be passed to an ANY or ANY VALUE parameter (13.2.2)
+12:12 BADANYARG D can't be passed to an ANY or ANY VALUE parameter (13.2.2)
+15:12 BADANYARG B can't be passed to an ANY or ANY VALUE parameter (13.2.2)
+22:9 DESCUSE the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)
+13:23 NOLINK INNER uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself

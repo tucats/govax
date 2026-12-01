@@ -787,6 +787,14 @@ func (l *lowerer) arguments(args []*sema.Argument) []Value {
 		pt := arg.Param.Type
 
 		switch {
+		case arg.ByValue:
+			values[i] = l.valueArg(arg)
+		case arg.ByDesc:
+			values[i] = l.descriptorArg(arg)
+		case arg.As != nil && !arg.ByRef:
+			values[i] = &Addr{Of: l.dummy(arg.Value, *arg.As)}
+		case arg.Param.Pass == sema.PassAny:
+			values[i] = &Addr{Of: l.placeOf(arg.Value)}
 		case pt.Star && arg.ByRef:
 			values[i] = &Addr{Of: l.textItem(l.textOf(arg.Value))}
 		case pt.Star:
