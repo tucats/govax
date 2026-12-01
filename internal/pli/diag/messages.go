@@ -326,6 +326,8 @@ var messages = map[string]kind{
 	"INITCVT":    {Warning, "this INITIAL value, %s, is converted to %s"},
 	"NOTARITH":   {Warning, "this %s value is converted to %s %s"},
 	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
+	"BADPICTURE": {Error, "the picture '%s' breaks a rule of 8.2.4.4: %s"},
+	"DUPSIGN":    {Error, "the picture '%s' has more than one sign: %s"},
 	"BADCONARG":  {Error, "%s converts a computational value, not a %s one"},
 	"CONSTCONV":  {Warning, "the constant %s can't be converted to %s, so the conversion will fail when the program runs"},
 

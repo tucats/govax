@@ -273,6 +273,8 @@ func (l *lowerer) convertPacked(e *sema.Convert, into *Packed) Packed {
 		l.floatToPacked(l.flt(e.Operand), dst, to.Scale)
 	case from.Kind == sema.Character:
 		l.textToPacked(l.textOf(e.Operand), dst, to.Scale)
+	case from.Kind == sema.Picture:
+		l.pictureToPacked(l.textOf(e.Operand), from, dst)
 	default:
 		panic(fmt.Sprintf("ir: converting %s to %s", from, to))
 	}
@@ -360,6 +362,14 @@ func (l *lowerer) textToLong(t Text, bq int) Value {
 // blanks or cut to n, in a temporary of n bytes; a character value (19.2's
 // CHARACTER(s, n)) moved there, padded or cut.
 func (l *lowerer) convertText(e *sema.Convert) Text {
+	switch {
+	case e.T.Kind == sema.Picture:
+		return l.pictureText(e)
+	case e.Operand.Type().Kind == sema.Picture:
+		// A picture's characters are themselves (A.5).
+		return l.textOf(e.Operand)
+	}
+
 	n := e.T.Length
 	slot := l.temporary(Temporary, max(n, 1), "a converted value")
 	dst := Text{At: Mem{Slot: slot}, Length: n}
@@ -396,6 +406,10 @@ func (l *lowerer) toText(src Mem, dst Text) {
 // of different families, arithmetic, character, and bit, converting it
 // (A.5); it reports whether it did.
 func (l *lowerer) storeCrossing(to Mem, t sema.Type, h held) bool {
+	if l.storeHeldPicture(to, t, h) {
+		return true
+	}
+
 	switch {
 	case h.isText && t.Kind == sema.FixedDecimal:
 		l.textToPacked(h.text, Packed{At: to, Digits: t.Precision}, t.Scale)

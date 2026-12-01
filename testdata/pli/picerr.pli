@@ -1,0 +1,12 @@
+/* ERROR editing a picture: a negative value given a picture that can't
+   show a sign (A.4). GOVAX$PLIRTL signals OTS$_OUTCONERR until Phase
+   127. */
+PICERR: PROCEDURE OPTIONS(MAIN);
+    DECLARE P PICTURE 'ZZ9', K FIXED BINARY(15);
+    K = 5;
+    P = K;
+    PUT LIST(P);
+    K = -5;
+    P = K;
+    PUT SKIP LIST('never');
+END PICERR;

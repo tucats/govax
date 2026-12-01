@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/picture"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -850,36 +851,15 @@ func arithmeticBits(c *Attributes) int64 {
 	return int64(Float(FloatDecimal, p, true).Size()) * 8
 }
 
-// pictureLength is how many characters a picture's value takes: one per
-// picture character but V, which marks the decimal point and takes none,
-// with (n) repeating the character before it n times (8.2.4; Phase 124
-// reads pictures fully).
-func pictureLength(picture string) int {
-	n, last := 0, 0
-
-	for i := 0; i < len(picture); i++ {
-		switch c := picture[i]; {
-		case c == '(':
-			j := strings.IndexByte(picture[i:], ')')
-			if j < 0 {
-				return n
-			}
-
-			var count int
-			if _, err := fmt.Sscan(picture[i+1:i+j], &count); err == nil && count > 0 {
-				n += (count - 1) * last
-			}
-
-			i += j
-		case c == 'V' || c == 'v':
-			last = 0
-		default:
-			n++
-			last = 1
-		}
+// pictureLength is how many characters a picture's value takes (package
+// picture reads it; a bad picture, reported where it is declared, is 0).
+func pictureLength(s string) int {
+	p, err := picture.Parse(s)
+	if err != nil {
+		return 0
 	}
 
-	return n
+	return p.Length
 }
 
 // eachBase calls visit on each base member of a structure name, in order.

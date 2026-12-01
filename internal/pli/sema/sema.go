@@ -556,11 +556,17 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 		return value, false
 	}
 
-	if warn != "" && crosses(from, to) && (from.IsArithmetic() || from.IsString()) && (to.IsArithmetic() || to.IsString()) {
+	if warn != "" && crosses(from, to) && computational(from) && computational(to) {
 		a.report(warn, value.Position(), from.String(), to.String())
 	}
 
 	switch {
+	case to.Kind == Picture:
+		return a.toPicture(value, to, pos)
+	case from.Kind == Picture && to.Kind == Character:
+		return convertString(picText(value), to), true
+	case from.Kind == Picture:
+		return a.convertTo(a.picValue(value), to, pos, "")
 	case from.IsArithmetic() && to.IsArithmetic() && !isConst:
 		if from.Kind == to.Kind || from.IsFloat() && to.IsFloat() {
 			return value, true

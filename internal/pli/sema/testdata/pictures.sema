@@ -1,0 +1,61 @@
+-      FILE BLOCK
+2:1      PICS  entry  external
+2:1    PROCEDURE PICS OPTIONS(MAIN) frame 44
+3:13     PRICE  PICTURE '$$9V.99'  at -10
+3:38     CREDIT  PICTURE '$99999V.99DB'  at -21
+4:13     CODE  PICTURE '99T'  at -24  INITIAL('12L':PIC'99T')
+4:47     Y  PICTURE '999V99'  at -29
+5:13     T  PICTURE 'ZZ9'  static $DATA  INITIAL(' 12':PIC'ZZ9')
+6:13     D  FIXED DECIMAL(7,2)  at -33
+6:35     K  FIXED BINARY(31)  at -4
+6:55     C  CHARACTER(8)  at -41
+7:13     B  BIT(8)  at -42
+8:13     E1  (broken)  [PICTURE '99$99' AUTOMATIC INTERNAL]
+8:33     E2  (broken)  [PICTURE 'S99-' AUTOMATIC INTERNAL]
+8:52     E3  (broken)  [PICTURE '9Z' AUTOMATIC INTERNAL]
+9:13     E4  (broken)  [PICTURE '99TR' AUTOMATIC INTERNAL]
+9:32     E5  (broken)  [PICTURE '(32)9' AUTOMATIC INTERNAL]
+9:52     E6  (broken)  [PICTURE 'Q9' AUTOMATIC INTERNAL]
+21:9     CHARACTER  built-in  contextual
+26:8     VALID  built-in  contextual
+29:9     ROUND  built-in  contextual
+30:9     SUBSTR  built-in  contextual
+11:5     PRICE = '$98.00':PIC'$$9V.99'
+12:5     PRICE = cvt(D):PIC'$$9V.99'
+13:5     PRICE = cvt(cvt(K):DEC(4,2)):PIC'$$9V.99'
+14:5     PRICE = cvt(cvt(CREDIT):DEC(7,2)):PIC'$$9V.99'
+15:5     PRICE = cvt(cvt(C):DEC(4,2)):PIC'$$9V.99'
+16:5     PRICE = cvt(-1.00:DEC(4,2)):PIC'$$9V.99'
+17:5     T = cvt(-1:DEC(3)):PIC'ZZ9'
+18:5     D = cvt(PRICE):DEC(4,2)
+19:5     K = cvt((cvt(PRICE):DEC(4,2) + 1:DEC(1)):DEC(5,2)):BIN(31)
+20:5     C = cvt(PRICE):CHAR(6)
+21:5     C = cvt(PRICE):CHAR(6)
+22:5     C = (cvt(PRICE):CHAR(6) || '!':CHAR(1)):CHAR(7)
+23:5     B = cvt(cvt(cvt(PRICE):DEC(4,2)):BIN(31)):BIT(7)
+24:5     IF (cvt(PRICE):DEC(4,2) > 50:DEC(2)) THEN
+24:24      K = 1:BIN(5)
+25:5     IF (cvt(PRICE):CHAR(6) = ' $98.00':CHAR(7)) THEN
+25:31      K = 1:BIN(5)
+26:5     IF VALID(PRICE):BIT(1) THEN
+26:26      K = 1:BIN(5)
+27:5     IF cvt(cvt(cvt(PRICE):DEC(4,2)):BIN(31)):BIT(7) THEN
+27:19      K = 1:BIN(5)
+29:5     D = ROUND(cvt(PRICE):DEC(4,2)):DEC(4,1)
+30:5     C = SUBSTR(cvt(PRICE):CHAR(6), 2:BIN(5), 3:BIN(5)):CHAR(3)
+31:1   END PICS
+--- messages
+8:24 BADPICTURE the picture '99$99' breaks a rule of 8.2.4.4: $ alone must be before or after every digit position
+8:44 DUPSIGN the picture 'S99-' has more than one sign: only one of S, +, -, CR, DB, T, I, and R may be used
+8:63 BADPICTURE the picture '9Z' breaks a rule of 8.2.4.4: Z may not stand right of 9
+9:24 DUPSIGN the picture '99TR' has more than one sign: only one of S, +, -, CR, DB, T, I, and R may be used
+9:43 BADPICTURE the picture '(32)9' breaks a rule of 8.2.4.4: a picture may have at most 31 digit positions
+9:63 BADPICTURE the picture 'Q9' breaks a rule of 8.2.4.4: "Q" is no picture character
+5:44 INITCVT this INITIAL value, CHARACTER(2), is converted to PICTURE 'ZZ9'
+15:13 ASSIGNCVT this CHARACTER(8) value is converted to PICTURE '$$9V.99' by the assignment
+16:13 CONSTCONV the constant -1.00 can't be converted to PICTURE '$$9V.99', so the conversion will fail when the program runs
+17:9 CONSTCONV the constant -1 can't be converted to PICTURE 'ZZ9', so the conversion will fail when the program runs
+20:9 ASSIGNCVT this PICTURE '$$9V.99' value is converted to CHARACTER(8) by the assignment
+23:9 ASSIGNCVT this PICTURE '$$9V.99' value is converted to BIT(8) by the assignment
+27:8 NOTBIT this PICTURE '$$9V.99' value is converted to a bit string for IF's test
+28:15 BUILTINTYPE VALID takes a reference to a picture, not this FIXED DECIMAL(7,2) value

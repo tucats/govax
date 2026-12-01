@@ -46,8 +46,10 @@ type Attributes struct {
 	// Varying is VARYING (CHARACTER's), Aligned ALIGNED (BIT's).
 	Varying, Aligned bool
 
-	// Picture is PICTURE's picture, the string's value.
-	Picture string
+	// Picture is PICTURE's picture, the string's value, and PicturePos
+	// where the string stands.
+	Picture    string
+	PicturePos source.Pos
 
 	// Area is OFFSET's area reference, nil if none.
 	Area ast.Expr
@@ -343,7 +345,9 @@ func init() {
 
 		// The other data types.
 		{[]string{"PICTURE", "PIC"}, word{field: fieldData, form: pictureString, data: PictureData,
-			set: func(s *Attributes, a *ast.Attr) { s.Picture = a.Then.(*ast.String).Token.Value }}},
+			set: func(s *Attributes, a *ast.Attr) {
+				s.Picture, s.PicturePos = a.Then.(*ast.String).Token.Value, a.Then.Position()
+			}}},
 		{[]string{"CHARACTER", "CHAR"}, word{field: fieldData, form: optional1, data: CharacterData,
 			set: func(s *Attributes, a *ast.Attr) { s.Extent = firstArg(a) }}},
 		{[]string{"BIT"}, word{field: fieldData, form: optional1, data: BitData,

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/picture"
 )
 
 // pendingInitial is a variable's INITIAL attribute, read once every
@@ -283,6 +284,7 @@ var subsetWords = map[string]bool{
 	"FIXED": true, "BINARY": true, "DECIMAL": true, "FLOAT": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
 	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
 	"READONLY": true, "VALUE": true, "VARYING": true, "BIT": true, "ALIGNED": true,
+	"PICTURE": true,
 }
 
 // attributes gives a variable its type from its completed set: an
@@ -316,6 +318,17 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.Type = Char(set.Length)
 	case set.Data == BitData:
 		sym.Type = Bits(set.Length)
+	case set.Data == PictureData:
+		pic, err := picture.Parse(set.Picture)
+		if err != nil {
+			a.report(err.Ident, set.PicturePos, set.Picture, err.Rule)
+
+			sym.broken = true
+
+			break
+		}
+
+		sym.Type = PictureOf(pic)
 	default:
 		sym.Type = a.arithmeticType(set)
 	}

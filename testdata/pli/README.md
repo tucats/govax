@@ -77,6 +77,8 @@ Every program stays as later phases add theirs.
 | `bitcvt.pli` | Conversions involving bit strings: numbers of each type to bits (IBM's lengths, 8.4.4's `'0001000000'B`, a value cut), bits to FIXED BINARY, FIXED DECIMAL, and FLOAT, a 40-bit string with leading zeros, a bit string as an operand of `+`, bits to characters and back, a character string compared with a bit string, tests of a number and of a character string (NOTBIT), BIT() with and without a length, CHARACTER() of bits, and several targets of both kinds; with its warnings in `bitcvt.msg` (Phase 124) |
 | `bitovf.pli` | FIXEDOVERFLOW converting BIT(32) whose first bit is 1 to a number: GOVAX$PLIRTL's integer overflow trap (Phase 124) |
 | `biterr.pli` | ERROR converting a character string with a blank to a bit string, OTS$_INPCONERR until Phase 127 (Phase 124) |
+| `pictures.pli` | PICTURE: the manual's CREDIT, PRICE and BAD_PRICE, NUM and BAD_NUM, and VALP pictures edited (8.2.4.1, 8.2.4.4, 19.2), a STATIC INITIAL date, S, T, `*`, and Y, a picture's value as a number (to FIXED BINARY, FLOAT, and FIXED DECIMAL, in `+`, in a comparison, in ROUND), its characters (`||`, a comparison with a string, a CHARACTER target), VALID, PUT LIST, and several targets both ways; worked with package picture's rules by hand (Phase 124) |
+| `picerr.pli` | ERROR editing a negative value into a picture without a sign, OTS$_OUTCONERR until Phase 127 (Phase 124) |
 
 ## Programs of several compilations
 

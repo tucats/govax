@@ -320,7 +320,7 @@ func Expression(e Expr) string {
 	switch e := e.(type) {
 	case *Const:
 		switch e.T.Kind {
-		case Character:
+		case Character, Picture:
 			return "'" + strings.ReplaceAll(e.Text, "'", "''") + "':" + e.T.Short()
 		case Bit:
 			return "'" + e.Text + "'B"

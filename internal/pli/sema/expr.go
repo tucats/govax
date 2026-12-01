@@ -299,6 +299,20 @@ func (a *analyzer) toBinary(e Expr) Expr {
 // format. opPos is where the operator stands.
 func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
+
+	// A picture is its characters against a character string, its value
+	// against anything else (Phase 124's A.4).
+	switch {
+	case lt.Kind == Picture && rt.Kind == Character:
+		return a.compare(opPos, op, picText(left), right)
+	case rt.Kind == Picture && lt.Kind == Character:
+		return a.compare(opPos, op, left, picText(right))
+	case lt.Kind == Picture:
+		return a.compare(opPos, op, a.picValue(left), right)
+	case rt.Kind == Picture:
+		return a.compare(opPos, op, left, a.picValue(right))
+	}
+
 	pos := left.Position()
 	lc, lconst := left.(*Const)
 	rc, rconst := right.(*Const)
@@ -446,6 +460,15 @@ func (a *analyzer) logical(e *ast.Infix, left, right Expr) Expr {
 // for the message.
 func (a *analyzer) bitOperand(e Expr, what string) Expr {
 	t := e.Type()
+
+	if t.Kind == Picture {
+		a.report("NOTBIT", e.Position(), t.String(), what)
+
+		e = a.picValue(e)
+		converted, _ := a.toBits(e, Bits(BitLength(e.Type())))
+
+		return converted
+	}
 
 	switch {
 	case t.Kind == Invalid, t.Kind == Bit:

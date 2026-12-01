@@ -745,7 +745,7 @@ A declaration gives a name its attributes: its data type,
 its dimensions or members, where it is stored, and who else can see it.
 This chapter is how govax reads declarations and lays out storage. Every
 declaration of the 1983 manual is read and checked; the attributes whose
-*code* isn't written yet (PICTURE, POINTER, BASED,
+*code* isn't written yet (POINTER, BASED,
 and the rest) are reported as `NOTIMPL`, naming them, where a program
 uses them.
 
@@ -1607,7 +1607,47 @@ a bit string, read when the program runs, is PL/I's ERROR condition; until ON-un
 more digits than its converted precision (a FIXED BINARY(3) variable
 holding 100, which its byte can) has no room in its characters, and is
 FIXEDOVERFLOW when converted to CHARACTER, though PUT LIST writes it in a
-wider item. PICTURE and the other string built-in functions are still to
+wider item.
+
+**Pictures.** `PICTURE 'p'` (or `PIC`) declares a number kept as the
+characters a picture edits it to (8.2.4). Its characters are
+(each may be preceded by an iteration factor, `(5)9` for `99999`):
+
+| Characters | Meaning |
+|---|---|
+| `9` | a digit, always shown |
+| `Z` `*` | a digit, a leading zero shown as a blank (or an asterisk) |
+| `Y` | a digit, every zero shown as a blank |
+| `T` `I` `R` | a digit with the sign in it (`{` `A`–`I` for +0 to +9, `}` `J`–`R` for -0 to -9): T either sign, I only +, R only - |
+| `V` | the assumed decimal point; no character |
+| `.` `,` `/` `B` | inserted (B a blank), once a digit to their left is significant |
+| `$` `+` `-` `S` | alone: a dollar, a + for 0 or more, a - for less, or either sign, before or after the digits; two or more: a drifting string, the symbol just left of the first significant digit |
+| `CR` `DB` | two characters for a negative value, two blanks otherwise, in the case written |
+
+The value a picture holds is FIXED DECIMAL(p,q): p its digit positions
+(every `9 Z * Y T I R`, and all but the first character of a drifting
+string), q those right of V. A value given a picture is converted to that
+and then edited; a picture used as a number is its value, read back from
+its characters; compared with a character string, joined by `||`, or given
+to a character string, a picture is its characters. `VALID(x)` is `'1'B`
+when x's characters are ones its picture can make. PUT LIST writes a
+picture's characters.
+
+```pli
+DECLARE PRICE PICTURE '$$$,$$9V.99', CODE PICTURE '99T';
+PRICE = 1234.5;                 /* ' $1,234.50' */
+PRICE = 7;                      /* '     $7.00' */
+CODE = -123;                    /* '12L' */
+IF VALID(PRICE) THEN PUT LIST(PRICE, PRICE + 1);   /*      $7.00   8.00 */
+```
+
+A picture against the manual's rules (a `$` among the digits, Z right of
+9, two V's, a digit left of a drifting string) is `%PLIG-E-BADPICTURE`,
+naming the rule; one with two signs, `%PLIG-E-DUPSIGN`. A negative value
+given a picture that can't show a sign is the ERROR condition, and so are
+characters a picture couldn't have made when its value is needed; until
+ON-units come, the program stops with `%OTS-F-OUTCONERR` or
+`%OTS-F-INPCONERR`. The other string built-in functions are still to
 come.
 
 ## 7. Control flow and procedures
@@ -1838,7 +1878,8 @@ any shareable image, and take the built-in copy only if they find none:
 
 **Building your own.** The system volume holds the library's MACRO
 sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
-`PLIRTL_STREAM.MAR`, `PLIRTL_CONVERT.MAR`, and `PLIRTL_BITS.MAR`, with the options
+`PLIRTL_STREAM.MAR`, `PLIRTL_CONVERT.MAR`, `PLIRTL_BITS.MAR`, and
+`PLIRTL_PICTURE.MAR`, with the options
 file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
 assembles and links them into a new version of
 `SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
@@ -1851,6 +1892,7 @@ $ MACRO PLIRTL_CONTROL
 $ MACRO PLIRTL_STREAM
 $ MACRO PLIRTL_CONVERT
 $ MACRO PLIRTL_BITS
+$ MACRO PLIRTL_PICTURE
 $ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 $ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
 ```
@@ -2038,6 +2080,16 @@ The choices so far:
   whole, the item that much wider; a line a SKIP began and nothing was
   put in not written at image exit.
 - **A replication factor** (`(3)'AB'`) is at most 32,767.
+- **Pictures.** A picture is edited by the VAX's EDITPC with a pattern
+  made from it when compiling, then two fix-ups (Y's zeros, and T, I, and
+  R's letters), all in GOVAX$PLIRTL so that assignment and PUT LIST share
+  them. With no digit position that is always shown (only Z, `*`, and a
+  drifting string), a value of zero is all blanks (or asterisks). A value
+  is read back from a picture by reading each digit position's digit and
+  requiring that the value edit back to the same characters, which is
+  VALID's own rule, so the two never disagree. A picture may edit to at
+  most 255 characters. A negative constant given a picture that can't
+  show a sign is a warning (CONSTCONV) and fails when the program runs.
 - **Bits and numbers.** A number's bit string has IBM's lengths (p-q,
   ⌈3.32·(p-q)⌉, p, ⌈3.32·p⌉, at most 31), which the 1983 manual's own
   example needs, though its Appendix A says only "a maximum precision of

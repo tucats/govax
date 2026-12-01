@@ -90,6 +90,8 @@ func datum(d *Datum) string {
 		return fmt.Sprintf("text %q", d.Text)
 	case BitsDatum:
 		return fmt.Sprintf("bits '%s'B", d.Text)
+	case PictureDatum:
+		return fmt.Sprintf("picture '%s'", d.Text)
 	case PackedDatum:
 		return fmt.Sprintf("packed %s digits %d", d.Value, d.Digits)
 	case LongDatum:

@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtasks 2 to 5 done 2026-11-30. Needs
+the author 2026-11-30 ("The review"); subtasks 2 to 6 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -102,7 +102,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
    INITCVT, NOTARITH, BADCOMPARE, CHARACTER(), the interim ERROR.
 5. **Conversions involving bits** (done 2026-11-30): numbers to and from bits (IBM's
    lengths, the reversal), characters to and from bits, BIT().
-6. **PICTURE**: the `picture` package (rules, p and q, patterns, the Go
+6. **PICTURE** (done 2026-11-30): the `picture` package (rules, p and q, patterns, the Go
    model), storage and INITIAL, assignment both ways, a picture in
    expressions and comparisons, VALID, ROUND of a picture, PUT LIST of a
    picture.
@@ -364,7 +364,7 @@ digit can be left of a drifting string, so `'99$99'` is an error
 |---|---|---|---|---|
 | `'$99999V.99DB'` | 7,2 | 12003.00 | `$12003.00  ` | 8.2.4.1 (CREDIT) |
 | | | −12003.00 | `$12003.00DB` | |
-| `'$$9V.99'` | 3,2 | .98 | ` $0.98` | 8.2.4.4 (PRICE) |
+| `'$$9V.99'` | 4,2 (the survey had 3,2: corrected in subtask 6) | .98 | ` $0.98` | 8.2.4.4 (PRICE) |
 | | | 98 | `$98.00` | |
 | `'$$9.99'` | 4,0 | .98 | ` $0.00` | (BAD_PRICE: V at the end) |
 | | | 98 | ` $0.98` | |
@@ -902,3 +902,50 @@ questions:
   (12.4.3 names assignment); BIT(x) of a number whose integral part needs
   more bits than its BitLength (FIXED BINARY(3) holding 100, which its
   byte allows) keeps the low bits.
+- **2026-11-30:** Subtask 6, PICTURE. The leaf package
+  `internal/pli/picture`: `Parse` (iteration factors, CR and DB, the
+  drifting string, and 8.2.4.4's rules as BADPICTURE naming the rule or
+  DUPSIGN), p and q, the length, `Signed`, a role per character (none, a
+  digit, Y, T, I, R), and the EDITPC pattern (LOAD_FILL for `*`; a single
+  `$ + - S` loaded and stored; a drifting string's sign loaded, FLOAT for
+  its digit positions, INSERT inside, END_FLOAT at its end or at a V in
+  it; SET_SIGNIF at the first 9 Y T I R or at V with digits after it; CR
+  and DB as two LOAD_MINUS and STORE_SIGN; BLANK_ZERO over the field when
+  no digit position is always shown); `Edit` runs the pattern as EDITPC
+  does, then the Y and T I R fix-ups; `Extract` reads each digit
+  position's digit and accepts the value, + then − for a signed picture,
+  only if it edits back to the same characters, which is VALID. Held to
+  A.6.2's examples (the survey's p,q for `'$$9V.99'` was 3,2, but 98.00
+  needs 4,2: corrected there) and Table 8-4's rules worked by hand. sema:
+  `Kind Picture` (`Type.Picture` the expanded picture; `PictureOf`,
+  `PictureValue`, `Pic`), PICTURE in the subset, its layout's length by
+  the package; a picture is its value (`picValue`) as an arithmetic
+  operand, a built-in's argument, against a number, in a test (NOTBIT),
+  or given a number or bit target, and its characters (`picText`)
+  against a character string, in `||`, CHARACTER(), SUBSTR, and given a
+  character target (ASSIGNCVT: a picture counts as arithmetic); any value
+  given a picture is made FIXED DECIMAL(p,q) and edited (`toPicture`, a
+  constant folded by `Edit`, a negative one given an unsigned picture
+  CONSTCONV); VALID(x) of a picture reference (`FnValid`; IsMath bounded
+  now). The IR: `PictureDatum`, each picture's block once per routine;
+  `storePicture` edits straight into the target, a value first shifted to
+  FIXED DECIMAL(p,q) (`pictureDec`); a picture's value by PLIG$PIC_VALUE,
+  its characters its place; VALID a bit value; `storeHeldPicture` for
+  several targets. GOVAX$PLIRTL's new `plirtl_picture.mar`:
+  `PLIG$PIC_EDIT`, `PLIG$PIC_VALUE`, `PLIG$PIC_VALID` over EDIT (EDITPC,
+  then the fix-ups) and EXTRACT; GSMATCH 1,7. One departure from A.6.3,
+  for one routine that PUT LIST and Phase 128's P format can share: the
+  EDITPC runs in GOVAX$PLIRTL, not in line (the pattern is still made
+  when compiling). Found while testing: EDIT read EDITPC's N after a
+  CLRL, which sets the condition codes itself; and a FIXED DECIMAL source
+  of another precision must be shifted to p digits before EDITPC. Corpus:
+  `pictures.pli` (both paging modes), `picerr.pli`; goldens
+  `sema/testdata/pictures`, `ir/testdata/pictures`,
+  `codegen/testdata/pictures`; `picture`'s `TestManualExamples`,
+  `TestRules`, `TestValid`. Left for subtask 8: characters a picture
+  couldn't have made reaching a picture variable (STRING and UNSPEC as
+  pseudovariables are the only way), so ERROR from PLIG$PIC_VALUE and a
+  VALID of '0'B are tested in the package and not yet end to end.
+  Choices, unconfirmed: BLANK_ZERO's rule (A.6.3 said it for Z or `*` right
+  of V; IBM blanks a zero in any picture with no digit always shown); a
+  picture's length at most 255; Z may follow Y (Table 8-4 names 9 T I R).

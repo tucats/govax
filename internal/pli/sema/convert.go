@@ -4,6 +4,7 @@ import (
 	"math/big"
 	"strings"
 
+	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/vaxfloat"
 )
 
@@ -49,11 +50,17 @@ import (
 // class is which of the three families of computational values a type is
 // in, for the implicit-conversion warnings: arithmetic, character, or bit.
 func class(t Type) Kind {
-	if t.IsArithmetic() {
+	if t.IsArithmetic() || t.Kind == Picture {
 		return FixedDecimal
 	}
 
 	return t.Kind
+}
+
+// computational reports whether a type is one of the computational types
+// the conversions are between: arithmetic, character, bit, and picture.
+func computational(t Type) bool {
+	return t.IsArithmetic() || t.IsString() || t.Kind == Picture
 }
 
 // crosses reports whether a conversion from one type to another crosses
@@ -393,6 +400,8 @@ func (a *analyzer) arithOperand(e Expr, what string) Expr {
 	switch t := e.Type(); {
 	case t.Kind == Invalid, t.IsArithmetic():
 		return e
+	case t.Kind == Picture:
+		return a.picValue(e)
 	case t.Kind == Character:
 		a.report("NOTARITH", e.Position(), t.String(), textOperand.String(), what)
 
@@ -435,6 +444,11 @@ func (a *analyzer) charBuiltin(c *builtinCall) Expr {
 	length, ok := a.resultLength(c)
 	if !ok {
 		return &broken{pos: c.pos}
+	}
+
+	if xt.Kind == Picture {
+		x = picText(x)
+		xt = x.Type()
 	}
 
 	_, isConst := x.(*Const)
@@ -620,6 +634,11 @@ func (a *analyzer) bitBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
+	if xt.Kind == Picture {
+		x = a.picValue(x)
+		xt = x.Type()
+	}
+
 	if !xt.IsArithmetic() && !xt.IsString() {
 		a.report("BADCONARG", x.Position(), c.name, xt.String())
 
@@ -683,4 +702,91 @@ func (a *analyzer) resultLength(c *builtinCall) (int, bool) {
 	default:
 		return int(n), true
 	}
+}
+
+// Pictures as values (A.4, A.5, A.6): a picture is its FIXED DECIMAL(p,q)
+// value where a number is needed (picValue: extracted, 8.2.4.3), its
+// characters where a string is (picText: in a comparison with a character
+// string, ||, CHARACTER(), SUBSTR, and a character target), and any value
+// given a picture is made FIXED DECIMAL(p,q) by the rules above and then
+// edited (toPicture, 8.2.4.2). A constant is extracted or edited now by
+// package picture, the run time's own model.
+
+// picValue is a picture's value: a constant's extracted now, any other a
+// Convert to FIXED DECIMAL(p,q), which GOVAX$PLIRTL extracts.
+func (a *analyzer) picValue(e Expr) Expr {
+	t := e.Type()
+
+	if c, ok := e.(*Const); ok {
+		if v, good := t.Pic().Extract(c.Text); good {
+			return &Const{T: t.PictureValue(), Value: v, Pos: c.Pos}
+		}
+	}
+
+	return &Convert{Operand: e, T: t.PictureValue()}
+}
+
+// picText is a picture's characters, CHARACTER(n).
+func picText(e Expr) Expr {
+	t := e.Type()
+
+	if c, ok := e.(*Const); ok {
+		return &Const{T: Char(t.Length), Text: c.Text, Pos: c.Pos}
+	}
+
+	return &Convert{Operand: e, T: Char(t.Length)}
+}
+
+// toPicture converts a value to picture type to: the same picture's
+// characters as they are; anything else made FIXED DECIMAL(p,q) and
+// edited, a constant now (CONSTCONV for a negative one given a picture
+// without a sign, left to fail when the program runs), any other value a
+// Convert to the picture, which GOVAX$PLIRTL edits.
+func (a *analyzer) toPicture(value Expr, to Type, pos source.Pos) (Expr, bool) {
+	if value.Type() == to {
+		return value, true
+	}
+
+	dec, ok := a.convertTo(value, to.PictureValue(), pos, "")
+	if !ok {
+		return dec, false
+	}
+
+	if c, isConst := dec.(*Const); isConst {
+		text, err := to.Pic().Edit(c.Value)
+		if err == nil {
+			return &Const{T: to, Text: text, Pos: c.Pos}, true
+		}
+
+		a.report("CONSTCONV", c.Pos, c.Literal(), to.String())
+	}
+
+	return &Convert{Operand: dec, T: to}, true
+}
+
+// validBuiltin types VALID(x) (19.2): x a reference to a picture variable
+// or element; BIT(1), '1'B when its characters are ones the picture can
+// make.
+func (a *analyzer) validBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 1, 1) {
+		return &broken{pos: c.pos}
+	}
+
+	x := a.expr(c.args[0])
+	t := x.Type()
+
+	if t.Kind == Invalid {
+		return x
+	}
+
+	switch x.(type) {
+	case *Ref, *Elem:
+		if t.Kind == Picture {
+			return &BuiltinCall{Fn: FnValid, Args: []Expr{x}, T: bit1, Pos: c.pos}
+		}
+	}
+
+	a.report("BUILTINTYPE", x.Position(), c.name, "a reference to a picture", "this "+t.String()+" value")
+
+	return &broken{pos: c.pos}
 }

@@ -3,6 +3,7 @@ package ir
 import (
 	"math/big"
 
+	"github.com/tucats/govax/internal/pli/picture"
 	"github.com/tucats/govax/internal/pli/sema"
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/vaxfloat"
@@ -166,6 +167,12 @@ const (
 	// BitsDatum is a bit-string constant, Text its bits as 0s and 1s, the
 	// first in the first byte's lowest bit (Phase 124's A.2): ⌈n/8⌉ bytes.
 	BitsDatum
+
+	// PictureDatum is a picture's block for GOVAX$PLIRTL's PLIG$PIC_
+	// routines, Text the picture (package picture's Text): its length,
+	// p, q, and whether it is signed, then a role byte per character,
+	// then its EDITPC pattern (PLIRTL_PICTURE.MAR has the layout).
+	PictureDatum
 )
 
 // Datum is one item of the routine's constant data.
@@ -202,6 +209,10 @@ func (d *Datum) Size() int {
 		return len(d.Text)
 	case BitsDatum:
 		return (len(d.Text) + 7) / 8
+	case PictureDatum:
+		p, _ := picture.Parse(d.Text)
+
+		return 8 + p.Length + len(p.Pattern)
 	case PackedDatum:
 		return d.Digits/2 + 1
 	case DescriptorDatum:

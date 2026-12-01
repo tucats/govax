@@ -23,6 +23,10 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 		l.storeBits(target, e)
 
 		return
+	case sema.Picture:
+		l.storePicture(target, e)
+
+		return
 	}
 
 	to := l.placeOf(target)
@@ -435,6 +439,9 @@ func (l *lowerer) item(e sema.Expr) Mem {
 	switch t.Kind {
 	case sema.Bit:
 		return l.bitItem(e)
+	case sema.Picture:
+		// Its characters (17.1.2.4, A.3.2).
+		return l.textItem(l.textOf(e))
 	case sema.Character:
 		d := Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}
 
@@ -516,6 +523,8 @@ func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 	switch t.Kind {
 	case sema.Bit:
 		return l.bitDesc(bitStr{At: at, Length: t.Length}).(*Addr).Of
+	case sema.Picture:
+		return l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, at)
 	case sema.Character:
 		if t.Varying {
 			// The length word is read where it is, with any index the

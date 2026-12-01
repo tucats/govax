@@ -1,0 +1,8 @@
+%OTS-F-OUTCONERR, output conversion error
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+                                                           00000000  00000000
+PICERR          PICERR                                     00000000  00000000
+  5
+  $STATUS == "%X10178034"

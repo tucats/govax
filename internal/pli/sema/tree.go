@@ -479,6 +479,9 @@ const (
 	FnTan
 	FnTand
 	FnTanh
+
+	// FnValid is VALID(x), x a reference to a picture (19.2): BIT(1).
+	FnValid
 )
 
 // fnNames are the built-ins' names.
@@ -486,6 +489,7 @@ var fnNames = [...]string{
 	"ABS", "SIGN", "MAX", "MIN", "MOD", "FLOOR", "CEIL", "TRUNC", "ROUND",
 	"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP", "LOG",
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
+	"VALID",
 }
 
 // String is the built-in's name.
@@ -493,7 +497,7 @@ func (f Fn) String() string { return fnNames[f] }
 
 // IsMath reports whether the built-in is a mathematical one, computed by
 // MTHRTL's routine of its name.
-func (f Fn) IsMath() bool { return f >= FnAcos }
+func (f Fn) IsMath() bool { return f >= FnAcos && f <= FnTanh }
 
 // BuiltinCall is an arithmetic built-in function's value, of type T, which the
 // IR computes with a test or two (lowerbuiltin.go). Sema has made each

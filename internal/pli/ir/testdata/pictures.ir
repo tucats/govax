@@ -1,0 +1,111 @@
+routine PICS main frame 140
+  slot  PRICE  -10   6   PICTURE '$$9V.99'
+  slot  CREDIT -21   11  PICTURE '$99999V.99DB'
+  slot  CODE   -24   3   PICTURE '99T'
+  slot  D      -28   4   FIXED DECIMAL(7,2)
+  slot  K      -4    4   FIXED BINARY(31)
+  slot  C      -36   8   CHARACTER(8)
+  slot  $P1    -40   3   a FIXED DECIMAL value
+  slot  $D1    -52   12  a picture's value's descriptor
+  slot  $D2    -60   8   a picture's descriptor
+  slot  $P2    -68   6   a FIXED DECIMAL value
+  slot  $P3    -72   4   a FIXED DECIMAL value
+  slot  $D3    -84   12  a picture's value's descriptor
+  slot  $D4    -92   8   a picture's descriptor
+  slot  $T1    -100  7   a || value
+  slot  $T2    -104  4   a function's value
+  slot  $P4    -120  16  a FIXED DECIMAL value
+  slot  $D5    -132  12  a converted value's descriptor
+  slot  $D6    -140  8   a LIST item's descriptor
+  datum $K1    text "12L"
+  datum $K2    descriptor SD P length 4 digits 4 scale -2 (prototype)
+  datum $K3    descriptor S T length 6 (prototype)
+  datum $K4    picture '$$9V.99'
+  datum $K5    descriptor SD P length 7 digits 7 scale -2 (prototype)
+  datum $K6    picture '$99999V.99DB'
+  datum $K7    descriptor S T length 11 (prototype)
+  datum $K8    text "!"
+  datum $K9    control SKIP(0)
+  datum $K10   descriptor S T length 8 (prototype)
+  datum $K11   descriptor SD P length 31 digits 31 scale 0 (prototype)
+B1:
+  ; line 2
+  move CODE(3) = $K1(3)
+  ; line 7
+  shift $P1.P4 = D.P7
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($P1)
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(PRICE)
+  call PLIG$PIC_EDIT(addr($D1), addr($K4), addr($D2))
+  ; line 8
+  packed $P2.P10 = cvt(K.L)
+  shift $P1.P4 = $P2.P10 << 2
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($P1)
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(PRICE)
+  call PLIG$PIC_EDIT(addr($D1), addr($K4), addr($D2))
+  ; line 9
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr($P3)
+  move $D2(8) = $K7(8)
+  assign $D2+4 = addr(CREDIT)
+  call PLIG$PIC_VALUE(addr($K6), addr($D2), addr($D1))
+  shift $P1.P4 = $P3.P7
+  move $D3(12) = $K2(12)
+  assign $D3+4 = addr($P1)
+  move $D4(8) = $K3(8)
+  assign $D4+4 = addr(PRICE)
+  call PLIG$PIC_EDIT(addr($D3), addr($K4), addr($D4))
+  ; line 10
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(D)
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(PRICE)
+  call PLIG$PIC_VALUE(addr($K4), addr($D2), addr($D1))
+  ; line 11
+  move $T1(6) = PRICE(6)
+  move $T1+6(1) = $K8(1)
+  move C(8) = $T1(7)
+  ; line 12
+  branch {move $D4(8) = $K3(8); assign $D4+4 = addr(PRICE); call $T2 = PLIG$PIC_VALID(addr($K4), addr($D4))} ne($T2.L, 0.L) B2 B3
+B2:  ; IF's THEN
+  ; line 12
+  assign K = 1.L
+  jump B3
+B3:  ; after the IF
+  ; line 13
+  call PLIG$PUT_BEGIN(addr($K9))
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(PRICE)
+  call PLIG$PUT_ITEM(addr($D2))
+  call PLIG$PUT_END()
+  ; line 14
+  move $D3(12) = $K2(12)
+  assign $D3+4 = addr($P1)
+  move $D4(8) = $K10(8)
+  assign $D4+4 = addr(C)
+  call PLIG$CVT_FROM_TEXT(addr($D4), addr($D3))
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($P1)
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(PRICE)
+  call PLIG$PIC_EDIT(addr($D1), addr($K4), addr($D2))
+  move $D5(12) = $K11(12)
+  assign $D5+4 = addr($P4)
+  move $D6(8) = $K10(8)
+  assign $D6+4 = addr(C)
+  call PLIG$CVT_FROM_TEXT(addr($D6), addr($D5))
+  assign $T2 = cvt($P4.P31)
+  assign K = $T2.L
+  ; line 15
+  move C(8) = PRICE(6)
+  move $D3(12) = $K2(12)
+  assign $D3+4 = addr($P1)
+  move $D4(8) = $K3(8)
+  assign $D4+4 = addr(PRICE)
+  call PLIG$PIC_VALUE(addr($K4), addr($D4), addr($D3))
+  shift D.P7 = $P1.P4
+  ; line 16
+  return 1.L

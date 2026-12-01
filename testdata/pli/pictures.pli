@@ -1,0 +1,63 @@
+/* PICTURE (8.2.4): the manual's pictures edited, a picture's value used
+   as a number, its characters as a string, VALID, and a picture given to
+   several targets. */
+PICS: PROCEDURE OPTIONS(MAIN);
+    DECLARE CREDIT PICTURE '$99999V.99DB';
+    DECLARE PRICE PICTURE '$$9V.99', BAD_PRICE PICTURE '$$9.99';
+    DECLARE NUM PICTURE 'ZZZV.ZZ', BAD_NUM PICTURE 'ZZZ.VZZ';
+    DECLARE VALP PICTURE '$$$$$$V.$$';
+    DECLARE TODAY PICTURE '99/99/99' STATIC INITIAL(113026);
+    DECLARE SIGNED PICTURE 'S999', CODE PICTURE '99T';
+    DECLARE STARS PICTURE '***9.V99', Y PICTURE 'Y9Y';
+    DECLARE D FIXED DECIMAL(7,2), K FIXED BINARY(31), C CHARACTER(8);
+    DECLARE X FLOAT DECIMAL(6);
+
+    CREDIT = 12003;
+    PUT SKIP LIST('[' || CREDIT || ']');
+    CREDIT = -12003;
+    PUT SKIP LIST('[' || CREDIT || ']');
+    D = 0.98;
+    PRICE = D;
+    BAD_PRICE = D;
+    PUT SKIP LIST('[' || PRICE || ']', '[' || BAD_PRICE || ']');
+    D = 98;
+    PRICE = D;
+    BAD_PRICE = D;
+    PUT SKIP LIST('[' || PRICE || ']', '[' || BAD_PRICE || ']');
+    D = 0.02;
+    NUM = D;
+    BAD_NUM = D;
+    PUT SKIP LIST('[' || NUM || ']', '[' || BAD_NUM || ']');
+    NUM = 0;
+    PUT SKIP LIST('[' || NUM || ']');
+    D = 15000.50;
+    VALP = D;
+    PUT SKIP LIST('[' || VALP || ']', VALID(VALP));
+    PUT SKIP LIST(TODAY);
+
+    SIGNED = -5;
+    PUT SKIP LIST(SIGNED);
+    SIGNED = 5;
+    PUT SKIP LIST(SIGNED);
+    CODE = -123;
+    K = CODE;
+    PUT SKIP LIST(CODE, K);
+    STARS = 12.5;
+    PUT SKIP LIST(STARS);
+    Y = 100;
+    PUT SKIP LIST('[' || Y || ']');
+
+    K = VALP;
+    X = PRICE;
+    D = CREDIT;
+    PUT SKIP LIST(K, X, D);
+    D = PRICE + 1;
+    PUT SKIP LIST(D);
+    IF PRICE > 50 THEN PUT SKIP LIST('more than 50');
+    IF CREDIT = '$12003.00DB' THEN PUT SKIP LIST('a debit');
+    PRICE = 12.34;
+    PUT SKIP LIST(ROUND(PRICE, 1), PRICE);
+    PRICE, D = 7.5;
+    C, K = PRICE;
+    PUT SKIP LIST(PRICE, D, C, K);
+END PICS;

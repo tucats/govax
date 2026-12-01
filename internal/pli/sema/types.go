@@ -3,6 +3,7 @@ package sema
 import (
 	"fmt"
 
+	"github.com/tucats/govax/internal/pli/picture"
 	"github.com/tucats/govax/internal/vaxfloat"
 )
 
@@ -48,6 +49,13 @@ const (
 	// never an operand, only an assignment's target or value and a PUT
 	// LIST item.
 	Structure
+
+	// Picture is PICTURE 'p' (8.2.4): Length characters, holding a FIXED
+	// DECIMAL(Precision, Scale) value edited by the picture, whose text,
+	// iteration factors expanded, is Picture (internal/pli/picture). In
+	// an arithmetic context it is that value (PictureValue), in a
+	// character one its characters (Phase 124's A.4).
+	Picture
 )
 
 // MaxBinary and MaxDecimal are the largest precisions of FIXED BINARY and
@@ -96,6 +104,28 @@ type Type struct {
 	// known only when the program runs (a VARYING operand's ||, a SUBSTR
 	// of a length the program computes), at most Length.
 	Varying bool
+
+	// Picture is a PICTURE type's picture, its iteration factors expanded.
+	Picture string
+}
+
+// PictureOf is the type of a picture read by package picture.
+func PictureOf(p *picture.Picture) Type {
+	return Type{Kind: Picture, Precision: p.Precision, Scale: p.Scale, Length: p.Length, Picture: p.Text}
+}
+
+// PictureValue is the FIXED DECIMAL(p,q) type a picture's value has.
+func (t Type) PictureValue() Type { return Fixed(FixedDecimal, t.Precision, t.Scale) }
+
+// Pic is a PICTURE type's picture, read again (it was checked when it was
+// declared).
+func (t Type) Pic() *picture.Picture {
+	p, err := picture.Parse(t.Picture)
+	if err != nil {
+		panic("sema: a PICTURE type's picture is bad: " + err.Error())
+	}
+
+	return p
 }
 
 // The types sema makes most often.
@@ -213,7 +243,7 @@ func (t Type) Size() int {
 		return t.Length
 	case Bit:
 		return (t.Length + 7) / 8
-	case Structure:
+	case Structure, Picture:
 		return t.Length
 	}
 
@@ -261,6 +291,8 @@ func (t Type) String() string {
 		return fmt.Sprintf("BIT(%d)", t.Length)
 	case Structure:
 		return fmt.Sprintf("structure of %d bytes", t.Length)
+	case Picture:
+		return "PICTURE '" + t.Picture + "'"
 	}
 
 	return "invalid"
@@ -302,6 +334,8 @@ func (t Type) Short() string {
 		return fmt.Sprintf("BIT(%d)", t.Length)
 	case Structure:
 		return fmt.Sprintf("STRUCT(%d)", t.Length)
+	case Picture:
+		return "PIC'" + t.Picture + "'"
 	}
 
 	return "?"

@@ -250,7 +250,7 @@ func (l *lowerer) holdOf(e sema.Expr) held {
 		return held{bits: l.holdBits(e), isBits: true}
 	}
 
-	if e.Type().Kind == sema.Character {
+	if k := e.Type().Kind; k == sema.Character || k == sema.Picture {
 		t := l.textOf(e)
 
 		// An element, or a SUBSTR of a variable, is copied, since a

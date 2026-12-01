@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/ir"
+	"github.com/tucats/govax/internal/pli/picture"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
@@ -214,6 +215,9 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 	case ir.BitsDatum:
 		writeBits(w, label, d.Text)
 
+	case ir.PictureDatum:
+		writePicture(w, label, d.Text)
+
 	case ir.PackedDatum:
 		w.Label(label)
 		w.Statement("", ".PACKED", packed(d.Value, d.Digits), fmt.Sprintf("FIXED DECIMAL(%d)", d.Digits))
@@ -263,6 +267,41 @@ func writeBits(w *macgen.Writer, label, bits string) {
 	for i := 0; i < len(bytes); i += 16 {
 		w.Statement("", ".BYTE", strings.Join(bytes[i:min(i+16, len(bytes))], ","), "")
 	}
+}
+
+// writePicture writes a picture's block for GOVAX$PLIRTL's PLIG$PIC_
+// routines (PLIRTL_PICTURE.MAR has the layout): its length, p, q, and
+// flags, a role byte per character, and its EDITPC pattern, the picture in
+// the comment.
+func writePicture(w *macgen.Writer, label, text string) {
+	p, err := picture.Parse(text)
+	if err != nil {
+		panic("codegen: a bad picture reached the code generator: " + err.Error())
+	}
+
+	signed := 0
+	if p.Signed {
+		signed = 1
+	}
+
+	w.LabelComment(label, "PICTURE '"+text+"'")
+	w.Statement("", ".WORD", strconv.Itoa(p.Length), "its characters")
+	w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,%d,0,0,0", p.Precision, p.Scale, signed), "p, q, signed")
+
+	hexBytes := func(b []byte, note string) {
+		for i := 0; i < len(b); i += 16 {
+			var items []string
+			for _, c := range b[i:min(i+16, len(b))] {
+				items = append(items, fmt.Sprintf("^X%02X", c))
+			}
+
+			w.Statement("", ".BYTE", strings.Join(items, ","), note)
+			note = ""
+		}
+	}
+
+	hexBytes(p.Roles, "each character's role")
+	hexBytes(p.Pattern, "the EDITPC pattern")
 }
 
 // packed is a FIXED DECIMAL constant as .PACKED's operand: its digits,

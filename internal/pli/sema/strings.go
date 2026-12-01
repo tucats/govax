@@ -38,6 +38,7 @@ func init() {
 
 		"CHARACTER": (*analyzer).charBuiltin,
 		"BIT":       (*analyzer).bitBuiltin,
+		"VALID":     (*analyzer).validBuiltin,
 	}
 }
 
@@ -45,6 +46,15 @@ func init() {
 // ones; anything else is BADCONCAT. Two constants are folded. opPos is
 // where the operator stands.
 func (a *analyzer) concat(opPos source.Pos, left, right Expr) Expr {
+	// A picture's operand is its characters (Phase 124's A.4).
+	if left.Type().Kind == Picture {
+		left = picText(left)
+	}
+
+	if right.Type().Kind == Picture {
+		right = picText(right)
+	}
+
 	lt, rt := left.Type(), right.Type()
 	pos := left.Position()
 
@@ -97,6 +107,9 @@ func unit(t Type) string {
 // CHARACTER() converts a number to one).
 func (a *analyzer) stringArg(c *builtinCall, i int) Expr {
 	e := a.expr(c.args[i])
+	if e.Type().Kind == Picture {
+		e = picText(e)
+	}
 
 	switch t := e.Type(); t.Kind {
 	case Invalid, Character, Bit:

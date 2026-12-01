@@ -411,7 +411,7 @@ func valuePiece(e sema.Expr, t sema.Type) Piece {
 	switch e := e.(type) {
 	case *sema.Const:
 		switch t.Kind {
-		case sema.Character:
+		case sema.Character, sema.Picture:
 			return Piece{Kind: TextPiece, Text: e.Text}
 		case sema.FixedDecimal:
 			return Piece{Kind: PackedPiece, Packed: fixedValue(e, t.Scale), Digits: t.Precision}
