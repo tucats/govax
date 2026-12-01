@@ -582,7 +582,9 @@ subtask 4); the milestone's image is a built-in program, not a library
 **Decision 15 — floating point and decimal.** FLOAT BINARY(p) is
 F_floating to p = 24, D_floating to 53 (G_floating under `/G_FLOAT`), and
 H_floating to 113; FLOAT DECIMAL(p) likewise by decimal digits, by the
-manual's Table 8-3 (Phase 123 confirms every boundary). FIXED DECIMAL(p,q)
+manual's Table 8-3 (Phase 123 confirms every boundary). *(Changed by Phase 123's review: Table 8-3's note 2 allows H only under
+`/G_FLOAT`; without it FLOAT BINARY stops at 53 and DECIMAL at 15, a
+larger precision the warning FLOATPREC.)* FIXED DECIMAL(p,q)
 is packed decimal of p digits (p ≤ 31); FIXED BINARY(p,q) a byte, word,
 or longword by p (p ≤ 31), with q fractional bits. Constants are converted
 at compile time and written in hex or as packed bytes (`.PACKED` where

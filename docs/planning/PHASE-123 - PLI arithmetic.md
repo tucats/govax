@@ -1,7 +1,7 @@
 # Phase 123 — PL/I arithmetic: binary, decimal, and floating point
 
-**Status:** planned (2026-11-29); the survey, Part A, written
-2026-11-30 for the author's review. Needs Phase 121. Part of the PL/I
+**Status:** in progress: the survey, Part A, accepted by the author
+2026-11-30 ("The review"). Needs Phase 121. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 7, 8, 15).
 
 ## Goal
@@ -83,25 +83,38 @@ and assignment, with PL/I's rules for results:
 - Whether FIXED BINARY(p) with p ≤ 7 is a byte in VAX-11 PL/I (the manual
   says how many bits; the survey confirms the storage).
 
-## Subtasks (provisional)
+## Subtasks
 
-1. **Survey**: chapter 8.2, 12.3–12.4, Appendix A's arithmetic part,
-   chapter 19's arithmetic and mathematical functions; a table of every
-   operation's result type, accepted before code.
-2. **Constants and the result-type table** in sema, folded exactly.
-3. **FIXED BINARY with scale**: every operator, assignment, comparison.
-4. **FIXED DECIMAL**: storage, the packed instructions, scaling and
-   rounding, comparisons.
-5. **FLOAT** in every format, `/G_FLOAT`, conversions among formats.
-6. **Mixed expressions and conversions** between all arithmetic types.
-7. **Exponentiation** in every type (OTS$ powers, decimal by repeated
-   multiplication).
-8. **Arithmetic built-ins** and the arithmetic conversion built-ins.
-9. **Mathematical built-ins** through MTHRTL.
-10. **End to end**: financial arithmetic in decimal, numeric programs in
-    floating point, both paging modes.
+Revised by the survey (A.14, question 9) and accepted at its review.
+
+1. **Survey** (done 2026-11-30; accepted by the author, "The review"):
+   8.2, 12.3–12.4, Appendix A's arithmetic part, chapter 19's arithmetic,
+   conversion, and mathematical functions; the result-type table (A.4).
+2. **Types and constants**: `Type` with base, scale, and FLOAT's format;
+   every arithmetic declaration typed (`floatFormat`, `/G_FLOAT` in the
+   command and the compiler's options, FLOATPREC); constants of every
+   form, folded exactly; the result-type table (`sema/arith.go`, A.4) and
+   its golden dumps; MIXEDSCALE.
+3. **FIXED DECIMAL at run time** (A.8): storage, INITIAL, the IR's decimal
+   nodes and packed temporaries, the packed instructions, assignment and
+   comparison, PUT LIST of FIXED DECIMAL(p,q).
+4. **FIXED BINARY with scale**: every operator, assignment, and
+   comparison; PUT LIST through decimal.
+5. **FLOAT** in every format: storage, INITIAL, the instructions,
+   conversions among formats, PUT LIST of FLOAT (A.11), `OPTIONS
+   (UNDERFLOW)`'s FU.
+6. **Mixed expressions and conversions** between all arithmetic types
+   (A.5, A.8's decimal–FLOAT routines), a DO's control variable of any
+   arithmetic type, NOTINT in integer contexts.
+7. **Exponentiation** (A.6).
+8. **The arithmetic and conversion built-ins** (A.9).
+9. **The mathematical built-ins** through MTHRTL (A.10).
+10. **End to end**: financial arithmetic in decimal (IBM's 25+1/3 among
+    it), numeric programs in floating point, every format and `/G_FLOAT`,
+    both paging modes.
 11. **Close-out**: PLI-INTERNALS.md's section on arithmetic and packed
-    decimal; PLI.md's chapter on data types.
+    decimal, PLI.md's chapter on data types and section 17's choices,
+    HELP PLI's `/G_FLOAT`.
 
 # Part A — the survey (2026-11-30)
 
@@ -599,6 +612,32 @@ type.
 
    Agreed?
 
+## The review (2026-11-30)
+
+The author accepted the survey's recommendation on each of A.14's nine
+questions:
+
+1. **No H without `/G_FLOAT`**: without the qualifier FLOAT BINARY past 53
+   and FLOAT DECIMAL past 15 are FLOATPREC, made 53 or 15 (D); with it, G
+   for 25–53 and H for 54–113. PHASE-119's Decision 15 is changed so.
+2. **Constants convert from their text**, rounded once to the format the
+   context needs, their precision still counting in the derived type;
+   standing alone, their own type's value.
+3. **IBM's tables for the derived precision**: Table 26 as now, 27 for
+   scaled decimal, 28 (RULES(IBM)) for scaled binary, 25 for FLOAT;
+   unscaled binary division an integer with no warning; a negative decimal
+   division scale made 0.
+4. **A scaled decimal meeting FIXED BINARY is MIXEDSCALE**, for every
+   FIXED BINARY operand and every scaled decimal one, constants included.
+5. **ROUND takes only scaled FIXED DECIMAL** (and pictures, Phase 124),
+   anything else BUILTINTYPE; **SIGN is FIXED BINARY(31)**.
+6. **PUT LIST of every arithmetic type is this phase's**, with the routine
+   Phase 124 reuses for conversions to CHARACTER.
+7. **Exponentiation by IBM's special cases** (A.6).
+8. **Decimal and FLOAT through text**: `CVTPS` and `OTS$CVT_T_x` one way,
+   a GOVAX$PLIRTL routine over `OTS$$CVT_x_T_R8` the other.
+9. **The subtasks** as revised (the list above).
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -616,3 +655,6 @@ type.
   operand with FIXED BINARY. Checked govax's MTHRTL (all 19 functions in
   four formats, the `OTS$POW` routines) and LIBRTL (`OTS$CVT_T_x`,
   `OTS$$CVT_x_T_R8`) for what the phase can call.
+- **2026-11-30:** The survey's review: the author accepted every
+  recommendation (above); the subtask list revised, and PHASE-119's
+  Decision 15 marked changed.
