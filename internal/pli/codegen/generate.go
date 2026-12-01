@@ -334,7 +334,7 @@ func packed(value *big.Int, n int) string {
 var (
 	dtypeNames = map[ir.Dtype]string{
 		ir.DtypeB: "DSC$K_DTYPE_B", ir.DtypeW: "DSC$K_DTYPE_W", ir.DtypeL: "DSC$K_DTYPE_L",
-		ir.DtypeT: "DSC$K_DTYPE_T", ir.DtypeP: "DSC$K_DTYPE_P",
+		ir.DtypeT: "DSC$K_DTYPE_T", ir.DtypeNU: "DSC$K_DTYPE_NU", ir.DtypeP: "DSC$K_DTYPE_P",
 		ir.DtypeF: "DSC$K_DTYPE_F", ir.DtypeD: "DSC$K_DTYPE_D", ir.DtypeG: "DSC$K_DTYPE_G", ir.DtypeH: "DSC$K_DTYPE_H",
 		ir.DtypeVU: "DSC$K_DTYPE_VU", ir.DtypeVT: "DSC$K_DTYPE_VT",
 	}

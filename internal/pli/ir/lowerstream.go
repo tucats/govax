@@ -83,29 +83,12 @@ func (l *lowerer) stream(s *sema.Stream) {
 		routine = IOGet
 	}
 
-	for _, item := range s.Items {
-		held := len(l.taken)
+	outer, outerRoutine := l.ioState, l.ioRoutine
+	l.ioState, l.ioRoutine = state, routine
 
-		switch r, _ := item.(*sema.Ref); {
-		case plainArray(item):
-			// A whole array, an element at a time (10.1.5).
-			base := l.placeOf(r)
-			l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.QualifiedName(), func(index Value) {
-				at := l.itemAt(r.Sym.Type, l.nthElement(r.Sym, base, index))
-				l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: at}}})
-			})
-		case isAggregate(item):
-			// A structure, or an array of them or of a member, a scalar at
-			// a time (17.1.2.1).
-			l.eachScalar(item, func(at Mem, t sema.Type) {
-				l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: l.itemAt(t, at)}}})
-			})
-		default:
-			l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: l.item(item)}}})
-		}
+	l.streamItems(s.Items)
 
-		l.giveBack(held)
-	}
+	l.ioState, l.ioRoutine = outer, outerRoutine
 
 	l.add(&Call{Routine: IOEnd, Args: []Value{stateAddr()}})
 }
@@ -140,4 +123,52 @@ func (l *lowerer) open(s *sema.Open) {
 // closeFile lowers CLOSE (16.1.3): PLIG$CLOSE(file).
 func (l *lowerer) closeFile(s *sema.Close) {
 	l.add(&Call{Routine: CloseFile, Args: []Value{l.long(s.File)}})
+}
+
+// streamItems lowers a GET's or PUT's data items: a call each, with the
+// statement's state (l.ioState) and the item's descriptor; an array or
+// structure is its elements or members in order (10.1.5, 17.1.2.1); a
+// repetitive item is its DO, whose body (sema's StreamItems) comes back
+// here.
+func (l *lowerer) streamItems(items []sema.Expr) {
+	stateAddr := func() Value { return &Addr{Of: Mem{Slot: l.ioState}} }
+	routine := l.ioRoutine
+
+	for _, item := range items {
+		if d, ok := item.(*sema.DataDo); ok {
+			l.do(d.Do)
+
+			continue
+		}
+
+		held := len(l.taken)
+
+		switch r, _ := item.(*sema.Ref); {
+		case plainArray(item):
+			base := l.placeOf(r)
+			l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.QualifiedName(), func(index Value) {
+				at := l.streamItemAt(r.Sym.Type, l.nthElement(r.Sym, base, index))
+				l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: at}}})
+			})
+		case isAggregate(item):
+			l.eachScalar(item, func(at Mem, t sema.Type) {
+				l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: l.streamItemAt(t, at)}}})
+			})
+		default:
+			l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: l.item(item)}}})
+		}
+
+		l.giveBack(held)
+	}
+}
+
+// streamItemAt is a GET's or PUT's item's descriptor at a place: itemAt's,
+// but a picture's characters a numeric string (NU), which PUT LIST writes
+// without apostrophes in any file (stringItem).
+func (l *lowerer) streamItemAt(t sema.Type, at Mem) Mem {
+	if t.Kind == sema.Picture {
+		return l.framed(Descriptor{Class: ClassS, Dtype: DtypeNU, Length: t.Length}, at)
+	}
+
+	return l.itemAt(t, at)
 }

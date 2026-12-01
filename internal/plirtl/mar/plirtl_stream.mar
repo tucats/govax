@@ -183,7 +183,9 @@ SHIM_STATE:	.BLKB	ST_SIZE
 ; (17.1.2.4):
 ;
 ;	class S, dtype T	a CHARACTER string, all of its characters
-;				(trailing blanks too);
+;				(trailing blanks too); in a file that isn't a
+;				print file, in apostrophes (QUOTED_ITEM);
+;	class S, dtype NU	a picture's characters, as they are;
 ;	class UBS		a bit string (BIT_ITEM);
 ;	class SD		a FIXED BINARY, FIXED DECIMAL, or FLOAT value,
 ;				as PLIRTL_CONVERT's PLIG$$EDIT_NUMBER takes
@@ -205,8 +207,17 @@ SHIM_STATE:	.BLKB	ST_SIZE
 2$:	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_SD
 	BEQL	10$
 	MOVZWL	DSC$W_LENGTH(R6),R7	; a string: its length
-	MOVL	DSC$A_POINTER(R6),R6	;  and its characters
+	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_T
+	BEQL	3$
+	MOVL	DSC$A_POINTER(R6),R6	; a picture's characters: as they are
 	BRB	50$
+3$:	MOVL	DSC$A_POINTER(R6),R6	; a string's characters
+	BBS	#F_PRINT,FCB_FLAGS(R11),50$ ; a print file: as they are
+	PUSHL	R7			; any other: in apostrophes (17.1.2.4)
+	PUSHL	R6
+	PUSHL	R11
+	CALLS	#3,QUOTED_ITEM
+	BRB	90$
 10$:	PUSHL	R6			; a number: its characters
 	CALLS	#1,L^PLIG$$EDIT_NUMBER
 	MOVL	R0,R7			; how many
@@ -268,6 +279,48 @@ BIT_ITEM:
 	CALLS	#3,PUT_TEXT
 	RET
 
+
+;
+; QUOTED_ITEM(fcb, address, length)
+;
+; Puts a character string in a file that isn't a print file's line as PUT
+; LIST does: "character-string data is output with enclosing apostrophes"
+; (17.1.2.4), each apostrophe in it doubled, as GET LIST reads one back
+; (17.1.1.3; the doubling IBM's rule too, PHASE-128's A.7). The characters
+; are made on the stack, given to PUT_TEXT before the RET that gives the
+; room back.
+;
+QUOTED_ITEM:
+	.WORD	^M<R2,R3,R4,R5>
+	MOVL	8(AP),R2		; the characters
+	MOVL	12(AP),R4		;  and how many
+	ADDL3	#2,R4,R5		; the quoted length: two more, and one
+	MOVL	R4,R1			;  for each apostrophe
+	MOVL	R2,R0
+	BRB	12$
+10$:	CMPB	(R0)+,#^A/'/
+	BNEQ	12$
+	INCL	R5
+12$:	SOBGEQ	R1,10$
+	ADDL3	#3,R5,R0		; room for them, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,R3
+	MOVB	#^A/'/,(R3)+
+	BRB	22$
+20$:	MOVB	(R2)+,R0
+	MOVB	R0,(R3)+
+	CMPB	R0,#^A/'/
+	BNEQ	22$
+	MOVB	R0,(R3)+		; an apostrophe: twice
+22$:	SOBGEQ	R4,20$
+	MOVB	#^A/'/,(R3)
+	MOVL	SP,R0
+	PUSHL	R5			; PUT_TEXT(fcb, address, length)
+	PUSHL	R0
+	PUSHL	4(AP)
+	CALLS	#3,PUT_TEXT
+	RET
 
 ;
 ; PLIG$PUT_BEGIN(block), PLIG$PUT_ITEM(descriptor), PLIG$PUT_END()

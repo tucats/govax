@@ -32,8 +32,9 @@ routine PICS main frame 240
   datum $K6    picture '$99999V.99DB'
   datum $K7    descriptor S T length 11 (prototype)
   datum $K8    text "!"
-  datum $K9    descriptor S T length 8 (prototype)
-  datum $K10   descriptor SD P length 31 digits 31 scale 0 (prototype)
+  datum $K9    descriptor S NU length 6 (prototype)
+  datum $K10   descriptor S T length 8 (prototype)
+  datum $K11   descriptor SD P length 31 digits 31 scale 0 (prototype)
 B1:
   ; line 2
   sethandler PLIG$MAIN_HANDLER
@@ -85,14 +86,14 @@ B2:  ; IF's THEN
 B3:  ; after the IF
   ; line 13
   call PLIG$IO_BEGIN(addr($T3), 3.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
-  move $D2(8) = $K3(8)
+  move $D2(8) = $K9(8)
   assign $D2+4 = addr(PRICE)
   call PLIG$IO_PUT(addr($T3), addr($D2))
   call PLIG$IO_END(addr($T3))
   ; line 14
   move $D3(12) = $K2(12)
   assign $D3+4 = addr($P1)
-  move $D4(8) = $K9(8)
+  move $D4(8) = $K10(8)
   assign $D4+4 = addr(C)
   call PLIG$CVT_FROM_TEXT(addr($D4), addr($D3))
   move $D1(12) = $K2(12)
@@ -100,9 +101,9 @@ B3:  ; after the IF
   move $D2(8) = $K3(8)
   assign $D2+4 = addr(PRICE)
   call PLIG$PIC_EDIT(addr($D1), addr($K4), addr($D2))
-  move $D5(12) = $K10(12)
+  move $D5(12) = $K11(12)
   assign $D5+4 = addr($P4)
-  move $D6(8) = $K9(8)
+  move $D6(8) = $K10(8)
   assign $D6+4 = addr(C)
   call PLIG$CVT_FROM_TEXT(addr($D6), addr($D5))
   assign $T2 = cvt($P4.P31)

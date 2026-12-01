@@ -92,7 +92,13 @@ func (l *lowerer) frameOf(target *Routine) Value {
 
 // lowerer lowers one block into a routine.
 type lowerer struct {
-	r     *Routine
+	r *Routine
+
+	// ioState is the state slot of the GET or PUT being lowered, and
+	// ioRoutine its item routine (lowerstream.go).
+	ioState   *Slot
+	ioRoutine string
+
 	ctx   *lowering
 	block *sema.Block
 
@@ -968,6 +974,8 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.withStack(func() { l.open(s) })
 	case *sema.Close:
 		l.closeFile(s)
+	case *sema.StreamItems:
+		l.streamItems(s.Items)
 	case *sema.Return:
 		l.returnStmt(s)
 	case *sema.EntryStmt:

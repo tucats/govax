@@ -1066,12 +1066,6 @@ func (a *analyzer) generalDo(ds *DoSpec, v Expr, start, limit, step Expr) bool {
 // declared, each element of an array of structures in turn (17.1.2.1). A decimal constant stays decimal: it is written as FIXED
 // DECIMAL, in fewer columns than its binary conversion would take (A.5.2).
 func (a *analyzer) listItem(e ast.Expr) Expr {
-	if _, ok := e.(*ast.DataDo); ok {
-		a.notImpl(e.Position(), "a repetitive item, (... DO ...), in a PUT")
-
-		return nil
-	}
-
 	value := a.aggregate(e)
 
 	switch t := value.Type(); t.Kind {

@@ -291,6 +291,7 @@ const (
 	DtypeF  Dtype = 10 // F_floating
 	DtypeD  Dtype = 11 // D_floating
 	DtypeT  Dtype = 14 // text: CHARACTER
+	DtypeNU Dtype = 15 // numeric string, unsigned: a picture's characters
 	DtypeP  Dtype = 21 // packed decimal
 	DtypeG  Dtype = 27 // G_floating
 	DtypeH  Dtype = 28 // H_floating
@@ -319,6 +320,8 @@ func (t Dtype) String() string {
 		return "G"
 	case DtypeH:
 		return "H"
+	case DtypeNU:
+		return "NU"
 	case DtypeVU:
 		return "VU"
 	}

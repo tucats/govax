@@ -456,6 +456,15 @@ func Expression(e Expr) string {
 		return e.Literal() + ":" + e.T.Short()
 	case *FileConst:
 		return e.Sym.Name
+	case *DataDo:
+		items := e.Do.Body[0].(*StreamItems).Items
+		parts := make([]string, len(items))
+
+		for i, item := range items {
+			parts[i] = Expression(item)
+		}
+
+		return "(" + strings.Join(parts, ", ") + " " + doHeader(e.Do) + ")"
 	case *Ref:
 		return locatorText(e.Locator) + e.Sym.QualifiedName()
 	case *Elem:

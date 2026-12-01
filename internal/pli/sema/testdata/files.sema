@@ -12,16 +12,17 @@
 12:5     OPEN FILE(IN) ATTRIBUTES(0x5) ENV(0x3, 'X.DAT':CHAR(5))
 13:5     PUT FILE(F) PAGE LINE(3:BIN(5)) SKIP(N) LIST(I)
 14:5     PUT FILE(REPORT) SKIP(0:BIN(5)) OPTIONS(0x8)
-15:5     CLOSE FILE(REPORT)
-16:5     IF (F = REPORT) THEN
-16:24      CLOSE FILE(F)
-26:1   END FILES
+15:5     PUT FILE(REPORT) LIST((I, (N DO N = 1:BIN(5) TO I BY 2:BIN(5)) DO I = 1:BIN(5) TO 3:BIN(5)))
+16:5     CLOSE FILE(REPORT)
+17:5     IF (F = REPORT) THEN
+17:24      CLOSE FILE(F)
+27:1   END FILES
 --- messages
-18:15 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(31) (16.1.1)
-19:5 OPENCONFLICT an OPEN can't give INPUT and OUTPUT: they conflict (16.1.2.1)
-20:29 OPTIONTYPE TITLE's value must be a character string, not FIXED DECIMAL(1)
-21:32 OPTIONTYPE LINESIZE's value must be an integer, not CHARACTER(4)
-22:5 NOTPRINTFILE the PAGE and LINE options need a print file, and IN is declared as one that can't be (17.1.2.1)
-23:14 BADSKIP the count of SKIP(-1) must be from 0 to 32767, and 0 only for a print file (17.1.2.1)
-24:17 BADOPTION NO_ECHO is no option of the PUT OPTIONS statement
-25:9 FILEUSE a FILE value can be given only to a FILE variable, and a FILE variable only a FILE value; = and ^= are its only comparisons (16.1.1)
+19:15 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(31) (16.1.1)
+20:5 OPENCONFLICT an OPEN can't give INPUT and OUTPUT: they conflict (16.1.2.1)
+21:29 OPTIONTYPE TITLE's value must be a character string, not FIXED DECIMAL(1)
+22:32 OPTIONTYPE LINESIZE's value must be an integer, not CHARACTER(4)
+23:5 NOTPRINTFILE the PAGE and LINE options need a print file, and IN is declared as one that can't be (17.1.2.1)
+24:14 BADSKIP the count of SKIP(-1) must be from 0 to 32767, and 0 only for a print file (17.1.2.1)
+25:17 BADOPTION NO_ECHO is no option of the PUT OPTIONS statement
+26:9 FILEUSE a FILE value can be given only to a FILE variable, and a FILE variable only a FILE value; = and ^= are its only comparisons (16.1.1)

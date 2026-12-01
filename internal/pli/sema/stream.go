@@ -4,6 +4,7 @@ import (
 	"math/big"
 
 	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // StreamMode is whether a GET or PUT moves data, and how: LIST or EDIT.
@@ -93,7 +94,7 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 			stmt.Mode = ListMode
 
 			for _, item := range o.Items {
-				if e := a.listItem(item); e != nil {
+				if e := a.dataItem(item); e != nil {
 					stmt.Items = append(stmt.Items, e)
 				} else {
 					ok = false
@@ -183,4 +184,62 @@ func (a *analyzer) streamOptions(stmt *Stream, options []*ast.Option) bool {
 	}
 
 	return ok
+}
+
+// DataDo is a repetitive data item, (items DO reference = ...) (17.1.1.1,
+// 17.1.2.1, forms 2 and 3): its items, written once for each pass of a
+// controlled DO whose body is a StreamItems of them. It is never a value:
+// only a GET's or PUT's item.
+type DataDo struct {
+	Do  *Do
+	Pos source.Pos
+}
+
+// Type is none: a DataDo is no value.
+func (e *DataDo) Type() Type { return Type{} }
+
+// Position is where its parenthesis stands.
+func (e *DataDo) Position() source.Pos { return e.Pos }
+
+// StreamItems is the body of a DataDo's DO: its items, moved by the GET or
+// PUT the DO is in.
+type StreamItems struct {
+	StmtBase
+	Items []Expr
+}
+
+// dataItem analyzes one data item of a LIST or EDIT: a repetitive one
+// (dataDo), or an expression (listItem).
+func (a *analyzer) dataItem(e ast.Expr) Expr {
+	if d, ok := e.(*ast.DataDo); ok {
+		return a.dataDo(d)
+	}
+
+	return a.listItem(e)
+}
+
+// dataDo analyzes a repetitive data item: its DO's control variable and
+// specifications as a controlled DO's, and its items, each perhaps
+// repetitive itself.
+func (a *analyzer) dataDo(d *ast.DataDo) Expr {
+	do := &Do{StmtBase: StmtBase{Pos: d.Pos}, Kind: DoControlled, EndPos: d.Pos}
+	ok := a.controlled(do, &ast.Do{Kind: ast.DoControlled, Var: d.Var, Specs: d.Specs})
+
+	items := &StreamItems{StmtBase: StmtBase{Pos: d.Pos}}
+
+	for _, item := range d.Items {
+		if e := a.dataItem(item); e != nil {
+			items.Items = append(items.Items, e)
+		} else {
+			ok = false
+		}
+	}
+
+	if !ok {
+		return nil
+	}
+
+	do.Body = []Stmt{items}
+
+	return &DataDo{Do: do, Pos: d.Pos}
 }

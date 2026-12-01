@@ -77,10 +77,14 @@ PICS.$K7:				; a descriptor's prototype
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
 PICS.$K9:				; a descriptor's prototype
+	.WORD	6			; length
+	.BYTE	DSC$K_DTYPE_NU,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+PICS.$K10:				; a descriptor's prototype
 	.WORD	8			; length
 	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
 	.LONG	0			; address: set at each use
-PICS.$K10:				; a descriptor's prototype
+PICS.$K11:				; a descriptor's prototype
 	.WORD	31			; length
 	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
 	.LONG	0			; address: set at each use
@@ -195,7 +199,7 @@ PICS.$1:				; after the IF
 	PUSHL	#3
 	PUSHAB	PICS.$T3(FP)
 	CALLS	#8,G^PLIG$IO_BEGIN
-	MOVQ	PICS.$K3,PICS.$D2(FP)
+	MOVQ	PICS.$K9,PICS.$D2(FP)
 	MOVAB	PICS.PRICE(FP),PICS.$D2+4(FP)
 	PUSHAB	PICS.$D2(FP)
 	PUSHAB	PICS.$T3(FP)
@@ -206,7 +210,7 @@ PICS.$1:				; after the IF
 	MOVQ	PICS.$K2,PICS.$D3(FP)
 	MOVL	PICS.$K2+8,PICS.$D3+8(FP)
 	MOVAB	PICS.$P1(FP),PICS.$D3+4(FP)
-	MOVQ	PICS.$K9,PICS.$D4(FP)
+	MOVQ	PICS.$K10,PICS.$D4(FP)
 	MOVAB	PICS.C(FP),PICS.$D4+4(FP)
 	PUSHAB	PICS.$D3(FP)
 	PUSHAB	PICS.$D4(FP)
@@ -220,10 +224,10 @@ PICS.$1:				; after the IF
 	PUSHAB	PICS.$K4
 	PUSHAB	PICS.$D1(FP)
 	CALLS	#3,G^PLIG$PIC_EDIT
-	MOVQ	PICS.$K10,PICS.$D5(FP)
-	MOVL	PICS.$K10+8,PICS.$D5+8(FP)
+	MOVQ	PICS.$K11,PICS.$D5(FP)
+	MOVL	PICS.$K11+8,PICS.$D5+8(FP)
 	MOVAB	PICS.$P4(FP),PICS.$D5+4(FP)
-	MOVQ	PICS.$K9,PICS.$D6(FP)
+	MOVQ	PICS.$K10,PICS.$D6(FP)
 	MOVAB	PICS.C(FP),PICS.$D6+4(FP)
 	PUSHAB	PICS.$D5(FP)
 	PUSHAB	PICS.$D6(FP)

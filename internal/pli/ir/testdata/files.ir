@@ -10,7 +10,7 @@ static IN  external IN  44 bytes  the file IN's block: its control block's addre
   +8  1.L
   +12  2.B
   +13  'IN'
-routine FILES main frame 156
+routine FILES main frame 160
   slot  F      -8    4   FILE
   slot  I      -12   4   FIXED BINARY(31)
   slot  N      -16   4   FIXED BINARY(31)
@@ -19,6 +19,7 @@ routine FILES main frame 156
   slot  $D1    -48   8   a LIST item's descriptor
   slot  $T1    -144  96  a GET or PUT statement's state
   slot  $D2    -156  12  a LIST item's descriptor
+  slot  $E1    -160  4   a controlled DO's start, limit, or step
   datum $K1    descriptor S T length 20 (prototype)
   datum $K2    text "X.DAT"
   datum $K3    descriptor S T length 5 -> $K2
@@ -46,13 +47,43 @@ B1:
   call PLIG$IO_BEGIN(addr($T1), 2065.L, addr(REPORT), 0.L, 0.L, 0.L, 0.L, 0.L)
   call PLIG$IO_END(addr($T1))
   ; line 15
+  call PLIG$IO_BEGIN(addr($T1), 3.L, addr(REPORT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  assign I = 1.L
+  jump B2
+B2:  ; DO's test
+  branch le(I.L, 3.L) B3 B7
+B3:  ; DO's body
+  ; line 15
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(I)
+  call PLIG$IO_PUT(addr($T1), addr($D2))
+  assign $E1 = I.L
+  assign N = 1.L
+  jump B4
+B4:  ; DO's test
+  branch le(N.L, $E1.L) B5 B6
+B5:  ; DO's body
+  ; line 15
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(N)
+  call PLIG$IO_PUT(addr($T1), addr($D2))
+  ; line 15
+  assign N = add(N.L, 2.L)
+  jump B4
+B6:  ; after the DO
+  ; line 15
+  assign I = add(I.L, 1.L)
+  jump B2
+B7:  ; after the DO
+  call PLIG$IO_END(addr($T1))
+  ; line 16
   call PLIG$CLOSE(addr(REPORT))
-  ; line 16
-  branch eq(F.L, addr(REPORT)) B2 B3
-B2:  ; IF's THEN
-  ; line 16
-  call PLIG$CLOSE(F.L)
-  jump B3
-B3:  ; after the IF
   ; line 17
+  branch eq(F.L, addr(REPORT)) B8 B9
+B8:  ; IF's THEN
+  ; line 17
+  call PLIG$CLOSE(F.L)
+  jump B9
+B9:  ; after the IF
+  ; line 18
   return 1.L

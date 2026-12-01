@@ -93,7 +93,7 @@ Revised by the survey (A.18, question 14).
    UNDEFINEDFILE; RMS's VFC records through RAB$L_RHB; print files in PRN
    on volumes; SYSPRINT moved onto an FCB, Phase 120's entries as shims;
    the exit handler over every open file.
-3. **PUT LIST** of every type to any stream file, print and non-print;
+3. **PUT LIST** (done 2026-12-01) of every type to any stream file, print and non-print;
    SKIP of any count (SKIP(0) included), LINE, PAGE (without ENDPAGE);
    repetitive items; NOTOUT, NOTSTREAM, NOTPRINT.
 4. **GET LIST** of every type and **GET SKIP**: fields, quotes, bit
@@ -195,6 +195,19 @@ Revised by the survey (A.18, question 14).
   conflict's report). Goldens: sema's and the IR's `files.pli`; every PUT
   program's MACRO now has SYSPRINT's block. Found: a PUT line still
   appears after an error's messages (the terminal flush is subtask 4's).
+- **2026-12-01:** Subtask 3, PUT LIST. Repetitive items (sema's
+  `DataDo`, a controlled DO whose body is a `StreamItems` of its items,
+  each perhaps repetitive itself; the IR lowers the DO with the
+  statement's state at hand, `ioState`). In a file that isn't a print
+  file a CHARACTER item is written in apostrophes with each apostrophe
+  doubled (`QUOTED_ITEM`); a picture's item is a numeric string
+  (DSC$K_DTYPE_NU, `stringItem`, `streamItemAt`) and keeps its characters
+  as they are in any file, as PUTL's nonprint line shows `22.33`. SKIP(0),
+  LINE, and PAGE came with subtask 2. The corpus's `putlist` (every type
+  to both kinds of file; `(A(I), -A(I) DO I = 1 TO 3)` and a nested one;
+  an array after a repetitive item; SKIP(0) and LINE(6) in a print file)
+  was right at its first run; sema's and the IR's `files.pli` have a
+  nested repetitive item.
 
 # Part A — the survey (2026-12-01)
 

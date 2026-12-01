@@ -533,8 +533,10 @@ func (l *lowerer) item(e sema.Expr) Mem {
 	case sema.Bit:
 		return l.bitItem(e)
 	case sema.Picture:
-		// Its characters (17.1.2.4, A.3.2).
-		return l.textItem(l.textOf(e))
+		// Its characters (17.1.2.4, A.3.2), as a numeric string, which
+		// GOVAX$PLIRTL writes without the apostrophes a CHARACTER item
+		// has in a file that isn't a print file (PHASE-128's A.7).
+		return l.stringItem(l.textOf(e), DtypeNU)
 	case sema.Character:
 		d := Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}
 
@@ -601,7 +603,13 @@ func (l *lowerer) item(e sema.Expr) Mem {
 // string whose length is found when the program runs (a VARYING value's,
 // 17.1.2.4: its current characters) has the length stored in it too.
 func (l *lowerer) textItem(t Text) Mem {
-	d := l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, t.At)
+	return l.stringItem(t, DtypeT)
+}
+
+// stringItem is textItem's descriptor, of data type dtype: T for
+// CHARACTER, NU for a picture's characters.
+func (l *lowerer) stringItem(t Text, dtype Dtype) Mem {
+	d := l.framed(Descriptor{Class: ClassS, Dtype: dtype, Length: t.Length}, t.At)
 	if t.Len != nil {
 		l.add(&Assign{To: d, Value: narrowed(t.Len, Word)})
 	}

@@ -1,0 +1,26 @@
+/* PUT LIST of every type (Phase 128): to a stream file that isn't a print
+   file (items one blank apart, a character string in apostrophes with an
+   apostrophe in it doubled, a picture's characters as they are) and to a
+   print file (tab stops, no apostrophes); repetitive items, an array, and
+   SKIP(0) and LINE in a print file. */
+PUTLIST: PROCEDURE OPTIONS(MAIN);
+    DECLARE PLAIN FILE STREAM OUTPUT, REPORT FILE PRINT;
+    DECLARE A(3) FIXED BINARY(15) INITIAL(1, 2, 3);
+    DECLARE S CHARACTER(6) INITIAL('It''s');
+    DECLARE V CHARACTER(10) VARYING INITIAL('vary');
+    DECLARE P PICTURE '99V.99' INITIAL(12.34);
+    DECLARE B BIT(3) INITIAL('101'B);
+    DECLARE F FLOAT BINARY(24) INITIAL(3.5);
+    DECLARE D FIXED DECIMAL(5,2) INITIAL(-1.25);
+    DECLARE I FIXED BINARY(15);
+
+    OPEN FILE(PLAIN) TITLE('PUTLIST.TXT');
+    OPEN FILE(REPORT) TITLE('PUTLIST.LIS');
+    PUT FILE(PLAIN) LIST(S, V, P, B, F, D);
+    PUT FILE(PLAIN) SKIP LIST((A(I), -A(I) DO I = 1 TO 3));
+    PUT FILE(REPORT) LIST(S, V, P, B, F, D);
+    PUT FILE(REPORT) SKIP LIST((I, I*I DO I = 1 TO 2), A);
+    PUT FILE(REPORT) SKIP(0) LIST('_____');
+    PUT FILE(REPORT) LINE(6) LIST('line six');
+    PUT SKIP LIST('done');
+END PUTLIST;
