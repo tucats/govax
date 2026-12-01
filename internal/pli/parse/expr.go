@@ -149,7 +149,9 @@ func (p *parser) reference() ast.Expr {
 
 // arguments parses arguments after their opening parenthesis, up to and
 // including the closing one: expressions, or * alone, separated by commas.
-// () is no arguments.
+// () is no arguments; an argument with nothing written, before a comma or
+// after one, is Omitted (B.2.3), which sema allows only where an
+// OPTIONS(VARIABLE) entry is called.
 func (p *parser) arguments() []ast.Expr {
 	args := []ast.Expr{}
 
@@ -158,7 +160,9 @@ func (p *parser) arguments() []ast.Expr {
 	}
 
 	for {
-		if p.at(lex.Star) && (p.ahead(1).Kind == lex.Comma || p.ahead(1).Kind == lex.RParen) {
+		if p.at(lex.Comma) || p.at(lex.RParen) {
+			args = append(args, &ast.Omitted{Pos: p.peek().Pos})
+		} else if p.at(lex.Star) && (p.ahead(1).Kind == lex.Comma || p.ahead(1).Kind == lex.RParen) {
 			args = append(args, &ast.Star{Pos: p.next().Pos})
 		} else {
 			args = append(args, p.expression())

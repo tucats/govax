@@ -150,6 +150,7 @@ Every program stays as later phases add theirs.
 | `manidx.pli` | The manual's indexed STATE_FILE fragments, with `manidx.fdl`: a keyed READ, alternate keys with INDEX_NUMBER on READ and in ENVIRONMENT, the User's Guide's MATCH_GREATER on a population, READ SET and REWRITE, BAD_RECORD's DELETE, the file in key order with SKIP(2) and a picture, 16.5.2's KEY ON-unit and STOP (Phase 129) |
 | `partfile.pli` | PLI.md's chapter 11 example: a relative file made by DIRECT OUTPUT and WRITE ... KEYFROM, a READ and REWRITE by KEY, a KEY ON-unit for an empty cell (ONKEY, ONCODE = RMS$_RNF) and the program going on, then KEYED SEQUENTIAL INPUT with KEYTO to ENDFILE, the empty cells passed over (Phase 129) |
 | `stsdef.pli` | govax's definition modules as the User's Guide's chapter 16 and the 1983 manual's B.3 use them: SYS$CLREF's and SYS$SETEF's statuses in `$STSDEF`'s STS$VALUE, tested by STS$SUCCESS and compared with `$SSDEF`'s SS$_WASCLR and SS$_WASSET; a STATIC INITIAL from `$JPIDEF`'s item codes (the User's Guide's 19-9); SS$_ABORT's severity bits and STS$INHIB_MSG set through the fields; `$PLIDEF`'s PLI$_ENDFILE's facility bits (Phase 130) |
+| `omitted.pli` | Arguments left out between commas and at the end of calls of OPTIONS(VARIABLE) services (`SYS$ASCTIM(,TEXT,WHEN,)`, B.4.1's `SYS$TRNLOG(...,,,,)` answering SS$_NOTRAN, `SYS$SETIMR` with no AST), and DIM, HBOUND, LBOUND of an array with a negative lower bound (Phase 130) |
 
 ## Programs of several compilations
 

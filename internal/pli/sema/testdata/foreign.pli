@@ -20,6 +20,10 @@ FOREIGN: PROCEDURE OPTIONS(MAIN);
     CALL Y(DESCRIPTOR(C));
     CALL Y(DESCRIPTOR(N * 2));
     N = DESCRIPTOR(N);
+    CALL V(, N, );
+    CALL Z(,);
+    CALL W(N, , OUTER);
+    N = MOD(N, );
 
 INNER: PROCEDURE;
     N = 1;

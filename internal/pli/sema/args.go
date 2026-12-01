@@ -42,6 +42,21 @@ func (a *analyzer) arguments(name string, pos source.Pos, proc *Signature, args 
 
 	for i, x := range args {
 		p := proc.Params[min(i, len(proc.Params)-1)]
+
+		if o, omitted := x.(*ast.Omitted); omitted {
+			// B.2.3: an argument may be left out only where the entry is
+			// declared OPTIONS(VARIABLE), as every system service is.
+			if !proc.Variable {
+				a.report("OMITTEDARG", o.Pos, i+1, name)
+
+				ok = false
+			}
+
+			out = append(out, &Argument{Param: p, Omitted: true})
+
+			continue
+		}
+
 		arg, good := a.argument(name, i+1, x, p)
 		ok = ok && good
 		out = append(out, arg)

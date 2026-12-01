@@ -1,0 +1,15 @@
+/* DIMENSION (DIM), HBOUND, LBOUND, and the other abbreviations (19.2). */
+BOUNDS: PROCEDURE OPTIONS(MAIN);
+    DECLARE A(2:4, 0:9) FIXED BINARY(15),
+            1 S(3), 2 X FIXED, 2 Y(5) FLOAT,
+            N FIXED BINARY(31), F FLOAT, C CHARACTER(8);
+    N = DIM(A, 1) + DIMENSION(A, 2);
+    N = HBOUND(A, 1) * LBOUND(A, 2) + LBOUND(A, 1);
+    N = HBOUND(S, 1) + DIM(S.Y, 2);
+    N = BIN('101'B) + DEC(F, 5);
+    C = CHAR(N);
+    N = DIM(N, 1);
+    N = HBOUND(A, 3);
+    N = LBOUND(A, N);
+    N = DIM(A);
+END BOUNDS;

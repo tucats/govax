@@ -343,6 +343,8 @@ var messages = map[string]kind{
 	"CONPREC":     {Error, "%s's %s argument must be an integer constant"},
 	"BUILTINARGS": {Error, "%s takes %s"},
 	"BUILTINTYPE": {Error, "%s takes %s, not %s"},
+	"BOUNDARRAY":  {Error, "%s's first argument must be a whole array (19.2)"},
+	"BOUNDDIM":    {Error, "%s's second argument must be an integer constant from 1 to the array's %d dimensions (19.2)"},
 
 	// Strings' (Phase 124's A.13). BADCONCAT is 12.2.2's rule, which the
 	// manual gives without a message; STRLONG a string expression whose
@@ -384,6 +386,10 @@ var messages = map[string]kind{
 	"BADLEAVE": {Error, "this LEAVE %s (14.7)"},
 	"ARGCOUNT": {Error, "%s takes %d arguments, not %d (13.1.8.2)"},
 	"EMPTYARG": {Error, "%s takes no arguments"},
+
+	// B.2.3: an argument left out between commas.
+	"OMITTEDARG": {Error, "argument %d of %s is left out, which only an entry declared OPTIONS(VARIABLE) allows (B.2.3)"},
+	"OMITTED":    {Error, "nothing is written here: an argument may be left out only in a call of an entry declared OPTIONS(VARIABLE) (B.2.3)"},
 	"TOPOLOGY": {Error, "argument %d of %s must be an array or structure of its parameter's shape (13.1.8.2)"},
 	"DUMMYARG": {Warning, "argument %d of %s is a dummy argument: a %s variable where a %s parameter is (13.1.8.2)"},
 

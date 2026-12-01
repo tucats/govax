@@ -12,9 +12,10 @@
 8:66     F  FLOAT BINARY(24)  at -8
 9:13     D  FIXED DECIMAL(5,2)  at -23
 9:35     N  FIXED BINARY(31)  at -12
-24:1     INNER  entry
-27:1     OUTER  entry
+28:1     INNER  entry
+31:1     OUTER  entry
 22:9     DESCRIPTOR  built-in  contextual
+26:9     MOD  built-in  contextual
 10:5     CALL V
 13:5     CALL W(value N, value '10100000000000000000000000000000'B, value INNER:ENTRY)
 14:5     CALL W(value N, value BA, value OUTER:ENTRY)
@@ -24,12 +25,13 @@
 19:5     CALL Y(dummy (N + 1:BIN(5)):BIN(31))
 20:5     CALL Y(descriptor C)
 21:5     CALL Y(descriptor dummy (N * 2:BIN(5)):BIN(31))
-24:1     PROCEDURE INNER frame 0
-25:5       N = 1:BIN(5)
-26:1     END INNER
-27:1     PROCEDURE OUTER frame 0
-28:1     END OUTER
-29:1   END FOREIGN
+23:5     CALL V(omitted, value N, omitted)
+28:1     PROCEDURE INNER frame 0
+29:5       N = 1:BIN(5)
+30:1     END INNER
+31:1     PROCEDURE OUTER frame 0
+32:1     END OUTER
+33:1   END FOREIGN
 --- messages
 5:21 VALUEDESC a FIXED BINARY(15) parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)
 5:45 VALUEDESC a CHARACTER(4) parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)
@@ -38,4 +40,7 @@
 12:12 BADANYARG D can't be passed to an ANY or ANY VALUE parameter (13.2.2)
 15:12 BADANYARG B can't be passed to an ANY or ANY VALUE parameter (13.2.2)
 22:9 DESCUSE the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)
+24:10 EMPTYARG Z takes no arguments
+25:15 OMITTEDARG argument 2 of W is left out, which only an entry declared OPTIONS(VARIABLE) allows (B.2.3)
+26:16 OMITTED nothing is written here: an argument may be left out only in a call of an entry declared OPTIONS(VARIABLE) (B.2.3)
 13:23 NOLINK INNER uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself

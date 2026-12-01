@@ -545,6 +545,12 @@ func argumentsText(args []*Argument) string {
 	texts := make([]string, len(args))
 
 	for i, arg := range args {
+		if arg.Omitted {
+			texts[i] = "omitted"
+
+			continue
+		}
+
 		texts[i] = Expression(arg.Value)
 
 		switch {

@@ -101,7 +101,14 @@ FOREIGN.$K2:				; 'x'
 	MOVAB	FOREIGN.D(FP),FOREIGN.$D2+4(FP)
 	PUSHAB	FOREIGN.$D2(FP)
 	CALLS	#1,G^Y
-;   14  END FOREIGN;
+;   14      N = V(, N, );
+	PUSHL	#0
+	PUSHL	FOREIGN.N(FP)
+	PUSHL	#0
+	CALLS	#3,G^V
+	MOVQ	R0,FOREIGN.$T2(FP)	; the function's value
+	MOVL	FOREIGN.$T2(FP),FOREIGN.N(FP)
+;   15  END FOREIGN;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
 	RET
@@ -109,10 +116,10 @@ FOREIGN.$K2:				; 'x'
 ; Storage map for OUTER, an external procedure: no frame
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
-;   15
-;   16  OUTER: PROCEDURE;
+;   16
+;   17  OUTER: PROCEDURE;
 	.ENTRY	OUTER,^M<IV,DV>
-;   17  END OUTER;
+;   18  END OUTER;
 	MOVL	#1,R0
 	RET
 

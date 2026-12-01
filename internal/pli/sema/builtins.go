@@ -31,12 +31,12 @@ func init() {
 		"BOOL", "COLLATE", "COPY", "HIGH", "INDEX", "LENGTH", "LOW", "SEARCH",
 		"STRING", "SUBSTR", "TRANSLATE", "TRIM", "VERIFY",
 		// Conversion.
-		"BINARY", "BIT", "BYTE", "CHARACTER", "DECIMAL", "FIXED", "FLOAT", "RANK",
+		"BINARY", "BIN", "BIT", "BYTE", "CHARACTER", "DECIMAL", "DEC", "FIXED", "FLOAT", "RANK",
 		"UNSPEC",
 		// Condition handling.
 		"ONARGSLIST", "ONCODE", "ONFILE", "ONKEY",
 		// Array handling.
-		"DIMENSION", "HBOUND", "LBOUND",
+		"DIMENSION", "DIM", "HBOUND", "LBOUND",
 		// Storage.
 		"ADDR", "ALLOCATION", "ALLOCN", "INT", "NULL", "OFFSET", "POINTER", "PTR", "POSINT", "SIZE",
 		// Timekeeping, file control, and the rest.

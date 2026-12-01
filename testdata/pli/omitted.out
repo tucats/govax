@@ -1,0 +1,6 @@
+ASCTIM, two arguments omitted: [ 7-MAR-2026 09:05:03.25]
+TRNLOG: SS$_NOTRAN, NO_SUCH_NAME_130
+Timer up!
+TABLE: DIM 8 by 3, rows -2 to 5
+last column:  -20 -10   0  10  20  30  40  50
+  $STATUS == "%X00000001"

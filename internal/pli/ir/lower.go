@@ -1187,6 +1187,10 @@ func (l *lowerer) arguments(args []*sema.Argument) []Value {
 		pt := arg.Param.Type
 
 		switch {
+		case arg.Omitted:
+			// B.2.3: a zero longword, which a VMS routine reads as the
+			// argument not given.
+			values[i] = &Const{Value: 0, W: Long}
 		case arg.ByValue:
 			values[i] = l.valueArg(arg)
 		case arg.ByDesc:

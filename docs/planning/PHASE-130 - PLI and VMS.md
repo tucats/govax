@@ -84,7 +84,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
    `%REPLACE`s from `vmsdef` (the prefix table shared with FORTRAN),
    `$PLIDEF`, `$STSDEF`, `$CHFDEF`; `mkpligsysdef` and
    `SYS$LIBRARY:PLIGSYSDEF.TLB` on the system volume (A.7).
-3. **Omitted arguments** (A.8): the parser's empty argument, sema's
+3. **Omitted arguments** (done 2026-12-01) (A.8): the parser's empty argument, sema's
    rule (OPTIONS(VARIABLE) only), a zero longword; the built-in
    abbreviations the manuals' examples use (`DIM`, ...).
 4. **The service modules** (A.5): the signature table generated from
@@ -152,9 +152,28 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   fields are the User's Guide's (STS$FAC_NO 11 bits beside
   STS$CUST_DEF), not VMS 7.3's (FAC_NO 12 bits, overlapping CUST_DEF).
 
+- **2026-12-01:** Subtask 3 done. The parser reads an empty argument,
+  before a comma or after one, as `ast.Omitted` (`X()` is still no
+  arguments); sema's `arguments` makes it an `Argument` with `Omitted`
+  set, allowed only for an OPTIONS(VARIABLE) entry (OMITTEDARG
+  otherwise, naming the argument); anywhere else, a built-in's or a
+  subscript, `expr` reports OMITTED. The IR puts `$0` in the list. The
+  abbreviations: the 1983 manual's 19.2 gives BIN, DEC, and DIM (and
+  ALLOCN and PTR, which govax had); CHAR, which IBM's PL/I has, isn't
+  VAX-11 PL/I's. `builtinAliases` maps each to its built-in, whose name
+  its messages use. Found while doing it: DIMENSION, HBOUND, and LBOUND
+  weren't implemented at all (only named); `sema/bounds.go` now folds
+  them for an array of constant bounds (BOUNDARRAY, BOUNDDIM), subtask 7
+  to read a descriptor's. Tests: sema goldens `foreign` (omitted, OMITTEDARG,
+  OMITTED) and `bounds`; codegen `foreign` (`PUSHL #0`); corpus
+  `omitted.pli` (`SYS$ASCTIM(,TEXT,WHEN,)`, B.4.1's
+  `SYS$TRNLOG(...,,,,)` answering SS$_NOTRAN, `SYS$SETIMR` with no AST,
+  the bound built-ins of a `(-2:5, 3)` array). PLI.md's 5.4, 6.7, 7.9,
+  and its differences.
+
 ## Where things stand
 
-Subtasks 1 and 2 are done; subtask 3 (omitted arguments) is next.
+Subtasks 1 to 3 are done; subtask 4 (the service modules) is next.
 
 # Part A — the survey (2026-12-01)
 

@@ -88,9 +88,17 @@ func init() {
 // with args (nil for a reference without parentheses), and whether this
 // phase computes the built-in at all.
 func (a *analyzer) builtinValue(name string, pos source.Pos, args []ast.Expr) (Expr, bool) {
+	if full, ok := builtinAliases[name]; ok {
+		name = full
+	}
+
 	f := arithBuiltins[name]
 	if f == nil {
 		f = stringBuiltins[name]
+	}
+
+	if f == nil {
+		f = boundBuiltins[name]
 	}
 
 	if f == nil {

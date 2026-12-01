@@ -1010,6 +1010,18 @@ The array given another must have its type and bounds
 whole array is an error (`%PLIG-E-ARRAYSCALAR`): VAX-11 PL/I has no array
 expressions (the manual's 10.1.4).
 
+Three built-ins tell an array's shape, each FIXED BINARY(31), d being a
+dimension, an integer constant from 1 to the array's count of dimensions
+(`%PLIG-E-BOUNDDIM`; the first argument must be a whole array,
+`%PLIG-E-BOUNDARRAY`):
+
+| Built-in | Value |
+|---|---|
+| `DIMENSION(a, d)` (or `DIM`) | the number of elements in dimension d |
+| `HBOUND(a, d)`, `LBOUND(a, d)` | dimension d's upper and lower bounds |
+
+With `GRID` as above, `DIM(GRID, 1)` is 11 and `LBOUND(GRID, 1)` is -5.
+
 ### 5.5 Structures
 
 A structure is declared with level numbers: level 1 names the structure,
@@ -1452,7 +1464,7 @@ X FIXED DECIMAL(3,2) runs five times.
 | `FLOOR(x)`, `CEIL(x)`, `TRUNC(x)` | the integer below, above, or toward zero; a FIXED x gives FIXED (min(31, p-q+1)) |
 | `ROUND(x,k)` | a scaled FIXED DECIMAL x rounded to k places, half away from zero: `ROUND(2.45,1)` is 2.5, `ROUND(-0.05,1)` is -0.1 |
 | `ADD(x,y,p[,q])`, `MULTIPLY(x,y,p[,q])`, `DIVIDE(x,y,p[,q])` | the operation, its result of the derived base and scale with precision (p,q), q being 0 for FIXED when omitted and none for FLOAT |
-| `BINARY(x[,p[,q]])`, `DECIMAL(x[,p[,q]])` | x in the other base, FIXED or FLOAT as x is |
+| `BINARY(x[,p[,q]])` (or `BIN`), `DECIMAL(x[,p[,q]])` (or `DEC`) | x in the other base, FIXED or FLOAT as x is |
 | `FIXED(x,p[,q])`, `FLOAT(x,p)` | x as FIXED or FLOAT of x's base |
 
 p and q must be integer constants (a `%REPLACE` name will do;
@@ -2108,7 +2120,14 @@ that say how each argument goes (13.2.2):
 
 `OPTIONS(VARIABLE)` on the declaration lets a call give fewer arguments
 than there are descriptors, or more, the last descriptor serving for each
-extra one (`%PLIG-E-OPTVARIABLE` if there are none). A function's value
+extra one (`%PLIG-E-OPTVARIABLE` if there are none). It also lets an
+argument be left out, nothing written between its commas or after the
+last: a zero longword goes in its place, which a VMS service or LIB$
+routine reads as the argument not given. So
+`SYS$ASCTIM(, TEXT, WHEN, )` passes four arguments, the first and last
+omitted, and `SYS$TRNLOG(NAME, LEN, RESULT,,,,)` seven. Leaving one out
+of a call of anything else is an error (`%PLIG-E-OMITTEDARG`), as is an
+empty argument of a built-in or a subscript (`%PLIG-E-OMITTED`). A function's value
 comes back as section 7.7 says, a FORTRAN INTEGER or REAL function's in
 R0:
 
@@ -2127,8 +2146,7 @@ CALL FCALL(SHOW, 41);                   /* FORTRAN calls SHOW back */
 A procedure another language calls back is best an external one. An
 internal procedure may be passed by value only if it uses nothing of the
 blocks around it, since the routine it is passed to can't give it the
-static link it would need to reach them (`%PLIG-E-NOLINK`). An argument
-can't be left out of the middle of a list (`CALL X(A,,B)`).
+static link it would need to reach them (`%PLIG-E-NOLINK`).
 
 ## 8. Based data, areas, and pointers
 
@@ -3772,8 +3790,10 @@ The choices so far:
   variable passed to ANY must be ALIGNED, as the manual says of every
   by-reference bit string; PL/I procedures' own BIT(n) parameters take a
   bit string on a byte boundary by reference. `OPTIONS(VARIABLE)` allows
-  fewer arguments than descriptors as well as more; omitting one from the
-  middle of a list isn't read.
+  fewer arguments than descriptors as well as more, and an argument left
+  out anywhere in the list (a zero longword); without it, leaving one out
+  is an error (`OMITTEDARG`), the User's Guide's 14.5.2 saying "there can
+  be no optional parameters to a PL/I procedure".
 - **STOP's status.** `PLIG$STOP` ends the image with SS$_NORMAL; the
   manuals give no status. A main procedure with RETURNS, of a type
   returned in R0, ends with its RETURN's value; one returning a type

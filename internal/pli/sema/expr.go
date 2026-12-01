@@ -36,6 +36,8 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 		a.notImpl(e.Position(), "a repetitive item, (... DO ...)")
 	case *ast.Star:
 		a.report("STARVALUE", e.Pos)
+	case *ast.Omitted:
+		a.report("OMITTED", e.Pos)
 	case *ast.BadExpr:
 		// The lexer reported it.
 	}

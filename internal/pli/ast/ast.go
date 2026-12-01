@@ -545,6 +545,14 @@ type Star struct {
 	Pos source.Pos
 }
 
+// Omitted is an argument left out, nothing between its commas, as the
+// second of SYS$ASCTIM(,TIME,,) (the 1983 manual's B.2.3): allowed only in
+// a call of an entry declared OPTIONS(VARIABLE), where it passes a zero
+// longword, which a VMS routine reads as an argument not given.
+type Omitted struct {
+	Pos source.Pos
+}
+
 // Refer is an extent with the REFER option (10.2.2.2), Value REFER
 // (Object): the length, bound, or area size a based structure is allocated
 // with, and the member that holds it afterwards.
@@ -580,6 +588,7 @@ func (e *Apply) Position() source.Pos     { return e.Fn.Position() }
 func (e *Qualified) Position() source.Pos { return e.Base.Position() }
 func (e *Locate) Position() source.Pos    { return e.Pointer.Position() }
 func (e *Star) Position() source.Pos      { return e.Pos }
+func (e *Omitted) Position() source.Pos   { return e.Pos }
 func (e *Refer) Position() source.Pos     { return e.Value.Position() }
 func (e *DataDo) Position() source.Pos    { return e.Pos }
 func (e *BadExpr) Position() source.Pos   { return e.Token.Pos }

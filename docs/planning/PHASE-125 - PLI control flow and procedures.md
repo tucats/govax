@@ -745,7 +745,8 @@ The phase is done. Left for later, each where it belongs:
   carried from Phase 124.
 - **Omitted arguments in the middle of a list** (`CALL X(A,,B)`, which
   the User's Guide's 14.5.2 shows) aren't read by the parser (A.17,
-  question 15); OPTIONS(VARIABLE) allows trailing ones.
+  question 15); OPTIONS(VARIABLE) allows trailing ones. *(Resolved in
+  Phase 130.)*
 - **Interoperation with real VAX-11 PL/I object code** is not checked:
   the 1983 manual passes an unaligned BIT(n) by descriptor, where govax's
   PL/I procedures take a byte-aligned bit string by reference, and VAX

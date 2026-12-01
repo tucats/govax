@@ -1,0 +1,53 @@
+/* Arguments left out (the 1983 manual's B.2.3, the User's Guide's
+   14.5.2): system services declared OPTIONS(VARIABLE), as govax's
+   modules declare them, called with arguments omitted between commas and
+   at the end, each a zero longword VMS reads as the argument not given;
+   and DIM, HBOUND, and LBOUND (19.2) of a declared array. */
+OMITTED: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
+    DECLARE SYS$BINTIM EXTERNAL ENTRY(CHARACTER(*), BIT(64) ALIGNED)
+                OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31)),
+            SYS$ASCTIM EXTERNAL ENTRY(FIXED BINARY(15), CHARACTER(*),
+                BIT(64) ALIGNED, FIXED BINARY(31) VALUE)
+                OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31)),
+            SYS$SETIMR EXTERNAL ENTRY(FIXED BINARY(31) VALUE, BIT(64) ALIGNED,
+                ENTRY VALUE, ANY VALUE, FIXED BINARY(31) VALUE)
+                OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31)),
+            SYS$WAITFR EXTERNAL ENTRY(FIXED BINARY(31) VALUE)
+                RETURNS(FIXED BINARY(31)),
+            SYS$TRNLOG EXTERNAL ENTRY(CHARACTER(*), FIXED BINARY(15),
+                CHARACTER(*), FIXED BINARY(7), FIXED BINARY(7),
+                FIXED BINARY(31) VALUE)
+                OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+    DECLARE SS$_NOTRAN GLOBALREF FIXED BINARY(31) VALUE;
+    DECLARE WHEN BIT(64) ALIGNED, TEXT CHARACTER(23), NAMLEN FIXED BINARY(15),
+            NAME CHARACTER(32), STATUS FIXED BINARY(31),
+            TABLE(-2:5, 3) FIXED BINARY(15), I FIXED BINARY(31);
+
+    /* SYS$ASCTIM(,TIME_STRING,,) as the User's Guide writes it, given a
+       time: no length returned, and no conversion flag. */
+    STATUS = SYS$BINTIM('7-MAR-2026 09:05:03.25', WHEN);
+    STATUS = SYS$ASCTIM(, TEXT, WHEN, );
+    PUT EDIT('ASCTIM, two arguments omitted: [', TEXT, ']') (A, A, A);
+
+    /* SYS$TRNLOG(name, length, result,,,,) as B.4.1 writes it: a name with
+       no translation comes back itself, with SS$_NOTRAN. */
+    STATUS = SYS$TRNLOG('NO_SUCH_NAME_130', NAMLEN, NAME,,,,);
+    IF STATUS = SS$_NOTRAN THEN
+        PUT SKIP EDIT('TRNLOG: SS$_NOTRAN, ', SUBSTR(NAME, 1, NAMLEN)) (A, A);
+
+    /* SYS$SETIMR with its AST routine and parameter omitted (B.4.2.2):
+       the timer sets event flag 4 and nothing more. */
+    STATUS = SYS$BINTIM('0 00:00:00.20', WHEN);
+    STATUS = SYS$SETIMR(4, WHEN, , , );
+    STATUS = SYS$WAITFR(4);
+    PUT SKIP EDIT('Timer up!') (A);
+
+    PUT SKIP EDIT('TABLE: DIM ', DIM(TABLE, 1), ' by ', DIM(TABLE, 2),
+        ', rows ', LBOUND(TABLE, 1), ' to ', HBOUND(TABLE, 1))
+        (A, F(1), A, F(1), A, F(2), A, F(1));
+    DO I = LBOUND(TABLE, 1) TO HBOUND(TABLE, 1);
+        TABLE(I, DIM(TABLE, 2)) = I * 10;
+    END;
+    PUT SKIP EDIT('last column: ', (TABLE(I, 3) DO I = -2 TO 5)) (A, 8 F(4));
+    RETURN(STATUS);
+END OMITTED;

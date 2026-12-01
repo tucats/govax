@@ -395,12 +395,17 @@ type Call struct {
 // a descriptor of Value's place (a dummy's of type As if Value isn't a
 // variable); As, when not nil, is a dummy's type where it isn't the
 // parameter's (an ANY parameter's, by UG 14.3.3.2's table).
+//
+// An Omitted argument, nothing written between its commas (allowed only
+// for an OPTIONS(VARIABLE) entry), has no Value: a zero longword stands in
+// the list, which a VMS routine reads as the argument not given.
 type Argument struct {
 	Value   Expr
 	Param   *Symbol
 	ByRef   bool
 	ByValue bool
 	ByDesc  bool
+	Omitted bool
 	As      *Type
 }
 

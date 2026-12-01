@@ -610,6 +610,8 @@ func Expression(e Expr) string {
 		return Expression(e.Pointer) + "->" + Expression(e.Target)
 	case *Star:
 		return "*"
+	case *Omitted:
+		return ""
 	case *Refer:
 		return Expression(e.Value) + " REFER(" + Expression(e.Object) + ")"
 	case *DataDo:

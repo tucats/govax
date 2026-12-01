@@ -572,7 +572,8 @@ The phase is done. Left for later, each where it belongs:
   R0:R1 may now have subroutine entry points.
 - **Abbreviations** of built-ins other than ALLOCN and PTR (BIN, DEC,
   CHAR, DIM, ...) aren't recognized; they belong with the conversion
-  built-ins.
+  built-ins. *(Resolved in Phase 130: BIN, DEC, and DIM, the ones the
+  1983 manual gives; CHAR isn't one of VAX-11 PL/I's.)*
 - **Interoperation with real VAX-11 PL/I object code**: govax's heap
   header, generation header, and the AREA(*) descriptor convention aren't
   VMS's PLIRTL's; programs exchange areas through files only as bytes.
