@@ -1,6 +1,6 @@
 -      FILE BLOCK
 2:1      COMPLETE  entry  external
-2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 60
+2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 64
 4:13     A  FIXED BINARY(31)  at -4
 4:22     B  FIXED BINARY(31)  at -8
 4:32     C  FLOAT BINARY(24)  at -12
@@ -11,10 +11,10 @@
 5:43     H  FIXED BINARY(15,-3)  at -36
 5:63     I  FLOAT BINARY(53)  at -24
 6:13     S  CHARACTER(1)  at -46
-6:21     T  (broken)  [BIT(1) AUTOMATIC INTERNAL]
-6:28     U  CHARACTER(10)  at -56
-6:41     V  (broken)  [BIT(3) ALIGNED AUTOMATIC INTERNAL]
-6:59     W  CHARACTER(3)  at -59
+6:21     T  BIT(1)  at -47
+6:28     U  CHARACTER(10)  at -57
+6:41     V  BIT(3)  at -58
+6:59     W  CHARACTER(3)  at -61
 7:13     NOTYPE  FIXED BINARY(31)  static $DATA  defaulted
 7:28     ALSO  FIXED BINARY(31)  at -28  defaulted
 8:13     L  (broken)  [LABEL AUTOMATIC INTERNAL VARIABLE]
@@ -74,9 +74,6 @@
 40:5     END INNER
 41:1   END COMPLETE
 --- messages
-6:23 NOTIMPL the BIT attribute is not implemented yet
-6:43 NOTIMPL the BIT attribute is not implemented yet
-6:50 NOTIMPL the ALIGNED attribute is not implemented yet
 7:13 DEFAULTED NOTYPE is declared with no data type, and is FIXED BINARY(31)
 7:28 DEFAULTED ALSO is declared with no data type, and is FIXED BINARY(31)
 8:15 NOTIMPL the LABEL attribute is not implemented yet

@@ -535,7 +535,8 @@ func (a *analyzer) target(e ast.Expr) Expr {
 // integer constant made binary (and checked to fit the target's storage,
 // A.1.1), any other arithmetic constant converted to the target's type
 // (convertConst), a character constant padded or cut to the target's
-// length. A value the program computes of another arithmetic kind is
+// length, a bit constant padded with zeros or cut. A value the program
+// computes of another arithmetic kind is
 // converted to the target's type when it runs (Convert, A.5); one of the
 // same kind is moved to the target's scale or format by the store itself.
 // Conversions between arithmetic and character values are Phase 124's.
@@ -545,10 +546,6 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 
 	switch {
 	case from.Kind == Invalid || to.Kind == Invalid:
-		return value, false
-	case from.Kind == Bit:
-		a.notImpl(value.Position(), "storing a BIT value")
-
 		return value, false
 	case from.IsArithmetic() && to.IsArithmetic() && !isConst:
 		if from.Kind == to.Kind || from.IsFloat() && to.IsFloat() {
@@ -572,8 +569,8 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 		}
 
 		return a.toBinary(c), true
-	case from.Kind == Character && to.Kind == Character:
-		return convertText(value, to), true
+	case from.IsString() && from.Kind == to.Kind:
+		return convertString(value, to), true
 	}
 
 	a.notImpl(pos, "converting "+from.String()+" to "+to.String())
@@ -591,20 +588,11 @@ func fitsStorage(v *big.Int, t Type) bool {
 	return v.Cmp(limit) < 0 && v.Cmp(new(big.Int).Neg(limit)) >= 0
 }
 
-// test analyzes an IF's or DO WHILE's test: a BIT(1) value. A test of any
-// other type is true "if any bit of the value is 1" (14.4), which needs
-// the conversion to bit (Phase 124).
+// test analyzes an IF's or DO WHILE's test: a bit string, true "if any bit
+// of the value is 1" (14.4), whatever its length. A value of another type
+// is converted to one (NOTBIT).
 func (a *analyzer) test(e ast.Expr, of string) Expr {
-	value := a.expr(e)
-
-	switch t := value.Type(); t.Kind {
-	case Invalid, Bit:
-		return value
-	default:
-		a.notImpl(e.Position(), of+"'s test of a "+t.String()+" value")
-
-		return &broken{pos: e.Position()}
-	}
+	return a.bitOperand(a.expr(e), "for "+of+"'s test")
 }
 
 // do analyzes a DO group: its kind's parts, then its statements.
@@ -835,8 +823,9 @@ func (a *analyzer) generalDo(stmt *Do, v *Ref, start, limit, step Expr) bool {
 		zero := &Const{T: Decimal(1), Value: big.NewInt(0), Pos: pos}
 		stmt.Test = &Logical{
 			Op:    Or,
-			Left:  &Logical{Op: And, Left: a.compare(pos, Ge, by, zero), Right: upward},
-			Right: &Logical{Op: And, Left: a.compare(pos, Lt, by, zero), Right: downward},
+			Left:  &Logical{Op: And, Left: a.compare(pos, Ge, by, zero), Right: upward, T: bit1},
+			Right: &Logical{Op: And, Left: a.compare(pos, Lt, by, zero), Right: downward, T: bit1},
+			T:     bit1,
 		}
 	}
 
@@ -945,10 +934,6 @@ func (a *analyzer) listItem(e ast.Expr) Expr {
 		if aggregateBroken(value) {
 			return nil
 		}
-	case Bit:
-		a.notImpl(e.Position(), "a BIT value in PUT LIST")
-
-		return nil
 	}
 
 	return value

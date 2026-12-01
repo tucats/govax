@@ -105,9 +105,11 @@ var relations = map[sema.Op]Relation{
 	sema.Eq: Eq, sema.Ne: Ne, sema.Lt: Lt, sema.Le: Le, sema.Gt: Gt, sema.Ge: Ge,
 }
 
-// cond is a BIT(1) test as a condition: a comparison, or &, |, and ^ of
-// them. A constant test is the caller's (branch); sema leaves none inside
-// another operation.
+// cond is a test of a bit string as a condition: a comparison, & and | of
+// two BIT(1) values and ^ of one, tested only as far as they must be (12.3),
+// or any other bit string, true if any of its bits is 1 (14.4, bitCond). A
+// constant test is the caller's (branch); sema leaves none inside another
+// operation.
 func (l *lowerer) cond(e sema.Expr) Cond {
 	switch e := e.(type) {
 	case *sema.Compare:
@@ -121,6 +123,10 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 			return l.floatCond(e)
 		}
 
+		if e.Left.Type().Kind == sema.Bit {
+			return l.bitCompare(e)
+		}
+
 		if e.Left.Type().Kind == sema.Character {
 			c := &TextCmp{Rel: rel}
 			c.Before = l.collect(func() {
@@ -132,15 +138,23 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 
 		return l.binaryCmp(e)
 	case *sema.Logical:
+		if e.T != sema.Bits(1) {
+			break
+		}
+
 		if e.Op == sema.And {
 			return &And{Left: l.cond(e.Left), Right: l.cond(e.Right)}
 		}
 
 		return &Or{Left: l.cond(e.Left), Right: l.cond(e.Right)}
 	case *sema.Unary:
-		if e.Op == sema.Not {
+		if e.Op == sema.Not && e.T == sema.Bits(1) {
 			return &Not{Of: l.cond(e.Operand)}
 		}
+	}
+
+	if e.Type().Kind == sema.Bit {
+		return l.bitCond(e)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a test", e))
@@ -151,7 +165,7 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 func (l *lowerer) branch(e sema.Expr, then, otherwise *Block) {
 	if c, ok := e.(*sema.Const); ok {
 		to := otherwise
-		if c.Value.Sign() != 0 {
+		if c.True() {
 			to = then
 		}
 

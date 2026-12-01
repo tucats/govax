@@ -59,3 +59,32 @@ func TestManualExamples(t *testing.T) {
 		}
 	}
 }
+
+// TestBits checks the bit-string operators' folding: ^ of each bit, and &
+// and | with the shorter operand padded with zeros on the right (IBM's
+// rule, Phase 124's A.4), worked by hand.
+func TestBits(t *testing.T) {
+	t.Parallel()
+
+	checks := []struct{ name, got, want string }{
+		{"^'0011'B", ComplementBits("0011"), "1100"},
+		{"^''B", ComplementBits(""), ""},
+		{"'1100'B & '1010'B", CombineBits("1100", "1010", false), "1000"},
+		{"'1100'B | '1010'B", CombineBits("1100", "1010", true), "1110"},
+		{"'11'B & '1111'B", CombineBits("11", "1111", false), "1100"},
+		{"'1'B | '0001'B", CombineBits("1", "0001", true), "1001"},
+		{"''B | '01'B", CombineBits("", "01", true), "01"},
+	}
+
+	for _, c := range checks {
+		if c.got != c.want {
+			t.Errorf("%s = %q, want %q", c.name, c.got, c.want)
+		}
+	}
+
+	// Bit strings compare as characters, the shorter padded with zeros:
+	// '10'B = '1'B, '11'B > '1'B, and '01'B < '1'B.
+	if Compare("10", "1", '0') != 0 || Compare("11", "1", '0') != 1 || Compare("01", "1", '0') != -1 {
+		t.Error("Compare of bit strings")
+	}
+}

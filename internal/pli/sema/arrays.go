@@ -48,11 +48,17 @@ type Bound struct {
 // constant), each dimension's stride in bytes, the virtual origin, and the
 // count of elements. An element's offset from the array's start is Origin
 // plus each subscript times its dimension's stride.
+//
+// An array of unaligned bit strings is packed, each element at the bit
+// after the one before (8.4.3: "only as many bits as are needed"), as is a
+// member of an array of structures of nothing but unaligned bit strings:
+// then Bits is set, and the strides and origin count bits, not bytes.
 type Array struct {
 	Bounds  []Bound
 	Strides []int64
 	Origin  int64
 	Count   int64
+	Bits    bool
 }
 
 // newArray lays out an array of elements of size bytes with constant
@@ -356,7 +362,14 @@ func nameOf(e ast.Expr) *ast.Name {
 // displacements is reported.
 func (a *analyzer) layoutArray(sym *Symbol, set *Attributes) {
 	size := int64(sym.Type.Size())
+	packed := sym.Type.Kind == Bit && !set.Aligned
+
+	if packed {
+		size = int64(sym.Type.Length)
+	}
+
 	arr := newArray(set.Bounds, size)
+	arr.Bits = packed
 
 	// The count in big integers: eight dimensions of a million elements
 	// each overflow an int64.
@@ -364,6 +377,11 @@ func (a *analyzer) layoutArray(sym *Symbol, set *Attributes) {
 
 	for i := range arr.Bounds {
 		total.Mul(total, big.NewInt(arr.Extent(i)))
+	}
+
+	if packed {
+		total.Add(total, big.NewInt(7))
+		total.Div(total, big.NewInt(8))
 	}
 
 	if total.Cmp(big.NewInt(maxVariable)) > 0 {

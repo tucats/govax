@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtask 2 done 2026-11-30. Needs
+the author 2026-11-30 ("The review"); subtasks 2 and 3 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -93,7 +93,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
    comparison, `||`, SUBSTR (built-in and pseudovariable), LENGTH; frame
    and stack temporaries (A.8); PUT LIST of VARYING; the `strfn` package
    and folding.
-3. **BIT strings**: constants, storage aligned and unaligned (the
+3. **BIT strings** (done 2026-11-30): constants, storage aligned and unaligned (the
    structures' bit members compiled), assignment, `^ & |` and `||` of any
    length, comparison, SUBSTR of bits, BIT(n) tests and stored BIT(1)
    values, NOTBIT, PUT LIST of bits, the long-string routines.
@@ -678,7 +678,7 @@ is required) are as they are.
        assignment, comparison, `||`, SUBSTR (built-in and pseudovariable),
        LENGTH; frame and stack temporaries (A.8); PUT LIST of VARYING;
        the `strfn` package and folding;
-    3. **BIT strings**: constants, storage aligned and unaligned (the
+    3. **BIT strings** (done 2026-11-30): constants, storage aligned and unaligned (the
        structures' bit members compiled), assignment, `^ & |` and `||` of
        any length, comparison, SUBSTR of bits, BIT(n) tests and stored
        BIT(1) values, NOTBIT, PUT LIST of bits, the long-string routines;
@@ -791,3 +791,41 @@ questions:
   given a fixed string keeps its blanks (A.3's "without trailing spaces"
   read as "not padded", IBM's rule too); a `||` longer than 32767 is cut
   there; LENGTH is FIXED BINARY(31).
+- **2026-11-30:** Subtask 3, BIT strings. sema: BIT(n) [ALIGNED]
+  declarations, an unaligned bit string's array packed at a bit stride
+  (`Array.Bits`, its strides and origin in bits), a structure's unaligned
+  members at their bits (no longer left broken), and a structure of
+  nothing but unaligned bits, or an array of them, packed too; bit
+  constants (`Const.Text` of 0s and 1s, `'EF8'B4` and replication
+  factors), `^` of any length (`Unary`, its operand's type), `&` and `|`
+  (`Logical` now has a type, BIT(max(l1,l2)), the shorter padded with
+  zeros; `strfn.CombineBits` and `ComplementBits` fold), `||` of bits,
+  comparisons of bits padded with zeros (folded as characters with `'0'`
+  padding), SUBSTR and LENGTH of bits, a bit value stored and in PUT
+  LIST, tests of a bit string of any length; NOTBIT for a value that
+  isn't one, the conversion itself NOTIMPL until subtask 5. The
+  messages STRINGLONG, STRLONG, SUBSTRRANGE, and SUBSTRLENGTH name their
+  unit, characters or bits. The IR: a place's `Mem.Bit`, a bit offset
+  from its byte (a member's, a packed element's subscripts times strides
+  in bits, so no index); `Field` (EXTZV), `Insert` (INSV), `BitOrder`,
+  and the operations `BitAnd`, `BitOr`, `BitXor` on strings of 32 bits
+  or fewer held in longwords; longer ones by class UBS descriptors
+  (`ClassUBS`, `DtypeVU`, `Descriptor.Pos`) to GOVAX$PLIRTL's new
+  `plirtl_bits.mar`: `PLIG$BIT_MOVE` (copying from the end back when the
+  target starts after the source), `PLIG$BIT_OP` (a truth table in BOOL's
+  form, which subtask 7's BOOL will share), `PLIG$BIT_CMP`, and
+  `PLIG$BIT_ANY`, each 32 bits at a time; a `Call` may store its value
+  (`Result`). A comparison, and `&`, `|`, `^` of BIT(1) values, stay
+  branches; stored, they are made 1 or 0 by a `When`. A whole aggregate of
+  unaligned bits inside a structure is copied bit by bit; the aggregate
+  walk (PUT LIST, a scalar given to a structure) and the INITIAL paths
+  carry bit places; STATIC INITIAL merges bit strings' bits into the bytes
+  they share. PUT LIST writes `'0101'B`, the text made on the stack
+  (`BIT_ITEM`), which keeps the image at 8K. GSMATCH 1,4. Corpus:
+  `bits.pli` (both paging modes); goldens `sema/testdata/bits`,
+  `ir/testdata/bits`, `codegen/testdata/bits`. Choices, unconfirmed: an
+  array of structures of nothing but unaligned bit strings is packed at
+  its structure's bits (8.4.3 names arrays and structures, IBM makes such
+  a structure unaligned); a bit-string comparison with a character string,
+  and a test or logical operand that isn't a bit string, wait for subtask
+  5's conversions.

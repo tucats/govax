@@ -259,9 +259,29 @@ func (c *checker) stmt(s Stmt) error {
 				}
 			}
 		}
+	case *Insert:
+		if s.To.Datum != nil {
+			return fmt.Errorf("an insert into constant data")
+		}
+
+		if err := c.field(s.To, s.Size); err != nil {
+			return err
+		}
+
+		return c.value(s.Value, Long)
 	case *Call:
 		if s.Routine == "" {
 			return fmt.Errorf("a call of no routine")
+		}
+
+		if s.Result != nil {
+			if s.Result.Index != nil || s.Result.Datum != nil {
+				return fmt.Errorf("a function's value stored at %s", mem(*s.Result))
+			}
+
+			if err := c.place(*s.Result, 4); err != nil {
+				return err
+			}
 		}
 
 		for _, a := range s.Args {
@@ -326,6 +346,10 @@ func dg(a, b vaxfloat.Format) bool {
 // place checks that n bytes at m are within its slot, datum, or static.
 func (c *checker) place(m Mem, n int) error {
 	var size int
+
+	if m.Bit != nil {
+		return fmt.Errorf("%s has a bit offset, where bytes are read or written", mem(m))
+	}
 
 	switch {
 	case m.Static != nil && m.Slot == nil && m.Datum == nil:
@@ -452,9 +476,59 @@ func (c *checker) value(v Value, w Width) error {
 		}
 
 		return c.value(v.From, v.From.Width())
+	case *Field:
+		return c.field(v.At, v.Size)
+	case *BitOrder:
+		if err := c.value(v.Left, Long); err != nil {
+			return err
+		}
+
+		return c.value(v.Right, Long)
 	}
 
 	return nil
+}
+
+// field checks a bit field: a size from 0 to 32, a constant or a longword,
+// and when its first bit and size are constants, its bytes within its
+// place. A Bit the program computes is only checked to be a longword.
+func (c *checker) field(m Mem, size Value) error {
+	if err := c.value(size, Long); err != nil {
+		return err
+	}
+
+	n, constSize := size.(*Const)
+	if constSize && (n.Value < 0 || n.Value > 32) {
+		return fmt.Errorf("a field of %d bits", n.Value)
+	}
+
+	at := byteOf(m)
+
+	switch b := m.Bit.(type) {
+	case nil:
+	case *Const:
+		if b.Value < 0 {
+			return fmt.Errorf("%s starts %d bits before its place", mem(m), -b.Value)
+		}
+
+		at.Offset += int(b.Value / 8)
+
+		if constSize {
+			return c.place(at, int((b.Value%8+n.Value+7)/8))
+		}
+	default:
+		if err := c.value(b, Long); err != nil {
+			return err
+		}
+
+		return c.place(at, 0)
+	}
+
+	if constSize {
+		return c.place(at, int((n.Value+7)/8))
+	}
+
+	return c.place(at, 0)
 }
 
 // cond checks a condition tree.

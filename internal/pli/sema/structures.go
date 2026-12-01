@@ -685,10 +685,11 @@ type inheritedDim struct {
 }
 
 // arrayNode gives each name with dimensions (its own or inherited) its
-// Array, and each structure its type, a structure of its element's bytes.
-// A name whose places aren't whole bytes is an unaligned bit string, or a
-// structure of them, whose code is Phase 124's: it is left broken (its BIT
-// attribute was reported). It reports false for a structure too large.
+// Array, and each structure its type, a structure of its element's bytes
+// (rounded up, for a structure of nothing but unaligned bit strings). A
+// name whose places aren't whole bytes is an unaligned bit string, or a
+// structure of them: its Array counts bits. It reports false for a
+// structure too large.
 func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 	m := sym.Member
 	set := sym.Attributes
@@ -719,7 +720,7 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 	}
 
 	if sym == m.Major {
-		total := m.Bits / 8 * ownCount(sym)
+		total := (m.Bits*ownCount(sym) + 7) / 8
 		if total > maxVariable {
 			a.report("ARRAYBIG", sym.Pos, sym.Name, fmt.Sprint(total))
 
@@ -727,16 +728,12 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 		}
 	}
 
-	switch {
-	case !bytes:
-		sym.broken = true
-		sym.Type = invalid
-	case len(all) > 0:
-		sym.Array = memberArray(all)
+	if len(all) > 0 {
+		sym.Array = memberArray(all, !bytes)
 	}
 
 	if sym.IsStructure() && !sym.broken {
-		sym.Type = Type{Kind: Structure, Length: int(m.Bits / 8)}
+		sym.Type = Type{Kind: Structure, Length: int((m.Bits + 7) / 8)}
 	}
 
 	for _, member := range m.Members {
@@ -749,13 +746,18 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 }
 
 // memberArray is the Array of a name with the dimensions given, inherited
-// and its own, strides in bits made bytes: the virtual origin counts from
-// the name's first element, as an array's does.
-func memberArray(dims []inheritedDim) *Array {
-	arr := &Array{Count: 1}
+// and its own, strides in bits made bytes, or kept in bits for a name
+// whose places aren't whole bytes: the virtual origin counts from the
+// name's first element, as an array's does.
+func memberArray(dims []inheritedDim, bits bool) *Array {
+	arr := &Array{Count: 1, Bits: bits}
 
 	for _, d := range dims {
 		stride := d.stride / 8
+		if bits {
+			stride = d.stride
+		}
+
 		arr.Bounds = append(arr.Bounds, d.bound)
 		arr.Strides = append(arr.Strides, stride)
 		arr.Origin -= d.bound.Lower * stride

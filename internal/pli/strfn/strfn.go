@@ -143,3 +143,36 @@ func Compare(a, b string, pad byte) int {
 
 	return strings.Compare(Pad(a, n, pad), Pad(b, n, pad))
 }
+
+// ComplementBits is ^s of a bit string: each bit complemented (12.2.1).
+func ComplementBits(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		b[i] = '0' + '1' - c
+	}
+
+	return string(b)
+}
+
+// CombineBits is a & b, or a | b when or is set, of two bit strings: the
+// shorter padded with zeros on the right, the result as long as the longer
+// (12.2.2, IBM's padding: Phase 124's A.4).
+func CombineBits(a, b string, or bool) string {
+	n := max(len(a), len(b))
+	a, b = Pad(a, n, '0'), Pad(b, n, '0')
+	out := make([]byte, n)
+
+	for i := range n {
+		one := a[i] == '1' && b[i] == '1'
+		if or {
+			one = a[i] == '1' || b[i] == '1'
+		}
+
+		out[i] = '0'
+		if one {
+			out[i] = '1'
+		}
+	}
+
+	return string(out)
+}

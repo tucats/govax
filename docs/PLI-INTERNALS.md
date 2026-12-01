@@ -171,6 +171,7 @@ result is the same on every machine:
  mar/plirtl_control.mar --MACRO--> PLIRTL_CONTROL.OBJ --+
   mar/plirtl_stream.mar --MACRO--> PLIRTL_STREAM.OBJ  --+--LINK/SHAREABLE--> plirtl.exe
  mar/plirtl_convert.mar --MACRO--> PLIRTL_CONVERT.OBJ --+
+    mar/plirtl_bits.mar --MACRO--> PLIRTL_BITS.OBJ    --+
                        plirtl.opt (clusters, GSMATCH) --+
 ```
 
@@ -189,12 +190,15 @@ and a jump to the routine. A program linked against the library calls
 the entry, never the routine, so the routines can move as the library
 grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
 in the options file, is what lets a program linked today run with a
-later library. The vector holds seven entries so far: `PLIG$VERSION`
+later library. The vector holds eleven entries so far: `PLIG$VERSION`
 (offset 0), `PLIG$STOP` (8), the stream output a compiled PUT LIST
 calls, `PLIG$PUT_BEGIN` (16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END`
-(32), in `plirtl_stream.mar`, and the conversions between packed decimal
+(32), in `plirtl_stream.mar`; the conversions between packed decimal
 and floating point the VAX has no instruction for, `PLIG$CVT_PF` (40)
-and `PLIG$CVT_FP` (48), in `plirtl_convert.mar`.
+and `PLIG$CVT_FP` (48), in `plirtl_convert.mar`; and the operations on
+bit strings longer than a longword, `PLIG$BIT_MOVE` (56), `PLIG$BIT_OP`
+(64), `PLIG$BIT_CMP` (72), and `PLIG$BIT_ANY` (80), in
+`plirtl_bits.mar`.
 
 When RUN activates a program, or LINK resolves its symbols, the library
 is looked for where VMS would look: a logical name `GOVAX$PLIRTL`, then

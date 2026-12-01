@@ -40,6 +40,10 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 	size := int64(e.Sym.Type.Size())
 	m := l.varMem(e.Sym)
 
+	if arr.Bits {
+		return l.bitElem(e, m)
+	}
+
 	if size == 0 {
 		// CHARACTER(0): every element is the array's start.
 		return m
@@ -120,6 +124,45 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 	return m
 }
 
+// bitElem is an element's place in a packed array of bit strings (sema's
+// Array.Bits): the array's place m, its Bit moved on by the virtual origin
+// plus each subscript times its stride, all in bits. EXTZV and INSV take a
+// bit position anywhere in a longword's range, so no index is needed.
+func (l *lowerer) bitElem(e *sema.Elem, m Mem) Mem {
+	arr := e.Sym.Array
+	offset := arr.Origin
+
+	var index Value
+
+	for i, sub := range e.Subscripts {
+		stride := arr.Strides[i]
+
+		if c, ok := sub.(*sema.Const); ok {
+			offset += constValue(c) * stride
+
+			continue
+		}
+
+		var term Value = l.long(sub)
+		if stride != 1 {
+			term = &Op{Kind: Mul, Left: term, Right: &Const{Value: stride, W: Long}}
+		}
+
+		if index == nil {
+			index = term
+		} else {
+			index = &Op{Kind: Add, Left: index, Right: term}
+		}
+	}
+
+	m = bitAt(m, &Const{Value: offset, W: Long})
+	if index != nil {
+		m = bitAt(m, index)
+	}
+
+	return m
+}
+
 // eachElement lowers a loop over a whole array's elements, in storage
 // order, which is row-major order (10.1.5): body is given each element's
 // number from the array's start, as an index. The count is held in a
@@ -151,6 +194,10 @@ func (l *lowerer) eachElement(count int64, note string, body func(index Value)) 
 func (l *lowerer) nthElement(sym *sema.Symbol, index Value) Mem {
 	m := l.varMem(sym)
 
+	if sym.Array.Bits {
+		return bitAt(m, &Op{Kind: Mul, Left: index, Right: &Const{Value: int64(sym.Type.Length), W: Long}})
+	}
+
 	if size := sym.Type.Size(); size > 0 {
 		m.Index, m.Scale = index, size
 	}
@@ -168,6 +215,8 @@ type held struct {
 	binary   Value
 	text     Text
 	isText   bool
+	bits     bitStr
+	isBits   bool
 	dec      Packed
 	decScale int
 	isDec    bool
@@ -186,6 +235,10 @@ type held struct {
 // temporary; an element does, since a target may be its array, and so
 // does a computed value.
 func (l *lowerer) holdValue(e sema.Expr) held {
+	if e.Type().Kind == sema.Bit {
+		return held{bits: l.holdBits(e), isBits: true}
+	}
+
 	if e.Type().Kind == sema.Character {
 		t := l.textOf(e)
 
@@ -260,11 +313,13 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 // storeHeld stores a held value at a place of type t: a string moved,
 // padded or cut (12.1); a binary value converted to the place's width.
 func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
-	if h.constant == nil && !h.isText && l.storeConverted(to, t, h) {
+	if h.constant == nil && !h.isText && !h.isBits && l.storeConverted(to, t, h) {
 		return
 	}
 
 	switch {
+	case h.isBits:
+		l.moveBits(bitStr{At: to, Length: t.Length}, h.bits)
 	case h.isText:
 		l.storeText(to, t, h.text)
 	case h.constant != nil && t.IsFloat():

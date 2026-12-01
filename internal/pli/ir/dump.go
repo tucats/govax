@@ -88,6 +88,8 @@ func datum(d *Datum) string {
 	switch d.Kind {
 	case TextDatum:
 		return fmt.Sprintf("text %q", d.Text)
+	case BitsDatum:
+		return fmt.Sprintf("bits '%s'B", d.Text)
 	case PackedDatum:
 		return fmt.Sprintf("packed %s digits %d", d.Value, d.Digits)
 	case LongDatum:
@@ -107,10 +109,7 @@ func datum(d *Datum) string {
 // length, a class SD one's digits and scale ("binary" for a power of
 // two), and what it points at.
 func descriptor(d *Descriptor) string {
-	class := "S"
-	if d.Class == ClassSD {
-		class = "SD"
-	}
+	class := map[Class]string{ClassS: "S", ClassSD: "SD", ClassUBS: "UBS"}[d.Class]
 
 	text := fmt.Sprintf("descriptor %s %s length %d", class, d.Dtype, d.Length)
 	if d.Class == ClassSD {
@@ -118,6 +117,10 @@ func descriptor(d *Descriptor) string {
 		if d.BinaryScale {
 			text += " binary"
 		}
+	}
+
+	if d.Class == ClassUBS && d.Pos != 0 {
+		text += fmt.Sprintf(" pos %d", d.Pos)
 	}
 
 	if d.Points != nil {
@@ -150,7 +153,13 @@ func Statement(s Stmt) string {
 			args[i] = value(a)
 		}
 
+		if s.Result != nil {
+			return fmt.Sprintf("call %s = %s(%s)", mem(*s.Result), s.Routine, strings.Join(args, ", "))
+		}
+
 		return fmt.Sprintf("call %s(%s)", s.Routine, strings.Join(args, ", "))
+	case *Insert:
+		return fmt.Sprintf("insert %s:%s = %s", mem(s.To), value(s.Size), value(s.Value))
 	case *Decimal:
 		return fmt.Sprintf("packed %s = %s(%s, %s)", packed(s.To), s.Kind, packed(s.Left), packed(s.Right))
 	case *Shift:
@@ -256,6 +265,10 @@ func mem(m Mem) string {
 		name += fmt.Sprintf("[%s*%d]", value(m.Index), m.Scale)
 	}
 
+	if m.Bit != nil {
+		name += fmt.Sprintf("{bit %s}", value(m.Bit))
+	}
+
 	return name
 }
 
@@ -292,6 +305,10 @@ func value(v Value) string {
 		return fmt.Sprintf("%s(%s, %s, %d)", v.Kind, value(v.Left), value(v.Right), v.Shift)
 	case *Convert:
 		return fmt.Sprintf("cvt.%s(%s)", widthNames[v.To], value(v.From))
+	case *Field:
+		return fmt.Sprintf("field(%s:%s)", mem(v.At), value(v.Size))
+	case *BitOrder:
+		return fmt.Sprintf("order(%s, %s)", value(v.Left), value(v.Right))
 	}
 
 	return "?"

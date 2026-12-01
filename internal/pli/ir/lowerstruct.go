@@ -27,13 +27,63 @@ func (l *lowerer) copyAggregate(to, from sema.Expr) {
 		}
 	}
 
+	if bits, ok := unalignedBits(to); ok {
+		l.copyBits(l.placeOf(to), l.placeOf(from), bits)
+
+		return
+	}
+
 	l.add(&Move{To: Text{At: l.placeOf(to), Length: size}, From: Text{At: l.placeOf(from), Length: size}})
 }
 
+// unalignedBits is how many bits an aggregate of nothing but unaligned bit
+// strings takes, inside a structure, and whether it is one: its bits share
+// bytes with its neighbors', so it is copied bit by bit. (A whole array of
+// bit strings that is no member has its bytes to itself.)
+func unalignedBits(e sema.Expr) (int64, bool) {
+	var sym *sema.Symbol
+
+	count := int64(1)
+
+	switch e := e.(type) {
+	case *sema.Ref:
+		sym = e.Sym
+		if sym.Array != nil {
+			count = sym.Array.Count
+		}
+	case *sema.Elem:
+		sym = e.Sym
+	default:
+		return 0, false
+	}
+
+	if sym.Member == nil || !sym.Member.Unaligned {
+		return 0, false
+	}
+
+	return sym.Member.Bits * count, true
+}
+
+// maxBitMove is the most bits one class UBS descriptor describes: its
+// length is a word.
+const maxBitMove = 32768
+
+// copyBits copies n bits from one place to another, in pieces a descriptor
+// can describe.
+func (l *lowerer) copyBits(to, from Mem, n int64) {
+	for done := int64(0); done < n; done += maxBitMove {
+		piece := int(min(n-done, maxBitMove))
+		skip := &Const{Value: done, W: Long}
+		l.moveBits(bitStr{At: bitAt(to, skip), Length: piece}, bitStr{At: bitAt(from, skip), Length: piece})
+	}
+}
+
 // dim is one dimension of a walk over an aggregate's elements: how many
-// there are and the bytes from one to the next.
+// there are and the bytes from one to the next, or the bits, in a packed
+// array of bit strings (bits).
 type dim struct {
 	extent, stride int64
+	bits           bool
 }
 
 // eachScalar calls visit with the place and type of every scalar in an
@@ -60,7 +110,7 @@ func allDims(sym *sema.Symbol) []dim {
 	dims := make([]dim, len(sym.Array.Bounds))
 
 	for i := range dims {
-		dims[i] = dim{sym.Array.Extent(i), sym.Array.Strides[i]}
+		dims[i] = dim{sym.Array.Extent(i), sym.Array.Strides[i], sym.Array.Bits}
 	}
 
 	return dims
@@ -81,6 +131,12 @@ func (l *lowerer) walk(sym *sema.Symbol, base Mem, dims []dim, visit func(Mem, s
 		d := dims[0]
 
 		l.eachElement(d.extent, "each element of "+sym.QualifiedName(), func(index Value) {
+			if d.bits {
+				l.walk(sym, bitAt(base, &Op{Kind: Mul, Left: index, Right: &Const{Value: d.stride, W: Long}}), dims[1:], visit)
+
+				return
+			}
+
 			l.walk(sym, offsetBy(base, index, d.stride), dims[1:], visit)
 		})
 
@@ -95,7 +151,12 @@ func (l *lowerer) walk(sym *sema.Symbol, base Mem, dims []dim, visit func(Mem, s
 
 	for _, m := range sym.Member.Members {
 		at := base
-		at.Offset += int((m.Member.Offset - sym.Member.Offset) / 8)
+		delta := m.Member.Offset - sym.Member.Offset
+		at.Offset += int(delta / 8)
+
+		if delta%8 != 0 {
+			at = bitAt(at, &Const{Value: delta % 8, W: Long})
+		}
 
 		var own []dim
 		if m.Member.Own > 0 {

@@ -74,9 +74,21 @@ func need(v ir.Value) int {
 			return max(need(v.Left), 1)
 		}
 
+		// & complements its right operand into a register of its own
+		// first, while the left one is held.
+		if v.Kind == ir.BitAnd {
+			return needPair(v.Left, v.Right) + 1
+		}
+
 		return needPair(v.Left, v.Right)
 	case *ir.Wide:
 		return needPair(v.Left, v.Right)
+	case *ir.Field:
+		// Its position and size are leaves (fitIn), and its place's index
+		// is held while EXTZV runs.
+		return max(need(v.At.Index), 1)
+	case *ir.BitOrder:
+		return needPair(v.Left, v.Right) + 1
 	}
 
 	return 0
@@ -123,9 +135,56 @@ func (g *routineGen) fitIn(v ir.Value, n int) ir.Value {
 		op := g.fitOp(&ir.Op{Kind: ir.Mul, Left: v.Left, Right: v.Right}, n).(*ir.Op)
 
 		return &ir.Wide{Kind: v.Kind, Left: op.Left, Right: op.Right, Shift: v.Shift}
+
+	case *ir.Field:
+		at := g.fitMem(byteMem(v.At), n)
+		at.Bit = g.bitPosition(v.At.Bit, n)
+
+		return &ir.Field{At: at, Size: g.leaf(v.Size, n)}
+
+	case *ir.BitOrder:
+		// A BitOrder fits as an operation of its two operands does, with a
+		// register more for its result.
+		op := g.fitOp(&ir.Op{Kind: ir.Add, Left: v.Left, Right: v.Right}, n-1).(*ir.Op)
+
+		return &ir.BitOrder{Left: op.Left, Right: op.Right}
 	}
 
 	return v
+}
+
+// leaf is v as an operand that takes no register: a constant, a symbol's
+// value, or a load from a place without an index, as it is; anything else
+// computed into a spill slot first, fitted into n registers.
+func (g *routineGen) leaf(v ir.Value, n int) ir.Value {
+	switch x := v.(type) {
+	case *ir.Const, *ir.Symbolic:
+		return v
+	case *ir.Load:
+		if x.From.Index == nil {
+			return v
+		}
+	}
+
+	return g.spill(g.fitIn(v, n))
+}
+
+// bitPosition is a bit field's position as an operand that takes no
+// register (leaf): #0 for none.
+func (g *routineGen) bitPosition(bit ir.Value, n int) ir.Value {
+	if bit == nil {
+		return &ir.Const{Value: 0, W: ir.Long}
+	}
+
+	return g.leaf(bit, n)
+}
+
+// byteMem is a place without its bit position: the byte a bit field is
+// counted from.
+func byteMem(m ir.Mem) ir.Mem {
+	m.Bit = nil
+
+	return m
 }
 
 // fitMem is a place with its index fitted into n registers.
@@ -429,6 +488,10 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 			return t
 		}
 
+		if v.Kind == ir.BitAnd {
+			return g.bitAnd(v, target)
+		}
+
 		l, r := g.pair(v.Left, v.Right)
 		g.free(l, r)
 		t := target()
@@ -450,9 +513,87 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 		g.wideOp(v, l.text, r.text, t.text)
 
 		return t
+
+	case *ir.Field:
+		pos, size := g.operand(g.bitPosition(v.At.Bit, 0)), g.operand(v.Size)
+		base := g.place(byteMem(v.At), 1)
+		g.free(base, pos, size)
+		t := target()
+		g.emit("EXTZV", "", pos.text, size.text, base.text, t.text)
+
+		return t
+
+	case *ir.BitOrder:
+		return g.bitOrder(v, dst)
 	}
 
 	panic(fmt.Sprintf("codegen: a value of type %T", v))
+}
+
+// bitAnd writes l & r: BICL3 clears in its second operand the bits set in
+// its first, so that is r complemented: a constant's when compiling, any
+// other's by MCOML into a register taken while l and r are held, so the
+// result, which may go in one of theirs, can't be it.
+func (g *routineGen) bitAnd(v *ir.Op, target func() operand) operand {
+	if k, ok := v.Right.(*ir.Const); ok {
+		x := g.operand(v.Left)
+		g.free(x)
+		t := target()
+		g.emit("BICL3", "", immediate(int64(^int32(k.Value))), x.text, t.text)
+
+		return t
+	}
+
+	l, r := g.pair(v.Left, v.Right)
+	c := g.alloc()
+	g.emit("MCOML", "", r.text, register(c))
+	g.free(l, r)
+	t := target()
+	g.emit("BICL3", "", register(c), l.text, t.text)
+	g.inUse[c] = false
+
+	return t
+}
+
+// bitOrder writes a BitOrder: -1, 0, or 1 as the left bit string is less
+// than, equal to, or greater than the right. The differing bits are XORL3's;
+// FFS finds the lowest, the first in PL/I's order, and BBS tests the left
+// string there.
+//
+//	XORL3 r,l,t     the bits that differ
+//	BEQL  2         none: equal, t is 0
+//	FFS   #0,#32,t,t  the first of them
+//	BBS   t,l,1     set in the left: greater
+//	MNEGL #1,t
+//	BRB   2
+//	1:  MOVL #1,t
+//	2:
+func (g *routineGen) bitOrder(v *ir.BitOrder, dst string) operand {
+	l := g.compute(v.Left, "")
+	r := g.operand(v.Right)
+	reg := g.alloc()
+	t := register(reg)
+
+	greater, done := g.newLabel(), g.newLabel()
+	g.emit("XORL3", "", r.text, l.text, t)
+	g.emit("BEQL", "", done)
+	g.emit("FFS", "", "#0", "#32", t, t)
+	g.emit("BBS", "", t, l.text, greater)
+	g.emit("MNEGL", "", "#1", t)
+	g.emit("BRB", "", done)
+	g.code.AddLabel(greater, "", false)
+	g.emit("MOVL", "", "#1", t)
+	g.code.AddLabel(done, "", false)
+	g.free(l, r)
+
+	if dst == "" {
+		return operand{text: t, reg: reg}
+	}
+
+	g.emit("MOVL", "", t, dst)
+	g.inUse[reg] = false
+
+	return operand{text: dst, reg: -1}
 }
 
 // wideOp writes a Wide operation into dst through the routine's quadword
@@ -502,10 +643,13 @@ func (g *routineGen) wideOp(v *ir.Wide, left, right, dst string) {
 // three-operand one. The VAX's subtract and divide take the subtrahend and
 // the divisor first: SUBL3 sub,min,dif and DIVL3 divr,divd,quo.
 func (g *routineGen) arithmetic(kind ir.OpKind, left, right, dst string) {
-	name := map[ir.OpKind]string{ir.Add: "ADDL", ir.Sub: "SUBL", ir.Mul: "MULL", ir.Div: "DIVL"}[kind]
+	name := map[ir.OpKind]string{
+		ir.Add: "ADDL", ir.Sub: "SUBL", ir.Mul: "MULL", ir.Div: "DIVL",
+		ir.BitOr: "BISL", ir.BitXor: "XORL",
+	}[kind]
 
 	switch kind {
-	case ir.Add, ir.Mul:
+	case ir.Add, ir.Mul, ir.BitOr, ir.BitXor:
 		switch dst {
 		case left:
 			g.emit(name+"2", "", right, dst)

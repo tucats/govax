@@ -4,7 +4,7 @@
 ; PL/I's stream output to SYSPRINT, the print file a PUT statement with no
 ; FILE option writes (Programming in VAX-11 PL/I, 17.1.2 and 17.2): for
 ; now PUT [SKIP[(n)]] LIST(item, ...), whose items are FIXED BINARY,
-; FIXED DECIMAL, and FLOAT values and CHARACTER strings. A compiled PUT statement is
+; FIXED DECIMAL, and FLOAT values, CHARACTER strings, and BIT strings. A compiled PUT statement is
 ; three kinds of call (docs/planning/PHASE-120 - PLI first light.md, A.7):
 ;
 ;	PLIG$PUT_BEGIN(block)	once, first: opens SYSPRINT at its first
@@ -190,7 +190,13 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	BLBS	OPENED,1$		; open even without PLIG$PUT_BEGIN
 	CALLS	#0,OPEN_SYSPRINT
 1$:	MOVL	4(AP),R6		; the descriptor
-	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_SD
+	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_UBS
+	BNEQ	2$
+	PUSHL	R6			; a bit string: BIT_ITEM puts it
+	CALLS	#1,BIT_ITEM
+	MOVL	#SS$_NORMAL,R0
+	RET
+2$:	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_SD
 	BEQL	10$
 	MOVZWL	DSC$W_LENGTH(R6),R7	; a string: its length
 	MOVL	DSC$A_POINTER(R6),R6	;  and its characters
@@ -279,6 +285,41 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	PUSHL	R6
 	CALLS	#2,PUT_TEXT
 	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; BIT_ITEM(descriptor)
+;
+; Puts a bit string in the line as PUT LIST does (17.1.2.4: "with
+; enclosing apostrophes, followed by the letter B"), a 0 or 1 for each bit,
+; the first first: its length and three characters, made on the stack
+; (a string may be 32767 bits, too long to keep room for in the library's
+; data) and given to PUT_TEXT before the RET that gives the room back.
+; descriptor is class UBS: DSC$W_LENGTH bits, the first DSC$L_POS bits
+; past the byte DSC$A_POINTER addresses.
+;
+BIT_ITEM:
+	.WORD	^M<R2,R3,R4,R5>
+	MOVL	4(AP),R2		; the descriptor
+	MOVZWL	DSC$W_LENGTH(R2),R4	; its bits
+	ADDL3	#3+3,R4,R0		; room for the characters, in
+	BICL2	#3,R0			;  longwords
+	SUBL2	R0,SP
+	MOVL	SP,R3
+	MOVB	#^A/'/,(R3)+
+	CLRL	R5			; the next bit
+10$:	CMPL	R5,R4
+	BGEQ	20$
+	ADDL3	DSC$L_POS(R2),R5,R0	; its position
+	EXTZV	R0,#1,@DSC$A_POINTER(R2),R1
+	ADDB3	#^A/0/,R1,(R3)+
+	INCL	R5
+	BRB	10$
+20$:	MOVB	#^A/'/,(R3)+
+	MOVB	#^A/B/,(R3)+
+	ADDL3	#3,R4,-(SP)		; PUT_TEXT(address, length)
+	PUSHAB	4(SP)
+	CALLS	#2,PUT_TEXT
 	RET
 
 ;

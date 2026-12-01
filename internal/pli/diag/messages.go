@@ -276,7 +276,7 @@ var messages = map[string]kind{
 	// found by the compiler, in a value it converts or folds.
 	"NOBINCONST":    {Error, "%s is no VAX-11 PL/I constant: write a fixed-point binary value in decimal"},
 	"CONSTBIG":      {Error, "the constant %s has more than %d digits"},
-	"STRINGLONG":    {Error, "this string constant is longer than %d characters"},
+	"STRINGLONG":    {Error, "this string constant is longer than %d %s"},
 	"CONSTRANGE":    {Error, "the value %s doesn't fit in the storage of %s"},
 	"CONSTOVERFLOW": {Error, "this constant expression's value, %s, is too large for %s"},
 
@@ -304,10 +304,16 @@ var messages = map[string]kind{
 	// length, known when compiling, passes 32767 characters (8.3);
 	// SUBSTRRANGE and SUBSTRLENGTH a SUBSTR whose constant position or
 	// length lies outside its string (19.2's conditions on them).
-	"BADCONCAT":   {Error, "|| joins two character strings or two bit strings, not %s and %s (12.2.2)"},
-	"STRLONG":     {Error, "this string would be %d characters long, more than %d"},
-	"SUBSTRRANGE":  {Error, "a SUBSTR of a string of %d characters can't start at %d (19.2)"},
-	"SUBSTRLENGTH": {Error, "a SUBSTR can't take %d characters of a string of %d%s (19.2)"},
+	"BADCONCAT":    {Error, "|| joins two character strings or two bit strings, not %s and %s (12.2.2)"},
+	"STRLONG":      {Error, "this string would be %d %s long, more than %d"},
+	"SUBSTRRANGE":  {Error, "a SUBSTR of a string of %d %s can't start at %d (19.2)"},
+	"SUBSTRLENGTH": {Error, "a SUBSTR can't take %d %s of a string of %d%s (19.2)"},
+
+	// Bit strings' (Phase 124's A.13): NOTBIT a value that isn't a bit
+	// string where one is needed, a test's or a logical operator's, which
+	// is converted ("If any bit of the value is 1, then the test
+	// expression is true", 14.4).
+	"NOTBIT": {Warning, "this %s value is converted to a bit string %s"},
 
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is

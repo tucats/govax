@@ -70,6 +70,11 @@ const (
 
 	// FloatPiece is a FLOAT value, Float in Format (Size bytes).
 	FloatPiece
+
+	// bitsPiece is a bit string's value, Text its bits, Bit bits past
+	// Offset: only while the pieces are gathered, which then merges every
+	// bit string's bits into the bytes they share (mergeBits).
+	bitsPiece
 )
 
 // Piece is one initial value of a Static: Offset bytes from its start.
@@ -84,6 +89,7 @@ type Piece struct {
 	Digits int
 	Float  vaxfloat.Value
 	Format vaxfloat.Format
+	Bit    int
 }
 
 // Bytes is how many bytes the piece fills.
@@ -308,9 +314,45 @@ func initialPieces(sym *sema.Symbol) []Piece {
 
 	walk(sym)
 
+	pieces = mergeBits(pieces)
+
 	sort.SliceStable(pieces, func(i, j int) bool { return pieces[i].Offset < pieces[j].Offset })
 
 	return pieces
+}
+
+// mergeBits makes the bit strings' pieces bytes: unaligned bit strings
+// share bytes, so their bits are gathered into the bytes they lie in, each
+// a piece of one byte, its first bit the lowest (Phase 124's A.2).
+func mergeBits(pieces []Piece) []Piece {
+	var out []Piece
+
+	bytes := map[int]int64{}
+
+	for _, p := range pieces {
+		if p.Kind != bitsPiece {
+			out = append(out, p)
+
+			continue
+		}
+
+		for i := range len(p.Text) {
+			at := p.Offset*8 + p.Bit + i
+			if _, ok := bytes[at/8]; !ok {
+				bytes[at/8] = 0
+			}
+
+			if p.Text[i] == '1' {
+				bytes[at/8] |= 1 << (at % 8)
+			}
+		}
+	}
+
+	for offset, v := range bytes {
+		out = append(out, Piece{Kind: IntPiece, Size: 1, Offset: offset, Value: int64(int8(v))})
+	}
+
+	return out
 }
 
 // listPieces are one variable's INITIAL list as pieces: each item's value
@@ -328,7 +370,22 @@ func listPieces(sym *sema.Symbol) []Piece {
 
 	for _, item := range sym.Initial {
 		for range item.Count {
-			if item.Value != nil {
+			if item.Value != nil && sym.Type.Kind == sema.Bit {
+				// A bit string's place in bits: its member's, then its
+				// element's, counted in bits in a packed array.
+				at := int64(0)
+				if sym.Member != nil {
+					at = sym.Member.Offset
+				}
+
+				element := int64(elementOffset(sym, number))
+				if sym.Array == nil || !sym.Array.Bits {
+					element *= 8
+				}
+
+				at += element
+				pieces = append(pieces, Piece{Kind: bitsPiece, Offset: int(at / 8), Bit: int(at % 8), Text: item.Value.(*sema.Const).Text})
+			} else if item.Value != nil {
 				p := valuePiece(item.Value, sym.Type)
 				p.Offset = base + elementOffset(sym, number)
 

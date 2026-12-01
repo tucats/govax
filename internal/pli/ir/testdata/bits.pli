@@ -1,0 +1,21 @@
+/* Bit strings in the IR: fields and inserts of short strings (a member
+   inside a byte, a packed array's element), the operators on longwords,
+   the order of two strings, tests, a comparison's value stored, long
+   strings through GOVAX$PLIRTL's routines, PUT LIST of bits. */
+BITS: PROC OPTIONS(MAIN);
+    DECLARE A BIT(4), B BIT(8), L BIT(40), M BIT(64), D BIT(1), I FIXED BIN(31);
+    DECLARE F(10) BIT(3);
+    DECLARE 1 S, 2 X CHAR(1), 2 P BIT(3), 2 Q BIT(6);
+    DECLARE INIT(2) BIT(3) STATIC INIT('101'B, '011'B);
+    A = '1010'B;
+    B = ^A & S.Q | A || '1'B;
+    F(I) = S.P;
+    D = A < B;
+    IF A THEN I = 1;
+    L = A || M;
+    M = ^L;
+    IF L > M THEN I = 2;
+    IF L THEN I = 3;
+    SUBSTR(L, I, 3) = SUBSTR(A, 2);
+    PUT LIST(A, L, F, INIT);
+END BITS;

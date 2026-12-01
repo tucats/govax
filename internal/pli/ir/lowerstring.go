@@ -184,6 +184,12 @@ func (l *lowerer) substr(e *sema.Substr) Text {
 // stringLength is LENGTH(s) of a string whose length is found when the
 // program runs: s's Len, a longword.
 func (l *lowerer) stringLength(e *sema.StringLength) Value {
+	if e.Of.Type().Kind == sema.Bit {
+		_, n := l.bitValueOrPlace(e.Of)
+
+		return n
+	}
+
 	return lengthValue(l.textOf(e.Of))
 }
 

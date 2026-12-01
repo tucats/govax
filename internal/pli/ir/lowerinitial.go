@@ -142,12 +142,19 @@ func (l *lowerer) elementNumbered(sym *sema.Symbol, number int64) Mem {
 	}
 
 	arr := sym.Array
+	offset := int64(0)
 
 	for i := len(arr.Bounds) - 1; i >= 0; i-- {
 		extent := arr.Extent(i)
-		m.Offset += int(number % extent * arr.Strides[i])
+		offset += number % extent * arr.Strides[i]
 		number /= extent
 	}
+
+	if arr.Bits {
+		return bitAt(m, &Const{Value: offset, W: Long})
+	}
+
+	m.Offset += int(offset)
 
 	return m
 }
@@ -158,7 +165,8 @@ func (l *lowerer) elementNumbered(sym *sema.Symbol, number int64) Mem {
 // counts elements from there, as indexed mode takes it; in a member of an
 // array of structures, whose elements aren't one after another, the whole
 // number is taken apart into its subscripts, the rightmost the number
-// modulo its extent, and the index counts bytes.
+// modulo its extent, and the index counts bytes. In a packed array of bit
+// strings the same sums count bits, and are the place's Bit.
 func (l *lowerer) elementAt(sym *sema.Symbol, first int64, index func() Value) Mem {
 	m := l.varMem(sym)
 	arr := sym.Array
@@ -167,6 +175,16 @@ func (l *lowerer) elementAt(sym *sema.Symbol, first int64, index func() Value) M
 	// A scalar is its one element, the only one the number can name.
 	if size == 0 || arr == nil {
 		return m
+	}
+
+	if arr.Bits {
+		size = int64(sym.Type.Length)
+	}
+
+	if contiguous(arr, size) && arr.Bits {
+		number := &Op{Kind: Add, Left: index(), Right: &Const{Value: first, W: Long}}
+
+		return bitAt(m, &Op{Kind: Mul, Left: number, Right: &Const{Value: size, W: Long}})
 	}
 
 	if contiguous(arr, size) {
@@ -212,6 +230,10 @@ func (l *lowerer) elementAt(sym *sema.Symbol, first int64, index func() Value) M
 		}
 
 		below *= extent
+	}
+
+	if arr.Bits {
+		return bitAt(m, offset)
 	}
 
 	m.Index, m.Scale = offset, 1

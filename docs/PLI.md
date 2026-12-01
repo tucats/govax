@@ -745,7 +745,7 @@ A declaration gives a name its attributes: its data type,
 its dimensions or members, where it is stored, and who else can see it.
 This chapter is how govax reads declarations and lays out storage. Every
 declaration of the 1983 manual is read and checked; the attributes whose
-*code* isn't written yet (BIT, PICTURE, POINTER, BASED,
+*code* isn't written yet (PICTURE, POINTER, BASED,
 and the rest) are reported as `NOTIMPL`, naming them, where a program
 uses them.
 
@@ -1160,8 +1160,8 @@ the program runs. This chapter is the arithmetic: the types, constants,
 what type each operation's result has, the conversions between types,
 and the built-in functions. CHARACTER is described with declarations
 ([chapter 5](#5-declarations-scope-and-storage)); VARYING strings, BIT
-strings, pictures, and the conversions between strings and numbers come
-with Phase 124 ([section 6.10](#610-strings-bits-and-pictures)).
+strings, pictures, and the conversions between strings and numbers are
+in [section 6.10](#610-strings-bits-and-pictures).
 
 ### 6.1 An example
 
@@ -1476,9 +1476,55 @@ NAME = NAME || '!';              /* 13 long */
 
 A SUBSTR whose constant position or length lies outside a string is an
 error when compiling (SUBSTRRANGE, SUBSTRLENGTH); one the program
-computes is not checked. `||` of anything but two character strings is
-BADCONCAT. BIT strings, PICTURE, the conversions between strings and
-numbers, and the other string built-in functions are still to come.
+computes is not checked. `||` of anything but two character strings or
+two bit strings is BADCONCAT.
+
+**Bit strings.** `BIT(n)` is n bits, from 0 to 32767, BIT alone one bit.
+A bit-string constant is written in apostrophes followed by `B`, or `B1`
+to `B4` for two to four bits a character (`'EF8'B4` is
+`'111011111000'B`), and may have a replication factor (`(3)'01'B`). A
+bit string is stored with its first bit, the leftmost as PUT LIST writes
+it, in the lowest bit of its lowest byte. An unaligned bit string takes
+only the bits it needs: the elements of an array of them are packed one
+after another, and a structure's unaligned members start at the next free
+bit, so a structure of eight BIT(1) flags is a byte. `ALIGNED` puts a bit
+string on a byte of its own, in whole bytes, which is quicker to reach.
+
+```pli
+DECLARE FLAGS(8) BIT(1) INITIAL((8)('0'B)),   /* one byte */
+        MASK BIT(12) ALIGNED INITIAL('EF8'B4),
+        1 STATUS,
+          2 READY BIT(1),
+          2 LEVEL BIT(3),
+          2 NAME CHARACTER(8);
+FLAGS(3) = '1'B;
+STATUS.LEVEL = MASK;                          /* '111'B: cut on the right */
+IF FLAGS(3) & ^STATUS.READY THEN ...
+```
+
+Assigning a bit string pads it with zeros on the right, or cuts it there,
+to the target's length (8.4.2). `^` complements every bit; `&` and `|`
+work bit by bit, the shorter operand padded with zeros on the right, and
+give a string as long as the longer; `||` joins two bit strings.
+Comparing two bit strings pads the shorter with zeros on the right and
+compares them bit by bit from the left, the first difference deciding, a
+1 above a 0: `'10'B = '1'B` is true. A comparison's value is BIT(1), and
+may be stored and tested later. IF, DO WHILE, and the other tests take a
+bit string of any length, true if any of its bits is 1. On two BIT(1)
+operands `&` and `|` stop as soon as the result is known, as with
+comparisons; on longer ones the value is computed first and then tested,
+since `'10'B & '01'B` is false though each operand is true. SUBSTR and
+LENGTH take bit strings too, and SUBSTR as a pseudovariable stores into
+part of a bit string. PUT LIST writes a bit string in apostrophes followed
+by B: `'1010'B`.
+
+A bit string of 32 bits or fewer is worked on in a register, by the VAX's
+bit-field instructions; a longer one by GOVAX$PLIRTL's routines. A value
+that isn't a bit string, where one is needed (a test of a number, `^` of
+a character string), is reported as `%PLIG-W-NOTBIT`; the conversion
+itself is still to come, with the other conversions between strings and
+numbers. PICTURE, those conversions, and the other string built-in
+functions are still to come.
 
 ## 7. Control flow and procedures
 
@@ -1708,7 +1754,7 @@ any shareable image, and take the built-in copy only if they find none:
 
 **Building your own.** The system volume holds the library's MACRO
 sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
-`PLIRTL_STREAM.MAR`, and `PLIRTL_CONVERT.MAR`, with the options
+`PLIRTL_STREAM.MAR`, `PLIRTL_CONVERT.MAR`, and `PLIRTL_BITS.MAR`, with the options
 file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
 assembles and links them into a new version of
 `SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
@@ -1720,6 +1766,7 @@ $ MACRO PLIRTL_VECTOR
 $ MACRO PLIRTL_CONTROL
 $ MACRO PLIRTL_STREAM
 $ MACRO PLIRTL_CONVERT
+$ MACRO PLIRTL_BITS
 $ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 $ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
 ```

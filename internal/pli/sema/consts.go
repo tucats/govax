@@ -307,3 +307,9 @@ func literal(r *big.Rat, t Type) string {
 
 	return r.FloatString(digits)
 }
+
+// True reports whether a bit-string constant is true as a test: whether
+// any of its bits is 1 (14.4).
+func (c *Const) True() bool {
+	return strings.ContainsRune(c.Text, '1')
+}

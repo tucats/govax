@@ -21,8 +21,8 @@
 17:15    PACKED  structure of 9 bytes  at -336
 17:25      2 X  CHARACTER(1)  +0
 17:43      2 Y  FIXED BINARY(31)  +1
-17:65      2 F1  (broken)  +5  [2 BIT(3)]
-17:78      2 F2  (broken)  +5.3  [2 BIT(6)]
+17:65      2 F1  BIT(3)  +5
+17:78      2 F2  BIT(6)  +5.3
 18:17      2 Z  FIXED BINARY(15)  +7
 20:15    PHONE  structure of 10 bytes  at -348
 20:24      2 DATA  structure of 8 bytes  union  +0
@@ -68,8 +68,6 @@
 51:5     I = ALONE
 52:1   END STRUCTS
 --- messages
-17:68 NOTIMPL the BIT attribute is not implemented yet
-17:81 NOTIMPL the BIT attribute is not implemented yet
 31:5 AMBIGUOUS the reference LAST could mean PAYROLL.NAME.LAST or COPY.NAME.LAST: qualify it further (10.2.3)
 33:14 AMBIGUOUS the reference SALARY could mean PAYROLL.SALARY or COPY.SALARY: qualify it further (10.2.3)
 33:5 AMBIGUOUS the reference SALARY could mean PAYROLL.SALARY or COPY.SALARY: qualify it further (10.2.3)

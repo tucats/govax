@@ -8,22 +8,25 @@ import (
 	"github.com/tucats/govax/internal/pli/strfn"
 )
 
-// Character strings (docs/planning/PHASE-124 - PLI strings bits and
-// pictures.md, A.2, A.4, A.8, A.9): CHARACTER(n) and CHARACTER(n) VARYING,
-// || (Concat), SUBSTR as a function and a pseudovariable (Substr), and
-// LENGTH (StringLength). Their types:
+// Character and bit strings (docs/planning/PHASE-124 - PLI strings bits
+// and pictures.md, A.2, A.4, A.8, A.9): CHARACTER(n), CHARACTER(n)
+// VARYING, and BIT(n); || (Concat), SUBSTR as a function and a
+// pseudovariable (Substr), and LENGTH (StringLength). Their types, the same
+// for both kinds of string, a bit string's length counted in bits:
 //
-//	x || y               CHARACTER(lx+ly), VARYING if either is
-//	SUBSTR(s,i,j)        CHARACTER(j) for a constant j; else VARYING of s's
-//	                     maximum, its length found when the program runs
-//	SUBSTR(s,i)          CHARACTER(n-i+1) of a fixed s of length n and a
-//	                     constant i; else as above
+//	x || y               CHARACTER(lx+ly) or BIT(lx+ly), VARYING if either is
+//	SUBSTR(s,i,j)        CHARACTER(j) or BIT(j) for a constant j; else
+//	                     VARYING of s's maximum, its length found when the
+//	                     program runs
+//	SUBSTR(s,i)          CHARACTER(n-i+1) or BIT(n-i+1) of a fixed s of
+//	                     length n and a constant i; else as above
 //	LENGTH(s)            FIXED BINARY(31), a constant unless s is VARYING
 //
 // A VARYING type in an expression says only that its length is known when
 // the program runs, at most Length: a VARYING variable's is its length
-// word, an expression's the IR's to compute. Constant operands are folded
-// by strfn's rules, the preprocessor's too.
+// word, an expression's the IR's to compute (PL/I has no BIT VARYING
+// variables). Constant operands are folded by strfn's rules, the
+// preprocessor's too.
 
 // stringBuiltins are the string built-ins this file types, by name.
 var stringBuiltins map[string]func(*analyzer, *builtinCall) Expr
@@ -35,20 +38,14 @@ func init() {
 	}
 }
 
-// concat types Left || Right (12.2.2): two CHARACTER operands. Two bit
-// strings are Phase 124's subtask 3; anything else is BADCONCAT. Two
-// constants are folded. opPos is where the operator stands.
+// concat types Left || Right (12.2.2): two CHARACTER operands or two BIT
+// ones; anything else is BADCONCAT. Two constants are folded. opPos is
+// where the operator stands.
 func (a *analyzer) concat(opPos source.Pos, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
 	pos := left.Position()
 
-	switch {
-	case lt.Kind == Character && rt.Kind == Character:
-	case lt.Kind == Bit && rt.Kind == Bit:
-		a.notImpl(opPos, "|| of BIT values")
-
-		return &broken{pos: pos}
-	default:
+	if !lt.IsString() || lt.Kind != rt.Kind {
 		a.report("BADCONCAT", opPos, lt.String(), rt.String())
 
 		return &broken{pos: pos}
@@ -57,42 +54,51 @@ func (a *analyzer) concat(opPos source.Pos, left, right Expr) Expr {
 	n := lt.Length + rt.Length
 	lc, lconst := left.(*Const)
 	rc, rconst := right.(*Const)
+	t := Type{Kind: lt.Kind, Length: n}
 
 	switch {
 	case lconst && rconst:
 		if n > MaxLength {
-			a.report("STRLONG", opPos, n, MaxLength)
+			a.report("STRLONG", opPos, n, unit(lt), MaxLength)
 
 			return &broken{pos: pos}
 		}
 
-		return &Const{T: Char(n), Text: lc.Text + rc.Text, Pos: lc.Pos}
+		return &Const{T: t, Text: lc.Text + rc.Text, Pos: lc.Pos}
 	case lt.Varying || rt.Varying:
-		// A result past 32767 characters is cut there (A.8, unconfirmed).
-		return &Concat{Left: left, Right: right, T: VaryingChar(min(n, MaxLength))}
+		// A result past 32767 is cut there (A.8, unconfirmed).
+		t.Length, t.Varying = min(n, MaxLength), true
+
+		return &Concat{Left: left, Right: right, T: t}
 	case n > MaxLength:
-		a.report("STRLONG", opPos, n, MaxLength)
+		a.report("STRLONG", opPos, n, unit(lt), MaxLength)
 
 		return &broken{pos: pos}
 	}
 
-	return &Concat{Left: left, Right: right, T: Char(n)}
+	return &Concat{Left: left, Right: right, T: t}
+}
+
+// unit is what a string's length counts, for messages: "characters" or
+// "bits".
+func unit(t Type) string {
+	if t.Kind == Bit {
+		return "bits"
+	}
+
+	return "characters"
 }
 
 // stringArg analyzes a string built-in's argument i, which must be a
-// CHARACTER value: a BIT one is subtask 3's, NOTIMPL for now; any other is
-// BUILTINTYPE (a conversion to character is subtask 4's).
+// CHARACTER or BIT value; any other is BUILTINTYPE (a conversion to
+// character is subtask 4's).
 func (a *analyzer) stringArg(c *builtinCall, i int) Expr {
 	e := a.expr(c.args[i])
 
 	switch t := e.Type(); t.Kind {
-	case Invalid, Character:
-	case Bit:
-		a.notImpl(e.Position(), "a BIT argument of "+c.name)
-
-		return &broken{pos: e.Position()}
+	case Invalid, Character, Bit:
 	default:
-		a.report("BUILTINTYPE", e.Position(), c.name, "a character string", t.String())
+		a.report("BUILTINTYPE", e.Position(), c.name, "a character or bit string", t.String())
 
 		return &broken{pos: e.Position()}
 	}
@@ -161,22 +167,22 @@ func (a *analyzer) substrBuiltin(c *builtinCall) Expr {
 
 	switch {
 	case iConst && (i < 1 || i > n+1):
-		a.report("SUBSTRRANGE", start.Position(), n, i)
+		a.report("SUBSTRRANGE", start.Position(), n, unit(t), i)
 
 		return &broken{pos: c.pos}
 	case length != nil && jConst && (j < 0 || j > room):
-		a.report("SUBSTRLENGTH", length.Position(), j, n, from)
+		a.report("SUBSTRLENGTH", length.Position(), j, unit(t), n, from)
 
 		return &broken{pos: c.pos}
 	}
 
 	if sc, ok := s.(*Const); ok && iConst && jConst {
-		return &Const{T: Char(int(j)), Text: strfn.Substr(sc.Text, i, j), Pos: c.pos}
+		return &Const{T: Type{Kind: t.Kind, Length: int(j)}, Text: strfn.Substr(sc.Text, i, j), Pos: c.pos}
 	}
 
-	result := VaryingChar(t.Length)
+	result := Type{Kind: t.Kind, Length: t.Length, Varying: true}
 	if jConst {
-		result = Char(int(j))
+		result = Type{Kind: t.Kind, Length: int(j)}
 	}
 
 	return &Substr{String: s, Start: start, Length: length, T: result, Pos: c.pos}
@@ -212,19 +218,25 @@ func intConst(e Expr) (int64, bool) {
 	return c.Value.Int64(), true
 }
 
-// convertText converts a CHARACTER value to a CHARACTER target (12.1, A.3):
-// a constant padded with blanks or cut to a fixed target's length, or cut
-// to a VARYING one's maximum; a value the program computes is moved, padded
-// or cut, when the program runs.
-func convertText(value Expr, to Type) Expr {
+// convertString converts a CHARACTER value to a CHARACTER target, or a BIT
+// value to a BIT target (12.1, A.2, A.3): a constant padded with blanks or
+// zeros, or cut, to a fixed target's length, or cut to a VARYING one's
+// maximum; a value the program computes is moved, padded or cut, when the
+// program runs.
+func convertString(value Expr, to Type) Expr {
 	c, ok := value.(*Const)
 	if !ok {
 		return value
 	}
 
+	pad := byte(' ')
+	if to.Kind == Bit {
+		pad = '0'
+	}
+
 	text := c.Text
 	if !to.Varying {
-		text = strfn.Pad(text, to.Length, ' ')
+		text = strfn.Pad(text, to.Length, pad)
 	} else if len(text) > to.Length {
 		text = text[:to.Length]
 	}
@@ -233,8 +245,8 @@ func convertText(value Expr, to Type) Expr {
 }
 
 // substrTarget checks SUBSTR as an assignment's target, the pseudovariable
-// (12.5): its string must be a CHARACTER variable or element the program
-// may change, not a constant or an expression.
+// (12.5): its string must be a CHARACTER or BIT variable or element the
+// program may change, not a constant or an expression.
 func (a *analyzer) substrTarget(s *Substr) Expr {
 	switch r := s.String.(type) {
 	case *Ref:

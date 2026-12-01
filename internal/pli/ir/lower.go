@@ -256,7 +256,7 @@ func (l *lowerer) descriptor(d Descriptor) *Datum {
 		points = d.Points.Name
 	}
 
-	key := fmt.Sprintf("descriptor %d %d %d %d %d %t %s", d.Class, d.Dtype, d.Length, d.Digits, d.Scale, d.BinaryScale, points)
+	key := fmt.Sprintf("descriptor %d %d %d %d %d %t %d %s", d.Class, d.Dtype, d.Length, d.Digits, d.Scale, d.BinaryScale, d.Pos, points)
 
 	return l.datum(key, func() *Datum { return &Datum{Kind: DescriptorDatum, Descriptor: &d} })
 }
@@ -285,16 +285,25 @@ func (l *lowerer) initials(sym *sema.Symbol) {
 // varMem is a variable's place, its slot or its Static: a structure
 // member's is its major structure's, at the member's offset (its first
 // element's, for an array).
+//
+// An unaligned bit string's member may start inside a byte: its place's
+// Bit says where.
 func (l *lowerer) varMem(sym *sema.Symbol) Mem {
 	offset := 0
 
+	var bit Value
+
 	if sym.Member != nil {
 		offset = int(sym.Member.Offset / 8)
+		if b := sym.Member.Offset % 8; b != 0 {
+			bit = &Const{Value: b, W: Long}
+		}
+
 		sym = sym.Member.Major
 	}
 
 	if static := l.statics.bySym[sym]; static != nil {
-		return Mem{Static: static, Offset: offset}
+		return Mem{Static: static, Offset: offset, Bit: bit}
 	}
 
 	slot, ok := l.vars[sym]
@@ -302,7 +311,7 @@ func (l *lowerer) varMem(sym *sema.Symbol) Mem {
 		panic("ir: no slot for " + sym.Name)
 	}
 
-	return Mem{Slot: slot, Offset: offset}
+	return Mem{Slot: slot, Offset: offset, Bit: bit}
 }
 
 // statements lowers a list of statements.

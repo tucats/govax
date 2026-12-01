@@ -1,7 +1,6 @@
 package sema
 
 import (
-	"math/big"
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/ast"
@@ -22,7 +21,7 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 	case *ast.String:
 		return a.str(e.Token)
 	case *ast.BitString:
-		a.notImpl(e.Token.Pos, "a bit-string constant")
+		return a.bitString(e.Token)
 	case *ast.Prefix:
 		return a.prefix(e)
 	case *ast.Infix:
@@ -111,7 +110,7 @@ func (a *analyzer) integer(value Expr) Expr {
 // str types a character-string constant, its replication factor applied.
 func (a *analyzer) str(t lex.Token) Expr {
 	if len(t.Value)*t.Repeat > MaxLength {
-		a.report("STRINGLONG", t.Pos, MaxLength)
+		a.report("STRINGLONG", t.Pos, MaxLength, "characters")
 
 		return &broken{pos: t.Pos}
 	}
@@ -122,8 +121,9 @@ func (a *analyzer) str(t lex.Token) Expr {
 }
 
 // prefix types +x, -x, and ^x: + and - on an arithmetic value keep its
-// type (Phase 120's A.3.3), ^ takes a BIT(1) one. A constant operand is
-// folded.
+// type (Phase 120's A.3.3), ^ complements every bit of a bit string
+// (12.2.1), a value that isn't one converted first (NOTBIT). A constant
+// operand is folded.
 func (a *analyzer) prefix(e *ast.Prefix) Expr {
 	operand := a.expr(e.Operand)
 	t := operand.Type()
@@ -141,12 +141,17 @@ func (a *analyzer) prefix(e *ast.Prefix) Expr {
 		}
 
 		return &Unary{Op: Neg, Operand: operand, T: t, Pos: e.Pos}
-	case e.Op == lex.Not && t.Kind == Bit:
-		if c, ok := operand.(*Const); ok {
-			return bitConst(c.Value.Sign() == 0, e.Pos)
+	case e.Op == lex.Not:
+		operand = a.bitOperand(operand, "as ^'s operand")
+		if operand.Type().Kind == Invalid {
+			return operand
 		}
 
-		return &Unary{Op: Not, Operand: operand, T: bit1, Pos: e.Pos}
+		if c, ok := operand.(*Const); ok {
+			return &Const{T: c.T, Text: strfn.ComplementBits(c.Text), Pos: e.Pos}
+		}
+
+		return &Unary{Op: Not, Operand: operand, T: operand.Type(), Pos: e.Pos}
 	}
 
 	a.notImpl(e.Pos, "prefix "+e.Op.String()+" of a "+t.String()+" value")
@@ -285,7 +290,8 @@ func (a *analyzer) toBinary(e Expr) Expr {
 }
 
 // compare types a comparison (12.2.2): arithmetic with arithmetic, in
-// their derived type (compareType), or CHARACTER with CHARACTER. Two
+// their derived type (compareType), CHARACTER with CHARACTER, or BIT with
+// BIT. Two
 // constants are folded: FIXED ones exactly, FLOAT ones in the derived
 // format. opPos is where the operator stands.
 func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
@@ -340,7 +346,13 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 
 		return &Compare{Op: op, Left: left, Right: right}
 	case lt.Kind == Bit && rt.Kind == Bit:
-		a.notImpl(opPos, "comparing BIT values")
+		// The shorter padded with zeros on the right (IBM's rule, Phase
+		// 124's A.4): as characters, '0' before '1'.
+		if lconst && rconst {
+			return bitConst(holds(op, strfn.Compare(lc.Text, rc.Text, '0')), pos)
+		}
+
+		return &Compare{Op: op, Left: left, Right: right}
 	default:
 		a.notImpl(opPos, "comparing a "+lt.String()+" value with a "+rt.String()+" one")
 	}
@@ -367,45 +379,92 @@ func holds(op Op, cmp int) bool {
 	return cmp >= 0 // Ge
 }
 
-// logical types & and | on BIT(1) values; two constants are folded.
+// logical types & and | (12.2.2): bit strings, the shorter padded with
+// zeros on the right, BIT(max(l1,l2)) (IBM's rule, Phase 124's A.4); an
+// operand that isn't a bit string is converted (NOTBIT). Two constants
+// are folded. On two BIT(1) operands the IR tests only as far as it must
+// (12.3); a constant BIT(1) operand settles the result or leaves it to the
+// other.
 func (a *analyzer) logical(e *ast.Infix, left, right Expr) Expr {
 	op := And
 	if e.Op == lex.Or {
 		op = Or
 	}
 
-	for _, t := range []Type{left.Type(), right.Type()} {
-		if t.Kind != Bit {
-			a.notImpl(e.OpPos, op.String()+" of a "+t.String()+" value")
+	left = a.bitOperand(left, "as "+op.String()+"'s operand")
+	right = a.bitOperand(right, "as "+op.String()+"'s operand")
 
-			return &broken{pos: e.Position()}
-		}
+	lt, rt := left.Type(), right.Type()
+	if lt.Kind == Invalid || rt.Kind == Invalid {
+		return &broken{pos: e.Position()}
 	}
 
-	// A constant operand settles the result or leaves it to the other:
-	// '1'B | x is '1'B, '0'B | x is x, and & the other way round. A
-	// comparison has no side effects in the subset, so leaving one out
-	// changes nothing but the time taken.
-	for _, pair := range [][2]Expr{{left, right}, {right, left}} {
-		if c, ok := pair[0].(*Const); ok {
-			set := c.Value.Sign() != 0
-			if set == (op == Or) {
-				return bitConst(set, e.Position())
+	lc, lconst := left.(*Const)
+	rc, rconst := right.(*Const)
+
+	if lconst && rconst {
+		return &Const{T: Bits(max(lt.Length, rt.Length)), Text: strfn.CombineBits(lc.Text, rc.Text, op == Or), Pos: lc.Pos}
+	}
+
+	t := Bits(max(lt.Length, rt.Length))
+	if lt.Varying || rt.Varying {
+		t.Varying = true
+	}
+
+	// '1'B | x is '1'B, '0'B | x is x, and & the other way round, when both
+	// are BIT(1). A comparison has no side effects in the subset, so
+	// leaving one out changes nothing but the time taken.
+	if t == bit1 {
+		for _, pair := range [][2]Expr{{left, right}, {right, left}} {
+			if c, ok := pair[0].(*Const); ok {
+				set := c.True()
+				if set == (op == Or) {
+					return bitConst(set, e.Position())
+				}
+
+				return pair[1]
 			}
-
-			return pair[1]
 		}
 	}
 
-	return &Logical{Op: op, Left: left, Right: right}
+	return &Logical{Op: op, Left: left, Right: right, T: t}
+}
+
+// bitOperand is a value where a bit string is needed, a test's or an
+// operand of ^, &, or |: a bit string as it is; any other computational
+// value converted, with NOTBIT (Phase 124's A.4). what says where, for the
+// message. The conversion itself is subtask 5's.
+func (a *analyzer) bitOperand(e Expr, what string) Expr {
+	switch t := e.Type(); t.Kind {
+	case Invalid, Bit:
+		return e
+	default:
+		a.report("NOTBIT", e.Position(), t.String(), what)
+		a.notImpl(e.Position(), "converting a "+t.String()+" value to BIT")
+
+		return &broken{pos: e.Position()}
+	}
+}
+
+// bitString types a bit-string constant (8.4.1), its replication factor
+// applied: the lexer has made its characters 0s and 1s, whatever its base.
+func (a *analyzer) bitString(t lex.Token) Expr {
+	if len(t.Value)*t.Repeat > MaxLength {
+		a.report("STRINGLONG", t.Pos, MaxLength, "bits")
+
+		return &broken{pos: t.Pos}
+	}
+
+	text := strings.Repeat(t.Value, t.Repeat)
+
+	return &Const{T: Bits(len(text)), Text: text, Pos: t.Pos}
 }
 
 // bitConst is a folded BIT(1) value, '1'B or '0'B, at pos.
 func bitConst(v bool, pos source.Pos) *Const {
-	c := &Const{T: bit1, Value: big.NewInt(0), Pos: pos}
 	if v {
-		c.Value.SetInt64(1)
+		return &Const{T: bit1, Text: "1", Pos: pos}
 	}
 
-	return c
+	return &Const{T: bit1, Text: "0", Pos: pos}
 }

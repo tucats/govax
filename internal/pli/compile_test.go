@@ -381,9 +381,10 @@ func TestCompileSyntaxError(t *testing.T) {
 	}
 }
 
-// TestCompilerBug gives lowering a program sema could never have made, a
-// BIT value as a PUT LIST item, and expects COMPILERBUG, a fatal message,
-// rather than a panic out of the compiler or a routine with wrong code.
+// TestCompilerBug gives lowering a program sema could never have made, ^
+// of a FIXED BINARY value as a PUT LIST item, and expects COMPILERBUG, a
+// fatal message, rather than a panic out of the compiler or a routine with
+// wrong code.
 func TestCompilerBug(t *testing.T) {
 	t.Parallel()
 
@@ -391,7 +392,7 @@ func TestCompilerBug(t *testing.T) {
 	prog := &sema.Program{Procedures: []*sema.Block{{
 		Name: "BAD",
 		Main: true,
-		Body: []sema.Stmt{&sema.Put{Items: []sema.Expr{&sema.Compare{Op: sema.Eq, Left: one, Right: one}}}},
+		Body: []sema.Stmt{&sema.Put{Items: []sema.Expr{&sema.Unary{Op: sema.Not, Operand: one, T: sema.Binary(31)}}}},
 	}}}
 
 	var messages diag.List

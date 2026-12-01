@@ -107,7 +107,7 @@ func member(m *Symbol) string {
 	case m.broken:
 		text += "  (broken)"
 	case m.Array != nil:
-		text += fmt.Sprintf("  %s %s  strides %s  origin %d", m.Array, m.Type, joinInts(m.Array.Strides), m.Array.Origin)
+		text += fmt.Sprintf("  %s %s  %s %s  origin %d", m.Array, m.Type, strideWord(m.Array), joinInts(m.Array.Strides), m.Array.Origin)
 	default:
 		text += "  " + m.Type.String()
 	}
@@ -133,6 +133,17 @@ func member(m *Symbol) string {
 	}
 
 	return text
+}
+
+// strideWord names an array's strides in the dump: "strides" in bytes,
+// "bit strides" for a packed array of bit strings, whose origin counts
+// bits too.
+func strideWord(arr *Array) string {
+	if arr.Bits {
+		return "bit strides"
+	}
+
+	return "strides"
 }
 
 // bitPlace is a place in bits as the dump writes it: whole bytes as a
@@ -164,8 +175,8 @@ func symbol(sym *Symbol) string {
 	case sym.broken:
 		text = sym.Name + "  (broken)"
 	case sym.Array != nil:
-		text = fmt.Sprintf("%s  %s %s  strides %s  origin %d  %s",
-			sym.Name, sym.Array, sym.Type, joinInts(sym.Array.Strides), sym.Array.Origin, sym.placeText())
+		text = fmt.Sprintf("%s  %s %s  %s %s  origin %d  %s",
+			sym.Name, sym.Array, sym.Type, strideWord(sym.Array), joinInts(sym.Array.Strides), sym.Array.Origin, sym.placeText())
 	default:
 		text = fmt.Sprintf("%s  %s  %s", sym.Name, sym.Type, sym.placeText())
 	}
@@ -312,7 +323,7 @@ func Expression(e Expr) string {
 		case Character:
 			return "'" + strings.ReplaceAll(e.Text, "'", "''") + "':" + e.T.Short()
 		case Bit:
-			return "'" + e.Value.String() + "'B"
+			return "'" + e.Text + "'B"
 		}
 
 		return e.Literal() + ":" + e.T.Short()
@@ -340,7 +351,12 @@ func Expression(e Expr) string {
 	case *Compare:
 		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
 	case *Logical:
-		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
+		text := "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
+		if e.T != bit1 {
+			text += ":" + e.T.Short()
+		}
+
+		return text
 	case *Concat:
 		return "(" + Expression(e.Left) + " || " + Expression(e.Right) + "):" + e.T.Short()
 	case *Substr:

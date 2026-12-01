@@ -6,14 +6,21 @@ import (
 
 // store assigns a value to a variable or an element: a character value
 // moved, padded or cut to the target's length, or given a VARYING one with
-// its length (12.1, storeString, which takes SUBSTR as a target too); a FIXED DECIMAL one
+// its length (12.1, storeString, which takes SUBSTR as a target too); a bit
+// string inserted or moved, padded with zeros or cut (storeBits, SUBSTR
+// too); a FIXED DECIMAL one
 // computed into it or shifted to its scale (storeDecimal); a FLOAT one
 // computed into it or converted to its format (storeFloat); a FIXED BINARY
 // one moved to the target's scale (lowerbinary.go) and converted to its
 // width.
 func (l *lowerer) store(target sema.Expr, e sema.Expr) {
-	if target.Type().Kind == sema.Character {
+	switch target.Type().Kind {
+	case sema.Character:
 		l.storeString(target, e)
+
+		return
+	case sema.Bit:
+		l.storeBits(target, e)
 
 		return
 	}
@@ -426,6 +433,8 @@ func (l *lowerer) item(e sema.Expr) Mem {
 	t := e.Type()
 
 	switch t.Kind {
+	case sema.Bit:
+		return l.bitItem(e)
 	case sema.Character:
 		d := Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}
 
@@ -501,9 +510,12 @@ func (l *lowerer) textItem(t Text) Mem {
 }
 
 // itemAt is the descriptor of a variable or element of type t at a place:
-// class S for CHARACTER, class SD of its width for FIXED BINARY.
+// class S for CHARACTER, class UBS for BIT, class SD of its width for FIXED
+// BINARY.
 func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 	switch t.Kind {
+	case sema.Bit:
+		return l.bitDesc(bitStr{At: at, Length: t.Length}).(*Addr).Of
 	case sema.Character:
 		if t.Varying {
 			// The length word is read where it is, with any index the

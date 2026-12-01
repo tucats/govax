@@ -1,0 +1,262 @@
+	.TITLE	PLIRTL_BITS - bit strings longer than a longword
+	.IDENT	/V1.0/
+;
+; PL/I's bit strings (Programming in VAX-11 PL/I, 8.4; the plan's
+; docs/planning/PHASE-124 - PLI strings bits and pictures.md, A.7). A bit
+; string's first bit, the leftmost as PUT LIST writes it, is the lowest
+; bit of its lowest byte: the VAX's own order for a bit field. A compiled
+; program holds a string of 32 bits or fewer in a longword, reading it
+; with EXTZV and storing it with INSV; a longer one comes here, by class
+; UBS descriptors (an unaligned bit string: DSC$W_LENGTH bits, the first
+; DSC$L_POS bits past the byte DSC$A_POINTER addresses, so a string may
+; start at any bit of a structure or a packed array).
+;
+;	PLIG$BIT_MOVE(source, target)	   assignment: padded with zeros or cut
+;	PLIG$BIT_OP(table, x, y, result)  ^, &, | (and BOOL's other tables)
+;	PLIG$BIT_CMP(x, y)		   comparison: -1, 0, or 1 in R0
+;	PLIG$BIT_ANY(x)			   a test: 1 in R0 if any bit is 1
+;
+; Each works 32 bits at a time: EXTZV reads up to 32 bits from any bit
+; position, INSV writes them, and a string's bits past its length read as
+; zeros (CHUNK), which is how PL/I pads the shorter of two strings (8.4.2;
+; IBM's rule for comparisons and logical operators, the plan's A.4).
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields and codes
+	$SSDEF				; SS$_NORMAL
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$BIT_MOVE(source, target)
+;
+; Assigns one bit string to another (8.4.2): the source's bits, as many as
+; the target has room for, then zeros to the target's end. The two may
+; overlap (S = SUBSTR(S,2)): when the target starts after the source, the
+; bits are copied from the end back, so none is overwritten before it is
+; read. Returns SS$_NORMAL in R0.
+;
+; R2 and R3 are the source's byte and bit, R4 and R5 the target's, each
+; made a byte address and a bit from 0 to 7 so the two can be compared;
+; R6 is how many bits to copy, R7 the target's length, R8 the bits done.
+;
+	.ENTRY	PLIG$BIT_MOVE,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	MOVL	4(AP),R0		; the source's descriptor
+	MOVL	DSC$A_POINTER(R0),R2
+	MOVL	DSC$L_POS(R0),R3
+	MOVZWL	DSC$W_LENGTH(R0),R6
+	MOVL	8(AP),R0		; the target's
+	MOVL	DSC$A_POINTER(R0),R4
+	MOVL	DSC$L_POS(R0),R5
+	MOVZWL	DSC$W_LENGTH(R0),R7
+	CMPL	R6,R7			; copy no more than the target takes
+	BLEQ	2$
+	MOVL	R7,R6
+	;
+	; ASHL #-3 divides a bit position by 8 rounding down (toward minus
+	; infinity, for a negative one too), and BICL2 #^C7 keeps its low
+	; three bits: the byte it is in, and the bit in that byte.
+	;
+2$:	ASHL	#-3,R3,R0
+	ADDL2	R0,R2
+	BICL2	#^C7,R3
+	ASHL	#-3,R5,R0
+	ADDL2	R0,R4
+	BICL2	#^C7,R5
+	CMPL	R4,R2			; the target after the source?
+	BGTRU	30$			; yes: from the end back
+	BLSSU	10$
+	CMPL	R5,R3
+	BGTR	30$
+	;
+	; Forward: 32 bits at a time from the start.
+	;
+10$:	CLRL	R8
+12$:	SUBL3	R8,R6,R0		; the bits left to copy
+	BLEQ	40$
+	CMPL	R0,#32
+	BLEQ	14$
+	MOVL	#32,R0
+14$:	ADDL3	R3,R8,R1
+	EXTZV	R1,R0,(R2),R9
+	ADDL3	R5,R8,R1
+	INSV	R9,R1,R0,(R4)
+	ADDL2	R0,R8
+	BRB	12$
+	;
+	; Backward: the last 32 bits (or fewer) first.
+	;
+30$:	MOVL	R6,R8
+32$:	TSTL	R8
+	BLEQ	40$
+	MOVL	#32,R0
+	CMPL	R8,R0
+	BGEQ	34$
+	MOVL	R8,R0
+34$:	SUBL2	R0,R8
+	ADDL3	R3,R8,R1
+	EXTZV	R1,R0,(R2),R9
+	ADDL3	R5,R8,R1
+	INSV	R9,R1,R0,(R4)
+	BRB	32$
+	;
+	; The rest of the target, past the source's bits, is zeros.
+	;
+40$:	MOVL	R6,R8
+42$:	SUBL3	R8,R7,R0
+	BLEQ	50$
+	CMPL	R0,#32
+	BLEQ	44$
+	MOVL	#32,R0
+44$:	ADDL3	R5,R8,R1
+	INSV	#0,R1,R0,(R4)
+	ADDL2	R0,R8
+	BRB	42$
+50$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$BIT_OP(table, x, y, result)
+;
+; Computes a logical operation of two bit strings into a third, as long as
+; the result's descriptor says, x and y padded with zeros to its length.
+; table, passed by value, says the operation as BOOL's third argument does
+; (19.2): its bit k is the result for a pair of bits (x, y) with k = 2x+y.
+; So & is 8, | is 14, and ^x, passed as both x and y, is 3. Returns
+; SS$_NORMAL in R0.
+;
+; Each 32 bits: a (R6) and b (R7) are x's and y's, and the result r (R8)
+; gathers the bits of each pair the table makes 1:
+;
+;	(0,0): ^(a|b)	(0,1): b&^a	(1,0): a&^b	(1,1): a&b
+;
+; BICL3 m,s,d is s with the bits set in m cleared: s & ^m.
+;
+	.ENTRY	PLIG$BIT_OP,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVL	16(AP),R4		; the result's descriptor
+	MOVZWL	DSC$W_LENGTH(R4),R11	; its length
+	CLRL	R5			; the bits done
+10$:	SUBL3	R5,R11,R0		; the bits left
+	BLEQ	30$
+	CMPL	R0,#32
+	BLEQ	12$
+	MOVL	#32,R0
+12$:	MOVL	8(AP),R1		; x's next bits
+	JSB	CHUNK
+	MOVL	R1,R6
+	MOVL	12(AP),R1		; y's
+	JSB	CHUNK
+	MOVL	R1,R7
+	CLRL	R8
+	BBC	#0,4(AP),14$		; (0,0)
+	BISL3	R6,R7,R9
+	MCOML	R9,R9
+	BISL2	R9,R8
+14$:	BBC	#1,4(AP),16$		; (0,1)
+	BICL3	R6,R7,R9
+	BISL2	R9,R8
+16$:	BBC	#2,4(AP),18$		; (1,0)
+	BICL3	R7,R6,R9
+	BISL2	R9,R8
+18$:	BBC	#3,4(AP),20$		; (1,1)
+	MCOML	R7,R9
+	BICL3	R9,R6,R9
+	BISL2	R9,R8
+20$:	ADDL3	DSC$L_POS(R4),R5,R1	; stored in the result
+	INSV	R8,R1,R0,@DSC$A_POINTER(R4)
+	ADDL2	R0,R5
+	BRB	10$
+30$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; order = PLIG$BIT_CMP(x, y)
+;
+; Compares two bit strings as PL/I does (12.2.2; IBM's rule, the plan's
+; A.4): the shorter padded with zeros on the right, the first bit that
+; differs deciding, the string with a 1 there the greater. Returns -1, 0,
+; or 1 in R0 as x is less than, equal to, or greater than y.
+;
+; In each 32 bits, XORL3 gives the bits that differ; FFS finds the lowest,
+; the first in PL/I's order; BBS tests x's bit there.
+;
+	.ENTRY	PLIG$BIT_CMP,^M<R2,R5,R6,R7,R9,R10,R11>
+	MOVL	4(AP),R1		; the longer length, in R11
+	MOVZWL	DSC$W_LENGTH(R1),R11
+	MOVL	8(AP),R1
+	MOVZWL	DSC$W_LENGTH(R1),R2
+	CMPL	R2,R11
+	BLEQ	5$
+	MOVL	R2,R11
+5$:	CLRL	R5			; the bits done
+10$:	SUBL3	R5,R11,R0		; the bits left
+	BLEQ	30$			; none: equal
+	CMPL	R0,#32
+	BLEQ	12$
+	MOVL	#32,R0
+12$:	MOVL	4(AP),R1
+	JSB	CHUNK
+	MOVL	R1,R6
+	MOVL	8(AP),R1
+	JSB	CHUNK
+	XORL3	R1,R6,R7		; the bits that differ
+	BNEQ	20$
+	ADDL2	R0,R5
+	BRB	10$
+20$:	FFS	#0,#32,R7,R7		; the first of them
+	BBS	R7,R6,22$		; set in x: x is the greater
+	MNEGL	#1,R0
+	RET
+22$:	MOVL	#1,R0
+	RET
+30$:	CLRL	R0
+	RET
+
+;
+; any = PLIG$BIT_ANY(x)
+;
+; Tests a bit string as IF, DO WHILE, and DO UNTIL do (14.4: "If any bit of
+; the value is 1, then the test expression is true"): returns 1 in R0 if
+; any of its bits is 1, else 0.
+;
+	.ENTRY	PLIG$BIT_ANY,^M<R5,R9,R10,R11>
+	MOVL	4(AP),R1
+	MOVZWL	DSC$W_LENGTH(R1),R11
+	CLRL	R5			; the bits done
+10$:	SUBL3	R5,R11,R0		; the bits left
+	BLEQ	30$			; none: all zeros
+	CMPL	R0,#32
+	BLEQ	12$
+	MOVL	#32,R0
+12$:	MOVL	4(AP),R1
+	JSB	CHUNK
+	TSTL	R1
+	BNEQ	20$
+	ADDL2	R0,R5
+	BRB	10$
+20$:	MOVL	#1,R0
+	RET
+30$:	CLRL	R0
+	RET
+
+;
+; CHUNK, by JSB: R1 is a class UBS descriptor's address, R5 a bit number k
+; counted from the string's first bit, and R0 a count c from 1 to 32.
+; Returns in R1 the string's c bits from bit k, the first the lowest,
+; zeros for any past the string's end. Changes R9 and R10.
+;
+CHUNK:	MOVZWL	DSC$W_LENGTH(R1),R9
+	SUBL2	R5,R9			; the string's bits from k on
+	BGTR	10$
+	CLRL	R1			; none: all zeros
+	RSB
+10$:	CMPL	R9,R0			; at most c of them
+	BLEQ	20$
+	MOVL	R0,R9
+20$:	ADDL3	DSC$L_POS(R1),R5,R10	; bit k's position
+	EXTZV	R10,R9,@DSC$A_POINTER(R1),R1
+	RSB
+
+	.END

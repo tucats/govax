@@ -200,6 +200,17 @@ type Symbol struct {
 // Size is how many bytes a variable takes: an array's every element. (A
 // member inheriting dimensions isn't connected: its size isn't asked.)
 func (s *Symbol) Size() int {
+	if s.Array != nil && s.Array.Bits {
+		// A packed array: its elements' bits, a bit string's length or a
+		// structure's of nothing but unaligned bit strings.
+		bits := int64(s.Type.Length)
+		if s.Member != nil {
+			bits = s.Member.Bits
+		}
+
+		return int((s.Array.Count*bits + 7) / 8)
+	}
+
 	if s.Array != nil {
 		return int(s.Array.Count) * s.Type.Size()
 	}
@@ -306,7 +317,7 @@ type Held struct {
 
 // Put is PUT [SKIP[(n)]] [LIST(items)] to SYSPRINT. Skip is the number of
 // lines SKIP moves (0 without SKIP), done before the items (17.1.2). Each
-// item is FIXED BINARY, FIXED DECIMAL (a constant), or CHARACTER.
+// item is a computational value, or a whole array or structure of them.
 type Put struct {
 	StmtBase
 	Skip  int
@@ -365,7 +376,8 @@ var opNames = [...]string{"+", "-", "*", "/", "-", "^", "&", "|", "=", "^=", "<"
 func (o Op) String() string { return opNames[o] }
 
 // Const is a constant: a FIXED value (Value, scaled: consts.go), a FLOAT
-// one (Float), a CHARACTER one (Text), or a BIT(1) one (Value 0 or 1).
+// one (Float), a CHARACTER one (Text), or a BIT one (Text, its bits as 0s
+// and 1s, the first leftmost as PUT LIST writes them).
 type Const struct {
 	T     Type
 	Value *big.Int
@@ -399,7 +411,8 @@ type Elem struct {
 	Pos        source.Pos
 }
 
-// Unary is -Operand (FIXED BINARY) or ^Operand (BIT(1)).
+// Unary is -Operand (arithmetic) or ^Operand (a bit string, each bit
+// complemented: 12.2.1).
 type Unary struct {
 	Op      Op
 	Operand Expr
@@ -523,18 +536,18 @@ type Convert struct {
 	T       Type
 }
 
-// Concat is Left || Right of CHARACTER values (12.2.2), CHARACTER(l1+l2):
-// VARYING, its length known only when the program runs, if either operand
-// is, its maximum the two maxima's sum, at most 32767 (Phase 124's A.8).
-// Two constants are folded instead.
+// Concat is Left || Right of CHARACTER values or of BIT values (12.2.2),
+// CHARACTER(l1+l2) or BIT(l1+l2): VARYING, its length known only when the
+// program runs, if either operand is, its maximum the two maxima's sum, at
+// most 32767 (Phase 124's A.8). Two constants are folded instead.
 type Concat struct {
 	Left, Right Expr
 	T           Type
 }
 
-// Substr is SUBSTR(String, Start[, Length]) of a CHARACTER value (19.2): the
-// Length characters from Start, or the rest of the string when Length is
-// nil. Start and Length are FIXED BINARY integers. T is CHARACTER(j) for a
+// Substr is SUBSTR(String, Start[, Length]) of a CHARACTER or BIT value
+// (19.2): the Length characters or bits from Start, or the rest of the
+// string when Length is nil. Start and Length are FIXED BINARY integers. T is CHARACTER(j) for a
 // constant length j (or a fixed string's rest from a constant start);
 // otherwise VARYING, at most the string's maximum. As an assignment's target
 // (the pseudovariable, 12.5) String is a variable or element, and the
@@ -545,7 +558,7 @@ type Substr struct {
 	Pos                   source.Pos
 }
 
-// StringLength is LENGTH(Of) of a CHARACTER value whose length is known
+// StringLength is LENGTH(Of) of a CHARACTER or BIT value whose length is known
 // only when the program runs (19.2: a VARYING string's current length):
 // FIXED BINARY(31). A length known when compiling is a constant instead.
 type StringLength struct {
@@ -554,18 +567,23 @@ type StringLength struct {
 }
 
 // Compare is a comparison, BIT(1). Its operands are both of one
-// arithmetic kind, converted to their derived type's as Arith's are, or
-// both CHARACTER (the shorter padded with blanks, 12.2.2).
+// arithmetic kind, converted to their derived type's as Arith's are, both
+// CHARACTER (the shorter padded with blanks, 12.2.2), or both BIT (the
+// shorter padded with zeros, the first differing bit deciding, 1 above 0).
 type Compare struct {
 	Op          Op
 	Left, Right Expr
 }
 
-// Logical is Left & Right or Left | Right on BIT(1) values, which a test
-// may stop evaluating once it knows the result (12.3).
+// Logical is Left & Right or Left | Right on bit strings, of type
+// BIT(max(l1,l2)), the shorter padded with zeros (Phase 124's A.4). On two
+// BIT(1) operands a test may stop evaluating once it knows the result
+// (12.3); on longer ones a test can't, since '10'B & '01'B is false though
+// each is true, and the value is computed, then tested.
 type Logical struct {
 	Op          Op
 	Left, Right Expr
+	T           Type
 }
 
 // Type returns the expression's type.
@@ -582,7 +600,7 @@ func (e *Compare) Type() Type      { return bit1 }
 func (e *Concat) Type() Type       { return e.T }
 func (e *Substr) Type() Type       { return e.T }
 func (e *StringLength) Type() Type { return Binary(MaxBinary) }
-func (e *Logical) Type() Type      { return bit1 }
+func (e *Logical) Type() Type      { return e.T }
 
 // Position returns where the expression starts.
 func (e *Const) Position() source.Pos        { return e.Pos }

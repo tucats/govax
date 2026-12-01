@@ -1,0 +1,124 @@
+static BITS.INIT  static $DATA  1 bytes  (1:2) BIT(3)
+  +0  53.B
+routine BITS main frame 116
+  slot  A      -9    1   BIT(4)
+  slot  B      -10   1   BIT(8)
+  slot  L      -15   5   BIT(40)
+  slot  M      -23   8   BIT(64)
+  slot  D      -24   1   BIT(1)
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  F      -28   4   (1:10) BIT(3)
+  slot  S      -8    3   structure of 3 bytes
+  slot  $T1    -32   4   a || value
+  slot  $T2    -44   9   a || value
+  slot  $D1    -56   12  a bit string's descriptor
+  slot  $D2    -68   12  a bit string's descriptor
+  slot  $D3    -80   12  a bit string's descriptor
+  slot  $D4    -92   12  a bit string's descriptor
+  slot  $T3    -100  5   a bit string's value
+  slot  $D5    -112  12  a bit string's descriptor
+  slot  $E1    -116  4   an element's number, in a whole array
+  datum $K1    descriptor UBS VU length 64 (prototype)
+  datum $K2    descriptor UBS VU length 64 pos 4 (prototype)
+  datum $K3    descriptor UBS VU length 68 (prototype)
+  datum $K4    descriptor UBS VU length 40 (prototype)
+  datum $K5    control SKIP(0)
+  datum $K6    descriptor UBS VU length 4 (prototype)
+  datum $K7    descriptor UBS VU length 3 (prototype)
+B1:
+  ; line 5
+  ; line 10
+  insert A:4.L = 5.L
+  ; line 11
+  assign $T1 = field(A:4.L)
+  insert $T1{bit 4.L}:1.L = 1.L
+  insert B:8.L = or(and(xor(field(A:4.L), 15.L), field(S+1{bit 3.L}:6.L)), $T1.L)
+  ; line 12
+  insert F{bit add(mul(I.L, 3.L), -3.L)}:3.L = field(S+1:3.L)
+  ; line 13
+  when lt(order(field(A:4.L), field(B:8.L)), 0.L) {assign $T1 = 1.L} else {assign $T1 = 0.L}
+  insert D:1.L = $T1.L
+  ; line 14
+  branch ne(field(A:4.L), 0.L) B2 B3
+B2:  ; IF's THEN
+  ; line 14
+  assign I = 1.L
+  jump B3
+B3:  ; after the IF
+  ; line 15
+  insert $T2:4.L = field(A:4.L)
+  move $D1(12) = $K1(12)
+  assign $D1+4 = addr(M)
+  move $D2(12) = $K2(12)
+  assign $D2+4 = addr($T2)
+  call PLIG$BIT_MOVE(addr($D1), addr($D2))
+  move $D3(12) = $K3(12)
+  assign $D3+4 = addr($T2)
+  move $D4(12) = $K4(12)
+  assign $D4+4 = addr(L)
+  call PLIG$BIT_MOVE(addr($D3), addr($D4))
+  ; line 16
+  move $D1(12) = $K4(12)
+  assign $D1+4 = addr(L)
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(L)
+  move $D3(12) = $K4(12)
+  assign $D3+4 = addr($T3)
+  call PLIG$BIT_OP(3.L, addr($D1), addr($D2), addr($D3))
+  move $D4(12) = $K4(12)
+  assign $D4+4 = addr($T3)
+  move $D5(12) = $K1(12)
+  assign $D5+4 = addr(M)
+  call PLIG$BIT_MOVE(addr($D4), addr($D5))
+  ; line 17
+  branch {move $D1(12) = $K4(12); assign $D1+4 = addr(L); move $D2(12) = $K1(12); assign $D2+4 = addr(M); call $T1 = PLIG$BIT_CMP(addr($D1), addr($D2))} gt($T1.L, 0.L) B4 B5
+B4:  ; IF's THEN
+  ; line 17
+  assign I = 2.L
+  jump B5
+B5:  ; after the IF
+  ; line 18
+  branch {move $D3(12) = $K4(12); assign $D3+4 = addr(L); call $T1 = PLIG$BIT_ANY(addr($D3))} ne($T1.L, 0.L) B6 B7
+B6:  ; IF's THEN
+  ; line 18
+  assign I = 3.L
+  jump B7
+B7:  ; after the IF
+  ; line 19
+  assign $T1 = sub(I.L, 1.L)
+  insert L{bit $T1.L}:3.L = field(A{bit 1.L}:3.L)
+  ; line 20
+  call PLIG$PUT_BEGIN(addr($K5))
+  move $D4(12) = $K6(12)
+  assign $D4+4 = addr(A)
+  call PLIG$PUT_ITEM(addr($D4))
+  move $D5(12) = $K4(12)
+  assign $D5+4 = addr(L)
+  call PLIG$PUT_ITEM(addr($D5))
+  assign $E1 = 0.L
+  jump B8
+B8:  ; the test for each element of F
+  branch lt($E1.L, 10.L) B9 B10
+B9:  ; each element of F
+  move $D1(12) = $K7(12)
+  assign $D1+4 = addr(F)
+  assign $D1+8 = mul($E1.L, 3.L)
+  call PLIG$PUT_ITEM(addr($D1))
+  assign $E1 = add($E1.L, 1.L)
+  jump B8
+B10:  ; after each element of F
+  assign $E1 = 0.L
+  jump B11
+B11:  ; the test for each element of INIT
+  branch lt($E1.L, 2.L) B12 B13
+B12:  ; each element of INIT
+  move $D2(12) = $K7(12)
+  assign $D2+4 = addr(BITS.INIT)
+  assign $D2+8 = mul($E1.L, 3.L)
+  call PLIG$PUT_ITEM(addr($D2))
+  assign $E1 = add($E1.L, 1.L)
+  jump B11
+B13:  ; after each element of INIT
+  call PLIG$PUT_END()
+  ; line 21
+  return 1.L

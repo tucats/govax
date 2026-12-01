@@ -1,0 +1,91 @@
+/* Bit strings (Phase 124's subtask 3): constants in bases 2 and 16,
+   assignment padding with zeros and cutting, ^ & | and || on strings
+   short (in a longword) and long (by GOVAX$PLIRTL), comparisons of
+   strings of different lengths, tests of any length, a comparison's value
+   stored, SUBSTR read and written (a move onto the same string, from the
+   end back), LENGTH, BIT(0), a packed array, unaligned members of a
+   structure and an array of structures of them, STATIC and AUTOMATIC
+   INITIAL, several targets, and PUT LIST of each. */
+BITS: PROCEDURE OPTIONS(MAIN);
+    DECLARE A BIT(4), B BIT(8) ALIGNED, C BIT(40), D BIT(1), E BIT(0);
+    DECLARE F(10) BIT(3);
+    DECLARE FLAGS(3) BIT(1) STATIC INITIAL('1'B, '0'B, '1'B);
+    DECLARE 1 S, 2 X CHARACTER(1), 2 P BIT(3), 2 Q BIT(6), 2 R BIT(1);
+    DECLARE 1 T(2) STATIC, 2 M BIT(3) INITIAL('101'B, '011'B),
+              2 N BIT(2) INITIAL('11'B, '01'B);
+    DECLARE 1 U(2), 2 M BIT(3), 2 N BIT(2);
+    DECLARE AUTO BIT(5) INITIAL('11'B), HEX BIT(12) INITIAL('EF8'B4);
+    DECLARE (L1, L2) BIT(70), K BIT(100);
+    DECLARE (I, J) FIXED BINARY(31);
+
+    A = '1010'B;
+    B = A;
+    PUT SKIP LIST(A, B);
+    B = ^A;
+    PUT SKIP LIST(B, A & '0110'B, A | '0101'B, A || '11'B);
+    C = A || B || '1'B || (27)'01'B;
+    PUT SKIP LIST(C);
+    C = ^C;
+    PUT SKIP LIST(C, LENGTH(C));
+    D = A > B;
+    PUT SKIP LIST(D, A < B, A = '1010000'B);
+    IF A THEN PUT SKIP LIST('A IS TRUE');
+    IF C & '0'B THEN PUT SKIP LIST('WRONG'); ELSE PUT SKIP LIST('AND FALSE');
+    IF C > (40)'0'B THEN PUT SKIP LIST('C BIG');
+
+    DO I = 1 TO 10;
+        F(I) = SUBSTR('101100111000111000111'B, I, 3);
+    END;
+    PUT SKIP LIST(F);
+
+    S.X = 'S';
+    S.P = '111'B;
+    S.Q = '010101'B;
+    S.R = '1'B;
+    PUT SKIP LIST(S.P, S.Q, S.R);
+    SUBSTR(S.Q, 2, 3) = '111'B;
+    PUT SKIP LIST(S.Q, SUBSTR(C, 3, 10));
+    PUT SKIP LIST(S);
+
+    PUT SKIP LIST(FLAGS, T, AUTO, HEX);
+    U = T;
+    PUT SKIP LIST(U);
+    U(1) = U(2);
+    PUT SKIP LIST(U);
+    DO I = 1 TO 2;
+        U(I).N = ^U(I).N;
+    END;
+    PUT SKIP LIST(U);
+
+    L1, L2 = (35)'10'B;
+    PUT SKIP LIST(L1 = L2, L1 > L2, L1 < L2);
+    SUBSTR(L2, 70, 1) = '1'B;
+    PUT SKIP LIST(L1 = L2, L1 > L2, L1 < L2);
+    K = L1 || L2;
+    PUT SKIP LIST(K);
+    L1 = SUBSTR(L1, 2);
+    PUT SKIP LIST(L1);
+    L2 = (70)'0'B;
+    IF L2 THEN PUT SKIP LIST('WRONG'); ELSE PUT SKIP LIST('L2 ZERO');
+    SUBSTR(L2, 66, 1) = '1'B;
+    IF L2 THEN PUT SKIP LIST('L2 NOT ZERO');
+    SUBSTR(L2, 2) = L2;
+    PUT SKIP LIST(SUBSTR(L2, 60), SUBSTR(L2 | L1, 60));
+
+    I = 3;
+    J = 4;
+    PUT SKIP LIST(SUBSTR(L1, I, J) || SUBSTR(L1, 1, I), LENGTH(SUBSTR(L1, I)));
+    PUT SKIP LIST(^SUBSTR(L1, I, J), SUBSTR('1100'B, I) | '0'B);
+    K = ^K & L1;
+    PUT SKIP LIST(K);
+    PUT SKIP LIST(K = L1, K > L1, (100)'0'B < K);
+    PUT SKIP LIST(E, LENGTH(E), E || '1'B);
+
+    I = 0;
+    DO WHILE(^FLAGS(2) & I < 3);
+        I = I + 1;
+    END;
+    PUT SKIP LIST(I);
+    FLAGS(2) = (I = 3) | FLAGS(1);
+    PUT SKIP LIST(FLAGS);
+END BITS;

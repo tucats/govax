@@ -35,6 +35,6 @@
 24:26 SUBSTRLENGTH a SUBSTR can't take -1 characters of a string of 10 (19.2)
 25:23 NOTINT 2.5 isn't an integer, and is converted to one here, its fraction dropped
 26:15 BADCONCAT || joins two character strings or two bit strings, not CHARACTER(10) and FIXED BINARY(31) (12.2.2)
-27:18 BUILTINTYPE SUBSTR takes a character string, not FIXED BINARY(31)
+27:18 BUILTINTYPE SUBSTR takes a character or bit string, not FIXED BINARY(31)
 28:5 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value
 29:9 BUILTINARGS LENGTH takes 1 argument, not 2

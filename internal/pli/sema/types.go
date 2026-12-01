@@ -36,8 +36,11 @@ const (
 	// Varying is set (8.3.2).
 	Character
 
-	// Bit is BIT(n). In the subset only BIT(1), the value of a comparison
-	// and of &, |, and ^ on comparisons, used only as a test.
+	// Bit is BIT(n) (8.4): n bits, the first the lowest bit of the lowest
+	// byte (Phase 124's A.2). A comparison's value is BIT(1). An
+	// expression's type is VARYING when its length is known only when the
+	// program runs (a SUBSTR of a computed length, a || of one), at most
+	// Length; PL/I has no BIT VARYING variables.
 	Bit
 
 	// Structure is a major or minor structure (10.2), or one element of an
@@ -84,8 +87,8 @@ type Type struct {
 	// Format is a FLOAT type's VAX format, F, D, G, or H (FloatFormat).
 	Format vaxfloat.Format
 
-	// Length is a CHARACTER or BIT type's length: a VARYING one's
-	// maximum.
+	// Length is a CHARACTER or BIT type's length, in characters or bits:
+	// a VARYING one's maximum.
 	Length int
 
 	// Varying is set on CHARACTER(n) VARYING: a variable's current length
@@ -121,6 +124,16 @@ func Char(n int) Type { return Type{Kind: Character, Length: n} }
 
 // VaryingChar is CHARACTER(n) VARYING.
 func VaryingChar(n int) Type { return Type{Kind: Character, Length: n, Varying: true} }
+
+// Bits is BIT(n).
+func Bits(n int) Type { return Type{Kind: Bit, Length: n} }
+
+// VaryingBits is a bit string's type whose length is known only when the
+// program runs, at most n: an expression's, never a variable's.
+func VaryingBits(n int) Type { return Type{Kind: Bit, Length: n, Varying: true} }
+
+// IsString reports whether the type is CHARACTER or BIT.
+func (t Type) IsString() bool { return t.Kind == Character || t.Kind == Bit }
 
 // FloatFormat is Table 8-3, the VAX format of FLOAT BINARY(p) (binary) or
 // FLOAT DECIMAL(p):
@@ -282,6 +295,10 @@ func (t Type) Short() string {
 
 		return fmt.Sprintf("CHAR(%d)", t.Length)
 	case Bit:
+		if t.Varying {
+			return fmt.Sprintf("BIT(%d) VAR", t.Length)
+		}
+
 		return fmt.Sprintf("BIT(%d)", t.Length)
 	case Structure:
 		return fmt.Sprintf("STRUCT(%d)", t.Length)

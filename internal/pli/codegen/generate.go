@@ -211,6 +211,9 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 			w.Statement("", ".ASCII", p, "")
 		}
 
+	case ir.BitsDatum:
+		writeBits(w, label, d.Text)
+
 	case ir.PackedDatum:
 		w.Label(label)
 		w.Statement("", ".PACKED", packed(d.Value, d.Digits), fmt.Sprintf("FIXED DECIMAL(%d)", d.Digits))
@@ -229,6 +232,36 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 
 	case ir.DescriptorDatum:
 		g.writeDescriptor(w, label, d.Descriptor)
+	}
+}
+
+// writeBits writes a bit-string constant as bytes, 16 to a .BYTE, its first
+// bit the first byte's lowest (Phase 124's A.2), with the constant as PL/I
+// writes it in the comment (cut if long).
+func writeBits(w *macgen.Writer, label, bits string) {
+	shown := bits
+	if len(shown) > 40 {
+		shown = shown[:37] + "..."
+	}
+
+	w.LabelComment(label, "'"+shown+"'B")
+
+	var bytes []string
+
+	for i := 0; i < len(bits); i += 8 {
+		v := 0
+
+		for k := i; k < min(i+8, len(bits)); k++ {
+			if bits[k] == '1' {
+				v |= 1 << (k - i)
+			}
+		}
+
+		bytes = append(bytes, fmt.Sprintf("^X%02X", v))
+	}
+
+	for i := 0; i < len(bytes); i += 16 {
+		w.Statement("", ".BYTE", strings.Join(bytes[i:min(i+16, len(bytes))], ","), "")
 	}
 }
 
@@ -260,13 +293,14 @@ var (
 		ir.DtypeB: "DSC$K_DTYPE_B", ir.DtypeW: "DSC$K_DTYPE_W", ir.DtypeL: "DSC$K_DTYPE_L",
 		ir.DtypeT: "DSC$K_DTYPE_T", ir.DtypeP: "DSC$K_DTYPE_P",
 		ir.DtypeF: "DSC$K_DTYPE_F", ir.DtypeD: "DSC$K_DTYPE_D", ir.DtypeG: "DSC$K_DTYPE_G", ir.DtypeH: "DSC$K_DTYPE_H",
+		ir.DtypeVU: "DSC$K_DTYPE_VU",
 	}
-	classNames = map[ir.Class]string{ir.ClassS: "DSC$K_CLASS_S", ir.ClassSD: "DSC$K_CLASS_SD"}
+	classNames = map[ir.Class]string{ir.ClassS: "DSC$K_CLASS_S", ir.ClassSD: "DSC$K_CLASS_SD", ir.ClassUBS: "DSC$K_CLASS_UBS"}
 )
 
 // writeDescriptor writes a descriptor: DSC$W_LENGTH, DSC$B_DTYPE,
 // DSC$B_CLASS, DSC$A_POINTER, and for class SD DSC$B_SCALE, DSC$B_DIGITS,
-// DSC$B_AFLAGS, and a reserved byte. A prototype's address is 0, filled in
+// DSC$B_AFLAGS, and a reserved byte; for class UBS DSC$L_POS. A prototype's address is 0, filled in
 // at each use from a copy in the frame.
 func (g *routineGen) writeDescriptor(w *macgen.Writer, label string, d *ir.Descriptor) {
 	what := "a descriptor"
@@ -290,5 +324,7 @@ func (g *routineGen) writeDescriptor(w *macgen.Writer, label string, d *ir.Descr
 		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,8,0", d.Scale, d.Digits), "scale, digits, binary scale")
 	case d.Class == ir.ClassSD:
 		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,0,0", d.Scale, d.Digits), "scale, digits")
+	case d.Class == ir.ClassUBS:
+		w.Statement("", ".LONG", strconv.Itoa(d.Pos), "the first bit's position")
 	}
 }

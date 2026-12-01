@@ -202,6 +202,9 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.Move:
 		g.move(s)
 
+	case *ir.Insert:
+		g.insert(s)
+
 	case *ir.Call:
 		g.call(s)
 
@@ -429,6 +432,23 @@ func (g *routineGen) call(c *ir.Call) {
 
 	g.uses(0, 1)
 	g.emit("CALLS", "", immediate(int64(len(c.Args))), "G^"+c.Routine)
+
+	if c.Result != nil {
+		g.emit("MOVL", "", "R0", g.mem(*c.Result))
+	}
+}
+
+// insert writes an Insert: INSV value,pos,size,base. The field's position
+// and size are made operands that take no register first (leaf), then the
+// value is computed, then the place's index, if it has one, is held while
+// the INSV runs.
+func (g *routineGen) insert(s *ir.Insert) {
+	pos, size := g.bitPosition(s.To.Bit, numRegisters), g.leaf(s.Size, numRegisters)
+	value := g.operand(g.fit(s.Value))
+	base := g.place(g.fitMem(byteMem(s.To), numRegisters-1), 1)
+	p, n := g.operand(pos), g.operand(size)
+	g.free(value, base, p, n)
+	g.emit("INSV", "", value.text, p.text, n.text, base.text)
 }
 
 // terminator writes how control leaves a block. Nothing is written to go

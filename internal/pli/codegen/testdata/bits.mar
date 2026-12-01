@@ -1,0 +1,271 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+BITS.INIT:				; INIT, (1:2) BIT(3), STATIC in $DATA
+	.BYTE	53
+
+; Storage map for BITS, the main procedure: a frame of 120 bytes below FP
+;   A     BIT(4)                                 -9(FP)           BITS.A
+;   B     BIT(8)                                 -10(FP)          BITS.B
+;   L     BIT(40)                                -15(FP)          BITS.L
+;   M     BIT(64)                                -23(FP)          BITS.M
+;   D     BIT(1)                                 -24(FP)          BITS.D
+;   I     FIXED BINARY(31)                       -4(FP)           BITS.I
+;   F     (1:10) BIT(3)                          -28(FP)          BITS.F
+;   S     structure of 3 bytes                   -8(FP)           BITS.S
+;     .X  CHARACTER(1)                           +0
+;     .P  BIT(3)                                 +1
+;     .Q  BIT(6)                                 +1.3
+;   $T1   a || value                             -32(FP)          BITS.$T1
+;   $T2   a || value                             -44(FP)          BITS.$T2
+;   $D1   a bit string's descriptor              -56(FP)          BITS.$D1
+;   $D2   a bit string's descriptor              -68(FP)          BITS.$D2
+;   $D3   a bit string's descriptor              -80(FP)          BITS.$D3
+;   $D4   a bit string's descriptor              -92(FP)          BITS.$D4
+;   $T3   a bit string's value                   -100(FP)         BITS.$T3
+;   $D5   a bit string's descriptor              -112(FP)         BITS.$D5
+;   $E1   an element's number, in a whole array  -116(FP)         BITS.$E1
+;   $X1   a part of an expression                -120(FP)         BITS.$X1
+;   INIT  (1:2) BIT(3)                           STATIC in $DATA  BITS.INIT
+;
+BITS.A = -9				; A, BIT(4)
+BITS.B = -10				; B, BIT(8)
+BITS.L = -15				; L, BIT(40)
+BITS.M = -23				; M, BIT(64)
+BITS.D = -24				; D, BIT(1)
+BITS.I = -4				; I, FIXED BINARY(31)
+BITS.F = -28				; F, (1:10) BIT(3)
+BITS.S = -8				; S, structure of 3 bytes
+BITS.$T1 = -32				; $T1, a || value
+BITS.$T2 = -44				; $T2, a || value
+BITS.$D1 = -56				; $D1, a bit string's descriptor
+BITS.$D2 = -68				; $D2, a bit string's descriptor
+BITS.$D3 = -80				; $D3, a bit string's descriptor
+BITS.$D4 = -92				; $D4, a bit string's descriptor
+BITS.$T3 = -100				; $T3, a bit string's value
+BITS.$D5 = -112				; $D5, a bit string's descriptor
+BITS.$E1 = -116				; $E1, an element's number, in a whole array
+BITS.$X1 = -120				; $X1, a part of an expression
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+BITS.$K1:				; a descriptor's prototype
+	.WORD	64			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITS.$K2:				; a descriptor's prototype
+	.WORD	64			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	4			; the first bit's position
+BITS.$K3:				; a descriptor's prototype
+	.WORD	68			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITS.$K4:				; a descriptor's prototype
+	.WORD	40			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITS.$K5:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+BITS.$K6:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITS.$K7:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Bit strings in the IR: fields and inserts of short strings (a member
+;    2     inside a byte, a packed array's element), the operators on longwords,
+;    3     the order of two strings, tests, a comparison's value stored, long
+;    4     strings through GOVAX$PLIRTL's routines, PUT LIST of bits. */
+;    5  BITS: PROC OPTIONS(MAIN);
+	.ENTRY	BITS,^M<IV,DV,R2>
+	SUBL2	#120,SP			; the frame
+;    6      DECLARE A BIT(4), B BIT(8), L BIT(40), M BIT(64), D BIT(1), I FIXED BIN(31);
+;    7      DECLARE F(10) BIT(3);
+;    8      DECLARE 1 S, 2 X CHAR(1), 2 P BIT(3), 2 Q BIT(6);
+;    9      DECLARE INIT(2) BIT(3) STATIC INIT('101'B, '011'B);
+;   10      A = '1010'B;
+	INSV	#5,#0,#4,BITS.A(FP)
+;   11      B = ^A & S.Q | A || '1'B;
+	EXTZV	#0,#4,BITS.A(FP),BITS.$T1(FP)
+	INSV	#1,#4,#1,BITS.$T1(FP)
+	EXTZV	#0,#4,BITS.A(FP),R0
+	XORL2	#15,R0
+	EXTZV	#3,#6,BITS.S+1(FP),R1
+	MCOML	R1,R2
+	BICL3	R2,R0,R0
+	BISL2	BITS.$T1(FP),R0
+	INSV	R0,#0,#8,BITS.B(FP)
+;   12      F(I) = S.P;
+	MULL3	BITS.I(FP),#3,R0
+	ADDL3	R0,#-3,BITS.$X1(FP)
+	EXTZV	#0,#3,BITS.S+1(FP),R0
+	INSV	R0,BITS.$X1(FP),#3,BITS.F(FP)
+;   13      D = A < B;
+	EXTZV	#0,#4,BITS.A(FP),R0
+	EXTZV	#0,#8,BITS.B(FP),R1
+	XORL3	R1,R0,R2
+	BEQL	BITS.$10
+	FFS	#0,#32,R2,R2
+	BBS	R2,R0,BITS.$9
+	MNEGL	#1,R2
+	BRB	BITS.$10
+BITS.$9:
+	MOVL	#1,R2
+BITS.$10:
+	TSTL	R2
+	BLSS	BITS.$11
+	BRW	BITS.$8
+BITS.$11:
+	MOVL	#1,BITS.$T1(FP)
+	BRW	BITS.$12
+BITS.$8:
+	CLRL	BITS.$T1(FP)
+BITS.$12:
+	INSV	BITS.$T1(FP),#0,#1,BITS.D(FP)
+;   14      IF A THEN I = 1;
+	EXTZV	#0,#4,BITS.A(FP),R0
+	TSTL	R0
+	BNEQ	BITS.$13
+	BRW	BITS.$1
+BITS.$13:
+	MOVL	#1,BITS.I(FP)
+BITS.$1:				; after the IF
+;   15      L = A || M;
+	EXTZV	#0,#4,BITS.A(FP),R0
+	INSV	R0,#0,#4,BITS.$T2(FP)
+	MOVQ	BITS.$K1,BITS.$D1(FP)
+	MOVL	BITS.$K1+8,BITS.$D1+8(FP)
+	MOVAB	BITS.M(FP),BITS.$D1+4(FP)
+	MOVQ	BITS.$K2,BITS.$D2(FP)
+	MOVL	BITS.$K2+8,BITS.$D2+8(FP)
+	MOVAB	BITS.$T2(FP),BITS.$D2+4(FP)
+	PUSHAB	BITS.$D2(FP)
+	PUSHAB	BITS.$D1(FP)
+	CALLS	#2,G^PLIG$BIT_MOVE
+	MOVQ	BITS.$K3,BITS.$D3(FP)
+	MOVL	BITS.$K3+8,BITS.$D3+8(FP)
+	MOVAB	BITS.$T2(FP),BITS.$D3+4(FP)
+	MOVQ	BITS.$K4,BITS.$D4(FP)
+	MOVL	BITS.$K4+8,BITS.$D4+8(FP)
+	MOVAB	BITS.L(FP),BITS.$D4+4(FP)
+	PUSHAB	BITS.$D4(FP)
+	PUSHAB	BITS.$D3(FP)
+	CALLS	#2,G^PLIG$BIT_MOVE
+;   16      M = ^L;
+	MOVQ	BITS.$K4,BITS.$D1(FP)
+	MOVL	BITS.$K4+8,BITS.$D1+8(FP)
+	MOVAB	BITS.L(FP),BITS.$D1+4(FP)
+	MOVQ	BITS.$K4,BITS.$D2(FP)
+	MOVL	BITS.$K4+8,BITS.$D2+8(FP)
+	MOVAB	BITS.L(FP),BITS.$D2+4(FP)
+	MOVQ	BITS.$K4,BITS.$D3(FP)
+	MOVL	BITS.$K4+8,BITS.$D3+8(FP)
+	MOVAB	BITS.$T3(FP),BITS.$D3+4(FP)
+	PUSHAB	BITS.$D3(FP)
+	PUSHAB	BITS.$D2(FP)
+	PUSHAB	BITS.$D1(FP)
+	PUSHL	#3
+	CALLS	#4,G^PLIG$BIT_OP
+	MOVQ	BITS.$K4,BITS.$D4(FP)
+	MOVL	BITS.$K4+8,BITS.$D4+8(FP)
+	MOVAB	BITS.$T3(FP),BITS.$D4+4(FP)
+	MOVQ	BITS.$K1,BITS.$D5(FP)
+	MOVL	BITS.$K1+8,BITS.$D5+8(FP)
+	MOVAB	BITS.M(FP),BITS.$D5+4(FP)
+	PUSHAB	BITS.$D5(FP)
+	PUSHAB	BITS.$D4(FP)
+	CALLS	#2,G^PLIG$BIT_MOVE
+;   17      IF L > M THEN I = 2;
+	MOVQ	BITS.$K4,BITS.$D1(FP)
+	MOVL	BITS.$K4+8,BITS.$D1+8(FP)
+	MOVAB	BITS.L(FP),BITS.$D1+4(FP)
+	MOVQ	BITS.$K1,BITS.$D2(FP)
+	MOVL	BITS.$K1+8,BITS.$D2+8(FP)
+	MOVAB	BITS.M(FP),BITS.$D2+4(FP)
+	PUSHAB	BITS.$D2(FP)
+	PUSHAB	BITS.$D1(FP)
+	CALLS	#2,G^PLIG$BIT_CMP
+	MOVL	R0,BITS.$T1(FP)
+	TSTL	BITS.$T1(FP)
+	BGTR	BITS.$14
+	BRW	BITS.$2
+BITS.$14:
+	MOVL	#2,BITS.I(FP)
+BITS.$2:				; after the IF
+;   18      IF L THEN I = 3;
+	MOVQ	BITS.$K4,BITS.$D3(FP)
+	MOVL	BITS.$K4+8,BITS.$D3+8(FP)
+	MOVAB	BITS.L(FP),BITS.$D3+4(FP)
+	PUSHAB	BITS.$D3(FP)
+	CALLS	#1,G^PLIG$BIT_ANY
+	MOVL	R0,BITS.$T1(FP)
+	TSTL	BITS.$T1(FP)
+	BNEQ	BITS.$15
+	BRW	BITS.$3
+BITS.$15:
+	MOVL	#3,BITS.I(FP)
+BITS.$3:				; after the IF
+;   19      SUBSTR(L, I, 3) = SUBSTR(A, 2);
+	SUBL3	#1,BITS.I(FP),BITS.$T1(FP)
+	EXTZV	#1,#3,BITS.A(FP),R0
+	INSV	R0,BITS.$T1(FP),#3,BITS.L(FP)
+;   20      PUT LIST(A, L, F, INIT);
+	PUSHAB	BITS.$K5
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	BITS.$K6,BITS.$D4(FP)
+	MOVL	BITS.$K6+8,BITS.$D4+8(FP)
+	MOVAB	BITS.A(FP),BITS.$D4+4(FP)
+	PUSHAB	BITS.$D4(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MOVQ	BITS.$K4,BITS.$D5(FP)
+	MOVL	BITS.$K4+8,BITS.$D5+8(FP)
+	MOVAB	BITS.L(FP),BITS.$D5+4(FP)
+	PUSHAB	BITS.$D5(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	BITS.$E1(FP)
+BITS.$5:				; the test for each element of F
+	CMPL	BITS.$E1(FP),#10
+	BLSS	BITS.$16
+	BRW	BITS.$4
+BITS.$16:
+	MOVQ	BITS.$K7,BITS.$D1(FP)
+	MOVL	BITS.$K7+8,BITS.$D1+8(FP)
+	MOVAB	BITS.F(FP),BITS.$D1+4(FP)
+	MULL3	BITS.$E1(FP),#3,BITS.$D1+8(FP)
+	PUSHAB	BITS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,BITS.$E1(FP)
+	BRW	BITS.$5
+BITS.$4:				; after each element of F
+	CLRL	BITS.$E1(FP)
+BITS.$7:				; the test for each element of INIT
+	CMPL	BITS.$E1(FP),#2
+	BLSS	BITS.$17
+	BRW	BITS.$6
+BITS.$17:
+	MOVQ	BITS.$K7,BITS.$D2(FP)
+	MOVL	BITS.$K7+8,BITS.$D2+8(FP)
+	MOVAB	BITS.INIT,BITS.$D2+4(FP)
+	MULL3	BITS.$E1(FP),#3,BITS.$D2+8(FP)
+	PUSHAB	BITS.$D2(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,BITS.$E1(FP)
+	BRW	BITS.$7
+BITS.$6:				; after each element of INIT
+	CALLS	#0,G^PLIG$PUT_END
+;   21  END BITS;
+	MOVL	#1,R0
+	RET
+
+	.END	BITS

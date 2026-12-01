@@ -52,9 +52,10 @@
 // Jump, a Branch on a condition, a Return, or NoReturn after STOP).
 // Nothing jumps into a block's middle. The statements are few: Assign
 // (store a binary value), Move (copy a character string, padding it with
-// blanks), Call (a GOVAX$PLIRTL routine), Decimal and Shift (packed
-// decimal arithmetic and moves, below), and Line (a PL/I statement's code
-// starts here, for the code generator's source comments).
+// blanks), Insert (store a bit field), Call (a GOVAX$PLIRTL routine),
+// Decimal and Shift (packed decimal arithmetic and moves, below), and Line
+// (a PL/I statement's code starts here, for the code generator's source
+// comments).
 //
 // Values are trees, not three-address code, because the VAX's
 // instructions take any operand straight from memory: I = J*K + L is
@@ -95,6 +96,13 @@
 // of them, is copied as one Move; given a scalar or written by PUT LIST it
 // is walked a scalar at a time (lowerstruct.go's eachScalar): a loop per
 // dimension, its index a count of bytes, then each member at its offset.
+//
+// A bit string's place may start inside a byte (lowerbits.go): Mem.Bit is
+// its first bit's distance from the byte, a member's bit or a packed
+// array's element's subscripts times strides in bits. A string of 32 bits
+// or fewer is a longword value, read by Field (EXTZV), stored by Insert
+// (INSV), and worked on by BitAnd, BitOr, BitXor, and BitOrder; a longer
+// one goes to GOVAX$PLIRTL's PLIG$BIT_ routines by class UBS descriptors.
 //
 // Conditions are trees too: a longword comparison (Cmp), a character one
 // (TextCmp, the shorter string padded with blanks, 12.2.2), a packed

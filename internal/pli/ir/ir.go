@@ -162,6 +162,10 @@ const (
 	// GOVAX$PLIRTL's PLIG$PUT_BEGIN: for now a longword, the SKIP count
 	// (0 for none); the options Phase 128 adds will be flags beside it.
 	ControlDatum
+
+	// BitsDatum is a bit-string constant, Text its bits as 0s and 1s, the
+	// first in the first byte's lowest bit (Phase 124's A.2): ⌈n/8⌉ bytes.
+	BitsDatum
 )
 
 // Datum is one item of the routine's constant data.
@@ -170,7 +174,7 @@ type Datum struct {
 	Name string
 	Kind DatumKind
 
-	// Text is a TextDatum's characters.
+	// Text is a TextDatum's characters, or a BitsDatum's bits.
 	Text string
 
 	// Value and Digits are a PackedDatum's value and digits, or a
@@ -196,6 +200,8 @@ func (d *Datum) Size() int {
 	switch d.Kind {
 	case TextDatum:
 		return len(d.Text)
+	case BitsDatum:
+		return (len(d.Text) + 7) / 8
 	case PackedDatum:
 		return d.Digits/2 + 1
 	case DescriptorDatum:
@@ -218,6 +224,10 @@ const (
 	// ClassSD is a scalar decimal: a number with its digits and scale,
 	// which GOVAX$PLIRTL needs for a FIXED value's LIST width (A.7).
 	ClassSD Class = 9
+
+	// ClassUBS is an unaligned bit string: DSC$L_POS bits past the byte
+	// DSC$A_POINTER addresses, DSC$W_LENGTH bits long (Phase 124's A.2).
+	ClassUBS Class = 13
 )
 
 // Dtype is a descriptor's data type, the calling standard's DSC$K_DTYPE_x.
@@ -225,15 +235,16 @@ type Dtype int
 
 // The data types used so far.
 const (
-	DtypeB Dtype = 6  // a byte integer
-	DtypeW Dtype = 7  // a word integer
-	DtypeL Dtype = 8  // a longword integer
-	DtypeF Dtype = 10 // F_floating
-	DtypeD Dtype = 11 // D_floating
-	DtypeT Dtype = 14 // text: CHARACTER
-	DtypeP Dtype = 21 // packed decimal
-	DtypeG Dtype = 27 // G_floating
-	DtypeH Dtype = 28 // H_floating
+	DtypeB  Dtype = 6  // a byte integer
+	DtypeW  Dtype = 7  // a word integer
+	DtypeL  Dtype = 8  // a longword integer
+	DtypeF  Dtype = 10 // F_floating
+	DtypeD  Dtype = 11 // D_floating
+	DtypeT  Dtype = 14 // text: CHARACTER
+	DtypeP  Dtype = 21 // packed decimal
+	DtypeG  Dtype = 27 // G_floating
+	DtypeH  Dtype = 28 // H_floating
+	DtypeVU Dtype = 34 // unaligned bit string: BIT
 )
 
 // String is the type's letter, as DSC$K_DTYPE_ names it.
@@ -257,6 +268,8 @@ func (t Dtype) String() string {
 		return "G"
 	case DtypeH:
 		return "H"
+	case DtypeVU:
+		return "VU"
 	}
 
 	return "?"
@@ -291,14 +304,19 @@ func FloatDtype(f vaxfloat.Format) Dtype {
 // Descriptor is a VAX calling standard descriptor: DSC$W_LENGTH,
 // DSC$B_DTYPE, DSC$B_CLASS, DSC$A_POINTER, and for class SD DSC$B_SCALE
 // (at byte 8) and DSC$B_DIGITS (at byte 9), then DSC$B_AFLAGS and a
-// reserved byte, 12 bytes in all.
+// reserved byte, 12 bytes in all; for class UBS DSC$L_POS (at byte 8).
 type Descriptor struct {
 	Class Class
 	Dtype Dtype
 
 	// Length is DSC$W_LENGTH: a string's characters, a binary value's
-	// bytes, a packed value's digits (the standard's rule for DTYPE_P).
+	// bytes, a packed value's digits (the standard's rule for DTYPE_P), a
+	// bit string's bits.
 	Length int
+
+	// Pos is a class UBS descriptor's DSC$L_POS: the bit string's first
+	// bit, counted from the byte DSC$A_POINTER addresses.
+	Pos int
 
 	// Digits and Scale are a class SD descriptor's DSC$B_DIGITS and
 	// DSC$B_SCALE: the precision, and the power of ten the stored integer
@@ -316,9 +334,10 @@ type Descriptor struct {
 	Points *Datum
 }
 
-// Size is the descriptor's size in bytes: 8 for class S, 12 for SD.
+// Size is the descriptor's size in bytes: 8 for class S, 12 for SD and
+// UBS.
 func (d *Descriptor) Size() int {
-	if d.Class == ClassSD {
+	if d.Class == ClassSD || d.Class == ClassUBS {
 		return 12
 	}
 
@@ -333,6 +352,13 @@ func (d *Descriptor) Size() int {
 // code generator can often use the VAX's indexed mode, which multiplies by
 // the operand's size: MOVW A-22(FP)[R0], ... With an Index, Offset may lie
 // outside the slot: it is the virtual origin's place, not an element's.
+//
+// A bit string's place may start inside a byte: Bit is how many bits past
+// the byte the rest of the place names it starts, a constant or a longword,
+// nil for none (Phase 124's A.7). Only a bit field's instructions, EXTZV
+// and INSV, and a class UBS descriptor read it; it may be any longword,
+// so an element of a packed array of bit strings is its array's start
+// with the element's bit offset here, and no Index.
 type Mem struct {
 	Slot   *Slot
 	Datum  *Datum
@@ -340,6 +366,7 @@ type Mem struct {
 	Offset int
 	Index  Value
 	Scale  int
+	Bit    Value
 }
 
 // Block is a basic block: statements that run one after another, then a
@@ -384,10 +411,23 @@ type Move struct {
 
 // Call calls a routine by the VAX calling standard: Args pushed last
 // first, CALLS. An argument passed by reference is an Addr; by value, a
-// longword.
+// longword. A function's value, R0, is stored at Result if it isn't nil:
+// a place without an index.
 type Call struct {
 	Routine string
 	Args    []Value
+	Result  *Mem
+}
+
+// Insert stores the low Size bits of Value, a longword, in the bit field
+// at To (To's Bit its first bit): INSV. Size is a constant from 0 to 32 or
+// a longword holding one; a field of 0 bits is no store. So a bit string
+// of 32 bits or fewer is stored padded with zeros or cut on the right
+// (8.4.2), since its value has zeros past its length (Field).
+type Insert struct {
+	To    Mem
+	Size  Value
+	Value Value
 }
 
 // Packed is a packed decimal operand: Digits digits at a place, ⌊Digits/2⌋+1
@@ -517,6 +557,7 @@ func (*When) stmt()         {}
 func (*Power) stmt()        {}
 func (*Assign) stmt()       {}
 func (*Move) stmt()         {}
+func (*Insert) stmt()       {}
 func (*Call) stmt()         {}
 func (*Decimal) stmt()      {}
 func (*Shift) stmt()        {}
@@ -626,10 +667,18 @@ const (
 	// shifted out that isn't the sign traps (FIXEDOVERFLOW). Shifts to
 	// the right truncate toward zero, and are divisions (lowerbinary.go).
 	Ash
+
+	// BitAnd, BitOr, and BitXor are the logical operations on every bit of
+	// two longwords, which never trap: a bit string of 32 bits or fewer
+	// held in a longword, its first bit the lowest (Phase 124's A.7). They
+	// are MCOML and BICL3, BISL3, and XORL3.
+	BitAnd
+	BitOr
+	BitXor
 )
 
 // opNames are the operations' names in dumps.
-var opNames = [...]string{"add", "sub", "mul", "div", "neg", "ash"}
+var opNames = [...]string{"add", "sub", "mul", "div", "neg", "ash", "and", "or", "xor"}
 
 // String is the operation's name.
 func (k OpKind) String() string { return opNames[k] }
@@ -673,6 +722,26 @@ type Wide struct {
 	Shift       int
 }
 
+// Field is the value of a bit field: Size bits at At (At's Bit its first
+// bit), zero-extended to a longword: EXTZV. Size is a constant from 0 to
+// 32 or a longword holding one. A bit string of 32 bits or fewer is a
+// Field, its first bit the value's lowest and zeros past its length (Phase
+// 124's A.7).
+type Field struct {
+	At   Mem
+	Size Value
+}
+
+// BitOrder compares two bit strings of 32 bits or fewer held in longwords
+// (Field's form), as PL/I orders bit strings (Phase 124's A.4): the first
+// bit that differs decides, the string with 1 there the greater; zeros past
+// a string's length make the shorter as though padded. Its value is -1, 0,
+// or 1, as Left is less than, equal to, or greater than Right: XORL3, then
+// the differing bits' lowest isolated and tested in Left.
+type BitOrder struct {
+	Left, Right Value
+}
+
 // Convert is a value converted to another width: CVTBL, CVTLW, and the
 // rest. A conversion to a narrower width traps when the value doesn't fit
 // (FIXEDOVERFLOW: A.1.1, a binary target judged by its storage).
@@ -682,12 +751,14 @@ type Convert struct {
 }
 
 // Width returns the value's width.
-func (v *Const) Width() Width   { return v.W }
-func (v *Load) Width() Width    { return v.W }
-func (v *Addr) Width() Width    { return Long }
-func (v *Op) Width() Width      { return Long }
-func (v *Wide) Width() Width    { return Long }
-func (v *Convert) Width() Width { return v.To }
+func (v *Const) Width() Width    { return v.W }
+func (v *Load) Width() Width     { return v.W }
+func (v *Addr) Width() Width     { return Long }
+func (v *Op) Width() Width       { return Long }
+func (v *Wide) Width() Width     { return Long }
+func (v *Convert) Width() Width  { return v.To }
+func (v *Field) Width() Width    { return Long }
+func (v *BitOrder) Width() Width { return Long }
 
 // Cond is a condition a Branch tests.
 type Cond interface {

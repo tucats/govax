@@ -136,8 +136,9 @@
 //
 // Every expression has a Type: FIXED BINARY(p,q), FIXED DECIMAL(p,q),
 // FLOAT BINARY(p) or FLOAT DECIMAL(p) in one of the VAX's F, D, G, and H
-// formats (FloatFormat, Table 8-3, with /G_FLOAT: Options), CHARACTER(n),
-// or BIT(1). A variable's comes from its completed set (arithmeticType).
+// formats (FloatFormat, Table 8-3, with /G_FLOAT: Options), CHARACTER(n)
+// [VARYING], or BIT(n) (a comparison's value BIT(1)). A variable's comes
+// from its completed set (arithmeticType).
 // VAX-11 PL/I's integer constants are FIXED DECIMAL (8.2.1), of as many
 // digits as written. An operation's result type is the result-type table's
 // (arith.go), the one place PL/I's rules for it live: the derived base and
@@ -212,8 +213,9 @@
 // controlled DO's start, limit, or step, is converted to FIXED BINARY here
 // (toBinary), so later passes see binary arithmetic or decimal arithmetic,
 // never the two mixed. A
-// comparison of constants becomes a BIT(1) constant, and & or | with a
-// constant operand is settled or left to the other operand.
+// comparison of constants becomes a BIT(1) constant, and & or | of two
+// BIT(1) values with a constant operand is settled or left to the other
+// operand; any operation on string constants is folded (strfn).
 //
 // # Broken expressions, and one message per mistake
 //
