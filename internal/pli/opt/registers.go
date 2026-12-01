@@ -53,7 +53,10 @@ import (
 //
 // Of the slots that may be, the ones used most get the six registers: each
 // load or store counts 8 for each loop it is in, so a loop's variables
-// come first.
+// come first. A slot used in no loop gets none, since a register in place
+// of a frame operand saves a memory reference but no instruction; and one
+// whose home must be written and read back around PLIG$ calls gets one
+// only if its uses outweigh those copies four to one.
 
 // numCells is how many register cells there are, R6 to R11.
 const numCells = 6
@@ -72,9 +75,11 @@ func Registers(r *ir.Routine, s *Storage) {
 		return
 	}
 
+	syncs := syncCosts(r, s)
+
 	var chosen []*ir.Slot
 	for slot, w := range weights {
-		if w >= 3 {
+		if w >= 8 && 4*syncs[slot] < w {
 			chosen = append(chosen, slot)
 		}
 	}
@@ -262,6 +267,11 @@ func syncHome(r *ir.Routine, s *Storage, home, cell *ir.Slot) {
 	for _, b := range r.Blocks {
 		var out []ir.Stmt
 
+		// current is whether the home holds the cell's value already: a
+		// run of PLIG$ calls (a PUT's IO_BEGIN, IO_PUT, IO_END) needs one
+		// store before the first.
+		current := false
+
 		for _, st := range b.Stmts {
 			e := s.StmtEffects(st)
 
@@ -276,20 +286,27 @@ func syncHome(r *ir.Routine, s *Storage, home, cell *ir.Slot) {
 
 			// A statement that stores into the cell itself (a call's
 			// result) gives it its newest value; the home's is older.
+			storesCell := false
+
 			for _, p := range e.Writes {
 				if p.Kind == InFrame && p.Slot == cell {
 					writes = false
+					storesCell = true
 				}
 			}
 
-			if touches {
+			if touches && !current {
 				out = append(out, store())
+				current = true
 			}
 
 			out = append(out, st)
 
-			if writes {
+			switch {
+			case writes:
 				out = append(out, load())
+			case storesCell:
+				current = false
 			}
 		}
 
@@ -318,4 +335,37 @@ func cellsOf(r *ir.Routine) []string {
 	slices.Sort(names)
 
 	return names
+}
+
+// syncCosts weighs, for each slot whose address goes to GOVAX$PLIRTL, the
+// statements around which a register cell's home would be written and
+// read back, by 8 for each loop each is in.
+func syncCosts(r *ir.Routine, s *Storage) map[*ir.Slot]int {
+	costs := map[*ir.Slot]int{}
+	g := NewGraph(r)
+
+	for _, b := range r.Blocks {
+		w := 1
+		if l := g.LoopOf(b); l != nil {
+			for range l.Depth {
+				w *= 8
+			}
+		}
+
+		for _, st := range b.Stmts {
+			for _, c := range s.StmtEffects(st).Calls {
+				if !c.rtl() {
+					continue
+				}
+
+				for _, slot := range r.Slots {
+					if s.sum.rtl[slot] && s.CallTouches(c, whole(slot)) {
+						costs[slot] += w
+					}
+				}
+			}
+		}
+	}
+
+	return costs
 }

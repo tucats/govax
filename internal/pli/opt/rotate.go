@@ -88,6 +88,7 @@ func Rotate(r *ir.Routine) {
 		if latch := lastJumpingLatch(r, l); latch != nil {
 			rotate(r, l.Header, latch)
 			copyTest(g, l)
+			joinTest(r, l.Header)
 		}
 	}
 }
@@ -170,4 +171,45 @@ func copyTest(g *Graph, l *Loop) {
 			p.End = &ir.Branch{If: test, Then: branch.Then, Else: branch.Else}
 		}
 	}
+}
+
+// joinTest makes the test at the bottom of a rotated loop part of the
+// latch before it, when the latch is the only way to it: the step and the
+// test then end one block, which the code generator closes with one ACBL
+// for a BY loop of a variable step (optforms.go). The test's source line
+// comments, already written at the DO, go.
+func joinTest(r *ir.Routine, header *ir.Block) {
+	at := slices.Index(r.Blocks, header)
+	if at < 1 {
+		return
+	}
+
+	latch := r.Blocks[at-1]
+
+	if jump, ok := latch.End.(*ir.Jump); !ok || jump.To != header {
+		return
+	}
+
+	for _, st := range header.Stmts {
+		if _, ok := st.(*ir.Line); !ok {
+			return
+		}
+	}
+
+	for _, b := range r.Blocks {
+		if b != latch && slices.Contains(ir.Successors(b.End), header) {
+			return
+		}
+
+		if b.Exported && b == header {
+			return
+		}
+	}
+
+	if slices.ContainsFunc(labelledBlocks(r), func(b *ir.Block) bool { return b == header }) {
+		return
+	}
+
+	latch.End = header.End
+	r.Blocks = slices.Delete(r.Blocks, at, at+1)
 }

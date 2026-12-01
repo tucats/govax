@@ -209,3 +209,136 @@ func (g *routineGen) memberPlace(m ir.Mem) (operand, bool) {
 
 	return operand{text: strconv.Itoa(m.Offset) + "(" + register(r) + ")", reg: r}, true
 }
+
+// acblLoop is a BY loop's step and test, the last statement and the
+// terminator of its block:
+//
+//	I = I + STEP;
+//	IF (STEP >= 0 & I <= LIMIT) | (STEP < 0 & I >= LIMIT) THEN GOTO BODY;
+//
+// lowering's inRange, which ACBL LIMIT,STEP,I,BODY does in one
+// instruction: it adds STEP to I and branches if I is at most LIMIT for a
+// step of 0 or more, at least LIMIT for a negative one, trapping on
+// overflow as ADDL does (IV).
+type acblLoop struct {
+	index       ir.Mem
+	step, limit ir.Value
+	body, after *ir.Block
+}
+
+// addCompareBranch reports block b's ACBL loop, nil if it doesn't end in
+// one.
+func (g *routineGen) addCompareBranch(b *ir.Block) *acblLoop {
+	branch, ok := b.End.(*ir.Branch)
+	if !ok || len(b.Stmts) == 0 {
+		return nil
+	}
+
+	inc, ok := b.Stmts[len(b.Stmts)-1].(*ir.Assign)
+	if !ok || inc.To.Index != nil || inc.To.Frame != nil || inc.To.Bit != nil || inc.Value.Width() != ir.Long {
+		return nil
+	}
+
+	add, ok := inc.Value.(*ir.Op)
+	if !ok || add.Kind != ir.Add {
+		return nil
+	}
+
+	if load, ok := add.Left.(*ir.Load); !ok || load.From != inc.To || load.W != ir.Long {
+		return nil
+	}
+
+	or, ok := branch.If.(*ir.Or)
+	if !ok {
+		return nil
+	}
+
+	up, okUp := or.Left.(*ir.And)
+	down, okDown := or.Right.(*ir.And)
+
+	if !okUp || !okDown {
+		return nil
+	}
+
+	matches := func(a *ir.And, sign, rel ir.Relation) (ir.Value, bool) {
+		s, ok1 := a.Left.(*ir.Cmp)
+		t, ok2 := a.Right.(*ir.Cmp)
+
+		if !ok1 || !ok2 || len(s.Before) > 0 || len(t.Before) > 0 || s.Rel != sign || t.Rel != rel {
+			return nil, false
+		}
+
+		if zero, ok := s.Right.(*ir.Const); !ok || zero.Value != 0 || !sameLeaf(s.Left, add.Right) {
+			return nil, false
+		}
+
+		if load, ok := t.Left.(*ir.Load); !ok || load.From != inc.To {
+			return nil, false
+		}
+
+		return t.Right, true
+	}
+
+	limitUp, ok1 := matches(up, ir.Ge, ir.Le)
+	limitDown, ok2 := matches(down, ir.Lt, ir.Ge)
+
+	if !ok1 || !ok2 || !sameLeaf(limitUp, limitDown) || !isLeaf(add.Right) || !isLeaf(limitUp) {
+		return nil
+	}
+
+	return &acblLoop{index: inc.To, step: add.Right, limit: limitUp, body: branch.Then, after: branch.Else}
+}
+
+// isLeaf reports whether a value is an operand as it stands: a constant or
+// a load of a place without an index.
+func isLeaf(v ir.Value) bool {
+	switch v := v.(type) {
+	case *ir.Const:
+		return true
+	case *ir.Load:
+		return v.W == ir.Long && v.From.Index == nil && v.From.Frame == nil && v.From.Bit == nil
+	}
+
+	return false
+}
+
+// sameLeaf reports whether two leaves are the same operand.
+func sameLeaf(a, b ir.Value) bool {
+	switch x := a.(type) {
+	case *ir.Const:
+		y, ok := b.(*ir.Const)
+
+		return ok && x.Value == y.Value
+	case *ir.Load:
+		y, ok := b.(*ir.Load)
+
+		return ok && x.From == y.From && x.W == y.W
+	}
+
+	return false
+}
+
+// writeACBL writes block b's ACBL loop: the ACBL, which reaches a word
+// away, branching round a BRW so that it reaches anywhere (the
+// instruction passes take the BRW out where the body is near), then the
+// way out.
+func (g *routineGen) writeACBL(b *ir.Block) {
+	loop := g.addCompareBranch(b)
+
+	limit, step := g.operand(loop.limit), g.operand(loop.step)
+	index := g.place(loop.index, 4)
+	g.free(limit, step, index)
+
+	again, past := g.newLabel(), g.newLabel()
+	g.emit("ACBL", "a BY loop's step and test", limit.text, step.text, index.text, again)
+	g.emit("BRB", "", past)
+	g.code.AddLabel(again, "", false)
+	g.emit("BRW", "", g.labels[loop.body])
+	g.code.AddLabel(past, "", false)
+
+	if loop.after != g.next {
+		g.emit("BRW", "", g.labels[loop.after])
+	}
+
+	g.release()
+}

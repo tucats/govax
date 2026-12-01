@@ -36,17 +36,21 @@ func TestRotate(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The test is below the body now, or joined to the block that steps
+	// the loop (joinTest).
 	after := slices.Index(r.Blocks, header)
-	if after <= before {
+	if after >= 0 && after <= before {
 		t.Errorf("the test stayed at block %d (was %d)", after, before)
 	}
 
-	// The block before the loop branches on a copy of the test, not a
-	// jump to it.
+	// No block jumps to the test from outside the loop: the way in has a
+	// copy of it.
 	g := NewGraph(r)
-	for _, p := range g.Preds(header) {
-		if l := g.LoopOf(header); l != nil && !l.Contains(p) {
-			t.Errorf("block %s still goes to the test from outside the loop", p.Name)
+	if after >= 0 {
+		for _, p := range g.Preds(header) {
+			if l := g.LoopOf(header); l != nil && !l.Contains(p) {
+				t.Errorf("block %s still goes to the test from outside the loop", p.Name)
+			}
 		}
 	}
 

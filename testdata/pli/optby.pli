@@ -1,0 +1,64 @@
+/* The loop forms of /OPTIMIZE (docs/planning/PHASE-131 - PLI optimizer.md,
+   subtask 10) at their edges: a BY loop of a variable step, which one
+   ACBL closes, up and down, and making no trips either way, the variable
+   left where PL/I leaves it; and elements of packed decimal and character
+   arrays reached by a byte offset stepped with the loop, by 2 and by -1.
+   Its output was worked by hand. */
+OPTBY: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, S, STEP, LIMIT, N) FIXED BINARY(31);
+    DECLARE BAL(10) FIXED DECIMAL(7,2), T FIXED DECIMAL(9,2);
+    DECLARE NAMES(5) CHARACTER(3), LINE CHARACTER(15) VARYING;
+
+    STEP = 3;
+    LIMIT = 20;
+    S = 0;
+    N = 0;
+    DO I = 2 TO LIMIT BY STEP;
+        S = S + I;
+        N = N + 1;
+    END;
+    PUT SKIP EDIT(S, N, I) (F(5), F(5), F(5));
+
+    STEP = -4;
+    S = 0;
+    N = 0;
+    DO I = 20 TO 1 BY STEP;
+        S = S + I;
+        N = N + 1;
+    END;
+    PUT SKIP EDIT(S, N, I) (F(5), F(5), F(5));
+
+    STEP = 5;
+    S = 0;
+    DO I = 10 TO 1 BY STEP;
+        S = S + 1;
+    END;
+    PUT SKIP EDIT(S, I) (F(5), F(5));
+
+    STEP = -2;
+    S = 0;
+    DO I = 1 TO 10 BY STEP;
+        S = S + 1;
+    END;
+    PUT SKIP EDIT(S, I) (F(5), F(5));
+
+    DO I = 1 TO 10;
+        BAL(I) = DECIMAL(I) * 1.5;
+    END;
+    T = 0;
+    DO I = 1 TO 10 BY 2;
+        T = T + BAL(I);
+    END;
+    PUT SKIP EDIT(T) (F(8,2));
+
+    NAMES(1) = 'ONE';
+    NAMES(2) = 'TWO';
+    NAMES(3) = 'SIX';
+    NAMES(4) = 'TEN';
+    NAMES(5) = 'ABC';
+    LINE = '';
+    DO I = 5 TO 1 BY -1;
+        LINE = LINE || NAMES(I);
+    END;
+    PUT SKIP EDIT(LINE) (A);
+END OPTBY;

@@ -504,7 +504,7 @@ The survey's decisions drew no objection, and stand.
    a function's value in R0, dummy arguments computed in place.
 8. **Common subexpressions and loop invariants** (done 2026-12-01).
 9. **Register allocation** (done 2026-12-01), static links included.
-10. **Loop forms**: strength reduction for packed and character strides,
+10. **Loop forms** (done 2026-12-01): strength reduction for packed and character strides,
     `ACBL` for BY loops, `AOBLEQ` on limits.
 11. **GOVAX$PLIRTL's paths** (the author's answer 5): OPEN's and CLOSE's
     ENVIRONMENT handling (`PLIG$$ENV_PREPARE`, `_MERGE`, `_CLOSE`,
@@ -809,3 +809,41 @@ allocation. 7. Loop forms and decimal and string strength reduction.
   - **Gains:** `matmul` −57.0% (reads −68%), `arrays` −63.5%, `nested`
     −41.3%, `textk` −32.3%, `sieve` −51.3% (reads −83%; its instructions
     wait on the BY loop's form, subtask 10).
+- **2026-12-01:** Subtask 10, loop forms.
+  - **ACBL.** A BY loop of a variable step ends with `I = I + STEP` and
+    lowering's `inRange` test, `(STEP >= 0 & I <= LIMIT) | (STEP < 0 & I
+    >= LIMIT)`, which is exactly what ACBL does. The code generator writes
+    the pair as one ACBL under /OPTIMIZE (`optforms.go`), round a BRW the
+    branch pass takes out.
+    - For that, the step and the test must end one block. `joinTest`
+      (`rotate.go`) joins the rotated test to the latch before it when the
+      latch is its only way in.
+    - `sieve`'s inner loop is now INSV and ACBL, as in the survey's hand
+      version: −74.4% (the survey's −76.5%).
+  - **Strength reduction** (`strength.go`):
+    - **Where.** A loop's induction variable is a slot the loop changes
+      only by adding a constant once. A packed operand's or character
+      string's place indexed by it, scaled by more than 1, is indexed
+      instead by a temporary: set to I times the scale on the way in,
+      stepped just before I is. Longword elements are left alone, since
+      the indexed mode scales them.
+    - **Safety.** Like invariant motion, it applies only to loops with no
+      call and no ON-visible store.
+    - **Result.** `interest` −53.3% (the survey's −51.4%): its three
+      `MULL2 #6` per trip are one `ADDL2 #6,R7`.
+  - **Two cost fixes in registers.go**, after the corpus showed small
+    losses (`heap` +6.3%, `loops` +3.4%, a dozen others under 1%):
+    - a slot used in no loop gets no register, since a register operand
+      in place of a frame operand saves no instruction;
+    - a PUT item's register must outweigh its home's copies four to one;
+    - its home is written once per run of PLIG$ calls, not before each.
+
+    No program is now slower with /OPTIMIZE.
+  - **AOBLEQ on limits** was already the branch pass's, once loops were
+    rotated (subtask 3) and their variables in registers.
+  - **Tests.** `optby.pli` joins the corpus, worked by hand:
+    - BY loops of variable steps up and down, and making no trips either
+      way, each leaving the variable where PL/I leaves it;
+    - packed and character elements stepped by 2 and by −1.
+
+    Unit tests: `TestACBL` and `TestStrengthReduction`.

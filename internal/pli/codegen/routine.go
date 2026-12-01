@@ -286,7 +286,21 @@ func (g *routineGen) block(b *ir.Block, first bool) {
 		g.code.AddLabel(label, b.Note, false)
 	}
 
-	for i, s := range b.Stmts {
+	stmts := b.Stmts
+
+	// A BY loop's step and test, as one ACBL (optforms.go).
+	loop := (*acblLoop)(nil)
+	if g.opts.Optimize {
+		loop = g.addCompareBranch(b)
+	}
+
+	acbl := loop != nil && loop.body != g.next && g.labels[loop.body] != ""
+
+	if acbl {
+		stmts = stmts[:len(stmts)-1]
+	}
+
+	for i, s := range stmts {
 		// The source lines up to the PROCEDURE statement come before the
 		// entry point, as the head.
 		if line, ok := s.(*ir.Line); ok && first && i == 0 {
@@ -296,6 +310,12 @@ func (g *routineGen) block(b *ir.Block, first bool) {
 		}
 
 		g.statement(s)
+	}
+
+	if acbl {
+		g.writeACBL(b)
+
+		return
 	}
 
 	g.terminator(b.End)

@@ -35,6 +35,9 @@ type Pass struct {
 //     computed once, into a temporary;
 //   - loop invariants (invariant.go): what every trip of a loop computes
 //     the same computed once, before the loop;
+//   - strength reduction (strength.go): a packed or character element's
+//     byte offset stepped with its loop rather than multiplied on each
+//     reference;
 //   - registers (registers.go): the longwords used most kept in R6 to R11.
 //
 // Forward runs again after linkage, for what the returns leave, and after
@@ -53,6 +56,7 @@ var Passes = []Pass{
 	{"forward", Forward},
 	{"loop invariants", LoopInvariants},
 	{"forward", Forward},
+	{"strength reduction", StrengthReduction},
 	{"registers", Registers},
 }
 
