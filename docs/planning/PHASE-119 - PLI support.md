@@ -959,7 +959,8 @@ Left for later phases, each named where it belongs:
   (the `/LIBRARY` element is read and checked now, but not searched); the
   open question of a `%INCLUDE` inside a `%IF` that isn't taken.
 - **Phase 127**: `PLIG$STOP` signaling FINISH before it ends the image;
-  STOP's status, SS$_NORMAL, is govax's choice, unconfirmed.
+  STOP's status, SS$_NORMAL, is govax's choice, unconfirmed. *(Resolved
+  in Phase 127: STOP calls PLIG$FINISH; the status stays SS$_NORMAL.)*
 - **Every PL/I phase's close-out**: `tools/testtimes -fail` on the PL/I
   tests, splitting any test over 30 seconds (README in `tools/`).
 

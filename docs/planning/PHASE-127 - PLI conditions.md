@@ -1,11 +1,12 @@
 # Phase 127 — PL/I conditions: ON-units, SIGNAL, and non-local GOTO
 
-**Status:** in progress. Subtask 1, the survey (Part A) and the probe
-(`testdata/pli127`), written 2026-12-01; its recommendations accepted under
-the author's standing instruction, and A.15's question 1 answered by the
-author the same day ("The review"). Subtask 2, the probe's run and the
-`PLI$_` values, done 2026-12-01. Needs Phase 125. Part of the PL/I program
-laid out in `PHASE-119 - PLI support.md` (Decisions 11, 16).
+**Status:** done 2026-12-01. Subtask 1, the survey (Part A) and the probe
+(`testdata/pli127`), written 2026-12-01, its recommendations accepted under
+the author's standing instruction and A.15's question 1 answered by the
+author the same day ("The review"); subtasks 2 to 10 done 2026-12-01.
+"Where things stand", at the end, is the follow-up list. Needs Phase 125.
+Part of the PL/I program laid out in `PHASE-119 - PLI support.md`
+(Decisions 11, 16).
 
 ## Goal
 
@@ -127,7 +128,7 @@ Revised by the survey (A.14; A.15, question 13).
 9. **End to end** (done 2026-12-01): programs that recover from overflow and zero division,
    a recursive search abandoned by a GOTO, FINISH cleanup, traceback of
    an unhandled condition.
-10. **Close-out**: PLI-INTERNALS.md's section on conditions; PLI.md's
+10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on conditions; PLI.md's
     chapter; HELP PLI's topic.
 
 ## Progress log
@@ -376,6 +377,17 @@ Revised by the survey (A.14; A.15, question 13).
   procedures deep with no ON-unit, its PL/I report, VMS's message and a
   traceback of the three procedures, then the middle procedure's FINISH
   ON-unit at image exit. Both worked by hand and right at their first run.
+- **2026-12-01:** Subtask 10, the close-out: PLI-INTERNALS.md's section
+  11 (VMS's side, the ON-unit table and the handlers, what an ON-unit
+  knows, how one ends, the main procedure's default and FINISH, testing,
+  what is left), its section 2's transfer vector, and its earlier
+  sections' "until Phase 127"; PLI.md's chapter 9 finished (9.1 to 9.8)
+  and its other chapters' mentions; HELP PLI Conditions, and the
+  GOVAX$PLIRTL topic's routines (helplib.hlb regenerated); PLAN.md's row
+  and summary; the earlier phase docs' follow-up items this phase did
+  marked "Resolved in Phase 127" where they were written; "Where things
+  stand" below. `tools/testtimes -fail` on the PL/I tests: none of 298
+  over 30 seconds (none over 5). The full suite passed.
 
 # Part A — the survey (2026-12-01)
 
@@ -843,3 +855,46 @@ PHASE-119's question 3 (PLIRTL), so it waited for the author.
    link against PLIRTL.EXE stays: PLIRTL and PLIMSG may be used for
    condition values and messages; their entry points and parameters are
    still not to be worked out.
+
+## Where things stand
+
+The phase is done. Left for later, each where it belongs:
+
+- **The I/O conditions' sources** (Phases 128 and 129): ENDFILE,
+  ENDPAGE, KEY, and UNDEFINEDFILE are signaled only by SIGNAL so far.
+  GOVAX$PLIRTL's own signals of them (`PLIG$SIGNAL_FILE`) are to use the
+  file convention of A.16 and `ir/lowercondition.go`: the value, 4, the
+  file's name by descriptor, the file's cell, flags (0), and the key's
+  descriptor; the file's cell is an external longword in a section named
+  for the file, which this phase makes for SYSIN, SYSPRINT, and any file
+  a condition names, for the FCB's address. ONFILE and ONKEY read them
+  already. ENDPAGE's default has no page to put out until Phase 128.
+  ONFILE for an I/O error's VAXCONDITION or ERROR (16.5.1) depends on how
+  those signals carry the file.
+- **The FILE attribute** is NOTIMPL (Phase 128), so a file condition names
+  SYSIN or SYSPRINT only.
+- **govax's choices, unconfirmed**: the report in PL/I's terms for an
+  unhandled condition (`%PLI-F-ERROR` with the condition's severity, then
+  the PL/I condition's line); UNDERFLOW's default message shown as a
+  warning, and a second underflow in the same activation zero with no
+  message (FU stays clear); an ERROR ON-unit that ends normally for one of
+  GOVAX$PLIRTL's errors exiting the image with PLI$_ERROR; FINISH run
+  once, so STOP in a FINISH ON-unit ends the program rather than looping
+  as the User's Guide's 17.4.3 describes; a floating fault continued past
+  its instruction (the manual's "unpredictable"); SIGNAL OVERFLOW and
+  UNDERFLOW signaling SS$_FLTOVF and SS$_FLTUND; MTHRTL's FLOOVEMAT and
+  FLOUNDMAT as OVERFLOW and UNDERFLOW; the FINISH ON-unit run after a
+  fatal ERROR (the 1983 manual and 17.4.1, against Table 4-1's footnote);
+  the ON-unit table's layout; PLIG$GOTO's condition, PLI$_INTERNAL, seen
+  only for a LABEL value of an activation that has ended; ONFILE at most
+  31 characters and ONKEY 255; the GOVAX causes NOGENERATION and
+  FREENULL; a mechanism array of depth 0 for an ON-unit the main
+  procedure's default or NESTED_HANDLER calls.
+- **Shared messages**: VMS 7.1 shows 103 shared (SHR$) messages under any
+  facility's name that govax lacks, and three system identifications
+  shorter than govax's (DEVIATIONS.md, "Shared messages under another
+  facility's name").
+- **PLIG$ERROR's code 2** (a non-local GOTO, before PLIG$GOTO) is unused.
+- **A program without OPTIONS(MAIN)** has no default handling, as the
+  manual says: its unhandled conditions go to VMS as they are, and its
+  FINISH at STOP runs ON-units and is otherwise silent.

@@ -731,6 +731,8 @@ The phase is done. Left for later, each where it belongs:
   SS$_ABORT: no WHEN true, a GOTO through another activation's LABEL
   value, a label array's element that labels nothing, a function's END)
   until Phase 127 gives PL/I its conditions and ON-units (A.12).
+  *(Resolved in Phase 127: PLI$_ERROR with PLI$_NOSELECT, LABELRANGE, or
+  INCRETURN; non-local GOTO is PLIG$GOTO.)*
 - **`*` extents**: arrays with `*` bounds (by class A descriptors, which
   AUTOMATIC arrays of computed bounds need too), `CHARACTER(*) VARYING`
   and `BIT(*)` parameters, and structures with `*` extents are NOTIMPL

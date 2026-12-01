@@ -226,6 +226,33 @@
    storage with FORTRAN COMMON blocks of their names.  SIZE, INT, and
    POSINT look at storage itself.
 
+2 Conditions
+
+   An ON statement establishes an ON-unit, a statement or begin block run
+   when a condition happens in its block or in anything the block calls:
+
+     ON ZERODIVIDE BEGIN;
+         PUT SKIP LIST('division by zero');
+         GOTO NEXT;
+     END;
+
+   The conditions are ANYCONDITION, ENDFILE(file), ENDPAGE(file), ERROR,
+   FINISH, FIXEDOVERFLOW, KEY(file), OVERFLOW, UNDEFINEDFILE(file),
+   UNDERFLOW, VAXCONDITION(value) for any VMS condition value, and
+   ZERODIVIDE.  REVERT cancels the block's ON-unit; SIGNAL raises a
+   condition; CALL RESIGNAL() in an ON-unit passes the condition on.  In
+   an ON-unit, ONCODE() is the condition value, ONARGSLIST() the
+   argument list VMS gave the handler, ONFILE() and ONKEY() a file
+   condition's file and key.  An ON-unit that ends normally has the
+   program go on where it was; one that goes to a label outside it ends
+   the activations between, as any GOTO to an outer block's label does.
+
+   In a program with a main procedure, a condition no ON-unit takes is
+   ERROR, which an ERROR ON-unit in any active block takes; with none,
+   it is reported (%PLI-F-ERROR, then VMS's message and traceback).  STOP
+   and the main procedure's end signal FINISH, whose ON-unit can tidy
+   up.  The condition values are VMS's: PLI$_ERROR, PLI$_ENDFILE, ...
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
@@ -250,8 +277,13 @@
    PLIG$CVT_L_TO_BITS, PLIG$CVT_BITS_TEXT, PLIG$CVT_TEXT_BITS); long bit
    strings' operations (PLIG$BIT_MOVE, _OP, _CMP, _ANY); the pictures'
    (PLIG$PIC_EDIT, _VALUE, _VALID); and the string functions' (PLIG$INDEX,
-   PLIG$SEARCH, PLIG$VERIFY, PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM).  MACRO
-   programs can call them all.
+   PLIG$SEARCH, PLIG$VERIFY, PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM); the
+   heap's (PLIG$ALLOCATE, PLIG$FREE); and the conditions' (PLIG$ON,
+   PLIG$REVERT, PLIG$HANDLER and PLIG$MAIN_HANDLER, the handlers a
+   block's frame holds, PLIG$RESIGNAL, PLIG$ONCODE, PLIG$ONFILE,
+   PLIG$ONKEY, PLIG$GOTO for a non-local GOTO, PLIG$FINISH, and
+   PLIG$ERROR, the ERROR condition with its cause).  MACRO programs can
+   call them all.
 
    PUT LIST writes each item as PL/I converts it to a string: a FIXED
    BINARY(31) value is 14 characters, right-justified, a FIXED

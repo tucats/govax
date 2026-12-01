@@ -681,7 +681,9 @@ Left for later phases:
   SS$_INTDIV, SS$_FLTDIV, SS$_FLTDIV_F) and MTHRTL's errors, which reach
   VMS's catch-all; ON-units will map them to PL/I's conditions (and
   ONCODE). A constant expression the routine would fail on compiles and
-  fails at run time, which is when an ON-unit can see it.
+  fails at run time, which is when an ON-unit can see it. *(Resolved in
+  Phase 127: each maps to its PL/I condition; MTHRTL's FLOOVEMAT and
+  FLOUNDMAT to OVERFLOW and UNDERFLOW, its others to ERROR by default.)*
 - **Phase 128**: PUT EDIT's F, E, and P format items reuse
   `plirtl_stream.mar`'s layouts (`SCALED_PATTERN`, `BINARY_SCALE`,
   `FLOAT_ITEM`); GET LIST reads numbers through the same conversions.

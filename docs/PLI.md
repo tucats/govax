@@ -2823,11 +2823,13 @@ optimizer, `/OPTIMIZE` (Phase 131), will improve it.
 Arithmetic on FIXED BINARY values is done in longwords. A
 FIXED BINARY(15) variable (a word) is converted as it is read (`CVTWL`)
 and the result converted back as it is stored (`CVTLW`), and with IV set
-a result that doesn't fit traps. Until PL/I's conditions come (Phase
-127), that FIXEDOVERFLOW reaches VMS's own handler, which reports it and
-ends the image:
+a result that doesn't fit traps: the FIXEDOVERFLOW condition, which an
+ON-unit can take ([chapter 9](#9-conditions-and-on-units)); with none, the
+main procedure's default reports it and the image ends:
 
 ```text
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-FIXOVF, PL/I FIXEDOVERFLOW condition
 %SYSTEM-F-INTOVF, arithmetic trap, integer overflow at PC=..., PSL=...
 ```
 
@@ -2981,8 +2983,8 @@ $ RUN SQUARES
 ```
 
 The routines the compiler's code calls come with the phases that need
-them: stream I/O (Phase 128), record I/O (129), conditions (127),
-storage (126), and conversions (123 and 124).
+them: stream I/O (Phase 128), record I/O (129); conditions, storage,
+and conversions are there.
 
 ## 15. What /OPTIMIZE does
 
@@ -3024,8 +3026,7 @@ The choices so far:
   manuals give no status. A main procedure with RETURNS, of a type
   returned in R0, ends with its RETURN's value; one returning a type
   through a hidden argument isn't accepted (it would have nobody to give
-  the value to). Signaling the FINISH condition before the end,
-  as the manual says STOP does, comes with ON-units (Phase 127).
+  the value to). STOP signals FINISH first, as the manual says.
 - **Derived precision.** The VAX manuals don't say how precise the
   result of an operator is (they give it only for the built-ins). govax
   uses IBM's PL/I's tables ([section 6.4](#64-the-type-of-a-result)):

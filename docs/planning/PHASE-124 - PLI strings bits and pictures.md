@@ -1037,7 +1037,9 @@ The phase is done. Left for later, each where it belongs:
 - **ERROR** is `OTS$_INPCONERR` (input) or `OTS$_OUTCONERR` (output)
   until Phase 127 gives PL/I's conditions ON-units and its own `PLI$_`
   values (A.12); a string too large for a FLOAT target is INPCONERR, not
-  OVERFLOW, until then.
+  OVERFLOW, until then. *(Resolved in Phase 127: PLI$_ERROR with
+  PLI$_CNVERR, or PLI$_CVTPICERR for a picture's edit; a string too
+  large for a FLOAT target is CNVERR too.)*
 - **A string of a computed length** (COPY of a computed count, HIGH and
   LOW, CHARACTER and BIT of a computed length) is made on the stack only
   in assignments and PUT statements; a test that needs one is NOTIMPL

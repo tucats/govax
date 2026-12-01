@@ -739,7 +739,9 @@ subset is `%PLIG-E-NOTIMPL` naming it until then):
   rest reach VMS's catch-all until then; `PLIG$MAIN_RETURN` and STOP's
   FINISH ("The review"); condition prefixes. *(Condition prefixes aren't
   part of VAX-11 PL/I: Phase 121's review made them an error, not
-  NOTIMPL.)*
+  NOTIMPL.)* *(Resolved in Phase 127: the conditions have ON-units; the
+  main procedure's END calls PLIG$FINISH, which does what
+  PLIG$MAIN_RETURN was to; STOP signals FINISH.)*
 - **Phase 128**: every PUT option but SKIP and LIST, SKIP(0) and a count
   that isn't constant, LIST of every type, `PLIG$PUT_END`'s terminal
   flush (17.2.2), files other than SYSPRINT. The layout choices A.5 made

@@ -176,7 +176,7 @@ questions, and a progress log extended as that phase is worked.
 | 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
-| 127 | [PHASE-127 - PLI conditions](PHASE-127%20-%20PLI%20conditions.md) | ON, REVERT, SIGNAL, every condition, ON-units through GOVAX$PLIRTL's handler, non-local GOTO, ONCODE, the main procedure's default handling; the PLIMSG probe — planned 2026-11-29 |
+| 127 | [PHASE-127 - PLI conditions](PHASE-127%20-%20PLI%20conditions.md) | ON, REVERT, SIGNAL, every condition, ON-units through GOVAX$PLIRTL's handler, non-local GOTO, ONCODE, the main procedure's default handling; the PLIMSG probe — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 128 | [PHASE-128 - PLI stream IO](PHASE-128%20-%20PLI%20stream%20IO.md) | Files, OPEN and CLOSE, GET and PUT LIST and EDIT, every format item, print files, STRING, ENDFILE and UNDEFINEDFILE — planned 2026-11-29 |
 | 129 | [PHASE-129 - PLI record IO and files](PHASE-129%20-%20PLI%20record%20IO%20and%20files.md) | READ, WRITE, REWRITE, DELETE on sequential, relative, and indexed files, the ENVIRONMENT options, the file-handling built-in subroutines, KEY, sharing — planned 2026-11-29 |
 | 130 | [PHASE-130 - PLI and VMS](PHASE-130%20-%20PLI%20and%20VMS.md) | govax's definition modules, services and RTL routines, global symbols, handlers and ASTs, interoperation with FORTRAN and MACRO — planned 2026-11-29 |
@@ -1535,3 +1535,19 @@ members' offsets read from the objects; SIZE, INT, POSINT (and pseudovariables).
 programs, among them the User's Guide's Sample Program 18-1 (`arealloc`) and the manual's controlled and
 defined examples, and the modules program `common`, sharing EXTERNAL data with govax's FORTRAN COMMON.
 PLI.md's chapter 8, PLI-INTERNALS.md's section 10, and HELP PLI Storage are written.
+
+**Phase 127** (done 2026-12-01) is conditions. A probe of VMS 7.1's PLIMSG.EXE (`testdata/pli127`)
+gives the PLI facility (30) and its 129 messages' values, which `vmsdef` holds with govax's own texts
+and LINK resolves as `PLI$_` symbols. ON, REVERT, SIGNAL, and CALL RESIGNAL() for Table 15-1's twelve
+conditions: a block with ON statements has GOVAX$PLIRTL's PLIG$HANDLER at 0(FP) and an ON-unit table at
+the top of its frame; each ON-unit is a nested block the handler calls with its establisher's frame as
+the static link, searching VAXCONDITION, the condition's own, then ANYCONDITION; ONCODE, ONARGSLIST,
+ONFILE, ONKEY from the handler's argument list. Floating faults continue past their instruction (an
+instruction-length decoder); a condition raised in an ON-unit searches the frames VMS skips (Figure
+17-7). Non-local GOTO, from ON-units and nested blocks and through LABEL values, is PLIG$GOTO over
+$UNWIND, each frame's handler seeing SS$_UNWIND. Every main procedure has PLIG$MAIN_HANDLER, PL/I's
+default (ERROR for whatever else, UNDERFLOW's zero, a report in PL/I's terms), and FINISH runs once at
+STOP, the main procedure's end, a fatal ERROR, or image exit. The interim errors become PLI$_ERROR with
+a cause (NOSELECT, CNVERR, ...). The corpus gains nine programs, among them a recursive-descent
+evaluator (`evaluate`); PLI.md's chapter 9, PLI-INTERNALS.md's section 11, and HELP PLI Conditions are
+written.

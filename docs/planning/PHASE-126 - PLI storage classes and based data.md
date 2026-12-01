@@ -557,7 +557,9 @@ The phase is done. Left for later, each where it belongs:
 
 - **The ERROR condition** is `PLIG$ERROR` (code 5, no generation; 6, no
   storage or FREE of null) until Phase 127; INT's and POSINT's computed
-  fields aren't checked.
+  fields aren't checked. *(Resolved in Phase 127, the ERROR condition:
+  PLI$_ERROR with GOVAX-I-NOGENERATION, PLI$_NOVIRMEM, or
+  GOVAX-I-FREENULL, FREE of null now code 7.)*
 - **READ ... SET** (9.5.5) is Phase 129's.
 - **REFER**: a REFER'd array, bit string, or VARYING string; REFER in an
   array of structures or a union; and a REFER structure used whole
