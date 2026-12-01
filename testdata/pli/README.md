@@ -101,6 +101,7 @@ Every program stays as later phases add theirs.
 | `ctlerr.pli` | A CONTROLLED variable used with no generation: PLIG$ERROR's message and SS$_ABORT until Phase 127 (Phase 126) |
 | `defined.pli` | Defined variables: the manual's NAMES on LIST (an array on an array), ZONE in ZIP by POSITION, A's ten CHARACTER(5) seen as B's five CHARACTER(10), S defined on V(I) following I, a bit string seen as a structure of bit fields, a UNION's members read through each other, and the User's Guide's FIXED BINARY(31) defined on an OFFSET (Phase 126) |
 | `refer.pli` | REFER: the manual's self-defining structure (a string's length computed and stored in an earlier member at ALLOCATE), a member after it moved by that length, a second REFER'd string, an AREA sized by REFER, two allocations each with its own lengths, and a length changed by assigning its object (Phase 126) |
+| `storfns.pli` | The storage built-ins: SIZE of the manual's scalars, an array through an element, a structure, a member, and a based string of a computed length; INT and POSINT of the manual's 16-bit string (-20480) and of fields of a FIXED BINARY(31); INT and POSINT as pseudovariables; UNSPEC of a pointer and an area (Phase 126) |
 
 ## Programs of several compilations
 

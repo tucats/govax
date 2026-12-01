@@ -1,0 +1,34 @@
+/* The storage built-ins (19.2): SIZE of the manual's scalars, of an array
+   (through an element), a structure and a member, and of a based string
+   whose length is computed; INT and POSINT of the manual's 16-bit string,
+   of fields of a FIXED BINARY(31), signed and unsigned; INT and POSINT as
+   pseudovariables, a value's low bits put in a field; UNSPEC of a pointer
+   and an area. */
+STORFNS: PROCEDURE OPTIONS(MAIN);
+    DECLARE S FIXED BINARY(31), INT2 FIXED BINARY(15), CHAR1 CHARACTER(5),
+            CHAR2 CHARACTER(5) VARYING, BITSTRING BIT(10), P POINTER,
+            A(10) FIXED BINARY(31), 1 R, 2 X FIXED BINARY(31), 2 Y CHARACTER(3),
+            N FIXED BINARY(31), T CHARACTER(N) BASED(P),
+            B16 BIT(16), (I, J) FIXED BINARY(31), AR AREA(8);
+
+    PUT SKIP LIST(SIZE(S), SIZE(INT2), SIZE(CHAR1), SIZE(CHAR2));
+    PUT SKIP LIST(SIZE(BITSTRING), SIZE(P), SIZE(A(3)), SIZE(R));
+    N = 6;
+    PUT SKIP LIST(SIZE(R.Y), SIZE(T));
+
+    B16 = '0000000000001101'B;
+    PUT SKIP LIST(BINARY(B16), INT(B16), POSINT(B16));
+    I = 300;
+    PUT SKIP LIST(INT(I, 1, 8), INT(I, 9, 8), POSINT(I, 1, 16));
+    I = -1;
+    PUT SKIP LIST(INT(I, 1, 8), POSINT(I, 1, 8), INT(I));
+
+    J = 0;
+    INT(J, 1, 8) = 5;
+    INT(J, 9, 8) = -1;
+    POSINT(J, 17, 16) = 70000;
+    PUT SKIP LIST(J);
+
+    P = NULL();
+    PUT SKIP LIST(UNSPEC(P), LENGTH(UNSPEC(AR)));
+END STORFNS;

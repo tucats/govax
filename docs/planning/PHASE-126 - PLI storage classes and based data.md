@@ -95,7 +95,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 7. **REFER** (done 2026-12-01; REFER'd arrays left, see the log): a based structure's extents read from its own members.
 8. **Sharing storage** (done 2026-12-01): EXTERNAL with FORTRAN COMMON and MACRO psects,
    GLOBALDEF(psect), GLOBALREF VALUE as a link-time constant.
-9. **The storage built-ins**: SIZE, INT and POSINT (and their
+9. **The storage built-ins** (done 2026-12-01): SIZE, INT and POSINT (and their
    pseudovariables), UNSPEC of pointers, offsets, and areas.
 10. **End to end**: a linked list and a tree in the heap, the User's
     Guide's Sample Program 18-1 managing an area, a program sharing data
@@ -258,6 +258,22 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   and a GLOBALREF VALUE MACRO defines, linked in two orders, both paging
   modes; the FORTRAN no-F90 baseline gains `fillcom.for`. Nothing needed
   fixing. PLI.md's 8.7.
+- **2026-12-01:** Subtask 9, the storage built-ins (`storagefns.go`).
+  SIZE: a constant (an element's whole array, a member's own size), or
+  for a scalar string of a run-time length its length then (`FnSize`);
+  SIZE of a REFER structure NOTIMPL. INT and POSINT: x a scalar
+  expression or connected storage, p and l FIXED BINARY(31), l's default
+  the bits from p to the storage's end (a computed p with no l NOTIMPL);
+  constant fields checked (BUILTINARGS), computed ones not (A.12's ERROR
+  code 7 isn't made: unchecked, as the manual leaves it). The IR: a
+  `Field`, signed for INT (`Field.Signed`, EXTV) and zero-extended for
+  POSINT, at x's place or a dummy's moved on by p-1 bits (`intField`);
+  as pseudovariables (`intTarget` in sema), an `Insert` (INSV), the
+  value's low bits. ALLOCN and PTR, the abbreviations, are recognized
+  (BIN, DEC, and the rest still aren't: noted for the conversion
+  built-ins). UNSPEC of pointers, offsets, and areas needed nothing.
+  Corpus: `storfns.pli` (both paging modes); goldens `storfns` in sema
+  (every message), ir, and codegen. PLI.md's 8.8.
 
 # Part A — the survey (2026-12-01)
 

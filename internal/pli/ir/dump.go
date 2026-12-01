@@ -370,6 +370,10 @@ func value(v Value) string {
 	case *Convert:
 		return fmt.Sprintf("cvt.%s(%s)", widthNames[v.To], value(v.From))
 	case *Field:
+		if v.Signed {
+			return fmt.Sprintf("sfield(%s:%s)", mem(v.At), value(v.Size))
+		}
+
 		return fmt.Sprintf("field(%s:%s)", mem(v.At), value(v.Size))
 	case *BitOrder:
 		return fmt.Sprintf("order(%s, %s)", value(v.Left), value(v.Right))

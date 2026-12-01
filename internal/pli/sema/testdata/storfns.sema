@@ -1,0 +1,27 @@
+-      FILE BLOCK
+2:1      SFNS  entry  external
+2:1    PROCEDURE SFNS OPTIONS(MAIN) frame 40
+3:13     S  FIXED BINARY(31)  at -4
+3:33     C  CHARACTER(5) VARYING  at -24
+3:57     A  (1:4) FIXED BINARY(15)  strides 2  origin -2  at -32
+4:13     B  BIT(40)  at -37
+4:24     D  FLOAT BINARY(53)  at -12
+4:44     I  FIXED BINARY(31)  at -16
+5:9      SIZE  built-in  contextual
+7:9      INT  built-in  contextual
+7:18     POSINT  built-in  contextual
+5:5      I = 24:BIN(31)
+7:5      I = ((INT(S, 1:BIN(31), 32:BIN(31)):BIN(31) + POSINT(S, 9:BIN(5), 24:BIN(31)):BIN(31)):BIN(31) + INT(S, 1:BIN(5), 16:BIN(8)):BIN(31)):BIN(31)
+14:5     I = INT(B, 9:BIN(5), 32:BIN(8)):BIN(31)
+15:5     INT(S, 1:BIN(5), 8:BIN(5)):BIN(31) = 3:BIN(5)
+16:5     POSINT(A(1:BIN(5)), 1:BIN(31), 16:BIN(31)):BIN(31) = 5:BIN(5)
+18:1   END SFNS
+--- messages
+6:14 ADDRARG SIZE takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)
+8:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
+9:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
+10:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
+11:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
+12:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
+13:9 NOTIMPL INT with a computed position and no length is not implemented yet
+17:5 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value

@@ -38,7 +38,7 @@ func init() {
 		// Array handling.
 		"DIMENSION", "HBOUND", "LBOUND",
 		// Storage.
-		"ADDR", "ALLOCATION", "INT", "NULL", "OFFSET", "POINTER", "POSINT", "SIZE",
+		"ADDR", "ALLOCATION", "ALLOCN", "INT", "NULL", "OFFSET", "POINTER", "PTR", "POSINT", "SIZE",
 		// Timekeeping, file control, and the rest.
 		"DATE", "TIME", "LINENO", "PAGENO", "DESCRIPTOR", "VALID",
 	} {

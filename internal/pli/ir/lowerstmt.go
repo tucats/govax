@@ -14,6 +14,14 @@ import (
 // one moved to the target's scale (lowerbinary.go) and converted to its
 // width.
 func (l *lowerer) store(target sema.Expr, e sema.Expr) {
+	// INT or POSINT as a pseudovariable: the value's low bits put in the
+	// field, INSV (12.5).
+	if b, ok := target.(*sema.BuiltinCall); ok {
+		l.add(&Insert{To: l.intField(b), Size: l.long(b.Args[2]), Value: l.long(e)})
+
+		return
+	}
+
 	switch target.Type().Kind {
 	case sema.Character:
 		l.storeString(target, e)

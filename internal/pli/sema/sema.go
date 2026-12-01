@@ -587,6 +587,14 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return a.substrTarget(r)
 		case *Unspec:
 			return a.overlayTarget(r, r.Of)
+		case *BuiltinCall:
+			if r.Fn == FnInt || r.Fn == FnPosint {
+				return a.intTarget(r)
+			}
+
+			a.report("NOTVARIABLE", e.Position(), "this", "an expression")
+
+			return nil
 		case *StringOf:
 			return a.overlayTarget(r, r.Of)
 		case *broken:

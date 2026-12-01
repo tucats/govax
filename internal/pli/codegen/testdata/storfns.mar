@@ -1,0 +1,46 @@
+	.TITLE	T
+
+; Storage map for SFNS, the main procedure: a frame of 36 bytes below FP
+;   S    FIXED BINARY(31)                     -4(FP)   SFNS.S
+;   B16  BIT(16)                              -18(FP)  SFNS.B16
+;   I    FIXED BINARY(31)                     -8(FP)   SFNS.I
+;   N    FIXED BINARY(31)                     -12(FP)  SFNS.N
+;   P    POINTER                              -16(FP)  SFNS.P
+;   $T1  a based string's address and length  -28(FP)  SFNS.$T1
+;   $X1  a part of an expression              -32(FP)  SFNS.$X1
+;   $X2  a part of an expression              -36(FP)  SFNS.$X2
+;
+SFNS.S = -4				; S, FIXED BINARY(31)
+SFNS.B16 = -18				; B16, BIT(16)
+SFNS.I = -8				; I, FIXED BINARY(31)
+SFNS.N = -12				; N, FIXED BINARY(31)
+SFNS.P = -16				; P, POINTER
+SFNS.$T1 = -28				; $T1, a based string's address and length
+SFNS.$X1 = -32				; $X1, a part of an expression
+SFNS.$X2 = -36				; $X2, a part of an expression
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* The storage built-ins (Phase 126's A.11). */
+;    2  SFNS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	SFNS,^M<IV,DV>
+	SUBL2	#36,SP			; the frame
+;    3      DECLARE S FIXED BINARY(31), B16 BIT(16), I FIXED BINARY(31), N FIXED BINARY(31),
+;    4              T CHARACTER(N) BASED(P), P POINTER;
+;    5      I = INT(B16) + POSINT(S, 9, 8);
+	SUBL3	#1,#1,SFNS.$X1(FP)
+	SUBL3	#1,#9,SFNS.$X2(FP)
+	EXTV	SFNS.$X1(FP),#16,SFNS.B16(FP),R0
+	EXTZV	SFNS.$X2(FP),#8,SFNS.S(FP),R1
+	ADDL3	R0,R1,SFNS.I(FP)
+;    6      INT(S, I, 8) = -1;
+	SUBL3	#1,SFNS.I(FP),SFNS.$X2(FP)
+	INSV	#-1,SFNS.$X2(FP),#8,SFNS.S(FP)
+;    7      I = SIZE(T);
+	MOVL	SFNS.P(FP),SFNS.$T1(FP)
+	MOVL	SFNS.N(FP),SFNS.$T1+4(FP)
+	MOVL	SFNS.$T1+4(FP),SFNS.I(FP)
+;    8  END SFNS;
+	MOVL	#1,R0
+	RET
+
+	.END	SFNS

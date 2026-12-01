@@ -883,10 +883,12 @@ type Wide struct {
 // bit), zero-extended to a longword: EXTZV. Size is a constant from 0 to
 // 32 or a longword holding one. A bit string of 32 bits or fewer is a
 // Field, its first bit the value's lowest and zeros past its length (Phase
-// 124's A.7).
+// 124's A.7). Signed sign-extends instead (EXTV): the INT built-in's
+// field read as a signed integer.
 type Field struct {
-	At   Mem
-	Size Value
+	At     Mem
+	Size   Value
+	Signed bool
 }
 
 // BitOrder compares two bit strings of 32 bits or fewer held in longwords

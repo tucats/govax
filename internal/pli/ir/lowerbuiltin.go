@@ -125,6 +125,16 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 		return &Addr{Of: l.placeOf(e.Args[0])}
 	case sema.FnAllocation:
 		return l.allocation(e.Args[0].(*sema.Ref).Sym)
+	case sema.FnSize:
+		// SIZE of a string whose length is the program's: that length.
+		t := e.Args[0].Type()
+		if t.Kind == sema.AreaValue {
+			return &Load{From: Mem{Slot: l.placeOf(e.Args[0]).Slot, Offset: 4}, W: Long}
+		}
+
+		return lengthValue(l.textOf(e.Args[0]))
+	case sema.FnInt, sema.FnPosint:
+		return &Field{At: l.intField(e), Size: l.long(e.Args[2]), Signed: e.Fn == sema.FnInt}
 	case sema.FnRank:
 		// RANK(c): the character's code, 0 to 255, by EXTZV of its byte.
 		return &Field{At: l.textOf(e.Args[0]).At, Size: &Const{Value: 8, W: Long}}
@@ -373,4 +383,31 @@ func mathRoutine(fn sema.Fn, count int, f vaxfloat.Format) string {
 	}
 
 	return "MTH$" + letter + name
+}
+
+// intField is INT's or POSINT's field's place: its storage's (a
+// variable's, or an expression's value held in a temporary), moved on to
+// bit p, 1 the first.
+func (l *lowerer) intField(e *sema.BuiltinCall) Mem {
+	x := e.Args[0]
+
+	var at Mem
+	if r := x; isPlace(r) {
+		at = l.placeOf(r)
+	} else {
+		at = l.dummy(r, r.Type())
+	}
+
+	return bitAt(at, &Op{Kind: Sub, Left: l.long(e.Args[1]), Right: &Const{Value: 1, W: Long}})
+}
+
+// isPlace reports whether an expression is a variable's storage: a
+// reference, an element, or a member.
+func isPlace(e sema.Expr) bool {
+	switch e.(type) {
+	case *sema.Ref, *sema.Elem:
+		return true
+	}
+
+	return false
 }

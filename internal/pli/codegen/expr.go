@@ -157,7 +157,7 @@ func (g *routineGen) fitIn(v ir.Value, n int) ir.Value {
 		at := g.fitMem(byteMem(v.At), n)
 		at.Bit = g.bitPosition(v.At.Bit, n)
 
-		return &ir.Field{At: at, Size: g.leaf(v.Size, n)}
+		return &ir.Field{At: at, Size: g.leaf(v.Size, n), Signed: v.Signed}
 
 	case *ir.BitOrder:
 		// A BitOrder fits as an operation of its two operands does, with a
@@ -635,7 +635,12 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 		base := g.place(byteMem(v.At), 1)
 		g.free(base, pos, size)
 		t := target()
-		g.emit("EXTZV", "", pos.text, size.text, base.text, t.text)
+		opcode := "EXTZV"
+		if v.Signed {
+			opcode = "EXTV"
+		}
+
+		g.emit(opcode, "", pos.text, size.text, base.text, t.text)
 
 		return t
 

@@ -2091,7 +2091,7 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 *(In progress.)* PL/I's pointers and the storage classes beyond
 AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
-GLOBALREF, READONLY, and VALUE). Still to come: the storage built-ins.
+GLOBALREF, READONLY, and VALUE).
 
 ### 8.1 Pointers and based variables
 
@@ -2329,6 +2329,27 @@ and give it initial values. A `GLOBALDEF(psect)` variable is in the
 psect named, its name a global symbol MACRO can reach (`G^GVAL`); a
 `GLOBALREF ... VALUE` names another module's global constant (as
 `SS$_NORMAL` is), which a comparison uses as an immediate operand.
+
+### 8.8 The storage built-ins
+
+| Built-in | Value |
+|---|---|
+| `ADDR(x)` | x's address; a controlled variable's newest generation's, or null |
+| `NULL()` | the null pointer (and, given to an offset, the null offset) |
+| `OFFSET(p, a)`, `POINTER(o, a)` (or `PTR`) | p as an offset in area a; o as a pointer |
+| `ALLOCATION(x)` (or `ALLOCN`) | how many generations controlled x has |
+| `SIZE(x)` | x's bytes: a whole array's for an element, a VARYING string's with its 2-byte length, a bit string's rounded up; a string whose length the program computes, that length |
+| `INT(x[,p[,l]])` | the l bits of x's storage from bit p (1 the first) as a signed FIXED BINARY(31) |
+| `POSINT(x[,p[,l]])` | the same, unsigned |
+
+INT and POSINT perform no conversion: they read the storage as it is, so
+`INT('0000000000001101'B)` is -20480, the 16 bits as a signed integer
+low bit first. Without p and l, x's storage must be 32 bits or fewer; a
+field past the storage or longer than 32 bits is an error when p and l
+are constants (`%PLIG-E-BUILTINARGS`) and not checked when they aren't.
+As pseudovariables, `INT(x, p, l) = v` and `POSINT(...) = v` put v's low
+l bits in the field, dropping the rest without an error (12.5). UNSPEC of
+a pointer, an offset, or an area is its storage's bits.
 
 ## 9. Conditions and ON-units
 

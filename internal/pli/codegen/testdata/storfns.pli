@@ -1,0 +1,8 @@
+/* The storage built-ins (Phase 126's A.11). */
+SFNS: PROCEDURE OPTIONS(MAIN);
+    DECLARE S FIXED BINARY(31), B16 BIT(16), I FIXED BINARY(31), N FIXED BINARY(31),
+            T CHARACTER(N) BASED(P), P POINTER;
+    I = INT(B16) + POSINT(S, 9, 8);
+    INT(S, I, 8) = -1;
+    I = SIZE(T);
+END SFNS;

@@ -660,6 +660,12 @@ const (
 	// a CONTROLLED variable's generations.
 	FnAddr
 	FnAllocation
+
+	// FnSize is SIZE(x), computed (19.2); FnInt and FnPosint INT and
+	// POSINT, their arguments x, p, and l.
+	FnSize
+	FnInt
+	FnPosint
 )
 
 // fnNames are the built-ins' names.
@@ -668,7 +674,7 @@ var fnNames = [...]string{
 	"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP", "LOG",
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
-	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION",
+	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION", "SIZE", "INT", "POSINT",
 }
 
 // String is the built-in's name.

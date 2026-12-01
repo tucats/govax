@@ -1,0 +1,19 @@
+routine SFNS main frame 28
+  slot  S      -4    4   FIXED BINARY(31)
+  slot  B16    -18   2   BIT(16)
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  N      -12   4   FIXED BINARY(31)
+  slot  P      -16   4   POINTER
+  slot  $T1    -28   8   a based string's address and length
+B1:
+  ; line 2
+  ; line 5
+  assign I = add(sfield(B16{bit sub(1.L, 1.L)}:16.L), field(S{bit sub(9.L, 1.L)}:8.L))
+  ; line 6
+  insert S{bit sub(I.L, 1.L)}:8.L = -1.L
+  ; line 7
+  assign $T1 = P.L
+  assign $T1+4 = N.L
+  assign I = $T1+4.L
+  ; line 8
+  return 1.L
