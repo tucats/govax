@@ -1,3 +1,4 @@
+  5
 %PLI-F-ERROR, PL/I ERROR condition
 -PLI-I-CVTPICERR, a value can't be edited by its picture
 %TRACE-F-TRACEBACK, symbolic stack dump follows
@@ -6,5 +7,4 @@ module name     routine name                     line       rel PC    abs PC
                                                            00000000  00000000
                                                            00000000  00000000
 PICERR          PICERR                                     00000000  00000000
-  5
   $STATUS == "%X101E802C"

@@ -1,0 +1,14 @@
+/* ENVIRONMENT(IGNORE_LINE_MARKS) (Phase 128; the User's Guide's 6.2.24):
+   GET LIST's fields run on across a line's end, where a file without it
+   ends one; a string in apostrophes runs on in either. */
+GETMARKS: PROCEDURE OPTIONS(MAIN);
+    DECLARE ON FILE INPUT ENV(IGNORE_LINE_MARKS), OFF FILE INPUT;
+    DECLARE S CHARACTER(10) VARYING, (I, J) FIXED BINARY(31);
+
+    OPEN FILE(ON) TITLE('GETMARKS.DAT');
+    GET FILE(ON) LIST(S, I, J);
+    PUT SKIP LIST(S, I, J);
+    OPEN FILE(OFF) TITLE('GETMARKS.DAT');
+    GET FILE(OFF) LIST(S, I, J);
+    PUT SKIP LIST(S, I, J);
+END GETMARKS;

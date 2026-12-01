@@ -1,0 +1,22 @@
+/* GET from the terminal (Phase 128): a prompt PUT leaves open, since a
+   PUT to a terminal is written at its end (17.2.2); a name in apostrophes;
+   numbers read by GET SKIP with OPTIONS(PROMPT), a line of two whose
+   second SKIP passes over, a null line read as zero (17.1.1.3); and the
+   input's end, ENDFILE for SYSIN, whose ON-unit writes the total and
+   stops. */
+ASKING: PROCEDURE OPTIONS(MAIN);
+    DECLARE NAME CHARACTER(20) VARYING, (N, TOTAL) FIXED BINARY(15);
+
+    ON ENDFILE(SYSIN) BEGIN;
+        PUT SKIP LIST('Total', TOTAL);
+        STOP;
+    END;
+    PUT LIST('Name?');
+    GET LIST(NAME);
+    PUT SKIP LIST('Hello,', NAME);
+    TOTAL = 0;
+    DO WHILE ('1'B);
+        GET SKIP LIST(N) OPTIONS(PROMPT('Number: '));
+        TOTAL = TOTAL + N;
+    END;
+END ASKING;

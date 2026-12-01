@@ -1,4 +1,4 @@
-%SYSTEM-W-FLTUND_F, arithmetic fault, floating underflow at PC=00000451, PSL=03C000E0
 before   1.0000000E-30
+%SYSTEM-W-FLTUND_F, arithmetic fault, floating underflow at PC=00000000, PSL=03C000E0
 after
   $STATUS == "%X00000001"

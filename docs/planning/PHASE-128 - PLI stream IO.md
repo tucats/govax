@@ -96,7 +96,7 @@ Revised by the survey (A.18, question 14).
 3. **PUT LIST** (done 2026-12-01) of every type to any stream file, print and non-print;
    SKIP of any count (SKIP(0) included), LINE, PAGE (without ENDPAGE);
    repetitive items; NOTOUT, NOTSTREAM, NOTPRINT.
-4. **GET LIST** of every type and **GET SKIP**: fields, quotes, bit
+4. **GET LIST** (done 2026-12-01) of every type and **GET SKIP**: fields, quotes, bit
    strings, null fields and records, repetitive targets, ENDFILE (kept
    until CLOSE), IGNORE_LINE_MARKS; the terminal: the flush at each PUT's
    end, GET's OPTIONS, PUT's CANCEL_CONTROL_O, NO_ECHO in RMS;
@@ -208,6 +208,41 @@ Revised by the survey (A.18, question 14).
   an array after a repetitive item; SKIP(0) and LINE(6) in a print file)
   was right at its first run; sema's and the IR's `files.pli` have a
   nested repetitive item.
+- **2026-12-01:** Subtask 4, GET LIST. A design choice the survey left
+  open: GOVAX$PLIRTL only finds a field and gives the compiled code its
+  characters (`PLIG$IO_GET(state, field, kind)`, the field's address and
+  count in a slot of the statement's, R0 1, or 0 for a null field or after
+  ENDFILE); the compiled code assigns them to the target as a CHARACTER
+  value of run-time length, with the conversion its type needs
+  (`getTargets`: `storeHeld` of a held text, so every target type,
+  arrays and structures included, converts as an assignment does). The
+  one thing the library must know is whether the target is arithmetic: a
+  bit string field (`'1010'B`, `'17'B3`, `'F'B4`) is then its value in
+  decimal, else its bits as 0s and 1s. sema: GET is `Stream` too
+  (`inputTarget`: a variable, element, array, or structure of a
+  computational type, NOTINPUT; a pseudovariable NOTIMPL), with SKIP and
+  OPTIONS(PROMPT, NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD). GOVAX$PLIRTL's
+  `plirtl_getlist.mar` (fields, apostrophes, doubled ones, strings across
+  lines, null fields, a null line a null string, IGNORE_LINE_MARKS, the
+  position after a field; GET SKIP) and `PLIG$$READ_RECORD` (the prompt
+  and terminal options in the RAB; ENDFILE, signaled again at every read
+  after it until CLOSE; the statement ended by it, so an ON-unit's normal
+  return goes on after the GET; quiet at a field IGNORE_LINE_MARKS runs
+  to the file's end). The terminal flush (A.13): at a PUT's end a
+  terminal's line is written so far, '$' for its first part and NUL for
+  later ones (`PLIG$$FLUSH_LINE`, `FCB_SHOWN`), and a line read at the
+  terminal marks such a line ended, its rest on a new line
+  (`MARK_REPLIED`). That changed 18 programs' expected output: a PUT's line
+  now precedes an error's messages instead of following them (each
+  changed only by that line's place, checked mechanically before the
+  files were updated). New programs: `getlist` (the manual's GETS data,
+  `4.9999999E-06` and `$15000.50` as GETS prints them; bit strings of
+  three bases; null fields; SKIP(2); ENDFILE's ON-unit), `getmarks`
+  (IGNORE_LINE_MARKS, and a string across lines without it), `asking`
+  (`asking.in`: a prompt left open, OPTIONS(PROMPT), a null line as zero,
+  ENDFILE for SYSIN). Not done: NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD, and
+  CANCEL_CONTROL_O are set in the RAB but govax's terminal ignores them
+  (the echo is the front end's, which has no way to turn it off yet).
 
 # Part A — the survey (2026-12-01)
 

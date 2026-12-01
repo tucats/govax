@@ -1,3 +1,4 @@
+fits       999
 %PLI-F-ERROR, PL/I ERROR condition
 -PLI-F-FIXOVF, PL/I FIXEDOVERFLOW condition
 %SYSTEM-F-DECOVF, arithmetic trap, decimal overflow at PC=00000480, PSL=03C000A6
@@ -5,5 +6,4 @@
 module name     routine name                     line       rel PC    abs PC
 
 CVTOVF          CVTOVF                                     00000080  00000480
-fits       999
   $STATUS == "%X100004A4"

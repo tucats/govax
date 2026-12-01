@@ -102,7 +102,11 @@ FCB_ENV		= 52			; the ENVIRONMENT flags this opening
 FCB_STATUS	= 56			; the last RMS status, and STV
 FCB_STV		= 60
 FCB_RHB		= 64			; a PRN record's two bytes of control
-FCB_FAB		= 68
+FCB_SHOWN	= 68			; a terminal's line: the characters of it
+					;  shown already (FLUSH_LINE)
+FCB_FIELD	= 72			; input: GET's field buffer, its address
+FCB_FIELDSIZE	= 76			;  and size
+FCB_FAB		= 80
 FCB_RAB		= FCB_FAB+FAB$C_BLN
 FCB_NAM		= FCB_RAB+RAB$C_BLN
 FCB_ESA		= FCB_NAM+NAM$C_BLN	; the expanded name (255)
@@ -122,9 +126,8 @@ F_BEGUN		= 8			;  a line has begun,
 F_TERM		= 9			;  a terminal,
 F_IGNORE	= 10			;  IGNORE_LINE_MARKS,
 F_PLAIN		= 11			;  plain records (not print, not FTN),
-F_OPENLINE	= 12			;  a terminal line left open ('$'),
+F_REPLIED	= 12			;  a reply typed since the line was shown,
 F_READ		= 13			;  a line has been read
-F_PROMPTED	= 14			;  the open line is the prompt shown
 
 PRINT_SIZE	= 132			; a print file's line size (17.2.1)
 STREAM_SIZE	= 510			; another stream file's (17.2.1), and
@@ -503,6 +506,7 @@ OPEN_FILE:
 	MOVL	#1,FCB_PAGE(R11)
 	CLRL	FCB_COLUMN(R11)
 	CLRL	FCB_RECLEN(R11)
+	CLRL	FCB_SHOWN(R11)
 	MOVL	#1,FCB_ADVANCE(R11)
 	BBSS	#F_OPEN,FCB_FLAGS(R11),86$
 86$:	BLBS	EXIT_DECLARED,90$	; the exit handler, once
@@ -680,7 +684,7 @@ CLOSE_FCB:
 	CALLS	#1,PLIG$$FINISH_LINE
 10$:	MOVAB	FCB_FAB(R11),R2
 	$CLOSE	FAB=R2
-	BICL2	#<1@F_OPEN>!<1@F_EOF>!<1@F_BUSY>!<1@F_BEGUN>!<1@F_OPENLINE>!<1@F_READ>,-
+	BICL2	#<1@F_OPEN>!<1@F_EOF>!<1@F_BUSY>!<1@F_BEGUN>!<1@F_REPLIED>!<1@F_READ>,-
 		FCB_FLAGS(R11)
 	MOVL	#SS$_NORMAL,R0
 	RET
@@ -755,7 +759,6 @@ PLIG$$NEW_LINE::
 	BEQL	20$
 	TSTL	FCB_COLUMN(R11)
 	BNEQ	20$
-	BBS	#F_OPENLINE,FCB_FLAGS(R11),20$
 	ADDL2	R2,FCB_ADVANCE(R11)	; an empty line: further on
 	BRB	90$
 20$:	PUSHL	R11
@@ -810,7 +813,7 @@ PLIG$$WRITE_LINE::
 	TSTL	R2
 	BGEQ	10$
 	MOVB	#^X8C,FCB_RHB(R11)	; a new page
-	BRB	80$
+	BRW	80$
 5$:	MOVB	#127,FCB_RHB(R11)	; an empty record, 127 lines on
 	PUSHL	FCB_COLUMN(R11)
 	CLRL	FCB_COLUMN(R11)
@@ -824,16 +827,23 @@ PLIG$$WRITE_LINE::
 	BRB	80$
 	;
 	; FORTRAN carriage control: ' ' a new line, '+' over the last, '1' a
-	; new page; more than one line on, empty records before it. After a
-	; line left open by a prompt ('$'), the rest of that line follows it:
-	; '+', no line feed before.
+	; new page; more than one line on, empty records before it. A line
+	; shown in part already (FLUSH_LINE) has the rest written, '+' to go
+	; on where it stopped, or ' ' if a reply typed since ended the line;
+	; nothing more, no record.
 	;
-20$:	MOVL	FCB_BUFFER(R11),R1
-	BBC	#F_OPENLINE,FCB_FLAGS(R11),21$
-	BICL2	#<1@F_OPENLINE>,FCB_FLAGS(R11)
-	MOVB	#^A/+/,(R1)		; '+': on, after the prompt
+20$:	MOVL	FCB_SHOWN(R11),R1
+	BEQL	21$
+	CMPL	R1,FCB_COLUMN(R11)
+	BLSS	201$
+	BRW	85$			; nothing more
+201$:	ADDL2	FCB_BUFFER(R11),R1	; the control goes before the rest
+	MOVB	#^A/+/,(R1)
+	BBC	#F_REPLIED,FCB_FLAGS(R11),80$
+	MOVB	#^A/ /,(R1)
 	BRB	80$
-21$:	TSTL	R2
+21$:	MOVL	FCB_BUFFER(R11),R1
+	TSTL	R2
 	BNEQ	22$
 	MOVB	#^A/+/,(R1)		; over the last line
 	BRB	80$
@@ -858,24 +868,28 @@ PLIG$$WRITE_LINE::
 	BRB	50$
 80$:	PUSHL	R11
 	CALLS	#1,PUT_RECORD
-	CLRL	FCB_COLUMN(R11)
+85$:	CLRL	FCB_COLUMN(R11)
+	CLRL	FCB_SHOWN(R11)
+	BICL2	#<1@F_REPLIED>,FCB_FLAGS(R11)
 	MOVL	#1,FCB_ADVANCE(R11)
 	MOVL	#SS$_NORMAL,R0
 	RET
 
 ;
-; PUT_RECORD(fcb): $PUT of the buffer's FCB_COLUMN characters (with FTN's
-; byte before them on an FTN file; for an empty record on one, ' '). A
-; failure is the ERROR condition (PLI$_RMSR).
+; PUT_RECORD(fcb): $PUT of the buffer's characters past those shown,
+; FCB_SHOWN to FCB_COLUMN (with FTN's byte before them on an FTN file; for
+; an empty record on one, ' '). A failure is the ERROR condition
+; (PLI$_RMSR).
 ;
 PUT_RECORD:
 	.WORD	^M<R2,R11>
 	MOVL	4(AP),R11
 	MOVAB	FCB_RAB(R11),R2
 	ADDL3	#1,FCB_BUFFER(R11),RAB$L_RBF(R2)
-	MOVW	FCB_COLUMN(R11),RAB$W_RSZ(R2)
+	ADDL2	FCB_SHOWN(R11),RAB$L_RBF(R2)
+	SUBW3	FCB_SHOWN(R11),FCB_COLUMN(R11),RAB$W_RSZ(R2)
 	BBC	#F_FTN,FCB_FLAGS(R11),10$
-	MOVL	FCB_BUFFER(R11),RAB$L_RBF(R2)
+	DECL	RAB$L_RBF(R2)		; FTN's byte too
 	INCW	RAB$W_RSZ(R2)
 	TSTL	FCB_COLUMN(R11)		; an empty line: ' '
 	BNEQ	10$
@@ -889,6 +903,139 @@ PUT_RECORD:
 	CALLS	#2,G^PLIG$$FILE_ERROR
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
+
+;
+; PLIG$$FLUSH_LINE(fcb)
+;
+; At the end of a PUT to a terminal written with FTN carriage control
+; (17.2.2: "If the print file is a terminal, the output is written to it
+; at the conclusion of each PUT statement"): the line's characters not yet
+; shown are written and the line left open, so a GET that follows reads on
+; it (A.13). The line's first part has its advance and '$' (a line feed
+; before, nothing after); a later part NUL (as it stands), or '$' if a
+; reply typed since ended the line. A line that prints over the last, or
+; starts a page, waits for its end.
+;
+PLIG$$FLUSH_LINE::
+	.WORD	^M<R2,R3,R11>
+	MOVL	4(AP),R11
+	BBC	#F_BEGUN,FCB_FLAGS(R11),90$
+	MOVL	FCB_SHOWN(R11),R1
+	CMPL	R1,FCB_COLUMN(R11)
+	BGEQ	90$			; nothing new
+	TSTL	R1
+	BNEQ	30$
+	MOVL	FCB_ADVANCE(R11),R2	; the line's first part
+	BLEQ	90$
+10$:	DECL	R2			; the blank lines before it
+	BLEQ	20$
+	PUSHL	FCB_COLUMN(R11)
+	CLRL	FCB_COLUMN(R11)
+	PUSHL	R11
+	CALLS	#1,PUT_RECORD
+	MOVL	(SP)+,FCB_COLUMN(R11)
+	BRB	10$
+20$:	MOVB	#^A/$/,@FCB_BUFFER(R11)
+	BRB	40$
+30$:	ADDL3	FCB_BUFFER(R11),R1,R3	; a later part
+	CLRB	(R3)
+	BBC	#F_REPLIED,FCB_FLAGS(R11),40$
+	MOVB	#^A/$/,(R3)
+40$:	PUSHL	R11
+	CALLS	#1,PUT_RECORD
+	MOVL	FCB_COLUMN(R11),FCB_SHOWN(R11)
+	BICL2	#<1@F_REPLIED>,FCB_FLAGS(R11)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; ok = PLIG$$READ_RECORD(fcb, state [, quiet])
+;
+; Reads the file's next line into its buffer (17.2.1), the place in it
+; the start; at a terminal, with the statement's OPTIONS (state, 0 for
+; none: PROMPT's prompt, NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD; 17.1.1.1).
+; At the file's end, or reading on after it (15: "Once the ENDFILE
+; condition is signaled, it remains in effect until the file is closed"),
+; ENDFILE is signaled and R0 is 0 (with quiet 1, the end is only noted,
+; for the next read to signal); otherwise R0 is 1. A line read at a
+; terminal ends any line shown on it, and the next output starts another
+; (MARK_REPLIED).
+;
+ST_CONTROL	= 4			; PLIRTL_STREAM's statement state
+ST_PROMPT	= 80
+CTL_NOECHO	= 8
+CTL_NOFILTER	= 9
+CTL_PURGE	= 10
+
+PLIG$$READ_RECORD::
+	.WORD	^M<R2,R3,R11>
+	MOVL	4(AP),R11
+	BBC	#F_EOF,FCB_FLAGS(R11),1$
+	BRW	80$
+1$:	MOVAB	FCB_RAB(R11),R2
+	MOVL	FCB_BUFFER(R11),RAB$L_UBF(R2)
+	MOVW	FCB_BUFSIZE(R11),RAB$W_USZ(R2)
+	BICL2	#RAB$M_PMT!RAB$M_RNE!RAB$M_RNF!RAB$M_PTA,RAB$L_ROP(R2)
+	MOVL	8(AP),R3		; the statement's options
+	BEQL	10$
+	MOVL	ST_PROMPT(R3),R0
+	BEQL	5$
+	BISL2	#RAB$M_PMT,RAB$L_ROP(R2)
+	MOVL	DSC$A_POINTER(R0),RAB$L_PBF(R2)
+	MOVB	DSC$W_LENGTH(R0),RAB$B_PSZ(R2)
+5$:	BBC	#CTL_NOECHO,ST_CONTROL(R3),6$
+	BISL2	#RAB$M_RNE,RAB$L_ROP(R2)
+6$:	BBC	#CTL_NOFILTER,ST_CONTROL(R3),7$
+	BISL2	#RAB$M_RNF,RAB$L_ROP(R2)
+7$:	BBCC	#CTL_PURGE,ST_CONTROL(R3),10$ ; the first line read only
+	BISL2	#RAB$M_PTA,RAB$L_ROP(R2)
+10$:	$GET	RAB=R2
+	BLBS	R0,20$
+	CMPL	R0,#RMS$_EOF
+	BEQL	70$
+	MOVL	R0,FCB_STATUS(R11)
+	MOVL	RAB$L_STV(R2),FCB_STV(R11)
+	PUSHL	#PLI$_RMSR
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,PLIG$$FILE_ERROR
+20$:	MOVZWL	RAB$W_RSZ(R2),FCB_RECLEN(R11)
+	CLRL	FCB_COLUMN(R11)
+	BBSS	#F_READ,FCB_FLAGS(R11),30$
+30$:	BBC	#F_TERM,FCB_FLAGS(R11),40$
+	CALLS	#0,MARK_REPLIED
+40$:	MOVL	#1,R0
+	RET
+70$:	BBSS	#F_EOF,FCB_FLAGS(R11),71$
+71$:	BICL2	#<1@F_READ>,FCB_FLAGS(R11)
+	CMPL	(AP),#3			; quiet: the end found, not signaled
+	BLSS	80$			;  (the next read signals it)
+	BLBC	12(AP),80$
+	CLRL	R0
+	RET
+80$:	BICL2	#<1@F_READ>,FCB_FLAGS(R11)
+	PUSHL	#PLI$_ENDFILE
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,PLIG$$SIGNAL_FILE
+	CLRL	R0
+	RET
+
+;
+; MARK_REPLIED: a line was read at the terminal, and its Return ended the
+; terminal's line: every terminal output file with a line shown in part
+; starts its next part on a new line.
+;
+MARK_REPLIED:
+	.WORD	^M<R2>
+	MOVL	FCB_LIST,R2
+10$:	BEQL	90$
+	BBC	#F_TERM,FCB_FLAGS(R2),20$
+	BBC	#F_FTN,FCB_FLAGS(R2),20$
+	TSTL	FCB_SHOWN(R2)
+	BEQL	20$
+	BISL2	#<1@F_REPLIED>,FCB_FLAGS(R2)
+20$:	MOVL	FCB_NEXT(R2),R2
+	BRB	10$
+90$:	RET
 
 ;
 ; PLIG$$FILE_ERROR(file, cause)

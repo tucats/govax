@@ -83,12 +83,16 @@ func (l *lowerer) stream(s *sema.Stream) {
 		routine = IOGet
 	}
 
-	outer, outerRoutine := l.ioState, l.ioRoutine
+	outer, outerRoutine, outerField := l.ioState, l.ioRoutine, l.ioField
 	l.ioState, l.ioRoutine = state, routine
+
+	if s.Get {
+		l.ioField = l.temporary(Temporary, 8, "a GET's field: its address and length")
+	}
 
 	l.streamItems(s.Items)
 
-	l.ioState, l.ioRoutine = outer, outerRoutine
+	l.ioState, l.ioRoutine, l.ioField = outer, outerRoutine, outerField
 
 	l.add(&Call{Routine: IOEnd, Args: []Value{stateAddr()}})
 }
@@ -143,6 +147,13 @@ func (l *lowerer) streamItems(items []sema.Expr) {
 
 		held := len(l.taken)
 
+		if l.ioRoutine == IOGet {
+			l.getTargets(item)
+			l.giveBack(held)
+
+			continue
+		}
+
 		switch r, _ := item.(*sema.Ref); {
 		case plainArray(item):
 			base := l.placeOf(r)
@@ -171,4 +182,52 @@ func (l *lowerer) streamItemAt(t sema.Type, at Mem) Mem {
 	}
 
 	return l.itemAt(t, at)
+}
+
+// getTargets lowers a GET LIST's target (PHASE-128's A.8): for each
+// scalar of it, an array's elements and a structure's members in order,
+// PLIG$IO_GET finds the next field and gives its characters' address and
+// count in the statement's field slot, and R0 1; then the field is
+// assigned to the scalar as a CHARACTER value would be, converted to its
+// type (storeHeld). R0 0, a null field or the file's end, leaves it as it
+// was.
+func (l *lowerer) getTargets(item sema.Expr) {
+	each := func(at Mem, t sema.Type) {
+		kind := 0
+		if t.IsArithmetic() || t.Kind == sema.Picture {
+			kind = 1
+		}
+
+		got := Mem{Slot: l.temporary(Temporary, 4, "a GET's answer")}
+		l.add(&Call{Routine: IOGet, Args: []Value{
+			&Addr{Of: Mem{Slot: l.ioState}}, &Addr{Of: Mem{Slot: l.ioField}}, &Const{Value: int64(kind), W: Long},
+		}, Result: &got})
+
+		assign := l.pending("a GET's field assigned")
+		after := l.pending("after a GET's field")
+		l.current.End = &Branch{If: &Cmp{Rel: Ne, Left: &Load{From: got, W: Long}, Right: &Const{Value: 0, W: Long}}, Then: assign, Else: after}
+
+		l.place(assign)
+
+		field := Text{
+			At:     Mem{Slot: l.ioField, Deferred: true},
+			Length: sema.MaxLength,
+			Len:    &Load{From: Mem{Slot: l.ioField, Offset: 4}, W: Long},
+		}
+		l.storeHeld(at, t, held{text: field, isText: true, typ: sema.Type{Kind: sema.Character, Length: sema.MaxLength, Star: true}})
+
+		l.place(after)
+	}
+
+	switch r, _ := item.(*sema.Ref); {
+	case plainArray(item):
+		base := l.placeOf(r)
+		l.eachElement(r.Sym.Array.Count, "each element of "+r.Sym.QualifiedName(), func(index Value) {
+			each(l.nthElement(r.Sym, base, index), r.Sym.Type)
+		})
+	case isAggregate(item):
+		l.eachScalar(item, each)
+	default:
+		each(l.placeOf(item), item.Type())
+	}
 }

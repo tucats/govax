@@ -56,8 +56,11 @@ ST_STRPOS	= 16			; and the place in it
 ST_FORMAT	= 20			; EDIT's format list
 ST_ARGS		= 24			; and its arguments' values
 ST_FPOS		= 28			; the place in the format list
-ST_GROUPS	= 32			; the groups' counters (64 bytes)
+ST_GROUPS	= 32			; the groups' counters (48 bytes)
+ST_PROMPT	= 80			; GET's PROMPT, a descriptor's address
 ST_SIZE		= 96
+
+ST_V_ENDED	= 0			; ST_FLAGS: ENDFILE ended the statement
 
 CTL_PUT		= 0			; the control's bits: PUT (else GET),
 CTL_LIST	= 1			;  LIST,
@@ -80,10 +83,12 @@ FCB_COLUMN	= 32
 FCB_BUFFER	= 40
 F_OPEN		= 0
 F_PRINT		= 1
+F_FTN		= 2
 F_INPUT		= 3
 F_OUTPUT	= 4
 F_BUSY		= 7
 F_BEGUN		= 8
+F_TERM		= 9
 A_STREAM	= 1
 A_INPUT		= 4
 A_OUTPUT	= 8
@@ -115,6 +120,7 @@ SHIM_STATE:	.BLKB	ST_SIZE
 	MOVL	4(AP),R6		; the state, all zeros at first
 	MOVC5	#0,(R6),#0,#ST_SIZE,(R6)
 	MOVL	8(AP),ST_CONTROL(R6)
+	MOVL	24(AP),ST_PROMPT(R6)
 	MOVL	28(AP),ST_FORMAT(R6)
 	MOVL	32(AP),ST_ARGS(R6)
 	MOVL	12(AP),R3		; the file's block
@@ -143,15 +149,27 @@ SHIM_STATE:	.BLKB	ST_SIZE
 	MOVL	#PLI$_RECURSIO,R0
 	BRW	90$
 14$:	MOVL	R11,ST_FCB(R6)
-	BBC	#CTL_PUT,8(AP),50$
+	BBS	#CTL_PUT,8(AP),15$
+	BBS	#CTL_SKIP,8(AP),140$	; a GET's SKIP (17.1.1.1)
+	BRW	50$
+140$:	MOVL	16(AP),R0
+	BGTR	141$
+	MOVL	#PLI$_INVSKIP,R0
+	BRW	90$
+141$:	PUSHL	R6
+	PUSHL	R0
+	PUSHL	R11
+	CALLS	#3,G^PLIG$$SKIP_INPUT
+	BRW	50$
+15$:
 	;
 	; A PUT's PAGE, LINE, and SKIP (17.1.2.1).
 	;
 	BBC	#CTL_PAGE,8(AP),20$
-	BBS	#F_PRINT,FCB_FLAGS(R11),15$
+	BBS	#F_PRINT,FCB_FLAGS(R11),16$
 	MOVL	#PLI$_NOTPRINT,R0
 	BRW	90$
-15$:	PUSHL	R11
+16$:	PUSHL	R11
 	CALLS	#1,G^PLIG$$NEW_PAGE
 20$:	BBC	#CTL_LINE,8(AP),30$
 	BBS	#F_PRINT,FCB_FLAGS(R11),25$
@@ -232,14 +250,21 @@ SHIM_STATE:	.BLKB	ST_SIZE
 ;
 ; PLIG$IO_END(state)
 ;
-; Ends a GET or PUT statement: its file is free for the next. Returns
-; SS$_NORMAL in R0.
+; Ends a GET or PUT statement: a PUT to a terminal has its line written so
+; far (PLIRTL_FILE's FLUSH_LINE: 17.2.2, "If the print file is a
+; terminal, the output is written to it at the conclusion of each PUT
+; statement"); its file is free for the next. Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$IO_END,^M<R11>
 	MOVL	4(AP),R0
 	MOVL	ST_FCB(R0),R11
 	BEQL	90$
-	BICL2	#<1@F_BUSY>,FCB_FLAGS(R11)
+	BBC	#CTL_PUT,ST_CONTROL(R0),10$
+	BBC	#F_TERM,FCB_FLAGS(R11),10$
+	BBC	#F_FTN,FCB_FLAGS(R11),10$
+	PUSHL	R11
+	CALLS	#1,G^PLIG$$FLUSH_LINE
+10$:	BICL2	#<1@F_BUSY>,FCB_FLAGS(R11)
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
 

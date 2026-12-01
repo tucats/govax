@@ -378,7 +378,12 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 		return a.open(base, s)
 	case *ast.Close:
 		return a.closeStmt(base, s)
-	case *ast.Get, *ast.RecordIO:
+	case *ast.Get:
+		a.stackOK = true
+		defer func() { a.stackOK = false }()
+
+		return a.stream(base, s.Options, true)
+	case *ast.RecordIO:
 		a.ioStatement(s)
 	case *ast.On:
 		return a.onStatement(base, s)

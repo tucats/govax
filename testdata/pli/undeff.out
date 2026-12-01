@@ -1,4 +1,5 @@
 No file MISSING '1'B
+After the OPEN, tries                1
 %PLI-F-ERROR, PL/I ERROR condition
 -PLI-F-UNDFILE, PL/I UNDEFINEDFILE condition, file OUT
 %PLI-F-UNDFILE, PL/I UNDEFINEDFILE condition, file OUT
@@ -10,5 +11,4 @@ module name     routine name                     line       rel PC    abs PC
                                                            00000000  00000000
                                                            00000000  00000000
 UNDEFF          UNDEFF                                     00000000  00000000
-After the OPEN, tries                1
   $STATUS == "%X101E801C"

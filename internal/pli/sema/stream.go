@@ -94,7 +94,7 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 			stmt.Mode = ListMode
 
 			for _, item := range o.Items {
-				if e := a.dataItem(item); e != nil {
+				if e := a.dataItem(item, get); e != nil {
 					stmt.Items = append(stmt.Items, e)
 				} else {
 					ok = false
@@ -210,25 +210,66 @@ type StreamItems struct {
 
 // dataItem analyzes one data item of a LIST or EDIT: a repetitive one
 // (dataDo), or an expression (listItem).
-func (a *analyzer) dataItem(e ast.Expr) Expr {
+func (a *analyzer) dataItem(e ast.Expr, get bool) Expr {
 	if d, ok := e.(*ast.DataDo); ok {
-		return a.dataDo(d)
+		return a.dataDo(d, get)
+	}
+
+	if get {
+		return a.inputTarget(e)
 	}
 
 	return a.listItem(e)
 }
 
+// inputTarget analyzes a GET's target (17.1.1.1): a reference to a
+// variable a value can be assigned to, of a computational type, or an
+// array or structure of them.
+func (a *analyzer) inputTarget(e ast.Expr) Expr {
+	switch e.(type) {
+	case *ast.Name, *ast.Apply, *ast.Qualified, *ast.Locate:
+	default:
+		a.report("NOTVARIABLE", e.Position(), "this", "an expression")
+
+		return nil
+	}
+
+	target := a.target(e)
+	if target == nil {
+		return nil
+	}
+
+	switch target.(type) {
+	case *Ref, *Elem:
+	default:
+		a.notImpl(e.Position(), "a pseudovariable as a GET's target")
+
+		return nil
+	}
+
+	switch t := target.Type(); {
+	case t.Kind == Invalid:
+		return nil
+	case t.IsArithmetic(), t.Kind == Character, t.Kind == Bit, t.Kind == Picture, t.Kind == Structure:
+		return target
+	default:
+		a.report("NOTINPUT", e.Position(), t.String())
+
+		return nil
+	}
+}
+
 // dataDo analyzes a repetitive data item: its DO's control variable and
 // specifications as a controlled DO's, and its items, each perhaps
 // repetitive itself.
-func (a *analyzer) dataDo(d *ast.DataDo) Expr {
+func (a *analyzer) dataDo(d *ast.DataDo, get bool) Expr {
 	do := &Do{StmtBase: StmtBase{Pos: d.Pos}, Kind: DoControlled, EndPos: d.Pos}
 	ok := a.controlled(do, &ast.Do{Kind: ast.DoControlled, Var: d.Var, Specs: d.Specs})
 
 	items := &StreamItems{StmtBase: StmtBase{Pos: d.Pos}}
 
 	for _, item := range d.Items {
-		if e := a.dataItem(item); e != nil {
+		if e := a.dataItem(item, get); e != nil {
 			items.Items = append(items.Items, e)
 		} else {
 			ok = false

@@ -1,10 +1,10 @@
+before
 %PLI-F-ERROR, PL/I ERROR condition
 -PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 001682A4
 %MTH-F-SQUROONEG, square root of negative value
-  user PC 00000462
+  user PC 00000000
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-MATHNEG         MATHNEG                                    00000062  00000462
-before
+MATHNEG         MATHNEG                                    00000000  00000000
   $STATUS == "%X101682A4"

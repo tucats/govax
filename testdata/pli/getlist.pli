@@ -1,0 +1,28 @@
+/* GET LIST (Phase 128): the 1983 manual's GETS (17.1.1.3), its data read
+   from a file; then bit strings of base 2, 8, and 16, a quoted string with
+   a doubled apostrophe, null fields, SKIP, and ENDFILE ending a GET whose
+   ON-unit lets the program go on after it. */
+GETLIST: PROCEDURE OPTIONS(MAIN);
+    DECLARE IN FILE INPUT;
+    DECLARE NAME CHARACTER(80) VARYING;
+    DECLARE AGE FIXED;
+    DECLARE (WEIGHT, HEIGHT) FIXED DECIMAL(5,2);
+    DECLARE SALARY PICTURE '$$$$$$V.$$';
+    DECLARE DOSAGE FLOAT;
+    DECLARE B BIT(8);
+    DECLARE C CHARACTER(5);
+    DECLARE (I INITIAL(7), J INITIAL(8), K INITIAL(9)) FIXED BINARY(31);
+
+    ON ENDFILE(IN) PUT SKIP LIST('ENDFILE', ONFILE());
+    OPEN FILE(IN) TITLE('GETLIST.DAT');
+    GET FILE(IN) LIST(NAME, AGE, WEIGHT, HEIGHT, SALARY, DOSAGE);
+    PUT SKIP LIST(NAME, AGE, WEIGHT, HEIGHT, SALARY, DOSAGE);
+    GET FILE(IN) LIST(B, C, I, J);
+    PUT SKIP LIST(B, C, I, J);
+    GET FILE(IN) LIST(I, J, K);
+    PUT SKIP LIST(I, J, K);
+    GET FILE(IN) SKIP(2) LIST(I);
+    PUT SKIP LIST(I);
+    GET FILE(IN) LIST(I, J);
+    PUT SKIP LIST('after', I, J);
+END GETLIST;

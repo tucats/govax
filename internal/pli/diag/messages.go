@@ -201,6 +201,7 @@ var messages = map[string]kind{
 	"FILEEXPR":      {Error, "a file is wanted here, not a value of type %s (16.1.1)"},
 	"OPENCONFLICT":  {Error, "an OPEN can't give %s: they conflict (16.1.2.1)"},
 	"OPTIONTYPE":    {Error, "%s's value must be %s, not %s"},
+	"NOTINPUT":      {Error, "a GET can't assign a value to a target of type %s (17.1.1.1)"},
 	"NOTPRINTFILE":  {Error, "the PAGE and LINE options need a print file, and %s is declared as one that can't be (17.1.2.1)"},
 	"UNDECLCALL":    {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
 	"UNDECLAPPLY":   {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},

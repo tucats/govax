@@ -10,7 +10,7 @@ static IN  external IN  44 bytes  the file IN's block: its control block's addre
   +8  1.L
   +12  2.B
   +13  'IN'
-routine FILES main frame 160
+routine FILES main frame 192
   slot  F      -8    4   FILE
   slot  I      -12   4   FIXED BINARY(31)
   slot  N      -16   4   FIXED BINARY(31)
@@ -20,10 +20,18 @@ routine FILES main frame 160
   slot  $T1    -144  96  a GET or PUT statement's state
   slot  $D2    -156  12  a LIST item's descriptor
   slot  $E1    -160  4   a controlled DO's start, limit, or step
+  slot  $T2    -168  8   a GET's field: its address and length
+  slot  $T3    -172  4   a GET's answer
+  slot  $T4    -176  4   a string's length
+  slot  $P1    -192  16  a FIXED DECIMAL value
   datum $K1    descriptor S T length 20 (prototype)
   datum $K2    text "X.DAT"
   datum $K3    descriptor S T length 5 -> $K2
   datum $K4    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K5    text "? "
+  datum $K6    descriptor S T length 2 -> $K5
+  datum $K7    descriptor SD P length 31 digits 31 scale 0 (prototype)
+  datum $K8    descriptor S T length 32767 (prototype)
 B1:
   ; line 3
   sethandler PLIG$MAIN_HANDLER
@@ -77,13 +85,61 @@ B6:  ; after the DO
 B7:  ; after the DO
   call PLIG$IO_END(addr($T1))
   ; line 16
-  call PLIG$CLOSE(addr(REPORT))
-  ; line 17
-  branch eq(F.L, addr(REPORT)) B8 B9
-B8:  ; IF's THEN
-  ; line 17
-  call PLIG$CLOSE(F.L)
+  call PLIG$IO_BEGIN(addr($T1), 274.L, addr(IN), 2.L, 0.L, addr($K6), 0.L, 0.L)
+  call $T3 = PLIG$IO_GET(addr($T1), addr($T2), 0.L)
+  branch ne($T3.L, 0.L) B8 B9
+B8:  ; a GET's field assigned
+  assign $T4 = $T2+4.L
+  when gt($T4.L, 20.L) {assign $T4 = 20.L}
+  move T+2($T4.L<=20) = @$T2($T4.L<=32767)
+  assign T = cvt.W($T4.L)
   jump B9
-B9:  ; after the IF
+B9:  ; after a GET's field
+  assign I = 1.L
+  jump B10
+B10:  ; DO's test
+  branch le(I.L, 2.L) B11 B16
+B11:  ; DO's body
+  ; line 16
+  call $T3 = PLIG$IO_GET(addr($T1), addr($T2), 1.L)
+  branch ne($T3.L, 0.L) B12 B13
+B12:  ; a GET's field assigned
+  move $D2(12) = $K7(12)
+  assign $D2+4 = addr($P1)
+  move $D1(8) = $K8(8)
+  assign $D1+4 = addr(@$T2)
+  assign $D1 = cvt.W($T2+4.L)
+  call PLIG$CVT_FROM_TEXT(addr($D1), addr($D2))
+  assign $T4 = cvt($P1.P31)
+  assign I = $T4.L
+  jump B13
+B13:  ; after a GET's field
+  call $T3 = PLIG$IO_GET(addr($T1), addr($T2), 1.L)
+  branch ne($T3.L, 0.L) B14 B15
+B14:  ; a GET's field assigned
+  move $D2(12) = $K7(12)
+  assign $D2+4 = addr($P1)
+  move $D1(8) = $K8(8)
+  assign $D1+4 = addr(@$T2)
+  assign $D1 = cvt.W($T2+4.L)
+  call PLIG$CVT_FROM_TEXT(addr($D1), addr($D2))
+  assign $T4 = cvt($P1.P31)
+  assign N = $T4.L
+  jump B15
+B15:  ; after a GET's field
+  ; line 16
+  assign I = add(I.L, 1.L)
+  jump B10
+B16:  ; after the DO
+  call PLIG$IO_END(addr($T1))
+  ; line 17
+  call PLIG$CLOSE(addr(REPORT))
   ; line 18
+  branch eq(F.L, addr(REPORT)) B17 B18
+B17:  ; IF's THEN
+  ; line 18
+  call PLIG$CLOSE(F.L)
+  jump B18
+B18:  ; after the IF
+  ; line 19
   return 1.L

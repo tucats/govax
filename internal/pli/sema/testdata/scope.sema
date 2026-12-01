@@ -29,6 +29,7 @@
 12:5     I = 1:BIN(5)
 13:5     C = 'AB  ':CHAR(4)
 14:5     PUT FILE(SYSPRINT) LIST(I, C)
+15:5     GET FILE(SYSIN) LIST(I)
 18:5     I = UNDECL
 24:5     CALL RESIGNAL
 30:1     STEP(1): I = 2:BIN(5)
@@ -75,7 +76,6 @@
 43:18 EXTDIFFER the EXTERNAL name SHARED is a variable at line 7, and can't be an entry here (9.4)
 43:26 EXTDIFFER the EXTERNAL name TWICE2 is a file at line 7, and can't be an entry here (9.4)
 10:21 NOPOINTER P, the pointer a BASED variable is located by, is never declared: declare it POINTER
-15:5 NOTIMPL the GET statement is not implemented yet
 16:14 FILEUNDECL the file OUTFILE is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)
 17:14 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(15) (16.1.1)
 18:9 IMPLICIT UNDECL is used but never declared, and is FIXED BINARY(31) AUTOMATIC

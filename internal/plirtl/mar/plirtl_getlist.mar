@@ -1,0 +1,331 @@
+	.TITLE	PLIRTL_GETLIST - GET LIST and GET SKIP
+	.IDENT	/V1.0/
+;
+; GET LIST's fields (Programming in VAX-11 PL/I, 17.1.1.3; docs/planning/
+; PHASE-128 - PLI stream IO.md, A.8). A compiled GET LIST calls
+; PLIG$IO_GET once for each target, which finds the next field in the
+; input and gives the compiled code its characters; the compiled code then
+; assigns them to the target as an assignment of a CHARACTER value would,
+; with the conversion its type needs (the compiler's ir/lowerstream.go).
+; So this module knows nothing of the targets' types, but for one thing:
+; whether a bit string's field goes to an arithmetic target (its value) or
+; another (its bits).
+;
+; The fields: separated by a blank or one comma, blanks around a comma
+; ignored, many blanks one separator; a line's end ends a field (but not
+; inside a quoted string, or with ENVIRONMENT(IGNORE_LINE_MARKS)). A field
+; in apostrophes is the characters between them, two apostrophes one; one
+; followed by B, B1, B2, B3, or B4 is a bit string, its digits of base 2,
+; 4, 8, or 16. A comma at a line's start, or two with only blanks between,
+; is a null field: the target keeps its value. A null line (an empty
+; record, a bare Return at a terminal) is a null string for its target,
+; which the compiled code's conversion makes zero for a number (17.1.1.3).
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$SSDEF				; SS$_NORMAL
+
+ST_FCB		= 0			; PLIRTL_STREAM's statement state
+ST_FLAGS	= 8
+ST_V_ENDED	= 0			; ENDFILE ended the statement
+
+FCB_FLAGS	= 12			; PLIRTL_FILE's FCB fields used here
+FCB_COLUMN	= 32			; the next character's place
+FCB_RECLEN	= 36			; the line's length
+FCB_BUFFER	= 40			; the line
+FCB_FIELD	= 72			; the field buffer
+FCB_FIELDSIZE	= 76
+F_IGNORE	= 10
+F_READ		= 13
+
+FIELD_MAX	= 32767			; a field's longest
+BITS_AT		= 32768			; where in the field buffer a bit
+					;  string's bits or value are made
+FIELD_SIZE	= 65536			; the field buffer's size
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; got = PLIG$IO_GET(state, field, kind)
+;
+; Finds a GET LIST statement's next field (17.1.1.3). field is two
+; longwords the compiled code reads: the field's characters' address and
+; their count, stored here. kind is 1 if the target is arithmetic (or a
+; picture), whose bit string field is its value, written in decimal;
+; 0 for any other, whose bit string field is its bits, written as 0s
+; and 1s. Returns 1 in R0 if there is a field to assign; 0 for a null
+; field, or after ENDFILE, which ends the statement: ENDFILE's ON-unit's
+; normal return goes on after the GET (15), so the rest of its targets
+; keep their values.
+;
+	.ENTRY	PLIG$IO_GET,^M<>
+	MOVL	4(AP),R0
+	BBS	#ST_V_ENDED,ST_FLAGS(R0),10$
+	PUSHL	12(AP)
+	PUSHL	8(AP)
+	PUSHL	R0
+	CALLS	#3,LIST_FIELD
+	RET
+10$:	CLRL	R0
+	RET
+
+;
+; got = LIST_FIELD(state, field, kind): PLIG$IO_GET's work. R11 is the
+; FCB; R10 the state; R9 the field's two longwords; R8 the field buffer,
+; R7 the characters in it; R6 the next character of the line and R5 how
+; many are left in it.
+;
+LIST_FIELD:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	8(AP),R9
+	MOVL	FCB_FIELD(R11),R8	; the field buffer, made at the first
+	BNEQ	5$			;  field
+	MOVL	#FIELD_SIZE,FCB_FIELDSIZE(R11)
+	PUSHAL	FCB_FIELD(R11)
+	PUSHAL	FCB_FIELDSIZE(R11)
+	CALLS	#2,G^LIB$GET_VM
+	BLBS	R0,4$
+	PUSHL	#PLI$_NOVIRMEM
+	CALLS	#1,G^LIB$STOP
+4$:	MOVL	FCB_FIELD(R11),R8
+5$:	CLRL	R7
+	;
+	; The field's start: past blanks, and on to the next line at a line's
+	; end.
+	;
+10$:	BBS	#F_READ,FCB_FLAGS(R11),20$
+	BSBW	NEXT_LINE
+	BLBS	R0,12$
+	BRW	ENDED
+12$:	TSTL	FCB_RECLEN(R11)
+	BNEQ	20$
+	BBC	#F_IGNORE,FCB_FLAGS(R11),13$
+	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; ignoring lines: nothing
+	BRB	10$
+13$:	BRW	GIVE			; a null line: a null string (the line
+					;  read, and current, for a SKIP)
+20$:	BSBW	PLACE
+21$:	TSTL	R5
+	BGTR	22$
+	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; the line's end: the next one
+	BRB	10$
+22$:	CMPB	(R6),#^A/ /
+	BEQL	23$
+	CMPB	(R6),#9			; a tab is a blank
+	BNEQ	24$
+23$:	BSBW	STEP
+	BRB	21$
+24$:	CMPB	(R6),#^A/,/
+	BNEQ	30$
+	INCL	FCB_COLUMN(R11)		; a null field: the target as it was
+	CLRL	R0
+	RET
+30$:	CMPB	(R6),#^A/'/
+	BNEQ	40$
+	BRW	QUOTED
+	;
+	; A field without apostrophes: up to a blank, a comma, or the line's
+	; end (or with IGNORE_LINE_MARKS, on into the next line).
+	;
+40$:	TSTL	R5
+	BGTR	42$
+	BBS	#F_IGNORE,FCB_FLAGS(R11),41$
+	BRW	TERM
+41$:	BICL2	#<1@F_READ>,FCB_FLAGS(R11)
+	PUSHL	#1			; quiet: the file's end ends the field
+	PUSHL	R10
+	PUSHL	R11
+	CALLS	#3,G^PLIG$$READ_RECORD
+	BLBS	R0,411$
+	BRW	GIVE
+411$:	BSBW	PLACE
+	BRB	40$
+42$:	MOVB	(R6),R0
+	CMPB	R0,#^A/ /
+	BEQL	45$
+	CMPB	R0,#9
+	BEQL	45$
+	CMPB	R0,#^A/,/
+	BEQL	45$
+	BSBW	KEEP
+	BSBW	STEP
+	BRB	40$
+45$:	BRW	TERM
+	;
+	; A field in apostrophes, perhaps across lines: two apostrophes are
+	; one; a B after the closing one makes it a bit string.
+	;
+QUOTED:	BSBW	STEP
+50$:	TSTL	R5
+	BGTR	52$
+	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; the line ends in the string
+	BSBW	NEXT_LINE
+	BLBS	R0,51$
+	BRW	ENDED
+51$:	BSBW	PLACE
+	BRB	50$
+52$:	MOVB	(R6),R0
+	BSBW	STEP
+	CMPB	R0,#^A/'/
+	BNEQ	54$
+	TSTL	R5			; an apostrophe: the closing one, or
+	BEQL	60$			;  the first of two
+	CMPB	(R6),#^A/'/
+	BNEQ	60$
+	BSBW	STEP
+54$:	BSBW	KEEP
+	BRB	50$
+60$:	TSTL	R5			; after the string: B?
+	BEQL	TERM
+	BICB3	#^X20,(R6),R0
+	CMPB	R0,#^A/B/
+	BNEQ	TERM
+	BSBW	STEP
+	MOVL	#1,R4			; the bits a digit stands for
+	TSTL	R5
+	BEQL	62$
+	CMPB	(R6),#^A/1/
+	BLSSU	62$
+	CMPB	(R6),#^A/4/
+	BGTRU	62$
+	SUBB3	#^A/0/,(R6),R4
+	MOVZBL	R4,R4
+	BSBW	STEP
+62$:	BSBW	BITS
+	;
+	; The field's end: past the blanks after it, and one comma.
+	;
+TERM:	BSBW	PLACE
+70$:	TSTL	R5
+	BEQL	GIVE
+	CMPB	(R6),#^A/ /
+	BNEQ	72$
+	BSBW	STEP
+	BRB	70$
+72$:	CMPB	(R6),#^A/,/
+	BNEQ	GIVE
+	INCL	FCB_COLUMN(R11)
+GIVE:	MOVL	R8,(R9)			; the field
+	MOVL	R7,4(R9)
+	MOVL	#1,R0
+	RET
+ENDED:	BISL2	#<1@ST_V_ENDED>,ST_FLAGS(R10) ; ENDFILE: the statement ends
+	CLRL	R0
+	RET
+
+;
+; PLACE: R6 and R5, the line's next character and how many are left.
+; STEP: past one character. KEEP: R0's character added to the field (a
+; field past FIELD_MAX keeps its first FIELD_MAX). NEXT_LINE: the next
+; line read (PLIRTL_FILE's READ_RECORD), R0 0 at the file's end.
+;
+PLACE:	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R6
+	SUBL3	FCB_COLUMN(R11),FCB_RECLEN(R11),R5
+	RSB
+STEP:	INCL	R6
+	DECL	R5
+	INCL	FCB_COLUMN(R11)
+	RSB
+KEEP:	CMPL	R7,#FIELD_MAX
+	BGEQ	10$
+	MOVB	R0,(R8)[R7]
+	INCL	R7
+10$:	RSB
+NEXT_LINE:
+	PUSHL	R10
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$READ_RECORD
+	RSB
+
+;
+; BITS: the bit string field's digits, R8 and R7, each of R4 bits (B1 to
+; B4: 0-1, 0-3, 0-7, 0-9 and A-F), made the field the compiled code is
+; given: for an arithmetic target (kind 1) the bit string's value, the
+; first bit the most significant (A.5), in decimal; for any other its bits
+; as 0s and 1s. A digit the base hasn't is the ERROR condition (PLIG$ERROR
+; code 8, PLI$_CNVERR); a value of 2**31 or more too.
+;
+BITS:	MOVAB	BITS_AT(R8),R3		; where the result goes
+	CLRL	R1			; its length, or the value
+	CLRL	R2			; the next digit
+10$:	CMPL	R2,R7
+	BGEQ	40$
+	MOVZBL	(R8)[R2],R0		; the digit's value
+	SUBL2	#^A/0/,R0
+	CMPL	R0,#9
+	BLEQU	12$
+	BICL2	#^X20,R0		; a letter: A to F
+	SUBL2	#^A/A/-^A/0/-10,R0
+	CMPL	R0,#10
+	BLSSU	90$
+12$:	ASHL	R4,#1,-(SP)		; less than 2**bits?
+	CMPL	R0,(SP)+
+	BGEQU	90$
+	BLBS	12(AP),20$
+	;
+	; Its bits, the first first.
+	;
+	SUBL3	#1,R4,R5		; the highest bit's number
+14$:	EXTZV	R5,#1,R0,R6
+	ADDB3	#^A/0/,R6,(R3)[R1]
+	INCL	R1
+	DECL	R5
+	BGEQ	14$
+	BRB	30$
+	;
+	; Its value: times 2**bits, plus the digit; past 2**31-1 it overflows.
+	;
+20$:	ASHL	R4,R1,R5
+	BVS	90$
+	ADDL3	R5,R0,R1
+	BVS	90$
+	BLSS	90$
+30$:	INCL	R2
+	BRB	10$
+40$:	BLBS	12(AP),50$
+	MOVL	R3,R8			; the bits
+	MOVL	R1,R7
+	RSB
+	;
+	; The value in decimal: digits made from the right.
+	;
+50$:	MOVAB	20(R3),R5		; past the last digit
+	CLRL	R7
+52$:	CLRL	R2
+	EDIV	#10,R1,R1,R2		; R1 the quotient, R2 the digit
+	ADDB3	#^A/0/,R2,-(R5)
+	INCL	R7
+	TSTL	R1
+	BNEQ	52$
+	MOVL	R5,R8
+	RSB
+90$:	PUSHL	#8			; ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
+
+;
+; PLIG$$SKIP_INPUT(fcb, n, state)
+;
+; GET's SKIP(n) (17.1.1.1): the rest of the line skipped, then n-1 lines
+; more; with no line read yet, the first n lines. ENDFILE ends the
+; statement.
+;
+PLIG$$SKIP_INPUT::
+	.WORD	^M<R2,R10,R11>
+	MOVL	4(AP),R11
+	MOVL	8(AP),R2
+	MOVL	12(AP),R10
+10$:	BBSC	#F_READ,FCB_FLAGS(R11),20$ ; a line read: the rest of it
+	PUSHL	R10
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$READ_RECORD
+	BLBC	R0,80$
+	BICL2	#<1@F_READ>,FCB_FLAGS(R11)
+20$:	SOBGTR	R2,10$
+	RET
+80$:	BISL2	#<1@ST_V_ENDED>,ST_FLAGS(R10)
+	RET
+
+	.END

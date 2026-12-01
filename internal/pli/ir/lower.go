@@ -98,6 +98,7 @@ type lowerer struct {
 	// ioRoutine its item routine (lowerstream.go).
 	ioState   *Slot
 	ioRoutine string
+	ioField   *Slot
 
 	ctx   *lowering
 	block *sema.Block

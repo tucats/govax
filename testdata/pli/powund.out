@@ -1,3 +1,4 @@
+before   0.0000000E+00
 %PLI-F-ERROR, PL/I ERROR condition
 -PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 00168294
 %MTH-F-UNDEXP, undefined exponentiation
@@ -6,5 +7,4 @@
 module name     routine name                     line       rel PC    abs PC
 
 POWUND          POWUND                                     00000062  00000462
-before   0.0000000E+00
   $STATUS == "%X10168294"

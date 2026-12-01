@@ -1,3 +1,4 @@
+once                 1
 %PLI-F-ERROR, PL/I ERROR condition
 -GOVAX-I-NOGENERATION, a CONTROLLED variable was used or freed with no generation allocated
 %TRACE-F-TRACEBACK, symbolic stack dump follows
@@ -5,5 +6,4 @@ module name     routine name                     line       rel PC    abs PC
 
                                                            00000000  00000000
 CTLERR          CTLERR                                     00000000  00000000
-once                 1
   $STATUS == "%X101E802C"

@@ -1,3 +1,4 @@
+'0101'B
 %PLI-F-ERROR, PL/I ERROR condition
 -PLI-I-CNVERR, conversion error
 %TRACE-F-TRACEBACK, symbolic stack dump follows
@@ -6,5 +7,4 @@ module name     routine name                     line       rel PC    abs PC
                                                            00000000  00000000
                                                            00000000  00000000
 BITERR          BITERR                                     00000000  00000000
-'0101'B
   $STATUS == "%X101E802C"

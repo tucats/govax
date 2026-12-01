@@ -75,7 +75,6 @@
 6:9 ONEARG the FILE option takes one expression in parentheses
 7:9 NOARG the PAGE option takes nothing in parentheses
 8:25 DUPOPTION the FILE option is given twice in this GET statement
-8:5 NOTIMPL the GET statement is not implemented yet
 9:5 NOFILE the OPEN statement must name its file, with FILE(...)
 10:30 DUPOPTION the ENVIRONMENT option is given twice in this OPEN statement
 10:54 DUPOPTION the SEQUENTIAL option is given twice in this OPEN statement
