@@ -429,6 +429,7 @@ var messages = map[string]kind{
 	"VALUEDESC":   {Error, "a %s parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)"},
 	"OPTVARIABLE": {Error, "%s has OPTIONS(VARIABLE) but no parameter descriptor to pass its extra arguments by (13.2.1.1)"},
 	"DESCUSE":     {Error, "the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)"},
+	"ESTABLISH":   {Warning, "%s here replaces the condition handler of a block with ON-units, or of the main procedure (PL/I's default handling): establish a handler in a begin block or a procedure of its own"},
 	"NOLINK":      {Error, "%s uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself"},
 
 	"NOLABEL":    {Error, "no statement is labeled %s (14.6.1)"},

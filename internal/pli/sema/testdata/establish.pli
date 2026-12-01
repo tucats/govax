@@ -1,0 +1,26 @@
+/* LIB$ESTABLISH and LIB$REVERT where a block's own condition handler is
+   (the ESTABLISH warning): in the main procedure, in a block with ON
+   statements, and not in a begin block or a procedure without them. */
+EST: PROCEDURE OPTIONS(MAIN);
+    DECLARE LIB$ESTABLISH ENTRY(ENTRY VALUE) RETURNS(POINTER),
+            LIB$REVERT ENTRY RETURNS(POINTER),
+            P POINTER;
+    P = LIB$ESTABLISH(H);
+    BEGIN;
+        P = LIB$ESTABLISH(H);
+        P = LIB$REVERT();
+    END;
+    BEGIN;
+        ON ZERODIVIDE P = NULL();
+        P = LIB$REVERT();
+    END;
+    CALL Q;
+H: PROCEDURE(S, M) RETURNS(FIXED BINARY(31));
+    DECLARE (S, M) FIXED BINARY(31);
+    RETURN(0);
+END H;
+Q: PROCEDURE;
+    P = LIB$ESTABLISH(H);
+    SIGNAL ZERODIVIDE;
+END Q;
+END EST;

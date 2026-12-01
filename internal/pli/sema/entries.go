@@ -165,6 +165,10 @@ func (a *analyzer) calleeOf(sym *Symbol, name *ast.Name) (Callee, bool) {
 
 		return Callee{}, false
 	case sym.Proc == nil:
+		if establishers[sym.Name] {
+			a.establishes = append(a.establishes, establishCall{block: a.block, pos: name.Pos, name: sym.Name})
+		}
+
 		return Callee{Global: sym.Name, Sig: sig}, true
 	}
 
@@ -507,6 +511,35 @@ func (a *analyzer) checkLinks() {
 	for _, ec := range a.linkChecks {
 		if ec.Proc.UsesLink {
 			a.report("NOLINK", ec.Pos, ec.Callee.Name())
+		}
+	}
+}
+
+// establishers are the LIB$ routines that put a condition handler in
+// their caller's frame, or take it away.
+var establishers = map[string]bool{"LIB$ESTABLISH": true, "LIB$REVERT": true}
+
+// establishCall is a call of LIB$ESTABLISH or LIB$REVERT: its block,
+// where it stands, and which.
+type establishCall struct {
+	block *Block
+	pos   source.Pos
+	name  string
+}
+
+// checkEstablish warns of each LIB$ESTABLISH or LIB$REVERT called in a
+// block that has a condition handler of its own at 0(FP), where both put
+// theirs (ESTABLISH, govax's rule: the User's Guide's 17.1 allows
+// LIB$ESTABLISH, but its rule is on a page the scan lacks): a
+// block with ON statements, whose ON-units PLIG$HANDLER finds, or the
+// main procedure, whose PLIG$MAIN_HANDLER gives PL/I's default handling.
+// The routine's handler replaces PL/I's, or PL/I's, at the next ON
+// statement, replaces it. A handler established in a block of its own (a
+// begin block or a procedure) has its own frame.
+func (a *analyzer) checkEstablish() {
+	for _, c := range a.establishes {
+		if c.block != nil && c.block.OnTableSize() > 0 {
+			a.report("ESTABLISH", c.pos, c.name)
 		}
 	}
 }

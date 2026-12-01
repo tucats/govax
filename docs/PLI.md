@@ -2718,6 +2718,37 @@ after all: when the ON-unit ends, the search goes on outward from the
 block that established it, as if it hadn't been there (15.4). It takes
 effect only when the ON-unit ends; the statements after it still run.
 
+### 9.9 VMS's condition handlers: LIB$ESTABLISH
+
+A PL/I function may be a VMS condition handler, given to LIB$ESTABLISH,
+which puts it in the calling block's frame. VMS calls it with the signal
+array and the mechanism array, each by reference; `$CHFDEF`'s based
+structures read them, and it returns SS$_CONTINUE to go on after the
+signal or SS$_RESIGNAL to pass the condition outward:
+
+```pli
+BEGIN;
+    OLD = LIB$ESTABLISH(H);
+    CALL LIB$SIGNAL(SS$_ACCVIO);       /* H continues it */
+END;
+...
+H: PROCEDURE(SIGNAL, MECHANISM) RETURNS(FIXED BINARY(31));
+    %INCLUDE $CHFDEF;
+    DECLARE (SIGNAL, MECHANISM) FIXED BINARY(31);
+    IF ADDR(SIGNAL)->CHFDEF1.CHF$L_SIG_NAME = SS$_ACCVIO THEN
+        RETURN(SS$_CONTINUE);
+    RETURN(SS$_RESIGNAL);
+END H;
+```
+
+A block's ON-units are found by a handler of GOVAX$PLIRTL's in the same
+place, and the main procedure's default handling (9.6) by another, so a
+block with ON statements, or the main procedure, that calls LIB$ESTABLISH
+or LIB$REVERT replaces PL/I's handler, or has its own replaced at the
+next ON statement (`%PLIG-W-ESTABLISH`). Establish a handler in a begin
+block or a procedure of its own, as above; a condition it resignals goes
+on to the ON-units of the blocks around it.
+
 ## 10. Stream input and output
 
 A **stream file** is lines of text that GET reads and PUT writes, as many

@@ -93,6 +93,7 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 	}
 
 	a.checkLinks()
+	a.checkEstablish()
 
 	// What stands outside every procedure is reported last: most often it
 	// follows the program, a statement after its END.
@@ -148,6 +149,11 @@ type analyzer struct {
 	// for checkLinks.
 	entryStmts map[*ast.Entry]*EntryPoint
 	linkChecks []*EntryConst
+
+	// establishes are the calls of LIB$ESTABLISH and LIB$REVERT, each
+	// with the block it stands in, judged once every block's ON
+	// statements are counted (checkEstablish).
+	establishes []establishCall
 
 	// externals are the EXTERNAL names of the compilation, each its first
 	// declaration (A.4); externalDecls every declaration of each, in the

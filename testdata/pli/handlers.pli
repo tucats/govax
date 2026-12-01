@@ -1,0 +1,132 @@
+/* PL/I procedures VMS calls (the User's Guide's chapter 17 and 19.4):
+   AST routines given to SYS$DCLAST, SYS$SETIMR, and SYS$QIO (a mailbox
+   read completing), one taking its AST parameter, ADDR(COUNT), as its
+   parameter; a condition signaled in an AST routine and taken by the main
+   procedure's ON-unit, as the User's Guide's 19-6 to 19-8's CTRL/C AST
+   does (SYS$DCLAST stands in for the keystroke); a LIB$ESTABLISH
+   handler in a begin block of its own, reading the signal array through
+   $CHFDEF's CHFDEF1, continuing one condition and resignaling another to
+   the main procedure's ON-unit; and an exit handler declared with
+   SYS$DCLEXH, its block's routine address the first longword of an ENTRY
+   value (a based overlay of it), which VMS runs before GOVAX$PLIRTL's own
+   exit handler closes SYSPRINT, so that its line is written. */
+HANDLERS: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE SYS$DCLAST;
+    %INCLUDE SYS$SETIMR;
+    %INCLUDE SYS$WAITFR;
+    %INCLUDE SYS$BINTIM;
+    %INCLUDE SYS$DCLEXH;
+    %INCLUDE SYS$CREMBX;
+    %INCLUDE SYS$QIO;
+    %INCLUDE SYS$QIOW;
+    %INCLUDE LIB$ESTABLISH;
+    %INCLUDE LIB$SIGNAL;
+    %INCLUDE $SSDEF;
+    %INCLUDE $IODEF;
+
+    DECLARE (TICK, ALARM, READ_DONE) ENTRY, BUMP ENTRY(FIXED BINARY(31)),
+            ON_EXIT ENTRY(FIXED BINARY(31)),
+            (TICKS, HITS) FIXED BINARY(31) EXTERNAL,
+            COUNT FIXED BINARY(31) STATIC INITIAL(0),
+            S FIXED BINARY(31), WHEN BIT(64) ALIGNED, OLD POINTER,
+            CHAN FIXED BINARY(15), IOSB(4) FIXED BINARY(15),
+            MESSAGE CHARACTER(20) EXTERNAL,
+            SENT CHARACTER(16) STATIC INITIAL('from the mailbox');
+    DECLARE 1 DESBLK STATIC,
+              2 FLINK POINTER,
+              2 HANDLER POINTER,
+              2 ARGCOUNT FIXED BINARY(31) INITIAL(1),
+              2 STATUSP POINTER,
+            EXIT_STATUS FIXED BINARY(31) STATIC,
+            EV ENTRY VARIABLE,
+            1 E BASED(ADDR(EV)),
+              2 ADDRESS POINTER,
+              2 FRAME POINTER;
+
+    PUT EDIT('start') (A);
+
+    /* The exit handler: its routine's address is EV's first longword. */
+    EV = ON_EXIT;
+    DESBLK.HANDLER = E.ADDRESS;
+    DESBLK.STATUSP = ADDR(EXIT_STATUS);
+    S = SYS$DCLEXH(DESBLK);
+
+    /* $DCLAST: delivered as the service returns. */
+    TICKS = 0;
+    S = SYS$DCLAST(TICK, , );
+    S = SYS$DCLAST(BUMP, ADDR(COUNT), );
+    S = SYS$DCLAST(BUMP, ADDR(COUNT), );
+    PUT SKIP EDIT('after SYS$DCLAST: ticks ', TICKS, ', count ', COUNT) (A, F(1), A, F(2));
+
+    /* $SETIMR: the AST and the event flag. */
+    S = SYS$BINTIM('0 00:00:00.10', WHEN);
+    S = SYS$SETIMR(3, WHEN, TICK, , );
+    S = SYS$WAITFR(3);
+    PUT SKIP EDIT('after the timer: ticks ', TICKS) (A, F(1));
+
+    /* $QIO: a mailbox read whose AST runs when a message arrives. */
+    S = SYS$CREMBX(, CHAN, , , , , );
+    S = SYS$QIO(4, CHAN, IO$_READVBLK, IOSB, READ_DONE, ,
+                ADDR(MESSAGE), LENGTH(MESSAGE), , , , );
+    S = SYS$QIOW(5, CHAN, IO$_WRITEVBLK, , , , ADDR(SENT), LENGTH(SENT), , , , );
+    S = SYS$WAITFR(4);
+    PUT SKIP EDIT('after the read: ', IOSB(2), ' bytes, ticks ', TICKS) (A, F(2), A, F(1));
+
+    /* A condition signaled at AST level, taken here. */
+    ON VAXCONDITION(SS$_ABORT)
+        PUT SKIP EDIT('the main procedure''s ON-unit took SS$_ABORT') (A);
+    S = SYS$DCLAST(ALARM, , );
+    PUT SKIP EDIT('after ALARM') (A);
+
+    /* A handler of its own: SS$_ACCVIO continued, SS$_ABORT resignaled. */
+    BEGIN;
+        HITS = 0;
+        OLD = LIB$ESTABLISH(H);
+        CALL LIB$SIGNAL(SS$_ACCVIO);
+        CALL LIB$SIGNAL(SS$_ABORT);
+        CALL LIB$SIGNAL(SS$_ACCVIO);
+        PUT SKIP EDIT('the handler continued SS$_ACCVIO ', HITS, ' times') (A, F(1), A);
+    END;
+    PUT SKIP EDIT('end') (A);
+
+H: PROCEDURE(SIGNAL, MECHANISM) RETURNS(FIXED BINARY(31));
+    %INCLUDE $CHFDEF;
+    DECLARE (SIGNAL, MECHANISM) FIXED BINARY(31);
+    IF ADDR(SIGNAL)->CHFDEF1.CHF$L_SIG_NAME = SS$_ACCVIO THEN DO;
+        HITS = HITS + 1;
+        RETURN(SS$_CONTINUE);
+    END;
+    RETURN(SS$_RESIGNAL);
+END H;
+END HANDLERS;
+
+TICK: PROCEDURE;
+    DECLARE TICKS FIXED BINARY(31) EXTERNAL;
+    TICKS = TICKS + 1;
+END TICK;
+
+/* An AST routine's first argument is its AST parameter, by value: given
+   ADDR(COUNT), it is COUNT's address, which is how PL/I passes COUNT. */
+BUMP: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    N = N + 10;
+END BUMP;
+
+READ_DONE: PROCEDURE;
+    DECLARE TICKS FIXED BINARY(31) EXTERNAL,
+            MESSAGE CHARACTER(20) EXTERNAL;
+    TICKS = TICKS + 1;
+    PUT SKIP EDIT('READ_DONE: ', SUBSTR(MESSAGE, 1, 16)) (A, A);
+END READ_DONE;
+
+ALARM: PROCEDURE;
+    %INCLUDE LIB$SIGNAL;
+    %INCLUDE $SSDEF;
+    CALL LIB$SIGNAL(SS$_ABORT);
+    PUT SKIP EDIT('ALARM goes on') (A);
+END ALARM;
+
+ON_EXIT: PROCEDURE(STATUS);
+    DECLARE STATUS FIXED BINARY(31);
+    PUT SKIP EDIT('the exit handler: status ', STATUS) (A, F(1));
+END ON_EXIT;

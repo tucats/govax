@@ -70,7 +70,8 @@ func TestRoutineModules(t *testing.T) {
 // as a program writes them: an omitted argument, a constant to a
 // by-reference parameter (a dummy), a pointer for an address, a FLOAT
 // for an F_floating, a subroutine CALLed, LIB$ESTABLISH's old handler
-// kept in a POINTER.
+// kept in a POINTER (in a begin block, not the main procedure, whose
+// handler it would replace: ESTABLISH).
 func TestRoutineCalls(t *testing.T) {
 	t.Parallel()
 
@@ -88,8 +89,7 @@ func TestRoutineCalls(t *testing.T) {
 		"S = LIB$GET_VM(64, P);",
 		"S = LIB$FREE_VM(64, P);",
 		"S = LIB$WAIT(0.25E0);",
-		"OLD = LIB$ESTABLISH(H);",
-		"OLD = LIB$REVERT();",
+		"BEGIN; OLD = LIB$ESTABLISH(H); OLD = LIB$REVERT(); END;",
 		"S = LIB$GETJPI(JPI$_PID,,, W,,);",
 		"S = LIB$SYS_FAO('!UL', L, LINE, 42);",
 		"W = LIB$EXTZV(0, 8, ADDR(W));",

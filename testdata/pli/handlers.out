@@ -1,0 +1,13 @@
+start
+after SYS$DCLAST: ticks 1, count 20
+after the timer: ticks 2
+READ_DONE: from the mailbox
+after the read: 16 bytes, ticks 3
+the main procedure's ON-unit took SS$_ABORT
+ALARM goes on
+after ALARM
+the main procedure's ON-unit took SS$_ABORT
+the handler continued SS$_ACCVIO 2 times
+end
+the exit handler: status 1
+  $STATUS == "%X00000001"

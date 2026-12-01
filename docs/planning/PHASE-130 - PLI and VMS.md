@@ -94,7 +94,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
 5. **The RTL routine modules** (done 2026-12-01) (A.6): LIB$ from the VSI LIB$ text, the
    same way; `LIB$GET_INPUT`, `LIB$PUT_OUTPUT`, and the condition
    routines in a test.
-6. **Handlers, ASTs, exit handlers, callbacks** (A.10): PL/I procedures
+6. **Handlers, ASTs, exit handlers, callbacks** (done 2026-12-01) (A.10): PL/I procedures
    given to `$SETIMR`, `$DCLAST`, `$QIO`, `$DCLEXH`, LIB$ESTABLISH;
    signals from an AST routine; the ESTABLISH warning.
 7. **Parameters with `*` extents** (A.11): arrays by class A descriptor,
@@ -257,10 +257,32 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   LIB$CVT_DTB, LIB$EXTZV, LIB$GET_VM and LIB$FREE_VM, LIB$SIGNAL to an
   ON-unit, LIB$MATCH_COND). STR$, OTS$, MTH$ modules wait, as A.6 says.
 
+- **2026-12-01:** Subtask 6 done. Tried first, everything A.10 names
+  already worked through the new modules: AST routines from `$DCLAST`,
+  `$SETIMR`, and a `$QIO` read (one taking `ADDR(COUNT)` as its AST
+  parameter, so its by-reference parameter is COUNT), a signal at AST
+  level taken by the main procedure's ON-unit (the handler search
+  crosses the AST's frame), a LIB$ESTABLISH handler reading `$CHFDEF`'s
+  CHFDEF1 and continuing or resignaling, and an exit handler whose
+  block's routine longword comes from an ENTRY value through a based
+  overlay, running before GOVAX$PLIRTL's own (its PUT is written). New:
+  the **ESTABLISH warning** (`checkEstablish`, after every block's ON
+  statements are counted): a call of LIB$ESTABLISH or LIB$REVERT in a
+  block whose frame has a handler at 0(FP), which is a block with ON
+  statements **or the main procedure** (PLIG$MAIN_HANDLER, PL/I's
+  default handling, is always there; A.10 missed it). A block with only
+  SIGNAL or REVERT has no handler of its own, so A.10's "ON, REVERT, or
+  SIGNAL" became "ON, or the main procedure". *Unconfirmed* (UG 17-2 is
+  missing). A GOTO out of an ON-unit run at AST level is the probe's
+  question (subtask 8). Tests: sema golden `establish` (the main
+  procedure, a block with ON, and neither); corpus `handlers.pli`.
+  PLI.md's 9.9. (A mistake of mine worth noting: an F(1) format given 20
+  prints 0, the field cut on the left as 17.3.1 says.)
+
 ## Where things stand
 
-Subtasks 1 to 5 are done; subtask 6 (handlers, ASTs, exit handlers,
-callbacks) is next.
+Subtasks 1 to 6 are done; subtask 7 (parameters with `*` extents) is
+next.
 
 # Part A — the survey (2026-12-01)
 
