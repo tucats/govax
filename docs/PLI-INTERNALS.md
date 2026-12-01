@@ -38,6 +38,7 @@ mechanism is the same.
 11. [Conditions and ON-units](#11-conditions-and-on-units)
 12. [Stream I/O and GOVAX$PLIRTL's files](#12-stream-io-and-govaxplirtls-files)
 13. [Record I/O and ENVIRONMENT](#13-record-io-and-environment)
+14. [VMS: modules, services, and `*` extents](#14-vms-modules-services-and--extents)
 14. PL/I and VMS (Phase 130)
 15. The optimizer (Phase 131)
 16. Listings and the debugger (Phase 132)
@@ -2766,3 +2767,141 @@ KEYTO variables, are NOTIMPL. Several rules are govax's where the
 User's Guide's lost pages would have said: OWNER_GROUP's range, a
 declaration's variables, the record ID array's layout, and
 PLI_FILE_DISPLAY's.
+
+## 14. VMS: modules, services, and `*` extents
+
+Phase 130 (`planning/PHASE-130 - PLI and VMS.md`) gave PL/I what the
+User's Guide's Part III shows a program using VMS with: govax's
+definition modules (constants, structures, and a declaration for each
+system service and LIB$ routine), omitted arguments, parameters with `*`
+extents passed by the calling standard's descriptors, and the handlers,
+ASTs, and exit handlers that are PL/I procedures VMS calls.
+
+### 14.1 The modules come from tables
+
+`internal/pli/sysdef` makes every module the first time one is asked
+for (`sync.OnceValue`): most compilations include none. None is
+DIGITAL's text, which govax doesn't have and doesn't copy; each is made
+from govax's own tables or written from what the manuals say a module
+holds.
+
+- **Constants.** `vmsdef.DefinitionFamilies` maps a module to the name
+  prefixes it holds (`$SSDEF` `SS$`, `$IODEF` `IO$`, ...), a name going
+  to its longest matching prefix, and `vmsdef.DefinitionConstants`
+  gathers their values; FORTRAN's modules (`INCLUDE '($SSDEF)'`, as
+  PARAMETERs) read the same table, so a family added reaches both. A
+  PL/I module is `%REPLACE NAME BY value;` a line, the value signed
+  decimal, so a mask with bit 31 set converts to FIXED BINARY(31)
+  unchanged. A `%REPLACE`d name is a constant, which is why a STATIC
+  INITIAL can use `JPI$_BUFIO` (the User's Guide's 19-9).
+- **Structures**, written by hand in `modules/`: `$STSDEF` and
+  `$CHFDEF`'s three based structures, after their families' constants
+  less any name a structure uses for a member.
+- **Entries**, from `services_generated.go` and `routines_generated.go`.
+
+`Library` lays the modules out as a text library, which the system
+volume carries as `SYS$LIBRARY:PLIGSYSDEF.TLB` and `mkpligsysdef`
+writes to a host file.
+
+### 14.2 A service's declaration, from VSI's text
+
+`internal/pli/sysdef/gen`, run by hand, reads VSI's System Services
+Reference Manual and RTL Library (LIB$) Manual as text: each service's
+or routine's Format line (its arguments, in brackets if optional,
+nested or not, `[p1]...[pn]` one repeated argument) and its argument
+blocks (OpenVMS usage, type, access, mechanism), and for LIB$ the
+Returns block. The texts are untidy in ways the reader has to bear: a
+format may name several services (`SYS$FAO` and `SYS$FAOL`) or carry a
+JSB entry point's name; an argument's own prose may have a table headed
+"Description"; a block may lack a label or leave a value blank; a W
+service's arguments are its base's. The services are cut to the
+arguments of govax's `$name_S` macros, so that what VSI added after VMS
+7.3 isn't declared. Only five things per argument are kept, nothing of
+the prose.
+
+`services.go`'s `descriptorFor` turns an argument into a descriptor by
+the 1983 manual's Tables B-1 and B-2 (by value: `FIXED BINARY(31)
+VALUE`, a mask `BIT(32) ALIGNED VALUE`, an AST parameter `ANY VALUE`, an
+address `POINTER VALUE`; by descriptor `CHARACTER(*)`; a procedure
+`ENTRY VALUE`; by reference by the type: word, byte, longword, quadword
+time, address range, address, floating, anything else `ANY`), and
+`serviceLines` writes the module: lowercase as the manuals print theirs,
+a comment per descriptor, `options(variable)` only when an argument may
+be omitted, and Table 19-3's `%include`s after. Trailing P1 to Pn
+collapse into one `ANY VALUE` (none for `$QIO`, whose AST parameter's
+already is). Overrides supply what VSI doesn't document (`$TRNLOG`,
+`$CRELOG`, `$DELLOG`, `$CANWAK`, RMS's services) and what the manuals
+print otherwise; tests hold the table to govax's macros and to the ten
+modules the manuals print.
+
+### 14.3 Omitted arguments
+
+The parser reads an empty argument, before a comma or after one, as
+`ast.Omitted`; sema allows it only in a call of an OPTIONS(VARIABLE)
+entry (OMITTEDARG), and the IR puts `$0` in the argument list. A
+service or LIB$ routine reads a zero address as an argument not given.
+
+### 14.4 `*` extents: descriptors at entry
+
+A parameter with a `*` extent takes its argument's extent from a
+descriptor, which its procedure reads once, at entry, into its frame
+(`ir/lowerstar.go`, `ir/lower.go`'s `parameters`):
+
+- **`X(*)`, class A.** The slot holds DSC$A_POINTER, the first element,
+  so the whole array by reference is FORTRAN's array; beside it the
+  descriptor's address, A0 (element (0, ...)'s address), and a stride per
+  dimension in elements, made from the multipliers by rows, or by
+  columns when DSC$V_FL_COLUMN is set, as FORTRAN's `%DESCR` sets it.
+  An element is `@A0(FP)[index]`; DIMENSION, LBOUND, and HBOUND read the
+  descriptor where they're used. A caller's descriptor is a prototype in
+  `$PDATA` (FL_COEFF and FL_BOUNDS, the multipliers and bounds) copied to
+  the frame, its pointer and A0 set at the call.
+- **`CHARACTER(*) VARYING`, class VS.** The type has its own flag,
+  `MaxStar`, since `Star` means "no length word": the slot holds the
+  string's address and DSC$W_MAXSTRLEN, and everything that needs a
+  VARYING string's maximum (assignment, the VS descriptors made for
+  DESCRIPTOR, READ INTO, KEYTO, PUT STRING) asks `maxLength`.
+- **`BIT(*)`, class UBS.** The slot holds the address, the length in
+  bits, and DSC$L_POS, which becomes the parameter's place's Bit, so a
+  bit string inside a byte passes by reference.
+
+Arrays of structures, of unaligned bits, or of strings of `*` length
+with `*` bounds, structures with `*` extents, and whole-array use of a
+`*` array other than as an argument stay NOTIMPL.
+
+### 14.5 Procedures VMS calls
+
+Nothing new was needed for AST routines, exit handlers, or LIB$ESTABLISH
+handlers: an external procedure's ENTRY value's first longword is its
+address, VMS's handler search crosses an AST's frame into the
+interrupted program's, where PLIG$HANDLER finds its ON-units. What sema
+adds is the ESTABLISH warning (`checkEstablish`): LIB$ESTABLISH or
+LIB$REVERT in a block whose frame already has a handler at 0(FP), a
+block with ON statements or the main procedure (PLIG$MAIN_HANDLER,
+always there). The probe `testdata/pli130` asks VMS what happens around
+an AST; on govax, unwinding out of one leaves it active, so later ASTs
+aren't delivered.
+
+### 14.6 How it is tested
+
+- **sysdef:** every module compiles alone and all together through the
+  real compiler; the service table against govax's macros, the printed
+  modules, Table 19-3's includes, the manuals' calls; five LIB$ modules
+  whole; a STATIC INITIAL from `$JPIDEF`.
+- **sema and codegen goldens:** `foreign` (omitted arguments, POINTER
+  VALUE), `bounds`, `establish`, `stararrays`, `starvarying`, `starbits`.
+- **The corpus:** `omitted`, `orion`, `settimer`, `mailbox`, `argpass`,
+  `libcalls`, `handlers`, `starvary`, `starbits`, and the module programs
+  `starargs` (PL/I, FORTRAN, and MACRO passing descriptors each way) and
+  `vmsinfo` (the end-to-end program, with a FORTRAN object library).
+- **The probe:** `TestPLI130Probe`, held to VMS's run once there is one.
+
+### 14.7 What the phase leaves for later
+
+The probe's VAX run, and with it whether govax's handling of an unwind
+out of an AST is VMS's. Whether FTNRTL should answer to VMS's `FOR$`
+names (the User's Guide's `FOR$SECNDS`). STR$, OTS$, and MTH$ modules.
+The services only the VMS 5.0 manual documents, whose scanned text is too
+noisy to read. The `*` extents above that stay NOTIMPL, and the
+operation temporaries a BIT(*) value takes (4 KB, its most).
+

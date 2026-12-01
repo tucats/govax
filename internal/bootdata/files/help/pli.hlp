@@ -337,6 +337,36 @@
    structure (%INCLUDE PLI_FILE_DISPLAY;), EXTEND, FLUSH, REWIND,
    SPACEBLOCK, and NEXT_VOLUME.
 
+2 VMS
+
+   A program declares VMS's services and routines with govax's
+   modules, found after any library of yours (SYS$LIBRARY:PLIGSYSDEF.TLB
+   holds a copy to read, LIBRARY/EXTRACT=name/OUTPUT=file
+   SYS$LIBRARY:PLIGSYSDEF/TEXT):
+
+     %INCLUDE SYS$ASCTIM;      a system service, SYS$name
+     %INCLUDE LIB$GET_INPUT;   a LIB$ routine, LIB$name
+     %INCLUDE $SSDEF;          VMS's values as %REPLACE constants
+     %INCLUDE $STSDEF;         STS$VALUE and its fields (STS$SUCCESS)
+     %INCLUDE $CHFDEF;         a condition handler's arguments
+
+   Each service is an external entry returning its status as FIXED
+   BINARY(31), each argument's descriptor as the 1983 manual's Tables B-1
+   and B-2 give (VALUE numbers and masks, CHARACTER(*) names, ANY
+   buffers, ENTRY VALUE AST routines).  An argument that may be omitted
+   is left out between commas, a zero passed in its place:
+
+     STS$VALUE = SYS$ASCTIM(, TEXT, , );
+     IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+
+   LIB$SIGNAL and LIB$STOP are CALLed.  A PL/I procedure may be an AST
+   routine (given ADDR(X) as the AST parameter, its parameter is X), an
+   exit handler (its address an ENTRY value's first longword), or a
+   condition handler for LIB$ESTABLISH, best in a block with no ON
+   statements of its own (%PLIG-W-ESTABLISH).  Parameters with *
+   extents, X(*), CHARACTER(*) VARYING, and BIT(*), take arrays and
+   strings by descriptor from PL/I, FORTRAN (%DESCR), and MACRO.
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a

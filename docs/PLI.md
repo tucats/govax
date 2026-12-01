@@ -3499,9 +3499,183 @@ option a statement doesn't take (`BADOPTION`).
 
 ## 12. Calling VMS from PL/I
 
-*(Phase 130.)* govax's definition modules, system services and run-time
-library routines, status values, global symbols, handlers and ASTs, and
-working with FORTRAN and MACRO.
+A PL/I program calls VMS's system services and run-time library routines
+as it calls any procedure in another language (section 7.9), declared
+by modules govax provides, and gives VMS procedures of its own to call
+back: AST routines, condition handlers, exit handlers.
+
+### 12.1 govax's definition modules
+
+`%INCLUDE name;` (section 4.2) finds govax's own modules last, after any
+library of yours: they are the text library `SYS$LIBRARY:PLIGSYSDEF.TLB`,
+which `LIBRARY/LIST` lists and `LIBRARY/EXTRACT` copies out
+(`LIBRARY/EXTRACT=SYS$QIO/OUTPUT=QIO.TXT SYS$LIBRARY:PLIGSYSDEF/TEXT`).
+They are of three kinds:
+
+- **Constants**, a module per family of VMS's values: `$SSDEF` (the
+  `SS$_` status codes), `$RMSDEF`, `$IODEF` (`IO$_` function codes and
+  `IO$M_` modifiers), `$JPIDEF`, `$DVIDEF`, `$SYIDEF`, `$LNMDEF`,
+  `$PSLDEF`, `$PRVDEF`, `$SECDEF`, `$LIBDEF`, ..., and `$PLIDEF`, PL/I's
+  own condition values. Each name is a `%REPLACE`, a constant, so it may
+  stand where only constants may, a STATIC variable's INITIAL among them:
+
+  ```pli
+  %INCLUDE $JPIDEF;
+  DECLARE CODES(2) FIXED BINARY(15) STATIC INITIAL(JPI$_BUFIO, JPI$_CPUTIM);
+  ```
+
+  A program that includes a module can't also declare one of its names
+  (as `GLOBALREF`, say): the declaration's name would become a number.
+  Do one or the other; `DECLARE SS$_WASSET GLOBALREF FIXED BINARY(31)
+  VALUE;` works without any module, LINK finding the value.
+- **Structures**: `$STSDEF`, a status value `STS$VALUE` and its fields
+  (`STS$SUCCESS`, the low bit; `STS$SEVERITY`, `STS$MSG_NO`,
+  `STS$FAC_NO`, `STS$INHIB_MSG`, ...), and `$CHFDEF`, a condition
+  handler's arguments as based structures (section 9.9).
+- **Entries**: a module per system service, `SYS$ASSIGN` for `$ASSIGN`,
+  and per LIB$ routine, `LIB$GET_INPUT`, each declaring it.
+
+### 12.2 System services
+
+```pli
+%INCLUDE SYS$ASCTIM;
+%INCLUDE $STSDEF;
+DECLARE TEXT CHARACTER(23);
+STS$VALUE = SYS$ASCTIM(, TEXT, , );
+IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+```
+
+A service's module declares it an external entry returning FIXED
+BINARY(31), its condition value, with a parameter descriptor for each
+argument, a comment naming it as VMS's documentation does, in brackets
+if it may be omitted:
+
+```text
+/* SYS$ASSIGN: govax's declaration of the system service */
+declare sys$assign external entry (
+    char(*),                /* devnam */
+    fixed bin(15),          /* chan */
+    fixed bin(31) value,    /* [acmode] */
+    char(*),                /* [mbxnam] */
+    bit(32) aligned value)  /* [flags] */
+    options(variable) returns(fixed bin(31));
+```
+
+The descriptors follow the 1983 manual's Tables B-1 and B-2: an input
+number, an event flag, a channel, or an access mode is `FIXED BINARY(31)
+VALUE`; a bit mask `BIT(32) ALIGNED VALUE`; a name or any other
+character string `CHARACTER(*)`; a returned length or channel `FIXED
+BINARY(15)`; a time or a quadword mask `BIT(64) ALIGNED`; an AST routine
+`ENTRY VALUE`; an AST parameter `ANY VALUE`; an address range `(2) FIXED
+BINARY(31)`; an item list, an I/O status block, or any other buffer
+`ANY`. `SYS$QIO` and `SYS$QIOW` have six descriptors, the last, the AST
+parameter's `ANY VALUE`, passing P1 to P6, so `ADDR(BUFFER),
+LENGTH(BUFFER)` go as values; `SYS$FAO`'s fourth, `ANY VALUE`, takes its
+directives' arguments. A service whose module includes others has the
+codes its arguments take: `SYS$GETJPI` includes `$JPIDEF`, `SYS$CREPRC`
+`$PQLDEF` and `$PRVDEF`, `SYS$SETPRV` `$PRVDEF`, `SYS$CRMPSC`,
+`SYS$MGBLSC`, and `SYS$DGBLSC` `$SECDEF`, `SYS$SNDOPR` `$OPCDEF`.
+
+A service with an argument that may be omitted is `OPTIONS(VARIABLE)`:
+leave it out between commas, and a zero goes in its place (section 7.9),
+`SYS$TRNLOG(NAME, LEN, RESULT,,,,)`. The list must still have its
+commas; with too few arguments the service returns `SS$_INSFARG`. A
+service with none to omit (`SYS$BINTIM`, `SYS$WAITFR`) isn't, and too few
+arguments to it is an error when compiling. RMS's services, `SYS$OPEN`,
+`SYS$GET`, and the rest, take a FAB or RAB (`ANY`) and the error and
+success routines (`ENTRY VALUE`).
+
+### 12.3 Run-time library routines
+
+`%INCLUDE LIB$GET_INPUT;` declares that routine, and so for every LIB$
+routine govax's LIBRTL has: a function returning its condition value as
+FIXED BINARY(31), its arguments mostly by reference (a constant goes as
+a dummy), optional ones omitted as a service's are:
+
+```pli
+%INCLUDE LIB$GET_INPUT;
+%INCLUDE LIB$PUT_OUTPUT;
+DECLARE LINE CHARACTER(80), LEN FIXED BINARY(15), S FIXED BINARY(31);
+S = LIB$GET_INPUT(LINE, 'Name: ', LEN);
+S = LIB$PUT_OUTPUT('Hello, ' || SUBSTR(LINE, 1, LEN));
+```
+
+A routine that returns nothing, `LIB$SIGNAL` or `LIB$STOP`, is a
+subroutine, CALLed: `CALL LIB$SIGNAL(SS$_ABORT);`. `LIB$ESTABLISH` and
+`LIB$REVERT` return the handler that was there as a POINTER. An address
+an argument takes (`LIB$GET_VM`'s) is a POINTER, an F_floating one
+(`LIB$WAIT`'s seconds) FLOAT BINARY(24).
+
+### 12.4 Procedures VMS calls
+
+**AST routines.** A PL/I procedure given to `SYS$DCLAST`, `SYS$SETIMR`,
+`SYS$QIO`, or another service as its AST routine is called with the AST
+parameter as its first argument, by value. A PL/I parameter is by
+reference, so pass `ADDR(X)` as the AST parameter and the procedure's
+parameter is X:
+
+```pli
+S = SYS$DCLAST(BUMP, ADDR(COUNT), );
+...
+BUMP: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    N = N + 10;                     /* COUNT is 10 more */
+END BUMP;
+```
+
+An AST routine must be an external procedure, or an internal one that
+uses nothing of the blocks around it (section 7.9). A condition it
+signals is taken by the ON-units of the program it interrupted, as the
+User's Guide's CTRL/C example has it, at AST level. An ON-unit that
+leaves such a condition by GOTO unwinds out of the AST; on govax that
+leaves the AST active, so no other AST is delivered for the rest of the
+image, which is what VMS is being asked about (an AST routine that only
+returns has no such trouble). An AST routine that does stream I/O on a
+file the interrupted program is in the middle of using fails as recursive
+I/O (`%PLI-I-RECURSIO`), as any I/O within I/O does.
+
+**Exit handlers.** `SYS$DCLEXH` takes an exit handler block whose second
+longword is the routine's address. A PL/I ENTRY value is two longwords,
+the routine's address and a frame, so the address is its first:
+
+```pli
+DECLARE 1 DESBLK STATIC, 2 FLINK POINTER, 2 HANDLER POINTER,
+          2 ARGCOUNT FIXED BINARY(31) INITIAL(1), 2 STATUSP POINTER,
+        EXIT_STATUS FIXED BINARY(31) STATIC,
+        EV ENTRY VARIABLE,
+        1 E BASED(ADDR(EV)), 2 ADDRESS POINTER, 2 FRAME POINTER,
+        ON_EXIT ENTRY(FIXED BINARY(31));
+EV = ON_EXIT;
+DESBLK.HANDLER = E.ADDRESS;
+DESBLK.STATUSP = ADDR(EXIT_STATUS);
+S = SYS$DCLEXH(DESBLK);
+```
+
+VMS runs exit handlers last declared first, so one declared after the
+program's first I/O runs before GOVAX$PLIRTL's own closes its files,
+and its PUTs are written.
+
+**Condition handlers** given to LIB$ESTABLISH are section 9.9's.
+
+### 12.5 Working with FORTRAN and MACRO
+
+Section 7.9 has calls each way and callbacks; section 8.7 EXTERNAL data
+shared with FORTRAN's COMMON blocks and MACRO's psects; section 7.6
+parameters with `*` extents, which take FORTRAN's arrays by `%DESCR`
+(stored by columns, `M(I,J)` still FORTRAN's `A(I,J)`) and MACRO's
+descriptors, and pass a PL/I array to FORTRAN by reference:
+
+```pli
+FTNARRAY: PROCEDURE(X);
+DECLARE SUM ENTRY (ANY, FIXED BINARY(31)) RETURNS (FLOAT);
+DECLARE (S, X(*)) FLOAT;
+S = SUM(X, DIM(X,1));               /* FORTRAN's SUM, by reference */
+END FTNARRAY;
+```
+
+FORTRAN's run-time library is govax's FTNRTL, whose entries are named
+`FTN$`, not VMS's FORRTL's `FOR$`: the User's Guide's `FOR$SECNDS` is
+`FTN$SECNDS` here.
 
 ## 13. The MACRO file
 

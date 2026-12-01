@@ -1,7 +1,7 @@
 # Phase 130 — PL/I and VMS: definitions, services, handlers, and interoperation
 
-**Status:** in progress (survey reviewed 2026-12-01). Needs Phases
-126 and 129. Part of the PL/I program laid out in
+**Status:** done 2026-12-01, but for the probe's VAX run (subtask 8,
+the author's). Needs Phases 126 and 129. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 10, 18).
 
 ## Goal
@@ -104,7 +104,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
    of one, on the simh VAX in MACRO.
 9. **End to end** (done 2026-12-01): a program using `$GETJPI`, `$TRNLNM`, timers and ASTs,
    LIB$ routines, and a FORTRAN library.
-10. **Close-out**: PLI-INTERNALS.md's section on VMS; PLI.md's chapter;
+10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on VMS; PLI.md's chapter;
     HELP PLI's topic on the modules.
 
 ## Progress log
@@ -393,11 +393,38 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   for the author. Nothing else was missing. (Mine: of 3.5, 1.25, 8,
   2.75, 6.5, 2, two are above the mean of 4, not three.)
 
+- **2026-12-01:** Subtask 10, the close-out: PLI.md's chapter 12
+  (the modules, services, LIB$ routines, procedures VMS calls, FORTRAN
+  and MACRO; its LIBRARY/EXTRACT example run on govax against a fresh
+  system volume), PLI-INTERNALS.md's section 14, HELP PLI's VMS topic
+  (the help library regenerated), and DEVIATIONS.md's entry for an
+  unwound AST staying active, open until the probe has run.
+
 ## Where things stand
 
-Subtasks 1 to 7 and 9 are done, and subtask 8's probe is written and
-rehearsed; its VAX run is the author's (testdata/pli130/README.md's
-steps). Subtask 10 (close-out) is next.
+The phase is done but for the probe's run on the VAX
+(`testdata/pli130/README.md`'s steps), which settles DEVIATIONS.md's
+entry on an AST unwound by a handler; `TestPLI130Probe` then holds
+govax to VMS's lines. Left, the follow-up list:
+
+- **The probe's VAX run**, and if VMS delivers an AST after an unwind out
+  of one, the unwind's clearing the AST's active state.
+- **FOR$ names in FTNRTL?** The User's Guide's 19-9 calls VMS FORRTL's
+  `FOR$SECNDS`; govax's FTNRTL has `FTN$SECNDS` only (its naming rule).
+  Whether FTNRTL should also answer to the FOR$ names a PL/I or MACRO
+  program may call is the author's to decide.
+- **`*` extents still NOTIMPL**: arrays with `*` bounds of structures,
+  of unaligned bit strings, and of `*`-length strings; arrays of
+  CHARACTER(*) VARYING or BIT(*); structures with `*` extents or bounds;
+  a `*` array assigned or written whole, or given to DESCRIPTOR; AUTOMATIC
+  arrays of computed bounds (Phase 125's list).
+- **A BIT(*) value's operation temporaries** take 4 KB of the frame, the
+  most a bit string can be; a run-time-sized room would do.
+- **STR$, OTS$, and MTH$ modules** (A.6), and the services only the VMS
+  5.0 manual documents (its scanned text is too noisy to generate from).
+- *Unconfirmed*: `$STSDEF`'s fields are the User's Guide's; the
+  ESTABLISH warning's rule (the User's Guide's page 17-2 is missing);
+  `$CRELOG`, `$DELLOG`, and `$CANTIM`'s descriptors are govax's.
 
 # Part A — the survey (2026-12-01)
 

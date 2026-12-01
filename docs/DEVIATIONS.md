@@ -2279,3 +2279,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   WAIT_CALLERS_MODE (WAIT_CALLERS_MO), SLICING_DISABLED (SLICING_DISABLE). `TestPLIMessagesAsVMS`
   lists both kinds as known.
 - **Status**: open.
+
+### [Phase 130] An AST unwound by a condition handler stays active
+
+- **Where**: `internal/corevms`'s `$UNWIND` and AST delivery; `testdata/pli130`'s test 2 (a handler
+  that `$UNWIND`s out of an AST routine to the main routine, then a third `$DCLAST`).
+- **What**: on govax the AST that was unwound stays active: no user-mode AST is delivered for the
+  rest of the image, the third AST not at once and not after `$SETAST(1)` (which answers
+  SS$_WASSET). For PL/I, an ON-unit that takes a condition signaled at AST level and leaves by
+  GOTO leaves ASTs blocked. Whether VMS does the same (nothing returns through the AST's exit to
+  clear it) is the probe's question, not yet run on the VAX; if VMS delivers the third AST, the
+  unwind is to clear the AST's active state.
+- **Status**: open: waiting for `testdata/pli130`'s VAX run.
