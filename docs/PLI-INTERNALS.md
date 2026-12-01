@@ -42,7 +42,8 @@ mechanism is the same.
 15. The optimizer (Phase 131)
 16. Listings and the debugger (Phase 132)
 17. A whole program: PCALC (Phase 133)
-18. A map of the source (Phase 134)
+18. Data-directed I/O: GET and PUT DATA (Phase 134)
+19. A map of the source (Phase 135)
 
 ## 1. What a compiler does
 

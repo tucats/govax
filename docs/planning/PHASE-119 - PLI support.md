@@ -307,7 +307,9 @@ subset. Grouped by how much work each is:
   manuals don't name: COMPLEX data, multitasking, CHECK, SIZE,
   STRINGRANGE, SUBSCRIPTRANGE and CONDITION conditions, PUT DATA, DEFAULT
   statements, array expressions beyond what the manual shows, and the
-  IBM manual's hundreds of built-ins.
+  IBM manual's hundreds of built-ins. *(GET DATA and PUT DATA are
+  planned as an exception, a govax extension, in Phase 134, added
+  2026-12-01 and awaiting its review.)*
 
 Two consequences for the milestone: VAX-11 PL/I has **no COMPLEX type**,
 so the PL/I calculator carries complex values as structures of two FLOAT
@@ -324,6 +326,9 @@ only what both leave ambiguous or incomplete, and never adds a feature.
 A feature the compiler doesn't support yet is a compile-time error
 (`%PLIG-E-NOTIMPL`, naming it), never silently wrong code; a feature left
 out for good (`%DICTIONARY`, full PL/I) is an error that says so.
+*(Note, 2026-12-01: at the author's request, Phase 134 plans one
+exception, data-directed GET and PUT, taken from IBM's PL/I as a govax
+extension; its survey, A.2, says how the exception is bounded.)*
 
 **Decision 2 — what "correct" means.** Faithful to the manuals' language
 rules (scope, declaration defaults, derived precision and scale,
@@ -340,7 +345,7 @@ fidelity issues.
 **Decision 3 — the compiler writes MACRO-32 source, and only that**, as
 FORTRAN does. The `.MAR` file must assemble with govax's MACRO with no
 message (an invariant every test checks), and should with VMS's MACRO
-(the VMS round, Phase 134). One source file (or `+` concatenation) makes
+(the VMS round, Phase 135). One source file (or `+` concatenation) makes
 one `.MAR` file and one object module, named for the first external
 procedure; each procedure and BEGIN block is a routine in it. `/OBJECT`
 (Phase 132) runs MACRO for the user, opt-in, as FORTRAN's does.
@@ -668,7 +673,7 @@ with n error(s), n warning(s), n informational message(s)`; ours does.
   PL/I tests and splits any test over 30 seconds.
 - **GOVAX$PLIRTL's routines** are also tested directly from MACRO programs, as
   FTNRTL's are.
-- **On VMS** (Phase 134): VMS's MACRO and LINK build GOVAX$PLIRTL and every
+- **On VMS** (Phase 135): VMS's MACRO and LINK build GOVAX$PLIRTL and every
   corpus program from govax's `.MAR` files on the simh VAX and run them;
   their output must be govax's. There's no PL/I compiler there to compare
   with, so this checks our code on a real VAX, not our reading of PL/I.
@@ -791,7 +796,8 @@ SQUARES.$3:
 | **131** | The optimizer, `/OPTIMIZE` | 130 |
 | **132** | Compiler usability: listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I programs, traceback by PL/I line | 128 |
 | **133** | The milestone: PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped | all of 120–132 |
-| **134** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list | 133 |
+| **134** | GET DATA and PUT DATA, data-directed stream I/O from IBM's PL/I, a govax extension (added 2026-12-01; see Decision 1's note) | 128, 133 |
+| **135** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list | 134 |
 
 Each later phase has a skeletal planning doc of its own, with its goal,
 non-goals, what exists, what must be created, what it carries forward,
@@ -812,7 +818,8 @@ starts each phase may change them, as each FORTRAN phase's did.
 - [PHASE-131 - PLI optimizer](PHASE-131%20-%20PLI%20optimizer.md)
 - [PHASE-132 - PLI compiler usability](PHASE-132%20-%20PLI%20compiler%20usability.md)
 - [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md)
-- [PHASE-134 - PLI close-out](PHASE-134%20-%20PLI%20close-out.md)
+- [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) (added 2026-12-01)
+- [PHASE-135 - PLI close-out](PHASE-135%20-%20PLI%20close-out.md) (Phase 134 until 2026-12-01)
 
 Each subtask is one commit with its tests, sized as the FORTRAN
 program's were, and the work stops for review after each. govax works

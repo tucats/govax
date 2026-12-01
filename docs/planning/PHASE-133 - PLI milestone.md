@@ -61,7 +61,7 @@ fcalc is:
 
 ## What must be carried forward
 
-- PHASE-134's VMS round builds PCALC on the simh VAX from its `.MAR`
+- PHASE-135's VMS round builds PCALC on the simh VAX from its `.MAR`
   files.
 
 ## Design notes

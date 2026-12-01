@@ -388,7 +388,7 @@ The phase is done. Left for later, each where it belongs:
 - **STRING's FCB**: a GOTO out of an ON-unit during a PUT STRING or GET
   STRING leaves the statement's FCB (and a GET's field buffer)
   allocated.
-- **Phase 134's VMS round**, govax's choices unconfirmed: LIST's layout
+- **Phase 135's VMS round**, govax's choices unconfirmed: LIST's layout
   where the manual shows none (Phase 120's A.5 and A.7); ENDPAGE's moves
   (the rest of a move dropped, IBM's rule, A.6); the terminal flush's
   carriage control ('$' then NUL, A.13); E format's digits and rounding
@@ -410,7 +410,7 @@ format lists) were read from the PDF's pages rendered at 150 and 300 dpi
 (book pages 284, 289, 291, 297, 298). There is no VAX-11 PL/I to run, and
 PLIRTL's entry points are off limits (Phase 127's review), so there is no
 probe: what the manuals leave open is govax's choice, marked
-*unconfirmed*, for the VMS round (Phase 134) to list.
+*unconfirmed*, for the VMS round (Phase 135) to list.
 
 ## A.1 Where earlier phases left stream I/O
 

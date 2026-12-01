@@ -693,7 +693,7 @@ Left for later phases:
 - **Phase 131**: the code is one instruction per IR statement; shifts by
   zero, a packed temporary a following store could replace, and
   conversions of a value already converted are the optimizer's.
-- **Phase 134**: there is no VAX-11 PL/I to settle govax's choices; they
+- **Phase 135**: there is no VAX-11 PL/I to settle govax's choices; they
   are listed in PLI.md's section 17 and, each marked *unconfirmed*, in
   the progress log below.
 
