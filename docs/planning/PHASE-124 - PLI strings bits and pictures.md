@@ -1,9 +1,10 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
-**Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtasks 2 to 9 done 2026-11-30. Needs
-Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
-support.md` (Decisions 7, 8, 12).
+**Status:** done 2026-11-30. Subtask 1, the survey (Part A), accepted by
+the author 2026-11-30 ("The review"); subtasks 2 to 10 done 2026-11-30.
+Needs Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
+support.md` (Decisions 7, 8, 12). "Where things stand", at the end, is the
+follow-up list.
 
 ## Goal
 
@@ -114,7 +115,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
    FLOAT of strings.
 9. **End to end** (done 2026-11-30): text processing, bit maps, report formatting with
    pictures (the manual's examples among them), both paging modes.
-10. **Close-out**: PLI-INTERNALS.md's section on strings and pictures,
+10. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section on strings and pictures,
     PLI.md's chapter and section 17's choices, HELP PLI's topic.
 
 # Part A — the survey (2026-11-30)
@@ -1022,3 +1023,31 @@ questions:
   The manual's own picture examples are `pictures.pli`'s. The sieve's
   program is BITSETS: a program named BITMAP collides with the volume's
   [000000]BITMAP.SYS when the harness deletes its files.
+- **2026-11-30:** Subtask 10, the close-out. PLI-INTERNALS.md's section 8
+  (strings as places and lengths, bit strings as fields, conversions as
+  nodes, pictures by EDITPC and a model of it, the built-ins, testing,
+  what is left); PLI.md's section 6.10 finished (its phase markers gone)
+  and its chapter 17's choices; HELP PLI's new Strings topic, and the
+  GOVAX$PLIRTL topic's routines; PLAN.md's summary.
+
+## Where things stand
+
+The phase is done. Left for later, each where it belongs:
+
+- **ERROR** is `OTS$_INPCONERR` (input) or `OTS$_OUTCONERR` (output)
+  until Phase 127 gives PL/I's conditions ON-units and its own `PLI$_`
+  values (A.12); a string too large for a FLOAT target is INPCONERR, not
+  OVERFLOW, until then.
+- **A string of a computed length** (COPY of a computed count, HIGH and
+  LOW, CHARACTER and BIT of a computed length) is made on the stack only
+  in assignments and PUT statements; a test that needs one is NOTIMPL
+  until the room can be given back on each of a branch's edges.
+- **Run-time extents of AUTOMATIC strings** (A.8) go with Phase 125's `*`
+  extents.
+- **STRING of a structure of bit strings with arrays in it** is NOTIMPL.
+- **Tables made when compiling** for SEARCH, VERIFY, and TRANSLATE of
+  constant strings (A.9's plan) are left to the optimizer (Phase 131):
+  every table is built when the program runs.
+- **Stream I/O** (Phase 128) will use PLIG$CVT_TEXT and
+  PLIG$CVT_FROM_TEXT for GET and PUT EDIT, and the picture blocks for the
+  P format item.

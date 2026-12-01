@@ -154,6 +154,31 @@
    OPTIONS(UNDERFLOW)), and ZERODIVIDE end the program with VMS's
    message until ON-units are implemented.
 
+2 Strings
+
+   CHARACTER(n) is n characters (to 32767), CHARACTER(n) VARYING at most
+   n with a current length; BIT(n) is n bits, BIT(n) ALIGNED starting on
+   a byte; PICTURE 'p' is a number kept as the characters a picture
+   edits it to, its value FIXED DECIMAL(p,q):
+
+     DECLARE NAME CHARACTER(20) VARYING, FLAGS BIT(8),
+             PRICE PICTURE '$$$,$$9V.99', CODE PICTURE '99T';
+
+   Assignment pads (blanks, or zeros for bits) or cuts on the right; ||
+   joins; comparison pads the shorter.  SUBSTR, as a function and as a
+   target, LENGTH, INDEX, SEARCH, VERIFY, TRANSLATE, TRIM, COPY, HIGH,
+   LOW, COLLATE, BOOL, BYTE, RANK, UNSPEC and STRING (both also targets),
+   BIT, CHARACTER, and VALID are all available.
+
+   Numbers, strings, and bits convert to one another: a number becomes
+   the characters PUT LIST writes for it, a string is read as a number,
+   a number's bits are its integral part's.  An implicit conversion is a
+   warning (ASSIGNCVT, INITCVT, NOTARITH, NOTBIT); a conversion built-in
+   says it on purpose.  A number can't be compared with a string
+   (BADCOMPARE).  A string that isn't a number, or a negative value given
+   a picture without a sign, ends the program with OTS-F-INPCONERR or
+   OUTCONERR until ON-units are implemented.
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
@@ -171,15 +196,22 @@
    PLIG$STOP, PL/I's STOP statement, which ends the image, and the
    stream output a PUT LIST statement calls: PLIG$PUT_BEGIN (opening
    SYSPRINT, which is SYS$OUTPUT, and doing the SKIP), PLIG$PUT_ITEM
-   (one item, by its descriptor), and PLIG$PUT_END; and PLIG$CVT_PF and
+   (one item, by its descriptor), and PLIG$PUT_END; PLIG$CVT_PF and
    PLIG$CVT_FP, which convert between FIXED DECIMAL and FLOAT, where the
-   VAX has no instruction.  MACRO programs can call them all.
+   VAX has no instruction; the conversions between numbers, characters,
+   and bits (PLIG$CVT_TEXT, PLIG$CVT_FROM_TEXT, PLIG$CVT_BITS_TO_L,
+   PLIG$CVT_L_TO_BITS, PLIG$CVT_BITS_TEXT, PLIG$CVT_TEXT_BITS); long bit
+   strings' operations (PLIG$BIT_MOVE, _OP, _CMP, _ANY); the pictures'
+   (PLIG$PIC_EDIT, _VALUE, _VALID); and the string functions' (PLIG$INDEX,
+   PLIG$SEARCH, PLIG$VERIFY, PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM).  MACRO
+   programs can call them all.
 
    PUT LIST writes each item as PL/I converts it to a string: a FIXED
    BINARY(31) value is 14 characters, right-justified, a FIXED
    BINARY(15) one 9, a FIXED DECIMAL(p,q) value p+3 with q digits after
    the point, a FLOAT value as  1.2345678E+00 with as many digits as its
-   precision, a string as it is.  Items start at tab stops 8 columns apart, at least one blank
+   precision, a string as it is, a bit string as '1010'B, a picture its
+   characters.  Items start at tab stops 8 columns apart, at least one blank
    after the item before; one that doesn't fit in the line starts the
    next.  The line size is the terminal's width, or 132 when SYS$OUTPUT
    is a file.  The last line is written when the image exits, however

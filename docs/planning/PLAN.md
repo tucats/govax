@@ -173,7 +173,7 @@ questions, and a progress log extended as that phase is worked.
 | 121 | [PHASE-121 - PLI front end](PHASE-121%20-%20PLI%20front%20end.md) | Every statement parsed; blocks and scope, the declaration rules, attribute sets, arrays, structures, LIKE, INITIAL, `%REPLACE`; storage layout of every class — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
-| 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29 |
+| 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29 |
 | 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29 |
 | 127 | [PHASE-127 - PLI conditions](PHASE-127%20-%20PLI%20conditions.md) | ON, REVERT, SIGNAL, every condition, ON-units through GOVAX$PLIRTL's handler, non-local GOTO, ONCODE, the main procedure's default handling; the PLIMSG probe — planned 2026-11-29 |
@@ -1494,3 +1494,16 @@ every arithmetic type. The corpus gains eighteen programs (financial arithmetic 
 methods in `numeric`) and seven variants, six built without and with `/G_FLOAT`, every output worked by an
 independent model. PLI.md's chapter 6, PLI-INTERNALS.md's section 7, and HELP PLI Arithmetic are
 written.
+
+**Phase 124** (done 2026-11-30) is strings, bits, and pictures: CHARACTER(n) VARYING; BIT(n) aligned and
+unaligned, a string of 32 bits or fewer a longword (EXTZV, INSV), a longer one GOVAX$PLIRTL's PLIRTL_BITS;
+every conversion of Appendix A between numbers, characters, and bits (`sema/convert.go`, PLIRTL_CONVERT's
+`PLIG$CVT_TEXT`, which shares PUT LIST's editing, and five more), warned of when implicit (ASSIGNCVT,
+INITCVT, NOTARITH, NOTBIT); PICTURE read and checked by the leaf package `internal/pli/picture`, edited by
+an EDITPC pattern made when compiling with fix-ups for Y and T, I, R (PLIRTL_PICTURE), its value read back
+by editing it again, which is VALID; the string built-ins (`strfn` folds them, PLIRTL_STRING computes them
+with MATCHC, SCANC, SPANC, MOVTC); BYTE, RANK, UNSPEC, and STRING, the last two as pseudovariables too;
+strings of a computed length on the stack (`Mem.Deferred`, `SaveSP`/`StackAlloc`/`RestoreSP`). ERROR is
+`OTS$_INPCONERR` or `OUTCONERR` until Phase 127. The corpus gains sixteen programs, among them `pictures`
+(the manual's pictures), `textproc`, `bitsets`, and `report`, and checks a program's expected warnings
+(`name.msg`). PLI.md's section 6.10, PLI-INTERNALS.md's section 8, and HELP PLI Strings are written.

@@ -13,17 +13,19 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-11-30).** Phases 119 to 123 are done: the PLI command,
+> **Status (2026-11-30).** Phases 119 to 124 are done: the PLI command,
 > the compiler's driver and messages, GOVAX$PLIRTL's build, every pass but
 > the optimizer for a subset of the language (variables of every
 > arithmetic type and CHARACTER, assignment, IF, DO, and PUT LIST), the
 > whole language's declarations (blocks and scope, arrays, structures,
-> INITIAL, and storage of every class), the whole preprocessor, and
-> arithmetic of every type with its built-in functions. Sections 1 and 2
+> INITIAL, and storage of every class), the whole preprocessor,
+> arithmetic of every type with its built-in functions, and character
+> strings, bit strings, and pictures with every conversion and string
+> built-in. Sections 1 and 2
 > describe the whole design and what of it exists; section 3 is the
 > source pass, section 4 follows one program through every pass, section
-> 5 is declarations, section 6 the preprocessor, and section 7
-> arithmetic. Each later section is written by the phase that builds
+> 5 is declarations, section 6 the preprocessor, section 7 arithmetic,
+> and section 8 strings, bits, and pictures. Each later section is written by the phase that builds
 > what it describes.
 
 ## Contents
@@ -35,7 +37,7 @@ mechanism is the same.
 5. [Declarations, scope, and storage](#5-declarations-scope-and-storage)
 6. [The preprocessor](#6-the-preprocessor)
 7. [Arithmetic and packed decimal](#7-arithmetic-and-packed-decimal)
-8. Strings, bits, and pictures (Phase 124)
+8. [Strings, bits, and pictures](#8-strings-bits-and-pictures)
 9. Blocks, frames, and calls (Phase 125)
 10. Based storage and areas (Phase 126)
 11. Conditions and ON-units (Phase 127)
@@ -1542,10 +1544,176 @@ without and with `/G_FLOAT`, so every floating format runs.
 
 ### 7.12 What the phase leaves for later
 
-Conversions between numbers and strings, and PICTURE (Phase 124), use
+Conversions between numbers and strings, and PICTURE (section 8), use
 the result-type table and the conversion lowering this section
 describes. The conditions (FIXEDOVERFLOW, OVERFLOW, UNDERFLOW,
 ZERODIVIDE) are the hardware's traps and MTHRTL's errors, reaching VMS's
 catch-all handler until Phase 127 gives them ON-units. The base of a
 power written as products is evaluated once per factor, which is
 invisible until a function reference (Phase 125) can be a base.
+
+## 8. Strings, bits, and pictures
+
+PL/I's other computational types are strings: CHARACTER(n), which may be
+VARYING; BIT(n), which may sit at any bit of a byte; and PICTURE, a
+number kept as the characters a picture edits it to. Every conversion
+among them and the numbers is defined (the 1983 manual's Appendix A), and
+a dozen built-in functions work on them. This section is how govax
+compiles them (the user's side is PLI.md's section 6.10;
+`docs/planning/PHASE-124 - PLI strings bits and pictures.md`'s Part A
+has the survey).
+
+The design in one sentence: **a string is a place and a length, the
+length a constant or a value the program computes; sema makes every
+conversion a node, as for numbers; and what the VAX's string
+instructions can't do in a line or two is one GOVAX$PLIRTL routine, which
+assignment, the built-ins, and stream I/O all share.**
+
+### 8.1 Character strings are places and lengths
+
+The IR's `Text` (`ir.go`) is a character string: `At`, where its
+characters are, `Length`, the most it can be, and `Len`, its length when
+the program computes it (nil when `Length` is it). So a CHARACTER(10)
+variable is its slot and 10; a VARYING one its slot two bytes in, at most
+its maximum, `Len` the word at its slot; `SUBSTR(S, I, J)` is S's place
+moved I-1 bytes on (`after`), J long, with no move at all; `X || Y` a
+temporary with X's characters and then Y's at X's length; `TRIM(S)` the
+part of S that is left. A `Move` between two `Text`s is `MOVC3` when
+their lengths agree and `MOVC5` with a blank fill when they don't, which
+is assignment's padding and cutting (12.1) for nothing; a comparison is
+`CMPC3` or `CMPC5`, the shorter padded with blanks.
+
+Every temporary has the most bytes its string can take, which sema knows
+when compiling. When that is too many for the frame (more than 4,096) or
+isn't known at all (`COPY(S, N)` with N computed, `HIGH(N)`,
+`CHARACTER(X, N)`), the string is made on the stack: a `StackAlloc`
+subtracts the bytes it needs from SP and keeps the address in a slot, the
+place is reached through it (`Mem.Deferred`, `@slot(FP)`), and the
+statement's first one saves SP (`SaveSP`) so that its end can give the
+room back (`RestoreSP`), and a loop doesn't grow the stack. Sema allows
+such strings only in assignments and PUT statements, whose code runs
+straight through (`needStack`).
+
+### 8.2 Bit strings are fields
+
+A bit string's first bit is the lowest bit of its lowest byte, which is
+the VAX's own order for a bit field, so a bit string of 32 bits or fewer
+is just a longword: `EXTZV` reads one from any bit (`Field`), `INSV`
+stores one (`Insert`), and padding with zeros or cutting on the right
+comes free, since the field's other bits are zeros. `^` is `XORL3` with
+the length's mask, `&` and `|` `BICL3` and `BISL3`, `=` a `CMPL`; the
+order of two strings, first bit first, is an `XORL3` to find where they
+differ and `FFS` to find the first such bit (`BitOrder`). A place (`Mem`)
+carries a bit offset (`Mem.Bit`), so an unaligned member of a structure,
+or an element of a packed array of BIT(3), is its byte and its bit. A
+longer string goes to PLIRTL_BITS's routines by class UBS descriptors,
+which carry a bit position: a move (from the end back when the strings
+overlap that way), the logical operations by a truth table, a
+comparison, and a test for any 1.
+
+### 8.3 Conversions are nodes too
+
+As for numbers (section 7.4), sema writes a `Convert` wherever a value
+meets a type of another family, and lowering turns it into calls:
+
+| From → to | How |
+|---|---|
+| number → character | `PLIG$CVT_TEXT`, given the number's PUT LIST descriptor: the same editing (`PLIG$$EDIT_NUMBER`) PUT LIST writes with, so the two are one rule |
+| character → number | `PLIG$CVT_FROM_TEXT`, a reader of PL/I's constant syntax: to packed, the first significant digits by `CVTSP` and an `ASHP` by the rest; to FLOAT, the checked text to LIBRTL's `OTS$CVT_T_x`; a FIXED BINARY target through FIXED DECIMAL(31,q) |
+| number → bits | the integral part as FIXED BINARY(31), then `PLIG$CVT_L_TO_BITS`: its low bits, as many as IBM's length rule gives (p-q, ⌈3.32(p-q)⌉, ...), most significant first |
+| bits → number | `PLIG$CVT_BITS_TO_L`: the bits doubled in one at a time, with IV enabled so that 2³¹ traps |
+| bits ↔ characters | `PLIG$CVT_BITS_TEXT` and `PLIG$CVT_TEXT_BITS` |
+| anything → picture, picture → number | section 8.4 |
+
+A constant is converted when compiling instead, by Go functions that
+follow the same rules (`sema/convert.go`'s `TextForm` and `ParseNumber`),
+so `C = 5` stores `'   5'` and `'1.5' + 1` is 2 without a call. A
+conversion between families that a program writes without a conversion
+built-in is reported (ASSIGNCVT, INITCVT, NOTARITH, NOTBIT), a warning,
+since 12.4.3 asks for one; a comparison of a number with a string is an
+error (BADCOMPARE). The run-time conversions signal LIBRTL's
+`OTS$_INPCONERR` for PL/I's ERROR condition until Phase 127 gives the
+conditions ON-units.
+
+### 8.4 Pictures: EDITPC and a model of it
+
+A picture is read once, by the leaf package `internal/pli/picture`,
+which checks 8.2.4.4's rules (BADPICTURE, naming the rule, and DUPSIGN)
+and makes three things from it: p and q, the FIXED DECIMAL(p,q) value it
+holds; a role for each character it edits to (none, a digit, a Y digit,
+a T, I, or R digit); and a pattern for the VAX's `EDITPC`, the
+instruction built for COBOL's PICTURE clause. Nearly every picture
+character is an EDITPC operator or two: a 9 is `EO$MOVE` after
+`EO$SET_SIGNIF`, a Z a plain `EO$MOVE` (a leading zero becomes the fill),
+an insertion character `EO$INSERT`, a drifting `$` string `EO$LOAD_SIGN`,
+`EO$FLOAT` for its digits, and `EO$END_FLOAT`, which puts the `$` just
+left of the first significant digit, exactly the manual's rule; CR is two
+`EO$LOAD_MINUS` and `EO$STORE_SIGN`. Two characters have no operator, Y
+(a zero always blank) and T, I, R (a digit and a sign in one letter),
+and are fixed up after the EDITPC by their roles.
+
+The compiler writes each picture's block (its length, p, q, whether it
+is signed, the roles, and the pattern) once in the routine's constant
+data, and PLIRTL_PICTURE's three routines work by it: `PLIG$PIC_EDIT`
+(EDITPC, the fix-ups, and ERROR for a negative value given a picture
+that can't show a sign), `PLIG$PIC_VALUE`, and `PLIG$PIC_VALID`. Reading
+a value back from a picture's characters is the clever part, and the
+simple one: read each digit position's digit (anything else counts as
+0), then edit that value back, positive and then negative, and accept the
+characters only if one of them comes out the same. That is VALID's own
+definition (19.2: "any of the character strings that can be created by
+the picture"), so extraction and VALID can never disagree with editing.
+
+The package's `Edit` runs the same pattern the same way in Go, and sema
+folds a constant given a picture with it, so `CODE = -123` with CODE
+`PICTURE '99T'` stores `'12L'` when compiling. The package's tests hold it
+to the manual's examples (CREDIT, PRICE, BAD_PRICE, NUM, BAD_NUM, VALP)
+worked by hand.
+
+In sema a picture is its own `Kind`, its value where a number is needed
+(`picValue`, a `Convert` to FIXED DECIMAL(p,q)) and its characters where
+a string is (`picText`); in the IR its characters are its place.
+
+### 8.5 The string built-ins
+
+Sema's `stringfns.go` types COLLATE, HIGH, LOW, COPY, INDEX, SEARCH,
+VERIFY, TRANSLATE, TRIM, and BOOL, and folds any whose arguments are
+constants with `internal/pli/strfn`, the Go definitions the preprocessor
+uses too, so `%IF INDEX(...)` and `INDEX(...)` can't disagree. The rest
+become `BuiltinCall`s, which PLIRTL_STRING's routines compute: INDEX by
+`MATCHC`; SEARCH and VERIFY by a 256-byte table of the second string's
+characters and `SCANC` or `SPANC`, which look each character of a string
+up in such a table; TRANSLATE by a table built from d back to front (so a
+character's first place in d wins) and `MOVTC`; TRIM by `SKPC` or `SPANC`
+from the left and the table from the right, its result the part of the
+string left; COPY by `MOVC3` or `PLIG$BIT_MOVE` per copy; BOOL by
+`PLIG$BIT_OP`, whose truth table is BOOL's third argument's own layout.
+BYTE, RANK, UNSPEC, and STRING (`overlay.go`) need no routine: UNSPEC
+and STRING are their argument's place seen as bits or characters, which
+is also why they work as pseudovariables, a store into them a move into
+that place.
+
+### 8.6 How it is tested
+
+Each pass's golden files (`strings`, `bits`, `strcvt`, `bitcvt`,
+`pictures`, `strfns`, `convfns`) hold the types, messages, statements,
+and MACRO. `strfn`'s `TestManualExamples`, `picture`'s
+`TestManualExamples`, `TestRules`, and `TestValid`, and sema's
+`TestTextForm` and `TestParseNumber` hold the Go definitions to the
+manual. The corpus runs `varying`, `bits`, `strcvt`, `bitcvt`,
+`pictures`, `strfns`, `convfns`, `textproc`, `bitsets`, and `report`,
+and the failure programs `chrovf`, `cnverr`, `bitovf`, `biterr`,
+`picerr`, and `picbad`, whose output ends in VMS's catch-all message;
+a program that converts implicitly has its expected warnings in a
+`.msg` file beside its expected output.
+
+### 8.7 What the phase leaves for later
+
+The ERROR condition is `OTS$_INPCONERR` or `OTS$_OUTCONERR` until Phase
+127. A string of a computed length may be made only in an assignment or
+a PUT statement; an IF's or DO's test that needs one is NOTIMPL until a
+later phase lets a test's room go back on each of its edges. The run-time
+extents of AUTOMATIC strings (`CHARACTER(N)` with N computed at block
+entry) are Phase 125's, with parameters' `*` extents. Phase 128's GET and
+PUT EDIT will use the same conversion routines, and its P format item the
+picture blocks.

@@ -1424,8 +1424,8 @@ X FIXED DECIMAL(3,2) runs five times.
 | `FIXED(x,p[,q])`, `FLOAT(x,p)` | x as FIXED or FLOAT of x's base |
 
 p and q must be integer constants (a `%REPLACE` name will do;
-`CONPREC`). ROUND takes only a scaled FIXED DECIMAL value (and, with
-Phase 124, a picture).
+`CONPREC`). ROUND takes only a scaled FIXED DECIMAL value or a picture
+([section 6.10](#610-strings-bits-and-pictures)).
 
 ### 6.8 The mathematical built-ins
 
@@ -1461,8 +1461,8 @@ The line a PUT LIST had begun is still written, as the image exits.
 
 ### 6.10 Strings, bits, and pictures
 
-*(Phase 124, in progress.)* CHARACTER(n) VARYING compiles: its current
-length follows each assignment, a longer value cut to the maximum, and
+A CHARACTER(n) VARYING string has a current length, which follows each
+assignment, a longer value cut to the maximum, and
 LENGTH gives it. `||` joins two character strings; SUBSTR takes part of
 one and, as a pseudovariable, stores into part of a variable, its length
 unchanged:
@@ -2099,8 +2099,8 @@ The choices so far:
   would fail on (`0E0 ** -1`, `SQRT(-1E0)`) compiles and fails when it
   runs; a FLOAT ** FLOAT power of constants isn't computed while
   compiling.
-- **Built-ins.** ROUND takes only a scaled FIXED DECIMAL value (and,
-  with Phase 124, a picture), as 19.2 describes it. FIXED's precision is
+- **Built-ins.** ROUND takes only a scaled FIXED DECIMAL value or a
+  picture, as 19.2 describes it. FIXED's precision is
   required (19.2 says both). MAX and MIN take two arguments, as Table
   19-1 has them. SIGN is FIXED BINARY(31). ADD and MULTIPLY compute in
   the derived type first, then convert to (p,q). A decimal DIVIDE whose
