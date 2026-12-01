@@ -280,7 +280,7 @@ var batchMasks = []struct {
 	re   *regexp.Regexp
 	with string
 }{
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d(:\d\d\.\d\d)?`), "<TIME>"},
+	{regexp.MustCompile(`(?m)(^|\s)\s?\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d(:\d\d\.\d\d)?`), "${1}<TIME>"},
 	{regexp.MustCompile(`(?m)^(  (?:Buffered I/O count|Direct I/O count|Page faults):) +\d+ +(Peak working set size|Peak page file size|Mounted volumes): +\d+$`), "$1 <N> $2 <N>"},
 	{regexp.MustCompile(`(?m)^  Charged CPU time: .*$`), "  Charged CPU time: <CPU>"},
 
