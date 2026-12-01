@@ -271,6 +271,13 @@ PROTECTIONS:
 ;
 CLOSE_FOP	= FAB$M_SCF!FAB$M_DLT!FAB$M_SPL!FAB$M_TEF
 
+;
+; The CLOSE options' numbers (OPTIONS' F_CLOSE entries of B_FAB), for
+; ENV_CLOSE to walk, then 0.
+;
+CLOSE_CODES:
+	.BYTE	O_BATCH, O_DELETE, O_SPOOL, O_TRUNCATE, 0
+
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
 ;
@@ -308,9 +315,17 @@ CLOSE_FOP	= FAB$M_SCF!FAB$M_DLT!FAB$M_SPL!FAB$M_TEF
 	BEQL	20$
 	RET
 	;
+	; With no option given, as for most files (and SYSPRINT's implicit
+	; opening), no range, conflict, or attribute check can fail.
+	;
+20$:	BISL3	FCB_ENVGIVEN(R11),FCB_ENVGIVEN+4(R11),R0
+	BNEQ	25$
+	MOVL	#1,R0
+	RET
+	;
 	; The ranges.
 	;
-20$:	MOVAL	RANGES,R2
+25$:	MOVAL	RANGES,R2
 21$:	MOVL	(R2),R3
 	BEQL	30$
 	BBC	R3,FCB_ENVGIVEN(R11),22$
@@ -543,10 +558,15 @@ P_ITEMS		= -24			; $GETJPI's item list
 	;
 	; The table's options.
 	;
-	MOVL	#1,R4			; each option
-10$:	CMPL	R4,#MAX_CODE
-	BGTR	30$
-	BBC	R4,FCB_ENVGIVEN(R11),19$
+	MOVL	#1,R4			; each option given: FFS finds the
+	BRB	10$
+29$:	BRW	30$			; (out of a byte branch's reach)
+10$:	CMPL	R4,#MAX_CODE		;  next set bit of FCB_ENVGIVEN, in a
+	BGTR	29$			;  window of 32 (past bit 63 is
+	FFS	R4,#32,FCB_ENVGIVEN(R11),R4 ;  FCB_ENVVAL's unused first
+	BEQL	10$			;  longword, 0); none, R4 moves on 32
+	CMPL	R4,#MAX_CODE
+	BGTR	29$
 	MULL3	#O_ENTRY,R4,R5
 	MOVAB	OPTIONS[R5],R5
 	BITB	#F_CLOSE!F_SPECIAL,O_FLAGS(R5)
@@ -584,7 +604,7 @@ P_ITEMS		= -24			; $GETJPI's item list
 	BRB	19$
 18$:	MOVL	R7,(R6)
 19$:	INCL	R4
-	BRB	10$
+	BRW	10$
 	;
 	; The record formats (a record file's).
 	;
@@ -892,9 +912,11 @@ PROTECTION:
 	BRB	10$
 20$:	MOVAB	FCB_FAB(R11),R2
 	BICL2	#CLOSE_FOP,FAB$L_FOP(R2)
-	MOVL	#1,R4			; each CLOSE option on
-21$:	CMPL	R4,#MAX_CODE
-	BGTR	90$
+	BISL3	FCB_ENVGIVEN(R11),FCB_ENVGIVEN+4(R11),R0 ; none given: none on
+	BEQL	90$			;  (no CLOSE option is on by default)
+	MOVAB	CLOSE_CODES,R5		; each CLOSE option on
+21$:	MOVZBL	(R5)+,R4
+	BEQL	90$
 	MULL3	#O_ENTRY,R4,R3
 	MOVAB	OPTIONS[R3],R3
 	BITB	#F_CLOSE,O_FLAGS(R3)
@@ -906,8 +928,7 @@ PROTECTION:
 	TSTL	R1
 	BEQL	29$
 	BISL2	O_MASK(R3),FAB$L_FOP(R2)
-29$:	INCL	R4
-	BRB	21$
+29$:	BRB	21$
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
 

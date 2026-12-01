@@ -506,7 +506,7 @@ The survey's decisions drew no objection, and stand.
 9. **Register allocation** (done 2026-12-01), static links included.
 10. **Loop forms** (done 2026-12-01): strength reduction for packed and character strides,
     `ACBL` for BY loops, `AOBLEQ` on limits.
-11. **GOVAX$PLIRTL's paths** (the author's answer 5): OPEN's and CLOSE's
+11. **GOVAX$PLIRTL's paths** (done 2026-12-01) (the author's answer 5): OPEN's and CLOSE's
     ENVIRONMENT handling (`PLIG$$ENV_PREPARE`, `_MERGE`, `_CLOSE`,
     `PLIG$$IMPLICIT_OPEN`) and PUT's per-statement and per-item paths,
     tuned by hand as the corpus measures them, held to the existing
@@ -847,3 +847,29 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     - packed and character elements stepped by 2 and by −1.
 
     Unit tests: `TestACBL` and `TestStrengthReduction`.
+- **2026-12-01:** Subtask 11, GOVAX$PLIRTL's paths.
+  - **Method.** Measured as the survey did, with the per-PC hook in a
+    scratch worktree, RTL PCs named by a link map and the hot offsets
+    found in MACRO listings of the modules.
+  - **Where the time was.** The OPEN and CLOSE costs were loops over all
+    53 ENVIRONMENT options for every file. The PUT path is per call: its
+    routines run straight through once per statement and item, with no
+    loop to speak of but the digit copy below. That leaves it as it is.
+  - **The changes** (no new entry points, so GSMATCH stays as it was):
+    - `PLIG$$ENV_MERGE` returns at once when no option is given (most
+      files, and SYSPRINT's implicit opening), since no range, conflict,
+      or attribute check can then fail.
+    - `PLIG$$ENV_PREPARE` finds the given options by FFS over
+      FCB_ENVGIVEN rather than testing all 53.
+    - `PLIG$$ENV_CLOSE` walks a list of the four FAB CLOSE options
+      (`CLOSE_CODES`) rather than the whole table, and none when nothing
+      was given, since no CLOSE option is on by default.
+    - `FIXED_TEXT` (`PLIRTL_EDIT`, every F-format and LIST number) skips
+      leading zeros with SKPC and copies digits with MOVC3, in place of
+      byte loops.
+    - The condition handler's MAP search tests the masked value for the
+      table's end, one instruction less per entry.
+  - **Result.** The corpus's 127 programs, without /OPTIMIZE (the RTL is
+    the same both ways), went from 6,136,472 instructions to 5,890,613
+    (−4.0%), about 28% of what the survey measured in GOVAX$PLIRTL. All of
+    the corpus, the modules, the variants, and the RTL's own tests pass.

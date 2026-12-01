@@ -371,9 +371,8 @@ SEARCH_FRAME:
 ; R0 and R1.
 ;
 MAP:	MOVAL	COND_MAP,R1
-10$:	TSTL	(R1)			; the end?
-	BEQL	20$
-	BICL3	#NOT_COND_ID,(R1)+,R0	; this pair's value's identity
+10$:	BICL3	#NOT_COND_ID,(R1)+,R0	; this pair's value's identity, 0
+	BEQL	20$			;  at the end (no value's is 0)
 	CMPL	R0,R6
 	BEQL	30$
 	TSTL	(R1)+			; past its number

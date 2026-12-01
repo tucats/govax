@@ -805,22 +805,19 @@ FIXED_TEXT:
 	MOVB	#^A/-/,(R6)+
 5$:	SUBL3	R7,#31,R2		; the integer digits
 	MOVAB	FT_NUM+1(FP),R3
-10$:	TSTL	R2			; past the leading zeros
-	BEQL	20$
-	CMPB	(R3),#^A/0/
-	BNEQ	30$
-	INCL	R3
-	DECL	R2
-	BRB	10$
-20$:	MOVB	#^A/0/,(R6)+		; none: a 0
+	SKPC	#^A/0/,R2,(R3)		; past the leading zeros: R0 left,
+	BNEQ	30$			;  R1 at the first other (Z: none)
+	MOVB	#^A/0/,(R6)+		; none: a 0
+	MOVL	R1,R3			; (the fraction's digits follow)
 	BRB	40$
-30$:	MOVB	(R3)+,(R6)+
-	SOBGTR	R2,30$
+30$:	MOVC3	R0,(R1),(R6)		; the rest: R1 past them, R3 past
+	MOVL	R3,R6			;  the text's
+	MOVL	R1,R3
 40$:	TSTL	R7
 	BLEQ	90$
 	MOVB	#^A/./,(R6)+
-50$:	MOVB	(R3)+,(R6)+
-	SOBGTR	R7,50$
+	MOVC3	R7,(R3),(R6)		; the fraction's digits
+	MOVL	R3,R6
 90$:	SUBL3	12(AP),R6,R0
 	RET
 
