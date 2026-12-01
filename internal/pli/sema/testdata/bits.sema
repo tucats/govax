@@ -49,13 +49,14 @@
 31:5     R.N(2:BIN(5)) = S.T.V
 32:5     PUT LIST(A, C, F, S, '10'B)
 33:5     A = '1000'B
+36:5     IF cvt(I):BIT(31) THEN
+36:15      I = 3:BIN(5)
+37:5     A = (^cvt(I):BIT(31)):BIT(31)
+38:5     A = (A & cvt(CH):BIT(4)):BIT(4)
 39:1   END BITS
 --- messages
 34:12 BADCONCAT || joins two character strings or two bit strings, not CHARACTER(4) and BIT(4) (12.2.2)
 35:19 SUBSTRRANGE a SUBSTR of a string of 4 bits can't start at 6 (19.2)
 36:8 NOTBIT this FIXED BINARY(31) value is converted to a bit string for IF's test
-36:8 NOTIMPL converting a FIXED BINARY(31) value to BIT is not implemented yet
 37:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
-37:10 NOTIMPL converting a FIXED BINARY(31) value to BIT is not implemented yet
 38:13 NOTBIT this CHARACTER(4) value is converted to a bit string as &'s operand
-38:13 NOTIMPL converting a CHARACTER(4) value to BIT is not implemented yet

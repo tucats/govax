@@ -293,7 +293,8 @@ func (a *analyzer) toBinary(e Expr) Expr {
 
 // compare types a comparison (12.2.2): arithmetic with arithmetic, in
 // their derived type (compareType), CHARACTER with CHARACTER, or BIT with
-// BIT. Two
+// BIT; CHARACTER with BIT compares characters, the bit string's 0s and 1s
+// (IBM's rule, Phase 124's A.4). Two
 // constants are folded: FIXED ones exactly, FLOAT ones in the derived
 // format. opPos is where the operator stands.
 func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
@@ -355,6 +356,10 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 		}
 
 		return &Compare{Op: op, Left: left, Right: right}
+	case lt.Kind == Character && rt.Kind == Bit:
+		return a.compare(opPos, op, left, bitsToText(right, Type{Kind: Character, Length: rt.Length, Varying: rt.Varying}))
+	case lt.Kind == Bit && rt.Kind == Character:
+		return a.compare(opPos, op, bitsToText(left, Type{Kind: Character, Length: lt.Length, Varying: lt.Varying}), right)
 	case lt.IsArithmetic() && rt.IsString() || lt.IsString() && rt.IsArithmetic():
 		a.report("BADCOMPARE", opPos, lt.String(), rt.String())
 	default:
@@ -435,19 +440,35 @@ func (a *analyzer) logical(e *ast.Infix, left, right Expr) Expr {
 }
 
 // bitOperand is a value where a bit string is needed, a test's or an
-// operand of ^, &, or |: a bit string as it is; any other computational
-// value converted, with NOTBIT (Phase 124's A.4). what says where, for the
-// message. The conversion itself is subtask 5's.
+// operand of ^, &, or |: a bit string as it is; a number or a character
+// string converted (A.5: a number its integral part's BitLength bits, a
+// string its 0s and 1s), with NOTBIT (Phase 124's A.4). what says where,
+// for the message.
 func (a *analyzer) bitOperand(e Expr, what string) Expr {
-	switch t := e.Type(); t.Kind {
-	case Invalid, Bit:
-		return e
-	default:
-		a.report("NOTBIT", e.Position(), t.String(), what)
-		a.notImpl(e.Position(), "converting a "+t.String()+" value to BIT")
+	t := e.Type()
 
-		return &broken{pos: e.Position()}
+	switch {
+	case t.Kind == Invalid, t.Kind == Bit:
+		return e
+	case t.IsArithmetic(), t.Kind == Character:
+		a.report("NOTBIT", e.Position(), t.String(), what)
+
+		to := Type{Kind: Bit, Length: t.Length, Varying: t.Varying}
+		if t.IsArithmetic() {
+			to = Bits(BitLength(t))
+		}
+
+		converted, ok := a.toBits(e, to)
+		if !ok {
+			return &broken{pos: e.Position()}
+		}
+
+		return converted
 	}
+
+	a.notImpl(e.Position(), "converting a "+t.String()+" value to BIT")
+
+	return &broken{pos: e.Position()}
 }
 
 // bitString types a bit-string constant (8.4.1), its replication factor

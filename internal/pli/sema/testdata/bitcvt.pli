@@ -1,0 +1,31 @@
+/* Conversions involving bit strings (Phase 124's A.5). */
+BITCVT: PROCEDURE OPTIONS(MAIN);
+    DECLARE B BIT(4), W BIT(10), L BIT(40), S CHARACTER(4);
+    DECLARE K FIXED BINARY(15), D FIXED DECIMAL(5,2), X FLOAT DECIMAL(6);
+    DECLARE F BIT(8) STATIC INITIAL(3);
+
+    W = 1;
+    B = 12.75;
+    B = K;
+    B = D;
+    B = X;
+    K = '1010'B;
+    D = B;
+    K = (32)'1'B;
+    B = '0110';
+    B = '012';
+    B = S;
+    S = B;
+    S = '1'B;
+    IF K THEN K = 1;
+    IF S & B THEN K = 1;
+    IF S = B THEN K = 1;
+    K = B * 2;
+    W = BIT(5, 8);
+    W = BIT(K);
+    W = BIT(S, 2);
+    W = BIT(B);
+    S = CHARACTER(B);
+    S = CHARACTER('101'B, 2);
+    W = BIT(B, K);
+END BITCVT;

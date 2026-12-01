@@ -155,7 +155,7 @@ func (l *lowerer) bitValue(e sema.Expr) (Value, Value) {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: bitsValue(e.Text), W: Long}, nil
-	case *sema.Ref, *sema.Elem, *sema.Substr:
+	case *sema.Ref, *sema.Elem, *sema.Substr, *sema.Convert:
 		b := l.bitsOf(e)
 
 		return &Field{At: b.At, Size: b.size()}, b.Len
@@ -269,6 +269,8 @@ func (l *lowerer) bitsOf(e sema.Expr) bitStr {
 		if !short(t) {
 			return l.longOp(e)
 		}
+	case *sema.Convert:
+		return l.convertBits(e)
 	}
 
 	v, n := l.bitValue(e)

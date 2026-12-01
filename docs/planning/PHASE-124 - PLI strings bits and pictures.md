@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtasks 2 to 4 done 2026-11-30. Needs
+the author 2026-11-30 ("The review"); subtasks 2 to 5 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -100,7 +100,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
 4. **Arithmetic and character conversions** (done 2026-11-30): `PLIG$CVT_TEXT` cut from PUT
    LIST, `PLIG$CVT_FROM_TEXT`, `arith.go`'s string rows, ASSIGNCVT,
    INITCVT, NOTARITH, BADCOMPARE, CHARACTER(), the interim ERROR.
-5. **Conversions involving bits**: numbers to and from bits (IBM's
+5. **Conversions involving bits** (done 2026-11-30): numbers to and from bits (IBM's
    lengths, the reversal), characters to and from bits, BIT().
 6. **PICTURE**: the `picture` package (rules, p and q, patterns, the Go
    model), storage and INITIAL, assignment both ways, a picture in
@@ -874,3 +874,31 @@ questions:
   until Phase 127; a VARYING target of a converted number gets the
   intermediate string, leading blanks and all, cut to its maximum (A.3's
   rule for any character value).
+- **2026-11-30:** Subtask 5, conversions involving bits. sema:
+  `BitLength` (IBM's lengths, 0 to 31), `toBits` (a number's constant
+  folded to its integral part's digits, CONSTRANGE at 2³¹; any other a
+  Convert of a FIXED BINARY(31) integer, `integral`, to BIT(BitLength); a
+  character constant of 0s and 1s folded, another CONSTCONV), `fromBits`
+  (a Convert to FIXED BINARY(31), then the arithmetic conversion; a
+  constant folded), `bitsToText`, BIT(x[,l]) and CHARACTER of bits (the
+  length argument shared, `resultLength`); `convertTo` crosses every way
+  between arithmetic, character, and bit; `bitOperand` converts a test's
+  or a logical operand that isn't a bit string (NOTBIT, no longer
+  NOTIMPL); `arithOperand` a bit string (NOTARITH, FIXED BINARY(31));
+  a comparison of a character string with a bit string compares
+  characters. CONSTCONV's text is now general. The IR: `convertBits` (a
+  Convert to BIT as a temporary place, which `bitsOf` and `bitValue`
+  take), bits to a longword (`bitsToLong`), to text (`convertText`), and
+  `storeCrossing`'s bit cases. GOVAX$PLIRTL's `PLIG$CVT_BITS_TO_L`
+  (doubling with IV enabled, so 2³¹ traps), `PLIG$CVT_L_TO_BITS` (the
+  absolute value's low bits, most significant first; MNEGL of -2³¹ traps
+  too), `PLIG$CVT_BITS_TEXT`, and `PLIG$CVT_TEXT_BITS` (every character
+  checked, those cut too), in `plirtl_convert.mar`, every length done a
+  bit at a time (no fast path for a longword yet). GSMATCH 1,6. Corpus:
+  `bitcvt.pli` (both paging modes; it passed its first run), `bitovf.pli`,
+  `biterr.pli`; goldens `sema/testdata/bitcvt`, `ir/testdata/bitcvt`,
+  `codegen/testdata/bitcvt`. Choices, unconfirmed: no warning for the
+  conversion a comparison of a character string with a bit string makes
+  (12.4.3 names assignment); BIT(x) of a number whose integral part needs
+  more bits than its BitLength (FIXED BINARY(3) holding 100, which its
+  byte allows) keeps the low bits.

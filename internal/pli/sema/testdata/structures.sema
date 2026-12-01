@@ -74,7 +74,7 @@
 33:14 AMBIGUOUS the reference SALARY could mean PAYROLL.SALARY or COPY.SALARY: qualify it further (10.2.3)
 33:5 AMBIGUOUS the reference SALARY could mean PAYROLL.SALARY or COPY.SALARY: qualify it further (10.2.3)
 44:15 ASSIGNCVT this CHARACTER(1) value is converted to FIXED BINARY(31) by the assignment
-44:15 CONSTCONV the constant 'A' isn't a number, so converting it to FIXED BINARY(31) will fail when the program runs
+44:15 CONSTCONV the constant 'A' can't be converted to FIXED BINARY(31), so the conversion will fail when the program runs
 46:13 STRUCTASSIGN the structure PHONE.DATA can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
 47:14 ASSIGNCVT this FIXED DECIMAL(1) value is converted to CHARACTER(3) by the assignment
 49:5 AMBIGUOUS the reference AREA could mean PHONE.DATA.PARTS.AREA or INNER.PARTS.AREA: qualify it further (10.2.3)

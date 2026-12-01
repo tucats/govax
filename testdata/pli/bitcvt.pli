@@ -1,0 +1,55 @@
+/* Conversions involving bit strings (Appendix A): a number becomes the
+   binary digits of its integral part, as many as its precision gives; a
+   bit string becomes the integer its bits spell, the first the most
+   significant; bits and characters become each other a 0 or 1 at a
+   time. */
+BITCVT: PROCEDURE OPTIONS(MAIN);
+    DECLARE B BIT(4), W BIT(10), V BIT(20), L BIT(40), Y BIT(24);
+    DECLARE K FIXED BINARY(15), D FIXED DECIMAL(5,2), F FLOAT DECIMAL(6);
+    DECLARE S CHARACTER(4), C CHARACTER(6), X FLOAT BINARY(24);
+
+    W = 1;
+    PUT SKIP LIST(W);
+    B = 10;
+    PUT SKIP LIST(B);
+    K = -6;
+    V = K;
+    PUT SKIP LIST(V);
+    X = 5.7;
+    Y = X;
+    PUT SKIP LIST(Y);
+
+    B = '1010'B;
+    K = B;
+    D = B;
+    F = B;
+    PUT SKIP LIST(K, D, F);
+    L = (39)'0'B || '1'B;
+    K = L;
+    PUT SKIP LIST(K);
+    K = B + 1;
+    PUT SKIP LIST(K);
+
+    C = B;
+    PUT SKIP LIST('[' || C || ']');
+    S = '1001';
+    B = S;
+    PUT SKIP LIST(B);
+    IF S = B THEN PUT SKIP LIST('equal');
+    IF '1000' < B THEN PUT SKIP LIST('less');
+
+    K = 0;
+    IF K THEN PUT SKIP LIST('wrong');
+    K = 3;
+    IF K THEN PUT SKIP LIST('three is true');
+    S = '0000';
+    IF S THEN PUT SKIP LIST('wrong');
+    IF ^S THEN PUT SKIP LIST('not 0000 is true');
+
+    PUT SKIP LIST(BIT(5), BIT(5, 8), BIT(K), BIT('101'));
+    PUT SKIP LIST(BIT(B, 2), CHARACTER(B));
+    B, K = '1100'B;
+    PUT SKIP LIST(B, K);
+    S, B = '0110';
+    PUT SKIP LIST(S, B);
+END BITCVT;

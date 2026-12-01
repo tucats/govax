@@ -1521,9 +1521,9 @@ by B: `'1010'B`.
 A bit string of 32 bits or fewer is worked on in a register, by the VAX's
 bit-field instructions; a longer one by GOVAX$PLIRTL's routines. A value
 that isn't a bit string, where one is needed (a test of a number, `^` of
-a character string), is reported as `%PLIG-W-NOTBIT`; the conversion
-itself, and the other conversions involving bit strings, are still to
-come.
+a character string), is converted to one and reported as
+`%PLIG-W-NOTBIT`: a number tests true if its integral part isn't 0, a
+character string of 0s and 1s if any is a 1.
 
 **Strings and numbers.** A number given to a character string becomes
 the characters PUT LIST would write for it, then padded with blanks or
@@ -1575,8 +1575,34 @@ $ PLI PRICES
 %PLIG-I-SUMMARY, Completed with 0 error(s), 1 warning(s), 0 informational message(s)
 ```
 
-A string that isn't a number, read when the program runs, is PL/I's
-ERROR condition; until ON-units come, the program stops with
+**Bits and the rest.** A number given to a bit string becomes the binary
+digits of its absolute value's integral part, as many as its type has
+room for: p-q bits for FIXED BINARY(p,q), ⌈3.32·(p-q)⌉ for FIXED
+DECIMAL(p,q), p for FLOAT BINARY(p), ⌈3.32·p⌉ for FLOAT DECIMAL(p), at
+most 31; the result is then padded with zeros or cut on the right, as
+any bit string is. So `BIT(10)` given 1, FIXED DECIMAL(1), is
+`'0001000000'B` (the manual's 8.4.4). A bit string given to a number is
+the integer its bits spell, the first the most significant, FIXED
+BINARY(31): `'1010'B` is 10, and a value of 2³¹ or more is
+FIXEDOVERFLOW. A bit string given to a character string is a `0` or `1`
+per bit; a character string given to a bit string must be nothing but
+`0`s and `1`s. A bit string compared with a character string is
+compared as characters. `BIT(x)` and `BIT(x, n)` convert without a
+warning, as `CHARACTER` does, and `CHARACTER(b)` makes a bit string's
+characters.
+
+```pli
+DECLARE FLAGS BIT(8), K FIXED BINARY(15), C CHARACTER(8);
+K = 5;
+FLAGS = BIT(K, 8);             /* '00000000'B: K's 15 bits, cut to 8 */
+FLAGS = BIT(K) || '0'B;        /* '0000000000001010'B cut to '00000000'B */
+FLAGS = '0'B || SUBSTR(BIT(K), 9);   /* '00000101'B */
+C = FLAGS;                     /* '00000101' (ASSIGNCVT) */
+K = FLAGS;                     /* 5 (ASSIGNCVT) */
+```
+
+A string that isn't a number, or a character other than 0 and 1 given to
+a bit string, read when the program runs, is PL/I's ERROR condition; until ON-units come, the program stops with
 `%OTS-F-INPCONERR, input conversion error`. A FIXED BINARY value with
 more digits than its converted precision (a FIXED BINARY(3) variable
 holding 100, which its byte can) has no room in its characters, and is
@@ -2012,6 +2038,12 @@ The choices so far:
   whole, the item that much wider; a line a SKIP began and nothing was
   put in not written at image exit.
 - **A replication factor** (`(3)'AB'`) is at most 32,767.
+- **Bits and numbers.** A number's bit string has IBM's lengths (p-q,
+  ⌈3.32·(p-q)⌉, p, ⌈3.32·p⌉, at most 31), which the 1983 manual's own
+  example needs, though its Appendix A says only "a maximum precision of
+  31". A number's conversion to bits starts from FIXED BINARY(31), so a
+  value of 2³¹ or more is FIXEDOVERFLOW. Every character of a string given
+  to a bit string is checked, those the target cuts too.
 - **Strings and numbers.** A number converts to the characters PUT LIST
   writes for it, so the two never disagree, except that a FIXED BINARY
   value too wide for its converted precision is FIXEDOVERFLOW in a

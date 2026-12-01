@@ -25,13 +25,18 @@
 11:5     J = cvt(C):BIN(31)
 12:5     C = cvt(J):CHAR(14)
 13:5     J = 200003:BIN(31)
+14:5     J = 4:BIN(31)
 16:5     J = 3:BIN(31)
 17:5     J = (7:BIN(5) / J):BIN(31)
+18:5     IF cvt(J):BIT(31) THEN
+18:15      J = 1:BIN(5)
+20:5     J = cvt((J < 1:BIN(5))):BIN(31)
 21:5     PUT LIST((J < 1:BIN(5)))
 30:5     PUT LIST(J)
 31:13    J = 1:BIN(5)
 32:5     RETURN
 33:5     J = cvt((-cvt(C):DEC(31)):DEC(31)):BIN(31)
+34:5     J = cvt((^cvt(J):BIT(31)):BIT(31)):BIN(31)
 37:5     BEGIN frame 0
 38:9       J = 1:BIN(5)
 39:5     END
@@ -53,13 +58,10 @@
 11:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED BINARY(31) by the assignment
 12:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(5) by the assignment
 14:19 NOTARITH this BIT(1) value is converted to FIXED BINARY(31) as an operand of +
-14:19 NOTIMPL converting a BIT(1) value to FIXED BINARY(31) is not implemented yet
 15:9 NOTIMPL the built-in function INDEX is not implemented yet
 18:8 NOTBIT this FIXED BINARY(31) value is converted to a bit string for IF's test
-18:8 NOTIMPL converting a FIXED BINARY(31) value to BIT is not implemented yet
 19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
 20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment
-20:5 NOTIMPL converting BIT(1) to FIXED BINARY(31) is not implemented yet
 22:29 NOTIMPL DO UNTIL is not implemented yet
 23:26 NOTIMPL WHILE in a controlled DO is not implemented yet
 24:20 NOTIMPL a DO with several specifications is not implemented yet
@@ -71,7 +73,7 @@
 32:13 NOTIMPL RETURN with a value is not implemented yet
 33:10 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 34:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
-34:10 NOTIMPL converting a FIXED BINARY(31) value to BIT is not implemented yet
+34:9 ASSIGNCVT this BIT(31) value is converted to FIXED BINARY(31) by the assignment
 35:9 NOTIMPL using an entry, LATER, as a value is not implemented yet
 36:9 NOTIMPL using the label L as a value is not implemented yet
 37:5 NOTIMPL a BEGIN block is not implemented yet

@@ -10,12 +10,16 @@
 ;	PLIG$CVT_FP(source, target)	FLOAT to FIXED DECIMAL
 ;	PLIG$CVT_TEXT(source, target)	a number to characters
 ;	PLIG$CVT_FROM_TEXT(source, target) characters to a number
+;	PLIG$CVT_BITS_TO_L(bits)	a bit string to an integer
+;	PLIG$CVT_L_TO_BITS(value, bits)	an integer to a bit string
+;	PLIG$CVT_BITS_TEXT(bits, text)	a bit string to characters
+;	PLIG$CVT_TEXT_BITS(text, bits)	characters to a bit string
 ;
 ; each argument the address of a descriptor: a number's class SD (the VAX
 ; calling standard's descriptor of a scaled number), a packed one's
 ; DSC$W_LENGTH its digits and DSC$B_SCALE the negative of its fractional
 ; digits, a floating one's DSC$B_DTYPE its format, DSC$K_DTYPE_F, D, G, or
-; H; a string's class S. PLIG$$EDIT_NUMBER, the editing PUT LIST shares
+; H; a character string's class S; a bit string's class UBS. PLIG$$EDIT_NUMBER, the editing PUT LIST shares
 ; with PLIG$CVT_TEXT, is global but not in the transfer vector.
 ;
 ; Between packed decimal and the floating formats the conversions go
@@ -589,6 +593,133 @@ T_FRAME		= 60			; the frame's size
 	MOVC5	#0,(R9),#0,R0,@DSC$A_POINTER(R9)
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
+;
+; PLIG$CVT_BITS_TO_L(bits)
+;
+; Converts a bit string, class UBS (DSC$W_LENGTH bits, the first
+; DSC$L_POS bits past the byte DSC$A_POINTER addresses), to the
+; nonnegative FIXED BINARY(31) integer it spells, the first bit the most
+; significant (A.5); a null string is 0. The value is doubled and the next
+; bit added, a bit at a time: a value of 2**31 or more overflows the
+; doubling, an integer overflow trap (FIXEDOVERFLOW), which the entry
+; mask enables. Leading zeros may be any number. Returns the value in R0.
+;
+	.ENTRY	PLIG$CVT_BITS_TO_L,^M<R2,R3,R4,IV>
+	MOVL	4(AP),R2		; the descriptor
+	MOVZWL	DSC$W_LENGTH(R2),R3	; its bits
+	CLRL	R0			; the value
+	CLRL	R4			; the next bit
+10$:	CMPL	R4,R3
+	BGEQ	20$
+	ADDL3	DSC$L_POS(R2),R4,R1	; its position
+	EXTZV	R1,#1,@DSC$A_POINTER(R2),R1
+	ADDL2	R0,R0			; FIXEDOVERFLOW past 2**31-1
+	ADDL2	R1,R0
+	INCL	R4
+	BRB	10$
+20$:	RET
+
+;
+; PLIG$CVT_L_TO_BITS(value, bits)
+;
+; Converts an integer, value itself (not its address), to a bit string
+; (A.5): the binary digits of its absolute value, as many of its low bits
+; as the class UBS target has, the most significant first. (The compiler
+; makes the target's length the number's own bit length, then fits the
+; result.) The absolute value of -2**31 overflows the negation, an
+; integer overflow trap (FIXEDOVERFLOW: it has 32 bits). Returns
+; SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$CVT_L_TO_BITS,^M<R2,R3,R4,R5,IV>
+	MOVL	4(AP),R5		; the value
+	BGEQ	5$
+	MNEGL	R5,R5			; its absolute value
+5$:	MOVL	8(AP),R2		; the target's descriptor
+	MOVZWL	DSC$W_LENGTH(R2),R3	; n, its bits
+	CLRL	R4			; i, the next bit
+10$:	CMPL	R4,R3
+	BGEQ	20$
+	SUBL3	R4,R3,R0		; the value's bit n-1-i
+	DECL	R0
+	CLRL	R1			; past bit 31: a zero
+	CMPL	R0,#31
+	BGTR	12$
+	EXTZV	R0,#1,R5,R1
+12$:	ADDL3	DSC$L_POS(R2),R4,R0	; the target's bit i
+	INSV	R1,R0,#1,@DSC$A_POINTER(R2)
+	INCL	R4
+	BRB	10$
+20$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$CVT_BITS_TEXT(bits, text)
+;
+; Converts a bit string, class UBS, to a character string, class S: a 0 or
+; 1 for each bit, the first first (A.3.3), padded with blanks or cut to
+; the target's length. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$CVT_BITS_TEXT,^M<R2,R3,R4,R5,R6,R7>
+	MOVL	4(AP),R6		; the bits' descriptor
+	MOVL	8(AP),R7		; the characters'
+	MOVZWL	DSC$W_LENGTH(R7),R4	; the characters to write
+	MOVL	DSC$A_POINTER(R7),R3	; where
+	MOVZWL	DSC$W_LENGTH(R6),R5	; the bits: those that fit
+	CMPL	R5,R4
+	BLEQ	5$
+	MOVL	R4,R5
+5$:	SUBL2	R5,R4			; the blanks after them
+	CLRL	R2			; the next bit
+10$:	CMPL	R2,R5
+	BGEQ	20$
+	ADDL3	DSC$L_POS(R6),R2,R0
+	EXTZV	R0,#1,@DSC$A_POINTER(R6),R0
+	ADDB3	#^A/0/,R0,(R3)+
+	INCL	R2
+	BRB	10$
+20$:	MOVC5	#0,(R3),#^A/ /,R4,(R3)	; the blanks (MOVC5 of nothing: all fill)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$CVT_TEXT_BITS(text, bits)
+;
+; Converts a character string, class S, to a bit string, class UBS
+; (A.2.2): a bit for each character, 0 for "0" and 1 for "1", padded with
+; zeros or cut to the target's length. Every character is checked, those
+; cut too, since the conversion makes the whole string first: any but 0
+; and 1, a blank too, is the ERROR condition, which until Phase 127 is
+; OTS$_INPCONERR, by LIB$STOP. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$CVT_TEXT_BITS,^M<R2,R3,R4,R5,R6,R7>
+	MOVL	4(AP),R6		; the characters' descriptor
+	MOVL	8(AP),R7		; the bits'
+	MOVZWL	DSC$W_LENGTH(R6),R4	; the characters
+	MOVL	DSC$A_POINTER(R6),R3
+	MOVZWL	DSC$W_LENGTH(R7),R5	; the bits
+	CLRL	R2			; i
+10$:	CMPL	R2,R4
+	BGEQ	20$
+	SUBB3	#^A/0/,(R3)+,R0		; the character's bit
+	CMPB	R0,#1
+	BGTRU	90$			; neither 0 nor 1
+	CMPL	R2,R5
+	BGEQ	12$			; past the target: checked only
+	ADDL3	DSC$L_POS(R7),R2,R1
+	INSV	R0,R1,#1,@DSC$A_POINTER(R7)
+12$:	INCL	R2
+	BRB	10$
+20$:	CMPL	R2,R5			; zeros for the rest of the target
+	BGEQ	30$
+	ADDL3	DSC$L_POS(R7),R2,R1
+	INSV	#0,R1,#1,@DSC$A_POINTER(R7)
+	INCL	R2
+	BRB	20$
+30$:	MOVL	#SS$_NORMAL,R0
+	RET
+90$:	PUSHL	#OTS$_INPCONERR		; not a bit: ERROR
+	CALLS	#1,G^LIB$STOP
+
 ;
 ; FLOAT_ITEM(descriptor)
 ;

@@ -37,6 +37,7 @@ func init() {
 		"LENGTH": (*analyzer).lengthBuiltin,
 
 		"CHARACTER": (*analyzer).charBuiltin,
+		"BIT":       (*analyzer).bitBuiltin,
 	}
 }
 

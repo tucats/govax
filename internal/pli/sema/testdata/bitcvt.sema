@@ -1,0 +1,60 @@
+-      FILE BLOCK
+2:1      BITCVT  entry  external
+2:1    PROCEDURE BITCVT OPTIONS(MAIN) frame 24
+3:13     B  BIT(4)  at -7
+3:23     W  BIT(10)  at -9
+3:34     L  BIT(40)  at -14
+3:45     S  CHARACTER(4)  at -18
+4:13     K  FIXED BINARY(15)  at -6
+4:33     D  FIXED DECIMAL(5,2)  at -21
+4:55     X  FLOAT DECIMAL(6)  at -4
+5:13     F  BIT(8)  static $DATA  INITIAL('00110000'B)
+24:9     BIT  built-in  contextual
+28:9     CHARACTER  built-in  contextual
+7:5      W = '0001000000'B
+8:5      B = '0001'B
+9:5      B = cvt(K):BIT(15)
+10:5     B = cvt(cvt(D):BIN(31)):BIT(10)
+11:5     B = cvt(cvt(X):BIN(31)):BIT(20)
+12:5     K = 10:BIN(15)
+13:5     D = cvt(cvt(B):BIN(31)):DEC(5,2)
+15:5     B = '0110'B
+16:5     B = cvt('012':CHAR(3)):BIT(3)
+17:5     B = cvt(S):BIT(4)
+18:5     S = cvt(B):CHAR(4)
+19:5     S = '1   ':CHAR(4)
+20:5     IF cvt(K):BIT(15) THEN
+20:15      K = 1:BIN(5)
+21:5     IF (cvt(S):BIT(4) & B):BIT(4) THEN
+21:19      K = 1:BIN(5)
+22:5     IF (S = cvt(B):CHAR(4)) THEN
+22:19      K = 1:BIN(5)
+23:5     K = (cvt(B):BIN(31) * 2:BIN(5)):BIN(31)
+24:5     W = '0101000000'B
+25:5     W = cvt(K):BIT(15)
+26:5     W = cvt(cvt(S):BIT(4)):BIT(2)
+27:5     W = B
+28:5     S = cvt(B):CHAR(4)
+29:5     S = '10  ':CHAR(4)
+31:1   END BITCVT
+--- messages
+5:37 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to BIT(8)
+7:9 ASSIGNCVT this FIXED DECIMAL(1) value is converted to BIT(10) by the assignment
+8:9 ASSIGNCVT this FIXED DECIMAL(4,2) value is converted to BIT(4) by the assignment
+9:9 ASSIGNCVT this FIXED BINARY(15) value is converted to BIT(4) by the assignment
+10:9 ASSIGNCVT this FIXED DECIMAL(5,2) value is converted to BIT(4) by the assignment
+11:9 ASSIGNCVT this FLOAT DECIMAL(6) value is converted to BIT(4) by the assignment
+12:9 ASSIGNCVT this BIT(4) value is converted to FIXED BINARY(15) by the assignment
+13:9 ASSIGNCVT this BIT(4) value is converted to FIXED DECIMAL(5,2) by the assignment
+14:9 ASSIGNCVT this BIT(32) value is converted to FIXED BINARY(15) by the assignment
+14:9 CONSTRANGE the value '11111111111111111111111111111111'B doesn't fit in the storage of FIXED BINARY(31)
+15:9 ASSIGNCVT this CHARACTER(4) value is converted to BIT(4) by the assignment
+16:9 ASSIGNCVT this CHARACTER(3) value is converted to BIT(4) by the assignment
+16:9 CONSTCONV the constant '012' can't be converted to BIT(4), so the conversion will fail when the program runs
+17:9 ASSIGNCVT this CHARACTER(4) value is converted to BIT(4) by the assignment
+18:9 ASSIGNCVT this BIT(4) value is converted to CHARACTER(4) by the assignment
+19:9 ASSIGNCVT this BIT(1) value is converted to CHARACTER(4) by the assignment
+20:8 NOTBIT this FIXED BINARY(15) value is converted to a bit string for IF's test
+21:8 NOTBIT this CHARACTER(4) value is converted to a bit string as &'s operand
+23:9 NOTARITH this BIT(4) value is converted to FIXED BINARY(31) as an operand of *
+30:16 NOTIMPL BIT with a computed length is not implemented yet

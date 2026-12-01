@@ -327,7 +327,7 @@ var messages = map[string]kind{
 	"NOTARITH":   {Warning, "this %s value is converted to %s %s"},
 	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
 	"BADCONARG":  {Error, "%s converts a computational value, not a %s one"},
-	"CONSTCONV":  {Warning, "the constant %s isn't a number, so converting it to %s will fail when the program runs"},
+	"CONSTCONV":  {Warning, "the constant %s can't be converted to %s, so the conversion will fail when the program runs"},
 
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is

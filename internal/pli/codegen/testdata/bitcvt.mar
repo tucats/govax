@@ -1,0 +1,244 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for BITCVT, the main procedure: a frame of 160 bytes below FP
+;   B    BIT(4)                     -7(FP)    BITCVT.B
+;   L    BIT(40)                    -12(FP)   BITCVT.L
+;   S    CHARACTER(4)               -16(FP)   BITCVT.S
+;   K    FIXED BINARY(15)           -6(FP)    BITCVT.K
+;   D    FIXED DECIMAL(5,2)         -19(FP)   BITCVT.D
+;   X    FLOAT DECIMAL(6)           -4(FP)    BITCVT.X
+;   $T1  a converted value          -24(FP)   BITCVT.$T1
+;   $D1  a bit string's descriptor  -36(FP)   BITCVT.$D1
+;   $P1  a FIXED DECIMAL value      -40(FP)   BITCVT.$P1
+;   $T2  a converted value          -44(FP)   BITCVT.$T2
+;   $T3  a converted value          -48(FP)   BITCVT.$T3
+;   $D2  a bit string's descriptor  -60(FP)   BITCVT.$D2
+;   $D3  a bit string's descriptor  -72(FP)   BITCVT.$D3
+;   $P2  a FIXED DECIMAL value      -80(FP)   BITCVT.$P2
+;   $T4  a converted value          -84(FP)   BITCVT.$T4
+;   $D4  a LIST item's descriptor   -92(FP)   BITCVT.$D4
+;   $T5  a converted value          -132(FP)  BITCVT.$T5
+;   $P3  a FIXED DECIMAL value      -148(FP)  BITCVT.$P3
+;   $D5  a LIST item's descriptor   -156(FP)  BITCVT.$D5
+;   $T6  a function's value         -160(FP)  BITCVT.$T6
+;
+BITCVT.B = -7				; B, BIT(4)
+BITCVT.L = -12				; L, BIT(40)
+BITCVT.S = -16				; S, CHARACTER(4)
+BITCVT.K = -6				; K, FIXED BINARY(15)
+BITCVT.D = -19				; D, FIXED DECIMAL(5,2)
+BITCVT.X = -4				; X, FLOAT DECIMAL(6)
+BITCVT.$T1 = -24			; $T1, a converted value
+BITCVT.$D1 = -36			; $D1, a bit string's descriptor
+BITCVT.$P1 = -40			; $P1, a FIXED DECIMAL value
+BITCVT.$T2 = -44			; $T2, a converted value
+BITCVT.$T3 = -48			; $T3, a converted value
+BITCVT.$D2 = -60			; $D2, a bit string's descriptor
+BITCVT.$D3 = -72			; $D3, a bit string's descriptor
+BITCVT.$P2 = -80			; $P2, a FIXED DECIMAL value
+BITCVT.$T4 = -84			; $T4, a converted value
+BITCVT.$D4 = -92			; $D4, a LIST item's descriptor
+BITCVT.$T5 = -132			; $T5, a converted value
+BITCVT.$P3 = -148			; $P3, a FIXED DECIMAL value
+BITCVT.$D5 = -156			; $D5, a LIST item's descriptor
+BITCVT.$T6 = -160			; $T6, a function's value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+BITCVT.$K1:				; a descriptor's prototype
+	.WORD	15			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITCVT.$K2:				; a descriptor's prototype
+	.WORD	10			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITCVT.$K3:				; a descriptor's prototype
+	.WORD	20			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITCVT.$K4:				; a descriptor's prototype
+	.WORD	40			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITCVT.$K5:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+BITCVT.$K6:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+BITCVT.$K7:				; a descriptor's prototype
+	.WORD	40			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+BITCVT.$K8:				; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Conversions involving bit strings (Phase 124's A.5). */
+;    2  BITCVT: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	BITCVT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#160,SP			; the frame
+;    3      DECLARE B BIT(4), L BIT(40), S CHARACTER(4);
+;    4      DECLARE K FIXED BINARY(15), D FIXED DECIMAL(5,2), X FLOAT DECIMAL(6);
+;    5
+;    6      B = K;
+	MOVQ	BITCVT.$K1,BITCVT.$D1(FP)
+	MOVL	BITCVT.$K1+8,BITCVT.$D1+8(FP)
+	MOVAB	BITCVT.$T1(FP),BITCVT.$D1+4(FP)
+	PUSHAB	BITCVT.$D1(FP)
+	CVTWL	BITCVT.K(FP),R0
+	PUSHL	R0
+	CALLS	#2,G^PLIG$CVT_L_TO_BITS
+	EXTZV	#0,#15,BITCVT.$T1(FP),R0
+	INSV	R0,#0,#4,BITCVT.B(FP)
+;    7      B = D;
+	ASHP	#-2,#5,BITCVT.D(FP),#0,#3,BITCVT.$P1(FP)
+	CVTPL	#3,BITCVT.$P1(FP),BITCVT.$T2(FP)
+	MOVQ	BITCVT.$K2,BITCVT.$D1(FP)
+	MOVL	BITCVT.$K2+8,BITCVT.$D1+8(FP)
+	MOVAB	BITCVT.$T1(FP),BITCVT.$D1+4(FP)
+	PUSHAB	BITCVT.$D1(FP)
+	PUSHL	BITCVT.$T2(FP)
+	CALLS	#2,G^PLIG$CVT_L_TO_BITS
+	EXTZV	#0,#10,BITCVT.$T1(FP),R0
+	INSV	R0,#0,#4,BITCVT.B(FP)
+;    8      L = X;
+	CVTFL	BITCVT.X(FP),BITCVT.$T2(FP)
+	MOVQ	BITCVT.$K3,BITCVT.$D1(FP)
+	MOVL	BITCVT.$K3+8,BITCVT.$D1+8(FP)
+	MOVAB	BITCVT.$T3(FP),BITCVT.$D1+4(FP)
+	PUSHAB	BITCVT.$D1(FP)
+	PUSHL	BITCVT.$T2(FP)
+	CALLS	#2,G^PLIG$CVT_L_TO_BITS
+	MOVQ	BITCVT.$K3,BITCVT.$D2(FP)
+	MOVL	BITCVT.$K3+8,BITCVT.$D2+8(FP)
+	MOVAB	BITCVT.$T3(FP),BITCVT.$D2+4(FP)
+	MOVQ	BITCVT.$K4,BITCVT.$D3(FP)
+	MOVL	BITCVT.$K4+8,BITCVT.$D3+8(FP)
+	MOVAB	BITCVT.L(FP),BITCVT.$D3+4(FP)
+	PUSHAB	BITCVT.$D3(FP)
+	PUSHAB	BITCVT.$D2(FP)
+	CALLS	#2,G^PLIG$BIT_MOVE
+;    9      K = B;
+	MOVQ	BITCVT.$K5,BITCVT.$D1(FP)
+	MOVL	BITCVT.$K5+8,BITCVT.$D1+8(FP)
+	MOVAB	BITCVT.B(FP),BITCVT.$D1+4(FP)
+	PUSHAB	BITCVT.$D1(FP)
+	CALLS	#1,G^PLIG$CVT_BITS_TO_L
+	MOVL	R0,BITCVT.$T2(FP)
+	CVTLW	BITCVT.$T2(FP),BITCVT.K(FP)
+;   10      D = L;
+	MOVQ	BITCVT.$K4,BITCVT.$D2(FP)
+	MOVL	BITCVT.$K4+8,BITCVT.$D2+8(FP)
+	MOVAB	BITCVT.L(FP),BITCVT.$D2+4(FP)
+	PUSHAB	BITCVT.$D2(FP)
+	CALLS	#1,G^PLIG$CVT_BITS_TO_L
+	MOVL	R0,BITCVT.$T2(FP)
+	CVTLP	BITCVT.$T2(FP),#10,BITCVT.$P2(FP)
+	ASHP	#2,#10,BITCVT.$P2(FP),#0,#5,BITCVT.D(FP)
+;   11      B = S;
+	MOVQ	BITCVT.$K6,BITCVT.$D4(FP)
+	MOVAB	BITCVT.S(FP),BITCVT.$D4+4(FP)
+	MOVQ	BITCVT.$K5,BITCVT.$D3(FP)
+	MOVL	BITCVT.$K5+8,BITCVT.$D3+8(FP)
+	MOVAB	BITCVT.$T4(FP),BITCVT.$D3+4(FP)
+	PUSHAB	BITCVT.$D3(FP)
+	PUSHAB	BITCVT.$D4(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT_BITS
+	EXTZV	#0,#4,BITCVT.$T4(FP),R0
+	INSV	R0,#0,#4,BITCVT.B(FP)
+;   12      S = L;
+	MOVQ	BITCVT.$K7,BITCVT.$D4(FP)
+	MOVAB	BITCVT.$T5(FP),BITCVT.$D4+4(FP)
+	MOVQ	BITCVT.$K4,BITCVT.$D1(FP)
+	MOVL	BITCVT.$K4+8,BITCVT.$D1+8(FP)
+	MOVAB	BITCVT.L(FP),BITCVT.$D1+4(FP)
+	PUSHAB	BITCVT.$D4(FP)
+	PUSHAB	BITCVT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_BITS_TEXT
+	MOVC5	#40,BITCVT.$T5(FP),#^A/ /,#4,BITCVT.S(FP)
+;   13      IF K THEN K = 1;
+	MOVQ	BITCVT.$K1,BITCVT.$D2(FP)
+	MOVL	BITCVT.$K1+8,BITCVT.$D2+8(FP)
+	MOVAB	BITCVT.$T1(FP),BITCVT.$D2+4(FP)
+	PUSHAB	BITCVT.$D2(FP)
+	CVTWL	BITCVT.K(FP),R0
+	PUSHL	R0
+	CALLS	#2,G^PLIG$CVT_L_TO_BITS
+	EXTZV	#0,#15,BITCVT.$T1(FP),R0
+	TSTL	R0
+	BNEQ	BITCVT.$3
+	BRW	BITCVT.$1
+BITCVT.$3:
+	MOVW	#1,BITCVT.K(FP)
+BITCVT.$1:				; after the IF
+;   14      IF S = B THEN K = 1;
+	MOVQ	BITCVT.$K6,BITCVT.$D4(FP)
+	MOVAB	BITCVT.$T2(FP),BITCVT.$D4+4(FP)
+	MOVQ	BITCVT.$K5,BITCVT.$D3(FP)
+	MOVL	BITCVT.$K5+8,BITCVT.$D3+8(FP)
+	MOVAB	BITCVT.B(FP),BITCVT.$D3+4(FP)
+	PUSHAB	BITCVT.$D4(FP)
+	PUSHAB	BITCVT.$D3(FP)
+	CALLS	#2,G^PLIG$CVT_BITS_TEXT
+	CMPC3	#4,BITCVT.S(FP),BITCVT.$T2(FP)
+	BEQL	BITCVT.$4
+	BRW	BITCVT.$2
+BITCVT.$4:
+	MOVW	#1,BITCVT.K(FP)
+BITCVT.$2:				; after the IF
+;   15      B, K = S;
+	MOVQ	BITCVT.$K6,BITCVT.$D4(FP)
+	MOVAB	BITCVT.S(FP),BITCVT.$D4+4(FP)
+	MOVQ	BITCVT.$K5,BITCVT.$D1(FP)
+	MOVL	BITCVT.$K5+8,BITCVT.$D1+8(FP)
+	MOVAB	BITCVT.$T4(FP),BITCVT.$D1+4(FP)
+	PUSHAB	BITCVT.$D1(FP)
+	PUSHAB	BITCVT.$D4(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT_BITS
+	EXTZV	#0,#4,BITCVT.$T4(FP),R0
+	INSV	R0,#0,#4,BITCVT.B(FP)
+	MOVQ	BITCVT.$K8,BITCVT.$D2(FP)
+	MOVL	BITCVT.$K8+8,BITCVT.$D2+8(FP)
+	MOVAB	BITCVT.$P3(FP),BITCVT.$D2+4(FP)
+	MOVQ	BITCVT.$K6,BITCVT.$D5(FP)
+	MOVAB	BITCVT.S(FP),BITCVT.$D5+4(FP)
+	PUSHAB	BITCVT.$D2(FP)
+	PUSHAB	BITCVT.$D5(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+	CVTPL	#31,BITCVT.$P3(FP),BITCVT.$T2(FP)
+	CVTLW	BITCVT.$T2(FP),BITCVT.K(FP)
+;   16      S, D = B;
+	MOVQ	BITCVT.$K6,BITCVT.$D4(FP)
+	MOVAB	BITCVT.$T2(FP),BITCVT.$D4+4(FP)
+	MOVQ	BITCVT.$K5,BITCVT.$D3(FP)
+	MOVL	BITCVT.$K5+8,BITCVT.$D3+8(FP)
+	MOVAB	BITCVT.B(FP),BITCVT.$D3+4(FP)
+	PUSHAB	BITCVT.$D4(FP)
+	PUSHAB	BITCVT.$D3(FP)
+	CALLS	#2,G^PLIG$CVT_BITS_TEXT
+	MOVL	BITCVT.$T2(FP),BITCVT.S(FP)
+	MOVQ	BITCVT.$K5,BITCVT.$D1(FP)
+	MOVL	BITCVT.$K5+8,BITCVT.$D1+8(FP)
+	MOVAB	BITCVT.B(FP),BITCVT.$D1+4(FP)
+	PUSHAB	BITCVT.$D1(FP)
+	CALLS	#1,G^PLIG$CVT_BITS_TO_L
+	MOVL	R0,BITCVT.$T6(FP)
+	CVTLP	BITCVT.$T6(FP),#10,BITCVT.$P2(FP)
+	ASHP	#2,#10,BITCVT.$P2(FP),#0,#5,BITCVT.D(FP)
+;   17  END BITCVT;
+	MOVL	#1,R0
+	RET
+
+	.END	BITCVT

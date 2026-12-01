@@ -20,6 +20,7 @@
 13:5     C = cvt(X):CHAR(14)
 14:5     C = cvt(S):CHAR(2)
 15:5     C = '  12        ':CHAR(12)
+18:5     C = cvt(B):CHAR(4)
 21:5     D = -15.00000:DEC(7,5)
 22:5     D = cvt('1.2.3':CHAR(5)):DEC(7,5)
 23:5     K = cvt('A':CHAR(1)):BIN(31)
@@ -38,12 +39,11 @@
 11:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(8) VARYING by the assignment
 16:22 NOTIMPL CHARACTER with a computed length is not implemented yet
 17:22 BADLENGTH the result length of CHARACTER must be an integer constant from 0 to 32767
-18:19 NOTIMPL CHARACTER of a BIT(4) value is not implemented yet
 21:9 ASSIGNCVT this CHARACTER(8) value is converted to FIXED DECIMAL(7,5) by the assignment
 22:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED DECIMAL(7,5) by the assignment
-22:9 CONSTCONV the constant '1.2.3' isn't a number, so converting it to FIXED DECIMAL(7,5) will fail when the program runs
+22:9 CONSTCONV the constant '1.2.3' can't be converted to FIXED DECIMAL(7,5), so the conversion will fail when the program runs
 23:9 ASSIGNCVT this CHARACTER(1) value is converted to FIXED BINARY(31) by the assignment
-23:9 CONSTCONV the constant 'A' isn't a number, so converting it to FIXED BINARY(31) will fail when the program runs
+23:9 CONSTCONV the constant 'A' can't be converted to FIXED BINARY(31), so the conversion will fail when the program runs
 24:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED DECIMAL(7,5) by the assignment
 24:9 CONSTRANGE the value 99999 doesn't fit in the storage of FIXED DECIMAL(7,5)
 25:9 ASSIGNCVT this CHARACTER(4) value is converted to FIXED BINARY(31) by the assignment

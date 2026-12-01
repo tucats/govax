@@ -543,8 +543,9 @@ func (a *analyzer) target(e ast.Expr) Expr {
 // length, a bit constant padded with zeros or cut. A value the program
 // computes of another arithmetic kind is converted to the target's type
 // when it runs (Convert, A.5); one of the same kind is moved to the
-// target's scale or format by the store itself. Between arithmetic and
-// character values the conversion is convert.go's (toText, fromText).
+// target's scale or format by the store itself. Between arithmetic,
+// character, and bit values the conversion is convert.go's (toText,
+// fromText, toBits, fromBits, bitsToText).
 // warn is the message for a conversion between arithmetic, character, and
 // bit values (ASSIGNCVT or INITCVT), "" for none.
 func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (Expr, bool) {
@@ -588,6 +589,12 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 		return a.toText(value, to), true
 	case from.Kind == Character && to.IsArithmetic():
 		return a.fromText(value, to)
+	case (from.IsArithmetic() || from.Kind == Character) && to.Kind == Bit:
+		return a.toBits(value, to)
+	case from.Kind == Bit && to.IsArithmetic():
+		return a.fromBits(value, to)
+	case from.Kind == Bit && to.Kind == Character:
+		return bitsToText(value, to), true
 	}
 
 	a.notImpl(pos, "converting "+from.String()+" to "+to.String())

@@ -190,7 +190,7 @@ and a jump to the routine. A program linked against the library calls
 the entry, never the routine, so the routines can move as the library
 grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
 in the options file, is what lets a program linked today run with a
-later library. The vector holds thirteen entries so far: `PLIG$VERSION`
+later library. The vector holds seventeen entries so far: `PLIG$VERSION`
 (offset 0), `PLIG$STOP` (8), the stream output a compiled PUT LIST
 calls, `PLIG$PUT_BEGIN` (16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END`
 (32), in `plirtl_stream.mar`; the conversions between packed decimal
@@ -198,8 +198,10 @@ and floating point the VAX has no instruction for, `PLIG$CVT_PF` (40)
 and `PLIG$CVT_FP` (48), in `plirtl_convert.mar`; the operations on
 bit strings longer than a longword, `PLIG$BIT_MOVE` (56), `PLIG$BIT_OP`
 (64), `PLIG$BIT_CMP` (72), and `PLIG$BIT_ANY` (80), in
-`plirtl_bits.mar`; and the conversions between numbers and characters,
-`PLIG$CVT_TEXT` (88) and `PLIG$CVT_FROM_TEXT` (96), in
+`plirtl_bits.mar`; and the conversions between numbers, characters, and
+bits, `PLIG$CVT_TEXT` (88), `PLIG$CVT_FROM_TEXT` (96),
+`PLIG$CVT_BITS_TO_L` (104), `PLIG$CVT_L_TO_BITS` (112),
+`PLIG$CVT_BITS_TEXT` (120), and `PLIG$CVT_TEXT_BITS` (128), in
 `plirtl_convert.mar`. A routine one module calls in another without its
 being part of the interface, as PUT LIST calls `PLIG$$EDIT_NUMBER`, has
 a global name with two dollar signs and no vector entry.

@@ -251,6 +251,8 @@ func (l *lowerer) convertLong(e *sema.Convert) Value {
 		return l.floatToBinary(l.flt(e.Operand), to.Scale)
 	case from.Kind == sema.Character:
 		return l.textToLong(l.textOf(e.Operand), to.Scale)
+	case from.Kind == sema.Bit:
+		return align(l.bitsToLong(l.bitsOf(e.Operand)), 0, to.Scale)
 	}
 
 	panic(fmt.Sprintf("ir: converting %s to %s", from, to))
@@ -362,8 +364,18 @@ func (l *lowerer) convertText(e *sema.Convert) Text {
 	slot := l.temporary(Temporary, max(n, 1), "a converted value")
 	dst := Text{At: Mem{Slot: slot}, Length: n}
 
-	if e.Operand.Type().Kind == sema.Character {
+	switch e.Operand.Type().Kind {
+	case sema.Character:
 		l.add(&Move{To: dst, From: l.textOf(e.Operand)})
+
+		return dst
+	case sema.Bit:
+		b := l.bitsOf(e.Operand)
+		l.bitsToText(b, dst)
+
+		if e.T.Varying {
+			dst.Len = b.Len
+		}
 
 		return dst
 	}
@@ -380,9 +392,9 @@ func (l *lowerer) toText(src Mem, dst Text) {
 	l.add(&Call{Routine: ConvertToText, Args: []Value{&Addr{Of: src}, &Addr{Of: to}}})
 }
 
-// storeCrossing stores a held value at a place of type t when one is
-// arithmetic and the other a character string, converting it (A.5); it
-// reports whether it did.
+// storeCrossing stores a held value at a place of type t when the two are
+// of different families, arithmetic, character, and bit, converting it
+// (A.5); it reports whether it did.
 func (l *lowerer) storeCrossing(to Mem, t sema.Type, h held) bool {
 	switch {
 	case h.isText && t.Kind == sema.FixedDecimal:
@@ -394,6 +406,31 @@ func (l *lowerer) storeCrossing(to Mem, t sema.Type, h held) bool {
 	case t.Kind == sema.Character && h.typ.IsArithmetic():
 		text := l.heldText(h)
 		l.storeText(to, t, text)
+	case h.isBits && t.IsArithmetic():
+		l.storeHeld(to, t, held{binary: l.bitsToLong(h.bits), typ: sema.Binary(sema.MaxBinary)})
+	case h.isBits && t.Kind == sema.Character:
+		dst := Text{At: Mem{Slot: l.temporary(Temporary, max(h.bits.Length, 1), "a converted value")}, Length: h.bits.Length}
+		l.bitsToText(h.bits, dst)
+		dst.Len = h.bits.Len
+		l.storeText(to, t, dst)
+	case t.Kind == sema.Bit && h.isText:
+		n := h.text.Length
+		b := bitStr{At: l.bitTemp(n, "a converted value"), Length: n, Len: h.text.Len}
+		l.add(&Call{Routine: ConvertTextBits, Args: []Value{&Addr{Of: l.textItem(h.text)}, l.bitDesc(b)}})
+		l.moveBits(bitStr{At: to, Length: t.Length}, b)
+	case t.Kind == sema.Bit && h.typ.IsArithmetic():
+		n := sema.BitLength(h.typ)
+		b := bitStr{At: l.bitTemp(n, "a converted value"), Length: n}
+
+		var v Value
+		if h.constant != nil {
+			v = &Const{Value: constValue(h.constant), W: Long}
+		} else {
+			v = l.heldLong(h)
+		}
+
+		l.add(&Call{Routine: ConvertLongBits, Args: []Value{v, l.bitDesc(b)}})
+		l.moveBits(bitStr{At: to, Length: t.Length}, b)
 	default:
 		return false
 	}
@@ -429,4 +466,70 @@ func (l *lowerer) heldText(h held) Text {
 	l.toText(src, dst)
 
 	return dst
+}
+
+// GOVAX$PLIRTL's conversions involving bit strings (PHASE-124's A.5 and
+// A.11), each bit string by a class UBS descriptor, each character string
+// by class S: PLIG$CVT_BITS_TO_L(bits) returns the FIXED BINARY(31) integer
+// the bits spell, first bit most significant (FIXEDOVERFLOW past 2³¹-1);
+// PLIG$CVT_L_TO_BITS(value, bits) writes the binary digits of |value|'s
+// low bits, as many as the target has, most significant first;
+// PLIG$CVT_BITS_TEXT(bits, text) writes a '0' or '1' per bit, padded with
+// blanks or cut; PLIG$CVT_TEXT_BITS(text, bits) the bits a string of 0s
+// and 1s spells, padded with zeros or cut (ERROR for any other character).
+const (
+	ConvertBitsLong = "PLIG$CVT_BITS_TO_L"
+	ConvertLongBits = "PLIG$CVT_L_TO_BITS"
+	ConvertBitsText = "PLIG$CVT_BITS_TEXT"
+	ConvertTextBits = "PLIG$CVT_TEXT_BITS"
+)
+
+// convertBits is a Convert to BIT(n) as a place: a temporary of n bits
+// given a number's binary digits (sema made the operand a FIXED BINARY(31)
+// integer), a character string's bits, or a bit string padded or cut
+// (BIT(b, n)). A string whose length is found when the program runs gives
+// the result that length.
+func (l *lowerer) convertBits(e *sema.Convert) bitStr {
+	n := e.T.Length
+	to := bitStr{At: l.bitTemp(n, "a converted value"), Length: n}
+	from := e.Operand.Type()
+
+	switch {
+	case from.Kind == sema.Bit:
+		l.moveBits(to, l.bitsOf(e.Operand))
+	case from.Kind == sema.Character:
+		text := l.textOf(e.Operand)
+		to.Len = text.Len
+		l.add(&Call{Routine: ConvertTextBits, Args: []Value{&Addr{Of: l.textItem(text)}, l.bitDesc(to)}})
+	default:
+		l.add(&Call{Routine: ConvertLongBits, Args: []Value{l.long(e.Operand), l.bitDesc(to)}})
+	}
+
+	return to
+}
+
+// bitsToLong is a bit string's value as the FIXED BINARY(31) integer its
+// bits spell: PLIG$CVT_BITS_TO_L.
+func (l *lowerer) bitsToLong(b bitStr) Value {
+	return l.callValue(ConvertBitsLong, l.bitDesc(b))
+}
+
+// bitsToText converts a bit string into dst's characters, a '0' or '1' per
+// bit, padded with blanks or cut: PLIG$CVT_BITS_TEXT.
+func (l *lowerer) bitsToText(b bitStr, dst Text) {
+	to := l.described(Descriptor{Class: ClassS, Dtype: DtypeT, Length: dst.Length}, dst.At, "a converted value's descriptor")
+	l.add(&Call{Routine: ConvertBitsText, Args: []Value{l.bitDesc(b), &Addr{Of: to}}})
+}
+
+// heldLong is a held arithmetic value as the FIXED BINARY(31) integer its
+// conversion to bits starts from, truncated toward zero.
+func (l *lowerer) heldLong(h held) Value {
+	switch {
+	case h.isDec:
+		return l.packedToBinary(h.dec, h.decScale, 0)
+	case h.isFloat:
+		return l.floatToBinary(h.flt, 0)
+	}
+
+	return align(widened(h.binary), h.binScale, 0)
 }

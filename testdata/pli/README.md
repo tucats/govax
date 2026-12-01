@@ -11,9 +11,9 @@ with paging off; those in `pliPagingPrograms` run with paging on too. The
 programs run in shards of 16, each shard a process of its own, so no
 subtest comes near the 30-second rule (`tools/testtimes`).
 
-A program that converts between numbers and strings without a conversion
-built-in has `name.msg`, the warnings PLI must give it (12.4.3: ASSIGNCVT,
-INITCVT, NOTARITH), worked by hand like the output; PLI must give exactly
+A program that converts between numbers, characters, and bits without a
+conversion built-in has `name.msg`, the warnings PLI must give it (12.4.3:
+ASSIGNCVT, INITCVT, NOTARITH, NOTBIT), worked by hand like the output; PLI must give exactly
 those. Any other file here but this README and `.gitignore` (`name.inc`, a
 file a program's `%INCLUDE` names) is copied to the volume beside the
 programs before they run.
@@ -74,6 +74,9 @@ Every program stays as later phases add theirs.
 | `strcvt.pli` | Numbers to characters and back (Appendix A): FIXED DECIMAL, scaled and negative, FIXED BINARY, scaled, and FLOAT converted by assignment (padded, cut, into VARYING) and by CHARACTER() with and without a length; constants folded when compiling; strings read as numbers with blanks, signs, points, and exponents, truncated to FIXED DECIMAL and FIXED BINARY targets and rounded to FLOAT; a null string; a string as an operand of `+` (FIXED DECIMAL(31,0)); STATIC and AUTOMATIC INITIAL; several targets of both kinds; with its warnings in `strcvt.msg` (Phase 124) |
 | `cnverr.pli` | ERROR in a conversion: a string that isn't a number, GOVAX$PLIRTL's OTS$_INPCONERR until Phase 127, with GOVAX$PLIRTL's frame in the traceback (Phase 124) |
 | `chrovf.pli` | FIXEDOVERFLOW converting to CHARACTER a FIXED BINARY(3) value past its converted precision, where PUT LIST widens the item instead (Phase 124) |
+| `bitcvt.pli` | Conversions involving bit strings: numbers of each type to bits (IBM's lengths, 8.4.4's `'0001000000'B`, a value cut), bits to FIXED BINARY, FIXED DECIMAL, and FLOAT, a 40-bit string with leading zeros, a bit string as an operand of `+`, bits to characters and back, a character string compared with a bit string, tests of a number and of a character string (NOTBIT), BIT() with and without a length, CHARACTER() of bits, and several targets of both kinds; with its warnings in `bitcvt.msg` (Phase 124) |
+| `bitovf.pli` | FIXEDOVERFLOW converting BIT(32) whose first bit is 1 to a number: GOVAX$PLIRTL's integer overflow trap (Phase 124) |
+| `biterr.pli` | ERROR converting a character string with a blank to a bit string, OTS$_INPCONERR until Phase 127 (Phase 124) |
 
 ## Programs of several compilations
 

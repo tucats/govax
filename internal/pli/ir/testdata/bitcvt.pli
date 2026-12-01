@@ -1,0 +1,17 @@
+/* Conversions involving bit strings (Phase 124's A.5). */
+BITCVT: PROCEDURE OPTIONS(MAIN);
+    DECLARE B BIT(4), L BIT(40), S CHARACTER(4);
+    DECLARE K FIXED BINARY(15), D FIXED DECIMAL(5,2), X FLOAT DECIMAL(6);
+
+    B = K;
+    B = D;
+    L = X;
+    K = B;
+    D = L;
+    B = S;
+    S = L;
+    IF K THEN K = 1;
+    IF S = B THEN K = 1;
+    B, K = S;
+    S, D = B;
+END BITCVT;

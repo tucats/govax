@@ -387,8 +387,8 @@ var textOperand = Decimal(MaxDecimal)
 // arithOperand is a value where an arithmetic one is needed, an operand of
 // + - * / ** or prefix + and -, or an arithmetic built-in's argument: an
 // arithmetic value as it is; a character string converted to FIXED
-// DECIMAL(31,0) (12.4.2), with NOTARITH. what says where, for the message.
-// A bit string's conversion is NOTIMPL until the conversions of bits.
+// DECIMAL(31,0) (12.4.2), a bit string to FIXED BINARY(31,0), with
+// NOTARITH. what says where, for the message.
 func (a *analyzer) arithOperand(e Expr, what string) Expr {
 	switch t := e.Type(); {
 	case t.Kind == Invalid, t.IsArithmetic():
@@ -401,7 +401,11 @@ func (a *analyzer) arithOperand(e Expr, what string) Expr {
 		return converted
 	case t.Kind == Bit:
 		a.report("NOTARITH", e.Position(), t.String(), Binary(MaxBinary).String(), what)
-		a.notImpl(e.Position(), "converting a "+t.String()+" value to "+Binary(MaxBinary).String())
+
+		converted, ok := a.fromBits(e, Binary(MaxBinary))
+		if ok {
+			return converted
+		}
 	default:
 		a.notImpl(e.Position(), "a "+t.String()+" value "+what)
 	}
@@ -414,8 +418,8 @@ func (a *analyzer) arithOperand(e Expr, what string) Expr {
 // l, a constant from 0 to 32767, the result is CHARACTER(l), the converted
 // string padded with blanks or cut. 19.2's example: FIXED DECIMAL(7,5)
 // 12.34567 is "  12.34567", and with l = 4 "  12". A character x is itself,
-// or fitted to l. A computed l, whose string is made on the stack (A.8), is
-// the string built-ins' subtask's; a bit x the conversions of bits'.
+// or fitted to l; a bit string is its 0s and 1s. A computed l, whose string
+// is made on the stack (A.8), is the string built-ins' subtask's.
 func (a *analyzer) charBuiltin(c *builtinCall) Expr {
 	if !a.argCount(c, 1, 2) {
 		return &broken{pos: c.pos}
@@ -428,49 +432,255 @@ func (a *analyzer) charBuiltin(c *builtinCall) Expr {
 		return x
 	}
 
-	length := -1
-
-	if len(c.args) == 2 {
-		e := a.integerArg(c, 1)
-
-		switch n, ok := intConst(e); {
-		case e.Type().Kind == Invalid:
-			return &broken{pos: c.pos}
-		case !ok:
-			a.notImpl(e.Position(), "CHARACTER with a computed length")
-
-			return &broken{pos: c.pos}
-		case n < 0 || n > MaxLength:
-			a.report("BADLENGTH", e.Position(), "result", "CHARACTER", MaxLength)
-
-			return &broken{pos: c.pos}
-		default:
-			length = int(n)
-		}
+	length, ok := a.resultLength(c)
+	if !ok {
+		return &broken{pos: c.pos}
 	}
+
+	_, isConst := x.(*Const)
 
 	switch {
 	case xt.IsArithmetic() && length < 0:
 		return a.toText(x, Char(TextLength(xt)))
+	case xt.IsArithmetic() && isConst:
+		return a.toText(x, Char(length))
 	case xt.IsArithmetic():
-		if _, isConst := x.(*Const); isConst {
-			return a.toText(x, Char(length))
-		}
-
-		return &Convert{Operand: x, T: Char(length)}
-	case xt.Kind == Character && length < 0:
-		return x
-	case xt.Kind == Character:
-		if _, isConst := x.(*Const); isConst {
-			return convertString(x, Char(length))
-		}
-
 		return &Convert{Operand: x, T: Char(length)}
 	case xt.Kind == Bit:
-		a.notImpl(x.Position(), "CHARACTER of a "+xt.String()+" value")
-	default:
+		x = bitsToText(x, Type{Kind: Character, Length: xt.Length, Varying: xt.Varying})
+		_, isConst = x.(*Const)
+	case xt.Kind != Character:
 		a.report("BADCONARG", x.Position(), c.name, xt.String())
+
+		return &broken{pos: c.pos}
 	}
 
-	return &broken{pos: c.pos}
+	switch {
+	case length < 0:
+		return x
+	case isConst:
+		return convertString(x, Char(length))
+	}
+
+	return &Convert{Operand: x, T: Char(length)}
+}
+
+// Conversions involving bit strings (A.5): a number becomes the binary
+// digits of its absolute value's integral part, BitLength of them, the
+// first the most significant; a bit string becomes the nonnegative FIXED
+// BINARY(31) integer its bits spell, the first the most significant, and
+// FIXEDOVERFLOW at 2³¹ or more; a bit string becomes a character string of
+// a '0' or '1' per bit, and a character string of nothing but those
+// becomes the bits they spell (any other character is ERROR). Each
+// intermediate is then fitted to the target: a bit string padded with
+// zeros or cut on the right (8.4.2), a character string with blanks.
+//
+// Worked through: BIT(10) given the constant 1, FIXED DECIMAL(1), is
+// ⌈3.32⌉ = 4 bits, '0001'B, padded to '0001000000'B (8.4.4's example);
+// FIXED BINARY(15) -6 is '000000000000110'B; '1010'B is 10.
+
+// BitLength is the length of the bit string an arithmetic value of type t
+// converts to (IBM's rule, which 8.4.4's example needs; the review's
+// question 5): FIXED BINARY(p,q) p-q bits, FIXED DECIMAL(p,q) ⌈3.32·(p-q)⌉,
+// FLOAT BINARY(p) p, FLOAT DECIMAL(p) ⌈3.32·p⌉, each from 0 to 31.
+func BitLength(t Type) int {
+	var n int
+
+	switch t.Kind {
+	case FixedBinary:
+		n = t.Precision - t.Scale
+	case FixedDecimal:
+		n = bitsOfDigits(t.Precision - t.Scale)
+	case FloatBinary:
+		n = t.Precision
+	default:
+		n = bitsOfDigits(t.Precision)
+	}
+
+	return min(max(n, 0), MaxBinary)
+}
+
+// bitsText is the n binary digits of v's low bits, the most significant
+// first, as a bit-string constant's text.
+func bitsText(v *big.Int, n int) string {
+	var b strings.Builder
+
+	for i := n - 1; i >= 0; i-- {
+		b.WriteByte('0' + byte(v.Bit(i)))
+	}
+
+	return b.String()
+}
+
+// longLimit is 2³¹, the least value no FIXED BINARY(31) holds.
+var longLimit = new(big.Int).Lsh(big.NewInt(1), MaxBinary)
+
+// integral is an arithmetic value as the FIXED BINARY(31) integer its
+// conversion to bits starts from: itself if it is one already, else
+// converted (truncated toward zero) when the program runs.
+func integral(value Expr) Expr {
+	if t := value.Type(); t.Kind == FixedBinary && t.Scale == 0 {
+		return value
+	}
+
+	return &Convert{Operand: value, T: Binary(MaxBinary)}
+}
+
+// toBits converts a computational value to a bit-string target of type to:
+// a constant now (CONSTRANGE for a number past 31 bits, CONSTCONV for a
+// string that isn't 0s and 1s, left to fail when the program runs); any
+// other value to a Convert of its intermediate length, which the store
+// fits. ok is false only when an error was reported.
+func (a *analyzer) toBits(value Expr, to Type) (Expr, bool) {
+	t := value.Type()
+	c, isConst := value.(*Const)
+
+	switch {
+	case t.IsArithmetic() && isConst:
+		r := c.Rat()
+		v := new(big.Int).Quo(r.Num(), r.Denom())
+		v.Abs(v)
+
+		if v.Cmp(longLimit) >= 0 {
+			a.report("CONSTRANGE", c.Pos, c.Literal(), Binary(MaxBinary).String())
+
+			return &broken{pos: c.Pos}, false
+		}
+
+		return convertString(&Const{T: Bits(BitLength(t)), Text: bitsText(v, BitLength(t)), Pos: c.Pos}, to), true
+	case t.IsArithmetic():
+		return &Convert{Operand: integral(value), T: Bits(BitLength(t))}, true
+	case t.Kind == Character && isConst:
+		if strings.Trim(c.Text, "01") != "" {
+			a.report("CONSTCONV", c.Pos, quoted(c.Text), to.String())
+
+			return &Convert{Operand: value, T: Bits(t.Length)}, true
+		}
+
+		return convertString(&Const{T: Bits(len(c.Text)), Text: c.Text, Pos: c.Pos}, to), true
+	case t.Kind == Character:
+		return &Convert{Operand: value, T: Type{Kind: Bit, Length: t.Length, Varying: t.Varying}}, true
+	}
+
+	return value, true
+}
+
+// fromBits converts a bit string to arithmetic type to: the FIXED
+// BINARY(31) integer its bits spell (a constant's now, CONSTRANGE at 2³¹
+// or more), then converted to to as any arithmetic value is.
+func (a *analyzer) fromBits(value Expr, to Type) (Expr, bool) {
+	c, isConst := value.(*Const)
+	if !isConst {
+		return a.convertTo(&Convert{Operand: value, T: Binary(MaxBinary)}, to, value.Position(), "")
+	}
+
+	v, _ := new(big.Int).SetString("0"+c.Text, 2)
+	if v.Cmp(longLimit) >= 0 {
+		a.report("CONSTRANGE", c.Pos, quoted(c.Text)+"B", Binary(MaxBinary).String())
+
+		return &broken{pos: c.Pos}, false
+	}
+
+	number := &Const{T: Binary(MaxBinary), Value: v, Pos: c.Pos, Converted: true}
+
+	return a.convertTo(number, to, c.Pos, "")
+}
+
+// bitsToText converts a bit string to a character target of type to: a
+// constant's 0s and 1s now; any other a Convert to as many characters as
+// it has bits, which the store fits.
+func bitsToText(value Expr, to Type) Expr {
+	if c, ok := value.(*Const); ok {
+		return convertString(&Const{T: Char(len(c.Text)), Text: c.Text, Pos: c.Pos}, to)
+	}
+
+	t := value.Type()
+
+	return &Convert{Operand: value, T: Type{Kind: Character, Length: t.Length, Varying: t.Varying}}
+}
+
+// bitBuiltin types BIT(x[,l]) (19.2): x converted to a bit string by A.5's
+// rules, without a warning; with l, a constant from 0 to 32767, the result
+// is BIT(l), the converted string padded with zeros or cut. A computed l is
+// the string built-ins' subtask's.
+func (a *analyzer) bitBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 1, 2) {
+		return &broken{pos: c.pos}
+	}
+
+	x := a.expr(c.args[0])
+	xt := x.Type()
+
+	if xt.Kind == Invalid {
+		return x
+	}
+
+	length, ok := a.resultLength(c)
+	if !ok {
+		return &broken{pos: c.pos}
+	}
+
+	if !xt.IsArithmetic() && !xt.IsString() {
+		a.report("BADCONARG", x.Position(), c.name, xt.String())
+
+		return &broken{pos: c.pos}
+	}
+
+	if xt.Kind == Bit && length < 0 {
+		return x
+	}
+
+	if xt.Kind != Bit {
+		to := Bits(length)
+		if length < 0 {
+			to = Bits(xt.Length)
+			if xt.IsArithmetic() {
+				to = Bits(BitLength(xt))
+			}
+		}
+
+		converted, good := a.toBits(x, to)
+		if !good {
+			return &broken{pos: c.pos}
+		}
+
+		if length < 0 {
+			return converted
+		}
+
+		x = converted
+	}
+
+	if _, isConst := x.(*Const); isConst {
+		return convertString(x, Bits(length))
+	}
+
+	return &Convert{Operand: x, T: Bits(length)}
+}
+
+// resultLength is a conversion built-in's optional second argument, the
+// result's length: a constant from 0 to 32767, -1 if there is none. A
+// computed one is NOTIMPL until the stack temporaries of the string
+// built-ins. ok is false when it was reported.
+func (a *analyzer) resultLength(c *builtinCall) (int, bool) {
+	if len(c.args) < 2 {
+		return -1, true
+	}
+
+	e := a.integerArg(c, 1)
+
+	switch n, ok := intConst(e); {
+	case e.Type().Kind == Invalid:
+		return 0, false
+	case !ok:
+		a.notImpl(e.Position(), c.name+" with a computed length")
+
+		return 0, false
+	case n < 0 || n > MaxLength:
+		a.report("BADLENGTH", e.Position(), "result", c.name, MaxLength)
+
+		return 0, false
+	default:
+		return int(n), true
+	}
 }

@@ -1,0 +1,120 @@
+routine BITCVT main frame 160
+  slot  B      -7    1   BIT(4)
+  slot  L      -12   5   BIT(40)
+  slot  S      -16   4   CHARACTER(4)
+  slot  K      -6    2   FIXED BINARY(15)
+  slot  D      -19   3   FIXED DECIMAL(5,2)
+  slot  X      -4    4   FLOAT DECIMAL(6)
+  slot  $T1    -24   2   a converted value
+  slot  $D1    -36   12  a bit string's descriptor
+  slot  $P1    -40   2   a FIXED DECIMAL value
+  slot  $T2    -44   4   a converted value
+  slot  $T3    -48   3   a converted value
+  slot  $D2    -60   12  a bit string's descriptor
+  slot  $D3    -72   12  a bit string's descriptor
+  slot  $P2    -80   6   a FIXED DECIMAL value
+  slot  $T4    -84   1   a converted value
+  slot  $D4    -92   8   a LIST item's descriptor
+  slot  $T5    -132  40  a converted value
+  slot  $P3    -148  16  a FIXED DECIMAL value
+  slot  $D5    -156  8   a LIST item's descriptor
+  slot  $T6    -160  4   a function's value
+  datum $K1    descriptor UBS VU length 15 (prototype)
+  datum $K2    descriptor UBS VU length 10 (prototype)
+  datum $K3    descriptor UBS VU length 20 (prototype)
+  datum $K4    descriptor UBS VU length 40 (prototype)
+  datum $K5    descriptor UBS VU length 4 (prototype)
+  datum $K6    descriptor S T length 4 (prototype)
+  datum $K7    descriptor S T length 40 (prototype)
+  datum $K8    descriptor SD P length 31 digits 31 scale 0 (prototype)
+B1:
+  ; line 2
+  ; line 6
+  move $D1(12) = $K1(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$CVT_L_TO_BITS(cvt.L(K.W), addr($D1))
+  insert B:4.L = field($T1:15.L)
+  ; line 7
+  shift $P1.P3 = D.P5 >> 2
+  assign $T2 = cvt($P1.P3)
+  move $D1(12) = $K2(12)
+  assign $D1+4 = addr($T1)
+  call PLIG$CVT_L_TO_BITS($T2.L, addr($D1))
+  insert B:4.L = field($T1:10.L)
+  ; line 8
+  assign $T2 = cvt(X.F)
+  move $D1(12) = $K3(12)
+  assign $D1+4 = addr($T3)
+  call PLIG$CVT_L_TO_BITS($T2.L, addr($D1))
+  move $D2(12) = $K3(12)
+  assign $D2+4 = addr($T3)
+  move $D3(12) = $K4(12)
+  assign $D3+4 = addr(L)
+  call PLIG$BIT_MOVE(addr($D2), addr($D3))
+  ; line 9
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(B)
+  call $T2 = PLIG$CVT_BITS_TO_L(addr($D1))
+  assign K = cvt.W($T2.L)
+  ; line 10
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(L)
+  call $T2 = PLIG$CVT_BITS_TO_L(addr($D2))
+  packed $P2.P10 = cvt($T2.L)
+  shift D.P5 = $P2.P10 << 2
+  ; line 11
+  move $D4(8) = $K6(8)
+  assign $D4+4 = addr(S)
+  move $D3(12) = $K5(12)
+  assign $D3+4 = addr($T4)
+  call PLIG$CVT_TEXT_BITS(addr($D4), addr($D3))
+  insert B:4.L = field($T4:4.L)
+  ; line 12
+  move $D4(8) = $K7(8)
+  assign $D4+4 = addr($T5)
+  move $D1(12) = $K4(12)
+  assign $D1+4 = addr(L)
+  call PLIG$CVT_BITS_TEXT(addr($D1), addr($D4))
+  move S(4) = $T5(40)
+  ; line 13
+  branch {move $D2(12) = $K1(12); assign $D2+4 = addr($T1); call PLIG$CVT_L_TO_BITS(cvt.L(K.W), addr($D2))} ne(field($T1:15.L), 0.L) B2 B3
+B2:  ; IF's THEN
+  ; line 13
+  assign K = 1.W
+  jump B3
+B3:  ; after the IF
+  ; line 14
+  branch {move $D4(8) = $K6(8); assign $D4+4 = addr($T2); move $D3(12) = $K5(12); assign $D3+4 = addr(B); call PLIG$CVT_BITS_TEXT(addr($D3), addr($D4))} eq.text(S(4), $T2(4)) B4 B5
+B4:  ; IF's THEN
+  ; line 14
+  assign K = 1.W
+  jump B5
+B5:  ; after the IF
+  ; line 15
+  move $D4(8) = $K6(8)
+  assign $D4+4 = addr(S)
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr($T4)
+  call PLIG$CVT_TEXT_BITS(addr($D4), addr($D1))
+  insert B:4.L = field($T4:4.L)
+  move $D2(12) = $K8(12)
+  assign $D2+4 = addr($P3)
+  move $D5(8) = $K6(8)
+  assign $D5+4 = addr(S)
+  call PLIG$CVT_FROM_TEXT(addr($D5), addr($D2))
+  assign $T2 = cvt($P3.P31)
+  assign K = cvt.W($T2.L)
+  ; line 16
+  move $D4(8) = $K6(8)
+  assign $D4+4 = addr($T2)
+  move $D3(12) = $K5(12)
+  assign $D3+4 = addr(B)
+  call PLIG$CVT_BITS_TEXT(addr($D3), addr($D4))
+  move S(4) = $T2(4)
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(B)
+  call $T6 = PLIG$CVT_BITS_TO_L(addr($D1))
+  packed $P2.P10 = cvt($T6.L)
+  shift D.P5 = $P2.P10 << 2
+  ; line 17
+  return 1.L
