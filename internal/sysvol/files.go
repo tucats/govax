@@ -10,6 +10,7 @@ import (
 
 	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/fortran/sysdef"
+	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/fcalc"
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/plirtl"
@@ -153,6 +154,9 @@ func (f File) Contents() ([]byte, error) {
 // the manifest like a new version.
 var definitionTime = time.Date(2026, time.November, 3, 0, 0, 0, 0, time.UTC)
 
+// pliDefinitionTime is PLIGSYSDEF.TLB's, fixed for the same reason.
+var pliDefinitionTime = time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC)
+
 // Files returns every file on the system volume, in the order Populate
 // writes them: directory by directory, as Directories lists them.
 func Files() []File {
@@ -176,6 +180,12 @@ func Files() []File {
 		{Directory: SysLib, Name: plirtl.Name + ".EXE", Format: Binary, read: plirtlFile(plirtl.ImageFile)},
 		{Directory: SysLib, Name: "FORSYSDEF.TLB", Format: Binary, read: func() ([]byte, error) {
 			return sysdef.Library(definitionTime)
+		}},
+		// PL/I's modules, named so that a copy of VMS's PLISYSDEF.TLB put
+		// in SYS$LIBRARY is never replaced (docs/planning/PHASE-130 - PLI
+		// and VMS.md, A.7).
+		{Directory: SysLib, Name: "PLIGSYSDEF.TLB", Format: Binary, read: func() ([]byte, error) {
+			return plisysdef.Library(pliDefinitionTime)
 		}},
 	}
 

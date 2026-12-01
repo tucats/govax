@@ -52,8 +52,11 @@
    %INCLUDE module; (without apostrophes) reads a text library's
    module, from the first library that has it: those the compilation
    names with /LIBRARY, in order; those the logical name PLI$LIBRARY
-   names; then SYS$LIBRARY:PLISYSDEF.TLB.  A module in none of them
-   stops the compilation.
+   names; then SYS$LIBRARY:PLISYSDEF.TLB; last govax's own modules
+   ($SSDEF, $IODEF, $JPIDEF, $STSDEF, $CHFDEF, $PLIDEF, and the rest of
+   VMS's families as %REPLACE statements), of which
+   SYS$LIBRARY:PLIGSYSDEF.TLB is a copy to read.  A module in none of
+   them stops the compilation.
 
    %INFORM, %WARN, %ERROR, and %FATAL give a message of your own, its
    text an expression's value, as %PLIG-W-USERDIAG, text and so on; an

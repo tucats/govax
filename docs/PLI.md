@@ -416,7 +416,9 @@ order:
 2. the libraries the logical name `PLI$LIBRARY` names (a search list names
    several), from the first of the process, job, group, and system tables
    that defines it;
-3. `SYS$LIBRARY:PLISYSDEF.TLB`, if there is one.
+3. `SYS$LIBRARY:PLISYSDEF.TLB`, if there is one;
+4. govax's own modules, built in (the system volume has a copy to read,
+   `SYS$LIBRARY:PLIGSYSDEF.TLB`).
 
 ```text
 $ LIBRARY/CREATE/TEXT DEFS LIMITS.PLI

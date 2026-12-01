@@ -1497,7 +1497,7 @@ sparse host file, taking only the space its files use.
 | `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)); `PAGEFILE.SYS`, the page file, with paging on |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `ADDUSER.COM`; `CONSOLE.DCL` and `DEBUG.DCL`, the console's and the debugger's command grammars |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, DCL's, the debugger's, and AUTHORIZE's help libraries; their help files in `[.SOURCES]` (the debugger's `DEBUG.HLP` in `[.SOURCES.DEBUG]`, AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`); in `[.EXAMPLES.FCALC]`, fcalc's Fortran 90 sources and `BUILDFCALC.COM` |
-| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library; `FORSYSDEF.TLB`, FORTRAN's definition modules; `FTNRTL.EXE`, the FORTRAN run-time library; `GOVAX$PLIRTL.EXE`, the PL/I run-time library |
+| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library; `FORSYSDEF.TLB`, FORTRAN's definition modules; `PLIGSYSDEF.TLB`, PL/I's; `FTNRTL.EXE`, the FORTRAN run-time library; `GOVAX$PLIRTL.EXE`, the PL/I run-time library |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel; FTNRTL's sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`; GOVAX$PLIRTL's (`PLIRTL_*.MAR`, `GOVAX$PLIRTL.OPT`) and `BUILDPLIRTL.COM`; `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`; `BUILDHELP.COM`, which rebuilds the help libraries |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files govax supplied; `GOVAX$UPDATE.LOG`, the log of what each start updated |
 
@@ -1517,7 +1517,10 @@ ahead of the copies built into govax: `MACRO` the macro library in
 `SYS$LIBRARY`, `FORTRAN` its `FORSYSDEF.TLB`, `LINK` and `RUN` the
 `FTNRTL.EXE` in `SYS$SHARE`, the console and the debugger their grammars,
 HELP and the debugger's HELP their help libraries in `SYS$HELP`, and STARTUP.COM the kernel. So what you change
-on the volume is what govax uses.
+on the volume is what govax uses. PL/I's `PLIGSYSDEF.TLB` is the one
+exception: it is a copy to read, which `PLI` doesn't search (it looks for
+VMS's name, `PLISYSDEF.TLB`), so a changed copy goes where `PLI$LIBRARY`
+names it.
 
 #### STARTUP.COM and SYSTARTUP_VMS.COM
 

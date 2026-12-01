@@ -1,6 +1,6 @@
 # Phase 130 — PL/I and VMS: definitions, services, handlers, and interoperation
 
-**Status:** survey written (2026-12-01), awaiting review. Needs Phases
+**Status:** in progress (survey reviewed 2026-12-01). Needs Phases
 126 and 129. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 10, 18).
 
@@ -75,12 +75,12 @@ A PL/I program uses VMS as the User's Guide's Part III describes:
 
 ## Subtasks
 
-Revised by the survey (A.15, question 14); provisional until the review.
+Revised by the survey (A.15, question 14) and accepted by the review.
 
 1. **Survey** (done 2026-12-01): the User's Guide's chapters 14 to 17 and
    19 (with 18.1.3 and 20), the 1983 manual's Appendix B and 13.2, the VSI
    system services and LIB$ texts' form; govax's state; written as Part A.
-2. **The constant and structure modules** (A.3, A.4): the families of
+2. **The constant and structure modules** (done 2026-12-01) (A.3, A.4): the families of
    `%REPLACE`s from `vmsdef` (the prefix table shared with FORTRAN),
    `$PLIDEF`, `$STSDEF`, `$CHFDEF`; `mkpligsysdef` and
    `SYS$LIBRARY:PLIGSYSDEF.TLB` on the system volume (A.7).
@@ -127,10 +127,34 @@ Revised by the survey (A.15, question 14); provisional until the review.
   FILE already work. The subtasks revised: omitted arguments, the RTL
   modules, and `*` extents are subtasks of their own (3, 5, 7), the
   probe narrowed to ASTs (8).
+- **2026-12-01:** The review accepted every recommendation (questions 1
+  to 14). Subtask 2 done: the family table (`DefinitionFamilies`) and the
+  gathering of values (`DefinitionValues`, `DefinitionConstants`) moved
+  from `internal/fortran/sysdef` to `vmsdef/defmodules.go`, FORTRAN's
+  modules reading them unchanged. `internal/pli/sysdef` makes each family
+  a module of `%REPLACE name BY value;` (signed decimal), and `$PLIDEF`
+  from the `PLI$` names, which no family has, so FORTRAN gets no new
+  module; the hand-written modules in `modules/` (`$stsdef.pli`, the User's
+  Guide's 16.1 layout in govax's words; `$chfdef.pli`, the handler's three
+  structures under VMS's names CHFDEF, CHFDEF1, CHFDEF2, with govax's
+  CHF$ARG_COUNT for the argument count) follow a family's `%REPLACE`s,
+  less any name the structures use, so `$CHFDEF`'s CHF$L_ offsets aren't
+  replaced. `Library`, `mkpligsysdef`, `SYS$LIBRARY:PLIGSYSDEF.TLB` on the
+  system volume (fixed time 2026-12-01), the built-in modules' file line
+  `PLIGSYSDEF.TLB (built into govax)`. Tests: every module, and all 51
+  together, compile without a message through the real compiler; counts;
+  values (a negative one); `$CHFDEF`'s members at vmsdef's offsets; the
+  library; a program using the names as the manuals do, its STATIC
+  INITIAL from `$JPIDEF` checked in the MACRO. Corpus `stsdef.pli`
+  (SYS$CLREF and SYS$SETEF's statuses, the fields). PLI.md's search list
+  has its fourth place, HELP PLI and SYSTEM_VOLUME, MANUAL.md, and
+  VAX-VMS-INTERNALS.md name the library. *Unconfirmed*: `$STSDEF`'s
+  fields are the User's Guide's (STS$FAC_NO 11 bits beside
+  STS$CUST_DEF), not VMS 7.3's (FAC_NO 12 bits, overlapping CUST_DEF).
 
 ## Where things stand
 
-The survey is written; the review (A.15) is next, then subtask 2.
+Subtasks 1 and 2 are done; subtask 3 (omitted arguments) is next.
 
 # Part A — the survey (2026-12-01)
 
@@ -611,3 +635,8 @@ program says what mask results).
     as subtask 7 (A.11)?
 14. **The subtasks** as revised (the list above), the probe narrowed to
     ASTs (A.12)?
+
+## The review (2026-12-01)
+
+The author accepted every recommendation: questions 1 to 14 as
+proposed.

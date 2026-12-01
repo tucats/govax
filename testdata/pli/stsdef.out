@@ -1,0 +1,8 @@
+flag 4 was clear
+flag 4 was set
+JPI$_BUFIO and JPI$_CPUTIM: 1036 1031
+SS$_ABORT fails
+its severity is fatal
+with its message inhibited:  268435500
+PLI$_ENDFILE is DIGITAL's, the PLI facility's own
+  $STATUS == "%X00000001"

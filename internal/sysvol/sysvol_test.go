@@ -197,7 +197,7 @@ func TestFileTable(t *testing.T) {
 		SysMgr + "STARTUP.COM", SysMgr + "CONSOLE.DCL", SysMgr + "DEBUG.DCL",
 		SysHlp + "HELPLIB.HLB", SysHlp + "DBG$HELP.HLB",
 		HelpSources + "COPY.HLP", DebugHelpSources + "DEBUG.HLP", Sources + "BUILDHELP.COM",
-		SysLib + "FTNRTL.EXE", SysLib + "FORSYSDEF.TLB",
+		SysLib + "FTNRTL.EXE", SysLib + "FORSYSDEF.TLB", SysLib + "PLIGSYSDEF.TLB",
 		SysExe + "DEFAULT.ROM",
 		Sources + "FTN_VECTOR.MAR", Sources + "FTNRTL.OPT", Sources + "BUILDFTN.COM",
 		SysLib + "GOVAX$PLIRTL.EXE",

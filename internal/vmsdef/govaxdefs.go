@@ -31,8 +31,9 @@ package vmsdef
 //   - govax's MACRO library: internal/bootdata/mkdefs adds each to the
 //     $xxxDEF macro of its prefix (addGovaxDefinitions), so $SYIDEF
 //     defines SYI$_BUILD_TIME beside VMS's items;
-//   - the FORTRAN definition modules (internal/fortran/sysdef's
-//     allValues), so INCLUDE '($SYIDEF)' declares it as a PARAMETER.
+//   - the FORTRAN and PL/I definition modules (DefinitionValues,
+//     defmodules.go), so INCLUDE '($SYIDEF)' declares it as a PARAMETER
+//     and %INCLUDE $SYIDEF; as a %REPLACE.
 //
 // # Choosing a value
 //

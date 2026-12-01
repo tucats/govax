@@ -1,0 +1,39 @@
+/* govax's definition modules as the User's Guide's chapter 16 and the
+   1983 manual's B.3 use them: a service's status assigned to STS$VALUE
+   and tested by STS$SUCCESS and by comparison with %REPLACEd SS$_ codes,
+   a STATIC INITIAL from $JPIDEF's item codes (the User's Guide's 19-9),
+   and a status's fields read and set through $STSDEF's bit strings. */
+STSDEF: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
+    %INCLUDE $STSDEF;
+    %INCLUDE $SSDEF;
+    %INCLUDE $JPIDEF;
+    %INCLUDE $PLIDEF;
+    DECLARE (SYS$SETEF, SYS$CLREF) EXTERNAL ENTRY(FIXED BINARY(31) VALUE)
+        RETURNS(FIXED BINARY(31));
+    DECLARE CODES(2) FIXED BINARY(15) STATIC INITIAL(JPI$_BUFIO, JPI$_CPUTIM);
+
+    STS$VALUE = SYS$CLREF(4);
+    IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
+    STS$VALUE = SYS$SETEF(4);
+    IF STS$VALUE = SS$_WASCLR THEN PUT EDIT('flag 4 was clear') (A);
+    STS$VALUE = SYS$SETEF(4);
+    IF STS$VALUE = SS$_WASSET THEN PUT SKIP EDIT('flag 4 was set') (A);
+
+    PUT SKIP EDIT('JPI$_BUFIO and JPI$_CPUTIM: ', CODES(1), ' ', CODES(2))
+        (A, F(4), A, F(4));
+
+    /* SS$_ABORT is 44: severity 4, fatal, so bit 0 is clear and bits 1
+       and 2, STS$REST, are '01'B (a bit string's first bit is the lowest). */
+    STS$VALUE = SS$_ABORT;
+    IF ^STS$SUCCESS THEN PUT SKIP EDIT('SS$_ABORT fails') (A);
+    IF STS$REST = '01'B THEN PUT SKIP EDIT('its severity is fatal') (A);
+    STS$INHIB_MSG = '1'B;
+    PUT SKIP EDIT('with its message inhibited: ', STS$VALUE) (A, F(10));
+
+    /* A PLI$_ value has the facility-specific bit, 15, and not the
+       customer's, 27. */
+    STS$VALUE = PLI$_ENDFILE;
+    IF STS$FAC_SP & ^STS$CUST_DEF THEN
+        PUT SKIP EDIT('PLI$_ENDFILE is DIGITAL''s, the PLI facility''s own') (A);
+    RETURN(SS$_NORMAL);
+END STSDEF;

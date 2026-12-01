@@ -1,0 +1,20 @@
+/* $STSDEF's variables: a status value, and its fields as bit strings
+   (VAX-11 PL/I User's Guide, 16.1). Assign a service's or routine's
+   status to STS$VALUE, then test STS$SUCCESS, its low bit, or compare
+   STS$VALUE with a status. The fields are the User's Guide's, which
+   divide the message number and the facility as VAX-11 PL/I did. */
+DECLARE STS$VALUE FIXED BINARY(31),
+        1 STS$FIELDS BASED(ADDR(STS$VALUE)),
+          2 STS$SEVERITY,                /* bits 0 to 2 */
+            3 STS$SUCCESS BIT(1),        /* bit 0: 1 for success */
+            3 STS$REST BIT(2),           /* bits 1 and 2 */
+          2 STS$MSG,                     /* bits 3 to 15 */
+            3 STS$MSG_NO BIT(12),        /* the message's number */
+            3 STS$FAC_SP BIT(1),         /* 1: the facility's own */
+          2 STS$FAC,                     /* bits 16 to 27 */
+            3 STS$FAC_NO BIT(11),        /* the facility's number */
+            3 STS$CUST_DEF BIT(1),       /* 1: a customer's, not DIGITAL's */
+          2 STS$CONTROL,                 /* bits 28 to 31 */
+            3 STS$INHIB_MSG BIT(1),      /* 1: no message at image exit */
+            3 STS$RESERVED BIT(3),
+          2 STS$FILLER CHARACTER(0);     /* makes the structure end on a byte */

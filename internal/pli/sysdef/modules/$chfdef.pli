@@ -1,0 +1,28 @@
+/* $CHFDEF's structures: what VMS gives a condition handler (the VAX
+   calling standard). A handler is a function of two parameters, the
+   signal array and the mechanism array, each by reference, returning
+   SS$_RESIGNAL or SS$_CONTINUE; ADDR of a parameter, as the pointer
+   qualifying CHFDEF1 or CHFDEF2, reads its longwords:
+
+     H: PROCEDURE(SIGNAL, MECHANISM) RETURNS(FIXED BINARY(31));
+     DECLARE (SIGNAL, MECHANISM) FIXED BINARY(31);
+     IF ADDR(SIGNAL)->CHFDEF1.CHF$L_SIG_NAME = ...
+
+   The structures' names are VMS's (the size constants name them); a
+   member's name is VMS's name of its offset, which is why those
+   offsets are not %REPLACEd above. CHF$ARG_COUNT is govax's name for
+   the argument list's count. */
+DECLARE 1 CHFDEF BASED,                  /* the handler's argument list */
+          2 CHF$ARG_COUNT FIXED BINARY(31),
+          2 CHF$L_SIGARGLST POINTER,     /* the signal array */
+          2 CHF$L_MCHARGLST POINTER;     /* the mechanism array */
+DECLARE 1 CHFDEF1 BASED,                 /* the signal array */
+          2 CHF$L_SIG_ARGS FIXED BINARY(31),  /* longwords after this one */
+          2 CHF$L_SIG_NAME FIXED BINARY(31),  /* the condition value */
+          2 CHF$L_SIG_ARG1 FIXED BINARY(31);  /* its first argument */
+DECLARE 1 CHFDEF2 BASED,                 /* the mechanism array */
+          2 CHF$L_MCH_ARGS FIXED BINARY(31),  /* longwords after this one */
+          2 CHF$L_MCH_FRAME POINTER,          /* the establisher's frame */
+          2 CHF$L_MCH_DEPTH FIXED BINARY(31), /* frames from the signal */
+          2 CHF$L_MCH_SAVR0 FIXED BINARY(31), /* R0 when signaled */
+          2 CHF$L_MCH_SAVR1 FIXED BINARY(31); /* R1 */

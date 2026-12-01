@@ -44,8 +44,9 @@ type moduleSearch struct {
 }
 
 // fortranModuleSearch and pliModuleSearch are the two languages' rows.
-// PL/I's built-in modules are internal/pli/sysdef's (Phase 129's
-// PLI_FILE_DISPLAY; Phase 130's the rest).
+// PL/I's built-in modules are internal/pli/sysdef's, which the system
+// volume also has as SYS$LIBRARY:PLIGSYSDEF.TLB, a name of govax's own so
+// that the search's third place, VMS's PLISYSDEF.TLB, is never govax's.
 var (
 	fortranModuleSearch = moduleSearch{
 		logical:     "FORT$LIBRARY",
@@ -57,7 +58,7 @@ var (
 		logical:     "PLI$LIBRARY",
 		library:     "PLISYSDEF.TLB",
 		builtin:     plisysdef.Module,
-		builtinSpec: "PLISYSDEF.TLB (built into govax)",
+		builtinSpec: "PLIGSYSDEF.TLB (built into govax)",
 	}
 )
 

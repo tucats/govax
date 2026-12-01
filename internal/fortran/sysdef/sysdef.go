@@ -14,7 +14,8 @@
 //
 // A module is a set of name prefixes, and a name belongs to the module with its
 // longest matching prefix, so that LIB$_ is $LIBDEF's and LIB$K_DCF $LIBDCFDEF's
-// and no name is in two modules. Three modules are made differently:
+// and no name is in two modules; the table is vmsdef's DefinitionFamilies,
+// which PL/I's modules share. Three modules are made differently:
 //
 //   - $SYSSRVNAM declares each system service an INTEGER*4 function, from
 //     vmsdef's vector of them.
@@ -38,59 +39,6 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// families are the modules of constants, with each one's name prefixes.
-var families = map[string][]string{
-	"$ACCDEF":    {"ACC$"},
-	"$ATRDEF":    {"ATR$"},
-	"$BRKDEF":    {"BRK$"},
-	"$CHFDEF":    {"CHF$"},
-	"$CLIDEF":    {"CLI$"},
-	"$DCDEF":     {"DC$", "DT$"},
-	"$DEVDEF":    {"DEV$"},
-	"$DIBDEF":    {"DIB$"},
-	"$DSCDEF":    {"DSC$"},
-	"$DVIDEF":    {"DVI$"},
-	"$FABDEF":    {"FAB$"},
-	"$FIBDEF":    {"FIB$"},
-	"$FORDEF":    {"FOR$"},
-	"$IODEF":     {"IO$"},
-	"$JBCMSGDEF": {"JBC$_"},
-	"$JPIDEF":    {"JPI$"},
-	"$LCKDEF":    {"LCK$"},
-	"$LIBCLIDEF": {"LIB$K_CLI", "LIB$M_CLI", "LIB$V_CLI", "LIB$S_CLI"},
-	"$LIBDCFDEF": {"LIB$B_DCF", "LIB$K_DCF", "LIB$M_DCF", "LIB$S_DCF", "LIB$S_LIB$B_DCF", "LIB$V_DCF"},
-	"$LIBDEF":    {"LIB$_"},
-	"$LIBDTDEF":  {"LIB$K_", "LIB$M_", "LIB$S_DT", "LIB$V_"},
-	"$LIBVMDEF":  {"LIB$K_VM", "LIB$M_VM"},
-	"$LKIDEF":    {"LKI$", "LKISND$", "LKIUSR$"},
-	"$LNMDEF":    {"LNM$"},
-	"$MSGDEF":    {"MSG$"},
-	"$MTHDEF":    {"MTH$"},
-	"$NAMDEF":    {"NAM$"},
-	"$OPCDEF":    {"OPC$"},
-	"$OTSDEF":    {"OTS$"},
-	"$PQLDEF":    {"PQL$"},
-	"$PRCDEF":    {"PRC$"},
-	"$PRTDEF":    {"PRT$"},
-	"$PRVDEF":    {"PRV$"},
-	"$PSLDEF":    {"PSL$"},
-	"$QUIDEF":    {"QUI$"},
-	"$RABDEF":    {"RAB$"},
-	"$RMSDEF":    {"RMS$"},
-	"$SECDEF":    {"SEC$"},
-	"$SHRDEF":    {"SHR$"},
-	"$SJCDEF":    {"SJC$"},
-	"$SMGDEF":    {"SMG$"},
-	"$SSDEF":     {"SS$"},
-	"$STATEDEF":  {"SCH$C_"},
-	"$STRDEF":    {"STR$"},
-	"$STSDEF":    {"STS$"},
-	"$SYIDEF":    {"SYI$"},
-	"$TT2DEF":    {"TT2$"},
-	"$TTDEF":     {"TT$"},
-	"$XABDEF":    {"XAB$"},
-}
-
 // The modules made some other way than by prefix.
 const (
 	serviceModule = "$SYSSRVNAM"
@@ -102,23 +50,18 @@ const (
 	forPrefix    = "FOR$_"
 	iostatPrefix = "FOR$IOS_"
 
-	// maxName is the most characters a FORTRAN symbolic name may have.
-	maxName = 31
 )
 
 // constant is one name and its value.
-type constant struct {
-	name  string
-	value uint32
-}
+type constant = vmsdef.DefinitionConstant
 
 // built is every module's text, made the first time one is asked for: most
 // compilations ask for none.
 var built = sync.OnceValue(func() map[string][]string {
-	values := allValues()
+	values := vmsdef.DefinitionValues()
 	modules := map[string][]string{}
 
-	for module, list := range constantsByModule(values) {
+	for module, list := range vmsdef.DefinitionConstants() {
 		modules[module] = constantLines(module, list)
 	}
 
@@ -149,94 +92,13 @@ func Names() []string {
 	return names
 }
 
-// allValues is every definition vmsdef has, in one table. The two tables differ
-// in a few end-of-list markers, where Symbols, from the later definitions, wins.
-// govax's own constants (vmsdef.GovaxDefinitions, SYI$_BUILD_TIME) are in it
-// too, in their prefix's module.
-func allValues() map[string]uint32 {
-	values := make(map[string]uint32, len(vmsdef.LibrarySymbols)+len(vmsdef.Symbols)+len(vmsdef.GovaxDefinitions))
-
-	for name, value := range vmsdef.LibrarySymbols {
-		values[name] = value
-	}
-
-	for name, value := range vmsdef.Symbols {
-		values[name] = value
-	}
-
-	for name, value := range vmsdef.GovaxDefinitions {
-		values[name] = value
-	}
-
-	return values
-}
-
-// constantsByModule sorts values into their modules, each module's in order of
-// name. A name no module's prefix matches is in none.
-func constantsByModule(values map[string]uint32) map[string][]constant {
-	names := make([]string, 0, len(values))
-	for name := range values {
-		names = append(names, name)
-	}
-
-	sort.Strings(names)
-
-	owners := prefixOwners()
-	modules := map[string][]constant{}
-	seen := map[string]bool{}
-
-	for _, name := range names {
-		// Names differing only in case are one name to FORTRAN, and a name
-		// past FORTRAN's limit is none. The sort puts capitals first, so
-		// TT$_PRO_SERIES stays and TT$_Pro_Series goes.
-		upper := strings.ToUpper(name)
-		if len(name) > maxName || seen[upper] {
-			continue
-		}
-
-		if module := owners.moduleOf(name); module != "" {
-			seen[upper] = true
-			modules[module] = append(modules[module], constant{upper, values[name]})
-		}
-	}
-
-	return modules
-}
-
-// prefixTable says which module owns each prefix.
-type prefixTable map[string]string
-
-// prefixOwners makes the table from families.
-func prefixOwners() prefixTable {
-	owners := prefixTable{}
-
-	for module, prefixes := range families {
-		for _, prefix := range prefixes {
-			owners[prefix] = module
-		}
-	}
-
-	return owners
-}
-
-// moduleOf is the module with the longest prefix of name, or "" if none has one.
-func (t prefixTable) moduleOf(name string) string {
-	for length := len(name); length > 0; length-- {
-		if module, ok := t[name[:length]]; ok {
-			return module
-		}
-	}
-
-	return ""
-}
-
 // constantLines is a module of constants as FORTRAN source.
 func constantLines(module string, list []constant) []string {
 	lines := make([]string, 0, 2*len(list)+1)
 	lines = append(lines, "C     "+module+": govax's definitions, from its tables of VMS's values")
 
 	for _, c := range list {
-		lines = append(lines, "      INTEGER*4 "+c.name, fmt.Sprintf("      PARAMETER (%s = '%08X'X)", c.name, c.value))
+		lines = append(lines, "      INTEGER*4 "+c.Name, fmt.Sprintf("      PARAMETER (%s = '%08X'X)", c.Name, c.Value))
 	}
 
 	return lines
@@ -249,11 +111,11 @@ func iostatConstants(values map[string]uint32) []constant {
 
 	for name, value := range values {
 		if strings.HasPrefix(name, forPrefix) {
-			list = append(list, constant{iostatPrefix + name[len(forPrefix):], iostatNumber(value)})
+			list = append(list, constant{Name: iostatPrefix + name[len(forPrefix):], Value: iostatNumber(value)})
 		}
 	}
 
-	sort.Slice(list, func(i, j int) bool { return list[i].name < list[j].name })
+	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 
 	return list
 }

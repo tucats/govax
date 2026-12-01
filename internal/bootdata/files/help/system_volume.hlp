@@ -17,7 +17,8 @@
      [.SOURCES.DEBUG]                 the debugger's DEBUG.HLP
      [.EXAMPLES.FCALC]                fcalc's sources, BUILDFCALC.COM
      [SYSTEM.SYSLIB]   SYS$LIBRARY,   STARLET.MLB, FORSYSDEF.TLB,
-                       SYS$SHARE      FTNRTL.EXE, GOVAX$PLIRTL.EXE
+                       SYS$SHARE      PLIGSYSDEF.TLB, FTNRTL.EXE,
+                                      GOVAX$PLIRTL.EXE
      [SYSTEM.SOURCES]  SYS$SOURCES    KERNEL.ASM, SSDEF.ASM, FTNRTL's
                                       and GOVAX$PLIRTL's sources,
                                       STARLET.MAR and STARLETDEF.MAR,

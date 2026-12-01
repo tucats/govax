@@ -121,7 +121,7 @@ func TestNames(t *testing.T) {
 				continue
 			}
 
-			if len(rest) > maxName || rest != strings.ToUpper(rest) {
+			if len(rest) > 31 || rest != strings.ToUpper(rest) {
 				t.Errorf("%s: name %s", name, rest)
 			}
 
@@ -174,7 +174,7 @@ func TestServices(t *testing.T) {
 // TestIOSTATNames checks $FORIOSDEF: the numbers IOSTAT= returns, which are
 // FOR$K_'s wherever vmsdef has that name too.
 func TestIOSTATNames(t *testing.T) {
-	values := allValues()
+	values := vmsdef.DefinitionValues()
 
 	list := iostatConstants(values)
 	if len(list) == 0 {
@@ -184,12 +184,12 @@ func TestIOSTATNames(t *testing.T) {
 	checked := 0
 
 	for _, c := range list {
-		short := strings.TrimPrefix(c.name, iostatPrefix)
+		short := strings.TrimPrefix(c.Name, iostatPrefix)
 		if k, ok := values["FOR$K_"+short]; ok {
 			checked++
 
-			if k != c.value {
-				t.Errorf("%s is %d, FOR$K_%s is %d", c.name, c.value, short, k)
+			if k != c.Value {
+				t.Errorf("%s is %d, FOR$K_%s is %d", c.Name, c.Value, short, k)
 			}
 		}
 	}
@@ -206,7 +206,7 @@ func TestIOSTATNames(t *testing.T) {
 
 // TestHandlerLayouts holds $CHFDEF's structures to vmsdef's offsets and sizes.
 func TestHandlerLayouts(t *testing.T) {
-	values := allValues()
+	values := vmsdef.DefinitionValues()
 
 	for _, s := range handlerLayouts {
 		size, ok := values[s.size]
