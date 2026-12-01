@@ -82,8 +82,9 @@ GOTOS.$16:
 	MOVAB	GOTOS.L(FP),R1
 	CMPL	4(R1),FP		; a LABEL value of this activation?
 	BEQL	GOTOS.$19
-	PUSHL	#2
-	CALLS	#1,G^PLIG$ERROR
+	PUSHL	4(R1)			; no: a non-local GOTO, to its frame
+	PUSHL	0(R1)			; and its statement
+	CALLS	#2,G^PLIG$GOTO
 GOTOS.$19:
 	JMP	@0(R1)
 GOTOS.$10:				; after the IF

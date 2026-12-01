@@ -158,6 +158,10 @@ func Statement(s Stmt) string {
 	case *SetHandler:
 		return "sethandler " + s.Routine
 	case *SetLabel:
+		if s.Routine != nil {
+			return fmt.Sprintf("setlabel %s = %s.%s in %s", mem(s.To), s.Routine.Name, s.Block.Name, value(s.Frame))
+		}
+
 		return fmt.Sprintf("setlabel %s = %s", mem(s.To), s.Block.Name)
 	case *SetEntry:
 		link := "0"
@@ -366,6 +370,8 @@ func value(v Value) string {
 		return "addr(" + mem(v.Of) + ")"
 	case *GlobalAddr:
 		return "addr(" + v.Name + ")"
+	case *CodeAddr:
+		return "addr(" + v.Routine.Name + "." + v.Block.Name + ")"
 	case *Op:
 		if v.Right == nil {
 			return fmt.Sprintf("%s(%s)", v.Kind, value(v.Left))

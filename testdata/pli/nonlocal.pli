@@ -1,0 +1,88 @@
+/* Non-local GOTO (14.6; the User's Guide's 17.3.3): out of an ERROR
+   ON-unit to a label of the main procedure, past two procedures, one with
+   a VAXCONDITION(SS$_UNWIND) ON-unit that sees the unwind (the Guide's
+   Figure 17-5); out of a begin block; a recursive search abandoned from
+   its fifth activation; a LABEL value passed down three recursive calls
+   and gone to; a GOTO out of a ZERODIVIDE ON-unit in a loop, three times;
+   and an ANYCONDITION ON-unit leaving by GOTO, which its own unwind calls
+   again with SS$_UNWIND (the Guide's "special coding": it tests ONCODE). */
+NONLOC: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, K, N, PASSES) FIXED BINARY(31), L LABEL;
+    DECLARE SS$_UNWIND GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR GOTO PRINT_MSG;
+    CALL B;
+    PUT SKIP LIST('not reached');
+PRINT_MSG:
+    PUT SKIP LIST('at PRINT_MSG');
+    REVERT ERROR;
+
+    BEGIN;
+        DECLARE J FIXED BINARY(31);
+        J = 5;
+        IF J = 5 THEN GOTO OUT;
+        PUT SKIP LIST('not reached');
+    END;
+OUT:
+    PUT SKIP LIST('out of the begin block');
+
+    K = 0;
+    CALL SEARCH(1);
+    PUT SKIP LIST('not reached');
+FOUND:
+    IF K = 5 THEN PUT SKIP LIST('the search stopped at depth 5');
+
+    L = DONE;
+    CALL DEEP(L, 3);
+    PUT SKIP LIST('not reached');
+DONE:
+    PUT SKIP LIST('through a LABEL value');
+
+    N = 0;
+    PASSES = 0;
+    DO I = 1 TO 3;
+        ON ZERODIVIDE GOTO NEXT;
+        K = 1 / N;
+NEXT:   PASSES = PASSES + 1;
+    END;
+    IF PASSES = 3 THEN PUT SKIP LIST('three divisions abandoned');
+
+    CALL ANY;
+    PUT SKIP LIST('not reached');
+AFTER_ANY:
+    PUT SKIP LIST('after ANY');
+
+B: PROCEDURE;
+    ON VAXCONDITION(SS$_UNWIND) PUT SKIP LIST('B: unwound');
+    CALL C;
+END B;
+
+C: PROCEDURE;
+    SIGNAL ERROR;
+END C;
+
+SEARCH: PROCEDURE(D);
+    DECLARE D FIXED BINARY(31);
+    IF D = 5 THEN DO;
+        K = D;
+        GOTO FOUND;
+    END;
+    CALL SEARCH(D + 1);
+END SEARCH;
+
+DEEP: PROCEDURE(X, D);
+    DECLARE X LABEL, D FIXED BINARY(31);
+    IF D = 0 THEN GOTO X;
+    CALL DEEP(X, D - 1);
+END DEEP;
+
+ANY: PROCEDURE;
+    ON ANYCONDITION BEGIN;
+        IF ONCODE() = SS$_UNWIND THEN
+            PUT SKIP LIST('ANY: unwound');
+        ELSE
+            GOTO AFTER_ANY;
+    END;
+    SIGNAL ERROR;
+END ANY;
+END NONLOC;

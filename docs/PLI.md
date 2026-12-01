@@ -1797,10 +1797,14 @@ END;
 A LABEL variable holds a label value, a statement and the block
 activation it is in: it is given a label (`L = HERE;`), gone to (`GOTO
 L;`), and compared with `=` and `^=`, equal when it is the same statement
-in the same activation. `DECLARE PROCESS(5) LABEL;` is an array of them. A
-GOTO to a label outside the block it is in (a nonlocal GOTO, which must
-end the blocks between) is still to come: for now it is `NOTIMPL` when
-compiling, and through a LABEL variable it stops the program.
+in the same activation. `DECLARE PROCESS(5) LABEL;` is an array of them.
+
+A GOTO may go to a label of any block around the one it is in, and a
+LABEL value may hold one: a *non-local GOTO*, which ends every activation
+between the GOTO's and the label's, as if each had returned, and goes on
+at the label in its activation ([9.4](#94-leaving-by-goto)). An element of
+an outer block's label array is gone to only by a constant subscript
+(`%PLIG-E-NOTIMPL` for a computed one).
 
 ### 7.4 Begin blocks
 
@@ -2494,7 +2498,49 @@ IF SIG->SIGNAL_ARRAY.NAME = ONCODE() THEN ...
 A program that declares a procedure or variable named ONCODE (as a main
 procedure of that name does) hides the built-in in its scope.
 
-### 9.4 Passing a condition on: RESIGNAL
+### 9.4 Leaving by GOTO
+
+An ON-unit may end by going to a label outside itself, in the block that
+established it or any block around that: the activations between, the
+procedures the condition happened in among them, end as if each had
+returned, and the program goes on at the label (the User's Guide's
+17.3.3, its Figure 17-5):
+
+```pli
+A: PROCEDURE OPTIONS(MAIN);
+    ON ERROR GOTO PRINT_MSG;
+    CALL B;                     /* B calls C, which signals ERROR */
+    ...
+PRINT_MSG:
+    PUT SKIP LIST('error');
+```
+
+The same is true of a GOTO from a begin block or a procedure to a label
+of a block around it, or through a LABEL value of another activation, so
+a recursive search can stop from its deepest call. Each activation that
+ends this way and has a VAXCONDITION(SS$_UNWIND) or ANYCONDITION ON-unit
+runs it first, with ONCODE `SS$_UNWIND`, so it can tidy up:
+
+```pli
+DECLARE SS$_UNWIND GLOBALREF FIXED BINARY(31) VALUE;
+ON VAXCONDITION(SS$_UNWIND) PUT SKIP LIST('B is being left');
+```
+
+That includes the ON-unit's own block: an ANYCONDITION ON-unit that
+leaves by GOTO is entered again by its own unwinding, so it must test for
+it (the User's Guide's "special coding"):
+
+```pli
+ON ANYCONDITION BEGIN;
+    IF ONCODE() ^= SS$_UNWIND THEN GOTO RECOVER;
+END;
+```
+
+govax does it as VMS's languages do: GOVAX$PLIRTL's `PLIG$GOTO` signals a
+condition of its own, and its frame's handler asks VMS's `$UNWIND` to
+remove the frames down to the label's and resume at the label.
+
+### 9.5 Passing a condition on: RESIGNAL
 
 `CALL RESIGNAL();` in an ON-unit says it doesn't handle the condition
 after all: when the ON-unit ends, the search goes on outward from the

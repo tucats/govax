@@ -113,7 +113,7 @@ Revised by the survey (A.14; A.15, question 13).
    (CNDNAMEVAL, NOTINTVAL, RETURNON).
 4. **ON-units as nested blocks** (done 2026-12-01), ONCODE, ONARGSLIST, ONFILE, ONKEY,
    VAXCONDITION, ANYCONDITION, SS$_UNWIND to an ON-unit.
-5. **Non-local GOTO** and unwinding (`PLIG$GOTO`), from ON-units and
+5. **Non-local GOTO** (done 2026-12-01) and unwinding (`PLIG$GOTO`), from ON-units and
    nested blocks, through label constants of enclosing blocks and LABEL
    values of other activations.
 6. **RESIGNAL, each condition's completion rule, and conditions within
@@ -247,6 +247,36 @@ Revised by the survey (A.14; A.15, question 13).
   ON-unit needs an unwind, so it is tested with subtask 5's non-local
   GOTO. Corpus: `oncode.pli` (both paging modes); goldens `conditions` in
   sema, ir, and codegen extended. PLI.md's 9.3.
+- **2026-12-01:** Subtask 5, non-local GOTO. sema: a GOTO to a label of
+  a block around its own (`Goto.Block`), a constant element of an outer
+  label array (a computed subscript NOTIMPL), and an outer label as a
+  LABEL value (`LabelConst.Block`), each marking the blocks between as
+  needing the static link (`upLevel`); the NOTIMPLs go. The IR: the
+  label's block is the outer routine's, found through its lowerer (kept
+  by block while nested blocks are lowered, `outerLabel`) and marked
+  `Exported`, which codegen labels ROUTINE.$Gn so a nested routine can
+  name it (`CodeAddr`, and `SetLabel` with an outer routine and its
+  frame); the GOTO is a call of PLIG$GOTO(address, frame), the frame the
+  static link walked out. A GOTO through a LABEL value of another
+  activation (`JumpVia`) calls PLIG$GOTO instead of PLIG$ERROR(2), whose
+  code 2 is unused now. GOVAX$PLIRTL's new PLIRTL_GOTO: PLIG$GOTO puts
+  GOTO_HANDLER in its own frame and signals PLI$_INTERNAL with the
+  address and frame; the handler, called first (depth 0), counts the
+  frames from PLIG$GOTO's out to the target and calls $UNWIND(depth,
+  address), so every frame between has its handler called with
+  SS$_UNWIND (VAXCONDITION(SS$_UNWIND) and ANYCONDITION ON-units run) and
+  the label's frame resumes at the label; a target not on the stack
+  resignals, which VMS reports as PLI$_INTERNAL. Vector entry 288,
+  GSMATCH 1,13. Checked: out of an ON-unit (through CALL_UNIT, the
+  handler's, and VMS's dispatcher frames), out of a begin block, through
+  a LABEL value three calls down, 20,000 escapes from a ZERODIVIDE
+  ON-unit in a loop, then an unhandled condition still reported. An
+  exception's signal and mechanism arrays stay on the stack of the frame
+  it happened in until that frame returns, as on VMS. Found while
+  testing: NOTIMPL's "a ENTRY value" (now `diag.Article`). Corpus:
+  `nonlocal.pli` (both paging modes); goldens `nonlocal` in ir and
+  codegen, sema's `gotos` and `conditions`, codegen's `gotos` (PLIG$GOTO).
+  PLI.md's 7.3 and 9.4.
 
 # Part A — the survey (2026-12-01)
 

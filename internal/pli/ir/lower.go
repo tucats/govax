@@ -24,7 +24,7 @@ const Normal = 1
 // lower is a compiler bug, a panic.
 func Lower(p *sema.Program) *Program {
 	prog := &Program{}
-	ctx := &lowering{prog: prog, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}, routines: map[*sema.Block]*Routine{}}
+	ctx := &lowering{prog: prog, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}, routines: map[*sema.Block]*Routine{}, lowerers: map[*sema.Block]*lowerer{}}
 
 	for _, b := range p.Procedures {
 		lowerBlock(ctx, b, nil, b.Name)
@@ -42,6 +42,11 @@ type lowering struct {
 	statics  *statics
 	vars     map[*sema.Symbol]*Slot
 	routines map[*sema.Block]*Routine
+
+	// lowerers are the blocks' lowerers, each kept while its block's
+	// nested blocks are lowered, so that a non-local GOTO finds the block
+	// its label starts in the routine around it (outerLabel).
+	lowerers map[*sema.Block]*lowerer
 }
 
 // nestedName is a nested block's routine's name (PHASE-119's Decision 9):
@@ -190,6 +195,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 	// them.
 	ctx.prog.Routines = append(ctx.prog.Routines, l.r)
 	ctx.routines[b] = l.r
+	ctx.lowerers[b] = l
 	l.block = b
 
 	l.current = l.newBlock("")

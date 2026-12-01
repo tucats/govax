@@ -33,6 +33,7 @@
 15:28      I = 3:BIN(5)
 15:28    END
 16:5     ON ANYCONDITION CELL(6) BEGIN
+16:21      GOTO L OUT OF THE BLOCK
 16:21    END
 17:5     REVERT ZERODIVIDE
 18:5     REVERT ENDFILE(SYSIN)
@@ -72,6 +73,7 @@
 15:28      I = 3:BIN(5)
 15:28    END
 16:21    ON-UNIT frame 0
+16:21      GOTO L OUT OF THE BLOCK
 16:21    END
 22:19    ON-UNIT frame 0
 22:19      I = 4:BIN(5)
@@ -108,7 +110,6 @@
 40:1   END C
 --- messages
 12:13 RETURNON a RETURN statement is not allowed in an ON-unit (15.1.1)
-16:26 NOTIMPL a GOTO out of its block, to L is not implemented yet
 22:8 CONDNAME CONVERSION isn't a condition name of VAX-11 PL/I (Table 15-1)
 23:14 CNDNAMEVAL a parenthesized name or value is not valid with the ERROR condition (15.1.4)
 24:8 CONDFILE the ENDFILE condition needs a file reference in parentheses (15.1.4)

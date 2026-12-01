@@ -1,0 +1,9 @@
+B: unwound
+at PRINT_MSG
+out of the begin block
+the search stopped at depth 5
+through a LABEL value
+three divisions abandoned
+ANY: unwound
+after ANY
+  $STATUS == "%X00000001"

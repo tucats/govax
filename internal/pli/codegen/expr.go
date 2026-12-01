@@ -595,6 +595,12 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 
 		return t
 
+	case *ir.CodeAddr:
+		t := target()
+		g.emit("MOVAB", "", g.codeAddr(v), t.text)
+
+		return t
+
 	case *ir.Convert:
 		from := g.operand(v.From)
 		g.free(from)

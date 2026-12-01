@@ -31,7 +31,15 @@
 26:21      K = 1:BIN(5)
 28:1     TOP: I = 1:BIN(5)
 30:1     CASE(1): I = 2:BIN(5)
-33:1   END GOTOS
+33:5     BEGIN
+35:9       GOTO CASE(1) OUT OF THE BLOCK
+36:9       L = TOP:LABEL OF AN OUTER BLOCK
+37:5     END
+33:5     BEGIN frame 0
+35:9       GOTO CASE(1) OUT OF THE BLOCK
+36:9       L = TOP:LABEL OF AN OUTER BLOCK
+37:5     END
+38:1   END GOTOS
 --- messages
 31:1 MULTILABEL a statement may have only one label, and CASE is a second
 7:15 NOTBIT this FIXED BINARY(31) value is converted to a bit string for WHEN's test
@@ -43,3 +51,4 @@
 24:9 LABELUSE a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value
 25:9 LABELUSE a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value
 27:10 LABELUSE a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value
+34:14 NOTIMPL a GOTO to an element of an outer block's label array, CASE, by a subscript computed when the program runs is not implemented yet

@@ -1,0 +1,119 @@
+	.TITLE	T
+
+; Storage map for N, the main procedure: a frame of 40 bytes below FP
+;   I         FIXED BINARY(31)                                -24(FP)  N.I
+;   K         FIXED BINARY(31)                                -28(FP)  N.K
+;   L         LABEL                                           -36(FP)  N.L
+;   $ONTABLE  the ON-unit table: its cells, then their count  -20(FP)  N.$ONTABLE
+;   $T1       a begin block's ending                          -40(FP)  N.$T1
+;
+N.I = -24				; I, FIXED BINARY(31)
+N.K = -28				; K, FIXED BINARY(31)
+N.L = -36				; L, LABEL
+N.$ONTABLE = -20			; $ONTABLE, the ON-unit table: its cells, then their count
+N.$T1 = -40				; $T1, a begin block's ending
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  N: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	N,^M<IV,DV>
+	SUBL2	#40,SP			; the frame
+	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVL	#1,N.$ONTABLE+16(FP)
+	CLRL	N.$ONTABLE(FP)
+;    2      DECLARE (I, K) FIXED BINARY(31), L LABEL;
+;    3      ON ERROR GOTO PRINT;
+	PUSHAB	G^N.ON$3
+	PUSHL	#0
+	PUSHL	#4
+	PUSHL	#0
+	CALLS	#4,G^PLIG$ON
+;    4      BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^N.BEGIN$4
+	MOVL	R0,N.$T1(FP)
+	CMPL	N.$T1(FP),#1
+	BEQL	N.$5
+	BRW	N.$1
+N.$5:
+	MOVL	#1,R0
+	RET
+N.$1:					; after the begin block
+N.$G4:					; OUT:
+;    5          IF I = 1 THEN GOTO OUT;
+;    6          L = OUT;
+;    7      END;
+;    8  OUT: CALL P;
+	MOVL	FP,R1
+	CALLS	#0,G^N.P
+N.$G5:					; PRINT:
+;    9  PRINT: K = 1;
+	MOVL	#1,N.K(FP)
+N.$G6:					; PART(1):
+;   10  PART(1): K = 2;
+	MOVL	#2,N.K(FP)
+;   11  P: PROCEDURE;
+;   12      GOTO PART(1);
+;   13  END P;
+;   14  END N;
+	MOVL	#1,R0
+	RET
+
+; Storage map for N.P, an internal procedure: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  N.P.$LINK
+;
+N.P.$LINK = -4				; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	N.P,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,N.P.$LINK(FP)
+	PUSHL	N.P.$LINK(FP)
+	PUSHAB	N.$G6
+	CALLS	#2,G^PLIG$GOTO
+	MOVL	#1,R0
+	RET
+
+; Storage map for N.ON$3, an ON-unit: a frame of 8 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)  N.ON$3.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)  N.ON$3.$ARGLIST
+;
+N.ON$3.$LINK = -4			; $LINK, the static link, the parent block's FP
+N.ON$3.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	N.ON$3,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+	MOVL	R1,N.ON$3.$LINK(FP)
+	MOVL	AP,N.ON$3.$ARGLIST(FP)
+	PUSHL	N.ON$3.$LINK(FP)
+	PUSHAB	N.$G5
+	CALLS	#2,G^PLIG$GOTO
+	CLRL	R0
+	RET
+
+; Storage map for N.BEGIN$4, a begin block: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  N.BEGIN$4.$LINK
+;
+N.BEGIN$4.$LINK = -4			; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	N.BEGIN$4,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,N.BEGIN$4.$LINK(FP)
+	MOVL	N.BEGIN$4.$LINK(FP),R0
+	CMPL	N.I(R0),#1
+	BEQL	N.BEGIN$4.$2
+	BRW	N.BEGIN$4.$1
+N.BEGIN$4.$2:
+	PUSHL	N.BEGIN$4.$LINK(FP)
+	PUSHAB	N.$G4
+	CALLS	#2,G^PLIG$GOTO
+N.BEGIN$4.$1:				; after the IF
+	MOVL	N.BEGIN$4.$LINK(FP),R0
+	MOVAB	N.L(R0),R0
+	MOVAB	N.$G4,(R0)		; a LABEL value: an outer block's statement
+	MOVL	N.BEGIN$4.$LINK(FP),4(R0)
+	CLRL	R0
+	RET
+
+	.END	N

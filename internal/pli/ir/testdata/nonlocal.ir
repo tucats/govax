@@ -1,0 +1,75 @@
+routine N main frame 40
+  slot  I      -24   4   FIXED BINARY(31)
+  slot  K      -28   4   FIXED BINARY(31)
+  slot  L      -36   8   LABEL
+  slot  $ONTABLE -20   20  the ON-unit table: its cells, then their count
+  slot  $T1    -40   4   a begin block's ending
+B1:
+  ; line 1
+  sethandler PLIG$HANDLER
+  assign $ONTABLE+16 = 1.L
+  assign $ONTABLE = 0.L
+  ; line 3
+  call PLIG$ON(0.L, 4.L, 0.L, addr(N.ON$3))
+  ; line 4
+  call $T1 = N.BEGIN$4(link FP)
+  branch eq($T1.L, 1.L) B2 B3
+B2:  ; a RETURN in the begin block
+  return 1.L
+B3:  ; after the begin block
+  jump B4
+B4:  ; OUT:
+  ; line 8
+  call N.P(link FP)
+  jump B5
+B5:  ; PRINT:
+  ; line 9
+  assign K = 1.L
+  jump B6
+B6:  ; PART(1):
+  ; line 10
+  assign K = 2.L
+  ; line 14
+  return 1.L
+routine N.P frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 11
+  assign $LINK = R1
+  ; line 12
+  call PLIG$GOTO(addr(N.B6), $LINK.L)
+  noreturn
+B2:  ; after a GOTO
+  ; line 13
+  return 1.L
+routine N.ON$3 frame 8
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $ARGLIST -8    4   the ON-unit's argument list: the signal and mechanism arrays
+B1:
+  ; line 3
+  assign $LINK = R1
+  assign $ARGLIST = AP
+  ; line 3
+  call PLIG$GOTO(addr(N.B5), $LINK.L)
+  noreturn
+B2:  ; after a GOTO
+  ; line 3
+  return 0.L
+routine N.BEGIN$4 frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 4
+  assign $LINK = R1
+  ; line 5
+  branch eq(N.I($LINK.L).L, 1.L) B2 B4
+B2:  ; IF's THEN
+  ; line 5
+  call PLIG$GOTO(addr(N.B4), $LINK.L)
+  noreturn
+B3:  ; after a GOTO
+  jump B4
+B4:  ; after the IF
+  ; line 6
+  setlabel N.L($LINK.L) = N.B4 in $LINK.L
+  ; line 7
+  return 0.L

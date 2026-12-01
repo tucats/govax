@@ -333,6 +333,8 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		text := "GOTO "
 
 		switch {
+		case s.Label != "" && s.Block != nil:
+			text += s.Label + " OUT OF THE BLOCK"
 		case s.Label != "":
 			text += s.Label
 		case s.Array != nil:
@@ -496,6 +498,10 @@ func Expression(e Expr) string {
 	case *Unspec:
 		return "UNSPEC(" + Expression(e.Of) + "):" + e.T.Short()
 	case *LabelConst:
+		if e.Block != nil {
+			return e.Name + ":LABEL OF AN OUTER BLOCK"
+		}
+
 		return e.Name + ":LABEL"
 	case *StringOf:
 		return "STRING(" + Expression(e.Of) + "):" + e.T.Short()

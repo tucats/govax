@@ -18,9 +18,9 @@ import (
 // going to its action.
 //
 // What PL/I calls the ERROR condition here (an unmatched SELECT, a label
-// array's element that labels nothing, a GOTO through a label of another
-// activation) is GOVAX$PLIRTL's PLIG$ERROR(code) until Phase 127 gives
-// conditions ON-units.
+// array's element that labels nothing) is GOVAX$PLIRTL's PLIG$ERROR(code).
+// A GOTO through a LABEL value of another activation, or to a label of an
+// outer block, is a non-local GOTO: GOVAX$PLIRTL's PLIG$GOTO.
 
 // ErrorRoutine is GOVAX$PLIRTL's routine for the ERROR condition until
 // Phase 127, given one of the codes below (by value).
@@ -29,7 +29,8 @@ const ErrorRoutine = "PLIG$ERROR"
 // PLIG$ERROR's codes.
 const (
 	ErrorSelect   = 1 // no WHEN of a SELECT true, and no OTHERWISE
-	ErrorNonlocal = 2 // a GOTO through a label of another activation
+	// 2 was a GOTO through a label of another activation, before
+	// PLIG$GOTO; unused since.
 	ErrorNoLabel  = 3 // a GOTO to a label array's element that labels nothing
 	ErrorNoReturn = 4 // a function's END reached without a RETURN
 
@@ -58,9 +59,30 @@ func (l *lowerer) errorCall(code int64) {
 	l.current.End = &NoReturn{}
 }
 
+// GotoRtn is GOVAX$PLIRTL's non-local GOTO: PLIG$GOTO(address, frame)
+// ends the activations between the caller's and frame's, then goes to
+// address in frame's activation (PLIRTL_GOTO.MAR).
+const GotoRtn = "PLIG$GOTO"
+
+// outerLabel is the block a label of an outer block starts, in that block's
+// routine, marked for the routine's code to export it.
+func (l *lowerer) outerLabel(block *sema.Block, name string) (*Routine, *Block) {
+	outer := l.ctx.lowerers[block]
+	b := outer.labelBlock(name)
+	b.Exported = true
+
+	return outer.r, b
+}
+
 // gotoStmt lowers GOTO (14.6).
 func (l *lowerer) gotoStmt(s *sema.Goto) {
 	switch {
+	case s.Label != "" && s.Block != nil:
+		// A non-local GOTO: the outer block's activation, through the
+		// static links, and its statement's address.
+		r, b := l.outerLabel(s.Block, s.Label)
+		l.add(&Call{Routine: GotoRtn, Args: []Value{&CodeAddr{Routine: r, Block: b}, l.frameOf(r)}})
+		l.current.End = &NoReturn{}
 	case s.Label != "":
 		l.current.End = &Jump{To: l.labelBlock(s.Label)}
 	case s.Array != nil:
@@ -127,6 +149,13 @@ func (l *lowerer) selectStmt(s *sema.Select) {
 func (l *lowerer) storeLabel(to Mem, e sema.Expr) {
 	switch c := e.(type) {
 	case *sema.LabelConst:
+		if c.Block != nil {
+			r, b := l.outerLabel(c.Block, c.Name)
+			l.add(&SetLabel{To: to, Block: b, Routine: r, Frame: l.frameOf(r)})
+
+			return
+		}
+
 		l.add(&SetLabel{To: to, Block: l.labelBlock(c.Name)})
 
 		return

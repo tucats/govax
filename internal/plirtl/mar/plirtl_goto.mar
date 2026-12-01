@@ -1,0 +1,84 @@
+	.TITLE	PLIRTL_GOTO - GOVAX$PLIRTL's non-local GOTO
+	.IDENT	/V1.0/
+;
+; A non-local GOTO (Programming in VAX-11 PL/I, 14.6; the VAX-11 PL/I
+; User's Guide, 17.3.3; docs/planning/PHASE-127 - PLI conditions.md, A.7):
+; a GOTO to a label of a block around the one it is in, or through a LABEL
+; value of another activation, or out of an ON-unit. The activations
+; between the GOTO's and the label's end, as if each had returned, and the
+; label's activation goes on at the label.
+;
+; VMS has a service for ending activations: $UNWIND, which a condition
+; handler calls to have the frames between the condition and some outer
+; frame removed when it returns, each removed frame's handler first being
+; called with the condition SS$_UNWIND (so an ON-unit for VAXCONDITION
+; (SS$_UNWIND) or ANYCONDITION can clean up, as the User's Guide
+; describes), and execution resuming at a PC of the handler's choosing.
+; It works only while a condition is being handled, so PLIG$GOTO makes
+; one: it puts a handler of its own in its frame and signals a condition,
+; and that handler, the first VMS calls, unwinds to the label's frame and
+; the label's address. One path serves every non-local GOTO, in an
+; ON-unit or not; out of an ON-unit, the frames removed include the
+; condition handler's and VMS's dispatcher's, which is how a handler
+; leaves a condition it has handled.
+;
+	$SSDEF				; SS$_UNWIND, SS$_RESIGNAL
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$GOTO(address, frame)
+;
+; Goes to address, a statement, in the activation whose frame is frame,
+; ending the activations between. Both are values: a LABEL value's two
+; longwords. It never returns. The condition it signals is PLI$_INTERNAL,
+; with the address and the frame as its arguments; it is seen only if the
+; frame isn't on the stack (a LABEL value of an activation that has
+; ended), when VMS reports it as a run-time library error.
+;
+	.ENTRY	PLIG$GOTO,^M<>
+	MOVAB	GOTO_HANDLER,(FP)	; this frame's condition handler
+	PUSHL	8(AP)			; the frame
+	PUSHL	4(AP)			; the address
+	PUSHL	#2			; two arguments
+	PUSHL	#PLI$_INTERNAL
+	CALLS	#4,G^LIB$SIGNAL		; GOTO_HANDLER unwinds; no return
+	PUSHL	#PLI$_INTERNAL
+	CALLS	#1,G^LIB$STOP
+
+;
+; GOTO_HANDLER(signal array, mechanism array)
+;
+; PLIG$GOTO's frame's handler. For its own condition (depth 0: signaled
+; in PLIG$GOTO's frame), it counts the frames from that frame out to the
+; target, the signal's fourth longword, and asks $UNWIND to remove that
+; many, resuming at the address, the third. Called with SS$_UNWIND as its
+; own frame goes, or for anything else, it resignals.
+;
+	.ENTRY	GOTO_HANDLER,^M<R2,R3>
+	SUBL2	#4,SP			; the depth, for $UNWIND
+	MOVL	4(AP),R2		; the signal array
+	MOVL	8(AP),R3		; the mechanism array
+	CMPL	4(R2),#SS$_UNWIND	; this frame being removed?
+	BEQL	90$
+	TSTL	8(R3)			; our own condition?
+	BNEQ	90$
+	MOVL	4(R3),R0		; PLIG$GOTO's frame
+	MOVL	16(R2),R1		; the target frame
+	CLRL	-4(FP)
+10$:	CMPL	R0,R1			; there?
+	BEQL	20$
+	TSTL	R0			; the stack's end: not an activation
+	BEQL	90$
+	INCL	-4(FP)			; one more frame to remove
+	MOVL	12(R0),R0		; out a frame
+	BRB	10$
+20$:	PUSHL	12(R2)			; the new PC: the label's address
+	PUSHAL	-4(FP)			; the depth's address
+	CALLS	#2,G^SYS$UNWIND
+	MOVL	#SS$_CONTINUE,R0	; (ignored: the unwind follows)
+	RET
+90$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+	.END

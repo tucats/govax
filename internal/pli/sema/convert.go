@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"github.com/tucats/govax/internal/pli/diag"
 	"math/big"
 	"strings"
 
@@ -416,7 +417,7 @@ func (a *analyzer) arithOperand(e Expr, what string) Expr {
 			return converted
 		}
 	default:
-		a.notImpl(e.Position(), "a "+t.String()+" value "+what)
+		a.notImpl(e.Position(), diag.Article(t.String())+" value "+what)
 	}
 
 	return &broken{pos: e.Position()}

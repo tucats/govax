@@ -290,7 +290,11 @@ func (c *checker) stmt(s Stmt) error {
 			return fmt.Errorf("a condition handler with no name")
 		}
 	case *SetLabel:
-		if err := c.target(s.Block); err != nil {
+		if s.Routine != nil {
+			if !s.Block.Exported || s.Frame == nil {
+				return fmt.Errorf("a LABEL value of %s's block %s, not exported or with no frame", s.Routine.Name, s.Block.Name)
+			}
+		} else if err := c.target(s.Block); err != nil {
 			return err
 		}
 
@@ -532,6 +536,10 @@ func (c *checker) value(v Value, w Width) error {
 		}
 	case *Addr:
 		return c.place(v.Of, 0)
+	case *CodeAddr:
+		if !v.Block.Exported {
+			return fmt.Errorf("the address of %s's block %s, not exported", v.Routine.Name, v.Block.Name)
+		}
 	case *GlobalAddr:
 		if v.Name == "" {
 			return fmt.Errorf("a global symbol's address with no name")

@@ -451,6 +451,11 @@ type Block struct {
 
 	Stmts []Stmt
 	End   Terminator
+
+	// Exported is set on a block a nested routine reaches by a non-local
+	// GOTO or a LABEL value: its label is a symbol the other routine can
+	// name (CodeAddr, SetLabel's Routine).
+	Exported bool
 }
 
 // Stmt is a statement of a block.
@@ -485,10 +490,14 @@ type StackAlloc struct {
 }
 
 // SetLabel stores at To the LABEL value of the statement Block starts in
-// this activation: its address, then the frame pointer (14.6.2).
+// this activation: its address, then the frame pointer (14.6.2). With
+// Routine, Block is that outer routine's (exported), and Frame its
+// activation's frame, the static link walked.
 type SetLabel struct {
-	To    Mem
-	Block *Block
+	To      Mem
+	Block   *Block
+	Routine *Routine
+	Frame   Value
 }
 
 // SetEntry stores at To an ENTRY value (13.2.1.2): Routine's address, then
@@ -824,6 +833,16 @@ type Load struct {
 type Addr struct {
 	Of Mem
 }
+
+// CodeAddr is the address of Block, a block of Routine (an outer routine's,
+// Exported, the target of a non-local GOTO), a longword.
+type CodeAddr struct {
+	Routine *Routine
+	Block   *Block
+}
+
+// Width returns the value's width.
+func (*CodeAddr) Width() Width { return Long }
 
 // GlobalAddr is the address of a global symbol, a longword: a routine of
 // GOVAX$PLIRTL (PLIG$HANDLER, put at 0(FP) as a frame's condition handler)

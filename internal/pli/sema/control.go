@@ -29,6 +29,11 @@ var labelType = Type{Kind: LabelValue}
 type LabelConst struct {
 	Name string
 	Pos  source.Pos
+
+	// Block is the label's block when it is a block around this one (the
+	// value's frame is then that block's activation's, reached through
+	// the static links); nil for this block's own.
+	Block *Block
 }
 
 func (e *LabelConst) Type() Type            { return labelType }
@@ -37,10 +42,13 @@ func (e *LabelConst) Position() source.Pos { return e.Pos }
 // Goto is a GOTO statement (14.6): to the statement labeled Label (a label
 // constant or a constant element of a label array), to an element of the
 // label array Array by the subscript Index (FIXED BINARY(31)), or through
-// Var, a LABEL variable or element.
+// Var, a LABEL variable or element. A Label of a block around this one has
+// Block, that block: a non-local GOTO, which ends the activations between
+// (PHASE-127's A.7).
 type Goto struct {
 	StmtBase
 	Label string
+	Block *Block
 	Array *Symbol
 	Index Expr
 	Var   Expr
@@ -68,23 +76,26 @@ func elementName(name string, k int64) string {
 	return fmt.Sprintf("%s(%d)", name, k)
 }
 
-// labelConst is a label used as a value: a label constant of the block, or
-// one of its label array's elements given a constant subscript (k ≥ 0
-// with element). A label of another block needs its activation's frame,
-// which an outer block's label gets with the static link (a later
-// subtask's): NOTIMPL until then.
+// labelConst is a label used as a value: a label constant of the block or
+// of a block around it, or one of a label array's elements given a constant
+// subscript (k ≥ 0 with element). An outer block's label's value has that
+// block's activation's frame, found through the static links.
 func (a *analyzer) labelConst(sym *Symbol, pos source.Pos, k int64, element bool) Expr {
+	var outer *Block
+	if sym.Block != a.block {
+		outer = sym.Block
+		a.upLevel(sym)
+	}
+
 	switch {
-	case sym.Block != a.block:
-		a.notImpl(pos, "a label of another block, "+sym.Name+", as a value")
 	case element && !slices.Contains(sym.Subscripts, k):
 		a.report("NOLABEL", pos, elementName(sym.Name, k))
 	case element:
-		return &LabelConst{Name: elementName(sym.Name, k), Pos: pos}
+		return &LabelConst{Name: elementName(sym.Name, k), Pos: pos, Block: outer}
 	case sym.Subscripts != nil:
 		a.report("ARRAYSCALAR", pos, sym.Name)
 	default:
-		return &LabelConst{Name: sym.Name, Pos: pos}
+		return &LabelConst{Name: sym.Name, Pos: pos, Block: outer}
 	}
 
 	return &broken{pos: pos}
@@ -100,12 +111,6 @@ func (a *analyzer) gotoStmt(base StmtBase, s *ast.Goto) Stmt {
 	switch t := s.Target.(type) {
 	case *ast.Name:
 		if sym := a.find(t); sym != nil && sym.Class == Label {
-			if sym.Block != a.block {
-				a.notImpl(t.Pos, "a GOTO out of its block, to "+sym.Name)
-
-				return nil
-			}
-
 			if sym.Subscripts != nil {
 				a.report("ARRAYSCALAR", t.Pos, sym.Name)
 
@@ -113,6 +118,11 @@ func (a *analyzer) gotoStmt(base StmtBase, s *ast.Goto) Stmt {
 			}
 
 			stmt.Label = sym.Name
+
+			if sym.Block != a.block {
+				stmt.Block = sym.Block
+				a.upLevel(sym)
+			}
 
 			return stmt
 		}
@@ -136,7 +146,7 @@ func (a *analyzer) gotoStmt(base StmtBase, s *ast.Goto) Stmt {
 	}
 
 	if c, ok := v.(*LabelConst); ok {
-		stmt.Label = c.Name
+		stmt.Label, stmt.Block = c.Name, c.Block
 
 		return stmt
 	}
@@ -146,15 +156,21 @@ func (a *analyzer) gotoStmt(base StmtBase, s *ast.Goto) Stmt {
 	return stmt
 }
 
-// gotoElement is GOTO PART(e), PART a label array of the block.
+// gotoElement is GOTO PART(e), PART a label array of the block, or of a
+// block around it with a constant subscript.
 func (a *analyzer) gotoElement(stmt *Goto, sym *Symbol, pos source.Pos, arg ast.Expr) Stmt {
-	if sym.Block != a.block {
-		a.notImpl(pos, "a GOTO out of its block, to "+sym.Name)
-
-		return nil
-	}
-
 	index := a.toBinary(a.integer(a.expr(arg)))
+
+	if sym.Block != a.block {
+		if _, ok := intConst(index); !ok {
+			a.notImpl(pos, "a GOTO to an element of an outer block's label array, "+sym.Name+", by a subscript computed when the program runs")
+
+			return nil
+		}
+
+		stmt.Block = sym.Block
+		a.upLevel(sym)
+	}
 
 	switch t := index.Type(); {
 	case t.Kind == Invalid:

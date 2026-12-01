@@ -30,4 +30,9 @@ TOP:
 CASE(1):
 CASE(2):
     I = 2;
+    BEGIN;
+        GOTO CASE(I);
+        GOTO CASE(1);
+        L = TOP;
+    END;
 END GOTOS;

@@ -137,11 +137,16 @@ func (g *routineGen) generate() {
 			g.target(end.Default)
 		}
 
-		// A statement a LABEL value names needs its address.
+		// A statement a LABEL value names needs its address, and so does
+		// one a nested routine's code goes to.
 		for _, st := range b.Stmts {
-			if set, ok := st.(*ir.SetLabel); ok {
+			if set, ok := st.(*ir.SetLabel); ok && set.Routine == nil {
 				g.target(set.Block)
 			}
+		}
+
+		if b.Exported {
+			g.target(b)
 		}
 	}
 
@@ -205,7 +210,24 @@ func (g *routineGen) generate() {
 func (g *routineGen) target(b *ir.Block) {
 	if g.labels[b] == "" {
 		g.labels[b] = g.newLabel()
+		if b.Exported {
+			g.labels[b] = exportedLabel(g.names, b)
+		}
 	}
+}
+
+// exportedLabel is the symbol of a block a nested routine names (a
+// non-local GOTO's target, a LABEL value of an outer block's label):
+// ROUTINE.$Gn, n the block's number, which the nested routine's code can
+// write knowing only the routine and the block.
+func exportedLabel(names *macgen.RoutineNames, b *ir.Block) string {
+	return names.Symbol("$G" + strings.TrimPrefix(b.Name, "B"))
+}
+
+// codeAddr is a CodeAddr's operand: the exported label of another
+// routine's block.
+func (g *routineGen) codeAddr(v *ir.CodeAddr) string {
+	return exportedLabel(g.module.Routine(v.Routine.Name), v.Block)
 }
 
 // slots are the frame's slots: lowering's, then the spill slots.
@@ -268,6 +290,15 @@ func (g *routineGen) statement(s ir.Stmt) {
 		g.emit("MOVAB", "the frame's condition handler", "G^"+s.Routine, "(FP)")
 
 	case *ir.SetLabel:
+		if s.Routine != nil {
+			at := g.address(g.fitMem(s.To, numRegisters-2))
+			g.emit("MOVAB", "a LABEL value: an outer block's statement", exportedLabel(g.module.Routine(s.Routine.Name), s.Block), "("+at.text+")")
+			g.compute(g.fitIn(s.Frame, numRegisters-1), "4("+at.text+")")
+			g.free(at)
+
+			break
+		}
+
 		at := g.address(g.fitMem(s.To, numRegisters-1))
 		g.emit("MOVAB", "a LABEL value: the statement", g.labels[s.Block], "("+at.text+")")
 		g.emit("MOVL", "and this activation's frame", "FP", "4("+at.text+")")
@@ -509,6 +540,8 @@ func (g *routineGen) call(c *ir.Call) {
 			g.emit("PUSHA"+letter, "", of.text)
 		case *ir.GlobalAddr:
 			g.emit("PUSHAB", "", "G^"+a.Name)
+		case *ir.CodeAddr:
+			g.emit("PUSHAB", "", g.codeAddr(a))
 		default:
 			o := g.operand(g.fit(a))
 			g.free(o)
@@ -793,12 +826,9 @@ func (g *routineGen) jumpVia(t *ir.JumpVia) {
 
 	g.emit("CMPL", "a LABEL value of this activation?", "4("+at.text+")", "FP")
 	g.emit("BEQL", "", local)
-	g.emit("PUSHL", "", immediate(errorNonlocalGoto))
-	g.emit("CALLS", "", immediate(1), "G^"+ir.ErrorRoutine)
+	g.emit("PUSHL", "no: a non-local GOTO, to its frame", "4("+at.text+")")
+	g.emit("PUSHL", "and its statement", "0("+at.text+")")
+	g.emit("CALLS", "", immediate(2), "G^"+ir.GotoRtn)
 	g.code.AddLabel(local, "", false)
 	g.emit("JMP", "", "@0("+at.text+")")
 }
-
-// errorNonlocalGoto is PLIG$ERROR's code for a GOTO through a LABEL value of
-// another activation (ir's ErrorNonlocal).
-const errorNonlocalGoto = ir.ErrorNonlocal
