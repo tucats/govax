@@ -179,6 +179,34 @@
    a picture without a sign, ends the program with OTS-F-INPCONERR or
    OUTCONERR until ON-units are implemented.
 
+2 Procedures
+
+   DO groups take every form (WHILE, UNTIL, REPEAT, several
+   specifications), and LEAVE ends one; SELECT, GOTO, and LABEL values
+   choose where to go.  Procedures and begin blocks nest to any depth and
+   see the variables of the blocks around them; every procedure may call
+   itself.  Arguments go by reference when a variable is of its
+   parameter's type, else as a dummy copy (DUMMYARG warns of a variable);
+   a CHARACTER(*) parameter takes a string of any length:
+
+     TOTAL = SCALE(6, 7) + FACT(5);
+     ...
+     FACT: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+         DECLARE N FIXED BINARY(31);
+         IF N <= 1 THEN RETURN(1);
+         RETURN(N * FACT(N - 1));
+     END FACT;
+
+   A function, with RETURNS, returns a value of any scalar type,
+   RETURNS(CHARACTER(*)) one of any length; the main procedure's value is
+   the image's exit status.  ENTRY statements are other ways into a
+   procedure; ENTRY variables hold entry points and are called like them.
+   External procedures, in the compilation or another, are declared
+   ENTRY with their parameters' descriptors.  For MACRO, FORTRAN, and
+   VMS routines, VALUE, ANY, the DESCRIPTOR built-in, and
+   OPTIONS(VARIABLE) say how each argument goes; an internal procedure
+   passed by value must use nothing of the blocks around it (NOLINK).
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a

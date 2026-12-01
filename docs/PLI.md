@@ -1700,8 +1700,8 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 
 ## 7. Control flow and procedures
 
-*(In progress.)* This chapter is PL/I's statements that choose and
-repeat, and its procedures, and calls to procedures in other languages.
+This chapter is PL/I's statements that choose and repeat, its blocks and
+procedures, and calls to procedures in other languages.
 
 ### 7.1 DO groups
 

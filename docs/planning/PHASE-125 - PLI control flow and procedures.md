@@ -1,9 +1,11 @@
 # Phase 125 — PL/I control flow and procedures
 
-**Status:** in progress. Subtask 1, the survey (Part A), written
+**Status:** done 2026-12-01. Subtask 1, the survey (Part A), written
 2026-11-30 and accepted under the author's standing instruction ("The
-review"). Needs Phase 124. Part of the PL/I program laid out in
-`PHASE-119 - PLI support.md` (Decisions 9, 10).
+review"); subtasks 2 to 11 done 2026-11-30 to 2026-12-01. Needs Phase
+124. Part of the PL/I program laid out in `PHASE-119 - PLI support.md`
+(Decisions 9, 10). "Where things stand", at the end, is the follow-up
+list.
 
 ## Goal
 
@@ -114,7 +116,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
    FORTRAN routine compiled by govax's FORTRAN called, and calling back.
 10. **End to end** (done 2026-12-01): recursive algorithms (a tree walk, Ackermann, Towers
     of Hanoi), nested procedures sharing variables.
-11. **Close-out**: PLI-INTERNALS.md's section on blocks, frames, and
+11. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on blocks, frames, and
     calls; PLI.md's chapter 7; HELP PLI's topic.
 
 ## Progress log
@@ -374,6 +376,15 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   BIT(1) array, and its CHARACTER(*) parameter. Its expected output was
   worked by hand; it ran right the first time, in both paging modes, so
   nothing was found to fix.
+- **2026-12-01:** Subtask 11, the close-out: PLI-INTERNALS.md's section
+  9 (blocks, frames, and calls: control flow, every block a routine and
+  the static link, parameters and dummies, how a function's value comes
+  back, entry points and entry values, calls to other languages, testing,
+  what is left); PLI.md's chapter 7 finished (no longer "in progress");
+  HELP PLI Procedures (helplib.hlb regenerated); PLAN.md's summary;
+  "Where things stand" below. The full suite passed. Also fixed on the
+  way, in its own commit: the batch oracle tests' time mask, which
+  failed on the first nine days of a month.
 
 # Part A — the survey (2026-11-30)
 
@@ -711,3 +722,35 @@ modules (130).
 The author's standing instruction, given 2026-11-30 while Phase 124 was
 being finished, is to accept the survey's recommendations for the next
 phase: each of A.17's eighteen is accepted as proposed.
+
+## Where things stand
+
+The phase is done. Left for later, each where it belongs:
+
+- **ERROR and non-local GOTO** are `PLIG$ERROR(code)` (a message and
+  SS$_ABORT: no WHEN true, a GOTO through another activation's LABEL
+  value, a label array's element that labels nothing, a function's END)
+  until Phase 127 gives PL/I its conditions and ON-units (A.12).
+- **`*` extents**: arrays with `*` bounds (by class A descriptors, which
+  AUTOMATIC arrays of computed bounds need too), `CHARACTER(*) VARYING`
+  and `BIT(*)` parameters, and structures with `*` extents are NOTIMPL
+  (A.7), as are structure descriptors in an ENTRY declaration.
+- **An ENTRY statement whose RETURNS differs from its procedure's** is
+  NOTIMPL: RETURN would have to convert to the type of the entry point
+  the procedure was entered by (A.9).
+- **A string of a computed length**, a `CHARACTER(*)` function's value
+  among them, may be made only in an assignment, a PUT, or a RETURN;
+  carried from Phase 124.
+- **Omitted arguments in the middle of a list** (`CALL X(A,,B)`, which
+  the User's Guide's 14.5.2 shows) aren't read by the parser (A.17,
+  question 15); OPTIONS(VARIABLE) allows trailing ones.
+- **Interoperation with real VAX-11 PL/I object code** is not checked:
+  the 1983 manual passes an unaligned BIT(n) by descriptor, where govax's
+  PL/I procedures take a byte-aligned bit string by reference, and VAX
+  PL/I's own ENTRY values and CHARACTER(n) function results may differ
+  from govax's two longwords and hidden reference. Calls to MACRO and
+  FORTRAN, and back, follow the calling standard and are tested.
+- **Up-level references** walk the static link at each use; keeping an
+  outer frame in a register is Phase 131's /OPTIMIZE (A.17, question 8).
+- **POINTER and OFFSET VALUE parameters** and ADDR come with based data
+  (Phase 126).

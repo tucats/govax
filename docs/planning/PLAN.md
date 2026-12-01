@@ -174,7 +174,7 @@ questions, and a progress log extended as that phase is worked.
 | 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
-| 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29 |
+| 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29 |
 | 127 | [PHASE-127 - PLI conditions](PHASE-127%20-%20PLI%20conditions.md) | ON, REVERT, SIGNAL, every condition, ON-units through GOVAX$PLIRTL's handler, non-local GOTO, ONCODE, the main procedure's default handling; the PLIMSG probe — planned 2026-11-29 |
 | 128 | [PHASE-128 - PLI stream IO](PHASE-128%20-%20PLI%20stream%20IO.md) | Files, OPEN and CLOSE, GET and PUT LIST and EDIT, every format item, print files, STRING, ENDFILE and UNDEFINEDFILE — planned 2026-11-29 |
@@ -1507,3 +1507,19 @@ strings of a computed length on the stack (`Mem.Deferred`, `SaveSP`/`StackAlloc`
 `OTS$_INPCONERR` or `OUTCONERR` until Phase 127. The corpus gains sixteen programs, among them `pictures`
 (the manual's pictures), `textproc`, `bitsets`, and `report`, and checks a program's expected warnings
 (`name.msg`). PLI.md's section 6.10, PLI-INTERNALS.md's section 8, and HELP PLI Strings are written.
+
+**Phase 125** (done 2026-12-01) is control flow and procedures: every DO form (UNTIL, REPEAT, several
+specifications sharing one body) and LEAVE; SELECT, GOTO to labels, label arrays (CASEL), and LABEL values
+(two longwords: the statement and the activation's frame); ERROR through `PLIG$ERROR(code)` until Phase 127.
+Every begin block and internal procedure is a routine of its own (`OUTER.INNER`, `OUTER.BEGIN$n`), its
+caller passing the static link, the declaring block's frame, in R1 (`$LINK`, walked by `frameOf`; `Mem.Frame`).
+Parameters are their arguments' addresses (a CHARACTER(*)'s class S descriptor), arguments by reference or
+as dummies (DUMMYARG, TOPOLOGY); functions return their values in R0:R1, through a hidden first argument
+(by reference or class VS), or for RETURNS(CHARACTER(*)) a class D descriptor and STR$COPY_DX; `F(X)**3`
+calls F once (`Shared`); the main procedure's value is `$STATUS`. ENTRY statements are prologues jumping into
+the shared body; ENTRY values are two longwords (routine and link), called through `CALLS #n,(Rn)`; several
+external procedures may share a compilation. Non-PL/I calls take VALUE, ANY VALUE, ANY, DESCRIPTOR, and
+OPTIONS(VARIABLE); an internal procedure passed by value must need no link (NOLINK). The corpus gains eleven
+programs (`doforms`, `gotos`, `begins`, `procs`, `args`, `funcs`, `entries`, `recurse`, ...) and the modules
+program `mixed`, which links PL/I with MACRO and govax's FORTRAN, both calling back. PLI.md's chapter 7,
+PLI-INTERNALS.md's section 9, and HELP PLI Procedures are written.

@@ -38,7 +38,7 @@ mechanism is the same.
 6. [The preprocessor](#6-the-preprocessor)
 7. [Arithmetic and packed decimal](#7-arithmetic-and-packed-decimal)
 8. [Strings, bits, and pictures](#8-strings-bits-and-pictures)
-9. Blocks, frames, and calls (Phase 125)
+9. [Blocks, frames, and calls](#9-blocks-frames-and-calls)
 10. Based storage and areas (Phase 126)
 11. Conditions and ON-units (Phase 127)
 12. Stream I/O and GOVAX$PLIRTL's files (Phase 128)
@@ -1717,3 +1717,180 @@ extents of AUTOMATIC strings (`CHARACTER(N)` with N computed at block
 entry) are Phase 125's, with parameters' `*` extents. Phase 128's GET and
 PUT EDIT will use the same conversion routines, and its P format item the
 picture blocks.
+
+## 9. Blocks, frames, and calls
+
+PL/I's control flow is DO in every form, SELECT, GOTO with label values,
+and LEAVE; its blocks are procedures and begin blocks, nested as deep as
+the program likes, each seeing the variables of the blocks around it,
+each procedure callable recursively, with parameters, a RETURNS type,
+ENTRY statements, and entry values that can be stored and called later.
+This section is how govax compiles them (the user's side is PLI.md's
+chapter 7; `docs/planning/PHASE-125 - PLI control flow and procedures.md`'s
+Part A has the survey).
+
+The design in one sentence: **every block is a VAX routine with a frame
+of its own, called by CALLS, finding the frames of the blocks around it
+through a static link its caller puts in R1; a call is matched to a
+signature, and its value comes back the way the VAX calling standard
+says for its type.**
+
+### 9.1 Statements that choose and repeat
+
+A DO group is lowered to blocks of the IR joined by branches
+(`ir/lowerstmt.go`): a WHILE's test before the body, an UNTIL's after
+it, a controlled DO's start, limit, and step each computed once into
+held temporaries (sema's `Held`), its test chosen by the step's sign when
+the step isn't a constant (14.1.4). Several specifications
+(`DO I = 1 TO 3, 10, 20 BY 5`) share one body: a hidden index says which
+specification's next step the loop's end takes. LEAVE jumps to the
+group's exit block, found in a map by the group sema matched it to.
+
+SELECT is a chain of tests in the order written, the first true WHEN's
+action run, then a jump out; with no OTHERWISE, falling off the end calls
+`PLIG$ERROR(1)`. GOTO a label constant is a branch to its statement's
+block. A LABEL value is two longwords, the statement's address and the
+frame of the activation it belongs to (`SetLabel`: `MOVAB label`, `MOVL
+FP`); a GOTO through one compares the frame with FP and jumps
+(`JumpVia`), and a frame of another activation calls `PLIG$ERROR(2)` until
+Phase 127's non-local GOTO. A GOTO to an element of a label array with a
+computed subscript is `CASEL` (`Switch`).
+
+`PLIG$ERROR` (PLIRTL_CONTROL) stands for the ERROR condition until Phase
+127: it writes a message with LIB$PUT_OUTPUT and stops the image with
+SS$_ABORT.
+
+### 9.2 Every block is a routine
+
+A begin block or an internal procedure is a routine of its own, named
+for the blocks around it (`OUTER.INNER`, `OUTER.BEGIN$14` for a begin
+block on line 14, as VAX-11 PL/I's traceback names one), with its own
+`.ENTRY`, its own frame, and its own AUTOMATIC variables, made afresh at
+each call; that is all recursion needs. A begin block is called where it
+stands (`CALLS #0`), and returns 0 at its END or 1 for a RETURN in it
+(which returns from the procedure around it, 13.1.6): its caller tests R0
+and returns too.
+
+A block reaches its own variables from FP. To reach an outer block's, it
+needs that block's frame, and the frame it was called from may be
+anything (a recursive call's, a sibling's). So the caller passes the
+**static link**, the frame of the block the callee is declared in, in
+R1, which the callee's first instruction saves in its frame (`$LINK`). A
+reference n blocks out walks the chain n times (`frameOf`: one load of
+`$LINK` per block between), and the IR's place carries that frame
+(`Mem.Frame`) so the code generator writes `@` or loads it into a
+register as it needs. The caller knows which frame to pass: its own FP
+when the callee is declared in the calling block, else the link walked
+out to the block that declares it.
+
+### 9.3 Parameters and arguments
+
+A parameter's slot holds its argument's address, copied from the
+argument list at entry (`Arg n` is `n*4(AP)`); the variable is reached
+through it (`Slot.Indirect`, so a `Mem` is `Deferred`). A
+`CHARACTER(*)` parameter's argument is a class S descriptor, whose
+pointer and length the slot keeps, eight bytes; an AUTOMATIC
+`CHARACTER(N)` with N an expression is made on the stack at block entry
+and kept the same way (`Type.Star`).
+
+Sema's `arguments` matches a call's written arguments to the callee's
+parameters (`args.go`): a variable of exactly the parameter's type goes
+by reference, its address; anything else is a **dummy argument**, the
+value converted into a temporary of the parameter's type whose address
+goes instead (DUMMYARG warns of a variable so converted, unless written
+in parentheses of its own). Arrays and structures must have their
+parameter's shape (TOPOLOGY) and always go by reference.
+
+### 9.4 Functions and their values
+
+A procedure with RETURNS is a function. Sema gives it a `$RESULT`
+symbol, the value's place inside it: RETURN(e) is the assignment of e,
+converted to the RETURNS type, to `$RESULT`, then the return, so a
+RETURN in a begin block reaches it through the link like any outer
+variable. Where the value goes is the calling standard's choice by type
+(`sema/functions.go`'s `ResultMechanism`):
+
+| RETURNS type | How the value comes back |
+|---|---|
+| FIXED BINARY, F/D/G FLOAT, ALIGNED BIT(≤32), LABEL, ENTRY | R0, or R0:R1: the function's eight-byte `$RESULT` slot loaded by `MOVQ` at its RET; the caller `MOVQ`s them to a temporary |
+| FIXED DECIMAL, H FLOAT, CHARACTER(n), BIT, PICTURE | a hidden first argument, the address of the caller's temporary; `$RESULT` is a parameter reached through it |
+| CHARACTER(n) VARYING | the same, by a class VS descriptor of the caller's temporary |
+| CHARACTER(*) | an empty class D descriptor the caller makes; RETURN fills it with LIBRTL's `STR$COPY_DX`, and the caller copies the string to the stack and gives the descriptor's storage back with `STR$FREE1_DX` |
+
+In the caller a function reference (`FuncCall`) is a place, like a
+variable: the IR's `funcCall` makes the call and gives back the value's
+temporary, so every path that reads a variable (a binary value, a
+string, a packed or floating operand) reads a function's value the same
+way. One subtlety: sema writes a small FIXED power as its products
+(`X**3` is `X*(X*X)`), the base's expression in each factor, so for
+`F(X)**3` the base is wrapped in a `Shared` node, computed once into a
+temporary at its first place and read at the others.
+
+A main procedure with RETURNS gives back a value in R0, which is the
+image's exit status. A function that reaches its END calls
+`PLIG$ERROR(4)`.
+
+### 9.5 Entry points and entry values
+
+An ENTRY statement is another way into its procedure, with its own
+parameters (`sema/entries.go`'s `EntryPoint`; every entry point's
+`Signature` is its parameters and RETURNS). The IR lowers the body once
+and gives each entry point a prologue after it (`entryPrologue`): it
+does what the routine's start does (saves the link, takes its result's
+and parameters' addresses from its own argument list, makes the
+run-time extents and AUTOMATIC INITIAL) and jumps to the ENTRY
+statement's place in the body, which reached in sequence does nothing.
+The code generator writes each prologue's `.ENTRY` with the routine's own
+entry mask and frame, since they share the frame and the registers.
+
+An ENTRY value is two longwords like a LABEL value: the routine's address
+and the static link its call needs (0 for an external procedure).
+`SetEntry` makes one from an entry constant, with the link the caller
+would have passed; a call through one (`Call.Via`) puts the routine's
+address in a register, the second longword in R1, and does `CALLS
+#n,(Rn)`. So an internal procedure stored in a variable, passed to
+another procedure, and called from there still finds the variables of
+the activation it was taken in.
+
+A call's `Callee` says which of three things is called: an internal
+procedure (its routine's name follows from its parent's, and the link
+from where the call stands), an external procedure (its global name, no
+link), or an entry value.
+
+### 9.6 Calling other languages
+
+A declared entry's descriptors say how each argument goes (13.2.2):
+`VALUE` puts a longword in the list, the argument converted to FIXED
+BINARY(31), BIT(32) ALIGNED, or an ENTRY value's routine address; `ANY`
+takes any variable by reference and makes dummies of the User's Guide's
+types; the `DESCRIPTOR` built-in passes a descriptor (the same class S,
+VS, SD, and UBS descriptors PUT LIST uses); `OPTIONS(VARIABLE)` lets a
+call give more arguments or fewer. A routine VMS or another language
+calls knows nothing of R1, so an internal procedure passed by value must
+need no static link: sema marks each block that reaches a variable,
+label, or procedure of a block around it (`upLevel`, at every name it
+resolves), and NOLINK refuses such a procedure once the whole program is
+analyzed. The modules corpus's `mixed` program links PL/I with MACRO and
+with govax's own FORTRAN, each calling back into PL/I.
+
+### 9.7 How it is tested
+
+Each pass's golden files (`doforms`, `gotos`, `begins`, `procs`, `args`,
+`functions`, `entries`, `foreign`) hold the statements, routines, and
+MACRO; sema's hold every message of the phase. The corpus runs
+`doforms`, `gotos`, `selerr` (SELECT's ERROR), `begins`, `procs`, `args`,
+`funcs` (every way a value comes back, and `$STATUS`), `entries`, and
+`recurse` (a tree, Ackermann, Hanoi, permutations), and the modules
+corpus `mixed`.
+
+### 9.8 What the phase leaves for later
+
+Non-local GOTO and the ERROR condition are Phase 127's (`PLIG$ERROR`
+until then). Arrays with `*` bounds, `CHARACTER(*) VARYING` and `BIT(*)`
+parameters, structures with `*` extents, and structure descriptors in an
+ENTRY declaration are NOTIMPL, as is an ENTRY statement whose RETURNS
+differs from its procedure's. A computed-length string, a
+`CHARACTER(*)` function's value among them, may be made only in an
+assignment, a PUT, or a RETURN. Omitted arguments in the middle of a list
+aren't read. Up-level references walk the link at every use until
+Phase 131's /OPTIMIZE.
