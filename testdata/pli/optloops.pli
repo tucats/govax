@@ -1,0 +1,48 @@
+/* What /OPTIMIZE's forwarding, common subexpressions, and loop
+   invariants (docs/planning/PHASE-131 - PLI optimizer.md, subtasks 6 and
+   8) must not do: divide in a loop that makes no trips; keep J*K out of
+   a loop whose call changes J; join two subscripts with a store between
+   them; or leave a loop's variable out of memory when an ON-unit, entered
+   from the loop, reads it. Its output was worked by hand. */
+OPTLOOPS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J, K, N, S, T, ZERO) FIXED BINARY(31), X(10) FIXED BINARY(31);
+
+    J = 3;
+    K = 4;
+    S = 0;
+    N = 0;
+    ZERO = 0;
+    DO I = 1 TO N;
+        S = S + 100 / ZERO;
+    END;
+    PUT SKIP EDIT(S) (F(5));
+
+    S = 0;
+    DO I = 1 TO 5;
+        S = S + J * K;
+        CALL BUMP;
+    END;
+    PUT SKIP EDIT(S, J) (F(5), F(5));
+
+    J = 2;
+    X = 0;
+    X(J * 2) = 7;
+    J = 3;
+    X(J * 2) = X(J * 2) + 1;
+    PUT SKIP EDIT(X(4), X(6)) (F(5), F(5));
+
+    T = 0;
+    ON ZERODIVIDE BEGIN;
+        T = T + I;
+        GOTO NEXT;
+    END;
+    DO I = 1 TO 3;
+        K = 10 / ZERO;
+NEXT:   ;
+    END;
+    PUT SKIP EDIT(T, I) (F(5), F(5));
+
+BUMP: PROCEDURE;
+    J = J + 1;
+END BUMP;
+END OPTLOOPS;

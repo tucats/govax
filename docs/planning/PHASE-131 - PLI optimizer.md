@@ -502,7 +502,7 @@ The survey's decisions drew no objection, and stand.
 6. **Forwarding and dead code** (done 2026-12-01).
 7. **Linkage** (done 2026-12-01): parameters through AP, the static link only where used,
    a function's value in R0, dummy arguments computed in place.
-8. **Common subexpressions and loop invariants.**
+8. **Common subexpressions and loop invariants** (done 2026-12-01).
 9. **Register allocation**, static links included.
 10. **Loop forms**: strength reduction for packed and character strides,
     `ACBL` for BY loops, `AOBLEQ` on limits.
@@ -738,3 +738,36 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     R0; a parameter a nested routine reads keeps its copy; a link a
     nested routine walks is kept. The corpus passed both ways first
     time, under the timeout.
+- **2026-12-01:** Subtask 8, common subexpressions and loop invariants
+  (`cse.go`, `invariant.go`).
+  - **Which values.** Both work on longword FIXED BINARY operations of
+    constants and loads of the routine's own slots, including the
+    argument list's. What may change such a value is forward.go's rule:
+    a store, a call that may touch it, or for an ON-visible slot,
+    anything that can raise.
+  - **CSE** takes the largest value a block computes twice with nothing
+    between changing it, then repeats.
+  - **Invariant motion** hoists into a new preheader block on the edges
+    into the loop, innermost loops first.
+    - A computation that can raise moves only from a block that runs on
+      every trip, and only if the loop has no calls and writes nothing
+      ON-visible (Decisions 5 and 6).
+    - Forward runs between two rounds of invariant motion, so that a
+      hoisted computation's leftover copy goes and what read it can move
+      too.
+  - **A bug the corpus found** (`funcs`, `evaluate`, and five others): a
+    conversion to a word (CVTLW) had been given a longword temporary. Only
+    longword values are taken now.
+  - **Tests.** `optloops.pli` joins the corpus, its output worked by hand:
+    - a zero-trip loop with a division by zero, which must not divide;
+    - an invariant that a called nested procedure changes;
+    - two subscripts with a store between them;
+    - an ON-unit, entered from a loop, that reads the loop's variable.
+
+    Unit tests: `TestCommonSubexpressions` and `TestLoopInvariants` (a
+    division in a block not run on every trip stays).
+  - **Gains.** `matmul` −42.8% (the survey's hand version reached −48.9%
+    at this stage; its remaining instructions are loads of the temporaries
+    into index registers, which registers take). `interest` is unchanged:
+    its subscripts' `I*6` is the code generator's scaling of a packed
+    element's index, which strength reduction (subtask 10) is for.

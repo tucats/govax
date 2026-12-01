@@ -31,14 +31,26 @@ type Pass struct {
 //   - linkage (linkage.go): parameters read through the argument list,
 //     the static link saved and passed only where something reads it, and
 //     a longword function's value returned straight in R0.
+//   - common subexpressions (cse.go): a value a block computes twice
+//     computed once, into a temporary;
+//   - loop invariants (invariant.go): what every trip of a loop computes
+//     the same computed once, before the loop.
 //
-// Forward runs again after linkage, for what the returns leave. Rotate
+// Forward runs again after linkage, for what the returns leave, and after
+// each round of loop invariants: a computation hoisted leaves a copy of
+// its temporary where it was ($C1 = $H1), which forward takes out, so
+// that what read the copy is seen to be invariant in the next round. Rotate
 // comes first, so that the copy of a loop's test it puts on the
 // way in is there for forward to settle.
 var Passes = []Pass{
 	{"rotate", func(r *ir.Routine, _ *Storage) { Rotate(r) }},
 	{"forward", Forward},
 	{"linkage", Linkage},
+	{"forward", Forward},
+	{"common subexpressions", CommonSubexpressions},
+	{"loop invariants", LoopInvariants},
+	{"forward", Forward},
+	{"loop invariants", LoopInvariants},
 	{"forward", Forward},
 }
 
