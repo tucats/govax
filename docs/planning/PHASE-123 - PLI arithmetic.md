@@ -687,6 +687,9 @@ Left for later phases:
 - **Phase 128**: PUT EDIT's F, E, and P format items reuse
   `plirtl_stream.mar`'s layouts (`SCALED_PATTERN`, `BINARY_SCALE`,
   `FLOAT_ITEM`); GET LIST reads numbers through the same conversions.
+  *(Resolved in Phase 128: F and P use the same layouts and E
+  `PLIG$$EDIT_NUMBER`'s FLOAT one; GET LIST's fields convert as an
+  assignment from a string does.)*
 - **Phase 131**: the code is one instruction per IR statement; shifts by
   zero, a packed temporary a following store could replace, and
   conversions of a value already converted are the optimizer's.

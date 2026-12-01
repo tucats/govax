@@ -1052,4 +1052,6 @@ The phase is done. Left for later, each where it belongs:
   every table is built when the program runs.
 - **Stream I/O** (Phase 128) will use PLIG$CVT_TEXT and
   PLIG$CVT_FROM_TEXT for GET and PUT EDIT, and the picture blocks for the
-  P format item.
+  P format item. *(Resolved in Phase 128: GET's fields are converted by the
+  compiled code as a string is assigned, PLIG$CVT_FROM_TEXT among its
+  routines; the P item edits and extracts through the picture blocks.)*

@@ -870,9 +870,14 @@ The phase is done. Left for later, each where it belongs:
   a condition names, for the FCB's address. ONFILE and ONKEY read them
   already. ENDPAGE's default has no page to put out until Phase 128.
   ONFILE for an I/O error's VAXCONDITION or ERROR (16.5.1) depends on how
-  those signals carry the file.
+  those signals carry the file. *(Resolved in Phase 128 for ENDFILE,
+  ENDPAGE, and UNDEFINEDFILE, signaled by `PLIG$$SIGNAL_FILE` with the
+  file's block as its cell, and ENDPAGE's default page; KEY is Phase
+  129's.)*
 - **The FILE attribute** is NOTIMPL (Phase 128), so a file condition names
-  SYSIN or SYSPRINT only.
+  SYSIN or SYSPRINT only. *(Resolved in Phase 128: any file constant; a
+  FILE VARIABLE in a condition is NOTIMPL, on Phase 128's follow-up
+  list.)*
 - **govax's choices, unconfirmed**: the report in PL/I's terms for an
   unhandled condition (`%PLI-F-ERROR` with the condition's severity, then
   the PL/I condition's line); UNDERFLOW's default message shown as a

@@ -177,7 +177,7 @@ questions, and a progress log extended as that phase is worked.
 | 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 127 | [PHASE-127 - PLI conditions](PHASE-127%20-%20PLI%20conditions.md) | ON, REVERT, SIGNAL, every condition, ON-units through GOVAX$PLIRTL's handler, non-local GOTO, ONCODE, the main procedure's default handling; the PLIMSG probe — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
-| 128 | [PHASE-128 - PLI stream IO](PHASE-128%20-%20PLI%20stream%20IO.md) | Files, OPEN and CLOSE, GET and PUT LIST and EDIT, every format item, print files, STRING, ENDFILE and UNDEFINEDFILE — planned 2026-11-29 |
+| 128 | [PHASE-128 - PLI stream IO](PHASE-128%20-%20PLI%20stream%20IO.md) | Files, OPEN and CLOSE, GET and PUT LIST and EDIT, every format item, print files, STRING, ENDFILE and UNDEFINEDFILE — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 129 | [PHASE-129 - PLI record IO and files](PHASE-129%20-%20PLI%20record%20IO%20and%20files.md) | READ, WRITE, REWRITE, DELETE on sequential, relative, and indexed files, the ENVIRONMENT options, the file-handling built-in subroutines, KEY, sharing — planned 2026-11-29 |
 | 130 | [PHASE-130 - PLI and VMS](PHASE-130%20-%20PLI%20and%20VMS.md) | govax's definition modules, services and RTL routines, global symbols, handlers and ASTs, interoperation with FORTRAN and MACRO — planned 2026-11-29 |
 | 131 | [PHASE-131 - PLI optimizer](PHASE-131%20-%20PLI%20optimizer.md) | `/OPTIMIZE` for PL/I's IR — planned 2026-11-29 |
@@ -1551,3 +1551,20 @@ STOP, the main procedure's end, a fatal ERROR, or image exit. The interim errors
 a cause (NOSELECT, CNVERR, ...). The corpus gains nine programs, among them a recursive-descent
 evaluator (`evaluate`); PLI.md's chapter 9, PLI-INTERNALS.md's section 11, and HELP PLI Conditions are
 written.
+
+**Phase 128** (done 2026-12-01) is stream I/O. A file constant is a file block, an overlaid section named
+for the file holding the FCB's address (0 until opened), the declared attributes, the ENVIRONMENT options
+IGNORE_LINE_MARKS and DEFAULT_FILE_NAME, and the name; its address is the file's identity, a FILE
+VARIABLE's value. GOVAX$PLIRTL gains five modules: PLIRTL_FILE (the FCB, kept for the image's life; OPEN's
+attribute merge, TITLE, SYSIN and SYSPRINT by logical name; implicit opening; UNDEFINEDFILE; CLOSE; the exit
+handler; a line's record as PRN VFC on a volume, FORTRAN carriage control on a terminal, or plain),
+PLIRTL_STREAM (`PLIG$IO_BEGIN`, `_PUT`, `_GET`, `_END`, a statement's 96-byte state in its caller's frame,
+RECURSIO, PUT LIST, STRING's own FCB), PLIRTL_GETLIST (fields; the compiled code converts each as a
+CHARACTER value of run-time length), PLIRTL_EDIT (format lists compiled as 16-byte entries in `$PDATA`,
+computed arguments evaluated once into the frame, a walker with groups and cycling), and PLIRTL_PRINT
+(lines and pages, ENDPAGE once a page, its default page, LINENO, PAGENO); GSMATCH 1,23. The parser takes
+the bare iteration factor; sema's FORMAT and R expansion. RMS writes and reads a sequential VFC record's
+control through RAB$L_RHB, and TYPE shows PRN records as the terminal would. At a terminal each PUT's line
+is shown at its end. The corpus gains thirteen programs, with input typed (`name.in`) and output files
+TYPEd (`name.type`), among them the manual's PUTE, GETS, GSTR, and PUTL and a paginated `payroll`; PLI.md's
+chapter 10, PLI-INTERNALS.md's section 12, and HELP PLI Stream_IO are written.

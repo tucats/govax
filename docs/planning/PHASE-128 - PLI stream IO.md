@@ -1,8 +1,10 @@
 # Phase 128 — PL/I stream I/O
 
-**Status:** in progress. Subtask 1, the survey (Part A), written
+**Status:** done 2026-12-01. Subtask 1, the survey (Part A), written
 2026-12-01, its recommendations accepted under the author's standing
-instruction ("The review"). Needs Phases 124 and 127. Part of the PL/I
+instruction ("The review"); subtasks 2 to 12 done 2026-12-01. "Where
+things stand", after the progress log, is the follow-up list. Needs Phases 124 and
+127. Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decision 12).
 
 ## Goal
@@ -118,7 +120,7 @@ Revised by the survey (A.18, question 14).
 11. **End to end** (done 2026-12-01): reports with headings and page breaks, programs
     reading terminal input (`name.in`) and files they wrote, the manual's
     examples (PUTE, GETS, GSTR, PUTL).
-12. **Close-out**: PLI-INTERNALS.md's section on stream I/O; PLI.md's
+12. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on stream I/O; PLI.md's
     chapter; HELP PLI's topic.
 
 ## Progress log
@@ -351,6 +353,47 @@ Revised by the survey (A.18, question 14).
   their first run. With `getlist` (GETS), `strio` (GSTR), `putedit`
   (PUTE), and `asking` (terminal input, `asking.in`), every example of
   chapter 17 whose output the manual shows is in the corpus.
+- **2026-12-01:** Subtask 12, close-out. PLI.md's chapter 10 (files,
+  OPEN and CLOSE, GET and PUT, LIST, EDIT and every format item, FORMAT
+  and R, print files and ENDPAGE, STRING, the terminal, the conditions),
+  its NOTIMPL example now READ's, its listings regenerated, and the
+  GOVAX$PLIRTL routine table; PLI-INTERNALS.md's section 12 (the file
+  block and FCB, opening and records, the statement calls and state, LIST
+  out and in, format tables and the walker, pages and ENDPAGE, STRING,
+  the terminal, the tests), section 4's SQUARES excerpts regenerated from
+  the current compiler, and the stale PUT_BEGIN mentions corrected; HELP
+  PLI Stream_IO, and HELP PLI GOVAX$PLIRTL's routine list; PLAN.md's
+  summary; the corpus README's thirteen rows and its `name.in` and
+  `name.type`; earlier phase docs' items marked resolved. Found while
+  writing: a FILE VARIABLE naming a condition's file (`ON ENDFILE(F)`) was
+  lowered as if F were a file constant, a block named F; sema now reports
+  it NOTIMPL (`notimpl.pli`).
+
+## Where things stand
+
+The phase is done. Left for later, each where it belongs:
+
+- **Phase 129**: record I/O (READ, WRITE, REWRITE, DELETE), ENVIRONMENT's
+  other options and their names' checks (Table 16-4), the KEY condition,
+  the FCB extended for record files; a FILE VARIABLE in a condition (ON,
+  REVERT, SIGNAL), its file block read when the statement runs.
+- **The terminal**: GET's NO_ECHO, NO_FILTER, and PURGE_TYPE_AHEAD and
+  PUT's CANCEL_CONTROL_O set RMS's RAB bits, which govax's terminal
+  ignores (its echo is the front end's).
+- **A conversion error's ON-unit**: a normal return from an ERROR ON-unit
+  for a GET's conversion ends the image, as every ERROR GOVAX$PLIRTL
+  raises does (Phase 127's rule); A.14's going on with the next item is
+  not done.
+- **STRING's FCB**: a GOTO out of an ON-unit during a PUT STRING or GET
+  STRING leaves the statement's FCB (and a GET's field buffer)
+  allocated.
+- **Phase 134's VMS round**, govax's choices unconfirmed: LIST's layout
+  where the manual shows none (Phase 120's A.5 and A.7); ENDPAGE's moves
+  (the rest of a move dropped, IBM's rule, A.6); the terminal flush's
+  carriage control ('$' then NUL, A.13); E format's digits and rounding
+  (A.9); a computed format argument evaluated once before the first
+  item (A.11); R's FORMAT statement in the same block; RECURSIO's test by
+  frames; ENDFILE kept until CLOSE.
 
 # Part A — the survey (2026-12-01)
 

@@ -16,7 +16,11 @@ conversion built-in has `name.msg`, the warnings PLI must give it (12.4.3:
 ASSIGNCVT, INITCVT, NOTARITH, NOTBIT), worked by hand like the output; PLI must give exactly
 those. Any other file here but this README and `.gitignore` (`name.inc`, a
 file a program's `%INCLUDE` names) is copied to the volume beside the
-programs before they run.
+programs before they run (a program's `name.dat`, the file it reads, among
+them). A program with `name.in` has that file typed at its terminal, a line
+at each read; one with `name.type` has the files it lists (one a line,
+files the program writes) shown by TYPE after RUN's output, so a print
+file's carriage control is held as the terminal shows it (Phase 128).
 
 The expected output is worked by hand from the 1983 manual's rules and the
 phase docs' choices (Phase 120's Part A: A.3.3's derived precisions, A.5's
@@ -115,6 +119,19 @@ Every program stays as later phases add theirs.
 | `errcodes.pli` | The ERROR condition's causes: an ERROR ON-unit names each by ONCODE and goes on by a GOTO to a label array element chosen by a subscript (from the ON-unit, a non-local GOTO): an unmatched SELECT (PLI$_NOSELECT), a label array's element that labels nothing (PLI$_LABELRANGE), a function's END reached (PLI$_INCRETURN), a CONTROLLED variable with no generation and FREE of a null pointer (govax's GOVAX-I-NOGENERATION and FREENULL), a string that isn't a number (PLI$_CNVERR), a picture that can't show a sign (PLI$_CVTPICERR) (Phase 127) |
 | `evaluate.pli` | End to end: a recursive-descent evaluator of seven expressions, its ON-units for ZERODIVIDE, FIXEDOVERFLOW, and a syntax error signaled as a VAXCONDITION value of its own each abandoning the recursion by a GOTO to the evaluating procedure's label; a FINISH ON-unit writing the summary at the main procedure's end (Phase 127) |
 | `deeptrace.pli` | An unhandled division by zero three procedures deep: the PL/I report, VMS's message and traceback naming each active procedure, then the middle procedure's FINISH ON-unit at image exit (Phase 127) |
+| `files.pli` | Files: file constants and FILE VARIABLEs assigned and compared, OPEN with TITLE through a variable, a print file's PRN records (SKIP(2), PAGE's form feed) and a stream file that isn't one, both TYPEd; CLOSE; SYSPRINT (Phase 128) |
+| `undeff.pli` | UNDEFINEDFILE: an ON-unit taking an OPEN's failure with ONFILE and ONCODE (RMS$_FNF); an unhandled attribute conflict's report (Phase 128) |
+| `putlist.pli` | PUT LIST of every type to a print file and to one that isn't (strings in apostrophes, doubled), repetitive items nested, an array after one, SKIP(0) printing over a line, LINE(6) (Phase 128) |
+| `getlist.pli` | GET LIST from `getlist.dat`: the manual's GETS data, fields by blanks and commas, quoted strings, bit strings in three bases into numbers and strings, null fields, SKIP(2), ENDFILE's ON-unit (Phase 128) |
+| `getmarks.pli` | ENVIRONMENT(IGNORE_LINE_MARKS) joining lines into one field, and a quoted string across lines without it, from `getmarks.dat` (Phase 128) |
+| `asking.pli` | Terminal input from `asking.in`: a PUT's question left open on the line, GET's OPTIONS(PROMPT), a null line read as zero, ENDFILE for SYSIN (Phase 128) |
+| `putedit.pli` | PUT EDIT: the manual's PUTE line for line, B in each base, F's rounding, E's digits, a field cut on the left, computed widths and factors, a list used again for more items, a factor of 0, TAB, COLUMN, SKIP, and R (Phase 128) |
+| `getedit.pli` | GET EDIT of every input item from `getedit.dat`: A, B and B4, F placing the point a field hasn't, E, P's value extracted by its picture, X, COLUMN, SKIP (Phase 128) |
+| `pages.pli` | A print file's pages: an ENDPAGE ON-unit's footing and the next page's heading, the interrupted statement going on after them, ENDPAGE's default page, LINENO, PAGENO, and the PAGENO pseudovariable (Phase 128) |
+| `strio.pli` | PUT STRING and GET STRING: the manual's GSTR, LIST to a VARYING string, EDIT to a fixed one padded, a GET STRING EDIT's last field, both ENDSTRING errors (Phase 128) |
+| `cnvget.pli` | A GET's conversion error from `cnvget.dat`: an ON-unit with ONCODE PLI$_CNVERR leaving by GOTO, the file's next GET, and the report with the file's name when no ON-unit takes it (Phase 128) |
+| `putl.pli` | The manual's PUTL, its data from `putl.dat`, to a print file and to a stream file that isn't one, both TYPEd (Phase 128) |
+| `payroll.pli` | A report: employees read by GET EDIT from fixed columns, pages of headings, rows, and an ENDPAGE footing, a total; a summary written by PUT LIST, closed, opened for input, and read back by GET LIST to its ENDFILE (Phase 128) |
 
 ## Programs of several compilations
 

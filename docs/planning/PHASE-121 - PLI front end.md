@@ -863,7 +863,9 @@ Left for later phases, each `NOTIMPL` naming it until then:
   `NULL()` as STATIC data.
 - **Phases 128 and 129**: file constants' program sections (UG Table 18-2's
   footnote 2), ENVIRONMENT's and the record statements' OPTIONS names
-  (Table 16-4, read but unchecked).
+  (Table 16-4, read but unchecked). *(Resolved in Phase 128 for the file
+  constants' sections, NOSHR by the footnote; ENVIRONMENT's and OPTIONS'
+  names are Phase 129's.)*
 - **Phase 132**: `/CHECK`'s subscript checking (a computed subscript is
   unchecked now; a constant one out of range is `SUBRANGE`); the storage
   map in a listing.

@@ -284,6 +284,15 @@ func (a *analyzer) condition(c *ast.Condition) (*Condition, bool) {
 			return nil, false
 		}
 
+		// A condition's file is a file block's address, known when
+		// compiling only for a file constant; a FILE VARIABLE's file
+		// would have to be read when the ON, REVERT, or SIGNAL runs.
+		if file.Class != File {
+			a.notImpl(name.Pos, "a FILE VARIABLE in a condition")
+
+			return nil, false
+		}
+
 		cond.File = file
 	case code == CondVax:
 		if c.Arg == nil {

@@ -747,7 +747,9 @@ subset is `%PLIG-E-NOTIMPL` naming it until then):
   flush (17.2.2), files other than SYSPRINT. The layout choices A.5 made
   (at least one blank, the first output on line 1, a too-wide FIXED
   BINARY value written whole, a begun empty line not written at exit) stay
-  unconfirmed.
+  unconfirmed. *(Resolved in Phase 128: every PUT option, LIST of every
+  type, the terminal flush at a PUT's end, and files of every kind; the
+  layout choices are still unconfirmed.)*
 - **Phase 131**: `/OPTIMIZE`, `macgen`'s branch pass on PL/I's code (one
   branch where one reaches, not round a BRW), and an `/OPTIMIZE` mode in
   `TestPLIPrograms`.

@@ -41,7 +41,7 @@ mechanism is the same.
 9. [Blocks, frames, and calls](#9-blocks-frames-and-calls)
 10. [Storage classes and based data](#10-storage-classes-and-based-data)
 11. [Conditions and ON-units](#11-conditions-and-on-units)
-12. Stream I/O and GOVAX$PLIRTL's files (Phase 128)
+12. [Stream I/O and GOVAX$PLIRTL's files](#12-stream-io-and-govaxplirtls-files)
 13. Record I/O and ENVIRONMENT (Phase 129)
 14. PL/I and VMS (Phase 130)
 15. The optimizer (Phase 131)
@@ -169,14 +169,16 @@ image, but by Go code, so the build is part of `go generate` and the
 result is the same on every machine:
 
 ```text
- mar/plirtl_vector.mar --MACRO--> PLIRTL_VECTOR.OBJ --+
- mar/plirtl_control.mar --MACRO--> PLIRTL_CONTROL.OBJ --+
-  mar/plirtl_stream.mar --MACRO--> PLIRTL_STREAM.OBJ  --+--LINK/SHAREABLE--> plirtl.exe
- mar/plirtl_convert.mar --MACRO--> PLIRTL_CONVERT.OBJ --+
-    mar/plirtl_bits.mar --MACRO--> PLIRTL_BITS.OBJ    --+
- mar/plirtl_picture.mar --MACRO--> PLIRTL_PICTURE.OBJ --+
-  mar/plirtl_string.mar --MACRO--> PLIRTL_STRING.OBJ  --+
-                       plirtl.opt (clusters, GSMATCH) --+
+  mar/plirtl_vector.mar --MACRO--> PLIRTL_VECTOR.OBJ    --+
+ mar/plirtl_control.mar --MACRO--> PLIRTL_CONTROL.OBJ   --+
+    mar/plirtl_file.mar --MACRO--> PLIRTL_FILE.OBJ      --+
+  mar/plirtl_stream.mar --MACRO--> PLIRTL_STREAM.OBJ    --+
+   mar/plirtl_print.mar --MACRO--> PLIRTL_PRINT.OBJ     --+
+ mar/plirtl_getlist.mar --MACRO--> PLIRTL_GETLIST.OBJ   --+--LINK/SHAREABLE--> plirtl.exe
+    mar/plirtl_edit.mar --MACRO--> PLIRTL_EDIT.OBJ      --+
+ mar/plirtl_convert.mar --MACRO--> PLIRTL_CONVERT.OBJ   --+
+         ... bits, picture, string, storage, condition, goto
+                         plirtl.opt (clusters, GSMATCH) --+
 ```
 
 `internal/rtlbuild` does this for both run-time libraries: given a
@@ -194,10 +196,11 @@ and a jump to the routine. A program linked against the library calls
 the entry, never the routine, so the routines can move as the library
 grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
 in the options file, is what lets a program linked today run with a
-later library. The vector holds thirty-nine entries so far: `PLIG$VERSION`
-(offset 0), `PLIG$STOP` (8), the stream output a compiled PUT LIST
-calls, `PLIG$PUT_BEGIN` (16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END`
-(32), in `plirtl_stream.mar`; the conversions between packed decimal
+later library. The vector holds forty-eight entries so far: `PLIG$VERSION`
+(offset 0), `PLIG$STOP` (8), the first PUT LIST's calls, `PLIG$PUT_BEGIN`
+(16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END` (32), which a program
+compiled before files were written calls for PUT LIST to SYSPRINT, in
+`plirtl_stream.mar` (section 12); the conversions between packed decimal
 and floating point the VAX has no instruction for, `PLIG$CVT_PF` (40)
 and `PLIG$CVT_FP` (48), in `plirtl_convert.mar`; the operations on
 bit strings longer than a longword, `PLIG$BIT_MOVE` (56), `PLIG$BIT_OP`
@@ -217,7 +220,12 @@ the conditions', `PLIG$ON` (232), `PLIG$REVERT` (240), `PLIG$HANDLER`
 (248), `PLIG$RESIGNAL` (256), `PLIG$ONCODE` (264), `PLIG$ONFILE` (272),
 `PLIG$ONKEY` (280), `PLIG$MAIN_HANDLER` (296), and `PLIG$FINISH` (304), in
 `plirtl_condition.mar`, and the non-local GOTO's, `PLIG$GOTO` (288), in
-`plirtl_goto.mar` (section 11). A routine one module calls in another without its
+`plirtl_goto.mar` (section 11); and stream I/O's (section 12),
+`PLIG$IO_BEGIN` (312), `PLIG$IO_PUT` (320), `PLIG$IO_END` (328), and
+`PLIG$IO_GET` (352), in `plirtl_stream.mar`, `PLIG$OPEN` (336) and
+`PLIG$CLOSE` (344), in `plirtl_file.mar`, and `PLIG$LINENO` (360),
+`PLIG$PAGENO` (368), and `PLIG$SET_PAGENO` (376), in `plirtl_print.mar`.
+A routine one module calls in another without its
 being part of the interface, as PUT LIST calls `PLIG$$EDIT_NUMBER`, has
 a global name with two dollar signs and no vector entry.
 
@@ -497,14 +505,22 @@ a PUT holds a list. `internal/pli/ir` turns it into a form that writes
 every step down, the **intermediate representation**:
 
 ```text
-routine SQUARES main frame 20
-  slot  I      -4    4   FIXED BINARY(31)
-  slot  $D1    -16   12  a LIST item's descriptor
-  slot  $T1    -20   4   a value for a statement
-  datum $K1    control SKIP(1)
-  datum $K2    descriptor SD L length 4 digits 31 scale 0 (prototype)
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine SQUARES main frame 120
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -104  96  a GET or PUT statement's state
+  slot  $D1    -116  12  a LIST item's descriptor
+  slot  $T2    -120  4   a value for a statement
+  datum $K1    descriptor SD L length 4 digits 31 scale 0 (prototype)
 B1:
   ; line 1
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
   ; line 3
   assign I = 1.L
   jump B2
@@ -512,15 +528,15 @@ B2:  ; DO's test
   branch le(I.L, 5.L) B3 B4
 B3:  ; DO's body
   ; line 4
-  call PLIG$PUT_BEGIN(addr($K1))
-  move $D1(12) = $K2(12)
+  call PLIG$IO_BEGIN(addr($T1), 19.L, addr(SYSPRINT), 1.L, 0.L, 0.L, 0.L, 0.L)
+  move $D1(12) = $K1(12)
   assign $D1+4 = addr(I)
-  call PLIG$PUT_ITEM(addr($D1))
-  assign $T1 = mul(I.L, I.L)
-  move $D1(12) = $K2(12)
-  assign $D1+4 = addr($T1)
-  call PLIG$PUT_ITEM(addr($D1))
-  call PLIG$PUT_END()
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  assign $T2 = mul(I.L, I.L)
+  move $D1(12) = $K1(12)
+  assign $D1+4 = addr($T2)
+  call PLIG$IO_PUT(addr($T1), addr($D1))
+  call PLIG$IO_END(addr($T1))
   ; line 5
   assign I = add(I.L, 1.L)
   jump B2
@@ -529,9 +545,14 @@ B4:  ; after the DO
   return 1.L
 ```
 
+A **static** is storage outside every frame: here SYSPRINT's **file
+block**, which the program names but doesn't declare (section 12), a
+section of its own named for the file, with the file's name in it.
+
 A **routine** is a block of the program, here the only one. Its frame
-holds **slots**: `I`, where sema put it, and two temporaries lowering
-added beneath it. Its constant data are **datums**, which will go in
+holds **slots**: `I`, where sema put it; `$ONTABLE`, the ON-unit table
+every main procedure has (section 11); and three temporaries lowering
+added beneath them. Its constant data are **datums**, which will go in
 read-only storage, each made once however many statements use it.
 
 The code is **basic blocks**, B1 to B4: runs of statements with no
@@ -548,16 +569,19 @@ rules become explicit:
   the loop ends, so that changing the variables it was computed from
   doesn't change it.
 - **PUT LIST.** PUT is GOVAX$PLIRTL's work, so it becomes calls:
-  `PLIG$PUT_BEGIN` with the statement's control block ($K1, the SKIP
-  count), `PLIG$PUT_ITEM` once per item, then `PLIG$PUT_END`. Each item
-  goes by a **descriptor**, the VAX calling standard's way of passing a
-  value with its type: here class SD (scaled decimal), data type L
-  (longword), 31 digits. The digits are the precision, which is how the
-  library learns how wide to make the item. `I` lives in the frame, and
-  so has no fixed address, so its descriptor is built in the frame
-  ($D1) at each use: a prototype ($K2) copied in, then `I`'s address
-  stored in it. `I*I` is computed into a temporary ($T1) first and
-  described the same way.
+  `PLIG$IO_BEGIN` with the statement's **state** ($T1, 96 bytes of the
+  frame the library keeps its place in), its control bits (19: PUT,
+  LIST, SKIP), the file's block, and the SKIP count; `PLIG$IO_PUT` once
+  per item; then `PLIG$IO_END`. Each item goes by a **descriptor**, the
+  VAX calling standard's way of passing a value with its type: here
+  class SD (scaled decimal), data type L (longword), 31 digits. The
+  digits are the precision, which is how the library learns how wide to
+  make the item. `I` lives in the frame, and so has no fixed address, so
+  its descriptor is built in the frame ($D1) at each use: a prototype
+  ($K1) copied in, then `I`'s address stored in it. `I*I` is computed
+  into a temporary ($T2) first and described the same way.
+- **The handler.** `sethandler` puts the main procedure's condition
+  handler in the frame, and the ON-unit table is set empty (section 11).
 - **The procedure's end** returns 1, SS$_NORMAL, to whoever called the
   main procedure, which ends the image successfully.
 
@@ -584,21 +608,34 @@ uses too. After the header the driver writes, SQUARES.MAR is:
 ```text
         $DSCDEF                         ; descriptor codes, DSC$K_
 
-; Storage map for SQUARES, the main procedure: a frame of 24 bytes below FP
-;   I         FIXED BINARY(31)                                -8(FP)   SQUARES.I
-;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SQUARES.$ONTABLE
-;   $D1       a LIST item's descriptor                        -20(FP)  SQUARES.$D1
-;   $T1       a value for a statement                         -24(FP)  SQUARES.$T1
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+        .PSECT  SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+        .BLKB   4
+        .LONG   0[2]
+        .BYTE   8
+        .ASCII  /SYSPRINT/
+        .BLKB   23
+
+; Storage map for SQUARES, the main procedure: a frame of 120 bytes below FP
+;   I         FIXED BINARY(31)                                -8(FP)    SQUARES.I
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    SQUARES.$ONTABLE
+;   $T1       a GET or PUT statement's state                  -104(FP)  SQUARES.$T1
+;   $D1       a LIST item's descriptor                        -116(FP)  SQUARES.$D1
+;   $T2       a value for a statement                         -120(FP)  SQUARES.$T2
 ;
 SQUARES.I = -8                          ; I, FIXED BINARY(31)
 SQUARES.$ONTABLE = -4                   ; $ONTABLE, the ON-unit table: its cells, then their count
-SQUARES.$D1 = -20                       ; $D1, a LIST item's descriptor
-SQUARES.$T1 = -24                       ; $T1, a value for a statement
+SQUARES.$T1 = -104                      ; $T1, a GET or PUT statement's state
+SQUARES.$D1 = -116                      ; $D1, a LIST item's descriptor
+SQUARES.$T2 = -120                      ; $T2, a value for a statement
 
         .PSECT  $PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
-SQUARES.$K1:                            ; a PUT statement's control block
-        .LONG   1                       ; SKIP's count, 0 for none
-SQUARES.$K2:                            ; a descriptor's prototype
+SQUARES.$K1:                            ; a descriptor's prototype
         .WORD   4                       ; length
         .BYTE   DSC$K_DTYPE_L,DSC$K_CLASS_SD
         .LONG   0                       ; address: set at each use
@@ -607,7 +644,7 @@ SQUARES.$K2:                            ; a descriptor's prototype
         .PSECT  $CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
 ;    1  SQUARES: PROCEDURE OPTIONS(MAIN);
         .ENTRY  SQUARES,^M<IV,DV>
-        SUBL2   #24,SP                  ; the frame
+        SUBL2   #120,SP                 ; the frame
         MOVAB   G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
         CLRL    SQUARES.$ONTABLE(FP)
 ;    2      DECLARE I FIXED BINARY(31);
@@ -619,20 +656,30 @@ SQUARES.$2:                             ; DO's test
         BRW     SQUARES.$1
 SQUARES.$3:
 ;    4          PUT SKIP LIST(I, I*I);
-        PUSHAB  SQUARES.$K1
-        CALLS   #1,G^PLIG$PUT_BEGIN
-        MOVQ    SQUARES.$K2,SQUARES.$D1(FP)
-        MOVL    SQUARES.$K2+8,SQUARES.$D1+8(FP)
+        PUSHL   #0
+        PUSHL   #0
+        PUSHL   #0
+        PUSHL   #0
+        PUSHL   #1
+        PUSHAB  SYSPRINT.$BASE
+        PUSHL   #19
+        PUSHAB  SQUARES.$T1(FP)
+        CALLS   #8,G^PLIG$IO_BEGIN
+        MOVQ    SQUARES.$K1,SQUARES.$D1(FP)
+        MOVL    SQUARES.$K1+8,SQUARES.$D1+8(FP)
         MOVAB   SQUARES.I(FP),SQUARES.$D1+4(FP)
         PUSHAB  SQUARES.$D1(FP)
-        CALLS   #1,G^PLIG$PUT_ITEM
-        MULL3   SQUARES.I(FP),SQUARES.I(FP),SQUARES.$T1(FP)
-        MOVQ    SQUARES.$K2,SQUARES.$D1(FP)
-        MOVL    SQUARES.$K2+8,SQUARES.$D1+8(FP)
-        MOVAB   SQUARES.$T1(FP),SQUARES.$D1+4(FP)
+        PUSHAB  SQUARES.$T1(FP)
+        CALLS   #2,G^PLIG$IO_PUT
+        MULL3   SQUARES.I(FP),SQUARES.I(FP),SQUARES.$T2(FP)
+        MOVQ    SQUARES.$K1,SQUARES.$D1(FP)
+        MOVL    SQUARES.$K1+8,SQUARES.$D1+8(FP)
+        MOVAB   SQUARES.$T2(FP),SQUARES.$D1+4(FP)
         PUSHAB  SQUARES.$D1(FP)
-        CALLS   #1,G^PLIG$PUT_ITEM
-        CALLS   #0,G^PLIG$PUT_END
+        PUSHAB  SQUARES.$T1(FP)
+        CALLS   #2,G^PLIG$IO_PUT
+        PUSHAB  SQUARES.$T1(FP)
+        CALLS   #1,G^PLIG$IO_END
 ;    5      END;
         ADDL2   #1,SQUARES.I(FP)
         BRW     SQUARES.$2
@@ -653,6 +700,12 @@ Reading it from the top:
   debugger can examine `SQUARES.I`. Every name the routine owns is the
   routine's name, a period, and the thing's name, so two procedures'
   `I`s never clash.
+- **The file's block** is a program section of its own, named
+  SYSPRINT, overlaid (OVR) and global (GBL), so that every module that
+  names SYSPRINT shares one block, as FORTRAN's COMMON blocks are
+  shared: the control block's address (0 until the file is opened), the
+  file's attributes and ENVIRONMENT options (none declared), and its
+  name, for messages and for opening it (section 12).
 - **The constant data** go in `$PDATA`, a read-only psect. The
   descriptor's prototype has address 0, filled in at each use.
 - **The entry.** `.ENTRY` makes SQUARES a procedure CALLS can call, with
@@ -660,7 +713,7 @@ Reading it from the top:
   expects kept (none here), and the IV and DV bits, which make integer
   and decimal overflow trap. The VAX's `CALLS` builds the frame's top
   (saving FP, AP, and the PC to return to); the compiler's `SUBL2
-  #24,SP` makes room below it for the 24 bytes of slots. A main
+  #120,SP` makes room below it for the 120 bytes of slots. A main
   procedure then puts its condition handler, `PLIG$MAIN_HANDLER`, in
   the frame's first longword, where VMS looks for one, and sets its
   ON-unit table's count, at -4(FP), to 0 (section 11); at its END it
@@ -674,14 +727,15 @@ Reading it from the top:
   distance; Phase 131's optimizer will make it one branch where one
   reaches.
 - **Operands in place.** The VAX takes an operand straight from memory,
-  so `I*I` into $T1 is one instruction, `MULL3 I,I,$T1`, and `I = I + 1`
+  so `I*I` into $T2 is one instruction, `MULL3 I,I,$T2`, and `I = I + 1`
   is `ADDL2 #1,I`. Registers hold only what an operation computes when
   its result isn't stored at once. For a larger expression, the code
   generator picks registers R0 to R5 by Sethi and Ullman's rule:
   compute first the operand that needs more registers, so that its
   value, one register, is held while the other is computed.
-- **Calls.** An argument is pushed (`PUSHAB`, the address of the
-  control block or the descriptor), then `CALLS #n` with the count. `G^`
+- **Calls.** The arguments are pushed last first (`PUSHL` a value,
+  `PUSHAB` an address: the state's, the file block's, the descriptor's),
+  then `CALLS #n` with the count. `G^`
   says the routine is in another image, GOVAX$PLIRTL, whose address LINK
   and the image activator fill in.
 - **The source lines** are comments, each with its number, before the
@@ -698,7 +752,7 @@ before it is written; a fault is again a `COMPILERBUG`.
 
 From here the program is a MACRO program like any other. MACRO
 assembles SQUARES.MAR into SQUARES.OBJ with no message. LINK finds
-`PLIG$PUT_BEGIN`, `PLIG$PUT_ITEM`, and `PLIG$PUT_END` among
+`PLIG$IO_BEGIN`, `PLIG$IO_PUT`, and `PLIG$IO_END` among
 GOVAX$PLIRTL's universal symbols (section 2) and makes SQUARES.EXE, which
 names GOVAX$PLIRTL as a shareable image it needs. RUN maps both and calls
 SQUARES:
@@ -712,17 +766,20 @@ $ RUN SQUARES
              5              25
 ```
 
-The output's layout is GOVAX$PLIRTL's work, in `plirtl_stream.mar`:
+The output's layout is GOVAX$PLIRTL's work, in `plirtl_file.mar` and
+`plirtl_stream.mar` (section 12 has the whole of it):
 
-- **SYSPRINT.** The first `PLIG$PUT_BEGIN` opens SYSPRINT, PL/I's
-  standard print file: a `$CREATE` of SYS$OUTPUT, its records with
-  FORTRAN carriage control. It also declares an exit handler, which
-  writes the last line and closes the file whenever and however the
-  image ends.
-- **SKIP.** `PLIG$PUT_BEGIN` writes the line begun so far, if any, and
+- **SYSPRINT.** The first `PLIG$IO_BEGIN` finds SYSPRINT's block's
+  control block address still 0, and so opens the file, as PL/I opens a
+  file a PUT names that isn't open: STREAM OUTPUT PRINT, by `$CREATE` of
+  SYSPRINT's logical name, or SYS$OUTPUT, its records written with
+  FORTRAN carriage control because SYS$OUTPUT is a terminal. It also
+  declares an exit handler, which writes the last line and closes every
+  file whenever and however the image ends.
+- **SKIP.** `PLIG$IO_BEGIN` writes the line begun so far, if any, and
   begins a new one. The first PUT's SKIP finds no line begun, so the
   output starts on line 1 with no blank line before it.
-- **Each item.** `PLIG$PUT_ITEM` reads the descriptor. For a FIXED
+- **Each item.** `PLIG$IO_PUT` reads the descriptor. For a FIXED
   BINARY(31) value it converts the longword to 31 packed decimal digits
   (`CVTLP`), then lets `EDITPC`, the VAX's instruction for formatting
   numbers, write them as 34 characters: leading zeros blank, a minus
@@ -1516,7 +1573,7 @@ MTHRTL's shims and the compiler import.
 
 ### 7.10 Writing numbers: PUT LIST in GOVAX$PLIRTL
 
-PUT LIST passes each item to `PLIG$PUT_ITEM` with a class SD descriptor
+PUT LIST passes each item to `PLIG$IO_PUT` with a class SD descriptor
 saying what it is: the data type (packed, a binary integer, F, D, G, H),
 the precision in DSC$B_DIGITS (or the length, for packed), and the scale
 in DSC$B_SCALE, as the negative power of ten the calling standard
@@ -1730,9 +1787,9 @@ The ERROR condition was `OTS$_INPCONERR` or `OTS$_OUTCONERR` until Phase
 a PUT statement; an IF's or DO's test that needs one is NOTIMPL until a
 later phase lets a test's room go back on each of its edges. The run-time
 extents of AUTOMATIC strings (`CHARACTER(N)` with N computed at block
-entry) are Phase 125's, with parameters' `*` extents. Phase 128's GET and
-PUT EDIT will use the same conversion routines, and its P format item the
-picture blocks.
+entry) are Phase 125's, with parameters' `*` extents. GET and PUT EDIT
+use the same conversion routines, and the P format item the picture
+blocks (section 12).
 
 ## 9. Blocks, frames, and calls
 
@@ -2107,7 +2164,7 @@ condition's name or key from its signal array (`PLIG$ONFILE`,
 `PLIG$ONKEY`). A file's condition carries four arguments after its value:
 the file's name by descriptor (for the message, and ONFILE), the file's
 *cell* (an external longword in a section named for the file, its
-identity; Phase 128's control block's address will go there), flags (1
+identity, which holds its control block's address, section 12), flags (1
 for a SIGNAL statement, whose ONFILE is the null string), and the key.
 
 ### 11.4 How an ON-unit ends
@@ -2189,9 +2246,284 @@ the programs that end in an unhandled condition show the PL/I report.
 
 ### 11.7 What the phase leaves for later
 
-The I/O conditions' sources (ENDFILE, ENDPAGE, KEY, UNDEFINEDFILE) are
-Phases 128 and 129's, which signal them through the file convention
-above; ENDPAGE's default has no page to put out until then. The shape of
+The I/O conditions' sources are stream I/O's (section 12: ENDFILE,
+ENDPAGE, UNDEFINEDFILE) and record I/O's (Phase 129: KEY), which signal
+them through the file convention above. The shape of
 the PL/I report, UNDERFLOW's default message, an ERROR ON-unit's normal
 end, and FINISH run once where the User's Guide describes loops are
 govax's choices, unconfirmed.
+
+## 12. Stream I/O and GOVAX$PLIRTL's files
+
+Phase 128 (`planning/PHASE-128 - PLI stream IO.md`) gave PL/I its
+files and stream I/O: FILE constants and variables, OPEN and CLOSE,
+GET and PUT with LIST, EDIT, and STRING, print files' lines and pages,
+and the conditions ENDFILE, ENDPAGE, UNDEFINEDFILE, and a conversion's
+ERROR. The compiler's part is small: it describes each file, evaluates
+what a statement names, and calls GOVAX$PLIRTL, which does the rest.
+The library's part is four new MACRO modules: `plirtl_file.mar` (files,
+records), `plirtl_stream.mar` (the statements, LIST), `plirtl_getlist.mar`
+(LIST's input fields), `plirtl_edit.mar` (format lists), and
+`plirtl_print.mar` (lines and pages).
+
+### 12.1 A file's block and its FCB
+
+A file constant (`DECLARE REPORT FILE PRINT OUTPUT`, or SYSPRINT, which
+a program uses without declaring) is a **file block**: a program section
+named for the file, overlaid and global like a FORTRAN COMMON block, so
+that every module naming REPORT shares one (an INTERNAL file's is in
+`$DATA`). sema works out the file's description (`sema/files.go`:
+`Description`, the attributes of Table 16-1 as bits GOVAX$PLIRTL uses
+too), and lowering fills the block (`ir/lowercondition.go`'s
+`fileCell`):
+
+```text
+  +0   the FCB's address, 0 until the file is first opened
+  +4   the declared attributes (STREAM 1, RECORD 2, INPUT 4, OUTPUT 8, ...)
+  +8   ENVIRONMENT's options applied in this phase (IGNORE_LINE_MARKS,
+       DEFAULT_FILE_NAME)
+  +12  the file's name, a counted string (32 bytes)
+  +44  DEFAULT_FILE_NAME's text, a counted string, if there is one
+```
+
+The block's address is the file's identity. It is what a FILE value
+holds (`FileValue`, a longword: a FILE VARIABLE, a FILE parameter, a
+function returning FILE), what an ON-unit for `ENDFILE(IN)` is keyed on
+(section 11.2), and what ONFILE finds the name in. A file value must be
+able to name a file not yet opened, so it can't be the FCB's address,
+which doesn't exist until then. FILE values may only be assigned,
+passed, and compared with `=` and `^=` (FILEUSE otherwise).
+
+The **file control block** (FCB) is the library's: made with
+LIB$GET_VM at the file's first opening, linked on a list, and kept for
+the image's life, so that LINENO still answers after a CLOSE and a file
+opened again reuses it. It holds what the opening settled (the merged
+attributes, the line size and page size, flags such as PRINT, INPUT,
+TERMINAL, EOF), the place in the file (line, page, column), the line's
+buffer, GET's field buffer, the last RMS status, and the RMS blocks
+themselves: a FAB, a RAB, a NAM, the expanded name, the title, and the
+default name. `plirtl_file.mar`'s header lists every field; R11 holds
+the FCB's address throughout the stream modules.
+
+### 12.2 Opening, closing, and records
+
+`PLIG$OPEN(file, attributes, title, linesize, pagesize, env, dfn)`
+merges the OPEN statement's attributes with the declaration's, adds
+the implied ones (Table 16-2: PRINT implies OUTPUT and STREAM; no
+INPUT or OUTPUT means INPUT; ...), checks for conflicts, and opens:
+`$OPEN` for input, `$CREATE` for output. The name is TITLE's, else the
+file's own name; SYSIN and SYSPRINT are first looked for as logical
+names and fall back to SYS$INPUT and SYS$OUTPUT (Table 16-3); the
+default type is `.DAT`, after DEFAULT_FILE_NAME. A GET or PUT that
+finds the file unopened opens it the same way (`PLIG$$IMPLICIT_OPEN`),
+with STREAM and INPUT or OUTPUT. A failure signals UNDEFINEDFILE with
+the file; if an ON-unit for it returns normally having opened the file,
+the statement goes on, else ERROR. The first opening also declares an
+exit handler, which ends each open file's line and closes it however
+the image ends; `PLIG$CLOSE` does the same for one file.
+
+A stream file's lines are records, kept in the FCB's buffer until the
+line ends and then written with the carriage control that places them
+(`PLIG$$WRITE_LINE`). The FCB keeps the advance owed before the next
+record: 1 for the next line, n after SKIP(n), 0 to print over a line,
+and a pending form feed. How that is written depends on the file:
+
+- **A print file on a volume** is VFC records with two bytes of fixed
+  control, PRN (as VMS's own print files are): the first byte the line
+  feeds before the record, or a form feed; the second a carriage return
+  after. The library points `RAB$L_RHB` at the two bytes. govax's RMS
+  took this phase to write and read a sequential VFC record's control
+  from `RAB$L_RHB` when a program gives one (`internal/rms`'s `put.go`
+  and `get.go`); TYPE renders such a file as a terminal would, and
+  CONVERT carries the control over.
+- **A print file on a terminal or process-permanent file** (SYSPRINT,
+  usually) is written with FORTRAN carriage control, as FTNRTL writes
+  it: ' ' for a new line, '1' for a new page, '+' to print over.
+- **Any other stream file** is plain records, one a line, a blank line
+  an empty record.
+
+### 12.3 A statement's calls and its state
+
+A GET or PUT is three kinds of call, which `ir/lowerstream.go` makes:
+
+```text
+  PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format, args)
+  PLIG$IO_PUT(state, descriptor)      once per data item, PUT
+  PLIG$IO_GET(state, field, kind)     once per data item, GET
+  PLIG$IO_END(state)
+```
+
+`control` is the statement's bits: PUT (else GET), LIST, EDIT, STRING,
+SKIP, LINE, PAGE, and above them the OPTIONS (NO_ECHO, NO_FILTER,
+PURGE_TYPE_AHEAD, CANCEL_CONTROL_O). `file` is the file block's address,
+or for STRING the string's descriptor; `skip` and `line` the options'
+values, evaluated before the call. `PLIG$IO_BEGIN` finds the FCB
+(opening the file if it must), checks the statement may use it (a PUT
+an output stream file, NOTOUT, NOTSTREAM; SKIP's count in range,
+INVSKIP), and does PAGE, LINE, and SKIP, in that order, wherever they
+were written (17.1.2.1).
+
+`state` is 96 bytes of the calling routine's frame (`StateSize`; the
+slot is "a GET or PUT statement's state"), where the library keeps the
+statement's place: the FCB, the control bits, STRING's string and
+position, EDIT's format list, its arguments, its place in the list and
+its groups' counters, and GET's PROMPT. It lives in the caller's frame,
+not the FCB, because a statement can begin while another on the same
+file is under way: a PUT in an ENDPAGE ON-unit writes the file whose PUT
+signaled it, and each needs its own place. The FCB notes which
+statement is running (`F_BUSY`, `FCB_BUSYSTATE`). A new statement on a
+busy file is RECURSIO only if the busy one's state is in a frame still
+active above the new one's caller (a function an item calls writing to
+the file); if it is in the caller's own frame or a frame gone, a GOTO
+left that statement, and the new one takes the file over.
+
+### 12.4 LIST, out and in
+
+**PUT LIST** passes each item by descriptor, as section 7.10 describes,
+and `PLIG$IO_PUT` converts it to characters as PL/I converts a value to
+CHARACTER. In a print file an item goes at the next tab stop (columns 1,
+9, 17, ...), at least a blank past the item before; in any other file,
+after one blank, a CHARACTER item in apostrophes with each apostrophe
+doubled (so GET LIST can read it back). An item that doesn't fit in what
+is left of the line starts the next. A repetitive item, `(A(I) DO I = 1
+TO N)`, is a DO loop round the item's calls, which sema makes a
+`DataDo` and lowering lowers as any DO, with the statement's state at
+hand.
+
+**GET LIST** splits the work the other way. GOVAX$PLIRTL only finds the
+next field (`plirtl_getlist.mar`: blanks and a comma separate fields; a
+quoted string, which may cross lines, its apostrophes undoubled; `'1010'B`
+and its B2, B3, B4 forms; a null field between two commas; ENDFILE at the
+file's end) and gives back its address and length in a slot (`$T2`, "a
+GET's field"), with R0 1, or 0 for a null field, which leaves the target
+as it was. The compiled code then assigns the field to the target as a
+CHARACTER value of run-time length (`getTargets`, through `storeHeld`),
+so every target type, arrays and structures included, converts exactly
+as an assignment from a string would, with the same CONVERSION and
+ERROR. The one thing the library must know of the target is `kind`:
+whether it is arithmetic, since a bit-string field read into a number
+is its value (`'101'B` gives 5), into anything else its bits as 0s and
+1s.
+
+From `files.ir`, `GET FILE(IN) SKIP(2) LIST(T, ...)`, T a
+`CHARACTER(20) VARYING`:
+
+```text
+  call PLIG$IO_BEGIN(addr($T1), 274.L, addr(IN), 2.L, 0.L, addr($K6), 0.L, 0.L)
+  call $T3 = PLIG$IO_GET(addr($T1), addr($T2), 0.L)
+  branch ne($T3.L, 0.L) B8 B9
+B8:  ; a GET's field assigned
+  assign $T4 = $T2+4.L
+  when gt($T4.L, 20.L) {assign $T4 = 20.L}
+  move T+2($T4.L<=20) = @$T2($T4.L<=32767)
+  assign T = cvt.W($T4.L)
+  jump B9
+```
+
+A conversion error in that assignment is reported with the file
+(16.5.3's form): `PLIG$ERROR` asks `PLIG$$FIELD_FILE` for the FCB of the
+field `PLIG$IO_GET` gave last, and adds CONVFILE and FILENAME to the
+message.
+
+### 12.5 EDIT: format lists as tables
+
+A format list is analyzed by sema (`sema/format.go`: a `FormatItem` per
+item, its arguments FIXED BINARY(31), a P item's picture, an iteration
+factor, a group's items; checked for the statement using it, since LINE,
+PAGE, and TAB can't be used in a GET, nor any control item but X with
+STRING). An R item is replaced by its FORMAT statement's items as a
+group, the FORMAT statement analyzed once and each use checked again;
+an R that leads back to its own FORMAT statement is FORMATCYCLE.
+
+Lowering compiles the list into a table in `$PDATA` (`FormatDatum`), 16
+bytes an entry: the kind, flags, a B item's bits per digit, two
+arguments, and a P item's picture block (section 8) or, for a group's
+start, the number of entries to its end. An argument that is a constant
+is in the table; one that is computed (`X(N)`, `A(N+1)`, a factor `(N)`)
+is evaluated once, in order, before the statement's first item, into a
+vector in the frame, and the table holds its index. In the IR dump,
+`$n` is such an index and `<2>` a factor:
+
+```text
+  datum $K10   format (<2> F<5,1> ) X<$0> (<$1> A<$2> ) (<1> B4<8> E<10,2> P<$K9> TAB<2> LINE<3> PAGE ) end
+```
+
+`plirtl_edit.mar`'s NEXT_ITEM walks the table for each data item: it
+runs the control items it meets (X, COLUMN, SKIP, LINE, PAGE, TAB),
+enters and repeats groups (a factor of 0 or less passes a group over),
+and at the end starts the list again, so `PUT EDIT(A, B, C) (F(5))`
+uses F(5) three times. A list with no data item at all is ERROR,
+INVFORMAT. The data items' output: A and B cut a string on the right; F
+rounds half away from zero and E writes d+1 digits; P goes through
+`PLIG$PIC_EDIT`; a number too wide for its field is cut on the left
+(17.3.1). Input reads the field's width of characters (a short line's
+field padded with blanks) and hands them over as GET LIST's fields are,
+F and E with blanks dropped and the point placed d digits from the end
+when the field has none.
+
+### 12.6 Print files: lines, pages, and ENDPAGE
+
+A print file counts its lines and pages (`plirtl_print.mar`; LINENO,
+PAGENO, and the PAGENO pseudovariable are `PLIG$LINENO`, `PLIG$PAGENO`,
+and `PLIG$SET_PAGENO`). Every move down the page goes through
+`PLIG$$NEW_LINE`, so ENDPAGE has one source: the first move past the
+page's last line (SKIP, LINE, a full line, an EDIT item) goes to the
+line after it and signals ENDPAGE for the file; the rest of that move
+is dropped (IBM's rule, which the VAX-11 manual's text, contradicting
+itself, doesn't settle), so the interrupted statement goes on wherever
+the ON-unit left the file. No ENDPAGE comes again until a new page. With
+no ON-unit, the main procedure's handler (section 11.5) begins a new
+page (`PLIG$$DEFAULT_PAGE`); a SIGNAL statement's ENDPAGE has no
+default action.
+
+### 12.7 PUT STRING and GET STRING
+
+STRING passes the string's descriptor in the file's place (class VS for
+a VARYING target). `PLIG$IO_BEGIN` gives the string an FCB of its own
+for the statement (LIB$GET_VM, the FCB's fields without RMS's blocks),
+its buffer the string itself and its line size the string's length, so
+every LIST and EDIT routine works on it unchanged. A new line on it,
+writing past its end or reading past it, is ERROR, ENDSTRING
+(`STRING_ERROR`). `PLIG$IO_END` sets a VARYING target's length, or pads
+a fixed one with blanks, and frees the FCB.
+
+### 12.8 The terminal
+
+Two rules make SYSPRINT and SYSIN on a terminal behave as a person at
+it expects (`PLIG$$FLUSH_LINE`, `MARK_REPLIED`). At each PUT's end, a
+terminal's line is shown as far as it goes, though not yet ended, with
+'$' carriage control the first time (no carriage return after it) and
+NUL control for later parts; so `PUT SKIP LIST('Name?'); GET
+LIST(NAME);` shows the question before the GET reads, and a PUT's line
+comes before an error's messages, not after them. A line read at the
+terminal ends such a line on the screen, so its rest goes on a new
+line. GET's PROMPT option is the RAB's prompt (`RAB$L_PBF`), and the
+other OPTIONS set the RAB's terminal bits, which govax's terminal
+doesn't honor yet.
+
+### 12.9 How it is tested
+
+- **sema and IR goldens:** `files.pli` in `internal/pli/sema/testdata`
+  and `internal/pli/ir/testdata`: file blocks, OPEN and CLOSE, every
+  statement form, repetitive items, format tables, and the messages.
+- **The corpus** (`testdata/pli`, run by `TestPLIPrograms`): `files`,
+  `undeff`, `putlist`, `getlist`, `getmarks`, `asking`, `putedit`,
+  `getedit`, `pages`, `strio`, `cnvget`, `putl`, and `payroll`. A
+  program's `name.dat` is its input file, `name.in` is typed at its
+  terminal, and `name.type` lists files it writes, which the runner
+  TYPEs into the output, so a print file's PRN control is checked as
+  the terminal shows it. The manual's examples with output (PUTE, GETS,
+  GSTR, PUTL) are all here, their expected output the manual's.
+- **RMS:** `internal/rms`'s tests of VFC records with `RAB$L_RHB`, and
+  TYPE's rendering of PRN records.
+
+### 12.10 What the phase leaves for later
+
+Record I/O, ENVIRONMENT's other options, and the KEY condition are
+Phase 129's. NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD, and CANCEL_CONTROL_O
+reach RMS but govax's terminal ignores them. An ERROR ON-unit's normal
+return from a GET's conversion error ends the image, as every ERROR the
+library raises does, where 16.5.3 suggests going on with the next item.
+A GOTO out of an ON-unit during a STRING statement leaves its FCB
+allocated. LIST's layout where the manual shows none, ENDPAGE's moves,
+and the terminal's flush are govax's choices, unconfirmed.

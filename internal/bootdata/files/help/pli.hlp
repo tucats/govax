@@ -67,9 +67,9 @@
    The compiler reports each problem it finds with the line it is on,
    and ends with a summary of what it reported:
 
-     %PLIG-E-NOTIMPL, the GET statement is not implemented yet
+     %PLIG-E-NOTIMPL, the READ statement is not implemented yet
        at line 14 of DUA1:[WORK]METRIC.PLI;1
-             GET LIST(N);
+             READ FILE(IN) INTO(LINE);
              ^
      %PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)
 
@@ -253,6 +253,48 @@
    and the main procedure's end signal FINISH, whose ON-unit can tidy
    up.  The condition values are VMS's: PLI$_ERROR, PLI$_ENDFILE, ...
 
+2 Stream_IO
+
+   A file is declared with its attributes, opened by OPEN or by its
+   first GET or PUT, and closed by CLOSE or when the image ends:
+
+     DECLARE REPORT FILE PRINT, IN FILE INPUT;
+     OPEN FILE(REPORT) TITLE('REPORT.LIS') PAGESIZE(50);
+     GET FILE(IN) LIST(NAME, HOURS);
+     PUT FILE(REPORT) SKIP EDIT(NAME, HOURS) (A(20), F(6,1));
+     CLOSE FILE(REPORT);
+
+   The file opened is TITLE's, or the file's own name, with .DAT as its
+   default type; SYSIN and SYSPRINT, which a program uses without
+   declaring, are their logical names or SYS$INPUT and SYS$OUTPUT.  A
+   FILE VARIABLE holds a file, and may be assigned, passed, and
+   compared.
+
+   PUT writes LIST, EDIT, or STRING items, after its options: PAGE,
+   LINE(n), and SKIP(n), in that order.  GET reads LIST items (fields
+   separated by blanks or commas, strings in apostrophes), EDIT items,
+   or STRING; GET SKIP passes over lines; OPTIONS(PROMPT('text')) is
+   the terminal's prompt.  A list may hold repetitive items, (A(I) DO
+   I = 1 TO N).  EDIT's format items are A, B and B1 to B4, COLUMN, E,
+   F, LINE, P'picture', PAGE, R(label) for a FORMAT statement's list,
+   SKIP, TAB, and X, with iteration factors, groups, and arguments that
+   are expressions; a list is used again from its start until every
+   item is done.  PUT STRING(s) and GET STRING(s) write and read a
+   character variable as if it were one line of a file.
+
+   A PRINT file has lines and pages: LIST items at tab stops 8 columns
+   apart, PAGESIZE lines a page (60 unless OPEN says), LINENO(f) and
+   PAGENO(f) the current line and page, and PAGENO(f) = n to number
+   pages anew.  Passing a page's last line signals ENDPAGE(f), whose
+   ON-unit can write a footing and the next page's heading; with none,
+   a new page begins.  A print file on a volume has VMS's print
+   carriage control (PRN), which TYPE shows as the terminal would; on the
+   terminal, each PUT's line is shown as soon as the PUT ends.
+
+   Reading past a file's end signals ENDFILE(f); a file that can't be
+   opened UNDEFINEDFILE(f); a field that doesn't convert to its target
+   ERROR, with the file named in the report.
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
@@ -267,10 +309,12 @@
 
    So far it has PLIG$VERSION, which returns the library's version
    (^X00010000 for V1.0) and, given a string, writes its text there,
-   PLIG$STOP, PL/I's STOP statement, which ends the image, and the
-   stream output a PUT LIST statement calls: PLIG$PUT_BEGIN (opening
-   SYSPRINT, which is SYS$OUTPUT, and doing the SKIP), PLIG$PUT_ITEM
-   (one item, by its descriptor), and PLIG$PUT_END; PLIG$CVT_PF and
+   PLIG$STOP, PL/I's STOP statement, which ends the image; stream I/O's
+   routines: PLIG$OPEN and PLIG$CLOSE, the calls a GET or PUT makes
+   (PLIG$IO_BEGIN, then PLIG$IO_PUT or PLIG$IO_GET for each item, then
+   PLIG$IO_END), and PLIG$LINENO, PLIG$PAGENO, and PLIG$SET_PAGENO
+   (with PLIG$PUT_BEGIN, PLIG$PUT_ITEM, and PLIG$PUT_END, which programs
+   compiled by earlier versions call); PLIG$CVT_PF and
    PLIG$CVT_FP, which convert between FIXED DECIMAL and FLOAT, where the
    VAX has no instruction; the conversions between numbers, characters,
    and bits (PLIG$CVT_TEXT, PLIG$CVT_FROM_TEXT, PLIG$CVT_BITS_TO_L,
@@ -290,11 +334,13 @@
    BINARY(15) one 9, a FIXED DECIMAL(p,q) value p+3 with q digits after
    the point, a FLOAT value as  1.2345678E+00 with as many digits as its
    precision, a string as it is, a bit string as '1010'B, a picture its
-   characters.  Items start at tab stops 8 columns apart, at least one blank
-   after the item before; one that doesn't fit in the line starts the
-   next.  The line size is the terminal's width, or 132 when SYS$OUTPUT
-   is a file.  The last line is written when the image exits, however
-   it ends.
+   characters.  In a print file items start at tab stops 8 columns
+   apart, at least one blank after the item before; in any other file
+   they are one blank apart, a string in apostrophes.  One that doesn't
+   fit in the line starts the next.  A print file's line size is the
+   terminal's width, or 132 when it is a file; another stream file's is
+   510.  The last line is written when the image exits, however it
+   ends.
 
 2 Qualifiers
 /G_FLOAT
