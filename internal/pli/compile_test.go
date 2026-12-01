@@ -429,12 +429,41 @@ func TestCompilerBug(t *testing.T) {
 
 	var messages diag.List
 
-	if lowered := lowerProgram(prog, &messages); lowered != nil {
+	if lowered := lowerProgram(prog, Options{}, &messages); lowered != nil {
 		t.Errorf("lowerProgram returned a program: %v", lowered)
 	}
 
 	got := messages.Messages()
 	if len(got) != 1 || got[0].Ident != "COMPILERBUG" || got[0].Severity != diag.Fatal {
 		t.Errorf("messages = %v, want one fatal COMPILERBUG", got)
+	}
+}
+
+// TestCompileOptimize: /OPTIMIZE names its passes in the header, and the
+// file it writes assembles; without it, the header says nothing of them.
+func TestCompileOptimize(t *testing.T) {
+	t.Parallel()
+
+	lines := []string{
+		"SUMS: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE (I, S) FIXED BINARY(31);",
+		"    S = 0;",
+		"    DO I = 1 TO 10; S = S + I; END;",
+		"    PUT SKIP LIST(S);",
+		"END SUMS;",
+	}
+
+	for _, optimize := range []bool{false, true} {
+		result := Compile(Options{Version: "1.0-1", Compiled: fixed, Optimize: optimize}, []File{{Spec: "sums.pli", Name: "sums", Lines: lines}})
+		if result.Errors > 0 {
+			t.Fatalf("Optimize %v: %v", optimize, result.Messages)
+		}
+
+		text := strings.Join(result.MACRO, "\n")
+		if got := strings.Contains(text, "; Optimized by /OPTIMIZE's passes:"); got != optimize {
+			t.Errorf("Optimize %v: the header names the passes: %v", optimize, got)
+		}
+
+		assemble(t, result.MACRO)
 	}
 }

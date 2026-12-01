@@ -63,6 +63,9 @@ type PLIOptions struct {
 
 	// GFloat is /G_FLOAT (pli.Options).
 	GFloat bool
+
+	// Optimize is /OPTIMIZE (pli.Options).
+	Optimize bool
 }
 
 // defaultPLIType is the file type PLI gives a source named without one,
@@ -196,6 +199,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		Opener:      includes,
 		Variant:     opts.Variant,
 		GFloat:      opts.GFloat,
+		Optimize:    opts.Optimize,
 	}, files)
 
 	for _, m := range result.Messages {

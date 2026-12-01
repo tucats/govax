@@ -52,7 +52,7 @@ func generateLines(t *testing.T, lines ...string) []string {
 	var w macgen.Writer
 
 	w.Statement("", ".TITLE", "T", "")
-	Generate(&w, lowered, pre.Lines, false)
+	Generate(&w, lowered, pre.Lines, false, Options{})
 
 	return w.Lines()
 }

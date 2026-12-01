@@ -2,7 +2,7 @@
    deposit and interest at 0.5% a month, the interest truncated to cents
    as assignment to scale 2 does; then the totals. Each operation is a
    packed instruction on memory operands, and its temporaries. */
-LEDGER: PROCEDURE OPTIONS(MAIN);
+INTEREST: PROCEDURE OPTIONS(MAIN);
     DECLARE BAL(200) FIXED DECIMAL(11, 2);
     DECLARE DEP(200) FIXED DECIMAL(7, 2);
     DECLARE (INTEREST, TOTAL) FIXED DECIMAL(13, 2);
@@ -26,4 +26,4 @@ LEDGER: PROCEDURE OPTIONS(MAIN);
         TOTAL = TOTAL + BAL(I);
     END;
     PUT SKIP EDIT(BAL(1), BAL(200), TOTAL) (F(12, 2), F(12, 2), F(14, 2));
-END LEDGER;
+END INTEREST;

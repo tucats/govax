@@ -33,6 +33,9 @@ type routineGen struct {
 	head      []string
 	frameItem *macgen.Item
 
+	// opts are the code generator's choices (Options).
+	opts Options
+
 	// frame is the frame's size so far: lowering's, then the spill slots'.
 	frame int
 

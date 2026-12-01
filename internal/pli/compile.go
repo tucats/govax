@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/pli/codegen"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/ir"
+	"github.com/tucats/govax/internal/pli/opt"
 	"github.com/tucats/govax/internal/pli/parse"
 	"github.com/tucats/govax/internal/pli/prep"
 	"github.com/tucats/govax/internal/pli/sema"
@@ -47,6 +48,10 @@ type Options struct {
 	// G_floating rather than D_floating, and H_floating is possible (the
 	// 1983 manual's Table 8-3).
 	GFloat bool
+
+	// Optimize is /OPTIMIZE: run the optimizer's passes (package opt) on
+	// the IR and on each routine's instructions.
+	Optimize bool
 }
 
 // File is a source file to compile.
@@ -126,9 +131,9 @@ func Compile(opts Options, files []File) Result {
 		prog := sema.AnalyzeWith(parse.Parse(pre.Tokens, &messages), &messages, sema.Options{GFloat: opts.GFloat})
 
 		if !messages.Failed() {
-			if lowered := lowerProgram(prog, &messages); lowered != nil {
+			if lowered := lowerProgram(prog, opts, &messages); lowered != nil {
 				writeHeader(&w, opts, files, module)
-				generate(&w, lowered, pre.Lines, len(files) > 1, &messages)
+				generate(&w, lowered, pre.Lines, len(files) > 1, opts, &messages)
 			}
 		}
 	}
@@ -153,11 +158,13 @@ func Compile(opts Options, files []File) Result {
 }
 
 // lowerProgram lowers an analyzed program to the IR and checks each
-// routine. Neither can fail on a program sema accepted unless the compiler
-// is wrong, so a panic in lowering or a routine Check finds malformed is
-// reported as COMPILERBUG, a fatal message, rather than ending govax or
-// writing wrong code; nil is returned then.
-func lowerProgram(prog *sema.Program, messages *diag.List) (lowered *ir.Program) {
+// routine, then, under /OPTIMIZE, runs the optimizer's passes, which check
+// each routine after each pass. None of this can fail on a program sema
+// accepted unless the compiler is wrong, so a panic in lowering, a pass, or
+// a routine Check finds malformed is reported as COMPILERBUG, a fatal
+// message, rather than ending govax or writing wrong code; nil is returned
+// then.
+func lowerProgram(prog *sema.Program, opts Options, messages *diag.List) (lowered *ir.Program) {
 	defer func() {
 		if r := recover(); r != nil {
 			messages.Report("COMPILERBUG", diag.Position{}, fmt.Sprint(r))
@@ -174,20 +181,32 @@ func lowerProgram(prog *sema.Program, messages *diag.List) (lowered *ir.Program)
 		}
 	}
 
+	if opts.Optimize {
+		opt.Optimize(lowered)
+	}
+
 	return lowered
 }
 
 // generate writes the program's MACRO after the header, reporting a fault
 // in the code generator as COMPILERBUG, as lowerProgram does a fault in
 // lowering: a fatal message, and no MACRO file.
-func generate(w *macgen.Writer, prog *ir.Program, lines []*source.Line, joined bool, messages *diag.List) {
+func generate(w *macgen.Writer, prog *ir.Program, lines []*source.Line, joined bool, opts Options, messages *diag.List) {
 	defer func() {
 		if r := recover(); r != nil {
 			messages.Report("COMPILERBUG", diag.Position{}, fmt.Sprint(r))
 		}
 	}()
 
-	codegen.Generate(w, prog, lines, joined)
+	// The optimizer has two halves: passes over the IR (lowerProgram) and
+	// passes over the instructions the code generator chooses, which it is
+	// handed as a function value.
+	var generating codegen.Options
+	if opts.Optimize {
+		generating = codegen.Options{Improve: opt.Improve, Optimize: true}
+	}
+
+	codegen.Generate(w, prog, lines, joined, generating)
 }
 
 // writeHeader writes the MACRO file's opening: the module's .TITLE and
@@ -212,6 +231,10 @@ func writeHeader(w *macgen.Writer, opts Options, files []File, module string) {
 
 	if opts.CommandLine != "" {
 		w.Comment("by the command " + opts.CommandLine)
+	}
+
+	if opts.Optimize {
+		w.Comment("Optimized by /OPTIMIZE's passes: " + strings.Join(opt.Names(), ", "))
 	}
 
 	w.Comment("")

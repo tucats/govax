@@ -42,11 +42,20 @@ var pliPrograms = filepath.Join("..", "..", "testdata", "pli")
 // both paging modes for a subset).
 var pliPagingPrograms = []string{"arealloc", "areas", "args", "arith", "arrays", "begins", "bitcvt", "bits", "bitsets", "builtin", "calendar", "chars", "conds", "control", "convert", "convfns", "decimal", "defined", "doarith", "doforms", "entries", "errcodes", "euclid", "evaluate", "finish", "floats", "funcs", "gotos", "heap", "initial", "layout", "ledger", "loops", "mathfns", "nonlocal", "numeric", "oncode", "onfaults", "overflow", "pictures", "pointers", "powers", "procs", "recurse", "refer", "report", "scaled", "squares", "statics", "stock", "storfns", "strcvt", "strfns", "structs", "textproc", "treeheap", "varying"}
 
-// TestPLIPrograms runs the PL/I corpus in shards of corpusShardSize
-// programs, each shard a subtest in a process of its own, so the shards run
-// in parallel and no one subtest runs long (the 30-second rule, checked by
-// tools/testtimes). Each shard runs its programs with paging off, and those
-// in pliPagingPrograms with paging on, each loader on a console of its own.
+// pliKernels are the optimizer's kernels (docs/planning/PHASE-131 - PLI
+// optimizer.md, Part A): small programs that spend their instructions in
+// their own loops, as the corpus's programs don't, so that what /OPTIMIZE
+// gains on them means something. Their expected output was computed
+// outside govax.
+var pliKernels = filepath.Join("..", "..", "testdata", "opt131", "kernels")
+
+// TestPLIPrograms runs the PL/I corpus, and the optimizer's kernels, in
+// shards of corpusShardSize programs, each shard a subtest in a process of
+// its own, so the shards run in parallel and no one subtest runs long (the
+// 30-second rule, checked by tools/testtimes). Each shard runs its programs
+// with paging off, and those in pliPagingPrograms with paging on, and each
+// both ways, /NOOPTIMIZE and /OPTIMIZE (optimizerModes), each loader and
+// mode on a console of its own. A program must print its .out both ways.
 func TestPLIPrograms(t *testing.T) {
 	testproc.Parallel(t)
 
@@ -55,7 +64,15 @@ func TestPLIPrograms(t *testing.T) {
 		t.Fatalf("no programs in %s (%v)", pliPrograms, err)
 	}
 
-	slices.Sort(sources)
+	kernels, err := filepath.Glob(filepath.Join(pliKernels, "*.pli"))
+	if err != nil || len(kernels) == 0 {
+		t.Fatalf("no kernels in %s (%v)", pliKernels, err)
+	}
+
+	sources = append(sources, kernels...)
+	slices.SortFunc(sources, func(a, b string) int {
+		return strings.Compare(filepath.Base(a), filepath.Base(b))
+	})
 
 	for shard := range slices.Chunk(sources, corpusShardSize) {
 		first := strings.TrimSuffix(filepath.Base(shard[0]), ".pli")
@@ -67,15 +84,45 @@ func TestPLIPrograms(t *testing.T) {
 			}
 
 			eachLoader(t, func(t *testing.T, paging bool) {
-				runPLIShard(t, shard, paging)
+				runPLIShardBothWays(t, shard, paging)
 			})
 		})
 	}
 }
 
-// runPLIShard compiles, assembles, links, and runs each source on one
-// console, with paging as given.
-func runPLIShard(t *testing.T, sources []string, paging bool) {
+// runPLIShardBothWays runs a shard's programs in each of optimizerModes,
+// and holds each program's output with /OPTIMIZE to its output without,
+// logging what /OPTIMIZE gained (go test -v shows it).
+func runPLIShardBothWays(t *testing.T, sources []string, paging bool) {
+	t.Helper()
+
+	printed := map[string]string{}
+	counts := map[string]runCounts{}
+
+	for _, mode := range optimizerModes {
+		t.Run(mode.name, func(t *testing.T) {
+			runPLIShard(t, sources, paging, mode.qualifier, func(t *testing.T, name, got string, cost runCounts) {
+				before, ok := printed[name]
+				if !ok {
+					printed[name], counts[name] = got, cost
+
+					return
+				}
+
+				if maskCodeAddresses(got) != maskCodeAddresses(before) {
+					t.Errorf("RUN %s printed, with /OPTIMIZE:\n%s\nand without it:\n%s", strings.ToUpper(name), got, before)
+				}
+
+				logGain(t, name, counts[name], cost)
+			})
+		})
+	}
+}
+
+// runPLIShard compiles (with PLI's qualifiers as given), assembles, links,
+// and runs each source on one console, with paging as given, and hands
+// what each program printed and what its run cost to ran.
+func runPLIShard(t *testing.T, sources []string, paging bool, qualifiers string, ran func(t *testing.T, name, got string, cost runCounts)) {
 	t.Helper()
 
 	d, c, buf := shareFindConsole(t, paging)
@@ -117,11 +164,11 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 
 			buf.Reset()
 
-			for _, command := range []string{"PLI ", "MACRO ", "LINK "} {
+			for _, command := range []string{"PLI" + qualifiers + " ", "MACRO ", "LINK "} {
 				shareFindRun(t, d, command+upper)
 
 				expected := ""
-				if command == "PLI " {
+				if strings.HasPrefix(command, "PLI") {
 					expected = string(messages)
 				}
 
@@ -161,7 +208,7 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 				t.Fatal(err)
 			}
 
-			got := shareRun(t, d, buf, upper)
+			got, cost := countedRun(t, d, c, buf, upper)
 
 			// A program that writes files has name.type, the files TYPE
 			// shows after it runs, each line a file, their text after the
@@ -174,6 +221,8 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 			if maskCodeAddresses(got) != maskCodeAddresses(string(want)) {
 				t.Errorf("RUN %s printed:\n%s\nwant:\n%s", upper, got, want)
 			}
+
+			ran(t, name, got, cost)
 		})
 	}
 }
@@ -266,13 +315,19 @@ func TestPLIModules(t *testing.T) {
 			return
 		}
 
-		d, c, buf := shareFindConsole(t, paging)
+		// Each way of compiling the PL/I modules on a console of its own
+		// (optimizerModes); every link must print name.out both ways.
+		for _, mode := range optimizerModes {
+			t.Run(mode.name, func(t *testing.T) {
+				d, c, buf := shareFindConsole(t, paging)
 
-		for _, program := range programs {
-			name := filepath.Base(program)
+				for _, program := range programs {
+					name := filepath.Base(program)
 
-			t.Run(name, func(t *testing.T) {
-				runPLIModule(t, d, c, buf, program, name)
+					t.Run(name, func(t *testing.T) {
+						runPLIModule(t, d, c, buf, program, name, mode.qualifier)
+					})
+				}
 			})
 		}
 	})
@@ -280,7 +335,7 @@ func TestPLIModules(t *testing.T) {
 
 // runPLIModule builds and runs one of TestPLIModules's programs on a
 // console.
-func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, program, name string) {
+func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, program, name, qualifiers string) {
 	t.Helper()
 
 	want, err := os.ReadFile(filepath.Join(program, name+".out"))
@@ -300,7 +355,7 @@ func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, pr
 
 	// Each source is built by its language's commands: a .pli compiled
 	// by PLI, a .for by FORTRAN, then assembled; a .mar only assembled.
-	builds := map[string][]string{".pli": {"PLI ", "MACRO "}, ".for": {"FORTRAN ", "MACRO "}, ".mar": {"MACRO "}}
+	builds := map[string][]string{".pli": {"PLI" + qualifiers + " ", "MACRO "}, ".for": {"FORTRAN ", "MACRO "}, ".mar": {"MACRO "}}
 
 	type module struct {
 		name     string

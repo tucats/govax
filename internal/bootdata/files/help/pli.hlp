@@ -452,6 +452,14 @@
    MACRO file would replace it.  /NOMACRO compiles and reports problems
    without writing a file.
 
+/OPTIMIZE
+
+      /[NO]OPTIMIZE
+
+   Runs the optimizer's passes, for code that does what the program
+   says in fewer instructions.  The passes run are named in the MACRO
+   file's header.  The default is /NOOPTIMIZE.
+
 /VARIANT
 
       /VARIANT[=string]

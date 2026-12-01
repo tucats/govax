@@ -490,7 +490,8 @@ govax fortran [--macro FILE | --no-macro] [--extend-source] [--d-lines]
               [--debug KEYS] [--object | --object-file FILE] [--no-f77]
               SOURCE...
 
-govax pli [--macro FILE | --no-macro] [--variant STRING] [--g-float] SOURCE...
+govax pli [--macro FILE | --no-macro] [--variant STRING] [--g-float]
+          [--optimize | --no-optimize] SOURCE...
 
 govax macro [--object FILE | --no-object] [--list | --list-file FILE]
             [--show OPTS] [--no-show OPTS] [--cross-reference]

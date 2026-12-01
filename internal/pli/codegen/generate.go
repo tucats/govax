@@ -29,11 +29,11 @@ const (
 // source is every line the preprocessor read, in the order read, which it
 // writes; joined says the compilation is of several files joined by +.
 //
-// A routine's code is a macgen.Code list, which Phase 131's /OPTIMIZE will
-// hand to macgen's instruction passes; Generate checks the list (a label
+// A routine's code is a macgen.Code list, which /OPTIMIZE hands to the
+// instruction passes (opts.Improve); Generate checks the list (a label
 // defined twice, a branch to none) and panics on a fault, which the driver
 // reports as COMPILERBUG.
-func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined bool) {
+func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined bool, opts Options) {
 	var names macgen.Names
 
 	lines := newSourceLines(source, joined)
@@ -41,7 +41,12 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 
 	for i, r := range prog.Routines {
 		g := newRoutineGen(r, &names, lines)
+		g.opts = opts
 		g.generate()
+
+		if opts.Improve != nil {
+			opts.Improve(&g.code)
+		}
 
 		if err := g.code.Check(); err != nil {
 			panic(fmt.Sprintf("codegen: %s: %v", r.Name, err))
@@ -86,6 +91,20 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 	w.AddLines(lines.rest()...)
 	w.Blank()
 	w.Statement("", ".END", main, "")
+}
+
+// Options are the code generator's choices.
+type Options struct {
+	// Improve, when it isn't nil, is run on each routine's instructions
+	// before they are written: /OPTIMIZE's instruction passes (package
+	// opt's Improve). It is a function value because opt imports codegen's
+	// neighbours, and the driver, not codegen, knows whether to optimize.
+	Improve func(*macgen.Code)
+
+	// Optimize is /OPTIMIZE: the code generator may choose the shorter
+	// forms that only /OPTIMIZE uses, so that /NOOPTIMIZE's output stays as
+	// it was (Decision 7 of docs/planning/PHASE-131 - PLI optimizer.md).
+	Optimize bool
 }
 
 // hasDescriptors reports whether any routine has a descriptor among its

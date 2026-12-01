@@ -68,7 +68,7 @@ below. One of them adds a subtask the survey had recommended against.
   correctness test. Gains are measured on five new kernels
   (`testdata/opt131/kernels`).
 - **Hand-applied, the proposed changes cut the kernels' instructions by
-  51% to 77%** (`matmul` −69%, `sieve` −76%, `ledger` −51%, `textk` −38%,
+  51% to 77%** (`matmul` −69%, `sieve` −76%, `interest` −51%, `textk` −38%,
   `nested` −57%). Rewriting one function of the corpus's `recurse` cut
   that program by 31%. Every rewritten program printed what the original
   printed.
@@ -154,7 +154,7 @@ close at the end cost about 2,600 instructions per program (question 5).
 |---|---|---:|---|
 | `matmul` | 40×40 FIXED BINARY(31) product | 932,791 | `ADDL2` 35%, `MULL3` 35%: subscripts |
 | `sieve` | BIT(1) sieve, ten times | 2,658,549 | `BRW` 21%, `CMPL` 13%, `ADDL2` 13%, `TSTL` 10% |
-| `ledger` | FIXED DECIMAL(11,2), 200 × 24 | 84,195 | `MOVL` 24%, `MULL2` 24%, `ADDP6` 12% |
+| `interest` | FIXED DECIMAL(11,2), 200 × 24 | 84,195 | `MOVL` 24%, `MULL2` 24%, `ADDP6` 12% |
 | `textk` | SUBSTR, one-character tests, `\|\|` | 486,555 | `CMPC3` 19%, `BRW` 12%, `BNEQ` 10% |
 | `nested` | Static links, a function, a based list | 407,178 | `MOVL` 36%, `ADDL2` 10%, `BRW` 9% |
 
@@ -167,7 +167,7 @@ The patterns, each seen in the kernels' hot code:
    DO was already at the bottom. `matmul`'s inner loop runs 14 instructions
    a trip, 4 of them the loop's own.
 2. **Subscripts recomputed.** `matmul`'s `C(I,J) = C(I,J) + A(I,K)*B(K,J)`
-   computes C's subscript twice and `I*40` three times. `ledger` computes
+   computes C's subscript twice and `I*40` three times. `interest` computes
    `I*6` three times for one statement. A FIXED DECIMAL element is
    indexed in bytes, since packed operands are byte-context, so each needs
    its own `MULL2 #6`.
@@ -230,7 +230,7 @@ change:
 |---|---:|---:|---:|
 | `matmul` | 932,791 | 931,108 | −0.2% |
 | `sieve` | 2,658,549 | 2,426,629 | −8.7% |
-| `ledger` | 84,195 | 84,168 | −0.0% |
+| `interest` | 84,195 | 84,168 | −0.0% |
 | `textk` | 486,555 | 444,155 | −8.7% |
 | `nested` | 407,178 | 401,274 | −1.4% |
 | `recurse` (corpus) | 419,735 | 405,170 | −3.5% |
@@ -258,7 +258,7 @@ The inner loop ends as four instructions: `MULL3 (R2)+,(R3),R0`, `ADDL2
 | Program | Before | After | Change | Data reads before → after |
 |---|---:|---:|---:|---|
 | `sieve` | 2,658,549 | 624,941 | −76.5% | 2.03M → 0.35M |
-| `ledger` | 84,195 | 40,896 | −51.4% | 0.36M → 0.33M |
+| `interest` | 84,195 | 40,896 | −51.4% | 0.36M → 0.33M |
 | `textk`: lowering only (patterns 5–7, 9) | 486,555 | 339,755 | −30.2% | 0.96M → 0.33M |
 | `textk`: and registers, rotation | 486,555 | 300,157 | −38.3% | 0.96M → 0.17M |
 | `nested` | 407,178 | 174,776 | −57.1% | 0.52M → 0.34M |
@@ -268,7 +268,7 @@ The inner loop ends as four instructions: `MULL3 (R2)+,(R3),R0`, `ADDL2
   closing the BY loop, registers for I, K, PRIME, and COUNT, and the outer
   loops rotated. The inner loop is `INSV` and `ACBL`, 2 instructions in
   place of 8.
-- **`ledger`**: rotation, and I's two byte offsets in registers stepped by
+- **`interest`**: rotation, and I's two byte offsets in registers stepped by
   6 and 4. The loop is the 4 packed instructions and 3 more, in place of
   16.
 - **`nested`**:
@@ -295,10 +295,10 @@ pay this cost.
 | PL/I's forms in lowering (patterns 4–9, 12) | partly ("string moves") | `sieve` 22 points from the fill alone; `textk` 30 points | **Add**, as a subtask of its own, before the analyses |
 | Linkage (pattern 10) | not listed | FIB 6 fewer per call; `recurse` 31% | **Add**, after forwarding, which it needs |
 | Forwarding and dead code | 4th | Copies through temporaries, `TSTL #13`, `MOVL #64,N` then `MOVL N,$E1` | Keep |
-| Local CSE | 5th | `matmul` 21 points; `ledger`'s offsets | Keep |
+| Local CSE | 5th | `matmul` 21 points; `interest`'s offsets | Keep |
 | Loop-invariant motion | 5th | `matmul` 7 points in memory, more with registers | Keep |
 | Registers, static links among them | 6th | `matmul` 7 points and 63% of its reads; `nested`, `textk` | Keep |
-| Strength reduction, `ACBL` for BY | 7th | `matmul`'s B 13 points; `ledger`'s packed offsets; `sieve`'s BY loop | Keep, last. Packed and character arrays always have a stride that isn't the indexed mode's scale |
+| Strength reduction, `ACBL` for BY | 7th | `matmul`'s B 13 points; `interest`'s packed offsets; `sieve`'s BY loop | Keep, last. Packed and character arrays always have a stride that isn't the indexed mode's scale |
 | Packed temporaries reused | goal | Already one per statement | **Drop** |
 | Short string moves as `MOVL`/`MOVQ` | goal | None seen beyond one character | Fold into the lowering subtask, small |
 | Global CSE, PRE, inter-procedural | non-goal | None needed | Leave out |
@@ -480,7 +480,7 @@ The survey's decisions drew no objection, and stand.
 ## Subtasks (revised by the survey and the review)
 
 1. **Survey** (done 2026-12-01): this Part A.
-2. **The pass framework**: `internal/pli/opt`, `/[NO]OPTIMIZE` and
+2. **The pass framework** (done 2026-12-01): `internal/pli/opt`, `/[NO]OPTIMIZE` and
    `--optimize`, `ir.Check` after each pass, the corpus and modules both
    ways with their counts logged, and the kernels in the harness with
    their `.out` files.
@@ -538,3 +538,30 @@ allocation. 7. Loop forms and decimal and string strength reduction.
   GOVAX$PLIRTL's OPEN, CLOSE, and PUT paths are added to this phase as
   subtask 11, against the recommendation (the close-out is now 12).
   /OPTIMIZE is a plain on-or-off qualifier.
+- **2026-12-01:** Subtask 2, the pass framework.
+  - **The package.** `internal/pli/opt` holds two lists, both empty for
+    now: `Passes` over the IR, each followed by `ir.Check`, and
+    `CodePasses` over a routine's `macgen.Code`, each followed by
+    `Code.Check`. A failure is a panic naming the pass, which the driver
+    reports as COMPILERBUG.
+  - **How the option reaches it.** `/[NO]OPTIMIZE` (grammar id 3407) and
+    `govax pli --optimize`/`--no-optimize` set `pli.Options.Optimize`,
+    which is off by default until the close-out (answer 6).
+    `lowerProgram` runs `opt.Optimize` after lowering's checks.
+    `codegen.Generate` takes `codegen.Options`: `Improve`, the instruction
+    passes as a function value, and `Optimize`, for the forms only
+    /OPTIMIZE may choose (Decision 7). Only /OPTIMIZE's MACRO file says
+    anything of it, in a header line naming the passes.
+  - **The harness.** `TestPLIPrograms` and `TestPLIModules` run
+    everything both ways, each way on a console of its own.
+    - Every program's two outputs must match each other and its `.out`.
+    - `go test -v` logs the gain per program.
+    - The whole PL/I corpus, both ways and in both paging modes, runs in
+      about a second.
+  - **The kernels.** They join the harness from
+    `testdata/opt131/kernels`, with `.out` files holding the values
+    computed outside govax. The survey's `ledger` kernel is now
+    `interest`, since the corpus has a `ledger.pli` and the harness names
+    programs by file name.
+  - **Docs.** HELP PLI, PLI.md, and MANUAL.md's synopsis now describe
+    `/OPTIMIZE` and the flags.

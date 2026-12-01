@@ -21,6 +21,8 @@ func TestPLICommand(t *testing.T) {
 		{[]string{"m"}, pliFlags{noMacro: true, macro: "ignored"}, `PLI "m"/NOMACRO`},
 		{[]string{"m"}, pliFlags{variant: "Special"}, `PLI "m"/VARIANT="Special"`},
 		{[]string{"m"}, pliFlags{gFloat: true, variant: "X"}, `PLI "m"/VARIANT="X"/G_FLOAT`},
+		{[]string{"m"}, pliFlags{optimize: true}, `PLI "m"/OPTIMIZE`},
+		{[]string{"m"}, pliFlags{noOptimize: true}, `PLI "m"/NOOPTIMIZE`},
 	}
 
 	for _, c := range cases {

@@ -183,7 +183,7 @@ govax's `testdata/pli` directory use all of it.
 
 ```text
 PLI source[{,|+}...] [/MACRO[=file] | /NOMACRO] [/VARIANT[=string]]
-    [/[NO]G_FLOAT]
+    [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 ```
 
 `PLI` compiles each source program into a MACRO-32 source file, which
@@ -222,6 +222,9 @@ object.
   D_floating, and a larger precision is made 53 or 15 with the warning
   `FLOATPREC`. With it, the second range is G_floating, and 54 to 113
   bits or 16 to 34 digits are H_floating.
+- **`/OPTIMIZE`** runs the optimizer's passes, for code that does what
+  the program says in fewer instructions; the MACRO file's header names
+  the passes. The default is `/NOOPTIMIZE`.
 
 The compiler reports each problem with the line it is on, and ends a
 compilation that reported anything with a summary:
@@ -328,7 +331,7 @@ Hello
 
 From the host shell, `govax pli source...` runs the command, with
 `--macro file`, `--no-macro`, `--variant string` (its value kept as
-typed), or `--g-float` (`/G_FLOAT`); `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
+typed), `--g-float` (`/G_FLOAT`), or `--optimize` and `--no-optimize`; `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
 describes the command.
 
 The qualifiers still to come, with the phase that adds each: `/OPTIMIZE` (131); `/LIST`, `/SHOW`,

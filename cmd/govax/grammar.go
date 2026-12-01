@@ -109,6 +109,9 @@ type pliFlags struct {
 	noMacro bool   // --no-macro
 	variant string // --variant: /VARIANT's value
 	gFloat  bool   // --g-float: /G_FLOAT
+
+	optimize   bool // --optimize: /OPTIMIZE
+	noOptimize bool // --no-optimize: /NOOPTIMIZE
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -425,6 +428,26 @@ var pliGrammar = []cli.Option{
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.gFloat = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "optimize",
+		Description: "Run the optimizer's passes (/OPTIMIZE)",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.optimize = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "no-optimize",
+		Description: "Don't run the optimizer's passes (/NOOPTIMIZE)",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.noOptimize = true
 
 			return nil
 		},
@@ -1193,6 +1216,13 @@ func pliCommand(sources []string, f pliFlags) string {
 
 	if f.gFloat {
 		command += "/G_FLOAT"
+	}
+
+	switch {
+	case f.noOptimize:
+		command += "/NOOPTIMIZE"
+	case f.optimize:
+		command += "/OPTIMIZE"
 	}
 
 	return command
