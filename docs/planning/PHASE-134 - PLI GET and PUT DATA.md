@@ -2,11 +2,12 @@
 
 **Status:** planned 2026-12-01, at the author's request, between the
 milestone (Phase 133) and the close-out (renumbered Phase 135 the same
-day). Subtask 1, the survey (Part A), written 2026-12-01 and **awaiting
-the author's review**: because this phase adds an IBM feature to a
-dialect whose Decision 1 says the IBM manual "never adds a feature", the
-author asked to review whether it still fits before any implementation
-(A.10 is that case, A.13 the questions). Needs Phases 128 and 133 (and,
+day). Subtask 1, the survey (Part A), written 2026-12-01 and reviewed
+by the author the same day ("The review"): because this phase adds an
+IBM feature to a dialect whose Decision 1 says the IBM manual "never adds
+a feature", the author reviewed whether it still fits (A.10) before any
+implementation, and accepted it as an exception, with the default lists,
+silently (no message at each use). Needs Phases 128 and 133 (and,
 for its interaction with `/OPTIMIZE`, 131). Part of the PL/I program laid
 out in `PHASE-119 - PLI support.md` (Decisions 1, 11, 12, 16).
 
@@ -69,6 +70,8 @@ GOVAX$PLIRTL:
 
 - The output layout of PUT DATA, govax's (unconfirmed by any VAX), into
   PLI.md's "Differences from VAX-11 PL/I".
+- PLI.md's new section, "What govax PL/I has that VAX-11 PL/I doesn't"
+  (the review's answer 2), which later extensions, if any, join.
 
 ## Design notes
 
@@ -80,24 +83,27 @@ GOVAX$PLIRTL:
 ## Open questions
 
 - Is this a good fit for govax's VAX-11 PL/I at all? *(A.10 makes the
-  case and the alternatives; question 1 of A.13.)*
+  case and the alternatives. Answered by the review: yes, as the one
+  exception to Decision 1, GET and PUT DATA fully, the forms with no list
+  included.)*
 
 ## Subtasks
 
-Proposed by the survey (A.13, question 14); provisional until the review.
+Proposed by the survey (A.13, question 14) and accepted by the review.
 
 1. **Survey** (done 2026-12-01): IBM's chapter 12 data-directed
    sections, the NAME condition, DATAFIELD; the VAX-11 manuals' silence;
    PLIMSG's values; govax's stream machinery; written as Part A.
 2. **The front end**: DATA as an option in the parser (LEFTOUT gone,
    `leftout.pli`'s golden changed); sema's checks of A.2 and A.3
-   (subscripts, locators, repetitive items in GET, non-computational
+   (subscripts allowed in PUT DATA and refused in GET DATA, locators, repetitive items in GET, non-computational
    items, DEFINED and BASED restrictions, STRING with NAME); the
    statement's name table (full qualification, dimensions, the element
    each names); NAME as a file condition in ON, REVERT, and SIGNAL;
    DATAFIELD; goldens.
 3. **PUT DATA**: `PLIG$IO_PUT_NAME` and the data flag on
-   `PLIG$IO_PUT`; names with subscripts, arrays in row-major order,
+   `PLIG$IO_PUT`; names with subscripts, a subscripted item written
+   with its subscripts' values (`A(3)= ...`), arrays in row-major order,
    structures fully qualified, the closing semicolon; print and non-print
    files, the terminal, STRING; repetitive items.
 4. **GET DATA with a list**: `plirtl_data.mar`'s scanner (names,
@@ -113,8 +119,11 @@ Proposed by the survey (A.13, question 14); provisional until the review.
 7. **End to end**: IBM's examples (A.12) and the corpus programs; a
    program that writes with PUT DATA and reads its own output back with
    GET DATA, through a file and through STRING.
-8. **Close-out**: PLI.md's section (in chapter 10) and its entry in
-   "Differences from VAX-11 PL/I", PLI-INTERNALS.md's section 18, HELP
+8. **Close-out**: PLI.md's section on data-directed I/O (in chapter
+   10); a new PLI.md section, "What govax PL/I has that VAX-11 PL/I
+   doesn't", with GET DATA and PUT DATA (and NAME and DATAFIELD) as its
+   first entry; PUT DATA's layout choices in "Differences from VAX-11
+   PL/I"; PLI-INTERNALS.md's section 18, HELP
    PLI's topic; PHASE-119's Decision 1 note updated; PLAN.md's summary.
 
 ## Progress log
@@ -123,11 +132,16 @@ Proposed by the survey (A.13, question 14); provisional until the review.
   adapted to VAX-11 PL/I, before the close-out, which became Phase 135
   (its doc renamed, `testdata/pli134` in its plan now `pli135`, and the
   forward references in Phases 119 to 129 and 133 changed). The survey
-  (Part A) written; the review is the author's, before subtask 2.
+  (Part A) written, and reviewed by the author the same day: every
+  recommendation accepted, but no informational message at each use
+  (a PLI.md section of govax's extensions instead), and subscripted
+  items allowed in PUT DATA, not GET DATA ("The review"). Subtask 1
+  done; implementation waits for the author's go-ahead.
 
 ## Where things stand
 
-The survey is written; the phase waits for the author's review of A.13.
+The survey is reviewed and the plan settled; subtask 2 (the front end)
+is next, when the author says to start.
 
 # Part A — the survey (2026-12-01)
 
@@ -430,7 +444,9 @@ learns NAME. GSMATCH's minor id is raised with the new entries.
 
 The survey recommends **1 with 3's message**: the feature is useful,
 self-contained, and additive; the message keeps the dialect's line
-visible. It recommends keeping the default list.
+visible. It recommends keeping the default list. *(The review chose 1
+without the message, the default lists kept; PLI.md's section of
+govax's extensions keeps the line visible instead.)*
 
 ## A.11 New pieces
 
@@ -441,7 +457,7 @@ visible. It recommends keeping the default list.
   DATA); A.2's item checks and restrictions; the name table (each leaf's
   full name, dimensions, and reference); A.6's default list; CondName;
   DATAFIELD; new messages (DATATYPE, DATASUBSCRIPT, DATALOCATOR,
-  DATAREPEAT, DATADEFINED, and EXTENSION if question 2 is accepted).
+  DATAREPEAT, DATADEFINED; no EXTENSION message, by the review).
 - **ir/codegen**: PUT DATA's name calls and `CTL_DATA`; GET DATA's
   table, loop, CASEL, bounds checks, and stores; the optimizer's view
   (A.9).
@@ -515,3 +531,31 @@ too, to show VAX-11 PL/I's:
     GET LIST's null record?
 13. **GET STRING DATA's NAME** is ERROR with cause `PLI$_NAME` (A.4)?
 14. **The subtasks** as proposed (the list above)?
+
+## The review (2026-12-01)
+
+The author's answers:
+
+1. **The fit**: yes. GET DATA and PUT DATA are supported fully, the
+   forms with no data list included, as an acceptable exception to
+   Decision 1's rule against IBM-only features.
+2. **Visibility**: no message at each use. PLI.md says the feature is an
+   extension, in a new section, "What govax PL/I has that VAX-11 PL/I
+   doesn't", with at least a bullet for GET DATA and PUT DATA, ready for
+   any later extensions.
+3. **The default list**: kept (answer 1), with the optimizer's
+   pessimism of A.9.
+4. to 5. **NAME and DATAFIELD**: as recommended.
+6. **Subscripts**: allowed in PUT DATA, the element written with its
+   subscripts' values; refused in GET DATA. Repetitive items in PUT
+   only.
+7. to 14. As recommended: UNION members each written and admitted;
+   non-computational items an error in a list and left out of the
+   default list; DATAFIELD the whole bad assignment; PUT DATA's layout
+   of A.5; ENDFILE only before a GET DATA's first name; line ends and
+   empty lines white space; GET STRING DATA's NAME as ERROR with cause
+   `PLI$_NAME`; the subtasks as listed.
+
+And on A.12: VAX-11 PL/I's default for a bare FIXED (FIXED BINARY(31))
+stands, not IBM's FIXED DECIMAL(5); the corpus's expected output follows
+it.

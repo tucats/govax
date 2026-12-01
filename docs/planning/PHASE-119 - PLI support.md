@@ -309,7 +309,7 @@ subset. Grouped by how much work each is:
   statements, array expressions beyond what the manual shows, and the
   IBM manual's hundreds of built-ins. *(GET DATA and PUT DATA are
   planned as an exception, a govax extension, in Phase 134, added
-  2026-12-01 and awaiting its review.)*
+  2026-12-01 and accepted at its review the same day.)*
 
 Two consequences for the milestone: VAX-11 PL/I has **no COMPLEX type**,
 so the PL/I calculator carries complex values as structures of two FLOAT
@@ -328,7 +328,9 @@ A feature the compiler doesn't support yet is a compile-time error
 out for good (`%DICTIONARY`, full PL/I) is an error that says so.
 *(Note, 2026-12-01: at the author's request, Phase 134 plans one
 exception, data-directed GET and PUT, taken from IBM's PL/I as a govax
-extension; its survey, A.2, says how the exception is bounded.)*
+extension; its survey, A.2, says how the exception is bounded. The
+author accepted it at the phase's review: PLI.md lists such extensions
+in a section of their own.)*
 
 **Decision 2 — what "correct" means.** Faithful to the manuals' language
 rules (scope, declaration defaults, derived precision and scale,
