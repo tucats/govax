@@ -1,0 +1,20 @@
+/* ENVIRONMENT lists (Phase 129, A.8): a declaration's in the file's block
+   after its name and DEFAULT_FILE_NAME, on a longword (FB_ENV's E_LIST
+   bit, 4): an integer and a Boolean as two longwords, a protection
+   constant as its number plus 0x100, its length and characters, a STATIC
+   variable as its number and its address; then 0. An OPEN's and a
+   CLOSE's in the frame, evaluated as the statement runs: an expression's
+   value, a protection string's descriptor's address, a variable's
+   address; PLIG$OPEN's eighth argument, PLIG$CLOSE's second. */
+ENVS: PROCEDURE OPTIONS(MAIN);
+    DECLARE FID(6) FIXED BINARY(31) STATIC;
+    DECLARE LOG FILE RECORD OUTPUT ENV(DEFAULT_FILE_NAME('.LOG'),
+        MAXIMUM_RECORD_SIZE(80), FIXED_LENGTH_RECORDS,
+        WORLD_PROTECTION('RE'), FILE_ID_TO(FID));
+    DECLARE N FIXED BINARY(31), SIZE FIXED BINARY(31);
+
+    N = 3;
+    OPEN FILE(LOG) ENV(EXTENSION_SIZE(N * 4), GROUP_PROTECTION('RW'),
+        FIXED_CONTROL_SIZE_TO(SIZE));
+    CLOSE FILE(LOG) ENV(DELETE);
+END ENVS;

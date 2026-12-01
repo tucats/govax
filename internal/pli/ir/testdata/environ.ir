@@ -1,0 +1,48 @@
+static ENVS.FID  static $DATA  24 bytes  (1:6) FIXED BINARY(31)
+static LOG  external LOG  92 bytes  the file LOG's block: its control block's address, then its description
+  +4  10.L
+  +8  6.L
+  +12  3.B
+  +13  'LOG'
+  +44  4.B
+  +45  '.LOG'
+  +52  29.L
+  +56  80.L
+  +60  22.L
+  +64  1.L
+  +68  307.L
+  +72  2.L
+  +76  'RE'
+  +80  18.L
+  +84  addr(FID)+0
+  +88  0.L
+routine ENVS main frame 52
+  slot  N      -8    4   FIXED BINARY(31)
+  slot  SIZE   -12   4   FIXED BINARY(31)
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -40   28  an ENVIRONMENT list
+  slot  $T2    -52   12  an ENVIRONMENT list
+  datum $K1    text "RW"
+  datum $K2    descriptor S T length 2 -> $K1
+B1:
+  ; line 9
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
+  ; line 16
+  assign N = 3.L
+  ; line 17
+  assign $T1 = 16.L
+  assign $T1+4 = mul(N.L, 4.L)
+  assign $T1+8 = 23.L
+  assign $T1+12 = addr($K2)
+  assign $T1+16 = 21.L
+  assign $T1+20 = addr(SIZE)
+  assign $T1+24 = 0.L
+  call PLIG$OPEN(addr(LOG), 0.L, 0.L, 0.L, 0.L, 0.L, 0.L, addr($T1))
+  ; line 19
+  assign $T2 = 14.L
+  assign $T2+4 = 1.L
+  assign $T2+8 = 0.L
+  call PLIG$CLOSE(addr(LOG), addr($T2))
+  ; line 20
+  return 1.L

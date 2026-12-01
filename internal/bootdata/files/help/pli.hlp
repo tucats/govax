@@ -6,14 +6,12 @@
    image RUN runs.
 
    The PL/I compiler is being built a part at a time.  This version
-   runs the whole preprocessor (see PLI Preprocessor), reads and checks
-   every declaration, and compiles a subset (FIXED and FLOAT, BINARY and
-   DECIMAL, and CHARACTER variables, scalars, arrays, and structures, in
-   every storage class but BASED, CONTROLLED, and DEFINED, with INITIAL;
-   assignment, arithmetic and its built-in functions (see PLI
-   Arithmetic), IF, DO, and PUT LIST) into a MACRO file of the program's
-   code, each source line a comment before its code, and reports the
-   rest of the language as not implemented yet.
+   compiles the preprocessor, declarations of every storage class,
+   arithmetic, strings, bits, pictures, procedures, based data,
+   conditions, stream I/O, and record I/O (see the topics below) into a
+   MACRO file of the program's code, each source line a comment before
+   its code.  Still to come: govax's VMS definition modules, /OPTIMIZE,
+   listings, and records for the debugger.
 
    Format
 
@@ -67,10 +65,10 @@
    The compiler reports each problem it finds with the line it is on,
    and ends with a summary of what it reported:
 
-     %PLIG-E-NOTIMPL, the READ statement is not implemented yet
+     %PLIG-E-NOTIMPL, a pseudovariable as a GET's target is not implemented yet
        at line 14 of DUA1:[WORK]METRIC.PLI;1
-             READ FILE(IN) INTO(LINE);
-             ^
+             GET LIST(SUBSTR(LINE, 1, 4));
+                      ^
      %PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)
 
    A compilation with nothing to report says nothing.  After an error
@@ -295,6 +293,47 @@
    opened UNDEFINEDFILE(f); a field that doesn't convert to its target
    ERROR, with the file named in the report.
 
+2 Record_IO
+
+   A RECORD file is read and written a record at a time, each record a
+   variable's bytes: READ, WRITE, REWRITE, and DELETE, on sequential,
+   relative, and indexed files.
+
+     DECLARE PARTS FILE RECORD KEYED;
+     OPEN FILE(PARTS) DIRECT UPDATE;
+     READ FILE(PARTS) INTO(PART) KEY(7);
+     REWRITE FILE(PARTS) FROM(PART) KEY(7);
+     WRITE FILE(PARTS) FROM(PART) KEYFROM(12);
+     DELETE FILE(PARTS) KEY(3);
+
+   READ takes INTO(variable), or SET(pointer) to read the record in a
+   buffer of the file's, which a REWRITE without FROM writes back.  A
+   CHARACTER VARYING variable is its string; any other its storage.  A
+   file is SEQUENTIAL (in order), DIRECT (by key), or KEYED SEQUENTIAL
+   (both), and INPUT, OUTPUT, or UPDATE.  A KEYED file opened OUTPUT is
+   made a relative file, another a sequential file of variable-length
+   records; an indexed file is made with CREATE/FDL.  A relative file's
+   key is the record's number; an indexed file's is a string, integer,
+   or decimal field, converted from KEY's value, and KEYTO(variable)
+   gives the key of the record read.  OPTIONS on a statement give
+   MATCH_GREATER, MATCH_GREATER_EQUAL, INDEX_NUMBER(n) for an alternate
+   key, FAST_DELETE, RECORD_ID and RECORD_ID_TO, and FIXED_CONTROL_FROM
+   and FIXED_CONTROL_TO.
+
+   A key with no record, a duplicate, or a key that won't convert is
+   KEY(f): ONKEY() is the key and ONCODE() RMS's status (RMS$_RNF,
+   RMS$_DUP, ...).  A statement the file doesn't allow is ERROR, ONCODE
+   the cause (PLI$_NOTUPDATE, PLI$_NOKEY, ...); a record locked by
+   another program is ERROR with ONCODE RMS$_RLK.
+
+   ENVIRONMENT(option, ...) in a file's declaration, OPEN, or CLOSE
+   gives RMS's options: the record format and size, sharing,
+   protection, owner, dates, BLOCK_IO, TEMPORARY, APPEND, SUPERSEDE, and
+   at CLOSE, BATCH, DELETE, and TRUNCATE.  The file-handling built-in
+   subroutines are CALL DISPLAY(f, s), which fills a PLI_FILE_DISPLAY
+   structure (%INCLUDE PLI_FILE_DISPLAY;), EXTEND, FLUSH, REWIND,
+   SPACEBLOCK, and NEXT_VOLUME.
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
@@ -309,7 +348,10 @@
 
    So far it has PLIG$VERSION, which returns the library's version
    (^X00010000 for V1.0) and, given a string, writes its text there,
-   PLIG$STOP, PL/I's STOP statement, which ends the image; stream I/O's
+   PLIG$STOP, PL/I's STOP statement, which ends the image; record I/O's
+   (PLIG$READ, PLIG$WRITE, PLIG$REWRITE, PLIG$DELETE) and the file
+   built-ins' (PLIG$DISPLAY, PLIG$EXTEND, PLIG$FLUSH, PLIG$NEXT_VOLUME,
+   PLIG$REWIND, PLIG$SPACEBLOCK); stream I/O's
    routines: PLIG$OPEN and PLIG$CLOSE, the calls a GET or PUT makes
    (PLIG$IO_BEGIN, then PLIG$IO_PUT or PLIG$IO_GET for each item, then
    PLIG$IO_END), and PLIG$LINENO, PLIG$PAGENO, and PLIG$SET_PAGENO

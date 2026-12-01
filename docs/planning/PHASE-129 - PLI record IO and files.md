@@ -1,8 +1,9 @@
 # Phase 129 — PL/I record I/O and files
 
-**Status:** in progress. Subtask 1, the survey (Part A), written
+**Status:** done 2026-12-01. Subtask 1, the survey (Part A), written
 2026-12-01, its recommendations accepted under the author's standing
-instruction ("The review"). Needs Phase 128. Part of the PL/I program
+instruction ("The review"); subtasks 2 to 10 done 2026-12-01. "Where
+things stand", after the progress log, is the follow-up list. Needs Phase 128. Part of the PL/I program
 laid out in `PHASE-119 - PLI support.md` (Decisions 12, 22).
 
 ## Goal
@@ -129,7 +130,7 @@ Revised by the survey (A.19, question 15).
    files shared with a FORTRAN program, the manual's examples (COPY,
    TRUNC, PRINT_DATA, ADD_EMPLOYEE, NEW_SALARY, CHANGE_HEADER,
    BAD_RECORD, COPY_TO_RELATIVE, PRINT_PART, the STATE_FILE fragments).
-10. **Close-out**: PLI-INTERNALS.md's section on record I/O; PLI.md's
+10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on record I/O; PLI.md's
     chapter and its ENVIRONMENT table; HELP PLI's topic.
 
 ## Progress log
@@ -396,6 +397,52 @@ Revised by the survey (A.19, question 15).
   file's block by its name alone, so an INTERNAL file and an EXTERNAL one
   of one name shared a block; an INTERNAL one's is now its declaration's
   (IR golden `filecells`).
+- **2026-12-01:** Subtask 10, close-out. PLI.md's chapter 11 (record
+  files and their opening, the four statements, keys and the OPTIONS,
+  KEY, record IDs and fixed control and block I/O, ENVIRONMENT's table,
+  sharing, the built-in subroutines and PLI_FILE_DISPLAY, the errors),
+  its example `partfile` (a new corpus program, its output worked by
+  hand); chapter 9's FILE VARIABLE and ONCODE, 10.1's ENVIRONMENT, 14's
+  modules, build, and routines, and 17's choices brought up to date.
+  PLI-INTERNALS.md's section 13. HELP PLI's new Record_IO topic, its
+  GOVAX$PLIRTL list, and its description and example message, which
+  still showed READ as not implemented. A new IR golden, `environ.pli`
+  (a declaration's list in the file block, an OPEN's and a CLOSE's in
+  the frame), checked by hand against A.7's numbering. PLIRTL_RECORD's
+  header comment said the OPTIONS argument was still to come; corrected
+  (the image is unchanged).
+
+## Where things stand
+
+The phase is done. Left for later, each where it belongs:
+
+- **Phase 130**: govax's other PL/I definition modules and PLISYSDEF.TLB;
+  this phase made `internal/pli/sysdef` with PLI_FILE_DISPLAY alone
+  (A.12).
+- **Not implemented**: a computed Boolean in an OPEN's or a CLOSE's
+  ENVIRONMENT list (a constant only); BIT and picture KEYTO variables.
+- **Accepted, not honored**: MULTIBLOCK_COUNT, MULTIBUFFER_COUNT,
+  READ_AHEAD, READ_CHECK, WRITE_BEHIND, WRITE_CHECK, DEFERRED_WRITE, and
+  RETRIEVAL_POINTERS set RMS's fields, which govax's RMS doesn't use;
+  SPOOL has no print queue; the tape options are ignored (non-goals).
+- **Phase 134's VMS round**, govax's choices unconfirmed (no VAX-11 PL/I
+  to probe, and the User's Guide's even pages lost): OWNER_GROUP's,
+  MULTIBUFFER_COUNT's, and EXTENSION_SIZE's ranges (A.7); a declaration's
+  option values (constants, whole STATIC or EXTERNAL variables, A.8); a
+  stream file ignoring record-only options (A.13); the implicit open's
+  attributes beside a declared UPDATE or DIRECT (A.2); REWRITE's and
+  DELETE's KEY required for DIRECT (A.2); MATCH options for one
+  statement (A.4); a keyed READ past a fixed-length file's end as KEY
+  with RMS$_EOF (A.4); KEY's default reported as fatal (A.6); ONKEY's
+  text (A.6); the record ID array's layout (A.5); PLI_FILE_DISPLAY's
+  layout, FILE_ID's, and its BIT(1) ALIGNED members (A.12); SPACEBLOCK's
+  CONBLOKIO (A.11).
+- **The manuals' inconsistencies** the examples meet (A.16, subtask 9's
+  entry): NEW_SALARY's SALARY precision, COPY_TO_RELATIVE's record size,
+  ORDER_PARTS's REWRITE without KEY; the programs follow what the rest
+  of the manual says.
+- **GET DATA** (the author's request, 2026-12-01): not VAX-11 PL/I's, to
+  be planned as a phase of its own after this one.
 
 # Part A — the survey (2026-12-01)
 

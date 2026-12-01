@@ -1,0 +1,4 @@
+No part 5       '1'B
+             3  WASHER                    1200
+             7  BOLT                       200
+  $STATUS == "%X00000001"

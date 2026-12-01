@@ -148,6 +148,7 @@ Every program stays as later phases add theirs.
 | `manrel.pli` | The manual's ADD_EMPLOYEE (two employees typed from `manrel.in`), NEW_SALARY, and PRINT_DATA on a relative file: KEYFROM of a FIXED DECIMAL number, READ and REWRITE by KEY, SET and KEYTO in sequence; the manual's SALARY precisions made to agree (Phase 129) |
 | `manpart.pli` | The manual's COPY_TO_RELATIVE and PRINT_PART: a fixed-length sequential file copied to a relative one by a CHARACTER(3) number (`manpart.msg`'s ASSIGNCVT), read back with KEYTO and PUT EDIT, STOP at its ENDFILE; the manual's record size and lost format list as the program notes (Phase 129) |
 | `manidx.pli` | The manual's indexed STATE_FILE fragments, with `manidx.fdl`: a keyed READ, alternate keys with INDEX_NUMBER on READ and in ENVIRONMENT, the User's Guide's MATCH_GREATER on a population, READ SET and REWRITE, BAD_RECORD's DELETE, the file in key order with SKIP(2) and a picture, 16.5.2's KEY ON-unit and STOP (Phase 129) |
+| `partfile.pli` | PLI.md's chapter 11 example: a relative file made by DIRECT OUTPUT and WRITE ... KEYFROM, a READ and REWRITE by KEY, a KEY ON-unit for an empty cell (ONKEY, ONCODE = RMS$_RNF) and the program going on, then KEYED SEQUENTIAL INPUT with KEYTO to ENDFILE, the empty cells passed over (Phase 129) |
 
 ## Programs of several compilations
 

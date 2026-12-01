@@ -377,6 +377,7 @@ The phase is done. Left for later, each where it belongs:
   other options and their names' checks (Table 16-4), the KEY condition,
   the FCB extended for record files; a FILE VARIABLE in a condition (ON,
   REVERT, SIGNAL), its file block read when the statement runs.
+  *(Resolved in Phase 129.)*
 - **The terminal**: GET's NO_ECHO, NO_FILTER, and PURGE_TYPE_AHEAD and
   PUT's CANCEL_CONTROL_O set RMS's RAB bits, which govax's terminal
   ignores (its echo is the front end's).

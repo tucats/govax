@@ -2465,7 +2465,8 @@ statement after it runs when the ON-unit ends.
 The four file conditions name the file in parentheses, and their
 ON-units are the file's own: `ON ENDFILE(SYSIN)` doesn't take SYSPRINT's
 end of file. The name is a file constant's (SYSIN and SYSPRINT need no
-declaration); a FILE VARIABLE can't be named yet. Any other name in parentheses is
+declaration), or a FILE VARIABLE's, the file it holds when the ON,
+REVERT, or SIGNAL statement runs. Any other name in parentheses is
 `%PLIG-E-CNDNAMEVAL`, and a name not in the table is `%PLIG-E-CONDNAME`
 (full PL/I's CONVERSION, SIZE, and the like aren't VAX-11 PL/I's).
 
@@ -2496,7 +2497,7 @@ whose values are VMS's; OVERFLOW and UNDERFLOW, which have none, signal
 
 | Built-in | Returns |
 |---|---|
-| `ONCODE()` | the condition value, FIXED BINARY(31): `SS$_INTDIV`, `SS$_INTOVF`, `PLI$_ENDFILE`, a VAXCONDITION's value, ... |
+| `ONCODE()` | the condition value, FIXED BINARY(31): `SS$_INTDIV`, `SS$_INTOVF`, `PLI$_ENDFILE`, a VAXCONDITION's value, ...; for UNDEFINEDFILE and KEY, and an ERROR from RMS, RMS's status |
 | `ONARGSLIST()` | a POINTER to the argument list VMS gave the condition handler (below) |
 | `ONFILE()` | the name of the file of a file's condition, CHARACTER(31) VARYING |
 | `ONKEY()` | the key that caused a KEY condition, CHARACTER(255) VARYING |
@@ -2722,8 +2723,9 @@ declares one shares it; its block is a program section of its name. A
 compared with `=` and `^=`, and a statement on it acts on the file it
 holds. The attributes are those of the 1983 manual's Table 16-1: STREAM
 and RECORD, INPUT, OUTPUT, and UPDATE, PRINT, SEQUENTIAL, DIRECT, KEYED,
-and ENVIRONMENT. Of ENVIRONMENT's options, `DEFAULT_FILE_NAME` and
-`IGNORE_LINE_MARKS` are applied; the others are read and kept.
+and ENVIRONMENT, whose options ([section 11.7](#117-environment))
+apply to stream files as to record files, but for those only a record
+file takes, which a stream file ignores.
 
 A file's **specification** is its TITLE, or with none the file
 constant's name, completed by `DEFAULT_FILE_NAME` and then `.DAT`; so
@@ -2966,9 +2968,436 @@ An ERROR ON-unit can leave by GOTO; its normal end ends the program.
 
 ## 11. Record input and output, and files
 
-*(Phase 129.)* READ, WRITE, REWRITE, and DELETE on sequential, relative,
-and indexed files, the ENVIRONMENT options, and the file-handling
-built-in subroutines.
+A **record file** is read and written a record at a time, each record
+the bytes of one variable, with no conversion: READ, WRITE, REWRITE, and
+DELETE (chapter 18 of *Programming in VAX-11 PL/I*, and the User's
+Guide's chapters 5 to 13). Its records may be in order (a **sequential**
+file), in numbered cells (a **relative** file), or found by keys in the
+record (an **indexed** file), RMS's three organizations. This chapter
+covers the statements, keys, the KEY condition, ENVIRONMENT's options,
+sharing, and the file-handling built-in subroutines.
+
+### 11.1 An example
+
+`PARTFILE.PLI` makes a relative file, changes a record in it by its
+number, tries to read a record that isn't there, and lists the file in
+order:
+
+```pli
+PARTFILE: PROCEDURE OPTIONS(MAIN);
+    DECLARE PARTS FILE RECORD KEYED;
+    DECLARE 1 PART,
+              2 NAME CHARACTER(12),
+              2 COUNT FIXED BINARY(31);
+    DECLARE N FIXED BINARY(31), DONE BIT(1) INITIAL('0'B);
+    DECLARE RMS$_RNF GLOBALREF FIXED BINARY(31) VALUE;
+
+    OPEN FILE(PARTS) DIRECT OUTPUT;
+    PART.NAME = 'BOLT';    PART.COUNT = 250;
+    WRITE FILE(PARTS) FROM(PART) KEYFROM(7);
+    PART.NAME = 'WASHER';  PART.COUNT = 1200;
+    WRITE FILE(PARTS) FROM(PART) KEYFROM(3);
+    CLOSE FILE(PARTS);
+
+    ON KEY(PARTS) PUT SKIP LIST('No part', ONKEY(), ONCODE() = RMS$_RNF);
+    OPEN FILE(PARTS) DIRECT UPDATE;
+    READ FILE(PARTS) INTO(PART) KEY(7);
+    PART.COUNT = PART.COUNT - 50;
+    REWRITE FILE(PARTS) FROM(PART) KEY(7);
+    READ FILE(PARTS) INTO(PART) KEY(5);
+    CLOSE FILE(PARTS);
+
+    ON ENDFILE(PARTS) DONE = '1'B;
+    OPEN FILE(PARTS) SEQUENTIAL INPUT;
+    READ FILE(PARTS) INTO(PART) KEYTO(N);
+    DO WHILE(^DONE);
+        PUT SKIP LIST(N, PART.NAME, PART.COUNT);
+        READ FILE(PARTS) INTO(PART) KEYTO(N);
+    END;
+    CLOSE FILE(PARTS);
+END PARTFILE;
+```
+
+```text
+$ PLI PARTFILE
+$ MACRO PARTFILE
+$ LINK PARTFILE
+$ RUN PARTFILE
+No part 5       '1'B
+             3  WASHER                    1200
+             7  BOLT                       200
+```
+
+The file is `PARTS.DAT`, its name the file constant's. A KEYED file
+opened OUTPUT is made a relative file, and KEYFROM puts each record in
+the cell its number names. The READ of cell 5, which is empty, is the
+KEY condition; its ON-unit's normal end goes on after the READ. Read in
+order, a relative file passes over its empty cells, and KEYTO gives each
+record's number.
+
+### 11.2 Record files
+
+A file is a record file when it is declared or opened RECORD, or with an
+attribute that implies RECORD: KEYED, SEQUENTIAL, DIRECT, or UPDATE
+([section 10.2](#102-open-and-close)). Its **access** is SEQUENTIAL (in
+order, the default), DIRECT (by key; DIRECT implies KEYED), or KEYED
+SEQUENTIAL (both); its **direction** INPUT, OUTPUT, or UPDATE (read and
+written). The 1983 manual's Table 18-1 says what each combination
+allows:
+
+| Attributes | Statements |
+|---|---|
+| SEQUENTIAL INPUT | READ, in order |
+| SEQUENTIAL OUTPUT | WRITE, at the end |
+| SEQUENTIAL UPDATE | READ; REWRITE the record just read (in a sequential file, at its length); DELETE it (relative and indexed files) |
+| DIRECT INPUT | READ by key |
+| DIRECT OUTPUT, KEYED SEQUENTIAL OUTPUT | WRITE by key |
+| DIRECT UPDATE | READ, WRITE, REWRITE, and DELETE by key |
+| KEYED SEQUENTIAL INPUT | READ by key or in order |
+| KEYED SEQUENTIAL UPDATE | any |
+
+**Opening.** OPEN merges its attributes with the declaration's as for a
+stream file. INPUT and UPDATE open a file that is there; OUTPUT makes a
+new one (a new version), unless ENVIRONMENT says otherwise (APPEND,
+SUPERSEDE). A new file is:
+
+- with ENVIRONMENT's options, what they say (section 11.7);
+- else, KEYED, a **relative** file, its records up to 480 bytes;
+- else a **sequential** file of variable-length records up to 510 bytes,
+  with carriage-return carriage control, so TYPE shows its records a
+  line each.
+
+An indexed file can't be made by OPEN (its keys need describing, which
+PL/I can't): make it with CREATE/FDL, or a program in another language,
+and open it INPUT or UPDATE. An existing file's organization, record
+format, and keys are RMS's, read when the file is opened; a KEYED open
+of a sequential file of variable-length records, which has no keys, is
+UNDEFINEDFILE with `PLI$_INVFORGKEY`.
+
+**Opening by a statement.** A READ, WRITE, REWRITE, or DELETE on a file
+not open opens it, adding RECORD and the statement's own attributes:
+READ, INPUT; WRITE, OUTPUT and SEQUENTIAL; REWRITE and DELETE, UPDATE;
+a statement with KEY or KEYFROM, KEYED. An attribute is added only if
+the declaration has none of its kind, so WRITE on a file declared UPDATE
+opens it UPDATE, and one declared DIRECT stays DIRECT.
+
+### 11.3 READ, WRITE, REWRITE, and DELETE
+
+```pli
+READ FILE(f) INTO(v) [KEY(e) | KEYTO(k)] [OPTIONS(...)];
+READ FILE(f) SET(p) [KEY(e) | KEYTO(k)] [OPTIONS(...)];
+WRITE FILE(f) FROM(v) [KEYFROM(e)] [OPTIONS(...)];
+REWRITE FILE(f) [FROM(v) [KEY(e)]] [OPTIONS(...)];
+DELETE FILE(f) [KEY(e)] [OPTIONS(...)];
+```
+
+An open record file has a **next record**, which a READ in order reads,
+and a **current record**, which REWRITE and DELETE without KEY act on. A
+READ makes the record it reads current and the one after it next; a
+keyed WRITE, REWRITE, or DELETE of a record makes the record after it
+next (DELETE leaves no current record). At the end of the file a READ in
+order is the ENDFILE condition.
+
+**INTO and FROM.** The variable is a scalar, array, or structure in
+storage of its own: connected, not an unaligned bit string. A scalar
+CHARACTER VARYING variable is its string: READ sets its length to the
+record's, WRITE writes its current value. Any other variable is its
+storage's bytes: READ copies the record into it, WRITE writes it whole.
+A record that doesn't fit the variable, or a variable that doesn't fit
+the file's record size, is ERROR (`PLI$_RECORD`); the bytes that fit are
+moved, and an ERROR ON-unit's normal end goes on after the statement.
+
+**SET** reads the record into a buffer of the file's and sets the
+pointer to it; a BASED variable then reads the record where it is. The
+buffer lasts until the file's next statement. A REWRITE without FROM
+writes the buffer back, so a record can be read with SET, changed in
+place, and rewritten:
+
+```pli
+READ FILE(F) SET(P);
+P->COUNT = P->COUNT + 1;
+REWRITE FILE(F);
+```
+
+**REWRITE** with FROM writes the variable as the current record, or with
+KEY as the record the key names. A sequential file's record keeps its
+length. A DIRECT file's REWRITE and DELETE need KEY (`PLI$_NOKEY`); a
+SEQUENTIAL file's act on the current record without one. **DELETE**
+works on relative and indexed files; a sequential file's records can't
+be deleted (RMS's `RMS$_IOP`).
+
+### 11.4 Keys
+
+**A relative file's key** is the record's number, from 1: KEY's and
+KEYFROM's value converted to FIXED BINARY(31) (a fraction dropped, a
+string read as a number). So is a sequential file's whose records are
+all one length (a file made with `ENV(FIXED_LENGTH_RECORDS)`), whose
+records can be read and rewritten by number but not deleted.
+
+**An indexed file's key** is a field in the record, or several (a
+segmented key). The file has a primary key, index 0, and may have
+alternate keys, 1, 2, and on. KEY's value is converted to the key's
+type, and the record's key to KEYTO's variable's type:
+
+| The key's type (FDL) | As PL/I sees it |
+|---|---|
+| STRING *n* | CHARACTER(*n*): KEY's value assigned, padded with blanks or cut |
+| INT2, INT4 | FIXED BINARY(15), FIXED BINARY(31); a value out of range is KEY |
+| BIN2, BIN4 | FIXED BINARY(15), (31), unsigned |
+| DECIMAL *n* | FIXED DECIMAL(2*n*−1) |
+
+A file with a key of another type (8-byte or collated keys) is
+UNDEFINEDFILE with `PLI$_INVDATYP`. A segmented string key is the
+segments' characters in order, and KEY's string is laid over them so.
+
+**The current index.** READs in order follow the file's current index,
+the primary one at first, or ENVIRONMENT's `INDEX_NUMBER(n)`. A
+statement's `OPTIONS(INDEX_NUMBER(n))` (with KEY) reads by index *n* and
+makes it current for the statements after; a WRITE makes the primary
+index current again. So this reads the first state with a given bird,
+then the others in the bird index's order:
+
+```pli
+READ FILE(STATE_FILE) INTO(STATE) KEY('mockingbird') OPTIONS(INDEX_NUMBER(2));
+READ FILE(STATE_FILE) INTO(STATE);      /* the next by bird */
+```
+
+**WRITE's KEYFROM** on an indexed file is the primary key's value: PL/I
+puts it in the record's key field before writing (FROM's variable is
+left as it was). WRITE on a KEYED file needs KEYFROM (`PLI$_NOKEY`), and
+KEYFROM on one not KEYED is `PLI$_NOTKEYD`.
+
+**OPTIONS** on a keyed statement:
+
+| Option | Statements | Does |
+|---|---|---|
+| `MATCH_GREATER` | READ, REWRITE, DELETE with KEY | the first record whose key is greater than KEY's value |
+| `MATCH_GREATER_EQUAL` | the same | the first whose key is equal or greater |
+| `INDEX_NUMBER(n)` | the same | by index *n*, which becomes current |
+| `FAST_DELETE` | DELETE | an indexed file's alternate indexes aren't tidied now (RMS's FDL) |
+
+The MATCH options last for their statement only. A duplicate key where
+the index allows none, and a REWRITE changing a key that may not
+change, are KEY (RMS's `RMS$_DUP` and `RMS$_CHG`).
+
+### 11.5 The KEY condition
+
+`KEY(file)` happens when a keyed statement's key is wrong: no such
+record (`RMS$_RNF`), a WRITE to a record that is there (`RMS$_REX` in a
+relative file, `RMS$_DUP` in an indexed one), a record number past the
+file's maximum (`RMS$_MRN`) or past a fixed-length sequential file's end
+(`RMS$_EOF`), a key that won't convert (`RMS$_KEY`), a changed key
+(`RMS$_CHG`). In its ON-unit ONCODE is RMS's status and ONKEY the key as
+characters (a number without its leading blanks); its normal end goes
+on after the statement, which did nothing. A FILE VARIABLE may name the
+file in ON, REVERT, and SIGNAL; the file is the one it holds when the
+statement runs.
+
+With no ON-unit for it, KEY is the ERROR condition; and with none for
+that, the program ends with both and the file:
+
+```text
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-KEY, PL/I KEY condition, file K
+%PLI-F-KEY, PL/I KEY condition, file K
+-PLI-I-FILENAME, file name KEYERR.DAT
+-RMS-E-RNF, record not found
+```
+
+### 11.6 Record IDs, fixed control, and block I/O
+
+**Record IDs.** A file opened with `ENV(RECORD_ID_ACCESS)` can find a
+record again by its RMS record file address: `OPTIONS(RECORD_ID_TO(r))`
+on a READ, WRITE, or REWRITE stores the record's, and
+`OPTIONS(RECORD_ID(r))` on a READ, REWRITE, or DELETE goes to it. `r` is
+a `(2) FIXED BINARY(31)` array: the block number, then the byte offset.
+RECORD_ID and KEY can't be used together; on an indexed file RECORD_ID
+makes the primary index current. Without RECORD_ID_ACCESS either option
+is ERROR (`PLI$_RECID`).
+
+**Fixed control.** A file made with `ENV(FIXED_CONTROL_SIZE(n))` has
+variable-length records with *n* bytes of control before each (RMS's
+VFC format). `OPTIONS(FIXED_CONTROL_FROM(v))` on a WRITE or REWRITE
+writes `v`'s *n* bytes as the control, zeros without it;
+`OPTIONS(FIXED_CONTROL_TO(v))` on a READ stores them. `PRINTER_FORMAT`
+makes the control VMS's print-file carriage control (2 bytes), which
+TYPE then follows.
+
+**SCALARVARYING.** In a file with `ENV(SCALARVARYING)` a CHARACTER
+VARYING variable is its whole storage, the length word first, in both
+directions, so records keep strings with their lengths.
+
+**Block I/O.** A file with `ENV(BLOCK_IO)` is read and written a disk
+block (512 bytes) at a time: READ reads the next block, WRITE writes the
+variable's bytes as blocks, REWRITE writes the last block read again,
+and SPACEBLOCK (section 11.9) moves on or back.
+
+### 11.7 ENVIRONMENT
+
+ENVIRONMENT's options describe a file to RMS: how to make it, how to
+open it, and what to do when it is closed. They are written in the
+file's declaration, its OPEN, or (the close options) its CLOSE:
+
+```pli
+DECLARE LOG FILE RECORD OUTPUT ENV(FIXED_LENGTH_RECORDS,
+    MAXIMUM_RECORD_SIZE(80), OWNER_PROTECTION('RWED'), WORLD_PROTECTION(''));
+OPEN FILE(IX) TITLE('PARTS.IDX') ENV(INDEX_NUMBER(1), SHARED_READ);
+CLOSE FILE(LOG) ENV(BATCH, DELETE);
+```
+
+An option without a value is on (`APPEND` is `APPEND('1'B)`). A
+declaration's values are constants, or whole STATIC or EXTERNAL
+variables, read when the file is opened; an OPEN's and a CLOSE's are any
+expression, but a Boolean's is a constant. An option that returns a
+value (`FILE_ID_TO`, `FIXED_CONTROL_SIZE_TO`) or gives a date names a
+variable. The compiler checks each list: an option it doesn't know
+(`ENVOPTION`), one given twice (`ENVTWICE`), one CLOSE doesn't take
+(`ENVCLOSE`), a constant out of range (`ENVRANGE`), a protection that
+isn't R, W, E, and D (`ENVPROT`), and two that conflict (`ENVCONFLICT`).
+
+When the file is opened, its declaration's and OPEN's options are
+merged; one given both ways with different values, a value out of
+range, options that conflict, and an option the file's attributes rule
+out are UNDEFINEDFILE, ONCODE the cause (`PLI$_CONENVOPT`,
+`PLI$_INVMAXREC`, `PLI$_CONBLOKIO`, ...). Options for making a file are
+ignored when it is opened instead; options that only a record file takes
+are ignored on a stream file.
+
+| Option | Use | Does |
+|---|---|---|
+| `APPEND` | make, open | OUTPUT adds records at an existing file's end (made if there is none) |
+| `BATCH` | make, open, close | at CLOSE, the file is submitted to SYS$BATCH as a command procedure |
+| `BLOCK_BOUNDARY_FORMAT` | make | records don't cross block boundaries |
+| `BLOCK_IO` | make, open | block I/O (section 11.6) |
+| `BLOCK_SIZE(n)` | make | magnetic tape's: ignored |
+| `BUCKET_SIZE(n)` | make | a relative or indexed file's bucket, 0 to 32 blocks |
+| `CARRIAGE_RETURN_FORMAT` | make | carriage-return carriage control (on by default) |
+| `CONTIGUOUS`, `CONTIGUOUS_BEST_TRY` | make | the file's blocks contiguous, or as near as can be |
+| `CREATION_DATE(v)`, `EXPIRATION_DATE(v)` | make | the dates, from a BIT(64) ALIGNED variable holding a VMS time |
+| `CURRENT_POSITION` | make, open | magnetic tape's: ignored |
+| `DEFAULT_FILE_NAME(s)` | make, open | the default specification ([section 10.1](#101-files)) |
+| `DEFERRED_WRITE` | make, open | accepted; govax's RMS writes at once |
+| `DELETE` | make, open, close | the file is deleted when it is closed |
+| `EXTENSION_SIZE(n)` | make, open | the blocks RMS adds when the file grows |
+| `FILE_ID(v)`, `FILE_ID_TO(v)` | open; make, open | open by a file identifier from a `(6) FIXED BINARY(31)` array, or store the file's there |
+| `FILE_SIZE(n)` | make | the blocks first allocated |
+| `FIXED_CONTROL_SIZE(n)`, `FIXED_CONTROL_SIZE_TO(v)` | make; open | fixed control (section 11.6), 0 to 255 bytes; or store a file's size of it |
+| `FIXED_LENGTH_RECORDS` | make | every record the maximum record size |
+| `IGNORE_LINE_MARKS` | make, open | a stream file's lines run together (chapter 10) |
+| `INDEX_NUMBER(n)` | make, open | the first current index |
+| `INDEXED` | make, open | the file must be indexed (making one is UNDEFINEDFILE, `PLI$_CREINDEX`) |
+| `INITIAL_FILL` | open | RMS's load option for writing records in key order |
+| `MAXIMUM_RECORD_NUMBER(n)` | make | a relative file's largest record number |
+| `MAXIMUM_RECORD_SIZE(n)` | make | the longest record: 510 by default, 512 for fixed-length records, 480 in a relative file |
+| `MULTIBLOCK_COUNT(n)`, `MULTIBUFFER_COUNT(n)` | make, open | RMS's buffering; accepted |
+| `NO_SHARE`, `SHARED_READ`, `SHARED_WRITE` | make, open | sharing (section 11.8) |
+| `OWNER_GROUP(n)`, `OWNER_MEMBER(n)` | make | the file's owner UIC, each 0 to 255 |
+| `SYSTEM_PROTECTION(s)`, `OWNER_PROTECTION(s)`, `GROUP_PROTECTION(s)`, `WORLD_PROTECTION(s)` | make | the file's protection, each some of R, W, E, and D; categories not given have no access |
+| `PRINTER_FORMAT` | make | print-file carriage control in 2 bytes of fixed control |
+| `READ_AHEAD`, `READ_CHECK`, `WRITE_BEHIND`, `WRITE_CHECK` | make, open | accepted |
+| `RECORD_ID_ACCESS` | make, open | record IDs (section 11.6) |
+| `RETRIEVAL_POINTERS(n)` | make, open | −1 to 127; accepted |
+| `REWIND_ON_CLOSE`, `REWIND_ON_OPEN` | | magnetic tape's: ignored |
+| `SCALARVARYING` | make, open | section 11.6 |
+| `SPOOL` | make, open, close | accepted; govax has no print queues |
+| `SUPERSEDE` | make | OUTPUT replaces the version named |
+| `TEMPORARY` | make | the file has no directory entry: store its FILE_ID_TO to open it again by FILE_ID |
+| `TRUNCATE` | make, open, close | at CLOSE, the file ends at the last record written |
+
+DELETE and SPOOL, once on, stay on, whatever the CLOSE says. Of the
+rules between options, these are the ones a program meets: INDEXED,
+FIXED_CONTROL_SIZE, and PRINTER_FORMAT don't go with BLOCK_IO, nor
+PRINTER_FORMAT with CARRIAGE_RETURN_FORMAT or FIXED_LENGTH_RECORDS;
+APPEND doesn't go with SUPERSEDE, NO_SHARE with either sharing option,
+FILE_ID with TITLE, nor TEMPORARY with TITLE.
+
+### 11.8 Sharing and record locks
+
+Without sharing options a file opened INPUT lets other programs read it
+(`SHARED_READ`) and one opened OUTPUT or UPDATE lets no one else open it
+(`NO_SHARE`). `SHARED_WRITE` lets others read and write it too. An open
+that the file's other users' sharing refuses is UNDEFINEDFILE with
+ONCODE `RMS$_FLK`.
+
+In a file opened for writing by more than one program, a READ locks the
+record it reads until the program's next statement on the file, a
+REWIND, or a CLOSE; a WRITE, REWRITE, or DELETE locks its record for the
+statement. A statement reaching a record another program has locked
+doesn't wait: it is ERROR, ONCODE `RMS$_RLK`, so the program can try
+again:
+
+```pli
+DECLARE RMS$_RLK GLOBALREF FIXED BINARY(31) VALUE;
+ON ERROR BEGIN;
+    IF ONCODE() = RMS$_RLK THEN GOTO TRY_AGAIN;
+END;
+```
+
+Files are shared with programs in other languages as they are: a PL/I
+structure of FIXED BINARY(31) and CHARACTER(8) members is a FORTRAN
+record of an INTEGER and a CHARACTER*8, and either can read the other's
+indexed or relative files.
+
+### 11.9 The file-handling built-in subroutines
+
+| CALL | Does |
+|---|---|
+| `DISPLAY(f, s)` | fills the structure `s` (a PLI_FILE_DISPLAY) with what is known of the file, opening it first if it isn't open |
+| `EXTEND(f, n)` | gives the file *n* more blocks (0: its extension size); opens it OUTPUT if it isn't open |
+| `FLUSH(f)` | writes what RMS holds of the file to the disk |
+| `NEXT_VOLUME(f)` | a tape's next volume: govax has none, so ERROR, ONCODE `RMS$_IOP` |
+| `REWIND(f)` | back to the file's first record (an indexed file's first in the current index), the current record gone; a stream file starts over and can be read again after its ENDFILE |
+| `SPACEBLOCK(f, n)` | moves a BLOCK_IO file *n* blocks on (back if negative); opens a file that isn't open with BLOCK_IO; a file open without it is ERROR, `PLI$_CONBLOKIO` |
+
+**DISPLAY's structure** is PLI_FILE_DISPLAY, from the module of that name,
+which `%INCLUDE` finds among govax's own modules:
+
+```pli
+%INCLUDE PLI_FILE_DISPLAY;
+DECLARE P POINTER;
+ALLOCATE PLI_FILE_DISPLAY SET(P);
+CALL DISPLAY(IX, P->PLI_FILE_DISPLAY);
+PUT SKIP LIST(P->FILE_ORGANIZATION, P->NUMBER_OF_KEYS, P->EXPANDED_TITLE);
+```
+
+Its members are the 1983 manual's Tables 16-6 to 16-8: an option's name
+for each ENVIRONMENT option (its value, or its default), the dates
+(BIT(64) ALIGNED), FILE_ID, and the protections as letters
+(CHARACTER(4) VARYING); then the file's attributes as bits (INPUT,
+KEYED, PRINT, ...), its positions (LINE_NUMBER, PAGE_NUMBER,
+COLUMN_NUMBER), LINESIZE, PAGESIZE, EXPANDED_TITLE (the file's full
+specification), FILE_ORGANIZATION (`SEQ`, `REL`, or `IDX`), and
+NUMBER_OF_KEYS; then DEVICE and SPOOLING_DEVICE, the device's
+characteristics as bits (FOD, DIR, RND, TRM, ...). Every bit is BIT(1)
+ALIGNED. The members' order and the structure's size (363 bytes) are
+govax's.
+
+### 11.10 When record I/O fails
+
+A statement the file doesn't allow is ERROR, reported with IOERROR, the
+file's name and specification, and the cause, which is ONCODE:
+
+| Cause | When |
+|---|---|
+| `PLI$_NOTREC` | a record statement on a stream file |
+| `PLI$_READOUT`, `PLI$_WRITEIN` | READ on an OUTPUT file, WRITE on an INPUT one |
+| `PLI$_NOTUPDATE` | REWRITE or DELETE on a file not UPDATE |
+| `PLI$_NOTKEYD` | KEY, KEYFROM, or KEYTO on a file not KEYED |
+| `PLI$_NOTSQL` | KEYTO on a file not SEQUENTIAL |
+| `PLI$_NOKEY` | a DIRECT file's statement without KEY, a KEYED WRITE without KEYFROM |
+| `PLI$_NOFROM` | REWRITE without FROM when there was no READ SET |
+| `PLI$_NOCURREC` | REWRITE or DELETE without KEY when there is no current record |
+| `PLI$_NOTINDEXED`, `PLI$_INVINDNUM` | INDEX_NUMBER or FAST_DELETE on a file not indexed; an index the file hasn't |
+| `PLI$_RECID` | a record ID without RECORD_ID_ACCESS |
+| `PLI$_RECORD` | a record and a variable of different sizes |
+| `PLI$_RMSR` | RMS failed otherwise; ONCODE is RMS's status, and the message RMS's |
+
+The compiler reports what it can see: READ without INTO or SET
+(`RECORDNEEDS`), INTO with SET or KEY with KEYTO (`RECORDCOMBO`), a
+target that isn't a variable in storage of its own (`RECORDTARGET`), a
+record statement on a file declared STREAM or PRINT (`RECORDSTREAM`), a
+statement its declared attributes rule out (`RECORDACCESS`), and an
+option a statement doesn't take (`BADOPTION`).
 
 ## 12. Calling VMS from PL/I
 
@@ -3211,7 +3640,8 @@ sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
 `PLIRTL_STREAM.MAR`, `PLIRTL_CONVERT.MAR`, `PLIRTL_BITS.MAR`,
 `PLIRTL_PICTURE.MAR`, `PLIRTL_STRING.MAR`, `PLIRTL_STORAGE.MAR`,
 `PLIRTL_CONDITION.MAR`, `PLIRTL_GOTO.MAR`, `PLIRTL_FILE.MAR`,
-`PLIRTL_PRINT.MAR`, `PLIRTL_GETLIST.MAR`, and `PLIRTL_EDIT.MAR`, with the options
+`PLIRTL_PRINT.MAR`, `PLIRTL_GETLIST.MAR`, `PLIRTL_EDIT.MAR`,
+`PLIRTL_RECORD.MAR`, `PLIRTL_ENV.MAR`, and `PLIRTL_FILEBIF.MAR`, with the options
 file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
 assembles and links them into a new version of
 `SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
@@ -3233,6 +3663,9 @@ $ MACRO PLIRTL_FILE
 $ MACRO PLIRTL_PRINT
 $ MACRO PLIRTL_GETLIST
 $ MACRO PLIRTL_EDIT
+$ MACRO PLIRTL_RECORD
+$ MACRO PLIRTL_ENV
+$ MACRO PLIRTL_FILEBIF
 $ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 $ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
 ```
@@ -3262,11 +3695,21 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format, arguments)` | 312 | Begins a GET or PUT statement ([chapter 10](#10-stream-input-and-output)): state is 96 bytes of the caller's frame the library keeps the statement's progress in; control the statement's bits (PUT, LIST, EDIT, STRING, SKIP, LINE, PAGE, and OPTIONS' choices); file the file's block (or for STRING the string's descriptor); skip, line, and prompt the options' values (prompt a descriptor, or 0); format and arguments EDIT's compiled format list and the vector of its computed arguments. Opens the file if it isn't open, checks the statement may use it, and does PAGE, LINE, and SKIP. |
 | `PLIG$IO_PUT(state, descriptor)` | 320 | One item of a PUT: LIST's or EDIT's (with its format item). |
 | `PLIG$IO_END(state)` | 328 | Ends a GET or PUT: a PUT to a terminal is written so far, the file is free. |
-| `PLIG$OPEN(file, attributes, title, line size, page size, environment, default name)` | 336 | The OPEN statement. |
-| `PLIG$CLOSE(file)` | 344 | The CLOSE statement. |
+| `PLIG$OPEN(file, attributes, title, line size, page size, environment, default name, [options])` | 336 | The OPEN statement; options the address of its ENVIRONMENT list, if it has one. |
+| `PLIG$CLOSE(file, [options])` | 344 | The CLOSE statement, and its ENVIRONMENT list. |
 | `PLIG$IO_GET(state, field, kind)` | 352 | One item of a GET: finds the next field and gives the compiled code its characters' address and length in field (two longwords), R0 1; or R0 0 for a null field or after ENDFILE. kind 1 says the target is arithmetic (a bit string field is then its value in decimal). The compiled code assigns the characters to the target. |
 | `PLIG$LINENO(file)`, `PLIG$PAGENO(file)` | 360, 368 | LINENO and PAGENO, in R0. |
 | `PLIG$SET_PAGENO(file, n)` | 376 | `PAGENO(f) = n`. |
+| `PLIG$READ(file, control, data, key, keyto, options)` | 384 | The READ statement ([chapter 11](#11-record-input-and-output-and-files)): control the statement's bits (INTO or SET, KEY, KEYTO, and its OPTIONS'), data INTO's variable by descriptor or SET's pointer's address, key and keyto descriptors, options the address of a block of the OPTIONS' values (INDEX_NUMBER, FIXED_CONTROL's descriptor, the record ID arrays), each 0 when not given. |
+| `PLIG$WRITE(file, control, data, keyfrom, 0, options)` | 392 | WRITE. |
+| `PLIG$REWRITE(file, control, data, key, 0, options)` | 400 | REWRITE. |
+| `PLIG$DELETE(file, control, 0, key, 0, options)` | 408 | DELETE. |
+| `PLIG$DISPLAY(file, structure)` | 416 | CALL DISPLAY: the structure by descriptor. |
+| `PLIG$EXTEND(file, blocks)` | 424 | CALL EXTEND. |
+| `PLIG$FLUSH(file)` | 432 | CALL FLUSH. |
+| `PLIG$NEXT_VOLUME(file)` | 440 | CALL NEXT_VOLUME. |
+| `PLIG$REWIND(file)` | 448 | CALL REWIND. |
+| `PLIG$SPACEBLOCK(file, blocks)` | 456 | CALL SPACEBLOCK. |
 
 **Files** are GOVAX$PLIRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)
@@ -3292,8 +3735,6 @@ $ RUN SQUARES
              3               9  squared
 ```
 
-Record I/O's routines are still to come; stream I/O, conditions,
-storage, and conversions are there.
 
 ## 15. What /OPTIMIZE does
 
@@ -3557,8 +3998,29 @@ The choices so far:
   ON-unit and that it "can increase indefinitely"; govax counts on past
   the page unless the ON-unit starts a page, as IBM's PL/I does, and drops
   the rest of the statement's SKIP or LINE.
+- **Record I/O.** The manuals disagree in places, and govax takes the
+  1983 manual's side: MATCH_GREATER and MATCH_GREATER_EQUAL last for
+  their statement only (the User's Guide says until overridden); a
+  DIRECT file's REWRITE and DELETE need KEY, a SEQUENTIAL file's act on
+  the current record without it (the manual's ORDER_PARTS example, a
+  DIRECT REWRITE without KEY, is an error); `RECORD_ID`, the User's
+  Guide's `RECORD_ID_FROM` accepted too. A keyed READ past a
+  fixed-length sequential file's end is KEY, ONCODE `RMS$_EOF`. KEY with
+  no ON-unit becomes ERROR, reported with the KEY condition, file, and
+  RMS's message, and ends the program. A record ID's array is the block
+  number, then the offset. PLI_FILE_DISPLAY's order and size are govax's,
+  as are FILE_ID's layout (the file identifier's three words, then the
+  directory's) and every bit BIT(1) ALIGNED.
+- **ENVIRONMENT.** A declaration's option values are constants or whole
+  STATIC or EXTERNAL variables; an OPEN's Boolean option a constant.
+  OWNER_GROUP is 0 to 255, MULTIBUFFER_COUNT 0 to 127, EXTENSION_SIZE 0
+  to 65,535. A stream file ignores the options only record files take.
+  The tape options are ignored, the buffering and checking options set
+  in RMS's blocks, which govax's RMS doesn't need, and SPOOL accepted
+  with no print queue to go to. An indexed file can't be made by OPEN.
 - **I/O errors end the program** when an ERROR ON-unit ends normally, a
-  conversion error in a GET among them; an ON-unit that leaves by GOTO
+  conversion error in a GET among them (but for a record's size, after
+  which the program goes on); an ON-unit that leaves by GOTO
   goes on, and the file's next statement isn't recursive I/O.
 
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's

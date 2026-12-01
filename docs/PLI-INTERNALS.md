@@ -13,20 +13,15 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-11-30).** Phases 119 to 124 are done: the PLI command,
+> **Status (2026-12-01).** Phases 119 to 129 are done: the PLI command,
 > the compiler's driver and messages, GOVAX$PLIRTL's build, every pass but
-> the optimizer for a subset of the language (variables of every
-> arithmetic type and CHARACTER, assignment, IF, DO, and PUT LIST), the
-> whole language's declarations (blocks and scope, arrays, structures,
-> INITIAL, and storage of every class), the whole preprocessor,
-> arithmetic of every type with its built-in functions, and character
-> strings, bit strings, and pictures with every conversion and string
-> built-in. Sections 1 and 2
-> describe the whole design and what of it exists; section 3 is the
-> source pass, section 4 follows one program through every pass, section
-> 5 is declarations, section 6 the preprocessor, section 7 arithmetic,
-> and section 8 strings, bits, and pictures. Each later section is written by the phase that builds
-> what it describes.
+> the optimizer, the whole language's declarations, the whole
+> preprocessor, arithmetic, strings, bits, and pictures, blocks and
+> calls, based data, conditions, stream I/O, and record I/O. Sections 1
+> and 2 describe the whole design and what of it exists; section 3 is the
+> source pass, section 4 follows one program through every pass, and
+> sections 5 to 13 each describe one phase's part of the language. Each
+> later section is written by the phase that builds what it describes.
 
 ## Contents
 
@@ -42,7 +37,7 @@ mechanism is the same.
 10. [Storage classes and based data](#10-storage-classes-and-based-data)
 11. [Conditions and ON-units](#11-conditions-and-on-units)
 12. [Stream I/O and GOVAX$PLIRTL's files](#12-stream-io-and-govaxplirtls-files)
-13. Record I/O and ENVIRONMENT (Phase 129)
+13. [Record I/O and ENVIRONMENT](#13-record-io-and-environment)
 14. PL/I and VMS (Phase 130)
 15. The optimizer (Phase 131)
 16. Listings and the debugger (Phase 132)
@@ -2520,10 +2515,253 @@ doesn't honor yet.
 ### 12.10 What the phase leaves for later
 
 Record I/O, ENVIRONMENT's other options, and the KEY condition are
-Phase 129's. NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD, and CANCEL_CONTROL_O
+Phase 129's *(done: section 13)*. NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD, and CANCEL_CONTROL_O
 reach RMS but govax's terminal ignores them. An ERROR ON-unit's normal
 return from a GET's conversion error ends the image, as every ERROR the
 library raises does, where 16.5.3 suggests going on with the next item.
 A GOTO out of an ON-unit during a STRING statement leaves its FCB
 allocated. LIST's layout where the manual shows none, ENDPAGE's moves,
 and the terminal's flush are govax's choices, unconfirmed.
+
+## 13. Record I/O and ENVIRONMENT
+
+Phase 129 (`planning/PHASE-129 - PLI record IO and files.md`) gave PL/I
+its record files: READ, WRITE, REWRITE, and DELETE on RMS's sequential,
+relative, and indexed files, keys, the KEY condition, ENVIRONMENT's
+options, sharing, and the file-handling built-in subroutines. As with
+stream I/O, the compiler's part is small, a call per statement, and
+GOVAX$PLIRTL does the work, in three new modules: `plirtl_record.mar`
+(the statements and keys), `plirtl_env.mar` (ENVIRONMENT), and
+`plirtl_filebif.mar` (the built-in subroutines); `plirtl_file.mar`'s
+opening grew to make and open record files.
+
+### 13.1 A statement is one call
+
+A stream statement is several calls, because its items are converted
+one at a time (section 12.3). A record statement moves one record, with
+no conversion of its data, so it is one call, the same shape for all
+four (`ir/lowerrecord.go`):
+
+```text
+  PLIG$READ(file, control, data, key, keyto, options)
+  PLIG$WRITE(file, control, data, keyfrom, 0, options)
+  PLIG$REWRITE(file, control, data, key, 0, options)
+  PLIG$DELETE(file, control, 0, key, 0, options)
+```
+
+`control` says which arguments are there and what the OPTIONS are:
+bit 0 INTO or FROM, bit 1 SET, bit 2 KEY or KEYFROM, bit 3 KEYTO; the
+Boolean options from bit 4 (MATCH_GREATER, MATCH_GREATER_EQUAL,
+FAST_DELETE); and from bit 16 the options with values, whose values are
+in an **options block** of 16 bytes in the frame (INDEX_NUMBER's value,
+FIXED_CONTROL's descriptor's address, the two record ID arrays'
+addresses), `options` its address. The data is INTO's or FROM's variable
+by descriptor: a scalar CHARACTER VARYING one's class VS, whose length
+word the library reads or sets; any other variable's storage as a fixed
+string of its bytes, class S, so a structure is copied whole. SET passes
+the pointer variable's address, where the library stores its buffer's.
+
+KEY's value and KEYTO's variable go by descriptor, of whatever type the
+program wrote, because what they convert to or from is the key's type,
+which only the open file knows: a relative file's record number, or the
+type an indexed file's XABKEY gives. From `records.ir`, `DELETE FILE(F)
+KEY(N) OPTIONS(INDEX_NUMBER(N + 1), FAST_DELETE)`:
+
+```text
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(N)
+  assign $T1 = add(N.L, 1.L)
+  call PLIG$DELETE(addr(F), 65604.L, 0.L, addr($D2), 0.L, addr($T1))
+```
+
+65604 is ^X10044: KEY (4), FAST_DELETE (^X40), and INDEX_NUMBER in the
+block (^X10000). sema (`sema/record.go`) checks beforehand what it can
+see: each statement's options and their combinations, INTO's variable
+writable and in storage of its own, the OPTIONS a statement takes
+(18.1.5's lists), and what a file constant's declared attributes rule
+out.
+
+### 13.2 Positions are RMS's
+
+18.1 gives an open record file a next record and a current record, and
+rules for how each statement moves them. They are exactly RMS's record
+stream context after `$GET`, `$PUT`, `$FIND`, `$UPDATE`, and `$DELETE`,
+so the library keeps no position of its own: only two FCB flags, whether
+there is a current record (for REWRITE and DELETE without KEY,
+NOCURREC) and whether a SET buffer is out (for REWRITE without FROM,
+NOFROM). A keyed statement sets the RAB's RAC to KEY and points KBF at
+the converted key in the FCB's key buffer: a READ is a `$GET`, a WRITE a
+`$PUT`, a REWRITE or DELETE a `$FIND` then `$UPDATE` or `$DELETE`. The
+MATCH options are ROP's KGT and KGE for that statement. After a WRITE,
+REWRITE, or DELETE the library `$FREE`s the stream, so a record's lock
+lasts the statement, as the User's Guide's 13.2.3 says, not until RMS's
+next operation.
+
+A record is read into the FCB's record buffer, then copied to INTO's
+variable or handed out by SET. A size that doesn't match is ERROR
+(`PLI$_RECORD`), signaled so that an ON-unit's normal return goes on
+after the statement: the one run-time ERROR that is continuable, since
+15's ERROR names "a READ statement whose target is too small" as a case
+where the program goes on.
+
+### 13.3 Keys
+
+`plirtl_record.mar` converts keys itself, without the compiler's help,
+since it alone knows the key's type:
+
+- **A record number** (`KEY_LONG`): a binary, packed, or floating value
+  (a fraction dropped), a bit string, or a character string read as a
+  number; anything else, or zero or less, is KEY with ONCODE `RMS$_KEY`.
+  KEYTO gives RAB$L_BKT, which RMS sets to a relative file's record
+  number; a fixed-length sequential file's number is its RFA's byte
+  offset over the word-padded record size.
+- **An indexed file's key** (`KEY_INDEXED`): at the open,
+  `PLIG$$INDEX_OPEN` counts the keys (a XABSUM by `$DISPLAY`), checks
+  each is a type of Table 18-2 (INVDATYP otherwise), and loads the
+  current index's XABKEY into the FCB (`LOAD_KEY`). A string key is the
+  value assigned to CHARACTER of the key's size; an integer key the value
+  converted and range-checked; a packed key FIXED DECIMAL(2n−1). A
+  segmented key's segments are filled from the string in order; KEYTO
+  gathers them back (`KEY_SEGMENTS`) and converts them to the variable's
+  type.
+- **WRITE's KEYFROM on an indexed file** (`PUT_INDEXED`): PL/I puts the
+  key in the record (18.1.2), so the library copies FROM's variable to
+  its buffer, lays the key over the primary key's segments there, and
+  writes the copy; the program's variable is left as it was.
+
+The statuses that mean the key is wrong (RNF, REX, DUP, MRN, KEY, KSZ,
+CHG, RFA, and EOF on a keyed read) are the KEY condition, signaled as
+the other file conditions are (section 11), with the key as text for
+ONKEY and RMS's status, which ONCODE returns.
+
+### 13.4 ENVIRONMENT as data
+
+ENVIRONMENT has 53 options, and most of them only set a field or a bit
+in one of RMS's blocks. So they are data at both ends. sema numbers them
+in one table (`sema/environment.go`'s `envOptions`, in the order of the
+survey's A.7), with each one's kind (a Boolean, an integer, a
+protection, a date or file ID variable, a variable to store into) and
+when it applies, and checks every list against it. `plirtl_env.mar`'s
+`OPTIONS` table has a row per option in the same order: its kind, the
+block it sets (FAB, RAB, XABPRO, XABDAT, NAM, or none), the field's
+offset and size or its bit, and flags (a close option, one with code of
+its own, on by default, record files only). The User's Guide's Appendix
+C, which maps options to RMS fields, is that table.
+
+A list is longwords, an option's number then its value, ended by 0. An
+OPEN's or a CLOSE's list is built in the frame when the statement runs,
+since its values may be any expression, and passed as PLIG$OPEN's
+eighth argument or PLIG$CLOSE's second (optional, so a program compiled
+before still runs). A declaration's list can't run anything, because
+any module's statement may open the file, so it is data in the file's
+block, after the name and DEFAULT_FILE_NAME, and its values are
+constants or static variables' addresses (`ir/lowercondition.go`'s
+`fileCell`). From `environ.ir`, with notes added on the right:
+
+```text
+static LOG  external LOG  92 bytes  the file LOG's block: ...
+  +4  10.L                  RECORD, OUTPUT
+  +8  6.L                   DEFAULT_FILE_NAME given, and a list (E_LIST)
+  +12  3.B
+  +13  'LOG'
+  +44  4.B
+  +45  '.LOG'
+  +52  29.L                 MAXIMUM_RECORD_SIZE
+  +56  80.L
+  +60  22.L                 FIXED_LENGTH_RECORDS
+  +64  1.L
+  +68  307.L                WORLD_PROTECTION (51), inline (^X100)
+  +72  2.L
+  +76  'RE'
+  +80  18.L                 FILE_ID_TO
+  +84  addr(FID)+0
+  +88  0.L
+```
+
+The address of a static is a new kind of piece in a static's initial
+value (`AddrPiece`), which the code generator writes as `.ADDRESS`.
+
+At an opening, PLIRTL_FILE's OPEN_FILE calls four steps:
+`PLIG$$ENV_MERGE` merges the declaration's list and the OPEN's into the
+FCB (a bit per option given, a longword per value; an option given both
+ways differently is CONENVOPT) and checks the ranges (`RANGES`) and the
+conflicts (`CONFLICTS`, pairs of options); `PLIG$$ENV_PREPARE`, before
+`$OPEN` or `$CREATE`, walks `OPTIONS` setting fields and bits, then does
+the options with code of their own (sharing's defaults, the record
+format's rules, APPEND, the protections and owner in a XABPRO, the dates
+in a XABDAT, FILE_ID through the NAM); `PLIG$$ENV_AFTER`, once the file
+is open, checks INDEXED, makes INDEX_NUMBER's index current, and stores
+the `_TO` variables; and at CLOSE, `PLIG$$ENV_CLOSE` merges CLOSE's list
+and sets FOP's SCF, DLT, SPL, and TEF. A failure at any step is a
+`PLI$_` cause or RMS's status, signaled as UNDEFINEDFILE. The other
+modules ask for an option's value with `PLIG$$ENV_VALUE` (SCALARVARYING,
+RECORD_ID_ACCESS). Because the FCB keeps every option's merged value,
+DISPLAY can report them.
+
+Three of the options needed govax's RMS to do more (Decision 22): a
+program's `$CLOSE` with FOP TEF truncates the file, and with SCF
+submits it to SYS$BATCH (`Context.SubmitBatch`); and a relative file's
+keyed `$GET` and `$FIND` honor KGE and KGT.
+
+### 13.5 Record IDs, fixed control, and blocks
+
+RECORD_ID reads by RFA (RAC RFA, the array's two elements RFA0 and
+RFA4); RECORD_ID_TO stores the RFA RMS leaves in the RAB. FIXED_CONTROL
+is RAB$L_RHB, set by every statement: the program's variable, or with
+none a WRITE's zeros and a READ's control put aside in an FCB area,
+since govax's RMS hands a VFC record's control over as the record's
+first bytes when RHB is 0 (DCL's TYPE relies on that). BLOCK_IO opens
+the file with FAC BIO, and READ, WRITE, and REWRITE become `$READ` and
+`$WRITE` of blocks, with no record size checked.
+
+### 13.6 The built-in subroutines and PLI_FILE_DISPLAY
+
+CALL DISPLAY, EXTEND, FLUSH, NEXT_VOLUME, REWIND, and SPACEBLOCK are
+sema's `FileBuiltin`, lowered to a call of `PLIG$` and the name with the
+file's block and the argument (`ir/lowerrecord.go`'s `fileBuiltin`).
+DISPLAY's structure goes by descriptor as a fixed string of its bytes,
+and `plirtl_filebif.mar` fills a buffer from the FCB, the FAB, RAB, and
+NAM after a `$DISPLAY`, a XABPRO, and a XABDAT, by a table
+(`DISPLAY_TABLE`: each member's offset and where it comes from) and code
+for the members that need it (protections as letters, the organization
+as SEQ, REL, or IDX, the device's bits), then copies as much as the
+structure holds.
+
+The structure's declaration is govax's PL/I module PLI_FILE_DISPLAY,
+which `%INCLUDE PLI_FILE_DISPLAY;` finds last, after `/LIBRARY`,
+PLI$LIBRARY, and PLISYSDEF.TLB: `internal/pli/sysdef` embeds govax's
+own modules (`modules/*.pli`), and dclcmd's `pliModuleSearch` reads
+them. The manuals name the members but not their order, so the layout
+is govax's, and `plirtl_filebif.mar`'s `D_` offsets must match it;
+sema's `TestDisplayOffsets` lays the module out as the compiler does and
+holds every offset to the MACRO source's.
+
+SPACEBLOCK needed RMS's `$SPACE`, which govax lacked: `internal/rms`'s
+`SysSpace` moves a block stream's next block forward or back, its STV
+the blocks moved.
+
+### 13.7 How it is tested
+
+- **sema and IR goldens:** sema's `record.pli` and `environ.pli`, the
+  IR's `records.pli` (every statement and option), `environ.pli` (the
+  lists), and `filecells.pli` (an INTERNAL and an EXTERNAL file of one
+  name, each with a block of its own).
+- **The corpus** (`testdata/pli`): `records`, `recerr`, `relfile`,
+  `keyerr`, `indexed`, `envopt`, `recid`, `share`, `bifs`, and the
+  manual's examples, `manseq`, `manrel`, `manpart`, and `manidx`, and
+  `partfile` (PLI.md's chapter 11 example). A program's `name.fdl` makes
+  an indexed file by CREATE/FDL before it runs.
+- **Other languages:** `TestPLIFortranShare` (`internal/console`)
+  passes indexed and relative files between FORTRAN and PL/I programs.
+- **RMS:** `TestFOPSubmitBatch`, `TestFOPTruncate`, and `TestSpace`.
+
+### 13.8 What the phase leaves for later
+
+The tape options are accepted and ignored, and MULTIBLOCK_COUNT,
+MULTIBUFFER_COUNT, READ_AHEAD, WRITE_BEHIND, and the check options are
+set in RMS's blocks that govax's RMS doesn't use; SPOOL has no print
+queue. A computed Boolean in an OPEN's ENVIRONMENT, and BIT and picture
+KEYTO variables, are NOTIMPL. Several rules are govax's where the
+User's Guide's lost pages would have said: OWNER_GROUP's range, a
+declaration's variables, the record ID array's layout, and
+PLI_FILE_DISPLAY's.

@@ -18,7 +18,8 @@
 ; key KEY's or KEYFROM's value by descriptor (RC_KEY), keyto KEYTO's
 ; variable's (RC_KEYTO), each of any computational type, converted here to
 ; or from the file's key, which only the open file knows (A.4); options
-; the OPTIONS list's values, which come later (0 until then).
+; the address of the OPTIONS list's block (OB_ below) in the caller's
+; frame, its fields named by the RC_ bits from 16 on, or 0 for none.
 ;
 ; A record is read into the FCB's buffer (PLIRTL_FILE makes one of 32,767
 ; bytes, RMS's longest record, for a file opened INPUT or UPDATE), then
