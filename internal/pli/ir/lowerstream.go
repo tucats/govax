@@ -74,8 +74,13 @@ func (l *lowerer) stream(s *sema.Stream) {
 
 	zero := &Const{Value: 0, W: Long}
 
+	var format, args Value = zero, zero
+	if s.Mode == sema.EditMode {
+		format, args = l.formatTable(s.Format)
+	}
+
 	l.add(&Call{Routine: IOBegin, Args: []Value{
-		stateAddr(), &Const{Value: int64(control), W: Long}, file, skip, line, prompt, zero, zero,
+		stateAddr(), &Const{Value: int64(control), W: Long}, file, skip, line, prompt, format, args,
 	}})
 
 	routine := IOPut
@@ -230,4 +235,98 @@ func (l *lowerer) getTargets(item sema.Expr) {
 	default:
 		each(l.placeOf(item), item.Type())
 	}
+}
+
+// formatTable is a format list compiled (PHASE-128's A.11): a FormatDatum
+// in $PDATA, and the argument vector its entries' computed arguments are
+// in, a slot of the frame filled now, every argument evaluated once, in
+// order, before the statement's first item (govax's choice: IBM evaluates
+// one each time its item is used). It returns both addresses (the vector
+// 0 when nothing is computed).
+func (l *lowerer) formatTable(items []*sema.FormatItem) (Value, Value) {
+	var computed []sema.Expr
+
+	var entries []FormatEntry
+
+	arg := func(e *FormatEntry, i int, x sema.Expr) {
+		given, vector := FormatArg1, FormatArg1Vector
+		if i == 1 {
+			given, vector = FormatArg2, FormatArg2Vector
+		}
+
+		e.Flags |= given
+
+		if c, ok := x.(*sema.Const); ok && c.Value != nil && c.Value.IsInt64() {
+			e.Args[i] = c.Value.Int64()
+
+			return
+		}
+
+		e.Flags |= vector
+		e.Args[i] = int64(len(computed))
+		computed = append(computed, x)
+	}
+
+	var walk func(items []*sema.FormatItem)
+
+	walk = func(items []*sema.FormatItem) {
+		for _, item := range items {
+			// A factor, or a group, is a group's start and end around it.
+			grouped := item.Factor != nil || item.Kind == sema.FormatGroup
+			start := len(entries)
+
+			if grouped {
+				e := FormatEntry{Kind: int(sema.FormatGroup)}
+
+				if item.Factor != nil {
+					arg(&e, 0, item.Factor)
+				} else {
+					e.Flags |= FormatArg1
+					e.Args[0] = 1
+				}
+
+				entries = append(entries, e)
+			}
+
+			if item.Kind == sema.FormatGroup {
+				walk(item.Group)
+			} else {
+				e := FormatEntry{Kind: int(item.Kind), Base: item.Base}
+
+				for i, x := range item.Args {
+					arg(&e, i, x)
+				}
+
+				if item.Kind == sema.FormatP {
+					e.Picture = l.pictureBlock(item.Picture)
+				}
+
+				entries = append(entries, e)
+			}
+
+			if grouped {
+				entries = append(entries, FormatEntry{Kind: int(sema.FormatGroupEnd)})
+				entries[start].ToEnd = len(entries) - 1 - start
+			}
+		}
+	}
+
+	walk(items)
+	entries = append(entries, FormatEntry{Kind: int(sema.FormatEnd)})
+
+	datum := &Datum{Kind: FormatDatum, Entries: entries, Name: l.name("$K")}
+	l.r.Data = append(l.r.Data, datum)
+
+	var vector Value = &Const{Value: 0, W: Long}
+
+	if len(computed) > 0 {
+		slot := l.temporary(Temporary, 4*len(computed), "a format list's computed arguments")
+		for i, x := range computed {
+			l.add(&Assign{To: Mem{Slot: slot, Offset: 4 * i}, Value: l.long(x)})
+		}
+
+		vector = &Addr{Of: Mem{Slot: slot}}
+	}
+
+	return &Addr{Of: Mem{Datum: datum}}, vector
 }

@@ -207,6 +207,36 @@ const (
 	// p, q, and whether it is signed, then a role byte per character,
 	// then its EDITPC pattern (PLIRTL_PICTURE.MAR has the layout).
 	PictureDatum
+
+	// FormatDatum is a GET EDIT's or PUT EDIT's format list as
+	// GOVAX$PLIRTL's PLIRTL_EDIT.MAR walks it: Entries, 16 bytes
+	// each (FormatEntry).
+	FormatDatum
+)
+
+// FormatEntry is one entry of a compiled format list (FormatDatum): a
+// format item, a group's start or end, or the list's end. Its 16 bytes
+// are the kind (sema's FormatKind), the flags (FormatArg1 ...), a B
+// item's bits per digit as a word, then three longwords: two arguments,
+// each a constant or the index of its value in the statement's argument
+// vector, and a third: a P item's picture block's address, or a group's
+// start the number of entries to its end.
+type FormatEntry struct {
+	Kind    int
+	Flags   int
+	Base    int
+	Args    [2]int64
+	Picture *Datum
+	ToEnd   int
+}
+
+// The flags of a FormatEntry: which arguments it has, and which of them
+// are indexes into the argument vector rather than constants.
+const (
+	FormatArg1       = 1
+	FormatArg1Vector = 2
+	FormatArg2       = 4
+	FormatArg2Vector = 8
 )
 
 // Datum is one item of the routine's constant data.
@@ -226,6 +256,9 @@ type Datum struct {
 	// Descriptor is a DescriptorDatum's descriptor.
 	Descriptor *Descriptor
 
+	// Entries are a FormatDatum's entries.
+	Entries []FormatEntry
+
 	// Float, Format, and Spelling are a FloatDatum's value, already
 	// rounded to its format, the format, and the value as PL/I writes it.
 	Float    vaxfloat.Value
@@ -244,6 +277,8 @@ func (d *Datum) Size() int {
 		p, _ := picture.Parse(d.Text)
 
 		return 8 + p.Length + len(p.Pattern)
+	case FormatDatum:
+		return 16 * len(d.Entries)
 	case PackedDatum:
 		return d.Digits/2 + 1
 	case DescriptorDatum:

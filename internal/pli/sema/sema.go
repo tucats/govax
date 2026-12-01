@@ -43,6 +43,8 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 		entryStmts:    map[*ast.Entry]*EntryPoint{},
 		likes:         map[*Symbol]likeState{},
 		reported:      map[string]bool{},
+		formats:       map[*Symbol]*ast.Format{},
+		formatDone:    map[*ast.Format]formatResult{},
 	}
 
 	a.file = a.newBlock(FileBlock, "", source.Pos{}, nil)
@@ -105,6 +107,11 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 // and where the analysis stands.
 type analyzer struct {
 	messages *diag.List
+
+	// formats are the FORMAT statements by their labels' symbols, and
+	// formatDone each one's items once analyzed (format.go).
+	formats    map[*Symbol]*ast.Format
+	formatDone map[*ast.Format]formatResult
 
 	// parens are the expressions written in parentheses of their own.
 	parens map[ast.Expr]bool
@@ -392,11 +399,7 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	case *ast.Signal:
 		return a.signalStatement(base, s)
 	case *ast.Format:
-		if src.Label == "" {
-			a.report("FORMATLABEL", src.Pos)
-		}
-
-		a.notImpl(src.Pos, "the FORMAT statement")
+		a.formatStatement(s, src.Label, src.Pos)
 	case *ast.BlockStmt:
 		if b := a.nested(s); b != nil {
 			return &Begin{StmtBase: base, Block: b}

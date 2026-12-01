@@ -1,0 +1,27 @@
+/* PUT EDIT (Phase 128): the 1983 manual's PUTE (17.1.2.2); bits in each
+   base and a number's bits; F's rounding half away from zero, E's digits,
+   a field too narrow cut on the left (17.3.1); an iteration factor, one
+   computed, and the list used again from its start (17.3.2); a factor of
+   0; TAB, COLUMN, SKIP; R and a FORMAT statement (17.1.3). */
+PUTEDIT: PROCEDURE OPTIONS(MAIN);
+    DECLARE SOURCE FIXED DECIMAL(7,2) INITIAL(12345.67);
+    DECLARE B BIT(10) INITIAL('1011001110'B);
+    DECLARE K FIXED BINARY(15) INITIAL(-45);
+    DECLARE X FLOAT BINARY(24) INITIAL(-2.5);
+    DECLARE D FIXED DECIMAL(7,3) INITIAL(-1.235);
+    DECLARE (I, N) FIXED BINARY(31) INITIAL(3);
+HEAD: FORMAT (A(6), COLUMN(10), A);
+
+    PUT SKIP EDIT(SOURCE) (F(8,2));
+    PUT SKIP EDIT(SOURCE) (E(13));
+    PUT SKIP EDIT(SOURCE) (A);
+    PUT SKIP EDIT('American: ', SOURCE) (A, P'ZZ,ZZZV.ZZ');
+    PUT SKIP EDIT('European: ', SOURCE) (A, P'ZZ.ZZZV,ZZ');
+    PUT SKIP EDIT(B, B, B, B) (B, X(1), B2, X(1), B3(5), B4);
+    PUT SKIP EDIT(K, K) (B, A);
+    PUT SKIP EDIT(D, D, X, X, 123456) (F(7,2), F(6), E(12,3), E(9,1), F(4));
+    PUT SKIP EDIT((I DO I = 1 TO 7)) ((N) (F(2), X(1)), SKIP);
+    PUT SKIP EDIT('a', 'b', 'c') (A, 0 A(9), TAB, A, TAB(2), A);
+    PUT SKIP EDIT('Name', 'Value') (R(HEAD));
+    PUT SKIP EDIT('x') (SKIP(2), A, COLUMN(5), A);
+END PUTEDIT;

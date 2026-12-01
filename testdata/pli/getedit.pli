@@ -1,0 +1,17 @@
+/* GET EDIT (Phase 128): A, F with its d placing a point the field hasn't,
+   E, B and B4, X, COLUMN, SKIP, and P, whose field's value is extracted by
+   the picture (Table 17-1). */
+GETEDIT: PROCEDURE OPTIONS(MAIN);
+    DECLARE IN FILE INPUT;
+    DECLARE NAME CHARACTER(12), (A, B) FIXED DECIMAL(7,2), C FLOAT;
+    DECLARE D BIT(8), K FIXED BINARY(31);
+    DECLARE P PICTURE '$$$9V.99', V CHARACTER(10) VARYING;
+
+    OPEN FILE(IN) TITLE('GETEDIT.DAT');
+    GET FILE(IN) EDIT(NAME, A, B, C) (A(12), F(6,2), F(6), E(10,3));
+    PUT SKIP LIST(NAME, A, B, C);
+    GET FILE(IN) EDIT(D, K, K) (SKIP, B(8), X(1), B4(2), COLUMN(20), F(3));
+    PUT SKIP LIST(D, K);
+    GET FILE(IN) EDIT(P, V, K) (SKIP, P'$$$9V.99', A(10), B3(3));
+    PUT SKIP LIST(P, V, K);
+END GETEDIT;

@@ -96,6 +96,13 @@ func datum(d *Datum) string {
 		return fmt.Sprintf("bits '%s'B", d.Text)
 	case PictureDatum:
 		return fmt.Sprintf("picture '%s'", d.Text)
+	case FormatDatum:
+		parts := make([]string, len(d.Entries))
+		for i, e := range d.Entries {
+			parts[i] = formatEntryText(e)
+		}
+
+		return "format " + strings.Join(parts, " ")
 	case PackedDatum:
 		return fmt.Sprintf("packed %s digits %d", d.Value, d.Digits)
 	case LongDatum:
@@ -449,4 +456,37 @@ func condition(c Cond) string {
 	}
 
 	return "?"
+}
+
+// formatEntryNames are the format entries' kinds as the dump writes them.
+var formatEntryNames = []string{"end", "A", "B", "COLUMN", "E", "F", "LINE", "P", "PAGE", "SKIP", "TAB", "X", "(", ")"}
+
+// formatEntryText is a format entry as the dump writes it: its kind, then
+// each argument, a constant or $n for the argument vector's n-th value.
+func formatEntryText(e FormatEntry) string {
+	text := formatEntryNames[e.Kind]
+	if e.Kind == 2 && e.Base > 1 {
+		text += fmt.Sprint(e.Base)
+	}
+
+	var args []string
+
+	for i, f := range []struct{ given, vector int }{{FormatArg1, FormatArg1Vector}, {FormatArg2, FormatArg2Vector}} {
+		switch {
+		case e.Flags&f.vector != 0:
+			args = append(args, fmt.Sprintf("$%d", e.Args[i]))
+		case e.Flags&f.given != 0:
+			args = append(args, fmt.Sprint(e.Args[i]))
+		}
+	}
+
+	if e.Picture != nil {
+		args = append(args, e.Picture.Name)
+	}
+
+	if len(args) > 0 {
+		text += "<" + strings.Join(args, ",") + ">"
+	}
+
+	return text
 }

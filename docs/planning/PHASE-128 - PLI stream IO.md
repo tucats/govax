@@ -101,12 +101,12 @@ Revised by the survey (A.18, question 14).
    until CLOSE), IGNORE_LINE_MARKS; the terminal: the flush at each PUT's
    end, GET's OPTIONS, PUT's CANCEL_CONTROL_O, NO_ECHO in RMS;
    `TestPLIPrograms` typing `name.in`.
-5. **Format items for output**: the format table and its walker, PUT
+5. **Format items for output** (done 2026-12-01): the format table and its walker, PUT
    EDIT; A, B, B1 to B4, F, E, P, X, COLUMN, SKIP; expression arguments;
    INVFMTPARM.
-6. **Format items for input**: GET EDIT with A, B, Bn, F, E, P, X,
+6. **Format items for input** (done 2026-12-01): GET EDIT with A, B, Bn, F, E, P, X,
    COLUMN, SKIP; line ends ending fields.
-7. **Format specifications**: the bare iteration factor in the parser;
+7. **Format specifications** (done 2026-12-01): the bare iteration factor in the parser;
    groups, factors, cycling; FORMAT statements and R.
 8. **Print files**: pages and lines, the LINE and PAGE format items, TAB,
    ENDPAGE and its default (the main handler's page), PAGESIZE and
@@ -243,6 +243,43 @@ Revised by the survey (A.18, question 14).
   ENDFILE for SYSIN). Not done: NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD, and
   CANCEL_CONTROL_O are set in the RAB but govax's terminal ignores them
   (the echo is the front end's, which has no way to turn it off yet).
+- **2026-12-01:** Subtasks 5, 6, and 7, EDIT, in one commit since they
+  share every piece. The parser takes 17.3.2's bare iteration factor
+  (`2 F(5,2)`, `2(F(7,2),E(8))`). sema (`format.go`): `FormatItem`s
+  (kind, arguments as FIXED BINARY(31), a B item's bits per digit, P's
+  picture, the factor, a group's items); FORMATARGS; each use checked for
+  its statement (FORMATINPUT for LINE, PAGE, and TAB in a GET,
+  FORMATWIDTH for A, B, and X without a width in a GET, FORMATSTRING);
+  R(label) expanded into its FORMAT statement's items, the statement's
+  items analyzed once (where it stands or at the first R) and each use
+  rechecked (NOTFORMAT, FORMATBLOCK: the same block, IBM's rule;
+  FORMATCYCLE); FORMAT statements no longer NOTIMPL. The IR compiles a
+  list into a `FormatDatum` (16-byte entries: kind, flags, B's base, two
+  arguments, P's picture block's address or a group's distance to its
+  end; a factor makes a group), each computed argument evaluated once,
+  in order, before the statement's first item, into a vector in the
+  frame (A.11's choice). GOVAX$PLIRTL's `plirtl_edit.mar`: NEXT_ITEM walks
+  the table, running control items, repeating groups (a factor of 0 or
+  less passes one over), and starting again at the end (a list with no
+  data item is ERROR, INVFORMAT); output A, B, B1 to B4, F (rounded half
+  away from zero, `TO_PACKED` and `FIXED_TEXT`), E (`PLIG$$EDIT_NUMBER`'s
+  FLOAT layout with d+1 digits, a FIXED value made D_floating first), P
+  (truncated to the picture's precision, `PLIG$PIC_EDIT`), X, COLUMN,
+  SKIP, LINE, PAGE, TAB, strings cut on the right and numbers on the
+  left (17.3.1); input A, B (FIELD_BITS, shared with GET LIST), F and E
+  (blanks dropped, all blanks 0, a point placed d digits from the
+  mantissa's end when there is none), P (the value extracted by the
+  picture for an arithmetic target), X, COLUMN, SKIP, a short line's
+  field padded with blanks and the next field on the next line. Bugs met
+  on the way, all in the new MACRO: MOVC and ASHP change R0 to R5 and R0
+  to R3, which three routines had kept values in. rtlbuild now reports
+  every LINK message, not the first (an undefined symbol's name was the
+  second). New programs: `putedit` (the manual's PUTE line for line, bits
+  in each base, rounding, E's digits, a field cut on the left, a
+  computed factor, the list used again, a factor of 0, TAB, COLUMN, SKIP,
+  R) and `getedit` (every input item, `getedit.dat`), both right at
+  their first run; sema's and the IR's `files.pli` have format lists and
+  their messages.
 
 # Part A — the survey (2026-12-01)
 

@@ -27,7 +27,9 @@
 	$SSDEF				; SS$_NORMAL
 
 ST_FCB		= 0			; PLIRTL_STREAM's statement state
+ST_CONTROL	= 4
 ST_FLAGS	= 8
+CTL_EDIT	= 2
 ST_V_ENDED	= 0			; ENDFILE ended the statement
 
 FCB_FLAGS	= 12			; PLIRTL_FILE's FCB fields used here
@@ -63,6 +65,12 @@ FIELD_SIZE	= 65536			; the field buffer's size
 	MOVL	4(AP),R0
 	BBS	#ST_V_ENDED,ST_FLAGS(R0),10$
 	PUSHL	12(AP)
+	BBC	#CTL_EDIT,ST_CONTROL(R0),5$
+	PUSHL	8(AP)			; EDIT: PLIRTL_EDIT's
+	PUSHL	R0
+	CALLS	#3,G^PLIG$$GET_EDIT
+	RET
+5$:
 	PUSHL	8(AP)
 	PUSHL	R0
 	CALLS	#3,LIST_FIELD
@@ -81,17 +89,10 @@ LIST_FIELD:
 	MOVL	4(AP),R10
 	MOVL	ST_FCB(R10),R11
 	MOVL	8(AP),R9
-	MOVL	FCB_FIELD(R11),R8	; the field buffer, made at the first
-	BNEQ	5$			;  field
-	MOVL	#FIELD_SIZE,FCB_FIELDSIZE(R11)
-	PUSHAL	FCB_FIELD(R11)
-	PUSHAL	FCB_FIELDSIZE(R11)
-	CALLS	#2,G^LIB$GET_VM
-	BLBS	R0,4$
-	PUSHL	#PLI$_NOVIRMEM
-	CALLS	#1,G^LIB$STOP
-4$:	MOVL	FCB_FIELD(R11),R8
-5$:	CLRL	R7
+	PUSHL	R11			; the field buffer
+	CALLS	#1,PLIG$$FIELD_BUFFER
+	MOVL	R0,R8
+	CLRL	R7
 	;
 	; The field's start: past blanks, and on to the next line at a line's
 	; end.
@@ -304,6 +305,45 @@ BITS:	MOVAB	BITS_AT(R8),R3		; where the result goes
 	RSB
 90$:	PUSHL	#8			; ERROR, PLI$_CNVERR
 	CALLS	#1,G^PLIG$ERROR
+
+;
+; buffer = PLIG$$FIELD_BUFFER(fcb)
+;
+; The FCB's field buffer (FIELD_SIZE bytes), made at the file's first
+; field. Returns its address in R0.
+;
+PLIG$$FIELD_BUFFER::
+	.WORD	^M<R11>
+	MOVL	4(AP),R11
+	MOVL	FCB_FIELD(R11),R0
+	BNEQ	90$
+	MOVL	#FIELD_SIZE,FCB_FIELDSIZE(R11)
+	PUSHAL	FCB_FIELD(R11)
+	PUSHAL	FCB_FIELDSIZE(R11)
+	CALLS	#2,G^LIB$GET_VM
+	BLBS	R0,10$
+	PUSHL	#PLI$_NOVIRMEM
+	CALLS	#1,G^LIB$STOP
+10$:	MOVL	FCB_FIELD(R11),R0
+90$:	RET
+
+;
+; PLIG$$FIELD_BITS(fcb, length, kind, base)
+;
+; GET EDIT's B items' field (PLIRTL_EDIT): the length digits in the FCB's
+; field buffer, each of base bits, made the field BITS makes. Returns in
+; R0 its length and in R1 its address.
+;
+PLIG$$FIELD_BITS::
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R11>
+	MOVL	4(AP),R11
+	MOVL	FCB_FIELD(R11),R8
+	MOVL	8(AP),R7
+	MOVL	16(AP),R4
+	BSBW	BITS
+	MOVL	R7,R0
+	MOVL	R8,R1
+	RET
 
 ;
 ; PLIG$$SKIP_INPUT(fcb, n, state)

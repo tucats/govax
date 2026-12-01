@@ -107,8 +107,13 @@ func Build(fsys fs.FS, lib Library) ([]byte, error) {
 
 	// Any message from LINK (an undefined symbol, say) is a mistake in
 	// the sources.
-	for _, m := range img.Messages {
-		return nil, fmt.Errorf("LINK: %s", m)
+	if len(img.Messages) > 0 {
+		text := make([]string, len(img.Messages))
+		for i, m := range img.Messages {
+			text[i] = fmt.Sprint(m)
+		}
+
+		return nil, fmt.Errorf("LINK: %s", strings.Join(text, "\n"))
 	}
 
 	return img.Bytes, nil

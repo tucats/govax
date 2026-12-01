@@ -294,6 +294,10 @@ func (a *analyzer) label(s ast.Stmt) {
 	}
 
 	a.declare(sym)
+
+	if f, isFormat := s.(*ast.Format); isFormat {
+		a.formats[sym] = f
+	}
 }
 
 // labelElement declares PART(n): as an element of the label array PART,

@@ -183,7 +183,7 @@ func (g *routineGen) writeData(w *macgen.Writer, size int) int {
 
 	longword := func(d *ir.Datum) bool {
 		switch d.Kind {
-		case ir.DescriptorDatum, ir.LongDatum, ir.FloatDatum:
+		case ir.DescriptorDatum, ir.LongDatum, ir.FloatDatum, ir.FormatDatum:
 			return true
 		}
 
@@ -225,6 +225,9 @@ func (g *routineGen) writeDatum(w *macgen.Writer, d *ir.Datum) {
 
 	case ir.PictureDatum:
 		writePicture(w, label, d.Text)
+
+	case ir.FormatDatum:
+		g.writeFormat(w, label, d)
 
 	case ir.PackedDatum:
 		w.Label(label)
@@ -372,5 +375,29 @@ func (g *routineGen) writeDescriptor(w *macgen.Writer, label string, d *ir.Descr
 		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,0,0", d.Scale, d.Digits), "scale, digits")
 	case d.Class == ir.ClassUBS:
 		w.Statement("", ".LONG", strconv.Itoa(d.Pos), "the first bit's position")
+	}
+}
+
+// formatKindNames are a compiled format list's entries' kinds, as the
+// comment on each entry names them (sema's FormatKind).
+var formatKindNames = []string{"the end", "A", "B", "COLUMN", "E", "F", "LINE", "P", "PAGE", "SKIP", "TAB", "X", "a group", "the group's end"}
+
+// writeFormat writes a GET EDIT's or PUT EDIT's compiled format list
+// (ir.FormatDatum): each entry its kind and flags, a B item's bits per
+// digit, two arguments, and a P item's picture block's address or a
+// group's distance to its end.
+func (g *routineGen) writeFormat(w *macgen.Writer, label string, d *ir.Datum) {
+	w.LabelComment(label, "a format list")
+
+	for _, e := range d.Entries {
+		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d", e.Kind, e.Flags), formatKindNames[e.Kind])
+		w.Statement("", ".WORD", strconv.Itoa(e.Base), "")
+		w.Statement("", ".LONG", fmt.Sprintf("%d,%d", e.Args[0], e.Args[1]), "")
+
+		if e.Picture != nil {
+			w.Statement("", ".ADDRESS", g.names.Symbol(e.Picture.Name), "")
+		} else {
+			w.Statement("", ".LONG", strconv.Itoa(e.ToEnd), "")
+		}
 	}
 }

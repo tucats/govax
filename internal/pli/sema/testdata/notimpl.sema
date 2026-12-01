@@ -43,6 +43,7 @@
 24:23    END
 26:5     DO J = 1:BIN(5) REPEAT (J + 1:BIN(5)):BIN(31)
 26:28    END
+27:5     PUT FILE(SYSPRINT) EDIT(J)(F(5:BIN(5)))
 28:5     PUT FILE(SYSPRINT) SKIP(0:BIN(5)) LIST(J)
 29:5     PUT FILE(SYSPRINT) SKIP(J) LIST(J)
 30:5     PUT FILE(SYSPRINT) LIST(J)
@@ -75,7 +76,6 @@
 19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
 20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment
 25:8 NOTIMPL a CHARACTER(5) control variable is not implemented yet
-27:9 NOTIMPL PUT EDIT is not implemented yet
 33:10 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 34:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
 34:9 ASSIGNCVT this BIT(31) value is converted to FIXED BINARY(31) by the assignment

@@ -629,6 +629,10 @@ func streamText(s *Stream) string {
 		}
 
 		text += map[StreamMode]string{ListMode: " LIST(", EditMode: " EDIT("}[s.Mode] + strings.Join(items, ", ") + ")"
+
+		if s.Mode == EditMode {
+			text += "(" + formatText(s.Format) + ")"
+		}
 	}
 
 	return text
@@ -660,4 +664,37 @@ func openText(s *Open) string {
 	}
 
 	return text
+}
+
+// formatText is a format list as the dump writes it.
+func formatText(items []*FormatItem) string {
+	parts := make([]string, len(items))
+
+	for i, f := range items {
+		text := f.Name
+		if f.Kind == FormatGroup {
+			text = "(" + formatText(f.Group) + ")"
+		}
+
+		if f.Kind == FormatP {
+			text = "P'" + f.Picture.Picture + "'"
+		}
+
+		if len(f.Args) > 0 {
+			args := make([]string, len(f.Args))
+			for j, a := range f.Args {
+				args[j] = Expression(a)
+			}
+
+			text += "(" + strings.Join(args, ",") + ")"
+		}
+
+		if f.Factor != nil {
+			text = "(" + Expression(f.Factor) + ") " + text
+		}
+
+		parts[i] = text
+	}
+
+	return strings.Join(parts, ", ")
 }

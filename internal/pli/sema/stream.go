@@ -47,9 +47,11 @@ type Stream struct {
 	Skip, Line Expr
 	Page       bool
 
-	// Mode is LIST, EDIT, or neither; Items the data items, in order.
-	Mode  StreamMode
-	Items []Expr
+	// Mode is LIST, EDIT, or neither; Items the data items, in order;
+	// Format EDIT's format list.
+	Mode   StreamMode
+	Items  []Expr
+	Format []*FormatItem
 
 	// Options are OPTIONS' bits, and Prompt GET's PROMPT string, nil
 	// without one.
@@ -101,9 +103,19 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 				}
 			}
 		case "EDIT":
-			a.notImpl(o.Pos, name+" EDIT")
+			stmt.Mode = EditMode
 
-			ok = false
+			for _, item := range o.Items {
+				if e := a.dataItem(item, get); e != nil {
+					stmt.Items = append(stmt.Items, e)
+				} else {
+					ok = false
+				}
+			}
+
+			formats, good := a.formatList(o.Format, formatContext{get: get, str: hasOption(options, "STRING")})
+			stmt.Format = formats
+			ok = ok && good
 		case "OPTIONS":
 			ok = a.streamOptions(stmt, o.Options) && ok
 		}
@@ -125,6 +137,17 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 	}
 
 	return stmt
+}
+
+// hasOption reports whether a statement's options include name.
+func hasOption(options []*ast.Option, name string) bool {
+	for _, o := range options {
+		if o.Name == name {
+			return true
+		}
+	}
+
+	return false
 }
 
 // mayPrint reports whether a file may be a print file, as PAGE and LINE

@@ -88,8 +88,6 @@
 15:20 ONEARG the KEY option takes one expression in parentheses
 15:5 NOTIMPL the DELETE statement is not implemented yet
 22:5 FORMATLABEL a FORMAT statement must have a label (17.1.3)
-22:5 NOTIMPL the FORMAT statement is not implemented yet
-23:1 NOTIMPL the FORMAT statement is not implemented yet
 25:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.1.1)
 30:10 UNDECLCALL X is never declared: an entry must be declared ENTRY to be called (13.2)
 32:1 BADLEAVE this LEAVE isn't inside a DO group in its block (14.7)

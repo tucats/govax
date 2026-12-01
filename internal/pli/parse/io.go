@@ -218,13 +218,21 @@ func (p *parser) formatList() []*ast.FormatItem {
 }
 
 // formatItem parses one format item, perhaps after an iteration factor:
-// A(5), (3) F(8,2), P'999', (2)(A, X(1)). A parenthesis at an item's start
+// A(5), (3) F(8,2), 3 F(8,2), P'999', (2)(A, X(1)), 2(A, X(1)). A parenthesis at an item's start
 // is a factor if a format item or another parenthesis follows its closing
 // parenthesis, and otherwise a group of items: (A, X(1)).
 func (p *parser) formatItem() *ast.FormatItem {
 	item := &ast.FormatItem{Pos: p.peek().Pos}
 
-	if p.at(lex.LParen) {
+	// A factor written as an integer, before a format item ("separated by a
+	// space": 2 F(5,2)) or a parenthesized list, 2(F(7,2),E(8)) (17.3.2).
+	if t := p.peek(); t.Kind == lex.Number {
+		if k := p.ahead(1).Kind; k == lex.Ident || k == lex.LParen {
+			item.Factor = &ast.Number{Token: p.next()}
+		}
+	}
+
+	if item.Factor == nil && p.at(lex.LParen) {
 		if k := p.ahead(p.matching(0) + 1).Kind; k == lex.Ident || k == lex.LParen {
 			p.next()
 			item.Factor = p.expression()
