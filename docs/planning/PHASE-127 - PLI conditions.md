@@ -483,7 +483,7 @@ choices this phase makes.
 |---|---|---|---|
 | ANYCONDITION | any condition no specific on-unit takes | its value | as that condition's |
 | ENDFILE(f) | GET or READ past the end (Phases 128, 129) | PLI$_ENDFILE | the statement after the GET or READ |
-| ENDPAGE(f) | PUT past the page size (Phase 128) | PLI$_ENDPAGE | line set to 1, the PUT goes on |
+| ENDPAGE(f) | PUT past the page size (Phase 128) | PLI$_ENDPAGE | line set to 1, the PUT goes on *(read by Phase 128's survey, its A.6: line 1 only if the ON-unit starts a page; otherwise the line counts on)* |
 | ERROR | the RTL's errors, SIGNAL ERROR, the default for others | the original error's value | "unpredictable", but for documented cases |
 | FINISH | STOP, the main procedure's RETURN or END, image exit, SIGNAL FINISH | PLI$_FINISH | after SIGNAL FINISH: the next statement; otherwise the program ends |
 | FIXEDOVERFLOW | SS$_INTOVF, SS$_DECOVF | either | back to the point of interruption, "unpredictable" |
