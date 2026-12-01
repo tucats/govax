@@ -93,7 +93,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
    reference's subscripts evaluated at each use, the VAX's looser
    matching; UNION checked in the IR.
 7. **REFER** (done 2026-12-01; REFER'd arrays left, see the log): a based structure's extents read from its own members.
-8. **Sharing storage**: EXTERNAL with FORTRAN COMMON and MACRO psects,
+8. **Sharing storage** (done 2026-12-01): EXTERNAL with FORTRAN COMMON and MACRO psects,
    GLOBALDEF(psect), GLOBALREF VALUE as a link-time constant.
 9. **The storage built-ins**: SIZE, INT and POSINT (and their
    pseudovariables), UNSPEC of pointers, offsets, and areas.
@@ -248,6 +248,16 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   structure used whole (assignment, PUT) isn't checked and would use the
   constant part's layout. Corpus: `refer.pli` (both paging modes); goldens
   `refer` in sema (every message), ir, and codegen. PLI.md's 8.6.
+- **2026-12-01:** Subtask 8, sharing storage. Phase 121's psects already
+  do what A.10 asks: an EXTERNAL variable's psect has FORTRAN COMMON's
+  attributes, GLOBALDEF(psect) puts its variable in that psect with a
+  global label, and a GLOBALREF VALUE is an `.EXTRN` compared as `#LIMIT`.
+  The modules corpus's new `common` program holds them to it: PL/I
+  EXTERNAL data filled by a govax FORTRAN subroutine's COMMON blocks, an
+  EXTERNAL array a MACRO psect initializes, a GLOBALDEF read by MACRO,
+  and a GLOBALREF VALUE MACRO defines, linked in two orders, both paging
+  modes; the FORTRAN no-F90 baseline gains `fillcom.for`. Nothing needed
+  fixing. PLI.md's 8.7.
 
 # Part A — the survey (2026-12-01)
 

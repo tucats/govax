@@ -1,0 +1,27 @@
+/* Storage shared with other languages (the User's Guide's 18.1): an
+   EXTERNAL structure and an EXTERNAL string that a FORTRAN subroutine
+   fills through COMMON blocks of the same names, an EXTERNAL array a MACRO
+   module's overlaid psect initializes, a GLOBALDEF variable in a psect of
+   its own that MACRO reads by its global symbol, and a GLOBALREF VALUE
+   constant MACRO defines, compared as an immediate value. */
+COMMON: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 STATS EXTERNAL, 2 COUNT FIXED BINARY(31), 2 TOTAL FIXED BINARY(31),
+            XYZ EXTERNAL CHARACTER(20),
+            TABLE(3) EXTERNAL FIXED BINARY(31),
+            GVAL GLOBALDEF(MYDATA) FIXED BINARY(31) INITIAL(77),
+            LIMIT GLOBALREF FIXED BINARY(31) VALUE,
+            FILL ENTRY(FIXED BINARY(31)),
+            GETG ENTRY RETURNS(FIXED BINARY(31)),
+            I FIXED BINARY(31);
+
+    COUNT = 0;
+    TOTAL = 0;
+    CALL FILL(4);
+    PUT SKIP LIST(COUNT, TOTAL);
+    PUT SKIP LIST(TRIM(XYZ));
+    PUT SKIP LIST(TABLE(1), TABLE(2), TABLE(3));
+    GVAL = GVAL + 1;
+    PUT SKIP LIST(GETG());
+    I = 499;
+    IF I < LIMIT THEN PUT SKIP LIST('under', LIMIT);
+END COMMON;

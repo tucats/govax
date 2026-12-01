@@ -1,0 +1,6 @@
+             4             100
+SET BY FORTRAN
+            11              22              33
+            78
+under              500
+  $STATUS == "%X00000001"

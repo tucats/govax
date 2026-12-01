@@ -1,0 +1,16 @@
+	.TITLE	TABLEMAC	Data and a routine COMMON.PLI shares
+;
+; TABLE: an overlaid psect of the name PL/I's EXTERNAL TABLE has, which
+; this module initializes. LIMIT: a global constant, PL/I's GLOBALREF
+; VALUE. GETG: returns GVAL, PL/I's GLOBALDEF, by its global symbol.
+;
+	.PSECT	TABLE,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+	.LONG	11,22,33
+
+LIMIT	==	500
+
+	.PSECT	$CODE,PIC,SHR,NOWRT,EXE,LONG
+	.ENTRY	GETG,^M<>
+	MOVL	G^GVAL,R0
+	RET
+	.END

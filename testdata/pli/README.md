@@ -118,6 +118,7 @@ nothing.
 | ------- | ----------------- |
 | `shared` | EXTERNAL and GLOBALDEF variables shared between three compilations, two of them data alone: an EXTERNAL structure whose INITIAL values one module gives, an EXTERNAL variable another gives and one no other module declares, a GLOBALDEF VALUE symbol, a GLOBALDEF variable, and a READONLY GLOBALDEF one (Phase 121) |
 | `mixed` | Calls to other languages: MACRO routines (`mixmac.mar`) given arguments by VALUE and ANY VALUE, an array by ANY, descriptors by the DESCRIPTOR built-in (class S, VS, and SD), an OPTIONS(VARIABLE) list of none and of three, and a PL/I procedure by value to call back (an external one, and an internal one that uses nothing around it); FORTRAN functions (`mixfor.for`) given arrays by ANY with their counts (INTEGER and REAL results, R0) and strings by descriptor (CHARACTER(*), a VARYING string's dummy), and a FORTRAN subroutine calling back an external PL/I procedure, by reference (Phase 125) |
+| `common` | Storage shared with other languages: an EXTERNAL structure and an EXTERNAL string a FORTRAN subroutine (`fillcom.for`) fills through COMMON blocks of their names, an EXTERNAL array a MACRO module's (`tablemac.mar`) overlaid psect initializes, a GLOBALDEF(MYDATA) variable MACRO reads by its global symbol, and a GLOBALREF VALUE constant MACRO defines, compared as an immediate operand (Phase 126) |
 
 ## Programs built in variants
 

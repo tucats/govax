@@ -2317,6 +2317,19 @@ FIXED BINARY scalar member (`%PLIG-E-REFERUSE`); a REFER'd array, bit
 string, or VARYING string is not yet accepted, nor is such a structure
 assigned or written whole.
 
+### 8.7 Sharing storage with other languages
+
+An EXTERNAL variable is a program section of its name, overlaid and
+global (PIC, OVR, REL, GBL, SHR, NOEXE, RD, WRT, as the User's Guide's
+Table 18-2 has it), which is just what a FORTRAN COMMON block of that
+name is: a PL/I `DECLARE 1 STATS EXTERNAL, 2 COUNT FIXED BINARY(31), 2
+TOTAL FIXED BINARY(31)` and a FORTRAN `COMMON /STATS/ ICOUNT, ITOTAL`
+share their eight bytes, and a MACRO module may declare the psect too
+and give it initial values. A `GLOBALDEF(psect)` variable is in the
+psect named, its name a global symbol MACRO can reach (`G^GVAL`); a
+`GLOBALREF ... VALUE` names another module's global constant (as
+`SS$_NORMAL` is), which a comparison uses as an immediate operand.
+
 ## 9. Conditions and ON-units
 
 *(Phase 127.)* ON, REVERT, SIGNAL, every condition, what an ON-unit may
