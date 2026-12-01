@@ -280,6 +280,19 @@ var messages = map[string]kind{
 	"CONSTRANGE":    {Error, "the value %s doesn't fit in the storage of %s"},
 	"CONSTOVERFLOW": {Error, "this constant expression's value, %s, is too large for %s"},
 
+	// Arithmetic's (Phase 123's A.12). FLOATPREC is the User's Guide's
+	// FLTBPREC and FLTDPREC in one; MIXEDSCALE is 8.2.2.3's rule, which
+	// the manual gives without a message; CONSTUNDERFLOW and CONSTZERODIV
+	// are UNDERFLOW and ZERODIVIDE found by the compiler (the User's
+	// Guide's CONSTCOND is VAX-11 PL/I's one message for them all).
+	"FLOATPREC":      {Warning, "%s is FLOAT of precision %d, which needs H_floating, and that only under /G_FLOAT: precision %d is used (Table 8-3)"},
+	"FLOATDIGITS":    {Error, "the floating-point constant %s has more than %d digits in its mantissa"},
+	"FLOATEXP":       {Error, "the floating-point constant %s needs an exponent of one to five digits (8.2.3.1)"},
+	"CONSTUNDERFLOW": {Warning, "%s is too small for %s, and is zero"},
+	"CONSTZERODIV":   {Error, "this constant expression divides by zero"},
+	"NOTINT":         {Warning, "%s isn't an integer, and is converted to one here, its fraction dropped"},
+	"MIXEDSCALE":     {Error, "%s combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

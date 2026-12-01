@@ -242,6 +242,12 @@ func (a *analyzer) variableRef(sym *Symbol, parts []refPart) Expr {
 		a.report("SUBSCRIPTS", pos, sym.QualifiedName(), dimensions(sym), 0)
 
 		return &broken{pos: pos}
+	case a.awaitsCode(sym, pos):
+		for _, arg := range subs {
+			a.expr(arg)
+		}
+
+		return &broken{pos: pos}
 	case len(subs) == 0:
 		return &Ref{Sym: sym, Pos: pos}
 	case sym.Array == nil:

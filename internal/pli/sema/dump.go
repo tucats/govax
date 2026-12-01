@@ -305,7 +305,7 @@ func Expression(e Expr) string {
 			return "'" + e.Value.String() + "'B"
 		}
 
-		return e.Value.String() + ":" + e.T.Short()
+		return e.Literal() + ":" + e.T.Short()
 	case *Ref:
 		return e.Sym.QualifiedName()
 	case *Elem:

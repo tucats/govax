@@ -343,12 +343,6 @@ func (a *analyzer) completeData(who string, c *Attributes, where place) {
 	}
 }
 
-// The precisions' ranges and defaults (8.2.5, Table 8-1).
-const (
-	maxFloatBinary  = 113
-	maxFloatDecimal = 34
-)
-
 // completeArithmetic completes an arithmetic data type: FIXED and BINARY
 // if not written, the default precision if none was given, and the
 // precision and scale factor checked against 8.2.5's ranges.
@@ -365,9 +359,9 @@ func (a *analyzer) completeArithmetic(who string, c *Attributes) {
 
 	switch {
 	case c.Scale == FloatScale && c.Base == BinaryBase:
-		limit, digits = maxFloatBinary, 24
+		limit, digits = MaxFloatBinary, 24
 	case c.Scale == FloatScale:
-		limit, digits = maxFloatDecimal, 7
+		limit, digits = MaxFloatDecimal, 7
 	case c.Base == DecimalBase:
 		limit, digits = MaxDecimal, 10
 	}
@@ -390,6 +384,17 @@ func (a *analyzer) completeArithmetic(who string, c *Attributes) {
 	}
 
 	c.Digits = int(p)
+
+	// Without /G_FLOAT there is no H_floating (Table 8-3's note 2): a
+	// larger precision is the largest D_floating holds, with a warning
+	// (Phase 123's A.2; the User's Guide's FLTBPREC and FLTDPREC).
+	if c.Scale == FloatScale && !a.gFloat {
+		if most := floatLimit(c.Base == BinaryBase, false); c.Digits > most {
+			a.report("FLOATPREC", word.Pos, who, c.Digits, most)
+
+			c.Digits = most
+		}
+	}
 
 	if len(c.Precision) < 2 {
 		return

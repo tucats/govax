@@ -1,0 +1,42 @@
+-      FILE BLOCK
+1:1      ARITH  entry  external
+1:1    PROCEDURE ARITH OPTIONS(MAIN) frame 92
+3:14     B7  FIXED BINARY(7)  static $DATA
+3:34     B15  FIXED BINARY(15,4)  static $DATA
+3:58     B31  FIXED BINARY(31,-3)  static $DATA
+4:14     D5  FIXED DECIMAL(5,2)  at -67
+4:37     D10  FIXED DECIMAL(10)  at -73
+4:50     D31  FIXED DECIMAL(31,31)  at -89
+5:14     F24  FLOAT BINARY(24)  at -4
+5:36     F53  FLOAT BINARY(53)  at -12
+5:58     F7  FLOAT DECIMAL(7)  at -16
+6:14     F15  FLOAT DECIMAL(15)  at -24
+8:14     H113  FLOAT BINARY(53)  at -32
+8:38     H34  FLOAT DECIMAL(15)  at -40
+9:14     I  FIXED BINARY(31)  at -44
+9:34     A  (1:5) FIXED BINARY(31)  strides 4  origin -4  at -64
+12:5     I = 3:BIN(31)
+13:5     I = -3:BIN(31)
+14:5     I = 2500:BIN(31)
+15:5     I = 1:BIN(31)
+16:5     I = 3:BIN(31)
+17:5     I = 5:BIN(31)
+21:5     A(2:BIN(31)) = 0:BIN(5)
+22:5     DO I = 1:BIN(31) TO 3:BIN(31)
+23:5     END
+30:5     IF '1'B THEN
+30:23      I = 1:BIN(5)
+36:1   END ARITH
+--- messages
+8:25 FLOATPREC H113 is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
+8:48 FLOATPREC H34 is FLOAT of precision 34, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
+18:9 CONSTRANGE the value 1E+10 doesn't fit in the storage of FIXED BINARY(31)
+21:7 NOTINT 2.9 isn't an integer, and is converted to one here, its fraction dropped
+22:12 NOTINT 1.5 isn't an integer, and is converted to one here, its fraction dropped
+22:19 NOTINT 3.0E+00 isn't an integer, and is converted to one here, its fraction dropped
+26:11 MIXEDSCALE * combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+27:10 MIXEDSCALE > combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+33:5 NOTIMPL the FIXED DECIMAL(5,2) variable D5 is not implemented yet
+34:9 NOTIMPL the FLOAT BINARY(24) variable F24 is not implemented yet
+35:14 NOTIMPL a FLOAT DECIMAL(2) value in PUT LIST is not implemented yet
+35:22 NOTIMPL a FIXED DECIMAL(3,2) value in PUT LIST is not implemented yet

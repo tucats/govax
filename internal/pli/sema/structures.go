@@ -830,7 +830,9 @@ func storageBits(c *Attributes) (bits int64, unaligned, ok bool) {
 
 // arithmeticBits is an arithmetic type's storage in bits (8.2, Table 8-3):
 // FIXED BINARY a byte, word, or longword; FIXED DECIMAL ⌊p/2⌋+1 bytes,
-// packed; FLOAT an F, a D or G, or an H value by its precision.
+// packed; FLOAT an F, a D or G, or an H value by its precision. (A FLOAT
+// precision past D_floating's is left only under /G_FLOAT, so asking as if
+// under it gives every size right.)
 func arithmeticBits(c *Attributes) int64 {
 	p := c.Digits
 
@@ -838,14 +840,12 @@ func arithmeticBits(c *Attributes) int64 {
 	case c.Scale == FixedScale && c.Base == BinaryBase:
 		return int64(Binary(p).Size()) * 8
 	case c.Scale == FixedScale:
-		return int64(p/2+1) * 8
-	case c.Base == BinaryBase && p <= 24, c.Base == DecimalBase && p <= 7:
-		return 32
-	case c.Base == BinaryBase && p <= 53, c.Base == DecimalBase && p <= 15:
-		return 64
+		return int64(Decimal(p).Size()) * 8
+	case c.Base == BinaryBase:
+		return int64(Float(FloatBinary, p, true).Size()) * 8
 	}
 
-	return 128
+	return int64(Float(FloatDecimal, p, true).Size()) * 8
 }
 
 // pictureLength is how many characters a picture's value takes: one per

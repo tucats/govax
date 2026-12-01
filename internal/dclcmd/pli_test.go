@@ -112,6 +112,39 @@ func TestPLIMacroQualifier(t *testing.T) {
 	}
 }
 
+// TestPLIGFloat checks /G_FLOAT: without it, FLOAT BINARY(60) is made 53
+// with FLOATPREC, a warning, and the MACRO file is written; with it, there
+// is nothing to say.
+func TestPLIGFloat(t *testing.T) {
+	t.Parallel()
+
+	program := []string{
+		"WIDE: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE X FLOAT BINARY(60);",
+		"END WIDE;",
+	}
+
+	c, out := newFortranContext(t, map[string][]string{"WIDE.PLI": program})
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("WIDE")}); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), "PLIG-W-FLOATPREC") || !volumeFileExists(c, "DUA0:[000000]WIDE.MAR") {
+		t.Errorf("without /G_FLOAT, said:\n%s", out)
+	}
+
+	out.Reset()
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("WIDE"), GFloat: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if out.Len() != 0 {
+		t.Errorf("with /G_FLOAT, said:\n%s", out)
+	}
+}
+
 // TestPLIJoinedAndListed checks + (one compilation of both files, named
 // for the first, the second's missing parts from the first's name) and ,
 // (a compilation each).

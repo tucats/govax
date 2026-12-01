@@ -90,7 +90,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
 1. **Survey** (done 2026-11-30; accepted by the author, "The review"):
    8.2, 12.3–12.4, Appendix A's arithmetic part, chapter 19's arithmetic,
    conversion, and mathematical functions; the result-type table (A.4).
-2. **Types and constants**: `Type` with base, scale, and FLOAT's format;
+2. **Types and constants** (done 2026-11-30): `Type` with base, scale, and FLOAT's format;
    every arithmetic declaration typed (`floatFormat`, `/G_FLOAT` in the
    command and the compiler's options, FLOATPREC); constants of every
    form, folded exactly; the result-type table (`sema/arith.go`, A.4) and
@@ -658,3 +658,29 @@ questions:
 - **2026-11-30:** The survey's review: the author accepted every
   recommendation (above); the subtask list revised, and PHASE-119's
   Decision 15 marked changed.
+- **2026-11-30:** Subtask 2, types and constants. `sema.Type` has a
+  `Scale` and a `Format`, the kinds `FloatBinary` and `FloatDecimal`
+  (`types.go`; `FloatFormat` is Table 8-3, `Fixed`, `Float`, `IsInteger`);
+  every arithmetic declaration is typed (`decl.go`'s `arithmeticType`),
+  FLOATPREC made in `completeArithmetic`, and storage follows (FIXED
+  DECIMAL packed, FLOAT 4, 8, or 16 bytes on a longword). The result-type
+  table is `sema/arith.go` (`arithResult`, `compareType`; held to A.4 by
+  `TestArithResult`). Constants are `sema/consts.go`: a FIXED one a scaled
+  integer, a FLOAT one an exact `vaxfloat.Value` (`Const.Float`,
+  `Const.Exact`) rounded once where used; `fold` exact for FIXED and in the
+  result's format for FLOAT; `convertConst` for a constant given to a FIXED
+  BINARY target; `integer` with NOTINT where an integer is needed
+  (subscripts, factors, a DO's parts, SKIP's count); held by
+  `TestConstants` and `testdata/arith.pli`. The messages FLOATPREC,
+  FLOATDIGITS, FLOATEXP (an exponent past five digits, 8.2.3.1),
+  CONSTUNDERFLOW, CONSTZERODIV, NOTINT, and MIXEDSCALE (`diag`). `/G_FLOAT`
+  is the PLI command's (`console.dcl`, `PLIOptions.GFloat`,
+  `pli.Options.GFloat`, `sema.AnalyzeWith`'s `Options`; HELP PLI and
+  PLI.md's chapter 3; `TestPLIGFloat`). The code generator still computes
+  only FIXED BINARY(p,0), so a value of another arithmetic type that would
+  reach run time is NOTIMPL where it stands (`compiled`, `awaitsCode`, PUT
+  LIST's items); constant expressions of every type fold, and a constant
+  of any type may be assigned to FIXED BINARY. Choices made here,
+  unconfirmed: a capped product's scale is made at most its precision, and
+  a binary scale at least -31 (`fixedResult`); a comparison's type is the
+  derived type of `+`.

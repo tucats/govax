@@ -223,13 +223,13 @@ func elementsOf(sym *Symbol) int64 {
 // for a STATIC variable. It returns a FIXED BINARY value, a Const when it
 // is a constant, or nil when it was reported.
 func (a *analyzer) factor(e ast.Expr, static bool) Expr {
-	value := a.expr(e)
+	value := a.integer(a.expr(e))
 	t := value.Type()
 
 	switch {
 	case t.Kind == Invalid:
 		return nil
-	case !t.IsFixed():
+	case !t.IsInteger():
 		a.notImpl(e.Position(), "a "+t.String()+" iteration factor")
 
 		return nil

@@ -42,6 +42,11 @@ type Options struct {
 	// returns: "" without the qualifier or without a value (the 1983
 	// manual's 3.2).
 	Variant string
+
+	// GFloat is /G_FLOAT: FLOAT of 25 to 53 bits (8 to 15 digits) is
+	// G_floating rather than D_floating, and H_floating is possible (the
+	// 1983 manual's Table 8-3).
+	GFloat bool
 }
 
 // File is a source file to compile.
@@ -118,7 +123,7 @@ func Compile(opts Options, files []File) Result {
 	// parser's errors, to report what else is wrong. Lowering and the code
 	// generator run only on a program with no errors.
 	if worst, _ := messages.Worst(); worst != diag.Fatal {
-		prog := sema.Analyze(parse.Parse(pre.Tokens, &messages), &messages)
+		prog := sema.AnalyzeWith(parse.Parse(pre.Tokens, &messages), &messages, sema.Options{GFloat: opts.GFloat})
 
 		if !messages.Failed() {
 			if lowered := lowerProgram(prog, &messages); lowered != nil {

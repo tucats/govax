@@ -280,15 +280,15 @@ func (a *analyzer) outsideVariable(sym *Symbol, set *Attributes) bool {
 // subsetWords are the attributes the subset compiles (Phase 120's A.2), with
 // the storage classes and scopes this phase lays out (A.8).
 var subsetWords = map[string]bool{
-	"FIXED": true, "BINARY": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
+	"FIXED": true, "BINARY": true, "DECIMAL": true, "FLOAT": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
 	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
 	"READONLY": true, "VALUE": true,
 }
 
-// attributes gives a variable the subset's type from its completed set:
-// FIXED BINARY(p,0), or CHARACTER(n) with a constant length; AUTOMATIC;
-// and INITIAL, read later. Any other word written is NOTIMPL, naming it, as
-// are a scale factor and a length the program computes. A set reported
+// attributes gives a variable its type from its completed set: an
+// arithmetic type (arithmeticType), or CHARACTER(n) with a constant length;
+// AUTOMATIC; and INITIAL, read later. Any other word written is NOTIMPL,
+// naming it, as is a length the program computes. A set reported
 // wrong, or with a word the subset lacks, leaves the variable broken.
 func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 	if set.Broken {
@@ -311,17 +311,29 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.broken = true
 	case set.Data == CharacterData:
 		sym.Type = Char(set.Length)
-	case set.Factor != 0:
-		a.notImpl(set.Precision[1].Position(), "a scale factor")
-
-		sym.broken = true
 	default:
-		sym.Type = Binary(set.Digits)
+		sym.Type = a.arithmeticType(set)
 	}
 
 	if sym.broken {
 		sym.Type = invalid
 	}
+}
+
+// arithmeticType is the Type of a completed arithmetic attribute set:
+// FIXED BINARY(p,q), FIXED DECIMAL(p,q), or FLOAT BINARY or DECIMAL(p) in
+// Table 8-3's format.
+func (a *analyzer) arithmeticType(set *Attributes) Type {
+	switch {
+	case set.Scale == FloatScale && set.Base == BinaryBase:
+		return Float(FloatBinary, set.Digits, a.gFloat)
+	case set.Scale == FloatScale:
+		return Float(FloatDecimal, set.Digits, a.gFloat)
+	case set.Base == DecimalBase:
+		return Fixed(FixedDecimal, set.Digits, set.Factor)
+	}
+
+	return Fixed(FixedBinary, set.Digits, set.Factor)
 }
 
 // smallInteger is a number token's value if it is an integer (scale 0) that

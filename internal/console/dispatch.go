@@ -1051,6 +1051,7 @@ func (d *Dispatcher) bindGrammar() {
 			NoMacro:     r.Present("MACRO") && r.Negated("MACRO"),
 			CommandLine: d.Console.Line(),
 			Variant:     r.String("VARIANT"),
+			GFloat:      r.Present("G_FLOAT") && !r.Negated("G_FLOAT"),
 		})
 	})
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/lex"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // expr types an expression (A.3). Something wrong or not implemented is
@@ -68,29 +69,56 @@ func (a *analyzer) name(e *ast.Name) Expr {
 		return &broken{pos: e.Pos}
 	}
 
+	if a.awaitsCode(sym, e.Pos) {
+		return &broken{pos: e.Pos}
+	}
+
 	return &Ref{Sym: sym, Pos: e.Pos}
 }
 
-// number types an arithmetic constant. An integer is FIXED DECIMAL of its
-// digits' count (8.2.2.1); a fraction and a floating constant are later
-// phases'; 101B is no VAX-11 PL/I constant at all (8.2.1, "The review").
-func (a *analyzer) number(t lex.Token) Expr {
-	switch {
-	case t.Kind == lex.BinaryNumber:
-		a.report("NOBINCONST", t.Pos, t.Text)
-	case t.Kind == lex.Float:
-		a.notImpl(t.Pos, "a floating-point constant")
-	case t.Scale > 0:
-		a.notImpl(t.Pos, "a fixed-point constant with a fraction, as "+t.Text)
-	case t.Precision > MaxDecimal:
-		a.report("CONSTBIG", t.Pos, t.Text, MaxDecimal)
-	default:
-		v, _ := new(big.Int).SetString(strings.TrimSuffix(t.Value, "."), 10)
+// awaitsCode reports a reference to a variable of an arithmetic type the
+// code generator can't reach yet (compiled), or a structure with such a
+// member, as NOTIMPL, and whether it did.
+func (a *analyzer) awaitsCode(sym *Symbol, pos source.Pos) bool {
+	var waiting *Symbol
 
-		return &Const{T: Decimal(t.Precision), Value: v, Pos: t.Pos}
+	eachBase(sym, func(m *Symbol) {
+		if waiting == nil && !compiled(m.Type) {
+			waiting = m
+		}
+	})
+
+	if waiting == nil {
+		return false
 	}
 
-	return &broken{pos: t.Pos}
+	a.notImpl(pos, "the "+waiting.Type.String()+" variable "+waiting.QualifiedName())
+
+	return true
+}
+
+// integer is a value where an integer is needed (a subscript, an
+// iteration factor, a DO's start, limit, or step, a count): an integer as
+// it is; a constant with a fraction or a FLOAT one converted to FIXED
+// BINARY(31) now, its fraction truncated, with NOTINT (the User's Guide's
+// message for an implicit conversion to an integer). Anything else is
+// returned as it is, for the caller to refuse.
+func (a *analyzer) integer(value Expr) Expr {
+	t := value.Type()
+	c, isConst := value.(*Const)
+
+	if !t.IsArithmetic() || t.IsInteger() || !isConst {
+		return value
+	}
+
+	a.report("NOTINT", c.Pos, c.Literal())
+
+	converted, ok := a.convertConst(c, Binary(MaxBinary))
+	if !ok {
+		return &broken{pos: c.Pos}
+	}
+
+	return converted
 }
 
 // str types a character-string constant, its replication factor applied.
@@ -106,8 +134,9 @@ func (a *analyzer) str(t lex.Token) Expr {
 	return &Const{T: Char(len(text)), Text: text, Pos: t.Pos}
 }
 
-// prefix types +x, -x, and ^x: + and - on a FIXED value keep its type, ^
-// takes a BIT(1) one. A constant operand is folded.
+// prefix types +x, -x, and ^x: + and - on an arithmetic value keep its
+// type (Phase 120's A.3.3), ^ takes a BIT(1) one. A constant operand is
+// folded.
 func (a *analyzer) prefix(e *ast.Prefix) Expr {
 	operand := a.expr(e.Operand)
 	t := operand.Type()
@@ -115,13 +144,13 @@ func (a *analyzer) prefix(e *ast.Prefix) Expr {
 	switch {
 	case t.Kind == Invalid:
 		return operand
-	case (e.Op == lex.Plus || e.Op == lex.Minus) && t.IsFixed():
+	case (e.Op == lex.Plus || e.Op == lex.Minus) && t.IsArithmetic():
 		if e.Op == lex.Plus {
 			return operand
 		}
 
 		if c, ok := operand.(*Const); ok {
-			return &Const{T: c.T, Value: new(big.Int).Neg(c.Value), Pos: e.Pos, Converted: c.Converted}
+			return negate(c, e.Pos)
 		}
 
 		return &Unary{Op: Neg, Operand: operand, T: t, Pos: e.Pos}
@@ -172,23 +201,25 @@ var (
 	}
 )
 
-// arithmetic types + - * / on FIXED operands (A.3.3). Two constants are
-// folded exactly; otherwise the result is FIXED BINARY, a decimal constant
-// operand made binary.
+// arithmetic types + - * / on arithmetic operands by the result-type
+// table (arith.go). Two constants are folded exactly (consts.go);
+// otherwise an unscaled decimal constant meeting a binary operand is made
+// binary (toBinary), and anything the code generator can't compute yet is
+// NOTIMPL (compiled).
 func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
 
 	for _, t := range []Type{lt, rt} {
-		if !t.IsFixed() {
+		if !t.IsArithmetic() {
 			a.notImpl(e.OpPos, "arithmetic on a "+t.String()+" value")
 
 			return &broken{pos: e.Position()}
 		}
 	}
 
-	t, ok := arithmeticType(op, lt, rt)
-	if !ok {
-		a.notImpl(e.OpPos, "dividing one decimal constant by another (a scaled result)")
+	t, problem := arithResult(op, lt, rt, a.gFloat)
+	if problem != "" {
+		a.report(problem, e.OpPos, op.String())
 
 		return &broken{pos: e.Position()}
 	}
@@ -196,8 +227,14 @@ func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 	lc, lconst := left.(*Const)
 	rc, rconst := right.(*Const)
 
-	if lconst && rconst && t.Kind == FixedDecimal {
-		return a.fold(e, op, lc, rc, t)
+	if lconst && rconst {
+		return a.fold(e.OpPos, op, lc, rc, t)
+	}
+
+	if !compiled(t) {
+		a.notImpl(e.OpPos, "arithmetic giving a "+t.String()+" value")
+
+		return &broken{pos: e.Position()}
 	}
 
 	left, right = a.toBinary(left), a.toBinary(right)
@@ -208,38 +245,21 @@ func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 	return &Arith{Op: op, Left: left, Right: right, T: t}
 }
 
-// fold computes an operation on two decimal constants, as the compiler
-// must: PL/I gives the result a precision (A.3.3), and a value too large
-// for it is FIXEDOVERFLOW, reported now.
-func (a *analyzer) fold(e *ast.Infix, op Op, left, right *Const, t Type) Expr {
-	v := new(big.Int)
-
-	switch op {
-	case Add:
-		v.Add(left.Value, right.Value)
-	case Sub:
-		v.Sub(left.Value, right.Value)
-	case Mul:
-		v.Mul(left.Value, right.Value)
-	}
-
-	limit := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(t.Precision)), nil)
-	if new(big.Int).Abs(v).Cmp(limit) >= 0 {
-		a.report("CONSTOVERFLOW", e.OpPos, v.String(), t.String())
-
-		return &broken{pos: e.Position()}
-	}
-
-	return &Const{T: t, Value: v, Pos: left.Pos}
+// compiled reports whether the code generator computes values of an
+// arithmetic type yet: FIXED BINARY(p,0) only, until Phase 123's later
+// subtasks (FIXED DECIMAL, scaled binary, FLOAT). A FIXED DECIMAL(p,0)
+// constant also reaches run time, as a PUT LIST item (Phase 120).
+func compiled(t Type) bool {
+	return !t.IsArithmetic() || t.Kind == FixedBinary && t.Scale == 0
 }
 
-// toBinary is a FIXED DECIMAL constant converted to FIXED BINARY, as the
-// compiler converts one that meets a binary operand, target, or limit
-// ("The review"): its precision 1+⌈3.32·p⌉, at most 31. A value beyond a
-// longword is reported. Anything else is returned as it is.
+// toBinary is an unscaled FIXED DECIMAL constant converted to FIXED BINARY,
+// as the compiler converts one that meets a binary operand, target, or
+// limit (Phase 120's review): its precision 1+⌈3.32·p⌉, at most 31. A
+// value beyond a longword is reported. Anything else is returned as it is.
 func (a *analyzer) toBinary(e Expr) Expr {
 	c, ok := e.(*Const)
-	if !ok || c.T.Kind != FixedDecimal {
+	if !ok || c.T.Kind != FixedDecimal || c.T.Scale != 0 {
 		return e
 	}
 
@@ -254,17 +274,41 @@ func (a *analyzer) toBinary(e Expr) Expr {
 	return &Const{T: t, Value: c.Value, Pos: c.Pos, Converted: true}
 }
 
-// compare types a comparison (12.2.2): FIXED with FIXED, compared as
-// binary, or CHARACTER with CHARACTER. Two constants are folded.
+// compare types a comparison (12.2.2): arithmetic with arithmetic, in
+// their derived type (compareType), or CHARACTER with CHARACTER. Two
+// constants are folded: FIXED ones exactly, FLOAT ones in the derived
+// format.
 func (a *analyzer) compare(e *ast.Infix, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
 	lc, lconst := left.(*Const)
 	rc, rconst := right.(*Const)
 
 	switch {
-	case lt.IsFixed() && rt.IsFixed():
-		if lconst && rconst {
-			return bitConst(holds(op, lc.Value.Cmp(rc.Value)), e)
+	case lt.IsArithmetic() && rt.IsArithmetic():
+		t, problem := compareType(lt, rt, a.gFloat)
+
+		switch {
+		case problem != "":
+			a.report(problem, e.OpPos, op.String())
+
+			return &broken{pos: e.Position()}
+		case lconst && rconst && t.IsFloat():
+			l, err1 := floatOf(lc, t.Format)
+			r, err2 := floatOf(rc, t.Format)
+
+			if err1 != nil || err2 != nil {
+				a.report("CONSTOVERFLOW", e.OpPos, "an operand", t.String())
+
+				return &broken{pos: e.Position()}
+			}
+
+			return bitConst(holds(op, l.Cmp(r)), e)
+		case lconst && rconst:
+			return bitConst(holds(op, lc.Rat().Cmp(rc.Rat())), e)
+		case !compiled(t):
+			a.notImpl(e.OpPos, "comparing values as "+t.String())
+
+			return &broken{pos: e.Position()}
 		}
 
 		left, right = a.toBinary(left), a.toBinary(right)

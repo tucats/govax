@@ -4,6 +4,7 @@ import (
 	"math/big"
 
 	"github.com/tucats/govax/internal/pli/source"
+	"github.com/tucats/govax/internal/vaxfloat"
 )
 
 // Program is a compilation's analyzed blocks: the file block, which holds
@@ -329,17 +330,23 @@ var opNames = [...]string{"+", "-", "*", "/", "-", "^", "&", "|", "=", "^=", "<"
 // String is the operation as PL/I writes it.
 func (o Op) String() string { return opNames[o] }
 
-// Const is a constant: a FIXED value (Value), a CHARACTER one (Text), or a
-// BIT(1) one (Value 0 or 1).
+// Const is a constant: a FIXED value (Value, scaled: consts.go), a FLOAT
+// one (Float), a CHARACTER one (Text), or a BIT(1) one (Value 0 or 1).
 type Const struct {
 	T     Type
 	Value *big.Int
+	Float vaxfloat.Value
 	Text  string
 	Pos   source.Pos
 
-	// Converted is set on a FIXED BINARY constant made from a decimal one
-	// where it met a binary operand, a binary target, or a test against
-	// one (the compiler's conversion: "The review").
+	// Exact is set on a FLOAT constant the program wrote: Float is its
+	// decimal value to 1,024 bits, rounded only where it is used.
+	Exact bool
+
+	// Converted is set on a constant the compiler converted to another
+	// arithmetic type: a decimal one where it met a binary operand, a
+	// binary target, or a test against one (Phase 120's review), or any
+	// one assigned to a target of another type (convertConst).
 	Converted bool
 }
 

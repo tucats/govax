@@ -1,25 +1,36 @@
 package sema
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/tucats/govax/internal/vaxfloat"
+)
 
 // Kind is what family a Type is.
 type Kind int
 
-// The kinds of type the subset computes with (Part A's A.3.1).
+// The kinds of type sema computes with.
 const (
 	// Invalid is the type of an expression already reported as wrong or
 	// not implemented. Nothing reports anything about it again, so one
 	// mistake gives one message.
 	Invalid Kind = iota
 
-	// FixedBinary is FIXED BINARY(p,0): variables, and every arithmetic
-	// result with a binary operand.
+	// FixedBinary is FIXED BINARY(p,q): a two's complement integer a in a
+	// byte, word, or longword, meaning a·2⁻ᵠ (8.2.1, 8.2.6).
 	FixedBinary
 
-	// FixedDecimal is FIXED DECIMAL(p,0): in the subset only integer
-	// constants, and expressions of them, which are folded (8.2.1: VAX-11
-	// PL/I's integer constants are decimal).
+	// FixedDecimal is FIXED DECIMAL(p,q): VAX packed decimal of p digits,
+	// the decimal point q digits from the right (8.2.2). VAX-11 PL/I's
+	// integer constants are FIXED DECIMAL too (8.2.1).
 	FixedDecimal
+
+	// FloatBinary and FloatDecimal are FLOAT BINARY(p) and FLOAT
+	// DECIMAL(p): one of the VAX's F, D, G, and H formats, chosen by the
+	// precision (Table 8-3, FloatFormat). The base only says how the
+	// precision is counted, in bits or in digits (8.2.3.2).
+	FloatBinary
+	FloatDecimal
 
 	// Character is CHARACTER(n), not VARYING.
 	Character
@@ -37,22 +48,40 @@ const (
 
 // MaxBinary and MaxDecimal are the largest precisions of FIXED BINARY and
 // FIXED DECIMAL (8.2.1, 8.2.2): IBM's M and N in the derived-precision
-// rules (A.3.3).
+// rules (arith.go).
 const (
 	MaxBinary  = 31
 	MaxDecimal = 31
 )
 
+// The largest floating precisions (8.2.3.2, Table 8-3): 113 bits or 34
+// digits under /G_FLOAT, which alone makes H_floating possible; 53 bits or
+// 15 digits, D_floating, without it (Phase 123's A.2).
+const (
+	MaxFloatBinary  = 113
+	MaxFloatDecimal = 34
+	MaxDBinary      = 53
+	MaxDDecimal     = 15
+)
+
 // MaxLength is the longest CHARACTER value (8.3: 32767 characters).
 const MaxLength = 32767
 
-// Type is a value's type: its kind and its precision (a fixed type's) or
-// length (a string's).
+// Type is a value's type: its kind and its precision and scale (an
+// arithmetic type's) or length (a string's).
 type Type struct {
 	Kind Kind
 
-	// Precision is a FIXED type's number of binary or decimal digits.
+	// Precision is an arithmetic type's number of binary or decimal
+	// digits: a FIXED type's whole value, a FLOAT type's mantissa.
 	Precision int
+
+	// Scale is a FIXED type's scale factor q, its fractional digits: from
+	// -31 to p for binary, 0 to p for decimal (8.2.6). FLOAT has none.
+	Scale int
+
+	// Format is a FLOAT type's VAX format, F, D, G, or H (FloatFormat).
+	Format vaxfloat.Format
 
 	// Length is a CHARACTER or BIT type's length.
 	Length int
@@ -70,18 +99,72 @@ func Binary(p int) Type { return Type{Kind: FixedBinary, Precision: p} }
 // Decimal is FIXED DECIMAL(p).
 func Decimal(p int) Type { return Type{Kind: FixedDecimal, Precision: p} }
 
+// Fixed is FIXED BINARY(p,q) or FIXED DECIMAL(p,q), by kind.
+func Fixed(kind Kind, p, q int) Type { return Type{Kind: kind, Precision: p, Scale: q} }
+
+// Float is FLOAT BINARY(p) or FLOAT DECIMAL(p), by kind, in its format
+// (FloatFormat).
+func Float(kind Kind, p int, gFloat bool) Type {
+	return Type{Kind: kind, Precision: p, Format: FloatFormat(kind == FloatBinary, p, gFloat)}
+}
+
 // Char is CHARACTER(n).
 func Char(n int) Type { return Type{Kind: Character, Length: n} }
+
+// FloatFormat is Table 8-3, the VAX format of FLOAT BINARY(p) (binary) or
+// FLOAT DECIMAL(p):
+//
+//	FLOAT DECIMAL(p)   FLOAT BINARY(p)    format
+//	1 <= p <= 7        1 <= p <= 24       F
+//	8 <= p <= 15       25 <= p <= 53      D, or G under /G_FLOAT (note 1)
+//	16 <= p <= 34      54 <= p <= 113     H, only under /G_FLOAT (note 2)
+//
+// Without /G_FLOAT a precision past 53 bits or 15 digits was made one of
+// them when it was declared (FLOATPREC), so it is D here.
+func FloatFormat(binary bool, p int, gFloat bool) vaxfloat.Format {
+	single, double := 7, MaxDDecimal
+	if binary {
+		single, double = 24, MaxDBinary
+	}
+
+	switch {
+	case p <= single:
+		return vaxfloat.F
+	case p <= double && gFloat:
+		return vaxfloat.G
+	case p <= double || !gFloat:
+		return vaxfloat.D
+	}
+
+	return vaxfloat.H
+}
 
 // IsFixed reports whether the type is FIXED, binary or decimal.
 func (t Type) IsFixed() bool {
 	return t.Kind == FixedBinary || t.Kind == FixedDecimal
 }
 
-// Size is how many bytes a variable of the type takes (8.2.1, 8.3):
-// FIXED BINARY(p) a byte up to 7 digits, a word up to 15, a longword up to
-// 31; CHARACTER(n) n bytes; FIXED DECIMAL(p) ⌊p/2⌋+1 bytes of packed
-// decimal.
+// IsFloat reports whether the type is FLOAT, binary or decimal.
+func (t Type) IsFloat() bool {
+	return t.Kind == FloatBinary || t.Kind == FloatDecimal
+}
+
+// IsArithmetic reports whether the type is FIXED or FLOAT.
+func (t Type) IsArithmetic() bool { return t.IsFixed() || t.IsFloat() }
+
+// IsBinary reports whether an arithmetic type's base is BINARY.
+func (t Type) IsBinary() bool {
+	return t.Kind == FixedBinary || t.Kind == FloatBinary
+}
+
+// IsInteger reports whether the type is FIXED with a scale factor of 0, the
+// "integer" a subscript or count needs (10.1.2).
+func (t Type) IsInteger() bool { return t.IsFixed() && t.Scale == 0 }
+
+// Size is how many bytes a variable of the type takes (8.2.1, 8.2.2.2,
+// Table 8-2, 8.3): FIXED BINARY(p) a byte up to 7 digits, a word up to 15,
+// a longword up to 31; FIXED DECIMAL(p) ⌊p/2⌋+1 bytes of packed decimal;
+// FLOAT its format's 4, 8, or 16 bytes; CHARACTER(n) n bytes.
 func (t Type) Size() int {
 	switch t.Kind {
 	case FixedBinary:
@@ -95,6 +178,8 @@ func (t Type) Size() int {
 		}
 	case FixedDecimal:
 		return t.Precision/2 + 1
+	case FloatBinary, FloatDecimal:
+		return t.Format.Size()
 	case Character:
 		return t.Length
 	case Bit:
@@ -107,13 +192,13 @@ func (t Type) Size() int {
 }
 
 // Align is the boundary a variable of the type is placed on in the frame:
-// a binary number's own size, a structure a longword (A.8, govax's choice),
-// anything else a byte.
+// a binary number's own size, a floating one and a structure a longword
+// (Phase 121's A.8, govax's choice), anything else a byte.
 func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
-	case Structure:
+	case FloatBinary, FloatDecimal, Structure:
 		return 4
 	}
 
@@ -121,13 +206,17 @@ func (t Type) Align() int {
 }
 
 // String is the type as PL/I writes it, for messages and the storage map:
-// FIXED BINARY(31), CHARACTER(10).
+// FIXED BINARY(31), FIXED DECIMAL(7,2), FLOAT BINARY(53), CHARACTER(10).
 func (t Type) String() string {
 	switch t.Kind {
 	case FixedBinary:
-		return fmt.Sprintf("FIXED BINARY(%d)", t.Precision)
+		return "FIXED BINARY" + t.precision()
 	case FixedDecimal:
-		return fmt.Sprintf("FIXED DECIMAL(%d)", t.Precision)
+		return "FIXED DECIMAL" + t.precision()
+	case FloatBinary:
+		return "FLOAT BINARY" + t.precision()
+	case FloatDecimal:
+		return "FLOAT DECIMAL" + t.precision()
 	case Character:
 		return fmt.Sprintf("CHARACTER(%d)", t.Length)
 	case Bit:
@@ -139,14 +228,28 @@ func (t Type) String() string {
 	return "invalid"
 }
 
+// precision is an arithmetic type's (p) or (p,q), the scale written only
+// when it isn't 0.
+func (t Type) precision() string {
+	if t.Scale != 0 {
+		return fmt.Sprintf("(%d,%d)", t.Precision, t.Scale)
+	}
+
+	return fmt.Sprintf("(%d)", t.Precision)
+}
+
 // Short is the type as the dump writes it after an expression: BIN(31),
-// DEC(2), CHAR(10), BIT(1).
+// DEC(7,2), FLT BIN(24) F, CHAR(10), BIT(1).
 func (t Type) Short() string {
 	switch t.Kind {
 	case FixedBinary:
-		return fmt.Sprintf("BIN(%d)", t.Precision)
+		return "BIN" + t.precision()
 	case FixedDecimal:
-		return fmt.Sprintf("DEC(%d)", t.Precision)
+		return "DEC" + t.precision()
+	case FloatBinary:
+		return "FLT BIN" + t.precision() + " " + t.Format.String()
+	case FloatDecimal:
+		return "FLT DEC" + t.precision() + " " + t.Format.String()
 	case Character:
 		return fmt.Sprintf("CHAR(%d)", t.Length)
 	case Bit:
@@ -173,46 +276,4 @@ func BinaryFromDecimal(p int) int {
 // FIXED BINARY(p) value in this many digits' room.
 func DecimalFromBinary(p int) int {
 	return 1 + (100*p+331)/332
-}
-
-// arithmeticType is the type of left op right for two FIXED operands, by
-// the derived-type rule (12.4.1: BINARY if either is) and IBM's
-// RULES(ANS) precision (A.3.3, Table 26), where a decimal operand meeting
-// a binary one counts as the binary precision it converts to. ok is false
-// for the one case the subset can't compute: a decimal division, whose
-// result is scaled (Phase 123).
-func arithmeticType(op Op, left, right Type) (Type, bool) {
-	if left.Kind == FixedDecimal && right.Kind == FixedDecimal {
-		p1, p2 := left.Precision, right.Precision
-
-		switch op {
-		case Add, Sub:
-			return Decimal(min(MaxDecimal, 1+max(p1, p2))), true
-		case Mul:
-			return Decimal(min(MaxDecimal, 1+p1+p2)), true
-		}
-
-		return invalid, false
-	}
-
-	p1, p2 := binaryPrecision(left), binaryPrecision(right)
-
-	switch op {
-	case Add, Sub:
-		return Binary(min(MaxBinary, 1+max(p1, p2))), true
-	case Mul:
-		return Binary(min(MaxBinary, 1+p1+p2)), true
-	}
-
-	return Binary(MaxBinary), true // Div: an integer, truncated toward zero
-}
-
-// binaryPrecision is a FIXED type's precision as a binary one: its own if
-// binary, its conversion's if decimal.
-func binaryPrecision(t Type) int {
-	if t.Kind == FixedDecimal {
-		return BinaryFromDecimal(t.Precision)
-	}
-
-	return t.Precision
 }

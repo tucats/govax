@@ -1,22 +1,22 @@
 -      FILE BLOCK
 2:1      COMPLETE  entry  external
-2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 32
+2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 60
 4:13     A  FIXED BINARY(31)  at -4
 4:22     B  FIXED BINARY(31)  at -8
-4:32     C  (broken)  [FLOAT BINARY(24) AUTOMATIC INTERNAL]
-4:41     D  (broken)  [FIXED DECIMAL(10,0) AUTOMATIC INTERNAL]
-4:52     E  (broken)  [FLOAT DECIMAL(7) AUTOMATIC INTERNAL]
-5:13     F  FIXED BINARY(15)  at -18
-5:27     G  (broken)  [FIXED DECIMAL(5,2) AUTOMATIC INTERNAL]
-5:43     H  (broken)  [FIXED BINARY(15,-3) AUTOMATIC INTERNAL]
-5:63     I  (broken)  [FLOAT BINARY(53) AUTOMATIC INTERNAL]
-6:13     S  CHARACTER(1)  at -19
+4:32     C  FLOAT BINARY(24)  at -12
+4:41     D  FIXED DECIMAL(10)  at -42
+4:52     E  FLOAT DECIMAL(7)  at -16
+5:13     F  FIXED BINARY(15)  at -34
+5:27     G  FIXED DECIMAL(5,2)  at -45
+5:43     H  FIXED BINARY(15,-3)  at -36
+5:63     I  FLOAT BINARY(53)  at -24
+6:13     S  CHARACTER(1)  at -46
 6:21     T  (broken)  [BIT(1) AUTOMATIC INTERNAL]
-6:28     U  CHARACTER(10)  at -29
+6:28     U  CHARACTER(10)  at -56
 6:41     V  (broken)  [BIT(3) ALIGNED AUTOMATIC INTERNAL]
-6:59     W  CHARACTER(3)  at -32
+6:59     W  CHARACTER(3)  at -59
 7:13     NOTYPE  FIXED BINARY(31)  static $DATA  defaulted
-7:28     ALSO  FIXED BINARY(31)  at -12  defaulted
+7:28     ALSO  FIXED BINARY(31)  at -28  defaulted
 8:13     L  (broken)  [LABEL AUTOMATIC INTERNAL VARIABLE]
 8:22     EC  entry  external  [ENTRY EXTERNAL]
 8:32     EV  (broken)  [ENTRY AUTOMATIC INTERNAL VARIABLE]
@@ -33,7 +33,7 @@
 12:65    BR  (broken)  [DECIMAL(5,(-1)) (broken)]
 13:13    BS  (broken)  [FLOAT(10,2) (broken)]
 13:29    BT  (broken)  [CHARACTER(N) STATIC (broken)]
-13:48    N  FIXED BINARY(31)  at -16
+13:48    N  FIXED BINARY(31)  at -32
 16:13    C1  (broken)  [FIXED VARYING (broken)]
 16:31    C2  (broken)  [CHARACTER ALIGNED (broken)]
 16:48    C3  (broken)  [FIXED RETURNS(FIXED) (broken)]
@@ -74,13 +74,6 @@
 40:5     END INNER
 41:1   END COMPLETE
 --- messages
-4:34 NOTIMPL the FLOAT attribute is not implemented yet
-4:43 NOTIMPL the DECIMAL attribute is not implemented yet
-4:54 NOTIMPL the FLOAT attribute is not implemented yet
-4:60 NOTIMPL the DECIMAL attribute is not implemented yet
-5:29 NOTIMPL the DECIMAL attribute is not implemented yet
-5:58 NOTIMPL a scale factor is not implemented yet
-5:65 NOTIMPL the FLOAT attribute is not implemented yet
 6:23 NOTIMPL the BIT attribute is not implemented yet
 6:43 NOTIMPL the BIT attribute is not implemented yet
 6:50 NOTIMPL the ALIGNED attribute is not implemented yet

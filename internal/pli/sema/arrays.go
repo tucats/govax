@@ -403,7 +403,7 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 			continue
 		}
 
-		value := a.expr(arg)
+		value := a.integer(a.expr(arg))
 		t := value.Type()
 
 		switch {
@@ -411,7 +411,7 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 			ok = false
 
 			continue
-		case !t.IsFixed():
+		case !t.IsInteger():
 			a.notImpl(arg.Position(), "a "+t.String()+" subscript")
 
 			ok = false

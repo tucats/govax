@@ -135,30 +135,44 @@
 //
 // # Types and the derived precision
 //
-// Every expression has a Type: FIXED BINARY(p), FIXED DECIMAL(p),
-// CHARACTER(n), or BIT(1). VAX-11 PL/I's integer constants are FIXED
-// DECIMAL (8.2.1), of as many digits as written; the variables are FIXED
-// BINARY. An operation's result type is its operands' derived type
-// (12.4.1): BINARY if either operand is. Its precision follows IBM's ANSI
-// rules (A.3.3), since the VAX manuals don't give one: for + and -,
-// 1+max(p1,p2); for *, 1+p1+p2; for /, 31; never more than 31. A decimal
-// operand counts as the binary precision it converts to, 1+⌈3.32·p⌉
-// (BinaryFromDecimal). So with I FIXED BINARY(15), I+1 is FIXED
-// BINARY(16): the constant 1 is DECIMAL(1), BINARY(5) when converted, and
-// 1+max(5,15) is 16. The precision matters to the program: PUT LIST writes
-// a value in a width set by its type's precision, not its value.
+// Every expression has a Type: FIXED BINARY(p,q), FIXED DECIMAL(p,q),
+// FLOAT BINARY(p) or FLOAT DECIMAL(p) in one of the VAX's F, D, G, and H
+// formats (FloatFormat, Table 8-3, with /G_FLOAT: Options), CHARACTER(n),
+// or BIT(1). A variable's comes from its completed set (arithmeticType).
+// VAX-11 PL/I's integer constants are FIXED DECIMAL (8.2.1), of as many
+// digits as written. An operation's result type is the result-type table's
+// (arith.go), the one place PL/I's rules for it live: the derived base and
+// scale of 12.4.1, BINARY if either operand is, FLOAT if either is, and a
+// precision by IBM's tables, since the VAX manuals don't give one. So with
+// I FIXED BINARY(15), I+1 is FIXED BINARY(16): the constant 1 is
+// DECIMAL(1), BINARY(5) when converted, and 1+max(5,15) is 16. A scaled
+// decimal may not meet FIXED BINARY (MIXEDSCALE, 8.2.2.3). The precision
+// matters to the program: PUT LIST writes a value in a width set by its
+// type's precision, not its value.
+//
+// Values of the types the code generator doesn't compute yet (compiled:
+// FIXED DECIMAL, scaled FIXED BINARY, and FLOAT, until Phase 123's later
+// subtasks) are typed but NOTIMPL wherever the program would need them at
+// run time: a reference to such a variable (awaitsCode), an operation
+// giving one that isn't folded, a PUT LIST item.
 //
 // # Constants: folded, and converted when compiling
 //
-// An operation on two constants is computed now, exactly, in math/big
-// (fold), with the result's precision by the same rules; a value too large
-// for it is the FIXEDOVERFLOW condition, reported as an error. A decimal
-// constant that meets a binary operand, an assignment to a binary target,
-// or a controlled DO's start, limit, or step, is converted to FIXED
-// BINARY here (toBinary), so later passes see only binary arithmetic: a
-// decimal value reaches run time only as a PUT LIST item, which PUT writes
-// as decimal. A comparison of constants becomes a BIT(1) constant, and &
-// or | with a constant operand is settled or left to the other operand.
+// Constants are consts.go's: a FIXED one a scaled integer, a FLOAT one an
+// exact value until it is used, then rounded once to the format its
+// context needs (8.2.3.3). An operation on two constants is computed now
+// (fold): FIXED exactly, in math/big, truncated to the result's scale;
+// FLOAT in the result's format by vaxfloat, as the CPU computes it. A
+// value too large for its type is the FIXEDOVERFLOW or OVERFLOW condition,
+// reported as an error, a division by zero likewise, and an underflow a
+// warning and zero. A constant given to a FIXED BINARY target, or where an
+// integer is needed (integer, with NOTINT), is converted now, its fraction
+// truncated (A.1.1). An integer constant that meets a binary operand, or a
+// controlled DO's start, limit, or step, is converted to FIXED BINARY here
+// (toBinary), so later passes see only binary arithmetic: a decimal value
+// reaches run time only as a PUT LIST item, which PUT writes as decimal. A
+// comparison of constants becomes a BIT(1) constant, and & or | with a
+// constant operand is settled or left to the other operand.
 //
 // # Broken expressions, and one message per mistake
 //

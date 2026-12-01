@@ -154,6 +154,18 @@
    it ends.
 
 2 Qualifiers
+/G_FLOAT
+
+      /[NO]G_FLOAT
+
+   Selects the floating-point formats of FLOAT variables and values
+   (the 1983 manual's Table 8-3).  By default (/NOG_FLOAT), FLOAT
+   BINARY(1) to (24) and FLOAT DECIMAL(1) to (7) are F_floating, and
+   FLOAT BINARY(25) to (53) and FLOAT DECIMAL(8) to (15) D_floating; a
+   larger precision is made 53 or 15, with a warning.  /G_FLOAT makes
+   the second range G_floating, and FLOAT BINARY(54) to (113) and FLOAT
+   DECIMAL(16) to (34) H_floating.
+
 /HOST
 
    After a source, identifies it as a native host file system name.

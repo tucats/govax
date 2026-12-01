@@ -1085,6 +1085,9 @@ grammar console
     ! is the source's name with type MAR, and /NOMACRO compiles without
     ! writing one. VARIANT is /VARIANT[=string], the value the preprocessor's
     ! VARIANT() returns (empty by default; a quoted value keeps its case).
+    ! G_FLOAT is /[NO]G_FLOAT, Table 8-3's formats: FLOAT of 25 to 53
+    ! bits is D_floating, or with /G_FLOAT G_floating, and only /G_FLOAT
+    ! allows H_floating (Phase 123).
     ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400
@@ -1105,6 +1108,7 @@ grammar console
         qualifier   variant/id=3405             -
                     /type=$string               -
                     /default=""
+        qualifier   g_float/id=3406
 
     !
     ! govax-native extension (docs/PHASE-30.md, internal/console +

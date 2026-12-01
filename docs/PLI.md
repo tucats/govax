@@ -170,6 +170,7 @@ govax's `testdata/pli` directory use all of it.
 
 ```text
 PLI source[{,|+}...] [/MACRO[=file] | /NOMACRO] [/VARIANT[=string]]
+    [/[NO]G_FLOAT]
 ```
 
 `PLI` compiles each source program into a MACRO-32 source file, which
@@ -202,6 +203,12 @@ object.
   4](#4-source-text-and-the-preprocessor)). An unquoted value is in
   capitals, a quoted one as typed (`/VARIANT="special"`); without the
   qualifier, or without a value, `VARIANT()` is `''`.
+- **`/G_FLOAT`** chooses the floating-point formats (the 1983 manual's
+  Table 8-3). Without it, FLOAT BINARY of 1 to 24 bits and FLOAT DECIMAL
+  of 1 to 7 digits are F_floating, 25 to 53 bits and 8 to 15 digits
+  D_floating, and a larger precision is made 53 or 15 with the warning
+  `FLOATPREC`. With it, the second range is G_floating, and 54 to 113
+  bits or 16 to 34 digits are H_floating.
 
 The compiler reports each problem with the line it is on, and ends a
 compilation that reported anything with a summary:

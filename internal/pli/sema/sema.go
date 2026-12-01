@@ -19,7 +19,21 @@ import (
 // then analyzes each external procedure's statements, then lays out the
 // frames.
 func Analyze(file *ast.File, messages *diag.List) *Program {
+	return AnalyzeWith(file, messages, Options{})
+}
+
+// Options are the PLI command's qualifiers semantic analysis follows.
+type Options struct {
+	// GFloat is /G_FLOAT: FLOAT BINARY(25) to (53) and FLOAT DECIMAL(8) to
+	// (15) are G_floating, not D_floating, and H_floating is possible
+	// (Table 8-3).
+	GFloat bool
+}
+
+// AnalyzeWith is Analyze under the command's options.
+func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 	a := &analyzer{
+		gFloat:        opts.GFloat,
 		messages:      messages,
 		externals:     map[string]*Symbol{},
 		externalDecls: map[string][]*Symbol{},
@@ -88,6 +102,9 @@ func Analyze(file *ast.File, messages *diag.List) *Program {
 // and where the analysis stands.
 type analyzer struct {
 	messages *diag.List
+
+	// gFloat is /G_FLOAT (Options).
+	gFloat bool
 
 	// file is the file block; block is the block being read or analyzed,
 	// and outer the external procedure it is in, where a name used
@@ -479,6 +496,10 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
+		if a.awaitsCode(sym, e.Pos) {
+			return nil
+		}
+
 		ref := &Ref{Sym: sym, Pos: e.Pos}
 		if !a.writable(sym, ref) {
 			return nil
@@ -506,9 +527,12 @@ func (a *analyzer) target(e ast.Expr) Expr {
 }
 
 // convertTo checks that value can be assigned to a target of type to in
-// the subset, and returns it converted where the compiler converts: a
-// decimal constant made binary (and checked to fit the target's storage,
-// A.1.1), a character constant padded or cut to the target's length.
+// the subset, and returns it converted where the compiler converts: an
+// integer constant made binary (and checked to fit the target's storage,
+// A.1.1), any other arithmetic constant converted to the target's type
+// (convertConst), a character constant padded or cut to the target's
+// length. A target of an arithmetic type the code generator can't store
+// yet (compiled) is NOTIMPL.
 // Conversions between arithmetic and character values are Phase 124's.
 func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 	from := value.Type()
@@ -520,10 +544,14 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 		a.notImpl(value.Position(), "storing a BIT value")
 
 		return value, false
-	case from.IsFixed() && to.Kind == FixedBinary:
+	case from.IsArithmetic() && compiled(to) && to.IsArithmetic():
 		c, ok := value.(*Const)
 		if !ok {
 			return value, true
+		}
+
+		if c.T.Kind != FixedDecimal || c.T.Scale != 0 {
+			return a.convertConst(c, to)
 		}
 
 		if !fitsStorage(c.Value, to) {
@@ -690,12 +718,12 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 			return nil
 		}
 
-		value := a.expr(e)
+		value := a.integer(a.expr(e))
 
 		switch t := value.Type(); {
 		case t.Kind == Invalid:
 			ok = false
-		case !t.IsFixed():
+		case !t.IsInteger():
 			a.notImpl(e.Position(), "a "+t.String()+" "+what+" in a DO")
 
 			ok = false
@@ -768,14 +796,14 @@ func (a *analyzer) put(base StmtBase, s *ast.Put) Stmt {
 // returns to the line's start, and a count that isn't constant are Phase
 // 128's.
 func (a *analyzer) skipCount(e ast.Expr) (int, bool) {
-	value := a.expr(e)
+	value := a.integer(a.expr(e))
 
 	c, ok := value.(*Const)
 
 	switch {
 	case value.Type().Kind == Invalid:
 		return 1, false
-	case !ok || !c.T.IsFixed():
+	case !ok || !c.T.IsInteger():
 		a.notImpl(e.Position(), "SKIP with a count that isn't an integer constant")
 
 		return 1, false
@@ -815,6 +843,15 @@ func (a *analyzer) listItem(e ast.Expr) Expr {
 		}
 	case Bit:
 		a.notImpl(e.Position(), "a BIT value in PUT LIST")
+
+		return nil
+	}
+
+	// What PUT LIST writes so far: FIXED BINARY, CHARACTER, and an integer
+	// constant (Phase 120's A.5.2); the other arithmetic types are Phase
+	// 123's later subtasks.
+	if t := value.Type(); !compiled(t) && !(t.Kind == FixedDecimal && t.Scale == 0) {
+		a.notImpl(e.Position(), "a "+t.String()+" value in PUT LIST")
 
 		return nil
 	}

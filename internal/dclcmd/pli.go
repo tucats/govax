@@ -15,7 +15,7 @@ import (
 // Decision 17; subtask 2):
 //
 //	PLI source[+source...][+library/LIBRARY][,...][/HOST] [/MACRO[=file] | /NOMACRO]
-//	    [/VARIANT[=string]]
+//	    [/VARIANT[=string]] [/[NO]G_FLOAT]
 //
 // It compiles each PL/I source program with internal/pli and writes a
 // MACRO-32 source file, which the MACRO command assembles, as FORTRAN does
@@ -60,6 +60,9 @@ type PLIOptions struct {
 	// Variant is /VARIANT's value, which the preprocessor's VARIANT()
 	// returns; "" without the qualifier or a value (the 1983 manual's 3.2).
 	Variant string
+
+	// GFloat is /G_FLOAT (pli.Options).
+	GFloat bool
 }
 
 // defaultPLIType is the file type PLI gives a source named without one,
@@ -192,6 +195,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		CommandLine: opts.CommandLine,
 		Opener:      includes,
 		Variant:     opts.Variant,
+		GFloat:      opts.GFloat,
 	}, files)
 
 	for _, m := range result.Messages {
