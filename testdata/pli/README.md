@@ -155,6 +155,7 @@ Every program stays as later phases add theirs.
 | `settimer.pli` | B.4.2's GETBINTIM and SET_TIMER as printed but for a one-second timer: SYS$CLREF, SYS$SETIMR with its AST omitted, SYS$WAITFR, through their modules (Phase 130) |
 | `mailbox.pli` | The User's Guide's 19-2, 19-3, and 20-2: SYS$CREMBX with arguments omitted, messages and an end of file written by SYS$QIOW with P1 and P2 by ANY VALUE (`ADDR(MESSAGE)`), read by SYS$QIO and SYS$WAITFR until SS$_ENDOFFILE in the I/O status block, IO$ names GLOBALREF after `%INCLUDE SYS$QIO`; SYS$DELMBX (Phase 130) |
 | `argpass.pli` | The User's Guide's chapter 14: SYS$READEF by reference, SYS$NUMTIM by POINTER VALUE, a descriptor built by the program for SYS$SETPRN declared ENTRY(ANY), the name read back by SYS$GETJPIW with an item list from `$JPIDEF`, SYS$FAO's extra arguments by ANY VALUE, SYS$ASCTIM with its flag omitted (Phase 130) |
+| `libcalls.pli` | LIB$ routines through govax's modules (`%INCLUDE LIB$GET_INPUT;` ...): LIB$GET_INPUT with its prompt omitted, LIB$PUT_OUTPUT for every line, LIB$SYS_FAO's !AD by ANY VALUE, LIB$CVT_DTB given a constant by reference, LIB$EXTZV's address by POINTER VALUE, LIB$GET_VM and LIB$FREE_VM through a POINTER, LIB$SIGNAL taken by an ON VAXCONDITION(LIB$_INVARG) unit, LIB$MATCH_COND (Phase 130) |
 
 ## Programs of several compilations
 

@@ -149,6 +149,12 @@ func serviceOverrides() []Service {
 		with("SYS$SETIMR", map[string]string{"reqidt": "fixed bin(31) value"}),
 		with("SYS$CANTIM", map[string]string{"reqidt": "fixed bin(31) value"}), // as $SETIMR's
 		with("SYS$CREMBX", map[string]string{"promsk": "bit(32) aligned value"}),
+
+		// Arguments whose block VSI's text garbles: $CLRCLUEVT's access
+		// mode, by value as every service's is, and $CREPRC's reserved
+		// item list.
+		with("SYS$CLRCLUEVT", map[string]string{"acmode": "fixed bin(31) value"}),
+		with("SYS$CREPRC", map[string]string{"itmlst": "any"}),
 	}
 
 	for _, name := range []string{"CLOSE", "CREATE", "DISPLAY", "ENTER", "ERASE", "EXTEND", "OPEN", "PARSE", "REMOVE", "SEARCH"} {
@@ -214,14 +220,19 @@ var byReferenceANY = []string{
 // in 32 bits by immediate value, a character string by descriptor, and
 // anything else by reference.
 //
+//	by value, an address                 POINTER VALUE
 //	by value, a mask                     BIT(32) ALIGNED VALUE
 //	by value, an AST parameter           ANY VALUE
 //	by value, anything else              FIXED BINARY(31) VALUE
-//	by descriptor                        CHARACTER(*)
 //	a procedure (an AST routine, ...)    ENTRY VALUE
+//	by descriptor, a character string    CHARACTER(*)
+//	by descriptor, anything else         ANY
 //	an address range (inadr, retadr)     (2) FIXED BINARY(31)
 //	a time, a quadword mask              BIT(64) ALIGNED
 //	a longword mask by reference         BIT(32) ALIGNED
+//	an address by reference              POINTER
+//	an array by reference                ANY
+//	F_floating, D_floating by reference  FLOAT BINARY(24), (53)
 //	by reference, a word                 FIXED BINARY(15)
 //	by reference, a byte                 FIXED BINARY(7)
 //	by reference, a longword             FIXED BINARY(31)
@@ -238,8 +249,14 @@ func descriptorFor(a ServiceArg) string {
 	usage, typ, mech := strings.ToLower(a.Usage), strings.ToLower(a.Type), mechanism(a)
 
 	switch {
+	case strings.Contains(typ, "procedure"):
+		return "entry value"
+	case usage == "varying_arg" && mech == "unspecified":
+		return "any value" // LIB$SYS_FAO's directive arguments, as $FAO's
 	case strings.HasPrefix(mech, "by value"):
 		switch {
+		case usage == "address" || typ == "address" || strings.HasSuffix(a.Name, "-address"):
+			return "pointer value" // LIB$EXTV's base-address, a longword by VSI's usage
 		case usage == "mask_longword" || typ == "mask_longword":
 			return "bit(32) aligned value"
 		case usage == "user_arg" || usage == "user_parm" || usage == "varying_arg":
@@ -247,16 +264,24 @@ func descriptorFor(a ServiceArg) string {
 		}
 
 		return "fixed bin(31) value"
-	case strings.HasPrefix(mech, "by descriptor"):
+	case strings.HasPrefix(mech, "by descriptor") && textual(a):
 		return "char(*)"
-	case strings.Contains(typ, "procedure"):
-		return "entry value"
+	case strings.HasPrefix(mech, "by descriptor"):
+		return "any" // the program passes DESCRIPTOR(x)
 	case usage == "address_range":
 		return "(2) fixed bin(31)"
 	case usage == "date_time" || usage == "mask_quadword" || usage == "mask_privileges":
 		return "bit(64) aligned"
 	case usage == "mask_longword":
 		return "bit(32) aligned"
+	case usage == "address" && strings.HasPrefix(mech, "by reference"):
+		return "pointer"
+	case strings.Contains(mech, "array"):
+		return "any"
+	case typ == "f_floating":
+		return "float bin(24)"
+	case typ == "d_floating":
+		return "float bin(53)"
 	}
 
 	for _, u := range byReferenceANY {
@@ -275,6 +300,16 @@ func descriptorFor(a ServiceArg) string {
 	}
 
 	return "any"
+}
+
+// textual reports whether an argument passed by descriptor is a
+// character string (a name, a time, text), not a number or a buffer of
+// another type, which ANY with the DESCRIPTOR built-in passes.
+func textual(a ServiceArg) bool {
+	t := strings.ToLower(a.Type + " " + a.Usage)
+
+	return strings.Contains(t, "char") || strings.Contains(t, "text") || strings.Contains(t, "string") ||
+		strings.Contains(t, "_name") || strings.Contains(t, "byte stream")
 }
 
 // isP reports whether an argument is one of the trailing P1 to Pn of

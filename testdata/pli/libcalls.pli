@@ -1,0 +1,66 @@
+/* LIB$ routines declared by govax's modules (%INCLUDE LIB$GET_INPUT;
+   and the rest), their condition values from $LIBDEF and $SSDEF:
+   LIB$GET_INPUT with its prompt omitted, LIB$PUT_OUTPUT for every line
+   (so that no line PL/I's SYSPRINT holds open comes out of order),
+   LIB$SYS_FAO with !AD's length and address by ANY VALUE, LIB$CVT_DTB
+   given a constant for its string by reference (a dummy), LIB$EXTZV with
+   a POINTER VALUE base address, LIB$GET_VM and LIB$FREE_VM through a
+   POINTER, LIB$SIGNAL taken by an ON-unit, and LIB$MATCH_COND. */
+LIBCALLS: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE LIB$GET_INPUT;
+    %INCLUDE LIB$PUT_OUTPUT;
+    %INCLUDE LIB$SYS_FAO;
+    %INCLUDE LIB$CVT_DTB;
+    %INCLUDE LIB$EXTZV;
+    %INCLUDE LIB$GET_VM;
+    %INCLUDE LIB$FREE_VM;
+    %INCLUDE LIB$SIGNAL;
+    %INCLUDE LIB$MATCH_COND;
+    %INCLUDE $LIBDEF;
+    %INCLUDE $SSDEF;
+
+    DECLARE STATUS FIXED BINARY(31), LINE CHARACTER(40), TEXT CHARACTER(80),
+            (LEN, TLEN) FIXED BINARY(15), N FIXED BINARY(31),
+            W FIXED BINARY(31), P POINTER, I FIXED BINARY(31),
+            BLOCK(4) FIXED BINARY(31) BASED(P);
+
+    STATUS = LIB$PUT_OUTPUT('LIB$ routines through govax''s modules');
+
+    STATUS = LIB$GET_INPUT(LINE,, LEN);
+    STATUS = LIB$SYS_FAO('read "!AD", !UL characters', TLEN, TEXT,
+        LEN, ADDR(LINE), LEN);
+    STATUS = LIB$PUT_OUTPUT(SUBSTR(TEXT, 1, TLEN));
+
+    STATUS = LIB$CVT_DTB(5, '12345', N);
+    STATUS = LIB$SYS_FAO('CVT_DTB: !UL, twice !UL', TLEN, TEXT, N, N * 2);
+    STATUS = LIB$PUT_OUTPUT(SUBSTR(TEXT, 1, TLEN));
+
+    /* 43981 is ABCD hexadecimal; bits 4 to 11 are BC, 188. */
+    W = 43981;
+    N = LIB$EXTZV(4, 8, ADDR(W));
+    STATUS = LIB$SYS_FAO('EXTZV(4, 8): !UL, !XB', TLEN, TEXT, N, N);
+    STATUS = LIB$PUT_OUTPUT(SUBSTR(TEXT, 1, TLEN));
+
+    STATUS = LIB$GET_VM(16, P);
+    DO I = 1 TO 4;
+        BLOCK(I) = I * I;
+    END;
+    N = BLOCK(1) + BLOCK(2) + BLOCK(3) + BLOCK(4);
+    STATUS = LIB$FREE_VM(16, P);
+    IF STATUS = SS$_NORMAL THEN DO;
+        STATUS = LIB$SYS_FAO('GET_VM, FREE_VM: the squares sum to !UL', TLEN, TEXT, N);
+        STATUS = LIB$PUT_OUTPUT(SUBSTR(TEXT, 1, TLEN));
+    END;
+
+    ON VAXCONDITION(LIB$_INVARG) BEGIN;
+        DECLARE S FIXED BINARY(31);
+        S = LIB$PUT_OUTPUT('an ON-unit took LIB$_INVARG');
+    END;
+    CALL LIB$SIGNAL(LIB$_INVARG);
+    STATUS = LIB$PUT_OUTPUT('and the program went on after LIB$SIGNAL');
+
+    /* LIB$MATCH_COND answers which of its others the first matches. */
+    N = LIB$MATCH_COND(LIB$_INVARG, SS$_NORMAL, LIB$_INVARG);
+    STATUS = LIB$SYS_FAO('MATCH_COND: number !UL of the two', TLEN, TEXT, N);
+    STATUS = LIB$PUT_OUTPUT(SUBSTR(TEXT, 1, TLEN));
+END LIBCALLS;

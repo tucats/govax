@@ -1,0 +1,9 @@
+LIB$ routines through govax's modules
+read "Cygnus", 6 characters
+CVT_DTB: 12345, twice 24690
+EXTZV(4, 8): 188, BC
+GET_VM, FREE_VM: the squares sum to 30
+an ON-unit took LIB$_INVARG
+and the program went on after LIB$SIGNAL
+MATCH_COND: number 2 of the two
+  $STATUS == "%X00000001"

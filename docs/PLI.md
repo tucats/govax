@@ -420,8 +420,9 @@ order:
 4. govax's own modules, built in (the system volume has a copy to read,
    `SYS$LIBRARY:PLIGSYSDEF.TLB`): VMS's definitions as `%REPLACE`s
    (`$SSDEF`, `$IODEF`, `$JPIDEF`, ...), `$STSDEF` and `$CHFDEF`'s
-   structures, and a module per system service declaring it an external
-   entry (`%INCLUDE SYS$ASSIGN;`), as the manual's Appendix B describes.
+   structures, a module per system service declaring it an external
+   entry (`%INCLUDE SYS$ASSIGN;`), as the manual's Appendix B describes,
+   and one per LIB$ routine (`%INCLUDE LIB$GET_INPUT;`).
 
 ```text
 $ LIBRARY/CREATE/TEXT DEFS LIMITS.PLI

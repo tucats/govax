@@ -30,7 +30,8 @@
 //   - Entry declarations: a module per system service, SYS$ASSIGN
 //     declaring $ASSIGN an external entry with a parameter descriptor per
 //     argument (services.go), as the 1983 manual's B.1 says VAX-11
-//     PL/I's were.
+//     PL/I's were; and, govax's own, a module per LIB$ routine
+//     (routines.go), LIB$GET_INPUT declaring LIB$GET_INPUT.
 //
 // A program pays nothing for the names it doesn't use: a %REPLACE makes
 // no code or storage, and a BASED structure no storage.
@@ -81,6 +82,10 @@ var built = sync.OnceValue(func() map[string][]string {
 
 	for _, s := range Services() {
 		text[s.Name] = serviceLines(s)
+	}
+
+	for _, r := range Routines() {
+		text[r.Name] = routineLines(r)
 	}
 
 	return text

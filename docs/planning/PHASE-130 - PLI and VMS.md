@@ -91,7 +91,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
    the VSI text and checked against `starlet.mar`'s `_S` macros, the
    mapping to Tables B-1 and B-2, the overrides the manuals print; the
    manuals' examples (A.13) as corpus programs.
-5. **The RTL routine modules** (A.6): LIB$ from the VSI LIB$ text, the
+5. **The RTL routine modules** (done 2026-12-01) (A.6): LIB$ from the VSI LIB$ text, the
    same way; `LIB$GET_INPUT`, `LIB$PUT_OUTPUT`, and the condition
    routines in a test.
 6. **Handlers, ASTs, exit handlers, callbacks** (A.10): PL/I procedures
@@ -224,9 +224,43 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   19-6's CTRL/C AST for subtask 6; UG 15.1.2's two compilations are
   Phase 126's `modules/common`. PLI.md's 4.2 and 7.9.
 
+- **2026-12-01:** Subtask 5 done. `gen` reads VSI's LIB$ text too and
+  writes `routines_generated.go`: the 149 LIB$ routines of LIBRTL's
+  table it documents (LIB$EMODH, LIB$POLYH, LIB$SYS_TRNLOG, LIB$TPARSE,
+  and the LIB$VM_ C routines it doesn't), each with what it returns. The
+  LIB$ text's own forms: a "Corresponding JSB Entry Point" or a note
+  inside the Format block (a format now continues only on a line
+  beginning with an argument, a bracket, or a comma), "Returned" for
+  "Returns" or no heading at all (the return block is the first usage
+  block before "Arguments"), a block missing its usage line or with
+  blank values (the block reader takes the labels in order), a plural
+  in the format and a singular in the block (`defaulted-fields`). The
+  services' table didn't change. `routines.go` writes each module:
+  RETURNS(FIXED BINARY(31)) for a condition value or longword,
+  RETURNS(POINTER) for LIB$ESTABLISH's and LIB$REVERT's old handler,
+  none for LIB$SIGNAL, LIB$STOP, LIB$MOVC3, LIB$MOVC5, LIB$INSV,
+  LIB$CRC_TABLE. The mapping gained rows the LIB$ routines need (each
+  applies to the services too, which none changed): a procedure by
+  value is ENTRY VALUE (LIB$ESTABLISH's new handler); an address by
+  value, or an argument named `...-address` by value, POINTER VALUE
+  (LIB$EXTV's base address); an address by reference POINTER (LIB$GET_VM's
+  base address); an array ANY; F_floating and D_floating by reference
+  FLOAT BINARY(24) and (53) (LIB$WAIT's seconds), G and H ANY; a
+  descriptor of anything but text ANY, for DESCRIPTOR(x); LIB$SYS_FAO's
+  "unspecified" directive arguments ANY VALUE. Overrides where VSI's
+  text is blank or garbled: seven LIB$ arguments read from their prose,
+  LIB$EDIV's quotient and remainder (marked written by value),
+  `$CLRCLUEVT`'s access mode and `$CREPRC`'s item list. Tests:
+  `routines_test.go` (five modules' whole text, the calls a program
+  makes); every module compiles alone and all together. Corpus
+  `libcalls.pli` (LIB$GET_INPUT with `.in`, LIB$PUT_OUTPUT, LIB$SYS_FAO,
+  LIB$CVT_DTB, LIB$EXTZV, LIB$GET_VM and LIB$FREE_VM, LIB$SIGNAL to an
+  ON-unit, LIB$MATCH_COND). STR$, OTS$, MTH$ modules wait, as A.6 says.
+
 ## Where things stand
 
-Subtasks 1 to 4 are done; subtask 5 (the RTL routine modules) is next.
+Subtasks 1 to 5 are done; subtask 6 (handlers, ASTs, exit handlers,
+callbacks) is next.
 
 # Part A — the survey (2026-12-01)
 
