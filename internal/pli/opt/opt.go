@@ -34,7 +34,8 @@ type Pass struct {
 //   - common subexpressions (cse.go): a value a block computes twice
 //     computed once, into a temporary;
 //   - loop invariants (invariant.go): what every trip of a loop computes
-//     the same computed once, before the loop.
+//     the same computed once, before the loop;
+//   - registers (registers.go): the longwords used most kept in R6 to R11.
 //
 // Forward runs again after linkage, for what the returns leave, and after
 // each round of loop invariants: a computation hoisted leaves a copy of
@@ -52,6 +53,7 @@ var Passes = []Pass{
 	{"forward", Forward},
 	{"loop invariants", LoopInvariants},
 	{"forward", Forward},
+	{"registers", Registers},
 }
 
 // CodePass is one optimization of a routine's instructions, after the code

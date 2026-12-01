@@ -17,6 +17,10 @@ type rewriter struct {
 	value func(ir.Value) ir.Value
 	mem   func(ir.Mem) ir.Mem
 	inner bool
+
+	// writes makes mem see every place written too, not only those
+	// reached through an address: for a pass that moves a slot.
+	writes bool
 }
 
 // val rewrites a value tree.
@@ -81,7 +85,7 @@ func (rw *rewriter) readMem(m ir.Mem) ir.Mem {
 func (rw *rewriter) writeMem(m ir.Mem) ir.Mem {
 	m = rw.positionOf(m)
 
-	if rw.mem != nil && m.Deferred {
+	if rw.mem != nil && (m.Deferred || rw.writes) {
 		m = rw.mem(m)
 	}
 

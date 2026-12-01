@@ -78,6 +78,10 @@ type Routine struct {
 	// among the Blocks, after the body.
 	Entries []*Entry
 
+	// Registers are the routine's register cells (Slot.Register), for the
+	// storage map; /OPTIMIZE's register allocator makes them.
+	Registers []*Slot
+
 	// OnTable is the frame's ON-unit table, at its top: nil for a block
 	// with no ON statements (lowercondition.go). ArgList is an ON-unit's
 	// slot holding its AP, the handler's argument list, which the
@@ -180,6 +184,14 @@ type Slot struct {
 	// parameter's slot that only held a copy (internal/pli/opt's
 	// linkage.go). Such a slot is in no routine's Slots.
 	Arg int
+
+	// Register, when it isn't 0, makes the slot a register cell: one of
+	// R6 to R11, which /OPTIMIZE's register allocator keeps a longword in
+	// for the routine's whole run (internal/pli/opt's registers.go). Such
+	// a slot is in the routine's Registers, not its Slots: a plain place
+	// of it is the register, Rn, and a place through it (a pointer kept
+	// in a register) is (Rn).
+	Register int
 }
 
 // DatumKind is what a datum holds.

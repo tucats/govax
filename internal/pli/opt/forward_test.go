@@ -28,7 +28,7 @@ func TestForward(t *testing.T) {
 	code := generate(t, prog, true)
 	text := strings.Join(code, "\n")
 
-	if !slices.ContainsFunc(code, func(s string) bool { return strings.HasPrefix(s, "AOBLEQ #64,T.I(FP),") }) {
+	if !slices.ContainsFunc(code, func(s string) bool { return strings.HasPrefix(s, "AOBLEQ #64,") }) {
 		t.Errorf("no AOBLEQ #64 closes the loop:\n%s", text)
 	}
 

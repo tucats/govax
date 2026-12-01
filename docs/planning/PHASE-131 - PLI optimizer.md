@@ -503,7 +503,7 @@ The survey's decisions drew no objection, and stand.
 7. **Linkage** (done 2026-12-01): parameters through AP, the static link only where used,
    a function's value in R0, dummy arguments computed in place.
 8. **Common subexpressions and loop invariants** (done 2026-12-01).
-9. **Register allocation**, static links included.
+9. **Register allocation** (done 2026-12-01), static links included.
 10. **Loop forms**: strength reduction for packed and character strides,
     `ACBL` for BY loops, `AOBLEQ` on limits.
 11. **GOVAX$PLIRTL's paths** (the author's answer 5): OPEN's and CLOSE's
@@ -771,3 +771,41 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     into index registers, which registers take). `interest` is unchanged:
     its subscripts' `I*6` is the code generator's scaling of a packed
     element's index, which strength reduction (subtask 10) is for.
+- **2026-12-01:** Subtask 9, register allocation (`registers.go`).
+  - **Register cells.** A register cell is a slot with `ir.Slot.Register`
+    (R6 to R11), held for the routine's whole run. The code generator
+    writes it as `Rn`, and a pointer through it as `(Rn)` or `4(Rn)`. An
+    index it holds is used in place (`[Rn]`), and the entry mask names it.
+    The routine's `Registers` list puts it in the storage map, "kept in a
+    register" (Decision 9).
+  - **Candidates** are the routine's own four-byte slots that are read and
+    written only as whole longwords (or as a pointer). Excluded:
+    - slots whose address goes anywhere (answer 3);
+    - ON-visible slots, and slots a nested routine reaches;
+    - the link, argument-list, and ON-unit table slots.
+
+    Weights are 8 for each enclosing loop, and the top six get registers.
+  - **rtl slots.** A slot whose address goes only to GOVAX$PLIRTL (a PUT
+    item) is a cell too. Its frame slot stays as its home: it is written
+    from the register before each statement that calls a PLIG$ routine,
+    and read back after unless the routine only reads (the stream output
+    entries) or the statement stores into the cell itself.
+  - **The static link** in a register is left for later. Nested routines
+    walk it from the frame, so it stays a frame slot.
+  - **Three bugs the corpus found:**
+    - `heap` and 13 others: the reload after `PLIG$ALLOCATE` undid the
+      call's own store of its result into the cell.
+    - `oncode`: a PLIG$ call inside a branch's condition (`IF
+      LENGTH(ONFILE()) = 0`) can't be synced around, so such homes stay
+      in memory.
+    - `evaluate`: a FINISH ON-unit that reads an outer variable only by
+      passing its address to PUT wasn't counted as reaching it, so the
+      variable became a cell the ON-unit couldn't see. Taking an outer
+      slot's address now counts as reaching it (`walker.outerAddress`),
+      which also fixes the Summary for the passes before.
+  - **Tests.** `TestRegisters`: loop variables in cells, AOBLEQ on a
+    register, a PUT item's home written first, an ON-unit's variable kept
+    in memory.
+  - **Gains:** `matmul` −57.0% (reads −68%), `arrays` −63.5%, `nested`
+    −41.3%, `textk` −32.3%, `sieve` −51.3% (reads −83%; its instructions
+    wait on the BY loop's form, subtask 10).

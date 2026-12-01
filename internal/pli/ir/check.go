@@ -704,8 +704,9 @@ func (c *checker) cond(x Cond) error {
 	return nil
 }
 
-// own reports whether a slot is the routine's: one of its Slots, or a
-// longword of its argument list (Slot.Arg).
+// own reports whether a slot is the routine's: one of its Slots, a
+// longword of its argument list (Slot.Arg), or a register cell
+// (Slot.Register).
 func (c *checker) own(s *Slot) bool {
-	return c.slots[s] || (s.Arg > 0 && s.Routine == c.r)
+	return c.slots[s] || ((s.Arg > 0 || s.Register > 0) && s.Routine == c.r)
 }

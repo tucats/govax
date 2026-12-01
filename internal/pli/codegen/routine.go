@@ -857,6 +857,21 @@ func (g *routineGen) mask() string {
 		}
 	}
 
+	// The register cells, R6 to R11, which a CALLS gives back to the
+	// caller only because the mask names them.
+	var cells []int
+	for _, s := range g.r.Registers {
+		if !slices.Contains(cells, s.Register) {
+			cells = append(cells, s.Register)
+		}
+	}
+
+	slices.Sort(cells)
+
+	for _, n := range cells {
+		parts = append(parts, register(n))
+	}
+
 	return "^M<" + strings.Join(parts, ",") + ">"
 }
 

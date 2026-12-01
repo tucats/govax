@@ -332,11 +332,23 @@ func (g *routineGen) mem(m ir.Mem) string {
 			return "@" + strconv.Itoa(4*m.Slot.Arg) + "(AP)"
 		}
 
+		if m.Slot.Register > 0 {
+			return "(" + register(m.Slot.Register) + ")"
+		}
+
 		return "@" + g.slotSymbol(m.Slot) + "(FP)"
 	}
 
 	if m.Slot != nil && m.Slot.Arg > 0 {
 		return strconv.Itoa(4*m.Slot.Arg+m.Offset) + "(AP)"
+	}
+
+	if m.Slot != nil && m.Slot.Register > 0 {
+		if m.Offset != 0 {
+			panic("codegen: an offset from a register cell")
+		}
+
+		return register(m.Slot.Register)
 	}
 
 	if m.Slot != nil {
@@ -391,6 +403,13 @@ func (g *routineGen) place(m ir.Mem, size int) operand {
 
 	base := m
 	base.Index = nil
+
+	// An index a register cell holds, which needs no scaling, is used
+	// where it is.
+	if load, ok := m.Index.(*ir.Load); ok && load.W == ir.Long && load.From.Slot != nil && load.From.Slot.Register > 0 &&
+		load.From.Index == nil && !load.From.Deferred && (m.Scale == size || (size == 1 && m.Scale == 1)) {
+		return operand{text: g.mem(base) + "[" + register(load.From.Slot.Register) + "]", reg: -1}
+	}
 
 	idx := g.compute(m.Index, "")
 	r := idx.text

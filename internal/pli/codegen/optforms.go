@@ -191,7 +191,16 @@ func (g *routineGen) oneByteMove(m *ir.Move) bool {
 // loaded into a register and the offset from it, 4(R0), where place would
 // make the offset an index of bytes. It reports false for any other.
 func (g *routineGen) memberPlace(m ir.Mem) (operand, bool) {
-	if !g.opts.Optimize || !m.Deferred || m.Offset == 0 || m.Index != nil || m.Frame != nil || m.Slot == nil {
+	if !m.Deferred || m.Offset == 0 || m.Index != nil || m.Frame != nil || m.Slot == nil {
+		return operand{}, false
+	}
+
+	// A pointer a register cell holds: the offset from it.
+	if m.Slot.Register > 0 {
+		return operand{text: strconv.Itoa(m.Offset) + "(" + register(m.Slot.Register) + ")", reg: -1}, true
+	}
+
+	if !g.opts.Optimize {
 		return operand{}, false
 	}
 

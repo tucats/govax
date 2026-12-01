@@ -158,6 +158,13 @@ func (g *routineGen) writeMap(w *macgen.Writer) {
 		rows = append(rows, memberRows(s.Sym)...)
 	}
 
+	// The register cells /OPTIMIZE keeps values in (Decision 9 of
+	// docs/planning/PHASE-131 - PLI optimizer.md): where to look for them
+	// in a debugger.
+	for _, s := range g.r.Registers {
+		rows = append(rows, []string{s.Name, s.Note + ", kept in a register", register(s.Register), ""})
+	}
+
 	for _, s := range g.r.Statics {
 		rows = append(rows, []string{s.Name, s.Note, homeText(s), staticSymbol(g.module, s)})
 		rows = append(rows, memberRows(s.Sym)...)

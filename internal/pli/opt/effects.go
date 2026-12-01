@@ -428,6 +428,17 @@ func (w *walker) writeMem(m ir.Mem, size int) {
 	w.through(m)
 }
 
+// outerAddress counts taking the address of an outer block's slot (a PUT
+// LIST item in an ON-unit, say) as reading and writing it, so that the
+// Summary knows the routine reaches it.
+func (w *walker) outerAddress(m ir.Mem) {
+	if m.Frame != nil && m.Slot != nil {
+		p := placeOf(m, m.Slot.Size)
+		w.read(p)
+		w.write(p)
+	}
+}
+
 // through reads the slot holding a place's address.
 func (w *walker) through(m ir.Mem) {
 	if m.Deferred && m.Slot != nil {
@@ -482,6 +493,7 @@ func (w *walker) value(v ir.Value) {
 	case *ir.Addr:
 		w.mem(v.Of)
 		w.through(v.Of)
+		w.outerAddress(v.Of)
 
 		if v.Of.Slot != nil && !v.Of.Deferred {
 			mark(&w.taken, v.Of.Slot)
@@ -579,12 +591,14 @@ func (w *walker) call(name string, args []ir.Value) {
 		case slot.Kind == ir.DescriptorSlot && c.rtl():
 			mark(&w.descToRTL, slot)
 			w.mem(a.(*ir.Addr).Of)
+			w.outerAddress(a.(*ir.Addr).Of)
 		case slot.Kind == ir.DescriptorSlot:
 			mark(&w.descOut, slot)
 			w.value(a)
 		case c.rtl():
 			mark(&w.toRTL, slot)
 			w.mem(a.(*ir.Addr).Of)
+			w.outerAddress(a.(*ir.Addr).Of)
 		default:
 			w.value(a)
 		}
@@ -609,6 +623,7 @@ func (w *walker) stmt(st ir.Stmt) {
 
 			w.stored[s.To.Slot][slot] = true
 			w.mem(s.Value.(*ir.Addr).Of)
+			w.outerAddress(s.Value.(*ir.Addr).Of)
 		} else {
 			w.value(s.Value)
 		}
