@@ -107,7 +107,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
    (A.5, A.8's decimal–FLOAT routines), a DO's control variable of any
    arithmetic type, NOTINT in integer contexts.
 7. **Exponentiation** (done 2026-11-30; A.6).
-8. **The arithmetic and conversion built-ins** (A.9).
+8. **The arithmetic and conversion built-ins** (done 2026-11-30; A.9).
 9. **The mathematical built-ins** through MTHRTL (A.10).
 10. **End to end**: financial arithmetic in decimal (IBM's 25+1/3 among
     it), numeric programs in floating point, every format and `/G_FLOAT`,
@@ -904,3 +904,55 @@ questions:
   until the products read one held value (carried forward); `2E0**-2`,
   FLOAT DECIMAL(1), is written `3.E-01`, its one digit rounded, as
   A.3.1.2 makes any FLOAT DECIMAL(1) value.
+- **2026-11-30:** Subtask 8, the arithmetic and conversion built-ins.
+  sema's `builtinarith.go` types ABS, SIGN, MAX, MIN, MOD, FLOOR, CEIL,
+  TRUNC, ROUND, ADD, MULTIPLY, DIVIDE, BINARY, DECIMAL, FIXED, and FLOAT by
+  A.9's rules, a table by name reached from a reference with arguments or
+  without (`apply`, `name`), each written as simply as the IR computes it:
+  the conversion built-ins, TRUNC of a FIXED value, FLOOR and CEIL of an
+  integer, and ROUND to as many digits as its argument has are a
+  `Convert` (which now also changes a value's precision or scale within
+  its kind); ADD and MULTIPLY the operation in its derived type converted
+  to (p,q); DIVIDE an `Arith` done at (p,q), whose scale sets the IR's
+  shift of the dividend (a decimal one below the natural scale q1-q2 done
+  there and truncated, a binary one past a quadword's 63 bits done 63 bits
+  from the dividend's scale and shifted); the rest the new `BuiltinCall`
+  node (`tree.go`, `Fn`), its arguments made the kind it is computed in.
+  Constant arguments fold, exactly for FIXED and from the arguments rounded
+  to the result's format for FLOAT. New messages CONPREC, BUILTINARGS, and
+  BUILTINTYPE; precision arguments are checked as a declaration's are
+  (BADPRECISION, BADSCALE, FLOATSCALE, FLOATPREC). The IR computes a
+  `BuiltinCall` into a temporary of its type (`ir/lowerbuiltin.go`, whose
+  comment has each one's code) with the new `When` statement, a test and
+  the statements it runs inside one statement, so a built-in can stand in
+  a condition's `Before` statements: ABS and SIGN by comparisons with
+  zero; MAX and MIN by one comparison at the result's scale or format; MOD
+  as u - w·trunc(u/w) (DIVL, or DIVP then MULP and SUBP6) plus w when the
+  remainder and w have opposite signs, u when w is 0; FLOOR of scaled
+  binary as ASHL right (CEIL as -FLOOR(-x)), of decimal as ASHP truncating
+  then corrected by one after comparing x with the result shifted back;
+  ROUND as ASHP with the round operand 5 (`Shift.Round`). FLOAT's FLOOR,
+  CEIL, TRUNC, and MOD call MTHRTL's MTH$xINT and MTH$xMOD through the new
+  `MathCall` statement, the arguments by reference and an H result through
+  a hidden first argument (`codegen/power.go`'s `mathCall`; `When` is
+  `routine.go`'s). Golden `builtins.pli` in `sema/testdata` (with every
+  error), `ir/testdata`, and `codegen/testdata`; the corpus's `builtin.pli`
+  (also with paging on) and the variant `bifmts.pli`, built without and
+  with `/G_FLOAT` (MTH$DINT and MTH$DMOD, then the G and H routines), every
+  output worked by a model of A.9's types, VAX rounding, and the LIST
+  layouts written in Python before the run, which matched it. The
+  `notimpl.pli` case of MOD is now INDEX (Phase 124). PLI.md's list of what
+  the compiler handles names the built-ins. Choices, unconfirmed: ADD and
+  MULTIPLY compute in the derived type first, so a product whose scale the
+  31-digit cap cut has lost those digits before the conversion to (p,q),
+  and one whose exact value needs more than 31 digits traps; a decimal
+  DIVIDE whose shifted dividend needs more than 31 digits traps
+  (FIXEDOVERFLOW), as a `/` would; a binary DIVIDE's result is judged by its
+  storage, a longword, not by p; MOD(x,0) is x converted to MOD's type,
+  whose integral digits are w's, so it may be FIXEDOVERFLOW; MOD of FIXED
+  BINARY -2^31 by -1 traps in DIVL; a FLOAT MOD whose quotient overflows
+  its format is MTH$xMOD's 0, then corrected by w; DECIMAL of FLOAT
+  BINARY(24) is FLOAT DECIMAL(8), D_floating, by A.5's ⌈p/3.32⌉; BINARY or
+  FIXED to a smaller binary precision doesn't narrow the value, a target
+  judging it by its storage when it is stored; a FLOAT constant argument
+  is rounded to the result's format before it is folded.

@@ -65,3 +65,44 @@ func (g *routineGen) pushFloat(f ir.Floating) int {
 
 	return size / 4
 }
+
+// mathCall writes a MathCall, a call of an MTH$ routine with its arguments
+// by reference, pushed last first, then the result moved from R0 (MOVL) or
+// R0:R1 (MOVQ). An H routine's result is too long for the registers: it
+// writes it through a hidden first argument, the result's address, pushed
+// last.
+//
+//	PUSHAB  Y                 each argument's address
+//	PUSHAB  X
+//	CALLS   #2,G^MTH$DMOD
+//	MOVQ    R0,R              (an H routine: PUSHAB R before the CALLS instead)
+func (g *routineGen) mathCall(s *ir.MathCall) {
+	push := func(m ir.Mem) {
+		of, letter := g.addressOf(g.fitMem(m, numRegisters))
+		g.free(of)
+		g.emit("PUSHA"+letter, "", of.text)
+	}
+
+	for i := len(s.Args) - 1; i >= 0; i-- {
+		push(s.Args[i].At)
+	}
+
+	count := len(s.Args)
+	h := s.To.Format == vaxfloat.H
+
+	if h {
+		push(s.To.At)
+		count++
+	}
+
+	g.uses(0, 1)
+	g.emit("CALLS", "", immediate(int64(count)), "G^"+s.Routine)
+
+	if h {
+		return
+	}
+
+	to := g.place(g.fitMem(s.To.At, numRegisters), s.To.Format.Size())
+	g.free(to)
+	g.emit(moves[s.To.Format.Size()], "", "R0", to.text)
+}

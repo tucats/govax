@@ -13,3 +13,5 @@ cvtfmts   cvtfmtsg.out   /G_FLOAT
 notint    notint.out
 powfmts   powfmts.out
 powfmts   powfmtsg.out   /G_FLOAT
+bifmts    bifmts.out
+bifmts    bifmtsg.out    /G_FLOAT

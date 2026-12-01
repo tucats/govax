@@ -19,7 +19,7 @@
 7:41     B  CHARACTER(1)  at -67
 9:1      L  label
 2:13     X  parameter  implicit
-15:9     MOD  built-in  contextual
+15:9     INDEX  built-in  contextual
 13:5     J = 200003:BIN(31)
 16:5     J = 3:BIN(31)
 17:5     J = (7:BIN(5) / J):BIN(31)
@@ -49,7 +49,7 @@
 11:5 NOTIMPL converting CHARACTER(5) to FIXED BINARY(31) is not implemented yet
 12:5 NOTIMPL converting FIXED BINARY(31) to CHARACTER(5) is not implemented yet
 14:19 NOTIMPL a bit-string constant is not implemented yet
-15:9 NOTIMPL the built-in function MOD is not implemented yet
+15:9 NOTIMPL the built-in function INDEX is not implemented yet
 18:8 NOTIMPL IF's test of a FIXED BINARY(31) value is not implemented yet
 19:10 NOTIMPL comparing a FIXED BINARY(31) value with a CHARACTER(5) one is not implemented yet
 20:9 NOTIMPL storing a BIT value is not implemented yet

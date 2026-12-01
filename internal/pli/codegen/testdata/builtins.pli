@@ -1,0 +1,36 @@
+/* The arithmetic built-ins (Phase 123's subtask 8, A.9): each computed
+   with a test or two, in binary, decimal, and FLOAT. */
+BUILTINS: PROC OPTIONS(MAIN);
+    DECLARE I FIXED BIN(15), J FIXED BIN(31), B FIXED BIN(15,4);
+    DECLARE D FIXED DEC(7,2), E FIXED DEC(5), K FIXED DEC(3,1);
+    DECLARE X FLOAT BIN(24), Y FLOAT BIN(53);
+
+    /* ABS and SIGN in each kind. */
+    J = ABS(I);
+    D = ABS(D);
+    X = ABS(X);
+    J = SIGN(J) + SIGN(D) + SIGN(X);
+    /* MAX and MIN at the result's scale or format. */
+    J = MAX(I, J);
+    B = MIN(B, I);
+    D = MAX(D, K);
+    Y = MIN(X, Y);
+    /* MOD: FLOOR's remainder, and u when w is 0. */
+    J = MOD(J, I);
+    D = MOD(D, K);
+    X = MOD(X, 2.5E0);
+    /* FLOOR, CEIL, TRUNC. */
+    J = FLOOR(B) + CEIL(B);
+    E = FLOOR(D) + CEIL(D) + TRUNC(D);
+    Y = FLOOR(Y) + CEIL(Y) + TRUNC(Y);
+    /* ROUND, half away from zero. */
+    D = ROUND(D, 1);
+    /* ADD, MULTIPLY, DIVIDE, and the conversions: operations and Converts. */
+    D = ADD(D, K, 9, 3);
+    D = DIVIDE(D, K, 15);
+    J = DIVIDE(I, J, 31, 8);
+    J = BINARY(E);
+    D = DECIMAL(B);
+    /* A built-in in a test, its statements the condition's own. */
+    IF MAX(I, J) > 0 & ABS(D) < 1 THEN J = 1;
+END BUILTINS;

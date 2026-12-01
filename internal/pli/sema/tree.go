@@ -428,6 +428,53 @@ type Power struct {
 	T              Type
 }
 
+// Fn is an arithmetic built-in function the IR computes (PHASE-123's A.9).
+// The others are written as what they compute: ADD as a sum converted, a
+// conversion built-in as a Convert, TRUNC of a FIXED value as a Convert to
+// scale 0 (builtinarith.go).
+type Fn int
+
+// The built-ins a BuiltinCall computes.
+const (
+	FnAbs Fn = iota
+	FnSign
+	FnMax
+	FnMin
+	FnMod
+	FnFloor
+	FnCeil
+	FnTrunc
+	FnRound
+)
+
+// fnNames are the built-ins' names.
+var fnNames = [...]string{"ABS", "SIGN", "MAX", "MIN", "MOD", "FLOOR", "CEIL", "TRUNC", "ROUND"}
+
+// String is the built-in's name.
+func (f Fn) String() string { return fnNames[f] }
+
+// BuiltinCall is an arithmetic built-in function's value, of type T, which the
+// IR computes with a test or two (lowerbuiltin.go). Sema has made each
+// argument what the IR wants:
+//
+//	ABS(x)          x of type T
+//	SIGN(x)         x of any arithmetic type; T FIXED BINARY(31)
+//	MAX, MIN, MOD   two arguments of T's kind, FLOAT ones of T's type, FIXED
+//	                ones of their own scales, which the IR lines up at T's
+//	FLOOR, CEIL     a FLOAT x of type T, or a FIXED x of T's kind with a
+//	                scale above 0, T's being 0
+//	TRUNC           a FLOAT x of type T
+//	ROUND(x,k)      Args is x alone, FIXED DECIMAL of a scale above k, T's
+//
+// A constant argument is folded instead, so only a BuiltinCall with at least
+// one argument the program computes is made.
+type BuiltinCall struct {
+	Fn   Fn
+	Args []Expr
+	T    Type
+	Pos  source.Pos
+}
+
 // Convert is Operand's value converted to the arithmetic type T, of
 // another kind, or of another scale where no operation lines it up
 // (PHASE-123's A.5): FIXED BINARY and FIXED DECIMAL truncated toward zero
@@ -435,8 +482,10 @@ type Power struct {
 // precision (decimal), FLOAT rounded to T's format. Sema writes one
 // wherever a value the program computes meets a type of another kind: an
 // operand of a mixed operation, an assignment's value, a value where an
-// integer is needed (NOTINT). A constant is converted when compiling
-// instead (convertConst), so Operand is never one.
+// integer is needed (NOTINT); and for a built-in that converts (BINARY,
+// DECIMAL, FIXED, FLOAT, ADD's sum to its precision, TRUNC), perhaps to a
+// type of the same kind. A constant is converted when compiling instead
+// (convertConst), so Operand is never one.
 type Convert struct {
 	Operand Expr
 	T       Type
@@ -458,28 +507,30 @@ type Logical struct {
 }
 
 // Type returns the expression's type.
-func (e *Const) Type() Type   { return e.T }
-func (e *Ref) Type() Type     { return e.Sym.Type }
-func (e *Elem) Type() Type    { return e.Sym.Type }
-func (e *Unary) Type() Type   { return e.T }
-func (e *Arith) Type() Type   { return e.T }
-func (e *Convert) Type() Type { return e.T }
-func (e *Power) Type() Type   { return e.T }
-func (e *Held) Type() Type    { return e.T }
-func (e *Compare) Type() Type { return bit1 }
-func (e *Logical) Type() Type { return bit1 }
+func (e *Const) Type() Type       { return e.T }
+func (e *Ref) Type() Type         { return e.Sym.Type }
+func (e *Elem) Type() Type        { return e.Sym.Type }
+func (e *Unary) Type() Type       { return e.T }
+func (e *Arith) Type() Type       { return e.T }
+func (e *Convert) Type() Type     { return e.T }
+func (e *Power) Type() Type       { return e.T }
+func (e *BuiltinCall) Type() Type { return e.T }
+func (e *Held) Type() Type        { return e.T }
+func (e *Compare) Type() Type     { return bit1 }
+func (e *Logical) Type() Type     { return bit1 }
 
 // Position returns where the expression starts.
-func (e *Const) Position() source.Pos   { return e.Pos }
-func (e *Ref) Position() source.Pos     { return e.Pos }
-func (e *Elem) Position() source.Pos    { return e.Pos }
-func (e *Unary) Position() source.Pos   { return e.Pos }
-func (e *Arith) Position() source.Pos   { return e.Left.Position() }
-func (e *Convert) Position() source.Pos { return e.Operand.Position() }
-func (e *Power) Position() source.Pos   { return e.Base.Position() }
-func (e *Held) Position() source.Pos    { return e.Pos }
-func (e *Compare) Position() source.Pos { return e.Left.Position() }
-func (e *Logical) Position() source.Pos { return e.Left.Position() }
+func (e *Const) Position() source.Pos       { return e.Pos }
+func (e *Ref) Position() source.Pos         { return e.Pos }
+func (e *Elem) Position() source.Pos        { return e.Pos }
+func (e *Unary) Position() source.Pos       { return e.Pos }
+func (e *Arith) Position() source.Pos       { return e.Left.Position() }
+func (e *Convert) Position() source.Pos     { return e.Operand.Position() }
+func (e *Power) Position() source.Pos       { return e.Base.Position() }
+func (e *BuiltinCall) Position() source.Pos { return e.Pos }
+func (e *Held) Position() source.Pos        { return e.Pos }
+func (e *Compare) Position() source.Pos     { return e.Left.Position() }
+func (e *Logical) Position() source.Pos     { return e.Left.Position() }
 
 // broken is the expression standing for one already reported: its type is
 // Invalid, and nothing reports anything about it again.

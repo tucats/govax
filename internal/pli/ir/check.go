@@ -238,6 +238,31 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.floating(f, false, s.Base)
+	case *MathCall:
+		switch {
+		case s.Routine == "":
+			return fmt.Errorf("a call of no routine")
+		case s.To.At.Index != nil:
+			return fmt.Errorf("a call's result into an indexed place")
+		}
+
+		if err := c.floating(s.To.Format, true, s.To); err != nil {
+			return err
+		}
+
+		return c.floating(s.To.Format, false, s.Args...)
+	case *When:
+		if err := c.cond(s.If); err != nil {
+			return err
+		}
+
+		for _, list := range [][]Stmt{s.Then, s.Else} {
+			for _, x := range list {
+				if err := c.stmt(x); err != nil {
+					return err
+				}
+			}
+		}
 	case *Call:
 		if s.Routine == "" {
 			return fmt.Errorf("a call of no routine")

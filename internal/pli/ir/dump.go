@@ -154,14 +154,33 @@ func Statement(s Stmt) string {
 	case *Decimal:
 		return fmt.Sprintf("packed %s = %s(%s, %s)", packed(s.To), s.Kind, packed(s.Left), packed(s.Right))
 	case *Shift:
+		rounded := ""
+		if s.Round {
+			rounded = " rounded"
+		}
+
 		switch {
 		case s.Count > 0:
-			return fmt.Sprintf("shift %s = %s << %d", packed(s.To), packed(s.From), s.Count)
+			return fmt.Sprintf("shift %s = %s << %d%s", packed(s.To), packed(s.From), s.Count, rounded)
 		case s.Count < 0:
-			return fmt.Sprintf("shift %s = %s >> %d", packed(s.To), packed(s.From), -s.Count)
+			return fmt.Sprintf("shift %s = %s >> %d%s", packed(s.To), packed(s.From), -s.Count, rounded)
 		}
 
 		return fmt.Sprintf("shift %s = %s", packed(s.To), packed(s.From))
+	case *MathCall:
+		args := make([]string, len(s.Args))
+		for i, a := range s.Args {
+			args[i] = floating(a)
+		}
+
+		return fmt.Sprintf("float %s = %s(%s)", floating(s.To), s.Routine, strings.Join(args, ", "))
+	case *When:
+		text := fmt.Sprintf("when %s {%s}", condition(s.If), statementList(s.Then))
+		if len(s.Else) > 0 {
+			text += fmt.Sprintf(" else {%s}", statementList(s.Else))
+		}
+
+		return text
 	case *Float:
 		if s.Kind == Neg {
 			return fmt.Sprintf("float %s = neg(%s)", floating(s.To), floating(s.Left))
@@ -272,6 +291,16 @@ func value(v Value) string {
 	}
 
 	return "?"
+}
+
+// statementList is statements as the dump writes them, one after another.
+func statementList(stmts []Stmt) string {
+	parts := make([]string, len(stmts))
+	for i, s := range stmts {
+		parts[i] = Statement(s)
+	}
+
+	return strings.Join(parts, "; ")
 }
 
 // statements are a condition's own statements, in braces before it; "" if

@@ -169,6 +169,20 @@
 // (FIXED BINARY) when it is one, for the IR's OTS$POWxJ, or made FLOAT, for
 // OTS$POWxx.
 //
+// The arithmetic and conversion built-in functions are builtinarith.go's
+// (PHASE-123's A.9), reached from a reference of a built-in's name with or
+// without arguments (apply, name), each typed by its own rule in a table by
+// name. Each is written as simply as the IR computes it: BINARY, DECIMAL,
+// FIXED, FLOAT, TRUNC of a FIXED value, and ROUND to as many digits as its
+// argument has are a Convert; ADD and MULTIPLY the operation in its derived
+// type converted to the precision given; DIVIDE an Arith done at that
+// precision; ABS, SIGN, MAX, MIN, MOD, FLOOR, CEIL, a FLOAT TRUNC, and a
+// rounding ROUND a BuiltinCall, its arguments made the kind it is computed
+// in. Constant arguments are folded. A precision argument must be an
+// integer constant (CONPREC), in a declaration's ranges; a wrong count of
+// arguments is BUILTINARGS, and ROUND of anything but scaled FIXED DECIMAL
+// BUILTINTYPE.
+//
 // A controlled DO's variable may be of any arithmetic type (14.1.4). A
 // FIXED BINARY(p) variable whose start, limit, and step are integers keeps
 // the IR's longword loop; any other gets a test and a next value written

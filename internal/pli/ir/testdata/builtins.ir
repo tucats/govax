@@ -1,0 +1,141 @@
+routine BUILTINS main frame 160
+  slot  I      -18   2   FIXED BINARY(15)
+  slot  J      -4    4   FIXED BINARY(31)
+  slot  B      -20   2   FIXED BINARY(15,4)
+  slot  D      -24   4   FIXED DECIMAL(7,2)
+  slot  E      -27   3   FIXED DECIMAL(5)
+  slot  K      -29   2   FIXED DECIMAL(3,1)
+  slot  X      -8    4   FLOAT BINARY(24)
+  slot  Y      -16   8   FLOAT BINARY(53)
+  slot  $T1    -36   4   a built-in's value
+  slot  $P1    -40   4   a FIXED DECIMAL value
+  slot  $F1    -44   4   a FLOAT value
+  slot  $T2    -48   4   a built-in's value
+  slot  $T3    -52   4   a built-in's value
+  slot  $P2    -56   3   a FIXED DECIMAL value
+  slot  $F2    -64   8   a FLOAT value
+  slot  $F3    -72   8   a FLOAT value
+  slot  $P3    -76   3   a FIXED DECIMAL value
+  slot  $P4    -80   4   a FIXED DECIMAL value
+  slot  $P5    -88   5   a FIXED DECIMAL value
+  slot  $P6    -96   5   a FIXED DECIMAL value
+  slot  $P7    -100  4   a FIXED DECIMAL value
+  slot  $P8    -104  4   a FIXED DECIMAL value
+  slot  $F4    -112  8   a FLOAT value
+  slot  $F5    -120  8   a FLOAT value
+  slot  $P9    -128  8   a FIXED DECIMAL value
+  slot  $P10   -144  16  a FIXED DECIMAL value
+  slot  $P11   -152  6   a FIXED DECIMAL value
+  slot  $P12   -160  7   a FIXED DECIMAL value
+  datum $K1    packed 0 digits 1
+  datum $K2    float F 0.0000000E+00
+  datum $K3    float D 0.0000000000000000E+00
+  datum $K4    float F 2.5000000E+00
+  datum $K5    packed 1 digits 1
+  datum $K6    float D 1.0000000000000000E+00
+  datum $K7    packed 625 digits 3
+  datum $K8    packed 100 digits 3
+B1:
+  ; line 3
+  ; line 9
+  assign $T1 = cvt.L(I.W)
+  when lt($T1.L, 0.L) {assign $T1 = neg($T1.L)}
+  assign J = $T1.L
+  ; line 10
+  shift $P1.P7 = D.P7
+  when lt.dec(D.P7, $K1.P1) {packed $P1.P7 = sub($K1.P1, D.P7)}
+  shift D.P7 = $P1.P7
+  ; line 11
+  float $F1.F = X.F
+  when lt.float(X.F, $K2.F) {float $F1.F = neg(X.F)}
+  float X.F = $F1.F
+  ; line 12
+  assign $T1 = 0.L
+  when gt(J.L, 0.L) {assign $T1 = 1.L} else {when lt(J.L, 0.L) {assign $T1 = -1.L}}
+  assign $T2 = 0.L
+  when gt.dec(D.P7, $K1.P1) {assign $T2 = 1.L} else {when lt.dec(D.P7, $K1.P1) {assign $T2 = -1.L}}
+  assign $T3 = 0.L
+  when gt.float(X.F, $K2.F) {assign $T3 = 1.L} else {when lt.float(X.F, $K2.F) {assign $T3 = -1.L}}
+  assign J = add(add($T1.L, $T2.L), $T3.L)
+  ; line 14
+  assign $T2 = cvt.L(I.W)
+  assign $T1 = $T2.L
+  when gt(J.L, $T1.L) {assign $T1 = J.L}
+  assign J = $T1.L
+  ; line 15
+  assign $T1 = cvt.L(B.W)
+  assign $T2 = ash(cvt.L(I.W), 4.L)
+  assign $T3 = $T1.L
+  when lt($T2.L, $T3.L) {assign $T3 = $T2.L}
+  assign B = cvt.W($T3.L)
+  ; line 16
+  shift $P2.P4 = K.P3 << 1
+  shift $P1.P7 = D.P7
+  when gt.dec($P2.P4, D.P7) {shift $P1.P7 = $P2.P4}
+  shift D.P7 = $P1.P7
+  ; line 17
+  float $F3.D = X.F
+  float $F2.D = $F3.D
+  when lt.float(Y.D, $F3.D) {float $F2.D = Y.D}
+  float Y.D = $F2.D
+  ; line 19
+  assign $T1 = cvt.L(I.W)
+  when eq($T1.L, 0.L) {assign $T3 = J.L} else {assign $T3 = sub(J.L, mul(div(J.L, $T1.L), $T1.L)); when or(and(lt($T3.L, 0.L), gt($T1.L, 0.L)), and(gt($T3.L, 0.L), lt($T1.L, 0.L))) {assign $T3 = add($T3.L, $T1.L)}}
+  assign J = $T3.L
+  ; line 20
+  shift $P3.P4 = K.P3 << 1
+  when eq.dec($P3.P4, $K1.P1) {shift $P2.P4 = D.P7} else {packed $P1.P7 = div(D.P7, $P3.P4); packed $P4.P7 = mul($P1.P7, $P3.P4); packed $P2.P4 = sub(D.P7, $P4.P7); when or(and(lt.dec($P2.P4, $K1.P1), gt.dec($P3.P4, $K1.P1)), and(gt.dec($P2.P4, $K1.P1), lt.dec($P3.P4, $K1.P1))) {packed $P2.P4 = add($P2.P4, $P3.P4)}}
+  shift D.P7 = $P2.P4
+  ; line 21
+  when eq.float($K4.F, $K2.F) {float $F1.F = X.F} else {float $F1.F = MTH$AMOD(X.F, $K4.F); when or(and(lt.float($F1.F, $K2.F), gt.float($K4.F, $K2.F)), and(gt.float($F1.F, $K2.F), lt.float($K4.F, $K2.F))) {float $F1.F = add($F1.F, $K4.F)}}
+  float X.F = $F1.F
+  ; line 23
+  assign J = add(ash(cvt.L(B.W), -4.L), neg(ash(neg(cvt.L(B.W)), -4.L)))
+  ; line 24
+  shift $P1.P6 = D.P7 >> 2
+  shift $P5.P8 = $P1.P6 << 2
+  when lt.dec(D.P7, $P5.P8) {packed $P1.P6 = sub($P1.P6, $K5.P1)}
+  shift $P4.P6 = D.P7 >> 2
+  shift $P6.P8 = $P4.P6 << 2
+  when gt.dec(D.P7, $P6.P8) {packed $P4.P6 = add($P4.P6, $K5.P1)}
+  packed $P7.P7 = add($P1.P6, $P4.P6)
+  shift $P8.P6 = D.P7 >> 2
+  packed E.P5 = add($P7.P7, $P8.P6)
+  ; line 25
+  float $F2.D = MTH$DINT(Y.D)
+  when lt.float(Y.D, $F2.D) {float $F2.D = sub($F2.D, $K6.D)}
+  float $F3.D = MTH$DINT(Y.D)
+  when gt.float(Y.D, $F3.D) {float $F3.D = add($F3.D, $K6.D)}
+  float $F4.D = add($F2.D, $F3.D)
+  float $F5.D = MTH$DINT(Y.D)
+  float Y.D = add($F4.D, $F5.D)
+  ; line 27
+  shift $P1.P7 = D.P7 >> 1 rounded
+  shift D.P7 = $P1.P7 << 1
+  ; line 29
+  shift $P2.P4 = K.P3 << 1
+  packed $P6.P8 = add(D.P7, $P2.P4)
+  shift $P5.P9 = $P6.P8 << 1
+  shift D.P7 = $P5.P9 >> 1
+  ; line 30
+  packed $P10.P31 = div(D.P7, K.P3)
+  shift $P9.P15 = $P10.P31 >> 1
+  shift D.P7 = $P9.P15 << 2
+  ; line 31
+  assign J = div(wdiv(cvt.L(I.W), J.L, 8), 256.L)
+  ; line 32
+  assign $T2 = cvt(E.P5)
+  assign J = $T2.L
+  ; line 33
+  packed $P11.P10 = cvt(cvt.L(B.W))
+  packed $P12.P13 = mul($P11.P10, $K7.P3)
+  shift D.P7 = $P12.P13 >> 2
+  ; line 35
+  branch and({assign $T1 = cvt.L(I.W); assign $T3 = $T1.L; when gt(J.L, $T3.L) {assign $T3 = J.L}} gt($T3.L, 0.L), {shift $P4.P7 = D.P7; when lt.dec(D.P7, $K1.P1) {packed $P4.P7 = sub($K1.P1, D.P7)}} lt.dec($P4.P7, $K8.P3)) B2 B3
+B2:  ; IF's THEN
+  ; line 35
+  assign J = 1.L
+  jump B3
+B3:  ; after the IF
+  ; line 36
+  return 1.L

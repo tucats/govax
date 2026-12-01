@@ -1,0 +1,109 @@
+-      FILE BLOCK
+3:1      BUILTINS  entry  external
+3:1    PROCEDURE BUILTINS OPTIONS(MAIN) frame 36
+4:13     I  FIXED BINARY(15)  at -18
+4:30     J  FIXED BINARY(31)  at -4
+4:47     B  FIXED BINARY(15,4)  at -20
+4:66     N  FIXED BINARY(15,-2)  at -22
+5:13     D  FIXED DECIMAL(7,2)  at -26
+5:31     E  FIXED DECIMAL(5)  at -29
+5:47     K  FIXED DECIMAL(3,1)  at -31
+6:13     X  FLOAT BINARY(24)  at -8
+6:30     Y  FLOAT DECIMAL(15)  at -16
+6:47     C  CHARACTER(4)  at -35
+9:9      ABS  built-in  contextual
+12:9     SIGN  built-in  contextual
+16:9     MAX  built-in  contextual
+17:9     MIN  built-in  contextual
+23:9     MOD  built-in  contextual
+31:9     FLOOR  built-in  contextual
+32:9     CEIL  built-in  contextual
+33:9     TRUNC  built-in  contextual
+41:9     ROUND  built-in  contextual
+46:9     ADD  built-in  contextual
+47:9     MULTIPLY  built-in  contextual
+48:9     DIVIDE  built-in  contextual
+57:9     BINARY  built-in  contextual
+59:9     DECIMAL  built-in  contextual
+65:9     FIXED  built-in  contextual
+67:9     FLOAT  built-in  contextual
+9:5      D = ABS(D):DEC(7,2)
+10:5     X = ABS(X):FLT BIN(24) F
+11:5     J = ABS(I):BIN(15)
+12:5     J = ((SIGN(D):BIN(31) + SIGN(X):BIN(31)):BIN(31) + SIGN(J):BIN(31)):BIN(31)
+13:5     D = 2.50:DEC(7,2)
+14:5     J = -1:BIN(31)
+16:5     D = MAX(D, K):DEC(7,2)
+17:5     J = MIN(I, J):BIN(31)
+18:5     J = MAX(I, 0:BIN(5)):BIN(15)
+19:5     Y = MAX(X, Y):FLT BIN(50) D
+20:5     X = MIN(X, 1.0000000E+00:FLT BIN(24) F):FLT BIN(24) F
+21:5     D = 2.00:DEC(7,2)
+23:5     D = MOD(D, K):DEC(4,2)
+24:5     J = MOD(J, 7:BIN(5)):BIN(5)
+25:5     B = MOD(B, I):BIN(19,4)
+26:5     X = MOD(X, 2.5000000E+00:FLT BIN(24) F):FLT BIN(24) F
+27:5     E = 2:DEC(5)
+28:5     E = -2:DEC(5)
+29:5     E = -7:DEC(5)
+31:5     E = FLOOR(D):DEC(6)
+32:5     E = CEIL(K):DEC(3)
+33:5     E = cvt(D):DEC(6)
+34:5     J = ((FLOOR(B):BIN(12) + CEIL(B):BIN(12)):BIN(13) + cvt(B):BIN(12)):BIN(14)
+35:5     J = cvt(N):BIN(18)
+36:5     J = cvt(I):BIN(16)
+37:5     X = ((FLOOR(X):FLT BIN(24) F + CEIL(X):FLT BIN(24) F):FLT BIN(24) F + TRUNC(X):FLT BIN(24) F):FLT BIN(24) F
+38:5     E = -7:DEC(5)
+39:5     X = -3.0000000E+00:FLT BIN(24) F
+41:5     D = ROUND(D):DEC(7,1)
+42:5     D = cvt(K):DEC(5,2)
+43:5     D = 2.35:DEC(7,2)
+44:5     D = -2.35:DEC(7,2)
+46:5     D = cvt((D + K):DEC(8,2)):DEC(9,3)
+47:5     D = cvt((D * K):DEC(11,3)):DEC(12,3)
+48:5     D = (D / K):DEC(15,4)
+49:5     D = cvt((D / K):DEC(31,1)):DEC(15)
+50:5     J = (I / J):BIN(31,8)
+51:5     J = cvt((I + cvt(E):BIN(18)):BIN(19)):BIN(20)
+52:5     X = (X + cvt(D):FLT BIN(30) D):FLT BIN(30) D
+53:5     X = (X * 2.000E+00:FLT BIN(10) F):FLT BIN(10) F
+54:5     D = 2.50:DEC(7,2)
+55:5     D = 2.50:DEC(7,2)
+57:5     J = cvt(E):BIN(18)
+58:5     J = cvt(D):BIN(20,5)
+59:5     D = cvt(J):DEC(11)
+60:5     D = cvt(B):DEC(6,2)
+61:5     D = cvt(N):DEC(7)
+62:5     D = cvt(cvt(X):FLT DEC(8) D):DEC(7,2)
+63:5     Y = cvt(X):FLT DEC(10) D
+64:5     X = cvt(Y):FLT BIN(50) D
+65:5     D = cvt(cvt(X):BIN(9,3)):DEC(7,2)
+66:5     J = cvt(B):BIN(20)
+67:5     X = cvt(D):FLT DEC(15) D
+68:5     Y = cvt(J):FLT BIN(50) D
+69:5     D = 3.14:DEC(7,2)
+70:5     J = 12:BIN(31)
+71:5     D = 12.50:DEC(7,2)
+81:5     X = cvt(X):FLT BIN(53) D
+92:1   END BUILTINS
+--- messages
+67:18 FLOATPREC FLOAT's result is FLOAT of precision 20, which needs H_floating, and that only under /G_FLOAT: precision 15 is used (Table 8-3)
+73:9 BUILTINARGS MAX takes 2 arguments, not 3
+74:9 BUILTINARGS ABS takes 1 argument, not 0
+75:9 BUILTINARGS ABS takes 1 argument, not 2
+76:9 BUILTINARGS ADD takes 3 or 4 arguments, not 2
+77:19 CONPREC ADD's precision argument must be an integer constant
+78:19 BADPRECISION the precision of ADD's result must be an integer constant from 1 to 31
+79:23 BADSCALE the scale factor of ADD's result must be an integer constant from -31 to 10
+80:23 FLOATSCALE ADD's result is FLOAT, which takes no scale factor (8.2.5)
+81:18 FLOATPREC FLOAT's result is FLOAT of precision 60, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
+82:15 BUILTINTYPE ROUND takes a FIXED DECIMAL value with a scale factor, not a FLOAT BINARY(24) value
+83:15 BUILTINTYPE ROUND takes a FIXED DECIMAL value with a scale factor, not a FIXED DECIMAL(5) value
+84:18 CONPREC ROUND's second argument must be an integer constant
+85:18 BADSCALE the scale factor of ROUND's result must be an integer constant from 0 to 31
+86:9 BUILTINARGS BINARY of a scaled FIXED DECIMAL value takes a precision, BINARY(x,p)
+87:9 MIXEDSCALE MAX combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+88:9 MIXEDSCALE MIN combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+89:13 NOTIMPL a CHARACTER(4) argument of ABS is not implemented yet
+90:25 CONSTZERODIV this constant expression divides by zero
+91:9 CONSTOVERFLOW this constant expression's value, 100000, is too large for FIXED DECIMAL(5)

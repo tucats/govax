@@ -208,6 +208,12 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.Power:
 		g.power(s)
 
+	case *ir.MathCall:
+		g.mathCall(s)
+
+	case *ir.When:
+		g.when(s)
+
 	case *ir.Decimal:
 		g.decimal(s)
 
@@ -235,6 +241,39 @@ func (g *routineGen) statement(s ir.Stmt) {
 	default:
 		panic(fmt.Sprintf("codegen: a statement of type %T", s))
 	}
+}
+
+// when writes a When: its test, going past Then's code when the condition
+// doesn't hold, to Else's if there is any.
+//
+//	(the test, to 1 if it fails)
+//	(Then)
+//	BRW 2             only with an Else
+//	1:  (Else)
+//	2:
+func (g *routineGen) when(s *ir.When) {
+	otherwise := g.newLabel()
+	g.jumpIf(s.If, false, otherwise)
+
+	for _, x := range s.Then {
+		g.statement(x)
+	}
+
+	if len(s.Else) == 0 {
+		g.code.AddLabel(otherwise, "", false)
+
+		return
+	}
+
+	past := g.newLabel()
+	g.emit("BRW", "", past)
+	g.code.AddLabel(otherwise, "", false)
+
+	for _, x := range s.Else {
+		g.statement(x)
+	}
+
+	g.code.AddLabel(past, "", false)
 }
 
 // release gives back the spill slots a statement or a terminator used.

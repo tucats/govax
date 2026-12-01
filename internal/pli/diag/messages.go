@@ -293,6 +293,12 @@ var messages = map[string]kind{
 	"NOTINT":         {Warning, "%s isn't an integer, and is converted to one here, its fraction dropped"},
 	"MIXEDSCALE":     {Error, "%s combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)"},
 
+	// The arithmetic built-ins' (Phase 123's A.9 and A.12). CONPREC is the
+	// User's Guide's: a precision or scale must be known when compiling.
+	"CONPREC":     {Error, "%s's %s argument must be an integer constant"},
+	"BUILTINARGS": {Error, "%s takes %s"},
+	"BUILTINTYPE": {Error, "%s takes %s, not %s"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

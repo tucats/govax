@@ -1,0 +1,299 @@
+package ir
+
+import (
+	"fmt"
+	"math/big"
+
+	"github.com/tucats/govax/internal/pli/sema"
+	"github.com/tucats/govax/internal/vaxfloat"
+)
+
+// The arithmetic built-ins sema leaves as a BuiltinCall (PHASE-123's A.9;
+// sema's builtinarith.go has the types). None is an instruction of the
+// VAX's, so each is computed into a temporary of its type by a few
+// statements, one or two of them a When, a test that stays inside the
+// statements computing the value (so a built-in can be an operand of a
+// condition, whose Before statements take no branch of their own):
+//
+//	ABS(x)      r = x; when x < 0, r = -x (MNEGL, SUBP6 from 0, MNEGx)
+//	SIGN(x)     r = 0; when x > 0, r = 1, else when x < 0, r = -1
+//	MAX(x,y)    r = x; when y > x, r = y (MIN: y < x); both at the result's
+//	            scale or format first, so the comparison is exact
+//	MOD(u,w)    when w = 0, r = u; else r = u - w·trunc(u/w), then when r
+//	            and w have opposite signs, r = r + w, which makes trunc's
+//	            remainder FLOOR's (u - w·FLOOR(u/w))
+//	FLOOR(x)    binary: an arithmetic shift right by q, ASHL, which rounds
+//	            toward minus infinity, as FLOOR does; CEIL is -FLOOR(-x).
+//	            Decimal: r = x truncated to scale 0 (ASHP), then when x is
+//	            less than r shifted back, r = r - 1 (CEIL: greater, + 1).
+//	            FLOAT: r = MTH$xINT(x), truncated, then the same test
+//	TRUNC(x)    FLOAT only (sema made a FIXED one a Convert): MTH$xINT
+//	ROUND(x,k)  ASHP to scale k with the round operand 5: half away from
+//	            zero
+//
+// MOD's quotient is exact: trunc(u/w) of two integers at one scale is DIVL
+// or DIVP's quotient, and |w·trunc(u/w)| ≤ |u|, so the product needs no
+// more digits than u. FLOAT's is MTHRTL's MTH$xMOD, the remainder of the
+// truncated quotient computed exactly (as FORTRAN's AMOD): adding w to it
+// is FLOOR's remainder, rounded once by the ADDx. MTH$xINT and MTH$xMOD
+// take their arguments by reference (MathCall); an H result comes back
+// through a hidden first argument.
+//
+// Worked through, with D FIXED DECIMAL(7,2) holding -2.50: FLOOR(D) is
+// DEC(6): ASHP #-2 truncates -250 to -2 into a 6-digit temporary, ASHP #2
+// moves -2 back to -200, CMPP finds -250 less, and SUBP4 makes the result
+// -3.
+
+// The MTH$ routines a built-in calls, by format: the whole part of a value,
+// truncated (FORTRAN's AINT), and the remainder of a division whose
+// quotient is truncated (AMOD).
+var (
+	wholeParts = map[vaxfloat.Format]string{
+		vaxfloat.F: "MTH$AINT", vaxfloat.D: "MTH$DINT", vaxfloat.G: "MTH$GINT", vaxfloat.H: "MTH$HINT",
+	}
+	remainders = map[vaxfloat.Format]string{
+		vaxfloat.F: "MTH$AMOD", vaxfloat.D: "MTH$DMOD", vaxfloat.G: "MTH$GMOD", vaxfloat.H: "MTH$HMOD",
+	}
+)
+
+// when adds a When: the statements then and otherwise lower (otherwise
+// nil for none), in lists of their own.
+func (l *lowerer) when(c Cond, then, otherwise func()) {
+	w := &When{If: c, Then: l.collect(then)}
+	if otherwise != nil {
+		w.Else = l.collect(otherwise)
+	}
+
+	l.add(w)
+}
+
+// oppositeSigns is the condition that a and b have opposite signs, neither
+// 0, for MOD, made by cmp from a value and a relation to zero.
+func oppositeSigns[T any](a, b T, cmp func(x T, rel Relation) Cond) Cond {
+	return &Or{
+		Left:  &And{Left: cmp(a, Lt), Right: cmp(b, Gt)},
+		Right: &And{Left: cmp(a, Gt), Right: cmp(b, Lt)},
+	}
+}
+
+// extremeRelation is the relation by which MAX or MIN takes its second
+// operand: greater for MAX, less for MIN.
+func extremeRelation(fn sema.Fn) Relation {
+	if fn == sema.FnMin {
+		return Lt
+	}
+
+	return Gt
+}
+
+// stable is a longword value that may be read more than once: a constant or
+// a longword load as it is, anything else computed into a temporary.
+func (l *lowerer) stable(v Value) Value {
+	switch v := v.(type) {
+	case *Const:
+		return v
+	case *Load:
+		if v.W == Long {
+			return v
+		}
+	}
+
+	temp := l.temporary(Temporary, int(Long), "a built-in's operand")
+	l.add(&Assign{To: Mem{Slot: temp}, Value: widened(v)})
+
+	return &Load{From: Mem{Slot: temp}, W: Long}
+}
+
+// binaryBuiltin is a built-in's FIXED BINARY value, a longword at its type's
+// scale.
+func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
+	zero := &Const{Value: 0, W: Long}
+
+	switch e.Fn {
+	case sema.FnSign:
+		return l.sign(e.Args[0])
+	case sema.FnFloor:
+		return floorShift(l.long(e.Args[0]), e.Args[0].Type().Scale)
+	case sema.FnCeil:
+		return &Op{Kind: Neg, Left: floorShift(&Op{Kind: Neg, Left: l.long(e.Args[0])}, e.Args[0].Type().Scale)}
+	}
+
+	r := Mem{Slot: l.temporary(Temporary, int(Long), "a built-in's value")}
+	result := &Load{From: r, W: Long}
+	set := func(v Value) { l.add(&Assign{To: r, Value: v}) }
+	cmp := func(v Value, rel Relation) Cond { return &Cmp{Rel: rel, Left: v, Right: zero} }
+	q := e.T.Scale
+
+	switch e.Fn {
+	case sema.FnAbs:
+		set(widened(l.long(e.Args[0])))
+		l.when(cmp(result, Lt), func() { set(&Op{Kind: Neg, Left: result}) }, nil)
+	case sema.FnMax, sema.FnMin:
+		x, y := l.stable(l.binaryAt(e.Args[0], q)), l.stable(l.binaryAt(e.Args[1], q))
+		set(x)
+		l.when(&Cmp{Rel: extremeRelation(e.Fn), Left: y, Right: result}, func() { set(y) }, nil)
+	case sema.FnMod:
+		u, w := l.stable(l.binaryAt(e.Args[0], q)), l.stable(l.binaryAt(e.Args[1], q))
+		l.when(cmp(w, Eq), func() { set(u) }, func() {
+			set(&Op{Kind: Sub, Left: u, Right: &Op{Kind: Mul, Left: &Op{Kind: Div, Left: u, Right: w}, Right: w}})
+			l.when(oppositeSigns[Value](result, w, cmp), func() { set(&Op{Kind: Add, Left: result, Right: w}) }, nil)
+		})
+	default:
+		panic(fmt.Sprintf("ir: %s as a binary value", e.Fn))
+	}
+
+	return result
+}
+
+// floorShift is FLOOR of v, a longword of scale q > 0: ASHL by -q, an
+// arithmetic shift right, which rounds toward minus infinity.
+func floorShift(v Value, q int) Value {
+	return &Op{Kind: Ash, Left: v, Right: &Const{Value: int64(-q), W: Long}}
+}
+
+// sign is SIGN(x) of any arithmetic x: a longword temporary holding -1, 0,
+// or 1, by x compared with zero in its own kind.
+func (l *lowerer) sign(x sema.Expr) Value {
+	var cmp func(Relation) Cond
+
+	switch t := x.Type(); {
+	case t.Kind == sema.FixedDecimal:
+		p := l.dec(x)
+		cmp = func(rel Relation) Cond { return &DecimalCmp{Rel: rel, Left: p, Right: l.zero()} }
+	case t.IsFloat():
+		f := l.flt(x)
+		cmp = func(rel Relation) Cond { return &FloatCmp{Rel: rel, Left: f, Right: l.floatNumber(0, f.Format)} }
+	default:
+		v := l.stable(l.long(x))
+		cmp = func(rel Relation) Cond { return &Cmp{Rel: rel, Left: v, Right: &Const{Value: 0, W: Long}} }
+	}
+
+	r := Mem{Slot: l.temporary(Temporary, int(Long), "a built-in's value")}
+	set := func(n int64) func() {
+		return func() { l.add(&Assign{To: r, Value: &Const{Value: n, W: Long}}) }
+	}
+
+	set(0)()
+	l.when(cmp(Gt), set(1), func() { l.when(cmp(Lt), set(-1), nil) })
+
+	return &Load{From: r, W: Long}
+}
+
+// floatNumber is the floating constant n in format f, exactly.
+func (l *lowerer) floatNumber(n int64, f vaxfloat.Format) Floating {
+	c := &sema.Const{T: sema.Type{Kind: sema.FloatBinary, Format: f}, Float: vaxfloat.FromInt(n), Exact: true}
+
+	return Floating{At: Mem{Datum: l.floatDatum(c, f)}, Format: f}
+}
+
+// decBuiltin is a built-in's FIXED DECIMAL value, in a temporary of its
+// type's precision, then moved into *into if into isn't nil.
+func (l *lowerer) decBuiltin(e *sema.BuiltinCall, into *Packed) Packed {
+	t := e.T
+	r := l.packedTemp(t.Precision)
+	cmp := func(p Packed, rel Relation) Cond { return &DecimalCmp{Rel: rel, Left: p, Right: l.zero()} }
+
+	switch e.Fn {
+	case sema.FnAbs:
+		x := l.dec(e.Args[0])
+		l.add(&Shift{To: r, From: x})
+		l.when(cmp(x, Lt), func() { l.add(&Decimal{Kind: Sub, To: r, Left: l.zero(), Right: x}) }, nil)
+	case sema.FnMax, sema.FnMin:
+		x, y := l.decAt(e.Args[0], t.Scale), l.decAt(e.Args[1], t.Scale)
+		l.add(&Shift{To: r, From: x})
+		l.when(&DecimalCmp{Rel: extremeRelation(e.Fn), Left: y, Right: x}, func() { l.add(&Shift{To: r, From: y}) }, nil)
+	case sema.FnMod:
+		u, w := l.decAt(e.Args[0], t.Scale), l.decAt(e.Args[1], t.Scale)
+		quotient, product := l.packedTemp(u.Digits), l.packedTemp(u.Digits)
+
+		l.when(cmp(w, Eq), func() { l.add(&Shift{To: r, From: u}) }, func() {
+			l.add(&Decimal{Kind: Div, To: quotient, Left: u, Right: w})
+			l.add(&Decimal{Kind: Mul, To: product, Left: quotient, Right: w})
+			l.add(&Decimal{Kind: Sub, To: r, Left: u, Right: product})
+			l.when(oppositeSigns(r, w, cmp), func() { l.add(&Decimal{Kind: Add, To: r, Left: r, Right: w}) }, nil)
+		})
+	case sema.FnFloor, sema.FnCeil:
+		x := l.dec(e.Args[0])
+		q := e.Args[0].Type().Scale
+		back := l.packedTemp(min(sema.MaxDecimal, t.Precision+q))
+		one := Packed{At: Mem{Datum: l.packed(big.NewInt(1), 1)}, Digits: 1}
+
+		l.add(&Shift{To: r, From: x, Count: -q})
+		l.add(&Shift{To: back, From: r, Count: q})
+
+		rel, kind := Lt, Sub
+		if e.Fn == sema.FnCeil {
+			rel, kind = Gt, Add
+		}
+
+		l.when(&DecimalCmp{Rel: rel, Left: x, Right: back}, func() {
+			l.add(&Decimal{Kind: kind, To: r, Left: r, Right: one})
+		}, nil)
+	case sema.FnRound:
+		x := l.dec(e.Args[0])
+		l.add(&Shift{To: r, From: x, Count: t.Scale - e.Args[0].Type().Scale, Round: true})
+	default:
+		panic(fmt.Sprintf("ir: %s as a decimal value", e.Fn))
+	}
+
+	if into != nil {
+		l.add(&Shift{To: *into, From: r})
+
+		return *into
+	}
+
+	return r
+}
+
+// floatBuiltin is a built-in's FLOAT value, in a temporary of its type's
+// format, then moved into *into if into isn't nil.
+func (l *lowerer) floatBuiltin(e *sema.BuiltinCall, into *Floating) Floating {
+	f := e.T.Format
+	r := l.floatTemp(f)
+	zero := l.floatNumber(0, f)
+	cmp := func(x Floating, rel Relation) Cond { return &FloatCmp{Rel: rel, Left: x, Right: zero} }
+
+	switch e.Fn {
+	case sema.FnAbs:
+		x := l.fltAs(e.Args[0], f)
+		l.add(&FloatMove{To: r, From: x})
+		l.when(cmp(x, Lt), func() { l.add(&Float{Kind: Neg, To: r, Left: x}) }, nil)
+	case sema.FnMax, sema.FnMin:
+		x, y := l.fltAs(e.Args[0], f), l.fltAs(e.Args[1], f)
+		l.add(&FloatMove{To: r, From: x})
+		l.when(&FloatCmp{Rel: extremeRelation(e.Fn), Left: y, Right: x}, func() { l.add(&FloatMove{To: r, From: y}) }, nil)
+	case sema.FnMod:
+		u, w := l.fltAs(e.Args[0], f), l.fltAs(e.Args[1], f)
+
+		l.when(cmp(w, Eq), func() { l.add(&FloatMove{To: r, From: u}) }, func() {
+			l.add(&MathCall{Routine: remainders[f], To: r, Args: []Floating{u, w}})
+			l.when(oppositeSigns(r, w, cmp), func() { l.add(&Float{Kind: Add, To: r, Left: r, Right: w}) }, nil)
+		})
+	case sema.FnTrunc, sema.FnFloor, sema.FnCeil:
+		x := l.fltAs(e.Args[0], f)
+		l.add(&MathCall{Routine: wholeParts[f], To: r, Args: []Floating{x}})
+
+		if e.Fn != sema.FnTrunc {
+			one := l.floatNumber(1, f)
+
+			rel, kind := Lt, Sub
+			if e.Fn == sema.FnCeil {
+				rel, kind = Gt, Add
+			}
+
+			l.when(&FloatCmp{Rel: rel, Left: x, Right: r}, func() {
+				l.add(&Float{Kind: kind, To: r, Left: r, Right: one})
+			}, nil)
+		}
+	default:
+		panic(fmt.Sprintf("ir: %s as a floating value", e.Fn))
+	}
+
+	if into != nil {
+		l.add(&FloatMove{To: *into, From: r})
+
+		return *into
+	}
+
+	return r
+}

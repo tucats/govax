@@ -136,6 +136,15 @@
 // from R0 and up; the VAX has no instruction for it. A FIXED power is
 // already multiplications.
 //
+// A built-in function sema left as a BuiltinCall (ABS, SIGN, MAX, MIN,
+// MOD, FLOOR, CEIL, a FLOAT TRUNC, ROUND) is computed into a temporary of
+// its type by a few statements, one or two of them a When: a test with the
+// statements it runs inside one statement, so a built-in can be an operand
+// of a condition, whose Before statements take no branch of their own
+// (lowerbuiltin.go, whose comment has each one's code). FLOAT's FLOOR,
+// CEIL, TRUNC, and MOD call MTHRTL's MTH$xINT and MTH$xMOD, a MathCall
+// statement, the arguments by reference; ROUND is a Shift with Round set.
+//
 // # Conversions
 //
 // Sema's Convert, a value of one arithmetic kind made another, becomes

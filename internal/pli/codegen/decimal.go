@@ -15,7 +15,8 @@ import (
 //	             SUBP4 when the difference is the minuend
 //	Decimal Mul  MULP  mulr.len,mulr, muld.len,muld, prod.len,prod
 //	Decimal Div  DIVP  divr.len,divr, divd.len,divd, quo.len,quo (quo = divd / divr)
-//	Shift        ASHP  count, src.len,src, round, dst.len,dst (round 0: truncate)
+//	Shift        ASHP  count, src.len,src, round, dst.len,dst (round 0: truncate;
+//	             5 for ROUND, half away from zero)
 //	             MOVP  len,src,dst for a copy of one length
 //	DecimalCmp   CMPP3 len,src1,src2, or CMPP4 for two lengths, then a signed branch
 //
@@ -64,7 +65,12 @@ func (g *routineGen) shift(s *ir.Shift) {
 		return
 	}
 
-	g.emit("ASHP", "", immediate(int64(s.Count)), digits(s.From), ops[0].text, "#0", digits(s.To), ops[1].text)
+	round := "#0"
+	if s.Round {
+		round = "#5"
+	}
+
+	g.emit("ASHP", "", immediate(int64(s.Count)), digits(s.From), ops[0].text, round, digits(s.To), ops[1].text)
 }
 
 // compareDecimal writes a DecimalCmp's statements, then its CMPP3 or CMPP4,

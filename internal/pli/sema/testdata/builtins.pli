@@ -1,0 +1,92 @@
+/* The arithmetic and conversion built-ins (Phase 123's subtask 8, A.9):
+   each one's type, constants folded, and its errors. */
+BUILTINS: PROC OPTIONS(MAIN);
+    DECLARE I FIXED BIN(15), J FIXED BIN(31), B FIXED BIN(15,4), N FIXED BIN(15,-2);
+    DECLARE D FIXED DEC(7,2), E FIXED DEC(5), K FIXED DEC(3,1);
+    DECLARE X FLOAT BIN(24), Y FLOAT DEC(15), C CHAR(4);
+
+    /* ABS and SIGN. */
+    D = ABS(D);
+    X = ABS(X);
+    J = ABS(I);
+    J = SIGN(D) + SIGN(X) + SIGN(J);
+    D = ABS(-2.5);
+    J = SIGN(-3E0);
+    /* MAX and MIN: the derived base, the larger scale. */
+    D = MAX(D, K);
+    J = MIN(I, J);
+    J = MAX(I, 0);
+    Y = MAX(X, Y);
+    X = MIN(X, 1);
+    D = MAX(1.5, 2);
+    /* MOD: the second operand's integral digits. */
+    D = MOD(D, K);
+    J = MOD(J, 7);
+    B = MOD(B, I);
+    X = MOD(X, 2.5E0);
+    E = MOD(-7, 3);
+    E = MOD(7, -3);
+    E = MOD(-7, 0);
+    /* FLOOR, CEIL, TRUNC. */
+    E = FLOOR(D);
+    E = CEIL(K);
+    E = TRUNC(D);
+    J = FLOOR(B) + CEIL(B) + TRUNC(B);
+    J = FLOOR(N);
+    J = FLOOR(I);
+    X = FLOOR(X) + CEIL(X) + TRUNC(X);
+    E = FLOOR(-2.5) + CEIL(-2.5) + TRUNC(-2.5);
+    X = FLOOR(-2.5E0);
+    /* ROUND. */
+    D = ROUND(D, 1);
+    D = ROUND(K, 2);
+    D = ROUND(2.345, 2);
+    D = ROUND(-2.345, 2);
+    /* ADD, MULTIPLY, DIVIDE. */
+    D = ADD(D, K, 9, 3);
+    D = MULTIPLY(D, K, 12, 3);
+    D = DIVIDE(D, K, 15, 4);
+    D = DIVIDE(D, K, 15);
+    J = DIVIDE(I, J, 31, 8);
+    J = ADD(I, E, 20);
+    X = ADD(X, D, 30);
+    X = MULTIPLY(X, 2, 10);
+    D = DIVIDE(10, 4, 5, 2);
+    D = ADD(1.25, 1.25, 3, 1);
+    /* The conversions. */
+    J = BINARY(E);
+    J = BINARY(D, 20, 5);
+    D = DECIMAL(J);
+    D = DECIMAL(B);
+    D = DECIMAL(N);
+    D = DECIMAL(X);
+    Y = DECIMAL(X, 10);
+    X = BINARY(Y);
+    D = FIXED(X, 9, 3);
+    J = FIXED(B, 20);
+    X = FLOAT(D, 20);
+    Y = FLOAT(J, 50);
+    D = DECIMAL(3.14159, 4, 2);
+    J = BINARY(12);
+    D = FIXED(12.5E0, 5, 1);
+    /* Errors. */
+    J = MAX(I, J, 1);
+    J = ABS;
+    J = ABS(I, J);
+    J = ADD(I, J);
+    J = ADD(I, J, I);
+    J = ADD(I, J, 40);
+    J = ADD(I, J, 10, 11);
+    X = ADD(X, X, 20, 1);
+    X = FLOAT(X, 60);
+    J = ROUND(X, 1);
+    J = ROUND(E, 1);
+    J = ROUND(D, J);
+    J = ROUND(D, -1);
+    J = BINARY(D);
+    J = MAX(D, I);
+    D = MIN(D, J);
+    J = ABS(C);
+    J = MOD(D, 0.001) + DIVIDE(1, 0, 5);
+    E = ADD(99999, 1, 5);
+END BUILTINS;

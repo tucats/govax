@@ -1,0 +1,20 @@
+/* The built-ins that call MTHRTL, in every floating format, built twice:
+   without /G_FLOAT, FLOAT BINARY(53) is D_floating and FLOAT BINARY(113)
+   is made FLOAT BINARY(53) (FLOATPREC), by MTH$DINT and MTH$DMOD; with it,
+   G_ and H_floating, by MTH$GINT, MTH$GMOD, MTH$HINT, and MTH$HMOD, the H
+   routines' results through a hidden first argument. FLOOR and CEIL are
+   MTH$xINT's truncation corrected by one; MOD is MTH$xMOD's remainder
+   given the divisor's sign. A value past a longword's range keeps its
+   fraction in H_floating alone. */
+BIFMTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE Y FLOAT BINARY(53), H FLOAT BINARY(113);
+
+    Y = -7.25; H = -7.25;
+    PUT LIST(FLOOR(Y), CEIL(Y), TRUNC(Y));
+    PUT SKIP LIST(MOD(Y, 2), ABS(Y), MAX(Y, -8));
+    PUT SKIP LIST(FLOOR(H), CEIL(H), TRUNC(H));
+    PUT SKIP LIST(MOD(H, 2), ABS(H), MIN(H, -8));
+    H = 1E30; H = H + 0.5;
+    PUT SKIP LIST(H, FLOOR(H));
+    PUT SKIP LIST(CEIL(H), MOD(H, -7));
+END BIFMTS;

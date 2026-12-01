@@ -83,6 +83,13 @@
 // floating move. An H power's routine changes R2 and R3 too, so they join
 // the entry mask.
 //
+// A MathCall is power.go's too: each argument's address pushed (PUSHAB),
+// CALLS, and the result moved from R0 or R0:R1; an H routine is given the
+// result's address as a hidden first argument instead. A When is
+// routine.go's: its condition's test going past its Then statements, to
+// its Else statements if it has any, by labels of the routine's own
+// numbering. A Shift with Round is ASHP with the round operand #5.
+//
 // # Array elements
 //
 // An element whose subscripts aren't all constants is a place with an

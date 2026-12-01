@@ -409,11 +409,14 @@ type Decimal struct {
 
 // Shift stores From in To shifted Count digits, left for a positive count
 // and right for a negative one, the digits shifted out truncated (A.1.1):
-// ASHP, or MOVP for a copy of the same length. A value too large for To's
-// digits is a decimal overflow trap.
+// ASHP, or MOVP for a copy of the same length. Round rounds instead, half
+// away from zero, as ROUND does: ASHP's round operand 5, which it adds to
+// the first digit shifted out. A value too large for To's digits is a
+// decimal overflow trap.
 type Shift struct {
 	To, From Packed
 	Count    int
+	Round    bool
 }
 
 // Floating is a FLOAT operand: a value of a VAX floating format at a place
@@ -487,7 +490,29 @@ type Power struct {
 	Real     Floating
 }
 
+// MathCall computes To by one of MTHRTL's MTH$ routines of To's format
+// (lowerbuiltin.go): Args, of that format too, passed by reference, the
+// result coming back in R0 or R0:R1, or for H through a hidden first
+// argument, To's address. To has no index: the call changes the registers
+// one would be in.
+type MathCall struct {
+	Routine string
+	To      Floating
+	Args    []Floating
+}
+
+// When runs Then if If holds, else Else: a test inside the computing of one
+// value (a built-in's, lowerbuiltin.go), which, unlike a Branch, can stand
+// in a condition's Before statements. Then and Else are statements of the
+// same block, neither with a terminator; either may be empty.
+type When struct {
+	If         Cond
+	Then, Else []Stmt
+}
+
 func (*Line) stmt()         {}
+func (*MathCall) stmt()     {}
+func (*When) stmt()         {}
 func (*Power) stmt()        {}
 func (*Assign) stmt()       {}
 func (*Move) stmt()         {}

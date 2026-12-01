@@ -326,6 +326,13 @@ func Expression(e Expr) string {
 		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + "):" + e.T.Short()
 	case *Power:
 		return "(" + Expression(e.Base) + " ** " + Expression(e.Exponent) + "):" + e.T.Short()
+	case *BuiltinCall:
+		args := make([]string, len(e.Args))
+		for i, x := range e.Args {
+			args[i] = Expression(x)
+		}
+
+		return e.Fn.String() + "(" + strings.Join(args, ", ") + "):" + e.T.Short()
 	case *Held:
 		return [...]string{"$limit", "$step", "$start"}[e.Part] + ":" + e.T.Short()
 	case *Convert:

@@ -82,6 +82,8 @@ func (l *lowerer) decInto(e sema.Expr, into *Packed) Packed {
 		return to
 	case *sema.Arith:
 		return l.decArith(e, into)
+	case *sema.BuiltinCall:
+		return l.decBuiltin(e, into)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a decimal value", e))

@@ -118,6 +118,8 @@ func (l *lowerer) fltInto(e sema.Expr, into *Floating) Floating {
 		return to
 	case *sema.Power:
 		return l.power(e, into)
+	case *sema.BuiltinCall:
+		return l.floatBuiltin(e, into)
 	case *sema.Arith:
 		left, right := l.fltAs(e.Left, t.Format), l.fltAs(e.Right, t.Format)
 		to := l.floatResult(into, t.Format)

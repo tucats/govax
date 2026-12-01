@@ -60,6 +60,11 @@ func (a *analyzer) name(e *ast.Name) Expr {
 
 		return &broken{pos: e.Pos}
 	case sym.Class == Builtin:
+		// An arithmetic built-in without its arguments says what it takes.
+		if value, ok := a.builtinValue(sym.Name, e.Pos, nil); ok {
+			return value
+		}
+
 		a.notImpl(e.Pos, "the built-in function "+e.Name)
 
 		return &broken{pos: e.Pos}

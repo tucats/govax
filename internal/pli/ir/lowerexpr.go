@@ -33,6 +33,8 @@ func (l *lowerer) long(e sema.Expr) Value {
 		return &Op{Kind: Neg, Left: l.long(e.Operand)}
 	case *sema.Arith:
 		return l.binaryArith(e)
+	case *sema.BuiltinCall:
+		return l.binaryBuiltin(e)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a binary value", e))

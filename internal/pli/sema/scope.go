@@ -438,8 +438,9 @@ func (a *analyzer) builtin(name *ast.Name) *Symbol {
 
 // apply types a reference with arguments, X(...): an array element
 // (arrays.go's element), a function reference, or a built-in's (13.1.5).
-// Only an element compiles yet: the others are reported, as NOTIMPL naming
-// them or as an error, and their arguments aren't looked at.
+// An element and the arithmetic built-ins (builtinarith.go) compile; the
+// others are reported, as NOTIMPL naming them or as an error, and their
+// arguments aren't looked at.
 func (a *analyzer) apply(e *ast.Apply) Expr {
 	fn, isName := e.Fn.(*ast.Name)
 	if !isName {
@@ -474,6 +475,10 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
 		a.report("BUILTINCALL", fn.Pos, fn.Name)
 	case sym.Class == Builtin:
+		if value, ok := a.builtinValue(sym.Name, fn.Pos, e.Args); ok {
+			return value
+		}
+
 		a.notImpl(fn.Pos, "the built-in function "+fn.Name)
 	case sym.Class == Entry || isData(sym, EntryData):
 		a.notImpl(e.Position(), "a function reference, "+fn.Name+"(...)")

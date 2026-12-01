@@ -164,7 +164,10 @@ BASED, CONTROLLED, and DEFINED (declarations are
 [chapter 5](#5-declarations-scope-and-storage)), converted from one
 arithmetic type to another wherever they meet; fixed- and floating-point
 constants and character strings; assignment; `+`, `-`, `*`, `/`, and `**`, the
-comparisons, and `&`, `|`, and `^`; `IF ... THEN ... ELSE`, `DO; ...
+comparisons, and `&`, `|`, and `^`; the arithmetic built-in functions
+(`ABS`, `ADD`, `CEIL`, `DIVIDE`, `FLOOR`, `MAX`, `MIN`, `MOD`,
+`MULTIPLY`, `ROUND`, `SIGN`, `TRUNC`) and the conversions `BINARY`,
+`DECIMAL`, `FIXED`, and `FLOAT`; `IF ... THEN ... ELSE`, `DO; ...
 END;`, `DO WHILE`, and `DO v = m TO n BY k` with `v` of any arithmetic type; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
 `RETURN`, `STOP`, `%INCLUDE 'file';`, and `%REPLACE`. The programs in
 govax's `testdata/pli` directory use all of it.
