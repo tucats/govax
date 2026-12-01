@@ -64,6 +64,9 @@
 	$NAMDEF				; the NAM's size
 	$SSDEF				; SS$_NORMAL
 	$RMSDEF				; RMS's status values
+	$XABDEF				; XABs' common fields
+	$XABKEYDEF			; a XABKEY's
+	$XABSUMDEF			; a XABSUM's
 
 ;
 ; The control's bits (the compiler's rc bits).
@@ -74,6 +77,14 @@ RC_KEY		= 2			; KEY or KEYFROM: key is its descriptor
 RC_KEYTO	= 3			; KEYTO: keyto is its descriptor
 RC_MATCHGT	= 4			; OPTIONS(MATCH_GREATER)
 RC_MATCHGE	= 5			; OPTIONS(MATCH_GREATER_EQUAL)
+RC_FASTDEL	= 6			; OPTIONS(FAST_DELETE)
+RC_INDEX	= 16			; OPTIONS(INDEX_NUMBER): in the block
+
+;
+; The options block a statement's options argument addresses (the
+; compiler's ob fields).
+;
+OB_INDEX	= 0			; INDEX_NUMBER's value
 
 ;
 ; PLIRTL_FILE's fields used here: a file's block's and its FCB's.
@@ -95,6 +106,10 @@ FCB_ESA		= FCB_NAM+NAM$C_BLN
 FCB_TITLE	= FCB_ESA+256
 FCB_DNA		= FCB_TITLE+256
 FCB_KEYBUF	= FCB_DNA+256
+FCB_XABKEY	= FCB_KEYBUF+256
+FCB_XABSUM	= FCB_XABKEY+XAB$C_KEYLEN
+FCB_NKEYS	= FCB_XABSUM+XAB$C_SUMLEN
+FCB_KRF		= FCB_NKEYS+4
 F_OPEN		= 0
 F_BUSY		= 7
 F_CURRENT	= 16
@@ -109,6 +124,18 @@ A_KEYED		= 256
 
 KEYTEXT_MAX	= 255			; ONKEY's longest (PLIRTL_CONDITION)
 
+;
+; An indexed file's key types (XAB$B_DTP, without its descending bit):
+; Table 18-2's, the ones PL/I takes (A.4).
+;
+DTP_STG		= 0			; a string, CHARACTER(n)
+DTP_IN2		= 1			; a signed word, FIXED BINARY(15)
+DTP_BN2		= 2			; an unsigned one
+DTP_IN4		= 3			; a signed longword, FIXED BINARY(31)
+DTP_BN4		= 4			; an unsigned one
+DTP_PAC		= 5			; packed decimal, FIXED DECIMAL(2n-1)
+DTP_DESC	= ^X20			; descending, added to any
+
 	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
 
 ;
@@ -117,6 +144,9 @@ KEYTEXT_MAX	= 255			; ONKEY's longest (PLIRTL_CONDITION)
 KEY_STATUSES:
 	.LONG	RMS$_RNF, RMS$_REX, RMS$_DUP, RMS$_MRN, RMS$_KEY, RMS$_KSZ
 	.LONG	RMS$_CHG, RMS$_RFA, 0
+
+PROTO_KEY:	$XABKEY			; what the FCB's XABs start as
+PROTO_SUM:	$XABSUM
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
@@ -163,7 +193,8 @@ KEY_STATUSES:
 	MOVL	FCB_BUFFER(R11),RAB$L_UBF(R2)
 	MOVW	FCB_BUFSIZE(R11),RAB$W_USZ(R2)
 	BBC	#RC_KEY,8(AP),4$
-	BSBW	SET_KEY			; by key
+	BSBW	SELECT_INDEX		; by key, in the index named
+	BSBW	SET_KEY
 	$GET	RAB=R2
 	BLBS	R0,10$
 	BRW	KEY_FAIL
@@ -185,8 +216,14 @@ KEY_STATUSES:
 10$:	MOVZWL	RAB$W_RSZ(R2),R6	; the record's length
 	MOVL	R6,FCB_RECLEN(R11)
 	BISL2	#<1@F_CURRENT>,FCB_FLAGS(R11)
-	BBC	#RC_KEYTO,8(AP),11$	; KEYTO: the record's number
-	BSBW	RECORD_NUMBER
+	BBC	#RC_KEYTO,8(AP),11$	; KEYTO: the record's key
+	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX
+	BNEQ	105$
+	PUSHL	20(AP)			; an indexed file's: its bytes
+	PUSHL	R11
+	CALLS	#2,KEYTO_INDEXED
+	BRB	11$
+105$:	BSBW	RECORD_NUMBER		; any other's: its number
 	PUSHL	20(AP)
 	PUSHL	R0
 	CALLS	#2,STORE_LONG
@@ -280,7 +317,11 @@ KEY_STATUSES:
 	MOVL	R5,RAB$L_RBF(R2)
 	MOVW	R4,RAB$W_RSZ(R2)
 	BBC	#RC_KEY,8(AP),12$
-	BSBW	SET_KEY			; at the key's place
+	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX
+	BNEQ	11$
+	BSBW	PUT_INDEXED		; an indexed file's: the primary key
+	BRB	20$			;  put in the record
+11$:	BSBW	SET_KEY			; any other's: at the key's place
 	$PUT	RAB=R2
 	BLBS	R0,20$
 	BRW	KEY_FAIL
@@ -358,7 +399,14 @@ KEY_STATUSES:
 	MOVAB	FCB_RAB(R11),R2
 	BSBW	FIND_KEYED
 	BICL2	#<1@F_CURRENT>,FCB_FLAGS(R11)
-	$DELETE	RAB=R2
+	BICL2	#RAB$M_FDL,RAB$L_ROP(R2)
+	BBC	#RC_FASTDEL,8(AP),10$	; FAST_DELETE: an indexed file's
+	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX ;  primary index only
+	BEQL	5$
+	MOVL	#PLI$_NOTINDEXED,R0
+	BRW	ERROR
+5$:	BISL2	#RAB$M_FDL,RAB$L_ROP(R2)
+10$:	$DELETE	RAB=R2
 	BLBS	R0,90$
 	BRW	RMS_ERROR
 90$:	MOVL	#SS$_NORMAL,R0
@@ -402,6 +450,7 @@ UPDATE_CHECKS:
 ;
 FIND_KEYED:
 	BBC	#RC_KEY,8(AP),90$
+	BSBW	SELECT_INDEX
 	BSBW	SET_KEY
 	MOVQ	R4,-(SP)
 	$FIND	RAB=R2
@@ -423,7 +472,20 @@ SET_KEY:
 	MOVL	#PLI$_NOTKEYD,R0
 	BRW	ERROR
 1$:	MOVQ	R4,-(SP)
-	PUSHL	16(AP)
+	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX
+	BNEQ	5$
+	PUSHL	R11			; an indexed file's: its current
+	PUSHL	16(AP)			;  index's key (KEY_INDEXED)
+	CALLS	#2,KEY_INDEXED
+	MOVQ	(SP)+,R4
+	BLBS	R0,2$
+	MOVL	#RMS$_KEY,FCB_STATUS(R11)
+	CLRL	FCB_STV(R11)
+	BRW	KEY_BAD
+2$:	MOVB	FCB_XABKEY+XAB$B_TKS(R11),RAB$B_KSZ(R2)
+	MOVB	FCB_KRF(R11),RAB$B_KRF(R2)
+	BRB	15$
+5$:	PUSHL	16(AP)			; any other's: a record number
 	CALLS	#1,KEY_LONG
 	MOVQ	(SP)+,R4
 	BLBS	R0,10$
@@ -431,8 +493,8 @@ SET_KEY:
 	CLRL	FCB_STV(R11)
 	BRW	KEY_BAD
 10$:	MOVL	R1,FCB_KEYBUF(R11)
-	MOVAB	FCB_KEYBUF(R11),RAB$L_KBF(R2)
 	MOVB	#4,RAB$B_KSZ(R2)
+15$:	MOVAB	FCB_KEYBUF(R11),RAB$L_KBF(R2)
 	MOVB	#RAB$C_KEY,RAB$B_RAC(R2)
 	BICL2	#RAB$M_KGE!RAB$M_KGT,RAB$L_ROP(R2)
 	BBC	#RC_MATCHGT,8(AP),20$
@@ -448,6 +510,71 @@ SET_SEQUENTIAL:
 	MOVB	#RAB$C_SEQ,RAB$B_RAC(R2)
 	BICL2	#RAB$M_KGE!RAB$M_KGT,RAB$L_ROP(R2)
 	RSB
+
+;
+; SELECT_INDEX: for a statement with OPTIONS(INDEX_NUMBER(n)) (RC_INDEX),
+; n made the file's current index (18.1.5: "the specified index becomes
+; the current index for the file; it is used in this and in all
+; subsequent I/O operations"): an indexed file's (NOTINDEXED otherwise),
+; one of its keys (INVINDNUM otherwise). R4 and R5 are kept.
+;
+SELECT_INDEX:
+	BBC	#RC_INDEX,8(AP),90$
+	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX
+	BEQL	10$
+	MOVL	#PLI$_NOTINDEXED,R0
+	BRW	ERROR
+10$:	MOVL	24(AP),R0		; the options block
+	MOVL	OB_INDEX(R0),R0
+	BLSS	20$
+	CMPL	R0,FCB_NKEYS(R11)
+	BLSS	30$
+20$:	MOVL	#PLI$_INVINDNUM,R0
+	BRW	ERROR
+30$:	MOVQ	R4,-(SP)
+	PUSHL	R0
+	PUSHL	R11
+	CALLS	#2,LOAD_KEY
+	MOVQ	(SP)+,R4
+	BLBS	R0,90$
+	BRW	RMS_ERROR
+90$:	RSB
+
+;
+; PUT_INDEXED: a WRITE's record put in an indexed file (18.1.2: "PL/I
+; inserts the key value specified into the correct key field in the
+; record and sets the key number to the primary index"): the record (R4
+; bytes at R5) copied into the FCB's buffer, so that FROM's variable is
+; left as it was; the primary index made current; KEYFROM's value made
+; its key (SET_KEY) and laid over the key's segments in the copy; and the
+; copy put. A failure is KEY_FAIL's.
+;
+PUT_INDEXED:
+	CMPL	R4,FCB_BUFSIZE(R11)	; (an indexed file is UPDATE, and has
+	BLEQ	5$			;  a buffer of RMS's longest record)
+	MOVL	FCB_BUFSIZE(R11),R4
+5$:	MOVQ	R4,-(SP)
+	MOVC3	R4,(R5),@FCB_BUFFER(R11)
+	CLRL	-(SP)			; the primary index
+	PUSHL	R11
+	CALLS	#2,LOAD_KEY
+	MOVQ	(SP)+,R4
+	BLBS	R0,10$
+	BRW	RMS_ERROR
+10$:	MOVAB	FCB_RAB(R11),R2
+	BSBW	SET_KEY
+	MOVQ	R4,-(SP)
+	PUSHL	#1			; the key's bytes into the record
+	PUSHL	R11
+	CALLS	#2,KEY_SEGMENTS
+	MOVQ	(SP)+,R4
+	MOVAB	FCB_RAB(R11),R2
+	MOVL	FCB_BUFFER(R11),RAB$L_RBF(R2)
+	MOVW	R4,RAB$W_RSZ(R2)
+	$PUT	RAB=R2
+	BLBS	R0,90$
+	BRW	KEY_FAIL
+90$:	RSB
 
 ;
 ; RECORD_NUMBER: the number of the record R2's RAB has just read in
@@ -470,6 +597,312 @@ RECORD_NUMBER:
 	DIVL2	R1,R0
 	INCL	R0
 	RSB
+
+;
+; status = PLIG$$INDEX_OPEN(fcb)
+;
+; An indexed file just opened (PLIRTL_FILE): its keys counted (a XABSUM's
+; NOK, by $DISPLAY) and each one's type checked, Table 18-2's or their
+; descending forms (UNDEFINEDFILE with PLI$_INVDATYP otherwise, A.4);
+; then the primary index made current. Returns R0 1, or the cause.
+;
+PLIG$$INDEX_OPEN::
+	.WORD	^M<R2,R3,R4,R5,R11>
+	MOVL	4(AP),R11
+	MOVC3	#XAB$C_SUMLEN,PROTO_SUM,FCB_XABSUM(R11)
+	MOVAB	FCB_FAB(R11),R2
+	MOVAB	FCB_XABSUM(R11),FAB$L_XAB(R2)
+	$DISPLAY FAB=R2
+	CLRL	FAB$L_XAB(R2)
+	BLBC	R0,90$
+	MOVZBL	FCB_XABSUM+XAB$B_NOK(R11),FCB_NKEYS(R11)
+	CLRL	R3			; each key
+10$:	CMPL	R3,FCB_NKEYS(R11)
+	BGEQ	20$
+	PUSHL	R3
+	PUSHL	R11
+	CALLS	#2,LOAD_KEY
+	BLBC	R0,90$
+	BICB3	#DTP_DESC,FCB_XABKEY+XAB$B_DTP(R11),R0
+	CMPB	R0,#DTP_PAC
+	BLEQU	15$
+	MOVL	#PLI$_INVDATYP,R0
+	RET
+15$:	INCL	R3
+	BRB	10$
+20$:	CLRL	-(SP)			; the primary index
+	PUSHL	R11
+	CALLS	#2,LOAD_KEY
+90$:	RET
+
+;
+; status = LOAD_KEY(fcb, n)
+;
+; Key n's definition read into the FCB's XABKEY ($DISPLAY), and n made
+; the file's current index, its RAB's key of reference. Returns RMS's
+; status.
+;
+LOAD_KEY:
+	.WORD	^M<R2,R3,R4,R5,R11>
+	MOVL	4(AP),R11
+	MOVC3	#XAB$C_KEYLEN,PROTO_KEY,FCB_XABKEY(R11)
+	MOVB	8(AP),FCB_XABKEY+XAB$B_REF(R11)
+	MOVAB	FCB_FAB(R11),R2
+	MOVAB	FCB_XABKEY(R11),FAB$L_XAB(R2)
+	$DISPLAY FAB=R2
+	CLRL	FAB$L_XAB(R2)
+	BLBC	R0,90$
+	MOVL	8(AP),FCB_KRF(R11)
+	MOVB	8(AP),FCB_RAB+RAB$B_KRF(R11)
+90$:	RET
+
+;
+; KEY_SEGMENTS(fcb, into)
+;
+; The current index's key between the record in the FCB's buffer and the
+; key buffer, segment by segment (XAB$W_POSn, XAB$B_SIZn), the key's
+; bytes one after another (a segmented key is its segments joined, as
+; RMS's key buffer has it): into 1, from the key buffer into the record;
+; 0, from the record into the key buffer.
+;
+KEY_SEGMENTS:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R11>
+	MOVL	4(AP),R11
+	MOVZBL	FCB_XABKEY+XAB$B_NSG(R11),R6 ; the segments
+	BNEQ	5$
+	MOVL	#1,R6			; (none said: one)
+5$:	CLRL	R7			; the segment
+	MOVAB	FCB_KEYBUF(R11),R8	; its place in the key
+10$:	CMPL	R7,R6
+	BGEQ	90$
+	MOVZWL	FCB_XABKEY+XAB$W_POS0(R11)[R7],R2 ; its place in the record
+	ADDL2	FCB_BUFFER(R11),R2
+	MOVZBL	FCB_XABKEY+XAB$B_SIZ0(R11)[R7],R3 ; its size
+	BLBC	8(AP),20$
+	MOVC3	R3,(R8),(R2)		; key to record
+	BRB	30$
+20$:	MOVC3	R3,(R2),(R8)		; record to key
+30$:	MOVZBL	FCB_XABKEY+XAB$B_SIZ0(R11)[R7],R3
+	ADDL2	R3,R8
+	INCL	R7
+	BRB	10$
+90$:	RET
+
+;
+; ok = KEY_INDEXED(key, fcb)
+;
+; A key's value converted to the current index's key type, in the FCB's
+; key buffer (A.4): a string, as PL/I assigns a value to CHARACTER of the
+; key's size (padded with blanks or cut); a signed or unsigned word or
+; longword, the value as a FIXED BINARY integer (KEY_LONG), in range; packed
+; decimal of the key's n bytes, FIXED DECIMAL(2n-1,0), a packed value's
+; fraction dropped. Returns R0 1, or 0 if it won't convert.
+;
+X_DESC		= -8			; a descriptor of the key buffer
+
+KEY_INDEXED:
+	.WORD	^M<R2,R3,R4,R5,R6,R11>
+	SUBL2	#8,SP
+	MOVL	4(AP),R2		; the key's descriptor
+	MOVL	8(AP),R11
+	MOVZBL	FCB_XABKEY+XAB$B_TKS(R11),R6 ; the key's size
+	BICB3	#DTP_DESC,FCB_XABKEY+XAB$B_DTP(R11),R3
+	CMPB	R3,#DTP_STG
+	BEQL	10$
+	BRW	40$
+	;
+	; A string.
+	;
+10$:	MOVW	R6,X_DESC+DSC$W_LENGTH(FP)
+	MOVW	#<DSC$K_CLASS_S@8>!DSC$K_DTYPE_T,X_DESC+DSC$B_DTYPE(FP)
+	MOVAB	FCB_KEYBUF(R11),X_DESC+DSC$A_POINTER(FP)
+	CMPB	DSC$B_CLASS(R2),#DSC$K_CLASS_UBS
+	BNEQ	20$
+	PUSHAB	X_DESC(FP)		; a bit string: its 0s and 1s
+	PUSHL	R2
+	CALLS	#2,G^PLIG$CVT_BITS_TEXT
+	BRW	OK_KEY
+20$:	CMPB	DSC$B_DTYPE(R2),#DSC$K_DTYPE_T
+	BEQL	25$
+	CMPB	DSC$B_DTYPE(R2),#DSC$K_DTYPE_NU
+	BEQL	25$
+	PUSHAB	X_DESC(FP)		; a number: its characters
+	PUSHL	R2
+	CALLS	#2,G^PLIG$CVT_TEXT
+	BRW	OK_KEY
+25$:	MOVZWL	DSC$W_LENGTH(R2),R0	; characters
+	MOVL	DSC$A_POINTER(R2),R1
+	CMPB	DSC$B_CLASS(R2),#DSC$K_CLASS_VS
+	BNEQ	30$
+	MOVZWL	(R1)+,R0
+30$:	MOVC5	R0,(R1),#^A/ /,R6,FCB_KEYBUF(R11)
+	BRW	OK_KEY
+	;
+	; Packed decimal.
+	;
+40$:	CMPB	R3,#DTP_PAC
+	BNEQ	50$
+	ADDL3	R6,R6,R4		; its digits: 2n-1
+	DECL	R4
+	CMPB	DSC$B_DTYPE(R2),#DSC$K_DTYPE_P
+	BNEQ	45$
+	ASHP	DSC$B_SCALE(R2),DSC$W_LENGTH(R2),@DSC$A_POINTER(R2),-
+		#0,R4,FCB_KEYBUF(R11)
+	BVS	BAD_KEY
+	BRB	OK_KEY
+45$:	PUSHL	R2
+	CALLS	#1,KEY_LONG
+	BLBC	R0,BAD_KEY
+	CVTLP	R1,R4,FCB_KEYBUF(R11)
+	BVS	BAD_KEY
+	BRB	OK_KEY
+	;
+	; An integer.
+	;
+50$:	PUSHL	R2
+	CALLS	#1,KEY_LONG
+	BLBC	R0,BAD_KEY
+	CMPB	R3,#DTP_IN4
+	BGEQU	60$			; IN4, BN4: a longword
+	CMPL	R1,#-32768		; IN2, BN2: a word
+	BLSS	BAD_KEY
+	CMPL	R1,#32767
+	BLEQ	55$
+	CMPB	R3,#DTP_BN2		; an unsigned one up to 65535
+	BNEQ	BAD_KEY
+	CMPL	R1,#65535
+	BGTR	BAD_KEY
+55$:	MOVW	R1,FCB_KEYBUF(R11)
+	BRB	OK_KEY
+60$:	MOVL	R1,FCB_KEYBUF(R11)
+OK_KEY:	MOVL	#1,R0
+	RET
+BAD_KEY:
+	CLRL	R0
+	RET
+
+;
+; KEYTO_INDEXED(fcb, target)
+;
+; KEYTO's variable given the key of the record just read from an indexed
+; file (A.4): the current index's key's bytes gathered from the record
+; (KEY_SEGMENTS), then converted from its type to the variable's: a
+; string as PL/I converts CHARACTER(n) (to characters as it is, padded or
+; cut; to a number as a constant read from it, PLIG$CVT_FROM_TEXT, by way
+; of FIXED DECIMAL(31) for a binary variable); a word or longword as a
+; FIXED BINARY value (STORE_LONG); packed decimal as FIXED DECIMAL(2n-1).
+;
+Y_DESC		= -12			; the key's descriptor (S or SD)
+Y_PACKED	= -28			; a number's 31 digits
+Y_PDESC		= -40			;  and their descriptor
+
+KEYTO_INDEXED:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R11>
+	SUBL2	#40,SP
+	MOVL	4(AP),R11
+	MOVL	8(AP),R7		; the variable's descriptor
+	CLRL	-(SP)			; the key from the record
+	PUSHL	R11
+	CALLS	#2,KEY_SEGMENTS
+	MOVZBL	FCB_XABKEY+XAB$B_TKS(R11),R6
+	MOVAB	FCB_KEYBUF(R11),Y_DESC+DSC$A_POINTER(FP)
+	BICB3	#DTP_DESC,FCB_XABKEY+XAB$B_DTP(R11),R3
+	MOVZBL	DSC$B_DTYPE(R7),R4	; the variable's type
+	CMPB	R3,#DTP_STG
+	BEQL	10$
+	BRW	40$
+	;
+	; A string.
+	;
+10$:	MOVW	R6,Y_DESC+DSC$W_LENGTH(FP)
+	MOVW	#<DSC$K_CLASS_S@8>!DSC$K_DTYPE_T,Y_DESC+DSC$B_DTYPE(FP)
+	CMPL	R4,#DSC$K_DTYPE_T
+	BNEQ	20$
+	MOVC5	R6,FCB_KEYBUF(R11),#^A/ /,DSC$W_LENGTH(R7),@DSC$A_POINTER(R7)
+	BRW	90$
+20$:	CMPL	R4,#DSC$K_DTYPE_VT
+	BNEQ	25$
+	MOVZWL	DSC$W_MAXSTRLEN(R7),R0	; VARYING: cut to its most
+	CMPL	R6,R0
+	BLEQ	21$
+	MOVL	R0,R6
+21$:	MOVL	DSC$A_POINTER(R7),R1
+	MOVW	R6,(R1)+
+	MOVC3	R6,FCB_KEYBUF(R11),(R1)
+	BRW	90$
+25$:	CMPL	R4,#DSC$K_DTYPE_B	; binary: by way of FIXED DECIMAL(31)
+	BEQL	26$
+	CMPL	R4,#DSC$K_DTYPE_W
+	BEQL	26$
+	CMPL	R4,#DSC$K_DTYPE_L
+	BEQL	26$
+	BRW	30$
+26$:	MOVW	#31,Y_PDESC+DSC$W_LENGTH(FP)
+	MOVW	#<DSC$K_CLASS_SD@8>!DSC$K_DTYPE_P,Y_PDESC+DSC$B_DTYPE(FP)
+	MOVAB	Y_PACKED(FP),Y_PDESC+DSC$A_POINTER(FP)
+	CLRL	Y_PDESC+DSC$B_SCALE(FP)
+	PUSHAB	Y_PDESC(FP)
+	PUSHAB	Y_DESC(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+	CVTPL	#31,Y_PACKED(FP),R0
+	BRW	70$
+30$:	PUSHL	R7			; packed or floating
+	PUSHAB	Y_DESC(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+	BRW	90$
+	;
+	; Packed decimal.
+	;
+40$:	CMPB	R3,#DTP_PAC
+	BNEQ	60$
+	ADDL3	R6,R6,R5		; its digits: 2n-1
+	DECL	R5
+	MOVW	R5,Y_DESC+DSC$W_LENGTH(FP)
+	MOVW	#<DSC$K_CLASS_SD@8>!DSC$K_DTYPE_P,Y_DESC+DSC$B_DTYPE(FP)
+	CLRL	Y_DESC+DSC$B_SCALE(FP)
+	CMPL	R4,#DSC$K_DTYPE_P
+	BNEQ	45$
+	CVTBL	DSC$B_SCALE(R7),R0	; to packed: scaled by its q
+	MNEGL	R0,R0
+	ASHP	R0,R5,FCB_KEYBUF(R11),#0,DSC$W_LENGTH(R7),@DSC$A_POINTER(R7)
+	BRB	90$
+45$:	CMPL	R4,#DSC$K_DTYPE_T	; to characters
+	BEQL	46$
+	CMPL	R4,#DSC$K_DTYPE_VT
+	BNEQ	47$
+46$:	PUSHL	R7
+	PUSHAB	Y_DESC(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	BRB	90$
+47$:	CMPL	R4,#DSC$K_DTYPE_B	; to binary
+	BEQL	48$
+	CMPL	R4,#DSC$K_DTYPE_W
+	BEQL	48$
+	CMPL	R4,#DSC$K_DTYPE_L
+	BNEQ	49$
+48$:	CVTPL	R5,FCB_KEYBUF(R11),R0
+	BRB	70$
+49$:	PUSHL	R7			; to floating
+	PUSHAB	Y_DESC(FP)
+	CALLS	#2,G^PLIG$CVT_PF
+	BRB	90$
+	;
+	; A word or longword.
+	;
+60$:	CMPB	R3,#DTP_IN2
+	BNEQ	61$
+	CVTWL	FCB_KEYBUF(R11),R0
+	BRB	70$
+61$:	CMPB	R3,#DTP_BN2
+	BNEQ	62$
+	MOVZWL	FCB_KEYBUF(R11),R0
+	BRB	70$
+62$:	MOVL	FCB_KEYBUF(R11),R0
+70$:	PUSHL	R7
+	PUSHL	R0
+	CALLS	#2,STORE_LONG
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
 
 ;
 ; RECORD_OF: the record a variable makes, given its descriptor in R0: a

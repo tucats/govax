@@ -20,7 +20,10 @@ programs before they run (a program's `name.dat`, the file it reads, among
 them). A program with `name.in` has that file typed at its terminal, a line
 at each read; one with `name.type` has the files it lists (one a line,
 files the program writes) shown by TYPE after RUN's output, so a print
-file's carriage control is held as the terminal shows it (Phase 128).
+file's carriage control is held as the terminal shows it (Phase 128). One
+with `name.fdl` has the indexed file it describes made by CREATE/FDL
+before it runs (the FDL's FILE NAME names the file), since PL/I can't
+make one (Phase 129).
 
 The expected output is worked by hand from the 1983 manual's rules and the
 phase docs' choices (Phase 120's Part A: A.3.3's derived precisions, A.5's
@@ -136,6 +139,7 @@ Every program stays as later phases add theirs.
 | `recerr.pli` | Record statements an open file's attributes rule out, through a FILE VARIABLE: ERROR with ONFILE and ONCODE (READOUT, WRITEIN, NOTUPDATE, NOCURREC, NOFROM; RMS$_IOP for a sequential file's DELETE), an ON-unit leaving by GOTO; an unhandled NOTREC's report (Phase 129) |
 | `relfile.pli` | Relative files: DIRECT OUTPUT making one, KEYFROM of a binary, a decimal, and a character key, a taken cell (KEY, RMS$_REX); KEYTO in sequence; DIRECT reads by KEY with MATCH_GREATER and MATCH_GREATER_EQUAL, no record (RMS$_RNF), a key that isn't a number (RMS$_KEY), ONKEY; DIRECT UPDATE's READ, REWRITE, DELETE, and WRITE by key; KEYED SEQUENTIAL UPDATE through a FILE VARIABLE, REWRITE of the current record, ON KEY of the FILE VARIABLE after REVERT (Phase 129) |
 | `keyerr.pli` | KEY's other paths: its default taken by an ERROR ON-unit (ONFILE, ONKEY, ONCODE RMS$_RNF), a KEYED OPEN of a variable-length sequential file (UNDEFINEDFILE, INVFORGKEY), NOTKEYD and NOTSQL through a FILE VARIABLE, an unhandled KEY's report (Phase 129) |
+| `indexed.pli` | Indexed files, from `indexed.fdl`: a string primary key and alternate keys of IN2 (duplicates), IN4, packed decimal, and two segments overlapping the primary; KEYFROM filling the record's key field, duplicates refused (RMS$_DUP); KEYTO in primary order; DIRECT reads by each index with INDEX_NUMBER (which stays current) and MATCH_GREATER, RNF and a key that isn't a number; reading on in an alternate index after a keyed READ in it, KEYTO its key; READ SET and REWRITE; a changed primary key (RMS$_CHG); DELETE by key and with FAST_DELETE (Phase 129) |
 
 ## Programs of several compilations
 

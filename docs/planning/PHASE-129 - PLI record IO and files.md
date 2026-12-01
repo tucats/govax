@@ -104,7 +104,7 @@ Revised by the survey (A.19, question 15).
    relative file, A.17); **the KEY condition** with ONKEY and ONCODE's
    RMS values (RNF, REX, MRN, KEY), its default (ERROR); a FILE VARIABLE
    in ON, REVERT, and SIGNAL (Phase 128's "Where things stand").
-4. **Indexed files**: Table 18-2's key types converted both ways
+4. **Indexed files** (done 2026-12-01): Table 18-2's key types converted both ways
    (A.4), segmented string keys, KEYTO, alternate keys and INDEX_NUMBER
    (the statement's and the current index), duplicates (DUP), changed
    keys (CHG), WRITE's reset to the primary key, FAST_DELETE; the corpus
@@ -230,6 +230,32 @@ Revised by the survey (A.19, question 15).
   ON-unit with ONKEY and ONCODE, INVFORGKEY, NOTKEYD, NOTSQL, an unhandled
   KEY's report). A.4's EOF on a keyed read of a fixed-length file past its
   end is KEY with ONCODE RMS$_EOF, *govax's choice*.
+- **2026-12-01:** Subtask 4, indexed files. sema: OPTIONS(INDEX_NUMBER(e))
+  (`Record.Index`, FIXED BINARY(31), needing KEY) and FAST_DELETE (a
+  bit); the IR passes INDEX_NUMBER in an options block in the frame (the
+  statement's sixth argument, `ob` fields; RC_INDEX). GOVAX$PLIRTL: at
+  the open of an indexed file `PLIG$$INDEX_OPEN` counts its keys (a
+  XABSUM by `$DISPLAY`), checks each key's type is Table 18-2's or its
+  descending form (UNDEFINEDFILE, PLI$_INVDATYP, otherwise), and makes the
+  primary index current; the FCB holds the current index's XABKEY
+  (`LOAD_KEY`, `$DISPLAY` with REF), the key count, and the index number.
+  `KEY_INDEXED` converts a key to the current index's type (a string by
+  assignment to CHARACTER of the key's size, a number's characters, a bit
+  string's 0s and 1s; IN2 and BN2 in their ranges, IN4 and BN4; packed
+  decimal of 2n-1 digits); `KEYTO_INDEXED` gathers the read record's key
+  from its segments (`KEY_SEGMENTS`) and converts it to KEYTO's variable.
+  `SELECT_INDEX`: INDEX_NUMBER makes the index current (NOTINDEXED,
+  INVINDNUM). A WRITE's KEYFROM on an indexed file (`PUT_INDEXED`) copies
+  the record into the FCB's buffer, makes the primary index current, lays
+  the key over its segments, and puts the copy, FROM's variable left as it
+  was. FAST_DELETE is ROP FDL (NOTINDEXED on another file). The corpus
+  runner makes a program's `name.fdl` file by CREATE/FDL before it runs.
+  Corpus: `indexed` (five keys of four types, one segmented, KEYFROM
+  filling a blank key field, DUP twice, KEYTO in primary order, INDEX_NUMBER
+  reads by each index, MATCH_GREATER, RNF, RMS$_KEY, sequential reads
+  following an alternate index after a keyed READ, READ SET and REWRITE,
+  CHG for a changed primary key, DELETE with FAST_DELETE). Nothing in RMS
+  needed fixing: its indexed files, XABs, and KGE and KGT were there.
 
 # Part A — the survey (2026-12-01)
 

@@ -141,6 +141,26 @@ func runPLIShard(t *testing.T, sources []string, paging bool) {
 
 			c.In = strings.NewReader(string(input))
 
+			// A program that uses an indexed file has name.fdl, which
+			// CREATE/FDL makes the file from (its FILE NAME names it)
+			// before the program runs: PL/I can't make one (Phase 129).
+			// It is written to the volume here, as the source is, since
+			// the files named for the program go after each run.
+			if fdl, err := os.ReadFile(strings.TrimSuffix(source, ".pli") + ".fdl"); err == nil {
+				if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA1:[000000]" + upper + ".FDL"},
+					rms.TextRecords, splitSource(string(fdl))); err != nil {
+					t.Fatal(err)
+				}
+
+				shareFindRun(t, d, "CREATE/FDL="+upper)
+
+				if out := buf.String(); out != "" {
+					t.Fatalf("CREATE/FDL=%s said:\n%s", upper, out)
+				}
+			} else if !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+
 			got := shareRun(t, d, buf, upper)
 
 			// A program that writes files has name.type, the files TYPE
@@ -203,7 +223,7 @@ func copyPLIIncludes(t *testing.T, c *Console, dir string) {
 
 	for _, file := range files {
 		switch filepath.Ext(file.Name()) {
-		case ".pli", ".out", ".msg", ".in", ".type", ".md", ".txt", "":
+		case ".pli", ".out", ".msg", ".in", ".type", ".fdl", ".md", ".txt", "":
 			continue
 		}
 

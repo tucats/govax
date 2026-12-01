@@ -57,10 +57,12 @@
 57:15    END
 58:5     REVERT KEY(F)
 59:5     SIGNAL KEY(F)
+71:5     READ FILE(ANY) INTO(REC) 25 bytes KEY(K) INDEX_NUMBER((K + 1:BIN(5)):BIN(31))
+72:5     DELETE FILE(ANY) KEY('A':CHAR(1)) FAST_DELETE INDEX_NUMBER(2:BIN(5))
 57:15    ON-UNIT frame 0
 57:15      PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(ONKEY():CHAR(255) VAR)
 57:15    END
-71:1   END RECORD
+75:1   END RECORD
 --- messages
 31:5 RECORDNEEDS a READ statement needs the INTO or SET option (18.1.1)
 32:30 RECORDCOMBO the INTO and SET options can't both be given in a READ statement (18.1)
@@ -87,6 +89,7 @@
 66:36 NOTIMPL a BIT(3) variable as KEYTO's is not implemented yet
 67:36 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value
 68:50 BADOPTION MATCH_GREATER is no option of the WRITE OPTIONS statement
-69:30 NOTIMPL the FAST_DELETE option is not implemented yet
 69:43 BADOPTION NO_LOCK is no option of the DELETE OPTIONS statement
 70:59 NOTIMPL MATCH_GREATER with a value that isn't a constant is not implemented yet
+73:5 RECORDNEEDS a READ statement needs the KEY option when it gives INDEX_NUMBER (18.1.5)
+74:58 OPTIONTYPE INDEX_NUMBER's value must be an integer, not POINTER

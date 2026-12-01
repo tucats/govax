@@ -69,6 +69,11 @@ type Record struct {
 
 	// Options are the OPTIONS list's bits (the Rec... ones).
 	Options int
+
+	// Index is OPTIONS(INDEX_NUMBER(e))'s e, FIXED BINARY(31), nil
+	// without it: the index KEY's value is in, which becomes the file's
+	// current index (18.1.5).
+	Index Expr
 }
 
 // A record statement's OPTIONS (18.1.5), as bits GOVAX$PLIRTL takes in
@@ -81,6 +86,10 @@ const (
 	// RecMatchGreaterEqual is MATCH_GREATER_EQUAL: KEY's record, or the
 	// first whose key is greater.
 	RecMatchGreaterEqual
+
+	// RecFastDelete is FAST_DELETE: an indexed file's DELETE updates the
+	// primary index only.
+	RecFastDelete
 )
 
 // recordOptions are the OPTIONS each record statement takes (18.1.1 to
@@ -189,6 +198,12 @@ func (a *analyzer) recordCombinations(stmt *Record, options []*ast.Option) bool 
 		}
 	}
 
+	if stmt.Index != nil && given["KEY"] == nil {
+		a.report("RECORDNEEDS", stmt.Pos, stmt.Kind.String(), "the KEY option when it gives INDEX_NUMBER", "18.1.5")
+
+		ok = false
+	}
+
 	if stmt.Options&(RecMatchGreater|RecMatchGreaterEqual) != 0 && given["KEY"] == nil {
 		a.report("RECORDNEEDS", stmt.Pos, stmt.Kind.String(), "the KEY option when it gives MATCH_GREATER or MATCH_GREATER_EQUAL", "18.1.5")
 
@@ -263,7 +278,10 @@ func (a *analyzer) keyTarget(o *ast.Option) Expr {
 func (a *analyzer) recordOpts(stmt *Record, options []*ast.Option) bool {
 	ok := true
 	name := stmt.Kind.String()
-	bits := map[string]int{"MATCH_GREATER": RecMatchGreater, "MATCH_GREATER_EQUAL": RecMatchGreaterEqual}
+	bits := map[string]int{
+		"MATCH_GREATER": RecMatchGreater, "MATCH_GREATER_EQUAL": RecMatchGreaterEqual,
+		"FAST_DELETE": RecFastDelete,
+	}
 
 	for _, o := range options {
 		valid := false
@@ -290,6 +308,17 @@ func (a *analyzer) recordOpts(stmt *Record, options []*ast.Option) bool {
 
 				ok = false
 			}
+		case o.Name == "INDEX_NUMBER":
+			if o.Arg() == nil {
+				a.report("ONEARG", o.Pos, o.Name)
+
+				ok = false
+
+				continue
+			}
+
+			stmt.Index = a.integerValue(o.Name, o.Arg())
+			ok = ok && stmt.Index != nil
 		default:
 			a.notImpl(o.Pos, "the "+o.Name+" option")
 
@@ -508,6 +537,14 @@ func recordText(s *Record) string {
 
 	if s.Options&RecMatchGreaterEqual != 0 {
 		text += " MATCH_GREATER_EQUAL"
+	}
+
+	if s.Options&RecFastDelete != 0 {
+		text += " FAST_DELETE"
+	}
+
+	if s.Index != nil {
+		text += " INDEX_NUMBER(" + Expression(s.Index) + ")"
 	}
 
 	return text

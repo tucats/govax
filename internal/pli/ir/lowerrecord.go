@@ -13,6 +13,15 @@ const (
 	rcKey     = 1 << 2 // KEY or KEYFROM: the key argument is its value's descriptor
 	rcKeyTo   = 1 << 3 // KEYTO: the keyto argument is its variable's descriptor
 	rcOptions = 4      // OPTIONS' bits (sema's Rec...) from here
+	rcIndex   = 1 << 16 // OPTIONS(INDEX_NUMBER): in the options block
+)
+
+// The options block, in the frame, which a record statement's options
+// argument addresses when it has an OPTIONS value (PLIRTL_RECORD.MAR's
+// OB_ fields).
+const (
+	obIndex = 0 // INDEX_NUMBER's value
+	obSize  = 12
 )
 
 // record lowers READ, WRITE, REWRITE, or DELETE (PHASE-129's A.14): one
@@ -68,12 +77,21 @@ func (l *lowerer) record(s *sema.Record) {
 		}
 	}
 
+	options := zero()
+
+	if s.Index != nil {
+		control |= rcIndex
+		block := l.temporary(Temporary, obSize, "a record statement's options block")
+		l.add(&Assign{To: Mem{Slot: block, Offset: obIndex}, Value: l.long(s.Index)})
+		options = &Addr{Of: Mem{Slot: block}}
+	}
+
 	routine := map[sema.RecordKind]string{
 		sema.RecordRead: ReadRtn, sema.RecordWrite: WriteRtn,
 		sema.RecordRewrite: RewriteRtn, sema.RecordDelete: DeleteRtn,
 	}[s.Kind]
 
 	l.add(&Call{Routine: routine, Args: []Value{
-		l.long(s.File), &Const{Value: int64(control), W: Long}, data, key, keyto, zero(),
+		l.long(s.File), &Const{Value: int64(control), W: Long}, data, key, keyto, options,
 	}})
 }

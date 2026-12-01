@@ -1,0 +1,24 @@
+KEY     Ohio    '0'B    '1'B    '0'B    '0'B
+KEY     Idaho   '0'B    '1'B    '0'B    '0'B
+Iowa                    1                 3200
+Maine                   2                 1300
+Ohio                    1                11800
+Texas                   3                29000
+Utah                    2                 3300
+KEY     Nevada  '1'B    '0'B    '0'B    '0'B
+Texas                   3                29000
+Maine                   2                 1300
+KEY     two     '0'B    '0'B    '1'B    '0'B
+Iowa                    1                 3200
+Iowa                    1                 3200
+Ohio                    1                11800
+Iowa                    1                 3200
+Maine                   2                 1300
+Utah                    2                 3300
+Texas                   3                29000
+KEY     Ohio    '0'B    '0'B    '0'B    '1'B
+KEY     Iowa    '1'B    '0'B    '0'B    '0'B
+Ohio                    1                11800
+Texas                   3                29000
+Utah                    2                 3400
+  $STATUS == "%X00000001"

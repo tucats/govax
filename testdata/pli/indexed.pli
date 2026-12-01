@@ -1,0 +1,101 @@
+/* Indexed files (Phase 129), from indexed.fdl: a primary string key,
+   alternate keys of a signed word (duplicates allowed), a longword (none),
+   packed decimal, and a string of two segments, the second overlapping
+   the primary key. Records written by KEYFROM, which puts the key in the
+   record (a blank name field filled), a duplicate primary key and a
+   duplicate population refused (KEY, RMS$_DUP); read by KEYTO in primary
+   order; read DIRECT by each index with OPTIONS(INDEX_NUMBER), which stays
+   the current index, and MATCH_GREATER; a name with no record (RMS$_RNF),
+   a key that isn't a number (RMS$_KEY); read in sequence by an alternate
+   index after a keyed READ in it, its key by KEYTO; READ SET and REWRITE
+   of the buffer; a REWRITE changing the primary key (RMS$_CHG); DELETE by
+   key and with FAST_DELETE; and the file listed again. */
+INDEXED: PROCEDURE OPTIONS(MAIN);
+    DECLARE STATES FILE RECORD KEYED;
+    DECLARE 1 ST, 2 NAME CHARACTER(12), 2 CODE FIXED BINARY(15),
+            2 POP FIXED BINARY(31), 2 AREA FIXED DECIMAL(7), 2 REGION CHARACTER(4);
+    DECLARE P POINTER;
+    DECLARE 1 SB BASED(P), 2 NAME CHARACTER(12), 2 CODE FIXED BINARY(15),
+            2 POP FIXED BINARY(31), 2 AREA FIXED DECIMAL(7), 2 REGION CHARACTER(4);
+    DECLARE KEYNAME CHARACTER(20) VARYING, K15 FIXED BINARY(15);
+    DECLARE EOF BIT(1);
+    DECLARE (RMS$_RNF, RMS$_DUP, RMS$_KEY, RMS$_CHG) GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON KEY(STATES) BEGIN;
+        PUT SKIP LIST('KEY', ONKEY(), ONCODE() = RMS$_RNF, ONCODE() = RMS$_DUP,
+            ONCODE() = RMS$_KEY, ONCODE() = RMS$_CHG);
+    END;
+
+    OPEN FILE(STATES) TITLE('INDEXED.IDX') DIRECT UPDATE;
+    CALL ADD('Ohio', 1, 11800, 44825, 'MID');
+    CALL ADD('Maine', 2, 1300, 35380, 'EAST');
+    CALL ADD('Texas', 3, 29000, 268596, 'SOUT');
+    CALL ADD('Utah', 2, 3300, 84897, 'WEST');
+    CALL ADD('Iowa', 1, 3200, 56272, 'MID');
+    CALL ADD('Ohio', 9, 9, 9, 'X');
+    CALL ADD('Idaho', 5, 1300, 83569, 'WEST');
+    CLOSE FILE(STATES);
+    CALL LISTING;
+
+    OPEN FILE(STATES) TITLE('INDEXED.IDX') DIRECT INPUT;
+    READ FILE(STATES) INTO(ST) KEY('Nevada');
+    READ FILE(STATES) INTO(ST) KEY(29000) OPTIONS(INDEX_NUMBER(2));
+    PUT SKIP LIST(ST.NAME, ST.CODE, ST.POP);
+    READ FILE(STATES) INTO(ST) KEY(2) OPTIONS(INDEX_NUMBER(1));
+    PUT SKIP LIST(ST.NAME, ST.CODE, ST.POP);
+    READ FILE(STATES) INTO(ST) KEY('two');
+    READ FILE(STATES) INTO(ST) KEY(50000) OPTIONS(INDEX_NUMBER(3), MATCH_GREATER);
+    PUT SKIP LIST(ST.NAME, ST.CODE, ST.POP);
+    READ FILE(STATES) INTO(ST) KEY('MID Iow') OPTIONS(INDEX_NUMBER(4));
+    PUT SKIP LIST(ST.NAME, ST.CODE, ST.POP);
+    CLOSE FILE(STATES);
+
+    OPEN FILE(STATES) TITLE('INDEXED.IDX') SEQUENTIAL UPDATE;
+    READ FILE(STATES) INTO(ST) KEY(0) OPTIONS(INDEX_NUMBER(1), MATCH_GREATER_EQUAL);
+    PUT SKIP LIST(ST.NAME, ST.CODE, ST.POP);
+    EOF = '0'B;
+    ON ENDFILE(STATES) EOF = '1'B;
+    READ FILE(STATES) SET(P) KEYTO(K15);
+    DO WHILE(^EOF);
+        PUT SKIP LIST(SB.NAME, K15, SB.POP);
+        IF SB.NAME = 'Utah' THEN DO;
+            SB.POP = 3400;
+            REWRITE FILE(STATES);
+        END;
+        READ FILE(STATES) SET(P) KEYTO(K15);
+    END;
+    READ FILE(STATES) INTO(ST) KEY('Ohio') OPTIONS(INDEX_NUMBER(0));
+    ST.NAME = 'Ohio2';
+    REWRITE FILE(STATES) FROM(ST) KEY('Ohio');
+    DELETE FILE(STATES) KEY('Maine');
+    DELETE FILE(STATES) KEY('Iowa') OPTIONS(FAST_DELETE);
+    DELETE FILE(STATES) KEY('Iowa');
+    CLOSE FILE(STATES);
+    CALL LISTING;
+
+/* ADD writes a record by KEYFROM, its name field left blank for the key. */
+ADD: PROCEDURE(N, C, PP, A, R);
+    DECLARE N CHARACTER(12) VARYING, C FIXED BINARY(15), PP FIXED BINARY(31),
+            A FIXED DECIMAL(7), R CHARACTER(4);
+    ST.NAME = '';
+    ST.CODE = C;
+    ST.POP = PP;
+    ST.AREA = A;
+    ST.REGION = R;
+    WRITE FILE(STATES) FROM(ST) KEYFROM(N);
+END ADD;
+
+/* LISTING writes every record in the primary key's order, the key by
+   KEYTO. */
+LISTING: PROCEDURE;
+    EOF = '0'B;
+    ON ENDFILE(STATES) EOF = '1'B;
+    OPEN FILE(STATES) TITLE('INDEXED.IDX') SEQUENTIAL KEYED INPUT;
+    READ FILE(STATES) INTO(ST) KEYTO(KEYNAME);
+    DO WHILE(^EOF);
+        PUT SKIP LIST(KEYNAME, ST.CODE, ST.POP);
+        READ FILE(STATES) INTO(ST) KEYTO(KEYNAME);
+    END;
+    CLOSE FILE(STATES);
+END LISTING;
+END INDEXED;
