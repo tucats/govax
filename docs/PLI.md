@@ -1969,8 +1969,16 @@ writing it whole, or `DESCRIPTOR` of it is not yet accepted, and neither
 are arrays of structures, of unaligned bit strings, or of strings of `*`
 length with `*` bounds.
 
-Parameters of `CHARACTER(*) VARYING` and `BIT(*)`, and structures with
-`*` extents or bounds in them, are still to come.
+A `CHARACTER(*) VARYING` parameter takes a VARYING string of any
+maximum by reference, its maximum the argument's, so assigning to it
+cuts what doesn't fit and changes the caller's variable; `SIZE` is its
+length word and that maximum. Any other character value, a fixed string
+or an expression, is passed as a VARYING dummy whose maximum is its own
+length (a fixed string variable with `%PLIG-W-DUMMYARG`). The string
+comes with a class VS descriptor, which a MACRO routine can build.
+
+Parameters of `BIT(*)`, and structures with `*` extents or bounds in
+them, are still to come.
 
 ### 7.7 Functions
 

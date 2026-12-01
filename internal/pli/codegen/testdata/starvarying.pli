@@ -1,0 +1,14 @@
+/* A CHARACTER(*) VARYING parameter: its slot holds the string's address
+   and its argument's maximum (the class VS descriptor's), which an
+   assignment cuts to; a VARYING variable passed by a class VS descriptor,
+   a fixed string as a VARYING dummy on the stack. */
+SV: PROCEDURE OPTIONS(MAIN);
+    DECLARE V CHARACTER(10) VARYING, F CHARACTER(6), P ENTRY(CHARACTER(*) VARYING);
+    CALL P(V);
+    CALL P((F));
+END SV;
+
+P: PROCEDURE(S);
+    DECLARE S CHARACTER(*) VARYING;
+    S = S || '!';
+END P;

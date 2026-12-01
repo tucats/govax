@@ -147,10 +147,21 @@ type Type struct {
 	// cuts as to a fixed string. Its variable's slot holds the string's
 	// address and its length (Phase 125's A.7).
 	Star bool
+
+	// MaxStar is set on a CHARACTER(*) VARYING parameter's type: a VARYING
+	// string, its current length in the word before its characters as
+	// any VARYING string's, whose maximum is its argument's, which a class
+	// VS descriptor gives when the program runs. Length is MaxLength, the
+	// most it can be; its variable's slot holds the string's address and
+	// that maximum (docs/planning/PHASE-130 - PLI and VMS.md, A.11).
+	MaxStar bool
 }
 
 // starChar is the type of a CHARACTER string of a run-time length.
 var starChar = Type{Kind: Character, Length: MaxLength, Varying: true, Star: true}
+
+// starVarying is a CHARACTER(*) VARYING parameter's type.
+var starVarying = Type{Kind: Character, Length: MaxLength, Varying: true, MaxStar: true}
 
 // PictureOf is the type of a picture read by package picture.
 func PictureOf(p *picture.Picture) Type {
@@ -357,6 +368,8 @@ func (t Type) String() string {
 		switch {
 		case t.Star:
 			return "CHARACTER(*)"
+		case t.MaxStar:
+			return "CHARACTER(*) VARYING"
 		case t.Varying:
 			return fmt.Sprintf("CHARACTER(%d) VARYING", t.Length)
 		}
@@ -414,6 +427,10 @@ func (t Type) Short() string {
 	case Character:
 		if t.Star {
 			return "CHAR(*)"
+		}
+
+		if t.MaxStar {
+			return "CHAR(*) VAR"
 		}
 
 		if t.Varying {

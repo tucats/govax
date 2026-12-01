@@ -68,13 +68,14 @@ func (l *lowerer) stream(s *sema.Stream) {
 		// length GOVAX$PLIRTL sets.
 		control |= ctlString
 		t := s.String.Type()
-		d := Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}
+		at := l.placeOf(s.String)
 
-		if t.Varying {
-			d = Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length}
+		switch {
+		case t.Varying && !t.Star:
+			file = &Addr{Of: l.vsDescriptor(at, t, "PUT STRING's VARYING variable's descriptor")}
+		default:
+			file = &Addr{Of: l.textItem(l.textAt(at, t))}
 		}
-
-		file = &Addr{Of: l.framed(d, l.placeOf(s.String))}
 	}
 
 	skip, line := Value(&Const{Value: 0, W: Long}), Value(&Const{Value: 0, W: Long})

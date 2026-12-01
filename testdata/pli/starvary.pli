@@ -1,0 +1,33 @@
+/* CHARACTER(*) VARYING parameters (the 1983 manual's 13.1.8): a VARYING
+   variable of any maximum passed by a class VS descriptor, its maximum
+   the parameter's, so an assignment to the parameter is cut to it and
+   changes the variable; a fixed string and an expression passed as
+   VARYING dummies, their maximum their length; SIZE of the parameter its
+   length word and maximum. */
+STARVARY: PROCEDURE OPTIONS(MAIN);
+    DECLARE V CHARACTER(10) VARYING INITIAL('abc'),
+            W CHARACTER(4) VARYING INITIAL(''),
+            F CHARACTER(6) INITIAL('fixed!');
+    DECLARE GROW ENTRY(CHARACTER(*) VARYING),
+            SHOW ENTRY(CHARACTER(*) VARYING);
+
+    CALL GROW(V);
+    PUT SKIP EDIT('V is now [', V, '], ', LENGTH(V), ' characters') (A, A, A, F(2), A);
+    CALL GROW(W);
+    PUT SKIP EDIT('W is now [', W, '], ', LENGTH(W), ' characters') (A, A, A, F(1), A);
+    CALL SHOW((F));
+    CALL SHOW('lit' || 'eral');
+END STARVARY;
+
+GROW: PROCEDURE(S);
+    DECLARE S CHARACTER(*) VARYING, SHOW ENTRY(CHARACTER(*) VARYING);
+    PUT SKIP EDIT('GROW: [', S, '], at most ', SIZE(S) - 2) (A, A, A, F(2));
+    S = S || '-and-more';
+    CALL SHOW(S);
+END GROW;
+
+SHOW: PROCEDURE(S);
+    DECLARE S CHARACTER(*) VARYING;
+    PUT SKIP EDIT('SHOW: [', S, '], ', LENGTH(S), ' of at most ', SIZE(S) - 2)
+        (A, A, A, F(2), A, F(2));
+END SHOW;

@@ -30,7 +30,7 @@ func (a *analyzer) sizeBuiltin(c *builtinCall) Expr {
 	sym := nodeOf(r)
 
 	switch {
-	case sym.Type.Star && isScalar(r):
+	case (sym.Type.Star || sym.Type.MaxStar) && isScalar(r):
 		return &BuiltinCall{Fn: FnSize, Args: []Expr{r}, T: Binary(MaxBinary), Pos: c.pos}
 	case sym.IsStructure() && hasRefer(sym):
 		a.notImpl(c.pos, "SIZE of a structure with REFER")

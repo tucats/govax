@@ -142,6 +142,12 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 			return &Load{From: Mem{Slot: l.placeOf(e.Args[0]).Slot, Offset: 4}, W: Long}
 		}
 
+		if t.MaxStar {
+			// A CHARACTER(*) VARYING parameter's: its length word and its
+			// argument's maximum.
+			return &Op{Kind: Add, Left: l.maxLength(l.placeOf(e.Args[0]), t), Right: &Const{Value: 2, W: Long}}
+		}
+
 		return lengthValue(l.textOf(e.Args[0]))
 	case sema.FnInt, sema.FnPosint:
 		return &Field{At: l.intField(e), Size: l.long(e.Args[2]), Signed: e.Fn == sema.FnInt}

@@ -312,10 +312,28 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   (Mine: calling MACCALL, whose SQUARES PUTs, inside a PUT's list is
   recursive I/O, which govax rightly reports.)
 
+- **2026-12-01:** Subtask 7, part 2: CHARACTER(*) VARYING parameters.
+  `Type.Star` already meant "a run-time length, no length word" (a
+  CHARACTER(*) parameter's type is Varying and Star), so a CHARACTER(*)
+  VARYING parameter has a type of its own, `MaxStar` (VARYING, its
+  length word present, its maximum its argument's): its slot holds the
+  string's address and the class VS descriptor's DSC$W_MAXSTRLEN, as a
+  CHARACTER(*)'s holds address and length. Every VARYING path that reads
+  the current length works unchanged; those that need the maximum use
+  `maxLength` (the type's, or the slot's): assignment (`storeText` cuts
+  to it), the class VS descriptors made for DESCRIPTOR, READ INTO,
+  KEYTO, and PUT STRING (`vsDescriptor`), SIZE (2 and the maximum). An
+  argument: a VARYING variable of any maximum by reference (a class VS
+  descriptor of it, its own maximum); any other character value a
+  VARYING dummy on the stack, its maximum its length (`varyingDummy`).
+  An array of CHARACTER(*) VARYING is NOTIMPL. Tests: sema golden
+  `starvarying`, `args` loses its NOTIMPL; codegen golden `starvarying`;
+  corpus `starvary.pli`. PLI.md's 7.6.
+
 ## Where things stand
 
-Subtasks 1 to 6 are done; subtask 7 has its arrays; CHARACTER(*)
-VARYING and BIT(*) parameters are next.
+Subtasks 1 to 6 are done; subtask 7 has its arrays and CHARACTER(*)
+VARYING; BIT(*) parameters are next.
 
 # Part A — the survey (2026-12-01)
 

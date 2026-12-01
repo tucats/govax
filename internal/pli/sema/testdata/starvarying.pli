@@ -1,0 +1,17 @@
+/* CHARACTER(*) VARYING parameters (A.11): a VARYING variable of any
+   maximum by reference, anything else of CHARACTER as a VARYING dummy. */
+SV: PROCEDURE OPTIONS(MAIN);
+    DECLARE V CHARACTER(10) VARYING, F CHARACTER(6), N FIXED BINARY(31),
+            P ENTRY(CHARACTER(*) VARYING);
+    CALL P(V);
+    CALL P(F);
+    CALL P((F));
+    CALL P(V || 'x');
+    CALL P(N);
+INNER: PROCEDURE(S, A);
+    DECLARE S CHARACTER(*) VARYING, A(3) CHARACTER(*) VARYING;
+    S = 'abc';
+    N = SIZE(S) + LENGTH(S);
+    CALL P(S);
+END INNER;
+END SV;

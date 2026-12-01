@@ -239,6 +239,14 @@ func (l *lowerer) storeText(at Mem, t sema.Type, from Text) {
 	var n Value
 
 	switch {
+	case t.MaxStar:
+		// A CHARACTER(*) VARYING parameter's maximum is its argument's.
+		n = l.heldLength(narrowed(lengthValue(from), Long))
+		limit := l.maxLength(at, t)
+		l.add(&When{
+			If:   &Cmp{Rel: Gt, Left: n, Right: limit},
+			Then: []Stmt{&Assign{To: n.(*Load).From, Value: limit}},
+		})
 	case from.Len == nil:
 		n = &Const{Value: int64(min(from.Length, t.Length)), W: Long}
 	case from.Length <= t.Length:
@@ -281,4 +289,49 @@ func (l *lowerer) storeString(target, e sema.Expr) {
 	}
 
 	l.storeText(l.placeOf(target), target.Type(), from)
+}
+
+// maxLength is a VARYING string variable's maximum length, a longword: its
+// type's, or a CHARACTER(*) VARYING parameter's, which its slot holds after
+// the string's address (its argument's descriptor's DSC$W_MAXSTRLEN).
+func (l *lowerer) maxLength(at Mem, t sema.Type) Value {
+	if !t.MaxStar {
+		return &Const{Value: int64(t.Length), W: Long}
+	}
+
+	return &Load{From: Mem{Slot: at.Slot, Offset: at.Offset + 4, Frame: at.Frame}, W: Long}
+}
+
+// vsDescriptor is a class VS descriptor of a VARYING string variable at a
+// place, in the frame: DSC$W_MAXSTRLEN its maximum, DSC$A_POINTER its
+// length word.
+func (l *lowerer) vsDescriptor(at Mem, t sema.Type, note string) Mem {
+	d := l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length}, at, note)
+
+	if t.MaxStar {
+		l.add(&Assign{To: d, Value: narrowed(l.maxLength(at, t), Word)})
+	}
+
+	return d
+}
+
+// varyingDummy is a dummy argument for a CHARACTER(*) VARYING parameter
+// (sema's args.go): a VARYING copy of a character value, its maximum the
+// value's length, made on the stack, and the address of a class VS
+// descriptor of it.
+func (l *lowerer) varyingDummy(e sema.Expr) Value {
+	from := l.textOf(e)
+	n := l.heldLength(narrowed(lengthValue(from), Long))
+	at := l.room(from.Length+2, &Op{Kind: Add, Left: n, Right: &Const{Value: 2, W: Long}}, "a VARYING dummy argument")
+
+	chars := at
+	chars.Offset += 2
+
+	l.add(&Assign{To: at, Value: narrowed(n, Word)})
+	l.add(&Move{To: Text{At: chars, Length: from.Length, Len: n}, From: Text{At: from.At, Length: from.Length, Len: n}})
+
+	d := l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: from.Length}, at, "a VARYING dummy argument's descriptor")
+	l.add(&Assign{To: d, Value: narrowed(n, Word)})
+
+	return &Addr{Of: d}
 }

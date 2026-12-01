@@ -51,8 +51,7 @@ func (l *lowerer) record(s *sema.Record) {
 	case s.Data != nil && s.Varying:
 		control |= rcData
 		t := s.Data.Type()
-		data = &Addr{Of: l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length},
-			l.placeOf(s.Data), "a record statement's VARYING variable's descriptor")}
+		data = &Addr{Of: l.vsDescriptor(l.placeOf(s.Data), t, "a record statement's VARYING variable's descriptor")}
 	case s.Data != nil:
 		control |= rcData
 		data = &Addr{Of: l.described(Descriptor{Class: ClassS, Dtype: DtypeT, Length: s.Size},
@@ -76,8 +75,7 @@ func (l *lowerer) record(s *sema.Record) {
 		t := s.KeyTo.Type()
 
 		if t.Kind == sema.Character && t.Varying {
-			keyto = &Addr{Of: l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length},
-				l.placeOf(s.KeyTo), "KEYTO's VARYING variable's descriptor")}
+			keyto = &Addr{Of: l.vsDescriptor(l.placeOf(s.KeyTo), t, "KEYTO's VARYING variable's descriptor")}
 		} else {
 			keyto = &Addr{Of: l.itemAt(t, l.placeOf(s.KeyTo))}
 		}

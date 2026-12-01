@@ -215,7 +215,7 @@ func (l *lowerer) descriptorArg(arg *sema.Argument) Value {
 
 	switch {
 	case t.Kind == sema.Character && t.Varying && !t.Star:
-		return &Addr{Of: l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length}, at, "a class VS descriptor")}
+		return &Addr{Of: l.vsDescriptor(at, t, "a class VS descriptor")}
 	case t.Kind == sema.Character:
 		return &Addr{Of: l.textItem(l.textAt(at, t))}
 	}

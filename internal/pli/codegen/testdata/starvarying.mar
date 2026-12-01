@@ -1,0 +1,125 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for SV, the main procedure: a frame of 44 bytes below FP
+;   V         CHARACTER(10) VARYING                           -16(FP)  SV.V
+;   F         CHARACTER(6)                                    -22(FP)  SV.F
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)   SV.$ONTABLE
+;   $D1       a class VS descriptor                           -32(FP)  SV.$D1
+;   $T1       a string's length                               -36(FP)  SV.$T1
+;   $T2       a VARYING dummy argument                        -44(FP)  SV.$T2
+;
+SV.V = -16				; V, CHARACTER(10) VARYING
+SV.F = -22				; F, CHARACTER(6)
+SV.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+SV.$D1 = -32				; $D1, a class VS descriptor
+SV.$T1 = -36				; $T1, a string's length
+SV.$T2 = -44				; $T2, a VARYING dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SV.$K1:					; a descriptor's prototype
+	.WORD	10			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+SV.$K2:					; a descriptor's prototype
+	.WORD	6			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* A CHARACTER(*) VARYING parameter: its slot holds the string's address
+;    2     and its argument's maximum (the class VS descriptor's), which an
+;    3     assignment cuts to; a VARYING variable passed by a class VS descriptor,
+;    4     a fixed string as a VARYING dummy on the stack. */
+;    5  SV: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	SV,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#44,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	SV.$ONTABLE(FP)
+;    6      DECLARE V CHARACTER(10) VARYING, F CHARACTER(6), P ENTRY(CHARACTER(*) VARYING);
+;    7      CALL P(V);
+	MOVQ	SV.$K1,SV.$D1(FP)
+	MOVAB	SV.V(FP),SV.$D1+4(FP)
+	PUSHAB	SV.$D1(FP)
+	CALLS	#1,G^P
+;    8      CALL P((F));
+	MOVL	#6,SV.$T1(FP)
+	CVTLW	SV.$T1(FP),SV.$T2(FP)
+	MOVC3	SV.$T1(FP),SV.F(FP),SV.$T2+2(FP)
+	MOVQ	SV.$K2,SV.$D1(FP)
+	MOVAB	SV.$T2(FP),SV.$D1+4(FP)
+	CVTLW	SV.$T1(FP),SV.$D1(FP)
+	PUSHAB	SV.$D1(FP)
+	CALLS	#1,G^P
+;    9  END SV;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+; Storage map for P, an external procedure: a frame of 28 bytes below FP
+;   S    the address of CHARACTER(*) VARYING         -8(FP)   P.S
+;   $E2  a descriptor's address                      -12(FP)  P.$E2
+;   $T1  the stack pointer at the statement's start  -16(FP)  P.$T1
+;   $T2  a || value                                  -20(FP)  P.$T2
+;   $T3  a string's length                           -24(FP)  P.$T3
+;   $T4  a string's length                           -28(FP)  P.$T4
+;
+P.S = -8				; S, the address of CHARACTER(*) VARYING
+P.$E2 = -12				; $E2, a descriptor's address
+P.$T1 = -16				; $T1, the stack pointer at the statement's start
+P.$T2 = -20				; $T2, a || value
+P.$T3 = -24				; $T3, a string's length
+P.$T4 = -28				; $T4, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+P.$K1:					; '!'
+	.ASCII	/!/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   10
+;   11  P: PROCEDURE(S);
+	.ENTRY	P,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#28,SP			; the frame
+	MOVL	4(AP),P.$E2(FP)
+	MOVL	#4,R0
+	MOVAB	@P.$E2(FP)[R0],R0
+	MOVL	(R0),P.S(FP)
+	CVTWL	@P.$E2(FP),P.S+4(FP)
+;   12      DECLARE S CHARACTER(*) VARYING;
+;   13      S = S || '!';
+	MOVL	SP,P.$T1(FP)		; the stack pointer, saved
+	CVTWL	@P.S(FP),R0
+	ADDL2	#1,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,P.$T2(FP)
+	MOVL	#2,R0
+	MOVC3	@P.S(FP),@P.S(FP)[R0],@P.$T2(FP)
+	CVTWL	@P.S(FP),R0
+	MOVAB	@P.$T2(FP)[R0],R0
+	MOVB	P.$K1,(R0)
+	CVTWL	@P.S(FP),R0
+	ADDL3	R0,#1,P.$T3(FP)
+	CMPL	P.$T3(FP),#32767
+	BGTR	P.$2
+	BRW	P.$1
+P.$2:
+	MOVL	#32767,P.$T3(FP)
+P.$1:
+	MOVL	P.$T3(FP),P.$T4(FP)
+	CMPL	P.$T4(FP),P.S+4(FP)
+	BGTR	P.$4
+	BRW	P.$3
+P.$4:
+	MOVL	P.S+4(FP),P.$T4(FP)
+P.$3:
+	MOVL	#2,R0
+	MOVC3	P.$T4(FP),@P.$T2(FP),@P.S(FP)[R0]
+	CVTLW	P.$T4(FP),@P.S(FP)
+	MOVL	P.$T1(FP),SP		; the statement's stack room given back
+;   14  END P;
+	MOVL	#1,R0
+	RET
+
+	.END	SV

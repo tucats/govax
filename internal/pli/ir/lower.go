@@ -1119,11 +1119,15 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 			continue
 		}
 
-		if !sym.Type.Star {
+		if !sym.Type.Star && !sym.Type.MaxStar {
 			l.add(&Assign{To: Mem{Slot: slot}, Value: arg})
 
 			continue
 		}
+
+		// A CHARACTER(*)'s class S descriptor, or a CHARACTER(*) VARYING's
+		// class VS: the string's address (a VARYING one's length word's),
+		// then DSC$W_LENGTH or DSC$W_MAXSTRLEN.
 
 		desc := Mem{Slot: l.hold(Control, 4, "a descriptor's address")}
 		l.add(&Assign{To: desc, Value: arg})
@@ -1138,7 +1142,8 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 }
 
 // paramSlot is a parameter's slot, made the first time: it holds its
-// argument's address (and a CHARACTER(*) one's length too). A parameter
+// argument's address (and a CHARACTER(*) one's length too, or a
+// CHARACTER(*) VARYING one's maximum). A parameter
 // of several entry points has one slot. nil for a parameter sema found
 // wrong.
 func (l *lowerer) paramSlot(sym *sema.Symbol) *Slot {
@@ -1151,7 +1156,7 @@ func (l *lowerer) paramSlot(sym *sema.Symbol) *Slot {
 	}
 
 	size := 4
-	if sym.Type.Star {
+	if sym.Type.Star || sym.Type.MaxStar {
 		size = 8
 	}
 
@@ -1210,6 +1215,10 @@ func (l *lowerer) arguments(args []*sema.Argument) []Value {
 			values[i] = &Addr{Of: l.dummy(arg.Value, *arg.As)}
 		case arg.Param.Pass == sema.PassAny:
 			values[i] = &Addr{Of: l.placeOf(arg.Value)}
+		case pt.MaxStar && arg.ByRef:
+			values[i] = &Addr{Of: l.vsDescriptor(l.placeOf(arg.Value), arg.Value.Type(), "a class VS descriptor")}
+		case pt.MaxStar:
+			values[i] = l.varyingDummy(arg.Value)
 		case pt.Star && arg.ByRef:
 			values[i] = &Addr{Of: l.textItem(l.textOf(arg.Value))}
 		case pt.Star:

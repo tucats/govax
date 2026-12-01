@@ -1,0 +1,9 @@
+GROW: [abc], at most 10
+SHOW: [abc-and-mo], 10 of at most 10
+V is now [abc-and-mo], 10 characters
+GROW: [], at most  4
+SHOW: [-and],  4 of at most  4
+W is now [-and], 4 characters
+SHOW: [fixed!],  6 of at most  6
+SHOW: [literal],  7 of at most  7
+  $STATUS == "%X00000001"

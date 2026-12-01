@@ -1,0 +1,27 @@
+-      FILE BLOCK
+3:1      SV  entry  external
+3:1    PROCEDURE SV OPTIONS(MAIN) frame 28
+4:13     V  CHARACTER(10) VARYING  at -20
+4:38     F  CHARACTER(6)  at -26
+4:54     N  FIXED BINARY(31)  at -8
+5:13     P  entry  external  [ENTRY(CHARACTER(*) VARYING) EXTERNAL]
+11:1     INNER  entry
+14:9     SIZE  built-in  contextual
+14:19    LENGTH  built-in  contextual
+6:5      CALL P(V)
+7:5      CALL P(dummy F)
+8:5      CALL P(dummy F)
+9:5      CALL P(dummy (V || 'x':CHAR(1)):CHAR(11) VAR)
+11:1     PROCEDURE INNER frame 0
+12:13      S  parameter  [CHARACTER(*) VARYING INTERNAL]
+12:37      A  parameter  [(1:3) CHARACTER(*) VARYING INTERNAL]
+13:5       S = 'abc':CHAR(*) VAR
+14:5       N = (SIZE(S):BIN(31) + LENGTH(S):BIN(31)):BIN(31)
+15:5       CALL P(S)
+16:1     END INNER
+17:1   END SV
+--- messages
+12:37 NOTIMPL an array of CHARACTER(*) VARYING is not implemented yet
+7:12 DUMMYARG argument 1 of P is a dummy argument: a CHARACTER(6) variable where a CHARACTER(*) VARYING parameter is (13.1.8.2)
+10:12 DUMMYARG argument 1 of P is a dummy argument: a FIXED BINARY(31) variable where a CHARACTER(*) VARYING parameter is (13.1.8.2)
+10:12 NOTIMPL a FIXED BINARY(31) argument of a CHARACTER(*) VARYING parameter is not implemented yet

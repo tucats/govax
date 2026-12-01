@@ -16,7 +16,9 @@ import (
 // of its own, which says the dummy is meant. An array or a structure must
 // have its parameter's shape (TOPOLOGY) and is always passed by reference.
 // A CHARACTER(*) parameter takes any fixed character string by reference,
-// with its length; any other character value as a dummy.
+// with its length; any other character value as a dummy. A CHARACTER(*)
+// VARYING parameter takes any VARYING string variable by reference (by a
+// class VS descriptor), any other character value as a VARYING dummy.
 
 // arguments matches a call's written arguments to an internal procedure's
 // parameters, one for one (EMPTYARG, ARGCOUNT).
@@ -119,10 +121,11 @@ func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argumen
 
 	// A dummy: the value must convert to the parameter's type. A
 	// CHARACTER(*) parameter's dummy is a character value's copy, its own
-	// length.
-	if pt.Star {
+	// length; a CHARACTER(*) VARYING one's a VARYING copy, its maximum the
+	// value's length.
+	if pt.Star || pt.MaxStar {
 		if vt.Kind != Character {
-			a.notImpl(v.Position(), "a "+vt.String()+" argument of a CHARACTER(*) parameter")
+			a.notImpl(v.Position(), "a "+vt.String()+" argument of a "+pt.String()+" parameter")
 
 			return arg, false
 		}
@@ -162,6 +165,10 @@ func byReference(v Expr, pt Type) bool {
 	switch {
 	case pt.Star:
 		return vt.Kind == Character && (!vt.Varying || vt.Star)
+	case pt.MaxStar:
+		// CHARACTER(*) VARYING: any VARYING string variable, of any
+		// maximum, by a class VS descriptor.
+		return vt.Kind == Character && vt.Varying && !vt.Star
 	case vt != pt:
 		return false
 	case vt.Kind == Bit:
