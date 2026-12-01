@@ -1,0 +1,20 @@
+/* An unhandled condition three procedures deep: the main procedure's
+   default reports the division by zero in PL/I's terms, VMS's catch-all
+   adds its message and a traceback naming each active procedure, B, A,
+   and the main one, and as the image exits, A's FINISH ON-unit runs,
+   since A is still active (15.1.5: "it will be executed on image exit if
+   it is established in any block that is active"). */
+DEEPTRACE: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, N) FIXED BINARY(31);
+    CALL A;
+
+A: PROCEDURE;
+    ON FINISH PUT SKIP LIST('A: cleaning up at FINISH');
+    CALL B;
+END A;
+
+B: PROCEDURE;
+    N = 0;
+    I = 1 / N;
+END B;
+END DEEPTRACE;

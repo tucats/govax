@@ -124,7 +124,7 @@ Revised by the survey (A.14; A.15, question 13).
 8. **The interim conditions become PL/I's** (done 2026-12-01): `PLIG$ERROR`'s codes,
    the conversions' `OTS$_` values, MTHRTL's conditions, LIB$GET_VM's
    failure (A.12).
-9. **End to end**: programs that recover from overflow and zero division,
+9. **End to end** (done 2026-12-01): programs that recover from overflow and zero division,
    a recursive search abandoned by a GOTO, FINISH cleanup, traceback of
    an unhandled condition.
 10. **Close-out**: PLI-INTERNALS.md's section on conditions; PLI.md's
@@ -363,6 +363,19 @@ Revised by the survey (A.14; A.15, question 13).
   comments and README rows updated. Corpus: `errcodes.pli` (with its
   `.msg`; both paging modes). PLI.md's 9.7, and the ERROR texts in 6.10,
   7.2, 7.7, 8.2, 8.4, and 17. The full suite passed.
+- **2026-12-01:** Subtask 9, end to end. The subtasks' corpus programs
+  cover recovery from overflow and zero division (`conds`, `onfaults`),
+  a recursive search abandoned by a GOTO (`nonlocal`), FINISH (`finish`,
+  `finerr`), and the error causes (`errcodes`); two more put them
+  together. `evaluate.pli`: a recursive-descent evaluator of seven
+  expressions whose evaluating procedure's ON-units take a division by
+  zero, an overflow, and a syntax error the parser signals as a
+  VAXCONDITION value of its own, each going to a label of that procedure
+  past the EXPR, TERM, and FACTOR activations between, and whose FINISH
+  ON-unit writes the summary. `deeptrace.pli`: a division by zero three
+  procedures deep with no ON-unit, its PL/I report, VMS's message and a
+  traceback of the three procedures, then the middle procedure's FINISH
+  ON-unit at image exit. Both worked by hand and right at their first run.
 
 # Part A — the survey (2026-12-01)
 

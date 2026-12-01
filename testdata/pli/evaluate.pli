@@ -1,0 +1,106 @@
+/* End to end: a recursive-descent evaluator of arithmetic expressions,
+   recovering from each kind of failure. EVAL establishes ON-units for
+   ZERODIVIDE and FIXEDOVERFLOW (the hardware's integer traps, raised deep
+   in the recursion) and for a syntax error the parser signals as a
+   VAXCONDITION value of its own; each writes what went wrong and goes to
+   FAILED in EVAL, abandoning however many activations of EXPR, TERM, and
+   FACTOR are between. A FINISH ON-unit writes the summary when the main
+   procedure ends. */
+EVALUATE: PROCEDURE OPTIONS(MAIN);
+    DECLARE EXPRS(7) CHARACTER(20) VARYING INITIAL(
+        '1+2*3', '(4+5)*6', '7/(3-3)', '2147483647+1', '12*(3+', 'ABC',
+        '100/7');
+    DECLARE TEXT CHARACTER(20) VARYING, (I, POS, DONE, ERRORS) FIXED BINARY(31);
+    DECLARE SYNTAX FIXED BINARY(31) INITIAL(134250521); /* ^X08008019 */
+
+    ON FINISH BEGIN;
+        PUT SKIP LIST('expressions:');
+        PUT SKIP LIST(DONE);
+        PUT SKIP LIST('errors:');
+        PUT SKIP LIST(ERRORS);
+    END;
+
+    DONE = 0;
+    ERRORS = 0;
+    DO I = 1 TO 7;
+        CALL EVAL(EXPRS(I));
+        DONE = DONE + 1;
+    END;
+
+EVAL: PROCEDURE(E);
+    DECLARE E CHARACTER(20) VARYING, V FIXED BINARY(31);
+
+    ON ZERODIVIDE BEGIN;
+        PUT SKIP LIST('  division by zero');
+        GOTO FAILED;
+    END;
+    ON FIXEDOVERFLOW BEGIN;
+        PUT SKIP LIST('  overflow');
+        GOTO FAILED;
+    END;
+    ON VAXCONDITION(SYNTAX) BEGIN;
+        PUT SKIP LIST('  syntax error at character');
+        PUT SKIP LIST(POS);
+        GOTO FAILED;
+    END;
+
+    TEXT = E;
+    POS = 1;
+    PUT SKIP LIST(TEXT);
+    V = EXPR();
+    IF POS <= LENGTH(TEXT) THEN SIGNAL VAXCONDITION(SYNTAX);
+    PUT SKIP LIST(V);
+    RETURN;
+FAILED:
+    ERRORS = ERRORS + 1;
+END EVAL;
+
+EXPR: PROCEDURE RETURNS(FIXED BINARY(31));
+    DECLARE V FIXED BINARY(31);
+    V = TERM();
+    DO WHILE (PEEK() = '+' | PEEK() = '-');
+        IF NEXTCH() = '+' THEN V = V + TERM();
+        ELSE V = V - TERM();
+    END;
+    RETURN(V);
+END EXPR;
+
+TERM: PROCEDURE RETURNS(FIXED BINARY(31));
+    DECLARE V FIXED BINARY(31);
+    V = FACTOR();
+    DO WHILE (PEEK() = '*' | PEEK() = '/');
+        IF NEXTCH() = '*' THEN V = V * FACTOR();
+        ELSE V = V / FACTOR();
+    END;
+    RETURN(V);
+END TERM;
+
+FACTOR: PROCEDURE RETURNS(FIXED BINARY(31));
+    DECLARE V FIXED BINARY(31);
+    IF PEEK() = '(' THEN DO;
+        POS = POS + 1;
+        V = EXPR();
+        IF PEEK() ^= ')' THEN SIGNAL VAXCONDITION(SYNTAX);
+        POS = POS + 1;
+        RETURN(V);
+    END;
+    IF INDEX('0123456789', PEEK()) = 0 THEN SIGNAL VAXCONDITION(SYNTAX);
+    V = 0;
+    DO WHILE (INDEX('0123456789', PEEK()) > 0);
+        V = V * 10 + INDEX('0123456789', NEXTCH()) - 1;
+    END;
+    RETURN(V);
+END FACTOR;
+
+PEEK: PROCEDURE RETURNS(CHARACTER(1));
+    IF POS > LENGTH(TEXT) THEN RETURN(' ');
+    RETURN(SUBSTR(TEXT, POS, 1));
+END PEEK;
+
+NEXTCH: PROCEDURE RETURNS(CHARACTER(1));
+    DECLARE C CHARACTER(1);
+    C = PEEK();
+    POS = POS + 1;
+    RETURN(C);
+END NEXTCH;
+END EVALUATE;

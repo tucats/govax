@@ -1,0 +1,21 @@
+1+2*3
+             7
+(4+5)*6
+            54
+7/(3-3)
+  division by zero
+2147483647+1
+  overflow
+12*(3+
+  syntax error at character
+             7
+ABC
+  syntax error at character
+             1
+100/7
+            14
+expressions:
+             7
+errors:
+             4
+  $STATUS == "%X00000001"
