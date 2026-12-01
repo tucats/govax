@@ -98,7 +98,7 @@ Revised by the survey (A.19, question 15).
    VARYING targets; a record's size not the target's; ENDFILE; the
    access checks of A.3 (NOTREC, READOUT, WRITEIN, NOTUPDATE, NOFROM,
    NOCURREC).
-3. **Relative files and keys by number**: KEY, KEYFROM, KEYTO by record
+3. **Relative files and keys by number** (done 2026-12-01): KEY, KEYFROM, KEYTO by record
    number; DIRECT; DELETE; a fixed-length sequential file by record
    number; MATCH_GREATER and MATCH_GREATER_EQUAL (RMS: KGE and KGT on a
    relative file, A.17); **the KEY condition** with ONKEY and ONCODE's
@@ -195,6 +195,41 @@ Revised by the survey (A.19, question 15).
   dump names a class VS descriptor. PLI.md's two compiler-message
   examples, which showed READ and PUT EDIT as not implemented, now show a
   pseudovariable as GET's target (run on govax).
+- **2026-12-01:** Subtask 3, relative files and keys by number. sema:
+  KEY and KEYFROM take any computational value (`Record.Key`), KEYTO a
+  computational scalar variable (`KeyTo`; BIT and picture targets NOTIMPL),
+  OPTIONS' MATCH_GREATER and MATCH_GREATER_EQUAL as constant Booleans
+  (`Rec...` bits), each statement's OPTIONS checked against 18.1.5's lists
+  (BADOPTION; the others NOTIMPL until their subtasks), MATCH without KEY
+  and both MATCHes reported; KEYTO's and SET's argument written as an
+  expression is NOTVARIABLE (`variableForm`; `target` leaves that to its
+  caller). A FILE VARIABLE in ON, REVERT, and SIGNAL (`Condition.FileVar`,
+  Phase 128's follow-up): the IR reads its value, the file's block, when
+  the statement runs, and SIGNAL describes the name in the block. The IR:
+  the key's and KEYTO's descriptors (a VARYING KEYTO class VS), the
+  control's RC_KEY, RC_KEYTO, and the OPTIONS bits. GOVAX$PLIRTL:
+  `KEY_LONG` converts a key to a record number (binary, packed, floating
+  truncated, a bit string, a character string or a scaled number read as
+  an integer; anything else RMS$_KEY); keyed `$GET`, `$PUT`, and `$FIND`
+  then `$UPDATE` or `$DELETE`, RAC KEY, the MATCH options as ROP KGT and
+  KGE; KEYTO from RAB$L_BKT on a relative file, from the RFA over the
+  word-padded record size on a fixed-length sequential one (`STORE_LONG`
+  assigns it to a binary, packed, floating, or character variable); the
+  KEY condition (`SIGNAL_KEY`: the file's name, cell, the key as text for
+  ONKEY, FILENAME, RMS's status) for RNF, REX, DUP, MRN, KEY, KSZ, CHG,
+  RFA, and EOF on a keyed statement; NOTKEYD, NOTSQL, NOKEY. PLIRTL_FILE:
+  a KEYED OUTPUT file is created relative (MRS 480, MRN 0), a KEYED open
+  of a variable-length sequential file is UNDEFINEDFILE with INVFORGKEY;
+  the FCB has a key buffer. PLIRTL_CONDITION: ONCODE in a KEY ON-unit is
+  RMS's status, as for UNDEFINEDFILE. RMS (Decision 22): a relative file's
+  keyed `$GET` and `$FIND` take ROP KGE and KGT (the next occupied cell at
+  or after, or after, the number), which matched exactly before (A.17's
+  item 2). Corpus: `relfile` (DIRECT OUTPUT, keys of three types, REX,
+  KEYTO, MATCH options, RNF and KEY, DIRECT UPDATE, a FILE VARIABLE's
+  KEY ON-unit after REVERT) and `keyerr` (KEY's default to an ERROR
+  ON-unit with ONKEY and ONCODE, INVFORGKEY, NOTKEYD, NOTSQL, an unhandled
+  KEY's report). A.4's EOF on a keyed read of a fixed-length file past its
+  end is KEY with ONCODE RMS$_EOF, *govax's choice*.
 
 # Part A — the survey (2026-12-01)
 

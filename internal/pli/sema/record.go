@@ -60,6 +60,39 @@ type Record struct {
 	// Set is READ's SET pointer variable, which is set to the buffer the
 	// record is read into (18.1.1), nil without SET.
 	Set Expr
+
+	// Key is KEY's or KEYFROM's expression, any computational value,
+	// which GOVAX$PLIRTL converts to the file's key when the statement
+	// runs (A.4); KeyTo is KEYTO's variable, which it converts the key
+	// of the record read to. Either is nil without its option.
+	Key, KeyTo Expr
+
+	// Options are the OPTIONS list's bits (the Rec... ones).
+	Options int
+}
+
+// A record statement's OPTIONS (18.1.5), as bits GOVAX$PLIRTL takes in
+// its control (A.14).
+const (
+	// RecMatchGreater is MATCH_GREATER: the first record whose key is
+	// greater than KEY's.
+	RecMatchGreater = 1 << iota
+
+	// RecMatchGreaterEqual is MATCH_GREATER_EQUAL: KEY's record, or the
+	// first whose key is greater.
+	RecMatchGreaterEqual
+)
+
+// recordOptions are the OPTIONS each record statement takes (18.1.1 to
+// 18.1.4); those this phase hasn't come to yet are NOTIMPL.
+var recordOptions = map[RecordKind][]string{
+	RecordRead: {"FIXED_CONTROL_TO", "INDEX_NUMBER", "MATCH_GREATER", "MATCH_GREATER_EQUAL",
+		"RECORD_ID", "RECORD_ID_FROM", "RECORD_ID_TO"},
+	RecordWrite: {"FIXED_CONTROL_FROM", "RECORD_ID_TO"},
+	RecordRewrite: {"FIXED_CONTROL_FROM", "INDEX_NUMBER", "MATCH_GREATER", "MATCH_GREATER_EQUAL",
+		"RECORD_ID", "RECORD_ID_FROM", "RECORD_ID_TO"},
+	RecordDelete: {"FAST_DELETE", "INDEX_NUMBER", "MATCH_GREATER", "MATCH_GREATER_EQUAL",
+		"RECORD_ID", "RECORD_ID_FROM"},
 }
 
 // record analyzes a READ, WRITE, REWRITE, or DELETE statement: its
@@ -85,14 +118,14 @@ func (a *analyzer) record(base StmtBase, s *ast.RecordIO) Stmt {
 		case "SET":
 			stmt.Set = a.setPointer(o)
 			ok = ok && stmt.Set != nil
-		case "KEY", "KEYTO", "KEYFROM":
-			a.notImpl(o.Pos, "the "+o.Name+" option")
-
-			ok = false
+		case "KEY", "KEYFROM":
+			stmt.Key = a.keyValue(o)
+			ok = ok && stmt.Key != nil
+		case "KEYTO":
+			stmt.KeyTo = a.keyTarget(o)
+			ok = ok && stmt.KeyTo != nil
 		case "OPTIONS":
-			a.notImpl(o.Pos, "the OPTIONS option of a "+name+" statement")
-
-			ok = false
+			ok = a.recordOpts(stmt, o.Options) && ok
 		}
 	}
 
@@ -154,6 +187,120 @@ func (a *analyzer) recordCombinations(stmt *Record, options []*ast.Option) bool 
 
 			ok = false
 		}
+	}
+
+	if stmt.Options&(RecMatchGreater|RecMatchGreaterEqual) != 0 && given["KEY"] == nil {
+		a.report("RECORDNEEDS", stmt.Pos, stmt.Kind.String(), "the KEY option when it gives MATCH_GREATER or MATCH_GREATER_EQUAL", "18.1.5")
+
+		ok = false
+	}
+
+	return ok
+}
+
+// keyValue analyzes KEY(e) or KEYFROM(e) (18.1.1, 18.1.2): e any
+// computational value. Its conversion to the file's key, whose type is
+// the file's, is GOVAX$PLIRTL's (A.4).
+func (a *analyzer) keyValue(o *ast.Option) Expr {
+	e := a.expr(o.Arg())
+
+	switch t := e.Type(); {
+	case t.Kind == Invalid:
+		return nil
+	case t.IsArithmetic(), t.Kind == Character, t.Kind == Bit, t.Kind == Picture:
+		return e
+	default:
+		a.report("OPTIONTYPE", o.Arg().Position(), o.Name, "a computational value", t.String())
+
+		return nil
+	}
+}
+
+// keyTarget analyzes KEYTO(v) (18.1.1): v a variable of a computational
+// type the program may change, a scalar, not an unaligned bit string.
+// The key is converted to its type.
+func (a *analyzer) keyTarget(o *ast.Option) Expr {
+	if !a.variableForm(o.Arg()) {
+		return nil
+	}
+
+	v := a.target(o.Arg())
+	if v == nil {
+		return nil
+	}
+
+	switch v.(type) {
+	case *Ref, *Elem:
+	default:
+		a.report("RECORDTARGET", o.Arg().Position(), "KEYTO", "a variable reference")
+
+		return nil
+	}
+
+	switch t := v.Type(); {
+	case t.Kind == Invalid:
+		return nil
+	case t.Kind == Bit || t.Kind == Picture:
+		a.notImpl(o.Arg().Position(), "a "+t.String()+" variable as KEYTO's")
+
+		return nil
+	case t.Star:
+		a.notImpl(o.Arg().Position(), "a CHARACTER(*) variable as KEYTO's")
+
+		return nil
+	case !t.IsArithmetic() && t.Kind != Character:
+		a.report("OPTIONTYPE", o.Arg().Position(), "KEYTO", "a computational variable", t.String())
+
+		return nil
+	}
+
+	return v
+}
+
+// recordOpts analyzes a record statement's OPTIONS list (18.1.5): each
+// option one the statement takes, MATCH_GREATER and MATCH_GREATER_EQUAL
+// not both; a Boolean option takes a constant, or nothing for '1'B.
+func (a *analyzer) recordOpts(stmt *Record, options []*ast.Option) bool {
+	ok := true
+	name := stmt.Kind.String()
+	bits := map[string]int{"MATCH_GREATER": RecMatchGreater, "MATCH_GREATER_EQUAL": RecMatchGreaterEqual}
+
+	for _, o := range options {
+		valid := false
+
+		for _, v := range recordOptions[stmt.Kind] {
+			valid = valid || v == o.Name
+		}
+
+		switch bit, isBit := bits[o.Name]; {
+		case !valid:
+			a.report("BADOPTION", o.Pos, o.Name, name+" OPTIONS")
+
+			ok = false
+		case isBit:
+			switch arg := o.Arg(); arg.(type) {
+			case nil:
+				stmt.Options |= bit
+			case *ast.BitString, *ast.Number:
+				if constTrue(arg) {
+					stmt.Options |= bit
+				}
+			default:
+				a.notImpl(arg.Position(), o.Name+" with a value that isn't a constant")
+
+				ok = false
+			}
+		default:
+			a.notImpl(o.Pos, "the "+o.Name+" option")
+
+			ok = false
+		}
+	}
+
+	if stmt.Options&RecMatchGreater != 0 && stmt.Options&RecMatchGreaterEqual != 0 {
+		a.report("RECORDCOMBO", stmt.Pos, "MATCH_GREATER", "MATCH_GREATER_EQUAL", name)
+
+		ok = false
 	}
 
 	return ok
@@ -226,6 +373,10 @@ func (a *analyzer) recordData(stmt *Record, o *ast.Option) bool {
 // setPointer analyzes READ's SET(p) (18.1.1): p a POINTER variable the
 // program may change.
 func (a *analyzer) setPointer(o *ast.Option) Expr {
+	if !a.variableForm(o.Arg()) {
+		return nil
+	}
+
 	p := a.target(o.Arg())
 	if p == nil {
 		return nil
@@ -248,6 +399,22 @@ func (a *analyzer) setPointer(o *ast.Option) Expr {
 	a.report("OPTIONTYPE", o.Arg().Position(), "SET", "a POINTER variable", "a pseudovariable")
 
 	return nil
+}
+
+// variableForm reports whether an option's argument is written as a
+// variable reference (a name, perhaps subscripted, qualified, or located),
+// reporting it (NOTVARIABLE) if it is an expression, which target leaves
+// to its caller.
+func (a *analyzer) variableForm(e ast.Expr) bool {
+	switch e.(type) {
+	case *ast.Name, *ast.Apply, *ast.Qualified, *ast.Locate:
+		return true
+	}
+
+	a.expr(e)
+	a.report("NOTVARIABLE", e.Position(), "this", "an expression")
+
+	return false
 }
 
 // recordAllowed checks a statement against what its file's declaration
@@ -320,6 +487,27 @@ func recordText(s *Record) string {
 
 	if s.Set != nil {
 		text += " SET(" + Expression(s.Set) + ")"
+	}
+
+	if s.Key != nil {
+		option := "KEY"
+		if s.Kind == RecordWrite {
+			option = "KEYFROM"
+		}
+
+		text += " " + option + "(" + Expression(s.Key) + ")"
+	}
+
+	if s.KeyTo != nil {
+		text += " KEYTO(" + Expression(s.KeyTo) + ")"
+	}
+
+	if s.Options&RecMatchGreater != 0 {
+		text += " MATCH_GREATER"
+	}
+
+	if s.Options&RecMatchGreaterEqual != 0 {
+		text += " MATCH_GREATER_EQUAL"
 	}
 
 	return text

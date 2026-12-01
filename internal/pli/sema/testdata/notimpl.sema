@@ -3,24 +3,24 @@
 42:1     SECOND  entry  external
 44:9     OUTER  FIXED BINARY(31)  static $DATA
 21:5     SYSPRINT  file  external  contextual
-2:1    PROCEDURE LATER OPTIONS(MAIN) RETURNS(FIXED BINARY(31)) in R0:R1 frame 100
-3:13     F  FLOAT BINARY(24)  at -8
-3:22     D  FIXED DECIMAL(5)  at -89
-3:42     V  CHARACTER(10) VARYING  at -84
-3:62     ARR  (1:10) FIXED BINARY(31)  strides 4  origin -4  at -48
-4:15     S  structure of 4 bytes  at -52
+2:1    PROCEDURE LATER OPTIONS(MAIN) RETURNS(FIXED BINARY(31)) in R0:R1 frame 116
+3:13     F  FLOAT BINARY(24)  at -24
+3:22     D  FIXED DECIMAL(5)  at -105
+3:42     V  CHARACTER(10) VARYING  at -100
+3:62     ARR  (1:10) FIXED BINARY(31)  strides 4  origin -4  at -64
+4:15     S  structure of 4 bytes  at -68
 4:20       2 M  FIXED BINARY(31)  +0
-5:13     P  FIXED BINARY(15,2)  at -86
+5:13     P  FIXED BINARY(15,2)  at -102
 5:35     STAR  (broken)  [CHARACTER(*) (broken)]
-5:49     LEN  CHARACTER(*)  at -60
-6:13     K  CHARACTER(4)  at -93  INITIAL('   5':CHAR(4))
-7:13     J  FIXED BINARY(31)  at -64
-7:30     C  CHARACTER(5)  at -98
-7:41     B  CHARACTER(1)  at -99
-7:52     G  FILE  at -68
+5:49     LEN  CHARACTER(*)  at -76
+6:13     K  CHARACTER(4)  at -109  INITIAL('   5':CHAR(4))
+7:13     J  FIXED BINARY(31)  at -80
+7:30     C  CHARACTER(5)  at -114
+7:41     B  CHARACTER(1)  at -115
+7:52     G  FILE  at -84
 9:1      L  label
 2:13     X  parameter  implicit
-5:58     N  FIXED BINARY(31)  at -72  implicit
+5:58     N  FIXED BINARY(31)  at -88  implicit
 15:9     INDEX  built-in  contextual
 8:5      GOTO L
 9:1      L: J = cvt((cvt(J):FLT BIN(53) D ** cvt(cvt(C):DEC(31)):BIN(31)):FLT BIN(53) D):BIN(31)
@@ -48,6 +48,9 @@
 28:5     PUT FILE(SYSPRINT) SKIP(0:BIN(5)) LIST(J)
 29:5     PUT FILE(SYSPRINT) SKIP(J) LIST(J)
 30:5     PUT FILE(SYSPRINT) LIST(J)
+31:5     ON ENDFILE(G) CELL(0) BEGIN
+31:19      J = 1:BIN(5)
+31:19    END
 32:13    J = 1:BIN(5)
 33:5     RETURN(J)
 34:5     J = cvt((-cvt(C):DEC(31)):DEC(31)):BIN(31)
@@ -80,7 +83,6 @@
 19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
 20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment
 25:8 NOTIMPL a CHARACTER(5) control variable is not implemented yet
-31:16 NOTIMPL a FILE VARIABLE in a condition is not implemented yet
 34:10 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 35:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
 35:9 ASSIGNCVT this BIT(31) value is converted to FIXED BINARY(31) by the assignment

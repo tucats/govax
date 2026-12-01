@@ -109,6 +109,29 @@ func (l *lowerer) signal(s *sema.Signal) {
 	switch {
 	case c.Code == sema.CondVax:
 		args = []Value{l.long(c.Value)}
+	case c.FileVar != nil:
+		// A FILE VARIABLE's file: its block, read now, and its name, the
+		// counted string 12 bytes in (fileCell's layout), described.
+		block := l.temporary(Temporary, 4, "a condition's file, its block")
+		l.add(&Assign{To: Mem{Slot: block}, Value: l.long(c.FileVar)})
+
+		d := Descriptor{Class: ClassS, Dtype: DtypeT}
+		proto := l.descriptor(d)
+		name := l.temporary(DescriptorSlot, d.Size(), "a condition's file's name, described")
+		l.add(&Move{To: Text{At: Mem{Slot: name}, Length: d.Size()}, From: Text{At: Mem{Datum: proto}, Length: d.Size()}})
+		l.add(&Assign{To: Mem{Slot: name, Offset: 4}, Value: &Op{Kind: Add,
+			Left: &Load{From: Mem{Slot: block}, W: Long}, Right: &Const{Value: fileName + 1, W: Long}}})
+		l.add(&Assign{To: Mem{Slot: name}, Value: &Convert{To: Word,
+			From: &Field{At: Mem{Slot: block, Deferred: true, Offset: fileName}, Size: &Const{Value: 8, W: Long}}}})
+
+		args = []Value{
+			&Symbolic{Name: c.Code.SignalValue(), W: Long},
+			&Const{Value: 4, W: Long},
+			&Addr{Of: Mem{Slot: name}},
+			&Load{From: Mem{Slot: block}, W: Long},
+			&Const{Value: signalFromStatement, W: Long},
+			&Const{Value: 0, W: Long},
+		}
 	case c.File != nil:
 		name := l.descriptor(Descriptor{Class: ClassS, Dtype: DtypeT, Length: len(c.File.Name), Points: l.text(c.File.Name)})
 		args = []Value{
@@ -132,6 +155,8 @@ func (l *lowerer) qualifier(c *sema.Condition) Value {
 	switch {
 	case c.File != nil:
 		return &Addr{Of: Mem{Static: l.statics.fileCell(c.File)}}
+	case c.FileVar != nil:
+		return l.long(c.FileVar)
 	case c.Value != nil:
 		return l.long(c.Value)
 	}

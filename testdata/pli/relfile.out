@@ -1,0 +1,17 @@
+KEY     3       '0'B    '1'B    '0'B
+             1  nut                        250
+             3  bolt                       100
+             7  washer                      75
+washer                      75
+KEY     5       '1'B    '0'B    '0'B
+washer                      75
+washer                      75
+bolt                       100
+KEY     x       '0'B    '0'B    '1'B
+KEY     3       '1'B    '0'B    '0'B
+             1  nut                        200
+F       PARTS   9
+             1  nut                        999
+             2  gear                         5
+             7  washer                      75
+  $STATUS == "%X00000001"

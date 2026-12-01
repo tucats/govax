@@ -643,12 +643,30 @@ func (ctx *Context) relativeLocate(rabAddr uint32, h *FileHandle, find bool) (ui
 			n = r.vbn
 		}
 
-		if cell, err = l.readCell(h.File, n); err != nil {
-			return fail(rmsDeviceError)
-		}
+		switch {
+		case rac == racKey && rop&(ropKGE|ropKGT) != 0:
+			// A generic match (ROP's KGE and KGT): the first record at
+			// or after the number, or after it, as on an indexed file.
+			from := n
+			if rop&ropKGT != 0 {
+				from = n + 1
+			}
 
-		if !holdsRecord(cell) {
-			return fail(rmsRecordNotFound)
+			if n, cell, err = h.relativeScan(from); err != nil {
+				return fail(rmsDeviceError)
+			}
+
+			if n == 0 {
+				return fail(rmsRecordNotFound)
+			}
+		default:
+			if cell, err = l.readCell(h.File, n); err != nil {
+				return fail(rmsDeviceError)
+			}
+
+			if !holdsRecord(cell) {
+				return fail(rmsRecordNotFound)
+			}
 		}
 	default:
 		return fail(rmsInvalidRAC)

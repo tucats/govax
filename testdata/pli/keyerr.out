@@ -1,0 +1,17 @@
+UNDEFINEDFILE   S       '1'B
+ERROR   S       '0'B    '1'B    '0'B    <>
+ERROR   K       '0'B    '0'B    '1'B    <>
+ERROR   K       '1'B    '0'B    '0'B    <2>
+unhandled
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-KEY, PL/I KEY condition, file K
+%PLI-F-KEY, PL/I KEY condition, file K
+-PLI-I-FILENAME, file name KEYERR.DAT
+-RMS-E-RNF, record not found
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+                                                           00000000  00000000
+                                                           00000000  00000000
+KEYERR          KEYERR                                     00000000  00000000
+  $STATUS == "%X101E8024"

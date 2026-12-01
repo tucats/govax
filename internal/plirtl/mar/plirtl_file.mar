@@ -114,7 +114,9 @@ FCB_NAM		= FCB_RAB+RAB$C_BLN
 FCB_ESA		= FCB_NAM+NAM$C_BLN	; the expanded name (255)
 FCB_TITLE	= FCB_ESA+256		; the name opened, a counted string
 FCB_DNA		= FCB_TITLE+256		; the default name, a counted string
-FCB_BLN		= FCB_DNA+256
+FCB_KEYBUF	= FCB_DNA+256		; a record statement's key, converted
+					;  to the file's key (PLIRTL_RECORD)
+FCB_BLN		= FCB_KEYBUF+256
 
 F_OPEN		= 0			; the FCB_FLAGS bits: open,
 F_PRINT		= 1			;  a print file,
@@ -443,7 +445,15 @@ OPEN_FILE:
 64$:	$CONNECT RAB=R3
 	BLBS	R0,65$
 	BRW	FAILRMS
-65$:	BBC	#DEV$V_TRM,FAB$L_DEV(R2),66$
+65$:	BITL	#A_KEYED,R6		; KEYED: a file with keys, relative,
+	BEQL	651$			;  indexed, or of fixed-length records
+	CMPB	FAB$B_ORG(R2),#FAB$C_SEQ ;  (Table 18-1; UNDEFINEDFILE,
+	BNEQ	651$			;  16.1.2.2)
+	CMPB	FAB$B_RFM(R2),#FAB$C_FIX
+	BEQL	651$
+	MOVL	#PLI$_INVFORGKEY,R0
+	BRW	FAIL
+651$:	BBC	#DEV$V_TRM,FAB$L_DEV(R2),66$
 	BBSS	#F_TERM,FCB_FLAGS(R11),66$
 66$:	MOVL	#INPUT_SIZE,R6		; the buffer's size
 	BRW	80$
@@ -458,9 +468,14 @@ OPEN_FILE:
 	BITL	#A_RECORD,R6		; a record file: sequential, variable-
 	BEQL	710$			;  length records of 510 bytes at most,
 	MOVW	#STREAM_SIZE,FAB$W_MRS(R2) ; CR carriage control (16.1.2.2,
-	$CREATE	FAB=R2			;  18.2.1, UG 9.4); no buffer, its
-	BLBS	R0,701$			;  records written from the program's
-	BRW	FAILRMS			;  variables
+	BITL	#A_KEYED,R6		;  18.2.1, UG 9.4); a KEYED one is a
+	BEQL	700$			;  relative file, of 480 bytes at most
+	MOVB	#FAB$C_REL,FAB$B_ORG(R2) ;  and any number of them (16.1.2.2,
+	MOVW	#480,FAB$W_MRS(R2)	;  18.3.2); no buffer, the records
+	CLRL	FAB$L_MRN(R2)		;  written from the program's
+700$:	$CREATE	FAB=R2			;  variables
+	BLBS	R0,701$
+	BRW	FAILRMS
 701$:	$CONNECT RAB=R3
 	BLBS	R0,702$
 	BRW	FAILRMS

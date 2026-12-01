@@ -120,6 +120,11 @@ type Condition struct {
 	File  *Symbol
 	Value Expr
 	Pos   source.Pos
+
+	// FileVar is a file condition's FILE VARIABLE (or parameter), whose
+	// value, the file's block, is read when the statement runs; File is
+	// nil then.
+	FileVar Expr
 }
 
 // On is an ON statement (15.1): it establishes Unit, an ON-unit block, for
@@ -285,12 +290,12 @@ func (a *analyzer) condition(c *ast.Condition) (*Condition, bool) {
 		}
 
 		// A condition's file is a file block's address, known when
-		// compiling only for a file constant; a FILE VARIABLE's file
-		// would have to be read when the ON, REVERT, or SIGNAL runs.
+		// compiling for a file constant; a FILE VARIABLE's is read when
+		// the ON, REVERT, or SIGNAL runs (FileVar).
 		if file.Class != File {
-			a.notImpl(name.Pos, "a FILE VARIABLE in a condition")
+			cond.FileVar = a.fileExpr(name)
 
-			return nil, false
+			return cond, cond.FileVar != nil
 		}
 
 		cond.File = file

@@ -584,6 +584,8 @@ func conditionText(c *Condition) string {
 	switch {
 	case c.File != nil:
 		return c.Name + "(" + c.File.Name + ")"
+	case c.FileVar != nil:
+		return c.Name + "(" + Expression(c.FileVar) + ")"
 	case c.Value != nil:
 		return c.Name + "(" + Expression(c.Value) + ")"
 	}

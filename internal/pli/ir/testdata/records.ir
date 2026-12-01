@@ -3,40 +3,90 @@ static F  external F  44 bytes  the file F's block: its control block's address,
   +8  0.L
   +12  1.B
   +13  'F'
-routine RECS main frame 48
-  slot  LINE   -38   22  CHARACTER(20) VARYING
-  slot  REC    -12   8   structure of 8 bytes
-  slot  P      -16   4   POINTER
-  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
-  slot  $D1    -48   8   a record statement's VARYING variable's descriptor
+routine RECS main frame 88
+  slot  LINE   -62   22  CHARACTER(20) VARYING
+  slot  REC    -28   8   structure of 8 bytes
+  slot  P      -32   4   POINTER
+  slot  N      -36   4   FIXED BINARY(31)
+  slot  G      -40   4   FILE
+  slot  $ONTABLE -20   20  the ON-unit table: its cells, then their count
+  slot  $D1    -72   8   a record statement's VARYING variable's descriptor
+  slot  $D2    -84   12  a LIST item's descriptor
+  slot  $T1    -88   4   a condition's file, its block
   datum $K1    descriptor VS ? length 20 (prototype)
   datum $K2    descriptor S T length 8 (prototype)
   datum $K3    descriptor S T length 6 (prototype)
+  datum $K4    descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K5    text "12"
+  datum $K6    descriptor S T length 2 -> $K5
+  datum $K7    descriptor S T length 0 (prototype)
 B1:
-  ; line 5
+  ; line 7
   sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE+16 = 1.L
   assign $ONTABLE = 0.L
-  ; line 11
+  ; line 13
   move $D1(8) = $K1(8)
   assign $D1+4 = addr(LINE)
   call PLIG$READ(addr(F), 1.L, addr($D1), 0.L, 0.L, 0.L)
-  ; line 12
+  ; line 14
   move $D1(8) = $K2(8)
   assign $D1+4 = addr(REC)
   call PLIG$READ(addr(F), 1.L, addr($D1), 0.L, 0.L, 0.L)
-  ; line 13
-  call PLIG$READ(addr(F), 2.L, addr(P), 0.L, 0.L, 0.L)
-  ; line 14
-  call PLIG$REWRITE(addr(F), 0.L, 0.L, 0.L, 0.L, 0.L)
   ; line 15
+  call PLIG$READ(addr(F), 2.L, addr(P), 0.L, 0.L, 0.L)
+  ; line 16
+  call PLIG$REWRITE(addr(F), 0.L, 0.L, 0.L, 0.L, 0.L)
+  ; line 17
   move $D1(8) = $K3(8)
   assign $D1+4 = addr(REC)
   call PLIG$REWRITE(addr(F), 1.L, addr($D1), 0.L, 0.L, 0.L)
-  ; line 16
+  ; line 18
   call PLIG$DELETE(addr(F), 0.L, 0.L, 0.L, 0.L, 0.L)
-  ; line 17
+  ; line 19
   move $D1(8) = $K1(8)
   assign $D1+4 = addr(LINE)
   call PLIG$WRITE(addr(F), 1.L, addr($D1), 0.L, 0.L, 0.L)
-  ; line 18
+  ; line 20
+  move $D1(8) = $K2(8)
+  assign $D1+4 = addr(REC)
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(N)
+  call PLIG$READ(addr(F), 37.L, addr($D1), addr($D2), 0.L, 0.L)
+  ; line 21
+  move $D1(8) = $K1(8)
+  assign $D1+4 = addr(LINE)
+  call PLIG$READ(addr(F), 10.L, addr(P), 0.L, addr($D1), 0.L)
+  ; line 22
+  move $D1(8) = $K2(8)
+  assign $D1+4 = addr(REC)
+  move $D2(12) = $K4(12)
+  assign $D2+4 = addr(N)
+  call PLIG$READ(addr(F), 9.L, addr($D1), 0.L, addr($D2), 0.L)
+  ; line 23
+  move $D1(8) = $K2(8)
+  assign $D1+4 = addr(REC)
+  call PLIG$WRITE(addr(F), 5.L, addr($D1), addr($K6), 0.L, 0.L)
+  ; line 24
+  assign G = addr(F)
+  ; line 25
+  call PLIG$ON(0.L, 7.L, G.L, addr(RECS.ON$25))
+  ; line 26
+  assign $T1 = G.L
+  move $D1(8) = $K7(8)
+  assign $D1+4 = add($T1.L, 13.L)
+  assign $D1 = cvt.W(field(@$T1+12:8.L))
+  call LIB$SIGNAL(#PLI$_KEY.L, 4.L, addr($D1), $T1.L, 1.L, 0.L)
+  ; line 27
   return 1.L
+routine RECS.ON$25 frame 8
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $ARGLIST -8    4   the ON-unit's argument list: the signal and mechanism arrays
+B1:
+  ; line 25
+  assign $LINK = R1
+  assign $ARGLIST = AP
+  ; line 25
+  assign RECS.N($LINK.L) = 0.L
+  ; line 25
+  return 0.L

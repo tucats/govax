@@ -894,8 +894,12 @@ SPECIFIER:
 	BICL3	#NOT_COND_ID,R0,R2
 	BICL3	#NOT_COND_ID,#PLI$_UNDFILE,R3
 	CMPL	R2,R3			; UNDEFINEDFILE, from the library?
-	BEQL	20$
-	BICL3	#NOT_COND_ID,#PLI$_ERROR,R3
+	BEQL	2$
+	BICL3	#NOT_COND_ID,#PLI$_KEY,R3
+	CMPL	R2,R3			; KEY, likewise (PLIRTL_RECORD's
+	BNEQ	3$			;  SIGNAL_KEY: RMS's status)
+2$:	BRW	20$
+3$:	BICL3	#NOT_COND_ID,#PLI$_ERROR,R3
 	CMPL	R2,R3			; ERROR, with a cause?
 	BNEQ	10$
 	CMPL	(R1),#6
@@ -922,8 +926,9 @@ SPECIFIER:
 15$:	MOVL	44(R1),R0
 10$:	RET
 	;
-	; UNDEFINEDFILE as PLIRTL_FILE signals it: the file's arguments,
-	; FILENAME and its one, then the cause, an RMS status or a PLI$_ one.
+	; UNDEFINEDFILE as PLIRTL_FILE signals it, and KEY as PLIRTL_RECORD
+	; does: the file's arguments, FILENAME and its one, then the cause,
+	; an RMS status or a PLI$_ one.
 	;
 20$:	CMPL	(R1),#12
 	BLSS	10$

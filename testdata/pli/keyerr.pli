@@ -1,0 +1,53 @@
+/* The KEY condition's other paths (Phase 129): KEY with no ON-unit for
+   it, whose default is ERROR, taken by an ERROR ON-unit in which ONFILE,
+   ONKEY, and ONCODE (RMS$_RNF) are KEY's; a KEYED OPEN of a sequential
+   file of variable-length records (UNDEFINEDFILE, PLI$_INVFORGKEY); a
+   KEY on a file that isn't KEYED (PLI$_NOTKEYD) and a KEYTO on one that
+   isn't SEQUENTIAL (PLI$_NOTSQL), through a FILE VARIABLE; and last a KEY
+   condition no ON-unit takes: reported as ERROR, then by VMS with the
+   file's specification and RMS's status. */
+KEYERR: PROCEDURE OPTIONS(MAIN);
+    DECLARE (K, S) FILE RECORD;
+    DECLARE F FILE VARIABLE;
+    DECLARE 1 R, 2 NAME CHARACTER(6);
+    DECLARE N FIXED BINARY(31);
+    DECLARE RESUME LABEL VARIABLE;
+    DECLARE (RMS$_RNF, PLI$_INVFORGKEY, PLI$_NOTKEYD, PLI$_NOTSQL)
+        GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR BEGIN;
+        PUT SKIP LIST('ERROR', ONFILE(), ONCODE() = RMS$_RNF,
+            ONCODE() = PLI$_NOTKEYD, ONCODE() = PLI$_NOTSQL, '<' || ONKEY() || '>');
+        GOTO RESUME;
+    END;
+    ON UNDEFINEDFILE(S) BEGIN;
+        PUT SKIP LIST('UNDEFINEDFILE', ONFILE(), ONCODE() = PLI$_INVFORGKEY);
+    END;
+
+    OPEN FILE(K) TITLE('KEYERR.DAT') DIRECT OUTPUT;
+    R.NAME = 'one';
+    N = 1;
+    WRITE FILE(K) FROM(R) KEYFROM(N);
+    CLOSE FILE(K);
+    OPEN FILE(S) TITLE('KEYERR.SEQ') SEQUENTIAL OUTPUT;
+    WRITE FILE(S) FROM(R);
+    CLOSE FILE(S);
+
+    OPEN FILE(S) TITLE('KEYERR.SEQ') KEYED INPUT;
+    OPEN FILE(S) TITLE('KEYERR.SEQ') INPUT;
+    F = S;
+    RESUME = L1;
+    READ FILE(F) INTO(R) KEY(1);
+L1: CLOSE FILE(S);
+
+    OPEN FILE(K) TITLE('KEYERR.DAT') DIRECT INPUT;
+    F = K;
+    RESUME = L2;
+    READ FILE(F) INTO(R) KEYTO(N);
+L2: RESUME = L3;
+    READ FILE(K) INTO(R) KEY(2);
+L3: REVERT ERROR;
+    PUT SKIP LIST('unhandled');
+    READ FILE(K) INTO(R) KEY(99);
+    PUT SKIP LIST('not reached');
+END KEYERR;

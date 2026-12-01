@@ -1,12 +1,14 @@
 /* Record I/O (Phase 129): each statement one call, PLIG$READ, PLIG$WRITE,
    PLIG$REWRITE, or PLIG$DELETE, with the file's block, the control bits,
    and INTO's or FROM's descriptor (class VS for a VARYING scalar, class S
-   of its storage for any other) or SET's pointer's address. */
+   of its storage for any other) or SET's pointer's address; KEY's or
+   KEYFROM's value and KEYTO's variable by descriptor; and KEY of a FILE
+   VARIABLE, its block and name read when the statement runs. */
 RECS: PROCEDURE OPTIONS(MAIN);
     DECLARE F FILE RECORD UPDATE;
     DECLARE LINE CHARACTER(20) VARYING;
     DECLARE 1 REC, 2 NAME CHARACTER(6), 2 COUNT FIXED BINARY(15);
-    DECLARE P POINTER;
+    DECLARE P POINTER, N FIXED BINARY(31), G FILE VARIABLE;
 
     READ FILE(F) INTO(LINE);
     READ FILE(F) INTO(REC);
@@ -15,4 +17,11 @@ RECS: PROCEDURE OPTIONS(MAIN);
     REWRITE FILE(F) FROM(REC.NAME);
     DELETE FILE(F);
     WRITE FILE(F) FROM(LINE);
+    READ FILE(F) INTO(REC) KEY(N) OPTIONS(MATCH_GREATER_EQUAL);
+    READ FILE(F) SET(P) KEYTO(LINE);
+    READ FILE(F) INTO(REC) KEYTO(N);
+    WRITE FILE(F) FROM(REC) KEYFROM('12');
+    G = F;
+    ON KEY(G) N = 0;
+    SIGNAL KEY(G);
 END RECS;

@@ -1,6 +1,7 @@
 -      FILE BLOCK
 3:1      RECORD  entry  external
-3:1    PROCEDURE RECORD OPTIONS(MAIN) frame 256
+57:15    SYSPRINT  file  external  contextual
+3:1    PROCEDURE RECORD OPTIONS(MAIN) frame 272
 4:14     IN  file  external  [FILE EXTERNAL]
 4:18     OUT  file  external  [FILE EXTERNAL]
 4:23     UPD  file  external  [FILE EXTERNAL]
@@ -10,25 +11,26 @@
 5:13     DIN  file  external  [FILE INPUT EXTERNAL]
 5:29     DOUT  file  external  [FILE OUTPUT RECORD EXTERNAL]
 5:54     DUPD  file  external  [FILE UPDATE EXTERNAL]
-6:13     F  FILE  at -8
-7:13     LINE  CHARACTER(80) VARYING  at -154
-7:41     FIXED80  CHARACTER(80)  at -254
-8:15     REC  structure of 25 bytes  at -36
+6:13     F  FILE  at -24
+7:13     LINE  CHARACTER(80) VARYING  at -170
+7:41     FIXED80  CHARACTER(80)  at -270
+8:15     REC  structure of 25 bytes  at -52
 8:22       2 NAME  CHARACTER(20)  +0
 8:44       2 COUNT  FIXED BINARY(31)  +20
 9:15       2 FLAGS  BIT(8)  +24
-10:13    TABLE  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -174
-10:41    BITS  BIT(3)  at -255
-11:15    PACKED  structure of 1 bytes  at -40
+10:13    TABLE  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -190
+10:41    BITS  BIT(3)  at -271
+11:15    PACKED  structure of 1 bytes  at -56
 11:25      2 A  BIT(3)  +0
 11:37      2 B  BIT(5)  +0.3
-12:15    ROWS  (1:3) structure of 8 bytes  strides 8  origin -8  at -64
+12:15    ROWS  (1:3) structure of 8 bytes  strides 8  origin -8  at -80
 12:26      2 X  (1:3) FIXED BINARY(31)  strides 8  origin -8  +0
 12:37      2 Y  (1:3) FIXED BINARY(31)  strides 8  origin -8  +4
-13:13    PTR  POINTER  at -68
+13:13    PTR  POINTER  at -84
 13:26    BUF  CHARACTER(80)  based
-14:13    K  FIXED BINARY(31)  at -72
+14:13    K  FIXED BINARY(31)  at -88
 15:13    RO  CHARACTER(4)  readonly $PDATA  INITIAL('ABCD':CHAR(4))
+57:29    ONKEY  built-in  contextual
 17:5     READ FILE(IN) INTO(LINE) varying
 18:5     READ FILE(IN) INTO(REC) 25 bytes
 19:5     READ FILE(IN) INTO(TABLE) 20 bytes
@@ -42,7 +44,23 @@
 27:5     DELETE FILE(UPD)
 28:5     F = ANY
 29:5     READ FILE(F) INTO(FIXED80) 80 bytes
-49:1   END RECORD
+46:5     READ FILE(DUPD) INTO(LINE) varying KEY(K)
+50:5     READ FILE(ANY) INTO(REC) 25 bytes KEY(K) MATCH_GREATER
+51:5     READ FILE(ANY) INTO(REC) 25 bytes KEY(('A':CHAR(1) || LINE):CHAR(81) VAR) MATCH_GREATER_EQUAL
+52:5     READ FILE(ANY) SET(PTR) KEYTO(LINE)
+53:5     READ FILE(ANY) INTO(REC) 25 bytes KEYTO(FIXED80)
+54:5     WRITE FILE(ANY) FROM(REC) 25 bytes KEYFROM((K + 1:BIN(5)):BIN(31))
+55:5     REWRITE FILE(ANY) FROM(REC) 25 bytes KEY(BITS)
+56:5     DELETE FILE(ANY) KEY(3.5E+00:FLT DEC(2) F)
+57:5     ON KEY(F) CELL(0) BEGIN
+57:15      PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(ONKEY():CHAR(255) VAR)
+57:15    END
+58:5     REVERT KEY(F)
+59:5     SIGNAL KEY(F)
+57:15    ON-UNIT frame 0
+57:15      PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(ONKEY():CHAR(255) VAR)
+57:15    END
+71:1   END RECORD
 --- messages
 31:5 RECORDNEEDS a READ statement needs the INTO or SET option (18.1.1)
 32:30 RECORDCOMBO the INTO and SET options can't both be given in a READ statement (18.1)
@@ -59,7 +77,16 @@
 43:5 RECORDACCESS a WRITE statement can't use DIN, which is declared INPUT (Table 18-1)
 44:5 RECORDACCESS a REWRITE statement can't use DIN, which is declared INPUT (Table 18-1)
 45:5 RECORDACCESS a DELETE statement can't use DOUT, which is declared OUTPUT (Table 18-1)
-46:32 NOTIMPL the KEY option is not implemented yet
-47:24 NOTIMPL the KEY option is not implemented yet
 47:24 RECORDNEEDS a REWRITE statement needs the FROM option when it gives KEY (18.1.3)
-48:33 NOTIMPL the OPTIONS option of a WRITE statement is not implemented yet
+48:41 NOTIMPL the RECORD_ID_TO option is not implemented yet
+61:5 RECORDNEEDS a READ statement needs the KEY option when it gives MATCH_GREATER or MATCH_GREATER_EQUAL (18.1.5)
+62:5 RECORDCOMBO the MATCH_GREATER and MATCH_GREATER_EQUAL options can't both be given in a READ statement (18.1)
+63:37 RECORDCOMBO the KEY and KEYTO options can't both be given in a READ statement (18.1)
+64:34 OPTIONTYPE KEY's value must be a computational value, not POINTER
+65:36 OPTIONTYPE KEYTO's value must be a computational variable, not POINTER
+66:36 NOTIMPL a BIT(3) variable as KEYTO's is not implemented yet
+67:36 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value
+68:50 BADOPTION MATCH_GREATER is no option of the WRITE OPTIONS statement
+69:30 NOTIMPL the FAST_DELETE option is not implemented yet
+69:43 BADOPTION NO_LOCK is no option of the DELETE OPTIONS statement
+70:59 NOTIMPL MATCH_GREATER with a value that isn't a constant is not implemented yet
