@@ -738,7 +738,7 @@ A declaration gives a name its attributes: its data type,
 its dimensions or members, where it is stored, and who else can see it.
 This chapter is how govax reads declarations and lays out storage. Every
 declaration of the 1983 manual is read and checked; the attributes whose
-*code* isn't written yet (FLOAT, scaled BINARY, BIT, PICTURE, POINTER, BASED,
+*code* isn't written yet (FLOAT, BIT, PICTURE, POINTER, BASED,
 and the rest) are reported as `NOTIMPL`, naming them, where a program
 uses them.
 

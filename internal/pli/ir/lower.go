@@ -251,7 +251,7 @@ func (l *lowerer) descriptor(d Descriptor) *Datum {
 		points = d.Points.Name
 	}
 
-	key := fmt.Sprintf("descriptor %d %d %d %d %d %s", d.Class, d.Dtype, d.Length, d.Digits, d.Scale, points)
+	key := fmt.Sprintf("descriptor %d %d %d %d %d %t %s", d.Class, d.Dtype, d.Length, d.Digits, d.Scale, d.BinaryScale, points)
 
 	return l.datum(key, func() *Datum { return &Datum{Kind: DescriptorDatum, Descriptor: &d} })
 }

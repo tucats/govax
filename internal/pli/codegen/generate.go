@@ -271,7 +271,11 @@ func (g *routineGen) writeDescriptor(w *macgen.Writer, label string, d *ir.Descr
 		w.Statement("", ".LONG", "0", "address: set at each use")
 	}
 
-	if d.Class == ir.ClassSD {
+	switch {
+	case d.Class == ir.ClassSD && d.BinaryScale:
+		// DSC$V_FL_BINSCALE, bit 3 of DSC$B_AFLAGS: a power of two.
+		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,8,0", d.Scale, d.Digits), "scale, digits, binary scale")
+	case d.Class == ir.ClassSD:
 		w.Statement("", ".BYTE", fmt.Sprintf("%d,%d,0,0", d.Scale, d.Digits), "scale, digits")
 	}
 }

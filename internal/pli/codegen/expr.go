@@ -74,15 +74,22 @@ func need(v ir.Value) int {
 			return max(need(v.Left), 1)
 		}
 
-		a, b := need(v.Left), need(v.Right)
-		if a == b {
-			return a + 1
-		}
-
-		return max(a, b, 1)
+		return needPair(v.Left, v.Right)
+	case *ir.Wide:
+		return needPair(v.Left, v.Right)
 	}
 
 	return 0
+}
+
+// needPair is need of an operation on two operands.
+func needPair(left, right ir.Value) int {
+	a, b := need(left), need(right)
+	if a == b {
+		return a + 1
+	}
+
+	return max(a, b, 1)
 }
 
 // fit returns v with any part that would take it past the registers there
@@ -110,6 +117,12 @@ func (g *routineGen) fitIn(v ir.Value, n int) ir.Value {
 
 	case *ir.Op:
 		return g.fitOp(v, n)
+
+	case *ir.Wide:
+		// A Wide fits as an operation of its two operands does.
+		op := g.fitOp(&ir.Op{Kind: ir.Mul, Left: v.Left, Right: v.Right}, n).(*ir.Op)
+
+		return &ir.Wide{Kind: v.Kind, Left: op.Left, Right: op.Right, Shift: v.Shift}
 	}
 
 	return v
@@ -419,12 +432,69 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 		l, r := g.pair(v.Left, v.Right)
 		g.free(l, r)
 		t := target()
+
+		if v.Kind == ir.Ash {
+			g.emit("ASHL", "", r.text, l.text, t.text)
+
+			return t
+		}
+
 		g.arithmetic(v.Kind, l.text, r.text, t.text)
+
+		return t
+
+	case *ir.Wide:
+		l, r := g.pair(v.Left, v.Right)
+		g.free(l, r)
+		t := target()
+		g.wideOp(v, l.text, r.text, t.text)
 
 		return t
 	}
 
 	panic(fmt.Sprintf("codegen: a value of type %T", v))
+}
+
+// wideOp writes a Wide operation into dst through the routine's quadword
+// slot, $Q (made at the first use): the quadword at $Q, EDIV's remainder,
+// which nothing reads, 8 bytes in.
+//
+//	WideMul, k bits:  EMUL l,r,#0,$Q     the exact product
+//	                  EDIV #2^k,$Q,dst,$Q+8
+//	WideDiv, s bits:  EMUL #1,l,#0,$Q    the dividend sign-extended
+//	                  ASHQ #s,$Q,$Q      shifted (no overflow: s < 64-31)
+//	                  EDIV r,$Q,dst,$Q+8
+//
+// EDIV truncates toward zero and traps when the quotient doesn't fit a
+// longword (IV) or the divisor is 0. 2^31 is no longword, so a product
+// shifted 31 bits is divided by -2^31 and negated.
+func (g *routineGen) wideOp(v *ir.Wide, left, right, dst string) {
+	if g.wide == nil {
+		g.frame += 12
+		g.wide = &ir.Slot{Name: "$Q", Kind: ir.Temporary, Offset: -g.frame, Size: 12, Note: "a quadword product or dividend"}
+	}
+
+	q := g.mem(ir.Mem{Slot: g.wide})
+	rem := g.mem(ir.Mem{Slot: g.wide, Offset: 8})
+
+	if v.Kind == ir.WideMul {
+		g.emit("EMUL", "", left, right, "#0", q)
+
+		if v.Shift == 31 {
+			g.emit("EDIV", "", "#^X80000000", q, dst, rem)
+			g.emit("MNEGL", "", dst, dst)
+
+			return
+		}
+
+		g.emit("EDIV", "", immediate(int64(1)<<v.Shift), q, dst, rem)
+
+		return
+	}
+
+	g.emit("EMUL", "", "#1", left, "#0", q)
+	g.emit("ASHQ", "", immediate(int64(v.Shift)), q, q)
+	g.emit("EDIV", "", right, q, dst, rem)
 }
 
 // arithmetic writes left op right into dst: the two-operand form when dst

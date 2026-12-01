@@ -7,7 +7,8 @@ import (
 // store assigns a value to a variable or an element: a character value
 // moved, padded or cut to the target's length (12.1); a FIXED DECIMAL one
 // computed into it or shifted to its scale (storeDecimal); a FIXED BINARY
-// one converted to the target's width.
+// one moved to the target's scale (lowerbinary.go) and converted to its
+// width.
 func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 	to := l.placeOf(target)
 	t := target.Type()
@@ -19,6 +20,12 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 		return
 	case sema.FixedDecimal:
 		l.storeDecimal(target, to, t, e)
+
+		return
+	}
+
+	if e.Type().Scale != t.Scale {
+		l.add(&Assign{To: to, Value: narrowed(l.binaryAt(e, t.Scale), WidthOf(t))})
 
 		return
 	}
@@ -340,7 +347,7 @@ func (l *lowerer) item(e sema.Expr) Mem {
 		return l.framed(d, l.decInto(e, &temp).At)
 	}
 
-	d := Descriptor{Class: ClassSD, Dtype: DtypeL, Length: 4, Digits: t.Precision}
+	d := binaryItem(t, Long)
 
 	switch e := e.(type) {
 	case *sema.Const:
@@ -370,9 +377,20 @@ func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 		return l.framed(decimalItem(t), at)
 	}
 
-	w := WidthOf(t)
+	return l.framed(binaryItem(t, WidthOf(t)), at)
+}
 
-	return l.framed(Descriptor{Class: ClassSD, Dtype: DtypeOf(w), Length: int(w), Digits: t.Precision}, at)
+// binaryItem is the class SD descriptor of a FIXED BINARY(p,q) value of
+// width w (its pointer not yet given): DSC$B_DIGITS its p, and for a
+// scaled one DSC$B_SCALE -q with DSC$V_FL_BINSCALE set, a power of two
+// (GOVAX$PLIRTL converts it to decimal, A.11).
+func binaryItem(t sema.Type, w Width) Descriptor {
+	d := Descriptor{Class: ClassSD, Dtype: DtypeOf(w), Length: int(w), Digits: t.Precision}
+	if t.Scale != 0 {
+		d.Scale, d.BinaryScale = -t.Scale, true
+	}
+
+	return d
 }
 
 // decimalItem is the class SD descriptor of a FIXED DECIMAL(p,q) value

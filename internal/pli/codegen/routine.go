@@ -44,6 +44,11 @@ type routineGen struct {
 	// is using, spillTaken those the current statement is.
 	spills, spillFree, spillTaken []*ir.Slot
 
+	// wide is the slot a Wide operation's quadword and remainder are made
+	// in ($Q), made at the first; nil until then. One serves the whole
+	// routine: it is in use only from an EMUL to the EDIV after it.
+	wide *ir.Slot
+
 	// labels are the blocks' labels, for the blocks something goes to;
 	// next is the block after the one being written, or nil; labelCount
 	// numbers the routine's labels, the blocks' and the branches'.
@@ -152,7 +157,12 @@ func (g *routineGen) target(b *ir.Block) {
 
 // slots are the frame's slots: lowering's, then the spill slots.
 func (g *routineGen) slots() []*ir.Slot {
-	return append(append([]*ir.Slot(nil), g.r.Slots...), g.spills...)
+	slots := append(append([]*ir.Slot(nil), g.r.Slots...), g.spills...)
+	if g.wide != nil {
+		slots = append(slots, g.wide)
+	}
+
+	return slots
 }
 
 // block writes one basic block: its label if it has one, its statements,

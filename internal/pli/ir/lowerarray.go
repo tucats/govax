@@ -169,6 +169,9 @@ type held struct {
 	dec      Packed
 	decScale int
 	isDec    bool
+
+	// binScale is a binary value's scale.
+	binScale int
 }
 
 // holdValue computes an assignment's scalar value once, for several
@@ -211,19 +214,21 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 		return h
 	}
 
+	q := e.Type().Scale
+
 	switch e := e.(type) {
 	case *sema.Ref:
 		if v := symbolic(e); v != nil {
-			return held{binary: v}
+			return held{binary: v, binScale: q}
 		}
 
-		return held{binary: &Load{From: l.varMem(e.Sym), W: WidthOf(e.Sym.Type)}}
+		return held{binary: &Load{From: l.varMem(e.Sym), W: WidthOf(e.Sym.Type)}, binScale: q}
 	}
 
 	temp := l.temporary(Temporary, 4, "a value for a statement")
 	l.add(&Assign{To: Mem{Slot: temp}, Value: l.long(e)})
 
-	return held{binary: &Load{From: Mem{Slot: temp}, W: Long}}
+	return held{binary: &Load{From: Mem{Slot: temp}, W: Long}, binScale: q}
 }
 
 // storeHeld stores a held value at a place of type t: a string moved,
@@ -235,9 +240,11 @@ func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
 	case h.constant != nil && t.Kind == sema.FixedDecimal:
 		l.add(&Shift{To: Packed{At: to, Digits: t.Precision}, From: l.constAt(h.constant, t)})
 	case h.constant != nil:
-		l.add(&Assign{To: to, Value: &Const{Value: fixedValue(h.constant, 0).Int64(), W: WidthOf(t)}})
+		l.add(&Assign{To: to, Value: &Const{Value: binaryValue(h.constant, t.Scale), W: WidthOf(t)}})
 	case h.isDec:
 		l.add(&Shift{To: Packed{At: to, Digits: t.Precision}, From: h.dec, Count: t.Scale - h.decScale})
+	case h.binScale != t.Scale:
+		l.add(&Assign{To: to, Value: narrowed(align(widened(h.binary), h.binScale, t.Scale), WidthOf(t))})
 	default:
 		l.add(&Assign{To: to, Value: narrowed(h.binary, WidthOf(t))})
 	}

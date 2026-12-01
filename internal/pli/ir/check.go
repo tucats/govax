@@ -267,9 +267,30 @@ func (c *checker) value(v Value, w Width) error {
 			return fmt.Errorf("%s with the wrong number of operands", v.Kind)
 		}
 
+		if v.Kind == Ash {
+			if _, ok := v.Right.(*Const); !ok {
+				return fmt.Errorf("a shift by a count that isn't constant")
+			}
+		}
+
 		if v.Right != nil {
 			return c.value(v.Right, Long)
 		}
+	case *Wide:
+		limit := 31
+		if v.Kind == WideDiv {
+			limit = 63
+		}
+
+		if v.Shift < 1 || v.Shift > limit {
+			return fmt.Errorf("%s by %d bits", v.Kind, v.Shift)
+		}
+
+		if err := c.value(v.Left, Long); err != nil {
+			return err
+		}
+
+		return c.value(v.Right, Long)
 	case *Convert:
 		if v.From.Width() == v.To {
 			return fmt.Errorf("a conversion to the same width")

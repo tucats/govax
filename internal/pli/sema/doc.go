@@ -151,12 +151,13 @@
 // type's precision, not its value.
 //
 // Values of the types the code generator doesn't compute yet (compiled:
-// scaled FIXED BINARY and FLOAT, until Phase 123's later subtasks) are
-// typed but NOTIMPL wherever the program would need them at run time: a
-// reference to such a variable (awaitsCode), an operation giving one that
-// isn't folded, a PUT LIST item. FIXED DECIMAL of every scale is computed,
-// but not yet converted to or from FIXED BINARY when the program runs
-// (toBinary and convertTo say NOTIMPL; subtask 6).
+// FLOAT, until Phase 123's subtask 5) are typed but NOTIMPL wherever the
+// program would need them at run time: a reference to such a variable
+// (awaitsCode), an operation giving one that isn't folded, a PUT LIST item.
+// FIXED BINARY and FIXED DECIMAL of every scale are computed, but not yet
+// converted to each other when the program runs (toBinary and convertTo
+// say NOTIMPL), nor is a scaled value the program computes made an integer
+// where one is needed (integer), nor a scaled control variable: subtask 6.
 //
 // # Constants: folded, and converted when compiling
 //

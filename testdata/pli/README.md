@@ -50,6 +50,8 @@ Every program stays as later phases add theirs.
 | `overflow.pli` | FIXEDOVERFLOW before Phase 127's conditions: a store too big for a word traps, VMS's catch-all reports it, and the line already begun is written after it by the exit handler (Phase 120) |
 | `decimal.pli` | FIXED DECIMAL at run time: each operator's derived precision and scale, and so its LIST width (A/B as DEC(31,27)); fractional digits truncated as a value is stored; comparisons of values of different scales; A.3.1.1's layouts (`-0.123000`, `  135.75`); a STATIC array and an AUTOMATIC one with iteration factors in INITIAL; a structure with a decimal member; a bill with tax (Phase 123) |
 | `decovf.pli` | FIXEDOVERFLOW of FIXED DECIMAL: an ADDP4 into three digits traps with DV set, SS$_DECOVF, VMS's catch-all reports it (Phase 123) |
+| `scaled.pli` | Scaled FIXED BINARY at run time: operands lined up by shifts, fractions truncated toward zero as a value is stored (`-1.6875` into FIXED BINARY(31) is `-1`), a capped product and quotients through a quadword, a negative scale, comparisons, arrays, STATIC and AUTOMATIC INITIAL, and LIST output through FIXED DECIMAL (FIXED BINARY(15,4)'s 1.6875 as `1.68`); worked with an independent model of A.4's and A.5's rules (Phase 123) |
+| `binovf.pli` | FIXEDOVERFLOW of scaled FIXED BINARY: 1.5*1.5 as FIXED BINARY(31,31), whose EDIV back into a longword traps with IV set, SS$_INTOVF (Phase 123) |
 
 ## Programs of several compilations
 

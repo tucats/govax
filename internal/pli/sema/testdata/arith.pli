@@ -43,6 +43,17 @@ ARITH: PROCEDURE OPTIONS(MAIN);
     DO I = 1 TO D10;
     END;
 
+    /* Scaled FIXED BINARY is computed (Phase 123's subtask 4). */
+    B15 = 0.1;
+    B15 = B15 + B7;
+    B15 = B15 * B15 - B31;
+    B7 = B15 / B7;
+    IF B15 < B31 THEN B15 = 2;
+    PUT LIST(B15, B31 * 2);
+    A(B15) = 0;
+    DO B15 = 1 TO 2;
+    END;
+
     /* What the code generator can't compute yet. */
     I = F24;
     PUT LIST(2.5E25);

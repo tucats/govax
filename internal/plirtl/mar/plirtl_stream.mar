@@ -60,6 +60,9 @@ LINE_MAX	= 1000			; the longest line kept: a wider terminal's
 FIELD_LEN	= 34			; a FIXED value edited at 31 digits: two
 					;  blanks, a sign's place, 31 digits
 DC_TERM		= 66			; DC$_TERM, a terminal's device class
+FL_BINSCALE	= 3			; DSC$V_FL_BINSCALE, the bit of
+					;  DSC$B_AFLAGS that makes DSC$B_SCALE
+					;  a power of two (the calling standard)
 
 	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
 
@@ -114,6 +117,9 @@ COLUMN:		.LONG	0		; the characters in the line so far
 LINE_SIZE:	.LONG	0		; the line size
 
 PACKED:		.BLKB	16		; a value as 31 packed digits
+PRODUCT:	.BLKB	16		; a product, 31 packed digits
+POWER_OF:	.BLKB	16		; a power, 31 packed digits (POWER)
+BASE_DIGIT:	.BLKB	1		; its base, one packed digit
 EDIT_PATTERN:	.BLKB	16		; a scaled value's pattern (SCALED_PATTERN)
 FIELD:		.BLKB	FIELD_LEN	; it edited
 RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
@@ -145,7 +151,10 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 ;	class S, dtype T	a CHARACTER string, all of its characters
 ;				(trailing blanks too);
 ;	class SD, dtype B, W, or L  a FIXED BINARY value in a byte, word, or
-;				longword, DSC$B_DIGITS its precision;
+;				longword, DSC$B_DIGITS its precision; if
+;				it is scaled, DSC$B_SCALE the negative of
+;				its scale q, a power of two, which the bit
+;				DSC$V_FL_BINSCALE of DSC$B_AFLAGS says;
 ;	class SD, dtype P	a FIXED DECIMAL value, packed, DSC$W_LENGTH
 ;				its digits, DSC$B_SCALE the negative of
 ;				its fractional digits (-2 for FIXED
@@ -160,6 +169,15 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 ; point, at least one digit before the point, and the sign just before
 ; the first digit, so FIXED DECIMAL(6,3)'s 283.472 is "  283.472" and
 ; FIXED DECIMAL(6,6)'s -.003344 "-0.003344", p+3 characters both.
+;
+; A binary value is first converted to FIXED DECIMAL, as PL/I converts
+; one (A.5): FIXED BINARY(p,q) becomes FIXED DECIMAL(1+CEIL(p/3.32),
+; CEIL(q/3.32)), its excess fractional digits truncated. A value a*2**-q is
+; exactly a*5**q*10**-q, so a*5**q is it with q fractional digits, and an
+; ASHP to the right drops the digits past CEIL(q/3.32): FIXED BINARY(15,4)'s
+; 1.6875 (27/16) is a*5**4 = 16875, 1.6875 with 4 digits, written "1.68".
+; A negative q makes an integer, a*2**-q, of 1+CEIL((p-q)/3.32) digits.
+; Each product fits 31 digits: a is less than 2**31 and q at most 31.
 ; Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$PUT_ITEM,^M<R2,R3,R4,R5,R6,R7>
@@ -183,16 +201,17 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	CVTBL	DSC$B_SCALE(R6),R0	; -q
 	MNEGL	R0,R0			; q, its fractional digits
 	BGTR	12$
-	BRB	40$			; none: an integer
+	BRW	40$			; none: an integer
 12$:	PUSHL	R0
 	CALLS	#1,SCALED_PATTERN	; the pattern for q, in EDIT_PATTERN
 	EDITPC	#31,PACKED,EDIT_PATTERN,FIELD
 	SKPC	#^A/ /,#FIELD_LEN,FIELD
 	ADDL2	#3,R7			; p+3 characters, or all of them
 	CMPL	R0,R7
-	BLEQ	44$
-	MOVL	R0,R7
-	BRB	44$
+	BGTR	14$
+	BRW	44$
+14$:	MOVL	R0,R7
+	BRW	44$
 20$:	MOVL	DSC$A_POINTER(R6),R0	; a binary value, made a longword
 	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_B
 	BNEQ	22$
@@ -209,6 +228,14 @@ RECORD:		.BLKB	1+LINE_MAX	; the line, after its carriage control
 	BLEQU	28$
 	MOVL	#31,R0
 28$:	MOVZBL	DECIMAL_DIGITS[R0],R7	; the converted precision
+	BBC	#FL_BINSCALE,DSC$B_AFLAGS(R6),40$ ; a power of ten: none
+	PUSHL	R7
+	PUSHL	R6
+	CALLS	#2,BINARY_SCALE		; PACKED made decimal
+	MOVL	R1,R7			; its precision
+	TSTL	R0			; its fractional digits
+	BEQL	40$
+	BRW	12$
 	;
 	; EDITPC writes FIELD_LEN characters, the digits at the end. SKPC
 	; skips the leading blanks, leaving in R0 how many characters are
@@ -294,6 +321,81 @@ PATTERN_RUN:
 	BEQL	20$
 	ADDB3	R2,R1,(R3)+
 20$:	RSB
+
+;
+; BINARY_SCALE(descriptor, digits)
+;
+; Makes PACKED, a scaled FIXED BINARY value's integer a as 31 packed
+; digits, the FIXED DECIMAL value PL/I converts it to (PLIG$PUT_ITEM's
+; comment), given its descriptor and the converted precision of its p,
+; digits. Returns in R0 the decimal value's fractional digits and in R1 its
+; precision.
+;
+BINARY_SCALE:
+	.WORD	^M<R2,R3,R4,R5,R6,R7>
+	MOVL	4(AP),R6		; the descriptor
+	MOVL	8(AP),R7		; the converted precision
+	CVTBL	DSC$B_SCALE(R6),R2	; -q
+	BLSS	30$			; q > 0: a fraction
+	BGTR	20$
+	CLRL	R0			; unscaled
+	MOVL	R7,R1
+	RET
+	;
+	; A negative q: the integer a*2**-q, its converted precision
+	; 1+CEIL((p-q)/3.32), done as 1+(100*(p-q)+331)/332 in integers.
+	;
+20$:	PUSHL	R2			; 2**-q
+	PUSHL	#2
+	CALLS	#2,POWER
+	MULP	#31,POWER_OF,#31,PACKED,#31,PRODUCT
+	MOVP	#31,PRODUCT,PACKED
+	CVTBL	DSC$B_SCALE(R6),R0	; -q again (MULP changes R0 to R5)
+	MOVZBL	DSC$B_DIGITS(R6),R1
+	ADDL2	R0,R1			; p-q
+	MULL2	#100,R1
+	ADDL2	#331,R1
+	DIVL2	#332,R1
+	INCL	R1
+	CLRL	R0			; an integer
+	RET
+	;
+	; A fraction: a*5**q, then ASHP right by q-CEIL(q/3.32) digits,
+	; leaving CEIL(q/3.32) fractional digits, in the converted precision.
+	;
+30$:	MNEGL	R2,R2			; q
+	PUSHL	R2			; 5**q
+	PUSHL	#5
+	CALLS	#2,POWER
+	MULP	#31,POWER_OF,#31,PACKED,#31,PRODUCT
+	CVTBL	DSC$B_SCALE(R6),R2	; -q again
+	MNEGL	R2,R2			; q
+	MULL3	#100,R2,R0		; CEIL(q/3.32), the fractional digits
+	ADDL2	#331,R0
+	DIVL2	#332,R0
+	SUBL3	R2,R0,R1		; the digits to drop, negative
+	MOVL	R0,R4			; kept where ASHP leaves it (it changes
+	ASHP	R1,#31,PRODUCT,#0,#31,PACKED ;  R0 to R3)
+	MOVL	R4,R0			; the fractional digits
+	MOVL	R7,R1
+	RET
+
+;
+; POWER(base, n)
+;
+; Leaves base**n in POWER_OF as 31 packed digits: base (2 or 5) multiplied
+; in n times, by MULP. n is 0 to 31.
+;
+POWER:
+	.WORD	^M<R2,R3,R4,R5,R6>
+	CVTLP	4(AP),#1,BASE_DIGIT
+	CVTLP	#1,#31,POWER_OF
+	MOVL	8(AP),R6
+	BEQL	20$
+10$:	MULP	#1,BASE_DIGIT,#31,POWER_OF,#31,PRODUCT
+	MOVP	#31,PRODUCT,POWER_OF
+	SOBGTR	R6,10$
+20$:	RET
 
 ;
 ; PLIG$PUT_END()

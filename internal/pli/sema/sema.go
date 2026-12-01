@@ -560,7 +560,7 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 			return value, false
 		case !ok:
 			return value, true
-		case to.Kind == FixedDecimal || c.T.Kind != FixedDecimal || c.T.Scale != 0:
+		case to.Kind == FixedDecimal || to.Scale != 0 || c.T.Kind != FixedDecimal || c.T.Scale != 0:
 			return a.convertConst(c, to)
 		}
 
@@ -712,7 +712,7 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 			a.report("STRUCTSCALAR", v.Pos, v.Sym.QualifiedName())
 
 			ok = false
-		case v.Sym.Type.Kind != FixedBinary:
+		case !v.Sym.Type.IsInteger() || v.Sym.Type.Kind != FixedBinary:
 			a.notImpl(v.Pos, "a "+v.Sym.Type.String()+" control variable")
 
 			ok = false

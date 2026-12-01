@@ -101,14 +101,22 @@ func (a *analyzer) awaitsCode(sym *Symbol, pos source.Pos) bool {
 // iteration factor, a DO's start, limit, or step, a count): an integer as
 // it is; a constant with a fraction or a FLOAT one converted to FIXED
 // BINARY(31) now, its fraction truncated, with NOTINT (the User's Guide's
-// message for an implicit conversion to an integer). Anything else is
-// returned as it is, for the caller to refuse.
+// message for an implicit conversion to an integer). A scaled FIXED value
+// the program computes is NOTIMPL, its conversion Phase 123's subtask 6.
+// Anything else is returned as it is, for the caller to refuse.
 func (a *analyzer) integer(value Expr) Expr {
 	t := value.Type()
 	c, isConst := value.(*Const)
 
-	if !t.IsArithmetic() || t.IsInteger() || !isConst {
+	if !t.IsArithmetic() || t.IsInteger() {
 		return value
+	}
+
+	if !isConst {
+		// Converting it when the program runs is Phase 123's subtask 6.
+		a.notImpl(value.Position(), "a "+t.String()+" value where an integer is needed")
+
+		return &broken{pos: value.Position()}
 	}
 
 	a.report("NOTINT", c.Pos, c.Literal())
@@ -248,10 +256,10 @@ func (a *analyzer) arithmetic(e *ast.Infix, op Op, left, right Expr) Expr {
 }
 
 // compiled reports whether the code generator computes values of an
-// arithmetic type yet: FIXED BINARY(p,0) and FIXED DECIMAL(p,q), until
-// Phase 123's later subtasks (scaled binary, FLOAT).
+// arithmetic type yet: FIXED BINARY(p,q) and FIXED DECIMAL(p,q), until
+// Phase 123's subtask 5 (FLOAT).
 func compiled(t Type) bool {
-	return !t.IsArithmetic() || t.Kind == FixedBinary && t.Scale == 0 || t.Kind == FixedDecimal
+	return !t.IsArithmetic() || t.IsFixed()
 }
 
 // toBinary is an unscaled FIXED DECIMAL constant converted to FIXED BINARY,

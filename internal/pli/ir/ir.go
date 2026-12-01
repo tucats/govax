@@ -258,6 +258,11 @@ type Descriptor struct {
 	// standard's rule).
 	Digits, Scale int
 
+	// BinaryScale is DSC$B_AFLAGS's DSC$V_FL_BINSCALE (bit 3): the scale
+	// is a power of two, not of ten (the calling standard's rule for a
+	// scaled binary number), so -q for FIXED BINARY(p,q).
+	BinaryScale bool
+
 	// Points is the datum described; nil in a prototype, whose address
 	// is filled in at each use.
 	Points *Datum
@@ -441,10 +446,16 @@ const (
 	Mul
 	Div // truncating toward zero, DIVL's rule (A.3.3)
 	Neg
+
+	// Ash is Left shifted Right bits to the left, Right a constant count
+	// (ASHL): a scaled FIXED BINARY value moved to a larger scale. A bit
+	// shifted out that isn't the sign traps (FIXEDOVERFLOW). Shifts to
+	// the right truncate toward zero, and are divisions (lowerbinary.go).
+	Ash
 )
 
 // opNames are the operations' names in dumps.
-var opNames = [...]string{"add", "sub", "mul", "div", "neg"}
+var opNames = [...]string{"add", "sub", "mul", "div", "neg", "ash"}
 
 // String is the operation's name.
 func (k OpKind) String() string { return opNames[k] }
@@ -453,6 +464,39 @@ func (k OpKind) String() string { return opNames[k] }
 type Op struct {
 	Kind        OpKind
 	Left, Right Value
+}
+
+// WideKind is a Wide operation.
+type WideKind int
+
+// The wide operations.
+const (
+	// WideMul is trunc(Left·Right / 2^Shift): a scaled FIXED BINARY
+	// product whose scale the 31-digit cap made smaller than the operands'
+	// together, computed exactly in a quadword (EMUL), then divided back
+	// into a longword (EDIV), which traps if the quotient doesn't fit.
+	WideMul WideKind = iota
+
+	// WideDiv is trunc(Left·2^Shift / Right): a scaled FIXED BINARY
+	// quotient, the dividend shifted in a quadword (EMUL by 1, ASHQ) so
+	// that the quotient has its scale (A.8), then EDIV.
+	WideDiv
+)
+
+// wideNames are the wide operations' names in dumps.
+var wideNames = [...]string{"wmul", "wdiv"}
+
+// String is the operation's name.
+func (k WideKind) String() string { return wideNames[k] }
+
+// Wide is an operation on longwords done through a quadword (lowerbinary.go):
+// a longword result, truncated toward zero, trapping if it doesn't fit a
+// longword (the entry mask's IV: FIXEDOVERFLOW), or for a zero divisor.
+// Shift is from 1 to 31 for WideMul and 1 to 63 for WideDiv.
+type Wide struct {
+	Kind        WideKind
+	Left, Right Value
+	Shift       int
 }
 
 // Convert is a value converted to another width: CVTBL, CVTLW, and the
@@ -468,6 +512,7 @@ func (v *Const) Width() Width   { return v.W }
 func (v *Load) Width() Width    { return v.W }
 func (v *Addr) Width() Width    { return Long }
 func (v *Op) Width() Width      { return Long }
+func (v *Wide) Width() Width    { return Long }
 func (v *Convert) Width() Width { return v.To }
 
 // Cond is a condition a Branch tests.

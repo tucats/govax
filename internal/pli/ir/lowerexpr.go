@@ -6,7 +6,8 @@ import (
 	"github.com/tucats/govax/internal/pli/sema"
 )
 
-// long is a FIXED BINARY expression as a longword value: every operation
+// long is a FIXED BINARY expression as a longword value, the integer that
+// holds it at its own type's scale (lowerbinary.go): every operation
 // is done in longwords (Part A's A.3.6), so a byte or word variable is
 // converted as it is loaded, and an operation's operands are longwords.
 // Since every derived precision is at most 31, a result that leaves 32
@@ -29,7 +30,7 @@ func (l *lowerer) long(e sema.Expr) Value {
 
 		return &Op{Kind: Neg, Left: l.long(e.Operand)}
 	case *sema.Arith:
-		return &Op{Kind: arithOps[e.Op], Left: l.long(e.Left), Right: l.long(e.Right)}
+		return l.binaryArith(e)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a binary value", e))
@@ -128,7 +129,7 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 			return &TextCmp{Rel: rel, Left: l.textOf(e.Left), Right: l.textOf(e.Right)}
 		}
 
-		return &Cmp{Rel: rel, Left: l.long(e.Left), Right: l.long(e.Right)}
+		return l.binaryCmp(e)
 	case *sema.Logical:
 		if e.Op == sema.And {
 			return &And{Left: l.cond(e.Left), Right: l.cond(e.Right)}

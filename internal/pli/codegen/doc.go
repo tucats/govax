@@ -61,6 +61,15 @@
 // VMS's catch-all until Phase 127 gives PL/I its conditions. The entry
 // mask's IV bit makes integer overflow trap, and DV decimal overflow.
 //
+// A scaled FIXED BINARY value is moved to a larger scale by ASHL #k and to a
+// smaller one by DIVL3 #2^k (truncating toward zero). The IR's Wide
+// operations use a quadword slot in the frame, $Q, made at the first and
+// shared by the whole routine, since it is live only from an EMUL to the
+// EDIV after it (expr.go's wideOp): a capped product is EMUL into $Q, then
+// EDIV #2^k back into a longword; a scaled quotient is EMUL #1 (the
+// dividend sign-extended), ASHQ #s, then EDIV by the divisor. EDIV traps
+// (IV) when the quotient doesn't fit.
+//
 // # Array elements
 //
 // An element whose subscripts aren't all constants is a place with an

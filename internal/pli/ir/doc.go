@@ -67,6 +67,16 @@
 // fit: A.1.1's FIXEDOVERFLOW). That is exactly right because every derived
 // precision is at most 31 (A.3.6).
 //
+// A scaled FIXED BINARY(p,q) value is the integer a of a·2⁻ᵠ; the tree holds
+// a, and its scale is sema's type's (lowerbinary.go). Where scales differ, a
+// value is moved: to a larger scale by Ash (ASHL, which traps when a
+// significant bit is lost), to a smaller one by a division by a power of two
+// (DIVL, truncating toward zero as A.1.1 requires; a shift right would round
+// a negative value down). A product whose scale the 31-digit cap made
+// smaller, and a scaled quotient, go through a quadword: Wide (WideMul,
+// WideDiv), EMUL and EDIV, so no bit is lost before the result's scale is
+// reached. The file's comment works A+B, A*B, and A/B through.
+//
 // A place (Mem) is a slot or datum and an offset; an array element whose
 // subscripts aren't all constants has an Index too, a longword counting
 // elements from the array's virtual origin, and a Scale, the element's
@@ -111,7 +121,10 @@
 // descriptor (A.7): class S of text for a CHARACTER value, class SD for a
 // FIXED one, whose digits are the precision that sets how wide the item is
 // in the line (A.5.2), its data a byte, word, or longword, or packed
-// decimal with its scale (DSC$B_SCALE, -q). A constant's descriptor is
+// decimal with its scale (DSC$B_SCALE, -q). A scaled binary one has its
+// scale too, -q as a power of two (DSC$V_FL_BINSCALE in DSC$B_AFLAGS:
+// Descriptor.BinaryScale), and GOVAX$PLIRTL converts it to decimal (A.5,
+// A.11). A constant's descriptor is
 // complete in $PDATA.
 // A variable is in the frame, so its descriptor is built in the frame for
 // each use: a prototype copied whole from $PDATA, then the address stored

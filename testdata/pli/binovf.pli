@@ -1,0 +1,14 @@
+/* FIXEDOVERFLOW of scaled FIXED BINARY before Phase 127's conditions: W*W
+   is FIXED BINARY(31,31) (1+31+31 digits capped at 31, its scale cut to
+   match), which holds values below 1, so 1.5*1.5 can't be made one: the
+   product's quadword divided back into a longword (EDIV) traps, with the
+   entry mask's IV set, and VMS's catch-all reports it. */
+BINOVF: PROCEDURE OPTIONS(MAIN);
+    DECLARE W FIXED BINARY(31,16);
+    W = 0.75;
+    W = W * W;
+    PUT LIST('0.75 squared', W);
+    W = 1.5;
+    W = W * W;
+    PUT SKIP LIST('never');
+END BINOVF;

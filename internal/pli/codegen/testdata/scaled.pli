@@ -1,0 +1,23 @@
+/* Scaled FIXED BINARY: values lined up to a scale by shifts, capped
+   products and scaled quotients through a quadword, comparisons, LIST. */
+SCALED: PROC OPTIONS(MAIN);
+    DECLARE A FIXED BIN(15,4), B FIXED BIN(15,2), C FIXED BIN(31,8);
+    DECLARE D FIXED BIN(31,20), E FIXED BIN(7,-3), I FIXED BIN(31);
+    DECLARE W FIXED BIN(31,16), H(3) FIXED BIN(15,4);
+    DECLARE S FIXED BIN(15,4) STATIC INITIAL(-2.5);
+    DECLARE P FIXED BIN(15,4) INITIAL(0.1);
+    C = A + B;
+    A = A - B;
+    C = A * B;
+    W = W * W;
+    D = A / B;
+    I = A / I;
+    A = -A;
+    E = I;
+    I = A;
+    H(I) = H(I) + 1;
+    A, C = 1.75;
+    A, C = B;
+    IF A > B THEN I = 1;
+    PUT LIST(A, B * 2, H, E);
+END SCALED;

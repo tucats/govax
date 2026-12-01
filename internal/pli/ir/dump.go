@@ -98,7 +98,8 @@ func datum(d *Datum) string {
 }
 
 // descriptor is a descriptor as the dump shows it: its class, type,
-// length, a class SD one's digits and scale, and what it points at.
+// length, a class SD one's digits and scale ("binary" for a power of
+// two), and what it points at.
 func descriptor(d *Descriptor) string {
 	class := "S"
 	if d.Class == ClassSD {
@@ -108,6 +109,9 @@ func descriptor(d *Descriptor) string {
 	text := fmt.Sprintf("descriptor %s %s length %d", class, d.Dtype, d.Length)
 	if d.Class == ClassSD {
 		text += fmt.Sprintf(" digits %d scale %d", d.Digits, d.Scale)
+		if d.BinaryScale {
+			text += " binary"
+		}
 	}
 
 	if d.Points != nil {
@@ -227,6 +231,8 @@ func value(v Value) string {
 		}
 
 		return fmt.Sprintf("%s(%s, %s)", v.Kind, value(v.Left), value(v.Right))
+	case *Wide:
+		return fmt.Sprintf("%s(%s, %s, %d)", v.Kind, value(v.Left), value(v.Right), v.Shift)
 	case *Convert:
 		return fmt.Sprintf("cvt.%s(%s)", widthNames[v.To], value(v.From))
 	}

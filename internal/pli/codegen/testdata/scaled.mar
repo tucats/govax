@@ -1,0 +1,178 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+SCALED.S:				; S, FIXED BINARY(15,4), STATIC in $DATA
+	.WORD	-40
+
+; Storage map for SCALED, the main procedure: a frame of 64 bytes below FP
+;   A    FIXED BINARY(15,4)                     -18(FP)          SCALED.A
+;   B    FIXED BINARY(15,2)                     -20(FP)          SCALED.B
+;   C    FIXED BINARY(31,8)                     -4(FP)           SCALED.C
+;   D    FIXED BINARY(31,20)                    -8(FP)           SCALED.D
+;   E    FIXED BINARY(7,-3)                     -29(FP)          SCALED.E
+;   I    FIXED BINARY(31)                       -12(FP)          SCALED.I
+;   W    FIXED BINARY(31,16)                    -16(FP)          SCALED.W
+;   H    (1:3) FIXED BINARY(15,4)               -26(FP)          SCALED.H
+;   P    FIXED BINARY(15,4)                     -28(FP)          SCALED.P
+;   $D1  a LIST item's descriptor               -44(FP)          SCALED.$D1
+;   $T1  a value for a statement                -48(FP)          SCALED.$T1
+;   $E1  an element's number, in a whole array  -52(FP)          SCALED.$E1
+;   $Q   a quadword product or dividend         -64(FP)          SCALED.$Q
+;   S    FIXED BINARY(15,4)                     STATIC in $DATA  SCALED.S
+;
+SCALED.A = -18				; A, FIXED BINARY(15,4)
+SCALED.B = -20				; B, FIXED BINARY(15,2)
+SCALED.C = -4				; C, FIXED BINARY(31,8)
+SCALED.D = -8				; D, FIXED BINARY(31,20)
+SCALED.E = -29				; E, FIXED BINARY(7,-3)
+SCALED.I = -12				; I, FIXED BINARY(31)
+SCALED.W = -16				; W, FIXED BINARY(31,16)
+SCALED.H = -26				; H, (1:3) FIXED BINARY(15,4)
+SCALED.P = -28				; P, FIXED BINARY(15,4)
+SCALED.$D1 = -44			; $D1, a LIST item's descriptor
+SCALED.$T1 = -48			; $T1, a value for a statement
+SCALED.$E1 = -52			; $E1, an element's number, in a whole array
+SCALED.$Q = -64				; $Q, a quadword product or dividend
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SCALED.$K1:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+SCALED.$K2:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-4,15,8,0		; scale, digits, binary scale
+SCALED.$K3:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,21,8,0		; scale, digits, binary scale
+SCALED.$K4:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_B,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	3,7,8,0			; scale, digits, binary scale
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Scaled FIXED BINARY: values lined up to a scale by shifts, capped
+;    2     products and scaled quotients through a quadword, comparisons, LIST. */
+;    3  SCALED: PROC OPTIONS(MAIN);
+	.ENTRY	SCALED,^M<IV,DV>
+	SUBL2	#64,SP			; the frame
+	MOVW	#1,SCALED.P(FP)
+;    4      DECLARE A FIXED BIN(15,4), B FIXED BIN(15,2), C FIXED BIN(31,8);
+;    5      DECLARE D FIXED BIN(31,20), E FIXED BIN(7,-3), I FIXED BIN(31);
+;    6      DECLARE W FIXED BIN(31,16), H(3) FIXED BIN(15,4);
+;    7      DECLARE S FIXED BIN(15,4) STATIC INITIAL(-2.5);
+;    8      DECLARE P FIXED BIN(15,4) INITIAL(0.1);
+;    9      C = A + B;
+	CVTWL	SCALED.A(FP),R0
+	CVTWL	SCALED.B(FP),R1
+	ASHL	#2,R1,R1
+	ADDL2	R1,R0
+	ASHL	#4,R0,SCALED.C(FP)
+;   10      A = A - B;
+	CVTWL	SCALED.A(FP),R0
+	CVTWL	SCALED.B(FP),R1
+	ASHL	#2,R1,R1
+	SUBL2	R1,R0
+	CVTLW	R0,SCALED.A(FP)
+;   11      C = A * B;
+	CVTWL	SCALED.A(FP),R0
+	CVTWL	SCALED.B(FP),R1
+	MULL2	R1,R0
+	ASHL	#2,R0,SCALED.C(FP)
+;   12      W = W * W;
+	EMUL	SCALED.W(FP),SCALED.W(FP),#0,SCALED.$Q(FP)
+	EDIV	#2,SCALED.$Q(FP),R0,SCALED.$Q+8(FP)
+	DIVL3	#32768,R0,SCALED.W(FP)
+;   13      D = A / B;
+	CVTWL	SCALED.A(FP),R0
+	CVTWL	SCALED.B(FP),R1
+	EMUL	#1,R0,#0,SCALED.$Q(FP)
+	ASHQ	#16,SCALED.$Q(FP),SCALED.$Q(FP)
+	EDIV	R1,SCALED.$Q(FP),R0,SCALED.$Q+8(FP)
+	ASHL	#2,R0,SCALED.D(FP)
+;   14      I = A / I;
+	CVTWL	SCALED.A(FP),R0
+	EMUL	#1,R0,#0,SCALED.$Q(FP)
+	ASHQ	#16,SCALED.$Q(FP),SCALED.$Q(FP)
+	EDIV	SCALED.I(FP),SCALED.$Q(FP),R0,SCALED.$Q+8(FP)
+	DIVL3	#1048576,R0,SCALED.I(FP)
+;   15      A = -A;
+	CVTWL	SCALED.A(FP),R0
+	MNEGL	R0,R0
+	CVTLW	R0,SCALED.A(FP)
+;   16      E = I;
+	DIVL3	#8,SCALED.I(FP),R0
+	CVTLB	R0,SCALED.E(FP)
+;   17      I = A;
+	CVTWL	SCALED.A(FP),R0
+	DIVL3	#16,R0,SCALED.I(FP)
+;   18      H(I) = H(I) + 1;
+	MOVL	SCALED.I(FP),R0
+	MOVL	SCALED.I(FP),R1
+	CVTWL	SCALED.H-2(FP)[R1],R1
+	ADDL2	#16,R1
+	CVTLW	R1,SCALED.H-2(FP)[R0]
+;   19      A, C = 1.75;
+	MOVW	#28,SCALED.A(FP)
+	MOVL	#448,SCALED.C(FP)
+;   20      A, C = B;
+	CVTWL	SCALED.B(FP),R0
+	ASHL	#2,R0,R0
+	CVTLW	R0,SCALED.A(FP)
+	CVTWL	SCALED.B(FP),R0
+	ASHL	#6,R0,SCALED.C(FP)
+;   21      IF A > B THEN I = 1;
+	CVTWL	SCALED.A(FP),R0
+	CVTWL	SCALED.B(FP),R1
+	ASHL	#2,R1,R1
+	CMPL	R0,R1
+	BGTR	SCALED.$4
+	BRW	SCALED.$1
+SCALED.$4:
+	MOVL	#1,SCALED.I(FP)
+SCALED.$1:				; after the IF
+;   22      PUT LIST(A, B * 2, H, E);
+	PUSHAB	SCALED.$K1
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	SCALED.$K2,SCALED.$D1(FP)
+	MOVL	SCALED.$K2+8,SCALED.$D1+8(FP)
+	MOVAB	SCALED.A(FP),SCALED.$D1+4(FP)
+	PUSHAB	SCALED.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CVTWL	SCALED.B(FP),R0
+	MULL3	R0,#2,SCALED.$T1(FP)
+	MOVQ	SCALED.$K3,SCALED.$D1(FP)
+	MOVL	SCALED.$K3+8,SCALED.$D1+8(FP)
+	MOVAB	SCALED.$T1(FP),SCALED.$D1+4(FP)
+	PUSHAB	SCALED.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	SCALED.$E1(FP)
+SCALED.$3:				; the test for each element of H
+	CMPL	SCALED.$E1(FP),#3
+	BLSS	SCALED.$5
+	BRW	SCALED.$2
+SCALED.$5:
+	MOVQ	SCALED.$K2,SCALED.$D1(FP)
+	MOVL	SCALED.$K2+8,SCALED.$D1+8(FP)
+	MOVL	SCALED.$E1(FP),R0
+	MOVAW	SCALED.H(FP)[R0],SCALED.$D1+4(FP)
+	PUSHAB	SCALED.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,SCALED.$E1(FP)
+	BRW	SCALED.$3
+SCALED.$2:				; after each element of H
+	MOVQ	SCALED.$K4,SCALED.$D1(FP)
+	MOVL	SCALED.$K4+8,SCALED.$D1+8(FP)
+	MOVAB	SCALED.E(FP),SCALED.$D1+4(FP)
+	PUSHAB	SCALED.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   23  END SCALED;
+	MOVL	#1,R0
+	RET
+
+	.END	SCALED

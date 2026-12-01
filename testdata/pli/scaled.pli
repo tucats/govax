@@ -1,0 +1,39 @@
+/* Scaled FIXED BINARY at run time: a value a*2**-q held as the integer a,
+   operands lined up to a scale by shifts, fractions truncated toward zero
+   where a value is stored, a product whose scale the cap of 31 cut and
+   quotients made in a quadword, comparisons, a negative scale, arrays,
+   STATIC and AUTOMATIC INITIAL, and LIST output through FIXED DECIMAL
+   (A.5: BINARY(p,q) is written as DECIMAL(1+CEIL(p/3.32), CEIL(q/3.32))). */
+SCALED: PROCEDURE OPTIONS(MAIN);
+    DECLARE A FIXED BINARY(15,4), B FIXED BINARY(15,2);
+    DECLARE C FIXED BINARY(31,8), I FIXED BINARY(31);
+    DECLARE E FIXED BINARY(7,-3), Q FIXED BINARY(31,20);
+    DECLARE W FIXED BINARY(31,16);
+    DECLARE H(3) FIXED BINARY(15,4) INITIAL(0.5, 1.25, -2.75);
+    DECLARE S FIXED BINARY(15,4) STATIC INITIAL(0.1);
+
+    A = 1.6875; B = 2.75;
+    PUT LIST(A, B, A + B, A - B);
+    PUT SKIP LIST(A * B, A / B, A / 3);
+
+    C = A * B; I = A * B; E = 100;
+    PUT SKIP LIST(C, I, E, S);
+    PUT SKIP LIST(E + 1, E * 2);
+
+    I = -A; Q = A / B;
+    PUT SKIP LIST(I, Q, -Q);
+
+    W = 0.75;
+    W = W * W;
+    PUT SKIP LIST(W);
+
+    IF A < B THEN PUT SKIP LIST('A < B');
+    IF A + A > B THEN PUT LIST('A + A > B');
+    IF S * 16 = 1 THEN PUT LIST('S = 1/16');
+    IF -A < 0 THEN PUT LIST('-A < 0');
+
+    H(2) = H(2) + A;
+    PUT SKIP LIST(H);
+    H = B;
+    PUT SKIP LIST(H);
+END SCALED;

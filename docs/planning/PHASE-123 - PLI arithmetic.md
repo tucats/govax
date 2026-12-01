@@ -98,7 +98,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
 3. **FIXED DECIMAL at run time** (done 2026-11-30; A.8): storage, INITIAL, the IR's decimal
    nodes and packed temporaries, the packed instructions, assignment and
    comparison, PUT LIST of FIXED DECIMAL(p,q).
-4. **FIXED BINARY with scale**: every operator, assignment, and
+4. **FIXED BINARY with scale** (done 2026-11-30): every operator, assignment, and
    comparison; PUT LIST through decimal.
 5. **FLOAT** in every format: storage, INITIAL, the instructions,
    conversions among formats, PUT LIST of FLOAT (A.11), `OPTIONS
@@ -722,3 +722,41 @@ questions:
   result would fit; a division whose scale was made 0 (A.4's third choice)
   shifts its dividend past 31 digits and traps unless the dividend's
   leading digits are zeros.
+- **2026-11-30:** Subtask 4, FIXED BINARY with scale. sema's `compiled`
+  takes FIXED BINARY of every scale; a constant given to a scaled binary
+  target is converted by `convertConst` (`0.1` into FIXED BINARY(15,4) is
+  1/16); a scaled value the program computes where an integer is needed
+  (`integer`), and a scaled DO control variable, are NOTIMPL until subtask
+  6. The IR keeps a scaled value as its integer a, the scale sema's
+  (`ir/lowerbinary.go`, whose comment works A+B, A*B, and A/B through):
+  `align` moves a value to a larger scale by the new `Ash` (ASHL, which
+  traps when a significant bit is lost) and to a smaller one by DIVL by
+  2^k, truncating toward zero as A.1.1 says (an arithmetic shift right
+  would round a negative value down; 2^31, no longword, is a division by
+  -2^31 negated); a constant is shifted when compiling. `+ -` shift both
+  operands to the result's scale; `*` is MULL at q1+q2, or, when the cap
+  made the scale smaller, the new `Wide` (`WideMul`: EMUL into a quadword,
+  EDIV by 2^k); `/` is DIVL when both are unscaled, else `WideDiv` (EMUL #1,
+  ASHQ by s = q-(q1-q2), which is A.8's 31-p1 wherever A.4's scale isn't
+  clamped, then EDIV); comparisons at max(q1,q2); stores, held values for
+  several targets and arrays, and INITIAL at the target's scale. The code
+  generator's `$Q` is a 12-byte slot made at a routine's first Wide and
+  shared by all, live only from an EMUL to its EDIV (`codegen`'s `wideOp`).
+  PUT LIST passes a scaled binary item's scale as -q with
+  DSC$V_FL_BINSCALE (bit 3 of DSC$B_AFLAGS; `ir.Descriptor.BinaryScale`),
+  and GOVAX$PLIRTL's PLIG$PUT_ITEM converts it as A.5 does
+  (`plirtl_stream.mar`'s `BINARY_SCALE` and `POWER`): a·5^q is the value
+  with q fractional digits exactly (fitting 31 digits, since a < 2^31 and q
+  ≤ 31), an ASHP leaves ⌈q/3.32⌉ of them, and it is laid out as FIXED
+  DECIMAL(1+⌈p/3.32⌉, ⌈q/3.32⌉); a negative q is the integer a·2^-q in
+  1+⌈(p-q)/3.32⌉ digits. Golden `scaled.pli` in `ir/testdata` and
+  `codegen/testdata`, `testdata/arith.pli`'s scaled cases in sema; the
+  corpus's `scaled.pli` (also with paging on), whose output was worked by
+  an independent model of A.4's and A.5's rules and the tab stops, and
+  `binovf.pli` (SS$_INTOVF from a capped product's EDIV). Choices,
+  unconfirmed: a comparison lines both operands up at the larger scale, so
+  one whose shifted operand doesn't fit a longword traps (FIXEDOVERFLOW)
+  though the comparison's answer is plain; a capped product whose exact
+  value at the result's scale needs more than 31 bits traps, as the
+  decimal one does; a value too small for a scale 32 bits below its own
+  is 0 when moved there.
