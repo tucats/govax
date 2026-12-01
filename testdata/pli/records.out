@@ -1,0 +1,13 @@
+<first line>
+ERROR, PLI$_RECORD:     '1'B
+<ABCD>
+widget      16706
+<>
+at the end      '1'B
+<made implicitly>
+  $STATUS == "%X00000001"
+FIRST line
+abcdefgh
+widgetBA
+
+made implicitly

@@ -879,14 +879,17 @@ SPECIFIER:
 ; 0), the cause: "a specific status value associated with the error"
 ; (the User's Guide's Table 17-1), as its 16.5.2 tests ONCODE() for
 ; RMS$_RNF. For UNDEFINEDFILE, and for ERROR on a file, as PLIRTL_FILE
-; signals them, the cause: RMS's status, or the PLI$_ cause (16.5.1:
+; signals them, the cause: RMS's status, or the PLI$_ cause, and for
+; PLI$_RMSR and PLI$_RMSF (RMS failed on a record or the file) RMS's
+; status, which follows it (PHASE-129's A.15) (16.5.1:
 ; "a unique 32-bit condition value from the system, from RMS, or from the
 ; PL/I run-time system, which indicates the reason for the error").
 ;
 	.ENTRY	PLIG$ONCODE,^M<R2,R3>
 	MOVL	4(AP),R0		; the argument list
-	BEQL	10$
-	MOVL	4(R0),R1		; the signal array
+	BNEQ	1$
+	RET				; none: 0
+1$:	MOVL	4(R0),R1		; the signal array
 	MOVL	4(R1),R0		; the condition value
 	BICL3	#NOT_COND_ID,R0,R2
 	BICL3	#NOT_COND_ID,#PLI$_UNDFILE,R3
@@ -907,6 +910,16 @@ SPECIFIER:
 	CMPL	(R1),#10
 	BLSS	10$
 	MOVL	36(R1),R0
+	CMPL	(R1),#13		; RMS failed on a record or the file:
+	BLSS	10$			;  RMS's status, which follows the
+	BICL3	#NOT_COND_ID,R0,R2	;  cause (UG 13.2.3's ON-unit tests
+	BICL3	#NOT_COND_ID,#PLI$_RMSR,R3 ; ONCODE() for RMS$_RLK)
+	CMPL	R2,R3
+	BEQL	15$
+	BICL3	#NOT_COND_ID,#PLI$_RMSF,R3
+	CMPL	R2,R3
+	BNEQ	10$
+15$:	MOVL	44(R1),R0
 10$:	RET
 	;
 	; UNDEFINEDFILE as PLIRTL_FILE signals it: the file's arguments,
@@ -957,13 +970,25 @@ ONSTRING:
 	CMPL	R7,#COND_KEY
 	BEQL	10$
 	CMPL	R7,#COND_UNDFILE
-	BNEQ	90$			; no
+	BEQL	10$
+	CMPL	R7,#COND_ERROR		; a file's ERROR (19's ONFILE: "an
+	BNEQ	90$			;  ERROR ON-unit that receives control
+	CMPL	R2,#S_NAME		;  as a result of the default PL/I
+	BNEQ	90$			;  action for file-related errors"):
+	CMPL	(R5),#7			;  ONFILE() is its IOERROR's file
+	BLSS	90$			;  (PLIRTL_FILE's PLIG$$FILE_ERROR)
+	BICL3	#NOT_COND_ID,12(R5),R0
+	BICL3	#NOT_COND_ID,#PLI$_IOERROR,R1
+	CMPL	R0,R1
+	BNEQ	90$
+	MOVL	20(R5),R0		; the name's descriptor
+	BRB	15$
 10$:	CMPL	(R5),#S_COUNT		; with its arguments?
 	BLSS	90$
 	BLBS	S_FLAGS(R5),90$		; a SIGNAL statement's?
 	ADDL2	R5,R2
 	MOVL	(R2),R0			; the descriptor
-	BEQL	90$			; none
+15$:	BEQL	90$			; none
 	MOVZWL	(R0),R1			; its length
 	CMPL	R1,R3
 	BLEQU	20$

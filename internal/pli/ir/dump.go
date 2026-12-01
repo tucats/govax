@@ -120,7 +120,7 @@ func datum(d *Datum) string {
 // length, a class SD one's digits and scale ("binary" for a power of
 // two), and what it points at.
 func descriptor(d *Descriptor) string {
-	class := map[Class]string{ClassS: "S", ClassSD: "SD", ClassUBS: "UBS"}[d.Class]
+	class := map[Class]string{ClassS: "S", ClassSD: "SD", ClassUBS: "UBS", ClassVS: "VS"}[d.Class]
 
 	text := fmt.Sprintf("descriptor %s %s length %d", class, d.Dtype, d.Length)
 	if d.Class == ClassSD {

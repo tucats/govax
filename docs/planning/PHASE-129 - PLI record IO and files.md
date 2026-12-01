@@ -89,7 +89,7 @@ Revised by the survey (A.19, question 15).
    18-1 to 18-2, chapter 15's KEY, ONKEY; User's Guide chapters 5 to 13
    and Appendix C; the RMS Reference Manual where they lean on it; written
    as Part A.
-2. **Record files and sequential record I/O**: the FCB extended for
+2. **Record files and sequential record I/O** (done 2026-12-01): the FCB extended for
    record files (A.14); OPEN of a record file (A.9: create or access,
    each organization's defaults, an existing file's organization
    checked); implicit opening by the record statements; sema's checks of
@@ -153,6 +153,48 @@ Revised by the survey (A.19, question 15).
   (A.15). Both open questions are answered.
 - **2026-12-01:** The review: accepted under the author's standing
   instruction ("The review").
+- **2026-12-01:** Subtask 2, record files and sequential record I/O.
+  sema (`record.go`): `Record`, the four statements' options and their
+  combinations (RECORDNEEDS: READ's INTO or SET, WRITE's FROM, REWRITE's
+  FROM with KEY; RECORDCOMBO: INTO with SET, KEY with KEYTO), INTO's and
+  FROM's variable (a reference, scalar or aggregate, with storage,
+  connected, byte-addressable, INTO's writable: RECORDTARGET; a scalar
+  CHARACTER VARYING one is its string, any other its storage, `Size`
+  bytes), SET's POINTER variable, and what a file constant's declaration
+  rules out (RECORDSTREAM, RECORDACCESS); KEY, KEYTO, KEYFROM, and
+  OPTIONS are NOTIMPL until subtasks 3 to 6. The IR (`lowerrecord.go`):
+  one call per statement, (file, control, data, key, keyto, options), the
+  data a class VS descriptor for a VARYING scalar, class S over the
+  storage otherwise, or SET's pointer's address. GOVAX$PLIRTL:
+  `plirtl_record.mar`, PLIG$READ, PLIG$WRITE, PLIG$REWRITE, PLIG$DELETE
+  (GSMATCH 1,27): the implicit open with the statement's attributes, A.3's
+  checks (NOTREC, READOUT, WRITEIN, NOTUPDATE, NOKEY, NOFROM, NOCURREC),
+  records read into the FCB's buffer and copied into INTO's variable or
+  given out by SET, written from FROM's, REWRITE without FROM from the SET
+  buffer; the current record and the SET buffer as two FCB flags; a
+  record's size the continuable ERROR PLI$_RECORD (PLIG$$FILE_ERROR's new
+  third argument); RMS's failures PLI$_RMSR. `plirtl_file.mar`: an UPDATE
+  file opened FAC GET PUT UPD DEL, SHR NIL; a RECORD OUTPUT file created
+  sequential, variable, MRS 510, CR, without a line buffer; the implicit
+  open leaves out a statement's INPUT and OUTPUT for a file declared
+  UPDATE, and its SEQUENTIAL for one declared DIRECT (question 1). A.14's
+  RECURSIO check isn't needed for a record statement: it is one call, and
+  the only PL/I code that runs inside it is an ON-unit, while the file
+  isn't busy. Found, and fixed in Phase 127's routines: ONFILE() was the
+  null string in an ERROR ON-unit for a file's error, which 19's ONFILE
+  says it answers ("an ERROR ON-unit that receives control as a result of
+  the default PL/I action for file-related errors"): it is now the
+  IOERROR's file; and ONCODE() for PLI$_RMSR or PLI$_RMSF was that cause,
+  not RMS's status, which A.15 (and UG 13.2.3's RLK test) needs: it is now
+  RMS's. Corpus: `records` (WRITE from VARYING, fixed, and structure
+  variables, READ INTO each, a size error's ON-unit and the program going
+  on, ENDFILE, READ SET and REWRITE without FROM, REWRITE FROM, implicit
+  opening both ways, the file TYPEd) and `recerr` (each check through a
+  FILE VARIABLE, RMS$_IOP for a sequential DELETE, an unhandled NOTREC's
+  report). Goldens: sema's `record.pli`, the IR's `records.pli`; the IR's
+  dump names a class VS descriptor. PLI.md's two compiler-message
+  examples, which showed READ and PUT EDIT as not implemented, now show a
+  pseudovariable as GET's target (run on govax).
 
 # Part A — the survey (2026-12-01)
 

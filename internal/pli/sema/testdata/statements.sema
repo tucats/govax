@@ -80,13 +80,9 @@
 10:54 DUPOPTION the SEQUENTIAL option is given twice in this OPEN statement
 11:19 BADOPTION INPUT is no option of the CLOSE statement
 12:26 BADOPTION KEYFROM is no option of the READ statement
-12:5 NOTIMPL the READ statement is not implemented yet
 13:5 NOFILE the WRITE statement must name its file, with FILE(...)
-13:5 NOTIMPL the WRITE statement is not implemented yet
 14:18 FILEUNDECL the file F is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)
-14:5 NOTIMPL the REWRITE statement is not implemented yet
 15:20 ONEARG the KEY option takes one expression in parentheses
-15:5 NOTIMPL the DELETE statement is not implemented yet
 22:5 FORMATLABEL a FORMAT statement must have a label (17.1.3)
 25:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.1.1)
 30:10 UNDECLCALL X is never declared: an entry must be declared ENTRY to be called (13.2)

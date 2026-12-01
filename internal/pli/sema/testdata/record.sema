@@ -1,0 +1,65 @@
+-      FILE BLOCK
+3:1      RECORD  entry  external
+3:1    PROCEDURE RECORD OPTIONS(MAIN) frame 256
+4:14     IN  file  external  [FILE EXTERNAL]
+4:18     OUT  file  external  [FILE EXTERNAL]
+4:23     UPD  file  external  [FILE EXTERNAL]
+4:28     ANY  file  external  [FILE EXTERNAL]
+4:39     S  file  external  [FILE STREAM EXTERNAL]
+4:54     P  file  external  [FILE PRINT EXTERNAL]
+5:13     DIN  file  external  [FILE INPUT EXTERNAL]
+5:29     DOUT  file  external  [FILE OUTPUT RECORD EXTERNAL]
+5:54     DUPD  file  external  [FILE UPDATE EXTERNAL]
+6:13     F  FILE  at -8
+7:13     LINE  CHARACTER(80) VARYING  at -154
+7:41     FIXED80  CHARACTER(80)  at -254
+8:15     REC  structure of 25 bytes  at -36
+8:22       2 NAME  CHARACTER(20)  +0
+8:44       2 COUNT  FIXED BINARY(31)  +20
+9:15       2 FLAGS  BIT(8)  +24
+10:13    TABLE  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -174
+10:41    BITS  BIT(3)  at -255
+11:15    PACKED  structure of 1 bytes  at -40
+11:25      2 A  BIT(3)  +0
+11:37      2 B  BIT(5)  +0.3
+12:15    ROWS  (1:3) structure of 8 bytes  strides 8  origin -8  at -64
+12:26      2 X  (1:3) FIXED BINARY(31)  strides 8  origin -8  +0
+12:37      2 Y  (1:3) FIXED BINARY(31)  strides 8  origin -8  +4
+13:13    PTR  POINTER  at -68
+13:26    BUF  CHARACTER(80)  based
+14:13    K  FIXED BINARY(31)  at -72
+15:13    RO  CHARACTER(4)  readonly $PDATA  INITIAL('ABCD':CHAR(4))
+17:5     READ FILE(IN) INTO(LINE) varying
+18:5     READ FILE(IN) INTO(REC) 25 bytes
+19:5     READ FILE(IN) INTO(TABLE) 20 bytes
+20:5     READ FILE(IN) INTO(ROWS(2:BIN(5))) 8 bytes
+21:5     READ FILE(UPD) SET(PTR)
+22:5     WRITE FILE(OUT) FROM(FIXED80) 80 bytes
+23:5     WRITE FILE(OUT) FROM(REC.NAME) 20 bytes
+24:5     WRITE FILE(OUT) FROM(PACKED) 1 bytes
+25:5     REWRITE FILE(UPD) FROM(PTR->BUF) 80 bytes
+26:5     REWRITE FILE(UPD)
+27:5     DELETE FILE(UPD)
+28:5     F = ANY
+29:5     READ FILE(F) INTO(FIXED80) 80 bytes
+49:1   END RECORD
+--- messages
+31:5 RECORDNEEDS a READ statement needs the INTO or SET option (18.1.1)
+32:30 RECORDCOMBO the INTO and SET options can't both be given in a READ statement (18.1)
+33:5 RECORDNEEDS a WRITE statement needs the FROM option (18.1.2)
+34:24 RECORDTARGET the INTO option's variable must be a variable reference, not an expression (18.1)
+35:24 RECORDTARGET the INTO option's variable must be connected storage, not a member of an array of structures (18.1)
+36:24 RECORDTARGET the INTO option's variable must be byte-addressable storage, not an unaligned bit string (18.1)
+37:24 RECORDTARGET the INTO option's variable must be byte-addressable storage, not an unaligned bit string (18.1)
+38:24 NOTWRITABLE RO is READONLY, and can't be assigned a value
+39:23 OPTIONTYPE SET's value must be a POINTER variable, not FIXED BINARY(31)
+40:5 RECORDSTREAM S is declared a stream file, which a READ statement can't use (Table 18-1)
+41:5 RECORDSTREAM P is declared a stream file, which a WRITE statement can't use (Table 18-1)
+42:5 RECORDACCESS a READ statement can't use DOUT, which is declared OUTPUT (Table 18-1)
+43:5 RECORDACCESS a WRITE statement can't use DIN, which is declared INPUT (Table 18-1)
+44:5 RECORDACCESS a REWRITE statement can't use DIN, which is declared INPUT (Table 18-1)
+45:5 RECORDACCESS a DELETE statement can't use DOUT, which is declared OUTPUT (Table 18-1)
+46:32 NOTIMPL the KEY option is not implemented yet
+47:24 NOTIMPL the KEY option is not implemented yet
+47:24 RECORDNEEDS a REWRITE statement needs the FROM option when it gives KEY (18.1.3)
+48:33 NOTIMPL the OPTIONS option of a WRITE statement is not implemented yet

@@ -19,6 +19,12 @@ const (
 	IOEnd     = "PLIG$IO_END"
 	OpenFile  = "PLIG$OPEN"
 	CloseFile = "PLIG$CLOSE"
+
+	// The record statements' calls (PHASE-129's A.14), one each.
+	ReadRtn    = "PLIG$READ"
+	WriteRtn   = "PLIG$WRITE"
+	RewriteRtn = "PLIG$REWRITE"
+	DeleteRtn  = "PLIG$DELETE"
 )
 
 // Normal is SS$_NORMAL, the status a main procedure returns (5.2: "a
@@ -975,6 +981,8 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.withStack(func() { l.open(s) })
 	case *sema.Close:
 		l.closeFile(s)
+	case *sema.Record:
+		l.withStack(func() { l.record(s) })
 	case *sema.StreamItems:
 		l.streamItems(s.Items)
 	case *sema.Return:

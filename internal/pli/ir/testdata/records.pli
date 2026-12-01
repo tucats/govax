@@ -1,0 +1,18 @@
+/* Record I/O (Phase 129): each statement one call, PLIG$READ, PLIG$WRITE,
+   PLIG$REWRITE, or PLIG$DELETE, with the file's block, the control bits,
+   and INTO's or FROM's descriptor (class VS for a VARYING scalar, class S
+   of its storage for any other) or SET's pointer's address. */
+RECS: PROCEDURE OPTIONS(MAIN);
+    DECLARE F FILE RECORD UPDATE;
+    DECLARE LINE CHARACTER(20) VARYING;
+    DECLARE 1 REC, 2 NAME CHARACTER(6), 2 COUNT FIXED BINARY(15);
+    DECLARE P POINTER;
+
+    READ FILE(F) INTO(LINE);
+    READ FILE(F) INTO(REC);
+    READ FILE(F) SET(P);
+    REWRITE FILE(F);
+    REWRITE FILE(F) FROM(REC.NAME);
+    DELETE FILE(F);
+    WRITE FILE(F) FROM(LINE);
+END RECS;

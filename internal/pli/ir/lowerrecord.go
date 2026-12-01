@@ -1,0 +1,52 @@
+package ir
+
+import (
+	"github.com/tucats/govax/internal/pli/sema"
+)
+
+// The bits of a record statement's control longword, which PLIG$READ,
+// PLIG$WRITE, PLIG$REWRITE, and PLIG$DELETE take (PLIRTL_RECORD.MAR's
+// RC_ bits; PHASE-129's A.14).
+const (
+	rcData = 1 << 0 // INTO or FROM: the data argument is its descriptor
+	rcSet  = 1 << 1 // SET: the data argument is the pointer's address
+)
+
+// record lowers READ, WRITE, REWRITE, or DELETE (PHASE-129's A.14): one
+// call, (file, control, data, key, keyto, options), the arguments a
+// statement doesn't have 0. The data is INTO's or FROM's variable by
+// descriptor: a scalar CHARACTER VARYING one's class VS, whose current
+// length GOVAX$PLIRTL reads (FROM) or sets (INTO); any other's storage as
+// a fixed string of its bytes, class S, copied whole. SET's is the
+// pointer variable's address, which GOVAX$PLIRTL stores the buffer's
+// address in.
+func (l *lowerer) record(s *sema.Record) {
+	zero := func() Value { return &Const{Value: 0, W: Long} }
+
+	control := 0
+	data := zero()
+
+	switch {
+	case s.Data != nil && s.Varying:
+		control |= rcData
+		t := s.Data.Type()
+		data = &Addr{Of: l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: t.Length},
+			l.placeOf(s.Data), "a record statement's VARYING variable's descriptor")}
+	case s.Data != nil:
+		control |= rcData
+		data = &Addr{Of: l.described(Descriptor{Class: ClassS, Dtype: DtypeT, Length: s.Size},
+			l.placeOf(s.Data), "a record statement's variable's storage, described")}
+	case s.Set != nil:
+		control |= rcSet
+		data = &Addr{Of: l.placeOf(s.Set)}
+	}
+
+	routine := map[sema.RecordKind]string{
+		sema.RecordRead: ReadRtn, sema.RecordWrite: WriteRtn,
+		sema.RecordRewrite: RewriteRtn, sema.RecordDelete: DeleteRtn,
+	}[s.Kind]
+
+	l.add(&Call{Routine: routine, Args: []Value{
+		l.long(s.File), &Const{Value: int64(control), W: Long}, data, zero(), zero(), zero(),
+	}})
+}

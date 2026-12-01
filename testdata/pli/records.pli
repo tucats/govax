@@ -1,0 +1,69 @@
+/* Record I/O on sequential files (Phase 129): WRITE from a VARYING
+   string (its current characters), a fixed string, and a structure (its
+   storage); READ INTO each, a record too long for a VARYING target cut
+   and the ERROR condition (PLI$_RECORD) taken by an ON-unit, after which
+   the program goes on; ENDFILE; READ SET and REWRITE without FROM, which
+   writes the buffer back; REWRITE FROM; and a file opened implicitly by
+   a WRITE (RECORD SEQUENTIAL OUTPUT) and, closed, by a READ (RECORD
+   INPUT), its title its name. */
+RECORDS: PROCEDURE OPTIONS(MAIN);
+    DECLARE LOG FILE RECORD OUTPUT;
+    DECLARE INFILE FILE RECORD INPUT;
+    DECLARE UPD FILE RECORD SEQUENTIAL UPDATE;
+    DECLARE NEWF FILE;
+    DECLARE LINE CHARACTER(20) VARYING;
+    DECLARE SHORT CHARACTER(4) VARYING;
+    DECLARE FIXED8 CHARACTER(8);
+    DECLARE 1 PART, 2 NAME CHARACTER(6), 2 COUNT FIXED BINARY(15);
+    DECLARE P POINTER, BUF CHARACTER(8) BASED(P);
+    DECLARE EOF BIT(1) INITIAL('0'B);
+    DECLARE PLI$_RECORD GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ENDFILE(INFILE) EOF = '1'B;
+    ON ERROR BEGIN;
+        PUT SKIP LIST('ERROR, PLI$_RECORD:', ONCODE() = PLI$_RECORD);
+    END;
+
+    OPEN FILE(LOG) TITLE('RECORDS.DAT');
+    LINE = 'first line';
+    WRITE FILE(LOG) FROM(LINE);
+    FIXED8 = 'ABCDEFGH';
+    WRITE FILE(LOG) FROM(FIXED8);
+    PART.NAME = 'widget';
+    PART.COUNT = 16706;
+    WRITE FILE(LOG) FROM(PART);
+    LINE = '';
+    WRITE FILE(LOG) FROM(LINE);
+    CLOSE FILE(LOG);
+
+    OPEN FILE(INFILE) TITLE('RECORDS.DAT');
+    READ FILE(INFILE) INTO(LINE);
+    PUT SKIP LIST('<' || LINE || '>');
+    READ FILE(INFILE) INTO(SHORT);
+    PUT SKIP LIST('<' || SHORT || '>');
+    PART.NAME = '';
+    PART.COUNT = 0;
+    READ FILE(INFILE) INTO(PART);
+    PUT SKIP LIST(PART.NAME, PART.COUNT);
+    READ FILE(INFILE) INTO(LINE);
+    PUT SKIP LIST('<' || LINE || '>');
+    READ FILE(INFILE) INTO(LINE);
+    PUT SKIP LIST('at the end', EOF);
+    CLOSE FILE(INFILE);
+
+    OPEN FILE(UPD) TITLE('RECORDS.DAT');
+    READ FILE(UPD) SET(P);
+    SUBSTR(BUF, 1, 5) = 'FIRST';
+    REWRITE FILE(UPD);
+    READ FILE(UPD) INTO(FIXED8);
+    FIXED8 = 'abcdefgh';
+    REWRITE FILE(UPD) FROM(FIXED8);
+    CLOSE FILE(UPD);
+
+    LINE = 'made implicitly';
+    WRITE FILE(NEWF) FROM(LINE);
+    CLOSE FILE(NEWF);
+    LINE = '';
+    READ FILE(NEWF) INTO(LINE);
+    PUT SKIP LIST('<' || LINE || '>');
+END RECORDS;

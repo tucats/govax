@@ -211,6 +211,16 @@ var messages = map[string]kind{
 	"FORMATCYCLE":   {Error, "the remote format item R(%s) leads back to its own FORMAT statement"},
 	"STRINGOPTION":  {Error, "the %s option can't be given with STRING in a %s statement (17.1.1.1, 17.1.2.1)"},
 	"NOTPRINTFILE":  {Error, "the PAGE and LINE options need a print file, and %s is declared as one that can't be (17.1.2.1)"},
+
+	// The record statements' messages (sema's record.go, PHASE-129's
+	// A.18): options a statement needs, or that can't go together; a
+	// variable INTO, FROM, or KEYTO can't use; and a statement the file's
+	// declaration rules out (Table 18-1).
+	"RECORDNEEDS":  {Error, "a %s statement needs %s (%s)"},
+	"RECORDCOMBO":  {Error, "the %s and %s options can't both be given in a %s statement (18.1)"},
+	"RECORDTARGET": {Error, "the %s option's variable must be %s (18.1)"},
+	"RECORDSTREAM": {Error, "%s is declared a stream file, which a %s statement can't use (Table 18-1)"},
+	"RECORDACCESS": {Error, "a %s statement can't use %s, which is declared %s (Table 18-1)"},
 	"UNDECLCALL":    {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
 	"UNDECLAPPLY":   {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},
 	"NOTENTRY":      {Error, "%s is %s, not an entry, and can't be called"},

@@ -394,30 +394,6 @@ func (a *analyzer) lookup(name *ast.Name) *Symbol {
 	return a.initialUse(sym, name.Pos)
 }
 
-// fileOption finds the file a statement's FILE(...) option names, if it has
-// one: a declared file constant or variable, or SYSIN or SYSPRINT, which
-// need no declaration (16.1.1) and become file constants of the file block
-// on first use. It returns nil, true when there is no FILE option, and
-// false when the option was reported.
-func (a *analyzer) fileOption(options []*ast.Option) (*Symbol, bool) {
-	for _, o := range options {
-		if o.Name != "FILE" || o.Arg() == nil {
-			continue
-		}
-
-		name, isName := o.Arg().(*ast.Name)
-		if !isName {
-			a.notImpl(o.Arg().Position(), "a file reference that isn't a name")
-
-			return nil, false
-		}
-
-		return a.fileRef(name)
-	}
-
-	return nil, true
-}
-
 // fileRef finds the file a name refers to where a file is wanted (a FILE
 // option, a file's condition): a declared file constant or variable, or
 // SYSIN or SYSPRINT, which need no declaration (16.1.1) and become file

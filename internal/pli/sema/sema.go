@@ -391,7 +391,7 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 
 		return a.stream(base, s.Options, true)
 	case *ast.RecordIO:
-		a.ioStatement(s)
+		return a.record(base, s)
 	case *ast.On:
 		return a.onStatement(base, s)
 	case *ast.Revert:

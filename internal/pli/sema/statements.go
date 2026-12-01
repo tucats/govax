@@ -111,26 +111,6 @@ func (a *analyzer) checkOptions(stmt string, pos source.Pos, options []*ast.Opti
 	return ok
 }
 
-// ioStatement checks a record I/O statement's options,
-// then reports the statement as not implemented: their code is Phases 128
-// and 129's.
-func (a *analyzer) ioStatement(s ast.Stmt) {
-	name := statementName(s)
-
-	var options []*ast.Option
-
-	switch s := s.(type) {
-	case *ast.RecordIO:
-		options = s.Options
-	}
-
-	if a.checkOptions(name, s.Base().Pos, options) {
-		a.fileOption(options)
-	}
-
-	a.notImpl(s.Base().Pos, "the "+name+" statement")
-}
-
 // statementName is a statement's keyword, as messages name it.
 func statementName(s ast.Stmt) string {
 	switch s := s.(type) {

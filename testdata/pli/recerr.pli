@@ -1,0 +1,57 @@
+/* Record I/O's errors (Phase 129): each statement GOVAX$PLIRTL refuses
+   on an open file whose attributes rule it out, reached through a FILE
+   VARIABLE so that the compiler can't see them: the ERROR condition with
+   ONCODE the cause (PLI$_READOUT, WRITEIN, NOTUPDATE, NOCURREC, NOFROM),
+   or RMS's status when RMS fails on the record (a sequential file's
+   DELETE, RMS$_IOP); an ON-unit leaving by GOTO each time. Last, a WRITE
+   to a stream file with no ON-unit: reported as 16.5.3 shows, the file's
+   name, its specification, and the cause. */
+RECERR: PROCEDURE OPTIONS(MAIN);
+    DECLARE (OUTF, INF, UPDF, STRF) FILE;
+    DECLARE F FILE VARIABLE;
+    DECLARE LINE CHARACTER(10) VARYING;
+    DECLARE RESUME LABEL VARIABLE;
+    DECLARE (PLI$_READOUT, PLI$_WRITEIN, PLI$_NOTUPDATE, PLI$_NOCURREC,
+             PLI$_NOFROM, RMS$_IOP) GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR BEGIN;
+        PUT SKIP LIST(ONFILE(), ONCODE() = PLI$_READOUT, ONCODE() = PLI$_WRITEIN,
+            ONCODE() = PLI$_NOTUPDATE, ONCODE() = PLI$_NOCURREC,
+            ONCODE() = PLI$_NOFROM, ONCODE() = RMS$_IOP);
+        GOTO RESUME;
+    END;
+
+    OPEN FILE(OUTF) RECORD OUTPUT TITLE('RECERR.DAT');
+    LINE = 'one';
+    WRITE FILE(OUTF) FROM(LINE);
+    F = OUTF;
+    RESUME = L1;
+    READ FILE(F) INTO(LINE);
+L1: CLOSE FILE(OUTF);
+
+    OPEN FILE(INF) RECORD INPUT TITLE('RECERR.DAT');
+    F = INF;
+    RESUME = L2;
+    WRITE FILE(F) FROM(LINE);
+L2: RESUME = L3;
+    REWRITE FILE(F) FROM(LINE);
+L3: CLOSE FILE(INF);
+
+    OPEN FILE(UPDF) RECORD UPDATE TITLE('RECERR.DAT');
+    F = UPDF;
+    RESUME = L4;
+    REWRITE FILE(F) FROM(LINE);
+L4: READ FILE(UPDF) INTO(LINE);
+    RESUME = L5;
+    REWRITE FILE(F);
+L5: RESUME = L6;
+    DELETE FILE(F);
+L6: CLOSE FILE(UPDF);
+
+    REVERT ERROR;
+    OPEN FILE(STRF) STREAM OUTPUT TITLE('RECERR.TXT');
+    F = STRF;
+    PUT SKIP LIST('one more');
+    WRITE FILE(F) FROM(LINE);
+    PUT SKIP LIST('not reached');
+END RECERR;

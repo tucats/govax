@@ -1,0 +1,18 @@
+OUTF    '1'B    '0'B    '0'B    '0'B    '0'B    '0'B
+INF     '0'B    '1'B    '0'B    '0'B    '0'B    '0'B
+INF     '0'B    '0'B    '1'B    '0'B    '0'B    '0'B
+UPDF    '0'B    '0'B    '0'B    '1'B    '0'B    '0'B
+UPDF    '0'B    '0'B    '0'B    '0'B    '1'B    '0'B
+UPDF    '0'B    '0'B    '0'B    '0'B    '0'B    '1'B
+one more
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-I-IOERROR, I/O error on file STRF
+-PLI-I-FILENAME, file name RECERR.TXT
+-PLI-I-NOTREC, the file isn't a RECORD file
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+                                                           00000000  00000000
+                                                           00000000  00000000
+RECERR          RECERR                                     00000000  00000000
+  $STATUS == "%X101E802C"

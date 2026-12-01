@@ -13,7 +13,7 @@ routine FOREIGN main frame 80
   slot  $D2    -80   12  a LIST item's descriptor
   datum $K1    bits '10100000000000000000000000000000'B
   datum $K2    text "x"
-  datum $K3    descriptor  ? length 4 (prototype)
+  datum $K3    descriptor VS ? length 4 (prototype)
   datum $K4    descriptor SD P length 5 digits 5 scale -2 (prototype)
 B1:
   ; line 2

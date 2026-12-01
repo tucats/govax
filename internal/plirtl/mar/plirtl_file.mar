@@ -133,6 +133,10 @@ F_READ		= 13			;  a line has been read,
 F_FF		= 14			;  a new page before the next record,
 F_STRING	= 15			;  a GET STRING's or PUT STRING's string
 					;  (PLIRTL_STREAM's STRING_BEGIN)
+F_CURRENT	= 16			;  a record file's current record is
+					;  defined (PLIRTL_RECORD; 18.1),
+F_SETBUF	= 17			;  and the buffer a READ SET gave out
+					;  still holds its record
 
 PRINT_SIZE	= 132			; a print file's line size (17.2.1)
 STREAM_SIZE	= 510			; another stream file's (17.2.1), and
@@ -216,19 +220,28 @@ EXIT_STATUS:	.LONG	0
 ;
 ; Opens a file a statement found closed (16.1.2.2: "A file is opened ...
 ; implicitly by a ... PUT, or GET statement"), with the statement's
-; attributes (a PUT's STREAM OUTPUT, a GET's STREAM INPUT) merged with the
-; declared. If it can't be opened, UNDEFINEDFILE is signaled; if an
+; attributes (a PUT's STREAM OUTPUT, a GET's STREAM INPUT, a record
+; statement's, PLIRTL_RECORD) merged with the declared: a statement's
+; INPUT or OUTPUT isn't added to a file declared UPDATE, nor its
+; SEQUENTIAL to one declared DIRECT (PHASE-129's A.2). If it can't be opened, UNDEFINEDFILE is signaled; if an
 ; ON-unit opened the file, the statement goes on, and if not, it is the
 ; ERROR condition (15's UNDEFINEDFILE). Returns the FCB's address in R0.
 ;
 PLIG$$IMPLICIT_OPEN::
-	.WORD	^M<R2>
+	.WORD	^M<R2,R3>
 	MOVL	4(AP),R2		; the block
-	PUSHL	#1			; implicit
+	MOVL	8(AP),R3		; the statement's attributes, but not
+	BITL	#A_UPDATE,FB_ATTR(R2)	;  INPUT or OUTPUT for a file declared
+	BEQL	1$			;  UPDATE, nor SEQUENTIAL for one
+	BICL2	#A_INPUT!A_OUTPUT,R3	;  declared DIRECT (PHASE-129's A.2,
+1$:	BITL	#A_DIRECT,FB_ATTR(R2)	;  IBM's rule for READ and WRITE)
+	BEQL	2$
+	BICL2	#A_SEQUENTIAL,R3
+2$:	PUSHL	#1			; implicit
 	CLRQ	-(SP)			; no environment or default name
 	CLRQ	-(SP)			; no sizes
 	CLRL	-(SP)			; no title
-	PUSHL	8(AP)
+	PUSHL	R3
 	PUSHL	R2
 	CALLS	#8,OPEN_FILE
 	MOVL	FB_FCB(R2),R0
@@ -413,9 +426,17 @@ OPEN_FILE:
 62$:	BITL	#A_OUTPUT,R6
 	BNEQ	70$
 	;
-	; INPUT: the file must be there.
+	; INPUT or UPDATE: the file must be there. An UPDATE file is opened
+	; to be read, written, rewritten, and deleted from, shared with no
+	; one (NO_SHARE, UPDATE's default, Table 16-4); an INPUT one shared
+	; with other readers (SHARED_READ, the prototype's).
 	;
-	BBSS	#F_INPUT,FCB_FLAGS(R11),63$
+	BITL	#A_UPDATE,R6
+	BEQL	621$
+	MOVB	#FAB$M_GET!FAB$M_PUT!FAB$M_UPD!FAB$M_DEL,FAB$B_FAC(R2)
+	CLRB	FAB$B_SHR(R2)
+	BRB	63$
+621$:	BBSS	#F_INPUT,FCB_FLAGS(R11),63$
 63$:	$OPEN	FAB=R2
 	BLBS	R0,64$
 	BRW	FAILRMS
@@ -434,7 +455,18 @@ OPEN_FILE:
 70$:	BBSS	#F_OUTPUT,FCB_FLAGS(R11),71$
 71$:	MOVB	#FAB$M_PUT,FAB$B_FAC(R2)
 	CLRB	FAB$B_SHR(R2)
-	MOVL	#STREAM_SIZE,R5		; the line size, unless...
+	BITL	#A_RECORD,R6		; a record file: sequential, variable-
+	BEQL	710$			;  length records of 510 bytes at most,
+	MOVW	#STREAM_SIZE,FAB$W_MRS(R2) ; CR carriage control (16.1.2.2,
+	$CREATE	FAB=R2			;  18.2.1, UG 9.4); no buffer, its
+	BLBS	R0,701$			;  records written from the program's
+	BRW	FAILRMS			;  variables
+701$:	$CONNECT RAB=R3
+	BLBS	R0,702$
+	BRW	FAILRMS
+702$:	CLRL	R6
+	BRW	80$
+710$:	MOVL	#STREAM_SIZE,R5		; the line size, unless...
 	BITL	#A_PRINT,R6
 	BEQL	72$
 	MOVL	#PRINT_SIZE,R5
@@ -689,8 +721,8 @@ CLOSE_FCB:
 	CALLS	#1,PLIG$$FINISH_LINE
 10$:	MOVAB	FCB_FAB(R11),R2
 	$CLOSE	FAB=R2
-	BICL2	#<1@F_OPEN>!<1@F_EOF>!<1@F_BUSY>!<1@F_BEGUN>!<1@F_REPLIED>!<1@F_READ>,-
-		FCB_FLAGS(R11)
+	BICL2	#<1@F_OPEN>!<1@F_EOF>!<1@F_BUSY>!<1@F_BEGUN>!<1@F_REPLIED>!<1@F_READ>!-
+		<1@F_CURRENT>!<1@F_SETBUF>,FCB_FLAGS(R11)
 	MOVL	#SS$_NORMAL,R0
 	RET
 
@@ -1105,14 +1137,16 @@ MARK_REPLIED:
 90$:	RET
 
 ;
-; PLIG$$FILE_ERROR(file, cause)
+; PLIG$$FILE_ERROR(file, cause [, continuable])
 ;
 ; The ERROR condition for a file (16.5.3's example shows the messages): a
 ; signal of PLI$_ERROR, then IOERROR with the file's name, FILENAME with
 ; its specification, the cause, and an RMS status the FCB holds (with its
 ; STV). ONCODE is the cause (PLIG$ONCODE). Like PLIG$ERROR, it doesn't
 ; return: an ON-unit's normal return ends the image with PLI$_ERROR
-; (unconfirmed; the manual calls it "unpredictable").
+; (unconfirmed; the manual calls it "unpredictable"). With continuable 1
+; it does return, for an error 15's ERROR says the program goes on from,
+; a record's size (PHASE-129's A.2).
 ;
 PLIG$$FILE_ERROR::
 	.WORD	^M<R2,R4,R5,R10,R11>
@@ -1150,7 +1184,12 @@ PLIG$$FILE_ERROR::
 	PUSHL	#PLI$_ERROR
 	ADDL2	#1,R2
 	CALLS	R2,G^LIB$SIGNAL
-	$EXIT_S	#PLI$_ERROR		; an ON-unit ended normally
+	CMPL	(AP),#3			; an ON-unit ended normally: back to
+	BLSS	20$			;  the statement, if it may go on
+	BLBC	12(AP),20$
+	MOVL	#SS$_NORMAL,R0
+	RET
+20$:	$EXIT_S	#PLI$_ERROR
 
 ;
 ; PLIG$$SIGNAL_FILE(file, condition)

@@ -139,21 +139,22 @@ declaration, which PL/I makes FIXED BINARY(31):
 ```text
 $ TYPE CUBES.PLI
 CUBES: PROCEDURE OPTIONS(MAIN);
-    DECLARE X FLOAT;
+    DECLARE X FLOAT, NAME CHARACTER(10);
+    GET LIST(SUBSTR(NAME, 1, 3));
     DO I = 1 TO 3;
         X = I**3;
-        PUT SKIP EDIT(I, X) (F(3), E(14,6));
+        PUT SKIP EDIT(NAME, I, X) (A(4), F(3), E(14,6));
     END;
 END CUBES;
 $ PLI CUBES
-%PLIG-W-IMPLICIT, I is used but never declared, and is FIXED BINARY(31) AUTOMATIC
+%PLIG-E-NOTIMPL, a pseudovariable as a GET's target is not implemented yet
   at line 3 of DUA1:[WORK]CUBES.PLI;1
+      GET LIST(SUBSTR(NAME, 1, 3));
+               ^
+%PLIG-W-IMPLICIT, I is used but never declared, and is FIXED BINARY(31) AUTOMATIC
+  at line 4 of DUA1:[WORK]CUBES.PLI;1
       DO I = 1 TO 3;
          ^
-%PLIG-E-NOTIMPL, PUT's EDIT option is not implemented yet
-  at line 5 of DUA1:[WORK]CUBES.PLI;1
-          PUT SKIP EDIT(I, X) (F(3), E(14,6));
-                   ^
 %PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
 %DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
 ```
@@ -226,10 +227,10 @@ The compiler reports each problem with the line it is on, and ends a
 compilation that reported anything with a summary:
 
 ```text
-%PLIG-E-NOTIMPL, the READ statement is not implemented yet
+%PLIG-E-NOTIMPL, a pseudovariable as a GET's target is not implemented yet
   at line 14 of DUA1:[WORK]METRIC.PLI;1
-        READ FILE(IN) INTO(LINE);
-        ^
+        GET LIST(SUBSTR(LINE, 1, 4));
+                 ^
 %PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)
 ```
 

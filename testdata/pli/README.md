@@ -132,6 +132,8 @@ Every program stays as later phases add theirs.
 | `cnvget.pli` | A GET's conversion error from `cnvget.dat`: an ON-unit with ONCODE PLI$_CNVERR leaving by GOTO, the file's next GET, and the report with the file's name when no ON-unit takes it (Phase 128) |
 | `putl.pli` | The manual's PUTL, its data from `putl.dat`, to a print file and to a stream file that isn't one, both TYPEd (Phase 128) |
 | `payroll.pli` | A report: employees read by GET EDIT from fixed columns, pages of headings, rows, and an ENDPAGE footing, a total; a summary written by PUT LIST, closed, opened for input, and read back by GET LIST to its ENDFILE (Phase 128) |
+| `records.pli` | Sequential record I/O: WRITE from a VARYING string (its current characters), a fixed string, and a structure (its storage); READ INTO each, a record too long for a VARYING target cut and its ERROR (PLI$_RECORD) taken by an ON-unit, the program going on; ENDFILE; READ SET and REWRITE without FROM; REWRITE FROM; a file opened implicitly by WRITE and by READ; the file TYPEd (Phase 129) |
+| `recerr.pli` | Record statements an open file's attributes rule out, through a FILE VARIABLE: ERROR with ONFILE and ONCODE (READOUT, WRITEIN, NOTUPDATE, NOCURREC, NOFROM; RMS$_IOP for a sequential file's DELETE), an ON-unit leaving by GOTO; an unhandled NOTREC's report (Phase 129) |
 
 ## Programs of several compilations
 
