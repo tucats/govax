@@ -1,0 +1,32 @@
+/* Character loops: a line scanned a character at a time by SUBSTR,
+   letters counted and translated by hand, words found, and a VARYING
+   string built a character at a time; 200 times over. */
+TEXTK: PROCEDURE OPTIONS(MAIN);
+    DECLARE LINE CHARACTER(64) INITIAL(
+        'The quick brown fox jumps over the lazy dog and runs away fast');
+    DECLARE OUT CHARACTER(64) VARYING;
+    DECLARE C CHARACTER(1);
+    DECLARE (I, N, VOWELS, WORDS, PASS) FIXED BINARY(31);
+    DECLARE INWORD BIT(1);
+
+    DO PASS = 1 TO 200;
+        VOWELS = 0;
+        WORDS = 0;
+        INWORD = '0'B;
+        OUT = '';
+        N = LENGTH(LINE);
+        DO I = 1 TO N;
+            C = SUBSTR(LINE, I, 1);
+            IF C = 'a' | C = 'e' | C = 'i' | C = 'o' | C = 'u' THEN
+                VOWELS = VOWELS + 1;
+            IF C = ' ' THEN INWORD = '0'B;
+            ELSE IF ^INWORD THEN DO;
+                INWORD = '1'B;
+                WORDS = WORDS + 1;
+            END;
+            IF C >= 'a' & C <= 'z' THEN OUT = OUT || C;
+        END;
+    END;
+    PUT SKIP LIST(VOWELS, WORDS, LENGTH(OUT));
+    PUT SKIP LIST(OUT);
+END TEXTK;

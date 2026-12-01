@@ -1,0 +1,29 @@
+/* FIXED DECIMAL arithmetic in a loop: 200 accounts, 24 months of a
+   deposit and interest at 0.5% a month, the interest truncated to cents
+   as assignment to scale 2 does; then the totals. Each operation is a
+   packed instruction on memory operands, and its temporaries. */
+LEDGER: PROCEDURE OPTIONS(MAIN);
+    DECLARE BAL(200) FIXED DECIMAL(11, 2);
+    DECLARE DEP(200) FIXED DECIMAL(7, 2);
+    DECLARE (INTEREST, TOTAL) FIXED DECIMAL(13, 2);
+    DECLARE RATE FIXED DECIMAL(4, 3) INITIAL(0.005);
+    DECLARE (I, M) FIXED BINARY(31);
+
+    DO I = 1 TO 200;
+        BAL(I) = I * 10;
+        DEP(I) = DECIMAL(I) + 0.25;
+    END;
+
+    DO M = 1 TO 24;
+        DO I = 1 TO 200;
+            INTEREST = BAL(I) * RATE;
+            BAL(I) = BAL(I) + DEP(I) + INTEREST;
+        END;
+    END;
+
+    TOTAL = 0;
+    DO I = 1 TO 200;
+        TOTAL = TOTAL + BAL(I);
+    END;
+    PUT SKIP EDIT(BAL(1), BAL(200), TOTAL) (F(12, 2), F(12, 2), F(14, 2));
+END LEDGER;

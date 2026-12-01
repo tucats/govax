@@ -1,7 +1,9 @@
 # Phase 131 — the PL/I optimizer
 
-**Status:** planned (2026-11-29). Needs Phase 130. Part of the PL/I
-program laid out in `PHASE-119 - PLI support.md` (Decisions 8, 20).
+**Status:** in progress. Subtask 1, the survey (Part A), was written
+2026-12-01 and waits for the author's review. Planned 2026-11-29. Needs
+Phase 130. Part of the PL/I program laid out in `PHASE-119 - PLI
+support.md` (Decisions 8, 20).
 
 ## Goal
 
@@ -51,20 +53,458 @@ off, adapted to PL/I's IR and to what PL/I programs do most:
 
 - Which of FORTRAN's analyses move to a shared package and which are
   copied (decided in the survey, with FORTRAN's output unchanged).
+  *(The survey's Decision 3 proposes an answer.)*
 
-## Subtasks (provisional)
+# Part A — the survey (2026-12-01)
 
-1. **Survey**: what the corpus spends its instructions on (the same
-   measuring method as PHASE-84's), and the aliasing rules.
-2. **The pass framework**, `/[NO]OPTIMIZE`, the corpus both ways.
-3. **Analyses**: graph, loops, places, effects (ON-units and pointers).
-4. **Forwarding and dead code.**
-5. **Common subexpressions and loop invariants.**
-6. **Register allocation.**
-7. **Loop forms and decimal and string strength reduction.**
-8. **Close-out**: `/OPTIMIZE` the default, PLI-INTERNALS.md's section,
-   PLI.md's.
+Written for the author's review. The questions are at the end.
+
+## Summary
+
+- **The corpus can't measure an optimizer**, as with FORTRAN. It spends 58%
+  of its instructions in GOVAX$PLIRTL, opening and closing SYSPRINT and
+  running PUT. Of its own code, 84% is in two programs. It stays the
+  correctness test. Gains are measured on five new kernels
+  (`testdata/opt131/kernels`).
+- **Hand-applied, the proposed changes cut the kernels' instructions by
+  51% to 77%** (`matmul` −69%, `sieve` −76%, `ledger` −51%, `textk` −38%,
+  `nested` −57%). Rewriting one function of the corpus's `recurse` cut
+  that program by 31%. Every rewritten program printed what the original
+  printed.
+- **PL/I's code differs from FORTRAN's in three ways that matter:**
+  - Every DO tests at its top, so **loop rotation** comes first. It is
+    worth 22% of `matmul` alone. `macgen`'s branch and peephole passes, as
+    they are, gain 0% to 9%.
+  - A large share of the gain is in **how lowering writes PL/I's own
+    forms**: a whole bit array assigned bit by bit, BIT(1) tests by EXTZV,
+    one-character comparisons by CMPC3, `S = S || C` through a temporary,
+    and a pointer's member reached through an index register. None of
+    these is a pass over the IR.
+  - **Procedure linkage** costs more than FORTRAN's. Each routine copies
+    its parameters' addresses and its static link into its frame, and a
+    function's value goes through two frame slots on its way to R0.
+- **Aliasing follows the manual: a parameter may share storage with
+  anything the caller can name.** That rules out some motion, but none
+  of the kernels' large gains depended on it.
+
+## How it was measured
+
+This uses Phase 84's method and its hook (`testdata/opt84/measure/measure.patch`,
+which still applies) in a scratch worktree. The hook counts every
+instruction by PC and buckets each count by image: the main image ("own
+code"), GOVAX$PLIRTL, S0, or P1. Data references are `--stats`' memory
+counts. Every run includes about 118,000 data reads of image activation,
+which `activate`, a program of 2,880 instructions, shows. Each kernel and
+hand-edited program was compiled, assembled, linked, and run by govax with
+paging off. What it printed was compared with the original's and, for the
+kernels, with values computed outside govax. `testdata/opt131/README.md`
+lists the files.
+
+Two switches were added to the scratch worktree only (`measure/survey.patch`):
+
+- one runs `macgen.Peephole` and `macgen.Branches`, the FORTRAN
+  compiler's instruction passes, over the PL/I code as it is today;
+- one writes GOVAX$PLIRTL's link map, so that RTL PCs can be named.
+
+## Where the instructions go
+
+**The corpus** (119 programs in `testdata/pli`, every one printing its
+`.out`):
+
+| | Instructions | Share |
+|---|---:|---:|
+| All programs | 1,544,364 | |
+| Own code | 639,625 | 41.4% |
+| GOVAX$PLIRTL | 888,605 | 57.5% |
+| `recurse` alone (own code) | 415,107 | 64.9% of own code |
+| `arrays` alone (own code) | 120,694 | 18.9% of own code |
+| All but those two: own code | 103,824 of 998,392 | 10.4% |
+
+- **Own code by opcode:** `MOVL` 29.7%, `MOVQ` 8.2%, `CMPL` 7.5%, `PUSHAB`
+  7.3%, `BRW` 7.0%, `BLSS` 6.6%, `CALLS` 5.6%.
+- **`recurse`** is FIB(20)'s 21,891 calls, each running about 19
+  instructions. Most of them handle the linkage, not the arithmetic.
+- **`arrays`** is one loop that assigns 20,000 elements, at 6 instructions
+  each.
+
+**GOVAX$PLIRTL in the corpus**, by routine (from the link map):
+
+| Work | Routines | Share of RTL |
+|---|---|---:|
+| OPEN and CLOSE's ENVIRONMENT handling | `PLIG$$ENV_CLOSE`, `_PREPARE`, `_MERGE`, `PLIG$$IMPLICIT_OPEN` | 34.9% |
+| PUT, per statement and item | `PLIG$PUT_END`, `PLIG$$PUT_EDIT`, `PLIG$IO_PUT`, `PLIG$$EDIT_NUMBER`, `PLIG$IO_BEGIN`, `PLIG$$WRITE_LINE`, `PLIG$IO_END`, `PLIG$$NEW_LINE`, `PLIG$$FLUSH_LINE` | 37.1% |
+| The condition handler | `PLIG$HANDLER`, `WALK_FRAMES` | 6.5% |
+| ALLOCATE and FREE (`heap`) | `PLIG$ALLOCATE`, `PLIG$FREE` | 2.7% |
+
+These are per-statement costs, not loops. SYSPRINT's implicit open and its
+close at the end cost about 2,600 instructions per program (question 5).
+
+**Statically**, the corpus's MACRO has these counts:
+
+- 1,275 `BRW`s, 887 of them (70%) directly after a conditional branch;
+- 184 static links stored on entry and 123 parameter addresses copied into
+  the frame;
+- 144 function values stored by `MOVQ R0`;
+- 434 `MOVL #n,R0`s.
+
+**The kernels** (`testdata/opt131/kernels`), nearly all in their own code:
+
+| Kernel | What it is | Total | Largest opcodes |
+|---|---|---:|---|
+| `matmul` | 40×40 FIXED BINARY(31) product | 932,791 | `ADDL2` 35%, `MULL3` 35%: subscripts |
+| `sieve` | BIT(1) sieve, ten times | 2,658,549 | `BRW` 21%, `CMPL` 13%, `ADDL2` 13%, `TSTL` 10% |
+| `ledger` | FIXED DECIMAL(11,2), 200 × 24 | 84,195 | `MOVL` 24%, `MULL2` 24%, `ADDP6` 12% |
+| `textk` | SUBSTR, one-character tests, `\|\|` | 486,555 | `CMPC3` 19%, `BRW` 12%, `BNEQ` 10% |
+| `nested` | Static links, a function, a based list | 407,178 | `MOVL` 36%, `ADDL2` 10%, `BRW` 9% |
+
+## What the generated code wastes
+
+The patterns, each seen in the kernels' hot code:
+
+1. **Loops test at the top.** A DO is a test, its body, and a jump back.
+   Each trip runs `CMPL`, a branch around a `BRW`, and a `BRW` back. FORTRAN's
+   DO was already at the bottom. `matmul`'s inner loop runs 14 instructions
+   a trip, 4 of them the loop's own.
+2. **Subscripts recomputed.** `matmul`'s `C(I,J) = C(I,J) + A(I,K)*B(K,J)`
+   computes C's subscript twice and `I*40` three times. `ledger` computes
+   `I*6` three times for one statement. A FIXED DECIMAL element is
+   indexed in bytes, since packed operands are byte-context, so each needs
+   its own `MULL2 #6`.
+3. **Every variable in memory**, as in FORTRAN: loop variables, sums, a
+   pointer walking a list.
+4. **A whole bit array assigned bit by bit.** `FLAGS = '1'B` is a loop of 7
+   instructions per bit: `MULL3 #1` of the bit number, `EXTZV` of the
+   constant, `INSV`. That is 21.6% of `sieve`, where one `MOVC5` and an
+   `INSV` for the last byte would do.
+5. **BIT(1) tests by `EXTZV`, `TSTL`, and a branch**, where one `BBS` or `BBC`
+   would do. Storing a constant bit at a constant position is `INSV`, where
+   `BISB2` or `BICB2` would do.
+6. **One-character comparisons by `CMPC3 #1`** against a datum, where
+   `CMPB` takes the character as a literal. `CMPC3` is 19% of `textk`, and it
+   changes R0 to R3.
+7. **`S = S || C` through a temporary.** S is copied out, C appended, and
+   the result copied back, with a length check. When the target is the
+   concatenation's first operand, `C` can be stored at `S`'s end and its
+   length incremented: 5 instructions in place of 12, two of them
+   `MOVC3`s.
+8. **A pointer's member through an index.** `Q->NEXT` is `MOVL Q,$T5`,
+   `MOVL #4,R0`, `MOVAB @$T5[R0],R0`, `MOVL (R0),Q`. With Q in a register it
+   is `MOVL 4(R6),R6`.
+9. **`SUBSTR(S, I, 1)`** goes through a temporary and a `MOVAB`, where it
+   could be `MOVB S-1(FP)[R0]`.
+10. **Linkage:**
+    - Each routine copies its parameter addresses from AP into its frame
+      (`MOVL 4(AP),FIB.N(FP)`) and then reads `@FIB.N(FP)`, where
+      `@4(AP)` would do.
+    - It stores its static link whether or not anything uses it.
+    - A function's value goes into `$RESULT`, then `MOVQ $RESULT,R0`, and
+      the caller takes it with `MOVQ R0,$Tn` before using it, even when
+      the value is a longword.
+    - A dummy argument is computed into one temporary and copied into
+      another before its address is pushed.
+11. **The static link reloaded at each use.** `nested`'s FILL loads
+    `$LINK(FP)` into a register 6 times on each trip of its J loop.
+12. **Constants not folded in tests.** For example, `MOD(I*7, 13)` checks
+    the divisor with `TSTL #13`.
+13. **A BY loop tests the step's sign every trip.** `DO K = I+P TO 8190 BY
+    P` spends 5 of its 8 instructions per trip testing against the limit
+    both ways.
+    `ACBL` does that test itself, by the step's sign, and adds the step.
+
+Some of the plan's guesses don't apply. **Packed temporaries** are
+already one per statement and given back (`$P2`, `$P3`). No kernel showed
+a **short string move** that a `MOVL` or `MOVQ` could replace, other than
+the one-character cases above. Unreachable code is rare, as in FORTRAN.
+
+## What the passes can gain
+
+Hand-applied, then assembled, linked, and run. Each program printed what
+the original printed. These numbers are upper estimates of what real passes
+will gain.
+
+**`macgen`'s passes as they are**, run over the PL/I code with no other
+change:
+
+| Program | Before | After | Change |
+|---|---:|---:|---:|
+| `matmul` | 932,791 | 931,108 | −0.2% |
+| `sieve` | 2,658,549 | 2,426,629 | −8.7% |
+| `ledger` | 84,195 | 84,168 | −0.0% |
+| `textk` | 486,555 | 444,155 | −8.7% |
+| `nested` | 407,178 | 401,274 | −1.4% |
+| `recurse` (corpus) | 419,735 | 405,170 | −3.5% |
+
+The branch pass turns `BLEQ body; BRW out` into `BGTR out`, which saves
+bytes. But the conditional branch was taken on every trip, so the `BRW`
+never ran. Until loops are rotated, the gain is small.
+
+**`matmul`, stage by stage (cumulative):**
+
+| Stage | Instructions | | Data reads | Data writes |
+|---|---:|---:|---:|---:|
+| As generated | 932,791 | | 984,954 | 152,093 |
+| Rotated loops closed by `AOBLEQ` (memory) | 730,906 | −21.6% | 917,662 | 152,089 |
+| Local CSE | 538,906 | −42.2% | 725,660 | 142,144 |
+| Invariants moved out, to memory cells | 476,546 | −48.9% | 728,900 | 143,784 |
+| Registers: I, J, K, `I*40`, the sum of `C(I,J)` | 415,749 | −55.4% | 267,389 | 12,473 |
+| B's column walked by a stepped address | 290,949 | −68.8% | 267,389 | 12,473 |
+
+The inner loop ends as four instructions: `MULL3 (R2)+,(R3),R0`, `ADDL2
+#160,R3`, `ADDL2 R0,R6`, `SOBGTR R9`.
+
+**All the changes together:**
+
+| Program | Before | After | Change | Data reads before → after |
+|---|---:|---:|---:|---|
+| `sieve` | 2,658,549 | 624,941 | −76.5% | 2.03M → 0.35M |
+| `ledger` | 84,195 | 40,896 | −51.4% | 0.36M → 0.33M |
+| `textk`: lowering only (patterns 5–7, 9) | 486,555 | 339,755 | −30.2% | 0.96M → 0.33M |
+| `textk`: and registers, rotation | 486,555 | 300,157 | −38.3% | 0.96M → 0.17M |
+| `nested` | 407,178 | 174,776 | −57.1% | 0.52M → 0.34M |
+| `recurse`, FIB alone rewritten | 419,735 | 288,392 | −31.3% | 0.58M → 0.49M |
+
+- **`sieve`**: the fill by `MOVC5` and `INSV`, `BBC` on the flag, `ACBL`
+  closing the BY loop, registers for I, K, PRIME, and COUNT, and the outer
+  loops rotated. The inner loop is `INSV` and `ACBL`, 2 instructions in
+  place of 8.
+- **`ledger`**: rotation, and I's two byte offsets in registers stepped by
+  6 and 4. The loop is the 4 packed instructions and 3 more, in place of
+  16.
+- **`nested`**:
+  - LARGER uses `@4(AP)` and `@8(AP)` and returns in R0, with no frame and
+    no link: 4 instructions in place of 9 or 10.
+  - The caller adds R0 straight into SUM, held in a register.
+  - FILL holds its static link and J in registers.
+  - The list walk is `ADDL2 (R6),R9`, `MOVL 4(R6),R6`, `BNEQ`.
+- **FIB**: no static link (neither FIB nor anything it calls reaches up),
+  `@4(AP)`, the first result in R6, the value returned in R0. The program's
+  count fell by 131,343, 6 for each of FIB's 21,891 calls.
+
+**One case the aliasing rule costs.** FILL's `TABLE(K) = TABLE(K) + J`, in
+a loop, must load K again after each store. K is a parameter, and TABLE's
+elements are passed by reference elsewhere in the program, so K could be
+one of them. The hand version reloads it, so the numbers above already
+pay this cost.
+
+## The pass list, confirmed and reordered
+
+| Pass | Plan's place | Evidence | Proposal |
+|---|:--:|---|---|
+| Loop rotation, and `macgen`'s branch and peephole passes with it | 7th and last | `matmul` 22 points; every DO tests at its top | **First**, with the instruction passes, which help little without it |
+| PL/I's forms in lowering (patterns 4–9, 12) | partly ("string moves") | `sieve` 22 points from the fill alone; `textk` 30 points | **Add**, as a subtask of its own, before the analyses |
+| Linkage (pattern 10) | not listed | FIB 6 fewer per call; `recurse` 31% | **Add**, after forwarding, which it needs |
+| Forwarding and dead code | 4th | Copies through temporaries, `TSTL #13`, `MOVL #64,N` then `MOVL N,$E1` | Keep |
+| Local CSE | 5th | `matmul` 21 points; `ledger`'s offsets | Keep |
+| Loop-invariant motion | 5th | `matmul` 7 points in memory, more with registers | Keep |
+| Registers, static links among them | 6th | `matmul` 7 points and 63% of its reads; `nested`, `textk` | Keep |
+| Strength reduction, `ACBL` for BY | 7th | `matmul`'s B 13 points; `ledger`'s packed offsets; `sieve`'s BY loop | Keep, last. Packed and character arrays always have a stride that isn't the indexed mode's scale |
+| Packed temporaries reused | goal | Already one per statement | **Drop** |
+| Short string moves as `MOVL`/`MOVQ` | goal | None seen beyond one character | Fold into the lowering subtask, small |
+| Global CSE, PRE, inter-procedural | non-goal | None needed | Leave out |
+
+## Decisions
+
+1. **Analyses work from the control flow graph**, as Phase 84's Decision 1.
+   PL/I has more entries than the first block. An ENTRY statement's prologue
+   is one. An exported block (`Block.Exported`, the target of a non-local
+   GOTO or of a LABEL value used by a nested routine) is another: it is
+   reached by an unwind, so no register value lives into it. A GOTO to a
+   LABEL variable may go to any block whose label is used as a value in the
+   routine, as FORTRAN's assigned GO TO does.
+2. **Register cells, not virtual registers; R6 to R11 are the
+   allocator's.** This is Phase 84's Decisions 2 and 3. The packed decimal
+   and character instructions change only R0 to R5, so a value in R6 or
+   above survives them. A routine's static link is a candidate like any
+   other value. An outer frame two levels up gets its own candidate.
+3. **What is shared with FORTRAN** (the phase's open question):
+   - `macgen`'s instruction passes, which are shared already.
+   - The graph algorithms: dominators, natural loops from retreating edges,
+     and liveness over bit sets. They move into a leaf package
+     (`internal/flow`), generic over the node type. FORTRAN's `opt` uses it
+     with its output unchanged: its golden files, both-ways corpus, and
+     DUNGEON's game.
+   - Places, effects, forwarding, CSE, invariants, and registers are
+     written anew for PL/I's IR, following FORTRAN's pattern.
+     `internal/fortran/opt`'s 11,000 lines take `*ir.Block` and `*ir.Mem`
+     throughout. PL/I's IR has statements FORTRAN's lacks: Decimal and
+     Shift, three-address Float, Insert at a bit offset, Move with
+     padding, and varying lengths. A common interface over both would cost
+     more than it saves.
+4. **What may change a place.** Two places conflict by their real extents,
+   as Phase 84's Decision 7. The rules:
+   - **Address-taken.** A variable is address-taken if it is named by
+     ADDR, passed by reference to anything, the base of a DEFINED
+     variable, or in an AREA. A callee can take ADDR of its parameter, so
+     passing by reference is enough. Address-taken is for the whole
+     routine, and for good.
+   - **A parameter may share storage with anything the caller can name.**
+     That includes another parameter, an up-level variable, STATIC or
+     EXTERNAL data, based storage, or an address-taken variable. The
+     manual says of a parameter that it "denotes the same storage as the
+     written variable reference" (13.1.8.2), and it never forbids
+     changing it under two names. Only assignment forbids overlap, for
+     strings, arrays, and structures (12.1). A parameter never overlaps
+     this activation's own AUTOMATIC variables that aren't address-taken.
+   - **Based references.** A based reference (`P->X`, or X BASED(P)) can
+     reach address-taken, STATIC, EXTERNAL, and allocated storage, and
+     parameters. It never reaches this activation's AUTOMATIC variables
+     that aren't address-taken. Types don't separate places: VAX PL/I
+     lets a based variable of any type lie over any storage, and programs
+     do this. Two references through the same pointer at different
+     constant offsets are apart, as with FORTRAN's pointers.
+   - **DEFINED and UNION.** A DEFINED variable is a place in its base: at
+     its offset when that is constant, otherwise the whole base. UNION
+     members overlap by offset, as EQUIVALENCE does in FORTRAN.
+   - **Calls.** Any call may read or change STATIC and EXTERNAL data, an
+     address-taken variable, based storage, or a parameter. An up-level
+     variable is in that set too, unless question 2's summary says the
+     callee can't reach it.
+5. **ON-units see the latest values** (the design note, made exact).
+   VAX-11 PL/I has no ORDER or REORDER option. This decision takes IBM's
+   ORDER rule: an ON-unit entered for a condition sees the most recently
+   assigned value of every variable it can reach.
+   - **The ON-visible set.** A variable is ON-visible if an ON-unit in the
+     compilation names it, or names it through an internal procedure it
+     calls, transitively. Anything a call may change (Decision 4) is also
+     ON-visible.
+   - **Where it applies.** At every call, and at every statement that can
+     raise a condition, each ON-visible variable is current in memory. A
+     statement that can raise is any division, packed operation,
+     conversion, store that can overflow, or floating operation, and any
+     I/O or SIGNAL. Such a statement is never moved across an assignment
+     to an ON-visible variable.
+   - **Effect on the kernels.** Of the corpus's programs, 32 have ON
+     statements, but none of the kernels does. A kernel's variables,
+     named by no ON-unit, can be held in registers through its loops.
+6. **Faults aren't moved onto paths that had none**, as Phase 84's
+   Decision 8.
+   - **Never hoisted onto a new path:** a division (ZERODIVIDE), a packed
+     operation (FIXEDOVERFLOW: the DV bit is set), a narrowing store
+     (CVTLW), a conversion, and a floating operation. They are hoisted
+     only from blocks that run on every trip.
+   - **May move freely:** integer adds and multiplies of subscripts and
+     addresses, which are within bounds sema has checked or which /CHECK
+     tests.
+   - **CSE may merge two identical operations that can raise.** IBM's
+     manual says the same under optimization: "conditions for the same
+     expression that appear multiple times can be raised only once."
+7. **Lowering's new forms are written under /OPTIMIZE only**, so that
+   `/NOOPTIMIZE`'s output and every golden file stay as they are. This is
+   Phase 84's answer 4 (question 4).
+8. **Measuring stays out of the engine** (Phase 84's Decision 11):
+   - The both-ways test logs `Engine.InstructionCount` for each program.
+   - The kernels join the harness with `.out` files from the calculation
+     outside govax.
+   - Per-PC detail stays in `testdata/opt131/measure`.
+9. **The MACRO file stays readable** (Phase 84's Decision 12). A register
+   cell's register goes in the storage map, and a moved instruction keeps
+   its source line's comment.
+
+The 1980 User's Manual's sample of compiler statistics lists the real
+compiler's optimizer phases: "live analysis", "reorder invariants",
+"eliminate redundancy", "eliminate assignments", "register allocation",
+"peephole optimization", and "branch jump resolution". These are the
+passes above, but for rotation, lowering's forms, and linkage, which the
+real compiler's code generator may have done itself.
+
+## Questions for the author
+
+1. **Parameters that alias.** The manual makes a parameter the argument's
+   own storage and never forbids changing it under two names, so Decision
+   4 assumes a parameter may overlap anything the caller can name. That is
+   unlike FORTRAN's rule, which Phase 84 followed. **Recommended:** follow
+   the manual, with no qualifier. The cost is reloads like FILL's K, which
+   didn't change the kernels' gains much. A FORTRAN-like rule would make
+   correct PL/I programs print something different under /OPTIMIZE.
+2. **Up-level effects of internal procedures.** In PL/I's usual style, the
+   main procedure's variables are shared with internal procedures that
+   reach them through the static link. Without knowing what a callee
+   reaches, every call of an internal procedure must put all of its
+   ancestors' variables in memory and reload them afterward. A summary per
+   compilation would fix that: which up-level variables each internal
+   procedure reads and writes, through what it calls, transitively. The
+   phase's non-goal is inter-procedural optimization. **Recommended:**
+   allow the summary. It moves no code between procedures; it only says
+   what a call may touch, as FORTRAN's analysis knows of a COMMON block.
+   `nested` needs it to keep SUM in a register across LARGER's calls.
+3. **ASTs, and no VOLATILE.** VAX-11 PL/I has no VOLATILE or ABNORMAL. A
+   variable that an AST routine sets, polled by a loop with no call
+   (`DO WHILE(^DONE); END;`), would become an endless loop if the read
+   were hoisted. **Recommended:** never hold address-taken, STATIC,
+   EXTERNAL, or based storage, or a parameter, in a register, and never
+   move its read out of a loop or across a back edge. An AST can reach
+   only such storage. Local CSE within a statement is still allowed.
+   Nearly all the kernels' gains are in AUTOMATIC variables that aren't
+   address-taken, so this costs little.
+4. **Lowering's forms only under /OPTIMIZE** (Decision 7). **Recommended:**
+   yes, as FORTRAN's one-character forms were. The other choice is to make
+   them unconditional, since they are simply better code, and accept that
+   many golden files change once.
+5. **GOVAX$PLIRTL's OPEN, CLOSE, and PUT paths.** They are 72% of the RTL's
+   instructions in the corpus, about 2,600 for SYSPRINT alone in each
+   program. No compiler pass touches them. **Recommended:** not in this
+   phase; log them for a study in PERFORMANCE.md. You chose otherwise for
+   FTNRTL in Phase 84 (its answer 3). If you'd like the same here, it
+   would be a subtask before the close-out.
+6. **The default.** The plan makes /OPTIMIZE the default once every corpus
+   program prints the same both ways. PL/I has no DUNGEON until Phase 133's
+   milestone. **Recommended:** switch at this phase's close-out if the
+   corpus, the modules, and the kernels pass both ways. Phase 133's
+   milestone program is then also run both ways.
+7. **/OPTIMIZE's options.** The 1983 manual shows `/OPTIMIZE=(option,...)`,
+   for example `/OPTIMIZE=NOPEEPHOLE`, and leaves the list to a User's
+   Guide we don't have. **Recommended:** `/[NO]OPTIMIZE` only, in this
+   phase. Phase 132 (usability) decides on option keywords.
+
+## Subtasks (revised by the survey, for the author's review)
+
+1. **Survey** (done 2026-12-01): this Part A.
+2. **The pass framework**: `internal/pli/opt`, `/[NO]OPTIMIZE` and
+   `--optimize`, `ir.Check` after each pass, the corpus and modules both
+   ways with their counts logged, and the kernels in the harness with
+   their `.out` files.
+3. **Rotated loops and the instruction passes**: DO loops tested at the
+   bottom (`AOBLEQ`, `SOBGTR` on counts in memory), and `macgen.Peephole`
+   and `macgen.Branches` on PL/I's code.
+4. **PL/I's forms in lowering** (patterns 4–9 and 12):
+   - a whole bit array filled by `MOVC5`;
+   - BIT(1) tests by `BBS`/`BBC`, and constant bits by `BISB2`/`BICB2`;
+   - one-character comparisons by `CMPB`, and short moves by
+     `MOVB`/`MOVW`/`MOVL`;
+   - `S = S || x` appended in place;
+   - a pointer's member at a constant offset;
+   - `SUBSTR(s, i, 1)` as one byte;
+   - constant tests folded.
+5. **The analyses**: `internal/flow` shared with FORTRAN (its output
+   unchanged), PL/I's graph with every entry, loops, places, and effects
+   (Decisions 4 and 5, and question 2's summary).
+6. **Forwarding and dead code.**
+7. **Linkage**: parameters through AP, the static link only where used,
+   a function's value in R0, dummy arguments computed in place.
+8. **Common subexpressions and loop invariants.**
+9. **Register allocation**, static links included.
+10. **Loop forms**: strength reduction for packed and character strides,
+    `ACBL` for BY loops, `AOBLEQ` on limits.
+11. **Close-out**: the gains against this survey's tables, `/OPTIMIZE` the
+    default, PLI-INTERNALS.md's section, PLI.md's.
+
+## Superseded: the provisional subtasks (2026-11-29)
+
+1. Survey. 2. The pass framework. 3. Analyses. 4. Forwarding and dead
+code. 5. Common subexpressions and loop invariants. 6. Register
+allocation. 7. Loop forms and decimal and string strength reduction.
+8. Close-out.
 
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
+- **2026-12-01:** Subtask 1, the survey, written as Part A for the author's
+  review. The corpus and five new kernels (`testdata/opt131/kernels`) were
+  measured with Phase 84's per-PC hook, which still applies. Hand-written
+  versions (`testdata/opt131/hand`) were assembled, linked, and run, each
+  printing what its original printed. GOVAX$PLIRTL's share was named
+  routine by routine from a link map made in the scratch worktree.
+  `macgen`'s two instruction passes were tried on PL/I's code as it is:
+  `Code.Check` held, and every program printed the same. There is no
+  separate subtask for them, since they gain little until loops are
+  rotated.

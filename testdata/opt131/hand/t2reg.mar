@@ -1,0 +1,222 @@
+	.TITLE	TEXTK
+	.IDENT	/01/
+;
+; Compiled by govax PL/I V on 1-DEC-2026 16:59:57.39
+; from DUA1:[000000]TEXTK.PLI;1
+; by the command PLI TEXTK
+;
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for TEXTK, the main procedure: a frame of 352 bytes below FP
+;   LINE      CHARACTER(64)                                   -154(FP)  TEXTK.LINE
+;   OUT       CHARACTER(64) VARYING                           -90(FP)   TEXTK.OUT
+;   C         CHARACTER(1)                                    -155(FP)  TEXTK.C
+;   I         FIXED BINARY(31)                                -8(FP)    TEXTK.I
+;   N         FIXED BINARY(31)                                -12(FP)   TEXTK.N
+;   VOWELS    FIXED BINARY(31)                                -16(FP)   TEXTK.VOWELS
+;   WORDS     FIXED BINARY(31)                                -20(FP)   TEXTK.WORDS
+;   PASS      FIXED BINARY(31)                                -24(FP)   TEXTK.PASS
+;   INWORD    BIT(1)                                          -156(FP)  TEXTK.INWORD
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    TEXTK.$ONTABLE
+;   $E1       a controlled DO's start, limit, or step         -160(FP)  TEXTK.$E1
+;   $T1       a string's length                               -164(FP)  TEXTK.$T1
+;   $T2       a || value                                      -232(FP)  TEXTK.$T2
+;   $T3       a string's length                               -236(FP)  TEXTK.$T3
+;   $T4       a GET or PUT statement's state                  -332(FP)  TEXTK.$T4
+;   $D1       a LIST item's descriptor                        -344(FP)  TEXTK.$D1
+;   $D2       a LIST item's descriptor                        -352(FP)  TEXTK.$D2
+;
+TEXTK.LINE = -154			; LINE, CHARACTER(64)
+TEXTK.OUT = -90				; OUT, CHARACTER(64) VARYING
+TEXTK.C = -155				; C, CHARACTER(1)
+TEXTK.I = -8				; I, FIXED BINARY(31)
+TEXTK.N = -12				; N, FIXED BINARY(31)
+TEXTK.VOWELS = -16			; VOWELS, FIXED BINARY(31)
+TEXTK.WORDS = -20			; WORDS, FIXED BINARY(31)
+TEXTK.PASS = -24			; PASS, FIXED BINARY(31)
+TEXTK.INWORD = -156			; INWORD, BIT(1)
+TEXTK.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+TEXTK.$E1 = -160			; $E1, a controlled DO's start, limit, or step
+TEXTK.$T1 = -164			; $T1, a string's length
+TEXTK.$T2 = -232			; $T2, a || value
+TEXTK.$T3 = -236			; $T3, a string's length
+TEXTK.$T4 = -332			; $T4, a GET or PUT statement's state
+TEXTK.$D1 = -344			; $D1, a LIST item's descriptor
+TEXTK.$D2 = -352			; $D2, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+TEXTK.$K10:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+TEXTK.$K11:				; a descriptor's prototype
+	.WORD	64			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+TEXTK.$K1:				; 'The quick brown fox jumps over the la...'
+	.ASCII	/The quick brown fox jumps over the lazy dog and runs away fast  /
+TEXTK.$K2:				; ''
+TEXTK.$K3:				; 'a'
+	.ASCII	/a/
+TEXTK.$K4:				; 'e'
+	.ASCII	/e/
+TEXTK.$K5:				; 'i'
+	.ASCII	/i/
+TEXTK.$K6:				; 'o'
+	.ASCII	/o/
+TEXTK.$K7:				; 'u'
+	.ASCII	/u/
+TEXTK.$K8:				; ' '
+	.ASCII	/ /
+TEXTK.$K9:				; 'z'
+	.ASCII	/z/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Character loops: a line scanned a character at a time by SUBSTR,
+;    2     letters counted and translated by hand, words found, and a VARYING
+;    3     string built a character at a time; 200 times over. */
+;    4  TEXTK: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	TEXTK,^M<IV,DV,R2,R3,R4,R5,R7,R8,R9,R10,R11>
+	SUBL2	#352,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	TEXTK.$ONTABLE(FP)
+	MOVC3	#64,TEXTK.$K1,TEXTK.LINE(FP)
+;    5      DECLARE LINE CHARACTER(64) INITIAL(
+;    6          'The quick brown fox jumps over the lazy dog and runs away fast');
+;    7      DECLARE OUT CHARACTER(64) VARYING;
+;    8      DECLARE C CHARACTER(1);
+;    9      DECLARE (I, N, VOWELS, WORDS, PASS) FIXED BINARY(31);
+;   10      DECLARE INWORD BIT(1);
+;   11
+;   12      DO PASS = 1 TO 200;
+	MOVL	#1,R7			; PASS
+TEXTK.$9:
+	CLRL	R9			; VOWELS
+	CLRL	R8			; WORDS
+	BICB2	#1,TEXTK.INWORD(FP)
+	CLRW	TEXTK.OUT(FP)
+	MOVL	#64,TEXTK.N(FP)
+	MOVL	#1,R11			; I
+TEXTK.$8:
+	MOVB	TEXTK.LINE-1(FP)[R11],R10 ; C
+	CMPB	R10,#^A/a/
+	BEQL	TEXTK.$12
+	CMPB	R10,#^A/e/
+	BEQL	TEXTK.$12
+	CMPB	R10,#^A/i/
+	BEQL	TEXTK.$12
+	CMPB	R10,#^A/o/
+	BEQL	TEXTK.$12
+	CMPB	R10,#^A/u/
+	BNEQ	TEXTK.$3
+TEXTK.$12:
+	INCL	R9
+TEXTK.$3:
+	CMPB	R10,#^A/ /
+	BNEQ	TEXTK.$4
+	BICB2	#1,TEXTK.INWORD(FP)
+	BRB	TEXTK.$5
+TEXTK.$4:
+	BBS	#0,TEXTK.INWORD(FP),TEXTK.$5
+	BISB2	#1,TEXTK.INWORD(FP)
+	INCL	R8
+TEXTK.$5:
+	CMPB	R10,#^A/a/
+	BLSSU	TEXTK.$7
+	CMPB	R10,#^A/z/
+	BGTRU	TEXTK.$7
+	CVTWL	TEXTK.OUT(FP),R0
+	CMPL	R0,#64
+	BGEQ	TEXTK.$7
+	MOVB	R10,TEXTK.OUT+2(FP)[R0]
+	INCW	TEXTK.OUT(FP)
+TEXTK.$7:
+	AOBLEQ	#64,R11,TEXTK.$31
+	BRB	TEXTK.$32
+TEXTK.$31:
+	BRW	TEXTK.$8
+TEXTK.$32:
+	AOBLEQ	#200,R7,TEXTK.$33
+	BRB	TEXTK.$34
+TEXTK.$33:
+	BRW	TEXTK.$9
+TEXTK.$34:
+	MOVL	R7,TEXTK.PASS(FP)
+	MOVL	R9,TEXTK.VOWELS(FP)
+	MOVL	R8,TEXTK.WORDS(FP)
+	MOVL	R11,TEXTK.I(FP)
+	MOVB	R10,TEXTK.C(FP)
+TEXTK.$1:				; after the DO
+;   30      PUT SKIP LIST(VOWELS, WORDS, LENGTH(OUT));
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	TEXTK.$K10,TEXTK.$D1(FP)
+	MOVL	TEXTK.$K10+8,TEXTK.$D1+8(FP)
+	MOVAB	TEXTK.VOWELS(FP),TEXTK.$D1+4(FP)
+	PUSHAB	TEXTK.$D1(FP)
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	TEXTK.$K10,TEXTK.$D1(FP)
+	MOVL	TEXTK.$K10+8,TEXTK.$D1+8(FP)
+	MOVAB	TEXTK.WORDS(FP),TEXTK.$D1+4(FP)
+	PUSHAB	TEXTK.$D1(FP)
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	CVTWL	TEXTK.OUT(FP),TEXTK.$T1(FP)
+	MOVQ	TEXTK.$K10,TEXTK.$D1(FP)
+	MOVL	TEXTK.$K10+8,TEXTK.$D1+8(FP)
+	MOVAB	TEXTK.$T1(FP),TEXTK.$D1+4(FP)
+	PUSHAB	TEXTK.$D1(FP)
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   31      PUT SKIP LIST(OUT);
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	TEXTK.$K11,TEXTK.$D2(FP)
+	MOVAB	TEXTK.OUT+2(FP),TEXTK.$D2+4(FP)
+	MOVW	TEXTK.OUT(FP),TEXTK.$D2(FP)
+	PUSHAB	TEXTK.$D2(FP)
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	TEXTK.$T4(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   32  END TEXTK;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+	.END	TEXTK

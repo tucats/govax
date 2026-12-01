@@ -1,0 +1,311 @@
+	.TITLE	NESTED
+	.IDENT	/01/
+;
+; Compiled by govax PL/I V on 1-DEC-2026 16:59:57.24
+; from DUA1:[000000]NESTED.PLI;1
+; by the command PLI NESTED
+;
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for NESTED, the main procedure: a frame of 572 bytes below FP
+;   P         POINTER                                         -8(FP)    NESTED.P
+;   HEAD      POINTER                                         -12(FP)   NESTED.HEAD
+;   Q         POINTER                                         -16(FP)   NESTED.Q
+;   I         FIXED BINARY(31)                                -20(FP)   NESTED.I
+;   J         FIXED BINARY(31)                                -24(FP)   NESTED.J
+;   SUM       FIXED BINARY(31)                                -28(FP)   NESTED.SUM
+;   STEP      FIXED BINARY(31)                                -32(FP)   NESTED.STEP
+;   LIMIT     FIXED BINARY(31)                                -36(FP)   NESTED.LIMIT
+;   PASS      FIXED BINARY(31)                                -40(FP)   NESTED.PASS
+;   TABLE     (1:100) FIXED BINARY(31)                        -440(FP)  NESTED.TABLE
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    NESTED.$ONTABLE
+;   $E1       a controlled DO's start, limit, or step         -444(FP)  NESTED.$E1
+;   $T1       a function's value, from R0:R1                  -452(FP)  NESTED.$T1
+;   $T2       a GET or PUT statement's state                  -548(FP)  NESTED.$T2
+;   $D1       a LIST item's descriptor                        -560(FP)  NESTED.$D1
+;   $T3       ALLOCATE's storage                              -564(FP)  NESTED.$T3
+;   $T4       a built-in's value                              -568(FP)  NESTED.$T4
+;   $T5       a built-in's operand                            -572(FP)  NESTED.$T5
+;
+NESTED.P = -8				; P, POINTER
+NESTED.HEAD = -12			; HEAD, POINTER
+NESTED.Q = -16				; Q, POINTER
+NESTED.I = -20				; I, FIXED BINARY(31)
+NESTED.J = -24				; J, FIXED BINARY(31)
+NESTED.SUM = -28			; SUM, FIXED BINARY(31)
+NESTED.STEP = -32			; STEP, FIXED BINARY(31)
+NESTED.LIMIT = -36			; LIMIT, FIXED BINARY(31)
+NESTED.PASS = -40			; PASS, FIXED BINARY(31)
+NESTED.TABLE = -440			; TABLE, (1:100) FIXED BINARY(31)
+NESTED.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+NESTED.$E1 = -444			; $E1, a controlled DO's start, limit, or step
+NESTED.$T1 = -452			; $T1, a function's value, from R0:R1
+NESTED.$T2 = -548			; $T2, a GET or PUT statement's state
+NESTED.$D1 = -560			; $D1, a LIST item's descriptor
+NESTED.$T3 = -564			; $T3, ALLOCATE's storage
+NESTED.$T4 = -568			; $T4, a built-in's value
+NESTED.$T5 = -572			; $T5, a built-in's operand
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+NESTED.$K1:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Block structure and based data: an internal procedure, called in a
+;    2     loop, that reads and changes its parent's variables through the static
+;    3     link; a function of two parameters by reference; and a linked list of
+;    4     based structures walked by pointer, 100 times. */
+;    5  NESTED: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	NESTED,^M<IV,DV,R6,R9,R10>
+	SUBL2	#572,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	NESTED.$ONTABLE(FP)
+;    6      DECLARE 1 NODE BASED(P), 2 VALUE FIXED BINARY(31), 2 NEXT POINTER;
+;    7      DECLARE (P, HEAD, Q) POINTER;
+;    8      DECLARE (I, J, SUM, STEP, LIMIT, PASS) FIXED BINARY(31);
+;    9      DECLARE TABLE(100) FIXED BINARY(31);
+;   10
+;   11      STEP = 3;
+	MOVL	#3,NESTED.STEP(FP)
+;   12      LIMIT = 100;
+	MOVL	#100,NESTED.LIMIT(FP)
+;   13      SUM = 0;
+	CLRL	NESTED.SUM(FP)
+;   14      DO I = 1 TO LIMIT;
+	MOVL	NESTED.LIMIT(FP),NESTED.$E1(FP)
+	MOVL	#1,NESTED.I(FP)
+	CMPL	NESTED.I(FP),NESTED.$E1(FP)
+	BGTR	NESTED.$1
+NESTED.$2:
+	PUSHAB	NESTED.I(FP)
+	MOVL	FP,R1
+	CALLS	#1,NESTED.FILL
+	AOBLEQ	NESTED.$E1(FP),NESTED.I(FP),NESTED.$2
+NESTED.$1:
+	MOVL	NESTED.SUM(FP),R9	; SUM, which neither procedure reads
+	MOVL	#1,R10			; PASS
+NESTED.$6:
+	MOVL	NESTED.LIMIT(FP),NESTED.$E1(FP)
+	MOVL	#1,NESTED.I(FP)
+	CMPL	NESTED.I(FP),NESTED.$E1(FP)
+	BGTR	NESTED.$4
+NESTED.$5:
+	PUSHAB	NESTED.I(FP)
+	MOVL	NESTED.I(FP),R0
+	PUSHAL	NESTED.TABLE-4(FP)[R0]
+	CALLS	#2,NESTED.LARGER
+	ADDL2	R0,R9
+	AOBLEQ	NESTED.$E1(FP),NESTED.I(FP),NESTED.$5
+NESTED.$4:
+	AOBLEQ	#100,R10,NESTED.$6
+	MOVL	R10,NESTED.PASS(FP)
+	MOVL	R9,NESTED.SUM(FP)
+NESTED.$3:				; after the DO
+;   22      PUT SKIP LIST(SUM);
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	NESTED.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	NESTED.$K1,NESTED.$D1(FP)
+	MOVL	NESTED.$K1+8,NESTED.$D1+8(FP)
+	MOVAB	NESTED.SUM(FP),NESTED.$D1+4(FP)
+	PUSHAB	NESTED.$D1(FP)
+	PUSHAB	NESTED.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NESTED.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   23
+;   24      HEAD = NULL();
+	CLRL	NESTED.HEAD(FP)
+;   25      DO I = 1 TO 200;
+	MOVL	#1,NESTED.I(FP)
+NESTED.$8:				; DO's test
+	CMPL	NESTED.I(FP),#200
+	BGTR	NESTED.$7
+;   26          ALLOCATE NODE;
+	PUSHL	#8
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,NESTED.$T3(FP)
+	MOVL	NESTED.$T3(FP),NESTED.P(FP)
+;   27          VALUE = MOD(I * 7, 13);
+	MOVL	NESTED.P(FP),NESTED.$T3(FP)
+	MULL3	NESTED.I(FP),#7,NESTED.$T5(FP)
+	TSTL	#13
+	BNEQ	NESTED.$17
+	MOVL	NESTED.$T5(FP),NESTED.$T4(FP)
+	BRB	NESTED.$19
+NESTED.$17:
+	DIVL3	#13,NESTED.$T5(FP),R0
+	MULL2	#13,R0
+	SUBL3	R0,NESTED.$T5(FP),NESTED.$T4(FP)
+	TSTL	NESTED.$T4(FP)
+	BGEQ	NESTED.$22
+	TSTL	#13
+	BGTR	NESTED.$21
+NESTED.$22:
+	TSTL	NESTED.$T4(FP)
+	BLEQ	NESTED.$20
+	TSTL	#13
+	BGEQ	NESTED.$20
+NESTED.$21:
+	ADDL2	#13,NESTED.$T4(FP)
+NESTED.$20:
+NESTED.$19:
+	MOVL	NESTED.$T4(FP),@NESTED.$T3(FP)
+;   28          NEXT = HEAD;
+	MOVL	NESTED.P(FP),NESTED.$T3(FP)
+	MOVL	#4,R0
+	MOVAB	@NESTED.$T3(FP)[R0],R0
+	MOVL	NESTED.HEAD(FP),(R0)
+;   29          HEAD = P;
+	MOVL	NESTED.P(FP),NESTED.HEAD(FP)
+;   30      END;
+	INCL	NESTED.I(FP)
+	BRW	NESTED.$8
+NESTED.$7:
+	CLRL	R9			; SUM
+	MOVL	#1,R10			; PASS
+NESTED.$12:
+	MOVL	NESTED.HEAD(FP),R6	; Q
+	BEQL	NESTED.$10
+NESTED.$11:
+	ADDL2	(R6),R9			; Q->VALUE
+	MOVL	4(R6),R6		; Q->NEXT
+	BNEQ	NESTED.$11
+NESTED.$10:
+	AOBLEQ	#100,R10,NESTED.$12
+	MOVL	R6,NESTED.Q(FP)
+	MOVL	R9,NESTED.SUM(FP)
+	MOVL	R10,NESTED.PASS(FP)
+NESTED.$9:				; after the DO
+;   39      PUT SKIP LIST(SUM);
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	NESTED.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	NESTED.$K1,NESTED.$D1(FP)
+	MOVL	NESTED.$K1+8,NESTED.$D1+8(FP)
+	MOVAB	NESTED.SUM(FP),NESTED.$D1+4(FP)
+	PUSHAB	NESTED.$D1(FP)
+	PUSHAB	NESTED.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NESTED.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   40
+;   41  FILL: PROCEDURE(K);
+;   42      DECLARE K FIXED BINARY(31);
+;   43      TABLE(K) = MOD(K * STEP, LIMIT - 1);
+;   44      DO J = 1 TO 3;
+;   45          TABLE(K) = TABLE(K) + J;
+;   46      END;
+;   47  END FILL;
+;   48
+;   49  LARGER: PROCEDURE(X, Y) RETURNS(FIXED BINARY(31));
+;   50      DECLARE (X, Y) FIXED BINARY(31);
+;   51      IF X > Y THEN RETURN(X);
+;   52      RETURN(Y);
+;   53  END LARGER;
+;   54  END NESTED;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+; Storage map for NESTED.FILL, an internal procedure: a frame of 20 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)   NESTED.FILL.$LINK
+;   K      the address of FIXED BINARY(31)         -8(FP)   NESTED.FILL.K
+;   $T1    a built-in's value                      -12(FP)  NESTED.FILL.$T1
+;   $T2    a built-in's operand                    -16(FP)  NESTED.FILL.$T2
+;   $T3    a built-in's operand                    -20(FP)  NESTED.FILL.$T3
+;
+NESTED.FILL.$LINK = -4			; $LINK, the static link, the parent block's FP
+NESTED.FILL.K = -8			; K, the address of FIXED BINARY(31)
+NESTED.FILL.$T1 = -12			; $T1, a built-in's value
+NESTED.FILL.$T2 = -16			; $T2, a built-in's operand
+NESTED.FILL.$T3 = -20			; $T3, a built-in's operand
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	NESTED.FILL,^M<IV,DV,R2,R3,R6>
+	MOVL	R1,R6			; the static link, held
+	MULL3	@4(AP),NESTED.STEP(R6),R2
+	SUBL3	#1,NESTED.LIMIT(R6),R3
+	BNEQ	NESTED.FILL.$3
+	MOVL	R2,R0
+	BRB	NESTED.FILL.$5
+NESTED.FILL.$3:
+	DIVL3	R3,R2,R0
+	MULL2	R3,R0
+	SUBL3	R0,R2,R0
+	BGEQ	NESTED.FILL.$8
+	TSTL	R3
+	BGTR	NESTED.FILL.$7
+	BRB	NESTED.FILL.$5
+NESTED.FILL.$8:
+	BEQL	NESTED.FILL.$5
+	TSTL	R3
+	BGEQ	NESTED.FILL.$5
+NESTED.FILL.$7:
+	ADDL2	R3,R0
+NESTED.FILL.$5:
+	MOVL	@4(AP),R1
+	MOVL	R0,NESTED.TABLE-4(R6)[R1]
+	MOVL	#1,R3			; J
+NESTED.FILL.$2:
+	MOVL	@4(AP),R1		; K again: it may be an element of TABLE
+	ADDL2	R3,NESTED.TABLE-4(R6)[R1]
+	AOBLEQ	#3,R3,NESTED.FILL.$2
+	MOVL	R3,NESTED.J(R6)
+	MOVL	#1,R0
+	RET
+
+; Storage map for NESTED.LARGER, an internal procedure: a frame of 20 bytes below FP
+;   $LINK    the static link, the parent block's FP   -4(FP)   NESTED.LARGER.$LINK
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  NESTED.LARGER.$$RESULT
+;   X        the address of FIXED BINARY(31)          -16(FP)  NESTED.LARGER.X
+;   Y        the address of FIXED BINARY(31)          -20(FP)  NESTED.LARGER.Y
+;
+NESTED.LARGER.$LINK = -4		; $LINK, the static link, the parent block's FP
+NESTED.LARGER.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+NESTED.LARGER.X = -16			; X, the address of FIXED BINARY(31)
+NESTED.LARGER.Y = -20			; Y, the address of FIXED BINARY(31)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	NESTED.LARGER,^M<IV,DV>
+	CMPL	@4(AP),@8(AP)
+	BLEQ	NESTED.LARGER.$1
+	MOVL	@4(AP),R0
+	RET
+NESTED.LARGER.$1:
+	MOVL	@8(AP),R0
+	RET
+
+	.END	NESTED

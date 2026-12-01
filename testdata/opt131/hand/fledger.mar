@@ -1,0 +1,199 @@
+	.TITLE	LEDGER
+	.IDENT	/01/
+;
+; Compiled by govax PL/I V on 1-DEC-2026 16:59:57.17
+; from DUA1:[000000]LEDGER.PLI;1
+; by the command PLI LEDGER
+;
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for LEDGER, the main procedure: a frame of 2168 bytes below FP
+;   BAL       (1:200) FIXED DECIMAL(11,2)                     -1212(FP)  LEDGER.BAL
+;   DEP       (1:200) FIXED DECIMAL(7,2)                      -2012(FP)  LEDGER.DEP
+;   INTEREST  FIXED DECIMAL(13,2)                             -2019(FP)  LEDGER.INTEREST
+;   TOTAL     FIXED DECIMAL(13,2)                             -2026(FP)  LEDGER.TOTAL
+;   RATE      FIXED DECIMAL(4,3)                              -2029(FP)  LEDGER.RATE
+;   I         FIXED BINARY(31)                                -8(FP)     LEDGER.I
+;   M         FIXED BINARY(31)                                -12(FP)    LEDGER.M
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)     LEDGER.$ONTABLE
+;   $P1       a FIXED DECIMAL value                           -2040(FP)  LEDGER.$P1
+;   $P2       a FIXED DECIMAL value                           -2048(FP)  LEDGER.$P2
+;   $P3       a FIXED DECIMAL value                           -2060(FP)  LEDGER.$P3
+;   $T1       a GET or PUT statement's state                  -2156(FP)  LEDGER.$T1
+;   $D1       a LIST item's descriptor                        -2168(FP)  LEDGER.$D1
+;
+LEDGER.BAL = -1212			; BAL, (1:200) FIXED DECIMAL(11,2)
+LEDGER.DEP = -2012			; DEP, (1:200) FIXED DECIMAL(7,2)
+LEDGER.INTEREST = -2019			; INTEREST, FIXED DECIMAL(13,2)
+LEDGER.TOTAL = -2026			; TOTAL, FIXED DECIMAL(13,2)
+LEDGER.RATE = -2029			; RATE, FIXED DECIMAL(4,3)
+LEDGER.I = -8				; I, FIXED BINARY(31)
+LEDGER.M = -12				; M, FIXED BINARY(31)
+LEDGER.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+LEDGER.$P1 = -2040			; $P1, a FIXED DECIMAL value
+LEDGER.$P2 = -2048			; $P2, a FIXED DECIMAL value
+LEDGER.$P3 = -2060			; $P3, a FIXED DECIMAL value
+LEDGER.$T1 = -2156			; $T1, a GET or PUT statement's state
+LEDGER.$D1 = -2168			; $D1, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+LEDGER.$K4:				; a format list
+	.BYTE	5,5			; F
+	.WORD	0
+	.LONG	12,2
+	.LONG	0
+	.BYTE	5,5			; F
+	.WORD	0
+	.LONG	12,2
+	.LONG	0
+	.BYTE	5,5			; F
+	.WORD	0
+	.LONG	14,2
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+LEDGER.$K5:				; a descriptor's prototype
+	.WORD	11			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,11,0,0		; scale, digits
+LEDGER.$K6:				; a descriptor's prototype
+	.WORD	13			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	-2,13,0,0		; scale, digits
+LEDGER.$K1:
+	.PACKED	0005			; FIXED DECIMAL(4)
+LEDGER.$K2:
+	.PACKED	025			; FIXED DECIMAL(3)
+LEDGER.$K3:
+	.PACKED	0000000000000		; FIXED DECIMAL(13)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* FIXED DECIMAL arithmetic in a loop: 200 accounts, 24 months of a
+;    2     deposit and interest at 0.5% a month, the interest truncated to cents
+;    3     as assignment to scale 2 does; then the totals. Each operation is a
+;    4     packed instruction on memory operands, and its temporaries. */
+;    5  LEDGER: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	LEDGER,^M<IV,DV,R6,R7,R8,R9,R2,R3,R4,R5>
+	SUBL2	#2168,SP		; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	LEDGER.$ONTABLE(FP)
+	MOVP	#4,LEDGER.$K1,LEDGER.RATE(FP)
+;    6      DECLARE BAL(200) FIXED DECIMAL(11, 2);
+;    7      DECLARE DEP(200) FIXED DECIMAL(7, 2);
+;    8      DECLARE (INTEREST, TOTAL) FIXED DECIMAL(13, 2);
+;    9      DECLARE RATE FIXED DECIMAL(4, 3) INITIAL(0.005);
+;   10      DECLARE (I, M) FIXED BINARY(31);
+;   11
+;   12      DO I = 1 TO 200;
+	MOVL	#1,LEDGER.I(FP)
+LEDGER.$2:				; DO's test
+	CMPL	LEDGER.I(FP),#200
+	BGTR	LEDGER.$1
+;   13          BAL(I) = I * 10;
+	MULL3	LEDGER.I(FP),#10,R0
+	CVTLP	R0,#10,LEDGER.$P1(FP)
+	MOVL	LEDGER.I(FP),R0
+	MULL2	#6,R0
+	ASHP	#2,#10,LEDGER.$P1(FP),#0,#11,LEDGER.BAL-6(FP)[R0]
+;   14          DEP(I) = DECIMAL(I) + 0.25;
+	CVTLP	LEDGER.I(FP),#11,LEDGER.$P1(FP)
+	ASHP	#2,#11,LEDGER.$P1(FP),#0,#13,LEDGER.$P2(FP)
+	MOVL	LEDGER.I(FP),R0
+	MULL2	#4,R0
+	ADDP6	#13,LEDGER.$P2(FP),#3,LEDGER.$K2,#7,LEDGER.DEP-4(FP)[R0]
+;   15      END;
+	INCL	LEDGER.I(FP)
+	BRB	LEDGER.$2
+LEDGER.$1:				; after the DO
+;   16
+;   17      DO M = 1 TO 24;
+	MOVL	#1,R9			; M
+LEDGER.$6:
+	MOVL	#6,R6			; BAL(I)'s offset, I*6
+	MOVL	#4,R7			; DEP(I)'s, I*4
+	MOVL	#1,R8			; I
+LEDGER.$5:
+	MULP	#11,LEDGER.BAL-6(FP)[R6],#4,LEDGER.RATE(FP),#16,LEDGER.$P3(FP)
+	ASHP	#-3,#16,LEDGER.$P3(FP),#0,#13,LEDGER.INTEREST(FP)
+	ADDP6	#11,LEDGER.BAL-6(FP)[R6],#7,LEDGER.DEP-4(FP)[R7],#12,LEDGER.$P2(FP)
+	ADDP6	#12,LEDGER.$P2(FP),#13,LEDGER.INTEREST(FP),#11,LEDGER.BAL-6(FP)[R6]
+	ADDL2	#6,R6
+	ADDL2	#4,R7
+	AOBLEQ	#200,R8,LEDGER.$5
+	AOBLEQ	#24,R9,LEDGER.$6
+	MOVL	R8,LEDGER.I(FP)
+	MOVL	R9,LEDGER.M(FP)
+LEDGER.$3:				; after the DO
+;   23
+;   24      TOTAL = 0;
+	MOVP	#13,LEDGER.$K3,LEDGER.TOTAL(FP)
+;   25      DO I = 1 TO 200;
+	MOVL	#1,LEDGER.I(FP)
+LEDGER.$8:				; DO's test
+	CMPL	LEDGER.I(FP),#200
+	BGTR	LEDGER.$7
+;   26          TOTAL = TOTAL + BAL(I);
+	MOVL	LEDGER.I(FP),R0
+	MULL2	#6,R0
+	ADDP4	#11,LEDGER.BAL-6(FP)[R0],#13,LEDGER.TOTAL(FP)
+;   27      END;
+	INCL	LEDGER.I(FP)
+	BRB	LEDGER.$8
+LEDGER.$7:				; after the DO
+;   28      PUT SKIP EDIT(BAL(1), BAL(200), TOTAL) (F(12, 2), F(12, 2), F(14, 2));
+	PUSHL	#0
+	PUSHAB	LEDGER.$K4
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#21
+	PUSHAB	LEDGER.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	LEDGER.$K5,LEDGER.$D1(FP)
+	MOVL	LEDGER.$K5+8,LEDGER.$D1+8(FP)
+	MOVAB	LEDGER.BAL(FP),LEDGER.$D1+4(FP)
+	PUSHAB	LEDGER.$D1(FP)
+	PUSHAB	LEDGER.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	LEDGER.$K5,LEDGER.$D1(FP)
+	MOVL	LEDGER.$K5+8,LEDGER.$D1+8(FP)
+	MOVAB	LEDGER.BAL+1194(FP),LEDGER.$D1+4(FP)
+	PUSHAB	LEDGER.$D1(FP)
+	PUSHAB	LEDGER.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	LEDGER.$K6,LEDGER.$D1(FP)
+	MOVL	LEDGER.$K6+8,LEDGER.$D1+8(FP)
+	MOVAB	LEDGER.TOTAL(FP),LEDGER.$D1+4(FP)
+	PUSHAB	LEDGER.$D1(FP)
+	PUSHAB	LEDGER.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	LEDGER.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   29  END LEDGER;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+	.END	LEDGER

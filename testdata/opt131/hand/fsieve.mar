@@ -1,0 +1,132 @@
+	.TITLE	SIEVE
+	.IDENT	/01/
+;
+; Compiled by govax PL/I V on 1-DEC-2026 16:59:57.27
+; from DUA1:[000000]SIEVE.PLI;1
+; by the command PLI SIEVE
+;
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for SIEVE, the main procedure: a frame of 1168 bytes below FP
+;   FLAGS     (0:8190) BIT(1)                                 -1048(FP)  SIEVE.FLAGS
+;   I         FIXED BINARY(31)                                -8(FP)     SIEVE.I
+;   K         FIXED BINARY(31)                                -12(FP)    SIEVE.K
+;   PRIME     FIXED BINARY(31)                                -16(FP)    SIEVE.PRIME
+;   COUNT     FIXED BINARY(31)                                -20(FP)    SIEVE.COUNT
+;   ITER      FIXED BINARY(31)                                -24(FP)    SIEVE.ITER
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)     SIEVE.$ONTABLE
+;   $E1       an element's number, in a whole array           -1052(FP)  SIEVE.$E1
+;   $E2       a controlled DO's start, limit, or step         -1056(FP)  SIEVE.$E2
+;   $T1       a GET or PUT statement's state                  -1152(FP)  SIEVE.$T1
+;   $D1       a LIST item's descriptor                        -1164(FP)  SIEVE.$D1
+;   $X1       a part of an expression                         -1168(FP)  SIEVE.$X1
+;
+SIEVE.FLAGS = -1048			; FLAGS, (0:8190) BIT(1)
+SIEVE.I = -8				; I, FIXED BINARY(31)
+SIEVE.K = -12				; K, FIXED BINARY(31)
+SIEVE.PRIME = -16			; PRIME, FIXED BINARY(31)
+SIEVE.COUNT = -20			; COUNT, FIXED BINARY(31)
+SIEVE.ITER = -24			; ITER, FIXED BINARY(31)
+SIEVE.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+SIEVE.$E1 = -1052			; $E1, an element's number, in a whole array
+SIEVE.$E2 = -1056			; $E2, a controlled DO's start, limit, or step
+SIEVE.$T1 = -1152			; $T1, a GET or PUT statement's state
+SIEVE.$D1 = -1164			; $D1, a LIST item's descriptor
+SIEVE.$X1 = -1168			; $X1, a part of an expression
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SIEVE.$K2:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+SIEVE.$K1:				; '1'B
+	.BYTE	^X01
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* The sieve of Eratosthenes over a BIT(1) array, ten times: unaligned
+;    2     bits, so each test is an EXTZV and each store an INSV, in a loop that
+;    3     steps by a computed amount. */
+;    4  SIEVE: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	SIEVE,^M<IV,DV,R2,R3,R4,R5,R7,R8,R9,R10,R11>
+	SUBL2	#1168,SP		; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	SIEVE.$ONTABLE(FP)
+;    5      DECLARE FLAGS(0:8190) BIT(1);
+;    6      DECLARE (I, K, PRIME, COUNT, ITER) FIXED BINARY(31);
+;    7
+;    8      DO ITER = 1 TO 10;
+	MOVL	#1,R7			; ITER
+SIEVE.$9:
+	CLRL	R10			; COUNT
+	MOVC5	#0,(R0),#^XFF,#1023,SIEVE.FLAGS(FP) ; FLAGS = '1'B
+	INSV	#^X7F,#0,#7,SIEVE.FLAGS+1023(FP)
+	CLRL	R11			; I
+SIEVE.$8:
+	BBC	R11,SIEVE.FLAGS(FP),SIEVE.$5
+	ADDL3	R11,R11,R0
+	ADDL3	R0,#3,R8		; PRIME, the step
+	ADDL3	R11,R8,R9		; K
+	TSTL	R8
+	BLSS	SIEVE.$20
+	CMPL	R9,#8190
+	BGTR	SIEVE.$6
+	BRB	SIEVE.$14
+SIEVE.$20:
+	CMPL	R9,#8190
+	BLSS	SIEVE.$6
+SIEVE.$14:
+	INSV	#0,R9,#1,SIEVE.FLAGS(FP)
+	ACBL	#8190,R8,R9,SIEVE.$14
+SIEVE.$6:
+	INCL	R10
+SIEVE.$5:
+	AOBLEQ	#8190,R11,SIEVE.$8
+	AOBLEQ	#10,R7,SIEVE.$9
+	MOVL	R7,SIEVE.ITER(FP)
+	MOVL	R10,SIEVE.COUNT(FP)
+	MOVL	R11,SIEVE.I(FP)
+	MOVL	R9,SIEVE.K(FP)
+	MOVL	R8,SIEVE.PRIME(FP)
+SIEVE.$1:				; after the DO
+;   21      PUT SKIP LIST(COUNT);
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	SIEVE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SIEVE.$K2,SIEVE.$D1(FP)
+	MOVL	SIEVE.$K2+8,SIEVE.$D1+8(FP)
+	MOVAB	SIEVE.COUNT(FP),SIEVE.$D1+4(FP)
+	PUSHAB	SIEVE.$D1(FP)
+	PUSHAB	SIEVE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SIEVE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   22  END SIEVE;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+	.END	SIEVE

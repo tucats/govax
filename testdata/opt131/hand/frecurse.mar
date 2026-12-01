@@ -1,0 +1,1470 @@
+	.TITLE	RECURSE
+	.IDENT	/01/
+;
+; Compiled by govax PL/I V on 1-DEC-2026 16:57:36.73
+; from DUA1:[000000]RECURSE.PLI;1
+; by the command PLI RECURSE
+;
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for RECURSE, the main procedure: a frame of 648 bytes below FP
+;   LEFT      (1:20) FIXED BINARY(31)                         -84(FP)   RECURSE.LEFT
+;   RIGHT     (1:20) FIXED BINARY(31)                         -164(FP)  RECURSE.RIGHT
+;   KEY       (1:20) FIXED BINARY(31)                         -244(FP)  RECURSE.KEY
+;   COUNT     FIXED BINARY(31)                                -248(FP)  RECURSE.COUNT
+;   ROOT      FIXED BINARY(31)                                -252(FP)  RECURSE.ROOT
+;   I         FIXED BINARY(31)                                -256(FP)  RECURSE.I
+;   MOVES     FIXED BINARY(31)                                -260(FP)  RECURSE.MOVES
+;   KEYS      (1:9) FIXED BINARY(31)                          -296(FP)  RECURSE.KEYS
+;   LINE      CHARACTER(80) VARYING                           -378(FP)  RECURSE.LINE
+;   PATH      CHARACTER(80) VARYING                           -460(FP)  RECURSE.PATH
+;   RECORD    BIT(1)                                          -461(FP)  RECURSE.RECORD
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)    RECURSE.$ONTABLE
+;   $T1       a GET or PUT statement's state                  -560(FP)  RECURSE.$T1
+;   $T2       a string's length                               -564(FP)  RECURSE.$T2
+;   $D1       a LIST item's descriptor                        -572(FP)  RECURSE.$D1
+;   $T3       a function's value, from R0:R1                  -580(FP)  RECURSE.$T3
+;   $D2       a LIST item's descriptor                        -592(FP)  RECURSE.$D2
+;   $T4       a dummy argument                                -596(FP)  RECURSE.$T4
+;   $T5       a dummy argument                                -600(FP)  RECURSE.$T5
+;   $T6       a dummy argument                                -604(FP)  RECURSE.$T6
+;   $T7       a dummy argument                                -608(FP)  RECURSE.$T7
+;   $T8       a dummy argument                                -612(FP)  RECURSE.$T8
+;   $T9       a dummy argument                                -624(FP)  RECURSE.$T9
+;   $D3       a class D descriptor of a function's value      -632(FP)  RECURSE.$D3
+;   $T10      a function's CHARACTER(*) value                 -636(FP)  RECURSE.$T10
+;   $D4       a LIST item's descriptor                        -644(FP)  RECURSE.$D4
+;   $T11      a dummy argument                                -648(FP)  RECURSE.$T11
+;
+RECURSE.LEFT = -84			; LEFT, (1:20) FIXED BINARY(31)
+RECURSE.RIGHT = -164			; RIGHT, (1:20) FIXED BINARY(31)
+RECURSE.KEY = -244			; KEY, (1:20) FIXED BINARY(31)
+RECURSE.COUNT = -248			; COUNT, FIXED BINARY(31)
+RECURSE.ROOT = -252			; ROOT, FIXED BINARY(31)
+RECURSE.I = -256			; I, FIXED BINARY(31)
+RECURSE.MOVES = -260			; MOVES, FIXED BINARY(31)
+RECURSE.KEYS = -296			; KEYS, (1:9) FIXED BINARY(31)
+RECURSE.LINE = -378			; LINE, CHARACTER(80) VARYING
+RECURSE.PATH = -460			; PATH, CHARACTER(80) VARYING
+RECURSE.RECORD = -461			; RECORD, BIT(1)
+RECURSE.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+RECURSE.$T1 = -560			; $T1, a GET or PUT statement's state
+RECURSE.$T2 = -564			; $T2, a string's length
+RECURSE.$D1 = -572			; $D1, a LIST item's descriptor
+RECURSE.$T3 = -580			; $T3, a function's value, from R0:R1
+RECURSE.$D2 = -592			; $D2, a LIST item's descriptor
+RECURSE.$T4 = -596			; $T4, a dummy argument
+RECURSE.$T5 = -600			; $T5, a dummy argument
+RECURSE.$T6 = -604			; $T6, a dummy argument
+RECURSE.$T7 = -608			; $T7, a dummy argument
+RECURSE.$T8 = -612			; $T8, a dummy argument
+RECURSE.$T9 = -624			; $T9, a dummy argument
+RECURSE.$D3 = -632			; $D3, a class D descriptor of a function's value
+RECURSE.$T10 = -636			; $T10, a function's CHARACTER(*) value
+RECURSE.$D4 = -644			; $D4, a LIST item's descriptor
+RECURSE.$T11 = -648			; $T11, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+RECURSE.$K2:				; a descriptor's prototype
+	.WORD	79			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.$K4:				; a descriptor
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS RECURSE.$K3
+RECURSE.$K5:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+RECURSE.$K7:				; a descriptor
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS RECURSE.$K6
+RECURSE.$K9:				; a descriptor
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS RECURSE.$K8
+RECURSE.$K14:				; a descriptor
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS RECURSE.$K13
+RECURSE.$K16:				; a descriptor's prototype
+	.WORD	9			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.$K17:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.$K19:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.$K1:				; ''
+RECURSE.$K3:				; 'depth'
+	.ASCII	/depth/
+RECURSE.$K6:				; 'ack(2,3)'
+	.ASCII	/ack(2,3)/
+RECURSE.$K8:				; 'ack(3,3)'
+	.ASCII	/ack(3,3)/
+RECURSE.$K10:				; 'A'
+	.ASCII	/A/
+RECURSE.$K11:				; 'C'
+	.ASCII	/C/
+RECURSE.$K12:				; 'B'
+	.ASCII	/B/
+RECURSE.$K13:				; 'moves'
+	.ASCII	/moves/
+RECURSE.$K15:				; 'recursion'
+	.ASCII	/recursion/
+RECURSE.$K18:				; 'ABC'
+	.ASCII	/ABC/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Recursion end to end: a binary search tree kept in arrays, built by a
+;    2     recursive procedure that changes its caller's link through a parameter
+;    3     (an array element passed by reference) and walked in order; its depth
+;    4     by a recursive function; Ackermann's function; the Towers of Hanoi,
+;    5     recording the moves of three disks and counting those of ten;
+;    6     Fibonacci and Euclid's GCD; a string reversed by a function returning
+;    7     CHARACTER(*); and the permutations of a string, made by a procedure
+;    8     nested in another, sharing its variables, calling itself. */
+;    9  RECURSE: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	RECURSE,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#648,SP			; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	RECURSE.$ONTABLE(FP)
+	MOVL	#50,RECURSE.KEYS(FP)
+	MOVL	#30,RECURSE.KEYS+4(FP)
+	MOVL	#70,RECURSE.KEYS+8(FP)
+	MOVL	#20,RECURSE.KEYS+12(FP)
+	MOVL	#40,RECURSE.KEYS+16(FP)
+	MOVL	#60,RECURSE.KEYS+20(FP)
+	MOVL	#80,RECURSE.KEYS+24(FP)
+	MOVL	#35,RECURSE.KEYS+28(FP)
+	MOVL	#65,RECURSE.KEYS+32(FP)
+;   10      DECLARE (LEFT(20), RIGHT(20), KEY(20)) FIXED BINARY(31),
+;   11              (COUNT, ROOT, I, MOVES) FIXED BINARY(31),
+;   12              KEYS(9) FIXED BINARY(31) INITIAL(50, 30, 70, 20, 40, 60, 80, 35, 65),
+;   13              (LINE, PATH) CHARACTER(80) VARYING, RECORD BIT(1);
+;   14
+;   15      COUNT = 0;
+	CLRL	RECURSE.COUNT(FP)
+;   16      ROOT = 0;
+	CLRL	RECURSE.ROOT(FP)
+;   17      DO I = 1 TO 9;
+	MOVL	#1,RECURSE.I(FP)
+RECURSE.$2:				; DO's test
+	CMPL	RECURSE.I(FP),#9
+	BLEQ	RECURSE.$3
+	BRW	RECURSE.$1
+RECURSE.$3:
+;   18          CALL INSERT(ROOT, KEYS(I));
+	MOVL	RECURSE.I(FP),R0
+	PUSHAL	RECURSE.KEYS-4(FP)[R0]
+	PUSHAB	RECURSE.ROOT(FP)
+	MOVL	FP,R1
+	CALLS	#2,G^RECURSE.INSERT
+;   19      END;
+	ADDL2	#1,RECURSE.I(FP)
+	BRW	RECURSE.$2
+RECURSE.$1:				; after the DO
+;   20      LINE = '';
+	CVTLW	#0,RECURSE.LINE(FP)
+;   21      CALL WALK(ROOT);
+	PUSHAB	RECURSE.ROOT(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^RECURSE.WALK
+;   22      PUT SKIP LIST(SUBSTR(LINE, 2));
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	CVTWL	RECURSE.LINE(FP),R0
+	SUBL3	#1,R0,RECURSE.$T2(FP)
+	MOVQ	RECURSE.$K2,RECURSE.$D1(FP)
+	MOVAB	RECURSE.LINE+3(FP),RECURSE.$D1+4(FP)
+	CVTLW	RECURSE.$T2(FP),RECURSE.$D1(FP)
+	PUSHAB	RECURSE.$D1(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   23      PUT SKIP LIST('depth', DEPTH(ROOT));
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	RECURSE.$K4
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.ROOT(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^RECURSE.DEPTH
+	MOVQ	R0,RECURSE.$T3(FP)	; the function's value
+	MOVL	RECURSE.$T3(FP),RECURSE.$T2(FP)
+	MOVQ	RECURSE.$K5,RECURSE.$D2(FP)
+	MOVL	RECURSE.$K5+8,RECURSE.$D2+8(FP)
+	MOVAB	RECURSE.$T2(FP),RECURSE.$D2+4(FP)
+	PUSHAB	RECURSE.$D2(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   24      PUT SKIP LIST('ack(2,3)', ACK(2, 3));
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	RECURSE.$K7
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVL	#2,RECURSE.$T4(FP)
+	MOVL	#3,RECURSE.$T5(FP)
+	PUSHAB	RECURSE.$T5(FP)
+	PUSHAB	RECURSE.$T4(FP)
+	MOVL	FP,R1
+	CALLS	#2,G^RECURSE.ACK
+	MOVQ	R0,RECURSE.$T3(FP)	; the function's value
+	MOVL	RECURSE.$T3(FP),RECURSE.$T2(FP)
+	MOVQ	RECURSE.$K5,RECURSE.$D2(FP)
+	MOVL	RECURSE.$K5+8,RECURSE.$D2+8(FP)
+	MOVAB	RECURSE.$T2(FP),RECURSE.$D2+4(FP)
+	PUSHAB	RECURSE.$D2(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   25      PUT SKIP LIST('ack(3,3)', ACK(3, 3));
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	RECURSE.$K9
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVL	#3,RECURSE.$T4(FP)
+	MOVL	#3,RECURSE.$T5(FP)
+	PUSHAB	RECURSE.$T5(FP)
+	PUSHAB	RECURSE.$T4(FP)
+	MOVL	FP,R1
+	CALLS	#2,G^RECURSE.ACK
+	MOVQ	R0,RECURSE.$T3(FP)	; the function's value
+	MOVL	RECURSE.$T3(FP),RECURSE.$T2(FP)
+	MOVQ	RECURSE.$K5,RECURSE.$D2(FP)
+	MOVL	RECURSE.$K5+8,RECURSE.$D2+8(FP)
+	MOVAB	RECURSE.$T2(FP),RECURSE.$D2+4(FP)
+	PUSHAB	RECURSE.$D2(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   26
+;   27      MOVES = 0;
+	CLRL	RECURSE.MOVES(FP)
+;   28      PATH = '';
+	CVTLW	#0,RECURSE.PATH(FP)
+;   29      RECORD = '1'B;
+	INSV	#1,#0,#1,RECURSE.RECORD(FP)
+;   30      CALL HANOI(3, 'A', 'C', 'B');
+	MOVL	#3,RECURSE.$T2(FP)
+	MOVB	RECURSE.$K10,RECURSE.$T6(FP)
+	MOVB	RECURSE.$K11,RECURSE.$T7(FP)
+	MOVB	RECURSE.$K12,RECURSE.$T8(FP)
+	PUSHAB	RECURSE.$T8(FP)
+	PUSHAB	RECURSE.$T7(FP)
+	PUSHAB	RECURSE.$T6(FP)
+	PUSHAB	RECURSE.$T2(FP)
+	MOVL	FP,R1
+	CALLS	#4,G^RECURSE.HANOI
+;   31      PUT SKIP LIST(SUBSTR(PATH, 2), MOVES);
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	CVTWL	RECURSE.PATH(FP),R0
+	SUBL3	#1,R0,RECURSE.$T4(FP)
+	MOVQ	RECURSE.$K2,RECURSE.$D1(FP)
+	MOVAB	RECURSE.PATH+3(FP),RECURSE.$D1+4(FP)
+	CVTLW	RECURSE.$T4(FP),RECURSE.$D1(FP)
+	PUSHAB	RECURSE.$D1(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	RECURSE.$K5,RECURSE.$D2(FP)
+	MOVL	RECURSE.$K5+8,RECURSE.$D2+8(FP)
+	MOVAB	RECURSE.MOVES(FP),RECURSE.$D2+4(FP)
+	PUSHAB	RECURSE.$D2(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   32      MOVES = 0;
+	CLRL	RECURSE.MOVES(FP)
+;   33      RECORD = '0'B;
+	INSV	#0,#0,#1,RECURSE.RECORD(FP)
+;   34      CALL HANOI(10, 'A', 'C', 'B');
+	MOVL	#10,RECURSE.$T5(FP)
+	MOVB	RECURSE.$K10,RECURSE.$T6(FP)
+	MOVB	RECURSE.$K11,RECURSE.$T7(FP)
+	MOVB	RECURSE.$K12,RECURSE.$T8(FP)
+	PUSHAB	RECURSE.$T8(FP)
+	PUSHAB	RECURSE.$T7(FP)
+	PUSHAB	RECURSE.$T6(FP)
+	PUSHAB	RECURSE.$T5(FP)
+	MOVL	FP,R1
+	CALLS	#4,G^RECURSE.HANOI
+;   35      PUT SKIP LIST('moves', MOVES);
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	RECURSE.$K14
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	RECURSE.$K5,RECURSE.$D2(FP)
+	MOVL	RECURSE.$K5+8,RECURSE.$D2+8(FP)
+	MOVAB	RECURSE.MOVES(FP),RECURSE.$D2+4(FP)
+	PUSHAB	RECURSE.$D2(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   36
+;   37      PUT SKIP LIST(FIB(20), GCD(1071, 462));
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVL	#20,RECURSE.$T4(FP)
+	PUSHAB	RECURSE.$T4(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^RECURSE.FIB
+	MOVQ	R0,RECURSE.$T3(FP)	; the function's value
+	MOVL	RECURSE.$T3(FP),RECURSE.$T2(FP)
+	MOVQ	RECURSE.$K5,RECURSE.$D2(FP)
+	MOVL	RECURSE.$K5+8,RECURSE.$D2+8(FP)
+	MOVAB	RECURSE.$T2(FP),RECURSE.$D2+4(FP)
+	PUSHAB	RECURSE.$D2(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVL	#1071,RECURSE.$T2(FP)
+	MOVL	#462,RECURSE.$T4(FP)
+	PUSHAB	RECURSE.$T4(FP)
+	PUSHAB	RECURSE.$T2(FP)
+	MOVL	FP,R1
+	CALLS	#2,G^RECURSE.GCD
+	MOVQ	R0,RECURSE.$T3(FP)	; the function's value
+	MOVL	RECURSE.$T3(FP),RECURSE.$T5(FP)
+	MOVQ	RECURSE.$K5,RECURSE.$D2(FP)
+	MOVL	RECURSE.$K5+8,RECURSE.$D2+8(FP)
+	MOVAB	RECURSE.$T5(FP),RECURSE.$D2+4(FP)
+	PUSHAB	RECURSE.$D2(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   38      PUT SKIP LIST(REVERSE('recursion'));
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	RECURSE.$K15,RECURSE.$T9(FP)
+	MOVB	RECURSE.$K15+8,RECURSE.$T9+8(FP)
+	MOVQ	RECURSE.$K16,RECURSE.$D1(FP)
+	MOVAB	RECURSE.$T9(FP),RECURSE.$D1+4(FP)
+	MOVL	#34471936,RECURSE.$D3(FP)
+	CLRL	RECURSE.$D3+4(FP)
+	PUSHAB	RECURSE.$D1(FP)
+	PUSHAB	RECURSE.$D3(FP)
+	MOVL	FP,R1
+	CALLS	#2,G^RECURSE.REVERSE
+	CVTWL	RECURSE.$D3(FP),RECURSE.$T5(FP)
+	MOVL	RECURSE.$D3+4(FP),RECURSE.$T2(FP)
+	MOVL	SP,RECURSE.$T4(FP)	; the stack pointer, saved
+	ADDL3	RECURSE.$T5(FP),#2,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,RECURSE.$T10(FP)
+	CVTLW	RECURSE.$T5(FP),@RECURSE.$T10(FP)
+	MOVL	#2,R0
+	MOVC3	RECURSE.$T5(FP),@RECURSE.$T2(FP),@RECURSE.$T10(FP)[R0]
+	PUSHAB	RECURSE.$D3(FP)
+	CALLS	#1,G^STR$FREE1_DX
+	MOVQ	RECURSE.$K17,RECURSE.$D4(FP)
+	MOVL	#2,R0
+	MOVAB	@RECURSE.$T10(FP)[R0],RECURSE.$D4+4(FP)
+	MOVW	@RECURSE.$T10(FP),RECURSE.$D4(FP)
+	PUSHAB	RECURSE.$D4(FP)
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+	MOVL	RECURSE.$T4(FP),SP	; the statement's stack room given back
+;   39      CALL PERMS('ABC');
+	MOVW	RECURSE.$K18,RECURSE.$T11(FP)
+	MOVB	RECURSE.$K18+2,RECURSE.$T11+2(FP)
+	MOVQ	RECURSE.$K19,RECURSE.$D1(FP)
+	MOVAB	RECURSE.$T11(FP),RECURSE.$D1+4(FP)
+	PUSHAB	RECURSE.$D1(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^RECURSE.PERMS
+;   40
+;   41  INSERT: PROCEDURE(T, K);
+;   42      DECLARE (T, K) FIXED BINARY(31);
+;   43      IF T = 0 THEN DO;
+;   44          COUNT = COUNT + 1;
+;   45          KEY(COUNT) = K;
+;   46          LEFT(COUNT) = 0;
+;   47          RIGHT(COUNT) = 0;
+;   48          T = COUNT;
+;   49          RETURN;
+;   50      END;
+;   51      IF K < KEY(T) THEN CALL INSERT(LEFT(T), K);
+;   52      ELSE CALL INSERT(RIGHT(T), K);
+;   53  END INSERT;
+;   54
+;   55  WALK: PROCEDURE(T);
+;   56      DECLARE T FIXED BINARY(31);
+;   57      IF T = 0 THEN RETURN;
+;   58      CALL WALK(LEFT(T));
+;   59      LINE = LINE || ' ' || TRIM(CHARACTER(KEY(T)));
+;   60      CALL WALK(RIGHT(T));
+;   61  END WALK;
+;   62
+;   63  DEPTH: PROCEDURE(T) RETURNS(FIXED BINARY(31));
+;   64      DECLARE T FIXED BINARY(31);
+;   65      IF T = 0 THEN RETURN(0);
+;   66      RETURN(1 + MAX(DEPTH(LEFT(T)), DEPTH(RIGHT(T))));
+;   67  END DEPTH;
+;   68
+;   69  ACK: PROCEDURE(M, N) RETURNS(FIXED BINARY(31));
+;   70      DECLARE (M, N) FIXED BINARY(31);
+;   71      IF M = 0 THEN RETURN(N + 1);
+;   72      IF N = 0 THEN RETURN(ACK(M - 1, 1));
+;   73      RETURN(ACK(M - 1, ACK(M, N - 1)));
+;   74  END ACK;
+;   75
+;   76  HANOI: PROCEDURE(N, SRC, DST, SPARE);
+;   77      DECLARE N FIXED BINARY(31), (SRC, DST, SPARE) CHARACTER(1);
+;   78      IF N = 0 THEN RETURN;
+;   79      CALL HANOI(N - 1, SRC, SPARE, DST);
+;   80      MOVES = MOVES + 1;
+;   81      IF RECORD THEN PATH = PATH || ' ' || SRC || DST;
+;   82      CALL HANOI(N - 1, SPARE, DST, SRC);
+;   83  END HANOI;
+;   84
+;   85  FIB: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+;   86      DECLARE N FIXED BINARY(31);
+;   87      IF N < 2 THEN RETURN(N);
+;   88      RETURN(FIB(N - 1) + FIB(N - 2));
+;   89  END FIB;
+;   90
+;   91  GCD: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+;   92      DECLARE (A, B) FIXED BINARY(31);
+;   93      IF B = 0 THEN RETURN(A);
+;   94      RETURN(GCD(B, MOD(A, B)));
+;   95  END GCD;
+;   96
+;   97  REVERSE: PROCEDURE(S) RETURNS(CHARACTER(*));
+;   98      DECLARE S CHARACTER(*);
+;   99      IF LENGTH(S) <= 1 THEN RETURN(S);
+;  100      RETURN(REVERSE(SUBSTR(S, 2)) || SUBSTR(S, 1, 1));
+;  101  END REVERSE;
+;  102
+;  103  PERMS: PROCEDURE(S);
+;  104      DECLARE S CHARACTER(*), USED(10) BIT(1), BUF CHARACTER(10) VARYING,
+;  105              OUT CHARACTER(80) VARYING;
+;  106      USED = '0'B;
+;  107      BUF = '';
+;  108      OUT = '';
+;  109      CALL TRY;
+;  110      PUT SKIP LIST(SUBSTR(OUT, 2));
+;  111
+;  112  TRY: PROCEDURE;
+;  113          DECLARE J FIXED BINARY(31);
+;  114          IF LENGTH(BUF) = LENGTH(S) THEN DO;
+;  115              OUT = OUT || ' ' || BUF;
+;  116              RETURN;
+;  117          END;
+;  118          DO J = 1 TO LENGTH(S);
+;  119              IF ^USED(J) THEN DO;
+;  120                  USED(J) = '1'B;
+;  121                  BUF = BUF || SUBSTR(S, J, 1);
+;  122                  CALL TRY;
+;  123                  BUF = SUBSTR(BUF, 1, LENGTH(BUF) - 1);
+;  124                  USED(J) = '0'B;
+;  125              END;
+;  126          END;
+;  127      END TRY;
+;  128  END PERMS;
+;  129  END RECURSE;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+; Storage map for RECURSE.INSERT, an internal procedure: a frame of 12 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)   RECURSE.INSERT.$LINK
+;   T      the address of FIXED BINARY(31)         -8(FP)   RECURSE.INSERT.T
+;   K      the address of FIXED BINARY(31)         -12(FP)  RECURSE.INSERT.K
+;
+RECURSE.INSERT.$LINK = -4		; $LINK, the static link, the parent block's FP
+RECURSE.INSERT.T = -8			; T, the address of FIXED BINARY(31)
+RECURSE.INSERT.K = -12			; K, the address of FIXED BINARY(31)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.INSERT,^M<IV,DV>
+	SUBL2	#12,SP			; the frame
+	MOVL	R1,RECURSE.INSERT.$LINK(FP)
+	MOVL	4(AP),RECURSE.INSERT.T(FP)
+	MOVL	8(AP),RECURSE.INSERT.K(FP)
+	TSTL	@RECURSE.INSERT.T(FP)
+	BEQL	RECURSE.INSERT.$4
+	BRW	RECURSE.INSERT.$1
+RECURSE.INSERT.$4:
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	RECURSE.INSERT.$LINK(FP),R1
+	ADDL3	RECURSE.COUNT(R1),#1,RECURSE.COUNT(R0)
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	RECURSE.INSERT.$LINK(FP),R1
+	MOVL	RECURSE.COUNT(R1),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.KEY-4(R0)[R1],R0
+	MOVL	@RECURSE.INSERT.K(FP),(R0)
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	RECURSE.INSERT.$LINK(FP),R1
+	MOVL	RECURSE.COUNT(R1),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.LEFT-4(R0)[R1],R0
+	CLRL	(R0)
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	RECURSE.INSERT.$LINK(FP),R1
+	MOVL	RECURSE.COUNT(R1),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.RIGHT-4(R0)[R1],R0
+	CLRL	(R0)
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	RECURSE.COUNT(R0),@RECURSE.INSERT.T(FP)
+	MOVL	#1,R0
+	RET
+RECURSE.INSERT.$1:			; after the IF
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	@RECURSE.INSERT.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.KEY-4(R0)[R1],R0
+	CMPL	@RECURSE.INSERT.K(FP),(R0)
+	BLSS	RECURSE.INSERT.$5
+	BRW	RECURSE.INSERT.$2
+RECURSE.INSERT.$5:
+	PUSHAB	@RECURSE.INSERT.K(FP)
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	@RECURSE.INSERT.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.LEFT-4(R0)[R1],R0
+	PUSHAL	(R0)
+	MOVL	RECURSE.INSERT.$LINK(FP),R1
+	CALLS	#2,G^RECURSE.INSERT
+	BRW	RECURSE.INSERT.$3
+RECURSE.INSERT.$2:			; IF's ELSE
+	PUSHAB	@RECURSE.INSERT.K(FP)
+	MOVL	RECURSE.INSERT.$LINK(FP),R0
+	MOVL	@RECURSE.INSERT.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.RIGHT-4(R0)[R1],R0
+	PUSHAL	(R0)
+	MOVL	RECURSE.INSERT.$LINK(FP),R1
+	CALLS	#2,G^RECURSE.INSERT
+RECURSE.INSERT.$3:			; after the IF
+	MOVL	#1,R0
+	RET
+
+; Storage map for RECURSE.WALK, an internal procedure: a frame of 256 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)    RECURSE.WALK.$LINK
+;   T      the address of FIXED BINARY(31)         -8(FP)    RECURSE.WALK.T
+;   $T1    a string's length                       -12(FP)   RECURSE.WALK.$T1
+;   $T2    a || value                              -96(FP)   RECURSE.WALK.$T2
+;   $T3    a string's length                       -100(FP)  RECURSE.WALK.$T3
+;   $T4    a converted value                       -116(FP)  RECURSE.WALK.$T4
+;   $D1    a LIST item's descriptor                -128(FP)  RECURSE.WALK.$D1
+;   $D2    a converted value's descriptor          -136(FP)  RECURSE.WALK.$D2
+;   $T5    a TRIM value's length                   -140(FP)  RECURSE.WALK.$T5
+;   $D3    a LIST item's descriptor                -148(FP)  RECURSE.WALK.$D3
+;   $T6    a function's value                      -152(FP)  RECURSE.WALK.$T6
+;   $T7    a || value                              -248(FP)  RECURSE.WALK.$T7
+;   $T8    a string's length                       -252(FP)  RECURSE.WALK.$T8
+;   $T9    a string's length                       -256(FP)  RECURSE.WALK.$T9
+;
+RECURSE.WALK.$LINK = -4			; $LINK, the static link, the parent block's FP
+RECURSE.WALK.T = -8			; T, the address of FIXED BINARY(31)
+RECURSE.WALK.$T1 = -12			; $T1, a string's length
+RECURSE.WALK.$T2 = -96			; $T2, a || value
+RECURSE.WALK.$T3 = -100			; $T3, a string's length
+RECURSE.WALK.$T4 = -116			; $T4, a converted value
+RECURSE.WALK.$D1 = -128			; $D1, a LIST item's descriptor
+RECURSE.WALK.$D2 = -136			; $D2, a converted value's descriptor
+RECURSE.WALK.$T5 = -140			; $T5, a TRIM value's length
+RECURSE.WALK.$D3 = -148			; $D3, a LIST item's descriptor
+RECURSE.WALK.$T6 = -152			; $T6, a function's value
+RECURSE.WALK.$T7 = -248			; $T7, a || value
+RECURSE.WALK.$T8 = -252			; $T8, a string's length
+RECURSE.WALK.$T9 = -256			; $T9, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+RECURSE.WALK.$K2:			; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+RECURSE.WALK.$K3:			; a descriptor's prototype
+	.WORD	14			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.WALK.$K1:			; ' '
+	.ASCII	/ /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.WALK,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#256,SP			; the frame
+	MOVL	R1,RECURSE.WALK.$LINK(FP)
+	MOVL	4(AP),RECURSE.WALK.T(FP)
+	TSTL	@RECURSE.WALK.T(FP)
+	BEQL	RECURSE.WALK.$2
+	BRW	RECURSE.WALK.$1
+RECURSE.WALK.$2:
+	MOVL	#1,R0
+	RET
+RECURSE.WALK.$1:			; after the IF
+	MOVL	RECURSE.WALK.$LINK(FP),R0
+	MOVL	@RECURSE.WALK.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.LEFT-4(R0)[R1],R0
+	PUSHAL	(R0)
+	MOVL	RECURSE.WALK.$LINK(FP),R1
+	CALLS	#1,G^RECURSE.WALK
+	MOVL	RECURSE.WALK.$LINK(FP),R0
+	CVTWL	RECURSE.LINE(R0),RECURSE.WALK.$T1(FP)
+	MOVL	RECURSE.WALK.$LINK(FP),R0
+	MOVC3	RECURSE.WALK.$T1(FP),RECURSE.LINE+2(R0),RECURSE.WALK.$T2(FP)
+	MOVL	RECURSE.WALK.$T1(FP),R0
+	MOVAB	RECURSE.WALK.$T2(FP)[R0],R0
+	MOVB	RECURSE.WALK.$K1,(R0)
+	ADDL3	RECURSE.WALK.$T1(FP),#1,RECURSE.WALK.$T3(FP)
+	MOVQ	RECURSE.WALK.$K2,RECURSE.WALK.$D1(FP)
+	MOVL	RECURSE.WALK.$K2+8,RECURSE.WALK.$D1+8(FP)
+	MOVL	RECURSE.WALK.$LINK(FP),R0
+	MOVL	@RECURSE.WALK.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.KEY-4(R0)[R1],R0
+	MOVAL	(R0),RECURSE.WALK.$D1+4(FP)
+	MOVQ	RECURSE.WALK.$K3,RECURSE.WALK.$D2(FP)
+	MOVAB	RECURSE.WALK.$T4(FP),RECURSE.WALK.$D2+4(FP)
+	PUSHAB	RECURSE.WALK.$D2(FP)
+	PUSHAB	RECURSE.WALK.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	MOVQ	RECURSE.WALK.$K3,RECURSE.WALK.$D3(FP)
+	MOVAB	RECURSE.WALK.$T4(FP),RECURSE.WALK.$D3+4(FP)
+	PUSHAB	RECURSE.WALK.$T5(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	RECURSE.WALK.$D3(FP)
+	CALLS	#4,G^PLIG$TRIM
+	MOVL	R0,RECURSE.WALK.$T6(FP)
+	MOVC3	RECURSE.WALK.$T3(FP),RECURSE.WALK.$T2(FP),RECURSE.WALK.$T7(FP)
+	MOVL	RECURSE.WALK.$T6(FP),R0
+	MOVL	RECURSE.WALK.$T3(FP),R1
+	MOVC3	RECURSE.WALK.$T5(FP),RECURSE.WALK.$T4(FP)[R0],RECURSE.WALK.$T7(FP)[R1]
+	ADDL3	RECURSE.WALK.$T3(FP),RECURSE.WALK.$T5(FP),RECURSE.WALK.$T8(FP)
+	MOVL	RECURSE.WALK.$T8(FP),RECURSE.WALK.$T9(FP)
+	CMPL	RECURSE.WALK.$T9(FP),#80
+	BGTR	RECURSE.WALK.$4
+	BRW	RECURSE.WALK.$3
+RECURSE.WALK.$4:
+	MOVL	#80,RECURSE.WALK.$T9(FP)
+RECURSE.WALK.$3:
+	MOVL	RECURSE.WALK.$LINK(FP),R0
+	MOVC3	RECURSE.WALK.$T9(FP),RECURSE.WALK.$T7(FP),RECURSE.LINE+2(R0)
+	MOVL	RECURSE.WALK.$LINK(FP),R0
+	CVTLW	RECURSE.WALK.$T9(FP),RECURSE.LINE(R0)
+	MOVL	RECURSE.WALK.$LINK(FP),R0
+	MOVL	@RECURSE.WALK.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.RIGHT-4(R0)[R1],R0
+	PUSHAL	(R0)
+	MOVL	RECURSE.WALK.$LINK(FP),R1
+	CALLS	#1,G^RECURSE.WALK
+	MOVL	#1,R0
+	RET
+
+; Storage map for RECURSE.DEPTH, an internal procedure: a frame of 36 bytes below FP
+;   $LINK    the static link, the parent block's FP   -4(FP)   RECURSE.DEPTH.$LINK
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  RECURSE.DEPTH.$$RESULT
+;   T        the address of FIXED BINARY(31)          -16(FP)  RECURSE.DEPTH.T
+;   $T1      a built-in's value                       -20(FP)  RECURSE.DEPTH.$T1
+;   $T2      a function's value, from R0:R1           -28(FP)  RECURSE.DEPTH.$T2
+;   $T3      a function's value, from R0:R1           -36(FP)  RECURSE.DEPTH.$T3
+;
+RECURSE.DEPTH.$LINK = -4		; $LINK, the static link, the parent block's FP
+RECURSE.DEPTH.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+RECURSE.DEPTH.T = -16			; T, the address of FIXED BINARY(31)
+RECURSE.DEPTH.$T1 = -20			; $T1, a built-in's value
+RECURSE.DEPTH.$T2 = -28			; $T2, a function's value, from R0:R1
+RECURSE.DEPTH.$T3 = -36			; $T3, a function's value, from R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.DEPTH,^M<IV,DV>
+	SUBL2	#36,SP			; the frame
+	MOVL	R1,RECURSE.DEPTH.$LINK(FP)
+	MOVL	4(AP),RECURSE.DEPTH.T(FP)
+	TSTL	@RECURSE.DEPTH.T(FP)
+	BEQL	RECURSE.DEPTH.$2
+	BRW	RECURSE.DEPTH.$1
+RECURSE.DEPTH.$2:
+	CLRL	RECURSE.DEPTH.$$RESULT(FP)
+	MOVQ	RECURSE.DEPTH.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+RECURSE.DEPTH.$1:			; after the IF
+	MOVL	RECURSE.DEPTH.$LINK(FP),R0
+	MOVL	@RECURSE.DEPTH.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.LEFT-4(R0)[R1],R0
+	PUSHAL	(R0)
+	MOVL	RECURSE.DEPTH.$LINK(FP),R1
+	CALLS	#1,G^RECURSE.DEPTH
+	MOVQ	R0,RECURSE.DEPTH.$T2(FP) ; the function's value
+	MOVL	RECURSE.DEPTH.$LINK(FP),R0
+	MOVL	@RECURSE.DEPTH.T(FP),R1
+	MULL2	#4,R1
+	MOVAB	RECURSE.RIGHT-4(R0)[R1],R0
+	PUSHAL	(R0)
+	MOVL	RECURSE.DEPTH.$LINK(FP),R1
+	CALLS	#1,G^RECURSE.DEPTH
+	MOVQ	R0,RECURSE.DEPTH.$T3(FP) ; the function's value
+	MOVL	RECURSE.DEPTH.$T2(FP),RECURSE.DEPTH.$T1(FP)
+	CMPL	RECURSE.DEPTH.$T3(FP),RECURSE.DEPTH.$T1(FP)
+	BGTR	RECURSE.DEPTH.$4
+	BRW	RECURSE.DEPTH.$3
+RECURSE.DEPTH.$4:
+	MOVL	RECURSE.DEPTH.$T3(FP),RECURSE.DEPTH.$T1(FP)
+RECURSE.DEPTH.$3:
+	ADDL3	#1,RECURSE.DEPTH.$T1(FP),RECURSE.DEPTH.$$RESULT(FP)
+	MOVQ	RECURSE.DEPTH.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for RECURSE.ACK, an internal procedure: a frame of 60 bytes below FP
+;   $LINK    the static link, the parent block's FP   -4(FP)   RECURSE.ACK.$LINK
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  RECURSE.ACK.$$RESULT
+;   M        the address of FIXED BINARY(31)          -16(FP)  RECURSE.ACK.M
+;   N        the address of FIXED BINARY(31)          -20(FP)  RECURSE.ACK.N
+;   $T1      a dummy argument                         -24(FP)  RECURSE.ACK.$T1
+;   $T2      a value for a statement                  -28(FP)  RECURSE.ACK.$T2
+;   $T3      a dummy argument                         -32(FP)  RECURSE.ACK.$T3
+;   $T4      a function's value, from R0:R1           -40(FP)  RECURSE.ACK.$T4
+;   $T5      a value for a statement                  -44(FP)  RECURSE.ACK.$T5
+;   $T6      a dummy argument                         -48(FP)  RECURSE.ACK.$T6
+;   $T7      a value for a statement                  -52(FP)  RECURSE.ACK.$T7
+;   $T8      a function's value, from R0:R1           -60(FP)  RECURSE.ACK.$T8
+;
+RECURSE.ACK.$LINK = -4			; $LINK, the static link, the parent block's FP
+RECURSE.ACK.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+RECURSE.ACK.M = -16			; M, the address of FIXED BINARY(31)
+RECURSE.ACK.N = -20			; N, the address of FIXED BINARY(31)
+RECURSE.ACK.$T1 = -24			; $T1, a dummy argument
+RECURSE.ACK.$T2 = -28			; $T2, a value for a statement
+RECURSE.ACK.$T3 = -32			; $T3, a dummy argument
+RECURSE.ACK.$T4 = -40			; $T4, a function's value, from R0:R1
+RECURSE.ACK.$T5 = -44			; $T5, a value for a statement
+RECURSE.ACK.$T6 = -48			; $T6, a dummy argument
+RECURSE.ACK.$T7 = -52			; $T7, a value for a statement
+RECURSE.ACK.$T8 = -60			; $T8, a function's value, from R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.ACK,^M<IV,DV>
+	SUBL2	#60,SP			; the frame
+	MOVL	R1,RECURSE.ACK.$LINK(FP)
+	MOVL	4(AP),RECURSE.ACK.M(FP)
+	MOVL	8(AP),RECURSE.ACK.N(FP)
+	TSTL	@RECURSE.ACK.M(FP)
+	BEQL	RECURSE.ACK.$3
+	BRW	RECURSE.ACK.$1
+RECURSE.ACK.$3:
+	ADDL3	@RECURSE.ACK.N(FP),#1,RECURSE.ACK.$$RESULT(FP)
+	MOVQ	RECURSE.ACK.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+RECURSE.ACK.$1:				; after the IF
+	TSTL	@RECURSE.ACK.N(FP)
+	BEQL	RECURSE.ACK.$4
+	BRW	RECURSE.ACK.$2
+RECURSE.ACK.$4:
+	SUBL3	#1,@RECURSE.ACK.M(FP),RECURSE.ACK.$T2(FP)
+	MOVL	RECURSE.ACK.$T2(FP),RECURSE.ACK.$T1(FP)
+	MOVL	#1,RECURSE.ACK.$T3(FP)
+	PUSHAB	RECURSE.ACK.$T3(FP)
+	PUSHAB	RECURSE.ACK.$T1(FP)
+	MOVL	RECURSE.ACK.$LINK(FP),R1
+	CALLS	#2,G^RECURSE.ACK
+	MOVQ	R0,RECURSE.ACK.$T4(FP)	; the function's value
+	MOVL	RECURSE.ACK.$T4(FP),RECURSE.ACK.$$RESULT(FP)
+	MOVQ	RECURSE.ACK.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+RECURSE.ACK.$2:				; after the IF
+	SUBL3	#1,@RECURSE.ACK.M(FP),RECURSE.ACK.$T2(FP)
+	MOVL	RECURSE.ACK.$T2(FP),RECURSE.ACK.$T1(FP)
+	SUBL3	#1,@RECURSE.ACK.N(FP),RECURSE.ACK.$T7(FP)
+	MOVL	RECURSE.ACK.$T7(FP),RECURSE.ACK.$T6(FP)
+	PUSHAB	RECURSE.ACK.$T6(FP)
+	PUSHAB	@RECURSE.ACK.M(FP)
+	MOVL	RECURSE.ACK.$LINK(FP),R1
+	CALLS	#2,G^RECURSE.ACK
+	MOVQ	R0,RECURSE.ACK.$T4(FP)	; the function's value
+	MOVL	RECURSE.ACK.$T4(FP),RECURSE.ACK.$T5(FP)
+	MOVL	RECURSE.ACK.$T5(FP),RECURSE.ACK.$T3(FP)
+	PUSHAB	RECURSE.ACK.$T3(FP)
+	PUSHAB	RECURSE.ACK.$T1(FP)
+	MOVL	RECURSE.ACK.$LINK(FP),R1
+	CALLS	#2,G^RECURSE.ACK
+	MOVQ	R0,RECURSE.ACK.$T8(FP)	; the function's value
+	MOVL	RECURSE.ACK.$T8(FP),RECURSE.ACK.$$RESULT(FP)
+	MOVQ	RECURSE.ACK.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for RECURSE.HANOI, an internal procedure: a frame of 292 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)    RECURSE.HANOI.$LINK
+;   N      the address of FIXED BINARY(31)         -8(FP)    RECURSE.HANOI.N
+;   SRC    the address of CHARACTER(1)             -12(FP)   RECURSE.HANOI.SRC
+;   DST    the address of CHARACTER(1)             -16(FP)   RECURSE.HANOI.DST
+;   SPARE  the address of CHARACTER(1)             -20(FP)   RECURSE.HANOI.SPARE
+;   $T1    a dummy argument                        -24(FP)   RECURSE.HANOI.$T1
+;   $T2    a value for a statement                 -28(FP)   RECURSE.HANOI.$T2
+;   $T3    a || value                              -112(FP)  RECURSE.HANOI.$T3
+;   $T4    a || value                              -196(FP)  RECURSE.HANOI.$T4
+;   $T5    a string's length                       -200(FP)  RECURSE.HANOI.$T5
+;   $T6    a || value                              -284(FP)  RECURSE.HANOI.$T6
+;   $T7    a string's length                       -288(FP)  RECURSE.HANOI.$T7
+;   $T8    a string's length                       -292(FP)  RECURSE.HANOI.$T8
+;
+RECURSE.HANOI.$LINK = -4		; $LINK, the static link, the parent block's FP
+RECURSE.HANOI.N = -8			; N, the address of FIXED BINARY(31)
+RECURSE.HANOI.SRC = -12			; SRC, the address of CHARACTER(1)
+RECURSE.HANOI.DST = -16			; DST, the address of CHARACTER(1)
+RECURSE.HANOI.SPARE = -20		; SPARE, the address of CHARACTER(1)
+RECURSE.HANOI.$T1 = -24			; $T1, a dummy argument
+RECURSE.HANOI.$T2 = -28			; $T2, a value for a statement
+RECURSE.HANOI.$T3 = -112		; $T3, a || value
+RECURSE.HANOI.$T4 = -196		; $T4, a || value
+RECURSE.HANOI.$T5 = -200		; $T5, a string's length
+RECURSE.HANOI.$T6 = -284		; $T6, a || value
+RECURSE.HANOI.$T7 = -288		; $T7, a string's length
+RECURSE.HANOI.$T8 = -292		; $T8, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+RECURSE.HANOI.$K1:			; ' '
+	.ASCII	/ /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.HANOI,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#292,SP			; the frame
+	MOVL	R1,RECURSE.HANOI.$LINK(FP)
+	MOVL	4(AP),RECURSE.HANOI.N(FP)
+	MOVL	8(AP),RECURSE.HANOI.SRC(FP)
+	MOVL	12(AP),RECURSE.HANOI.DST(FP)
+	MOVL	16(AP),RECURSE.HANOI.SPARE(FP)
+	TSTL	@RECURSE.HANOI.N(FP)
+	BEQL	RECURSE.HANOI.$3
+	BRW	RECURSE.HANOI.$1
+RECURSE.HANOI.$3:
+	MOVL	#1,R0
+	RET
+RECURSE.HANOI.$1:			; after the IF
+	SUBL3	#1,@RECURSE.HANOI.N(FP),RECURSE.HANOI.$T2(FP)
+	MOVL	RECURSE.HANOI.$T2(FP),RECURSE.HANOI.$T1(FP)
+	PUSHAB	@RECURSE.HANOI.DST(FP)
+	PUSHAB	@RECURSE.HANOI.SPARE(FP)
+	PUSHAB	@RECURSE.HANOI.SRC(FP)
+	PUSHAB	RECURSE.HANOI.$T1(FP)
+	MOVL	RECURSE.HANOI.$LINK(FP),R1
+	CALLS	#4,G^RECURSE.HANOI
+	MOVL	RECURSE.HANOI.$LINK(FP),R0
+	MOVL	RECURSE.HANOI.$LINK(FP),R1
+	ADDL3	RECURSE.MOVES(R1),#1,RECURSE.MOVES(R0)
+	MOVL	RECURSE.HANOI.$LINK(FP),R0
+	EXTZV	#0,#1,RECURSE.RECORD(R0),R0
+	TSTL	R0
+	BNEQ	RECURSE.HANOI.$4
+	BRW	RECURSE.HANOI.$2
+RECURSE.HANOI.$4:
+	MOVL	RECURSE.HANOI.$LINK(FP),R0
+	CVTWL	RECURSE.PATH(R0),RECURSE.HANOI.$T1(FP)
+	MOVL	RECURSE.HANOI.$LINK(FP),R0
+	MOVC3	RECURSE.HANOI.$T1(FP),RECURSE.PATH+2(R0),RECURSE.HANOI.$T3(FP)
+	MOVL	RECURSE.HANOI.$T1(FP),R0
+	MOVAB	RECURSE.HANOI.$T3(FP)[R0],R0
+	MOVB	RECURSE.HANOI.$K1,(R0)
+	ADDL3	RECURSE.HANOI.$T1(FP),#1,RECURSE.HANOI.$T2(FP)
+	MOVC3	RECURSE.HANOI.$T2(FP),RECURSE.HANOI.$T3(FP),RECURSE.HANOI.$T4(FP)
+	MOVAB	@RECURSE.HANOI.SRC(FP),R0
+	MOVL	RECURSE.HANOI.$T2(FP),R1
+	MOVAB	RECURSE.HANOI.$T4(FP)[R1],R1
+	MOVB	(R0),(R1)
+	ADDL3	RECURSE.HANOI.$T2(FP),#1,RECURSE.HANOI.$T5(FP)
+	MOVC3	RECURSE.HANOI.$T5(FP),RECURSE.HANOI.$T4(FP),RECURSE.HANOI.$T6(FP)
+	MOVAB	@RECURSE.HANOI.DST(FP),R0
+	MOVL	RECURSE.HANOI.$T5(FP),R1
+	MOVAB	RECURSE.HANOI.$T6(FP)[R1],R1
+	MOVB	(R0),(R1)
+	ADDL3	RECURSE.HANOI.$T5(FP),#1,RECURSE.HANOI.$T7(FP)
+	MOVL	RECURSE.HANOI.$T7(FP),RECURSE.HANOI.$T8(FP)
+	CMPL	RECURSE.HANOI.$T8(FP),#80
+	BGTR	RECURSE.HANOI.$6
+	BRW	RECURSE.HANOI.$5
+RECURSE.HANOI.$6:
+	MOVL	#80,RECURSE.HANOI.$T8(FP)
+RECURSE.HANOI.$5:
+	MOVL	RECURSE.HANOI.$LINK(FP),R0
+	MOVC3	RECURSE.HANOI.$T8(FP),RECURSE.HANOI.$T6(FP),RECURSE.PATH+2(R0)
+	MOVL	RECURSE.HANOI.$LINK(FP),R0
+	CVTLW	RECURSE.HANOI.$T8(FP),RECURSE.PATH(R0)
+RECURSE.HANOI.$2:			; after the IF
+	SUBL3	#1,@RECURSE.HANOI.N(FP),RECURSE.HANOI.$T2(FP)
+	MOVL	RECURSE.HANOI.$T2(FP),RECURSE.HANOI.$T1(FP)
+	PUSHAB	@RECURSE.HANOI.SRC(FP)
+	PUSHAB	@RECURSE.HANOI.DST(FP)
+	PUSHAB	@RECURSE.HANOI.SPARE(FP)
+	PUSHAB	RECURSE.HANOI.$T1(FP)
+	MOVL	RECURSE.HANOI.$LINK(FP),R1
+	CALLS	#4,G^RECURSE.HANOI
+	MOVL	#1,R0
+	RET
+
+; Storage map for RECURSE.FIB, an internal procedure: a frame of 48 bytes below FP
+;   $LINK    the static link, the parent block's FP   -4(FP)   RECURSE.FIB.$LINK
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  RECURSE.FIB.$$RESULT
+;   N        the address of FIXED BINARY(31)          -16(FP)  RECURSE.FIB.N
+;   $T1      a dummy argument                         -20(FP)  RECURSE.FIB.$T1
+;   $T2      a value for a statement                  -24(FP)  RECURSE.FIB.$T2
+;   $T3      a function's value, from R0:R1           -32(FP)  RECURSE.FIB.$T3
+;   $T4      a dummy argument                         -36(FP)  RECURSE.FIB.$T4
+;   $T5      a value for a statement                  -40(FP)  RECURSE.FIB.$T5
+;   $T6      a function's value, from R0:R1           -48(FP)  RECURSE.FIB.$T6
+;
+RECURSE.FIB.$LINK = -4			; $LINK, the static link, the parent block's FP
+RECURSE.FIB.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+RECURSE.FIB.N = -16			; N, the address of FIXED BINARY(31)
+RECURSE.FIB.$T1 = -20			; $T1, a dummy argument
+RECURSE.FIB.$T2 = -24			; $T2, a value for a statement
+RECURSE.FIB.$T3 = -32			; $T3, a function's value, from R0:R1
+RECURSE.FIB.$T4 = -36			; $T4, a dummy argument
+RECURSE.FIB.$T5 = -40			; $T5, a value for a statement
+RECURSE.FIB.$T6 = -48			; $T6, a function's value, from R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.FIB,^M<IV,DV,R6>
+	SUBL2	#8,SP			; two dummy arguments
+	CMPL	@4(AP),#2
+	BGEQ	RECURSE.FIB.$1
+	MOVL	@4(AP),R0
+	RET
+RECURSE.FIB.$1:
+	SUBL3	#1,@4(AP),-4(FP)
+	PUSHAB	-4(FP)
+	CALLS	#1,RECURSE.FIB
+	MOVL	R0,R6
+	SUBL3	#2,@4(AP),-8(FP)
+	PUSHAB	-8(FP)
+	CALLS	#1,RECURSE.FIB
+	ADDL2	R6,R0
+	RET
+
+; Storage map for RECURSE.GCD, an internal procedure: a frame of 40 bytes below FP
+;   $LINK    the static link, the parent block's FP   -4(FP)   RECURSE.GCD.$LINK
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  RECURSE.GCD.$$RESULT
+;   A        the address of FIXED BINARY(31)          -16(FP)  RECURSE.GCD.A
+;   B        the address of FIXED BINARY(31)          -20(FP)  RECURSE.GCD.B
+;   $T1      a dummy argument                         -24(FP)  RECURSE.GCD.$T1
+;   $T2      a value for a statement                  -28(FP)  RECURSE.GCD.$T2
+;   $T3      a built-in's value                       -32(FP)  RECURSE.GCD.$T3
+;   $T4      a function's value, from R0:R1           -40(FP)  RECURSE.GCD.$T4
+;
+RECURSE.GCD.$LINK = -4			; $LINK, the static link, the parent block's FP
+RECURSE.GCD.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+RECURSE.GCD.A = -16			; A, the address of FIXED BINARY(31)
+RECURSE.GCD.B = -20			; B, the address of FIXED BINARY(31)
+RECURSE.GCD.$T1 = -24			; $T1, a dummy argument
+RECURSE.GCD.$T2 = -28			; $T2, a value for a statement
+RECURSE.GCD.$T3 = -32			; $T3, a built-in's value
+RECURSE.GCD.$T4 = -40			; $T4, a function's value, from R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.GCD,^M<IV,DV>
+	SUBL2	#40,SP			; the frame
+	MOVL	R1,RECURSE.GCD.$LINK(FP)
+	MOVL	4(AP),RECURSE.GCD.A(FP)
+	MOVL	8(AP),RECURSE.GCD.B(FP)
+	TSTL	@RECURSE.GCD.B(FP)
+	BEQL	RECURSE.GCD.$2
+	BRW	RECURSE.GCD.$1
+RECURSE.GCD.$2:
+	MOVL	@RECURSE.GCD.A(FP),RECURSE.GCD.$$RESULT(FP)
+	MOVQ	RECURSE.GCD.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+RECURSE.GCD.$1:				; after the IF
+	TSTL	@RECURSE.GCD.B(FP)
+	BEQL	RECURSE.GCD.$4
+	BRW	RECURSE.GCD.$3
+RECURSE.GCD.$4:
+	MOVL	@RECURSE.GCD.A(FP),RECURSE.GCD.$T3(FP)
+	BRW	RECURSE.GCD.$5
+RECURSE.GCD.$3:
+	DIVL3	@RECURSE.GCD.B(FP),@RECURSE.GCD.A(FP),R0
+	MULL2	@RECURSE.GCD.B(FP),R0
+	SUBL3	R0,@RECURSE.GCD.A(FP),RECURSE.GCD.$T3(FP)
+	TSTL	RECURSE.GCD.$T3(FP)
+	BLSS	RECURSE.GCD.$9
+	BRW	RECURSE.GCD.$8
+RECURSE.GCD.$9:
+	TSTL	@RECURSE.GCD.B(FP)
+	BLEQ	RECURSE.GCD.$10
+	BRW	RECURSE.GCD.$7
+RECURSE.GCD.$10:
+RECURSE.GCD.$8:
+	TSTL	RECURSE.GCD.$T3(FP)
+	BGTR	RECURSE.GCD.$11
+	BRW	RECURSE.GCD.$6
+RECURSE.GCD.$11:
+	TSTL	@RECURSE.GCD.B(FP)
+	BLSS	RECURSE.GCD.$12
+	BRW	RECURSE.GCD.$6
+RECURSE.GCD.$12:
+RECURSE.GCD.$7:
+	ADDL2	@RECURSE.GCD.B(FP),RECURSE.GCD.$T3(FP)
+RECURSE.GCD.$6:
+RECURSE.GCD.$5:
+	MOVL	RECURSE.GCD.$T3(FP),RECURSE.GCD.$T2(FP)
+	MOVL	RECURSE.GCD.$T2(FP),RECURSE.GCD.$T1(FP)
+	PUSHAB	RECURSE.GCD.$T1(FP)
+	PUSHAB	@RECURSE.GCD.B(FP)
+	MOVL	RECURSE.GCD.$LINK(FP),R1
+	CALLS	#2,G^RECURSE.GCD
+	MOVQ	R0,RECURSE.GCD.$T4(FP)	; the function's value
+	MOVL	RECURSE.GCD.$T4(FP),RECURSE.GCD.$$RESULT(FP)
+	MOVQ	RECURSE.GCD.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for RECURSE.REVERSE, an internal procedure: a frame of 76 bytes below FP
+;   $LINK    the static link, the parent block's FP                         -4(FP)   RECURSE.REVERSE.$LINK
+;   $RESULT  the address of the class D descriptor of the function's value  -8(FP)   RECURSE.REVERSE.$RESULT
+;   S        the address of CHARACTER(*)                                    -16(FP)  RECURSE.REVERSE.S
+;   $E4      a descriptor's address                                         -20(FP)  RECURSE.REVERSE.$E4
+;   $D1      a LIST item's descriptor                                       -28(FP)  RECURSE.REVERSE.$D1
+;   $T1      a string's length                                              -32(FP)  RECURSE.REVERSE.$T1
+;   $T2      the stack pointer at the statement's start                     -36(FP)  RECURSE.REVERSE.$T2
+;   $T3      a dummy argument                                               -40(FP)  RECURSE.REVERSE.$T3
+;   $D2      a class D descriptor of a function's value                     -48(FP)  RECURSE.REVERSE.$D2
+;   $T4      a string's length                                              -52(FP)  RECURSE.REVERSE.$T4
+;   $T5      the function's string's address                                -56(FP)  RECURSE.REVERSE.$T5
+;   $T6      a function's CHARACTER(*) value                                -60(FP)  RECURSE.REVERSE.$T6
+;   $T7      a || value                                                     -64(FP)  RECURSE.REVERSE.$T7
+;   $T8      a string's length                                              -68(FP)  RECURSE.REVERSE.$T8
+;   $D3      a LIST item's descriptor                                       -76(FP)  RECURSE.REVERSE.$D3
+;
+RECURSE.REVERSE.$LINK = -4		; $LINK, the static link, the parent block's FP
+RECURSE.REVERSE.$RESULT = -8		; $RESULT, the address of the class D descriptor of the function's value
+RECURSE.REVERSE.S = -16			; S, the address of CHARACTER(*)
+RECURSE.REVERSE.$E4 = -20		; $E4, a descriptor's address
+RECURSE.REVERSE.$D1 = -28		; $D1, a LIST item's descriptor
+RECURSE.REVERSE.$T1 = -32		; $T1, a string's length
+RECURSE.REVERSE.$T2 = -36		; $T2, the stack pointer at the statement's start
+RECURSE.REVERSE.$T3 = -40		; $T3, a dummy argument
+RECURSE.REVERSE.$D2 = -48		; $D2, a class D descriptor of a function's value
+RECURSE.REVERSE.$T4 = -52		; $T4, a string's length
+RECURSE.REVERSE.$T5 = -56		; $T5, the function's string's address
+RECURSE.REVERSE.$T6 = -60		; $T6, a function's CHARACTER(*) value
+RECURSE.REVERSE.$T7 = -64		; $T7, a || value
+RECURSE.REVERSE.$T8 = -68		; $T8, a string's length
+RECURSE.REVERSE.$D3 = -76		; $D3, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+RECURSE.REVERSE.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.REVERSE.$K2:			; a descriptor's prototype
+	.WORD	32766			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.REVERSE.$K3:			; a descriptor's prototype
+	.WORD	32768			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.REVERSE,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#76,SP			; the frame
+	MOVL	R1,RECURSE.REVERSE.$LINK(FP)
+	MOVL	4(AP),RECURSE.REVERSE.$RESULT(FP)
+	MOVL	8(AP),RECURSE.REVERSE.$E4(FP)
+	MOVL	#4,R0
+	MOVAB	@RECURSE.REVERSE.$E4(FP)[R0],R0
+	MOVL	(R0),RECURSE.REVERSE.S(FP)
+	CVTWL	@RECURSE.REVERSE.$E4(FP),RECURSE.REVERSE.S+4(FP)
+	CMPL	RECURSE.REVERSE.S+4(FP),#1
+	BLEQ	RECURSE.REVERSE.$2
+	BRW	RECURSE.REVERSE.$1
+RECURSE.REVERSE.$2:
+	MOVQ	RECURSE.REVERSE.$K1,RECURSE.REVERSE.$D1(FP)
+	MOVAB	@RECURSE.REVERSE.S(FP),RECURSE.REVERSE.$D1+4(FP)
+	CVTLW	RECURSE.REVERSE.S+4(FP),RECURSE.REVERSE.$D1(FP)
+	PUSHAB	RECURSE.REVERSE.$D1(FP)
+	PUSHL	RECURSE.REVERSE.$RESULT(FP)
+	CALLS	#2,G^STR$COPY_DX
+	MOVL	#1,R0
+	RET
+RECURSE.REVERSE.$1:			; after the IF
+	SUBL3	#1,RECURSE.REVERSE.S+4(FP),RECURSE.REVERSE.$T1(FP)
+	MOVL	SP,RECURSE.REVERSE.$T2(FP) ; the stack pointer, saved
+	MOVL	RECURSE.REVERSE.$T1(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,RECURSE.REVERSE.$T3(FP)
+	MOVL	#1,R0
+	MOVC3	RECURSE.REVERSE.$T1(FP),@RECURSE.REVERSE.S(FP)[R0],@RECURSE.REVERSE.$T3(FP)
+	MOVQ	RECURSE.REVERSE.$K2,RECURSE.REVERSE.$D1(FP)
+	MOVAB	@RECURSE.REVERSE.$T3(FP),RECURSE.REVERSE.$D1+4(FP)
+	CVTLW	RECURSE.REVERSE.$T1(FP),RECURSE.REVERSE.$D1(FP)
+	MOVL	#34471936,RECURSE.REVERSE.$D2(FP)
+	CLRL	RECURSE.REVERSE.$D2+4(FP)
+	PUSHAB	RECURSE.REVERSE.$D1(FP)
+	PUSHAB	RECURSE.REVERSE.$D2(FP)
+	MOVL	RECURSE.REVERSE.$LINK(FP),R1
+	CALLS	#2,G^RECURSE.REVERSE
+	CVTWL	RECURSE.REVERSE.$D2(FP),RECURSE.REVERSE.$T4(FP)
+	MOVL	RECURSE.REVERSE.$D2+4(FP),RECURSE.REVERSE.$T5(FP)
+	ADDL3	RECURSE.REVERSE.$T4(FP),#2,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,RECURSE.REVERSE.$T6(FP)
+	CVTLW	RECURSE.REVERSE.$T4(FP),@RECURSE.REVERSE.$T6(FP)
+	MOVL	#2,R0
+	MOVC3	RECURSE.REVERSE.$T4(FP),@RECURSE.REVERSE.$T5(FP),@RECURSE.REVERSE.$T6(FP)[R0]
+	PUSHAB	RECURSE.REVERSE.$D2(FP)
+	CALLS	#1,G^STR$FREE1_DX
+	CVTWL	@RECURSE.REVERSE.$T6(FP),R0
+	ADDL2	#1,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,RECURSE.REVERSE.$T7(FP)
+	MOVL	#2,R0
+	MOVC3	@RECURSE.REVERSE.$T6(FP),@RECURSE.REVERSE.$T6(FP)[R0],@RECURSE.REVERSE.$T7(FP)
+	CLRL	R0
+	MOVAB	@RECURSE.REVERSE.S(FP)[R0],R0
+	CVTWL	@RECURSE.REVERSE.$T6(FP),R1
+	MOVAB	@RECURSE.REVERSE.$T7(FP)[R1],R1
+	MOVB	(R0),(R1)
+	CVTWL	@RECURSE.REVERSE.$T6(FP),R0
+	ADDL3	R0,#1,RECURSE.REVERSE.$T8(FP)
+	CMPL	RECURSE.REVERSE.$T8(FP),#32767
+	BGTR	RECURSE.REVERSE.$4
+	BRW	RECURSE.REVERSE.$3
+RECURSE.REVERSE.$4:
+	MOVL	#32767,RECURSE.REVERSE.$T8(FP)
+RECURSE.REVERSE.$3:
+	MOVQ	RECURSE.REVERSE.$K3,RECURSE.REVERSE.$D3(FP)
+	MOVAB	@RECURSE.REVERSE.$T7(FP),RECURSE.REVERSE.$D3+4(FP)
+	CVTLW	RECURSE.REVERSE.$T8(FP),RECURSE.REVERSE.$D3(FP)
+	PUSHAB	RECURSE.REVERSE.$D3(FP)
+	PUSHL	RECURSE.REVERSE.$RESULT(FP)
+	CALLS	#2,G^STR$COPY_DX
+	MOVL	RECURSE.REVERSE.$T2(FP),SP ; the statement's stack room given back
+	MOVL	#1,R0
+	RET
+
+; Storage map for RECURSE.PERMS, an internal procedure: a frame of 228 bytes below FP
+;   USED   (1:10) BIT(1)                           -96(FP)   RECURSE.PERMS.USED
+;   BUF    CHARACTER(10) VARYING                   -12(FP)   RECURSE.PERMS.BUF
+;   OUT    CHARACTER(80) VARYING                   -94(FP)   RECURSE.PERMS.OUT
+;   $LINK  the static link, the parent block's FP  -100(FP)  RECURSE.PERMS.$LINK
+;   S      the address of CHARACTER(*)             -108(FP)  RECURSE.PERMS.S
+;   $E3    a descriptor's address                  -112(FP)  RECURSE.PERMS.$E3
+;   $E4    an element's number, in a whole array   -116(FP)  RECURSE.PERMS.$E4
+;   $T1    a GET or PUT statement's state          -212(FP)  RECURSE.PERMS.$T1
+;   $T2    a string's length                       -216(FP)  RECURSE.PERMS.$T2
+;   $D1    a LIST item's descriptor                -224(FP)  RECURSE.PERMS.$D1
+;   $X1    a part of an expression                 -228(FP)  RECURSE.PERMS.$X1
+;
+RECURSE.PERMS.USED = -96		; USED, (1:10) BIT(1)
+RECURSE.PERMS.BUF = -12			; BUF, CHARACTER(10) VARYING
+RECURSE.PERMS.OUT = -94			; OUT, CHARACTER(80) VARYING
+RECURSE.PERMS.$LINK = -100		; $LINK, the static link, the parent block's FP
+RECURSE.PERMS.S = -108			; S, the address of CHARACTER(*)
+RECURSE.PERMS.$E3 = -112		; $E3, a descriptor's address
+RECURSE.PERMS.$E4 = -116		; $E4, an element's number, in a whole array
+RECURSE.PERMS.$T1 = -212		; $T1, a GET or PUT statement's state
+RECURSE.PERMS.$T2 = -216		; $T2, a string's length
+RECURSE.PERMS.$D1 = -224		; $D1, a LIST item's descriptor
+RECURSE.PERMS.$X1 = -228		; $X1, a part of an expression
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+RECURSE.PERMS.$K3:			; a descriptor's prototype
+	.WORD	79			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+RECURSE.PERMS.$K1:			; '0'B
+	.BYTE	^X00
+RECURSE.PERMS.$K2:			; ''
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.PERMS,^M<IV,DV>
+	SUBL2	#228,SP			; the frame
+	MOVL	R1,RECURSE.PERMS.$LINK(FP)
+	MOVL	4(AP),RECURSE.PERMS.$E3(FP)
+	MOVL	#4,R0
+	MOVAB	@RECURSE.PERMS.$E3(FP)[R0],R0
+	MOVL	(R0),RECURSE.PERMS.S(FP)
+	CVTWL	@RECURSE.PERMS.$E3(FP),RECURSE.PERMS.S+4(FP)
+	CLRL	RECURSE.PERMS.$E4(FP)
+RECURSE.PERMS.$2:			; the test for each element of USED
+	CMPL	RECURSE.PERMS.$E4(FP),#10
+	BLSS	RECURSE.PERMS.$3
+	BRW	RECURSE.PERMS.$1
+RECURSE.PERMS.$3:
+	MULL3	RECURSE.PERMS.$E4(FP),#1,RECURSE.PERMS.$X1(FP)
+	EXTZV	#0,#1,RECURSE.PERMS.$K1,R0
+	INSV	R0,RECURSE.PERMS.$X1(FP),#1,RECURSE.PERMS.USED(FP)
+	ADDL2	#1,RECURSE.PERMS.$E4(FP)
+	BRW	RECURSE.PERMS.$2
+RECURSE.PERMS.$1:			; after each element of USED
+	CVTLW	#0,RECURSE.PERMS.BUF(FP)
+	CVTLW	#0,RECURSE.PERMS.OUT(FP)
+	MOVL	FP,R1
+	CALLS	#0,G^RECURSE.PERMS.TRY
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	RECURSE.PERMS.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	CVTWL	RECURSE.PERMS.OUT(FP),R0
+	SUBL3	#1,R0,RECURSE.PERMS.$T2(FP)
+	MOVQ	RECURSE.PERMS.$K3,RECURSE.PERMS.$D1(FP)
+	MOVAB	RECURSE.PERMS.OUT+3(FP),RECURSE.PERMS.$D1+4(FP)
+	CVTLW	RECURSE.PERMS.$T2(FP),RECURSE.PERMS.$D1(FP)
+	PUSHAB	RECURSE.PERMS.$D1(FP)
+	PUSHAB	RECURSE.PERMS.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	RECURSE.PERMS.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+	MOVL	#1,R0
+	RET
+
+; Storage map for RECURSE.PERMS.TRY, an internal procedure: a frame of 232 bytes below FP
+;   J      FIXED BINARY(31)                         -4(FP)    RECURSE.PERMS.TRY.J
+;   $LINK  the static link, the parent block's FP   -8(FP)    RECURSE.PERMS.TRY.$LINK
+;   $T1    a string's length                        -12(FP)   RECURSE.PERMS.TRY.$T1
+;   $T2    a string's length                        -16(FP)   RECURSE.PERMS.TRY.$T2
+;   $T3    a string's length                        -20(FP)   RECURSE.PERMS.TRY.$T3
+;   $T4    a || value                               -104(FP)  RECURSE.PERMS.TRY.$T4
+;   $T5    a string's length                        -108(FP)  RECURSE.PERMS.TRY.$T5
+;   $T6    a string's length                        -112(FP)  RECURSE.PERMS.TRY.$T6
+;   $T7    a || value                               -204(FP)  RECURSE.PERMS.TRY.$T7
+;   $T8    a string's length                        -208(FP)  RECURSE.PERMS.TRY.$T8
+;   $T9    a string's length                        -212(FP)  RECURSE.PERMS.TRY.$T9
+;   $E2    a controlled DO's start, limit, or step  -216(FP)  RECURSE.PERMS.TRY.$E2
+;   $T10   a || value                               -228(FP)  RECURSE.PERMS.TRY.$T10
+;   $X1    a part of an expression                  -232(FP)  RECURSE.PERMS.TRY.$X1
+;
+RECURSE.PERMS.TRY.J = -4		; J, FIXED BINARY(31)
+RECURSE.PERMS.TRY.$LINK = -8		; $LINK, the static link, the parent block's FP
+RECURSE.PERMS.TRY.$T1 = -12		; $T1, a string's length
+RECURSE.PERMS.TRY.$T2 = -16		; $T2, a string's length
+RECURSE.PERMS.TRY.$T3 = -20		; $T3, a string's length
+RECURSE.PERMS.TRY.$T4 = -104		; $T4, a || value
+RECURSE.PERMS.TRY.$T5 = -108		; $T5, a string's length
+RECURSE.PERMS.TRY.$T6 = -112		; $T6, a string's length
+RECURSE.PERMS.TRY.$T7 = -204		; $T7, a || value
+RECURSE.PERMS.TRY.$T8 = -208		; $T8, a string's length
+RECURSE.PERMS.TRY.$T9 = -212		; $T9, a string's length
+RECURSE.PERMS.TRY.$E2 = -216		; $E2, a controlled DO's start, limit, or step
+RECURSE.PERMS.TRY.$T10 = -228		; $T10, a || value
+RECURSE.PERMS.TRY.$X1 = -232		; $X1, a part of an expression
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+RECURSE.PERMS.TRY.$K1:			; ' '
+	.ASCII	/ /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	RECURSE.PERMS.TRY,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#232,SP			; the frame
+	MOVL	R1,RECURSE.PERMS.TRY.$LINK(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTWL	RECURSE.PERMS.BUF(R0),RECURSE.PERMS.TRY.$T1(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVL	RECURSE.PERMS.S+4(R0),RECURSE.PERMS.TRY.$T2(FP)
+	CMPL	RECURSE.PERMS.TRY.$T1(FP),RECURSE.PERMS.TRY.$T2(FP)
+	BEQL	RECURSE.PERMS.TRY.$5
+	BRW	RECURSE.PERMS.TRY.$1
+RECURSE.PERMS.TRY.$5:
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTWL	RECURSE.PERMS.OUT(R0),RECURSE.PERMS.TRY.$T3(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVC3	RECURSE.PERMS.TRY.$T3(FP),RECURSE.PERMS.OUT+2(R0),RECURSE.PERMS.TRY.$T4(FP)
+	MOVL	RECURSE.PERMS.TRY.$T3(FP),R0
+	MOVAB	RECURSE.PERMS.TRY.$T4(FP)[R0],R0
+	MOVB	RECURSE.PERMS.TRY.$K1,(R0)
+	ADDL3	RECURSE.PERMS.TRY.$T3(FP),#1,RECURSE.PERMS.TRY.$T5(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTWL	RECURSE.PERMS.BUF(R0),RECURSE.PERMS.TRY.$T6(FP)
+	MOVC3	RECURSE.PERMS.TRY.$T5(FP),RECURSE.PERMS.TRY.$T4(FP),RECURSE.PERMS.TRY.$T7(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVL	RECURSE.PERMS.TRY.$T5(FP),R1
+	MOVC3	RECURSE.PERMS.TRY.$T6(FP),RECURSE.PERMS.BUF+2(R0),RECURSE.PERMS.TRY.$T7(FP)[R1]
+	ADDL3	RECURSE.PERMS.TRY.$T5(FP),RECURSE.PERMS.TRY.$T6(FP),RECURSE.PERMS.TRY.$T8(FP)
+	MOVL	RECURSE.PERMS.TRY.$T8(FP),RECURSE.PERMS.TRY.$T9(FP)
+	CMPL	RECURSE.PERMS.TRY.$T9(FP),#80
+	BGTR	RECURSE.PERMS.TRY.$7
+	BRW	RECURSE.PERMS.TRY.$6
+RECURSE.PERMS.TRY.$7:
+	MOVL	#80,RECURSE.PERMS.TRY.$T9(FP)
+RECURSE.PERMS.TRY.$6:
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVC3	RECURSE.PERMS.TRY.$T9(FP),RECURSE.PERMS.TRY.$T7(FP),RECURSE.PERMS.OUT+2(R0)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTLW	RECURSE.PERMS.TRY.$T9(FP),RECURSE.PERMS.OUT(R0)
+	MOVL	#1,R0
+	RET
+RECURSE.PERMS.TRY.$1:			; after the IF
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVL	RECURSE.PERMS.S+4(R0),RECURSE.PERMS.TRY.$T3(FP)
+	MOVL	RECURSE.PERMS.TRY.$T3(FP),RECURSE.PERMS.TRY.$E2(FP)
+	MOVL	#1,RECURSE.PERMS.TRY.J(FP)
+RECURSE.PERMS.TRY.$4:			; DO's test
+	CMPL	RECURSE.PERMS.TRY.J(FP),RECURSE.PERMS.TRY.$E2(FP)
+	BLEQ	RECURSE.PERMS.TRY.$8
+	BRW	RECURSE.PERMS.TRY.$2
+RECURSE.PERMS.TRY.$8:
+	ADDL3	RECURSE.PERMS.TRY.J(FP),#-1,RECURSE.PERMS.TRY.$X1(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	EXTZV	RECURSE.PERMS.TRY.$X1(FP),#1,RECURSE.PERMS.USED(R0),R0
+	TSTL	R0
+	BEQL	RECURSE.PERMS.TRY.$9
+	BRW	RECURSE.PERMS.TRY.$3
+RECURSE.PERMS.TRY.$9:
+	ADDL3	RECURSE.PERMS.TRY.J(FP),#-1,RECURSE.PERMS.TRY.$X1(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	INSV	#1,RECURSE.PERMS.TRY.$X1(FP),#1,RECURSE.PERMS.USED(R0)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTWL	RECURSE.PERMS.BUF(R0),RECURSE.PERMS.TRY.$T5(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVL	RECURSE.PERMS.S+4(R0),RECURSE.PERMS.TRY.$T6(FP)
+	SUBL3	#1,RECURSE.PERMS.TRY.J(FP),RECURSE.PERMS.TRY.$T8(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVC3	RECURSE.PERMS.TRY.$T5(FP),RECURSE.PERMS.BUF+2(R0),RECURSE.PERMS.TRY.$T10(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVL	RECURSE.PERMS.TRY.$T8(FP),R1
+	MOVAB	@RECURSE.PERMS.S(R0)[R1],R0
+	MOVAB	(R0),R0
+	MOVL	RECURSE.PERMS.TRY.$T5(FP),R1
+	MOVAB	RECURSE.PERMS.TRY.$T10(FP)[R1],R1
+	MOVB	(R0),(R1)
+	ADDL3	RECURSE.PERMS.TRY.$T5(FP),#1,RECURSE.PERMS.TRY.$T9(FP)
+	MOVL	RECURSE.PERMS.TRY.$T9(FP),RECURSE.PERMS.TRY.$T1(FP)
+	CMPL	RECURSE.PERMS.TRY.$T1(FP),#10
+	BGTR	RECURSE.PERMS.TRY.$11
+	BRW	RECURSE.PERMS.TRY.$10
+RECURSE.PERMS.TRY.$11:
+	MOVL	#10,RECURSE.PERMS.TRY.$T1(FP)
+RECURSE.PERMS.TRY.$10:
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVC3	RECURSE.PERMS.TRY.$T1(FP),RECURSE.PERMS.TRY.$T10(FP),RECURSE.PERMS.BUF+2(R0)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTLW	RECURSE.PERMS.TRY.$T1(FP),RECURSE.PERMS.BUF(R0)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R1
+	CALLS	#0,G^RECURSE.PERMS.TRY
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTWL	RECURSE.PERMS.BUF(R0),RECURSE.PERMS.TRY.$T2(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTWL	RECURSE.PERMS.BUF(R0),RECURSE.PERMS.TRY.$T5(FP)
+	SUBL3	#1,RECURSE.PERMS.TRY.$T5(FP),RECURSE.PERMS.TRY.$T6(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R1
+	MOVC3	RECURSE.PERMS.TRY.$T6(FP),RECURSE.PERMS.BUF+2(R0),RECURSE.PERMS.BUF+2(R1)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	CVTLW	RECURSE.PERMS.TRY.$T6(FP),RECURSE.PERMS.BUF(R0)
+	ADDL3	RECURSE.PERMS.TRY.J(FP),#-1,RECURSE.PERMS.TRY.$X1(FP)
+	MOVL	RECURSE.PERMS.TRY.$LINK(FP),R0
+	INSV	#0,RECURSE.PERMS.TRY.$X1(FP),#1,RECURSE.PERMS.USED(R0)
+RECURSE.PERMS.TRY.$3:			; after the IF
+	ADDL2	#1,RECURSE.PERMS.TRY.J(FP)
+	BRW	RECURSE.PERMS.TRY.$4
+RECURSE.PERMS.TRY.$2:			; after the DO
+	MOVL	#1,R0
+	RET
+
+	.END	RECURSE

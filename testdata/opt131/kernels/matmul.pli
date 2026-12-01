@@ -1,0 +1,29 @@
+/* A 40 by 40 FIXED BINARY(31) matrix product, C = A * B, the loops in
+   the order a FORTRAN programmer writes them: the subscripts and the loop
+   variables are where an optimizer's time goes. */
+MATMUL: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B, C)(40, 40) FIXED BINARY(31);
+    DECLARE (I, J, K, TRACE) FIXED BINARY(31);
+
+    DO I = 1 TO 40;
+        DO J = 1 TO 40;
+            A(I, J) = I + J;
+            B(I, J) = I - J;
+            C(I, J) = 0;
+        END;
+    END;
+
+    DO I = 1 TO 40;
+        DO J = 1 TO 40;
+            DO K = 1 TO 40;
+                C(I, J) = C(I, J) + A(I, K) * B(K, J);
+            END;
+        END;
+    END;
+
+    TRACE = 0;
+    DO I = 1 TO 40;
+        TRACE = TRACE + C(I, I);
+    END;
+    PUT SKIP LIST(C(1, 1), C(40, 40), C(7, 31), TRACE);
+END MATMUL;

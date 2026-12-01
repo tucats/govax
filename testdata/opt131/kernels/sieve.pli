@@ -1,0 +1,22 @@
+/* The sieve of Eratosthenes over a BIT(1) array, ten times: unaligned
+   bits, so each test is an EXTZV and each store an INSV, in a loop that
+   steps by a computed amount. */
+SIEVE: PROCEDURE OPTIONS(MAIN);
+    DECLARE FLAGS(0:8190) BIT(1);
+    DECLARE (I, K, PRIME, COUNT, ITER) FIXED BINARY(31);
+
+    DO ITER = 1 TO 10;
+        COUNT = 0;
+        FLAGS = '1'B;
+        DO I = 0 TO 8190;
+            IF FLAGS(I) THEN DO;
+                PRIME = I + I + 3;
+                DO K = I + PRIME TO 8190 BY PRIME;
+                    FLAGS(K) = '0'B;
+                END;
+                COUNT = COUNT + 1;
+            END;
+        END;
+    END;
+    PUT SKIP LIST(COUNT);
+END SIEVE;

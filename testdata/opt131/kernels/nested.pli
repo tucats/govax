@@ -1,0 +1,54 @@
+/* Block structure and based data: an internal procedure, called in a
+   loop, that reads and changes its parent's variables through the static
+   link; a function of two parameters by reference; and a linked list of
+   based structures walked by pointer, 100 times. */
+NESTED: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 NODE BASED(P), 2 VALUE FIXED BINARY(31), 2 NEXT POINTER;
+    DECLARE (P, HEAD, Q) POINTER;
+    DECLARE (I, J, SUM, STEP, LIMIT, PASS) FIXED BINARY(31);
+    DECLARE TABLE(100) FIXED BINARY(31);
+
+    STEP = 3;
+    LIMIT = 100;
+    SUM = 0;
+    DO I = 1 TO LIMIT;
+        CALL FILL(I);
+    END;
+    DO PASS = 1 TO 100;
+        DO I = 1 TO LIMIT;
+            SUM = SUM + LARGER(TABLE(I), I);
+        END;
+    END;
+    PUT SKIP LIST(SUM);
+
+    HEAD = NULL();
+    DO I = 1 TO 200;
+        ALLOCATE NODE;
+        VALUE = MOD(I * 7, 13);
+        NEXT = HEAD;
+        HEAD = P;
+    END;
+    SUM = 0;
+    DO PASS = 1 TO 100;
+        Q = HEAD;
+        DO WHILE (Q ^= NULL());
+            SUM = SUM + Q->VALUE;
+            Q = Q->NEXT;
+        END;
+    END;
+    PUT SKIP LIST(SUM);
+
+FILL: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31);
+    TABLE(K) = MOD(K * STEP, LIMIT - 1);
+    DO J = 1 TO 3;
+        TABLE(K) = TABLE(K) + J;
+    END;
+END FILL;
+
+LARGER: PROCEDURE(X, Y) RETURNS(FIXED BINARY(31));
+    DECLARE (X, Y) FIXED BINARY(31);
+    IF X > Y THEN RETURN(X);
+    RETURN(Y);
+END LARGER;
+END NESTED;

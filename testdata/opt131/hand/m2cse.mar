@@ -1,0 +1,175 @@
+	.TITLE	MATMUL
+	.IDENT	/01/
+;
+; Compiled by govax PL/I V on 1-DEC-2026 16:59:57.19
+; from DUA1:[000000]MATMUL.PLI;1
+; by the command PLI MATMUL
+;
+; Each line of the PL/I source appears as a comment, with its line number, before
+; the code of the first statement on it; a line of a %INCLUDE file has the depth
+; it is included at before its number.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   SYSPRINT  the file SYSPRINT's block: its control block's address, then its description  EXTERNAL, section SYSPRINT
+; SYSPRINT.$BASE
+
+	.PSECT	SYSPRINT,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SYSPRINT, the file SYSPRINT's block: its control block's address, then its description, EXTERNAL, section SYSPRINT
+SYSPRINT.$BASE:
+	.BLKB	4
+	.LONG	0[2]
+	.BYTE	8
+	.ASCII	/SYSPRINT/
+	.BLKB	23
+
+; Storage map for MATMUL, the main procedure: a frame of 19328 bytes below FP
+;   A         (1:40, 1:40) FIXED BINARY(31)                   -6404(FP)   MATMUL.A
+;   B         (1:40, 1:40) FIXED BINARY(31)                   -12804(FP)  MATMUL.B
+;   C         (1:40, 1:40) FIXED BINARY(31)                   -19204(FP)  MATMUL.C
+;   I         FIXED BINARY(31)                                -19208(FP)  MATMUL.I
+;   J         FIXED BINARY(31)                                -19212(FP)  MATMUL.J
+;   K         FIXED BINARY(31)                                -19216(FP)  MATMUL.K
+;   TRACE     FIXED BINARY(31)                                -19220(FP)  MATMUL.TRACE
+;   $ONTABLE  the ON-unit table: its cells, then their count  -4(FP)      MATMUL.$ONTABLE
+;   $T1       a GET or PUT statement's state                  -19316(FP)  MATMUL.$T1
+;   $D1       a LIST item's descriptor                        -19328(FP)  MATMUL.$D1
+;
+MATMUL.A = -6404			; A, (1:40, 1:40) FIXED BINARY(31)
+MATMUL.B = -12804			; B, (1:40, 1:40) FIXED BINARY(31)
+MATMUL.C = -19204			; C, (1:40, 1:40) FIXED BINARY(31)
+MATMUL.I = -19208			; I, FIXED BINARY(31)
+MATMUL.J = -19212			; J, FIXED BINARY(31)
+MATMUL.K = -19216			; K, FIXED BINARY(31)
+MATMUL.TRACE = -19220			; TRACE, FIXED BINARY(31)
+MATMUL.$ONTABLE = -4			; $ONTABLE, the ON-unit table: its cells, then their count
+MATMUL.$T1 = -19316			; $T1, a GET or PUT statement's state
+MATMUL.$D1 = -19328			; $D1, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+MATMUL.$K1:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* A 40 by 40 FIXED BINARY(31) matrix product, C = A * B, the loops in
+;    2     the order a FORTRAN programmer writes them: the subscripts and the loop
+;    3     variables are where an optimizer's time goes. */
+;    4  MATMUL: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	MATMUL,^M<IV,DV,R2>
+	SUBL2	#19328,SP		; the frame
+	MOVAB	G^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler
+	CLRL	MATMUL.$ONTABLE(FP)
+;    5      DECLARE (A, B, C)(40, 40) FIXED BINARY(31);
+;    6      DECLARE (I, J, K, TRACE) FIXED BINARY(31);
+;    7
+;    8      DO I = 1 TO 40;
+	MOVL	#1,MATMUL.I(FP)
+MATMUL.$4:				; DO's test
+	CMPL	MATMUL.I(FP),#40
+	BGTR	MATMUL.$1
+;    9          DO J = 1 TO 40;
+	MOVL	#1,MATMUL.J(FP)
+MATMUL.$3:				; DO's test
+	CMPL	MATMUL.J(FP),#40
+	BGTR	MATMUL.$2
+;   10              A(I, J) = I + J;
+	MULL3	MATMUL.I(FP),#40,R0
+	ADDL2	MATMUL.J(FP),R0
+	ADDL3	MATMUL.I(FP),MATMUL.J(FP),MATMUL.A-164(FP)[R0]
+;   11              B(I, J) = I - J;
+	MULL3	MATMUL.I(FP),#40,R0
+	ADDL2	MATMUL.J(FP),R0
+	SUBL3	MATMUL.J(FP),MATMUL.I(FP),MATMUL.B-164(FP)[R0]
+;   12              C(I, J) = 0;
+	MULL3	MATMUL.I(FP),#40,R0
+	ADDL2	MATMUL.J(FP),R0
+	CLRL	MATMUL.C-164(FP)[R0]
+;   13          END;
+	INCL	MATMUL.J(FP)
+	BRB	MATMUL.$3
+MATMUL.$2:				; after the DO
+;   14      END;
+	INCL	MATMUL.I(FP)
+	BRB	MATMUL.$4
+MATMUL.$1:				; after the DO
+;   15
+;   16      DO I = 1 TO 40;
+	MOVL	#1,MATMUL.I(FP)
+MATMUL.$10:
+	MOVL	#1,MATMUL.J(FP)
+MATMUL.$9:
+	MOVL	#1,MATMUL.K(FP)
+MATMUL.$8:
+	MULL3	MATMUL.I(FP),#40,R3
+	ADDL3	MATMUL.J(FP),R3,R0
+	ADDL3	MATMUL.K(FP),R3,R1
+	MULL3	MATMUL.K(FP),#40,R2
+	ADDL2	MATMUL.J(FP),R2
+	MULL3	MATMUL.A-164(FP)[R1],MATMUL.B-164(FP)[R2],R1
+	ADDL2	R1,MATMUL.C-164(FP)[R0]
+	AOBLEQ	#40,MATMUL.K(FP),MATMUL.$8
+	AOBLEQ	#40,MATMUL.J(FP),MATMUL.$9
+	AOBLEQ	#40,MATMUL.I(FP),MATMUL.$10
+MATMUL.$5:				; after the DO
+;   23
+;   24      TRACE = 0;
+	CLRL	MATMUL.TRACE(FP)
+;   25      DO I = 1 TO 40;
+	MOVL	#1,MATMUL.I(FP)
+MATMUL.$12:				; DO's test
+	CMPL	MATMUL.I(FP),#40
+	BGTR	MATMUL.$11
+;   26          TRACE = TRACE + C(I, I);
+	MULL3	MATMUL.I(FP),#40,R0
+	ADDL2	MATMUL.I(FP),R0
+	ADDL2	MATMUL.C-164(FP)[R0],MATMUL.TRACE(FP)
+;   27      END;
+	INCL	MATMUL.I(FP)
+	BRB	MATMUL.$12
+MATMUL.$11:				; after the DO
+;   28      PUT SKIP LIST(C(1, 1), C(40, 40), C(7, 31), TRACE);
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SYSPRINT.$BASE
+	PUSHL	#19
+	PUSHAB	MATMUL.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	MATMUL.$K1,MATMUL.$D1(FP)
+	MOVL	MATMUL.$K1+8,MATMUL.$D1+8(FP)
+	MOVAB	MATMUL.C(FP),MATMUL.$D1+4(FP)
+	PUSHAB	MATMUL.$D1(FP)
+	PUSHAB	MATMUL.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	MATMUL.$K1,MATMUL.$D1(FP)
+	MOVL	MATMUL.$K1+8,MATMUL.$D1+8(FP)
+	MOVAB	MATMUL.C+6396(FP),MATMUL.$D1+4(FP)
+	PUSHAB	MATMUL.$D1(FP)
+	PUSHAB	MATMUL.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	MATMUL.$K1,MATMUL.$D1(FP)
+	MOVL	MATMUL.$K1+8,MATMUL.$D1+8(FP)
+	MOVAB	MATMUL.C+1080(FP),MATMUL.$D1+4(FP)
+	PUSHAB	MATMUL.$D1(FP)
+	PUSHAB	MATMUL.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	MATMUL.$K1,MATMUL.$D1(FP)
+	MOVL	MATMUL.$K1+8,MATMUL.$D1+8(FP)
+	MOVAB	MATMUL.TRACE(FP),MATMUL.$D1+4(FP)
+	PUSHAB	MATMUL.$D1(FP)
+	PUSHAB	MATMUL.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	MATMUL.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;   29  END MATMUL;
+	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
+	MOVL	#1,R0
+	RET
+
+	.END	MATMUL

@@ -1,0 +1,47 @@
+diff --git a/internal/pli/codegen/generate.go b/internal/pli/codegen/generate.go
+index a12d7f80..a14c174f 100644
+--- a/internal/pli/codegen/generate.go
++++ b/internal/pli/codegen/generate.go
+@@ -3,6 +3,7 @@ package codegen
+ import (
+ 	"fmt"
+ 	"math/big"
++	"os"
+ 	"strconv"
+ 	"strings"
+ 
+@@ -43,6 +44,11 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined
+ 		g := newRoutineGen(r, &names, lines)
+ 		g.generate()
+ 
++		if os.Getenv("SURVEY_PEEP") != "" {
++			macgen.Peephole(&g.code)
++			macgen.Branches(&g.code)
++		}
++
+ 		if err := g.code.Check(); err != nil {
+ 			panic(fmt.Sprintf("codegen: %s: %v", r.Name, err))
+ 		}
+diff --git a/internal/rtlbuild/rtlbuild.go b/internal/rtlbuild/rtlbuild.go
+index c4ee5f3c..ba977610 100644
+--- a/internal/rtlbuild/rtlbuild.go
++++ b/internal/rtlbuild/rtlbuild.go
+@@ -28,6 +28,7 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"io/fs"
++	"os"
+ 	"path"
+ 	"strings"
+ 	"time"
+@@ -116,6 +117,10 @@ func Build(fsys fs.FS, lib Library) ([]byte, error) {
+ 		return nil, fmt.Errorf("LINK: %s", strings.Join(text, "\n"))
+ 	}
+ 
++	if m := os.Getenv("SURVEY_MAP"); m != "" {
++		os.WriteFile(m+"/"+lib.Name+".map", []byte(strings.Join(img.Map(link.MapOptions{Full: true}), "\n")), 0o644)
++	}
++
+ 	return img.Bytes, nil
+ }
+ 
