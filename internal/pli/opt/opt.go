@@ -28,10 +28,17 @@ type Pass struct {
 //     leaves unreachable taken out, a temporary read once given its value
 //     there, and stores into temporaries nothing reads taken out.
 //
-// Rotate comes first, so that the copy of a loop's test it puts on the
+//   - linkage (linkage.go): parameters read through the argument list,
+//     the static link saved and passed only where something reads it, and
+//     a longword function's value returned straight in R0.
+//
+// Forward runs again after linkage, for what the returns leave. Rotate
+// comes first, so that the copy of a loop's test it puts on the
 // way in is there for forward to settle.
 var Passes = []Pass{
 	{"rotate", func(r *ir.Routine, _ *Storage) { Rotate(r) }},
+	{"forward", Forward},
+	{"linkage", Linkage},
 	{"forward", Forward},
 }
 

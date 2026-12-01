@@ -328,7 +328,15 @@ func (g *routineGen) mem(m ir.Mem) string {
 			panic("codegen: an offset from a place reached through an address, where no index can be")
 		}
 
+		if m.Slot.Arg > 0 {
+			return "@" + strconv.Itoa(4*m.Slot.Arg) + "(AP)"
+		}
+
 		return "@" + g.slotSymbol(m.Slot) + "(FP)"
+	}
+
+	if m.Slot != nil && m.Slot.Arg > 0 {
+		return strconv.Itoa(4*m.Slot.Arg+m.Offset) + "(AP)"
 	}
 
 	if m.Slot != nil {

@@ -437,7 +437,7 @@ func (c *checker) place(m Mem, n int) error {
 	// A place reached through an address has its room checked where the
 	// room was made (StackAlloc); the address is a longword slot's.
 	if m.Deferred {
-		if m.Slot == nil || !c.slots[m.Slot] {
+		if m.Slot == nil || !c.own(m.Slot) {
 			return fmt.Errorf("%s isn't reached through one of the routine's slots", mem(m))
 		}
 
@@ -452,7 +452,7 @@ func (c *checker) place(m Mem, n int) error {
 	case m.Static != nil && m.Slot == nil && m.Datum == nil:
 		size = m.Static.Size
 	case m.Slot != nil && m.Datum == nil && m.Static == nil:
-		if !c.slots[m.Slot] {
+		if !c.own(m.Slot) {
 			return fmt.Errorf("slot %s isn't the routine's", m.Slot.Name)
 		}
 
@@ -702,4 +702,10 @@ func (c *checker) cond(x Cond) error {
 	}
 
 	return nil
+}
+
+// own reports whether a slot is the routine's: one of its Slots, or a
+// longword of its argument list (Slot.Arg).
+func (c *checker) own(s *Slot) bool {
+	return c.slots[s] || (s.Arg > 0 && s.Routine == c.r)
 }

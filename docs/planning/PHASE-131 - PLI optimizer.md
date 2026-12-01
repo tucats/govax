@@ -500,7 +500,7 @@ The survey's decisions drew no objection, and stand.
    unchanged), PL/I's graph with every entry, loops, places, and effects
    (Decisions 4 and 5, and question 2's summary).
 6. **Forwarding and dead code** (done 2026-12-01).
-7. **Linkage**: parameters through AP, the static link only where used,
+7. **Linkage** (done 2026-12-01): parameters through AP, the static link only where used,
    a function's value in R0, dummy arguments computed in place.
 8. **Common subexpressions and loop invariants.**
 9. **Register allocation**, static links included.
@@ -715,3 +715,26 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     with no test on the way in) and `TestForwardKeepsFrameLinks`.
   - **Gains:** `nested` −24.2%, `recurse` −10.2%, `matmul` −22.2%; the
     others as before.
+- **2026-12-01:** Subtask 7, linkage (`linkage.go`).
+  - **Parameters through AP.** A parameter slot that holds only the copy
+    of its argument's address becomes the argument list's longword
+    (`ir.Slot.Arg`, written `@4(AP)`), and the copy goes. The copy stays
+    where a nested routine reads the parameter through the static link,
+    or where an ENTRY statement makes another argument list.
+  - **The static link** is saved and passed only to routines that need
+    it: one that reads it (other than to pass it on to a routine that
+    doesn't need one), one whose link a nested routine walks, and every
+    ON-unit. This is found for the whole program in the Summary
+    (`needsLink`).
+  - **A longword function's value** stored just before a RETURN is the
+    RETURN's value, computed into R0. The slot's other longword was never
+    written, so a caller sees the same value. Forward runs again
+    afterward.
+  - **Results.** FIB is now as the survey's hand version had it, but for
+    the result temporaries the caller still stores (MOVQ R0,$Tn), which
+    registers may take. `recurse` −36.0% (the survey's hand FIB, −31.3%),
+    `nested` −36.5%.
+  - **Tests.** `TestLinkage`: FIB through AP with no link and its value in
+    R0; a parameter a nested routine reads keeps its copy; a link a
+    nested routine walks is kept. The corpus passed both ways first
+    time, under the timeout.

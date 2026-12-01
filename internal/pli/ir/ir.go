@@ -173,6 +173,13 @@ type Slot struct {
 	// CHARACTER(*) string's slot holds its length after the address. The
 	// variable's place is reached through it (Mem.Deferred).
 	Indirect bool
+
+	// Arg, when it isn't 0, makes the slot the argument list's longword
+	// Arg, 4*Arg(AP), not a place in the frame: a parameter's address read
+	// where the caller put it, which /OPTIMIZE's linkage pass makes of a
+	// parameter's slot that only held a copy (internal/pli/opt's
+	// linkage.go). Such a slot is in no routine's Slots.
+	Arg int
 }
 
 // DatumKind is what a datum holds.

@@ -196,7 +196,7 @@ func (g *routineGen) memberPlace(m ir.Mem) (operand, bool) {
 	}
 
 	r := g.alloc()
-	g.emit("MOVL", "", g.slotSymbol(m.Slot)+"(FP)", register(r))
+	g.emit("MOVL", "", g.mem(ir.Mem{Slot: m.Slot}), register(r))
 
 	return operand{text: strconv.Itoa(m.Offset) + "(" + register(r) + ")", reg: r}, true
 }

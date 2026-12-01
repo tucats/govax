@@ -115,17 +115,22 @@ type Summary struct {
 
 	// byName are the routines by their names.
 	byName map[string]*ir.Routine
+
+	// needsLink are the routines that need the static link they're given
+	// (linkage.go's findNeedsLink).
+	needsLink map[*ir.Routine]bool
 }
 
 // Summarize finds a program's Summary.
 func Summarize(prog *ir.Program) *Summary {
 	s := &Summary{
-		reaches: map[*ir.Routine]map[*ir.Slot]bool{},
-		unknown: map[*ir.Routine]bool{},
-		escaped: map[*ir.Slot]bool{},
-		taken:   map[*ir.Slot]bool{},
-		rtl:     map[*ir.Slot]bool{},
-		byName:  map[string]*ir.Routine{},
+		reaches:   map[*ir.Routine]map[*ir.Slot]bool{},
+		unknown:   map[*ir.Routine]bool{},
+		escaped:   map[*ir.Slot]bool{},
+		taken:     map[*ir.Slot]bool{},
+		rtl:       map[*ir.Slot]bool{},
+		byName:    map[string]*ir.Routine{},
+		needsLink: map[*ir.Routine]bool{},
 	}
 
 	// Where addresses go, for taken and rtl: a descriptor slot's are
@@ -243,6 +248,8 @@ func Summarize(prog *ir.Program) *Summary {
 			s.escaped[slot] = true
 		}
 	}
+
+	s.findNeedsLink(prog)
 
 	return s
 }
