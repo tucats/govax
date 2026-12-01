@@ -849,7 +849,9 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 			a.report("ARRAYSCALAR", r.Position(), refName(r))
 
 			ok = false
-		case !t.IsArithmetic() && !(repeat && computational(t)):
+		case !t.IsArithmetic() && !(repeat && (computational(t) || t.IsLocator())):
+			// A REPEAT DO steps through any value it can assign: a
+			// string, or a pointer or offset down a list (UG 18.2).
 			a.notImpl(r.Position(), "a "+t.String()+" control variable")
 
 			ok = false
@@ -899,7 +901,7 @@ func (a *analyzer) doSpec(stmt *Do, alone bool, spec *ast.DoSpec) (*DoSpec, bool
 		switch t := value.Type(); {
 		case t.Kind == Invalid:
 			ok = false
-		case !t.IsArithmetic() && !(anyType && computational(t)):
+		case !t.IsArithmetic() && !(anyType && (computational(t) || t.IsLocator())):
 			a.notImpl(e.Position(), "a "+t.String()+" "+what+" in a DO")
 
 			ok = false

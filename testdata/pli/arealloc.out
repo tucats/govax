@@ -1,0 +1,8 @@
+initial              8             504
+allocated                  432             392             288
+taken                8             280
+freed 40                     8             280             392              40
+freed 100                    8             424
+too big '1'B
+freed 80                     8             504
+  $STATUS == "%X00000001"

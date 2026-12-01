@@ -118,20 +118,27 @@ func (a *analyzer) entryPoints(src *ast.Block, block *Block) {
 }
 
 // entryReturns types each ENTRY statement's RETURNS. Every entry point of
-// a procedure must return what its PROCEDURE statement does, so that one
-// RETURN statement suits them all (an entry point returning another type,
-// converted by RETURN as the entry used, is NOTIMPL): they share the
-// procedure's $RESULT.
+// a procedure returns what its PROCEDURE statement does, so that one RETURN
+// statement suits them all, and shares the procedure's $RESULT; or, in a
+// function whose value comes back in R0:R1, an entry point may be a
+// subroutine, with no RETURNS (Block.Mixed), as the User's Guide's Sample
+// Program 18-1's are: there RETURN may have a value or not, and the END
+// returns. An entry point returning another type (converted by RETURN as
+// the entry used), or a function entry point of a subroutine, is NOTIMPL.
 func (a *analyzer) entryReturns(b *Block) {
 	for _, ep := range b.Entries {
 		a.returnsOf(&ep.Signature, b)
 
-		same := ep.Written == b.Written
-		if same && b.Returns != nil && ep.Returns != nil {
-			same = *b.Returns == *ep.Returns && b.ResultBy == ep.ResultBy
-		}
+		switch {
+		case ep.Written != b.Written:
+			if b.Written && !ep.Written && b.ResultBy == ResultInRegisters {
+				b.Mixed = true
 
-		if !same {
+				continue
+			}
+
+			a.notImpl(ep.Pos, "an ENTRY statement whose RETURNS isn't its procedure's")
+		case b.Returns != nil && ep.Returns != nil && (*b.Returns != *ep.Returns || b.ResultBy != ep.ResultBy):
 			a.notImpl(ep.Pos, "an ENTRY statement whose RETURNS isn't its procedure's")
 		}
 

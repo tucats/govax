@@ -191,7 +191,7 @@ func (a *analyzer) returnStmt(base StmtBase, s *ast.Return) Stmt {
 		a.report("RETVAL", s.Value.Position())
 
 		return nil
-	case !proc.Written:
+	case !proc.Written, proc.Mixed && s.Value == nil:
 		return stmt
 	case s.Value == nil:
 		a.report("NORETVAL", base.Pos)
@@ -211,7 +211,9 @@ func (a *analyzer) returnStmt(base StmtBase, s *ast.Return) Stmt {
 	switch {
 	case from.Kind == Invalid:
 		return nil
-	case from.Noncomputational() != to.Noncomputational(), from.Noncomputational() && from.Kind != to.Kind, isAggregate(value), from.Kind == Structure:
+	case from.Noncomputational() != to.Noncomputational(),
+		from.Noncomputational() && from.Kind != to.Kind && !(from.IsLocator() && to.IsLocator()),
+		isAggregate(value), from.Kind == Structure:
 		a.report("BADRETVAL", value.Position(), from.String(), to.String())
 
 		return nil

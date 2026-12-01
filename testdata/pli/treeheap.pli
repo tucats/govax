@@ -1,0 +1,76 @@
+/* A binary search tree in the heap: nodes allocated by a recursive
+   procedure through a POINTER parameter passed by reference (the parent's
+   LEFT or RIGHT field, a based member), walked in order, its depth by a
+   recursive function, a node found by a function returning a POINTER and
+   used at once as a qualifier, and every node freed in post order. */
+TREEHEAP: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 NODE BASED(N), 2 KEY FIXED BINARY(31), 2 (LEFT, RIGHT) POINTER,
+              2 NAME CHARACTER(8),
+            (N, ROOT) POINTER, (I, FREED) FIXED BINARY(31),
+            KEYS(7) FIXED BINARY(31) INITIAL(50, 30, 70, 20, 40, 60, 80),
+            NAMES(7) CHARACTER(8) INITIAL('fifty', 'thirty', 'seventy', 'twenty',
+                                          'forty', 'sixty', 'eighty'),
+            LINE CHARACTER(80) VARYING;
+
+    ROOT = NULL();
+    DO I = 1 TO 7;
+        CALL INSERT(ROOT, KEYS(I), NAMES(I));
+    END;
+    LINE = '';
+    CALL WALK(ROOT);
+    PUT SKIP LIST(SUBSTR(LINE, 2));
+    PUT SKIP LIST('depth', DEPTH(ROOT));
+    PUT SKIP LIST('find 60', TRIM(FIND(ROOT, 60)->NAME));
+    FREED = 0;
+    CALL CHOP(ROOT);
+    PUT SKIP LIST('freed', FREED, ROOT = NULL());
+
+INSERT: PROCEDURE(T, K, S);
+    DECLARE T POINTER, K FIXED BINARY(31), S CHARACTER(8);
+    IF T = NULL() THEN DO;
+        ALLOCATE NODE SET(T);
+        T->KEY = K;
+        T->LEFT = NULL();
+        T->RIGHT = NULL();
+        T->NAME = S;
+        RETURN;
+    END;
+    IF K < T->KEY THEN CALL INSERT(T->LEFT, K, S);
+    ELSE CALL INSERT(T->RIGHT, K, S);
+END INSERT;
+
+WALK: PROCEDURE(T);
+    DECLARE T POINTER;
+    IF T = NULL() THEN RETURN;
+    CALL WALK(T->LEFT);
+    LINE = LINE || ' ' || TRIM(T->NAME);
+    CALL WALK(T->RIGHT);
+END WALK;
+
+DEPTH: PROCEDURE(T) RETURNS(FIXED BINARY(31));
+    DECLARE T POINTER;
+    IF T = NULL() THEN RETURN(0);
+    RETURN(1 + MAX(DEPTH(T->LEFT), DEPTH(T->RIGHT)));
+END DEPTH;
+
+FIND: PROCEDURE(T, K) RETURNS(POINTER);
+    DECLARE (T, P) POINTER, K FIXED BINARY(31);
+    P = T;
+    DO WHILE (P ^= NULL());
+        IF K = P->KEY THEN RETURN(P);
+        IF K < P->KEY THEN P = P->LEFT;
+        ELSE P = P->RIGHT;
+    END;
+    RETURN(NULL());
+END FIND;
+
+CHOP: PROCEDURE(T);
+    DECLARE T POINTER;
+    IF T = NULL() THEN RETURN;
+    CALL CHOP(T->LEFT);
+    CALL CHOP(T->RIGHT);
+    FREE T->NODE;
+    FREED = FREED + 1;
+    T = NULL();
+END CHOP;
+END TREEHEAP;

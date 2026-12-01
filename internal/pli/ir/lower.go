@@ -231,7 +231,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 	if l.current.End == nil {
 		l.add(&Line{Pos: b.EndPos})
 
-		if b.ResultBy != sema.NoResult {
+		if b.ResultBy != sema.NoResult && !b.Mixed {
 			// A function's END reached: no value to return (13.1.6).
 			l.errorCall(ErrorNoReturn)
 		} else {

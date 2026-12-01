@@ -1990,7 +1990,11 @@ END ADD;
 A parameter that isn't on the entry point a call came in by has no
 argument, and using it is undefined. An ENTRY statement can't stand in a
 begin block or a DO group that repeats (`%PLIG-E-ENTRYPLACE`). A
-function's entry points all return its own RETURNS type; one with
+function's entry points return its own RETURNS type; in a function whose
+value comes back in R0 (a FIXED BINARY, a FLOAT, a POINTER, an OFFSET,
+...), an entry point may instead be a subroutine, with no RETURNS, its
+RETURN statements without a value, as the User's Guide's Sample Program
+18-1's INITIALIZE_AREA and FREE_IN_AREA are. An entry point returning
 another type is not yet accepted.
 
 **Entry values.** An ENTRY variable holds an entry point (13.2.1). It is
@@ -2210,6 +2214,10 @@ KEY = 10;                           /* CELL at O */
 LINK = HEAD;
 HEAD = O;
 ```
+
+`testdata/pli/arealloc.pli` is the User's Guide's Sample Program 18-1,
+an allocator for an area (first fit on a free list of offsets, freed
+blocks joined to their neighbors), as a whole example.
 
 Pointers and offsets convert to each other by assignment, a pointer
 given an offset variable's value by the offset's area, an offset

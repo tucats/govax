@@ -59,6 +59,11 @@ type Block struct {
 	Signature
 	Entries []*EntryPoint
 
+	// Mixed is set on a function with an entry point that is a
+	// subroutine (entryReturns): a RETURN with no value, or its END, then
+	// returns no value.
+	Mixed bool
+
 	// UsesLink is set on a nested block whose code, or a block's nested in
 	// it, reaches a variable, label, or procedure of a block around it, so
 	// that it needs the static link its caller gives it.

@@ -1,0 +1,131 @@
+/* Storage management in an area, after the User's Guide's Sample Program
+   18-1 (18.2): an external procedure with three entry points, the function
+   ALLOCATE_IN_AREA (first fit on a free list of OFFSETs, a request rounded
+   to eight bytes taken from the end of a free block) and the subroutines
+   INITIALIZE_AREA and FREE_IN_AREA (a freed block put back in order and
+   joined to its neighbors), offsets done arithmetic on through FIXED
+   BINARY(31) variables DEFINED on them, and DO ... REPEAT ... WHILE. The
+   sample takes the area by descriptor (AREA(*)); here it is AREA(512) by
+   reference. The main program allocates, frees, and shows the free list
+   after each step: the User's Guide's figures 18-1 to 18-3. */
+AREALLOC: PROCEDURE OPTIONS(MAIN);
+    DECLARE ALLOCATE_IN_AREA ENTRY(FIXED BINARY(31), AREA(512)) RETURNS(OFFSET),
+            INITIALIZE_AREA ENTRY(AREA(512)),
+            FREE_IN_AREA ENTRY(FIXED BINARY(31), OFFSET, AREA(512));
+    DECLARE MAPFILE AREA(512),
+            (O1, O2, O3, O4) OFFSET(MAPFILE),
+            O1V FIXED BINARY(31) DEFINED(O1), O2V FIXED BINARY(31) DEFINED(O2),
+            O3V FIXED BINARY(31) DEFINED(O3),
+            1 HDR BASED(H), 2 RESERVED FIXED BINARY(31), 2 FREE_LIST OFFSET(MAPFILE),
+            1 BLOCK BASED(F), 2 NEXT OFFSET(MAPFILE), 2 SIZE FIXED BINARY(31),
+            F OFFSET(MAPFILE), FV FIXED BINARY(31) DEFINED(F),
+            H POINTER;
+
+    H = ADDR(MAPFILE);
+    CALL INITIALIZE_AREA(MAPFILE);
+    CALL SHOW('initial');
+    O1 = ALLOCATE_IN_AREA(80, MAPFILE);
+    O2 = ALLOCATE_IN_AREA(40, MAPFILE);
+    O3 = ALLOCATE_IN_AREA(100, MAPFILE);
+    PUT SKIP LIST('allocated', O1V, O2V, O3V);
+    CALL SHOW('taken');
+    CALL FREE_IN_AREA(40, O2, MAPFILE);
+    CALL SHOW('freed 40');
+    CALL FREE_IN_AREA(100, O3, MAPFILE);
+    CALL SHOW('freed 100');
+    O4 = ALLOCATE_IN_AREA(600, MAPFILE);
+    PUT SKIP LIST('too big', O4 = NULL());
+    CALL FREE_IN_AREA(80, O1, MAPFILE);
+    CALL SHOW('freed 80');
+
+/* SHOW: the free list, each block's offset and size. */
+SHOW: PROCEDURE(WHAT);
+    DECLARE WHAT CHARACTER(*);
+    PUT SKIP LIST(WHAT);
+    F = FREE_LIST;
+    DO WHILE (F ^= NULL());
+        PUT LIST(FV, BLOCK.SIZE);
+        F = NEXT;
+    END;
+END SHOW;
+END AREALLOC;
+
+ALLOCATE_IN_AREA: PROCEDURE(REQUEST_SIZE, REQUEST_AREA) RETURNS(OFFSET);
+    DECLARE REQUEST_SIZE FIXED BINARY(31),
+            REQUEST_AREA AREA(512),
+            AREA_POINTER POINTER,
+            TARGET_AREA AREA(512) BASED(AREA_POINTER);
+    DECLARE 1 AREA_HEADER BASED(AREA_POINTER),
+              2 RESERVED FIXED BINARY(31),
+              2 FREE_LIST OFFSET(TARGET_AREA),
+              2 LOW_LIMIT FIXED BINARY(31),
+            1 FREEBLK BASED,
+              2 NEXT OFFSET(TARGET_AREA),
+              2 SIZE FIXED BINARY(31);
+    DECLARE NEXT_OFFSET OFFSET(TARGET_AREA),
+            NEXT_OFFSET_VALUE FIXED BINARY(31) DEFINED(NEXT_OFFSET),
+            FREE_OFFSET OFFSET(TARGET_AREA),
+            FREE_OFFSET_VALUE FIXED BINARY(31) DEFINED(FREE_OFFSET),
+            TEMP_OFFSET OFFSET(TARGET_AREA),
+            TEMP_OFFSET_VALUE FIXED BINARY(31) DEFINED(TEMP_OFFSET),
+            PREVIOUS_OFFSET OFFSET(TARGET_AREA),
+            PREVIOUS_OFFSET_VALUE FIXED BINARY(31) DEFINED(PREVIOUS_OFFSET);
+
+    /* Allocate: the first free block big enough gives the request from
+       its end; a block used up leaves the list. */
+    AREA_POINTER = ADDR(REQUEST_AREA);
+    PREVIOUS_OFFSET = OFFSET(ADDR(FREE_LIST), TARGET_AREA);
+    DO NEXT_OFFSET = FREE_LIST REPEAT(NEXT_OFFSET->FREEBLK.NEXT)
+        WHILE (NEXT_OFFSET->FREEBLK.SIZE < ROUND(REQUEST_SIZE));
+        IF NEXT_OFFSET->FREEBLK.NEXT = NULL() THEN RETURN(NULL());
+        PREVIOUS_OFFSET = NEXT_OFFSET;
+    END;
+    NEXT_OFFSET->FREEBLK.SIZE = NEXT_OFFSET->FREEBLK.SIZE - ROUND(REQUEST_SIZE);
+    IF NEXT_OFFSET->FREEBLK.SIZE = 0 THEN
+        PREVIOUS_OFFSET->FREEBLK.NEXT = NEXT_OFFSET->FREEBLK.NEXT;
+    NEXT_OFFSET_VALUE = NEXT_OFFSET_VALUE + NEXT_OFFSET->FREEBLK.SIZE;
+    RETURN(NEXT_OFFSET);
+
+/* Initialize: DIGITAL's longword zero, and one free block of the rest. */
+INITIALIZE_AREA: ENTRY(REQUEST_AREA);
+    AREA_POINTER = ADDR(REQUEST_AREA);
+    AREA_HEADER.RESERVED = 0;
+    FREE_LIST = OFFSET(ADDR(LOW_LIMIT), TARGET_AREA);
+    FREE_LIST->FREEBLK.NEXT = NULL();
+    FREE_LIST->FREEBLK.SIZE = 512 - 8;      /* the sample reads the size from the area's descriptor */
+    RETURN;
+
+/* Free: the block put back in the list in order, then each block joined
+   with the one after it when they touch. */
+FREE_IN_AREA: ENTRY(REQUEST_SIZE, FREE_OFFSET, REQUEST_AREA);
+    AREA_POINTER = ADDR(REQUEST_AREA);
+    PREVIOUS_OFFSET = OFFSET(ADDR(FREE_LIST), TARGET_AREA);
+    DO TEMP_OFFSET = FREE_LIST REPEAT(TEMP_OFFSET->FREEBLK.NEXT)
+        WHILE ((FREE_OFFSET_VALUE < PREVIOUS_OFFSET_VALUE |
+                FREE_OFFSET_VALUE > TEMP_OFFSET_VALUE) & TEMP_OFFSET ^= NULL());
+        PREVIOUS_OFFSET = TEMP_OFFSET;
+    END;
+    PREVIOUS_OFFSET->FREEBLK.NEXT = FREE_OFFSET;
+    NEXT_OFFSET = FREE_OFFSET;
+    NEXT_OFFSET->FREEBLK.NEXT = TEMP_OFFSET;
+    NEXT_OFFSET->FREEBLK.SIZE = ROUND(REQUEST_SIZE);
+
+    TEMP_OFFSET = FREE_LIST;
+    DO WHILE (TEMP_OFFSET ^= NULL());
+        NEXT_OFFSET_VALUE = TEMP_OFFSET_VALUE + TEMP_OFFSET->FREEBLK.SIZE;
+        IF NEXT_OFFSET = TEMP_OFFSET->FREEBLK.NEXT THEN DO;
+            TEMP_OFFSET->FREEBLK.SIZE = TEMP_OFFSET->FREEBLK.SIZE + NEXT_OFFSET->FREEBLK.SIZE;
+            TEMP_OFFSET->FREEBLK.NEXT = NEXT_OFFSET->FREEBLK.NEXT;
+        END;
+        ELSE TEMP_OFFSET = TEMP_OFFSET->FREEBLK.NEXT;
+    END;
+    RETURN;
+
+/* ROUND: a request rounded up to eight bytes. */
+ROUND: PROCEDURE(INPUT_SIZE) RETURNS(FIXED BINARY(31));
+    DECLARE (INPUT_SIZE, I) FIXED BINARY(31);
+    I = MOD(INPUT_SIZE, 8);
+    IF I ^= 0 THEN I = 8 - I;
+    RETURN(INPUT_SIZE + I);
+END ROUND;
+END ALLOCATE_IN_AREA;

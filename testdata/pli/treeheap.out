@@ -1,0 +1,5 @@
+twenty thirty forty fifty sixty seventy eighty
+depth                3
+find 60 sixty
+freed                7  '1'B
+  $STATUS == "%X00000001"

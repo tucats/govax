@@ -97,7 +97,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
    GLOBALDEF(psect), GLOBALREF VALUE as a link-time constant.
 9. **The storage built-ins** (done 2026-12-01): SIZE, INT and POSINT (and their
    pseudovariables), UNSPEC of pointers, offsets, and areas.
-10. **End to end**: a linked list and a tree in the heap, the User's
+10. **End to end** (done 2026-12-01): a linked list and a tree in the heap, the User's
     Guide's Sample Program 18-1 managing an area, a program sharing data
     with a FORTRAN routine.
 11. **Close-out**: PLI-INTERNALS.md's section on storage; PLI.md's
@@ -274,6 +274,26 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   built-ins). UNSPEC of pointers, offsets, and areas needed nothing.
   Corpus: `storfns.pli` (both paging modes); goldens `storfns` in sema
   (every message), ir, and codegen. PLI.md's 8.8.
+- **2026-12-01:** Subtask 10, end to end. `arealloc.pli` is the User's
+  Guide's Sample Program 18-1 (its algorithm and names; the area passed as
+  AREA(512) by reference where the sample takes AREA(*) by descriptor,
+  which isn't compiled, and so its size written where the sample reads it
+  from the descriptor; and its member named SIZE hides the built-in, as
+  it would on VMS), with a main program showing the free list after each
+  step, worked by hand against the Guide's figures 18-1 to 18-3.
+  `treeheap.pli` builds, walks, searches, and frees a tree of based nodes.
+  Found while testing, and fixed: a DO whose control variable is a
+  POINTER or OFFSET (`DO P = HEAD REPEAT(P->NEXT)`) was NOTIMPL, now any
+  locator a REPEAT DO assigns; RETURN(NULL()) from an OFFSET function was
+  BADRETVAL (a pointer constant meeting an offset type), now converted as
+  assignment does; and the sample's procedure, a function with two
+  subroutine entry points, was NOTIMPL: a function whose value comes back
+  in R0:R1 may now have entry points with no RETURNS (`Block.Mixed`: a
+  RETURN there has no value, and the END returns), the
+  different-type case still NOTIMPL. The linked list in the heap is
+  subtask 3's `heap.pli`, and the program sharing data with FORTRAN
+  subtask 8's `modules/common`. Corpus: `arealloc.pli`, `treeheap.pli`
+  (both paging modes); the sema `entries` golden gains the mixed case.
 
 # Part A — the survey (2026-12-01)
 
