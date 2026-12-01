@@ -160,6 +160,15 @@
 // operation is made FLOAT: a constant rounded once to the operation's
 // format.
 //
+// Exponentiation is power.go's, by IBM's special cases (PHASE-123's A.6):
+// a FIXED value to a small unsigned integer constant is FIXED, written as
+// its products by squaring, which the multiplication rule types exactly
+// (D**3, D FIXED DECIMAL(5,2), is DEC(17,6)); anything else is a Power of
+// FLOAT type, the base's own when it is FLOAT and the exponent an integer,
+// else the operands' derived FLOAT type, its exponent kept an integer
+// (FIXED BINARY) when it is one, for the IR's OTS$POWxJ, or made FLOAT, for
+// OTS$POWxx.
+//
 // A controlled DO's variable may be of any arithmetic type (14.1.4). A
 // FIXED BINARY(p) variable whose start, limit, and step are integers keeps
 // the IR's longword loop; any other gets a test and a next value written

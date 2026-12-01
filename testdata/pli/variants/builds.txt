@@ -11,3 +11,5 @@ formats   gfloat.out     /G_FLOAT
 cvtfmts   cvtfmts.out
 cvtfmts   cvtfmtsg.out   /G_FLOAT
 notint    notint.out
+powfmts   powfmts.out
+powfmts   powfmtsg.out   /G_FLOAT

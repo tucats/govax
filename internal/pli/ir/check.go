@@ -213,6 +213,31 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.floating(s.From.Format, false, s.From)
+	case *Power:
+		f := s.Base.Format
+
+		switch {
+		case s.Routine == "":
+			return fmt.Errorf("a power by no routine")
+		case s.To.At.Index != nil:
+			return fmt.Errorf("a power into an indexed place")
+		case s.Integer == nil && s.Real.Format != f:
+			return fmt.Errorf("a power of %s to %s", f, s.Real.Format)
+		case s.Integer != nil:
+			if err := c.value(s.Integer, Long); err != nil {
+				return err
+			}
+		default:
+			if err := c.floating(f, false, s.Real); err != nil {
+				return err
+			}
+		}
+
+		if err := c.floating(f, true, s.To); err != nil {
+			return err
+		}
+
+		return c.floating(f, false, s.Base)
 	case *Call:
 		if s.Routine == "" {
 			return fmt.Errorf("a call of no routine")

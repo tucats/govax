@@ -1,0 +1,41 @@
+-      FILE BLOCK
+4:1      POWER  entry  external
+4:1    PROCEDURE POWER OPTIONS(MAIN) frame 40
+5:13     I  FIXED BINARY(15)  at -26
+5:30     J  FIXED BINARY(31)  at -4
+5:47     B  FIXED BINARY(7,3)  at -27
+6:13     D  FIXED DECIMAL(5,2)  at -30
+6:31     E  FIXED DECIMAL(15)  at -38
+6:48     K  FIXED DECIMAL(3)  at -40
+7:13     X  FLOAT BINARY(24)  at -8
+7:30     Y  FLOAT DECIMAL(15)  at -16
+7:47     Z  FLOAT BINARY(53)  at -24
+10:5     D = (D * D):DEC(11,4)
+11:5     E = (D * (D * D):DEC(11,4)):DEC(17,6)
+12:5     E = ((K * (K * K):DEC(7)):DEC(11) * ((K * K):DEC(7) * (K * K):DEC(7)):DEC(15)):DEC(27)
+13:5     E = (E * E):DEC(31)
+15:5     J = (I * I):BIN(31)
+16:5     J = (B * (B * B):BIN(15,6)):BIN(23,9)
+18:5     E = 81:DEC(15)
+19:5     E = 2:DEC(15)
+21:5     Z = cvt((E * E):DEC(31)):FLT BIN(53) D
+22:5     Z = (cvt(I):FLT BIN(15) F ** 0:BIN(5)):FLT BIN(15) F
+23:5     Z = (cvt(I):FLT BIN(15) F ** -1:BIN(5)):FLT BIN(15) F
+25:5     X = (X ** 3:BIN(5)):FLT BIN(24) F
+26:5     X = (X ** J):FLT BIN(24) F
+27:5     Y = (Y ** cvt(K):BIN(11)):FLT DEC(15) D
+28:5     Y = (Y ** -2:BIN(5)):FLT DEC(15) D
+30:5     Z = (cvt(I):FLT BIN(31) D ** J):FLT BIN(31) D
+31:5     Z = (cvt(J):FLT BIN(31) D ** X):FLT BIN(31) D
+32:5     X = (X ** 5.0000000E-01:FLT BIN(24) F):FLT BIN(24) F
+33:5     X = (X ** cvt(D):FLT BIN(24) F):FLT BIN(24) F
+34:5     Z = (Y ** Z):FLT BIN(53) D
+36:5     Z = (2.000000000E+00:FLT BIN(31) D ** (I * I):BIN(31)):FLT BIN(31) D
+37:5     X = ((-(X ** 2:BIN(5)):FLT BIN(24) F):FLT BIN(24) F + 1.0000000E+00:FLT BIN(24) F):FLT BIN(24) F
+39:5     X = 1.0240000E+03:FLT BIN(24) F
+40:5     X = 2.5000000E-01:FLT BIN(24) F
+41:5     X = 5.0000000E-01:FLT BIN(24) F
+43:5     X = (0E+00:FLT DEC(1) F ** 0:BIN(5)):FLT DEC(1) F
+44:5     X = (2.0E+00:FLT DEC(2) F ** 5.0E-01:FLT DEC(2) F):FLT DEC(2) F
+45:5     X = (1E+30:FLT DEC(1) F ** 2:BIN(5)):FLT DEC(1) F
+46:1   END POWER

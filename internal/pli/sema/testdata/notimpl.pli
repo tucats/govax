@@ -6,7 +6,7 @@ LATER: PROC(X) RETURNS(FIXED) OPTIONS(MAIN, IDENT('V1')) RECURSIVE;
     DECLARE K CHAR(4) INIT(5);
     DECLARE J FIXED BIN(31), C CHAR(5), B CHAR(1);
     GOTO L;
-L:  J = J ** 2;
+L:  J = J ** C;
     C = C || C;
     J = C;
     C = J;

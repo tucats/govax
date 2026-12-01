@@ -205,6 +205,9 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.Call:
 		g.call(s)
 
+	case *ir.Power:
+		g.power(s)
+
 	case *ir.Decimal:
 		g.decimal(s)
 

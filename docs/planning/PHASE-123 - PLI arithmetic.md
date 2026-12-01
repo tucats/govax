@@ -106,7 +106,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
 6. **Mixed expressions and conversions** (done 2026-11-30) between all arithmetic types
    (A.5, A.8's decimal–FLOAT routines), a DO's control variable of any
    arithmetic type, NOTINT in integer contexts.
-7. **Exponentiation** (A.6).
+7. **Exponentiation** (done 2026-11-30; A.6).
 8. **The arithmetic and conversion built-ins** (A.9).
 9. **The mathematical built-ins** through MTHRTL (A.10).
 10. **End to end**: financial arithmetic in decimal (IBM's 25+1/3 among
@@ -859,3 +859,48 @@ questions:
   FIXED BINARY is multiplied by 2^q' in its own format first, so one far
   too large may be OVERFLOW rather than FIXEDOVERFLOW; a FLOAT value
   converted to FIXED DECIMAL that truncates to zero is +0.
+- **2026-11-30:** Subtask 7, exponentiation. sema's `power.go` types
+  `x ** y` by A.6's table: a FIXED DECIMAL or FIXED BINARY base to an
+  unsigned integer constant n ≥ 1 with (p1+1)·n−1 ≤ 31 (cases A and B) is
+  written as its products by squaring, in `vaxfloat.PowerBySquaring`'s
+  order (`products`), which the multiplication rule types exactly: each
+  product of X**i and X**j has (p1+1)·(i+j)−1 digits and the scales' sum,
+  so the last is case A's or B's type and nothing on the way passes 31
+  (D**3, D FIXED DECIMAL(5,2), is DEC(17,6)), and two constants fold
+  exactly as products do. Anything else is the new `Power` node
+  (`tree.go`), of FLOAT type: the base's own when it is FLOAT and the
+  exponent FIXED(p,0) (case C), else `floatResult`'s, the base converted
+  (`toFloat`); an integer exponent stays one, made FIXED BINARY if decimal
+  (`toBinary`), so I**J of two FIXED BINARY(31) values is FLOAT BINARY(31),
+  D, by OTS$POWDJ; any other is made FLOAT of the power's type. A power of
+  two constants with an integer exponent is folded as OTS$POWxJ computes it
+  (`foldPower`: PowerBySquaring with vaxfloat's operations in the format),
+  only when no step overflows, underflows, or divides by zero and the base
+  isn't 0 to a power of 0 or less. The IR's `Power` statement
+  (`ir/lowerpower.go`) names the routine by format and exponent, OTS$POWRJ,
+  POWDJ, POWGJ, POWHJ_R3 or OTS$POWRR, POWDD, POWGG, POWHH_R3, its result
+  in a floating temporary or straight in the target unless the target has
+  an index (the call changes the registers it would be in). The code
+  generator (`codegen/power.go`) pushes the exponent (PUSHL) and the base
+  by value (PUSHL, `MOVQ x,-(SP)`, `MOVO x,-(SP)`), CALLS with the count
+  of longwords, and copies the result from R0 by MOVL, MOVQ, or MOVO; an H
+  routine's R2 and R3 join the entry mask. The `**` NOTIMPL is gone (the
+  `notimpl.pli` case is now a CHARACTER operand of `**`). Golden
+  `power.pli` in `sema/testdata`, `ir/testdata`, and `codegen/testdata`;
+  the corpus's `powers.pli` (also with paging on) and `powund.pli`
+  (MTH$_UNDEXP of 0**-1 through VMS's catch-all), and the variant
+  `powfmts.pli`, built without and with `/G_FLOAT` (D, then G and H through
+  all four OTS$POWG and OTS$POWH routines), every value worked by an
+  independent model of VAX rounding and PowerBySquaring before the run,
+  which matched it. PLI.md's chapter 2 example (CUBES) now stops at PUT
+  EDIT (Phase 128), and its list of what the compiler handles has `**`.
+  Choices, unconfirmed: `x ** 0` and a power past 31 digits' room are
+  FLOAT (A.6's n ≥ 1); an exponent written with a sign (`X**-1`, `X**+2`
+  is `X**2`, the prefix + dropping out) isn't an unsigned constant; a
+  constant FLOAT ** FLOAT power isn't folded, nor one that would fail, so
+  both behave at run time as variables would; the base of cases A and B is
+  evaluated once per factor, which nothing PL/I has yet can tell apart,
+  but a function reference (Phase 125) will be called once per factor
+  until the products read one held value (carried forward); `2E0**-2`,
+  FLOAT DECIMAL(1), is written `3.E-01`, its one digit rounded, as
+  A.3.1.2 makes any FLOAT DECIMAL(1) value.

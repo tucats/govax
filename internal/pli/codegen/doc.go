@@ -77,6 +77,12 @@
 // with OPTIONS(UNDERFLOW) sets the PSW's FU bit after its .ENTRY, BISPSW
 // #^X40, since CALLS clears it: a floating underflow then traps.
 //
+// A Power is power.go's: the exponent and the base pushed by value (PUSHL,
+// MOVQ x,-(SP), or MOVO x,-(SP)), CALLS with the count of longwords, then
+// MOVL, MOVQ, or MOVO from R0 into the result, bits copied rather than a
+// floating move. An H power's routine changes R2 and R3 too, so they join
+// the entry mask.
+//
 // # Array elements
 //
 // An element whose subscripts aren't all constants is a place with an

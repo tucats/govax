@@ -130,6 +130,12 @@
 // FloatCmp with its conversions as its own statements. A procedure with
 // OPTIONS(UNDERFLOW) is a Routine with Underflow set.
 //
+// A FLOAT power, sema's Power, is a Power statement (lowerpower.go): a call
+// of MTHRTL's OTS$POWxJ (an integer exponent, a longword) or OTS$POWxx (a
+// FLOAT one, the base's format), the arguments by value and the result
+// from R0 and up; the VAX has no instruction for it. A FIXED power is
+// already multiplications.
+//
 // # Conversions
 //
 // Sema's Convert, a value of one arithmetic kind made another, becomes

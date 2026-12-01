@@ -170,6 +170,13 @@ func Statement(s Stmt) string {
 		return fmt.Sprintf("float %s = %s(%s, %s)", floating(s.To), s.Kind, floating(s.Left), floating(s.Right))
 	case *FloatMove:
 		return fmt.Sprintf("float %s = %s", floating(s.To), floating(s.From))
+	case *Power:
+		exponent := floating(s.Real)
+		if s.Integer != nil {
+			exponent = value(s.Integer)
+		}
+
+		return fmt.Sprintf("float %s = %s(%s, %s)", floating(s.To), s.Routine, floating(s.Base), exponent)
 	case *LongToPacked:
 		return fmt.Sprintf("packed %s = cvt(%s)", packed(s.To), value(s.From))
 	case *PackedToLong:

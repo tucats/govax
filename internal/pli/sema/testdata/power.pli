@@ -1,0 +1,46 @@
+/* Exponentiation (Phase 123's subtask 7, A.6): IBM's cases A and B as
+   products by squaring, case C and the rest FLOAT by the OTS$ powers,
+   constants folded when the exponent is an integer. */
+POWER: PROC OPTIONS(MAIN);
+    DECLARE I FIXED BIN(15), J FIXED BIN(31), B FIXED BIN(7,3);
+    DECLARE D FIXED DEC(5,2), E FIXED DEC(15), K FIXED DEC(3);
+    DECLARE X FLOAT BIN(24), Y FLOAT DEC(15), Z FLOAT BIN(53);
+
+    /* Case A: FIXED DECIMAL to an unsigned integer constant. */
+    D = D ** 2;
+    E = D ** 3;
+    E = K ** 7;
+    E = E ** 2;
+    /* Case B: FIXED BINARY. */
+    J = I ** 2;
+    J = B ** 3;
+    /* Constants of cases A and B fold exactly. */
+    E = 3 ** 4;
+    E = 1.5 ** 2;
+    /* Past 31 digits, a power of 0, or a signed exponent: FLOAT. */
+    Z = E ** 2;
+    Z = I ** 0;
+    Z = I ** -1;
+    /* Case C: FLOAT to an integer, the base's type. */
+    X = X ** 3;
+    X = X ** J;
+    Y = Y ** K;
+    Y = Y ** -2;
+    /* Any other: FLOAT of the derived type. */
+    Z = I ** J;
+    Z = J ** X;
+    X = X ** 0.5E0;
+    X = X ** D;
+    Z = Y ** Z;
+    /* Right to left (12.3), and a power in an expression. */
+    Z = 2 ** I ** 2;
+    X = -X ** 2 + 1;
+    /* Constants with an integer exponent fold as OTS$POWxJ computes. */
+    X = 2E0 ** 10;
+    X = 2E0 ** -2;
+    X = 2 ** -1;
+    /* One that would fail, or has a FLOAT exponent, is left to run time. */
+    X = 0E0 ** 0;
+    X = 2E0 ** 0.5E0;
+    X = 1E30 ** 2;
+END POWER;

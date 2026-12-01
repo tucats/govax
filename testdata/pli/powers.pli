@@ -1,0 +1,34 @@
+/* Exponentiation by IBM's special cases (Phase 123's A.6): a FIXED
+   DECIMAL or FIXED BINARY value to a small unsigned integer constant is
+   FIXED, (p+1)*n-1 digits and n times the scale, computed exactly by
+   multiplications (D**3 is DEC(17,6)); a FLOAT value to an integer keeps
+   its own type, by OTS$POWRJ or OTS$POWDJ; anything else is FLOAT of the
+   operands' derived type (I**J, both FIXED BINARY, is FLOAT BINARY(31), D,
+   by OTS$POWDJ), by OTS$POWxx when the exponent isn't an integer. Powers
+   group right to left, and constants with an integer exponent fold. */
+POWERS: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(15), J FIXED BINARY(31), B FIXED BINARY(7,3);
+    DECLARE D FIXED DECIMAL(5,2), K FIXED DECIMAL(3), E FIXED DECIMAL(15);
+    DECLARE X FLOAT BINARY(24), Y FLOAT BINARY(53);
+    DECLARE V(4) FIXED DECIMAL(9,2);
+
+    D = 1.5; I = 7; B = 1.25; K = -3; J = 3;
+    PUT LIST(D**2, D**3, I**2, B**3);
+    PUT SKIP LIST(K**7, -K**2, 3**4, 1.5**2, 2**10);
+    E = 99999; E = E**3;
+    PUT SKIP LIST(E, E**2);
+
+    X = 2; Y = 10;
+    PUT SKIP LIST(X**I, X**-1, X**0.5E0, X**K);
+    PUT SKIP LIST(I**J, I**K, J**X, Y**-3, Y**0.5E0);
+    PUT SKIP LIST(2**3**2, -X**2, (-X)**2, 2E0**-2, I**0);
+
+    /* Compound interest on 1000.00 at 6%, a year at a time and as a power. */
+    V(1) = 1000;
+    DO I = 2 TO 4;
+        V(I) = V(I-1) * 1.06;
+    END;
+    PUT SKIP LIST(V);
+    Y = 1000 * 1.06E0**3;
+    PUT SKIP LIST(Y, 1000 * 1.06**3);
+END POWERS;

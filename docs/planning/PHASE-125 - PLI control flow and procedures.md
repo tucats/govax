@@ -56,6 +56,11 @@ Every control statement and the whole of PL/I's procedure model:
   so Phase 127's non-local GOTO and ON-units use them unchanged.
 - The answer to an internal procedure passed to non-PL/I code (a thunk
   or a refusal), settled in the survey.
+- A FIXED power of a small constant (PHASE-123's A.6, cases A and B) is
+  written by sema as its products, the base's expression once per factor
+  (`sema/power.go`'s `products`). Once a function reference can be an
+  operand, `F(X)**3` must call F once: the products read one value held
+  in a temporary.
 
 ## Design notes
 

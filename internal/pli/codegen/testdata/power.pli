@@ -1,0 +1,19 @@
+/* Exponentiation: FIXED powers of small constants as products, FLOAT ones
+   by the OTS$ routines with their arguments by value, an integer exponent
+   as a longword (OTS$POWxJ), a FLOAT one in the base's format (POWxx). */
+POWER: PROC OPTIONS(MAIN);
+    DECLARE I FIXED BIN(15), J FIXED BIN(31), K FIXED DEC(3);
+    DECLARE D FIXED DEC(5,2), E FIXED DEC(15);
+    DECLARE X FLOAT BIN(24), Z FLOAT BIN(53), V(3) FLOAT BIN(53);
+    D = D ** 2;
+    J = I ** 3;
+    X = X ** I;
+    X = X ** 0.5E0;
+    Z = I ** J;
+    Z = X ** K;
+    Z = Z ** X;
+    V(I) = Z ** 2;
+    X = -X ** 2 + 1;
+    IF Z ** 2 > 1 THEN X = 2E0 ** -2;
+    PUT LIST(X ** 2, E ** 2);
+END POWER;

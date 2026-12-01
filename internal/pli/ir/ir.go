@@ -473,7 +473,22 @@ type FloatToLong struct {
 	From Floating
 }
 
+// Power computes Base ** Exponent into To by one of MTHRTL's OTS$ routines
+// (lowerpower.go): Routine takes its arguments by value, the base's
+// longwords then the exponent's, and returns the result in R0 and up, two
+// longwords for D and G, four for H (the _R3 routines). Integer is the
+// exponent of an OTS$POWxJ routine, a longword; Real, of Base's format, an
+// OTS$POWxx routine's, when Integer is nil. To has no index: the call
+// changes the registers one would be in.
+type Power struct {
+	Routine  string
+	To, Base Floating
+	Integer  Value
+	Real     Floating
+}
+
 func (*Line) stmt()         {}
+func (*Power) stmt()        {}
 func (*Assign) stmt()       {}
 func (*Move) stmt()         {}
 func (*Call) stmt()         {}

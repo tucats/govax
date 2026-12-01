@@ -140,7 +140,7 @@ CUBES: PROCEDURE OPTIONS(MAIN);
     DECLARE X FLOAT;
     DO I = 1 TO 3;
         X = I**3;
-        PUT SKIP LIST(I, X);
+        PUT SKIP EDIT(I, X) (F(3), E(14,6));
     END;
 END CUBES;
 $ PLI CUBES
@@ -148,10 +148,10 @@ $ PLI CUBES
   at line 3 of DUA1:[WORK]CUBES.PLI;1
       DO I = 1 TO 3;
          ^
-%PLIG-E-NOTIMPL, the ** operator is not implemented yet
-  at line 4 of DUA1:[WORK]CUBES.PLI;1
-          X = I**3;
-               ^
+%PLIG-E-NOTIMPL, PUT's EDIT option is not implemented yet
+  at line 5 of DUA1:[WORK]CUBES.PLI;1
+          PUT SKIP EDIT(I, X) (F(3), E(14,6));
+                   ^
 %PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
 %DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
 ```
@@ -163,7 +163,7 @@ What the compiler handles so far: one external procedure with
 BASED, CONTROLLED, and DEFINED (declarations are
 [chapter 5](#5-declarations-scope-and-storage)), converted from one
 arithmetic type to another wherever they meet; fixed- and floating-point
-constants and character strings; assignment; `+`, `-`, `*`, and `/`, the
+constants and character strings; assignment; `+`, `-`, `*`, `/`, and `**`, the
 comparisons, and `&`, `|`, and `^`; `IF ... THEN ... ELSE`, `DO; ...
 END;`, `DO WHILE`, and `DO v = m TO n BY k` with `v` of any arithmetic type; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
 `RETURN`, `STOP`, `%INCLUDE 'file';`, and `%REPLACE`. The programs in

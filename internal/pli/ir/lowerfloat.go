@@ -116,6 +116,8 @@ func (l *lowerer) fltInto(e sema.Expr, into *Floating) Floating {
 		l.add(&Float{Kind: Neg, To: to, Left: x})
 
 		return to
+	case *sema.Power:
+		return l.power(e, into)
 	case *sema.Arith:
 		left, right := l.fltAs(e.Left, t.Format), l.fltAs(e.Right, t.Format)
 		to := l.floatResult(into, t.Format)
@@ -164,7 +166,7 @@ func (l *lowerer) storeFloat(to Mem, t sema.Type, e sema.Expr) {
 	dst := Floating{At: to, Format: t.Format}
 
 	switch e.(type) {
-	case *sema.Arith, *sema.Unary, *sema.Convert:
+	case *sema.Arith, *sema.Unary, *sema.Convert, *sema.Power:
 		if e.Type().Format == t.Format {
 			l.fltInto(e, &dst)
 

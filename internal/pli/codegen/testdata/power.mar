@@ -1,0 +1,160 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for POWER, the main procedure: a frame of 112 bytes below FP
+;   I    FIXED BINARY(15)          -42(FP)   POWER.I
+;   J    FIXED BINARY(31)          -4(FP)    POWER.J
+;   K    FIXED DECIMAL(3)          -44(FP)   POWER.K
+;   D    FIXED DECIMAL(5,2)        -47(FP)   POWER.D
+;   E    FIXED DECIMAL(15)         -55(FP)   POWER.E
+;   X    FLOAT BINARY(24)          -8(FP)    POWER.X
+;   Z    FLOAT BINARY(53)          -16(FP)   POWER.Z
+;   V    (1:3) FLOAT BINARY(53)    -40(FP)   POWER.V
+;   $P1  a FIXED DECIMAL value     -64(FP)   POWER.$P1
+;   $F1  a FLOAT value             -68(FP)   POWER.$F1
+;   $F2  a FLOAT value             -72(FP)   POWER.$F2
+;   $T1  a converted value         -76(FP)   POWER.$T1
+;   $F3  a FLOAT value             -84(FP)   POWER.$F3
+;   $D1  a LIST item's descriptor  -96(FP)   POWER.$D1
+;   $P2  a FIXED DECIMAL value     -112(FP)  POWER.$P2
+;
+POWER.I = -42				; I, FIXED BINARY(15)
+POWER.J = -4				; J, FIXED BINARY(31)
+POWER.K = -44				; K, FIXED DECIMAL(3)
+POWER.D = -47				; D, FIXED DECIMAL(5,2)
+POWER.E = -55				; E, FIXED DECIMAL(15)
+POWER.X = -8				; X, FLOAT BINARY(24)
+POWER.Z = -16				; Z, FLOAT BINARY(53)
+POWER.V = -40				; V, (1:3) FLOAT BINARY(53)
+POWER.$P1 = -64				; $P1, a FIXED DECIMAL value
+POWER.$F1 = -68				; $F1, a FLOAT value
+POWER.$F2 = -72				; $F2, a FLOAT value
+POWER.$T1 = -76				; $T1, a converted value
+POWER.$F3 = -84				; $F3, a FLOAT value
+POWER.$D1 = -96				; $D1, a LIST item's descriptor
+POWER.$P2 = -112			; $P2, a FIXED DECIMAL value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+POWER.$K1:
+	.LONG	^X00004000		; F_floating 5.0000000E-01
+POWER.$K2:
+	.LONG	^X00004080		; F_floating 1.0000000E+00
+POWER.$K3:
+	.LONG	^X00004080,^X00000000	; D_floating 1.0000000000000000E+00
+POWER.$K4:
+	.LONG	^X00003F80		; F_floating 2.5000000E-01
+POWER.$K5:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+POWER.$K6:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_F,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,8,0,0			; scale, digits
+POWER.$K7:				; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_P,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Exponentiation: FIXED powers of small constants as products, FLOAT ones
+;    2     by the OTS$ routines with their arguments by value, an integer exponent
+;    3     as a longword (OTS$POWxJ), a FLOAT one in the base's format (POWxx). */
+;    4  POWER: PROC OPTIONS(MAIN);
+	.ENTRY	POWER,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#112,SP			; the frame
+;    5      DECLARE I FIXED BIN(15), J FIXED BIN(31), K FIXED DEC(3);
+;    6      DECLARE D FIXED DEC(5,2), E FIXED DEC(15);
+;    7      DECLARE X FLOAT BIN(24), Z FLOAT BIN(53), V(3) FLOAT BIN(53);
+;    8      D = D ** 2;
+	MULP	#5,POWER.D(FP),#5,POWER.D(FP),#11,POWER.$P1(FP)
+	ASHP	#-2,#11,POWER.$P1(FP),#0,#5,POWER.D(FP)
+;    9      J = I ** 3;
+	CVTWL	POWER.I(FP),R0
+	CVTLF	R0,POWER.$F1(FP)
+	PUSHL	#3
+	PUSHL	POWER.$F1(FP)
+	CALLS	#2,G^OTS$POWRJ
+	MOVL	R0,POWER.$F2(FP)
+	CVTFL	POWER.$F2(FP),POWER.$T1(FP)
+	MOVL	POWER.$T1(FP),POWER.J(FP)
+;   10      X = X ** I;
+	CVTWL	POWER.I(FP),R0
+	PUSHL	R0
+	PUSHL	POWER.X(FP)
+	CALLS	#2,G^OTS$POWRJ
+	MOVL	R0,POWER.X(FP)
+;   11      X = X ** 0.5E0;
+	PUSHL	POWER.$K1
+	PUSHL	POWER.X(FP)
+	CALLS	#2,G^OTS$POWRR
+	MOVL	R0,POWER.X(FP)
+;   12      Z = I ** J;
+	CVTWL	POWER.I(FP),R0
+	CVTLD	R0,POWER.$F3(FP)
+	PUSHL	POWER.J(FP)
+	MOVQ	POWER.$F3(FP),-(SP)
+	CALLS	#3,G^OTS$POWDJ
+	MOVQ	R0,POWER.Z(FP)
+;   13      Z = X ** K;
+	CVTPL	#3,POWER.K(FP),POWER.$T1(FP)
+	PUSHL	POWER.$T1(FP)
+	PUSHL	POWER.X(FP)
+	CALLS	#2,G^OTS$POWRJ
+	MOVL	R0,POWER.$F1(FP)
+	CVTFD	POWER.$F1(FP),POWER.Z(FP)
+;   14      Z = Z ** X;
+	CVTFD	POWER.X(FP),POWER.$F3(FP)
+	MOVQ	POWER.$F3(FP),-(SP)
+	MOVQ	POWER.Z(FP),-(SP)
+	CALLS	#4,G^OTS$POWDD
+	MOVQ	R0,POWER.Z(FP)
+;   15      V(I) = Z ** 2;
+	PUSHL	#2
+	MOVQ	POWER.Z(FP),-(SP)
+	CALLS	#3,G^OTS$POWDJ
+	MOVQ	R0,POWER.$F3(FP)
+	CVTWL	POWER.I(FP),R0
+	MOVD	POWER.$F3(FP),POWER.V-8(FP)[R0]
+;   16      X = -X ** 2 + 1;
+	PUSHL	#2
+	PUSHL	POWER.X(FP)
+	CALLS	#2,G^OTS$POWRJ
+	MOVL	R0,POWER.$F2(FP)
+	MNEGF	POWER.$F2(FP),POWER.$F1(FP)
+	ADDF3	POWER.$F1(FP),POWER.$K2,POWER.X(FP)
+;   17      IF Z ** 2 > 1 THEN X = 2E0 ** -2;
+	PUSHL	#2
+	MOVQ	POWER.Z(FP),-(SP)
+	CALLS	#3,G^OTS$POWDJ
+	MOVQ	R0,POWER.$F3(FP)
+	CMPD	POWER.$F3(FP),POWER.$K3
+	BGTR	POWER.$2
+	BRW	POWER.$1
+POWER.$2:
+	MOVF	POWER.$K4,POWER.X(FP)
+POWER.$1:				; after the IF
+;   18      PUT LIST(X ** 2, E ** 2);
+	PUSHAB	POWER.$K5
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	PUSHL	#2
+	PUSHL	POWER.X(FP)
+	CALLS	#2,G^OTS$POWRJ
+	MOVL	R0,POWER.$F2(FP)
+	MOVQ	POWER.$K6,POWER.$D1(FP)
+	MOVL	POWER.$K6+8,POWER.$D1+8(FP)
+	MOVAB	POWER.$F2(FP),POWER.$D1+4(FP)
+	PUSHAB	POWER.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	MULP	#15,POWER.E(FP),#15,POWER.E(FP),#31,POWER.$P2(FP)
+	MOVQ	POWER.$K7,POWER.$D1(FP)
+	MOVL	POWER.$K7+8,POWER.$D1+8(FP)
+	MOVAB	POWER.$P2(FP),POWER.$D1+4(FP)
+	PUSHAB	POWER.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+;   19  END POWER;
+	MOVL	#1,R0
+	RET
+
+	.END	POWER

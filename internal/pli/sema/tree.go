@@ -417,6 +417,17 @@ type Arith struct {
 	T           Type
 }
 
+// Power is Base ** Exponent of FLOAT type T (PHASE-123's A.6), computed
+// when the program runs by one of MTHRTL's OTS$ routines: Base is of type
+// T, and Exponent either an integer, FIXED BINARY(p,0) (OTS$POWxJ, the
+// exponent a longword), or a FLOAT value of type T (OTS$POWxx). A power of
+// a FIXED base to a small unsigned integer constant is no Power: sema
+// writes it as its products (power.go).
+type Power struct {
+	Base, Exponent Expr
+	T              Type
+}
+
 // Convert is Operand's value converted to the arithmetic type T, of
 // another kind, or of another scale where no operation lines it up
 // (PHASE-123's A.5): FIXED BINARY and FIXED DECIMAL truncated toward zero
@@ -453,6 +464,7 @@ func (e *Elem) Type() Type    { return e.Sym.Type }
 func (e *Unary) Type() Type   { return e.T }
 func (e *Arith) Type() Type   { return e.T }
 func (e *Convert) Type() Type { return e.T }
+func (e *Power) Type() Type   { return e.T }
 func (e *Held) Type() Type    { return e.T }
 func (e *Compare) Type() Type { return bit1 }
 func (e *Logical) Type() Type { return bit1 }
@@ -464,6 +476,7 @@ func (e *Elem) Position() source.Pos    { return e.Pos }
 func (e *Unary) Position() source.Pos   { return e.Pos }
 func (e *Arith) Position() source.Pos   { return e.Left.Position() }
 func (e *Convert) Position() source.Pos { return e.Operand.Position() }
+func (e *Power) Position() source.Pos   { return e.Base.Position() }
 func (e *Held) Position() source.Pos    { return e.Pos }
 func (e *Compare) Position() source.Pos { return e.Left.Position() }
 func (e *Logical) Position() source.Pos { return e.Left.Position() }

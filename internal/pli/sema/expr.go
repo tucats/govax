@@ -159,7 +159,7 @@ func (a *analyzer) infix(e *ast.Infix) Expr {
 
 	switch e.Op {
 	case lex.Power:
-		a.notImpl(e.OpPos, "the ** operator")
+		return a.power(e.OpPos, left, right)
 	case lex.Concat:
 		a.notImpl(e.OpPos, "the || operator")
 	case lex.Plus, lex.Minus, lex.Star, lex.Slash:

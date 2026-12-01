@@ -1,0 +1,11 @@
+/* A power with no value: 0 to a negative power, which MTHRTL's OTS$POWRJ
+   signals as MTH$_UNDEXP; before Phase 127's ON-units VMS's catch-all
+   reports it, and the line PUT LIST had begun is written as the image
+   ends. */
+POWUND: PROCEDURE OPTIONS(MAIN);
+    DECLARE X FLOAT BINARY(24), I FIXED BINARY(31);
+    X = 0; I = -1;
+    PUT LIST('before', X);
+    X = X ** I;
+    PUT SKIP LIST('never');
+END POWUND;
