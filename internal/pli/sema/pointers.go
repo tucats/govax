@@ -55,6 +55,20 @@ func (a *analyzer) locate(e Expr, q Expr) Expr {
 			return &broken{pos: e.Position()}
 		}
 
+		// A defined variable's base is analyzed at its first use.
+		if sym.Home() == DefinedHome {
+			major := sym
+			if sym.Member != nil {
+				major = sym.Member.Major
+			}
+
+			if !a.defineOf(major) {
+				return &broken{pos: e.Position()}
+			}
+
+			a.usesDefined(major)
+		}
+
 		return e
 	}
 

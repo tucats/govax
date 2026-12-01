@@ -89,7 +89,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
    variable located by an offset, null offsets.
 5. **CONTROLLED** and ALLOCATION (done 2026-12-01): generations stacked by GOVAX$PLIRTL,
    ADDR of a generation, ERROR with none.
-6. **DEFINED and POSITION**: simple and string overlay defining, a base
+6. **DEFINED and POSITION** (done 2026-12-01): simple and string overlay defining, a base
    reference's subscripts evaluated at each use, the VAX's looser
    matching; UNION checked in the IR.
 7. **REFER**: a based structure's extents read from its own members.
@@ -207,6 +207,27 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   file must keep. Corpus: `control.pli` (both paging modes) and
   `ctlerr.pli`; goldens `controlled` in sema (every message), ir, and
   codegen. PLI.md's 8.4.
+- **2026-12-01:** Subtask 6, defined variables. sema (`defined.go`):
+  DEFINED's home (`DefinedHome`), DEFINED and POSITION in the subset and
+  on major structures; the base reference and the position analyzed in
+  the declaring block at the first use (`defineOf`, from `locate`), its
+  variables marked for the using block's link (`usesDefined`); the rules:
+  identical types and shapes, or the same string overlay (`overlayOf`,
+  the STRING built-in's test), POSITION only with an overlay
+  (DEFPOSITION), anything else no larger than the base accepted with
+  DEFMATCH unless both are scalars of four bytes or fewer (A.7, for
+  Sample Program 18-1), DEFSIZE past the base's end (from a constant
+  position), DEFBASE for a based, defined, controlled, or VALUE base. The
+  IR: `definedMem`, the base's place lowered at each reference, moved on
+  by POSITION (bytes, or bits for a bit overlay: `bitAt`) and by a
+  member's place. UNION's members are read through each other in the
+  corpus program. Found while testing: govax's assembler took the name
+  DEFINED, alone, as its DEFINED("sym") function (an eVAX console
+  extension MACRO-32 hasn't), so `.END DEFINED`, a program named DEFINED,
+  failed to assemble; fixed in `internal/asm` (no argument list, no
+  call), MACRO-32's behavior winning. Corpus: `defined.pli` (both paging
+  modes); goldens `defined` in sema (every message), ir, and codegen.
+  PLI.md's 8.5.
 
 # Part A — the survey (2026-12-01)
 

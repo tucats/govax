@@ -593,8 +593,11 @@ func memberPlace(sym *sema.Symbol) (int, Value) {
 // loaded into a temporary at each reference (9.5.5); any other
 // variable's, varMem's.
 func (l *lowerer) symMem(sym *sema.Symbol, locator sema.Expr) Mem {
-	if sym.Home() == sema.ControlledHome {
+	switch sym.Home() {
+	case sema.ControlledHome:
 		return l.generation(sym)
+	case sema.DefinedHome:
+		return l.definedMem(sym)
 	}
 
 	if locator == nil || sym.Home() != sema.BasedHome {
@@ -764,6 +767,65 @@ func (l *lowerer) controlledAddr(sym *sema.Symbol) Value {
 	})
 
 	return &Load{From: t, W: Long}
+}
+
+// definedMem is a defined variable's (or its member's) place (9.7): its
+// base reference's, lowered now so that the base's subscripts are
+// evaluated at each reference, moved on by POSITION (a character's or a
+// bit's) and by the member's place in its structure.
+func (l *lowerer) definedMem(sym *sema.Symbol) Mem {
+	major := sym
+	if sym.Member != nil {
+		major = sym.Member.Major
+	}
+
+	m := l.placeOf(major.Defined)
+
+	if major.Position != nil {
+		pos := &Op{Kind: Sub, Left: l.long(major.Position), Right: &Const{Value: 1, W: Long}}
+
+		if bitsOnly(major) {
+			m = bitAt(m, pos)
+		} else {
+			m = after(m, pos)
+		}
+	}
+
+	offset, bit := memberPlace(sym)
+	if offset != 0 {
+		m = after(m, &Const{Value: int64(offset), W: Long})
+	}
+
+	if bit != nil {
+		m = bitAt(m, bit)
+	}
+
+	return m
+}
+
+// bitsOnly reports whether a structure's every scalar is an unaligned bit
+// string, so that a position in it counts bits.
+func bitsOnly(sym *sema.Symbol) bool {
+	only := true
+
+	var visit func(*sema.Symbol)
+	visit = func(s *sema.Symbol) {
+		if !s.IsStructure() {
+			if s.Type.Kind != sema.Bit {
+				only = false
+			}
+
+			return
+		}
+
+		for _, m := range s.Member.Members {
+			visit(m)
+		}
+	}
+
+	visit(sym)
+
+	return only
 }
 
 // The GOVAX$PLIRTL routines of ALLOCATE and FREE (PLIRTL_STORAGE).

@@ -62,13 +62,16 @@ const (
 	// ControlledHome is CONTROLLED: generations in the heap, the newest a
 	// static anchor's (9.6).
 	ControlledHome
+
+	// DefinedHome is DEFINED: another variable's storage (9.7).
+	DefinedHome
 )
 
 // homeNames are the homes as the dump and the storage map show them.
 var homeNames = [...]string{
 	FrameHome: "frame", StaticHome: "static", ReadOnlyHome: "readonly", ExternalHome: "external",
 	GlobalDefHome: "globaldef", GlobalRefHome: "globalref", ValueHome: "value", BasedHome: "based",
-	ControlledHome: "controlled",
+	ControlledHome: "controlled", DefinedHome: "defined",
 }
 
 // String is the home's name.
@@ -98,6 +101,8 @@ func (s *Symbol) Home() Home {
 		return BasedHome
 	case set.Storage == ControlledStorage:
 		return ControlledHome
+	case set.Storage == DefinedStorage:
+		return DefinedHome
 	case set.Global == GlobalRef:
 		return GlobalRefHome
 	case set.Global == GlobalDef:
@@ -158,7 +163,7 @@ func (s *Symbol) placeText() string {
 	switch h := s.Home(); h {
 	case FrameHome:
 		return fmt.Sprintf("at %d", s.Offset)
-	case GlobalRefHome, ValueHome, BasedHome, ControlledHome:
+	case GlobalRefHome, ValueHome, BasedHome, ControlledHome, DefinedHome:
 		return h.String()
 	default:
 		return h.String() + " " + s.Psect()

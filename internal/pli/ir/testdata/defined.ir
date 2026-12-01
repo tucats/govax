@@ -1,0 +1,18 @@
+routine DEFS main frame 68
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  V      -44   40  (1:10) FIXED BINARY(31)
+  slot  ZIP    -64   20  CHARACTER(20)
+  slot  FLAGS  -66   2   BIT(16)
+  datum $K1    text "z         "
+B1:
+  ; line 2
+  ; line 6
+  assign I = 3.L
+  ; line 7
+  assign V-4[I.L*4] = 9.L
+  ; line 8
+  move ZIP[sub(I.L, 1.L)*1](10) = $K1(10)
+  ; line 9
+  insert FLAGS{bit 4.L}:8.L = 1.L
+  ; line 10
+  return 1.L

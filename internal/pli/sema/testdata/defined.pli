@@ -1,0 +1,21 @@
+/* Defined variables (Phase 126's A.7). */
+DEFS: PROCEDURE OPTIONS(MAIN);
+    DECLARE A(4) FIXED BINARY(31), B(4) FIXED BINARY(31) DEFINED(A),
+            C CHARACTER(8), D CHARACTER(3) DEFINED(C) POSITION(2),
+            E FIXED BINARY(31) DEFINED(C) POSITION(2),
+            F CHARACTER(3) DEFINED(C) POSITION(0),
+            G FLOAT BINARY(53) DEFINED(C),
+            H FIXED BINARY(15) DEFINED(C),
+            P POINTER, X FIXED BINARY(31) BASED(P),
+            Y FIXED BINARY(31) DEFINED(X), Z FIXED BINARY(31) DEFINED(B(1)),
+            BIG CHARACTER(20) DEFINED(C), I FIXED BINARY(31);
+    B(2) = 1;
+    D = 'abc';
+    I = E;
+    D = F;
+    G = 1;
+    H = 2;
+    I = Y;
+    I = Z;
+    BIG = 'x';
+END DEFS;

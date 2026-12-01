@@ -36,12 +36,18 @@ func (a *Assembler) callFunction(name string, c *cursor) (value uint32, matched 
 }
 
 // callDefined implements DEFINED("SYMBOL"): 1 if the named symbol is
-// defined (with no pending forward references), 0 otherwise.
+// defined (with no pending forward references), 0 otherwise. DEFINED with
+// no argument list after it is no call at all but a symbol of that name,
+// as MACRO-32 has no such function: a PL/I program named DEFINED has a
+// routine DEFINED, and .END DEFINED names it.
 func (a *Assembler) callDefined(c *cursor) (uint32, bool, error) {
+	before := c.pos
 	c.skipBlanks()
 
 	if c.peek() != '(' {
-		return 0, true, vmserrors.New(vmserrors.VAX_DEFARG)
+		c.pos = before
+
+		return 0, false, nil
 	}
 
 	c.next()

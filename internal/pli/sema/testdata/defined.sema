@@ -1,0 +1,30 @@
+-      FILE BLOCK
+2:1      DEFS  entry  external
+2:1    PROCEDURE DEFS OPTIONS(MAIN) frame 32
+3:13     A  (1:4) FIXED BINARY(31)  strides 4  origin -4  at -16
+3:36     B  (1:4) FIXED BINARY(31)  strides 4  origin -4  defined
+4:13     C  CHARACTER(8)  at -32
+4:29     D  CHARACTER(3)  defined
+5:13     E  FIXED BINARY(31)  defined
+6:13     F  CHARACTER(3)  defined
+7:13     G  FLOAT BINARY(53)  defined
+8:13     H  FIXED BINARY(15)  defined
+9:13     P  POINTER  at -20
+9:24     X  FIXED BINARY(31)  based
+10:13    Y  FIXED BINARY(31)  defined
+10:44    Z  FIXED BINARY(31)  defined
+11:13    BIG  CHARACTER(20)  defined
+11:43    I  FIXED BINARY(31)  at -24
+12:5     B(2:BIN(5)) = 1:BIN(5)
+13:5     D = 'abc':CHAR(3)
+16:5     G = 1.000000000000000E+00:FLT BIN(53) D
+17:5     H = 2:BIN(5)
+21:1   END DEFS
+--- messages
+5:52 DEFPOSITION E has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)
+6:48 DEFPOSITION F has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)
+7:13 DEFMATCH G matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)
+8:13 DEFMATCH H matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)
+10:40 DEFBASE Y can't be defined on that: a DEFINED variable's base is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)
+10:71 DEFBASE Z can't be defined on that: a DEFINED variable's base is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)
+11:13 DEFSIZE BIG reaches 20 bytes into its base, which has 8 (9.7)

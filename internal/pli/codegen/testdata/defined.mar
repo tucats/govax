@@ -1,0 +1,42 @@
+	.TITLE	T
+
+; Storage map for DEFS, the main procedure: a frame of 68 bytes below FP
+;   I      FIXED BINARY(31)         -4(FP)   DEFS.I
+;   V      (1:10) FIXED BINARY(31)  -44(FP)  DEFS.V
+;   ZIP    CHARACTER(20)            -64(FP)  DEFS.ZIP
+;   FLAGS  BIT(16)                  -66(FP)  DEFS.FLAGS
+;
+DEFS.I = -4				; I, FIXED BINARY(31)
+DEFS.V = -44				; V, (1:10) FIXED BINARY(31)
+DEFS.ZIP = -64				; ZIP, CHARACTER(20)
+DEFS.FLAGS = -66			; FLAGS, BIT(16)
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+DEFS.$K1:				; 'z         '
+	.ASCII	/z         /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Defined variables (Phase 126's A.7). */
+;    2  DEFS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	DEFS,^M<IV,DV>
+	SUBL2	#68,SP			; the frame
+;    3      DECLARE I FIXED BINARY(31), V(10) FIXED BINARY(31), S FIXED BINARY(31) DEFINED(V(I)),
+;    4              ZIP CHARACTER(20), ZONE CHARACTER(10) DEFINED(ZIP) POSITION(I),
+;    5              FLAGS BIT(16), 1 F DEFINED(FLAGS), 2 LOW BIT(4), 2 MID BIT(8);
+;    6      I = 3;
+	MOVL	#3,DEFS.I(FP)
+;    7      S = 9;
+	MOVL	DEFS.I(FP),R0
+	MOVL	#9,DEFS.V-4(FP)[R0]
+;    8      ZONE = 'z';
+	SUBL3	#1,DEFS.I(FP),R0
+	MOVAB	DEFS.ZIP(FP)[R0],R0
+	MOVQ	DEFS.$K1,(R0)
+	MOVW	DEFS.$K1+8,8(R0)
+;    9      MID = '1'B;
+	INSV	#1,#4,#8,DEFS.FLAGS(FP)
+;   10  END DEFS;
+	MOVL	#1,R0
+	RET
+
+	.END	DEFS

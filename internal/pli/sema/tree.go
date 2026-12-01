@@ -207,6 +207,14 @@ type Symbol struct {
 	locator Expr
 	area    Expr
 
+	// Defined is a DEFINED variable's base reference, and Position its
+	// POSITION, a FIXED BINARY(31) value (nil if none), both analyzed in
+	// its block when it is first used (defineOf; definedDone says that
+	// has been done) and lowered at each reference.
+	Defined     Expr
+	Position    Expr
+	definedDone bool
+
 	// Pass is how a declared entry's parameter is passed: PL/I's way, or
 	// by VALUE, ANY VALUE, or ANY (13.2.2).
 	Pass PassMode

@@ -99,6 +99,7 @@ Every program stays as later phases add theirs.
 | `areas.pli` | Areas and offsets: an AREA managed by the program through a based structure laid over it (its reserved first longword zero when made), a list of cells linked by OFFSETs made with the OFFSET built-in and walked through a based structure located by an offset, the area copied whole and the same offsets walking the copy, POINTER, pointer = offset and offset = pointer, NULL as the null offset (Phase 126) |
 | `control.pli` | Controlled variables: the manual's examples (STR's three generations freed newest first, NEXT_MOVE as a stack emptied by ALLOCATION, ADDR of a generation of STOPS kept by a based MIDPOINT while later ones hide it), a CHARACTER(N) CONTROLLED whose N is kept with each generation, and a recursive procedure pushing a generation per level (Phase 126) |
 | `ctlerr.pli` | A CONTROLLED variable used with no generation: PLIG$ERROR's message and SS$_ABORT until Phase 127 (Phase 126) |
+| `defined.pli` | Defined variables: the manual's NAMES on LIST (an array on an array), ZONE in ZIP by POSITION, A's ten CHARACTER(5) seen as B's five CHARACTER(10), S defined on V(I) following I, a bit string seen as a structure of bit fields, a UNION's members read through each other, and the User's Guide's FIXED BINARY(31) defined on an OFFSET (Phase 126) |
 
 ## Programs of several compilations
 

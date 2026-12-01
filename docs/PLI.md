@@ -2091,8 +2091,8 @@ can't be left out of the middle of a list (`CALL X(A,,B)`).
 
 *(In progress.)* PL/I's pointers and the storage classes beyond
 AUTOMATIC and STATIC (chapter 5 has those, and EXTERNAL, GLOBALDEF,
-GLOBALREF, READONLY, and VALUE). Still to come: DEFINED variables,
-REFER, and the storage built-ins.
+GLOBALREF, READONLY, and VALUE). Still to come: REFER and the storage
+built-ins.
 
 ### 8.1 Pointers and based variables
 
@@ -2252,6 +2252,40 @@ ALLOCATE and keeps it with that generation. Using a controlled variable
 ```
 %PLIG-F-ERROR, a CONTROLLED variable was used or freed with no generation allocated
 ```
+
+### 8.5 Defined variables
+
+A DEFINED variable has no storage of its own: it is another view of
+another variable's, its base (9.7). The base reference, subscripts and
+all, is evaluated at each reference, so a variable defined on `A(I)`
+follows I; with POSITION, the view starts that many characters (or
+bits) into the base:
+
+```pli
+DECLARE ZIP CHARACTER(20), ZONE CHARACTER(10) DEFINED(ZIP) POSITION(4),
+        A(10) CHARACTER(5), B(5) CHARACTER(10) DEFINED(A),
+        V(10) FIXED BINARY(31), S FIXED BINARY(31) DEFINED(V(I));
+
+DO I = 1 TO 10;
+    S = I * I;                     /* V(I) = I * I */
+END;
+```
+
+The manual's rules: the two must have identical types, or both be
+suitable for character string overlay defining (every part a fixed
+character string or a picture, packed together), or both for bit string
+overlay defining (every part an unaligned bit string); POSITION needs
+the second or third (`%PLIG-E-DEFPOSITION`). As VAX-11 PL/I did (the
+User's Guide's Sample Program 18-1 defines a FIXED BINARY(31) on an
+OFFSET), govax also takes a variable that matches by none of them as a
+view of its base's storage, warning (`%PLIG-W-DEFMATCH`) unless both are
+scalars of four bytes or fewer. A defined variable can't reach past its
+base's end (`%PLIG-E-DEFSIZE`), and its base must have storage of its
+own, not be based, defined, controlled, or VALUE (`%PLIG-E-DEFBASE`). A
+defined variable's own extents must be constants.
+
+A structure declared UNION (chapter 5) is the other way to see storage
+two ways: its members share it.
 
 ## 9. Conditions and ON-units
 

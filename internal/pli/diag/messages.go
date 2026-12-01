@@ -355,17 +355,21 @@ var messages = map[string]kind{
 
 	// Pointers and based variables (9.5). LOCNEED, NOLOCNEED, and
 	// NOTLOCATOR are the User's Guide's; ADDRARG is govax's.
-	"LOCNEED":    {Error, "%s is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)"},
-	"NOLOCNEED":  {Error, "%s isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)"},
-	"NOTLOCATOR": {Error, "%s isn't a pointer or offset value, which a locator qualifier must be (9.5.5)"},
-	"NOTBASED":   {Error, "%s isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)"},
-	"CTLSET":     {Error, "an ALLOCATE of %s, a CONTROLLED variable, can't have SET: its generations are its own (9.5.3)"},
-	"NOTCTL":     {Error, "the ALLOCATION built-in takes a CONTROLLED variable's name, not %s (19.2)"},
-	"ALLOCSET":   {Error, "an ALLOCATE of %s needs SET(pointer): its declaration names no pointer variable to set (9.5.3)"},
-	"OFFSETAREA": {Error, "%s can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)"},
-	"AREAUSE":    {Error, "an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)"},
-	"AREAASSIGN": {Error, "this %s value can't be given to %s: an area is given only an area of its extent, and is in no other expression (9.5.1.2)"},
-	"ADDRARG":    {Error, "%s takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)"},
+	"LOCNEED":     {Error, "%s is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)"},
+	"NOLOCNEED":   {Error, "%s isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)"},
+	"NOTLOCATOR":  {Error, "%s isn't a pointer or offset value, which a locator qualifier must be (9.5.5)"},
+	"NOTBASED":    {Error, "%s isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)"},
+	"CTLSET":      {Error, "an ALLOCATE of %s, a CONTROLLED variable, can't have SET: its generations are its own (9.5.3)"},
+	"NOTCTL":      {Error, "the ALLOCATION built-in takes a CONTROLLED variable's name, not %s (19.2)"},
+	"ALLOCSET":    {Error, "an ALLOCATE of %s needs SET(pointer): its declaration names no pointer variable to set (9.5.3)"},
+	"OFFSETAREA":  {Error, "%s can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)"},
+	"AREAUSE":     {Error, "an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)"},
+	"AREAASSIGN":  {Error, "this %s value can't be given to %s: an area is given only an area of its extent, and is in no other expression (9.5.1.2)"},
+	"DEFBASE":     {Error, "%s can't be defined on that: a DEFINED variable's base is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)"},
+	"DEFPOSITION": {Error, "%s has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)"},
+	"DEFMATCH":    {Warning, "%s matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)"},
+	"DEFSIZE":     {Error, "%s reaches %d bytes into its base, which has %d (9.7)"},
+	"ADDRARG":     {Error, "%s takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)"},
 
 	// Calls to non-PL/I procedures (13.2.2). BADANYARG is the User's
 	// Guide's; the others are govax's.

@@ -1,0 +1,46 @@
+/* Defined variables (9.7): the manual's NAMES and LIST (simple defining of
+   an array), ZONE in ZIP by POSITION (character overlay), its A and B
+   (a 10-element array of CHARACTER(5) seen as 5 of CHARACTER(10)), S
+   defined on A(I) following I at each reference, a bit string seen as
+   bits of a structure of bit fields, a UNION's members read through each
+   other, and the User's Guide's FIXED BINARY(31) defined on an OFFSET. */
+DEFINED: PROCEDURE OPTIONS(MAIN);
+    DECLARE NAMES(3) CHARACTER(5) DEFINED(LIST), LIST(3) CHARACTER(5),
+            ZIP CHARACTER(20), ZONE CHARACTER(10) DEFINED(ZIP) POSITION(4),
+            A(10) CHARACTER(5), B(5) CHARACTER(10) DEFINED(A),
+            I FIXED BINARY(31), V(10) FIXED BINARY(31), S FIXED BINARY(31) DEFINED(V(I)),
+            FLAGS BIT(16), 1 F DEFINED(FLAGS), 2 LOW BIT(4), 2 MID BIT(8), 2 HIGH BIT(4),
+            1 U UNION, 2 WORD FIXED BINARY(31), 2 BYTES CHARACTER(4),
+            AREA1 AREA(64), O OFFSET(AREA1), OV FIXED BINARY(31) DEFINED(O);
+
+    LIST(1) = 'ann';
+    LIST(2) = 'bob';
+    NAMES(3) = 'cyrus';
+    PUT SKIP LIST(NAMES(1), NAMES(2), LIST(3));
+
+    ZIP = '123-4567-89ABCDEFGHI';
+    PUT SKIP LIST(ZONE);
+    ZONE = 'zonezonezo';
+    PUT SKIP LIST(ZIP);
+
+    A(1) = 'AAAAA';
+    A(2) = 'BBBBB';
+    PUT SKIP LIST(B(1));
+
+    DO I = 1 TO 10;
+        S = I * I;
+    END;
+    PUT SKIP LIST(V(3), V(10));
+
+    FLAGS = '1111000010100101'B;
+    PUT SKIP LIST(LOW, MID, HIGH);
+    MID = '00000000'B;
+    PUT SKIP LIST(FLAGS);
+
+    WORD = 1684234849;
+    PUT SKIP LIST(BYTES);
+
+    O = OFFSET(ADDR(AREA1), AREA1);
+    OV = 24;
+    PUT SKIP LIST(OV, O = NULL());
+END DEFINED;

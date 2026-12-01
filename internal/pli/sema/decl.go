@@ -309,6 +309,7 @@ var subsetWords = map[string]bool{
 	"READONLY": true, "VALUE": true, "VARYING": true, "BIT": true, "ALIGNED": true,
 	"PICTURE": true, "LABEL": true, "VARIABLE": true, "ENTRY": true, "RETURNS": true, "OPTIONS": true,
 	"POINTER": true, "BASED": true, "OFFSET": true, "AREA": true, "CONTROLLED": true,
+	"DEFINED": true, "POSITION": true,
 }
 
 // attributes gives a variable its type from its completed set: an

@@ -580,11 +580,11 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 }
 
 // structureWordsImplemented reports NOTIMPL for a major structure's words
-// not yet compiled: DEFINED.
+// not compiled.
 func (a *analyzer) structureWordsImplemented(sym *Symbol, set *Attributes) {
 	for _, attr := range set.given {
 		switch name := canonical(attr.Name); name {
-		case "AUTOMATIC", "LIKE", "UNION", "STATIC", "INTERNAL", "EXTERNAL", "BASED", "CONTROLLED":
+		case "AUTOMATIC", "LIKE", "UNION", "STATIC", "INTERNAL", "EXTERNAL", "BASED", "CONTROLLED", "DEFINED":
 		default:
 			a.notImpl(attr.Pos, "the "+name+" attribute")
 
