@@ -1,0 +1,10 @@
+A read  first   
+ERROR   B       '1'B
+B read  FIRST   
+B read  second  
+A read  FIRST   
+ERROR   A       '1'B
+UNDEFINEDFILE   D       '1'B
+UNDEFINEDFILE   E       '1'B
+E read  FIRST   
+  $STATUS == "%X00000001"

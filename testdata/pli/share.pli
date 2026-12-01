@@ -1,0 +1,63 @@
+/* Sharing and record locks (Phase 129; the User's Guide's 13.2): a
+   relative file opened twice for update with SHARED_WRITE, through two
+   file constants (two RMS streams of one process, as two programs'
+   would be): a READ locks its record, so the other's READ of it is the
+   ERROR condition with ONCODE RMS$_RLK; a REWRITE releases it, and a READ
+   of another record releases the one before; an opener with NO_SHARE
+   while it is open, and a reader while it is open for update with
+   UPDATE's default sharing (none), are UNDEFINEDFILE with RMS$_FLK. */
+SHARE: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B) FILE RECORD KEYED ENV(SHARED_WRITE);
+    DECLARE (C, D, E) FILE RECORD;
+    DECLARE R CHARACTER(8);
+    DECLARE RESUME LABEL VARIABLE;
+    DECLARE (RMS$_RLK, RMS$_FLK) GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR BEGIN;
+        PUT SKIP LIST('ERROR', ONFILE(), ONCODE() = RMS$_RLK);
+        GOTO RESUME;
+    END;
+    ON UNDEFINEDFILE(D) BEGIN;
+        PUT SKIP LIST('UNDEFINEDFILE', ONFILE(), ONCODE() = RMS$_FLK);
+    END;
+    ON UNDEFINEDFILE(E) BEGIN;
+        PUT SKIP LIST('UNDEFINEDFILE', ONFILE(), ONCODE() = RMS$_FLK);
+    END;
+
+    OPEN FILE(C) TITLE('SHARE.REL') DIRECT OUTPUT;
+    R = 'first';
+    WRITE FILE(C) FROM(R) KEYFROM(1);
+    R = 'second';
+    WRITE FILE(C) FROM(R) KEYFROM(2);
+    CLOSE FILE(C);
+
+    OPEN FILE(A) TITLE('SHARE.REL') DIRECT UPDATE;
+    OPEN FILE(B) TITLE('SHARE.REL') DIRECT UPDATE;
+    READ FILE(A) INTO(R) KEY(1);
+    PUT SKIP LIST('A read', R);
+    RESUME = L1;
+    READ FILE(B) INTO(R) KEY(1);
+    PUT SKIP LIST('not reached');
+L1: R = 'FIRST';
+    REWRITE FILE(A) FROM(R) KEY(1);
+    READ FILE(B) INTO(R) KEY(1);
+    PUT SKIP LIST('B read', R);
+    READ FILE(B) INTO(R) KEY(2);
+    PUT SKIP LIST('B read', R);
+    READ FILE(A) INTO(R) KEY(1);
+    PUT SKIP LIST('A read', R);
+    RESUME = L2;
+    READ FILE(A) INTO(R) KEY(2);
+    PUT SKIP LIST('not reached');
+L2: OPEN FILE(D) TITLE('SHARE.REL') DIRECT UPDATE ENV(NO_SHARE);
+    CLOSE FILE(A);
+    CLOSE FILE(B);
+
+    OPEN FILE(C) TITLE('SHARE.REL') SEQUENTIAL UPDATE;
+    OPEN FILE(E) TITLE('SHARE.REL') INPUT;
+    CLOSE FILE(C);
+    OPEN FILE(E) TITLE('SHARE.REL') INPUT;
+    READ FILE(E) INTO(R);
+    PUT SKIP LIST('E read', R);
+    CLOSE FILE(E);
+END SHARE;

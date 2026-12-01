@@ -119,7 +119,7 @@ Revised by the survey (A.19, question 15).
 6. **Record IDs, fixed control, and block I/O** (done 2026-12-01): RECORD_ID_ACCESS,
    RECORD_ID, RECORD_ID_TO; FIXED_CONTROL_SIZE, FIXED_CONTROL_FROM and
    FIXED_CONTROL_TO, PRINTER_FORMAT; SCALARVARYING; BLOCK_IO.
-7. **Sharing and record locking**: SHARED_READ, SHARED_WRITE, NO_SHARE
+7. **Sharing and record locking** (done 2026-12-01): SHARED_READ, SHARED_WRITE, NO_SHARE
    (RMS$_FLK at OPEN), RMS$_RLK as ERROR, the locks' release (A.10); two
    processes in the test.
 8. **The built-in subroutines**: DISPLAY and `PLI_FILE_DISPLAY` (A.12),
@@ -328,6 +328,22 @@ Revised by the survey (A.19, question 15).
   `recid`, with RECID.PRN TYPEd. A record's padding to a word in a
   sequential file shows in a block read (the program's own check: 'two'
   is at byte 9).
+- **2026-12-01:** Subtask 7, sharing and record locking. The options
+  were subtask 5's (SHARED_READ, SHARED_WRITE, NO_SHARE to FAB$B_SHR, the
+  defaults A.7's footnotes give); RMS's arbitration and automatic record
+  locks did the rest, but for one thing found: RMS keeps a record's lock
+  until the stream's next operation, and the User's Guide's 13.2.3 has a
+  REWRITE or DELETE release it, and a WRITE's, REWRITE's, or DELETE's own
+  last only "for the duration of" the statement; GOVAX$PLIRTL now `$FREE`s
+  the stream after each of the three (`UNLOCK`). Without it, a REWRITE by
+  one stream left the record locked for the other. The test is one
+  process with two streams on the file, which the lock database treats
+  as two VMS programs would be (each stream's record locks under its own
+  file lock on one resource). RMS$_RLK reaches an ERROR ON-unit's ONCODE
+  through subtask 2's change to PLIG$ONCODE. Corpus: `share`.
+  (`TestLink_capturedRoutineWithoutLibraries` failed once in a full run
+  and passed alone and in the next run: two images linked moments apart,
+  unrelated to this phase.)
 
 # Part A — the survey (2026-12-01)
 

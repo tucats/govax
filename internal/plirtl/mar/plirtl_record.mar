@@ -380,6 +380,7 @@ ZEROS:		.BLKB	256		; a record's fixed control when the
 	BISL2	#<1@F_CURRENT>,FCB_FLAGS(R11)
 21$:	MOVAB	FCB_RAB(R11),R2
 	BSBW	STORE_RECID		; RECORD_ID_TO
+	BSBW	UNLOCK
 	TSTL	R6
 	BEQL	90$
 	BRW	SIZE_ERROR
@@ -432,6 +433,7 @@ ZEROS:		.BLKB	256		; a record's fixed control when the
 	BRW	KEY_FAIL
 30$:	BISL2	#<1@F_CURRENT>,FCB_FLAGS(R11)
 	BSBW	STORE_RECID		; RECORD_ID_TO
+	BSBW	UNLOCK
 	MOVL	#SS$_NORMAL,R0
 	RET
 
@@ -463,8 +465,9 @@ ZEROS:		.BLKB	256		; a record's fixed control when the
 	BRW	ERROR
 5$:	BISL2	#RAB$M_FDL,RAB$L_ROP(R2)
 10$:	$DELETE	RAB=R2
-	BLBS	R0,90$
+	BLBS	R0,20$
 	BRW	RMS_ERROR
+20$:	BSBW	UNLOCK
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
 
@@ -571,6 +574,17 @@ SET_KEY:
 SET_SEQUENTIAL:
 	MOVB	#RAB$C_SEQ,RAB$B_RAC(R2)
 	BICL2	#RAB$M_KGE!RAB$M_KGT,RAB$L_ROP(R2)
+	RSB
+
+;
+; UNLOCK: after a WRITE, REWRITE, or DELETE, the stream's record locks
+; released ($FREE; its "no lock" status is no matter): the User's Guide's
+; 13.2.3 says "The locked record is rewritten or deleted" ends a READ's
+; lock, and a WRITE's, REWRITE's, or DELETE's own lasts "for the duration
+; of" the statement; RMS keeps them until the stream's next operation. R2
+; is the RAB; R0 and R1 are changed.
+;
+UNLOCK:	$FREE	RAB=R2
 	RSB
 
 ;
