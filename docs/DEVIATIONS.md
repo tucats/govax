@@ -2264,3 +2264,18 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   attributes") and none on govax. Which of the two commands gives it on VMS wasn't isolated.
   `sum117Known` masks it.
 - **Status**: open.
+
+### [Phase 127] Shared messages under another facility's name, beside VMS 7.1's
+
+- **Where**: `internal/vmsdef`'s `sharedMessage` (`$GETMSG`, `$PUTMSG`, and the catch-all for a
+  value with the facility-specific bit clear); `testdata/pli127`'s stage 1, which listed every
+  message number of facility 30 (PLI) that VMS 7.1's `$GETMSG` knows.
+- **What**: VMS 7.1 shows 836 such messages under PLI's name: the system messages and the shared
+  (SHR$) messages, numbers ^X200 to ^X27F. govax has the system messages but only the shared
+  messages its utilities report (`sharedMessages`), so 103 of VMS 7.1's (APPENDED, BADDATA,
+  BEGIN, CLOSEIN, ...) have no message on govax. Their texts weren't asked for, so they can't be
+  added from this probe. Three system identifications are longer on govax, whose table is VMS
+  7.3's, than VMS 7.1's 15 characters: TARGET_GOTO_UNWIND (VMS 7.1's TARGET_GOTO_UNW),
+  WAIT_CALLERS_MODE (WAIT_CALLERS_MO), SLICING_DISABLED (SLICING_DISABLE). `TestPLIMessagesAsVMS`
+  lists both kinds as known.
+- **Status**: open.

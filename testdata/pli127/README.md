@@ -21,7 +21,9 @@ symbol table, if the default libraries don't define them.
 | `pli127p.mar` | Stage 2's fixed half: prints each `PLI$_ident` symbol's value as LINK defined it |
 | `pli127.com` | Runs both stages; writes stage 2's other half, `PLI127N.MAR`, from stage 1's lines |
 | `exchange.cmd`, `copyout.cmd` | The govax console scripts for the exchange volume |
-| `vax/` | The VAX run's output (after subtask 2): `pli127.log`, `pli127-vax.txt`, `pli127s.txt`, `pli127r.txt` |
+| `decode.go` | Writes `plimsg.txt` from `vax/`: the PLI facility's own messages' `PLI$_` values |
+| `plimsg.txt` | What `decode.go` wrote; `internal/vmsdef/gen -into library -values` merged it into `LibrarySymbols` |
+| `vax/` | The VAX run's output (2026-12-01): `pli127.log`, `pli127-vax.txt`, `pli127s.txt`, `pli127r.txt` |
 
 ## How it works
 
@@ -60,7 +62,7 @@ severity included, or warns and leaves it 0.
 
     S PLI$_IDENT xxxxxxxx         the symbol's value as LINK defined it (0: undefined)
 
-## The VAX run
+## Running it
 
 The scan, if it is needed, makes up to 524,288 `$GETMSG` calls; allow a few
 minutes.
@@ -86,9 +88,26 @@ minutes.
    which brings `pli127.log`, `pli127-vax.txt`, `pli127s.txt`, and
    `pli127r.txt` back into `vax/`.
 
-Subtask 2 then puts the values in `internal/vmsdef` (`PLI$_` symbols, the
-facility's messages with govax's own texts), with a test that holds them
-to `vax/pli127-vax.txt` and `vax/pli127s.txt` (or `pli127r.txt`).
+4. Then, from the repository root:
+
+       go run testdata/pli127/decode.go
+       go run ./internal/vmsdef/gen -into library -values testdata/pli127/plimsg.txt
+
+`internal/vmsdef`'s `TestPLIMessagesAsVMS` holds `plimessages.go` (the
+messages, with govax's own texts) and `LibrarySymbols` to
+`vax/pli127-vax.txt` and `vax/pli127s.txt`.
+
+## The VAX run (2026-12-01)
+
+VMS 7.1 on a VAX 8600 (simh), PLIMSG.EXE and PLIRTL.EXE of 10-DEC-1996.
+LINK found `PLI$_ERROR` (001E802C), so the facility, 30, came without the
+scan. Stage 1 found 965 message numbers: 129 of PLI's own (^X1000 to
+^X1080), and 836 system and shared messages, which `$GETMSG` shows under
+any facility's name (`docs/DEVIATIONS.md` records the 103 shared ones govax
+lacks). Both of stage 2's links gave the same values: the default
+libraries define all 129 `PLI$_` symbols. NOSHARE is both a shared
+message's identification and one of PLI's, so `pli127s.txt` lists
+`PLI$_NOSHARE` twice; `decode.go` takes it once.
 
 ## The rehearsal (2026-12-01)
 

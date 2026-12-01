@@ -3,7 +3,8 @@
 **Status:** in progress. Subtask 1, the survey (Part A) and the probe
 (`testdata/pli127`), written 2026-12-01; its recommendations accepted under
 the author's standing instruction, and A.15's question 1 answered by the
-author the same day ("The review"). The probe is ready to run (subtask 2). Needs Phase 125. Part of the PL/I program
+author the same day ("The review"). Subtask 2, the probe's run and the
+`PLI$_` values, done 2026-12-01. Needs Phase 125. Part of the PL/I program
 laid out in `PHASE-119 - PLI support.md` (Decisions 11, 16).
 
 ## Goal
@@ -104,7 +105,7 @@ Revised by the survey (A.14; A.15, question 13).
    built-ins; the User's Guide's chapters 4.1.1 and 17 and Appendix B; the
    probe written and rehearsed on govax (`testdata/pli127`), written as
    Part A.
-2. **The PLIMSG probe** run on the simh VAX; `PLI$_` values in `vmsdef`
+2. **The PLIMSG probe** (done 2026-12-01) run on the simh VAX; `PLI$_` values in `vmsdef`
    (they are also what Phase 130's `$PLIDEF` module declares), our texts
    in `vmsdef/plimessages.go`, a test holding both to the run.
 3. **ON, REVERT, SIGNAL** and the ON-unit table; `PLIG$HANDLER` and its
@@ -163,6 +164,34 @@ Revised by the survey (A.14; A.15, question 13).
 - **2026-12-01:** Question 1 answered: PLIRTL and PLIMSG may be used for
   messages and condition values, short of working out PLIRTL's entry
   points and parameters; the probe's link against PLIRTL.EXE stays.
+- **2026-12-01:** Subtask 2, the PLIMSG probe. The author ran it on the
+  simh VAX (VMS 7.1, a VAX 8600; PLIMSG.EXE and PLIRTL.EXE of
+  10-DEC-1996); its output is `testdata/pli127/vax/`. LINK found
+  `PLI$_ERROR` (001E802C) in the default libraries, so the facility,
+  **30** (^X1E), came without the scan. `$GETMSG` knows 965 message
+  numbers of it: **129 of PLI's own** (^X1000 to ^X1080: VAXCOND, ENDPAGE,
+  ENDFILE, UNDFILE, KEY, ERROR, ANYCOND, ZERODIV, FIXOVF, FINISH, then the
+  run-time errors, CNVERR, IOERROR, FILENAME, NOSELECT, LABELRANGE,
+  INCRETURN, ..., and full PL/I's conditions, CONVERSION, SIZE,
+  STRRANGE, SUBRG, AREA, ..., which VAX-11 PL/I's manuals lack), and the
+  836 system and shared messages `$GETMSG` shows under any facility's
+  name. Stage 2's two links agree: the default libraries define all 129
+  `PLI$_` symbols, severities included. Results for the plan (A.16):
+  there is **no PLI message for OVERFLOW or UNDERFLOW**; ENDPAGE and
+  VAXCOND are warnings, FINISH a success, the other conditions fatal,
+  and the secondary errors informational. `testdata/pli127/decode.go`
+  writes `plimsg.txt` (the 129 values), merged into `LibrarySymbols` by
+  `internal/vmsdef/gen -into library -values`, so LINK resolves `PLI$_`
+  names; `vmsdef/plimessages.go` (`PLIFacility`, `pliMessages`) has the
+  messages, VMS's identifications and `$FAO` counts with texts of our
+  own (`%PLI-F-ERROR, PL/I ERROR condition`), found by `LookupMessage`;
+  facility 30 is named PLI for the shared messages. `TestPLIMessagesAsVMS`
+  holds all of it to the run. Found: VMS 7.1 has 103 shared (SHR$)
+  messages govax lacks, and shows three long system identifications cut
+  to 15 characters; logged in DEVIATIONS.md (no texts to add them from),
+  known to the test. Checked on govax: a MACRO program signaling
+  `PLI$_ENDFILE` with a file name gets `%PLI-F-ENDFILE, PL/I ENDFILE
+  condition, file SYSPRINT` and the traceback.
 
 # Part A — the survey (2026-12-01)
 
@@ -589,6 +618,33 @@ map's rows for OVERFLOW and UNDERFLOW wait for the probe's names.
 12. **The interim ERRORs** become PLI$_ERROR with a cause (A.12), LIB$STOP
     becoming LIB$SIGNAL so on-units can handle them?
 13. **The subtasks** as revised (the list above)?
+
+## A.16 What the probe found (2026-12-01)
+
+- PLI is facility 30; its 129 messages, with values, are
+  `vmsdef/plimessages.go` and `LibrarySymbols` (subtask 2's log).
+- **SIGNAL** of each PL/I condition (A.3) signals: ENDFILE `PLI$_ENDFILE`
+  (001E8014, F), ENDPAGE `PLI$_ENDPAGE` (001E8008, W), UNDEFINEDFILE
+  `PLI$_UNDFILE` (001E801C, F), KEY `PLI$_KEY` (001E8024, F), ERROR
+  `PLI$_ERROR` (001E802C, F), ZERODIVIDE `PLI$_ZERODIV` (001E803C, F),
+  FIXEDOVERFLOW `PLI$_FIXOVF` (001E8044, F), FINISH `PLI$_FINISH`
+  (001E8049, S). PLIMSG has no OVERFLOW or UNDERFLOW message, so SIGNAL
+  OVERFLOW and SIGNAL UNDERFLOW signal the values Table 17-1 gives for
+  them, SS$_FLTOVF and SS$_FLTUND (unconfirmed). `PLI$_ANYCOND`
+  (001E8034, F) and `PLI$_VAXCOND` (001E8000, W) exist; SIGNAL
+  ANYCONDITION isn't in the manual (15.3 takes "one of the condition
+  names described in Section 15.1.4", which ANYCONDITION is: govax
+  signals `PLI$_ANYCOND`, unconfirmed), and VAXCOND is the message an
+  unhandled SIGNAL VAXCONDITION would show (UG B: "User-defined
+  condition") where its value has no message of its own.
+- **The interim ERRORs** (A.12) have PLIMSG causes: an unmatched SELECT
+  `PLI$_NOSELECT` (F), a label array element that labels nothing
+  `PLI$_LABELRANGE` (F), a function's END reached `PLI$_INCRETURN` (F,
+  read from its name), a conversion `PLI$_CNVERR` (I, a secondary
+  message), storage `PLI$_NOVIRMEM` (I). A CONTROLLED variable with no
+  generation has none fitting; it keeps a govax cause.
+- The file messages (IOERROR, FILENAME, the ENVIRONMENT options' INV and
+  CON messages) are Phases 128 and 129's to signal.
 
 ## The review (2026-12-01)
 

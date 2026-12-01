@@ -71,6 +71,10 @@ func LookupMessage(code uint32) (Message, bool) {
 	}
 
 	if !ok {
+		m, ok = pliMessages[code&messageKeyMask]
+	}
+
+	if !ok {
 		m, ok = govaxMessages[code&messageKeyMask]
 	}
 
@@ -150,11 +154,12 @@ func sharedMessage(code uint32) (Message, bool) {
 
 // otherFacilities are facilities' names the system message file govax's
 // tables were made from doesn't give (MessageFacilities), for the
-// messages they share.
+// messages they share. PLI's own messages are pliMessages.
 // The DCL utilities' are the facility numbers govax's commands put in
 // their statuses, from the probes' $STATUS values (COPY's unconfirmed).
 var otherFacilities = map[uint32]string{
 	JBCFacility:  "JBC",
+	PLIFacility:  "PLI",
 	DIFFFacility: "DIFF",
 	103:         "COPY",
 	119:         "SET",
