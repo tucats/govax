@@ -168,7 +168,7 @@ func writeStatics(w *macgen.Writer, prog *ir.Program, names *macgen.Names) int {
 			}
 
 			w.LabelComment(label, s.Name+", "+s.Note+", "+homeText(s))
-			writePieces(w, settled(s.Pieces), s.Size)
+			writePieces(w, addresses(names, settled(s.Pieces)), s.Size)
 
 			size += s.Size
 		}
@@ -247,7 +247,7 @@ func settled(pieces []ir.Piece) []ir.Piece {
 		switch {
 		case whole:
 			out = append(out, p)
-		case p.Kind == ir.SymbolPiece:
+		case p.Kind == ir.SymbolPiece, p.Kind == ir.AddrPiece:
 		default:
 			for k := range p.Bytes() {
 				if owner[p.Offset+k] == i {
@@ -260,6 +260,18 @@ func settled(pieces []ir.Piece) []ir.Piece {
 	sortPieces(out)
 
 	return out
+}
+
+// addresses gives each AddrPiece the operand it is written as: its
+// static's symbol, plus its offset.
+func addresses(names *macgen.Names, pieces []ir.Piece) []ir.Piece {
+	for i, p := range pieces {
+		if p.Kind == ir.AddrPiece {
+			pieces[i].Symbol = withOffset(staticSymbol(names, p.Ref), int(p.Value))
+		}
+	}
+
+	return pieces
 }
 
 // sortPieces puts pieces in order of offset.
@@ -296,6 +308,8 @@ func writePieces(w *macgen.Writer, pieces []ir.Piece, size int) {
 			}
 		case ir.SymbolPiece:
 			w.Statement("", directives[p.Size], p.Symbol, "a VALUE symbol's value")
+		case ir.AddrPiece:
+			w.Statement("", ".ADDRESS", p.Symbol, "a variable's address")
 		case ir.PackedPiece:
 			w.Statement("", ".PACKED", packed(p.Packed, p.Digits), fmt.Sprintf("FIXED DECIMAL(%d)", p.Digits))
 		case ir.FloatPiece:

@@ -980,7 +980,7 @@ func (l *lowerer) statement(s sema.Stmt) {
 	case *sema.Open:
 		l.withStack(func() { l.open(s) })
 	case *sema.Close:
-		l.closeFile(s)
+		l.withStack(func() { l.closeFile(s) })
 	case *sema.Record:
 		l.withStack(func() { l.record(s) })
 	case *sema.StreamItems:

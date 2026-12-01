@@ -15,16 +15,32 @@ import (
 //   - FAB$V_TMD, on $CREATE: the same, and it goes when its last accessor does.
 //   - FAB$V_DLT, on $CLOSE: the file goes.
 //   - FAB$V_SPL and FAB$V_SCF, on $CLOSE: it's printed or run as a batch job,
-//     and with DLT then deleted. govax has no queues, and neither did that VAX
-//     have one that ran: it returned RMS$_NORMAL and the file stayed, even with
-//     DLT.
+//     and with DLT then deleted. That VAX had no queue that ran: it returned
+//     RMS$_NORMAL and the file stayed, even with DLT. govax has batch queues
+//     (Phase 98), so SCF enters the file in SYS$BATCH when Context.SubmitBatch
+//     can (PHASE-129's A.17), deleted after the job with DLT; otherwise, and
+//     for SPL (govax has no print queues), the file stays.
+//   - FAB$V_TEF, on $CLOSE of a file written: the blocks past its end of file
+//     are given back, as DCL's own files' are (autoextend.go's closeTruncate).
 var (
 	fopTMP = vmsConst("FAB$M_TMP")
 	fopTMD = vmsConst("FAB$M_TMD")
 	fopDLT = vmsConst("FAB$M_DLT")
 	fopSPL = vmsConst("FAB$M_SPL")
 	fopSCF = vmsConst("FAB$M_SCF")
+	fopTEF = vmsConst("FAB$M_TEF")
 )
+
+// submitAtClose carries out FAB$V_SCF on $CLOSE: the file h had open
+// entered as a batch job, when there is a queue to take it. A failure
+// leaves the file where it is; $CLOSE succeeds either way.
+func (ctx *Context) submitAtClose(h *FileHandle, fop uint32) {
+	if fop&fopSCF == 0 || ctx.SubmitBatch == nil || h.Found == nil || h.File == nil || h.File.MarkedForDelete() {
+		return
+	}
+
+	_ = ctx.SubmitBatch(h.Found.resultant().String(), fop&fopDLT != 0)
+}
 
 // makeTemporary takes a file just created by name out of its directory, as
 // FAB$V_TMP and FAB$V_TMD ask, and for TMD marks it for delete.

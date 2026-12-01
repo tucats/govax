@@ -109,7 +109,7 @@ Revised by the survey (A.19, question 15).
    (the statement's and the current index), duplicates (DUP), changed
    keys (CHG), WRITE's reset to the primary key, FAST_DELETE; the corpus
    runner's `name.fdl` (CREATE/FDL before RUN).
-5. **ENVIRONMENT**: the option list as data in a declaration, an OPEN,
+5. **ENVIRONMENT** (done 2026-12-01): the option list as data in a declaration, an OPEN,
    and a CLOSE (A.8); sema's checks; `plirtl_env.mar`'s table; the
    options applied to the FAB, RAB, and XABs at OPEN, create-only ones
    ignored for an existing file, conflicts UNDEFINEDFILE; the `_TO`
@@ -256,6 +256,52 @@ Revised by the survey (A.19, question 15).
   following an alternate index after a keyed READ, READ SET and REWRITE,
   CHG for a changed primary key, DELETE with FAST_DELETE). Nothing in RMS
   needed fixing: its indexed files, XABs, and KGE and KGT were there.
+- **2026-12-01:** Subtask 5, ENVIRONMENT. sema (`environment.go`): the
+  53 options numbered in A.7's order (`envOptions`), each list checked
+  (ENVOPTION, ENVTWICE, ENVCLOSE for an option CLOSE doesn't take,
+  ENVRANGE, ENVPROT, ENVCONFLICT for pairs both on in one list); a
+  declaration's values constants, protection strings, or whole STATIC or
+  EXTERNAL variables (ENVEXPR otherwise), read once every declaration has
+  been (`pendingEnv`, `Symbol.FileEnv`); an OPEN's and a CLOSE's any
+  expression (`EnvList`); a Boolean's value a constant (a computed one
+  NOTIMPL). The IR: a declaration's list inline in the file block after
+  DEFAULT_FILE_NAME, on a longword, FB_ENV's new E_LIST bit saying so (a
+  block compiled before has none, so an old program still runs); a
+  protection constant inline (its number plus 0x100, its length and
+  characters), a variable by a new `AddrPiece` (codegen's `.ADDRESS` of
+  the static's symbol); an OPEN's and a CLOSE's list in the frame (number,
+  value: a descriptor's address for a protection string, a variable's
+  address), PLIG$OPEN's eighth and PLIG$CLOSE's second argument, both
+  optional, so a program compiled before still runs. GOVAX$PLIRTL:
+  `plirtl_env.mar`, Appendix C as data (`OPTIONS`: each option's kind,
+  block, field, size, bits, and flags: close-time, its own code, on by
+  default, record files only), `RANGES` and `CONFLICTS` tables, and four
+  steps OPEN_FILE calls: `PLIG$$ENV_MERGE` (the declaration's and the
+  OPEN's merged into the FCB's given bits and values, a value given both
+  ways differently CONENVOPT; ranges; conflicts; options against the
+  attributes), `PLIG$$ENV_PREPARE` (before `$OPEN` and each `$CREATE`:
+  the table's fields; sharing; FIXED_CONTROL_SIZE, FIXED_LENGTH_RECORDS,
+  PRINTER_FORMAT and their MRS rules; APPEND as FOP CIF and ROP EOF;
+  CREINDEX; the protections, owner (`$GETJPI`'s UIC), and dates in a
+  XABPRO and XABDAT, the default protection from `$SETDFPROT` when only an
+  owner is given; FILE_ID by `$PARSE` and FOP NAM), `PLIG$$ENV_AFTER`
+  (INDEXED's check, INDEX_NUMBER's index made current and the stream
+  `$REWIND`ed to follow it, FILE_ID_TO, FIXED_CONTROL_SIZE_TO), and
+  `PLIG$$ENV_CLOSE` (CLOSE's options merged, DELETE and SPOOL staying on;
+  FOP SCF, DLT, SPL, TEF); `PLIG$$ENV_VALUE` for the options other modules
+  read. Found and fixed while testing: the steps returned a PLI$_ cause
+  that callers tested with BLBS, and a cause of severity I is odd, so it
+  passed as success; every caller now compares R0 with 1, and
+  `PLIG$$INDEX_OPEN` returns 1, not RMS$_NORMAL. RMS (A.17's items 3 and
+  4): a program's `$CLOSE` with FOP TEF truncates the file
+  (`closeTruncate`, which only DCL's own files reached), and FOP SCF
+  enters the file in SYS$BATCH through the new `Context.SubmitBatch`
+  (corevms's `submitClosed`, SubmitJob with DLT as the job's delete),
+  leaving it, as before, when that fails; tests `TestFOPSubmitBatch` and
+  `TestFOPTruncate`. Corpus: `envopt` (with `envopt.fdl`). The phase
+  doc's unconfirmed choices made here: OWNER_GROUP's range 0 to 255 (A.7);
+  a declaration's variable option a whole level-1 variable; a stream
+  file's record-only options ignored (A.13).
 
 # Part A — the survey (2026-12-01)
 

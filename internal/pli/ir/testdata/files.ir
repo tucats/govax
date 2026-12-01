@@ -46,9 +46,9 @@ B1:
   move $D1(8) = $K1(8)
   assign $D1+4 = addr(T+2)
   assign $D1 = T.W
-  call PLIG$OPEN(F.L, 458752.L, addr($D1), add(N.L, 1.L), 50.L, 0.L, 0.L)
+  call PLIG$OPEN(F.L, 458752.L, addr($D1), add(N.L, 1.L), 50.L, 0.L, 0.L, 0.L)
   ; line 12
-  call PLIG$OPEN(addr(IN), 5.L, 0.L, 0.L, 0.L, 3.L, addr($K3))
+  call PLIG$OPEN(addr(IN), 5.L, 0.L, 0.L, 0.L, 3.L, addr($K3), 0.L)
   ; line 13
   call PLIG$IO_BEGIN(addr($T1), 115.L, F.L, N.L, 3.L, 0.L, 0.L, 0.L)
   move $D2(12) = $K4(12)
@@ -188,12 +188,12 @@ B22:  ; a GET's field assigned
 B23:  ; after a GET's field
   call PLIG$IO_END(addr($T1))
   ; line 20
-  call PLIG$CLOSE(addr(REPORT))
+  call PLIG$CLOSE(addr(REPORT), 0.L)
   ; line 21
   branch eq(F.L, addr(REPORT)) B24 B25
 B24:  ; IF's THEN
   ; line 21
-  call PLIG$CLOSE(F.L)
+  call PLIG$CLOSE(F.L, 0.L)
   jump B25
 B25:  ; after the IF
   ; line 22

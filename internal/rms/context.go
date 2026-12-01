@@ -94,6 +94,13 @@ type Context struct {
 	// the counts).
 	CountIO func(buffered, direct uint32)
 
+	// SubmitBatch, if set, enters a batch job of the file spec names in
+	// SYS$BATCH, deleted after the job if delete is set: what a $CLOSE
+	// with FAB$V_SCF does (fop.go). Unset, or failing (no queue manager,
+	// no queue), the file is left as it is, as VMS 7.1 left it with no
+	// queue running.
+	SubmitBatch func(spec string, delete bool) error
+
 	// Devices opens the record devices (mailboxes, NL:) a file
 	// specification may name (recdevice.go); nil means none can be.
 	Devices DeviceOpener

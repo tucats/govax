@@ -64,6 +64,11 @@ const (
 	// (the User's Guide's 15.2.2), of Size bytes.
 	SymbolPiece
 
+	// AddrPiece is the address of another static, Ref, plus Value bytes: a
+	// longword the linker gives. A file's declared ENVIRONMENT list names
+	// its variables so (PHASE-129's A.8).
+	AddrPiece
+
 	// PackedPiece is a FIXED DECIMAL value, Packed, as packed decimal of
 	// Digits digits.
 	PackedPiece
@@ -90,6 +95,9 @@ type Piece struct {
 	Float  vaxfloat.Value
 	Format vaxfloat.Format
 	Bit    int
+
+	// Ref is an AddrPiece's static.
+	Ref *Static
 }
 
 // Bytes is how many bytes the piece fills.
@@ -493,6 +501,8 @@ func (p Piece) String() string {
 		return "'" + p.Text + "'"
 	case SymbolPiece:
 		return fmt.Sprintf("#%s.%s", p.Symbol, widthNames[Width(p.Size)])
+	case AddrPiece:
+		return fmt.Sprintf("addr(%s)+%d", p.Ref.Name, p.Value)
 	case PackedPiece:
 		return fmt.Sprintf("%s.P%d", p.Packed, p.Digits)
 	case FloatPiece:

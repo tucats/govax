@@ -158,6 +158,10 @@ type Symbol struct {
 	Name  string
 	Class Class
 
+	// FileEnv is a file constant's declared ENVIRONMENT list, beside
+	// Phase 128's DEFAULT_FILE_NAME and IGNORE_LINE_MARKS (environment.go).
+	FileEnv []EnvValue
+
 	// Pos is where the name was declared: its DECLARE's mention, its
 	// label, its procedure's name, or its first use if it was never
 	// declared.

@@ -79,12 +79,17 @@ type Open struct {
 	Attrs, Env         int
 	Title, DefaultName Expr
 	LineSize, PageSize Expr
+
+	// EnvList is the rest of ENVIRONMENT's options (environment.go).
+	EnvList []EnvValue
 }
 
-// Close is a CLOSE statement (16.1.3).
+// Close is a CLOSE statement (16.1.3), with ENVIRONMENT's options a CLOSE
+// takes (BATCH, DELETE, REWIND_ON_CLOSE, SPOOL, TRUNCATE).
 type Close struct {
 	StmtBase
-	File Expr
+	File    Expr
+	EnvList []EnvValue
 }
 
 // openAttributes are OPEN's description attributes, by option name.
@@ -194,6 +199,10 @@ func constTrue(e ast.Expr) bool {
 // constant, IGNORE_LINE_MARKS's a constant, in a declaration (where there
 // is nothing to evaluate an expression in).
 func (a *analyzer) checkDeclaredEnvironment(sym *Symbol, set *Attributes) {
+	if len(set.Environment) > 0 {
+		a.envs = append(a.envs, pendingEnv{sym, set})
+	}
+
 	for _, o := range set.Environment {
 		switch o.Name {
 		case "DEFAULT_FILE_NAME":
@@ -347,7 +356,8 @@ func attributeConflict(bits int) string {
 // openEnvironment takes an OPEN's ENVIRONMENT options this phase applies;
 // the others are read and left for Phase 129.
 func (a *analyzer) openEnvironment(stmt *Open, options []*ast.Option) bool {
-	ok := true
+	list, ok := a.envList(options, false, false)
+	stmt.EnvList = append(stmt.EnvList, list...)
 
 	for _, o := range options {
 		switch o.Name {
@@ -448,14 +458,22 @@ func (a *analyzer) closeStmt(base StmtBase, s *ast.Close) Stmt {
 	}
 
 	stmt := &Close{StmtBase: base}
+	ok := true
 
 	for _, o := range s.Options {
-		if o.Name == "FILE" {
+		switch o.Name {
+		case "FILE":
 			stmt.File = a.fileExpr(o.Arg())
-			if stmt.File == nil {
-				return nil
-			}
+			ok = ok && stmt.File != nil
+		case "ENVIRONMENT", "ENV":
+			list, good := a.envList(o.Options, false, true)
+			stmt.EnvList = append(stmt.EnvList, list...)
+			ok = ok && good
 		}
+	}
+
+	if !ok {
+		return nil
 	}
 
 	return stmt

@@ -78,6 +78,8 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 		a.initial(p.sym, p.attr)
 	}
 
+	a.declaredEnvironments()
+
 	a.checkValues()
 
 	for _, p := range a.based {
@@ -165,6 +167,10 @@ type analyzer struct {
 	// initials and based are the INITIAL attributes and BASED pointers
 	// read once every declaration has been.
 	initials []pendingInitial
+
+	// envs are the file constants' declared ENVIRONMENT lists, read once
+	// every declaration has been (environment.go).
+	envs []pendingEnv
 	based    []pendingBased
 
 	// values are the GLOBALDEF VALUE variables, whose INITIAL lists are

@@ -221,6 +221,19 @@ var messages = map[string]kind{
 	"RECORDTARGET": {Error, "the %s option's variable must be %s (18.1)"},
 	"RECORDSTREAM": {Error, "%s is declared a stream file, which a %s statement can't use (Table 18-1)"},
 	"RECORDACCESS": {Error, "a %s statement can't use %s, which is declared %s (Table 18-1)"},
+
+	// ENVIRONMENT's messages (sema's environment.go, PHASE-129's A.7):
+	// an option VAX-11 PL/I hasn't, given twice, or one CLOSE doesn't
+	// take; an integer out of its range; a declaration's value that isn't
+	// a constant or a static variable; a protection's letters; and two
+	// options that conflict.
+	"ENVOPTION":   {Error, "%s is no ENVIRONMENT option of VAX-11 PL/I (Table 16-4)"},
+	"ENVTWICE":    {Error, "the ENVIRONMENT option %s is given twice"},
+	"ENVCLOSE":    {Error, "a CLOSE's ENVIRONMENT takes only BATCH, DELETE, REWIND_ON_CLOSE, SPOOL, and TRUNCATE, not %s (16.1.3)"},
+	"ENVRANGE":    {Error, "the ENVIRONMENT option %s must be from %d to %d"},
+	"ENVEXPR":     {Error, "in a declaration, ENVIRONMENT's %s must be %s"},
+	"ENVPROT":     {Error, "the ENVIRONMENT option %s takes one to four of the letters R, W, E, and D, not '%s'"},
+	"ENVCONFLICT": {Error, "the ENVIRONMENT options %s and %s conflict (the User's Guide's chapter 6)"},
 	"UNDECLCALL":    {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
 	"UNDECLAPPLY":   {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},
 	"NOTENTRY":      {Error, "%s is %s, not an entry, and can't be called"},

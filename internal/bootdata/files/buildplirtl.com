@@ -33,6 +33,7 @@ $ macro/nolist plirtl_print
 $ macro/nolist plirtl_getlist
 $ macro/nolist plirtl_edit
 $ macro/nolist plirtl_record
+$ macro/nolist plirtl_env
 $ link/shareable=govax$plirtl/nosyslib govax$plirtl/options
 $ copy govax$plirtl.exe sys$share:govax$plirtl.exe
 $ delete plirtl_*.obj;*,govax$plirtl.exe;*

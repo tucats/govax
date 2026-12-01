@@ -2,6 +2,8 @@ package rms
 
 import (
 	"bytes"
+	"errors"
+	"strings"
 	"testing"
 )
 
@@ -329,6 +331,88 @@ func TestFOP(t *testing.T) {
 			putLongwordAt(t, f.ctx, testFabAddr+fabFOP, 0)
 			putByte(t, f.ctx, testFabAddr+fabFAC, facGet)
 			wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), want)
+		})
+	}
+}
+
+// TestFOPSubmitBatch: FAB$V_SCF at $CLOSE enters the file in SYS$BATCH
+// through Context.SubmitBatch, with DLT for its deletion after the job
+// (PHASE-129's A.17); a submission that fails leaves the file and the
+// $CLOSE succeeds.
+func TestFOPSubmitBatch(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		fop    uint32
+		fail   bool
+		delete bool
+	}{
+		{"SCF", fopSCF, false, false},
+		{"SCF and DLT", fopSCF | fopDLT, false, true},
+		{"no queue", fopSCF, true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newCreateFixture(t, true)
+
+			var specs []string
+
+			var deletes []bool
+
+			f.ctx.SubmitBatch = func(spec string, delete bool) error {
+				specs, deletes = append(specs, spec), append(deletes, delete)
+				if c.fail {
+					return errors.New("no queue manager")
+				}
+
+				return nil
+			}
+
+			newFileFAB(t, f.ctx, "DUA0:JOB.COM", facPut, 80, 0)
+			wantSts(t, "$CREATE", service(t, f.ctx, SysCreate, testFabAddr), rmsNormal)
+			putLongwordAt(t, f.ctx, testFabAddr+fabFOP, c.fop)
+			wantSts(t, "$CLOSE", service(t, f.ctx, SysClose, testFabAddr), rmsNormal)
+
+			if len(specs) != 1 || !strings.Contains(specs[0], "JOB.COM") || deletes[0] != c.delete {
+				t.Errorf("SubmitBatch got %q, %v", specs, deletes)
+			}
+
+			putLongwordAt(t, f.ctx, testFabAddr+fabFOP, 0)
+			putByte(t, f.ctx, testFabAddr+fabFAC, facGet)
+			wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), rmsNormal)
+		})
+	}
+}
+
+// TestFOPTruncate: FAB$V_TEF at the $CLOSE of a file written gives back
+// the blocks past its end of file (PHASE-129's A.17): a file made with 40
+// blocks and one record has fewer when opened again; without TEF, all 40.
+func TestFOPTruncate(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		fop  uint32
+		most uint32
+	}{
+		{"TEF", fopTEF, 39},
+		{"no TEF", 0, 1 << 30},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newCreateFixture(t, true)
+			newFileFAB(t, f.ctx, "DUA0:T.DAT", facPut, 4, 0)
+			putLongwordAt(t, f.ctx, testFabAddr+fabOffset("ALQ"), 40)
+			wantSts(t, "$CREATE", service(t, f.ctx, SysCreate, testFabAddr), rmsNormal)
+			connectRAB(t, f.ctx, testFabAddr)
+			putRecord(t, f.ctx, testRabAddr, []byte("ABCD"))
+			wantSts(t, "$PUT", service(t, f.ctx, SysPut, testRabAddr), rmsNormal)
+			putLongwordAt(t, f.ctx, testFabAddr+fabFOP, c.fop)
+			wantSts(t, "$CLOSE", service(t, f.ctx, SysClose, testFabAddr), rmsNormal)
+
+			putLongwordAt(t, f.ctx, testFabAddr+fabFOP, 0)
+			putByte(t, f.ctx, testFabAddr+fabFAC, facGet)
+			wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), rmsNormal)
+
+			alq := readLongword(t, f.ctx, testFabAddr+fabOffset("ALQ"))
+			if alq > c.most || c.fop == 0 && alq < 40 {
+				t.Errorf("FAB$L_ALQ %d after the close (%s)", alq, c.name)
+			}
 		})
 	}
 }

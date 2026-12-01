@@ -394,7 +394,18 @@ func (env *Environment) rmsContext() *rms.Context {
 
 		AssignFileChannel: env.assignFileChannel,
 		Credentials:       env.Credentials,
+
+		SubmitBatch: env.submitClosed,
 	}
+}
+
+// submitClosed enters a file a $CLOSE with FAB$V_SCF closed as a batch job
+// in SYS$BATCH, as the process's own, deleted after the job if delete is
+// set (rms's fop.go).
+func (env *Environment) submitClosed(spec string, delete bool) error {
+	_, err := env.SubmitJob(JobRequest{Queue: "SYS$BATCH", Files: []string{spec}, Priority: -1, Delete: delete})
+
+	return err
 }
 
 // UseSession gives env's process s as its RMS session, the one its DCL

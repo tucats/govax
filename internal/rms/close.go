@@ -93,6 +93,12 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 		// The XABs apply to a file written through this FAB, and not to
 		// one deleted while open, which is about to go.
 		xabs := func() error {
+			// FAB$V_TEF: the blocks past the end of file given back
+			// (fop.go), as the file's end is final.
+			if err := handle.closeTruncate(); err != nil {
+				return err
+			}
+
 			if !handle.Writable || handle.File.MarkedForDelete() {
 				return nil
 			}
@@ -111,6 +117,10 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 			return storeStatus(ctx, fabAddr, fabSTS, fabSTV, rmsDeviceError)
 		}
 
+		if fop&fopTEF != 0 && handle.Writable {
+			handle.truncateAtClose = true
+		}
+
 		if handle.written {
 			ctx.countIO(ioCloseBuffered, 1)
 		} else {
@@ -126,6 +136,8 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 			// vol.CreateFile failures.
 			return storeStatus(ctx, fabAddr, fabSTS, fabSTV, rmsDeviceError)
 		}
+
+		ctx.submitAtClose(handle, fop)
 	}
 
 	// Freeing the IFI slot happens last, only once the close itself has

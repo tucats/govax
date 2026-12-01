@@ -1,0 +1,15 @@
+FILE
+    NAME ENVOPT.IDX
+    ORGANIZATION indexed
+RECORD
+    FORMAT fixed
+    SIZE 8
+KEY 0
+    TYPE string
+    SEG0_POSITION 0
+    SEG0_LENGTH 6
+KEY 1
+    TYPE int2
+    SEG0_POSITION 6
+    SEG0_LENGTH 2
+    DUPLICATES yes

@@ -208,6 +208,41 @@ func (s *statics) fileCell(file *sema.Symbol) *Static {
 		size += 1 + len(text)
 	}
 
+	if len(file.FileEnv) > 0 {
+		// The declaration's ENVIRONMENT list (PHASE-129's A.8), after the
+		// name and DEFAULT_FILE_NAME, on a longword: each option a
+		// longword of its number and its value's; a protection constant
+		// its number plus envInline, then its length and characters; a
+		// variable its address; then a longword 0.
+		pieces[1].Value |= sema.EnvList
+		size = (size + 3) &^ 3
+
+		long := func(v int64) {
+			pieces = append(pieces, Piece{Offset: size, Kind: IntPiece, Size: 4, Value: v})
+			size += 4
+		}
+
+		for _, v := range file.FileEnv {
+			switch {
+			case v.Kind == sema.EnvProt:
+				long(int64(v.Code) | envInline)
+				long(int64(len(v.Text)))
+				pieces = append(pieces, Piece{Offset: size, Kind: TextPiece, Size: len(v.Text), Text: v.Text})
+				size += (len(v.Text) + 3) &^ 3
+			case v.Var != nil:
+				long(int64(v.Code))
+				ref, _ := v.Var.(*sema.Ref)
+				pieces = append(pieces, Piece{Offset: size, Kind: AddrPiece, Size: 4, Ref: s.bySym[ref.Sym]})
+				size += 4
+			default:
+				long(int64(v.Code))
+				long(v.Int)
+			}
+		}
+
+		long(0)
+	}
+
 	st := &Static{
 		Name:   file.Name,
 		Home:   sema.ExternalHome,
@@ -232,6 +267,10 @@ func (s *statics) fileCell(file *sema.Symbol) *Static {
 // A file's block's fields (fileCell), which PLIRTL_FILE.MAR's FB_ fields
 // match.
 const (
+	// envInline, added to an ENVIRONMENT option's number in a declaration's
+	// list, says its value follows as a counted string.
+	envInline = 0x100
+
 	fileAttrs       = 4  // the declared attributes (sema's File bits)
 	fileEnv         = 8  // the ENVIRONMENT flags (sema's Env bits)
 	fileName        = 12 // the name, a counted string of up to 31

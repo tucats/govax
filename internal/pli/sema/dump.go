@@ -2,6 +2,7 @@ package sema
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/source"
@@ -270,7 +271,7 @@ func (d *dumper) stmt(s Stmt, depth int) {
 	case *Open:
 		d.line(base.Pos, depth, label+openText(s))
 	case *Close:
-		d.line(base.Pos, depth, label+"CLOSE FILE("+Expression(s.File)+")")
+		d.line(base.Pos, depth, label+"CLOSE FILE("+Expression(s.File)+")"+envText(s.EnvList))
 	case *Record:
 		d.line(base.Pos, depth, label+recordText(s))
 	case *Return:
@@ -578,6 +579,35 @@ func locatorText(q Expr) string {
 	return Expression(q) + "->"
 }
 
+// envText is an ENVIRONMENT list as the dump shows it: each option, its
+// number, and its value.
+func envText(list []EnvValue) string {
+	if len(list) == 0 {
+		return ""
+	}
+
+	parts := make([]string, len(list))
+
+	for i, v := range list {
+		text := v.Name + "#" + strconv.Itoa(v.Code)
+
+		switch {
+		case v.Var != nil:
+			text += "(" + Expression(v.Var) + ")"
+		case v.Value != nil:
+			text += "(" + Expression(v.Value) + ")"
+		case v.Text != "":
+			text += "('" + v.Text + "')"
+		default:
+			text += "(" + strconv.FormatInt(v.Int, 10) + ")"
+		}
+
+		parts[i] = text
+	}
+
+	return " ENV(" + strings.Join(parts, ", ") + ")"
+}
+
 // conditionText is a condition as the dump shows it: its name, then its
 // file or its value in parentheses.
 func conditionText(c *Condition) string {
@@ -667,7 +697,7 @@ func openText(s *Open) string {
 		text += ")"
 	}
 
-	return text
+	return text + envText(s.EnvList)
 }
 
 // formatText is a format list as the dump writes it.

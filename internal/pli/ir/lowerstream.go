@@ -152,12 +152,51 @@ func (l *lowerer) open(s *sema.Open) {
 	l.add(&Call{Routine: OpenFile, Args: []Value{
 		l.long(s.File), &Const{Value: int64(s.Attrs), W: Long}, text(s.Title),
 		long(s.LineSize), long(s.PageSize), &Const{Value: int64(s.Env), W: Long}, text(s.DefaultName),
+		l.envList(s.EnvList),
 	}})
 }
 
-// closeFile lowers CLOSE (16.1.3): PLIG$CLOSE(file).
+// closeFile lowers CLOSE (16.1.3): PLIG$CLOSE(file, environment).
 func (l *lowerer) closeFile(s *sema.Close) {
-	l.add(&Call{Routine: CloseFile, Args: []Value{l.long(s.File)}})
+	l.add(&Call{Routine: CloseFile, Args: []Value{l.long(s.File), l.envList(s.EnvList)}})
+}
+
+// envList is an OPEN's or a CLOSE's ENVIRONMENT list in the frame
+// (PHASE-129's A.8), its address, or 0 for none: each option two
+// longwords, its number and its value, evaluated now: a Boolean's or an
+// integer's value, a protection string's descriptor's address, a
+// variable's address; then a longword 0.
+func (l *lowerer) envList(list []sema.EnvValue) Value {
+	if len(list) == 0 {
+		return &Const{Value: 0, W: Long}
+	}
+
+	slot := l.temporary(Temporary, 8*len(list)+4, "an ENVIRONMENT list")
+
+	for i, v := range list {
+		var value Value
+
+		switch {
+		case v.Var != nil:
+			value = &Addr{Of: l.placeOf(v.Var)}
+		case v.Kind == sema.EnvProt && v.Value != nil:
+			value = &Addr{Of: l.item(v.Value)}
+		case v.Kind == sema.EnvProt:
+			d := l.descriptor(Descriptor{Class: ClassS, Dtype: DtypeT, Length: len(v.Text), Points: l.text(v.Text)})
+			value = &Addr{Of: Mem{Datum: d}}
+		case v.Value != nil:
+			value = l.long(v.Value)
+		default:
+			value = &Const{Value: v.Int, W: Long}
+		}
+
+		l.add(&Assign{To: Mem{Slot: slot, Offset: 8 * i}, Value: &Const{Value: int64(v.Code), W: Long}})
+		l.add(&Assign{To: Mem{Slot: slot, Offset: 8*i + 4}, Value: value})
+	}
+
+	l.add(&Assign{To: Mem{Slot: slot, Offset: 8 * len(list)}, Value: &Const{Value: 0, W: Long}})
+
+	return &Addr{Of: Mem{Slot: slot}}
 }
 
 // streamItems lowers a GET's or PUT's data items: a call each, with the

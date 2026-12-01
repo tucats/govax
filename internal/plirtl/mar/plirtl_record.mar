@@ -534,7 +534,7 @@ SELECT_INDEX:
 30$:	MOVQ	R4,-(SP)
 	PUSHL	R0
 	PUSHL	R11
-	CALLS	#2,LOAD_KEY
+	CALLS	#2,PLIG$$LOAD_KEY
 	MOVQ	(SP)+,R4
 	BLBS	R0,90$
 	BRW	RMS_ERROR
@@ -557,7 +557,7 @@ PUT_INDEXED:
 	MOVC3	R4,(R5),@FCB_BUFFER(R11)
 	CLRL	-(SP)			; the primary index
 	PUSHL	R11
-	CALLS	#2,LOAD_KEY
+	CALLS	#2,PLIG$$LOAD_KEY
 	MOVQ	(SP)+,R4
 	BLBS	R0,10$
 	BRW	RMS_ERROR
@@ -621,7 +621,7 @@ PLIG$$INDEX_OPEN::
 	BGEQ	20$
 	PUSHL	R3
 	PUSHL	R11
-	CALLS	#2,LOAD_KEY
+	CALLS	#2,PLIG$$LOAD_KEY
 	BLBC	R0,90$
 	BICB3	#DTP_DESC,FCB_XABKEY+XAB$B_DTP(R11),R0
 	CMPB	R0,#DTP_PAC
@@ -632,17 +632,19 @@ PLIG$$INDEX_OPEN::
 	BRB	10$
 20$:	CLRL	-(SP)			; the primary index
 	PUSHL	R11
-	CALLS	#2,LOAD_KEY
+	CALLS	#2,PLIG$$LOAD_KEY
+	BLBC	R0,90$
+	MOVL	#1,R0
 90$:	RET
 
 ;
-; status = LOAD_KEY(fcb, n)
+; status = PLIG$$LOAD_KEY(fcb, n)
 ;
 ; Key n's definition read into the FCB's XABKEY ($DISPLAY), and n made
-; the file's current index, its RAB's key of reference. Returns RMS's
-; status.
+; the file's current index, its RAB's key of reference (PLIRTL_ENV's
+; INDEX_NUMBER too). Returns RMS's status.
 ;
-LOAD_KEY:
+PLIG$$LOAD_KEY::
 	.WORD	^M<R2,R3,R4,R5,R11>
 	MOVL	4(AP),R11
 	MOVC3	#XAB$C_KEYLEN,PROTO_KEY,FCB_XABKEY(R11)
