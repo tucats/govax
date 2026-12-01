@@ -7,6 +7,7 @@ import (
 	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/source"
+	"github.com/tucats/govax/internal/pli/strfn"
 )
 
 // expr types an expression (A.3). Something wrong or not implemented is
@@ -166,7 +167,7 @@ func (a *analyzer) infix(e *ast.Infix) Expr {
 	case lex.Power:
 		return a.power(e.OpPos, left, right)
 	case lex.Concat:
-		a.notImpl(e.OpPos, "the || operator")
+		return a.concat(e.OpPos, left, right)
 	case lex.Plus, lex.Minus, lex.Star, lex.Slash:
 		return a.arithmetic(e.OpPos, arithOps[e.Op], left, right)
 	case lex.And, lex.Or:
@@ -174,8 +175,6 @@ func (a *analyzer) infix(e *ast.Infix) Expr {
 	default:
 		return a.compare(e.OpPos, compareOps[e.Op], left, right)
 	}
-
-	return &broken{pos: e.Position()}
 }
 
 // arithOps and compareOps are the operations of the infix operators.
@@ -336,9 +335,7 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 		return &Compare{Op: op, Left: left, Right: right}
 	case lt.Kind == Character && rt.Kind == Character:
 		if lconst && rconst {
-			n := max(len(lc.Text), len(rc.Text))
-
-			return bitConst(holds(op, strings.Compare(padded(lc.Text, n), padded(rc.Text, n))), pos)
+			return bitConst(holds(op, strfn.Compare(lc.Text, rc.Text, ' ')), pos)
 		}
 
 		return &Compare{Op: op, Left: left, Right: right}

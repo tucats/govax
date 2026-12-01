@@ -189,9 +189,12 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 	if e.Type().Kind == sema.Character {
 		t := l.textOf(e)
 
-		if _, ok := e.(*sema.Elem); ok {
-			temp := l.temporary(Temporary, t.Length, "a value for a statement")
-			to := Text{At: Mem{Slot: temp}, Length: t.Length}
+		// An element, or a SUBSTR of a variable, is copied, since a
+		// target may be its variable; a || is a temporary already.
+		switch e.(type) {
+		case *sema.Elem, *sema.Substr:
+			temp := l.temporary(Temporary, max(t.Length, 1), "a value for a statement")
+			to := Text{At: Mem{Slot: temp}, Length: t.Length, Len: t.Len}
 			l.add(&Move{To: to, From: t})
 			t = to
 		}
@@ -263,7 +266,7 @@ func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
 
 	switch {
 	case h.isText:
-		l.add(&Move{To: Text{At: to, Length: t.Length}, From: h.text})
+		l.storeText(to, t, h.text)
 	case h.constant != nil && t.IsFloat():
 		l.add(&FloatMove{To: Floating{At: to, Format: t.Format}, From: Floating{At: Mem{Datum: l.floatDatum(h.constant, t.Format)}, Format: t.Format}})
 	case h.isFloat:

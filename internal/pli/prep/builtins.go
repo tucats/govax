@@ -2,10 +2,10 @@ package prep
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/source"
+	"github.com/tucats/govax/internal/pli/strfn"
 )
 
 // The preprocessor's built-in functions, the 1983 manual's Table 20-2,
@@ -147,22 +147,19 @@ func builtinCOPY(p *preprocessor, pos source.Pos, args []value) value {
 		p.fail("PREPARGVALUE", pos, "COPY", "a count of copies, not negative")
 	}
 
-	if len(s[0]) > 0 && count > int64(longest/len(s[0])) {
+	if !strfn.CopyOK(len(s[0]), count) {
 		p.fail("PREPLONG", pos, fmt.Sprint(count*int64(len(s[0]))), longest)
 	}
 
-	return ofKind(kind, strings.Repeat(s[0], int(count)))
+	return ofKind(kind, strfn.Copy(s[0], count))
 }
 
 // builtinINDEX is where the substring first stands in the string, 1 for
 // its first character, or 0 if nowhere or if either is empty.
 func builtinINDEX(_ *preprocessor, _ source.Pos, args []value) value {
 	_, s := stringArgs(args...)
-	if s[0] == "" || s[1] == "" {
-		return fixedValue(0)
-	}
 
-	return fixedValue(int64(strings.Index(s[0], s[1]) + 1))
+	return fixedValue(strfn.Index(s[0], s[1]))
 }
 
 func builtinLENGTH(_ *preprocessor, _ source.Pos, args []value) value {
@@ -176,7 +173,7 @@ func builtinLENGTH(_ *preprocessor, _ source.Pos, args []value) value {
 func builtinSEARCH(_ *preprocessor, _ source.Pos, args []value) value {
 	s := characters(args)
 
-	return fixedValue(int64(strings.IndexAny(s[0], s[1]) + 1))
+	return fixedValue(strfn.Search(s[0], s[1]))
 }
 
 // builtinVERIFY is the position in the string of its first character that
@@ -184,13 +181,7 @@ func builtinSEARCH(_ *preprocessor, _ source.Pos, args []value) value {
 func builtinVERIFY(_ *preprocessor, _ source.Pos, args []value) value {
 	s := characters(args)
 
-	for i := 0; i < len(s[0]); i++ {
-		if !strings.ContainsRune(s[1], rune(s[0][i])) {
-			return fixedValue(int64(i + 1))
-		}
-	}
-
-	return fixedValue(0)
+	return fixedValue(strfn.Verify(s[0], s[1]))
 }
 
 // builtinSUBSTR is the substring at a position, of a length or to the
@@ -205,11 +196,11 @@ func builtinSUBSTR(p *preprocessor, pos source.Pos, args []value) value {
 		length = p.fixed(args[2], pos)
 	}
 
-	if at < 1 || at > n+1 || length < 0 || length > n-at+1 {
+	if !strfn.SubstrOK(n, at, length) {
 		p.fail("PREPSUBSTR", pos, at, length, n)
 	}
 
-	return ofKind(kind, s[0][at-1:at-1+length])
+	return ofKind(kind, strfn.Substr(s[0], at, length))
 }
 
 // builtinTRANSLATE replaces each character of the original found in
@@ -217,32 +208,12 @@ func builtinSUBSTR(p *preprocessor, pos source.Pos, args []value) value {
 // same place, the translation padded with blanks.
 func builtinTRANSLATE(_ *preprocessor, _ source.Pos, args []value) value {
 	s := characters(args)
-	original, translation := s[0], s[1]
 
-	var old string
 	if len(s) == 3 {
-		old = s[2]
-	} else {
-		b := make([]byte, 256)
-		for i := range b {
-			b[i] = byte(i)
-		}
-
-		old = string(b)
+		return charValue(strfn.Translate(s[0], s[1], s[2], true))
 	}
 
-	out := []byte(original)
-
-	for i := range out {
-		if j := strings.IndexByte(old, out[i]); j >= 0 {
-			out[i] = ' '
-			if j < len(translation) {
-				out[i] = translation[j]
-			}
-		}
-	}
-
-	return charValue(string(out))
+	return charValue(strfn.Translate(s[0], s[1], "", false))
 }
 
 // builtinTRIM removes the characters of beginning-chars from the string's
@@ -254,9 +225,7 @@ func builtinTRIM(_ *preprocessor, _ source.Pos, args []value) value {
 		s = append(s, " ", " ")
 	}
 
-	text := strings.TrimLeft(s[0], s[1])
-
-	return charValue(strings.TrimRight(text, s[2]))
+	return charValue(strfn.Trim(s[0], s[1], s[2]))
 }
 
 // builtinBYTE is the character whose ASCII code is x modulo 128; x must not

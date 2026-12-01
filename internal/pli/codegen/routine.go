@@ -305,15 +305,19 @@ const maxMove = 65535
 // prototype copied into the frame, a short constant, an element reached
 // through its address. A longer one is a MOVC3, in pieces of 65,535 bytes
 // for a whole array's copy, and one of another length a MOVC5, which fills
-// with blanks or cuts (12.1); both change R0 to R5.
+// with blanks or cuts (12.1); both change R0 to R5. A length found when the
+// program runs (Text.Len) is the instruction's length operand, read from
+// its place.
 func (g *routineGen) move(m *ir.Move) {
-	if m.To.Length == m.From.Length && m.To.Length <= 16 {
+	same := ir.SameLength(m.To, m.From)
+
+	if same && m.To.Len == nil && m.To.Length <= 16 {
 		g.shortMove(m)
 
 		return
 	}
 
-	if m.To.Length == m.From.Length && m.To.Length > maxMove {
+	if same && m.To.Len == nil && m.To.Length > maxMove {
 		g.longMove(m)
 
 		return
@@ -325,13 +329,24 @@ func (g *routineGen) move(m *ir.Move) {
 	g.free(from, to)
 	g.uses(0, 1, 2, 3, 4, 5)
 
-	if m.To.Length == m.From.Length {
-		g.emit("MOVC3", "", immediate(int64(m.To.Length)), from.text, to.text)
+	if same {
+		g.emit("MOVC3", "", g.length(m.To), from.text, to.text)
 
 		return
 	}
 
-	g.emit("MOVC5", "", immediate(int64(m.From.Length)), from.text, blank, immediate(int64(m.To.Length)), to.text)
+	g.emit("MOVC5", "", g.length(m.From), from.text, blank, g.length(m.To), to.text)
+}
+
+// length is a string's length as a character instruction's word operand:
+// an immediate, or the word or longword it is read from (a longword's low
+// word is its value, a length being at most 32767).
+func (g *routineGen) length(t ir.Text) string {
+	if t.Len == nil {
+		return immediate(int64(t.Length))
+	}
+
+	return g.mem(t.Len.(*ir.Load).From)
 }
 
 // shortMove copies 16 bytes or fewer by MOVQ, MOVL, MOVW, and MOVB. An
@@ -553,9 +568,14 @@ func (g *routineGen) compare(c *ir.Cmp) {
 	g.emit("CMPL", "", l.text, r.text)
 }
 
-// compareText writes a character comparison: CMPC3 of strings of one
-// length, else CMPC5 with a blank fill. Both change R0 to R3.
+// compareText writes a character comparison: the statements computing its
+// operands, then CMPC3 of strings of one length, else CMPC5 with a blank
+// fill. Both change R0 to R3.
 func (g *routineGen) compareText(c *ir.TextCmp) {
+	for _, s := range c.Before {
+		g.statement(s)
+	}
+
 	g.uses(0, 1, 2, 3)
 
 	l, r := c.Left, c.Right
@@ -563,13 +583,13 @@ func (g *routineGen) compareText(c *ir.TextCmp) {
 	left, right := g.place(leftAt, 1), g.place(rightAt, 1)
 	g.free(left, right)
 
-	if l.Length == r.Length {
-		g.emit("CMPC3", "", immediate(int64(l.Length)), left.text, right.text)
+	if ir.SameLength(l, r) {
+		g.emit("CMPC3", "", g.length(l), left.text, right.text)
 
 		return
 	}
 
-	g.emit("CMPC5", "", immediate(int64(l.Length)), left.text, blank, immediate(int64(r.Length)), right.text)
+	g.emit("CMPC5", "", g.length(l), left.text, blank, g.length(r), right.text)
 }
 
 // mask is the routine's entry mask: IV and DV, so integer and decimal

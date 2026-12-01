@@ -209,7 +209,8 @@ this is the map.
   `dbgtable`, `sysdef`); MACRO-32 out. `internal/ftnrtl` — FTNRTL.EXE in MACRO-32.
 - `internal/pli` — the PL/I compiler, a package per pass (`source`, `prep`, `lex`,
   `parse`/`ast`, `sema`, `ir`, `codegen`, `diag`); plain Go, knowing nothing of the
-  machine. `internal/plirtl` — GOVAX$PLIRTL.EXE in MACRO-32, entries `PLIG$`.
+  machine. `strfn`, a leaf, is the string built-ins' one definition, which the
+  preprocessor and sema's folding share. `internal/plirtl` — GOVAX$PLIRTL.EXE in MACRO-32, entries `PLIG$`.
 - `internal/macgen` — the MACRO writer and instruction passes both compilers share.
   `internal/rtlbuild` — the reproducible RTL build. `internal/builtinimage` — the
   images built into govax (FTNRTL, GOVAX$PLIRTL), found last by RUN and LINK.

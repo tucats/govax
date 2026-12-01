@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"). Needs
+the author 2026-11-30 ("The review"); subtask 2 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -89,7 +89,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
 1. **Survey** (done 2026-11-30; accepted by the author, "The review"):
    8.2.4, 8.3, 8.4, 12.5, Appendix A's string rows, chapter 19's string
    and conversion functions.
-2. **CHARACTER and VARYING**: VARYING's storage and INITIAL; assignment,
+2. **CHARACTER and VARYING** (done 2026-11-30): VARYING's storage and INITIAL; assignment,
    comparison, `||`, SUBSTR (built-in and pseudovariable), LENGTH; frame
    and stack temporaries (A.8); PUT LIST of VARYING; the `strfn` package
    and folding.
@@ -758,3 +758,36 @@ questions:
 - **2026-11-30:** The survey's review: the author accepted every
   recommendation (above); the subtask list revised; Phase 126's STRING of
   aggregates and Phase 125's run-time extents marked.
+- **2026-11-30:** Subtask 2, CHARACTER and VARYING. `internal/pli/strfn`
+  is the string built-ins' one Go definition (SUBSTR's limits, INDEX,
+  SEARCH, VERIFY, TRANSLATE, TRIM, COPY, COLLATE, padding and comparison),
+  `prep/builtins.go` now calling it and sema folding with it; held to
+  19.2's and 12.5's examples by `TestManualExamples`. sema: `Type.Varying`
+  (`VaryingChar`; SIZE's two more bytes, a word's alignment), VARYING in
+  declarations; `strings.go` types `||` (`Concat`: CHARACTER(l1+l2),
+  VARYING if either is, BADCONCAT otherwise, STRLONG past 32767 for a
+  fixed result), SUBSTR as a function and a pseudovariable (`Substr`,
+  CHARACTER(j) for a constant j, else VARYING of the string's maximum;
+  SUBSTRRANGE and SUBSTRLENGTH for constants outside the string;
+  NOTVARIABLE for a target that isn't a variable), and LENGTH (a constant
+  for a fixed string, `StringLength` for VARYING); a character value
+  given a character target is `convertText` (a constant padded, or cut to
+  a VARYING maximum). The IR's `Text` has `Len`, a length read when the
+  program runs from a place without an index (a VARYING word, or a
+  temporary longword), `SameLength` deciding MOVC3 and CMPC3; `TextCmp`
+  has `Before`; `lowerstring.go` lowers VARYING variables, `||` into a
+  temporary (the second operand at an index of the first's length),
+  SUBSTR as an offset or index into its string (no move), LENGTH, and
+  stores to VARYING targets (min(length, maximum) characters, then the
+  word); PUT LIST writes a VARYING item's current characters, a whole
+  array's or structure's too; STATIC INITIAL writes the length word. The
+  code generator takes a length operand from memory. Every temporary's
+  longest is known when compiling, so all are frame slots: the stack
+  temporaries of A.8 wait for a string whose longest isn't (COPY with a
+  computed count, subtask 7). New messages BADCONCAT, STRLONG,
+  SUBSTRRANGE, SUBSTRLENGTH. Corpus: `varying.pli` (both paging modes);
+  goldens `sema/testdata/strings`, `ir/testdata/strings`,
+  `codegen/testdata/strings`. Choices, unconfirmed: a VARYING target
+  given a fixed string keeps its blanks (A.3's "without trailing spaces"
+  read as "not padded", IBM's rule too); a `||` longer than 32767 is cut
+  there; LENGTH is FIXED BINARY(31).

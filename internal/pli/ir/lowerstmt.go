@@ -5,20 +5,23 @@ import (
 )
 
 // store assigns a value to a variable or an element: a character value
-// moved, padded or cut to the target's length (12.1); a FIXED DECIMAL one
+// moved, padded or cut to the target's length, or given a VARYING one with
+// its length (12.1, storeString, which takes SUBSTR as a target too); a FIXED DECIMAL one
 // computed into it or shifted to its scale (storeDecimal); a FLOAT one
 // computed into it or converted to its format (storeFloat); a FIXED BINARY
 // one moved to the target's scale (lowerbinary.go) and converted to its
 // width.
 func (l *lowerer) store(target sema.Expr, e sema.Expr) {
+	if target.Type().Kind == sema.Character {
+		l.storeString(target, e)
+
+		return
+	}
+
 	to := l.placeOf(target)
 	t := target.Type()
 
 	switch t.Kind {
-	case sema.Character:
-		l.add(&Move{To: Text{At: to, Length: t.Length}, From: l.textOf(e)})
-
-		return
 	case sema.FixedDecimal:
 		l.storeDecimal(target, to, t, e)
 
@@ -432,7 +435,7 @@ func (l *lowerer) item(e sema.Expr) Mem {
 			return Mem{Datum: l.descriptor(d)}
 		}
 
-		return l.itemAt(t, l.placeOf(e))
+		return l.textItem(l.textOf(e))
 	case sema.FixedDecimal:
 		d := decimalItem(t)
 
@@ -485,11 +488,34 @@ func (l *lowerer) item(e sema.Expr) Mem {
 	return l.framed(d, Mem{Slot: temp})
 }
 
+// textItem is a string's class S descriptor in the frame, for PUT LIST: a
+// string whose length is found when the program runs (a VARYING value's,
+// 17.1.2.4: its current characters) has the length stored in it too.
+func (l *lowerer) textItem(t Text) Mem {
+	d := l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, t.At)
+	if t.Len != nil {
+		l.add(&Assign{To: d, Value: narrowed(t.Len, Word)})
+	}
+
+	return d
+}
+
 // itemAt is the descriptor of a variable or element of type t at a place:
 // class S for CHARACTER, class SD of its width for FIXED BINARY.
 func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 	switch t.Kind {
 	case sema.Character:
+		if t.Varying {
+			// The length word is read where it is, with any index the
+			// place has: a descriptor's length can be any value.
+			chars := at
+			chars.Offset += 2
+			d := l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, chars)
+			l.add(&Assign{To: d, Value: &Load{From: at, W: Word}})
+
+			return d
+		}
+
 		return l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, at)
 	case sema.FixedDecimal:
 		return l.framed(decimalItem(t), at)

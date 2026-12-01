@@ -1,0 +1,15 @@
+/* Strings in the IR: VARYING stores, ||, SUBSTR read and written, LENGTH,
+   a comparison computing its operands, PUT LIST of a VARYING value. */
+STRS: PROC OPTIONS(MAIN);
+    DECLARE V CHAR(8) VARYING, W CHAR(4) VARYING, F CHAR(6), I FIXED BIN(31);
+    DECLARE A(3) CHAR(5) VARYING STATIC INIT('X', 'YY');
+    V = 'ABC';
+    W = V;
+    V = W || F;
+    F = SUBSTR(V, I);
+    SUBSTR(F, 2, I) = V;
+    I = LENGTH(V);
+    IF V || 'Z' = F THEN I = 1;
+    A(I) = SUBSTR(A(I), 2);
+    PUT LIST(V, A);
+END STRS;

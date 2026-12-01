@@ -90,6 +90,10 @@ func init() {
 func (a *analyzer) builtinValue(name string, pos source.Pos, args []ast.Expr) (Expr, bool) {
 	f := arithBuiltins[name]
 	if f == nil {
+		f = stringBuiltins[name]
+	}
+
+	if f == nil {
 		return nil, false
 	}
 

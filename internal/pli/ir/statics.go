@@ -331,6 +331,14 @@ func listPieces(sym *sema.Symbol) []Piece {
 			if item.Value != nil {
 				p := valuePiece(item.Value, sym.Type)
 				p.Offset = base + elementOffset(sym, number)
+
+				// A VARYING string's value is its length word, then its
+				// characters (8.3.2.2); the rest of its room is zeros.
+				if sym.Type.Varying {
+					pieces = append(pieces, Piece{Kind: IntPiece, Size: 2, Value: int64(len(p.Text)), Offset: p.Offset})
+					p.Offset += 2
+				}
+
 				pieces = append(pieces, p)
 			}
 

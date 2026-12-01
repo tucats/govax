@@ -1,0 +1,30 @@
+/* Character strings: VARYING, ||, SUBSTR, LENGTH (Phase 124, subtask 2). */
+STRS: PROC OPTIONS(MAIN);
+    DECLARE NAME CHAR(20) VARYING INIT('COOPER'),
+            FIX CHAR(10), SHORT CHAR(4), I FIXED BIN(15), N FIXED BIN(31);
+    DECLARE NAMES(3) CHAR(8) VARYING STATIC INIT('A', 'BB', 'CCC');
+    NAME = 'RANDOM FACTOR';
+    FIX = NAME;
+    NAME = FIX || NAME;
+    SHORT = 'AB' || 'CD' || 'EF';
+    FIX = SUBSTR(FIX, 2, 3);
+    FIX = SUBSTR(FIX, I);
+    NAME = SUBSTR(NAME, I, N);
+    SUBSTR(FIX, 4) = 'XY';
+    SUBSTR(NAME, I, 2) = FIX;
+    N = LENGTH(NAME);
+    N = LENGTH(FIX);
+    N = LENGTH(FIX || NAME);
+    IF NAME || 'Z' = FIX THEN N = 1;
+    IF SUBSTR('ABCDEF', 2, 3) = 'BCD' THEN N = 2;
+    PUT LIST(NAME, SUBSTR(FIX, 2), FIX || 'Q');
+    N = LENGTH('ABC' || 'DE');
+    FIX = SUBSTR(FIX, 12);
+    FIX = SUBSTR(FIX, 3, 9);
+    FIX = SUBSTR(FIX, I, -1);
+    FIX = SUBSTR(FIX, 2.5);
+    FIX = FIX || N;
+    FIX = SUBSTR(N, 1);
+    SUBSTR('ABC', 1) = 'X';
+    N = LENGTH(FIX, 2);
+END STRS;

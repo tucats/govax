@@ -261,6 +261,10 @@ func mem(m Mem) string {
 
 // text is a character string: its place and length.
 func text(t Text) string {
+	if t.Len != nil {
+		return fmt.Sprintf("%s(%s<=%d)", mem(t.At), value(t.Len), t.Length)
+	}
+
 	return fmt.Sprintf("%s(%d)", mem(t.At), t.Length)
 }
 
@@ -324,7 +328,7 @@ func condition(c Cond) string {
 	case *Cmp:
 		return fmt.Sprintf("%s%s(%s, %s)", statements(c.Before), c.Rel, value(c.Left), value(c.Right))
 	case *TextCmp:
-		return fmt.Sprintf("%s.text(%s, %s)", c.Rel, text(c.Left), text(c.Right))
+		return fmt.Sprintf("%s%s.text(%s, %s)", statements(c.Before), c.Rel, text(c.Left), text(c.Right))
 	case *DecimalCmp:
 		before := ""
 

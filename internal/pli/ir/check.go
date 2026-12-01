@@ -140,11 +140,7 @@ func (c *checker) stmt(s Stmt) error {
 			return fmt.Errorf("a move into constant data")
 		}
 
-		if err := c.place(s.To.At, s.To.Length); err != nil {
-			return err
-		}
-
-		return c.place(s.From.At, s.From.Length)
+		return c.texts(s.To, s.From)
 	case *Decimal:
 		if s.Kind == Neg {
 			return fmt.Errorf("a packed negation")
@@ -367,6 +363,32 @@ func (c *checker) place(m Mem, n int) error {
 	return nil
 }
 
+// texts checks character strings: each place with room for its longest,
+// and a length known only when the program runs a word or longword loaded
+// from a place without an index (Text's rule).
+func (c *checker) texts(ts ...Text) error {
+	for _, t := range ts {
+		if err := c.place(t.At, t.Length); err != nil {
+			return err
+		}
+
+		if t.Len == nil {
+			continue
+		}
+
+		load, ok := t.Len.(*Load)
+		if !ok || load.From.Index != nil || load.W == Byte {
+			return fmt.Errorf("a string's length %s isn't a word or longword at a place", value(t.Len))
+		}
+
+		if err := c.place(load.From, int(load.W)); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // value checks a value tree, which must be of width w.
 func (c *checker) value(v Value, w Width) error {
 	if v == nil {
@@ -451,11 +473,13 @@ func (c *checker) cond(x Cond) error {
 
 		return c.value(x.Right, Long)
 	case *TextCmp:
-		if err := c.place(x.Left.At, x.Left.Length); err != nil {
-			return err
+		for _, s := range x.Before {
+			if err := c.stmt(s); err != nil {
+				return err
+			}
 		}
 
-		return c.place(x.Right.At, x.Right.Length)
+		return c.texts(x.Left, x.Right)
 	case *DecimalCmp:
 		for _, s := range x.Before {
 			if err := c.stmt(s); err != nil {

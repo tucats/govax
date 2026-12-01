@@ -515,6 +515,11 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			if a.writable(r.Sym, r) {
 				return r
 			}
+		case *Substr:
+			return a.substrTarget(r)
+		case *broken:
+		default:
+			a.report("NOTVARIABLE", e.Position(), "this", "an expression")
 		}
 
 		return nil
@@ -568,11 +573,7 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos) (Expr, bool) {
 
 		return a.toBinary(c), true
 	case from.Kind == Character && to.Kind == Character:
-		if isConst {
-			return &Const{T: to, Text: padded(c.Text, to.Length), Pos: c.Pos}, true
-		}
-
-		return value, true
+		return convertText(value, to), true
 	}
 
 	a.notImpl(pos, "converting "+from.String()+" to "+to.String())
@@ -588,19 +589,6 @@ func fitsStorage(v *big.Int, t Type) bool {
 	limit := new(big.Int).Lsh(big.NewInt(1), bits-1)
 
 	return v.Cmp(limit) < 0 && v.Cmp(new(big.Int).Neg(limit)) >= 0
-}
-
-// padded is text cut or padded with blanks to n characters (12.1).
-func padded(text string, n int) string {
-	if len(text) >= n {
-		return text[:n]
-	}
-
-	for len(text) < n {
-		text += " "
-	}
-
-	return text
 }
 
 // test analyzes an IF's or DO WHILE's test: a BIT(1) value. A test of any

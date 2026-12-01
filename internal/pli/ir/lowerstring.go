@@ -1,0 +1,243 @@
+package ir
+
+import (
+	"fmt"
+
+	"github.com/tucats/govax/internal/pli/sema"
+)
+
+// Character strings (docs/planning/PHASE-124 - PLI strings bits and
+// pictures.md, A.8). A string is a Text: where its characters are, and its
+// length, known when compiling or, for a VARYING value, read when the
+// program runs (Text.Len). So
+//
+//   - a CHARACTER(n) variable is its place and n;
+//   - a CHARACTER(n) VARYING variable is its place two bytes in, at most n
+//     long, its length the word at its place (an element's, whose place
+//     has an index, copied to a temporary longword first: Text.Len reads a
+//     place without one);
+//   - x || y is a temporary of the two maxima's bytes, x moved to its start
+//     and y after x, at x's length when that is known only when the program
+//     runs (an index of x's length, by bytes); its length the sum;
+//   - SUBSTR(s, i, j) is s's place moved i-1 characters on, no move at all,
+//     j long, a computed i-1 or j held in a temporary longword (19.2's
+//     limits aren't checked: outside them the result is undefined unless
+//     /CHECK, Phase 132).
+//
+// Assignment to a fixed string is a Move, padding with blanks or cutting
+// (12.1); to a VARYING one, a Move of min(length, maximum) characters and a
+// store of that length in its word (8.3.2.2), the characters first, so a
+// value read from the target itself is read before the target changes.
+//
+// Every temporary has the most bytes its string can take, known when
+// compiling, so all are frame slots (A.8's frame temporaries); a string
+// whose longest isn't known when compiling (COPY with a computed count,
+// a run-time extent) is a later subtask's, and will be made on the stack.
+
+// textOf is a CHARACTER expression's string, computed first if it must be:
+// a constant's datum, a variable's or element's place, a || into a
+// temporary, a SUBSTR's part of its string.
+func (l *lowerer) textOf(e sema.Expr) Text {
+	switch e := e.(type) {
+	case *sema.Const:
+		return Text{At: Mem{Datum: l.text(e.Text)}, Length: len(e.Text)}
+	case *sema.Ref, *sema.Elem:
+		return l.textAt(l.placeOf(e), e.Type())
+	case *sema.Concat:
+		return l.concat(e)
+	case *sema.Substr:
+		return l.substr(e)
+	}
+
+	panic(fmt.Sprintf("ir: %T as a character value", e))
+}
+
+// textAt is the string of a CHARACTER variable of type t at a place: n
+// characters there, or for VARYING its characters after its length word.
+func (l *lowerer) textAt(at Mem, t sema.Type) Text {
+	if !t.Varying {
+		return Text{At: at, Length: t.Length}
+	}
+
+	chars := at
+	chars.Offset += 2
+
+	return Text{At: chars, Length: t.Length, Len: l.lengthWord(at)}
+}
+
+// lengthWord is a VARYING variable's length, the word at its place, as a
+// Text's Len: the load of the word itself, or of a temporary longword it
+// is converted into when the place has an index.
+func (l *lowerer) lengthWord(at Mem) Value {
+	word := &Load{From: at, W: Word}
+	if at.Index == nil {
+		return word
+	}
+
+	return l.heldLength(narrowed(word, Long))
+}
+
+// heldLength computes a length into a temporary longword for the
+// statement, and returns its load: a Text's Len.
+func (l *lowerer) heldLength(v Value) Value {
+	slot := l.temporary(Temporary, 4, "a string's length")
+	l.add(&Assign{To: Mem{Slot: slot}, Value: v})
+
+	return &Load{From: Mem{Slot: slot}, W: Long}
+}
+
+// lengthValue is a string's length as a longword value.
+func lengthValue(t Text) Value {
+	if t.Len == nil {
+		return &Const{Value: int64(t.Length), W: Long}
+	}
+
+	return narrowed(t.Len, Long)
+}
+
+// after is a place n bytes past at, n a constant or a longword: an offset,
+// or an index of bytes added to any index the place has.
+func after(at Mem, n Value) Mem {
+	if c, ok := n.(*Const); ok {
+		at.Offset += int(c.Value)
+
+		return at
+	}
+
+	switch {
+	case at.Index == nil:
+		at.Index, at.Scale = n, 1
+	case at.Scale == 1:
+		at.Index = &Op{Kind: Add, Left: at.Index, Right: n}
+	default:
+		bytes := &Op{Kind: Mul, Left: at.Index, Right: &Const{Value: int64(at.Scale), W: Long}}
+		at.Index, at.Scale = &Op{Kind: Add, Left: bytes, Right: n}, 1
+	}
+
+	return at
+}
+
+// concat computes x || y into a temporary (12.2.2): x's characters, then
+// y's after them; its length the sum, cut at 32767 for a VARYING result
+// (A.8, unconfirmed).
+func (l *lowerer) concat(e *sema.Concat) Text {
+	left, right := l.textOf(e.Left), l.textOf(e.Right)
+	room := left.Length + right.Length
+	slot := l.temporary(Temporary, max(room, 1), "a || value")
+	at := Mem{Slot: slot}
+
+	l.add(&Move{To: Text{At: at, Length: left.Length, Len: left.Len}, From: left})
+	l.add(&Move{To: Text{At: after(at, lengthValue(left)), Length: right.Length, Len: right.Len}, From: right})
+
+	if !e.T.Varying {
+		return Text{At: at, Length: room}
+	}
+
+	sum := l.heldLength(&Op{Kind: Add, Left: lengthValue(left), Right: lengthValue(right)})
+
+	if room > sema.MaxLength {
+		limit := &Const{Value: sema.MaxLength, W: Long}
+		l.add(&When{
+			If:   &Cmp{Rel: Gt, Left: sum, Right: limit},
+			Then: []Stmt{&Assign{To: sum.(*Load).From, Value: limit}},
+		})
+	}
+
+	return Text{At: at, Length: room, Len: sum}
+}
+
+// substr is SUBSTR(s, i[, j])'s string: s's characters from i, j of them,
+// or the rest of s.
+func (l *lowerer) substr(e *sema.Substr) Text {
+	s := l.textOf(e.String)
+
+	// skip is i-1, how far into s the substring starts: a constant, or a
+	// temporary when j is to be computed from it too.
+	var skip Value
+
+	if c, ok := e.Start.(*sema.Const); ok {
+		skip = &Const{Value: constValue(c) - 1, W: Long}
+	} else {
+		skip = l.heldLength(&Op{Kind: Sub, Left: l.long(e.Start), Right: &Const{Value: 1, W: Long}})
+	}
+
+	at := after(s.At, skip)
+
+	// room is the most the substring can be: what is left of s's room
+	// after a constant start, all of it after a computed one.
+	room := s.Length
+	if c, ok := skip.(*Const); ok {
+		room -= int(c.Value)
+	}
+
+	switch {
+	case !e.T.Varying:
+		return Text{At: at, Length: e.T.Length}
+	case e.Length != nil:
+		return Text{At: at, Length: room, Len: l.heldLength(l.long(e.Length))}
+	}
+
+	// SUBSTR(s, i): the rest of s, its length less i-1.
+	return Text{At: at, Length: room, Len: l.heldLength(&Op{Kind: Sub, Left: lengthValue(s), Right: skip})}
+}
+
+// stringLength is LENGTH(s) of a string whose length is found when the
+// program runs: s's Len, a longword.
+func (l *lowerer) stringLength(e *sema.StringLength) Value {
+	return lengthValue(l.textOf(e.Of))
+}
+
+// storeText assigns a string to a CHARACTER target of type t at a place
+// (12.1): a fixed target given it padded with blanks or cut; a VARYING one
+// given at most its maximum, and that length in its word.
+func (l *lowerer) storeText(at Mem, t sema.Type, from Text) {
+	if !t.Varying {
+		l.add(&Move{To: Text{At: at, Length: t.Length}, From: from})
+
+		return
+	}
+
+	chars := at
+	chars.Offset += 2
+
+	// n is how many characters the target takes: a constant, or the
+	// source's length, made at most the maximum when it might be more.
+	var n Value
+
+	switch {
+	case from.Len == nil:
+		n = &Const{Value: int64(min(from.Length, t.Length)), W: Long}
+	case from.Length <= t.Length:
+		n = from.Len
+	default:
+		n = l.heldLength(narrowed(from.Len, Long))
+		limit := &Const{Value: int64(t.Length), W: Long}
+		l.add(&When{
+			If:   &Cmp{Rel: Gt, Left: n, Right: limit},
+			Then: []Stmt{&Assign{To: n.(*Load).From, Value: limit}},
+		})
+	}
+
+	if c, ok := n.(*Const); ok {
+		l.add(&Move{To: Text{At: chars, Length: int(c.Value)}, From: Text{At: from.At, Length: int(c.Value)}})
+	} else {
+		l.add(&Move{To: Text{At: chars, Length: t.Length, Len: n}, From: Text{At: from.At, Length: from.Length, Len: n}})
+	}
+
+	l.add(&Assign{To: at, Value: narrowed(n, Word)})
+}
+
+// storeString assigns e to a CHARACTER target: a variable, an element, or
+// SUBSTR as a pseudovariable (12.5), whose characters are stored in place,
+// padded or cut to its length, a VARYING string's length unchanged.
+func (l *lowerer) storeString(target, e sema.Expr) {
+	from := l.textOf(e)
+
+	if s, ok := target.(*sema.Substr); ok {
+		l.add(&Move{To: l.substr(s), From: from})
+
+		return
+	}
+
+	l.storeText(l.placeOf(target), target.Type(), from)
+}

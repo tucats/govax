@@ -1,0 +1,40 @@
+-      FILE BLOCK
+2:1      STRS  entry  external
+2:1    PROCEDURE STRS OPTIONS(MAIN) frame 44
+3:13     NAME  CHARACTER(20) VARYING  at -26  INITIAL('COOPER':CHAR(20) VAR)
+4:13     FIX  CHARACTER(10)  at -38
+4:27     SHORT  CHARACTER(4)  at -42
+4:42     I  FIXED BINARY(15)  at -28
+4:59     N  FIXED BINARY(31)  at -4
+5:13     NAMES  (1:3) CHARACTER(8) VARYING  strides 10  origin -10  static $DATA  INITIAL('A':CHAR(8) VAR, 'BB':CHAR(8) VAR, 'CCC':CHAR(8) VAR)
+10:11    SUBSTR  built-in  contextual
+15:9     LENGTH  built-in  contextual
+6:5      NAME = 'RANDOM FACTOR':CHAR(20) VAR
+7:5      FIX = NAME
+8:5      NAME = (FIX || NAME):CHAR(30) VAR
+9:5      SHORT = 'ABCD':CHAR(4)
+10:5     FIX = SUBSTR(FIX, 2:BIN(5), 3:BIN(5)):CHAR(3)
+11:5     FIX = SUBSTR(FIX, I):CHAR(10) VAR
+12:5     NAME = SUBSTR(NAME, I, N):CHAR(20) VAR
+13:5     SUBSTR(FIX, 4:BIN(5)):CHAR(7) = 'XY     ':CHAR(7)
+14:5     SUBSTR(NAME, I, 2:BIN(5)):CHAR(2) = FIX
+15:5     N = LENGTH(NAME):BIN(31)
+16:5     N = 10:BIN(31)
+17:5     N = LENGTH((FIX || NAME):CHAR(30) VAR):BIN(31)
+18:5     IF ((NAME || 'Z':CHAR(1)):CHAR(21) VAR = FIX) THEN
+18:31      N = 1:BIN(5)
+19:5     IF '1'B THEN
+19:44      N = 2:BIN(5)
+20:5     PUT LIST(NAME, SUBSTR(FIX, 2:BIN(5)):CHAR(9), (FIX || 'Q':CHAR(1)):CHAR(11))
+21:5     N = 5:BIN(31)
+25:5     FIX = SUBSTR(FIX, 2:BIN(31)):CHAR(9)
+30:1   END STRS
+--- messages
+22:23 SUBSTRRANGE a SUBSTR of a string of 10 characters can't start at 12 (19.2)
+23:26 SUBSTRLENGTH a SUBSTR can't take 9 characters of a string of 10 from position 3 (19.2)
+24:26 SUBSTRLENGTH a SUBSTR can't take -1 characters of a string of 10 (19.2)
+25:23 NOTINT 2.5 isn't an integer, and is converted to one here, its fraction dropped
+26:15 BADCONCAT || joins two character strings or two bit strings, not CHARACTER(10) and FIXED BINARY(31) (12.2.2)
+27:18 BUILTINTYPE SUBSTR takes a character string, not FIXED BINARY(31)
+28:5 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value
+29:9 BUILTINARGS LENGTH takes 1 argument, not 2

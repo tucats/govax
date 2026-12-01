@@ -299,6 +299,16 @@ var messages = map[string]kind{
 	"BUILTINARGS": {Error, "%s takes %s"},
 	"BUILTINTYPE": {Error, "%s takes %s, not %s"},
 
+	// Strings' (Phase 124's A.13). BADCONCAT is 12.2.2's rule, which the
+	// manual gives without a message; STRLONG a string expression whose
+	// length, known when compiling, passes 32767 characters (8.3);
+	// SUBSTRRANGE and SUBSTRLENGTH a SUBSTR whose constant position or
+	// length lies outside its string (19.2's conditions on them).
+	"BADCONCAT":   {Error, "|| joins two character strings or two bit strings, not %s and %s (12.2.2)"},
+	"STRLONG":     {Error, "this string would be %d characters long, more than %d"},
+	"SUBSTRRANGE":  {Error, "a SUBSTR of a string of %d characters can't start at %d (19.2)"},
+	"SUBSTRLENGTH": {Error, "a SUBSTR can't take %d characters of a string of %d%s (19.2)"},
+
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is
 	// the one message that does.

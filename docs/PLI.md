@@ -1461,8 +1461,24 @@ The line a PUT LIST had begun is still written, as the image exits.
 
 ### 6.10 Strings, bits, and pictures
 
-*(Phase 124.)* VARYING strings, BIT strings, PICTURE, the conversions
-between strings and numbers, and the string built-in functions.
+*(Phase 124, in progress.)* CHARACTER(n) VARYING compiles: its current
+length follows each assignment, a longer value cut to the maximum, and
+LENGTH gives it. `||` joins two character strings; SUBSTR takes part of
+one and, as a pseudovariable, stores into part of a variable, its length
+unchanged:
+
+```pli
+DECLARE NAME CHARACTER(20) VARYING;
+NAME = 'ISAK DINESEN';
+SUBSTR(NAME, 4) = 'AC NEWTON';   /* NAME is 'ISAAC NEWTON', 12 long */
+NAME = NAME || '!';              /* 13 long */
+```
+
+A SUBSTR whose constant position or length lies outside a string is an
+error when compiling (SUBSTRRANGE, SUBSTRLENGTH); one the program
+computes is not checked. `||` of anything but two character strings is
+BADCONCAT. BIT strings, PICTURE, the conversions between strings and
+numbers, and the other string built-in functions are still to come.
 
 ## 7. Control flow and procedures
 

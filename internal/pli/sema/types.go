@@ -32,7 +32,8 @@ const (
 	FloatBinary
 	FloatDecimal
 
-	// Character is CHARACTER(n), not VARYING.
+	// Character is CHARACTER(n), or CHARACTER(n) VARYING when the type's
+	// Varying is set (8.3.2).
 	Character
 
 	// Bit is BIT(n). In the subset only BIT(1), the value of a comparison
@@ -83,8 +84,15 @@ type Type struct {
 	// Format is a FLOAT type's VAX format, F, D, G, or H (FloatFormat).
 	Format vaxfloat.Format
 
-	// Length is a CHARACTER or BIT type's length.
+	// Length is a CHARACTER or BIT type's length: a VARYING one's
+	// maximum.
 	Length int
+
+	// Varying is set on CHARACTER(n) VARYING: a variable's current length
+	// is a word before its characters (8.3.2.2), and an expression's is
+	// known only when the program runs (a VARYING operand's ||, a SUBSTR
+	// of a length the program computes), at most Length.
+	Varying bool
 }
 
 // The types sema makes most often.
@@ -110,6 +118,9 @@ func Float(kind Kind, p int, gFloat bool) Type {
 
 // Char is CHARACTER(n).
 func Char(n int) Type { return Type{Kind: Character, Length: n} }
+
+// VaryingChar is CHARACTER(n) VARYING.
+func VaryingChar(n int) Type { return Type{Kind: Character, Length: n, Varying: true} }
 
 // FloatFormat is Table 8-3, the VAX format of FLOAT BINARY(p) (binary) or
 // FLOAT DECIMAL(p):
@@ -164,7 +175,8 @@ func (t Type) IsInteger() bool { return t.IsFixed() && t.Scale == 0 }
 // Size is how many bytes a variable of the type takes (8.2.1, 8.2.2.2,
 // Table 8-2, 8.3): FIXED BINARY(p) a byte up to 7 digits, a word up to 15,
 // a longword up to 31; FIXED DECIMAL(p) ⌊p/2⌋+1 bytes of packed decimal;
-// FLOAT its format's 4, 8, or 16 bytes; CHARACTER(n) n bytes.
+// FLOAT its format's 4, 8, or 16 bytes; CHARACTER(n) n bytes, and VARYING
+// two more, its length word (19.2's SIZE: CHARACTER(5) VARYING is 7).
 func (t Type) Size() int {
 	switch t.Kind {
 	case FixedBinary:
@@ -181,6 +193,10 @@ func (t Type) Size() int {
 	case FloatBinary, FloatDecimal:
 		return t.Format.Size()
 	case Character:
+		if t.Varying {
+			return t.Length + 2
+		}
+
 		return t.Length
 	case Bit:
 		return (t.Length + 7) / 8
@@ -193,13 +209,18 @@ func (t Type) Size() int {
 
 // Align is the boundary a variable of the type is placed on in the frame:
 // a binary number's own size, a floating one and a structure a longword
-// (Phase 121's A.8, govax's choice), anything else a byte.
+// (Phase 121's A.8, govax's choice), a VARYING string its length word's
+// word, anything else a byte.
 func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
 	case FloatBinary, FloatDecimal, Structure:
 		return 4
+	case Character:
+		if t.Varying {
+			return 2
+		}
 	}
 
 	return 1
@@ -218,6 +239,10 @@ func (t Type) String() string {
 	case FloatDecimal:
 		return "FLOAT DECIMAL" + t.precision()
 	case Character:
+		if t.Varying {
+			return fmt.Sprintf("CHARACTER(%d) VARYING", t.Length)
+		}
+
 		return fmt.Sprintf("CHARACTER(%d)", t.Length)
 	case Bit:
 		return fmt.Sprintf("BIT(%d)", t.Length)
@@ -251,6 +276,10 @@ func (t Type) Short() string {
 	case FloatDecimal:
 		return "FLT DEC" + t.precision() + " " + t.Format.String()
 	case Character:
+		if t.Varying {
+			return fmt.Sprintf("CHAR(%d) VAR", t.Length)
+		}
+
 		return fmt.Sprintf("CHAR(%d)", t.Length)
 	case Bit:
 		return fmt.Sprintf("BIT(%d)", t.Length)

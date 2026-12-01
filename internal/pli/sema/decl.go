@@ -282,11 +282,11 @@ func (a *analyzer) outsideVariable(sym *Symbol, set *Attributes) bool {
 var subsetWords = map[string]bool{
 	"FIXED": true, "BINARY": true, "DECIMAL": true, "FLOAT": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
 	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
-	"READONLY": true, "VALUE": true,
+	"READONLY": true, "VALUE": true, "VARYING": true,
 }
 
 // attributes gives a variable its type from its completed set: an
-// arithmetic type (arithmeticType), or CHARACTER(n) with a constant length;
+// arithmetic type (arithmeticType), or CHARACTER(n) [VARYING] with a constant length;
 // AUTOMATIC; and INITIAL, read later. Any other word written is NOTIMPL,
 // naming it, as is a length the program computes. A set reported
 // wrong, or with a word the subset lacks, leaves the variable broken.
@@ -309,6 +309,8 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		a.notImpl(set.Extent.Position(), "a CHARACTER length that isn't a constant")
 
 		sym.broken = true
+	case set.Data == CharacterData && set.Varying:
+		sym.Type = VaryingChar(set.Length)
 	case set.Data == CharacterData:
 		sym.Type = Char(set.Length)
 	default:

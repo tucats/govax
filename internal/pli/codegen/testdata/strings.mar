@@ -1,0 +1,163 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+STRS.A:					; A, (1:3) CHARACTER(5) VARYING, STATIC in $DATA
+	.WORD	1
+	.ASCII	/X/
+	.BLKB	4
+	.WORD	2
+	.ASCII	/YY/
+	.BLKB	10
+
+; Storage map for STRS, the main procedure: a frame of 72 bytes below FP
+;   V    CHARACTER(8) VARYING                   -14(FP)          STRS.V
+;   W    CHARACTER(4) VARYING                   -20(FP)          STRS.W
+;   F    CHARACTER(6)                           -26(FP)          STRS.F
+;   I    FIXED BINARY(31)                       -4(FP)           STRS.I
+;   $T1  a string's length                      -32(FP)          STRS.$T1
+;   $T2  a || value                             -44(FP)          STRS.$T2
+;   $T3  a string's length                      -48(FP)          STRS.$T3
+;   $T4  a || value                             -60(FP)          STRS.$T4
+;   $D1  a LIST item's descriptor               -68(FP)          STRS.$D1
+;   $E1  an element's number, in a whole array  -72(FP)          STRS.$E1
+;   A    (1:3) CHARACTER(5) VARYING             STATIC in $DATA  STRS.A
+;
+STRS.V = -14				; V, CHARACTER(8) VARYING
+STRS.W = -20				; W, CHARACTER(4) VARYING
+STRS.F = -26				; F, CHARACTER(6)
+STRS.I = -4				; I, FIXED BINARY(31)
+STRS.$T1 = -32				; $T1, a string's length
+STRS.$T2 = -44				; $T2, a || value
+STRS.$T3 = -48				; $T3, a string's length
+STRS.$T4 = -60				; $T4, a || value
+STRS.$D1 = -68				; $D1, a LIST item's descriptor
+STRS.$E1 = -72				; $E1, an element's number, in a whole array
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+STRS.$K3:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+STRS.$K4:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRS.$K5:				; a descriptor's prototype
+	.WORD	5			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRS.$K1:				; 'ABC'
+	.ASCII	/ABC/
+STRS.$K2:				; 'Z'
+	.ASCII	/Z/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Strings in the IR: VARYING stores, ||, SUBSTR read and written, LENGTH,
+;    2     a comparison computing its operands, PUT LIST of a VARYING value. */
+;    3  STRS: PROC OPTIONS(MAIN);
+	.ENTRY	STRS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#72,SP			; the frame
+;    4      DECLARE V CHAR(8) VARYING, W CHAR(4) VARYING, F CHAR(6), I FIXED BIN(31);
+;    5      DECLARE A(3) CHAR(5) VARYING STATIC INIT('X', 'YY');
+;    6      V = 'ABC';
+	MOVW	STRS.$K1,STRS.V+2(FP)
+	MOVB	STRS.$K1+2,STRS.V+4(FP)
+	CVTLW	#3,STRS.V(FP)
+;    7      W = V;
+	CVTWL	STRS.V(FP),STRS.$T1(FP)
+	CMPL	STRS.$T1(FP),#4
+	BGTR	STRS.$5
+	BRW	STRS.$4
+STRS.$5:
+	MOVL	#4,STRS.$T1(FP)
+STRS.$4:
+	MOVC3	STRS.$T1(FP),STRS.V+2(FP),STRS.W+2(FP)
+	CVTLW	STRS.$T1(FP),STRS.W(FP)
+;    8      V = W || F;
+	MOVC3	STRS.W(FP),STRS.W+2(FP),STRS.$T2(FP)
+	CVTWL	STRS.W(FP),R0
+	MOVAB	STRS.$T2(FP)[R0],R0
+	MOVL	STRS.F(FP),(R0)
+	MOVW	STRS.F+4(FP),4(R0)
+	CVTWL	STRS.W(FP),R0
+	ADDL3	R0,#6,STRS.$T1(FP)
+	MOVL	STRS.$T1(FP),STRS.$T3(FP)
+	CMPL	STRS.$T3(FP),#8
+	BGTR	STRS.$7
+	BRW	STRS.$6
+STRS.$7:
+	MOVL	#8,STRS.$T3(FP)
+STRS.$6:
+	MOVC3	STRS.$T3(FP),STRS.$T2(FP),STRS.V+2(FP)
+	CVTLW	STRS.$T3(FP),STRS.V(FP)
+;    9      F = SUBSTR(V, I);
+	SUBL3	#1,STRS.I(FP),STRS.$T1(FP)
+	CVTWL	STRS.V(FP),R0
+	SUBL3	STRS.$T1(FP),R0,STRS.$T3(FP)
+	MOVL	STRS.$T1(FP),R0
+	MOVC5	STRS.$T3(FP),STRS.V+2(FP)[R0],#^A/ /,#6,STRS.F(FP)
+;   10      SUBSTR(F, 2, I) = V;
+	MOVL	STRS.I(FP),STRS.$T1(FP)
+	MOVC5	STRS.V(FP),STRS.V+2(FP),#^A/ /,STRS.$T1(FP),STRS.F+1(FP)
+;   11      I = LENGTH(V);
+	CVTWL	STRS.V(FP),STRS.I(FP)
+;   12      IF V || 'Z' = F THEN I = 1;
+	MOVC3	STRS.V(FP),STRS.V+2(FP),STRS.$T4(FP)
+	CVTWL	STRS.V(FP),R0
+	MOVAB	STRS.$T4(FP)[R0],R0
+	MOVB	STRS.$K2,(R0)
+	CVTWL	STRS.V(FP),R0
+	ADDL3	R0,#1,STRS.$T3(FP)
+	CMPC5	STRS.$T3(FP),STRS.$T4(FP),#^A/ /,#6,STRS.F(FP)
+	BEQL	STRS.$8
+	BRW	STRS.$1
+STRS.$8:
+	MOVL	#1,STRS.I(FP)
+STRS.$1:				; after the IF
+;   13      A(I) = SUBSTR(A(I), 2);
+	MOVL	STRS.I(FP),R0
+	MULL2	#7,R0
+	MOVAB	STRS.A-7[R0],R0
+	CVTWL	(R0),STRS.$T1(FP)
+	SUBL3	#1,STRS.$T1(FP),STRS.$T3(FP)
+	MOVL	STRS.I(FP),R0
+	MULL2	#7,R0
+	MOVL	STRS.I(FP),R1
+	MULL2	#7,R1
+	MOVC3	STRS.$T3(FP),STRS.A-4[R0],STRS.A-5[R1]
+	MOVL	STRS.I(FP),R0
+	MULL2	#7,R0
+	MOVAB	STRS.A-7[R0],R0
+	CVTLW	STRS.$T3(FP),(R0)
+;   14      PUT LIST(V, A);
+	PUSHAB	STRS.$K3
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	MOVQ	STRS.$K4,STRS.$D1(FP)
+	MOVAB	STRS.V+2(FP),STRS.$D1+4(FP)
+	MOVW	STRS.V(FP),STRS.$D1(FP)
+	PUSHAB	STRS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CLRL	STRS.$E1(FP)
+STRS.$3:				; the test for each element of A
+	CMPL	STRS.$E1(FP),#3
+	BLSS	STRS.$9
+	BRW	STRS.$2
+STRS.$9:
+	MOVQ	STRS.$K5,STRS.$D1(FP)
+	MOVL	STRS.$E1(FP),R0
+	MULL2	#7,R0
+	MOVAB	STRS.A+2[R0],STRS.$D1+4(FP)
+	MOVL	STRS.$E1(FP),R0
+	MULL2	#7,R0
+	MOVAB	STRS.A[R0],R0
+	MOVW	(R0),STRS.$D1(FP)
+	PUSHAB	STRS.$D1(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	ADDL2	#1,STRS.$E1(FP)
+	BRW	STRS.$3
+STRS.$2:				; after each element of A
+	CALLS	#0,G^PLIG$PUT_END
+;   15  END STRS;
+	MOVL	#1,R0
+	RET
+
+	.END	STRS

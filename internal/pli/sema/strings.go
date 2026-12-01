@@ -1,0 +1,257 @@
+package sema
+
+import (
+	"fmt"
+	"math/big"
+
+	"github.com/tucats/govax/internal/pli/source"
+	"github.com/tucats/govax/internal/pli/strfn"
+)
+
+// Character strings (docs/planning/PHASE-124 - PLI strings bits and
+// pictures.md, A.2, A.4, A.8, A.9): CHARACTER(n) and CHARACTER(n) VARYING,
+// || (Concat), SUBSTR as a function and a pseudovariable (Substr), and
+// LENGTH (StringLength). Their types:
+//
+//	x || y               CHARACTER(lx+ly), VARYING if either is
+//	SUBSTR(s,i,j)        CHARACTER(j) for a constant j; else VARYING of s's
+//	                     maximum, its length found when the program runs
+//	SUBSTR(s,i)          CHARACTER(n-i+1) of a fixed s of length n and a
+//	                     constant i; else as above
+//	LENGTH(s)            FIXED BINARY(31), a constant unless s is VARYING
+//
+// A VARYING type in an expression says only that its length is known when
+// the program runs, at most Length: a VARYING variable's is its length
+// word, an expression's the IR's to compute. Constant operands are folded
+// by strfn's rules, the preprocessor's too.
+
+// stringBuiltins are the string built-ins this file types, by name.
+var stringBuiltins map[string]func(*analyzer, *builtinCall) Expr
+
+func init() {
+	stringBuiltins = map[string]func(*analyzer, *builtinCall) Expr{
+		"SUBSTR": (*analyzer).substrBuiltin,
+		"LENGTH": (*analyzer).lengthBuiltin,
+	}
+}
+
+// concat types Left || Right (12.2.2): two CHARACTER operands. Two bit
+// strings are Phase 124's subtask 3; anything else is BADCONCAT. Two
+// constants are folded. opPos is where the operator stands.
+func (a *analyzer) concat(opPos source.Pos, left, right Expr) Expr {
+	lt, rt := left.Type(), right.Type()
+	pos := left.Position()
+
+	switch {
+	case lt.Kind == Character && rt.Kind == Character:
+	case lt.Kind == Bit && rt.Kind == Bit:
+		a.notImpl(opPos, "|| of BIT values")
+
+		return &broken{pos: pos}
+	default:
+		a.report("BADCONCAT", opPos, lt.String(), rt.String())
+
+		return &broken{pos: pos}
+	}
+
+	n := lt.Length + rt.Length
+	lc, lconst := left.(*Const)
+	rc, rconst := right.(*Const)
+
+	switch {
+	case lconst && rconst:
+		if n > MaxLength {
+			a.report("STRLONG", opPos, n, MaxLength)
+
+			return &broken{pos: pos}
+		}
+
+		return &Const{T: Char(n), Text: lc.Text + rc.Text, Pos: lc.Pos}
+	case lt.Varying || rt.Varying:
+		// A result past 32767 characters is cut there (A.8, unconfirmed).
+		return &Concat{Left: left, Right: right, T: VaryingChar(min(n, MaxLength))}
+	case n > MaxLength:
+		a.report("STRLONG", opPos, n, MaxLength)
+
+		return &broken{pos: pos}
+	}
+
+	return &Concat{Left: left, Right: right, T: Char(n)}
+}
+
+// stringArg analyzes a string built-in's argument i, which must be a
+// CHARACTER value: a BIT one is subtask 3's, NOTIMPL for now; any other is
+// BUILTINTYPE (a conversion to character is subtask 4's).
+func (a *analyzer) stringArg(c *builtinCall, i int) Expr {
+	e := a.expr(c.args[i])
+
+	switch t := e.Type(); t.Kind {
+	case Invalid, Character:
+	case Bit:
+		a.notImpl(e.Position(), "a BIT argument of "+c.name)
+
+		return &broken{pos: e.Position()}
+	default:
+		a.report("BUILTINTYPE", e.Position(), c.name, "a character string", t.String())
+
+		return &broken{pos: e.Position()}
+	}
+
+	return e
+}
+
+// integerArg analyzes a built-in's argument i where an integer is needed:
+// made FIXED BINARY, a noninteger converted with NOTINT. Anything that
+// isn't arithmetic is reported (a string's conversion is subtask 4's).
+func (a *analyzer) integerArg(c *builtinCall, i int) Expr {
+	e := a.toBinary(a.integer(a.arithArg(c, i)))
+
+	switch t := e.Type(); {
+	case t.Kind == Invalid:
+	case !t.IsInteger():
+		a.notImpl(e.Position(), "a "+t.String()+" argument of "+c.name)
+
+		return &broken{pos: e.Position()}
+	}
+
+	return e
+}
+
+// substrBuiltin types SUBSTR(s, i[, j]) (19.2), folding a constant s with
+// constant arguments; constant arguments outside a string whose length is
+// known when compiling are SUBSTRRANGE (19.2's conditions on them). Outside
+// a VARYING string's current length the result is undefined, as the manual
+// says, unless /CHECK (Phase 132) checks it.
+func (a *analyzer) substrBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 2, 3) {
+		return &broken{pos: c.pos}
+	}
+
+	s := a.stringArg(c, 0)
+	start := a.integerArg(c, 1)
+
+	var length Expr
+	if len(c.args) == 3 {
+		length = a.integerArg(c, 2)
+	}
+
+	for _, e := range []Expr{s, start, length} {
+		if e != nil && e.Type().Kind == Invalid {
+			return &broken{pos: c.pos}
+		}
+	}
+
+	t := s.Type()
+	n := int64(t.Length)
+	i, iConst := intConst(start)
+	j, jConst := intConst(length)
+
+	if length == nil {
+		j, jConst = n-i+1, iConst && !t.Varying
+	}
+
+	// What is known when compiling is checked now: the position against
+	// the string's length (its maximum, for VARYING), and the length
+	// against what is left after it.
+	from := ""
+	room := n
+	if iConst {
+		from, room = fmt.Sprintf(" from position %d", i), n-i+1
+	}
+
+	switch {
+	case iConst && (i < 1 || i > n+1):
+		a.report("SUBSTRRANGE", start.Position(), n, i)
+
+		return &broken{pos: c.pos}
+	case length != nil && jConst && (j < 0 || j > room):
+		a.report("SUBSTRLENGTH", length.Position(), j, n, from)
+
+		return &broken{pos: c.pos}
+	}
+
+	if sc, ok := s.(*Const); ok && iConst && jConst {
+		return &Const{T: Char(int(j)), Text: strfn.Substr(sc.Text, i, j), Pos: c.pos}
+	}
+
+	result := VaryingChar(t.Length)
+	if jConst {
+		result = Char(int(j))
+	}
+
+	return &Substr{String: s, Start: start, Length: length, T: result, Pos: c.pos}
+}
+
+// lengthBuiltin types LENGTH(s) (19.2): a fixed string's length is a
+// constant; a VARYING one's is its current length, found when the program
+// runs.
+func (a *analyzer) lengthBuiltin(c *builtinCall) Expr {
+	if !a.argCount(c, 1, 1) {
+		return &broken{pos: c.pos}
+	}
+
+	s := a.stringArg(c, 0)
+
+	switch t := s.Type(); {
+	case t.Kind == Invalid:
+		return &broken{pos: c.pos}
+	case !t.Varying:
+		return &Const{T: Binary(MaxBinary), Value: big.NewInt(int64(t.Length)), Pos: c.pos, Converted: true}
+	}
+
+	return &StringLength{Of: s, Pos: c.pos}
+}
+
+// intConst is an integer constant's value, and whether e is one: nil isn't.
+func intConst(e Expr) (int64, bool) {
+	c, ok := e.(*Const)
+	if !ok || c.Value == nil || !c.Value.IsInt64() {
+		return 0, false
+	}
+
+	return c.Value.Int64(), true
+}
+
+// convertText converts a CHARACTER value to a CHARACTER target (12.1, A.3):
+// a constant padded with blanks or cut to a fixed target's length, or cut
+// to a VARYING one's maximum; a value the program computes is moved, padded
+// or cut, when the program runs.
+func convertText(value Expr, to Type) Expr {
+	c, ok := value.(*Const)
+	if !ok {
+		return value
+	}
+
+	text := c.Text
+	if !to.Varying {
+		text = strfn.Pad(text, to.Length, ' ')
+	} else if len(text) > to.Length {
+		text = text[:to.Length]
+	}
+
+	return &Const{T: to, Text: text, Pos: c.Pos}
+}
+
+// substrTarget checks SUBSTR as an assignment's target, the pseudovariable
+// (12.5): its string must be a CHARACTER variable or element the program
+// may change, not a constant or an expression.
+func (a *analyzer) substrTarget(s *Substr) Expr {
+	switch r := s.String.(type) {
+	case *Ref:
+		if a.writable(r.Sym, r) {
+			return s
+		}
+
+		return nil
+	case *Elem:
+		if a.writable(r.Sym, r) {
+			return s
+		}
+
+		return nil
+	}
+
+	a.report("NOTVARIABLE", s.Pos, "SUBSTR's first argument", "an expression")
+
+	return nil
+}

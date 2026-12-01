@@ -35,6 +35,8 @@ func (l *lowerer) long(e sema.Expr) Value {
 		return l.binaryArith(e)
 	case *sema.BuiltinCall:
 		return l.binaryBuiltin(e)
+	case *sema.StringLength:
+		return l.stringLength(e)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a binary value", e))
@@ -98,20 +100,6 @@ func constValue(c *sema.Const) int64 {
 	return c.Value.Int64()
 }
 
-// textOf is a CHARACTER expression's string: a variable's or element's
-// place, or a constant's datum. The subset has no other character values (|| is Phase
-// 124's).
-func (l *lowerer) textOf(e sema.Expr) Text {
-	switch e := e.(type) {
-	case *sema.Const:
-		return Text{At: Mem{Datum: l.text(e.Text)}, Length: len(e.Text)}
-	case *sema.Ref, *sema.Elem:
-		return Text{At: l.placeOf(e), Length: e.Type().Length}
-	}
-
-	panic(fmt.Sprintf("ir: %T as a character value", e))
-}
-
 // relations are sema's comparison operations as the IR's relations.
 var relations = map[sema.Op]Relation{
 	sema.Eq: Eq, sema.Ne: Ne, sema.Lt: Lt, sema.Le: Le, sema.Gt: Gt, sema.Ge: Ge,
@@ -134,7 +122,12 @@ func (l *lowerer) cond(e sema.Expr) Cond {
 		}
 
 		if e.Left.Type().Kind == sema.Character {
-			return &TextCmp{Rel: rel, Left: l.textOf(e.Left), Right: l.textOf(e.Right)}
+			c := &TextCmp{Rel: rel}
+			c.Before = l.collect(func() {
+				c.Left, c.Right = l.textOf(e.Left), l.textOf(e.Right)
+			})
+
+			return c
 		}
 
 		return l.binaryCmp(e)

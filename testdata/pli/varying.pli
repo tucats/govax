@@ -1,0 +1,80 @@
+/* CHARACTER VARYING and the string operations of Phase 124's subtask 2:
+   the current length after each assignment (8.3.2.2), cutting to the
+   maximum, ||, SUBSTR as a function and as a pseudovariable (12.5's
+   example), LENGTH, comparisons padded with blanks, STATIC and AUTOMATIC
+   INITIAL, an array and a structure of VARYING strings, several targets,
+   and a string moved onto itself. */
+VARYING: PROCEDURE OPTIONS(MAIN);
+    DECLARE NAME CHARACTER(20) VARYING,
+            NEWNAME CHARACTER(20) VARYING,
+            FIX CHARACTER(10),
+            SHORT CHARACTER(4) VARYING,
+            (I, J) FIXED BINARY(15);
+    DECLARE WORDS(3) CHARACTER(8) VARYING STATIC
+            INITIAL('ALPHA', 'BETA', 'GAMMA');
+    DECLARE GREETING CHARACTER(12) VARYING INITIAL('HELLO');
+    DECLARE TAGS(2) CHARACTER(3) VARYING INITIAL('ON', 'OFFSET');
+    DECLARE 1 REC,
+              2 KEY CHARACTER(2),
+              2 TEXT CHARACTER(6) VARYING;
+
+    NAME = 'COOPER';
+    PUT SKIP LIST(NAME, LENGTH(NAME));
+    NAME = 'RANDOM FACTOR';
+    PUT SKIP LIST(NAME, LENGTH(NAME));
+    SHORT = 'ABCDEF';
+    PUT SKIP LIST(SHORT, LENGTH(SHORT));
+
+    FIX = 'AB';
+    NAME = FIX;
+    PUT SKIP LIST('[' || FIX || ']', '[' || NAME || ']', LENGTH(NAME));
+    NAME = '';
+    PUT SKIP LIST(LENGTH(NAME), '[' || NAME || ']');
+
+    NAME = 'ISAK DINESEN';
+    NEWNAME = NAME;
+    SUBSTR(NEWNAME, 4) = 'AC NEWTON';
+    PUT SKIP LIST(NEWNAME, LENGTH(NEWNAME));
+
+    NAME = GREETING || ', ' || WORDS(2) || '!';
+    PUT SKIP LIST(NAME, LENGTH(NAME));
+
+    IF 'AB' = SUBSTR(FIX, 1, 4) THEN PUT SKIP LIST('AB = AB and blanks');
+    NAME = 'AB';
+    IF NAME = 'AB   ' THEN PUT SKIP LIST('NAME = AB and blanks');
+    IF NAME < 'ABC' THEN PUT SKIP LIST('NAME < ABC');
+    IF NAME || 'C' = 'ABC' THEN PUT SKIP LIST('NAME || C = ABC');
+
+    NAME = 'STRESSED';
+    NEWNAME = '';
+    DO I = LENGTH(NAME) TO 1 BY -1;
+        NEWNAME = NEWNAME || SUBSTR(NAME, I, 1);
+    END;
+    PUT SKIP LIST(NEWNAME);
+
+    PUT SKIP LIST(WORDS);
+    DO I = 1 TO 3;
+        PUT SKIP LIST(LENGTH(WORDS(I)));
+    END;
+    I = 2;
+    J = 3;
+    SUBSTR(WORDS(I + 1), I, J) = 'XYZ';
+    PUT SKIP LIST(WORDS(3), SUBSTR(WORDS(1), J));
+
+    FIX = SUBSTR('ABCDEFGHIJKL', I, J * 2);
+    PUT SKIP LIST('[' || FIX || ']');
+    SUBSTR(FIX, I) = 'Q';
+    PUT SKIP LIST('[' || FIX || ']');
+
+    NAME, SHORT = 'WXYZ12';
+    PUT SKIP LIST(NAME, SHORT);
+    NAME = SUBSTR(NAME, 2);
+    PUT SKIP LIST(NAME, LENGTH(NAME));
+    NAME = NAME || NAME || NAME || NAME || NAME;
+    PUT SKIP LIST(NAME, LENGTH(NAME));
+
+    KEY = 'K1';
+    TEXT = GREETING;
+    PUT SKIP LIST(REC, LENGTH(TEXT));
+    PUT SKIP LIST(TAGS, LENGTH(TAGS(1)), LENGTH(TAGS(2)));
+END VARYING;

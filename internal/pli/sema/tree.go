@@ -523,6 +523,36 @@ type Convert struct {
 	T       Type
 }
 
+// Concat is Left || Right of CHARACTER values (12.2.2), CHARACTER(l1+l2):
+// VARYING, its length known only when the program runs, if either operand
+// is, its maximum the two maxima's sum, at most 32767 (Phase 124's A.8).
+// Two constants are folded instead.
+type Concat struct {
+	Left, Right Expr
+	T           Type
+}
+
+// Substr is SUBSTR(String, Start[, Length]) of a CHARACTER value (19.2): the
+// Length characters from Start, or the rest of the string when Length is
+// nil. Start and Length are FIXED BINARY integers. T is CHARACTER(j) for a
+// constant length j (or a fixed string's rest from a constant start);
+// otherwise VARYING, at most the string's maximum. As an assignment's target
+// (the pseudovariable, 12.5) String is a variable or element, and the
+// characters are stored in place, a VARYING string's length unchanged.
+type Substr struct {
+	String, Start, Length Expr
+	T                     Type
+	Pos                   source.Pos
+}
+
+// StringLength is LENGTH(Of) of a CHARACTER value whose length is known
+// only when the program runs (19.2: a VARYING string's current length):
+// FIXED BINARY(31). A length known when compiling is a constant instead.
+type StringLength struct {
+	Of  Expr
+	Pos source.Pos
+}
+
 // Compare is a comparison, BIT(1). Its operands are both of one
 // arithmetic kind, converted to their derived type's as Arith's are, or
 // both CHARACTER (the shorter padded with blanks, 12.2.2).
@@ -539,30 +569,36 @@ type Logical struct {
 }
 
 // Type returns the expression's type.
-func (e *Const) Type() Type       { return e.T }
-func (e *Ref) Type() Type         { return e.Sym.Type }
-func (e *Elem) Type() Type        { return e.Sym.Type }
-func (e *Unary) Type() Type       { return e.T }
-func (e *Arith) Type() Type       { return e.T }
-func (e *Convert) Type() Type     { return e.T }
-func (e *Power) Type() Type       { return e.T }
-func (e *BuiltinCall) Type() Type { return e.T }
-func (e *Held) Type() Type        { return e.T }
-func (e *Compare) Type() Type     { return bit1 }
-func (e *Logical) Type() Type     { return bit1 }
+func (e *Const) Type() Type        { return e.T }
+func (e *Ref) Type() Type          { return e.Sym.Type }
+func (e *Elem) Type() Type         { return e.Sym.Type }
+func (e *Unary) Type() Type        { return e.T }
+func (e *Arith) Type() Type        { return e.T }
+func (e *Convert) Type() Type      { return e.T }
+func (e *Power) Type() Type        { return e.T }
+func (e *BuiltinCall) Type() Type  { return e.T }
+func (e *Held) Type() Type         { return e.T }
+func (e *Compare) Type() Type      { return bit1 }
+func (e *Concat) Type() Type       { return e.T }
+func (e *Substr) Type() Type       { return e.T }
+func (e *StringLength) Type() Type { return Binary(MaxBinary) }
+func (e *Logical) Type() Type      { return bit1 }
 
 // Position returns where the expression starts.
-func (e *Const) Position() source.Pos       { return e.Pos }
-func (e *Ref) Position() source.Pos         { return e.Pos }
-func (e *Elem) Position() source.Pos        { return e.Pos }
-func (e *Unary) Position() source.Pos       { return e.Pos }
-func (e *Arith) Position() source.Pos       { return e.Left.Position() }
-func (e *Convert) Position() source.Pos     { return e.Operand.Position() }
-func (e *Power) Position() source.Pos       { return e.Base.Position() }
-func (e *BuiltinCall) Position() source.Pos { return e.Pos }
-func (e *Held) Position() source.Pos        { return e.Pos }
-func (e *Compare) Position() source.Pos     { return e.Left.Position() }
-func (e *Logical) Position() source.Pos     { return e.Left.Position() }
+func (e *Const) Position() source.Pos        { return e.Pos }
+func (e *Ref) Position() source.Pos          { return e.Pos }
+func (e *Elem) Position() source.Pos         { return e.Pos }
+func (e *Unary) Position() source.Pos        { return e.Pos }
+func (e *Arith) Position() source.Pos        { return e.Left.Position() }
+func (e *Convert) Position() source.Pos      { return e.Operand.Position() }
+func (e *Power) Position() source.Pos        { return e.Base.Position() }
+func (e *BuiltinCall) Position() source.Pos  { return e.Pos }
+func (e *Held) Position() source.Pos         { return e.Pos }
+func (e *Compare) Position() source.Pos      { return e.Left.Position() }
+func (e *Concat) Position() source.Pos       { return e.Left.Position() }
+func (e *Substr) Position() source.Pos       { return e.Pos }
+func (e *StringLength) Position() source.Pos { return e.Pos }
+func (e *Logical) Position() source.Pos      { return e.Left.Position() }
 
 // broken is the expression standing for one already reported: its type is
 // Invalid, and nothing reports anything about it again.

@@ -375,8 +375,9 @@ type Assign struct {
 }
 
 // Move copies a character string, padding it with blanks or cutting it to
-// the target's length (12.1): MOVC3 when the lengths are equal, else
-// MOVC5.
+// the target's length (12.1): MOVC3 when the lengths are the same
+// (SameLength), else MOVC5. MOVC3 and MOVC5 are right for strings that
+// overlap (the VAX Architecture), so S = SUBSTR(S,2) needs no temporary.
 type Move struct {
 	To, From Text
 }
@@ -527,9 +528,31 @@ func (*LongToFloat) stmt()  {}
 func (*FloatToLong) stmt()  {}
 
 // Text is a character string in memory: its first byte and its length.
+// A string whose length is known only when the program runs (a VARYING
+// variable's, a SUBSTR's of a computed length, Phase 124's A.8) has Len,
+// the length as a value, a word or longword loaded from a place without
+// an index (its VARYING length word, or a temporary): the character
+// instructions take a length operand from memory, and the code generator
+// needs no register for it. Length is then the most it can be: the room
+// at At.
 type Text struct {
 	At     Mem
 	Length int
+	Len    Value
+}
+
+// SameLength reports whether two strings are surely of one length: both of
+// the same length known when compiling, or both of the length a program
+// reads from the same place.
+func SameLength(a, b Text) bool {
+	if a.Len == nil || b.Len == nil {
+		return a.Len == nil && b.Len == nil && a.Length == b.Length
+	}
+
+	x, okA := a.Len.(*Load)
+	y, okB := b.Len.(*Load)
+
+	return okA && okB && *x == *y
 }
 
 // Terminator ends a block.
@@ -700,9 +723,12 @@ type Cmp struct {
 
 // TextCmp compares two character strings, the shorter padded with blanks
 // (12.2.2): CMPC3, or CMPC5 with a blank fill, then an unsigned branch.
+// Before are the statements that compute the operands (a || or a SUBSTR),
+// as DecimalCmp's.
 type TextCmp struct {
 	Rel         Relation
 	Left, Right Text
+	Before      []Stmt
 }
 
 // And holds if both its conditions do; Left is tested first, and Right

@@ -341,6 +341,17 @@ func Expression(e Expr) string {
 		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
 	case *Logical:
 		return "(" + Expression(e.Left) + " " + e.Op.String() + " " + Expression(e.Right) + ")"
+	case *Concat:
+		return "(" + Expression(e.Left) + " || " + Expression(e.Right) + "):" + e.T.Short()
+	case *Substr:
+		text := "SUBSTR(" + Expression(e.String) + ", " + Expression(e.Start)
+		if e.Length != nil {
+			text += ", " + Expression(e.Length)
+		}
+
+		return text + "):" + e.T.Short()
+	case *StringLength:
+		return "LENGTH(" + Expression(e.Of) + "):" + e.Type().Short()
 	}
 
 	return "?"
