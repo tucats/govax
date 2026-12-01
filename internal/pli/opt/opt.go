@@ -21,9 +21,18 @@ type Pass struct {
 // after; in a line each:
 //
 //   - rotate (rotate.go): a loop's test moved from its top to its bottom,
-//     so each trip takes one branch, not two.
+//     so each trip takes one branch, not two;
+//   - forward (forward.go, deadcode.go): constants and copies carried from
+//     where they're stored to where they're read, across blocks for a
+//     slot stored once, branches they settle made jumps, the blocks that
+//     leaves unreachable taken out, a temporary read once given its value
+//     there, and stores into temporaries nothing reads taken out.
+//
+// Rotate comes first, so that the copy of a loop's test it puts on the
+// way in is there for forward to settle.
 var Passes = []Pass{
 	{"rotate", func(r *ir.Routine, _ *Storage) { Rotate(r) }},
+	{"forward", Forward},
 }
 
 // CodePass is one optimization of a routine's instructions, after the code

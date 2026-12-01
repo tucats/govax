@@ -499,7 +499,7 @@ The survey's decisions drew no objection, and stand.
 5. **The analyses** (done 2026-12-01): `internal/flow` shared with FORTRAN (its output
    unchanged), PL/I's graph with every entry, loops, places, and effects
    (Decisions 4 and 5, and question 2's summary).
-6. **Forwarding and dead code.**
+6. **Forwarding and dead code** (done 2026-12-01).
 7. **Linkage**: parameters through AP, the static link only where used,
    a function's value in R0, dummy arguments computed in place.
 8. **Common subexpressions and loop invariants.**
@@ -680,3 +680,38 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     ON-visibility, and escape. `TestConflicts` covers UNION members,
     based members, and taken slots. `TestRaises`, and
     `TestAnalysesOnCorpus` on 115 programs (299 routines, 226 loops).
+- **2026-12-01:** Subtask 6, forwarding and dead code (`forward.go`,
+  `deadcode.go`, and `rewrite.go`, a rewriter of what a statement reads).
+  - **The steps:**
+    - constants and copies forwarded within a block, killed by any write,
+      call, or raise that could change them;
+    - a place reached through a pointer copied into a temporary, reached
+      through the pointer's own slot;
+    - a slot of this frame stored once with a constant, forwarded across
+      blocks wherever the store dominates;
+    - branches on constants made jumps, and unreachable blocks taken out;
+    - a longword temporary read once given its value there;
+    - dead stores into temporaries taken out, unless computing the value
+      can raise.
+
+    Rotate runs first, so the test it copies onto a loop's way in is
+    settled. With a constant limit that test goes entirely.
+  - **Three bugs the corpus found, one of them a runaway test:**
+    - `nonlocal` looped forever. The static link and an ON-unit's argument
+      list are read from the frame by nested routines and by
+      GOVAX$PLIRTL's condition handler, not by the routine's statements,
+      so their stores looked dead. Those slots, the ON-unit table, and
+      anything a nested routine reaches are never temporaries now.
+    - Also from `nonlocal`: a value that reads a register (R1, the static
+      link at entry) was moved past a call. It no longer moves.
+    - `refer` and four others went wrong: the address of a place reached
+      through a pointer (`MOVAB @$T4[R0]`) reads the pointer's slot, which
+      the rewriter didn't see, so the pointer's store looked dead.
+  - **The harness runs under a timeout now** (`go test -timeout 240s`,
+    and a 300-second wall-clock cap), after the runaway. A survey-style
+    sweep with `govax -i 20000000` per program found the culprit without
+    waiting on the harness.
+  - **Tests.** `TestForward` (the pass's example, ending in `AOBLEQ #64`
+    with no test on the way in) and `TestForwardKeepsFrameLinks`.
+  - **Gains:** `nested` −24.2%, `recurse` −10.2%, `matmul` −22.2%; the
+    others as before.

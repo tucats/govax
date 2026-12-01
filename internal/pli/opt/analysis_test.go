@@ -45,11 +45,6 @@ func slotNamed(t *testing.T, r *ir.Routine, name string) *ir.Slot {
 	return nil
 }
 
-// whole is a slot's whole place.
-func whole(s *ir.Slot) Place {
-	return placeOf(ir.Mem{Slot: s}, s.Size)
-}
-
 const nestedProgram = `OUTER: PROCEDURE OPTIONS(MAIN);
     DECLARE (I, SUM, STEP, LIMIT, J) FIXED BINARY(31), TABLE(10) FIXED BINARY(31);
     DECLARE (SEEN, QUIET) FIXED BINARY(31);
