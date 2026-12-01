@@ -67,6 +67,8 @@
 	$XABDEF				; XABs' common fields
 	$XABKEYDEF			; a XABKEY's
 	$XABSUMDEF			; a XABSUM's
+	$XABPRODEF			; (the FCB's layout)
+	$XABDATDEF
 
 ;
 ; The control's bits (the compiler's rc bits).
@@ -79,12 +81,20 @@ RC_MATCHGT	= 4			; OPTIONS(MATCH_GREATER)
 RC_MATCHGE	= 5			; OPTIONS(MATCH_GREATER_EQUAL)
 RC_FASTDEL	= 6			; OPTIONS(FAST_DELETE)
 RC_INDEX	= 16			; OPTIONS(INDEX_NUMBER): in the block
+RC_FIXCTL	= 17			; FIXED_CONTROL_FROM or _TO: there too
+RC_RECID	= 18			; RECORD_ID
+RC_RECIDTO	= 19			; RECORD_ID_TO
 
 ;
 ; The options block a statement's options argument addresses (the
 ; compiler's ob fields).
 ;
 OB_INDEX	= 0			; INDEX_NUMBER's value
+OB_FIXCTL	= 4			; FIXED_CONTROL's descriptor's address
+OB_RECID	= 8			; RECORD_ID's array's address
+OB_RECIDTO	= 12			; RECORD_ID_TO's
+O_RECORD_ID	= 39			; ENVIRONMENT(RECORD_ID_ACCESS)
+O_SCALAR	= 43			; ENVIRONMENT(SCALARVARYING)
 
 ;
 ; PLIRTL_FILE's fields used here: a file's block's and its FCB's.
@@ -110,6 +120,11 @@ FCB_XABKEY	= FCB_KEYBUF+256
 FCB_XABSUM	= FCB_XABKEY+XAB$C_KEYLEN
 FCB_NKEYS	= FCB_XABSUM+XAB$C_SUMLEN
 FCB_KRF		= FCB_NKEYS+4
+FCB_ENVGIVEN	= FCB_KRF+4
+FCB_ENVVAL	= FCB_ENVGIVEN+8
+FCB_XABPRO	= FCB_ENVVAL+256
+FCB_XABDAT	= FCB_XABPRO+XAB$C_PROLEN
+FCB_CTLBUF	= FCB_XABDAT+XAB$C_DATLEN
 F_OPEN		= 0
 F_BUSY		= 7
 F_CURRENT	= 16
@@ -147,6 +162,9 @@ KEY_STATUSES:
 
 PROTO_KEY:	$XABKEY			; what the FCB's XABs start as
 PROTO_SUM:	$XABSUM
+
+ZEROS:		.BLKB	256		; a record's fixed control when the
+					;  program gives none (UG 6.2.20)
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
@@ -192,7 +210,21 @@ PROTO_SUM:	$XABSUM
 	MOVAB	FCB_RAB(R11),R2
 	MOVL	FCB_BUFFER(R11),RAB$L_UBF(R2)
 	MOVW	FCB_BUFSIZE(R11),RAB$W_USZ(R2)
-	BBC	#RC_KEY,8(AP),4$
+	BSBW	CONTROL_IN		; FIXED_CONTROL_TO
+	BITB	#FAB$M_BIO,FCB_FAB+FAB$B_FAC(R11)
+	BEQL	31$
+	MOVW	#512,RAB$W_USZ(R2)	; BLOCK_IO: the next block, a record
+	CLRL	RAB$L_BKT(R2)		;  (UG 6.2.4)
+	$READ	RAB=R2
+	BLBS	R0,34$
+	BRW	7$
+31$:	BBC	#RC_RECID,8(AP),32$
+	BSBW	SET_RECID		; by its record ID
+	$GET	RAB=R2
+	BLBS	R0,34$
+	BRW	KEY_FAIL
+34$:	BRW	10$
+32$:	BBC	#RC_KEY,8(AP),4$
 	BSBW	SELECT_INDEX		; by key, in the index named
 	BSBW	SET_KEY
 	$GET	RAB=R2
@@ -205,7 +237,7 @@ PROTO_SUM:	$XABSUM
 5$:	BSBW	SET_SEQUENTIAL
 	$GET	RAB=R2
 	BLBS	R0,10$
-	CMPL	R0,#RMS$_EOF
+7$:	CMPL	R0,#RMS$_EOF
 	BEQL	6$
 	BRW	RMS_ERROR
 6$:	PUSHL	#PLI$_ENDFILE		; the end: ENDFILE
@@ -216,6 +248,7 @@ PROTO_SUM:	$XABSUM
 10$:	MOVZWL	RAB$W_RSZ(R2),R6	; the record's length
 	MOVL	R6,FCB_RECLEN(R11)
 	BISL2	#<1@F_CURRENT>,FCB_FLAGS(R11)
+	BSBW	STORE_RECID		; RECORD_ID_TO
 	BBC	#RC_KEYTO,8(AP),11$	; KEYTO: the record's key
 	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX
 	BNEQ	105$
@@ -240,7 +273,11 @@ PROTO_SUM:	$XABSUM
 	MOVL	DSC$A_POINTER(R7),R5
 	CMPB	DSC$B_CLASS(R7),#DSC$K_CLASS_VS
 	BNEQ	30$
-	CMPL	R6,R4			; VARYING: a shorter record is its
+	BSBW	SCALARVARYING		; SCALARVARYING: its whole storage,
+	BLBC	R0,24$			;  the length word first (UG 6.2.43)
+	ADDL2	#2,R4
+	BRB	30$
+24$:	CMPL	R6,R4			; VARYING: a shorter record is its
 	BLEQ	25$			;  value, a longer one is cut
 	MOVL	#1,R3
 	MOVL	R4,R6
@@ -302,6 +339,8 @@ PROTO_SUM:	$XABSUM
 	BSBW	RECORD_OF		;  characters or storage, R4 and R5
 	MOVAB	FCB_FAB(R11),R3
 	CLRL	R6			; R6: 1 if it doesn't fit
+	BITB	#FAB$M_BIO,FAB$B_FAC(R3) ; (block I/O: no record size)
+	BNEQ	10$
 	MOVZWL	FAB$W_MRS(R3),R0	; the records' size, or 0 for any
 	BEQL	10$
 	CMPL	R4,R0
@@ -316,7 +355,14 @@ PROTO_SUM:	$XABSUM
 10$:	MOVAB	FCB_RAB(R11),R2
 	MOVL	R5,RAB$L_RBF(R2)
 	MOVW	R4,RAB$W_RSZ(R2)
-	BBC	#RC_KEY,8(AP),12$
+	BSBW	CONTROL_OUT		; FIXED_CONTROL_FROM
+	BITB	#FAB$M_BIO,FCB_FAB+FAB$B_FAC(R11)
+	BEQL	105$
+	CLRL	RAB$L_BKT(R2)		; BLOCK_IO: the next block
+	$WRITE	RAB=R2
+	BLBS	R0,20$
+	BRW	RMS_ERROR
+105$:	BBC	#RC_KEY,8(AP),12$
 	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX
 	BNEQ	11$
 	BSBW	PUT_INDEXED		; an indexed file's: the primary key
@@ -332,7 +378,9 @@ PROTO_SUM:	$XABSUM
 20$:	BITL	#A_UPDATE,FCB_ATTR(R11)
 	BEQL	21$
 	BISL2	#<1@F_CURRENT>,FCB_FLAGS(R11)
-21$:	TSTL	R6
+21$:	MOVAB	FCB_RAB(R11),R2
+	BSBW	STORE_RECID		; RECORD_ID_TO
+	TSTL	R6
 	BEQL	90$
 	BRW	SIZE_ERROR
 90$:	MOVL	#SS$_NORMAL,R0
@@ -372,10 +420,18 @@ PROTO_SUM:	$XABSUM
 	BSBW	FIND_KEYED		; by key: found, and current
 	MOVL	R5,RAB$L_RBF(R2)
 	MOVW	R4,RAB$W_RSZ(R2)
-	$UPDATE	RAB=R2
+	BSBW	CONTROL_OUT
+	BITB	#FAB$M_BIO,FCB_FAB+FAB$B_FAC(R11)
+	BEQL	25$
+	MOVL	RAB$W_RFA(R2),RAB$L_BKT(R2) ; BLOCK_IO: the block last read
+	$WRITE	RAB=R2
+	BLBS	R0,30$
+	BRW	RMS_ERROR
+25$:	$UPDATE	RAB=R2
 	BLBS	R0,30$
 	BRW	KEY_FAIL
 30$:	BISL2	#<1@F_CURRENT>,FCB_FLAGS(R11)
+	BSBW	STORE_RECID		; RECORD_ID_TO
 	MOVL	#SS$_NORMAL,R0
 	RET
 
@@ -426,7 +482,8 @@ UPDATE_CHECKS:
 	BNEQ	2$
 	MOVL	#PLI$_NOTUPDATE,R0
 	BRB	9$
-2$:	BBC	#RC_KEY,8(AP),3$
+2$:	BBS	#RC_RECID,8(AP),4$	; RECORD_ID: the record it names
+	BBC	#RC_KEY,8(AP),3$
 	BITL	#A_KEYED,FCB_ATTR(R11)	; KEY: a KEYED file
 	BNEQ	4$
 	MOVL	#PLI$_NOTKEYD,R0
@@ -449,10 +506,15 @@ UPDATE_CHECKS:
 ; are kept.
 ;
 FIND_KEYED:
-	BBC	#RC_KEY,8(AP),90$
+	BBC	#RC_RECID,8(AP),5$
+	MOVQ	R4,-(SP)		; RECORD_ID: by its record ID
+	BSBW	SET_RECID
+	MOVQ	(SP)+,R4
+	BRB	10$
+5$:	BBC	#RC_KEY,8(AP),90$
 	BSBW	SELECT_INDEX
 	BSBW	SET_KEY
-	MOVQ	R4,-(SP)
+10$:	MOVQ	R4,-(SP)
 	$FIND	RAB=R2
 	MOVQ	(SP)+,R4
 	BLBS	R0,90$
@@ -509,6 +571,107 @@ SET_KEY:
 SET_SEQUENTIAL:
 	MOVB	#RAB$C_SEQ,RAB$B_RAC(R2)
 	BICL2	#RAB$M_KGE!RAB$M_KGT,RAB$L_ROP(R2)
+	RSB
+
+;
+; CONTROL_IN: for a READ, RAB$L_RHB set for FIXED_CONTROL_TO (RC_FIXCTL;
+; 18.1.5): its variable gets the record's fixed control; the file must
+; have VFC records whose control is the variable's size (ERROR, FXCSIZ).
+; Without it, 0: the control isn't wanted. CONTROL_OUT: for a WRITE or
+; REWRITE, RHB set for FIXED_CONTROL_FROM the same way; without it, on a
+; file of VFC records, zeros (UG 6.2.20: "VAX-11 PL/I writes zeros in the
+; fixed control area"), else 0. R2 is the RAB.
+;
+CONTROL_IN:
+	CLRL	RAB$L_RHB(R2)
+	BBS	#RC_FIXCTL,8(AP),CONTROL
+	CMPB	FCB_FAB+FAB$B_RFM(R11),#FAB$C_VFC ; a VFC record's control,
+	BNEQ	1$			;  not wanted, put aside (so it isn't
+	MOVAB	FCB_CTLBUF(R11),RAB$L_RHB(R2) ;  taken for the record's first
+1$:	RSB				;  bytes)
+CONTROL_OUT:
+	CLRL	RAB$L_RHB(R2)
+	BBS	#RC_FIXCTL,8(AP),CONTROL
+	CMPB	FCB_FAB+FAB$B_RFM(R11),#FAB$C_VFC
+	BNEQ	90$
+	MOVAB	ZEROS,RAB$L_RHB(R2)
+90$:	RSB
+CONTROL:
+	MOVL	24(AP),R0		; the variable's descriptor
+	MOVL	OB_FIXCTL(R0),R0
+	CMPB	FCB_FAB+FAB$B_RFM(R11),#FAB$C_VFC
+	BNEQ	10$
+	MOVZBL	FCB_FAB+FAB$B_FSZ(R11),R1
+	CMPW	DSC$W_LENGTH(R0),R1
+	BNEQ	10$
+	MOVL	DSC$A_POINTER(R0),RAB$L_RHB(R2)
+	RSB
+10$:	MOVL	#PLI$_FXCSIZ,R0
+	BRW	ERROR
+
+;
+; SET_RECID: R2's RAB set to reach the record RECORD_ID's array names (A.5:
+; its first element the record file address's longword, its second the
+; word after), RAC RFA; on an indexed file the primary index made current
+; (18.1.5: "the RECORD_ID option resets the value of the current index
+; number to 0"). The file must be open with RECORD_ID_ACCESS (RECID).
+;
+SET_RECID:
+	BSBW	RECID_ACCESS
+	CMPB	FCB_FAB+FAB$B_ORG(R11),#FAB$C_IDX
+	BNEQ	10$
+	CLRL	-(SP)
+	PUSHL	R11
+	CALLS	#2,PLIG$$LOAD_KEY
+	BLBS	R0,10$
+	BRW	RMS_ERROR
+10$:	MOVL	24(AP),R0
+	MOVL	OB_RECID(R0),R0
+	MOVL	(R0),RAB$W_RFA(R2)
+	MOVW	4(R0),RAB$W_RFA+4(R2)
+	MOVB	#RAB$C_RFA,RAB$B_RAC(R2)
+	RSB
+
+;
+; STORE_RECID: for RECORD_ID_TO (RC_RECIDTO), the record's file address,
+; R2's RAB's, stored in its array as SET_RECID reads it. The file must be
+; open with RECORD_ID_ACCESS (RECID).
+;
+STORE_RECID:
+	BBC	#RC_RECIDTO,8(AP),90$
+	BSBW	RECID_ACCESS
+	MOVL	24(AP),R0
+	MOVL	OB_RECIDTO(R0),R0
+	MOVL	RAB$W_RFA(R2),(R0)
+	MOVZWL	RAB$W_RFA+4(R2),4(R0)
+90$:	RSB
+
+;
+; RECID_ACCESS: ERROR, PLI$_RECID, unless the file was opened with
+; ENVIRONMENT(RECORD_ID_ACCESS) (UG 6.2.39). SCALARVARYING: R0 1 if it
+; was opened with SCALARVARYING (UG 6.2.43), else 0. Each changes R0 and
+; R1 only.
+;
+RECID_ACCESS:
+	PUSHL	#O_RECORD_ID
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$ENV_VALUE
+	BLBC	R0,10$
+	TSTL	R1
+	BEQL	10$
+	RSB
+10$:	MOVL	#PLI$_RECID,R0
+	BRW	ERROR
+SCALARVARYING:
+	PUSHL	#O_SCALAR
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$ENV_VALUE
+	BLBC	R0,10$
+	TSTL	R1
+	BEQL	10$
+	MOVL	#1,R0
+	RSB
+10$:	CLRL	R0
 	RSB
 
 ;
@@ -908,7 +1071,8 @@ KEYTO_INDEXED:
 
 ;
 ; RECORD_OF: the record a variable makes, given its descriptor in R0: a
-; class VS one's current characters, any other's storage. Returns their
+; class VS one's current characters (with SCALARVARYING, its whole
+; storage), any other's storage. Returns their
 ; length in R4 and address in R5.
 ;
 RECORD_OF:
@@ -916,7 +1080,11 @@ RECORD_OF:
 	MOVZWL	DSC$W_LENGTH(R0),R4
 	CMPB	DSC$B_CLASS(R0),#DSC$K_CLASS_VS
 	BNEQ	10$
-	MOVZWL	(R5)+,R4		; VARYING: its current length
+	BSBW	SCALARVARYING		; SCALARVARYING: its whole storage,
+	BLBC	R0,5$			;  the length word and its most
+	ADDL2	#2,R4			;  (UG 6.2.43)
+	RSB
+5$:	MOVZWL	(R5)+,R4		; VARYING: its current length
 10$:	RSB
 
 ;
@@ -1188,7 +1356,11 @@ SIZE_ERROR:
 	RET
 
 KEY_FAIL:
-	BBC	#RC_KEY,8(AP),20$	; (a REWRITE's $UPDATE without a key)
+	BBS	#RC_KEY,8(AP),1$	; keyed, or by a record ID on a KEYED
+	BBC	#RC_RECID,8(AP),20$	;  file (a REWRITE's $UPDATE of the
+	BITL	#A_KEYED,FCB_ATTR(R11)	;  current record is neither)
+	BEQL	20$
+1$:
 	CMPL	R0,#RMS$_EOF
 	BEQL	10$
 	MOVAL	KEY_STATUSES,R1

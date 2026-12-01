@@ -116,7 +116,7 @@ Revised by the survey (A.19, question 15).
    variables; protection, owner, dates, FILE_ID, TEMPORARY, SUPERSEDE,
    APPEND; CLOSE's BATCH, DELETE, SPOOL, TRUNCATE (RMS: FOP TEF and SCF
    at a program's `$CLOSE`, A.17).
-6. **Record IDs, fixed control, and block I/O**: RECORD_ID_ACCESS,
+6. **Record IDs, fixed control, and block I/O** (done 2026-12-01): RECORD_ID_ACCESS,
    RECORD_ID, RECORD_ID_TO; FIXED_CONTROL_SIZE, FIXED_CONTROL_FROM and
    FIXED_CONTROL_TO, PRINTER_FORMAT; SCALARVARYING; BLOCK_IO.
 7. **Sharing and record locking**: SHARED_READ, SHARED_WRITE, NO_SHARE
@@ -302,6 +302,32 @@ Revised by the survey (A.19, question 15).
   doc's unconfirmed choices made here: OWNER_GROUP's range 0 to 255 (A.7);
   a declaration's variable option a whole level-1 variable; a stream
   file's record-only options ignored (A.13).
+- **2026-12-01:** Subtask 6, record IDs, fixed control, and block I/O.
+  sema: OPTIONS' RECORD_ID (and RECORD_ID_FROM, the UG's spelling) and
+  RECORD_ID_TO, each a connected (2) FIXED BINARY(31) array, RECORD_ID
+  with KEY RECORDCOMBO; FIXED_CONTROL_FROM and FIXED_CONTROL_TO, a
+  variable's storage as INTO's and FROM's are checked. The IR: the options
+  block grows FIXED_CONTROL's descriptor and the two arrays' addresses
+  (RC_FIXCTL, RC_RECID, RC_RECIDTO). GOVAX$PLIRTL: RECORD_ID reads by RFA
+  (`SET_RECID`: RFA0 from element 1, RFA4 from element 2, RAC RFA; an
+  indexed file's primary index made current), and REWRITE and DELETE by
+  it `$FIND` first; RECORD_ID_TO stores the RFA after a READ, WRITE, or
+  REWRITE (`STORE_RECID`); both need RECORD_ID_ACCESS (RECID); a failure
+  by record ID on a KEYED file is KEY, on another ERROR. RAB$L_RHB is set
+  by every statement (`CONTROL_IN`, `CONTROL_OUT`): FIXED_CONTROL's
+  variable, of the file's FSZ (FXCSIZ otherwise); with none, a WRITE to a
+  VFC file writes zeros (UG 6.2.20), and a READ puts the control aside in
+  a new FCB area, since govax's RMS gives a VFC record's control as its
+  first bytes when RHB is 0 (Phase 128 kept that for DCL's own files).
+  SCALARVARYING (ENVIRONMENT's value read by `PLIG$$ENV_VALUE`): a VARYING
+  variable's whole storage is the record both ways, a READ of another
+  size PLI$_RECORD. BLOCK_IO: READ is `$READ` of the next block (512
+  bytes), WRITE `$WRITE` of the variable (no record size checked),
+  REWRITE `$WRITE` of the block last read. Found while testing: a block
+  WRITE ran into the 510-byte record size the file's FAB had. Corpus:
+  `recid`, with RECID.PRN TYPEd. A record's padding to a word in a
+  sequential file shows in a block read (the program's own check: 'two'
+  is at byte 9).
 
 # Part A — the survey (2026-12-01)
 

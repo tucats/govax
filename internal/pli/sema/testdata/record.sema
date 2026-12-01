@@ -1,7 +1,7 @@
 -      FILE BLOCK
 3:1      RECORD  entry  external
 57:15    SYSPRINT  file  external  contextual
-3:1    PROCEDURE RECORD OPTIONS(MAIN) frame 272
+3:1    PROCEDURE RECORD OPTIONS(MAIN) frame 284
 4:14     IN  file  external  [FILE EXTERNAL]
 4:18     OUT  file  external  [FILE EXTERNAL]
 4:23     UPD  file  external  [FILE EXTERNAL]
@@ -12,14 +12,14 @@
 5:29     DOUT  file  external  [FILE OUTPUT RECORD EXTERNAL]
 5:54     DUPD  file  external  [FILE UPDATE EXTERNAL]
 6:13     F  FILE  at -24
-7:13     LINE  CHARACTER(80) VARYING  at -170
-7:41     FIXED80  CHARACTER(80)  at -270
+7:13     LINE  CHARACTER(80) VARYING  at -178
+7:41     FIXED80  CHARACTER(80)  at -280
 8:15     REC  structure of 25 bytes  at -52
 8:22       2 NAME  CHARACTER(20)  +0
 8:44       2 COUNT  FIXED BINARY(31)  +20
 9:15       2 FLAGS  BIT(8)  +24
-10:13    TABLE  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -190
-10:41    BITS  BIT(3)  at -271
+10:13    TABLE  (1:10) FIXED BINARY(15)  strides 2  origin -2  at -198
+10:41    BITS  BIT(3)  at -281
 11:15    PACKED  structure of 1 bytes  at -56
 11:25      2 A  BIT(3)  +0
 11:37      2 B  BIT(5)  +0.3
@@ -29,6 +29,8 @@
 13:13    PTR  POINTER  at -84
 13:26    BUF  CHARACTER(80)  based
 14:13    K  FIXED BINARY(31)  at -88
+14:33    IDS  (1:2) FIXED BINARY(31)  strides 4  origin -4  at -96
+14:58    CTL  FIXED BINARY(15)  at -200
 15:13    RO  CHARACTER(4)  readonly $PDATA  INITIAL('ABCD':CHAR(4))
 57:29    ONKEY  built-in  contextual
 17:5     READ FILE(IN) INTO(LINE) varying
@@ -59,10 +61,12 @@
 59:5     SIGNAL KEY(F)
 71:5     READ FILE(ANY) INTO(REC) 25 bytes KEY(K) INDEX_NUMBER((K + 1:BIN(5)):BIN(31))
 72:5     DELETE FILE(ANY) KEY('A':CHAR(1)) FAST_DELETE INDEX_NUMBER(2:BIN(5))
+75:5     READ FILE(ANY) INTO(REC) 25 bytes RECORD_ID(IDS) RECORD_ID_TO(IDS) FIXED_CONTROL(CTL) 2 bytes
+76:5     REWRITE FILE(ANY) FROM(REC) 25 bytes RECORD_ID(IDS) FIXED_CONTROL(REC) 25 bytes
 57:15    ON-UNIT frame 0
 57:15      PUT FILE(SYSPRINT) SKIP(1:BIN(31)) LIST(ONKEY():CHAR(255) VAR)
 57:15    END
-75:1   END RECORD
+80:1   END RECORD
 --- messages
 31:5 RECORDNEEDS a READ statement needs the INTO or SET option (18.1.1)
 32:30 RECORDCOMBO the INTO and SET options can't both be given in a READ statement (18.1)
@@ -80,7 +84,7 @@
 44:5 RECORDACCESS a REWRITE statement can't use DIN, which is declared INPUT (Table 18-1)
 45:5 RECORDACCESS a DELETE statement can't use DOUT, which is declared OUTPUT (Table 18-1)
 47:24 RECORDNEEDS a REWRITE statement needs the FROM option when it gives KEY (18.1.3)
-48:41 NOTIMPL the RECORD_ID_TO option is not implemented yet
+48:54 OPTIONTYPE RECORD_ID_TO's value must be a (2) FIXED BINARY(31) array, not FIXED BINARY(31)
 61:5 RECORDNEEDS a READ statement needs the KEY option when it gives MATCH_GREATER or MATCH_GREATER_EQUAL (18.1.5)
 62:5 RECORDCOMBO the MATCH_GREATER and MATCH_GREATER_EQUAL options can't both be given in a READ statement (18.1)
 63:37 RECORDCOMBO the KEY and KEYTO options can't both be given in a READ statement (18.1)
@@ -93,3 +97,7 @@
 70:59 NOTIMPL MATCH_GREATER with a value that isn't a constant is not implemented yet
 73:5 RECORDNEEDS a READ statement needs the KEY option when it gives INDEX_NUMBER (18.1.5)
 74:58 OPTIONTYPE INDEX_NUMBER's value must be an integer, not POINTER
+77:30 RECORDCOMBO the KEY and RECORD_ID options can't both be given in a READ statement (18.1)
+78:39 BADOPTION FIXED_CONTROL_TO is no option of the WRITE OPTIONS statement
+79:55 RECORDTARGET the FIXED_CONTROL_TO option's variable must be a variable reference, not an expression (18.1)
+79:75 OPTIONTYPE RECORD_ID's value must be a (2) FIXED BINARY(31) array, not FIXED BINARY(15)

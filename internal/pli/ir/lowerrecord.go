@@ -8,20 +8,26 @@ import (
 // PLIG$WRITE, PLIG$REWRITE, and PLIG$DELETE take (PLIRTL_RECORD.MAR's
 // RC_ bits; PHASE-129's A.14).
 const (
-	rcData    = 1 << 0 // INTO or FROM: the data argument is its descriptor
-	rcSet     = 1 << 1 // SET: the data argument is the pointer's address
-	rcKey     = 1 << 2 // KEY or KEYFROM: the key argument is its value's descriptor
-	rcKeyTo   = 1 << 3 // KEYTO: the keyto argument is its variable's descriptor
-	rcOptions = 4      // OPTIONS' bits (sema's Rec...) from here
+	rcData    = 1 << 0  // INTO or FROM: the data argument is its descriptor
+	rcSet     = 1 << 1  // SET: the data argument is the pointer's address
+	rcKey     = 1 << 2  // KEY or KEYFROM: the key argument is its value's descriptor
+	rcKeyTo   = 1 << 3  // KEYTO: the keyto argument is its variable's descriptor
+	rcOptions = 4       // OPTIONS' bits (sema's Rec...) from here
 	rcIndex   = 1 << 16 // OPTIONS(INDEX_NUMBER): in the options block
+	rcFixCtl  = 1 << 17 // FIXED_CONTROL_FROM or _TO: its descriptor there
+	rcRecID   = 1 << 18 // RECORD_ID: its array's address there
+	rcRecIDTo = 1 << 19 // RECORD_ID_TO: its array's address there
 )
 
 // The options block, in the frame, which a record statement's options
 // argument addresses when it has an OPTIONS value (PLIRTL_RECORD.MAR's
 // OB_ fields).
 const (
-	obIndex = 0 // INDEX_NUMBER's value
-	obSize  = 12
+	obIndex   = 0  // INDEX_NUMBER's value
+	obFixCtl  = 4  // FIXED_CONTROL_FROM's or _TO's descriptor's address
+	obRecID   = 8  // RECORD_ID's array's address
+	obRecIDTo = 12 // RECORD_ID_TO's
+	obSize    = 16
 )
 
 // record lowers READ, WRITE, REWRITE, or DELETE (PHASE-129's A.14): one
@@ -79,11 +85,31 @@ func (l *lowerer) record(s *sema.Record) {
 
 	options := zero()
 
-	if s.Index != nil {
-		control |= rcIndex
+	if s.Index != nil || s.FixedControl != nil || s.RecordID != nil || s.RecordIDTo != nil {
 		block := l.temporary(Temporary, obSize, "a record statement's options block")
-		l.add(&Assign{To: Mem{Slot: block, Offset: obIndex}, Value: l.long(s.Index)})
 		options = &Addr{Of: Mem{Slot: block}}
+
+		if s.Index != nil {
+			control |= rcIndex
+			l.add(&Assign{To: Mem{Slot: block, Offset: obIndex}, Value: l.long(s.Index)})
+		}
+
+		if s.FixedControl != nil {
+			control |= rcFixCtl
+			d := l.described(Descriptor{Class: ClassS, Dtype: DtypeT, Length: s.FixedSize},
+				l.placeOf(s.FixedControl), "a record's fixed control's storage, described")
+			l.add(&Assign{To: Mem{Slot: block, Offset: obFixCtl}, Value: &Addr{Of: d}})
+		}
+
+		if s.RecordID != nil {
+			control |= rcRecID
+			l.add(&Assign{To: Mem{Slot: block, Offset: obRecID}, Value: &Addr{Of: l.placeOf(s.RecordID)}})
+		}
+
+		if s.RecordIDTo != nil {
+			control |= rcRecIDTo
+			l.add(&Assign{To: Mem{Slot: block, Offset: obRecIDTo}, Value: &Addr{Of: l.placeOf(s.RecordIDTo)}})
+		}
 	}
 
 	routine := map[sema.RecordKind]string{

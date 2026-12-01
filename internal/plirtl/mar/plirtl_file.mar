@@ -133,7 +133,9 @@ FCB_ENVGIVEN	= FCB_KRF+4		; the ENVIRONMENT options given (a bit
 FCB_ENVVAL	= FCB_ENVGIVEN+8	;  and their values, a longword each
 FCB_XABPRO	= FCB_ENVVAL+256	; the XABs the options make
 FCB_XABDAT	= FCB_XABPRO+XAB$C_PROLEN
-FCB_BLN		= FCB_XABDAT+XAB$C_DATLEN
+FCB_CTLBUF	= FCB_XABDAT+XAB$C_DATLEN ; a VFC record's control a READ
+					;  doesn't want (PLIRTL_RECORD)
+FCB_BLN		= FCB_CTLBUF+256
 
 F_OPEN		= 0			; the FCB_FLAGS bits: open,
 F_PRINT		= 1			;  a print file,

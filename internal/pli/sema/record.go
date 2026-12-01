@@ -74,6 +74,15 @@ type Record struct {
 	// without it: the index KEY's value is in, which becomes the file's
 	// current index (18.1.5).
 	Index Expr
+
+	// RecordID is OPTIONS(RECORD_ID(v))'s v, RecordIDTo
+	// RECORD_ID_TO(v)'s: a (2) FIXED BINARY(31) array holding a record's
+	// file address (18.1.5; A.5). FixedControl is FIXED_CONTROL_FROM's or
+	// FIXED_CONTROL_TO's variable, whose storage, FixedSize bytes, is the
+	// record's fixed control.
+	RecordID, RecordIDTo Expr
+	FixedControl         Expr
+	FixedSize            int
 }
 
 // A record statement's OPTIONS (18.1.5), as bits GOVAX$PLIRTL takes in
@@ -198,6 +207,12 @@ func (a *analyzer) recordCombinations(stmt *Record, options []*ast.Option) bool 
 		}
 	}
 
+	if stmt.RecordID != nil && given["KEY"] != nil {
+		a.report("RECORDCOMBO", given["KEY"].Pos, "KEY", "RECORD_ID", stmt.Kind.String())
+
+		ok = false
+	}
+
 	if stmt.Index != nil && given["KEY"] == nil {
 		a.report("RECORDNEEDS", stmt.Pos, stmt.Kind.String(), "the KEY option when it gives INDEX_NUMBER", "18.1.5")
 
@@ -308,6 +323,14 @@ func (a *analyzer) recordOpts(stmt *Record, options []*ast.Option) bool {
 
 				ok = false
 			}
+		case o.Name == "RECORD_ID" || o.Name == "RECORD_ID_FROM":
+			stmt.RecordID = a.recordIDArray(o)
+			ok = ok && stmt.RecordID != nil
+		case o.Name == "RECORD_ID_TO":
+			stmt.RecordIDTo = a.recordIDArray(o)
+			ok = ok && stmt.RecordIDTo != nil
+		case o.Name == "FIXED_CONTROL_FROM" || o.Name == "FIXED_CONTROL_TO":
+			ok = a.fixedControl(stmt, o) && ok
 		case o.Name == "INDEX_NUMBER":
 			if o.Arg() == nil {
 				a.report("ONEARG", o.Pos, o.Name)
@@ -384,7 +407,7 @@ func (a *analyzer) recordData(stmt *Record, o *ast.Option) bool {
 		return false
 	}
 
-	if o.Name == "INTO" && !a.writable(sym, r) {
+	if (o.Name == "INTO" || o.Name == "FIXED_CONTROL_TO") && !a.writable(sym, r) {
 		return false
 	}
 
@@ -428,6 +451,75 @@ func (a *analyzer) setPointer(o *ast.Option) Expr {
 	a.report("OPTIONTYPE", o.Arg().Position(), "SET", "a POINTER variable", "a pseudovariable")
 
 	return nil
+}
+
+// recordIDArray analyzes RECORD_ID(v) or RECORD_ID_TO(v) (18.1.5): v a
+// connected (2) FIXED BINARY(31) array.
+func (a *analyzer) recordIDArray(o *ast.Option) Expr {
+	if o.Arg() == nil {
+		a.report("ONEARG", o.Pos, o.Name)
+
+		return nil
+	}
+
+	if !a.variableForm(o.Arg()) {
+		return nil
+	}
+
+	v := a.aggregate(o.Arg())
+
+	r, isRef := v.(*Ref)
+	if !isRef {
+		if _, bad := v.(*broken); !bad {
+			a.report("OPTIONTYPE", o.Arg().Position(), o.Name, "a (2) FIXED BINARY(31) array", v.Type().String())
+		}
+
+		return nil
+	}
+
+	t := r.Type()
+
+	switch {
+	case t.Kind == Invalid:
+		return nil
+	case r.Sym.Array == nil || r.Sym.Array.Count != 2 || len(r.Sym.Array.Bounds) != 1 ||
+		t.Kind != FixedBinary || t.Precision != MaxBinary || t.Scale != 0 || unconnected(r):
+		a.report("OPTIONTYPE", o.Arg().Position(), o.Name, "a (2) FIXED BINARY(31) array", t.String())
+
+		return nil
+	}
+
+	if o.Name != "RECORD_ID_TO" || a.writable(r.Sym, r) {
+		return r
+	}
+
+	return nil
+}
+
+// fixedControl analyzes FIXED_CONTROL_FROM(v) or FIXED_CONTROL_TO(v)
+// (18.1.5): v a variable, scalar or connected aggregate, not an unaligned
+// bit string, whose storage is the record's fixed control.
+func (a *analyzer) fixedControl(stmt *Record, o *ast.Option) bool {
+	if o.Arg() == nil {
+		a.report("ONEARG", o.Pos, o.Name)
+
+		return false
+	}
+
+	saved := stmt.Data
+	savedVarying, savedSize := stmt.Varying, stmt.Size
+	if !a.recordData(stmt, o) {
+		return false
+	}
+
+	stmt.FixedControl, stmt.FixedSize = stmt.Data, stmt.Data.Type().Size()
+	if isWhole(stmt.Data) {
+		stmt.FixedSize = nodeOf(stmt.Data).Size()
+	}
+
+	stmt.Data, stmt.Varying, stmt.Size = saved, savedVarying, savedSize
+
+	return true
 }
 
 // variableForm reports whether an option's argument is written as a
@@ -545,6 +637,18 @@ func recordText(s *Record) string {
 
 	if s.Index != nil {
 		text += " INDEX_NUMBER(" + Expression(s.Index) + ")"
+	}
+
+	if s.RecordID != nil {
+		text += " RECORD_ID(" + Expression(s.RecordID) + ")"
+	}
+
+	if s.RecordIDTo != nil {
+		text += " RECORD_ID_TO(" + Expression(s.RecordIDTo) + ")"
+	}
+
+	if s.FixedControl != nil {
+		text += " FIXED_CONTROL(" + Expression(s.FixedControl) + ") " + strconv.Itoa(s.FixedSize) + " bytes"
 	}
 
 	return text
