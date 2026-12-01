@@ -171,8 +171,8 @@ questions, and a progress log extended as that phase is worked.
 | 119 | [PHASE-119 - PLI support](PHASE-119%20-%20PLI%20support.md) | The PL/I program's plan (Phases 119–134): VAX-11 PL/I compiled to annotated MACRO-32, GOVAX$PLIRTL.EXE written in MACRO and built by govax's own MACRO and LINK, `internal/macgen` shared with FORTRAN; its groundwork: the PLI command, source text and `%INCLUDE`, GOVAX$PLIRTL's pipeline and the locator's built-in images, `tools/testtimes` — planned 2026-11-29 and accepted by the author; done 2026-11-30 (the PLI command and the compiler's skeleton, the source pass, GOVAX$PLIRTL's pipeline and the built-in images, `tools/testtimes`; its "Where things stand" is the follow-up list) |
 | 120 | [PHASE-120 - PLI first light](PHASE-120%20-%20PLI%20first%20light.md) | Every pass for a small subset: a main procedure, FIXED BINARY and CHARACTER, IF, DO, PUT LIST; `internal/macgen`; the corpus `testdata/pli` — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 121 | [PHASE-121 - PLI front end](PHASE-121%20-%20PLI%20front%20end.md) | Every statement parsed; blocks and scope, the declaration rules, attribute sets, arrays, structures, LIKE, INITIAL, `%REPLACE`; storage layout of every class — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
-| 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29 |
-| 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29 |
+| 122 | [PHASE-122 - PLI preprocessor](PHASE-122%20-%20PLI%20preprocessor.md) | The compile-time facilities: `%DECLARE`, `%IF`, `%DO`, `%GOTO`, `%PROCEDURE`, replacement, `%INCLUDE` of text modules, diagnostics, listing controls, `/VARIANT` — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
+| 123 | [PHASE-123 - PLI arithmetic](PHASE-123%20-%20PLI%20arithmetic.md) | FIXED BINARY with scale, FIXED DECIMAL on the packed instructions, FLOAT in every format, derived precision and scale, the arithmetic and mathematical built-ins — planned 2026-11-29; done 2026-11-30 (its "Where things stand" is the follow-up list) |
 | 124 | [PHASE-124 - PLI strings bits and pictures](PHASE-124%20-%20PLI%20strings%20bits%20and%20pictures.md) | CHARACTER and VARYING, BIT strings, PICTURE through EDITPC, conversions between strings and numbers, the string built-ins and pseudovariables — planned 2026-11-29 |
 | 125 | [PHASE-125 - PLI control flow and procedures](PHASE-125%20-%20PLI%20control%20flow%20and%20procedures.md) | Every DO form, SELECT, LEAVE, GOTO and label values, BEGIN blocks, internal procedures and static links, recursion, arguments, RETURNS, ENTRY, non-PL/I calls — planned 2026-11-29 |
 | 126 | [PHASE-126 - PLI storage classes and based data](PHASE-126%20-%20PLI%20storage%20classes%20and%20based%20data.md) | BASED and POINTER, ALLOCATE and FREE, AREA and OFFSET, CONTROLLED, DEFINED, REFER, UNION, EXTERNAL, GLOBALDEF and GLOBALREF — planned 2026-11-29 |
@@ -1478,3 +1478,19 @@ from the PLI command's new `/VARIANT`. Each token made carries an origin chain b
 programmer wrote. The corpus gains `ppfib`, `activate`, and `prepgen`, and `testdata/pli/variants`
 (`TestPLIVariants`) builds a program in variants. PLI.md's chapter 4, PLI-INTERNALS.md's section 6, and
 HELP PLI Preprocessor are written.
+
+**Phase 123** (done 2026-11-30) is arithmetic: FIXED BINARY(p,q) with any scale, FIXED DECIMAL(p,q)
+on the VAX's packed instructions, and FLOAT BINARY and DECIMAL in F, D, G, and H by Table 8-3 (H only
+under the PLI command's new `/G_FLOAT`). `sema/arith.go` is the one table of each operation's result
+type (12.4.1's base and scale, IBM's precisions, the 31-digit cap, MIXEDSCALE); constants are exact
+(`sema/consts.go`) and fold as the machine computes; every change of kind is a `Convert` node. The IR
+lines scales up and computes packed decimal and FLOAT as three-address code with `$Pn` and `$Fn`
+temporaries, scaled binary as integers, shifts, and `EMUL`/`EDIV` through `$Q`, and conversions exact
+until one truncation or rounding (GOVAX$PLIRTL's `PLIG$CVT_PF` and `PLIG$CVT_FP` between packed and
+FLOAT). `**` follows IBM's special cases (exact products, else OTS$POW); the arithmetic and conversion
+built-ins are in line or MTHRTL calls, and the 19 mathematical ones MTHRTL's routines of the argument's
+format, folded by `internal/mthrtl/mthfn`, MTHRTL's arithmetic moved to a leaf package. PUT LIST writes
+every arithmetic type. The corpus gains eighteen programs (financial arithmetic in `ledger`, numerical
+methods in `numeric`) and seven variants, six built without and with `/G_FLOAT`, every output worked by an
+independent model. PLI.md's chapter 6, PLI-INTERNALS.md's section 7, and HELP PLI Arithmetic are
+written.

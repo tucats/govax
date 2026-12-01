@@ -1,8 +1,13 @@
 # Phase 123 — PL/I arithmetic: binary, decimal, and floating point
 
-**Status:** in progress: the survey, Part A, accepted by the author
-2026-11-30 ("The review"). Needs Phase 121. Part of the PL/I
-program laid out in `PHASE-119 - PLI support.md` (Decisions 7, 8, 15).
+**Status:** done (2026-11-30); "Where things stand", before the progress
+log, is the follow-up list. Subtask 1, the survey (Part A), accepted by
+the author 2026-11-30 ("The review"). Subtasks 2 to 11 done 2026-11-30:
+types and constants; FIXED DECIMAL; scaled FIXED BINARY; FLOAT; mixed
+expressions and conversions; exponentiation; the arithmetic and
+conversion built-ins; the mathematical built-ins; end to end; and the
+close-out. Needs Phase 121. Part of the PL/I program laid out in
+`PHASE-119 - PLI support.md` (Decisions 7, 8, 15).
 
 ## Goal
 
@@ -112,7 +117,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
 10. **End to end** (done 2026-11-30): financial arithmetic in decimal (IBM's 25+1/3 among
     it), numeric programs in floating point, every format and `/G_FLOAT`,
     both paging modes.
-11. **Close-out**: PLI-INTERNALS.md's section on arithmetic and packed
+11. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section on arithmetic and packed
     decimal, PLI.md's chapter on data types and section 17's choices,
     HELP PLI's `/G_FLOAT`.
 
@@ -638,6 +643,55 @@ questions:
    a GOVAX$PLIRTL routine over `OTS$$CVT_x_T_R8` the other.
 9. **The subtasks** as revised (the list above).
 
+## Where things stand
+
+Phase 123 is done (2026-11-30). Every arithmetic type of VAX-11 PL/I
+compiles and runs: FIXED BINARY(p,q) with any scale, FIXED DECIMAL(p,q)
+on the VAX's packed instructions, and FLOAT BINARY and DECIMAL in F, D,
+G, and H by Table 8-3 and `/G_FLOAT`. Sema's result-type table
+(`sema/arith.go`) is the one place an operation's type is decided;
+constants are exact and fold as the machine would compute; every change
+of kind is a `Convert` node; the IR lines scales up and computes FIXED
+DECIMAL and FLOAT as three-address code, scaled binary as integers and
+shifts, conversions exact until their one truncation or rounding (two
+GOVAX$PLIRTL routines where the VAX has no instruction); `**` follows
+IBM's special cases, by exact products or OTS$POW; the arithmetic and
+conversion built-ins are computed in line or by MTHRTL, and the 19
+mathematical ones by MTHRTL in the argument's format, folded by
+`internal/mthrtl/mthfn`. PUT LIST writes every arithmetic type. The
+corpus has eighteen programs of this phase (`ledger`, `numeric`, and
+`onethird` among them) and seven variants, six of them built without and with
+`/G_FLOAT`, two of them in both paging modes. PLI.md's chapter 6 and
+section 17, chapter 13's paragraph on the code, PLI-INTERNALS.md's
+section 7, and HELP PLI (its Arithmetic topic) describe it.
+
+Left for later phases:
+
+- **Phase 124**: conversions between arithmetic values and strings, and
+  PICTURE, extending `sema/arith.go`'s table (character as FIXED
+  DECIMAL(31,0), bit as FIXED BINARY(31,0), a picture as its FIXED
+  DECIMAL(p,q)) and `ir/lowerconvert.go`'s pairs, never copying them;
+  ROUND of a picture; PUT LIST's conversion routine called for a
+  CHARACTER target.
+- **Phase 125**: a power written as products (A and B of A.6) evaluates
+  its base once per factor; once a function reference can be a base, the
+  products must read one held value.
+- **Phase 127**: FIXEDOVERFLOW, OVERFLOW, UNDERFLOW, and ZERODIVIDE are the
+  hardware's traps (SS$_DECOVF, SS$_INTOVF, SS$_FLTOVF_F, SS$_FLTUND_F,
+  SS$_INTDIV, SS$_FLTDIV, SS$_FLTDIV_F) and MTHRTL's errors, which reach
+  VMS's catch-all; ON-units will map them to PL/I's conditions (and
+  ONCODE). A constant expression the routine would fail on compiles and
+  fails at run time, which is when an ON-unit can see it.
+- **Phase 128**: PUT EDIT's F, E, and P format items reuse
+  `plirtl_stream.mar`'s layouts (`SCALED_PATTERN`, `BINARY_SCALE`,
+  `FLOAT_ITEM`); GET LIST reads numbers through the same conversions.
+- **Phase 131**: the code is one instruction per IR statement; shifts by
+  zero, a packed temporary a following store could replace, and
+  conversions of a value already converted are the optimizer's.
+- **Phase 134**: there is no VAX-11 PL/I to settle govax's choices; they
+  are listed in PLI.md's section 17 and, each marked *unconfirmed*, in
+  the progress log below.
+
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
@@ -1020,3 +1074,16 @@ questions:
   `govax pli` had no way to ask for `/G_FLOAT`; it has `--g-float` now
   (`cmd/govax/grammar.go`, `TestPLICommand`, PLI.md's chapter 3), and
   MANUAL.md's list of subcommands, which lacked `govax pli`, has it.
+- **2026-11-30:** Subtask 11, the close-out. PLI.md's chapter 6 is
+  arithmetic's whole chapter (INTEREST, a balance grown three ways, with
+  the F_floating surprise of LOG of a FIXED DECIMAL(6,4) argument; the
+  types and Table 8-3; constants; the result-type table with THIRD's
+  25+1/3 and MIXEDSCALE; conversions and NOTINT; exponentiation; the
+  built-ins; the conditions and the messages each gives), every example
+  run on govax; section 17 has the phase's choices; chapter 13 has a
+  paragraph on packed and floating code; chapter 14's PUT_ITEM has the
+  scaled binary descriptor and layout; the status note counts chapter 6.
+  PLI-INTERNALS.md's section 7 tours the design, type to instruction.
+  HELP PLI gains an Arithmetic topic, the host's `--variant` and
+  `--g-float`, and GOVAX$PLIRTL's conversions (helplib.hlb rebuilt).
+  PLAN.md summarizes the phase.

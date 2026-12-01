@@ -11,11 +11,13 @@ describes how the compiler and GOVAX$PLIRTL work.
 > **Status (2026-11-30).** The PL/I compiler is being built
 > (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
 > 119 to 134): so far the PLI command (chapter 3), the source text and
-> the whole preprocessor (chapter 4), every declaration (chapter 5), and
+> the whole preprocessor (chapter 4), every declaration (chapter 5),
+> arithmetic of every type with its built-in functions (chapter 6), and
 > GOVAX$PLIRTL's first routines (chapter 14). The compiler compiles a
-> subset (FIXED BINARY and CHARACTER variables, arrays and structures of
-> them, assignment, IF, DO, PUT LIST; chapter 2) into the MACRO file
-> chapter 13 describes, reporting the rest as not implemented yet. This
+> subset (FIXED and FLOAT, BINARY and DECIMAL, and CHARACTER variables,
+> arrays and structures of them, assignment, IF, DO, PUT LIST; chapter
+> 2) into the MACRO file chapter 13 describes, reporting the rest as not
+> implemented yet. This
 > manual grows with it: each chapter below is filled in by the phase that
 > builds what it describes, and until then says only what is planned.
 > Every example in a finished chapter is run on govax, and its output is
@@ -1152,9 +1154,315 @@ where each variable went, a structure's members with their offsets.
 
 ## 6. Data types and expressions
 
-*(Phases 123 and 124.)* FIXED and FLOAT, BINARY and DECIMAL, CHARACTER and
-VARYING, BIT, PICTURE; expressions, conversions, and the built-in
-functions.
+PL/I has four kinds of number, and an expression's result has a type
+worked out from its operands' types by rules the compiler applies before
+the program runs. This chapter is the arithmetic: the types, constants,
+what type each operation's result has, the conversions between types,
+and the built-in functions. CHARACTER is described with declarations
+([chapter 5](#5-declarations-scope-and-storage)); VARYING strings, BIT
+strings, pictures, and the conversions between strings and numbers come
+with Phase 124 ([section 6.10](#610-strings-bits-and-pictures)).
+
+### 6.1 An example
+
+INTEREST.PLI grows a balance at 4.75% a year three ways: in FIXED
+DECIMAL, rounded to the cent each year as a bank would; exactly, as one
+FIXED DECIMAL expression; and in floating point:
+
+```pli
+INTEREST: PROCEDURE OPTIONS(MAIN);
+    DECLARE BALANCE FIXED DECIMAL(9,2) INITIAL(1000.00);
+    DECLARE RATE FIXED DECIMAL(5,4) INITIAL(0.0475);
+    DECLARE YEAR FIXED BINARY(15);
+    DECLARE GROWTH FLOAT BINARY(53);
+
+    DO YEAR = 1 TO 3;
+        BALANCE = BALANCE + ROUND(BALANCE * RATE, 2);
+        PUT SKIP LIST(YEAR, BALANCE);
+    END;
+    PUT SKIP LIST('EXACT', 1000 * (1 + RATE) ** 3);
+    GROWTH = 1000 * EXP(3 * LOG(1 + RATE));
+    PUT SKIP LIST('FLOAT', GROWTH);
+    GROWTH = 1000 * EXP(3 * LOG(FLOAT(1 + RATE, 15)));
+    PUT SKIP LIST('FLOAT', GROWTH);
+END INTEREST;
+```
+
+```text
+$ PLI INTEREST
+$ MACRO INTEREST
+$ LINK INTEREST
+$ RUN INTEREST
+        1            1047.50
+        2            1097.26
+        3            1149.38
+EXACT              1149.375921875000
+FLOAT    1.149375976562500E+03
+FLOAT    1.149375921875000E+03
+```
+
+`BALANCE * RATE` is FIXED DECIMAL(15,6), every digit of the product
+kept, and `ROUND(..., 2)` rounds it to the cent. `(1 + RATE) ** 3` is
+three exact multiplications, FIXED DECIMAL(20,12), so the EXACT line has
+every digit of 1000 × 1.0475³. The first FLOAT line is right to only
+seven digits, though GROWTH is D_floating: `1 + RATE` is FIXED
+DECIMAL(6,4), so LOG works in FLOAT DECIMAL(6), which is F_floating, and
+so do `3 *`, EXP, and `1000 *`, before the result is stored in GROWTH.
+`FLOAT(1 + RATE, 15)` makes the argument FLOAT DECIMAL(15), D_floating,
+and the second line has all its digits. Every result in PL/I has a type
+the rules below give it, and the target of an assignment plays no part
+in it.
+
+### 6.2 The arithmetic types
+
+A number is FIXED or FLOAT, and BINARY or DECIMAL:
+
+| Declaration | Holds | Stored as |
+|---|---|---|
+| `FIXED BINARY(p,q)` | an integer of p bits and a sign, q of them after the binary point; p up to 31, q from -31 to p (8.2.1) | a byte (p ≤ 7), a word (p ≤ 15), or a longword |
+| `FIXED DECIMAL(p,q)` | p decimal digits and a sign, q after the point; p up to 31, q from 0 to p | packed decimal, ⌊p/2⌋+1 bytes |
+| `FLOAT BINARY(p)` | a floating-point number of p bits of precision | F_, D_, G_, or H_floating, by p |
+| `FLOAT DECIMAL(p)` | a floating-point number of p decimal digits of precision | the same, by p |
+
+`BINARY` and `DECIMAL` are `BIN` and `DEC`; a missing scale factor q is
+0; a missing precision is FIXED BINARY's 31, FIXED DECIMAL's 10, FLOAT
+BINARY's 24, or FLOAT DECIMAL's 7; and a declaration with only some of
+the four words gets the rest from [chapter 5](#5-declarations-scope-and-storage)'s
+defaults (`DECLARE X FIXED;` is FIXED BINARY(31)).
+
+A FIXED value with a scale factor, FIXED DECIMAL(7,2) for money,
+FIXED BINARY(15,4) for sixteenths, is exact: 0.10 in FIXED DECIMAL(7,2) is
+ten hundredths. A FLOAT value is the nearest one the VAX's format has:
+0.1 in FLOAT is near a tenth, never exactly one. A FIXED BINARY value
+with a scale is the integer stored times 2⁻ᵠ, so FIXED BINARY(15,4)
+holds 1.6875, 27/16, exactly, but not 0.1: given 0.1 it holds 1/16
+(8.2.6's warning).
+
+FLOAT's format follows its precision (the 1983 manual's Table 8-3) and
+the PLI command's `/G_FLOAT` ([chapter 3](#3-the-pli-command)):
+
+| Precision | Without `/G_FLOAT` | With `/G_FLOAT` |
+|---|---|---|
+| FLOAT BINARY(1–24), FLOAT DECIMAL(1–7) | F_floating, 4 bytes | F_floating |
+| FLOAT BINARY(25–53), FLOAT DECIMAL(8–15) | D_floating, 8 bytes | G_floating, 8 bytes |
+| FLOAT BINARY(54–113), FLOAT DECIMAL(16–34) | made 53 or 15, D_floating, with the warning `FLOATPREC` | H_floating, 16 bytes |
+
+D_floating keeps 56 bits of a value, so FLOAT BINARY(53) in D_floating
+is a little more precise than it says. G_floating keeps 53 and has a
+much larger range (to about 10³⁰⁷, where F_ and D_floating stop near
+10³⁸).
+
+### 6.3 Constants
+
+A constant's type is how it is written (8.2.2.1, 8.2.3.1):
+
+- `3.25` is FIXED DECIMAL(3,2), its digits and as many after the point
+  as were written; `7` is FIXED DECIMAL(1), and `0.05` FIXED DECIMAL(3,2)
+  (a leading zero counts).
+- `1.5E3` is FLOAT DECIMAL(2), the digits of its mantissa: `60E0` is
+  FLOAT DECIMAL(2), and `1E0` FLOAT DECIMAL(1). The exponent has one to
+  five digits.
+- There is no binary constant: `101B`, which some PL/I compilers have, is
+  an error, `NOBINCONST`, in VAX-11 PL/I.
+
+The compiler computes with constants exactly: an expression of
+constants alone is folded to its value while compiling, with the type
+the rules below give it. A FIXED one is exact; a FLOAT one is computed
+as the VAX would compute it, in its format. A constant used with a
+variable is converted to the type the operation is done in, rounded
+once from its exact value: in `X = 0.1E0` with X FLOAT BINARY(53), X is
+the D_floating value nearest a tenth, not F_floating's.
+
+A constant expression whose value its type can't hold is an error
+(`CONSTOVERFLOW`); one that divides by zero is `CONSTZERODIV`, and a
+FLOAT one too small for its format is zero, with the warning
+`CONSTUNDERFLOW`.
+
+### 6.4 The type of a result
+
+Every operation is done in the **derived type** of its two operands
+(12.4.1): BINARY if either is BINARY, else DECIMAL; FLOAT if either is
+FLOAT, else FIXED. Its result has that type, and a precision the
+operation's rule gives:
+
+| Operands | `+` and `-` | `*` | `/` |
+|---|---|---|---|
+| FIXED DECIMAL(p₁,q₁), (p₂,q₂) | (1+max(p₁-q₁, p₂-q₂)+q, q), q = max(q₁,q₂) | (1+p₁+p₂, q₁+q₂) | (31, 31-p₁+q₁-q₂) |
+| FIXED BINARY(p₁), (p₂) | (1+max(p₁,p₂)) | (1+p₁+p₂) | (31), an integer |
+| FIXED BINARY(p₁,q₁), (p₂,q₂), either scaled | as decimal | as decimal | (31, 31-p₁+q₁-q₂) |
+| either FLOAT | FLOAT of the derived base, the larger precision | | |
+
+Every FIXED precision is at most 31; a value that needs more is
+FIXEDOVERFLOW ([section 6.9](#69-when-arithmetic-fails)). A FIXED
+DECIMAL(p) operand meeting a FIXED BINARY one counts as FIXED
+BINARY(1+⌈3.32p⌉), so with I FIXED BINARY(15), `I + 1` is FIXED
+BINARY(16) (the 1 counts as 5 bits). Prefix `-` and `+` keep their
+operand's type. A comparison compares its operands in their derived
+type, so `A < B` of FIXED DECIMAL(5,2) and (3,1) compares hundredths.
+
+The VAX manuals give these rules for the built-in functions but not for
+the operators; govax takes IBM's, the only ones written down, and
+[section 17](#17-differences-from-vax-11-pli) lists that choice with the
+others. Three of them need care:
+
+- **FIXED division keeps every digit it can.** `A / B` of FIXED DECIMAL
+  values is FIXED DECIMAL(31, 31-p₁+q₁-q₂): as many fractional digits as
+  31 leave after the dividend's integral ones. So `1 / D`, with D FIXED
+  DECIMAL(1), is FIXED DECIMAL(31,30), 0.333... in thirty places, and
+  `25 + 1 / D` is FIXED DECIMAL(31,30) too, which has room for one
+  integral digit: 25 doesn't fit, and the program ends with
+  FIXEDOVERFLOW. Say how many places you want with DIVIDE, or divide
+  last:
+
+  ```pli
+  THIRD: PROCEDURE OPTIONS(MAIN);
+      DECLARE (N, D) FIXED DECIMAL(5);
+      N = 25; D = 3;
+      PUT LIST(1 / D, DIVIDE(1, D, 5, 4));
+      PUT SKIP LIST(N + DIVIDE(1, D, 5, 4), (N * D + 1) / D);
+      PUT SKIP LIST(N + 1 / D);
+  END THIRD;
+  ```
+
+  ```text
+  $ RUN THIRD
+    0.333333333333333333333333333333        0.3333
+        25.3333               25.3333333333333333333
+  %SYSTEM-F-DECOVF, arithmetic trap, decimal overflow at PC=00000539, PSL=03C000A2
+  %TRACE-F-TRACEBACK, symbolic stack dump follows
+  module name     routine name                     line       rel PC    abs PC
+
+  THIRD           THIRD                                      00000139  00000539
+  ```
+
+  FIXED BINARY division of two integers stays an integer, truncated
+  toward zero: `7 / 2` of FIXED BINARY values is 3.
+- **A scaled FIXED DECIMAL value can't meet FIXED BINARY** (8.2.2.3):
+  `PRICE * COUNT`, PRICE FIXED DECIMAL(7,2) and COUNT FIXED BINARY(31),
+  is the error `MIXEDSCALE`. Write `PRICE * DECIMAL(COUNT)`, or declare
+  COUNT FIXED DECIMAL. An unscaled decimal value with a binary one is
+  fine.
+- **FLOAT's precision is the larger operand's**, a FIXED one counting
+  its own precision: FIXED BINARY(31) + FLOAT BINARY(24) is FLOAT
+  BINARY(31), D_floating (8.2.3), and a FIXED DECIMAL(6,4) argument of LOG
+  makes it FLOAT DECIMAL(6), F_floating, as INTEREST's first FLOAT line
+  shows. A constant counts too: `1E0 / N`, N FIXED BINARY(15), is FLOAT
+  BINARY(15), F_floating, wherever it is stored.
+
+### 6.5 Conversions
+
+A value meeting another type, as an operand, a subscript, or the value
+of an assignment, is converted (Appendix A):
+
+- **To FIXED**, excess fractional digits are **truncated**, toward zero,
+  with no condition: 2.99 given to FIXED DECIMAL(5) is 2, and -1.6875
+  given to FIXED BINARY(31) is -1. A value too large for the target is
+  FIXEDOVERFLOW: for FIXED DECIMAL, more integral digits than the
+  precision has; for FIXED BINARY, a value too large for its byte, word,
+  or longword (so FIXED BINARY(10), a word, holds 1000).
+- **To FLOAT**, a value is **rounded** once to the target's format: 2²⁴+1
+  in F_floating is 2²⁴+2. One too large is OVERFLOW; one too small is
+  zero, or UNDERFLOW in a procedure with `OPTIONS(UNDERFLOW)`.
+- An assignment converts its value straight to the target's type.
+
+Where PL/I needs an integer (a subscript, an INITIAL list's iteration
+factor, SKIP's count) a value that may not be one is truncated to FIXED
+BINARY(31), with the warning `NOTINT`:
+
+```text
+$ PLI MIXED
+%PLIG-E-MIXEDSCALE, * combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
+  at line 5 of DUA1:[WORK]MIXED.PLI;1
+      PUT LIST(PRICE * COUNT);
+                     ^
+%PLIG-W-NOTINT, this FLOAT BINARY(53) value isn't an integer, and is converted to one here, its fraction dropped
+  at line 7 of DUA1:[WORK]MIXED.PLI;1
+      PUT SKIP LIST(TABLE(X * 20), 25 + 1/3);
+                          ^
+%PLIG-E-CONSTOVERFLOW, this constant expression's value, 25.333333333333333333333333333333, is too large for FIXED DECIMAL(31,30)
+  at line 7 of DUA1:[WORK]MIXED.PLI;1
+      PUT SKIP LIST(TABLE(X * 20), 25 + 1/3);
+                                      ^
+%PLIG-I-SUMMARY, Completed with 2 error(s), 1 warning(s), 0 informational message(s)
+%DCL-E-PLIERRORS, 2 error(s) compiling DUA1:[WORK]MIXED.PLI;1; no MACRO file written
+```
+
+A DO loop's control variable may be of any arithmetic type, its start,
+limit, and step converted as the rules say: `DO X = 0 TO 1 BY 0.25` with
+X FIXED DECIMAL(3,2) runs five times.
+
+### 6.6 Exponentiation
+
+`x ** y` follows IBM's special cases (the VAX manual gives none):
+
+- A FIXED x to a positive integer constant n, unsigned, is FIXED when
+  the result has room, (p+1)·n-1 digits at most 31: it is computed as
+  exact products, so with D FIXED DECIMAL(5,2), `D ** 3` is FIXED
+  DECIMAL(17,6), every digit kept.
+- Anything else is FLOAT. A FLOAT x to a FIXED integer y keeps x's type,
+  by OTS$POWxJ; an integer y with a FIXED x makes x FLOAT, so `I ** J`
+  of two FIXED BINARY(31) values is FLOAT BINARY(31), D_floating; and a
+  y that isn't an integer makes both FLOAT, by OTS$POWxx.
+- `**` is done right to left: `2 ** 3 ** 2` is 2⁹, 512; and before
+  prefix minus: `-X ** 2` is -(X²).
+
+`0 ** 0`, and 0 to a negative power, is an error MTHRTL signals
+(MTH$_UNDEXP).
+
+### 6.7 The arithmetic and conversion built-ins
+
+| Function | Result |
+|---|---|
+| `ABS(x)` | x's magnitude, of x's type |
+| `SIGN(x)` | -1, 0, or 1, FIXED BINARY(31) |
+| `MAX(x,y)`, `MIN(x,y)` | the larger or smaller, of the derived type, FIXED (min(31, max(p₁-q₁, p₂-q₂)+q), q = max(q₁,q₂)) |
+| `MOD(x,y)` | x - y·FLOOR(x/y), with y's sign: `MOD(-7,3)` is 2; `MOD(x,0)` is x |
+| `FLOOR(x)`, `CEIL(x)`, `TRUNC(x)` | the integer below, above, or toward zero; a FIXED x gives FIXED (min(31, p-q+1)) |
+| `ROUND(x,k)` | a scaled FIXED DECIMAL x rounded to k places, half away from zero: `ROUND(2.45,1)` is 2.5, `ROUND(-0.05,1)` is -0.1 |
+| `ADD(x,y,p[,q])`, `MULTIPLY(x,y,p[,q])`, `DIVIDE(x,y,p[,q])` | the operation, its result of the derived base and scale with precision (p,q), q being 0 for FIXED when omitted and none for FLOAT |
+| `BINARY(x[,p[,q]])`, `DECIMAL(x[,p[,q]])` | x in the other base, FIXED or FLOAT as x is |
+| `FIXED(x,p[,q])`, `FLOAT(x,p)` | x as FIXED or FLOAT of x's base |
+
+p and q must be integer constants (a `%REPLACE` name will do;
+`CONPREC`). ROUND takes only a scaled FIXED DECIMAL value (and, with
+Phase 124, a picture).
+
+### 6.8 The mathematical built-ins
+
+`ACOS`, `ASIN`, `ATAN`, `ATAND`, `ATANH`, `COS`, `COSD`, `COSH`, `EXP`,
+`LOG`, `LOG10`, `LOG2`, `SIN`, `SIND`, `SINH`, `SQRT`, `TAN`, `TAND`, and
+`TANH` are computed in floating point by MTHRTL, VMS's mathematics
+library: the routine of the argument's format, `MTH$SQRT`, `MTH$DSQRT`,
+`MTH$GSQRT`, or `MTH$HSQRT`. The functions ending in D work in degrees.
+A FIXED argument is first made FLOAT of its own base and precision, so
+`SQRT(N)` with N FIXED BINARY(31) is FLOAT BINARY(31), D_floating, and
+`SQRT(2)` FLOAT DECIMAL(1). `ATAN(y,x)` and `ATAND(y,x)` are the angle
+of the point (x,y), -π to π, in their arguments' derived FLOAT type:
+`ATAND(-1E0,-1E0)` is -135. A function of constants is computed while
+compiling, to the same bits the routine would give. An argument outside
+a function's range is an error MTHRTL signals: `SQRT(-1E0)` is
+MTH$_SQUROONEG.
+
+### 6.9 When arithmetic fails
+
+PL/I names four arithmetic conditions. Until ON-units come
+([chapter 9](#9-conditions-and-on-units)), each is the VAX's trap or
+MTHRTL's error, reported by VMS's catch-all handler, and the program
+ends:
+
+| Condition | When | VMS reports |
+|---|---|---|
+| FIXEDOVERFLOW | a FIXED result or conversion too large | `%SYSTEM-F-DECOVF` (decimal) or `%SYSTEM-F-INTOVF` (binary) |
+| OVERFLOW | a FLOAT result too large for its format | `%SYSTEM-F-FLTOVF_F` |
+| UNDERFLOW | a FLOAT result too small, only with `OPTIONS(UNDERFLOW)`; otherwise it is zero | `%SYSTEM-F-FLTUND_F` |
+| ZERODIVIDE | a division by zero | `%SYSTEM-F-INTDIV`, `-FLTDIV` (decimal), or `-FLTDIV_F` |
+
+The line a PUT LIST had begun is still written, as the image exits.
+
+### 6.10 Strings, bits, and pictures
+
+*(Phase 124.)* VARYING strings, BIT strings, PICTURE, the conversions
+between strings and numbers, and the string built-in functions.
 
 ## 7. Control flow and procedures
 
@@ -1294,9 +1602,11 @@ Its parts, in order:
   `$$FILE.N` if declared outside every procedure, `N.$BASE` if EXTERNAL,
   and its own name if GLOBALDEF or GLOBALREF (reached as `G^N`). The
   compiler's own names start with `$`: `$Dn` a descriptor built for a
-  PUT item, `$Tn` a value held for one statement, `$Kn` a constant, `$n`
-  a label, `$Xn` a value set aside when an expression needs more than
-  six registers.
+  PUT item, `$Tn` a value held for one statement, `$Pn` and `$Fn` a
+  FIXED DECIMAL and a FLOAT value held for one, `$Q` the quadword of a
+  scaled FIXED BINARY product or quotient, `$Kn` a constant, `$n` a
+  label, `$Xn` a value set aside when an expression needs more than six
+  registers.
 - **`$PDATA`**, the constant data, read-only: PUT's control blocks,
   descriptors, packed decimal constants (`.PACKED`), and strings
   (`.ASCII`).
@@ -1324,6 +1634,40 @@ ends the image:
 ```
 
 with a traceback, as for any VAX program.
+
+FIXED DECIMAL values are computed by the VAX's packed decimal
+instructions, a statement's operands first lined up at the result's
+scale by `ASHP`; scaled FIXED BINARY values are integers lined up by
+shifts and divisions by powers of two; FLOAT values by the instructions
+of their format (`ADDF3`, `MULD2`, `CVTFD`). A floating constant is a
+hexadecimal longword with its value in a comment. With A FIXED
+DECIMAL(5,2), B FIXED DECIMAL(3,1), C FIXED DECIMAL(7,2), H FIXED
+BINARY(15,4), and X FLOAT BINARY(24):
+
+```text
+;    5      C = A + B;
+	ASHP	#1,#3,TOUR.B(FP),#0,#4,TOUR.$P1(FP)
+	ADDP6	#5,TOUR.A(FP),#4,TOUR.$P1(FP),#7,TOUR.C(FP)
+;    6      H = 1.6875;
+	MOVW	#27,TOUR.H(FP)
+;    7      H = H * 2;
+	CVTWL	TOUR.H(FP),R0
+	MULL2	#2,R0
+	CVTLW	R0,TOUR.H(FP)
+;    8      X = H + 1;
+	CVTWL	TOUR.H(FP),R0
+	ADDL2	#16,R0
+	CVTLF	R0,TOUR.X(FP)
+	MULF2	TOUR.$K3,TOUR.X(FP)
+```
+
+B's 12.3 is shifted one digit into a temporary, 1230, so ADDP6 adds
+hundredths. H holds 1.6875 as 27 sixteenths; `H + 1` adds 16 sixteenths,
+and X is that integer made F_floating and multiplied by `TOUR.$K3`,
+`.LONG ^X00003E80`, F_floating's 1/16. A conversion the VAX has no
+instruction for, FIXED DECIMAL to or from FLOAT, is a call of GOVAX$PLIRTL
+([chapter 14](#14-govaxplirtl-the-run-time-library)), and a power or a
+mathematical function a call of OTS$ or MTHRTL.
 
 ## 14. GOVAX$PLIRTL, the run-time library
 
@@ -1382,7 +1726,7 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$VERSION([text])` | 0 | Returns the library's version in R0, the major number in the high word and the minor in the low (^X00010000 for V1.0). Given a string descriptor, it also writes the text `GOVAX$PLIRTL V1.0` there, padded with blanks or cut short to the string's length. |
 | `PLIG$STOP` | 8 | PL/I's STOP statement: ends the image with `$EXIT` and the status SS$_NORMAL, running its exit handlers and closing its files. It writes nothing, unlike FORTRAN's STOP, and never returns. |
 | `PLIG$PUT_BEGIN(block)` | 16 | Begins a PUT statement to SYSPRINT: block is a longword, the SKIP count (0 for none). Opens SYSPRINT at its first use and does the SKIP, which comes before any item wherever it was written. |
-| `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS, or packed decimal with its digits in DSC$W_LENGTH and the negative of its fractional digits in DSC$B_SCALE, or of a FLOAT value, its data type F, D, G, or H and its decimal precision in DSC$B_DIGITS. |
+| `PLIG$PUT_ITEM(descriptor)` | 24 | One LIST item: a class S text descriptor (a CHARACTER string, every character), or a class SD descriptor of a FIXED value, a byte, word, or longword with its binary precision in DSC$B_DIGITS (and, when it is scaled, the negative of its scale factor in DSC$B_SCALE with DSC$V_FL_BINSCALE set in DSC$B_AFLAGS), or packed decimal with its digits in DSC$W_LENGTH and the negative of its fractional digits in DSC$B_SCALE, or of a FLOAT value, its data type F, D, G, or H and its decimal precision in DSC$B_DIGITS. |
 | `PLIG$PUT_END()` | 32 | Ends a PUT statement. |
 | `PLIG$CVT_PF(source, target)` | 40 | Converts a FIXED DECIMAL value to FLOAT, rounded once to the target's format: both arguments class SD descriptors, the source's packed (its digits in DSC$W_LENGTH, the negative of its fractional digits in DSC$B_SCALE), the target's of data type F, D, G, or H. The VAX has no instruction between packed decimal and floating, so a compiled program calls this one; it goes through the digits as text (CVTPS, then LIBRTL's OTS$CVT_T_x). |
 | `PLIG$CVT_FP(source, target)` | 48 | Converts a FLOAT value to FIXED DECIMAL, its excess fractional digits truncated: the descriptors the other way round. A value with more integral digits than the target has is a decimal overflow trap, SS$_DECOVF (FIXEDOVERFLOW). The digits are the value's exact ones, from LIBRTL's OTS$$CVT_x_T_R8. |
@@ -1399,7 +1743,9 @@ too, all q fractional digits after a point with at least one digit
 before it (`  283.472` for FIXED DECIMAL(6,3), `-0.003344` for (6,6));
 a FIXED BINARY(p) value as FIXED
 DECIMAL(1+CEIL(p/3.32)) (a FIXED BINARY(31) value is 14 characters, a
-FIXED BINARY(15) one 9); a FLOAT DECIMAL(p) value (A.3.1.2) as a minus
+FIXED BINARY(15) one 9), and a FIXED BINARY(p,q) one as FIXED
+DECIMAL(1+CEIL(p/3.32),CEIL(q/3.32)), its value's excess digits truncated
+(FIXED BINARY(15,4)'s 1.6875 is `1.68`); a FLOAT DECIMAL(p) value (A.3.1.2) as a minus
 sign or a blank, one digit, a point, p-1 more digits rounded, E, the
 exponent's sign, and its digits, two for F_ and D_floating, three for G_,
 four for H_floating, p+6, p+7, or p+8 characters (`25E25` is
@@ -1466,12 +1812,75 @@ The choices so far:
 - **STOP's status.** `PLIG$STOP` ends the image with SS$_NORMAL; the
   manuals give no status. Signaling the FINISH condition before the end,
   as the manual says STOP does, comes with ON-units (Phase 127).
-- **Derived precision.** The VAX manuals don't say how precise the result
-  of an operation on FIXED BINARY values is. govax uses the ANSI rule
-  IBM's PL/I documents: 1+max(p₁,p₂) for `+` and `-`, 1+p₁+p₂ for `*`,
-  31 for `/`, never more than 31, a decimal constant counting as the
-  binary precision it converts to, 1+⌈3.32·p⌉. So with `I` FIXED
-  BINARY(15), `I+1` is FIXED BINARY(16). It shows in PUT LIST's widths.
+- **Derived precision.** The VAX manuals don't say how precise the
+  result of an operator is (they give it only for the built-ins). govax
+  uses IBM's PL/I's tables ([section 6.4](#64-the-type-of-a-result)):
+  the ANSI rules for unscaled FIXED BINARY and for FIXED DECIMAL, IBM's
+  own for scaled FIXED BINARY, which ANSI's rules forbid. So with `I`
+  FIXED BINARY(15), `I+1` is FIXED BINARY(16), which shows in PUT LIST's
+  widths; and FIXED division keeps as many fractional digits as 31 leave
+  room for, which makes `25 + 1/3` FIXEDOVERFLOW. A comparison's operands
+  are lined up as `+` would line them up.
+- **FIXED arithmetic's edges.** A product whose precision the 31-digit
+  cap reduced keeps the digits the cap leaves, after it is computed
+  exactly; one whose exact value needs more than 31 digits (or 31 bits)
+  is FIXEDOVERFLOW, though the truncated result would fit. A decimal
+  division whose scale would be negative (FIXED DECIMAL(31) / (5,5)) is
+  given scale 0, so its quotient may be FIXEDOVERFLOW. A scaled FIXED
+  BINARY product's scale is at most its precision, and any FIXED BINARY
+  scale at least -31. A comparison whose shifted operand doesn't fit a
+  longword is FIXEDOVERFLOW, though its answer is plain.
+- **No H_floating without `/G_FLOAT`.** Table 8-3 allows H_floating only
+  under the qualifier; without it FLOAT BINARY past 53 and FLOAT DECIMAL
+  past 15 are made 53 and 15, D_floating, with the warning `FLOATPREC`.
+  FLOAT BINARY(113)'s decimal precision, 35 by Appendix A's formula, is
+  made 34, FLOAT DECIMAL's limit.
+- **Constants convert from their text.** A constant used in an operation
+  is rounded once, from its exact value, to the operation's format, not
+  first to its own type's: `X + 0.1E0` with X D_floating adds the
+  D_floating tenth. A floating constant's precision counts a leading zero
+  of its mantissa (`0.1E0` is FLOAT DECIMAL(2)), as a FIXED one's does.
+- **A scaled decimal value meeting FIXED BINARY** is an error,
+  `MIXEDSCALE`, everywhere, a DO loop's test included (`DO I = 1 TO 2.5`
+  with I FIXED BINARY), as 8.2.2.3 says; IBM's PL/I would convert.
+- **Conversions.** An assignment converts its value straight to the
+  target's type, not through Appendix A's intermediate precision, which
+  is used only for a value with no target. A FLOAT value made scaled
+  FIXED BINARY is multiplied by 2^q in floating point first, so a far too
+  large one is OVERFLOW rather than FIXEDOVERFLOW. A FLOAT value that
+  truncates to zero in FIXED DECIMAL is +0. A FIXED BINARY value given a
+  smaller binary precision by BINARY or FIXED isn't narrowed until it is
+  stored, and its storage, not p, judges it.
+- **A DO loop's start, limit, and step** may be of any arithmetic type and
+  aren't integer contexts: an integer variable with a FLOAT limit is
+  compared in the derived type, so `DO I = -5 TO -2.5E0` stops after -3.
+- **Exponentiation** follows IBM's special cases ([section
+  6.6](#66-exponentiation)), as the VAX manual gives none: `x ** 0` and a
+  power past 31 digits are FLOAT, and a signed exponent (`X ** -1`) isn't
+  an unsigned constant. A power or function of constants that MTHRTL
+  would fail on (`0E0 ** -1`, `SQRT(-1E0)`) compiles and fails when it
+  runs; a FLOAT ** FLOAT power of constants isn't computed while
+  compiling.
+- **Built-ins.** ROUND takes only a scaled FIXED DECIMAL value (and,
+  with Phase 124, a picture), as 19.2 describes it. FIXED's precision is
+  required (19.2 says both). MAX and MIN take two arguments, as Table
+  19-1 has them. SIGN is FIXED BINARY(31). ADD and MULTIPLY compute in
+  the derived type first, then convert to (p,q). A decimal DIVIDE whose
+  shifted dividend needs more than 31 digits is FIXEDOVERFLOW, as `/`
+  is; a binary DIVIDE's result is judged by its storage. `MOD(x,0)` is x
+  converted to MOD's type, which may be FIXEDOVERFLOW. DECIMAL of FLOAT
+  BINARY(24) is FLOAT DECIMAL(8), D_floating, by Appendix A's formula. A
+  mathematical function of a FIXED argument is FLOAT of the argument's
+  precision, so `SQRT(2)` is FLOAT DECIMAL(1) and is written in one
+  digit.
+- **PUT LIST of FLOAT DECIMAL(1)** has a point and no digit after it
+  (` 2.E+10`), the manual's "a decimal point, p-1 fractional digits" read
+  as written. A scaled FIXED BINARY value is written as Appendix A
+  converts it to FIXED DECIMAL: FIXED BINARY(15,4)'s 1.6875 as `1.68`.
+- **A descriptor's scale.** The class SD descriptors the compiler passes
+  GOVAX$PLIRTL give a FIXED DECIMAL value's scale as the calling
+  standard's power of ten, -q, and a scaled FIXED BINARY value's as -q
+  with the binary-scale flag (DSC$V_FL_BINSCALE).
 - **`&` and `|` in a test** stop as soon as the answer is known: in
   `IF B ^= 0 & A/B > 2`, `A/B` isn't computed when `B` is 0. The manual
   (12.3) allows either way.

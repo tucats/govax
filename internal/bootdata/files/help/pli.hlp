@@ -7,12 +7,13 @@
 
    The PL/I compiler is being built a part at a time.  This version
    runs the whole preprocessor (see PLI Preprocessor), reads and checks
-   every declaration, and compiles a subset (FIXED BINARY and CHARACTER
-   variables, scalars, arrays, and structures, in every storage class
-   but BASED, CONTROLLED, and DEFINED, with INITIAL; assignment, IF, DO,
-   and PUT LIST) into a MACRO file of the program's code, each source
-   line a comment before its code, and reports the rest of the language
-   as not implemented yet.
+   every declaration, and compiles a subset (FIXED and FLOAT, BINARY and
+   DECIMAL, and CHARACTER variables, scalars, arrays, and structures, in
+   every storage class but BASED, CONTROLLED, and DEFINED, with INITIAL;
+   assignment, arithmetic and its built-in functions (see PLI
+   Arithmetic), IF, DO, and PUT LIST) into a MACRO file of the program's
+   code, each source line a comment before its code, and reports the
+   rest of the language as not implemented yet.
 
    Format
 
@@ -80,7 +81,7 @@
    happens and the others are still compiled.
 
    From the host shell, "govax pli filespec..." runs this command, with
-   --macro file or --no-macro.
+   --macro file or --no-macro, --variant string, and --g-float.
 
 2 Preprocessor
 
@@ -124,6 +125,35 @@
    so TABLESIZE-1 there is not a number.  %DICTIONARY is an error: govax
    has no Common Data Dictionary.
 
+2 Arithmetic
+
+   PL/I's numbers are FIXED or FLOAT, BINARY or DECIMAL:
+
+     FIXED BINARY(p,q)    an integer of p bits (to 31), q of them after
+                          the binary point; a byte, word, or longword
+     FIXED DECIMAL(p,q)   p digits (to 31), q after the point; packed
+                          decimal, exact, the type for money
+     FLOAT BINARY(p)      floating point: F_floating to 24 bits, D_ (or
+     FLOAT DECIMAL(p)     G_ under /G_FLOAT) to 53, H_ to 113 under
+                          /G_FLOAT; or to 7, 15, and 34 digits
+
+   Each operation is done in its operands' derived type (BINARY if
+   either is, FLOAT if either is) and its result has a precision fixed
+   when compiling, never more than 31 digits for FIXED: A+B of FIXED
+   DECIMAL(5,2) and (3,1) is (6,2), and A/B is (31,27), as many
+   fractional digits as fit.  So 25+1/3 is FIXED DECIMAL(31,30), which
+   has no room for 25: write 25+DIVIDE(1,3,5,4) to say how many places.
+   A scaled FIXED DECIMAL value may not meet FIXED BINARY (MIXEDSCALE).
+   Conversions to FIXED truncate, to FLOAT round.  Constants are
+   computed exactly when compiling.
+
+   The built-in functions ABS, ADD, CEIL, DIVIDE, FLOOR, MAX, MIN, MOD,
+   MULTIPLY, ROUND, SIGN, TRUNC, BINARY, DECIMAL, FIXED, and FLOAT, and
+   the mathematical ACOS to TANH (by MTHRTL in the argument's format)
+   are all available.  FIXEDOVERFLOW, OVERFLOW, UNDERFLOW (with
+   OPTIONS(UNDERFLOW)), and ZERODIVIDE end the program with VMS's
+   message until ON-units are implemented.
+
 2 GOVAX$PLIRTL
 
    Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
@@ -141,13 +171,15 @@
    PLIG$STOP, PL/I's STOP statement, which ends the image, and the
    stream output a PUT LIST statement calls: PLIG$PUT_BEGIN (opening
    SYSPRINT, which is SYS$OUTPUT, and doing the SKIP), PLIG$PUT_ITEM
-   (one item, by its descriptor), and PLIG$PUT_END.  MACRO programs can
-   call them all.
+   (one item, by its descriptor), and PLIG$PUT_END; and PLIG$CVT_PF and
+   PLIG$CVT_FP, which convert between FIXED DECIMAL and FLOAT, where the
+   VAX has no instruction.  MACRO programs can call them all.
 
    PUT LIST writes each item as PL/I converts it to a string: a FIXED
    BINARY(31) value is 14 characters, right-justified, a FIXED
-   BINARY(15) one 9, a decimal constant of p digits p+3, a string as it
-   is.  Items start at tab stops 8 columns apart, at least one blank
+   BINARY(15) one 9, a FIXED DECIMAL(p,q) value p+3 with q digits after
+   the point, a FLOAT value as  1.2345678E+00 with as many digits as its
+   precision, a string as it is.  Items start at tab stops 8 columns apart, at least one blank
    after the item before; one that doesn't fit in the line starts the
    next.  The line size is the terminal's width, or 132 when SYS$OUTPUT
    is a file.  The last line is written when the image exits, however

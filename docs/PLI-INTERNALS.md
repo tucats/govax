@@ -13,16 +13,18 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-11-30).** Phases 119 to 122 are done: the PLI command,
+> **Status (2026-11-30).** Phases 119 to 123 are done: the PLI command,
 > the compiler's driver and messages, GOVAX$PLIRTL's build, every pass but
-> the optimizer for a subset of the language (FIXED BINARY and CHARACTER
-> variables, assignment, IF, DO, and PUT LIST), the whole language's
-> declarations (blocks and scope, arrays, structures, INITIAL, and
-> storage of every class), and the whole preprocessor. Sections 1 and 2
+> the optimizer for a subset of the language (variables of every
+> arithmetic type and CHARACTER, assignment, IF, DO, and PUT LIST), the
+> whole language's declarations (blocks and scope, arrays, structures,
+> INITIAL, and storage of every class), the whole preprocessor, and
+> arithmetic of every type with its built-in functions. Sections 1 and 2
 > describe the whole design and what of it exists; section 3 is the
 > source pass, section 4 follows one program through every pass, section
-> 5 is declarations, and section 6 the preprocessor. Each later section
-> is written by the phase that builds what it describes.
+> 5 is declarations, section 6 the preprocessor, and section 7
+> arithmetic. Each later section is written by the phase that builds
+> what it describes.
 
 ## Contents
 
@@ -32,7 +34,7 @@ mechanism is the same.
 4. [One program through every pass](#4-one-program-through-every-pass)
 5. [Declarations, scope, and storage](#5-declarations-scope-and-storage)
 6. [The preprocessor](#6-the-preprocessor)
-7. Arithmetic and packed decimal (Phase 123)
+7. [Arithmetic and packed decimal](#7-arithmetic-and-packed-decimal)
 8. Strings, bits, and pictures (Phase 124)
 9. Blocks, frames, and calls (Phase 125)
 10. Based storage and areas (Phase 126)
@@ -1226,3 +1228,307 @@ PL/I to check govax's choices against; `docs/planning/PHASE-122 - PLI
 preprocessor.md`'s Part A has the survey behind each rule and what was
 chosen where the manual is silent, and its progress log what each
 subtask found.
+
+## 7. Arithmetic and packed decimal
+
+A FORTRAN compiler has a handful of numeric types, and an expression's
+type is usually its operands'. PL/I has four kinds of number (FIXED or
+FLOAT, BINARY or DECIMAL), each with a precision, and the FIXED ones with
+a scale factor, digits after the point; and every operation's result has
+a type of its own, worked out from its operands' by rules. So `A + B`,
+with A FIXED DECIMAL(5,2) and B FIXED DECIMAL(3,1), is FIXED
+DECIMAL(6,2): a new precision the compiler must know before the program
+runs, because it decides how many digits the sum is computed in, how
+wide PUT LIST writes it, and whether it can overflow. This section is
+how govax does arithmetic, from the type rules in sema to the VAX's
+packed decimal instructions (the user's side is PLI.md's chapter 6;
+`docs/planning/PHASE-123 - PLI arithmetic.md`'s Part A has the survey
+behind every rule).
+
+The design in one sentence: **sema decides every type and makes every
+conversion a node of its own; lowering turns each operation into
+instructions that work on integers, lining up scales first; and nothing
+is rounded or truncated except where PL/I says so, once.**
+
+### 7.1 A type is a kind, a precision, a scale, and a format
+
+`sema.Type` (`types.go`) holds a value's `Kind` (`FixedBinary`,
+`FixedDecimal`, `FloatBinary`, `FloatDecimal`, `Character`, ...), its
+`Precision` and `Scale`, and, for FLOAT, its `Format`: F, D, G, or H, as
+`vaxfloat` names them. The format is chosen once, when the type is made,
+by `FloatFormat`, the one function that quotes the manual's Table 8-3
+(F to 24 bits or 7 digits; D, or G under `/G_FLOAT`, to 53 or 15; H to
+113 or 34 only under `/G_FLOAT`). Everything that needs a format, the
+storage size, the instruction's letter, the MTHRTL routine's name, PUT
+LIST's exponent digits, asks the type, never the precision.
+
+Each kind has its own machine form:
+
+| Type | In memory | Computed with |
+|---|---|---|
+| FIXED BINARY(p,q) | a two's complement byte, word, or longword holding an integer a; the value is a·2⁻ᵠ | longword instructions, `ASHL`, `EMUL`/`EDIV` |
+| FIXED DECIMAL(p,q) | VAX packed decimal, p digits, ⌊p/2⌋+1 bytes; the value is the digits ·10⁻ᵠ | `ADDP4`/`ADDP6`, `SUBP`, `MULP`, `DIVP`, `ASHP`, `CMPP` |
+| FLOAT BINARY/DECIMAL(p) | F, D, G, or H floating | `ADDF3`, `MULD2`, `CVTFD`, ... |
+
+Notice what the VAX doesn't know: the scale. `ADDP6` adds integers of
+digits, and `ADDL3` integers of bits. A scale is something only the
+compiler knows, so the compiler must line scales up before each
+instruction, as a person adding 123.45 and 12.3 by hand writes 12.30
+first.
+
+### 7.2 The result-type table
+
+`sema/arith.go` is the one place the rules for an operation's type live
+(PHASE-119's Decision 7). `arithResult(op, left, right, gFloat)` returns
+the result's type, or the message saying why there is none:
+
+```text
+operands                         +  -                         *                /
+DEC(p1,q1), DEC(p2,q2)           1+max(p1-q1,p2-q2)+q, max q  1+p1+p2, q1+q2   31, 31-p1+q1-q2
+BIN(p1), BIN(p2), unscaled       1+max(p1,p2)                 1+p1+p2          31, an integer
+BIN(p1,q1), BIN(p2,q2), scaled   as decimal                   as decimal       31, 31-p1+q1-q2
+FLOAT, either                    FLOAT of the derived base, the larger precision
+```
+
+The base is BINARY if either operand is, the mode FLOAT if either is
+(the manual's 12.4.1); the precisions are IBM's tables, since neither VAX
+manual has any. Every FIXED precision is capped at 31, which is where
+FIXEDOVERFLOW comes from: IBM's famous `25 + 1/3` is DEC(31,30) plus
+DEC(2), and DEC(31,30) has one integral digit. `TestArithResult` holds
+the table to the survey's worked examples, and the corpus's programs
+show its consequences in PUT LIST's widths.
+
+Two other functions use the same table rather than a copy:
+`compareType`, a comparison's operands lined up as `+` would line them
+up, and the built-ins' rules (`builtinarith.go`), which call
+`arithResult` for ADD, MULTIPLY, and DIVIDE before converting to the
+precision the program gave. Phase 124's strings will add rows to it.
+
+### 7.3 Constants are exact
+
+A constant is computed while compiling as exactly as PL/I defines it
+(`sema/consts.go`). A FIXED constant is a scaled integer, a `big.Int`
+with the type's scale: 3.25 is FIXED DECIMAL(3,2) holding 325, as its
+packed form will. A FLOAT constant is a `vaxfloat.Value`, held exactly
+as its decimal text says (to 1,024 bits) and marked `Exact`; it is
+rounded only when it is used, to the format of the operation it is
+used in, once. So in `X = X + 0.1E0`, X D_floating, the constant becomes
+the D_floating value nearest a tenth, though its own type, FLOAT
+DECIMAL(1), is F. Rounding it to F first and then widening it would
+give a different, worse number.
+
+`fold` computes an operation of two constants: exactly, with `big.Int`s,
+for FIXED, truncating a division to its derived scale as the run time
+would; for FLOAT, with `vaxfloat`'s operations in the result's format,
+which round as the VAX's instructions do, so the folded value is the
+one the program would have computed. A value its type can't hold is
+`CONSTOVERFLOW` (where the program would have trapped); a FLOAT one too
+small is zero, with `CONSTUNDERFLOW`. Powers and the mathematical
+built-ins of constants fold too (7.7), as long as the routine that would
+compute them wouldn't fail.
+
+### 7.4 Every conversion is a node
+
+When a value meets a type of another kind, sema writes a `Convert` node
+(`tree.go`) around it, so the later passes never have to work out that a
+conversion is needed: they see it. `toBinary` makes an unscaled decimal
+operand FIXED BINARY(1+⌈3.32p⌉) where it meets binary; `toFloat` makes a
+FIXED operand FLOAT, straight to the operation's type; `convertTo` makes
+an assignment's value the target's type; `integer` makes a value that
+isn't an integer FIXED BINARY(31) where one is needed, with `NOTINT`. A
+constant is converted in place instead, from its exact value.
+
+A value of the same kind but another scale or format is *not* wrapped:
+`A + B` of FIXED DECIMAL(5,2) and (3,1) has no Convert, because lining
+the scales up is part of computing the sum, and lowering does it. A
+Convert is for a change of kind (and, since the built-ins, a change of
+precision or scale within a kind that the program asked for).
+
+### 7.5 Packed decimal: three-address code
+
+Lowering turns a FIXED DECIMAL expression into a run of small statements
+(`ir/lowerdecimal.go`), each one VAX instruction: `Decimal` (an add,
+subtract, multiply, or divide of two `Packed` operands into a third) and
+`Shift` (an `ASHP`, moving a value some digits left or right). Each
+`Packed` operand is a place and its count of digits; each result goes
+into a **packed temporary**, a `$Pn` slot in the frame of the derived
+precision's size, or into the assignment's target when the target has
+the result's scale. This is **three-address code**: every operation
+names its two operands and its result, with no registers involved,
+because the VAX's packed instructions work memory to memory.
+
+The scale is lined up by the rules the file's comment works through:
+
+```text
++ -   each operand shifted to the result's scale q (ASHP), then ADDP6/SUBP6
+*     MULP of the operands as they are (the product's scale is q1+q2), then
+      shifted right if the 31-digit cap made the result's scale smaller
+/     the dividend shifted left 31-p1 digits, so that DIVP's integer
+      quotient has the result's scale exactly
+-x    SUBP6 of x from a packed zero
+```
+
+So `C = A + B` with A FIXED DECIMAL(5,2), B (3,1), and C (7,2) is two
+instructions: `ASHP #1` moves B's 123 (12.3) to 1230 in a 4-digit
+temporary, and `ADDP6` adds A's 12345 and 1230 into C, which has the
+sum's scale, so no temporary is needed. A shift left that loses a digit,
+or a result too large for its digits, traps with the decimal overflow
+the procedure's entry mask enabled (DV), which is FIXEDOVERFLOW. A shift
+right truncates (ASHP's round operand 0), as every conversion to FIXED
+must.
+
+A comparison is `DecimalCmp`, a condition with **Before** statements:
+the shifts that line its operands up, run only when the test is reached.
+That keeps `&` and `|` short-circuit: in `IF B ^= 0 & A/B > 2` the
+division's statements are the second test's, and never run when B is 0.
+
+### 7.6 Scaled FIXED BINARY: integers and shifts
+
+A FIXED BINARY(p,q) value is computed as its integer a, in a longword
+(`ir/lowerbinary.go`); its scale exists only in sema's types. Moving a
+value to a larger scale is `Ash`, an `ASHL` left, which traps (IV) when
+a significant bit falls off the top. Moving to a smaller scale must
+truncate toward zero, which an arithmetic shift right can't do for a
+negative value (`ASHL` rounds toward minus infinity: -3 shifted right one
+is -2, not -1), so it is a `DIVL` by 2ᵏ.
+
+Products and quotients need more than 32 bits on the way. When the
+31-digit cap makes a product's scale smaller than q1+q2, the product is
+made in a quadword with `EMUL` and divided back by 2ᵏ with `EDIV`; a
+scaled quotient's dividend is shifted left in a quadword (`EMUL #1`,
+then `ASHQ`) before the `EDIV`. These are the IR's `Wide` statements;
+the code generator gives a routine one 12-byte slot, `$Q`, for them,
+live only from the EMUL to its EDIV.
+
+### 7.7 Floating point
+
+FLOAT is three-address code too (`ir/lowerfloat.go`): `Float` (add,
+subtract, multiply, divide, negate) of `Floating` operands, each a place
+and a format, `FloatMove` (a copy or a conversion between formats), and
+`FloatCmp`, with `$Fn` temporaries. An operation is done in its derived
+type's format, a shorter operand converted first (`CVTFD`, `CVTDH`).
+The VAX has no instruction between D_ and G_floating; lowering never
+needs one, since a compilation's double-precision format is one or the
+other, and `ir.Check` refuses one.
+
+The code generator (`codegen/float.go`) writes each as one instruction,
+using the two-operand form (`ADDF2`) when the result is an operand.
+Floating constants are written as hexadecimal longwords with the value
+in a comment, `.LONG ^X00003E80 ; F_floating 6.2500000E-02`, so the
+MACRO file holds exactly the bits the compiler computed (Decision 15),
+never a decimal text MACRO might round differently. A procedure with
+`OPTIONS(UNDERFLOW)` sets the PSW's FU bit after its `.ENTRY`, `BISPSW
+#^X40`, since CALLS clears it.
+
+### 7.8 Conversions: exact until the one rounding
+
+A Convert is lowered by its pair of kinds (`ir/lowerconvert.go`):
+
+```text
+from \ to      FIXED BINARY            FIXED DECIMAL            FLOAT
+FIXED BINARY   shifts (7.6)            CVTLP, then exact MULP    CVTLx, then exact MULx
+FIXED DECIMAL  exact MULP/DIVP, CVTPL  ASHP                      PLIG$CVT_PF
+FLOAT          exact MULx, CVTxL       PLIG$CVT_FP               CVTxy
+```
+
+The rule every row follows is that the steps are exact until the one
+truncation (to FIXED) or rounding (to FLOAT) PL/I asks for. A FIXED
+BINARY(p,q) value a·2⁻ᵠ is a·5ᵠ·10⁻ᵠ, so `CVTLP` of a and a `MULP` by the
+packed constant 5ᵠ give its value with q decimal places with nothing
+lost (a·5ᵠ < 2³¹·5³¹ = 10³¹, so it fits 31 digits), and only the final
+`ASHP` to the target's scale truncates. The other way, dividing by
+powers of 5 and of 2 in turn truncates twice, but truncating toward zero
+by two positive divisors in turn is the same as truncating once by their
+product, so the answer is still exact. Binary to FLOAT is `CVTLx` (one
+rounding) and a multiplication by 2⁻ᵠ, exact in any format.
+
+Packed decimal and floating point have no instruction between them, so
+GOVAX$PLIRTL converts (`plirtl_convert.mar`), each routine given the
+source's and target's descriptors: `PLIG$CVT_PF` turns the digits into
+text with `CVTPS` and has LIBRTL's `OTS$CVT_T_x` read it, which rounds
+once; `PLIG$CVT_FP` gets the value's exact decimal digits from LIBRTL's
+`OTS$$CVT_x_T_R8` and keeps those before the target's scale, with `CVTSP`
+and an `ASHP` that traps (DV) when the value is too large.
+
+### 7.9 Powers and built-ins
+
+`x ** n`, a FIXED x and a small unsigned integer constant n, is FIXED in
+IBM's rules, so sema writes it as multiplications (`sema/power.go`'s
+`products`), in the order `vaxfloat.PowerBySquaring` uses: `D**3` is
+`D*(D*D)`, and the multiplication rule then types each product exactly,
+DEC(17,6) for D FIXED DECIMAL(5,2). Every other power is a `Power` node,
+FLOAT, lowered to a call of the OTS$ routine of its format and exponent
+(`OTS$POWRJ`, `OTS$POWDD`, `OTS$POWHJ_R3`, ...), the arguments pushed by
+value.
+
+The arithmetic built-ins are mostly not instructions (`ir/lowerbuiltin.go`
+has each one's code). ABS, SIGN, MAX, MIN, MOD, FLOOR, and CEIL each need
+a test inside the value's computation, which the IR's `When` statement
+holds: a test and the statements it runs, all one statement, so a
+built-in can stand in a condition's Before statements without a branch
+of its own. ROUND is an `ASHP` whose round operand is 5, which rounds half
+away from zero, exactly as PL/I's ROUND does. TRUNC, ADD, MULTIPLY,
+DIVIDE, and the conversion built-ins are Converts and Ariths that sema
+built. FLOAT's FLOOR, CEIL, TRUNC, and MOD, and the mathematical functions
+ACOS to TANH, call MTHRTL through `MathCall` (`MTH$DSQRT`, `MTH$GMOD`,
+...), arguments by reference, an H_floating result through a hidden
+first argument. `TestMathRoutinesExist` checks that every name lowering
+can make is in govax's MTHRTL.
+
+Folding a function of constants must give the routine's answer to the
+bit, so sema uses MTHRTL's own arithmetic: `internal/mthrtl/mthfn`, a
+package that knows the functions but nothing of the machine, which both
+MTHRTL's shims and the compiler import.
+
+### 7.10 Writing numbers: PUT LIST in GOVAX$PLIRTL
+
+PUT LIST passes each item to `PLIG$PUT_ITEM` with a class SD descriptor
+saying what it is: the data type (packed, a binary integer, F, D, G, H),
+the precision in DSC$B_DIGITS (or the length, for packed), and the scale
+in DSC$B_SCALE, as the negative power of ten the calling standard
+defines, or of two with DSC$V_FL_BINSCALE set. `plirtl_stream.mar` then
+lays the value out:
+
+- **FIXED DECIMAL(p,q)**: `SCALED_PATTERN` builds an `EDITPC` pattern
+  from the scale, so one instruction writes the digits, the point, and
+  the sign in p+3 characters.
+- **Scaled FIXED BINARY**: `BINARY_SCALE` turns a·2⁻ᵠ into a decimal
+  value exactly (a·5ᵠ, by `POWER`'s packed powers of 5), truncates it to
+  ⌈q/3.32⌉ places, and writes it as FIXED DECIMAL.
+- **FLOAT**: `FLOAT_ITEM` gets the value's digits from LIBRTL's
+  `OTS$$CVT_x_T_R8`, rounds them half up to the precision, and writes
+  `±d.ddd...E±xx` with two, three, or four exponent digits by format.
+
+### 7.11 How it is tested
+
+Each pass has golden files: the program, and what the pass makes of it,
+compared line by line, so any change to a type rule or an instruction
+sequence shows in a diff. Sema's (`arith.pli`, `power.pli`,
+`builtins.pli`, `math.pli`) hold every type and every error message;
+`ir`'s and `codegen`'s (`decimal.pli`, `scaled.pli`, `float.pli`,
+`convert.pli`, `power.pli`, `builtins.pli`, `math.pli`) the statements
+and the MACRO. `TestArithResult`, `TestFloatFormat`, and `TestConstants`
+hold the table, Table 8-3, and the constants' types and values to the
+survey's examples.
+
+The corpus (`testdata/pli`) runs whole programs. Their expected output
+can't come from a real VAX-11 PL/I, and mustn't be copied from govax's
+own run, so it was worked before each run by an independent model: a
+Python program that applies the type table, rounds every floating-point
+operation as the VAX does (to the format's bits, ties away from zero),
+computes the mathematical functions with Python's `decimal` module at
+90 digits, and lays the items out by PUT LIST's rules. Where the run and
+the model disagreed, the cause was found before either was changed
+(twice it was the model). The programs `formats`, `cvtfmts`, `powfmts`,
+`bifmts`, `mathfmts`, and `numfmts` in `testdata/pli/variants` are built
+without and with `/G_FLOAT`, so every floating format runs.
+
+### 7.12 What the phase leaves for later
+
+Conversions between numbers and strings, and PICTURE (Phase 124), use
+the result-type table and the conversion lowering this section
+describes. The conditions (FIXEDOVERFLOW, OVERFLOW, UNDERFLOW,
+ZERODIVIDE) are the hardware's traps and MTHRTL's errors, reaching VMS's
+catch-all handler until Phase 127 gives them ON-units. The base of a
+power written as products is evaluated once per factor, which is
+invisible until a function reference (Phase 125) can be a base.
