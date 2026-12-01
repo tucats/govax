@@ -1,0 +1,34 @@
+/* The numeric programs in every floating format, built twice: without
+   /G_FLOAT, FLOAT BINARY(53) is D_floating and FLOAT BINARY(113) is made
+   FLOAT BINARY(53) (FLOATPREC); with it, G_ and H_floating. Newton's
+   square root of 2 and e as the sum of 1/k!, each against MTHRTL's
+   routine of its format, and a tenth from FLOAT DECIMAL(1) over FIXED
+   BINARY(15), which is F_floating whatever its target. */
+NUMFMTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (X, R) FLOAT BINARY(53);
+    DECLARE (XH, RH, E, TERM) FLOAT BINARY(113);
+    DECLARE (K, N) FIXED BINARY(15);
+
+    X = 2; R = 1; XH = 2; RH = 1;
+    DO K = 1 TO 6;
+        R = (R + X / R) / 2;
+        RH = (RH + XH / RH) / 2;
+    END;
+    PUT LIST(R, R - SQRT(X));
+    PUT SKIP LIST(RH);
+    PUT SKIP LIST(RH - SQRT(XH));
+
+    E = 1; TERM = 1;
+    DO K = 1 TO 33;
+        TERM = TERM / K;
+        E = E + TERM;
+    END;
+    PUT SKIP LIST(E);
+    PUT SKIP LIST(E - EXP(XH / 2));
+
+    N = 10;
+    RH = 1E0 / N;
+    PUT SKIP LIST(RH);
+    RH = XH / 2 / N;
+    PUT SKIP LIST(RH);
+END NUMFMTS;

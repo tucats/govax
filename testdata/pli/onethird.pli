@@ -1,0 +1,13 @@
+/* IBM's 25+1/3 when the program runs: 1/D, D FIXED DECIMAL(1), is FIXED
+   DECIMAL(31,30), 0.333... in thirty places, and adding 25, FIXED
+   DECIMAL(2), gives FIXED DECIMAL(31,30) too, one integral digit, which
+   can't hold 25: the ADDP6 traps with DV set (FIXEDOVERFLOW), SS$_DECOVF,
+   and VMS's catch-all reports it. The line SKIP ended was written before
+   the sum was reached. (25+1/3 of constants is CONSTOVERFLOW instead, when
+   it compiles.) */
+ONETHIRD: PROCEDURE OPTIONS(MAIN);
+    DECLARE N FIXED DECIMAL(2) INITIAL(25), D FIXED DECIMAL(1) INITIAL(3);
+    PUT LIST(1 / D);
+    PUT SKIP LIST(N + 1 / D);
+    PUT SKIP LIST('never');
+END ONETHIRD;

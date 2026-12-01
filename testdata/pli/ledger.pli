@@ -1,0 +1,64 @@
+/* Financial arithmetic in FIXED DECIMAL, end to end: a loan paid off
+   month by month with the interest rounded to the cent, savings
+   compounded monthly at a rate DIVIDE gives eight places, an invoice
+   whose lines are rounded and taxed, a refund rounded half away from
+   zero, and a bill split three ways. Then IBM's 25+1/3: 1/3 is
+   FIXED DECIMAL(31,30), with no room for 25 beside it, so a program
+   says how many places it wants (DIVIDE) or works in whole numbers
+   first. */
+LEDGER: PROCEDURE OPTIONS(MAIN);
+    DECLARE BALANCE FIXED DECIMAL(9,2) INITIAL(1000.00);
+    DECLARE PAYMENT FIXED DECIMAL(7,2) INITIAL(175.00);
+    DECLARE RATE FIXED DECIMAL(5,4) INITIAL(0.0150);
+    DECLARE INTEREST FIXED DECIMAL(7,2);
+    DECLARE (CHARGED, PAID) FIXED DECIMAL(9,2) INITIAL(0);
+    DECLARE MONTH FIXED BINARY(15) INITIAL(0);
+
+    DECLARE SAVINGS FIXED DECIMAL(11,2) INITIAL(2500.00);
+    DECLARE MRATE FIXED DECIMAL(9,8);
+
+    DECLARE QTY(3) FIXED DECIMAL(3) INITIAL(3, 12, 1);
+    DECLARE UNIT(3) FIXED DECIMAL(7,3) INITIAL(4.125, 0.333, 99.995);
+    DECLARE (LINE, SUBTOTAL, TAX) FIXED DECIMAL(9,2);
+    DECLARE REFUND FIXED DECIMAL(5,3) INITIAL(-2.345);
+    DECLARE I FIXED BINARY(15);
+
+    DECLARE (BILL, SHARE) FIXED DECIMAL(7,2);
+    DECLARE N FIXED DECIMAL(2) INITIAL(25), D FIXED DECIMAL(1) INITIAL(3);
+
+    PUT LIST('MONTH', 'INTEREST', 'PAYMENT', 'BALANCE');
+    DO WHILE(BALANCE > 0);
+        MONTH = MONTH + 1;
+        INTEREST = ROUND(BALANCE * RATE, 2);
+        IF PAYMENT > BALANCE + INTEREST THEN
+            PAYMENT = BALANCE + INTEREST;
+        BALANCE = BALANCE + INTEREST - PAYMENT;
+        CHARGED = CHARGED + INTEREST;
+        PAID = PAID + PAYMENT;
+        PUT SKIP LIST(MONTH, INTEREST, PAYMENT, BALANCE);
+    END;
+    PUT SKIP LIST('TOTALS', CHARGED, PAID);
+
+    MRATE = DIVIDE(0.05, 12, 9, 8);
+    DO MONTH = 1 TO 12;
+        SAVINGS = SAVINGS + ROUND(SAVINGS * MRATE, 2);
+    END;
+    PUT SKIP(2) LIST('SAVINGS', MRATE, SAVINGS);
+
+    SUBTOTAL = 0;
+    DO I = 1 TO 3;
+        LINE = ROUND(QTY(I) * UNIT(I), 2);
+        SUBTOTAL = SUBTOTAL + LINE;
+        PUT SKIP LIST(QTY(I), UNIT(I), LINE);
+    END;
+    TAX = ROUND(SUBTOTAL * 0.0825, 2);
+    PUT SKIP LIST('INVOICE', SUBTOTAL, TAX, SUBTOTAL + TAX);
+    PUT SKIP LIST('REFUND', REFUND, ROUND(REFUND, 2), ROUND(-REFUND, 1));
+
+    BILL = 100.00;
+    SHARE = BILL / 3;
+    PUT SKIP(2) LIST('SPLIT', SHARE, SHARE, BILL - 2 * SHARE);
+
+    PUT SKIP LIST(1 / D);
+    PUT SKIP LIST(N + DIVIDE(1, D, 5, 4), (N * D + 1) / D);
+END LEDGER;

@@ -1,0 +1,55 @@
+/* Numeric programs in floating point, end to end: Newton's square root
+   of 2 in D_floating, against SQRT; Simpson's rule for the integral of
+   4/(1+x*x) from 0 to 1, which is pi, in F_ and D_floating, against
+   4*ATAN(1); e as the sum of 1/k!, against EXP(1). Each operation is
+   done in its derived type's format and rounded once, so 1E0/N, FLOAT
+   DECIMAL(1) over FIXED BINARY(15), is F_floating even when its target
+   is D_floating: the step H is first a tenth in F_floating's 24 bits. */
+NUMERIC: PROCEDURE OPTIONS(MAIN);
+    DECLARE (X, R, ONE, PI, E, TERM) FLOAT BINARY(53);
+    DECLARE (H, S, T, Y) FLOAT BINARY(53);
+    DECLARE (HS, SS, TS, YS) FLOAT BINARY(24);
+    DECLARE (K, N) FIXED BINARY(15);
+
+    X = 2; R = 1; ONE = 1;
+    DO K = 1 TO 5;
+        R = (R + X / R) / 2;
+        PUT SKIP LIST(K, R);
+    END;
+    PUT SKIP LIST(SQRT(X), R - SQRT(X));
+
+    N = 10;
+    HS = 1E0 / N;
+    SS = 0;
+    DO K = 0 TO N;
+        YS = K * HS;
+        TS = 4 / (1 + YS * YS);
+        IF K = 0 | K = N THEN SS = SS + TS;
+        ELSE IF MOD(K, 2) = 1 THEN SS = SS + 4 * TS;
+        ELSE SS = SS + 2 * TS;
+    END;
+    SS = SS * HS / 3;
+
+    H = 1E0 / N;
+    PUT SKIP(2) LIST(HS, H);
+    H = ONE / N;
+    S = 0;
+    DO K = 0 TO N;
+        Y = K * H;
+        T = 4 / (1 + Y * Y);
+        IF K = 0 | K = N THEN S = S + T;
+        ELSE IF MOD(K, 2) = 1 THEN S = S + 4 * T;
+        ELSE S = S + 2 * T;
+    END;
+    S = S * H / 3;
+    PI = 4 * ATAN(ONE);
+    PUT SKIP LIST(H, SS);
+    PUT SKIP LIST(S, PI, S - PI);
+
+    E = 1; TERM = 1;
+    DO K = 1 TO 18;
+        TERM = TERM / K;
+        E = E + TERM;
+    END;
+    PUT SKIP(2) LIST(E, EXP(ONE), E - EXP(ONE));
+END NUMERIC;

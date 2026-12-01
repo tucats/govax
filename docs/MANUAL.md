@@ -468,6 +468,7 @@ you, so their case is kept.
 | `govax console CMD...` | `CMD` | Run one DCL command (the default). |
 | `govax run IMAGE [text...]` | `RUN IMAGE` | Run an image. Any words after the image's name are its command text, which it reads with `LIB$GET_FOREIGN`. |
 | `govax fortran SOURCE...` | `FORTRAN SOURCE,...` | Compile FORTRAN source files into MACRO-32 source files. |
+| `govax pli SOURCE...` | `PLI SOURCE,...` | Compile PL/I source files into MACRO-32 source files. |
 | `govax macro SOURCE...` | `MACRO SOURCE,...` | Assemble MACRO-32 source files. |
 | `govax link OBJECT...` | `LINK OBJECT,...` | Link object modules into an image. |
 | `govax library LIB [INPUT...]` | `LIBRARY LIB INPUT,...` | Create, change, list, or extract from a library. |
@@ -488,6 +489,8 @@ govax fortran [--macro FILE | --no-macro] [--extend-source] [--d-lines]
               [--cross-reference] [--check KEYS] [--warnings KEYS] [--standard KEYS]
               [--debug KEYS] [--object | --object-file FILE] [--no-f77]
               SOURCE...
+
+govax pli [--macro FILE | --no-macro] [--variant STRING] [--g-float] SOURCE...
 
 govax macro [--object FILE | --no-object] [--list | --list-file FILE]
             [--show OPTS] [--no-show OPTS] [--cross-reference]

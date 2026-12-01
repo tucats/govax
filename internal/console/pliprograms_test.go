@@ -38,7 +38,7 @@ var pliPrograms = filepath.Join("..", "..", "testdata", "pli")
 
 // pliPagingPrograms are the programs also run with paging on (Decision 20:
 // both paging modes for a subset).
-var pliPagingPrograms = []string{"arith", "arrays", "builtin", "calendar", "chars", "convert", "decimal", "doarith", "euclid", "floats", "initial", "layout", "loops", "mathfns", "overflow", "powers", "scaled", "squares", "statics", "stock", "structs"}
+var pliPagingPrograms = []string{"arith", "arrays", "builtin", "calendar", "chars", "convert", "decimal", "doarith", "euclid", "floats", "initial", "layout", "ledger", "loops", "mathfns", "numeric", "overflow", "powers", "scaled", "squares", "statics", "stock", "structs"}
 
 // TestPLIPrograms runs the PL/I corpus in shards of corpusShardSize
 // programs, each shard a subtest in a process of its own, so the shards run
@@ -259,12 +259,18 @@ func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, pr
 	}
 }
 
+// pliPagingVariants are the programs of testdata/pli/variants whose builds
+// also run with paging on: those that compute in every floating format.
+var pliPagingVariants = []string{"formats", "numfmts"}
+
 // TestPLIVariants runs testdata/pli/variants: programs built in variants,
 // each line of builds.txt one build (a program, the file of what it should
 // print, and PLI's qualifiers, /VARIANT's among them). A build's expected
 // file is what PLI says (a variant may be reported by %INFORM or %WARN)
-// followed by what RUN prints; MACRO and LINK must say nothing. Each
-// build is a subtest named by its line number in builds.txt.
+// followed by what RUN prints; MACRO and LINK must say nothing. Every
+// build runs with paging off, and those of pliPagingVariants with paging
+// on too, each loader on a console of its own. Each build is a subtest
+// named by its line number in builds.txt.
 func TestPLIVariants(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -277,27 +283,33 @@ func TestPLIVariants(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	d, c, buf := shareFindConsole(t, false)
+	eachLoader(t, func(t *testing.T, paging bool) {
+		d, c, buf := shareFindConsole(t, paging)
 
-	copyPLIIncludes(t, c, dir)
+		copyPLIIncludes(t, c, dir)
 
-	for number, line := range strings.Split(string(builds), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
-			continue
+		for number, line := range strings.Split(string(builds), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+				continue
+			}
+
+			if len(fields) < 2 {
+				t.Fatalf("builds.txt line %d: want a program and an output file: %q", number+1, line)
+			}
+
+			program, expected := fields[0], fields[1]
+			qualifiers := strings.Join(fields[2:], " ")
+
+			if paging && !slices.Contains(pliPagingVariants, program) {
+				continue
+			}
+
+			t.Run(fmt.Sprintf("%s-%d", program, number+1), func(t *testing.T) {
+				runPLIVariant(t, d, c, buf, dir, program, expected, qualifiers)
+			})
 		}
-
-		if len(fields) < 2 {
-			t.Fatalf("builds.txt line %d: want a program and an output file: %q", number+1, line)
-		}
-
-		program, expected := fields[0], fields[1]
-		qualifiers := strings.Join(fields[2:], " ")
-
-		t.Run(fmt.Sprintf("%s-%d", program, number+1), func(t *testing.T) {
-			runPLIVariant(t, d, c, buf, dir, program, expected, qualifiers)
-		})
-	}
+	})
 }
 
 // runPLIVariant builds one of TestPLIVariants's programs with PLI's

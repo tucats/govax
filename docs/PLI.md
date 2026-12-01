@@ -295,8 +295,8 @@ Hello
 ```
 
 From the host shell, `govax pli source...` runs the command, with
-`--macro file`, `--no-macro`, or `--variant string` (its value kept as
-typed); `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
+`--macro file`, `--no-macro`, `--variant string` (its value kept as
+typed), or `--g-float` (`/G_FLOAT`); `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
 describes the command.
 
 The qualifiers still to come, with the phase that adds each: `/OPTIMIZE` (131); `/LIST`, `/SHOW`,

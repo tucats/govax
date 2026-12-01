@@ -20,6 +20,7 @@ func TestPLICommand(t *testing.T) {
 		{[]string{"m"}, pliFlags{macro: "out/m.mar"}, `PLI "m"/MACRO="out/m.mar"`},
 		{[]string{"m"}, pliFlags{noMacro: true, macro: "ignored"}, `PLI "m"/NOMACRO`},
 		{[]string{"m"}, pliFlags{variant: "Special"}, `PLI "m"/VARIANT="Special"`},
+		{[]string{"m"}, pliFlags{gFloat: true, variant: "X"}, `PLI "m"/VARIANT="X"/G_FLOAT`},
 	}
 
 	for _, c := range cases {

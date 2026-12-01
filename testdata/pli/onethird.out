@@ -1,0 +1,7 @@
+  0.333333333333333333333333333333
+%SYSTEM-F-DECOVF, arithmetic trap, decimal overflow at PC=00000480, PSL=03C000A2
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+ONETHIRD        ONETHIRD                                   00000080  00000480
+  $STATUS == "%X100004A4"

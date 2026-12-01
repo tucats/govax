@@ -109,7 +109,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
 7. **Exponentiation** (done 2026-11-30; A.6).
 8. **The arithmetic and conversion built-ins** (done 2026-11-30; A.9).
 9. **The mathematical built-ins** through MTHRTL (done 2026-11-30; A.10).
-10. **End to end**: financial arithmetic in decimal (IBM's 25+1/3 among
+10. **End to end** (done 2026-11-30): financial arithmetic in decimal (IBM's 25+1/3 among
     it), numeric programs in floating point, every format and `/G_FLOAT`,
     both paging modes.
 11. **Close-out**: PLI-INTERNALS.md's section on arithmetic and packed
@@ -994,3 +994,29 @@ questions:
   as a power's does; a FIXED argument's FLOAT precision follows A.5, so
   SQRT(2) is FLOAT DECIMAL(1) and is written in one digit, as IBM's rule
   gives.
+- **2026-11-30:** Subtask 10, end to end. Three corpus programs and a
+  variant, each run first by the host's `govax pli`, `macro`, `link`, and
+  `run` and held to output worked before the run by the models the
+  earlier subtasks used (A.4's and A.9's types, VAX rounding of every
+  operation, Python's decimal module for MTHRTL's functions, the LIST
+  layouts), which every one matched. `ledger.pli` (also with paging on):
+  a loan paid off month by month with ROUND to the cent and the last
+  payment cut to what is owed, savings compounded at a rate DIVIDE
+  truncates to eight places, an invoice rounded and taxed, a refund
+  rounded half away from zero, a bill split three ways, and 25+1/3 made to
+  work by DIVIDE's precision and by whole numbers first. `onethird.pli`:
+  25+1/3 at run time, the ADDP6 into FIXED DECIMAL(31,30) trapping
+  (SS$_DECOVF, PSL's V set and N and Z clear, the truncated 5.33... being
+  positive); folded, it is CONSTOVERFLOW, already held by
+  `TestArithResult`. `numeric.pli` (also with paging on): Newton's square
+  root, Simpson's rule for pi, and e as a series in F_ and D_floating
+  against SQRT, ATAN, and EXP, and 1E0/N, FLOAT DECIMAL(1) over FIXED
+  BINARY(15), computed in F_floating though stored in D_floating.
+  `variants/numfmts.pli`, built without `/G_FLOAT` (four FLOATPREC
+  warnings) and with it (G and H, MTH$GSQRT, MTH$HSQRT, MTH$HEXP).
+  `TestPLIVariants` now runs every build with paging off and those of
+  `pliPagingVariants` (`formats`, `numfmts`) with paging on too, so every
+  format is computed in both paging modes. Found and fixed: the host's
+  `govax pli` had no way to ask for `/G_FLOAT`; it has `--g-float` now
+  (`cmd/govax/grammar.go`, `TestPLICommand`, PLI.md's chapter 3), and
+  MANUAL.md's list of subcommands, which lacked `govax pli`, has it.

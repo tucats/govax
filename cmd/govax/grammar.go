@@ -108,6 +108,7 @@ type pliFlags struct {
 	macro   string // --macro: the MACRO file's name
 	noMacro bool   // --no-macro
 	variant string // --variant: /VARIANT's value
+	gFloat  bool   // --g-float: /G_FLOAT
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -414,6 +415,16 @@ var pliGrammar = []cli.Option{
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.variant, _ = c.String("variant")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "g-float",
+		Description: "FLOAT of double precision is G_floating, and past it H_floating (/G_FLOAT)",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.gFloat = true
 
 			return nil
 		},
@@ -1178,6 +1189,10 @@ func pliCommand(sources []string, f pliFlags) string {
 
 	if f.variant != "" {
 		command += "/VARIANT=" + dclQuote(f.variant)
+	}
+
+	if f.gFloat {
+		command += "/G_FLOAT"
 	}
 
 	return command

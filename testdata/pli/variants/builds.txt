@@ -17,3 +17,5 @@ bifmts    bifmts.out
 bifmts    bifmtsg.out    /G_FLOAT
 mathfmts  mathfmts.out
 mathfmts  mathfmtsg.out  /G_FLOAT
+numfmts   numfmts.out
+numfmts   numfmtsg.out   /G_FLOAT
