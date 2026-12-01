@@ -31,9 +31,9 @@ import (
 // digits, so the last one has case A's or B's type, and none on the way
 // passes 31: the result is exact, and only a binary variable holding more
 // than its precision (allowed: its storage judges it) can overflow. Each
-// factor is X's expression again; nothing PL/I has yet can tell the
-// difference, but a function reference (Phase 125) will be called once per
-// factor until the products read one held value. X**0, and an exponent
+// factor is X's expression again, computed again, unless it has a function
+// reference in it: then it is Shared, computed once and read by each
+// factor, so that F(X)**3 calls F once. X**0, and an exponent
 // past 31 digits' room, are no case A or B: they are FLOAT (unconfirmed).
 //
 // Two constants are folded when the exponent is an integer, as the
@@ -105,6 +105,11 @@ func powerCount(e Expr) (int, bool) {
 // products is x ** n as its products, by squaring (cases A and B).
 func (a *analyzer) products(opPos source.Pos, x Expr, n int) Expr {
 	var result Expr
+
+	// F(X)**3 calls F once: its value is held, and each factor reads it.
+	if n > 1 && hasCall(x) {
+		x = &Shared{Of: x}
+	}
 
 	square := x
 

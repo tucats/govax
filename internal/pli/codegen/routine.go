@@ -474,7 +474,10 @@ func (g *routineGen) call(c *ir.Call) {
 
 	g.emit("CALLS", "", immediate(int64(len(c.Args))), "G^"+c.Routine)
 
-	if c.Result != nil {
+	switch {
+	case c.Result != nil && c.Quad:
+		g.emit("MOVQ", "the function's value", "R0", g.mem(*c.Result))
+	case c.Result != nil:
 		g.emit("MOVL", "", "R0", g.mem(*c.Result))
 	}
 }
@@ -515,8 +518,14 @@ func (g *routineGen) terminator(t ir.Terminator) {
 		}
 
 	case *ir.Return:
-		g.compute(g.fit(t.Status), "R0")
-		g.uses(0)
+		if t.Result != nil {
+			g.emit("MOVQ", "the function's value, in R0:R1", g.mem(*t.Result), "R0")
+			g.uses(0, 1)
+		} else {
+			g.compute(g.fit(t.Status), "R0")
+			g.uses(0)
+		}
+
 		g.emit("RET", "")
 
 	case *ir.NoReturn:

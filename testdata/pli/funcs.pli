@@ -1,0 +1,137 @@
+/* Functions (13.1.5-13.1.7): a recursive FIXED BINARY function, a FIXED
+   DECIMAL(3) one cubed (called once, its value held for the products), a
+   FIXED DECIMAL one and a CHARACTER(n) one through the hidden argument, a
+   CHARACTER VARYING one through a class VS descriptor, RETURNS(CHARACTER(*))
+   through a class D descriptor, ALIGNED and unaligned bit strings, FLOAT,
+   PICTURE, and LABEL values (a label passed in and given back for a GOTO),
+   a RETURN out of a DO loop and out of a begin block, a function as
+   another's argument, a function reading its parent's variables, a
+   conversion by RETURN (RETVALCVT, in funcs.msg), and the main procedure's
+   value as the image's exit status. */
+FUNCS: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
+    DECLARE (I, CALLS, LIMIT) FIXED BINARY(31), D FIXED DECIMAL(9,2),
+            S CHARACTER(8), V CHARACTER(12) VARYING, B BIT(8) ALIGNED,
+            X FLOAT BINARY(24), L LABEL;
+
+    CALLS = 0;
+    LIMIT = 6;
+    PUT SKIP LIST('fact', FACT(10));
+    D = NEXT(2)**3;
+    PUT SKIP LIST('cube', D, CALLS);
+    D = PRICE(3, 1.25);
+    PUT SKIP LIST('price', D);
+    PUT SKIP LIST('[' || PAD('ab') || ']');
+    V = HELLO('world');
+    PUT SKIP LIST(V, LENGTH(V));
+    S = REPEAT('ab', 3);
+    PUT SKIP LIST('[' || S || ']');
+    PUT SKIP LIST(REPEAT('xyz', 2), LENGTH(REPEAT('-', 5)));
+    B = FLAGS(5);
+    PUT SKIP LIST(B, FLAGS(1));
+    PUT SKIP LIST(ODD(3), ODD(4));
+    X = HALF(5);
+    PUT SKIP LIST(X);
+    PUT SKIP LIST(SIGN3(-7), SIGN3(0), SIGN3(9));
+    PUT SKIP LIST(TWICE(TWICE(3)), BIGGER(4) + BIGGER(8));
+    PUT SKIP LIST(FIND('hello', 'l'), FIND('hello', 'z'));
+    PUT SKIP LIST('[' || DIGITS(21) || ']', '[' || NAMED(7) || ']');
+    L = PICK(ELSEWHERE, THERE, 2);
+    GOTO L;
+ELSEWHERE:
+    PUT SKIP LIST('elsewhere');
+THERE:
+    PUT SKIP LIST('there');
+    RETURN(268435459);
+
+FACT: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    IF N <= 1 THEN RETURN(1);
+    RETURN(N * FACT(N - 1));
+END FACT;
+
+NEXT: PROCEDURE(N) RETURNS(FIXED DECIMAL(3));
+    DECLARE N FIXED BINARY(31);
+    CALLS = CALLS + 1;
+    RETURN(N + 1);
+END NEXT;
+
+PRICE: PROCEDURE(N, P) RETURNS(FIXED DECIMAL(9,2));
+    DECLARE N FIXED DECIMAL(3), P FIXED DECIMAL(5,2);
+    RETURN(N * P);
+END PRICE;
+
+PAD: PROCEDURE(T) RETURNS(CHARACTER(6));
+    DECLARE T CHARACTER(*);
+    RETURN(T);
+END PAD;
+
+HELLO: PROCEDURE(W) RETURNS(CHARACTER(12) VARYING);
+    DECLARE W CHARACTER(*);
+    RETURN('hello, ' || W);
+END HELLO;
+
+REPEAT: PROCEDURE(T, N) RETURNS(CHARACTER(*));
+    DECLARE T CHARACTER(*), N FIXED BINARY(31);
+    RETURN(COPY(T, N));
+END REPEAT;
+
+FLAGS: PROCEDURE(N) RETURNS(BIT(8) ALIGNED);
+    DECLARE N FIXED BINARY(31);
+    IF N > 3 THEN RETURN('1010'B);
+    RETURN('0101'B);
+END FLAGS;
+
+ODD: PROCEDURE(N) RETURNS(BIT(1));
+    DECLARE N FIXED BINARY(31);
+    RETURN(MOD(N, 2) = 1);
+END ODD;
+
+HALF: PROCEDURE(N) RETURNS(FLOAT BINARY(24));
+    DECLARE N FIXED BINARY(31);
+    RETURN(N * 0.5E0);
+END HALF;
+
+SIGN3: PROCEDURE(N) RETURNS(FIXED BINARY(15));
+    DECLARE N FIXED BINARY(31);
+    BEGIN;
+        IF N < 0 THEN RETURN(-1);
+        IF N > 0 THEN RETURN(1);
+    END;
+    RETURN(0);
+END SIGN3;
+
+TWICE: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    RETURN(N * 2);
+END TWICE;
+
+BIGGER: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    IF N > LIMIT THEN RETURN(N);
+    RETURN(LIMIT);
+END BIGGER;
+
+FIND: PROCEDURE(T, C) RETURNS(FIXED BINARY(31));
+    DECLARE T CHARACTER(*), C CHARACTER(1), K FIXED BINARY(31);
+    DO K = 1 TO LENGTH(T);
+        IF SUBSTR(T, K, 1) = C THEN RETURN(K);
+    END;
+    RETURN(0);
+END FIND;
+
+DIGITS: PROCEDURE(N) RETURNS(PICTURE 'ZZZ9');
+    DECLARE N FIXED BINARY(31);
+    RETURN(N * 2);
+END DIGITS;
+
+NAMED: PROCEDURE(N) RETURNS(CHARACTER(8));
+    DECLARE N FIXED DECIMAL(3);
+    RETURN(N);
+END NAMED;
+
+PICK: PROCEDURE(A, B, N) RETURNS(LABEL);
+    DECLARE (A, B) LABEL, N FIXED BINARY(31);
+    IF N = 1 THEN RETURN(A);
+    RETURN(B);
+END PICK;
+END FUNCS;

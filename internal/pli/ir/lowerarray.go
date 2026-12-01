@@ -23,6 +23,10 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 		return l.placeOf(e.Of)
 	case *sema.StringOf:
 		return l.placeOf(e.Of)
+	case *sema.FuncCall:
+		return l.funcCall(e)
+	case *sema.Shared:
+		return l.sharedPlace(e)
 	}
 
 	panic("ir: a place of a " + sema.Expression(e))

@@ -17,7 +17,7 @@ func (l *lowerer) long(e sema.Expr) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: Long}
-	case *sema.Ref, *sema.Elem, *sema.Held:
+	case *sema.Ref, *sema.Elem, *sema.Held, *sema.FuncCall, *sema.Shared:
 		if v := symbolic(e); v != nil {
 			return narrowed(v, Long)
 		}
@@ -53,7 +53,7 @@ func (l *lowerer) valueAt(e sema.Expr, w Width) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: w}
-	case *sema.Ref, *sema.Elem, *sema.Held:
+	case *sema.Ref, *sema.Elem, *sema.Held, *sema.FuncCall, *sema.Shared:
 		if v := symbolic(e); v != nil {
 			return narrowed(v, w)
 		}

@@ -1,0 +1,378 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for FUNCS, the main procedure: a frame of 112 bytes below FP
+;   I        FIXED BINARY(31)                             -4(FP)    FUNCS.I
+;   D        FIXED DECIMAL(7)                             -18(FP)   FUNCS.D
+;   V        CHARACTER(8) VARYING                         -14(FP)   FUNCS.V
+;   S        CHARACTER(8)                                 -26(FP)   FUNCS.S
+;   $RESULT  the function's value, returned in R0:R1      -36(FP)   FUNCS.$$RESULT
+;   $T1      a dummy argument                             -40(FP)   FUNCS.$T1
+;   $T2      a function's value, from R0:R1               -48(FP)   FUNCS.$T2
+;   $T3      a value computed once                        -52(FP)   FUNCS.$T3
+;   $P1      a FIXED DECIMAL value                        -56(FP)   FUNCS.$P1
+;   $T4      a function's value                           -60(FP)   FUNCS.$T4
+;   $P2      a FIXED DECIMAL value                        -64(FP)   FUNCS.$P2
+;   $D1      a LIST item's descriptor                     -72(FP)   FUNCS.$D1
+;   $T5      a function's value                           -84(FP)   FUNCS.$T5
+;   $D2      a class VS descriptor of a function's value  -92(FP)   FUNCS.$D2
+;   $T6      a dummy argument                             -96(FP)   FUNCS.$T6
+;   $T7      a string's length                            -100(FP)  FUNCS.$T7
+;   $T8      the function's string's address              -104(FP)  FUNCS.$T8
+;   $T9      the stack pointer at the statement's start   -108(FP)  FUNCS.$T9
+;   $T10     a function's CHARACTER(*) value              -112(FP)  FUNCS.$T10
+;
+FUNCS.I = -4				; I, FIXED BINARY(31)
+FUNCS.D = -18				; D, FIXED DECIMAL(7)
+FUNCS.V = -14				; V, CHARACTER(8) VARYING
+FUNCS.S = -26				; S, CHARACTER(8)
+FUNCS.$$RESULT = -36			; $RESULT, the function's value, returned in R0:R1
+FUNCS.$T1 = -40				; $T1, a dummy argument
+FUNCS.$T2 = -48				; $T2, a function's value, from R0:R1
+FUNCS.$T3 = -52				; $T3, a value computed once
+FUNCS.$P1 = -56				; $P1, a FIXED DECIMAL value
+FUNCS.$T4 = -60				; $T4, a function's value
+FUNCS.$P2 = -64				; $P2, a FIXED DECIMAL value
+FUNCS.$D1 = -72				; $D1, a LIST item's descriptor
+FUNCS.$T5 = -84				; $T5, a function's value
+FUNCS.$D2 = -92				; $D2, a class VS descriptor of a function's value
+FUNCS.$T6 = -96				; $T6, a dummy argument
+FUNCS.$T7 = -100			; $T7, a string's length
+FUNCS.$T8 = -104			; $T8, the function's string's address
+FUNCS.$T9 = -108			; $T9, the stack pointer at the statement's start
+FUNCS.$T10 = -112			; $T10, a function's CHARACTER(*) value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+FUNCS.$K2:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+FUNCS.$K4:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+FUNCS.$K1:				; 'ab'
+	.ASCII	/ab/
+FUNCS.$K3:				; 'x'
+	.ASCII	/x/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* Functions and their values (Phase 125's A.8): in R0:R1, by reference,
+;    2     by class VS and class D descriptors; a RETURN in a begin block; a power
+;    3     of a function reference calling it once. */
+;    4  FUNCS: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
+	.ENTRY	FUNCS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#112,SP			; the frame
+;    5      DECLARE I FIXED BINARY(31), D FIXED DECIMAL(7), V CHARACTER(8) VARYING, S CHARACTER(8);
+;    6      I = SIGN3(5);
+	MOVL	#5,FUNCS.$T1(FP)
+	PUSHAB	FUNCS.$T1(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^FUNCS.SIGN3
+	MOVQ	R0,FUNCS.$T2(FP)	; the function's value
+	CVTWL	FUNCS.$T2(FP),FUNCS.I(FP)
+;    7      D = CUBE(2)**3;
+	MOVL	#2,FUNCS.$T1(FP)
+	PUSHAB	FUNCS.$T1(FP)
+	PUSHAB	FUNCS.$T4(FP)
+	MOVL	FP,R1
+	CALLS	#2,G^FUNCS.CUBE
+	MOVP	#2,FUNCS.$T4(FP),FUNCS.$T3(FP)
+	MULP	#2,FUNCS.$T3(FP),#2,FUNCS.$T3(FP),#5,FUNCS.$P2(FP)
+	MULP	#2,FUNCS.$T3(FP),#5,FUNCS.$P2(FP),#7,FUNCS.D(FP)
+;    8      V = NAME('ab');
+	MOVW	FUNCS.$K1,FUNCS.$T3(FP)
+	MOVQ	FUNCS.$K2,FUNCS.$D1(FP)
+	MOVAB	FUNCS.$T3(FP),FUNCS.$D1+4(FP)
+	MOVL	#186974216,FUNCS.$D2(FP)
+	MOVAB	FUNCS.$T5(FP),FUNCS.$D2+4(FP)
+	PUSHAB	FUNCS.$D1(FP)
+	PUSHAB	FUNCS.$D2(FP)
+	MOVL	FP,R1
+	CALLS	#2,G^FUNCS.NAME
+	MOVC3	FUNCS.$T5(FP),FUNCS.$T5+2(FP),FUNCS.V+2(FP)
+	MOVW	FUNCS.$T5(FP),FUNCS.V(FP)
+;    9      S = DUP('x', 3);
+	MOVB	FUNCS.$K3,FUNCS.$T6(FP)
+	MOVQ	FUNCS.$K4,FUNCS.$D1(FP)
+	MOVAB	FUNCS.$T6(FP),FUNCS.$D1+4(FP)
+	MOVL	#3,FUNCS.$T1(FP)
+	MOVL	#34471936,FUNCS.$D2(FP)
+	CLRL	FUNCS.$D2+4(FP)
+	PUSHAB	FUNCS.$T1(FP)
+	PUSHAB	FUNCS.$D1(FP)
+	PUSHAB	FUNCS.$D2(FP)
+	MOVL	FP,R1
+	CALLS	#3,G^FUNCS.DUP
+	CVTWL	FUNCS.$D2(FP),FUNCS.$T7(FP)
+	MOVL	FUNCS.$D2+4(FP),FUNCS.$T8(FP)
+	MOVL	SP,FUNCS.$T9(FP)	; the stack pointer, saved
+	ADDL3	FUNCS.$T7(FP),#2,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,FUNCS.$T10(FP)
+	CVTLW	FUNCS.$T7(FP),@FUNCS.$T10(FP)
+	MOVL	#2,R0
+	MOVC3	FUNCS.$T7(FP),@FUNCS.$T8(FP),@FUNCS.$T10(FP)[R0]
+	PUSHAB	FUNCS.$D2(FP)
+	CALLS	#1,G^STR$FREE1_DX
+	MOVL	#2,R0
+	MOVC5	@FUNCS.$T10(FP),@FUNCS.$T10(FP)[R0],#^A/ /,#8,FUNCS.S(FP)
+	MOVL	FUNCS.$T9(FP),SP	; the statement's stack room given back
+;   10      RETURN(I);
+	MOVL	FUNCS.I(FP),FUNCS.$$RESULT(FP)
+	MOVQ	FUNCS.$$RESULT(FP),R0	; the function's value, in R0:R1
+	RET
+
+; Storage map for FUNCS.SIGN3, an external procedure: a frame of 20 bytes below FP
+;   $LINK    the static link, the parent block's FP   -4(FP)   FUNCS.SIGN3.$LINK
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  FUNCS.SIGN3.$$RESULT
+;   N        the address of FIXED BINARY(31)          -16(FP)  FUNCS.SIGN3.N
+;   $T1      a begin block's ending                   -20(FP)  FUNCS.SIGN3.$T1
+;
+FUNCS.SIGN3.$LINK = -4			; $LINK, the static link, the parent block's FP
+FUNCS.SIGN3.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+FUNCS.SIGN3.N = -16			; N, the address of FIXED BINARY(31)
+FUNCS.SIGN3.$T1 = -20			; $T1, a begin block's ending
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   11
+;   12  SIGN3: PROCEDURE(N) RETURNS(FIXED BINARY(15));
+	.ENTRY	FUNCS.SIGN3,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+	MOVL	R1,FUNCS.SIGN3.$LINK(FP)
+	MOVL	4(AP),FUNCS.SIGN3.N(FP)
+;   13      DECLARE N FIXED BINARY(31);
+;   14      BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^FUNCS.SIGN3.BEGIN$14
+	MOVL	R0,FUNCS.SIGN3.$T1(FP)
+	CMPL	FUNCS.SIGN3.$T1(FP),#1
+	BEQL	FUNCS.SIGN3.$2
+	BRW	FUNCS.SIGN3.$1
+FUNCS.SIGN3.$2:
+	MOVQ	FUNCS.SIGN3.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+FUNCS.SIGN3.$1:				; after the begin block
+;   15          IF N > 0 THEN RETURN(1);
+;   16      END;
+;   17      RETURN(0);
+	CLRW	FUNCS.SIGN3.$$RESULT(FP)
+	MOVQ	FUNCS.SIGN3.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for FUNCS.SIGN3.BEGIN$14, an external procedure: a frame of 4 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)  FUNCS.SIGN3.BEGIN$14.$LINK
+;
+FUNCS.SIGN3.BEGIN$14.$LINK = -4		; $LINK, the static link, the parent block's FP
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	FUNCS.SIGN3.BEGIN$14,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	R1,FUNCS.SIGN3.BEGIN$14.$LINK(FP)
+	MOVL	FUNCS.SIGN3.BEGIN$14.$LINK(FP),R0
+	TSTL	@FUNCS.SIGN3.N(R0)
+	BGTR	FUNCS.SIGN3.BEGIN$14.$2
+	BRW	FUNCS.SIGN3.BEGIN$14.$1
+FUNCS.SIGN3.BEGIN$14.$2:
+	MOVL	FUNCS.SIGN3.BEGIN$14.$LINK(FP),R0
+	MOVW	#1,FUNCS.SIGN3.$$RESULT(R0)
+	MOVL	#1,R0
+	RET
+FUNCS.SIGN3.BEGIN$14.$1:		; after the IF
+	CLRL	R0
+	RET
+
+; Storage map for FUNCS.CUBE, an external procedure: a frame of 12 bytes below FP
+;   $LINK    the static link, the parent block's FP                 -4(FP)   FUNCS.CUBE.$LINK
+;   $RESULT  the address of the function's value, FIXED DECIMAL(2)  -8(FP)   FUNCS.CUBE.$$RESULT
+;   N        the address of FIXED BINARY(31)                        -12(FP)  FUNCS.CUBE.N
+;
+FUNCS.CUBE.$LINK = -4			; $LINK, the static link, the parent block's FP
+FUNCS.CUBE.$$RESULT = -8		; $RESULT, the address of the function's value, FIXED DECIMAL(2)
+FUNCS.CUBE.N = -12			; N, the address of FIXED BINARY(31)
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   18  END SIGN3;
+;   19  CUBE: PROCEDURE(N) RETURNS(FIXED DECIMAL(2));
+	.ENTRY	FUNCS.CUBE,^M<IV,DV,R2,R3>
+	SUBL2	#12,SP			; the frame
+	MOVL	R1,FUNCS.CUBE.$LINK(FP)
+	MOVL	4(AP),FUNCS.CUBE.$$RESULT(FP)
+	MOVL	8(AP),FUNCS.CUBE.N(FP)
+;   20      DECLARE N FIXED BINARY(31);
+;   21      RETURN(N);
+	CVTLP	@FUNCS.CUBE.N(FP),#2,@FUNCS.CUBE.$$RESULT(FP)
+	MOVL	#1,R0
+	RET
+
+; Storage map for FUNCS.NAME, an external procedure: a frame of 40 bytes below FP
+;   $LINK    the static link, the parent block's FP                     -4(FP)   FUNCS.NAME.$LINK
+;   $RESULT  the address of the function's value, CHARACTER(8) VARYING  -8(FP)   FUNCS.NAME.$$RESULT
+;   $E3      a descriptor's address                                     -12(FP)  FUNCS.NAME.$E3
+;   T        the address of CHARACTER(*)                                -20(FP)  FUNCS.NAME.T
+;   $E5      a descriptor's address                                     -24(FP)  FUNCS.NAME.$E5
+;   $T1      the stack pointer at the statement's start                 -28(FP)  FUNCS.NAME.$T1
+;   $T2      a || value                                                 -32(FP)  FUNCS.NAME.$T2
+;   $T3      a string's length                                          -36(FP)  FUNCS.NAME.$T3
+;   $T4      a string's length                                          -40(FP)  FUNCS.NAME.$T4
+;
+FUNCS.NAME.$LINK = -4			; $LINK, the static link, the parent block's FP
+FUNCS.NAME.$$RESULT = -8		; $RESULT, the address of the function's value, CHARACTER(8) VARYING
+FUNCS.NAME.$E3 = -12			; $E3, a descriptor's address
+FUNCS.NAME.T = -20			; T, the address of CHARACTER(*)
+FUNCS.NAME.$E5 = -24			; $E5, a descriptor's address
+FUNCS.NAME.$T1 = -28			; $T1, the stack pointer at the statement's start
+FUNCS.NAME.$T2 = -32			; $T2, a || value
+FUNCS.NAME.$T3 = -36			; $T3, a string's length
+FUNCS.NAME.$T4 = -40			; $T4, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+FUNCS.NAME.$K1:				; '!'
+	.ASCII	/!/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   22  END CUBE;
+;   23  NAME: PROCEDURE(T) RETURNS(CHARACTER(8) VARYING);
+	.ENTRY	FUNCS.NAME,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#40,SP			; the frame
+	MOVL	R1,FUNCS.NAME.$LINK(FP)
+	MOVL	4(AP),FUNCS.NAME.$E3(FP)
+	MOVL	#4,R0
+	MOVAB	@FUNCS.NAME.$E3(FP)[R0],R0
+	MOVL	(R0),FUNCS.NAME.$$RESULT(FP)
+	MOVL	8(AP),FUNCS.NAME.$E5(FP)
+	MOVL	#4,R0
+	MOVAB	@FUNCS.NAME.$E5(FP)[R0],R0
+	MOVL	(R0),FUNCS.NAME.T(FP)
+	CVTWL	@FUNCS.NAME.$E5(FP),FUNCS.NAME.T+4(FP)
+;   24      DECLARE T CHARACTER(*);
+;   25      RETURN(T || '!');
+	MOVL	SP,FUNCS.NAME.$T1(FP)	; the stack pointer, saved
+	ADDL3	FUNCS.NAME.T+4(FP),#1,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,FUNCS.NAME.$T2(FP)
+	MOVC3	FUNCS.NAME.T+4(FP),@FUNCS.NAME.T(FP),@FUNCS.NAME.$T2(FP)
+	MOVL	FUNCS.NAME.T+4(FP),R0
+	MOVAB	@FUNCS.NAME.$T2(FP)[R0],R0
+	MOVB	FUNCS.NAME.$K1,(R0)
+	ADDL3	FUNCS.NAME.T+4(FP),#1,FUNCS.NAME.$T3(FP)
+	CMPL	FUNCS.NAME.$T3(FP),#32767
+	BGTR	FUNCS.NAME.$2
+	BRW	FUNCS.NAME.$1
+FUNCS.NAME.$2:
+	MOVL	#32767,FUNCS.NAME.$T3(FP)
+FUNCS.NAME.$1:
+	MOVL	FUNCS.NAME.$T3(FP),FUNCS.NAME.$T4(FP)
+	CMPL	FUNCS.NAME.$T4(FP),#8
+	BGTR	FUNCS.NAME.$4
+	BRW	FUNCS.NAME.$3
+FUNCS.NAME.$4:
+	MOVL	#8,FUNCS.NAME.$T4(FP)
+FUNCS.NAME.$3:
+	MOVL	#2,R0
+	MOVC3	FUNCS.NAME.$T4(FP),@FUNCS.NAME.$T2(FP),@FUNCS.NAME.$$RESULT(FP)[R0]
+	CVTLW	FUNCS.NAME.$T4(FP),@FUNCS.NAME.$$RESULT(FP)
+	MOVL	FUNCS.NAME.$T1(FP),SP	; the statement's stack room given back
+	MOVL	#1,R0
+	RET
+
+; Storage map for FUNCS.DUP, an external procedure: a frame of 68 bytes below FP
+;   $LINK    the static link, the parent block's FP                         -4(FP)   FUNCS.DUP.$LINK
+;   $RESULT  the address of the class D descriptor of the function's value  -8(FP)   FUNCS.DUP.$RESULT
+;   T        the address of CHARACTER(*)                                    -16(FP)  FUNCS.DUP.T
+;   $E4      a descriptor's address                                         -20(FP)  FUNCS.DUP.$E4
+;   N        the address of FIXED BINARY(31)                                -24(FP)  FUNCS.DUP.N
+;   $T1      a string's length                                              -28(FP)  FUNCS.DUP.$T1
+;   $T2      a string's length                                              -32(FP)  FUNCS.DUP.$T2
+;   $T3      a string's length                                              -36(FP)  FUNCS.DUP.$T3
+;   $T4      the stack pointer at the statement's start                     -40(FP)  FUNCS.DUP.$T4
+;   $T5      a COPY value                                                   -44(FP)  FUNCS.DUP.$T5
+;   $D1      a LIST item's descriptor                                       -52(FP)  FUNCS.DUP.$D1
+;   $D2      a LIST item's descriptor                                       -60(FP)  FUNCS.DUP.$D2
+;   $D3      a LIST item's descriptor                                       -68(FP)  FUNCS.DUP.$D3
+;
+FUNCS.DUP.$LINK = -4			; $LINK, the static link, the parent block's FP
+FUNCS.DUP.$RESULT = -8			; $RESULT, the address of the class D descriptor of the function's value
+FUNCS.DUP.T = -16			; T, the address of CHARACTER(*)
+FUNCS.DUP.$E4 = -20			; $E4, a descriptor's address
+FUNCS.DUP.N = -24			; N, the address of FIXED BINARY(31)
+FUNCS.DUP.$T1 = -28			; $T1, a string's length
+FUNCS.DUP.$T2 = -32			; $T2, a string's length
+FUNCS.DUP.$T3 = -36			; $T3, a string's length
+FUNCS.DUP.$T4 = -40			; $T4, the stack pointer at the statement's start
+FUNCS.DUP.$T5 = -44			; $T5, a COPY value
+FUNCS.DUP.$D1 = -52			; $D1, a LIST item's descriptor
+FUNCS.DUP.$D2 = -60			; $D2, a LIST item's descriptor
+FUNCS.DUP.$D3 = -68			; $D3, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+FUNCS.DUP.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   26  END NAME;
+;   27  DUP: PROCEDURE(T, N) RETURNS(CHARACTER(*));
+	.ENTRY	FUNCS.DUP,^M<IV,DV>
+	SUBL2	#68,SP			; the frame
+	MOVL	R1,FUNCS.DUP.$LINK(FP)
+	MOVL	4(AP),FUNCS.DUP.$RESULT(FP)
+	MOVL	8(AP),FUNCS.DUP.$E4(FP)
+	MOVL	#4,R0
+	MOVAB	@FUNCS.DUP.$E4(FP)[R0],R0
+	MOVL	(R0),FUNCS.DUP.T(FP)
+	CVTWL	@FUNCS.DUP.$E4(FP),FUNCS.DUP.T+4(FP)
+	MOVL	12(AP),FUNCS.DUP.N(FP)
+;   28      DECLARE T CHARACTER(*), N FIXED BINARY(31);
+;   29      RETURN(COPY(T, N));
+	MOVL	@FUNCS.DUP.N(FP),FUNCS.DUP.$T1(FP)
+	TSTL	FUNCS.DUP.$T1(FP)
+	BLSS	FUNCS.DUP.$2
+	BRW	FUNCS.DUP.$1
+FUNCS.DUP.$2:
+	CLRL	FUNCS.DUP.$T1(FP)
+FUNCS.DUP.$1:
+	CMPL	FUNCS.DUP.$T1(FP),#32767
+	BGTR	FUNCS.DUP.$4
+	BRW	FUNCS.DUP.$3
+FUNCS.DUP.$4:
+	MOVL	#32767,FUNCS.DUP.$T1(FP)
+FUNCS.DUP.$3:
+	MOVL	FUNCS.DUP.$T1(FP),FUNCS.DUP.$T2(FP)
+	MULL3	FUNCS.DUP.T+4(FP),FUNCS.DUP.$T2(FP),FUNCS.DUP.$T3(FP)
+	MOVL	SP,FUNCS.DUP.$T4(FP)	; the stack pointer, saved
+	MOVL	FUNCS.DUP.$T3(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,FUNCS.DUP.$T5(FP)
+	MOVQ	FUNCS.DUP.$K1,FUNCS.DUP.$D1(FP)
+	MOVAB	@FUNCS.DUP.T(FP),FUNCS.DUP.$D1+4(FP)
+	CVTLW	FUNCS.DUP.T+4(FP),FUNCS.DUP.$D1(FP)
+	MOVQ	FUNCS.DUP.$K1,FUNCS.DUP.$D2(FP)
+	MOVAB	@FUNCS.DUP.$T5(FP),FUNCS.DUP.$D2+4(FP)
+	CVTLW	FUNCS.DUP.$T3(FP),FUNCS.DUP.$D2(FP)
+	PUSHAB	FUNCS.DUP.$D2(FP)
+	PUSHL	FUNCS.DUP.$T2(FP)
+	PUSHAB	FUNCS.DUP.$D1(FP)
+	CALLS	#3,G^PLIG$COPY
+	MOVQ	FUNCS.DUP.$K1,FUNCS.DUP.$D3(FP)
+	MOVAB	@FUNCS.DUP.$T5(FP),FUNCS.DUP.$D3+4(FP)
+	CVTLW	FUNCS.DUP.$T3(FP),FUNCS.DUP.$D3(FP)
+	PUSHAB	FUNCS.DUP.$D3(FP)
+	PUSHL	FUNCS.DUP.$RESULT(FP)
+	CALLS	#2,G^STR$COPY_DX
+	MOVL	FUNCS.DUP.$T4(FP),SP	; the statement's stack room given back
+	MOVL	#1,R0
+	RET
+;   30  END DUP;
+;   31  END FUNCS;
+
+	.END	FUNCS

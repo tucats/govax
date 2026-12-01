@@ -105,7 +105,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 6. **Parameters, arguments, and dummy arguments** (done 2026-12-01; `*` arrays, `CHARACTER(*) VARYING`, and `BIT(*)` left, see the log): by reference,
    DUMMYARG, `*` extents by descriptor (class S, VS, A, UBS), arrays and
    structures, run-time extents of AUTOMATIC strings and arrays.
-7. **Functions and RETURNS** of every type: R0/R1, the hidden argument,
+7. **Functions and RETURNS** (done 2026-12-01) of every type: R0/R1, the hidden argument,
    RETURNS(CHARACTER(*)) by a dynamic descriptor; the main procedure's
    status.
 8. **ENTRY statements, entry constants and variables.**
@@ -255,6 +255,50 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   stand". Corpus: `args.pli` (both paging modes, warnings in `args.msg`);
   goldens `sema/testdata/args`, `ir/testdata/args`, `codegen/testdata/args`.
   PLI.md's 7.6.
+- **2026-12-01:** Subtask 7, functions and RETURNS. sema
+  (`functions.go`): a procedure's RETURNS descriptor is typed when the
+  tree is settled (`returnsOf`: RETANY, RETLENGTH, RETSTAR), giving the
+  block `Returns`, `ResultBy` (how the value comes back: R0:R1, by
+  reference, by a class VS descriptor, by a class D descriptor), and
+  `Result`, the value's place inside the function, a symbol `$RESULT`
+  that is a frame slot for a value in registers and otherwise a parameter
+  reached through the hidden first argument (its other parameters' `Arg`s
+  shift by one). A function reference to an internal procedure is a
+  `FuncCall` (SUBROUT for a subroutine; its arguments matched as CALL's);
+  CALL of a function is NOTSUBROUT. RETURN(e) converts e to the RETURNS
+  type (RETVALCVT, BADRETVAL; NORETVAL, RETVAL) and stores it in the
+  procedure's `$RESULT`, which a RETURN in a begin block reaches through
+  the link; for `RETURNS(CHARACTER(*))` e is any character string. A
+  `CHARACTER(*)` function's value is copied to the stack, so its
+  reference needs `needStack`, as a computed-length COPY does. The
+  power's products (`power.go`) wrap a base with a function reference in
+  a `Shared` node, computed once into a temporary at its first place, so
+  `F(X)**3` calls F once (`hasCall`). The main procedure's RETURNS must be
+  of a type returned in R0 (NOTIMPL otherwise): its value is the image's
+  exit status. The IR (`lowercall.go`): `funcCall` makes the call
+  (`callee`, shared with CALL, names the routine and its link) and gives
+  the value's place: an eight-byte temporary stored from R0:R1
+  (`Call.Quad`, MOVQ), a temporary whose address is the hidden argument, a
+  VARYING temporary passed by a class VS descriptor (`ClassVS`,
+  `DtypeVT`), or, for `CHARACTER(*)`, an empty class D descriptor
+  (`ClassD`) the function fills with STR$COPY_DX, its string then copied
+  to the stack as a VARYING value and freed with STR$FREE1_DX. A function
+  with its value in registers has an eight-byte `$RESULT` slot its RETURN
+  loads (`Return.Result`, MOVQ to R0:R1, `returning`); a begin block's
+  RETURN makes its caller return the same way. A function's END is
+  `PLIG$ERROR(4)`. `FuncCall` and `Shared` are places to every value
+  path (`placeOf` and the `long`, `valueAt`, `textOf`, `bitsOf`,
+  `bitValue`, `dec`, `flt` dispatches). A PL/I program now calls LIBRTL's
+  STR$ routines directly, which LINK finds in IMAGELIB. Found while
+  testing: nothing new; the program worked once its own PRICE function
+  stopped multiplying FIXED BINARY by a scaled decimal (MIXEDSCALE,
+  rightly). Also fixed, in the batch oracle tests: their time mask left
+  the blank a one-digit day is padded with ("job terminated at  1-DEC"),
+  so they failed on the first nine days of a month. Corpus: `funcs.pli`
+  (both paging modes; RETVALCVT in `funcs.msg`; `$STATUS` %X10000003 from
+  the main procedure's RETURN); goldens `functions` in sema, ir, and
+  codegen (sema's with every message). PLI.md's 7.7 and a chapter 17
+  note.
 
 # Part A — the survey (2026-11-30)
 

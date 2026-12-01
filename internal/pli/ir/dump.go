@@ -168,7 +168,12 @@ func Statement(s Stmt) string {
 		}
 
 		if s.Result != nil {
-			return fmt.Sprintf("call %s = %s(%s)", mem(*s.Result), s.Routine, strings.Join(args, ", "))
+			what := ""
+			if s.Quad {
+				what = "quad "
+			}
+
+			return fmt.Sprintf("call %s%s = %s(%s)", what, mem(*s.Result), s.Routine, strings.Join(args, ", "))
 		}
 
 		return fmt.Sprintf("call %s(%s)", s.Routine, strings.Join(args, ", "))
@@ -250,6 +255,10 @@ func terminator(t Terminator) string {
 	case *Branch:
 		return fmt.Sprintf("branch %s %s %s", condition(t.If), t.Then.Name, t.Else.Name)
 	case *Return:
+		if t.Result != nil {
+			return "return quad " + mem(*t.Result)
+		}
+
 		return "return " + value(t.Status)
 	case *NoReturn:
 		return "noreturn"

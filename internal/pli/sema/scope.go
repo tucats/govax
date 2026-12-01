@@ -52,6 +52,10 @@ func (a *analyzer) buildBlock(src *ast.Block, parent *Block) *Block {
 	block := a.newBlock(kind, src.Label, src.Pos, parent)
 	a.blocks[src] = block
 
+	if len(src.Returns) > 0 {
+		block.returns, block.returnsPos = src.Returns, src.Returns[0].Pos
+	}
+
 	if src.End != nil {
 		block.EndPos = src.End.Pos
 	}
@@ -479,6 +483,8 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 		}
 
 		a.notImpl(fn.Pos, "the built-in function "+fn.Name)
+	case sym.Class == Entry && sym.Proc != nil:
+		return a.functionRef(sym, fn, e.Args, e.Position())
 	case sym.Class == Entry || isData(sym, EntryData):
 		a.notImpl(e.Position(), "a function reference, "+fn.Name+"(...)")
 	case sym.Class == Variable:
@@ -533,6 +539,12 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 
 	if name, ok := target.(*ast.Name); ok {
 		if sym := a.find(name); sym != nil && sym.Class == Entry && sym.Proc != nil {
+			if sym.Proc.returns != nil {
+				a.report("NOTSUBROUT", name.Pos, name.Name)
+
+				return nil
+			}
+
 			var written []ast.Expr
 			if hasArgs {
 				written = apply.Args

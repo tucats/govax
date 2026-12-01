@@ -1701,8 +1701,8 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 ## 7. Control flow and procedures
 
 *(In progress.)* This chapter is PL/I's statements that choose and
-repeat, and its procedures. Still to come: external procedures,
-functions, ENTRY, and calls to procedures in other languages.
+repeat, and its procedures. Still to come: external procedures, ENTRY,
+and calls to procedures in other languages.
 
 ### 7.1 DO groups
 
@@ -1847,7 +1847,8 @@ END DEPTH;
 
 `RETURN;` or the procedure's END goes back to the statement after the
 CALL. (VAX-11 PL/I's RECURSIVE option says what every procedure may do
-anyway; govax reads and ignores it.) Functions and calls of external
+anyway; govax reads and ignores it.) A procedure with RETURNS is a
+function instead ([section 7.7](#77-functions)); calls of external
 procedures are still to come.
 
 ### 7.6 Parameters and arguments
@@ -1889,6 +1890,77 @@ SHOUT: PROCEDURE(T);
 
 Parameters of `CHARACTER(*) VARYING` and `BIT(*)`, arrays with `*`
 bounds, and structures with `*` extents in them are still to come.
+
+### 7.7 Functions
+
+A procedure with the RETURNS option is a function: it is used in an
+expression, by a function reference, and each RETURN statement in it
+gives back a value, converted to the RETURNS type (13.1.5–13.1.7):
+
+```pli
+PUT LIST(FACT(10));                    /*  3628800 */
+
+FACT: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    IF N <= 1 THEN RETURN(1);
+    RETURN(N * FACT(N - 1));
+END FACT;
+```
+
+A function is invoked only by a reference, always with parentheses,
+`F()` when it has no parameters; one named in a CALL is
+`%PLIG-E-NOTSUBROUT`, and a procedure without RETURNS used in an
+expression is `%PLIG-E-SUBROUT`. Every RETURN in a function needs a value
+(`%PLIG-E-NORETVAL`), and none in a subroutine may have one
+(`%PLIG-E-RETVAL`). A value of another kind than the RETURNS type, a
+number returned as CHARACTER for instance, is converted with a warning
+(`%PLIG-W-RETVALCVT`), as an assignment's would be; one that can't be
+converted, a LABEL value for a number, is `%PLIG-E-BADRETVAL`. A RETURN
+in a begin block inside a function returns from the function, with its
+value. A function that reaches its END without a RETURN stops the
+program:
+
+```
+%PLIG-F-ERROR, a function reached its END without a RETURN statement
+```
+
+RETURNS takes one scalar type of any kind: an arithmetic type, a
+character or bit string, a PICTURE, or LABEL (`%PLIG-E-RETLENGTH` for an
+array, a structure, or an AREA; `%PLIG-E-RETANY` for ANY). Its only `*`
+extent is `RETURNS(CHARACTER(*))`, a string whose length the function's
+RETURN decides (`%PLIG-E-RETSTAR` for any other):
+
+```pli
+S = REPEAT('ab', 3);                   /* 'ababab' */
+
+REPEAT: PROCEDURE(T, N) RETURNS(CHARACTER(*));
+    DECLARE T CHARACTER(*), N FIXED BINARY(31);
+    RETURN(COPY(T, N));
+END REPEAT;
+```
+
+For now a reference to a `CHARACTER(*)` function may stand only in an
+assignment, a PUT statement, or a RETURN, as the string built-ins whose
+lengths are computed may.
+
+A function's value comes back as the VAX calling standard has it: a
+FIXED BINARY, F, D, or G FLOAT, ALIGNED BIT(n) of 32 bits or fewer, or
+LABEL value in R0 (and R1, for eight bytes); any other through a hidden
+first argument, the address of a place the caller makes for it (a class
+VS descriptor of it, for CHARACTER VARYING); and `RETURNS(CHARACTER(*))`'s
+through an empty class D descriptor, which the function fills with
+LIBRTL's STR$COPY_DX and the caller gives back with STR$FREE1_DX once it
+has the string. A function's value can be a power's base: `F(X)**3` calls
+F once.
+
+The main procedure may have RETURNS too, of a type returned in R0: its
+RETURN's value is the image's exit status, which DCL's `$STATUS` shows.
+
+```pli
+FUNCS: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
+    ...
+    RETURN(268435459);                 /* $STATUS == "%X10000003" */
+```
 
 ## 8. Based data, areas, and pointers
 
@@ -2234,7 +2306,10 @@ The choices so far:
 - **Two apostrophes split by a line end** are one string's end and
   another's start, not an apostrophe inside one string.
 - **STOP's status.** `PLIG$STOP` ends the image with SS$_NORMAL; the
-  manuals give no status. Signaling the FINISH condition before the end,
+  manuals give no status. A main procedure with RETURNS, of a type
+  returned in R0, ends with its RETURN's value; one returning a type
+  through a hidden argument isn't accepted (it would have nobody to give
+  the value to). Signaling the FINISH condition before the end,
   as the manual says STOP does, comes with ON-units (Phase 127).
 - **Derived precision.** The VAX manuals don't say how precise the
   result of an operator is (they give it only for the built-ins). govax

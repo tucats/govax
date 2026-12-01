@@ -57,6 +57,20 @@ type Block struct {
 	// order.
 	Params []*Symbol
 
+	// Returns is a function's RETURNS type, nil for a subroutine (or a
+	// function whose descriptor was wrong); ResultBy is how its value
+	// comes back, and Result the value's place inside it, the symbol
+	// $RESULT: a frame variable for a value in R0:R1, else a parameter,
+	// the hidden first argument (functions.go).
+	Returns  *Type
+	ResultBy ResultMechanism
+	Result   *Symbol
+
+	// returns is the PROCEDURE statement's RETURNS descriptor, and
+	// returnsPos where it stands, until returnsOf types it.
+	returns    []*ast.Attr
+	returnsPos source.Pos
+
 	// Underflow is whether the procedure has OPTIONS(UNDERFLOW): a
 	// floating result too small for its format is then the UNDERFLOW
 	// condition, not zero (15.1.4), which the PSW's FU bit makes the
@@ -386,8 +400,14 @@ type Put struct {
 }
 
 // Return is RETURN; the main procedure's end.
+//
+// A function's RETURN(e) has Value, e converted to the RETURNS type (for
+// RETURNS(CHARACTER(*)), a character string of its own length), stored in
+// Target, the procedure's Result, before it returns (13.1.6).
 type Return struct {
 	StmtBase
+	Value  Expr
+	Target Expr
 }
 
 // Stop is STOP; the program's end, wherever it is (14.8).
@@ -693,6 +713,29 @@ type Logical struct {
 	Left, Right Expr
 	T           Type
 }
+
+// FuncCall is a function reference (13.1.5): Proc, a function, invoked
+// with Args; its value is of T, Proc's RETURNS type (a VARYING string on
+// the stack for RETURNS(CHARACTER(*))).
+type FuncCall struct {
+	Proc *Block
+	Args []*Argument
+	T    Type
+	Pos  source.Pos
+}
+
+// Shared is an expression that stands in several places of one
+// expression's tree but is computed once, at its first place, and read
+// again at the others: a power's base, written as its products
+// (power.go), when it has a function reference in it.
+type Shared struct {
+	Of Expr
+}
+
+func (e *FuncCall) Type() Type           { return e.T }
+func (e *Shared) Type() Type             { return e.Of.Type() }
+func (e *FuncCall) Position() source.Pos { return e.Pos }
+func (e *Shared) Position() source.Pos   { return e.Of.Position() }
 
 // Type returns the expression's type.
 func (e *Const) Type() Type        { return e.T }

@@ -1,0 +1,185 @@
+routine FUNCS main frame 112
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  D      -18   4   FIXED DECIMAL(7)
+  slot  V      -14   10  CHARACTER(8) VARYING
+  slot  S      -26   8   CHARACTER(8)
+  slot  $RESULT -36   8   the function's value, returned in R0:R1
+  slot  $T1    -40   4   a dummy argument
+  slot  $T2    -48   8   a function's value, from R0:R1
+  slot  $T3    -52   2   a value computed once
+  slot  $P1    -56   2   a FIXED DECIMAL value
+  slot  $T4    -60   2   a function's value
+  slot  $P2    -64   3   a FIXED DECIMAL value
+  slot  $D1    -72   8   a LIST item's descriptor
+  slot  $T5    -84   10  a function's value
+  slot  $D2    -92   8   a class VS descriptor of a function's value
+  slot  $T6    -96   1   a dummy argument
+  slot  $T7    -100  4   a string's length
+  slot  $T8    -104  4   the function's string's address
+  slot  $T9    -108  4   the stack pointer at the statement's start
+  slot  $T10   -112  4   a function's CHARACTER(*) value
+  datum $K1    text "ab"
+  datum $K2    descriptor S T length 2 (prototype)
+  datum $K3    text "x"
+  datum $K4    descriptor S T length 1 (prototype)
+B1:
+  ; line 4
+  ; line 6
+  assign $T1 = 5.L
+  call quad $T2 = FUNCS.SIGN3(addr($T1), link FP)
+  assign I = cvt.L($T2.W)
+  ; line 7
+  assign $T1 = 2.L
+  call FUNCS.CUBE(addr($T4), addr($T1), link FP)
+  shift $T3.P2 = $T4.P2
+  packed $P2.P5 = mul($T3.P2, $T3.P2)
+  packed D.P7 = mul($T3.P2, $P2.P5)
+  ; line 8
+  move $T3(2) = $K1(2)
+  move $D1(8) = $K2(8)
+  assign $D1+4 = addr($T3)
+  assign $D2 = 186974216.L
+  assign $D2+4 = addr($T5)
+  call FUNCS.NAME(addr($D2), addr($D1), link FP)
+  move V+2($T5.W<=8) = $T5+2($T5.W<=8)
+  assign V = $T5.W
+  ; line 9
+  move $T6(1) = $K3(1)
+  move $D1(8) = $K4(8)
+  assign $D1+4 = addr($T6)
+  assign $T1 = 3.L
+  assign $D2 = 34471936.L
+  assign $D2+4 = 0.L
+  call FUNCS.DUP(addr($D2), addr($D1), addr($T1), link FP)
+  assign $T7 = cvt.L($D2.W)
+  assign $T8 = $D2+4.L
+  savesp $T9
+  stackalloc $T10 = add($T7.L, 2.L) bytes
+  assign @$T10 = cvt.W($T7.L)
+  move @$T10[2.L*1]($T7.L<=32767) = @$T8($T7.L<=32767)
+  call STR$FREE1_DX(addr($D2))
+  move S(8) = @$T10+2(@$T10.W<=32767)
+  restoresp $T9
+  ; line 10
+  assign $RESULT = I.L
+  return quad $RESULT
+routine FUNCS.SIGN3 frame 20
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $RESULT -12   8   the function's value, returned in R0:R1
+  slot  N      -16   4   the address of FIXED BINARY(31)
+  slot  $T1    -20   4   a begin block's ending
+B1:
+  ; line 12
+  assign $LINK = R1
+  assign N = arg1
+  ; line 14
+  call $T1 = FUNCS.SIGN3.BEGIN$14(link FP)
+  branch eq($T1.L, 1.L) B2 B3
+B2:  ; a RETURN in the begin block
+  return quad $RESULT
+B3:  ; after the begin block
+  ; line 17
+  assign $RESULT = 0.W
+  return quad $RESULT
+routine FUNCS.SIGN3.BEGIN$14 frame 4
+  slot  $LINK  -4    4   the static link, the parent block's FP
+B1:
+  ; line 14
+  assign $LINK = R1
+  ; line 15
+  branch gt(@FUNCS.SIGN3.N($LINK.L).L, 0.L) B2 B3
+B2:  ; IF's THEN
+  ; line 15
+  assign FUNCS.SIGN3.$RESULT($LINK.L) = 1.W
+  return 1.L
+B3:  ; after the IF
+  ; line 16
+  return 0.L
+routine FUNCS.CUBE frame 12
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $RESULT -8    4   the address of the function's value, FIXED DECIMAL(2)
+  slot  N      -12   4   the address of FIXED BINARY(31)
+B1:
+  ; line 19
+  assign $LINK = R1
+  assign $RESULT = arg1
+  assign N = arg2
+  ; line 21
+  packed @$RESULT.P2 = cvt(@N.L)
+  return 1.L
+routine FUNCS.NAME frame 40
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $RESULT -8    4   the address of the function's value, CHARACTER(8) VARYING
+  slot  $E3    -12   4   a descriptor's address
+  slot  T      -20   8   the address of CHARACTER(*)
+  slot  $E5    -24   4   a descriptor's address
+  slot  $T1    -28   4   the stack pointer at the statement's start
+  slot  $T2    -32   4   a || value
+  slot  $T3    -36   4   a string's length
+  slot  $T4    -40   4   a string's length
+  datum $K1    text "!"
+B1:
+  ; line 23
+  assign $LINK = R1
+  assign $E3 = arg1
+  assign $RESULT = @$E3+4.L
+  assign $E5 = arg2
+  assign T = @$E5+4.L
+  assign T+4 = cvt.L(@$E5.W)
+  ; line 25
+  savesp $T1
+  stackalloc $T2 = add(T+4.L, 1.L) bytes
+  move @$T2(T+4.L<=32767) = @T(T+4.L<=32767)
+  move @$T2[T+4.L*1](1) = $K1(1)
+  assign $T3 = add(T+4.L, 1.L)
+  when gt($T3.L, 32767.L) {assign $T3 = 32767.L}
+  assign $T4 = $T3.L
+  when gt($T4.L, 8.L) {assign $T4 = 8.L}
+  move @$RESULT+2($T4.L<=8) = @$T2($T4.L<=32768)
+  assign @$RESULT = cvt.W($T4.L)
+  restoresp $T1
+  return 1.L
+routine FUNCS.DUP frame 68
+  slot  $LINK  -4    4   the static link, the parent block's FP
+  slot  $RESULT -8    4   the address of the class D descriptor of the function's value
+  slot  T      -16   8   the address of CHARACTER(*)
+  slot  $E4    -20   4   a descriptor's address
+  slot  N      -24   4   the address of FIXED BINARY(31)
+  slot  $T1    -28   4   a string's length
+  slot  $T2    -32   4   a string's length
+  slot  $T3    -36   4   a string's length
+  slot  $T4    -40   4   the stack pointer at the statement's start
+  slot  $T5    -44   4   a COPY value
+  slot  $D1    -52   8   a LIST item's descriptor
+  slot  $D2    -60   8   a LIST item's descriptor
+  slot  $D3    -68   8   a LIST item's descriptor
+  datum $K1    descriptor S T length 32767 (prototype)
+B1:
+  ; line 27
+  assign $LINK = R1
+  assign $RESULT = arg1
+  assign $E4 = arg2
+  assign T = @$E4+4.L
+  assign T+4 = cvt.L(@$E4.W)
+  assign N = arg3
+  ; line 29
+  assign $T1 = @N.L
+  when lt($T1.L, 0.L) {assign $T1 = 0.L}
+  when gt($T1.L, 32767.L) {assign $T1 = 32767.L}
+  assign $T2 = $T1.L
+  assign $T3 = mul(T+4.L, $T2.L)
+  savesp $T4
+  stackalloc $T5 = $T3.L bytes
+  move $D1(8) = $K1(8)
+  assign $D1+4 = addr(@T)
+  assign $D1 = cvt.W(T+4.L)
+  move $D2(8) = $K1(8)
+  assign $D2+4 = addr(@$T5)
+  assign $D2 = cvt.W($T3.L)
+  call PLIG$COPY(addr($D1), $T2.L, addr($D2))
+  move $D3(8) = $K1(8)
+  assign $D3+4 = addr(@$T5)
+  assign $D3 = cvt.W($T3.L)
+  call STR$COPY_DX($RESULT.L, addr($D3))
+  restoresp $T4
+  return 1.L

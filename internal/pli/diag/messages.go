@@ -341,6 +341,18 @@ var messages = map[string]kind{
 	"EMPTYARG": {Error, "%s takes no arguments"},
 	"TOPOLOGY": {Error, "argument %d of %s must be an array or structure of its parameter's shape (13.1.8.2)"},
 	"DUMMYARG": {Warning, "argument %d of %s is a dummy argument: a %s variable where a %s parameter is (13.1.8.2)"},
+
+	// Functions and their values (13.1.5–13.1.7), the User's Guide's names.
+	"NOTSUBROUT": {Error, "%s is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)"},
+	"SUBROUT":    {Error, "%s is a subroutine, without RETURNS, and is invoked by CALL, not as a function (13.1.5)"},
+	"NORETVAL":   {Error, "a RETURN statement in a function must return a value (13.1.6)"},
+	"RETVAL":     {Error, "a RETURN statement in a subroutine can't return a value (13.1.6)"},
+	"RETVALCVT":  {Warning, "this %s value is converted to the function's type, %s, by the RETURN"},
+	"BADRETVAL":  {Error, "a %s value can't be converted to the function's type, %s"},
+	"RETANY":     {Error, "a returns descriptor can't be ANY"},
+	"RETLENGTH":  {Error, "a returns descriptor can't be an array, a structure, or an area"},
+	"RETSTAR":    {Error, "a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))"},
+
 	"NOLABEL":  {Error, "no statement is labeled %s (14.6.1)"},
 	"NOTLABEL": {Error, "a GOTO needs a label, not a %s value (14.6)"},
 	"LABELUSE": {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},

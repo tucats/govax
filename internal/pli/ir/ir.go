@@ -247,6 +247,14 @@ const (
 	// ClassS is a scalar string: a CHARACTER value.
 	ClassS Class = 1
 
+	// ClassD is a dynamic string, whose storage LIBRTL's STR$ routines
+	// allocate and free: a RETURNS(CHARACTER(*)) function's value.
+	ClassD Class = 2
+
+	// ClassVS is a varying string: DSC$W_MAXSTRLEN the most characters,
+	// DSC$A_POINTER the length word before them (CHARACTER VARYING).
+	ClassVS Class = 11
+
 	// ClassSD is a scalar decimal: a number with its digits and scale,
 	// which GOVAX$PLIRTL needs for a FIXED value's LIST width (A.7).
 	ClassSD Class = 9
@@ -271,6 +279,7 @@ const (
 	DtypeG  Dtype = 27 // G_floating
 	DtypeH  Dtype = 28 // H_floating
 	DtypeVU Dtype = 34 // unaligned bit string: BIT
+	DtypeVT Dtype = 37 // varying text: CHARACTER VARYING
 )
 
 // String is the type's letter, as DSC$K_DTYPE_ names it.
@@ -475,12 +484,14 @@ type Move struct {
 // Call calls a routine by the VAX calling standard: Args pushed last
 // first, CALLS. An argument passed by reference is an Addr; by value, a
 // longword. A function's value, R0, is stored at Result if it isn't nil:
-// a place without an index. Link, when it isn't nil, is put in R1 just
-// before the CALLS: a nested block's static link (PHASE-125's A.6).
+// a place without an index; R0:R1, a quadword, if Quad is set. Link, when
+// it isn't nil, is put in R1 just before the CALLS: a nested block's
+// static link (PHASE-125's A.6).
 type Call struct {
 	Routine string
 	Args    []Value
 	Result  *Mem
+	Quad    bool
 	Link    Value
 }
 
@@ -682,9 +693,12 @@ type Branch struct {
 }
 
 // Return returns from the routine with Status in R0. A main procedure
-// returns 1, SS$_NORMAL (5.2).
+// returns 1, SS$_NORMAL (5.2). A function whose value is returned in
+// registers returns instead the quadword at Result in R0:R1 (Status is
+// then nil).
 type Return struct {
 	Status Value
+	Result *Mem
 }
 
 // NoReturn ends a block that control never leaves: after a call of

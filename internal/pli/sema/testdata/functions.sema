@@ -1,0 +1,93 @@
+-      FILE BLOCK
+2:1      FUNCS  entry  external
+2:1    PROCEDURE FUNCS OPTIONS(MAIN) RETURNS(FIXED BINARY(31)) in R0:R1 frame 24
+3:13     I  FIXED BINARY(31)  at -4
+3:33     D  FIXED DECIMAL(5,2)  at -15
+3:55     S  CHARACTER(8)  at -23
+3:71     L  LABEL  at -12
+18:1     F1  entry
+24:1     F2  entry
+28:1     F3  entry
+32:1     F4  entry
+35:1     F5  entry
+39:1     F6  entry
+44:1     F7  entry
+48:1     F8  entry
+52:1     P0  entry
+56:1     F9  entry
+58:1     F10  entry
+60:1     F11  entry
+62:1     F12  entry
+37:12    COPY  built-in  contextual
+5:5      I = cvt((cvt(F1(dummy 2:DEC(1)):BIN(15)):FLT BIN(15) F + (cvt(F1(dummy 3:DEC(1)):BIN(15)):FLT BIN(15) F ** 3:BIN(5)):FLT BIN(15) F):FLT BIN(15) F):BIN(31)
+6:5      D = F2(I):DEC(5,2)
+7:5      S = (F3(dummy 'ab':CHAR(2)):CHAR(4) VAR || F4():CHAR(2)):CHAR(6) VAR
+8:5      S = F5(dummy 4:DEC(1)):CHAR(32767) VAR
+9:5      PUT LIST(F5(dummy 2:DEC(1)):CHAR(32767) VAR, F6(dummy 1:DEC(1)):BIT(4))
+10:5     I = cvt(F7(dummy 1:DEC(1)):FLT BIN(24) F):BIN(31)
+11:5     L = F8():LABEL
+15:5     D = ((once(F12(dummy 2:DEC(1)):DEC(3)) * (once(F12(dummy 2:DEC(1)):DEC(3)) * once(F12(dummy 2:DEC(1)):DEC(3))):DEC(7)):DEC(11) + (once(F12(dummy 1:DEC(1)):DEC(3)) * once(F12(dummy 1:DEC(1)):DEC(3))):DEC(7)):DEC(12)
+16:5     RETURN(0:BIN(5))
+18:1     PROCEDURE F1 RETURNS(FIXED BINARY(15)) in R0:R1 frame 0
+19:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+20:5       BEGIN
+21:9         RETURN((N + 1:BIN(5)):BIN(31))
+22:5       END
+20:5       BEGIN frame 0
+21:9         RETURN((N + 1:BIN(5)):BIN(31))
+22:5       END
+23:1     END F1
+24:1     PROCEDURE F2 RETURNS(FIXED DECIMAL(5,2)) by reference frame 0
+25:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+26:5       RETURN(cvt(N):DEC(5,2))
+27:1     END F2
+28:1     PROCEDURE F3 RETURNS(CHARACTER(4) VARYING) by class VS descriptor frame 0
+29:13      T  parameter  [CHARACTER(*) INTERNAL]
+30:5       RETURN(T)
+31:1     END F3
+32:1     PROCEDURE F4 RETURNS(CHARACTER(2)) by reference frame 0
+33:5       RETURN('  ':CHAR(2))
+34:1     END F4
+35:1     PROCEDURE F5 RETURNS(CHARACTER(*)) by class D descriptor frame 0
+36:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+37:5       RETURN(COPY('x':CHAR(1), N):CHAR(32767) VAR)
+38:1     END F5
+39:1     PROCEDURE F6 RETURNS(BIT(4)) in R0:R1 frame 0
+40:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+41:5       IF (N > 0:BIN(5)) THEN
+41:19        (null)
+42:5       RETURN('1000'B)
+43:1     END F6
+44:1     PROCEDURE F7 RETURNS(FLOAT BINARY(24)) in R0:R1 frame 0
+45:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+47:1     END F7
+48:1     PROCEDURE F8 RETURNS(LABEL) in R0:R1 frame 0
+50:1       DONE  label
+49:5       RETURN(DONE:LABEL)
+50:1       DONE: (null)
+51:1     END F8
+52:1     PROCEDURE P0 frame 0
+53:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+55:1     END P0
+56:1     PROCEDURE F9 frame 0
+57:1     END F9
+58:1     PROCEDURE F10 frame 0
+59:1     END F10
+60:1     PROCEDURE F11 frame 0
+61:1     END F11
+62:1     PROCEDURE F12 RETURNS(FIXED DECIMAL(3)) by reference frame 0
+63:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+64:5       RETURN(cvt(N):DEC(3))
+65:1     END F12
+66:1   END FUNCS
+--- messages
+56:23 RETANY a returns descriptor can't be ANY
+58:24 RETSTAR a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))
+60:24 RETLENGTH a returns descriptor can't be an array, a structure, or an area
+12:10 NOTSUBROUT F1 is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
+13:9 SUBROUT P0 is a subroutine, without RETURNS, and is invoked by CALL, not as a function (13.1.5)
+14:9 ARGCOUNT F1 takes 1 arguments, not 2 (13.1.8.2)
+33:12 RETVALCVT this FIXED DECIMAL(2) value is converted to the function's type, CHARACTER(2), by the RETURN
+41:19 NORETVAL a RETURN statement in a function must return a value (13.1.6)
+46:12 BADRETVAL a LABEL value can't be converted to the function's type, FLOAT BINARY(24)
+54:12 RETVAL a RETURN statement in a subroutine can't return a value (13.1.6)

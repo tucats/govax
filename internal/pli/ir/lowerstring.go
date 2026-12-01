@@ -41,7 +41,7 @@ func (l *lowerer) textOf(e sema.Expr) Text {
 	switch e := e.(type) {
 	case *sema.Const:
 		return Text{At: Mem{Datum: l.text(e.Text)}, Length: len(e.Text)}
-	case *sema.Ref, *sema.Elem:
+	case *sema.Ref, *sema.Elem, *sema.FuncCall, *sema.Shared:
 		return l.textAt(l.placeOf(e), e.Type())
 	case *sema.Concat:
 		return l.concat(e)

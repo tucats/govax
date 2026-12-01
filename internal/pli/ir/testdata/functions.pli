@@ -1,0 +1,31 @@
+/* Functions and their values (Phase 125's A.8): in R0:R1, by reference,
+   by class VS and class D descriptors; a RETURN in a begin block; a power
+   of a function reference calling it once. */
+FUNCS: PROCEDURE OPTIONS(MAIN) RETURNS(FIXED BINARY(31));
+    DECLARE I FIXED BINARY(31), D FIXED DECIMAL(7), V CHARACTER(8) VARYING, S CHARACTER(8);
+    I = SIGN3(5);
+    D = CUBE(2)**3;
+    V = NAME('ab');
+    S = DUP('x', 3);
+    RETURN(I);
+
+SIGN3: PROCEDURE(N) RETURNS(FIXED BINARY(15));
+    DECLARE N FIXED BINARY(31);
+    BEGIN;
+        IF N > 0 THEN RETURN(1);
+    END;
+    RETURN(0);
+END SIGN3;
+CUBE: PROCEDURE(N) RETURNS(FIXED DECIMAL(2));
+    DECLARE N FIXED BINARY(31);
+    RETURN(N);
+END CUBE;
+NAME: PROCEDURE(T) RETURNS(CHARACTER(8) VARYING);
+    DECLARE T CHARACTER(*);
+    RETURN(T || '!');
+END NAME;
+DUP: PROCEDURE(T, N) RETURNS(CHARACTER(*));
+    DECLARE T CHARACTER(*), N FIXED BINARY(31);
+    RETURN(COPY(T, N));
+END DUP;
+END FUNCS;

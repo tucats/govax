@@ -68,6 +68,15 @@ func (d *dumper) block(b *Block, depth int) {
 		heading += " OPTIONS(MAIN)"
 	}
 
+	if b.Returns != nil {
+		heading += " RETURNS(" + b.Returns.String() + ") " + [...]string{
+			ResultInRegisters:         "in R0:R1",
+			ResultByReference:         "by reference",
+			ResultByVaryingDescriptor: "by class VS descriptor",
+			ResultByDynamicDescriptor: "by class D descriptor",
+		}[b.ResultBy]
+	}
+
 	d.line(b.Pos, depth, fmt.Sprintf("%s frame %d", heading, b.FrameSize))
 
 	for _, sym := range b.Symbols {
@@ -269,7 +278,12 @@ func (d *dumper) stmt(s Stmt, depth int) {
 
 		d.line(base.Pos, depth, label+text)
 	case *Return:
-		d.line(base.Pos, depth, label+"RETURN")
+		text := "RETURN"
+		if s.Value != nil {
+			text += "(" + Expression(s.Value) + ")"
+		}
+
+		d.line(base.Pos, depth, label+text)
 	case *Stop:
 		d.line(base.Pos, depth, label+"STOP")
 	case *Null:
@@ -278,15 +292,7 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		text := "CALL " + s.Proc.Name
 
 		if len(s.Args) > 0 {
-			args := make([]string, len(s.Args))
-			for i, arg := range s.Args {
-				args[i] = Expression(arg.Value)
-				if !arg.ByRef {
-					args[i] = "dummy " + args[i]
-				}
-			}
-
-			text += "(" + strings.Join(args, ", ") + ")"
+			text += "(" + argumentsText(s.Args) + ")"
 		}
 
 		d.line(base.Pos, depth, label+text)
@@ -443,6 +449,10 @@ func Expression(e Expr) string {
 		return e.Fn.String() + "(" + strings.Join(args, ", ") + "):" + e.T.Short()
 	case *Held:
 		return [...]string{"$limit", "$step", "$start"}[e.Part] + ":" + e.T.Short()
+	case *FuncCall:
+		return e.Proc.Name + "(" + argumentsText(e.Args) + "):" + e.T.Short()
+	case *Shared:
+		return "once(" + Expression(e.Of) + ")"
 	case *Convert:
 		return "cvt(" + Expression(e.Operand) + "):" + e.T.Short()
 	case *Unspec:
@@ -474,4 +484,19 @@ func Expression(e Expr) string {
 	}
 
 	return "?"
+}
+
+// argumentsText is a call's arguments as text, each passed as a dummy
+// argument marked so.
+func argumentsText(args []*Argument) string {
+	texts := make([]string, len(args))
+
+	for i, arg := range args {
+		texts[i] = Expression(arg.Value)
+		if !arg.ByRef {
+			texts[i] = "dummy " + texts[i]
+		}
+	}
+
+	return strings.Join(texts, ", ")
 }

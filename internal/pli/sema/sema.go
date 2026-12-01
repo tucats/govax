@@ -206,8 +206,10 @@ func (a *analyzer) procedure(b *ast.Block) {
 		a.notImpl(b.Pos, "a procedure with parameters")
 	}
 
-	if b.Returns != nil {
-		a.notImpl(b.Pos, "the RETURNS option")
+	// A main procedure's value is its image's exit status (13.1.6), in
+	// R0; one returned another way has no one to take it.
+	if block.HiddenResult() {
+		a.notImpl(b.Pos, "a main procedure whose RETURNS type isn't returned in R0")
 	}
 
 	for _, o := range b.Options {
@@ -235,8 +237,7 @@ func (a *analyzer) procedure(b *ast.Block) {
 
 // nested analyzes the statements of a begin block or an internal
 // procedure, and returns the begin block, which runs where it stands (an
-// internal procedure runs where it is called; one with parameters or
-// RETURNS is a later subtask's, NOTIMPL for now).
+// internal procedure runs where it is called).
 func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	block := a.blocks[s.Block]
 	outer, loops, inBegin, dos := a.block, a.loops, a.inBegin, a.dos
@@ -245,10 +246,6 @@ func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 	if block.Kind == BeginBlock {
 		a.inBegin = true
 	} else {
-		if s.Block.Returns != nil {
-			a.notImpl(s.Pos, "an internal procedure with RETURNS")
-		}
-
 		a.inBegin, a.loops = false, 0
 	}
 
@@ -273,6 +270,7 @@ func (a *analyzer) nested(s *ast.BlockStmt) *Block {
 // declaration of an EXTERNAL name is the first written.
 func (a *analyzer) settleTree(b *Block) {
 	a.settleBlock(b)
+	a.returnsOf(b)
 
 	for _, inner := range b.Blocks {
 		a.settleTree(inner)
@@ -352,11 +350,7 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 
 		return a.put(base, s)
 	case *ast.Return:
-		if s.Value != nil {
-			a.notImpl(s.Value.Position(), "RETURN with a value")
-		}
-
-		return &Return{StmtBase: base}
+		return a.returnStmt(base, s)
 	case *ast.Stop:
 		return &Stop{StmtBase: base}
 	case *ast.Null:

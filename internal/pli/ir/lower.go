@@ -111,6 +111,12 @@ type lowerer struct {
 	// stack is the statement being lowered's strings made on the stack,
 	// nil where none may be (withStack).
 	stack *stackScope
+
+	// resultRegs is a function's value's slot when it is returned in
+	// R0:R1, nil otherwise; shared are the places of the Shared
+	// expressions computed so far.
+	resultRegs *Mem
+	shared     map[*sema.Shared]Mem
 }
 
 // lowerBlock lowers a procedure: its variables' slots, the INITIAL
@@ -185,6 +191,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		l.add(&Assign{To: Mem{Slot: l.r.Link}, Value: &Register{N: R1}})
 	}
 
+	l.functionResult(b)
 	l.parameters(b)
 	l.runTimeExtents(b)
 
@@ -209,10 +216,74 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 
 	if l.current.End == nil {
 		l.add(&Line{Pos: b.EndPos})
-		l.current.End = &Return{Status: &Const{Value: l.endStatus(), W: Long}}
+
+		if b.ResultBy != sema.NoResult {
+			// A function's END reached: no value to return (13.1.6).
+			l.errorCall(ErrorNoReturn)
+		} else {
+			l.current.End = &Return{Status: &Const{Value: l.endStatus(), W: Long}}
+		}
 	}
 
 	return l.r
+}
+
+// returning is the terminator of a RETURN: from a begin block, 1 (A.5);
+// from a function whose value is in R0:R1, that value; else SS$_NORMAL.
+func (l *lowerer) returning() Terminator {
+	switch {
+	case l.r.Begin:
+		return &Return{Status: &Const{Value: 1, W: Long}}
+	case l.resultRegs != nil:
+		return &Return{Result: l.resultRegs}
+	}
+
+	return &Return{Status: &Const{Value: Normal, W: Long}}
+}
+
+// functionResult gives a function's value its place (sema's Result, functions.go):
+// for a value in R0:R1, a frame slot of eight bytes, which the routine's
+// RETURN loads; for a hidden argument's, a slot holding the address the
+// first argument gives (a class VS descriptor's string's, for VARYING), or
+// for RETURNS(CHARACTER(*)), the class D descriptor's own.
+func (l *lowerer) functionResult(b *sema.Block) {
+	sym := b.Result
+	if sym == nil {
+		return
+	}
+
+	switch b.ResultBy {
+	case sema.ResultInRegisters:
+		slot := l.hold(Control, max(8, sym.Size()), "the function's value, returned in R0:R1")
+		slot.Name, slot.Kind, slot.Sym = sym.Name, Variable, sym
+		l.vars[sym], l.ctx.vars[sym] = slot, slot
+		l.resultRegs = &Mem{Slot: slot}
+
+		return
+	case sema.ResultByDynamicDescriptor:
+		slot := l.hold(Control, 4, "the address of the class D descriptor of the function's value")
+		slot.Name, slot.Sym = sym.Name, sym
+		l.vars[sym], l.ctx.vars[sym] = slot, slot
+		l.add(&Assign{To: Mem{Slot: slot}, Value: &Arg{N: 1}})
+
+		return
+	}
+
+	slot := l.hold(Control, 4, "the address of the function's value")
+	slot.Name, slot.Kind, slot.Sym, slot.Indirect = sym.Name, Variable, sym, true
+	slot.Note = "the address of the function's value, " + sym.Type.String()
+	l.vars[sym], l.ctx.vars[sym] = slot, slot
+
+	if b.ResultBy == sema.ResultByReference {
+		l.add(&Assign{To: Mem{Slot: slot}, Value: &Arg{N: 1}})
+
+		return
+	}
+
+	// A class VS descriptor: its pointer, at 4, is the string's address.
+	desc := Mem{Slot: l.hold(Control, 4, "a descriptor's address")}
+	l.add(&Assign{To: desc, Value: &Arg{N: 1}})
+	l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: Mem{Slot: desc.Slot, Deferred: true, Offset: 4}, W: Long}})
 }
 
 // endStatus is what the routine returns in R0 at its END: SS$_NORMAL from
@@ -238,7 +309,7 @@ func (l *lowerer) begin(s *sema.Begin) {
 	after := l.pending("after the begin block")
 	l.current.End = &Branch{If: &Cmp{Rel: Eq, Left: &Load{From: status, W: Long}, Right: &Const{Value: 1, W: Long}}, Then: returned, Else: after}
 	l.place(returned)
-	l.current.End = &Return{Status: &Const{Value: Normal, W: Long}}
+	l.current.End = l.returning()
 	l.place(after)
 }
 
@@ -467,9 +538,7 @@ func (l *lowerer) statement(s sema.Stmt) {
 	case *sema.Put:
 		l.withStack(func() { l.put(s) })
 	case *sema.Return:
-		// From a begin block, 1 says it was a RETURN (A.5); SS$_NORMAL is
-		// 1 too.
-		l.current.End = &Return{Status: &Const{Value: Normal, W: Long}}
+		l.returnStmt(s)
 	case *sema.Begin:
 		l.begin(s)
 	case *sema.Call:
@@ -554,17 +623,7 @@ func (l *lowerer) stackSpace(size Value, note string) Mem {
 // block it is declared in: this one's FP when that is this block, else the
 // link walked out to it (A.6).
 func (l *lowerer) callStmt(s *sema.Call) {
-	// The callee's routine may not be made yet (a procedure called from a
-	// sibling lowered before it), but its name follows from its parent's,
-	// which is made: the parent's activation is this one or around it.
-	parent := l.ctx.routines[s.Proc.Parent]
-	name := nestedName(parent.Name, s.Proc)
-
-	var link Value = &Register{N: FP}
-	if s.Proc.Parent != l.block {
-		link = l.frameOf(parent)
-	}
-
+	name, link := l.callee(s.Proc)
 	l.add(&Call{Routine: name, Args: l.arguments(s.Args), Link: link})
 }
 
@@ -590,6 +649,9 @@ func (l *lowerer) parameters(b *sema.Block) {
 		l.ctx.vars[sym] = slot
 
 		arg := &Arg{N: i + 1}
+		if b.HiddenResult() {
+			arg.N++
+		}
 
 		if !sym.Type.Star {
 			l.add(&Assign{To: Mem{Slot: slot}, Value: arg})

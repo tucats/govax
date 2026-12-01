@@ -107,6 +107,10 @@ func (c *checker) block(b *Block) error {
 
 		return c.target(t.Else)
 	case *Return:
+		if t.Result != nil {
+			return c.place(*t.Result, 8)
+		}
+
 		return c.value(t.Status, Long)
 	case *Switch:
 		for _, b := range append(append([]*Block(nil), t.Targets...), t.Default) {
@@ -305,7 +309,12 @@ func (c *checker) stmt(s Stmt) error {
 				return fmt.Errorf("a function's value stored at %s", mem(*s.Result))
 			}
 
-			if err := c.place(*s.Result, 4); err != nil {
+			size := 4
+			if s.Quad {
+				size = 8
+			}
+
+			if err := c.place(*s.Result, size); err != nil {
 				return err
 			}
 		}
