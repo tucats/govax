@@ -208,6 +208,15 @@ func (g *routineGen) statement(s ir.Stmt) {
 	case *ir.Call:
 		g.call(s)
 
+	case *ir.SaveSP:
+		g.emit("MOVL", "the stack pointer, saved", "SP", g.mem(s.To))
+
+	case *ir.RestoreSP:
+		g.emit("MOVL", "the statement's stack room given back", g.mem(s.From), "SP")
+
+	case *ir.StackAlloc:
+		g.stackAlloc(s)
+
 	case *ir.Power:
 		g.power(s)
 
@@ -625,4 +634,18 @@ func (g *routineGen) mask() string {
 	}
 
 	return "^M<" + strings.Join(parts, ",") + ">"
+}
+
+// stackAlloc writes a StackAlloc: the size rounded up to longwords in a
+// register, subtracted from SP, and SP, the room's address, stored.
+func (g *routineGen) stackAlloc(s *ir.StackAlloc) {
+	size := g.compute(g.fitIn(s.Size, numRegisters), "")
+	g.free(size)
+
+	r := g.alloc()
+	g.emit("ADDL3", "room on the stack, in longwords", "#3", size.text, register(r))
+	g.emit("BICL2", "", "#3", register(r))
+	g.emit("SUBL2", "", register(r), "SP")
+	g.emit("MOVL", "", "SP", g.mem(s.To))
+	g.free(operand{text: register(r), reg: r})
 }

@@ -49,6 +49,8 @@ func (l *lowerer) textOf(e sema.Expr) Text {
 		return l.substr(e)
 	case *sema.Convert:
 		return l.convertText(e)
+	case *sema.BuiltinCall:
+		return l.stringCall(e)
 	}
 
 	panic(fmt.Sprintf("ir: %T as a character value", e))
@@ -98,9 +100,10 @@ func lengthValue(t Text) Value {
 }
 
 // after is a place n bytes past at, n a constant or a longword: an offset,
-// or an index of bytes added to any index the place has.
+// or an index of bytes added to any index the place has (always an index
+// for a place reached through an address, which can take no offset).
 func after(at Mem, n Value) Mem {
-	if c, ok := n.(*Const); ok {
+	if c, ok := n.(*Const); ok && !at.Deferred {
 		at.Offset += int(c.Value)
 
 		return at
@@ -125,8 +128,7 @@ func after(at Mem, n Value) Mem {
 func (l *lowerer) concat(e *sema.Concat) Text {
 	left, right := l.textOf(e.Left), l.textOf(e.Right)
 	room := left.Length + right.Length
-	slot := l.temporary(Temporary, max(room, 1), "a || value")
-	at := Mem{Slot: slot}
+	at := l.room(room, &Op{Kind: Add, Left: lengthValue(left), Right: lengthValue(right)}, "a || value")
 
 	l.add(&Move{To: Text{At: at, Length: left.Length, Len: left.Len}, From: left})
 	l.add(&Move{To: Text{At: after(at, lengthValue(left)), Length: right.Length, Len: right.Len}, From: right})

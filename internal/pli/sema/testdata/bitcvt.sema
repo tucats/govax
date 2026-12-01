@@ -36,6 +36,7 @@
 27:5     W = B
 28:5     S = cvt(B):CHAR(4)
 29:5     S = '10  ':CHAR(4)
+30:5     W = BIT(B, K):BIT(32767) VAR
 31:1   END BITCVT
 --- messages
 5:37 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to BIT(8)
@@ -57,4 +58,3 @@
 20:8 NOTBIT this FIXED BINARY(15) value is converted to a bit string for IF's test
 21:8 NOTBIT this CHARACTER(4) value is converted to a bit string as &'s operand
 23:9 NOTARITH this BIT(4) value is converted to FIXED BINARY(31) as an operand of *
-30:16 NOTIMPL BIT with a computed length is not implemented yet

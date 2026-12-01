@@ -26,6 +26,7 @@
 12:5     C = cvt(J):CHAR(14)
 13:5     J = 200003:BIN(31)
 14:5     J = 4:BIN(31)
+15:5     J = INDEX(C, 'A':CHAR(1)):BIN(31)
 16:5     J = 3:BIN(31)
 17:5     J = (7:BIN(5) / J):BIN(31)
 18:5     IF cvt(J):BIT(31) THEN
@@ -58,7 +59,6 @@
 11:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED BINARY(31) by the assignment
 12:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(5) by the assignment
 14:19 NOTARITH this BIT(1) value is converted to FIXED BINARY(31) as an operand of +
-15:9 NOTIMPL the built-in function INDEX is not implemented yet
 18:8 NOTBIT this FIXED BINARY(31) value is converted to a bit string for IF's test
 19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
 20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment

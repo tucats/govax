@@ -173,6 +173,7 @@ result is the same on every machine:
  mar/plirtl_convert.mar --MACRO--> PLIRTL_CONVERT.OBJ --+
     mar/plirtl_bits.mar --MACRO--> PLIRTL_BITS.OBJ    --+
  mar/plirtl_picture.mar --MACRO--> PLIRTL_PICTURE.OBJ --+
+  mar/plirtl_string.mar --MACRO--> PLIRTL_STRING.OBJ  --+
                        plirtl.opt (clusters, GSMATCH) --+
 ```
 
@@ -191,7 +192,7 @@ and a jump to the routine. A program linked against the library calls
 the entry, never the routine, so the routines can move as the library
 grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
 in the options file, is what lets a program linked today run with a
-later library. The vector holds twenty entries so far: `PLIG$VERSION`
+later library. The vector holds twenty-six entries so far: `PLIG$VERSION`
 (offset 0), `PLIG$STOP` (8), the stream output a compiled PUT LIST
 calls, `PLIG$PUT_BEGIN` (16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END`
 (32), in `plirtl_stream.mar`; the conversions between packed decimal
@@ -205,7 +206,9 @@ bits, `PLIG$CVT_TEXT` (88), `PLIG$CVT_FROM_TEXT` (96),
 `PLIG$CVT_BITS_TEXT` (120), and `PLIG$CVT_TEXT_BITS` (128), in
 `plirtl_convert.mar`; and the pictures', `PLIG$PIC_EDIT` (136),
 `PLIG$PIC_VALUE` (144), and `PLIG$PIC_VALID` (152), in
-`plirtl_picture.mar`. A routine one module calls in another without its
+`plirtl_picture.mar`; and the string built-ins', `PLIG$INDEX` (160),
+`PLIG$SEARCH` (168), `PLIG$VERIFY` (176), `PLIG$COPY` (184),
+`PLIG$TRANSLATE` (192), and `PLIG$TRIM` (200), in `plirtl_string.mar`. A routine one module calls in another without its
 being part of the interface, as PUT LIST calls `PLIG$$EDIT_NUMBER`, has
 a global name with two dollar signs and no vector entry.
 

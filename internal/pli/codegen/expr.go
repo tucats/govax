@@ -285,6 +285,14 @@ func (g *routineGen) mem(m ir.Mem) string {
 		panic("codegen: an indexed place where none can be")
 	}
 
+	if m.Deferred {
+		if m.Offset != 0 {
+			panic("codegen: an offset from a place reached through an address, where no index can be")
+		}
+
+		return "@" + g.slotSymbol(m.Slot) + "(FP)"
+	}
+
 	if m.Slot != nil {
 		return withOffset(g.slotSymbol(m.Slot), m.Offset) + "(FP)"
 	}
@@ -305,6 +313,24 @@ func (g *routineGen) mem(m ir.Mem) string {
 // other reached through the element's address, MOVAB ...[R0],R0 and (R0).
 // The register is held until the operand is freed.
 func (g *routineGen) place(m ir.Mem, size int) operand {
+	// A place reached through an address can't have a displacement after
+	// the deferral: its offset becomes (part of) an index of bytes.
+	if m.Deferred && m.Offset != 0 {
+		offset := &ir.Const{Value: int64(m.Offset), W: ir.Long}
+
+		switch {
+		case m.Index == nil:
+			m.Index = offset
+		case m.Scale == 1:
+			m.Index = &ir.Op{Kind: ir.Add, Left: m.Index, Right: offset}
+		default:
+			bytes := &ir.Op{Kind: ir.Mul, Left: m.Index, Right: &ir.Const{Value: int64(m.Scale), W: ir.Long}}
+			m.Index = &ir.Op{Kind: ir.Add, Left: bytes, Right: offset}
+		}
+
+		m.Offset, m.Scale = 0, 1
+	}
+
 	if m.Index == nil {
 		return operand{text: g.mem(m), reg: -1}
 	}

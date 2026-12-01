@@ -39,6 +39,16 @@ func init() {
 		"CHARACTER": (*analyzer).charBuiltin,
 		"BIT":       (*analyzer).bitBuiltin,
 		"VALID":     (*analyzer).validBuiltin,
+		"COLLATE":   (*analyzer).collateBuiltin,
+		"HIGH":      func(a *analyzer, c *builtinCall) Expr { return a.fillBuiltin(c, FnHigh, 0xFF) },
+		"LOW":       func(a *analyzer, c *builtinCall) Expr { return a.fillBuiltin(c, FnLow, 0) },
+		"COPY":      (*analyzer).copyBuiltin,
+		"INDEX":     (*analyzer).indexBuiltin,
+		"SEARCH":    func(a *analyzer, c *builtinCall) Expr { return a.scanBuiltin(c, FnSearch) },
+		"VERIFY":    func(a *analyzer, c *builtinCall) Expr { return a.scanBuiltin(c, FnVerify) },
+		"TRANSLATE": (*analyzer).translateBuiltin,
+		"TRIM":      (*analyzer).trimBuiltin,
+		"BOOL":      (*analyzer).boolBuiltin,
 	}
 }
 

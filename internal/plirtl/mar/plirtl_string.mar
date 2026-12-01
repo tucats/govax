@@ -1,0 +1,281 @@
+	.TITLE	PLIRTL_STRING - the string built-in functions
+	.IDENT	/V1.0/
+;
+; PL/I's string built-in functions a compiled program computes (the 1983
+; manual's 19.2; docs/planning/PHASE-124 - PLI strings bits and
+; pictures.md, A.9), each argument the address of a string's descriptor:
+; class S for a character string, class UBS for a bit string (DSC$W_LENGTH
+; bits from DSC$L_POS bits past the byte DSC$A_POINTER addresses).
+;
+;	PLIG$INDEX(s, c)		where c first stands in s, in R0
+;	PLIG$SEARCH(s, c)		s's first character that is in c
+;	PLIG$VERIFY(s, c)		s's first character that isn't in c
+;	PLIG$COPY(s, n, result)		n copies of s
+;	PLIG$TRANSLATE(s, c, d, result)	s translated, d 0 for COLLATE()
+;	PLIG$TRIM(s, e, f, length)	TRIM, e and f 0 for blanks
+;
+; A position counts from 1, 0 meaning "not there". SEARCH, VERIFY, TRIM,
+; and TRANSLATE build a table of 256 bytes on the stack, one per character
+; code, for the VAX's SCANC, SPANC, and MOVTC: the instructions that look
+; each character of a string up in a table. internal/pli/strfn defines
+; each function in Go, the rule these routines are held to (and the
+; compiler's constant folding).
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields
+	$SSDEF				; SS$_NORMAL
+
+TABLE		= -256			; a routine's table, its frame's first
+					;  256 bytes
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$INDEX(s, c)
+;
+; INDEX(s, c): the position in s where c first stands, 0 if nowhere or if
+; either is null. Two character strings are searched by MATCHC; two bit
+; strings a bit at a time, c compared with s at each place by EXTZV.
+;
+	.ENTRY	PLIG$INDEX,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVL	4(AP),R6		; s's descriptor
+	MOVL	8(AP),R7		; c's
+	MOVZWL	DSC$W_LENGTH(R6),R8	; s's length
+	MOVZWL	DSC$W_LENGTH(R7),R9	; c's
+	BEQL	80$			; c null: 0
+	CMPL	R9,R8
+	BGTR	80$			; c longer than s: nowhere
+	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_UBS
+	BEQL	20$
+	MATCHC	R9,@DSC$A_POINTER(R7),R8,@DSC$A_POINTER(R6)
+	BNEQ	80$			; not found
+	SUBL2	DSC$A_POINTER(R6),R3	; R3 is past the match: its end's
+	SUBL3	R9,R3,R0		;  offset, less c's length, is the
+	INCL	R0			;  start's, and 1 more its position
+	RET
+	;
+	; Bit strings: at each place i from 0 to ls-lc, c's bits against s's.
+	;
+20$:	CLRL	R10			; i
+22$:	ADDL3	R9,R10,R0
+	CMPL	R0,R8
+	BGTR	80$			; c no longer fits
+	CLRL	R11			; j, the bit of c
+24$:	CMPL	R11,R9
+	BGEQ	30$			; every bit matched
+	ADDL3	DSC$L_POS(R7),R11,R0
+	EXTZV	R0,#1,@DSC$A_POINTER(R7),R1
+	ADDL3	R10,R11,R0
+	ADDL2	DSC$L_POS(R6),R0
+	EXTZV	R0,#1,@DSC$A_POINTER(R6),R2
+	CMPL	R1,R2
+	BNEQ	26$
+	INCL	R11
+	BRB	24$
+26$:	INCL	R10
+	BRB	22$
+30$:	ADDL3	#1,R10,R0		; found at i: position i+1
+	RET
+80$:	CLRL	R0
+	RET
+
+;
+; PLIG$SEARCH(s, c)
+;
+; SEARCH(s, c): the position of s's first character that is anywhere in c,
+; 0 if none is. A table with 1 for each of c's characters, then SCANC,
+; which stops at the first character whose table entry has the mask's
+; bit.
+;
+	.ENTRY	PLIG$SEARCH,^M<R2,R3,R4,R5,R6>
+	SUBL2	#256,SP
+	PUSHL	8(AP)
+	CALLS	#1,TABLE_OF		; the table, at the frame's start
+	MOVL	4(AP),R6		; s's descriptor
+	MOVZWL	DSC$W_LENGTH(R6),R0
+	SCANC	R0,@DSC$A_POINTER(R6),TABLE(FP),#1
+	BRB	FOUND
+
+;
+; PLIG$VERIFY(s, c)
+;
+; VERIFY(s, c): the position of s's first character that is nowhere in c,
+; 0 if every one is somewhere in it. The same table, then SPANC, which
+; stops at the first character whose entry lacks the mask's bit.
+;
+	.ENTRY	PLIG$VERIFY,^M<R2,R3,R4,R5,R6>
+	SUBL2	#256,SP
+	PUSHL	8(AP)
+	CALLS	#1,TABLE_OF
+	MOVL	4(AP),R6
+	MOVZWL	DSC$W_LENGTH(R6),R0
+	SPANC	R0,@DSC$A_POINTER(R6),TABLE(FP),#1
+	;
+	; SCANC and SPANC leave in R0 the bytes left, the one they stopped at
+	; among them, 0 if they stopped at none: the position is the length
+	; less that, plus 1.
+	;
+FOUND:	TSTL	R0
+	BEQL	10$
+	MOVZWL	DSC$W_LENGTH(R6),R1
+	SUBL3	R0,R1,R0
+	INCL	R0
+10$:	RET
+
+;
+; TABLE_OF(c): fills the 256 bytes at the caller's frame's start (its
+; FP-256, the FP the call saved) with 0, and 1 for each character of the
+; string c describes.
+;
+TABLE_OF:
+	.WORD	^M<R2,R3,R4,R5,R6>
+	MOVL	12(FP),R6		; the caller's FP
+	MOVAB	TABLE(R6),R6		; its table
+	MOVC5	#0,(R6),#0,#256,(R6)
+	MOVL	4(AP),R2		; c's descriptor
+	MOVZWL	DSC$W_LENGTH(R2),R3
+	MOVL	DSC$A_POINTER(R2),R2
+10$:	DECL	R3
+	BLSS	20$
+	MOVZBL	(R2)+,R0
+	MOVB	#1,(R6)[R0]
+	BRB	10$
+20$:	RET
+
+;
+; PLIG$COPY(s, n, result)
+;
+; COPY(s, n): n copies of s, one after another, n itself (not its
+; address) at least 0. result has room for them: a character string's by
+; MOVC3, a bit string's by PLIRTL_BITS's PLIG$BIT_MOVE, given a descriptor
+; of each copy's place in turn. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$COPY,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	MOVL	4(AP),R6		; s's descriptor
+	MOVL	12(AP),R7		; the result's
+	MOVL	8(AP),R8		; n
+	BLEQ	90$
+	MOVZWL	DSC$W_LENGTH(R6),R9	; s's length
+	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_UBS
+	BEQL	20$
+	MOVL	DSC$A_POINTER(R7),R3	; where the next copy goes
+10$:	MOVC3	R9,@DSC$A_POINTER(R6),(R3) ; leaves R3 past it
+	SOBGTR	R8,10$
+	BRB	90$
+	;
+	; Bit strings: a descriptor of each copy's place, on the stack, the
+	; result's with s's length and a position s's length further on each
+	; time.
+	;
+20$:	SUBL2	#12,SP
+	MOVQ	(R7),(SP)		; the result's descriptor, copied
+	MOVL	DSC$L_POS(R7),DSC$L_POS(SP)
+	MOVW	R9,DSC$W_LENGTH(SP)	; each copy s's length
+	MOVL	SP,R2
+22$:	PUSHL	R2
+	PUSHL	R6
+	CALLS	#2,L^PLIG$BIT_MOVE
+	ADDL2	R9,DSC$L_POS(R2)
+	SOBGTR	R8,22$
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$TRANSLATE(s, c, d, result)
+;
+; TRANSLATE(s, c, d): s's characters into result, as long as s, each one
+; found in d replaced by c's character at the place it is first found
+; there, c padded with blanks to d's length; d 0 for TRANSLATE(s, c), d
+; being COLLATE(). A table of 256 bytes, each code's replacement: itself,
+; then d's characters given c's from the last back, so that the first place
+; a character stands in d is the one that counts; MOVTC translates
+; through it. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$TRANSLATE,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	SUBL2	#256,SP
+	MOVAB	TABLE(FP),R6		; the table
+	MOVL	8(AP),R7		; c's descriptor
+	MOVZWL	DSC$W_LENGTH(R7),R8	; c's length
+	MOVL	12(AP),R9		; d's descriptor, or 0
+	BNEQ	10$
+	;
+	; No d: the table is c's characters, blanks past them.
+	;
+	CMPL	R8,#256
+	BLEQ	5$
+	MOVL	#256,R8
+5$:	MOVC5	R8,@DSC$A_POINTER(R7),#^A/ /,#256,(R6)
+	BRB	30$
+10$:	CLRL	R0			; each code itself
+12$:	MOVB	R0,(R6)[R0]
+	AOBLSS	#256,R0,12$
+	MOVZWL	DSC$W_LENGTH(R9),R2	; k, from d's length back
+20$:	DECL	R2
+	BLSS	30$
+	MOVB	#^A/ /,R1		; c's character at k, a blank past c
+	CMPL	R2,R8
+	BGEQ	22$
+	MOVL	DSC$A_POINTER(R7),R1
+	MOVB	(R1)[R2],R1
+22$:	MOVL	DSC$A_POINTER(R9),R3
+	MOVZBL	(R3)[R2],R3		; d's character at k
+	MOVB	R1,(R6)[R3]
+	BRB	20$
+30$:	MOVL	4(AP),R7		; s's descriptor
+	MOVL	16(AP),R9		; the result's
+	MOVZWL	DSC$W_LENGTH(R7),R0
+	MOVTC	R0,@DSC$A_POINTER(R7),#^A/ /,(R6),R0,@DSC$A_POINTER(R9)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$TRIM(s, e, f, length)
+;
+; TRIM(s, e, f): the characters of e taken from s's left while its first
+; is one of them, then f's from its right; e and f 0 for TRIM(s), blanks.
+; Returns in R0 how many characters are taken from the left, and stores at
+; length how many are left: the result is that part of s. The left by
+; SPANC through a table of e's characters (SKPC of a blank for none); the
+; right a character at a time back from the end, through f's table.
+;
+	.ENTRY	PLIG$TRIM,^M<R2,R3,R4,R5,R6,R7,R8>
+	SUBL2	#256,SP
+	MOVL	4(AP),R6		; s's descriptor
+	MOVZWL	DSC$W_LENGTH(R6),R7	; its length
+	MOVL	DSC$A_POINTER(R6),R8	; its characters
+	MOVL	8(AP),R0		; e
+	BNEQ	10$
+	SKPC	#^A/ /,R7,(R8)		; blanks off the left
+	BRB	20$
+10$:	PUSHL	R0
+	CALLS	#1,TABLE_OF
+	SPANC	R7,(R8),TABLE(FP),#1
+	;
+	; R0 is what is left and R1 where it starts: the characters taken
+	; are the length less what is left.
+	;
+20$:	SUBL3	R0,R7,R6		; taken from the left
+	MOVL	R0,R7			; left
+	MOVL	R1,R8			; where it starts
+	MOVL	12(AP),R0		; f
+	BNEQ	30$
+	MOVAB	TABLE(FP),R2		; none: a table of a blank alone
+	MOVC5	#0,(R2),#0,#256,(R2)
+	MOVB	#1,TABLE+^A/ /(FP)
+	BRB	40$
+30$:	PUSHL	R0
+	CALLS	#1,TABLE_OF
+40$:	TSTL	R7			; the right, a character at a time
+	BEQL	50$
+	MOVZBL	-1(R8)[R7],R0		; the last
+	TSTB	TABLE(FP)[R0]
+	BEQL	50$			; not one of f's
+	DECL	R7
+	BRB	40$
+50$:	MOVL	R7,@16(AP)		; the length left
+	MOVL	R6,R0			; and how many taken from the left
+	RET
+
+	.END

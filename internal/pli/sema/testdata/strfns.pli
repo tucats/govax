@@ -1,0 +1,23 @@
+/* The string built-ins (Phase 124's A.9). */
+STRFNS: PROCEDURE OPTIONS(MAIN);
+    DECLARE S CHARACTER(11), V CHARACTER(40) VARYING, N FIXED BINARY(15);
+    DECLARE B BIT(8), K FIXED BINARY(31);
+
+    V = COLLATE();
+    V = HIGH(3) || LOW(2);
+    V = HIGH(N);
+    V = COPY('ab', 3);
+    V = COPY(S, 2);
+    V = COPY(S, N);
+    V = COPY(S, 3000);
+    K = INDEX(S, 'LO') + INDEX('ABC', 'C') + INDEX(B, '1'B) + INDEX(S, B);
+    K = SEARCH(S, 'OW') + VERIFY(S, 'HEL') + SEARCH('ABC', 'C');
+    V = TRANSLATE(S, 'abc', 'ABC') || TRANSLATE('ABC', 'x', 'B') || TRANSLATE(S, 'x');
+    V = TRIM(S) || TRIM('  A  ') || TRIM(S, '0', ' ');
+    V = TRIM(S, '0');
+    B = BOOL(B, '1'B, '0110'B) | BOOL('1100'B, '1010'B, '0001'B);
+    V = CHARACTER(K, N);
+    B = BIT(K, N);
+    IF COPY(S, N) = S THEN K = 1;
+    IF HIGH(N) = S THEN K = 1;
+END STRFNS;

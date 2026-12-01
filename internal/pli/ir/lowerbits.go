@@ -162,8 +162,13 @@ func (l *lowerer) bitValue(e sema.Expr) (Value, Value) {
 	case *sema.Concat:
 		return l.shortConcat(e)
 	case *sema.BuiltinCall:
-		// VALID, the one built-in whose value is a bit string so far.
-		return l.validPicture(e.Args[0]), nil
+		if e.Fn == sema.FnValid {
+			return l.validPicture(e.Args[0]), nil
+		}
+
+		b := l.bitCall(e)
+
+		return &Field{At: b.At, Size: b.size()}, b.Len
 	case *sema.Unary:
 		v, n := l.bitValue(e.Operand)
 
@@ -274,6 +279,10 @@ func (l *lowerer) bitsOf(e sema.Expr) bitStr {
 		}
 	case *sema.Convert:
 		return l.convertBits(e)
+	case *sema.BuiltinCall:
+		if e.Fn != sema.FnValid {
+			return l.bitCall(e)
+		}
 	}
 
 	v, n := l.bitValue(e)

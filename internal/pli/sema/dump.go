@@ -321,6 +321,12 @@ func Expression(e Expr) string {
 	case *Const:
 		switch e.T.Kind {
 		case Character, Picture:
+			// Characters a terminal can't show (COLLATE's, HIGH's) are
+			// written as Go writes them, in a quoted string.
+			if strings.IndexFunc(e.Text, func(r rune) bool { return r < ' ' || r > '~' }) >= 0 {
+				return fmt.Sprintf("%q", e.Text) + ":" + e.T.Short()
+			}
+
 			return "'" + strings.ReplaceAll(e.Text, "'", "''") + "':" + e.T.Short()
 		case Bit:
 			return "'" + e.Text + "'B"

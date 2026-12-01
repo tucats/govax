@@ -1647,8 +1647,36 @@ naming the rule; one with two signs, `%PLIG-E-DUPSIGN`. A negative value
 given a picture that can't show a sign is the ERROR condition, and so are
 characters a picture couldn't have made when its value is needed; until
 ON-units come, the program stops with `%OTS-F-OUTCONERR` or
-`%OTS-F-INPCONERR`. The other string built-in functions are still to
-come.
+`%OTS-F-INPCONERR`.
+
+**The string built-in functions** (19.2):
+
+| Function | Value |
+|---|---|
+| `COLLATE()` | the 256 character codes in order, CHARACTER(256) |
+| `HIGH(l)`, `LOW(l)` | l characters of code 255, or of code 0 |
+| `COPY(s, n)` | n copies of s, a character or bit string |
+| `INDEX(s, c)` | where c first stands in s, 0 if nowhere or either is null |
+| `SEARCH(s, c)` | where s's first character that is in c stands, 0 if none |
+| `VERIFY(s, c)` | where s's first character that isn't in c stands, 0 if every one is |
+| `TRANSLATE(s, c, d)` | s, each character found in d replaced by c's at the same place (c padded with blanks); without d, d is `COLLATE()`, so every character past c's length becomes a blank |
+| `TRIM(s)`, `TRIM(s, e, f)` | s without its leading and trailing blanks, or without e's characters on the left and f's on the right |
+| `BOOL(x, y, z)` | for each pair of bits of x and y, z's first bit for (0,0), its second for (0,1), its third for (1,0), its fourth for (1,1): `'0110'B` is exclusive or |
+
+```pli
+S = 'HELLO WORLD';
+K = INDEX(S, 'WOR');                   /* 7 */
+K = VERIFY(S, 'HEL');                  /* 5, the O */
+V = TRANSLATE(S, 'hel', 'HEL');        /* 'hellO WORlD' */
+V = TRIM('  XY  ');                    /* 'XY' */
+V = COPY('-=', N);                     /* N = 4: '-=-=-=-=' */
+```
+
+With constant arguments each is computed when compiling. A string whose
+length is known only when the program runs, such as `COPY(s, n)` with a
+computed n, `HIGH(n)`, or `CHARACTER(x, n)`, is made on the stack and
+given back at the statement's end; for now it may be used only in an
+assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 
 ## 7. Control flow and procedures
 
@@ -1878,8 +1906,8 @@ any shareable image, and take the built-in copy only if they find none:
 
 **Building your own.** The system volume holds the library's MACRO
 sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
-`PLIRTL_STREAM.MAR`, `PLIRTL_CONVERT.MAR`, `PLIRTL_BITS.MAR`, and
-`PLIRTL_PICTURE.MAR`, with the options
+`PLIRTL_STREAM.MAR`, `PLIRTL_CONVERT.MAR`, `PLIRTL_BITS.MAR`,
+`PLIRTL_PICTURE.MAR`, and `PLIRTL_STRING.MAR`, with the options
 file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
 assembles and links them into a new version of
 `SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
@@ -1893,6 +1921,7 @@ $ MACRO PLIRTL_STREAM
 $ MACRO PLIRTL_CONVERT
 $ MACRO PLIRTL_BITS
 $ MACRO PLIRTL_PICTURE
+$ MACRO PLIRTL_STRING
 $ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 $ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
 ```
@@ -2080,6 +2109,13 @@ The choices so far:
   whole, the item that much wider; a line a SKIP began and nothing was
   put in not written at image exit.
 - **A replication factor** (`(3)'AB'`) is at most 32,767.
+- **The string built-ins.** COPY of a negative count, and HIGH, LOW,
+  CHARACTER, and BIT of a negative length, give a null string (19.2 asks
+  for 0 or more). A string of a computed length is made only in an
+  assignment or a PUT statement, as described in
+  [section 6.10](#610-strings-bits-and-pictures). INDEX of a bit string
+  and a character string compares characters, the bits made 0s and 1s,
+  as a comparison does.
 - **Pictures.** A picture is edited by the VAX's EDITPC with a pattern
   made from it when compiling, then two fix-ups (Y's zeros, and T, I, and
   R's letters), all in GOVAX$PLIRTL so that assignment and PUT LIST share

@@ -149,6 +149,12 @@ func Statement(s Stmt) string {
 		return fmt.Sprintf("assign %s = %s", mem(s.To), value(s.Value))
 	case *Move:
 		return fmt.Sprintf("move %s = %s", text(s.To), text(s.From))
+	case *SaveSP:
+		return fmt.Sprintf("savesp %s", mem(s.To))
+	case *RestoreSP:
+		return fmt.Sprintf("restoresp %s", mem(s.From))
+	case *StackAlloc:
+		return fmt.Sprintf("stackalloc %s = %s bytes", mem(s.To), value(s.Size))
 	case *Call:
 		args := make([]string, len(s.Args))
 		for i, a := range s.Args {
@@ -246,11 +252,14 @@ func terminator(t Terminator) string {
 	return "?"
 }
 
-// mem is a place: its slot's or datum's name, and its offset.
+// mem is a place: its slot's or datum's name, and its offset; @ before a
+// slot that holds the place's address.
 func mem(m Mem) string {
 	name := "?"
 
 	switch {
+	case m.Slot != nil && m.Deferred:
+		name = "@" + m.Slot.Name
 	case m.Slot != nil:
 		name = m.Slot.Name
 	case m.Datum != nil:

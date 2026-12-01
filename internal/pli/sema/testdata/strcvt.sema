@@ -20,6 +20,7 @@
 13:5     C = cvt(X):CHAR(14)
 14:5     C = cvt(S):CHAR(2)
 15:5     C = '  12        ':CHAR(12)
+16:5     C = CHARACTER(cvt(K):CHAR(14), K):CHAR(32767) VAR
 18:5     C = cvt(B):CHAR(4)
 21:5     D = -15.00000:DEC(7,5)
 22:5     D = cvt('1.2.3':CHAR(5)):DEC(7,5)
@@ -37,7 +38,6 @@
 9:9 ASSIGNCVT this FLOAT DECIMAL(2) value is converted to CHARACTER(12) by the assignment
 10:9 ASSIGNCVT this FIXED DECIMAL(7,5) value is converted to CHARACTER(12) by the assignment
 11:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(8) VARYING by the assignment
-16:22 NOTIMPL CHARACTER with a computed length is not implemented yet
 17:22 BADLENGTH the result length of CHARACTER must be an integer constant from 0 to 32767
 21:9 ASSIGNCVT this CHARACTER(8) value is converted to FIXED DECIMAL(7,5) by the assignment
 22:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED DECIMAL(7,5) by the assignment

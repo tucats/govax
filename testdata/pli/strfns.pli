@@ -1,0 +1,50 @@
+/* The string built-in functions (19.2): COLLATE, HIGH, LOW, COPY, INDEX,
+   SEARCH, VERIFY, TRANSLATE, TRIM, and BOOL, folded from constants and
+   computed when the program runs, and CHARACTER and BIT of a computed
+   length, made on the stack. */
+STRFNS: PROCEDURE OPTIONS(MAIN);
+    DECLARE S CHARACTER(11), C CHARACTER(10), V CHARACTER(40) VARYING;
+    DECLARE S2 CHARACTER(8), N FIXED BINARY(15), K FIXED BINARY(31);
+    DECLARE X BIT(4), Y BIT(4), Z BIT(4), BB BIT(3), BV BIT(12);
+    DECLARE D FIXED DECIMAL(5,2);
+
+    PUT SKIP LIST(LENGTH(COLLATE()), SUBSTR(COLLATE(), 66, 3));
+    N = 5;
+    V = HIGH(N);
+    PUT SKIP LIST(LENGTH(V), V = HIGH(5), V > 'zzzz');
+    V = LOW(N - 2);
+    PUT SKIP LIST(LENGTH(V), V < ' ');
+
+    PUT SKIP LIST(COPY('ab', 3));
+    N = 4;
+    V = COPY('-=', N);
+    PUT SKIP LIST(V, LENGTH(V));
+    S = 'HELLO WORLD';
+    PUT SKIP LIST(COPY(SUBSTR(S, 1, 2), 3));
+    BB = '101'B;
+    BV = COPY(BB, N);
+    PUT SKIP LIST(BV, COPY('10'B, 3));
+
+    PUT SKIP LIST(INDEX(S, 'WOR'), INDEX(S, 'XYZ'), INDEX(S, ''), INDEX('ABCDEF', 'CD'));
+    PUT SKIP LIST(INDEX(BV, '11'B), SEARCH(S, 'OW'), VERIFY(S, 'HEL'), VERIFY('123', '0123456789'));
+    PUT SKIP LIST('[' || TRANSLATE(S, 'hel', 'HEL') || ']');
+    PUT SKIP LIST('[' || TRANSLATE(S, '*') || ']');
+
+    C = '  XY';
+    V = TRIM(C);
+    PUT SKIP LIST('[' || V || ']', LENGTH(V));
+    S2 = '000123';
+    PUT SKIP LIST('[' || TRIM(S2, '0', ' ') || ']', '[' || TRIM(S2, '', ' ') || ']', '[' || TRIM('  AB  ') || ']');
+
+    X = '1100'B;
+    Y = '1010'B;
+    Z = '0111'B;
+    PUT SKIP LIST(BOOL('1100'B, '1010'B, '0110'B), BOOL(X, Y, '0001'B), BOOL(X, Y, Z));
+
+    D = 12.5;
+    N = 5;
+    V = CHARACTER(D, N);
+    PUT SKIP LIST('[' || V || ']', LENGTH(V));
+    BV = BIT('1011', N + 1);
+    PUT SKIP LIST(BV);
+END STRFNS;

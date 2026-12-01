@@ -482,6 +482,23 @@ const (
 
 	// FnValid is VALID(x), x a reference to a picture (19.2): BIT(1).
 	FnValid
+
+	// The string built-ins a program computes (19.2; Phase 124's A.9),
+	// typed in sema's stringfns.go: INDEX, SEARCH, and VERIFY are FIXED
+	// BINARY(31); COPY, HIGH, LOW, TRANSLATE, and TRIM strings; BOOL a bit
+	// string; FnCharacter and FnBit are CHARACTER(x, n) and BIT(x, n) of a
+	// computed n, their x already converted to a string.
+	FnIndex
+	FnSearch
+	FnVerify
+	FnCopy
+	FnHigh
+	FnLow
+	FnTranslate
+	FnTrim
+	FnBool
+	FnCharacter
+	FnBit
 )
 
 // fnNames are the built-ins' names.
@@ -489,7 +506,8 @@ var fnNames = [...]string{
 	"ABS", "SIGN", "MAX", "MIN", "MOD", "FLOOR", "CEIL", "TRUNC", "ROUND",
 	"ACOS", "ASIN", "ATAN", "ATAND", "ATANH", "COS", "COSD", "COSH", "EXP", "LOG",
 	"LOG10", "LOG2", "SIN", "SIND", "SINH", "SQRT", "TAN", "TAND", "TANH",
-	"VALID",
+	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
+	"BOOL", "CHARACTER", "BIT",
 }
 
 // String is the built-in's name.

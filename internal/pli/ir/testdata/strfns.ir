@@ -1,0 +1,187 @@
+routine STRFNS main frame 196
+  slot  S      -59   11  CHARACTER(11)
+  slot  V      -46   42  CHARACTER(40) VARYING
+  slot  N      -48   2   FIXED BINARY(15)
+  slot  B      -60   1   BIT(8)
+  slot  K      -4    4   FIXED BINARY(31)
+  slot  $T1    -64   4   a string's length
+  slot  $T2    -68   4   a string's length
+  slot  $T3    -72   4   the stack pointer at the statement's start
+  slot  $T4    -76   4   a HIGH value
+  slot  $D1    -84   8   a LIST item's descriptor
+  slot  $D2    -92   8   a LIST item's descriptor
+  slot  $T5    -96   4   a string's length
+  slot  $T6    -100  4   a || value
+  slot  $T7    -104  4   a string's length
+  slot  $T8    -108  4   a string's length
+  slot  $D3    -116  8   a LIST item's descriptor
+  slot  $D4    -124  8   a LIST item's descriptor
+  slot  $D5    -132  8   a LIST item's descriptor
+  slot  $D6    -140  8   a LIST item's descriptor
+  slot  $T9    -152  11  a TRANSLATE value
+  slot  $T10   -156  1   a BOOL value
+  slot  $D7    -168  12  a bit string's descriptor
+  slot  $D8    -180  12  a bit string's descriptor
+  slot  $T11   -196  14  a converted value
+  datum $K1    text "\xff"
+  datum $K2    descriptor S T length 1 (prototype)
+  datum $K3    descriptor S T length 32767 (prototype)
+  datum $K4    descriptor S T length 11 (prototype)
+  datum $K5    text "!"
+  datum $K6    text "LO"
+  datum $K7    descriptor S T length 2 (prototype)
+  datum $K8    text "OW"
+  datum $K9    text "HEL"
+  datum $K10   descriptor S T length 3 (prototype)
+  datum $K11   text "ABC"
+  datum $K12   text "abc"
+  datum $K13   text "0"
+  datum $K14   text " "
+  datum $K15   bits '1'B
+  datum $K16   descriptor UBS VU length 8 (prototype)
+  datum $K17   descriptor UBS VU length 1 -> $K15
+  datum $K18   descriptor SD L length 4 digits 31 scale 0 (prototype)
+  datum $K19   descriptor S T length 14 (prototype)
+  datum $K20   control SKIP(0)
+  datum $K21   text "-"
+B1:
+  ; line 2
+  ; line 6
+  assign $T1 = cvt.L(N.W)
+  when lt($T1.L, 0.L) {assign $T1 = 0.L}
+  when gt($T1.L, 32767.L) {assign $T1 = 32767.L}
+  assign $T2 = $T1.L
+  savesp $T3
+  stackalloc $T4 = $T2.L bytes
+  move $D1(8) = $K2(8)
+  assign $D1+4 = addr($K1)
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(@$T4)
+  assign $D2 = cvt.W($T2.L)
+  call PLIG$COPY(addr($D1), $T2.L, addr($D2))
+  assign $T5 = $T2.L
+  when gt($T5.L, 40.L) {assign $T5 = 40.L}
+  move V+2($T5.L<=40) = @$T4($T5.L<=32767)
+  assign V = cvt.W($T5.L)
+  restoresp $T3
+  ; line 7
+  assign $T1 = cvt.L(N.W)
+  when lt($T1.L, 0.L) {assign $T1 = 0.L}
+  when gt($T1.L, 32767.L) {assign $T1 = 32767.L}
+  assign $T2 = $T1.L
+  assign $T3 = mul(11.L, $T2.L)
+  savesp $T4
+  stackalloc $T5 = $T3.L bytes
+  move $D1(8) = $K4(8)
+  assign $D1+4 = addr(S)
+  move $D2(8) = $K3(8)
+  assign $D2+4 = addr(@$T5)
+  assign $D2 = cvt.W($T3.L)
+  call PLIG$COPY(addr($D1), $T2.L, addr($D2))
+  stackalloc $T6 = add($T3.L, 1.L) bytes
+  move @$T6($T3.L<=32767) = @$T5($T3.L<=32767)
+  move @$T6[$T3.L*1](1) = $K5(1)
+  assign $T7 = add($T3.L, 1.L)
+  when gt($T7.L, 32767.L) {assign $T7 = 32767.L}
+  assign $T8 = $T7.L
+  when gt($T8.L, 40.L) {assign $T8 = 40.L}
+  move V+2($T8.L<=40) = @$T6($T8.L<=32768)
+  assign V = cvt.W($T8.L)
+  restoresp $T4
+  ; line 8
+  move $D1(8) = $K4(8)
+  assign $D1+4 = addr(S)
+  move $D2(8) = $K7(8)
+  assign $D2+4 = addr($K6)
+  call $T1 = PLIG$INDEX(addr($D1), addr($D2))
+  move $D3(8) = $K4(8)
+  assign $D3+4 = addr(S)
+  move $D4(8) = $K7(8)
+  assign $D4+4 = addr($K8)
+  call $T2 = PLIG$SEARCH(addr($D3), addr($D4))
+  move $D5(8) = $K4(8)
+  assign $D5+4 = addr(S)
+  move $D6(8) = $K10(8)
+  assign $D6+4 = addr($K9)
+  call $T3 = PLIG$VERIFY(addr($D5), addr($D6))
+  assign K = add(add($T1.L, $T2.L), $T3.L)
+  ; line 9
+  move $D1(8) = $K10(8)
+  assign $D1+4 = addr($K11)
+  move $D2(8) = $K4(8)
+  assign $D2+4 = addr(S)
+  move $D3(8) = $K10(8)
+  assign $D3+4 = addr($K12)
+  move $D4(8) = $K4(8)
+  assign $D4+4 = addr($T9)
+  call PLIG$TRANSLATE(addr($D2), addr($D3), addr($D1), addr($D4))
+  move V+2(11) = $T9(11)
+  assign V = cvt.W(11.L)
+  ; line 10
+  move $D5(8) = $K4(8)
+  assign $D5+4 = addr(S)
+  move $D6(8) = $K2(8)
+  assign $D6+4 = addr($K13)
+  move $D1(8) = $K2(8)
+  assign $D1+4 = addr($K14)
+  call $T5 = PLIG$TRIM(addr($D5), addr($D6), addr($D1), addr($T4))
+  move V+2($T4.L<=40) = S[$T5.L*1]($T4.L<=11)
+  assign V = cvt.W($T4.L)
+  ; line 11
+  move $D7(12) = $K16(12)
+  assign $D7+4 = addr(B)
+  move $D8(12) = $K16(12)
+  assign $D8+4 = addr($T10)
+  call PLIG$BIT_OP(6.L, addr($D7), addr($K17), addr($D8))
+  insert B:8.L = field($T10:8.L)
+  ; line 12
+  move $D7(12) = $K18(12)
+  assign $D7+4 = addr(K)
+  move $D2(8) = $K19(8)
+  assign $D2+4 = addr($T11)
+  call PLIG$CVT_TEXT(addr($D7), addr($D2))
+  assign $T6 = cvt.L(N.W)
+  when lt($T6.L, 0.L) {assign $T6 = 0.L}
+  when gt($T6.L, 32767.L) {assign $T6 = 32767.L}
+  assign $T7 = $T6.L
+  savesp $T8
+  stackalloc $T1 = $T7.L bytes
+  move @$T1($T7.L<=32767) = $T11(14)
+  assign $T2 = $T7.L
+  when gt($T2.L, 40.L) {assign $T2 = 40.L}
+  move V+2($T2.L<=40) = @$T1($T2.L<=32767)
+  assign V = cvt.W($T2.L)
+  restoresp $T8
+  ; line 13
+  assign N = 1.W
+  jump B2
+B2:  ; DO's test
+  branch le(cvt.L(N.W), 10.L) B3 B4
+B3:  ; DO's body
+  ; line 14
+  call PLIG$PUT_BEGIN(addr($K20))
+  assign $T3 = cvt.L(N.W)
+  when lt($T3.L, 0.L) {assign $T3 = 0.L}
+  when gt($T3.L, 32767.L) {assign $T3 = 32767.L}
+  assign $T4 = $T3.L
+  assign $T5 = mul(1.L, $T4.L)
+  savesp $T6
+  stackalloc $T7 = $T5.L bytes
+  move $D3(8) = $K2(8)
+  assign $D3+4 = addr($K21)
+  move $D4(8) = $K3(8)
+  assign $D4+4 = addr(@$T7)
+  assign $D4 = cvt.W($T5.L)
+  call PLIG$COPY(addr($D3), $T4.L, addr($D4))
+  move $D5(8) = $K3(8)
+  assign $D5+4 = addr(@$T7)
+  assign $D5 = cvt.W($T5.L)
+  call PLIG$PUT_ITEM(addr($D5))
+  call PLIG$PUT_END()
+  restoresp $T6
+  ; line 15
+  assign N = cvt.W(add(cvt.L(N.W), 1.L))
+  jump B2
+B4:  ; after the DO
+  ; line 16
+  return 1.L

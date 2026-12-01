@@ -1,0 +1,398 @@
+	.TITLE	T
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for STRFNS, the main procedure: a frame of 196 bytes below FP
+;   S     CHARACTER(11)                               -59(FP)   STRFNS.S
+;   V     CHARACTER(40) VARYING                       -46(FP)   STRFNS.V
+;   N     FIXED BINARY(15)                            -48(FP)   STRFNS.N
+;   B     BIT(8)                                      -60(FP)   STRFNS.B
+;   K     FIXED BINARY(31)                            -4(FP)    STRFNS.K
+;   $T1   a string's length                           -64(FP)   STRFNS.$T1
+;   $T2   a string's length                           -68(FP)   STRFNS.$T2
+;   $T3   the stack pointer at the statement's start  -72(FP)   STRFNS.$T3
+;   $T4   a HIGH value                                -76(FP)   STRFNS.$T4
+;   $D1   a LIST item's descriptor                    -84(FP)   STRFNS.$D1
+;   $D2   a LIST item's descriptor                    -92(FP)   STRFNS.$D2
+;   $T5   a string's length                           -96(FP)   STRFNS.$T5
+;   $T6   a || value                                  -100(FP)  STRFNS.$T6
+;   $T7   a string's length                           -104(FP)  STRFNS.$T7
+;   $T8   a string's length                           -108(FP)  STRFNS.$T8
+;   $D3   a LIST item's descriptor                    -116(FP)  STRFNS.$D3
+;   $D4   a LIST item's descriptor                    -124(FP)  STRFNS.$D4
+;   $D5   a LIST item's descriptor                    -132(FP)  STRFNS.$D5
+;   $D6   a LIST item's descriptor                    -140(FP)  STRFNS.$D6
+;   $T9   a TRANSLATE value                           -152(FP)  STRFNS.$T9
+;   $T10  a BOOL value                                -156(FP)  STRFNS.$T10
+;   $D7   a bit string's descriptor                   -168(FP)  STRFNS.$D7
+;   $D8   a bit string's descriptor                   -180(FP)  STRFNS.$D8
+;   $T11  a converted value                           -196(FP)  STRFNS.$T11
+;
+STRFNS.S = -59				; S, CHARACTER(11)
+STRFNS.V = -46				; V, CHARACTER(40) VARYING
+STRFNS.N = -48				; N, FIXED BINARY(15)
+STRFNS.B = -60				; B, BIT(8)
+STRFNS.K = -4				; K, FIXED BINARY(31)
+STRFNS.$T1 = -64			; $T1, a string's length
+STRFNS.$T2 = -68			; $T2, a string's length
+STRFNS.$T3 = -72			; $T3, the stack pointer at the statement's start
+STRFNS.$T4 = -76			; $T4, a HIGH value
+STRFNS.$D1 = -84			; $D1, a LIST item's descriptor
+STRFNS.$D2 = -92			; $D2, a LIST item's descriptor
+STRFNS.$T5 = -96			; $T5, a string's length
+STRFNS.$T6 = -100			; $T6, a || value
+STRFNS.$T7 = -104			; $T7, a string's length
+STRFNS.$T8 = -108			; $T8, a string's length
+STRFNS.$D3 = -116			; $D3, a LIST item's descriptor
+STRFNS.$D4 = -124			; $D4, a LIST item's descriptor
+STRFNS.$D5 = -132			; $D5, a LIST item's descriptor
+STRFNS.$D6 = -140			; $D6, a LIST item's descriptor
+STRFNS.$T9 = -152			; $T9, a TRANSLATE value
+STRFNS.$T10 = -156			; $T10, a BOOL value
+STRFNS.$D7 = -168			; $D7, a bit string's descriptor
+STRFNS.$D8 = -180			; $D8, a bit string's descriptor
+STRFNS.$T11 = -196			; $T11, a converted value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+STRFNS.$K2:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRFNS.$K3:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRFNS.$K4:				; a descriptor's prototype
+	.WORD	11			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRFNS.$K7:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRFNS.$K10:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRFNS.$K16:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.LONG	0			; address: set at each use
+	.LONG	0			; the first bit's position
+STRFNS.$K17:				; a descriptor
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VU,DSC$K_CLASS_UBS
+	.ADDRESS STRFNS.$K15
+	.LONG	0			; the first bit's position
+STRFNS.$K18:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+STRFNS.$K19:				; a descriptor's prototype
+	.WORD	14			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+STRFNS.$K20:				; a PUT statement's control block
+	.LONG	0			; SKIP's count, 0 for none
+STRFNS.$K1:				; 'ÿ'
+	.ASCII	<255>
+STRFNS.$K5:				; '!'
+	.ASCII	/!/
+STRFNS.$K6:				; 'LO'
+	.ASCII	/LO/
+STRFNS.$K8:				; 'OW'
+	.ASCII	/OW/
+STRFNS.$K9:				; 'HEL'
+	.ASCII	/HEL/
+STRFNS.$K11:				; 'ABC'
+	.ASCII	/ABC/
+STRFNS.$K12:				; 'abc'
+	.ASCII	/abc/
+STRFNS.$K13:				; '0'
+	.ASCII	/0/
+STRFNS.$K14:				; ' '
+	.ASCII	/ /
+STRFNS.$K15:				; '1'B
+	.BYTE	^X01
+STRFNS.$K21:				; '-'
+	.ASCII	/-/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* The string built-ins (Phase 124's A.9). */
+;    2  STRFNS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	STRFNS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#196,SP			; the frame
+;    3      DECLARE S CHARACTER(11), V CHARACTER(40) VARYING, N FIXED BINARY(15);
+;    4      DECLARE B BIT(8), K FIXED BINARY(31);
+;    5
+;    6      V = HIGH(N);
+	CVTWL	STRFNS.N(FP),STRFNS.$T1(FP)
+	TSTL	STRFNS.$T1(FP)
+	BLSS	STRFNS.$4
+	BRW	STRFNS.$3
+STRFNS.$4:
+	CLRL	STRFNS.$T1(FP)
+STRFNS.$3:
+	CMPL	STRFNS.$T1(FP),#32767
+	BGTR	STRFNS.$6
+	BRW	STRFNS.$5
+STRFNS.$6:
+	MOVL	#32767,STRFNS.$T1(FP)
+STRFNS.$5:
+	MOVL	STRFNS.$T1(FP),STRFNS.$T2(FP)
+	MOVL	SP,STRFNS.$T3(FP)	; the stack pointer, saved
+	MOVL	STRFNS.$T2(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,STRFNS.$T4(FP)
+	MOVQ	STRFNS.$K2,STRFNS.$D1(FP)
+	MOVAB	STRFNS.$K1,STRFNS.$D1+4(FP)
+	MOVQ	STRFNS.$K3,STRFNS.$D2(FP)
+	MOVAB	@STRFNS.$T4(FP),STRFNS.$D2+4(FP)
+	CVTLW	STRFNS.$T2(FP),STRFNS.$D2(FP)
+	PUSHAB	STRFNS.$D2(FP)
+	PUSHL	STRFNS.$T2(FP)
+	PUSHAB	STRFNS.$D1(FP)
+	CALLS	#3,G^PLIG$COPY
+	MOVL	STRFNS.$T2(FP),STRFNS.$T5(FP)
+	CMPL	STRFNS.$T5(FP),#40
+	BGTR	STRFNS.$8
+	BRW	STRFNS.$7
+STRFNS.$8:
+	MOVL	#40,STRFNS.$T5(FP)
+STRFNS.$7:
+	MOVC3	STRFNS.$T5(FP),@STRFNS.$T4(FP),STRFNS.V+2(FP)
+	CVTLW	STRFNS.$T5(FP),STRFNS.V(FP)
+	MOVL	STRFNS.$T3(FP),SP	; the statement's stack room given back
+;    7      V = COPY(S, N) || '!';
+	CVTWL	STRFNS.N(FP),STRFNS.$T1(FP)
+	TSTL	STRFNS.$T1(FP)
+	BLSS	STRFNS.$10
+	BRW	STRFNS.$9
+STRFNS.$10:
+	CLRL	STRFNS.$T1(FP)
+STRFNS.$9:
+	CMPL	STRFNS.$T1(FP),#32767
+	BGTR	STRFNS.$12
+	BRW	STRFNS.$11
+STRFNS.$12:
+	MOVL	#32767,STRFNS.$T1(FP)
+STRFNS.$11:
+	MOVL	STRFNS.$T1(FP),STRFNS.$T2(FP)
+	MULL3	#11,STRFNS.$T2(FP),STRFNS.$T3(FP)
+	MOVL	SP,STRFNS.$T4(FP)	; the stack pointer, saved
+	MOVL	STRFNS.$T3(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,STRFNS.$T5(FP)
+	MOVQ	STRFNS.$K4,STRFNS.$D1(FP)
+	MOVAB	STRFNS.S(FP),STRFNS.$D1+4(FP)
+	MOVQ	STRFNS.$K3,STRFNS.$D2(FP)
+	MOVAB	@STRFNS.$T5(FP),STRFNS.$D2+4(FP)
+	CVTLW	STRFNS.$T3(FP),STRFNS.$D2(FP)
+	PUSHAB	STRFNS.$D2(FP)
+	PUSHL	STRFNS.$T2(FP)
+	PUSHAB	STRFNS.$D1(FP)
+	CALLS	#3,G^PLIG$COPY
+	ADDL3	STRFNS.$T3(FP),#1,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,STRFNS.$T6(FP)
+	MOVC3	STRFNS.$T3(FP),@STRFNS.$T5(FP),@STRFNS.$T6(FP)
+	MOVL	STRFNS.$T3(FP),R0
+	MOVAB	@STRFNS.$T6(FP)[R0],R0
+	MOVB	STRFNS.$K5,(R0)
+	ADDL3	STRFNS.$T3(FP),#1,STRFNS.$T7(FP)
+	CMPL	STRFNS.$T7(FP),#32767
+	BGTR	STRFNS.$14
+	BRW	STRFNS.$13
+STRFNS.$14:
+	MOVL	#32767,STRFNS.$T7(FP)
+STRFNS.$13:
+	MOVL	STRFNS.$T7(FP),STRFNS.$T8(FP)
+	CMPL	STRFNS.$T8(FP),#40
+	BGTR	STRFNS.$16
+	BRW	STRFNS.$15
+STRFNS.$16:
+	MOVL	#40,STRFNS.$T8(FP)
+STRFNS.$15:
+	MOVC3	STRFNS.$T8(FP),@STRFNS.$T6(FP),STRFNS.V+2(FP)
+	CVTLW	STRFNS.$T8(FP),STRFNS.V(FP)
+	MOVL	STRFNS.$T4(FP),SP	; the statement's stack room given back
+;    8      K = INDEX(S, 'LO') + SEARCH(S, 'OW') + VERIFY(S, 'HEL');
+	MOVQ	STRFNS.$K4,STRFNS.$D1(FP)
+	MOVAB	STRFNS.S(FP),STRFNS.$D1+4(FP)
+	MOVQ	STRFNS.$K7,STRFNS.$D2(FP)
+	MOVAB	STRFNS.$K6,STRFNS.$D2+4(FP)
+	PUSHAB	STRFNS.$D2(FP)
+	PUSHAB	STRFNS.$D1(FP)
+	CALLS	#2,G^PLIG$INDEX
+	MOVL	R0,STRFNS.$T1(FP)
+	MOVQ	STRFNS.$K4,STRFNS.$D3(FP)
+	MOVAB	STRFNS.S(FP),STRFNS.$D3+4(FP)
+	MOVQ	STRFNS.$K7,STRFNS.$D4(FP)
+	MOVAB	STRFNS.$K8,STRFNS.$D4+4(FP)
+	PUSHAB	STRFNS.$D4(FP)
+	PUSHAB	STRFNS.$D3(FP)
+	CALLS	#2,G^PLIG$SEARCH
+	MOVL	R0,STRFNS.$T2(FP)
+	MOVQ	STRFNS.$K4,STRFNS.$D5(FP)
+	MOVAB	STRFNS.S(FP),STRFNS.$D5+4(FP)
+	MOVQ	STRFNS.$K10,STRFNS.$D6(FP)
+	MOVAB	STRFNS.$K9,STRFNS.$D6+4(FP)
+	PUSHAB	STRFNS.$D6(FP)
+	PUSHAB	STRFNS.$D5(FP)
+	CALLS	#2,G^PLIG$VERIFY
+	MOVL	R0,STRFNS.$T3(FP)
+	ADDL3	STRFNS.$T1(FP),STRFNS.$T2(FP),R0
+	ADDL3	R0,STRFNS.$T3(FP),STRFNS.K(FP)
+;    9      V = TRANSLATE(S, 'abc', 'ABC');
+	MOVQ	STRFNS.$K10,STRFNS.$D1(FP)
+	MOVAB	STRFNS.$K11,STRFNS.$D1+4(FP)
+	MOVQ	STRFNS.$K4,STRFNS.$D2(FP)
+	MOVAB	STRFNS.S(FP),STRFNS.$D2+4(FP)
+	MOVQ	STRFNS.$K10,STRFNS.$D3(FP)
+	MOVAB	STRFNS.$K12,STRFNS.$D3+4(FP)
+	MOVQ	STRFNS.$K4,STRFNS.$D4(FP)
+	MOVAB	STRFNS.$T9(FP),STRFNS.$D4+4(FP)
+	PUSHAB	STRFNS.$D4(FP)
+	PUSHAB	STRFNS.$D1(FP)
+	PUSHAB	STRFNS.$D3(FP)
+	PUSHAB	STRFNS.$D2(FP)
+	CALLS	#4,G^PLIG$TRANSLATE
+	MOVQ	STRFNS.$T9(FP),STRFNS.V+2(FP)
+	MOVW	STRFNS.$T9+8(FP),STRFNS.V+10(FP)
+	MOVB	STRFNS.$T9+10(FP),STRFNS.V+12(FP)
+	CVTLW	#11,STRFNS.V(FP)
+;   10      V = TRIM(S, '0', ' ');
+	MOVQ	STRFNS.$K4,STRFNS.$D5(FP)
+	MOVAB	STRFNS.S(FP),STRFNS.$D5+4(FP)
+	MOVQ	STRFNS.$K2,STRFNS.$D6(FP)
+	MOVAB	STRFNS.$K13,STRFNS.$D6+4(FP)
+	MOVQ	STRFNS.$K2,STRFNS.$D1(FP)
+	MOVAB	STRFNS.$K14,STRFNS.$D1+4(FP)
+	PUSHAB	STRFNS.$T4(FP)
+	PUSHAB	STRFNS.$D1(FP)
+	PUSHAB	STRFNS.$D6(FP)
+	PUSHAB	STRFNS.$D5(FP)
+	CALLS	#4,G^PLIG$TRIM
+	MOVL	R0,STRFNS.$T5(FP)
+	MOVL	STRFNS.$T5(FP),R0
+	MOVC3	STRFNS.$T4(FP),STRFNS.S(FP)[R0],STRFNS.V+2(FP)
+	CVTLW	STRFNS.$T4(FP),STRFNS.V(FP)
+;   11      B = BOOL(B, '1'B, '0110'B);
+	MOVQ	STRFNS.$K16,STRFNS.$D7(FP)
+	MOVL	STRFNS.$K16+8,STRFNS.$D7+8(FP)
+	MOVAB	STRFNS.B(FP),STRFNS.$D7+4(FP)
+	MOVQ	STRFNS.$K16,STRFNS.$D8(FP)
+	MOVL	STRFNS.$K16+8,STRFNS.$D8+8(FP)
+	MOVAB	STRFNS.$T10(FP),STRFNS.$D8+4(FP)
+	PUSHAB	STRFNS.$D8(FP)
+	PUSHAB	STRFNS.$K17
+	PUSHAB	STRFNS.$D7(FP)
+	PUSHL	#6
+	CALLS	#4,G^PLIG$BIT_OP
+	EXTZV	#0,#8,STRFNS.$T10(FP),R0
+	INSV	R0,#0,#8,STRFNS.B(FP)
+;   12      V = CHARACTER(K, N);
+	MOVQ	STRFNS.$K18,STRFNS.$D7(FP)
+	MOVL	STRFNS.$K18+8,STRFNS.$D7+8(FP)
+	MOVAB	STRFNS.K(FP),STRFNS.$D7+4(FP)
+	MOVQ	STRFNS.$K19,STRFNS.$D2(FP)
+	MOVAB	STRFNS.$T11(FP),STRFNS.$D2+4(FP)
+	PUSHAB	STRFNS.$D2(FP)
+	PUSHAB	STRFNS.$D7(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	CVTWL	STRFNS.N(FP),STRFNS.$T6(FP)
+	TSTL	STRFNS.$T6(FP)
+	BLSS	STRFNS.$18
+	BRW	STRFNS.$17
+STRFNS.$18:
+	CLRL	STRFNS.$T6(FP)
+STRFNS.$17:
+	CMPL	STRFNS.$T6(FP),#32767
+	BGTR	STRFNS.$20
+	BRW	STRFNS.$19
+STRFNS.$20:
+	MOVL	#32767,STRFNS.$T6(FP)
+STRFNS.$19:
+	MOVL	STRFNS.$T6(FP),STRFNS.$T7(FP)
+	MOVL	SP,STRFNS.$T8(FP)	; the stack pointer, saved
+	MOVL	STRFNS.$T7(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,STRFNS.$T1(FP)
+	MOVC5	#14,STRFNS.$T11(FP),#^A/ /,STRFNS.$T7(FP),@STRFNS.$T1(FP)
+	MOVL	STRFNS.$T7(FP),STRFNS.$T2(FP)
+	CMPL	STRFNS.$T2(FP),#40
+	BGTR	STRFNS.$22
+	BRW	STRFNS.$21
+STRFNS.$22:
+	MOVL	#40,STRFNS.$T2(FP)
+STRFNS.$21:
+	MOVC3	STRFNS.$T2(FP),@STRFNS.$T1(FP),STRFNS.V+2(FP)
+	CVTLW	STRFNS.$T2(FP),STRFNS.V(FP)
+	MOVL	STRFNS.$T8(FP),SP	; the statement's stack room given back
+;   13      DO N = 1 TO 10;
+	MOVW	#1,STRFNS.N(FP)
+STRFNS.$2:				; DO's test
+	CVTWL	STRFNS.N(FP),R0
+	CMPL	R0,#10
+	BLEQ	STRFNS.$23
+	BRW	STRFNS.$1
+STRFNS.$23:
+;   14         PUT LIST(COPY('-', N));
+	PUSHAB	STRFNS.$K20
+	CALLS	#1,G^PLIG$PUT_BEGIN
+	CVTWL	STRFNS.N(FP),STRFNS.$T3(FP)
+	TSTL	STRFNS.$T3(FP)
+	BLSS	STRFNS.$25
+	BRW	STRFNS.$24
+STRFNS.$25:
+	CLRL	STRFNS.$T3(FP)
+STRFNS.$24:
+	CMPL	STRFNS.$T3(FP),#32767
+	BGTR	STRFNS.$27
+	BRW	STRFNS.$26
+STRFNS.$27:
+	MOVL	#32767,STRFNS.$T3(FP)
+STRFNS.$26:
+	MOVL	STRFNS.$T3(FP),STRFNS.$T4(FP)
+	MULL3	#1,STRFNS.$T4(FP),STRFNS.$T5(FP)
+	MOVL	SP,STRFNS.$T6(FP)	; the stack pointer, saved
+	MOVL	STRFNS.$T5(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,STRFNS.$T7(FP)
+	MOVQ	STRFNS.$K2,STRFNS.$D3(FP)
+	MOVAB	STRFNS.$K21,STRFNS.$D3+4(FP)
+	MOVQ	STRFNS.$K3,STRFNS.$D4(FP)
+	MOVAB	@STRFNS.$T7(FP),STRFNS.$D4+4(FP)
+	CVTLW	STRFNS.$T5(FP),STRFNS.$D4(FP)
+	PUSHAB	STRFNS.$D4(FP)
+	PUSHL	STRFNS.$T4(FP)
+	PUSHAB	STRFNS.$D3(FP)
+	CALLS	#3,G^PLIG$COPY
+	MOVQ	STRFNS.$K3,STRFNS.$D5(FP)
+	MOVAB	@STRFNS.$T7(FP),STRFNS.$D5+4(FP)
+	CVTLW	STRFNS.$T5(FP),STRFNS.$D5(FP)
+	PUSHAB	STRFNS.$D5(FP)
+	CALLS	#1,G^PLIG$PUT_ITEM
+	CALLS	#0,G^PLIG$PUT_END
+	MOVL	STRFNS.$T6(FP),SP	; the statement's stack room given back
+;   15      END;
+	CVTWL	STRFNS.N(FP),R0
+	ADDL2	#1,R0
+	CVTLW	R0,STRFNS.N(FP)
+	BRW	STRFNS.$2
+STRFNS.$1:				; after the DO
+;   16  END STRFNS;
+	MOVL	#1,R0
+	RET
+
+	.END	STRFNS

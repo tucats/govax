@@ -424,33 +424,41 @@ func (a *analyzer) arithOperand(e Expr, what string) Expr {
 
 // charBuiltin types CHARACTER(x[,l]) (19.2): x converted to a character
 // string by A.5's rules, the conversion built-in that makes no warning; with
-// l, a constant from 0 to 32767, the result is CHARACTER(l), the converted
-// string padded with blanks or cut. 19.2's example: FIXED DECIMAL(7,5)
-// 12.34567 is "  12.34567", and with l = 4 "  12". A character x is itself,
-// or fitted to l; a bit string is its 0s and 1s. A computed l, whose string
-// is made on the stack (A.8), is the string built-ins' subtask's.
+// l, from 0 to 32767, the result is CHARACTER(l), the converted string
+// padded with blanks or cut. 19.2's example: FIXED DECIMAL(7,5) 12.34567
+// is "  12.34567", and with l = 4 "  12". A character x is itself, a bit
+// string its 0s and 1s, a picture its characters. A computed l makes the
+// string on the stack (A.8): FnCharacter.
 func (a *analyzer) charBuiltin(c *builtinCall) Expr {
 	if !a.argCount(c, 1, 2) {
 		return &broken{pos: c.pos}
 	}
 
 	x := a.expr(c.args[0])
-	xt := x.Type()
-
-	if xt.Kind == Invalid {
+	if x.Type().Kind == Invalid {
 		return x
 	}
 
-	length, ok := a.resultLength(c)
+	length, computed, ok := a.resultLength(c)
 	if !ok {
 		return &broken{pos: c.pos}
 	}
 
-	if xt.Kind == Picture {
-		x = picText(x)
-		xt = x.Type()
+	x = a.charOf(c, x, length)
+
+	switch {
+	case x.Type().Kind == Invalid, computed == nil:
+		return x
+	case !a.needStack(computed.Position(), "CHARACTER with a computed length"):
+		return &broken{pos: c.pos}
 	}
 
+	return &BuiltinCall{Fn: FnCharacter, Args: []Expr{x, computed}, T: VaryingChar(MaxLength), Pos: c.pos}
+}
+
+// charOf is CHARACTER(x, l)'s value, or CHARACTER(x)'s for l < 0.
+func (a *analyzer) charOf(c *builtinCall, x Expr, length int) Expr {
+	xt := x.Type()
 	_, isConst := x.(*Const)
 
 	switch {
@@ -460,14 +468,17 @@ func (a *analyzer) charBuiltin(c *builtinCall) Expr {
 		return a.toText(x, Char(length))
 	case xt.IsArithmetic():
 		return &Convert{Operand: x, T: Char(length)}
+	case xt.Kind == Picture:
+		x = picText(x)
 	case xt.Kind == Bit:
 		x = bitsToText(x, Type{Kind: Character, Length: xt.Length, Varying: xt.Varying})
-		_, isConst = x.(*Const)
 	case xt.Kind != Character:
 		a.report("BADCONARG", x.Position(), c.name, xt.String())
 
 		return &broken{pos: c.pos}
 	}
+
+	_, isConst = x.(*Const)
 
 	switch {
 	case length < 0:
@@ -613,26 +624,40 @@ func bitsToText(value Expr, to Type) Expr {
 	return &Convert{Operand: value, T: Type{Kind: Character, Length: t.Length, Varying: t.Varying}}
 }
 
-// bitBuiltin types BIT(x[,l]) (19.2): x converted to a bit string by A.5's
-// rules, without a warning; with l, a constant from 0 to 32767, the result
-// is BIT(l), the converted string padded with zeros or cut. A computed l is
-// the string built-ins' subtask's.
+// bitBuiltin types BIT(x[,l]) (19.2): x converted to a bit string by
+// A.5's rules, without a warning; with l, from 0 to 32767, the result is
+// BIT(l), the converted string padded with zeros or cut. A computed l makes
+// the string on the stack (A.8): FnBit.
 func (a *analyzer) bitBuiltin(c *builtinCall) Expr {
 	if !a.argCount(c, 1, 2) {
 		return &broken{pos: c.pos}
 	}
 
 	x := a.expr(c.args[0])
-	xt := x.Type()
-
-	if xt.Kind == Invalid {
+	if x.Type().Kind == Invalid {
 		return x
 	}
 
-	length, ok := a.resultLength(c)
+	length, computed, ok := a.resultLength(c)
 	if !ok {
 		return &broken{pos: c.pos}
 	}
+
+	x = a.bitOf(c, x, length)
+
+	switch {
+	case x.Type().Kind == Invalid, computed == nil:
+		return x
+	case !a.needStack(computed.Position(), "BIT with a computed length"):
+		return &broken{pos: c.pos}
+	}
+
+	return &BuiltinCall{Fn: FnBit, Args: []Expr{x, computed}, T: Type{Kind: Bit, Length: MaxLength, Varying: true}, Pos: c.pos}
+}
+
+// bitOf is BIT(x, l)'s value, or BIT(x)'s for l < 0.
+func (a *analyzer) bitOf(c *builtinCall, x Expr, length int) Expr {
+	xt := x.Type()
 
 	if xt.Kind == Picture {
 		x = a.picValue(x)
@@ -652,7 +677,7 @@ func (a *analyzer) bitBuiltin(c *builtinCall) Expr {
 	if xt.Kind != Bit {
 		to := Bits(length)
 		if length < 0 {
-			to = Bits(xt.Length)
+			to = Type{Kind: Bit, Length: xt.Length, Varying: xt.Varying}
 			if xt.IsArithmetic() {
 				to = Bits(BitLength(xt))
 			}
@@ -678,30 +703,39 @@ func (a *analyzer) bitBuiltin(c *builtinCall) Expr {
 }
 
 // resultLength is a conversion built-in's optional second argument, the
-// result's length: a constant from 0 to 32767, -1 if there is none. A
-// computed one is NOTIMPL until the stack temporaries of the string
-// built-ins. ok is false when it was reported.
-func (a *analyzer) resultLength(c *builtinCall) (int, bool) {
+// result's length: a constant from 0 to 32767 (-1 if there is none), or
+// computed, the expression returned. ok is false when it was reported.
+func (a *analyzer) resultLength(c *builtinCall) (int, Expr, bool) {
 	if len(c.args) < 2 {
-		return -1, true
+		return -1, nil, true
 	}
 
 	e := a.integerArg(c, 1)
 
 	switch n, ok := intConst(e); {
 	case e.Type().Kind == Invalid:
-		return 0, false
+		return 0, nil, false
 	case !ok:
-		a.notImpl(e.Position(), c.name+" with a computed length")
-
-		return 0, false
+		return -1, e, true
 	case n < 0 || n > MaxLength:
 		a.report("BADLENGTH", e.Position(), "result", c.name, MaxLength)
 
-		return 0, false
+		return 0, nil, false
 	default:
-		return int(n), true
+		return int(n), nil, true
 	}
+}
+
+// needStack reports whether a string whose length is known only when the
+// program runs, made on the stack (A.8), may be made here: in an
+// assignment or a PUT statement. Anywhere else it is NOTIMPL, what saying
+// what it is.
+func (a *analyzer) needStack(pos source.Pos, what string) bool {
+	if !a.stackOK {
+		a.notImpl(pos, what+" outside an assignment or a PUT statement")
+	}
+
+	return a.stackOK
 }
 
 // Pictures as values (A.4, A.5, A.6): a picture is its FIXED DECIMAL(p,q)

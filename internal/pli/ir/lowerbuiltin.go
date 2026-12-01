@@ -113,6 +113,8 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	zero := &Const{Value: 0, W: Long}
 
 	switch e.Fn {
+	case sema.FnIndex, sema.FnSearch, sema.FnVerify:
+		return l.stringPosition(e)
 	case sema.FnSign:
 		return l.sign(e.Args[0])
 	case sema.FnFloor:

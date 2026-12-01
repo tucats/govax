@@ -1,0 +1,216 @@
+package ir
+
+import (
+	"fmt"
+
+	"github.com/tucats/govax/internal/pli/sema"
+)
+
+// The string built-ins a program computes (sema's stringfns.go; PHASE-124's
+// A.9), each GOVAX$PLIRTL's PLIRTL_STRING routine given its strings'
+// descriptors (class S, or UBS for bits):
+//
+//	INDEX(s,c)          PLIG$INDEX(s, c), the position in R0
+//	SEARCH, VERIFY      PLIG$SEARCH(s, c), PLIG$VERIFY(s, c): a table of
+//	                    c's characters, then SCANC or SPANC
+//	COPY(s,n)           PLIG$COPY(s, n, result)
+//	HIGH(l), LOW(l)     COPY of one character, code 255 or 0, l times
+//	TRANSLATE(s,c[,d])  PLIG$TRANSLATE(s, c, d or 0, result): a table, MOVTC
+//	TRIM(s[,e,f])       PLIG$TRIM(s, e or 0, f or 0, length): how many
+//	                    characters are taken from the left in R0, what is
+//	                    left's length stored; the result is that part of s
+//	BOOL(x,y,z)         PLIG$BIT_OP(z's 4 bits, x, y, result), z's bits
+//	                    being the truth table in BIT_OP's own form
+//
+// A result whose longest is known when compiling is a frame temporary; one
+// whose length is known only when the program runs (COPY of a computed
+// count, HIGH and LOW and CHARACTER and BIT of a computed length) is made
+// on the stack (stackSpace), given back at the statement's end.
+const (
+	StringIndex     = "PLIG$INDEX"
+	StringSearch    = "PLIG$SEARCH"
+	StringVerify    = "PLIG$VERIFY"
+	StringCopy      = "PLIG$COPY"
+	StringTranslate = "PLIG$TRANSLATE"
+	StringTrim      = "PLIG$TRIM"
+)
+
+// frameLimit is the longest string the frame is given a temporary for when
+// a statement may make it on the stack instead (govax's choice).
+const frameLimit = 4096
+
+// stringPosition is INDEX's, SEARCH's, or VERIFY's value, a longword.
+func (l *lowerer) stringPosition(e *sema.BuiltinCall) Value {
+	routine := map[sema.Fn]string{sema.FnIndex: StringIndex, sema.FnSearch: StringSearch, sema.FnVerify: StringVerify}[e.Fn]
+
+	return l.callValue(routine, l.stringDesc(e.Args[0]), l.stringDesc(e.Args[1]))
+}
+
+// stringDesc is a character or bit string's descriptor's address.
+func (l *lowerer) stringDesc(e sema.Expr) Value {
+	if e.Type().Kind == sema.Bit {
+		return l.bitDesc(l.bitsOf(e))
+	}
+
+	return &Addr{Of: l.textItem(l.textOf(e))}
+}
+
+// room is a place for a string result of at most most bytes and, when it is
+// known only when the program runs, size bytes: a frame temporary, or room
+// on the stack when the longest is too long for the frame.
+func (l *lowerer) room(most int, size Value, note string) Mem {
+	if most > frameLimit && l.stack != nil {
+		return l.stackSpace(size, note)
+	}
+
+	return Mem{Slot: l.temporary(Temporary, max(most, 1), note)}
+}
+
+// stringCall is a character-valued string built-in's string.
+func (l *lowerer) stringCall(e *sema.BuiltinCall) Text {
+	switch e.Fn {
+	case sema.FnHigh, sema.FnLow:
+		fill := "\xff"
+		if e.Fn == sema.FnLow {
+			fill = "\x00"
+		}
+
+		n := l.heldLength(l.count(e.Args[0]))
+		one := Text{At: Mem{Datum: l.text(fill)}, Length: 1}
+		at := l.stackSpace(n, "a "+e.Fn.String()+" value")
+		dst := Text{At: at, Length: sema.MaxLength, Len: n}
+		l.add(&Call{Routine: StringCopy, Args: []Value{&Addr{Of: l.textItem(one)}, n, &Addr{Of: l.textItem(dst)}}})
+
+		return dst
+	case sema.FnCopy:
+		s := l.textOf(e.Args[0])
+		n := l.heldLength(l.count(e.Args[1]))
+		size := l.heldLength(&Op{Kind: Mul, Left: lengthValue(s), Right: n})
+
+		dst := Text{At: l.room(e.T.Length, size, "a COPY value"), Length: e.T.Length}
+		if e.T.Varying {
+			dst.Len = size
+		}
+
+		l.add(&Call{Routine: StringCopy, Args: []Value{&Addr{Of: l.textItem(s)}, n, &Addr{Of: l.textItem(dst)}}})
+
+		return dst
+	case sema.FnTranslate:
+		s := l.textOf(e.Args[0])
+		dst := Text{At: l.room(s.Length, lengthValue(s), "a TRANSLATE value"), Length: s.Length, Len: s.Len}
+
+		var d Value = &Const{Value: 0, W: Long}
+		if len(e.Args) == 3 {
+			d = l.stringDesc(e.Args[2])
+		}
+
+		l.add(&Call{Routine: StringTranslate, Args: []Value{&Addr{Of: l.textItem(s)}, l.stringDesc(e.Args[1]), d, &Addr{Of: l.textItem(dst)}}})
+
+		return dst
+	case sema.FnTrim:
+		s := l.textOf(e.Args[0])
+		length := Mem{Slot: l.temporary(Temporary, 4, "a TRIM value's length")}
+		args := []Value{&Addr{Of: l.textItem(s)}, &Const{Value: 0, W: Long}, &Const{Value: 0, W: Long}, &Addr{Of: length}}
+
+		if len(e.Args) == 3 {
+			args[1], args[2] = l.stringDesc(e.Args[1]), l.stringDesc(e.Args[2])
+		}
+
+		skip := l.callValue(StringTrim, args...)
+
+		return Text{At: after(s.At, skip), Length: s.Length, Len: &Load{From: length, W: Long}}
+	case sema.FnCharacter:
+		x := l.textOf(e.Args[0])
+		n := l.heldLength(l.count(e.Args[1]))
+		dst := Text{At: l.stackSpace(n, "a CHARACTER value"), Length: sema.MaxLength, Len: n}
+		l.add(&Move{To: dst, From: x})
+
+		return dst
+	}
+
+	panic(fmt.Sprintf("ir: %s as a character value", e.Fn))
+}
+
+// count is a built-in's count or length argument as a longword from 0 to
+// 32767: a negative one is 0 (19.2 requires 0 or more; unconfirmed), a
+// larger one 32767, so that a string made of it fits PL/I's longest.
+func (l *lowerer) count(e sema.Expr) Value {
+	if c, ok := e.(*sema.Const); ok {
+		return &Const{Value: min(max(constValue(c), 0), sema.MaxLength), W: Long}
+	}
+
+	n := l.heldLength(l.long(e))
+	at := n.(*Load).From
+	l.add(&When{
+		If:   &Cmp{Rel: Lt, Left: n, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Assign{To: at, Value: &Const{Value: 0, W: Long}}},
+	})
+	l.add(&When{
+		If:   &Cmp{Rel: Gt, Left: n, Right: &Const{Value: sema.MaxLength, W: Long}},
+		Then: []Stmt{&Assign{To: at, Value: &Const{Value: sema.MaxLength, W: Long}}},
+	})
+
+	return n
+}
+
+// bitCall is a bit-valued string built-in's bit string, in a temporary.
+func (l *lowerer) bitCall(e *sema.BuiltinCall) bitStr {
+	switch e.Fn {
+	case sema.FnBool:
+		x, y := l.bitsOf(e.Args[0]), l.bitsOf(e.Args[1])
+
+		var table Value
+		if z, ok := e.Args[2].(*sema.Const); ok {
+			table = &Const{Value: bitsValue(padBits(z.Text, 4)), W: Long}
+		} else {
+			// z's first four bits, padded with zeros, are the table: a
+			// BIT(4) in a longword has its first bit lowest, as BIT_OP's
+			// table has the result for (0,0) there.
+			z := bitStr{At: l.bitTemp(4, "BOOL's table"), Length: 4}
+			l.moveBits(z, l.bitsOf(e.Args[2]))
+			table = l.heldLength(&Field{At: z.At, Size: &Const{Value: 4, W: Long}})
+		}
+
+		result := bitStr{At: l.bitTemp(e.T.Length, "a BOOL value"), Length: e.T.Length}
+		if e.T.Varying {
+			result.Len = l.longer(sema.Bits(x.Length), x.Len, sema.Bits(y.Length), y.Len)
+		}
+
+		l.add(&Call{Routine: BitOp, Args: []Value{table, l.bitDesc(x), l.bitDesc(y), l.bitDesc(result)}})
+
+		return result
+	case sema.FnCopy:
+		s := l.bitsOf(e.Args[0])
+		n := l.heldLength(l.count(e.Args[1]))
+		bits := l.heldLength(&Op{Kind: Mul, Left: s.size(), Right: n})
+		bytes := &Op{Kind: Div, Left: &Op{Kind: Add, Left: bits, Right: &Const{Value: 7, W: Long}}, Right: &Const{Value: 8, W: Long}}
+		dst := bitStr{At: l.room((e.T.Length+7)/8, bytes, "a COPY value"), Length: e.T.Length}
+
+		if e.T.Varying {
+			dst.Len = bits
+		}
+
+		l.add(&Call{Routine: StringCopy, Args: []Value{l.bitDesc(s), n, l.bitDesc(dst)}})
+
+		return dst
+	case sema.FnBit:
+		x := l.bitsOf(e.Args[0])
+		n := l.heldLength(l.count(e.Args[1]))
+		bytes := &Op{Kind: Div, Left: &Op{Kind: Add, Left: n, Right: &Const{Value: 7, W: Long}}, Right: &Const{Value: 8, W: Long}}
+		dst := bitStr{At: l.stackSpace(bytes, "a BIT value"), Length: sema.MaxLength, Len: n}
+		l.moveBits(dst, x)
+
+		return dst
+	}
+
+	panic(fmt.Sprintf("ir: %s as a bit value", e.Fn))
+}
+
+// padBits is a bit-string constant's text padded with zeros or cut to n.
+func padBits(s string, n int) string {
+	for len(s) < n {
+		s += "0"
+	}
+
+	return s[:n]
+}

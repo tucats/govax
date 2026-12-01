@@ -1,7 +1,7 @@
 # Phase 124 — PL/I strings, bits, and pictures
 
 **Status:** in progress. Subtask 1, the survey (Part A), accepted by
-the author 2026-11-30 ("The review"); subtasks 2 to 6 done 2026-11-30. Needs
+the author 2026-11-30 ("The review"); subtasks 2 to 7 done 2026-11-30. Needs
 Phase 123. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 7, 8, 12).
 
@@ -106,7 +106,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
    model), storage and INITIAL, assignment both ways, a picture in
    expressions and comparisons, VALID, ROUND of a picture, PUT LIST of a
    picture.
-7. **The string built-ins**: BOOL, COLLATE, COPY, HIGH, INDEX, LOW,
+7. **The string built-ins** (done 2026-11-30): BOOL, COLLATE, COPY, HIGH, INDEX, LOW,
    SEARCH, TRANSLATE, TRIM, VERIFY; the stack temporaries of A.8, and
    with them CHARACTER(x,n) with a computed n (from subtask 4).
 8. **The conversion built-ins and pseudovariables**: BYTE, RANK, UNSPEC
@@ -949,3 +949,34 @@ questions:
   Choices, unconfirmed: BLANK_ZERO's rule (A.6.3 said it for Z or `*` right
   of V; IBM blanks a zero in any picture with no digit always shown); a
   picture's length at most 255; Z may follow Y (Table 8-4 names 9 T I R).
+- **2026-11-30:** Subtask 7, the string built-ins. sema's `stringfns.go`:
+  COLLATE, HIGH, LOW, COPY, INDEX, SEARCH, VERIFY, TRANSLATE, TRIM (one
+  argument or three; two is BUILTINARGS), and BOOL, each folded by
+  `strfn` (`strfn.Bool` new) when its arguments are constants and
+  otherwise a BuiltinCall (new Fn values); SEARCH, VERIFY, TRANSLATE, and
+  TRIM take character strings, a bit string made its 0s and 1s, and
+  INDEX of mixed kinds compares characters. The stack temporaries of A.8:
+  `Mem.Deferred` (a place reached through a slot holding its address,
+  `@slot(FP)`, its offset an index), and the IR's `SaveSP`, `StackAlloc`,
+  and `RestoreSP`; `withStack` gives an assignment's or PUT's stack room
+  back at its end, so a loop doesn't grow the stack, and sema allows a
+  string of a computed length (`needStack`) only there for now: COPY of a
+  computed count, HIGH and LOW of a computed length, CHARACTER(x, n) and
+  BIT(x, n) of a computed n (`FnCharacter`, `FnBit`), and `||` or another
+  result whose longest passes 4096 bytes (`room`). The IR's
+  `lowerstringfns.go` calls GOVAX$PLIRTL's new `plirtl_string.mar`:
+  `PLIG$INDEX` (MATCHC; bits a place at a time), `PLIG$SEARCH` and
+  `PLIG$VERIFY` (a 256-byte table of c's characters, then SCANC or
+  SPANC), `PLIG$COPY` (MOVC3 or PLIG$BIT_MOVE per copy), `PLIG$TRANSLATE`
+  (a table built from d back to front, then MOVTC), `PLIG$TRIM` (SKPC or
+  SPANC from the left, a table from the right; the result is the part of
+  s, no move); BOOL is PLIG$BIT_OP with z's bits as its table; HIGH and
+  LOW are COPY of one character. GSMATCH 1,8. Unlike A.9's table, every
+  table is built when the program runs, even for a constant c: one
+  routine each, which subtask 9's end-to-end programs can time. The sema
+  dump writes a constant with characters a terminal can't show as Go
+  quotes them. Corpus: `strfns.pli` (both paging modes); goldens
+  `sema/testdata/strfns`, `ir/testdata/strfns`, `codegen/testdata/strfns`.
+  Choices, unconfirmed: a negative count or length is 0; a computed
+  length past 32767 is 32767; a result over 4096 bytes goes on the stack
+  where it can.

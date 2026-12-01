@@ -378,6 +378,11 @@ type Mem struct {
 	Index  Value
 	Scale  int
 	Bit    Value
+
+	// Deferred is set on a place reached through the address in Slot: a
+	// string made on the stack (A.8), @slot(FP). Its Offset is added as
+	// an index would be.
+	Deferred bool
 }
 
 // Block is a basic block: statements that run one after another, then a
@@ -404,6 +409,26 @@ type Stmt interface {
 // writes the statement's source lines there.
 type Line struct {
 	Pos source.Pos
+}
+
+// SaveSP stores the stack pointer at To, a longword: where a statement that
+// makes strings on the stack (StackAlloc) began, so that RestoreSP can give
+// the room back at its end (PHASE-124's A.8).
+type SaveSP struct {
+	To Mem
+}
+
+// RestoreSP sets the stack pointer to the longword at From: SaveSP's.
+type RestoreSP struct {
+	From Mem
+}
+
+// StackAlloc makes room on the stack for Size bytes, a longword value
+// rounded up to longwords, and stores its address at To: a string whose
+// length is known only when the program runs.
+type StackAlloc struct {
+	Size Value
+	To   Mem
 }
 
 // Assign stores Value at To, in Value's width.
@@ -567,6 +592,9 @@ func (*MathCall) stmt()     {}
 func (*When) stmt()         {}
 func (*Power) stmt()        {}
 func (*Assign) stmt()       {}
+func (*SaveSP) stmt()       {}
+func (*RestoreSP) stmt()    {}
+func (*StackAlloc) stmt()   {}
 func (*Move) stmt()         {}
 func (*Insert) stmt()       {}
 func (*Call) stmt()         {}

@@ -103,6 +103,12 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 type analyzer struct {
 	messages *diag.List
 
+	// stackOK is set while an assignment or a PUT statement is analyzed:
+	// a string whose length is known only when the program runs, made on
+	// the stack (Phase 124's A.8), may be computed there and nowhere else
+	// yet.
+	stackOK bool
+
 	// gFloat is /G_FLOAT (Options).
 	gFloat bool
 
@@ -282,6 +288,9 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	case *ast.Declare:
 		return nil
 	case *ast.Assign:
+		a.stackOK = true
+		defer func() { a.stackOK = false }()
+
 		return a.assign(base, s)
 	case *ast.If:
 		test := a.test(s.Test, "IF")
@@ -299,6 +308,9 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	case *ast.Do:
 		return a.do(base, s)
 	case *ast.Put:
+		a.stackOK = true
+		defer func() { a.stackOK = false }()
+
 		return a.put(base, s)
 	case *ast.Return:
 		if s.Value != nil {

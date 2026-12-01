@@ -1,0 +1,39 @@
+-      FILE BLOCK
+2:1      STRFNS  entry  external
+2:1    PROCEDURE STRFNS OPTIONS(MAIN) frame 60
+3:13     S  CHARACTER(11)  at -59
+3:30     V  CHARACTER(40) VARYING  at -46
+3:55     N  FIXED BINARY(15)  at -48
+4:13     B  BIT(8)  at -60
+4:23     K  FIXED BINARY(31)  at -4
+6:9      COLLATE  built-in  contextual
+7:9      HIGH  built-in  contextual
+7:20     LOW  built-in  contextual
+9:9      COPY  built-in  contextual
+13:9     INDEX  built-in  contextual
+14:9     SEARCH  built-in  contextual
+14:27    VERIFY  built-in  contextual
+15:9     TRANSLATE  built-in  contextual
+16:9     TRIM  built-in  contextual
+18:9     BOOL  built-in  contextual
+19:9     CHARACTER  built-in  contextual
+20:9     BIT  built-in  contextual
+6:5      V = "\x00\x01\x02\x03\x04\x05\x06\a\b\t\n\v\f\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'":CHAR(40) VAR
+7:5      V = "\xff\xff\xff\x00\x00":CHAR(40) VAR
+8:5      V = HIGH(N):CHAR(32767) VAR
+9:5      V = 'ababab':CHAR(40) VAR
+10:5     V = COPY(S, 2:BIN(5)):CHAR(22)
+11:5     V = COPY(S, N):CHAR(32767) VAR
+13:5     K = (((INDEX(S, 'LO':CHAR(2)):BIN(31) + 3:BIN(31)):BIN(31) + INDEX(B, '1'B):BIN(31)):BIN(31) + INDEX(S, cvt(B):CHAR(8)):BIN(31)):BIN(31)
+14:5     K = ((SEARCH(S, 'OW':CHAR(2)):BIN(31) + VERIFY(S, 'HEL':CHAR(3)):BIN(31)):BIN(31) + 3:BIN(31)):BIN(31)
+15:5     V = ((TRANSLATE(S, 'abc':CHAR(3), 'ABC':CHAR(3)):CHAR(11) || 'AxC':CHAR(3)):CHAR(14) || TRANSLATE(S, 'x':CHAR(1)):CHAR(11)):CHAR(25)
+16:5     V = ((TRIM(S):CHAR(11) VAR || 'A':CHAR(1)):CHAR(12) VAR || TRIM(S, '0':CHAR(1), ' ':CHAR(1)):CHAR(11) VAR):CHAR(23) VAR
+18:5     B = (BOOL(B, '1'B, '0110'B):BIT(8) | '1000'B):BIT(8)
+19:5     V = CHARACTER(cvt(K):CHAR(14), N):CHAR(32767) VAR
+20:5     B = BIT(cvt(K):BIT(31), N):BIT(32767) VAR
+23:1   END STRFNS
+--- messages
+12:9 STRLONG this string would be 33000 characters long, more than 32767
+17:9 BUILTINARGS TRIM takes 1 or 3 arguments, not 2
+21:16 NOTIMPL COPY of a computed count outside an assignment or a PUT statement is not implemented yet
+22:13 NOTIMPL HIGH of a computed length outside an assignment or a PUT statement is not implemented yet

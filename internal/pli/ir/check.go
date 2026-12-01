@@ -269,6 +269,16 @@ func (c *checker) stmt(s Stmt) error {
 		}
 
 		return c.value(s.Value, Long)
+	case *SaveSP:
+		return c.place(s.To, 4)
+	case *RestoreSP:
+		return c.place(s.From, 4)
+	case *StackAlloc:
+		if err := c.place(s.To, 4); err != nil {
+			return err
+		}
+
+		return c.value(s.Size, Long)
 	case *Call:
 		if s.Routine == "" {
 			return fmt.Errorf("a call of no routine")
@@ -349,6 +359,20 @@ func (c *checker) place(m Mem, n int) error {
 
 	if m.Bit != nil {
 		return fmt.Errorf("%s has a bit offset, where bytes are read or written", mem(m))
+	}
+
+	// A place reached through an address has its room checked where the
+	// room was made (StackAlloc); the address is a longword slot's.
+	if m.Deferred {
+		if m.Slot == nil || !c.slots[m.Slot] {
+			return fmt.Errorf("%s isn't reached through one of the routine's slots", mem(m))
+		}
+
+		if m.Index != nil {
+			return c.value(m.Index, Long)
+		}
+
+		return nil
 	}
 
 	switch {

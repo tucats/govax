@@ -58,6 +58,10 @@ type lowerer struct {
 	// helds are the places of the limit and step of the controlled DO
 	// being lowered (sema's Held).
 	helds map[sema.HeldPart]Mem
+
+	// stack is the statement being lowered's strings made on the stack,
+	// nil where none may be (withStack).
+	stack *stackScope
 }
 
 // lowerBlock lowers a procedure: its variables' slots, the INITIAL
@@ -331,13 +335,13 @@ func (l *lowerer) statement(s sema.Stmt) {
 
 	switch s := s.(type) {
 	case *sema.Assign:
-		l.assign(s)
+		l.withStack(func() { l.assign(s) })
 	case *sema.If:
 		l.ifStmt(s)
 	case *sema.Do:
 		l.do(s)
 	case *sema.Put:
-		l.put(s)
+		l.withStack(func() { l.put(s) })
 	case *sema.Return:
 		l.current.End = &Return{Status: &Const{Value: Normal, W: Long}}
 	case *sema.Stop:
@@ -364,4 +368,47 @@ func (l *lowerer) jumpTo(b *Block) {
 	if l.current.End == nil {
 		l.current.End = &Jump{To: b}
 	}
+}
+
+// stackScope is an assignment's or PUT's strings made on the stack (A.8):
+// the slot the stack pointer was saved in by the first, nil until then.
+type stackScope struct {
+	save *Mem
+}
+
+// withStack lowers a statement that may make strings on the stack, and
+// gives the room back at its end, so that a loop doesn't grow the stack.
+// Sema allows such strings only in assignments and PUT statements, whose
+// code runs straight through.
+func (l *lowerer) withStack(lower func()) {
+	outer := l.stack
+	l.stack = &stackScope{}
+
+	lower()
+
+	if l.stack.save != nil {
+		l.add(&RestoreSP{From: *l.stack.save})
+	}
+
+	l.stack = outer
+}
+
+// stackSpace makes room for size bytes on the stack, a longword value, and
+// returns the place, reached through a slot holding its address. The first
+// in a statement saves the stack pointer.
+func (l *lowerer) stackSpace(size Value, note string) Mem {
+	if l.stack == nil {
+		panic("ir: a string made on the stack outside an assignment or PUT")
+	}
+
+	if l.stack.save == nil {
+		save := Mem{Slot: l.temporary(Temporary, 4, "the stack pointer at the statement's start")}
+		l.add(&SaveSP{To: save})
+		l.stack.save = &save
+	}
+
+	ptr := l.temporary(Temporary, 4, note)
+	l.add(&StackAlloc{Size: size, To: Mem{Slot: ptr}})
+
+	return Mem{Slot: ptr, Deferred: true}
 }

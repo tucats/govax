@@ -176,3 +176,20 @@ func CombineBits(a, b string, or bool) string {
 
 	return string(out)
 }
+
+// Bool is BOOL(x, y, z) (19.2): for each pair of bits of x and y, the
+// shorter padded with zeros on the right, the bit of z, a 4-bit string, at
+// place 2·x+y+1: z's first bit for (0,0), its second for (0,1), its third
+// for (1,0), its fourth for (1,1). z shorter than 4 bits is padded with
+// zeros, longer cut.
+func Bool(x, y, z string) string {
+	n := max(len(x), len(y))
+	x, y, z = Pad(x, n, '0'), Pad(y, n, '0'), Pad(z, 4, '0')
+	out := make([]byte, n)
+
+	for i := range n {
+		out[i] = z[2*int(x[i]-'0')+int(y[i]-'0')]
+	}
+
+	return string(out)
+}

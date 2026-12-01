@@ -79,6 +79,7 @@ Every program stays as later phases add theirs.
 | `biterr.pli` | ERROR converting a character string with a blank to a bit string, OTS$_INPCONERR until Phase 127 (Phase 124) |
 | `pictures.pli` | PICTURE: the manual's CREDIT, PRICE and BAD_PRICE, NUM and BAD_NUM, and VALP pictures edited (8.2.4.1, 8.2.4.4, 19.2), a STATIC INITIAL date, S, T, `*`, and Y, a picture's value as a number (to FIXED BINARY, FLOAT, and FIXED DECIMAL, in `+`, in a comparison, in ROUND), its characters (`||`, a comparison with a string, a CHARACTER target), VALID, PUT LIST, and several targets both ways; worked with package picture's rules by hand (Phase 124) |
 | `picerr.pli` | ERROR editing a negative value into a picture without a sign, OTS$_OUTCONERR until Phase 127 (Phase 124) |
+| `strfns.pli` | The string built-ins: COLLATE, HIGH and LOW of a constant and a computed length, COPY of characters and bits (constant, fixed, and computed counts), INDEX of characters and of bits, SEARCH, VERIFY, TRANSLATE with and without d (19.2's padding of c making every other character a blank), TRIM of one and three arguments (a null e), BOOL constant and computed, and CHARACTER and BIT of a computed length made on the stack (Phase 124) |
 
 ## Programs of several compilations
 
