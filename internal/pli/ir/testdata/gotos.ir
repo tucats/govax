@@ -1,0 +1,66 @@
+routine GOTOS main frame 32
+  slot  I      -4    4   FIXED BINARY(31)
+  slot  K      -8    4   FIXED BINARY(31)
+  slot  L      -16   8   LABEL
+  slot  LL     -32   16  (1:2) LABEL
+B1:
+  ; line 2
+  ; line 5
+  branch eq(I.L, 1.L) B4 B2
+B2:  ; WHEN's next test
+  branch eq(I.L, 2.L) B4 B3
+B3:  ; WHEN's next test
+  jump B5
+B4:  ; WHEN's action
+  ; line 6
+  assign K = 1.L
+  jump B6
+B5:  ; the next WHEN
+  ; line 7
+  assign K = 2.L
+  jump B6
+B6:  ; after the SELECT
+  ; line 9
+  branch gt(I.L, 0.L) B8 B7
+B7:  ; WHEN's next test
+  jump B9
+B8:  ; WHEN's action
+  ; line 10
+  assign K = 3.L
+  jump B10
+B9:  ; the next WHEN
+  call PLIG$ERROR(1.L)
+  noreturn
+B10:  ; after the SELECT
+  ; line 12
+  switch I.L from 1 [B17 B11 B18] else B11
+B11:  ; a label array's element that labels nothing
+  call PLIG$ERROR(3.L)
+  noreturn
+B12:  ; after a GOTO
+  ; line 13
+  setlabel L = B16
+  ; line 14
+  move LL-8[I.L*8](8) = L(8)
+  ; line 15
+  branch not(and(eq(L.L, LL.L), eq(L+4.L, LL+4.L))) B13 B15
+B13:  ; IF's THEN
+  ; line 15
+  jumpvia L
+B14:  ; after a GOTO
+  jump B15
+B15:  ; after the IF
+  jump B16
+B16:  ; TOP:
+  ; line 16
+  assign I = 1.L
+  jump B17
+B17:  ; CASE(1):
+  ; line 18
+  assign I = 2.L
+  jump B18
+B18:  ; CASE(3):
+  ; line 20
+  assign I = 3.L
+  ; line 22
+  return 1.L

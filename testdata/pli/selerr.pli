@@ -1,0 +1,12 @@
+/* The ERROR condition of a SELECT with no WHEN clause true and no
+   OTHERWISE (14.5): until ON-units, GOVAX$PLIRTL's PLIG$ERROR writes why
+   and stops the program. */
+SELERR: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    DO I = 1 TO 3;
+        SELECT;
+            WHEN (I = 1) PUT LIST('one');
+            WHEN (I = 2) PUT LIST('two');
+        END;
+    END;
+END SELERR;

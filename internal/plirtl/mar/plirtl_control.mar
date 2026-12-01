@@ -73,4 +73,54 @@ VERSION_LEN	= .-VERSION_TEXT
 	.ENTRY	PLIG$STOP,^M<>
 	$EXIT_S	#SS$_NORMAL		; end the image
 
+;
+; PLIG$ERROR(code)
+;
+; PL/I's ERROR condition where the language raises it outside a
+; conversion, until Phase 127 gives conditions ON-units: code, itself (not
+; its address), says why, and the routine writes that as a message to
+; SYS$OUTPUT (LIB$PUT_OUTPUT) and ends the image with LIB$STOP of
+; SS$_ABORT, so VMS's catch-all writes its message and traceback. The
+; codes (ir's ErrorSelect and the rest):
+;
+;	1	no WHEN clause of a SELECT was true, and it has no OTHERWISE
+;		(14.5)
+;	2	a GOTO through a LABEL value of another block activation, a
+;		nonlocal GOTO, which needs Phase 127's unwinding
+;	3	a GOTO to an element of a label array that labels no
+;		statement (14.6.1)
+;	4	a function reached its END without a RETURN (13.1.6)
+;
+; It never returns.
+;
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+ERROR_TEXTS:				; a counted string per code, from 1
+	.ASCIC	/%PLIG-F-ERROR, no WHEN clause of a SELECT was true, and it has no OTHERWISE/
+	.ASCIC	/%PLIG-F-ERROR, a GOTO went to a label of another block activation, which can't be done yet/
+	.ASCIC	/%PLIG-F-ERROR, a GOTO went to an element of a label array that labels no statement/
+	.ASCIC	/%PLIG-F-ERROR, a function reached its END without a RETURN statement/
+ERROR_COUNT	= 4
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+	.ENTRY	PLIG$ERROR,^M<R2,R3>
+	MOVL	4(AP),R2		; the code
+	CMPL	R2,#ERROR_COUNT
+	BGTRU	20$			; none of these: no message
+	MOVAB	ERROR_TEXTS,R3
+10$:	DECL	R2			; past the texts before it
+	BLEQ	15$
+	MOVZBL	(R3),R0
+	ADDL2	R0,R3
+	INCL	R3
+	BRB	10$
+15$:	MOVZBL	(R3)+,R0		; its length, R3 its text
+	PUSHL	R3			; a string descriptor of it, class S,
+	BISL3	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,R0,-(SP) ;  type T
+	PUSHL	SP
+	CALLS	#1,G^LIB$PUT_OUTPUT
+20$:	PUSHL	#SS$_ABORT
+	CALLS	#1,G^LIB$STOP
+
 	.END

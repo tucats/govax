@@ -337,6 +337,9 @@ var messages = map[string]kind{
 	// in a DO group of its own block, or names a label that isn't on one
 	// around it (14.7).
 	"BADLEAVE": {Error, "this LEAVE %s (14.7)"},
+	"NOLABEL":  {Error, "no statement is labeled %s (14.6.1)"},
+	"NOTLABEL": {Error, "a GOTO needs a label, not a %s value (14.6)"},
+	"LABELUSE": {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},
 
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is

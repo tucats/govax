@@ -121,6 +121,19 @@ func (g *routineGen) generate() {
 				g.target(end.Then)
 				g.target(end.Else)
 			}
+		case *ir.Switch:
+			for _, t := range end.Targets {
+				g.target(t)
+			}
+
+			g.target(end.Default)
+		}
+
+		// A statement a LABEL value names needs its address.
+		for _, st := range b.Stmts {
+			if set, ok := st.(*ir.SetLabel); ok {
+				g.target(set.Block)
+			}
 		}
 	}
 
@@ -210,6 +223,11 @@ func (g *routineGen) statement(s ir.Stmt) {
 
 	case *ir.SaveSP:
 		g.emit("MOVL", "the stack pointer, saved", "SP", g.mem(s.To))
+
+	case *ir.SetLabel:
+		at := g.address(g.fitMem(s.To, numRegisters-1))
+		g.emit("MOVAB", "a LABEL value: the statement", g.labels[s.Block], "("+at.text+")")
+		g.emit("MOVL", "and this activation's frame", "FP", "4("+at.text+")")
 
 	case *ir.RestoreSP:
 		g.emit("MOVL", "the statement's stack room given back", g.mem(s.From), "SP")
@@ -490,6 +508,12 @@ func (g *routineGen) terminator(t ir.Terminator) {
 	case *ir.NoReturn:
 		// After PLIG$STOP, which never returns.
 
+	case *ir.Switch:
+		g.switchTable(t)
+
+	case *ir.JumpVia:
+		g.jumpVia(t)
+
 	default:
 		panic(fmt.Sprintf("codegen: a terminator of type %T", t))
 	}
@@ -649,3 +673,46 @@ func (g *routineGen) stackAlloc(s *ir.StackAlloc) {
 	g.emit("MOVL", "", "SP", g.mem(s.To))
 	g.free(operand{text: register(r), reg: r})
 }
+
+// switchTable writes a Switch: CASEL of the index from Low through a table
+// of word displacements from the table's start, each a target's, then a
+// BRW to the default for an index outside it.
+func (g *routineGen) switchTable(t *ir.Switch) {
+	index := g.compute(g.fit(t.Index), "")
+	g.free(index)
+
+	table := g.newLabel()
+	g.emit("CASEL", "a GOTO to a label array's element", index.text, immediate(t.Low), immediate(int64(len(t.Targets)-1)))
+	g.code.AddLabel(table, "", false)
+
+	entries := make([]string, len(t.Targets))
+	for i, b := range t.Targets {
+		entries[i] = g.labels[b] + "-" + table
+	}
+
+	for i := 0; i < len(entries); i += 4 {
+		g.emit(".WORD", "", strings.Join(entries[i:min(i+4, len(entries))], ","))
+	}
+
+	g.emit("BRW", "", g.labels[t.Default])
+}
+
+// jumpVia writes a JumpVia: the LABEL value's address into a register; its
+// frame compared with FP, a nonlocal GOTO (another activation's) stopping
+// the program through PLIG$ERROR until Phase 127; then JMP to the
+// statement.
+func (g *routineGen) jumpVia(t *ir.JumpVia) {
+	at := g.address(g.fitMem(t.At, numRegisters-1))
+	local := g.newLabel()
+
+	g.emit("CMPL", "a LABEL value of this activation?", "4("+at.text+")", "FP")
+	g.emit("BEQL", "", local)
+	g.emit("PUSHL", "", immediate(errorNonlocalGoto))
+	g.emit("CALLS", "", immediate(1), "G^"+ir.ErrorRoutine)
+	g.code.AddLabel(local, "", false)
+	g.emit("JMP", "", "@0("+at.text+")")
+}
+
+// errorNonlocalGoto is PLIG$ERROR's code for a GOTO through a LABEL value of
+// another activation (ir's ErrorNonlocal).
+const errorNonlocalGoto = ir.ErrorNonlocal

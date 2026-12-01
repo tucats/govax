@@ -1,0 +1,33 @@
+/* SELECT, GOTO, and LABEL values (Phase 125's A.3, A.4). */
+GOTOS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, K) FIXED BINARY(31), L LABEL, LL(2) LABEL VARIABLE, F FLOAT BINARY(24);
+
+    SELECT;
+        WHEN (I = 1, I = 2) K = 1;
+        WHEN (I) K = 2;
+        OTHERWISE;
+    END;
+    SELECT;
+        WHEN (I > 0) K = 3;
+    END;
+    GOTO TOP;
+    GOTO CASE(I);
+    GOTO CASE(2);
+    GOTO CASE(5);
+    GOTO CASE(F);
+    GOTO CASE;
+    GOTO L;
+    GOTO LL(I);
+    GOTO K;
+    L = TOP;
+    LL(1) = CASE(1);
+    L = 5;
+    K = L;
+    IF L = TOP THEN K = 1;
+    IF L < TOP THEN K = 1;
+TOP:
+    I = 1;
+CASE(1):
+CASE(2):
+    I = 2;
+END GOTOS;

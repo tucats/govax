@@ -95,7 +95,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 2. **Every DO form and LEAVE** (done 2026-11-30): UNTIL, REPEAT, WHILE and UNTIL in a
    controlled DO, several specifications, an element as the control
    variable, LEAVE with and without a label.
-3. **SELECT and GOTO**: WHEN lists, OTHERWISE, the interim ERROR; GOTO to
+3. **SELECT and GOTO** (done 2026-11-30): WHEN lists, OTHERWISE, the interim ERROR; GOTO to
    label constants, label arrays (CASEL), and label variables; LABEL
    values and their comparison.
 4. **BEGIN blocks** as routines, with the static link, RETURN out of
@@ -156,6 +156,31 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   several. Corpus: `doforms.pli` (both paging modes; it passed its first
   run); goldens `sema/testdata/doforms`, `ir/testdata/doforms`,
   `codegen/testdata/doforms`. PLI.md's chapter 7 begins (7.1).
+- **2026-11-30:** Subtask 3, SELECT and GOTO. sema's `control.go`:
+  `Select` (each WHEN's tests as bit-string tests, OTHERWISE, its absence
+  noted), `Goto` (a label constant of the block, a label array's element
+  by a constant subscript, which must label a statement (NOLABEL), or a
+  computed one, or a LABEL variable or element; NOTLABEL for anything
+  else; a GOTO out of the block NOTIMPL), `LabelConst` (a label of the
+  block as a value, a label array's element with a constant subscript
+  too; an outer block's NOTIMPL until the static link), and the
+  `LabelValue` type, 8 bytes, with LABEL and VARIABLE in the subset;
+  LABEL values convert only to LABEL (LABELUSE) and compare only with
+  `=` and `^=`. A statement's subscripted label is named `PART(2)`. The
+  IR's `lowercontrol.go`: every labeled statement starts a block
+  (`labelBlock`); GOTO a constant is a jump, a label array's element a
+  `Switch` (CASEL through a word table, elements that label nothing and
+  subscripts outside going to PLIG$ERROR), a LABEL variable a `JumpVia`
+  (its frame compared with FP, another's PLIG$ERROR, then JMP to its
+  address); `SetLabel` stores a statement's address (MOVAB) and FP;
+  `labelCond` compares both longwords; SELECT branches through each
+  WHEN's tests to its action, and with no OTHERWISE calls PLIG$ERROR.
+  GOVAX$PLIRTL's `PLIG$ERROR(code)` writes why (a `%PLIG-F-ERROR` line
+  by LIB$PUT_OUTPUT) and ends the image with LIB$STOP of SS$_ABORT until
+  Phase 127; GSMATCH 1,9. Corpus: `gotos.pli` (both paging modes),
+  `selerr.pli`, both passing their first run; goldens
+  `sema/testdata/gotos`, `ir/testdata/gotos`, `codegen/testdata/gotos`.
+  PLI.md's 7.2 and 7.3.
 
 # Part A — the survey (2026-11-30)
 

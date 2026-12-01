@@ -1,0 +1,16 @@
+             1  one
+             2  two or three
+             3  two or three
+             4  even
+             5  other
+             6  even
+B
+sum                 55
+case       1
+case       2
+case       3
+label variable               3
+second
+first
+'1'B    '0'B    '1'B
+  $STATUS == "%X00000001"

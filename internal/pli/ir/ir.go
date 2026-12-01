@@ -431,6 +431,13 @@ type StackAlloc struct {
 	To   Mem
 }
 
+// SetLabel stores at To the LABEL value of the statement Block starts in
+// this activation: its address, then the frame pointer (14.6.2).
+type SetLabel struct {
+	To    Mem
+	Block *Block
+}
+
 // Assign stores Value at To, in Value's width.
 type Assign struct {
 	To    Mem
@@ -592,6 +599,7 @@ func (*MathCall) stmt()     {}
 func (*When) stmt()         {}
 func (*Power) stmt()        {}
 func (*Assign) stmt()       {}
+func (*SetLabel) stmt()     {}
 func (*SaveSP) stmt()       {}
 func (*RestoreSP) stmt()    {}
 func (*StackAlloc) stmt()   {}
@@ -661,10 +669,30 @@ type Return struct {
 // PLIG$STOP.
 type NoReturn struct{}
 
+// Switch goes to Targets[i - Low] for an Index value i from Low to
+// Low+len(Targets)-1, and to Default for any other: the VAX's CASEL, a
+// GOTO to an element of a label array (14.6.1).
+type Switch struct {
+	Index   Value
+	Low     int64
+	Targets []*Block
+	Default *Block
+}
+
+// JumpVia goes to the statement the LABEL value at At holds (two
+// longwords, the address and the activation's frame): a GOTO through a
+// LABEL variable. A value of another activation is a nonlocal GOTO, which
+// until Phase 127 stops the program (PLIG$ERROR).
+type JumpVia struct {
+	At Mem
+}
+
 func (*Jump) terminator()     {}
 func (*Branch) terminator()   {}
 func (*Return) terminator()   {}
 func (*NoReturn) terminator() {}
+func (*Switch) terminator()   {}
+func (*JumpVia) terminator()  {}
 
 // Value is an expression tree of FIXED BINARY values: constants, loads,
 // addresses, and operations, each of a width.

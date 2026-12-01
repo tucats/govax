@@ -1,23 +1,23 @@
 -      FILE BLOCK
 2:1      COMPLETE  entry  external
-2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 64
+2:1    PROCEDURE COMPLETE OPTIONS(MAIN) frame 72
 4:13     A  FIXED BINARY(31)  at -4
 4:22     B  FIXED BINARY(31)  at -8
 4:32     C  FLOAT BINARY(24)  at -12
-4:41     D  FIXED DECIMAL(10)  at -42
+4:41     D  FIXED DECIMAL(10)  at -50
 4:52     E  FLOAT DECIMAL(7)  at -16
-5:13     F  FIXED BINARY(15)  at -34
-5:27     G  FIXED DECIMAL(5,2)  at -45
-5:43     H  FIXED BINARY(15,-3)  at -36
+5:13     F  FIXED BINARY(15)  at -42
+5:27     G  FIXED DECIMAL(5,2)  at -53
+5:43     H  FIXED BINARY(15,-3)  at -44
 5:63     I  FLOAT BINARY(53)  at -24
-6:13     S  CHARACTER(1)  at -46
-6:21     T  BIT(1)  at -47
-6:28     U  CHARACTER(10)  at -57
-6:41     V  BIT(3)  at -58
-6:59     W  CHARACTER(3)  at -61
+6:13     S  CHARACTER(1)  at -54
+6:21     T  BIT(1)  at -55
+6:28     U  CHARACTER(10)  at -65
+6:41     V  BIT(3)  at -66
+6:59     W  CHARACTER(3)  at -69
 7:13     NOTYPE  FIXED BINARY(31)  static $DATA  defaulted
 7:28     ALSO  FIXED BINARY(31)  at -28  defaulted
-8:13     L  (broken)  [LABEL AUTOMATIC INTERNAL VARIABLE]
+8:13     L  LABEL  at -36
 8:22     EC  entry  external  [ENTRY EXTERNAL]
 8:32     EV  (broken)  [ENTRY AUTOMATIC INTERNAL VARIABLE]
 8:51     FC  file  external  [FILE EXTERNAL]
@@ -33,7 +33,7 @@
 12:65    BR  (broken)  [DECIMAL(5,(-1)) (broken)]
 13:13    BS  (broken)  [FLOAT(10,2) (broken)]
 13:29    BT  (broken)  [CHARACTER(N) STATIC (broken)]
-13:48    N  FIXED BINARY(31)  at -32
+13:48    N  FIXED BINARY(31)  at -40
 16:13    C1  (broken)  [FIXED VARYING (broken)]
 16:31    C2  (broken)  [CHARACTER ALIGNED (broken)]
 16:48    C3  (broken)  [FIXED RETURNS(FIXED) (broken)]
@@ -76,13 +76,10 @@
 --- messages
 7:13 DEFAULTED NOTYPE is declared with no data type, and is FIXED BINARY(31)
 7:28 DEFAULTED ALSO is declared with no data type, and is FIXED BINARY(31)
-8:15 NOTIMPL the LABEL attribute is not implemented yet
 8:25 NOTIMPL the ENTRY attribute is not implemented yet
 8:35 NOTIMPL the ENTRY attribute is not implemented yet
-8:41 NOTIMPL the VARIABLE attribute is not implemented yet
 8:54 NOTIMPL the FILE attribute is not implemented yet
 8:63 NOTIMPL the FILE attribute is not implemented yet
-8:68 NOTIMPL the VARIABLE attribute is not implemented yet
 11:17 ATTRNEEDS RO3 is given READONLY, which needs STATIC
 12:16 BADPRECISION the precision of BP must be an integer constant from 1 to 113
 12:31 BADPRECISION the precision of BD must be an integer constant from 1 to 31

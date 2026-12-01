@@ -86,6 +86,8 @@ Every program stays as later phases add theirs.
 | `bitsets.pli` | Bit maps: the 168 primes to 1000 by a sieve in a BIT(1000) string (SUBSTR read and written at computed places), its first 40 bits, BINARY of 8 of them, INDEX in a long SUBSTR, and sets of 1 to 30 as BIT(30) strings with `&`, `\|`, `^`, and BOOL's exclusive or, counted and searched; worked with an independent Python model (it isn't BITMAP, which would be [000000]BITMAP.SYS's name) (Phase 124) |
 | `report.pli` | A report formatted with pictures: invoice lines as a structure of strings and pictures (ZZZ9, a drifting `$` with a comma, CR) written whole by STRING, a total with two commas, a date picture's INITIAL, and amounts typed as text put in a picture by STRING and checked with VALID before they are added; the pictures worked by hand (Phase 124) |
 | `doforms.pli` | Every DO form: DO UNTIL (run at least once), WHILE and UNTIL together, a controlled DO's UNTIL tested before the step and WHILE after the assignment, several specifications, REPEAT with a CHARACTER variable and with doubling, an array element and a FIXED DECIMAL value as the control variable, and LEAVE of the innermost group, of a labeled one, and of a simple DO; worked with an independent Python model (Phase 125) |
+| `gotos.pli` | SELECT with WHEN lists, a WHEN's DO group, OTHERWISE, and a nested SELECT with a null OTHERWISE; a loop made of a GOTO to a label constant; a GOTO to a label array's element by a computed subscript; LABEL variables and an array of them given label constants (one before its label) and gone to; LABEL values compared (Phase 125) |
+| `selerr.pli` | A SELECT with no WHEN true and no OTHERWISE: PLIG$ERROR's message and SS$_ABORT until Phase 127 (Phase 125) |
 
 ## Programs of several compilations
 

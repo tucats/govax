@@ -290,6 +290,13 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 	src := s.Base()
 	base := StmtBase{Pos: src.Pos, Label: src.Label}
 
+	// A label array's element, PART(2):, is named as a GOTO names it.
+	if src.LabelSubscript != nil {
+		if k, ok := intConst(a.integer(a.expr(src.LabelSubscript))); ok {
+			base.Label = elementName(src.Label, k)
+		}
+	}
+
 	switch s := s.(type) {
 	case *ast.Declare:
 		return nil
@@ -315,6 +322,10 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 		return a.do(base, s)
 	case *ast.Leave:
 		return a.leave(base, s)
+	case *ast.Goto:
+		return a.gotoStmt(base, s)
+	case *ast.Select:
+		return a.selectStmt(base, s)
 	case *ast.Put:
 		a.stackOK = true
 		defer func() { a.stackOK = false }()
@@ -585,6 +596,12 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 	}
 
 	switch {
+	case from.Kind == LabelValue && to.Kind == LabelValue:
+		return value, true
+	case from.Kind == LabelValue || to.Kind == LabelValue:
+		a.report("LABELUSE", value.Position())
+
+		return value, false
 	case to.Kind == Picture:
 		return a.toPicture(value, to, pos)
 	case from.Kind == Picture && to.Kind == Character:

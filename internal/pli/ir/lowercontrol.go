@@ -1,0 +1,170 @@
+package ir
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/tucats/govax/internal/pli/sema"
+)
+
+// SELECT, GOTO, and LABEL values (PHASE-125's A.3 and A.4).
+//
+// Every labeled statement starts a block of its own (labelBlock), so a
+// GOTO is a jump to it: to a label constant's block, through a CASEL table
+// for a label array's element chosen when the program runs (Switch), or to
+// the address a LABEL value holds (JumpVia). A LABEL value is the block's
+// address and this activation's FP (SetLabel), so two are equal when both
+// longwords are. A SELECT is its WHEN clauses' tests in turn, each true one
+// going to its action.
+//
+// What PL/I calls the ERROR condition here (an unmatched SELECT, a label
+// array's element that labels nothing, a GOTO through a label of another
+// activation) is GOVAX$PLIRTL's PLIG$ERROR(code) until Phase 127 gives
+// conditions ON-units.
+
+// ErrorRoutine is GOVAX$PLIRTL's routine for the ERROR condition until
+// Phase 127, given one of the codes below (by value).
+const ErrorRoutine = "PLIG$ERROR"
+
+// PLIG$ERROR's codes.
+const (
+	ErrorSelect   = 1 // no WHEN of a SELECT true, and no OTHERWISE
+	ErrorNonlocal = 2 // a GOTO through a label of another activation
+	ErrorNoLabel  = 3 // a GOTO to a label array's element that labels nothing
+	ErrorNoReturn = 4 // a function's END reached without a RETURN
+)
+
+// labelBlock is the block a label's statement starts, made the first time
+// the label is named (a GOTO may come before it).
+func (l *lowerer) labelBlock(name string) *Block {
+	if b := l.labels[name]; b != nil {
+		return b
+	}
+
+	b := l.pending(name + ":")
+	l.labels[name] = b
+
+	return b
+}
+
+// errorCall ends the current block with PLIG$ERROR(code), which doesn't
+// return.
+func (l *lowerer) errorCall(code int64) {
+	l.add(&Call{Routine: ErrorRoutine, Args: []Value{&Const{Value: code, W: Long}}})
+	l.current.End = &NoReturn{}
+}
+
+// gotoStmt lowers GOTO (14.6).
+func (l *lowerer) gotoStmt(s *sema.Goto) {
+	switch {
+	case s.Label != "":
+		l.current.End = &Jump{To: l.labelBlock(s.Label)}
+	case s.Array != nil:
+		subs := s.Array.Subscripts
+		low, high := slices.Min(subs), slices.Max(subs)
+		missing := l.pending("a label array's element that labels nothing")
+		targets := make([]*Block, high-low+1)
+
+		for i := range targets {
+			k := low + int64(i)
+
+			targets[i] = missing
+			if slices.Contains(subs, k) {
+				targets[i] = l.labelBlock(fmt.Sprintf("%s(%d)", s.Array.Name, k))
+			}
+		}
+
+		l.current.End = &Switch{Index: widened(l.long(s.Index)), Low: low, Targets: targets, Default: missing}
+		l.place(missing)
+		l.errorCall(ErrorNoLabel)
+	default:
+		l.current.End = &JumpVia{At: l.placeOf(s.Var)}
+	}
+
+	l.place(l.pending("after a GOTO"))
+}
+
+// selectStmt lowers a SELECT group (14.5): each WHEN's tests in order, the
+// first true one going to its action; none true to OTHERWISE's action, or
+// with no OTHERWISE to PLIG$ERROR.
+func (l *lowerer) selectStmt(s *sema.Select) {
+	after := l.pending("after the SELECT")
+
+	for _, w := range s.Whens {
+		action := l.pending("WHEN's action")
+
+		for _, t := range w.Tests {
+			next := l.pending("WHEN's next test")
+			l.branch(t, action, next)
+			l.place(next)
+		}
+
+		rest := l.pending("the next WHEN")
+		l.jumpTo(rest)
+		l.place(action)
+		l.statement(w.Action)
+		l.jumpTo(after)
+		l.place(rest)
+	}
+
+	if s.HasOtherwise {
+		l.statement(s.Otherwise)
+	} else {
+		l.errorCall(ErrorSelect)
+	}
+
+	l.jumpTo(after)
+	l.place(after)
+}
+
+// storeLabel stores a LABEL value: a label constant's (its block and this
+// activation's frame), or a LABEL variable's two longwords copied.
+func (l *lowerer) storeLabel(to Mem, e sema.Expr) {
+	if c, ok := e.(*sema.LabelConst); ok {
+		l.add(&SetLabel{To: to, Block: l.labelBlock(c.Name)})
+
+		return
+	}
+
+	l.add(&Move{To: Text{At: to, Length: 8}, From: Text{At: l.placeOf(e), Length: 8}})
+}
+
+// labelPlace is a LABEL value's place: a variable's or element's, or a
+// label constant's made in a temporary.
+func (l *lowerer) labelPlace(e sema.Expr) Mem {
+	if c, ok := e.(*sema.LabelConst); ok {
+		at := Mem{Slot: l.temporary(Temporary, 8, "a LABEL value")}
+		l.add(&SetLabel{To: at, Block: l.labelBlock(c.Name)})
+
+		return at
+	}
+
+	return l.placeOf(e)
+}
+
+// labelCond is LABEL values compared (14.6): equal when both longwords,
+// the statement and the activation, are.
+func (l *lowerer) labelCond(e *sema.Compare) Cond {
+	var left, right Mem
+
+	before := l.collect(func() {
+		left, right = l.labelPlace(e.Left), l.labelPlace(e.Right)
+	})
+
+	second := func(m Mem) Mem {
+		m.Offset += 4
+
+		return m
+	}
+
+	var same Cond = &And{
+		Left:  &Cmp{Rel: Eq, Left: &Load{From: left, W: Long}, Right: &Load{From: right, W: Long}, Before: before},
+		Right: &Cmp{Rel: Eq, Left: &Load{From: second(left), W: Long}, Right: &Load{From: second(right), W: Long}},
+	}
+
+	if e.Op == sema.Ne {
+		same = &Not{Of: same}
+	}
+
+	return same
+}

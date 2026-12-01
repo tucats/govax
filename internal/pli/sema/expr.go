@@ -52,9 +52,7 @@ func (a *analyzer) name(e *ast.Name) Expr {
 	case sym == nil || sym.broken:
 		return &broken{pos: e.Pos}
 	case sym.Class == Label:
-		a.notImpl(e.Pos, "using the label "+e.Name+" as a value")
-
-		return &broken{pos: e.Pos}
+		return a.labelConst(sym, e.Pos, 0, false)
 	case sym.Class == Builtin && builtins[sym.Name] == builtinSubroutine:
 		a.report("BUILTINCALL", e.Pos, e.Name)
 
@@ -299,6 +297,18 @@ func (a *analyzer) toBinary(e Expr) Expr {
 // format. opPos is where the operator stands.
 func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
+
+	// Two LABEL values are equal if they are the same statement in the same
+	// activation (14.6); = and ^= are their only comparisons.
+	if lt.Kind == LabelValue || rt.Kind == LabelValue {
+		if lt.Kind != rt.Kind || op != Eq && op != Ne {
+			a.report("LABELUSE", opPos)
+
+			return &broken{pos: left.Position()}
+		}
+
+		return &Compare{Op: op, Left: left, Right: right}
+	}
 
 	// A picture is its characters against a character string, its value
 	// against anything else (Phase 124's A.4).

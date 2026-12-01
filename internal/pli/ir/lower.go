@@ -60,8 +60,10 @@ type lowerer struct {
 	helds map[sema.HeldPart]Mem
 
 	// exits are each DO group's exit, the block after its END, where a
-	// LEAVE of it goes.
-	exits map[*sema.Do]*Block
+	// LEAVE of it goes; labels each labeled statement's block, by its
+	// label (PART(2) for a label array's element).
+	exits  map[*sema.Do]*Block
+	labels map[string]*Block
 
 	// stack is the statement being lowered's strings made on the stack,
 	// nil where none may be (withStack).
@@ -85,6 +87,7 @@ func lowerBlock(b *sema.Block, st *statics) *Routine {
 		data:    map[string]*Datum{},
 		vars:    map[*sema.Symbol]*Slot{},
 		exits:   map[*sema.Do]*Block{},
+		labels:  map[string]*Block{},
 		statics: st,
 	}
 
@@ -336,6 +339,11 @@ func (l *lowerer) statements(stmts []sema.Stmt) {
 func (l *lowerer) statement(s sema.Stmt) {
 	held := len(l.taken)
 
+	// A labeled statement starts a block a GOTO can go to.
+	if label := s.Base().Label; label != "" {
+		l.place(l.labelBlock(label))
+	}
+
 	l.add(&Line{Pos: s.Base().Pos})
 
 	switch s := s.(type) {
@@ -354,6 +362,10 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.current.End = &NoReturn{}
 	case *sema.Leave:
 		l.leave(s)
+	case *sema.Goto:
+		l.gotoStmt(s)
+	case *sema.Select:
+		l.selectStmt(s)
 	case *sema.Null:
 	default:
 		panic(fmt.Sprintf("ir: statement %T", s))

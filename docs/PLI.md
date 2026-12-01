@@ -1701,9 +1701,9 @@ assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 ## 7. Control flow and procedures
 
 *(In progress.)* This chapter is PL/I's statements that choose and
-repeat, and its procedures. Still to come: SELECT, GOTO, BEGIN blocks,
-internal and external procedures, arguments and parameters, functions,
-ENTRY, and calls to procedures in other languages.
+repeat, and its procedures. Still to come: BEGIN blocks, internal and
+external procedures, arguments and parameters, functions, ENTRY, and
+calls to procedures in other languages.
 
 ### 7.1 DO groups
 
@@ -1755,6 +1755,54 @@ OUTER: DO I = 1 TO 5;
            END;
        END;
 ```
+
+### 7.2 SELECT
+
+A SELECT group runs the action of its first WHEN clause with a true test
+(14.5):
+
+```pli
+SELECT;
+    WHEN (I = 1)         PUT LIST('one');
+    WHEN (I = 2, I = 3)  PUT LIST('two or three');   /* either */
+    WHEN (MOD(I,2) = 0)  DO;
+                             PUT LIST('even');
+                         END;
+    OTHERWISE            PUT LIST('other');
+END;
+```
+
+A WHEN's tests are tried in order, and no more of them once one is true.
+With no WHEN true, OTHERWISE's action runs; with no OTHERWISE that is
+PL/I's ERROR condition, which for now stops the program with
+`%PLIG-F-ERROR, no WHEN clause of a SELECT was true, and it has no
+OTHERWISE`. `OTHERWISE;` does nothing. VAX-11 PL/I's SELECT takes no
+expression of its own (`SELECT (X);` is IBM's).
+
+### 7.3 GOTO and labels
+
+A label is a name and a colon before a statement; `GOTO name` goes there
+(14.6). A label may have one constant subscript, `CASE(1):`, which makes
+the name a label array; `GOTO CASE(I)` goes to the element I chooses when
+the program runs (an element that labels no statement is ERROR):
+
+```pli
+DO I = 1 TO 3;
+    GOTO CASE(I);
+CASE(1):  ...;  GOTO NEXT;
+CASE(2):  ...;  GOTO NEXT;
+CASE(3):  ...;
+NEXT:     ;
+END;
+```
+
+A LABEL variable holds a label value, a statement and the block
+activation it is in: it is given a label (`L = HERE;`), gone to (`GOTO
+L;`), and compared with `=` and `^=`, equal when it is the same statement
+in the same activation. `DECLARE PROCESS(5) LABEL;` is an array of them. A
+GOTO to a label outside the block it is in (a nonlocal GOTO, which must
+end the blocks between) is still to come: for now it is `NOTIMPL` when
+compiling, and through a LABEL variable it stops the program.
 
 ## 8. Based data, areas, and pointers
 

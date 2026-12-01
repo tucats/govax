@@ -484,6 +484,17 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 		a.notImpl(e.Position(), "a function reference, "+fn.Name+"(...)")
 	case sym.Class == Variable:
 		a.report("NOTARRAY", fn.Pos, sym.QualifiedName())
+	case sym.Class == Label && sym.Subscripts != nil && len(e.Args) == 1:
+		// An element of a label array, as a value: its subscript a
+		// constant (14.6.1).
+		index := a.integer(a.expr(e.Args[0]))
+		if k, ok := intConst(index); ok {
+			return a.labelConst(sym, fn.Pos, k, true)
+		}
+
+		if index.Type().Kind != Invalid {
+			a.notImpl(e.Position(), "an element of a label array with a computed subscript, as a value")
+		}
 	default:
 		a.notImpl(e.Position(), "a reference with arguments, "+fn.Name+"(...)")
 	}

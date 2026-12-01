@@ -27,6 +27,10 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 		l.storePicture(target, e)
 
 		return
+	case sema.LabelValue:
+		l.storeLabel(l.placeOf(target), e)
+
+		return
 	}
 
 	to := l.placeOf(target)

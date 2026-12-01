@@ -85,36 +85,38 @@ B26:  ; DO's body
   ; line 15
   jump B24
 B27:  ; after the DO
+  jump B28
+B28:  ; OUTER:
   ; line 16
   assign I = 1.L
-  jump B28
-B28:  ; DO's test
-  branch le(I.L, 5.L) B29 B37
-B29:  ; OUTER's body
+  jump B29
+B29:  ; DO's test
+  branch le(I.L, 5.L) B30 B38
+B30:  ; OUTER's body
   ; line 17
   assign J = 1.L
-  jump B30
-B30:  ; DO's test
-  branch le(J.L, 5.L) B31 B36
-B31:  ; DO's body
+  jump B31
+B31:  ; DO's test
+  branch le(J.L, 5.L) B32 B37
+B32:  ; DO's body
   ; line 18
-  branch gt(J.L, I.L) B32 B34
-B32:  ; IF's THEN
+  branch gt(J.L, I.L) B33 B35
+B33:  ; IF's THEN
   ; line 18
-  jump B36
-B33:  ; after a LEAVE
-  jump B34
-B34:  ; after the IF
-  ; line 19
   jump B37
-B35:  ; after a LEAVE
+B34:  ; after a LEAVE
+  jump B35
+B35:  ; after the IF
+  ; line 19
+  jump B38
+B36:  ; after a LEAVE
   ; line 20
   assign J = add(J.L, 1.L)
-  jump B30
-B36:  ; after the DO
+  jump B31
+B37:  ; after the DO
   ; line 21
   assign I = add(I.L, 1.L)
-  jump B28
-B37:  ; after the DO
+  jump B29
+B38:  ; after the DO
   ; line 22
   return 1.L

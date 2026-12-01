@@ -274,6 +274,38 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(base.Pos, depth, label+"STOP")
 	case *Null:
 		d.line(base.Pos, depth, label+"(null)")
+	case *Goto:
+		text := "GOTO "
+
+		switch {
+		case s.Label != "":
+			text += s.Label
+		case s.Array != nil:
+			text += s.Array.Name + "(" + Expression(s.Index) + ")"
+		default:
+			text += Expression(s.Var)
+		}
+
+		d.line(base.Pos, depth, label+text)
+	case *Select:
+		d.line(base.Pos, depth, label+"SELECT")
+
+		for _, w := range s.Whens {
+			tests := make([]string, len(w.Tests))
+			for i, t := range w.Tests {
+				tests[i] = Expression(t)
+			}
+
+			d.line(source.Pos{}, depth+1, "WHEN ("+strings.Join(tests, ", ")+")")
+			d.stmt(w.Action, depth+2)
+		}
+
+		if s.HasOtherwise {
+			d.line(source.Pos{}, depth+1, "OTHERWISE")
+			d.stmt(s.Otherwise, depth+2)
+		}
+
+		d.line(s.EndPos, depth, "END")
 	case *Leave:
 		text := "LEAVE"
 		if s.Target.Label != "" {
@@ -395,6 +427,8 @@ func Expression(e Expr) string {
 		return "cvt(" + Expression(e.Operand) + "):" + e.T.Short()
 	case *Unspec:
 		return "UNSPEC(" + Expression(e.Of) + "):" + e.T.Short()
+	case *LabelConst:
+		return e.Name + ":LABEL"
 	case *StringOf:
 		return "STRING(" + Expression(e.Of) + "):" + e.T.Short()
 	case *Compare:

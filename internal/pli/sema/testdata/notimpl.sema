@@ -20,6 +20,7 @@
 9:1      L  label
 2:13     X  parameter  implicit
 15:9     INDEX  built-in  contextual
+8:5      GOTO L
 9:1      L: J = cvt((cvt(J):FLT BIN(53) D ** cvt(cvt(C):DEC(31)):BIN(31)):FLT BIN(53) D):BIN(31)
 10:5     C = (C || C):CHAR(10)
 11:5     J = cvt(C):BIN(31)
@@ -62,7 +63,6 @@
 2:1 NOTIMPL the RETURNS option is not implemented yet
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
 2:58 NOTIMPL the PROCEDURE option RECURSIVE is not implemented yet
-8:5 NOTIMPL the GOTO statement is not implemented yet
 9:14 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as an operand of **
 11:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED BINARY(31) by the assignment
 12:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(5) by the assignment
@@ -79,6 +79,6 @@
 34:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
 34:9 ASSIGNCVT this BIT(31) value is converted to FIXED BINARY(31) by the assignment
 35:9 NOTIMPL using an entry, LATER, as a value is not implemented yet
-36:9 NOTIMPL using the label L as a value is not implemented yet
+36:9 LABELUSE a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value
 37:5 NOTIMPL a BEGIN block is not implemented yet
 41:1 NOTIMPL a second external procedure in one compilation is not implemented yet

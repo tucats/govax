@@ -151,6 +151,8 @@ func Statement(s Stmt) string {
 		return fmt.Sprintf("move %s = %s", text(s.To), text(s.From))
 	case *SaveSP:
 		return fmt.Sprintf("savesp %s", mem(s.To))
+	case *SetLabel:
+		return fmt.Sprintf("setlabel %s = %s", mem(s.To), s.Block.Name)
 	case *RestoreSP:
 		return fmt.Sprintf("restoresp %s", mem(s.From))
 	case *StackAlloc:
@@ -247,6 +249,15 @@ func terminator(t Terminator) string {
 		return "return " + value(t.Status)
 	case *NoReturn:
 		return "noreturn"
+	case *Switch:
+		names := make([]string, len(t.Targets))
+		for i, b := range t.Targets {
+			names[i] = b.Name
+		}
+
+		return fmt.Sprintf("switch %s from %d [%s] else %s", value(t.Index), t.Low, strings.Join(names, " "), t.Default.Name)
+	case *JumpVia:
+		return "jumpvia " + mem(t.At)
 	}
 
 	return "?"

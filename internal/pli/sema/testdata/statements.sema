@@ -13,7 +13,12 @@
 26:5     END
 27:5     DO
 29:5     END
-40:1     PART: I = 2:BIN(5)
+31:5     GOTO L
+37:5     SELECT
+-          OTHERWISE
+37:22        (null)
+37:24    END
+40:1     PART(1): I = 2:BIN(5)
 20:14    BEGIN frame 0
 20:21    END
 38:5     BEGIN frame 0
@@ -61,12 +66,10 @@
 25:9 NOTIMPL the ENTRY statement is not implemented yet
 28:9 NOTIMPL the ENTRY statement is not implemented yet
 30:10 UNDECLCALL X is never declared: an entry must be declared ENTRY to be called (13.2)
-31:5 NOTIMPL the GOTO statement is not implemented yet
 32:1 BADLEAVE this LEAVE isn't inside a DO group in its block (14.7)
 33:5 NOTIMPL the ALLOCATE statement is not implemented yet
 34:5 NOTIMPL the FREE statement is not implemented yet
 35:5 NOTIMPL the REVERT statement is not implemented yet
 36:5 NOTIMPL the SIGNAL statement is not implemented yet
-37:5 NOTIMPL the SELECT statement is not implemented yet
 38:5 NOTIMPL a BEGIN block is not implemented yet
 39:1 NOTIMPL an internal procedure is not implemented yet

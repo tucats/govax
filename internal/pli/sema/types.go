@@ -50,6 +50,11 @@ const (
 	// LIST item.
 	Structure
 
+	// LabelValue is a LABEL value (14.6): a statement and the block
+	// activation it is in, two longwords, its address and the activation's
+	// frame pointer (PHASE-119's Decision 10).
+	LabelValue
+
 	// Picture is PICTURE 'p' (8.2.4): Length characters, holding a FIXED
 	// DECIMAL(Precision, Scale) value edited by the picture, whose text,
 	// iteration factors expanded, is Picture (internal/pli/picture). In
@@ -245,6 +250,8 @@ func (t Type) Size() int {
 		return (t.Length + 7) / 8
 	case Structure, Picture:
 		return t.Length
+	case LabelValue:
+		return 8
 	}
 
 	return 0
@@ -258,7 +265,7 @@ func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
-	case FloatBinary, FloatDecimal, Structure:
+	case FloatBinary, FloatDecimal, Structure, LabelValue:
 		return 4
 	case Character:
 		if t.Varying {
@@ -293,6 +300,8 @@ func (t Type) String() string {
 		return fmt.Sprintf("structure of %d bytes", t.Length)
 	case Picture:
 		return "PICTURE '" + t.Picture + "'"
+	case LabelValue:
+		return "LABEL"
 	}
 
 	return "invalid"
@@ -336,6 +345,8 @@ func (t Type) Short() string {
 		return fmt.Sprintf("STRUCT(%d)", t.Length)
 	case Picture:
 		return "PIC'" + t.Picture + "'"
+	case LabelValue:
+		return "LABEL"
 	}
 
 	return "?"

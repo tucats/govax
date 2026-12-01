@@ -1,0 +1,71 @@
+/* SELECT (14.5) and GOTO (14.6): WHEN lists, OTHERWISE, a nested SELECT
+   with a null OTHERWISE, a loop made of a GOTO to a label constant, a GOTO
+   to a label array's element chosen when the program runs, LABEL
+   variables (one an array) given label constants and gone to, and LABEL
+   values compared. */
+GOTOS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, K, N) FIXED BINARY(31), L LABEL, LL(2) LABEL VARIABLE,
+            C CHARACTER(1);
+
+    DO I = 1 TO 6;
+        SELECT;
+            WHEN (I = 1) PUT SKIP LIST(I, 'one');
+            WHEN (I = 2, I = 3) PUT SKIP LIST(I, 'two or three');
+            WHEN (MOD(I, 2) = 0) DO;
+                PUT SKIP LIST(I, 'even');
+            END;
+            OTHERWISE PUT SKIP LIST(I, 'other');
+        END;
+    END;
+    C = 'B';
+    SELECT;
+        WHEN (C = 'A') PUT SKIP LIST('A');
+        WHEN (C >= 'B')
+            SELECT;
+                WHEN (C = 'B') PUT SKIP LIST('B');
+                OTHERWISE;
+            END;
+    END;
+
+    N = 0;
+    I = 1;
+TOP:
+    N = N + I;
+    I = I + 1;
+    IF I <= 10 THEN GOTO TOP;
+    PUT SKIP LIST('sum', N);
+
+    DO I = 1 TO 3;
+        GOTO CASE(I);
+CASE(1):
+        PUT SKIP LIST('case', 1);
+        GOTO NEXT;
+CASE(2):
+        PUT SKIP LIST('case', 2);
+        GOTO NEXT;
+CASE(3):
+        PUT SKIP LIST('case', 3);
+NEXT:
+        ;
+    END;
+
+    L = HERE;
+    K = 0;
+HERE:
+    K = K + 1;
+    IF K < 3 THEN GOTO L;
+    PUT SKIP LIST('label variable', K);
+    LL(1) = FIRST;
+    LL(2) = SECOND;
+    DO I = 2 TO 1 BY -1;
+        GOTO LL(I);
+FIRST:
+        PUT SKIP LIST('first');
+        GOTO DONE;
+SECOND:
+        PUT SKIP LIST('second');
+DONE:
+        ;
+    END;
+    PUT SKIP LIST(L = HERE, LL(1) = LL(2), L ^= LL(1));
+END GOTOS;

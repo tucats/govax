@@ -124,40 +124,42 @@ B20:  ; DO's body
   ; line 26
   jump B19
 B21:  ; after the DO
+  jump B22
+B22:  ; OUTER:
   ; line 27
   assign I = 1.L
-  jump B22
-B22:  ; DO's test
-  branch le(I.L, 3.L) B23 B29
-B23:  ; OUTER's body
+  jump B23
+B23:  ; DO's test
+  branch le(I.L, 3.L) B24 B30
+B24:  ; OUTER's body
   ; line 29
   assign W = cvt.W(I.L)
-  jump B24
-B24:  ; DO's test
-  branch le(cvt.L(W.W), 3.L) B25 B28
-B25:  ; DO's body
+  jump B25
+B25:  ; DO's test
+  branch le(cvt.L(W.W), 3.L) B26 B29
+B26:  ; DO's body
   ; line 30
-  branch eq(cvt.L(W.W), 2.L) B26 B27
-B26:  ; IF's THEN
+  branch eq(cvt.L(W.W), 2.L) B27 B28
+B27:  ; IF's THEN
   ; line 30
   return 1.L
-B27:  ; after the IF
+B28:  ; after the IF
   ; line 31
   assign W = cvt.W(add(cvt.L(W.W), 1.L))
-  jump B24
-B28:  ; after the DO
+  jump B25
+B29:  ; after the DO
   ; line 32
   assign I = add(I.L, 1.L)
-  jump B22
-B29:  ; after the DO
+  jump B23
+B30:  ; after the DO
   ; line 33
   ; line 34
   assign I = 0.L
   ; line 35
   return 1.L
-B30:  ; unreachable
+B31:  ; unreachable
   ; line 36
-  jump B31
-B31:  ; after the DO
+  jump B32
+B32:  ; after the DO
   ; line 37
   return 1.L

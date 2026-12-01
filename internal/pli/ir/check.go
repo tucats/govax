@@ -108,6 +108,16 @@ func (c *checker) block(b *Block) error {
 		return c.target(t.Else)
 	case *Return:
 		return c.value(t.Status, Long)
+	case *Switch:
+		for _, b := range append(append([]*Block(nil), t.Targets...), t.Default) {
+			if err := c.target(b); err != nil {
+				return err
+			}
+		}
+
+		return c.value(t.Index, Long)
+	case *JumpVia:
+		return c.place(t.At, 8)
 	}
 
 	return nil
@@ -271,6 +281,12 @@ func (c *checker) stmt(s Stmt) error {
 		return c.value(s.Value, Long)
 	case *SaveSP:
 		return c.place(s.To, 4)
+	case *SetLabel:
+		if err := c.target(s.Block); err != nil {
+			return err
+		}
+
+		return c.place(s.To, 8)
 	case *RestoreSP:
 		return c.place(s.From, 4)
 	case *StackAlloc:

@@ -88,12 +88,14 @@ B10:  ; DO's body
   ; line 22
   jump B9
 B11:  ; after the DO
+  jump B12
+B12:  ; LOOP:
   ; line 23
   assign I = 1.L
-  jump B12
-B12:  ; DO's test
-  branch le(I.L, 10.L) B13 B14
-B13:  ; LOOP's body
+  jump B13
+B13:  ; DO's test
+  branch le(I.L, 10.L) B14 B15
+B14:  ; LOOP's body
   ; line 25
   call PLIG$PUT_BEGIN(addr($K4))
   move $D1(12) = $K5(12)
@@ -107,14 +109,14 @@ B13:  ; LOOP's body
   call PLIG$PUT_END()
   ; line 26
   assign I = add(I.L, 2.L)
-  jump B12
-B14:  ; after the DO
+  jump B13
+B15:  ; after the DO
   ; line 27
   assign J = 10.W
-  jump B15
-B15:  ; DO's test
-  branch ge(cvt.L(J.W), 1.L) B16 B17
-B16:  ; DO's body
+  jump B16
+B16:  ; DO's test
+  branch ge(cvt.L(J.W), 1.L) B17 B18
+B17:  ; DO's body
   ; line 28
   call PLIG$PUT_BEGIN(addr($K8))
   move $D1(12) = $K9(12)
@@ -126,8 +128,8 @@ B16:  ; DO's body
   call PLIG$PUT_END()
   ; line 29
   assign J = cvt.W(add(cvt.L(J.W), -1.L))
-  jump B15
-B17:  ; after the DO
+  jump B16
+B18:  ; after the DO
   ; line 30
   assign K = 5.L
   ; line 31
@@ -135,8 +137,8 @@ B17:  ; after the DO
   call PLIG$PUT_ITEM(addr($K18))
   call PLIG$PUT_END()
   ; line 32
-  jump B18
-B18:  ; after the DO
+  jump B19
+B19:  ; after the DO
   ; line 33
   call PLIG$PUT_BEGIN(addr($K4))
   call PLIG$PUT_END()
@@ -147,25 +149,25 @@ B18:  ; after the DO
   call PLIG$PUT_ITEM(addr($D2))
   call PLIG$PUT_END()
   ; line 35
-  branch eq.text(A(4), B(4)) B19 B20
-B19:  ; IF's THEN
+  branch eq.text(A(4), B(4)) B20 B21
+B20:  ; IF's THEN
   ; line 35
   return 1.L
-B20:  ; after the IF
+B21:  ; after the IF
   ; line 36
-  branch gt.text(A(4), $K20(2)) B21 B22
-B21:  ; IF's THEN
+  branch gt.text(A(4), $K20(2)) B22 B23
+B22:  ; IF's THEN
   ; line 36
   call PLIG$STOP()
   noreturn
-B22:  ; after the IF
+B23:  ; after the IF
   ; line 37
-  jump B23
-B23:  ; IF's THEN
+  jump B24
+B24:  ; IF's THEN
   ; line 37
   call PLIG$STOP()
   noreturn
-B24:  ; after the IF
+B25:  ; after the IF
   ; line 38
   assign TINY = 3.B
   ; line 39

@@ -4,9 +4,9 @@
 3:9      LOCAL  (broken)  [FIXED BINARY(31,0) AUTOMATIC INTERNAL]
 14:14    SYSPRINT  file  external  contextual
 15:14    SYSIN  file  external  contextual
-5:1    PROCEDURE SCOPE OPTIONS(MAIN) frame 20
-6:13     I  FIXED BINARY(15)  at -14
-6:33     C  CHARACTER(4)  at -18
+5:1    PROCEDURE SCOPE OPTIONS(MAIN) frame 24
+6:13     I  FIXED BINARY(15)  at -18
+6:33     C  CHARACTER(4)  at -22
 7:13     SHARED  FIXED BINARY(31)  external SHARED  external
 7:36     TWICE  entry  external  [ENTRY EXTERNAL]
 7:49     TWICE2  file  external  [FILE EXTERNAL]
@@ -24,13 +24,14 @@
 18:9     UNDECL  FIXED BINARY(31)  at -8  implicit
 19:9     DATE  built-in  contextual
 24:10    RESIGNAL  built-in  contextual
-38:9     DEEP  FIXED BINARY(31)  at -12  implicit
+32:6     J  FIXED BINARY(31)  at -12  implicit
+38:9     DEEP  FIXED BINARY(31)  at -16  implicit
 12:5     I = 1:BIN(5)
 13:5     C = 'AB  ':CHAR(4)
 14:5     PUT LIST(I, C)
 18:5     I = UNDECL
-30:1     STEP: I = 2:BIN(5)
-31:1     STEP: I = 4:BIN(5)
+30:1     STEP(1): I = 2:BIN(5)
+31:1     STEP(1): I = 4:BIN(5)
 32:1     STEP: I = 5:BIN(5)
 33:1     STEP: I = 6:BIN(5)
 34:5     BEGIN frame 4
@@ -83,6 +84,7 @@
 27:10 NOTENTRY I is a variable, not an entry, and can't be called
 28:5 NOTIMPL the CALL statement is not implemented yet
 29:9 BUILTINCALL RESIGNAL is a built-in subroutine, invoked only by CALL
+32:6 IMPLICIT J is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 34:5 NOTIMPL a BEGIN block is not implemented yet
 38:9 IMPLICIT DEEP is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 39:15 ENTRYPLACE an ENTRY statement can't stand in a BEGIN block (13.1.1.1)

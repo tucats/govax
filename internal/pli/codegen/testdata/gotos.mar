@@ -1,0 +1,106 @@
+	.TITLE	T
+
+; Storage map for GOTOS, the main procedure: a frame of 32 bytes below FP
+;   I   FIXED BINARY(31)  -4(FP)   GOTOS.I
+;   K   FIXED BINARY(31)  -8(FP)   GOTOS.K
+;   L   LABEL             -16(FP)  GOTOS.L
+;   LL  (1:2) LABEL       -32(FP)  GOTOS.LL
+;
+GOTOS.I = -4				; I, FIXED BINARY(31)
+GOTOS.K = -8				; K, FIXED BINARY(31)
+GOTOS.L = -16				; L, LABEL
+GOTOS.LL = -32				; LL, (1:2) LABEL
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* SELECT, GOTO, and LABEL values (Phase 125's A.3, A.4). */
+;    2  GOTOS: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	GOTOS,^M<IV,DV>
+	SUBL2	#32,SP			; the frame
+;    3      DECLARE (I, K) FIXED BINARY(31), L LABEL, LL(2) LABEL VARIABLE;
+;    4
+;    5      SELECT;
+	CMPL	GOTOS.I(FP),#1
+	BNEQ	GOTOS.$12
+	BRW	GOTOS.$1
+GOTOS.$12:
+	CMPL	GOTOS.I(FP),#2
+	BNEQ	GOTOS.$13
+	BRW	GOTOS.$1
+GOTOS.$13:
+	BRW	GOTOS.$2
+GOTOS.$1:				; WHEN's action
+;    6          WHEN (I = 1, I = 2) K = 1;
+	MOVL	#1,GOTOS.K(FP)
+	BRW	GOTOS.$3
+GOTOS.$2:				; the next WHEN
+;    7          OTHERWISE K = 2;
+	MOVL	#2,GOTOS.K(FP)
+GOTOS.$3:				; after the SELECT
+;    8      END;
+;    9      SELECT;
+	TSTL	GOTOS.I(FP)
+	BLEQ	GOTOS.$14
+	BRW	GOTOS.$4
+GOTOS.$14:
+	BRW	GOTOS.$5
+GOTOS.$4:				; WHEN's action
+;   10          WHEN (I > 0) K = 3;
+	MOVL	#3,GOTOS.K(FP)
+	BRW	GOTOS.$6
+GOTOS.$5:				; the next WHEN
+	PUSHL	#1
+	CALLS	#1,G^PLIG$ERROR
+GOTOS.$6:				; after the SELECT
+;   11      END;
+;   12      GOTO CASE(I);
+	MOVL	GOTOS.I(FP),R0
+	CASEL	R0,#1,#2		; a GOTO to a label array's element
+GOTOS.$15:
+	.WORD	GOTOS.$7-GOTOS.$15,GOTOS.$8-GOTOS.$15,GOTOS.$9-GOTOS.$15
+	BRW	GOTOS.$8
+GOTOS.$8:				; a label array's element that labels nothing
+	PUSHL	#3
+	CALLS	#1,G^PLIG$ERROR
+;   13      L = TOP;
+	MOVAB	GOTOS.L(FP),R0
+	MOVAB	GOTOS.$11,(R0)		; a LABEL value: the statement
+	MOVL	FP,4(R0)		; and this activation's frame
+;   14      LL(I) = L;
+	MOVL	GOTOS.I(FP),R1
+	MOVAQ	GOTOS.LL-8(FP)[R1],R1
+	MOVQ	GOTOS.L(FP),(R1)
+;   15      IF L ^= LL(1) THEN GOTO L;
+	CMPL	GOTOS.L(FP),GOTOS.LL(FP)
+	BEQL	GOTOS.$17
+	BRW	GOTOS.$16
+GOTOS.$17:
+	CMPL	GOTOS.L+4(FP),GOTOS.LL+4(FP)
+	BNEQ	GOTOS.$18
+	BRW	GOTOS.$10
+GOTOS.$18:
+GOTOS.$16:
+	MOVAB	GOTOS.L(FP),R1
+	CMPL	4(R1),FP		; a LABEL value of this activation?
+	BEQL	GOTOS.$19
+	PUSHL	#2
+	CALLS	#1,G^PLIG$ERROR
+GOTOS.$19:
+	JMP	@0(R1)
+GOTOS.$10:				; after the IF
+GOTOS.$11:				; TOP:
+;   16  TOP:
+;   17      I = 1;
+	MOVL	#1,GOTOS.I(FP)
+GOTOS.$7:				; CASE(1):
+;   18  CASE(1):
+;   19      I = 2;
+	MOVL	#2,GOTOS.I(FP)
+GOTOS.$9:				; CASE(3):
+;   20  CASE(3):
+;   21      I = 3;
+	MOVL	#3,GOTOS.I(FP)
+;   22  END GOTOS;
+	MOVL	#1,R0
+	RET
+
+	.END	GOTOS
