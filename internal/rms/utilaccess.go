@@ -232,3 +232,21 @@ func outputDenied(err error, dest filespec.Spec, source string) error {
 
 	return err
 }
+
+// openMatches is the files spec names on vol for an open of one file:
+// globChecked's, except that an empty file name is a name, not a
+// wildcard. filespec.Glob takes an empty name as "*", DIRECTORY's
+// default, but an open takes the name as given: RUN SYS$SYSTEM: asks for
+// the file .EXE, which VMS's activator doesn't find ("-CLI-E-IMAGEFNF,
+// image file not found ...[SYSEXE].EXE;", VMS 7.3), where Glob would
+// open whichever file the directory holds, or find several. name is the
+// specification as given, for the error. A file whose name is empty,
+// which ODS-2 allows, isn't found either (unconfirmed, and rare enough
+// not to look for).
+func (s *Session) openMatches(vol *volume.Volume, spec filespec.Spec, name string) ([]filespec.Match, error) {
+	if spec.Name == "" {
+		return nil, &NotFoundError{Spec: name}
+	}
+
+	return s.globChecked(vol, spec)
+}

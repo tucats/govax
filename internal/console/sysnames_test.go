@@ -73,6 +73,10 @@ func TestSystemNames(t *testing.T) {
 			"-CLI-E-IMAGEFNF, image file not found _DUA0:[SYSTEM.][SYSEXE]NOSUCH.EXE;\n"},
 		{"RUN SYS$SYSTEM:NOSUCH", "%DCL-W-ACTIMAGE, error activating image SYS$SYSTEM:NOSUCH\n" +
 			"-CLI-E-IMAGEFNF, image file not found _DUA0:[SYSTEM.][SYSEXE]NOSUCH.EXE;\n"},
+		// No file name at all: the file .EXE (VMS 7.3 on simh: "image file
+		// not found SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE].EXE;").
+		{"RUN SYS$SYSTEM:", "%DCL-W-ACTIMAGE, error activating image SYS$SYSTEM:\n" +
+			"-CLI-E-IMAGEFNF, image file not found _DUA0:[SYSTEM.][SYSEXE].EXE;\n"},
 		{"HELP/NOPROMPT/NOUSERLIBRARY/LIBRARY=[]H90A ALPS", "%HELP-E-OPENIN, error opening SYS$SYSROOT:[000000]H90A.HLB; as input\n" +
 			"-RMS-E-FNF, file not found\n"},
 	} {

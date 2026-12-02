@@ -42,7 +42,7 @@ func (s *Session) AccessImage(loc FileLocation) (*ACPFile, []byte, FileLocation,
 	)
 
 	err := s.firstSpec(loc.Name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil {
 			return err
 		}
@@ -121,7 +121,7 @@ func (s *Session) LocateImageFile(loc FileLocation) (FileLocation, error) {
 	var found FileLocation
 
 	err := s.firstSpec(loc.Name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil {
 			return err
 		}

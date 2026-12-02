@@ -132,7 +132,7 @@ func (s *Session) readRecords(loc FileLocation, kind RecordKind, run bool) ([][]
 	)
 
 	err := s.firstSpec(loc.Name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil {
 			return err
 		}
@@ -202,7 +202,7 @@ func (s *Session) readRaw(loc FileLocation, allowed func(*volume.Volume, filespe
 	)
 
 	err := s.firstSpec(loc.Name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil {
 			return err
 		}
@@ -263,7 +263,7 @@ func (s *Session) RevisionDate(loc FileLocation) (time.Time, error) {
 	var revised time.Time
 
 	err := s.firstSpec(loc.Name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil {
 			return err
 		}
@@ -336,7 +336,7 @@ func (s *Session) SourceAttributesOf(loc FileLocation) (SourceAttributes, error)
 	var attrs SourceAttributes
 
 	err := s.firstSpec(loc.Name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil {
 			return err
 		}
@@ -629,7 +629,7 @@ func (s *Session) RewriteRecordFile(loc FileLocation, kind RecordKind, records [
 	// Rewriting is writing the file: it must give R and W (the directory's
 	// R and W, for the new file in place of it, are createVolumeRecords').
 	if err := s.firstSpec(spec.String(), func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil || len(matches) != 1 {
 			return err
 		}
@@ -840,7 +840,7 @@ func (s *Session) allocatedBlocks(text string) (uint32, error) {
 	var blocks uint32
 
 	err := s.firstSpec(text, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, text)
 		if err != nil {
 			return err
 		}

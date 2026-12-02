@@ -25,7 +25,7 @@ func (s *Session) HoldFile(loc FileLocation, update bool) (*ACPFile, error) {
 	var held *ACPFile
 
 	err := s.firstSpec(loc.Name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, loc.Name)
 		if err != nil {
 			return err
 		}

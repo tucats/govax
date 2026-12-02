@@ -161,7 +161,7 @@ func (s *Session) openVolumeForEdit(name string) (*EditFile, error) {
 	var file *EditFile
 
 	err := s.firstSpec(name, func(vol *volume.Volume, r resolvedSpec) error {
-		matches, err := s.globChecked(vol, r.Spec)
+		matches, err := s.openMatches(vol, r.Spec, name)
 		if err != nil {
 			return err
 		}
