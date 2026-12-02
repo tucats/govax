@@ -37,6 +37,12 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 		return l.funcCall(e)
 	case *sema.Shared:
 		return l.sharedPlace(e)
+	case *sema.Part:
+		return l.partPlace(e)
+	case *sema.Placed:
+		return l.placed[e]
+	case *sema.Pair, *sema.ComplexOp:
+		return l.complexPlace(e)
 	}
 
 	panic("ir: a place of a " + sema.Expression(e))
@@ -289,6 +295,10 @@ type held struct {
 
 	// typ is the value's type.
 	typ sema.Type
+
+	// cplx is a complex value's place, if isComplex (lowercomplex.go).
+	cplx      Mem
+	isComplex bool
 }
 
 // holdValue computes an assignment's scalar value once, for several
@@ -305,6 +315,10 @@ func (l *lowerer) holdValue(e sema.Expr) held {
 
 // holdOf is holdValue's work, the value's type not yet set.
 func (l *lowerer) holdOf(e sema.Expr) held {
+	if e.Type().IsComplex() {
+		return l.holdComplex(e)
+	}
+
 	if e.Type().IsPair() {
 		at := Mem{Slot: l.temporary(Temporary, 8, pairNote(e.Type())+" for a statement")}
 		l.storeLabel(at, e)
@@ -390,6 +404,12 @@ func (l *lowerer) holdOf(e sema.Expr) held {
 // storeHeld stores a held value at a place of type t: a string moved,
 // padded or cut (12.1); a binary value converted to the place's width.
 func (l *lowerer) storeHeld(to Mem, t sema.Type, h held) {
+	if h.isComplex || t.IsComplex() {
+		l.storeHeldComplex(to, t, h)
+
+		return
+	}
+
 	if t.IsPair() {
 		l.add(&Move{To: Text{At: to, Length: 8}, From: h.text})
 

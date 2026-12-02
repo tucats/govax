@@ -193,7 +193,12 @@ func (a *analyzer) initItem(sym *Symbol, written *ast.InitItem, static bool) (*I
 		return item, false
 	}
 
-	if _, isConst := converted.(*Const); static && !isConst && !sameValueSymbol(converted, sym.Type) {
+	_, isConst := converted.(*Const)
+	if p, ok := converted.(*Pair); ok {
+		isConst = isConstPair(p) // a complex constant
+	}
+
+	if static && !isConst && !sameValueSymbol(converted, sym.Type) {
 		a.report("INITSTATIC", written.Value.Position(), sym.QualifiedName(), "value")
 
 		return item, false

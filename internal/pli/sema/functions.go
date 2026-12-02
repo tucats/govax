@@ -280,8 +280,14 @@ func hasCall(e Expr) bool {
 	switch e := e.(type) {
 	case *FuncCall:
 		return true
-	case *Shared:
+	case *Shared, *Placed:
 		return false // already computed once
+	case *ComplexOp:
+		return true // a call
+	case *Pair:
+		return some(e.Re, e.Im)
+	case *Part:
+		return some(e.Of)
 	case *Elem:
 		return some(e.Subscripts...)
 	case *Unary:

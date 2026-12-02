@@ -51,7 +51,7 @@ import (
 // class is which of the three families of computational values a type is
 // in, for the implicit-conversion warnings: arithmetic, character, or bit.
 func class(t Type) Kind {
-	if t.IsArithmetic() || t.Kind == Picture {
+	if t.IsNumeric() || t.Kind == Picture {
 		return FixedDecimal
 	}
 
@@ -59,9 +59,10 @@ func class(t Type) Kind {
 }
 
 // computational reports whether a type is one of the computational types
-// the conversions are between: arithmetic, character, bit, and picture.
+// the conversions are between: arithmetic (real or complex), character,
+// bit, and picture.
 func computational(t Type) bool {
-	return t.IsArithmetic() || t.IsString() || t.Kind == Picture
+	return t.IsNumeric() || t.IsString() || t.Kind == Picture
 }
 
 // crosses reports whether a conversion from one type to another crosses
@@ -401,6 +402,10 @@ func (a *analyzer) arithOperand(e Expr, what string) Expr {
 	switch t := e.Type(); {
 	case t.Kind == Invalid, t.IsArithmetic():
 		return e
+	case t.IsComplex():
+		a.report("COMPLEXUSE", e.Position(), what)
+
+		return &broken{pos: e.Position()}
 	case t.Kind == Picture:
 		return a.picValue(e)
 	case t.Kind == Character:
@@ -421,6 +426,16 @@ func (a *analyzer) arithOperand(e Expr, what string) Expr {
 	}
 
 	return &broken{pos: e.Position()}
+}
+
+// numericOperand is arithOperand, but a complex value is taken as it is:
+// an operand of an operator that complex values have (+ - * / **).
+func (a *analyzer) numericOperand(e Expr, what string) Expr {
+	if e.Type().IsComplex() {
+		return e
+	}
+
+	return a.arithOperand(e, what)
 }
 
 // charBuiltin types CHARACTER(x[,l]) (19.2): x converted to a character

@@ -392,6 +392,11 @@ var messages = map[string]kind{
 	"ASSIGNCVT":  {Warning, "this %s value is converted to %s by the assignment"},
 	"INITCVT":    {Warning, "this INITIAL value, %s, is converted to %s"},
 	"NOTARITH":   {Warning, "this %s value is converted to %s %s"},
+	// COMPLEXUSE is a complex value (IBM's COMPLEX, a govax extension:
+	// docs/planning/PHASE-136 - PLI COMPLEX.md, A.11's decision 8) where
+	// only a real one may stand.
+	"COMPLEXUSE": {Error, "a complex value can't be %s"},
+
 	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
 	"BADPICTURE": {Error, "the picture '%s' breaks a rule of 8.2.4.4: %s"},
 	"DUPSIGN":    {Error, "the picture '%s' has more than one sign: %s"},

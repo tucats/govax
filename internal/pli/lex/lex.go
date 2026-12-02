@@ -198,9 +198,16 @@ func (l *lexer) number() {
 			kind = Float
 		}
 
-	case (c == 'B' || c == 'b') && !isNameChar(l.at(l.i+1)):
+	case (c == 'B' || c == 'b') && (!isNameChar(l.at(l.i+1)) || imaginaryAt(l, l.i+1)):
 		l.i++
 		kind = BinaryNumber
+	}
+
+	// IBM's imaginary constant (a govax extension, PHASE-136's A.3): the
+	// letter I right after a number, 27I, 3.968E10I.
+	imaginary := imaginaryAt(l, l.i)
+	if imaginary {
+		l.i++
 	}
 
 	// A number can't run into a name: there is no telling where 1TO or
@@ -219,10 +226,23 @@ func (l *lexer) number() {
 	tok := l.add(kind, start)
 	tok.Value = strings.ToUpper(tok.Text)
 	tok.Precision = whole + fraction
+	tok.Imaginary = imaginary
+
+	if imaginary {
+		tok.Value = tok.Value[:len(tok.Value)-1]
+	}
 
 	if kind != Float {
 		tok.Scale = fraction
 	}
+}
+
+// imaginaryAt reports whether the text at i is an imaginary constant's I:
+// the letter, either case, with no name character after it.
+func imaginaryAt(l *lexer, i int) bool {
+	c := l.at(i)
+
+	return (c == 'I' || c == 'i') && !isNameChar(l.at(i+1))
 }
 
 // replication reads a replication factor and the string it applies to,

@@ -142,6 +142,10 @@ type Token struct {
 	// and Scale 0.
 	Precision, Scale int
 
+	// Imaginary is set on a number written with IBM's I after it, 27I (a
+	// govax extension): Text has the I, Value doesn't.
+	Imaginary bool
+
 	// Repeat is a String's or BitString's replication factor, and
 	// Replicated whether it had one: (3)'AB' is Repeat 3. Without one,
 	// Repeat is 1.

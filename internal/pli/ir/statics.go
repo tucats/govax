@@ -423,6 +423,13 @@ func listPieces(sym *sema.Symbol) []Piece {
 
 				at += element
 				pieces = append(pieces, Piece{Kind: bitsPiece, Offset: int(at / 8), Bit: int(at % 8), Text: item.Value.(*sema.Const).Text})
+			} else if pair, ok := item.Value.(*sema.Pair); ok {
+				// A complex value: its parts, side by side.
+				part := sym.Type.Real()
+				re, im := valuePiece(pair.Re, part), valuePiece(pair.Im, part)
+				re.Offset = base + elementOffset(sym, number)
+				im.Offset = re.Offset + part.Size()
+				pieces = append(pieces, re, im)
 			} else if item.Value != nil {
 				p := valuePiece(item.Value, sym.Type)
 				p.Offset = base + elementOffset(sym, number)

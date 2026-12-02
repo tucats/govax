@@ -353,7 +353,7 @@ var subsetWords = map[string]bool{
 	"DEFINED": true, "POSITION": true,
 	"FILE": true, "STREAM": true, "RECORD": true, "INPUT": true, "OUTPUT": true, "UPDATE": true,
 	"PRINT": true, "SEQUENTIAL": true, "DIRECT": true, "KEYED": true, "ENVIRONMENT": true,
-	"CONDITION": true,
+	"CONDITION": true, "COMPLEX": true, "REAL": true,
 }
 
 // attributes gives a variable its type from its completed set: an
@@ -498,8 +498,15 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 
 // arithmeticType is the Type of a completed arithmetic attribute set:
 // FIXED BINARY(p,q), FIXED DECIMAL(p,q), or FLOAT BINARY or DECIMAL(p) in
-// Table 8-3's format.
+// Table 8-3's format; with COMPLEX, the complex type of those parts.
 func (a *analyzer) arithmeticType(set *Attributes) Type {
+	if set.Complex {
+		real := *set
+		real.Complex = false
+
+		return ComplexOf(a.arithmeticType(&real))
+	}
+
 	switch {
 	case set.Scale == FloatScale && set.Base == BinaryBase:
 		return Float(FloatBinary, set.Digits, a.gFloat)

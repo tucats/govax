@@ -981,6 +981,10 @@ func storageBits(c *Attributes) (bits int64, unaligned, ok bool) {
 
 	switch c.Data {
 	case ArithmeticData:
+		if c.Complex {
+			return 2 * arithmeticBits(c), false, true // two parts
+		}
+
 		return arithmeticBits(c), false, true
 	case CharacterData:
 		bits = int64(c.Length) * 8

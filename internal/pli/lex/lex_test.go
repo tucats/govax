@@ -370,3 +370,40 @@ func TestGolden(t *testing.T) {
 		}
 	}
 }
+
+// TestImaginary checks IBM's imaginary constants (a govax extension): a
+// number with an I after it, either case, its Value the number alone.
+func TestImaginary(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		text  string
+		kind  Kind
+		value string
+	}{
+		{"27I", Number, "27"},
+		{"2.5i", Number, "2.5"},
+		{"3.968E10I", Float, "3.968E10"},
+		{"1011BI", BinaryNumber, "1011B"},
+	}
+
+	for _, c := range cases {
+		tokens, messages := lexLines(c.text)
+		if len(messages) != 0 || len(tokens) != 1 {
+			t.Errorf("%s: %d tokens, %v", c.text, len(tokens), messages)
+
+			continue
+		}
+
+		if tok := tokens[0]; tok.Kind != c.kind || tok.Value != c.value || !tok.Imaginary || tok.Text != c.text {
+			t.Errorf("%s: %s %q imaginary %v, want %s %q", c.text, tok.Kind, tok.Value, tok.Imaginary, c.kind, c.value)
+		}
+	}
+
+	// An I running into a name is a number run into a name, as before.
+	for _, text := range []string{"2IN", "3IF"} {
+		if tokens, messages := lexLines(text + " ;"); kinds(tokens) != "bad ;" || idents(messages) != "BADNUMBER" {
+			t.Errorf("%s: %s, %v", text, kinds(tokens), messages)
+		}
+	}
+}

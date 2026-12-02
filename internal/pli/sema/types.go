@@ -86,6 +86,16 @@ const (
 	// an arithmetic context it is that value (PictureValue), in a
 	// character one its characters (Phase 124's A.4).
 	Picture
+
+	// Complex is IBM's COMPLEX mode (a govax extension,
+	// docs/planning/PHASE-136 - PLI COMPLEX.md): two values of one real
+	// arithmetic type side by side, the real part first. Part is that
+	// type's kind, FIXED BINARY, FIXED DECIMAL, FLOAT BINARY, or FLOAT
+	// DECIMAL, and Precision, Scale, and Format are its; Real is the
+	// part's whole type. A complex type is no arithmetic type to
+	// IsArithmetic, so that every rule written for real values refuses it
+	// until it is taught complex values (complex.go).
+	Complex
 )
 
 // MaxBinary and MaxDecimal are the largest precisions of FIXED BINARY and
@@ -124,6 +134,9 @@ type Type struct {
 
 	// Format is a FLOAT type's VAX format, F, D, G, or H (FloatFormat).
 	Format vaxfloat.Format
+
+	// Part is a Complex type's parts' kind (FixedBinary ... FloatDecimal).
+	Part Kind
 
 	// Length is a CHARACTER or BIT type's length, in characters or bits:
 	// a VARYING one's maximum.
@@ -223,6 +236,31 @@ func Bits(n int) Type { return Type{Kind: Bit, Length: n} }
 // VaryingBits is a bit string's type whose length is known only when the
 // program runs, at most n: an expression's, never a variable's.
 func VaryingBits(n int) Type { return Type{Kind: Bit, Length: n, Varying: true} }
+
+// ComplexOf is the complex type whose parts are of the real arithmetic
+// type t.
+func ComplexOf(t Type) Type {
+	t.Part, t.Kind = t.Kind, Complex
+
+	return t
+}
+
+// Real is a complex type's parts' type; any other type is itself.
+func (t Type) Real() Type {
+	if t.Kind != Complex {
+		return t
+	}
+
+	t.Kind, t.Part = t.Part, Invalid
+
+	return t
+}
+
+// IsComplex reports whether the type is complex.
+func (t Type) IsComplex() bool { return t.Kind == Complex }
+
+// IsNumeric reports whether the type is arithmetic, real or complex.
+func (t Type) IsNumeric() bool { return t.IsArithmetic() || t.Kind == Complex }
 
 // IsString reports whether the type is CHARACTER or BIT.
 func (t Type) IsString() bool { return t.Kind == Character || t.Kind == Bit }
@@ -326,6 +364,8 @@ func (t Type) Size() int {
 		return (t.Length + 7) / 8
 	case Structure, Picture:
 		return t.Length
+	case Complex:
+		return 2 * t.Real().Size()
 	case LabelValue, EntryValue:
 		return 8
 	case PointerValue, OffsetValue, FileValue:
@@ -349,6 +389,10 @@ func (t Type) Align() int {
 	switch t.Kind {
 	case FixedBinary:
 		return t.Size()
+	case Complex:
+		// "the alignment requirements are the same" as the real
+		// counterpart's (IBM, 158).
+		return t.Real().Align()
 	case FloatBinary, FloatDecimal, Structure, LabelValue, EntryValue, PointerValue, OffsetValue, AreaValue, FileValue:
 		return 4
 	case Character:
@@ -376,6 +420,8 @@ func (t Type) String() string {
 		return "FLOAT BINARY" + t.precision()
 	case FloatDecimal:
 		return "FLOAT DECIMAL" + t.precision()
+	case Complex:
+		return "COMPLEX " + t.Real().String()
 	case Character:
 		switch {
 		case t.Star:
@@ -440,6 +486,8 @@ func (t Type) Short() string {
 		return "FLT BIN" + t.precision() + " " + t.Format.String()
 	case FloatDecimal:
 		return "FLT DEC" + t.precision() + " " + t.Format.String()
+	case Complex:
+		return "CPLX " + t.Real().Short()
 	case Character:
 		if t.Star {
 			return "CHAR(*)"

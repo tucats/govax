@@ -1,0 +1,29 @@
+CPLXD: PROCEDURE OPTIONS(MAIN);
+    /* COMPLEX on each base and scale (PHASE-136's A.2) */
+    DECLARE Z COMPLEX FLOAT BINARY(24), W CPLX FLOAT BIN(53);
+    DECLARE ZD COMPLEX FLOAT DECIMAL(15), ZH COMPLEX FLOAT BINARY(113);
+    DECLARE K COMPLEX FIXED BINARY(15), KD COMPLEX FIXED DECIMAL(7,2);
+    DECLARE DEF COMPLEX, R REAL FLOAT;
+    DECLARE A(3) COMPLEX FLOAT, 1 S, 2 X FIXED, 2 Y COMPLEX FIXED DECIMAL(5,1);
+    DECLARE ST COMPLEX FLOAT STATIC INITIAL(1.5+2.5I);
+    DECLARE AU COMPLEX FIXED BINARY(31) INITIAL(4-3I);
+    /* imaginary constants, and 38+27I folded */
+    Z = 27I;
+    Z = 3.968E10I;
+    Z = 38+27I;
+    Z = 1.5-2.25I;
+    W = -(1+2I);
+    /* conversions */
+    Z = 5;
+    Z = W;
+    K = KD;
+    R = Z;
+    A(2) = ST;
+    S.Y = AU;
+    W = R;
+    /* the uses a complex value can't have */
+    DO Z = 1 TO 2; END;
+    A(Z) = 1;
+    IF Z < W THEN R = 1;
+    Z = 1011BI;
+END CPLXD;

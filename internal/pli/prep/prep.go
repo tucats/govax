@@ -289,7 +289,7 @@ var keywords = setOf(
 	// IBM's words govax takes (PLI.md's extensions): attributes, a
 	// statement, a clause, and DO's words.
 	"UNALIGNED", "UNAL", "NONVARYING", "NONVAR", "ITERATE", "OTHER", "UPTHRU", "DOWNTHRU",
-	"CONDITION", "COND",
+	"CONDITION", "COND", "COMPLEX", "CPLX", "REAL",
 
 	// The statements' option and clause words.
 	"THEN", "TO", "BY", "WHILE", "UNTIL", "REPEAT", "REFER", "LIST", "EDIT", "SKIP", "PAGE",

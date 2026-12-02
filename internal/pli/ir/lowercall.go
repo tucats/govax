@@ -168,8 +168,17 @@ func (l *lowerer) sharedPlace(e *sema.Shared) Mem {
 	}
 
 	t := e.Type()
-	at := Mem{Slot: l.temporary(Temporary, max(t.Size(), 1), "a value computed once")}
-	l.storeHeld(at, t, l.holdValue(e.Of))
+
+	var at Mem
+
+	if t.IsComplex() {
+		// A complex place (a function's value, a ComplexOp's temporary, an
+		// element) is read where it is.
+		at = l.complexPlace(e.Of)
+	} else {
+		at = Mem{Slot: l.temporary(Temporary, max(t.Size(), 1), "a value computed once")}
+		l.storeHeld(at, t, l.holdValue(e.Of))
+	}
 
 	if l.shared == nil {
 		l.shared = map[*sema.Shared]Mem{}

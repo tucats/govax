@@ -579,6 +579,23 @@ func Expression(e Expr) string {
 		return name + "(" + Expression(e.Of) + ", " + Expression(e.Area) + ")"
 	case *Shared:
 		return "once(" + Expression(e.Of) + ")"
+	case *Pair:
+		return "(" + Expression(e.Re) + ", " + Expression(e.Im) + "):" + e.T.Short()
+	case *Part:
+		if e.Imag {
+			return "IMAG(" + Expression(e.Of) + ")"
+		}
+
+		return "REAL(" + Expression(e.Of) + ")"
+	case *Placed:
+		return "placed:" + e.T.Short()
+	case *ComplexOp:
+		args := make([]string, len(e.Args))
+		for i, x := range e.Args {
+			args[i] = Expression(x)
+		}
+
+		return complexOpNames[e.Op] + "(" + strings.Join(args, ", ") + "):" + e.T.Short()
 	case *Convert:
 		return "cvt(" + Expression(e.Operand) + "):" + e.T.Short()
 	case *Unspec:

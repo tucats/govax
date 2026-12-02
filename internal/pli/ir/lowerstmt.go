@@ -39,6 +39,10 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 	}
 
 	switch target.Type().Kind {
+	case sema.Complex:
+		l.storeComplex(target, e)
+
+		return
 	case sema.Character:
 		l.storeString(target, e)
 

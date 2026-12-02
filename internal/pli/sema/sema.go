@@ -857,6 +857,10 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 		return value, false
 	}
 
+	if from.IsComplex() || to.IsComplex() {
+		return a.convertComplex(value, to, pos, warn)
+	}
+
 	if warn != "" && crosses(from, to) && computational(from) && computational(to) {
 		a.report(warn, value.Position(), from.String(), to.String())
 	}
@@ -1102,6 +1106,10 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 			ok = false
 		case isAggregate(r):
 			a.report("ARRAYSCALAR", r.Position(), refName(r))
+
+			ok = false
+		case t.IsComplex():
+			a.report("COMPLEXUSE", r.Position(), "a DO's control variable")
 
 			ok = false
 		case !t.IsArithmetic() && !(repeat && (computational(t) || t.IsLocator())):

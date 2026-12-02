@@ -102,7 +102,7 @@ func (l *lowerer) fltInto(e sema.Expr, into *Floating) Floating {
 	switch e := e.(type) {
 	case *sema.Const:
 		return Floating{At: Mem{Datum: l.floatDatum(e, t.Format)}, Format: t.Format}
-	case *sema.Ref, *sema.Elem, *sema.Held, *sema.ArrayReduce, *sema.FuncCall, *sema.Shared:
+	case *sema.Ref, *sema.Elem, *sema.Held, *sema.ArrayReduce, *sema.FuncCall, *sema.Shared, *sema.Part, *sema.Placed:
 		return Floating{At: l.placeOf(e), Format: t.Format}
 	case *sema.Convert:
 		return l.convertFloat(e, into)

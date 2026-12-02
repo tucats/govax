@@ -219,6 +219,10 @@ type lowerer struct {
 	resultRegs *Mem
 	shared     map[*sema.Shared]Mem
 
+	// placed are the places of the Placed expressions complex values'
+	// stores made (lowercomplex.go).
+	placed map[*sema.Placed]Mem
+
 	// entryTargets are the ENTRY statements' places in the body, where
 	// their entry points' prologues go.
 	entryTargets map[*sema.EntryPoint]*Block

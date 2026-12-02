@@ -1,6 +1,6 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtask 1, the survey, done: Part A);
+**Status:** under way 2026-12-02 (subtasks 1 and 2 done);
 planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
@@ -100,6 +100,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
    the representation; the routines; the questions answered. (done
    2026-12-02)
 2. **Declarations, constants, and storage**, every base, scale, and format.
+   (done 2026-12-02)
 3. **Arithmetic and comparisons**, FLOAT then FIXED.
 4. **Built-ins and pseudovariables**, and the mathematical built-ins.
 5. **Complex H_floating routines** in the run-time library.
@@ -117,6 +118,27 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   decisions (A.11), so there is no review stop. The questions are answered
   in A.10; complex pictures declined; P4 not written (mth77 already holds
   MTHRTL's complex routines against VMS: A.9).
+- **2026-12-02:** Subtask 2, declarations, constants, and storage.
+  `sema.Complex` is a kind of its own, the part's kind in `Type.Part`
+  (`ComplexOf`, `Real`, `IsComplex`, `IsNumeric`): twice the part's size,
+  the part's alignment, `COMPLEX FLOAT BINARY(24)` in messages and the
+  storage map. The attributes COMPLEX (CPLX) and REAL fill a mode field,
+  an arithmetic word as FIXED is, so COMPLEX with PICTURE or CHARACTER is
+  ATTRCONFLICT and COMPLEX alone is COMPLEX FIXED BINARY(31). The lexer
+  reads IBM's I after a number (`Token.Imaginary`); `1011BI` is NOBINCONST.
+  Sema's `complex.go` has the three forms of A.11's decision 2 (`Pair`,
+  `Part`, `ComplexOp`) and `Placed`, the IR's already-computed place; an
+  imaginary constant is a `Pair` with a 0 real part, and conversions
+  (`convertComplex`) go part by part, a real value's imaginary part 0, a
+  complex value's real part to a real target. The IR's `lowercomplex.go`
+  stores a `Pair` part by part (the real part through a temporary when
+  neither part is a constant), copies a place whole, holds a complex value
+  for several targets, and lays a structure's complex member out at twice
+  its part (`storageBits`); STATIC INITIAL writes both parts. COMPLEXUSE,
+  a new message, refuses a complex DO control variable, subscript, or
+  ordered comparison. `ir.Floating` has a `Complex` flag, its `Size` doubled,
+  for the calls subtasks 3 and 4 make. Tests: lex `TestImaginary`, sema
+  golden `complexdcl`, corpus `cplxdcl`.
 
 # Part A — the survey (2026-12-02)
 

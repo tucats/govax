@@ -19,6 +19,10 @@ func (a *analyzer) expr(e ast.Expr) Expr {
 	case *ast.Name:
 		return a.scalar(a.ref(e))
 	case *ast.Number:
+		if e.Token.Imaginary {
+			return a.imaginary(a.number(e.Token))
+		}
+
 		return a.number(e.Token)
 	case *ast.String:
 		return a.str(e.Token)
@@ -93,6 +97,12 @@ func (a *analyzer) integer(value Expr) Expr {
 	t := value.Type()
 	c, isConst := value.(*Const)
 
+	if t.IsComplex() {
+		a.report("COMPLEXUSE", value.Position(), "used where an integer is needed")
+
+		return &broken{pos: value.Position()}
+	}
+
 	if !t.IsArithmetic() || t.IsInteger() {
 		return value
 	}
@@ -132,6 +142,15 @@ func (a *analyzer) str(t lex.Token) Expr {
 // operand is folded.
 func (a *analyzer) prefix(e *ast.Prefix) Expr {
 	operand := a.expr(e.Operand)
+
+	if operand.Type().IsComplex() && (e.Op == lex.Plus || e.Op == lex.Minus) {
+		if e.Op == lex.Plus {
+			return operand
+		}
+
+		return a.complexNeg(operand, e.Pos)
+	}
+
 	if e.Op == lex.Plus || e.Op == lex.Minus {
 		operand = a.arithOperand(operand, "as prefix "+e.Op.String()+"'s operand")
 	}
@@ -209,7 +228,16 @@ var (
 func (a *analyzer) arithmetic(opPos source.Pos, op Op, left, right Expr) Expr {
 	pos := left.Position()
 	what := "as an operand of " + op.String()
-	left, right = a.arithOperand(left, what), a.arithOperand(right, what)
+	left, right = a.numericOperand(left, what), a.numericOperand(right, what)
+
+	if left.Type().IsComplex() || right.Type().IsComplex() {
+		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
+			return &broken{pos: pos}
+		}
+
+		return a.complexArith(opPos, op, left, right)
+	}
+
 	lt, rt := left.Type(), right.Type()
 
 	if lt.Kind == Invalid || rt.Kind == Invalid {
@@ -305,6 +333,15 @@ func (a *analyzer) toBinary(e Expr) Expr {
 // format. opPos is where the operator stands.
 func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
+
+	if lt.IsComplex() || rt.IsComplex() {
+		left, right = a.numericOperand(left, "compared"), a.numericOperand(right, "compared")
+		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
+			return &broken{pos: left.Position()}
+		}
+
+		return a.complexCompare(opPos, op, left, right)
+	}
 
 	// Two LABEL values are equal if they are the same statement in the same
 	// activation (14.6), two ENTRY values if the same entry point with the

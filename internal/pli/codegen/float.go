@@ -103,7 +103,7 @@ func (g *routineGen) floatOperands(fs ...ir.Floating) []operand {
 	ops := make([]operand, len(fs))
 
 	for i, f := range fs {
-		ops[i] = g.place(g.fitMem(f.At, numRegisters-i), f.Format.Size())
+		ops[i] = g.place(g.fitMem(f.At, numRegisters-i), f.Size())
 	}
 
 	return ops

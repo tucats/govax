@@ -707,6 +707,20 @@ type Shift struct {
 type Floating struct {
 	At     Mem
 	Format vaxfloat.Format
+
+	// Complex makes the operand a complex value, two of Format's values
+	// side by side, the real part first (lowercomplex.go): only a
+	// MathCall's or a Power's operand or result is one.
+	Complex bool
+}
+
+// Size is the operand's bytes: its format's, twice that for a complex one.
+func (f Floating) Size() int {
+	if f.Complex {
+		return 2 * f.Format.Size()
+	}
+
+	return f.Format.Size()
 }
 
 // Float computes Left op Right into To, all of one format: ADDx3, SUBx3,
@@ -773,11 +787,20 @@ type Power struct {
 	Real     Floating
 }
 
+// A Power whose operands are Complex (lowercomplex.go) is an OTS$ routine
+// of complex values by value: OTS$POWCJ and its kind (Integer the
+// exponent), OTS$DIVC and its kind (Real the divisor), each part's
+// longwords pushed, the result's in R0 and up (R0:R1 for F, R0 to R3 for D
+// and G).
+
 // MathCall computes To by one of MTHRTL's MTH$ routines of To's format
 // (lowerbuiltin.go): Args, of that format too, passed by reference, the
-// result coming back in R0 or R0:R1, or for H through a hidden first
-// argument, To's address. To has no index: the call changes the registers
-// one would be in.
+// result coming back in R0 or R0:R1, or, when it is longer (H, and a D, G,
+// or H complex value), through a hidden first argument, To's address. To
+// has no index: the call changes the registers one would be in. A Complex
+// To or argument is MTHRTL's complex functions' and PLIGRTL's complex H
+// routines' (lowercomplex.go): MTH$CSQRT returns R0:R1, MTH$CGSQRT through
+// the hidden argument.
 type MathCall struct {
 	Routine string
 	To      Floating

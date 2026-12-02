@@ -66,7 +66,7 @@ func (l *lowerer) decInto(e sema.Expr, into *Packed) Packed {
 	switch e := e.(type) {
 	case *sema.Const:
 		return Packed{At: Mem{Datum: l.packed(e.Value, t.Precision)}, Digits: t.Precision}
-	case *sema.Ref, *sema.Elem, *sema.Held, *sema.ArrayReduce, *sema.FuncCall, *sema.Shared:
+	case *sema.Ref, *sema.Elem, *sema.Held, *sema.ArrayReduce, *sema.FuncCall, *sema.Shared, *sema.Part, *sema.Placed:
 		return Packed{At: l.placeOf(e), Digits: t.Precision}
 	case *sema.Convert:
 		return l.convertPacked(e, into)
@@ -308,6 +308,10 @@ func storageOf(e sema.Expr) *sema.Symbol {
 	var sym *sema.Symbol
 
 	switch e := e.(type) {
+	case *sema.Part:
+		return storageOf(e.Of)
+	case *sema.Placed:
+		return storageOf(e.Of)
 	case *sema.Ref:
 		sym = e.Sym
 	case *sema.Elem:

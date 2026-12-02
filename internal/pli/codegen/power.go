@@ -2,7 +2,6 @@ package codegen
 
 import (
 	"github.com/tucats/govax/internal/pli/ir"
-	"github.com/tucats/govax/internal/vaxfloat"
 )
 
 // Exponentiation (PHASE-123's A.6; the IR's lowerpower.go): a Power is a
@@ -39,7 +38,7 @@ func (g *routineGen) power(s *ir.Power) {
 
 	g.uses(0, 1)
 
-	if s.To.Format == vaxfloat.H {
+	if s.To.Size() > 8 {
 		g.uses(2, 3)
 	}
 
@@ -52,7 +51,7 @@ func (g *routineGen) power(s *ir.Power) {
 // place's address is made: a variable of an enclosing block is reached
 // through the block's link, which must go in another register.
 func (g *routineGen) storeResult(f ir.Floating) {
-	size := f.Format.Size()
+	size := f.Size()
 	held := size / 4
 
 	for r := range held {
@@ -75,7 +74,7 @@ func (g *routineGen) pushFloat(f ir.Floating) int {
 	ops := g.floatOperands(f)
 	g.free(ops...)
 
-	size := f.Format.Size()
+	size := f.Size()
 	if size == 4 {
 		g.emit("PUSHL", "", ops[0].text)
 	} else {
@@ -107,7 +106,7 @@ func (g *routineGen) mathCall(s *ir.MathCall) {
 	}
 
 	count := len(s.Args)
-	h := s.To.Format == vaxfloat.H
+	h := s.To.Size() > 8
 
 	if h {
 		push(s.To.At)

@@ -39,6 +39,10 @@ type Attributes struct {
 	Base      Base
 	Precision []ast.Expr
 
+	// Complex is IBM's COMPLEX (CPLX), the mode of an arithmetic type
+	// (a govax extension); REAL, the default, leaves it clear.
+	Complex bool
+
 	// Extent is CHARACTER's or BIT's length, or AREA's size, nil if not
 	// written. It may be *, or an expression with REFER (ast.Refer).
 	Extent ast.Expr
@@ -249,6 +253,7 @@ const (
 	fieldScale
 	fieldBase
 	fieldPrecision
+	fieldMode
 	fieldVarying
 	fieldAligned
 	fieldReturns
@@ -346,6 +351,13 @@ func init() {
 			set: func(s *Attributes, _ *ast.Attr) { s.Base = BinaryBase }}},
 		{[]string{"DECIMAL", "DEC"}, word{field: fieldBase, form: precision, data: ArithmeticData,
 			set: func(s *Attributes, _ *ast.Attr) { s.Base = DecimalBase }}},
+
+		// IBM's mode attributes, a govax extension (PHASE-136's A.2):
+		// COMPLEX makes an arithmetic type complex, REAL is the default.
+		{[]string{"COMPLEX", "CPLX"}, word{field: fieldMode, form: bare, data: ArithmeticData,
+			set: func(s *Attributes, _ *ast.Attr) { s.Complex = true }}},
+		{[]string{"REAL"}, word{field: fieldMode, form: bare, data: ArithmeticData,
+			set: func(s *Attributes, _ *ast.Attr) { s.Complex = false }}},
 
 		// The other data types.
 		{[]string{"PICTURE", "PIC"}, word{field: fieldData, form: pictureString, data: PictureData,
@@ -780,6 +792,10 @@ func (s *Attributes) dataText() []string {
 	case ArithmeticData:
 		names := map[Scale]string{FixedScale: "FIXED", FloatScale: "FLOAT"}
 		bases := map[Base]string{BinaryBase: "BINARY", DecimalBase: "DECIMAL"}
+
+		if s.Complex {
+			parts = append(parts, "COMPLEX")
+		}
 
 		for _, name := range []string{names[s.Scale], bases[s.Base]} {
 			if name != "" {
