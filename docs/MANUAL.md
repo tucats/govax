@@ -1499,9 +1499,9 @@ sparse host file, taking only the space its files use.
 
 | Directory | Logical name | Files |
 | --- | --- | --- |
-| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)); `PAGEFILE.SYS`, the page file, with paging on |
+| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, its PL/I twin; `PAGEFILE.SYS`, the page file, with paging on |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `ADDUSER.COM`; `CONSOLE.DCL` and `DEBUG.DCL`, the console's and the debugger's command grammars |
-| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, DCL's, the debugger's, and AUTHORIZE's help libraries; their help files in `[.SOURCES]` (the debugger's `DEBUG.HLP` in `[.SOURCES.DEBUG]`, AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`); in `[.EXAMPLES.FCALC]`, fcalc's Fortran 90 sources and `BUILDFCALC.COM` |
+| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, DCL's, the debugger's, and AUTHORIZE's help libraries; their help files in `[.SOURCES]` (the debugger's `DEBUG.HLP` in `[.SOURCES.DEBUG]`, AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`); in `[.EXAMPLES.FCALC]`, fcalc's Fortran 90 sources and `BUILDFCALC.COM`; in `[.EXAMPLES.PCALC]`, PCALC's PL/I sources and include files and `BUILDPCALC.COM` |
 | `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library; `FORSYSDEF.TLB`, FORTRAN's definition modules; `PLIGSYSDEF.TLB`, PL/I's; `FTNRTL.EXE`, the FORTRAN run-time library; `GOVAX$PLIRTL.EXE`, the PL/I run-time library |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel; FTNRTL's sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`; GOVAX$PLIRTL's (`PLIRTL_*.MAR`, `GOVAX$PLIRTL.OPT`) and `BUILDPLIRTL.COM`; `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`; `BUILDHELP.COM`, which rebuilds the help libraries |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files govax supplied; `GOVAX$UPDATE.LOG`, the log of what each start updated |
@@ -2791,6 +2791,21 @@ assembles, and links them (`@SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]BUILDFCALC
 INSTALL` also copies the image to `SYS$SYSTEM`). The FORTRAN manual's [section 13](FORTRAN.md#fcalc-a-whole-program)
 describes fcalc as a program, and [Appendix E](#appendix-e-customizing-the-system-from-source)
 how to change it.
+
+PCALC is the same calculator written in VAX-11 PL/I, `SYS$SYSTEM:PCALC.EXE`,
+which SYLOGIN.COM defines as the foreign command `PCALC`: its commands and
+output are fcalc's, with its own prompt, `pcalc> `, and messages,
+`%PCALC-`. `HELP PCALC` points to `HELP FCALC`, which PCALC's own HELP
+shows. Its sources, a `PCxxxx.PLI` file of procedures and a `PCxxxx.INC`
+file of declarations for each of fcalc's modules, are in
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]` with `BUILDPCALC.COM`; the PL/I
+manual's [section 18](PLI.md#18-pcalc-a-whole-program) describes it as a
+program.
+
+```text
+$ PCALC 2^10 + 1
+1025
+```
 
 #### SPAWN, ATTACH, and LOGOUT
 
@@ -6740,6 +6755,7 @@ library, STARLET.MLB, is a fourth. Each can be changed in two places:
 | FTNRTL | `SYS$SOURCES:FTN_*.MAR`, `FTNRTL.OPT` | `@SYS$SOURCES:BUILDFTN` | `internal/ftnrtl/mar/`, `ftnrtl.opt` | `go generate ./internal/ftnrtl` |
 | Help libraries | `SYS$SYSROOT:[SYSHLP.SOURCES]` and its `[.DEBUG]` and `[.AUTHORIZE]` | `@SYS$SOURCES:BUILDHELP` | `internal/bootdata/files/help/`, `dbghelp/`, `uafhelp/` | `go generate ./internal/bootdata` |
 | fcalc | `SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]` | `BUILDFCALC.COM` there | `internal/fcalc/src/` | `go generate ./internal/fcalc` |
+| PCALC | `SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]` | `BUILDPCALC.COM` there | `internal/pcalc/src/` | `go generate ./internal/pcalc` |
 | STARLET.MLB | `SYS$SOURCES:STARLET.MAR`, `STARLETDEF.MAR` | `@SYS$SOURCES:BUILDSTARLET` | `internal/bootdata/files/` | `go generate ./internal/bootdata` |
 
 #### FTNRTL
@@ -6820,6 +6836,11 @@ The procedure compiles each module `/G_FLOATING`, in the order it lists them, a 
 those that USE it; assembles each; links the image; and deletes the `.MAR`, `.OBJ`, and
 `.F90$MOD` files. `@BUILDFCALC INSTALL` also copies the image to `SYS$SYSTEM:FCALC.EXE`, where
 the `FCALC` symbol finds it (writing `SYS$SYSTEM` takes the SYSTEM account, or SYSPRV).
+
+PCALC's are built the same way, in a directory of your own, by `@BUILDPCALC`, which compiles
+each `.PLI` file `/G_FLOAT` (each reads the `.INC` files it names from the same directory),
+links the image, and deletes the `.OBJ` files; `@BUILDPCALC INSTALL` also copies it to
+`SYS$SYSTEM:PCALC.EXE`.
 
 What to change for the usual additions:
 

@@ -107,8 +107,8 @@ one as `planning/PHASE-nn - topic.md`.
 - Compiler tests belong in the compiler's own packages or `internal/dclcmd` where
   possible; the console suite is the slow path.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
-  `./internal/plirtl`, `./internal/fcalc`, `./internal/bootdata` (starlet.mlb, help
-  libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
+  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/bootdata`
+  (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry.
 - `internal/rms` is the only importer of the sibling module `github.com/tucats/ods2`.
   `go.mod` pins a tagged release; a local, gitignored `go.work` overrides it. When
@@ -217,6 +217,7 @@ this is the map.
   `internal/rtlbuild` — the reproducible RTL build. `internal/builtinimage` — the
   images built into govax (FTNRTL, GOVAX$PLIRTL), found last by RUN and LINK.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone program, shipped.
+  `internal/pcalc` — PCALC.EXE, the PL/I milestone program (fcalc in PL/I), shipped.
 
 ### Testing support
 

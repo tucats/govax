@@ -24,6 +24,12 @@ $!  SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC].
 $!
 $ fcalc :== $sys$system:fcalc
 $!
+$!  PCALC, the same calculator written in PL/I (HELP PCALC), as a foreign
+$!  command too. Its image is SYS$SYSTEM:PCALC.EXE, and its sources are in
+$!  SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC].
+$!
+$ pcalc :== $sys$system:pcalc
+$!
 $!  A scratch directory for each account on the RAM disk SYSTARTUP_VMS.COM
 $!  makes (its "scratch volume" lines): when MDA0: is mounted, the lines
 $!  between the two marks below give the account a directory there,

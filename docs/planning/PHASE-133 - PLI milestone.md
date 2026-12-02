@@ -391,7 +391,7 @@ accepted.
     PCALC, and a debugger session of its own (`testdata/pcalc`). (done
     2026-12-01)
 15. **Shipping**: `internal/pcalc`, the system volume, SYLOGIN, HELP
-    PCALC; PLI.md's PCALC section.
+    PCALC; PLI.md's PCALC section. (done 2026-12-01)
 
 ## Progress log
 
@@ -786,3 +786,49 @@ accepted.
   log was written by a run and checked by hand, line by line, against the
   program's state, as fcalc's was. Its echoed `pcalc> fact(3)` comes
   after the session (a PL/I stream line is written when it ends).
+- **2026-12-01:** Subtask 15, shipping: `internal/pcalc` (the sources,
+  include files, `buildpcalc.com`, and `pcalc.exe` embedded),
+  `internal/pcalc/build` (the image built in memory, PL/I compiled with
+  its include files from the same tree and its `%INCLUDE` modules from
+  `internal/pli/sysdef`, every time and name fixed), `mkpcalc` (`go
+  generate ./internal/pcalc`), `TestCommittedImage` and `TestImageShape`
+  (GOVAX$PLIRTL, MTHRTL, LIBRTL, LBRSHR). The system volume has
+  SYS$SYSTEM:PCALC.EXE and `[SYSHLP.EXAMPLES.PCALC]` (the sources, the
+  include files, BUILDPCALC.COM); SYLOGIN.COM defines `PCALC`; HELP PCALC
+  is a short topic pointing to HELP FCALC (A.9's answer 2), and PCALC's
+  own HELP shows FCALC's, line for line as DCL's
+  (`TestPcalcOnSystemVolume`, which also builds and installs PCALC with
+  BUILDPCALC.COM and runs `complex.in` on the new image). PLI.md's
+  section 18, MANUAL.md (the volume's directories, the calculator's
+  section, Appendix E), PLI-INTERNALS 17.7, CLAUDE.md's map. Found and
+  fixed: the committed-image check failed one build in five, the compiler
+  not reproducible. CSE's choice between two equally large computations
+  first used in one statement fell to a Go map's order (`commonOnce`; the
+  key text breaks the tie now; `TestCommonSubexpressionsSameEveryTime`);
+  ten builds of the image then agreed, byte for byte. Also: the
+  repository's `.gitignore` ignores `*.out`, so `git add -A` had left out
+  subtask 5's `prompt.out` and Phase 131's five optimizer kernels'
+  expected files, which TestPLIPrograms reads: committed in subtask 14.
+
+## Where things stand
+
+Phase 133 is done: PCALC runs every one of fcalc's scripts in six
+builds, every number fcalc's to the digit, and ships. Left for later:
+
+- **The compiler**: an array of `*`-length strings with `*` bounds, a
+  BASED array whose bounds are computed passed to a `*` bounds parameter,
+  a member with `*` bounds or a `*` extent in a structure parameter, and a
+  computed-length COPY outside an assignment or a PUT are each NOTIMPL;
+  PCALC writes around each.
+- **CMUL's double rounding** (subtask 9): the H_floating difference of
+  two exact products is rounded to 113 bits, then to 53, where
+  OTS$MULCG_R3 rounds once; no twin or script shows a difference, but it
+  is unconfirmed.
+- **FILELOOP**: fcalc's INQUIRE OPENED= is true of a file open for LOG or
+  SAVE too; PCALC asks only of the files running.
+- **The debugger** flattens a file's declarations into each external
+  procedure's part of the table, so a member name a file-level structure
+  and a procedure's both have is ambiguous unqualified, where PL/I would
+  take the procedure's.
+- **PHASE-135's VMS round** builds PCALC on the simh VAX from its `.MAR`
+  files (carried forward).

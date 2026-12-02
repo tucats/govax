@@ -4958,5 +4958,67 @@ callable interface, DECnet task-to-task files, and magnetic tape.
 
 ## 18. PCALC, a whole program
 
-*(Phase 133.)* PCALC, the scientific calculator rewritten from govax's
-Fortran 90 FCALC in PL/I, as an example of a large PL/I program.
+PCALC is fcalc, the calculator in the user's manual's
+[section 6.6](MANUAL.md#fcalc-a-calculator), written again in VAX-11 PL/I:
+the same commands, expressions, functions, matrices, numerical methods,
+tables and graphs, and saved files, printing the same lines, with its own
+prompt (`pcalc> `) and messages (`%PCALC-`). It is govax's example of a
+whole PL/I program: about 15,000 lines in 15 files of procedures and 14 of
+declarations, commented for a reader learning PL/I. The supplied
+SYLOGIN.COM defines PCALC as a foreign command for `SYS$SYSTEM:PCALC.EXE`
+(`PCALC 2^10 + 1` prints 1025); HELP PCALC points to HELP FCALC, which
+PCALC's own HELP shows. Its sources are on the system volume in
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]`, with the procedure that builds it,
+`BUILDPCALC.COM`.
+
+PL/I has no modules. Each of fcalc's modules is two files: `PCxxxx.PLI`,
+its procedures, each an external procedure, and `PCxxxx.INC`, what other
+files need from it, which they name with `%INCLUDE`: its constants
+(`%REPLACE`), its structures' templates (BASED, copied by LIKE), the ENTRY
+declarations of its procedures (their structure parameters' descriptors
+kept in preprocessor variables, `%VALUE_D`, so each is written once), and
+its state, an EXTERNAL structure every file that includes it shares.
+
+| File | What it holds | What it shows of PL/I |
+| --- | --- | --- |
+| `PCKINDS.INC` | The limits and constants every file shares | `%REPLACE`; floating constants in STATIC variables, each converted once from its exact value; the note on files, procedures, and include files that starts the tour |
+| `PCPLATFORM.PLI` | The foreign command's text, HELP, whether a READ ends a prompt's line | Calling LIBRTL and LBRSHR; an ENTRY parameter, the routine LBR$OUTPUT_HELP calls with each line |
+| `PCMESSAGES.PLI` | Output on a STREAM file of its own, and the messages | PUT EDIT with and without SKIP, a prompt's line left open; an EXTERNAL structure of state |
+| `PCVALUES.PLI` | A VALUE (a complex number and an error) and its guarded arithmetic | Structures LIKE a template as parameters; a function's structure result as a last parameter, so `CALL V_ADD(A, A, A)` is safe; PUT STRING with E and F formats |
+| `PCARRAYS.PLI` | Scalars, vectors, and matrices, an array's elements in a block of their own | A BASED structure whose array's bound is its REFER'd count; ALLOCATE and FREE |
+| `PCLEXER.PLI` | The lexer | The string built-ins; GET STRING ... LIST to read a number |
+| `PCTREE.PLI` | Expressions as trees, and the recursive descent parser | POINTERs and `P->NODE.KID`; recursion |
+| `PCSYMBOLS.PLI` | Variables and functions in binary search trees | POINTER parameters that are a caller's link; internal procedures; ENTRY parameters as callbacks |
+| `PCFUNCS.PLI` | The built-in functions | MTHRTL through the built-ins; arrays with `*` bounds; begin blocks whose arrays' bounds are computed when they start |
+| `PCPOLY.PLI` | Polynomials' roots, `poly`, `polyval` | Arrays of structures with `*` bounds |
+| `PCMATRIX.PLI` | The matrix functions: products, LU solve, inverse, determinant, rank, norms, eigenvalues | Two-dimensional arrays of structures made in begin blocks and passed whole; FLOAT BINARY(113) for an exact product; MTH$CGABS and MTH$CGSQRT |
+| `PCEVAL.PLI` | The evaluator | A recursive walk, each call's frame an AUTOMATIC structure reached through a POINTER (NULL() where Fortran's OPTIONAL argument is absent) |
+| `PCNUMERIC.PLI` | SOLVE, INTEGRATE, DIFF, ROOTS | Labeled DO groups left by LEAVE; internal procedures sharing their host's variables |
+| `PCPLOT.PLI` | TABLE and PLOT | BASED arrays declared outside every procedure, their bounds STATIC variables there; TRIM with three arguments |
+| `PCSTATE.PLI` | SAVE, LOAD, `@`, LOG | FILE VARIABLEs, an array of them for files open at once; ON ENDFILE, ON UNDEFINEDFILE, and ON ERROR; ENVIRONMENT(APPEND); `%INCLUDE LIB$FIND_FILE;` and SYS$NUMTIM |
+| `PCALC.PLI` | The main program: the prompt, the command words | OPTIONS(MAIN); internal procedures sharing the session's variables; record READ from SYS$INPUT |
+
+The build is a PLI command for each file, in the order above (each file
+after those whose include files it reads), then one LINK:
+
+```text
+$ PLI/G_FLOAT PCPLATFORM
+$ ...                              ! and so on, PCMESSAGES through PCALC
+$ LINK/EXECUTABLE=PCALC PCALC,PCPLATFORM,PCMESSAGES,PCVALUES,PCARRAYS,-
+_$ PCLEXER,PCTREE,PCSYMBOLS,PCFUNCS,PCPOLY,PCMATRIX,PCEVAL,PCNUMERIC,-
+_$ PCPLOT,PCSTATE
+```
+
+`/G_FLOAT` matters: PCALC's FLOAT BINARY(53) is then G_floating, fcalc's
+REAL(8), whose range reaches past 1E300; under D_floating it would end
+near 1E38. PCALC does fcalc's arithmetic in fcalc's order, and where fcalc
+leans on Fortran's COMPLEX type (a product rounded once from its exact
+value, MTHRTL's complex magnitude and square root) it does the same: so
+every number it prints is fcalc's, to the last digit. It was built in
+every mode the compiler has (`/OPTIMIZE` both ways, both paging modes,
+`/CHECK=ALL`, and `/DEBUG`), and each build printed fcalc's lines for each
+of fcalc's eleven test scripts. `/LIST/CROSS_REFERENCE/SHOW=ALL/MACHINE_CODE`
+compiles every file without a message. Under the debugger, a break in the
+evaluator stops at each level of a user function's recursion, and an
+expression's tree is followed through its pointers
+(`EXAMINE FN->FUNCTION_ENTRY.BODY->NODE.KID->NODE.OP`).

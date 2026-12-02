@@ -3480,3 +3480,25 @@ How it is tested: `internal/debugger`'s `TestPLIOutsideAndChains` (a
 list of BASED cells declared outside the procedures, examined from an
 internal procedure through a chain), and the PCALC session.
 
+### 17.7 Shipping PCALC
+
+`internal/pcalc` is shipped as `internal/fcalc` is: the sources and
+include files, `buildpcalc.com`, and the image, `pcalc.exe`, embedded;
+`internal/pcalc/build` builds the image from them with the compiler, the
+assembler, and the linker in memory (each include file read from the same
+tree, each `%INCLUDE` module from `internal/pli/sysdef`, as
+`SYS$LIBRARY:PLISYSDEF.TLB` has it), every time and name fixed, and
+`TestCommittedImage` holds the committed image to what the sources build
+(`go generate ./internal/pcalc`). `internal/sysvol` puts the image in
+`SYS$SYSTEM` and the sources in `[SYSHLP.EXAMPLES.PCALC]`; SYLOGIN.COM
+defines the `PCALC` symbol; `HELP PCALC` is a topic of its own.
+
+That check found the compiler not reproducible: one build in five made a
+different image. `opt/cse.go`'s `commonOnce` chooses which repeated
+computation to give a temporary first, the largest, then the first used;
+two as large as each other first used in one statement tied, and the tie
+fell to the order a Go map's keys came out in, which changes from run to
+run. The key text breaks the tie now (`TestCommonSubexpressionsSameEveryTime`
+compiles such a statement twenty times). The optimizer's other maps only
+gather sets, whose order doesn't matter.
+

@@ -57,6 +57,38 @@ func TestCommonSubexpressions(t *testing.T) {
 	}
 }
 
+// TestCommonSubexpressionsSameEveryTime: two computations as large as each
+// other, each made twice in one statement, are given their temporaries in
+// one order every time: the choice between them doesn't follow the order a
+// Go map's keys come out in, which differs from run to run (Phase 133
+// found PCALC's image differing one build in five).
+func TestCommonSubexpressionsSameEveryTime(t *testing.T) {
+	t.Parallel()
+
+	source := []string{
+		"T: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE (A, B)(100) FIXED BINARY(31), (I, J, K, L) FIXED BINARY(31);",
+		"    I = 3; J = 4; K = 5; L = 6;",
+		"    A(I * J) = B(K * L) + A(I * J) + B(K * L);",
+		"    PUT SKIP LIST(A(12));",
+		"END T;",
+	}
+
+	var first string
+
+	for k := range 20 {
+		prog := lowerWith(t, true, source...)
+		Optimize(prog.Program)
+
+		code := strings.Join(generate(t, prog, true), "\n")
+		if k == 0 {
+			first = code
+		} else if code != first {
+			t.Fatalf("compilation %d differs from the first", k+1)
+		}
+	}
+}
+
 // TestLoopInvariants: a computation the loop doesn't change is computed
 // before it; a division in a block that doesn't run on every trip stays,
 // so that a loop whose trips never reach it doesn't divide by zero.

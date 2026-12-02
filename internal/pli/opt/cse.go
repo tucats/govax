@@ -216,10 +216,22 @@ func commonOnce(r *ir.Routine, b *ir.Block, s *Storage) bool {
 		return false
 	}
 
-	// The largest computation first; among equals, the first found.
+	// The largest computation first; among equals, the first used; among
+	// those (two in one statement), the least key, so the choice never
+	// rests on the order a map's keys come out in (found's), and the same
+	// program compiles to the same code every time.
 	best := found[0]
 	for _, w := range found[1:] {
-		if len(w.key) > len(best.key) || (len(w.key) == len(best.key) && w.uses[0].at < best.uses[0].at) {
+		switch {
+		case len(w.key) != len(best.key):
+			if len(w.key) > len(best.key) {
+				best = w
+			}
+		case w.uses[0].at != best.uses[0].at:
+			if w.uses[0].at < best.uses[0].at {
+				best = w
+			}
+		case w.key < best.key:
 			best = w
 		}
 	}

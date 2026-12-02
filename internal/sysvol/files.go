@@ -12,6 +12,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/sysdef"
 	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/fcalc"
+	"github.com/tucats/govax/internal/pcalc"
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/plirtl"
 )
@@ -48,16 +49,19 @@ const (
 
 // Examples holds example programs, and FcalcExamples, below it, fcalc's
 // sources (internal/fcalc), with BUILDFCALC.COM, which builds the
-// SYS$SYSTEM:FCALC.EXE the volume also has (Phase 111's subtask 12).
+// SYS$SYSTEM:FCALC.EXE the volume also has (Phase 111's subtask 12);
+// PcalcExamples, beside it, PCALC's (internal/pcalc), its PL/I twin, with
+// BUILDPCALC.COM and SYS$SYSTEM:PCALC.EXE (Phase 133's subtask 15).
 const (
 	Examples      = "[SYSTEM.SYSHLP.EXAMPLES]"
 	FcalcExamples = "[SYSTEM.SYSHLP.EXAMPLES.FCALC]"
+	PcalcExamples = "[SYSTEM.SYSHLP.EXAMPLES.PCALC]"
 )
 
 // Directories lists every directory on the volume, each after its parent,
 // the order they are made in.
 var Directories = []string{Root, SysExe, SysMgr, SysHlp, HelpSources, DebugHelpSources, UAFHelpSources,
-	Examples, FcalcExamples, SysLib, Sources}
+	Examples, FcalcExamples, PcalcExamples, SysLib, Sources}
 
 // PageFile is the default page file's place on the volume, by directory
 // and name (Decision 8). It isn't one of Files(): the page file's own
@@ -163,6 +167,7 @@ func Files() []File {
 	files := []File{
 		{Directory: SysExe, Name: "DEFAULT.ROM", Format: Binary, read: boot("default.rom")},
 		{Directory: SysExe, Name: "FCALC.EXE", Format: Binary, read: fcalcFile(fcalc.ImageFile)},
+		{Directory: SysExe, Name: "PCALC.EXE", Format: Binary, read: pcalcFile(pcalc.ImageFile)},
 
 		{Directory: SysMgr, Name: "STARTUP.COM", Format: Text, read: boot("startup.com")},
 		{Directory: SysMgr, Name: "SYSTARTUP_VMS.COM", Format: Text, Kind: Seeded, read: boot("systartup_vms.com")},
@@ -205,6 +210,19 @@ func Files() []File {
 	}
 
 	files = append(files, File{Directory: FcalcExamples, Name: "BUILDFCALC.COM", Format: Text, read: fcalcFile(fcalc.ProcedureFile)})
+
+	// PCALC's sources, its include files, and the procedure that builds
+	// PCALC.EXE from them.
+	for _, name := range pcalcSources() {
+		files = append(files, File{
+			Directory: PcalcExamples,
+			Name:      strings.ToUpper(path.Base(name)),
+			Format:    Text,
+			read:      pcalcFile(name),
+		})
+	}
+
+	files = append(files, File{Directory: PcalcExamples, Name: "BUILDPCALC.COM", Format: Text, read: pcalcFile(pcalc.ProcedureFile)})
 
 	// FTNRTL's sources: every module, then the options that link them, and
 	// the procedure that builds the library from them.
@@ -335,6 +353,32 @@ func fcalcSources() []string {
 	}
 
 	return names
+}
+
+// pcalcFile returns a reader of one of internal/pcalc's files.
+func pcalcFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return pcalc.Files.ReadFile(name) }
+}
+
+// pcalcSources returns the names, in pcalc.Files, of PCALC's sources, in
+// the order they are compiled (BUILDPCALC.COM's), then its include files.
+func pcalcSources() []string {
+	sources, err := pcalc.Sources(pcalc.Files)
+	if err != nil {
+		panic("sysvol: " + err.Error()) // embedded, so there by construction
+	}
+
+	names := make([]string, len(sources))
+	for i, s := range sources {
+		names[i] = pcalc.SourceFile(s)
+	}
+
+	includes, err := pcalc.IncludeFiles(pcalc.Files)
+	if err != nil {
+		panic("sysvol: " + err.Error())
+	}
+
+	return append(names, includes...)
 }
 
 // ftnrtlFile returns a reader of one of internal/ftnrtl's files.
