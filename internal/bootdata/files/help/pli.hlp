@@ -1,17 +1,18 @@
 1 PLI
 
-   Compiles VAX-11 PL/I source programs into VAX MACRO-32 source files
-   (.MAR).  MACRO assembles each into an object module, and LINK links
-   the objects with GOVAX$PLIRTL, govax's PL/I run-time library, into an
-   image RUN runs.
+   Compiles VAX-11 PL/I source programs into object modules (.OBJ),
+   which LINK links with GOVAX$PLIRTL, govax's PL/I run-time library,
+   into an image RUN runs.  The compiler writes VAX MACRO-32, which the
+   command assembles with govax's MACRO as it goes; /MACRO keeps that
+   MACRO-32 in a file (.MAR), each source line a comment before its
+   code.
 
    The PL/I compiler is being built a part at a time.  This version
    compiles the preprocessor, declarations of every storage class,
    arithmetic, strings, bits, pictures, procedures, based data,
-   conditions, stream I/O, and record I/O (see the topics below) into a
-   MACRO file of the program's code, each source line a comment before
-   its code.  Still to come: govax's VMS definition modules, /OPTIMIZE,
-   listings, and records for the debugger.
+   conditions, stream I/O, record I/O, and VMS's definition modules (see
+   the topics below), and optimizes the code.  Still to come: listings,
+   /CHECK, and records for the debugger.
 
    Format
 
@@ -22,8 +23,8 @@
  filespec[{,|+}...]
 
    The source file, or several separated by commas, each compiled to its
-   own MACRO file.  Files joined by + are one compilation, read as one
-   text, each after the one before, to one MACRO file named for the
+   own object.  Files joined by + are one compilation, read as one
+   text, each after the one before, to one object named for the
    first; a name's missing parts come from the name before it.  A file
    followed by /LIBRARY is a text library (.TLB by default) for that
    compilation's %INCLUDE statements.  Without a file type a source is
@@ -32,16 +33,16 @@
 
 2 Description
 
-   A program compiles, links, and runs in four commands:
+   A program compiles, links, and runs in three commands:
 
-     $ PLI METRIC              ! METRIC.PLI -> METRIC.MAR
-     $ MACRO METRIC            ! METRIC.MAR -> METRIC.OBJ
+     $ PLI METRIC              ! METRIC.PLI -> METRIC.OBJ
      $ LINK METRIC             ! METRIC.OBJ -> METRIC.EXE
      $ RUN METRIC
 
-   The MACRO file is meant to be read: it holds the PL/I source as
-   comments, each line with its number, so the code and the PL/I it came
-   from are side by side.
+   PLI/MACRO writes METRIC.MAR too, the MACRO-32 the object was
+   assembled from, which is meant to be read: it holds the PL/I source
+   as comments, each line with its number, so the code and the PL/I it
+   came from are side by side.
 
    A program may bring in other files with %INCLUDE 'file';, which
    reads the file where the statement stands.  A name without a type is
@@ -60,7 +61,7 @@
 
    %INFORM, %WARN, %ERROR, and %FATAL give a message of your own, its
    text an expression's value, as %PLIG-W-USERDIAG, text and so on; an
-   %ERROR keeps the MACRO file from being written, and a %FATAL ends
+   %ERROR keeps the object from being written, and a %FATAL ends
    the compilation.  The built-in functions ERROR(), WARN(), and
    INFORM() count them, LINE() is the line a statement ends on, and
    VARIANT() is /VARIANT's value.
@@ -75,14 +76,15 @@
      %PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)
 
    A compilation with nothing to report says nothing.  After an error
-   (E) or a fatal error (F) no MACRO file is written, so a failed
+   (E) or a fatal error (F) no file is written, so a failed
    compilation never replaces a good one, and the command ends with
-   DCL-E-PLIERRORS.  After warnings (W) the file is written and $STATUS
-   is a warning.  With several compilations, each failure is shown as it
+   DCL-E-PLIERRORS.  After warnings (W) the files are written and
+   $STATUS is a warning.  With several compilations, each failure is shown as it
    happens and the others are still compiled.
 
    From the host shell, "govax pli filespec..." runs this command, with
-   --macro file or --no-macro, --variant string, and --g-float.
+   --object file or --no-object, --macro file or --no-macro, --variant
+   string, --g-float, and --optimize or --no-optimize.
 
 2 Preprocessor
 
@@ -443,14 +445,27 @@
 
       /[NO]MACRO[=filespec]
 
-   Writes the MACRO file (the default).  Without a file name, it has the
-   source's name, with the type MAR, in the default directory (see
-   SPECIFY Output_files).  A name is placed as MACRO's /OBJECT places
-   its object, and a VMS name without a type gets MAR.  On a volume, the
+   Writes the MACRO-32 source file the object is assembled from, which
+   MACRO assembles to the same object (but for its headers).  The
+   default is /NOMACRO.  Without a file name, it has the source's name,
+   with the type MAR, in the default directory (see SPECIFY
+   Output_files).  A name is placed as MACRO's /OBJECT places its
+   object, and a VMS name without a type gets MAR.  On a volume, the
    file is the next version of its name.  A host source whose type is
    already MAR is refused unless /MACRO names another file, since its
-   MACRO file would replace it.  /NOMACRO compiles and reports problems
-   without writing a file.
+   MACRO file would replace it.
+
+/OBJECT
+
+      /[NO]OBJECT[=filespec]
+
+   Writes the object module (the default), as VAX-11 PL/I does.  The
+   compiler's MACRO-32 is assembled by govax's MACRO in the same
+   command; a message from that assembly would be the compiler's
+   mistake, reported as PLIG-F-COMPILERBUG, with nothing written.
+   Without a file name, the object has the source's name, with the type
+   OBJ, in the default directory.  /NOOBJECT writes no object; with no
+   /MACRO either, PLI compiles and reports problems, writing nothing.
 
 /OPTIMIZE
 
@@ -484,7 +499,6 @@
          END;
      END SQUARES;
      $ PLI SQUARES
-     $ MACRO SQUARES
      $ LINK SQUARES
      $ RUN SQUARES
                   1               1
@@ -493,28 +507,29 @@
                   4              16
                   5              25
 
-     Compiles, assembles, links, and runs a first program.  Each item
+     Compiles, links, and runs a first program.  Each item
      PUT LIST writes is as wide as its type makes it, 14 characters for
      a FIXED BINARY(31) value, at the next tab stop.
 
    2.$ PLI METRIC
 
-     Compiles METRIC.PLI into METRIC.MAR.
+     Compiles METRIC.PLI into METRIC.OBJ.
 
-   3.$ PLI DUA1:[SRC]PROG /MACRO=DUA1:[OBJ]
+   3.$ PLI DUA1:[SRC]PROG /OBJECT=DUA1:[OBJ]/MACRO
 
-     Writes PROG.MAR in another directory.
+     Writes PROG.OBJ in another directory, and PROG.MAR in the default
+     one.
 
    4.$ PLI A,B,C
 
-     Compiles three files, each to its own MACRO file.
+     Compiles three files, each to its own object.
 
    5.$ PLI PROG+DEFS/LIBRARY
 
      Compiles PROG.PLI, its %INCLUDE module; statements searching
      DEFS.TLB first, then PLI$LIBRARY's libraries and PLISYSDEF.TLB.
 
-   6.$ PLI/NOMACRO PROG
+   6.$ PLI/NOOBJECT PROG
 
      Checks PROG.PLI and writes nothing.
 

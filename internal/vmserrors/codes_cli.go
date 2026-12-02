@@ -874,7 +874,7 @@ func init() {
 	DefineMessage(CLI_FORSTANDARD, CLIFacility, "FORSTANDARD", "!S")
 	DefineMessage(CLI_FORDEBUG, CLIFacility, "FORDEBUG", "!S")
 	DefineMessage(CLI_FOROBJECT, CLIFacility, "FOROBJECT", "/OBJECT needs the MACRO file that /NOMACRO leaves out")
-	DefineMessage(CLI_PLIERRORS, CLIFacility, "PLIERRORS", "!D error(s) compiling !S; no MACRO file written")
+	DefineMessage(CLI_PLIERRORS, CLIFacility, "PLIERRORS", "!D error(s) compiling !S; no object or MACRO file written")
 	DefineMessage(CLI_PLIWARNINGS, CLIFacility, "PLIWARNINGS", "!D warning(s) compiling !S")
 	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the MACRO file !S would replace the PL/I source; name another with /MACRO=")
 	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")

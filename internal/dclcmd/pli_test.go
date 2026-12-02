@@ -9,6 +9,8 @@ import (
 
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/obj"
+	"github.com/tucats/govax/internal/pli"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -54,15 +56,16 @@ func statusOf(c *Context) *uint32 {
 }
 
 // TestPLIVolumeSource checks a source on a volume, named without its
-// type: .PLI is read, and METRIC.MAR written beside it with the source's
-// lines as comments, the compiler saying nothing.
+// type: .PLI is read, and with /MACRO, METRIC.MAR written beside it with
+// the source's lines as comments, and METRIC.OBJ, the compiler saying
+// nothing.
 func TestPLIVolumeSource(t *testing.T) {
 	t.Parallel()
 
 	c, out := newFortranContext(t, map[string][]string{"METRIC.PLI": metricProgram})
 	status := statusOf(c)
 
-	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), CommandLine: "PLI METRIC"}); err != nil {
+	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), MacroGiven: true, CommandLine: "PLI METRIC/MACRO"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -79,7 +82,7 @@ func TestPLIVolumeSource(t *testing.T) {
 	for _, want := range []string{
 		"\t.TITLE\tMETRIC\n",
 		"; from DUA0:[000000]METRIC.PLI;1\n",
-		"; by the command PLI METRIC\n",
+		"; by the command PLI METRIC/MACRO\n",
 		";    2      PUT SKIP LIST('Hello');\n",
 		"\n\t.END",
 	} {
@@ -87,28 +90,53 @@ func TestPLIVolumeSource(t *testing.T) {
 			t.Errorf("METRIC.MAR lacks %q:\n%s", want, text)
 		}
 	}
+
+	if !volumeFileExists(c, "DUA0:[000000]METRIC.OBJ") {
+		t.Error("no METRIC.OBJ")
+	}
 }
 
-// TestPLIMacroQualifier checks /MACRO=file and /NOMACRO.
+// TestPLIMacroQualifier checks the outputs: by default the object alone;
+// /MACRO the MACRO file too, /MACRO=file named so; /OBJECT=file the
+// object named so; /NOOBJECT none; and /NOOBJECT without /MACRO nothing.
 func TestPLIMacroQualifier(t *testing.T) {
 	t.Parallel()
 
 	c, _ := newFortranContext(t, map[string][]string{"METRIC.PLI": metricProgram})
 
-	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), Macro: "OTHER"}); err != nil {
-		t.Fatal(err)
+	exists := func(name string) bool { return volumeFileExists(c, "DUA0:[000000]"+name) }
+
+	compile := func(opts PLIOptions) {
+		t.Helper()
+
+		opts.Sources = FortranSources("METRIC")
+		if err := c.PLI(opts); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	if !volumeFileExists(c, "DUA0:[000000]OTHER.MAR") || volumeFileExists(c, "DUA0:[000000]METRIC.MAR") {
-		t.Error("/MACRO=OTHER didn't write OTHER.MAR alone")
+	compile(PLIOptions{})
+
+	if !exists("METRIC.OBJ") || exists("METRIC.MAR") {
+		t.Error("PLI didn't write METRIC.OBJ alone")
 	}
 
-	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), NoMacro: true}); err != nil {
-		t.Fatal(err)
+	compile(PLIOptions{Macro: "OTHER", MacroGiven: true, Object: "THING"})
+
+	if !exists("OTHER.MAR") || !exists("THING.OBJ") || exists("METRIC.MAR") {
+		t.Error("/MACRO=OTHER/OBJECT=THING didn't write OTHER.MAR and THING.OBJ")
 	}
 
-	if volumeFileExists(c, "DUA0:[000000]METRIC.MAR") {
-		t.Error("/NOMACRO wrote METRIC.MAR")
+	compile(PLIOptions{MacroGiven: true, NoObject: true})
+
+	if !exists("METRIC.MAR") || exists("METRIC.OBJ;2") {
+		t.Error("/MACRO/NOOBJECT didn't write METRIC.MAR alone")
+	}
+
+	compile(PLIOptions{NoObject: true})
+
+	if exists("METRIC.MAR;2") || exists("METRIC.OBJ;2") {
+		t.Error("/NOOBJECT wrote a file")
 	}
 }
 
@@ -130,7 +158,7 @@ func TestPLIGFloat(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(out.String(), "PLIG-W-FLOATPREC") || !volumeFileExists(c, "DUA0:[000000]WIDE.MAR") {
+	if !strings.Contains(out.String(), "PLIG-W-FLOATPREC") || !volumeFileExists(c, "DUA0:[000000]WIDE.OBJ") {
 		t.Errorf("without /G_FLOAT, said:\n%s", out)
 	}
 
@@ -158,7 +186,7 @@ func TestPLIJoinedAndListed(t *testing.T) {
 	})
 
 	sources := []FortranSource{{Name: "A", Joined: true}, {Name: "B"}, {Name: "C"}}
-	if err := c.PLI(PLIOptions{Sources: sources}); err != nil {
+	if err := c.PLI(PLIOptions{Sources: sources, MacroGiven: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -199,7 +227,7 @@ func TestPLIHostFiles(t *testing.T) {
 	}
 
 	mar := filepath.Join(dir, "hello.mar")
-	if err := c.PLI(PLIOptions{Sources: FortranSources(src), SourceHost: true, Macro: mar}); err != nil {
+	if err := c.PLI(PLIOptions{Sources: FortranSources(src), SourceHost: true, Macro: mar, MacroGiven: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -209,7 +237,7 @@ func TestPLIHostFiles(t *testing.T) {
 	}
 
 	// A source that is itself a .MAR file would be its own MACRO file.
-	err = c.PLI(PLIOptions{Sources: FortranSources(mar), SourceHost: true, Macro: mar})
+	err = c.PLI(PLIOptions{Sources: FortranSources(mar), SourceHost: true, Macro: mar, MacroGiven: true})
 
 	var vmsErr vmserrors.VMSError
 	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLISAMEFILE {
@@ -241,7 +269,7 @@ func TestPLILibraries(t *testing.T) {
 	}
 
 	sources := []FortranSource{{Name: "METRIC", Joined: true}, {Name: tlb, Library: true}}
-	if err := c.PLI(PLIOptions{Sources: sources}); err != nil {
+	if err := c.PLI(PLIOptions{Sources: sources, MacroGiven: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -347,7 +375,7 @@ func TestPLIIncludeModules(t *testing.T) {
 		{Name: "[SRC]MAIN", Joined: true},
 		{Name: "[LIB]SECOND", Library: true},
 	}
-	if err := c.PLI(PLIOptions{Sources: sources, Macro: "[SRC]MAIN"}); err != nil {
+	if err := c.PLI(PLIOptions{Sources: sources, Macro: "[SRC]MAIN", MacroGiven: true}); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 
@@ -379,7 +407,7 @@ func TestPLIIncludeModules(t *testing.T) {
 	write("DUA0:[SRC]GONE.PLI", "GONE: PROC OPTIONS(MAIN);", "  %INCLUDE $NOSUCH;", "END;")
 
 	var vmsErr vmserrors.VMSError
-	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoMacro: true}); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
+	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoObject: true}); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
 		t.Errorf("a missing module: err = %v", err)
 	}
 
@@ -392,7 +420,7 @@ func TestPLIIncludeModules(t *testing.T) {
 	out.Reset()
 	define("PLI$LIBRARY", "DUA0:[SRC]MAIN.PLI")
 
-	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoMacro: true}); err == nil {
+	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoObject: true}); err == nil {
 		t.Error("a bad PLI$LIBRARY: no error")
 	}
 
@@ -430,7 +458,7 @@ func TestPLIIncludeVolume(t *testing.T) {
 	// A file of the same name in the default directory isn't the one read.
 	write("DUA0:[000000]STATE.PLI", "WRONG FILE;")
 
-	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]MAIN"), Macro: "[OTHER]MAIN"}); err != nil {
+	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]MAIN"), Macro: "[OTHER]MAIN", MacroGiven: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -516,7 +544,7 @@ func TestPLIIncludeHost(t *testing.T) {
 	}
 
 	mar := filepath.Join(t.TempDir(), "main.mar")
-	if err := c.PLI(PLIOptions{Sources: FortranSources(filepath.Join(dir, "main.pli")), SourceHost: true, Macro: mar}); err != nil {
+	if err := c.PLI(PLIOptions{Sources: FortranSources(filepath.Join(dir, "main.pli")), SourceHost: true, Macro: mar, MacroGiven: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -530,4 +558,67 @@ func TestPLIIncludeHost(t *testing.T) {
 			t.Errorf("main.mar lacks %q:\n%s", want, data)
 		}
 	}
+}
+
+// TestPLIObject checks the object the PLI command writes: an object module
+// MACRO would make of the MACRO file, but for its headers, which name the
+// PL/I compiler as the language processor and the PLI command as the
+// source.
+func TestPLIObject(t *testing.T) {
+	t.Parallel()
+
+	c, _ := newFortranContext(t, map[string][]string{"METRIC.PLI": metricProgram})
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), CommandLine: "PLI METRIC"}); err != nil {
+		t.Fatal(err)
+	}
+
+	records, _, err := c.ContainerSession.ReadRecordFile(rms.FileLocation{Name: "DUA0:[000000]METRIC.OBJ"}, rms.VariableRecords)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	module, err := obj.Decode(records)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	headers := map[obj.HeaderType]string{}
+
+	for _, r := range module.Records {
+		if h, ok := r.(*obj.TextHeader); ok {
+			headers[h.Type] = h.Text
+		}
+	}
+
+	if got := headers[obj.HdrLNM]; got != pliCompilerName() {
+		t.Errorf("the language processor is %q, want %q", got, pliCompilerName())
+	}
+
+	if got := headers[obj.HdrSRC]; got != "PLI METRIC" {
+		t.Errorf("the source header is %q", got)
+	}
+}
+
+// TestPLICompilerBug checks that MACRO the assembler refuses, which the
+// compiler should never write, is the compiler's fault: COMPILERBUG and a
+// failed compilation (before anything is written).
+func TestPLICompilerBug(t *testing.T) {
+	t.Parallel()
+
+	c, out := newFortranContext(t, nil)
+	first := rms.FileLocation{Name: "DUA0:[000000]BAD.PLI"}
+	result := pli.Result{MACRO: []string{"\t.TITLE\tBAD", "\tNOSUCHOP\tR0", "\t.END"}}
+
+	_, err := c.assemblePLI(result, first)
+
+	var vmsErr vmserrors.VMSError
+	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
+		t.Errorf("err = %v, want PLIERRORS", err)
+	}
+
+	if !strings.HasPrefix(out.String(), "%PLIG-F-COMPILERBUG, the compiler failed on this program (MACRO: ") {
+		t.Errorf("said:\n%s", out)
+	}
+
 }

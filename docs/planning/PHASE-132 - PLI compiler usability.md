@@ -79,7 +79,7 @@ From Part A's A.9, as reviewed.
 3. **`/OBJECT` by default and `/MACRO` on request** (Decision 3):
    in-process assembly; `/DEBUG` writes the `.MAR` file too; the command,
    `govax pli`, HELP PLI, the tests and examples that expect a `.MAR`
-   file; Phase 119's Decisions 3 and 17 marked.
+   file; Phase 119's Decisions 3 and 17 marked. (done 2026-12-01; `/DEBUG`'s `.MAR` file comes with `/DEBUG`, subtask 9)
 4. **`/LIST` and `/SHOW`**: `internal/pli/listing`, the headings, level
    and notation columns, the listing controls, INCLUDE, SOURCE, TERMINAL,
    DICTIONARY, STATISTICS; `/LIST` the default in batch.
@@ -165,11 +165,52 @@ From Part A's A.9, as reviewed.
     corpus program, `blktrace.pli` with `blktrace.inc`, has a begin
     block, an internal procedure, and an `%INCLUDE` before them, its
     output worked by hand (`BEGIN%12` at 13, `OUTER` at 12, `BLKTRACE`
-    at 10). It matched the run exactly but for a `\r` the traceback's
-    header line carries, as every corpus `.out` with a traceback has.
+    at 10). It matched the run exactly but for a `\r` that ends the traceback's
+    heading line, which every corpus `.out` with a traceback has. That is
+    VMS's own: the heading is one record with its own line end, as the
+    VMS 7.1 logs show (`testdata/ftn86/vax/ftn86.log`,
+    `testdata/tb70/vax/tb70.log`: `abs PC\r\n`, then the blank line), and
+    `corevms/traceback.go` copies it on purpose. Not a deviation.
   - **Docs:** PLI.md's chapter 13 (the source lines, the marker, a
     traceback) and both MACRO examples' headers; chapter 17; PLI-INTERNALS
     (the driver, 9.2); the corpus README.
+- **2026-12-01:** The `\r` ending the traceback's heading line, which the
+  author asked to log in DEVIATIONS.md, turned out to be VMS's own (the
+  VMS 7.1 logs in `testdata/ftn86/vax` and `testdata/tb70/vax` have it),
+  so it isn't a deviation; subtask 2's entry now says so.
+- **2026-12-01:** Subtask 3, `/OBJECT` by default and `/MACRO` on
+  request (Decision 3; the author's answer 1).
+  - **`dclcmd/pliobject.go`**: `assemblePLI` hands the compiler's lines
+    to `asm` in memory, with the system macro library, before anything
+    is written; any error or warning from it is `%PLIG-F-COMPILERBUG,
+    ... (MACRO: ...)` and `CLI_PLIERRORS`, nothing written.
+    `writePLIObject` writes the object through `writeObjectModule`, the
+    half of MACRO's `writeObject` split out for it: language processor
+    header `GOVAX PL/I V...` (VAX-11 PL/I's names its compiler), source
+    header the command line, and, when `/MACRO` wrote a file, that file
+    as the debugger records' source (they number its lines).
+  - **The command**: `/[NO]OBJECT[=file]` (new, id 3408, the default
+    on, `OBJ` in the default directory) and `/[NO]MACRO[=file]` (now
+    off by default; `PLIOptions.MacroGiven`). The order: the output
+    names are settled, then the compilation, the assembly, the MACRO
+    file, the object. PLIERRORS now says "no object or MACRO file
+    written".
+  - **`govax pli`**: `--object FILE` (`-o`, which was `--macro`'s),
+    `--no-object`, `--macro FILE` (always a value, as the author
+    allowed) and `--no-macro`.
+  - **Tests**: the corpus, the module programs, the variants, the
+    stream, code, and FORTRAN-sharing tests now build with `PLI` and
+    `LINK` alone, so every corpus program goes through the in-process
+    assembly in both optimizer modes; `TestDispatch_pli` (the
+    defaults, `/MACRO`, `/NOMACRO/NOOBJECT`, `/OBJECT=`),
+    `TestPLIMacroQualifier`, `TestPLIObject` (the headers),
+    `TestPLICompilerBug`, `TestPLIThenMacro` (cmd/govax), and
+    `TestPLITracebackLines` gained a by-MACRO case; its `/DEBUG` cases use
+    `PLI/MACRO/NOOBJECT` and `MACRO/DEBUG` until `/DEBUG` exists.
+  - **Docs**: PLI.md (chapters 1 to 3, the examples, 13), HELP PLI (its
+    overview was stale too: it still listed `/OPTIMIZE` as to come),
+    MANUAL.md's PL/I section and `govax pli`, PLI-INTERNALS.md, and
+    Phase 119's Decisions 3 and 17 marked.
 
 # Part A — the survey (2026-12-01)
 

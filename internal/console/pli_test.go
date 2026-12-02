@@ -57,8 +57,9 @@ func checkPLIMACRO(t *testing.T, c *Console, buf interface {
 }
 
 // TestDispatch_pli runs PLI through DCL: a volume source by its bare name,
-// /NOMACRO, /MACRO=, + and /LIBRARY's grammar, a list with a failure in it,
-// and $STATUS.
+// its object alone by default, /MACRO, /NOMACRO, /MACRO=, /OBJECT= and
+// /NOOBJECT, + and /LIBRARY's grammar, a list with a failure in it, and
+// $STATUS.
 func TestDispatch_pli(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -96,14 +97,40 @@ func TestDispatch_pli(t *testing.T) {
 		t.Errorf("$STATUS after a clean compilation = %%X%08X, want SS$_NORMAL", status)
 	}
 
-	checkPLIMACRO(t, c, buf, rms.FileLocation{Name: "DUA0:[000000]METRIC.MAR;1"}, "METRIC")
+	exists := func(name string) bool {
+		_, _, err := s.ReadRecordFile(rms.FileLocation{Name: "DUA0:[000000]" + name}, rms.TextRecords)
 
-	if err := d.Dispatch("PLI/NOMACRO METRIC"); err != nil {
-		t.Fatalf("PLI/NOMACRO: %v", err)
+		return err == nil
 	}
 
-	if _, _, err := s.ReadRecordFile(rms.FileLocation{Name: "DUA0:[000000]METRIC.MAR;2"}, rms.TextRecords); err == nil {
-		t.Error("/NOMACRO wrote a MACRO file")
+	if !exists("METRIC.OBJ;1") || exists("METRIC.MAR") {
+		t.Error("PLI didn't write METRIC.OBJ alone")
+	}
+
+	if err := d.Dispatch("PLI/MACRO METRIC"); err != nil {
+		t.Fatalf("PLI/MACRO: %v", err)
+	}
+
+	if !exists("METRIC.OBJ;2") {
+		t.Error("PLI/MACRO wrote no object")
+	}
+
+	checkPLIMACRO(t, c, buf, rms.FileLocation{Name: "DUA0:[000000]METRIC.MAR;1"}, "METRIC")
+
+	if err := d.Dispatch("PLI/NOMACRO/NOOBJECT METRIC"); err != nil {
+		t.Fatalf("PLI/NOMACRO/NOOBJECT: %v", err)
+	}
+
+	if exists("METRIC.MAR;2") || exists("METRIC.OBJ;4") {
+		t.Error("/NOMACRO/NOOBJECT wrote a file")
+	}
+
+	if err := d.Dispatch("PLI/OBJECT=OTHER METRIC"); err != nil {
+		t.Fatalf("PLI/OBJECT=OTHER: %v", err)
+	}
+
+	if !exists("OTHER.OBJ;1") || exists("METRIC.OBJ;4") {
+		t.Error("/OBJECT=OTHER didn't write OTHER.OBJ")
 	}
 
 	hostMAR := filepath.Join(t.TempDir(), "metric.mar")
@@ -121,7 +148,7 @@ func TestDispatch_pli(t *testing.T) {
 	// compiled, $STATUS the failure's.
 	buf.Reset()
 
-	if err := d.Dispatch("PLI METRIC,NONE,B"); err != nil {
+	if err := d.Dispatch("PLI/MACRO METRIC,NONE,B"); err != nil {
 		t.Fatalf("PLI of a list: %v", err)
 	}
 

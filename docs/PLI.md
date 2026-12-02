@@ -49,15 +49,15 @@ describes how the compiler and GOVAX$PLIRTL work.
 govax's PL/I compiler reads programs written in VAX-11 PL/I, DIGITAL's
 PL/I for VMS: the ANSI PL/I General-Purpose Subset ("Subset G") with
 DIGITAL's extensions, as *Programming in VAX-11 PL/I* (1983) and the
-*VAX-11 PL/I User's Guide* (1980) describe it. It doesn't write object
-code. It writes a MACRO-32 source file, with your PL/I source in it as
-comments, which govax's MACRO assembles and LINK links against
+*VAX-11 PL/I User's Guide* (1980) describe it. It compiles to MACRO-32,
+which it assembles with govax's MACRO as it goes, so `PLI` writes an
+object module, as VAX-11 PL/I's does, and LINK links it against
 **GOVAX$PLIRTL.EXE**, the PL/I run-time library, written in MACRO-32 and
-built into govax:
+built into govax. `PLI/MACRO` also writes the MACRO-32 source, with your
+PL/I source in it as comments, to read or to assemble yourself:
 
 ```text
-$ PLI METRIC               ! METRIC.PLI -> METRIC.MAR
-$ MACRO METRIC             ! METRIC.MAR -> METRIC.OBJ
+$ PLI METRIC               ! METRIC.PLI -> METRIC.OBJ
 $ LINK METRIC              ! METRIC.OBJ + GOVAX$PLIRTL.EXE -> METRIC.EXE
 $ RUN METRIC
 ```
@@ -97,13 +97,12 @@ binary integer of up to 31 bits. The DO loop runs its body for `I` from 1
 to 5, and `PUT SKIP LIST` starts a new line and writes the items in the
 list on it. The procedure's `END` returns, which ends the program.
 
-Four commands make it an image and run it. The PLI command compiles it
-into a MACRO-32 file, MACRO assembles that, LINK links the object with
-GOVAX$PLIRTL, the PL/I run-time library, and RUN runs the image:
+Three commands make it an image and run it. The PLI command compiles it
+into an object module, LINK links the object with GOVAX$PLIRTL, the PL/I
+run-time library, and RUN runs the image:
 
 ```text
 $ PLI SQUARES
-$ MACRO SQUARES
 $ LINK SQUARES
 $ RUN SQUARES
              1               1
@@ -127,13 +126,13 @@ the first starts at the next tab stop (every 8 columns) at least one
 blank past the item before. [Chapter 14](#14-govaxplirtl-the-run-time-library)
 has the whole layout.
 
-SQUARES.MAR is meant to be read: it holds the program's source as
+`PLI/MACRO SQUARES` writes SQUARES.MAR too, the MACRO-32 the object was
+assembled from. It is meant to be read: it holds the program's source as
 comments, each line before the instructions made from it.
 [Chapter 13](#13-the-macro-file) shows it whole.
 
 A program that uses more of PL/I than the compiler handles yet is
-refused with a message naming what it found, and no MACRO file is
-written. The compiler also warns about a variable used without a
+refused with a message naming what it found, and no file is written. The compiler also warns about a variable used without a
 declaration, which PL/I makes FIXED BINARY(31):
 
 ```text
@@ -156,7 +155,7 @@ $ PLI CUBES
       DO I = 1 TO 3;
          ^
 %PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no MACRO file written
+%DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no object or MACRO file written
 ```
 
 What the compiler handles so far: one external procedure with
@@ -182,24 +181,25 @@ govax's `testdata/pli` directory use all of it.
 ## 3. The PLI command
 
 ```text
-PLI source[{,|+}...] [/MACRO[=file] | /NOMACRO] [/VARIANT[=string]]
-    [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
+PLI source[{,|+}...] [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
+    [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 ```
 
-`PLI` compiles each source program into a MACRO-32 source file, which
-the `MACRO` command assembles. A source named without a type is `.PLI`.
-The source and the MACRO file can each be a file on a mounted volume or a
-host file, found as MACRO finds its files (quote a host path to keep its
-case); the MACRO file is by default the source's name with the type
-`MAR`, in the default directory, where MACRO's `/OBJECT` would write its
-object.
+`PLI` compiles each source program into an object module, which LINK
+links. The compiler writes MACRO-32, and the command assembles it with
+govax's MACRO in memory; `/MACRO` writes that MACRO-32 to a file too. A
+source named without a type is `.PLI`. The source and the output files
+can each be a file on a mounted volume or a host file, found as MACRO
+finds its files (quote a host path to keep its case); the object is by
+default the source's name with the type `OBJ`, and the MACRO file with
+the type `MAR`, in the default directory.
 
 - **A list.** Sources separated by commas are separate compilations, each
-  to its own MACRO file. If one fails, its message is shown and the
+  to its own object. If one fails, its message is shown and the
   others are still compiled; `$STATUS` is the last failure's.
 - **Joined files.** Sources joined by `+` are one compilation: the
   compiler reads them as one text, each after the one before, and writes
-  one MACRO file, named for the first. A name's missing parts (device,
+  one object, named for the first. A name's missing parts (device,
   directory, type) come from the name before it.
 - **Text libraries.** An element followed by `/LIBRARY` is a text library
   (`.TLB` by default) for that compilation's `%INCLUDE module;`
@@ -207,10 +207,15 @@ object.
   `PROG.PLI` with `DEFS.TLB`, searched before `PLI$LIBRARY`'s libraries
   and `SYS$LIBRARY:PLISYSDEF.TLB` ([chapter
   4](#4-source-text-and-the-preprocessor)).
-- **`/MACRO=file`** names the MACRO file (a VMS name without a type gets
-  `MAR`), and **`/NOMACRO`** compiles and reports without writing one. A
-  host source whose type is already `MAR` is refused unless `/MACRO`
-  names another file, since its MACRO file would replace it.
+- **`/OBJECT=file`** names the object (a VMS name without a type gets
+  `OBJ`), and **`/NOOBJECT`** writes none.
+- **`/MACRO`** writes the MACRO-32 source file too, which MACRO
+  assembles to the same object (its headers aside); **`/MACRO=file`**
+  names it (a VMS name without a type gets `MAR`). **`/NOMACRO`**, the
+  default, writes none. With `/NOOBJECT` and without `/MACRO`, `PLI`
+  compiles and reports, writing nothing. A host source whose type is
+  already `MAR` is refused with `/MACRO` unless it names another file,
+  since the MACRO file would replace it.
 - **`/VARIANT=string`** is the value the preprocessor's `VARIANT()`
   returns, so one source can be compiled in variants ([chapter
   4](#4-source-text-and-the-preprocessor)). An unquoted value is in
@@ -241,16 +246,19 @@ compilation that reported anything with a summary:
 ```
 
 A compilation with nothing to report says nothing. After an error (E)
-or a fatal error (F) no MACRO file is written, so a failed compilation
+or a fatal error (F) no file is written, so a failed compilation
 never replaces a good one, and the command ends with `DCL-E-PLIERRORS`;
-after warnings (W) the file is written and `$STATUS` is a warning.
+after warnings (W) the files are written and `$STATUS` is a warning. The
+MACRO-32 the compiler writes always assembles without a message; if it
+didn't, that would be the compiler's mistake, which it reports as
+`%PLIG-F-COMPILERBUG`, writing nothing.
 
 The MACRO file is the program's code, each source line a comment with
 its number before the code of the first statement on it, after a storage
-map of the procedure's stack frame and its constant data (Phase 120):
+map of the procedure's stack frame and its constant data:
 
 ```text
-$ PLI METRIC
+$ PLI/MACRO METRIC
 $ TYPE METRIC.MAR
         .TITLE  METRIC
         .IDENT  /01/
@@ -258,7 +266,7 @@ $ TYPE METRIC.MAR
 ;
 ; Compiled by govax PL/I V1.0-... on 30-NOV-2026 12:19:38.12
 ; from DUA1:[WORK]METRIC.PLI;1
-; by the command PLI METRIC
+; by the command PLI/MACRO METRIC
 ;
 ; Each line of the PL/I source appears once, as a comment, before the code of the
 ; first statement on it, in the routine that code is in. Lines are numbered as the
@@ -323,7 +331,6 @@ METRIC.$K1:                             ; 'Hello'
         RET
 
         .END    METRIC
-$ MACRO METRIC
 ```
 
 LINK finds `PLIG$IO_BEGIN` and the other stream routines in
@@ -336,13 +343,14 @@ Hello
 ```
 
 From the host shell, `govax pli source...` runs the command, with
-`--macro file`, `--no-macro`, `--variant string` (its value kept as
-typed), `--g-float` (`/G_FLOAT`), or `--optimize` and `--no-optimize`; `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
-describes the command.
+`--object file` or `--no-object`, `--macro file` (`/MACRO=file`; the
+option always takes a name) or `--no-macro`, `--variant string` (its
+value kept as typed), `--g-float` (`/G_FLOAT`), or `--optimize` and
+`--no-optimize`; `govax pli a+b+defs/library` joins files as `+` does.
+`HELP PLI` describes the command.
 
-The qualifiers still to come, with the phase that adds each: `/LIST`, `/SHOW`,
-`/CROSS_REFERENCE`, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`,
-`/MACHINE_CODE`, and `/OBJECT` (132).
+The qualifiers still to come: `/LIST`, `/SHOW`, `/CROSS_REFERENCE`,
+`/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`, and `/MACHINE_CODE`.
 
 ## 4. Source text and the preprocessor
 
@@ -394,7 +402,7 @@ without a type is `.PLI`, and one without a device or directory is in the
 including file's, whatever the default directory is; a host file's name is
 relative to the including file's directory. Included files may include
 others, at most four deep. A file that can't be read is fatal: the
-compiler stops with no MACRO file. An `%INCLUDE` in text the
+compiler stops, writing nothing. An `%INCLUDE` in text the
 preprocessor passes over (4.6) is never read, so its file needn't exist.
 
 ```text
@@ -743,7 +751,7 @@ form:
 ```
 
 They count in the summary as the compiler's own do: an `%ERROR` keeps
-the MACRO file from being written, and after a `%FATAL`'s message the
+the object (and any MACRO file) from being written, and after a `%FATAL`'s message the
 compilation ends. The built-in functions `ERROR()`, `WARN()`, and
 `INFORM()` count the messages of your own given so far, `LINE()` is the
 number of the line the statement calling it ends on, and `VARIANT()` is
@@ -836,7 +844,6 @@ END GRADES;
 
 ```text
 $ PLI GRADES
-$ MACRO GRADES
 $ LINK GRADES
 $ RUN GRADES
 ADAMS              252
@@ -940,7 +947,7 @@ $ PLI BAD
       PUT LIST(S.Z);
                ^
 %PLIG-I-SUMMARY, Completed with 4 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 4 error(s) compiling DUA1:[WORK]BAD.PLI;1; no MACRO file written
+%DCL-E-PLIERRORS, 4 error(s) compiling DUA1:[WORK]BAD.PLI;1; no object or MACRO file written
 ```
 
 A word that needs another (VARYING without CHARACTER, RETURNS without
@@ -1180,8 +1187,6 @@ DECLARE TITLE GLOBALREF CHARACTER(12);
 ```text
 $ PLI SHARED
 $ PLI TABLES
-$ MACRO SHARED
-$ MACRO TABLES
 $ LINK SHARED,TABLES
 ```
 
@@ -1247,7 +1252,6 @@ END INTEREST;
 
 ```text
 $ PLI INTEREST
-$ MACRO INTEREST
 $ LINK INTEREST
 $ RUN INTEREST
         1            1047.50
@@ -1441,7 +1445,7 @@ $ PLI MIXED
       PUT SKIP LIST(TABLE(X * 20), 25 + 1/3);
                                       ^
 %PLIG-I-SUMMARY, Completed with 2 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 2 error(s) compiling DUA1:[WORK]MIXED.PLI;1; no MACRO file written
+%DCL-E-PLIERRORS, 2 error(s) compiling DUA1:[WORK]MIXED.PLI;1; no object or MACRO file written
 ```
 
 A DO loop's control variable may be of any arithmetic type, its start,
@@ -3127,7 +3131,6 @@ END PARTFILE;
 
 ```text
 $ PLI PARTFILE
-$ MACRO PARTFILE
 $ LINK PARTFILE
 $ RUN PARTFILE
 No part 5       '1'B
@@ -3688,9 +3691,10 @@ FORTRAN's run-time library is govax's FTNRTL, whose entries are named
 
 ## 13. The MACRO file
 
-The PLI command writes a MACRO-32 source file, which MACRO assembles. It
-is written to be read: you can see in it what each PL/I statement became.
-SQUARES.MAR, from [chapter 2](#2-a-first-program)'s program, is:
+The compiler writes MACRO-32, which the PLI command assembles into the
+object; `/MACRO` keeps it in a file. It is written to be read: you can
+see in it what each PL/I statement became. SQUARES.MAR, which `PLI/MACRO
+SQUARES` writes from [chapter 2](#2-a-first-program)'s program, is:
 
 ```text
         .TITLE  SQUARES
@@ -3699,7 +3703,7 @@ SQUARES.MAR, from [chapter 2](#2-a-first-program)'s program, is:
 ;
 ; Compiled by govax PL/I V1.0-... on 30-NOV-2026 12:39:48.02
 ; from DUA1:[WORK]SQUARES.PLI;1
-; by the command PLI SQUARES
+; by the command PLI/MACRO SQUARES
 ;
 ; Each line of the PL/I source appears once, as a comment, before the code of the
 ; first statement on it, in the routine that code is in. Lines are numbered as the

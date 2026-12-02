@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/pli"
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/rms"
@@ -14,21 +15,26 @@ import (
 // This file is the PLI command (docs/planning/PHASE-119 - PLI support.md,
 // Decision 17; subtask 2):
 //
-//	PLI source[+source...][+library/LIBRARY][,...][/HOST] [/MACRO[=file] | /NOMACRO]
-//	    [/VARIANT[=string]] [/[NO]G_FLOAT]
+//	PLI source[+source...][+library/LIBRARY][,...][/HOST]
+//	    [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
+//	    [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 //
-// It compiles each PL/I source program with internal/pli and writes a
-// MACRO-32 source file, which the MACRO command assembles, as FORTRAN does
-// (fortran.go). The source and the MACRO file can each be a host file or a
-// file on a mounted volume (rms.Session.Locate's rules), a source named
-// without a type is .PLI, and the MACRO file is by default the source's
-// name with the type MAR, in the default directory (filenames.go's
-// outputLocation), where MACRO's /OBJECT writes its file.
+// It compiles each PL/I source program with internal/pli, which writes
+// MACRO-32, and assembles that with govax's MACRO in the same command
+// (pliobject.go), writing the object module, as VAX-11 PL/I's /OBJECT does
+// by default (the 1983 manual's 3.2; docs/planning/PHASE-132 - PLI
+// compiler usability.md, Decision 3). /MACRO writes the MACRO-32 source
+// too, a file to read or to assemble by hand. The source and the output
+// files can each be a host file or a file on a mounted volume
+// (rms.Session.Locate's rules), a source named without a type is .PLI, and
+// the object and the MACRO file are by default the source's name with the
+// types OBJ and MAR, in the default directory (filenames.go's
+// outputLocation).
 //
 // The compiler prints its own messages, ending with its summary. A
-// compilation with errors writes no MACRO file (so a failed compilation
-// never replaces a good one) and ends with CLI_PLIERRORS; one with warnings
-// writes the file and leaves $STATUS a warning. Elements separated by
+// compilation with errors writes no file (so a failed compilation never
+// replaces a good one) and ends with CLI_PLIERRORS; one with warnings
+// writes them and leaves $STATUS a warning. Elements separated by
 // commas are separate compilations, each to its own MACRO file, and the
 // command's status is the last failure's. Sources joined by + are one
 // compilation, PL/I reading them as one text, to one MACRO file named for
@@ -48,11 +54,18 @@ type PLIOptions struct {
 	Sources    []FortranSource
 	SourceHost bool
 
-	// Macro is the MACRO file's name from /MACRO=; "" means the default:
-	// the source's name with the type MAR. NoMacro is /NOMACRO: compile and
-	// report, but write nothing.
-	Macro   string
-	NoMacro bool
+	// MacroGiven is /MACRO: write the MACRO-32 source file, to Macro, or
+	// with Macro "" by default to the source's name with the type MAR.
+	// Without it (or with /NOMACRO, the default) none is written.
+	Macro      string
+	MacroGiven bool
+
+	// Object is the object file's name from /OBJECT=; "" means the
+	// default: the source's name with the type OBJ. NoObject is /NOOBJECT:
+	// no object. With /NOOBJECT and no /MACRO the command only compiles
+	// and reports.
+	Object   string
+	NoObject bool
 
 	// CommandLine is the command as typed, for the MACRO file's header.
 	CommandLine string
@@ -183,13 +196,25 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	// it as PL/I.
 	var macLoc rms.FileLocation
 
-	if !opts.NoMacro {
+	if opts.MacroGiven {
 		loc, err := c.pliMacroLocation(opts.Macro, first)
 		if err != nil {
 			return err
 		}
 
 		macLoc = loc
+	}
+
+	// So is the object's, whose name may be wrong too.
+	var objLoc rms.FileLocation
+
+	if !opts.NoObject {
+		loc, err := outputLocation(c.ContainerSession, opts.Object, first, "OBJ")
+		if err != nil {
+			return FileFailure(err, opts.Object)
+		}
+
+		objLoc = loc
 	}
 
 	result := pli.Compile(pli.Options{
@@ -211,9 +236,34 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		return vmserrors.New(vmserrors.CLI_PLIERRORS, result.Errors, first.Name)
 	}
 
-	if !opts.NoMacro {
-		if _, err := c.ContainerSession.CreateRecordFile(macLoc, rms.TextRecords, linesToRecords(result.MACRO)); err != nil {
+	// The MACRO is assembled before anything is written (pliobject.go),
+	// then the MACRO file is written, so that the object's records can
+	// describe it, then the object.
+	var assembled *asm.Assembler
+
+	if !opts.NoObject {
+		a, err := c.assemblePLI(result, first)
+		if err != nil {
+			return err
+		}
+
+		assembled = a
+	}
+
+	var written *rms.FileLocation
+
+	if opts.MacroGiven {
+		created, err := c.ContainerSession.CreateRecordFile(macLoc, rms.TextRecords, linesToRecords(result.MACRO))
+		if err != nil {
 			return FileFailure(err, macLoc.Name)
+		}
+
+		written = &created
+	}
+
+	if assembled != nil {
+		if err := c.writePLIObject(assembled, objLoc, written, opts); err != nil {
+			return err
 		}
 	}
 

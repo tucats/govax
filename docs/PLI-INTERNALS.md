@@ -99,8 +99,9 @@ explains it with an example: `source`, `prep`, `lex`, `ast`, `parse`,
 `sema`, `ir`, `opt`, and `codegen`, with `diag` for messages and
 `internal/pli` itself the driver that runs them in order. The compiler
 knows nothing of govax's machine or files; the PLI command
-(`internal/dclcmd/pli.go`) reads the source and writes the MACRO file, so
-each pass is tested on programs held in memory.
+(`internal/dclcmd/pli.go`) reads the source, assembles the MACRO the
+compiler returns, and writes the object (and with `/MACRO` the MACRO
+file), so each pass is tested on programs held in memory.
 
 The MACRO writer and the instruction list the code generator fills are
 shared with the FORTRAN compiler, in `internal/macgen`, because they know
@@ -157,8 +158,16 @@ Phase 119 built the pieces every later phase stands on:
 - **The source pass**, `internal/pli/source` (section 3).
 - **The command**, `internal/dclcmd/pli.go`: it reads the sources from a
   volume or the host, gives the compiler an `Opener` that finds
-  `%INCLUDE` files (`pliIncludes`), and writes the MACRO file. The
-  compiler never touches a file itself.
+  `%INCLUDE` files (`pliIncludes`), and writes the outputs. Since Phase
+  132 that is the object by default, as VAX-11 PL/I's: `pliobject.go`
+  hands the compiler's lines to govax's MACRO (`internal/asm`) in memory,
+  with the system macro library, and writes the object with the MACRO
+  command's own writer (`writeObjectModule`), its language processor
+  header `GOVAX PL/I`. Any message from that assembly is a COMPILERBUG,
+  reported before anything is written. `/MACRO` writes the MACRO file
+  too. An object writer of the compiler's own would be an assembler
+  again: the code generator's operands are MACRO text. The compiler
+  never touches a file itself.
 
 ### How GOVAX$PLIRTL is built and found
 

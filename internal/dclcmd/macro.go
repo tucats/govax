@@ -563,13 +563,22 @@ func (c *Context) writeObject(a *asm.Assembler, opts MacroOptions, files []rms.F
 		return FileFailure(err, opts.Object)
 	}
 
-	module, err := a.Object(asm.ObjectOptions{
+	return c.writeObjectModule(a, objLoc, asm.ObjectOptions{
 		Language:   macroAssemblerName(),
 		Source:     opts.CommandLine,
 		SourceFile: sourceFile(s, found),
 
 		SourceFiles: sources,
 	})
+}
+
+// writeObjectModule writes the object module of a's assembly to objLoc,
+// its headers and debugger records as objOpts says: MACRO's object, or
+// the PLI command's (pliobject.go).
+func (c *Context) writeObjectModule(a *asm.Assembler, objLoc rms.FileLocation, objOpts asm.ObjectOptions) error {
+	s := c.ContainerSession
+
+	module, err := a.Object(objOpts)
 	if err != nil {
 		return vmserrors.Wrap(vmserrors.CLI_OBJWRITE, err, objLoc.Name)
 	}
