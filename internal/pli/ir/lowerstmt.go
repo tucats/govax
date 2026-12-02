@@ -160,7 +160,7 @@ func (l *lowerer) do(s *sema.Do) {
 	switch s.Kind {
 	case sema.DoGroup:
 		// 14.1.1: the statements, once.
-		l.statements(s.Body)
+		l.doBody(s)
 		l.add(&Line{Pos: s.EndPos})
 	case sema.DoWhile:
 		l.doWhile(s, body, after)
@@ -172,10 +172,34 @@ func (l *lowerer) do(s *sema.Do) {
 	l.place(after)
 }
 
-// leave lowers LEAVE: a jump to its DO group's exit (14.7).
+// leave lowers LEAVE: a jump to its DO group's exit (14.7); or ITERATE, a
+// jump to its continuation, after the body's statements (doBody).
 func (l *lowerer) leave(s *sema.Leave) {
+	if s.Iterate {
+		l.current.End = &Jump{To: l.continues[s.Target]}
+		l.iterated[s.Target] = true
+		l.place(l.pending("after an ITERATE"))
+
+		return
+	}
+
 	l.current.End = &Jump{To: l.exits[s.Target]}
 	l.place(l.pending("after a LEAVE"))
+}
+
+// doBody lowers a DO group's statements, then, if an ITERATE went to it,
+// places its continuation: what follows (its END's line, its UNTIL, its
+// step) runs for an ITERATE as for the body's end. A group no ITERATE
+// names has no such block, its code as it always was.
+func (l *lowerer) doBody(s *sema.Do) {
+	cont := l.pending("DO's END")
+	l.continues[s] = cont
+
+	l.statements(s.Body)
+
+	if l.iterated[s] {
+		l.place(cont)
+	}
 }
 
 // doWhile lowers DO WHILE (w) UNTIL (u) (14.1.2, 14.1.3): w tested before
@@ -193,7 +217,7 @@ func (l *lowerer) doWhile(s *sema.Do, note string, after *Block) {
 	}
 
 	l.place(body)
-	l.statements(s.Body)
+	l.doBody(s)
 	l.add(&Line{Pos: s.EndPos})
 
 	if s.Until != nil {
@@ -308,7 +332,7 @@ func (l *lowerer) longLoop(s *sema.Do, spec *sema.DoSpec, note string, after *Bl
 	}
 
 	if spec.To == nil && spec.By == nil {
-		l.statements(s.Body)
+		l.doBody(s)
 		l.add(&Line{Pos: s.EndPos})
 
 		return
@@ -325,7 +349,7 @@ func (l *lowerer) longLoop(s *sema.Do, spec *sema.DoSpec, note string, after *Bl
 	}
 
 	l.place(body)
-	l.statements(s.Body)
+	l.doBody(s)
 
 	l.add(&Line{Pos: s.EndPos})
 	l.add(&Assign{To: varMem, Value: narrowed(&Op{Kind: Add, Left: value(), Right: step}, w)})
@@ -406,10 +430,21 @@ func (l *lowerer) generalDo(s *sema.Do, note string, after *Block) {
 
 		step := l.pending("DO's step")
 
+		// UPTHRU's and DOWNTHRU's test comes after UNTIL's, before the step.
+		afterUntil := step
+		if spec.Thru != nil {
+			afterUntil = l.pending("DO's UPTHRU or DOWNTHRU")
+		}
+
 		if spec.Until != nil {
-			l.branchStacked(spec.Until, spec.UntilStacked, next, step)
+			l.branchStacked(spec.Until, spec.UntilStacked, next, afterUntil)
 		} else {
-			l.jumpTo(step)
+			l.jumpTo(afterUntil)
+		}
+
+		if spec.Thru != nil {
+			l.place(afterUntil)
+			l.branch(spec.Thru, next, step)
 		}
 
 		l.place(step)
@@ -431,7 +466,7 @@ func (l *lowerer) generalDo(s *sema.Do, note string, after *Block) {
 	// The last specification's test went on to the exit; the body follows.
 	l.jumpTo(after)
 	l.place(body)
-	l.statements(s.Body)
+	l.doBody(s)
 	l.helds = saved
 	l.add(&Line{Pos: s.EndPos})
 

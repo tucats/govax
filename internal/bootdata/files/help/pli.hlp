@@ -441,6 +441,23 @@
    510.  The last line is written when the image exits, however it
    ends.
 
+2 Extensions
+
+   govax PL/I is VAX-11 PL/I, with a few forms from IBM's PL/I that a
+   VAX-11 PL/I program loses nothing by.  A program that uses one
+   compiles only on govax.
+
+     GET DATA, PUT DATA     data-directed I/O (see Stream_IO)
+     ITERATE [label]        on to a DO group's next pass
+     DO I = m UPTHRU n      the limit tested after each pass, so I
+     DO I = m DOWNTHRU n    never steps past it (no overflow)
+     DO LOOP, DO FOREVER    a loop with no test, left by LEAVE
+     X += e (and -= *= /= **= ||= &= |=)   X = X + (e), one target
+     SELECT (e); WHEN (a, b) ...  e compared with each; OTHER
+     UNALIGNED, NONVARYING  VAX-11 PL/I's defaults, by IBM's names
+     ALLOCATE A, B; FREE A, B;    lists of items
+     '414243'X, 'FF'XN      hexadecimal characters, FIXED BINARY(31)
+
 2 Qualifiers
 /CHECK
 

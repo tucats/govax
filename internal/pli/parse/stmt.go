@@ -124,15 +124,15 @@ func (p *parser) unlabeled(base ast.StmtBase) ast.Stmt {
 
 			return p.gotoStatement(base)
 		}
-	case "LEAVE":
+	case "LEAVE", "ITERATE":
 		p.next()
 
-		s := &ast.Leave{StmtBase: base}
+		s := &ast.Leave{StmtBase: base, Iterate: t.Value == "ITERATE"}
 		if p.at(lex.Ident) {
 			s.Target = p.reference()
 		}
 
-		p.expect(lex.Semi, "a semicolon after LEAVE")
+		p.expect(lex.Semi, "a semicolon after "+t.Value)
 
 		return s
 	case "ALLOCATE", "ALLOC":
@@ -143,14 +143,30 @@ func (p *parser) unlabeled(base ast.StmtBase) ast.Stmt {
 			s.Set = p.parenthesized("SET")
 		}
 
-		p.expect(lex.Semi, "SET or a semicolon after the ALLOCATE statement's variable")
+		// IBM's list of items, a govax extension.
+		for p.accept(lex.Comma) {
+			item := &ast.Allocate{Target: p.reference()}
+			if p.acceptWord("SET") {
+				item.Set = p.parenthesized("SET")
+			}
+
+			s.Also = append(s.Also, item)
+		}
+
+		p.expect(lex.Semi, "SET, a comma, or a semicolon after the ALLOCATE statement's variable")
 
 		return s
 	case "FREE":
 		p.next()
 
 		s := &ast.Free{StmtBase: base, Target: p.reference()}
-		p.expect(lex.Semi, "a semicolon after the FREE statement's variable")
+
+		// IBM's list of items, a govax extension.
+		for p.accept(lex.Comma) {
+			s.Also = append(s.Also, p.reference())
+		}
+
+		p.expect(lex.Semi, "a comma or a semicolon after the FREE statement's variable")
 
 		return s
 	case "ON":
@@ -208,17 +224,16 @@ func (p *parser) begin(base ast.StmtBase) *ast.BlockStmt {
 
 // selectGroup parses a SELECT statement and its group (14.5): SELECT;, then
 // WHEN (tests) action clauses, then perhaps OTHERWISE action, then END.
-// SELECT (expression); is another PL/I's form: it is reported and its
-// expression dropped. A statement in the group that is no WHEN or
-// OTHERWISE clause, or a clause out of order, is reported.
+// SELECT (expression);, and OTHER for OTHERWISE, are IBM's, a govax
+// extension. A statement in the group that is no WHEN or OTHERWISE
+// clause, or a clause out of order, is reported.
 func (p *parser) selectGroup(base ast.StmtBase) *ast.Select {
 	p.next()
 
 	s := &ast.Select{StmtBase: base}
 
 	if p.at(lex.LParen) {
-		p.report("LEFTOUT", p.peek().Pos, "SELECT with an expression")
-		p.parenthesized("SELECT")
+		s.Subject = p.parenthesized("SELECT")
 	}
 
 	p.expect(lex.Semi, "a semicolon after SELECT")
@@ -262,10 +277,6 @@ func (p *parser) whenClause(s *ast.Select) {
 
 	t := p.next()
 	w := &ast.When{Pos: t.Pos}
-
-	if t.Value == "OTHER" {
-		p.report("LEFTOUT", t.Pos, "OTHER for OTHERWISE")
-	}
 
 	if s.Otherwise != nil {
 		p.report("SELECTORDER", t.Pos, t.Value)
@@ -369,6 +380,12 @@ func (p *parser) assignment(base ast.StmtBase) *ast.Assign {
 		}
 	}
 
+	// A compound assignment's operator, written against its = (IBM's).
+	if p.compoundAt(0) {
+		op := p.next()
+		a.Op, a.OpPos = op.Kind, op.Pos
+	}
+
 	p.expect(lex.Eq, "= after the assignment's targets")
 	a.Value = p.expression()
 	p.expect(lex.Semi, "a semicolon after the assignment's expression")
@@ -430,6 +447,13 @@ func (p *parser) do(base ast.StmtBase) *ast.Do {
 		s.Kind = ast.DoWhile
 		s.While, s.Until = p.whileUntil()
 
+	case (p.atWord("LOOP") || p.atWord("FOREVER")) && p.ahead(1).Kind == lex.Semi:
+		// IBM's DO LOOP and DO FOREVER, a govax extension: a loop with
+		// no test, left only by LEAVE, GOTO, or RETURN.
+		p.next()
+
+		s.Kind = ast.DoWhile
+
 	default:
 		p.fail("a semicolon, WHILE, UNTIL, or a control variable after DO")
 	}
@@ -457,16 +481,22 @@ func (p *parser) doSpec() *ast.DoSpec {
 
 	for {
 		switch {
-		case p.atWord("TO") && spec.To == nil && spec.Repeat == nil:
+		case p.atWord("TO") && spec.To == nil && spec.Repeat == nil && spec.Thru == nil:
 			p.next()
 			spec.To = p.expression()
 
-		case p.atWord("BY") && spec.By == nil && spec.Repeat == nil:
+		case (p.atWord("UPTHRU") || p.atWord("DOWNTHRU")) && spec.To == nil && spec.By == nil &&
+			spec.Repeat == nil && spec.Thru == nil:
+			// IBM's, a govax extension: the limit tested after each pass.
+			spec.Down = p.next().Value == "DOWNTHRU"
+			spec.Thru = p.expression()
+
+		case p.atWord("BY") && spec.By == nil && spec.Repeat == nil && spec.Thru == nil:
 			p.next()
 			spec.ByBeforeTo = spec.To == nil
 			spec.By = p.expression()
 
-		case p.atWord("REPEAT") && spec.To == nil && spec.By == nil && spec.Repeat == nil:
+		case p.atWord("REPEAT") && spec.To == nil && spec.By == nil && spec.Repeat == nil && spec.Thru == nil:
 			p.next()
 			spec.Repeat = p.expression()
 

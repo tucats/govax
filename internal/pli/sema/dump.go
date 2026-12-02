@@ -338,8 +338,16 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		}
 
 		d.line(base.Pos, depth, label+"ALLOCATE "+s.Sym.Name+" SIZE("+size+") SET("+Expression(s.Set)+")")
+
+		for _, more := range s.Also {
+			d.stmt(more, depth+1)
+		}
 	case *Free:
 		d.line(base.Pos, depth, label+"FREE "+s.Sym.Name+" AT("+Expression(s.Locator)+")")
+
+		for _, more := range s.Also {
+			d.stmt(more, depth+1)
+		}
 	case *EntryStmt:
 		text := "ENTRY " + s.Entry.Name
 		if names := paramNames(s.Entry.Params); names != "" {
@@ -394,7 +402,11 @@ func (d *dumper) stmt(s Stmt, depth int) {
 
 		d.line(base.Pos, depth, label+text)
 	case *Select:
-		d.line(base.Pos, depth, label+"SELECT")
+		if s.Value != nil {
+			d.line(base.Pos, depth, label+"SELECT ("+Expression(s.Value)+")")
+		} else {
+			d.line(base.Pos, depth, label+"SELECT")
+		}
 
 		for _, w := range s.Whens {
 			tests := make([]string, len(w.Tests))
@@ -414,6 +426,10 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(s.EndPos, depth, "END")
 	case *Leave:
 		text := "LEAVE"
+		if s.Iterate {
+			text = "ITERATE"
+		}
+
 		if s.Target.Label != "" {
 			text += " " + s.Target.Label
 		}
@@ -473,6 +489,10 @@ func specText(s *DoSpec) string {
 
 		if s.Test != nil {
 			text += " TEST " + Expression(s.Test)
+		}
+
+		if s.Thru != nil {
+			text += " THRU " + Expression(s.Thru)
 		}
 
 		if s.Next != nil {

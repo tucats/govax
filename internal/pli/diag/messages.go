@@ -56,6 +56,10 @@ var messages = map[string]kind{
 	"BADNUMBER": {Error, "%s is no constant: a number can't run into a name"},
 	"BITDIGIT":  {Error, "%s isn't a digit of a B%d bit-string constant"},
 	"BITLONG":   {Error, "a bit-string constant may have at most %d characters between its apostrophes"},
+
+	// IBM's hexadecimal constants, a govax extension.
+	"HEXODD":  {Error, "'%s'X has an odd number of hexadecimal digits: each character takes two"},
+	"HEXLONG": {Error, "'%s'XN must have 1 to 8 hexadecimal digits, a FIXED BINARY(31) value"},
 	"REPEATBIG": {Error, "the replication factor %s is larger than %d"},
 
 	// The preprocessor's messages (internal/pli/prep). REPLFORM is a
@@ -406,6 +410,15 @@ var messages = map[string]kind{
 	// in a DO group of its own block, or names a label that isn't on one
 	// around it (14.7).
 	"BADLEAVE": {Error, "this LEAVE %s (14.7)"},
+
+	// ITERATE, IBM's, a govax extension.
+	"BADITERATE": {Error, "this ITERATE %s"},
+
+	// IBM's SELECT (expression), a govax extension.
+	"SELECTSUBJ": {Error, "the expression of a SELECT statement must be computational, not %s"},
+
+	// IBM's compound assignment, a govax extension.
+	"COMPOUNDTARGETS": {Error, "a compound assignment, %s, takes one target"},
 	"ARGCOUNT": {Error, "%s takes %d arguments, not %d (13.1.8.2)"},
 	"EMPTYARG": {Error, "%s takes no arguments"},
 

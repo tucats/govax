@@ -146,6 +146,10 @@ func statementName(s ast.Stmt) string {
 	case *ast.Goto:
 		return "GOTO"
 	case *ast.Leave:
+		if s.Iterate {
+			return "ITERATE"
+		}
+
 		return "LEAVE"
 	case *ast.Allocate:
 		return "ALLOCATE"

@@ -432,3 +432,49 @@ func (a *analyzer) allocationBuiltin(c *builtinCall) Expr {
 
 	return &BuiltinCall{Fn: FnAllocation, Args: []Expr{&Ref{Sym: sym, Pos: name.Pos}}, T: Binary(MaxBinary), Pos: c.pos}
 }
+
+// allocateList analyzes an ALLOCATE statement and IBM's further items (a
+// govax extension), each as an ALLOCATE of its own; nil if any is wrong.
+func (a *analyzer) allocateList(base StmtBase, s *ast.Allocate) Stmt {
+	first, ok := a.allocateStmt(base, s).(*Allocate)
+
+	for _, item := range s.Also {
+		more, good := a.allocateStmt(StmtBase{Pos: base.Pos}, item).(*Allocate)
+		if !good || !ok {
+			ok = false
+
+			continue
+		}
+
+		first.Also = append(first.Also, more)
+	}
+
+	if !ok {
+		return nil
+	}
+
+	return first
+}
+
+// freeList analyzes a FREE statement and IBM's further items, as
+// allocateList does.
+func (a *analyzer) freeList(base StmtBase, s *ast.Free) Stmt {
+	first, ok := a.freeStmt(base, s).(*Free)
+
+	for _, target := range s.Also {
+		more, good := a.freeStmt(StmtBase{Pos: base.Pos}, &ast.Free{Target: target}).(*Free)
+		if !good || !ok {
+			ok = false
+
+			continue
+		}
+
+		first.Also = append(first.Also, more)
+	}
+
+	if !ok {
+		return nil
+	}
+
+	return first
+}

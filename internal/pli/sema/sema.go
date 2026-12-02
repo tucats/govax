@@ -367,6 +367,10 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 		a.stackOK = true
 		defer func() { a.stackOK = false }()
 
+		if s.Op != 0 {
+			return a.compoundAssign(base, s)
+		}
+
 		return a.assign(base, s)
 	case *ast.If:
 		test, stacked := a.test(s.Test, "IF")
@@ -441,9 +445,9 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 
 		return a.callStmt(base, s)
 	case *ast.Allocate:
-		return a.allocateStmt(base, s)
+		return a.allocateList(base, s)
 	case *ast.Free:
-		return a.freeStmt(base, s)
+		return a.freeList(base, s)
 	default:
 		a.notImpl(src.Pos, "the "+statementName(s)+" statement")
 	case *ast.Bad:
@@ -470,12 +474,55 @@ func (a *analyzer) action(s ast.Stmt) Stmt {
 // element's (10.1.4), a structure's every base member's; an aggregate as
 // the value goes only to one like it (10.1.4, 10.2.3).
 func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
-	value := a.aggregateDynamicOK(s.Value)
+	return a.assignTo(base, s.Targets, s.Value)
+}
+
+// compoundAssign analyzes IBM's compound assignment, X op= e, a govax
+// extension: X = X op (e), the operator applied to the target and the
+// value, and the result assigned. IBM evaluates the target's subscripts
+// and locator once; they are evaluated twice here, which only a function
+// reference in them could tell, so that is NOTIMPL. One target only
+// (govax's choice).
+func (a *analyzer) compoundAssign(base StmtBase, s *ast.Assign) Stmt {
+	if len(s.Targets) != 1 {
+		a.report("COMPOUNDTARGETS", s.OpPos, s.Op.String()+"=")
+
+		return nil
+	}
+
+	value := &ast.Infix{Op: s.Op, OpPos: s.OpPos, Left: s.Targets[0], Right: s.Value}
+
+	stmt := a.assignTo(base, s.Targets, value)
+	if as, ok := stmt.(*Assign); ok && targetCalls(as.Targets[0]) {
+		a.notImpl(s.OpPos, "a compound assignment whose target calls a function")
+
+		return nil
+	}
+
+	return stmt
+}
+
+// targetCalls reports whether a target's subscripts, locator, or
+// pseudovariable's arguments have a function reference in them.
+func targetCalls(target Expr) bool {
+	switch t := target.(type) {
+	case *Ref:
+		return t.Locator != nil && hasCall(t.Locator)
+	case *Elem:
+		return hasCall(t) || t.Locator != nil && hasCall(t.Locator)
+	}
+
+	return hasCall(target)
+}
+
+// assignTo analyzes an assignment of the value to the targets.
+func (a *analyzer) assignTo(base StmtBase, targets []ast.Expr, valueExpr ast.Expr) Stmt {
+	value := a.aggregateDynamicOK(valueExpr)
 	stmt := &Assign{StmtBase: base, Value: value}
 	ok := value.Type().Kind != Invalid
 	whole := false
 
-	for _, t := range s.Targets {
+	for _, t := range targets {
 		target := a.target(t)
 		if target == nil {
 			ok = false
@@ -505,7 +552,7 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 
 			converted, fits := a.convertTo(value, target.Type(), t.Position(), "ASSIGNCVT")
 			a.areaHint = nil
-			if fits && len(s.Targets) == 1 {
+			if fits && len(targets) == 1 {
 				stmt.Value = converted
 			}
 
@@ -516,7 +563,7 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 	// With several targets, or a structure given a scalar, the value stays
 	// as it is, and is converted to each target's type as it is stored. A
 	// decimal constant is made binary once if every target is FIXED BINARY.
-	if ok && (len(s.Targets) > 1 || whole) && allBinary(stmt.Targets) {
+	if ok && (len(targets) > 1 || whole) && allBinary(stmt.Targets) {
 		stmt.Value = a.toBinary(value)
 	}
 
@@ -920,15 +967,31 @@ func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 // or the one its label names, which must be a label constant (a
 // subscripted one with a constant subscript) on a DO around it in its
 // block (BADLEAVE otherwise).
+//
+// ITERATE [label], IBM's, goes to the END of the innermost iterative DO
+// group around it, or of the one its label names, and so on to its next
+// pass (BADITERATE otherwise): a govax extension.
 func (a *analyzer) leave(base StmtBase, s *ast.Leave) Stmt {
-	if len(a.dos) == 0 {
-		a.report("BADLEAVE", base.Pos, "isn't inside a DO group in its block")
-
-		return nil
+	bad := "BADLEAVE"
+	if s.Iterate {
+		bad = "BADITERATE"
 	}
 
 	if s.Target == nil {
-		return &Leave{StmtBase: base, Target: a.dos[len(a.dos)-1]}
+		for i := len(a.dos) - 1; i >= 0; i-- {
+			if !s.Iterate || a.dos[i].Kind != DoGroup {
+				return &Leave{StmtBase: base, Target: a.dos[i], Iterate: s.Iterate}
+			}
+		}
+
+		inside := "a DO group"
+		if s.Iterate {
+			inside = "an iterative DO group"
+		}
+
+		a.report(bad, base.Pos, "isn't inside "+inside+" in its block")
+
+		return nil
 	}
 
 	name := ""
@@ -948,11 +1011,11 @@ func (a *analyzer) leave(base StmtBase, s *ast.Leave) Stmt {
 
 	for i := len(a.dos) - 1; i >= 0 && name != ""; i-- {
 		if strings.EqualFold(a.dos[i].Label, name) {
-			return &Leave{StmtBase: base, Target: a.dos[i]}
+			return &Leave{StmtBase: base, Target: a.dos[i], Iterate: s.Iterate}
 		}
 	}
 
-	a.report("BADLEAVE", s.Target.Position(), "names no DO group around it in its block")
+	a.report(bad, s.Target.Position(), "names no DO group around it in its block")
 
 	return nil
 }
@@ -1057,6 +1120,7 @@ func (a *analyzer) doSpec(stmt *Do, alone bool, spec *ast.DoSpec) (*DoSpec, bool
 
 	start := part(spec.Start, "start", ds.Repeat)
 	limit, step := part(spec.To, "limit", false), part(spec.By, "step", false)
+	thru := part(spec.Thru, "limit", false)
 
 	var next Expr
 	if ds.Repeat {
@@ -1075,6 +1139,10 @@ func (a *analyzer) doSpec(stmt *Do, alone bool, spec *ast.DoSpec) (*DoSpec, bool
 
 	if !ok {
 		return nil, false
+	}
+
+	if spec.Thru != nil {
+		return ds, a.thruDo(ds, stmt.Var, start, thru, spec.Down)
 	}
 
 	_, isRef := stmt.Var.(*Ref)
@@ -1191,6 +1259,48 @@ func (a *analyzer) generalDo(ds *DoSpec, v Expr, start, limit, step Expr) bool {
 	}
 
 	return true
+}
+
+// thruDo fills in IBM's UPTHRU or (down) DOWNTHRU specification (a govax
+// extension; DoSpec.Thru): its start converted to the variable's type,
+// its limit held as TO's is, the variable compared with it after each
+// pass, and stepped by 1 (or -1) only when it hasn't reached it, so it
+// never steps past (IBM's expansion of the DO).
+func (a *analyzer) thruDo(ds *DoSpec, v Expr, start, limit Expr, down bool) bool {
+	t := v.Type()
+
+	converted, ok := a.convertTo(start, t, start.Position(), "ASSIGNCVT")
+	if !ok {
+		return false
+	}
+
+	ds.Start, ds.To = converted, limit
+
+	pos := v.Position()
+	one := &Const{T: Decimal(1), Value: big.NewInt(1), Pos: pos}
+
+	op, reached := Add, Ge
+	if down {
+		op, reached = Sub, Le
+	}
+
+	sum := a.arithmetic(pos, op, v, one)
+	if sum.Type().Kind == Invalid {
+		return false
+	}
+
+	if ds.Next, ok = a.convertTo(sum, t, pos, ""); !ok {
+		return false
+	}
+
+	held := limit
+	if _, isConst := limit.(*Const); !isConst {
+		held = &Held{Part: HeldLimit, T: limit.Type(), Pos: limit.Position()}
+	}
+
+	ds.Thru = a.compare(pos, reached, v, held)
+
+	return ds.Thru.Type().Kind != Invalid
 }
 
 // listItem analyzes one item of a LIST: a FIXED or CHARACTER expression,

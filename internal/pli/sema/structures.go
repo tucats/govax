@@ -390,6 +390,10 @@ func (a *analyzer) copyMembers(into, from *Symbol) {
 var structureWords = map[string]bool{
 	"AUTOMATIC": true, "STATIC": true, "BASED": true, "CONTROLLED": true, "DEFINED": true,
 	"INTERNAL": true, "EXTERNAL": true, "LIKE": true, "UNION": true,
+
+	// IBM's UNALIGNED on a structure, inherited by its members, is a
+	// govax extension: VAX-11 PL/I's members are unaligned already.
+	"UNALIGNED": true,
 }
 
 // majorOnly are those of structureWords only a major structure may have.
@@ -670,7 +674,7 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 func (a *analyzer) structureWordsImplemented(sym *Symbol, set *Attributes) {
 	for _, attr := range set.given {
 		switch name := canonical(attr.Name); name {
-		case "AUTOMATIC", "LIKE", "UNION", "STATIC", "INTERNAL", "EXTERNAL", "BASED", "CONTROLLED", "DEFINED":
+		case "AUTOMATIC", "LIKE", "UNION", "STATIC", "INTERNAL", "EXTERNAL", "BASED", "CONTROLLED", "DEFINED", "UNALIGNED":
 		default:
 			a.notImpl(attr.Pos, "the "+name+" attribute")
 

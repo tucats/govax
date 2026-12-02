@@ -39,6 +39,11 @@ const (
 	// sema can say so by name.
 	BinaryNumber
 
+	// HexNumber is IBM's 'hex'XN, a signed FIXED BINARY(31) constant
+	// written in hexadecimal (a govax extension): Value is its value in
+	// decimal, the hex digits taken as a longword's 32 bits.
+	HexNumber
+
 	// String is a character-string constant (8.3.1), perhaps with a
 	// replication factor before it (8.4.5).
 	String
@@ -93,7 +98,7 @@ const (
 // is its (first) spelling.
 var kindNames = map[Kind]string{
 	EOF: "end of text", Ident: "identifier", Number: "number", Float: "float",
-	BinaryNumber: "binary number", String: "string", BitString: "bit string", Bad: "bad",
+	BinaryNumber: "binary number", HexNumber: "hexadecimal number", String: "string", BitString: "bit string", Bad: "bad",
 	Plus: "+", Minus: "-", Star: "*", Slash: "/", Power: "**",
 	Gt: ">", Lt: "<", Eq: "=", NotGt: "^>", NotLt: "^<", Ne: "^=", Ge: ">=", Le: "<=",
 	Not: "^", And: "&", Or: "|", Concat: "||",

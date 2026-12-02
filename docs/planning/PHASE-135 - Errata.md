@@ -567,7 +567,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
    and A.2.5's pseudovariables left, see the log).
 8. **Extensions, group A** (ITERATE, UPTHRU/DOWNTHRU/LOOP, compound
    assignment, SELECT (expression), UNALIGNED and NONVARYING, ALLOCATE of a
-   list, hexadecimal constants).
+   list, hexadecimal constants) (done 2026-12-02).
 9. **Extensions, B1 and B2**: array expressions, cross sections, the array
    built-ins.
 10. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family.
@@ -791,3 +791,27 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   the call (`room`), not in a frame slot sized for the longest string, so
   PCALC's EXECUTE frame went from 32,820 bytes to 56 and SHOW_QUANTITY's
   from 132,240 to 1,036; `internal/pcalc/pcalc.exe` regenerated.
+- **2026-12-02:** Subtask 8, group A, every item. **ITERATE** (A1):
+  `ast.Leave`/`sema.Leave` with `Iterate`; the IR's continuation block,
+  placed only when an ITERATE uses it (`doBody`), so no other code
+  changes; BADITERATE. **UPTHRU, DOWNTHRU, DO LOOP, DO FOREVER** (A2):
+  IBM's expansion, the limit held and compared after UNTIL, the step 1
+  or -1 (`thruDo`, `DoSpec.Thru`). **Compound assignments** (A3): `+=
+  -= *= /= **= ||= &= |=`, the operator against its `=`
+  (`compoundAt`); one target (COMPOUNDTARGETS, govax's choice); the
+  target evaluated twice, so a function reference in it is NOTIMPL
+  (IBM evaluates it once). IBM's `^=` (exclusive or) is left out: it is
+  VAX-11 PL/I's not-equal. **SELECT (e)** and **OTHER** (A4): e held
+  (`HeldSelect`), each WHEN value compared by `=`'s rules; a compare
+  chain, not the survey's CASEL, which would only be faster; a subject
+  of run-time length NOTIMPL; SELECTSUBJ for a noncomputational one.
+  **UNALIGNED, NONVARYING** (A5), UNALIGNED allowed on a structure (IBM
+  inherits it; VAX-11's members are unaligned already). **ALLOCATE and
+  FREE of lists** (A6). **Hex constants** (A7): `'..'X` and `'..'XN`
+  (1 to 8 digits, FIXED BINARY(31)), only after a string of hex digits,
+  which keeps a preprocessor test's string-then-name reading
+  (`prep/testdata/values.pli`); HEXODD, HEXLONG. %REPLACE refuses the
+  new words but LOOP and FOREVER, which a VAX-11 program may well use as
+  names. Tests: corpus `ibmforms` (worked by hand, both modes); goldens
+  `leftout.ast`; `TestEveryAttributeWord`. PLI.md chapter 19 and 7.2,
+  PLI-INTERNALS.md 19.6, HELP PLI Extensions.

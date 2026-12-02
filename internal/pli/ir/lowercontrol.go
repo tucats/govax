@@ -136,6 +136,32 @@ func (l *lowerer) gotoStmt(s *sema.Goto) {
 func (l *lowerer) selectStmt(s *sema.Select) {
 	after := l.pending("after the SELECT")
 
+	// SELECT (e): e held before the first WHEN compares with it. The map's
+	// entry is put back after the group, since a SELECT in an action
+	// holds its own, and a later WHEN's test is lowered after the action.
+	if s.Value != nil {
+		t := s.Value.Type()
+		slot := l.hold(Control, t.Size(), "SELECT's expression")
+		if l.helds == nil {
+			l.helds = map[sema.HeldPart]Mem{}
+		}
+
+		saved, had := l.helds[sema.HeldSelect]
+
+		l.helds[sema.HeldSelect] = Mem{Slot: slot}
+		l.withStack(func() { l.store(s.Subject, s.Value) })
+
+		defer func() {
+			if had {
+				l.helds[sema.HeldSelect] = saved
+			} else {
+				delete(l.helds, sema.HeldSelect)
+			}
+
+			l.release(slot)
+		}()
+	}
+
 	for _, w := range s.Whens {
 		action := l.pending("WHEN's action")
 

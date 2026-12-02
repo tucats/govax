@@ -119,6 +119,11 @@ type Assign struct {
 	StmtBase
 	Targets []Expr
 	Value   Expr
+
+	// Op is a compound assignment's operator, IBM's (+ for X += 1, the
+	// target given X + (1)), at OpPos; 0 for a plain assignment.
+	Op    lex.Kind
+	OpPos source.Pos
 }
 
 // Declare is a DECLARE (or DCL) statement (11.1).
@@ -242,7 +247,8 @@ type Do struct {
 	StmtBase
 	Kind DoKind
 
-	// While and Until are a DoWhile's tests (either may be nil).
+	// While and Until are a DoWhile's tests (either may be nil, and both
+	// are for IBM's DO LOOP and DO FOREVER).
 	While, Until Expr
 
 	// Var is a DoControlled's control variable, and Specs its
@@ -268,12 +274,22 @@ type DoSpec struct {
 	Repeat       Expr // nil if not written
 	While, Until Expr // nil if not written
 	ByBeforeTo   bool // BY was written before TO
+
+	// Thru is IBM's UPTHRU's or, with Down, DOWNTHRU's limit, tested after
+	// each pass; nil if not written.
+	Thru Expr
+	Down bool
 }
 
 // Select is a SELECT group (14.5): its WHEN clauses in order, then its
 // OTHERWISE clause if it has one, then its END.
 type Select struct {
 	StmtBase
+
+	// Subject is IBM's SELECT (expression)'s, a govax extension: each
+	// WHEN's expressions compared with it; nil for SELECT;.
+	Subject Expr
+
 	Whens     []*When
 	Otherwise *When // nil if there is none
 	End       *End  // nil if the program ended first (reported)
@@ -310,10 +326,13 @@ type Goto struct {
 	Target Expr
 }
 
-// Leave is a LEAVE statement (14.7), Target its label reference or nil.
+// Leave is a LEAVE statement (14.7), Target its label reference or nil;
+// with Iterate, an ITERATE statement, IBM's, which goes on to its DO
+// group's next pass rather than leaving it.
 type Leave struct {
 	StmtBase
-	Target Expr
+	Target  Expr
+	Iterate bool
 }
 
 // Allocate is an ALLOCATE (ALLOC) statement (9.5.3): one based or
@@ -322,12 +341,19 @@ type Allocate struct {
 	StmtBase
 	Target Expr
 	Set    Expr
+
+	// Also are IBM's further items, ALLOCATE A SET(P), B SET(Q); (a
+	// govax extension), each allocated in turn after this one.
+	Also []*Allocate
 }
 
 // Free is a FREE statement (9.5.4).
 type Free struct {
 	StmtBase
 	Target Expr
+
+	// Also are IBM's further items, FREE A, B; (a govax extension).
+	Also []Expr
 }
 
 // Condition is a condition name as ON, REVERT, and SIGNAL take it

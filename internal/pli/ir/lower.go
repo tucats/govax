@@ -193,8 +193,14 @@ type lowerer struct {
 	// exits are each DO group's exit, the block after its END, where a
 	// LEAVE of it goes; labels each labeled statement's block, by its
 	// label (PART(2) for a label array's element).
-	exits  map[*sema.Do]*Block
-	labels map[string]*Block
+	exits map[*sema.Do]*Block
+
+	// continues are each DO group's continuation, the block its body's
+	// statements end in, before its END's test and step: where an
+	// ITERATE of it goes.
+	continues map[*sema.Do]*Block
+	iterated  map[*sema.Do]bool
+	labels    map[string]*Block
 
 	// stack is the statement being lowered's strings made on the stack,
 	// nil where none may be (withStack).
@@ -234,7 +240,10 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		data:   map[string]*Datum{},
 		vars:   map[*sema.Symbol]*Slot{},
 		exits:  map[*sema.Do]*Block{},
-		labels: map[string]*Block{},
+
+		continues: map[*sema.Do]*Block{},
+		iterated:  map[*sema.Do]bool{},
+		labels:    map[string]*Block{},
 
 		entryTargets: map[*sema.EntryPoint]*Block{},
 		statics:      st,
@@ -1162,11 +1171,17 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.withStack(func() { l.callStmt(s) })
 	case *sema.Allocate:
 		l.allocate(s)
+
+		for _, more := range s.Also {
+			l.allocate(more)
+		}
 	case *sema.Free:
-		if s.Locator == nil {
-			l.freeGeneration(s.Sym)
-		} else {
-			l.add(&Call{Routine: FreeRoutine, Args: []Value{l.long(s.Locator)}})
+		for _, item := range append([]*sema.Free{s}, s.Also...) {
+			if item.Locator == nil {
+				l.freeGeneration(item.Sym)
+			} else {
+				l.add(&Call{Routine: FreeRoutine, Args: []Value{l.long(item.Locator)}})
+			}
 		}
 	case *sema.Stop:
 		l.add(&Call{Routine: Stop})

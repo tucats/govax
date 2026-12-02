@@ -297,6 +297,10 @@ func (p *parser) assignmentAhead() bool {
 		return false
 	}
 
+	if p.compoundAt(n) {
+		return true
+	}
+
 	switch p.ahead(n).Kind {
 	case lex.Comma:
 		return true
@@ -310,6 +314,22 @@ func (p *parser) assignmentAhead() bool {
 	default:
 		return false
 	}
+}
+
+// compoundOps are the operators of IBM's compound assignments, a govax
+// extension: += -= *= /= **= ||= &= |=.
+var compoundOps = map[lex.Kind]bool{
+	lex.Plus: true, lex.Minus: true, lex.Star: true, lex.Slash: true, lex.Power: true,
+	lex.Concat: true, lex.And: true, lex.Or: true,
+}
+
+// compoundAt reports whether the token n past the next is a compound
+// assignment's operator: one of compoundOps with = right after it, no
+// space between.
+func (p *parser) compoundAt(n int) bool {
+	op, eq := p.ahead(n), p.ahead(n+1)
+
+	return compoundOps[op.Kind] && eq.Kind == lex.Eq && op.End == eq.Start
 }
 
 // thenAfterOperand reports whether, from the token n past the next to the
@@ -337,7 +357,7 @@ func (p *parser) thenAfterOperand(n int) bool {
 // operandEnd reports whether a token of kind k can end an operand.
 func operandEnd(k lex.Kind) bool {
 	switch k {
-	case lex.Ident, lex.Number, lex.Float, lex.BinaryNumber, lex.String, lex.BitString, lex.Bad, lex.RParen:
+	case lex.Ident, lex.Number, lex.Float, lex.BinaryNumber, lex.HexNumber, lex.String, lex.BitString, lex.Bad, lex.RParen:
 		return true
 	default:
 		return false

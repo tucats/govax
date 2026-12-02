@@ -132,7 +132,12 @@ func (d *dumper) stmt(s Stmt, depth int) {
 			targets[i] = Expression(t)
 		}
 
-		d.line(b.Pos, depth, lead+strings.Join(targets, ", ")+" = "+Expression(s.Value))
+		op := " = "
+		if s.Op != 0 {
+			op = " " + s.Op.String() + "= "
+		}
+
+		d.line(b.Pos, depth, lead+strings.Join(targets, ", ")+op+Expression(s.Value))
 
 	case *Declare:
 		d.line(b.Pos, depth, lead+"DECLARE")
@@ -173,7 +178,11 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(b.Pos, depth, lead+s.Keyword+" "+options(s.Options, " "))
 
 	case *Select:
-		d.line(b.Pos, depth, lead+"SELECT")
+		if s.Subject != nil {
+			d.line(b.Pos, depth, lead+"SELECT ("+Expression(s.Subject)+")")
+		} else {
+			d.line(b.Pos, depth, lead+"SELECT")
+		}
 
 		for _, w := range s.Whens {
 			d.line(w.Pos, depth+1, "WHEN ("+expressions(w.Tests)+")")
@@ -212,6 +221,10 @@ func (d *dumper) stmt(s Stmt, depth int) {
 
 	case *Leave:
 		text := "LEAVE"
+		if s.Iterate {
+			text = "ITERATE"
+		}
+
 		if s.Target != nil {
 			text += " " + Expression(s.Target)
 		}
@@ -219,15 +232,21 @@ func (d *dumper) stmt(s Stmt, depth int) {
 		d.line(b.Pos, depth, lead+text)
 
 	case *Allocate:
-		text := "ALLOCATE " + Expression(s.Target)
-		if s.Set != nil {
-			text += " SET(" + Expression(s.Set) + ")"
+		items := make([]string, 0, 1+len(s.Also))
+
+		for _, item := range append([]*Allocate{s}, s.Also...) {
+			text := Expression(item.Target)
+			if item.Set != nil {
+				text += " SET(" + Expression(item.Set) + ")"
+			}
+
+			items = append(items, text)
 		}
 
-		d.line(b.Pos, depth, lead+text)
+		d.line(b.Pos, depth, lead+"ALLOCATE "+strings.Join(items, ", "))
 
 	case *Free:
-		d.line(b.Pos, depth, lead+"FREE "+Expression(s.Target))
+		d.line(b.Pos, depth, lead+"FREE "+expressions(append([]Expr{s.Target}, s.Also...)))
 
 	case *On:
 		d.line(b.Pos, depth, lead+"ON "+condition(s.Condition))
@@ -324,6 +343,15 @@ func doSpec(spec *DoSpec) string {
 
 	if spec.Repeat != nil {
 		t += " REPEAT " + Expression(spec.Repeat)
+	}
+
+	if spec.Thru != nil {
+		thru := " UPTHRU "
+		if spec.Down {
+			thru = " DOWNTHRU "
+		}
+
+		t += thru + Expression(spec.Thru)
 	}
 
 	return t + whileUntil(spec.While, spec.Until)

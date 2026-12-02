@@ -345,6 +345,7 @@ var subsetWords = map[string]bool{
 	"FIXED": true, "BINARY": true, "DECIMAL": true, "FLOAT": true, "CHARACTER": true, "AUTOMATIC": true, "INITIAL": true,
 	"STATIC": true, "INTERNAL": true, "EXTERNAL": true, "GLOBALDEF": true, "GLOBALREF": true,
 	"READONLY": true, "VALUE": true, "VARYING": true, "BIT": true, "ALIGNED": true,
+	"UNALIGNED": true, "NONVARYING": true,
 	"PICTURE": true, "LABEL": true, "VARIABLE": true, "ENTRY": true, "RETURNS": true, "OPTIONS": true,
 	"POINTER": true, "BASED": true, "OFFSET": true, "AREA": true, "CONTROLLED": true,
 	"DEFINED": true, "POSITION": true,

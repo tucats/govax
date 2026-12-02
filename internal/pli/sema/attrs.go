@@ -367,6 +367,14 @@ func init() {
 			set: func(s *Attributes, _ *ast.Attr) { s.Varying = true }}},
 		{[]string{"ALIGNED"}, word{field: fieldAligned, form: bare,
 			set: func(s *Attributes, _ *ast.Attr) { s.Aligned = true }}},
+
+		// IBM's names for VAX-11 PL/I's defaults, a govax extension:
+		// UNALIGNED (any computational data; only a bit string's
+		// alignment differs) and NONVARYING (a string of fixed length).
+		{[]string{"UNALIGNED", "UNAL"}, word{field: fieldAligned, form: bare,
+			set: func(s *Attributes, _ *ast.Attr) { s.Aligned = false }}},
+		{[]string{"NONVARYING", "NONVAR"}, word{field: fieldVarying, form: bare,
+			set: func(s *Attributes, _ *ast.Attr) { s.Varying = false }}},
 		{[]string{"RETURNS"}, word{field: fieldReturns, form: returnsOne}}, // merger.returns
 		{[]string{"OPTIONS"}, word{field: fieldOptions, form: optionList,
 			set: func(s *Attributes, a *ast.Attr) { s.Options = a.Options }}},

@@ -33,6 +33,11 @@ func (a *analyzer) number(t lex.Token) Expr {
 	switch {
 	case t.Kind == lex.BinaryNumber:
 		a.report("NOBINCONST", t.Pos, t.Text)
+	case t.Kind == lex.HexNumber:
+		// IBM's 'h...'XN: FIXED BINARY(31), the lexer's value.
+		v, _ := new(big.Int).SetString(t.Value, 10)
+
+		return &Const{T: Binary(MaxBinary), Value: v, Pos: t.Pos}
 	case t.Kind == lex.Float:
 		return a.floatNumber(t)
 	case t.Precision > MaxDecimal:

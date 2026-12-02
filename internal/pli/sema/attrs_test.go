@@ -136,8 +136,17 @@ func TestEveryAttributeWord(t *testing.T) {
 		}
 	}
 
-	if len(attributeWords) != len(table) {
-		t.Errorf("attributeWords has %d spellings, Table 7-3 %d", len(attributeWords), len(table))
+	// IBM's spellings of VAX-11 PL/I's defaults, a govax extension.
+	ibm := []string{"UNALIGNED", "UNAL", "NONVARYING", "NONVAR"}
+
+	for _, name := range ibm {
+		if attributeWords[name] == nil {
+			t.Errorf("%s, IBM's, is not in attributeWords", name)
+		}
+	}
+
+	if len(attributeWords) != len(table)+len(ibm) {
+		t.Errorf("attributeWords has %d spellings, Table 7-3 %d and IBM's %d", len(attributeWords), len(table), len(ibm))
 	}
 }
 

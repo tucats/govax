@@ -75,6 +75,13 @@ type Goto struct {
 // (HasOtherwise false) is the ERROR condition.
 type Select struct {
 	StmtBase
+
+	// Subject is SELECT (expression)'s, IBM's (a govax extension): a
+	// constant, or a Held value (HeldSelect) the IR gives Value before the
+	// first WHEN; each WHEN's test is then a comparison with it, = by
+	// 12.2.2's rules. nil for SELECT;.
+	Subject, Value Expr
+
 	Whens        []*When
 	Otherwise    Stmt
 	HasOtherwise bool
@@ -228,6 +235,10 @@ func (a *analyzer) selectStmt(base StmtBase, s *ast.Select) Stmt {
 	stmt := &Select{StmtBase: base}
 	ok := true
 
+	if s.Subject != nil {
+		ok = a.selectSubject(stmt, s.Subject)
+	}
+
 	if s.End != nil {
 		stmt.EndPos = s.End.Pos
 	}
@@ -236,7 +247,7 @@ func (a *analyzer) selectStmt(base StmtBase, s *ast.Select) Stmt {
 		when := &When{}
 
 		for _, t := range w.Tests {
-			test, stacked := a.test(t, "WHEN")
+			test, stacked := a.whenTest(stmt, t)
 			ok = ok && test.Type().Kind != Invalid
 			when.Tests = append(when.Tests, test)
 			when.Stacked = append(when.Stacked, stacked)
@@ -256,4 +267,57 @@ func (a *analyzer) selectStmt(base StmtBase, s *ast.Select) Stmt {
 	}
 
 	return stmt
+}
+
+// selectSubject analyzes SELECT (e)'s e, held for the WHEN clauses to
+// compare with: a computational value whose size is known when compiling
+// (one made on the stack, or of a * extent, is NOTIMPL), or a constant,
+// which needs no holding.
+func (a *analyzer) selectSubject(stmt *Select, e ast.Expr) bool {
+	value := a.expr(e)
+	t := value.Type()
+
+	switch {
+	case t.Kind == Invalid:
+		return false
+	case !computational(t):
+		a.report("SELECTSUBJ", value.Position(), t.String())
+
+		return false
+	case t.Star || t.MaxStar:
+		a.notImpl(value.Position(), "SELECT with a string whose length is known only when the program runs")
+
+		return false
+	}
+
+	if c, ok := value.(*Const); ok {
+		stmt.Subject = c
+
+		return true
+	}
+
+	stmt.Subject = &Held{Part: HeldSelect, T: t, Pos: value.Position()}
+	stmt.Value = value
+
+	return true
+}
+
+// whenTest is a WHEN's test: a test of its own in SELECT;, or in SELECT
+// (e) a comparison of e with the WHEN's expression.
+func (a *analyzer) whenTest(stmt *Select, e ast.Expr) (Expr, bool) {
+	if stmt.Subject == nil {
+		return a.test(e, "WHEN")
+	}
+
+	outer, before := a.stackOK, a.stackUsed
+	a.stackOK = true
+
+	defer func() { a.stackOK = outer }()
+
+	value := a.expr(e)
+	if value.Type().Kind == Invalid {
+		return value, false
+	}
+
+	return a.compare(e.Position(), Eq, stmt.Subject, value), a.stackUsed > before
 }

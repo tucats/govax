@@ -3,7 +3,7 @@
 3:5      DECLARE
 3:13       X FIXED
 3:36       Y FIXED
-4:5      SELECT
+4:5      SELECT (X)
 5:9        WHEN (1)
 5:18         A = 2
 6:9        OTHERWISE
@@ -17,7 +17,5 @@
 2:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
 3:15 LEFTOUT the DIMENSION attribute isn't part of VAX-11 PL/I
 3:44 LEFTOUT the PRECISION attribute isn't part of VAX-11 PL/I
-4:12 LEFTOUT SELECT with an expression isn't part of VAX-11 PL/I
-6:9 LEFTOUT OTHER for OTHERWISE isn't part of VAX-11 PL/I
 8:14 LEFTOUT the SNAP option isn't part of VAX-11 PL/I
 8:19 LEFTOUT SYSTEM as an on-unit isn't part of VAX-11 PL/I

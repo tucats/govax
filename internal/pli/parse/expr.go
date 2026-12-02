@@ -92,7 +92,7 @@ func (p *parser) primary() ast.Expr {
 	switch t.Kind {
 	case lex.Ident:
 		return p.reference()
-	case lex.Number, lex.Float, lex.BinaryNumber:
+	case lex.Number, lex.Float, lex.BinaryNumber, lex.HexNumber:
 		return &ast.Number{Token: p.next()}
 	case lex.String:
 		return &ast.String{Token: p.next()}

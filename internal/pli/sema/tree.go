@@ -420,6 +420,13 @@ type DoSpec struct {
 
 	// WhileStacked and UntilStacked are Do's, for this specification's.
 	WhileStacked, UntilStacked bool
+
+	// Thru is IBM's UPTHRU or DOWNTHRU (a govax extension): To is its
+	// limit, held, with no Test before a pass; Thru, after each pass's
+	// UNTIL and before the step, is true when the variable has reached
+	// the limit, and the specification ends. Next is the variable plus
+	// 1, or minus 1 for DOWNTHRU, so it never steps past the limit.
+	Thru Expr
 }
 
 // Call is a CALL statement (13.1.4): Callee what it invokes, Args its
@@ -476,7 +483,8 @@ type Begin struct {
 // Leave is LEAVE [label] (14.7): Target is the DO group it leaves.
 type Leave struct {
 	StmtBase
-	Target *Do
+	Target  *Do
+	Iterate bool
 }
 
 // HeldPart is which part of a controlled DO a Held value is.
@@ -489,6 +497,9 @@ const (
 	HeldLimit HeldPart = iota
 	HeldStep
 	HeldStart
+
+	// HeldSelect is SELECT (e)'s e (Select.Subject).
+	HeldSelect
 
 	// HeldSubscript is the IR's own: a GET DATA's subscripts, as the
 	// input gave them, the n-th (from 0) HeldSubscript+n.
@@ -535,6 +546,10 @@ type Allocate struct {
 	Size   Expr
 	Set    Expr
 	Refers []ReferInit
+
+	// Also are the statement's further items (IBM's list, a govax
+	// extension), allocated in turn after this one.
+	Also []*Allocate
 }
 
 // Free is FREE (9.5.4): the storage of Sym, a based variable, at Locator's
@@ -544,6 +559,9 @@ type Free struct {
 	StmtBase
 	Sym     *Symbol
 	Locator Expr
+
+	// Also are the statement's further items, as Allocate's.
+	Also []*Free
 }
 
 // Stop is STOP; the program's end, wherever it is (14.8).

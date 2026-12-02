@@ -309,6 +309,27 @@ func (l *lexer) str(start, repeat int, replicated bool) {
 	textEnd := l.i - 1 // the closing apostrophe
 	kind, base := String, 0
 
+	// IBM's X (characters, two hex digits each) and XN (a FIXED BINARY
+	// value) suffixes, a govax extension, as B's are read; but only after
+	// a string of hex digits, so that a string followed by the name X,
+	// as a preprocessor's value may make, is read as it always was.
+	if _, hex := hexDigits(value.String()); !hex {
+		// Not a hexadecimal constant.
+	} else if c := l.at(l.i); c == 'X' || c == 'x' {
+		switch n := l.at(l.i + 1); {
+		case !isNameChar(n):
+			l.i++
+			l.hexString(start, value.String(), repeat, replicated)
+
+			return
+		case (n == 'N' || n == 'n') && !isNameChar(l.at(l.i+2)):
+			l.i += 2
+			l.hexNumber(start, value.String())
+
+			return
+		}
+	}
+
 	// A B straight after the closing apostrophe, alone or with a digit 1
 	// to 4, makes a bit string; a longer name ('A'BY) is a name of its own.
 	if c := l.at(l.i); c == 'B' || c == 'b' {
@@ -330,6 +351,70 @@ func (l *lexer) str(start, repeat int, replicated bool) {
 		tok.Base = base
 		tok.Value = l.bits(tok.Value, base, start+1, textEnd)
 	}
+}
+
+// hexString is IBM's 'hh...'X: a character string, each pair of hex
+// digits one character (an underscore is skipped; str has checked that
+// the rest are hex digits). An odd count is reported.
+func (l *lexer) hexString(start int, chars string, repeat int, replicated bool) {
+	digits, _ := hexDigits(chars)
+
+	if len(digits)%2 != 0 {
+		l.report("HEXODD", start, chars)
+	}
+
+	var value strings.Builder
+
+	for k := 0; k+1 < len(digits); k += 2 {
+		value.WriteByte(byte(digits[k]<<4 | digits[k+1]))
+	}
+
+	tok := l.add(String, start)
+	tok.Value = value.String()
+	tok.Repeat, tok.Replicated = repeat, replicated
+}
+
+// hexNumber is IBM's 'h...'XN: a FIXED BINARY(31) constant, its digits
+// (at most 8, an underscore skipped; str has checked them) a longword's
+// bits, so 'FFFFFFFF'XN is -1. IBM's 9 to 16 digits, FIXED BINARY(63),
+// VAX-11 PL/I has no type for.
+func (l *lexer) hexNumber(start int, chars string) {
+	digits, _ := hexDigits(chars)
+
+	var v uint32
+
+	if len(digits) == 0 || len(digits) > 8 {
+		l.report("HEXLONG", start, chars)
+	} else {
+		for _, d := range digits {
+			v = v<<4 | uint32(d)
+		}
+	}
+
+	tok := l.add(HexNumber, start)
+	tok.Value = strconv.FormatInt(int64(int32(v)), 10)
+	tok.Precision = 31
+}
+
+// hexDigits is a hex constant's digits' values, underscores left out; ok
+// is false if a character is neither.
+func hexDigits(chars string) ([]int, bool) {
+	var digits []int
+
+	for k := 0; k < len(chars); k++ {
+		if chars[k] == '_' {
+			continue
+		}
+
+		d, ok := hexDigit(chars[k])
+		if !ok {
+			return digits, false
+		}
+
+		digits = append(digits, d)
+	}
+
+	return digits, true
 }
 
 // bits is a bit-string constant's characters, between its apostrophes at

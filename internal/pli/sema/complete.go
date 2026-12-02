@@ -95,6 +95,7 @@ var attrRules = []attrRule{
 	// The data types' companions (8.3, 8.4, 13.1.7, Table 7-3).
 	{section: "8.3", kind: needs, word: "VARYING", others: []string{"CHARACTER"}},
 	{section: "8.4", kind: needs, word: "ALIGNED", others: []string{"BIT"}},
+	{section: "IBM's", kind: needs, word: "NONVARYING", others: []string{"CHARACTER", "BIT"}},
 	{section: "13.1.7", kind: needs, word: "RETURNS", others: []string{"ENTRY"}},
 	{section: "13.1.7", kind: needs, word: "OPTIONS", others: []string{"ENTRY"}},
 	{section: "Table 7-3", kind: needs, word: "VARIABLE", others: []string{"ENTRY", "FILE", "LABEL"}},

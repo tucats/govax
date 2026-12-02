@@ -2024,7 +2024,8 @@ PL/I's ERROR condition, its cause `PLI$_NOSELECT`: with no ON-unit, the
 program stops with `%PLI-F-ERROR, PL/I ERROR condition` and
 `-PLI-F-NOSELECT, no WHEN clause of a SELECT was true, and it has no
 OTHERWISE`. `OTHERWISE;` does nothing. VAX-11 PL/I's SELECT takes no
-expression of its own (`SELECT (X);` is IBM's).
+expression of its own; IBM's `SELECT (X);` is one of govax's extensions
+([chapter 19](#19-what-govax-pli-has-that-vax-11-pli-doesnt)).
 
 ### 7.3 GOTO and labels
 
@@ -5373,3 +5374,39 @@ remark.
   `PLI$_NAME`, for an assignment GET DATA can't make; and the DATAFIELD
   built-in, the assignment that raised it ([section
   10.10](#1010-data-directed-input-and-output-get-data-and-put-data)).
+
+The rest come from IBM's PL/I too, everyday forms its programs are
+written with, each fitted to VAX-11 PL/I where the two meet:
+
+- **ITERATE** `[label]`: on to the next pass of the innermost iterative
+  DO group around it, or of the one its label names, as if its END had
+  been reached: its UNTIL is tested and its variable stepped. Within a
+  noniterative `DO;`, it goes on with the loop around it.
+- **DO UPTHRU and DOWNTHRU**: `DO I = 1 UPTHRU N;` runs with I = 1, 2, ...,
+  and compares I with N *after* each pass, stepping it by 1 only when it
+  hasn't reached N, so `DO I = 2147483645 UPTHRU 2147483647;` ends with I
+  at FIXED BINARY(31)'s largest value and no FIXEDOVERFLOW, and `DO H = 2
+  DOWNTHRU 0;` steps down to 0. The body runs at least once. WHILE and
+  UNTIL may follow, as with TO.
+- **DO LOOP** and **DO FOREVER**: a loop with no test, left by LEAVE,
+  GOTO, RETURN, or STOP.
+- **Compound assignments** `+=` `-=` `*=` `/=` `**=` `||=` `&=` `|=`,
+  the operator written against its `=`: `X *= Y + Z` is `X = X * (Y + Z)`.
+  One target. IBM evaluates a target's subscripts once; govax evaluates
+  them twice, which a function reference in them could tell, so that form
+  is `NOTIMPL`.
+- **SELECT (e)**: e is evaluated once, before the first WHEN, and a
+  WHEN's expressions, any number of them, are each compared with it by
+  `=`'s rules, `WHEN (1, 3)` true if either is equal. e must be
+  computational, with a length known when compiling. **OTHER** is
+  OTHERWISE.
+- **UNALIGNED** and **NONVARYING**: VAX-11 PL/I's defaults, by IBM's
+  names. UNALIGNED may be on a structure, which VAX-11 PL/I's ALIGNED may
+  not; NONVARYING goes with CHARACTER or BIT.
+- **ALLOCATE and FREE of a list**: `ALLOCATE A SET(P), B, C;` and `FREE
+  P->A, B, C;`, each item in turn, as separate statements would.
+- **Hexadecimal constants**: `'414243'X` is the characters `ABC`, two hex
+  digits each, and `'FF'XN` a FIXED BINARY(31) value, 1 to 8 digits as a
+  longword's bits, so `'FFFFFFFF'XN` is -1. An underscore between digits
+  is skipped. Only a string of hex digits takes the suffix: `'Total'X` is
+  still a string followed by the name X.

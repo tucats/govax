@@ -3943,3 +3943,52 @@ MAINRETURNS (the check had stood before OPTIONS(MAIN) was read, so it
 never fired), and a noncomputational value converted or compared
 otherwise than with its own kind is NOCONVERT or NOCOMPARE rather than
 NOTIMPL.
+
+### 19.6 IBM's everyday forms
+
+Group A of the survey's extensions, each a small change in the pass it
+belongs to.
+
+**ITERATE** is LEAVE with a flag (`ast.Leave.Iterate`, `sema.Leave`),
+so every pass that knew LEAVE knows it. Without a label it finds the
+innermost iterative DO in `dos`. The IR keeps, beside each DO's exit, a
+*continuation*: a block placed right after the body's statements, where
+an ITERATE jumps (`doBody`, `continues`). It is placed only if an
+ITERATE went to it (`iterated`), so a DO without one compiles to the
+same code as before, and every DO kind gets it from the one helper,
+since all five lowerings call it where they lowered the body.
+
+**UPTHRU and DOWNTHRU** are a DO specification with a limit held as TO's
+is (`HeldLimit`) but no test before a pass: `DoSpec.Thru` is the
+comparison `V >= limit` (or `<=`), branched on after UNTIL's test and
+before the step, which is `V + 1` (or `- 1`) (`thruDo`; the IR's
+`generalDo`). That is IBM's expansion of the DO, and why the variable
+never steps past the limit. **DO LOOP** and **DO FOREVER** are the
+parser's: a DoWhile with neither test.
+
+**Compound assignments** are the parser's and sema's alone. The lexer
+gives `+=` as `+` then `=`; `compoundAt` takes an operator with `=`
+right after it (their offsets touching) as one, in `assignmentAhead`
+too. Sema builds the value `target op (e)` as an `ast.Infix` and
+analyzes the assignment as any other (`assignTo`). The target is then
+evaluated twice, so a function reference in its subscripts or locator
+(`targetCalls`) is NOTIMPL rather than called twice.
+
+**SELECT (e)** holds e in a `Held` value of a new part, `HeldSelect`,
+which the IR stores before the first WHEN. Each WHEN expression becomes
+`held = value` by sema's own comparison rules (`whenTest`), so strings,
+numbers, and bit strings compare as `=` would. A SELECT in an action
+holds its own subject, so `selectStmt` puts the outer one's map entry
+back after the group: an outer WHEN's tests are lowered after an inner
+group's code. The string and bit lowering learned to read a Held value
+(`textOf`, `bitsOf`).
+
+**UNALIGNED** and **NONVARYING** are attribute words for the fields
+ALIGNED and VARYING already have, setting the defaults. **ALLOCATE and
+FREE lists** keep their further items in `Also`, each analyzed as a
+statement of its own and lowered in turn. **Hex constants** are the
+lexer's: `'..'X` is a String token of the decoded characters, and
+`'..'XN` a HexNumber token carrying its value, which sema types FIXED
+BINARY(31). Either suffix is taken only after a string of hex digits, so
+the text a preprocessor value may make, `'Compiled on 'X`, is still a
+string and a name.
