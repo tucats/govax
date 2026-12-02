@@ -383,7 +383,7 @@ accepted.
 7. **Arrays, lexer, tree.** (done 2026-12-01)
 8. **Symbols and functions.** (done 2026-12-01)
 9. **Polynomials and matrices.** (done 2026-12-01)
-10. **The evaluator.**
+10. **The evaluator.** (done 2026-12-01)
 11. **Numeric methods.**
 12. **Plots and state files.**
 13. **The main program**: every script passing.
@@ -670,3 +670,25 @@ accepted.
   every error) read from `matrix.dat`, which `genmatrix.py` writes, 372
   lines the same at 15 digits; `TestPcalcCompiles` with PCPOLY and
   PCMATRIX.
+- **2026-12-01:** Subtask 10, the evaluator: PCEVAL. fcalc's OPTIONAL
+  frame argument becomes a POINTER to a BASED FRAME, NULL() outside a
+  function; a call's frame is an AUTOMATIC structure of CALL_USER's, its
+  address passed down, so each level of a recursive function has its own.
+  The arguments of a call are evaluated into an array of QUANTITYs made in
+  a begin block of the call's count and passed whole to `1 ARGS(*) LIKE
+  QUANTITY` (subtask 9's extension), which APPLY_MATRIX takes as it is; a
+  matrix literal's parts the same way, the literal's mismatch and release
+  routines internal procedures of the begin block. fcalc's index lists,
+  allocated arrays of positions, are a BASED INDEXES whose COUNT is its
+  REFER, freed by the caller; the call depth, module state, a STATIC
+  variable declared beside the procedures. A COMBINE or UNARY result is
+  NEW_ARRAY's cells filled with values, no FINISH_ARRAY, as fcalc's
+  NEW_ARRAY result is used without ARRAY_OF; PICKED and SECTION use
+  FINISH_ARRAY where fcalc uses ARRAY_OF. Names to watch in PL/I: an
+  include's `%REPLACE WIDTH BY 132` turned a local WIDTH into a constant,
+  QUANTITY's member E made a local E ambiguous, and inside a begin block
+  declaring `ARGS(N) LIKE QUANTITY` an outer `S` meant ARGS' member S
+  (the innermost declaration wins): renamed. Tests: the `eval` twins, 179
+  commands from `eval.dat` (expressions, variables, functions, element
+  assignments, EVALUATE_WITH, KNOWN_FUNCTION, every error with its line
+  and column), 523 lines the same; no arrays or nodes left in use.

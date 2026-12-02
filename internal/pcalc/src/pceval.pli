@@ -1,0 +1,1033 @@
+/* PCALC: the evaluator, which walks a tree to its value (fcalc's module
+   FCEVAL).
+
+   EVALUATE is recursive: an operation's value is its operands' values,
+   combined by PCVALUES' operations. An error in a value (a division by
+   zero, an overflow) is reported at the node it arose in, with that
+   node's column, the first one found being the one FAIL keeps: so the
+   pointer goes to the innermost operation that failed.
+
+   Values are QUANTITYs (PCARRAYS), scalars or arrays, and EVALUATE keeps
+   PCARRAYS' rule of ownership: every quantity it returns is new, the
+   caller's to release, and each operation releases its operands once it
+   has its result. An operation on arrays is done element by element (+,
+   -, .*, ./, .^, mod, the comparisons, and, or, not, and every function of
+   PCFUNCS but those of lists), a scalar operand combining with every
+   element of the other; or is a matrix operation of PCMATRIX's (*, /, \,
+   ^, and the transposes ' and .').
+
+   A call of a user's function, f(2, 3), evaluates its arguments, puts
+   them in a FRAME beside the names of the function's parameters, and
+   evaluates the function's tree with that frame: a name in the tree is
+   looked for among the frame's parameters first, then among the constants
+   and the variables. Each call has a frame of its own, an AUTOMATIC
+   structure of CALL_USER's, so a function that calls itself,
+
+       fact(n) = if(n < 2, 1, n * fact(n - 1))
+
+   has a frame for each level, as a compiled recursive procedure has a
+   stack frame for each. The depth of such calls is limited to CALL_LIMIT,
+   so a function that never stops calling itself is an error, not the end
+   of the stack.
+
+   fcalc passes the frame as an OPTIONAL argument, absent outside a
+   function. PL/I has no optional arguments, so PCALC passes a POINTER to
+   the frame, NULL() where fcalc's is absent: the procedures here take F,
+   a POINTER, and reach the frame as F->FRAME.
+
+   NAME(...) is, in this order: a built-in function's call, an index of a
+   parameter, a user's function's call, an index of a variable. So a
+   variable named like a function is reached by its name alone, and v(2)
+   is an element of v unless v is also a function.
+
+   The tree of a function was parsed from the line that defined it, so its
+   columns are that line's, not the one being evaluated. Inside a function
+   an error is reported at the column of the call the user typed: the
+   frame carries it (FRAME.COLUMN), and every node evaluated with a frame
+   reports there. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+%INCLUDE 'PCFUNCS.INC';
+%INCLUDE 'PCMATRIX.INC';
+%INCLUDE 'PCEVAL.INC';
+
+/* The values of one call's parameters, by name. VALUES(1:COUNT) are the
+   frame's to release when the call ends. COLUMN is where an error inside
+   the call is reported, or 0 to report it at the node it arose in (as
+   EVALUATE_WITH's frames do). */
+DECLARE 1 FRAME BASED,
+          2 COUNT FIXED BINARY(31),
+          2 COLUMN FIXED BINARY(31),
+          2 NAMES(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING,
+          2 VALUES(MAX_PARAMS) LIKE QUANTITY;
+
+/* A list of positions an index names, made by INDEX_LIST, which the
+   caller frees: fcalc's is an allocated array, PCALC's a BASED structure
+   whose COUNT is its REFER, as a QUANTITY's BLOCK is. INDEX_SIZE is how
+   many ALLOCATE makes. */
+DECLARE 1 INDEXES BASED,
+          2 COUNT FIXED BINARY(31),
+          2 PLACES(INDEX_SIZE REFER(COUNT)) FIXED BINARY(31);
+DECLARE INDEX_SIZE FIXED BINARY(31) STATIC INITIAL(0);
+
+/* How deeply calls of users' functions may nest, and how deeply they are
+   nested now. */
+%REPLACE CALL_LIMIT BY 200;
+DECLARE CALLS FIXED BINARY(31) STATIC INITIAL(0);
+
+/* KNOWN_FUNCTION: NAME is a built-in function, of PCFUNCS' or PCMATRIX's. */
+KNOWN_FUNCTION: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+
+    RETURN(BUILTIN_INDEX(NAME) > 0 | MATRIX_INDEX(NAME) > 0);
+END KNOWN_FUNCTION;
+
+/* COLUMN_OF is the column an error at the node P is reported at: P's own,
+   or, inside a user's function, the call's. */
+COLUMN_OF: PROCEDURE(P, F) RETURNS(FIXED BINARY(31));
+    DECLARE (P, F) POINTER;
+
+    IF F ^= NULL() THEN
+        IF F->FRAME.COLUMN > 0 THEN RETURN(F->FRAME.COLUMN);
+    RETURN(P->NODE.COLUMN);
+END COLUMN_OF;
+
+/* EVALUATE_WITH is the value of the tree P with NAME standing for X: the
+   numerical commands (PCNUMERIC) evaluate an expression in a variable
+   they choose the values of, SOLVE X^2 - 2 FOR X, this way. The name is a
+   frame's one parameter, so it hides a variable of the same name, and an
+   error is reported at the node it arose in, in the line the user typed
+   (the frame's column is 0). */
+EVALUATE_WITH: PROCEDURE(P, NAME, X, R);
+    DECLARE P POINTER, NAME CHARACTER(*) VARYING, 1 X LIKE VALUE, 1 R LIKE QUANTITY;
+    DECLARE 1 F LIKE FRAME, 1 V LIKE QUANTITY;
+
+    F.COUNT = 1;
+    F.COLUMN = 0;
+    F.NAMES(1) = NAME;
+    CALL SCALAR_QUANTITY(X, F.VALUES(1));
+    CALL EVALUATE_FRAME(P, ADDR(F), V);
+    CALL RELEASE(F.VALUES(1));
+    R = V;
+END EVALUATE_WITH;
+
+/* EVALUATE is the value of the tree P, outside any function. */
+EVALUATE: PROCEDURE(P, R);
+    DECLARE P POINTER, 1 R LIKE QUANTITY;
+    DECLARE 1 V LIKE QUANTITY;
+
+    CALL EVALUATE_FRAME(P, NULL(), V);
+    R = V;
+END EVALUATE;
+
+/* EVALUATE_FRAME is the value of the tree P in the frame F (NULL() outside
+   a function). */
+EVALUATE_FRAME: PROCEDURE(P, F, R);
+    DECLARE (P, F) POINTER, 1 R LIKE QUANTITY;
+    DECLARE 1 V LIKE QUANTITY, 1 C LIKE VALUE, AT FIXED BINARY(31);
+
+    AT = COLUMN_OF(P, F);
+    SELECT;
+        WHEN (P->NODE.KIND = N_NUMBER) CALL SCALAR_QUANTITY(P->NODE.NUMBER, V);
+        WHEN (P->NODE.KIND = N_NAME) DO;
+            IF ^PARAMETER_VALUE(P->NODE.NAME, V, F) THEN
+                IF CONSTANT_VALUE(P->NODE.NAME, C) THEN CALL SCALAR_QUANTITY(C, V);
+                ELSE IF ^FIND_VARIABLE(P->NODE.NAME, V) THEN DO;
+                    CALL FAIL_TEXT(E_UNDEFINED, AT, P->NODE.NAME);
+                    CALL FAILURE(E_UNDEFINED, V);
+                END;
+        END;
+        WHEN (P->NODE.KIND = N_CALL) CALL CALL_FUNCTION(P, AT, F, V);
+        WHEN (P->NODE.KIND = N_MATRIX) CALL MATRIX_LITERAL(P, F, V);
+        WHEN (P->NODE.KIND = N_RANGE) CALL FAILURE(E_BADRANGE, V);
+        OTHERWISE CALL OPERATE(P, F, V);
+    END;
+
+    IF QUANTITY_ERROR(V) ^= 0 THEN CALL FAIL(QUANTITY_ERROR(V), AT);
+    R = V;
+END EVALUATE_FRAME;
+
+/* PARAMETER_VALUE: if F is a frame and NAME is one of its parameters, V is
+   a copy of the parameter's value and the result is true. */
+PARAMETER_VALUE: PROCEDURE(NAME, V, F) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING, 1 V LIKE QUANTITY, F POINTER;
+    DECLARE K FIXED BINARY(31);
+
+    CALL REAL_QUANTITY(0, V);
+    IF F = NULL() THEN RETURN('0'B);
+    DO K = 1 TO F->FRAME.COUNT;
+        IF F->FRAME.NAMES(K) = NAME THEN DO;
+            CALL DUPLICATE(F->FRAME.VALUES(K), V);
+            RETURN('1'B);
+        END;
+    END;
+    RETURN('0'B);
+END PARAMETER_VALUE;
+
+/* ------------------------------------------------------------------
+   Operations. */
+
+/* OPERATE is an operation's value. AND and OR evaluate their right
+   operand only if they must, so x <> 0 and 1/x > 2 is safe: a scalar left
+   operand that settles the result alone ends it. */
+OPERATE: PROCEDURE(P, F, R);
+    DECLARE (P, F) POINTER, 1 R LIKE QUANTITY;
+    DECLARE (1 A, 1 B, 1 V) LIKE QUANTITY, 1 C LIKE VALUE, OP FIXED BINARY(31);
+
+    CALL EVALUATE_FRAME(P->NODE.KID, F, A);
+    IF QUANTITY_ERROR(A) ^= 0 THEN DO;
+        R = A;
+        RETURN;
+    END;
+
+    OP = P->NODE.OP;
+    IF OP = OP_NEG | OP = OP_PLUS | OP = OP_NOT | OP = OP_FACTORIAL THEN DO;
+        CALL UNARY(A, OP, V);
+        CALL RELEASE(A);
+        R = V;
+        RETURN;
+    END;
+    IF OP = OP_TRANSPOSE | OP = OP_CTRANSPOSE THEN DO;
+        CALL TRANSPOSED(A, (OP = OP_CTRANSPOSE), V);
+        CALL RELEASE(A);
+        R = V;
+        RETURN;
+    END;
+    IF OP = OP_AND | OP = OP_OR THEN
+        IF ^IS_ARRAY(A) THEN
+            IF TRUTH(A.S) = (OP = OP_OR) THEN DO;
+                CALL LOGICAL_VALUE((OP = OP_OR), C);
+                CALL SCALAR_QUANTITY(C, R);
+                RETURN;
+            END;
+
+    CALL EVALUATE_FRAME(P->NODE.KID->NODE.NEXT, F, B);
+    IF QUANTITY_ERROR(B) ^= 0 THEN DO;
+        CALL RELEASE(A);
+        R = B;
+        RETURN;
+    END;
+
+    SELECT;
+        WHEN (OP = OP_MUL)
+            IF IS_ARRAY(A) & IS_ARRAY(B) THEN CALL MATRIX_PRODUCT(A, B, V);
+            ELSE CALL COMBINE(A, B, OP_MUL, V);
+        WHEN (OP = OP_DIV)
+            IF IS_ARRAY(B) THEN CALL RIGHT_DIVIDE(A, B, V);
+            ELSE CALL COMBINE(A, B, OP_DIV, V);
+        /* A \ B with a scalar A is B divided by it. */
+        WHEN (OP = OP_SOLVE)
+            IF IS_ARRAY(A) THEN CALL SOLVE(A, B, V);
+            ELSE CALL COMBINE(B, A, OP_DIV, V);
+        WHEN (OP = OP_POWER)
+            IF IS_ARRAY(A) THEN CALL MATRIX_POWER(A, B, V);
+            ELSE IF IS_ARRAY(B) THEN CALL FAILURE(E_NOTSCALAR, V);
+            ELSE CALL COMBINE(A, B, OP_POWER, V);
+        WHEN (OP = OP_EMUL) CALL COMBINE(A, B, OP_MUL, V);
+        WHEN (OP = OP_EDIV) CALL COMBINE(A, B, OP_DIV, V);
+        WHEN (OP = OP_EPOWER) CALL COMBINE(A, B, OP_POWER, V);
+        OTHERWISE CALL COMBINE(A, B, OP, V);
+    END;
+    CALL RELEASE(A);
+    CALL RELEASE(B);
+    R = V;
+END OPERATE;
+
+/* SCALAR_OP is X op Y for two scalar values. */
+SCALAR_OP: PROCEDURE(X, Y, OP, R);
+    DECLARE (1 X, 1 Y, 1 R) LIKE VALUE, OP FIXED BINARY(31);
+
+    SELECT;
+        WHEN (OP = OP_ADD) CALL V_ADD(X, Y, R);
+        WHEN (OP = OP_SUB) CALL V_SUB(X, Y, R);
+        WHEN (OP = OP_MUL) CALL V_MUL(X, Y, R);
+        WHEN (OP = OP_DIV) CALL V_DIV(X, Y, R);
+        WHEN (OP = OP_MOD) CALL V_MOD(X, Y, R);
+        WHEN (OP = OP_POWER) CALL V_POWER(X, Y, R);
+        WHEN (OP = OP_AND) CALL LOGICAL_VALUE((TRUTH(X) & TRUTH(Y)), R);
+        WHEN (OP = OP_OR) CALL LOGICAL_VALUE((TRUTH(X) | TRUTH(Y)), R);
+        OTHERWISE CALL V_COMPARE(X, Y, OP - OP_COMPARE, R);
+    END;
+END SCALAR_OP;
+
+/* COMBINE is A op B, element by element: two arrays of one shape element
+   with element, a scalar with each element of an array. The first
+   element's error is the whole result's. The results are values already,
+   so the new array's cells are filled and it is done: no FINISH_ARRAY. */
+COMBINE: PROCEDURE(A, B, OP, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE QUANTITY, OP FIXED BINARY(31);
+    DECLARE 1 Q LIKE QUANTITY, (1 X, 1 Y, 1 V) LIKE VALUE, (I, J) FIXED BINARY(31);
+
+    IF ^IS_ARRAY(A) & ^IS_ARRAY(B) THEN DO;
+        CALL SCALAR_OP(A.S, B.S, OP, V);
+        CALL SCALAR_QUANTITY(V, R);
+        RETURN;
+    END;
+    IF IS_ARRAY(A) & IS_ARRAY(B) THEN
+        IF ^SAME_SHAPE(A, B) THEN DO;
+            CALL FAILURE(E_NOTCONFORM, R);
+            RETURN;
+        END;
+    IF IS_ARRAY(A) THEN CALL NEW_ARRAY(A.ROWS, A.COLS, Q);
+    ELSE CALL NEW_ARRAY(B.ROWS, B.COLS, Q);
+    IF QUANTITY_ERROR(Q) ^= 0 THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    DO J = 1 TO Q.COLS;
+        DO I = 1 TO Q.ROWS;
+            CALL ELEMENT(A, I, J, X);
+            CALL ELEMENT(B, I, J, Y);
+            CALL SCALAR_OP(X, Y, OP, V);
+            IF V.ERR ^= 0 THEN DO;
+                CALL RELEASE(Q);
+                CALL FAILURE(V.ERR, R);
+                RETURN;
+            END;
+            Q.E->BLOCK.CELL((J - 1) * Q.ROWS + I) = V.Z;
+        END;
+    END;
+    R = Q;
+END COMBINE;
+
+/* UNARY is -A, +A, not A, or A!, element by element. */
+UNARY: PROCEDURE(A, OP, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY, OP FIXED BINARY(31);
+    DECLARE 1 Q LIKE QUANTITY, (1 X, 1 V) LIKE VALUE, (I, J) FIXED BINARY(31);
+
+    IF ^IS_ARRAY(A) THEN DO;
+        CALL SCALAR_UNARY(A.S, OP, V);
+        CALL SCALAR_QUANTITY(V, R);
+        RETURN;
+    END;
+    CALL NEW_ARRAY(A.ROWS, A.COLS, Q);
+    IF QUANTITY_ERROR(Q) ^= 0 THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    DO J = 1 TO Q.COLS;
+        DO I = 1 TO Q.ROWS;
+            CALL ELEMENT(A, I, J, X);
+            CALL SCALAR_UNARY(X, OP, V);
+            IF V.ERR ^= 0 THEN DO;
+                CALL RELEASE(Q);
+                CALL FAILURE(V.ERR, R);
+                RETURN;
+            END;
+            Q.E->BLOCK.CELL((J - 1) * Q.ROWS + I) = V.Z;
+        END;
+    END;
+    R = Q;
+END UNARY;
+
+SCALAR_UNARY: PROCEDURE(X, OP, R);
+    DECLARE (1 X, 1 R) LIKE VALUE, OP FIXED BINARY(31);
+
+    SELECT;
+        WHEN (OP = OP_NEG) CALL V_NEG(X, R);
+        WHEN (OP = OP_PLUS) R = X;
+        WHEN (OP = OP_NOT) CALL LOGICAL_VALUE((^TRUTH(X)), R);
+        OTHERWISE CALL FACTORIAL_VALUE(X, R);
+    END;
+END SCALAR_UNARY;
+
+/* ------------------------------------------------------------------
+   Matrices written out. */
+
+/* MATRIX_LITERAL is [a, b; c, d]. Each element is evaluated, and may
+   itself be an array: the elements of a row are put side by side, so each
+   must have as many rows as the row's first, and the rows one under
+   another, so each must be as wide as the first. [v, 4] is v with a 4
+   after it; [m; 0, 0] is m with a row of zeros under it. The elements are
+   counted first, then evaluated into PARTS, an array of quantities made in
+   a begin block of that count, then put in place, each part released once
+   its elements are copied. */
+MATRIX_LITERAL: PROCEDURE(P, F, R);
+    DECLARE (P, F) POINTER, 1 R LIKE QUANTITY;
+    DECLARE (ROW, EL) POINTER, (TOTAL, K, H, W, WIDE, HIGH, R0, C0, I, J) FIXED BINARY(31);
+    DECLARE 1 V LIKE QUANTITY, 1 X LIKE VALUE;
+
+    TOTAL = 0;
+    ROW = P->NODE.KID;
+    DO WHILE (ROW ^= NULL());
+        EL = ROW->NODE.KID;
+        DO WHILE (EL ^= NULL());
+            TOTAL = TOTAL + 1;
+            EL = EL->NODE.NEXT;
+        END;
+        ROW = ROW->NODE.NEXT;
+    END;
+
+    BEGIN;
+        DECLARE 1 PARTS(TOTAL) LIKE QUANTITY;
+
+        /* The elements, in order. */
+        K = 0;
+        ROW = P->NODE.KID;
+        DO WHILE (ROW ^= NULL());
+            EL = ROW->NODE.KID;
+            DO WHILE (EL ^= NULL());
+                K = K + 1;
+                CALL EVALUATE_FRAME(EL, F, PARTS(K));
+                IF QUANTITY_ERROR(PARTS(K)) ^= 0 THEN DO;
+                    R = PARTS(K);
+                    CALL RELEASE_PARTS(K - 1);
+                    RETURN;
+                END;
+                EL = EL->NODE.NEXT;
+            END;
+            ROW = ROW->NODE.NEXT;
+        END;
+
+        /* The shape: each row's height is its first element's, and its
+           width the sum of its elements'. */
+        K = 0;
+        WIDE = -1;
+        HIGH = 0;
+        ROW = P->NODE.KID;
+        DO WHILE (ROW ^= NULL());
+            EL = ROW->NODE.KID;
+            H = PARTS(K + 1).ROWS;
+            W = 0;
+            DO WHILE (EL ^= NULL());
+                K = K + 1;
+                IF PARTS(K).ROWS ^= H THEN DO;
+                    CALL MISMATCH(EL);
+                    RETURN;
+                END;
+                W = W + PARTS(K).COLS;
+                EL = EL->NODE.NEXT;
+            END;
+            IF WIDE >= 0 & W ^= WIDE THEN DO;
+                CALL MISMATCH(ROW->NODE.KID);
+                RETURN;
+            END;
+            WIDE = W;
+            HIGH = HIGH + H;
+            ROW = ROW->NODE.NEXT;
+        END;
+
+        IF HIGH * WIDE = 1 THEN DO;
+            R = PARTS(1);
+            RETURN;
+        END;
+        /* (Each is at most MAX_ELEMENTS, so the product can't overflow.) */
+        IF HIGH * WIDE > MAX_ELEMENTS THEN DO;
+            CALL FAILURE(E_TOOBIG, R);
+            CALL RELEASE_PARTS(TOTAL);
+            RETURN;
+        END;
+
+        /* Each part's elements into their place: a block of the result,
+           its top left corner after row R0 and column C0. */
+        CALL NEW_ARRAY(HIGH, WIDE, V);
+        K = 0;
+        R0 = 0;
+        ROW = P->NODE.KID;
+        DO WHILE (ROW ^= NULL());
+            EL = ROW->NODE.KID;
+            H = PARTS(K + 1).ROWS;
+            C0 = 0;
+            DO WHILE (EL ^= NULL());
+                K = K + 1;
+                DO J = 1 TO PARTS(K).COLS;
+                    DO I = 1 TO H;
+                        CALL ELEMENT(PARTS(K), I, J, X);
+                        V.E->BLOCK.CELL((C0 + J - 1) * HIGH + R0 + I) = X.Z;
+                    END;
+                END;
+                C0 = C0 + PARTS(K).COLS;
+                EL = EL->NODE.NEXT;
+            END;
+            R0 = R0 + H;
+            ROW = ROW->NODE.NEXT;
+        END;
+        CALL RELEASE_PARTS(TOTAL);
+        R = V;
+
+    RELEASE_PARTS: PROCEDURE(N);
+        DECLARE N FIXED BINARY(31);
+        DECLARE J FIXED BINARY(31);
+
+        DO J = 1 TO N;
+            CALL RELEASE(PARTS(J));
+        END;
+    END RELEASE_PARTS;
+
+    /* MISMATCH reports the element EL's shape as not fitting. */
+    MISMATCH: PROCEDURE(EL);
+        DECLARE EL POINTER;
+
+        CALL FAIL(E_NOTCONFORM, COLUMN_OF(EL, F));
+        CALL FAILURE(E_NOTCONFORM, R);
+        CALL RELEASE_PARTS(TOTAL);
+    END MISMATCH;
+    END;
+END MATRIX_LITERAL;
+
+/* ------------------------------------------------------------------
+   Calls. */
+
+/* ARGUMENT_COUNT is how many arguments the call P has: the length of the
+   list KID starts. */
+ARGUMENT_COUNT: PROCEDURE(P) RETURNS(FIXED BINARY(31));
+    DECLARE P POINTER;
+    DECLARE A POINTER, N FIXED BINARY(31);
+
+    N = 0;
+    A = P->NODE.KID;
+    DO WHILE (A ^= NULL());
+        N = N + 1;
+        A = A->NODE.NEXT;
+    END;
+    RETURN(N);
+END ARGUMENT_COUNT;
+
+/* CALL_FUNCTION is the value of the call P: of IF, a built-in function, an
+   index of a parameter, a user's function, or an index of a variable, in
+   that order. */
+CALL_FUNCTION: PROCEDURE(P, AT, F, R);
+    DECLARE P POINTER, AT FIXED BINARY(31), F POINTER, 1 R LIKE QUANTITY;
+    DECLARE (1 V, 1 X) LIKE QUANTITY, FN POINTER, (N, ID) FIXED BINARY(31);
+
+    N = ARGUMENT_COUNT(P);
+
+    ID = BUILTIN_INDEX(P->NODE.NAME);
+    IF ID > 0 THEN DO;
+        IF ^TAKES_LIST(ID) & ^ARITY_OK(ID, N) THEN CALL WRONG_COUNT(P, AT, V);
+        ELSE IF P->NODE.NAME = 'if' THEN CALL CHOOSE(P, F, V);
+        ELSE CALL CALL_BUILTIN(P, ID, N, AT, F, V);
+        R = V;
+        RETURN;
+    END;
+
+    ID = MATRIX_INDEX(P->NODE.NAME);
+    IF ID > 0 THEN DO;
+        IF ^MATRIX_ARITY_OK(ID, N) THEN CALL WRONG_COUNT(P, AT, V);
+        ELSE CALL CALL_MATRIX(P, ID, N, F, V);
+        R = V;
+        RETURN;
+    END;
+
+    IF PARAMETER_VALUE(P->NODE.NAME, X, F) THEN DO;
+        CALL INDEX_OF(X, P, AT, F, V);
+        CALL RELEASE(X);
+        R = V;
+        RETURN;
+    END;
+
+    FN = FIND_FUNCTION(P->NODE.NAME);
+    IF FN ^= NULL() THEN DO;
+        IF FN->FUNCTION_ENTRY.COUNT ^= N THEN CALL WRONG_COUNT(P, AT, V);
+        ELSE CALL CALL_USER(P, FN, AT, F, V);
+        R = V;
+        RETURN;
+    END;
+
+    IF FIND_VARIABLE(P->NODE.NAME, X) THEN DO;
+        CALL INDEX_OF(X, P, AT, F, V);
+        CALL RELEASE(X);
+        R = V;
+        RETURN;
+    END;
+
+    CALL FAIL_TEXT(E_NOFUNC, AT, P->NODE.NAME);
+    CALL FAILURE(E_NOFUNC, R);
+END CALL_FUNCTION;
+
+WRONG_COUNT: PROCEDURE(P, AT, R);
+    DECLARE P POINTER, AT FIXED BINARY(31), 1 R LIKE QUANTITY;
+
+    CALL FAIL_TEXT(E_ARGCOUNT, AT, P->NODE.NAME);
+    CALL FAILURE(E_ARGCOUNT, R);
+END WRONG_COUNT;
+
+/* CHOOSE is if(c, a, b): A's value if C is true (not zero; an array is
+   true if no element is zero), and B's if not. Only the arm chosen is
+   evaluated, so a recursive function can stop: in if(n < 2, 1, n *
+   fact(n - 1)) the call is made only while n is 2 or more. */
+CHOOSE: PROCEDURE(P, F, R);
+    DECLARE (P, F) POINTER, 1 R LIKE QUANTITY;
+    DECLARE 1 V LIKE QUANTITY, ARM POINTER, CHOSEN BIT(1) ALIGNED;
+
+    CALL EVALUATE_FRAME(P->NODE.KID, F, V);
+    IF QUANTITY_ERROR(V) ^= 0 THEN DO;
+        R = V;
+        RETURN;
+    END;
+    CHOSEN = QUANTITY_TRUTH(V);
+    CALL RELEASE(V);
+    IF CHOSEN THEN ARM = P->NODE.KID->NODE.NEXT;
+    ELSE ARM = P->NODE.KID->NODE.NEXT->NODE.NEXT;
+    CALL EVALUATE_FRAME(ARM, F, V);
+    R = V;
+END CHOOSE;
+
+/* EVALUATE_ARGUMENTS evaluates the call P's arguments into ARGS, as many
+   as ARGS holds; if one fails, those before it are released and the
+   result is false, BAD the failure. */
+EVALUATE_ARGUMENTS: PROCEDURE(P, ARGS, BAD, F) RETURNS(BIT(1) ALIGNED);
+    DECLARE P POINTER, 1 ARGS(*) LIKE QUANTITY, 1 BAD LIKE QUANTITY, F POINTER;
+    DECLARE A POINTER, (K, J) FIXED BINARY(31);
+
+    CALL REAL_QUANTITY(0, BAD);
+    A = P->NODE.KID;
+    DO K = 1 TO HBOUND(ARGS, 1);
+        CALL EVALUATE_FRAME(A, F, ARGS(K));
+        IF QUANTITY_ERROR(ARGS(K)) ^= 0 THEN DO;
+            BAD = ARGS(K);
+            DO J = 1 TO K - 1;
+                CALL RELEASE(ARGS(J));
+            END;
+            RETURN('0'B);
+        END;
+        A = A->NODE.NEXT;
+    END;
+    RETURN('1'B);
+END EVALUATE_ARGUMENTS;
+
+RELEASE_ALL: PROCEDURE(ARGS);
+    DECLARE 1 ARGS(*) LIKE QUANTITY;
+    DECLARE K FIXED BINARY(31);
+
+    DO K = 1 TO HBOUND(ARGS, 1);
+        CALL RELEASE(ARGS(K));
+    END;
+END RELEASE_ALL;
+
+/* CALL_BUILTIN evaluates the call's N arguments into ARGS, then has
+   PCFUNCS apply the function to them: to every element of every argument
+   together, for a function of a list; to the scalars as they are; or to
+   each element of the arrays in turn (with the scalars), making an array
+   of the results. ARGS is made in a begin block, N long, so each call has
+   an array of the size it needs, made on entry and gone on return.
+   APPLY_BUILTIN takes its arguments as two arrays, their real parts and
+   their imaginary parts. */
+CALL_BUILTIN: PROCEDURE(P, ID, N, AT, F, R);
+    DECLARE P POINTER, (ID, N, AT) FIXED BINARY(31), F POINTER, 1 R LIKE QUANTITY;
+    DECLARE (K, TOTAL) FIXED BINARY(31), ANY_ARRAY BIT(1) ALIGNED, 1 V LIKE QUANTITY, 1 SV LIKE VALUE;
+
+    BEGIN;
+        DECLARE 1 ARGS(N) LIKE QUANTITY, (ARE(N), AIM(N)) FLOAT BINARY(53);
+
+        IF ^EVALUATE_ARGUMENTS(P, ARGS, V, F) THEN DO;
+            R = V;
+            RETURN;
+        END;
+
+        ANY_ARRAY = '0'B;
+        DO K = 1 TO N;
+            IF ARGS(K).ROWS * ARGS(K).COLS > 1 THEN ANY_ARRAY = '1'B;
+        END;
+
+        IF TAKES_LIST(ID) THEN DO;
+            TOTAL = 0;
+            DO K = 1 TO N;
+                TOTAL = TOTAL + NUMEL(ARGS(K));
+            END;
+            IF ^ARITY_OK(ID, TOTAL) THEN CALL WRONG_COUNT(P, AT, V);
+            ELSE CALL APPLY_LIST(ID, ARGS, TOTAL, V);
+        END;
+        ELSE IF ANY_ARRAY THEN CALL MAP_BUILTIN(ID, ARGS, V);
+        ELSE DO;
+            DO K = 1 TO N;
+                ARE(K) = ARGS(K).S.Z.RE;
+                AIM(K) = ARGS(K).S.Z.IM;
+            END;
+            CALL APPLY_BUILTIN(ID, ARE, AIM, SV);
+            CALL SCALAR_QUANTITY(SV, V);
+        END;
+        CALL RELEASE_ALL(ARGS);
+        R = V;
+    END;
+END CALL_BUILTIN;
+
+/* APPLY_LIST applies the list function ID to every element of ARGS, in
+   order, TOTAL in all. */
+APPLY_LIST: PROCEDURE(ID, ARGS, TOTAL, R);
+    DECLARE ID FIXED BINARY(31), 1 ARGS(*) LIKE QUANTITY, TOTAL FIXED BINARY(31), 1 R LIKE QUANTITY;
+    DECLARE (J, K, N) FIXED BINARY(31), 1 X LIKE VALUE, 1 SV LIKE VALUE;
+
+    BEGIN;
+        DECLARE (ARE(TOTAL), AIM(TOTAL)) FLOAT BINARY(53);
+
+        N = 0;
+        DO K = 1 TO HBOUND(ARGS, 1);
+            DO J = 1 TO NUMEL(ARGS(K));
+                N = N + 1;
+                CALL ELEMENT_AT(ARGS(K), J, X);
+                ARE(N) = X.Z.RE;
+                AIM(N) = X.Z.IM;
+            END;
+        END;
+        CALL APPLY_BUILTIN(ID, ARE, AIM, SV);
+        CALL SCALAR_QUANTITY(SV, R);
+    END;
+END APPLY_LIST;
+
+/* MAP_BUILTIN applies the function ID to each element of ARGS' arrays,
+   which must all have one shape, with each scalar argument as it is. */
+MAP_BUILTIN: PROCEDURE(ID, ARGS, R);
+    DECLARE ID FIXED BINARY(31), 1 ARGS(*) LIKE QUANTITY, 1 R LIKE QUANTITY;
+    DECLARE (I, J, K, N, SHAPE_OF) FIXED BINARY(31), 1 Q LIKE QUANTITY, (1 X, 1 V) LIKE VALUE;
+
+    N = HBOUND(ARGS, 1);
+    SHAPE_OF = 0;
+    DO K = 1 TO N;
+        IF IS_ARRAY(ARGS(K)) THEN
+            IF SHAPE_OF = 0 THEN SHAPE_OF = K;
+            ELSE IF ^SAME_SHAPE(ARGS(K), ARGS(SHAPE_OF)) THEN DO;
+                CALL FAILURE(E_NOTCONFORM, R);
+                RETURN;
+            END;
+    END;
+
+    CALL NEW_ARRAY(ARGS(SHAPE_OF).ROWS, ARGS(SHAPE_OF).COLS, Q);
+    IF QUANTITY_ERROR(Q) ^= 0 THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    BEGIN;
+        DECLARE (ARE(N), AIM(N)) FLOAT BINARY(53);
+
+        DO J = 1 TO Q.COLS;
+            DO I = 1 TO Q.ROWS;
+                DO K = 1 TO N;
+                    CALL ELEMENT(ARGS(K), I, J, X);
+                    ARE(K) = X.Z.RE;
+                    AIM(K) = X.Z.IM;
+                END;
+                CALL APPLY_BUILTIN(ID, ARE, AIM, V);
+                IF V.ERR ^= 0 THEN DO;
+                    CALL RELEASE(Q);
+                    CALL FAILURE(V.ERR, R);
+                    RETURN;
+                END;
+                Q.E->BLOCK.CELL((J - 1) * Q.ROWS + I) = V.Z;
+            END;
+        END;
+    END;
+    R = Q;
+END MAP_BUILTIN;
+
+/* CALL_MATRIX is a call of one of PCMATRIX's functions. */
+CALL_MATRIX: PROCEDURE(P, ID, N, F, R);
+    DECLARE P POINTER, (ID, N) FIXED BINARY(31), F POINTER, 1 R LIKE QUANTITY;
+    DECLARE 1 V LIKE QUANTITY;
+
+    BEGIN;
+        DECLARE 1 ARGS(N) LIKE QUANTITY;
+
+        IF ^EVALUATE_ARGUMENTS(P, ARGS, V, F) THEN DO;
+            R = V;
+            RETURN;
+        END;
+        CALL APPLY_MATRIX(ID, ARGS, V);
+        CALL RELEASE_ALL(ARGS);
+        R = V;
+    END;
+END CALL_MATRIX;
+
+/* CALL_USER is the call P of the user's function FN: its arguments,
+   evaluated in the caller's frame F, become a new frame, INNER, in which
+   FN's tree is evaluated. INNER owns its values, and releases them when
+   the call is done. */
+CALL_USER: PROCEDURE(P, FN, AT, F, R);
+    DECLARE (P, FN) POINTER, AT FIXED BINARY(31), F POINTER, 1 R LIKE QUANTITY;
+    DECLARE 1 INNER LIKE FRAME, 1 V LIKE QUANTITY, (K, N) FIXED BINARY(31);
+
+    N = FN->FUNCTION_ENTRY.COUNT;
+    INNER.COUNT = N;
+    INNER.COLUMN = AT;
+    DO K = 1 TO N;
+        INNER.NAMES(K) = FN->FUNCTION_ENTRY.PARAMS(K);
+    END;
+    BEGIN;
+        DECLARE 1 ARGS(N) LIKE QUANTITY;
+
+        IF ^EVALUATE_ARGUMENTS(P, ARGS, V, F) THEN DO;
+            R = V;
+            RETURN;
+        END;
+        DO K = 1 TO N;
+            INNER.VALUES(K) = ARGS(K);
+        END;
+    END;
+
+    IF CALLS >= CALL_LIMIT THEN CALL FAILURE(E_RECURSION, V);
+    ELSE DO;
+        CALLS = CALLS + 1;
+        CALL EVALUATE_FRAME(FN->FUNCTION_ENTRY.BODY, ADDR(INNER), V);
+        CALLS = CALLS - 1;
+    END;
+    DO K = 1 TO N;
+        CALL RELEASE(INNER.VALUES(K));
+    END;
+    R = V;
+END CALL_USER;
+
+/* ------------------------------------------------------------------
+   Indexes. */
+
+/* INDEX_OF is X(...), the call P's arguments its indexes: one, which
+   counts X's elements in array element order (down each column in turn),
+   or two, a row and a column. Each index is a number, an array of numbers
+   (a vector subscript, picking those elements in that order), or a range.
+   A single index gives a row of the elements it picks, or a column if X is
+   a column. */
+INDEX_OF: PROCEDURE(X, P, AT, F, R);
+    DECLARE 1 X LIKE QUANTITY, P POINTER, AT FIXED BINARY(31), F POINTER, 1 R LIKE QUANTITY;
+    DECLARE (LIST, ROWS, COLS) POINTER, (ERR, N) FIXED BINARY(31), 1 V LIKE QUANTITY;
+
+    N = ARGUMENT_COUNT(P);
+    SELECT;
+        WHEN (N = 1) DO;
+            IF ^INDEX_LIST(P->NODE.KID, NUMEL(X), LIST, ERR, F) THEN DO;
+                CALL INDEX_FAILURE(ERR, AT, R);
+                RETURN;
+            END;
+            CALL PICKED(X, LIST, V);
+            FREE LIST->INDEXES;
+        END;
+        WHEN (N = 2) DO;
+            IF ^INDEX_LIST(P->NODE.KID, X.ROWS, ROWS, ERR, F) THEN DO;
+                CALL INDEX_FAILURE(ERR, AT, R);
+                RETURN;
+            END;
+            IF ^INDEX_LIST(P->NODE.KID->NODE.NEXT, X.COLS, COLS, ERR, F) THEN DO;
+                FREE ROWS->INDEXES;
+                CALL INDEX_FAILURE(ERR, AT, R);
+                RETURN;
+            END;
+            CALL SECTION(X, ROWS, COLS, V);
+            FREE ROWS->INDEXES;
+            FREE COLS->INDEXES;
+        END;
+        OTHERWISE CALL WRONG_COUNT(P, AT, V);
+    END;
+    R = V;
+END INDEX_OF;
+
+INDEX_FAILURE: PROCEDURE(ERR, AT, R);
+    DECLARE (ERR, AT) FIXED BINARY(31), 1 R LIKE QUANTITY;
+
+    CALL FAIL(ERR, AT);
+    CALL FAILURE(ERR, R);
+END INDEX_FAILURE;
+
+/* PICKED is the elements of X that the list L names, counted in array
+   element order: a column if X is one, a row otherwise. */
+PICKED: PROCEDURE(X, L, R);
+    DECLARE 1 X LIKE QUANTITY, L POINTER, 1 R LIKE QUANTITY;
+    DECLARE 1 Q LIKE QUANTITY, 1 V LIKE VALUE, (K, N) FIXED BINARY(31);
+
+    N = L->INDEXES.COUNT;
+    IF X.COLS = 1 & X.ROWS > 1 THEN CALL NEW_ARRAY(N, 1, Q);
+    ELSE CALL NEW_ARRAY(1, N, Q);
+    IF QUANTITY_ERROR(Q) = 0 THEN
+        DO K = 1 TO N;
+            CALL ELEMENT_AT(X, L->INDEXES.PLACES(K), V);
+            Q.E->BLOCK.CELL(K) = V.Z;
+        END;
+    CALL FINISH_ARRAY(Q);
+    R = Q;
+END PICKED;
+
+/* SECTION is X(ROWS, COLS): with two lists, the elements of every row the
+   list ROWS names and column COLS names. */
+SECTION: PROCEDURE(X, ROWS, COLS, R);
+    DECLARE 1 X LIKE QUANTITY, (ROWS, COLS) POINTER, 1 R LIKE QUANTITY;
+    DECLARE 1 Q LIKE QUANTITY, 1 V LIKE VALUE, (A, B, M, N) FIXED BINARY(31);
+
+    M = ROWS->INDEXES.COUNT;
+    N = COLS->INDEXES.COUNT;
+    CALL NEW_ARRAY(M, N, Q);
+    IF QUANTITY_ERROR(Q) = 0 THEN
+        DO B = 1 TO N;
+            DO A = 1 TO M;
+                CALL ELEMENT(X, ROWS->INDEXES.PLACES(A), COLS->INDEXES.PLACES(B), V);
+                Q.E->BLOCK.CELL((B - 1) * M + A) = V.Z;
+            END;
+        END;
+    CALL FINISH_ARRAY(Q);
+    R = Q;
+END SECTION;
+
+/* INDEX_LIST makes L the positions the index P names, each from 1 to
+   EXTENT: a range's (lo:hi:stride, lo 1, hi EXTENT, and stride 1 if left
+   out, as in a Fortran array section), or an expression's values. The
+   result is false if an index is out of range or not a whole number, ERR
+   the reason; L is then NULL(), nothing allocated. */
+INDEX_LIST: PROCEDURE(P, EXTENT, L, ERR, F) RETURNS(BIT(1) ALIGNED);
+    DECLARE P POINTER, EXTENT FIXED BINARY(31), L POINTER, ERR FIXED BINARY(31), F POINTER;
+    DECLARE PART POINTER, 1 X LIKE QUANTITY, 1 V LIKE VALUE, (LO, HI, STRIDE, N, K, BITS) FIXED BINARY(31);
+
+    ERR = 0;
+    L = NULL();
+
+    IF P->NODE.KIND = N_RANGE THEN DO;
+        LO = 1;
+        HI = EXTENT;
+        STRIDE = 1;
+        PART = P->NODE.KID;
+        BITS = P->NODE.OP;
+        IF MOD(BITS, 2) = 1 THEN DO;
+            IF ^INDEX_NUMBER(PART, LO, ERR, F) THEN RETURN('0'B);
+            PART = PART->NODE.NEXT;
+        END;
+        IF MOD(BITS, 4) >= 2 THEN DO;
+            IF ^INDEX_NUMBER(PART, HI, ERR, F) THEN RETURN('0'B);
+            PART = PART->NODE.NEXT;
+        END;
+        IF BITS >= 4 THEN
+            IF ^INDEX_NUMBER(PART, STRIDE, ERR, F) THEN RETURN('0'B);
+
+        /* The count, as a DO loop's: (hi - lo + stride) / stride, or none.
+           A FIXED BINARY quotient of whole numbers is whole, truncated
+           toward zero, as Fortran's is. */
+        IF STRIDE = 0 THEN DO;
+            ERR = E_DOMAIN;
+            RETURN('0'B);
+        END;
+        N = (HI - LO + STRIDE) / STRIDE;
+        ERR = E_INDEX;
+        IF N < 1 THEN RETURN('0'B);
+        IF LO < 1 | LO > EXTENT THEN RETURN('0'B);
+        IF LO + (N - 1) * STRIDE < 1 | LO + (N - 1) * STRIDE > EXTENT THEN RETURN('0'B);
+        ERR = 0;
+        INDEX_SIZE = N;
+        ALLOCATE INDEXES SET(L);
+        DO K = 1 TO N;
+            L->INDEXES.PLACES(K) = LO + (K - 1) * STRIDE;
+        END;
+        RETURN('1'B);
+    END;
+
+    CALL EVALUATE_FRAME(P, F, X);
+    IF QUANTITY_ERROR(X) ^= 0 THEN DO;
+        ERR = QUANTITY_ERROR(X);
+        RETURN('0'B);
+    END;
+    INDEX_SIZE = NUMEL(X);
+    ALLOCATE INDEXES SET(L);
+CHECKS:
+    DO K = 1 TO NUMEL(X);
+        CALL ELEMENT_AT(X, K, V);
+        IF ^WHOLE_INDEX(V, L->INDEXES.PLACES(K), ERR) THEN LEAVE CHECKS;
+        IF L->INDEXES.PLACES(K) < 1 | L->INDEXES.PLACES(K) > EXTENT THEN ERR = E_INDEX;
+        IF ERR ^= 0 THEN LEAVE CHECKS;
+    END;
+    CALL RELEASE(X);
+    IF ERR ^= 0 THEN DO;
+        FREE L->INDEXES;
+        L = NULL();
+        RETURN('0'B);
+    END;
+    RETURN('1'B);
+END INDEX_LIST;
+
+/* INDEX_NUMBER is one part of a range, a whole number K. */
+INDEX_NUMBER: PROCEDURE(P, K, ERR, F) RETURNS(BIT(1) ALIGNED);
+    DECLARE P POINTER, (K, ERR) FIXED BINARY(31), F POINTER;
+    DECLARE 1 X LIKE QUANTITY, OK BIT(1) ALIGNED;
+
+    OK = '0'B;
+    K = 0;
+    CALL EVALUATE_FRAME(P, F, X);
+    ERR = QUANTITY_ERROR(X);
+    IF ERR ^= 0 THEN RETURN('0'B);
+    IF IS_ARRAY(X) THEN ERR = E_NOTSCALAR;
+    ELSE OK = WHOLE_INDEX(X.S, K, ERR);
+    CALL RELEASE(X);
+    RETURN(OK);
+END INDEX_NUMBER;
+
+/* WHOLE_INDEX: V is a whole number small enough to be an index, K. */
+WHOLE_INDEX: PROCEDURE(V, K, ERR) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 V LIKE VALUE, (K, ERR) FIXED BINARY(31);
+    DECLARE X FLOAT BINARY(53);
+    DECLARE INDEX_LIMIT FLOAT BINARY(53) STATIC INITIAL(1.0E9);
+
+    K = 0;
+    X = V.Z.RE;
+    IF ^IS_REAL(V) THEN ERR = E_NOTREAL;
+    ELSE IF TRUNC(X) ^= X THEN ERR = E_NOTWHOLE;
+    ELSE IF ABS(X) > INDEX_LIMIT THEN ERR = E_INDEX;
+    ELSE DO;
+        K = X;
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END WHOLE_INDEX;
+
+/* ASSIGN_INTO is X(...) = Y, the call P's arguments the indexes, as
+   INDEX_OF reads them; Y is a scalar, given to every element named, or an
+   array with as many elements as are named, given to them in order. The
+   result is false after an error, which is reported. */
+ASSIGN_INTO: PROCEDURE(X, P, Y) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 X LIKE QUANTITY, P POINTER, 1 Y LIKE QUANTITY;
+    DECLARE (LIST, ROWS, COLS) POINTER, (ERR, A, B, K, N, COUNT) FIXED BINARY(31), OK BIT(1) ALIGNED;
+
+    OK = '0'B;
+    N = ARGUMENT_COUNT(P);
+    SELECT;
+        WHEN (N = 1) DO;
+            IF ^INDEX_LIST(P->NODE.KID, NUMEL(X), LIST, ERR, NULL()) THEN DO;
+                CALL FAIL(ERR, P->NODE.COLUMN);
+                RETURN('0'B);
+            END;
+            COUNT = LIST->INDEXES.COUNT;
+            IF IS_ARRAY(Y) & NUMEL(Y) ^= COUNT THEN CALL FAIL(E_NOTCONFORM, P->NODE.COLUMN);
+            ELSE DO;
+                DO K = 1 TO COUNT;
+                    CALL PUT_ELEMENT(LIST->INDEXES.PLACES(K), K);
+                END;
+                OK = '1'B;
+            END;
+            FREE LIST->INDEXES;
+        END;
+        WHEN (N = 2) DO;
+            IF ^INDEX_LIST(P->NODE.KID, X.ROWS, ROWS, ERR, NULL()) THEN DO;
+                CALL FAIL(ERR, P->NODE.COLUMN);
+                RETURN('0'B);
+            END;
+            IF ^INDEX_LIST(P->NODE.KID->NODE.NEXT, X.COLS, COLS, ERR, NULL()) THEN DO;
+                CALL FAIL(ERR, P->NODE.COLUMN);
+                FREE ROWS->INDEXES;
+                RETURN('0'B);
+            END;
+            COUNT = ROWS->INDEXES.COUNT * COLS->INDEXES.COUNT;
+            IF IS_ARRAY(Y) & NUMEL(Y) ^= COUNT THEN CALL FAIL(E_NOTCONFORM, P->NODE.COLUMN);
+            ELSE DO;
+                K = 0;
+                DO B = 1 TO COLS->INDEXES.COUNT;
+                    DO A = 1 TO ROWS->INDEXES.COUNT;
+                        K = K + 1;
+                        CALL PUT_ELEMENT(ROWS->INDEXES.PLACES(A) + (COLS->INDEXES.PLACES(B) - 1) * X.ROWS, K);
+                    END;
+                END;
+                OK = '1'B;
+            END;
+            FREE ROWS->INDEXES;
+            FREE COLS->INDEXES;
+        END;
+        OTHERWISE CALL FAIL_TEXT(E_ARGCOUNT, P->NODE.COLUMN, P->NODE.NAME);
+    END;
+    RETURN(OK);
+
+/* PUT_ELEMENT gives X's Lth element (in array element order) Y's Kth. */
+PUT_ELEMENT: PROCEDURE(L, K);
+    DECLARE (L, K) FIXED BINARY(31);
+    DECLARE 1 V LIKE VALUE;
+
+    CALL ELEMENT_AT(Y, K, V);
+    IF IS_ARRAY(X) THEN X.E->BLOCK.CELL(L) = V.Z;
+    ELSE X.S = V;
+END PUT_ELEMENT;
+END ASSIGN_INTO;

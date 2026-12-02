@@ -1,0 +1,137 @@
+/* EVAL: PCALC's PCEVAL on the commands of EVAL.DAT that eval.f90 gives
+   fcalc's FCEVAL: e evaluates and shows, s sets a variable, f defines a
+   function, a assigns a variable's elements, w evaluates with a name
+   standing for a value, k asks about a built-in function's name. Then
+   the variables and functions are cleared, and the arrays and nodes left
+   in use counted. */
+EVAL: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+%INCLUDE 'PCEVAL.INC';
+    DECLARE LINE CHARACTER(200) VARYING, FIELDS(12) CHARACTER(200) VARYING;
+    DECLARE PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE (P, LHS) POINTER, (1 Q, 1 X) LIKE QUANTITY, 1 V LIKE VALUE;
+    DECLARE (NF, K, COUNT) FIXED BINARY(31), DONE BIT(1) ALIGNED INITIAL('0'B);
+    DECLARE DATA FILE RECORD INPUT;
+
+    PCVAL.DIGITS = 15;
+    CALL START_SYMBOLS;
+    OPEN FILE(DATA) TITLE('EVAL.DAT');
+    ON ENDFILE(DATA) DONE = '1'B;
+    READ FILE(DATA) INTO(LINE);
+    DO WHILE (^DONE);
+        CALL SPLIT(LINE);
+        CALL SAY('> ' || LINE);
+
+        SELECT;
+            WHEN (FIELDS(1) = 'e') DO;
+                P = PARSED(FIELDS(2));
+                IF ^FAILED() THEN DO;
+                    CALL EVALUATE(P, Q);
+                    IF ^FAILED() THEN CALL SHOW_QUANTITY(Q, 'ans');
+                    CALL RELEASE(Q);
+                END;
+                CALL FREE_TREE(P);
+                CALL REPORT_SHOWN(FIELDS(2));
+            END;
+
+            WHEN (FIELDS(1) = 's') DO;
+                P = PARSED(FIELDS(3));
+                IF ^FAILED() THEN DO;
+                    CALL EVALUATE(P, Q);
+                    IF FAILED() THEN CALL RELEASE(Q);
+                    ELSE CALL SET_VARIABLE(FIELDS(2), Q);
+                END;
+                CALL FREE_TREE(P);
+                CALL REPORT_SHOWN(FIELDS(3));
+            END;
+
+            WHEN (FIELDS(1) = 'f') DO;
+                COUNT = TO_INTEGER(FIELDS(3));
+                DO K = 1 TO COUNT;
+                    PARAMS(K) = FIELDS(3 + K);
+                END;
+                P = PARSED(FIELDS(4 + COUNT));
+                IF FAILED() THEN CALL FREE_TREE(P);
+                ELSE CALL DEFINE_FUNCTION(FIELDS(2), COUNT, PARAMS, P, FIELDS(4 + COUNT));
+                CALL REPORT_SHOWN(FIELDS(4 + COUNT));
+            END;
+
+            WHEN (FIELDS(1) = 'a') DO;
+                LHS = PARSED(FIELDS(3));
+                P = PARSED(FIELDS(4));
+                IF ^FAILED() THEN DO;
+                    CALL EVALUATE(P, Q);
+                    IF ^FAILED() THEN
+                        IF FIND_VARIABLE(FIELDS(2), X) THEN
+                            IF ASSIGN_INTO(X, LHS, Q) THEN CALL SET_VARIABLE(FIELDS(2), X);
+                            ELSE CALL RELEASE(X);
+                    CALL RELEASE(Q);
+                END;
+                CALL FREE_TREE(LHS);
+                CALL FREE_TREE(P);
+                CALL REPORT_SHOWN(FIELDS(3));
+            END;
+
+            WHEN (FIELDS(1) = 'w') DO;
+                P = PARSED(FIELDS(3));
+                CALL EVALUATE(P, Q);
+                CALL FREE_TREE(P);
+                V = Q.S;
+                CALL RELEASE(Q);
+                P = PARSED(FIELDS(4));
+                IF ^FAILED() THEN DO;
+                    CALL EVALUATE_WITH(P, FIELDS(2), V, Q);
+                    IF ^FAILED() THEN CALL SHOW_QUANTITY(Q, 'ans');
+                    CALL RELEASE(Q);
+                END;
+                CALL FREE_TREE(P);
+                CALL REPORT_SHOWN(FIELDS(4));
+            END;
+
+            WHEN (FIELDS(1) = 'k')
+                IF KNOWN_FUNCTION(FIELDS(2)) THEN CALL SAY(FIELDS(2) || ' is known');
+                ELSE CALL SAY(FIELDS(2) || ' is not known');
+        END;
+        CALL CLEAR_ERROR;
+        READ FILE(DATA) INTO(LINE);
+    END;
+    CLOSE FILE(DATA);
+
+    CALL CLEAR_VARIABLES;
+    CALL CLEAR_FUNCTIONS;
+    CALL SAY('arrays in use ' || TRIM(CHARACTER(ARRAYS_IN_USE())));
+    CALL SAY('nodes in use ' || TRIM(CHARACTER(NODES_IN_USE())));
+
+/* SPLIT puts the fields of TEXT, separated by |, in FIELDS(1:NF). */
+SPLIT: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (START, BAR) FIXED BINARY(31);
+
+    NF = 0;
+    START = 1;
+    DO WHILE ('1'B);
+        BAR = INDEX(SUBSTR(TEXT, START), '|');
+        NF = NF + 1;
+        IF BAR = 0 THEN DO;
+            FIELDS(NF) = SUBSTR(TEXT, START);
+            RETURN;
+        END;
+        FIELDS(NF) = SUBSTR(TEXT, START, BAR - 1);
+        START = START + BAR;
+    END;
+END SPLIT;
+
+/* PARSED is the tree of TEXT. */
+PARSED: PROCEDURE(TEXT) RETURNS(POINTER);
+    DECLARE TEXT CHARACTER(*) VARYING;
+
+    CALL SCAN_LINE(TEXT);
+    RETURN(PARSE_EXPRESSION());
+END PARSED;
+END EVAL;
