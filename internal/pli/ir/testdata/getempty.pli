@@ -1,0 +1,8 @@
+/* GET DATA and PUT DATA with an empty default list (no computational
+   variable to name): the GET's loop has no dispatch, every name in its
+   input NAME; the PUT writes only its semicolon. */
+E: PROCEDURE OPTIONS(MAIN);
+    DECLARE P POINTER;
+    GET STRING('A=1;') DATA;
+    PUT DATA;
+END E;

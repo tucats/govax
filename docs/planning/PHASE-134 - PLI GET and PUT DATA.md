@@ -113,7 +113,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
 5. **The NAME condition** (done 2026-12-02): `PLI$_NAME` signaled with its file and the
    field, ONFILE and DATAFIELD, the main handler's implicit action (a
    message, then on), GET STRING DATA's ERROR in its place.
-6. **The default data list**: GET DATA and PUT DATA with no list, every
+6. **The default data list** (done 2026-12-02): GET DATA and PUT DATA with no list, every
    eligible variable the block can see (A.6), parameters, CONTROLLED and
    BASED cases; the optimizer told (A.9).
 7. **End to end**: IBM's examples (A.12) and the corpus programs; a
@@ -279,13 +279,38 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   a value's part before a line's end, when it goes on to the next line,
   is left out of the text.
 
+- **2026-12-02:** Subtask 6, the default data list. Sema
+  (`defaultData`): the statement's block and each around it, innermost
+  first, each name taken once (so an inner block's name, of any class,
+  hides an outer variable); each variable, a major structure included, is
+  then analyzed as if the list had named it (`dataDirectedItem` on a made
+  `ast.Name`), quietly (`quietly`: the messages, and the record of what
+  was reported, swapped for scratch ones), and left out if that reported
+  an error; the survivors in A.6's order, the outermost block's first.
+  So a READONLY variable (TARGET's error) is in PUT's list and not GET's,
+  a GLOBALREF VALUE constant in neither, a BASED variable only with a
+  declared POINTER chain (a declared locator analyzed then, as at a first
+  reference), a DEFINED one by IBM's rules. A parameter of a procedure
+  with ENTRY statements is left out (govax's choice: the entry used may
+  not have it). The IR: a CONTROLLED variable (or a member of one) is
+  written by PUT DATA only if ALLOCATION says it has a generation, and
+  GET DATA's entry for it is NAME (`PLIG$IO_DATA_NAME`) when it has none,
+  with a list or without. An empty name table (a default list with
+  nothing in it) has no CASEL, only the loop (a CASEL with no targets had
+  looped for ever: found by `datadef.pli` before sema's table was filled
+  in); IR golden `getempty.pli`. The optimizer needed nothing (A.9's
+  concern): a DATA statement's reads and stores are each variable's own
+  loads and stores in the IR, as with a list, so `/OPTIMIZE` sees them;
+  the corpus agrees both ways. `datadirected.sema`'s NOTIMPL for no list
+  is gone; corpus program `testdata/pli/datadef.pli` passes.
+
 ## Where things stand
 
-Subtasks 2 to 5 are done: DATA, its checks and name table are analyzed;
-PUT DATA and GET DATA with a list compile and run; NAME is signaled, with
-ONFILE, DATAFIELD, and its implicit action. Subtask 6, the default data
-list, is next: GET DATA and PUT DATA with no list, every eligible
-variable the statement's block can see (A.6), and the optimizer told.
+Subtasks 2 to 6 are done: GET DATA and PUT DATA, with a list and
+without, compile and run, with NAME, ONFILE, DATAFIELD, and NAME's
+implicit action. Subtask 7, end to end, is next: IBM's examples (A.12)
+and a round trip, PUT DATA's output read back by GET DATA through a file
+and through STRING.
 
 # Part A — the survey (2026-12-01)
 

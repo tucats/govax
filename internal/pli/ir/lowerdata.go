@@ -85,7 +85,14 @@ func (l *lowerer) getData(names []*sema.DataName) {
 		targets[i] = l.pending("a GET DATA's assignment to " + n.Name)
 	}
 
-	l.current.End = &Switch{Index: &Load{From: k, W: Long}, Low: 1, Targets: targets, Default: done}
+	if len(targets) == 0 {
+		// No names (a default list with nothing in it): every name in
+		// the input is NAME, which PLIG$IO_GET_NAME raises itself, and
+		// its answer is always 0.
+		l.current.End = &Branch{If: &Cmp{Rel: Ne, Left: &Load{From: k, W: Long}, Right: &Const{Value: 0, W: Long}}, Then: loop, Else: done}
+	} else {
+		l.current.End = &Switch{Index: &Load{From: k, W: Long}, Low: 1, Targets: targets, Default: done}
+	}
 
 	// The subscripts are Held values to the element's reference: the
 	// slots of the vector PLIG$IO_GET_NAME filled.
@@ -114,6 +121,18 @@ func (l *lowerer) getData(names []*sema.DataName) {
 // bounds (out of them, PLIG$IO_DATA_NAME and back to loop), then the
 // element's value read and assigned.
 func (l *lowerer) getDataEntry(n *sema.DataName, subs *Slot, loop *Block) {
+	// A CONTROLLED variable with no generation can't be assigned: NAME.
+	if major := controlledMajor(&sema.Ref{Sym: n.Sym}); major != nil {
+		bad := l.pending("a GET DATA's CONTROLLED variable not allocated")
+		good := l.pending("a GET DATA's CONTROLLED variable allocated")
+		count := l.allocation(major)
+		l.current.End = &Branch{If: &Cmp{Rel: Eq, Left: count, Right: &Const{Value: 0, W: Long}}, Then: bad, Else: good}
+		l.place(bad)
+		l.add(&Call{Routine: IODataName, Args: []Value{&Addr{Of: Mem{Slot: l.ioState}}}})
+		l.jumpTo(loop)
+		l.place(good)
+	}
+
 	if n.Dims == 0 {
 		l.getScalar(l.placeOf(&sema.Ref{Sym: n.Sym, Locator: n.Locator}), n.Sym.Type)
 
@@ -173,6 +192,50 @@ func (l *lowerer) dataLimits(r *sema.Ref, k int) (Value, Value) {
 // computational type written with its name. A repetitive item is its DO
 // (streamItems).
 func (l *lowerer) putData(item sema.Expr) {
+	if major := controlledMajor(item); major != nil {
+		// A CONTROLLED variable is written only if it has a generation.
+		yes := l.pending("a PUT DATA's CONTROLLED variable allocated")
+		after := l.pending("after a PUT DATA's CONTROLLED variable")
+		count := l.allocation(major)
+		l.current.End = &Branch{If: &Cmp{Rel: Ne, Left: count, Right: &Const{Value: 0, W: Long}}, Then: yes, Else: after}
+		l.place(yes)
+		l.putDataItem(item)
+		l.jumpTo(after)
+		l.place(after)
+
+		return
+	}
+
+	l.putDataItem(item)
+}
+
+// controlledMajor is a DATA item's major structure (or the variable
+// itself) if that is CONTROLLED; else nil.
+func controlledMajor(item sema.Expr) *sema.Symbol {
+	var sym *sema.Symbol
+
+	switch e := item.(type) {
+	case *sema.Ref:
+		sym = e.Sym
+	case *sema.Elem:
+		sym = e.Sym
+	default:
+		return nil
+	}
+
+	if sym.Member != nil {
+		sym = sym.Member.Major
+	}
+
+	if sym.Home() != sema.ControlledHome {
+		return nil
+	}
+
+	return sym
+}
+
+// putDataItem is putData's work, for a variable that has storage.
+func (l *lowerer) putDataItem(item sema.Expr) {
 	switch e := item.(type) {
 	case *sema.Elem:
 		subs := make([]sema.Expr, len(e.Subscripts))

@@ -1,0 +1,36 @@
+/* GET DATA and PUT DATA with no data list (govax's extension): every
+   computational variable the statement can name, block by block, the
+   outermost first, in the order declared; a name hidden by an inner
+   block's left out, a POINTER (alone or a structure's member) left out, a
+   READONLY variable written but not read, a BASED variable reached
+   through its declared pointer, a parameter, a CONTROLLED variable
+   skipped while it has no generation and NAME (ERROR, from a string)
+   for GET then. */
+DATADEF: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31) INITIAL(1);
+    DECLARE S CHARACTER(3) INITIAL('abc');
+    DECLARE K FIXED DECIMAL(3) STATIC READONLY INITIAL(5);
+    DECLARE C FIXED DECIMAL(3) CONTROLLED;
+    DECLARE P POINTER;
+    DECLARE B FIXED DECIMAL(3) BASED(P);
+    DECLARE 1 R,
+              2 X FIXED DECIMAL(1) INITIAL(2),
+              2 Q POINTER;
+
+    ON ERROR PUT SKIP LIST('ERROR', DATAFIELD());
+    ALLOCATE B;
+    B = 7;
+    PUT DATA;
+    CALL INNER(4);
+    GET STRING('C=1;') DATA;
+    ALLOCATE C;
+    C = 9;
+    GET STRING('C=3 I=2 R.X=5 K=6;') DATA;
+    PUT SKIP DATA(C, I, R.X, K);
+
+INNER: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE I CHARACTER(2) INITIAL('in');
+    PUT SKIP DATA;
+END INNER;
+END DATADEF;

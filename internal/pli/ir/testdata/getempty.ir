@@ -1,0 +1,33 @@
+static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  8.B
+  +13  'SYSPRINT'
+routine E main frame 148
+  slot  P      -8    4   POINTER
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -104  96  a GET or PUT statement's state
+  slot  $T2    -112  8   a GET's field: its address and length
+  slot  $T3    -144  32  a GET DATA's subscripts
+  slot  $T4    -148  4   a GET DATA's name's entry
+  datum $K1    text "A=1;"
+  datum $K2    descriptor S T length 4 -> $K1
+  datum $K3    text ""
+  datum $K4    descriptor S T length 0 -> $K3
+B1:
+  ; line 4
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
+  ; line 6
+  call PLIG$IO_BEGIN(addr($T1), 136.L, addr($K2), 0.L, 0.L, 0.L, 0.L, 0.L)
+  jump B2
+B2:  ; a GET DATA's next name
+  call $T4 = PLIG$IO_GET_NAME(addr($T1), addr($K4), addr($T3))
+  branch ne($T4.L, 0.L) B2 B3
+B3:  ; a GET DATA's end
+  call PLIG$IO_END(addr($T1))
+  ; line 7
+  call PLIG$IO_BEGIN(addr($T1), 129.L, addr(SYSPRINT), 0.L, 0.L, 0.L, 0.L, 0.L)
+  call PLIG$IO_END(addr($T1))
+  ; line 8
+  return 1.L

@@ -49,6 +49,7 @@
 21:5     GET FILE(SYSIN) DATA(B, A, IN.PRICE, IN, ROWS.V) NAMES(B, A, IN.PRICE.RETAIL, IN.PRICE.WHOLESALE, IN.NAME, ROWS.V(*,*))
 22:5     GET FILE(F) DATA(Q->BQ, Q->QB->BB, CD, X) NAMES(BQ, BB, CD, X(*,*))
 23:5     GET STRING(STR) DATA(C) NAMES(C)
+35:5     PUT FILE(SYSPRINT) DATA(A, I, B, C, X, Z, PIC, IN, ROWS, MIXED, U, Q->BQ, Q->QB->BB, STR, CD, SS) NAMES(A, I, B, C, X(*,*), Z, PIC, IN.PRICE.RETAIL, IN.PRICE.WHOLESALE, IN.NAME, ROWS.K(*), ROWS.V(*,*), MIXED.N, U.W, U.H, BQ, BB, STR, CD, SS(*))
 37:5     ON NAME(F) CELL(0) BEGIN
 38:9       PUT FILE(SYSPRINT) LIST(ONFILE():CHAR(31) VAR, DATAFIELD():CHAR(255) VAR)
 39:5     END
@@ -78,5 +79,4 @@
 32:14 DATASUBSCRIPT a GET DATA item can't have subscripts: the input names the elements it assigns
 33:14 DATAREPEAT a GET DATA can't have a repetitive item
 34:17 STREAMMODE a PUT statement takes only one of the LIST, EDIT, and DATA options
-35:9 NOTIMPL GET DATA and PUT DATA with no data list is not implemented yet
 42:8 CONDFILE the NAME condition needs a file reference in parentheses (15.1.4)

@@ -1,9 +1,12 @@
 package sema
 
 import (
+	"maps"
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/ast"
+	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // Data-directed transmission, GET DATA and PUT DATA (PHASE-134), govax's
@@ -79,18 +82,19 @@ func (n *dataNames) add(sym *Symbol, locator Expr) {
 }
 
 // dataOption analyzes a GET's or PUT's DATA option: each item of its data
-// list, and the name table they make. A DATA option with no list (every
-// variable the block can name) is not done yet.
+// list, and the name table they make; with no list, the default list
+// (defaultData).
 func (a *analyzer) dataOption(stmt *Stream, o *ast.Option) bool {
 	stmt.Mode = DataMode
+	names := &dataNames{seen: map[*Symbol]bool{}}
 
 	if o.Items == nil {
-		a.notImpl(o.Pos, "GET DATA and PUT DATA with no data list")
+		a.defaultData(stmt, o.Pos, names)
+		stmt.Names = names.list
 
-		return false
+		return true
 	}
 
-	names := &dataNames{seen: map[*Symbol]bool{}}
 	ok := true
 
 	for _, item := range o.Items {
@@ -104,6 +108,77 @@ func (a *analyzer) dataOption(stmt *Stream, o *ast.Option) bool {
 	stmt.Names = names.list
 
 	return ok
+}
+
+// defaultData is a DATA option's default list (PHASE-134's A.6): "all
+// computational variables that could be named in a data-directed
+// statement", which govax takes as every variable whose name is known at
+// the statement, its own block's and every containing block's, less those
+// a name of an inner block hides; each as if the list had named it, and
+// left out, silently, if it couldn't be named there (a constant, a
+// READONLY variable for a GET, one of no computational type, a BASED
+// variable with no declared pointer, a DEFINED one IBM's rules refuse).
+// They are taken in the order declared, block by block, the outermost
+// first. Structures' members aren't names of their own here: a structure
+// brings its computational leaves. A parameter of a procedure with ENTRY
+// statements is left out too, since the entry the procedure was called
+// through may not have it (govax's choice).
+func (a *analyzer) defaultData(stmt *Stream, pos source.Pos, names *dataNames) {
+	seen := map[string]bool{}
+
+	var blocks [][]*Symbol
+
+	for b := a.block; b != nil; b = b.Parent {
+		var own []*Symbol
+
+		for _, sym := range b.Symbols {
+			if seen[sym.Name] {
+				continue
+			}
+
+			seen[sym.Name] = true
+
+			if sym.Parameter && len(b.Entries) > 0 {
+				continue
+			}
+
+			if sym.Class == Variable && (sym.Member == nil || sym.Member.Major == sym) && !sym.broken {
+				own = append(own, sym)
+			}
+		}
+
+		blocks = append(blocks, own)
+	}
+
+	for i := len(blocks) - 1; i >= 0; i-- {
+		for _, sym := range blocks[i] {
+			e := a.quietly(func() Expr {
+				return a.dataDirectedItem(&ast.Name{Name: sym.Name, Pos: pos}, stmt.Get, names)
+			})
+			if e != nil {
+				stmt.Items = append(stmt.Items, e)
+			}
+		}
+	}
+}
+
+// quietly analyzes something whose messages nobody should see: it returns
+// what f returns, or nil if f reported an error, and reports nothing (the
+// messages, and the record of what was reported, as they were before).
+func (a *analyzer) quietly(f func() Expr) Expr {
+	messages, reported := a.messages, a.reported
+	a.messages, a.reported = &diag.List{}, maps.Clone(reported)
+
+	e := f()
+	scratch := a.messages
+
+	a.messages, a.reported = messages, reported
+
+	if worst, any := scratch.Worst(); any && worst >= diag.Error {
+		return nil
+	}
+
+	return e
 }
 
 // dataDirectedItem analyzes one item of a DATA list, adding the element

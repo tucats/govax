@@ -1,0 +1,7 @@
+I=             1        S='abc' K=     5        B=     7        R.X=   2;
+S='abc' K=     5        B=     7        R.X=   2        N=             4
+I='in';
+ERROR   C=1
+ERROR   K=6
+C=     3        I=             2        R.X=   5        K=     5;
+  $STATUS == "%X00000001"
