@@ -437,9 +437,9 @@ own before the close-out; the author's choice.
 The plan is accepted with the survey's recommendations (A.12), and:
 
 1. **A.1 and A.2**: as A.12 proposes.
-2. **Extensions**: group A whole, B1 to B4, C1 (A.12's picks). C2 only if
-   A.4.1 is done, which the survey left to the author; B5, C3, and C4 weren't
-   recommended and aren't planned unless the author asks. Group D not.
+2. **Extensions**: group A whole, B1 to B5, and C1 to C4, for completeness
+   at a reasonable cost (C2 with A.4.1; B5, C2, C3, and C4 added at a second
+   reading the same day). Group D not.
 3. **COMPLEX is a phase of its own**, before the close-out: **Phase 136**
    (`PHASE-136 - PLI COMPLEX.md`), the close-out renumbered 137. **FIXED too,
    and H_floating**: FIXED BINARY and FIXED DECIMAL COMPLEX, and complex H
@@ -452,8 +452,7 @@ The plan is accepted with the survey's recommendations (A.12), and:
    (`FOR$SECNDS` is `FTN$SECNDS`), with a table of those a PL/I program is
    likely to call. *Not planned* for FTNRTL itself.
 6. **A new simh run**: yes, P1, P2, and P3; P4 goes with Phase 136.
-7. **The fittings of C2 and C3** to VAX-11 PL/I: as described, should either
-   be done.
+7. **The fittings of C2 and C3** to VAX-11 PL/I: as described.
 
 And one change the survey didn't list, from the author's review with other
 developers: **GOVAX$PLIRTL is renamed PLIGRTL** (PLIGRTL.EXE in SYS$SHARE).
@@ -471,8 +470,8 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 - **Then the defects** (A.3), DATE and TIME first.
 - **Then the gaps** of A.1 and A.2, which an ordinary VAX-11 PL/I program
   could meet.
-- **Then the extensions**, group A and B1 to B4 (C2 only on the author's
-  word, with A.4.1). Each is
+- **Then the extensions**, groups A and B whole and C2 to C4 (with A.4.1).
+  Each is
   accepted without remark and listed in PLI.md's chapter 19, as GET and PUT
   DATA are, with a corpus program of its own; none is used by PCALC.
 - **The probe round** (P1 to P3) whenever its programs are ready; the author
@@ -502,8 +501,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   the old file, if left, is harmless.)
 - **The `GOVAX` facility** of the run-time library's own causes
   (GOVAX-I-NOGENERATION, GOVAX-I-FREENULL) is left: those are govax's
-  messages, not the library's name. *(Open: the author may want them
-  renamed with the library.)*
+  messages, not the library's name (the author, 2026-12-02).
 
 ## Subtasks
 
@@ -521,9 +519,12 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 8. **Extensions, B1 and B2**: array expressions, cross sections, the array
    built-ins.
 9. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family.
-10. **Extension C2, if the author wants it**: CONVERSION with ONSOURCE and
-    ONCHAR, and with it A.4.1 (an ERROR ON-unit's return going on with the
-    next item); C3, C4, and B5 join it only on the author's word.
+10. **Extensions B5 and C2 to C4**: the integer and bit built-ins (REM,
+    IAND, IOR, IEOR, INOT, ISLL, ISRL, RAISE2, PRECISION, SUBTRACT);
+    CONVERSION with ONSOURCE and ONCHAR, and with it A.4.1 (an ON-unit's
+    return going on with the next item); SUBSCRIPTRANGE, STRINGRANGE, and
+    SIZE with condition prefixes and `/CHECK`; programmer-named conditions.
+    May split in two at its start.
 11. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
     the simh VAX, oracle tests; DEVIATIONS.md's two entries settled.
 12. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
@@ -548,3 +549,5 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   close-out renumbered 137; PCALC stays VAX-11 PL/I; no FOR$ aliases; a new
   simh run; and GOVAX$PLIRTL to be renamed PLIGRTL, subtask 2. Part B and
   the subtasks written; `PHASE-136 - PLI COMPLEX.md` planned.
+- **2026-12-02:** The author's second reading: B5, C2, C3, and C4 taken
+  too (subtask 10); the `GOVAX` message facility stays. Subtask 1 done.
