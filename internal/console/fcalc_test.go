@@ -45,14 +45,14 @@ func fcalcConsole(t *testing.T, paging bool) (*Dispatcher, *Console, *bytes.Buff
 }
 
 // buildFcalc copies fcalc's sources to the volume and compiles each (with
-// FORTRAN's qualifiers, after /G_FLOATING) in compiles.txt's order, assembles
-// it, and links FCALC.EXE. Each step must say nothing.
+// FORTRAN's qualifiers, after /G_FLOATING) in compiles.txt's order, to its
+// object, and links FCALC.EXE. Each step must say nothing.
 func buildFcalc(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, qualifiers string) {
 	t.Helper()
 	buildFcalcLinked(t, d, c, buf, qualifiers, "")
 }
 
-// buildFcalcLinked is buildFcalc with MACRO's and LINK's qualifiers too:
+// buildFcalcLinked is buildFcalc with LINK's qualifiers too:
 // "/DEBUG" makes an image RUN starts under the debugger.
 func buildFcalcLinked(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, qualifiers, linked string) {
 	t.Helper()
@@ -82,10 +82,6 @@ func buildFcalcLinked(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer
 
 	for _, name := range modules {
 		commands = append(commands, "FORTRAN/G_FLOATING"+qualifiers+" "+name)
-	}
-
-	for _, name := range modules {
-		commands = append(commands, "MACRO"+linked+" "+name)
 	}
 
 	// The main program first, so the image is named for it.

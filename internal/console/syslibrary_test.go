@@ -322,7 +322,7 @@ func TestSystemFortranLibrary(t *testing.T) {
 		"      INTEGER GOVAX_ANSWER",
 		"      PARAMETER (GOVAX_ANSWER = 42)")
 	quietly(t, run, "LIBRARY/TEXT SYS$LIBRARY:FORSYSDEF.TLB ANSWER.TXT/MODULE=GOVAX_TEST")
-	quietly(t, run, "FORTRAN LIBUSE", "MACRO LIBUSE", "LINK LIBUSE")
+	quietly(t, run, "FORTRAN LIBUSE", "LINK LIBUSE")
 
 	if got, want := libraryRun(run, "LIBUSE"), "          1          42\n  $STATUS == \"%X00000001\"\n"; got != want {
 		t.Errorf("LIBUSE:\n%q\nwant:\n%q", got, want)

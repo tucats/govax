@@ -478,11 +478,11 @@ func TestPcalcModules(t *testing.T) {
 
 			for _, m := range driver.fortran {
 				copyToVolume(t, c, filepath.Join(fcalcSourceDirectory, strings.ToLower(m)+".f90"), m+".F90")
-				commands = append(commands, "FORTRAN/G_FLOATING "+m, "MACRO "+m)
+				commands = append(commands, "FORTRAN/G_FLOATING "+m)
 			}
 
 			copyToVolume(t, c, filepath.Join(dir, driver.name+".f90"), "F"+upper+".F90")
-			commands = append(commands, "FORTRAN/G_FLOATING F"+upper, "MACRO F"+upper,
+			commands = append(commands, "FORTRAN/G_FLOATING F"+upper,
 				"LINK F"+upper+","+strings.Join(driver.fortran, ","))
 
 			includes, err := filepath.Glob(filepath.Join(pcalcSourceDirectory, "*.inc"))
@@ -651,7 +651,7 @@ func TestPcalcDigits(t *testing.T) {
 	dir := filepath.Join(pcalcDirectory, "digits")
 	copyToVolume(t, c, filepath.Join(dir, "digfor.f90"), "DIGFOR.F90")
 	copyToVolume(t, c, filepath.Join(dir, "digpli.pli"), "DIGPLI.PLI")
-	buildQuietly(t, d, buf, "FORTRAN/G_FLOATING DIGFOR", "MACRO DIGFOR", "LINK DIGFOR",
+	buildQuietly(t, d, buf, "FORTRAN/G_FLOATING DIGFOR", "LINK DIGFOR",
 		"PLI/G_FLOAT DIGPLI", "LINK DIGPLI")
 
 	fortranOut, pliOut := shareRun(t, d, buf, "DIGFOR"), shareRun(t, d, buf, "DIGPLI")

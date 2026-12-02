@@ -231,7 +231,7 @@ func TestFor81PositionOracle(t *testing.T) {
 		fortranBuild(t, d, c, buf, name, fixedForm(program))
 
 		out := strings.ReplaceAll(shareRun(t, d, buf, name), "\r\n", "\n")
-		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*,"+name+".MAR;*") // the volume is small
+		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*") // the volume is small
 
 		if len(answers) != len(oc.steps) {
 			t.Fatalf("#%d: VMS's run has %d statements, the case %d", oc.number, len(answers), len(oc.steps))

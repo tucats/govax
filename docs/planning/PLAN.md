@@ -187,6 +187,7 @@ questions, and a progress log extended as that phase is worked.
 | 135 | [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) | The PL/I program's errata: every NOTIMPL and deferred item of Phases 119–134, the probes still to run on the simh VAX, what PCALC wrote around, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (COMPLEX among the candidates) — planned 2026-12-02, its survey reviewed by the author the same day; GOVAX$PLIRTL renamed PLIGRTL (subtask 2) |
 | 136 | [PHASE-136 - PLI COMPLEX](PHASE-136%20-%20PLI%20COMPLEX.md) | COMPLEX data from IBM's PL/I, a govax extension: FLOAT and FIXED, F, D, G, and H, the built-ins and pseudovariables, MTHRTL's and OTS$'s complex routines (the run-time library's own for H), the C format item — planned 2026-12-02, split from the errata at its review |
 | 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02 |
+| 138 | [PHASE-138 - FORTRAN object by default](PHASE-138%20-%20FORTRAN%20object%20by%20default.md) | FORTRAN writes the object by default, its MACRO assembled in memory as PLI's is; the `.MAR` file with `/MACRO` or `/DEBUG` — planned and done 2026-12-02 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct

@@ -31,16 +31,15 @@ $ modules = "FCPLATFORM,FCKINDS,FCMESSAGES,FCVALUES,FCARRAYS,FCLEXER," + -
 $ n = 0
 $ compile:
 $ module = f$element(n, ",", modules)
-$ if module .eqs. "," then goto assemble
+$ if module .eqs. "," then goto link
 $ fortran/g_floating 'module'
-$ macro/nolist 'module'
 $ n = n + 1
 $ goto compile
-$ assemble:
+$ link:
 $ link/executable=fcalc fcalc,fcplatform,fckinds,fcmessages,fcvalues,-
     fcarrays,fclexer,fctree,fcsymbols,fcfuncs,fcpoly,fcmatrix,fceval,-
     fcnumeric,fcplot,fcstate
-$ delete *.mar;*,*.obj;*,*.f90$mod;*
+$ delete *.obj;*,*.f90$mod;*
 $ if f$edit(p1,"UPCASE") .eqs. "INSTALL" then copy/quiet fcalc.exe sys$system:fcalc.exe
 $ set default 'saved_default'
 $ write sys$output "FCALC.EXE built"

@@ -203,7 +203,6 @@ func TestFortranCodeRuns(t *testing.T) {
 		}
 
 		shareFindRun(t, d, "FORTRAN RUN1")
-		shareFindRun(t, d, "MACRO RUN1")
 		shareFindRun(t, d, "MACRO PUT")
 		shareFindRun(t, d, "LINK RUN1,PUT")
 

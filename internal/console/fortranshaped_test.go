@@ -93,7 +93,6 @@ func TestFortranShapedFromMACRO(t *testing.T) {
 	}
 
 	shareFindRun(t, d, "FORTRAN SHOWV")
-	shareFindRun(t, d, "MACRO SHOWV")
 	shareFindRun(t, d, "MACRO SHAPEM")
 	shareFindRun(t, d, "LINK SHAPEM,SHOWV")
 	shareFindRun(t, d, `SHAPEM :== $DUA1:[000000]SHAPEM`)

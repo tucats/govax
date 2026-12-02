@@ -978,7 +978,8 @@ func (d *Dispatcher) bindGrammar() {
 	})
 
 	// docs/planning/PHASE-74 - FORTRAN plan.md: FORTRAN compiles FORTRAN sources
-	// into MACRO-32 sources (dclcmd.Context.Fortran, internal/fortran).
+	// into object modules, through MACRO-32 assembled in memory, and MACRO-32
+	// sources on request (dclcmd.Context.Fortran, internal/fortran; Phase 138).
 	g.Bind("FORTRAN", func(id int64, r *dcl.Result) error {
 		names := r.List("SOURCES")
 		items := r.Items("SOURCES")
@@ -992,7 +993,9 @@ func (d *Dispatcher) bindGrammar() {
 			Sources:        sources,
 			SourceHost:     r.ParamPresent("SOURCES", "HOST"),
 			Macro:          r.String("MACRO"),
-			NoMacro:        r.Present("MACRO") && r.Negated("MACRO"),
+			MacroGiven:     r.Present("MACRO") && !r.Negated("MACRO") && !r.Defaulted("MACRO"),
+			Object:         r.String("OBJECT"),
+			NoObject:       r.Present("OBJECT") && r.Negated("OBJECT"),
 			ExtendSource:   r.Present("EXTEND_SOURCE") && !r.Negated("EXTEND_SOURCE"),
 			DLines:         r.Present("D_LINES") && !r.Negated("D_LINES"),
 			NoI4:           r.Present("I4") && r.Negated("I4"),
@@ -1021,8 +1024,6 @@ func (d *Dispatcher) bindGrammar() {
 			StandardGiven:  r.Present("STANDARD") && !r.Negated("STANDARD") && !r.Defaulted("STANDARD"),
 			Debug:          nonEmpty(r.List("DEBUG")),
 			DebugGiven:     r.Present("DEBUG") && !r.Negated("DEBUG") && !r.Defaulted("DEBUG"),
-			Object:         r.Present("OBJECT") && !r.Negated("OBJECT") && !r.Defaulted("OBJECT"),
-			ObjectFile:     r.String("OBJECT"),
 			Continuations: dclcmd.FortranContinuations{
 				Given: r.Present("CONTINUATIONS"),
 				Lines: r.Int("CONTINUATIONS"),

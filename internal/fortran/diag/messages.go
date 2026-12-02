@@ -18,6 +18,12 @@ var messages = map[string]kind{
 	// the feature silently missing (Decision 1).
 	"NOTIMPL": {Error, "%s is not implemented yet"},
 
+	// COMPILERBUG is a mistake in the compiler itself, found after
+	// compiling: its MACRO-32 has a message when the FORTRAN command
+	// assembles it for the object (dclcmd's fortranobject.go), which it
+	// never should.
+	"COMPILERBUG": {Fatal, "the compiler failed on this program (%s); please report it"},
+
 	// NOLISTING is a qualifier that only says what a listing holds, on a command
 	// that doesn't ask for one.
 	"NOLISTING": {Informational, "%s has no effect without /LIST"},

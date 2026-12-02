@@ -155,7 +155,6 @@ func TestFortranKeyedArguments(t *testing.T) {
 			}
 
 			shareFindRun(t, d, "FORTRAN"+mode.qualifier+" KEYS")
-			shareFindRun(t, d, "MACRO KEYS")
 			shareFindRun(t, d, "MACRO KEYSTUB")
 			shareFindRun(t, d, "LINK KEYS,KEYSTUB")
 

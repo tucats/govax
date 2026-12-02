@@ -140,7 +140,6 @@ func TestRun_oneShotsOnSystemVolume(t *testing.T) {
 	hostFile(t, dir, "libuse.for", libraryUser)
 
 	quietOnce(t, fortranCommand([]string{fortran + ".for"}, fortranFlags{}))
-	quietOnce(t, macroCommand(fortran+".mar", macroFlags{}))
 	quietOnce(t, linkCommand([]string{fortran}, linkFlags{}))
 
 	if got, want := runOnce(t, nil, runCommand(fortran+".exe", runFlags{})), "          1          42\n"; got != want {

@@ -59,7 +59,7 @@ func TestFortranIOSignals(t *testing.T) {
 
 			buf.Reset()
 
-			for _, command := range []string{"FORTRAN SIGNAL", "MACRO SIGNAL", "LINK SIGNAL"} {
+			for _, command := range []string{"FORTRAN SIGNAL", "LINK SIGNAL"} {
 				shareFindRun(t, d, command)
 
 				if out := buf.String(); out != "" {
@@ -139,7 +139,7 @@ func TestFortranFormattedInput(t *testing.T) {
 
 		deleteFilesAfter(t, d, "FIN")
 
-		for _, command := range []string{"FORTRAN FIN", "MACRO FIN", "LINK FIN"} {
+		for _, command := range []string{"FORTRAN FIN", "LINK FIN"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {
@@ -192,7 +192,7 @@ func TestFortranVFEInput(t *testing.T) {
 
 		deleteFilesAfter(t, d, "VIN")
 
-		for _, command := range []string{"FORTRAN VIN", "MACRO VIN", "LINK VIN"} {
+		for _, command := range []string{"FORTRAN VIN", "LINK VIN"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {
@@ -252,7 +252,7 @@ func TestFortranIntegerInput(t *testing.T) {
 
 		deleteFilesAfter(t, d, "IIN")
 
-		for _, command := range []string{"FORTRAN IIN", "MACRO IIN", "LINK IIN"} {
+		for _, command := range []string{"FORTRAN IIN", "LINK IIN"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {
@@ -318,7 +318,7 @@ func TestFortranListInput(t *testing.T) {
 
 		deleteFilesAfter(t, d, "LIN")
 
-		for _, command := range []string{"FORTRAN LIN", "MACRO LIN", "LINK LIN"} {
+		for _, command := range []string{"FORTRAN LIN", "LINK LIN"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {
@@ -355,7 +355,7 @@ func TestFortranListInput(t *testing.T) {
 
 		deleteFilesAfter(t, d, "LBAD")
 
-		for _, command := range []string{"FORTRAN LBAD", "MACRO LBAD", "LINK LBAD"} {
+		for _, command := range []string{"FORTRAN LBAD", "LINK LBAD"} {
 			shareFindRun(t, d, command)
 		}
 
@@ -409,7 +409,7 @@ func TestFortranNamelist(t *testing.T) {
 
 		deleteFilesAfter(t, d, "NML")
 
-		for _, command := range []string{"FORTRAN NML", "MACRO NML", "LINK NML"} {
+		for _, command := range []string{"FORTRAN NML", "LINK NML"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {
@@ -490,7 +490,7 @@ func TestFortranFloatInput(t *testing.T) {
 
 		deleteFilesAfter(t, d, "FIN")
 
-		for _, command := range []string{"FORTRAN FIN", "MACRO FIN", "LINK FIN"} {
+		for _, command := range []string{"FORTRAN FIN", "LINK FIN"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {
@@ -550,7 +550,7 @@ func TestFortranErrsns(t *testing.T) {
 
 		deleteFilesAfter(t, d, "ERRS")
 
-		for _, command := range []string{"FORTRAN ERRS", "MACRO ERRS", "LINK ERRS"} {
+		for _, command := range []string{"FORTRAN ERRS", "LINK ERRS"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {

@@ -39,7 +39,7 @@ func volumeFile(t *testing.T, c *Context, name string) ([]string, string) {
 func TestModuleFileWritten(t *testing.T) {
 	c, out := newFortranContext(t, map[string][]string{"SHAPES.F90": shapesModule, "P.F90": shapesUser})
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("SHAPES")}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("SHAPES"), MacroGiven: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("err %v, output %q", err, out)
 	}
 
@@ -48,7 +48,7 @@ func TestModuleFileWritten(t *testing.T) {
 		t.Fatalf("%s: %q", name, lines)
 	}
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("P")}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("P"), MacroGiven: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("the user: err %v, output %q", err, out)
 	}
 
@@ -113,8 +113,8 @@ func writeVolumeFile(t *testing.T, c *Context, name string, lines []string) {
 }
 
 // TestModuleFileErrors checks that a compilation with an error writes no
-// module file, even of a module that compiled, and that /NOMACRO still writes
-// one.
+// module file, even of a module that compiled, and that /NOOBJECT, which
+// writes no MACRO file either, still writes one.
 func TestModuleFileErrors(t *testing.T) {
 	bad := append(append([]string{}, shapesModule...), "program q", "  x = ", "end")
 
@@ -130,14 +130,14 @@ func TestModuleFileErrors(t *testing.T) {
 
 	c, _ = newFortranContext(t, map[string][]string{"SHAPES.F90": shapesModule})
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("SHAPES"), NoMacro: true}); err != nil {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("SHAPES"), NoObject: true}); err != nil {
 		t.Fatal(err)
 	}
 
 	volumeFile(t, c, "SHAPES.F90$MOD")
 
 	if _, _, err := c.ContainerSession.ReadRecordFile(rms.FileLocation{Name: "SHAPES.MAR"}, rms.TextRecords); err == nil {
-		t.Error("a MACRO file with /NOMACRO")
+		t.Error("a MACRO file without /MACRO")
 	}
 }
 
@@ -158,18 +158,18 @@ func TestModuleSearch(t *testing.T) {
 	writeVolumeFile(t, c, "DUA0:[SRC]P.F90", shapesUser)
 
 	// A module written to [MODS], found there by a user given /MODULE.
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]SHAPES"), ModuleDir: "[MODS]", NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]SHAPES"), ModuleDir: "[MODS]", NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("err %v, output %q", err, out)
 	}
 
 	volumeFile(t, c, "DUA0:[MODS]SHAPES.F90$MOD")
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), ModuleDir: "[MODS]", NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), ModuleDir: "[MODS]", NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("with /MODULE: err %v, output %q", err, out)
 	}
 
 	// Not found in the default directory or the source's.
-	err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), NoMacro: true})
+	err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), NoObject: true})
 	if err == nil || !strings.Contains(out.String(), "MODNOTFOUND") ||
 		!strings.Contains(out.String(), "DUA0:[000000]SHAPES.F90$MOD;") || !strings.Contains(out.String(), "DUA0:[SRC]SHAPES.F90$MOD;") {
 		t.Fatalf("err %v, output %q", err, out)
@@ -178,7 +178,7 @@ func TestModuleSearch(t *testing.T) {
 	// /MODULE_PATH, and FORT$MODULES when it isn't given.
 	out.Reset()
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), ModulePath: []string{"[LIB1]", "[MODS]"}, NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), ModulePath: []string{"[LIB1]", "[MODS]"}, NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("with /MODULE_PATH: err %v, output %q", err, out)
 	}
 
@@ -186,16 +186,16 @@ func TestModuleSearch(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("with FORT$MODULES: err %v, output %q", err, out)
 	}
 
 	// A module file beside the source.
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]SHAPES"), ModuleDir: "[SRC]", NoMacro: true}); err != nil {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]SHAPES"), ModuleDir: "[SRC]", NoObject: true}); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), ModulePath: []string{"[LIB1]"}, NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("[SRC]P"), ModulePath: []string{"[LIB1]"}, NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("beside the source: err %v, output %q", err, out)
 	}
 
@@ -225,7 +225,7 @@ func TestModuleSearchHost(t *testing.T) {
 
 	c, out := newFortranContext(t, nil)
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(src, "shapes")), SourceHost: true, ModuleDir: mods, NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(src, "shapes")), SourceHost: true, ModuleDir: mods, NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("err %v, output %q", err, out)
 	}
 
@@ -233,7 +233,7 @@ func TestModuleSearchHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(src, "p")), SourceHost: true, ModuleDir: mods, NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(src, "p")), SourceHost: true, ModuleDir: mods, NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("the user: err %v, output %q", err, out)
 	}
 
@@ -242,7 +242,7 @@ func TestModuleSearchHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(src, "p")), SourceHost: true, ModuleDir: mods, NoMacro: true}); err != nil || out.Len() != 0 {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(src, "p")), SourceHost: true, ModuleDir: mods, NoObject: true}); err != nil || out.Len() != 0 {
 		t.Fatalf("in the other case: err %v, output %q", err, out)
 	}
 
@@ -263,7 +263,7 @@ func TestModuleStampLink(t *testing.T) {
 	c, out := newFortranContext(t, map[string][]string{"SHAPES.F90": shapesModule, "P.F90": shapesUser})
 
 	for _, name := range []string{"SHAPES", "P"} {
-		if err := c.Fortran(FortranOptions{Sources: FortranSources(name), Object: true}); err != nil {
+		if err := c.Fortran(FortranOptions{Sources: FortranSources(name)}); err != nil {
 			t.Fatalf("%s: err %v, output %q", name, err, out)
 		}
 	}
@@ -277,7 +277,7 @@ func TestModuleStampLink(t *testing.T) {
 	changed := append(shapesModule[:2:2], append([]string{"  integer :: calls"}, shapesModule[2:]...)...)
 	writeVolumeFile(t, c, "SHAPES.F90", changed)
 
-	if err := c.Fortran(FortranOptions{Sources: FortranSources("SHAPES"), Object: true}); err != nil {
+	if err := c.Fortran(FortranOptions{Sources: FortranSources("SHAPES")}); err != nil {
 		t.Fatal(err)
 	}
 

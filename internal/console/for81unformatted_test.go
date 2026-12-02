@@ -239,7 +239,7 @@ func TestFor81UnformattedOracle(t *testing.T) {
 		fortranBuild(t, d, c, buf, name, fixedForm(program))
 
 		out := strings.ReplaceAll(shareRun(t, d, buf, name), "\r\n", "\n")
-		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*,"+name+".MAR;*")
+		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*")
 
 		var want strings.Builder
 

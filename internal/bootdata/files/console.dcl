@@ -971,13 +971,16 @@ grammar console
     !
     ! govax-native extension (docs/PHASE-74 - FORTRAN plan.md, Decision
     ! 18; internal/console + internal/fortran + internal/rms): FORTRAN
-    ! compiles FORTRAN source files into MACRO-32 source files, which
-    ! MACRO assembles. SOURCES is a comma-separated list, each compiled to
-    ! its own MACRO file, and its /HOST applies to each, as LINK's does to
-    ! its objects. MACRO is /[NO]MACRO[=file], the output as MACRO's
-    ! /OBJECT is its object: with no value (the empty default), or no
-    ! qualifier at all, the MACRO file is the source's name with type
-    ! MAR, and /NOMACRO compiles without writing one. EXTEND_SOURCE and
+    ! compiles FORTRAN source files into object modules, the compiler's
+    ! MACRO-32 assembled in the same command (docs/planning/PHASE-138 -
+    ! FORTRAN object by default.md). SOURCES is a comma-separated list,
+    ! each compiled to its own object, and its /HOST applies to each, as
+    ! LINK's does to its objects. OBJECT is /[NO]OBJECT[=file]: with no
+    ! value (the empty default), or no qualifier at all, the object is the
+    ! source's name with type OBJ, and /NOOBJECT writes none. MACRO is
+    ! /[NO]MACRO[=file], the MACRO-32 source written too, only when asked
+    ! (or by /DEBUG with SYMBOLS, which the debugger reads): with no value,
+    ! the source's name with type MAR. EXTEND_SOURCE and
     ! D_LINES are VAX FORTRAN's /[NO]EXTEND_SOURCE (statements to column
     ! 132) and /[NO]D_LINES (compile the debugging lines), and
     ! CONTINUATIONS is /CONTINUATIONS=n, the most continuation lines a
@@ -995,8 +998,7 @@ grammar console
     ! compiled code looks out for (sema.Checks), and WARNINGS is /[NO]WARNINGS[=(keyword,...)], what
     ! the compiler says beyond errors (diag.Warnings), and STANDARD is /[NO]STANDARD[=(keyword,...)], what
     ! to flag as an extension to FORTRAN-77 (sema.Conformance), DEBUG is /[NO]DEBUG[=(keyword,...)], what
-    ! MACRO is to write for the debugger (fortran.Debug), and OBJECT is /[NO]OBJECT[=file], MACRO run on
-    ! the result (empty default: the source's name with type OBJ), and F77 is /[NO]F77, FORTRAN-66's reading
+    ! MACRO is to write for the debugger (fortran.Debug), and F77 is /[NO]F77, FORTRAN-66's reading
     ! of what FORTRAN-77 changed, and RECURSIVE is /[NO]RECURSIVE, every
     ! subprogram recursive, as if each said RECURSIVE (docs/PHASE-89). F90 is
     ! /[NO]F90, Fortran 90's reading of the texts it and VAX FORTRAN read

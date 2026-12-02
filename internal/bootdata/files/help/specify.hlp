@@ -45,7 +45,7 @@
 2 Output_files
 
    A file a utility makes from another (MACRO's object and listing,
-   FORTRAN's MACRO file and listing, LINK's image and map, LIBRARY's
+   FORTRAN's object, MACRO file, and listing, LINK's image and map, LIBRARY's
    output and listing, ANALYZE's report) is named by default for its
    input, with the output's own type, in the default directory (see SET
    DEFAULT), as on VMS.  With the default DUA1:[WORK], MACRO [SRC]HELLO

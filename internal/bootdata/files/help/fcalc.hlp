@@ -539,7 +539,7 @@
    each a Fortran 90 module but FCALC.F90, the main program. They are
    commented for a reader learning Fortran 90 and numerical programming.
    BUILDFCALC.COM, beside them, compiles each module (/G_FLOATING: fcalc
-   needs G_floating's range), assembles and links them:
+   needs G_floating's range) and links them:
 
      $ @SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]BUILDFCALC INSTALL
 

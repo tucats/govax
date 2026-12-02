@@ -100,7 +100,7 @@ func TestFortran_host(t *testing.T) {
 
 		buf.Reset()
 
-		if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(filepath.Join(dir, tc.typed))}); err != nil {
+		if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, NoObject: true, Sources: dclcmd.FortranSources(filepath.Join(dir, tc.typed))}); err != nil {
 			t.Errorf("%s: Fortran: %v", tc.typed, err)
 
 			continue
@@ -135,7 +135,7 @@ func TestFortran_header(t *testing.T) {
 	writeHostFile(t, src, fortranSource)
 	t.Chdir(filepath.Dir(src)) // where the MACRO file goes
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(src), CommandLine: "FORTRAN SQ"}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(src), CommandLine: "FORTRAN SQ"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -166,14 +166,14 @@ func TestFortran_volume(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources("DUA0:[000000]SQUARES")}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources("DUA0:[000000]SQUARES")}); err != nil {
 		t.Fatalf("Fortran: %v", err)
 	}
 
 	checkMACRO(t, c, buf, rms.FileLocation{Name: "DUA0:[000000]SQUARES.MAR;1"}, "SQUARES")
 
 	// A bare name, compiled again.
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources("SQUARES.FOR")}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources("SQUARES.FOR")}); err != nil {
 		t.Fatalf("Fortran: %v", err)
 	}
 
@@ -183,7 +183,7 @@ func TestFortran_volume(t *testing.T) {
 	}
 
 	// /MACRO= without a type gets MAR, as /OBJECT= gets OBJ.
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources("SQUARES"), Macro: "OTHER"}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources("SQUARES"), Macro: "OTHER"}); err != nil {
 		t.Fatalf("Fortran/MACRO=: %v", err)
 	}
 
@@ -191,33 +191,33 @@ func TestFortran_volume(t *testing.T) {
 
 	// To the host.
 	hostMAR := filepath.Join(t.TempDir(), "squares.mar")
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources("SQUARES"), Macro: hostMAR}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources("SQUARES"), Macro: hostMAR}); err != nil {
 		t.Fatalf("Fortran/MACRO=host: %v", err)
 	}
 
 	checkMACRO(t, c, buf, rms.FileLocation{Host: true, Name: hostMAR}, "SQUARES")
 }
 
-// TestFortran_noMacro checks /NOMACRO: the source is compiled, nothing
-// written.
-func TestFortran_noMacro(t *testing.T) {
+// TestFortran_noObject checks /NOOBJECT without /MACRO: the source is
+// compiled, nothing written.
+func TestFortran_noObject(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
 	dir := t.TempDir()
 	src := filepath.Join(dir, "squares.for")
 	writeHostFile(t, src, fortranSource)
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(src), NoMacro: true}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(src), NoObject: true}); err != nil {
 		t.Fatal(err)
 	}
 
 	if names := dirNames(t, dir); len(names) != 1 {
-		t.Errorf("/NOMACRO left %v", names)
+		t.Errorf("/NOOBJECT left %v", names)
 	}
 }
 
 // TestFortran_failures checks a missing source, a volume not mounted, and
-// a host .MAR source that would be its own MACRO file.
+// a host .MAR source that /MACRO would make its own MACRO file.
 func TestFortran_failures(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -239,7 +239,7 @@ func TestFortran_failures(t *testing.T) {
 	src := filepath.Join(dir, "prog.mar")
 	writeHostFile(t, src, fortranSource)
 
-	err = c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(src)})
+	err = c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(src)})
 	if !errors.Is(err, vmserrors.New(vmserrors.CLI_FORSAMEFILE)) {
 		t.Errorf(".MAR source: %v, want CLI_FORSAMEFILE", err)
 	}
@@ -249,7 +249,7 @@ func TestFortran_failures(t *testing.T) {
 	}
 
 	// Named elsewhere, it compiles.
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(src), Macro: filepath.Join(dir, "out.mar")}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(src), Macro: filepath.Join(dir, "out.mar")}); err != nil {
 		t.Errorf("/MACRO= for a .MAR source: %v", err)
 	}
 }
@@ -269,12 +269,12 @@ func TestDispatch_fortran(t *testing.T) {
 	writeHostFile(t, a, fortranSource)
 	writeHostFile(t, b, fortranSource)
 
-	if err := d.Dispatch(`FORTRAN/NOMACRO/EXTEND_SOURCE/D_LINES/NOI4 "` + a + `"`); err != nil {
-		t.Fatalf("FORTRAN/NOMACRO: %v", err)
+	if err := d.Dispatch(`FORTRAN/NOOBJECT/EXTEND_SOURCE/D_LINES/NOI4 "` + a + `"`); err != nil {
+		t.Fatalf("FORTRAN/NOOBJECT: %v", err)
 	}
 
 	if names := dirNames(t, dir); len(names) != 2 {
-		t.Errorf("/NOMACRO left %v", names)
+		t.Errorf("/NOOBJECT left %v", names)
 	}
 
 	if err := d.Dispatch(`FOR "` + a + `"/MACRO="named.mar"`); err != nil {
@@ -290,7 +290,7 @@ func TestDispatch_fortran(t *testing.T) {
 	buf.Reset()
 
 	missing := filepath.Join(dir, "none.for")
-	if err := d.Dispatch(`FORTRAN "` + a + `","` + missing + `","` + b + `"`); err != nil {
+	if err := d.Dispatch(`FORTRAN/MACRO "` + a + `","` + missing + `","` + b + `"`); err != nil {
 		t.Fatalf("FORTRAN of a list: %v", err)
 	}
 
@@ -323,7 +323,7 @@ func TestFortran_include(t *testing.T) {
 	writeHostFile(t, filepath.Join(dir, "inc", "limits.for"), "      INTEGER N\n      INCLUDE 'more.inc/LIST'\n")
 	writeHostFile(t, filepath.Join(dir, "inc", "more.inc"), "C     found beside limits.for\n")
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(src)}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(src)}); err != nil {
 		t.Fatalf("Fortran: %v\n%s", err, buf.String())
 	}
 
@@ -357,7 +357,7 @@ func TestFortran_include(t *testing.T) {
 	writeHostFile(t, bad, "      PROGRAM BAD\n      INCLUDE 'nowhere'\n      END\n")
 	buf.Reset()
 
-	err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(bad)})
+	err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(bad)})
 	if !errors.Is(err, vmserrors.New(vmserrors.CLI_FORERRORS)) {
 		t.Errorf("missing INCLUDE file: %v, want CLI_FORERRORS", err)
 	}
@@ -367,8 +367,8 @@ func TestFortran_include(t *testing.T) {
 		t.Errorf("message:\n%s", out)
 	}
 
-	if names := dirNames(t, dir); len(names) != 4 {
-		t.Errorf("a MACRO file was written after a fatal error: %v", names)
+	if names := dirNames(t, dir); contains(names, "bad.mar") || contains(names, "bad.obj") {
+		t.Errorf("a file was written after a fatal error: %v", names)
 	}
 }
 
@@ -395,7 +395,7 @@ func TestFortran_includeVolume(t *testing.T) {
 		}
 	}
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources("DUA0:[000000]SQUARES")}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources("DUA0:[000000]SQUARES")}); err != nil {
 		t.Fatalf("Fortran: %v\n%s", err, buf.String())
 	}
 
@@ -446,7 +446,7 @@ func TestDispatch_fortranAlign(t *testing.T) {
 	} {
 		buf.Reset()
 
-		if err := d.Dispatch(`FORTRAN "` + src + `"` + c.qualifier); err != nil {
+		if err := d.Dispatch(`FORTRAN/MACRO/NOOBJECT "` + src + `"` + c.qualifier); err != nil {
 			t.Errorf("%q: %v\n%s", c.qualifier, err, buf.String())
 
 			continue
@@ -468,7 +468,7 @@ func TestDispatch_fortranAlign(t *testing.T) {
 	}
 
 	for _, qualifier := range []string{"/ALIGN=STANDARD", "/ALIGN=BOGUS", "/ALIGN=RECORDS=STANDARD", "/ALIGN=(RECORDS=NATURAL,BOGUS=PACKED)"} {
-		err := d.Dispatch(`FORTRAN/NOMACRO "` + src + `"` + qualifier)
+		err := d.Dispatch(`FORTRAN/NOOBJECT "` + src + `"` + qualifier)
 		if !errors.Is(err, vmserrors.New(vmserrors.CLI_FORALIGN)) || strings.Contains(err.Error(), "!") {
 			t.Errorf("%q: %v, want CLI_FORALIGN", qualifier, err)
 		}
@@ -490,7 +490,7 @@ func TestDispatch_fortranSource(t *testing.T) {
 	text := "      X = 0\n" + strings.Repeat("     1 + 1\n", 20) + "      END\n"
 	writeHostFile(t, src, text)
 
-	if err := d.Dispatch(`FORTRAN/NOMACRO "` + src + `"`); !errors.Is(err, vmserrors.New(vmserrors.CLI_FORERRORS)) {
+	if err := d.Dispatch(`FORTRAN/NOOBJECT "` + src + `"`); !errors.Is(err, vmserrors.New(vmserrors.CLI_FORERRORS)) {
 		t.Errorf("FORTRAN: %v, want CLI_FORERRORS", err)
 	}
 
@@ -501,7 +501,7 @@ func TestDispatch_fortranSource(t *testing.T) {
 
 	buf.Reset()
 
-	if err := d.Dispatch(`FORTRAN/CONTINUATIONS=20 "` + src + `"`); err != nil {
+	if err := d.Dispatch(`FORTRAN/CONTINUATIONS=20/MACRO "` + src + `"`); err != nil {
 		t.Fatalf("FORTRAN/CONTINUATIONS=20: %v", err)
 	}
 
@@ -521,15 +521,15 @@ func TestDispatch_fortranSource(t *testing.T) {
 		}
 	}
 
-	run(`FORTRAN/CONTINUATIONS=100/NOMACRO "`+src+`"`, vmserrors.CLI_FORCONTRANGE)
+	run(`FORTRAN/CONTINUATIONS=100/NOOBJECT "`+src+`"`, vmserrors.CLI_FORCONTRANGE)
 
-	if err := d.Dispatch(`FORTRAN/CONTINUATIONS=100/NOMACRO "` + src + `"`); err == nil ||
+	if err := d.Dispatch(`FORTRAN/CONTINUATIONS=100/NOOBJECT "` + src + `"`); err == nil ||
 		!strings.Contains(err.Error(), "/CONTINUATIONS=100 is out of range; give 0 to 99") {
 		t.Errorf("/CONTINUATIONS=100: %v", err)
 	}
 
 	// /CONTINUATIONS=0 allows none.
-	run(`FORTRAN/CONTINUATIONS=0/NOMACRO "`+src+`"`, vmserrors.CLI_FORERRORS)
+	run(`FORTRAN/CONTINUATIONS=0/NOOBJECT "`+src+`"`, vmserrors.CLI_FORERRORS)
 
 	if !strings.Contains(buf.String(), "more than 0 continuation lines") {
 		t.Errorf("output:\n%s", buf.String())
@@ -538,8 +538,8 @@ func TestDispatch_fortranSource(t *testing.T) {
 	// /D_LINES compiles a debugging line, whose label error is then seen.
 	dsrc := filepath.Join(dir, "d.for")
 	writeHostFile(t, dsrc, "D  X  Y = 1\n      END\n")
-	run(`FORTRAN/NOMACRO "`+dsrc+`"`, 0)
-	run(`FORTRAN/NOMACRO/D_LINES "`+dsrc+`"`, vmserrors.CLI_FORERRORS)
+	run(`FORTRAN/NOOBJECT "`+dsrc+`"`, 0)
+	run(`FORTRAN/NOOBJECT/D_LINES "`+dsrc+`"`, vmserrors.CLI_FORERRORS)
 
 	if !strings.Contains(buf.String(), "%FORT-E-BADLABEL") {
 		t.Errorf("output:\n%s", buf.String())
@@ -638,7 +638,7 @@ func TestFortran_list(t *testing.T) {
 	// The listing of a failed compilation is written; its MACRO file isn't.
 	buf.Reset()
 
-	err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(filepath.Join(dir, "bad.for")), List: true})
+	err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(filepath.Join(dir, "bad.for")), List: true})
 	if err == nil {
 		t.Error("errors should make the command fail")
 	}
@@ -652,7 +652,7 @@ func TestFortran_list(t *testing.T) {
 	}
 
 	// A keyword that isn't one stops the command before anything is compiled.
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(filepath.Join(dir, "p.for")), ShowGiven: true, Show: []string{"SINGLE"}}); err == nil ||
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(filepath.Join(dir, "p.for")), ShowGiven: true, Show: []string{"SINGLE"}}); err == nil ||
 		!strings.Contains(err.Error(), "FORSHOW") {
 		t.Errorf("/SHOW=SINGLE: %v", err)
 	}
@@ -660,7 +660,7 @@ func TestFortran_list(t *testing.T) {
 	// A source named as its own listing isn't replaced.
 	writeHostFile(t, filepath.Join(dir, "same.lis"), "      END\n")
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(filepath.Join(dir, "same.lis")), List: true}); err == nil ||
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(filepath.Join(dir, "same.lis")), List: true}); err == nil ||
 		!strings.Contains(err.Error(), "/LIST=") {
 		t.Errorf("a source as its own listing: %v", err)
 	}
@@ -689,11 +689,11 @@ func TestFortran_listVolume(t *testing.T) {
 
 	sources := dclcmd.FortranSources("DUA0:[000000]SQUARES")
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: sources, List: true}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: sources, List: true}); err != nil {
 		t.Fatalf("Fortran: %v", err)
 	}
 
-	if err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: sources, List: true, ListFile: "DUA0:[000000]OTHER"}); err != nil {
+	if err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: sources, List: true, ListFile: "DUA0:[000000]OTHER"}); err != nil {
 		t.Fatalf("Fortran/LIST=: %v", err)
 	}
 
@@ -730,7 +730,7 @@ func TestDispatch_fortranModules(t *testing.T) {
 	writeHostFile(t, filepath.Join(src, "m.f90"), "module m\n  integer :: k\nend module\n")
 	writeHostFile(t, filepath.Join(src, "p.f90"), "program p\n  use m\n  k = 1\nend\n")
 
-	if err := d.Dispatch(`FORTRAN/NOMACRO/MODULE="` + mods + `" "` + filepath.Join(src, "m.f90") + `"`); err != nil || buf.Len() != 0 {
+	if err := d.Dispatch(`FORTRAN/NOOBJECT/MODULE="` + mods + `" "` + filepath.Join(src, "m.f90") + `"`); err != nil || buf.Len() != 0 {
 		t.Fatalf("the module: %v\n%s", err, buf)
 	}
 
@@ -738,11 +738,11 @@ func TestDispatch_fortranModules(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := d.Dispatch(`FORTRAN/NOMACRO/MODULE_PATH=("` + mods + `") "` + filepath.Join(src, "p.f90") + `"`); err != nil || buf.Len() != 0 {
+	if err := d.Dispatch(`FORTRAN/NOOBJECT/MODULE_PATH=("` + mods + `") "` + filepath.Join(src, "p.f90") + `"`); err != nil || buf.Len() != 0 {
 		t.Fatalf("the user: %v\n%s", err, buf)
 	}
 
-	if err := d.Dispatch(`FORTRAN/NOMACRO "` + filepath.Join(src, "p.f90") + `"`); err == nil || !strings.Contains(buf.String(), "%FORT-E-MODNOTFOUND, no module file for M; looked in "+filepath.Join(dir, "m.f90$mod")) {
+	if err := d.Dispatch(`FORTRAN/NOOBJECT "` + filepath.Join(src, "p.f90") + `"`); err == nil || !strings.Contains(buf.String(), "%FORT-E-MODNOTFOUND, no module file for M; looked in "+filepath.Join(dir, "m.f90$mod")) {
 		t.Fatalf("no module file: %v\n%s", err, buf)
 	}
 }

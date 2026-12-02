@@ -251,7 +251,7 @@ func TestFor80FTNRTLMessages(t *testing.T) {
 	proc, want := for80Run3(t)
 	for80CopyRun3(t, dispatch, proc)
 
-	for _, command := range []string{"FORTRAN FOR80E", "MACRO/NOLIST FOR80E", "LINK/NOMAP FOR80E"} {
+	for _, command := range []string{"FORTRAN FOR80E", "LINK/NOMAP FOR80E"} {
 		if out := dispatch(command); out != "" {
 			t.Fatalf("%s: %s", command, out)
 		}

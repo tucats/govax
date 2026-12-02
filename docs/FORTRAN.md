@@ -47,16 +47,19 @@ what govax printed (sometimes shortened, where `...` shows).
 
 govax has a FORTRAN compiler. It accepts VAX FORTRAN V5.0, FORTRAN-77 with
 DEC's extensions, as the 1988 *VAX FORTRAN Language Reference Manual*
-describes it. It doesn't write object modules: it writes a MACRO-32
-source file, which `MACRO` assembles and `LINK` links against FTNRTL,
-govax's FORTRAN run-time library:
+describes it. It writes an object module, as VAX FORTRAN does, which
+`LINK` links against FTNRTL, govax's FORTRAN run-time library:
 
 ```text
-$ FORTRAN SQUARES          ! SQUARES.FOR -> SQUARES.MAR
-$ MACRO SQUARES            ! SQUARES.MAR -> SQUARES.OBJ
+$ FORTRAN SQUARES          ! SQUARES.FOR -> SQUARES.OBJ
 $ LINK SQUARES             ! SQUARES.OBJ + FTNRTL.EXE -> SQUARES.EXE
 $ RUN SQUARES
 ```
+
+The compiler's own output is MACRO-32, which the FORTRAN command
+assembles with govax's MACRO as it goes. `/MACRO` keeps that MACRO-32
+as a file, `SQUARES.MAR`, to read beside the program
+([section 5](#5-the-macro-file)) or to assemble by hand.
 
 The goal is programs that compile and run correctly, as the manual
 defines the language and its run-time behavior. Matching DIGITAL's
@@ -128,12 +131,11 @@ C
       END
 ```
 
-Compiled, assembled, linked, and run (FORTRAN, MACRO, and LINK say
-nothing when all is well):
+Compiled, linked, and run (FORTRAN and LINK say nothing when all is
+well):
 
 ```text
 $ FORTRAN AVERAGE
-$ MACRO AVERAGE
 $ LINK AVERAGE
 $ RUN AVERAGE
 Mean:   3.750000
@@ -149,10 +151,10 @@ $ FORTRAN AVERAGE
   at line 5 of DUA1:[WORK]AVERAGE.FOR;1
         PRINT *, 'Mean:', MEAN(V, 4)
   ------------------------^
-%DCL-E-FORERRORS, 1 error(s) compiling DUA1:[WORK]AVERAGE.FOR;1; no MACRO file written
+%DCL-E-FORERRORS, 1 error(s) compiling DUA1:[WORK]AVERAGE.FOR;1; no object or MACRO file written
 ```
 
-A program may be several files, each compiled and assembled on its own.
+A program may be several files, each compiled on its own.
 They share data through common blocks: a block of one name is the same
 storage in every unit that declares it, whatever names each gives its parts,
 and a block's initial values may come from a BLOCK DATA in a file of its own.
@@ -182,9 +184,6 @@ three files,
 
 ```text
 $ FORTRAN STORE,SHOW,START
-$ MACRO STORE
-$ MACRO SHOW
-$ MACRO START
 $ LINK STORE,SHOW,START
 $ RUN STORE
           7   2.500000       2.500000       2.500000
@@ -697,12 +696,12 @@ output it prints, and programs of several files in its `modules` directory.
 
 The command's syntax and qualifiers are in
 [section 6.5](MANUAL.md#fortran) of the user's manual: the source files, joined by `+` and with
-`/LIBRARY` ([section 4](#4-source-lines)), `/MACRO` and `/NOMACRO`,
+`/LIBRARY` ([section 4](#4-source-lines)), `/[NO]OBJECT` and `/[NO]MACRO`,
 `/EXTEND_SOURCE`, `/D_LINES`, `/CONTINUATIONS=n`, `/[NO]I4`,
 `/[NO]G_FLOATING`, and `/[NO]OPTIMIZE` (`/OPTIMIZE` by default, [section 9](#9-what-optimize-does)); `/[NO]F90`, `/SOURCE_FORM`, `/MODULE`, and `/MODULE_PATH` are in [section 13](#13-fortran-90), and the others are described below. An `OPTIONS` statement before a unit may give `/I4`,
 `/NOI4`, `/G_FLOATING`, `/NOG_FLOATING`, `/CHECK`, `/NOCHECK`, `/EXTEND_SOURCE`, `/NOEXTEND_SOURCE`, `/F77`, `/NOF77`, `/F90`, `/NOF90`, `/RECURSIVE`, or `/NORECURSIVE` for that unit alone, each name cut short if it stands for only one of them (but `/F90` and `/NOF90` written in full: `/F` and `/NOF` are still `/F77` and `/NOF77`, as they were before there was a `/F90`); the qualifier takes effect on the lines after the statement, and an `OPTIONS` statement must come before its unit's first statement. From the
 host shell, `govax fortran` runs it (`--optimize` and `--no-optimize` are `/[NO]OPTIMIZE`, and `--align value` and `--no-align` are
-`/ALIGN=value` and `/NOALIGN`, `--list`, `--list-file file`, `--show keywords`, `--cross-reference`, `--check keywords`, `--warnings keywords`, `--standard keywords`, `--debug keywords`, `--object`, `--object-file file`, and `--recursive` are `/LIST`, `/LIST=file`, `/SHOW=(keywords)`, `/CROSS_REFERENCE`, `/CHECK=(keywords)`, `/WARNINGS=(keywords)`, `/STANDARD=(keywords)`, `/DEBUG=(keywords)`, `/OBJECT`, `/OBJECT=file`, and `/RECURSIVE`, `--f90`, `--no-f90`, and `--source-form form` are `/F90`, `/NOF90`, and `/SOURCE_FORM=form`, `--module dir` and `--module-path dir,...` are `/MODULE=dir` and `/MODULE_PATH=(dir,...)`, and `a.for+lib.tlb/library` an argument with `+`).
+`/ALIGN=value` and `/NOALIGN`, `--list`, `--list-file file`, `--show keywords`, `--cross-reference`, `--check keywords`, `--warnings keywords`, `--standard keywords`, `--debug keywords`, `--object`, `--object-file file`, `--no-object`, `--macro file`, `--no-macro`, and `--recursive` are `/LIST`, `/LIST=file`, `/SHOW=(keywords)`, `/CROSS_REFERENCE`, `/CHECK=(keywords)`, `/WARNINGS=(keywords)`, `/STANDARD=(keywords)`, `/DEBUG=(keywords)`, `/OBJECT`, `/OBJECT=file`, `/NOOBJECT`, `/MACRO=file`, `/NOMACRO`, and `/RECURSIVE`, `--f90`, `--no-f90`, and `--source-form form` are `/F90`, `/NOF90`, and `/SOURCE_FORM=form`, `--module dir` and `--module-path dir,...` are `/MODULE=dir` and `/MODULE_PATH=(dir,...)`, and `a.for+lib.tlb/library` an argument with `+`).
 
 **The listing.** `/LIST` writes a listing, by default the source's name with the
 type `.LIS`, in the default directory; `/LIST=file` names another. It is written after
@@ -867,22 +866,30 @@ variable beside a number in a common block aren't flagged, and neither is anythi
 module. VAX FORTRAN's short spellings are: `FUNCTION F` for `FUNCTION F()`, `&s` for an alternate return's `*s`,
 and a bare `X` for `1X` in a format.
 
-**Objects in one step.** `FORTRAN/OBJECT` runs MACRO on the MACRO file it wrote, so that `FORTRAN/OBJECT`, `LINK`, `RUN`
-works as it does on VMS. The MACRO file is kept, so `/OBJECT/NOMACRO` is refused. The object is the source's name with
-type `OBJ`, in the default directory, unless `/OBJECT=file` says otherwise, whatever `/MACRO=` calls the MACRO file. MACRO's messages appear as they
-do when it's run by hand, and a compilation with errors assembles nothing. The default is `/NOOBJECT`, unlike VAX
-FORTRAN's.
+**The object and the MACRO file.** `FORTRAN` writes the object module, as VAX FORTRAN does, so that `FORTRAN`, `LINK`,
+`RUN` works as it does on VMS. The compiler writes MACRO-32, and the command assembles it with govax's MACRO as it goes,
+writing the object MACRO would make of it but for its headers, which name the compiler (`GOVAX FORTRAN V1.0-n`) and the
+command. The object is the source's name with type `OBJ`, in the default directory, unless `/OBJECT=file` says
+otherwise; `/NOOBJECT` writes none.
 
-**Debugging.** `/DEBUG` says what MACRO is to write for the debugger, by writing `.ENABLE DEBUG` or
-`.DISABLE TRACEBACK` in the MACRO file, so that a plain `MACRO` command does it:
+`/MACRO` writes the MACRO-32 too, as a file to read ([section 5](#5-the-macro-file)) or to assemble by hand: the
+source's name with type `MAR`, in the default directory, or the file `/MACRO=file` names, whatever the object is called.
+`/NOMACRO` is the default, but for `/DEBUG` with the debugger's symbols, which writes the MACRO file whatever is said, since
+the debugger reads it. `/NOOBJECT/MACRO` writes the MACRO file alone, and `/NOOBJECT` alone only compiles and reports.
+A compilation with errors writes neither. The compiler's MACRO always assembles without a message; if it ever didn't,
+that is the compiler's mistake, `%FORT-F-COMPILERBUG`, and nothing is written.
 
-| Form | Debugger records | Traceback records |
-| --- | --- | --- |
-| `/NODEBUG`, the default | no | yes |
-| `/DEBUG`, `/DEBUG=ALL` | yes | yes |
-| `/DEBUG=TRACEBACK` | no | yes |
-| `/DEBUG=SYMBOLS` | yes | no |
-| `/DEBUG=NONE`, `/DEBUG=NOTRACEBACK` | no | no |
+**Debugging.** `/DEBUG` says what the object holds for the debugger, by writing `.ENABLE DEBUG` or
+`.DISABLE TRACEBACK` in the compiler's MACRO, so that a plain `MACRO` command on the MACRO file does the same. Debugger
+records come with the MACRO file, which they number the lines of:
+
+| Form | Debugger records | Traceback records | MACRO file |
+| --- | --- | --- | --- |
+| `/NODEBUG`, the default | no | yes | with `/MACRO` |
+| `/DEBUG`, `/DEBUG=ALL` | yes | yes | yes |
+| `/DEBUG=TRACEBACK` | no | yes | with `/MACRO` |
+| `/DEBUG=SYMBOLS` | yes | no | yes |
+| `/DEBUG=NONE`, `/DEBUG=NOTRACEBACK` | no | no | with `/MACRO` |
 
 A list naming what's wanted means only that, as with MACRO's `/DEBUG`, and `NOSYMBOLS` or `NOTRACEBACK` alone takes from
 the default. `/DEBUG` doesn't turn the optimizer off, so under `/OPTIMIZE`, the default, it gets `%FORT-I-DEBUGOPTIMIZE`:
@@ -905,7 +912,7 @@ TRACED          TRACED                              3      0000000F  0000060F
 MACRO's traceback records carry no line numbers, so the compiler marks its MACRO file with a comment, `; TBT$ FORTRAN`,
 and govax's MACRO, seeing it, gives the object a table of the FORTRAN lines in its traceback records; any other MACRO
 reads the comment as a comment. Under `/DEBUG` the object's table is the MACRO file's, for the debugger, and a traceback
-(`RUN/NODEBUG`) finds the FORTRAN line through the MACRO file's comments; an object assembled `/DEBUG` and linked without
+(`RUN/NODEBUG`) finds the FORTRAN line through the MACRO file's comments; an object compiled `/DEBUG` and linked without
 it has no lines. `/DEBUG=NOTRACEBACK` writes no traceback records at all.
 
 **FORTRAN-66.** `/NOF77` reads a program as FORTRAN-66 did where FORTRAN-77 changed the
@@ -1062,10 +1069,10 @@ leaves only comments naming the file ([section 5](#5-the-macro-file)). A
 file must itself be listed for an INCLUDE in it to list anything.
 
 `FORTRAN A+B` compiles the files as one source, one after the other, to one
-MACRO file named for `A`. A program unit can even run on from one into the next.
+object (and with `/MACRO` one MACRO file) named for `A`. A program unit can even run on from one into the next.
 
 A problem with a line's layout is reported with the line and column;
-after an error no MACRO file is written, and a fatal error (an INCLUDE
+after an error no object or MACRO file is written, and a fatal error (an INCLUDE
 file that can't be read) stops the compilation:
 
 ```text
@@ -1078,12 +1085,15 @@ $ FORTRAN BAD
   at line 5 of DUA1:[WORK]BAD.FOR;1
         INCLUDE 'NOWHERE'
   --------------^
-%DCL-E-FORERRORS, 2 error(s) compiling DUA1:[WORK]BAD.FOR;1; no MACRO file written
+%DCL-E-FORERRORS, 2 error(s) compiling DUA1:[WORK]BAD.FOR;1; no object or MACRO file written
 ```
 
 ## 5. The MACRO file
 
-The MACRO file is meant to be read beside the program it came from. It
+`FORTRAN/MACRO` writes the compiler's MACRO-32 as a file, which the
+command otherwise assembles without keeping, and `/DEBUG` writes it for
+the debugger ([section 3](#3-the-fortran-command)). The MACRO file is
+meant to be read beside the program it came from. It
 starts with what made it, and holds every line of the source as a
 comment, with its number, just before the instructions it became, so
 comments and declarations appear where they are in the source. Comments name
@@ -1103,7 +1113,7 @@ C     Squares of the first N integers
       END
 ```
 
-`FORTRAN/NOOPTIMIZE` writes this `SQUARES.MAR`, the compiler's plain code, which the optimizer's output
+`FORTRAN/NOOPTIMIZE/MACRO` writes this `SQUARES.MAR`, the compiler's plain code, which the optimizer's output
 ([section 9](#9-what-optimize-does)) is an improvement on:
 
 ```text
@@ -1421,7 +1431,7 @@ $ DEFINE FTNRTL DUA1:[WORK]FTNRTL.EXE
 | --- | --- |
 | `DICTIONARY` | `%FORT-E-NOTIMPL`: there is no Common Data Dictionary |
 | Files on the host, for a running program | A program's RMS reaches only mounted volumes; the compiler itself reads and writes either |
-| Object modules from the compiler | `/OBJECT` runs MACRO on the MACRO file, and that file is always written |
+| Object modules from the compiler | The command assembles the compiler's MACRO-32 with govax's MACRO; the object is MACRO's but for its headers |
 | The debugger's FORTRAN language | It reads compiled names from the MACRO file, and its language stays MACRO ([section 10](#10-debugging-a-compiled-program)) |
 | Parallel directives | `CPAR$` lines are comments, and `NWORKERS` is 1 |
 | Threads, HP Fortran's `/REENTRANCY` and `NON_RECURSIVE` | A RECURSIVE routine is safe under ASTs and handlers; there are no threads to be safe under, and `OPTIONS /NORECURSIVE` exempts a unit from `/RECURSIVE` |
@@ -1462,8 +1472,9 @@ FORTRAN run-time library, which could be run:
   (a `; TBT$ FORTRAN` comment after `.IDENT`); VMS's MACRO, assembling the same file, writes none, so its
   traceback shows no lines ([section 3](#3-the-fortran-command)).
 - `/NOF77`: the four rules are the manual's. A dummy's name in EXTERNAL staying the dummy is govax's choice.
-- `/DEBUG`: the keywords are as remembered of VAX FORTRAN's and as MACRO's own, the manuals at hand giving none. VAX
-  FORTRAN's `/OBJECT` was on by default; govax's is off, leaving the MACRO step visible.
+- `/DEBUG`: the keywords are as remembered of VAX FORTRAN's and as MACRO's own, the manuals at hand giving none.
+  `/DEBUG` with the debugger's symbols writing the MACRO file, even with `/NOMACRO`, is govax's, since its debugger
+  reads that file.
 - In a tab-format line, the tab stands for the columns before column 7,
   so the statement still ends at column 72 (or 132).
 - A line whose first nonblank character is `!` is a comment line, and
@@ -2161,7 +2172,7 @@ Compile with `/DEBUG` and `/NOOPTIMIZE`, and link with `/DEBUG`, and `RUN` start
 A session with it:
 
 ```
-$ FORTRAN/DEBUG/NOOPTIMIZE/OBJECT TOTALS
+$ FORTRAN/DEBUG/NOOPTIMIZE TOTALS
 $ LINK/DEBUG TOTALS
 $ RUN TOTALS
 
@@ -2286,7 +2297,6 @@ $ COPY "dindx"/HOST DINDX.DAT
 $ COPY "dtext"/HOST DTEXT.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80
 $ FORT/NOCHECK/CONT=40 DUNGEON.F,GAME.F,GDT.F,PARSER.F,SUBR.F
 $ FORT/NOCHECK/CONT=40 ROOMS.F,VERBS.F,OBJECTS.F,TIMEFNC.F,VMSSUBR.FOR
-$ MACRO DUNGEON,GAME,GDT,PARSER,SUBR,ROOMS,VERBS,OBJECTS,TIMEFNC,VMSSUBR
 $ LINK DUNGEON,GAME,GDT,PARSER,SUBR,-
 _$ ROOMS,VERBS,OBJECTS,TIMEFNC,VMSSUBR
 $ RUN DUNGEON
@@ -2303,7 +2313,8 @@ one game prints the same bytes in every mode of govax, paging on and off, with a
 optimizer, on a volume and from the host.
 
 **Running on VMS.** The compiler's output is MACRO-32, and FTNRTL's sources are too, so a program
-compiled by govax runs on a real VMS with no FORTRAN compiler there. Take the program's `.MAR` file,
+compiled by govax runs on a real VMS with no FORTRAN compiler there. Take the program's `.MAR` file
+(`FORTRAN/MACRO` writes it),
 FTNRTL's `.MAR` files, and `ftnrtl.opt` to the VAX. There, assemble FTNRTL's modules as in
 [section 6](#6-ftnrtl-the-run-time-library), and link them without `/NOSYSLIB`, since VMS's LINK
 finds LIBRTL and MTHRTL in IMAGELIB. Make sure no logical name `FTNRTL` is defined at that point: VMS's
@@ -2372,7 +2383,6 @@ With a main program that prints `FACT(10)`, calls `COUNT(3, ' ')`, and prints `C
 
 ```text
 $ FORTRAN TREE
-$ MACRO TREE
 $ LINK TREE
 $ RUN TREE
 FACT(10) =     3628800
@@ -2560,7 +2570,6 @@ end program squares
 
 ```text
 $ FORTRAN SQUARES
-$ MACRO SQUARES
 $ LINK SQUARES
 $ RUN SQUARES
 square of 1 is  1
@@ -4236,10 +4245,10 @@ constructor (`%FORT-E-COMPPRIVATE`).
 of its own. Interface bodies in a module describe external procedures, as anywhere else.
 
 **Module files and separate compilation.** Compiling a module writes its *module file*, `NAME.F90$MOD`, a Fortran text of what its users may reach,
-in the default directory (where the MACRO file goes) or in the one `/MODULE=directory` names;
+in the default directory (where the object goes) or in the one `/MODULE=directory` names;
 a module file that would come out no different is left as it is, so its date (or on a volume
 its version) says when the module last changed for its users. No module file is written by a
-compilation with an error; one is with `/NOMACRO`. A `USE` finds a module earlier in the same
+compilation with an error; one is with `/NOOBJECT`. A `USE` finds a module earlier in the same
 compilation, or else its module file: in the `/MODULE` directory (or the default directory),
 then the first source's directory, then each directory of `/MODULE_PATH=(directory,...)` or,
 without it, each translation of the logical name `FORT$MODULES`; on the host a file's name is
@@ -4250,8 +4259,6 @@ looked for:
 ```text
 $ FORTRAN SHAPES
 $ FORTRAN/MODULE_PATH=([LIB]) PROG
-$ MACRO SHAPES
-$ MACRO PROG
 $ LINK PROG,SHAPES
 ```
 
@@ -4724,7 +4731,6 @@ The build is the three commands for each file, then one LINK:
 
 ```text
 $ FORTRAN/G_FLOATING FCPLATFORM
-$ MACRO FCPLATFORM
 $ ...                              ! and so on, FCKINDS through FCALC
 $ LINK/EXECUTABLE=FCALC FCALC,FCPLATFORM,FCKINDS,FCMESSAGES,FCVALUES,-
 _$ FCARRAYS,FCLEXER,FCTREE,FCSYMBOLS,FCFUNCS,FCPOLY,FCMATRIX,FCEVAL,-

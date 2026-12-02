@@ -163,7 +163,7 @@ func TestFortranIndexedOpen(t *testing.T) {
 
 	dispatch(`COPY "` + source + `"/HOST KEYOPEN.FOR`)
 
-	for _, command := range []string{"FORTRAN KEYOPEN", "MACRO KEYOPEN", "LINK KEYOPEN"} {
+	for _, command := range []string{"FORTRAN KEYOPEN", "LINK KEYOPEN"} {
 		if out := dispatch(command); out != "" {
 			t.Fatalf("%s: %s", command, out)
 		}
@@ -288,7 +288,7 @@ func TestFortranIndexedRecords(t *testing.T) {
 
 	dispatch(`COPY "` + source + `"/HOST KEYREC.FOR`)
 
-	for _, command := range []string{"FORTRAN KEYREC", "MACRO KEYREC", "LINK KEYREC"} {
+	for _, command := range []string{"FORTRAN KEYREC", "LINK KEYREC"} {
 		if out := dispatch(command); out != "" {
 			t.Fatalf("%s: %s", command, out)
 		}

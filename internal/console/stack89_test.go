@@ -48,7 +48,7 @@ func stack89Console(t *testing.T, paging bool, names ...string) func(string) str
 			t.Fatal(err)
 		}
 
-		for _, command := range []string{"FORTRAN ", "MACRO ", "LINK "} {
+		for _, command := range []string{"FORTRAN ", "LINK "} {
 			buf.Reset()
 			shareFindRun(t, d, command+name)
 

@@ -106,7 +106,6 @@ func TestFortranQueues(t *testing.T) {
 		"INITIALIZE/QUEUE/BATCH/JOB_LIMIT=2 SYS$BATCH",
 		`COPY "` + src + `"/HOST QUEUES.FOR/QUIET`,
 		"FORTRAN QUEUES",
-		"MACRO QUEUES",
 		"LINK QUEUES",
 	} {
 		if got := dispatch(line); got != "" {

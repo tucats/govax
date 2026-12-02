@@ -62,7 +62,7 @@ func TestFor80Oracle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, command := range []string{"FORTRAN FOR80", "MACRO FOR80", "LINK FOR80"} {
+	for _, command := range []string{"FORTRAN FOR80", "LINK FOR80"} {
 		shareFindRun(t, d, command)
 
 		if out := buf.String(); out != "" {
@@ -320,7 +320,7 @@ func TestFor80InputOracle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, command := range []string{"FORTRAN FOR80I", "MACRO FOR80I", "LINK FOR80I"} {
+	for _, command := range []string{"FORTRAN FOR80I", "LINK FOR80I"} {
 		if err := d.Dispatch(command); err != nil {
 			t.Fatalf("%s: %v\n%s", command, err, buf.String())
 		}
@@ -619,7 +619,7 @@ func TestFor80InternalOracle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, command := range []string{"FORTRAN FOR80X", "MACRO FOR80X", "LINK FOR80X"} {
+	for _, command := range []string{"FORTRAN FOR80X", "LINK FOR80X"} {
 		if err := d.Dispatch(command); err != nil {
 			t.Fatalf("%s: %v\n%s", command, err, buf.String())
 		}

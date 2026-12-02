@@ -218,7 +218,7 @@ const (
 	cliForWarnKey
 	cliForStandard
 	cliForDebug
-	cliForObject
+	_ // FOROBJECT's, retired: /OBJECT no longer needs /MACRO's file (Phase 138)
 
 	// docs/planning/PHASE-83 - FORTRAN and VMS.md: FORTRAN's +-lists.
 	cliForNoSource
@@ -639,18 +639,19 @@ const (
 	CLI_P1TOOSMALL = CLIFacility<<FacilityPosition | cliP1TooSmall<<MessagePosition | StatusError
 
 	// CLI_FORERRORS ends a FORTRAN whose compilation found errors, after
-	// the compiler has reported each: no MACRO file is written, as MACRO
-	// writes no object after errors.
+	// the compiler has reported each: no object or MACRO file is written,
+	// as MACRO writes no object after errors.
 	CLI_FORERRORS = CLIFacility<<FacilityPosition | cliForErrors<<MessagePosition | StatusError
 
 	// CLI_FORWARNINGS is the status of a FORTRAN whose compilation found
-	// warnings but no errors: the MACRO file is written, and the command
+	// warnings but no errors: its files are written, and the command
 	// sets $STATUS to this warning without showing it again (the
 	// compiler's own messages have said what went wrong).
 	CLI_FORWARNINGS = CLIFacility<<FacilityPosition | cliForWarnings<<MessagePosition | StatusWarning
 
-	// CLI_FORSAMEFILE refuses a FORTRAN whose MACRO file would be the
-	// source file itself (a host source whose type is already MAR), which
+	// CLI_FORSAMEFILE refuses a FORTRAN whose MACRO file or listing would
+	// be the source file itself (a host source whose type is already MAR
+	// or LIS), which
 	// would destroy the source.
 	CLI_FORSAMEFILE = CLIFacility<<FacilityPosition | cliForSameFile<<MessagePosition | StatusError
 
@@ -675,9 +676,6 @@ const (
 
 	// CLI_FORDEBUG refuses a FORTRAN whose /DEBUG has a keyword that isn't one.
 	CLI_FORDEBUG = CLIFacility<<FacilityPosition | cliForDebug<<MessagePosition | StatusError
-
-	// CLI_FOROBJECT refuses a FORTRAN with both /OBJECT and /NOMACRO.
-	CLI_FOROBJECT = CLIFacility<<FacilityPosition | cliForObject<<MessagePosition | StatusError
 
 	// CLI_PLIERRORS ends a PLI whose compilation found errors, after the
 	// compiler has reported each: no MACRO file is written, as MACRO writes
@@ -872,7 +870,7 @@ func init() {
 	DefineMessage(CLI_STRTOOLNG, CLIFacility, "STRTOOLNG", "string argument is too long - shorten")
 	DefineMessage(CLI_BUFOVF, CLIFacility, "BUFOVF", "command buffer overflow - shorten expression or command line")
 	DefineMessage(CLI_P1TOOSMALL, CLIFacility, "P1TOOSMALL", "P1 region too small to hold its permanent part and the user stack")
-	DefineMessage(CLI_FORERRORS, CLIFacility, "FORERRORS", "!D error(s) compiling !S; no MACRO file written")
+	DefineMessage(CLI_FORERRORS, CLIFacility, "FORERRORS", "!D error(s) compiling !S; no object or MACRO file written")
 	DefineMessage(CLI_FORWARNINGS, CLIFacility, "FORWARNINGS", "!D warning(s) compiling !S")
 	DefineMessage(CLI_FORSAMEFILE, CLIFacility, "FORSAMEFILE", "the output file !S would replace the FORTRAN source; name another with !S")
 	DefineMessage(CLI_FORCONTRANGE, CLIFacility, "FORCONTRANGE", "/CONTINUATIONS=!D is out of range; give 0 to !D")
@@ -882,7 +880,6 @@ func init() {
 	DefineMessage(CLI_FORWARNKEY, CLIFacility, "FORWARNKEY", "!S")
 	DefineMessage(CLI_FORSTANDARD, CLIFacility, "FORSTANDARD", "!S")
 	DefineMessage(CLI_FORDEBUG, CLIFacility, "FORDEBUG", "!S")
-	DefineMessage(CLI_FOROBJECT, CLIFacility, "FOROBJECT", "/OBJECT needs the MACRO file that /NOMACRO leaves out")
 	DefineMessage(CLI_PLIERRORS, CLIFacility, "PLIERRORS", "!D error(s) compiling !S; no object or MACRO file written")
 	DefineMessage(CLI_PLIWARNINGS, CLIFacility, "PLIWARNINGS", "!D warning(s) compiling !S")
 	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the output file !S would replace the PL/I source; name another with !S")

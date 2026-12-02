@@ -57,10 +57,10 @@ func TestFortranTracebackLines(t *testing.T) {
 		run      string
 		want     map[string]string
 	}{
-		{"usual", []string{"FORTRAN TRACED", "MACRO TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
-		{"no optimizing", []string{"FORTRAN/NOOPTIMIZE TRACED", "MACRO TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
-		{"debug", []string{"FORTRAN/DEBUG/NOOPTIMIZE TRACED", "MACRO TRACED", "LINK/DEBUG TRACED"}, "RUN/NODEBUG TRACED", withLines},
-		{"debug object, plain link", []string{"FORTRAN/DEBUG/NOOPTIMIZE TRACED", "MACRO TRACED", "LINK TRACED"}, "RUN TRACED", noLines},
+		{"usual", []string{"FORTRAN TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
+		{"no optimizing", []string{"FORTRAN/NOOPTIMIZE TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
+		{"debug", []string{"FORTRAN/DEBUG/NOOPTIMIZE TRACED", "LINK/DEBUG TRACED"}, "RUN/NODEBUG TRACED", withLines},
+		{"debug object, plain link", []string{"FORTRAN/DEBUG/NOOPTIMIZE TRACED", "LINK TRACED"}, "RUN TRACED", noLines},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, command := range tc.commands {

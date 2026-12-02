@@ -166,7 +166,7 @@ func TestFortranHostF90(t *testing.T) {
 
 	c, out := newFortranContext(t, nil)
 
-	err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(dir, "p")), SourceHost: true, NoMacro: true})
+	err := c.Fortran(FortranOptions{Sources: FortranSources(filepath.Join(dir, "p")), SourceHost: true, NoObject: true})
 	if err != nil || out.Len() != 0 {
 		t.Fatalf("err %v, output %q", err, out)
 	}

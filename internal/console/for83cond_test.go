@@ -71,13 +71,12 @@ func for83Run(t *testing.T, dispatch func(string) string, program, source string
 		dispatch(`COPY "` + host + `"/HOST ` + name)
 	}
 
+	// FORTRAN writes the object itself; a MACRO source is assembled.
 	if strings.HasSuffix(source, ".FOR") {
 		if out := dispatch("FORTRAN " + program); out != "" {
 			t.Fatalf("FORTRAN: %s", out)
 		}
-	}
-
-	if out := dispatch("MACRO/NOLIST " + program); out != "" {
+	} else if out := dispatch("MACRO/NOLIST " + program); out != "" {
 		t.Fatalf("MACRO: %s", out)
 	}
 
@@ -333,7 +332,7 @@ func TestFor83ASTEverywhere(t *testing.T) {
 		dispatch(`COPY "` + host + `"/HOST ` + name)
 	}
 
-	for _, command := range []string{"FORTRAN FOR83T", "MACRO FOR83T", "MACRO FOR83U", "LINK FOR83T,FOR83U"} {
+	for _, command := range []string{"FORTRAN FOR83T", "MACRO FOR83U", "LINK FOR83T,FOR83U"} {
 		if out := dispatch(command); out != "" {
 			t.Fatalf("%s: %s", command, out)
 		}

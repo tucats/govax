@@ -80,7 +80,7 @@ func TestFortranLibrary(t *testing.T) {
 	d, buf := fortranLibraryConsole(t, fortranLibraryFiles)
 
 	out := fortranLibraryRun(t, d, buf, append(fortranLibrarySetup,
-		"FORTRAN MAIN+REST+MINE/LIBRARY", "MACRO MAIN", "LINK MAIN", "RUN MAIN")...)
+		"FORTRAN/MACRO MAIN+REST+MINE/LIBRARY", "LINK MAIN", "RUN MAIN")...)
 
 	if !strings.Contains(out, "1           2           3") || !strings.Contains(out, "REST") {
 		t.Errorf("the program wrote %q", out)
@@ -121,13 +121,13 @@ func TestFortranLibraryLogical(t *testing.T) {
 		"LIBRARY/CREATE/TEXT MINE WHICH",
 		"LIBRARY/CREATE/TEXT THEIRS THREE.TXT/MODULE=WHICH",
 		"DEFINE FORT$LIBRARY DUA1:[000000]THEIRS",
-		"FORTRAN TWO", "MACRO TWO", "LINK TWO", "RUN TWO")
+		"FORTRAN TWO", "LINK TWO", "RUN TWO")
 
 	if !strings.Contains(out, "33") {
 		t.Errorf("FORT$LIBRARY's module: the program wrote %q", out)
 	}
 
-	out = fortranLibraryRun(t, d, buf, "FORTRAN TWO+MINE/LIBRARY", "MACRO TWO", "LINK TWO", "RUN TWO")
+	out = fortranLibraryRun(t, d, buf, "FORTRAN TWO+MINE/LIBRARY", "LINK TWO", "RUN TWO")
 
 	if strings.Contains(out, "33") || !strings.Contains(out, "2") {
 		t.Errorf("/LIBRARY comes first: the program wrote %q", out)
@@ -156,7 +156,7 @@ func TestFortranLibrarySysDef(t *testing.T) {
 	out := fortranLibraryRun(t, d, buf,
 		`COPY "`+vax+`"/HOST FORSYSDEF.TLB`,
 		"DEFINE SYS$LIBRARY DUA1:[000000]",
-		"FORTRAN V", "MACRO V", "LINK V", "RUN V")
+		"FORTRAN V", "LINK V", "RUN V")
 
 	if !strings.Contains(out, " 1") {
 		t.Errorf("the program wrote %q", out)
@@ -174,7 +174,7 @@ func TestFortranBuiltinModules(t *testing.T) {
 	}
 	d, buf := fortranLibraryConsole(t, map[string]string{"B.FOR": builtinSSDEF})
 
-	out := fortranLibraryRun(t, d, buf, "FORTRAN B", "MACRO B", "LINK B", "RUN B")
+	out := fortranLibraryRun(t, d, buf, "FORTRAN/MACRO B", "LINK B", "RUN B")
 	if !strings.Contains(out, " 44") {
 		t.Errorf("the program wrote %q", out)
 	}
@@ -215,7 +215,7 @@ func TestFortranBuiltinModulesLast(t *testing.T) {
 			fortranLibraryRun(t, d, buf, "LIBRARY/CREATE/TEXT MINE SSDEF.TXT/MODULE=$SSDEF")
 		}
 
-		out := fortranLibraryRun(t, d, buf, append(tc.lines, "MACRO B", "LINK B", "RUN B")...)
+		out := fortranLibraryRun(t, d, buf, append(tc.lines, "LINK B", "RUN B")...)
 		if !strings.Contains(out, tc.want+"\r") && !strings.Contains(out, tc.want+"\n") {
 			t.Errorf("%s: the program wrote %q, want %q", tc.name, out, tc.want)
 		}
@@ -257,7 +257,7 @@ func TestFortranBuiltinLibrary(t *testing.T) {
 		}
 	}
 
-	out = fortranLibraryRun(t, d, buf, "FORTRAN B+"+quoted+"/LIBRARY", "MACRO B", "LINK B", "RUN B")
+	out = fortranLibraryRun(t, d, buf, "FORTRAN/MACRO B+"+quoted+"/LIBRARY", "LINK B", "RUN B")
 	if !strings.Contains(out, " 44") {
 		t.Errorf("the program wrote %q", out)
 	}
@@ -286,7 +286,7 @@ func TestFortranServiceNames(t *testing.T) {
 		"S.FOR": "      INCLUDE '($SYSSRVNAM)'\n      INTEGER*4 T(2), I\n      I = SYS$GETTIM(T)\n      END\n",
 	})
 
-	out := fortranLibraryRun(t, d, buf, "FORTRAN S", "TYPE S.MAR")
+	out := fortranLibraryRun(t, d, buf, "FORTRAN/MACRO S", "TYPE S.MAR")
 
 	if !strings.Contains(out, ".EXTRN\tSYS$GETTIM") || strings.Contains(out, "SYS$ASCTIM") {
 		t.Errorf("the MACRO file:\n%s", out)

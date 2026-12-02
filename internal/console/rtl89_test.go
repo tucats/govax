@@ -39,9 +39,10 @@ func rtl89Run(t *testing.T, qualifier string, names ...string) string {
 		module, kind, _ := strings.Cut(name, ".")
 		modules = append(modules, module)
 
+		// FORTRAN writes the object itself; a MACRO source is assembled.
 		command := "MACRO " + module
 		if kind == "FOR" {
-			command = "FORTRAN" + qualifier + " " + module + "\nMACRO " + module
+			command = "FORTRAN" + qualifier + " " + module
 		}
 
 		for _, line := range strings.Split(command, "\n") {

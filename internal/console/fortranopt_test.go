@@ -54,7 +54,7 @@ func TestFortranOptimizeQualifier(t *testing.T) {
 	}
 
 	compile := func(qualifier string) []string {
-		shareFindRun(t, d, "FORTRAN"+qualifier+" OPTQ")
+		shareFindRun(t, d, "FORTRAN/MACRO"+qualifier+" OPTQ")
 
 		if out := buf.String(); out != "" {
 			t.Fatalf("FORTRAN%s said:\n%s", qualifier, out)
@@ -208,7 +208,7 @@ func playDungeon(t *testing.T, dir, kit, qualifier, input string) (string, runCo
 
 	buf.Reset()
 
-	for _, command := range []string{"FORTRAN MKDTX", "MACRO MKDTX", "LINK MKDTX", "RUN MKDTX", "FORTRAN ITIME", "MACRO ITIME"} {
+	for _, command := range []string{"FORTRAN MKDTX", "LINK MKDTX", "RUN MKDTX", "FORTRAN ITIME"} {
 		run(command)
 	}
 
@@ -218,7 +218,6 @@ func playDungeon(t *testing.T, dir, kit, qualifier, input string) (string, runCo
 		name := strings.ToUpper(module)
 		text(filepath.Join(dir, module+".f"), name+".FOR")
 		run("FORTRAN" + qualifier + "/CONTINUATIONS=40 " + name)
-		run("MACRO " + name)
 
 		objects = append(objects, name)
 	}

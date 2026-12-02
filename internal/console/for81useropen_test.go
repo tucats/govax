@@ -289,7 +289,7 @@ func TestFor81UserOpenOracle(t *testing.T) {
 
 		buf.Reset()
 
-		for _, command := range []string{"FORTRAN " + name, "MACRO " + name, "LINK " + name + ",UOLOG"} {
+		for _, command := range []string{"FORTRAN " + name, "LINK " + name + ",UOLOG"} {
 			if err := d.Dispatch(command); err != nil {
 				t.Fatalf("%s: %v\n%s", command, err, buf.String())
 			}
@@ -297,7 +297,7 @@ func TestFor81UserOpenOracle(t *testing.T) {
 
 		out := strings.ReplaceAll(shareRun(t, d, buf, name), "\r\n", "\n")
 		out = out[:strings.LastIndex(out, "$STATUS")]
-		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*,"+name+".MAR;*,"+name+".FOR;*")
+		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*,"+name+".FOR;*")
 
 		var got []string
 

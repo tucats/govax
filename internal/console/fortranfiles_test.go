@@ -21,7 +21,7 @@ func fortranBuild(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, na
 
 	deleteFilesAfter(t, d, name)
 
-	for _, command := range []string{"FORTRAN ", "MACRO ", "LINK "} {
+	for _, command := range []string{"FORTRAN ", "LINK "} {
 		if err := d.Dispatch(command + name); err != nil {
 			t.Fatalf("%s%s: %v\n%s", command, name, err, buf.String())
 		}

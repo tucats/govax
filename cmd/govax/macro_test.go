@@ -282,6 +282,8 @@ func TestFortranCommand(t *testing.T) {
 		{[]string{"sq"}, fortranFlags{debug: "symbols"}, `FORTRAN "sq"/DEBUG=(symbols)`},
 		{[]string{"sq"}, fortranFlags{object: true}, `FORTRAN "sq"/OBJECT`},
 		{[]string{"sq"}, fortranFlags{object: true, objectFile: "out/sq.obj"}, `FORTRAN "sq"/OBJECT="out/sq.obj"`},
+		{[]string{"sq"}, fortranFlags{noObject: true, objectFile: "ignored"}, `FORTRAN "sq"/NOOBJECT`},
+		{[]string{"sq"}, fortranFlags{noObject: true, macro: "sq.mar"}, `FORTRAN "sq"/MACRO="sq.mar"/NOOBJECT`},
 		{[]string{"sq"}, fortranFlags{noF77: true}, `FORTRAN "sq"/NOF77`},
 		{[]string{"sq"}, fortranFlags{recursive: true}, `FORTRAN "sq"/RECURSIVE`},
 		{[]string{"sq"}, fortranFlags{f90: true}, `FORTRAN "sq"/F90`},
@@ -297,13 +299,16 @@ func TestFortranCommand(t *testing.T) {
 	}
 }
 
-// TestFortranThenMacro runs the fortran and macro subcommands' commands
-// one after the other, as a user would: FORTRAN writes the MACRO file
-// beside the source, and MACRO assembles it without a message.
+// TestFortranThenMacro runs the fortran subcommand's command, which
+// writes the object in the default directory, as a user would; and then
+// with --macro and --no-object, the MACRO file alone, which the macro
+// subcommand's command assembles without a message.
 func TestFortranThenMacro(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir) // outputs go to the default directory, as on VMS
 	source := filepath.Join(dir, "squares.for")
+	object := filepath.Join(dir, "squares.obj")
+	mar := filepath.Join(dir, "squares.mar")
 
 	program := "      PROGRAM SQUARES\n      INCLUDE 'limits'\n      DO 10 I = 1, N\n10    PRINT *, I, I*I\n      END\n"
 	if err := os.WriteFile(source, []byte(program), 0o644); err != nil {
@@ -315,10 +320,9 @@ func TestFortranThenMacro(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, command := range []string{
-		fortranCommand([]string{source}, fortranFlags{}),
-		macroCommand(filepath.Join(dir, "squares.mar"), macroFlags{}),
-	} {
+	runQuietly := func(command string) {
+		t.Helper()
+
 		var out bytes.Buffer
 		if err := run(nil, 0, 0, &out, emptyStdin(), []string{command}); err != nil {
 			t.Fatalf("%s: %v\n%s", command, err, out.String())
@@ -329,7 +333,29 @@ func TestFortranThenMacro(t *testing.T) {
 		}
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "squares.obj")); err != nil {
+	runQuietly(fortranCommand([]string{source}, fortranFlags{}))
+
+	if _, err := os.Stat(object); err != nil {
 		t.Errorf("no object file: %v", err)
+	}
+
+	if _, err := os.Stat(mar); err == nil {
+		t.Error("a MACRO file without --macro")
+	}
+
+	if err := os.Remove(object); err != nil {
+		t.Fatal(err)
+	}
+
+	runQuietly(fortranCommand([]string{source}, fortranFlags{macro: mar, noObject: true}))
+
+	if _, err := os.Stat(object); err == nil {
+		t.Error("--no-object wrote an object")
+	}
+
+	runQuietly(macroCommand(mar, macroFlags{}))
+
+	if _, err := os.Stat(object); err != nil {
+		t.Errorf("MACRO wrote no object file: %v", err)
 	}
 }

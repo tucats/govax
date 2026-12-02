@@ -161,7 +161,8 @@ Phase 119 built the pieces every later phase stands on:
   volume or the host, gives the compiler an `Opener` that finds
   `%INCLUDE` files (`pliIncludes`), and writes the outputs. Since Phase
   132 that is the object by default, as VAX-11 PL/I's: `pliobject.go`
-  hands the compiler's lines to govax's MACRO (`internal/asm`) in memory,
+  hands the compiler's lines to govax's MACRO (`internal/asm`) in memory
+  (`compiledobject.go`, which the FORTRAN command shares since Phase 138),
   with the system macro library, and writes the object with the MACRO
   command's own writer (`writeObjectModule`), its language processor
   header `GOVAX PL/I`. Any message from that assembly is a COMPILERBUG,

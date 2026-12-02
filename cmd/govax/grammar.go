@@ -67,7 +67,7 @@ type libraryFlags struct {
 // fortranFlags are the fortran subcommand's options, which become the
 // FORTRAN command's qualifiers (docs/planning/PHASE-74 - FORTRAN plan.md).
 type fortranFlags struct {
-	macro        string // --macro: the MACRO file's name
+	macro        string // --macro: write the MACRO file too, of this name
 	noMacro      bool   // --no-macro
 	extendSource bool   // --extend-source
 	dLines       bool   // --d-lines
@@ -90,8 +90,9 @@ type fortranFlags struct {
 	warnings     string // --warnings: /WARNINGS's keywords, separated by commas
 	standard     string // --standard: /STANDARD's keywords, separated by commas
 	debug        string // --debug: /DEBUG's keywords, separated by commas
-	object       bool   // --object: /OBJECT
+	object       bool   // --object: /OBJECT, the default
 	objectFile   string // --object-file: /OBJECT=file
+	noObject     bool   // --no-object: /NOOBJECT
 	module       string // --module: /MODULE=directory
 	modulePath   string // --module-path: /MODULE_PATH's directories, separated by commas
 
@@ -324,7 +325,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "fortran",
-		Description:          "Compile FORTRAN source files into MACRO-32 source files",
+		Description:          "Compile FORTRAN source files into object modules (and MACRO-32 source files)",
 		OptionType:           cli.Subcommand,
 		Action:               fortranCmd,
 		ParametersExpected:   -99,
@@ -583,7 +584,7 @@ var fortranGrammar = []cli.Option{
 	{
 		LongName:    "macro",
 		ShortName:   "o",
-		Description: "MACRO file name (default: the source's, with type .mar)",
+		Description: "Write the MACRO-32 source file too, of this name (/MACRO=)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.macro, _ = c.String("macro")
@@ -593,7 +594,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-macro",
-		Description: "Compile and report errors without writing a MACRO file",
+		Description: "Write no MACRO-32 source file (/NOMACRO, the default but for --debug's symbols)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noMacro = true
@@ -814,7 +815,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "object",
-		Description: "Run MACRO on the MACRO file too, for an object file",
+		Description: "Write the object file (/OBJECT, the default)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.object = true
@@ -823,8 +824,18 @@ var fortranGrammar = []cli.Option{
 		},
 	},
 	{
+		LongName:    "no-object",
+		Description: "Write no object file (/NOOBJECT); with no --macro, only compile and report",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			fortran.noObject = true
+
+			return nil
+		},
+	},
+	{
 		LongName:    "object-file",
-		Description: "The object file to write, implying --object",
+		Description: "Object file name (default: the source's, with type .obj)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.object = true
@@ -1511,6 +1522,8 @@ func fortranCommand(sources []string, f fortranFlags) string {
 	}
 
 	switch {
+	case f.noObject:
+		command += "/NOOBJECT"
 	case f.objectFile != "":
 		command += "/OBJECT=" + dclQuote(f.objectFile)
 	case f.object:

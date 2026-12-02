@@ -52,7 +52,7 @@
 2 Programs
 
      ANALYZE         Describe an object file, an image, or an RMS file
-     FORTRAN         Compile FORTRAN into MACRO-32
+     FORTRAN         Compile FORTRAN into an object module
      LIBRARY         Make and change libraries
      LINK            Link objects into an image
      MACRO           Assemble MACRO-32 into an object

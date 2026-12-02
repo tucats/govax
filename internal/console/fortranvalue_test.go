@@ -114,7 +114,6 @@ func TestFortranValueFromMACRO(t *testing.T) {
 	}
 
 	shareFindRun(t, d, "FORTRAN RAMPV")
-	shareFindRun(t, d, "MACRO RAMPV")
 	shareFindRun(t, d, "MACRO VALUEM")
 	shareFindRun(t, d, "LINK VALUEM,RAMPV")
 

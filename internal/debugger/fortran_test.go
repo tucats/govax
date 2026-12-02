@@ -68,15 +68,16 @@ func TestShowModuleLanguages(t *testing.T) {
 	}
 }
 
-// compiledImage compiles, assembles, and links testdata/dbg85's DBG85.FOR with
-// /DEBUG, as a programmer would, returning the image's path. The compiler's names
-// hold periods (DBG85.X), which testdata/dbg85's probe says MACRO's rules read whole.
+// compiledImage compiles testdata/dbg85's DBG85.FOR to its MACRO file alone, and
+// assembles and links that with /DEBUG, returning the image's path: the debugger
+// sees the compiler's names as MACRO's symbols. They hold periods (DBG85.X), which
+// testdata/dbg85's probe says MACRO's rules read whole.
 func compiledImage(t *testing.T) string {
 	t.Helper()
 
 	return buildCompiled(t, func(file func(string) string) []string {
 		return []string{
-			`FORTRAN "` + file("dbg85.for") + `"/HOST/NOOPTIMIZE`,
+			`FORTRAN "` + file("dbg85.for") + `"/HOST/NOOPTIMIZE/MACRO/NOOBJECT`,
 			`MACRO "` + file("dbg85.mar") + `"/HOST/OBJECT="` + file("dbg85.obj") + `"/DEBUG`,
 		}
 	})
@@ -113,9 +114,9 @@ func buildCompiled(t *testing.T, commands func(file func(string) string) []strin
 	return file("dbg85.exe")
 }
 
-// TestFortranDebugQualifier: FORTRAN/DEBUG/OBJECT by itself makes what the debugger
-// needs, with no MACRO command and no /DEBUG on it, as the MACRO/DEBUG of
-// compiledImage does.
+// TestFortranDebugQualifier: FORTRAN/DEBUG by itself makes what the debugger needs,
+// the object and the MACRO file it reads, with no MACRO command, as the MACRO/DEBUG
+// of compiledImage does. (/OBJECT is the default, said here as a user may.)
 func TestFortranDebugQualifier(t *testing.T) {
 	c := stoppedAt(t, buildCompiled(t, func(file func(string) string) []string {
 		return []string{`FORTRAN "` + file("dbg85.for") + `"/HOST/NOOPTIMIZE/DEBUG/OBJECT`}

@@ -570,7 +570,6 @@ func runCheckPrograms(t *testing.T, programs []checkProgram) {
 					} {
 						buf.Reset()
 						shareFindRun(t, d, "FORTRAN"+mode.qualifier+run.qualifier+" "+p.name)
-						shareFindRun(t, d, "MACRO "+p.name)
 						shareFindRun(t, d, "LINK "+p.name)
 
 						c.In = strings.NewReader("")
@@ -641,7 +640,7 @@ func TestFortranCheckQualifier(t *testing.T) {
 		{"/CHECK=UNDERFLOW", false, false, true},
 		{"/CHECK=(ALL,NOBOUNDS)", false, true, true},
 	} {
-		shareFindRun(t, d, "FORTRAN/NOOPTIMIZE"+f.qualifier+" QUAL")
+		shareFindRun(t, d, "FORTRAN/NOOPTIMIZE/MACRO"+f.qualifier+" QUAL")
 
 		text := macro()
 		// The header has the command in it, so what's looked for is the instructions.
@@ -818,8 +817,9 @@ func TestFortranStandardQualifier(t *testing.T) {
 	}
 }
 
-// TestFortranObjectQualifier runs /OBJECT through the command: where its files go, that a
-// program built with it runs, and when nothing is assembled.
+// TestFortranObjectQualifier runs /OBJECT and /MACRO through the command (docs/planning/
+// PHASE-138 - FORTRAN object by default.md): where their files go, that a program built
+// by FORTRAN and LINK runs, and when nothing is assembled.
 func TestFortranObjectQualifier(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -849,25 +849,11 @@ func TestFortranObjectQualifier(t *testing.T) {
 	deleteFilesAfter(t, d, "OBJOTHER")
 	deleteFilesAfter(t, d, "OBJMAC")
 
-	// By default there's no object.
+	// By default the object alone, as on VMS: FORTRAN, LINK, RUN.
 	shareFindRun(t, d, "FORTRAN OBJQ")
 
-	if exists("OBJQ.OBJ") {
-		t.Error("an object with no /OBJECT")
-	}
-
-	// /NOOBJECT is the same.
-	shareFindRun(t, d, "FORTRAN/NOOBJECT OBJQ")
-
-	if exists("OBJQ.OBJ") {
-		t.Error("an object with /NOOBJECT")
-	}
-
-	// As on VMS: FORTRAN, LINK, RUN.
-	shareFindRun(t, d, "FORTRAN/OBJECT OBJQ")
-
-	if !exists("OBJQ.OBJ") || !exists("OBJQ.MAR") {
-		t.Errorf("/OBJECT: OBJ %v, MAR %v", exists("OBJQ.OBJ"), exists("OBJQ.MAR"))
+	if !exists("OBJQ.OBJ") || exists("OBJQ.MAR") {
+		t.Errorf("the default: OBJ %v, MAR %v", exists("OBJQ.OBJ"), exists("OBJQ.MAR"))
 	}
 
 	shareFindRun(t, d, "LINK OBJQ")
@@ -878,23 +864,38 @@ func TestFortranObjectQualifier(t *testing.T) {
 		t.Errorf("RUN: %q", buf.String())
 	}
 
+	// /NOOBJECT writes none; with /MACRO, the MACRO file alone.
+	shareFindRun(t, d, "DELETE OBJQ.OBJ;*")
+	shareFindRun(t, d, "FORTRAN/NOOBJECT OBJQ")
+
+	if exists("OBJQ.OBJ") || exists("OBJQ.MAR") {
+		t.Errorf("/NOOBJECT: OBJ %v, MAR %v", exists("OBJQ.OBJ"), exists("OBJQ.MAR"))
+	}
+
+	shareFindRun(t, d, "FORTRAN/NOOBJECT/MACRO OBJQ")
+
+	if exists("OBJQ.OBJ") || !exists("OBJQ.MAR") {
+		t.Errorf("/NOOBJECT/MACRO: OBJ %v, MAR %v", exists("OBJQ.OBJ"), exists("OBJQ.MAR"))
+	}
+
+	shareFindRun(t, d, "DELETE OBJQ.MAR;*")
+
 	// The object's name is its own, or the source's whatever the MACRO file is called.
 	shareFindRun(t, d, "FORTRAN/OBJECT=OBJOTHER OBJQ")
 
-	if !exists("OBJOTHER.OBJ") {
-		t.Error("/OBJECT=OBJOTHER wrote no OBJOTHER.OBJ")
+	if !exists("OBJOTHER.OBJ") || exists("OBJQ.OBJ") {
+		t.Errorf("/OBJECT=OBJOTHER: OBJOTHER.OBJ %v, OBJQ.OBJ %v", exists("OBJOTHER.OBJ"), exists("OBJQ.OBJ"))
 	}
 
-	shareFindRun(t, d, "DELETE OBJQ.OBJ;*")
 	shareFindRun(t, d, "FORTRAN/OBJECT/MACRO=OBJMAC OBJQ")
 
 	if !exists("OBJQ.OBJ") || !exists("OBJMAC.MAR") || exists("OBJMAC.OBJ") {
 		t.Errorf("/MACRO=OBJMAC: OBJQ.OBJ %v, OBJMAC.MAR %v, OBJMAC.OBJ %v", exists("OBJQ.OBJ"), exists("OBJMAC.MAR"), exists("OBJMAC.OBJ"))
 	}
 
-	// A status from the compilation outlives MACRO's.
+	// A compilation's warning is the command's status, the object written.
 	source("OBJW", "      INTEGER A(3)\n      A(7) = 0\n      END\n")
-	shareFindRun(t, d, "FORTRAN/OBJECT OBJW")
+	shareFindRun(t, d, "FORTRAN OBJW")
 	buf.Reset()
 	shareFindRun(t, d, `WRITE SYS$OUTPUT F$INTEGER($SEVERITY)`)
 
@@ -905,23 +906,35 @@ func TestFortranObjectQualifier(t *testing.T) {
 	// A compilation with errors assembles nothing.
 	source("OBJE", "      GOTO 10\n      END\n")
 
-	if err := d.Dispatch("FORTRAN/OBJECT OBJE"); err == nil || exists("OBJE.OBJ") {
-		t.Errorf("errors: %v, OBJ %v", err, exists("OBJE.OBJ"))
+	if err := d.Dispatch("FORTRAN/MACRO OBJE"); err == nil || exists("OBJE.OBJ") || exists("OBJE.MAR") {
+		t.Errorf("errors: %v, OBJ %v, MAR %v", err, exists("OBJE.OBJ"), exists("OBJE.MAR"))
 	}
 
-	// MACRO takes what each form of /DEBUG writes.
-	for _, form := range []string{"/DEBUG", "/DEBUG=SYMBOLS", "/DEBUG=NONE", "/DEBUG=NOTRACEBACK", "/NODEBUG", "/DEBUG/NOOPTIMIZE"} {
+	// Each form of /DEBUG assembles without a message, and those with the
+	// debugger's symbols write the MACRO file it reads, even with /NOMACRO.
+	for _, f := range []struct {
+		form  string
+		macro bool
+	}{
+		{"/DEBUG", true}, {"/DEBUG=SYMBOLS", true}, {"/DEBUG=NONE", false}, {"/DEBUG=NOTRACEBACK", false},
+		{"/NODEBUG", false}, {"/DEBUG/NOOPTIMIZE", true}, {"/DEBUG/NOMACRO", true},
+	} {
 		buf.Reset()
-		shareFindRun(t, d, "FORTRAN/OBJECT"+form+" OBJQ")
+		shareFindRun(t, d, "FORTRAN"+f.form+" OBJQ")
 
-		if strings.Contains(buf.String(), "MACRO-") {
-			t.Errorf("%s: %s", form, buf.String())
+		if strings.Contains(buf.String(), "COMPILERBUG") {
+			t.Errorf("%s: %s", f.form, buf.String())
 		}
-	}
 
-	// Decision 17.
-	if err := d.Dispatch("FORTRAN/OBJECT/NOMACRO OBJQ"); !errors.Is(err, vmserrors.New(vmserrors.CLI_FOROBJECT)) {
-		t.Errorf("/OBJECT/NOMACRO: %v", err)
+		if exists("OBJQ.MAR") != f.macro {
+			t.Errorf("%s: MAR %v, want %v", f.form, exists("OBJQ.MAR"), f.macro)
+		}
+
+		shareFindRun(t, d, "DELETE OBJQ.OBJ;*")
+
+		if f.macro {
+			shareFindRun(t, d, "DELETE OBJQ.MAR;*")
+		}
 	}
 
 	if err := d.Dispatch("FORTRAN/DEBUG=LINES OBJQ"); !errors.Is(err, vmserrors.New(vmserrors.CLI_FORDEBUG)) {

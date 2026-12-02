@@ -93,7 +93,7 @@ func TestNML80Oracle(t *testing.T) {
 		return
 	}
 	c, dispatch := nml80Volume(t, "nml80f.for", "nml80r.com")
-	nml80Build(t, dispatch, "FORTRAN NML80F", "MACRO NML80F", "LINK NML80F")
+	nml80Build(t, dispatch, "FORTRAN NML80F", "LINK NML80F")
 
 	got := nml80Cases(t, c, dispatch, "NML80F")
 
@@ -148,7 +148,7 @@ func TestNML80Messages(t *testing.T) {
 		return
 	}
 	_, dispatch := nml80Volume(t, "nml80e.for", "nml80e.com")
-	nml80Build(t, dispatch, "FORTRAN NML80E", "MACRO NML80E", "LINK NML80E")
+	nml80Build(t, dispatch, "FORTRAN NML80E", "LINK NML80E")
 
 	got := nml80Messages(dispatch("@NML80E NML80E"))
 
@@ -172,7 +172,7 @@ func TestNML80Prompt(t *testing.T) {
 		return
 	}
 	c, dispatch := nml80Volume(t, "nml80e.for")
-	nml80Build(t, dispatch, "FORTRAN NML80E", "MACRO NML80E", "LINK NML80E")
+	nml80Build(t, dispatch, "FORTRAN NML80E", "LINK NML80E")
 
 	c.In = strings.NewReader(nml80PromptInput)
 	got := strings.ReplaceAll(dispatch("RUN NML80E"), "|", "\n") + "\n"

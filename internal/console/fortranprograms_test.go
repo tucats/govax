@@ -250,7 +250,7 @@ func runCorpusShard(t *testing.T, sources, pagingPrograms []string) {
 
 						buf.Reset()
 
-						for _, command := range []string{"FORTRAN" + mode.qualifier + " ", "MACRO ", "LINK "} {
+						for _, command := range []string{"FORTRAN" + mode.qualifier + " ", "LINK "} {
 							shareFindRun(t, d, command+upper)
 
 							if out := buf.String(); out != "" {
@@ -466,10 +466,6 @@ func fortranModules(t *testing.T, programs []string, paging bool, qualifier stri
 					commands = append(commands, "FORTRAN"+qualifier+" "+files)
 				}
 
-				for _, source := range sources {
-					commands = append(commands, "MACRO "+source)
-				}
-
 				for _, command := range commands {
 					shareFindRun(t, d, command)
 
@@ -535,7 +531,7 @@ func TestFortranBlockDataLibrary(t *testing.T) {
 		buf.Reset()
 
 		for _, command := range []string{
-			"FORTRAN BDMAIN", "FORTRAN BDINIT", "MACRO BDMAIN", "MACRO BDINIT",
+			"FORTRAN BDMAIN", "FORTRAN BDINIT",
 			"LIBRARY/CREATE/OBJECT BDLIB BDINIT", "LINK BDMAIN,BDLIB/LIBRARY",
 		} {
 			shareFindRun(t, d, command)
@@ -570,7 +566,6 @@ func TestFortranMissingBlockData(t *testing.T) {
 	}
 
 	shareFindRun(t, d, "FORTRAN NOBD")
-	shareFindRun(t, d, "MACRO NOBD")
 	buf.Reset()
 
 	err := d.Dispatch("LINK NOBD")
@@ -601,7 +596,6 @@ func TestFortranTwoModulesInitialize(t *testing.T) {
 		}
 
 		shareFindRun(t, d, "FORTRAN "+name)
-		shareFindRun(t, d, "MACRO "+name)
 	}
 
 	buf.Reset()

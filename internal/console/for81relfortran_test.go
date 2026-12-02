@@ -127,7 +127,7 @@ func TestFor81RelativeFortranOracle(t *testing.T) {
 		fortranBuild(t, d, c, buf, name, fixedForm(directProgram(dc)))
 
 		out := strings.ReplaceAll(shareRun(t, d, buf, name), "\r\n", "\n")
-		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*,"+name+".MAR;*")
+		shareFindRun(t, d, "DELETE "+name+".EXE;*,"+name+".OBJ;*")
 
 		if got := strings.TrimRight(out[:strings.LastIndex(out, "$STATUS")], " "); got != want {
 			t.Errorf("%s #%d printed:\n%s\nVMS's answers:\n%s", dc.run, dc.number, got, want)

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/fortran"
 	"github.com/tucats/govax/internal/fortran/diag"
 	"github.com/tucats/govax/internal/fortran/listing"
@@ -20,34 +21,40 @@ import (
 // This file is the FORTRAN command (docs/planning/PHASE-74 - FORTRAN plan.md,
 // Decision 18; subtask 2):
 //
-//	FORTRAN source[+source...][+library/LIBRARY][,...][/HOST] [/MACRO[=file] | /NOMACRO]
+//	FORTRAN source[+source...][+library/LIBRARY][,...][/HOST]
+//	        [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
 //	        [/[NO]EXTEND_SOURCE] [/[NO]D_LINES] [/CONTINUATIONS=n] [/[NO]I4]
 //	        [/[NO]G_FLOATING] [/ALIGN[=value] | /NOALIGN] [/[NO]OPTIMIZE]
 //	        [/LIST[=file] | /NOLIST] [/SHOW[=(keyword,...)] | /NOSHOW]
 //	        [/[NO]CROSS_REFERENCE] [/CHECK[=(keyword,...)] | /NOCHECK]
 //	        [/WARNINGS[=(keyword,...)] | /NOWARNINGS]
 //	        [/STANDARD[=(keyword,...)] | /NOSTANDARD]
-//	        [/DEBUG[=(keyword,...)] | /NODEBUG] [/OBJECT[=file] | /NOOBJECT]
+//	        [/DEBUG[=(keyword,...)] | /NODEBUG]
 //	        [/[NO]F77] [/[NO]RECURSIVE] [/[NO]F90] [/SOURCE_FORM={FREE|FIXED}]
 //	        [/MODULE=directory] [/MODULE_PATH=(directory,...)]
 //
-// It compiles each FORTRAN source file with internal/fortran and writes a
-// MACRO-32 source file, which the MACRO command assembles. As MACRO does
-// with its source and object, the source and the MACRO file can each be
-// a host file or a file on a mounted volume (rms.Session.Locate's rules),
-// a source named without a type is .FOR (or, if there's none, .F90:
-// docs/planning/PHASE-99 - Fortran 90.md, Decision 3), and the MACRO file is by default
-// the source's name with the type MAR, in the default directory
-// (filenames.go's outputLocation). /LIST writes a
-// listing the same way, of type LIS, even after errors (docs/planning/PHASE-85).
+// It compiles each FORTRAN source file with internal/fortran, which writes
+// MACRO-32, and assembles that with govax's MACRO in the same command
+// (fortranobject.go), writing the object module, as VAX FORTRAN's /OBJECT
+// does by default (docs/planning/PHASE-138 - FORTRAN object by
+// default.md). /MACRO writes the MACRO-32 source too, a file to read or to
+// assemble by hand, and /DEBUG (with SYMBOLS) writes it as well, since the
+// debugger reads it. As MACRO does with its source and object, the source
+// and the output files can each be a host file or a file on a mounted
+// volume (rms.Session.Locate's rules), a source named without a type is
+// .FOR (or, if there's none, .F90: docs/planning/PHASE-99 - Fortran 90.md,
+// Decision 3), and the object and the MACRO file are by default the
+// source's name with the types OBJ and MAR, in the default directory
+// (filenames.go's outputLocation). /LIST writes a listing the same way, of
+// type LIS, even after errors (docs/planning/PHASE-85).
 //
 // The compiler prints its own messages. A compilation with errors writes
-// no MACRO file (so a failed compilation never replaces a good one) and
-// ends with CLI_FORERRORS; one with warnings writes the file and leaves
-// $STATUS a warning. Several sources, separated by commas, are compiled
-// one after another, each to its own MACRO file, and the command's
-// status is the last failure's. Sources joined by + are one compilation, to
-// one MACRO file, named by default for the first (which VAX FORTRAN's object
+// no object or MACRO file (so a failed compilation never replaces a good
+// one) and ends with CLI_FORERRORS; one with warnings writes them and
+// leaves $STATUS a warning. Several sources, separated by commas, are
+// compiled one after another, each to its own files, and the command's
+// status is the last failure's. Sources joined by + are one compilation,
+// to one object, named by default for the first (which VAX FORTRAN's object
 // file is named for isn't in the manuals to hand; govax's choice, unconfirmed);
 // each name's missing parts come from the name before it in the list.
 //
@@ -81,13 +88,14 @@ type FortranOptions struct {
 	Sources    []FortranSource
 	SourceHost bool
 
-	// Macro is the MACRO file's name from /MACRO=; "" means the default:
-	// the source's name with the type MAR. With several sources it names
-	// a directory, or a file each compilation replaces (a new version on
-	// a volume). NoMacro is /NOMACRO: compile and report, but write
-	// nothing.
-	Macro   string
-	NoMacro bool
+	// MacroGiven is /MACRO: write the MACRO-32 source file, to Macro, or
+	// with Macro "" by default to the source's name with the type MAR.
+	// With several sources Macro names a directory, or a file each
+	// compilation replaces (a new version on a volume). Without /MACRO
+	// (or with /NOMACRO, the default) none is written, unless /DEBUG asks
+	// for the debugger's symbols, which are read from it.
+	Macro      string
+	MacroGiven bool
 
 	// ExtendSource and DLines are /EXTEND_SOURCE and /D_LINES
 	// (fortran.Options).
@@ -161,10 +169,12 @@ type FortranOptions struct {
 	Debug      []string
 	DebugGiven bool
 
-	// Object is /OBJECT: run MACRO on the MACRO file written, to ObjectFile, or by
-	// default to the source's name with the type OBJ.
-	Object     bool
-	ObjectFile string
+	// Object is the object file's name from /OBJECT=; "" means the
+	// default: the source's name with the type OBJ. NoObject is /NOOBJECT:
+	// no object. With /NOOBJECT and no /MACRO the command only compiles
+	// and reports.
+	Object   string
+	NoObject bool
 
 	// Continuations is /CONTINUATIONS=n.
 	Continuations FortranContinuations
@@ -348,8 +358,9 @@ const (
 	defaultTextLibraryType = "TLB"
 )
 
-// Fortran compiles each source file and, unless opts.NoMacro, writes its
-// MACRO file.
+// Fortran compiles each source file and writes its object, unless
+// opts.NoObject, and its MACRO file, if opts.MacroGiven or /DEBUG asks
+// for the debugger's symbols.
 func (c *Context) Fortran(opts FortranOptions) (err error) {
 	// A file its process's protection refused is FORT-F-OPENIN or
 	// OPENOUT, the compiler's (unconfirmed: govax has no VAX FORTRAN to ask) (openFailure).
@@ -380,8 +391,13 @@ func (c *Context) Fortran(opts FortranOptions) (err error) {
 		return err
 	}
 
-	if _, err := opts.debug(); err != nil {
+	// The debugger reads a program's lines from its MACRO file, which the
+	// object's debugger records name, so /DEBUG with SYMBOLS writes it
+	// (machine.numberFortranLines).
+	if d, err := opts.debug(); err != nil {
 		return err
+	} else if d.Symbols {
+		opts.MacroGiven = true
 	}
 
 	if _, err := opts.sourceForm(); err != nil {
@@ -398,11 +414,6 @@ func (c *Context) Fortran(opts FortranOptions) (err error) {
 		if _, err := c.moduleDirectoryOf(p, "/MODULE_PATH", false); err != nil {
 			return err
 		}
-	}
-
-	// MACRO reads a file, and the plan keeps the MACRO file (Decision 17).
-	if opts.Object && opts.NoMacro {
-		return vmserrors.New(vmserrors.CLI_FOROBJECT)
 	}
 
 	noListing := func(qualifier string) {
@@ -567,20 +578,47 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 		return vmserrors.New(vmserrors.CLI_FORERRORS, result.Errors, found.Name)
 	}
 
+	// The object's name is settled before anything else is written, since
+	// it may be wrong; then the MACRO is assembled (fortranobject.go), so
+	// that a COMPILERBUG writes nothing.
+	var (
+		objLoc    rms.FileLocation
+		assembled *asm.Assembler
+	)
+
+	if !opts.NoObject {
+		loc, err := outputLocation(s, opts.Object, found, "OBJ")
+		if err != nil {
+			return FileFailure(err, opts.Object)
+		}
+
+		objLoc = loc
+
+		if assembled, err = c.assembleFortran(result.MACRO, found); err != nil {
+			return err
+		}
+	}
+
 	if err := c.writeModuleFiles(result.Modules, opts, found); err != nil {
 		return err
 	}
 
-	if !opts.NoMacro {
-		written, err := c.writeCompilerFile(result.MACRO, opts.Macro, found, "MAR", "/MACRO=")
+	// The MACRO file is written before the object, whose debugger records
+	// name it.
+	var written *rms.FileLocation
+
+	if opts.MacroGiven {
+		loc, err := c.writeCompilerFile(result.MACRO, opts.Macro, found, "MAR", "/MACRO=")
 		if err != nil {
 			return err
 		}
 
-		if opts.Object {
-			if err := c.assembleFortran(written, found, opts); err != nil {
-				return err
-			}
+		written = &loc
+	}
+
+	if assembled != nil {
+		if err := c.writeCompiledObject(assembled, objLoc, written, fortranCompilerName(), opts.CommandLine); err != nil {
+			return err
 		}
 	}
 
@@ -597,24 +635,6 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 	}
 
 	return nil
-}
-
-// assembleFortran is /OBJECT: MACRO on the MACRO file just written, with its own
-// messages, as if run by hand. The MACRO file says what /DEBUG asked for, so MACRO needs
-// telling nothing else. The object takes its name from the FORTRAN source, as the listing
-// and the MACRO file do, not from a MACRO file /MACRO= named otherwise.
-func (c *Context) assembleFortran(written, found rms.FileLocation, opts FortranOptions) error {
-	object, err := outputLocation(c.ContainerSession, opts.ObjectFile, found, "OBJ")
-	if err != nil {
-		return FileFailure(err, opts.ObjectFile)
-	}
-
-	return c.Macro(MacroOptions{
-		Source:      written.Name,
-		SourceHost:  written.Host,
-		Object:      object.Name,
-		CommandLine: "MACRO " + written.Name,
-	})
 }
 
 // fortranIncludes reads the files and modules a compilation's INCLUDE

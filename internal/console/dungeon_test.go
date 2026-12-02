@@ -22,26 +22,21 @@ import (
 // here quotes the game.
 
 // dungeonCompile is DUNGEON's own build, as its documentation types it, with
-// qualifiers added: its sources by the kit's names, in two lists. Then MACRO on all
-// of them, which VAX FORTRAN doesn't need, and ours does.
-var (
-	dungeonCompile = []string{
-		"DUNGEON.F,GAME.F,GDT.F,PARSER.F,SUBR.F",
-		"ROOMS.F,VERBS.F,OBJECTS.F,TIMEFNC.F",
-	}
-	dungeonAssemble = "MACRO DUNGEON,GAME,GDT,PARSER,SUBR,ROOMS,VERBS,OBJECTS,TIMEFNC"
-)
+// qualifiers added: its sources by the kit's names, in two lists. FORTRAN writes
+// the objects, as VAX FORTRAN does.
+var dungeonCompile = []string{
+	"DUNGEON.F,GAME.F,GDT.F,PARSER.F,SUBR.F",
+	"ROOMS.F,VERBS.F,OBJECTS.F,TIMEFNC.F",
+}
 
-// buildDungeon compiles and assembles DUNGEON in the console's default directory, with
-// FORT's qualifier.
+// buildDungeon compiles DUNGEON in the console's default directory, with FORT's
+// qualifier, writing the MACRO files too, which TestDungeonCompiles compares.
 func buildDungeon(t *testing.T, d *Dispatcher, qualifier string) {
 	t.Helper()
 
 	for _, list := range dungeonCompile {
-		shareFindRun(t, d, "FORT/NOCHECK/CONT=40"+qualifier+" "+list)
+		shareFindRun(t, d, "FORT/NOCHECK/CONT=40/MACRO"+qualifier+" "+list)
 	}
-
-	shareFindRun(t, d, dungeonAssemble)
 }
 
 // afterMacroHeader is a MACRO file's lines after its header, but for the comments
@@ -79,7 +74,7 @@ func dungeonSources(t *testing.T) map[string]string {
 // TestDungeonCompiles is the milestone's subtask 1: DUNGEON's own commands, on a
 // volume and on host files, say nothing and make every object, and the two sides
 // make the same MACRO files. Each compiler setting a program might use must also get
-// through FORTRAN and MACRO without an error.
+// through FORTRAN, and its assembly, without an error.
 func TestDungeonCompiles(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -147,7 +142,7 @@ func TestDungeonCompiles(t *testing.T) {
 	// what it does: RAN is declared, and called.
 	t.Run("warnings", func(t *testing.T) {
 		for _, list := range dungeonCompile {
-			shareFindRun(t, d, "FORTRAN/CONT=40/NOMACRO/WARNINGS=(NODECLARATIONS,UNUSED) "+list)
+			shareFindRun(t, d, "FORTRAN/CONT=40/NOOBJECT/WARNINGS=(NODECLARATIONS,UNUSED) "+list)
 		}
 
 		out := buf.String()
@@ -165,7 +160,7 @@ func TestDungeonCompiles(t *testing.T) {
 	// /CONTINUATIONS=40 is needed: the default limit stops some statements.
 	t.Run("continuations", func(t *testing.T) {
 		for _, list := range dungeonCompile {
-			shareFindRun(t, d, "FORTRAN/NOMACRO "+list)
+			shareFindRun(t, d, "FORTRAN/NOOBJECT "+list)
 		}
 
 		out := buf.String()
@@ -270,7 +265,6 @@ func TestDungeonRuns(t *testing.T) {
 		t.Helper()
 		run(t, "FORT/NOCHECK/CONT=40 "+dungeonCompile[0])
 		run(t, "FORT/NOCHECK/CONT=40 "+dungeonCompile[1]+",VMSSUBR.FOR")
-		run(t, dungeonAssemble+",VMSSUBR")
 
 		// The kit's LINK, as it's written: on two lines.
 		run(t, "LINK DUNGEON,GAME,GDT,PARSER,SUBR,-")
@@ -507,7 +501,6 @@ func TestDungeonMilestone(t *testing.T) {
 					qualifiers := "FORT/NOCHECK/CONT=40" + mode.qualifier + " "
 					run(qualifiers + "DUNGEON.F,GDT.F,PARSER.F,SUBR.F,GAME.F+FIXTIME.FOR")
 					run(qualifiers + "ROOMS.F,VERBS.F,OBJECTS.F,TIMEFNC.F")
-					run(dungeonAssemble)
 					run("LINK DUNGEON,GAME,GDT,PARSER,SUBR,ROOMS,VERBS,OBJECTS,TIMEFNC")
 
 					if host {

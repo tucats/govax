@@ -156,7 +156,7 @@ func TestFor81OpenOracle(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		for _, command := range []string{"FORTRAN ORACLE", "MACRO ORACLE", "LINK ORACLE"} {
+		for _, command := range []string{"FORTRAN ORACLE", "LINK ORACLE"} {
 			if err := d.Dispatch(command); err != nil {
 				t.Fatalf("%s: %v\n%s", command, err, buf.String())
 			}

@@ -170,7 +170,6 @@ func TestRAMDisk(t *testing.T) {
 		{"SET DEFAULT MDA0:[WORK]", ""},
 		{`COPY "` + source + `"/HOST WRITER.FOR`, ""},
 		{"FORTRAN WRITER", ""},
-		{"MACRO/NOLIST WRITER", ""},
 		{"LINK WRITER", ""},
 		{"RUN WRITER", ""},
 		{"SET DEFAULT DUA0:[000000]", "..."},

@@ -132,6 +132,7 @@ each topic to the files that hold it.
 
 - [38. The errata: what a second look found](#38-the-errata-what-a-second-look-found-phase-113)
 - [39. Other machines' numbers: CONVERT=](#39-other-machines-numbers-convert-phase-114)
+- [40. The object by default (Phase 138)](#40-the-object-by-default-phase-138)
 
 ## 1. The shape of the compiler
 
@@ -151,7 +152,7 @@ produced and handing on something a step closer to machine code:
  codegen --------- VAX instructions, as MACRO-32 text
  opt ------------- improvements to the instructions, under /OPTIMIZE
      |
- AVERAGE.MAR --MACRO--> AVERAGE.OBJ --LINK (FTNRTL)--> AVERAGE.EXE
+ MACRO-32 --MACRO, in memory--> AVERAGE.OBJ --LINK (FTNRTL)--> AVERAGE.EXE
 ```
 
 Each pass is a Go package under `internal/fortran`, with a `doc.go`
@@ -159,8 +160,9 @@ that teaches it. The compiler is plain Go: it knows nothing of the
 emulated machine, RMS, or the console. The FORTRAN command
 (`internal/dclcmd/fortran.go`) reads the source from the host or a
 Files-11 volume, gives the compiler a way to read INCLUDE files, and
-writes the MACRO file the compiler returns. That split is what lets
-every pass be tested on sources held in memory.
+assembles the MACRO the compiler returns with govax's MACRO, writing the
+object (and, under `/MACRO`, the MACRO file; section 40). That split is
+what lets every pass be tested on sources held in memory.
 
 Why MACRO-32 and not object modules (Decision 3)? govax's MACRO already
 writes object modules byte for byte as VAX MACRO does, with traceback
@@ -623,8 +625,8 @@ a statement, so the first pass notes them as `source.Mark`s, which nothing reads
 into the source's order before they're reported, since a walk and those notes each find theirs in their own order.
 
 `/DEBUG` and `/OBJECT` show what writing MACRO saves. The compiler knows nothing of debugger records: `/DEBUG` is a
-line or two in the MACRO file's opening (`fortran.Debug`), and `/OBJECT` is the MACRO command called on the file just
-written (`assembleFortran`), reading it back through RMS as it would if you'd typed it. What's left for this compiler to do is
+line or two in the MACRO file's opening (`fortran.Debug`), and the object is govax's MACRO run on the compiler's lines
+in memory (`assembleFortran`, section 40), as it would be if you'd typed MACRO on the file. What's left for this compiler to do is
 choose names and comments a person can read, and the debugger's section of this tour says how far that goes.
 
 ## 8. Declarations and storage
@@ -7413,3 +7415,28 @@ count stopped, which on a VAX depends on the clock. govax's clock is the instruc
 always stopped at the same count. Nothing checks that two units agree about a COMMON block's
 types; that is FORTRAN's rule, and a reason to give every unit the same declarations, as the
 program now does.
+
+## 40. The object by default (Phase 138)
+
+Until Phase 138 the FORTRAN command wrote a MACRO file and stopped, and `MACRO` made the object,
+one command more than VMS takes; `/OBJECT` ran the MACRO command on the file just written. The PL/I
+compiler, built later, showed a better way (`PLI-INTERNALS.md`): the command hands the compiler's lines
+to govax's assembler in memory, the same `asm.Assembler` and object writer the MACRO command uses, and
+writes what it makes. FORTRAN now does the same, through the code both commands share
+(`internal/dclcmd/compiledobject.go`): `assembleCompiled` assembles, `writeCompiledObject` writes. The
+object is MACRO's to the byte but for two headers: the language processor names the compiler
+(`GOVAX FORTRAN V1.0-n`), and the source header holds the command.
+
+The order of the work keeps the old promise that a failed compilation writes nothing. After the
+compiler reports no errors, the object's name is settled and the MACRO assembled first; only then are
+the module files, the MACRO file, and the object written, in that order. The MACRO file comes before
+the object because, under `.ENABLE DEBUG`, the object's debugger records name it as their source
+(`sourceFile`): its lines are what their line numbers count. The compiler's MACRO always assembles
+without a message, every test holding it to that, so a message here is the compiler's own mistake,
+`%FORT-F-COMPILERBUG`, and nothing is written.
+
+The MACRO file is now written only when it is wanted: `/MACRO`, or `/DEBUG` with SYMBOLS, since the
+debugger reads it (`machine.numberFortranLines` renumbers a module's lines through its comments, and
+the debugger's names come from its table). A traceback needs no file: the `; TBT$ FORTRAN` marker puts
+the FORTRAN lines in the object's own traceback records (section 35). `/NOOBJECT` writes no object, and
+with no `/MACRO` the command only compiles, which is what the tests that look only at messages use.

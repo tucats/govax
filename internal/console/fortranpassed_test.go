@@ -206,7 +206,6 @@ func TestFortranPassedIntrinsics(t *testing.T) {
 		}
 
 		shareFindRun(t, d, "FORTRAN PASSED")
-		shareFindRun(t, d, "MACRO PASSED")
 		shareFindRun(t, d, "MACRO CALLF")
 		shareFindRun(t, d, "LINK PASSED,CALLF")
 

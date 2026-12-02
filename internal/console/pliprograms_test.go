@@ -357,9 +357,9 @@ func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, pr
 	}
 
 	// Each source is built by its language's commands: a .pli compiled
-	// by PLI to its object, a .for by FORTRAN then assembled, a .mar
+	// by PLI to its object, a .for by FORTRAN to its object, a .mar
 	// assembled.
-	builds := map[string][]string{".pli": {"PLI" + qualifiers + " "}, ".for": {"FORTRAN ", "MACRO "}, ".mar": {"MACRO "}}
+	builds := map[string][]string{".pli": {"PLI" + qualifiers + " "}, ".for": {"FORTRAN "}, ".mar": {"MACRO "}}
 
 	type module struct {
 		name     string

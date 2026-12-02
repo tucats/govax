@@ -37,7 +37,7 @@ func TestFortranPause(t *testing.T) {
 
 		deleteFilesAfter(t, d, "PAUSES")
 
-		for _, command := range []string{"FORTRAN PAUSES", "MACRO PAUSES", "LINK PAUSES"} {
+		for _, command := range []string{"FORTRAN PAUSES", "LINK PAUSES"} {
 			shareFindRun(t, d, command)
 
 			if out := buf.String(); out != "" {

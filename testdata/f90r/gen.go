@@ -179,7 +179,7 @@ $ !
 				copyFile(&ex, input, name+".IN")
 			}
 
-			fmt.Fprintf(&ex, "FORTRAN%s %s\n", v.qualifier, name)
+			fmt.Fprintf(&ex, "FORTRAN/MACRO/NOOBJECT%s %s\n", v.qualifier, name)
 			fmt.Fprintf(&com, "$ CALL ONE %s %s %s\n", d, name, name)
 		}
 	}
@@ -219,7 +219,7 @@ $ !
 			}
 
 			for _, files := range orders {
-				fmt.Fprintf(&ex, "FORTRAN%s %s\n", v.qualifier, files)
+				fmt.Fprintf(&ex, "FORTRAN/MACRO/NOOBJECT%s %s\n", v.qualifier, files)
 			}
 
 			fmt.Fprintf(&com, "$ CALL ONE %s %s %s\n", d, name, link)
@@ -339,7 +339,7 @@ func writeFcalc(ex, com *strings.Builder) {
 		}
 
 		for _, m := range modules {
-			fmt.Fprintf(ex, "FORTRAN/G_FLOATING%s %s\n", v.qualifier, m)
+			fmt.Fprintf(ex, "FORTRAN/G_FLOATING/MACRO/NOOBJECT%s %s\n", v.qualifier, m)
 		}
 
 		fmt.Fprintf(com, `$ WRITE SYS$OUTPUT "==== %[1]s"

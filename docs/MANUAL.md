@@ -120,7 +120,7 @@ match the VMS system byte-for-byte.
 - **It doesn't include VMS's compilers or utilities.** There is no C,
   BASIC, or Pascal compiler; MACRO-32 is the language you can build
   programs in, and so is FORTRAN, through govax's own compiler, which writes
-  MACRO-32 (the [govax FORTRAN User's Manual](FORTRAN.md)).
+  MACRO-32 and assembles it (the [govax FORTRAN User's Manual](FORTRAN.md)).
   Images built by those compilers on a real VAX will
   run if every run-time library routine they call is one govax provides
   (see [Running programs built on VMS](#running-programs-built-on-vms)).
@@ -467,7 +467,7 @@ you, so their case is kept.
 | --- | --- | --- |
 | `govax console CMD...` | `CMD` | Run one DCL command (the default). |
 | `govax run IMAGE [text...]` | `RUN IMAGE` | Run an image. Any words after the image's name are its command text, which it reads with `LIB$GET_FOREIGN`. |
-| `govax fortran SOURCE...` | `FORTRAN SOURCE,...` | Compile FORTRAN source files into MACRO-32 source files. |
+| `govax fortran SOURCE...` | `FORTRAN SOURCE,...` | Compile FORTRAN source files into object modules (and, with `--macro`, MACRO-32 source files). |
 | `govax pli SOURCE...` | `PLI SOURCE,...` | Compile PL/I source files into object modules (and, with `--macro`, MACRO-32 source files). |
 | `govax macro SOURCE...` | `MACRO SOURCE,...` | Assemble MACRO-32 source files. |
 | `govax link OBJECT...` | `LINK OBJECT,...` | Link object modules into an image. |
@@ -483,11 +483,12 @@ Each subcommand's options mirror the DCL qualifiers; `govax SUBCOMMAND
 ```text
 govax run [--debug | --no-debug] IMAGE [text...]
 
-govax fortran [--macro FILE | --no-macro] [--extend-source] [--d-lines]
+govax fortran [--object | --object-file FILE | --no-object] [--macro FILE | --no-macro]
+              [--extend-source] [--d-lines]
               [--continuations N] [--no-i4] [--g-floating] [--align VALUE | --no-align]
               [--optimize | --no-optimize] [--list | --list-file FILE] [--show KEYS]
               [--cross-reference] [--check KEYS] [--warnings KEYS] [--standard KEYS]
-              [--debug KEYS] [--object | --object-file FILE] [--no-f77]
+              [--debug KEYS] [--no-f77]
               SOURCE...
 
 govax pli [--object FILE | --no-object] [--macro FILE | --no-macro]
@@ -2653,31 +2654,34 @@ These commands are described fully in their own sections:
 #### FORTRAN
 
 ```text
-FORTRAN source[,...][/HOST]  /MACRO[=file] | /NOMACRO
+FORTRAN source[,...][/HOST]  /OBJECT[=file] | /NOOBJECT  /MACRO[=file] | /NOMACRO
     /[NO]EXTEND_SOURCE  /[NO]D_LINES  /CONTINUATIONS=n  /[NO]I4
     /[NO]G_FLOATING  /ALIGN[=value] | /NOALIGN  /[NO]OPTIMIZE
     /LIST[=file] | /NOLIST  /SHOW[=(keyword,...)] | /NOSHOW
     /[NO]CROSS_REFERENCE  /CHECK[=(keyword,...)] | /NOCHECK
     /WARNINGS[=(keyword,...)] | /NOWARNINGS  /STANDARD[=(keyword,...)] | /NOSTANDARD
-    /DEBUG[=(keyword,...)] | /NODEBUG  /OBJECT[=file] | /NOOBJECT  /[NO]F77  /[NO]RECURSIVE
+    /DEBUG[=(keyword,...)] | /NODEBUG  /[NO]F77  /[NO]RECURSIVE
     /[NO]F90  /SOURCE_FORM=FREE|FIXED  /MODULE=directory  /MODULE_PATH=(directory,...)
 ```
 
 Compiles VAX FORTRAN V5.0 source files (type `.FOR` by default, or `.F90` when there
-is no `.FOR` file, the FORTRAN manual's [section 13](FORTRAN.md#13-fortran-90)) into MACRO-32
-source files, which MACRO assembles and LINK links. It compiles the whole language
-but DICTIONARY, which draws the message below (the FORTRAN manual's [section 7](FORTRAN.md#7-differences-from-vax-fortran)). The MACRO file holds every source line as a comment,
-with its number, before the instructions it became. Sources and the MACRO file follow MACRO's
-rules for a source and its object: the MACRO file has the source's name
-with the type `MAR`, in the default directory ([Where a utility's output goes](#where-a-utilitys-output-goes)), unless `/MACRO=` names another;
-`/NOMACRO` writes none. Names joined by `+` are one compilation, to one MACRO file named for
+is no `.FOR` file, the FORTRAN manual's [section 13](FORTRAN.md#13-fortran-90)) into object
+modules, which LINK links. The compiler writes MACRO-32, which the command assembles with govax's
+MACRO as it goes. It compiles the whole language
+but DICTIONARY, which draws the message below (the FORTRAN manual's [section 7](FORTRAN.md#7-differences-from-vax-fortran)). Sources and
+their outputs follow MACRO's rules for a source and its object: the object has the source's name
+with the type `OBJ`, in the default directory ([Where a utility's output goes](#where-a-utilitys-output-goes)), unless `/OBJECT=` names another;
+`/NOOBJECT` writes none. `/MACRO` also writes the MACRO-32 as a file, which holds every source line
+as a comment, with its number, before the instructions it became: the source's name with the type
+`MAR`, unless `/MACRO=` names another. `/NOMACRO` is the default, but `/DEBUG` writes the MACRO file
+for the debugger, which reads it. Names joined by `+` are one compilation, to one object named for
 the first, and one followed by `/LIBRARY` is a text library for its `INCLUDE` statements. `/EXTEND_SOURCE` lets fixed-format statements
 run to column 132, `/D_LINES` compiles the lines with a `D` in column 1,
 `/CONTINUATIONS=n` allows a statement n continuation lines (0 to 99;
 19 by default), `/NOI4` makes INTEGER and LOGICAL with no length 2
 bytes rather than 4, and `/G_FLOATING` makes REAL\*8 G_floating rather
 than D_floating, `/ALIGN` lays out structures and common blocks on
-natural boundaries rather than packed (the FORTRAN manual's [section 3](FORTRAN.md#3-the-fortran-command)), and `/OPTIMIZE`, the default, runs the optimizer's passes, which the MACRO file's header names ([section 9](FORTRAN.md#9-what-optimize-does)); `/NOOPTIMIZE` leaves them out. `/LIST` writes a listing and `/SHOW` says what it holds; `/CHECK` adds run-time checks, `/WARNINGS` and `/STANDARD` say what to report, `/DEBUG` what MACRO writes for the debugger, `/OBJECT` runs MACRO too, `/NOF77` reads a program as FORTRAN-66, and `/RECURSIVE` makes every subprogram recursive ([section 3](FORTRAN.md#3-the-fortran-command)). A `.F90` file is in Fortran 90's free source form, any other in fixed form, unless `/SOURCE_FORM` says which; `/F90`, the default for free form, takes Fortran 90's reading where it and VAX FORTRAN read the same text differently ([section 13](FORTRAN.md#13-fortran-90)). `INCLUDE 'file'` reads a file (type `.FOR` by default)
+natural boundaries rather than packed (the FORTRAN manual's [section 3](FORTRAN.md#3-the-fortran-command)), and `/OPTIMIZE`, the default, runs the optimizer's passes, which the MACRO file's header names ([section 9](FORTRAN.md#9-what-optimize-does)); `/NOOPTIMIZE` leaves them out. `/LIST` writes a listing and `/SHOW` says what it holds; `/CHECK` adds run-time checks, `/WARNINGS` and `/STANDARD` say what to report, `/DEBUG` what the object holds for the debugger, `/NOF77` reads a program as FORTRAN-66, and `/RECURSIVE` makes every subprogram recursive ([section 3](FORTRAN.md#3-the-fortran-command)). A `.F90` file is in Fortran 90's free source form, any other in fixed form, unless `/SOURCE_FORM` says which; `/F90`, the default for free form, takes Fortran 90's reading where it and VAX FORTRAN read the same text differently ([section 13](FORTRAN.md#13-fortran-90)). `INCLUDE 'file'` reads a file (type `.FOR` by default)
 found relative to the file that includes it, in its host directory or on
 its volume's device and directory, and `INCLUDE '(module)'` a text library's module. The compiler's messages show the line
 and column:
@@ -2689,8 +2693,8 @@ and column:
   ------^
 ```
 
-After an error no MACRO file is written, and the command fails with
-`DCL-E-FORERRORS`; after warnings the file is written and `$STATUS` is a
+After an error no object or MACRO file is written, and the command fails with
+`DCL-E-FORERRORS`; after warnings the files are written and `$STATUS` is a
 warning. The [govax FORTRAN User's Manual](FORTRAN.md) describes the
 compiler, its source forms, the MACRO file, and FTNRTL, the run-time
 library programs link against.
@@ -2700,7 +2704,7 @@ library programs link against.
 PL/I is govax's second compiler, being built now (Phases 119 to 135; the
 plan is `docs/planning/PHASE-119 - PLI support.md`). The `PLI` command
 compiles DIGITAL's VAX-11 PL/I, the ANSI PL/I General-Purpose Subset with
-DIGITAL's extensions, into MACRO-32, as `FORTRAN` compiles FORTRAN, but
+DIGITAL's extensions, into MACRO-32, as `FORTRAN` compiles FORTRAN, and
 assembles it with govax's MACRO in the same command, so it writes the
 object module, as VAX-11 PL/I's does; `PLI/MACRO` also writes the MACRO-32
 file, with the PL/I source in it as comments. LINK links the object

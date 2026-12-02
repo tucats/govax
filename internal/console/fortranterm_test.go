@@ -23,7 +23,7 @@ func buildFortranProgram(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buf
 
 	deleteFilesAfter(t, d, name)
 
-	for _, command := range []string{"FORTRAN ", "MACRO ", "LINK "} {
+	for _, command := range []string{"FORTRAN ", "LINK "} {
 		shareFindRun(t, d, command+name)
 
 		if out := buf.String(); out != "" {
@@ -256,7 +256,7 @@ func TestFortranReadInputFile(t *testing.T) {
 		}
 	}
 
-	for _, command := range []string{"FORTRAN RDIN,ACIN", "MACRO RDIN,ACIN", "LINK RDIN", "LINK ACIN"} {
+	for _, command := range []string{"FORTRAN RDIN,ACIN", "LINK RDIN", "LINK ACIN"} {
 		shareFindRun(t, d, command)
 	}
 
@@ -318,7 +318,7 @@ func TestLibGetInputFile(t *testing.T) {
 		}
 	}
 
-	for _, command := range []string{"FORTRAN GETIN", "MACRO GETIN", "LINK GETIN"} {
+	for _, command := range []string{"FORTRAN GETIN", "LINK GETIN"} {
 		shareFindRun(t, d, command)
 	}
 

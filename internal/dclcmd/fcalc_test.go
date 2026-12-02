@@ -56,7 +56,7 @@ func TestFcalcCompiles(t *testing.T) {
 
 		for _, name := range order {
 			err := c.Fortran(FortranOptions{Sources: FortranSources(name), GFloating: true, Optimize: mode.optimize,
-				Check: mode.check, CheckGiven: mode.check != nil})
+				Check: mode.check, CheckGiven: mode.check != nil, MacroGiven: true})
 			if err != nil || out.Len() != 0 {
 				t.Fatalf("/OPTIMIZE %v /CHECK=%v, FORTRAN %s: err %v, output:\n%s", mode.optimize, mode.check, name, err, out)
 			}

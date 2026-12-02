@@ -373,14 +373,14 @@ func TestMacro_defaultDirectory(t *testing.T) {
 		"MACRO DUA0:[SRC]SMALL/OBJECT=NAMED",
 		"MACRO DUA0:[SRC]SMALL/OBJECT=[SRC]",
 		"LINK/MAP SMALL",
-		"FORTRAN DUA0:[SRC]SQUARES",
+		"FORTRAN/MACRO DUA0:[SRC]SQUARES",
 	} {
 		if err := d.Dispatch(command); err != nil {
 			t.Fatalf("%s: %v", command, err)
 		}
 	}
 
-	for _, name := range []string{"SMALL.OBJ", "SMALL.LIS", "NAMED.OBJ", "SMALL.EXE", "SMALL.MAP", "SQUARES.MAR"} {
+	for _, name := range []string{"SMALL.OBJ", "SMALL.LIS", "NAMED.OBJ", "SMALL.EXE", "SMALL.MAP", "SQUARES.MAR", "SQUARES.OBJ"} {
 		if _, _, err := s.ReadRawFile(rms.FileLocation{Name: "DUA0:[WORK]" + name}); err != nil {
 			t.Errorf("%s isn't in the default directory: %v", name, err)
 		}

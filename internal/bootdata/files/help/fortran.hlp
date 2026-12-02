@@ -1,8 +1,9 @@
 1 FORTRAN
 
-   Compiles VAX FORTRAN source files into VAX MACRO-32 source files
-   (.MAR).  MACRO assembles each into an object module, and LINK links
-   the objects into an image RUN runs.
+   Compiles VAX FORTRAN source files into object modules, which LINK
+   links into an image RUN runs.  The compiler writes VAX MACRO-32,
+   which the command assembles with govax's MACRO as it goes; /MACRO
+   keeps it as a file (.MAR).
 
    Format
 
@@ -13,8 +14,8 @@
  filespec[{,|+}...]
 
    The source file, or several separated by commas, each compiled to its
-   own MACRO file.  Files joined by + are one compilation, to one MACRO
-   file named for the first, and a file followed by /LIBRARY is a text
+   own object.  Files joined by + are one compilation, to one object
+   named for the first, and a file followed by /LIBRARY is a text
    library (.TLB by default) for that compilation's INCLUDE statements.
    Without a file type a source is .FOR, or .F90 if there is no .FOR
    file.  A .F90 file is in free source form (Fortran 90's), any other
@@ -26,14 +27,13 @@
 
 2 Description
 
-   A program compiles, links, and runs in four commands:
+   A program compiles, links, and runs in three commands:
 
-     $ FORTRAN SQUARES         ! SQUARES.FOR -> SQUARES.MAR
-     $ MACRO SQUARES           ! SQUARES.MAR -> SQUARES.OBJ
+     $ FORTRAN SQUARES         ! SQUARES.FOR -> SQUARES.OBJ
      $ LINK SQUARES            ! SQUARES.OBJ -> SQUARES.EXE
      $ RUN SQUARES
 
-   (FORTRAN/OBJECT runs MACRO too.)  The MACRO file is meant to be read:
+   FORTRAN/MACRO writes SQUARES.MAR too, which is meant to be read:
    it holds the FORTRAN source as comments, each line with its number,
    so the code and the FORTRAN it came from are side by side.  A comment
    names each INCLUDE file, whose lines appear only with INCLUDE's
@@ -46,20 +46,22 @@
              DICTIONARY 'PARTS'
        ------^
 
-   After an error (E) or a fatal error (F) no MACRO file is written, so
-   a failed compilation never replaces a good one, and the command ends
-   with DCL-E-FORERRORS.  After warnings (W) the file is written and
+   After an error (E) or a fatal error (F) no object or MACRO file is
+   written, so a failed compilation never replaces a good one, and the
+   command ends with DCL-E-FORERRORS.  After warnings (W) they are
+   written and
    $STATUS is a warning.  With several sources, each failure is shown as
    it happens and the others are still compiled.  The compiler checks
    the program units of one file against each other: a function's type
    where it is used, and the number of arguments of each call.
 
    From the host shell, "govax fortran filespec..." runs this command,
-   with --macro file or --no-macro, --extend-source, --d-lines,
+   with --object, --object-file file, --no-object, --macro file,
+   --no-macro, --extend-source, --d-lines,
    --continuations n, --no-i4, --g-floating, --align value, --no-align,
    --optimize, --no-optimize, --list, --list-file file, --show keywords,
    --cross-reference, --check keywords, --warnings keywords, --standard
-   keywords, --debug keywords, --object, --object-file file, --no-f77,
+   keywords, --debug keywords, --no-f77,
    --recursive, --f90, --no-f90, and --source-form form.
 
 2 Language
@@ -747,15 +749,14 @@
 
 2 Programs
 
-   A program may be several files, each compiled and assembled on its
-   own, then linked together.  A common block of one name is the same
+   A program may be several files, each compiled on its own, then
+   linked together.  A common block of one name is the same
    storage in each unit that declares it, as long as the longest
    declaration.  A BLOCK DATA may give it initial values from another
    file; name the BLOCK DATA in an EXTERNAL statement, so that LINK
    reports it if it's missing and finds it in a library:
 
      $ FORTRAN STORE,SHOW,START
-     $ MACRO STORE,SHOW,START
      $ LINK STORE,SHOW,START
 
    INCLUDE 'file' reads a file, by default of type .FOR, found relative
@@ -857,9 +858,10 @@
 
       /[NO]DEBUG[=(keyword[,...])]
 
-   What MACRO is to write for the debugger: ALL, NONE, [NO]SYMBOLS
+   What the object holds for the debugger: ALL, NONE, [NO]SYMBOLS
    (debugger records), and [NO]TRACEBACK (a traceback's names).  /DEBUG
-   alone is ALL, so a plain MACRO then writes debugger records.
+   alone is ALL.  With SYMBOLS the MACRO file is written too, even with
+   /NOMACRO, since the debugger reads it.
    /NODEBUG, the default, is traceback alone.  It doesn't turn the
    optimizer off: give /NOOPTIMIZE as well to debug.  With traceback
    records, a traceback shows each routine's FORTRAN line.
@@ -940,7 +942,7 @@
 
       /[NO]MACRO[=filespec]
 
-   Writes the MACRO file (the default).  Without a file name, it has the
+   Writes the compiler's MACRO-32 as a file too.  Without a file name, it has the
    source's name, with the type MAR in the same case as the source's
    type (squares.for gives squares.mar), in the default directory, not
    beside the source (see SPECIFY Output_files).  A name is placed
@@ -948,8 +950,8 @@
    gets MAR.  On a volume, the file is the next version of its name.  A
    host source whose type is already MAR, in the current directory, is
    refused unless /MACRO names another file, since its MACRO file would
-   replace it.  /NOMACRO
-   compiles the source and reports any errors, but writes no MACRO file.
+   replace it.  /NOMACRO, the default, writes none, but for /DEBUG
+   with SYMBOLS (see /DEBUG).
 
 /MODULE
 
@@ -958,8 +960,8 @@
    The directory module files are written to (NAME.F90$MOD, for each
    MODULE the compilation compiles), and the first place a USE looks
    for one.  Without it, they go in the default directory, as the
-   MACRO file does.  A host directory must exist.  Module files are
-   written with /NOMACRO too, and never after an error.
+   object does.  A host directory must exist.  Module files are
+   written with /NOOBJECT too, and never after an error.
 
 /MODULE_PATH
 
@@ -974,9 +976,10 @@
 
       /[NO]OBJECT[=filespec]
 
-   /OBJECT runs MACRO on the MACRO file too, for an object file, by
-   default the source's name with type OBJ.  The MACRO file is kept, so
-   /OBJECT can't go with /NOMACRO.  The default is /NOOBJECT.
+   Writes the object module (the default), by default the source's name
+   with type OBJ, in the default directory.  The compiler's MACRO-32 is
+   assembled by govax's MACRO as the command goes.  /NOOBJECT writes
+   none; with no /MACRO, the command only compiles and reports.
 
 /OPTIMIZE
 
@@ -984,7 +987,7 @@
 
    Runs the optimizer's passes, for code that does what the program
    says in fewer instructions.  The passes run are named in the MACRO
-   file's header.  The default is /OPTIMIZE.
+   file's header (see /MACRO).  The default is /OPTIMIZE.
 
 /RECURSIVE
 
@@ -1066,15 +1069,15 @@
 
    1.$ FORTRAN SQUARES
 
-     Compiles SQUARES.FOR into SQUARES.MAR.
+     Compiles SQUARES.FOR into SQUARES.OBJ.
 
    2.$ FORTRAN DUA1:[SRC]PROG /MACRO=DUA1:[OBJ]
 
-     Writes PROG.MAR in another directory.
+     Writes PROG.OBJ in the default directory, and PROG.MAR in another.
 
    3.$ FORTRAN A,B,C
 
-     Compiles three files, each to its own MACRO file.
+     Compiles three files, each to its own object.
 
    4.$ FORTRAN PROG+DEFS/LIBRARY
 
@@ -1096,7 +1099,7 @@
      Checks subscripts as the program runs, and reports names without
      types and names never used.
 
-   8.$ FORTRAN/DEBUG/NOOPTIMIZE/OBJECT PROG
+   8.$ FORTRAN/DEBUG/NOOPTIMIZE PROG
      $ LINK/DEBUG PROG
      $ RUN PROG
 

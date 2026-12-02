@@ -99,7 +99,7 @@ func TestIndexedPhones(t *testing.T) {
 				shareFindRun(t, d, "SET DEFAULT DUA1:[000000]")
 				rms88Silent(t, d, buf,
 					"MACRO PHUTIL", "MACRO PHONES", "MACRO PHONESL", "MACRO PHONESC",
-					"FORTRAN"+mode.qualifier+" PHONESF", "MACRO PHONESF",
+					"FORTRAN"+mode.qualifier+" PHONESF", 
 					"LINK PHONES,PHUTIL", "LINK PHONESL,PHUTIL", "LINK PHONESC,PHUTIL", "LINK PHONESF")
 
 				const success = "  $STATUS == \"%X00000001\"\n"
@@ -141,7 +141,7 @@ func TestIndexedLoad(t *testing.T) {
 				mountFreshContainerSized(t, c, "DUA1:", 20000)
 				rms88Copy(t, c, "load.for")
 				shareFindRun(t, d, "SET DEFAULT DUA1:[000000]")
-				rms88Silent(t, d, buf, "FORTRAN"+mode.qualifier+" LOAD", "MACRO LOAD", "LINK LOAD")
+				rms88Silent(t, d, buf, "FORTRAN"+mode.qualifier+" LOAD", "LINK LOAD")
 
 				got := shareRun(t, d, buf, "LOAD")
 				rms88Want(t, strings.TrimSuffix(got, "  $STATUS == \"%X00000001\"\n"), "load.out")
