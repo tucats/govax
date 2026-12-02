@@ -33,8 +33,8 @@ times, node names, and version numbers will differ on your system.
 13. [Internals](#13-internals)
 14. [Appendices](#14-appendices)
 
-FORTRAN has a manual of its own, the [govax FORTRAN User's Manual](FORTRAN.md). PL/I, being
-added now, has one too, the [govax PL/I User's Manual](PLI.md).
+FORTRAN has a manual of its own, the [govax FORTRAN User's Manual](FORTRAN.md), and so has
+PL/I, the [govax PL/I User's Manual](PLI.md).
 
 ---
 
@@ -2644,7 +2644,7 @@ These commands are described fully in their own sections:
 | Command | Section |
 | --- | --- |
 | `FORTRAN source[,...] [qualifiers]` | [FORTRAN](#fortran), below |
-| `PLI source[,...] [qualifiers]` | [PL/I](#pli), below (being built) |
+| `PLI source[,...] [qualifiers]` | [PL/I](#pli), below |
 | `MACRO source [qualifiers]` | [8. Programming in MACRO-32](#8-programming-in-macro-32) |
 | `LINK file[,...] [qualifiers]` | [9. The linker](#9-the-linker) |
 | `LIBRARY library [input[,...]] [qualifiers]` | [10. The librarian](#10-the-librarian) |
@@ -2701,8 +2701,8 @@ library programs link against.
 
 #### PL/I
 
-PL/I is govax's second compiler, being built now (Phases 119 to 135; the
-plan is `docs/planning/PHASE-119 - PLI support.md`). The `PLI` command
+PL/I is govax's second compiler (Phases 119 to 137; the plan is
+`docs/planning/PHASE-119 - PLI support.md`). The `PLI` command
 compiles DIGITAL's VAX-11 PL/I, the ANSI PL/I General-Purpose Subset with
 DIGITAL's extensions, into MACRO-32, as `FORTRAN` compiles FORTRAN, and
 assembles it with govax's MACRO in the same command, so it writes the
@@ -2720,8 +2720,8 @@ $ RUN METRIC
 ```
 
 The [govax PL/I User's Manual](PLI.md) describes the command, the
-language as govax compiles it, PLIGRTL, and debugging, and grows as each
-phase lands.
+language as govax compiles it, PLIGRTL, debugging, and PCALC, the
+calculator written in PL/I.
 
 ### 6.6 Running programs and processes
 

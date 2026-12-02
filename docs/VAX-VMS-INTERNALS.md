@@ -418,6 +418,7 @@ there a twelve-byte stub that hands the call to Go (section 10).
 | `lbrrtl` | LBRSHR.EXE, the librarian's routines. |
 | `vmheap` | The heap's mechanisms beneath LIB$GET_VM and its zones. |
 | `ftnrtl` | FTNRTL.EXE, the FORTRAN run-time library: unlike the others, real VAX code, written in MACRO-32, assembled and linked by govax, and carried inside it. |
+| `plirtl` | PLIGRTL.EXE, the PL/I run-time library, built and carried as FTNRTL is. A PL/I program's ON-units are its blocks' condition handlers' work (section 10.7), and its GOTO out of a block is `$UNWIND`. |
 
 ### 2.4 The machine and the console
 
@@ -5001,7 +5002,8 @@ library's own calls to LIBRTL land on the shims all the same. FTNRTL.EXE,
 the FORTRAN run-time library, is VAX code govax carries: MACRO-32 sources
 assembled and linked by govax's own MACRO and LINK (`internal/ftnrtl`),
 found by the locator last, and calling LIBRTL's and MTHRTL's shims and
-the services as any program does.
+the services as any program does. PLIGRTL.EXE, the PL/I run-time library
+(`internal/plirtl`), is the same kind of library.
 
 **Access violations.** A LIB$ routine on VMS is VAX code, so an argument it
 can't reach faults in its own instruction, and the program's handlers see
@@ -5317,13 +5319,14 @@ read, edit, and rebuild with DCL's own commands
 | `[SYSTEM.SYSEXE]` | SYS$SYSTEM | `PAGEFILE.SYS`, the default page file (made by the pager, not supplied) |
 | `[SYSTEM.SYSMGR]` | SYS$MANAGER | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `ADDUSER.COM`, the grammars `CONSOLE.DCL` and `DEBUG.DCL` |
 | `[SYSTEM.SYSHLP]` | SYS$HELP | `HELPLIB.HLB`, `DBG$HELP.HLB`, `UAFHELP.HLB`, and their `.HLP` sources below it |
-| `[SYSTEM.SYSLIB]` | SYS$LIBRARY, SYS$SHARE | `STARLET.MLB`, `FTNRTL.EXE`, `FORSYSDEF.TLB`, `PLIGSYSDEF.TLB` |
-| `[SYSTEM.SOURCES]` | SYS$SOURCES | `KERNEL.ASM` and `SSDEF.ASM`, FTNRTL's and STARLET's sources, and the procedures that rebuild them |
+| `[SYSTEM.SYSLIB]` | SYS$LIBRARY, SYS$SHARE | `STARLET.MLB`, `FTNRTL.EXE`, `PLIGRTL.EXE`, `FORSYSDEF.TLB`, `PLIGSYSDEF.TLB` |
+| `[SYSTEM.SOURCES]` | SYS$SOURCES | `KERNEL.ASM` and `SSDEF.ASM`, FTNRTL's, PLIGRTL's, and STARLET's sources, and the procedures that rebuild them |
 
 On the fresh volume of the measurement, that was 124 files in 8
 directories. Every file comes from govax itself: `internal/bootdata`'s
-embedded files, `internal/ftnrtl`'s image and sources, and the FORTRAN
-definition library `internal/fortran/sysdef` builds.
+embedded files, `internal/ftnrtl`'s and `internal/plirtl`'s images and
+sources, and the FORTRAN and PL/I definition libraries
+(`internal/fortran/sysdef`, `internal/pli/sysdef`) build.
 
 **Mounting it** is `dclcmd.Context.MountSystemVolume`
 (`dclcmd/sysvolume.go`), which `run` calls before anything else, since it
@@ -5731,7 +5734,7 @@ activator's rules (`machine.ImageLocator` over `rms.ImageLocator`,
    element of a search list in turn.
 3. A host file: after `SET SHARE_PREFIX`'s prefix, in the host library
    directory (`vax.library`), then as given.
-4. An image built into govax: `FTNRTL.EXE`.
+4. An image built into govax: `FTNRTL.EXE` or `PLIGRTL.EXE`.
 
 So `DEFINE LIBRTL dua1:[mylib]librtl.exe` runs a program on a real
 LIBRTL, and a user's own `FTNRTL.EXE` on SYS$SHARE comes before the built-in
@@ -6002,7 +6005,7 @@ doesn't cover.
 | `corevms/callback.go` | calling VAX code from Go |
 | `corevms/shim.go`, `corevms/shimlink.go`, `machine/shim.go` | the shims and their stubs |
 | `librtl/routines.go`, `mthrtl/routines.go`, `lbrrtl/` | the run-time libraries' tables |
-| `ftnrtl/mar/` | FTNRTL, a library in VAX code |
+| `ftnrtl/mar/`, `plirtl/mar/` | FTNRTL and PLIGRTL, libraries in VAX code |
 | `corevms/condition.go`, `corevms/signal.go`, `corevms/unwind.go` | conditions: the search, signals, unwinds |
 | `corevms/traceback.go`, `corevms/excmsg.go`, `corevms/msgout.go` | traceback, the catch-all's dump, and where messages go |
 | `corevms/exit.go` | `$EXIT`, exit handlers, and rundown |

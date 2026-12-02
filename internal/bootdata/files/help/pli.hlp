@@ -7,12 +7,14 @@
    MACRO-32 in a file (.MAR), each source line a comment before its
    code.
 
-   The PL/I compiler is being built a part at a time.  This version
-   compiles the preprocessor, declarations of every storage class,
-   arithmetic, strings, bits, pictures, procedures, based data,
-   conditions, stream I/O, record I/O, and VMS's definition modules (see
-   the topics below), optimizes the code, and makes listings, run-time
-   checks, and what the debugger needs.
+   The compiler takes the whole of VAX-11 PL/I but for a few forms it
+   reports as NOTIMPL (the PL/I manual's chapter 17 lists them): the
+   preprocessor, declarations of every storage class, arithmetic,
+   strings, bits, pictures, procedures, based data, conditions, stream
+   I/O, record I/O, and VMS's definition modules (see the topics below),
+   with a few extensions from IBM's PL/I (COMPLEX data, GET and PUT
+   DATA, and more: the manual's chapter 19).  It optimizes the code, and
+   makes listings, run-time checks, and what the debugger needs.
 
    Format
 

@@ -8,20 +8,14 @@ rest of the system (DCL, files and volumes, MACRO-32, LINK, LIBRARY, RUN,
 and the debugger), and to [Inside govax's PL/I](PLI-INTERNALS.md), which
 describes how the compiler and PLIGRTL work.
 
-> **Status (2026-11-30).** The PL/I compiler is being built
-> (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
-> 119 to 134): so far the PLI command (chapter 3), the source text and
-> the whole preprocessor (chapter 4), every declaration (chapter 5),
-> arithmetic of every type with its built-in functions (chapter 6), and
-> PLIGRTL's first routines (chapter 14). The compiler compiles a
-> subset (FIXED and FLOAT, BINARY and DECIMAL, and CHARACTER variables,
-> arrays and structures of them, assignment, IF, DO, PUT LIST; chapter
-> 2) into the MACRO file chapter 13 describes, reporting the rest as not
-> implemented yet. This
-> manual grows with it: each chapter below is filled in by the phase that
-> builds what it describes, and until then says only what is planned.
-> Every example in a finished chapter is run on govax, and its output is
-> what govax printed.
+> **Status (2026-12-02).** The compiler compiles the VAX-11 PL/I of
+> DIGITAL's 1983 manual, *Programming in VAX-11 PL/I*, but for the few
+> forms [chapter 17](#17-differences-from-vax-11-pli) lists as not yet
+> compiled, and the extensions from IBM's PL/I that
+> [chapter 19](#19-what-govax-pli-has-that-vax-11-pli-doesnt) describes;
+> PLIGRTL, its run-time library, does all of a program's run-time work.
+> Every example in this manual was run on govax, and its output is what
+> govax printed.
 
 ## Contents
 
@@ -161,25 +155,14 @@ $ PLI CUBES
 %DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no object or MACRO file written
 ```
 
-What the compiler handles so far: one external procedure with
-`OPTIONS(MAIN)` (and `UNDERFLOW`); `FIXED BINARY(p,q)` (p up to 31),
-`FIXED DECIMAL(p,q)`, `FLOAT BINARY(p)`, `FLOAT DECIMAL(p)`, and
-`CHARACTER(n)` variables, scalars, arrays, and structures, in every storage class but
-BASED, CONTROLLED, and DEFINED (declarations are
-[chapter 5](#5-declarations-scope-and-storage)), converted from one
-arithmetic type to another wherever they meet; fixed- and floating-point
-constants and character strings; assignment; `+`, `-`, `*`, `/`, and `**`, the
-comparisons, and `&`, `|`, and `^`; the arithmetic built-in functions
-(`ABS`, `ADD`, `CEIL`, `DIVIDE`, `FLOOR`, `MAX`, `MIN`, `MOD`,
-`MULTIPLY`, `ROUND`, `SIGN`, `TRUNC`), the conversions `BINARY`,
-`DECIMAL`, `FIXED`, and `FLOAT`, and the mathematical built-in functions
-(`ACOS`, `ASIN`, `ATAN`, `ATAND`, `ATANH`, `COS`, `COSD`, `COSH`, `EXP`,
-`LOG`, `LOG10`, `LOG2`, `SIN`, `SIND`, `SINH`, `SQRT`, `TAN`, `TAND`,
-`TANH`), each a call of MTHRTL in its argument's floating format;
-`IF ... THEN ... ELSE`, `DO; ...
-END;`, `DO WHILE`, and `DO v = m TO n BY k` with `v` of any arithmetic type; `PUT LIST` and `PUT SKIP[(n)] LIST` to SYSPRINT;
-`RETURN`, `STOP`, `%INCLUDE 'file';`, and `%REPLACE`. The programs in
-govax's `testdata/pli` directory use all of it.
+That is the whole cycle: PLI, LINK, and RUN, and the messages when
+something is wrong. The chapters that follow describe the language as the
+compiler takes it, from declarations
+([chapter 5](#5-declarations-scope-and-storage)) to record files
+([chapter 11](#11-record-input-and-output-and-files)) and VMS's own
+services ([chapter 12](#12-calling-vms-from-pli)); the programs in govax's
+`testdata/pli` directory, each with the output it must print, use all of
+it.
 
 ## 3. The PLI command
 
@@ -956,8 +939,10 @@ A precision is checked against the type's range (FIXED BINARY 1 to 31,
 FIXED DECIMAL 1 to 31, FLOAT BINARY 1 to 113, FLOAT DECIMAL 1 to 34), and
 a scale factor against its own. A length or a bound may be a constant
 expression (`CHARACTER(2*5)`); one the program computes is a *run-time
-extent*, read and checked but not yet compiled (`NOTIMPL`), and never
-allowed for STATIC variables.
+extent*, worked out when the variable's block starts (AUTOMATIC), when it
+is allocated (BASED and CONTROLLED), or from the argument (a parameter's
+`*`), and never allowed for STATIC variables. Sections 5.4 and 5.5 say
+where one may stand.
 
 **Conflicts.** Attributes that can't go together, by the manual's rules
 in chapters 8 to 16, are reported at the later of the two words:
@@ -1045,9 +1030,6 @@ both have INITIAL, in their values (`%PLIG-E-EXTINITIAL`). To give an
 EXTERNAL variable its values in one module and use it in others, declare
 it with INITIAL in the one and without it in the rest, and compile them
 separately ([section 5.7](#57-storage-classes)).
-
-*Nested procedures and BEGIN blocks are read, and their names
-resolved, but they are not yet compiled: each is `NOTIMPL`.*
 
 ### 5.4 Arrays
 
@@ -1794,7 +1776,7 @@ Each such conversion that a program writes without a conversion built-in
 is reported, a warning, since it is easy to make by mistake (12.4.3):
 `ASSIGNCVT` for an assignment, `INITCVT` for an INITIAL value, `NOTARITH`
 for an operand. `CHARACTER(x)` and `CHARACTER(x, n)` convert without a
-warning; n must be a constant for now. A comparison of a number with a
+warning. A comparison of a number with a
 string is an error, `BADCOMPARE` (12.2.2): convert one of them first. A
 character constant that isn't a number is `CONSTCONV`, a warning, and the
 conversion fails when the program runs.
@@ -2188,7 +2170,8 @@ END;
 A begin block in a loop starts afresh each time, its AUTOMATIC variables
 given their INITIAL values again. `RETURN` in a begin block returns from
 the procedure the block is in, not only from the block (13.1.6). A GOTO
-out of a begin block, to a label outside it, is still to come.
+out of a begin block, to a label outside it, ends the block, its
+AUTOMATIC storage given back.
 
 ### 7.5 Internal procedures
 
@@ -4675,7 +4658,8 @@ compiled by DIGITAL's compiler use, names its routines `PLI$...`, so a
 system can hold both. The condition values PLIGRTL signals are VMS's
 own `PLI$_` values, so a program that tests for one reads the same under
 both. Each routine is called by the VAX calling standard (CALLS or
-CALLG), so MACRO programs can call them too. So far:
+CALLG), so MACRO programs can call them too. Every entry, by its offset
+in the vector:
 
 | Routine | Offset | What it does |
 |---|---|---|
@@ -4686,6 +4670,35 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$PUT_END()` | 32 | Such a program's PUT's end. |
 | `PLIG$CVT_PF(source, target)` | 40 | Converts a FIXED DECIMAL value to FLOAT, rounded once to the target's format: both arguments class SD descriptors, the source's packed (its digits in DSC$W_LENGTH, the negative of its fractional digits in DSC$B_SCALE), the target's of data type F, D, G, or H. The VAX has no instruction between packed decimal and floating, so a compiled program calls this one; it goes through the digits as text (CVTPS, then LIBRTL's OTS$CVT_T_x). |
 | `PLIG$CVT_FP(source, target)` | 48 | Converts a FLOAT value to FIXED DECIMAL, its excess fractional digits truncated: the descriptors the other way round. A value with more integral digits than the target has is a decimal overflow trap, SS$_DECOVF (FIXEDOVERFLOW). The digits are the value's exact ones, from LIBRTL's OTS$$CVT_x_T_R8. |
+| `PLIG$BIT_MOVE(source, target)` | 56 | A bit string assigned: the source's bits, as many as the target has room for, then zeros to its end. The two may overlap (`S = SUBSTR(S, 2)`); each is a class UBS descriptor. |
+| `PLIG$BIT_OP(table, x, y, result)` | 64 | `^`, `&`, and `\|` of bit strings, and BOOL: x and y padded with zeros to the result's length; table, a value, gives the result for each pair of bits as BOOL's third argument does (`&` is 8, `\|` 14, and `^x`, x passed twice, 3). |
+| `PLIG$BIT_CMP(x, y)` | 72 | Bit strings compared, the shorter padded with zeros: -1, 0, or 1 in R0. |
+| `PLIG$BIT_ANY(x)` | 80 | A bit string tested by IF, DO WHILE, or DO UNTIL: 1 in R0 if any bit is 1. |
+| `PLIG$CVT_TEXT(source, target)` | 88 | A number (or a complex value, by the descriptor below) to characters, as [section 6.5](#65-conversions) says; the target class S or VS. A FIXED BINARY value too large for its converted precision is FIXEDOVERFLOW. |
+| `PLIG$CVT_FROM_TEXT(source, target)` | 96 | Characters to a number: the string read as an arithmetic constant, blanks allowed at either end, a null or blank string 0; anything else the CONVERSION condition, or with no ON-unit for it ERROR with ONCODE `PLI$_CNVERR`. |
+| `PLIG$CVT_BITS_TO_L(bits)` | 104 | A bit string to the FIXED BINARY(31) value it spells, in R0; 2\*\*31 or more is FIXEDOVERFLOW. |
+| `PLIG$CVT_L_TO_BITS(value, bits)` | 112 | An integer (a value) to a bit string: its absolute value's binary digits. |
+| `PLIG$CVT_BITS_TEXT(bits, text)` | 120 | A bit string to characters, a `0` or `1` for each bit. |
+| `PLIG$CVT_TEXT_BITS(text, bits)` | 128 | Characters to a bit string; any character but `0` and `1` is ERROR (`PLI$_CNVERR`). |
+| `PLIG$PIC_EDIT(value, block, target)` | 136 | A packed decimal value edited into a picture's characters; block is the compiled picture. A value the picture can't show is ERROR (`PLI$_CVTPICERR`). |
+| `PLIG$PIC_VALUE(block, text, target)` | 144 | A picture's characters back to their packed decimal value; characters the picture couldn't have made are ERROR. |
+| `PLIG$PIC_VALID(block, text)` | 152 | VALID: 1 in R0 if the characters are ones the picture can make. |
+| `PLIG$INDEX(s, c)`, `PLIG$SEARCH(s, c)`, `PLIG$VERIFY(s, c)` | 160, 168, 176 | INDEX (of character or bit strings), SEARCH, and VERIFY: the position in R0. |
+| `PLIG$COPY(s, n, result)` | 184 | COPY: n (a value) copies of s, character or bit. |
+| `PLIG$TRANSLATE(s, c, d, result)` | 192 | TRANSLATE; d 0 for `TRANSLATE(s, c)`. |
+| `PLIG$TRIM(s, e, f, length)` | 200 | TRIM: in R0 how many characters go from the left, and at length how many are left; e and f 0 for `TRIM(s)`. |
+| `PLIG$ERROR(code)` | 208 | The ERROR condition where the language raises it beyond the hardware's conditions: `PLI$_ERROR` signaled with the cause (a value: 1 a SELECT with no WHEN true and no OTHERWISE, 3 a label array's element that labels nothing, 4 a function's END reached, 5 a CONTROLLED variable with no generation, 6 no storage for ALLOCATE, 7 FREE of a null pointer, 8 a conversion's bad character, 9 a value a picture can't show, 10 to 17 and 20 a subscript out of range under `/CHECK`, 18 and 19 SUBSTR's under `/CHECK`; 2 is unused). Never returns. |
+| `PLIG$ALLOCATE(size)` | 216 | size bytes (a value) of new storage, their address in R0, from LIB$GET_VM. |
+| `PLIG$FREE(address)` | 224 | FREE: gives back what `PLIG$ALLOCATE` returned. A null pointer is ERROR. |
+| `PLIG$ON(cell, condition, qualifier, on-unit)` | 232 | The ON statement: fills a cell of the calling block's ON-unit table ([chapter 13](#13-the-macro-file)), each argument a value. |
+| `PLIG$REVERT(condition, qualifier)` | 240 | The REVERT statement. |
+| `PLIG$HANDLER(signal, mechanism)` | 248 | A PL/I block's condition handler, which VMS calls: it finds and calls the block's ON-unit for the condition, or resignals. |
+| `PLIG$RESIGNAL` | 256 | `CALL RESIGNAL()`: the ON-unit being run passes the condition on when it ends. |
+| `PLIG$ONCODE(argument list)` | 264 | ONCODE() in an ON-unit: the condition's value, or ERROR's cause. |
+| `PLIG$ONFILE(argument list, string, length)`, `PLIG$ONKEY(...)` | 272, 280 | ONFILE() and ONKEY(): the characters copied to string, their count stored at length. |
+| `PLIG$GOTO(address, frame)` | 288 | A GOTO out of the block, a LABEL value's two longwords: the activations between are ended (`$UNWIND`). Never returns. |
+| `PLIG$MAIN_HANDLER(signal, mechanism)` | 296 | The main procedure's handler: its ON-units, then PL/I's default handling ([section 9.6](#96-when-no-on-unit-takes-it-the-main-procedures-default)). |
+| `PLIG$FINISH` | 304 | The FINISH condition at the program's end, once: at STOP, the main procedure's RETURN or END, a fatal ERROR, or image exit. |
 | `PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format, arguments)` | 312 | Begins a GET or PUT statement ([chapter 10](#10-stream-input-and-output)): state is 96 bytes of the caller's frame the library keeps the statement's progress in; control the statement's bits (PUT, LIST, EDIT, STRING, SKIP, LINE, PAGE, and OPTIONS' choices); file the file's block (or for STRING the string's descriptor); skip, line, and prompt the options' values (prompt a descriptor, or 0); format and arguments EDIT's compiled format list and the vector of its computed arguments. Opens the file if it isn't open, checks the statement may use it, and does PAGE, LINE, and SKIP. |
 | `PLIG$IO_PUT(state, descriptor)` | 320 | One item of a PUT: LIST's or EDIT's (with its format item). |
 | `PLIG$IO_END(state)` | 328 | Ends a GET or PUT: a PUT to a terminal is written so far, the file is free. |
@@ -5161,10 +5174,13 @@ X:      5
 
 ## 17. Differences from VAX-11 PL/I
 
-*(Every phase.)* The choices the compiler and PLIGRTL make where the
-manuals are silent, and what VAX-11 PL/I has that govax's doesn't.
+The choices the compiler and PLIGRTL make where the manuals are silent,
+and what VAX-11 PL/I has that govax's doesn't. No VAX-11 PL/I compiler
+was at hand to compare with, so each choice below is govax's reading of
+the manuals (DIGITAL's, and IBM's where DIGITAL's say nothing), not a
+copy of what DIGITAL's compiler did.
 
-The choices so far:
+The choices:
 
 - **A clean compilation says nothing.** The closing `%PLIG-I-SUMMARY` is
   written only when the compiler reported something, as MACRO and LINK
@@ -5465,6 +5481,36 @@ The choices so far:
   line 16). A SELECT with no WHEN true and no OTHERWISE raises ERROR at
   the SELECT statement's line.
 
+**Not yet compiled.** These forms of VAX-11 PL/I are read and checked,
+then reported as `%PLIG-E-NOTIMPL`, naming what isn't compiled:
+
+- BASED and CONTROLLED arrays of strings whose length is computed when
+  the program runs, and arrays of unaligned bit strings with computed or
+  `*` bounds.
+- A member sized when the program runs in an array of structures, in a
+  union, or in an array sized so; such a member of a BASED structure
+  (but through REFER), a CONTROLLED one, or a DEFINED one; `BIT(*)` and
+  `CHARACTER(*) VARYING` members.
+- INITIAL on a BASED array of computed bounds, or on a structure's member
+  array of computed bounds.
+- REFER for a bit string's or a VARYING string's length, REFER in an
+  array of structures or a union, REFER'd strings in a REFER'd array,
+  and SIZE of a structure with REFER.
+- A string's length computed when the program runs in a declaration's
+  extents or a DO's limits (it is allowed in an expression, an
+  assignment, a test, and an argument).
+- An ENTRY statement whose RETURNS differs from its procedure's, and a
+  function's entry in a procedure that isn't one.
+- A pseudovariable (`SUBSTR(C, 3, 5)`) as PUT STRING's or a GET's target,
+  and PUT STRING to a whole array of computed bounds.
+- In record I/O: a computed Boolean in OPEN's or CLOSE's ENVIRONMENT
+  list; DEFAULT_FILE_NAME or IGNORE_LINE_MARKS computed in a declaration;
+  a `CHARACTER(*)` or `BIT(*)` variable or a REFER structure as INTO or
+  FROM; a BIT or picture KEYTO variable.
+- An array parameter of `CHARACTER(*) VARYING` or `BIT(*)` strings with
+  `*` bounds.
+- An INITIAL iteration factor that isn't an integer.
+
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
 callable interface, DECnet task-to-task files, and magnetic tape.
 
@@ -5570,7 +5616,13 @@ them, so it stays a VAX-11 PL/I program.
   and the mathematical ones of a complex argument; conversion to and from
   characters (`1.5+2.0I`); LIST, DATA, and EDIT's C item; EXAMINE and
   DEPOSIT ([section 6.11](#611-complex-data)). Not here: complex
-  pictures, and complex arguments of the other built-ins.
+  pictures, and complex arguments of the other built-ins. Where IBM's
+  text leaves a choice open, govax's: TAN, TANH, SINH, and COSH of a
+  complex value overflow where COSH or SINH of twice a part does; ATAN
+  and ATANH fail at ±1 and ±i, through LOG of 0; a FIXED quotient
+  overflows where its denominator, C\*\*2 + D\*\*2, does; and the
+  debugger's command line takes `2-10I` but not a part with an exponent
+  (`2-1E1I`).
 - **Data-directed input and output**, from IBM's PL/I: `GET DATA` and
   `PUT DATA`, with or without a data list, each value written and read as
   an assignment with its variable's name; the NAME condition, VMS's own

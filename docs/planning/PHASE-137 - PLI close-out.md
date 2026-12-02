@@ -50,7 +50,7 @@ The PL/I program finished and checked on a real VAX:
 1. **The VMS round's generator and procedure**, rehearsed on govax
    (`TestPLI137Procedure`) (done 2026-12-02).
 2. **The round on the simh VAX**; the oracle; fixes for what it finds.
-3. **PLI.md finished.**
+3. **PLI.md finished.** (done 2026-12-02)
 4. **PLI-INTERNALS.md finished.**
 5. **The test suite's timing check; PLAN.md's summary; the close-out.**
 
@@ -91,3 +91,22 @@ The PL/I program finished and checked on a real VAX:
   blanks and line ends); the line a condition interrupts written at image
   exit, after the condition's messages (the same lines, in another order);
   and ASKING's and MANREL's prompts, not written to a file.
+- **2026-12-02, subtask 3:** PLI.md finished. The status note says what
+  the compiler is, not what it will be; chapter 2's list of what compiled
+  "so far" is a pointer to the chapters. Chapter 14's entry table has
+  every entry of PLIGRTL's vector, 0 to 688 (it had skipped 56 to 304,
+  the bits, conversion, picture, string, storage, condition, and GOTO
+  routines, from the routines' own headers). Chapter 17 is introduced as
+  the finished list, and gathers what is still NOTIMPL (Phase 135's
+  follow-up list, each item probed: an array parameter of `CHARACTER(*)
+  VARYING`, and an ENTRY whose RETURNS differs, still are) under "Not yet
+  compiled"; chapter 19's COMPLEX entry has Phase 136's open choices.
+  Three stale sentences, each probed first and now wrong: computed
+  extents "not yet compiled" (5.2), nested procedures and begin blocks
+  "not yet compiled" (5.3), a GOTO out of a begin block "still to come"
+  (7.4), and `CHARACTER(x, n)`'s n "a constant for now" (6.10). The
+  ENVIRONMENT table was already complete (every option sema knows). HELP
+  PLI's opening, MANUAL.md's PL/I passages ("being built"), and
+  VAX-VMS-INTERNALS.md (PLIGRTL beside FTNRTL: the libraries' table, the
+  system volume, the locator's built-in images, the source map) brought
+  up to date. Chapter 17's note on the VMS round waits for subtask 2.
