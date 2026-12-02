@@ -396,6 +396,7 @@ var messages = map[string]kind{
 	// docs/planning/PHASE-136 - PLI COMPLEX.md, A.11's decision 8) where
 	// only a real one may stand.
 	"COMPLEXUSE": {Error, "a complex value isn't allowed %s"},
+	"FORMATCPLX": {Error, "the C format item's items must be F, E, or P items without an iteration factor, not %s"},
 
 	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
 	"BADPICTURE": {Error, "the picture '%s' breaks a rule of 8.2.4.4: %s"},

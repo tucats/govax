@@ -108,6 +108,10 @@ func (a *analyzer) formatItem(item *ast.FormatItem, ctx formatContext, remotes [
 		ok = f.Factor != nil
 	}
 
+	if item.Name == "C" {
+		return a.complexFormat(item, f, ctx, remotes, ok)
+	}
+
 	if item.Group != nil {
 		f.Kind = FormatGroup
 
@@ -169,6 +173,47 @@ func (a *analyzer) formatItem(item *ast.FormatItem, ctx formatContext, remotes [
 	}
 
 	return a.checkFormatUse(f, item.Name, ctx)
+}
+
+// complexFormat analyzes IBM's C(real-item[, real-item]) (a govax
+// extension, docs/planning/PHASE-136 - PLI COMPLEX.md, A.7): one F, E, or
+// P item for both parts of a complex data item, or one for each. It is a
+// group of two items, the one item twice or the two in order, which the
+// IR's EDIT matches to a complex item's real part and then its imaginary
+// part, each a real item of its own (lowerstream.go's putParts).
+func (a *analyzer) complexFormat(item *ast.FormatItem, f *FormatItem, ctx formatContext, remotes []*Symbol, ok bool) *FormatItem {
+	f.Kind = FormatGroup
+
+	if n := len(item.Group); n < 1 || n > 2 {
+		a.report("FORMATARGS", item.Pos, "C", formatArgsText(1, 2))
+
+		return nil
+	}
+
+	for _, g := range item.Group {
+		gi := a.formatItem(g, ctx, remotes)
+		if gi == nil {
+			ok = false
+
+			continue
+		}
+
+		if gi.Factor != nil || (gi.Kind != FormatF && gi.Kind != FormatE && gi.Kind != FormatP) {
+			a.report("FORMATCPLX", g.Pos, g.Name)
+
+			ok = false
+
+			continue
+		}
+
+		f.Group = append(f.Group, gi)
+	}
+
+	if ok && len(f.Group) == 1 {
+		f.Group = append(f.Group, f.Group[0])
+	}
+
+	return okItem(f, ok)
 }
 
 // okItem is f, or nil if it wasn't analyzed well.

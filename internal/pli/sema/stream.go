@@ -387,7 +387,7 @@ func (a *analyzer) inputTarget(e ast.Expr) Expr {
 	switch t := target.Type(); {
 	case t.Kind == Invalid:
 		return nil
-	case t.IsArithmetic(), t.Kind == Character, t.Kind == Bit, t.Kind == Picture, t.Kind == Structure:
+	case t.IsNumeric(), t.Kind == Character, t.Kind == Bit, t.Kind == Picture, t.Kind == Structure:
 		return target
 	default:
 		a.report("NOTINPUT", e.Position(), t.String())

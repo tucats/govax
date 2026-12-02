@@ -1,0 +1,31 @@
+CPLXIO: PROCEDURE OPTIONS(MAIN);
+    /* Complex values in stream I/O (IBM's, a govax extension): LIST and
+       DATA write and read IBM's text, the real part then the imaginary
+       part signed and I; EDIT gives the parts to two format items, the C
+       item's one twice or its two in order, and writes no I. */
+    DECLARE Z COMPLEX FLOAT DECIMAL(5), D COMPLEX FIXED DECIMAL(5,2),
+        K COMPLEX FIXED BINARY(15), A(2) COMPLEX FLOAT BINARY(24);
+    DECLARE S CHARACTER(80) VARYING;
+
+    Z = 1.5+2I;
+    D = -3.25+0.5I;
+    K = 7-4I;
+    A(1) = 1+1I;
+    A(2) = -2.5-0.75I;
+    PUT SKIP LIST(Z, D, K);
+    PUT SKIP LIST(A);
+    PUT SKIP EDIT(Z, D) (C(F(8,3)), C(F(7,2), E(12,4)));
+    PUT SKIP EDIT(K, 'I') (C(F(4)), A);
+    PUT SKIP EDIT(A) (2 C(F(6,2)));
+    PUT SKIP DATA(Z, D, K);
+    PUT SKIP DATA(A);
+    S = '1.25-0.5I  -7+3I  2.5I  42';
+    GET STRING(S) LIST(Z, D, K, A(1));
+    PUT SKIP LIST(Z, D, K, A(1));
+    S = '  3.5  -1.25 12  -3';
+    GET STRING(S) EDIT(Z, K) (C(F(6)), C(F(4)));
+    PUT SKIP LIST(Z, K);
+    S = 'Z=-1+2I, D=0.5-0.25I, K=-9I;';
+    GET STRING(S) DATA(Z, D, K);
+    PUT SKIP LIST(Z, D, K);
+END CPLXIO;

@@ -1,0 +1,14 @@
+CPLXIO: PROCEDURE OPTIONS(MAIN);
+    /* complex values in stream I/O, and IBM's C format item (PHASE-136's A.7) */
+    DECLARE Z COMPLEX FLOAT BINARY(24), K COMPLEX FIXED BINARY(15);
+    PUT LIST(Z, K);
+    GET LIST(Z, K);
+    PUT EDIT(Z, K) (C(F(8,2)), C(E(12,4), P'S99'));
+    GET EDIT(Z) (2 C(F(6)));
+    PUT DATA(Z, K);
+    GET DATA(Z, K);
+    /* refused */
+    PUT EDIT(Z) (C(A));
+    PUT EDIT(Z) (C(F(5), F(5), F(5)));
+    PUT EDIT(Z) (C(2 F(5)));
+END CPLXIO;

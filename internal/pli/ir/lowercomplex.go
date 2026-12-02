@@ -126,9 +126,24 @@ func (l *lowerer) complexItem(t sema.Type, at Mem) Mem {
 }
 
 // fromText stores the complex value of type t a string reads as (A.6) at
-// at: PLIGRTL's PLIG$CVT_FROM_TEXT, its target class 192.
+// at: PLIGRTL's PLIG$CVT_FROM_TEXT, its target class 192. That reads into
+// packed and floating parts only, so a complex FIXED BINARY(p,q) value is
+// read into a complex FIXED DECIMAL(31, max(q,0)) first, which keeps every
+// fractional digit that matters (as textToLong does for a real one), then
+// each part converted.
 func (l *lowerer) fromText(text Text, t sema.Type, at Mem) {
-	l.add(&Call{Routine: ConvertFromText, Args: []Value{&Addr{Of: l.textItem(text)}, &Addr{Of: l.complexItem(t, at)}}})
+	part := t.Real()
+
+	if part.Kind != sema.FixedBinary {
+		l.add(&Call{Routine: ConvertFromText, Args: []Value{&Addr{Of: l.textItem(text)}, &Addr{Of: l.complexItem(t, at)}}})
+
+		return
+	}
+
+	dec := sema.ComplexOf(sema.Fixed(sema.FixedDecimal, sema.MaxDecimal, max(part.Scale, 0)))
+	temp := Mem{Slot: l.temporary(Temporary, dec.Size(), "a complex value read as decimal")}
+	l.add(&Call{Routine: ConvertFromText, Args: []Value{&Addr{Of: l.textItem(text)}, &Addr{Of: l.complexItem(dec, temp)}}})
+	l.copyComplex(l.placedAt(at, t, nil), l.placedAt(temp, dec, nil))
 }
 
 // placedAt is a Placed expression for a place of type t already worked out,

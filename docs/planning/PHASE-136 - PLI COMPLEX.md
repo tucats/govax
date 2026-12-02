@@ -1,6 +1,6 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtasks 1 to 6 done);
+**Status:** under way 2026-12-02 (subtasks 1 to 7 done);
 planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
@@ -107,7 +107,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
 5. **Complex H_floating routines** in the run-time library. (done
    2026-12-02)
 6. **Conversions**, strings included. (done 2026-12-02)
-7. **Stream I/O**: LIST, EDIT's C item, DATA.
+7. **Stream I/O**: LIST, EDIT's C item, DATA. (done 2026-12-02)
 8. **The debugger.**
 9. **Close-out**: documents, corpus, P4's oracle if run.
 
@@ -218,6 +218,20 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   given complex text still reads the whole as a real number (CONVERSION),
   where IBM reads the real part only: left for the close-out's list.
   Tests: sema golden `complextext`, corpus `cplxtext` (with `.msg`).
+- **2026-12-02:** Subtask 7, stream I/O. PUT LIST and PUT DATA write a
+  complex item's text through its class 192 descriptor (subtask 6); GET
+  LIST and GET DATA read a field and convert it as a string to a complex
+  target (GET's `kind` 1, as for a real number; the sema check of a GET's
+  target takes complex types). A complex FIXED BINARY target is read into
+  a complex FIXED DECIMAL(31, max(q,0)) first, PLIG$CVT_FROM_TEXT reading
+  packed and floating parts only (as a real FIXED BINARY one is). EDIT
+  gives a complex item's parts to the next two data format items, real
+  then imaginary, each a real item (`ioEdit`, `putParts`, and
+  `getScalar`'s split), with no change to PLIGRTL. IBM's C item is parsed
+  as a format item holding its items, `C(x)` or `C(x,y)`, which sema makes
+  a group of two, the one item twice or the two in order (A.10's question
+  4); an item that isn't F, E, or P, or has a factor, is FORMATCPLX, a new
+  message. Tests: sema golden `complexio`, corpus `cplxio`.
 
 # Part A — the survey (2026-12-02)
 
@@ -469,7 +483,7 @@ to probe.
 5. **Complex H_floating routines** in PLIGRTL, with the exact-model test.
 6. **Conversions** to and from CHARACTER and BIT, and PLIG$CVT_TEXT's and
    PLIG$CVT_FROM_TEXT's complex forms.
-7. **Stream I/O**: LIST, EDIT's C item, DATA.
+7. **Stream I/O**: LIST, EDIT's C item, DATA. (done 2026-12-02)
 8. **The debugger.**
 9. **Close-out**: PLI.md (chapter 19 and a section of its own),
    PLI-INTERNALS.md, HELP PLI, the corpus and its showcase.

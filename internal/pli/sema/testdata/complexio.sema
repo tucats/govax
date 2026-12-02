@@ -1,0 +1,18 @@
+-      FILE BLOCK
+1:1      CPLXIO  entry  external
+4:5      SYSPRINT  file  external  contextual
+5:5      SYSIN  file  external  contextual
+1:1    PROCEDURE CPLXIO OPTIONS(MAIN) frame 16
+3:13     Z  COMPLEX FLOAT BINARY(24)  at -12
+3:41     K  COMPLEX FIXED BINARY(15)  at -16
+4:5      PUT FILE(SYSPRINT) LIST(Z, K)
+5:5      GET FILE(SYSIN) LIST(Z, K)
+6:5      PUT FILE(SYSPRINT) EDIT(Z, K)((F(8:BIN(5),2:BIN(5)), F(8:BIN(5),2:BIN(5))), (E(12:BIN(8),4:BIN(5)), P'S99'))
+7:5      GET FILE(SYSIN) EDIT(Z)((2:BIN(5)) (F(6:BIN(5)), F(6:BIN(5))))
+8:5      PUT FILE(SYSPRINT) DATA(Z, K) NAMES(Z, K)
+9:5      GET FILE(SYSIN) DATA(Z, K) NAMES(Z, K)
+14:1   END CPLXIO
+--- messages
+11:20 FORMATCPLX the C format item's items must be F, E, or P items without an iteration factor, not A
+12:18 FORMATARGS the C format item takes one or two arguments (Table 17-1)
+13:20 FORMATCPLX the C format item's items must be F, E, or P items without an iteration factor, not F

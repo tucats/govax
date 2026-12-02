@@ -192,6 +192,7 @@ var formatItems = map[string]bool{
 	"A": true, "B": true, "B1": true, "B2": true, "B3": true, "B4": true,
 	"COLUMN": true, "E": true, "F": true, "LINE": true, "P": true, "PAGE": true,
 	"R": true, "SKIP": true, "TAB": true, "X": true,
+	"C": true, // IBM's complex item, a govax extension: C(item[,item])
 }
 
 // formatList parses a format list after its opening parenthesis, up to and
@@ -250,6 +251,11 @@ func (p *parser) formatItem() *ast.FormatItem {
 	item.Name = t.Value
 
 	switch {
+	case t.Value == "C":
+		// IBM's C(real-item[, real-item]): its items, a list of them.
+		p.expect(lex.LParen, "C's format items in parentheses")
+		item.Parens = true
+		item.Group = p.formatList()
 	case t.Value == "P":
 		s := p.expect(lex.String, "P's picture in apostrophes")
 		item.Picture = &ast.String{Token: s}

@@ -118,8 +118,8 @@ func (l *lowerer) stream(s *sema.Stream) {
 		routine = IOGet
 	}
 
-	outer, outerRoutine, outerField, outerData := l.ioState, l.ioRoutine, l.ioField, l.ioData
-	l.ioState, l.ioRoutine, l.ioData = state, routine, s.Mode == sema.DataMode
+	outer, outerRoutine, outerField, outerData, outerEdit := l.ioState, l.ioRoutine, l.ioField, l.ioData, l.ioEdit
+	l.ioState, l.ioRoutine, l.ioData, l.ioEdit = state, routine, s.Mode == sema.DataMode, s.Mode == sema.EditMode
 
 	if s.Get {
 		l.ioField = l.temporary(Temporary, 8, "a GET's field: its address and length")
@@ -131,7 +131,7 @@ func (l *lowerer) stream(s *sema.Stream) {
 		l.streamItems(s.Items)
 	}
 
-	l.ioState, l.ioRoutine, l.ioField, l.ioData = outer, outerRoutine, outerField, outerData
+	l.ioState, l.ioRoutine, l.ioField, l.ioData, l.ioEdit = outer, outerRoutine, outerField, outerData, outerEdit
 
 	l.add(&Call{Routine: IOEnd, Args: []Value{stateAddr()}})
 }
@@ -239,22 +239,47 @@ func (l *lowerer) streamItems(items []sema.Expr) {
 			continue
 		}
 
+		put := func(desc Mem) { l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: desc}}}) }
+
 		switch r, _ := item.(*sema.Ref); {
 		case plainArray(item):
 			l.eachArrayElement([]*sema.Ref{r}, nil, "each element of "+r.Sym.QualifiedName(), func(ats []Mem, _ Value, _ []Value) {
-				at := l.streamItemAt(r.Sym.Type, ats[0])
-				l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: at}}})
+				l.putScalarAt(r.Sym.Type, ats[0], put)
 			})
 		case isAggregate(item):
 			l.eachScalar(item, func(at Mem, t sema.Type) {
-				l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: l.streamItemAt(t, at)}}})
+				l.putScalarAt(t, at, put)
 			})
+		case l.ioEdit && item.Type().IsComplex():
+			l.putParts(item.Type(), l.complexPlace(item), put)
 		default:
-			l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: l.item(item)}}})
+			put(l.item(item))
 		}
 
 		l.giveBack(held)
 	}
+}
+
+// putScalarAt puts the scalar of type t at a place: its descriptor, or
+// under EDIT a complex value's parts.
+func (l *lowerer) putScalarAt(t sema.Type, at Mem, put func(Mem)) {
+	if l.ioEdit && t.IsComplex() {
+		l.putParts(t, at, put)
+
+		return
+	}
+
+	put(l.streamItemAt(t, at))
+}
+
+// putParts puts a complex value of type t at a place under EDIT, its real
+// part then its imaginary part, each as a real item matched to the next
+// data format item (IBM's C item, two of them: sema's format.go), each
+// computed into a temporary of its own as a real item's value is.
+func (l *lowerer) putParts(t sema.Type, at Mem, put func(Mem)) {
+	p := l.placedAt(at, t, nil)
+	put(l.item(&sema.Part{Of: p}))
+	put(l.item(&sema.Part{Of: p, Imag: true}))
 }
 
 // streamItemAt is a GET's or PUT's item's descriptor at a place: itemAt's,
@@ -294,8 +319,17 @@ func (l *lowerer) getTargets(item sema.Expr) {
 // the scalar at a place, of a type, converted to it, unless the field is
 // null or the input has ended.
 func (l *lowerer) getScalar(at Mem, t sema.Type) {
+	if l.ioEdit && t.IsComplex() {
+		// EDIT: the real part's field, then the imaginary part's, each
+		// read by its own format item (IBM's C item).
+		l.getScalar(at, t.Real())
+		l.getScalar(imagPlace(at, t), t.Real())
+
+		return
+	}
+
 	kind := 0
-	if t.IsArithmetic() || t.Kind == sema.Picture {
+	if t.IsNumeric() || t.Kind == sema.Picture {
 		kind = 1
 	}
 

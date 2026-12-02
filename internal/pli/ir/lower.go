@@ -162,8 +162,8 @@ type lowerer struct {
 	ioField   *Slot
 
 	// ioData is whether the GET or PUT being lowered is DATA's
-	// (lowerdata.go).
-	ioData bool
+	// (lowerdata.go), ioEdit whether it is EDIT's.
+	ioData, ioEdit bool
 
 	ctx   *lowering
 	block *sema.Block

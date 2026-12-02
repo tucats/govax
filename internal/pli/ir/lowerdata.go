@@ -397,7 +397,7 @@ func (l *lowerer) walkData(sym *sema.Symbol, base Mem, dims []dim, subs []Value)
 }
 
 // dataComputational reports whether GET DATA and PUT DATA move a value of
-// a type: arithmetic, CHARACTER, BIT, or PICTURE.
+// a type: arithmetic (real or complex), CHARACTER, BIT, or PICTURE.
 func dataComputational(t sema.Type) bool {
-	return t.IsArithmetic() || t.Kind == sema.Character || t.Kind == sema.Bit || t.Kind == sema.Picture
+	return t.IsNumeric() || t.Kind == sema.Character || t.Kind == sema.Bit || t.Kind == sema.Picture
 }
