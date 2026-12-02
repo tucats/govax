@@ -68,6 +68,10 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 	for _, g := range gens {
 		w.Blank()
 		g.writeMap(w)
+
+		if opts.Debug {
+			g.writeTable(w)
+		}
 		pdata = g.writeData(w, pdata)
 
 		w.Blank()
@@ -105,6 +109,10 @@ type Options struct {
 	// forms that only /OPTIMIZE uses, so that /NOOPTIMIZE's output stays as
 	// it was (Decision 7 of docs/planning/PHASE-131 - PLI optimizer.md).
 	Optimize bool
+
+	// Debug is /DEBUG with SYMBOLS: each routine's storage map is followed
+	// by its part of the debugger's table (debugtable.go).
+	Debug bool
 }
 
 // hasDescriptors reports whether any routine has a descriptor among its

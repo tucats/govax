@@ -193,6 +193,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 			Parent:    parent,
 			Begin:     b.Kind == sema.BeginBlock,
 			OnUnit:    b.OnUnit,
+			Block:     b,
 		},
 		ctx:    ctx,
 		counts: map[string]int{},

@@ -442,6 +442,18 @@
    on.  It implies /LIST and /SHOW=MAP.  The default is
    /NOCROSS_REFERENCE.
 
+/DEBUG
+
+      /[NO]DEBUG[=(option[,...])]
+
+   Prepares the program for the debugger.  With SYMBOLS (/DEBUG alone
+   is /DEBUG=ALL), the object has debugger records and the MACRO file
+   is written too, with a table of the program's blocks and variables
+   the debugger reads.  TRACEBACK (the default) gives the traceback its
+   PL/I lines and routine names; NOTRACEBACK leaves them out.  The
+   options are ALL, NONE, [NO]SYMBOLS, and [NO]TRACEBACK.  Link with
+   LINK/DEBUG and run with RUN/DEBUG (or DEBUG) to debug.
+
 /ERROR_LIMIT
 
       /[NO]ERROR_LIMIT[=n]

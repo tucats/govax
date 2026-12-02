@@ -753,3 +753,33 @@ func TestPLIMessagesQualifiers(t *testing.T) {
 		t.Errorf("PLI/MACHINE_CODE/NOOBJECT's listing is\n%s", text)
 	}
 }
+
+// TestPLIDebug checks /DEBUG: with SYMBOLS (and /DEBUG alone) the MACRO
+// file is written beside the object, with .ENABLE DEBUG and the table, and
+// the object names it as its debugger records' source; a keyword that
+// isn't one is refused.
+func TestPLIDebug(t *testing.T) {
+	t.Parallel()
+
+	c, _ := newFortranContext(t, map[string][]string{"METRIC.PLI": metricProgram})
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), DebugGiven: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	text := strings.Join(readVolumeFile(t, c, "DUA0:[000000]METRIC.MAR"), "\n")
+	if !strings.Contains(text, ".ENABLE\tDEBUG") || !strings.Contains(text, ";DBG$ PLI R METRIC METRIC - - 1") {
+		t.Errorf("PLI/DEBUG's MACRO file is\n%s", text)
+	}
+
+	if !volumeFileExists(c, "DUA0:[000000]METRIC.OBJ") {
+		t.Error("PLI/DEBUG wrote no object")
+	}
+
+	var vmsErr vmserrors.VMSError
+
+	err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), Debug: []string{"LINES"}, DebugGiven: true})
+	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIKEYWORD {
+		t.Errorf("/DEBUG=LINES: %v", err)
+	}
+}

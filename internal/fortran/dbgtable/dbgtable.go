@@ -54,10 +54,17 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	shared "github.com/tucats/govax/internal/dbgtable"
 )
 
+// The table's grammar is the shared leaf's (internal/dbgtable, Decision 7 of
+// docs/planning/PHASE-132 - PLI compiler usability.md): these are its names, so that
+// this package's users name them here as they always have. (A type alias, type X =
+// Y, is another name for the same type, not a new one.)
+
 // Prefix starts each of the table's lines.
-const Prefix = ";DBG$ "
+const Prefix = shared.Prefix
 
 // The types, as a V line has them. A real's and a complex's second letter is its format
 // (an H complex's is CH16, since CH is CHARACTER's).
@@ -76,68 +83,24 @@ const (
 	ComplxH = "CH16" // COMPLEX*32, Fortran 90's COMPLEX(16)
 )
 
-// PlaceKind says how to find a variable.
-type PlaceKind byte
-
-// The kinds of place.
-const (
-	Static     PlaceKind = 'S' // at the address of Symbol
-	Argument   PlaceKind = 'A' // at the address in argument N of the routine's frame
-	Through    PlaceKind = 'T' // at the address in the cell Symbol, a routine with ENTRY statements
-	Frame      PlaceKind = 'F' // N bytes from the routine's FP: AUTOMATIC, or a RECURSIVE unit's local
-	InRegister PlaceKind = 'R' // in register N
-
-	// ThroughFrame is Through in a RECURSIVE unit, whose ENTRY cells are in the frame: at
-	// the address in the longword N bytes from the routine's FP.
-	ThroughFrame PlaceKind = 'P'
-
-	// Described is a variable whose own storage is a descriptor at Symbol, which says
-	// where its elements are (Fortran 90's dynamic arrays): an allocatable array's
-	// class NCA descriptor, an automatic array's class A one, an automatic CHARACTER
-	// scalar's class S one, or an assumed-shape dummy's class NCA copy. Its POINTER is
-	// the first element's address, 0 for an allocatable array not allocated, and a
-	// class NCA one's strides say where the others are. DescribedFrame is the same
-	// descriptor N bytes from the routine's FP, in a RECURSIVE unit.
-	Described      PlaceKind = 'D'
-	DescribedFrame PlaceKind = 'G'
+// PlaceKind, Place, and Bound are the shared leaf's.
+type (
+	PlaceKind = shared.PlaceKind
+	Place     = shared.Place
+	Bound     = shared.Bound
 )
 
-// Place is where a variable is. For a CHARACTER variable that's a dummy argument, the
-// address found is a descriptor's, which has the length and the text's address.
-type Place struct {
-	Kind   PlaceKind
-	Symbol string
-	N      int
-}
-
-func (p Place) String() string {
-	if p.Kind == Static || p.Kind == Through || p.Kind == Described {
-		return string(p.Kind) + ":" + p.Symbol
-	}
-
-	return string(p.Kind) + ":" + strconv.Itoa(p.N)
-}
-
-// Bound is one dimension. Known says its numbers are good; otherwise the variable's
-// descriptor has them. Assumed is an upper bound of *, which nothing has.
-type Bound struct {
-	Lower, Upper int
-	Known        bool
-	Assumed      bool
-}
-
-func (b Bound) String() string {
-	switch {
-	case b.Assumed && b.Known:
-		return strconv.Itoa(b.Lower) + ":*"
-	case b.Assumed:
-		return "?:*"
-	case b.Known:
-		return strconv.Itoa(b.Lower) + ":" + strconv.Itoa(b.Upper)
-	}
-
-	return "?:?"
-}
+// The kinds of place FORTRAN's table uses (the shared leaf's).
+const (
+	Static         = shared.Static
+	Argument       = shared.Argument
+	Through        = shared.Through
+	Frame          = shared.Frame
+	InRegister     = shared.InRegister
+	ThroughFrame   = shared.ThroughFrame
+	Described      = shared.Described
+	DescribedFrame = shared.DescribedFrame
+)
 
 // Var is one variable, array, dummy argument, or function value.
 type Var struct {
@@ -251,7 +214,7 @@ func StructureLine(unit string, s *Structure) string {
 // ComponentLine is a component's C line.
 func ComponentLine(unit, structure string, c *Component) string {
 	return fmt.Sprintf("%sC %s %s %s %d %s %d %s", Prefix, unit, structure, c.Name, c.Offset,
-		typeText(c.Type, c.Struct, c.Pointer), c.Size, boundsText(c.Bounds))
+		typeText(c.Type, c.Struct, c.Pointer), c.Size, shared.BoundsText(c.Bounds))
 }
 
 // BodyLine says that a break at the entry point entry of unit stops at the label of
@@ -260,43 +223,9 @@ func BodyLine(unit, entry string, line int) string {
 	return fmt.Sprintf("%sB %s %s %d", Prefix, unit, entry, line)
 }
 
-// boundsText is a line's bounds, or - for none.
-func boundsText(bounds []Bound) string {
-	if len(bounds) == 0 {
-		return "-"
-	}
-
-	parts := make([]string, len(bounds))
-	for i, b := range bounds {
-		parts[i] = b.String()
-	}
-
-	return strings.Join(parts, ",")
-}
-
-// parseBounds reads a line's bounds.
-func parseBounds(text string) ([]Bound, bool) {
-	if text == "-" {
-		return nil, true
-	}
-
-	var bounds []Bound
-
-	for _, part := range strings.Split(text, ",") {
-		b, ok := parseBound(part)
-		if !ok {
-			return nil, false
-		}
-
-		bounds = append(bounds, b)
-	}
-
-	return bounds, true
-}
-
 // Line is the variable's line in the MACRO file.
 func (v Var) Line() string {
-	bounds := boundsText(v.Bounds)
+	bounds := shared.BoundsText(v.Bounds)
 
 	descriptor := "-"
 
@@ -424,7 +353,7 @@ func parseComponent(f []string) (*Component, bool) {
 		return nil, false
 	}
 
-	bounds, ok := parseBounds(f[7])
+	bounds, ok := shared.ParseBounds(f[7])
 	if !ok {
 		return nil, false
 	}
@@ -440,7 +369,7 @@ func parseVar(f []string) (*Var, bool) {
 		return nil, false
 	}
 
-	place, ok := parsePlace(f[5])
+	place, ok := shared.ParsePlace(f[5])
 	if !ok {
 		return nil, false
 	}
@@ -448,7 +377,7 @@ func parseVar(f []string) (*Var, bool) {
 	code, structure, pointer := parseType(f[3])
 	v := &Var{Unit: f[1], Name: f[2], Type: code, Struct: structure, Size: size, Place: place, Pointer: pointer}
 
-	if v.Bounds, ok = parseBounds(f[6]); !ok {
+	if v.Bounds, ok = shared.ParseBounds(f[6]); !ok {
 		return nil, false
 	}
 
@@ -464,69 +393,6 @@ func parseVar(f []string) (*Var, bool) {
 	}
 
 	return v, true
-}
-
-func parsePlace(text string) (Place, bool) {
-	kind, value, ok := strings.Cut(text, ":")
-	if !ok || len(kind) != 1 {
-		return Place{}, false
-	}
-
-	p := Place{Kind: PlaceKind(kind[0])}
-
-	switch p.Kind {
-	case Static, Through, Described:
-		p.Symbol = value
-	case Argument, Frame, InRegister, ThroughFrame, DescribedFrame:
-		n, err := strconv.Atoi(value)
-		if err != nil {
-			return Place{}, false
-		}
-
-		p.N = n
-	default:
-		return Place{}, false
-	}
-
-	return p, true
-}
-
-func parseBound(text string) (Bound, bool) {
-	low, high, ok := strings.Cut(text, ":")
-	if !ok {
-		return Bound{}, false
-	}
-
-	b := Bound{Assumed: high == "*"}
-
-	if low == "?" {
-		return b, high == "?" || b.Assumed
-	}
-
-	lower, err := strconv.Atoi(low)
-	if err != nil {
-		return Bound{}, false
-	}
-
-	b.Lower, b.Known = lower, true
-
-	switch high {
-	case "*":
-		return b, true
-	case "?":
-		b.Known = false
-
-		return b, true
-	}
-
-	upper, err := strconv.Atoi(high)
-	if err != nil {
-		return Bound{}, false
-	}
-
-	b.Upper = upper
-
-	return b, true
 }
 
 // DescriptorPassed reports whether what the place leads to is a descriptor of the

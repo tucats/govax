@@ -50,6 +50,15 @@ type Routine struct {
 	// condition handler calls (lowercondition.go).
 	OnUnit bool
 
+	// Block is the analyzed block the routine is, for what /DEBUG's table
+	// says of its names that have no slot (a BASED variable's).
+	Block *sema.Block
+
+	// Params are the parameters' slots /OPTIMIZE's linkage pass moved to
+	// the argument list (Slot.Arg), which are in no routine's Slots, for
+	// /DEBUG's table.
+	Params []*Slot
+
 	// Pos is where the PROCEDURE statement stands, EndPos its END.
 	Pos, EndPos source.Pos
 

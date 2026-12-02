@@ -1108,7 +1108,9 @@ grammar console
     ! /[NO]ERROR_LIMIT[=n]: the compilation stops after n errors and
     ! warnings (100; /NOERROR_LIMIT 1000). MACHINE_CODE is
     ! /[NO]MACHINE_CODE[=AFTER|BEFORE|INTERSPERSED]: the code in the
-    ! listing, implying /LIST.
+    ! listing, implying /LIST. DEBUG is /[NO]DEBUG[=(option,...)], FORTRAN's
+    ! keywords: with SYMBOLS, MACRO's debugger records and the compiler's
+    ! table for the debugger, the MACRO file written too.
     ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400
@@ -1150,6 +1152,9 @@ grammar console
                     /default=""
         qualifier   machine_code/id=3415        -
                     /type=$string               -
+                    /default=""
+        qualifier   debug/id=3416               -
+                    /type=$any/list             -
                     /default=""
 
     !

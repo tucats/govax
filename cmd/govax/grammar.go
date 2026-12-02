@@ -124,6 +124,7 @@ type pliFlags struct {
 	noWarnings  bool   // --no-warnings: /NOWARNINGS
 	errorLimit  string // --error-limit: /ERROR_LIMIT=n
 	machineCode string // --machine-code: /MACHINE_CODE=option
+	debug       string // --debug: /DEBUG=(...)
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -480,6 +481,16 @@ var pliGrammar = []cli.Option{
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.machineCode, _ = c.String("machine-code")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "debug",
+		Description: "What the debugger gets (/DEBUG=): all, none, [no]symbols, [no]traceback, separated by commas",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.debug, _ = c.String("debug")
 
 			return nil
 		},
@@ -1374,6 +1385,10 @@ func pliCommand(sources []string, f pliFlags) string {
 
 	if f.machineCode != "" {
 		command += "/MACHINE_CODE=" + f.machineCode
+	}
+
+	if f.debug != "" {
+		command += "/DEBUG=(" + f.debug + ")"
 	}
 
 	return command

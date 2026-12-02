@@ -1070,6 +1070,8 @@ func (d *Dispatcher) bindGrammar() {
 			NoErrorLimit:     r.Negated("ERROR_LIMIT"),
 			MachineCode:      r.String("MACHINE_CODE"),
 			MachineCodeGiven: r.Present("MACHINE_CODE") && !r.Negated("MACHINE_CODE") && !r.Defaulted("MACHINE_CODE"),
+			Debug:            nonEmpty(r.List("DEBUG")),
+			DebugGiven:       r.Present("DEBUG") && !r.Negated("DEBUG") && !r.Defaulted("DEBUG"),
 		})
 	})
 }

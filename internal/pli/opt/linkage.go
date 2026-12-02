@@ -118,6 +118,12 @@ func paramsViaAP(r *ir.Routine, s *Storage) {
 	}
 
 	r.Slots = slices.DeleteFunc(r.Slots, func(slot *ir.Slot) bool { return moved[slot] != nil })
+
+	for _, to := range moved {
+		r.Params = append(r.Params, to)
+	}
+
+	slices.SortFunc(r.Params, func(a, b *ir.Slot) int { return a.Arg - b.Arg })
 }
 
 // dropLinks takes out the static link of each call of a routine that

@@ -31,7 +31,8 @@ END TRACED;
 // MACRO file MACRO assembles (the object's traceback records carry them,
 // internal/asm/compilerline.go); and assembled and linked /DEBUG and run
 // /NODEBUG (the MACRO file's lines and routines, mapped through its comments
-// by the machine). Assembled /DEBUG and linked without it, the image keeps
+// by the machine), or compiled /DEBUG, which writes that MACRO file and an
+// object with debugger records itself. Assembled /DEBUG and linked without it, the image keeps
 // no line table and no source to map through, so the routines keep their
 // MACRO names and have no lines.
 func TestPLITracebackLines(t *testing.T) {
@@ -60,6 +61,7 @@ func TestPLITracebackLines(t *testing.T) {
 		{"no optimizing", []string{"PLI/NOOPTIMIZE TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
 		{"by MACRO", []string{"PLI/MACRO/NOOBJECT TRACED", "MACRO TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
 		{"debug", []string{"PLI/NOOPTIMIZE/MACRO/NOOBJECT TRACED", "MACRO/DEBUG TRACED", "LINK/DEBUG TRACED"}, "RUN/NODEBUG TRACED", withLines},
+		{"PLI/DEBUG", []string{"PLI/DEBUG TRACED", "LINK/DEBUG TRACED"}, "RUN/NODEBUG TRACED", withLines},
 		{"debug object, plain link", []string{"PLI/NOOPTIMIZE/MACRO/NOOBJECT TRACED", "MACRO/DEBUG TRACED", "LINK TRACED"}, "RUN TRACED", macroNames},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

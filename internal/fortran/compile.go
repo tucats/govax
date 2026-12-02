@@ -335,7 +335,7 @@ func CompileAll(opts Options, files []File) (result Result) {
 func writeHeader(w *macgen.Writer, opts Options, files []File, module, ident string) {
 	w.Statement("", ".TITLE", module, "")
 	w.Statement("", ".IDENT", identOperand(ident), "")
-	opts.Debug.writeDirectives(w)
+	writeDebugDirectives(opts.Debug, w)
 	w.Comment("")
 	w.Comment("Compiled by GOVAX FORTRAN V" + opts.Version + " on " + vmsTime(opts.Compiled))
 

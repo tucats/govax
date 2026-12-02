@@ -184,7 +184,7 @@ govax's `testdata/pli` directory use all of it.
 PLI source[{,|+}...] [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
     [/[NO]LIST[=file]] [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE]
     [/[NO]CHECK[=(option,...)]] [/[NO]WARNINGS] [/[NO]ERROR_LIMIT[=n]]
-    [/[NO]MACHINE_CODE[=option]]
+    [/[NO]MACHINE_CODE[=option]] [/[NO]DEBUG[=(option,...)]]
     [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 ```
 
@@ -247,6 +247,13 @@ the type `MAR`, in the default directory.
 - **`/MACHINE_CODE`** puts the generated code in the listing
   ([16.4](#164-machine_code)), and implies `/LIST`; `=INTERSPERSED` (the
   default), `=BEFORE`, or `=AFTER` says where.
+- **`/DEBUG`** (`=ALL`, or `=SYMBOLS`) prepares the program for the
+  debugger: the object has debugger records, and the MACRO file is
+  written too, with the compiler's table of the program's blocks and
+  variables, since the debugger reads both. `/DEBUG=NOTRACEBACK` leaves
+  out even the traceback records, `/DEBUG=NONE` everything; the default
+  (`/NODEBUG`, `/DEBUG=TRACEBACK`) is traceback records alone. Link with
+  `LINK/DEBUG` to debug the image.
 - **`/VARIANT=string`** is the value the preprocessor's `VARIANT()`
   returns, so one source can be compiled in variants ([chapter
   4](#4-source-text-and-the-preprocessor)). An unquoted value is in
@@ -3873,6 +3880,12 @@ Its parts, in order:
   scaled FIXED BINARY product or quotient, `$Kn` a constant, `$n` a
   label, `$Xn` a value set aside when an expression needs more than six
   registers.
+- **The debugger's table**, with `/DEBUG`: after each storage map,
+  comment lines starting `;DBG$ PLI` that tell the debugger the block
+  (its PL/I name, the block around it, where its static link is) and each
+  variable's type and place, a structure's members with their offsets
+  ([chapter 16](#16-listings-and-debugging)). Any other MACRO reads them
+  as comments.
 - **`$PDATA`**, the constant data, read-only: EDIT's format lists,
   descriptors, packed decimal constants (`.PACKED`), and strings
   (`.ASCII`).

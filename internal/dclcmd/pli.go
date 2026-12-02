@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/dbgtable"
 	"github.com/tucats/govax/internal/pli"
 	plidiag "github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/listing"
@@ -23,6 +24,7 @@ import (
 //	    [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]] [/[NO]LIST[=file]]
 //	    [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE] [/[NO]CHECK[=option]]
 //	    [/[NO]WARNINGS] [/[NO]ERROR_LIMIT[=n]] [/[NO]MACHINE_CODE[=option]]
+//	    [/[NO]DEBUG[=(option,...)]]
 //	    [/VARIANT[=string]] [/[NO]G_FLOAT]
 //	    [/[NO]OPTIMIZE]
 //
@@ -128,6 +130,27 @@ type PLIOptions struct {
 	// It implies /LIST.
 	MachineCode      string
 	MachineCodeGiven bool
+
+	// Debug is /DEBUG's keywords if DebugGiven says it was given (none for
+	// /DEBUG alone, ALL). /DEBUG with SYMBOLS writes the MACRO file too,
+	// which the debugger reads (Decision 3's answer 1); /NODEBUG and the
+	// default are traceback records alone.
+	Debug      []string
+	DebugGiven bool
+}
+
+// debug is what /DEBUG asks for, or CLI_PLIKEYWORD.
+func (opts PLIOptions) debug() (dbgtable.Debug, error) {
+	if !opts.DebugGiven {
+		return dbgtable.Debug{}, nil
+	}
+
+	d, err := dbgtable.Debug{}.With(opts.Debug)
+	if err != nil {
+		return d, vmserrors.New(vmserrors.CLI_PLIKEYWORD, err.Error())
+	}
+
+	return d, nil
 }
 
 // The 1983 manual's 3.2: /ERROR_LIMIT's default, /NOERROR_LIMIT's, and
@@ -257,6 +280,12 @@ func (c *Context) PLI(opts PLIOptions) (err error) {
 
 	if _, err := opts.machinePlace(); err != nil {
 		return err
+	}
+
+	if d, err := opts.debug(); err != nil {
+		return err
+	} else if d.Symbols {
+		opts.MacroGiven = true
 	}
 
 	groups := fortranCompilations(opts.Sources)
@@ -401,6 +430,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	bounds, _ := opts.checkBounds() // so are these
 	limit, _ := opts.errorLimit()
 	machine, _ := opts.machinePlace()
+	debug, _ := opts.debug()
 
 	for i := range files {
 		files[i].Revised = c.revisionDate(files[i].Handle)
@@ -421,6 +451,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		CheckBounds:    bounds,
 		ErrorLimit:     limit,
 		MachineCode:    machine,
+		Debug:          debug,
 	}, files)
 
 	// /SHOW=NOTERMINAL leaves the messages to the listing, and

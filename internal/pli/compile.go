@@ -80,6 +80,12 @@ type Options struct {
 	// when this many errors and warnings have been reported; 0 is no
 	// limit (diag.List.Limit).
 	ErrorLimit int
+
+	// Debug is /DEBUG: with Symbols, MACRO's debugger records and the
+	// compiler's table for the debugger (codegen's debugtable.go); with
+	// NoTraceback, no traceback records. The zero value is the default,
+	// traceback records alone.
+	Debug dbgtable.Debug
 }
 
 // File is a source file to compile.
@@ -298,6 +304,8 @@ func generate(w *macgen.Writer, prog *ir.Program, lines []*source.Line, joined b
 		generating = codegen.Options{Improve: opt.Improve, Optimize: true}
 	}
 
+	generating.Debug = opts.Debug.Symbols
+
 	codegen.Generate(w, prog, lines, joined, generating)
 }
 
@@ -307,9 +315,18 @@ func writeHeader(w *macgen.Writer, opts Options, files []File, module string) {
 	w.Statement("", ".TITLE", module, "")
 	w.Statement("", ".IDENT", "/01/", "")
 
-	// The marker that has govax's MACRO give the traceback the PL/I lines
-	// and routine names (dbgtable.PLIMarker), a comment to any other MACRO.
-	w.Comment(strings.TrimPrefix(dbgtable.PLIMarker, "; "))
+	// /DEBUG's directives for MACRO, then, with traceback records, the
+	// marker that has govax's MACRO give them the PL/I lines and routine
+	// names (dbgtable.PLIMarker), a comment to any other MACRO.
+	if opts.Debug.Symbols {
+		w.Statement("", ".ENABLE", "DEBUG", "")
+	}
+
+	if opts.Debug.NoTraceback {
+		w.Statement("", ".DISABLE", "TRACEBACK", "")
+	} else {
+		w.Comment(strings.TrimPrefix(dbgtable.PLIMarker, "; "))
+	}
 	w.Comment("")
 	w.Comment("Compiled by govax PL/I V" + opts.Version + " on " + vmsTime(opts.Compiled))
 

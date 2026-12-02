@@ -88,7 +88,7 @@ From Part A's A.9, as reviewed.
 7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`). (done 2026-12-01)
 8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.** (done 2026-12-01)
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
-   written under /DEBUG.
+   written under /DEBUG. (done 2026-12-01)
 10. **The debugger's PL/I names and types**: EXAMINE, DEPOSIT, EVALUATE,
     paths and scopes, SET LANGUAGE PLI, SHOW SYMBOL.
 11. **STEP, breaks, and SHOW CALLS by PL/I line**, and the debugger's
@@ -368,6 +368,38 @@ From Part A's A.9, as reviewed.
   - **Tests**: `TestMachineCode`, `TestErrorLimit`,
     `TestPLIMessagesQualifiers`, `TestPLICommand`.
   - **Docs**: PLI.md's 3 and 16.4, HELP PLI, MANUAL.md.
+- **2026-12-01:** Subtask 9, `/DEBUG`'s table (Decision 7).
+  - **The shared leaf** `internal/dbgtable` now holds the table's grammar
+    (`table.go`: `Prefix`, `PlaceKind` and `Place`, `Bound`, their
+    readers and writers) and `/DEBUG`'s keywords (`debug.go`: `Debug`,
+    `With`). FORTRAN's `dbgtable` names them by type aliases and
+    constants, and `fortran.Debug` is an alias (its `writeDirectives`
+    method became `writeDebugDirectives`); FORTRAN's output and tests are
+    unchanged. Two new kinds of place: `I` (through a register) and `B`
+    (BASED, through a named pointer).
+  - **PL/I's records** (`dbgtable/plitable.go`, `;DBG$ PLI ...`, which
+    FORTRAN's reader passes over): R (a block's routine, PL/I name,
+    parent routine, static link slot, line), V (a variable: type word,
+    element size, place, bounds, strides, row-major), M (a member: path,
+    bit offset, type, size, bounds and strides with the inherited
+    first). The type words are listed there.
+  - **The code generator** (`codegen/debugtable.go`, `codegen.Options.Debug`)
+    writes each routine's part after its storage map: frame slots (`F`,
+    or `P` through a parameter's or a run-time string's address),
+    parameters `/OPTIMIZE`'s linkage pass moved (`A`; the pass now keeps
+    them in `ir.Routine.Params`), register cells (`R`, `I`), STATIC
+    symbols (`S`), BASED variables whose pointer is a name (`B`), and
+    CONTROLLED and DEFINED ones unplaced (-). A run-time extent, run-time
+    bounds, or `*` bounds is unplaced too (not yet). `ir.Routine.Block`
+    is the sema block, for the names with no slot.
+  - **The command**: `/[NO]DEBUG[=(...)]` (id 3416), the shared
+    keywords; SYMBOLS writes `.ENABLE DEBUG` and the table and turns
+    `/MACRO` on (answer 1a); NOTRACEBACK writes `.DISABLE TRACEBACK` and
+    no `TBT$ PLI` marker. `govax pli --debug`.
+  - **Tests**: `TestPLITable` (dbgtable), `TestDebugTable` (pli, both
+    optimizer modes), `TestPLIDebug`, `TestPLITracebackLines`' new
+    `PLI/DEBUG` case, `TestPLICommand`.
+  - **Docs**: PLI.md's 3 and 13, HELP PLI, MANUAL.md.
 
 # Part A — the survey (2026-12-01)
 
@@ -755,7 +787,7 @@ These replace 2 to 8 in the list above once reviewed.
 7. **`/CHECK`** (Decision 4).
 8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.** (done 2026-12-01)
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
-   written under /DEBUG.
+   written under /DEBUG. (done 2026-12-01)
 10. **The debugger's PL/I names and types**: EXAMINE, DEPOSIT, EVALUATE,
     paths and scopes, SET LANGUAGE PLI, SHOW SYMBOL.
 11. **STEP, breaks, and SHOW CALLS by PL/I line**, and the debugger's
