@@ -43,6 +43,7 @@ import (
 func (d *Debugger) startImage(a machine.Activation) (runOutcome, error) {
 	d.Machine.ForgetSources()
 	d.fortranTables = nil
+	d.pliTables = nil
 
 	c := d.Machine
 
@@ -91,8 +92,8 @@ func (d *Debugger) startImage(a machine.Activation) (runOutcome, error) {
 // hexadecimal for MACRO and the rest (unconfirmed for languages govax has
 // no images of).
 func languageRadixOf(language string) int {
-	if language == "FORTRAN" {
-		return 10
+	if language == "FORTRAN" || language == "PLI" {
+		return 10 // PL/I's "decimal (the default)", the Debugger Manual's E.10
 	}
 
 	return 16

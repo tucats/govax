@@ -131,6 +131,44 @@
    SET BREAK of a FORTRAN routine stops at its first statement, after
    the code that sets up its dummy arguments.
 
+2 PLI_Programs
+
+   A PL/I program compiled /DEBUG (PLI/DEBUG, then LINK/DEBUG) has its
+   variables known by what they are.  The debugger's language stays
+   MACRO, in hexadecimal; SET LANGUAGE PLI makes the radix decimal and
+   a period select a structure's member, as PL/I's are:
+
+     EXAMINE X          The X of the block the program is in, or of the
+                        block around it, by PL/I's scope.
+     EXAMINE INNER\X    X of the block named: a procedure, or BEGIN%n,
+                        the begin block on line n.
+     EXAMINE PT         A structure, a member at a time.
+     EXAMINE PT.X       A member; X alone if it names one member.
+     EXAMINE A(2,3)     An element, by PL/I's bounds; A(2).B is A.B(2);
+                        EXAMINE A shows every element, the last
+                        subscript varying fastest; A(1:3) a range.
+     EXAMINE P->B       B at the address in the pointer P; a BASED
+                        variable alone is at its declared pointer's.
+     DEPOSIT X = 1.5    A value read as the variable's type: a string
+                        quoted, a bit string as '1010'B.
+     EVALUATE X         What it holds.
+     SHOW SYMBOL/TYPE X Under PLI, X with its attributes.
+
+   Values are shown as PL/I's: FIXED DECIMAL with its point, a string
+   (a VARYING one at its length) and a PICTURE in quotation marks, a
+   bit string as '1010'B, a POINTER as an address.  A LABEL, ENTRY,
+   FILE, or AREA can't be examined.  A stop shows the PL/I line above
+   the MACRO line, and STEP goes a PL/I line at a time, past the rest of
+   a line's code wherever it is; STEP/INTO enters a begin block or a
+   procedure at its first statement.  %LINE n, SET BREAK/LINE, SHOW
+   CALLS, TYPE, and EXAMINE/SOURCE count PL/I lines, numbered as the
+   listing numbers them.  SET BREAK of a PL/I routine (by its MACRO
+   name, OUTER.INNER, before SET LANGUAGE PLI, or by %LINE n) stops at
+   its first statement, after the code that sets up its parameters.  A recursive
+   procedure's variables are its frame's: SET SCOPE picks the call
+   level.  CONTROLLED and DEFINED variables aren't known to the
+   debugger.
+
 2 Path_Names
 
    A name may be qualified by the module and routine it belongs to,
@@ -145,7 +183,8 @@
 
    In MACRO a period inside a name is part of it (T.I is one name); one
    that starts an operand is the contents of what follows (.T.I).  SET
-   LANGUAGE FORTRAN makes a period select a record's component instead.
+   LANGUAGE FORTRAN makes a period select a record's component instead,
+   and SET LANGUAGE PLI a structure's member.
 
 2 PSL
 
@@ -1093,7 +1132,7 @@
 3 RADIX
 
    Puts the input and output radix back to the program's language's:
-   decimal for FORTRAN, hexadecimal otherwise.
+   decimal for FORTRAN and PLI, hexadecimal otherwise.
 
    Format
 
@@ -1907,11 +1946,12 @@
 
    The languages are ADA, AMACRO, BASIC, BLISS, C, C_PLUS_PLUS, COBOL,
    DIBOL, FORTRAN, MACRO, MACRO64, PASCAL, PLI, RPG, SCAN, and UNKNOWN.
-   The radix becomes the language's: decimal for FORTRAN, hexadecimal
-   otherwise.  In MACRO a period inside a name is part of the name; in
-   FORTRAN it selects a record's component, and DBG85.X is X in the
-   routine DBG85.  A program the FORTRAN compiler made is MACRO, whose
-   names (SQUARES.I) are read whole.
+   The radix becomes the language's: decimal for FORTRAN and PLI,
+   hexadecimal otherwise.  In MACRO a period inside a name is part of
+   the name; in FORTRAN it selects a record's component, and DBG85.X is
+   X in the routine DBG85; in PLI a structure's member.  A program the
+   FORTRAN or PL/I compiler made is MACRO, whose names (SQUARES.I) are
+   read whole.
 
 3 LOG
 

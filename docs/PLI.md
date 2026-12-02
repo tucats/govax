@@ -4289,7 +4289,33 @@ bytes, `by`, or for an unaligned bit string's member in bits, `bi`; none
 when only the running program knows it), the line it's declared on, and
 its other attributes, in lower case. A structure's members are indented
 under it, each one's attributes starting with its offset in the major
-structure. A map is made only of a compilation without errors.
+structure. A map is made only of a compilation without errors. For
+`SHAPES.PLI`:
+
+```pli
+SHAPES: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 POINT STATIC,
+              2 X FIXED BINARY(31),
+              2 Y FIXED BINARY(31),
+              2 FLAGS BIT(3);
+    DECLARE NAMES(3) CHARACTER(10) VARYING INITIAL('A', 'B', 'C');
+    DECLARE I FIXED BINARY(15);
+
+    DO I = 1 TO 3;
+        POINT.X = I;
+        CALL SHOW(NAMES(I));
+    END;
+
+SHOW: PROCEDURE(S);
+    DECLARE S CHARACTER(*) VARYING;
+    BEGIN;
+        PUT SKIP LIST(S, X);
+    END;
+END SHOW;
+END SHAPES;
+```
+
+the map's first block is:
 
 ```text
 Procedure SHAPES, on line 1
@@ -4383,7 +4409,82 @@ A reference another module or psect settles (`SHAPES.POINT` here) shows
 zeros, as MACRO's listing does: LINK fills it in. With `/NOOBJECT`, the
 code is still assembled for the listing, and no object is written.
 
-*(Still to come in this chapter: the debugger on PL/I programs.)*
+### 16.5 Debugging
+
+A program compiled with `/DEBUG` and linked with `/DEBUG` runs under the
+debugger (`RUN` with the image linked so, or `RUN/DEBUG`), which knows its
+PL/I lines, its blocks, and its variables by their names and types. The
+session's language is MACRO, as the module's is, in hexadecimal; `SET
+LANGUAGE PLI` makes the radix decimal and a period in a name a structure's
+member, as PL/I's are. A routine is broken at by its MACRO name
+(`SHAPES.SHOW`, set before `SET LANGUAGE PLI`, under which a period is a
+member's), or by its line (`SET BREAK %LINE 14`). With `SHAPES.PLI` the
+program of 16.2:
+
+```text
+$ PLI/DEBUG SHAPES
+$ LINK/DEBUG SHAPES
+$ RUN SHAPES
+
+         GOVAX DEBUG
+
+%DEBUG-I-INITIAL, Language: MACRO, Module: SHAPES
+DBG> SET BREAK SHAPES.SHOW
+DBG> SET LANGUAGE PLI
+DBG> GO
+break at routine SHAPES\SHAPES.SHOW
+PL/I line 16: BEGIN;
+   148:         MOVL    FP,R1
+DBG> EXAMINE S
+S:      'A'
+DBG> EXAMINE POINT
+POINT.X:        1
+POINT.Y:        0
+POINT.FLAGS:    '000'B
+DBG> EXAMINE NAMES(2)
+NAMES(2):       'B'
+DBG> DEPOSIT X = 5
+DBG> STEP/INTO
+stepped to SHAPES\SHAPES.SHOW.BEGIN$16\%LINE 17
+PL/I line 17: PUT SKIP LIST(S, X);
+   192:         PUSHL   #0
+DBG> EXAMINE X
+X:      5
+```
+
+- **Names.** A bare name is the variable of the block the program is in,
+  or of the block around that, by PL/I's scope, reached through the
+  block's static link; `SHOW\S` names the block (a procedure by its name,
+  a begin block or an ON-unit as `BEGIN%n`, n its line). `POINT.X` is a
+  member, or `X` alone when it names one member; `A(2,3)` an element (the
+  subscripts may stand anywhere, `A(2).B` being `A.B(2)`), `A(1:3)` a
+  range, `A` every element in storage order; `P->B` a based variable at
+  the address in `P`, and a BASED variable alone is found through its
+  declared pointer.
+- **Values** are shown as PL/I's: FIXED DECIMAL with its point, a string
+  and a PICTURE in quotation marks (a VARYING string at its current
+  length), a bit string as `'1010'B`, a POINTER as an address, a
+  structure member by member. `DEPOSIT` reads a value as the variable's
+  type; a whole array or structure, a LABEL, ENTRY, FILE, or AREA can't
+  be deposited into or examined. `EVALUATE` shows what a variable holds,
+  and a name inside an expression (`A(I-1)`) is its value.
+- **Lines.** A stop shows the PL/I line above the MACRO line. `STEP` goes
+  a PL/I line at a time, past the rest of a line's code wherever it is,
+  `STEP/INTO` into a begin block or a procedure at its first statement,
+  and a break at a routine stops at its first statement, after the code
+  that sets up its parameters. `%LINE n`, `SET BREAK/LINE`, `SHOW CALLS`,
+  `TYPE`, and `EXAMINE/SOURCE` count PL/I lines, as the listing numbers
+  them.
+- **Scopes.** A recursive procedure's variables are its activation's:
+  `SET SCOPE` picks the call level a bare name means.
+- **`SHOW SYMBOL/TYPE`**, under `SET LANGUAGE PLI`, lists PL/I names with
+  their attributes, `/ADDRESS` where each is kept.
+- **Not known** to the debugger: CONTROLLED and DEFINED variables, a
+  string whose length or an array whose bounds are computed when the block
+  starts, and an array parameter with `*` bounds. Compile with
+  `/NOOPTIMIZE` to follow the code most easily: under `/OPTIMIZE` a value
+  may be kept in a register (which EXAMINE reads), and a statement's
+  code moved.
 
 ## 17. Differences from VAX-11 PL/I
 

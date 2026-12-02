@@ -116,6 +116,10 @@ func (d *Debugger) operand(text string) (uint32, error) {
 		return d.evalWhole(text)
 	}
 
+	if _, ok, _ := d.pliPlaces(text); ok {
+		return d.evalWhole(text)
+	}
+
 	return d.Machine.EvalWholeMode(d.inputRadix, text, true)
 }
 

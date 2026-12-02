@@ -279,7 +279,8 @@ func Parse(lines []string) *Table {
 	var t *Table
 
 	for _, line := range lines {
-		if !strings.HasPrefix(line, Prefix) {
+		// PL/I's lines share the prefix (internal/dbgtable's plitable.go).
+		if !strings.HasPrefix(line, Prefix) || strings.HasPrefix(line, Prefix+"PLI ") {
 			continue
 		}
 

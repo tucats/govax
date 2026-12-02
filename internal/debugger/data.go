@@ -299,6 +299,14 @@ func (d *Debugger) examineItem(r *dcl.Result, item string) error {
 		return d.examineRegister(r, 0, "PSL", true)
 	}
 
+	if places, ok, err := d.pliPlaces(item); ok {
+		if err != nil {
+			return err
+		}
+
+		return d.examinePLI(r, places)
+	}
+
 	if places, ok, err := d.fortranPlaces(item); ok {
 		if err != nil {
 			return err
@@ -1183,7 +1191,17 @@ func (d *Dispatcher) evaluate(r *dcl.Result) error {
 		err   error
 	)
 
-	if places, ok, placeErr := dbg.fortranPlaces(text); ok {
+	if places, ok, placeErr := dbg.pliPlaces(text); ok {
+		if placeErr != nil {
+			return placeErr
+		}
+
+		if !r.Present("ADDRESS") {
+			return dbg.evaluatePLI(places, dbg.examineRadix(r))
+		}
+
+		value = places[0].addr
+	} else if places, ok, placeErr := dbg.fortranPlaces(text); ok {
 		if placeErr != nil {
 			return placeErr
 		}
@@ -1365,6 +1383,14 @@ func (d *Dispatcher) deposit(r *dcl.Result) error {
 		dbg.setCurrentValue(data)
 
 		return dbg.setRegisterBytes(view, reg, data)
+	}
+
+	if places, ok, err := dbg.pliPlaces(target); ok {
+		if err != nil {
+			return err
+		}
+
+		return dbg.depositPLI(places, t, typed, value)
 	}
 
 	if places, ok, err := dbg.fortranPlaces(target); ok {
@@ -1636,6 +1662,10 @@ func splitAssignment(text string) (target, value string, ok bool) {
 // a number there alone (EXAMINE 0FFFF0030) is memory no one can read, as
 // on VMS.
 func (d *Debugger) registerLocation(text string) (at uint32, inRegs bool, err error) {
+	if _, ok, _ := d.pliPlaces(text); ok {
+		return 0, false, nil
+	}
+
 	if _, ok, _ := d.fortranPlaces(text); ok {
 		return 0, false, nil
 	}

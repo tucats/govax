@@ -768,6 +768,8 @@ func (d *Debugger) fortranLineAt(pc uint32) (string, bool) {
 func (d *Debugger) showFortranLine(pc uint32) {
 	record, ok := d.fortranLineAt(pc)
 	if !ok {
+		d.showPLILine(pc)
+
 		return
 	}
 
@@ -945,6 +947,10 @@ func (d *Debugger) fortranLabel(name string) (uint32, bool) {
 // usability.md, subtask 7b).
 func (d *Debugger) routineStart(entry uint32) uint32 {
 	start := entry + 2
+
+	if at, ok := d.pliRoutineStart(entry); ok {
+		return at
+	}
 
 	prog := d.Machine.DebugProgramAt(start)
 	if prog == nil {

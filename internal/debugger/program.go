@@ -647,12 +647,13 @@ func (d *Debugger) setLanguage(name string) error {
 }
 
 // useLanguage gives the debugger language's radix and its rule for a "." inside a
-// name. VMS's FORTRAN treats it as a record's component and MACRO as part of the name.
+// name. VMS's FORTRAN treats it as a record's component and MACRO as part of the name;
+// PL/I, as a structure's member (E.10), as FORTRAN does.
 // The other languages take MACRO's rule, which no probe has checked (ours, unconfirmed).
 func (d *Debugger) useLanguage(language string) {
 	d.languageRadix = languageRadixOf(language)
 	d.inputRadix, d.outputRadix = d.languageRadix, d.languageRadix
-	d.Machine.FieldDots = language == "FORTRAN"
+	d.Machine.FieldDots = language == "FORTRAN" || language == "PLI"
 }
 
 // showSymbol runs SHOW SYMBOL [/ADDRESS] [/TYPE] pattern [IN module[,...]]:
@@ -706,6 +707,11 @@ func (d *Debugger) showSymbol(text string, address, typed bool) error {
 	}
 
 	matched := 0
+
+	// Under SET LANGUAGE PLI, the PL/I programs' names first (pli.go).
+	if d.language == "PLI" {
+		matched += d.showPLISymbols(pattern, searched, address, typed)
+	}
 
 	for _, m := range searched {
 		for _, s := range orderedSymbols(m) {

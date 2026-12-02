@@ -380,6 +380,9 @@ func (d *Debugger) stepUnit(req stepRequest) (runOutcome, bool, error) {
 	// In a compiled program a line is a line of the FORTRAN source (fortran.go).
 	statement, fortran := d.fortranLineAt(c.CPU.GPR(registers.PC))
 
+	// In a PL/I program, the PL/I line (plilines.go).
+	pliLine, pli := d.pliLineAt(c.CPU.GPR(registers.PC))
+
 	for {
 		if outcome, done, err := d.stepOne(); done {
 			return outcome, false, err
@@ -427,6 +430,13 @@ func (d *Debugger) stepUnit(req stepRequest) (runOutcome, bool, error) {
 		// Still on the FORTRAN statement it started on, the step goes on.
 		if fortran && !req.byInstruction && hasLines && name != "RET" && name != "RSB" {
 			if here, ok := d.fortranLineAt(pc); ok && here == statement {
+				continue
+			}
+		}
+
+		// So it does on the PL/I line it started on.
+		if pli && !req.byInstruction && hasLines && name != "RET" && name != "RSB" {
+			if here, ok := d.pliLineAt(pc); ok && here == pliLine {
 				continue
 			}
 		}

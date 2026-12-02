@@ -90,9 +90,10 @@ From Part A's A.9, as reviewed.
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
    written under /DEBUG. (done 2026-12-01)
 10. **The debugger's PL/I names and types**: EXAMINE, DEPOSIT, EVALUATE,
-    paths and scopes, SET LANGUAGE PLI, SHOW SYMBOL.
+    paths and scopes, SET LANGUAGE PLI, SHOW SYMBOL. (done 2026-12-01)
 11. **STEP, breaks, and SHOW CALLS by PL/I line**, and the debugger's
-    source view.
+    source view. (done 2026-12-01; with subtask 10, one commit, since each
+    one's tests need the other)
 12. **Close-out**: PLI.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
     section, HELP PLI, MANUAL.md where the debugger is described.
 
@@ -400,6 +401,59 @@ From Part A's A.9, as reviewed.
     optimizer modes), `TestPLIDebug`, `TestPLITracebackLines`' new
     `PLI/DEBUG` case, `TestPLICommand`.
   - **Docs**: PLI.md's 3 and 13, HELP PLI, MANUAL.md.
+- **2026-12-01:** Subtasks 10 and 11, the debugger on PL/I programs. One
+  commit: the variables' tests need a break past a routine's prologue
+  (11), and the lines' tests read variables (10).
+  - **Names and values** (`debugger/pli.go`): the table read per module
+    (`pliTables`); a bare name looked for in the block the program is in
+    (from SET SCOPE's level), then each block around it, an outer
+    block's frame reached through the static link's slot (or, without
+    one, its nearest activation); `BLOCK\X` and `MODULE\BLOCK\X` paths
+    by PL/I or MACRO name; members by any names along their path, unique
+    (10.2.3); subscripts anywhere (A(2).B), ranges, a whole array in
+    row-major order; `P->X`, and a BASED variable through its declared
+    pointer; a parameter of `*` length by its frame copy's length.
+    Shown by type (FIXED BINARY signed in decimal, FIXED DECIMAL with its
+    point, strings and pictures quoted, a VARYING string at its length,
+    bits as `'1010'B` from the low-order bit, a structure member by
+    member); DEPOSIT by type (a decimal value scaled and packed, a bit
+    string written in place); EVALUATE; a name in an expression or a
+    subscript (`A(I-4)`) is its value (`compilerName`, the evaluator's
+    hook, PL/I's then FORTRAN's; `subscripting`). Each FORTRAN hook
+    point (EXAMINE, DEPOSIT, EVALUATE, an address, a register location,
+    a condition's operand) tries PL/I's first.
+  - **Language** (answer 3): modules stay MACRO, the session in hex; SET
+    LANGUAGE PLI gives decimal and periods as members (`FieldDots`).
+    Under PLI, `OUTER.INNER` reads as a member path, so a routine is
+    broken at by its MACRO name before SET LANGUAGE PLI, or by %LINE n
+    (A.7 said as much; recorded in the docs).
+  - **SHOW SYMBOL** under PLI lists the tables' names first, as
+    `data MODULE\BLOCK\NAME`, /ADDRESS saying where each is kept and
+    /TYPE its attributes.
+  - **Lines** (`debugger/plilines.go`, `machine/traceline.go`): a PL/I
+    module is renumbered by its PL/I lines as a FORTRAN one is
+    (`numberFortranLines` now reads `dbgtable.PLILine`, repeat marks
+    included, in a file with the `TBT$ PLI` marker), and its lines' texts
+    are the MACRO file's comments, every line read (`pliLines`), so %LINE
+    n, SET BREAK/LINE, SHOW CALLS, TYPE, and EXAMINE/SOURCE count PL/I
+    lines. A stop shows "PL/I line n: text" above the MACRO line. STEP
+    goes on while the PL/I line is the one it started on; STEP/INTO lands
+    on a begin block's first statement. A break at a PL/I routine stops at
+    the first code of the routine not on its PROCEDURE or BEGIN line
+    (`pliRoutineStart`), past its prologue.
+  - **Fixed on the way**: FORTRAN's table reader took a file with only
+    PL/I lines (`;DBG$ PLI`) for a FORTRAN table, so a PL/I stop said
+    "FORTRAN line" and STEP followed FORTRAN's rule; it now passes PL/I's
+    lines over.
+  - **Not done** (A.7's list): CONTROLLED and DEFINED variables, run-time
+    extents and bounds, `*`-bounds arrays (the table marks them
+    unplaced); a register value in an outer call level's frame; DEPOSIT
+    of a PICTURE; `SET BREAK INNER` by a PL/I routine name under PLI.
+  - **Tests**: `TestPLIVariables` (both optimizer modes),
+    `TestPLILinesAndSteps`, `TestPLIBreakAtLine`; FORTRAN's debugger tests
+    unchanged.
+  - **Docs**: PLI.md's 16.5 (a session run on govax) and 16.2 (SHAPES's
+    source), the debugger's HELP PLI_Programs and SET LANGUAGE, MANUAL.md.
 
 # Part A — the survey (2026-12-01)
 
@@ -789,9 +843,10 @@ These replace 2 to 8 in the list above once reviewed.
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
    written under /DEBUG. (done 2026-12-01)
 10. **The debugger's PL/I names and types**: EXAMINE, DEPOSIT, EVALUATE,
-    paths and scopes, SET LANGUAGE PLI, SHOW SYMBOL.
+    paths and scopes, SET LANGUAGE PLI, SHOW SYMBOL. (done 2026-12-01)
 11. **STEP, breaks, and SHOW CALLS by PL/I line**, and the debugger's
-    source view.
+    source view. (done 2026-12-01; with subtask 10, one commit, since each
+    one's tests need the other)
 12. **Close-out**: PLI.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
     section, HELP PLI, MANUAL.md where the debugger is described.
 

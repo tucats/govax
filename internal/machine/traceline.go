@@ -109,18 +109,29 @@ func (m *Machine) numberFortranLines(prog *dbgsym.Program) {
 		}
 
 		records := m.ModuleSource(mod)
-		if !fortranMade(records) {
+
+		// The PL/I compiler's files are numbered the same way, by its
+		// source lines' comments and its repeat marks (dbgtable.PLILine;
+		// docs/planning/PHASE-132 - PLI compiler usability.md, subtask
+		// 11), each line's number the compilation's, an included line's
+		// too.
+		lineOf := fortrantable.FortranLine
+
+		switch {
+		case pliMade(records):
+			lineOf = dbgtable.PLILine
+		case !fortranMade(records):
 			mod.Renumber(nil)
 
 			continue
 		}
 
-		// Each record's FORTRAN line, carried down from the last comment.
+		// Each record's source line, carried down from the last comment.
 		numbers := make([]int, len(records))
 		current := 0
 
 		for i, r := range records {
-			if n, ok := fortrantable.FortranLine(r); ok {
+			if n, ok := lineOf(r); ok {
 				current = n
 			}
 
@@ -152,7 +163,7 @@ const fortranHeaderReach = 30
 
 // FortranLines returns the lines of the FORTRAN source a module's lines are
 // numbered by (numberFortranLines), by number, or nil for a module whose lines
-// are its listing's. They are the FORTRAN file's own when the compiler's header
+// are its listing's; for a PL/I program's module, its PL/I lines (pliLines). They are the FORTRAN file's own when the compiler's header
 // names one file and it can be found as a source file is (SET SOURCE); else,
 // for a compilation of several files or a file not found, the lines the MACRO
 // file has as comments, each with its continuations joined, which are the
@@ -164,6 +175,13 @@ func (m *Machine) FortranLines(mod *dbgsym.Module) map[int]string {
 	}
 
 	records := m.ModuleSource(mod)
+
+	// A PL/I compilation's lines are numbered across its files and the
+	// files they include, each line written once as a comment: the MACRO
+	// file has them all.
+	if pliMade(records) {
+		return pliLines(records)
+	}
 
 	var specs []string
 
@@ -195,6 +213,31 @@ func (m *Machine) FortranLines(mod *dbgsym.Module) map[int]string {
 				last = n
 				lines[n] = r[fortrantable.FortranLinePrefix:]
 			}
+
+			continue
+		}
+
+		if text, ok := strings.CutPrefix(r, ";    -  "); ok && last > 0 {
+			lines[last] += text
+		} else if !strings.HasPrefix(r, ";") {
+			last = 0
+		}
+	}
+
+	return lines
+}
+
+// pliLines are a PL/I compiler's MACRO file's source lines, by their
+// number in the compilation, from their comments (dbgtable.SourceLine),
+// each with its continuations joined.
+func pliLines(records []string) map[int]string {
+	lines := map[int]string{}
+	last := 0
+
+	for _, r := range records {
+		if n, ok := dbgtable.SourceLine(r); ok {
+			last = n
+			lines[n] = r[dbgtable.SourceLinePrefix:]
 
 			continue
 		}

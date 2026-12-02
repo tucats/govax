@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/dbgsym"
 	"github.com/tucats/govax/internal/dcl"
+	shareddbg "github.com/tucats/govax/internal/dbgtable"
 	"github.com/tucats/govax/internal/fortran/dbgtable"
 	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/machine"
@@ -35,6 +36,12 @@ type Debugger struct {
 	// fortranTables are the tables of the FORTRAN programs' modules, each read from its
 	// MACRO file once, nil for a module that has none (fortran.go).
 	fortranTables map[*dbgsym.Module]*dbgtable.Table
+
+	// pliTables are the PL/I programs' modules' tables, each read from its
+	// MACRO file once (pli.go); subscripting is set while a PL/I
+	// subscript is evaluated, so that a name in it is its value.
+	pliTables    map[*dbgsym.Module]*shareddbg.PLITable
+	subscripting bool
 
 	// evaluating is set while EVALUATE (not EVALUATE/ADDRESS) reads its expression, in
 	// which a name stands for what it holds (fortran.go).
@@ -279,7 +286,7 @@ func New(front Console, g *dcl.Grammar) *Debugger {
 	c.DebugBuiltins = d.builtinSymbol
 	c.DebugRegister = d.scopeRegister
 	c.DebugScoped = d.scopedName
-	c.DebugNames = d.fortranName
+	c.DebugNames = d.compilerName
 
 	return d
 }

@@ -5515,7 +5515,11 @@ A period inside a name is part of the name, in any position but the first:
 path. A period that starts an operand is "the contents of", so `.T.I` is the
 contents of `T.I`, as VMS's debugger has it. `SET LANGUAGE FORTRAN` changes
 this as it does on VMS: there `X.Y` selects a record's component, and `R.X`
-is `X` in routine `R`. It also makes the radix decimal.
+is `X` in routine `R`. It also makes the radix decimal. `SET LANGUAGE PLI`
+does the same for a PL/I program, `X.Y` being a structure's member; a
+program compiled `PLI/DEBUG` has its variables, lines, and routines known
+by their PL/I names (the [PL/I manual's chapter 16](PLI.md#16-listings-and-debugging),
+`HELP PLI_Programs` in the debugger).
 
 ### A session
 

@@ -145,6 +145,7 @@ func (d *Debugger) SetSource(list string) error {
 
 	// A table comes from a file the new list may find elsewhere.
 	d.fortranTables = nil
+	d.pliTables = nil
 	d.Machine.SetSourceDirs(dirs)
 
 	return nil
@@ -165,6 +166,7 @@ func (d *Debugger) setModuleSource(module, list string) error {
 	}
 
 	d.fortranTables = nil
+	d.pliTables = nil
 	d.Machine.SetModuleSourceDirs(module, dirs)
 
 	return nil
