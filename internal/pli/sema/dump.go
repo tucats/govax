@@ -563,6 +563,8 @@ func Expression(e Expr) string {
 		}
 
 		return e.Name + ":LABEL"
+	case *LabelElement:
+		return e.Array.Name + "(" + Expression(e.Index) + "):LABEL"
 	case *StringOf:
 		return "STRING(" + Expression(e.Of) + "):" + e.T.Short()
 	case *Compare:

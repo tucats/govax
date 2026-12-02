@@ -360,10 +360,12 @@ type Assign struct {
 }
 
 // If is IF Test THEN Then ELSE Else; Else is nil without an ELSE clause.
+// TestStacked says the test makes a string on the stack (analyzer.test).
 type If struct {
 	StmtBase
-	Test       Expr
-	Then, Else Stmt
+	Test        Expr
+	TestStacked bool
+	Then, Else  Stmt
 }
 
 // DoKind is the kind of a Do, as in the syntax tree.
@@ -385,9 +387,14 @@ type Do struct {
 	Kind         DoKind
 	While, Until Expr
 	Var          Expr
-	Specs        []*DoSpec
-	Body         []Stmt
-	EndPos       source.Pos
+
+	// WhileStacked and UntilStacked say the test makes a string on the
+	// stack (analyzer.test).
+	WhileStacked, UntilStacked bool
+
+	Specs  []*DoSpec
+	Body   []Stmt
+	EndPos source.Pos
 }
 
 // DoSpec is one specification of a controlled DO: start [TO limit] [BY
@@ -410,6 +417,9 @@ type DoSpec struct {
 	While, Until  Expr
 	ByBeforeTo    bool
 	Repeat        bool
+
+	// WhileStacked and UntilStacked are Do's, for this specification's.
+	WhileStacked, UntilStacked bool
 }
 
 // Call is a CALL statement (13.1.4): Callee what it invokes, Args its

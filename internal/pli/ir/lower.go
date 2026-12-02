@@ -1159,7 +1159,7 @@ func (l *lowerer) statement(s sema.Stmt) {
 	case *sema.Begin:
 		l.begin(s)
 	case *sema.Call:
-		l.callStmt(s)
+		l.withStack(func() { l.callStmt(s) })
 	case *sema.Allocate:
 		l.allocate(s)
 	case *sema.Free:
@@ -1216,8 +1216,10 @@ type stackScope struct {
 
 // withStack lowers a statement that may make strings on the stack, and
 // gives the room back at its end, so that a loop doesn't grow the stack.
-// Sema allows such strings only in assignments and PUT statements, whose
-// code runs straight through.
+// Sema allows such strings only where the code runs straight through to
+// that end: an assignment, a stream or record I/O statement, a CALL, a
+// RETURN's value, and a test, whose value is computed before its branch
+// (branchStacked).
 func (l *lowerer) withStack(lower func()) {
 	outer := l.stack
 	l.stack = &stackScope{}
@@ -1236,7 +1238,7 @@ func (l *lowerer) withStack(lower func()) {
 // in a statement saves the stack pointer.
 func (l *lowerer) stackSpace(size Value, note string) Mem {
 	if l.stack == nil {
-		panic("ir: a string made on the stack outside an assignment or PUT")
+		panic("ir: a string made on the stack outside a statement that gives it back")
 	}
 
 	if l.stack.save == nil {

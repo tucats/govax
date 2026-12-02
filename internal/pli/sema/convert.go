@@ -728,15 +728,19 @@ func (a *analyzer) resultLength(c *builtinCall) (int, Expr, bool) {
 }
 
 // needStack reports whether a string whose length is known only when the
-// program runs, made on the stack (A.8), may be made here: in an
-// assignment or a PUT statement. Anywhere else it is NOTIMPL, what saying
-// what it is.
+// program runs, made on the stack (A.8), may be made here: in a statement
+// whose code gives the room back (stackOK). Anywhere else, a declaration's
+// extent or a DO's limit, it is NOTIMPL, what saying what it is.
 func (a *analyzer) needStack(pos source.Pos, what string) bool {
 	if !a.stackOK {
-		a.notImpl(pos, what+" outside an assignment or a PUT statement")
+		a.notImpl(pos, what+" outside a statement's expression")
+
+		return false
 	}
 
-	return a.stackOK
+	a.stackUsed++
+
+	return true
 }
 
 // Pictures as values (A.4, A.5, A.6): a picture is its FIXED DECIMAL(p,q)

@@ -1,0 +1,14 @@
+one
+two
+three
+inner jumps out
+two
+hello                5
+bye
+bye
+'1010101110'B               10
+'100011'B                    6
+             3               9              -3
+             0
+            15
+  $STATUS == "%X00000001"

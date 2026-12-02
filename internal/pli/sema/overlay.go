@@ -187,22 +187,16 @@ func (a *analyzer) stringBuiltin(c *builtinCall) Expr {
 		return &StringOf{Of: r, T: Char(int(n)), Pos: c.pos}
 	}
 
+	// Unaligned bit strings are packed, so the structure's bits are one
+	// run, read from its start: each member's length times its elements
+	// within the structure (its array's, but for those of the structure's
+	// own dimensions, which count gives).
 	n := int64(0)
-	nested := false
+	own := elementsOf(sym)
 
 	eachBase(sym, func(m *Symbol) {
-		if m != sym && m.Array != nil {
-			nested = true
-		}
-
-		n += int64(m.Type.Length)
+		n += int64(m.Type.Length) * (elementsOf(m) / own)
 	})
-
-	if nested {
-		a.notImpl(r.Position(), "STRING of a structure of bit strings with arrays in it")
-
-		return &broken{pos: c.pos}
-	}
 
 	n *= count
 

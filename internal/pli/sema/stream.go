@@ -194,10 +194,6 @@ func (a *analyzer) stringOption(o *ast.Option, get bool) Expr {
 		a.report("OPTIONTYPE", o.Arg().Position(), "STRING", "a CHARACTER variable", t.String())
 
 		return nil
-	case t.Star:
-		a.notImpl(o.Arg().Position(), "PUT STRING to a CHARACTER(*) string")
-
-		return nil
 	}
 
 	switch target.(type) {

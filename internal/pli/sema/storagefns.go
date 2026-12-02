@@ -84,14 +84,14 @@ func (a *analyzer) intBuiltin(c *builtinCall, fn Fn) Expr {
 
 	pk, pConst := intConst(p)
 
-	if l == nil {
-		if !pConst {
-			a.notImpl(c.pos, c.name+" with a computed position and no length")
-
-			return &broken{pos: c.pos}
-		}
-
+	// With no length, the field runs to the storage's end: its length is
+	// size-p+1, computed when the program runs if p is.
+	switch {
+	case l != nil:
+	case pConst:
 		l = position(size-pk+1, c)
+	default:
+		l = &Arith{Op: Sub, Left: position(size+1, c), Right: p, T: Binary(MaxBinary)}
 	}
 
 	lk, lConst := intConst(l)

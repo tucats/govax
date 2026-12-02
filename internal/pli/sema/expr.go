@@ -402,6 +402,8 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 		return a.compare(opPos, op, bitsToText(left, Type{Kind: Character, Length: lt.Length, Varying: lt.Varying}), right)
 	case lt.IsArithmetic() && rt.IsString() || lt.IsString() && rt.IsArithmetic():
 		a.report("BADCOMPARE", opPos, lt.String(), rt.String())
+	case lt.Noncomputational() || rt.Noncomputational():
+		a.report("NOCOMPARE", opPos, lt.String(), rt.String())
 	default:
 		a.notImpl(opPos, "comparing a "+lt.String()+" value with a "+rt.String()+" one")
 	}
@@ -515,7 +517,11 @@ func (a *analyzer) bitOperand(e Expr, what string) Expr {
 		return converted
 	}
 
-	a.notImpl(e.Position(), "converting a "+t.String()+" value to BIT")
+	if t.Noncomputational() {
+		a.report("NOCONVERT", e.Position(), t.String(), "BIT")
+	} else {
+		a.notImpl(e.Position(), "converting a "+t.String()+" value to BIT")
+	}
 
 	return &broken{pos: e.Position()}
 }

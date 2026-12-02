@@ -1926,8 +1926,11 @@ straight to it, so `DECIMAL('12.75', 5, 2)` is 12.75 and `FLOAT('0.1',
 With constant arguments each is computed when compiling. A string whose
 length is known only when the program runs, such as `COPY(s, n)` with a
 computed n, `HIGH(n)`, or `CHARACTER(x, n)`, is made on the stack and
-given back at the statement's end; for now it may be used only in an
-assignment or a PUT statement (anywhere else it is `NOTIMPL`).
+given back at the statement's end. It may be used in any statement's
+expressions: an assignment, a GET or PUT, a CALL's arguments, a RETURN,
+and the test of an IF, a WHEN, or a DO's WHILE or UNTIL, whose value is
+found, and the room given back, before the branch. In a declaration's
+extents or a DO's limits it is `NOTIMPL`.
 
 **DATE and TIME** (19.2) read the clock when the program runs: `DATE()`
 is the date as CHARACTER(6), `yymmdd`, and `TIME()` the time of day as
@@ -2044,13 +2047,16 @@ A LABEL variable holds a label value, a statement and the block
 activation it is in: it is given a label (`L = HERE;`), gone to (`GOTO
 L;`), and compared with `=` and `^=`, equal when it is the same statement
 in the same activation. `DECLARE PROCESS(5) LABEL;` is an array of them.
+An element of a label array is a label value too, chosen when the program
+runs if its subscript is computed: `L = CASE(I);` (ERROR if no statement
+has that subscript).
 
 A GOTO may go to a label of any block around the one it is in, and a
 LABEL value may hold one: a *non-local GOTO*, which ends every activation
 between the GOTO's and the label's, as if each had returned, and goes on
 at the label in its activation ([9.5](#95-leaving-by-goto)). An element of
-an outer block's label array is gone to only by a constant subscript
-(`%PLIG-E-NOTIMPL` for a computed one).
+an outer block's label array may be gone to, or taken as a value, by a
+computed subscript too.
 
 ### 7.4 Begin blocks
 
@@ -2410,6 +2416,11 @@ DECLARE OP(3) ENTRY(FIXED BINARY(31), FIXED BINARY(31))
 OP(1) = ADD; OP(2) = SUB; OP(3) = MUL;
 PUT LIST(OP(K)(7, 3));
 ```
+
+A structure's ENTRY VARIABLE member is called by its qualified name,
+`CALL S.E(X)`. In an array of structures, a parenthesized list that the
+member's subscripts still need is its subscripts: `CALL T(2).G` and
+`CALL T.G(2)` call the same element.
 
 **External procedures.** A compilation may hold several external
 procedures, at most one of them OPTIONS(MAIN). Another procedure, in the
@@ -2864,7 +2875,9 @@ psect named, its name a global symbol MACRO can reach (`G^GVAL`); a
 
 INT and POSINT perform no conversion: they read the storage as it is, so
 `INT('0000000000001101'B)` is -20480, the 16 bits as a signed integer
-low bit first. Without p and l, x's storage must be 32 bits or fewer; a
+low bit first. Without l, the field runs from p to the storage's end,
+its length found when the program runs if p is computed. Without p and l,
+x's storage must be 32 bits or fewer; a
 field past the storage or longer than 32 bits is an error when p and l
 are constants (`%PLIG-E-BUILTINARGS`) and not checked when they aren't.
 As pseudovariables, `INT(x, p, l) = v` and `POSINT(...) = v` put v's low
@@ -3428,7 +3441,8 @@ HEAD: FORMAT (A(6), COLUMN(10), A);
 
 `PUT STRING(v)` writes into a CHARACTER variable instead of a file, from
 its start: a VARYING one's length is what was written, a fixed one is
-padded with blanks. `GET STRING(e)` reads from a character expression.
+padded with blanks. v may be a `CHARACTER(*)` parameter, VARYING or not;
+a pseudovariable (`SUBSTR(C, 3, 5)`) is not yet accepted (`NOTIMPL`). `GET STRING(e)` reads from a character expression.
 Both take LIST and EDIT; with EDIT, X is the only control item. Going past
 the string's end, or reaching it inside a quoted string, is ERROR with
 ONCODE `PLI$_ENDSTRING`; a GET's last field may end at the string's end

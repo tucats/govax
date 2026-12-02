@@ -332,36 +332,12 @@ func (a *analyzer) boundsAllowed(who string, c *Attributes, where place) {
 	case where.isDescriptor():
 		a.report("BOUNDCONST", pos, who, "integer constants or *", "a descriptor")
 	case c.Storage == StaticStorage:
-		if divides(c.Dims) {
-			a.notImpl(pos, "DIVIDE in a STATIC array's bounds")
-		} else {
-			a.report("BOUNDCONST", pos, who, "integer constants", "STATIC")
-		}
+		a.report("BOUNDCONST", pos, who, "integer constants", "STATIC")
 	default:
 		return
 	}
 
 	c.Broken = true
-}
-
-// divides reports whether a bound uses DIVIDE, which a restricted integer
-// expression may (10.1.1) and which this phase doesn't fold.
-func divides(dims []*ast.Bound) bool {
-	found := false
-
-	for _, b := range dims {
-		for _, e := range []ast.Expr{b.Lower, b.Upper} {
-			walkExpr(e, func(x ast.Expr) {
-				if apply, ok := x.(*ast.Apply); ok {
-					if name, ok := apply.Fn.(*ast.Name); ok && name.Name == "DIVIDE" {
-						found = true
-					}
-				}
-			})
-		}
-	}
-
-	return found
 }
 
 // boundsLocal checks an AUTOMATIC or DEFINED array's bounds that aren't

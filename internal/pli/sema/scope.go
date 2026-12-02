@@ -498,15 +498,15 @@ func (a *analyzer) apply(e *ast.Apply) Expr {
 	case sym.Class == Variable:
 		a.report("NOTARRAY", fn.Pos, sym.QualifiedName())
 	case sym.Class == Label && sym.Subscripts != nil && len(e.Args) == 1:
-		// An element of a label array, as a value: its subscript a
-		// constant (14.6.1).
+		// An element of a label array, as a value (14.6.1): a constant
+		// subscript's now, a computed one's when the program runs.
 		index := a.integer(a.expr(e.Args[0]))
 		if k, ok := intConst(index); ok {
 			return a.labelConst(sym, fn.Pos, k, true)
 		}
 
 		if index.Type().Kind != Invalid {
-			a.notImpl(e.Position(), "an element of a label array with a computed subscript, as a value")
+			return a.computedLabelElement(sym, fn.Pos, index)
 		}
 	default:
 		a.notImpl(e.Position(), "a reference with arguments, "+fn.Name+"(...)")
@@ -564,9 +564,17 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 
 	name, ok := target.(*ast.Name)
 	if !ok {
-		a.notImpl(base.Pos, "a CALL of a qualified reference")
+		if !hasArgs {
+			return a.callReference(base, target, nil)
+		}
 
-		return nil
+		// CALL T.G(2), G an array: the list is G's subscripts, as with
+		// CALL E(1) (callElement); else it is the arguments.
+		if a.subscriptsLeft(target) {
+			return a.callReference(base, s.Target, nil)
+		}
+
+		return a.callReference(base, target, apply.Args)
 	}
 
 	sym := a.find(name)
@@ -631,6 +639,50 @@ func (a *analyzer) callElement(base StmtBase, sym *Symbol, name *ast.Name, eleme
 	}
 
 	return &Call{StmtBase: base, Callee: callee, Args: args}
+}
+
+// callReference is CALL of a qualified reference, S.E or S.E(...), E an
+// ENTRY VARIABLE member of a structure (13.1.4): the member's value is the
+// entry called, its declaration's descriptors its parameters (written its
+// arguments).
+func (a *analyzer) callReference(base StmtBase, target ast.Expr, written []ast.Expr) Stmt {
+	value := a.expr(target)
+
+	var sym *Symbol
+
+	switch v := value.(type) {
+	case *Ref:
+		sym = v.Sym
+	case *Elem:
+		sym = v.Sym
+	}
+
+	switch t := value.Type(); {
+	case t.Kind == Invalid:
+		return nil
+	case t.Kind != EntryValue || sym == nil:
+		a.report("NOTENTRY", value.Position(), describeRef(value), "a "+t.String()+" value")
+
+		return nil
+	}
+
+	sig := sym.Sig
+	if sig == nil {
+		sig = &Signature{}
+	}
+
+	if sig.Written {
+		a.report("NOTSUBROUT", value.Position(), sym.QualifiedName())
+
+		return nil
+	}
+
+	args, good := a.arguments(sym.QualifiedName(), value.Position(), sig, written)
+	if !good {
+		return nil
+	}
+
+	return &Call{StmtBase: base, Callee: Callee{Value: value, Sig: sig}, Args: args}
 }
 
 // call judges a CALL statement's entry: a declared entry, constant or
@@ -723,4 +775,54 @@ func (a *analyzer) entryBarred() string {
 	}
 
 	return ""
+}
+
+// describeRef names a reference for a message: its symbol's qualified
+// name, or "this reference".
+func describeRef(e Expr) string {
+	switch v := e.(type) {
+	case *Ref:
+		return v.Sym.QualifiedName()
+	case *Elem:
+		return v.Sym.QualifiedName() + "(...)"
+	}
+
+	return "this reference"
+}
+
+// subscriptsLeft reports whether the qualified reference target names an
+// array, with fewer subscripts written in it than the array has
+// dimensions, its own and its parents': CALL T.G(2)'s (2) then completes
+// them.
+func (a *analyzer) subscriptsLeft(target ast.Expr) bool {
+	parts, ok := flatten(target)
+	if !ok {
+		return false
+	}
+
+	sym, ambiguous := a.block.Resolve(partNames(parts))
+	if sym == nil || ambiguous != nil {
+		return false
+	}
+
+	rank := 0
+
+	for up := sym; up != nil; {
+		if up.Attributes != nil {
+			rank += len(up.Attributes.Dims)
+		}
+
+		if up.Member == nil {
+			break
+		}
+
+		up = up.Member.Parent
+	}
+
+	written := 0
+	for _, p := range parts {
+		written += len(p.args)
+	}
+
+	return written < rank
 }

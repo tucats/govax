@@ -12,6 +12,7 @@
 7:18     POSINT  built-in  contextual
 5:5      I = 24:BIN(31)
 7:5      I = ((INT(S, 1:BIN(31), 32:BIN(31)):BIN(31) + POSINT(S, 9:BIN(5), 24:BIN(31)):BIN(31)):BIN(31) + INT(S, 1:BIN(5), 16:BIN(8)):BIN(31)):BIN(31)
+13:5     I = INT(S, I, (33:BIN(31) - I):BIN(31)):BIN(31)
 14:5     I = INT(B, 9:BIN(5), 32:BIN(8)):BIN(31)
 15:5     INT(S, 1:BIN(5), 8:BIN(5)):BIN(31) = 3:BIN(5)
 16:5     POSINT(A(1:BIN(5)), 1:BIN(31), 16:BIN(31)):BIN(31) = 5:BIN(5)
@@ -23,5 +24,4 @@
 10:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
 11:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
 12:9 BUILTINARGS INT takes a field within its storage, at most 32 bits
-13:9 NOTIMPL INT with a computed position and no length is not implemented yet
 17:5 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value

@@ -1,0 +1,14 @@
+IF:             100000
+else taken
+WHILE stopped at                     3
+UNTIL stopped at                     3
+I                    1
+I                    2
+right WHEN
+SHOW    XYXYXY               6
+SHOW    ZZZZ!                5
+function in a test
+function as an argument
+[AB  12      ]
+[XYZ  7]                     6
+  $STATUS == "%X00000001"

@@ -129,11 +129,13 @@ type analyzer struct {
 	// block, innermost last: what a LEAVE may leave.
 	dos []*Do
 
-	// stackOK is set while an assignment or a PUT statement is analyzed:
-	// a string whose length is known only when the program runs, made on
-	// the stack (Phase 124's A.8), may be computed there and nowhere else
-	// yet.
-	stackOK bool
+	// stackOK is set while a statement is analyzed whose code can give
+	// back the room of a string made on the stack (Phase 124's A.8), one
+	// whose length is known only when the program runs: an assignment, a
+	// PUT or GET, a CALL, a RETURN, and a test (test). stackUsed counts
+	// the strings it allowed, so that a test can tell whether it made any.
+	stackOK   bool
+	stackUsed int
 
 	// gFloat is /G_FLOAT (Options).
 	gFloat bool
@@ -245,12 +247,6 @@ func (a *analyzer) procedure(b *ast.Block) {
 	a.block, a.outer = block, block
 	a.loops, a.inBegin, a.inOnUnit, a.dos = 0, false, false, nil
 
-	// A main procedure's value is its image's exit status (13.1.6), in
-	// R0; one returned another way has no one to take it.
-	if block.Main && block.HiddenResult() {
-		a.notImpl(b.Pos, "a main procedure whose RETURNS type isn't returned in R0")
-	}
-
 	for _, o := range b.Options {
 		switch {
 		case o.Name == "MAIN" && !o.Parens:
@@ -260,6 +256,12 @@ func (a *analyzer) procedure(b *ast.Block) {
 		default:
 			a.notImpl(o.Pos, "OPTIONS("+o.Name+")")
 		}
+	}
+
+	// A main procedure's value is its image's exit status (13.1.6), in
+	// R0; one returned another way has no one to take it.
+	if block.Main && block.HiddenResult() && block.Result != nil {
+		a.report("MAINRETURNS", b.Pos, diag.Article(block.Result.Type.String()))
 	}
 
 	// RECURSIVE says a procedure may call itself, which every procedure
@@ -367,8 +369,8 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 
 		return a.assign(base, s)
 	case *ast.If:
-		test := a.test(s.Test, "IF")
-		stmt := &If{StmtBase: base, Test: test, Then: a.action(s.Then)}
+		test, stacked := a.test(s.Test, "IF")
+		stmt := &If{StmtBase: base, Test: test, TestStacked: stacked, Then: a.action(s.Then)}
 
 		if s.Else != nil {
 			stmt.Else = a.action(s.Else)
@@ -434,6 +436,9 @@ func (a *analyzer) statement(s ast.Stmt) Stmt {
 			return &Begin{StmtBase: base, Block: b}
 		}
 	case *ast.Call:
+		a.stackOK = true
+		defer func() { a.stackOK = false }()
+
 		return a.callStmt(base, s)
 	case *ast.Allocate:
 		return a.allocateStmt(base, s)
@@ -825,7 +830,11 @@ func (a *analyzer) convertTo(value Expr, to Type, pos source.Pos, warn string) (
 		return bitsToText(value, to), true
 	}
 
-	a.notImpl(pos, "converting "+from.String()+" to "+to.String())
+	if from.Noncomputational() || to.Noncomputational() {
+		a.report("NOCONVERT", pos, from.String(), to.String())
+	} else {
+		a.notImpl(pos, "converting "+from.String()+" to "+to.String())
+	}
 
 	return value, false
 }
@@ -840,11 +849,20 @@ func fitsStorage(v *big.Int, t Type) bool {
 	return v.Cmp(limit) < 0 && v.Cmp(new(big.Int).Neg(limit)) >= 0
 }
 
-// test analyzes an IF's or DO WHILE's test: a bit string, true "if any bit
-// of the value is 1" (14.4), whatever its length. A value of another type
-// is converted to one (NOTBIT).
-func (a *analyzer) test(e ast.Expr, of string) Expr {
-	return a.bitOperand(a.expr(e), "for "+of+"'s test")
+// test analyzes an IF's, a WHEN's, or a DO's WHILE or UNTIL test: a bit
+// string, true "if any bit of the value is 1" (14.4), whatever its length.
+// A value of another type is converted to one (NOTBIT). stacked reports
+// that the test makes a string on the stack, whose room the IR gives back
+// before it branches (ir's branchStacked).
+func (a *analyzer) test(e ast.Expr, of string) (test Expr, stacked bool) {
+	outer, before := a.stackOK, a.stackUsed
+	a.stackOK = true
+
+	defer func() { a.stackOK = outer }()
+
+	test = a.bitOperand(a.expr(e), "for "+of+"'s test")
+
+	return test, a.stackUsed > before
 }
 
 // do analyzes a DO group: its kind's parts, then its statements. The
@@ -866,12 +884,12 @@ func (a *analyzer) do(base StmtBase, s *ast.Do) Stmt {
 		stmt.Kind = DoWhile
 
 		if s.While != nil {
-			stmt.While = a.test(s.While, "DO WHILE")
+			stmt.While, stmt.WhileStacked = a.test(s.While, "DO WHILE")
 			ok = ok && stmt.While.Type().Kind != Invalid
 		}
 
 		if s.Until != nil {
-			stmt.Until = a.test(s.Until, "DO UNTIL")
+			stmt.Until, stmt.UntilStacked = a.test(s.Until, "DO UNTIL")
 			ok = ok && stmt.Until.Type().Kind != Invalid
 		}
 	case ast.DoControlled:
@@ -1046,12 +1064,12 @@ func (a *analyzer) doSpec(stmt *Do, alone bool, spec *ast.DoSpec) (*DoSpec, bool
 	}
 
 	if spec.While != nil {
-		ds.While = a.test(spec.While, "WHILE")
+		ds.While, ds.WhileStacked = a.test(spec.While, "WHILE")
 		ok = ok && ds.While.Type().Kind != Invalid
 	}
 
 	if spec.Until != nil {
-		ds.Until = a.test(spec.Until, "UNTIL")
+		ds.Until, ds.UntilStacked = a.test(spec.Until, "UNTIL")
 		ok = ok && ds.Until.Type().Kind != Invalid
 	}
 

@@ -184,3 +184,22 @@ func (l *lowerer) branch(e sema.Expr, then, otherwise *Block) {
 
 	l.current.End = &Branch{If: l.cond(e), Then: then, Else: otherwise}
 }
+
+// branchStacked is branch for a test that makes a string on the stack
+// (sema's TestStacked and the like): a branch can't give the room back on
+// each of its edges, so the test's value is computed first, as a BIT(1)
+// value in a temporary, the room given back, and the branch made on the
+// value. A test that makes none is branch's.
+func (l *lowerer) branchStacked(e sema.Expr, stacked bool, then, otherwise *Block) {
+	if !stacked {
+		l.branch(e, then, otherwise)
+
+		return
+	}
+
+	var value Value
+
+	l.withStack(func() { value = l.condValue(e) })
+
+	l.current.End = &Branch{If: &Cmp{Rel: Ne, Left: value, Right: &Const{Value: 0, W: Long}}, Then: then, Else: otherwise}
+}

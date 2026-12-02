@@ -132,7 +132,7 @@ func (l *lowerer) ifStmt(s *sema.If) {
 		otherwise = l.pending("IF's ELSE")
 	}
 
-	l.branch(s.Test, then, otherwise)
+	l.branchStacked(s.Test, s.TestStacked, then, otherwise)
 
 	l.place(then)
 	l.statement(s.Then)
@@ -187,7 +187,7 @@ func (l *lowerer) doWhile(s *sema.Do, note string, after *Block) {
 	l.place(test)
 
 	if s.While != nil {
-		l.branch(s.While, body, after)
+		l.branchStacked(s.While, s.WhileStacked, body, after)
 	} else {
 		l.jumpTo(body)
 	}
@@ -197,7 +197,7 @@ func (l *lowerer) doWhile(s *sema.Do, note string, after *Block) {
 	l.add(&Line{Pos: s.EndPos})
 
 	if s.Until != nil {
-		l.branch(s.Until, after, test)
+		l.branchStacked(s.Until, s.UntilStacked, after, test)
 
 		return
 	}
@@ -390,7 +390,7 @@ func (l *lowerer) generalDo(s *sema.Do, note string, after *Block) {
 
 		if spec.While != nil {
 			passed := l.pending("DO's entry")
-			l.branch(spec.While, passed, next)
+			l.branchStacked(spec.While, spec.WhileStacked, passed, next)
 			l.place(passed)
 		}
 
@@ -407,7 +407,7 @@ func (l *lowerer) generalDo(s *sema.Do, note string, after *Block) {
 		step := l.pending("DO's step")
 
 		if spec.Until != nil {
-			l.branch(spec.Until, next, step)
+			l.branchStacked(spec.Until, spec.UntilStacked, next, step)
 		} else {
 			l.jumpTo(step)
 		}

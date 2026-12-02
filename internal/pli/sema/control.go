@@ -39,6 +39,22 @@ type LabelConst struct {
 func (e *LabelConst) Type() Type            { return labelType }
 func (e *LabelConst) Position() source.Pos { return e.Pos }
 
+// LabelElement is an element of the label array Array chosen by Index, a
+// FIXED BINARY(31) value known only when the program runs, as a value:
+// L = PART(I). It is the element's LabelConst when the program runs, and
+// the ERROR condition if no statement has that subscript, as GOTO PART(I)
+// is (14.6.1). Block is the array's block when it is one around this one,
+// as LabelConst's.
+type LabelElement struct {
+	Array *Symbol
+	Index Expr
+	Pos   source.Pos
+	Block *Block
+}
+
+func (e *LabelElement) Type() Type           { return labelType }
+func (e *LabelElement) Position() source.Pos { return e.Pos }
+
 // Goto is a GOTO statement (14.6): to the statement labeled Label (a label
 // constant or a constant element of a label array), to an element of the
 // label array Array by the subscript Index (FIXED BINARY(31)), or through
@@ -66,9 +82,11 @@ type Select struct {
 }
 
 // When is one WHEN clause: its tests, bit strings each, and its action.
+// Stacked says of each test that it makes a string on the stack (test).
 type When struct {
-	Tests  []Expr
-	Action Stmt
+	Tests   []Expr
+	Stacked []bool
+	Action  Stmt
 }
 
 // elementName is a label array's element's name: PART(2).
@@ -99,6 +117,18 @@ func (a *analyzer) labelConst(sym *Symbol, pos source.Pos, k int64, element bool
 	}
 
 	return &broken{pos: pos}
+}
+
+// computedLabelElement is an element of the label array sym chosen by index, a
+// computed integer, as a value (LabelElement).
+func (a *analyzer) computedLabelElement(sym *Symbol, pos source.Pos, index Expr) Expr {
+	var outer *Block
+	if sym.Block != a.block {
+		outer = sym.Block
+		a.upLevel(sym)
+	}
+
+	return &LabelElement{Array: sym, Index: a.toBinary(index), Pos: pos, Block: outer}
 }
 
 // gotoStmt analyzes GOTO (14.6): a label constant of the block, an element
@@ -206,9 +236,10 @@ func (a *analyzer) selectStmt(base StmtBase, s *ast.Select) Stmt {
 		when := &When{}
 
 		for _, t := range w.Tests {
-			test := a.test(t, "WHEN")
+			test, stacked := a.test(t, "WHEN")
 			ok = ok && test.Type().Kind != Invalid
 			when.Tests = append(when.Tests, test)
+			when.Stacked = append(when.Stacked, stacked)
 		}
 
 		when.Action = a.action(w.Action)

@@ -31,9 +31,11 @@
 18:5     B = (BOOL(B, '1'B, '0110'B):BIT(8) | '1000'B):BIT(8)
 19:5     V = CHARACTER(cvt(K):CHAR(14), N):CHAR(32767) VAR
 20:5     B = BIT(cvt(K):BIT(31), N):BIT(32767) VAR
+21:5     IF (COPY(S, N):CHAR(32767) VAR = S) THEN
+21:28      K = 1:BIN(5)
+22:5     IF (HIGH(N):CHAR(32767) VAR = S) THEN
+22:25      K = 1:BIN(5)
 23:1   END STRFNS
 --- messages
 12:9 STRLONG this string would be 33000 characters long, more than 32767
 17:9 BUILTINARGS TRIM takes 1 or 3 arguments, not 2
-21:16 NOTIMPL COPY of a computed count outside an assignment or a PUT statement is not implemented yet
-22:13 NOTIMPL HIGH of a computed length outside an assignment or a PUT statement is not implemented yet

@@ -1,0 +1,65 @@
+SMALLFORMS: PROCEDURE OPTIONS(MAIN);
+    /* Label values from a label array by a computed subscript. */
+    DECLARE L LABEL, (I, J) FIXED BINARY(31) INITIAL(0);
+    DO I = 1 TO 3;
+        L = M(I);
+        GOTO L;
+M(1):   PUT SKIP LIST('one');
+        GOTO NEXT;
+M(2):   PUT SKIP LIST('two');
+        GOTO NEXT;
+M(3):   PUT SKIP LIST('three');
+NEXT:   ;
+    END;
+    J = J + 1;
+    IF J = 1 THEN CALL INNER(2);
+
+    /* CALL of a structure's ENTRY members. */
+    BEGIN;
+        DECLARE 1 S, 2 E ENTRY(FIXED BINARY(31)) VARIABLE, 2 N FIXED BINARY(31);
+        DECLARE 1 T(2), 2 G ENTRY VARIABLE;
+        S.E = HELLO;
+        CALL S.E(5);
+        T(2).G = BYE;
+        CALL T(2).G;
+        CALL T.G(2);
+    END;
+
+    /* STRING of structures of unaligned bit strings with arrays in them. */
+    BEGIN;
+        DECLARE 1 S, 2 A BIT(2), 2 B(3) BIT(1), 2 C, 3 D(2) BIT(2), 3 E BIT(1);
+        DECLARE 1 T(2), 2 X BIT(1), 2 Y(2) BIT(1);
+        S.A = '10'B; S.B(1) = '1'B; S.B(2) = '0'B; S.B(3) = '1'B;
+        S.D(1) = '01'B; S.D(2) = '11'B; S.E = '0'B;
+        PUT SKIP LIST(STRING(S), LENGTH(STRING(S)));
+        T(1).X = '1'B; T(1).Y(1) = '0'B; T(1).Y(2) = '0'B;
+        T(2).X = '0'B; T(2).Y(1) = '1'B; T(2).Y(2) = '1'B;
+        PUT SKIP LIST(STRING(T), LENGTH(STRING(T)));
+    END;
+
+    /* DIVIDE in a STATIC array's bounds; INT's field to its storage's end. */
+    BEGIN;
+        DECLARE A(DIVIDE(10, 3, 31)) FIXED BINARY(31) STATIC INITIAL(7, 8, 9);
+        DECLARE B(DIVIDE(-7, 2, 31):2) FIXED BINARY(31) STATIC;
+        DECLARE W FIXED BINARY(31) INITIAL(240), P FIXED BINARY(31);
+        PUT SKIP LIST(HBOUND(A, 1), A(3), LBOUND(B, 1));
+        P = 29;
+        PUT SKIP LIST(POSINT(W, P));
+        P = 5;
+        PUT SKIP LIST(POSINT(W, P));
+    END;
+
+INNER: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31), X LABEL;
+    X = M(K);
+    PUT SKIP LIST('inner jumps out');
+    GOTO X;
+END INNER;
+HELLO: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31);
+    PUT SKIP LIST('hello', K);
+END HELLO;
+BYE: PROCEDURE;
+    PUT SKIP LIST('bye');
+END BYE;
+END SMALLFORMS;

@@ -137,19 +137,30 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    (`convert.go:736`): `IF COPY('A',N) = C`, `IF HIGH(N) = C`, a
    `RETURNS(CHARACTER(*))` function in a comparison or as an argument. The room
    on the stack must be given back on each of a branch's edges (Phase 124). PCALC
-   wrote around it. **M.**
+   wrote around it. **M.** *(Resolved in Phase 135, subtask 7: CALL
+   arguments, and the tests of IF, WHEN, and DO's WHILE and UNTIL, the test's
+   value computed before its branch; a declaration's extents and a DO's limits
+   stay NOTIMPL.)*
 2. **An ENTRY statement whose RETURNS differs from its procedure's**
    (`entries.go:140`), and a function entry of a subroutine. **M.**
 3. **An element of a label array with a computed subscript as a value**
-   (`L = M(I)`, `scope.go:509`). `GOTO M(I)` works. **S.**
+   (`L = M(I)`, `scope.go:509`). `GOTO M(I)` works. **S.** *(Resolved in
+   Phase 135, subtask 7.)*
 4. **A CALL of a qualified reference** (`CALL S.E`, an ENTRY member,
-   `scope.go:557`). **S.**
+   `scope.go:557`). **S.** *(Resolved in Phase 135, subtask 7, with an
+   array of structures' member by either form, `T(2).G` or `T.G(2)`.)*
 5. **PUT STRING to a `CHARACTER(*)` parameter, a pseudovariable, or a whole
    array of computed bounds** (`stream.go:185`–`208`); **a pseudovariable as a
    GET's target** (`GET LIST(SUBSTR(C,1,2))`, `stream.go:339`). **S to M.**
+   *(Resolved in Phase 135, subtask 7, for `CHARACTER(*)` parameters. The
+   pseudovariables, and a whole array of computed bounds, are left: each
+   needs a compiler temporary that sema has no way to make without its
+   showing in the map, the cross reference, and the debugger's table.)*
 6. **STRING of a structure of bit strings with arrays in it**
-   (`overlay.go:191`). **S.**
+   (`overlay.go:191`). **S.** *(Resolved in Phase 135, subtask 7.)*
 7. **DIVIDE in a STATIC array's bounds** (`arrays.go:336`). **S.**
+   *(Resolved in Phase 135, subtask 7: DIVIDE of integer constants folds
+   in any bound.)*
 8. **Record I/O**: a computed Boolean in OPEN's or CLOSE's ENVIRONMENT list
     (`environment.go:208`), DEFAULT_FILE_NAME and IGNORE_LINE_MARKS of a
     computed value in a declaration (`files.go:210`, `:218`), a `CHARACTER(*)`
@@ -158,12 +169,18 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
     together.
 9. **A main procedure whose RETURNS isn't returned in R0** (`sema.go:251`):
     the language's own limit, probably an error rather than NOTIMPL. **S.**
+    *(Resolved in Phase 135, subtask 7: MAINRETURNS. The check had stood
+    before OPTIONS(MAIN) was read and never fired.)*
 10. **A computed-position, no-length** SUBSTR-like reference
     (`storagefns.go:85`), a computed iteration factor of a non-integer type
     (`initial.go:233`), conversions and comparisons sema has no pair for
     (`sema.go:784`, `expr.go:406`, `:518`): each reached only by unusual
     programs; the survey found no ordinary program that hits them. **S** to
-    make each a clear error or a conversion.
+    make each a clear error or a conversion. *(Resolved in Phase 135,
+    subtask 7: INT and POSINT compute the field's length; a noncomputational
+    value converted or compared is NOCONVERT or NOCOMPARE. A non-integer
+    iteration factor stays NOTIMPL, and so does a conversion or comparison
+    of two computational types sema has no rule for, none known.)*
 
 ## A.3 Defects the survey's probes found
 
@@ -546,7 +563,8 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
    if it falls out). Split from subtask 5 at its end, the subtasks
    after it renumbered. (done 2026-12-02).
 7. **Strings of computed length anywhere** (A.2.1) and the small NOTIMPLs
-   (A.2.3 to A.2.10; A.2.2 if time allows).
+   (A.2.3 to A.2.10; A.2.2 if time allows) (done 2026-12-02; A.2.2, A.2.8,
+   and A.2.5's pseudovariables left, see the log).
 8. **Extensions, group A** (ITERATE, UPTHRU/DOWNTHRU/LOOP, compound
    assignment, SELECT (expression), UNALIGNED and NONVARYING, ALLOCATE of a
    list, hexadecimal constants).
@@ -746,3 +764,30 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   hand); sema goldens `sized` (new), `refer`, `dynarrays`,
   `basedarrays`, `structparams`. PLI.md (5.4, 5.5, 7.6, 8.6, 10.3),
   PLI-INTERNALS.md 19.4; Phases 125's and 133's items marked.
+- **2026-12-02:** Subtask 7. **Strings made on the stack** (A.2.1): sema's
+  `stackOK` covers CALL and the tests too, and counts what it allows
+  (`stackUsed`); `test` returns whether its test made one, kept on the
+  statement (`If.TestStacked`, `Do`/`DoSpec` `WhileStacked` and
+  `UntilStacked`, `When.Stacked`); the IR's `branchStacked` computes such a
+  test's value in a temporary inside `withStack` and branches on it, and
+  CALL is lowered in `withStack`. NOTIMPL's text is now "outside a
+  statement's expression". **Label values** (A.2.3): `sema.LabelElement`,
+  lowered by `storeLabelElement`, compares as GOTO's computed element does.
+  **CALL S.E** (A.2.4): `callReference`, with `subscriptsLeft` reading
+  `CALL T.G(2)`'s list as subscripts. **PUT STRING** to a `CHARACTER(*)`
+  parameter (A.2.5). **STRING** of bit structures with arrays (A.2.6).
+  **DIVIDE** folded in `integerConstant` (A.2.7). **MAINRETURNS** (A.2.9).
+  **INT/POSINT** with a computed position and no length; **NOCONVERT** and
+  **NOCOMPARE** (A.2.10). Left, each M and rarely met: A.2.2 (ENTRY
+  RETURNS), A.2.5's pseudovariables (PUT STRING's and GET's targets) and
+  whole arrays of computed bounds, which need a compiler temporary sema
+  can't make yet without it showing in the map and the debugger's table,
+  and A.2.8's record I/O forms. Tests: corpus `stacktests` and
+  `smallforms` (values worked by hand, both optimizer modes); sema goldens
+  `strfns` and `storfns`. PLI.md (strings made on the stack, label
+  values, entry members, INT, PUT STRING), PLI-INTERNALS.md 19.5.
+  A CALL in a stack scope has a side effect PCALC shows: a VARYING dummy
+  argument for a `CHARACTER(*) VARYING` parameter is made on the stack for
+  the call (`room`), not in a frame slot sized for the longest string, so
+  PCALC's EXECUTE frame went from 32,820 bytes to 56 and SHOW_QUANTITY's
+  from 132,240 to 1,036; `internal/pcalc/pcalc.exe` regenerated.

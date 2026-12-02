@@ -647,6 +647,31 @@ func integerConstant(e ast.Expr) (int64, bool) {
 		default:
 			return 0, false
 		}
+	case *ast.Apply:
+		// DIVIDE(x, y, p[, 0]), which a restricted integer expression
+		// may use (10.1.1): a FIXED quotient of scale 0, truncated toward
+		// zero, as Go's / is.
+		name, ok := e.Fn.(*ast.Name)
+		if !ok || name.Name != "DIVIDE" || len(e.Args) < 3 || len(e.Args) > 4 {
+			return 0, false
+		}
+
+		args := make([]int64, len(e.Args))
+
+		for i, arg := range e.Args {
+			n, isConst := integerConstant(arg)
+			if !isConst {
+				return 0, false
+			}
+
+			args[i] = n
+		}
+
+		if args[1] == 0 || len(args) == 4 && args[3] != 0 {
+			return 0, false
+		}
+
+		v = args[0] / args[1]
 	default:
 		return 0, false
 	}

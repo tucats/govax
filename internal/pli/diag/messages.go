@@ -396,6 +396,12 @@ var messages = map[string]kind{
 	"BADCONARG":  {Error, "%s converts a computational value, not a %s one"},
 	"CONSTCONV":  {Warning, "the constant %s can't be converted to %s, so the conversion will fail when the program runs"},
 
+	// A noncomputational value (a pointer, an offset, a label, an entry, a
+	// file, an area) converted or compared otherwise than with its own
+	// kind, govax's messages for what 12.2.2 and 12.4 leave out.
+	"NOCONVERT": {Error, "a %s value can't be converted to %s: only computational values are converted (12.4)"},
+	"NOCOMPARE": {Error, "a %s value can't be compared with a %s one (12.2.2)"},
+
 	// Control flow's (Phase 125's A.13). BADLEAVE is a LEAVE that isn't
 	// in a DO group of its own block, or names a label that isn't on one
 	// around it (14.7).
@@ -419,6 +425,9 @@ var messages = map[string]kind{
 	"RETANY":     {Error, "a returns descriptor can't be ANY"},
 	"RETLENGTH":  {Error, "a returns descriptor can't be an array, a structure, or an area"},
 	"RETSTAR":    {Error, "a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))"},
+
+	// A main procedure's value is its image's status, govax's message.
+	"MAINRETURNS": {Error, "a main procedure's value is its image's exit status, in R0, so it can't return %s, which goes back another way (13.1.6)"},
 
 	// Pointers and based variables (9.5). LOCNEED, NOLOCNEED, and
 	// NOTLOCATOR are the User's Guide's; ADDRARG is govax's.

@@ -3896,3 +3896,50 @@ POINTER or AREA member wrote it as a number (19.1 had refused only a
 noncomputational scalar), and a whole structure with REFER in it, which
 PLI.md said wasn't accepted, wasn't refused: it failed in the
 compiler. Both are now reported in sema.
+
+### 19.5 Strings of computed length anywhere, and the small forms
+
+**A string made on the stack, in a test.** Phase 124's strings whose
+length comes only when the program runs (`COPY(s, n)`, a
+`RETURNS(CHARACTER(*))` function's value) are made on the stack, and the
+statement's end gives the room back (`withStack`: a `SaveSP` before the
+first, a `RestoreSP` at the end). That needs code that runs straight
+through to the end, so sema allowed them only in an assignment or a PUT.
+A CALL runs straight through as well: sema now allows them in its
+arguments and the IR wraps it in `withStack`. A test doesn't: an IF's
+branch leaves by two edges, and a DO WHILE's test is run again each
+pass. So sema counts the strings it allows (`stackUsed`), and `test`
+reports whether one was made in the test (`If.TestStacked`, `Do`'s and
+`DoSpec`'s `WhileStacked` and `UntilStacked`, `When.Stacked`). For such a
+test the IR computes its value first, as a BIT(1) value in a temporary
+(`condValue`), inside `withStack`, so the room is given back before the
+branch, which then tests the temporary (`branchStacked`). A test that
+makes none branches as before, its comparison feeding the branch
+directly.
+
+**A label array's element as a value.** `L = M(I)` with I computed is a
+`sema.LabelElement`; the IR compares the subscript with each element's
+in turn and stores the matching element's label value
+(`storeLabelElement`), the ERROR condition if none matches, as GOTO's
+computed element does.
+
+**CALL of a qualified reference.** `CALL S.E(X)` evaluates the reference,
+an ENTRY VARIABLE member, and takes its parameters from the member's
+declaration (`callReference`). In `CALL T.G(2)`, the parenthesized list
+is subscripts when the reference has fewer written than the member's
+dimensions, its own and its parents' (`subscriptsLeft`), as with an
+array of entries.
+
+**The rest.** PUT STRING takes a `CHARACTER(*)` parameter, whose
+length follows its address (`textAt`), or a VARYING one's class VS
+descriptor. STRING of a structure of unaligned bit strings with arrays
+in it is one run of bits from the structure's start, each member's
+length times its elements within the structure. DIVIDE of integer
+constants folds in a bound (`integerConstant`), so a STATIC array may
+use it. INT and POSINT with a computed position and no length compute
+the length, the storage's bits less the position plus one. A main
+procedure with a RETURNS type not returned in R0 is now an error,
+MAINRETURNS (the check had stood before OPTIONS(MAIN) was read, so it
+never fired), and a noncomputational value converted or compared
+otherwise than with its own kind is NOCONVERT or NOCOMPARE rather than
+NOTIMPL.

@@ -139,9 +139,9 @@ func (l *lowerer) selectStmt(s *sema.Select) {
 	for _, w := range s.Whens {
 		action := l.pending("WHEN's action")
 
-		for _, t := range w.Tests {
+		for i, t := range w.Tests {
 			next := l.pending("WHEN's next test")
-			l.branch(t, action, next)
+			l.branchStacked(t, w.Stacked[i], action, next)
 			l.place(next)
 		}
 
@@ -187,16 +187,43 @@ func (l *lowerer) storeLabel(to Mem, e sema.Expr) {
 		l.add(&SetEntry{To: to, Routine: name, Link: link})
 
 		return
+	case *sema.LabelElement:
+		l.storeLabelElement(to, c)
+
+		return
 	}
 
 	l.add(&Move{To: Text{At: to, Length: 8}, From: Text{At: l.placeOf(e), Length: 8}})
+}
+
+// storeLabelElement stores the label value of a label array's element
+// chosen when the program runs (sema.LabelElement) at to: the subscript
+// compared with each element's in turn, the one it equals stored, and with
+// none the ERROR condition, as GOTO's (gotoStmt).
+func (l *lowerer) storeLabelElement(to Mem, e *sema.LabelElement) {
+	index := Mem{Slot: l.temporary(Temporary, 4, "a label array's subscript")}
+	l.add(&Assign{To: index, Value: widened(l.long(e.Index))})
+
+	after := l.pending("after a label array's element")
+
+	for _, k := range e.Array.Subscripts {
+		there, next := l.pending("the subscript's element"), l.pending("the next element")
+		l.current.End = &Branch{If: &Cmp{Rel: Eq, Left: &Load{From: index, W: Long}, Right: &Const{Value: k, W: Long}}, Then: there, Else: next}
+		l.place(there)
+		l.storeLabel(to, &sema.LabelConst{Name: fmt.Sprintf("%s(%d)", e.Array.Name, k), Pos: e.Pos, Block: e.Block})
+		l.jumpTo(after)
+		l.place(next)
+	}
+
+	l.errorCall(ErrorNoLabel)
+	l.place(after)
 }
 
 // labelPlace is a LABEL or ENTRY value's place: a variable's or
 // element's, or a constant's made in a temporary.
 func (l *lowerer) labelPlace(e sema.Expr) Mem {
 	switch e.(type) {
-	case *sema.LabelConst, *sema.EntryConst:
+	case *sema.LabelConst, *sema.EntryConst, *sema.LabelElement:
 		at := Mem{Slot: l.temporary(Temporary, 8, pairNote(e.Type()))}
 		l.storeLabel(at, e)
 
