@@ -114,6 +114,10 @@ type pliFlags struct {
 
 	optimize   bool // --optimize: /OPTIMIZE
 	noOptimize bool // --no-optimize: /NOOPTIMIZE
+
+	list     bool   // --list: /LIST
+	listFile string // --list-file: /LIST=
+	show     string // --show: /SHOW=(...)
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -393,6 +397,37 @@ var runGrammar = []cli.Option{
 
 // pliGrammar is the pli subcommand's own options.
 var pliGrammar = []cli.Option{
+	{
+		LongName:    "list",
+		Description: "Write a listing, the source's name with the type LIS (/LIST)",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.list = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "list-file",
+		Description: "Write a listing to this file (/LIST=)",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.list = true
+			pliOpts.listFile, _ = c.String("list-file")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "show",
+		Description: "What a listing holds (/SHOW=): all, none, [no]source, [no]include, [no]map, [no]terminal, [no]statistics, [no]trace, [no]expansion, [no]dictionary, separated by commas",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.show, _ = c.String("show")
+
+			return nil
+		},
+	},
 	{
 		LongName:    "object",
 		ShortName:   "o",
@@ -1252,6 +1287,17 @@ func pliCommand(sources []string, f pliFlags) string {
 		command += "/NOOPTIMIZE"
 	case f.optimize:
 		command += "/OPTIMIZE"
+	}
+
+	switch {
+	case f.listFile != "":
+		command += "/LIST=" + dclQuote(f.listFile)
+	case f.list:
+		command += "/LIST"
+	}
+
+	if f.show != "" {
+		command += "/SHOW=(" + f.show + ")"
 	}
 
 	return command

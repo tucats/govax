@@ -133,6 +133,25 @@ func TestDispatch_pli(t *testing.T) {
 		t.Error("/OBJECT=OTHER didn't write OTHER.OBJ")
 	}
 
+	// /LIST and /SHOW (Phase 132's subtask 4): the listing beside the
+	// source, the statistics in it; /NOLIST none.
+	if err := d.Dispatch("PLI/LIST/SHOW=(STAT,NOSOURCE)/NOOBJECT METRIC"); err != nil {
+		t.Fatalf("PLI/LIST/SHOW: %v", err)
+	}
+
+	if text := strings.Join(readMACRO(t, c, rms.FileLocation{Name: "DUA0:[000000]METRIC.LIS;1"}), "\n"); !strings.Contains(text, "COMPILER STATISTICS") ||
+		strings.Contains(text, "PROCEDURE") {
+		t.Errorf("METRIC.LIS is\n%s", text)
+	}
+
+	if err := d.Dispatch("PLI/NOLIST/NOOBJECT METRIC"); err != nil {
+		t.Fatalf("PLI/NOLIST: %v", err)
+	}
+
+	if exists("METRIC.LIS;2") {
+		t.Error("/NOLIST wrote a listing")
+	}
+
 	hostMAR := filepath.Join(t.TempDir(), "metric.mar")
 	if err := d.Dispatch(`PLI METRIC+C/MACRO="` + hostMAR + `"`); err != nil {
 		t.Fatalf("PLI A+C/MACRO=: %v", err)

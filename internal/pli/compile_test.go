@@ -435,7 +435,7 @@ func TestCompilerBug(t *testing.T) {
 
 	var messages diag.List
 
-	if lowered := lowerProgram(prog, Options{}, &messages); lowered != nil {
+	if lowered := lowerProgram(prog, Options{}, &messages, nil); lowered != nil {
 		t.Errorf("lowerProgram returned a program: %v", lowered)
 	}
 

@@ -92,6 +92,11 @@ type Position struct {
 
 	// Text is the source line itself, quoted under the message.
 	Text string
+
+	// Listing is the line's number in the compilation, every line read
+	// counted (source.Line's Listing), which places the message under its
+	// line in the listing; 0 if the message's maker didn't know it.
+	Listing int
 }
 
 // Message is one reported problem.

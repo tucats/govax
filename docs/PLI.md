@@ -182,6 +182,7 @@ govax's `testdata/pli` directory use all of it.
 
 ```text
 PLI source[{,|+}...] [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
+    [/[NO]LIST[=file]] [/SHOW[=(option,...)]]
     [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 ```
 
@@ -216,6 +217,16 @@ the type `MAR`, in the default directory.
   compiles and reports, writing nothing. A host source whose type is
   already `MAR` is refused with `/MACRO` unless it names another file,
   since the MACRO file would replace it.
+- **`/LIST`** writes a listing, the source's name with the type `LIS`
+  by default, or **`/LIST=file`**'s; it is written after errors too.
+  Without `/LIST` or `/NOLIST`, a batch job writes one and an interactive
+  process doesn't, as VAX-11 PL/I's command does ([chapter
+  16](#16-listings-and-debugging)).
+- **`/SHOW=(option,...)`** says what the listing holds: `SOURCE` and
+  `TERMINAL` by default, and `INCLUDE`, `MAP`, `STATISTICS`, `TRACE`,
+  `EXPANSION`, and `DICTIONARY`, each with a `NO` form, and `ALL` and
+  `NONE`; naming one leaves the others alone. `/SHOW=NOTERMINAL` keeps the
+  compiler's messages off the terminal, leaving them to the listing.
 - **`/VARIANT=string`** is the value the preprocessor's `VARIANT()`
   returns, so one source can be compiled in variants ([chapter
   4](#4-source-text-and-the-preprocessor)). An unquoted value is in
@@ -762,9 +773,13 @@ Dictionary definitions, is an error: govax has no CDD.
 
 `%LIST_ALL`, `%LIST_INCLUDE`, `%LIST_MACHINE`,
 `%LIST_SOURCE`, `%LIST_DICTIONARY` and their `%NOLIST_` forms, `%PAGE`,
-`%TITLE expression;`, and `%SBTTL expression;` are accepted and recorded
-for the listing (`/LIST`, still to come); for now they change nothing in
-what the compiler writes.
+`%TITLE expression;`, and `%SBTTL expression;` control the listing
+([chapter 16](#16-listings-and-debugging)), from the line after the one
+each ends on. A `%NOLIST_x` hides that part of the listing until a
+`%LIST_x` shows it again (they don't nest, and they only narrow what
+`/SHOW` asks for); `%PAGE` starts a page; `%TITLE` and `%SBTTL` (cut to
+30 characters) head the pages that follow, or, written before the
+program's first statement, the first page too.
 
 ### 4.10 Things to watch
 
@@ -4165,8 +4180,57 @@ follow a program a statement at a time, compile it `/NOOPTIMIZE`.
 
 ## 16. Listings and debugging
 
-*(Phase 132.)* `/LIST` and its map and cross reference, `/CHECK`, and the
-debugger on PL/I programs.
+### 16.1 The listing
+
+`PLI/LIST` writes a listing of the compilation. Each page has a two-line
+heading: the external procedure's name (and a `%TITLE`), the time of the
+compilation, the compiler, and the page; the procedure's IDENT (`V001`
+without one) and a `%SBTTL`, the source file's date and name, and its
+source page, counted by the form feeds in the file. Then each line read,
+those of `%INCLUDE` files too (with `/SHOW=INCLUDE`), with its number in
+the compilation (the number messages, the traceback, and the debugger
+give), its nesting level, a notation, and its text; each message is under
+the line it is about, pointing at its column:
+
+```text
+SQUARES                                                         1-DEC-2026 19:48:12  GOVAX PL/I V1.0-...           Page 1
+V001                                                            1-DEC-2026 19:48:09  DUA1:[WORK]SQUARES.PLI;1 (1)
+
+    1     |  /* Squares of the first few numbers. */
+    2   1    SQUARES: PROCEDURE OPTIONS(MAIN);
+    3            %REPLACE LIMIT BY 5;
+    4   1        DECLARE (I, TOTAL) FIXED BINARY(31);
+    5
+    6   1        TOTAL = 0;
+    7   2        DO I = 1 TO LIMIT;
+    8   2            PUT SKIP LIST(I, I*I);
+    9   2            TOTAL = TOTAL + I*I;
+   10   2        END;
+   11   1        PUT SKIP LIST('Total', TOTL);
+                                        ^
+%PLIG-W-IMPLICIT, TOTL is used but never declared, and is FIXED BINARY(31) AUTOMATIC
+   12   1    END SQUARES;
+
+%PLIG-I-SUMMARY, Completed with 0 error(s), 1 warning(s), 0 informational message(s)
+```
+
+- **The level** is 1 in the external procedure and one more inside each
+  internal procedure, begin block (an ON-unit's too), and DO group; a
+  block's or group's first statement and its `END` are at the level of
+  what they hold. A line where no statement starts (a comment, a
+  statement's second line, a preprocessor statement) shows none.
+- **The notation** is `|` for a line holding only a comment, `*` for text
+  the preprocessor passed over (`%IF`'s other branch), `P` for a line of
+  a preprocessor procedure, and `I` for a line of a `%INCLUDE` file. A
+  line with several shows the first of `*`, `P`, `I`, `|`.
+- **`/SHOW=STATISTICS`** ends the listing with each pass's time and what
+  it made (tokens, statements, IR blocks, instructions), the lines
+  compiled, and the rate.
+- **`/SHOW=NOSOURCE`** or `%NOLIST_SOURCE` leaves lines out, but never a
+  line a message is about.
+
+*(Still to come in this chapter: the storage map and the cross reference,
+`/CHECK`, and the debugger on PL/I programs.)*
 
 ## 17. Differences from VAX-11 PL/I
 

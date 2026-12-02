@@ -262,6 +262,10 @@ const (
 	cliPliWarnings
 	cliPliSameFile
 	cliPliNoSource
+
+	// docs/planning/PHASE-132 - PLI compiler usability.md: the PLI
+	// command's keyword qualifiers.
+	cliPliKeyword
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -686,12 +690,17 @@ const (
 	// this warning, not shown again.
 	CLI_PLIWARNINGS = CLIFacility<<FacilityPosition | cliPliWarnings<<MessagePosition | StatusWarning
 
-	// CLI_PLISAMEFILE refuses a PLI whose MACRO file would be the source
-	// file itself (a host source whose type is already MAR).
+	// CLI_PLISAMEFILE refuses a PLI whose MACRO file or listing would be
+	// the source file itself (a host source whose type is already MAR or
+	// LIS).
 	CLI_PLISAMEFILE = CLIFacility<<FacilityPosition | cliPliSameFile<<MessagePosition | StatusError
 
 	// CLI_PLINOSOURCE reports a PLI compilation of libraries alone.
 	CLI_PLINOSOURCE = CLIFacility<<FacilityPosition | cliPliNoSource<<MessagePosition | StatusError
+
+	// CLI_PLIKEYWORD refuses a PLI whose /SHOW (or another qualifier
+	// taking keywords) has a keyword that isn't one, the text saying which.
+	CLI_PLIKEYWORD = CLIFacility<<FacilityPosition | cliPliKeyword<<MessagePosition | StatusError
 )
 
 func init() {
@@ -876,7 +885,8 @@ func init() {
 	DefineMessage(CLI_FOROBJECT, CLIFacility, "FOROBJECT", "/OBJECT needs the MACRO file that /NOMACRO leaves out")
 	DefineMessage(CLI_PLIERRORS, CLIFacility, "PLIERRORS", "!D error(s) compiling !S; no object or MACRO file written")
 	DefineMessage(CLI_PLIWARNINGS, CLIFacility, "PLIWARNINGS", "!D warning(s) compiling !S")
-	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the MACRO file !S would replace the PL/I source; name another with /MACRO=")
+	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the output file !S would replace the PL/I source; name another with !S")
+	DefineMessage(CLI_PLIKEYWORD, CLIFacility, "PLIKEYWORD", "!S")
 	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")
 	DefineMessage(CLI_BADLIMIT, CLIFacility, "BADLIMIT", "Invalid /LIMIT value !D (must be at least 1; DELETE NAME;* removes every version)")
 }

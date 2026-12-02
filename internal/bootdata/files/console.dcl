@@ -1093,7 +1093,12 @@ grammar console
     ! bits is D_floating, or with /G_FLOAT G_floating, and only /G_FLOAT
     ! allows H_floating (Phase 123). OPTIMIZE is /[NO]OPTIMIZE: run the
     ! optimizer's passes (docs/planning/PHASE-131 - PLI optimizer.md),
-    ! which the command does unless told not to.
+    ! which the command does unless told not to. LIST is /[NO]LIST[=file]:
+    ! the listing (internal/pli/listing), by default the source's name with
+    ! type LIS; with neither /LIST nor /NOLIST a batch job makes one, as the
+    ! 1983 manual's 3.2 says. SHOW is /SHOW[=(option,...)], Table 3-1's
+    ! options: what the listing holds, and with NOTERMINAL, no messages on
+    ! SYS$OUTPUT (docs/planning/PHASE-132 - PLI compiler usability.md).
     ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400
@@ -1118,6 +1123,12 @@ grammar console
         qualifier   optimize/id=3407
         qualifier   object/id=3408              -
                     /type=$string               -
+                    /default=""
+        qualifier   list/id=3409                -
+                    /type=$string               -
+                    /default=""
+        qualifier   show/id=3410                -
+                    /type=$any/list             -
                     /default=""
 
     !

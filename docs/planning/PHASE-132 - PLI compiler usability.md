@@ -82,7 +82,7 @@ From Part A's A.9, as reviewed.
    file; Phase 119's Decisions 3 and 17 marked. (done 2026-12-01; `/DEBUG`'s `.MAR` file comes with `/DEBUG`, subtask 9)
 4. **`/LIST` and `/SHOW`**: `internal/pli/listing`, the headings, level
    and notation columns, the listing controls, INCLUDE, SOURCE, TERMINAL,
-   DICTIONARY, STATISTICS; `/LIST` the default in batch.
+   DICTIONARY, STATISTICS; `/LIST` the default in batch. (done 2026-12-01)
 5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement lines.
 6. **The storage map and `/CROSS_REFERENCE`** (Decision 6).
 7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`).
@@ -211,6 +211,58 @@ From Part A's A.9, as reviewed.
     overview was stale too: it still listed `/OPTIMIZE` as to come),
     MANUAL.md's PL/I section and `govax pli`, PLI-INTERNALS.md, and
     Phase 119's Decisions 3 and 17 marked.
+
+- **2026-12-01:** Subtask 4, `/LIST` and `/SHOW`.
+  - **`internal/pli/listing`**: `Make` lays out the listing from the
+    preprocessor's record (lines, marks, controls), the messages, and
+    each line's nesting level (`Levels`, a walk of the parser's tree).
+    Heading line 1: the first external procedure's name and `%TITLE`,
+    the time, `GOVAX PL/I V...`, the page; line 2: the IDENT (`V001`, or
+    `OPTIONS(IDENT('...'))`'s string, `listing.Ident`) and `%SBTTL`, the
+    file's revision date (`rms.Session.RevisionDate`, `pli.File.Revised`),
+    its specification's last 44 characters, and its source page, counted
+    by form feeds. Each line: its compilation number, level, notation,
+    and text; each message's first line under its line, with a caret.
+    Paging as FORTRAN's (66 lines). The layout is ours.
+  - **Choices (unconfirmed; the figure is missing from the scan)**: a
+    block's or group's first statement and its END are at the level of
+    what they hold (so the external PROCEDURE is at 1); a line with no
+    statement starting on it shows no level; a SELECT, IF, or ON adds no
+    level, an ON-unit's begin block does. One notation letter per line,
+    the first of `*`, `P`, `I`, `|`. A `%TITLE`/`%SBTTL` before the
+    first statement heads page 1; elsewhere the next page. A form feed in
+    the source starts a page and counts a source page.
+  - **Messages** now carry the line's compilation number
+    (`diag.Position.Listing`, set by `source.Pos.Diag`), which places
+    each under its line even when an included file is read twice.
+  - **`/SHOW`** (`listing.Show`, `With`): Table 3-1's options, each with a
+    NO form, ALL, NONE; defaults SOURCE and TERMINAL; `/SHOW` alone is
+    ALL; keywords cut short (`diag.FindKeyword`, a copy of FORTRAN's).
+    The listing controls' switches narrow what `/SHOW` asks for
+    (20.2.3.15's "only effective when you give the appropriate value to
+    the /SHOW qualifier"). An included line is listed with SOURCE and
+    INCLUDE both; a line a message is about always. MAP, TRACE, and
+    EXPANSION are accepted and wait for subtasks 5 and 6; DICTIONARY does
+    nothing. `/SHOW=NOTERMINAL` keeps messages off SYS$OUTPUT, with or
+    without `/LIST`.
+  - **STATISTICS**: each pass's elapsed time and what it made (tokens,
+    statements, messages, IR routines and blocks, instructions), the
+    total, the lines compiled, and the rate (`listinginput.go`).
+  - **The command**: `/[NO]LIST[=file]` (id 3409) and `/SHOW` (id 3410);
+    `/LIST` is the default in a batch job (`JobModeName`), as the
+    author answered. The listing is written after errors too, as
+    FORTRAN's; `PLISAMEFILE` now covers the listing and names the
+    qualifier; `CLI_PLIKEYWORD` refuses a bad keyword. `govax pli`:
+    `--list`, `--list-file`, `--show`.
+  - **Tests**: `internal/pli/listing` (the heading, levels and marks,
+    messages in place, the controls, %NOLIST_INCLUDE, statistics, the
+    keywords), `TestPLIListing`, `TestDispatch_pli`, `TestPLICommand`.
+  - **Docs**: PLI.md's 3, 4.9, and 16.1, HELP PLI, MANUAL.md's `govax
+    pli`.
+  - **Found on the way**: the merge commit before this subtask had left
+    conflict markers in `internal/dclcmd/pli_test.go` (the dclcmd tests
+    didn't build); resolved to the HEAD side, which puts the test's
+    object beside its source.
 
 # Part A — the survey (2026-12-01)
 

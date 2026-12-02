@@ -26,6 +26,8 @@ func TestPLICommand(t *testing.T) {
 		{[]string{"m"}, pliFlags{gFloat: true, variant: "X"}, `PLI "m"/VARIANT="X"/G_FLOAT`},
 		{[]string{"m"}, pliFlags{optimize: true}, `PLI "m"/OPTIMIZE`},
 		{[]string{"m"}, pliFlags{noOptimize: true}, `PLI "m"/NOOPTIMIZE`},
+		{[]string{"m"}, pliFlags{list: true, show: "map,stat"}, `PLI "m"/LIST/SHOW=(map,stat)`},
+		{[]string{"m"}, pliFlags{list: true, listFile: "m.lis"}, `PLI "m"/LIST="m.lis"`},
 	}
 
 	for _, c := range cases {

@@ -9,7 +9,9 @@ import (
 	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/codegen"
 	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/ir"
+	"github.com/tucats/govax/internal/pli/listing"
 	"github.com/tucats/govax/internal/pli/opt"
 	"github.com/tucats/govax/internal/pli/parse"
 	"github.com/tucats/govax/internal/pli/prep"
@@ -54,6 +56,12 @@ type Options struct {
 	// the IR and on each routine's instructions. The PLI command sets it
 	// unless it was given /NOOPTIMIZE.
 	Optimize bool
+
+	// List is /LIST: make a listing (Result.Listing), after errors too,
+	// and Show is what /SHOW says it holds (listing.DefaultShow with no
+	// /SHOW).
+	List bool
+	Show listing.Show
 }
 
 // File is a source file to compile.
@@ -74,6 +82,10 @@ type File struct {
 	// Handle is the Opener's note of where the file is, so that a file it
 	// includes can be found relative to it (source.File's Handle).
 	Handle any
+
+	// Revised is the file's revision date, which the listing's heading
+	// shows; the zero time if it isn't known.
+	Revised time.Time
 }
 
 // Result is what a compilation produced.
@@ -101,6 +113,11 @@ type Result struct {
 	// which the listing is made from (prep.Output; its Tokens are the
 	// parser's).
 	Preprocessed *prep.Output
+
+	// Listing is the listing's lines, each page's first starting with a
+	// form feed: made with Options.List, whether or not the compilation
+	// failed (package listing).
+	Listing []string
 }
 
 // Compile compiles one compilation: a source file, or several joined by
@@ -110,9 +127,12 @@ func Compile(opts Options, files []File) Result {
 	var (
 		messages diag.List
 		w        macgen.Writer
+		tree     *ast.File
+		lowered  *ir.Program
 	)
 
 	module := ModuleName(files[0].Name)
+	stats := statistics{last: time.Now()}
 
 	// The preprocessor reads the files, each through the source pass and
 	// the lexer as it reaches it, %INCLUDE files where it obeys their
@@ -123,6 +143,7 @@ func Compile(opts Options, files []File) Result {
 	}
 
 	pre := prep.Process(sources, prep.Options{Opener: opts.Opener, Compiled: opts.Compiled, Variant: opts.Variant}, &messages)
+	stats.pass("Preprocessor", "%d tokens", len(pre.Tokens))
 
 	// The parser and semantic analysis, unless the preprocessor stopped
 	// short: a fatal message means the text isn't all there, and parsing
@@ -130,12 +151,19 @@ func Compile(opts Options, files []File) Result {
 	// parser's errors, to report what else is wrong. Lowering and the code
 	// generator run only on a program with no errors.
 	if worst, _ := messages.Worst(); worst != diag.Fatal {
-		prog := sema.AnalyzeWith(parse.Parse(pre.Tokens, &messages), &messages, sema.Options{GFloat: opts.GFloat})
+		tree = parse.Parse(pre.Tokens, &messages)
+		stats.pass("Parser", "%d statements", listing.Statements(tree))
+
+		prog := sema.AnalyzeWith(tree, &messages, sema.Options{GFloat: opts.GFloat})
+		stats.pass("Semantic analysis", "%d messages", len(messages.Messages()))
 
 		if !messages.Failed() {
-			if lowered := lowerProgram(prog, opts, &messages); lowered != nil {
+			lowered = lowerProgram(prog, opts, &messages, &stats)
+
+			if lowered != nil {
 				writeHeader(&w, opts, files, module)
 				generate(&w, lowered, pre.Lines, len(files) > 1, opts, &messages)
+				stats.pass("Code generator", "%d instructions", countInstructions(w.Lines()))
 			}
 		}
 	}
@@ -156,6 +184,10 @@ func Compile(opts Options, files []File) Result {
 		result.MACRO = w.Lines()
 	}
 
+	if opts.List {
+		result.Listing = listing.Make(listingInput(opts, files, module, pre, tree, result.Messages, stats))
+	}
+
 	return result
 }
 
@@ -166,7 +198,7 @@ func Compile(opts Options, files []File) Result {
 // a routine Check finds malformed is reported as COMPILERBUG, a fatal
 // message, rather than ending govax or writing wrong code; nil is returned
 // then.
-func lowerProgram(prog *sema.Program, opts Options, messages *diag.List) (lowered *ir.Program) {
+func lowerProgram(prog *sema.Program, opts Options, messages *diag.List, stats *statistics) (lowered *ir.Program) {
 	defer func() {
 		if r := recover(); r != nil {
 			messages.Report("COMPILERBUG", diag.Position{}, fmt.Sprint(r))
@@ -183,8 +215,11 @@ func lowerProgram(prog *sema.Program, opts Options, messages *diag.List) (lowere
 		}
 	}
 
+	stats.pass("Lowering", "%d routines, %d blocks", len(lowered.Routines), irBlocks(lowered))
+
 	if opts.Optimize {
 		opt.Optimize(lowered)
+		stats.pass("Optimizer", "%d blocks", irBlocks(lowered))
 	}
 
 	return lowered

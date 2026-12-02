@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/pli"
+	"github.com/tucats/govax/internal/pli/listing"
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -16,8 +17,9 @@ import (
 // Decision 17; subtask 2):
 //
 //	PLI source[+source...][+library/LIBRARY][,...][/HOST]
-//	    [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
-//	    [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
+//	    [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]] [/[NO]LIST[=file]]
+//	    [/SHOW[=(option,...)]] [/VARIANT[=string]] [/[NO]G_FLOAT]
+//	    [/[NO]OPTIMIZE]
 //
 // It compiles each PL/I source program with internal/pli, which writes
 // MACRO-32, and assembles that with govax's MACRO in the same command
@@ -80,6 +82,48 @@ type PLIOptions struct {
 	// Optimize is /OPTIMIZE (pli.Options): the console sets it unless given
 	// /NOOPTIMIZE.
 	Optimize bool
+
+	// List is /LIST, ListFile the listing's name from /LIST= ("" is the
+	// source's name with the type LIS), and NoList /NOLIST. With neither,
+	// a batch job makes a listing and an interactive process doesn't, as
+	// the 1983 manual's 3.2 says.
+	List     bool
+	ListFile string
+	NoList   bool
+
+	// Show is /SHOW's options if ShowGiven says it was given (none for
+	// /SHOW alone, which is ALL), and NoShow is /NOSHOW.
+	Show      []string
+	ShowGiven bool
+	NoShow    bool
+}
+
+// listingShow is what /SHOW asks for, or CLI_PLIKEYWORD if it has a
+// keyword that isn't one.
+func (opts PLIOptions) listingShow() (listing.Show, error) {
+	switch {
+	case opts.NoShow:
+		return listing.Show{}, nil
+	case !opts.ShowGiven:
+		return listing.DefaultShow(), nil
+	}
+
+	show, err := listing.DefaultShow().With(opts.Show)
+	if err != nil {
+		return show, vmserrors.New(vmserrors.CLI_PLIKEYWORD, err.Error())
+	}
+
+	return show, nil
+}
+
+// pliListing reports whether the command makes a listing: /LIST, or in a
+// batch job no /NOLIST.
+func (c *Context) pliListing(opts PLIOptions) bool {
+	if opts.List || opts.NoList {
+		return opts.List
+	}
+
+	return c.RTL != nil && c.RTL.JobModeName() == "BATCH"
 }
 
 // defaultPLIType is the file type PLI gives a source named without one,
@@ -92,6 +136,10 @@ func (c *Context) PLI(opts PLIOptions) (err error) {
 	// A file its process's protection refused is PLIG-F-OPENIN or OPENOUT,
 	// the compiler's facility (openFailure).
 	defer func() { err = openFailure(err, "PLIG-F", false) }()
+
+	if _, err := opts.listingShow(); err != nil {
+		return err
+	}
 
 	groups := fortranCompilations(opts.Sources)
 	if len(groups) == 1 {
@@ -197,7 +245,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	var macLoc rms.FileLocation
 
 	if opts.MacroGiven {
-		loc, err := c.pliMacroLocation(opts.Macro, first)
+		loc, err := c.pliOutputLocation(opts.Macro, first, "MAR", "/MACRO=")
 		if err != nil {
 			return err
 		}
@@ -217,6 +265,26 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		objLoc = loc
 	}
 
+	// The listing's name too, though it is written after errors.
+	list := c.pliListing(opts)
+
+	var listLoc rms.FileLocation
+
+	if list {
+		loc, err := c.pliOutputLocation(opts.ListFile, first, "LIS", "/LIST=")
+		if err != nil {
+			return err
+		}
+
+		listLoc = loc
+	}
+
+	show, _ := opts.listingShow() // checked by PLI
+
+	for i := range files {
+		files[i].Revised = c.revisionDate(files[i].Handle)
+	}
+
 	result := pli.Compile(pli.Options{
 		Libraries:   libraries,
 		Version:     BuildVersion,
@@ -226,14 +294,34 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		Variant:     opts.Variant,
 		GFloat:      opts.GFloat,
 		Optimize:    opts.Optimize,
+		List:        list,
+		Show:        show,
 	}, files)
 
-	for _, m := range result.Messages {
-		c.Printf("%s\n", m)
+	// /SHOW=NOTERMINAL leaves the messages to the listing.
+	if show.Terminal {
+		for _, m := range result.Messages {
+			c.Printf("%s\n", m)
+		}
+	}
+
+	// A listing is written first, since it is written after errors too. A
+	// failure to write it is reported only if the compilation had none of
+	// its own.
+	var listingErr error
+
+	if list {
+		if _, err := c.ContainerSession.CreateRecordFile(listLoc, rms.TextRecords, linesToRecords(result.Listing)); err != nil {
+			listingErr = FileFailure(err, listLoc.Name)
+		}
 	}
 
 	if result.Errors > 0 {
 		return vmserrors.New(vmserrors.CLI_PLIERRORS, result.Errors, first.Name)
+	}
+
+	if listingErr != nil {
+		return listingErr
 	}
 
 	// The MACRO is assembled before anything is written (pliobject.go),
@@ -278,22 +366,39 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	return nil
 }
 
-// pliMacroLocation is where the MACRO file for the source found goes: the
-// file named name, or by default the source's name with the type MAR.
-func (c *Context) pliMacroLocation(name string, found rms.FileLocation) (rms.FileLocation, error) {
-	macLoc, err := outputLocation(c.ContainerSession, name, found, "MAR")
+// pliOutputLocation is where an output file for the source found goes:
+// the file named name, or by default the source's name with the type typ
+// (MAR, LIS); qualifier names the qualifier that names it, for a message.
+func (c *Context) pliOutputLocation(name string, found rms.FileLocation, typ, qualifier string) (rms.FileLocation, error) {
+	loc, err := outputLocation(c.ContainerSession, name, found, typ)
 	if err != nil {
-		return macLoc, FileFailure(err, name)
+		return loc, FileFailure(err, name)
 	}
 
-	// A host source that is already a .MAR file would be its own default
-	// MACRO file: refuse rather than overwrite the source. (On a volume the
-	// MACRO file is a new version, and the source survives.)
-	if macLoc.Host && found.Host && samePath(macLoc.Name, found.Name) {
-		return macLoc, vmserrors.New(vmserrors.CLI_PLISAMEFILE, macLoc.Name)
+	// A host source that already has the output's type would be its own
+	// default output file: refuse rather than overwrite the source. (On a
+	// volume the output is a new version, and the source survives.)
+	if loc.Host && found.Host && samePath(loc.Name, found.Name) {
+		return loc, vmserrors.New(vmserrors.CLI_PLISAMEFILE, loc.Name, qualifier)
 	}
 
-	return macLoc, nil
+	return loc, nil
+}
+
+// revisionDate is a source file's revision date, for the listing's
+// heading; the zero time if it can't be had.
+func (c *Context) revisionDate(handle any) time.Time {
+	loc, ok := handle.(rms.FileLocation)
+	if !ok {
+		return time.Time{}
+	}
+
+	t, err := c.ContainerSession.RevisionDate(loc)
+	if err != nil {
+		return time.Time{}
+	}
+
+	return t
 }
 
 // linesToRecords makes text lines the records of a file.

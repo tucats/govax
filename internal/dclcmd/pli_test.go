@@ -227,14 +227,10 @@ func TestPLIHostFiles(t *testing.T) {
 	}
 
 	mar := filepath.Join(dir, "hello.mar")
-<<<<<<< HEAD
 	// The object goes beside the source here, not to the default
 	// directory, which for a test is the package's.
 	object := filepath.Join(dir, "hello.obj")
 	if err := c.PLI(PLIOptions{Sources: FortranSources(src), SourceHost: true, Macro: mar, MacroGiven: true, Object: object}); err != nil {
-=======
-	if err := c.PLI(PLIOptions{Sources: FortranSources(src), SourceHost: true, Macro: mar, MacroGiven: true}); err != nil {
->>>>>>> 5dc9c870dfe32eebbfa244a02c881d4dfc837a9b
 		t.Fatal(err)
 	}
 
@@ -555,11 +551,7 @@ func TestPLIIncludeHost(t *testing.T) {
 	}
 
 	mar := filepath.Join(t.TempDir(), "main.mar")
-<<<<<<< HEAD
 	if err := c.PLI(PLIOptions{Sources: FortranSources(filepath.Join(dir, "main.pli")), SourceHost: true, Macro: mar, MacroGiven: true, NoObject: true}); err != nil {
-=======
-	if err := c.PLI(PLIOptions{Sources: FortranSources(filepath.Join(dir, "main.pli")), SourceHost: true, Macro: mar, MacroGiven: true}); err != nil {
->>>>>>> 5dc9c870dfe32eebbfa244a02c881d4dfc837a9b
 		t.Fatal(err)
 	}
 
@@ -636,4 +628,54 @@ func TestPLICompilerBug(t *testing.T) {
 		t.Errorf("said:\n%s", out)
 	}
 
+}
+
+// TestPLIListing checks /LIST and /SHOW: METRIC.LIS written beside the
+// source, after errors too; /SHOW=NOTERMINAL keeping the messages to the
+// listing; a /SHOW keyword that isn't one refused; and no listing in an
+// interactive process without /LIST.
+func TestPLIListing(t *testing.T) {
+	t.Parallel()
+
+	bad := []string{"BAD: PROCEDURE OPTIONS(MAIN);", "    CALL;", "END BAD;"}
+	c, out := newFortranContext(t, map[string][]string{"METRIC.PLI": metricProgram, "BAD.PLI": bad})
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC")}); err != nil {
+		t.Fatal(err)
+	}
+
+	if volumeFileExists(c, "DUA0:[000000]METRIC.LIS") {
+		t.Error("PLI without /LIST wrote a listing")
+	}
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), List: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	listed := readVolumeFile(t, c, "DUA0:[000000]METRIC.LIS")
+	if len(listed) < 6 || !strings.HasPrefix(listed[0], "\fMETRIC ") || !strings.Contains(listed[4], "PUT SKIP LIST('Hello');") {
+		t.Errorf("METRIC.LIS is\n%s", strings.Join(listed, "\n"))
+	}
+
+	out.Reset()
+
+	err := c.PLI(PLIOptions{Sources: FortranSources("BAD"), List: true, ListFile: "ERRS", Show: []string{"NOTERMINAL"}, ShowGiven: true})
+	if err == nil {
+		t.Fatal("BAD compiled")
+	}
+
+	if out.Len() != 0 {
+		t.Errorf("/SHOW=NOTERMINAL printed\n%s", out.String())
+	}
+
+	if text := strings.Join(readVolumeFile(t, c, "DUA0:[000000]ERRS.LIS"), "\n"); !strings.Contains(text, "%PLIG-E-") {
+		t.Errorf("ERRS.LIS has no error:\n%s", text)
+	}
+
+	err = c.PLI(PLIOptions{Sources: FortranSources("METRIC"), List: true, Show: []string{"BOGUS"}, ShowGiven: true})
+
+	var vmsErr vmserrors.VMSError
+	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIKEYWORD {
+		t.Errorf("/SHOW=BOGUS: %v", err)
+	}
 }

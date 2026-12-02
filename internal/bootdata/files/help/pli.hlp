@@ -441,6 +441,25 @@
    After a source joined to others by +, makes it a text library for
    that compilation's %INCLUDE module; statements.
 
+/LIST
+
+      /[NO]LIST[=filespec]
+
+   Writes a listing: each page headed by the procedure's name, the
+   time, the compiler, the IDENT, and the source file's date and name;
+   each line read (those of %INCLUDE files counted too) with its number,
+   its nesting level (1 in the external procedure, one more in each
+   internal procedure, begin block, and DO group), a notation column,
+   and its text, each message under the line it is about.  The notation
+   column shows | for a line holding only a comment, * for text the
+   preprocessor passed over, P for a preprocessor procedure's line, and
+   I for an included line.  Without a file name, the listing has the
+   source's name, with the type LIS, in the default directory.  The
+   listing is written after errors too.  The default is /NOLIST in an
+   interactive process and /LIST in a batch job.  /SHOW says what the
+   listing holds, and %LIST_x, %NOLIST_x, %PAGE, %TITLE, and %SBTTL in
+   the source control it further.
+
 /MACRO
 
       /[NO]MACRO[=filespec]
@@ -476,6 +495,20 @@
    file's header.  The default is /OPTIMIZE; /NOOPTIMIZE writes the
    code as the compiler first chooses it, a statement at a time, which
    is easier to follow in the MACRO file and the debugger.
+
+/SHOW
+
+      /SHOW[=(option[,...])]
+
+   What the listing holds.  The options are SOURCE (the source's
+   lines), INCLUDE (%INCLUDE files' lines), MAP (the storage map),
+   STATISTICS (each pass's time and what it made, and the lines
+   compiled), TRACE and EXPANSION (the preprocessor's replacements),
+   DICTIONARY (accepted; govax has no CDD), and TERMINAL (the messages
+   on the terminal: /SHOW=NOTERMINAL leaves them to the listing alone,
+   and needs no /LIST), each with a NO form, and ALL and NONE.  Naming
+   an option leaves the others as they were.  The default is
+   /SHOW=(SOURCE,TERMINAL); /SHOW alone is /SHOW=ALL.
 
 /VARIANT
 

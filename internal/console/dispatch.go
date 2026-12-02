@@ -1055,6 +1055,12 @@ func (d *Dispatcher) bindGrammar() {
 			Variant:     r.String("VARIANT"),
 			GFloat:      r.Present("G_FLOAT") && !r.Negated("G_FLOAT"),
 			Optimize:    !r.Negated("OPTIMIZE"),
+			List:        r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
+			ListFile:    r.String("LIST"),
+			NoList:      r.Present("LIST") && r.Negated("LIST"),
+			Show:        nonEmpty(r.List("SHOW")),
+			ShowGiven:   r.Present("SHOW") && !r.Negated("SHOW") && !r.Defaulted("SHOW"),
+			NoShow:      r.Negated("SHOW"),
 		})
 	})
 }

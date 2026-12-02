@@ -104,10 +104,11 @@ func (p Pos) Diag() diag.Position {
 	}
 
 	return diag.Position{
-		File:   p.Line.File.Spec,
-		Line:   p.Line.Number,
-		Column: p.Column,
-		Text:   p.Line.Text,
+		File:    p.Line.File.Spec,
+		Line:    p.Line.Number,
+		Column:  p.Column,
+		Text:    p.Line.Text,
+		Listing: p.Line.Listing,
 	}
 }
 
