@@ -145,8 +145,11 @@ func (l *lowerer) stringCall(e *sema.BuiltinCall) Text {
 		skip := l.callValue(StringTrim, args...)
 
 		return Text{At: after(s.At, skip), Length: s.Length, Len: &Load{From: length, W: Long}}
-	case sema.FnOnfile, sema.FnOnkey, sema.FnDatafield:
-		routine := map[sema.Fn]string{sema.FnOnfile: OnfileRtn, sema.FnOnkey: OnkeyRtn, sema.FnDatafield: DatafieldRtn}[e.Fn]
+	case sema.FnOnfile, sema.FnOnkey, sema.FnDatafield, sema.FnOnsource, sema.FnOnchar:
+		routine := map[sema.Fn]string{
+			sema.FnOnfile: OnfileRtn, sema.FnOnkey: OnkeyRtn, sema.FnDatafield: DatafieldRtn,
+			sema.FnOnsource: OnsourceRtn, sema.FnOnchar: OncharRtn,
+		}[e.Fn]
 		dst := Mem{Slot: l.temporary(Temporary, e.T.Length, "an "+e.Fn.String()+" value")}
 		length := Mem{Slot: l.temporary(Temporary, 4, "an "+e.Fn.String()+" value's length")}
 		l.add(&Call{Routine: routine, Args: []Value{l.onArgs(), &Addr{Of: dst}, &Addr{Of: length}}})

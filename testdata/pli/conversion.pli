@@ -1,0 +1,41 @@
+/* IBM's CONVERSION condition, ONSOURCE, and ONCHAR (govax extensions). */
+CONVERSION: PROCEDURE OPTIONS(MAIN);
+    DECLARE (N, M) FIXED BINARY(31), B BIT(4), C CHARACTER(10) VARYING;
+    DECLARE (TRIES, ERRORS) FIXED BINARY(31) INITIAL(0);
+    DECLARE S CHARACTER(20) VARYING;
+
+    ON CONVERSION BEGIN;
+        TRIES = TRIES + 1;
+        PUT SKIP LIST('CONVERSION of [' || ONSOURCE() || '] at [' || ONCHAR() || ']');
+        IF ONCHAR() = 'O' THEN ONCHAR() = '0';
+        ELSE IF ONCHAR() = '2' THEN ONCHAR() = '1';
+        ELSE ONSOURCE() = '99';
+    END;
+
+    C = '1O5';
+    N = C;
+    PUT SKIP LIST('N', N, 'tries', TRIES);
+    C = '12X';
+    N = C;
+    PUT SKIP LIST('N', N, 'tries', TRIES);
+    C = '1201';
+    B = C;
+    PUT SKIP LIST('B', B, 'tries', TRIES);
+
+    /* A GET's field fixed, and the GET going on with the next item. */
+    S = '4O 7';
+    GET STRING(S) LIST(N, M);
+    PUT SKIP LIST('GET', N, M, 'tries', TRIES);
+
+    /* REVERTed: ERROR, its cause CNVERR, as VAX-11 PL/I raises it. */
+    REVERT CONVERSION;
+    ON ERROR BEGIN;
+        ERRORS = ERRORS + 1;
+        PUT SKIP LIST('ERROR, ONCODE', ONCODE());
+        GOTO DONE;
+    END;
+    C = 'ABC';
+    N = C;
+DONE:
+    PUT SKIP LIST('errors', ERRORS, 'tries', TRIES);
+END CONVERSION;

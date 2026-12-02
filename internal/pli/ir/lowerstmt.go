@@ -24,6 +24,15 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 			return
 		}
 
+		if b.Fn == sema.FnOnsource || b.Fn == sema.FnOnchar {
+			// IBM's ONSOURCE() = s, ONCHAR() = c: PLIGRTL fixes the
+			// CONVERSION's text.
+			routine := map[sema.Fn]string{sema.FnOnsource: SetOnsourceRtn, sema.FnOnchar: SetOncharRtn}[b.Fn]
+			l.add(&Call{Routine: routine, Args: []Value{l.onArgs(), l.stringDesc(e)}})
+
+			return
+		}
+
 		l.add(&Insert{To: l.intField(b), Size: l.long(b.Args[2]), Value: l.long(e)})
 
 		return

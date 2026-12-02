@@ -812,8 +812,9 @@ func (a *analyzer) target(e ast.Expr) Expr {
 				return a.intTarget(r)
 			}
 
-			if r.Fn == FnPageno {
-				// PAGENO(f) = n sets the page's number (12.5).
+			if r.Fn == FnPageno || r.Fn == FnOnsource || r.Fn == FnOnchar {
+				// PAGENO(f) = n sets the page's number (12.5); IBM's
+				// ONSOURCE() = s and ONCHAR() = c fix a CONVERSION's text.
 				return r
 			}
 

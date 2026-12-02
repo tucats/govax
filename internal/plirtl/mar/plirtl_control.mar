@@ -160,7 +160,13 @@ ERROR_COUNT	= 20
 	BGTRU	10$
 	MOVL	ERROR_CAUSES-4[R2],R0	; its cause
 10$:	MOVL	R0,R5
-	MOVL	#4,R4			; the arguments
+	CMPL	R2,#10			; /CHECK's (10 to 20): IBM's
+	BLSS	15$			;  SUBSCRIPTRANGE or STRINGRANGE
+	PUSHL	R5			;  first (govax extensions), the cause
+	CALLS	#1,G^LIB$SIGNAL		;  signaled, which only its own
+					;  ON-unit takes; when it returns,
+					;  ERROR, as before (IBM's rule)
+15$:	MOVL	#4,R4			; the arguments
 	CMPL	R2,#8			; a conversion: a GET's field's?
 	BNEQ	20$
 	CLRL	-(SP)

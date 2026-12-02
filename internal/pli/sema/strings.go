@@ -51,6 +51,8 @@ func init() {
 		"ONFILE":     func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnfile) },
 		"ONKEY":      func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnkey) },
 		"DATAFIELD":  func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnDatafield) },
+		"ONSOURCE":   func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnsource) },
+		"ONCHAR":     func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnOnchar) },
 		"LINENO":     func(a *analyzer, c *builtinCall) Expr { return a.printBuiltin(c, FnLineno) },
 		"PAGENO":     func(a *analyzer, c *builtinCall) Expr { return a.printBuiltin(c, FnPageno) },
 		"DATE":       func(a *analyzer, c *builtinCall) Expr { return a.clockBuiltin(c, FnDate) },

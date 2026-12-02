@@ -2,10 +2,10 @@
 1:1      C  entry  external
 6:16     SYSIN  file  external  contextual
 7:16     SYSPRINT  file  external  contextual
-1:1    PROCEDURE C OPTIONS(MAIN) frame 160
-2:14     I  FIXED BINARY(31)  at -152
-2:17     J  FIXED BINARY(31)  at -156
-2:38     X  FLOAT BINARY(24)  at -160
+1:1    PROCEDURE C OPTIONS(MAIN) frame 176
+2:14     I  FIXED BINARY(31)  at -168
+2:17     J  FIXED BINARY(31)  at -172
+2:38     X  FLOAT BINARY(24)  at -176
 3:13     SS$_ACCVIO  FIXED BINARY(31)  value  external
 22:1     L  label
 30:9     ONCODE  built-in  contextual
@@ -40,14 +40,17 @@
 19:5     SIGNAL ERROR
 20:5     SIGNAL VAXCONDITION(J)
 21:5     SIGNAL ENDPAGE(SYSPRINT)
+22:1     L: ON CONVERSION CELL(7) BEGIN
+22:19      I = 4:BIN(5)
+22:19    END
 28:5     SIGNAL VAXCONDITION(cvt(X):BIN(31))
 30:5     I = 0:BIN(31)
-31:5     ON ERROR CELL(7) BEGIN
+31:5     ON ERROR CELL(8) BEGIN
 33:9       BEGIN
 34:13        I = ((ONCODE():BIN(31) + LENGTH(ONFILE():CHAR(31) VAR):BIN(31)):BIN(31) + LENGTH(ONKEY():CHAR(255) VAR):BIN(31)):BIN(31)
 35:9       END
 36:5     END
-37:5     ON FINISH CELL(8) BEGIN
+37:5     ON FINISH CELL(9) BEGIN
 39:5     END
 4:19     ON-UNIT frame 0
 4:26       I = 0:BIN(5)
@@ -110,7 +113,6 @@
 40:1   END C
 --- messages
 12:13 RETURNON a RETURN statement is not allowed in an ON-unit (15.1.1)
-22:8 CONDNAME CONVERSION isn't a condition name of VAX-11 PL/I (Table 15-1)
 23:14 CNDNAMEVAL a parenthesized name or value is not valid with the ERROR condition (15.1.4)
 24:8 CONDFILE the ENDFILE condition needs a file reference in parentheses (15.1.4)
 25:12 NOTFILE I is a variable, not a file

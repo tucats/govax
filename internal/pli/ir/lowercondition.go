@@ -39,6 +39,14 @@ const (
 	OnfileRtn   = "PLIG$ONFILE"
 	OnkeyRtn    = "PLIG$ONKEY"
 
+	// IBM's, govax extensions: PLIG$ONSOURCE and PLIG$ONCHAR(argument
+	// list, string, length), and PLIG$SET_ONSOURCE and
+	// PLIG$SET_ONCHAR(argument list, value).
+	OnsourceRtn    = "PLIG$ONSOURCE"
+	OncharRtn      = "PLIG$ONCHAR"
+	SetOnsourceRtn = "PLIG$SET_ONSOURCE"
+	SetOncharRtn   = "PLIG$SET_ONCHAR"
+
 	// DatafieldRtn is DATAFIELD()'s (PHASE-134), the bad assignment's
 	// text that raised NAME.
 	DatafieldRtn = "PLIG$DATAFIELD"

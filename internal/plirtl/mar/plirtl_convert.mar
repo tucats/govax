@@ -403,8 +403,11 @@ F_FRAME		= 36+F_SPARE+F_SIZE+16	; the frame's size
 ; read as an arithmetic constant (A.1.4), blanks at either end, then an
 ; optional sign, digits with at most one point (at least one digit), and
 ; optionally E (or e), an optional sign, and digits; a null or blank
-; string is 0. Anything else is the ERROR condition, PLIG$ERROR code 8,
-; whose cause is PLI$_CNVERR.
+; string is 0. Anything else is IBM's CONVERSION condition (a govax
+; extension, PLIG$$CONVERSION), which with no ON-unit for it is the ERROR
+; condition, PLIG$ERROR code 8, whose cause is PLI$_CNVERR, as VAX-11
+; PL/I raises it; after a CONVERSION ON-unit fixes the text, the
+; conversion begins again with it.
 ; (Internal/pli/sema's ParseNumber reads by the same rule when compiling.)
 ;
 ; target is class SD, packed (DSC$W_LENGTH p digits, DSC$B_SCALE -q) or
@@ -431,7 +434,7 @@ T_FRAME		= 60			; the frame's size
 
 	.ENTRY	PLIG$CVT_FROM_TEXT,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11,DV>
 	SUBL2	#T_FRAME,SP
-	MOVL	4(AP),R0		; the source
+100$:	MOVL	4(AP),R0		; the source (again after CONVERSION)
 	MOVZWL	DSC$W_LENGTH(R0),R6	; its length
 	MOVL	DSC$A_POINTER(R0),R7	;  and characters
 1$:	TSTL	R6			; trailing blanks dropped
@@ -441,8 +444,7 @@ T_FRAME		= 60			; the frame's size
 	BNEQ	3$
 	DECL	R6
 	BRB	1$
-9$:	PUSHL	#8			; not a number: ERROR, PLI$_CNVERR
-	CALLS	#1,G^PLIG$ERROR
+9$:	BRW	101$			; not a number: CONVERSION
 3$:	SKPC	#^A/ /,R6,(R7)		; leading blanks skipped
 	MOVL	R0,R10			; the text's length
 	MOVL	R1,R11			;  and its first character
@@ -523,8 +525,7 @@ T_FRAME		= 60			; the frame's size
 	BLBC	R1,32$
 	MNEGL	T_EXP(FP),T_EXP(FP)
 	BRB	32$
-29$:	PUSHL	#8			; not a number: ERROR, PLI$_CNVERR
-	CALLS	#1,G^PLIG$ERROR
+29$:	BRW	101$			; not a number: CONVERSION
 30$:	BBC	#2,R9,29$		; no digit at all
 	;
 	; A floating target: OTS$CVT_T_x(text, value, digits-in-fraction,
@@ -555,9 +556,15 @@ T_FRAME		= 60			; the frame's size
 36$:	CALLS	#5,G^OTS$CVT_T_G
 	BRB	40$
 38$:	CALLS	#5,G^OTS$CVT_T_H
-40$:	BLBS	R0,90$
-	PUSHL	#8			; too large: ERROR, PLI$_CNVERR
+40$:	BLBC	R0,102$
+	BRW	90$
+102$:	PUSHL	#8			; too large: ERROR, PLI$_CNVERR
 	CALLS	#1,G^PLIG$ERROR
+101$:	PUSHL	#0			; not a number: IBM's CONVERSION
+	PUSHL	4(AP)			;  (PLIRTL_CONDITION's
+	CALLS	#2,G^PLIG$$CONVERSION	;  PLIG$$CONVERSION), which returns
+	MOVL	R0,4(AP)		;  only with the text fixed: again,
+	BRW	100$			;  with that
 	;
 	; A packed target: k = n + e - f + q in R1, the digits read in R2,
 	; the shift in R8 (CVTSP changes R0 to R3).
@@ -692,7 +699,8 @@ T_FRAME		= 60			; the frame's size
 ; PLI$_CNVERR). Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$CVT_TEXT_BITS,^M<R2,R3,R4,R5,R6,R7>
-	MOVL	4(AP),R6		; the characters' descriptor
+100$:	MOVL	4(AP),R6		; the characters' descriptor (again
+					;  after CONVERSION)
 	MOVL	8(AP),R7		; the bits'
 	MOVZWL	DSC$W_LENGTH(R6),R4	; the characters
 	MOVL	DSC$A_POINTER(R6),R3
@@ -717,8 +725,11 @@ T_FRAME		= 60			; the frame's size
 	BRB	20$
 30$:	MOVL	#SS$_NORMAL,R0
 	RET
-90$:	PUSHL	#8			; not a bit: ERROR, PLI$_CNVERR
-	CALLS	#1,G^PLIG$ERROR
+90$:	PUSHL	#1			; not a bit: IBM's CONVERSION
+	PUSHL	4(AP)			;  (PLIRTL_CONDITION's
+	CALLS	#2,G^PLIG$$CONVERSION	;  PLIG$$CONVERSION), which returns
+	MOVL	R0,4(AP)		;  only with the text fixed: again,
+	BRW	100$			;  with that
 
 ;
 ; FLOAT_ITEM(descriptor)

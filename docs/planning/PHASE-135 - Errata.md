@@ -212,7 +212,9 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
 1. **A normal return from an ERROR ON-unit for a GET's conversion** ends the
    image, as every ERROR GOVAX$PLIRTL raises does; Phase 128's A.14 (going on
    with the next item) is not done. IBM's CONVERSION condition with ONSOURCE
-   and ONCHAR would be the way to do it well (A.10, group C). **M.**
+   and ONCHAR would be the way to do it well (A.10, group C). **M.** *(Resolved in Phase 135, subtask 12: a CONVERSION ON-unit that fixes the
+   field with ONSOURCE or ONCHAR has the conversion begin again and the
+   GET go on; an ERROR ON-unit's normal return still ends the image.)*
 2. **A GOTO out of an ON-unit during PUT STRING or GET STRING** leaves the
    statement's FCB (and a GET's field buffer) allocated (Phase 128). **S to M.**
 3. **The PUT path is per call** (Phase 131's subtask 11): IO_BEGIN, an IO_PUT
@@ -579,7 +581,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 12. **Extensions C2 and C3**: CONVERSION with ONSOURCE and ONCHAR, and
     with it A.4.1 (an ON-unit's return going on with the next item);
     SUBSCRIPTRANGE, STRINGRANGE, and SIZE with condition prefixes and
-    `/CHECK`.
+    `/CHECK`. (done 2026-12-02; condition prefixes and SIZE left.)
 13. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
     the simh VAX, oracle tests; DEVIATIONS.md's two entries settled.
 14. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
@@ -870,3 +872,26 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   default is a message only, so an ERROR ON-unit sees it here (govax's,
   noted in PLI.md). Tests: corpus `ibmints` (worked by hand). PLI.md
   chapter 19, PLI-INTERNALS.md 19.9, HELP PLI.
+- **2026-12-02:** Subtask 12, C2 and C3. **CONVERSION** (C2): PLIGRTL's
+  text conversions call PLIG$$CONVERSION, which copies the text with the
+  bad character's position (govax's rule: the first that can't stand in
+  such a string, else the first nonblank) and signals PLI$_CNVERR as
+  condition 14; only an ON CONVERSION unit takes it (not ANYCONDITION);
+  ONSOURCE() and ONCHAR() read it and, assigned to, fix it, and the
+  conversion begins again; unfixed or untaken, PLIG$ERROR(8) is raised
+  from PLIG$$CONVERSION as before. Raising it in the main handler was
+  tried first and missed the main procedure's ON ERROR (a nested signal
+  skips the frames being handled). A GET's field the same, so A.4.1 is
+  done that way. PLIGRTL: PLIG$ONSOURCE, PLIG$ONCHAR, PLIG$SET_ONSOURCE,
+  PLIG$SET_ONCHAR at 560 to 584, GSMATCH 1,41, PCALC regenerated.
+  `cnverr`, `cnvget`, and `biterr`'s tracebacks show one more library
+  frame, PLIG$$CONVERSION's (their messages unchanged). A picture's, an
+  edit's, and a too large number's failures stay ERROR. **SUBSCRIPTRANGE,
+  STRINGRANGE** (C3): PLIG$ERROR's `/CHECK` codes signal their cause
+  first, conditions 15 and 16, their own ON-units only, then ERROR;
+  STRINGRANGE's normal return is ERROR too (govax's; IBM revises SUBSTR).
+  Left: condition prefixes (still LEFTOUT; `/CHECK` turns the checks
+  on) and SIZE (VAX-11's FIXEDOVERFLOW). Tests: corpus `conversion`, the
+  variant `ranges` (/CHECK), golden `conditions` (CONVERSION now a
+  condition). PLI.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md
+  19.10, HELP PLI.

@@ -1,0 +1,11 @@
+CONVERSION of [1O5] at [O]
+N                  105  tries                1
+CONVERSION of [12X] at [X]
+N                   99  tries                2
+CONVERSION of [1201] at [2]
+B       '1101'B tries                3
+CONVERSION of [4O] at [O]
+GET                 40               7  tries                4
+ERROR, ONCODE          1999195
+errors               1  tries                4
+  $STATUS == "%X00000001"

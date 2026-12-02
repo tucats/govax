@@ -1,0 +1,8 @@
+SUBSCRIPTRANGE               1
+STRINGRANGE                  1
+SUBSCRIPTRANGE returns               2
+then ERROR                   1
+signaled STRINGRANGE                 2
+after SIGNAL                 2
+             2               2               1
+  $STATUS == "%X00000001"

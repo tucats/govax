@@ -820,6 +820,13 @@ const (
 	FnIsll
 	FnIsrl
 	FnRaise2
+
+	// FnOnsource and FnOnchar are IBM's ONSOURCE() and ONCHAR() in a
+	// CONVERSION ON-unit (conditions.go): the text a conversion couldn't
+	// convert, CHARACTER(255) VARYING, and its bad character; each a
+	// pseudovariable too, to fix it.
+	FnOnsource
+	FnOnchar
 )
 
 // fnNames are the built-ins' names.
@@ -832,7 +839,7 @@ var fnNames = [...]string{
 	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY", "DATAFIELD", "LINENO", "PAGENO",
 	"DATE", "TIME", "DIMENSION", "HBOUND", "LBOUND",
 	"REVERSE", "INDEXR", "SEARCHR", "VERIFYR", "TALLY", "MAXLENGTH", "DATETIME",
-	"IAND", "IOR", "IEOR", "ISLL", "ISRL", "RAISE2",
+	"IAND", "IOR", "IEOR", "ISLL", "ISRL", "RAISE2", "ONSOURCE", "ONCHAR",
 }
 
 // String is the built-in's name.

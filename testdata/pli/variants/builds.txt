@@ -21,3 +21,4 @@ numfmts   numfmts.out
 numfmts   numfmtsg.out   /G_FLOAT
 checks    checks.out     /CHECK
 checks    checks.out     /CHECK=BOUNDS/NOOPTIMIZE
+ranges    ranges.out     /CHECK

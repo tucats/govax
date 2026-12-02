@@ -4070,3 +4070,29 @@ warning, so an unhandled one is reported and the program goes on. A
 `CONDITION` attribute declares a name of a class of its own
 (`ConditionName`), with no storage; a name ON, SIGNAL, or REVERT
 `CONDITION(c)` meets undeclared is declared so in the outermost block.
+
+### 19.10 CONVERSION, SUBSCRIPTRANGE, and STRINGRANGE
+
+IBM's CONVERSION is signaled where VAX-11 PL/I raised ERROR with
+PLI$_CNVERR: PLIG$CVT_FROM_TEXT's and PLIG$CVT_TEXT_BITS's failures call
+PLIG$$CONVERSION (`plirtl_condition.mar`). It copies the text into a block
+of virtual memory with the bad character's position and a "fixed" flag,
+and signals PLI$_CNVERR with the block's address. COND_MAP makes that
+CONVERSION, number 14, and SEARCH_FRAME gives it only to an ON CONVERSION
+unit (or a VAXCONDITION for that value), never to ANYCONDITION, so a
+VAX-11 program's handlers see what they always have. PLIG$MAIN_HANDLER lets
+an untaken one return. When the signal returns, PLIG$$CONVERSION looks at
+the flag: set (ONSOURCE() = or ONCHAR() = ran, PLIG$SET_ONSOURCE or
+SET_ONCHAR), it returns the copy's descriptor, which the routine puts in
+its argument list and begins again with; clear, it calls PLIG$ERROR(8)
+itself, outside the handler. Raising ERROR inside the main handler was
+the first try, and wrong: a nested signal skips the frames being handled,
+so the main procedure's ERROR ON-unit was never found. A GET's field goes
+through the same routine, so a fixed field is converted and the GET goes
+on with its next item (A.4.1).
+
+SUBSCRIPTRANGE and STRINGRANGE take the same road with less: PLIG$ERROR,
+given one of `/CHECK`'s codes (10 to 20), first signals the cause itself,
+PLI$_SUBRANGEn or PLI$_SUBSTR2 or 3, which COND_MAP makes condition 15 or
+16 and only their own ON-units take; when that returns, ERROR follows as
+before.

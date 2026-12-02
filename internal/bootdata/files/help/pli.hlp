@@ -466,6 +466,8 @@
      DATETIME()             yyyymmddhhmmssttt
      REM IAND IOR IEOR INOT ISLL ISRL RAISE2 PRECISION SUBTRACT
      DCL C CONDITION; ON CONDITION(C) ...; SIGNAL CONDITION(C);
+     ON CONVERSION ... ONSOURCE() = '0';   fix a conversion's text
+     ON SUBSCRIPTRANGE, ON STRINGRANGE     under /CHECK=BOUNDS
 
 2 Qualifiers
 /CHECK

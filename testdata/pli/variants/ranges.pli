@@ -1,0 +1,45 @@
+/* IBM's SUBSCRIPTRANGE and STRINGRANGE (govax extensions), under /CHECK:
+   each taken by its own ON-unit before VAX-11 PL/I's ERROR, which follows
+   when the ON-unit returns. */
+RANGES: PROCEDURE OPTIONS(MAIN);
+    DECLARE A(3) FIXED BINARY(31) INITIAL(1, 2, 3), (I, J) FIXED BINARY(31);
+    DECLARE S CHARACTER(5) INITIAL('ABCDE'), T CHARACTER(5) VARYING;
+    DECLARE (SUBS, STRS, ERRS) FIXED BINARY(31) INITIAL(0);
+
+    ON SUBSCRIPTRANGE BEGIN;
+        SUBS = SUBS + 1;
+        PUT SKIP LIST('SUBSCRIPTRANGE', SUBS);
+        GOTO NEXT1;
+    END;
+    I = 4;
+    J = A(I);
+NEXT1:
+    ON STRINGRANGE BEGIN;
+        STRS = STRS + 1;
+        PUT SKIP LIST('STRINGRANGE', STRS);
+        GOTO NEXT2;
+    END;
+    I = 7;
+    T = SUBSTR(S, I, 1);
+NEXT2:
+    /* An ON-unit that returns: ERROR follows. */
+    ON SUBSCRIPTRANGE BEGIN;
+        SUBS = SUBS + 1;
+        PUT SKIP LIST('SUBSCRIPTRANGE returns', SUBS);
+    END;
+    ON ERROR BEGIN;
+        ERRS = ERRS + 1;
+        PUT SKIP LIST('then ERROR', ERRS);
+        GOTO NEXT3;
+    END;
+    I = 0;
+    J = A(I);
+NEXT3:
+    ON STRINGRANGE BEGIN;
+        STRS = STRS + 1;
+        PUT SKIP LIST('signaled STRINGRANGE', STRS);
+    END;
+    SIGNAL STRINGRANGE;
+    PUT SKIP LIST('after SIGNAL', STRS);
+    PUT SKIP LIST(SUBS, STRS, ERRS);
+END RANGES;

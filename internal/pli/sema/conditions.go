@@ -50,25 +50,47 @@ const (
 	// assign (PHASE-134's A.7). It is govax's extension from IBM's PL/I,
 	// signaled as VMS's own PLI$_NAME.
 	CondName
+
+	// CondConversion is IBM's CONVERSION (a govax extension): a character
+	// a conversion can't take, signaled as PLI$_CNVERR by the run-time
+	// library, whose ON-unit may fix the text with ONSOURCE or ONCHAR
+	// for the conversion to begin again. With no ON-unit it is ERROR, as
+	// VAX-11 PL/I raises it; ANYCONDITION doesn't take it.
+	CondConversion
+
+	// CondSubscriptrange and CondStringrange are IBM's SUBSCRIPTRANGE and
+	// STRINGRANGE (govax extensions): under /CHECK=BOUNDS, a subscript
+	// outside its bounds, or SUBSTR's position or length outside its
+	// string, signaled as its cause (PLI$_SUBRANGEn, PLI$_SUBSTR2 or 3)
+	// before the ERROR VAX-11 PL/I raises, which follows if the ON-unit
+	// returns. ANYCONDITION doesn't take them.
+	CondSubscriptrange
+	CondStringrange
 )
 
 // conditionNames are Table 15-1's conditions, and NAME, by name. VAX-11
 // PL/I's manuals give no abbreviations.
 var conditionNames = map[string]CondCode{
-	"ANYCONDITION":  CondAny,
-	"ENDFILE":       CondEndfile,
-	"ENDPAGE":       CondEndpage,
-	"ERROR":         CondError,
-	"FINISH":        CondFinish,
-	"FIXEDOVERFLOW": CondFixedOverflow,
-	"KEY":           CondKey,
-	"OVERFLOW":      CondOverflow,
-	"UNDEFINEDFILE": CondUndefinedFile,
-	"UNDERFLOW":     CondUnderflow,
-	"VAXCONDITION":  CondVax,
-	"CONDITION":     CondVax, // IBM's CONDITION(name): its value (programmerCondition)
-	"ZERODIVIDE":    CondZeroDivide,
-	"NAME":          CondName,
+	"ANYCONDITION":   CondAny,
+	"ENDFILE":        CondEndfile,
+	"ENDPAGE":        CondEndpage,
+	"ERROR":          CondError,
+	"FINISH":         CondFinish,
+	"FIXEDOVERFLOW":  CondFixedOverflow,
+	"KEY":            CondKey,
+	"OVERFLOW":       CondOverflow,
+	"UNDEFINEDFILE":  CondUndefinedFile,
+	"UNDERFLOW":      CondUnderflow,
+	"VAXCONDITION":   CondVax,
+	"CONDITION":      CondVax, // IBM's CONDITION(name): its value (programmerCondition)
+	"ZERODIVIDE":     CondZeroDivide,
+	"NAME":           CondName,
+	"CONVERSION":     CondConversion,
+	"CONV":           CondConversion,
+	"SUBSCRIPTRANGE": CondSubscriptrange,
+	"SUBRG":          CondSubscriptrange,
+	"STRINGRANGE":    CondStringrange,
+	"STRG":           CondStringrange,
 }
 
 // conditionValues are the condition values SIGNAL signals for each PL/I
@@ -77,18 +99,21 @@ var conditionNames = map[string]CondCode{
 // UNDERFLOW, so theirs are Table 17-1's ONCODE values, SS$_FLTOVF and
 // SS$_FLTUND (Part A's A.16, unconfirmed).
 var conditionValues = map[CondCode]string{
-	CondAny:           "PLI$_ANYCOND",
-	CondEndfile:       "PLI$_ENDFILE",
-	CondEndpage:       "PLI$_ENDPAGE",
-	CondError:         "PLI$_ERROR",
-	CondFinish:        "PLI$_FINISH",
-	CondFixedOverflow: "PLI$_FIXOVF",
-	CondKey:           "PLI$_KEY",
-	CondOverflow:      "SS$_FLTOVF",
-	CondUndefinedFile: "PLI$_UNDFILE",
-	CondUnderflow:     "SS$_FLTUND",
-	CondZeroDivide:    "PLI$_ZERODIV",
-	CondName:          "PLI$_NAME",
+	CondAny:            "PLI$_ANYCOND",
+	CondEndfile:        "PLI$_ENDFILE",
+	CondEndpage:        "PLI$_ENDPAGE",
+	CondError:          "PLI$_ERROR",
+	CondFinish:         "PLI$_FINISH",
+	CondFixedOverflow:  "PLI$_FIXOVF",
+	CondKey:            "PLI$_KEY",
+	CondOverflow:       "SS$_FLTOVF",
+	CondUndefinedFile:  "PLI$_UNDFILE",
+	CondUnderflow:      "SS$_FLTUND",
+	CondZeroDivide:     "PLI$_ZERODIV",
+	CondName:           "PLI$_NAME",
+	CondConversion:     "PLI$_CNVERR",
+	CondSubscriptrange: "PLI$_SUBRANGE",
+	CondStringrange:    "PLI$_SUBSTR2",
 }
 
 // IsFile reports whether the condition is a file's, written with the
@@ -370,6 +395,8 @@ func (a *analyzer) onBuiltin(c *builtinCall, fn Fn) Expr {
 		FnOnfile:     VaryingChar(OnfileLength),
 		FnOnkey:      VaryingChar(OnkeyLength),
 		FnDatafield:  VaryingChar(DatafieldLength),
+		FnOnsource:   VaryingChar(OnkeyLength),
+		FnOnchar:     VaryingChar(1),
 	}[fn]
 
 	if !a.inOnUnit {

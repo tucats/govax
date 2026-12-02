@@ -4584,6 +4584,8 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$INDEXR(s, c, n)`, `PLIG$SEARCHR(s, c, n)`, `PLIG$VERIFYR(s, c, n)` | 520, 528, 536 | INDEXR, SEARCHR, VERIFYR (IBM's): INDEX's, SEARCH's, and VERIFY's position searching back from position n, a longword by value; 0 if n is outside 0 to s's length. |
 | `PLIG$TALLY(s, c)` | 544 | TALLY (IBM's): how many places in s c starts at, overlapping ones too. |
 | `PLIG$DATETIME(string)` | 552 | DATETIME() (IBM's): `yyyymmddhhmmssttt` written to 17 bytes, as DATE's. |
+| `PLIG$ONSOURCE(argument list, string, length)`, `PLIG$ONCHAR(...)` | 560, 568 | ONSOURCE() and ONCHAR() (IBM's) in a CONVERSION ON-unit, as ONKEY's. |
+| `PLIG$SET_ONSOURCE(argument list, value)`, `PLIG$SET_ONCHAR(...)` | 576, 584 | `ONSOURCE() =` and `ONCHAR() =`: the CONVERSION's text fixed, for the conversion to begin again. |
 
 **Files** are PLIGRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)
@@ -5463,6 +5465,27 @@ written with, each fitted to VAX-11 PL/I where the two meet:
   with no ON-unit for it is PL/I's ERROR with the VAXCONDITION message, a
   warning, and the program goes on (IBM's default is only a message: an
   ERROR ON-unit sees it here).
+- **CONVERSION, ONSOURCE, and ONCHAR**: a character a conversion can't
+  take (a character string to a number, or to a bit string) is
+  `CONVERSION` before the ERROR VAX-11 PL/I raises. In its ON-unit,
+  `ONSOURCE()` is the text being converted (at most 255 characters) and
+  `ONCHAR()` its bad character: the first that can't stand in such a
+  string, or the first nonblank (govax's rule). Assigning to either,
+  `ONSOURCE() = '99';` or `ONCHAR() = '0';`, fixes the text, and when the
+  ON-unit returns the conversion begins again with it, a GET's item too,
+  the GET going on with the next. An ON-unit that returns without fixing
+  it, or none at all, is ERROR with `PLI$_CNVERR`, as before; a VAX-11
+  program's ANYCONDITION ON-unit isn't given CONVERSION, so it sees what it
+  always has. A picture's or an edit's bad characters, and a number too
+  large, are still ERROR.
+- **SUBSCRIPTRANGE and STRINGRANGE** (`SUBRG`, `STRG`): under
+  `/CHECK=BOUNDS`, a subscript outside its bounds, or SUBSTR's position or
+  length outside its string, is the condition first, then, if its ON-unit
+  returns, the ERROR VAX-11 PL/I raises (IBM's rule for SUBSCRIPTRANGE;
+  for STRINGRANGE IBM goes on with a revised SUBSTR, which govax doesn't).
+  ANYCONDITION doesn't take them. Condition prefixes, `(SUBRG):`, aren't
+  here: `/CHECK` turns the checks on, and IBM's SIZE condition isn't
+  either (FIXEDOVERFLOW is VAX-11 PL/I's).
 - **Hexadecimal constants**: `'414243'X` is the characters `ABC`, two hex
   digits each, and `'FF'XN` a FIXED BINARY(31) value, 1 to 8 digits as a
   longword's bits, so `'FFFFFFFF'XN` is -1. An underscore between digits
