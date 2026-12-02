@@ -709,6 +709,10 @@ func (w *walker) stmt(st ir.Stmt) {
 			w.float(a, false)
 		}
 
+		if s.Long != nil {
+			w.readMem(*s.Long, 4)
+		}
+
 		w.float(s.To, true)
 		w.collect.Raises = true
 	case *ir.When:

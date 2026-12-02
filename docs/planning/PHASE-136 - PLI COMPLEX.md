@@ -1,6 +1,6 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtasks 1 to 4 done);
+**Status:** under way 2026-12-02 (subtasks 1 to 5 done);
 planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
@@ -104,7 +104,8 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
 3. **Arithmetic and comparisons**, FLOAT then FIXED. (done 2026-12-02)
 4. **Built-ins and pseudovariables**, and the mathematical built-ins.
    (done 2026-12-02)
-5. **Complex H_floating routines** in the run-time library.
+5. **Complex H_floating routines** in the run-time library. (done
+   2026-12-02)
 6. **Conversions**, strings included.
 7. **Stream I/O**: LIST, EDIT's C item, DATA.
 8. **The debugger.**
@@ -178,6 +179,25 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   allowed %s"). The functions of complex constants aren't folded (no
   complex model in `mthfn`). Tests: sema golden `complexfns`, corpus
   `cplxfns` (D_floating, six decimals, checked against Python's cmath).
+- **2026-12-02:** Subtask 5, the complex H_floating routines. PLIRTL_COMPLEX
+  has PLIG$DIVCH, PLIG$CHABS, CHSQRT, CHEXP, CHLOG, CHSIN, CHCOS, CHPOWJ,
+  CHPOW, and CPOWH (IBM's special cases, then CHPOW), vector 616 to 688,
+  GSMATCH 1,43: FTNRTL's FTN$CH routines' instructions in the same order
+  (so PL/I and FORTRAN agree), composed from MTHRTL's real H routines.
+  `MathCall` gained `Long`, a longword by reference after the floating
+  arguments (CHPOWJ's exponent), which the optimizer reads as such; the
+  optimizer's `floatPlace` now sizes a complex operand as both parts (it
+  had taken the format's size, half a complex value: a store of the
+  imaginary part could have been thought dead). ABS of a complex value
+  now honours the place its caller asks it computed into (`X = ABS(Z)` had
+  stored nothing). `TestPLIComplexHAccuracy` (internal/console) runs every
+  routine on six arguments under /G_FLOAT, with MTHRTL's G routines beside
+  them, reads each result's bits (UNSPEC through B4), and measures it
+  against a 400-bit model (`mthfn`'s big functions): G within 1 unit of
+  the last place at the value's modulus, H within 8 (measured: every
+  function within 1 but the complex power, 5.8, its EXP magnifying LOG's
+  last-place error). Variant `cplxfmts`, with and without /G_FLOAT.
+  PCALC.EXE rebuilt.
 
 # Part A — the survey (2026-12-02)
 

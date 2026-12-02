@@ -253,6 +253,11 @@ func (rw *rewriter) stmt(st ir.Stmt) {
 			s.Args[i] = rw.float(s.Args[i], false)
 		}
 
+		if s.Long != nil {
+			long := rw.readMem(*s.Long)
+			s.Long = &long
+		}
+
 		s.To = rw.float(s.To, true)
 	case *ir.When:
 		if !rw.inner {

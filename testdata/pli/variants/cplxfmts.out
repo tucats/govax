@@ -1,0 +1,27 @@
+%PLIG-W-FLOATPREC, Z is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
+  at line 6 of DUA1:[000000]CPLXFMTS.PLI;1
+      DECLARE (Z, W, R) COMPLEX FLOAT BINARY(113), X FLOAT BINARY(113);
+                                      ^
+%PLIG-W-FLOATPREC, W is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
+  at line 6 of DUA1:[000000]CPLXFMTS.PLI;1
+      DECLARE (Z, W, R) COMPLEX FLOAT BINARY(113), X FLOAT BINARY(113);
+                                      ^
+%PLIG-W-FLOATPREC, R is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
+  at line 6 of DUA1:[000000]CPLXFMTS.PLI;1
+      DECLARE (Z, W, R) COMPLEX FLOAT BINARY(113), X FLOAT BINARY(113);
+                                      ^
+%PLIG-W-FLOATPREC, X is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
+  at line 6 of DUA1:[000000]CPLXFMTS.PLI;1
+      DECLARE (Z, W, R) COMPLEX FLOAT BINARY(113), X FLOAT BINARY(113);
+                                                           ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 4 warning(s), 0 informational message(s)
+ 5.000000000000000E+00
+ 0.000000000000000E+00   2.000000000000000E+00
+ 2.200000000000000E+00  -4.000000000000000E-01
+-2.000000000000000E+00   2.000000000000000E+00
+ 0.000000000000000E+00  -5.000000000000000E-01
+ 1.000000000000000E+00   0.000000000000000E+00
+ 0.000000000000000E+00   0.000000000000000E+00
+ 0.000000000000000E+00   3.141592653589793E+00
+ 1.000000000000000E+00   0.000000000000000E+00
+  $STATUS == "%X00000001"

@@ -101,11 +101,17 @@ func (g *routineGen) mathCall(s *ir.MathCall) {
 		g.emit("PUSHA"+letter, "", of.text)
 	}
 
+	count := len(s.Args)
+
+	if s.Long != nil {
+		push(*s.Long)
+		count++
+	}
+
 	for i := len(s.Args) - 1; i >= 0; i-- {
 		push(s.Args[i].At)
 	}
 
-	count := len(s.Args)
 	h := s.To.Size() > 8
 
 	if h {

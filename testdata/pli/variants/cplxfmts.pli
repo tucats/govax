@@ -1,0 +1,26 @@
+CPLXFMTS: PROCEDURE OPTIONS(MAIN);
+    /* Complex FLOAT BINARY(113) (a govax extension): H_floating under
+       /G_FLOAT, D_floating (precision 53, FLOATPREC) without it. The
+       H_floating complex routines are PLIGRTL's, MTHRTL having none; each
+       value here is exact in both formats but pi. */
+    DECLARE (Z, W, R) COMPLEX FLOAT BINARY(113), X FLOAT BINARY(113);
+    DECLARE N FIXED BINARY(31);
+
+    Z = 3+4I;
+    X = ABS(Z);  PUT SKIP LIST(X);
+    R = SQRT(-4+0I);  PUT SKIP LIST(REAL(R), IMAG(R));
+    W = 1+2I;
+    R = Z / W;  PUT SKIP LIST(REAL(R), IMAG(R));
+    Z = 1+1I;
+    N = 3;
+    R = Z ** N;  PUT SKIP LIST(REAL(R), IMAG(R));
+    N = -2;
+    R = Z ** N;  PUT SKIP LIST(REAL(R), IMAG(R));
+    W = 0;
+    R = Z ** W;  PUT SKIP LIST(REAL(R), IMAG(R));
+    Z = 0;
+    R = Z ** (2+0I);  PUT SKIP LIST(REAL(R), IMAG(R));
+    Z = -1;
+    R = LOG(Z);  PUT SKIP LIST(REAL(R), IMAG(R));
+    R = EXP(0+0I);  PUT SKIP LIST(REAL(R), IMAG(R));
+END CPLXFMTS;

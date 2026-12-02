@@ -230,6 +230,10 @@ func Statement(s Stmt) string {
 			args[i] = floating(a)
 		}
 
+		if s.Long != nil {
+			args = append(args, mem(*s.Long)+".L")
+		}
+
 		return fmt.Sprintf("float %s = %s(%s)", floating(s.To), s.Routine, strings.Join(args, ", "))
 	case *When:
 		text := fmt.Sprintf("when %s {%s}", condition(s.If), statementList(s.Then))
@@ -273,6 +277,10 @@ func packed(p Packed) string {
 
 // floating is a floating operand: its place, then its format's letter.
 func floating(f Floating) string {
+	if f.Complex {
+		return fmt.Sprintf("%s.C%s", mem(f.At), f.Format)
+	}
+
 	return fmt.Sprintf("%s.%s", mem(f.At), f.Format)
 }
 

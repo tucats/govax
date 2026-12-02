@@ -264,7 +264,7 @@ func (l *lowerer) complexOp(e *sema.ComplexOp) Mem {
 			// PLIG$CHPOWJ takes its integer by reference: a longword.
 			n := Mem{Slot: l.temporary(Temporary, 4, "an integer exponent")}
 			l.add(&Assign{To: n, Value: l.long(e.Args[1])})
-			l.add(&MathCall{Routine: complexIntPowers[f], To: to, Args: []Floating{arg(0), {At: n, Format: vaxfloat.F}}})
+			l.add(&MathCall{Routine: complexIntPowers[f], To: to, Args: []Floating{arg(0)}, Long: &n})
 
 			break
 		}

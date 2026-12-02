@@ -2,7 +2,6 @@ package opt
 
 import (
 	"github.com/tucats/govax/internal/pli/ir"
-	"github.com/tucats/govax/internal/vaxfloat"
 )
 
 // Places: which bytes of storage a Mem can be, and whether two places can
@@ -125,19 +124,7 @@ func packedPlace(p ir.Packed) Place {
 
 // floatPlace is a floating operand's place.
 func floatPlace(f ir.Floating) Place {
-	return placeOf(f.At, floatSize(f.Format))
-}
-
-// floatSize is the bytes of a floating format.
-func floatSize(f vaxfloat.Format) int {
-	switch f {
-	case vaxfloat.F:
-		return 4
-	case vaxfloat.H:
-		return 16
-	}
-
-	return 8
+	return placeOf(f.At, f.Size()) // a complex value's both parts
 }
 
 // overlaps reports whether two ranges of bytes of one area share any, a

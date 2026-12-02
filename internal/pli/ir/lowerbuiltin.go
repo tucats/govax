@@ -336,8 +336,17 @@ func (l *lowerer) floatBuiltin(e *sema.BuiltinCall, into *Floating) Floating {
 		defer l.forgetShared()()
 
 		z := Floating{At: l.complexPlace(e.Args[0]), Format: f, Complex: true}
+
+		// The call's result can't go into an indexed place (it changes the
+		// registers an index would be in): a temporary, then moved.
 		r := l.floatTemp(f)
 		l.add(&MathCall{Routine: ComplexFunction(sema.FnAbs, f), To: r, Args: []Floating{z}})
+
+		if into != nil {
+			l.add(&FloatMove{To: *into, From: r})
+
+			return *into
+		}
 
 		return r
 	}

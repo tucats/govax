@@ -805,6 +805,10 @@ type MathCall struct {
 	Routine string
 	To      Floating
 	Args    []Floating
+
+	// Long, when it isn't nil, is a longword passed by reference after
+	// Args: PLIG$CHPOWJ's integer exponent.
+	Long *Mem
 }
 
 // When runs Then if If holds, else Else: a test inside the computing of one
