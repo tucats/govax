@@ -394,7 +394,7 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		// A BIT(*) parameter: its argument's bit string, by a class UBS
 		// descriptor, wherever in a byte it starts (A.11).
 		sym.Type = starBits
-	case set.StarExtent:
+	case set.StarExtent && (set.Data == CharacterData || set.Data == BitData):
 		what := map[bool]string{true: "an array of BIT(*)", false: "an array of CHARACTER(*) VARYING"}[set.Data == BitData]
 		a.notImpl(sym.Pos, what)
 
@@ -420,7 +420,11 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		// CHARACTER(N) BASED's.
 		sym.Type = Type{Kind: AreaValue, Star: true}
 		sym.ExtentAST = set.Extent
-	case set.Data == AreaData && (set.RunTimeExtent || set.StarExtent):
+	case set.Data == AreaData && set.StarExtent:
+		a.notImpl(sym.Pos, "an AREA(*) parameter")
+
+		sym.broken = true
+	case set.Data == AreaData && set.RunTimeExtent:
 		a.notImpl(sym.Pos, "an AREA whose extent isn't a constant, unless it is BASED")
 
 		sym.broken = true

@@ -21,6 +21,8 @@ import (
 //	                    left's length stored; the result is that part of s
 //	BOOL(x,y,z)         PLIG$BIT_OP(z's 4 bits, x, y, result), z's bits
 //	                    being the truth table in BIT_OP's own form
+//	DATE(), TIME()      PLIG$DATE(string), PLIG$TIME(string): yymmdd or
+//	                    hhmmssxx written to a 6- or 8-byte temporary
 //
 // A result whose longest is known when compiling is a frame temporary; one
 // whose length is known only when the program runs (COPY of a computed
@@ -33,6 +35,8 @@ const (
 	StringCopy      = "PLIG$COPY"
 	StringTranslate = "PLIG$TRANSLATE"
 	StringTrim      = "PLIG$TRIM"
+	DateRtn         = "PLIG$DATE"
+	TimeRtn         = "PLIG$TIME"
 )
 
 // frameLimit is the longest string the frame is given a temporary for when
@@ -126,6 +130,14 @@ func (l *lowerer) stringCall(e *sema.BuiltinCall) Text {
 		l.add(&Call{Routine: routine, Args: []Value{l.onArgs(), &Addr{Of: dst}, &Addr{Of: length}}})
 
 		return Text{At: dst, Length: e.T.Length, Len: &Load{From: length, W: Long}}
+	case sema.FnDate, sema.FnTime:
+		// DATE() and TIME(): the run-time library writes the 6 or 8
+		// characters into a temporary.
+		routine := map[sema.Fn]string{sema.FnDate: DateRtn, sema.FnTime: TimeRtn}[e.Fn]
+		dst := Mem{Slot: l.temporary(Temporary, e.T.Length, "a "+e.Fn.String()+" value")}
+		l.add(&Call{Routine: routine, Args: []Value{&Addr{Of: dst}}})
+
+		return Text{At: dst, Length: e.T.Length}
 	case sema.FnByte:
 		// BYTE(x): the character of code x mod 128 (19.2).
 		at := Mem{Slot: l.temporary(Temporary, 1, "a BYTE value")}

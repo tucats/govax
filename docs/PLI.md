@@ -38,7 +38,7 @@ describes how the compiler and PLIGRTL work.
 11. [Record input and output, and files](#11-record-input-and-output-and-files)
 12. [Calling VMS from PL/I](#12-calling-vms-from-pli)
 13. [The MACRO file](#13-the-macro-file)
-14. [PLIGRTL, the run-time library](#14-govaxplirtl-the-run-time-library)
+14. [PLIGRTL, the run-time library](#14-pligrtl-the-run-time-library)
 15. [What /OPTIMIZE does](#15-what-optimize-does)
 16. [Listings and debugging](#16-listings-and-debugging)
 17. [Differences from VAX-11 PL/I](#17-differences-from-vax-11-pli)
@@ -126,7 +126,7 @@ The first three say nothing when all is well. PUT LIST writes each item
 as PL/I converts it to a character string: a FIXED BINARY(31) value is
 14 characters, right-justified, whatever its value, and each item after
 the first starts at the next tab stop (every 8 columns) at least one
-blank past the item before. [Chapter 14](#14-govaxplirtl-the-run-time-library)
+blank past the item before. [Chapter 14](#14-pligrtl-the-run-time-library)
 has the whole layout.
 
 `PLI/MACRO SQUARES` writes SQUARES.MAR too, the MACRO-32 the object was
@@ -1858,6 +1858,20 @@ computed n, `HIGH(n)`, or `CHARACTER(x, n)`, is made on the stack and
 given back at the statement's end; for now it may be used only in an
 assignment or a PUT statement (anywhere else it is `NOTIMPL`).
 
+**DATE and TIME** (19.2) read the clock when the program runs: `DATE()`
+is the date as CHARACTER(6), `yymmdd`, and `TIME()` the time of day as
+CHARACTER(8), `hhmmssxx`, `xx` the hundredths of a second. Each is
+written with its empty argument list, or, declared `BUILTIN`, without
+it. (The preprocessor's `DATE()` and `TIME()`, in
+[section 4.4](#44-preprocessor-variables-and-expressions), are the
+compilation's instead.)
+
+```pli
+DECLARE (DATE, TIME) BUILTIN;
+PUT SKIP EDIT('Run on 20', SUBSTR(DATE, 1, 2), '-', SUBSTR(DATE, 3, 2),
+    '-', SUBSTR(DATE, 5, 2), ' at ', SUBSTR(TIME, 1, 4)) (A);
+```
+
 ## 7. Control flow and procedures
 
 This chapter is PL/I's statements that choose and repeat, its blocks and
@@ -2272,7 +2286,20 @@ the call comes from somewhere else. A parameter declared ENTRY is an
 entry variable, its argument an entry constant or another variable, so
 a procedure may be passed to another and called there. Entry values may
 be compared only with `=` and `^=`, and given only to ENTRY variables
-(`%PLIG-E-ENTRYUSE`).
+(`%PLIG-E-ENTRYUSE`); nor can PUT write one (`%PLIG-E-NOTOUTPUT`).
+
+An **array of ENTRY variables** is a table of routines. An element's
+first parenthesized list is its subscripts, and a second, its arguments:
+`CALL E(I)` calls element I with none, `CALL E(I)(X)` passes it X, and a
+function element is invoked as `F(I)()` or `F(I)(X, Y)`. `F(I)` alone
+is the element's entry value, as `F` alone is a scalar variable's:
+
+```pli
+DECLARE OP(3) ENTRY(FIXED BINARY(31), FIXED BINARY(31))
+            RETURNS(FIXED BINARY(31)) VARIABLE;
+OP(1) = ADD; OP(2) = SUB; OP(3) = MUL;
+PUT LIST(OP(K)(7, 3));
+```
 
 **External procedures.** A compilation may hold several external
 procedures, at most one of them OPTIONS(MAIN). Another procedure, in the
@@ -3140,6 +3167,10 @@ PUT FILE(PLAIN) SKIP LIST((A(I), -A(I) DO I = 1 TO 3));
 'It''s  ' 'vary' 12.34 '101'B  3.5000000E+00    -1.25
         1        -1         2        -2         3        -3
 ```
+
+An item must be computational: a pointer, offset, area, label, entry,
+or file value has no characters to be converted to, and is
+`%PLIG-E-NOTOUTPUT`, in PUT EDIT too.
 
 SKIP(n) starts the line n lines on, n−1 of them blank; in a print file
 SKIP(0) goes back to the line's start, to print over it. The file's
@@ -4279,7 +4310,7 @@ hundredths. H holds 1.6875 as 27 sixteenths; `H + 1` adds 16 sixteenths,
 and X is that integer made F_floating and multiplied by `TOUR.$K3`,
 `.LONG ^X00003E80`, F_floating's 1/16. A conversion the VAX has no
 instruction for, FIXED DECIMAL to or from FLOAT, is a call of PLIGRTL
-([chapter 14](#14-govaxplirtl-the-run-time-library)), and a power or a
+([chapter 14](#14-pligrtl-the-run-time-library)), and a power or a
 mathematical function a call of OTS$ or MTHRTL.
 
 ## 14. PLIGRTL, the run-time library
@@ -4383,6 +4414,7 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$IO_GET_NAME(state, table, subscripts)` | 472 | A GET DATA's next assignment's name, up to its equals sign, found in the statement's name table (a descriptor of `0A 2X 0IN.PRICE.RETAIL`: each entry its subscripts' count and its name); its subscripts written to eight longwords. Returns the entry's number, or 0 at the statement's semicolon or its input's end. |
 | `PLIG$IO_DATA_NAME(state)` | 480 | A GET DATA's subscript outside its dimension's bounds: the assignment's value passed over, and the NAME condition. |
 | `PLIG$DATAFIELD(argument list, string, length)` | 488 | DATAFIELD() in an ON-unit: the bad assignment that raised NAME (or a GET STRING's ERROR whose cause is `PLI$_NAME`), as ONKEY's. |
+| `PLIG$DATE(string)`, `PLIG$TIME(string)` | 496, 504 | DATE() and TIME(): `yymmdd` or `hhmmssxx` written to the 6 or 8 bytes at string's address (not a descriptor), from `$NUMTIM`. |
 
 **Files** are PLIGRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)

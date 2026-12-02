@@ -1,9 +1,10 @@
-	.TITLE	PLIRTL_CONTROL - PLIGRTL's version, STOP, and ERROR
+	.TITLE	PLIRTL_CONTROL - PLIGRTL's version, STOP, ERROR, DATE, and TIME
 	.IDENT	/V1.0/
 ;
 ; The routines of PLIGRTL that control a program as a whole:
-; PLIG$VERSION, which says which library a program is running with, and
-; PLIG$STOP, which is PL/I's STOP statement.
+; PLIG$VERSION, which says which library a program is running with,
+; PLIG$STOP, which is PL/I's STOP statement, and PLIG$DATE and
+; PLIG$TIME, the DATE() and TIME() built-ins.
 ;
 ; Like every routine of the library, each is called with CALLS or CALLG,
 ; by the VAX calling standard: AP points at the argument list, whose
@@ -194,5 +195,55 @@ ERROR_COUNT	= 20
 	PUSHL	#PLI$_ERROR
 	CALLS	R4,G^LIB$SIGNAL
 	$EXIT_S	#PLI$_ERROR		; an ON-unit ended normally
+
+;
+; PLIG$DATE(string)
+; PLIG$TIME(string)
+;
+; DATE() and TIME() (Programming in VAX-11 PL/I, 19.2): the date the
+; program runs as six characters, yymmdd, and the time of day as eight,
+; hhmmssxx, xx the hundredths of a second. string is the address of 6 or
+; 8 bytes (not a descriptor: the compiler gives each a temporary of its
+; own). Both read the clock with $NUMTIM, which fills seven words: the
+; year, month, day, hour, minute, second, and hundredths.
+;
+	.ENTRY	PLIG$DATE,^M<R2,R3,R4>
+	SUBL2	#16,SP			; room for $NUMTIM's seven words
+	MOVL	SP,R2
+	$NUMTIM_S TIMBUF=(R2)
+	MOVL	4(AP),R3		; where the characters go
+	MOVZWL	(R2)+,R0		; the year,
+	CLRL	R1			;  its last two digits (EDIV divides
+	EDIV	#100,R0,R4,R0		;  a quadword: R0 the low half)
+	BSBB	TWO_DIGITS
+	MOVL	#2,R4			; then the month and the day
+	BRB	CLOCK_FIELDS
+
+	.ENTRY	PLIG$TIME,^M<R2,R3,R4>
+	SUBL2	#16,SP
+	MOVL	SP,R2
+	$NUMTIM_S TIMBUF=(R2)
+	MOVL	4(AP),R3
+	ADDL2	#6,R2			; past the year, month, and day
+	MOVL	#4,R4			; the hour, minute, second, hundredths
+;
+; CLOCK_FIELDS: R4 words from R2 onward, two digits each, written at R3.
+;
+CLOCK_FIELDS:
+10$:	MOVZWL	(R2)+,R0
+	BSBB	TWO_DIGITS
+	SOBGTR	R4,10$
+	RET
+;
+; TWO_DIGITS: R0, 0 to 99, as two decimal digits at R3, R3 moved past
+; them. R1 is changed.
+;
+TWO_DIGITS:
+	DIVL3	#10,R0,R1		; the tens
+	ADDB3	#^A/0/,R1,(R3)+
+	MULL2	#10,R1
+	SUBL2	R1,R0			; the units
+	ADDB3	#^A/0/,R0,(R3)+
+	RSB
 
 	.END

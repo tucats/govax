@@ -151,6 +151,12 @@ func (a *analyzer) functionRef(sym *Symbol, name *ast.Name, written []ast.Expr, 
 		return &broken{pos: pos}
 	}
 
+	return a.invoke(callee, name, written, pos)
+}
+
+// invoke is a function reference's invocation of callee, named by name,
+// with its written arguments: of the callee's RETURNS type.
+func (a *analyzer) invoke(callee Callee, name *ast.Name, written []ast.Expr, pos source.Pos) Expr {
 	sig := callee.Sig
 
 	if sig.ResultBy == NoResult {

@@ -204,3 +204,54 @@ func TestDollarNames(t *testing.T) {
 		}
 	}
 }
+
+// TestEmptySwitch checks that a Switch with no targets is a branch to its
+// default and no CASEL, whose limit of -1 would be read unsigned. Nothing
+// the IR makes now has none, so the test empties a label array's.
+func TestEmptySwitch(t *testing.T) {
+	t.Parallel()
+
+	var messages diag.List
+
+	lines := []string{
+		"S: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE I FIXED BINARY(31);",
+		"    I = 2;",
+		"    GOTO L(I);",
+		"L(1): I = 3;",
+		"L(2): I = 4;",
+		"END S;",
+	}
+	pre := prep.Process([]*source.File{{Spec: "T.PLI", Lines: lines}}, prep.Options{}, &messages)
+	prog := sema.Analyze(parse.Parse(pre.Tokens, &messages), &messages)
+
+	if messages.Failed() {
+		t.Fatalf("%v", messages.Messages())
+	}
+
+	lowered := ir.Lower(prog)
+	emptied := 0
+
+	for _, r := range lowered.Routines {
+		for _, b := range r.Blocks {
+			if s, ok := b.End.(*ir.Switch); ok {
+				s.Targets = nil
+				emptied++
+			}
+		}
+	}
+
+	if emptied == 0 {
+		t.Fatalf("no Switch in\n%s", ir.Dump(lowered))
+	}
+
+	var w macgen.Writer
+
+	w.Statement("", ".TITLE", "T", "")
+	Generate(&w, lowered, pre.Lines, false, Options{})
+	assemble(t, w.Lines())
+
+	if text := strings.Join(w.Lines(), "\n"); strings.Contains(text, "CASEL") || !strings.Contains(text, "BRW") {
+		t.Errorf("an empty Switch: a CASEL, or no BRW, in\n%s", text)
+	}
+}

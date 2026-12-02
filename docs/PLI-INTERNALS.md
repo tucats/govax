@@ -36,14 +36,15 @@ mechanism is the same.
 9. [Blocks, frames, and calls](#9-blocks-frames-and-calls)
 10. [Storage classes and based data](#10-storage-classes-and-based-data)
 11. [Conditions and ON-units](#11-conditions-and-on-units)
-12. [Stream I/O and PLIGRTL's files](#12-stream-io-and-govaxplirtls-files)
+12. [Stream I/O and PLIGRTL's files](#12-stream-io-and-pligrtls-files)
 13. [Record I/O and ENVIRONMENT](#13-record-io-and-environment)
 14. [VMS: modules, services, and `*` extents](#14-vms-modules-services-and--extents)
 15. [The optimizer](#15-the-optimizer)
 16. [Listings and the debugger](#16-listings-and-the-debugger)
 17. [A whole program: PCALC](#17-a-whole-program-pcalc)
 18. [Data-directed I/O: GET and PUT DATA](#18-data-directed-io-get-and-put-data)
-19. A map of the source (Phase 137)
+19. [The errata](#19-the-errata)
+20. A map of the source (Phase 137)
 
 ## 1. What a compiler does
 
@@ -3659,4 +3660,50 @@ optimizer so. It needed nothing: every read and store is an ordinary
 load or store of that variable in the IR, in the dispatch's arms, which
 the optimizer sees as it sees any other. The corpus programs run the
 same with `/OPTIMIZE` and without.
+
+## 19. The errata
+
+Phase 135 (`planning/PHASE-135 - Errata.md`) surveyed what the PL/I
+program left behind (every NOTIMPL the compiler can report, every
+phase's deferred items) and is working through the list. Each piece is
+small; together they show where a compiler's gaps tend to hide: in the
+corners between features, each of which works alone.
+
+### 19.1 DATE and TIME, and four defects
+
+**DATE and TIME** were named among the built-ins from the start, so a
+program using them got NOTIMPL rather than "undeclared". They are the
+simplest kind of built-in with a run-time value: no arguments, a string
+of known length. Sema types them (`clockBuiltin`, CHARACTER(6) and (8));
+the IR gives each a frame temporary and calls `PLIG$DATE` or `PLIG$TIME`
+with its address, as it calls `PLIG$ONKEY` for ONKEY; and the library
+(PLIRTL_CONTROL) asks `$NUMTIM` for the seven words of the time and
+writes two digits for each field it wants, the year's last two. The
+compiler passes an address, not a descriptor, because the length is
+the routine's own business: DATE is always six characters.
+
+**An array of ENTRY variables** has two kinds of parenthesized list
+after its name, and the compiler had read the first as arguments:
+`CALL E(1)` said "E takes no arguments". The fix is in where the
+reference is taken apart. `F(I)(X)` parses as an `Apply` whose `Fn` is
+another `Apply`; sema now recognizes that shape when the inner name is
+an array of entries (`isEntryArray`), analyzes the inner one as an
+ordinary element reference, and makes it the callee's `Value`, the same
+field a scalar ENTRY variable's call uses. The IR needed nothing new:
+`callee` already took the routine's address and link from wherever
+`placeOf` finds the value, and an element is just another place.
+
+**PUT of a noncomputational value** (a pointer, label, entry, file, or
+area) went to the IR as if it were FIXED BINARY, so a pointer printed
+as an integer and an entry constant, which has no storage, crashed the
+compiler. PUT converts its items to characters, and these have none, so
+sema now refuses them (NOTOUTPUT), in the LIST and EDIT paths only: PUT
+DATA has its own message for the same rule.
+
+**AREA(\*)'s message** came from a catch-all for `*` extents that
+assumed only strings had them; AREA(\*) now has its own case.
+**An empty `Switch`** (a CASEL with no targets) is a branch to its
+default: CASEL reads its limit unsigned, so a count of zero, a limit
+of -1, would have covered all of memory. Nothing makes one now; the
+code generator is safe if something does.
 

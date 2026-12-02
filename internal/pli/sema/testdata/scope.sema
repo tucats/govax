@@ -31,6 +31,8 @@
 14:5     PUT FILE(SYSPRINT) LIST(I, C)
 15:5     GET FILE(SYSIN) LIST(I)
 18:5     I = UNDECL
+19:5     I = cvt(DATE():CHAR(6)):BIN(15)
+20:5     I = cvt(DATE():CHAR(6)):BIN(15)
 24:5     CALL RESIGNAL
 30:1     STEP(1): I = 2:BIN(5)
 31:1     STEP(1): I = 4:BIN(5)
@@ -79,8 +81,8 @@
 16:14 FILEUNDECL the file OUTFILE is never declared: every file but SYSIN and SYSPRINT must be (16.1.1)
 17:14 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(15) (16.1.1)
 18:9 IMPLICIT UNDECL is used but never declared, and is FIXED BINARY(31) AUTOMATIC
-19:9 NOTIMPL the built-in function DATE is not implemented yet
-20:9 NOTIMPL the built-in function DATE is not implemented yet
+19:9 ASSIGNCVT this CHARACTER(6) value is converted to FIXED BINARY(15) by the assignment
+20:9 ASSIGNCVT this CHARACTER(6) value is converted to FIXED BINARY(15) by the assignment
 21:9 BUILTINARGS SQRT takes 1 argument, not 0
 22:9 UNDECLAPPLY NEVER is never declared: an array, or an entry, must be declared to take arguments
 23:9 NOTARRAY I is a scalar variable, which takes no subscripts

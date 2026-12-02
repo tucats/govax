@@ -6,9 +6,8 @@
 ; compiled into don't (stream and record I/O, conditions and ON-units,
 ; storage, STOP, ...). It does for govax's PL/I what VMS's PLIRTL.EXE
 ; does for DIGITAL's VAX-11 PL/I, but it is govax's own library, not a
-; copy of PLIRTL: its name has govax's GOVAX$ prefix so the two can't be
-; confused, and its routines are named PLIG$... where PLIRTL's are
-; PLI$... (docs/planning/PHASE-119 - PLI support.md, Decision 13).
+; copy of PLIRTL: its name is PLIGRTL so the two can't be confused, and
+; its routines are named PLIG$... where PLIRTL's are PLI$... (docs/planning/PHASE-119 - PLI support.md, Decision 13).
 ;
 ; It is a shareable image, so a program links against it rather than
 ; copying its routines, and many programs share one copy. A program
@@ -320,5 +319,13 @@ PLIG$$MAIN_ENTRY::		; as PLIG$$HANDLER_ENTRY, for the main
 	.TRANSFER PLIG$DATAFIELD	; 488: DATAFIELD() (PLIRTL_CONDITION)
 	.MASK	PLIG$DATAFIELD
 	JMP	L^PLIG$DATAFIELD+2
+
+	.TRANSFER PLIG$DATE	; 496: DATE() (PLIRTL_CONTROL)
+	.MASK	PLIG$DATE
+	JMP	L^PLIG$DATE+2
+
+	.TRANSFER PLIG$TIME	; 504: TIME() (PLIRTL_CONTROL)
+	.MASK	PLIG$TIME
+	JMP	L^PLIG$TIME+2
 
 	.END

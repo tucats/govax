@@ -1,0 +1,8 @@
+DATE is 6 characters, TIME 8, together 14
+DATE is digits: yes
+DATE is $NUMTIM's yymmdd: yes
+DATE in a comparison: yes
+TIME is digits: yes
+TIME is a time of day: yes
+$NUMTIM's time is between two TIMEs: yes
+  $STATUS == "%X00000001"

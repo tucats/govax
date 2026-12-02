@@ -1,0 +1,56 @@
+/* Arrays of ENTRY variables: an element's first parenthesized list is
+   its subscripts, a second its arguments. CALL SAY(I) calls an element
+   with none; OP(I)(7, 3) invokes a function element; an element chosen by
+   another element's value. */
+ENTARRAY: PROCEDURE OPTIONS(MAIN);
+    DECLARE SAY(3) ENTRY VARIABLE,
+            OP(4) ENTRY(FIXED BINARY(31), FIXED BINARY(31))
+                RETURNS(FIXED BINARY(31)) VARIABLE,
+            SHOW(2) ENTRY(CHARACTER(*)) VARIABLE,
+            (I, K) FIXED BINARY(31);
+
+    SAY(1) = HELLO; SAY(2) = BYE; SAY(3) = HELLO;
+    OP(1) = ADD; OP(2) = SUB; OP(3) = MUL; OP(4) = ADD;
+    SHOW(1) = PLAIN; SHOW(2) = LOUD;
+
+    CALL SAY(1);
+    DO I = 1 TO 3;
+        CALL SAY(I)();
+    END;
+    DO I = 1 TO 3;
+        PUT SKIP EDIT('op ', I, ': ', OP(I)(7, 3)) (A, F(1), A, F(3));
+    END;
+    K = 2;
+    CALL SHOW(K)('done');
+    CALL SHOW(K - 1)('plain');
+    PUT SKIP EDIT('nested: ', OP(1)(OP(3)(2, 5), OP(K)(9, 4))) (A, F(2));
+    IF OP(4) = OP(1) THEN PUT SKIP LIST('OP(4) = OP(1)');
+    PUT SKIP EDIT('dispatch: ', OP(OP(2)(4, 1))(10, 2)) (A, F(2));
+
+HELLO: PROCEDURE;
+    PUT SKIP LIST('hello');
+END HELLO;
+BYE: PROCEDURE;
+    PUT SKIP LIST('bye');
+END BYE;
+ADD: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+    DECLARE (A, B) FIXED BINARY(31);
+    RETURN(A + B);
+END ADD;
+SUB: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+    DECLARE (A, B) FIXED BINARY(31);
+    RETURN(A - B);
+END SUB;
+MUL: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+    DECLARE (A, B) FIXED BINARY(31);
+    RETURN(A * B);
+END MUL;
+PLAIN: PROCEDURE(S);
+    DECLARE S CHARACTER(*);
+    PUT SKIP EDIT(S) (A);
+END PLAIN;
+LOUD: PROCEDURE(S);
+    DECLARE S CHARACTER(*);
+    PUT SKIP EDIT(S, '!') (A, A);
+END LOUD;
+END ENTARRAY;

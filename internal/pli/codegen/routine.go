@@ -911,8 +911,16 @@ func (g *routineGen) stackAlloc(s *ir.StackAlloc) {
 
 // switchTable writes a Switch: CASEL of the index from Low through a table
 // of word displacements from the table's start, each a target's, then a
-// BRW to the default for an index outside it.
+// BRW to the default for an index outside it. A Switch with no targets is
+// only its BRW: CASEL's limit would be -1, which it reads unsigned, so the
+// table it would index would cover all of memory.
 func (g *routineGen) switchTable(t *ir.Switch) {
+	if len(t.Targets) == 0 {
+		g.emit("BRW", "a GOTO to a label array's element: none", g.labels[t.Default])
+
+		return
+	}
+
 	index := g.compute(g.fit(t.Index), "")
 	g.free(index)
 

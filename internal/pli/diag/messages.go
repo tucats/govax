@@ -203,6 +203,7 @@ var messages = map[string]kind{
 	"OPENCONFLICT":  {Error, "an OPEN can't give %s: they conflict (16.1.2.1)"},
 	"OPTIONTYPE":    {Error, "%s's value must be %s, not %s"},
 	"NOTINPUT":      {Error, "a GET can't assign a value to a target of type %s (17.1.1.1)"},
+	"NOTOUTPUT":     {Error, "a PUT can't write a value of type %s: only computational values convert to characters (17.1.2.4)"},
 	"FORMATARGS":    {Error, "the %s format item takes %s (Table 17-1)"},
 	"FORMATINPUT":   {Error, "the %s format item is for output only, not in a GET (Table 17-1)"},
 	"FORMATWIDTH":   {Error, "the %s format item needs its width in a GET (Table 17-1)"},

@@ -53,6 +53,8 @@ func init() {
 		"DATAFIELD":  func(a *analyzer, c *builtinCall) Expr { return a.onBuiltin(c, FnDatafield) },
 		"LINENO":     func(a *analyzer, c *builtinCall) Expr { return a.printBuiltin(c, FnLineno) },
 		"PAGENO":     func(a *analyzer, c *builtinCall) Expr { return a.printBuiltin(c, FnPageno) },
+		"DATE":       func(a *analyzer, c *builtinCall) Expr { return a.clockBuiltin(c, FnDate) },
+		"TIME":       func(a *analyzer, c *builtinCall) Expr { return a.clockBuiltin(c, FnTime) },
 
 		"CHARACTER": (*analyzer).charBuiltin,
 		"BIT":       (*analyzer).bitBuiltin,

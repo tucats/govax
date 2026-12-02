@@ -1,6 +1,8 @@
 -      FILE BLOCK
 2:1      ENTS  entry  external
 42:1     OTHER  entry  external
+49:1     ARRAYS  entry  external
+65:1     KEYWORDS  entry  external
 2:1    PROCEDURE ENTS OPTIONS(MAIN) frame 32
 3:13     E  ENTRY  at -12
 3:49     I  FIXED BINARY(31)  at -16
@@ -47,6 +49,30 @@
 43:13    G  parameter  [ENTRY INTERNAL VARIABLE]
 44:5     CALL G
 45:1   END OTHER
+49:1   PROCEDURE ARRAYS frame 56
+50:13    E  (1:2) ENTRY  strides 8  origin -8  at -16
+51:13    G  (1:2) ENTRY  strides 8  origin -8  at -32
+52:13    F  (1:2) ENTRY  strides 8  origin -8  at -48
+53:14    I  FIXED BINARY(31)  at -52
+53:17    K  FIXED BINARY(31)  at -56
+54:5     CALL E(1:BIN(5))
+55:5     CALL E(K)
+56:5     CALL G(2:BIN(5))(dummy 7:DEC(1))
+57:5     I = (F(1:BIN(5))():BIN(31) + F(K)():BIN(31)):BIN(31)
+61:1   END ARRAYS
+65:1   PROCEDURE KEYWORDS frame 24
+66:13    T  CHARACTER(20) VARYING  at -22
+69:1     LABEL  entry
+73:1     FILE  entry
+67:5     T = LABEL(dummy 2:DEC(1)):CHAR(20) VAR
+68:5     CALL FILE
+69:1     PROCEDURE LABEL RETURNS(CHARACTER(20) VARYING) by class VS descriptor frame 0
+70:13      X  parameter  [FIXED BINARY(31,0) INTERNAL]
+71:5       RETURN('v':CHAR(20) VAR)
+72:1     END LABEL
+73:1     PROCEDURE FILE frame 0
+74:1     END FILE
+75:1   END KEYWORDS
 --- messages
 33:5 NOTIMPL an ENTRY statement whose RETURNS isn't its procedure's is not implemented yet
 10:10 ARGCOUNT E takes 1 arguments, not 0 (13.1.8.2)
@@ -56,3 +82,6 @@
 17:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
 19:10 NOTSUBROUT X is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
 27:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.1.1)
+58:10 NOTSUBROUT F is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
+59:10 ARGCOUNT G takes 1 arguments, not 0 (13.1.8.2)
+60:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons

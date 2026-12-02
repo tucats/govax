@@ -1,0 +1,50 @@
+/* DATE() and TIME() (19.2), read when the program runs: the date as
+   CHARACTER(6) yymmdd and the time of day as CHARACTER(8) hhmmssxx. Their
+   values change from run to run, so the program prints only what it
+   checks: each against SYS$NUMTIM's seven words, read between two calls,
+   retried once in case midnight passed between them. DATE and TIME are
+   declared BUILTIN, so each is used with and without its empty argument
+   list. */
+DATETIME: PROCEDURE OPTIONS(MAIN);
+    DECLARE (DATE, TIME) BUILTIN;
+    DECLARE SYS$NUMTIM ENTRY(POINTER VALUE, POINTER VALUE)
+                RETURNS(FIXED BINARY(31)),
+            PARTS(7) FIXED BINARY(15),
+            STATUS FIXED BINARY(31),
+            (D, D2, DWANT) CHARACTER(6),
+            (T, T2, TWANT) CHARACTER(8),
+            TRY FIXED BINARY(31);
+
+    PUT SKIP EDIT('DATE is ', LENGTH(DATE()), ' characters, TIME ',
+        LENGTH(TIME), ', together ', LENGTH(DATE || TIME())) (A, F(1), A, F(1), A, F(2));
+
+    DO TRY = 1 TO 2;
+        D = DATE();
+        STATUS = SYS$NUMTIM(ADDR(PARTS), NULL());
+        D2 = DATE;
+        IF D = D2 THEN LEAVE;
+    END;
+    PUT STRING(DWANT) EDIT(MOD(PARTS(1), 100), PARTS(2), PARTS(3)) (3 P'99');
+    PUT SKIP EDIT('DATE is digits: ', YESNO(VERIFY(D, '0123456789') = 0)) (A, A);
+    PUT SKIP EDIT('DATE is $NUMTIM''s yymmdd: ', YESNO(D = DWANT)) (A, A);
+    PUT SKIP EDIT('DATE in a comparison: ', YESNO(DATE() = D)) (A, A);
+
+    DO TRY = 1 TO 2;
+        T = TIME;
+        STATUS = SYS$NUMTIM(ADDR(PARTS), NULL());
+        T2 = TIME();
+        IF T <= T2 THEN LEAVE;
+    END;
+    PUT STRING(TWANT) EDIT(PARTS(4), PARTS(5), PARTS(6), PARTS(7)) (4 P'99');
+    PUT SKIP EDIT('TIME is digits: ', YESNO(VERIFY(T || T2, '0123456789') = 0)) (A, A);
+    PUT SKIP EDIT('TIME is a time of day: ', YESNO(SUBSTR(T, 1, 2) < '24' &
+        SUBSTR(T, 3, 2) < '60' & SUBSTR(T, 5, 2) < '60')) (A, A);
+    PUT SKIP EDIT('$NUMTIM''s time is between two TIMEs: ',
+        YESNO(T <= TWANT & TWANT <= T2)) (A, A);
+
+YESNO: PROCEDURE(B) RETURNS(CHARACTER(3) VARYING);
+    DECLARE B BIT(1);
+    IF B THEN RETURN('yes');
+    RETURN('no');
+END YESNO;
+END DATETIME;

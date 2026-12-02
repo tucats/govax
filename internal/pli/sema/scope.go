@@ -552,6 +552,16 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 		target = apply.Fn
 	}
 
+	// CALL E(I)(...), E an array of entry variables: the element, then
+	// its arguments.
+	if inner, ok := target.(*ast.Apply); ok {
+		if name, isName := inner.Fn.(*ast.Name); isName {
+			if sym := a.find(name); isEntryArray(sym) {
+				return a.callElement(base, sym, name, inner, apply.Args)
+			}
+		}
+	}
+
 	name, ok := target.(*ast.Name)
 	if !ok {
 		a.notImpl(base.Pos, "a CALL of a qualified reference")
@@ -562,6 +572,11 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 	sym := a.find(name)
 	if sym == nil || sym.broken {
 		return nil
+	}
+
+	// CALL E(I): the element, with no arguments.
+	if hasArgs && isEntryArray(sym) {
+		return a.callElement(base, sym, name, apply, nil)
 	}
 
 	if sym.Class == Builtin && sym.Name == "RESIGNAL" {
@@ -596,6 +611,28 @@ func (a *analyzer) callStmt(base StmtBase, s *ast.Call) Stmt {
 	return &Call{StmtBase: base, Callee: callee, Args: args}
 }
 
+// callElement is CALL of an element of an array of entry variables, sym,
+// written as element, with the written arguments.
+func (a *analyzer) callElement(base StmtBase, sym *Symbol, name *ast.Name, element *ast.Apply, written []ast.Expr) Stmt {
+	callee, ok := a.entryElement(sym, element)
+	if !ok {
+		return nil
+	}
+
+	if callee.Sig.Written {
+		a.report("NOTSUBROUT", name.Pos, name.Name)
+
+		return nil
+	}
+
+	args, good := a.arguments(name.Name, name.Pos, callee.Sig, written)
+	if !good {
+		return nil
+	}
+
+	return &Call{StmtBase: base, Callee: callee, Args: args}
+}
+
 // call judges a CALL statement's entry: a declared entry, constant or
 // variable (13.2 requires the declaration), or a built-in subroutine
 // (16.4, 15.x's RESIGNAL). It reports whether the statement may go on to be
@@ -604,6 +641,10 @@ func (a *analyzer) call(s *ast.Call) bool {
 	target := s.Target
 	if apply, ok := target.(*ast.Apply); ok {
 		target = apply.Fn
+	}
+
+	if apply, ok := target.(*ast.Apply); ok {
+		target = apply.Fn // E(I)(...)'s E
 	}
 
 	name, isName := target.(*ast.Name)

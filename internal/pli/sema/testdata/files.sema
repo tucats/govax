@@ -8,10 +8,11 @@
 7:17     N  FIXED BINARY(31)  at -16
 8:13     T  CHARACTER(20) VARYING  at -38
 19:1     LAYOUT  label
-42:1     LOOP1  label
-43:1     LOOP2  label
+43:1     LOOP1  label
+44:1     LOOP2  label
 20:9     LINENO  built-in  contextual
 20:26    PAGENO  built-in  contextual
+42:21    ADDR  built-in  contextual
 10:5     F = REPORT
 11:5     OPEN FILE(F) ATTRIBUTES(0x70000) TITLE(T) LINESIZE((N + 1:BIN(5)):BIN(31)) PAGESIZE(50:BIN(8))
 12:5     OPEN FILE(IN) ATTRIBUTES(0x5) ENV(0x3, 'X.DAT':CHAR(5))
@@ -27,7 +28,7 @@
 23:5     IF (F = REPORT) THEN
 23:24      CLOSE FILE(F)
 41:5     PUT STRING(T) EDIT(I)(F(3:BIN(5)))
-44:1   END FILES
+45:1   END FILES
 --- messages
 25:15 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(31) (16.1.1)
 26:5 OPENCONFLICT an OPEN can't give INPUT and OUTPUT: they conflict (16.1.2.1)
@@ -47,9 +48,13 @@
 19:62 FORMATINPUT the PAGE format item is for output only, not in a GET (Table 17-1)
 35:47 NOTFORMAT NOWHERE is not the label of a FORMAT statement (17.1.3)
 35:57 FORMATINPUT the PAGE format item is for output only, not in a GET (Table 17-1)
-43:21 FORMATCYCLE the remote format item R(LOOP1) leads back to its own FORMAT statement
+44:21 FORMATCYCLE the remote format item R(LOOP1) leads back to its own FORMAT statement
 37:16 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(31) (16.1.1)
 38:27 STRINGOPTION the SKIP option can't be given with STRING in a PUT statement (17.1.1.1, 17.1.2.1)
 39:16 OPTIONTYPE STRING's value must be a CHARACTER variable, not FIXED BINARY(31)
 40:28 FORMATSTRING with STRING the only control format item is X, not COLUMN (17.3.1)
 40:45 STRINGOPTION the OPTIONS option can't be given with STRING in a GET statement (17.1.1.1, 17.1.2.1)
+42:14 NOTOUTPUT a PUT can't write a value of type FILE: only computational values convert to characters (17.1.2.4)
+42:17 NOTOUTPUT a PUT can't write a value of type FILE: only computational values convert to characters (17.1.2.4)
+42:21 NOTOUTPUT a PUT can't write a value of type POINTER: only computational values convert to characters (17.1.2.4)
+42:40 NOTOUTPUT a PUT can't write a value of type FILE: only computational values convert to characters (17.1.2.4)

@@ -171,7 +171,8 @@
    joins; comparison pads the shorter.  SUBSTR, as a function and as a
    target, LENGTH, INDEX, SEARCH, VERIFY, TRANSLATE, TRIM, COPY, HIGH,
    LOW, COLLATE, BOOL, BYTE, RANK, UNSPEC and STRING (both also targets),
-   BIT, CHARACTER, and VALID are all available.
+   BIT, CHARACTER, and VALID are all available; DATE() and TIME() are
+   the date (yymmdd) and time of day (hhmmssxx) when the program runs.
 
    Numbers, strings, and bits convert to one another: a number becomes
    the characters PUT LIST writes for it, a string is read as a number,
@@ -203,7 +204,8 @@
    A function, with RETURNS, returns a value of any scalar type,
    RETURNS(CHARACTER(*)) one of any length; the main procedure's value is
    the image's exit status.  ENTRY statements are other ways into a
-   procedure; ENTRY variables hold entry points and are called like them.
+   procedure; ENTRY variables hold entry points and are called like them,
+   an array's element by its subscripts and then its arguments, E(I)(X).
    External procedures, in the compilation or another, are declared
    ENTRY with their parameters' descriptors.  For MACRO, FORTRAN, and
    VMS routines, VALUE, ANY, the DESCRIPTOR built-in, and

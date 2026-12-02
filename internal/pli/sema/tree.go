@@ -729,6 +729,12 @@ const (
 	FnLineno
 	FnPageno
 
+	// FnDate and FnTime are DATE() and TIME() (19.2), the date when the
+	// program runs as CHARACTER(6) yymmdd, and the time of day as
+	// CHARACTER(8) hhmmssxx, xx hundredths of a second.
+	FnDate
+	FnTime
+
 	// FnDimension, FnHbound, and FnLbound are DIMENSION(a,d), HBOUND(a,d),
 	// and LBOUND(a,d) of a parameter with * bounds (19.2), read from its
 	// descriptor; Args[0] is the array, Args[1] the dimension, a
@@ -746,7 +752,7 @@ var fnNames = [...]string{
 	"VALID", "INDEX", "SEARCH", "VERIFY", "COPY", "HIGH", "LOW", "TRANSLATE", "TRIM",
 	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION", "SIZE", "INT", "POSINT",
 	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY", "DATAFIELD", "LINENO", "PAGENO",
-	"DIMENSION", "HBOUND", "LBOUND",
+	"DATE", "TIME", "DIMENSION", "HBOUND", "LBOUND",
 }
 
 // String is the built-in's name.

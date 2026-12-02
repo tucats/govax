@@ -153,17 +153,23 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    in PHASE-119's scope with LIB$DATE_TIME and `$NUMTIM`, but no phase compiled
    them; PCALC called SYS$NUMTIM instead (Phase 133's A.2). The preprocessor's
    own DATE and TIME work. **S.** This is VAX-11 PL/I, not an extension.
+   *(Resolved in Phase 135, subtask 3.)*
 2. **`CALL E(1)`, E an array of ENTRY VARIABLEs**, reports "E takes no
    arguments" (EMPTYARG), with a constant or a computed subscript; and
    `I = E(1)`, E an array of entry variables with RETURNS, reports ENTRYUSE;
    a function reference through an array of entries is NOTIMPL
    (`scope.go:497`). The subscript is read as an argument list. `X = E(1); CALL X;` works.
-   **S to M.**
+   **S to M.** *(Resolved in Phase 135, subtask 3: `CALL E(1)`,
+   `CALL E(1)(X)`, `F(1)()`. `I = F(1)` stays ENTRYUSE, as `I = F` does
+   for a scalar ENTRY variable: a function is invoked only with an
+   argument list, even an empty one.)*
 3. **AREA(*) parameter's message** names "an array of CHARACTER(*) VARYING":
    `decl.go:398`'s catch-all for a `*` extent assumes the only others are
-   arrays of strings. **S** (with A.1.7).
+   arrays of strings. **S** (with A.1.7). *(Resolved in Phase 135,
+   subtask 3: "an AREA(\*) parameter"; the NOTIMPL itself is A.1.7's.)*
 4. **`codegen` could refuse an empty `Switch`** outright (Phase 134: a CASEL
-   with no targets looped; nothing makes one now). **S.**
+   with no targets looped; nothing makes one now). **S.** *(Resolved in
+   Phase 135, subtask 3: not refused but written as its default's BRW.)*
 
 ## A.4 Run time (GOVAX$PLIRTL) and conditions
 
@@ -394,7 +400,10 @@ programmer, or a clash with VAX-11 PL/I.
    masks; passed on every rerun. Investigate. **S.**
 4. **`LABEL` as a procedure's name** (Phase 133): check whether a keyword-shaped
    name the parser takes for the attribute is the language's rule or a parser
-   defect; fix if the latter. **S.**
+   defect; fix if the latter. **S.** *(Resolved in Phase 135, subtask 3:
+   neither. LABEL, FILE, and ENTRY name procedures, functions, external
+   entries, and file-level declarations without trouble; PCALC's note was
+   caution, not a defect found. Sema's golden `entries` holds it.)*
 
 ## A.12 What the survey proposes
 
@@ -507,7 +516,8 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 
 1. **Survey** (Part A) (done 2026-12-02).
 2. **The rename**: GOVAX$PLIRTL becomes PLIGRTL (done 2026-12-02).
-3. **DATE and TIME, and the A.3 defects** (with A.11.4's LABEL check).
+3. **DATE and TIME, and the A.3 defects** (with A.11.4's LABEL check)
+   (done 2026-12-02).
 4. **Whole arrays of computed and `*` bounds** (A.1.1, A.1.4, A.1.6).
 5. **Strings and structures of computed extents** (A.1.2, A.1.3, A.1.5,
    A.1.7; A.1.8 if it falls out).
@@ -565,3 +575,28 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   PLIGRTL (its "The library's name"), so this goes back to it; that
   decision is marked. Phase docs before 135 keep the old name. No alias.
   `go test ./...` passes.
+- **2026-12-02:** Subtask 3, DATE and TIME and the A.3 defects. **DATE()
+  and TIME()** (A.3.1): sema's `clockBuiltin` (CHARACTER(6) and (8),
+  `FnDate`, `FnTime`), the IR's call with a temporary's address, and two
+  new PLIGRTL entries, `PLIG$DATE` and `PLIG$TIME` (vector offsets 496 and
+  504, PLIRTL_CONTROL, from `$NUMTIM`); GSMATCH 1,39; plirtl.exe and
+  pcalc.exe rebuilt. Corpus `datetime` checks both against SYS$NUMTIM.
+  **Arrays of ENTRY variables** (A.3.2): `CALL E(I)`, `CALL E(I)(X)`, and
+  `F(I)(...)` in an expression, the element made the callee's `Value`
+  (`isEntryArray`, `entryElement`, `callElement`; `functionRef`'s body
+  now `invoke`); corpus `entarray`, sema golden `entries`. `I = F(1)`
+  stays ENTRYUSE (a function needs its argument list, as `I = F` does).
+  **AREA(\*)'s message** (A.3.3) is its own. **An empty `Switch`**
+  (A.3.4) is a BRW to its default (`TestEmptySwitch`). **LABEL** (A.11.4)
+  is no defect: every form probed compiles. Found on the way and fixed:
+  a PUT LIST or EDIT item of a noncomputational type went to the IR as
+  FIXED BINARY, writing a pointer's or ENTRY variable's first longword as
+  a number, and an entry or label *constant* crashed the compiler
+  (COMPILERBUG); PUT converts its items to characters (17.1.2.4), so it
+  is now `%PLIG-E-NOTOUTPUT` (PUT DATA had its DATATYPE already). And
+  two leftovers of subtask 2: PLI.md's and PLI-INTERNALS.md's links to
+  the renamed headings, and the transfer vector's comment still giving
+  the old name. PLI.md (6.10's DATE and TIME after the string built-ins,
+  7.8's arrays of entries, 10.3's NOTOUTPUT, chapter 14's table),
+  PLI-INTERNALS.md's new chapter 19, HELP PLI (help library rebuilt).
+

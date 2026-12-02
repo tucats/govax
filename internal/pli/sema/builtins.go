@@ -52,3 +52,20 @@ func init() {
 		builtins[name] = builtinSubroutine
 	}
 }
+
+// clockBuiltin types DATE() or TIME() (19.2): no arguments, the date as
+// CHARACTER(6) yymmdd and the time of day as CHARACTER(8) hhmmssxx, read
+// when the program runs (the run-time library asks $NUMTIM). The
+// preprocessor's %DATE and %TIME, the compilation's, are prep's.
+func (a *analyzer) clockBuiltin(c *builtinCall, fn Fn) Expr {
+	if !a.argCount(c, 0, 0) {
+		return &broken{pos: c.pos}
+	}
+
+	n := 6
+	if fn == FnTime {
+		n = 8
+	}
+
+	return &BuiltinCall{Fn: fn, T: Char(n), Pos: c.pos}
+}

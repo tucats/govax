@@ -1,0 +1,13 @@
+hello
+hello
+bye
+hello
+op 1:  10
+op 2:   4
+op 3:  21
+done!
+plain
+nested: 15
+OP(4) = OP(1)
+dispatch: 20
+  $STATUS == "%X00000001"

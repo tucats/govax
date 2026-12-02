@@ -313,7 +313,16 @@ func (a *analyzer) dataItem(e ast.Expr, get bool) Expr {
 		return a.inputTarget(e)
 	}
 
-	return a.listItem(e)
+	item := a.listItem(e)
+	if item != nil && item.Type().Noncomputational() {
+		// A PUT converts its item to characters (17.1.2.4), and there is
+		// no conversion of a pointer, label, entry, file, or area.
+		a.report("NOTOUTPUT", item.Position(), item.Type().String())
+
+		return nil
+	}
+
+	return item
 }
 
 // inputTarget analyzes a GET's target (17.1.1.1): a reference to a

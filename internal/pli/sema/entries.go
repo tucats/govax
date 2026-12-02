@@ -184,6 +184,32 @@ func (a *analyzer) calleeOf(sym *Symbol, name *ast.Name) (Callee, bool) {
 	return Callee{Proc: sym.Proc, Entry: sym.Entry, Sig: sig}, true
 }
 
+// isEntryArray reports whether sym is an array of ENTRY variables, whose
+// first parenthesized list is its subscripts and a second the arguments of
+// the element's invocation: CALL E(I), CALL E(I)(X), and F(I)() in an
+// expression (13.1.4's "entry variable").
+func isEntryArray(sym *Symbol) bool {
+	return sym != nil && !sym.broken && sym.Class == Variable && sym.Member == nil &&
+		sym.Attributes != nil && sym.Attributes.Dims != nil && sym.Type.Kind == EntryValue
+}
+
+// entryElement is what an element of an array of entry variables,
+// written as element (the array's name and its subscripts), invokes: the
+// element's value, matched to the array's declared descriptors.
+func (a *analyzer) entryElement(sym *Symbol, element *ast.Apply) (Callee, bool) {
+	value := a.expr(element)
+	if value.Type().Kind != EntryValue {
+		return Callee{}, false
+	}
+
+	sig := sym.Sig
+	if sig == nil {
+		sig = &Signature{}
+	}
+
+	return Callee{Value: value, Sig: sig}, true
+}
+
 // EntryConst is an entry constant used as a value (13.2.1.2): Callee
 // names the routine, and, for an internal procedure, the activation whose
 // frame its static link is, the one this reference is made in or the one

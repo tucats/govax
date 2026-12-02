@@ -43,3 +43,33 @@ OTHER: PROCEDURE(G);
     DECLARE G ENTRY;
     CALL G;
 END OTHER;
+
+/* An array of entry variables (Phase 135): its first list the subscripts,
+   a second the element's arguments. */
+ARRAYS: PROCEDURE;
+    DECLARE E(2) ENTRY VARIABLE,
+            G(2) ENTRY(FIXED BINARY(31)) VARIABLE,
+            F(2) ENTRY RETURNS(FIXED BINARY(31)) VARIABLE,
+            (I, K) FIXED BINARY(31);
+    CALL E(1);
+    CALL E(K)();
+    CALL G(2)(7);
+    I = F(1)() + F(K)();
+    CALL F(1);
+    CALL G(1);
+    I = F(1);
+END ARRAYS;
+
+/* Procedures named by attribute keywords (Phase 135's A.11.4): a name, not
+   the attribute, wherever a name stands. */
+KEYWORDS: PROCEDURE;
+    DECLARE T CHARACTER(20) VARYING;
+    T = LABEL(2);
+    CALL FILE;
+LABEL: PROCEDURE(X) RETURNS(CHARACTER(20) VARYING);
+    DECLARE X FIXED BINARY(31);
+    RETURN('v');
+END LABEL;
+FILE: PROCEDURE;
+END FILE;
+END KEYWORDS;

@@ -245,6 +245,21 @@ func (a *analyzer) refRaw(e ast.Expr) Expr {
 			return a.apply(e)
 		}
 
+		if inner, ok := e.Fn.(*ast.Apply); ok {
+			// F(I)(...): an element of an array of entry variables,
+			// invoked.
+			if name, isName := inner.Fn.(*ast.Name); isName {
+				if sym := a.find(name); isEntryArray(sym) {
+					callee, ok := a.entryElement(sym, inner)
+					if !ok {
+						return &broken{pos: e.Position()}
+					}
+
+					return a.invoke(callee, name, e.Args, e.Position())
+				}
+			}
+		}
+
 		return a.qualified(e)
 	case *ast.Qualified:
 		return a.qualified(e)
