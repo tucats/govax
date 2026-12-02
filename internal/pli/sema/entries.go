@@ -504,10 +504,11 @@ func (a *analyzer) anyArgument(x ast.Expr, p *Symbol) (*Argument, bool) {
 	}
 
 	v := a.aggregateStarOK(x)
-	if desc && (isStarWhole(v) || isDynamicWhole(v)) {
-		a.notImpl(v.Position(), "DESCRIPTOR of an array whose bounds aren't constants")
 
-		return &Argument{Param: p}, false
+	// DESCRIPTOR of a whole connected array of scalars: a class A
+	// descriptor, as a parameter with * bounds is given (13.2.2.3).
+	if desc && isWhole(v) && v.Type().Kind != Structure && !inherits(nodeOf(v)) && !unconnected(v) && !v.Type().IsPair() {
+		return &Argument{Value: v, Param: p, ByRef: true, ArrayDesc: true}, true
 	}
 
 	vt := v.Type()

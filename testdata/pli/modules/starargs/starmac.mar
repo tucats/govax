@@ -35,6 +35,16 @@ BITSD:	.WORD	4				; the bits
 	SOBGTR	R3,10$
 	RET
 
+; MACSUMD(A): MACSUM's sum plus 1000 times the descriptor's class, for
+; PL/I's DESCRIPTOR(A) to an ANY parameter (a class A descriptor, 4).
+	.ENTRY	MACSUMD,^M<R2>
+	MOVL	4(AP),R1
+	MOVZBL	DSC$B_CLASS(R1),R2
+	MULL2	#1000,R2
+	CALLG	(AP),MACSUM
+	ADDL2	R2,R0
+	RET
+
 ; MACCALL: SQUARES(B) by BDESC; then B's elements as one number,
 ; B(1) + 100*B(2) + 10000*B(3).
 	.ENTRY	MACCALL,^M<>

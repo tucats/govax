@@ -541,16 +541,49 @@ func (a *analyzer) aggregateChecked(r Expr) Expr {
 }
 
 // aggregateDynamicOK is aggregate allowing a whole array of scalars whose
-// bounds are computed, at its block's entry or, BASED, at the reference: a
-// GET's or PUT's item, which is its elements one after another.
+// bounds are computed, at its block's entry or, BASED, at the reference,
+// or that has * bounds: a GET's or PUT's item, which is its elements one
+// after another, or an array assignment's value.
 func (a *analyzer) aggregateDynamicOK(e ast.Expr) Expr {
 	r := a.aggregateStarOK(e)
 
-	if isDynamicWhole(r) && r.Type().Kind != Structure && !inherits(nodeOf(r)) {
+	if runTimeArray(r) {
 		return r
 	}
 
 	return a.aggregateChecked(r)
+}
+
+// runTimeArray reports whether an expression is a whole array of scalars
+// whose bounds are known only when the program runs: computed, or *. Its
+// elements are walked by loops whose counts are its bounds then.
+func runTimeArray(e Expr) bool {
+	return (isDynamicWhole(e) || isStarWhole(e)) && e.Type().Kind != Structure && !inherits(nodeOf(e))
+}
+
+// sameRunTimeArray reports whether two whole arrays of scalars, one or
+// both with bounds known only when the program runs, can be assigned one
+// to the other (10.1.4's identical attributes and dimensions): the same
+// element type and number of dimensions, and the same bounds where both
+// are constants. The rest is checked when the program runs, under
+// /CHECK=BOUNDS.
+func sameRunTimeArray(x, y Expr) bool {
+	if !isWhole(x) || !isWhole(y) || x.Type().Kind == Structure || y.Type().Kind == Structure {
+		return false
+	}
+
+	xs, ys := nodeOf(x), nodeOf(y)
+	if xs.Type != ys.Type || len(xs.Array.Bounds) != len(ys.Array.Bounds) || inherits(xs) || inherits(ys) {
+		return false
+	}
+
+	for i := range xs.Array.Bounds {
+		if xs.Array.ConstantDim(i) && ys.Array.ConstantDim(i) && xs.Array.Bounds[i] != ys.Array.Bounds[i] {
+			return false
+		}
+	}
+
+	return true
 }
 
 // aggregateStarOK is aggregate allowing a whole array with * bounds: an
@@ -652,7 +685,7 @@ func (a *analyzer) starArray(sym *Symbol, set *Attributes, pos source.Pos) {
 // expressions its Array, Dynamic, or reports what such an array can't be
 // yet (NOTIMPL): elements whose size is computed too, unaligned bit
 // strings (packed, so not a whole number of bytes), areas (each made empty
-// at entry), or INITIAL.
+// at entry), or INITIAL of a BASED one (made at ALLOCATE).
 func (a *analyzer) dynamicArray(sym *Symbol, set *Attributes) {
 	t := sym.Type
 
@@ -663,8 +696,8 @@ func (a *analyzer) dynamicArray(sym *Symbol, set *Attributes) {
 		a.notImpl(sym.Pos, "an array of strings whose length is computed, with bounds that aren't constants")
 	case t.Kind == AreaValue:
 		a.notImpl(sym.Pos, "an array of areas whose bounds aren't constants")
-	case set.word(fieldInitial) != nil:
-		a.notImpl(set.word(fieldInitial).Pos, "INITIAL of an array whose bounds aren't constants")
+	case set.word(fieldInitial) != nil && set.Storage == BasedStorage:
+		a.notImpl(set.word(fieldInitial).Pos, "INITIAL of a BASED array whose bounds aren't constants")
 	default:
 		sym.Array = &Array{Bounds: set.Bounds, Dynamic: true, Computed: len(set.Bounds), Owner: sym,
 			AtReference: set.Storage == BasedStorage}
@@ -731,13 +764,6 @@ func isDynamicWhole(e Expr) bool {
 	r, ok := e.(*Ref)
 
 	return ok && r.Sym.Array != nil && r.Sym.Array.Dynamic
-}
-
-// isEntryWhole reports whether an expression is a whole array whose bounds
-// are computed at its block's entry, which its block keeps in a
-// descriptor that a parameter with * bounds may be given.
-func isEntryWhole(e Expr) bool {
-	return isDynamicWhole(e) && !e.(*Ref).Sym.Array.AtReference
 }
 
 // isStarWhole reports whether an expression is a whole array with *

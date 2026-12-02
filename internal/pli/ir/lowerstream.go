@@ -241,9 +241,8 @@ func (l *lowerer) streamItems(items []sema.Expr) {
 
 		switch r, _ := item.(*sema.Ref); {
 		case plainArray(item):
-			base := l.placeOf(r)
-			l.eachElement(l.elementCount(r), "each element of "+r.Sym.QualifiedName(), func(index Value) {
-				at := l.streamItemAt(r.Sym.Type, l.nthElement(r.Sym, base, index))
+			l.eachArrayElement([]*sema.Ref{r}, nil, "each element of "+r.Sym.QualifiedName(), func(ats []Mem, _ Value, _ []Value) {
+				at := l.streamItemAt(r.Sym.Type, ats[0])
 				l.add(&Call{Routine: routine, Args: []Value{stateAddr(), &Addr{Of: at}}})
 			})
 		case isAggregate(item):
@@ -281,9 +280,8 @@ func (l *lowerer) getTargets(item sema.Expr) {
 
 	switch r, _ := item.(*sema.Ref); {
 	case plainArray(item):
-		base := l.placeOf(r)
-		l.eachElement(l.elementCount(r), "each element of "+r.Sym.QualifiedName(), func(index Value) {
-			each(l.nthElement(r.Sym, base, index), r.Sym.Type)
+		l.eachArrayElement([]*sema.Ref{r}, nil, "each element of "+r.Sym.QualifiedName(), func(at []Mem, _ Value, _ []Value) {
+			each(at[0], r.Sym.Type)
 		})
 	case isAggregate(item):
 		l.eachScalar(item, each)

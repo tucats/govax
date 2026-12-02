@@ -465,7 +465,7 @@ func (a *analyzer) action(s ast.Stmt) Stmt {
 // element's (10.1.4), a structure's every base member's; an aggregate as
 // the value goes only to one like it (10.1.4, 10.2.3).
 func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
-	value := a.aggregate(s.Value)
+	value := a.aggregateDynamicOK(s.Value)
 	stmt := &Assign{StmtBase: base, Value: value}
 	ok := value.Type().Kind != Invalid
 	whole := false
@@ -482,10 +482,8 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 
 		switch {
 		case !ok:
-		case isAggregate(value) && isDynamicWhole(target):
-			a.notImpl(target.Position(), "an array assigned to a whole array whose bounds aren't constants (a scalar may be)")
-
-			ok = false
+		case isAggregate(value) && (runTimeArray(value) || runTimeArray(target)):
+			ok = a.runTimeAssign(target, value)
 		case isAggregate(value):
 			ok = a.aggregateAssign(target, value)
 		case target.Type().Kind == Structure:
@@ -570,6 +568,18 @@ func (a *analyzer) aggregateAssign(target, value Expr) bool {
 	return false
 }
 
+// runTimeAssign checks an array assigned to a whole array when either's
+// bounds are known only when the program runs (sameRunTimeArray).
+func (a *analyzer) runTimeAssign(target, value Expr) bool {
+	if !sameRunTimeArray(target, value) {
+		a.report("ARRAYASSIGN", value.Position(), refName(value))
+
+		return false
+	}
+
+	return true
+}
+
 // fill checks a scalar value given to a structure: every base member is
 // given it converted to its own type (A.9). (A whole array given a scalar
 // is converted to its elements' type, as a scalar target is.) An array of
@@ -632,13 +642,7 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
-		if isStarWhole(ref) {
-			a.notImpl(ref.Pos, "a whole array with * bounds as a target (its elements are)")
-
-			return nil
-		}
-
-		if isDynamicWhole(ref) && (ref.Type().Kind == Structure || inherits(ref.Sym)) {
+		if (isDynamicWhole(ref) || isStarWhole(ref)) && (ref.Type().Kind == Structure || inherits(ref.Sym)) {
 			a.notImpl(ref.Pos, "a whole array of structures whose bounds aren't constants as a target (its elements are)")
 
 			return nil

@@ -16,6 +16,12 @@ import (
 // unconnected array (sema has seen to it), so each is one block. A
 // variable assigned to itself is left alone.
 func (l *lowerer) copyAggregate(to, from sema.Expr) {
+	if runTimeWhole(to) || runTimeWhole(from) {
+		l.copyArray(to.(*sema.Ref), from.(*sema.Ref))
+
+		return
+	}
+
 	size := sema.AggregateSize(to)
 	if size == 0 {
 		return

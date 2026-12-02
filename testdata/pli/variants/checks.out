@@ -20,5 +20,8 @@ X(2) and CELL(2) in range
 SUBRANGE1
 X(2) and CELL(2) in range
 SUBRANGE1
+copies with bounds alike
+SUBRANGE1
+SUBRANGE2
 done
   $STATUS == "%X00000001"

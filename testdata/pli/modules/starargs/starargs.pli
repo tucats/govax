@@ -6,7 +6,8 @@
    passes its parameter on to FORTRAN's SUM by reference with DIM; MACRO's
    MACSUM reads the descriptor PL/I made for it; FORTRAN's FTNCALL calls
    SHOWPL with %DESCR of an INTEGER IA(2:3,4) array, stored by columns
-   (FL_COLUMN), so M(I,J) is IA(I,J); and MACRO's MACCALL calls SQUARES
+   (FL_COLUMN), so M(I,J) is IA(I,J), and M whole is its elements in
+   PL/I's row-major order (written, filled, copied); and MACRO's MACCALL calls SQUARES
    with a descriptor it built by hand, of an array of bounds 1:3. A BIT(*)
    and a CHARACTER(*) VARYING argument go to MACRO by class UBS and VS
    descriptors, and MACRO calls ONES, a BIT(*) function, with a class UBS
@@ -16,6 +17,7 @@ STARARGS: PROCEDURE OPTIONS(MAIN);
     DECLARE SQUARES ENTRY((*) FIXED BINARY(31)),
             FTNARRAY ENTRY((*) FLOAT),
             MACSUM ENTRY((*) FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
+            MACSUMD ENTRY(ANY) RETURNS(FIXED BINARY(31)),
             FTNCALL ENTRY,
             MACCALL ENTRY RETURNS(FIXED BINARY(31)),
             MACBITS ENTRY(BIT(*)) RETURNS(FIXED BINARY(31)),
@@ -33,6 +35,9 @@ STARARGS: PROCEDURE OPTIONS(MAIN);
     CALL FTNARRAY(R);
 
     PUT SKIP EDIT('MACSUM of A: ', MACSUM(A)) (A, F(2));
+    /* DESCRIPTOR(A) to an ANY parameter: the class A descriptor a
+       parameter with * bounds would get. */
+    PUT SKIP EDIT('MACSUMD of DESCRIPTOR(A): ', MACSUMD(DESCRIPTOR(A))) (A, F(4));
     CALL FTNCALL;
     I = MACCALL();      /* not in the PUT: MACCALL's SQUARES does a PUT */
     PUT SKIP EDIT('MACCALL: B(1) + 100*B(2) + 10000*B(3) is ', I) (A, F(5));
@@ -71,7 +76,7 @@ ONES: PROCEDURE(X) RETURNS(FIXED BINARY(31));
 END ONES;
 
 SHOWPL: PROCEDURE(M);
-    DECLARE M(*,*) FIXED BINARY(31), (I, J) FIXED BINARY(31);
+    DECLARE M(*,*) FIXED BINARY(31), (I, J) FIXED BINARY(31), W(2:3, 4) FIXED BINARY(31);
     PUT SKIP EDIT('SHOWPL: ', DIM(M, 1), ' by ', DIM(M, 2), ', rows ', LBOUND(M, 1),
         ' to ', HBOUND(M, 1)) (A, F(1), A, F(1), A, F(1), A, F(1));
     DO I = LBOUND(M, 1) TO HBOUND(M, 1);
@@ -80,4 +85,15 @@ SHOWPL: PROCEDURE(M);
             PUT EDIT(M(I, J)) (F(4));
         END;
     END;
+
+    /* M whole: its elements in row-major order, though FORTRAN stored them
+       by columns; given a scalar; assigned to and from an array of
+       constant bounds. */
+    W = M;
+    PUT SKIP EDIT('SHOWPL whole: ', M) (A, 8 F(3));
+    M = 0;
+    M(3, 1) = 7;
+    PUT SKIP EDIT('SHOWPL zeroed: ', M) (A, 8 F(3));
+    M = W;
+    PUT SKIP EDIT('SHOWPL copied back: ', M) (A, 8 F(3));
 END SHOWPL;

@@ -1127,17 +1127,36 @@ the block starts (`%PLIG-E-BOUNDLOCAL`). An upper bound below its lower
 gives a dimension, and so the array, no elements. Each activation has
 its own: a procedure that calls itself gets an array of each call's
 size. The elements, the bound built-ins, `/CHECK=BOUNDS`, and the
-debugger all use the bounds the block started with. Such an array may be
-given a scalar whole (`A = 0`), read and written whole by GET and PUT,
-and passed to a parameter with `*` bounds (7.6) or to an ANY parameter;
-an array of structures may be used an element or a member at a time
-(`ROW(I).VALUE(2)`). Not yet accepted: assigning one whole array to
-another when either has computed bounds, an array of structures used
-whole, a member with computed bounds of its own (it would change its
-structure's size), elements whose own length is computed
-(`S(N) CHARACTER(N)`), unaligned bit strings, areas, INITIAL, and
-computed bounds on a CONTROLLED or DEFINED array (a BASED one's are
-8.6's). A STATIC array's bounds must be constants
+debugger all use the bounds the block started with. Such an array of
+scalars is used whole as any array is: given a scalar (`A = 0`),
+assigned another array or to one (`A = B`), read and written by GET and
+PUT, and passed to a parameter with `*` bounds (7.6), to an ANY
+parameter, or by `DESCRIPTOR`; an array of structures may be used an
+element or a member at a time (`ROW(I).VALUE(2)`).
+
+One array may be assigned to another of the same element type and
+number of dimensions whenever their bounds agree. Where both of a
+dimension's bounds are constants, they must be the same
+(`%PLIG-E-ARRAYASSIGN`); where either is computed, the compiler can't
+tell, and the elements are copied in order by the target's bounds.
+Under `/CHECK=BOUNDS` each dimension's bounds are compared first, and a
+difference is the ERROR condition, ONCODE `PLI$_SUBRANGE1` for the
+first dimension, `PLI$_SUBRANGE2` for the second, and so on.
+
+INITIAL gives such an array's elements their values at each block
+entry, as many as it has: a list longer than the array has its excess
+dropped, a shorter one leaves the rest as they were, and an iteration
+factor may be computed too:
+
+```pli
+DECLARE ROW(N) FLOAT INITIAL((N) 0), TOP(2:N+1) FIXED INITIAL(1, 2, 3);
+```
+
+Not yet accepted: an array of structures used whole, a member with
+computed bounds of its own (it would change its structure's size),
+elements whose own length is computed (`S(N) CHARACTER(N)`), unaligned
+bit strings, areas, and computed bounds on a CONTROLLED or DEFINED
+array (a BASED one's are 8.6's). A STATIC array's bounds must be constants
 (`%PLIG-E-BOUNDCONST`).
 
 ### 5.5 Structures
@@ -2088,11 +2107,19 @@ descriptor, and `M(I,J)` is still FORTRAN's `A(I,J)`. Passed on, to
 another such parameter, the descriptor goes as it came; to an ANY
 parameter, the array goes by reference, its first element's address, as
 a FORTRAN routine wants it (the User's Guide's FTNARRAY passes `X` and
-`DIM(X,1)` to FORTRAN's SUM). For now such an array is used by its
-elements, as an argument, and by these built-ins: assigning it whole,
-writing it whole, or `DESCRIPTOR` of it is not yet accepted, and neither
-are arrays of unaligned bit strings or of strings of `*` length with `*`
+`DIM(X,1)` to FORTRAN's SUM). The array may be used whole, as an array
+of computed bounds is (5.4): given a scalar, assigned to or from another
+array, read and written by GET and PUT, and passed on by `DESCRIPTOR`.
+Its elements are taken in PL/I's row-major order whatever order its
+caller stored them in, so `PUT LIST(M)` of FORTRAN's `IA(2:3,4)` writes
+`IA(2,1)`, `IA(2,2)`, ... and then the row of 3. Not yet accepted:
+arrays of unaligned bit strings or of strings of `*` length with `*`
 bounds.
+
+An array of unaligned bit strings (packed, as a BIT array is unless
+ALIGNED) given to a parameter `X(*) BIT(n) ALIGNED` is copied to an
+aligned array, a dummy argument: what the procedure changes, the
+caller doesn't see.
 
 An array of structures may have `*` bounds too, its members' bounds and
 places taken from the argument's descriptor, whose element is the whole
@@ -2380,8 +2407,9 @@ that say how each argument goes (13.2.2):
   ANY parameter, an argument written `DESCRIPTOR(x)`: a class S
   descriptor for a CHARACTER value, class VS for a VARYING variable,
   class SD for a FIXED DECIMAL or FIXED BINARY one, class S for FLOAT,
-  class UBS for a bit string. DESCRIPTOR can stand nowhere else
-  (`%PLIG-E-DESCUSE`).
+  class UBS for a bit string, and class A for a whole array of scalars of
+  any bounds (the descriptor a parameter with `*` bounds gets, 7.6).
+  DESCRIPTOR can stand nowhere else (`%PLIG-E-DESCUSE`).
 
 `OPTIONS(VARIABLE)` on the declaration lets a call give fewer arguments
 than there are descriptors, or more, the last descriptor serving for each
@@ -2686,9 +2714,10 @@ array is allocated, to size its storage, and again at every reference,
 as a BASED `CHARACTER(N)`'s length is (9.5.3). Changing N after the
 ALLOCATE changes how the same storage is read, so a program usually
 keeps the bounds' variables as they were, or uses REFER, whose bounds
-travel with the storage. Such an array, of scalars, may be given a
-scalar whole and taken whole by GET and PUT; passing it to a parameter
-with `*` bounds is not yet accepted.
+travel with the storage. Such an array, of scalars, may be used whole as
+an AUTOMATIC one with computed bounds is (5.4), and passed to a
+parameter with `*` bounds, its descriptor made at the call from its
+bounds then. INITIAL is not yet accepted on it.
 
 ### 8.7 Sharing storage with other languages
 

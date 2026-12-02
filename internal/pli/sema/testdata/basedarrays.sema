@@ -52,6 +52,7 @@
 25:5     Q->X(I) = (((((P->BLOCK.CELL.IM(I) + cvt(P->MAT.E(1:BIN(5), 0:BIN(5))):FLT BIN(53) D):FLT BIN(53) D + cvt(HBOUND(Q->X, 1:BIN(31)):BIN(31)):FLT BIN(53) D):FLT BIN(53) D + cvt(DIMENSION(P->BLOCK.CELL, 1:BIN(31)):BIN(31)):FLT BIN(53) D):FLT BIN(53) D + cvt(LBOUND(P->MAT.E, 2:BIN(31)):BIN(31)):FLT BIN(53) D):FLT BIN(53) D + cvt(P->BLOCK.AFTER):FLT BIN(53) D):FLT BIN(53) D
 26:5     P->CELLS.V(I, 2:BIN(5)) = 'ab':CHAR(2)
 27:5     PUT FILE(SYSPRINT) LIST(Q->X, P->CELLS.K(2:BIN(5)))
+28:5     CALL STAR(Q->X)
 29:5     CALL ANYP(Q->X)
 32:1   END BA
 --- messages
@@ -61,6 +62,5 @@
 16:68 NOTIMPL a REFER'd string in a REFER'd array is not implemented yet
 17:59 NOTIMPL a REFER'd array inside an array is not implemented yet
 18:39 REFERUSE BAD5.F's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
-28:15 NOTIMPL a BASED array whose bounds aren't constants to a parameter with * bounds is not implemented yet
 30:17 NOTIMPL a whole array whose bounds aren't constants used here (its elements, an argument, a scalar assigned to it, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
 31:8 NOTIMPL a whole array of structures whose bounds aren't constants as a target (its elements are) is not implemented yet

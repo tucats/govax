@@ -1,0 +1,13 @@
+A:   1  1  8  C:   1  4  1
+D:   7  7  7  E:   1  2  3
+G:   1  9  8
+H: abcd (2)
+STAR got:    1   1   8
+STAR set:    8   0   0, kept:    1   1   8
+A after STAR:   10  21  30
+STAR got:    1   5   5
+STAR set:    5   0   0, kept:    1   5   5
+Z after STAR:   10  21  30
+SHOW_BITS: 101 010 111 000 110
+FLAGS after: 101 010 111 000 110
+  $STATUS == "%X00000001"

@@ -2,9 +2,13 @@ SQUARES: 6 elements, -2 to 3
 A:   4  1  0  1  4  9
 FTNARRAY: SUM of 5 elements is 15.0
 MACSUM of A: 19
+MACSUMD of DESCRIPTOR(A): 4019
 SHOWPL: 2 by 4, rows 2 to 3
   21  22  23  24
   31  32  33  34
+SHOWPL whole:  21 22 23 24 31 32 33 34
+SHOWPL zeroed:   0  0  0  0  7  0  0  0
+SHOWPL copied back:  21 22 23 24 31 32 33 34
 SQUARES: 3 elements,  1 to 3
 MACCALL: B(1) + 100*B(2) + 10000*B(3) is 90401
 MACBITS of S.M (length 5, bit 3): 503

@@ -193,13 +193,23 @@ func (l *lowerer) dynamicElem(e *sema.Elem) Mem {
 // elementCount is how many elements a whole array has: a constant; for an
 // array whose bounds are computed at its block's entry, the count that
 // entry found; for a BASED one, its bounds' count now, through the
-// reference's locator.
+// reference's locator; for a parameter with * bounds, its descriptor's
+// extents multiplied.
 func (l *lowerer) elementCount(r *sema.Ref) Value {
 	switch arr := r.Sym.Array; {
 	case arr.Dynamic && arr.AtReference:
 		return l.basedShapeOf(arr.Owner, r.Locator).count()
 	case arr.Dynamic:
 		return &Load{From: l.at(l.starInfo(r.Sym).count), W: Long}
+	case arr.Star:
+		_, _, extent := l.arrayShape(r)
+		count := extent[0]
+
+		for _, e := range extent[1:] {
+			count = &Op{Kind: Mul, Left: count, Right: e}
+		}
+
+		return count
 	}
 
 	return &Const{Value: r.Sym.Array.Count, W: Long}

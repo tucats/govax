@@ -307,10 +307,19 @@ func (l *lowerer) putDataArray(r *sema.Ref) {
 		lower[k], extent[k] = l.dataBounds(r, k)
 	}
 
-	base := l.placeOf(r)
-
-	l.eachElement(l.elementCount(r), "each element of "+r.Sym.QualifiedName(), func(index Value) {
+	l.eachArrayElement([]*sema.Ref{r}, nil, "each element of "+r.Sym.QualifiedName(), func(at []Mem, index Value, offsets []Value) {
 		subs := make([]Value, n)
+
+		if offsets != nil {
+			for k := range n {
+				subs[k] = &Op{Kind: Add, Left: lower[k], Right: offsets[k]}
+			}
+
+			l.putDataScalar(r.Sym, subs, l.streamItemAt(r.Sym.Type, at[0]))
+
+			return
+		}
+
 		rest := index
 
 		for k := n - 1; k >= 0; k-- {
@@ -324,7 +333,7 @@ func (l *lowerer) putDataArray(r *sema.Ref) {
 			subs[0] = &Op{Kind: Add, Left: lower[0], Right: index}
 		}
 
-		l.putDataScalar(r.Sym, subs, l.streamItemAt(r.Sym.Type, l.nthElement(r.Sym, base, index)))
+		l.putDataScalar(r.Sym, subs, l.streamItemAt(r.Sym.Type, at[0]))
 	})
 }
 

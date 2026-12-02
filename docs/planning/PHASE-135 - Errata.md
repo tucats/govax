@@ -83,7 +83,9 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    bounds, an array of `*` bounds as a target (`A = 0` with `A(*)`), PUT and
    GET of a `*` array, DESCRIPTOR of one (`entries.go:482`). The loop the
    constant-bounds case expands to needs its bounds from the descriptor or the
-   frame. **M.**
+   frame. **M.** *(Resolved in Phase 135, subtask 4, for arrays of
+   scalars; a whole array of structures of computed bounds as a target is
+   left with A.1.3.)*
 2. **Arrays of strings of computed length with computed or `*` bounds**
    (`arrays.go:641`, `:663`): `DCL A(N) CHAR(N)`, `DCL A(*) CHAR(*)` — the
    element size is a run-time stride. PCALC wrote around the `*` one. **M.**
@@ -93,14 +95,19 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    such a member become run-time sums. PCALC wrote around the parameter one.
    **M to L.**
 4. **INITIAL of an array of computed bounds** (`arrays.go:667`,
-   `structures.go:507`): `DCL A(N) FLOAT INIT((N)0)`. **S.**
+   `structures.go:507`): `DCL A(N) FLOAT INIT((N)0)`. **S.** *(Resolved
+   in Phase 135, subtask 4, for AUTOMATIC arrays of scalars; a BASED
+   one's, made at ALLOCATE, and a structure's stay NOTIMPL.)*
 5. **CONTROLLED and DEFINED arrays of computed bounds** (`structures.go:608`,
    `:612`; `decl.go:231`), and AUTOMATIC AREAs of computed size
    (`decl.go:424`). **M.**
 6. **A BASED array of computed bounds given to a `*` bounds parameter**
    (`args.go:213`), and a packed array of bit strings to one (`:222`): it needs a
    descriptor made from the BASED declaration's bounds. PCALC wrote around it
-   (its plot arrays are file-level BASED). **S to M.**
+   (its plot arrays are file-level BASED). **S to M.** *(Resolved in
+   Phase 135, subtask 4: the descriptor made at the call; the packed
+   array by an aligned dummy copy. PCALC keeps its way round, being
+   VAX-11 PL/I either way.)*
 7. **AREA(*) parameters** (Phase 126's list): NOTIMPL, and the message is wrong
    — `DCL X AREA(*)` reports "an array of CHARACTER(*) VARYING" (A.3).
 8. **Arrays of unaligned bit strings with computed or `*` bounds**
@@ -518,7 +525,8 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 2. **The rename**: GOVAX$PLIRTL becomes PLIGRTL (done 2026-12-02).
 3. **DATE and TIME, and the A.3 defects** (with A.11.4's LABEL check)
    (done 2026-12-02).
-4. **Whole arrays of computed and `*` bounds** (A.1.1, A.1.4, A.1.6).
+4. **Whole arrays of computed and `*` bounds** (A.1.1, A.1.4, A.1.6)
+   (done 2026-12-02).
 5. **Strings and structures of computed extents** (A.1.2, A.1.3, A.1.5,
    A.1.7; A.1.8 if it falls out).
 6. **Strings of computed length anywhere** (A.2.1) and the small NOTIMPLs
@@ -599,4 +607,32 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   the old name. PLI.md (6.10's DATE and TIME after the string built-ins,
   7.8's arrays of entries, 10.3's NOTOUTPUT, chapter 14's table),
   PLI-INTERNALS.md's new chapter 19, HELP PLI (help library rebuilt).
+- **2026-12-02:** Subtask 4, whole arrays of computed and `*` bounds.
+  Sema: `runTimeArray` (computed or `*` bounds, scalars) is accepted as
+  an assignment's value, a target, and a PUT or GET item;
+  `sameRunTimeArray` checks the element type, the dimensions, and the
+  bounds both arrays have as constants (ARRAYASSIGN otherwise). The IR's
+  `eachArrayElement` (`lowerwhole.go`) walks whole arrays in row-major
+  order, by one count when every array is row-major, by a loop per
+  dimension through the strides when a `*` parameter of two or more
+  dimensions is involved (its argument may be FORTRAN's, by columns);
+  fill, PUT, GET, PUT DATA, and the new `copyArray` use it, and
+  `elementCount` counts a `*` array. Under `/CHECK=BOUNDS` an array copy
+  compares each dimension's bounds first, a difference being
+  PLI$_SUBRANGEn for that dimension (govax's choice: 10.1.4 requires
+  the same bounds and names no condition; unconfirmed). INITIAL of an
+  AUTOMATIC array of computed bounds (A.1.4) runs the computed-factor
+  path from its first item, bounded by the entry's count. A BASED array
+  of computed bounds to a `*` parameter gets a descriptor made at the
+  call (`basedDescArg`); a packed array of bit strings an aligned dummy
+  copy (`alignedCopy`; the callee's changes are lost, as a dummy's are).
+  And `DESCRIPTOR(A)` of any whole array of scalars, NOTIMPL for every
+  array before, is that class A descriptor. Left: arrays of structures
+  of computed bounds used whole (A.1.3's subtask), INITIAL of a BASED
+  computed-bounds array. Tests: corpus `wholedyn`; `starargs` extended
+  (FORTRAN's column-major M(*,*) written, filled, and copied whole;
+  `DESCRIPTOR(A)` to a MACRO entry, MACSUMD, reading its class);
+  variant `checks` (copies with bounds alike and unlike in each
+  dimension); sema goldens `dynarrays`, `stararrays`, `basedarrays`.
+  PLI.md (5.4, 7.6, 7.9's DESCRIPTOR, 8.6), PLI-INTERNALS.md 19.2.
 

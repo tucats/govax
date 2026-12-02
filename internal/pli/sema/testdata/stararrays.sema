@@ -1,5 +1,6 @@
 -      FILE BLOCK
 3:1      SA  entry  external
+25:5     SYSPRINT  file  external  contextual
 3:1    PROCEDURE SA OPTIONS(MAIN) frame 104
 4:13     A  (-2:3) FIXED BINARY(31)  strides 4  origin 8  at -28
 4:39     B  (1:2, 1:3) FIXED BINARY(31)  strides 12,4  origin -16  at -52
@@ -19,6 +20,7 @@
 19:45    HBOUND  built-in  contextual
 9:5      CALL ONE(A)
 10:5     CALL TWO(B)
+15:5     CALL ANYONE(A)
 16:1     PROCEDURE INNER frame 0
 17:13      V  parameter  [(*) FIXED BINARY(31,0) INTERNAL]
 17:36      W  parameter  [(*, *) FIXED BINARY(31,0) INTERNAL]
@@ -26,6 +28,9 @@
 19:5       V(1:BIN(5)) = ((W(2:BIN(5), LBOUND(W, 2:BIN(31)):BIN(31)) + DIMENSION(V, 1:BIN(31)):BIN(31)):BIN(31) + HBOUND(W, 1:BIN(31)):BIN(31)):BIN(31)
 20:5       CALL ONE(V)
 21:5       CALL ANYONE(V)
+23:5       V = 0:BIN(5)
+25:5       PUT FILE(SYSPRINT) LIST(V)
+26:5       CALL ANYONE(V)
 28:1     END INNER
 29:1     PROCEDURE BAD frame 0
 30:13      Q  parameter  [(*) BIT(3) INTERNAL]
@@ -41,10 +46,6 @@
 12:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
 13:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
 14:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
-15:28 NOTIMPL DESCRIPTOR of FIXED BINARY(31) is not implemented yet
 22:17 TOPOLOGY argument 1 of FIXED3 must be an array or structure of its parameter's shape (13.1.8.2)
-23:5 NOTIMPL a whole array with * bounds as a target (its elements are) is not implemented yet
-24:9 NOTIMPL a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
-25:14 NOTIMPL a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
-26:28 NOTIMPL DESCRIPTOR of an array whose bounds aren't constants is not implemented yet
+24:9 ARRAYASSIGN the array V can be assigned only to an array with the same type and bounds (10.1.4)
 27:16 BOUNDDIM DIMENSION's second argument must be an integer constant from 1 to the array's 1 dimensions (19.2)

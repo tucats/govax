@@ -248,6 +248,10 @@ func (l *lowerer) arrayDescArg(v sema.Expr) Value {
 		return &Load{From: l.at(l.starInfo(sym).desc), W: Long}
 	}
 
+	if sym.Array.Dynamic && sym.Array.AtReference {
+		return l.basedDescArg(v.(*sema.Ref))
+	}
+
 	if sym.Array.Dynamic {
 		return &Addr{Of: l.at(l.starInfo(sym).own)}
 	}
@@ -259,7 +263,13 @@ func (l *lowerer) arrayDescArg(v sema.Expr) Value {
 
 	proto := l.descriptor(d)
 	slot := l.temporary(DescriptorSlot, d.Size(), "a class A descriptor")
-	place := l.placeOf(v)
+
+	var place Mem
+	if sym.Array.Bits {
+		place = l.alignedCopy(v.(*sema.Ref))
+	} else {
+		place = l.placeOf(v)
+	}
 
 	// A0 is the address element (0, ...) would have, which may be outside
 	// the array: its first element's plus the virtual origin.
@@ -270,6 +280,65 @@ func (l *lowerer) arrayDescArg(v sema.Expr) Value {
 	l.add(&Assign{To: Mem{Slot: slot, Offset: dscA0}, Value: &Op{Kind: Add, Left: &Load{From: pointer, W: Long}, Right: &Const{Value: sym.Array.Origin, W: Long}}})
 
 	return &Addr{Of: Mem{Slot: slot}}
+}
+
+// basedDescArg is a class A descriptor of a BASED array whose bounds are
+// computed, made now: its bounds evaluated through the reference's
+// locator (basedShapeOf), its extents, size, first element's address, and
+// A0, in row-major order.
+func (l *lowerer) basedDescArg(r *sema.Ref) Value {
+	sym := r.Sym
+	n := len(sym.Array.Bounds)
+	size := int64(sym.Type.Size())
+	shape := l.basedShapeOf(sym.Array.Owner, r.Locator)
+
+	d := l.elementDescriptor(sym.Type)
+	d.Class, d.Bounds = ClassA, make([]sema.Bound, n)
+	slot := l.temporary(DescriptorSlot, d.Size(), "a based array's class A descriptor")
+	field := func(offset int) Mem { return Mem{Slot: slot, Offset: offset} }
+
+	l.add(&Move{To: Text{At: field(0), Length: d.Size()}, From: Text{At: Mem{Datum: l.descriptor(d)}, Length: d.Size()}})
+
+	count := shape.extent[0]
+	origin := Value(&Op{Kind: Mul, Left: shape.lower[0], Right: shape.stride[0]})
+
+	for k := range n {
+		l.add(&Assign{To: field(dscM1 + 4*k), Value: shape.extent[k]})
+		l.add(&Assign{To: field(dscM1 + 4*n + 8*k), Value: shape.lower[k]})
+		l.add(&Assign{To: field(dscM1 + 4*n + 8*k + 4), Value: shape.upper[k]})
+
+		if k > 0 {
+			count = &Op{Kind: Mul, Left: count, Right: shape.extent[k]}
+			origin = &Op{Kind: Add, Left: origin, Right: &Op{Kind: Mul, Left: shape.lower[k], Right: shape.stride[k]}}
+		}
+	}
+
+	pointer := field(dscPointer)
+	l.add(&Assign{To: field(dscArsize), Value: &Op{Kind: Mul, Left: count, Right: &Const{Value: size, W: Long}}})
+	l.add(&Assign{To: pointer, Value: &Addr{Of: l.placeOf(r)}})
+	l.add(&Assign{To: field(dscA0), Value: &Op{Kind: Sub, Left: &Load{From: pointer, W: Long},
+		Right: &Op{Kind: Mul, Left: origin, Right: &Const{Value: size, W: Long}}}})
+
+	return &Addr{Of: field(0)}
+}
+
+// alignedCopy is a packed array of bit strings copied to a temporary of
+// aligned ones, each element in bytes of its own, for a class A
+// descriptor: a dummy argument, whose changes the caller never sees
+// (13.1.8.2).
+func (l *lowerer) alignedCopy(r *sema.Ref) Mem {
+	sym := r.Sym
+	size := sym.Type.Size()
+	copied := Mem{Slot: l.temporary(Temporary, max(int(sym.Array.Count)*size, 1), "an aligned copy of "+sym.Name)}
+	base := l.placeOf(r)
+
+	l.eachElement(&Const{Value: sym.Array.Count, W: Long}, "each element of "+sym.QualifiedName(), func(index Value) {
+		to := copied
+		to.Index, to.Scale = index, size
+		l.moveBits(bitStr{At: to, Length: sym.Type.Length}, bitStr{At: l.nthElement(sym, base, index), Length: sym.Type.Length})
+	})
+
+	return copied
 }
 
 // elementDescriptor is the descriptor of one element of type t: its

@@ -14,12 +14,20 @@ import (
 // item with a factor the program computes makes the element number a
 // Control slot from there on: each item is then a loop that stores its
 // value while its count lasts and elements remain (an excess is dropped,
-// as sema's comment says).
+// as sema's comment says). An array whose bounds are computed at its
+// block's entry takes that path from its first item, its count of
+// elements the one its entry found.
 
 // initialList lowers a variable's INITIAL list.
 func (l *lowerer) initialList(sym *sema.Symbol) {
 	held := len(l.taken)
 	defer l.giveBack(held)
+
+	if sym.Array != nil && sym.Array.Dynamic {
+		l.dynamicInitial(sym)
+
+		return
+	}
 
 	elements := int64(1)
 	if sym.Array != nil {
@@ -44,12 +52,33 @@ func (l *lowerer) initialList(sym *sema.Symbol) {
 			l.add(&Assign{To: Mem{Slot: at}, Value: &Const{Value: next, W: Long}})
 		}
 
-		l.computedRun(sym, item, at, elements)
+		l.computedRun(sym, item, at, &Const{Value: elements, W: Long}, func(number func() Value) Mem {
+			return l.elementAt(sym, 0, number)
+		})
 	}
 
 	if at != nil {
 		l.release(at)
 	}
+}
+
+// dynamicInitial lowers the INITIAL list of an array whose bounds are
+// computed at its block's entry: each item a computed run, while the
+// elements its entry counted last.
+func (l *lowerer) dynamicInitial(sym *sema.Symbol) {
+	at := l.hold(Control, 4, "the next element INITIAL gives a value")
+	l.add(&Assign{To: Mem{Slot: at}, Value: &Const{Value: 0, W: Long}})
+
+	base := l.varMem(sym)
+
+	for _, item := range sym.Initial {
+		count := &Load{From: l.at(l.starInfo(sym).count), W: Long}
+		l.computedRun(sym, item, at, count, func(number func() Value) Mem {
+			return l.nthElement(sym, base, number())
+		})
+	}
+
+	l.release(at)
 }
 
 // knownRun stores an item's value in the item.Count elements from the
@@ -73,9 +102,10 @@ func (l *lowerer) knownRun(sym *sema.Symbol, item *sema.InitItem, first int64) {
 }
 
 // computedRun stores an item's value in as many elements as its count
-// says, from the element the at slot numbers, while elements remain,
-// counting at on past them (a * item's too).
-func (l *lowerer) computedRun(sym *sema.Symbol, item *sema.InitItem, at *Slot, elements int64) {
+// says, from the element the at slot numbers, while elements remain (of
+// the count elements), counting at on past them (a * item's too). place is
+// the element of a number's place.
+func (l *lowerer) computedRun(sym *sema.Symbol, item *sema.InitItem, at *Slot, elements Value, place func(number func() Value) Mem) {
 	number := func() Value { return &Load{From: Mem{Slot: at}, W: Long} }
 
 	// The count: the constant factors' product times each computed one.
@@ -116,12 +146,12 @@ func (l *lowerer) computedRun(sym *sema.Symbol, item *sema.InitItem, at *Slot, e
 	l.current.End = &Branch{If: &Cmp{Rel: Gt, Left: remaining(), Right: &Const{Value: 0, W: Long}}, Then: room, Else: after}
 
 	l.place(room)
-	l.current.End = &Branch{If: &Cmp{Rel: Lt, Left: number(), Right: &Const{Value: elements, W: Long}}, Then: loop, Else: after}
+	l.current.End = &Branch{If: &Cmp{Rel: Lt, Left: number(), Right: elements}, Then: loop, Else: after}
 
 	l.place(loop)
 
 	if item.Value != nil {
-		l.storeHeld(l.elementAt(sym, 0, number), sym.Type, h)
+		l.storeHeld(place(number), sym.Type, h)
 	}
 
 	l.add(&Assign{To: Mem{Slot: at}, Value: &Op{Kind: Add, Left: number(), Right: &Const{Value: 1, W: Long}}})

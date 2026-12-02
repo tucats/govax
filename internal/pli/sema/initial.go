@@ -123,9 +123,14 @@ func (a *analyzer) initial(sym *Symbol, attr *ast.Attr) {
 		total += item.Count
 	}
 
+	// An array whose bounds are computed takes what its count allows when
+	// the program runs, an excess dropped.
+	runTime := sym.Array != nil && sym.Array.Dynamic
+
 	switch {
 	case !ok:
 		return
+	case runTime:
 	case known && total > elements && sym.Array == nil:
 		a.report("TOOMANYINIT", attr.Pos, sym.QualifiedName(), total)
 

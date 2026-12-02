@@ -202,24 +202,16 @@ func (a *analyzer) extents(block *Block) {
 // connected array of as many dimensions, its elements of the parameter's
 // type (TOPOLOGY otherwise), passed by a class A descriptor. An array of
 // unaligned bit strings is packed, which a class A descriptor can't
-// describe (NOTIMPL).
+// describe: it is given an aligned copy, a dummy argument.
 func (a *analyzer) starArgument(name string, n int, v Expr, p *Symbol) (*Argument, bool) {
 	arg := &Argument{Value: v, Param: p, ByRef: true, ArrayDesc: true}
 
 	sym := nodeOf(v)
 
 	switch {
-	case isDynamicWhole(v) && !isEntryWhole(v):
-		a.notImpl(v.Position(), "a BASED array whose bounds aren't constants to a parameter with * bounds")
-
-		return arg, false
 	case !isWhole(v) || unconnected(v) || len(sym.Array.Bounds) != len(p.Array.Bounds) || sym.Type != p.Type ||
 		sym.IsStructure() != p.IsStructure() || sym.IsStructure() && shapeKey(sym) != shapeKey(p):
 		a.report("TOPOLOGY", v.Position(), n, name)
-
-		return arg, false
-	case sym.Array.Bits:
-		a.notImpl(v.Position(), "a packed array of bit strings to a parameter with * bounds")
 
 		return arg, false
 	}

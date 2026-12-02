@@ -3707,3 +3707,52 @@ default: CASEL reads its limit unsigned, so a count of zero, a limit
 of -1, would have covered all of memory. Nothing makes one now; the
 code generator is safe if something does.
 
+
+### 19.2 Whole arrays whose bounds come when the program runs
+
+An array of constant bounds used whole is easy for a compiler: its
+element count is a constant, its elements lie one after another in
+row-major order, and two arrays of the same declaration can be copied
+as one block. Arrays of computed bounds (AUTOMATIC, at block entry;
+BASED, at each reference) and parameters with `*` bounds lose some of
+that, and Phase 135 had refused them whole except in a few uses. Two
+facts decide what's needed. A computed-bounds array is still row-major
+and contiguous; only its count is a run-time value (its entry
+descriptor's, or its BASED bounds evaluated now). A `*` parameter has
+its argument's layout, and FORTRAN's `%DESCR` hands PL/I a column-major
+array, so its storage order isn't PL/I's.
+
+So the IR has one walker, `eachArrayElement` (`ir/lowerwhole.go`), for
+any number of whole arrays of one shape. When none is a `*` parameter
+of two or more dimensions, it is one counted loop, the n'th element of
+each array n elements from its first, as the constant-bounds code always
+did. Otherwise it is a loop per dimension, the first outermost so that
+the order is still row-major, and each array's element is found from
+the subscripts' distances from their lower bounds times that array's
+own strides: the `*` parameter's from its entry code (row or column, as
+the descriptor's FL_COLUMN said), any other's worked out from its
+extents. Giving a scalar, PUT and GET, PUT DATA, and the new array copy
+(`copyArray`) all go through it.
+
+Sema's side is a question of what can be checked when compiling
+(`sameRunTimeArray`): the element type, the number of dimensions, and a
+dimension's bounds only when both arrays have them as constants. The
+rest is checked at run time under `/CHECK=BOUNDS`: before the copy,
+each dimension's bounds are compared, and a difference is the
+subscript-range ERROR for that dimension.
+
+INITIAL of a computed-bounds array reuses the path an INITIAL list with
+a computed iteration factor already had: a Control slot counts elements,
+and each item stores while its count lasts and elements remain. For a
+computed-bounds array that path starts at the first item, and "elements
+remain" compares with the count its block's entry found.
+
+Two kinds of argument needed a class A descriptor made at the call. A
+BASED array of computed bounds has none kept anywhere, so `basedDescArg`
+builds one from the bounds evaluated now, with the same fields
+`dynamicEntry` fills at block entry. A packed array of bit strings can't
+be described by a class A descriptor at all (its elements share bytes),
+so `alignedCopy` copies it into an aligned temporary first: a dummy
+argument, so the callee's changes go nowhere, as with any dummy. And
+`DESCRIPTOR(A)` of a whole array, which had been NOTIMPL for every array,
+became the same descriptor a `*` parameter receives.

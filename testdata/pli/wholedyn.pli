@@ -1,0 +1,72 @@
+/* Whole arrays whose bounds are known only when the program runs (10.1.4,
+   10.1.3): AUTOMATIC arrays of bounds computed at block entry and
+   parameters with * bounds assigned whole to and from each other and
+   arrays of constant bounds, given a scalar, written by PUT and read by
+   GET; INITIAL lists of computed-bounds arrays (an excess dropped, a short
+   list leaving the rest, a computed iteration factor, and *); a BASED
+   array of computed bounds and a packed array of bit strings given to
+   parameters with * bounds, the bit strings by an aligned copy the callee
+   can't change. */
+WHOLEDYN: PROCEDURE OPTIONS(MAIN);
+    DECLARE K FIXED BINARY(31);
+    DECLARE FLAGS(5) BIT(3) INITIAL('101'B, '010'B, '111'B, '000'B, '110'B);
+
+    K = 3;
+    CALL ARRAYS(K);
+    CALL SHOW_BITS(FLAGS);
+    PUT SKIP EDIT('FLAGS after: ', FLAGS) (A, B(3), 4 (X(1), B(3)));
+
+ARRAYS: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE (A(N), B(N)) FIXED BINARY(31), C(3) FIXED BINARY(31);
+    DECLARE D(N) FIXED BINARY(31) INITIAL((N) 7);
+    DECLARE E(2:N+1) FIXED BINARY(31) INITIAL(1, 2, 3, 4, 5);
+    DECLARE G(N, 2) FIXED BINARY(31) INITIAL(1, (N-1) *, 9, 8);
+    DECLARE H(N + 1) CHARACTER(2) INITIAL('ab', 'cd');
+    DECLARE P POINTER, Z(N) FIXED BINARY(31) BASED(P);
+
+    A = 1;
+    B = A;
+    C = A;
+    A(2) = 4;
+    C = A;
+    A = C;
+    B(3) = 8;
+    A = B;
+    PUT SKIP EDIT('A: ', A, '  C: ', C) (A, 3 F(3), A, 3 F(3));
+    PUT SKIP EDIT('D: ', D, '  E: ', E) (A, 3 F(3), A, 3 F(3));
+    PUT SKIP EDIT('G: ', G(1, 1), G(2, 2), G(3, 1)) (A, 3 F(3));
+    PUT SKIP EDIT('H: ', H(1), H(2), ' (', LENGTH(H(3)), ')') (A, A, A, A, F(1), A);
+
+    CALL STAR(A);
+    PUT SKIP EDIT('A after STAR: ', A) (A, 3 F(4));
+
+    ALLOCATE Z;
+    Z = 5;
+    Z(1) = 1;
+    CALL STAR(Z);
+    PUT SKIP EDIT('Z after STAR: ', Z) (A, 3 F(4));
+    FREE Z;
+END ARRAYS;
+
+STAR: PROCEDURE(X);
+    DECLARE X(*) FIXED BINARY(31), Y(3) FIXED BINARY(31);
+    DECLARE S CHARACTER(20) VARYING;
+
+    PUT SKIP EDIT('STAR got: ', X) (A, 3 F(4));
+    Y = X;
+    X = 0;
+    X(1) = Y(3);
+    PUT SKIP EDIT('STAR set: ', X, ', kept: ', Y) (A, 3 F(4), A, 3 F(4));
+    S = '10, 20, 30';
+    GET STRING(S) LIST(X);
+    X(2) = X(2) + Y(1);
+END STAR;
+
+SHOW_BITS: PROCEDURE(X);
+    DECLARE X(*) BIT(3) ALIGNED;
+
+    PUT SKIP EDIT('SHOW_BITS: ', X) (A, B(3), 4 (X(1), B(3)));
+    X = '000'B;
+END SHOW_BITS;
+END WHOLEDYN;

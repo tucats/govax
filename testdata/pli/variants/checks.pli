@@ -7,7 +7,8 @@
    a start just past a string's end (an empty substring), a length that
    reaches it. Arrays whose bounds are computed at their block's entry
    are checked against those bounds, BASED ones against their bounds at
-   the reference. */
+   the reference; one assigned whole has its bounds compared with its
+   value's, dimension by dimension. */
 CHECKS: PROCEDURE OPTIONS(MAIN);
     DECLARE A(3) FIXED BINARY(31), M(2:4, 5) FIXED BINARY(15);
     DECLARE B(8) BIT(1);
@@ -96,6 +97,11 @@ STEP(14):
 STEP(15):
     CALL BASD(2, 2);
 STEP(16):
+    CALL COPYD(3, 0);
+    CALL COPYD(4, 1);
+STEP(17):
+    CALL COPYD(4, 2);
+STEP(18):
     PUT SKIP LIST('done');
 
 /* DYN's arrays have bounds computed when it is called, checked against
@@ -143,6 +149,24 @@ BASD: PROCEDURE(N, W);
     IF W = 2 THEN CELL(I) = 1;
     PUT SKIP LIST('not reached');
 END BASD;
+
+/* COPYD's arrays of computed bounds are assigned whole: the bounds of
+   each dimension compared first, a difference naming the dimension. */
+COPYD: PROCEDURE(N, W);
+    DECLARE (N, W) FIXED BINARY(31);
+    DECLARE D(N) FIXED BINARY(31), E(3) FIXED BINARY(31) INITIAL(1, 2, 3);
+    DECLARE F(2, N) FIXED BINARY(15), G(2, 3) FIXED BINARY(15);
+
+    G = 4;
+    IF W = 0 THEN DO;
+        D = E;
+        F = G;
+        IF D(3) = 3 & F(2, 3) = 4 THEN PUT SKIP LIST('copies with bounds alike');
+    END;
+    IF W = 1 THEN D = E;
+    IF W = 2 THEN F = G;
+    IF W > 0 THEN PUT SKIP LIST('not reached');
+END COPYD;
 
 /* SUM reaches an array with * bounds through its descriptor. */
 SUM: PROCEDURE(X);
