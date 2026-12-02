@@ -6,7 +6,7 @@
 same day (A.9); subtasks 2 to 15 done 2026-12-01. Needs Phases 120 to
 132. Part of the PL/I program laid out in `PHASE-119 - PLI support.md`
 (Decision 21). What is left is the follow-up list ("Where things
-stand") and PHASE-136's VMS round.
+stand") and PHASE-137's VMS round.
 
 ## Goal
 
@@ -66,7 +66,7 @@ fcalc is:
 
 ## What must be carried forward
 
-- PHASE-136's VMS round builds PCALC on the simh VAX from its `.MAR`
+- PHASE-137's VMS round builds PCALC on the simh VAX from its `.MAR`
   files.
 
 ## Design notes
@@ -876,5 +876,5 @@ session is fcalc's, line for line (2026-12-02). Left for later:
   procedure's part of the table, so a member name a file-level structure
   and a procedure's both have is ambiguous unqualified, where PL/I would
   take the procedure's.
-- **PHASE-136's VMS round** builds PCALC on the simh VAX from its `.MAR`
+- **PHASE-137's VMS round** builds PCALC on the simh VAX from its `.MAR`
   files (carried forward).
