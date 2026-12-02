@@ -4023,3 +4023,25 @@ computes the reductions in a test first (`hoistReduces`, found by
 `sema.Reduces`), where the test runs, and they read the results from
 `reduced`; a DO WHILE's test is lowered in its own block, so its SUM is
 computed on each pass.
+
+### 19.8 IBM's string built-ins and DATETIME
+
+The string built-ins IBM's PL/I defines in terms of others are built of
+VAX-11 PL/I's by sema alone (`sema/ibmstrings.go`): UPPERCASE is
+TRANSLATE with the letters, REPEAT is COPY with a count of `MAX(y, 0) +
+1`, and LEFT, RIGHT, and CENTER are SUBSTR of COPY and `||`. They call
+the existing analyzers directly (`with`), handing them arguments already
+analyzed in an `ast.Analyzed` node, so a program's own MAX or SUBSTR
+can't capture the rewrite, and each folds when its arguments are
+constants because the analyzers it is made of do. An argument read twice
+(x in RIGHT's `LENGTH(x)`) is `Shared` when it calls a function.
+
+The rest are PLIGRTL's, in `plirtl_string.mar`: REVERSE (MOVB from the
+first to the last), INDEXR (CMPC3 at each place from the last back),
+SEARCHR and VERIFYR (SEARCH's 256-byte table, `TABLE_OF`, looked up a
+character at a time from n back), TALLY (CMPC3 at every place,
+overlapping ones counted), and DATETIME in `plirtl_control.mar`, its
+four-digit year by EDIV. They take vector offsets 512 to 552, and
+GSMATCH went to 1,40. One trap is recorded where it was found:
+PLIG$TIME doesn't return, it runs on into CLOCK_FIELDS, so a routine
+placed between them broke TIME (the corpus's `datetime` caught it).

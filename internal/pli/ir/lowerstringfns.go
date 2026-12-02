@@ -37,17 +37,39 @@ const (
 	StringTrim      = "PLIG$TRIM"
 	DateRtn         = "PLIG$DATE"
 	TimeRtn         = "PLIG$TIME"
+
+	// IBM's, govax extensions (sema's ibmstrings.go):
+	// PLIG$REVERSE(s, result), PLIG$INDEXR(s, c, n), PLIG$SEARCHR(s, c,
+	// n), PLIG$VERIFYR(s, c, n), PLIG$TALLY(s, c), and
+	// PLIG$DATETIME(string), 17 bytes.
+	StringReverse = "PLIG$REVERSE"
+	StringIndexr  = "PLIG$INDEXR"
+	StringSearchr = "PLIG$SEARCHR"
+	StringVerifyr = "PLIG$VERIFYR"
+	StringTally   = "PLIG$TALLY"
+	DatetimeRtn   = "PLIG$DATETIME"
 )
 
 // frameLimit is the longest string the frame is given a temporary for when
 // a statement may make it on the stack instead (govax's choice).
 const frameLimit = 4096
 
-// stringPosition is INDEX's, SEARCH's, or VERIFY's value, a longword.
+// stringPosition is INDEX's, SEARCH's, or VERIFY's value, a longword, or
+// IBM's INDEXR's, SEARCHR's, VERIFYR's (with their starting position), or
+// TALLY's count.
 func (l *lowerer) stringPosition(e *sema.BuiltinCall) Value {
-	routine := map[sema.Fn]string{sema.FnIndex: StringIndex, sema.FnSearch: StringSearch, sema.FnVerify: StringVerify}[e.Fn]
+	routine := map[sema.Fn]string{
+		sema.FnIndex: StringIndex, sema.FnSearch: StringSearch, sema.FnVerify: StringVerify,
+		sema.FnIndexr: StringIndexr, sema.FnSearchr: StringSearchr, sema.FnVerifyr: StringVerifyr,
+		sema.FnTally: StringTally,
+	}[e.Fn]
 
-	return l.callValue(routine, l.stringDesc(e.Args[0]), l.stringDesc(e.Args[1]))
+	args := []Value{l.stringDesc(e.Args[0]), l.stringDesc(e.Args[1])}
+	if len(e.Args) == 3 {
+		args = append(args, l.long(e.Args[2]))
+	}
+
+	return l.callValue(routine, args...)
 }
 
 // stringDesc is a character or bit string's descriptor's address.
@@ -130,10 +152,16 @@ func (l *lowerer) stringCall(e *sema.BuiltinCall) Text {
 		l.add(&Call{Routine: routine, Args: []Value{l.onArgs(), &Addr{Of: dst}, &Addr{Of: length}}})
 
 		return Text{At: dst, Length: e.T.Length, Len: &Load{From: length, W: Long}}
-	case sema.FnDate, sema.FnTime:
-		// DATE() and TIME(): the run-time library writes the 6 or 8
-		// characters into a temporary.
-		routine := map[sema.Fn]string{sema.FnDate: DateRtn, sema.FnTime: TimeRtn}[e.Fn]
+	case sema.FnReverse:
+		s := l.textOf(e.Args[0])
+		dst := Text{At: l.room(s.Length, lengthValue(s), "a REVERSE value"), Length: s.Length, Len: s.Len}
+		l.add(&Call{Routine: StringReverse, Args: []Value{&Addr{Of: l.textItem(s)}, &Addr{Of: l.textItem(dst)}}})
+
+		return dst
+	case sema.FnDate, sema.FnTime, sema.FnDatetime:
+		// DATE(), TIME(), and DATETIME(): the run-time library writes the
+		// 6, 8, or 17 characters into a temporary.
+		routine := map[sema.Fn]string{sema.FnDate: DateRtn, sema.FnTime: TimeRtn, sema.FnDatetime: DatetimeRtn}[e.Fn]
 		dst := Mem{Slot: l.temporary(Temporary, e.T.Length, "a "+e.Fn.String()+" value")}
 		l.add(&Call{Routine: routine, Args: []Value{&Addr{Of: dst}}})
 

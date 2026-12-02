@@ -4580,6 +4580,10 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$IO_DATA_NAME(state)` | 480 | A GET DATA's subscript outside its dimension's bounds: the assignment's value passed over, and the NAME condition. |
 | `PLIG$DATAFIELD(argument list, string, length)` | 488 | DATAFIELD() in an ON-unit: the bad assignment that raised NAME (or a GET STRING's ERROR whose cause is `PLI$_NAME`), as ONKEY's. |
 | `PLIG$DATE(string)`, `PLIG$TIME(string)` | 496, 504 | DATE() and TIME(): `yymmdd` or `hhmmssxx` written to the 6 or 8 bytes at string's address (not a descriptor), from `$NUMTIM`. |
+| `PLIG$REVERSE(s, result)` | 512 | REVERSE (IBM's): s's characters in reverse order. |
+| `PLIG$INDEXR(s, c, n)`, `PLIG$SEARCHR(s, c, n)`, `PLIG$VERIFYR(s, c, n)` | 520, 528, 536 | INDEXR, SEARCHR, VERIFYR (IBM's): INDEX's, SEARCH's, and VERIFY's position searching back from position n, a longword by value; 0 if n is outside 0 to s's length. |
+| `PLIG$TALLY(s, c)` | 544 | TALLY (IBM's): how many places in s c starts at, overlapping ones too. |
+| `PLIG$DATETIME(string)` | 552 | DATETIME() (IBM's): `yyyymmddhhmmssttt` written to 17 bytes, as DATE's. |
 
 **Files** are PLIGRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)
@@ -5426,6 +5430,22 @@ written with, each fitted to VAX-11 PL/I where the two meet:
   any element is; `POLY(x, y)`, `x(m) + x(m+1)*y + ... + x(n)*y**(n-m)`
   of a FLOAT array of one dimension. Each may be part of an array
   expression or a test, which computes it again each time it is reached.
+- **String built-ins**: `UPPERCASE(x)` and `LOWERCASE(x)` (TRANSLATE of
+  the letters); `REPEAT(x, y)`, x and y more copies of it (COPY's count
+  plus one, x alone for y of 0 or less); `LEFT(x, n[, z])`,
+  `RIGHT(x, n[, z])`, and `CENTER(x, n[, z])` (also `CENTRE`, IBM's
+  CENTERLEFT), x placed in n characters padded with z or blanks, CENTER's
+  odd pad character on the right and a longer x cut equally at both ends;
+  `REVERSE(x)`; `INDEXR`, `SEARCHR`, and `VERIFYR(s, c[, n])`, INDEX's,
+  SEARCH's, and VERIFY's from the right, starting at position n (s's
+  length by default), 0 if n is outside 0 to s's length; `TALLY(s, c)`,
+  how many places in s c starts at, overlapping ones counted;
+  `MAXLENGTH(x)`, a string's most characters (a `CHARACTER(*) VARYING`
+  parameter's from its descriptor). These take character strings.
+- **DATETIME()**: the date and time when the program runs, CHARACTER(17),
+  `yyyymmddhhmmssttt`, ttt milliseconds (hundredths and a 0). IBM's DAYS,
+  DAYSTODATE, SECS, and SECSTODATE, with their date patterns, aren't
+  here.
 - **Hexadecimal constants**: `'414243'X` is the characters `ABC`, two hex
   digits each, and `'FF'XN` a FIXED BINARY(31) value, 1 to 8 digits as a
   longword's bits, so `'FFFFFFFF'XN` is -1. An underscore between digits

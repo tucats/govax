@@ -570,7 +570,8 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
    list, hexadecimal constants) (done 2026-12-02).
 9. **Extensions, B1 and B2**: array expressions, cross sections, the array
    built-ins (done 2026-12-02; a cross section as an argument left).
-10. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family.
+10. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family
+    (done 2026-12-02; DAYS, DAYSTODATE, SECS, SECSTODATE left).
 11. **Extensions B5 and C2 to C4**: the integer and bit built-ins (REM,
     IAND, IOR, IEOR, INOT, ISLL, ISRL, RAISE2, PRECISION, SUBTRACT);
     CONVERSION with ONSOURCE and ONCHAR, and with it A.4.1 (an ON-unit's
@@ -833,3 +834,19 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   by hand, both modes); goldens `arrays`, `datadirected`. PLI.md
   chapter 19 and 5.x's arrays, PLI-INTERNALS.md 19.7, HELP PLI
   Extensions.
+- **2026-12-02:** Subtask 10, B3 and B4. **Built of VAX-11 PL/I's** in
+  sema (`ibmstrings.go`, through an `ast.Analyzed` node so a program's own
+  names can't capture them): UPPERCASE, LOWERCASE (TRANSLATE), REPEAT
+  (COPY), LEFT, RIGHT, CENTER/CENTRE (SUBSTR, COPY, `||`; CENTER is
+  CENTERLEFT, and an x longer than n loses its ends equally, govax's
+  choice). **In PLIGRTL**: REVERSE, INDEXR, SEARCHR, VERIFYR, TALLY
+  (overlapping places counted, govax's choice), DATETIME; vector offsets
+  512 to 552, GSMATCH 1,40; PCALC's image regenerated. MAXLENGTH a
+  constant but for a `CHARACTER(*) VARYING` parameter. Character strings
+  only (IBM's take bit strings too). IBM's DAYS, DAYSTODATE, SECS, and
+  SECSTODATE, which take its date patterns, are left: the survey asked
+  for DATETIME at least. Found on the way: PLIG$TIME runs on into
+  CLOCK_FIELDS, so a routine put between them broke TIME; the corpus's
+  `datetime` caught it, and a comment there says so now. Tests: corpus
+  `ibmstrings` (values worked by hand, IBM's examples among them).
+  PLI.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md 19.8, HELP PLI.

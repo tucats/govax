@@ -113,8 +113,11 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	zero := &Const{Value: 0, W: Long}
 
 	switch e.Fn {
-	case sema.FnIndex, sema.FnSearch, sema.FnVerify:
+	case sema.FnIndex, sema.FnSearch, sema.FnVerify, sema.FnIndexr, sema.FnSearchr, sema.FnVerifyr, sema.FnTally:
 		return l.stringPosition(e)
+	case sema.FnMaxlength:
+		// A CHARACTER(*) VARYING parameter's maximum, its descriptor's.
+		return l.maxLength(l.placeOf(e.Args[0]), e.Args[0].Type())
 	case sema.FnOncode:
 		return l.callValue(OncodeRtn, l.onArgs())
 	case sema.FnDimension, sema.FnHbound, sema.FnLbound:

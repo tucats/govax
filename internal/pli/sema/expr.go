@@ -14,6 +14,8 @@ import (
 // everything around it quiet.
 func (a *analyzer) expr(e ast.Expr) Expr {
 	switch e := e.(type) {
+	case *ast.Analyzed:
+		return e.Value.(Expr)
 	case *ast.Name:
 		return a.scalar(a.ref(e))
 	case *ast.Number:

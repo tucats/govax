@@ -614,6 +614,17 @@ func (e *Apply) Position() source.Pos     { return e.Fn.Position() }
 func (e *Qualified) Position() source.Pos { return e.Base.Position() }
 func (e *Locate) Position() source.Pos    { return e.Pointer.Position() }
 func (e *Star) Position() source.Pos      { return e.Pos }
+
+// Analyzed is an expression sema has already analyzed, standing in an
+// expression sema builds of other built-ins (one IBM's PL/I defines in
+// terms of VAX-11 PL/I's, such as LEFT): Value is sema's, returned as it
+// is. The parser never makes one.
+type Analyzed struct {
+	Value any
+	Pos   source.Pos
+}
+
+func (e *Analyzed) Position() source.Pos { return e.Pos }
 func (e *Omitted) Position() source.Pos   { return e.Pos }
 func (e *Refer) Position() source.Pos     { return e.Value.Position() }
 func (e *DataDo) Position() source.Pos    { return e.Pos }

@@ -420,7 +420,8 @@
    PLIG$CVT_L_TO_BITS, PLIG$CVT_BITS_TEXT, PLIG$CVT_TEXT_BITS); long bit
    strings' operations (PLIG$BIT_MOVE, _OP, _CMP, _ANY); the pictures'
    (PLIG$PIC_EDIT, _VALUE, _VALID); and the string functions' (PLIG$INDEX,
-   PLIG$SEARCH, PLIG$VERIFY, PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM); the
+   PLIG$SEARCH, PLIG$VERIFY, PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM, and
+   IBM's PLIG$REVERSE, _INDEXR, _SEARCHR, _VERIFYR, _TALLY); the
    heap's (PLIG$ALLOCATE, PLIG$FREE); and the conditions' (PLIG$ON,
    PLIG$REVERT, PLIG$HANDLER and PLIG$MAIN_HANDLER, the handlers a
    block's frame holds, PLIG$RESIGNAL, PLIG$ONCODE, PLIG$ONFILE,
@@ -460,6 +461,9 @@
      A = B + C * 2          array expressions, element by element
      M(1,*) = M(2,*)        cross sections, in array expressions
      SUM PROD ANY ALL POLY  array built-ins
+     UPPERCASE LOWERCASE REPEAT LEFT RIGHT CENTER REVERSE
+     INDEXR SEARCHR VERIFYR TALLY MAXLENGTH   string built-ins
+     DATETIME()             yyyymmddhhmmssttt
 
 2 Qualifiers
 /CHECK

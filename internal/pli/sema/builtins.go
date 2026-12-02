@@ -42,6 +42,10 @@ func init() {
 		"ADDR", "ALLOCATION", "ALLOCN", "INT", "NULL", "OFFSET", "POINTER", "PTR", "POSINT", "SIZE",
 		// Timekeeping, file control, and the rest.
 		"DATE", "TIME", "LINENO", "PAGENO", "DESCRIPTOR", "VALID",
+		// IBM's string and date built-ins, a govax extension
+		// (ibmstrings.go).
+		"UPPERCASE", "LOWERCASE", "REPEAT", "LEFT", "RIGHT", "CENTER", "CENTRE",
+		"REVERSE", "INDEXR", "SEARCHR", "VERIFYR", "TALLY", "MAXLENGTH", "DATETIME",
 	} {
 		builtins[name] = builtinFunction
 	}

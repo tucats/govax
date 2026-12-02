@@ -789,6 +789,21 @@ const (
 	FnDimension
 	FnHbound
 	FnLbound
+
+	// IBM's string built-ins that a program computes (govax extensions,
+	// ibmstrings.go): REVERSE(x), x's characters in reverse order, x's
+	// type; INDEXR(s, c, n), SEARCHR(s, c, n), and VERIFYR(s, c, n),
+	// INDEX's, SEARCH's, and VERIFY's from the right, starting at n;
+	// TALLY(s, c), how many times c stands in s; MAXLENGTH(x), a CHARACTER
+	// (*) VARYING parameter's maximum, FIXED BINARY(31); and DATETIME(),
+	// CHARACTER(17), yyyymmddhhmmssttt.
+	FnReverse
+	FnIndexr
+	FnSearchr
+	FnVerifyr
+	FnTally
+	FnMaxlength
+	FnDatetime
 )
 
 // fnNames are the built-ins' names.
@@ -800,6 +815,7 @@ var fnNames = [...]string{
 	"BOOL", "CHARACTER", "BIT", "BYTE", "RANK", "ADDR", "ALLOCATION", "SIZE", "INT", "POSINT",
 	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY", "DATAFIELD", "LINENO", "PAGENO",
 	"DATE", "TIME", "DIMENSION", "HBOUND", "LBOUND",
+	"REVERSE", "INDEXR", "SEARCHR", "VERIFYR", "TALLY", "MAXLENGTH", "DATETIME",
 }
 
 // String is the built-in's name.
