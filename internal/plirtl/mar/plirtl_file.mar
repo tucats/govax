@@ -975,8 +975,9 @@ PLIG$$WRITE_LINE::
 	MOVL	(SP)+,FCB_COLUMN(R11)
 	DECL	R2
 305$:
-	BBC	#F_PRINT,FCB_FLAGS(R11),40$
-	BBS	#F_FTN,FCB_FLAGS(R11),20$
+	BBS	#F_PRINT,FCB_FLAGS(R11),306$
+	BRW	40$			; a plain file
+306$:	BBS	#F_FTN,FCB_FLAGS(R11),20$
 	;
 	; PRN: the line feeds before the record (at most 127; more in empty
 	; records before it), or a form feed; a carriage return after.
@@ -1001,13 +1002,17 @@ PLIG$$WRITE_LINE::
 	; FORTRAN carriage control: ' ' a new line, '+' over the last, '1' a
 	; new page; more than one line on, empty records before it. A line
 	; shown in part already (FLUSH_LINE) has the rest written, '+' to go
-	; on where it stopped, or ' ' if a reply typed since ended the line;
-	; nothing more, no record.
+	; on where it stopped, or ' ' if a reply typed since ended the line.
+	; With nothing more, a reply ended the line and there is no record;
+	; with no reply (the line ended by SKIP, or the input's end read), an
+	; empty '+' record gives the line the carriage return its '$' left
+	; off, so the next line starts at the margin, not under the line's end.
 	;
 20$:	MOVL	FCB_SHOWN(R11),R1
 	BEQL	21$
 	CMPL	R1,FCB_COLUMN(R11)
 	BLSS	201$
+	BBC	#F_REPLIED,FCB_FLAGS(R11),201$ ; nothing more, no reply: '+'
 	BRW	85$			; nothing more
 201$:	ADDL2	FCB_BUFFER(R11),R1	; the control goes before the rest
 	MOVB	#^A/+/,(R1)
@@ -1178,7 +1183,7 @@ PLIG$$READ_RECORD::
 	CLRL	FCB_COLUMN(R11)
 	BBSS	#F_READ,FCB_FLAGS(R11),30$
 30$:	BBC	#F_TERM,FCB_FLAGS(R11),40$
-	CALLS	#0,MARK_REPLIED
+	CALLS	#0,PLIG$$MARK_REPLIED
 40$:	MOVL	#1,R0
 	RET
 70$:	BBSS	#F_EOF,FCB_FLAGS(R11),71$
@@ -1210,11 +1215,13 @@ STRING_ERROR:
 	$EXIT_S	#PLI$_ERROR
 
 ;
-; MARK_REPLIED: a line was read at the terminal, and its Return ended the
-; terminal's line: every terminal output file with a line shown in part
-; starts its next part on a new line.
+; PLIG$$MARK_REPLIED: a line was read at the terminal, and its Return
+; ended the terminal's line (or something else did: a message PL/I's
+; default handling let out, PLIRTL_CONDITION's):
+; every terminal output file with a line shown in part starts its next
+; part on a new line, and needs no '+' to end the line (WRITE_LINE).
 ;
-MARK_REPLIED:
+PLIG$$MARK_REPLIED::
 	.WORD	^M<R2>
 	MOVL	FCB_LIST,R2
 10$:	BEQL	90$

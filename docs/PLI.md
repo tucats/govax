@@ -3255,8 +3255,13 @@ GET STRING(STREXP) LIST(A, B, C, D, E);
 
 ### 10.8 The terminal
 
-A PUT to a terminal is written at the PUT's end, the line left open, so
-a GET that follows reads on the same line. GET's `OPTIONS(PROMPT(s))`
+A PUT to a print file on a terminal (SYSPRINT, or a file declared
+PRINT) is written at the PUT's end, the line left open, so a GET or READ
+that follows reads on the same line, and the reply's Return ends it: the
+rest of the line goes on a new one. A plain STREAM OUTPUT file writes a
+line only when it ends (at the next SKIP, or the file's closing), so a
+prompt PUT to one isn't seen until after the reply; a program that
+prompts on a file of its own declares it PRINT. GET's `OPTIONS(PROMPT(s))`
 shows a prompt at the terminal; NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD,
 and PUT's CANCEL_CONTROL_O are accepted, and govax's terminal does
 nothing with them yet.
@@ -4983,7 +4988,7 @@ its state, an EXTERNAL structure every file that includes it shares.
 | --- | --- | --- |
 | `PCKINDS.INC` | The limits and constants every file shares | `%REPLACE`; floating constants in STATIC variables, each converted once from its exact value; the note on files, procedures, and include files that starts the tour |
 | `PCPLATFORM.PLI` | The foreign command's text, HELP, whether a READ ends a prompt's line | Calling LIBRTL and LBRSHR; an ENTRY parameter, the routine LBR$OUTPUT_HELP calls with each line |
-| `PCMESSAGES.PLI` | Output on a STREAM file of its own, and the messages | PUT EDIT with and without SKIP, a prompt's line left open; an EXTERNAL structure of state |
+| `PCMESSAGES.PLI` | Output on a print file of its own, and the messages | PUT EDIT with and without SKIP, a prompt's line left open and shown at the terminal; a null ENDPAGE ON-unit; an EXTERNAL structure of state |
 | `PCVALUES.PLI` | A VALUE (a complex number and an error) and its guarded arithmetic | Structures LIKE a template as parameters; a function's structure result as a last parameter, so `CALL V_ADD(A, A, A)` is safe; PUT STRING with E and F formats |
 | `PCARRAYS.PLI` | Scalars, vectors, and matrices, an array's elements in a block of their own | A BASED structure whose array's bound is its REFER'd count; ALLOCATE and FREE |
 | `PCLEXER.PLI` | The lexer | The string built-ins; GET STRING ... LIST to read a number |

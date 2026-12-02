@@ -65,7 +65,10 @@ END SHOW_HELP;
    when it reads one and leaves it open when it reads a file. PL/I's
    doesn't distinguish: a record READ leaves a STREAM file's open line open
    wherever SYS$INPUT is, at a terminal as in a procedure, and the next PUT
-   without SKIP goes on in it. So for PCALC the answer is always no. */
+   without SKIP goes on in it. (At a terminal, the screen's line was ended
+   by the reply's Return, and PL/I writes what follows on a new line
+   itself, for a print file such as PCALC's SCREEN: the program's line goes
+   on all the same.) So for PCALC the answer is always no. */
 PROMPT_ENDS: PROCEDURE RETURNS(BIT(1) ALIGNED);
     RETURN('0'B);
 END PROMPT_ENDS;

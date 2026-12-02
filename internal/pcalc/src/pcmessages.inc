@@ -55,8 +55,12 @@ DECLARE 1 PCMSG EXTERNAL,
 
 /* SCREEN is PCALC's output, on SYS$OUTPUT; LOGFILE the log, a file of
    lines. A FILE constant is EXTERNAL unless declared otherwise: every
-   file's SCREEN is the same file. */
-DECLARE SCREEN FILE STREAM OUTPUT, LOGFILE FILE STREAM OUTPUT;
+   file's SCREEN is the same file. SCREEN is a PRINT file, because PL/I
+   writes a print file on a terminal at the end of each PUT, an open line
+   too: a prompt shows before the READ that waits for the reply. (A print
+   file also has pages; PCMESSAGES's ON ENDPAGE keeps it from starting
+   new ones.) */
+DECLARE SCREEN FILE PRINT, LOGFILE FILE STREAM OUTPUT;
 
 DECLARE
     SAY ENTRY(CHARACTER(*) VARYING),

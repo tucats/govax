@@ -23,7 +23,15 @@
    until the next SKIP (or the file's closing), so a prompt PUT without
    SKIP waits for what follows it, as Fortran 90's nonadvancing output
    does. SAY starts each record of its own with SKIP; SAY_MORE leaves one
-   open. */
+   open.
+
+   On a terminal, though, waiting would hide the prompt: the line isn't
+   written until the next SKIP, after the user has typed the reply. A
+   PRINT file is different: PL/I writes a print file on a terminal at the
+   end of each PUT, an open line as far as it goes, so the prompt is on
+   the screen while the READ waits, and the reply's Return ends the
+   screen's line (PL/I puts the rest of the line on a new one). So
+   SCREEN is a PRINT file (OPEN_SCREEN). */
 
 %INCLUDE 'PCKINDS.INC';
 %INCLUDE 'PCPLATFORM.INC';
@@ -93,7 +101,17 @@ DECLARE MESSAGES(52) CHARACTER(56) STATIC READONLY INITIAL(
 /* OPEN_SCREEN opens SCREEN on SYS$OUTPUT the first time anything is
    written. LINESIZE is the longest line a PUT may make before PL/I starts
    another by itself: past the longest SAY writes (a prompt and 132), so
-   only SKIP ends a line. */
+   only SKIP ends a line.
+
+   SCREEN is a PRINT file (PCMESSAGES.INC), so that at a terminal each
+   PUT is written as it ends, a prompt before the READ that waits for the
+   reply. A print file has pages too: when a PUT goes past a page's last
+   line (the 60th), the ENDPAGE condition is signaled, and with no ON-unit
+   for it a new page starts, a form feed. A screen has no pages, so SAY
+   and SAY_MORE, the procedures that PUT to SCREEN, each set an ON-unit
+   that does nothing: no new page starts, and the lines count on. An
+   ON-unit lasts only while the block that set it is active, which is why
+   it is in each of them rather than here. */
 OPEN_SCREEN: PROCEDURE;
     IF PCMSG.SCREEN_OPEN THEN RETURN;
     OPEN FILE(SCREEN) TITLE('SYS$OUTPUT') LINESIZE(255);
@@ -105,7 +123,8 @@ END OPEN_SCREEN;
    characters, so a longer line goes on in the next record.
 
    After a prompt, the line goes on in the prompt's open line (unless
-   PROMPT_ENDS says a READ ended it, which for PCALC it never does). Its
+   PROMPT_ENDS says a READ ended it, which for PCALC it never does: at a
+   terminal PL/I itself starts the rest of the line on a new one). Its
    first piece is WIDTH characters too, as fcalc's is at a terminal, where
    the READ ends the prompt's record and the line starts one of its own:
    the terminal shows the prompt and the line on one line, and so does
@@ -122,6 +141,8 @@ SAY: PROCEDURE(TEXT);
     DECLARE TEXT CHARACTER(*) VARYING;
     DECLARE (AT, LAST, ROOM) FIXED BINARY(31), GOING_ON BIT(1) ALIGNED;
 
+    ON ENDPAGE(SCREEN) BEGIN;     /* no new page (OPEN_SCREEN) */
+    END;
     CALL OPEN_SCREEN;
 
     GOING_ON = PCMSG.OPEN_PROMPT > 0;
@@ -172,6 +193,8 @@ END LOG_LINE;
 SAY_MORE: PROCEDURE(TEXT);
     DECLARE TEXT CHARACTER(*) VARYING;
 
+    ON ENDPAGE(SCREEN) BEGIN;     /* no new page (OPEN_SCREEN) */
+    END;
     CALL OPEN_SCREEN;
     PUT FILE(SCREEN) SKIP EDIT(TEXT) (A);
     PCMSG.OPEN_PROMPT = LENGTH(TEXT);

@@ -809,6 +809,31 @@ accepted.
   repository's `.gitignore` ignores `*.out`, so `git add -A` had left out
   subtask 5's `prompt.out` and Phase 131's five optimizer kernels'
   expected files, which TestPLIPrograms reads: committed in subtask 14.
+- 2026-12-02 — After the phase: PCALC's prompt at a real terminal. Run
+  at a terminal, PCALC showed no prompt before the first line typed, and
+  `pcalc> 10 + 6i` after it: SCREEN was a plain STREAM OUTPUT file, whose
+  line PL/I writes only when it ends, so the prompt waited for the next
+  SKIP, after the reply. A.5's rule ("a record READ leaves the prompt's
+  line open, at the terminal as from a procedure's data lines") held for
+  the program's line but not for the screen, and every test typed its
+  lines with SET ECHO, so the transcripts couldn't tell. The manual's
+  17.2.2 writes a *print* file on a terminal at the end of each PUT (the
+  RTL's FLUSH_LINE did, for SYSPRINT), so SCREEN is declared PRINT now,
+  with a null ON ENDPAGE(SCREEN) in SAY and SAY_MORE (an ON-unit lasts
+  only while its block is active; the twin drivers use PCMESSAGES
+  without PCALC's main program), or a form feed would start a page every
+  60 lines. Two RTL fixes came with it: a terminal line shown whole that
+  nothing ended (a SKIP with no reply since, as SAY('') at the input's
+  end) is ended by an empty '+' record, the carriage return its '$' left
+  off (PLIG$$WRITE_LINE); and a message the main procedure's default
+  handling lets out (UNDERFLOW's warning, a condition resignaled for VMS
+  to report, not SS$_UNWIND) ends such a line as a reply does
+  (PLIG$$MARK_REPLIED, global now), or that '+' was a blank line after
+  FLOUND's and FINERR's messages. Both unconfirmed. PLI.md's 10.8 said
+  every PUT to a terminal was written at its end; it says a print file's
+  now. `TestPcalcPromptsBeforeReading` types FCALC's and PCALC's lines a
+  read at a time and checks the screen ends in the prompt at each read
+  (it fails as the user's transcript did with SCREEN STREAM OUTPUT).
 
 ## Where things stand
 

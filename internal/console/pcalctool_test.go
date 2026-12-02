@@ -1,6 +1,8 @@
 package console
 
 import (
+	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -97,4 +99,58 @@ func TestPcalcOnSystemVolume(t *testing.T) {
 			t.Errorf("the new PCALC.EXE on complex.in printed:\n%s", got)
 		}
 	})
+}
+
+// lineAtATimeReader is a terminal's typing for a test: each Read gives one
+// line, and notes what the program had printed (out) by the time it asked
+// for it, so a test can see what was on the screen when the program waited.
+type lineAtATimeReader struct {
+	lines []string
+	out   *bytes.Buffer
+	seen  []string // out's text at each Read
+}
+
+func (r *lineAtATimeReader) Read(p []byte) (int, error) {
+	r.seen = append(r.seen, r.out.String())
+	if len(r.lines) == 0 {
+		return 0, io.EOF
+	}
+
+	n := copy(p, r.lines[0])
+	if r.lines[0] = r.lines[0][n:]; r.lines[0] == "" {
+		r.lines = r.lines[1:]
+	}
+
+	return n, nil
+}
+
+// TestPcalcPromptsBeforeReading: at a terminal, PCALC's prompt is on the
+// screen before PCALC waits for the line typed after it, as fcalc's is.
+// PCALC's SCREEN is a print file, which PL/I writes at the end of each PUT
+// when it is a terminal, the prompt's line left open; a plain STREAM file
+// would hold the prompt until the next line, after the reply.
+func TestPcalcPromptsBeforeReading(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, buf, run := bootOnSystemVolume(t, filepath.Join(t.TempDir(), "govax-system.dsk"), false, "")
+
+	for _, name := range []string{"FCALC", "PCALC"} {
+		prompt := strings.ToLower(name) + "> "
+		in := &lineAtATimeReader{lines: []string{"(5+3i)*2\n", "1/0\n", "exit\n"}, out: buf}
+		c.In = in
+
+		out := run("RUN SYS$SYSTEM:" + name)
+
+		if len(in.seen) < 3 {
+			t.Fatalf("%s read %d times, printing:\n%s", name, len(in.seen), out)
+		}
+
+		for i, screen := range in.seen[:3] {
+			if !strings.HasSuffix(screen, prompt) {
+				t.Errorf("%s's read %d came with the screen ending %q, not its prompt", name, i+1, screen[max(0, len(screen)-40):])
+			}
+		}
+	}
 }

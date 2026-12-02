@@ -2504,14 +2504,21 @@ a fixed one with blanks, and frees the FCB.
 ### 12.8 The terminal
 
 Two rules make SYSPRINT and SYSIN on a terminal behave as a person at
-it expects (`PLIG$$FLUSH_LINE`, `MARK_REPLIED`). At each PUT's end, a
-terminal's line is shown as far as it goes, though not yet ended, with
-'$' carriage control the first time (no carriage return after it) and
-NUL control for later parts; so `PUT SKIP LIST('Name?'); GET
-LIST(NAME);` shows the question before the GET reads, and a PUT's line
-comes before an error's messages, not after them. A line read at the
-terminal ends such a line on the screen, so its rest goes on a new
-line. GET's PROMPT option is the RAB's prompt (`RAB$L_PBF`), and the
+it expects (`PLIG$$FLUSH_LINE`, `PLIG$$MARK_REPLIED`). At each PUT's end,
+a print file's line on a terminal (FTN carriage control, so SYSPRINT or
+any file declared PRINT; a plain STREAM file waits for its line's end)
+is shown as far as it goes, though not yet ended, with '$' carriage
+control the first time (no carriage return after it) and NUL control
+for later parts; so `PUT SKIP LIST('Name?'); GET LIST(NAME);` shows the
+question before the GET reads, and a PUT's line comes before an error's
+messages, not after them. A line read at the terminal ends such a line
+on the screen, so its rest goes on a new line ('$'), and its end needs
+no record; so does a message the main procedure's default handling lets
+out (UNDERFLOW's warning, or a condition it resignals for VMS to
+report). A line shown whole that nothing ended (a SKIP after a prompt,
+with no reply, as at the input's end) is ended by an empty '+' record,
+the carriage return its '$' left off (`PLIG$$WRITE_LINE`; unconfirmed).
+GET's PROMPT option is the RAB's prompt (`RAB$L_PBF`), and the
 other OPTIONS set the RAB's terminal bits, which govax's terminal
 doesn't honor yet.
 

@@ -622,7 +622,7 @@ UNIT_RETURN:
 	RET				; handled
 10$:	CMPL	R6,#<SS$_UNWIND&^C7>	; being removed
 	BNEQ	11$
-	BRW	90$
+	BRW	95$			;  (no message)
 11$:	CMPL	R7,#COND_ENDPAGE
 	BNEQ	20$
 	CMPL	(R5),#S_COUNT		; ENDPAGE the library signaled: a new
@@ -665,12 +665,14 @@ UNIT_RETURN:
 	BICL2	#7,4(R5)		; program goes on: govax's choice)
 	PUSHL	R5			; the signal array as a message vector
 	CALLS	#1,G^SYS$PUTMSG
+	CALLS	#0,G^PLIG$$MARK_REPLIED	; the message ended the line
 	MOVL	R2,4(R5)
 	MOVL	(R5),R0			; the PSL: the array's last longword
 	BICL2	#^X40,(R5)[R0]		; FU cleared
 80$:	MOVL	#SS$_CONTINUE,R0
 	RET
-90$:	MOVL	#SS$_RESIGNAL,R0
+90$:	CALLS	#0,G^PLIG$$MARK_REPLIED	; VMS reports it: its message ends
+95$:	MOVL	#SS$_RESIGNAL,R0	;  a terminal's line shown in part
 	RET
 
 ;
