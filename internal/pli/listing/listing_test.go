@@ -244,3 +244,42 @@ func TestShowKeywords(t *testing.T) {
 		t.Errorf("NOS: %v", err)
 	}
 }
+
+// TestReplacements checks /SHOW=TRACE's and EXPANSION's lines: each
+// replacement, outermost first, a name replaced in turn shown by its name,
+// then the line as the parser reads it; a line without one has neither.
+func TestReplacements(t *testing.T) {
+	t.Parallel()
+
+	program := []string{
+		"METRIC: PROCEDURE OPTIONS(MAIN);",
+		"    %REPLACE MAX BY 6;",
+		"    %DECLARE (V, W) CHARACTER; %W = 'MAX - 1'; %V = 'PUT SKIP LIST(W)'; %ACTIVATE V, W;",
+		"    DCL I FIXED;",
+		"    DO I = 1 TO W; V; END;",
+		"END METRIC;",
+	}
+
+	got := body(list(t, listing.Show{Source: true, Trace: true, Expansion: true}, nil, program...))
+	want(t, got[4:11],
+		"    4   1        DCL I FIXED;",
+		"    5   2        DO I = 1 TO W; V; END;",
+		"          T  W -> MAX - 1",
+		"          T  V -> PUT SKIP LIST(W)",
+		"          T  MAX -> 6",
+		"          T  W -> MAX - 1",
+		"          T  MAX -> 6")
+	want(t, got[11:13],
+		"          E  DO I = 1 TO 6 - 1; PUT SKIP LIST(6 - 1); END;",
+		"    6   1    END METRIC;")
+
+	got = body(list(t, listing.Show{Source: true, Expansion: true}, nil, program...))
+	want(t, got[4:7],
+		"    4   1        DCL I FIXED;",
+		"    5   2        DO I = 1 TO W; V; END;",
+		"          E  DO I = 1 TO 6 - 1; PUT SKIP LIST(6 - 1); END;")
+
+	if got := body(list(t, listing.DefaultShow(), nil, program...)); len(got) != 7 {
+		t.Errorf("without TRACE or EXPANSION the listing is\n%s", strings.Join(got, "\n"))
+	}
+}

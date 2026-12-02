@@ -4228,6 +4228,21 @@ V001                                                            1-DEC-2026 19:48
   compiled, and the rate.
 - **`/SHOW=NOSOURCE`** or `%NOLIST_SOURCE` leaves lines out, but never a
   line a message is about.
+- **`/SHOW=TRACE`** and **`/SHOW=EXPANSION`** show the preprocessor's
+  replacements under each line that has one. A `T` line is one
+  replacement, outermost first: the name, and the text it became, a name
+  in that text replaced in turn shown by its name (and given a `T` line
+  of its own). The `E` line is the line as the parser reads it, every
+  replacement made, its tokens separated by blanks. With `W` a
+  preprocessor variable whose value is `'MAX - 1'` and `%REPLACE MAX BY
+  6;`:
+
+  ```text
+      5   2        DO I = 1 TO W;
+            T  W -> MAX - 1
+            T  MAX -> 6
+            E  DO I = 1 TO 6 - 1;
+  ```
 
 *(Still to come in this chapter: the storage map and the cross reference,
 `/CHECK`, and the debugger on PL/I programs.)*

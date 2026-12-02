@@ -83,7 +83,7 @@ From Part A's A.9, as reviewed.
 4. **`/LIST` and `/SHOW`**: `internal/pli/listing`, the headings, level
    and notation columns, the listing controls, INCLUDE, SOURCE, TERMINAL,
    DICTIONARY, STATISTICS; `/LIST` the default in batch. (done 2026-12-01)
-5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement lines.
+5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement lines. (done 2026-12-01)
 6. **The storage map and `/CROSS_REFERENCE`** (Decision 6).
 7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`).
 8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.**
@@ -263,6 +263,18 @@ From Part A's A.9, as reviewed.
     conflict markers in `internal/dclcmd/pli_test.go` (the dclcmd tests
     didn't build); resolved to the HEAD side, which puts the test's
     object beside its source.
+- **2026-12-01:** Subtask 5, `/SHOW=TRACE` and `EXPANSION`
+  (`listing/replacements.go`). The listing is given the parser's tokens;
+  a line with a token the preprocessor made gets, under it, a `T` line per
+  replacement and an `E` line. The `T` lines walk each token's `Origin`
+  chain: the origins in the order met at each depth, outermost depth
+  first, each as `NAME -> text`, its text being the tokens it made itself
+  and, for a run made by replacing a name inside it, that name. The `E`
+  line is the line's tokens as the parser reads them, joined by blanks
+  (none before `,` `;` `)`, after `(`, around `.` and `->`, or before a
+  `(` after a name), since the source's spacing is gone by then. A
+  statement's tokens on a later line are under that line. The layout is
+  ours (no figure survives). Tests: `TestReplacements`. PLI.md's 16.1.
 
 # Part A — the survey (2026-12-01)
 

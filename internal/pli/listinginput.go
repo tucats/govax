@@ -31,6 +31,7 @@ func listingInput(opts Options, files []File, module string, pre *prep.Output, t
 		Lines:      pre.Lines,
 		Marks:      pre.Marks,
 		Controls:   pre.Controls,
+		Tokens:     pre.Tokens,
 		Levels:     listing.Levels(tree),
 		Messages:   messages,
 		Show:       opts.Show,

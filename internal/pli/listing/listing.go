@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/pli/diag"
+	"github.com/tucats/govax/internal/pli/lex"
 	"github.com/tucats/govax/internal/pli/prep"
 	"github.com/tucats/govax/internal/pli/source"
 )
@@ -32,6 +33,10 @@ type Input struct {
 	Lines    []*source.Line
 	Marks    []prep.Mark
 	Controls []prep.Control
+
+	// Tokens are the tokens the parser reads (prep.Output's), whose
+	// Origins give /SHOW=TRACE's and EXPANSION's lines (replacements.go).
+	Tokens []lex.Token
 
 	// Levels are the nesting levels of the lines where statements start
 	// (Levels).
@@ -92,6 +97,10 @@ func (s *switches) obey(statement string) {
 // with a form feed.
 func Make(in Input) []string {
 	p := &pager{in: in, sourcePages: map[*source.File]int{}}
+
+	if in.Show.Trace || in.Show.Expansion {
+		p.replacements = newReplacements(in.Tokens)
+	}
 
 	p.source()
 
@@ -281,6 +290,10 @@ func (p *pager) lineWithMessages(line *source.Line, mark prep.Mark, messages []d
 	prefix := fmt.Sprintf("%5d %3s %1s  ", line.Listing, level, notation(mark))
 	out := []string{strings.TrimRight(prefix+expand(line.Text), " ")}
 
+	out = append(out, p.replacements.lines(line, p.in.Show.Trace, p.in.Show.Expansion, func(letter string) string {
+		return fmt.Sprintf("%5s %3s %1s  ", "", "", letter)
+	})...)
+
 	for _, m := range messages {
 		if m.Pos.Column > 0 {
 			out = append(out, strings.Repeat(" ", len(prefix)+columnWidth(line.Text, m.Pos.Column))+"^")
@@ -349,6 +362,10 @@ type pager struct {
 	file        *source.File
 	sourcePage  int
 	sourcePages map[*source.File]int
+
+	// replacements are the lines with replacements, with /SHOW=TRACE or
+	// EXPANSION.
+	replacements replacements
 }
 
 // newPage starts a page with its heading:
