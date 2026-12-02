@@ -1,0 +1,85 @@
+/* PROMPT: how PCALC prompts, reads a line, and shows it (Phase 133's
+   A.5), on GOVAX$PLIRTL's rules, so that PCALC's transcripts are fcalc's.
+   A PUT to a STREAM file leaves its line open, and the next PUT goes on
+   in it unless it says SKIP; a record READ from SYS$INPUT leaves the
+   prompt's line open too, at the terminal as from a procedure's data
+   lines. So the line read is shown after the prompt, on the prompt's
+   line, as FTNRTL shows fcalc's reading a file. SAY writes a line in
+   records of at most 132 characters, the first, after a prompt, only as
+   long as the record has room for (125). A line is read whole, up to the
+   1,000 characters LINE holds; longer than 199 it is too long, as
+   fcalc's are, and a record longer than LINE is the ERROR condition,
+   too long as well. */
+PROMPT: PROCEDURE OPTIONS(MAIN);
+    %REPLACE WIDTH BY 132;
+    %REPLACE LINE_LENGTH BY 199;
+
+    DECLARE OUT FILE STREAM OUTPUT, IN FILE RECORD INPUT;
+    DECLARE LINE CHARACTER(1000) VARYING;
+    DECLARE (DONE, LONG) BIT(1) ALIGNED INITIAL('0'B);
+    DECLARE OPEN_PROMPT FIXED BINARY(31) INITIAL(0);
+
+    OPEN FILE(OUT) TITLE('SYS$OUTPUT') LINESIZE(255);
+    OPEN FILE(IN) TITLE('SYS$INPUT');
+    ON ENDFILE(IN) DONE = '1'B;
+
+    /* LEAVE leaves the innermost DO group, a DO; ... END; among them, so
+       the loop's LEAVE names it. */
+LINES:
+    DO WHILE ('1'B);
+        CALL SAY_MORE('pcalc> ');
+        LONG = '0'B;
+        CALL READ_LINE;
+        IF DONE THEN DO;
+            CALL SAY('');
+            LEAVE LINES;
+        END;
+
+        IF LONG | LENGTH(LINE) > LINE_LENGTH THEN
+            CALL SAY('%PCALC-E-LINELONG, line is too long');
+        ELSE
+            CALL SAY(LINE);
+    END;
+
+/* READ_LINE reads a line, a record longer than LINE the ERROR condition,
+   which its ON-unit takes as a line too long. */
+READ_LINE: PROCEDURE;
+    ON ERROR BEGIN;
+        LONG = '1'B;
+        GOTO READ_DONE;
+    END;
+
+    READ FILE(IN) INTO(LINE);
+READ_DONE: ;
+END READ_LINE;
+
+/* SAY_MORE writes text and leaves the line open, for a prompt. */
+SAY_MORE: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+
+    PUT FILE(OUT) SKIP EDIT(TEXT) (A);
+    OPEN_PROMPT = LENGTH(TEXT);
+END SAY_MORE;
+
+/* SAY writes a line in records of at most WIDTH characters, the first
+   going on in a prompt's open line, in the room left there. */
+SAY: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (AT, ROOM, N) FIXED BINARY(31);
+
+    ROOM = WIDTH - OPEN_PROMPT;
+    AT = 1;
+    DO WHILE ('1'B);
+        N = MIN(LENGTH(TEXT) - AT + 1, ROOM);
+        IF OPEN_PROMPT > 0 THEN
+            PUT FILE(OUT) EDIT(SUBSTR(TEXT, AT, N)) (A);
+        ELSE
+            PUT FILE(OUT) SKIP EDIT(SUBSTR(TEXT, AT, N)) (A);
+        OPEN_PROMPT = 0;
+        ROOM = WIDTH;
+        AT = AT + N;
+        IF AT > LENGTH(TEXT) THEN LEAVE;
+    END;
+END SAY;
+
+END PROMPT;

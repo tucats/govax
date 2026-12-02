@@ -1,0 +1,29 @@
+# PCALC, fcalc in PL/I
+
+The PL/I program's milestone (`docs/planning/PHASE-133 - PLI milestone.md`;
+Part A is its survey): fcalc, the Fortran 90 calculator (`testdata/fcalc`),
+rewritten in VAX-11 PL/I as PCALC. Its sources are in `internal/pcalc/src`,
+compiled in the order `compiles.txt` gives, each `/G_FLOAT`.
+
+PCALC runs fcalc's own scripts: `internal/console`'s `TestPcalcMilestone`
+runs every `testdata/fcalc/name.in` on PCALC and holds what it prints to
+fcalc's `name.out`, with fcalc's name mapped where PCALC prints its own (the
+`pcalc> ` prompt at a line's start, the `%PCALC-` and `-PCALC-` messages, and
+the headings of the files SAVE and LOG write; echoed lines and the files'
+type, `.fcalc`, stay fcalc's). `basics` and `errors` are held to their
+`.file.out`, fcalc's transcript of the script read from a file: those two
+type lines longer than the 133 characters FTNRTL reads at a terminal, and
+GOVAX$PLIRTL reads a line whole wherever it comes from. The files the scripts
+write are held to `testdata/fcalc/expected`, mapped, and fcalc's
+`oneshot.com` runs PCALC when the logical name `CALC$IMAGE` names it
+(`DEFINE CALC$IMAGE PCALC.EXE`). A line whose numbers may come out otherwise
+(arithmetic done in another order) is listed, with its reason, in
+`pcalcDifferences`; the list is empty. The milestone skips until PCALC has its
+main program.
+
+This directory holds what can't be shared:
+
+| Directory | What it holds |
+|---|---|
+| `prompt` | `prompt.pli`, how PCALC prompts, reads a line, and shows it, on GOVAX$PLIRTL's rules: the line shown after the prompt, on the prompt's line (a record READ leaves it open, at the terminal as from a procedure), the first record after a prompt holding 125 characters, the next 132, and lines over 199, or over what the READ's variable holds (the ERROR condition), too long. `prompt.in` is typed at the terminal, `prompt.com` gives the same lines as data lines, and both must print `prompt.out`, worked from those rules (`TestPcalcPrompt`). |
+| `digits` | `digfor.f90` and `digpli.pli` compute the same 300 values by the same G_floating operations and write them, FORTRAN by ES at 12, 15, 16, and 17 significant digits and F40.6 and F40.12, PL/I by E and F formats at the same: `TestPcalcDigits` holds GOVAX$PLIRTL's digits to FTNRTL's, number by number, since fcalc shows a value by ES and SAVE's shortest round trip tries 15, 16, and 17 digits. |

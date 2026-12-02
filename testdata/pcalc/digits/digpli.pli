@@ -1,0 +1,37 @@
+/* DIGPLI: DIGFOR's values, by the same operations, written by PL/I's E
+   format at 12, 15, 16, and 17 significant digits, then by F(40,d). */
+DIGPLI: PROCEDURE OPTIONS(MAIN);
+    DECLARE (X, Y, P) FLOAT BINARY(53), (K, E, J) FIXED BINARY(31);
+    DECLARE OUT FILE STREAM OUTPUT;
+
+    OPEN FILE(OUT) TITLE('SYS$OUTPUT') LINESIZE(200);
+    DO K = 1 TO 200;
+        E = MOD(K * 37, 601) - 300;
+        X = K * 7919 + 1;
+        Y = K + 3;
+        X = X / Y;
+        P = 1;
+        DO J = 1 TO ABS(E);
+            P = P * 10;
+        END;
+        IF E < 0 THEN X = X / P;
+        ELSE X = X * P;
+        IF MOD(K, 2) = 0 THEN X = -X;
+        PUT FILE(OUT) SKIP EDIT(X, X, X, X) (E(26,11), E(26,14), E(26,15), E(26,16));
+    END;
+
+    DO K = 1 TO 100;
+        E = MOD(K * 7, 20) - 5;
+        X = K * 7919 + 1;
+        Y = K + 3;
+        X = X / Y;
+        P = 1;
+        DO J = 1 TO ABS(E);
+            P = P * 10;
+        END;
+        IF E < 0 THEN X = X / P;
+        ELSE X = X * P;
+        IF MOD(K, 2) = 0 THEN X = -X;
+        PUT FILE(OUT) SKIP EDIT('F', X, X) (A, F(40,6), F(40,12));
+    END;
+END DIGPLI;

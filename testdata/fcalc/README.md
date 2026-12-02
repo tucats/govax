@@ -114,7 +114,10 @@ where the state script shows the saved file). `oneshot.com` is a DCL procedure,
 for govax and VMS only (gfortran's fcalc never has a command line): FCALC as
 a foreign command with a line, with a line that fails, with `@setup`, with a
 SAVE that can't be made (FILEERR), and with no line, reading the procedure's
-data lines; `oneshot.out` is what it prints, and `$STATUS` after it.
+data lines; `oneshot.out` is what it prints, and `$STATUS` after it. The
+procedure runs the image the logical name `CALC$IMAGE` names, FCALC.EXE when
+it is undefined, so PCALC, fcalc's twin in PL/I, runs it too
+(`testdata/pcalc`).
 
 The `functions` values were checked against Python's `math` and `cmath` as a
 second method; the `vectors` and `matrices` values by hand and in Python

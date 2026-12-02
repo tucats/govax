@@ -2,7 +2,7 @@
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
 (Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
-subtasks 2 to 4, A.2's three gaps, done 2026-12-01. Needs
+subtasks 2 to 4, A.2's three gaps, and 5, the harness, done 2026-12-01. Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
 
@@ -373,7 +373,7 @@ accepted.
    prompt's transcript at a terminal and from a procedure, long lines,
    and the E format to 17 digits (A.4, A.5); `CALC$IMAGE` in fcalc's
    procedures (FCALC's tests unchanged); `TestPcalcMilestone` with the
-   name mapped, `pcalcDifferences`, shards.
+   name mapped, `pcalcDifferences`, shards. (done 2026-12-01)
 6. **Platform, kinds, messages, values.**
 7. **Arrays, lexer, tree.**
 8. **Symbols and functions.**
@@ -510,4 +510,43 @@ accepted.
   optimizer and paging modes; `checks` in the `/CHECK` variants (a BASED
   and a REFER'd array's subscripts). PLI.md's 8.6 (and 5.4),
   PLI-INTERNALS.md's 17.3.
+- **2026-12-01:** Subtask 5, the harness, and the I/O first. (1) The
+  prompt: a probe showed a record READ of SYS$INPUT leaves a STREAM
+  file's open line open, at the test console's terminal as from a
+  procedure's data lines, the next PUT without SKIP going on in it, so
+  PCALC shows a line after its prompt as fcalc does reading a file, and
+  its SAY never ends a prompt's line itself (fcalc's PROMPT_ENDS is
+  always false for PCALC on govax). `testdata/pcalc/prompt`'s PROMPT does
+  it as PCALC will, and `TestPcalcPrompt` holds both transcripts to one
+  file worked from the rules. (2) Long lines: GOVAX$PLIRTL reads a line
+  whole wherever it comes from, and a record longer than the READ's
+  VARYING variable is the ERROR condition (ONCODE 1999139), so PCALC
+  reads into a 1,000-character variable and calls a line over 199, or
+  that ERROR, LINELONG; `basics` and `errors` are held to their
+  `.file.out`, as A.5 expected (no other script echoes a line of 126 to
+  133 characters, where a terminal's record room would differ). (3)
+  Numbers: `testdata/pcalc/digits` computes 300 values by the same
+  G_floating operations in Fortran 90 and PL/I and writes them by ES and
+  E at 12, 15, 16, and 17 digits and by F40.d and F(40,d);
+  `TestPcalcDigits` found every one the same, so PCALC's display and
+  SAVE's shortest round trip can follow fcalc's digit for digit. (VAX
+  FORTRAN 77 has no ES: the FORTRAN side is a Fortran 90 source.) (4)
+  `oneshot.com` takes its image from `CALC$IMAGE` (FCALC.EXE when
+  undefined); fcalc's milestone passes unchanged. (5)
+  `TestPcalcMilestone` (internal/console) builds PCALC from
+  `internal/pcalc/src` (compiles.txt, each `PLI/G_FLOAT`, the include
+  files copied beside the sources) both ways and in both paging modes,
+  runs every fcalc script with the name mapped (`pcalcName`; the prompt at
+  a line's start, `%FCALC-`, `-FCALC-`, the SAVE and LOG headings), holds
+  the files written and `oneshot.com` (with CALC$IMAGE) to fcalc's, and
+  compares by value only the lines `pcalcDifferences` lists (empty); it
+  skips until PCALC has a main program. `TestPcalcCompiles`
+  (internal/dclcmd) compiles every PCALC source three ways, skipping
+  until there is one; `TestPcalcHarness` checks the mapping on every
+  shared expected file. Sharding was left out: fcalc's whole run is 7
+  seconds a build, and each build is a subtest of its own in its own
+  process; it can be added if PCALC's is slow. Also seen, not a bug of
+  this phase: an unlabeled LEAVE leaves the innermost DO group, a
+  `DO; ... END;` among them (PL/I's rule), which PCALC's loops must
+  remember (PROMPT's comment says so).
 
