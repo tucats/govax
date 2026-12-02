@@ -135,7 +135,11 @@ and imaginary parts with REAL intrinsics. Only `REAL`, `AIMAG`, `CMPLX`,
 and `CONJG` touch COMPLEX itself. So PCALC, doing the same real
 operations in the same order and calling the same MTHRTL routines
 (`MTH$GSQRT` and the rest, under `/G_FLOAT`), should give the same bits
-nearly everywhere; A.4 has the exceptions.
+nearly everywhere; A.4 has the exceptions. *(Not quite: FCMATRIX's plain
+arithmetic, its safe-band product and its eigenvalue iteration, uses
+COMPLEX's own operators, ABS, and SQRT. Subtask 9 matches them: a product
+in H_floating, MTH$CGABS and MTH$CGSQRT called directly; its log entry
+has the detail.)*
 
 ## A.2 What the compiler can't take yet
 
@@ -378,7 +382,7 @@ accepted.
 6. **Platform, kinds, messages, values.** (done 2026-12-01)
 7. **Arrays, lexer, tree.** (done 2026-12-01)
 8. **Symbols and functions.** (done 2026-12-01)
-9. **Polynomials and matrices.**
+9. **Polynomials and matrices.** (done 2026-12-01)
 10. **The evaluator.**
 11. **Numeric methods.**
 12. **Plots and state files.**
@@ -629,4 +633,40 @@ accepted.
   `genfuncs.py` writes with them; straight-line twins took FORTRAN two
   and a half minutes to compile, a data file a second), all the same
   line for line. `rand` is compared only where it fails.
-
+- **2026-12-01:** Subtask 9, polynomials and matrices: PCPOLY (roots by
+  Durand-Kerner, POLY, POLYVAL; fcalc's CYCLE a `NEXT_GUESS: ;` before the
+  loop's END, which can't be labeled) and PCMATRIX (the table of 26
+  functions and every one; the product, solves, powers). fcalc's array
+  language becomes element loops on AUTOMATIC arrays of CNUMs made in
+  begin blocks once their bounds are known (`1 W(N, N) LIKE CNUM`),
+  passed whole to `1 Z(*, *) LIKE CNUM` parameters; a section such as
+  `W(:, J)` given to MERGE_SORT is copied out and back. The survey was
+  wrong that only REAL, AIMAG, CMPLX, and CONJG touch COMPLEX: FCMATRIX's
+  safe-band product and eigenvalue iteration use COMPLEX's operators,
+  whose product VMS FORTRAN computes by OTS$MULCG_R3, each part rounded
+  once from its exact value, and ABS and SQRT, MTH$CGABS and MTH$CGSQRT.
+  PCALC's CMUL computes the parts in H_floating, where a product of two G
+  numbers is exact, and rounds to G as it stores them; MTH$CGABS and
+  MTH$CGSQRT are called directly; a complex number times or divided by a
+  real one is done part by part, as FORTRAN does. Unconfirmed: CMUL's
+  difference of products is rounded to H's 113 bits before G's 53, a
+  double rounding that OTS$MULCG_R3's single one could differ from in a
+  last bit in rare cases; the twins show none. Fortran's SUM and
+  DOT_PRODUCT are sums from the first term, in that order. IS_ZERO, which
+  FCPOLY and FCMATRIX each keep privately, is PCVALUES' once: an external
+  procedure's name is the whole program's (LINK found it twice). Found
+  and fixed in the compiler: (1) an array of structures with `*` bounds
+  was NOTIMPL; it is taken as an array of scalars is, the descriptor's
+  element the structure, its members' places dynamicElem's (PLI.md's
+  7.6, PLI-INTERNALS 17.4; corpus `starstructs`; goldens `stararrays`,
+  `structparams`); (2) an MTHRTL or OTS$ result stored in an enclosing
+  block's variable had its R0 overwritten by the block's link
+  (`XNORM = SQRT(S)` in HESSENBERG's begin block): the registers are held
+  while the place is made (`storeResult`; corpus `uplevelmath`); (3)
+  RECURSIVE, which PLI.md said was ignored, was NOTIMPL; now ignored
+  (`recurse`'s ACK says it; golden `notimpl`). Tests: the `matrix` twins,
+  182 calls (every function, the product, `\`, `/`, `^`, on matrices of
+  whole numbers, fractions, complex numbers, 1E150 and 1E-150 parts, and
+  every error) read from `matrix.dat`, which `genmatrix.py` writes, 372
+  lines the same at 15 digits; `TestPcalcCompiles` with PCPOLY and
+  PCMATRIX.

@@ -275,6 +275,11 @@ type Symbol struct {
 	// structures; referArray on a BASED structure's member array whose
 	// bounds are REFER'd (refer.go).
 	dynamic, referArray bool
+
+	// starArray is set on a structure parameter that is an array with *
+	// bounds: an array of structures whose bounds, and its members', are
+	// its argument's, from a class A descriptor.
+	starArray bool
 }
 
 // Size is how many bytes a variable takes: an array's every element. (A

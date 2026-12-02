@@ -452,30 +452,34 @@ func (a *analyzer) settleStructure(major *Symbol) {
 	a.settleNode(major, nil, where)
 
 	// A structure parameter is laid out as any structure, its storage its
-	// argument's (Phase 125's A.7); one with a member of a * extent needs a
-	// descriptor of its own (UG's CMPLXDOPE), NOTIMPL.
+	// argument's (Phase 125's A.7). An array of structures with * bounds
+	// takes its argument's bounds from a class A descriptor, as an array
+	// of scalars does (starArray); a member of a * extent, or a member
+	// with * bounds, would need a descriptor of its own (UG's CMPLXDOPE),
+	// NOTIMPL.
 	if major.Parameter && !major.broken {
 		starBounds := func(s *Symbol) bool {
 			return s.Attributes != nil && slices.ContainsFunc(s.Attributes.Bounds, func(b Bound) bool { return b.Star })
 		}
 
-		star := starBounds(major)
+		inner := false
 
 		eachBase(major, func(m *Symbol) {
-			star = star || m.Type.Star || m.Attributes != nil && m.Attributes.StarExtent
+			inner = inner || m.Type.Star || m.Attributes != nil && m.Attributes.StarExtent
 
 			for n := m; n != nil && n != major && n.Member != nil; n = n.Member.Parent {
-				star = star || starBounds(n)
+				inner = inner || starBounds(n)
 			}
 		})
 
-		if star {
-			a.notImpl(major.Pos, "a structure parameter with a * extent or * bounds in it")
+		if inner {
+			a.notImpl(major.Pos, "a structure parameter with a * extent or * bounds in a member")
 			a.breakAll(major)
 
 			return
 		}
 
+		major.starArray = starBounds(major)
 		a.layoutStructure(major)
 
 		return
@@ -812,7 +816,7 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim, owner *Symbol) bo
 	// structure's member array with REFER'd bounds, owns them: its own
 	// dimensions' strides are found then, none here, and every name in it
 	// inherits them.
-	owns := sym == m.Major && m.Major.dynamic || sym.referArray
+	owns := sym == m.Major && (m.Major.dynamic || m.Major.starArray) || sym.referArray
 	if owns {
 		if owner != nil || len(dims) > 0 {
 			a.notImpl(sym.Pos, "a REFER'd array inside an array")
@@ -870,8 +874,14 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim, owner *Symbol) bo
 
 		if owner != nil {
 			arr := sym.Array
-			arr.Dynamic, arr.Computed, arr.Count, arr.Owner = true, len(owner.Attributes.Bounds), 0, owner
-			arr.AtReference = m.Major.Attributes.Storage == BasedStorage
+			arr.Computed, arr.Count, arr.Owner = len(owner.Attributes.Bounds), 0, owner
+
+			if owner.starArray {
+				arr.Star = true
+			} else {
+				arr.Dynamic = true
+				arr.AtReference = m.Major.Attributes.Storage == BasedStorage
+			}
 		}
 	}
 

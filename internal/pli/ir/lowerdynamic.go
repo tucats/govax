@@ -119,7 +119,8 @@ func (l *lowerer) dynamicEntry(sym *sema.Symbol) {
 }
 
 // dynamicElem is an element's place in an array whose bounds are computed,
-// or in a member of an array of structures whose are: A0 indexed by the
+// or in a member of an array of structures whose are, or whose are a
+// parameter's * bounds (its descriptor the argument's): A0 indexed by the
 // computed dimensions' subscripts times their strides (in the major's
 // elements), then, for a member, its offset in the structure and its own
 // dimensions' share, which are constants.

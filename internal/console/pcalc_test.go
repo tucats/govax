@@ -437,6 +437,8 @@ var pcalcDrivers = []struct {
 		[]string{"PCPLATFORM", "PCMESSAGES", "PCVALUES", "PCARRAYS", "PCLEXER", "PCTREE", "PCSYMBOLS"}},
 	{"parse", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES", "FCLEXER", "FCTREE"},
 		[]string{"PCPLATFORM", "PCMESSAGES", "PCVALUES", "PCLEXER", "PCTREE"}},
+	{"matrix", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES", "FCARRAYS", "FCFUNCS", "FCPOLY", "FCMATRIX"},
+		[]string{"PCPLATFORM", "PCMESSAGES", "PCVALUES", "PCARRAYS", "PCPOLY", "PCMATRIX"}},
 }
 
 // TestPcalcModules builds each of pcalcDrivers both ways, /G_FLOATING and

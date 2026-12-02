@@ -45,6 +45,14 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 // lower bound is taken from it first, so the offset is within the array.
 func (l *lowerer) elemMem(e *sema.Elem) Mem {
 	arr := e.Sym.Array
+
+	// A member of an array of structures with * bounds: its owner's
+	// descriptor, its offset in the structure, and its own dimensions
+	// (dynamicElem's way, the owner's strides counting structures).
+	if arr.Star && arr.Owner != nil && arr.Owner != e.Sym {
+		return l.dynamicElem(e)
+	}
+
 	if arr.Star {
 		return l.starElem(e)
 	}

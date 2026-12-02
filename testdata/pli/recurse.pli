@@ -1,7 +1,8 @@
 /* Recursion end to end: a binary search tree kept in arrays, built by a
    recursive procedure that changes its caller's link through a parameter
    (an array element passed by reference) and walked in order; its depth
-   by a recursive function; Ackermann's function; the Towers of Hanoi,
+   by a recursive function; Ackermann's function (saying RECURSIVE, which
+   every procedure may be anyway); the Towers of Hanoi,
    recording the moves of three disks and counting those of ten;
    Fibonacci and Euclid's GCD; a string reversed by a function returning
    CHARACTER(*); and the permutations of a string, made by a procedure
@@ -66,7 +67,7 @@ DEPTH: PROCEDURE(T) RETURNS(FIXED BINARY(31));
     RETURN(1 + MAX(DEPTH(LEFT(T)), DEPTH(RIGHT(T))));
 END DEPTH;
 
-ACK: PROCEDURE(M, N) RETURNS(FIXED BINARY(31));
+ACK: PROCEDURE(M, N) RETURNS(FIXED BINARY(31)) RECURSIVE;
     DECLARE (M, N) FIXED BINARY(31);
     IF M = 0 THEN RETURN(N + 1);
     IF N = 0 THEN RETURN(ACK(M - 1, 1));

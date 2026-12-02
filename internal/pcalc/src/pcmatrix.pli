@@ -1,0 +1,1736 @@
+/* PCALC: matrices, their products and solutions, and the matrix functions
+   (fcalc's module FCMATRIX).
+
+   The matrix product, the linear solve (A \ B), the inverse and the
+   determinant, a matrix's powers, rank, norms, and eigenvalues, and the
+   functions that make and reshape arrays (eye, zeros, linspace, reshape,
+   diag, ...), and the polynomials' roots, poly, and polyval (PCPOLY
+   computes them), as a table like PCFUNCS': a row for each function, and a
+   WHEN in APPLY_MATRIX.
+
+   Nothing here may trap, as nothing in PCVALUES may. Three ways of keeping
+   to that are used, each where it fits:
+
+   - Guarded arithmetic. The LU factorization and everything built on it
+     (solve, inverse, determinant, rank) does each operation on elements by
+     PCVALUES' C_ADD, C_MUL, and C_DIV, which check before they compute.
+     Slower than plain arithmetic, but PCALC's matrices are small.
+
+   - A safe band. If every element's parts are zero or between 1E-100 and
+     1E100, no product of two is outside 1E-200 to 1E200, and no sum of
+     fewer than 10,000 of them can overflow, so a product of matrices in
+     that band (IN_BAND) is done in plain arithmetic, and a guarded loop
+     otherwise.
+
+   - Scaling. The eigenvalue iteration divides the matrix by its largest
+     element first, so every element is at most 1 and a unitary similarity
+     keeps them so; values that would only underflow are set to zero as
+     they appear (FLUSH_SPECKS), being far below anything the eigenvalues'
+     digits can show. The iteration then runs in plain complex arithmetic,
+     and the eigenvalues are scaled back.
+
+   Plain complex arithmetic. fcalc uses Fortran 90's COMPLEX type here,
+   whose product VMS's FORTRAN computes by OTS$MULCG_R3, each part of
+   (ac - bd) + (ad + bc)i rounded once from its exact value. PL/I's
+   arithmetic rounds each product as it is made, which can leave a last bit
+   different, so PCALC's CMUL computes the parts in H_floating (FLOAT
+   BINARY(113) under /G_FLOAT), where a product of two G_floating numbers
+   is exact, and rounds once to G_floating as it stores them. A complex
+   number's magnitude and square root are MTHRTL's MTH$CGABS and
+   MTH$CGSQRT, as Fortran's ABS and SQRT of a COMPLEX are.
+
+   Fortran's array language does much of fcalc's work here (MATMUL,
+   DOT_PRODUCT, TRANSPOSE, RESHAPE, CSHIFT, MAXLOC, array sections); PL/I's
+   arrays are worked an element at a time, in AUTOMATIC arrays of CNUMs
+   made in begin blocks once their sizes are known, and passed to
+   procedures whose parameters 1 Z(*, *) LIKE CNUM take them whole. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCPOLY.INC';
+%INCLUDE 'PCMATRIX.INC';
+
+/* The table of the matrix functions. */
+%REPLACE FUNCTION_COUNT BY 26;
+DECLARE 1 FUNCTIONS(FUNCTION_COUNT) STATIC,
+          2 NAME CHARACTER(12) VARYING INITIAL(
+              'size', 'rows', 'cols', 'numel', 'transpose', 'trace', 'det', 'inv', 'rank',
+              'norm', 'dot', 'cross', 'kron', 'reshape', 'diag', 'eye', 'zeros', 'ones',
+              'linspace', 'range', 'cumsum', 'sort', 'eig', 'roots', 'poly', 'polyval'),
+          2 LEAST FIXED BINARY(31) INITIAL(
+              1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 1, 1, 1, 1, 3, 2, 1, 1, 1, 1, 1, 2),
+          2 MOST FIXED BINARY(31) INITIAL(
+              2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 1, 1, 2, 2, 3, 3, 1, 1, 1, 1, 1, 2);
+
+/* The safe band; in the eigenvalue iteration, on a matrix scaled to at
+   most 1, a part below SPECK set to zero, and a subdiagonal element below
+   DEFLATE_LEVEL taken as zero, splitting the matrix; and how many QR steps
+   an eigenvalue may take to converge. */
+DECLARE BAND_LOW FLOAT BINARY(53) STATIC INITIAL(1.0000000E-100);
+DECLARE BAND_HIGH FLOAT BINARY(53) STATIC INITIAL(1.0000000E100);
+DECLARE SPECK FLOAT BINARY(53) STATIC INITIAL(1.0000000E-50);
+DECLARE DEFLATE_LEVEL FLOAT BINARY(53) STATIC INITIAL(1.0E-30);
+%REPLACE STEP_LIMIT BY 30;
+
+/* MTHRTL's complex magnitude and square root, G_floating. A COMPLEX
+   argument is a pair of G_floating numbers, the real part first, which a
+   CNUM is; MTH$CGSQRT gives its result in its first argument. */
+DECLARE MTH$CGABS ENTRY(CNUM_D) RETURNS(FLOAT BINARY(53));
+DECLARE MTH$CGSQRT ENTRY(CNUM_D, CNUM_D);
+
+/* ------------------------------------------------------------------
+   The table. */
+
+MATRIX_INDEX: PROCEDURE(NAME) RETURNS(FIXED BINARY(31));
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE K FIXED BINARY(31);
+
+    DO K = 1 TO FUNCTION_COUNT;
+        IF FUNCTIONS(K).NAME = NAME THEN RETURN(K);
+    END;
+    RETURN(0);
+END MATRIX_INDEX;
+
+MATRIX_ARITY_OK: PROCEDURE(ID, N) RETURNS(BIT(1) ALIGNED);
+    DECLARE (ID, N) FIXED BINARY(31);
+
+    RETURN(N >= FUNCTIONS(ID).LEAST & N <= FUNCTIONS(ID).MOST);
+END MATRIX_ARITY_OK;
+
+/* APPLY_MATRIX is the function ID of ARGS, none with an error, into R.
+   ARGS, an array of QUANTITYs with * bounds, stay the caller's; the
+   result is new. */
+APPLY_MATRIX: PROCEDURE(ID, ARGS, R);
+    DECLARE ID FIXED BINARY(31), 1 ARGS(*) LIKE QUANTITY, 1 R LIKE QUANTITY;
+    DECLARE (1 Q, 1 ROOTS) LIKE QUANTITY, NAME CHARACTER(12) VARYING, (K, N) FIXED BINARY(31);
+    DECLARE X FLOAT BINARY(53);
+
+    N = HBOUND(ARGS, 1);
+    NAME = FUNCTIONS(ID).NAME;
+    SELECT;
+        WHEN (NAME = 'size') DO;
+            IF N = 1 THEN DO;
+                CALL NEW_ARRAY(1, 2, Q);
+                Q.E->BLOCK.CELL(1).RE = ARGS(1).ROWS;
+                Q.E->BLOCK.CELL(1).IM = 0;
+                Q.E->BLOCK.CELL(2).RE = ARGS(1).COLS;
+                Q.E->BLOCK.CELL(2).IM = 0;
+                CALL FINISH_ARRAY(Q);
+            END;
+            ELSE IF COUNT_ARGUMENT(ARGS(2), K, Q) THEN DO;
+                IF K = 1 THEN DO;
+                    X = ARGS(1).ROWS;
+                    CALL REAL_QUANTITY(X, Q);
+                END;
+                ELSE IF K = 2 THEN DO;
+                    X = ARGS(1).COLS;
+                    CALL REAL_QUANTITY(X, Q);
+                END;
+                ELSE CALL FAILURE(E_DOMAIN, Q);
+            END;
+        END;
+        WHEN (NAME = 'rows') DO;
+            X = ARGS(1).ROWS;
+            CALL REAL_QUANTITY(X, Q);
+        END;
+        WHEN (NAME = 'cols') DO;
+            X = ARGS(1).COLS;
+            CALL REAL_QUANTITY(X, Q);
+        END;
+        WHEN (NAME = 'numel') DO;
+            X = NUMEL(ARGS(1));
+            CALL REAL_QUANTITY(X, Q);
+        END;
+        WHEN (NAME = 'transpose') CALL TRANSPOSED(ARGS(1), '0'B, Q);
+        WHEN (NAME = 'trace') CALL TRACE_OF(ARGS(1), Q);
+        WHEN (NAME = 'det') CALL DETERMINANT(ARGS(1), Q);
+        WHEN (NAME = 'inv') CALL INVERSE(ARGS(1), Q);
+        WHEN (NAME = 'rank') CALL RANK_OF(ARGS(1), Q);
+        WHEN (NAME = 'norm') CALL NORM_OF(ARGS, Q);
+        WHEN (NAME = 'dot') CALL DOT_OF(ARGS(1), ARGS(2), Q);
+        WHEN (NAME = 'cross') CALL CROSS_OF(ARGS(1), ARGS(2), Q);
+        WHEN (NAME = 'kron') CALL KRON_OF(ARGS(1), ARGS(2), Q);
+        WHEN (NAME = 'reshape') CALL RESHAPED(ARGS, Q);
+        WHEN (NAME = 'diag') CALL DIAGONAL(ARGS(1), Q);
+        WHEN (NAME = 'eye' | NAME = 'zeros' | NAME = 'ones') CALL FILLED(NAME, ARGS, Q);
+        WHEN (NAME = 'linspace') CALL SPACED(ARGS, Q);
+        WHEN (NAME = 'range') CALL RANGE_OF(ARGS, Q);
+        WHEN (NAME = 'cumsum') CALL CUMULATIVE(ARGS(1), Q);
+        WHEN (NAME = 'sort') CALL SORTED(ARGS(1), Q);
+        WHEN (NAME = 'roots') DO;
+            /* The roots in BEFORE's order, as eig's, so the order in which
+               the iteration found them doesn't show. */
+            CALL POLYNOMIAL_ROOTS(ARGS(1), Q);
+            IF IS_ARRAY(Q) THEN DO;
+                CALL SORTED(Q, ROOTS);
+                CALL RELEASE(Q);
+                Q = ROOTS;
+            END;
+        END;
+        WHEN (NAME = 'poly') CALL POLYNOMIAL_OF(ARGS(1), Q);
+        WHEN (NAME = 'polyval') CALL POLYNOMIAL_VALUE(ARGS(1), ARGS(2), Q);
+        OTHERWISE CALL EIGENVALUES(ARGS(1), Q);
+    END;
+    R = Q;
+END APPLY_MATRIX;
+
+/* ------------------------------------------------------------------
+   Arguments, and moving elements between quantities and arrays. */
+
+/* COUNT_ARGUMENT: Q is a whole number from 1 to MAX_ELEMENTS, N; if not,
+   BAD says why. */
+COUNT_ARGUMENT: PROCEDURE(Q, N, BAD) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 Q, 1 BAD) LIKE QUANTITY, N FIXED BINARY(31);
+    DECLARE X FLOAT BINARY(53);
+
+    N = 0;
+    IF ^REAL_SCALAR(Q, X, BAD) THEN RETURN('0'B);
+    IF TRUNC(X) ^= X THEN CALL FAILURE(E_NOTWHOLE, BAD);
+    ELSE IF X < 1 THEN CALL FAILURE(E_DOMAIN, BAD);
+    ELSE IF X > MAX_ELEMENTS THEN CALL FAILURE(E_TOOBIG, BAD);
+    ELSE DO;
+        N = X;
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END COUNT_ARGUMENT;
+
+/* REAL_SCALAR: Q is a real scalar, X; if not, BAD says why. */
+REAL_SCALAR: PROCEDURE(Q, X, BAD) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 Q, 1 BAD) LIKE QUANTITY, X FLOAT BINARY(53);
+
+    X = 0;
+    IF IS_ARRAY(Q) THEN CALL FAILURE(E_NOTSCALAR, BAD);
+    ELSE IF ^IS_REAL(Q.S) THEN CALL FAILURE(E_NOTREAL, BAD);
+    ELSE DO;
+        X = Q.S.Z.RE;
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END REAL_SCALAR;
+
+SQUARE: PROCEDURE(Q) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 Q LIKE QUANTITY;
+
+    RETURN(Q.ROWS = Q.COLS);
+END SQUARE;
+
+/* ELEMENTS_OF puts Q's elements in Z, an array of its shape (a scalar's in
+   a 1 by 1). */
+ELEMENTS_OF: PROCEDURE(Q, Z);
+    DECLARE 1 Q LIKE QUANTITY, 1 Z(*, *) LIKE CNUM;
+    DECLARE (I, J) FIXED BINARY(31), 1 V LIKE VALUE;
+
+    DO J = 1 TO Q.COLS;
+        DO I = 1 TO Q.ROWS;
+            CALL ELEMENT(Q, I, J, V);
+            Z(I, J) = V.Z;
+        END;
+    END;
+END ELEMENTS_OF;
+
+/* ARRAY_OF is a quantity of Z's elements, as fcalc's ARRAY_OF: a scalar if
+   Z has one, an overflow if one is too large (PCARRAYS' FINISH_ARRAY). */
+ARRAY_OF: PROCEDURE(Z, R);
+    DECLARE 1 Z(*, *) LIKE CNUM, 1 R LIKE QUANTITY;
+    DECLARE (M, N, I, J) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    M = HBOUND(Z, 1);
+    N = HBOUND(Z, 2);
+    CALL NEW_ARRAY(M, N, Q);
+    IF QUANTITY_ERROR(Q) = 0 THEN
+        DO J = 1 TO N;
+            DO I = 1 TO M;
+                Q.E->BLOCK.CELL((J - 1) * M + I) = Z(I, J);
+            END;
+        END;
+    CALL FINISH_ARRAY(Q);
+    R = Q;
+END ARRAY_OF;
+
+/* IN_BAND: every part of Q's elements is zero or between BAND_LOW and
+   BAND_HIGH. */
+IN_BAND: PROCEDURE(Q) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 Q LIKE QUANTITY;
+    DECLARE 1 V LIKE VALUE, K FIXED BINARY(31);
+
+    DO K = 1 TO NUMEL(Q);
+        CALL ELEMENT_AT(Q, K, V);
+        IF ^PART_IN_BAND(V.Z.RE) | ^PART_IN_BAND(V.Z.IM) THEN RETURN('0'B);
+    END;
+    RETURN('1'B);
+END IN_BAND;
+
+PART_IN_BAND: PROCEDURE(X) RETURNS(BIT(1) ALIGNED);
+    DECLARE X FLOAT BINARY(53);
+
+    RETURN(X = 0 | ABS(X) >= BAND_LOW & ABS(X) <= BAND_HIGH);
+END PART_IN_BAND;
+
+/* IDENTITY fills Z, N by N, with the identity matrix. */
+IDENTITY: PROCEDURE(Z);
+    DECLARE 1 Z(*, *) LIKE CNUM;
+    DECLARE (I, J) FIXED BINARY(31);
+
+    DO J = 1 TO HBOUND(Z, 2);
+        DO I = 1 TO HBOUND(Z, 1);
+            Z(I, J).RE = 0;
+            Z(I, J).IM = 0;
+        END;
+        Z(J, J).RE = 1;
+    END;
+END IDENTITY;
+
+/* ------------------------------------------------------------------
+   Plain complex arithmetic, for the safe band and the eigenvalues. */
+
+/* CMUL is X * Y, each part rounded once (see the file's heading): the
+   products of G_floating parts are exact in H_floating. */
+CMUL: PROCEDURE(X, Y, Z);
+    DECLARE (1 X, 1 Y, 1 Z) LIKE CNUM;
+    DECLARE (A, B, C, D) FLOAT BINARY(113);
+
+    A = X.RE;
+    B = X.IM;
+    C = Y.RE;
+    D = Y.IM;
+    Z.RE = A * C - B * D;
+    Z.IM = A * D + B * C;
+END CMUL;
+
+/* CONJ is X's conjugate. */
+CONJ: PROCEDURE(X, Z);
+    DECLARE (1 X, 1 Z) LIKE CNUM;
+
+    Z.RE = X.RE;
+    Z.IM = -X.IM;
+END CONJ;
+
+/* ------------------------------------------------------------------
+   Products. */
+
+/* TRANSPOSED is Q's transpose, or its conjugate transpose (A', which a
+   complex matrix usually wants: it is the adjoint). */
+TRANSPOSED: PROCEDURE(A, CONJUGATE, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY, CONJUGATE BIT(1) ALIGNED;
+    DECLARE 1 V LIKE VALUE, (I, J) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    IF ^IS_ARRAY(A) THEN DO;
+        IF CONJUGATE THEN DO;
+            CALL COMPLEX_VALUE(A.S.Z.RE, -A.S.Z.IM, V);
+            CALL SCALAR_QUANTITY(V, R);
+        END;
+        ELSE CALL SCALAR_QUANTITY(A.S, R);
+        RETURN;
+    END;
+
+    CALL NEW_ARRAY(A.COLS, A.ROWS, Q);
+    IF QUANTITY_ERROR(Q) = 0 THEN
+        DO J = 1 TO A.COLS;
+            DO I = 1 TO A.ROWS;
+                CALL ELEMENT(A, I, J, V);
+                IF CONJUGATE THEN V.Z.IM = -V.Z.IM;
+                Q.E->BLOCK.CELL((I - 1) * A.COLS + J) = V.Z;
+            END;
+        END;
+    CALL FINISH_ARRAY(Q);
+    R = Q;
+END TRANSPOSED;
+
+/* MATRIX_PRODUCT is A * B, A's columns as many as B's rows. In the safe
+   band, each element is a plain sum of products, as Fortran's MATMUL
+   makes it; out of it, a sum of guarded products. */
+MATRIX_PRODUCT: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE QUANTITY;
+    DECLARE (I, J, K, M, N, P, ERR) FIXED BINARY(31), (1 Q) LIKE QUANTITY, BAND BIT(1) ALIGNED;
+
+    IF A.COLS ^= B.ROWS THEN DO;
+        CALL FAILURE(E_NOTCONFORM, R);
+        RETURN;
+    END;
+    M = A.ROWS;
+    N = B.COLS;
+    P = A.COLS;
+    BAND = IN_BAND(A) & IN_BAND(B);
+
+    BEGIN;
+        DECLARE (1 X(M, P), 1 Y(P, N), 1 Z(M, N), 1 T) LIKE CNUM;
+
+        CALL ELEMENTS_OF(A, X);
+        CALL ELEMENTS_OF(B, Y);
+        ERR = 0;
+        DO J = 1 TO N;
+            DO I = 1 TO M;
+                Z(I, J).RE = 0;
+                Z(I, J).IM = 0;
+                DO K = 1 TO P;
+                    IF BAND THEN DO;
+                        CALL CMUL(X(I, K), Y(K, J), T);
+                        Z(I, J).RE = Z(I, J).RE + T.RE;
+                        Z(I, J).IM = Z(I, J).IM + T.IM;
+                    END;
+                    ELSE DO;
+                        CALL C_MUL(X(I, K), Y(K, J), ERR, T);
+                        CALL C_ADD(Z(I, J), T, ERR, Z(I, J));
+                    END;
+                END;
+            END;
+        END;
+        IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+        ELSE CALL ARRAY_OF(Z, R);
+    END;
+END MATRIX_PRODUCT;
+
+/* DOT_OF is dot(u, v), the sum of conj(u(k)) * v(k), of any two arrays of
+   as many elements: the inner product of complex vectors conjugates its
+   first, so dot(v, v) is |v|**2. */
+DOT_OF: PROCEDURE(U, V, R);
+    DECLARE (1 U, 1 V, 1 R) LIKE QUANTITY;
+    DECLARE (1 X, 1 Y, 1 S, 1 T) LIKE VALUE, (K, ERR) FIXED BINARY(31), BAND BIT(1) ALIGNED;
+
+    IF NUMEL(U) ^= NUMEL(V) THEN DO;
+        CALL FAILURE(E_NOTCONFORM, R);
+        RETURN;
+    END;
+    BAND = IN_BAND(U) & IN_BAND(V);
+    ERR = 0;
+    S.Z.RE = 0;
+    S.Z.IM = 0;
+    DO K = 1 TO NUMEL(U);
+        CALL ELEMENT_AT(U, K, X);
+        CALL ELEMENT_AT(V, K, Y);
+        X.Z.IM = -X.Z.IM;
+        IF BAND THEN DO;
+            CALL CMUL(X.Z, Y.Z, T.Z);
+            S.Z.RE = S.Z.RE + T.Z.RE;
+            S.Z.IM = S.Z.IM + T.Z.IM;
+        END;
+        ELSE DO;
+            CALL C_MUL(X.Z, Y.Z, ERR, T.Z);
+            CALL C_ADD(S.Z, T.Z, ERR, S.Z);
+        END;
+    END;
+    IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+    ELSE DO;
+        CALL CLEAN(S.Z, T);
+        CALL SCALAR_QUANTITY(T, R);
+    END;
+END DOT_OF;
+
+/* CROSS_OF is the cross product of two vectors of three elements,
+       u x v = (u2 v3 - u3 v2, u3 v1 - u1 v3, u1 v2 - u2 v1)
+   shaped as U. (fcalc writes it with CSHIFT, which shifts an array's
+   elements round: CSHIFT(u, 1) is (u2, u3, u1).) */
+CROSS_OF: PROCEDURE(U, V, R);
+    DECLARE (1 U, 1 V, 1 R) LIKE QUANTITY;
+    DECLARE (1 X(3), 1 Y(3), 1 P, 1 Q) LIKE CNUM, 1 W LIKE VALUE, (K, ERR, A, B) FIXED BINARY(31);
+    DECLARE 1 C LIKE QUANTITY;
+
+    IF NUMEL(U) ^= 3 | NUMEL(V) ^= 3 | ^(IS_VECTOR(U) & IS_VECTOR(V)) THEN DO;
+        CALL FAILURE(E_NOTVECTOR, R);
+        RETURN;
+    END;
+    DO K = 1 TO 3;
+        CALL ELEMENT_AT(U, K, W);
+        X(K) = W.Z;
+        CALL ELEMENT_AT(V, K, W);
+        Y(K) = W.Z;
+    END;
+    CALL NEW_ARRAY(U.ROWS, U.COLS, C);
+    ERR = 0;
+    DO K = 1 TO 3;
+        /* CSHIFT(x, 1)'s Kth element is x's (K mod 3) + 1th. */
+        A = MOD(K, 3) + 1;
+        B = MOD(K + 1, 3) + 1;
+        CALL C_MUL(X(A), Y(B), ERR, P);
+        CALL C_MUL(X(B), Y(A), ERR, Q);
+        CALL C_SUB(P, Q, ERR, C.E->BLOCK.CELL(K));
+    END;
+    IF ERR ^= 0 THEN DO;
+        CALL RELEASE(C);
+        CALL FAILURE(ERR, R);
+        RETURN;
+    END;
+    CALL FINISH_ARRAY(C);
+    R = C;
+END CROSS_OF;
+
+/* KRON_OF is the Kronecker product: A's every element times the whole of
+   B, laid out as A's elements are. */
+KRON_OF: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE QUANTITY;
+    DECLARE (I, J, K, L, MX, NX, MY, NY, ERR) FIXED BINARY(31), (1 X, 1 Y) LIKE VALUE;
+
+    IF NUMEL(A) > MAX_ELEMENTS / NUMEL(B) THEN DO;
+        CALL FAILURE(E_TOOBIG, R);
+        RETURN;
+    END;
+    MX = A.ROWS;
+    NX = A.COLS;
+    MY = B.ROWS;
+    NY = B.COLS;
+    BEGIN;
+        DECLARE 1 Z(MX * MY, NX * NY) LIKE CNUM;
+
+        ERR = 0;
+        DO J = 1 TO NX;
+            DO I = 1 TO MX;
+                CALL ELEMENT(A, I, J, X);
+                DO L = 1 TO NY;
+                    DO K = 1 TO MY;
+                        CALL ELEMENT(B, K, L, Y);
+                        CALL C_MUL(X.Z, Y.Z, ERR, Z((I - 1) * MY + K, (J - 1) * NY + L));
+                    END;
+                END;
+            END;
+        END;
+        IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+        ELSE CALL ARRAY_OF(Z, R);
+    END;
+END KRON_OF;
+
+/* TRACE_OF is the sum of a square matrix's diagonal. */
+TRACE_OF: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE (1 S, 1 V) LIKE VALUE, (K, ERR) FIXED BINARY(31);
+
+    IF ^SQUARE(A) THEN DO;
+        CALL FAILURE(E_NOTSQUARE, R);
+        RETURN;
+    END;
+    IF ^IS_ARRAY(A) THEN DO;
+        CALL SCALAR_QUANTITY(A.S, R);
+        RETURN;
+    END;
+    ERR = 0;
+    S.Z.RE = 0;
+    S.Z.IM = 0;
+    DO K = 1 TO A.ROWS;
+        CALL ELEMENT(A, K, K, V);
+        CALL C_ADD(S.Z, V.Z, ERR, S.Z);
+    END;
+    IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+    ELSE DO;
+        CALL CLEAN(S.Z, V);
+        CALL SCALAR_QUANTITY(V, R);
+    END;
+END TRACE_OF;
+
+/* ------------------------------------------------------------------
+   The LU factorization, and what is built on it. */
+
+/* LU_FACTOR factors the N by N matrix W in place as P W = L U, by Gaussian
+   elimination with partial pivoting: L is unit lower triangular (its
+   multipliers are kept below W's diagonal), U upper triangular (on and
+   above it), and P the row interchanges, PIV(k) the row swapped with row k
+   at step k. SIGN is the determinant of P, +1 or -1.
+
+   At each step the pivot is the column's largest element below the
+   diagonal (the first, if two are as large, as Fortran's MAXLOC finds
+   it), so no multiplier is larger than 1 and the elimination is stable in
+   practice. A pivot no larger than N EPS times the matrix's largest
+   element is taken as zero: the matrix is SINGULAR, to within what its
+   digits can tell, and the factorization stops there. [1, 2, 3; 4, 5, 6;
+   7, 8, 9] has a pivot of about 1E-16 at its last step, rounding's noise,
+   and is singular. */
+LU_FACTOR: PROCEDURE(W, N, PIV, SIGN, SINGULAR, ERR);
+    DECLARE 1 W(*, *) LIKE CNUM, N FIXED BINARY(31), PIV(*) FIXED BINARY(31);
+    DECLARE SIGN FLOAT BINARY(53), SINGULAR BIT(1) ALIGNED, ERR FIXED BINARY(31);
+    DECLARE (BIG, TOL, BEST) FLOAT BINARY(53), (I, J, K, P) FIXED BINARY(31), (1 T, 1 L) LIKE CNUM;
+
+    SIGN = 1;
+    SINGULAR = '0'B;
+    DO K = 1 TO N;
+        PIV(K) = K;
+    END;
+
+    BIG = 0;
+    DO J = 1 TO N;
+        DO I = 1 TO N;
+            BIG = MAX(BIG, C_ABS(W(I, J)));
+        END;
+    END;
+    TOL = R_MUL(BIG, N * EPS, ERR);
+
+    DO K = 1 TO N;
+        P = K;
+        BEST = C_ABS(W(K, K));
+        DO I = K + 1 TO N;
+            IF C_ABS(W(I, K)) > BEST THEN DO;
+                BEST = C_ABS(W(I, K));
+                P = I;
+            END;
+        END;
+        IF BEST <= TOL THEN DO;
+            SINGULAR = '1'B;
+            RETURN;
+        END;
+        PIV(K) = P;
+        IF P ^= K THEN DO;
+            DO J = 1 TO N;
+                T = W(K, J);
+                W(K, J) = W(P, J);
+                W(P, J) = T;
+            END;
+            SIGN = -SIGN;
+        END;
+        DO I = K + 1 TO N;
+            CALL C_DIV(W(I, K), W(K, K), ERR, L);
+            W(I, K) = L;
+            IF ^IS_ZERO(L) THEN
+                DO J = K + 1 TO N;
+                    CALL C_MUL(L, W(K, J), ERR, T);
+                    CALL C_SUB(W(I, J), T, ERR, W(I, J));
+                END;
+        END;
+    END;
+END LU_FACTOR;
+
+/* DETERMINANT is det(A): U's diagonal multiplied, times P's sign; 0 for a
+   singular matrix. */
+DETERMINANT: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE (N, K, ERR) FIXED BINARY(31), SIGN FLOAT BINARY(53), SINGULAR BIT(1) ALIGNED;
+    DECLARE 1 D LIKE CNUM, 1 V LIKE VALUE;
+
+    IF ^SQUARE(A) THEN DO;
+        CALL FAILURE(E_NOTSQUARE, R);
+        RETURN;
+    END;
+    IF ^IS_ARRAY(A) THEN DO;
+        CALL SCALAR_QUANTITY(A.S, R);
+        RETURN;
+    END;
+    N = A.ROWS;
+    BEGIN;
+        DECLARE 1 W(N, N) LIKE CNUM, PIV(N) FIXED BINARY(31);
+
+        CALL ELEMENTS_OF(A, W);
+        ERR = 0;
+        CALL LU_FACTOR(W, N, PIV, SIGN, SINGULAR, ERR);
+        IF SINGULAR THEN DO;
+            CALL REAL_QUANTITY(0, R);
+            RETURN;
+        END;
+        D.RE = SIGN;
+        D.IM = 0;
+        DO K = 1 TO N;
+            CALL C_MUL(D, W(K, K), ERR, D);
+        END;
+        IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+        ELSE DO;
+            CALL CLEAN(D, V);
+            CALL SCALAR_QUANTITY(V, R);
+        END;
+    END;
+END DETERMINANT;
+
+/* SOLVE is A \ B, the X with A X = B, for a square A and a B of as many
+   rows (each column of B a right-hand side). */
+SOLVE: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE QUANTITY;
+    DECLARE (N, M) FIXED BINARY(31);
+
+    IF ^SQUARE(A) THEN CALL FAILURE(E_NOTSQUARE, R);
+    ELSE IF A.ROWS ^= B.ROWS THEN CALL FAILURE(E_NOTCONFORM, R);
+    ELSE DO;
+        N = A.ROWS;
+        M = B.COLS;
+        BEGIN;
+            DECLARE (1 Z(N, N), 1 Y(N, M)) LIKE CNUM;
+
+            CALL ELEMENTS_OF(A, Z);
+            CALL ELEMENTS_OF(B, Y);
+            CALL LU_SOLVE(Z, Y, R);
+        END;
+    END;
+END SOLVE;
+
+/* LU_SOLVE solves Z X = Y: Z is factored, Y's rows are interchanged as Z's
+   were, then L C = P Y is solved for C going down (forward substitution),
+   and U X = C for X going up (back substitution). Z and Y are worked in
+   place: the caller's copies. */
+LU_SOLVE: PROCEDURE(W, X, R);
+    DECLARE (1 W(*, *), 1 X(*, *)) LIKE CNUM, 1 R LIKE QUANTITY;
+    DECLARE (N, M, I, J, K, ERR) FIXED BINARY(31), SIGN FLOAT BINARY(53), SINGULAR BIT(1) ALIGNED;
+    DECLARE 1 T LIKE CNUM;
+
+    N = HBOUND(W, 1);
+    M = HBOUND(X, 2);
+    BEGIN;
+        DECLARE PIV(N) FIXED BINARY(31);
+
+        ERR = 0;
+        CALL LU_FACTOR(W, N, PIV, SIGN, SINGULAR, ERR);
+        IF SINGULAR THEN DO;
+            CALL FAILURE(E_SINGULAR, R);
+            RETURN;
+        END;
+
+        DO K = 1 TO N;
+            IF PIV(K) ^= K THEN
+                DO J = 1 TO M;
+                    T = X(K, J);
+                    X(K, J) = X(PIV(K), J);
+                    X(PIV(K), J) = T;
+                END;
+        END;
+
+        DO K = 1 TO N;
+            DO I = K + 1 TO N;
+                IF ^IS_ZERO(W(I, K)) THEN
+                    DO J = 1 TO M;
+                        CALL C_MUL(W(I, K), X(K, J), ERR, T);
+                        CALL C_SUB(X(I, J), T, ERR, X(I, J));
+                    END;
+            END;
+        END;
+
+        DO K = N TO 1 BY -1;
+            DO J = 1 TO M;
+                CALL C_DIV(X(K, J), W(K, K), ERR, X(K, J));
+            END;
+            DO I = 1 TO K - 1;
+                IF ^IS_ZERO(W(I, K)) THEN
+                    DO J = 1 TO M;
+                        CALL C_MUL(W(I, K), X(K, J), ERR, T);
+                        CALL C_SUB(X(I, J), T, ERR, X(I, J));
+                    END;
+            END;
+        END;
+
+        IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+        ELSE CALL ARRAY_OF(X, R);
+    END;
+END LU_SOLVE;
+
+/* INVERSE is inv(A): A \ I. */
+INVERSE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE (1 ONE, 1 V) LIKE VALUE, N FIXED BINARY(31);
+
+    IF ^SQUARE(A) THEN CALL FAILURE(E_NOTSQUARE, R);
+    ELSE IF ^IS_ARRAY(A) THEN DO;
+        CALL REAL_VALUE(1, ONE);
+        CALL V_DIV(ONE, A.S, V);
+        CALL SCALAR_QUANTITY(V, R);
+    END;
+    ELSE DO;
+        N = A.ROWS;
+        BEGIN;
+            DECLARE (1 Z(N, N), 1 I(N, N)) LIKE CNUM;
+
+            CALL ELEMENTS_OF(A, Z);
+            CALL IDENTITY(I);
+            CALL LU_SOLVE(Z, I, R);
+        END;
+    END;
+END INVERSE;
+
+/* RIGHT_DIVIDE is A / B, the X with X B = A: transposed, B.' X.' = A.', a
+   solve. */
+RIGHT_DIVIDE: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE QUANTITY;
+    DECLARE (1 T, 1 BT, 1 AT) LIKE QUANTITY;
+
+    IF ^SQUARE(B) THEN CALL FAILURE(E_NOTSQUARE, R);
+    ELSE IF A.COLS ^= B.COLS THEN CALL FAILURE(E_NOTCONFORM, R);
+    ELSE DO;
+        CALL TRANSPOSED(B, '0'B, BT);
+        CALL TRANSPOSED(A, '0'B, AT);
+        CALL SOLVE(BT, AT, T);
+        CALL RELEASE(BT);
+        CALL RELEASE(AT);
+        CALL TRANSPOSED(T, '0'B, R);
+        CALL RELEASE(T);
+    END;
+END RIGHT_DIVIDE;
+
+/* MATRIX_POWER is A ^ B, for a square A and a whole B: by squaring, as
+   PCVALUES' V_POWER computes a number's power, and through the inverse
+   for a negative B. A ^ 0 is the identity. */
+MATRIX_POWER: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE QUANTITY;
+    DECLARE (1 BASE, 1 T, 1 Q) LIKE QUANTITY, X FLOAT BINARY(53), (K, N) FIXED BINARY(31);
+    DECLARE STARTED BIT(1) ALIGNED;
+
+    IF ^SQUARE(A) THEN DO;
+        CALL FAILURE(E_NOTSQUARE, R);
+        RETURN;
+    END;
+    IF ^REAL_SCALAR(B, X, Q) THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    IF TRUNC(X) ^= X THEN DO;
+        CALL FAILURE(E_NOTWHOLE, R);
+        RETURN;
+    END;
+    IF ABS(X) > 1.0E9 THEN DO;
+        CALL FAILURE(E_OVERFLOW, R);
+        RETURN;
+    END;
+    K = X;
+    IF K = 0 THEN DO;
+        N = A.ROWS;
+        BEGIN;
+            DECLARE 1 I(N, N) LIKE CNUM;
+
+            CALL IDENTITY(I);
+            CALL ARRAY_OF(I, R);
+        END;
+        RETURN;
+    END;
+    IF K < 0 THEN DO;
+        CALL INVERSE(A, BASE);
+        IF QUANTITY_ERROR(BASE) ^= 0 THEN DO;
+            R = BASE;
+            RETURN;
+        END;
+        K = -K;
+    END;
+    ELSE CALL DUPLICATE(A, BASE);
+
+    STARTED = '0'B;
+SQUARES:
+    DO WHILE ('1'B);
+        IF MOD(K, 2) = 1 THEN DO;
+            IF STARTED THEN DO;
+                CALL MATRIX_PRODUCT(Q, BASE, T);
+                CALL RELEASE(Q);
+                Q = T;
+            END;
+            ELSE DO;
+                CALL DUPLICATE(BASE, Q);
+                STARTED = '1'B;
+            END;
+            IF QUANTITY_ERROR(Q) ^= 0 THEN LEAVE SQUARES;
+        END;
+        K = K / 2;
+        IF K = 0 THEN LEAVE SQUARES;
+        CALL MATRIX_PRODUCT(BASE, BASE, T);
+        CALL RELEASE(BASE);
+        BASE = T;
+        IF QUANTITY_ERROR(BASE) ^= 0 THEN DO;
+            IF STARTED THEN CALL RELEASE(Q);
+            R = BASE;
+            RETURN;
+        END;
+    END;
+    CALL RELEASE(BASE);
+    R = Q;
+END MATRIX_POWER;
+
+/* ------------------------------------------------------------------
+   Rank and norms. */
+
+/* RANK_OF is the number of A's rows (or columns) that are independent, to
+   within its digits: Gaussian elimination with complete pivoting, each
+   step's pivot the largest element left anywhere (the first, going down
+   the columns in turn, if two are as large, as MAXLOC finds it), counting
+   the pivots larger than max(m, n) EPS times A's largest element. */
+RANK_OF: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE 1 V LIKE VALUE, (M, N, I, J, K, P, C, ERR, COUNT) FIXED BINARY(31);
+    DECLARE (TOL, BEST, X) FLOAT BINARY(53);
+
+    IF ^IS_ARRAY(A) THEN DO;
+        CALL LOGICAL_VALUE(TRUTH(A.S), V);
+        CALL SCALAR_QUANTITY(V, R);
+        RETURN;
+    END;
+    M = A.ROWS;
+    N = A.COLS;
+    BEGIN;
+        DECLARE (1 W(M, N), 1 T, 1 L) LIKE CNUM;
+
+        CALL ELEMENTS_OF(A, W);
+        ERR = 0;
+        BEST = 0;
+        DO J = 1 TO N;
+            DO I = 1 TO M;
+                BEST = MAX(BEST, C_ABS(W(I, J)));
+            END;
+        END;
+        TOL = R_MUL(BEST, MAX(M, N) * EPS, ERR);
+
+        COUNT = 0;
+PIVOTS:
+        DO K = 1 TO MIN(M, N);
+            P = K;
+            C = K;
+            BEST = -1;
+            DO J = K TO N;
+                DO I = K TO M;
+                    X = C_ABS(W(I, J));
+                    IF X > BEST THEN DO;
+                        BEST = X;
+                        P = I;
+                        C = J;
+                    END;
+                END;
+            END;
+            IF BEST <= TOL THEN LEAVE PIVOTS;
+            COUNT = COUNT + 1;
+            DO J = 1 TO N;
+                T = W(K, J);
+                W(K, J) = W(P, J);
+                W(P, J) = T;
+            END;
+            DO I = 1 TO M;
+                T = W(I, K);
+                W(I, K) = W(I, C);
+                W(I, C) = T;
+            END;
+            DO I = K + 1 TO M;
+                CALL C_DIV(W(I, K), W(K, K), ERR, L);
+                DO J = K + 1 TO N;
+                    CALL C_MUL(L, W(K, J), ERR, T);
+                    CALL C_SUB(W(I, J), T, ERR, W(I, J));
+                END;
+            END;
+        END;
+        X = COUNT;
+        CALL REAL_QUANTITY(X, R);
+    END;
+END RANK_OF;
+
+/* NORM_OF is norm(v [, p]): a vector's p-norm, (sum |v(k)|**p)**(1/p), 2
+   if P isn't given, its largest magnitude if P is HUGE; a matrix's norm is
+   its Frobenius norm (the 2-norm of its elements) without P, its largest
+   column sum of magnitudes with P = 1, and its largest row sum with
+   P = HUGE. */
+NORM_OF: PROCEDURE(ARGS, R);
+    DECLARE 1 ARGS(*) LIKE QUANTITY, 1 R LIKE QUANTITY;
+    DECLARE P FLOAT BINARY(53), N FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    N = HBOUND(ARGS, 1);
+    P = 2;
+    IF N = 2 THEN DO;
+        IF ^REAL_SCALAR(ARGS(2), P, Q) THEN DO;
+            R = Q;
+            RETURN;
+        END;
+        IF P < 1 THEN DO;
+            CALL FAILURE(E_DOMAIN, R);
+            RETURN;
+        END;
+    END;
+
+    IF IS_ARRAY(ARGS(1)) & ^IS_VECTOR(ARGS(1)) & N = 2 THEN DO;
+        IF P = 1 THEN CALL LINE_SUMS(ARGS(1), '1'B, R);
+        ELSE IF P >= LIMIT THEN CALL LINE_SUMS(ARGS(1), '0'B, R);
+        ELSE CALL FAILURE(E_DOMAIN, R);
+    END;
+    ELSE CALL P_NORM(ARGS(1), P, R);
+END NORM_OF;
+
+/* P_NORM is A's elements' p-norm, every magnitude first divided by the
+   largest, S, so no power of one can overflow: S (sum (|z(k)| / S)**p)**(1/p).
+   The powers are PCVALUES' guarded ones, which make a power too small to
+   matter zero. */
+P_NORM: PROCEDURE(A, P, R);
+    DECLARE 1 A LIKE QUANTITY, P FLOAT BINARY(53), 1 R LIKE QUANTITY;
+    DECLARE (1 TOTAL, 1 TERM, 1 RATIO, 1 V, 1 W) LIKE VALUE, S FLOAT BINARY(53), (K, ERR) FIXED BINARY(31);
+
+    S = 0;
+    DO K = 1 TO NUMEL(A);
+        CALL ELEMENT_AT(A, K, V);
+        S = MAX(S, C_ABS(V.Z));
+    END;
+    IF S = 0 | P >= LIMIT THEN DO;
+        CALL REAL_QUANTITY(S, R);
+        RETURN;
+    END;
+
+    CALL REAL_VALUE(0, TOTAL);
+    DO K = 1 TO NUMEL(A);
+        ERR = 0;
+        CALL ELEMENT_AT(A, K, V);
+        CALL REAL_VALUE(R_DIV(C_ABS(V.Z), S, ERR), RATIO);
+        IF P = 1 THEN TERM = RATIO;
+        ELSE IF P = 2 THEN CALL V_MUL(RATIO, RATIO, TERM);
+        ELSE DO;
+            CALL REAL_VALUE(P, W);
+            CALL V_POWER(RATIO, W, TERM);
+        END;
+        CALL V_ADD(TOTAL, TERM, TOTAL);
+    END;
+    CALL REAL_VALUE(S, W);
+    IF P = 1 THEN CALL V_MUL(TOTAL, W, V);
+    ELSE IF P = 2 THEN DO;
+        CALL REAL_VALUE(SQRT(TOTAL.Z.RE), V);
+        CALL V_MUL(V, W, V);
+    END;
+    ELSE DO;
+        CALL REAL_VALUE(1 / P, V);
+        CALL V_POWER(TOTAL, V, V);
+        CALL V_MUL(V, W, V);
+    END;
+    CALL SCALAR_QUANTITY(V, R);
+END P_NORM;
+
+/* LINE_SUMS is the largest of A's column sums of magnitudes (COLUMNS
+   true), or of its row sums. */
+LINE_SUMS: PROCEDURE(A, COLUMNS, R);
+    DECLARE 1 A LIKE QUANTITY, COLUMNS BIT(1) ALIGNED, 1 R LIKE QUANTITY;
+    DECLARE (S, BEST) FLOAT BINARY(53), (I, J, ERR) FIXED BINARY(31), 1 V LIKE VALUE;
+
+    ERR = 0;
+    BEST = 0;
+    IF COLUMNS THEN
+        DO J = 1 TO A.COLS;
+            S = 0;
+            DO I = 1 TO A.ROWS;
+                CALL ELEMENT(A, I, J, V);
+                S = R_ADD(S, C_ABS(V.Z), ERR);
+            END;
+            BEST = MAX(BEST, S);
+        END;
+    ELSE
+        DO I = 1 TO A.ROWS;
+            S = 0;
+            DO J = 1 TO A.COLS;
+                CALL ELEMENT(A, I, J, V);
+                S = R_ADD(S, C_ABS(V.Z), ERR);
+            END;
+            BEST = MAX(BEST, S);
+        END;
+    IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+    ELSE CALL REAL_QUANTITY(BEST, R);
+END LINE_SUMS;
+
+/* ------------------------------------------------------------------
+   Making and rearranging arrays. */
+
+/* RESHAPED is reshape(a, m, n): A's elements, in array element order, as
+   M rows and N columns. (M and N are at most MAX_ELEMENTS each, so M * N
+   can't overflow FIXED BINARY(31).) */
+RESHAPED: PROCEDURE(ARGS, R);
+    DECLARE 1 ARGS(*) LIKE QUANTITY, 1 R LIKE QUANTITY;
+    DECLARE (M, N, K) FIXED BINARY(31), 1 Q LIKE QUANTITY, 1 V LIKE VALUE;
+
+    IF ^COUNT_ARGUMENT(ARGS(2), M, Q) THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    IF ^COUNT_ARGUMENT(ARGS(3), N, Q) THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    IF M * N > MAX_ELEMENTS THEN CALL FAILURE(E_TOOBIG, R);
+    ELSE IF M * N ^= NUMEL(ARGS(1)) THEN CALL FAILURE(E_NOTCONFORM, R);
+    ELSE DO;
+        CALL NEW_ARRAY(M, N, Q);
+        IF QUANTITY_ERROR(Q) = 0 THEN
+            DO K = 1 TO M * N;
+                CALL ELEMENT_AT(ARGS(1), K, V);
+                Q.E->BLOCK.CELL(K) = V.Z;
+            END;
+        CALL FINISH_ARRAY(Q);
+        R = Q;
+    END;
+END RESHAPED;
+
+/* DIAGONAL is diag(a): a vector's elements on a square matrix's diagonal,
+   or a matrix's diagonal as a column. */
+DIAGONAL: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE (N, I, J, K) FIXED BINARY(31), 1 V LIKE VALUE;
+
+    IF ^IS_ARRAY(A) THEN CALL SCALAR_QUANTITY(A.S, R);
+    ELSE IF IS_VECTOR(A) THEN DO;
+        N = NUMEL(A);
+        IF N * N > MAX_ELEMENTS THEN CALL FAILURE(E_TOOBIG, R);
+        ELSE BEGIN;
+            DECLARE 1 Z(N, N) LIKE CNUM;
+
+            DO J = 1 TO N;
+                DO I = 1 TO N;
+                    Z(I, J).RE = 0;
+                    Z(I, J).IM = 0;
+                END;
+            END;
+            DO K = 1 TO N;
+                CALL ELEMENT_AT(A, K, V);
+                Z(K, K) = V.Z;
+            END;
+            CALL ARRAY_OF(Z, R);
+        END;
+    END;
+    ELSE DO;
+        N = MIN(A.ROWS, A.COLS);
+        BEGIN;
+            DECLARE 1 D(N, 1) LIKE CNUM;
+
+            DO K = 1 TO N;
+                CALL ELEMENT(A, K, K, V);
+                D(K, 1) = V.Z;
+            END;
+            CALL ARRAY_OF(D, R);
+        END;
+    END;
+END DIAGONAL;
+
+/* FILLED is eye(n), zeros(m [, n]), or ones(m [, n]). */
+FILLED: PROCEDURE(NAME, ARGS, R);
+    DECLARE NAME CHARACTER(*) VARYING, 1 ARGS(*) LIKE QUANTITY, 1 R LIKE QUANTITY;
+    DECLARE (M, N, I, J) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    IF ^COUNT_ARGUMENT(ARGS(1), M, Q) THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    N = M;
+    IF HBOUND(ARGS, 1) = 2 THEN
+        IF ^COUNT_ARGUMENT(ARGS(2), N, Q) THEN DO;
+            R = Q;
+            RETURN;
+        END;
+    IF M * N > MAX_ELEMENTS THEN DO;
+        CALL FAILURE(E_TOOBIG, R);
+        RETURN;
+    END;
+    IF NAME = 'eye' THEN BEGIN;
+        DECLARE 1 Z(M, M) LIKE CNUM;
+
+        CALL IDENTITY(Z);
+        CALL ARRAY_OF(Z, R);
+    END;
+    ELSE BEGIN;
+        DECLARE 1 Z(M, N) LIKE CNUM;
+
+        DO J = 1 TO N;
+            DO I = 1 TO M;
+                Z(I, J).RE = 0;
+                IF NAME = 'ones' THEN Z(I, J).RE = 1;
+                Z(I, J).IM = 0;
+            END;
+        END;
+        CALL ARRAY_OF(Z, R);
+    END;
+END FILLED;
+
+/* SPACED is linspace(a, b, n): N values from A to B, evenly spaced, in a
+   row; the last is B itself, not A plus (N - 1) steps, which rounding
+   could leave a bit away from it. */
+SPACED: PROCEDURE(ARGS, R);
+    DECLARE 1 ARGS(*) LIKE QUANTITY, 1 R LIKE QUANTITY;
+    DECLARE N FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    IF IS_ARRAY(ARGS(1)) | IS_ARRAY(ARGS(2)) THEN CALL FAILURE(E_NOTSCALAR, Q);
+    ELSE IF COUNT_ARGUMENT(ARGS(3), N, Q) THEN CALL SPACED_VALUES(ARGS(1).S, ARGS(2).S, N, Q);
+    R = Q;
+END SPACED;
+
+SPACED_VALUES: PROCEDURE(A, B, N, R);
+    DECLARE (1 A, 1 B) LIKE VALUE, N FIXED BINARY(31), 1 R LIKE QUANTITY;
+    DECLARE (1 STEP, 1 V, 1 W) LIKE VALUE, K FIXED BINARY(31), X FLOAT BINARY(53);
+
+    IF N = 1 THEN DO;
+        CALL SCALAR_QUANTITY(B, R);
+        RETURN;
+    END;
+    BEGIN;
+        DECLARE 1 Z(1, N) LIKE CNUM;
+
+        CALL V_SUB(B, A, STEP);
+        X = N - 1;
+        CALL REAL_VALUE(X, W);
+        CALL V_DIV(STEP, W, STEP);
+        DO K = 1 TO N - 1;
+            X = K - 1;
+            CALL REAL_VALUE(X, W);
+            CALL V_MUL(STEP, W, V);
+            CALL V_ADD(A, V, V);
+            IF V.ERR ^= 0 THEN DO;
+                CALL FAILURE(V.ERR, R);
+                RETURN;
+            END;
+            Z(1, K) = V.Z;
+        END;
+        Z(1, N) = B.Z;
+        CALL ARRAY_OF(Z, R);
+    END;
+END SPACED_VALUES;
+
+/* RANGE_OF is range(a, b [, s]): A, A + S, A + 2S, ... as far as B, in a
+   row; S is 1 if it isn't given. The count is (B - A) / S + 1, less any
+   fraction, with a little allowance for rounding, so range(0, 1, 0.1)
+   ends at 1 although 1 / 0.1 might come out a bit under 10. */
+RANGE_OF: PROCEDURE(ARGS, R);
+    DECLARE 1 ARGS(*) LIKE QUANTITY, 1 R LIKE QUANTITY;
+    DECLARE (A, B, S, T) FLOAT BINARY(53), (N, ERR) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+    DECLARE NANO FLOAT BINARY(53) STATIC INITIAL(1.0E-9);
+
+    IF ^REAL_SCALAR(ARGS(1), A, Q) THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    IF ^REAL_SCALAR(ARGS(2), B, Q) THEN DO;
+        R = Q;
+        RETURN;
+    END;
+    S = 1;
+    IF HBOUND(ARGS, 1) = 3 THEN
+        IF ^REAL_SCALAR(ARGS(3), S, Q) THEN DO;
+            R = Q;
+            RETURN;
+        END;
+    ERR = 0;
+    IF S = 0 THEN DO;
+        CALL FAILURE(E_DOMAIN, R);
+        RETURN;
+    END;
+    T = R_DIV(R_ADD(B, -A, ERR), S, ERR);
+    IF ERR ^= 0 THEN DO;
+        CALL FAILURE(ERR, R);
+        RETURN;
+    END;
+    IF T < -NANO THEN DO;
+        CALL FAILURE(E_DOMAIN, R);
+        RETURN;
+    END;
+    T = T + ABS(T) * NANO + NANO;
+    IF T >= MAX_ELEMENTS THEN DO;
+        CALL FAILURE(E_TOOBIG, R);
+        RETURN;
+    END;
+    N = TRUNC(T) + 1;
+    CALL RANGE_VALUES(A, S, N, R);
+END RANGE_OF;
+
+RANGE_VALUES: PROCEDURE(A, S, N, R);
+    DECLARE (A, S) FLOAT BINARY(53), N FIXED BINARY(31), 1 R LIKE QUANTITY;
+    DECLARE (1 AV, 1 SV, 1 V, 1 W) LIKE VALUE, K FIXED BINARY(31), X FLOAT BINARY(53);
+
+    BEGIN;
+        DECLARE 1 Z(1, N) LIKE CNUM;
+
+        CALL REAL_VALUE(A, AV);
+        CALL REAL_VALUE(S, SV);
+        DO K = 1 TO N;
+            X = K - 1;
+            CALL REAL_VALUE(X, W);
+            CALL V_MUL(SV, W, V);
+            CALL V_ADD(AV, V, V);
+            IF V.ERR ^= 0 THEN DO;
+                CALL FAILURE(V.ERR, R);
+                RETURN;
+            END;
+            Z(1, K) = V.Z;
+        END;
+        CALL ARRAY_OF(Z, R);
+    END;
+END RANGE_VALUES;
+
+/* CUMULATIVE is cumsum(a): a vector's running sums, along it; a matrix's
+   down each column. */
+CUMULATIVE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE (M, N, I, J, ERR) FIXED BINARY(31);
+
+    IF ^IS_ARRAY(A) THEN DO;
+        CALL SCALAR_QUANTITY(A.S, R);
+        RETURN;
+    END;
+    M = A.ROWS;
+    N = A.COLS;
+    BEGIN;
+        DECLARE 1 W(M, N) LIKE CNUM;
+
+        CALL ELEMENTS_OF(A, W);
+        ERR = 0;
+        IF M = 1 THEN
+            DO J = 2 TO N;
+                CALL C_ADD(W(1, J - 1), W(1, J), ERR, W(1, J));
+            END;
+        ELSE
+            DO J = 1 TO N;
+                DO I = 2 TO M;
+                    CALL C_ADD(W(I - 1, J), W(I, J), ERR, W(I, J));
+                END;
+            END;
+        IF ERR ^= 0 THEN CALL FAILURE(ERR, R);
+        ELSE CALL ARRAY_OF(W, R);
+    END;
+END CUMULATIVE;
+
+/* SORTED is sort(a): a vector's elements in order, along it; a matrix's
+   down each column. The order is by real part, then imaginary part
+   (BEFORE). Each line is copied out, sorted, and copied back. */
+SORTED: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE (M, N, I, J) FIXED BINARY(31), SCALE FLOAT BINARY(53);
+
+    IF ^IS_ARRAY(A) THEN DO;
+        CALL SCALAR_QUANTITY(A.S, R);
+        RETURN;
+    END;
+    M = A.ROWS;
+    N = A.COLS;
+    SCALE = SAMENESS(LARGEST_MAGNITUDE(A));
+    BEGIN;
+        DECLARE (1 W(M, N), 1 ROW(N), 1 COL(M)) LIKE CNUM;
+
+        CALL ELEMENTS_OF(A, W);
+        IF M = 1 THEN DO;
+            DO J = 1 TO N;
+                ROW(J) = W(1, J);
+            END;
+            CALL MERGE_SORT(ROW, SCALE);
+            DO J = 1 TO N;
+                W(1, J) = ROW(J);
+            END;
+        END;
+        ELSE
+            DO J = 1 TO N;
+                DO I = 1 TO M;
+                    COL(I) = W(I, J);
+                END;
+                CALL MERGE_SORT(COL, SCALE);
+                DO I = 1 TO M;
+                    W(I, J) = COL(I);
+                END;
+            END;
+        CALL ARRAY_OF(W, R);
+    END;
+END SORTED;
+
+/* SAMENESS is how far apart two parts may be and count as the same in
+   sorting: as far as the digits shown can't tell, beside BIG, the largest
+   magnitude among the values sorted. Computed by R_MUL, so a tiny BIG
+   gives 0 and never an underflow. TEN ** N is OTS$POWGJ, as fcalc's
+   10.0_RK ** N is. */
+SAMENESS: PROCEDURE(BIG) RETURNS(FLOAT BINARY(53));
+    DECLARE BIG FLOAT BINARY(53);
+    DECLARE ERR FIXED BINARY(31), TEN FLOAT BINARY(53) STATIC INITIAL(10);
+
+    ERR = 0;
+    RETURN(R_MUL(BIG, TEN ** (-PCVAL.DIGITS), ERR));
+END SAMENESS;
+
+/* BEFORE: X comes before Y: its real part is less, by more than SCALE, or
+   the real parts are the same and its imaginary part is less. Real parts
+   that differ only by rounding count as the same, so a conjugate pair's
+   member with the negative imaginary part comes first however their
+   computed real parts differ, on any machine. */
+BEFORE: PROCEDURE(X, Y, SCALE) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 X, 1 Y) LIKE CNUM, SCALE FLOAT BINARY(53);
+
+    IF ABS(X.RE - Y.RE) > SCALE THEN RETURN(X.RE < Y.RE);
+    RETURN(Y.IM - X.IM > SCALE);
+END BEFORE;
+
+/* MERGE_SORT sorts X by BEFORE: each half sorted (recursively), then the
+   two merged, taking the left half's element unless the right's comes
+   before it, so elements the same keep their order (the sort is stable).
+   A procedure that calls itself must say RECURSIVE in PL/I; LEFT and
+   RIGHT, in a begin block, are a new pair at each level. */
+MERGE_SORT: PROCEDURE(X, SCALE) RECURSIVE;
+    DECLARE 1 X(*) LIKE CNUM, SCALE FLOAT BINARY(53);
+    DECLARE (N, H, I, J, K) FIXED BINARY(31);
+
+    N = HBOUND(X, 1);
+    IF N < 2 THEN RETURN;
+    H = N / 2;
+    BEGIN;
+        DECLARE (1 LEFT(H), 1 RIGHT(N - H)) LIKE CNUM;
+
+        DO K = 1 TO H;
+            LEFT(K) = X(K);
+        END;
+        DO K = 1 TO N - H;
+            RIGHT(K) = X(H + K);
+        END;
+        CALL MERGE_SORT(LEFT, SCALE);
+        CALL MERGE_SORT(RIGHT, SCALE);
+        I = 1;
+        J = 1;
+        DO K = 1 TO N;
+            IF J > N - H THEN DO;
+                X(K) = LEFT(I);
+                I = I + 1;
+            END;
+            ELSE IF I > H THEN DO;
+                X(K) = RIGHT(J);
+                J = J + 1;
+            END;
+            ELSE IF BEFORE(RIGHT(J), LEFT(I), SCALE) THEN DO;
+                X(K) = RIGHT(J);
+                J = J + 1;
+            END;
+            ELSE DO;
+                X(K) = LEFT(I);
+                I = I + 1;
+            END;
+        END;
+    END;
+END MERGE_SORT;
+
+/* ------------------------------------------------------------------
+   Eigenvalues. */
+
+/* EIGENVALUES is eig(a): a square matrix's eigenvalues, a column in
+   BEFORE's order (so the order in which they converged doesn't show).
+
+   The method is the one most libraries use: reduce A to upper Hessenberg
+   form (zero below the first subdiagonal) by a similarity, which keeps the
+   eigenvalues, then run the shifted QR iteration on it, which makes the
+   subdiagonal elements tend to zero, the last one fastest; when one is
+   negligible the matrix splits there, and a 1 by 1 block at the bottom is
+   an eigenvalue. In complex arithmetic a single shift serves every
+   matrix, real or complex, its eigenvalues real or not. */
+EIGENVALUES: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE QUANTITY;
+    DECLARE (N, I, J, ERR) FIXED BINARY(31), (BIG, CUT, X, Y) FLOAT BINARY(53), OK BIT(1) ALIGNED;
+    DECLARE 1 SCALE LIKE CNUM;
+
+    IF ^SQUARE(A) THEN DO;
+        CALL FAILURE(E_NOTSQUARE, R);
+        RETURN;
+    END;
+    IF ^IS_ARRAY(A) THEN DO;
+        CALL SCALAR_QUANTITY(A.S, R);
+        RETURN;
+    END;
+    N = A.ROWS;
+    BEGIN;
+        DECLARE (1 Z(N, N), 1 H(N, N), 1 EV(N), 1 COLUMN(N, 1)) LIKE CNUM;
+
+        CALL ELEMENTS_OF(A, Z);
+        BIG = 0;
+        DO J = 1 TO N;
+            DO I = 1 TO N;
+                BIG = MAX(BIG, C_ABS(Z(I, J)));
+            END;
+        END;
+        IF BIG = 0 THEN DO;
+            DO I = 1 TO N;
+                COLUMN(I, 1).RE = 0;
+                COLUMN(I, 1).IM = 0;
+            END;
+            CALL ARRAY_OF(COLUMN, R);
+            RETURN;
+        END;
+
+        /* H is Z divided by BIG, a part smaller than BIG * SPECK being
+           zero: dividing it would only underflow. (CUT is 0 if BIG * SPECK
+           would be too small to compute; then no part divided by BIG is
+           that small.) */
+        ERR = 0;
+        CUT = R_MUL(BIG, SPECK, ERR);
+        DO J = 1 TO N;
+            DO I = 1 TO N;
+                X = Z(I, J).RE;
+                Y = Z(I, J).IM;
+                IF ABS(X) < CUT THEN X = 0;
+                ELSE X = X / BIG;
+                IF ABS(Y) < CUT THEN Y = 0;
+                ELSE Y = Y / BIG;
+                H(I, J).RE = X;
+                H(I, J).IM = Y;
+            END;
+        END;
+
+        CALL HESSENBERG(H, N);
+        CALL QR_ITERATE(H, N, EV, OK);
+        IF ^OK THEN DO;
+            CALL FAILURE(E_NOCONVERGE, R);
+            RETURN;
+        END;
+
+        SCALE.RE = BIG;
+        SCALE.IM = 0;
+        DO I = 1 TO N;
+            CALL C_MUL(EV(I), SCALE, ERR, EV(I));
+        END;
+        IF ERR ^= 0 THEN DO;
+            CALL FAILURE(ERR, R);
+            RETURN;
+        END;
+        X = 0;
+        DO I = 1 TO N;
+            X = MAX(X, MTH$CGABS(EV(I)));
+        END;
+        CALL MERGE_SORT(EV, SAMENESS(X));
+        DO I = 1 TO N;
+            COLUMN(I, 1) = EV(I);
+        END;
+        CALL ARRAY_OF(COLUMN, R);
+    END;
+END EIGENVALUES;
+
+/* FLUSH_SPECKS sets to zero every part smaller than SPECK of H's rows I1
+   to I2 and columns J1 to J2. */
+FLUSH_SPECKS: PROCEDURE(H, I1, I2, J1, J2);
+    DECLARE 1 H(*, *) LIKE CNUM, (I1, I2, J1, J2) FIXED BINARY(31);
+    DECLARE (I, J) FIXED BINARY(31);
+
+    DO J = J1 TO J2;
+        DO I = I1 TO I2;
+            IF ABS(H(I, J).RE) < SPECK THEN H(I, J).RE = 0;
+            IF ABS(H(I, J).IM) < SPECK THEN H(I, J).IM = 0;
+        END;
+    END;
+END FLUSH_SPECKS;
+
+/* HESSENBERG reduces H to upper Hessenberg form by Householder
+   reflections. At step k, the part of column k below the subdiagonal,
+   x = H(k+1:n, k), is reflected onto its first element: with
+       alpha = -(x1 / |x1|) |x|,   v = x - alpha e1,
+   the reflector P = I - 2 v v* / (v* v) takes x to alpha e1. (Taking alpha
+   against x1's direction makes v1 = x1 - alpha a sum of two numbers of the
+   same direction, so nothing cancels.) H becomes P H P, a similarity (P is
+   its own inverse), which zeroes column k below the subdiagonal.
+
+   Each sum is taken from the first term to the last, as Fortran's SUM and
+   DOT_PRODUCT take theirs, so PCALC's rounding is fcalc's. */
+HESSENBERG: PROCEDURE(H, N);
+    DECLARE 1 H(*, *) LIKE CNUM, N FIXED BINARY(31);
+    DECLARE (1 ALPHA, 1 W, 1 T, 1 CV) LIKE CNUM, (XNORM, F, AB, S) FLOAT BINARY(53);
+    DECLARE (I, J, K, L, M) FIXED BINARY(31);
+
+    CALL FLUSH_SPECKS(H, 1, N, 1, N);
+    BEGIN;
+        DECLARE 1 V(N) LIKE CNUM;
+
+STEPS:
+        DO K = 1 TO N - 2;
+            M = N - K;
+            S = 0;
+            DO L = 1 TO M;
+                AB = MTH$CGABS(H(K + L, K));
+                S = S + AB * AB;
+            END;
+            XNORM = SQRT(S);
+            IF XNORM = 0 THEN GO TO NEXT_STEP;
+            IF IS_ZERO(H(K + 1, K)) THEN DO;
+                ALPHA.RE = -XNORM;
+                ALPHA.IM = 0;
+            END;
+            ELSE DO;
+                AB = MTH$CGABS(H(K + 1, K));
+                ALPHA.RE = -(H(K + 1, K).RE / AB) * XNORM;
+                ALPHA.IM = -(H(K + 1, K).IM / AB) * XNORM;
+            END;
+            DO L = 1 TO M;
+                V(L) = H(K + L, K);
+            END;
+            V(1).RE = V(1).RE - ALPHA.RE;
+            V(1).IM = V(1).IM - ALPHA.IM;
+            S = 0;
+            DO L = 1 TO M;
+                AB = MTH$CGABS(V(L));
+                S = S + AB * AB;
+            END;
+            F = 2 / S;
+
+            DO J = K TO N;
+                W.RE = 0;
+                W.IM = 0;
+                DO L = 1 TO M;
+                    CALL CONJ(V(L), CV);
+                    CALL CMUL(CV, H(K + L, J), T);
+                    W.RE = W.RE + T.RE;
+                    W.IM = W.IM + T.IM;
+                END;
+                W.RE = F * W.RE;
+                W.IM = F * W.IM;
+                DO L = 1 TO M;
+                    CALL CMUL(W, V(L), T);
+                    H(K + L, J).RE = H(K + L, J).RE - T.RE;
+                    H(K + L, J).IM = H(K + L, J).IM - T.IM;
+                END;
+            END;
+            DO I = 1 TO N;
+                W.RE = 0;
+                W.IM = 0;
+                DO L = 1 TO M;
+                    CALL CMUL(H(I, K + L), V(L), T);
+                    W.RE = W.RE + T.RE;
+                    W.IM = W.IM + T.IM;
+                END;
+                W.RE = F * W.RE;
+                W.IM = F * W.IM;
+                DO L = 1 TO M;
+                    CALL CONJ(V(L), CV);
+                    CALL CMUL(W, CV, T);
+                    H(I, K + L).RE = H(I, K + L).RE - T.RE;
+                    H(I, K + L).IM = H(I, K + L).IM - T.IM;
+                END;
+            END;
+            H(K + 1, K) = ALPHA;
+            DO I = K + 2 TO N;
+                H(I, K).RE = 0;
+                H(I, K).IM = 0;
+            END;
+            CALL FLUSH_SPECKS(H, 1, N, 1, N);
+NEXT_STEP: ;
+        END;
+    END;
+END HESSENBERG;
+
+/* QR_ITERATE finds the eigenvalues of the Hessenberg matrix H, EV(1:N),
+   working from the bottom: HI is the last row not yet done, and the active
+   block is rows and columns L to HI, L just below the last negligible
+   subdiagonal element. One QR step on the block, with a shift MU:
+   H - MU I = Q R, then R Q + MU I, a similarity again. Q is made of plane
+   rotations, each zeroing one subdiagonal element of H - MU I; R Q applies
+   them again from the right. The shift is Wilkinson's, the eigenvalue of
+   the block's last 2 by 2 nearer its last element, with which the last
+   subdiagonal element shrinks quadratically; at the 10th and 20th steps
+   without an eigenvalue a different shift breaks any cycle. OK is false if
+   an eigenvalue takes more than STEP_LIMIT steps.
+
+   Only the block is changed: the eigenvalues of a block upper triangular
+   matrix are its diagonal blocks', and the rest of H doesn't affect
+   them. */
+QR_ITERATE: PROCEDURE(H, N, EV, OK);
+    DECLARE (1 H(*, *), 1 EV(*)) LIKE CNUM, N FIXED BINARY(31), OK BIT(1) ALIGNED;
+    DECLARE (1 MU, 1 T1, 1 T2, 1 P, 1 Q, 1 SC) LIKE CNUM;
+    DECLARE (HI, L, I, J, K, STEPS) FIXED BINARY(31);
+    DECLARE THREE_QUARTERS FLOAT BINARY(53) STATIC INITIAL(0.75);
+
+    OK = '1'B;
+    HI = N;
+    STEPS = 0;
+    BEGIN;
+        DECLARE 1 S(N) LIKE CNUM, C(N) FLOAT BINARY(53);
+
+BLOCKS:
+        DO WHILE (HI >= 1);
+            L = HI;
+SPLIT:
+            DO WHILE (L > 1);
+                IF MTH$CGABS(H(L, L - 1)) <= EPS * (MTH$CGABS(H(L - 1, L - 1)) + MTH$CGABS(H(L, L)))
+                        | MTH$CGABS(H(L, L - 1)) < DEFLATE_LEVEL THEN DO;
+                    H(L, L - 1).RE = 0;
+                    H(L, L - 1).IM = 0;
+                    LEAVE SPLIT;
+                END;
+                L = L - 1;
+            END;
+            IF L = HI THEN DO;
+                EV(HI) = H(HI, HI);
+                HI = HI - 1;
+                STEPS = 0;
+                GO TO NEXT_BLOCK;
+            END;
+
+            STEPS = STEPS + 1;
+            IF STEPS > STEP_LIMIT THEN DO;
+                OK = '0'B;
+                RETURN;
+            END;
+            IF STEPS = 10 | STEPS = 20 THEN DO;
+                MU.RE = H(HI, HI).RE + THREE_QUARTERS * MTH$CGABS(H(HI, HI - 1));
+                MU.IM = H(HI, HI).IM;
+            END;
+            ELSE CALL WILKINSON(H(HI - 1, HI - 1), H(HI - 1, HI), H(HI, HI - 1), H(HI, HI), MU);
+
+            DO K = L TO HI;
+                H(K, K).RE = H(K, K).RE - MU.RE;
+                H(K, K).IM = H(K, K).IM - MU.IM;
+            END;
+            DO K = L TO HI - 1;
+                CALL ROTATION(H(K, K), H(K + 1, K), C(K), S(K));
+                CALL CONJ(S(K), SC);
+                SC.RE = -SC.RE;
+                SC.IM = -SC.IM;
+                DO J = K TO HI;
+                    T1 = H(K, J);
+                    T2 = H(K + 1, J);
+                    CALL CMUL(S(K), T2, P);
+                    H(K, J).RE = C(K) * T1.RE + P.RE;
+                    H(K, J).IM = C(K) * T1.IM + P.IM;
+                    CALL CMUL(SC, T1, Q);
+                    H(K + 1, J).RE = Q.RE + C(K) * T2.RE;
+                    H(K + 1, J).IM = Q.IM + C(K) * T2.IM;
+                END;
+                CALL FLUSH_SPECKS(H, K, K + 1, K, HI);
+            END;
+            DO K = L TO HI - 1;
+                CALL CONJ(S(K), SC);
+                DO I = L TO K + 1;
+                    T1 = H(I, K);
+                    T2 = H(I, K + 1);
+                    CALL CMUL(SC, T2, P);
+                    H(I, K).RE = C(K) * T1.RE + P.RE;
+                    H(I, K).IM = C(K) * T1.IM + P.IM;
+                    CALL CMUL(S(K), T1, Q);
+                    H(I, K + 1).RE = -Q.RE + C(K) * T2.RE;
+                    H(I, K + 1).IM = -Q.IM + C(K) * T2.IM;
+                END;
+            END;
+            DO K = L TO HI;
+                H(K, K).RE = H(K, K).RE + MU.RE;
+                H(K, K).IM = H(K, K).IM + MU.IM;
+            END;
+            CALL FLUSH_SPECKS(H, L, HI, L, HI);
+NEXT_BLOCK: ;
+        END;
+    END;
+END QR_ITERATE;
+
+/* ROTATION is the plane rotation G = [c, s; -conj(s), c], c real, with
+   G [a; b] = [r; 0]: c = |a| / r, s = (a / |a|) conj(b) / r, where
+   r = sqrt(|a|**2 + |b|**2). */
+ROTATION: PROCEDURE(A, B, C, S);
+    DECLARE (1 A, 1 B, 1 S) LIKE CNUM, C FLOAT BINARY(53);
+    DECLARE (AA, BB, R) FLOAT BINARY(53), (1 U, 1 CB, 1 T) LIKE CNUM;
+
+    IF IS_ZERO(B) THEN DO;
+        C = 1;
+        S.RE = 0;
+        S.IM = 0;
+    END;
+    ELSE IF IS_ZERO(A) THEN DO;
+        C = 0;
+        S.RE = 1;
+        S.IM = 0;
+    END;
+    ELSE DO;
+        AA = MTH$CGABS(A);
+        BB = MTH$CGABS(B);
+        R = SQRT(AA * AA + BB * BB);
+        C = AA / R;
+        U.RE = A.RE / AA;
+        U.IM = A.IM / AA;
+        CALL CONJ(B, CB);
+        CALL CMUL(U, CB, T);
+        S.RE = T.RE / R;
+        S.IM = T.IM / R;
+    END;
+END ROTATION;
+
+/* WILKINSON is the eigenvalue of [a, b; c, d] nearer d, into MU: with
+   m = (a + d) / 2 and r = sqrt(((a - d) / 2)**2 + b c), m + r or m - r. */
+WILKINSON: PROCEDURE(A, B, C, D, MU);
+    DECLARE (1 A, 1 B, 1 C, 1 D, 1 MU) LIKE CNUM;
+    DECLARE (1 M, 1 X, 1 XX, 1 BC, 1 R, 1 PLUS, 1 MINUS) LIKE CNUM;
+
+    M.RE = (A.RE + D.RE) / 2;
+    M.IM = (A.IM + D.IM) / 2;
+    X.RE = (A.RE - D.RE) / 2;
+    X.IM = (A.IM - D.IM) / 2;
+    CALL CMUL(X, X, XX);
+    CALL CMUL(B, C, BC);
+    XX.RE = XX.RE + BC.RE;
+    XX.IM = XX.IM + BC.IM;
+    CALL MTH$CGSQRT(R, XX);
+    PLUS.RE = M.RE + R.RE - D.RE;
+    PLUS.IM = M.IM + R.IM - D.IM;
+    MINUS.RE = M.RE - R.RE - D.RE;
+    MINUS.IM = M.IM - R.IM - D.IM;
+    IF MTH$CGABS(PLUS) <= MTH$CGABS(MINUS) THEN DO;
+        MU.RE = M.RE + R.RE;
+        MU.IM = M.IM + R.IM;
+    END;
+    ELSE DO;
+        MU.RE = M.RE - R.RE;
+        MU.IM = M.IM - R.IM;
+    END;
+END WILKINSON;

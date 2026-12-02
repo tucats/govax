@@ -44,10 +44,29 @@ func (g *routineGen) power(s *ir.Power) {
 	}
 
 	g.emit("CALLS", "", immediate(int64(words)), "G^"+s.Routine)
+	g.storeResult(s.To)
+}
 
-	to := g.place(g.fitMem(s.To.At, numRegisters), s.To.Format.Size())
+// storeResult moves a routine's floating result from R0 (and R1, R2, and
+// R3 as its size needs) to its place. Those registers are held while the
+// place's address is made: a variable of an enclosing block is reached
+// through the block's link, which must go in another register.
+func (g *routineGen) storeResult(f ir.Floating) {
+	size := f.Format.Size()
+	held := size / 4
+
+	for r := range held {
+		g.inUse[r] = true
+	}
+
+	to := g.place(g.fitMem(f.At, numRegisters-held), size)
+
+	for r := range held {
+		g.inUse[r] = false
+	}
+
 	g.free(to)
-	g.emit(moves[s.To.Format.Size()], "", "R0", to.text)
+	g.emit(moves[size], "", "R0", to.text)
 }
 
 // pushFloat pushes a floating value onto the stack, an argument by value,
@@ -98,11 +117,7 @@ func (g *routineGen) mathCall(s *ir.MathCall) {
 	g.uses(0, 1)
 	g.emit("CALLS", "", immediate(int64(count)), "G^"+s.Routine)
 
-	if h {
-		return
+	if !h {
+		g.storeResult(s.To)
 	}
-
-	to := g.place(g.fitMem(s.To.At, numRegisters), s.To.Format.Size())
-	g.free(to)
-	g.emit(moves[s.To.Format.Size()], "", "R0", to.text)
 }

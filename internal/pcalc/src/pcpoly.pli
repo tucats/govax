@@ -1,0 +1,407 @@
+/* PCALC: polynomials, as vectors of their coefficients (fcalc's module
+   FCPOLY).
+
+   A polynomial is a vector of its coefficients, the highest power's first:
+   [1, -3, 2] is x^2 - 3x + 2. (MATLAB and Octave write them so, and poly
+   and roots undo each other.) Three functions, in PCMATRIX's table:
+
+       roots(p)      the roots of p, a column (PCMATRIX sorts them)
+       poly(r)       the polynomial whose roots are the elements of r, with
+                     leading coefficient 1, a row
+       polyval(p, x) p's value at x, at each element of x
+
+   The roots are found by the Durand-Kerner method (also called
+   Weierstrass's method), which improves every root at once. For a
+   polynomial with leading coefficient 1 and roots r1, ..., rn,
+
+       p(z) = (z - r1)(z - r2) ... (z - rn),
+
+   so if z1, ..., zn are guesses, rk is zk less p(zk) divided by the
+   product of (zk - zj) over the other guesses j, exactly, when the other
+   guesses are right. The method makes that step for each guess in turn,
+   using the guesses already improved (as the Gauss-Seidel method for
+   linear systems does), until no guess moves. Each simple root is then
+   found to the machine's precision, quadratically; a root of multiplicity
+   m only to about 1/m of the digits, which is all any method can promise,
+   since a change of one in the last bit of a coefficient moves such a root
+   that far. A step of Newton's method on each root (z less p(z)/p'(z))
+   then polishes it, if it makes p(z) smaller.
+
+   The guesses start on a circle that holds every root, by Fujiwara's bound
+   (every root of z^n + a1 z^(n-1) + ... + an lies within twice the largest
+   of |a1|, |a2|^(1/2), ..., |an/2|^(1/n)), spread around it with an offset
+   so no guess starts on a line of symmetry of the roots (where the
+   iteration could stay, unable to leave the real axis for a complex pair).
+
+   Zero coefficients at the end are roots at zero, taken out first, so the
+   roots of x^3 - x^2 are 0, 0, and 1 exactly. Every operation is guarded
+   (PCVALUES' C_ADD, C_SUB, C_MUL, C_DIV), so nothing traps.
+
+   The coefficients are an array of CNUMs, 1 C(N) LIKE CNUM, made in a begin
+   block once N is known, and passed to the procedures below, whose
+   parameters 1 C(*) LIKE CNUM take an array of any size: its bounds come
+   with it, in a descriptor, and HBOUND tells them. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCPOLY.INC';
+
+/* How many sweeps the iteration may make, and how many in a row may fail
+   to improve on its best before it stops. */
+%REPLACE SWEEP_LIMIT BY 500;
+%REPLACE STALE_LIMIT BY 20;
+
+/* Larger than any step the iteration could take: about G_floating's
+   largest number, as fcalc's HUGE(1.0_RK). */
+DECLARE HUGE_G FLOAT BINARY(53) STATIC INITIAL(8.9000000E307);
+
+/* COEFFICIENTS: Q, a vector or a scalar, may be a polynomial's
+   coefficients, and N is their count; NOTVECTOR in BAD for a matrix. */
+COEFFICIENTS: PROCEDURE(Q, N, BAD) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 Q, 1 BAD) LIKE QUANTITY, N FIXED BINARY(31);
+
+    IF IS_ARRAY(Q) & ^IS_VECTOR(Q) THEN DO;
+        CALL FAILURE(E_NOTVECTOR, BAD);
+        RETURN('0'B);
+    END;
+    N = NUMEL(Q);
+    RETURN('1'B);
+END COEFFICIENTS;
+
+/* FILL puts Q's elements in C. */
+FILL: PROCEDURE(Q, C);
+    DECLARE 1 Q LIKE QUANTITY, 1 C(*) LIKE CNUM;
+    DECLARE 1 V LIKE VALUE, K FIXED BINARY(31);
+
+    DO K = 1 TO HBOUND(C, 1);
+        CALL ELEMENT_AT(Q, K, V);
+        C(K).RE = V.Z.RE;
+        C(K).IM = V.Z.IM;
+    END;
+END FILL;
+
+/* ------------------------------------------------------------------
+   Roots. */
+
+/* POLYNOMIAL_ROOTS is roots(p): a column of P's roots, or a scalar for
+   one. DOMAIN if P has no roots (it is a constant, or all zero). */
+POLYNOMIAL_ROOTS: PROCEDURE(P, R);
+    DECLARE (1 P, 1 R) LIKE QUANTITY;
+    DECLARE (N, FIRST, LAST, ERR) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    IF ^COEFFICIENTS(P, N, Q) THEN DO;
+        R = Q;
+        RETURN;
+    END;
+
+    BEGIN;
+        DECLARE 1 C(N) LIKE CNUM, K FIXED BINARY(31);
+
+        CALL FILL(P, C);
+
+        /* FIRST is the first coefficient not 0, LAST the last: the zeros
+           before FIRST don't count, and those after LAST are roots at 0. */
+        FIRST = 1;
+        DO WHILE (FIRST <= N);
+            IF ^IS_ZERO(C(FIRST)) THEN LEAVE;
+            FIRST = FIRST + 1;
+        END;
+        LAST = N;
+        DO WHILE (LAST > FIRST);
+            IF ^IS_ZERO(C(LAST)) THEN LEAVE;
+            LAST = LAST - 1;
+        END;
+        IF FIRST >= N THEN DO;
+            /* A constant, or every coefficient 0. */
+            CALL FAILURE(E_DOMAIN, R);
+            RETURN;
+        END;
+
+        /* The coefficients from FIRST to LAST, an array of their own. */
+        BEGIN;
+            DECLARE 1 A(LAST - FIRST + 1) LIKE CNUM;
+
+            DO K = FIRST TO LAST;
+                A(K - FIRST + 1) = C(K);
+            END;
+            ERR = 0;
+            CALL ROOTS_COLUMN(A, N - FIRST, ERR, R);
+        END;
+    END;
+END POLYNOMIAL_ROOTS;
+
+/* ROOTS_COLUMN: the DEGREE roots, as a column, of a polynomial whose
+   coefficients are A followed by zeros (taken off A already, so A(1) isn't
+   0, nor is A's last): each such zero is a root at 0. */
+ROOTS_COLUMN: PROCEDURE(A, DEGREE, ERR, R);
+    DECLARE 1 A(*) LIKE CNUM, (DEGREE, ERR) FIXED BINARY(31), 1 R LIKE QUANTITY;
+    DECLARE (N, K) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    /* M is A divided by its leading coefficient: monic, M(1) = 1. N, its
+       degree, is how many roots aren't 0. */
+    N = HBOUND(A, 1) - 1;
+    BEGIN;
+        DECLARE 1 M(N + 1) LIKE CNUM, 1 Z(DEGREE) LIKE CNUM;
+
+        M(1).RE = 1;
+        M(1).IM = 0;
+        DO K = 2 TO N + 1;
+            CALL C_DIV(A(K), A(1), ERR, M(K));
+        END;
+        IF ERR ^= 0 THEN DO;
+            CALL FAILURE(ERR, R);
+            RETURN;
+        END;
+
+        DO K = 1 TO DEGREE;
+            Z(K).RE = 0;
+            Z(K).IM = 0;
+        END;
+        IF N = 1 THEN DO;
+            /* z + m(2) = 0: the root, exactly. */
+            Z(1).RE = -M(2).RE;
+            Z(1).IM = -M(2).IM;
+        END;
+        ELSE IF N > 1 THEN
+            IF ^DURAND_KERNER(M, Z, N, ERR) THEN DO;
+                IF ERR = 0 THEN ERR = E_NOROOT;
+                CALL FAILURE(ERR, R);
+                RETURN;
+            END;
+
+        /* Z(N+1) to Z(DEGREE) are the roots at zero, set above. */
+        CALL NEW_ARRAY(DEGREE, 1, Q);
+        IF QUANTITY_ERROR(Q) = 0 THEN
+            DO K = 1 TO DEGREE;
+                Q.E->BLOCK.CELL(K) = Z(K);
+            END;
+        CALL FINISH_ARRAY(Q);
+        R = Q;
+    END;
+END ROOTS_COLUMN;
+
+/* DURAND_KERNER finds Z(1) to Z(N), the roots of the monic polynomial M of
+   degree N (at least 2), none of them 0: false if the iteration doesn't
+   settle, or ERR if an operation fails. */
+DURAND_KERNER: PROCEDURE(M, Z, N, ERR) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 M(*), 1 Z(*)) LIKE CNUM, (N, ERR) FIXED BINARY(31);
+    DECLARE (1 NUM, 1 DEN, 1 DELTA, 1 W, 1 T, 1 U) LIKE CNUM;
+    DECLARE (RADIUS, ANGLE, MOVED, BEST) FLOAT BINARY(53), (I, J, SWEEP, STALE) FIXED BINARY(31);
+    DECLARE OK BIT(1) ALIGNED;
+
+    OK = '0'B;
+
+    /* The circle the guesses start on: Fujiwara's bound, the largest of
+       |m(k+1)|^(1/k), with the last term halved, doubled. A power 1/k of a
+       magnitude is EXP(LOG(magnitude) / k), which can't overflow. */
+    RADIUS = 0;
+    DO J = 1 TO N;
+        W = M(J + 1);
+        IF J = N THEN DO;
+            W.RE = W.RE / 2;
+            W.IM = W.IM / 2;
+        END;
+        IF ^IS_ZERO(W) THEN RADIUS = MAX(RADIUS, EXP(LOG(C_ABS(W)) / J));
+    END;
+    RADIUS = 2 * RADIUS;
+
+    /* The guesses: N points around the circle, the first at an angle of
+       0.4 radians. (Complex arithmetic on parts no larger than RADIUS,
+       guarded, since a part of COS and SIN may be tiny.) */
+    DO I = 1 TO N;
+        ANGLE = 2 * PI * (I - 1) / N + 0.4;
+        T.RE = RADIUS;
+        T.IM = 0;
+        U.RE = COS(ANGLE);
+        U.IM = SIN(ANGLE);
+        CALL C_MUL(T, U, ERR, Z(I));
+    END;
+
+    BEST = HUGE_G;
+    STALE = 0;
+SWEEPS:
+    DO SWEEP = 1 TO SWEEP_LIMIT;
+        /* MOVED is the largest step a guess took, as a part of its size. */
+        MOVED = 0;
+GUESSES:
+        DO I = 1 TO N;
+            CALL HORNER(M, Z(I), ERR, NUM);
+            DEN.RE = 1;
+            DEN.IM = 0;
+            DO J = 1 TO N;
+                IF J ^= I THEN DO;
+                    CALL C_SUB(Z(I), Z(J), ERR, T);
+                    CALL C_MUL(DEN, T, ERR, DEN);
+                END;
+            END;
+            IF ERR ^= 0 THEN RETURN('0'B);
+            /* Two guesses the same can't be told apart: leave this one. */
+            IF IS_ZERO(DEN) THEN GOTO NEXT_GUESS;
+            CALL C_DIV(NUM, DEN, ERR, DELTA);
+            CALL C_SUB(Z(I), DELTA, ERR, Z(I));
+            IF ERR ^= 0 THEN RETURN('0'B);
+            IF ^IS_ZERO(Z(I)) THEN MOVED = MAX(MOVED, R_DIV(C_ABS(DELTA), C_ABS(Z(I)), ERR));
+            ELSE MOVED = MAX(MOVED, C_ABS(DELTA));
+            /* PL/I has no CYCLE: a GOTO to a labeled null statement at the
+               loop's end goes on with the next guess. */
+NEXT_GUESS: ;
+        END;
+        IF ERR ^= 0 THEN RETURN('0'B);
+
+        IF MOVED <= 4 * EPS THEN DO;
+            OK = '1'B;
+            LEAVE SWEEPS;
+        END;
+
+        /* Near a multiple root the steps stop shrinking long before they
+           reach 4 EPS: rounding moves such a root back and forth. When the
+           best step hasn't improved for STALE_LIMIT sweeps, the roots are
+           as good as they will get, if the steps are small at all. */
+        IF MOVED < BEST THEN DO;
+            BEST = MOVED;
+            STALE = 0;
+        END;
+        ELSE DO;
+            STALE = STALE + 1;
+            IF STALE >= STALE_LIMIT THEN DO;
+                OK = BEST <= 1.0E-3;
+                LEAVE SWEEPS;
+            END;
+        END;
+    END;
+    IF ^OK THEN RETURN('0'B);
+
+    DO I = 1 TO N;
+        CALL POLISHED(M, Z(I));
+    END;
+    RETURN('1'B);
+END DURAND_KERNER;
+
+/* POLISHED improves Z by up to two of Newton's steps on the polynomial M,
+   each kept only if it makes |M(Z)| smaller. A step that fails (one too
+   large to take) leaves Z as it is: the root is already as good as the
+   iteration made it. */
+POLISHED: PROCEDURE(M, Z);
+    DECLARE 1 M(*) LIKE CNUM, 1 Z LIKE CNUM;
+    DECLARE (1 P, 1 DP, 1 W, 1 STEP, 1 T, 1 H) LIKE CNUM, (ROUND, K, ERR) FIXED BINARY(31);
+
+    ERR = 0;
+    DO ROUND = 1 TO 2;
+        /* P and DP, M(Z) and its derivative, by Horner's rule together:
+           the derivative's sum gathers each partial sum of the value's. */
+        P = M(1);
+        DP.RE = 0;
+        DP.IM = 0;
+        DO K = 2 TO HBOUND(M, 1);
+            CALL C_MUL(DP, Z, ERR, T);
+            CALL C_ADD(T, P, ERR, DP);
+            CALL C_MUL(P, Z, ERR, T);
+            CALL C_ADD(T, M(K), ERR, P);
+        END;
+        IF ERR ^= 0 | IS_ZERO(DP) | IS_ZERO(P) THEN RETURN;
+        CALL C_DIV(P, DP, ERR, STEP);
+        CALL C_SUB(Z, STEP, ERR, W);
+        IF ERR ^= 0 THEN RETURN;
+        CALL HORNER(M, W, ERR, H);
+        IF C_ABS(H) >= C_ABS(P) | ERR ^= 0 THEN RETURN;
+        Z = W;
+    END;
+END POLISHED;
+
+/* HORNER is the polynomial C's value at Z, by Horner's rule: for c1 z^2 +
+   c2 z + c3, ((c1) z + c2) z + c3, a multiplication and an addition for
+   each coefficient, and no power computed. */
+HORNER: PROCEDURE(C, Z, ERR, R);
+    DECLARE 1 C(*) LIKE CNUM, (1 Z, 1 R) LIKE CNUM, ERR FIXED BINARY(31);
+    DECLARE (1 H, 1 T) LIKE CNUM, K FIXED BINARY(31);
+
+    H = C(1);
+    DO K = 2 TO HBOUND(C, 1);
+        CALL C_MUL(H, Z, ERR, T);
+        CALL C_ADD(T, C(K), ERR, H);
+    END;
+    R = H;
+END HORNER;
+
+/* ------------------------------------------------------------------
+   From roots, and values. */
+
+/* POLYNOMIAL_OF is poly(r): the coefficients of (x - r1)(x - r2) ..., a
+   row, multiplied out one factor at a time. Multiplying c(1) x^k + ... by
+   (x - r) shifts each coefficient one place along and takes r times its
+   neighbor from it, which the loop does from the right, so each neighbor
+   is still the old one when it is used. */
+POLYNOMIAL_OF: PROCEDURE(R, Q);
+    DECLARE (1 R, 1 Q) LIKE QUANTITY;
+    DECLARE (N, J, K, ERR) FIXED BINARY(31), (1 C, 1 BAD) LIKE QUANTITY;
+
+    IF ^COEFFICIENTS(R, N, BAD) THEN DO;
+        Q = BAD;
+        RETURN;
+    END;
+    BEGIN;
+        DECLARE 1 ROOTS(N) LIKE CNUM, 1 T LIKE CNUM;
+
+        CALL FILL(R, ROOTS);
+        CALL NEW_ARRAY(1, N + 1, C);
+        IF QUANTITY_ERROR(C) ^= 0 THEN DO;
+            Q = C;
+            RETURN;
+        END;
+        DO K = 1 TO N + 1;
+            C.E->BLOCK.CELL(K).RE = 0;
+            C.E->BLOCK.CELL(K).IM = 0;
+        END;
+        C.E->BLOCK.CELL(1).RE = 1;
+        ERR = 0;
+        DO K = 1 TO N;
+            DO J = K + 1 TO 2 BY -1;
+                CALL C_MUL(ROOTS(K), C.E->BLOCK.CELL(J - 1), ERR, T);
+                CALL C_SUB(C.E->BLOCK.CELL(J), T, ERR, C.E->BLOCK.CELL(J));
+            END;
+        END;
+        IF ERR ^= 0 THEN DO;
+            CALL RELEASE(C);
+            CALL FAILURE(ERR, Q);
+            RETURN;
+        END;
+        CALL FINISH_ARRAY(C);
+        Q = C;
+    END;
+END POLYNOMIAL_OF;
+
+/* POLYNOMIAL_VALUE is polyval(p, x): P's value at X, or at each element of
+   X, an array of X's shape. */
+POLYNOMIAL_VALUE: PROCEDURE(P, X, Q);
+    DECLARE (1 P, 1 X, 1 Q) LIKE QUANTITY;
+    DECLARE (N, K, ERR) FIXED BINARY(31), (1 R, 1 BAD) LIKE QUANTITY, 1 V LIKE VALUE;
+
+    IF ^COEFFICIENTS(P, N, BAD) THEN DO;
+        Q = BAD;
+        RETURN;
+    END;
+    BEGIN;
+        DECLARE 1 C(N) LIKE CNUM;
+
+        CALL FILL(P, C);
+        CALL NEW_ARRAY(X.ROWS, X.COLS, R);
+        IF QUANTITY_ERROR(R) ^= 0 THEN DO;
+            Q = R;
+            RETURN;
+        END;
+        ERR = 0;
+        DO K = 1 TO NUMEL(X);
+            CALL ELEMENT_AT(X, K, V);
+            CALL HORNER(C, V.Z, ERR, R.E->BLOCK.CELL(K));
+        END;
+        IF ERR ^= 0 THEN DO;
+            CALL RELEASE(R);
+            CALL FAILURE(ERR, Q);
+            RETURN;
+        END;
+        CALL FINISH_ARRAY(R);
+        Q = R;
+    END;
+END POLYNOMIAL_VALUE;

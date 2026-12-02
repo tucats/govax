@@ -3377,3 +3377,46 @@ in a nested procedure too, a BASED array of structures), in both
 optimizer and paging modes; and the `/CHECK` variants' `checks`, a BASED
 array's and a REFER'd array's subscripts out of range.
 
+### 17.4 Arrays of structures with `*` bounds, and two fixes
+
+PCMATRIX works its matrices as arrays of complex numbers, `1 W(N, N) LIKE
+CNUM` in a begin block, and passes them whole to procedures whose
+parameters are `1 Z(*, *) LIKE CNUM`. An array of structures with `*`
+bounds was NOTIMPL; it is now taken as an array of scalars with `*`
+bounds is (14's descriptors), the descriptor's element the whole
+structure.
+
+**Sema.** `settleStructure` refuses only a `*` inside a member (a member
+of `*` extent or with `*` bounds would need a descriptor of its own),
+and marks the major `starArray`. `arrayNode` then gives the major's
+dimensions to its members as 17.2 does an AUTOMATIC array of structures'
+computed ones: the major owns them, and each member's `Array` has the
+major as `Owner` and the same count of `Computed` dimensions, marked
+`Star` rather than `Dynamic`, so its bounds come from the argument.
+`ConstantDim` asks the owner's count first: a member's own dimensions
+stay constant. A call's argument must be an array of structures of the
+parameter's shape (`shapeKey`), else TOPOLOGY.
+
+**The code.** A member's element (`elemMem`) is `dynamicElem`'s: the
+descriptor's address (A0), each subscript less its lower bound times the
+descriptor's stride, which counts whole structures, then the member's
+offset and its own dimensions' share. The bound built-ins and `/CHECK`
+read the descriptor as for any `*` array.
+
+**Found on the way.** (1) The result of an MTHRTL routine or an OTS$
+power comes back in R0 (and R1); stored in a variable of an enclosing
+block, reached through the block's link, the link was loaded into R0
+first, over the result (`XNORM = SQRT(S)` in HESSENBERG's begin block
+stored garbage). `storeResult` holds the result's registers while the
+place is made. (2) The `RECURSIVE` option, which PLI.md said was read and
+ignored, was NOTIMPL; it is now ignored, every procedure being able to
+call itself.
+
+How it is tested: `sema/testdata/stararrays.pli` and `structparams.pli`
+(layouts, refusals); the corpus's `starstructs` (a constant-bound array
+given, changed, and passed on, two dimensions with a lower bound of 0,
+an AUTOMATIC array of computed bounds passed, an array of structures to
+an external procedure through `1 (*),` descriptors), `uplevelmath` (results
+stored from a begin block and an internal procedure, each format) and
+`recurse` (RECURSIVE); and the matrix twins.
+

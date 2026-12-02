@@ -101,9 +101,15 @@ func (arr *Array) Described() bool {
 	return arr.Star || arr.Dynamic
 }
 
-// ConstantDim reports whether dimension i's bounds are constants.
+// ConstantDim reports whether dimension i's bounds are constants: none of
+// a parameter's with * bounds, but its members' own; none of the first
+// Computed of an array whose bounds are computed, the rest.
 func (arr *Array) ConstantDim(i int) bool {
-	return !arr.Star && (!arr.Dynamic || i >= arr.Computed)
+	if arr.Owner != nil {
+		return i >= arr.Computed
+	}
+
+	return !arr.Star && !arr.Dynamic
 }
 
 // newArray lays out an array of elements of size bytes with constant

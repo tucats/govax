@@ -1,0 +1,48 @@
+/* Results of MTHRTL's and the OTS's routines stored in an enclosing
+   block's variables. A routine's value comes back in R0 (and R1): stored
+   in a variable of the procedure around a begin block or an internal
+   procedure, it is reached through the block's link, which must go in
+   another register. SQRT's D and F results, LOG's, ATAN's of two
+   arguments, MOD's, and powers to a whole and to a floating exponent, each
+   from a begin block and from an internal procedure, then a loop in a
+   begin block summing square roots into the procedure's total. */
+UPLEVELMATH: PROCEDURE OPTIONS(MAIN);
+    DECLARE (S, X, Y, Z, W, TOTAL) FLOAT BINARY(53), (F, G) FLOAT BINARY(24), (N, K) FIXED BINARY(31);
+
+    S = 0.25;
+    G = 2.25;
+    N = 3;
+    BEGIN;
+        DECLARE V(N) FLOAT BINARY(53);
+
+        V(1) = 1;
+        X = SQRT(S);
+        F = SQRT(G);
+        Y = S ** N;
+        Z = MOD(S * 30, V(1) * 4);
+        W = (S * 4) ** S;
+    END;
+    PUT SKIP EDIT('begin:', X, F, Y, Z, W) (A, 5 F(10, 6));
+
+    CALL INNER;
+    PUT SKIP EDIT('inner:', X, F, Y, Z, W) (A, 5 F(10, 6));
+
+    TOTAL = 0;
+    BEGIN;
+        DECLARE R(N) FLOAT BINARY(53);
+
+        DO K = 1 TO N;
+            R(K) = K * K;
+            TOTAL = TOTAL + SQRT(R(K));
+        END;
+    END;
+    PUT SKIP EDIT('total:', TOTAL) (A, F(10, 6));
+
+INNER: PROCEDURE;
+    X = LOG(S * 4);
+    F = SQRT(G * 4);
+    Y = (S * 8) ** (N + 1);
+    Z = ATAN(S * 4, S * 4) * 4;
+    W = 16 ** S;
+END INNER;
+END UPLEVELMATH;

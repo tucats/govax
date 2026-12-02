@@ -1,0 +1,74 @@
+/* Arrays of structures as parameters with * bounds (Phase 133): a
+   parameter 1 Z(*) LIKE CNUM takes its argument's bounds from a class A
+   descriptor whose element is a structure, as an array of scalars with *
+   bounds does: an element's member is the descriptor's A0, the subscript
+   times its stride in structures, and the member's offset. SHOW is given
+   a constant-bound array, changes it, and passes it on to INNER; TWO has
+   two dimensions, the second's lower bound 0; DYN passes an AUTOMATIC
+   array whose bound is computed; SUMEXT is an external procedure, its
+   ENTRY declaration's descriptors 1 (*), 2 ..., 2 ... */
+STARSTRUCTS: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 CNUM BASED, 2 RE FLOAT BINARY(53), 2 IM FLOAT BINARY(53);
+    DECLARE 1 A(3) LIKE CNUM, I FIXED BINARY(31);
+    DECLARE 1 M(2, 0:2), 2 RE FLOAT BINARY(53), 2 IM FLOAT BINARY(53);
+    DECLARE SUMEXT ENTRY(1 (*), 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)) RETURNS(FLOAT BINARY(53));
+
+    DO I = 1 TO 3;
+        A(I).RE = I;
+        A(I).IM = -I;
+    END;
+    CALL SHOW(A);
+    PUT SKIP EDIT('SUMEXT: ', SUMEXT(A)) (A, F(5,1));
+    CALL TWO(M);
+    PUT SKIP EDIT('M(2,2).RE ', M(2,2).RE, ', M(1,0).IM ', M(1,0).IM) (A, F(3), A, F(4));
+    CALL DYN(4);
+
+SHOW: PROCEDURE(Z);
+    DECLARE 1 Z(*) LIKE CNUM, K FIXED BINARY(31);
+
+    DO K = LBOUND(Z, 1) TO HBOUND(Z, 1);
+        PUT SKIP EDIT('Z(', K, ') = ', Z(K).RE, ', ', Z(K).IM) (A, F(1), A, F(4,1), A, F(4,1));
+    END;
+    Z(2).IM = 99;
+    CALL INNER(Z);
+END SHOW;
+
+INNER: PROCEDURE(W);
+    DECLARE 1 W(*) LIKE CNUM;
+
+    PUT SKIP EDIT('INNER: ', DIM(W, 1), ' elements, W(2).IM ', W(2).IM) (A, F(1), A, F(4,1));
+END INNER;
+
+TWO: PROCEDURE(T);
+    DECLARE 1 T(*, *) LIKE CNUM, (I, J) FIXED BINARY(31);
+
+    DO I = LBOUND(T, 1) TO HBOUND(T, 1);
+        DO J = LBOUND(T, 2) TO HBOUND(T, 2);
+            T(I, J).RE = 10 * I + J;
+            T(I, J).IM = -(10 * I + J);
+        END;
+    END;
+END TWO;
+
+DYN: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE 1 D(N) LIKE CNUM, K FIXED BINARY(31);
+
+    DO K = 1 TO N;
+        D(K).RE = K * K;
+        D(K).IM = 0;
+    END;
+    CALL SHOW(D);
+END DYN;
+END STARSTRUCTS;
+
+SUMEXT: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE 1 X(*), 2 RE FLOAT BINARY(53), 2 IM FLOAT BINARY(53);
+    DECLARE K FIXED BINARY(31), T FLOAT BINARY(53);
+
+    T = 0;
+    DO K = 1 TO HBOUND(X, 1);
+        T = T + X(K).RE + X(K).IM;
+    END;
+    RETURN(T);
+END SUMEXT;

@@ -1,0 +1,98 @@
+/* MATRIX: PCALC's PCMATRIX and PCPOLY on the calls matrix.f90 makes of
+   fcalc's FCMATRIX and FCPOLY, each call a line of MATRIX.DAT (written by
+   genmatrix.py) and its arguments' lines. A function's arguments go to
+   APPLY_MATRIX as an array of QUANTITYs made in a begin block of the
+   call's own count, which APPLY_MATRIX's 1 ARGS(*) takes whole. */
+MATRIX: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCMATRIX.INC';
+    %REPLACE NV BY 31;
+    DECLARE PR(NV) FIXED BINARY(31) STATIC INITIAL(0, 1, -1, 2, 3, 4, 5, 1, -2, 1, 2, 0, 1, 1, 7, 10, 1, -3, 6, 8,
+        9, 1, 1, -4, 1, -6, 11, -1, 3, -2, -11);
+    DECLARE QR(NV) FIXED BINARY(31) STATIC INITIAL(1, 1, 1, 1, 1, 1, 1, 3, 7, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1,
+        1, 10, 1, 1, 1, 1, 1, 2, 2, 1, 1);
+    DECLARE EX(NV) FIXED BINARY(31) STATIC INITIAL(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -150, 150, 0, 0, 0, 0, 0, 0,
+        0, 0, 20, 0, 300, 0, 0, 0, 0, 0, 0);
+    DECLARE PIM(NV) FIXED BINARY(31) STATIC INITIAL(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, -1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0);
+    DECLARE QIM(NV) FIXED BINARY(31) STATIC INITIAL(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+        1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1);
+    DECLARE 1 A(NV) LIKE CNUM, (1 ARGS(3), 1 Q) LIKE QUANTITY;
+    DECLARE (X, Y, P) FLOAT BINARY(53), (I, K, N, M, C, ID) FIXED BINARY(31), AT(30) FIXED BINARY(31);
+    DECLARE NAME CHARACTER(12) VARYING, DONE BIT(1) ALIGNED INITIAL('0'B);
+    DECLARE CALLS FILE STREAM INPUT;
+
+    DO I = 1 TO NV;
+        X = PR(I);
+        X = X / QR(I);
+        P = 1;
+        DO K = 1 TO ABS(EX(I));
+            P = P * 10;
+        END;
+        IF EX(I) < 0 THEN X = X / P;
+        ELSE X = X * P;
+        Y = PIM(I);
+        Y = Y / QIM(I);
+        A(I).RE = X;
+        A(I).IM = Y;
+    END;
+    PCVAL.DIGITS = 15;
+
+    OPEN FILE(CALLS) TITLE('MATRIX.DAT');
+    ON ENDFILE(CALLS) DONE = '1'B;
+    GET FILE(CALLS) LIST(NAME, N);
+    DO WHILE (^DONE);
+        DO K = 1 TO N;
+            GET FILE(CALLS) LIST(M, C);
+            DO I = 1 TO M * C;
+                GET FILE(CALLS) LIST(AT(I));
+            END;
+            CALL NEW_ARRAY(M, C, ARGS(K));
+            DO I = 1 TO M * C;
+                ARGS(K).E->BLOCK.CELL(I) = A(AT(I));
+            END;
+            CALL FINISH_ARRAY(ARGS(K));
+        END;
+
+        SELECT;
+            WHEN (NAME = 'ctrans') CALL TRANSPOSED(ARGS(1), '1'B, Q);
+            WHEN (NAME = 'mul') CALL MATRIX_PRODUCT(ARGS(1), ARGS(2), Q);
+            WHEN (NAME = 'solve') CALL SOLVE(ARGS(1), ARGS(2), Q);
+            WHEN (NAME = 'rdiv') CALL RIGHT_DIVIDE(ARGS(1), ARGS(2), Q);
+            WHEN (NAME = 'pow') CALL MATRIX_POWER(ARGS(1), ARGS(2), Q);
+            OTHERWISE DO;
+                ID = MATRIX_INDEX(NAME);
+                IF ID = 0 THEN DO;
+                    CALL SAY(NAME || ' is no matrix function');
+                    CALL FAILURE(E_NOFUNC, Q);
+                END;
+                ELSE IF ^MATRIX_ARITY_OK(ID, N) THEN DO;
+                    CALL SAY(NAME || ' takes another count of arguments');
+                    CALL FAILURE(E_ARGCOUNT, Q);
+                END;
+                ELSE BEGIN;
+                    DECLARE 1 PASS(N) LIKE QUANTITY;
+
+                    DO K = 1 TO N;
+                        PASS(K) = ARGS(K);
+                    END;
+                    CALL APPLY_MATRIX(ID, PASS, Q);
+                END;
+            END;
+        END;
+
+        IF QUANTITY_ERROR(Q) ^= 0 THEN CALL SAY(NAME || ' error ' || ERROR_IDENT(QUANTITY_ERROR(Q)));
+        ELSE CALL SHOW_QUANTITY(Q, NAME);
+        CALL RELEASE(Q);
+        DO K = 1 TO N;
+            CALL RELEASE(ARGS(K));
+        END;
+        GET FILE(CALLS) LIST(NAME, N);
+    END;
+    CLOSE FILE(CALLS);
+
+    CALL SAY('arrays in use ' || TRIM(CHARACTER(ARRAYS_IN_USE())));
+END MATRIX;

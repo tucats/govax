@@ -30,13 +30,12 @@
 29:1     PROCEDURE BAD frame 0
 30:13      Q  parameter  [(*) BIT(3) INTERNAL]
 30:28      R  parameter  [1 (*) INTERNAL]
-30:36        2 R1  (broken)  [2 FIXED BINARY(31,0)]
+30:36        2 R1  (*) FIXED BINARY(31)  the argument's  +0
 30:46      T  parameter  [(*) CHARACTER(*) INTERNAL]
 31:1     END BAD
 32:1   END SA
 --- messages
 30:13 NOTIMPL an array of unaligned bit strings with * bounds is not implemented yet
-30:28 NOTIMPL a structure parameter with a * extent or * bounds in it is not implemented yet
 30:46 NOTIMPL an array of CHARACTER(*) with * bounds is not implemented yet
 11:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
 12:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)

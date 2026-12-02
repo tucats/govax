@@ -73,7 +73,6 @@
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
 6:28 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to CHARACTER(4)
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
-2:58 NOTIMPL the PROCEDURE option RECURSIVE is not implemented yet
 5:58 IMPLICIT N is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 9:14 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as an operand of **
 11:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED BINARY(31) by the assignment

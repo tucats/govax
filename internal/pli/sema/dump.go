@@ -158,8 +158,18 @@ func layoutText(arr *Array) string {
 	text := fmt.Sprintf("%s %s  origin %d", strideWord(arr), joinInts(arr.Strides), arr.Origin)
 
 	when := "computed at entry"
-	if arr.AtReference {
+
+	switch {
+	case arr.AtReference:
 		when = "computed at each reference"
+	case arr.Star && arr.Owner != nil:
+		// An array of structures with * bounds, or a member of one.
+		when = "the argument's"
+		if arr.Computed == len(arr.Bounds) {
+			return when
+		}
+
+		return when + ", then " + text
 	}
 
 	switch {

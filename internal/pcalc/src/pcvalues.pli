@@ -184,6 +184,15 @@ R_DIV: PROCEDURE(X, Y, ERR) RETURNS(FLOAT BINARY(53));
     RETURN(X / Y);
 END R_DIV;
 
+/* IS_ZERO: a complex number is 0, both its parts. (fcalc compares with
+   (0.0_RK, 0.0_RK); PCPOLY and PCMATRIX both ask, and an external
+   procedure's name is the whole program's, so it is here, once.) */
+IS_ZERO: PROCEDURE(Z) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 Z LIKE CNUM;
+
+    RETURN(Z.RE = 0 & Z.IM = 0);
+END IS_ZERO;
+
 /* C_ABS is a complex number's magnitude, never squaring a part that could
    overflow or underflow. N is negligible beside M when N <= M * 1E-17;
    for M below 1 that product could underflow, so the test is made as

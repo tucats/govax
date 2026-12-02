@@ -2066,8 +2066,31 @@ a FORTRAN routine wants it (the User's Guide's FTNARRAY passes `X` and
 `DIM(X,1)` to FORTRAN's SUM). For now such an array is used by its
 elements, as an argument, and by these built-ins: assigning it whole,
 writing it whole, or `DESCRIPTOR` of it is not yet accepted, and neither
-are arrays of structures, of unaligned bit strings, or of strings of `*`
-length with `*` bounds.
+are arrays of unaligned bit strings or of strings of `*` length with `*`
+bounds.
+
+An array of structures may have `*` bounds too, its members' bounds and
+places taken from the argument's descriptor, whose element is the whole
+structure; the argument must have the structure's shape. A member can't
+have `*` bounds or a `*` extent of its own:
+
+```pli
+TOTAL: PROCEDURE(Z) RETURNS(FLOAT BINARY(53));
+    DECLARE 1 Z(*, *), 2 RE FLOAT BINARY(53), 2 IM FLOAT BINARY(53);
+    DECLARE (I, J) FIXED BINARY(31), T FLOAT BINARY(53);
+    T = 0;
+    DO J = 1 TO HBOUND(Z, 2);
+        DO I = 1 TO HBOUND(Z, 1);
+            T = T + Z(I, J).RE;
+        END;
+    END;
+    RETURN(T);
+END TOTAL;
+```
+
+`1 Z(*, *) LIKE CNUM` says the same with a template's members, and an
+array of structures made in a begin block once its bounds are known
+(`DECLARE 1 W(N, N) LIKE CNUM;`) may be passed to it.
 
 A `CHARACTER(*) VARYING` parameter takes a VARYING string of any
 maximum by reference, its maximum the argument's, so assigning to it
@@ -2263,7 +2286,8 @@ type, followed by one for each member, each with its level number and
 attributes but no name (13.1.8.1); the next descriptor at level 1, or
 one with no level number, starts the next parameter. Its dimensions go
 after its level number, so `1 (4),` describes an array of four
-structures:
+structures, and `1 (*),` an array of structures of any bound, passed with
+its descriptor:
 
 ```pli
 DECLARE V_ADD ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
