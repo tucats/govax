@@ -377,6 +377,13 @@ const (
 	// ClassUBS is an unaligned bit string: DSC$L_POS bits past the byte
 	// DSC$A_POINTER addresses, DSC$W_LENGTH bits long (Phase 124's A.2).
 	ClassUBS Class = 13
+
+	// ClassComplex is govax's own class for a complex value (the calling
+	// standard leaves 192 to 255 to users): a longword (length 0, data
+	// type 0, the class), then the real part's class SD descriptor and
+	// the imaginary part's, 28 bytes, which PLIGRTL's conversions and
+	// stream I/O take (lowercomplex.go's complexItem).
+	ClassComplex Class = 192
 )
 
 // Dtype is a descriptor's data type, the calling standard's DSC$K_DTYPE_x.

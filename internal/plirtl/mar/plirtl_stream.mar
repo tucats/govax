@@ -68,6 +68,8 @@ ST_DSUBS	= 36			;  and its subscripts' count
 ST_V_ENDED	= 0			; ST_FLAGS: ENDFILE ended the statement
 ST_V_DATAITEM	= 2			;  a PUT DATA has written an item
 
+CLASS_COMPLEX	= 192			; govax's complex descriptor (PLIRTL_CONVERT)
+
 CTL_PUT		= 0			; the control's bits: PUT (else GET),
 CTL_LIST	= 1			;  LIST,
 CTL_EDIT	= 2			;  EDIT,
@@ -269,7 +271,15 @@ FCB_SIZE:	.LONG	STRING_FCB	; a string's FCB's size, by reference
 	PUSHL	R2
 	CALLS	#2,BIT_ITEM
 	BRB	90$
-2$:	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_SD
+2$:	CMPB	DSC$B_CLASS(R6),#CLASS_COMPLEX
+	BNEQ	5$
+	CLRL	-(SP)			; a complex value: IBM's text (A.7 of
+	PUSHL	R6			;  PHASE-136), the parts written whole
+	CALLS	#2,G^PLIG$$COMPLEX_TEXT
+	MOVL	R0,R7			; how many
+	MOVL	R1,R6			; where
+	BRB	50$
+5$:	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_SD
 	BEQL	10$
 	MOVZWL	DSC$W_LENGTH(R6),R7	; a string: its length
 	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_T

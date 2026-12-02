@@ -3,6 +3,7 @@ package sema
 import (
 	"errors"
 	"math/big"
+	"strings"
 
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/vaxfloat"
@@ -522,6 +523,18 @@ func (a *analyzer) convertComplex(value Expr, to Type, pos source.Pos, warn stri
 		re, _ := a.parts(value)
 
 		return a.convertTo(re, to, pos, warn)
+	case from.IsComplex() && to.Kind == Character:
+		if warn != "" {
+			a.report(warn, value.Position(), from.String(), to.String())
+		}
+
+		return a.complexText(value, to), true
+	case to.IsComplex() && from.Kind == Character:
+		if warn != "" {
+			a.report(warn, value.Position(), from.String(), to.String())
+		}
+
+		return a.complexFromText(value, to)
 	}
 
 	a.notImpl(pos, "converting "+from.String()+" to "+to.String())
@@ -644,4 +657,96 @@ func (a *analyzer) foldComplexPower(base, exponent Expr, t Type) Expr {
 	part := t.Real()
 
 	return &Pair{Re: &Const{T: part, Float: v.re, Pos: p.Re.Position()}, Im: &Const{T: part, Float: v.im, Pos: p.Re.Position()}, T: t}
+}
+
+// ComplexTextForm is a complex constant as the character string it
+// converts to (IBM's rule, A.6): the real part's TextForm, then the
+// imaginary part's without its leading blanks, always signed, then I, no
+// blanks between, the whole right-justified in twice the real part's
+// width and 1 (IBM's 2p+7 for FIXED DECIMAL(p,q), 2p+17 for FLOAT
+// DECIMAL(p)): FIXED DECIMAL(2,1) 1.2+0.3I is "   1.2+0.3I". PLIGRTL's
+// PLIG$$COMPLEX_TEXT makes the same.
+func ComplexTextForm(p *Pair) string {
+	re := TextForm(p.Re.(*Const))
+	im := strings.TrimLeft(TextForm(p.Im.(*Const)), " ")
+
+	if !strings.HasPrefix(im, "-") {
+		im = "+" + im
+	}
+
+	text := re + im + "I"
+
+	return strings.Repeat(" ", max(0, 2*len(re)+1-len(text))) + text
+}
+
+// complexText converts a complex value to a character target of type to:
+// a constant now, its ComplexTextForm fitted to the target; any other a
+// Convert to its TextLength's characters, which PLIGRTL's PLIG$CVT_TEXT
+// makes when the program runs, and the target's store fits.
+func (a *analyzer) complexText(value Expr, to Type) Expr {
+	if p, ok := value.(*Pair); ok && isConstPair(p) {
+		text := ComplexTextForm(p)
+
+		return convertString(&Const{T: Char(len(text)), Text: text, Pos: p.Position()}, to)
+	}
+
+	return &Convert{Operand: value, T: Char(TextLength(value.Type()))}
+}
+
+// SplitComplex splits a string written as a complex value (A.6) into its
+// real and imaginary parts' texts: the part after the central sign (a + or
+// - neither first nor just after an E) and before a final I is the
+// imaginary part, what is before it the real part; with an I and no
+// central sign the real part is empty (0); with no I the whole is the real
+// part and the imaginary part is empty. Blanks at either end are dropped.
+// PLIGRTL's COMPLEX_FROM_TEXT splits by the same rule.
+func SplitComplex(text string) (re, im string) {
+	s := strings.Trim(text, " ")
+	if s == "" || (s[len(s)-1] != 'I' && s[len(s)-1] != 'i') {
+		return s, ""
+	}
+
+	s = s[:len(s)-1]
+
+	for i := 1; i < len(s); i++ {
+		if (s[i] == '+' || s[i] == '-') && s[i-1] != 'E' && s[i-1] != 'e' {
+			return s[:i], s[i:]
+		}
+	}
+
+	return "", s
+}
+
+// complexFromText converts a character value to the complex type to: a
+// constant now, its parts read as A.1.4's numbers (CONSTCONV, and a
+// conversion left to the program, if either isn't one); any other when the
+// program runs, by PLIGRTL's PLIG$CVT_FROM_TEXT.
+func (a *analyzer) complexFromText(value Expr, to Type) (Expr, bool) {
+	c, isConst := value.(*Const)
+	if !isConst {
+		return &Convert{Operand: value, T: to}, true
+	}
+
+	reText, imText := SplitComplex(c.Text)
+	parts := make([]Expr, 2)
+
+	for i, text := range []string{reText, imText} {
+		v, scale, ok := ParseNumber(text)
+		if !ok {
+			a.report("CONSTCONV", c.Pos, quoted(c.Text), to.String())
+
+			return &Convert{Operand: value, T: to}, true
+		}
+
+		number := &Const{T: Fixed(FixedDecimal, max(1, len(new(big.Int).Abs(v).String())), scale), Value: v, Pos: c.Pos}
+
+		converted, good := a.convertConst(number, to.Real())
+		if !good {
+			return &broken{pos: c.Pos}, false
+		}
+
+		parts[i] = converted
+	}
+
+	return &Pair{Re: parts[0], Im: parts[1], T: to}, true
 }

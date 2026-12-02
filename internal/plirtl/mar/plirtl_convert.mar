@@ -15,6 +15,16 @@
 ;	PLIG$CVT_BITS_TEXT(bits, text)	a bit string to characters
 ;	PLIG$CVT_TEXT_BITS(text, bits)	characters to a bit string
 ;
+; and, for IBM's COMPLEX data (a govax extension, docs/planning/PHASE-136
+; - PLI COMPLEX.md), PLIG$CVT_TEXT's and PLIG$CVT_FROM_TEXT's complex
+; forms, by a descriptor of govax's own class, CLASS_COMPLEX (192, of the
+; classes the calling standard leaves to users): a longword (length 0,
+; data type 0, class 192), then the real part's class SD descriptor and
+; the imaginary part's, 28 bytes. PLIG$$COMPLEX_TEXT makes IBM's text of
+; a complex value, the real part as a real one's, then the imaginary part,
+; always signed, its leading blanks dropped, and I, no blanks between, the
+; whole right-justified: FIXED DECIMAL(2,1) 1.2+0.3I is "   1.2+0.3I".
+;
 ; each argument the address of a descriptor: a number's class SD (the VAX
 ; calling standard's descriptor of a scaled number), a packed one's
 ; DSC$W_LENGTH its digits and DSC$B_SCALE the negative of its fractional
@@ -44,6 +54,9 @@ FIELD_LEN	= 34			; a FIXED value edited at 31 digits: two
 					;  blanks, a sign's place, 31 digits
 FLOAT_LEN	= 48			; a FLOAT value edited: at most 34 digits
 					;  and 8 characters (A.3.1.2)
+CLASS_COMPLEX	= 192			; govax's complex descriptor's class
+CX_REAL		= 4			;  and where its parts' descriptors are
+CX_IMAG		= 16
 MAX_FLOAT	= 34			; the most digits FLOAT_ITEM shows
 FL_BINSCALE	= 3			; DSC$V_FL_BINSCALE, the bit of
 					;  DSC$B_AFLAGS that makes DSC$B_SCALE
@@ -93,6 +106,7 @@ FLOAT_FIELD:	.BLKB	FLOAT_LEN	; a FLOAT value edited (FLOAT_ITEM)
 EDIT_DIGITS:	.LONG	0		; a FIXED BINARY value's converted
 					;  precision, 0 for any other value
 CHECK:		.BLKB	16		; where PLIG$CVT_TEXT's check writes
+CTEXT:		.BLKB	2*FLOAT_LEN+2	; a complex value's text
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
@@ -375,7 +389,15 @@ F_FRAME		= 36+F_SPARE+F_SIZE+16	; the frame's size
 ; trap, as this routine's entry mask enables. Returns SS$_NORMAL in R0.
 ;
 	.ENTRY	PLIG$CVT_TEXT,^M<R2,R3,R4,R5,R6,R7,DV>
-	PUSHL	4(AP)
+	MOVL	4(AP),R0
+	CMPB	DSC$B_CLASS(R0),#CLASS_COMPLEX
+	BNEQ	5$
+	PUSHL	#1			; a complex value: IBM's text, each
+	PUSHL	R0			;  part checked
+	CALLS	#2,PLIG$$COMPLEX_TEXT
+	MOVQ	R0,R6
+	BRB	10$
+5$:	PUSHL	4(AP)
 	CALLS	#1,PLIG$$EDIT_NUMBER
 	MOVQ	R0,R6			; R6 the characters' count, R7 their address
 	MOVL	EDIT_DIGITS,R0
@@ -433,7 +455,14 @@ T_EXP		= -60			; the exponent
 T_FRAME		= 60			; the frame's size
 
 	.ENTRY	PLIG$CVT_FROM_TEXT,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11,DV>
-	SUBL2	#T_FRAME,SP
+	MOVL	8(AP),R0
+	CMPB	DSC$B_CLASS(R0),#CLASS_COMPLEX
+	BNEQ	99$
+	PUSHL	R0			; a complex target: COMPLEX_FROM_TEXT
+	PUSHL	4(AP)
+	CALLS	#2,COMPLEX_FROM_TEXT
+	RET
+99$:	SUBL2	#T_FRAME,SP
 100$:	MOVL	4(AP),R0		; the source (again after CONVERSION)
 	MOVZWL	DSC$W_LENGTH(R0),R6	; its length
 	MOVL	DSC$A_POINTER(R0),R7	;  and characters
@@ -600,6 +629,135 @@ T_FRAME		= 60			; the frame's size
 	MOVC5	#0,(R9),#0,R0,@DSC$A_POINTER(R9)
 90$:	MOVL	#SS$_NORMAL,R0
 	RET
+;
+; R0 = count, R1 = address = PLIG$$COMPLEX_TEXT(source, check)
+;
+; The text of the complex value source describes (class CLASS_COMPLEX), as
+; IBM converts one to CHARACTER: the real part's characters as
+; PLIG$$EDIT_NUMBER makes a real value's, then the imaginary part's with
+; its leading blanks dropped and a + before it if it has no sign, then I,
+; no blanks between, the whole right-justified in twice the real part's
+; width and 1 (IBM's 2p+7 for FIXED DECIMAL(p,q)): FIXED DECIMAL(2,1)
+; 1.2+0.3I is "   1.2+0.3I". With check (by value) 1, each part is
+; checked as PLIG$CVT_TEXT checks a real value (FIXEDOVERFLOW if it has
+; more digits than its precision); PUT LIST, which writes such a value
+; whole, passes 0. The text is in CTEXT, which the next call overwrites.
+;
+	.ENTRY	PLIG$$COMPLEX_TEXT,^M<R2,R3,R4,R5,R6,R7,R8,R9,DV>
+	MOVL	4(AP),R6		; the complex descriptor
+	MOVAB	CTEXT,R8		; R8 -> where the next character goes
+	PUSHAB	CX_REAL(R6)		; the real part
+	CALLS	#1,PLIG$$EDIT_NUMBER
+	BSBB	20$			;  checked
+	MOVL	R0,R7			;  its width kept
+	MOVC3	R0,(R1),(R8)		;  as it is
+	MOVL	R3,R8
+	PUSHAB	CX_IMAG(R6)		; the imaginary part
+	CALLS	#1,PLIG$$EDIT_NUMBER
+	BSBB	20$
+	SKPC	#^A/ /,R0,(R1)		;  without its leading blanks
+	CMPB	(R1),#^A/-/
+	BEQL	5$
+	MOVB	#^A/+/,(R8)+		;  signed
+5$:	MOVC3	R0,(R1),(R8)
+	MOVB	#^A/I/,(R3)+		; and I
+	MOVAB	CTEXT,R1
+	SUBL3	R1,R3,R9		; R9 the text's length
+	MULL2	#2,R7			; IBM's width, twice the real part's and 1,
+	INCL	R7
+	SUBL2	R9,R7			;  less the length: R7 blanks to put first
+	BLEQ	10$
+	MOVAB	CTEXT,R6
+	MOVC3	R9,(R6),(R6)[R7]	; the text moved along (MOVC3 moves
+	MOVC5	#0,(R6),#^A/ /,R7,(R6)	;  overlapping bytes right), then blanks
+	ADDL2	R7,R9
+10$:	MOVL	R9,R0
+	MOVAB	CTEXT,R1
+	RET
+20$:	BLBC	8(AP),30$		; the check, unless not wanted: R0 and
+	TSTL	EDIT_DIGITS		;  R1 kept on the stack (ASHP changes
+	BEQL	30$			;  R0 to R3)
+	MOVQ	R0,-(SP)
+	MOVL	EDIT_DIGITS,R0
+	ASHP	#0,#31,PACKED,#0,R0,CHECK ; FIXEDOVERFLOW if it has more digits
+	MOVQ	(SP)+,R0
+30$:	RSB
+
+;
+; COMPLEX_FROM_TEXT(source, target)
+;
+; PLIG$CVT_FROM_TEXT's work for a complex target (class CLASS_COMPLEX):
+; the string, class S, is a real constant, an imaginary one (a constant
+; with I after it), or both, the real first, the imaginary one's sign
+; between them with no blank (IBM's "complex expression"), with blanks
+; before and after as a real constant may have. The part after the
+; central sign, a + or - that is neither the first character nor just
+; after an E, and before the I is the imaginary part; what is before it
+; the real part, or, with no central sign, nothing (0). A string with no I
+; is all real part, the imaginary part 0. Each part is converted to its
+; part of the target by PLIG$CVT_FROM_TEXT, so a part that isn't a number
+; is CONVERSION as a real value's is, an ON-unit fixing that part's text.
+;
+	.ENTRY	COMPLEX_FROM_TEXT,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	MOVL	4(AP),R0		; the source
+	MOVZWL	DSC$W_LENGTH(R0),R6	; its length
+	MOVL	DSC$A_POINTER(R0),R7	;  and characters
+1$:	TSTL	R6			; trailing blanks dropped
+	BEQL	3$
+	CMPB	-1(R7)[R6],#^A/ /
+	BNEQ	3$
+	DECL	R6
+	BRB	1$
+3$:	SKPC	#^A/ /,R6,(R7)		; leading blanks skipped
+	MOVQ	R0,R6			; R6 the length, R7 the first character
+	MOVL	R6,R8			; R8 the real part's length: all of it,
+	CLRL	R9			;  R9 the imaginary part's: none
+	TSTL	R6
+	BEQL	30$
+	CMPB	-1(R7)[R6],#^A/I/	; an I at the end?
+	BEQL	5$
+	CMPB	-1(R7)[R6],#^A/i/
+	BNEQ	30$
+5$:	DECL	R6			; the I dropped
+	CLRL	R8			; no real part unless a central sign
+	MOVL	R6,R9			;  ends one
+	MOVL	#1,R2			; R2 the place looked at
+10$:	CMPL	R2,R6
+	BGEQ	30$
+	CMPB	(R7)[R2],#^A/+/
+	BEQL	20$
+	CMPB	(R7)[R2],#^A/-/
+	BNEQ	25$
+20$:	CMPB	-1(R7)[R2],#^A/E/	; an exponent's sign?
+	BEQL	25$
+	CMPB	-1(R7)[R2],#^A/e/
+	BEQL	25$
+	MOVL	R2,R8			; the central sign: the real part is
+	SUBL3	R2,R6,R9		;  before it, the imaginary part from it
+	BRB	30$
+25$:	INCL	R2
+	BRB	10$
+30$:	SUBL2	#16,SP			; two class S descriptors, at (SP) and
+	MOVL	SP,R2			;  8(SP)
+	MOVW	R8,DSC$W_LENGTH(R2)	; the real part's text
+	MOVB	#DSC$K_DTYPE_T,DSC$B_DTYPE(R2)
+	MOVB	#DSC$K_CLASS_S,DSC$B_CLASS(R2)
+	MOVL	R7,DSC$A_POINTER(R2)
+	MOVW	R9,8+DSC$W_LENGTH(R2)	; the imaginary part's
+	MOVB	#DSC$K_DTYPE_T,8+DSC$B_DTYPE(R2)
+	MOVB	#DSC$K_CLASS_S,8+DSC$B_CLASS(R2)
+	ADDL3	R8,R7,8+DSC$A_POINTER(R2)
+	MOVL	8(AP),R3		; the target
+	PUSHAB	CX_REAL(R3)
+	PUSHL	R2
+	CALLS	#2,PLIG$CVT_FROM_TEXT
+	MOVL	8(AP),R3
+	PUSHAB	CX_IMAG(R3)
+	PUSHAB	8(R2)
+	CALLS	#2,PLIG$CVT_FROM_TEXT
+	MOVL	#SS$_NORMAL,R0
+	RET
+
 ;
 ; PLIG$CVT_BITS_TO_L(bits)
 ;

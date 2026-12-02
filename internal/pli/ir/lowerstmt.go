@@ -585,6 +585,8 @@ func (l *lowerer) item(e sema.Expr) Mem {
 	t := e.Type()
 
 	switch t.Kind {
+	case sema.Complex:
+		return l.complexItem(t, l.complexPlace(e))
 	case sema.Bit:
 		return l.bitItem(e)
 	case sema.Picture:
@@ -677,6 +679,8 @@ func (l *lowerer) stringItem(t Text, dtype Dtype) Mem {
 // BINARY.
 func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 	switch t.Kind {
+	case sema.Complex:
+		return l.complexItem(t, at)
 	case sema.Bit:
 		return l.bitDesc(bitStr{At: at, Length: t.Length}).(*Addr).Of
 	case sema.Picture:

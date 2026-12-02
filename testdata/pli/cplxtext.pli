@@ -1,0 +1,37 @@
+CPLXTEXT: PROCEDURE OPTIONS(MAIN);
+    /* Complex values to and from characters and bits (IBM's rules, a
+       govax extension): the real part, then the imaginary part always
+       signed, then I, no blanks between, right-justified in twice the
+       real part's width and one. */
+    DECLARE Z COMPLEX FLOAT DECIMAL(5), D COMPLEX FIXED DECIMAL(2,1),
+        K COMPLEX FIXED BINARY(15);
+    DECLARE C CHARACTER(40) VARYING, S CHARACTER(12), B BIT(8);
+
+    D = 1.2+0.3I;
+    C = D;  PUT SKIP LIST('"' || C || '"');
+    Z = 17.3+1.5I;
+    C = Z;  PUT SKIP LIST('"' || C || '"');
+    K = -7-3I;
+    C = K;  PUT SKIP LIST('"' || C || '"');
+    C = 1.2-0.3I;  PUT SKIP LIST('"' || C || '"');
+    S = D;  PUT SKIP LIST('"' || S || '"');
+    /* characters read as a complex value */
+    C = '  2.5-1.25I ';
+    Z = C;  PUT SKIP LIST(REAL(Z), IMAG(Z));
+    C = '3E2+4E-1I';
+    Z = C;  PUT SKIP LIST(REAL(Z), IMAG(Z));
+    C = '-6I';
+    Z = C;  PUT SKIP LIST(REAL(Z), IMAG(Z));
+    C = '42';
+    Z = C;  PUT SKIP LIST(REAL(Z), IMAG(Z));
+    Z = '1.5+2I';  PUT SKIP LIST(REAL(Z), IMAG(Z));
+    C = '-1.5e0-2.5E-1i';
+    D = C;  PUT SKIP LIST(REAL(D), IMAG(D));
+    /* bits: the real part's */
+    K = 37+2I;
+    B = K;  PUT SKIP LIST(B);
+    B = '101'B;
+    K = B;  PUT SKIP LIST(REAL(K), IMAG(K));
+    /* two targets, one a string */
+    C, Z = D;  PUT SKIP LIST('"' || C || '"', REAL(Z), IMAG(Z));
+END CPLXTEXT;

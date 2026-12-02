@@ -1,6 +1,6 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtasks 1 to 5 done);
+**Status:** under way 2026-12-02 (subtasks 1 to 6 done);
 planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
@@ -106,7 +106,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
    (done 2026-12-02)
 5. **Complex H_floating routines** in the run-time library. (done
    2026-12-02)
-6. **Conversions**, strings included.
+6. **Conversions**, strings included. (done 2026-12-02)
 7. **Stream I/O**: LIST, EDIT's C item, DATA.
 8. **The debugger.**
 9. **Close-out**: documents, corpus, P4's oracle if run.
@@ -198,6 +198,26 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   function within 1 but the complex power, 5.8, its EXP magnifying LOG's
   last-place error). Variant `cplxfmts`, with and without /G_FLOAT.
   PCALC.EXE rebuilt.
+- **2026-12-02:** Subtask 6, conversions to and from text. A complex value
+  becomes IBM's text (A.6), the real part as a real one's, then the
+  imaginary part always signed and I, no blanks between, right-justified
+  in twice the real part's width and 1 (IBM's 2p+7 for FIXED DECIMAL,
+  2p+17 for FLOAT DECIMAL; `TextLength`): a constant now
+  (`ComplexTextForm`), anything else by PLIG$CVT_TEXT, which takes A.11's
+  class 192 descriptor (`ir.ClassComplex`, built in the frame by
+  `complexItem` from the parts' class SD prototypes) and calls the new
+  PLIG$$COMPLEX_TEXT (global, not in the vector). A string becomes a
+  complex value split at its central sign (`SplitComplex`, PLIGRTL's
+  COMPLEX_FROM_TEXT the same rule), each part read as a real number: a
+  constant now, anything else by PLIG$CVT_FROM_TEXT with a class 192
+  target. BIT and PICTURE take the real part. PUT LIST of a complex value
+  already writes its text (PLIG$IO_PUT's class 192 branch), each part whole
+  as a real item's. A bug in the first PLIG$$COMPLEX_TEXT: the FIXEDOVERFLOW
+  check's ASHP changed the registers R0 and R1 were saved in, so FIXED
+  BINARY parts lost their text; they are saved on the stack. A real target
+  given complex text still reads the whole as a real number (CONVERSION),
+  where IBM reads the real part only: left for the close-out's list.
+  Tests: sema golden `complextext`, corpus `cplxtext` (with `.msg`).
 
 # Part A — the survey (2026-12-02)
 

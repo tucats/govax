@@ -1,0 +1,15 @@
+CPLXT: PROCEDURE OPTIONS(MAIN);
+    /* complex values to and from text and bits (PHASE-136's A.6) */
+    DECLARE Z COMPLEX FLOAT DECIMAL(5), D COMPLEX FIXED DECIMAL(2,1);
+    DECLARE C CHARACTER(20), B BIT(8);
+    C = 1.2+0.3I;
+    C = 17.3E0+1.5E0I;
+    C = D;
+    Z = '  2.5-1.25I ';
+    Z = '-6I';
+    Z = '42';
+    Z = C;
+    D = 'X+1I';
+    B = D;
+    D = B;
+END CPLXT;

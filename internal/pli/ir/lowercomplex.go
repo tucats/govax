@@ -75,9 +75,60 @@ func (l *lowerer) complexPlace(e sema.Expr) Mem {
 		return at
 	case *sema.ComplexOp:
 		return l.complexOp(e)
+	case *sema.Convert:
+		// From characters (sema's complexFromText): PLIG$CVT_FROM_TEXT
+		// reads both parts.
+		at := Mem{Slot: l.temporary(Temporary, e.T.Size(), "a complex value")}
+		l.fromText(l.textOf(e.Operand), e.T, at)
+
+		return at
 	}
 
 	return l.placeOf(e)
+}
+
+// complexItem is the class 192 descriptor (ClassComplex) of the complex
+// value of type t at at, in the frame: its header, then each part's class
+// SD descriptor, copied from the part's prototype and given the part's
+// address.
+func (l *lowerer) complexItem(t sema.Type, at Mem) Mem {
+	slot := l.temporary(DescriptorSlot, 28, "a complex item's descriptor")
+	// The header: length 0, data type 0, and the class in the high byte,
+	// a longword whose sign bit is set.
+	l.add(&Assign{To: Mem{Slot: slot}, Value: &Const{Value: int64(ClassComplex)<<24 - 1<<32, W: Long}})
+
+	part := t.Real()
+
+	var d Descriptor
+
+	switch part.Kind {
+	case sema.FixedDecimal:
+		d = decimalItem(part)
+	case sema.FixedBinary:
+		d = binaryItem(part, WidthOf(part))
+	default:
+		d = floatItem(part)
+	}
+
+	proto := l.descriptor(d)
+
+	for i, offset := range []int{4, 16} {
+		of := at
+		if i == 1 {
+			of = imagPlace(at, t)
+		}
+
+		l.add(&Move{To: Text{At: Mem{Slot: slot, Offset: offset}, Length: 12}, From: Text{At: Mem{Datum: proto}, Length: 12}})
+		l.add(&Assign{To: Mem{Slot: slot, Offset: offset + 4}, Value: &Addr{Of: of}})
+	}
+
+	return Mem{Slot: slot}
+}
+
+// fromText stores the complex value of type t a string reads as (A.6) at
+// at: PLIGRTL's PLIG$CVT_FROM_TEXT, its target class 192.
+func (l *lowerer) fromText(text Text, t sema.Type, at Mem) {
+	l.add(&Call{Routine: ConvertFromText, Args: []Value{&Addr{Of: l.textItem(text)}, &Addr{Of: l.complexItem(t, at)}}})
 }
 
 // placedAt is a Placed expression for a place of type t already worked out,
@@ -228,15 +279,33 @@ func (l *lowerer) holdComplex(e sema.Expr) held {
 // part; a complex one at a real place, its real part (A.6). A real value
 // is never held for a complex place: sema converted it to a Pair.
 func (l *lowerer) storeHeldComplex(to Mem, t sema.Type, h held) {
-	from := l.placedAt(h.cplx, h.typ, nil)
-
-	if !t.IsComplex() {
-		l.store(l.placedAt(to, t, nil), convertedTo(&sema.Part{Of: from}, t))
+	switch {
+	case !h.isComplex && h.isText:
+		// A string read as a complex value.
+		l.fromText(h.text, t, to)
 
 		return
+	case !h.isComplex:
+		panic("ir: a real value held for a complex place")
 	}
 
-	l.copyComplex(l.placedAt(to, t, nil), from)
+	from := l.placedAt(h.cplx, h.typ, nil)
+
+	switch {
+	case t.Kind == sema.Character:
+		// IBM's text of both parts.
+		n := sema.TextLength(h.typ)
+		dst := Text{At: Mem{Slot: l.temporary(Temporary, n, "a converted value")}, Length: n}
+		l.toText(l.complexItem(h.typ, h.cplx), dst)
+		l.storeText(to, t, dst)
+	case t.IsArithmetic():
+		l.store(l.placedAt(to, t, nil), convertedTo(&sema.Part{Of: from}, t))
+	case !t.IsComplex():
+		// A bit string or a picture: the real part's conversion.
+		l.storeHeld(to, t, l.holdValue(&sema.Part{Of: from}))
+	default:
+		l.copyComplex(l.placedAt(to, t, nil), from)
+	}
 }
 
 // complexOp computes a ComplexOp into a temporary of its own, and returns

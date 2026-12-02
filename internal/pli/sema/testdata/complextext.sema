@@ -1,0 +1,30 @@
+-      FILE BLOCK
+1:1      CPLXT  entry  external
+1:1    PROCEDURE CPLXT OPTIONS(MAIN) frame 40
+3:13     Z  COMPLEX FLOAT DECIMAL(5)  at -12
+3:41     D  COMPLEX FIXED DECIMAL(2,1)  at -16
+4:13     C  CHARACTER(20)  at -36
+4:30     B  BIT(8)  at -37
+5:5      C = '     1.2+0.3I       ':CHAR(20)
+6:5      C = ' 1.73E+01+1.50E+00I ':CHAR(20)
+7:5      C = cvt(D):CHAR(11)
+8:5      Z = (2.5000E+00:FLT DEC(5) F, -1.2500E+00:FLT DEC(5) F):CPLX FLT DEC(5) F
+9:5      Z = (0.0000E+00:FLT DEC(5) F, -6.0000E+00:FLT DEC(5) F):CPLX FLT DEC(5) F
+10:5     Z = (4.2000E+01:FLT DEC(5) F, 0.0000E+00:FLT DEC(5) F):CPLX FLT DEC(5) F
+11:5     Z = cvt(C):CPLX FLT DEC(5) F
+12:5     D = cvt('X+1I':CHAR(4)):CPLX DEC(2,1)
+13:5     B = cvt(cvt(REAL(D)):BIN(31)):BIT(4)
+14:5     D = (cvt(cvt(B):BIN(31)):DEC(2,1), 0.0:DEC(2,1)):CPLX DEC(2,1)
+15:1   END CPLXT
+--- messages
+5:9 ASSIGNCVT this COMPLEX FIXED DECIMAL(3,1) value is converted to CHARACTER(20) by the assignment
+6:9 ASSIGNCVT this COMPLEX FLOAT DECIMAL(3) value is converted to CHARACTER(20) by the assignment
+7:9 ASSIGNCVT this COMPLEX FIXED DECIMAL(2,1) value is converted to CHARACTER(20) by the assignment
+8:9 ASSIGNCVT this CHARACTER(12) value is converted to COMPLEX FLOAT DECIMAL(5) by the assignment
+9:9 ASSIGNCVT this CHARACTER(3) value is converted to COMPLEX FLOAT DECIMAL(5) by the assignment
+10:9 ASSIGNCVT this CHARACTER(2) value is converted to COMPLEX FLOAT DECIMAL(5) by the assignment
+11:9 ASSIGNCVT this CHARACTER(20) value is converted to COMPLEX FLOAT DECIMAL(5) by the assignment
+12:9 ASSIGNCVT this CHARACTER(4) value is converted to COMPLEX FIXED DECIMAL(2,1) by the assignment
+12:9 CONSTCONV the constant 'X+1I' can't be converted to COMPLEX FIXED DECIMAL(2,1), so the conversion will fail when the program runs
+13:9 ASSIGNCVT this FIXED DECIMAL(2,1) value is converted to BIT(8) by the assignment
+14:9 ASSIGNCVT this BIT(8) value is converted to FIXED DECIMAL(2,1) by the assignment

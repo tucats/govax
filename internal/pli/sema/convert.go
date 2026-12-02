@@ -80,6 +80,10 @@ func crosses(from, to Type) bool {
 // digits.
 func TextLength(t Type) int {
 	switch t.Kind {
+	case Complex:
+		// IBM's: both parts' and the I, 2p+7 for FIXED DECIMAL(p,q),
+		// 2p+17 for FLOAT DECIMAL(p) (complex.go's text form).
+		return 2*TextLength(t.Real()) + 1
 	case FixedDecimal:
 		return t.Precision + 3
 	case FixedBinary:
