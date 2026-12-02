@@ -414,6 +414,10 @@ var messages = map[string]kind{
 	// ITERATE, IBM's, a govax extension.
 	"BADITERATE": {Error, "this ITERATE %s"},
 
+	// IBM's programmer-named conditions, a govax extension.
+	"CONDNAMEARG":  {Error, "a programmer-named condition is written CONDITION(name)"},
+	"NOTCONDITION": {Error, "%s is %s, not a condition"},
+
 	// IBM's array expressions, a govax extension.
 	"ARRAYSHAPE":  {Error, "%s has %d dimensions here, and the array expression's first array %d"},
 	"ARRAYBOUNDS": {Error, "%s's bounds in dimension %d aren't those of the array expression's first array"},

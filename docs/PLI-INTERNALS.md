@@ -4045,3 +4045,28 @@ four-digit year by EDIV. They take vector offsets 512 to 552, and
 GSMATCH went to 1,40. One trap is recorded where it was found:
 PLIG$TIME doesn't return, it runs on into CLOCK_FIELDS, so a routine
 placed between them broke TIME (the corpus's `datetime` caught it).
+
+### 19.9 Integer built-ins and programmer-named conditions
+
+IBM's integer built-ins (`sema/ibmints.go`) are FIXED BINARY(31)
+`BuiltinCall`s the IR makes `Op`s of: IAND, IOR, and IEOR are BitAnd,
+BitOr, and BitXor (INOT is IEOR with -1), and RAISE2 of an integer is
+Ash. ISLL and ISRL are not: ASHL traps on the bits it shifts out, and a
+logical shift mustn't, so they are the VAX's field instructions
+(`logicalShift`): ISRL is EXTZV of x's bits from n, ISLL INSV of x's low
+32 - n bits at bit n of a cleared longword, n clamped to 0 to 32 first.
+The IR's checker had refused an Ash by a computed count; ASHL takes one,
+reading its low byte, so the check went. REM, PRECISION, and SUBTRACT are
+built of other analyzers, as 19.8's are; PRECISION is the conversion
+built-in of x's kind, whose conversion stands where a plain one would be
+merged with the next (DECIMAL(D, 5, 1) assigned to a FIXED DECIMAL(9,3)
+still loses D's second decimal place).
+
+A programmer-named condition is VAXCONDITION with a constant value
+(`CondConst`): the address of a quadword in a psect of its own, `CND$`
+and the name, overlaid by name across modules (`conditionCell`). The
+address's low three bits, a condition value's severity, are 0, a
+warning, so an unhandled one is reported and the program goes on. A
+`CONDITION` attribute declares a name of a class of its own
+(`ConditionName`), with no storage; a name ON, SIGNAL, or REVERT
+`CONDITION(c)` meets undeclared is declared so in the outermost block.

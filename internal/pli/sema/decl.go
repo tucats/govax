@@ -285,6 +285,8 @@ func declaredClass(set *Attributes) Class {
 		return Entry
 	case set.Data == FileData && !set.Variable:
 		return File
+	case set.Data == ConditionData:
+		return ConditionName
 	}
 
 	return Variable
@@ -351,6 +353,7 @@ var subsetWords = map[string]bool{
 	"DEFINED": true, "POSITION": true,
 	"FILE": true, "STREAM": true, "RECORD": true, "INPUT": true, "OUTPUT": true, "UPDATE": true,
 	"PRINT": true, "SEQUENTIAL": true, "DIRECT": true, "KEYED": true, "ENVIRONMENT": true,
+	"CONDITION": true,
 }
 
 // attributes gives a variable its type from its completed set: an
@@ -468,6 +471,8 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 	case set.Data == FileData:
 		sym.Type = fileType
 		a.checkDeclaredEnvironment(sym, set)
+	case set.Data == ConditionData:
+		sym.Type = Binary(MaxBinary) // its condition value, a longword
 	case set.Data == EntryData:
 		sym.Type = entryType
 		sym.Sig = a.declaredSig(sym, set)

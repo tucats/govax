@@ -148,10 +148,16 @@ const (
 	// BUILTIN, or a built-in's name used undeclared before an argument
 	// list (13.1.5).
 	Builtin
+
+	// ConditionName is IBM's programmer-named condition (a govax extension):
+	// a name declared CONDITION, or one ON, SIGNAL, or REVERT
+	// CONDITION(name) names undeclared. It has no storage of its own in
+	// the frame; its condition value is an external datum's address.
+	ConditionName
 )
 
 // classNames describe each class in messages.
-var classNames = [...]string{"a variable", "a label", "an entry", "a file", "a built-in"}
+var classNames = [...]string{"a variable", "a label", "an entry", "a file", "a built-in", "a condition"}
 
 // Symbol is one name of a block.
 type Symbol struct {
@@ -804,6 +810,16 @@ const (
 	FnTally
 	FnMaxlength
 	FnDatetime
+
+	// IBM's integer built-ins (ibmints.go), FIXED BINARY(31) of FIXED
+	// BINARY(31) arguments: IAND, IOR, IEOR (INOT is IEOR with -1),
+	// ISLL and ISRL (x, n), and RAISE2 (x, n) of an integer.
+	FnIand
+	FnIor
+	FnIeor
+	FnIsll
+	FnIsrl
+	FnRaise2
 )
 
 // fnNames are the built-ins' names.
@@ -816,6 +832,7 @@ var fnNames = [...]string{
 	"ONCODE", "ONARGSLIST", "ONFILE", "ONKEY", "DATAFIELD", "LINENO", "PAGENO",
 	"DATE", "TIME", "DIMENSION", "HBOUND", "LBOUND",
 	"REVERSE", "INDEXR", "SEARCHR", "VERIFYR", "TALLY", "MAXLENGTH", "DATETIME",
+	"IAND", "IOR", "IEOR", "ISLL", "ISRL", "RAISE2",
 }
 
 // String is the built-in's name.

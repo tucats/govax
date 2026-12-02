@@ -115,6 +115,15 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	switch e.Fn {
 	case sema.FnIndex, sema.FnSearch, sema.FnVerify, sema.FnIndexr, sema.FnSearchr, sema.FnVerifyr, sema.FnTally:
 		return l.stringPosition(e)
+	case sema.FnIand, sema.FnIor, sema.FnIeor:
+		kind := map[sema.Fn]OpKind{sema.FnIand: BitAnd, sema.FnIor: BitOr, sema.FnIeor: BitXor}[e.Fn]
+
+		return &Op{Kind: kind, Left: l.long(e.Args[0]), Right: l.long(e.Args[1])}
+	case sema.FnRaise2:
+		// RAISE2(x, n) of an integer: x shifted n places, ASHL's.
+		return &Op{Kind: Ash, Left: l.long(e.Args[0]), Right: l.long(e.Args[1])}
+	case sema.FnIsll, sema.FnIsrl:
+		return l.logicalShift(e)
 	case sema.FnMaxlength:
 		// A CHARACTER(*) VARYING parameter's maximum, its descriptor's.
 		return l.maxLength(l.placeOf(e.Args[0]), e.Args[0].Type())
@@ -449,4 +458,42 @@ func isPlace(e sema.Expr) bool {
 	}
 
 	return false
+}
+
+// logicalShift is IBM's ISLL(x, n) or ISRL(x, n): x's 32 bits shifted n
+// places with zeros in, 0 for n of 32 or more, a negative n taken as 0.
+// ASHL would trap on the bits shifted out, so the field instructions do
+// it: ISRL is EXTZV of x's bits from n, 32 - n of them; ISLL INSV of x's
+// low 32 - n bits at bit n of a longword cleared first. n is clamped to 0
+// to 32 first, a size of 0 giving 0.
+func (l *lowerer) logicalShift(e *sema.BuiltinCall) Value {
+	x := Mem{Slot: l.temporary(Temporary, 4, "ISLL's or ISRL's value")}
+	n := Mem{Slot: l.temporary(Temporary, 4, "ISLL's or ISRL's count")}
+
+	l.add(&Assign{To: x, Value: l.long(e.Args[0])})
+	l.add(&Assign{To: n, Value: l.long(e.Args[1])})
+
+	clamp := func(rel Relation, limit int64) {
+		set, done := l.pending("ISLL's or ISRL's count clamped"), l.pending("ISLL's or ISRL's count in range")
+		l.current.End = &Branch{If: &Cmp{Rel: rel, Left: &Load{From: n, W: Long}, Right: &Const{Value: limit, W: Long}}, Then: set, Else: done}
+		l.place(set)
+		l.add(&Assign{To: n, Value: &Const{Value: limit, W: Long}})
+		l.place(done)
+	}
+
+	clamp(Lt, 0)
+	clamp(Gt, 32)
+
+	count := &Load{From: n, W: Long}
+	size := &Op{Kind: Sub, Left: &Const{Value: 32, W: Long}, Right: count}
+
+	if e.Fn == sema.FnIsrl {
+		return &Field{At: Mem{Slot: x.Slot, Bit: count}, Size: size}
+	}
+
+	result := Mem{Slot: l.temporary(Temporary, 4, "ISLL's value")}
+	l.add(&Assign{To: result, Value: &Const{Value: 0, W: Long}})
+	l.add(&Insert{To: Mem{Slot: result.Slot, Bit: count}, Size: size, Value: &Load{From: x, W: Long}})
+
+	return &Load{From: result, W: Long}
 }

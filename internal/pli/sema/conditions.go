@@ -66,6 +66,7 @@ var conditionNames = map[string]CondCode{
 	"UNDEFINEDFILE": CondUndefinedFile,
 	"UNDERFLOW":     CondUnderflow,
 	"VAXCONDITION":  CondVax,
+	"CONDITION":     CondVax, // IBM's CONDITION(name): its value (programmerCondition)
 	"ZERODIVIDE":    CondZeroDivide,
 	"NAME":          CondName,
 }
@@ -307,6 +308,13 @@ func (a *analyzer) condition(c *ast.Condition) (*Condition, bool) {
 		}
 
 		cond.File = file
+	case code == CondVax && c.Name == "CONDITION":
+		value, ok := a.programmerCondition(c)
+		if !ok {
+			return nil, false
+		}
+
+		cond.Value = value
 	case code == CondVax:
 		if c.Arg == nil {
 			a.report("CONDVALUE", c.Pos)
@@ -376,4 +384,46 @@ func (a *analyzer) onBuiltin(c *builtinCall, fn Fn) Expr {
 	}
 
 	return &BuiltinCall{Fn: fn, T: t, Pos: c.pos}
+}
+
+// CondConst is a programmer-named condition's value (IBM's CONDITION, a
+// govax extension): the address of an external datum of its name, the
+// same in every module of a program, which VAXCONDITION's machinery
+// signals and matches. The datum is a quadword's, so the address's low
+// three bits, a condition value's severity, are 0, a warning: one no
+// ON-unit takes is reported and the program goes on, as IBM's default
+// action is.
+type CondConst struct {
+	Sym *Symbol
+	Pos source.Pos
+}
+
+func (e *CondConst) Type() Type           { return Binary(MaxBinary) }
+func (e *CondConst) Position() source.Pos { return e.Pos }
+
+// programmerCondition is ON, SIGNAL, or REVERT CONDITION(name)'s value: the
+// condition name's, declared CONDITION, or declared now, contextually, in
+// the outermost block if it isn't (IBM's rule), EXTERNAL.
+func (a *analyzer) programmerCondition(c *ast.Condition) (Expr, bool) {
+	name, ok := c.Arg.(*ast.Name)
+	if !ok {
+		a.report("CONDNAMEARG", c.Pos)
+
+		return nil, false
+	}
+
+	sym := a.find(name)
+	if sym == nil {
+		sym = &Symbol{Name: name.Name, Class: ConditionName, Pos: name.Pos, Contextual: true, External: true,
+			Type: Binary(MaxBinary)}
+		a.declareIn(a.outer, sym)
+	}
+
+	if sym.Class != ConditionName {
+		a.report("NOTCONDITION", name.Pos, name.Name, sym.describe())
+
+		return nil, false
+	}
+
+	return &CondConst{Sym: sym, Pos: name.Pos}, true
 }

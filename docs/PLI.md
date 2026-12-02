@@ -5446,6 +5446,23 @@ written with, each fitted to VAX-11 PL/I where the two meet:
   `yyyymmddhhmmssttt`, ttt milliseconds (hundredths and a 0). IBM's DAYS,
   DAYSTODATE, SECS, and SECSTODATE, with their date patterns, aren't
   here.
+- **Integer and arithmetic built-ins**: `REM(x, y)`, the remainder with
+  x's sign (MOD's has y's); `IAND`, `IOR`, `IEOR(x, y, ...)` and
+  `INOT(x)`, the bits of FIXED BINARY(31) values; `ISLL(x, n)` and
+  `ISRL(x, n)`, x's 32 bits shifted logically, zeros in, 0 for n of 32 or
+  more and a negative n taken as 0; `RAISE2(x, n)`, x times 2 to the n,
+  an integer by a shift; `PRECISION(x, p[, q])` (`PREC`), x at precision
+  p, a FIXED value's scale q; `SUBTRACT(x, y, p[, q])`, `ADD(x, -y, p,
+  q)`. The integer ones take and give FIXED BINARY(31): VAX-11 PL/I has
+  no UNSIGNED, nor FIXED BINARY(63).
+- **Programmer-named conditions**: `DECLARE C CONDITION;` (or none: a
+  name ON, SIGNAL, or REVERT `CONDITION(C)` uses undeclared is declared
+  so, EXTERNAL), then `ON CONDITION(C) ...`, `SIGNAL CONDITION(C);`, and
+  `REVERT CONDITION(C);`. Each is a VAXCONDITION whose value is a
+  datum's address, the same in every module of the program. One SIGNALed
+  with no ON-unit for it is PL/I's ERROR with the VAXCONDITION message, a
+  warning, and the program goes on (IBM's default is only a message: an
+  ERROR ON-unit sees it here).
 - **Hexadecimal constants**: `'414243'X` is the characters `ABC`, two hex
   digits each, and `'FF'XN` a FIXED BINARY(31) value, 1 to 8 digits as a
   longword's bits, so `'FFFFFFFF'XN` is -1. An underscore between digits

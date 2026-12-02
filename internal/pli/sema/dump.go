@@ -562,6 +562,8 @@ func Expression(e Expr) string {
 		return e.Fn.String() + "(" + strings.Join(args, ", ") + "):" + e.T.Short()
 	case *Held:
 		return heldName(e.Part) + ":" + e.T.Short()
+	case *CondConst:
+		return e.Sym.Name + ":CONDITION"
 	case *ArrayReduce:
 		return e.Fn + "(" + loopText(e.Loop) + Expression(e.Result) + "):" + e.T.Short()
 	case *FuncCall:

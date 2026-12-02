@@ -137,7 +137,7 @@ func TestEveryAttributeWord(t *testing.T) {
 	}
 
 	// IBM's spellings of VAX-11 PL/I's defaults, a govax extension.
-	ibm := []string{"UNALIGNED", "UNAL", "NONVARYING", "NONVAR"}
+	ibm := []string{"UNALIGNED", "UNAL", "NONVARYING", "NONVAR", "CONDITION", "COND"}
 
 	for _, name := range ibm {
 		if attributeWords[name] == nil {

@@ -572,17 +572,19 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
    built-ins (done 2026-12-02; a cross section as an argument left).
 10. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family
     (done 2026-12-02; DAYS, DAYSTODATE, SECS, SECSTODATE left).
-11. **Extensions B5 and C2 to C4**: the integer and bit built-ins (REM,
-    IAND, IOR, IEOR, INOT, ISLL, ISRL, RAISE2, PRECISION, SUBTRACT);
-    CONVERSION with ONSOURCE and ONCHAR, and with it A.4.1 (an ON-unit's
-    return going on with the next item); SUBSCRIPTRANGE, STRINGRANGE, and
-    SIZE with condition prefixes and `/CHECK`; programmer-named conditions.
-    May split in two at its start.
-12. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
+11. **Extensions B5 and C4**: the integer and bit built-ins (REM, IAND,
+    IOR, IEOR, INOT, ISLL, ISRL, RAISE2, PRECISION, SUBTRACT);
+    programmer-named conditions. Split from the old subtask 11 at its
+    start, the subtasks after it renumbered. (done 2026-12-02).
+12. **Extensions C2 and C3**: CONVERSION with ONSOURCE and ONCHAR, and
+    with it A.4.1 (an ON-unit's return going on with the next item);
+    SUBSCRIPTRANGE, STRINGRANGE, and SIZE with condition prefixes and
+    `/CHECK`.
+13. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
     the simh VAX, oracle tests; DEVIATIONS.md's two entries settled.
-13. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
+14. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
     A.11.3).
-14. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
+15. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
     5), PLI-INTERNALS.md, HELP PLI, resolved items marked where they were
     written, PLAN.md's summary.
 
@@ -713,7 +715,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   **Split**: A.1.3, structures with computed extents in a member, is a
   design of its own (member offsets as run-time sums), so it is
   subtask 6 and the subtasks after it are renumbered. The debugger's
-  view of the new forms is subtask 13's (A.6.1). Tests: corpus
+  view of the new forms is subtask 14's (A.6.1; numbered 13 when written). Tests: corpus
   `strarrays` and `dynstore` (worked by hand; `dynstore` reads an AREA(\*)
   descriptor the sample's way); sema goldens `areas`, `controlled`,
   `defined`, `dynarrays`, `stararrays`, `notimpl`, `basedarrays`. PLI.md
@@ -759,7 +761,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   REFER in it, which PLI.md said wasn't accepted, failed in the compiler
   (now NOTIMPL). The sema dump marks sized members and their `After`;
   the listing's storage map and the debugger's table still give a sized
-  structure's members their constant offsets alone (subtask 13, with
+  structure's members their constant offsets alone (subtask 14, with
   A.6.1).
   Tests: corpus `wholestruct`, `sizedstruct`, `dopestruct` (worked by
   hand); sema goldens `sized` (new), `refer`, `dynarrays`,
@@ -850,3 +852,21 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   `datetime` caught it, and a comment there says so now. Tests: corpus
   `ibmstrings` (values worked by hand, IBM's examples among them).
   PLI.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md 19.8, HELP PLI.
+- **2026-12-02:** Subtask 11 split at its start, as its entry allowed: B5
+  and C4 here, C2, C3, and A.4.1 as subtask 12; the probe round is now
+  13, the debugger 14, the close-out 15. **B5** (`ibmints.go`): REM
+  (TRUNC's, x's sign), IAND/IOR/IEOR (two or more)/INOT as `Op`s; ISLL
+  and ISRL by EXTZV and INSV, since ASHL traps on the bits it shifts out
+  (the IR's check refusing a computed Ash count went: ASHL takes one);
+  RAISE2 of an integer by Ash, of anything else by `* 2E0**n`; PRECISION
+  as DECIMAL, BINARY, or FLOAT(x, p, q), whose conversion isn't merged
+  with a following one (a plain convertTo was, losing the cut);
+  SUBTRACT as ADD(x, -y, ...). FIXED BINARY(31) throughout (no UNSIGNED,
+  no FIXED BINARY(63)). **C4**: `DCL c CONDITION` (class `ConditionName`,
+  EXTERNAL, no storage) or contextual; ON, SIGNAL, REVERT
+  `CONDITION(c)` as VAXCONDITION of a `CondConst`, a quadword's address
+  in a psect `CND$name` overlaid by name. Unhandled, it is PL/I's ERROR
+  with VAXCONDITION's message at warning severity and goes on; IBM's
+  default is a message only, so an ERROR ON-unit sees it here (govax's,
+  noted in PLI.md). Tests: corpus `ibmints` (worked by hand). PLI.md
+  chapter 19, PLI-INTERNALS.md 19.9, HELP PLI.

@@ -143,6 +143,10 @@ const (
 	EntryData
 	FileData
 	AnyData
+
+	// ConditionData is IBM's CONDITION, a programmer-named condition (a
+	// govax extension, conditions.go).
+	ConditionData
 )
 
 // Scale is FIXED or FLOAT.
@@ -360,6 +364,7 @@ func init() {
 		{[]string{"LABEL"}, word{field: fieldData, form: bare, data: LabelData}},
 		{[]string{"ENTRY"}, word{field: fieldData, form: entryList, data: EntryData}}, // descriptors: merger.entry
 		{[]string{"FILE"}, word{field: fieldData, form: bare, data: FileData}},
+		{[]string{"CONDITION", "COND"}, word{field: fieldData, form: bare, data: ConditionData}},
 		{[]string{"ANY"}, word{field: fieldData, form: bare, data: AnyData}},
 
 		// What goes with a data type.
@@ -812,6 +817,8 @@ func (s *Attributes) dataText() []string {
 		parts = append(parts, "LABEL")
 	case FileData:
 		parts = append(parts, "FILE")
+	case ConditionData:
+		parts = append(parts, "CONDITION")
 	case AnyData:
 		parts = append(parts, "ANY")
 	case EntryData:

@@ -303,3 +303,35 @@ func (l *lowerer) onArgs() Value {
 
 	return &Load{From: Mem{Slot: r.ArgList, Frame: l.frameOf(r)}, W: Long}
 }
+
+// conditionCell is a programmer-named condition's datum (sema.CondConst):
+// a quadword in a psect of its own, overlaid by name in every module, so
+// its address, the condition's value, is the program's one for the name.
+// The psect is named CND$ and the name, cut to 31 characters, apart from a
+// variable's or a file's of the name.
+func (s *statics) conditionCell(cond *sema.Symbol) *Static {
+	key := "condition " + cond.Name
+	if st := s.byName[key]; st != nil {
+		return st
+	}
+
+	psect := "CND$" + cond.Name
+	if len(psect) > 31 {
+		psect = psect[:31]
+	}
+
+	st := &Static{
+		Name:  psect,
+		Home:  sema.ExternalHome,
+		Psect: psect,
+		Size:  8,
+		Align: 8,
+		Sym:   cond,
+		Note:  "the condition " + cond.Name + ": its value is this quadword's address",
+	}
+
+	s.byName[key] = st
+	s.prog.Statics = append(s.prog.Statics, st)
+
+	return st
+}

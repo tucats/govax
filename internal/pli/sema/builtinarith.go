@@ -105,6 +105,10 @@ func (a *analyzer) builtinValue(name string, pos source.Pos, args []ast.Expr) (E
 		f = ibmStringBuiltins[name]
 	}
 
+	if f == nil {
+		f = ibmIntegerBuiltins[name]
+	}
+
 	if f == nil && reducers[name] {
 		f = (*analyzer).arrayReduce
 	}

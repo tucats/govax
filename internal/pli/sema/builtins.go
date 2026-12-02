@@ -46,6 +46,8 @@ func init() {
 		// (ibmstrings.go).
 		"UPPERCASE", "LOWERCASE", "REPEAT", "LEFT", "RIGHT", "CENTER", "CENTRE",
 		"REVERSE", "INDEXR", "SEARCHR", "VERIFYR", "TALLY", "MAXLENGTH", "DATETIME",
+		// IBM's integer and arithmetic built-ins (ibmints.go).
+		"REM", "IAND", "IOR", "IEOR", "INOT", "ISLL", "ISRL", "RAISE2", "PRECISION", "PREC", "SUBTRACT",
 	} {
 		builtins[name] = builtinFunction
 	}

@@ -559,11 +559,8 @@ func (c *checker) value(v Value, w Width) error {
 			return fmt.Errorf("%s with the wrong number of operands", v.Kind)
 		}
 
-		if v.Kind == Ash {
-			if _, ok := v.Right.(*Const); !ok {
-				return fmt.Errorf("a shift by a count that isn't constant")
-			}
-		}
+		// An Ash's count may be computed (IBM's ISLL, ISRL, RAISE2):
+		// ASHL reads the low byte of whatever longword it is given.
 
 		if v.Right != nil {
 			return c.value(v.Right, Long)

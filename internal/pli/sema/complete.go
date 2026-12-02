@@ -519,7 +519,7 @@ func (a *analyzer) completeEntry(c *Attributes) {
 
 // completeStorage completes a declared name's storage class and scope.
 func completeStorage(c *Attributes, where place) {
-	constant := (c.Data == EntryData || c.Data == FileData) && !c.Variable
+	constant := (c.Data == EntryData || c.Data == FileData || c.Data == ConditionData) && !c.Variable
 
 	switch {
 	case where == asParameter:
