@@ -51,7 +51,7 @@ The PL/I program finished and checked on a real VAX:
    (`TestPLI137Procedure`) (done 2026-12-02).
 2. **The round on the simh VAX**; the oracle; fixes for what it finds.
 3. **PLI.md finished.** (done 2026-12-02)
-4. **PLI-INTERNALS.md finished.**
+4. **PLI-INTERNALS.md finished.** (done 2026-12-02)
 5. **The test suite's timing check; PLAN.md's summary; the close-out.**
 
 ## Progress log
@@ -110,3 +110,12 @@ The PL/I program finished and checked on a real VAX:
   VAX-VMS-INTERNALS.md (PLIGRTL beside FTNRTL: the libraries' table, the
   system volume, the locator's built-in images, the source map) brought
   up to date. Chapter 17's note on the VMS round waits for subtask 2.
+- **2026-12-02, subtask 4:** PLI-INTERNALS.md finished: the status note
+  says the program is done; the contents list section 20 (COMPLEX, which
+  it had missed) and two new ones; section 2's transfer vector is its 87
+  entries, 0 to 688 (it said "forty-eight so far" and stopped at 376), and
+  its build diagram names every module. Section 21, "On a real VAX",
+  describes the round, its volume, procedure, and rehearsal (its results
+  wait for subtask 2); section 22 is the map of the source: the compiler's
+  packages and their main files, what it shares with FORTRAN, PLIGRTL,
+  the command, the debugger's part, PCALC, and the tests.

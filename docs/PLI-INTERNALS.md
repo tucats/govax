@@ -13,15 +13,13 @@ own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
-> **Status (2026-12-01).** Phases 119 to 129 are done: the PLI command,
-> the compiler's driver and messages, PLIGRTL's build, every pass but
-> the optimizer, the whole language's declarations, the whole
-> preprocessor, arithmetic, strings, bits, and pictures, blocks and
-> calls, based data, conditions, stream I/O, and record I/O. Sections 1
-> and 2 describe the whole design and what of it exists; section 3 is the
-> source pass, section 4 follows one program through every pass, and
-> sections 5 to 13 each describe one phase's part of the language. Each
-> later section is written by the phase that builds what it describes.
+> **Status (2026-12-02).** The program is done (Phases 119 to 137): the
+> whole compiler, PLIGRTL, PCALC, and the extensions from IBM's PL/I.
+> Sections 1 and 2 describe the design; section 3 is the source pass,
+> section 4 follows one program through every pass, sections 5 to 20 each
+> describe one phase's part of the language and its library, section 21
+> the round that ran the corpus on a real VAX, and section 22 is a map of
+> the source.
 
 ## Contents
 
@@ -44,7 +42,9 @@ mechanism is the same.
 17. [A whole program: PCALC](#17-a-whole-program-pcalc)
 18. [Data-directed I/O: GET and PUT DATA](#18-data-directed-io-get-and-put-data)
 19. [The errata](#19-the-errata)
-20. A map of the source (Phase 137)
+20. [Complex data](#20-complex-data)
+21. [On a real VAX](#21-on-a-real-vax)
+22. [A map of the source](#22-a-map-of-the-source)
 
 ## 1. What a compiler does
 
@@ -149,7 +149,7 @@ Phase 119 built the pieces every later phase stands on:
   `codegen/source.go`). The MACRO file is laid out by
   `internal/macgen`'s `Writer` and `Code` (since Phase 120), which
   FORTRAN's code generator uses too; `macgen` also holds the branch passes
-  the PL/I optimizer will share.
+  the PL/I optimizer shares (section 15).
 - **The messages**, `internal/pli/diag`: one table of identifiers,
   severities, and texts (`messages.go`); a `Message` prints as
   `%PLIG-E-NOTIMPL, ...` with the line quoted and a caret under the
@@ -186,7 +186,8 @@ result is the same on every machine:
  mar/plirtl_getlist.mar --MACRO--> PLIRTL_GETLIST.OBJ   --+--LINK/SHAREABLE--> plirtl.exe
     mar/plirtl_edit.mar --MACRO--> PLIRTL_EDIT.OBJ      --+
  mar/plirtl_convert.mar --MACRO--> PLIRTL_CONVERT.OBJ   --+
-         ... bits, picture, string, storage, condition, goto
+         ... bits, picture, string, storage, condition, goto,
+             record, env, filebif, data, complex
                          plirtl.opt (clusters, GSMATCH) --+
 ```
 
@@ -205,7 +206,8 @@ and a jump to the routine. A program linked against the library calls
 the entry, never the routine, so the routines can move as the library
 grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
 in the options file, is what lets a program linked today run with a
-later library. The vector holds forty-eight entries so far: `PLIG$VERSION`
+later library. The vector holds 87 entries, at offsets 0 to 688 (PLI.md's
+chapter 14 lists every one with its arguments): `PLIG$VERSION`
 (offset 0), `PLIG$STOP` (8), the first PUT LIST's calls, `PLIG$PUT_BEGIN`
 (16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END` (32), which a program
 compiled before files were written calls for PUT LIST to SYSPRINT, in
@@ -233,7 +235,13 @@ the conditions', `PLIG$ON` (232), `PLIG$REVERT` (240), `PLIG$HANDLER`
 `PLIG$IO_BEGIN` (312), `PLIG$IO_PUT` (320), `PLIG$IO_END` (328), and
 `PLIG$IO_GET` (352), in `plirtl_stream.mar`, `PLIG$OPEN` (336) and
 `PLIG$CLOSE` (344), in `plirtl_file.mar`, and `PLIG$LINENO` (360),
-`PLIG$PAGENO` (368), and `PLIG$SET_PAGENO` (376), in `plirtl_print.mar`.
+`PLIG$PAGENO` (368), and `PLIG$SET_PAGENO` (376), in `plirtl_print.mar`;
+record I/O's (section 13), READ, WRITE, REWRITE, and DELETE (384 to 408)
+in `plirtl_record.mar` and the file-handling built-in subroutines (416 to
+456) in `plirtl_filebif.mar`; GET and PUT DATA's (464 to 488, section 18)
+in `plirtl_data.mar`; DATE and TIME (496, 504) and IBM's string,
+DATETIME, and CONVERSION built-ins (512 to 584, section 19); and complex
+arithmetic's (592 to 688, section 20) in `plirtl_complex.mar`.
 A routine one module calls in another without its
 being part of the interface, as PUT LIST calls `PLIG$$EDIT_NUMBER`, has
 a global name with two dollar signs and no vector entry.
@@ -4421,3 +4429,108 @@ mathematical functions of complex constants (`mthfn` has no complex
 model). TAN, TANH and their kin of a complex value overflow where their
 COSH or SINH of twice the imaginary part does, even though the value
 tends to ±i; IBM's FIXED quotient overflows where its denominator does.
+
+## 21. On a real VAX
+
+govax had no VAX-11 PL/I to compare its compiler with, so the corpus's
+expected output was worked by hand from the manuals. What *can* be
+checked against a real VAX is everything after the compiler: whether the
+MACRO it writes means, to VMS's own MACRO and LINK, what it means to
+govax's; whether PLIGRTL, assembled and linked there, works on VMS's RMS,
+condition handling, LIBRTL, MTHRTL, and OTS$; and whether govax's CPU
+runs it all as a VAX does. That is `testdata/pli137`, built as FORTRAN's
+rounds were (`testdata/ftn86`, `testdata/f90r`).
+
+**The volume.** `gen.go` writes `exchange.cmd`, a console script that
+makes an RD54-sized volume with govax: PLIGRTL's 19 MACRO sources; the
+corpus's sources in `[PLI]`; each of its programs and the optimizer's
+kernels compiled by govax's PLI with `/MACRO/NOOBJECT` into a directory
+of its own, once with `/OPTIMIZE` (`[NAME]`) and once without
+(`[NAMEN]`), with the files the program reads; the programs of several
+modules (their FORTRAN modules compiled by govax's FORTRAN) and the
+variants' builds likewise; and PCALC, both ways, with fcalc's scripts.
+Only `.MAR` files go to the VAX: no govax object or image runs there.
+
+**The procedure.** `PLI137.COM` builds PLIGRTL with VMS's MACRO and LINK
+(LINK without `/NOSYSLIB`, VMS's IMAGELIB giving LIBRTL's symbols),
+defines the logical name `PLIGRTL` for it, then builds and runs PCALC and
+every program against it, a section of the log for each, `==== NAME` at
+its head: the assembly's and link's messages (there should be none), the
+program's output, and `$STATUS`. `copyout.cmd` brings back the log, and
+PLIGRTL's and PCALC's objects for a byte-for-byte look at what VMS's
+MACRO made of the same sources.
+
+**The rehearsal.** `TestPLI137Procedure` (`internal/console`) runs the
+same volume and procedure on govax: it builds in under 3 seconds, the
+procedure runs in about 16. Each program's section is held to its
+`name.out`. A log file isn't a terminal, and 87 of the 364 runs differ
+for that alone, in three ways that `pli137FileDifferences` names, each
+with a check of what must still hold: SYSPRINT is 132 columns writing a
+file, not the test terminal's 80 (the same text, its blanks and line
+ends aside); a PUT's line goes to a file when it ends, so the line a
+condition interrupts is written at image exit, after the condition's
+messages (the same lines, in another order); and a prompt isn't written
+to a file.
+
+## 22. A map of the source
+
+Where each part of the PL/I program lives, for a reader who wants to find
+the code a section describes.
+
+**The compiler**, `internal/pli`, a package per pass, each with a
+`doc.go`:
+
+| Package | What it holds |
+| --- | --- |
+| `pli` | The driver (`compile.go`: `Compile`), the listing's inputs (`listinginput.go`, `mapinput.go`, `machinecode.go`), and the compiler's own checks (`check.go`) |
+| `pli/source` | The source pass: reading text, lines, and `%INCLUDE` (section 3) |
+| `pli/prep` | The preprocessor: its declarations, expressions, procedures, `%ACTIVATE`, `%IF`, `%DO`, and listings controls (section 6) |
+| `pli/lex` | Tokens |
+| `pli/ast`, `pli/parse` | The syntax tree, and the parser: declarations, statements, expressions, and I/O statements |
+| `pli/sema` | Names and types: scope (`scope.go`), declarations and attributes (`decl.go`, `attrs.go`, `structures.go`, `arrays.go`), storage (`storage.go`, `pointers.go`, `areas.go`, `defined.go`, `refer.go`, `sized.go`), arithmetic and conversion (`arith.go`, `convert.go`, `power.go`, `complex.go`), the built-ins (`builtins.go` and its kin), conditions, stream and record I/O (`stream.go`, `format.go`, `record.go`, `files.go`, `environment.go`, `datadirected.go`), and IBM's extensions (`arrayexpr.go`, `ibmstrings.go`, `ibmints.go`) |
+| `pli/strfn` | The string built-ins' one definition, which the preprocessor and sema's folding share |
+| `pli/picture` | Pictures: their rules, what one edits, and a value extracted from its characters, for sema's folding and the block PLIGRTL edits by |
+| `pli/ir` | The lowering to the IR, a `lower*.go` for each part of the language: statements, expressions, decimal and floating arithmetic, strings and bits, arrays (whole, sized, `*`, array expressions), structures, calls, conditions, stream, record, and data-directed I/O, pictures, complex values, and `/CHECK` |
+| `pli/opt` | `/OPTIMIZE`'s passes over the IR: forwarding, common subexpressions, invariant code, strength reduction, dead code, registers (section 15) |
+| `pli/codegen` | MACRO from the IR: routines and frames, statics, expressions, decimal and floating code, powers, conversions, the source as comments, and the debugger's table (`debugtable.go`) |
+| `pli/listing` | The listing: source, levels, replacements, the storage map, the cross reference, and machine code |
+| `pli/diag` | The messages, one table |
+| `pli/sysdef` | The definition modules (`$SSDEF` and the rest), and the system services' and routines' declarations, generated from govax's tables |
+
+**Shared with FORTRAN**: `internal/macgen` (the MACRO writer, the
+instruction list, and the branch passes), `internal/flow` (the control
+flow graph, dominators, and loops), `internal/mthrtl/mthfn` (the
+mathematical functions' arithmetic, which constant folding uses),
+`internal/rtlbuild` (the run-time libraries' build), and
+`internal/builtinimage` (the images built into govax).
+
+**PLIGRTL**, `internal/plirtl`: `mar/plirtl_*.mar`, the library's
+modules (vector, control, stream, convert, bits, picture, string,
+storage, condition, goto, file, print, getlist, edit, record, env,
+filebif, data, complex); `plirtl.opt`, the options file; `build` and
+`mkplirtl`, the build `go generate` runs; `plirtl.exe`, the committed
+image. Its messages are VMS's `PLI$_` values with govax's texts
+(`internal/vmsdef/plimessages.go`).
+
+**The command and the tools around it**: `internal/dclcmd/pli.go` (the
+PLI command: sources, `%INCLUDE`'s files, outputs) and `pliobject.go`
+(the object, by govax's MACRO in memory); `cmd/govax/grammar.go`'s
+`pliCmd` (`govax pli`); the debugger's PL/I language,
+`internal/debugger/pli.go` and `plilines.go`; HELP PLI,
+`internal/bootdata/files/help/pli.hlp`.
+
+**PCALC**, `internal/pcalc`: `src/`, its sources and include files in
+`compiles.txt`'s order; `build` and `mkpcalc`, its build; `pcalc.exe`,
+the committed image; `buildpcalc.com`, the procedure on the system
+volume.
+
+**The tests.** Each pass's package has its own; the end-to-end ones are
+in `internal/console`: `pliprograms_test.go` (the corpus,
+`testdata/pli`, its `modules` and `variants`, and the kernels,
+`testdata/opt131/kernels`), `pcalc_test.go` and its kin (PCALC on fcalc's
+scripts, `testdata/fcalc`, and its own, `testdata/pcalc`), `plirtl_test.go`
+(PLIGRTL's routines), and the probes' oracles: `pli130_test.go`,
+`pli135_test.go`, and `pli137_test.go` (the VMS round), their probes in
+`testdata/pli130`, `pli135`, and `pli137`; `testdata/pli127` is the probe
+that gave the `PLI$_` values. `tools/testtimes`
+holds every PL/I subtest under 30 seconds.
