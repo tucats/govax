@@ -541,33 +541,48 @@ func TestComplexIntegerPower(t *testing.T) {
 	}
 }
 
-// TestComplexMultiplyDivide: each part rounded once, against the exact rationals, and
-// the two routines' different conditions for one overflow.
+// TestComplexMultiplyDivide: each part an instruction at a time, as VMS's
+// OTS$MULCG_R3 and OTS$DIVCG_R3 compute (testdata/pli135's P2, which
+// internal/console's TestPLI135Complex holds govax to), worked here with the
+// instructions' own arithmetic, and the two routines' different conditions for one
+// overflow.
 func TestComplexMultiplyDivide(t *testing.T) {
 	var trap trapError
 
 	rng := rand.New(rand.NewPCG(77, 11))
 
 	for _, f := range complexFormats {
+		op := func(fn func(vaxfloat.Format, vaxfloat.Value, vaxfloat.Value) (vaxfloat.Value, error), p, q vaxfloat.Value) vaxfloat.Value {
+			r, err := fn(f, p, q)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			return r
+		}
+		mul := func(p, q vaxfloat.Value) vaxfloat.Value { return op(vaxfloat.Mul, p, q) }
+
 		for range 300 {
 			part := func() vaxfloat.Value { return randomValue(rng, f, -30+rng.IntN(60), true) }
 			a, b, c, d := part(), part(), part(), part()
 			x, y := complexValue{a, b}, complexValue{c, d}
 
-			mul := func(p, q vaxfloat.Value) *big.Rat { return new(big.Rat).Mul(p.Rat(), q.Rat()) }
-
 			got, err := complexProduct(f, x, y)
-			re := new(big.Rat).Sub(mul(a, c), mul(b, d))
-			im := new(big.Rat).Add(mul(a, d), mul(b, c))
+			re := op(vaxfloat.Sub, mul(a, c), mul(b, d))
+			im := op(vaxfloat.Add, mul(a, d), mul(b, c))
 
-			expectParts(t, "product", f, x, got, err, ratFloat(re), ratFloat(im))
+			if err != nil || got.re.Cmp(re) != 0 || got.im.Cmp(im) != 0 {
+				t.Errorf("%v: %v * %v = (%v, %v), %v; want (%v, %v)", f, x, y, got.re, got.im, err, re, im)
+			}
 
 			got, err = complexQuotient(f, x, y)
-			den := new(big.Rat).Add(mul(c, c), mul(d, d))
-			re = new(big.Rat).Quo(new(big.Rat).Add(mul(a, c), mul(b, d)), den)
-			im = new(big.Rat).Quo(new(big.Rat).Sub(mul(b, c), mul(a, d)), den)
+			den := op(vaxfloat.Add, mul(c, c), mul(d, d))
+			re = op(vaxfloat.Div, op(vaxfloat.Add, mul(a, c), mul(b, d)), den)
+			im = op(vaxfloat.Div, op(vaxfloat.Sub, mul(b, c), mul(a, d)), den)
 
-			expectParts(t, "quotient", f, x, got, err, ratFloat(re), ratFloat(im))
+			if err != nil || got.re.Cmp(re) != 0 || got.im.Cmp(im) != 0 {
+				t.Errorf("%v: %v / %v = (%v, %v), %v; want (%v, %v)", f, x, y, got.re, got.im, err, re, im)
+			}
 		}
 
 		v := func(s string) vaxfloat.Value { return value(t, f, s) }
@@ -591,9 +606,6 @@ func TestComplexMultiplyDivide(t *testing.T) {
 		}
 	}
 }
-
-// ratFloat is r with bits to spare beyond any format's rounding.
-func ratFloat(r *big.Rat) *big.Float { return newFloat(complexBits).SetRat(r) }
 
 func BenchmarkOTS(b *testing.B) {
 	for _, f := range allFormats {

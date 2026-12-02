@@ -2830,3 +2830,18 @@ widened."
   file create failed` and `-SYSTEM-W-HEADERFULL`. It gives the index file no extension header. ods2 now does the
   same (`growIndexFile`, `volume.ErrHeaderFull`; govax's RMS says RMS$_CRE with SS$_HEADERFULL as its STV), so it
   never writes an index file extension header; a volume already holding one is still read.
+
+### [Phase 130, resolved] An AST unwound by a condition handler stays active
+
+- **Where**: `internal/corevms`'s `$UNWIND` and AST delivery; `testdata/pli130`'s test 2 (a handler
+  that `$UNWIND`s out of an AST routine to the main routine, then a third `$DCLAST`).
+- **What**: on govax the AST that was unwound stays active: no user-mode AST is delivered for the
+  rest of the image, the third AST not at once and not after `$SETAST(1)` (which answers
+  SS$_WASSET). For PL/I, an ON-unit that takes a condition signaled at AST level and leaves by
+  GOTO leaves ASTs blocked. Whether VMS does the same (nothing returns through the AST's exit to
+  clear it) is the probe's question, not yet run on the VAX; if VMS delivers the third AST, the
+  unwind is to clear the AST's active state.
+- **Status**: resolved in Phase 135, subtask 13. VMS 7.1 (`testdata/pli130/vax`, run with Phase 135's round)
+  delivers the third AST at once (`T2 DCLAST 00000001 ran=1`): the unwind ends the AST. govax's
+  `finishUnwind` now ends the mode's active AST when the frame that receives control lies above the AST's
+  frame, and `TestPLI130Probe` holds every line to VMS's.

@@ -254,7 +254,8 @@ gap above or an extension in A.10:
 | ALLOCATE of one variable per statement | 9.5.3 | A.10 A6 |
 | `LABEL` avoided as a procedure name | a keyword-shaped identifier parsed as the attribute | A.11.4 (check) |
 
-PCALC's CMUL double rounding (H then G) is a probe (A.8 P2). Its INQUIRE
+PCALC's CMUL double rounding (H then G) is a probe (A.8 P2). *(Resolved in
+subtask 13: VMS's OTS$MULCG_R3 rounds each product, and CMUL now does too.)* Its INQUIRE
 OPENED= difference (FILELOOP asks only of the files running) is PCALC's choice,
 left.
 
@@ -300,17 +301,21 @@ Phase 137's round builds the corpus and PCALC on VMS. These are the others:
   rehearsed on govax; not run. Settles DEVIATIONS.md's "[Phase 130] An AST
   unwound by a condition handler stays active": if VMS delivers the third AST,
   `$UNWIND` out of an AST is to clear its active state. **Run in this phase.**
+  *(Done in subtask 13: VMS delivers it; the unwind now ends the AST.)*
 - **P2 — complex products, OTS$MULCG_R3 against CMUL** (new). A VAX FORTRAN
   program multiplying and dividing a few thousand COMPLEX*16 pairs (random and
   near-cancelling parts), writing each result in hex. govax replays the same
   pairs through PCALC's CMUL and through its own OTS$MULCG_R3 and OTS$DIVCG_R3.
   Settles Phase 133's unconfirmed double rounding, and checks the routines a
-  COMPLEX extension would call (A.10 C1). **S** to write.
+  COMPLEX extension would call (A.10 C1). **S** to write. *(Done in subtask
+  13, in MACRO, 96 pairs: VMS's routines work an instruction at a time, each
+  product rounded; govax's and CMUL now do.)*
 - **P3 — the 103 shared messages' texts** (new, optional). A MACRO program
   calling `$GETMSG` for each of the 103 SHR$ numbers DEVIATIONS.md's "[Phase
   127] Shared messages under another facility's name" lists, writing the texts
   so govax's `sharedMessages` can have them. Real VMS output, so within the
-  clean-room rule. **S.**
+  clean-room rule. **S.** *(Done in subtask 13: all 128 numbers, 116 with a
+  message; `sharedMessages` is now VMS's table.)*
 - **P4 — complex math routines** (new, if C1 is taken): MTH$CGSQRT, CGEXP,
   CGLOG, CGSIN, CGCOS, and OTS$POWCGCG_R3 and POWCGJ_R3 on a grid that includes
   the branch cuts, if Phase 113's or Phase 77's probes didn't already cover
@@ -584,8 +589,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
     `/CHECK`. (done 2026-12-02; condition prefixes and SIZE left.)
 13. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
     the simh VAX, oracle tests; DEVIATIONS.md's two entries settled.
-    (Probes written and rehearsed 2026-12-02, `testdata/pli135`; waiting
-    for the VAX run.)
+    (done 2026-12-02)
 14. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
     A.11.3).
 15. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
@@ -911,3 +915,37 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   which can take it. After the run: the oracle comparison for P2 (and
   PCALC's CMUL against it), P3's texts into `sharedMessages`, P1's
   answer to DEVIATIONS.md's Phase 130 entry.
+- **2026-12-02:** Subtask 13 finished: the author ran the round on the simh
+  VAX (VMS 7.1, a VAX 8600; its clock was some 10 hours off, so the logs'
+  times mean nothing), and the output is in `testdata/pli130/vax` and
+  `testdata/pli135/vax`. **P1:** VMS delivers the third AST at once
+  (`ran=1`): an unwind out of an AST routine ends the AST. govax's
+  `finishUnwind` now clears the mode's active AST when the surviving frame
+  lies above the AST's frame; `TestPLI130Probe` matches every line, and
+  DEVIATIONS.md's Phase 130 entry moved to DEVIATIONS-RESOLVED.md. PLI.md,
+  PLI-INTERNALS.md, and VAX-VMS-INTERNALS.md's 7.7 say so. **P2:** 64 of the
+  96 products and 69 of the quotients differed from govax's (each part
+  rounded once from its exact value) in a last bit; every one of the 192
+  matches the instruction-at-a-time form (`vaxfloat.ComplexMulSteps`,
+  `ComplexDivSteps`), where Smith's algorithm and a reciprocal form miss 43
+  to 77. mth77's limit cases (an overflow where c*c would underflow, a 0.0
+  where it would overflow, no underflow signaled under FU) show the divisor
+  is first scaled by a power of two, which changes no rounding:
+  `vaxfloat.ComplexDivScaled` (the power taken is unconfirmed; only the range
+  shows it). `ComplexMul` and `ComplexDiv`, the exact forms, are gone;
+  MTHRTL's OTS$MULCx and OTS$DIVCx and FORTRAN's folding use the step forms,
+  D and F taken to be the same code as G (unconfirmed). That made FORTRAN's
+  COMPLEX divided by a REAL (OTS$DIVCG_R3 of (c, 0.0)) round twice more than
+  PCALC's part-by-part division: govax's FORTRAN now divides each part when
+  the divisor's imaginary part is a constant 0.0, as Phase 133's notes took
+  FORTRAN to do (unconfirmed: no VAX FORTRAN listing settles it), and folds
+  the same way (`complexArith`); `nof90.sum` rewritten for `complex.for`,
+  `complexg.for`, and `numeric.for`; FCALC.EXE rebuilt. PCALC's CMUL
+  computes in G_floating, a step at a time (Phase 133's double rounding
+  resolved), PCALC.EXE rebuilt; the twins agree. mth77's oracle no longer
+  needs its 200-unit tolerance for the quotients. **P3:** VMS 7.1 has 116
+  shared messages, ^X200 to ^X273 (the rest NOMSG); `sharedMessages` is now
+  all of them, generated from the output, which corrected SHR$_NOFILES ("no
+  files selected"; govax had DIRECTORY's own "no files found").
+  `TestPLI135Messages` holds every line to VMS's; DEVIATIONS.md's Phase 127
+  entry keeps only its three VMS 7.3 identifications.

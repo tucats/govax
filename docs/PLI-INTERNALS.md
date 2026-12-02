@@ -2905,9 +2905,9 @@ interrupted program's, where PLIG$HANDLER finds its ON-units. What sema
 adds is the ESTABLISH warning (`checkEstablish`): LIB$ESTABLISH or
 LIB$REVERT in a block whose frame already has a handler at 0(FP), a
 block with ON statements or the main procedure (PLIG$MAIN_HANDLER,
-always there). The probe `testdata/pli130` asks VMS what happens around
-an AST; on govax, unwinding out of one leaves it active, so later ASTs
-aren't delivered.
+always there). The probe `testdata/pli130` asked VMS what happens around
+an AST: an unwind out of one ends it, and the next AST is delivered at
+once (Phase 135 made govax's `finishUnwind` do so).
 
 ### 14.6 How it is tested
 

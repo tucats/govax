@@ -692,35 +692,46 @@ func realArith(op ast.Op, f vaxfloat.Format, x, y vaxfloat.Value) (vaxfloat.Valu
 
 // complexArith is (a, b) op (c, d) in format f, as the code for the operator
 // computes it, so that a constant has the value the same expression would have
-// at run time. A D or G product, and every quotient, is an OTS$ routine's
-// (OTS$MULCD_R3, OTS$DIVC, ...), vaxfloat's exact parts each rounded once,
-// the same code the routines use. An F product has no routine: the compiler
-// writes it in line, each product and sum rounded (vaxfloat.ComplexMulSteps;
-// the author's answer 1 in Phase 78's survey). Neither has an H product, a
-// COMPLEX*32's (Fortran 90's COMPLEX(16)): it is written in line the same
-// way, and its quotient is FTNRTL's FTN$DIVCH, the manual's formula an
-// instruction at a time (vaxfloat.ComplexDivSteps).
+// at run time: complexOTS, but for a quotient by a REAL, or by (c, 0.0), which
+// the code divides part by part (ir's complexBinary), but an H one's, which is
+// FTN$DIVCH's.
 func complexArith(op ast.Op, f vaxfloat.Format, a, b, c, d vaxfloat.Value) (vaxfloat.Value, vaxfloat.Value, error) {
-	switch {
-	case op == ast.Mul && (f == vaxfloat.F || f == vaxfloat.H):
-		return vaxfloat.ComplexMulSteps(f, a, b, c, d)
-	case op == ast.Div && f == vaxfloat.H:
-		return vaxfloat.ComplexDivSteps(f, a, b, c, d)
+	if op != ast.Div || f == vaxfloat.H || !d.IsZero() {
+		return complexOTS(op, f, a, b, c, d)
 	}
 
-	return complexOTS(op, f, a, b, c, d)
+	r, err := realArith(op, f, a, c)
+	if err != nil {
+		return r, r, err
+	}
+
+	i, err := realArith(op, f, b, c)
+
+	return r, i, err
 }
 
-// complexOTS is (a, b) op (c, d) in format f as the OTS$ routines compute it:
-// a product or quotient's exact parts each rounded once, and a sum or
-// difference part by part. The powers use it for every format, since
-// OTS$POWCJ multiplies so, in F_floating too.
+// complexOTS is (a, b) op (c, d) in format f as the routines compute it: a sum
+// or difference part by part, a product or quotient an instruction at a time,
+// each product and sum rounded. A D or G product, and every quotient but H's,
+// is an OTS$ routine's (OTS$MULCD_R3, OTS$DIVC, ...), which compute so (VMS
+// 7.1's OTS$MULCG_R3 and OTS$DIVCG_R3, bit for bit), the quotients with the
+// divisor scaled by a power of two first. An F product has no routine: the
+// compiler writes it in line, rounding the same way (the author's answer 1 in
+// Phase 78's survey). Neither has an H product, a COMPLEX*32's (Fortran 90's
+// COMPLEX(16)): it is written in line the same way, and its quotient is
+// FTNRTL's FTN$DIVCH, the manual's formula an instruction at a time. The
+// powers use it for every quotient, since OTS$POWCJ divides so, by a REAL
+// base too.
 func complexOTS(op ast.Op, f vaxfloat.Format, a, b, c, d vaxfloat.Value) (vaxfloat.Value, vaxfloat.Value, error) {
 	switch op {
 	case ast.Mul:
-		return vaxfloat.ComplexMul(f, a, b, c, d)
+		return vaxfloat.ComplexMulSteps(f, a, b, c, d)
 	case ast.Div:
-		return vaxfloat.ComplexDiv(f, a, b, c, d)
+		if f == vaxfloat.H {
+			return vaxfloat.ComplexDivSteps(f, a, b, c, d)
+		}
+
+		return vaxfloat.ComplexDivScaled(f, a, b, c, d)
 	}
 
 	r, err := realArith(op, f, a, c)

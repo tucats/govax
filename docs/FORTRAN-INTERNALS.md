@@ -1218,12 +1218,17 @@ second tree computes. A complex value moved or passed whole is one `MOVQ`
 or `MOVO`.
 
 Two operations aren't written out. A COMPLEX\*16 product calls
-`OTS$MULCD_R3` (or `OTS$MULCG_R3`), and every quotient `OTS$DIVC` or
-its D and G forms, which compute each part exactly and round once; the
-compiler's constant folding computes the same way (`vaxfloat`), so a
-folded expression has the value the program would compute. COMPLEX\*8 has
-no such routine, so its product is in line, in F's own rounded steps, and
-folding does those steps too (`vaxfloat.ComplexMulSteps`). Such a routine
+`OTS$MULCD_R3` (or `OTS$MULCG_R3`), and a quotient `OTS$DIVC` or its D
+and G forms. Those routines work an instruction at a time, each product
+rounded before it is summed, as VMS 7.1's do bit for bit (Phase 135's
+probe), the quotient's divisor first scaled by a power of two
+(`vaxfloat.ComplexMulSteps`, `ComplexDivScaled`); the compiler's constant
+folding computes the same way, so a folded expression has the value the
+program would compute. COMPLEX\*8 has no product routine, so its product
+is in line, in F's own rounded steps, the same arithmetic. A quotient by
+a REAL or INTEGER (an imaginary part that is a constant 0.0 after
+conversion) isn't called either: each part is divided, `(a / c, b / c)`,
+which the routine's formula would round twice more. Such a routine
 takes its arguments by value, which the IR's `Arg.Value` does for any
 type (`MOVQ x,-(SP)`, two longwords of the argument list), and returns
 a value in R0 up, as wide as it is.

@@ -1,0 +1,129 @@
+S 0200 00000001 %PLI-W-APPENDED, !AS appended to !AS (!UL block!%S)
+S 0201 00000001 %PLI-W-APPENDED, !AS appended to !AS (!UL record!%S)
+S 0202 00000001 %PLI-W-BADDATA, invalid data (!XB) at !XL
+S 0203 00000001 %PLI-W-BADFIELD, !AS field invalid at !XL
+S 0204 00000001 %PLI-W-BADDATA, invalid data (!XL) at !XL
+S 0205 00000001 %PLI-W-BADDATA, invalid data (!XW) at !XL
+S 0206 00000001 %PLI-W-BEGIN, !AS beginning
+S 0207 00000001 %PLI-W-BEGIN, !AS beginning at !%D
+S 0208 00000001 %PLI-W-BEGIN, !AS beginning at !%T
+S 0209 00000001 %PLI-W-CLICB, CLI control block at !XL
+S 020A 00000001 %PLI-W-CLOSEIN, error closing !AS as input
+S 020B 00000001 %PLI-W-CLOSEOUT, error closing !AS as output
+S 020C 00000001 %PLI-W-COPIED, !AS copied to !AS (!UL block!%S)
+S 020D 00000001 %PLI-W-COPIED, !AS copied to !AS (!UL record!%S)
+S 020E 00000001 %PLI-W-CREATED, !AS created
+S 020F 00000001 %PLI-W-ENDED, !AS ended
+S 0210 00000001 %PLI-W-ENDED, !AS ended at !%D
+S 0211 00000001 %PLI-W-ENDED, !AS ended at !%T
+S 0212 00000001 %PLI-W-NEWFILES, !UL file!%S created
+S 0213 00000001 %PLI-W-OPENIN, error opening !AS as input
+S 0214 00000001 %PLI-W-OPENOUT, error opening !AS as output
+S 0215 00000001 %PLI-W-OVERLAY, !AS being overwritten
+S 0216 00000001 %PLI-W-READERR, error reading !AS
+S 0217 00000001 %PLI-W-REPLACED, !AS being replaced
+S 0218 00000001 %PLI-W-CONCAT, wildcard specification cannot be concatenated
+S 0219 00000001 %PLI-W-WILDOUTVER, wildcard version required for output file
+S 021A 00000001 %PLI-W-WRITEERR, error writing !AS
+S 021B 00000001 %PLI-W-ABORT, !AS aborted
+S 021C 00000001 %PLI-W-ABORT, !AS aborted at !%D
+S 021D 00000001 %PLI-W-ABORT, !AS aborted at !%T
+S 021E 00000001 %PLI-W-SYSERROR, !AS system service error at PC !XL
+S 021F 00000001 %PLI-W-SYNTAX, error parsing '!AS'
+S 0220 00000001 %PLI-W-NOVALUE, '!AS' keyword requires a value
+S 0221 00000001 %PLI-W-BADKEY, '!AS' is an invalid keyword
+S 0222 00000001 %PLI-W-BADVALUE, '!AS' is an invalid keyword value
+S 0223 00000001 %PLI-W-BADDELIM, invalid delimiter following '!AS'
+S 0224 00000001 %PLI-W-BADLOGIC, internal logic error detected
+S 0225 00000001 %PLI-W-NOWILD, no wildcard permitted
+S 0226 00000001 %PLI-W-TEXT, !AS
+S 0227 00000001 %PLI-W-CONCAT, indexed file cannot be concatenated
+S 0228 00000001 %PLI-W-CONCAT, relative file cannot be concatenated
+S 0229 00000001 %PLI-W-HIGHVER, higher version of !AS already exists
+S 022A 00000001 %PLI-W-BADLOGIC, internal logic error detected at PC !XL
+S 022B 00000001 %PLI-W-ATPC, at PC !XL
+S 022C 00000001 %PLI-W-BADVALUE, '!AS' is an invalid number of copies
+S 022D 00000001 %PLI-W-BADVALUE, '!AS' is an invalid form type
+S 022E 00000001 %PLI-W-BADVALUE, '!AS' is an invalid job identifier
+S 022F 00000001 %PLI-W-BADVALUE, '!AS' is an invalid job name
+S 0230 00000001 %PLI-W-BADVALUE, '!AS' is an invalid priority
+S 0231 00000001 %PLI-W-BADVALUE, '!AS' is an invalid queue name
+S 0232 00000001 %PLI-W-BADVALUE, '!AS' is an invalid time specification
+S 0233 00000001 %PLI-W-NOQUEUE, !AS queue does not exist
+S 0234 00000001 %PLI-W-NOJOB, job !UW not found in !AS queue
+S 0235 00000001 %PLI-W-NOJOB, job !AS not found in !AS queue
+S 0236 00000001 %PLI-W-SYSERROR, system service error
+S 0237 00000001 %PLI-W-NOTCOPIED, !AS not copied
+S 0238 00000001 %PLI-W-NOTCMPLT, !AS not completely copied
+S 0239 00000001 %PLI-W-RMSERROR, RMS service error
+S 023A 00000001 %PLI-W-UNXPCTSTS, unexpected status detected. Expected '!AS'. Found:
+S 023B 00000001 %PLI-W-CONCAT, hashed file cannot be concatenated
+S 023C 00000001 %PLI-W-INCOMPAT, !AS (input) and !AS (output) have incompatible attributes
+S 023D 00000001 %PLI-W-VALERR, specified value is out of legal range
+S 023E 00000001 %PLI-W-FILNOTDEL, error deleting !AS
+S 023F 00000001 %PLI-W-CONFDEL, !/!AS, delete? (Y or N): 
+S 0240 00000001 %PLI-W-DELETED, !AS deleted
+S 0241 00000001 %PLI-W-DELVER, explicit version number or wild card required
+S 0242 00000001 %PLI-W-PURGEVER, version numbers not permitted
+S 0243 00000001 %PLI-W-CLOSEDEL, error closing !AS
+S 0244 00000001 %PLI-W-DIRTOOBUS, obsolete
+S 0245 00000001 %PLI-W-NOFILPURG, no files purged
+S 0246 00000001 %PLI-W-FILNOTPUR, error deleting !AS
+S 0247 00000001 %PLI-W-SEARCHFAIL, error searching for !AS
+S 0248 00000001 %PLI-W-DELINTERR, obsolete
+S 0249 00000001 %PLI-W-PARSEFAIL, error parsing !AS
+S 024A 00000001 %PLI-W-FILPURGED, !AS deleted
+S 024B 00000001 %PLI-W-ENDABORT, !AS compilation aborted
+S 024C 00000001 %PLI-W-ENDDIAGS, !AS completed with !UL diagnostic!%S
+S 024D 00000001 %PLI-W-ENDNOOBJ, !AS completed with !UL diagnostic!%S - object deleted
+S 024E 00000001 %PLI-W-HALTED, transfer has been halted
+S 024F 00000001 %PLI-W-NOCMDMEM, no command memory has been allocated
+S 0250 00000001 %PLI-W-QEMPTY, queue empty
+S 0251 00000001 %PLI-W-CBT, insufficient contiguous space, file copied non-contiguously
+S 0252 00000001 %PLI-W-EXISTS, !AS already exists
+S 0253 00000001 %PLI-W-UNLOCKED, !AS unlocked
+S 0254 00000001 %PLI-W-RENAMED, !AS renamed to !AS
+S 0255 00000001 %PLI-W-PROTECTED, protection on !AS changed to !AS
+S 0256 00000001 %PLI-W-NOTLOCKED, !AS was not locked
+S 0257 00000001 %PLI-W-ACTIMAGE, error activating image !AS
+S 0258 00000001 %PLI-W-DIRNOTCRE, !AS directory file not created
+S 0259 00000001 %PLI-W-NODESTQUE, no such destination queue !AS
+S 025A 00000001 %PLI-W-ILLDESQUE, illegal destination queue name !AS
+S 025B 00000001 %PLI-W-NOTTERM, input device is not a terminal
+S 025C 00000001 %PLI-W-CONFQUAL, conflicting qualifiers
+S 025D 00000001 %PLI-W-ILLDIRCOPY, illegal directory copy of !AS attempted
+S 025E 00000001 %PLI-W-INSVIRMEM, insufficient virtual memory
+S 025F 00000001 %PLI-W-CREATEDSTM, !AS has been created in stream format
+S 0260 00000001 %PLI-W-NOTRUNC, truncation not allowed for this file organization
+S 0261 00000001 %PLI-W-PRODNOTINS, optional software product !AS not installed
+S 0262 00000001 %PLI-W-TOTAL, !UL file!%S deleted (!UL block!%S)
+S 0263 00000001 %PLI-W-FILPURG, !AS deleted (!UL block!%S)
+S 0264 00000001 %PLI-W-FILDEL, !AS deleted (!UL block!%S)
+S 0265 00000001 %PLI-W-INVQUAVAL, value '!AS' invalid for /!AS qualifier
+S 0266 00000001 %PLI-W-NOFILES, no files selected
+S 0267 00000001 %PLI-W-FILNOTACC, file not accessible !AS
+S 0268 00000001 %PLI-W-QUALMISS, qualifier, !AS, missing from command line
+S 0269 00000001 %PLI-W-FILSPCSRCH, file specification !AS contains a search list
+S 026A 00000001 %PLI-W-NOSRCHLST, this command does not support search lists
+S 026B 00000001 %PLI-W-NOSUCHID, unknown rights identifier
+S 026C 00000001 %PLI-W-AMBIGANS, !AS is an ambiguous answer - supply more characters
+S 026D 00000001 %PLI-W-INVALANS, !AS is an invalid answer
+S 026E 00000001 %PLI-W-PRDCONT, Product execution continuing
+S 026F 00000001 %PLI-W-NOTDELETED, error deleting !AS
+S 0270 00000001 %PLI-W-NOMEANING, qualifiers !AS are no longer meaningful for the !AS command
+S 0271 00000001 %PLI-W-OPENERR, error opening !AS
+S 0272 00000001 %PLI-W-CLOSEERR, error closing !AS
+S 0273 00000001 %PLI-W-BADFORMAT, format version mismatch in file !AS
+S 0274 00000621 %PLI-W-NOMSG, Message number 001E13A0
+S 0275 00000621 %PLI-W-NOMSG, Message number 001E13A8
+S 0276 00000621 %PLI-W-NOMSG, Message number 001E13B0
+S 0277 00000621 %PLI-W-NOMSG, Message number 001E13B8
+S 0278 00000621 %PLI-W-NOMSG, Message number 001E13C0
+S 0279 00000621 %PLI-W-NOMSG, Message number 001E13C8
+S 027A 00000621 %PLI-W-NOMSG, Message number 001E13D0
+S 027B 00000621 %PLI-W-NOMSG, Message number 001E13D8
+S 027C 00000621 %PLI-W-NOMSG, Message number 001E13E0
+S 027D 00000621 %PLI-W-NOMSG, Message number 001E13E8
+S 027E 00000621 %PLI-W-NOMSG, Message number 001E13F0
+S 027F 00000621 %PLI-W-NOMSG, Message number 001E13F8
+E 128

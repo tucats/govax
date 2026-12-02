@@ -244,18 +244,27 @@ func complexOperationEntry(f vaxfloat.Format, op complexOperation) corevms.ShimF
 	}
 }
 
-// complexProduct is OTS$MULCD_R3 and OTS$MULCG_R3. Overflow is the hardware's, as on
+// complexProduct is OTS$MULCD_R3 and OTS$MULCG_R3: (ac - bd, ad + bc), an
+// instruction at a time, each product rounded before it is combined, as VMS 7.1's
+// OTS$MULCG_R3 computes it bit for bit (testdata/pli135's P2); OTS$MULCD_R3 is taken
+// to be the same code in D_floating (unconfirmed). Overflow is the hardware's, as on
 // VMS 7.1 (testdata/mth77), where the page lists MTH$_FLOOVEMAT.
 func complexProduct(f vaxfloat.Format, a, b complexValue) (complexValue, error) {
-	re, im, err := vaxfloat.ComplexMul(f, a.re, a.im, b.re, b.im)
+	re, im, err := vaxfloat.ComplexMulSteps(f, a.re, a.im, b.re, b.im)
 
 	return complexValue{re, im}, asTrap(err, vaxfloat.ErrOverflow)
 }
 
-// complexQuotient is OTS$DIVC and its kind, whose page lists the hardware's
-// exceptions, SS$_FLTDIV_F and SS$_FLTOVF_F.
+// complexQuotient is OTS$DIVC and its kind: the manual's formula an instruction at
+// a time, c*c + d*d, then (ac + bd) and (bc - ad) each divided by it, with the
+// divisor scaled by a power of two (vaxfloat.ComplexDivScaled), as VMS 7.1's
+// OTS$DIVCG_R3 computes it bit for bit (testdata/pli135's P2) and as all three
+// behave at the formats' limits (testdata/mth77); OTS$DIVC and OTS$DIVCD_R3's
+// ordinary quotients are taken to be the same code in their formats
+// (unconfirmed). The page lists the hardware's exceptions, SS$_FLTDIV_F and
+// SS$_FLTOVF_F.
 func complexQuotient(f vaxfloat.Format, a, b complexValue) (complexValue, error) {
-	re, im, err := vaxfloat.ComplexDiv(f, a.re, a.im, b.re, b.im)
+	re, im, err := vaxfloat.ComplexDivScaled(f, a.re, a.im, b.re, b.im)
 
 	return complexValue{re, im}, asTrap(err, vaxfloat.ErrDivideByZero, vaxfloat.ErrOverflow)
 }

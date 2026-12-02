@@ -117,38 +117,28 @@ func TestPowerOrder(t *testing.T) {
 	}
 }
 
+// TestComplexArithmetic: small cases of the OTS$ routines' arithmetic, exact in
+// every step, and its errors.
 func TestComplexArithmetic(t *testing.T) {
 	v := func(i int64) Value { return FromInt(i) }
 
-	re, im, err := ComplexMul(D, v(8), v(4), v(2), v(3))
+	re, im, err := ComplexMulSteps(D, v(8), v(4), v(2), v(3))
 	if err != nil || re.Cmp(v(4)) != 0 || im.Cmp(v(32)) != 0 {
 		t.Errorf("(8, 4) * (2, 3) = (%v, %v), %v", re, im, err)
 	}
 
-	re, im, err = ComplexDiv(F, v(8), v(4), v(1), v(1))
+	re, im, err = ComplexDivSteps(F, v(8), v(4), v(1), v(1))
 	if err != nil || re.Cmp(v(6)) != 0 || im.Cmp(v(-2)) != 0 {
 		t.Errorf("(8, 4) / (1, 1) = (%v, %v), %v", re, im, err)
 	}
 
-	if _, _, err = ComplexDiv(F, v(1), v(1), v(0), v(0)); !errors.Is(err, ErrDivideByZero) {
+	if _, _, err = ComplexDivSteps(F, v(1), v(1), v(0), v(0)); !errors.Is(err, ErrDivideByZero) {
 		t.Errorf("/ (0, 0): %v", err)
-	}
-
-	huge := FromBig(bigOf(1e38))
-
-	if _, _, err = ComplexMul(F, huge, v(0), huge, v(0)); !errors.Is(err, ErrOverflow) {
-		t.Errorf("huge * huge: %v", err)
-	}
-
-	tiny := FromBig(bigOf(1e-30))
-
-	if re, im, err = ComplexMul(F, tiny, v(0), tiny, tiny); err != nil || !re.IsZero() || !im.IsZero() {
-		t.Errorf("tiny * tiny = (%v, %v), %v, want parts of 0.0", re, im, err)
 	}
 }
 
 // TestComplexMulSteps checks the in-line product: each product rounded before
-// the sum, where ComplexMul rounds the exact sum once. With a = c = 1+2^-23 and
+// the sum, where rounding the exact sum once would not. With a = c = 1+2^-23 and
 // b = d = 1, ac is 1+2^-22+2^-46, which F_floating rounds to 1+2^-22, so the
 // real part is 2^-22 by steps; exactly it is 2^-22+2^-46, which needs 25 bits,
 // and rounds (half away from zero) to 2^-22+2^-45.
@@ -167,7 +157,7 @@ func TestComplexMulSteps(t *testing.T) {
 		t.Errorf("by steps: imaginary part %v, want %v", im, want)
 	}
 
-	if re, _, _ := ComplexMul(F, a, one, a, one); re.Cmp(exact) != 0 {
+	if re, _ := Round(F, AddExact(MulExact(a, a), one.Neg())); re.Cmp(exact) != 0 {
 		t.Errorf("exact: real part %v, want 2^-22+2^-45", re)
 	}
 

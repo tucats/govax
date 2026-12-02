@@ -29,8 +29,9 @@ const mth77UlpLimit = 3
 
 // mth77ComplexUlpLimit is the same for the functions of complex numbers whose VMS code
 // rounds at each step, and so is off by more than that where a part partly cancels:
-// complex logarithms, powers, and quotients. govax's parts are exact, then rounded once
-// (the tests in internal/mthrtl hold them to a reference).
+// complex logarithms and powers. govax's parts are exact, then rounded once (the tests
+// in internal/mthrtl hold them to a reference). The quotients aren't among them: govax
+// computes them as VMS does (testdata/pli135's P2).
 const mth77ComplexUlpLimit = 200
 
 // expectedMTH77Differences are the cases whose lines differ from VMS's, by title, and
@@ -264,7 +265,7 @@ func mth77Ulps(f vaxfloat.Format, got, want []string) (units float64, ok bool) {
 
 // mth77RoundsSteps says a line is one of mth77ComplexUlpLimit's.
 func mth77RoundsSteps(line string) bool {
-	return strings.Contains(line, "POWC") || strings.Contains(line, "DIVC") || strings.Contains(line, "CGLOG") ||
+	return strings.Contains(line, "POWC") || strings.Contains(line, "CGLOG") ||
 		strings.Contains(line, "CDLOG") || strings.Contains(line, "CLOG")
 }
 

@@ -58,23 +58,14 @@ func PowerBySquaring[T any](base, one T, n int64, mul, div func(a, b T) (T, erro
 	return result, nil
 }
 
-// ComplexMul returns (a, b) * (c, d) in format f: (ac - bd, ad + bc), each part
-// computed exactly and rounded once. The VAX has no complex instructions, and VMS's
-// code may differ in a part's last bits (testdata/mth77). A
-// part too small for f is 0.0. Its only error is ErrOverflow.
-func ComplexMul(f Format, a, b, c, d Value) (Value, Value, error) {
-	return roundParts(f,
-		AddExact(MulExact(a, c), MulExact(b, d).Neg()),
-		AddExact(MulExact(a, d), MulExact(b, c)))
-}
-
 // ComplexMulSteps returns (a, b) * (c, d) in format f as four multiplications,
 // a subtraction, and an addition do it, each rounded to f: (ac - bd, ad + bc),
-// with ac, bd, ad, and bc each rounded before they are combined. It is what a
-// compiler's in-line code computes where it has no routine to call (FORTRAN's
-// COMPLEX*8 product), so that a constant it folds has the value the code would
-// compute. A product too small for f is 0.0, as on a VAX with floating
-// underflow faults disabled. Its only error is ErrOverflow.
+// with ac, bd, ad, and bc each rounded before they are combined. It is what
+// VMS's OTS$MULCG_R3 computes, bit for bit on VMS 7.1 (testdata/pli135's P2),
+// and what a compiler's in-line code computes where it has no routine to call
+// (FORTRAN's COMPLEX*8 product), so that a constant it folds has the value the
+// code would compute. A product too small for f is 0.0, as on a VAX with
+// floating underflow faults disabled. Its only error is ErrOverflow.
 func ComplexMulSteps(f Format, a, b, c, d Value) (Value, Value, error) {
 	step := func(op func(Format, Value, Value) (Value, error), x, y Value) (Value, error) {
 		v, err := op(f, x, y)
@@ -111,7 +102,8 @@ func ComplexMulSteps(f Format, a, b, c, d Value) (Value, Value, error) {
 // c*c + d*d, then (a*c + b*d) / it and (b*c - a*d) / it, each product rounded
 // before it is added or subtracted. It is what FTNRTL's FTN$DIVCH computes, the
 // quotient of two Fortran 90 COMPLEX(16) values, which no OTS$ routine has, so
-// that a constant the compiler folds has the value the routine would compute.
+// that a constant the compiler folds has the value the routine would compute;
+// the OTS$ routines' quotients are it scaled (ComplexDivScaled).
 // A result too small for f is 0.0. Its errors are ErrOverflow, and
 // ErrDivideByZero if the denominator is 0.
 func ComplexDivSteps(f Format, a, b, c, d Value) (Value, Value, error) {
@@ -150,43 +142,60 @@ func ComplexDivSteps(f Format, a, b, c, d Value) (Value, Value, error) {
 	return re, im, nil
 }
 
-// ComplexDiv returns (a, b) / (c, d) in format f: the OTS$ manual's
-// ((ac + bd) / (c^2 + d^2), (bc - ad) / (c^2 + d^2)), each part computed exactly
-// and rounded once, a part too small for f being 0.0. Its errors are ErrOverflow,
-// and ErrDivideByZero if c and d are both 0.
-func ComplexDiv(f Format, a, b, c, d Value) (Value, Value, error) {
-	denominator := AddExact(MulExact(c, c), MulExact(d, d))
-	if denominator.IsZero() {
+// ComplexDivScaled returns (a, b) / (c, d) in format f as VMS's OTS$DIVC,
+// OTS$DIVCD_R3, and OTS$DIVCG_R3 compute it: c and d are first divided by
+// 2 ** k, the larger one's binary exponent, which is exact, then the quotient is
+// worked as ComplexDivSteps does, and its parts divided by 2 ** k. Scaling by a
+// power of two changes no rounding, so for most numbers the bits are
+// ComplexDivSteps', as OTS$DIVCG_R3's are bit for bit on VMS 7.1 (testdata/pli135's
+// P2). What the scaling changes is the range: c*c + d*d can't overflow or
+// underflow, so (3.0E-39, 3.0E-39) / (1.5E38, 1.5E38) in F_floating is (0.0, 0.0)
+// and (1.5E38, 1.5E38) / (3.0E-39, 3.0E-39) overflows, as on VMS 7.1
+// (testdata/mth77), where the unscaled formula would overflow and divide by zero.
+// Which power of two VMS takes is unconfirmed; only the range shows it.
+//
+// A result or a step too small for f is 0.0, whether or not floating underflow
+// is enabled, as on VMS 7.1. Its errors are ErrOverflow, and ErrDivideByZero if c
+// and d are both 0.
+func ComplexDivScaled(f Format, a, b, c, d Value) (Value, Value, error) {
+	if c.IsZero() && d.IsZero() {
 		return Value{}, Value{}, ErrDivideByZero
 	}
 
-	quotient := func(n Value) Value {
-		return FromRat(new(big.Rat).Quo(n.Rat(), denominator.Rat()))
+	larger := c
+	if new(big.Float).Abs(d.Big()).Cmp(new(big.Float).Abs(c.Big())) > 0 {
+		larger = d
 	}
 
-	return roundParts(f,
-		quotient(AddExact(MulExact(a, c), MulExact(b, d))),
-		quotient(AddExact(MulExact(b, c), MulExact(a, d).Neg())))
-}
+	k := larger.Big().MantExp(nil)
 
-// roundParts rounds a complex result's two parts to f, a part too small being 0.0,
-// as it is on a VAX with floating underflow faults disabled.
-func roundParts(f Format, re, im Value) (Value, Value, error) {
-	r, err := roundToZero(f, re)
+	// scale is v * 2 ** n, rounded to f; a value too small is 0.0.
+	scale := func(v Value, n int) (Value, error) {
+		r, err := Round(f, FromBig(new(big.Float).SetMantExp(v.Big(), n)))
+		if errors.Is(err, ErrUnderflow) {
+			return Value{}, nil
+		}
+
+		return r, err
+	}
+
+	// Dividing by 2 ** k can't overflow, and c and d are not both 0.
+	cs, _ := scale(c, -k)
+	ds, _ := scale(d, -k)
+
+	re, im, err := ComplexDivSteps(f, a, b, cs, ds)
 	if err != nil {
-		return r, r, err
+		return Value{}, Value{}, err
 	}
 
-	i, err := roundToZero(f, im)
-
-	return r, i, err
-}
-
-func roundToZero(f Format, v Value) (Value, error) {
-	r, err := Round(f, v)
-	if errors.Is(err, ErrUnderflow) {
-		return Value{}, nil
+	// The quotient of the scaled divisor is 2 ** k times too large.
+	if re, err = scale(re, -k); err != nil {
+		return Value{}, Value{}, err
 	}
 
-	return r, err
+	if im, err = scale(im, -k); err != nil {
+		return Value{}, Value{}, err
+	}
+
+	return re, im, nil
 }

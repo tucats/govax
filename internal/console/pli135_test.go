@@ -70,11 +70,10 @@ func TestPLI135Complex(t *testing.T) {
 	}
 }
 
-// TestPLI135Messages is P3: shr135.mar runs on govax and asks about each
-// of the 128 shared message numbers. Its VMS output isn't compared: its
-// texts are what govax's sharedMessages is to be given (DEVIATIONS.md's
-// "[Phase 127] Shared messages"), which, once done, this test will hold
-// govax to.
+// TestPLI135Messages is P3: shr135.mar runs on govax and asks $GETMSG about
+// each of the 128 shared message numbers, under PLI's facility. govax's
+// sharedMessages were taken from VMS 7.1's answers, and are held to them
+// here, line for line; without the VAX's output, the lines' form.
 func TestPLI135Messages(t *testing.T) {
 	t.Parallel()
 
@@ -90,7 +89,9 @@ func TestPLI135Messages(t *testing.T) {
 		}
 	}
 
-	if vms != nil && len(vms) != len(got) {
-		t.Errorf("VMS wrote %d lines, govax %d", len(vms), len(got))
+	for i := range max(len(got), len(vms)) {
+		if vms != nil && at(got, i) != at(vms, i) {
+			t.Errorf("line %d: govax %q, VMS %q", i+1, at(got, i), at(vms, i))
+		}
 	}
 }

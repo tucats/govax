@@ -25,8 +25,11 @@ import (
 // each product and sum rounded as the VAX's instructions round, which is what
 // folding a constant product does too (vaxfloat.ComplexMulSteps). A D or G
 // product calls OTS$MULCD_R3 or OTS$MULCG_R3, and every quotient OTS$DIVC,
-// OTS$DIVCD_R3, or OTS$DIVCG_R3, with the parts by value, and every power
-// one of the OTS$ powers (lowerpower.go).
+// OTS$DIVCD_R3, or OTS$DIVCG_R3, with the parts by value, but one by a REAL or
+// INTEGER (a divisor whose imaginary part is a constant 0.0), which divides
+// each part, as a REAL quotient would be rounded: the routines' formula,
+// (ac + bd) / (c*c + d*d) an instruction at a time, would round twice more.
+// Every power is one of the OTS$ powers (lowerpower.go).
 //
 // A COMPLEX*32, Fortran 90's COMPLEX(16), has two H_floating parts, and its
 // whole value is a Hexa, 32 bytes, which no instruction moves: it is moved
@@ -179,6 +182,15 @@ func (l *lowerer) complexBinary(e *sema.Binary, p Type) (re, im Expr) {
 			arith(Add, p, arith(Mul, p, a, d), arith(Mul, p, b, c))
 
 	case ast.Div:
+		if isZeroConst(d) {
+			// A divisor whose imaginary part is a constant 0.0, a REAL or
+			// INTEGER one converted (or a constant (c, 0.0)), divides each
+			// part: (a / c, b / c).
+			c = l.reusable(c)
+
+			return arith(Div, p, a, c), arith(Div, p, b, c)
+		}
+
 		return l.complexCall(complexQuotients[p], e.T, a, b, c, d)
 	}
 
@@ -214,6 +226,14 @@ func (l *lowerer) hexaQuotient(e *sema.Binary) (re, im Expr) {
 	r, i := parts(result, HFloat)
 
 	return &Load{r}, &Load{i}
+}
+
+// isZeroConst says x is the constant 0.0 (whose bits are all 0 in every
+// format).
+func isZeroConst(x Expr) bool {
+	k, ok := x.(*Const)
+
+	return ok && k.Bits == 0 && k.High == 0
 }
 
 // moveHexa moves the COMPLEX*32 value at src to dst as two octawords, MOVO

@@ -4169,10 +4169,8 @@ An AST routine must be an external procedure, or an internal one that
 uses nothing of the blocks around it (section 7.9). A condition it
 signals is taken by the ON-units of the program it interrupted, as the
 User's Guide's CTRL/C example has it, at AST level. An ON-unit that
-leaves such a condition by GOTO unwinds out of the AST; on govax that
-leaves the AST active, so no other AST is delivered for the rest of the
-image, which is what VMS is being asked about (an AST routine that only
-returns has no such trouble). An AST routine that does stream I/O on a
+leaves such a condition by GOTO unwinds out of the AST, which ends it:
+the next AST is delivered as soon as it is due, as on VMS. An AST routine that does stream I/O on a
 file the interrupted program is in the middle of using fails as recursive
 I/O (`%PLI-I-RECURSIO`), as any I/O within I/O does.
 
@@ -5356,8 +5354,9 @@ _$ PCPLOT,PCSTATE
 `/G_FLOAT` matters: PCALC's FLOAT BINARY(53) is then G_floating, fcalc's
 REAL(8), whose range reaches past 1E300; under D_floating it would end
 near 1E38. PCALC does fcalc's arithmetic in fcalc's order, and where fcalc
-leans on Fortran's COMPLEX type (a product rounded once from its exact
-value, MTHRTL's complex magnitude and square root) it does the same: so
+leans on Fortran's COMPLEX type (a product as VMS's OTS$MULCG_R3 computes
+it, each product rounded before the sum, and MTHRTL's complex magnitude and
+square root) it does the same: so
 every number it prints is fcalc's, to the last digit. It was built in
 every mode the compiler has (`/OPTIMIZE` both ways, both paging modes,
 `/CHECK=ALL`, and `/DEBUG`), and each build printed fcalc's lines for each

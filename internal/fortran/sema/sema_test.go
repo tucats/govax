@@ -1909,10 +1909,11 @@ func TestParameterValues(t *testing.T) {
 		{"COMPLEX P", "(1, 2) * (3, 4)", "(-5.0, 10.0)"},
 		{"COMPLEX P", "(1, 2) / (3, 4)", "(0.44, 0.08)"},
 		// A COMPLEX*8 product rounds each product before the sum, as its
-		// in-line code does, where ** is OTS$POWCJ's, rounded once: with
-		// 1.0000001 (1+2^-23), the real part is 2^-22, or 2^-22+2^-45.
+		// in-line code does, and so does ** (OTS$POWCJ multiplies as the
+		// OTS$ products do): with 1.0000001 (1+2^-23), the real part is
+		// 2^-22, where rounding once would make it 2^-22+2^-45.
 		{"COMPLEX P", "(1.0000001, 1.0) * (1.0000001, 1.0)", "(2.3841858E-07, 2.0000002)"},
-		{"COMPLEX P", "(1.0000001, 1.0) ** 2", "(2.384186E-07, 2.0000002)"},
+		{"COMPLEX P", "(1.0000001, 1.0) ** 2", "(2.3841858E-07, 2.0000002)"},
 		{"COMPLEX P", "(0.0, 1.0) ** 2", "(-1.0, 0.0)"},
 		{"COMPLEX P", "(0.0, 1.0) ** (-1)", "(0.0, -1.0)"},
 		{"COMPLEX P", "CONJG((1.0, 2.0))", "(1.0, -2.0)"},

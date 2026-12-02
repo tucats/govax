@@ -302,6 +302,17 @@ func (env *Environment) finishUnwind(d *conditionDispatch) (uint32, error) {
 	// are removed (callback.go).
 	env.abandonShimCallsBelow(survivor)
 
+	// An AST whose frame (ast.go) lies below the surviving frame is
+	// unwound with it: the unwind leaves the AST routine without
+	// returning through the AST exit, so the AST ends here, and the next
+	// one in its mode can be delivered. VMS 7.1 does so: after a handler
+	// unwinds out of an AST routine to the program it interrupted, a new
+	// $DCLAST is delivered at once (testdata/pli130).
+	ast := &env.Process.ast
+	if mode := c.PSL().CurMod(); ast.active[mode] && ast.frame[mode] < survivor {
+		ast.active[mode] = false
+	}
+
 	c.SetGPR(registers.R1, r1)
 	c.SetGPR(registers.FP, u.frames[0])
 	c.SetGPR(registers.PC, ret)

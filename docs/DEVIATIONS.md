@@ -2274,20 +2274,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   (SHR$) messages, numbers ^X200 to ^X27F. govax has the system messages but only the shared
   messages its utilities report (`sharedMessages`), so 103 of VMS 7.1's (APPENDED, BADDATA,
   BEGIN, CLOSEIN, ...) have no message on govax. Their texts weren't asked for, so they can't be
-  added from this probe. Three system identifications are longer on govax, whose table is VMS
-  7.3's, than VMS 7.1's 15 characters: TARGET_GOTO_UNWIND (VMS 7.1's TARGET_GOTO_UNW),
-  WAIT_CALLERS_MODE (WAIT_CALLERS_MO), SLICING_DISABLED (SLICING_DISABLE). `TestPLIMessagesAsVMS`
-  lists both kinds as known.
-- **Status**: open.
+  added from this probe. *(Resolved in Phase 135: `testdata/pli135`'s P3 asked `$GETMSG` for each
+  number, and `sharedMessages` is now VMS 7.1's whole table, ^X200 to ^X273, held to it by
+  `TestPLI135Messages`. It corrected one of govax's: SHR$_NOFILES is "no files selected", where
+  govax had DIRECTORY's own "no files found".)* Three system identifications are longer on govax,
+  whose table is VMS 7.3's, than VMS 7.1's 15 characters: TARGET_GOTO_UNWIND (VMS 7.1's
+  TARGET_GOTO_UNW), WAIT_CALLERS_MODE (WAIT_CALLERS_MO), SLICING_DISABLED (SLICING_DISABLE).
+  `TestPLIMessagesAsVMS` lists them as known.
+- **Status**: kept for the three identifications, which are VMS 7.3's; the shared messages are
+  resolved.
 
-### [Phase 130] An AST unwound by a condition handler stays active
-
-- **Where**: `internal/corevms`'s `$UNWIND` and AST delivery; `testdata/pli130`'s test 2 (a handler
-  that `$UNWIND`s out of an AST routine to the main routine, then a third `$DCLAST`).
-- **What**: on govax the AST that was unwound stays active: no user-mode AST is delivered for the
-  rest of the image, the third AST not at once and not after `$SETAST(1)` (which answers
-  SS$_WASSET). For PL/I, an ON-unit that takes a condition signaled at AST level and leaves by
-  GOTO leaves ASTs blocked. Whether VMS does the same (nothing returns through the AST's exit to
-  clear it) is the probe's question, not yet run on the VAX; if VMS delivers the third AST, the
-  unwind is to clear the AST's active state.
-- **Status**: open: waiting for `testdata/pli130`'s VAX run.

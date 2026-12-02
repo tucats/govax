@@ -106,3 +106,18 @@ not its caller, so RESUME ran in DRIVER's frame and MAIN's code after
 the call ran twice. VSI's text says so (a depth counts frames from the
 signaler; none given is the establisher's caller); the probe now gives
 none.
+
+## The VAX run (2026-12-02)
+
+Run on VMS 7.1 (a simh VAX 8600) with Phase 135's probe round
+(`testdata/pli135`); `vax/` holds its log and output (the clock was about
+10 hours off, so the times in the log mean nothing). VMS's lines match
+the rehearsal's but the last two:
+
+    T2 DCLAST 00000001 ran=1
+    T2 SETAST 00000009 ran=1
+
+VMS delivers the third AST at once: the unwind out of AST2
+ends that AST, though nothing returned through the AST's exit. govax's
+`$UNWIND` now does the same (`corevms`'s `finishUnwind`), and
+`TestPLI130Probe` holds every line to VMS's.

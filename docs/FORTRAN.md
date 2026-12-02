@@ -1546,11 +1546,17 @@ FORTRAN run-time library, which could be run:
 - A COMPLEX\*8 product is computed in line, as
   `(ac - bd, ad + bc)` with each product and sum rounded to F_floating, since
   MTHRTL has no routine for it; a COMPLEX\*16 product calls `OTS$MULCD_R3`
-  (or `OTS$MULCG_R3`), and every COMPLEX quotient `OTS$DIVC`, `OTS$DIVCD_R3`,
-  or `OTS$DIVCG_R3`, whose parts are each computed exactly and rounded once.
-  A constant expression's product or quotient is computed the same way, so it
-  has the value the program would compute; a COMPLEX\*8 product can differ
-  from the exactly rounded one in a part's last bit.
+  (or `OTS$MULCG_R3`), and a COMPLEX quotient `OTS$DIVC`, `OTS$DIVCD_R3`,
+  or `OTS$DIVCG_R3`. The routines work the same way, an instruction at a
+  time: `(ac - bd, ad + bc)`, and for a quotient `c*c + d*d`, then
+  `(ac + bd)` and `(bc - ad)` each divided by it, with c and d first scaled
+  by a power of two so the sum of squares can't overflow or underflow. (On
+  VMS 7.1, `OTS$MULCG_R3` and `OTS$DIVCG_R3` give the same bits.) So a
+  part can differ from the exactly rounded value in its last bit. A
+  quotient by a REAL or INTEGER, whose imaginary part is a constant 0.0,
+  divides each part instead, as a REAL quotient is rounded. A constant
+  expression's product or quotient is computed the same way, so it has the
+  value the program would compute.
 - A power is computed by MTHRTL's `OTS$` routines (`OTS$POWJJ`, `OTS$POWRJ`,
   `OTS$POWDD`, `OTS$POWCJ`, and the rest), but for an INTEGER or REAL base
   with a constant exponent from 1 to 8, which is multiplied out in line:
@@ -1561,7 +1567,8 @@ FORTRAN run-time library, which could be run:
   `2.0 ** (-127)` is in range though `2.0 ** 127` isn't. A positive power has
   VMS's exact bits. A negative one can differ from VMS's routine in its last bit
   (70 of 192 values tried), whose method couldn't be found. A COMPLEX power is
-  always called, its products' parts rounded once. An INTEGER\*2 to an
+  always called, its products and quotients computed as the routines
+  above compute them. An INTEGER\*2 to an
   INTEGER\*2 power (or to a small constant) is an INTEGER\*2, so with `I2` at
   10, `I2**5` wraps to -31072; in line, an INTEGER power that overflows wraps,
   where the routine signals `SS$_INTOVF`. A REAL\*4 and a REAL\*8 are

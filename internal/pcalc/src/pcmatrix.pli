@@ -30,12 +30,11 @@
      and the eigenvalues are scaled back.
 
    Plain complex arithmetic. fcalc uses Fortran 90's COMPLEX type here,
-   whose product VMS's FORTRAN computes by OTS$MULCG_R3, each part of
-   (ac - bd) + (ad + bc)i rounded once from its exact value. PL/I's
-   arithmetic rounds each product as it is made, which can leave a last bit
-   different, so PCALC's CMUL computes the parts in H_floating (FLOAT
-   BINARY(113) under /G_FLOAT), where a product of two G_floating numbers
-   is exact, and rounds once to G_floating as it stores them. A complex
+   whose product VMS's FORTRAN computes by OTS$MULCG_R3. That routine
+   works (ac - bd) + (ad + bc)i an instruction at a time, each product
+   rounded to G_floating before the sum (bit for bit on VMS 7.1), which is
+   just what PL/I's arithmetic on FLOAT BINARY(53) does, so PCALC's CMUL
+   writes the parts as they read. A complex
    number's magnitude and square root are MTHRTL's MTH$CGABS and
    MTH$CGSQRT, as Fortran's ABS and SQRT of a COMPLEX are.
 
@@ -286,18 +285,17 @@ END IDENTITY;
 /* ------------------------------------------------------------------
    Plain complex arithmetic, for the safe band and the eigenvalues. */
 
-/* CMUL is X * Y, each part rounded once (see the file's heading): the
-   products of G_floating parts are exact in H_floating. */
+/* CMUL is X * Y as OTS$MULCG_R3 computes it (see the file's heading):
+   each product rounded, then the difference and the sum. Z may be X or Y,
+   so the parts are worked before either is stored. */
 CMUL: PROCEDURE(X, Y, Z);
     DECLARE (1 X, 1 Y, 1 Z) LIKE CNUM;
-    DECLARE (A, B, C, D) FLOAT BINARY(113);
+    DECLARE (R, I) FLOAT BINARY(53);
 
-    A = X.RE;
-    B = X.IM;
-    C = Y.RE;
-    D = Y.IM;
-    Z.RE = A * C - B * D;
-    Z.IM = A * D + B * C;
+    R = X.RE * Y.RE - X.IM * Y.IM;
+    I = X.RE * Y.IM + X.IM * Y.RE;
+    Z.RE = R;
+    Z.IM = I;
 END CMUL;
 
 /* CONJ is X's conjugate. */

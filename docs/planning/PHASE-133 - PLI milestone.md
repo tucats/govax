@@ -653,7 +653,9 @@ accepted.
   real one is done part by part, as FORTRAN does. Unconfirmed: CMUL's
   difference of products is rounded to H's 113 bits before G's 53, a
   double rounding that OTS$MULCG_R3's single one could differ from in a
-  last bit in rare cases; the twins show none. Fortran's SUM and
+  last bit in rare cases; the twins show none. *(Resolved in Phase 135:
+  VMS's OTS$MULCG_R3 rounds each product before the sum, bit for bit on
+  96 pairs, and CMUL now does the same in G_floating.)* Fortran's SUM and
   DOT_PRODUCT are sums from the first term, in that order. IS_ZERO, which
   FCPOLY and FCMATRIX each keep privately, is PCVALUES' once: an external
   procedure's name is the whole program's (LINK found it twice). Found
@@ -870,7 +872,8 @@ session is fcalc's, line for line (2026-12-02). Left for later:
 - **CMUL's double rounding** (subtask 9): the H_floating difference of
   two exact products is rounded to 113 bits, then to 53, where
   OTS$MULCG_R3 rounds once; no twin or script shows a difference, but it
-  is unconfirmed.
+  is unconfirmed. *(Resolved in Phase 135: OTS$MULCG_R3 rounds each
+  product; CMUL now computes as it does.)*
 - **FILELOOP**: fcalc's INQUIRE OPENED= is true of a file open for LOG or
   SAVE too; PCALC asks only of the files running.
 - **The debugger** flattens a file's declarations into each external

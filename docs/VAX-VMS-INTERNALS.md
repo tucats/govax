@@ -2698,6 +2698,14 @@ and PSL, and switches back to the interrupted mode, never to one more
 privileged than the AST's, whatever the frame says. The interrupted
 instruction stream goes on.
 
+An AST routine may also never return: a condition handler can `$UNWIND`
+out of it into the program it interrupted (section 10.7's unwinding goes
+through each frame's RET, and the AST routine's RET is redirected like any
+other). Nothing then passes through `SYS$CLRAST`, so the unwind itself
+ends the AST: when the frame that receives control lies above the AST's
+six longwords, the mode's AST is no longer running (`finishUnwind`), and
+the next one is delivered at once, as VMS 7.1 does.
+
 The PCB's ASTLVL field, which on a VAX tells REI when to request the AST
 delivery interrupt, is always 4 ("none pending") in govax: delivery is the
 engine's question at every boundary, not an interrupt. Image rundown

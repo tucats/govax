@@ -61,13 +61,32 @@ there is no VAX-11 PL/I to run (A.9), and these questions are VMS's.
    `testdata/pli135/vax/`, and `pli130.log` and `pli130-vax.txt` into
    `testdata/pli130/vax/`.
 
+## The VAX run (2026-12-02)
+
+Run on VMS 7.1 (a simh VAX 8600) by the author; `vax/` holds the log and
+output. The VAX's clock was about 10 hours off, so the times the log shows
+mean nothing.
+
+- **P1:** VMS delivers the third AST at once (`testdata/pli130/README.md`);
+  govax's unwind now ends the AST.
+- **P2:** every one of the 192 results is the instruction-at-a-time form:
+  `(ac - bd, ad + bc)` with each product rounded before the sum, and for a
+  quotient `c*c + d*d`, then `(ac + bd)` and `(bc - ad)` each divided by
+  it. govax's exact-then-rounded parts differed in a last bit in 133 of
+  them. testdata/mth77's limit cases add that the divisor is scaled by a
+  power of two first. govax's OTS$MULCx and OTS$DIVCx now compute so
+  (`vaxfloat.ComplexMulSteps`, `ComplexDivScaled`), and so does PCALC's
+  CMUL.
+- **P3:** 116 numbers, ^X200 to ^X273, have a message; the 12 after are
+  NOMSG (status ^X621, SS$_MSGNOTFND). govax's `sharedMessages` is now that
+  table.
+
 ## The tests
 
-`internal/console`'s `TestPLI135Complex` runs `cmplx135.mar` on govax and,
-once `vax/cmplx135-vax.txt` is there, holds govax's OTS$MULCG_R3 and
-OTS$DIVCG_R3 to VMS's, line for line; until then, the lines' form.
-`TestPLI135Messages` runs `shr135.mar` and checks its form; VMS's texts are
-for govax's message table, after which govax is held to them.
+`internal/console`'s `TestPLI135Complex` runs `cmplx135.mar` on govax and
+holds govax's OTS$MULCG_R3 and OTS$DIVCG_R3 to VMS's, line for line;
+`TestPLI135Messages` runs `shr135.mar` and holds govax's `$GETMSG` to
+VMS's, line for line. (Without `vax/`, each checks only the lines' form.)
 `TestPLI130Probe` is P1's.
 
 Regenerate `cmplx135.mar` (its pairs come from a fixed seed, so it doesn't
