@@ -227,10 +227,14 @@ func TestPLIHostFiles(t *testing.T) {
 	}
 
 	mar := filepath.Join(dir, "hello.mar")
+<<<<<<< HEAD
 	// The object goes beside the source here, not to the default
 	// directory, which for a test is the package's.
 	object := filepath.Join(dir, "hello.obj")
 	if err := c.PLI(PLIOptions{Sources: FortranSources(src), SourceHost: true, Macro: mar, MacroGiven: true, Object: object}); err != nil {
+=======
+	if err := c.PLI(PLIOptions{Sources: FortranSources(src), SourceHost: true, Macro: mar, MacroGiven: true}); err != nil {
+>>>>>>> 5dc9c870dfe32eebbfa244a02c881d4dfc837a9b
 		t.Fatal(err)
 	}
 
@@ -551,7 +555,11 @@ func TestPLIIncludeHost(t *testing.T) {
 	}
 
 	mar := filepath.Join(t.TempDir(), "main.mar")
+<<<<<<< HEAD
 	if err := c.PLI(PLIOptions{Sources: FortranSources(filepath.Join(dir, "main.pli")), SourceHost: true, Macro: mar, MacroGiven: true, NoObject: true}); err != nil {
+=======
+	if err := c.PLI(PLIOptions{Sources: FortranSources(filepath.Join(dir, "main.pli")), SourceHost: true, Macro: mar, MacroGiven: true}); err != nil {
+>>>>>>> 5dc9c870dfe32eebbfa244a02c881d4dfc837a9b
 		t.Fatal(err)
 	}
 
