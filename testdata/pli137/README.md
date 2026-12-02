@@ -53,6 +53,9 @@ prints each of fcalc's scripts' lines as `TestPcalcMilestone` holds them, writes
 `testdata/fcalc/expected` holds, and runs `ONESHOT.COM` as `oneshot.out` says; and every
 program prints its `name.out` (a variant, its expected file after what PLI said), but for
 `pli137FileDifferences`.
+To run side by side, the test splits the procedure into three parts (`pli137Shards`), each
+with PLIGRTL's build and a third of the units (PCALC's two builds in the first two), each on
+a volume of its own; the checks read their logs' sections joined as one run's.
 
 ## What writing a file changes
 

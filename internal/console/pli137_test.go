@@ -2,9 +2,11 @@ package console
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -90,20 +92,127 @@ func sortedLines(text string) []string {
 	return lines
 }
 
-// runPLI137 builds the volume as exchange.cmd does and runs PLI137.COM on it,
-// returning the log.
-func runPLI137(t *testing.T) (string, *Console, *Dispatcher) {
-	t.Helper()
+// pli137Shards is how many pieces the tests split PLI137.COM into, each run on a volume
+// of its own in a process of its own, so the pieces run side by side (the 30-second
+// rule). Run whole, the procedure takes some 16 seconds alone and over 30 beside the
+// rest of the console suite; each piece builds the volume and PLIGRTL (some 4
+// seconds), then a third of the units.
+const pli137Shards = 3
 
-	// gen.go's headers and directories.
-	return runVMSRound(t, "pli137", 200000, "PLI137", rms.ContainerSpace{Headers: 6000, Directories: 800})
+// pli137UnitStart is the first line of one of PLI137.COM's units, which run
+// independently of each other, each in a directory of its own: a PCALC build's block,
+// which starts with its bare name's section ("==== PCALCN"; its scripts' sections
+// have a dot), or a program's run by ONE or LINKS.
+var pli137UnitStart = regexp.MustCompile(`^\$ (WRITE SYS\$OUTPUT "==== PCALCN?"|CALL ONE |CALL LINKS )`)
+
+// pli137ShardProcedure is shard's part of PLI137.COM (text): what comes before the
+// first unit (PLIGRTL's build), the shard's units, and what comes after the last (END
+// and the subroutines). The units are dealt to the shards in turn, PCALC's two builds,
+// the longest, to the first two.
+func pli137ShardProcedure(text string, shard int) string {
+	lines := strings.Split(text, "\n")
+
+	end := slices.Index(lines, `$ WRITE SYS$OUTPUT "==== END"`)
+	first := slices.IndexFunc(lines, pli137UnitStart.MatchString)
+
+	var starts []int
+
+	for i := first; i < end; i++ {
+		if pli137UnitStart.MatchString(lines[i]) {
+			starts = append(starts, i)
+		}
+	}
+
+	part := slices.Clone(lines[:first])
+
+	for u, at := range starts {
+		if u%pli137Shards != shard {
+			continue
+		}
+
+		next := end
+		if u+1 < len(starts) {
+			next = starts[u+1]
+		}
+
+		part = append(part, lines[at:next]...)
+	}
+
+	part = append(part, lines[end:]...)
+
+	return strings.Join(part, "\n")
 }
 
-// pli137Log is the procedure's log, run once in a whole go test run (sharedRoundLog).
-func pli137Log(t *testing.T) string {
+// runPLI137Shard is a function that builds the volume as exchange.cmd does and runs
+// shard's part of PLI137.COM on it, in PLI137.COM's place.
+func runPLI137Shard(shard int) func(t *testing.T) (string, *Console, *Dispatcher) {
+	return func(t *testing.T) (string, *Console, *Dispatcher) {
+		t.Helper()
+
+		text, err := os.ReadFile(filepath.Join(testdataDir, "pli137", "pli137.com"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		host := filepath.Join(t.TempDir(), "pli137.com")
+		if err := os.WriteFile(host, []byte(pli137ShardProcedure(string(text), shard)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		// gen.go's headers and directories. The copy makes a new version of
+		// PLI137.COM, which @PLI137 runs.
+		return runVMSRound(t, "pli137", 200000, "PLI137", rms.ContainerSpace{Headers: 6000, Directories: 800},
+			`COPY/QUIET "`+host+`"/HOST PLI137.COM`)
+	}
+}
+
+// pli137ShardLog is shard's log, run once in a whole go test run (sharedRoundLog).
+func pli137ShardLog(t *testing.T, shard int) string {
 	t.Helper()
 
-	return sharedRoundLog(t, "pli137", runPLI137)
+	return sharedRoundLog(t, fmt.Sprintf("pli137-%d", shard), runPLI137Shard(shard))
+}
+
+// runPLI137Shards runs PLI137.COM's shards side by side, each a subtest in a process
+// of its own, and returns when all have finished; a test that reads the sections
+// (pli137LogSections) calls it first and reads them in a subtest after it.
+func runPLI137Shards(t *testing.T) {
+	t.Helper()
+
+	t.Run("shards", func(t *testing.T) {
+		for shard := range pli137Shards {
+			t.Run(fmt.Sprint(shard), func(t *testing.T) {
+				if testproc.Isolate(t) {
+					return
+				}
+
+				if _, ok := ftn86Sections(pli137ShardLog(t, shard))["END"]; !ok {
+					t.Errorf("shard %d didn't reach the procedure's end", shard)
+				}
+			})
+		}
+	})
+}
+
+// pli137LogSections are the sections of PLI137.COM's log as one run of the whole
+// procedure would write them, from its shards' logs. Each shard builds PLIGRTL and
+// reaches END on its own, and must say there what the first did.
+func pli137LogSections(t *testing.T) map[string]string {
+	t.Helper()
+
+	sections := map[string]string{}
+
+	for shard := range pli137Shards {
+		for name, text := range ftn86Sections(pli137ShardLog(t, shard)) {
+			if before, ok := sections[name]; ok && before != text {
+				t.Errorf("shard %d's %s section is:\n%s\nan earlier shard's:\n%s", shard, name, text, before)
+			}
+
+			sections[name] = text
+		}
+	}
+
+	return sections
 }
 
 // pli137Expected is what one of the corpus's sections must print, by the directory
@@ -187,16 +296,25 @@ func pli137RunPart(text string) string {
 // testdata/fcalc/expected holds, and runs ONESHOT.COM as oneshot.out says; and each
 // corpus program, module program, and variant prints what the corpus says it should,
 // but for pli137FileDifferences, which it's held to as well.
+//
+// The procedure runs in shards (runPLI137Shards); the checks run in a subtest after
+// them.
 func TestPLI137Procedure(t *testing.T) {
+	testproc.Parallel(t)
+	runPLI137Shards(t)
+	t.Run("check", checkPLI137Procedure)
+}
+
+// checkPLI137Procedure is TestPLI137Procedure's checks of the whole procedure's log.
+func checkPLI137Procedure(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 
-	log := pli137Log(t)
-	sections := ftn86Sections(log)
+	sections := pli137LogSections(t)
 
 	if _, ok := sections["END"]; !ok {
-		t.Fatalf("the procedure didn't reach its end:\n%.2000s", log)
+		t.Fatal("the procedure didn't reach its end")
 	}
 
 	for line := range strings.SplitSeq(strings.TrimRight(sections["PLIGRTL"], "\n"), "\n") {

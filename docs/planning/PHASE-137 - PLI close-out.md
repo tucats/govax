@@ -52,7 +52,9 @@ The PL/I program finished and checked on a real VAX:
 2. **The round on the simh VAX**; the oracle; fixes for what it finds.
 3. **PLI.md finished.** (done 2026-12-02)
 4. **PLI-INTERNALS.md finished.** (done 2026-12-02)
-5. **The test suite's timing check; PLAN.md's summary; the close-out.**
+5. **The test suite's timing check** (done 2026-12-02). Split from the
+   old subtask 5 at its start.
+6. **PLAN.md's summary; the close-out.**
 
 ## Progress log
 
@@ -119,3 +121,14 @@ The PL/I program finished and checked on a real VAX:
   wait for subtask 2); section 22 is the map of the source: the compiler's
   packages and their main files, what it shares with FORTRAN, PLIGRTL,
   the command, the debugger's part, PCALC, and the tests.
+- **2026-12-02, subtask 5:** `tools/testtimes` over every PL/I test
+  (`internal/pli/...`, `plirtl`, `pcalc`, `debugger`, and `dclcmd`'s and
+  `internal/console`'s PL/I and PCALC tests, 666 in all): none over 30
+  seconds run alone, the slowest `TestPLI137Procedure` at 17.8. In the
+  whole suite (`go test ./...`, every test passing) it took 31.7, over the
+  rule, so it now runs in three shards as TestF90RProcedure does
+  (`pli137Shards`: the units dealt in turn, PCALC's two builds to the first
+  two), each with the volume and PLIGRTL's build: 8.6, 9.3, and 3.5
+  seconds alone, the check after them 0.04. Subtask 1's "runs it whole"
+  no longer holds. The old subtask 5 split: the summary and close-out are
+  subtask 6, after the round.
