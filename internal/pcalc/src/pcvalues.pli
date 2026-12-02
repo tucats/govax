@@ -1,0 +1,928 @@
+/* PCALC: values and their arithmetic (fcalc's module FCVALUES).
+
+   A VALUE is a complex number and an error code (PCVALUES.INC): an
+   operation that fails gives a value with its error set, and an operation
+   on such a value passes the error on, as an IEEE NaN would, so the
+   evaluator need only look at the last value it gets to know whether
+   everything before it went well.
+
+   Arithmetic never goes near the machine's limits (PCKINDS.INC): each
+   operation on the real parts is done by R_ADD, R_MUL, or R_DIV, which
+   check their operands first, report a result past LIMIT as an overflow,
+   and give zero for one below SMALL, without the machine ever overflowing
+   or underflowing. So the same expression gives the same value, or the
+   same error, whatever the machine, and nothing PCALC computes traps. The
+   checks are comparisons made before an operation, never after: on a VAX
+   the operation itself would already have stopped the program. For a
+   product x*y, |x*y| > LIMIT exactly when |y| > LIMIT/|x| (for |x| of 1 or
+   more), and LIMIT/|x| can't overflow; that rewriting of a test so it is
+   safe to compute is the main trick of this file.
+
+   fcalc gives the operators +, -, *, / and ** meanings for its VALUE type,
+   so its evaluator writes a + b. PL/I has no such thing: PCALC's evaluator
+   calls V_ADD(A, B, R) itself.
+
+   A note on results. Each procedure that makes a VALUE builds it in a
+   variable of its own, V, and gives it to its last argument, R, only at
+   the end. A caller may pass the same variable twice, CALL V_ADD(A, A, A),
+   since a structure is passed by reference: the parameters A and R are then
+   the same storage, and R mustn't change until A has been read. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+
+/* ------------------------------------------------------------------
+   Making values. */
+
+REAL_VALUE: PROCEDURE(X, R);
+    DECLARE X FLOAT BINARY(53), 1 R LIKE VALUE;
+
+    CALL COMPLEX_VALUE(X, 0, R);
+END REAL_VALUE;
+
+/* COMPLEX_VALUE makes a value of two parts: a part past LIMIT is an
+   overflow, and one below SMALL zero. (fcalc's CLEAN does this for a
+   computed complex number; CLEAN below does it for a CNUM.) */
+COMPLEX_VALUE: PROCEDURE(X, Y, R);
+    DECLARE (X, Y) FLOAT BINARY(53), 1 R LIKE VALUE;
+    DECLARE 1 V LIKE VALUE;
+
+    IF ABS(X) > LIMIT | ABS(Y) > LIMIT THEN DO;
+        CALL ERROR_VALUE(E_OVERFLOW, R);
+        RETURN;
+    END;
+
+    V.Z.RE = X;
+    V.Z.IM = Y;
+    IF ABS(X) < SMALL THEN V.Z.RE = 0;
+    IF ABS(Y) < SMALL THEN V.Z.IM = 0;
+    V.ERR = 0;
+    R = V;
+END COMPLEX_VALUE;
+
+ERROR_VALUE: PROCEDURE(CODE, R);
+    DECLARE CODE FIXED BINARY(31), 1 R LIKE VALUE;
+
+    R.Z.RE = 0;
+    R.Z.IM = 0;
+    R.ERR = CODE;
+END ERROR_VALUE;
+
+/* CLEAN makes a computed number a value. */
+CLEAN: PROCEDURE(Z, R);
+    DECLARE 1 Z LIKE CNUM, 1 R LIKE VALUE;
+
+    CALL COMPLEX_VALUE(Z.RE, Z.IM, R);
+END CLEAN;
+
+/* ------------------------------------------------------------------
+   What a value is. A BIT(1) value is PL/I's truth value: '1'B true,
+   '0'B false; a comparison gives one, and IF tests one. */
+
+IS_REAL: PROCEDURE(V) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 V LIKE VALUE;
+
+    RETURN(V.Z.IM = 0);
+END IS_REAL;
+
+/* IS_WHOLE: a real value that is a whole number. TRUNC drops a number's
+   fraction, toward zero. */
+IS_WHOLE: PROCEDURE(V) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 V LIKE VALUE;
+
+    IF ^IS_REAL(V) | ABS(V.Z.RE) >= WHOLE_LIMIT THEN RETURN('0'B);
+    RETURN(TRUNC(V.Z.RE) = V.Z.RE);
+END IS_WHOLE;
+
+/* TRUTH: a value is true if it isn't zero. */
+TRUTH: PROCEDURE(V) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 V LIKE VALUE;
+
+    RETURN(V.Z.RE ^= 0 | V.Z.IM ^= 0);
+END TRUTH;
+
+LOGICAL_VALUE: PROCEDURE(B, R);
+    DECLARE B BIT(1) ALIGNED, 1 R LIKE VALUE;
+
+    IF B THEN CALL REAL_VALUE(1, R);
+    ELSE CALL REAL_VALUE(0, R);
+END LOGICAL_VALUE;
+
+/* ------------------------------------------------------------------
+   The guarded operations on real numbers. Each takes ERR, which it sets to
+   E_OVERFLOW or E_DIVZERO if it is zero and the operation fails, and gives
+   a result whose magnitude is zero or between SMALL and LIMIT. Only the
+   first error is kept, so a chain of operations can share one ERR and
+   report what went wrong first.
+
+   A result smaller than SMALL becomes 0. The comparisons are arranged so
+   the machine itself never computes a value below its own smallest number:
+   compiled to check underflow, a VAX faults on that. */
+
+R_ADD: PROCEDURE(X, Y, ERR) RETURNS(FLOAT BINARY(53));
+    DECLARE (X, Y) FLOAT BINARY(53), ERR FIXED BINARY(31);
+    DECLARE S FLOAT BINARY(53);
+    DECLARE SCALE FLOAT BINARY(53) STATIC INITIAL(1.0E20);
+
+    IF MAX(ABS(X), ABS(Y)) < 1.0000000E-280 THEN DO;
+        /* Two values this small could leave a difference below the VAX's
+           smallest number: add them scaled up instead. */
+        S = X * SCALE + Y * SCALE;
+        IF ABS(S) >= SMALL * SCALE THEN RETURN(S / SCALE);
+        RETURN(0);
+    END;
+
+    S = X + Y;
+    IF ABS(S) > LIMIT THEN DO;
+        IF ERR = 0 THEN ERR = E_OVERFLOW;
+        RETURN(0);
+    END;
+    IF ABS(S) >= SMALL THEN RETURN(S);
+    RETURN(0);
+END R_ADD;
+
+R_MUL: PROCEDURE(X, Y, ERR) RETURNS(FLOAT BINARY(53));
+    DECLARE (X, Y) FLOAT BINARY(53), ERR FIXED BINARY(31);
+    DECLARE (AX, AY) FLOAT BINARY(53);
+
+    AX = ABS(X);
+    AY = ABS(Y);
+    IF AX = 0 | AY = 0 THEN RETURN(0);
+
+    IF AX >= 1 THEN DO;
+        IF AY > LIMIT / AX THEN DO;
+            IF ERR = 0 THEN ERR = E_OVERFLOW;
+            RETURN(0);
+        END;
+    END;
+    ELSE IF AY < SMALL / AX THEN RETURN(0);
+
+    RETURN(X * Y);
+END R_MUL;
+
+R_DIV: PROCEDURE(X, Y, ERR) RETURNS(FLOAT BINARY(53));
+    DECLARE (X, Y) FLOAT BINARY(53), ERR FIXED BINARY(31);
+    DECLARE (AX, AY) FLOAT BINARY(53);
+
+    AX = ABS(X);
+    AY = ABS(Y);
+    IF AY = 0 THEN DO;
+        IF ERR = 0 THEN ERR = E_DIVZERO;
+        RETURN(0);
+    END;
+    IF AX = 0 THEN RETURN(0);
+
+    IF AY >= 1 THEN DO;
+        IF AX < SMALL * AY THEN RETURN(0);
+    END;
+    ELSE IF AX > LIMIT * AY THEN DO;
+        IF ERR = 0 THEN ERR = E_OVERFLOW;
+        RETURN(0);
+    END;
+
+    RETURN(X / Y);
+END R_DIV;
+
+/* C_ABS is a complex number's magnitude, never squaring a part that could
+   overflow or underflow. N is negligible beside M when N <= M * 1E-17;
+   for M below 1 that product could underflow, so the test is made as
+   N * 1E17 <= M there. */
+C_ABS: PROCEDURE(Z) RETURNS(FLOAT BINARY(53));
+    DECLARE 1 Z LIKE CNUM;
+    DECLARE (M, N, Q) FLOAT BINARY(53), SMALL_PART BIT(1) ALIGNED;
+
+    M = MAX(ABS(Z.RE), ABS(Z.IM));
+    N = MIN(ABS(Z.RE), ABS(Z.IM));
+    IF M >= 1 THEN SMALL_PART = N <= M * 1.0E-17;
+    ELSE SMALL_PART = N * 1.0E17 <= M;
+
+    IF SMALL_PART THEN RETURN(M);
+    Q = N / M;
+    RETURN(M * SQRT(1 + Q * Q));
+END C_ABS;
+
+/* ------------------------------------------------------------------
+   The guarded operations on complex numbers, built on those on real
+   numbers. Each takes ERR as R_ADD does. The value operations below apply
+   them to VALUEs; PCMATRIX applies them to the elements of matrices.
+   Each computes its parts into variables first, in order, then stores
+   them: Z may be X or Y. */
+
+C_ADD: PROCEDURE(X, Y, ERR, Z);
+    DECLARE (1 X, 1 Y, 1 Z) LIKE CNUM, ERR FIXED BINARY(31);
+    DECLARE (A, B) FLOAT BINARY(53);
+
+    A = R_ADD(X.RE, Y.RE, ERR);
+    B = R_ADD(X.IM, Y.IM, ERR);
+    Z.RE = A;
+    Z.IM = B;
+END C_ADD;
+
+/* (Negating a number is exact, so X - Y is X + (-Y).) */
+C_SUB: PROCEDURE(X, Y, ERR, Z);
+    DECLARE (1 X, 1 Y, 1 Z) LIKE CNUM, ERR FIXED BINARY(31);
+    DECLARE 1 MINUS LIKE CNUM;
+
+    MINUS.RE = -Y.RE;
+    MINUS.IM = -Y.IM;
+    CALL C_ADD(X, MINUS, ERR, Z);
+END C_SUB;
+
+/* C_MUL: (p + qi)(r + si) = (pr - qs) + (ps + qr)i. */
+C_MUL: PROCEDURE(X, Y, ERR, Z);
+    DECLARE (1 X, 1 Y, 1 Z) LIKE CNUM, ERR FIXED BINARY(31);
+    DECLARE (P, Q, R, S, PR, QS, PS, QR) FLOAT BINARY(53);
+
+    P = X.RE;
+    Q = X.IM;
+    R = Y.RE;
+    S = Y.IM;
+    PR = R_MUL(P, R, ERR);
+    QS = R_MUL(Q, S, ERR);
+    PR = R_ADD(PR, -QS, ERR);
+    PS = R_MUL(P, S, ERR);
+    QR = R_MUL(Q, R, ERR);
+    Z.RE = PR;
+    Z.IM = R_ADD(PS, QR, ERR);
+END C_MUL;
+
+/* C_DIV divides by Smith's method, which scales by the divisor's larger
+   part so that no product is larger than it must be. The textbook
+       (p + qi) / (r + si) = ((pr + qs) + (qr - ps)i) / (r**2 + s**2)
+   squares the divisor's parts, which overflows for parts near 1E154 and
+   underflows near 1E-154, although the quotient may be ordinary. Smith
+   divides through by the larger of r and s first: with |r| >= |s| and
+   t = s/r (at most 1 in size), the denominator is r + s t, never larger
+   than 2|r|, and the numerators are p + q t and q - p t. */
+C_DIV: PROCEDURE(X, Y, ERR, Z);
+    DECLARE (1 X, 1 Y, 1 Z) LIKE CNUM, ERR FIXED BINARY(31);
+    DECLARE (P, Q, R, S, RATIO, DEN, A, B, T) FLOAT BINARY(53);
+
+    P = X.RE;
+    Q = X.IM;
+    R = Y.RE;
+    S = Y.IM;
+
+    IF S = 0 THEN DO;
+        A = R_DIV(P, R, ERR);
+        B = R_DIV(Q, R, ERR);
+    END;
+    ELSE IF R = 0 THEN DO;
+        A = R_DIV(Q, S, ERR);
+        B = -R_DIV(P, S, ERR);
+    END;
+    ELSE IF ABS(R) >= ABS(S) THEN DO;
+        RATIO = S / R;
+        DEN = R_ADD(R, R_MUL(S, RATIO, ERR), ERR);
+        T = R_ADD(P, R_MUL(Q, RATIO, ERR), ERR);
+        A = R_DIV(T, DEN, ERR);
+        T = R_ADD(Q, -R_MUL(P, RATIO, ERR), ERR);
+        B = R_DIV(T, DEN, ERR);
+    END;
+    ELSE DO;
+        RATIO = R / S;
+        DEN = R_ADD(S, R_MUL(R, RATIO, ERR), ERR);
+        T = R_ADD(R_MUL(P, RATIO, ERR), Q, ERR);
+        A = R_DIV(T, DEN, ERR);
+        T = R_ADD(R_MUL(Q, RATIO, ERR), -P, ERR);
+        B = R_DIV(T, DEN, ERR);
+    END;
+
+    /* A part negated above may be an IEEE machine's -0, which a VAX hasn't;
+       fcalc makes it +0 so that later functions agree on both. On a VAX
+       -0 is 0 already, and this changes nothing. */
+    IF A = 0 THEN A = 0;
+    IF B = 0 THEN B = 0;
+    Z.RE = A;
+    Z.IM = B;
+END C_DIV;
+
+/* ------------------------------------------------------------------
+   The operators. PASS_ERROR: if A or B has an error, R is that value and
+   the result is true. */
+
+PASS_ERROR: PROCEDURE(A, B, R) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+
+    IF A.ERR ^= 0 THEN DO;
+        R = A;
+        RETURN('1'B);
+    END;
+    IF B.ERR ^= 0 THEN DO;
+        R = B;
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END PASS_ERROR;
+
+V_NEG: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (X, Y) FLOAT BINARY(53);
+
+    IF A.ERR ^= 0 THEN DO;
+        R = A;
+        RETURN;
+    END;
+    X = -A.Z.RE;
+    Y = -A.Z.IM;
+    CALL COMPLEX_VALUE(X, Y, R);
+END V_NEG;
+
+V_ADD: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE 1 V LIKE VALUE;
+
+    IF PASS_ERROR(A, B, R) THEN RETURN;
+    V.ERR = 0;
+    CALL C_ADD(A.Z, B.Z, V.ERR, V.Z);
+    R = V;
+END V_ADD;
+
+V_SUB: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE 1 MINUS LIKE VALUE;
+
+    CALL V_NEG(B, MINUS);
+    CALL V_ADD(A, MINUS, R);
+END V_SUB;
+
+V_MUL: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE 1 V LIKE VALUE;
+
+    IF PASS_ERROR(A, B, R) THEN RETURN;
+    V.ERR = 0;
+    CALL C_MUL(A.Z, B.Z, V.ERR, V.Z);
+    R = V;
+END V_MUL;
+
+/* V_DIV is A / B, by C_DIV. */
+V_DIV: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE 1 V LIKE VALUE;
+
+    IF PASS_ERROR(A, B, R) THEN RETURN;
+    V.ERR = 0;
+    CALL C_DIV(A.Z, B.Z, V.ERR, V.Z);
+    IF V.ERR = 0 THEN CALL CLEAN(V.Z, R);
+    ELSE R = V;
+END V_DIV;
+
+/* V_POWER is A ** B, fcalc's ^: a whole power by repeated squaring (so
+   2^10 is exactly 1024), a positive real number's real power by EXP and
+   LOG, and anything else as EXP(B * LOG(A)) with LOG's principal branch,
+   so (-8)^(1/3) is 1 + 1.73205080757i.
+
+   Repeated squaring computes a**n in about log2(n) multiplications rather
+   than n: n's binary digits are read from the lowest, BASE is squared at
+   each step (a, a**2, a**4, a**8, ...), and multiplied into the result
+   where a digit is 1. For n = 10 (binary 1010): a**2 * a**8.
+
+   Every PL/I procedure may call itself, directly or through others, each
+   activation with variables of its own: no RECURSIVE needed. */
+V_POWER: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE (1 V, 1 BASE, 1 L) LIKE VALUE;
+    DECLARE N FIXED BINARY(31), (X, T) FLOAT BINARY(53);
+
+    IF PASS_ERROR(A, B, R) THEN RETURN;
+
+    IF IS_WHOLE(B) & ABS(B.Z.RE) <= 1.0E9 THEN DO;
+        N = B.Z.RE;        /* a whole number: converted exactly */
+        CALL REAL_VALUE(1, V);
+        IF N = 0 THEN DO;
+            R = V;
+            RETURN;
+        END;
+        BASE = A;
+        IF N < 0 THEN DO;
+            IF ^TRUTH(A) THEN DO;
+                CALL ERROR_VALUE(E_DIVZERO, R);
+                RETURN;
+            END;
+            CALL V_DIV(V, A, BASE);
+            N = -N;
+        END;
+        DO WHILE ('1'B);
+            IF MOD(N, 2) = 1 THEN CALL V_MUL(V, BASE, V);
+            N = N / 2;
+            IF N = 0 | V.ERR ^= 0 THEN LEAVE;
+            CALL V_MUL(BASE, BASE, BASE);
+            IF BASE.ERR ^= 0 THEN DO;
+                V = BASE;
+                LEAVE;
+            END;
+        END;
+        R = V;
+        RETURN;
+    END;
+
+    IF ^TRUTH(A) THEN DO;
+        /* Zero to a power that isn't whole: zero if the power's real part
+           is positive. */
+        IF B.Z.RE > 0 THEN CALL REAL_VALUE(0, R);
+        ELSE CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+
+    X = A.Z.RE;
+    IF IS_REAL(A) & X > 0 & IS_REAL(B) THEN DO;
+        V.ERR = 0;
+        T = R_MUL(B.Z.RE, LOG(X), V.ERR);
+        IF V.ERR = 0 THEN CALL EXP_REAL(T, R);
+        ELSE CALL ERROR_VALUE(V.ERR, R);
+        RETURN;
+    END;
+
+    CALL LOG_VALUE(A, L);
+    CALL V_MUL(B, L, V);
+    CALL EXP_VALUE(V, R);
+END V_POWER;
+
+/* EXP_REAL is EXP(T) as a value: an overflow past LOG_LIMIT, zero below
+   LOG_SMALL. */
+EXP_REAL: PROCEDURE(T, R);
+    DECLARE T FLOAT BINARY(53), 1 R LIKE VALUE;
+
+    IF T > LOG_LIMIT THEN CALL ERROR_VALUE(E_OVERFLOW, R);
+    ELSE IF T < LOG_SMALL THEN CALL REAL_VALUE(0, R);
+    ELSE CALL REAL_VALUE(EXP(T), R);
+END EXP_REAL;
+
+/* EXP_VALUE is a complex value's exponential, by Euler's formula:
+       exp(x + iy) = e**x (cos y + i sin y) */
+EXP_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE 1 V LIKE VALUE, (M, Y, C, S) FLOAT BINARY(53);
+
+    IF A.ERR ^= 0 THEN DO;
+        R = A;
+        RETURN;
+    END;
+    Y = A.Z.IM;
+    IF ABS(Y) > 1.0E15 THEN DO;
+        /* An angle so large that its sine has no significant digits. */
+        CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+    CALL EXP_REAL(A.Z.RE, V);
+    IF V.ERR = 0 & Y ^= 0 THEN DO;
+        M = V.Z.RE;
+        V.ERR = 0;
+        C = R_MUL(M, COS(Y), V.ERR);
+        S = R_MUL(M, SIN(Y), V.ERR);
+        V.Z.RE = C;
+        V.Z.IM = S;
+    END;
+    R = V;
+END EXP_VALUE;
+
+/* LOG_VALUE is a nonzero value's principal logarithm,
+       ln z = ln |z| + i arg z,   arg z in (-pi, pi]
+   A complex number has infinitely many logarithms, 2 pi i apart; the
+   principal one takes the angle nearest zero, and the negative real axis,
+   where the angle jumps from pi to -pi, is its branch cut. */
+LOG_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+
+    CALL COMPLEX_VALUE(LOG(C_ABS(A.Z)), ANGLE_OF(A.Z.IM, A.Z.RE), R);
+END LOG_VALUE;
+
+/* ANGLE_OF is the angle of the point (X, Y), as ATAN(Y, X), for a point
+   other than the origin, where one coordinate is so much smaller than the
+   other that ATAN would underflow, the angle to the axis it is on. PL/I's
+   ATAN of two arguments is Fortran's ATAN2. */
+ANGLE_OF: PROCEDURE(Y, X) RETURNS(FLOAT BINARY(53));
+    DECLARE (Y, X) FLOAT BINARY(53);
+
+    IF ABS(Y) < ABS(X) * 1.0000000E-200 THEN DO;
+        IF X >= 0 THEN RETURN(0);
+        IF Y < 0 THEN RETURN(-PI);
+        RETURN(PI);
+    END;
+    IF ABS(X) < ABS(Y) * 1.0000000E-200 THEN DO;
+        IF Y < 0 THEN RETURN(-PI / 2);
+        RETURN(PI / 2);
+    END;
+    RETURN(ATAN(Y, X));
+END ANGLE_OF;
+
+/* V_ABS is a value's magnitude. */
+V_ABS: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+
+    IF A.ERR ^= 0 THEN R = A;
+    ELSE CALL REAL_VALUE(C_ABS(A.Z), R);
+END V_ABS;
+
+/* V_MOD is A mod B, for real values: the remainder with the divisor's
+   sign. It is computed exactly, by subtracting the divisor doubled as
+   often as fits, so a large quotient loses nothing. */
+V_MOD: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE (Q, D, T) FLOAT BINARY(53);
+
+    IF PASS_ERROR(A, B, R) THEN RETURN;
+    IF ^(IS_REAL(A) & IS_REAL(B)) THEN DO;
+        CALL ERROR_VALUE(E_NOTREAL, R);
+        RETURN;
+    END;
+    D = ABS(B.Z.RE);
+    IF D = 0 THEN DO;
+        CALL ERROR_VALUE(E_DIVZERO, R);
+        RETURN;
+    END;
+
+    Q = ABS(A.Z.RE);
+    DO WHILE (Q >= D);
+        T = D;
+        DO WHILE (T <= Q / 2);
+            T = T * 2;
+        END;
+        Q = Q - T;
+    END;
+
+    /* Q is |A| mod |B|; give it the divisor's sign. */
+    IF Q ^= 0 & A.Z.RE < 0 THEN Q = D - Q;
+    IF B.Z.RE < 0 & Q ^= 0 THEN Q = Q - D;
+    CALL REAL_VALUE(Q, R);
+END V_MOD;
+
+/* V_FACTORIAL is N!, for a whole N from 0 up. */
+V_FACTORIAL: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (N, K, ERR) FIXED BINARY(31), (X, F) FLOAT BINARY(53);
+
+    IF A.ERR ^= 0 THEN DO;
+        R = A;
+        RETURN;
+    END;
+    IF ^IS_REAL(A) THEN DO;
+        CALL ERROR_VALUE(E_NOTREAL, R);
+        RETURN;
+    END;
+    IF ^IS_WHOLE(A) THEN DO;
+        CALL ERROR_VALUE(E_NOTWHOLE, R);
+        RETURN;
+    END;
+    X = A.Z.RE;
+    IF X < 0 THEN DO;
+        CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+    IF X > 200 THEN DO;
+        CALL ERROR_VALUE(E_OVERFLOW, R);
+        RETURN;
+    END;
+
+    N = X;
+    ERR = 0;
+    X = 1;
+    DO K = 2 TO N;
+        F = K;
+        X = R_MUL(X, F, ERR);
+    END;
+    IF ERR = 0 THEN CALL REAL_VALUE(X, R);
+    ELSE CALL ERROR_VALUE(ERR, R);
+END V_FACTORIAL;
+
+/* V_COMPARE compares two values by a relation, 1 to 6: ==, <>, <, <=, >,
+   >=. Equality is the whole value's, to within TOLERANCE, 64 epsilons of
+   the larger, so 0.1 + 0.2 == 0.3 whatever the machine's rounding; the
+   order is the real parts'. The result is 1 for true and 0 for false.
+   SELECT; WHEN (test) ...; OTHERWISE ...; END; runs the first WHEN whose
+   test is true, or the OTHERWISE: VAX-11 PL/I's SELECT CASE, each WHEN a
+   test of its own. */
+V_COMPARE: PROCEDURE(A, B, RELATION, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE, RELATION FIXED BINARY(31);
+    DECLARE (SAME, LESS, CLOSE) BIT(1) ALIGNED, (X, Y, TOLERANCE) FLOAT BINARY(53);
+
+    IF PASS_ERROR(A, B, R) THEN RETURN;
+    TOLERANCE = 64 * EPS;
+    SAME = NEAR_TO(A.Z.RE, B.Z.RE, TOLERANCE) & NEAR_TO(A.Z.IM, B.Z.IM, TOLERANCE);
+    X = A.Z.RE;
+    Y = B.Z.RE;
+    CLOSE = NEAR_TO(X, Y, TOLERANCE);
+    LESS = X < Y & ^CLOSE;
+
+    SELECT;
+        WHEN (RELATION = 1) CALL LOGICAL_VALUE(SAME, R);
+        WHEN (RELATION = 2) CALL LOGICAL_VALUE(^SAME, R);
+        WHEN (RELATION = 3) CALL LOGICAL_VALUE(LESS, R);
+        WHEN (RELATION = 4) CALL LOGICAL_VALUE(LESS | CLOSE, R);
+        WHEN (RELATION = 5) CALL LOGICAL_VALUE(^(LESS | CLOSE), R);
+        OTHERWISE CALL LOGICAL_VALUE(^LESS, R);
+    END;
+END V_COMPARE;
+
+/* NEAR_TO: X and Y differ by no more than the part TOL of the larger.
+   (Values within LIMIT can't overflow in X - Y; TOL is well above EPS, so
+   TOL times the larger can't underflow but where both are near SMALL,
+   when the test is made as a quotient.) */
+NEAR_TO: PROCEDURE(X, Y, TOL) RETURNS(BIT(1) ALIGNED);
+    DECLARE (X, Y, TOL) FLOAT BINARY(53);
+    DECLARE (D, M) FLOAT BINARY(53);
+
+    D = ABS(X - Y);
+    M = MAX(ABS(X), ABS(Y));
+    IF M >= 1 THEN RETURN(D <= TOL * M);
+    RETURN(D / TOL <= M);
+END NEAR_TO;
+
+/* ------------------------------------------------------------------
+   Showing values.
+
+   How a number is shown depends on three settings: DIGITS (SET DIGITS),
+   NUMBER_FORMAT (SET FORMAT), and NUMBER_BASE (SET BASE). The formats are
+   a scientific calculator's:
+
+     AUTO         DIGITS significant digits, trailing zeros dropped, in
+                  fixed notation from 1E-5 up to where the digits run out,
+                  scientific outside that: 2, 0.125, 6.02214076e+23
+     FIXED        DIGITS places after the point, every one shown: 2.0000
+     SCIENTIFIC   DIGITS significant digits, one before the point, every
+                  one shown: 2.00000000000e+0
+     ENGINEERING  as SCIENTIFIC, but the exponent a multiple of 3, so one to
+                  three digits before the point: 12.3456789012e+3
+
+   A whole number (a real value, or both parts of a complex one) shown in
+   another base (SET BASE) is written with a prefix, 0x, 0o, or 0b, as
+   PCALC reads it back; any other value is shown in decimal. */
+
+/* FORMAT_REAL shows X by the format. A negative number is shown with its
+   minus sign, unless it shows as all zeros (FIXED's 0.0000). SEARCH finds
+   the first of a set of characters in a string (0 if none): here, any
+   digit that isn't zero. */
+FORMAT_REAL: PROCEDURE(X) RETURNS(CHARACTER(32) VARYING);
+    DECLARE X FLOAT BINARY(53);
+    DECLARE TEXT CHARACTER(32) VARYING;
+
+    SELECT;
+        WHEN (PCVAL.NUMBER_FORMAT = F_FIXED) TEXT = FIXED_TEXT(ABS(X));
+        WHEN (PCVAL.NUMBER_FORMAT = F_SCIENTIFIC) TEXT = SCIENTIFIC_TEXT(ABS(X), PCVAL.DIGITS);
+        WHEN (PCVAL.NUMBER_FORMAT = F_ENGINEERING) TEXT = ENGINEERING_TEXT(ABS(X));
+        OTHERWISE TEXT = AUTO_TEXT(ABS(X));
+    END;
+
+    IF X < 0 & SEARCH(TEXT, '123456789') > 0 THEN TEXT = '-' || TEXT;
+    RETURN(TEXT);
+END FORMAT_REAL;
+
+/* DECIMAL_DIGITS writes A (positive) to N significant digits: D the
+   digits, without the point, and EX the power of ten of the first.
+
+   The number is written by PL/I's own conversion, into a string: PUT
+   STRING(BUF) EDIT writes into the variable BUF instead of to a file, as a
+   Fortran internal WRITE does. E(w,d) is scientific notation with one
+   digit before the point, w the field's width, d the digits after the
+   point; both may be expressions. PL/I's conversion rounds the decimal
+   digits correctly, and to the same digits as fcalc's ES format (the
+   harness's TestPcalcDigits holds the two to that), so PCALC needn't round
+   itself; it only rearranges them. TRIM with one argument drops the
+   leading and trailing blanks. */
+DECIMAL_DIGITS: PROCEDURE(A, N, D, EX);
+    DECLARE A FLOAT BINARY(53), N FIXED BINARY(31), D CHARACTER(*) VARYING, EX FIXED BINARY(31);
+    DECLARE BUF CHARACTER(40) VARYING, AT FIXED BINARY(31);
+
+    PUT STRING(BUF) EDIT(A) (E(N + 10, N - 1));
+    BUF = TRIM(BUF);
+
+    /* BUF is d.ddd...E+xx (or d.E+xx for one digit). */
+    D = SUBSTR(BUF, 1, 1) || SUBSTR(BUF, 3, N - 1);
+    AT = INDEX(BUF, 'E');
+    EX = TO_INTEGER(SUBSTR(BUF, AT + 1));
+END DECIMAL_DIGITS;
+
+/* TO_INTEGER is the whole number TEXT spells: an optional sign, then
+   digits. (Assigning a string to a number would do it too, but PL/I warns
+   of every such conversion a program makes without a built-in, since one
+   is easy to make by mistake; spelling it out keeps PCALC's compilation
+   silent.) INDEX of a digit in '0123456789' is one more than its value. */
+TO_INTEGER: PROCEDURE(TEXT) RETURNS(FIXED BINARY(31));
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (K, N) FIXED BINARY(31), NEGATIVE BIT(1) ALIGNED;
+
+    N = 0;
+    NEGATIVE = '0'B;
+    DO K = 1 TO LENGTH(TEXT);
+        IF SUBSTR(TEXT, K, 1) = '-' THEN NEGATIVE = '1'B;
+        ELSE IF SUBSTR(TEXT, K, 1) ^= '+' THEN
+            N = N * 10 + INDEX('0123456789', SUBSTR(TEXT, K, 1)) - 1;
+    END;
+    IF NEGATIVE THEN RETURN(-N);
+    RETURN(N);
+END TO_INTEGER;
+
+/* EXPONENT_TEXT is e+7 or e-12: as few digits as the exponent needs.
+   CHARACTER(N) converts a number to a string, padded with blanks to its
+   precision's width, which TRIM drops. */
+EXPONENT_TEXT: PROCEDURE(EX) RETURNS(CHARACTER(6) VARYING);
+    DECLARE EX FIXED BINARY(31);
+
+    IF EX < 0 THEN RETURN('e-' || TRIM(CHARACTER(-EX)));
+    RETURN('e+' || TRIM(CHARACTER(EX)));
+END EXPONENT_TEXT;
+
+/* AUTO_TEXT shows A (not negative) to DIGITS significant digits, with no
+   trailing zeros: in fixed notation from 1E-5 up to where the digits run
+   out, in scientific notation outside that, as 1.5e-7 or 6.02214076e+23. */
+AUTO_TEXT: PROCEDURE(A) RETURNS(CHARACTER(32) VARYING);
+    DECLARE A FLOAT BINARY(53);
+    DECLARE (D, TEXT) CHARACTER(32) VARYING, (K, EX, N) FIXED BINARY(31);
+
+    IF A = 0 THEN RETURN('0');
+
+    N = PCVAL.DIGITS;
+    CALL DECIMAL_DIGITS(A, N, D, EX);
+
+    /* K is the last digit that isn't a zero. */
+    K = N;
+    DO WHILE (K > 1);
+        IF SUBSTR(D, K, 1) ^= '0' THEN LEAVE;
+        K = K - 1;
+    END;
+
+    IF EX >= -5 & EX < N THEN DO;
+        IF EX < 0 THEN
+            TEXT = '0.' || COPY('0', -EX - 1) || SUBSTR(D, 1, K);
+        ELSE IF K <= EX + 1 THEN
+            TEXT = SUBSTR(D, 1, K) || COPY('0', EX + 1 - K);
+        ELSE
+            TEXT = SUBSTR(D, 1, EX + 1) || '.' || SUBSTR(D, EX + 2, K - EX - 1);
+    END;
+    ELSE DO;
+        TEXT = SUBSTR(D, 1, 1);
+        IF K > 1 THEN TEXT = TEXT || '.' || SUBSTR(D, 2, K - 1);
+        TEXT = TEXT || EXPONENT_TEXT(EX);
+    END;
+    RETURN(TEXT);
+END AUTO_TEXT;
+
+/* SCIENTIFIC_TEXT shows A (not negative) to N significant digits, every
+   one shown, one before the point: 3.14159265359e+0. Zero is
+   0.00000000000e+0, the same width as the rest. */
+SCIENTIFIC_TEXT: PROCEDURE(A, N) RETURNS(CHARACTER(32) VARYING);
+    DECLARE A FLOAT BINARY(53), N FIXED BINARY(31);
+    DECLARE (D, TEXT) CHARACTER(32) VARYING, EX FIXED BINARY(31);
+
+    IF A = 0 THEN DO;
+        D = COPY('0', N);
+        EX = 0;
+    END;
+    ELSE CALL DECIMAL_DIGITS(A, N, D, EX);
+
+    TEXT = SUBSTR(D, 1, 1);
+    IF N > 1 THEN TEXT = TEXT || '.' || SUBSTR(D, 2, N - 1);
+    RETURN(TEXT || EXPONENT_TEXT(EX));
+END SCIENTIFIC_TEXT;
+
+/* ENGINEERING_TEXT is SCIENTIFIC_TEXT with the exponent a multiple of 3
+   (the powers that have names: kilo, mega, milli, micro), so the point
+   moves right by MOD(EX, 3), leaving one to three digits before it.
+   PL/I's MOD takes the sign of the divisor: MOD(-7, 3) is 2, so 1.5e-7
+   is 150e-9. With fewer digits than go before the point, zeros fill the
+   places: 1.5e+5 to two digits is 150e+3. */
+ENGINEERING_TEXT: PROCEDURE(A) RETURNS(CHARACTER(32) VARYING);
+    DECLARE A FLOAT BINARY(53);
+    DECLARE (D, TEXT) CHARACTER(32) VARYING, (EX, SHIFT, LEAD, N) FIXED BINARY(31);
+
+    N = PCVAL.DIGITS;
+    IF A = 0 THEN DO;
+        D = COPY('0', N);
+        EX = 0;
+    END;
+    ELSE CALL DECIMAL_DIGITS(A, N, D, EX);
+    SHIFT = MOD(EX, 3);
+    LEAD = SHIFT + 1;
+
+    IF N < LEAD THEN TEXT = SUBSTR(D, 1, N) || COPY('0', LEAD - N);
+    ELSE IF N = LEAD THEN TEXT = SUBSTR(D, 1, LEAD);
+    ELSE TEXT = SUBSTR(D, 1, LEAD) || '.' || SUBSTR(D, LEAD + 1, N - LEAD);
+    RETURN(TEXT || EXPONENT_TEXT(EX - SHIFT));
+END ENGINEERING_TEXT;
+
+/* FIXED_TEXT shows A (not negative) with DIGITS places after the point,
+   by PL/I's F format: F(40,4) writes 3.14159... as 3.1416, rounded. A
+   number too small to show any digit is all zeros, 0.0000. One so large
+   that its digits before the point and the places after would pass the
+   MAX_DIGITS G_floating holds is shown in scientific notation instead,
+   with as many digits after the point, so no digit is shown that the
+   machine's last bits could make differ. A number below 1 is given a
+   zero before the point if the format left it out (.5000). TEN ** N, a
+   FLOAT BINARY(53) to a whole power, is MTHRTL's OTS$POWGJ, as fcalc's
+   10.0_RK ** N is. */
+FIXED_TEXT: PROCEDURE(A) RETURNS(CHARACTER(32) VARYING);
+    DECLARE A FLOAT BINARY(53);
+    DECLARE BUF CHARACTER(40) VARYING, N FIXED BINARY(31);
+    DECLARE TEN FLOAT BINARY(53) STATIC INITIAL(10);
+
+    N = PCVAL.DIGITS;
+    IF A < TEN ** (-N) / 2 THEN RETURN('0.' || COPY('0', N));
+    IF A >= TEN ** (MAX_DIGITS - N) THEN RETURN(SCIENTIFIC_TEXT(A, MIN(N + 1, MAX_DIGITS)));
+
+    PUT STRING(BUF) EDIT(A) (F(40, N));
+    BUF = TRIM(BUF);
+    IF SUBSTR(BUF, 1, 1) = '.' THEN BUF = '0' || BUF;
+    RETURN(BUF);
+END FIXED_TEXT;
+
+/* IS_WHOLE_PART: X is a whole number PCALC may show in another base. */
+IS_WHOLE_PART: PROCEDURE(X) RETURNS(BIT(1) ALIGNED);
+    DECLARE X FLOAT BINARY(53);
+
+    IF ABS(X) >= WHOLE_LIMIT THEN RETURN('0'B);
+    RETURN(TRUNC(X) = X);
+END IS_WHOLE_PART;
+
+/* BASED_TEXT shows the whole number X in NUMBER_BASE, with its prefix:
+   0xFF, 0o377, 0b11111111; zero is 0 in every base. The digits come last
+   first, each the remainder of a division by the base. The bases are
+   powers of two, so each division, TRUNC, and product here is exact. */
+BASED_TEXT: PROCEDURE(X) RETURNS(CHARACTER(64) VARYING);
+    DECLARE X FLOAT BINARY(53);
+    DECLARE SHOWN CHARACTER(64) VARYING, (A, Q, B) FLOAT BINARY(53), K FIXED BINARY(31);
+
+    IF X = 0 THEN RETURN('0');
+
+    B = PCVAL.NUMBER_BASE;
+    A = ABS(X);
+    SHOWN = '';
+    DO WHILE (A ^= 0);
+        Q = TRUNC(A / B);
+        K = A - Q * B;      /* the remainder, exactly */
+        SHOWN = SUBSTR('0123456789ABCDEF', K + 1, 1) || SHOWN;
+        A = Q;
+    END;
+
+    SELECT;
+        WHEN (PCVAL.NUMBER_BASE = 16) SHOWN = '0x' || SHOWN;
+        WHEN (PCVAL.NUMBER_BASE = 8) SHOWN = '0o' || SHOWN;
+        OTHERWISE SHOWN = '0b' || SHOWN;
+    END;
+    IF X < 0 THEN SHOWN = '-' || SHOWN;
+    RETURN(SHOWN);
+END BASED_TEXT;
+
+/* FORMAT_VALUE shows a value: a real one as a number, a complex one as
+   a + bi. A part smaller than the other by more than the digits shown is
+   shown as zero: what the digits can't show. FORMAT_BESIDE does the same
+   beside a magnitude BESIDE, so a part smaller than it by more than the
+   digits is shown as zero too: an element of a matrix is shown beside the
+   matrix's largest (PCARRAYS). (fcalc's FORMAT_VALUE has BESIDE as an
+   OPTIONAL argument, 0 when it is absent; FORMAT_VALUE passes 0.) Under
+   FIXED, a part too small to show a digit is zero as well, so
+   1e-9 + 1e-6i is 0.0000. A value whose parts are whole numbers is shown
+   in NUMBER_BASE, exactly: a whole number has no rounding to hide. */
+FORMAT_VALUE: PROCEDURE(V) RETURNS(CHARACTER(120) VARYING);
+    DECLARE 1 V LIKE VALUE;
+
+    RETURN(FORMAT_BESIDE(V, 0));
+END FORMAT_VALUE;
+
+FORMAT_BESIDE: PROCEDURE(V, BESIDE) RETURNS(CHARACTER(120) VARYING);
+    DECLARE 1 V LIKE VALUE, BESIDE FLOAT BINARY(53);
+    DECLARE (X, Y, PART) FLOAT BINARY(53), BASED BIT(1) ALIGNED;
+    DECLARE TEN FLOAT BINARY(53) STATIC INITIAL(10);
+
+    X = V.Z.RE;
+    Y = V.Z.IM;
+    BASED = PCVAL.NUMBER_BASE ^= 10 & IS_WHOLE_PART(X) & IS_WHOLE_PART(Y);
+
+    IF ^BASED THEN DO;
+        PART = TEN ** (-PCVAL.DIGITS);
+        IF NEGLIGIBLE(Y, MAX(ABS(X), BESIDE)) THEN Y = 0;
+        IF NEGLIGIBLE(X, MAX(ABS(Y), BESIDE)) THEN X = 0;
+        IF PCVAL.NUMBER_FORMAT = F_FIXED THEN DO;
+            IF ABS(X) < PART / 2 THEN X = 0;
+            IF ABS(Y) < PART / 2 THEN Y = 0;
+        END;
+    END;
+
+    IF Y = 0 THEN RETURN(PART_TEXT(X));
+    IF X = 0 THEN RETURN(PART_TEXT(Y) || 'i');
+    IF Y < 0 THEN RETURN(PART_TEXT(X) || ' - ' || PART_TEXT(-Y) || 'i');
+    RETURN(PART_TEXT(X) || ' + ' || PART_TEXT(Y) || 'i');
+
+/* PART_TEXT shows one part, in the base or by the format. An internal
+   procedure, declared inside another, sees its host's variables, as
+   BASED and PART here. */
+PART_TEXT: PROCEDURE(P) RETURNS(CHARACTER(64) VARYING);
+    DECLARE P FLOAT BINARY(53);
+
+    IF BASED THEN RETURN(BASED_TEXT(P));
+    RETURN(FORMAT_REAL(P));
+END PART_TEXT;
+
+/* NEGLIGIBLE: |A| < |B| * PART, A too small beside B to show. The product
+   is never formed where it could underflow (B near SMALL): for |B| below 1
+   the test is |A| / PART < |B|, whose quotient can't underflow, and an A
+   of 1 or more can't be smaller than such a B. */
+NEGLIGIBLE: PROCEDURE(A, B) RETURNS(BIT(1) ALIGNED);
+    DECLARE (A, B) FLOAT BINARY(53);
+
+    IF ABS(B) >= 1 THEN RETURN(ABS(A) < ABS(B) * PART);
+    IF ABS(A) >= 1 THEN RETURN('0'B);
+    RETURN(ABS(A) / PART < ABS(B));
+END NEGLIGIBLE;
+END FORMAT_BESIDE;

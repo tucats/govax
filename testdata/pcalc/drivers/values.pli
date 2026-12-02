@@ -1,0 +1,113 @@
+/* VALUES: PCALC's PCVALUES (and PCMESSAGES) on a table of values, as
+   values.f90 runs fcalc's FCVALUES: every operator, comparison, and
+   function between each pair, and every display setting. The two must
+   print the same lines. */
+VALUES: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+    %REPLACE N BY 12;
+    DECLARE PR(N) FIXED BINARY(31) STATIC INITIAL(2, -1, 3, -8, 1, 1, 1, 1, 0, 0, 1, 123456789);
+    DECLARE QR(N) FIXED BINARY(31) STATIC INITIAL(1, 2, 1, 1, 10, 5, 1, 1, 1, 1, 3, 1000);
+    DECLARE PIM(N) FIXED BINARY(31) STATIC INITIAL(0, 0, 4, 0, 0, 0, 0, 0, 0, -1, 0, 0);
+    DECLARE EX(N) FIXED BINARY(31) STATIC INITIAL(0, 0, 0, 0, 0, 0, 300, -200, 0, 0, 0, 0);
+    DECLARE DIGS(4) FIXED BINARY(31) STATIC INITIAL(1, 4, 12, 15);
+    DECLARE BASES(3) FIXED BINARY(31) STATIC INITIAL(16, 8, 2);
+    DECLARE 1 A(N) LIKE VALUE, 1 R LIKE VALUE;
+    DECLARE (X, P, Y) FLOAT BINARY(53), (I, J, K, F, D) FIXED BINARY(31);
+
+    DO I = 1 TO N;
+        X = PR(I);
+        X = X / QR(I);
+        P = 1;
+        DO K = 1 TO ABS(EX(I));
+            P = P * 10;
+        END;
+        IF EX(I) < 0 THEN X = X / P;
+        ELSE X = X * P;
+        Y = PIM(I);
+        CALL COMPLEX_VALUE(X, Y, A(I));
+    END;
+
+    DO I = 1 TO N;
+        DO J = 1 TO N;
+            CALL V_ADD(A(I), A(J), R);
+            CALL SHOW('+', I, J, R);
+            CALL V_SUB(A(I), A(J), R);
+            CALL SHOW('-', I, J, R);
+            CALL V_MUL(A(I), A(J), R);
+            CALL SHOW('*', I, J, R);
+            CALL V_DIV(A(I), A(J), R);
+            CALL SHOW('/', I, J, R);
+            CALL V_POWER(A(I), A(J), R);
+            CALL SHOW('^', I, J, R);
+            CALL V_MOD(A(I), A(J), R);
+            CALL SHOW('mod', I, J, R);
+            DO K = 1 TO 6;
+                CALL V_COMPARE(A(I), A(J), K, R);
+                CALL SHOW('cmp' || SUBSTR('0123456789', K + 1, 1), I, J, R);
+            END;
+        END;
+    END;
+
+    DO I = 1 TO N;
+        CALL V_NEG(A(I), R);
+        CALL SHOW('neg', I, 0, R);
+        CALL V_ABS(A(I), R);
+        CALL SHOW('abs', I, 0, R);
+        CALL V_FACTORIAL(A(I), R);
+        CALL SHOW('fact', I, 0, R);
+        CALL EXP_VALUE(A(I), R);
+        CALL SHOW('exp', I, 0, R);
+        IF TRUTH(A(I)) THEN DO;
+            CALL LOG_VALUE(A(I), R);
+            CALL SHOW('log', I, 0, R);
+        END;
+    END;
+
+    DO F = 1 TO 4;
+        PCVAL.NUMBER_FORMAT = F;
+        DO D = 1 TO 4;
+            PCVAL.DIGITS = DIGS(D);
+            DO I = 1 TO N;
+                CALL SAY('format ' || SUBSTR('0123456789', F + 1, 1) || ' digits ' || SUBSTR('0123456789', D + 1, 1)
+                    || ' ' || FORMAT_VALUE(A(I)));
+            END;
+        END;
+    END;
+    PCVAL.NUMBER_FORMAT = F_AUTO;
+    PCVAL.DIGITS = 12;
+
+    DO K = 1 TO 3;
+        PCVAL.NUMBER_BASE = BASES(K);
+        DO I = 1 TO N;
+            CALL SAY('base ' || FORMAT_VALUE(A(I)));
+        END;
+    END;
+    PCVAL.NUMBER_BASE = 10;
+
+    CALL FAIL_TEXT(E_UNDEFINED, 3, 'xyz');
+    CALL FAIL(E_DIVZERO, 5);
+    CALL REPORT;
+    CALL FAIL_TEXT(E_NOFILE, 2, 'x.fcalc');
+    CALL REPORT_SHOWN('shown line');
+    CALL ALSO(I_INFILE, '3 of setup.fcalc');
+    CALL FAIL_TEXT(W_INACCURATE, 0, '1e-5');
+    IF ERROR_IS_WARNING() THEN CALL SAY('a warning');
+    CALL SAY(ERROR_IDENT(ERROR_CODE()));
+    CALL CLEAR_ERROR;
+    IF ^FAILED() THEN CALL SAY('no error');
+    DO K = 1 TO 30;
+        CALL SAY_PART('0123456789');
+    END;
+    CALL SAY_END;
+
+SHOW: PROCEDURE(OP, I, J, V);
+    DECLARE OP CHARACTER(*) VARYING, (I, J) FIXED BINARY(31), 1 V LIKE VALUE;
+    DECLARE HEAD CHARACTER(20) VARYING;
+
+    PUT STRING(HEAD) EDIT(OP, I, J, ' =') (A, X(1), F(2), X(1), F(2), A);
+    IF V.ERR ^= 0 THEN CALL SAY(HEAD || ' error ' || ERROR_IDENT(V.ERR));
+    ELSE CALL SAY(HEAD || ' ' || FORMAT_VALUE(V));
+END SHOW;
+END VALUES;

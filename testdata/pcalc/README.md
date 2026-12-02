@@ -21,9 +21,17 @@ write are held to `testdata/fcalc/expected`, mapped, and fcalc's
 `pcalcDifferences`; the list is empty. The milestone skips until PCALC has its
 main program.
 
+Before PCALC can run a script, its files are held to fcalc's modules by
+twin drivers (`TestPcalcModules`): `drivers/name.f90` uses fcalc's modules and
+`drivers/name.pli` PCALC's files, each doing the same operations on the same
+values (computed from whole numbers by the same operations, so the same bits),
+and the two must print the same lines, the name mapped as above.
+
 This directory holds what can't be shared:
 
 | Directory | What it holds |
 |---|---|
 | `prompt` | `prompt.pli`, how PCALC prompts, reads a line, and shows it, on GOVAX$PLIRTL's rules: the line shown after the prompt, on the prompt's line (a record READ leaves it open, at the terminal as from a procedure), the first record after a prompt holding 125 characters, the next 132, and lines over 199, or over what the READ's variable holds (the ERROR condition), too long. `prompt.in` is typed at the terminal, `prompt.com` gives the same lines as data lines, and both must print `prompt.out`, worked from those rules (`TestPcalcPrompt`). |
 | `digits` | `digfor.f90` and `digpli.pli` compute the same 300 values by the same G_floating operations and write them, FORTRAN by ES at 12, 15, 16, and 17 significant digits and F40.6 and F40.12, PL/I by E and F formats at the same: `TestPcalcDigits` holds GOVAX$PLIRTL's digits to FTNRTL's, number by number, since fcalc shows a value by ES and SAVE's shortest round trip tries 15, 16, and 17 digits. |
+| `drivers` | the twin drivers: `values` runs every operator, comparison, and value function between each pair of twelve values (ordinary, complex, huge, tiny, zero), every SET FORMAT at four SET DIGITS, every SET BASE, and the messages' procedures (FAIL, REPORT with and without the line shown, ALSO, warnings, SAY_PART's long line in 132-character records). |
+

@@ -2,7 +2,8 @@
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
 (Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
-subtasks 2 to 4, A.2's three gaps, and 5, the harness, done 2026-12-01. Needs
+subtasks 2 to 4 (A.2's three gaps), 5 (the harness), and 6 (the first
+modules) done 2026-12-01. Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
 
@@ -374,7 +375,7 @@ accepted.
    and the E format to 17 digits (A.4, A.5); `CALC$IMAGE` in fcalc's
    procedures (FCALC's tests unchanged); `TestPcalcMilestone` with the
    name mapped, `pcalcDifferences`, shards. (done 2026-12-01)
-6. **Platform, kinds, messages, values.**
+6. **Platform, kinds, messages, values.** (done 2026-12-01)
 7. **Arrays, lexer, tree.**
 8. **Symbols and functions.**
 9. **Polynomials and matrices.**
@@ -549,4 +550,33 @@ accepted.
   this phase: an unlabeled LEAVE leaves the innermost DO group, a
   `DO; ... END;` among them (PL/I's rule), which PCALC's loops must
   remember (PROMPT's comment says so).
+- **2026-12-01:** Subtask 6, platform, kinds, messages, values: the port
+  begins, in `internal/pcalc/src` (`compiles.txt` lists the sources:
+  PCPLATFORM, PCMESSAGES, PCVALUES). FCKINDS, constants only, is
+  `pckinds.inc` alone: whole numbers by `%REPLACE`, floating ones STATIC
+  FLOAT BINARY(53) with INITIAL (A.4). Choices made: a VALUE is
+  `1 VALUE, 2 Z, 3 RE, 3 IM, 2 ERR`, its Z the shape of a two-member
+  template, CNUM, so the C_ routines take a value's Z or (later) a
+  matrix's cell; every procedure making a VALUE builds it in a local and
+  assigns its result parameter last, so `CALL V_ADD(A, A, A)` is safe;
+  ENTRY declarations take structure descriptors from preprocessor
+  variables (`%VALUE_D`, `%CNUM_D`); each file's state is an EXTERNAL
+  structure (`PCMSG`, `PCVAL`) in its include file, reached by qualified
+  names; an OPTIONAL argument becomes a second procedure (FAIL and
+  FAIL_TEXT, REPORT and REPORT_SHOWN, FORMAT_VALUE and FORMAT_BESIDE);
+  PCALC's output is a STREAM file of its own, SCREEN, on SYS$OUTPUT,
+  every record started by SKIP, a prompt's left open; numbers' text is
+  parsed by hand (TO_INTEGER), since an assignment of a string to a
+  number is warned of. Found: (1) VAX-11 PL/I's SELECT has no expression
+  of its own (LEFTOUT), so each WHEN is a test (A.3's table meant this);
+  (2) a floating constant must fit its own type's range, so 1E300 is
+  written 1.0000000E300 (eight digits make it G_floating), and a
+  constant has at most 34 digits (EPS written in 32); (3) COPY with a
+  computed count is NOTIMPL outside an assignment or a PUT, written
+  around by assigning first: left to the errata. Tests: the twin drivers
+  (`testdata/pcalc/drivers/values.f90` on fcalc's FCVALUES and
+  `values.pli` on PCALC's, `TestPcalcModules`): 2,000 lines of every
+  operator, comparison, and function between twelve values, every format
+  at four digit counts, every base, and the messages, the same line for
+  line; `TestPcalcCompiles` compiles the three files three ways, silent.
 

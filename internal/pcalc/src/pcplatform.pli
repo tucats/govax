@@ -1,0 +1,71 @@
+/* PCALC: what differs from one system to another (fcalc's module
+   FCPLATFORM). Keeping what differs in one small file is the usual way to
+   write a portable program: the build picks the file for the system, and
+   nothing else changes.
+
+   Each procedure here is an external procedure: its own entry point,
+   which any file may call once it has declared it, as PCPLATFORM.INC
+   does. A file may hold any number of them, one after another; none is
+   inside another. */
+
+/* FOREIGN_TEXT gives the text typed after PCALC's name when it is run as
+   a foreign command,
+
+       $ PCALC == "$SYS$SYSTEM:PCALC"
+       $ PCALC 2^10 + 1
+
+   as TEXT, empty when there is none (RUN PCALC, or PCALC alone). DCL keeps
+   the text, and LIB$GET_FOREIGN, a routine of VMS's run-time library, gives
+   it: its arguments are the text (a CHARACTER(*) parameter, which VMS gets
+   by descriptor), a prompt for when there is none (left out: the two
+   commas with nothing between them are VMS's null argument, which
+   OPTIONS(VARIABLE) on its declaration allows), and the text's length, a
+   word, FIXED BINARY(15). Its value is a VMS status, odd for success. */
+FOREIGN_TEXT: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE LIB$GET_FOREIGN ENTRY(CHARACTER(*), CHARACTER(*), FIXED BINARY(15))
+        OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+    DECLARE BUFFER CHARACTER(255), SHORT FIXED BINARY(15), STATUS FIXED BINARY(31);
+
+    SHORT = 0;
+    STATUS = LIB$GET_FOREIGN(BUFFER, , SHORT);
+    TEXT = '';
+    IF MOD(STATUS, 2) = 1 THEN TEXT = SUBSTR(BUFFER, 1, SHORT);
+END FOREIGN_TEXT;
+
+/* SHOW_HELP shows the help text REQUEST names, "FCALC" and the topics
+   after it, and is false if there is none to show. PCALC's help is the
+   FCALC topic of the system's help library, SYS$HELP:HELPLIB.HLB, the text
+   DCL's HELP FCALC shows: PCALC speaks fcalc's command language, so the
+   one copy of its help serves both. LBR$OUTPUT_HELP, a routine of VMS's
+   librarian, finds the topics and lays the text out, as HELP does: its
+   arguments are a routine to write each line, the line's width (left out:
+   80), the request, the library (left out: SYS$HELP:HELPLIB), and flags (0:
+   no prompting for more topics, and no user libraries). It calls WRITER
+   with each line, so the lines go where all of PCALC's output goes
+   (PCMESSAGES's HELP_LINE). An ENTRY parameter holds a procedure; passed
+   on with VALUE, the librarian gets the routine's address, which is what
+   it calls. The request goes by descriptor, as a CHARACTER(*) parameter
+   does: (REQUEST), in parentheses of its own, says that the copy PL/I
+   makes of a VARYING string for it, a fixed string of its length, is
+   meant. */
+SHOW_HELP: PROCEDURE(REQUEST, WRITER) RETURNS(BIT(1) ALIGNED);
+    DECLARE REQUEST CHARACTER(*) VARYING, WRITER ENTRY;
+    DECLARE LBR$OUTPUT_HELP ENTRY(ENTRY VALUE, ANY, CHARACTER(*), ANY, FIXED BINARY(31))
+        OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+    DECLARE STATUS FIXED BINARY(31);
+
+    STATUS = LBR$OUTPUT_HELP(WRITER, , (REQUEST), , 0);
+    RETURN(MOD(STATUS, 2) = 1);
+END SHOW_HELP;
+
+/* PROMPT_ENDS says whether a READ ends the line a prompt left open
+   (PCMESSAGES's SAY_MORE). fcalc asks LIB$GETDVI whether SYS$INPUT is a
+   terminal, since VMS's FORTRAN run-time library ends the prompt's record
+   when it reads one and leaves it open when it reads a file. PL/I's
+   doesn't distinguish: a record READ leaves a STREAM file's open line open
+   wherever SYS$INPUT is, at a terminal as in a procedure, and the next PUT
+   without SKIP goes on in it. So for PCALC the answer is always no. */
+PROMPT_ENDS: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    RETURN('0'B);
+END PROMPT_ENDS;

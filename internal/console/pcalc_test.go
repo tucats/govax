@@ -418,6 +418,74 @@ func TestPcalcPrompt(t *testing.T) {
 	}
 }
 
+// pcalcDrivers are the twin programs that hold PCALC's files to fcalc's
+// modules before PCALC can run a script (Phase 133's A.7): each driver,
+// name.f90 using fcalc's modules and name.pli using PCALC's files, does the
+// same operations on the same values, and the two must print the same
+// lines, fcalc's name mapped as the milestone maps it.
+var pcalcDrivers = []struct {
+	name    string
+	fortran []string // fcalc's modules it uses, in compiles.txt's order
+	pli     []string // PCALC's sources it uses
+}{
+	{"values", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES"}, []string{"PCPLATFORM", "PCMESSAGES", "PCVALUES"}},
+}
+
+// TestPcalcModules builds each of pcalcDrivers both ways, /G_FLOATING and
+// /G_FLOAT, runs them, and holds the PL/I driver's lines to the Fortran
+// one's (testdata/pcalc/drivers).
+func TestPcalcModules(t *testing.T) {
+	testproc.Parallel(t)
+
+	for _, driver := range pcalcDrivers {
+		t.Run(driver.name, func(t *testing.T) {
+			if testproc.Isolate(t) {
+				return
+			}
+
+			d, c, buf := fcalcConsole(t, false)
+			dir := filepath.Join(pcalcDirectory, "drivers")
+			upper := strings.ToUpper(driver.name)
+
+			var commands []string
+
+			for _, m := range driver.fortran {
+				copyToVolume(t, c, filepath.Join(fcalcSourceDirectory, strings.ToLower(m)+".f90"), m+".F90")
+				commands = append(commands, "FORTRAN/G_FLOATING "+m, "MACRO "+m)
+			}
+
+			copyToVolume(t, c, filepath.Join(dir, driver.name+".f90"), "F"+upper+".F90")
+			commands = append(commands, "FORTRAN/G_FLOATING F"+upper, "MACRO F"+upper,
+				"LINK F"+upper+","+strings.Join(driver.fortran, ","))
+
+			includes, err := filepath.Glob(filepath.Join(pcalcSourceDirectory, "*.inc"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, path := range includes {
+				copyToVolume(t, c, path, strings.ToUpper(filepath.Base(path)))
+			}
+
+			for _, m := range driver.pli {
+				copyToVolume(t, c, filepath.Join(pcalcSourceDirectory, strings.ToLower(m)+".pli"), m+".PLI")
+				commands = append(commands, "PLI/G_FLOAT "+m)
+			}
+
+			copyToVolume(t, c, filepath.Join(dir, driver.name+".pli"), "P"+upper+".PLI")
+			commands = append(commands, "PLI/G_FLOAT P"+upper, "LINK P"+upper+","+strings.Join(driver.pli, ","))
+			buildQuietly(t, d, buf, commands...)
+
+			want := pcalcName(shareRun(t, d, buf, "F"+upper))
+			got := shareRun(t, d, buf, "P"+upper)
+
+			if problems := comparePcalc(driver.name, got, want); problems != "" {
+				t.Errorf("P%s differs from F%s:\n%s", upper, upper, problems)
+			}
+		})
+	}
+}
+
 // TestPcalcMilestone is the PL/I program's milestone (Phase 133): PCALC
 // built /OPTIMIZE and /NOOPTIMIZE, each with paging off and on, run on
 // every one of fcalc's scripts, the files they wrote checked, and

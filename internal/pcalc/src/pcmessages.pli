@@ -1,0 +1,322 @@
+/* PCALC: output and messages (fcalc's module FCMESSAGES).
+
+   Every line PCALC writes goes through SAY. An error is a code, the column
+   of the line it is about, and a text it names (a variable's name), kept
+   here until it is reported: the parser and the evaluator stop at the
+   first, and the main program reports it in VMS's form,
+
+       pcalc> 1/0
+               ^
+       %PCALC-E-DIVZERO, division by zero
+
+   the pointer under the column of the line the user typed after the
+   prompt. Why keep an error instead of printing it at once? The parser and
+   the evaluator are deep in recursive calls when they find one; recording
+   it and returning lets every level unwind normally, freeing what it
+   built, and the main program prints the message once everything is tidy.
+   (PL/I has conditions, ON-units that a SIGNAL reaches from any depth, but
+   a calculator's errors are part of its ordinary work, and fcalc's way,
+   which this follows, keeps them so.)
+
+   PL/I writes a STREAM file a line at a time: PUT ... EDIT writes its items
+   in the line it is in, and SKIP starts a new line first. A line stays open
+   until the next SKIP (or the file's closing), so a prompt PUT without
+   SKIP waits for what follows it, as Fortran 90's nonadvancing output
+   does. SAY starts each record of its own with SKIP; SAY_MORE leaves one
+   open. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCPLATFORM.INC';
+%INCLUDE 'PCMESSAGES.INC';
+
+/* Each message: its severity in column 1, its identifier in 3 to 12, and
+   its text from 14, in which !AS stands for the text the error names
+   (VMS's notation for "a string argument here"). A table of fixed-length
+   strings, each cut apart where it is used, reads more easily than three
+   tables of 52 each would. STATIC with INITIAL gives the table its values
+   before the program starts; a structure couldn't be READONLY, but this
+   could be, and no procedure writes it. */
+DECLARE MESSAGES(52) CHARACTER(56) STATIC READONLY INITIAL(
+    'E BADCHAR    invalid character',
+    'E BADNUMBER  invalid number',
+    'E OPERAND    operand expected',
+    'E RPAREN     missing right parenthesis',
+    'E EXTRA      unexpected text',
+    'E UNDEFINED  !AS is not defined',
+    'E NOFUNC     no function named !AS',
+    'E CONSTANT   !AS is a constant',
+    'E DIVZERO    division by zero',
+    'E OVERFLOW   result is too large',
+    'E DOMAIN     argument is out of range',
+    'E NOTREAL    operand must be real',
+    'E TOODEEP    expression is nested too deeply',
+    'E LINELONG   line is too long',
+    'E NAMELONG   name is too long',
+    'E NOTWHOLE   operand must be a whole number',
+    'E BADSET     unknown setting',
+    'W NOTDEF     !AS was not defined',
+    'E BADCMD     invalid command',
+    'E NAMEREQ    name expected',
+    'E RESERVED   !AS is a reserved word',
+    'E ARGCOUNT   wrong number of arguments for !AS',
+    'E BUILTIN    !AS is a built-in function',
+    'E RECURSION  functions call each other too deeply',
+    'E PARAMS     too many parameters',
+    'E DUPPARAM   !AS is already a parameter',
+    'E NOTCONFORM shapes of the operands do not agree',
+    'E NOTSQUARE  matrix must be square',
+    'E SINGULAR   matrix is singular',
+    'E INDEX      index is out of range',
+    'E NOTSCALAR  operand must be a scalar',
+    'E NOCONVERGE eigenvalues did not converge',
+    'E BADRANGE   a range is allowed only in an index',
+    'E TOOBIG     array is too large',
+    'E RBRACKET   missing right bracket',
+    'E NOTVECTOR  operand must be a vector',
+    'E KEYWORD    !AS expected',
+    'E NOROOT     no root was found',
+    'E SAMESIGN   no change of sign between the bounds',
+    'W INACCURATE error may be as large as !AS',
+    'E BADSTEP    step does not lead from FROM to TO',
+    'E TOOMANY    too many !AS',
+    'E BADLIMITS  lower limit must be below upper limit',
+    'E NOPOINTS   no point can be plotted',
+    'E FILEREQ    file name expected',
+    'E NOFILE     file !AS was not found',
+    'E FILEERR    file !AS could not be used',
+    'E NESTING    files are nested too deeply',
+    'E FILELOOP   file !AS is already running',
+    'W NOLOG      no log file is open',
+    'I INFILE     in line !AS',
+    'E NOHELP     no help is available');
+
+/* OPEN_SCREEN opens SCREEN on SYS$OUTPUT the first time anything is
+   written. LINESIZE is the longest line a PUT may make before PL/I starts
+   another by itself: past the longest SAY writes (a prompt and 132), so
+   only SKIP ends a line. */
+OPEN_SCREEN: PROCEDURE;
+    IF PCMSG.SCREEN_OPEN THEN RETURN;
+    OPEN FILE(SCREEN) TITLE('SYS$OUTPUT') LINESIZE(255);
+    PCMSG.SCREEN_OPEN = '1'B;
+END OPEN_SCREEN;
+
+/* SAY writes one line, in records of at most WIDTH characters: VMS's
+   terminal records end at 133 bytes, and fcalc's records hold 132
+   characters, so a longer line goes on in the next record.
+
+   After a prompt, the line goes on in the prompt's open line (unless
+   PROMPT_ENDS says a READ ended it), its first piece only as long as the
+   record has room for after the prompt. The log's records are always
+   pieces of WIDTH, so the log is the same however PCALC read its lines.
+
+   TEXT is CHARACTER(*) VARYING: a VARYING string of any maximum, its
+   length its own. SUBSTR(TEXT, AT, N) is the N characters from the AT'th:
+   PL/I's substring. */
+SAY: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (AT, LAST, ROOM) FIXED BINARY(31), GOING_ON BIT(1) ALIGNED;
+
+    CALL OPEN_SCREEN;
+
+    GOING_ON = PCMSG.OPEN_PROMPT > 0;
+    IF GOING_ON THEN GOING_ON = ^PROMPT_ENDS();
+    ROOM = WIDTH;
+    IF GOING_ON THEN ROOM = MIN(WIDTH, RECORD_ROOM - PCMSG.OPEN_PROMPT);
+    PCMSG.OPEN_PROMPT = 0;
+
+    /* A DO WHILE ('1'B) loops until a LEAVE, which here leaves it: an
+       unlabeled LEAVE leaves the innermost DO group, iterative or not. */
+    AT = 1;
+    DO WHILE ('1'B);
+        LAST = MIN(LENGTH(TEXT), AT + ROOM - 1);
+        IF GOING_ON THEN
+            PUT FILE(SCREEN) EDIT(SUBSTR(TEXT, AT, LAST - AT + 1)) (A);
+        ELSE
+            PUT FILE(SCREEN) SKIP EDIT(SUBSTR(TEXT, AT, LAST - AT + 1)) (A);
+        GOING_ON = '0'B;
+        ROOM = WIDTH;
+        AT = LAST + 1;
+        IF AT > LENGTH(TEXT) THEN LEAVE;
+    END;
+
+    AT = 1;
+    DO WHILE ('1'B);
+        CALL LOG_LINE(SUBSTR(TEXT, AT, MIN(LENGTH(TEXT) - AT + 1, WIDTH)));
+        AT = AT + WIDTH;
+        IF AT > LENGTH(TEXT) THEN LEAVE;
+    END;
+END SAY;
+
+/* LOG_LINE writes TEXT to the log, if one is open, as a line of its own,
+   or after the prompt SAY_MORE left open in it: a line the terminal showed
+   and the log must have too (one typed after the prompt, which the
+   terminal echoes itself). */
+LOG_LINE: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+
+    IF ^PCMSG.LOG_OPEN THEN RETURN;
+    IF PCMSG.LOG_PROMPT THEN
+        PUT FILE(LOGFILE) EDIT(TEXT) (A);
+    ELSE
+        PUT FILE(LOGFILE) SKIP EDIT(TEXT) (A);
+    PCMSG.LOG_PROMPT = '0'B;
+END LOG_LINE;
+
+/* SAY_MORE writes text and leaves the line open, for a prompt: the next
+   output, or the READ that follows, goes on in it. */
+SAY_MORE: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+
+    CALL OPEN_SCREEN;
+    PUT FILE(SCREEN) SKIP EDIT(TEXT) (A);
+    PCMSG.OPEN_PROMPT = LENGTH(TEXT);
+
+    IF PCMSG.LOG_OPEN THEN DO;
+        PUT FILE(LOGFILE) SKIP EDIT(TEXT) (A);
+        PCMSG.LOG_PROMPT = '1'B;
+    END;
+END SAY_MORE;
+
+/* SAY_PART adds text to a line being built a piece at a time, and SAY_END
+   writes what is left of it: together they write the same records SAY
+   would of the whole line, for a line too long to hold in one variable
+   (LIST's of a large matrix). Each time PENDING is full and more comes,
+   PENDING is written as a record. */
+SAY_PART: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (AT, K) FIXED BINARY(31);
+
+    AT = 1;
+    DO WHILE (AT <= LENGTH(TEXT));
+        IF LENGTH(PCMSG.PENDING) = WIDTH THEN DO;
+            CALL SAY(PCMSG.PENDING);
+            PCMSG.PENDING = '';
+        END;
+        K = MIN(LENGTH(TEXT) - AT + 1, WIDTH - LENGTH(PCMSG.PENDING));
+        PCMSG.PENDING = PCMSG.PENDING || SUBSTR(TEXT, AT, K);
+        AT = AT + K;
+    END;
+END SAY_PART;
+
+SAY_END: PROCEDURE;
+    CALL SAY(PCMSG.PENDING);
+    PCMSG.PENDING = '';
+END SAY_END;
+
+/* FAIL records an error, unless one is already waiting: the first is the
+   one reported. FAIL_TEXT records one that names a text. (fcalc's FAIL
+   has an OPTIONAL argument; PL/I's way is two entry points.) */
+FAIL: PROCEDURE(WHAT, WHERE);
+    DECLARE (WHAT, WHERE) FIXED BINARY(31);
+
+    CALL FAIL_TEXT(WHAT, WHERE, '');
+END FAIL;
+
+FAIL_TEXT: PROCEDURE(WHAT, WHERE, TEXT);
+    DECLARE (WHAT, WHERE) FIXED BINARY(31), TEXT CHARACTER(*) VARYING;
+
+    IF PCMSG.CODE ^= 0 THEN RETURN;
+    PCMSG.CODE = WHAT;
+    PCMSG.COLUMN = WHERE;
+    PCMSG.ARGUMENT = TEXT;
+END FAIL_TEXT;
+
+/* ERROR_IDENT is the identifier of the message WHAT, DIVZERO: TABLE shows
+   it in place of a value it couldn't compute. TRIM(S, '', ' ') drops S's
+   trailing blanks: its second argument is the characters to take from the
+   front (none), its third those from the back. */
+ERROR_IDENT: PROCEDURE(WHAT) RETURNS(CHARACTER(10) VARYING);
+    DECLARE WHAT FIXED BINARY(31);
+
+    RETURN(TRIM(SUBSTR(MESSAGES(WHAT), 3, 10), '', ' '));
+END ERROR_IDENT;
+
+FAILED: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    RETURN(PCMSG.CODE ^= 0);
+END FAILED;
+
+/* ERROR_IS_WARNING: the error waiting is only a warning (or a note), after
+   which a file of commands goes on. */
+ERROR_IS_WARNING: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    IF PCMSG.CODE = 0 THEN RETURN('0'B);
+    RETURN(SUBSTR(MESSAGES(PCMSG.CODE), 1, 1) ^= 'E');
+END ERROR_IS_WARNING;
+
+ERROR_CODE: PROCEDURE RETURNS(FIXED BINARY(31));
+    RETURN(PCMSG.CODE);
+END ERROR_CODE;
+
+CLEAR_ERROR: PROCEDURE;
+    PCMSG.CODE = 0;
+    PCMSG.COLUMN = 0;
+    PCMSG.ARGUMENT = '';
+END CLEAR_ERROR;
+
+/* REPORT writes the waiting error, with a pointer to its column, and
+   clears it. REPORT_SHOWN first writes SHOWN, the line the error is about,
+   which the terminal doesn't show (a line of a file, or the foreign
+   command's), indented as a typed line is, for the pointer. COPY(' ', N)
+   is N blanks, and || joins strings. (A COPY whose count is computed is
+   made in an assignment, so it is built in a variable first.) */
+REPORT: PROCEDURE;
+    DECLARE LINE CHARACTER(LINE_LENGTH + 20) VARYING;
+
+    IF PCMSG.CODE = 0 THEN RETURN;
+    IF PCMSG.COLUMN > 0 THEN DO;
+        LINE = COPY(' ', PCMSG.INDENT + PCMSG.COLUMN - 1) || '^';
+        CALL SAY(LINE);
+    END;
+    CALL SAY('%' || MESSAGE_TEXT(PCMSG.CODE, PCMSG.ARGUMENT));
+    CALL CLEAR_ERROR;
+END REPORT;
+
+REPORT_SHOWN: PROCEDURE(SHOWN);
+    DECLARE SHOWN CHARACTER(*) VARYING;
+    DECLARE LINE CHARACTER(LINE_LENGTH + 20) VARYING;
+
+    IF PCMSG.CODE = 0 THEN RETURN;
+    IF PCMSG.COLUMN > 0 THEN DO;
+        LINE = COPY(' ', PCMSG.INDENT) || SHOWN;
+        CALL SAY(LINE);
+    END;
+    CALL REPORT;
+END REPORT_SHOWN;
+
+/* ALSO writes a message that goes on from the one before, with - in place
+   of %, as VMS writes the second and later messages of one condition:
+       -PCALC-I-INFILE, in line 3 of setup.fcalc */
+ALSO: PROCEDURE(WHAT, TEXT);
+    DECLARE WHAT FIXED BINARY(31), TEXT CHARACTER(*) VARYING;
+
+    CALL SAY('-' || MESSAGE_TEXT(WHAT, TEXT));
+END ALSO;
+
+/* HELP_LINE writes one line of help text (PCPLATFORM's SHOW_HELP passes it
+   to the librarian, which calls it for each line), and gives a VMS status,
+   1 for success: the librarian stops at a failure. The librarian passes
+   the line by descriptor, which a CHARACTER(*) parameter takes; (TEXT),
+   in parentheses, gives SAY a VARYING copy of it. A procedure the
+   librarian calls must be an external one: an internal procedure needs
+   the static link its caller passes, which VMS knows nothing of. */
+HELP_LINE: PROCEDURE(TEXT) RETURNS(FIXED BINARY(31));
+    DECLARE TEXT CHARACTER(*);
+
+    CALL SAY((TEXT));
+    RETURN(1);
+END HELP_LINE;
+
+/* MESSAGE_TEXT is the message WHAT naming TEXT, without its first
+   character: PCALC-E-NOFILE, file x.fcalc was not found. INDEX finds where
+   one string starts in another (0 if nowhere); the !AS is replaced by the
+   text the error names. */
+MESSAGE_TEXT: PROCEDURE(WHAT, TEXT) RETURNS(CHARACTER(300) VARYING);
+    DECLARE WHAT FIXED BINARY(31), TEXT CHARACTER(*) VARYING;
+    DECLARE LINE CHARACTER(300) VARYING, AT FIXED BINARY(31);
+
+    LINE = TRIM(SUBSTR(MESSAGES(WHAT), 14), '', ' ');
+    AT = INDEX(LINE, '!AS');
+    IF AT > 0 THEN
+        LINE = SUBSTR(LINE, 1, AT - 1) || TRIM(TEXT, '', ' ') || SUBSTR(LINE, AT + 3);
+    RETURN('PCALC-' || SUBSTR(MESSAGES(WHAT), 1, 1) || '-' || TRIM(SUBSTR(MESSAGES(WHAT), 3, 10), '', ' ')
+        || ', ' || LINE);
+END MESSAGE_TEXT;
