@@ -120,6 +120,10 @@ type pliFlags struct {
 	show     string // --show: /SHOW=(...)
 	crossRef bool   // --cross-reference: /CROSS_REFERENCE
 	check    string // --check: /CHECK=(...)
+
+	noWarnings  bool   // --no-warnings: /NOWARNINGS
+	errorLimit  string // --error-limit: /ERROR_LIMIT=n
+	machineCode string // --machine-code: /MACHINE_CODE=option
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -446,6 +450,36 @@ var pliGrammar = []cli.Option{
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.check, _ = c.String("check")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "no-warnings",
+		Description: "Keep warnings off the terminal (/NOWARNINGS)",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.noWarnings = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "error-limit",
+		Description: "Stop after this many errors and warnings (/ERROR_LIMIT=n; default 100)",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.errorLimit, _ = c.String("error-limit")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "machine-code",
+		Description: "Show the generated code in the listing (/MACHINE_CODE=): after, before, or interspersed",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.machineCode, _ = c.String("machine-code")
 
 			return nil
 		},
@@ -1328,6 +1362,18 @@ func pliCommand(sources []string, f pliFlags) string {
 
 	if f.check != "" {
 		command += "/CHECK=(" + f.check + ")"
+	}
+
+	if f.noWarnings {
+		command += "/NOWARNINGS"
+	}
+
+	if f.errorLimit != "" {
+		command += "/ERROR_LIMIT=" + f.errorLimit
+	}
+
+	if f.machineCode != "" {
+		command += "/MACHINE_CODE=" + f.machineCode
 	}
 
 	return command

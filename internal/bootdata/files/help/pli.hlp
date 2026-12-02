@@ -442,6 +442,14 @@
    on.  It implies /LIST and /SHOW=MAP.  The default is
    /NOCROSS_REFERENCE.
 
+/ERROR_LIMIT
+
+      /[NO]ERROR_LIMIT[=n]
+
+   Stops the compilation once n errors and warnings have been reported,
+   with PLIG-F-ERRLIMIT.  The default is 100; /NOERROR_LIMIT is 1000;
+   n may be 1 to 32767.
+
 /G_FLOAT
 
       /[NO]G_FLOAT
@@ -481,6 +489,16 @@
    interactive process and /LIST in a batch job.  /SHOW says what the
    listing holds, and %LIST_x, %NOLIST_x, %PAGE, %TITLE, and %SBTTL in
    the source control it further.
+
+/MACHINE_CODE
+
+      /[NO]MACHINE_CODE[=option]
+
+   Puts the generated code in the listing: each instruction's offset in
+   its psect, its bytes, and its MACRO text.  INTERSPERSED (the
+   default) puts a line's code under it; BEFORE and AFTER put all of it
+   before or after the source.  %NOLIST_MACHINE leaves out the code of
+   the lines after it until %LIST_MACHINE.  It implies /LIST.
 
 /MACRO
 
@@ -533,6 +551,14 @@
    and needs no /LIST), each with a NO form, and ALL and NONE.  Naming
    an option leaves the others as they were.  The default is
    /SHOW=(SOURCE,TERMINAL); /SHOW alone is /SHOW=ALL.
+
+/WARNINGS
+
+      /[NO]WARNINGS
+
+   /NOWARNINGS keeps warnings off the terminal; informational messages
+   are still shown, and the warnings still count in the summary and the
+   status, and are in the listing.  The default is /WARNINGS.
 
 /VARIANT
 

@@ -32,7 +32,7 @@ func list(t *testing.T, show listing.Show, includes memOpener, lines ...string) 
 		Version: "1.0-1", Compiled: compiled, List: true, Show: show, Opener: includes,
 	}, []pli.File{{Spec: "DUA0:[WORK]METRIC.PLI;1", Name: "METRIC", Lines: lines, Revised: compiled.Add(-time.Hour)}})
 
-	return result.MakeListing(nil)
+	return result.MakeListing(pli.Assembly{})
 }
 
 // body is a listing's lines without page headings, each page's three
@@ -315,7 +315,7 @@ func compileShapes(t *testing.T, cross bool, psects []listing.Psect, program []s
 		CommandLine: "PLI/LIST SHAPES",
 	}, []pli.File{{Spec: "SHAPES.PLI", Name: "SHAPES", Lines: program}})
 
-	return strings.Join(body(result.MakeListing(psects)), "\n")
+	return strings.Join(body(result.MakeListing(pli.Assembly{Psects: psects})), "\n")
 }
 
 // TestStorageMap checks the storage map: each block's names with their
@@ -386,5 +386,69 @@ func TestCrossReference(t *testing.T) {
 	text = compileShapes(t, true, nil, broken)
 	if strings.Contains(text, "Identifier Name") || !strings.Contains(text, "Cross reference for Procedure SHAPES") {
 		t.Errorf("after an error the listing ends\n%s", text)
+	}
+}
+
+// machineListing compiles a program with /MACHINE_CODE placed as given,
+// the code's offsets all 0 and each line's bytes one 01.
+func machineListing(t *testing.T, place string, program ...string) []string {
+	t.Helper()
+
+	result := pli.Compile(pli.Options{
+		Version: "1.0-1", Compiled: compiled, List: true, Show: listing.DefaultShow(), MachineCode: place,
+	}, []pli.File{{Spec: "M.PLI", Name: "M", Lines: program}})
+
+	return body(result.MakeListing(pli.Assembly{Code: func(int) (uint32, []byte, bool) { return 0, []byte{1}, true }}))
+}
+
+// TestMachineCode checks /MACHINE_CODE: interspersed, a line's code under
+// it (a begin block's under its own lines); %NOLIST_MACHINE hiding the
+// code of the lines after it; AFTER putting it all after the source, under
+// each line's number.
+func TestMachineCode(t *testing.T) {
+	t.Parallel()
+
+	program := []string{
+		"M: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE I FIXED BINARY(31);",
+		"    I = 5;",
+		"    BEGIN;",
+		"        I = 6;",
+		"    END;",
+		"    %NOLIST_MACHINE;",
+		"    I = 7;",
+		"END M;",
+	}
+
+	got := machineListing(t, listing.MachineInterspersed, program...)
+	text := strings.Join(got, "\n")
+
+	// after is the line after the one that is line.
+	after := func(line string) string {
+		for i, l := range got[:len(got)-1] {
+			if l == line {
+				return got[i+1]
+			}
+		}
+
+		return ""
+	}
+
+	for line, code := range map[string]string{"    3   1        I = 5;": "MOVL    #5,", "    5   2            I = 6;": "MOVL    M.BEGIN$4.$LINK(FP),R0"} {
+		if next := after(line); !strings.HasPrefix(next, "             00000000  01  ") || !strings.Contains(next, code) {
+			t.Errorf("the line after %q is %q, in\n%s", line, next, text)
+		}
+	}
+
+	if strings.Contains(text, "#7,") {
+		t.Errorf("%%NOLIST_MACHINE's line's code is listed:\n%s", text)
+	}
+
+	got = machineListing(t, listing.MachineAfter, program...)
+	text = strings.Join(got, "\n")
+
+	if i, j := strings.Index(text, "END M;"), strings.Index(text, "MACHINE CODE\n\n    1\n"); i < 0 || j < i ||
+		strings.Contains(text[:j], "MOVL    #5,") || strings.Contains(text, "#7,") {
+		t.Errorf("AFTER's code isn't after the source:\n%s", text)
 	}
 }

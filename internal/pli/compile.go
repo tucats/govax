@@ -70,6 +70,16 @@ type Options struct {
 	// CheckBounds is /CHECK=BOUNDS: subscripts and SUBSTR's arguments are
 	// checked when the program runs (ir.Options; CheckKeywords).
 	CheckBounds bool
+
+	// MachineCode is /MACHINE_CODE's placement in the listing
+	// (listing.MachineInterspersed, MachineBefore, or MachineAfter), ""
+	// for none.
+	MachineCode string
+
+	// ErrorLimit is /ERROR_LIMIT: the compilation stops, with ERRLIMIT,
+	// when this many errors and warnings have been reported; 0 is no
+	// limit (diag.List.Limit).
+	ErrorLimit int
 }
 
 // File is a source file to compile.
@@ -129,16 +139,20 @@ type Result struct {
 
 // MakeListing lays out the compilation's listing (package listing), each
 // page's first line starting with a form feed: nil unless it was compiled
-// with Options.List. psects are the object's program sections, for the
-// storage map's synopsis: the command knows them once it has assembled the
-// MACRO; nil leaves the synopsis out.
-func (r Result) MakeListing(psects []listing.Psect) []string {
+// with Options.List. The assembly's results, which the command has once it
+// has assembled the MACRO, give the storage map's psect synopsis and
+// /MACHINE_CODE's offsets and bytes; without them those are left out.
+func (r Result) MakeListing(assembly Assembly) []string {
 	if r.listing == nil {
 		return nil
 	}
 
 	in := *r.listing
-	in.Psects = psects
+	in.Psects = assembly.Psects
+
+	if in.MachinePlace != "" {
+		in.Machine = machineGroups(r.MACRO, assembly.Code)
+	}
 
 	return listing.Make(in)
 }
@@ -157,6 +171,7 @@ func Compile(opts Options, files []File) Result {
 
 	module := ModuleName(files[0].Name)
 	stats := statistics{last: time.Now()}
+	messages.Limit = opts.ErrorLimit
 
 	// The preprocessor reads the files, each through the source pass and
 	// the lexer as it reaches it, %INCLUDE files where it obeys their
@@ -178,8 +193,11 @@ func Compile(opts Options, files []File) Result {
 		tree = parse.Parse(pre.Tokens, &messages)
 		stats.pass("Parser", "%d statements", listing.Statements(tree))
 
-		prog = sema.AnalyzeWith(tree, &messages, sema.Options{GFloat: opts.GFloat})
-		stats.pass("Semantic analysis", "%d messages", len(messages.Messages()))
+		// /ERROR_LIMIT reached in the parser stops the compilation there.
+		if !messages.Stopped() {
+			prog = sema.AnalyzeWith(tree, &messages, sema.Options{GFloat: opts.GFloat})
+			stats.pass("Semantic analysis", "%d messages", len(messages.Messages()))
+		}
 
 		if !messages.Failed() {
 			lowered = lowerProgram(prog, opts, &messages, &stats)
@@ -221,6 +239,7 @@ func Compile(opts Options, files []File) Result {
 			in.CrossRefs = crossRefs(prog)
 		}
 
+		in.MachinePlace = opts.MachineCode
 		result.listing = &in
 	}
 

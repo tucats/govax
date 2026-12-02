@@ -86,7 +86,7 @@ From Part A's A.9, as reviewed.
 5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement lines. (done 2026-12-01)
 6. **The storage map and `/CROSS_REFERENCE`** (Decision 6). (done 2026-12-01)
 7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`). (done 2026-12-01)
-8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.**
+8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.** (done 2026-12-01)
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
    written under /DEBUG.
 10. **The debugger's PL/I names and types**: EXAMINE, DEPOSIT, EVALUATE,
@@ -338,6 +338,36 @@ From Part A's A.9, as reviewed.
     `/CHECK=OVERFLOW`, `TestPLICommand`.
   - **Docs**: PLI.md's 3, 9.7, and 16.3, HELP PLI, MANUAL.md, the
     corpus README.
+- **2026-12-01:** Subtask 8, `/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.
+  - **`/[NO]WARNINGS`** (id 3413): the command leaves warnings off
+    SYS$OUTPUT; they still count in the summary and the status and stay
+    in the listing (A.1's choice).
+  - **`/[NO]ERROR_LIMIT[=n]`** (id 3414, a string the command reads):
+    `diag.List.Limit`; at the limit's count of errors and warnings the
+    list records `ERRLIMIT` (fatal, new) and nothing more (`Stopped`),
+    and `Compile` runs no later pass (sema is skipped if the parser
+    reached it; a fatal message already stops lowering). The limit is
+    checked as each message is reported, so a pass runs on to its end
+    but its later messages are dropped. Default 100, `/NOERROR_LIMIT`
+    1000, 1 to 32767, else `CLI_PLIKEYWORD`.
+  - **`/[NO]MACHINE_CODE[=AFTER|BEFORE|INTERSPERSED]`** (id 3415): the
+    MACRO file's code grouped by PL/I line (`pli/machinecode.go`, by its
+    source-line comments and repeat marks, `dbgtable.PLILine`; a group
+    ends at a storage map, a directive other than `.ENTRY`, or an
+    assignment), each line with its offset and bytes from the in-process
+    assembly (`asm.Assembler.LineCode`, new, from the listing records the
+    assembler keeps under `SetListing`). `MakeListing` now takes a
+    `pli.Assembly` (psects and code). Interspersed: under each line;
+    BEFORE and AFTER: a "MACHINE CODE" section in the file's order.
+    `%NOLIST_MACHINE` hides the code of the lines after it. It implies
+    `/LIST` only (not MAP: the manual says only "/MACHINE_CODE implies
+    /LIST"); with `/NOOBJECT` the MACRO is still assembled for the listing.
+    Bytes are shown in memory order, 8 to a line (ours; Figure A-4's
+    order isn't legible).
+  - **`govax pli`**: `--no-warnings`, `--error-limit`, `--machine-code`.
+  - **Tests**: `TestMachineCode`, `TestErrorLimit`,
+    `TestPLIMessagesQualifiers`, `TestPLICommand`.
+  - **Docs**: PLI.md's 3 and 16.4, HELP PLI, MANUAL.md.
 
 # Part A — the survey (2026-12-01)
 
@@ -723,7 +753,7 @@ These replace 2 to 8 in the list above once reviewed.
    lines.
 6. **The storage map and `/CROSS_REFERENCE`** (Decision 6). (done 2026-12-01)
 7. **`/CHECK`** (Decision 4).
-8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.**
+8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.** (done 2026-12-01)
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
    written under /DEBUG.
 10. **The debugger's PL/I names and types**: EXAMINE, DEPOSIT, EVALUATE,

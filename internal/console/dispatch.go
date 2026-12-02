@@ -1063,8 +1063,13 @@ func (d *Dispatcher) bindGrammar() {
 			NoShow:      r.Negated("SHOW"),
 			CrossReference: r.Present("CROSS_REFERENCE") && !r.Negated("CROSS_REFERENCE") &&
 				!r.Defaulted("CROSS_REFERENCE"),
-			Check:      nonEmpty(r.List("CHECK")),
-			CheckGiven: r.Present("CHECK") && !r.Negated("CHECK") && !r.Defaulted("CHECK"),
+			Check:            nonEmpty(r.List("CHECK")),
+			CheckGiven:       r.Present("CHECK") && !r.Negated("CHECK") && !r.Defaulted("CHECK"),
+			NoWarnings:       r.Negated("WARNINGS"),
+			ErrorLimit:       r.String("ERROR_LIMIT"),
+			NoErrorLimit:     r.Negated("ERROR_LIMIT"),
+			MachineCode:      r.String("MACHINE_CODE"),
+			MachineCodeGiven: r.Present("MACHINE_CODE") && !r.Negated("MACHINE_CODE") && !r.Defaulted("MACHINE_CODE"),
 		})
 	})
 }

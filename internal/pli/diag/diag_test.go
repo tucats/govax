@@ -174,3 +174,26 @@ func TestReportAs(t *testing.T) {
 		t.Errorf("after a fatal USERDIAG: worst %v", worst)
 	}
 }
+
+// TestErrorLimit checks List's Limit: at the limit's count of errors and
+// warnings ERRLIMIT is recorded, then nothing more; informational
+// messages don't count.
+func TestErrorLimit(t *testing.T) {
+	t.Parallel()
+
+	l := List{Limit: 2}
+	l.Report("SUMMARY", Position{}, 0, 0, 0) // informational
+	l.ReportAs(Warning, "USERDIAG", Position{}, "one")
+
+	if l.Stopped() {
+		t.Fatal("stopped after one warning")
+	}
+
+	l.ReportAs(Error, "USERDIAG", Position{}, "two")
+	l.ReportAs(Error, "USERDIAG", Position{}, "three")
+
+	got := l.Messages()
+	if !l.Stopped() || len(got) != 4 || got[3].Ident != "ERRLIMIT" || got[3].Severity != Fatal {
+		t.Errorf("messages %v, stopped %v", got, l.Stopped())
+	}
+}

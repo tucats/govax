@@ -3,10 +3,13 @@ package dclcmd
 import (
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/pli"
+	plidiag "github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/pli/listing"
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/rms"
@@ -19,6 +22,7 @@ import (
 //	PLI source[+source...][+library/LIBRARY][,...][/HOST]
 //	    [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]] [/[NO]LIST[=file]]
 //	    [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE] [/[NO]CHECK[=option]]
+//	    [/[NO]WARNINGS] [/[NO]ERROR_LIMIT[=n]] [/[NO]MACHINE_CODE[=option]]
 //	    [/VARIANT[=string]] [/[NO]G_FLOAT]
 //	    [/[NO]OPTIMIZE]
 //
@@ -107,6 +111,73 @@ type PLIOptions struct {
 	// for /CHECK alone, which is ALL); /NOCHECK, the default, is neither.
 	Check      []string
 	CheckGiven bool
+
+	// NoWarnings is /NOWARNINGS: warnings aren't shown on SYS$OUTPUT
+	// (informational messages still are). They still count in the
+	// summary and the status, and are in the listing.
+	NoWarnings bool
+
+	// ErrorLimit is /ERROR_LIMIT=n's n ("" for /ERROR_LIMIT alone or
+	// none), and NoErrorLimit /NOERROR_LIMIT (the 1983 manual's 3.2: a
+	// limit of 1000); the default is 100.
+	ErrorLimit   string
+	NoErrorLimit bool
+
+	// MachineCode is /MACHINE_CODE's option, if MachineCodeGiven ("" for
+	// /MACHINE_CODE alone, INTERSPERSED): AFTER, BEFORE, or INTERSPERSED.
+	// It implies /LIST.
+	MachineCode      string
+	MachineCodeGiven bool
+}
+
+// The 1983 manual's 3.2: /ERROR_LIMIT's default, /NOERROR_LIMIT's, and
+// the most it takes.
+const (
+	pliErrorLimit   = 100
+	pliNoErrorLimit = 1000
+	pliMaxErrors    = 32767
+)
+
+// errorLimit is the compilation's error limit, or CLI_PLIKEYWORD.
+func (opts PLIOptions) errorLimit() (int, error) {
+	switch {
+	case opts.NoErrorLimit:
+		return pliNoErrorLimit, nil
+	case opts.ErrorLimit == "":
+		return pliErrorLimit, nil
+	}
+
+	n, err := strconv.Atoi(opts.ErrorLimit)
+	if err != nil || n < 1 || n > pliMaxErrors {
+		return 0, vmserrors.New(vmserrors.CLI_PLIKEYWORD,
+			fmt.Sprintf("/ERROR_LIMIT's value %s isn't a number from 1 to %d", opts.ErrorLimit, pliMaxErrors))
+	}
+
+	return n, nil
+}
+
+// machinePlace is where /MACHINE_CODE puts the code (listing's
+// MachineInterspersed, ...), "" without it, or CLI_PLIKEYWORD.
+func (opts PLIOptions) machinePlace() (string, error) {
+	if !opts.MachineCodeGiven {
+		return "", nil
+	}
+
+	if opts.MachineCode == "" {
+		return listing.MachineInterspersed, nil
+	}
+
+	places := map[string]string{
+		"AFTER": listing.MachineAfter, "BEFORE": listing.MachineBefore, "INTERSPERSED": listing.MachineInterspersed,
+	}
+
+	place, matches := plidiag.FindKeyword(places, opts.MachineCode)
+	if matches != 1 {
+		return "", vmserrors.New(vmserrors.CLI_PLIKEYWORD,
+			fmt.Sprintf("/MACHINE_CODE takes AFTER, BEFORE, or INTERSPERSED, not %s", strings.ToUpper(opts.MachineCode)))
+	}
+
+	return place, nil
 }
 
 // checkBounds is whether /CHECK asks for BOUNDS, or CLI_PLIKEYWORD.
@@ -150,7 +221,7 @@ func (opts PLIOptions) listingShow() (listing.Show, error) {
 // pliListing reports whether the command makes a listing: /LIST, or in a
 // batch job no /NOLIST.
 func (c *Context) pliListing(opts PLIOptions) bool {
-	if opts.List || opts.CrossReference {
+	if opts.List || opts.CrossReference || opts.MachineCodeGiven {
 		return true
 	}
 
@@ -177,6 +248,14 @@ func (c *Context) PLI(opts PLIOptions) (err error) {
 	}
 
 	if _, err := opts.checkBounds(); err != nil {
+		return err
+	}
+
+	if _, err := opts.errorLimit(); err != nil {
+		return err
+	}
+
+	if _, err := opts.machinePlace(); err != nil {
 		return err
 	}
 
@@ -319,7 +398,9 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	}
 
 	show, _ := opts.listingShow()   // checked by PLI
-	bounds, _ := opts.checkBounds() // so is this
+	bounds, _ := opts.checkBounds() // so are these
+	limit, _ := opts.errorLimit()
+	machine, _ := opts.machinePlace()
 
 	for i := range files {
 		files[i].Revised = c.revisionDate(files[i].Handle)
@@ -338,11 +419,18 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		Show:           show,
 		CrossReference: opts.CrossReference,
 		CheckBounds:    bounds,
+		ErrorLimit:     limit,
+		MachineCode:    machine,
 	}, files)
 
-	// /SHOW=NOTERMINAL leaves the messages to the listing.
+	// /SHOW=NOTERMINAL leaves the messages to the listing, and
+	// /NOWARNINGS the warnings.
 	if show.Terminal {
 		for _, m := range result.Messages {
+			if opts.NoWarnings && m.Severity == plidiag.Warning {
+				continue
+			}
+
 			c.Printf("%s\n", m)
 		}
 	}
@@ -352,8 +440,8 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	// so that the object's records can describe it, and the object.
 	var assembled *asm.Assembler
 
-	if result.Errors == 0 && !opts.NoObject {
-		a, err := c.assemblePLI(result, first)
+	if result.Errors == 0 && (!opts.NoObject || machine != "" && list) {
+		a, err := c.assemblePLI(result, first, machine != "" && list)
 		if err != nil {
 			return err
 		}
@@ -366,15 +454,22 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	var listingErr error
 
 	if list {
-		var psects []listing.Psect
+		var assembly pli.Assembly
 
 		if assembled != nil {
 			for _, ps := range assembled.Psects() {
-				psects = append(psects, listing.Psect{Name: ps.Name, Size: ps.Size, Attributes: ps.Attributes})
+				assembly.Psects = append(assembly.Psects, listing.Psect{Name: ps.Name, Size: ps.Size, Attributes: ps.Attributes})
+			}
+
+			code := assembled.LineCode()
+			assembly.Code = func(line int) (uint32, []byte, bool) {
+				c, ok := code[line]
+
+				return c.Offset, c.Bytes, ok
 			}
 		}
 
-		if _, err := c.ContainerSession.CreateRecordFile(listLoc, rms.TextRecords, linesToRecords(result.MakeListing(psects))); err != nil {
+		if _, err := c.ContainerSession.CreateRecordFile(listLoc, rms.TextRecords, linesToRecords(result.MakeListing(assembly))); err != nil {
 			listingErr = FileFailure(err, listLoc.Name)
 		}
 	}
@@ -398,7 +493,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		written = &created
 	}
 
-	if assembled != nil {
+	if assembled != nil && !opts.NoObject {
 		if err := c.writePLIObject(assembled, objLoc, written, opts); err != nil {
 			return err
 		}

@@ -22,6 +22,7 @@ var messages = map[string]kind{
 	// can't handle, or the IR's Check found a routine malformed. It is
 	// fatal, so no wrong code is written (internal/pli's lowerProgram).
 	"COMPILERBUG": {Fatal, "the compiler failed on this program (%s); please report it"},
+	"ERRLIMIT":    {Fatal, "the compilation stopped at /ERROR_LIMIT's %d errors and warnings"},
 
 	// The source pass's messages (internal/pli/source). An unclosed
 	// comment or string is reported at its start, which is where the

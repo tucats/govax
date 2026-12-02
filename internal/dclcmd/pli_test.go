@@ -617,7 +617,7 @@ func TestPLICompilerBug(t *testing.T) {
 	first := rms.FileLocation{Name: "DUA0:[000000]BAD.PLI"}
 	result := pli.Result{MACRO: []string{"\t.TITLE\tBAD", "\tNOSUCHOP\tR0", "\t.END"}}
 
-	_, err := c.assemblePLI(result, first)
+	_, err := c.assemblePLI(result, first, false)
 
 	var vmsErr vmserrors.VMSError
 	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
@@ -695,5 +695,61 @@ func TestPLIListing(t *testing.T) {
 	err = c.PLI(PLIOptions{Sources: FortranSources("METRIC"), Check: []string{"OVERFLOW"}, CheckGiven: true})
 	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIKEYWORD {
 		t.Errorf("/CHECK=OVERFLOW: %v", err)
+	}
+}
+
+// TestPLIMessagesQualifiers checks /NOWARNINGS (warnings off the terminal,
+// informational messages and the summary still there, the status still a
+// warning, the listing still holding them), /ERROR_LIMIT (the compilation
+// stopped at the limit by ERRLIMIT; a bad value refused), and
+// /MACHINE_CODE (the code in the listing with the assembler's offsets and
+// bytes, implying /LIST, with /NOOBJECT too).
+func TestPLIMessagesQualifiers(t *testing.T) {
+	t.Parallel()
+
+	warned := []string{"W: PROCEDURE OPTIONS(MAIN);", "    %INFORM 'note';", "    K = 1;", "    L = 2;", "END W;"}
+	c, out := newFortranContext(t, map[string][]string{"W.PLI": warned, "METRIC.PLI": metricProgram})
+	status := statusOf(c)
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("W"), NoWarnings: true, List: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if text := out.String(); strings.Contains(text, "-W-") || !strings.Contains(text, "-I-USERDIAG") ||
+		!strings.Contains(text, "2 warning(s)") {
+		t.Errorf("/NOWARNINGS printed\n%s", text)
+	}
+
+	if *status&^stsInhibitMsg != vmserrors.CLI_PLIWARNINGS {
+		t.Errorf("/NOWARNINGS's status is %%X%08X", *status)
+	}
+
+	if text := strings.Join(readVolumeFile(t, c, "DUA0:[000000]W.LIS"), "\n"); !strings.Contains(text, "%PLIG-W-IMPLICIT") {
+		t.Errorf("W.LIS has no warning:\n%s", text)
+	}
+
+	out.Reset()
+
+	err := c.PLI(PLIOptions{Sources: FortranSources("W"), ErrorLimit: "1", NoObject: true})
+	if err == nil || !strings.Contains(out.String(), "%PLIG-F-ERRLIMIT") || strings.Count(out.String(), "-W-IMPLICIT") != 1 {
+		t.Errorf("/ERROR_LIMIT=1: %v, printed\n%s", err, out.String())
+	}
+
+	var vmsErr vmserrors.VMSError
+
+	for _, bad := range []PLIOptions{{ErrorLimit: "0"}, {ErrorLimit: "40000"}, {MachineCode: "SIDEWAYS", MachineCodeGiven: true}} {
+		bad.Sources = FortranSources("METRIC")
+		if err := c.PLI(bad); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIKEYWORD {
+			t.Errorf("%+v: %v", bad, err)
+		}
+	}
+
+	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), MachineCodeGiven: true, NoObject: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	text := strings.Join(readVolumeFile(t, c, "DUA0:[000000]METRIC.LIS"), "\n")
+	if !strings.Contains(text, "00000000  ") || !strings.Contains(text, ".ENTRY  METRIC") || volumeFileExists(c, "DUA0:[000000]METRIC.OBJ") {
+		t.Errorf("PLI/MACHINE_CODE/NOOBJECT's listing is\n%s", text)
 	}
 }

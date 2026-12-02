@@ -39,10 +39,14 @@ func pliCompilerName() string {
 // is written, so that a COMPILERBUG leaves no file, as any failed
 // compilation leaves none. first is the first source, which the message
 // names.
-func (c *Context) assemblePLI(result pli.Result, first rms.FileLocation) (*asm.Assembler, error) {
+func (c *Context) assemblePLI(result pli.Result, first rms.FileLocation, listed bool) (*asm.Assembler, error) {
 	a := asm.New(false)
 	a.SetDialect(asm.DialectMACRO)
 	a.SetMacroLibraries(&starletMacros{c: c})
+
+	// /MACHINE_CODE's listing shows each line's offset and bytes, which
+	// the assembler records only for a listing.
+	a.SetListing(listed)
 
 	_, asmErr := a.Assemble(strings.Join(result.MACRO, "\n") + "\n")
 

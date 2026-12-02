@@ -160,6 +160,37 @@ func pointer(text string, column int) string {
 // reported.
 type List struct {
 	messages []Message
+
+	// Limit is /ERROR_LIMIT: when this many errors and warnings have been
+	// reported, ERRLIMIT, a fatal message, is reported and the list
+	// records nothing more (Stopped); 0 is no limit. Fatal messages don't
+	// count, as each stops the compilation anyway (the 1983 manual's 3.2).
+	Limit int
+
+	// stopped is set once the limit is reached.
+	stopped bool
+}
+
+// Stopped reports whether the error limit was reached: the compilation
+// should run no more passes.
+func (l *List) Stopped() bool {
+	return l.stopped
+}
+
+// record adds a message, unless the limit was reached, and stops at the
+// limit.
+func (l *List) record(m Message) {
+	if l.stopped {
+		return
+	}
+
+	l.messages = append(l.messages, m)
+
+	if l.Limit > 0 && (m.Severity == Error || m.Severity == Warning) &&
+		l.Count(Error)+l.Count(Warning) >= l.Limit {
+		l.messages = append(l.messages, Make("ERRLIMIT", Position{}, l.Limit))
+		l.stopped = true
+	}
 }
 
 // Report records the message whose identifier is ident (an entry of the
@@ -168,7 +199,7 @@ type List struct {
 // the compiler, not in the program being compiled, so it panics.
 func (l *List) Report(ident string, pos Position, args ...any) Message {
 	m := Make(ident, pos, args...)
-	l.messages = append(l.messages, m)
+	l.record(m)
 
 	return m
 }
@@ -180,7 +211,7 @@ func (l *List) Report(ident string, pos Position, args ...any) Message {
 func (l *List) ReportAs(s Severity, ident string, pos Position, args ...any) Message {
 	m := Make(ident, pos, args...)
 	m.Severity = s
-	l.messages = append(l.messages, m)
+	l.record(m)
 
 	return m
 }

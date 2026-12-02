@@ -183,7 +183,8 @@ govax's `testdata/pli` directory use all of it.
 ```text
 PLI source[{,|+}...] [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
     [/[NO]LIST[=file]] [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE]
-    [/[NO]CHECK[=(option,...)]]
+    [/[NO]CHECK[=(option,...)]] [/[NO]WARNINGS] [/[NO]ERROR_LIMIT[=n]]
+    [/[NO]MACHINE_CODE[=option]]
     [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 ```
 
@@ -235,6 +236,17 @@ the type `MAR`, in the default directory.
   SUBSTR's start and length against its string, raising ERROR when one
   is outside ([16.3](#163-check)). `/NOCHECK`, the default, checks
   nothing, `/CHECK=NONE` too.
+- **`/NOWARNINGS`** keeps warnings off the terminal; informational
+  messages and the summary are still shown, the warnings still count in
+  it and in `$STATUS`, and the listing still has them. `/WARNINGS` is the
+  default.
+- **`/ERROR_LIMIT=n`** stops the compilation once n errors and warnings
+  have been reported, with `%PLIG-F-ERRLIMIT`; a fatal error stops it at
+  once anyway. The default is 100, `/NOERROR_LIMIT` is 1000, and n may be
+  1 to 32767.
+- **`/MACHINE_CODE`** puts the generated code in the listing
+  ([16.4](#164-machine_code)), and implies `/LIST`; `=INTERSPERSED` (the
+  default), `=BEFORE`, or `=AFTER` says where.
 - **`/VARIANT=string`** is the value the preprocessor's `VARIANT()`
   returns, so one source can be compiled in variants ([chapter
   4](#4-source-text-and-the-preprocessor)). An unquoted value is in
@@ -4335,6 +4347,28 @@ ON ERROR BEGIN;
     GOTO NEXT;
 END;
 ```
+
+### 16.4 /MACHINE_CODE
+
+`/MACHINE_CODE` lists the code the compiler made: each instruction's
+offset in its psect, the bytes it assembled to, and its MACRO text, as
+the MACRO file has it. Interspersed (the default), a line's code is under
+it, wherever the code is in the object: a begin block's code is a
+routine of its own, after its parent's, but is listed under the block's
+own lines. `=BEFORE` and `=AFTER` put all the code, in the object's order,
+before or after the source, each run of a line's code under that line's
+number. `%NOLIST_MACHINE` leaves out the code of the lines after it, until
+`%LIST_MACHINE`.
+
+```text
+   10   2            POINT.X = I;
+             00000036  32 AD D6 56                      CVTWL   SHAPES.I(FP),R6
+             0000003A  D0 56 EF 00 00 00 00             MOVL    R6,SHAPES.POINT
+```
+
+A reference another module or psect settles (`SHAPES.POINT` here) shows
+zeros, as MACRO's listing does: LINK fills it in. With `/NOOBJECT`, the
+code is still assembled for the listing, and no object is written.
 
 *(Still to come in this chapter: the debugger on PL/I programs.)*
 

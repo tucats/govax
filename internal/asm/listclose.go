@@ -591,3 +591,33 @@ func (a *Assembler) Psects() []PsectSummary {
 
 	return out
 }
+
+// LineCode is what one line of the program assembled to: where in its
+// psect (the offset when the line began) and the bytes it stored there.
+type LineCode struct {
+	Offset uint32
+	Bytes  []byte
+}
+
+// LineCode is each of the program's own lines' code, by line number (from
+// 1), for the lines that stored any; lines of macro expansions aren't
+// counted. It needs SetListing(true) before the assembly. PLI's
+// /MACHINE_CODE listing shows it beside each PL/I line.
+func (a *Assembler) LineCode() map[int]LineCode {
+	code := map[int]LineCode{}
+
+	for _, l := range a.listLines {
+		if l.depth != 0 || l.stmt == 0 || l.sect == nil || l.endSect != l.sect || l.endLoc <= l.loc {
+			continue
+		}
+
+		bytes := make([]byte, 0, l.endLoc-l.loc)
+		for p := l.loc; p < l.endLoc; p++ {
+			bytes = append(bytes, l.sect.byteStoredBy(p, l.stmt))
+		}
+
+		code[l.line] = LineCode{Offset: l.loc, Bytes: bytes}
+	}
+
+	return code
+}

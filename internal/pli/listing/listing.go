@@ -71,6 +71,13 @@ type Input struct {
 	// made after errors too.
 	CrossRefs []CrossRef
 
+	// Machine is the generated code, a run of a PL/I line's at a time in
+	// the MACRO file's order, with /MACHINE_CODE, and MachinePlace where
+	// it goes: MachineInterspersed, MachineBefore, or MachineAfter
+	// (machine.go).
+	Machine      []MachineGroup
+	MachinePlace string
+
 	// Statistics are the statistics' lines, which end the listing with
 	// /SHOW=STATISTICS.
 	Statistics []string
@@ -116,7 +123,23 @@ func Make(in Input) []string {
 		p.replacements = newReplacements(in.Tokens)
 	}
 
-	p.source()
+	if in.MachinePlace == MachineInterspersed {
+		p.machine = machineByLine(in.Machine)
+	}
+
+	hidden := p.machineHidden()
+
+	if in.MachinePlace == MachineBefore {
+		p.machineSection(hidden)
+		p.needPage = true
+	}
+
+	p.source(hidden)
+
+	if in.MachinePlace == MachineAfter {
+		p.machineSection(hidden)
+	}
+
 	p.maps()
 
 	if in.Show.Statistics && len(in.Statistics) > 0 {
@@ -134,7 +157,7 @@ func Make(in Input) []string {
 // source writes the source's lines, each under the page heading the
 // listing controls leave in force, with the messages about each under it,
 // and last the messages that belong to no line.
-func (p *pager) source() {
+func (p *pager) source(hidden map[int]bool) {
 	about, unplaced := p.placeMessages()
 
 	ends := map[*source.Line][]prep.Control{}
@@ -161,6 +184,10 @@ func (p *pager) source() {
 
 		if listed || len(about[i]) > 0 {
 			p.keep(p.lineWithMessages(line, mark, about[i]))
+		}
+
+		if code := p.machine[line.Listing]; len(code) > 0 && !hidden[line.Listing] {
+			p.keep(machineLines(code))
 		}
 
 		for _, c := range ends[line] {
@@ -381,6 +408,40 @@ type pager struct {
 	// replacements are the lines with replacements, with /SHOW=TRACE or
 	// EXPANSION.
 	replacements replacements
+
+	// machine is each line's code, with /MACHINE_CODE=INTERSPERSED.
+	machine map[int][]MachineLine
+}
+
+// machineHidden are the lines whose code %NOLIST_MACHINE hides: those
+// after a %NOLIST_MACHINE (or %NOLIST_ALL) and before the next
+// %LIST_MACHINE (or %LIST_ALL), each taking effect after the line it ends
+// on.
+func (p *pager) machineHidden() map[int]bool {
+	hidden := map[int]bool{}
+
+	if len(p.in.Machine) == 0 {
+		return hidden
+	}
+
+	ends := map[*source.Line][]prep.Control{}
+	for _, c := range p.in.Controls {
+		ends[c.End] = append(ends[c.End], c)
+	}
+
+	on := switches{machine: true}
+
+	for _, line := range p.in.Lines {
+		if !on.machine {
+			hidden[line.Listing] = true
+		}
+
+		for _, c := range ends[line] {
+			on.obey(c.Statement)
+		}
+	}
+
+	return hidden
 }
 
 // newPage starts a page with its heading:

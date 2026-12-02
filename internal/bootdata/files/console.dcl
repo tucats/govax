@@ -1103,7 +1103,12 @@ grammar console
     ! in the listing, implying /LIST and /SHOW=MAP. CHECK is
     ! /[NO]CHECK[=(ALL,NONE,[NO]BOUNDS)]: subscripts and SUBSTR's arguments
     ! checked when the program runs, a failure ERROR with ONCODE
-    ! PLI$_SUBRANGEn, SUBSTR2, or SUBSTR3.
+    ! PLI$_SUBRANGEn, SUBSTR2, or SUBSTR3. WARNINGS is /[NO]WARNINGS:
+    ! /NOWARNINGS keeps warnings off SYS$OUTPUT. ERROR_LIMIT is
+    ! /[NO]ERROR_LIMIT[=n]: the compilation stops after n errors and
+    ! warnings (100; /NOERROR_LIMIT 1000). MACHINE_CODE is
+    ! /[NO]MACHINE_CODE[=AFTER|BEFORE|INTERSPERSED]: the code in the
+    ! listing, implying /LIST.
     ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400
@@ -1138,6 +1143,13 @@ grammar console
         qualifier   cross_reference/id=3411
         qualifier   check/id=3412               -
                     /type=$any/list             -
+                    /default=""
+        qualifier   warnings/id=3413
+        qualifier   error_limit/id=3414         -
+                    /type=$string               -
+                    /default=""
+        qualifier   machine_code/id=3415        -
+                    /type=$string               -
                     /default=""
 
     !
