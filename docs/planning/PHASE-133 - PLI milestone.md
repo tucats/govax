@@ -598,6 +598,6 @@ accepted.
   a tiny part shown as zero, a too-wide row in groups, LIST's long line)
   and `parse` (57 lines of every token, operator, precedence, range,
   based number, and error: tokens to 17 digits, each tree and its copy,
-  the nodes left in use), generated with `values` by one list so the
-  twins can't drift.
+  the nodes left in use), both written by `genparse.py` from one list
+  of lines so the twins can't drift.
 
