@@ -11,8 +11,8 @@
    compiles the preprocessor, declarations of every storage class,
    arithmetic, strings, bits, pictures, procedures, based data,
    conditions, stream I/O, record I/O, and VMS's definition modules (see
-   the topics below), and optimizes the code.  Still to come: listings,
-   /CHECK, and records for the debugger.
+   the topics below), optimizes the code, and makes listings, run-time
+   checks, and what the debugger needs.
 
    Format
 

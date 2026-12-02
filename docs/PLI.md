@@ -387,8 +387,9 @@ value kept as typed), `--g-float` (`/G_FLOAT`), or `--optimize` and
 `--no-optimize`; `govax pli a+b+defs/library` joins files as `+` does.
 `HELP PLI` describes the command.
 
-The qualifiers still to come: `/LIST`, `/SHOW`, `/CROSS_REFERENCE`,
-`/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`, and `/MACHINE_CODE`.
+`govax pli` also takes `--list` or `--list-file FILE`, `--show KEYS`,
+`--cross-reference`, `--check KEYS`, `--no-warnings`, `--error-limit N`,
+`--machine-code PLACE`, and `--debug KEYS`, each the qualifier of its name.
 
 ## 4. Source text and the preprocessor
 

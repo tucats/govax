@@ -1,6 +1,6 @@
 # Phase 132 — PL/I compiler usability: listings, checks, and the debugger
 
-**Status:** in progress. Subtask 1, the survey (Part A), written and
+**Status:** done 2026-12-01. Subtask 1, the survey (Part A), written and
 reviewed by the author on 2026-12-01; their answers follow Part A's
 questions. Planned 2026-11-29. Needs Phase
 128 (and runs after 131).
@@ -66,6 +66,36 @@ The PLI command's remaining qualifiers (the 1983 manual's 3.2 and Table
   (the survey decides, FORTRAN's debugger tests unchanged). *(Part A's
   Decision 7: a shared leaf for the grammar, PL/I's records its own.)*
 
+## Where things stand
+
+Done: every qualifier of the goal (`/LIST`, `/SHOW` and its options,
+`/CROSS_REFERENCE`, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`,
+`/MACHINE_CODE`, `/OBJECT` by default, `/DEBUG`), traceback by PL/I line,
+and the debugger on PL/I programs (names, types, scopes, lines, STEP,
+breaks). The follow-up list:
+
+- **The debugger** doesn't reach CONTROLLED or DEFINED variables, a
+  string or array with an extent or bounds computed at block entry, or an
+  array parameter with `*` bounds (the table marks them unplaced); nor a
+  register value at an outer call level; DEPOSIT of a PICTURE is refused.
+  `SET BREAK` by a PL/I routine's own name (`INNER`, `BEGIN%16`) under
+  `SET LANGUAGE PLI` would want the routine names in the debugger's
+  symbol lookup; today it is the MACRO name before `SET LANGUAGE PLI`, or
+  `%LINE n`.
+- **`/CHECK`**: the optimizer keeps every check, even one it could prove
+  holds (A.5 allowed removing those).
+- **The listing's layout** is govax's where the User's Guide's figures
+  are missing (the source listing's page, the T and E lines, the cross
+  reference's), each choice noted in its subtask's entry; a VMS listing
+  would settle them.
+- **`/SHOW=DICTIONARY`** does nothing (no CDD), as planned.
+- **Future work** (the non-goals): real DST records of the PL/I source,
+  and an object writer that doesn't go through MACRO.
+- **A flaky test seen in passing** (not this phase's):
+  `TestLinkAgainstGovaxShareableImages` once found MAIN2.EXE's header
+  differing from VMS's at 0xA8, just past the link-time bytes it masks; it
+  passed on every rerun.
+
 ## Subtasks
 
 From Part A's A.9, as reviewed.
@@ -95,7 +125,7 @@ From Part A's A.9, as reviewed.
     source view. (done 2026-12-01; with subtask 10, one commit, since each
     one's tests need the other)
 12. **Close-out**: PLI.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
-    section, HELP PLI, MANUAL.md where the debugger is described.
+    section, HELP PLI, MANUAL.md where the debugger is described. (done 2026-12-01)
 
 ## Progress log
 
@@ -454,6 +484,14 @@ From Part A's A.9, as reviewed.
     unchanged.
   - **Docs**: PLI.md's 16.5 (a session run on govax) and 16.2 (SHAPES's
     source), the debugger's HELP PLI_Programs and SET LANGUAGE, MANUAL.md.
+- **2026-12-01:** Subtask 12, the close-out. PLI-INTERNALS.md's section 16
+  (the listing, `/CHECK`, the table, the debugger, the tests, what's
+  left), its forward references to "Phase 132's listing" made present;
+  PLI.md's chapter 3's stale "still to come" list replaced by the
+  `govax pli` options, chapter 16 complete (16.1 to 16.5); HELP PLI's
+  overview; PLAN.md's index row; this doc's status and "Where things
+  stand". Each subtask had written its own PLI.md, HELP, and MANUAL.md
+  parts as it went.
 
 # Part A — the survey (2026-12-01)
 

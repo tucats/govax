@@ -40,7 +40,7 @@ mechanism is the same.
 13. [Record I/O and ENVIRONMENT](#13-record-io-and-environment)
 14. [VMS: modules, services, and `*` extents](#14-vms-modules-services-and--extents)
 15. [The optimizer](#15-the-optimizer)
-16. Listings and the debugger (Phase 132)
+16. [Listings and the debugger](#16-listings-and-the-debugger)
 17. A whole program: PCALC (Phase 133)
 18. Data-directed I/O: GET and PUT DATA (Phase 134)
 19. A map of the source (Phase 135)
@@ -344,7 +344,7 @@ they came from (`prep.Output.Lines`): every line in the order it was
 read, an included file's lines after the line that included them, each
 knowing how deep its file is included. The driver writes them into the
 MACRO file as comments (`;1   1  DECLARE LIMIT ...` for a line included
-one deep), and Phase 132's listing will be made from the same lines.
+one deep), and the listing (section 16) is made from the same lines.
 
 **The preprocessor's place.** PL/I's other `%` statements (`%DECLARE`,
 `%IF`, `%DO`, `%REPLACE`, ...) are a small programming language that
@@ -1179,7 +1179,7 @@ As tokens are handed out, the input records the lines they came from, in
 the order read (`Output.Lines`), and how each line's tokens were used
 (`Output.Marks`: used, passed over, part of a procedure's definition,
 included). The code generator writes the lines into the MACRO file as
-comments, and the listing (Phase 132) will print the marks the manual's
+comments, and the listing (section 16) prints the marks the manual's
 Table 3-2 describes.
 
 ### 6.3 A statement at a time
@@ -1319,7 +1319,7 @@ deep (`PREPDEPTH`) and a million statements in a compilation
 
 The preprocessor is whole: every statement of Table 20-1 and every
 function of Table 20-2. What it hands on that later phases use is
-`Output.Controls` and `Output.Marks`, the listing's (Phase 132), and
+`Output.Controls` and `Output.Marks`, the listing's (section 16), and
 `PLISYSDEF.TLB`'s modules for `%INCLUDE` (Phase 130). `%DICTIONARY` is an
 error for good: govax has no Common Data Dictionary. There is no VAX-11
 PL/I to check govax's choices against; `docs/planning/PHASE-122 - PLI
@@ -3047,3 +3047,120 @@ a caller takes a function's value through a temporary (`MOVQ R0,$T1`)
 before using it. GOVAX$PLIRTL's OPEN, CLOSE, and number editing were
 tuned by hand in the same phase. That made the corpus 4% faster without
 `/OPTIMIZE` and with it.
+
+## 16. Listings and the debugger
+
+Phase 132 (`planning/PHASE-132 - PLI compiler usability.md`) gave the PLI
+command the rest of the 1983 manual's qualifiers and the debugger PL/I's
+names. Its Part A, a survey, read the manual's 3.2 and the User's Guide's
+Appendix A figures (what survives of the scan) and found that the MACRO
+file wrote each line where its parent routine reached it, not in the
+routine holding its code: the first subtask moved each line into its
+routine, with repeat marks, since everything after counts lines by them.
+
+### 16.1 The listing
+
+`internal/pli/listing` lays out a listing from plain data: the
+preprocessor's record of every line read (`prep.Output`'s `Lines`,
+`Marks`, `Controls`, and `Tokens`), the messages, each line's nesting
+level (`Levels`, a walk of the parser's tree), the storage maps and cross
+references, the statistics, and what the in-process assembly found. It
+knows nothing of how they were made. The driver gathers them
+(`listinginput.go`, `mapinput.go`) into `Result`, and the command calls
+`Result.MakeListing` once it has assembled the MACRO, so that the psect
+synopsis and `/MACHINE_CODE` have the assembler's sizes, offsets, and
+bytes (`asm.Assembler.Psects` and `LineCode`, the second from the records
+the assembler keeps for its own listings).
+
+- **Pages.** A two-line heading (the procedure and `%TITLE`, the time,
+  the compiler, the page; the IDENT and `%SBTTL`, the file's date and
+  name, and its source page, counted by form feeds), then each line with
+  its number in the compilation, its level, one notation letter, and its
+  text, each message's first line under it with a caret. A message knows
+  its line's number in the compilation (`diag.Position.Listing`), so it
+  lands under the right copy of a file included twice.
+- **The listing controls** are switches the preprocessor recorded with
+  the line each ends on; each takes effect on the next line and only
+  narrows what `/SHOW` asks for.
+- **`T` and `E` lines** come from each token's `lex.Origin` chain: the
+  origins at each depth, outermost first, each step's text being the
+  tokens it made itself and, for a run made by a replacement inside it,
+  that name (`replacements.go`).
+- **The storage map** is sema's, not the code generator's: the listing
+  shows a name's class, size, line, and attributes, the MACRO file its
+  place, and sema has all the listing needs. **The cross reference** is
+  sema's too: `resolve` notes each reference on its symbol
+  (`Symbol.Mentions`), an assignment's target marked while `target`
+  resolves its first name.
+- **`/MACHINE_CODE`** groups the MACRO file's code lines by the PL/I line
+  whose comment (or repeat mark) comes last before them, so a begin
+  block's code lands under the block's own lines.
+
+### 16.2 `/CHECK`
+
+A checked subscript is lowered once into a temporary, compared with its
+bounds (`When` an `Or` of two `Cmp`s), and used; a failure calls
+`PLIG$ERROR` with a code whose cause is ONCODE, `PLI$_SUBRANGEn` for the
+n-th subscript, `PLI$_SUBSTR2` or `SUBSTR3` for SUBSTR (`ir/lowercheck.go`).
+An array with `*` bounds is checked against its descriptor's bounds.
+SUBSTR's arguments are lowered once by `substrArgs`, shared by character
+and bit strings. Without `/CHECK` the IR is as before.
+
+### 16.3 The debugger's table
+
+`/DEBUG` with SYMBOLS has the code generator write, after each routine's
+storage map, comment lines the debugger reads from the MACRO file
+(`codegen/debugtable.go`; the format is `internal/dbgtable`'s
+`plitable.go`): an R line for the block (its PL/I name, the routine around
+it, its static link's slot), a V line per variable (a type word, its
+element size, where it is, its bounds and row-major strides), and M lines
+for a structure's members (their bit offsets). The leaf `internal/dbgtable`
+holds the grammar FORTRAN's table shares (places, bounds, the prefix) and
+both commands' `/DEBUG` keywords; FORTRAN's package names them by alias,
+its output unchanged. `/OPTIMIZE`'s linkage pass keeps the parameters it
+moves to the argument list (`ir.Routine.Params`), so the table can still
+place them, and a register cell is placed in its register.
+
+### 16.4 The debugger
+
+`internal/debugger/pli.go` resolves a name as PL/I does: in the block the
+program is in (from SET SCOPE's call level), then each block around it,
+an outer block's frame found through the static link the table locates.
+Members are matched by any names along their path; subscripts may stand
+anywhere; `P->X` and a BASED variable's declared pointer give an address;
+a parameter of `*` length takes its length from the frame's copy of its
+descriptor. Each type has its own way to show and to deposit. Every place
+FORTRAN's variables enter a command (EXAMINE, DEPOSIT, EVALUATE, an
+address in an expression, a condition's operand) tries PL/I's first.
+
+Lines come from the machine: a module whose MACRO file has the
+`TBT$ PLI` marker is renumbered by its PL/I lines as a FORTRAN one is by
+FORTRAN's (`machine/traceline.go`), so the debugger's line commands count
+PL/I lines with no change of their own. STEP goes on while the PL/I line
+is the one it started on, and a break at a routine stops at its first code
+not on its PROCEDURE or BEGIN line (`plilines.go`).
+
+### 16.5 How it is tested
+
+- **The listing**: `internal/pli/listing`'s tests compile small programs
+  and hold the pages, columns, controls, `T` and `E` lines, map, cross
+  reference, and machine code to what they should be.
+- **`/CHECK`**: the variants corpus's `checks`, built `/CHECK` and
+  `/CHECK=BOUNDS/NOOPTIMIZE`, raises every failure and names it by ONCODE.
+- **The table**: `TestPLITable` reads back what each line writes;
+  `TestDebugTable` compiles a program both ways and reads its table.
+- **The debugger**: `TestPLIVariables` (both ways), `TestPLILinesAndSteps`,
+  and `TestPLIBreakAtLine` build a program with `PLI/DEBUG` and `LINK/DEBUG`
+  and drive a session.
+- **The command**: `internal/dclcmd`'s `TestPLIListing`,
+  `TestPLIMessagesQualifiers`, `TestPLIDebug`; the console's
+  `TestDispatch_pli` and `TestPLITracebackLines`.
+
+### 16.6 What the phase leaves for later
+
+The debugger doesn't yet reach CONTROLLED or DEFINED variables, a string
+or array whose extent is computed at block entry, or an array parameter
+with `*` bounds; nor a register value in an outer call level's frame, nor
+SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. The optimizer
+keeps every `/CHECK` check. Real DST records of the PL/I source, and an
+object writer that doesn't go through MACRO, are future work.
