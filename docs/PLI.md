@@ -254,14 +254,17 @@ $ PLI METRIC
 $ TYPE METRIC.MAR
         .TITLE  METRIC
         .IDENT  /01/
+; TBT$ PLI: a traceback's lines and routines are the PL/I program's below
 ;
 ; Compiled by govax PL/I V1.0-... on 30-NOV-2026 12:19:38.12
 ; from DUA1:[WORK]METRIC.PLI;1
 ; by the command PLI METRIC
 ;
-; Each line of the PL/I source appears as a comment, with its line number, before
-; the code of the first statement on it; a line of a %INCLUDE file has the depth
-; it is included at before its number.
+; Each line of the PL/I source appears once, as a comment, before the code of the
+; first statement on it, in the routine that code is in. Lines are numbered as the
+; listing numbers them, every line read counted; a line of a %INCLUDE file has the
+; depth it is included at before its number. A number and = mark more code of a
+; line shown before.
 ;
         $DSCDEF                         ; descriptor codes, DSC$K_
 
@@ -3692,14 +3695,17 @@ SQUARES.MAR, from [chapter 2](#2-a-first-program)'s program, is:
 ```text
         .TITLE  SQUARES
         .IDENT  /01/
+; TBT$ PLI: a traceback's lines and routines are the PL/I program's below
 ;
 ; Compiled by govax PL/I V1.0-... on 30-NOV-2026 12:39:48.02
 ; from DUA1:[WORK]SQUARES.PLI;1
 ; by the command PLI SQUARES
 ;
-; Each line of the PL/I source appears as a comment, with its line number, before
-; the code of the first statement on it; a line of a %INCLUDE file has the depth
-; it is included at before its number.
+; Each line of the PL/I source appears once, as a comment, before the code of the
+; first statement on it, in the routine that code is in. Lines are numbered as the
+; listing numbers them, every line read counted; a line of a %INCLUDE file has the
+; depth it is included at before its number. A number and = mark more code of a
+; line shown before.
 ;
         $DSCDEF                         ; descriptor codes, DSC$K_
 
@@ -3790,7 +3796,10 @@ SQUARES.$1:                             ; after the DO
 Its parts, in order:
 
 - **The header** says what compiled the file, from which source, and by
-  what command. The module's name (`.TITLE`) is the first source's.
+  what command. The module's name (`.TITLE`) is the first source's. Its
+  `TBT$ PLI` line is a marker for govax's MACRO, which then gives the
+  object's traceback records the PL/I lines and VAX-11 PL/I's names for
+  the routines (below); any other MACRO reads it as a comment.
 - **`$DSCDEF`**, a system macro defining the descriptor codes
   (`DSC$K_DTYPE_L` and the rest), when the program passes descriptors.
 - **The STATIC variables**, if there are any: first a storage map of
@@ -3836,6 +3845,42 @@ Its parts, in order:
   procedure's END or RETURN calls `PLIG$FINISH` first.
   Then each statement's code, its source lines as comments before it.
 - **`.END`** names the main procedure, where RUN starts.
+
+**The source lines.** Each line of the source is written once, as a
+comment, in the routine whose code it starts: a begin block's statements
+and declarations are in the block's routine, after the procedure that
+holds it, and the `BEGIN;` line with the procedure, whose call is there.
+Lines are numbered as VAX-11 PL/I's listing numbers them, counting every
+line read, an included file's too, so the line after a two-line
+`%INCLUDE` file's is three more than the `%INCLUDE` line. Where code of a
+line shown before starts again, a short comment, the number and `=`
+(`;   12=`), says so: a block's first instruction (its line is shown with
+the call), a statement over several lines (its first line), an IF's test
+after the lines of its THEN. So the last line comment before any
+instruction is the line it came from.
+
+That is what a traceback shows. With the marker, govax's MACRO gives the
+object a table of those lines, and names each routine as VAX-11 PL/I's
+traceback does: an internal procedure by its own name (`B`, not
+`DEEPTRACE.B`), and a begin block or an ON-unit `BEGIN%n`, n the line it
+starts on (an ON-unit's, the ON statement's). A division by zero in a
+begin block of an internal procedure OUTER:
+
+```text
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+BLKTRACE        BEGIN%12                           13      00000028  0000027B
+BLKTRACE        OUTER                              12      00000013  0000023E
+BLKTRACE        BLKTRACE                           10      00000020  00000220
+```
+
+The MACRO symbols keep the long names (`BLKTRACE.OUTER.BEGIN$12`), since
+`%` can't be in one and two blocks may have internal procedures of one
+name; the debugger uses them. Assembled with MACRO's `/DEBUG` and linked
+`/DEBUG`, the object's line table is the MACRO file's instead, and the
+traceback finds the PL/I line and name through the MACRO file's comments,
+so the file must be where the object says it is.
 
 The code is straightforward and correct rather than short. A
 conditional branch always jumps round a `BRW` (`BLEQ`, then `BRW`),
@@ -4398,6 +4443,13 @@ The choices so far:
   conversion error in a GET among them (but for a record's size, after
   which the program goes on); an ON-unit that leaves by GOTO
   goes on, and the file's next statement isn't recursive I/O.
+- **A traceback's lines and names** ([chapter 13](#13-the-macro-file)).
+  The manuals show begin blocks as `BEGIN%n` and say nothing of
+  ON-units; govax shows an ON-unit as the block it is, `BEGIN%n` at the
+  ON statement's line. A statement's line is the one it starts on, a
+  label before it included (`TOP:` on line 16 and `I = 1;` on 17 make
+  line 16). A SELECT with no WHEN true and no OTHERWISE raises ERROR at
+  the SELECT statement's line.
 
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
 callable interface, DECnet task-to-task files, and magnetic tape.

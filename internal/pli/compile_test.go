@@ -78,14 +78,17 @@ func TestCompileMetric(t *testing.T) {
 	want := []string{
 		"\t.TITLE\tMETRIC",
 		"\t.IDENT\t/01/",
+		"; TBT$ PLI: a traceback's lines and routines are the PL/I program's below",
 		";",
 		"; Compiled by govax PL/I V1.0-1 on 29-NOV-2026 14:05:11.20",
 		"; from DUA1:[WORK]METRIC.PLI;1",
 		"; by the command PLI METRIC",
 		";",
-		"; Each line of the PL/I source appears as a comment, with its line number, before",
-		"; the code of the first statement on it; a line of a %INCLUDE file has the depth",
-		"; it is included at before its number.",
+		"; Each line of the PL/I source appears once, as a comment, before the code of the",
+		"; first statement on it, in the routine that code is in. Lines are numbered as the",
+		"; listing numbers them, every line read counted; a line of a %INCLUDE file has the",
+		"; depth it is included at before its number. A number and = mark more code of a",
+		"; line shown before.",
 		";",
 		"\t$DSCDEF\t\t\t\t; descriptor codes, DSC$K_",
 		"",
@@ -159,7 +162,8 @@ func TestCompileMetric(t *testing.T) {
 
 // TestCompileJoined checks a compilation of several files joined by +:
 // one MACRO file, named for the first, each file's lines under a comment
-// naming it, and the libraries named in the header.
+// naming it, numbered on from the file before as the listing numbers them,
+// and the libraries named in the header.
 func TestCompileJoined(t *testing.T) {
 	t.Parallel()
 
@@ -175,7 +179,7 @@ func TestCompileJoined(t *testing.T) {
 		"; from a.pli\n; and b.pli\n; with the text library DUA1:[WORK]DEFS.TLB;1\n",
 		"; File 1: a.pli\n;    1  A: PROC OPTIONS(MAIN);\n\t.ENTRY\tA,^M<IV,DV>\n",
 		"\tMOVAB\tG^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler\n",
-		"; File 2: b.pli\n;    1  END A;\n",
+		"; File 2: b.pli\n;    2  END A;\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("MACRO file lacks %q:\n%s", want, text)
@@ -281,7 +285,8 @@ func (fs includes) OpenModule(module string, from *source.File) (*source.File, e
 }
 
 // TestCompileInclude checks that a %INCLUDE file's lines are in the MACRO
-// file after the line that includes them, marked with their depth, and that
+// file after the line that includes them, marked with their depth and
+// numbered as the listing numbers them, every line read counted, and that
 // a file that can't be read stops the compilation with no MACRO file.
 func TestCompileInclude(t *testing.T) {
 	t.Parallel()
@@ -301,9 +306,9 @@ func TestCompileInclude(t *testing.T) {
 	want := ";    1  MAIN: PROC OPTIONS(MAIN);\n\t.ENTRY\tMAIN,^M<IV,DV>\n\tSUBL2\t#12,SP\t\t\t; the frame\n" +
 		"\tMOVAB\tG^PLIG$MAIN_HANDLER,(FP) ; the frame's condition handler\n\tCLRL\tMAIN.$ONTABLE(FP)\n" +
 		";    2  %INCLUDE 'DEFS';\n" +
-		"; %INCLUDE file 1 deep: DEFS.PLI\n;1   1  DECLARE LIMIT FIXED;\n;1   2  %INCLUDE 'MORE';\n" +
-		"; %INCLUDE file 2 deep: MORE.PLI\n;2   1  DECLARE MORE FIXED;\n" +
-		"; Continuing main.pli\n;    3  END MAIN;\n\tCALLS\t#0,G^PLIG$FINISH\t; FINISH, at the main procedure's end\n\tMOVL\t#1,R0\n"
+		"; %INCLUDE file 1 deep: DEFS.PLI\n;1   3  DECLARE LIMIT FIXED;\n;1   4  %INCLUDE 'MORE';\n" +
+		"; %INCLUDE file 2 deep: MORE.PLI\n;2   5  DECLARE MORE FIXED;\n" +
+		"; Continuing main.pli\n;    6  END MAIN;\n\tCALLS\t#0,G^PLIG$FINISH\t; FINISH, at the main procedure's end\n\tMOVL\t#1,R0\n"
 
 	if !strings.Contains(text, want) {
 		t.Errorf("MACRO file lacks\n%s\nin\n%s", want, text)
@@ -313,7 +318,8 @@ func TestCompileInclude(t *testing.T) {
 
 	// An %INCLUDE in the middle of a statement: the statement still ends
 	// at its own semicolon, so all its lines, the included file's among
-	// them, come before its code.
+	// them, come before its code, and then a mark that the code is the
+	// line the statement starts on.
 	opener["PLUS"] = []string{"+ 1"}
 	result = Compile(Options{Compiled: fixed, Opener: opener}, []File{{
 		Spec:  "main.pli",
@@ -322,8 +328,8 @@ func TestCompileInclude(t *testing.T) {
 	}})
 
 	text = strings.Join(result.MACRO, "\n")
-	want = ";    3  A = 1 %INCLUDE 'PLUS';\n; %INCLUDE file 1 deep: PLUS.PLI\n;1   1  + 1\n" +
-		"; Continuing main.pli\n;    4    + 2;\n\tMOVL\t"
+	want = ";    3  A = 1 %INCLUDE 'PLUS';\n; %INCLUDE file 1 deep: PLUS.PLI\n;1   4  + 1\n" +
+		"; Continuing main.pli\n;    5    + 2;\n;    3=\n\tMOVL\t"
 
 	if !strings.Contains(text, want) {
 		t.Errorf("MACRO file lacks\n%s\nin\n%s", want, text)

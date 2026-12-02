@@ -67,13 +67,6 @@ ENTS.$1:				; after the IF
 ;    8      CALL SHOW(T);
 	PUSHAB	ENTS.T(FP)
 	CALLS	#1,G^SHOW
-;    9
-;   10  ADD: PROCEDURE(N);
-;   11      DECLARE (N, K) FIXED BINARY(31), M FIXED BINARY(31) INITIAL(0);
-;   12      M = N;
-;   13  SUB: ENTRY(K);
-;   14      T = T + M;
-;   15  END ADD;
 ;   16  END ENTS;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
@@ -91,20 +84,28 @@ ENTS.ADD.N = -12			; N, the address of FIXED BINARY(31)
 ENTS.ADD.K = -16			; K, the address of FIXED BINARY(31)
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    9
+;   10  ADD: PROCEDURE(N);
 	.ENTRY	ENTS.ADD,^M<IV,DV>
 	SUBL2	#16,SP			; the frame
 	MOVL	R1,ENTS.ADD.$LINK(FP)
 	MOVL	4(AP),ENTS.ADD.N(FP)
 	CLRL	ENTS.ADD.M(FP)
+;   11      DECLARE (N, K) FIXED BINARY(31), M FIXED BINARY(31) INITIAL(0);
+;   12      M = N;
 	MOVL	@ENTS.ADD.N(FP),ENTS.ADD.M(FP)
+;   13  SUB: ENTRY(K);
 ENTS.ADD.$1:				; the ENTRY statement SUB
+;   14      T = T + M;
 	MOVL	ENTS.ADD.$LINK(FP),R0
 	MOVL	ENTS.ADD.$LINK(FP),R1
 	ADDL3	ENTS.T(R1),ENTS.ADD.M(FP),ENTS.T(R0)
+;   15  END ADD;
 	MOVL	#1,R0
 	RET
 	.ENTRY	ENTS.SUB,^M<IV,DV>
 	SUBL2	#16,SP			; the frame
+;   13=
 	MOVL	R1,ENTS.ADD.$LINK(FP)
 	MOVL	4(AP),ENTS.ADD.K(FP)
 	CLRL	ENTS.ADD.M(FP)

@@ -76,6 +76,7 @@ STORES.$K5:				; 'ab'
 	MOVC5	#3,STORES.T(FP),#^A/ /,#6,STORES.S(FP)
 ;   16      IF S < T | ^(L > W) THEN
 ;   17          T = 'yes';
+;   16=
 	CMPC5	#6,STORES.S(FP),#^A/ /,#3,STORES.T(FP)
 	BGEQU	STORES.$7
 	BRW	STORES.$6
@@ -86,6 +87,7 @@ STORES.$7:
 	BRW	STORES.$1
 STORES.$8:
 STORES.$6:
+;   17=
 	MOVW	STORES.$K3,STORES.T(FP)
 	MOVB	STORES.$K3+2,STORES.T+2(FP)
 	BRW	STORES.$2
@@ -97,10 +99,12 @@ STORES.$1:				; IF's ELSE
 STORES.$2:				; after the IF
 ;   20      IF S = 'ab' THEN
 ;   21          IF L = 1 THEN B = 1;
+;   20=
 	CMPC5	#6,STORES.S(FP),#^A/ /,#2,STORES.$K5
 	BEQL	STORES.$9
 	BRW	STORES.$3
 STORES.$9:
+;   21=
 	CMPL	STORES.L(FP),#1
 	BEQL	STORES.$10
 	BRW	STORES.$4

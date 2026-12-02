@@ -166,7 +166,9 @@ func (in *input) reach(fr *frame, last int) {
 	}
 
 	for fr.reached < last && fr.reached < len(fr.text.Lines) {
-		in.lines = append(in.lines, fr.text.Lines[fr.reached])
+		line := fr.text.Lines[fr.reached]
+		in.lines = append(in.lines, line)
+		line.Listing = len(in.lines)
 		fr.reached++
 	}
 }

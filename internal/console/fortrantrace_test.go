@@ -31,7 +31,7 @@ const tracedSource = `C     A traceback names each routine's FORTRAN line.
 
 // TestFortranTracebackLines holds a FORTRAN program's traceback to its FORTRAN
 // lines: compiled the usual way (the object's traceback records carry the
-// FORTRAN lines, internal/asm/fortranline.go), and compiled and linked /DEBUG and
+// FORTRAN lines, internal/asm/compilerline.go), and compiled and linked /DEBUG and
 // run /NODEBUG (the MACRO file's lines, mapped through its comments). Assembled
 // /DEBUG and linked without it, the object has no line table a LINK keeps, so the
 // column is empty, as it was before.

@@ -525,8 +525,9 @@ func (m *Machine) newRTL() *corevms.Environment {
 		}
 
 		n := icbs[0].Debug.TraceName(pc, exact)
+		routine, line := m.compilerTraceName(pc, exact, n)
 
-		return corevms.TraceName{Module: n.Module, Routine: n.Routine, Rel: n.Rel, Line: m.fortranTraceLine(pc, exact, n.Line)}
+		return corevms.TraceName{Module: n.Module, Routine: routine, Rel: n.Rel, Line: line}
 	}
 
 	// An AST routine returns to EXE$ASTRET in S0, as on VMS, once the

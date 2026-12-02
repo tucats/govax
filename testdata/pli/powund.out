@@ -6,5 +6,5 @@ before   0.0000000E+00
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-POWUND          POWUND                                     00000062  00000462
+POWUND          POWUND                              9      00000062  00000462
   $STATUS == "%X10168294"

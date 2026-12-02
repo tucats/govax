@@ -38,7 +38,7 @@ const tracebackRoutineLimit = 0x400
 // The line comes from the module's line-number table whichever rule
 // named the PC: an image linked /DEBUG has one, the MACRO file's lines,
 // and so does a compiled FORTRAN program's without /DEBUG, of the FORTRAN
-// lines, in its traceback records (internal/asm/fortranline.go).
+// lines, in its traceback records (internal/asm/compilerline.go).
 func (p *Program) TraceName(pc uint32, exact bool) TraceName {
 	name := TraceName{Rel: pc}
 

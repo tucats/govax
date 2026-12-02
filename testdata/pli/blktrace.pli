@@ -1,0 +1,14 @@
+/* A traceback through a begin block and an internal procedure, below an
+   %INCLUDE: each row names its routine as VAX-11 PL/I does (BEGIN%n for
+   the block, n the line it starts on), and its line as the listing
+   numbers it, every line read counted, the included file's too. */
+BLKTRACE: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE 'BLKTRACE.INC';
+    N = 0;
+    CALL OUTER;
+OUTER: PROCEDURE;
+    BEGIN;
+        K = LIMIT / N;
+    END;
+END OUTER;
+END BLKTRACE;

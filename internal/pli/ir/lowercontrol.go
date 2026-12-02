@@ -156,6 +156,9 @@ func (l *lowerer) selectStmt(s *sema.Select) {
 	if s.HasOtherwise {
 		l.statement(s.Otherwise)
 	} else {
+		// No WHEN was true: the SELECT's ERROR, which a traceback shows at
+		// the SELECT statement's line, not the last WHEN's (ours).
+		l.add(&Line{Pos: s.Base().Pos})
 		l.errorCall(ErrorSelect)
 	}
 

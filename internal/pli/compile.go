@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/dbgtable"
 	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/codegen"
 	"github.com/tucats/govax/internal/pli/diag"
@@ -215,6 +216,10 @@ func generate(w *macgen.Writer, prog *ir.Program, lines []*source.Line, joined b
 func writeHeader(w *macgen.Writer, opts Options, files []File, module string) {
 	w.Statement("", ".TITLE", module, "")
 	w.Statement("", ".IDENT", "/01/", "")
+
+	// The marker that has govax's MACRO give the traceback the PL/I lines
+	// and routine names (dbgtable.PLIMarker), a comment to any other MACRO.
+	w.Comment(strings.TrimPrefix(dbgtable.PLIMarker, "; "))
 	w.Comment("")
 	w.Comment("Compiled by govax PL/I V" + opts.Version + " on " + vmsTime(opts.Compiled))
 
@@ -239,9 +244,11 @@ func writeHeader(w *macgen.Writer, opts Options, files []File, module string) {
 	}
 
 	w.Comment("")
-	w.Comment("Each line of the PL/I source appears as a comment, with its line number, before")
-	w.Comment("the code of the first statement on it; a line of a %INCLUDE file has the depth")
-	w.Comment("it is included at before its number.")
+	w.Comment("Each line of the PL/I source appears once, as a comment, before the code of the")
+	w.Comment("first statement on it, in the routine that code is in. Lines are numbered as the")
+	w.Comment("listing numbers them, every line read counted; a line of a %INCLUDE file has the")
+	w.Comment("depth it is included at before its number. A number and = mark more code of a")
+	w.Comment("line shown before.")
 	w.Comment("")
 }
 

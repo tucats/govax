@@ -223,12 +223,14 @@ type Assembler struct {
 	// updates are the files of the source MACRO/UPDATE updated, by their
 	// place in it (SetUpdate, update.go).
 	updates map[int]*Update
-	// fortranLines says the program's lines held the FORTRAN compiler's
-	// traceback marker (dbgtable.TracebackMarker), and fortranLine is the
-	// number of the last FORTRAN source line its comments gave
-	// (fortranline.go).
-	fortranLines bool
-	fortranLine  int
+	// compilerLines says the program's lines held a compiler's traceback
+	// marker (FORTRAN's or PL/I's, compilerline.go), and compilerLine is
+	// the number of the last source line its comments gave; pliNames says
+	// the marker was PL/I's, whose routines the traceback records name as
+	// PL/I does.
+	compilerLines bool
+	compilerLine  int
+	pliNames      bool
 	// packedDigits is the digit count of the .PACKED just assembled.
 	packedDigits int
 
@@ -469,8 +471,9 @@ func (a *Assembler) Assemble(source string) ([]byte, error) {
 	a.endErrors = nil
 	a.debugSeen = false
 	a.untyped = nil
-	a.fortranLines = false
-	a.fortranLine = 0
+	a.compilerLines = false
+	a.compilerLine = 0
+	a.pliNames = false
 	a.fileLines = strings.Count(source, "\n")
 
 	if source != "" && !strings.HasSuffix(source, "\n") {

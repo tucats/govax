@@ -304,7 +304,7 @@ func (g *routineGen) block(b *ir.Block, first bool) {
 		// The source lines up to the PROCEDURE statement come before the
 		// entry point, as the head.
 		if line, ok := s.(*ir.Line); ok && first && i == 0 {
-			g.head = g.source.statement(line.Pos)
+			g.head = g.source.statement(g.r, line.Pos)
 
 			continue
 		}
@@ -328,7 +328,7 @@ func (g *routineGen) statement(s ir.Stmt) {
 
 	switch s := s.(type) {
 	case *ir.Line:
-		g.code.AddText(g.source.statement(s.Pos))
+		g.code.AddText(g.source.statement(g.r, s.Pos))
 
 	case *ir.Assign:
 		g.assign(s)

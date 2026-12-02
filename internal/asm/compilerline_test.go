@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	plitable "github.com/tucats/govax/internal/dbgtable"
 	"github.com/tucats/govax/internal/fortran/dbgtable"
 	"github.com/tucats/govax/internal/obj"
 )
@@ -89,7 +90,7 @@ func fortranLineObject(t *testing.T, src string) *obj.Module {
 }
 
 // TestFortranTracebackTable holds the line-number table govax's MACRO gives a
-// compiled FORTRAN program's traceback records (fortranline.go): rows numbered by
+// compiled FORTRAN program's traceback records (compilerline.go): rows numbered by
 // the FORTRAN lines, none without the marker or under /DEBUG.
 func TestFortranTracebackTable(t *testing.T) {
 	lines := tracebackLineRecords(t, fortranLineObject(t, fortranLineSource(true, false)))
@@ -160,5 +161,136 @@ func TestFortranMarkerChangesOnlyTraceback(t *testing.T) {
 
 	if !slices.EqualFunc(a, b, bytes.Equal) {
 		t.Error("the marker changed more than the traceback records")
+	}
+}
+
+// pliLineSource is a MACRO file as the PL/I compiler writes one: a main
+// procedure, a begin block, and an ON-unit, each a routine named for its
+// parents; PL/I lines as comments before their code, and repeat marks where
+// code of a line shown before starts; the marker at the top unless marker is
+// false, and .ENABLE DEBUG if debug.
+func pliLineSource(marker, debug bool) string {
+	var b strings.Builder
+
+	b.WriteString("\t.TITLE\tMAIN\n\t.IDENT\t/01/\n")
+
+	if marker {
+		b.WriteString(plitable.PLIMarker + "\n")
+	}
+
+	if debug {
+		b.WriteString("\t.ENABLE\tDEBUG\n")
+	}
+
+	b.WriteString(`	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  MAIN: PROCEDURE OPTIONS(MAIN);
+	.ENTRY	MAIN,^M<>
+;    2      BEGIN;
+	CALLS	#0,G^MAIN.BEGIN$2
+;    6  END MAIN;
+	RET
+;    2=
+	.ENTRY	MAIN.BEGIN$2,^M<>
+;    3          ON ERROR N = 0;
+	CLRL	R0
+;    4          N = 1;
+	MOVL	#1,R0
+;    3=
+	RET
+	.ENTRY	MAIN.BEGIN$2.ON$3,^M<>
+;    5      END;
+	RET
+	.END	MAIN
+`)
+
+	return b.String()
+}
+
+// tracebackRoutines returns the names of the routine begin records among m's
+// traceback records, in order.
+func tracebackRoutines(t *testing.T, m *obj.Module) []string {
+	t.Helper()
+
+	var groups [][]obj.Command
+
+	for _, r := range m.Records {
+		if tir, ok := r.(*obj.TIR); ok && tir.Type == obj.RecTBT {
+			groups = append(groups, tir.Commands)
+		}
+	}
+
+	recs, _, err := obj.DecodeDST(groups)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var names []string
+
+	for _, r := range recs {
+		if r.Type == obj.DSTRoutineBegin {
+			names = append(names, r.Name())
+		}
+	}
+
+	return names
+}
+
+// TestPLITracebackTable holds what govax's MACRO gives a compiled PL/I
+// program's traceback records (compilerline.go): routines named as VAX-11
+// PL/I names them, a begin block and an ON-unit BEGIN%n, and rows numbered
+// by the PL/I lines, repeat marks among them. Without the marker, or under
+// /DEBUG, the routines keep their MACRO names and there is no PL/I table.
+func TestPLITracebackTable(t *testing.T) {
+	m := fortranLineObject(t, pliLineSource(true, false))
+
+	if got, want := tracebackRoutines(t, m), []string{"MAIN", "BEGIN%2", "BEGIN%3"}; !slices.Equal(got, want) {
+		t.Errorf("the routines are %v, want %v", got, want)
+	}
+
+	lines := tracebackLineRecords(t, m)
+	if len(lines) != 1 {
+		t.Fatalf("%d line-number records in the traceback records, want 1", len(lines))
+	}
+
+	// The rows: line 1 at 0 (the .ENTRY's mask, 2 bytes); line 2 at 2 (the
+	// CALLS: the opcode, the count's short literal, and G^'s 5); line 6 at 9
+	// (the RET); line 2 again at 10, the block's mask (2); line 3 at 12 (CLRL
+	// R0, 2); line 4 at 14 (MOVL #1,R0, 3); line 3 again at 17, the RET and
+	// the ON-unit's mask (3); line 5 at 20, whose RET ends the segment at 21.
+	// A row's command is its PC's step, after which the line counts on by 1.
+	want := []byte{
+		0x13, 0x00, // SET_LINUM_B 0
+		0x10, 0, 0, 0, 0, 0x13, 0x00, 0x00, // SET_ABS_PC, SET_LINUM_B 0, a row of line 1
+		0xFE,             // line 2 after 2 bytes
+		0x02, 0x03, 0xF9, // INCR_LINUM 3, line 6 after 7
+		0x13, 0x01, 0xFF, // SET_LINUM_B 1, line 2 after 1
+		0xFE,             // line 3 after 2
+		0xFE,             // line 4 after 2
+		0x13, 0x02, 0xFD, // SET_LINUM_B 2, line 3 after 3
+		0x02, 0x01, 0xFD, // INCR_LINUM 1, line 5 after 3
+		0x0E, 0x01, // TERM: the last row is 1 byte
+	}
+	if !bytes.Equal(lines[0].Data, want) {
+		t.Errorf("the table is % X, want % X", lines[0].Data, want)
+	}
+
+	plain := []string{"MAIN", "MAIN.BEGIN$2", "MAIN.BEGIN$2.ON$3"}
+
+	without := fortranLineObject(t, pliLineSource(false, false))
+	if got := tracebackRoutines(t, without); !slices.Equal(got, plain) {
+		t.Errorf("without the marker, the routines are %v, want %v", got, plain)
+	}
+
+	if got := tracebackLineRecords(t, without); len(got) != 0 {
+		t.Errorf("without the marker, %d line-number records", len(got))
+	}
+
+	debug := fortranLineObject(t, pliLineSource(true, true))
+	if got := tracebackRoutines(t, debug); !slices.Equal(got, plain) {
+		t.Errorf("under /DEBUG, the routines are %v, want %v", got, plain)
+	}
+
+	if got := tracebackLineRecords(t, debug); len(got) != 0 {
+		t.Errorf("under /DEBUG, %d line-number records in the traceback records", len(got))
 	}
 }

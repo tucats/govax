@@ -199,7 +199,7 @@ func (a *Assembler) traceback(b *obj.Builder) error {
 	}
 
 	for _, s := range entries {
-		routines = append(routines, obj.DSTRoutineBeginRecord(s.name, uint16(s.sect.index), s.value))
+		routines = append(routines, obj.DSTRoutineBeginRecord(a.routineName(s.name), uint16(s.sect.index), s.value))
 	}
 
 	if len(routines) > 0 {
@@ -218,8 +218,8 @@ func (a *Assembler) traceback(b *obj.Builder) error {
 		}
 	}
 
-	// A FORTRAN program's line-number table (fortranline.go).
-	if lines := a.fortranLineRecords(); len(lines) > 0 {
+	// A compiled program's line-number table (compilerline.go).
+	if lines := a.compilerLineRecords(); len(lines) > 0 {
 		if err := b.Traceback(lines...); err != nil {
 			return err
 		}

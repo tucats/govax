@@ -142,7 +142,9 @@ Phase 119 built the pieces every later phase stands on:
   line read as a numbered comment, a module MACRO assembled to nothing;
   since Phase 120 it runs every pass but the optimizer (the
   preprocessor since Phases 121 and 122), and the MACRO file holds the program's code with each line
-  as a comment before it. The MACRO file is laid out by
+  as a comment before it (since Phase 132, in the routine whose code it
+  starts, numbered as the listing numbers it, with repeat marks;
+  `codegen/source.go`). The MACRO file is laid out by
   `internal/macgen`'s `Writer` and `Code` (since Phase 120), which
   FORTRAN's code generator uses too; `macgen` also holds the branch passes
   the PL/I optimizer will share.
@@ -1833,7 +1835,9 @@ compiled code finds it: `PLI$_ERROR` signaled with the code's cause
 
 A begin block or an internal procedure is a routine of its own, named
 for the blocks around it (`OUTER.INNER`, `OUTER.BEGIN$14` for a begin
-block on line 14, as VAX-11 PL/I's traceback names one), with its own
+block on line 14, which VAX-11 PL/I's traceback shows as `BEGIN%14`; since
+Phase 132 govax's MACRO names the traceback's routines that way,
+`internal/dbgtable`'s `PLIRoutine`), with its own
 `.ENTRY`, its own frame, and its own AUTOMATIC variables, made afresh at
 each call; that is all recursion needs. A begin block is called where it
 stands (`CALLS #0`), and returns 0 at its END or 1 for a RETURN in it

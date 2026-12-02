@@ -2080,7 +2080,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 
 ### [Phase 110] A FORTRAN program's traceback lines through MACRO
 
-- **Where**: `internal/asm/fortranline.go`, `internal/fortran/debug.go`, `internal/machine/traceline.go`.
+- **Where**: `internal/asm/compilerline.go`, `internal/fortran/debug.go`, `internal/machine/traceline.go`.
 - **What**: VAX FORTRAN's objects carry their FORTRAN line numbers in their traceback records, so a traceback names
   each frame's FORTRAN line. govax's compiler writes MACRO, whose traceback records have none, so it marks its MACRO
   file with a comment (`; TBT$ FORTRAN: ...`, `dbgtable.TracebackMarker`), and govax's MACRO, seeing it, gives the

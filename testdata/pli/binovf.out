@@ -5,5 +5,5 @@
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-BINOVF          BINOVF                                     00000000  00000000
+BINOVF          BINOVF                             12      00000000  00000000
   $STATUS == "%X1000047C"

@@ -276,6 +276,7 @@ LOOPS.$34:
 LOOPS.$11:				; after the DO
 ;   27  OUTER:
 ;   28      DO I = 1 TO 3;
+;   27=
 	MOVL	#1,LOOPS.I(FP)
 LOOPS.$17:				; DO's test
 	CMPL	LOOPS.I(FP),#3

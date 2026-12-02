@@ -5,5 +5,5 @@ fits       999
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-CVTOVF          CVTOVF                                     00000080  00000480
+CVTOVF          CVTOVF                             12      00000080  00000480
   $STATUS == "%X100004A4"

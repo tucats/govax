@@ -5,5 +5,5 @@ once                 1
 module name     routine name                     line       rel PC    abs PC
 
                                                            00000000  00000000
-CTLERR          CTLERR                                     00000000  00000000
+CTLERR          CTLERR                             10      00000000  00000000
   $STATUS == "%X101E802C"

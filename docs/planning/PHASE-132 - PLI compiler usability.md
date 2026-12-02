@@ -1,7 +1,8 @@
 # Phase 132 — PL/I compiler usability: listings, checks, and the debugger
 
-**Status:** in progress. Subtask 1, the survey (Part A), written
-2026-12-01, awaiting the author's review. Planned 2026-11-29. Needs Phase
+**Status:** in progress. Subtask 1, the survey (Part A), written and
+reviewed by the author on 2026-12-01; their answers follow Part A's
+questions. Planned 2026-11-29. Needs Phase
 128 (and runs after 131).
 Part of the PL/I program laid out in `PHASE-119 - PLI support.md`
 (Decisions 3, 17, 19).
@@ -34,6 +35,8 @@ The PLI command's remaining qualifiers (the 1983 manual's 3.2 and Table
 ## Non-goals
 
 - Real DST records of the PL/I source (future work).
+- An object writer that doesn't go through MACRO (future work; Part A's
+  A.6: `/OBJECT` runs govax's MACRO in-process instead).
 
 ## What exists
 
@@ -60,21 +63,38 @@ The PLI command's remaining qualifiers (the 1983 manual's 3.2 and Table
 ## Open questions
 
 - Whether `dbgtable` generalizes to both languages or PL/I gets its own
-  (the survey decides, FORTRAN's debugger tests unchanged).
+  (the survey decides, FORTRAN's debugger tests unchanged). *(Part A's
+  Decision 7: a shared leaf for the grammar, PL/I's records its own.)*
 
-## Subtasks (provisional)
+## Subtasks
+
+From Part A's A.9, as reviewed.
 
 1. **Survey**: the qualifiers, the listing figures, the debugger's
-   commands a PL/I programmer uses. (done 2026-12-01; Part A. Part A's
-   "Proposed subtasks" replace 2 to 8 below once reviewed.)
-2. **`/LIST` and `/SHOW`**, the source listing and notations.
-3. **The storage map and `/CROSS_REFERENCE`.**
-4. **`/CHECK`.**
-5. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`, `/OBJECT`.**
-6. **`/DEBUG`: the table and the debugger's names and scopes.**
-7. **STEP by line and traceback by PL/I line.**
-8. **Close-out**: PLI-INTERNALS.md's section; PLI.md's chapters on the
-   listing and the debugger.
+   commands a PL/I programmer uses. (done 2026-12-01; Part A)
+2. **Lines in their routines, and traceback by PL/I line** (Decisions 1
+   and 2): the code generator's line marks, the PL/I marker, MACRO's
+   PL/I traceback table and names (ON-units as `BEGIN%n` too),
+   `machine/traceline.go`. (done 2026-12-01)
+3. **`/OBJECT` by default and `/MACRO` on request** (Decision 3):
+   in-process assembly; `/DEBUG` writes the `.MAR` file too; the command,
+   `govax pli`, HELP PLI, the tests and examples that expect a `.MAR`
+   file; Phase 119's Decisions 3 and 17 marked.
+4. **`/LIST` and `/SHOW`**: `internal/pli/listing`, the headings, level
+   and notation columns, the listing controls, INCLUDE, SOURCE, TERMINAL,
+   DICTIONARY, STATISTICS; `/LIST` the default in batch.
+5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement lines.
+6. **The storage map and `/CROSS_REFERENCE`** (Decision 6).
+7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`).
+8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.**
+9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
+   written under /DEBUG.
+10. **The debugger's PL/I names and types**: EXAMINE, DEPOSIT, EVALUATE,
+    paths and scopes, SET LANGUAGE PLI, SHOW SYMBOL.
+11. **STEP, breaks, and SHOW CALLS by PL/I line**, and the debugger's
+    source view.
+12. **Close-out**: PLI.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
+    section, HELP PLI, MANUAL.md where the debugger is described.
 
 ## Progress log
 
@@ -87,6 +107,69 @@ The PLI command's remaining qualifiers (the 1983 manual's 3.2 and Table
   question during the survey, whether `/OBJECT` could write the object
   directly and be the default, is answered in section A.6 and is
   question 1.
+- **2026-12-01:** The author reviewed Part A and answered its questions
+  (below A.10). The subtask list is A.9's.
+- **2026-12-01:** Subtask 2, lines in their routines and traceback by PL/I
+  line. The author allowed changes to FORTRAN's and the debugger's code
+  where they tie things together.
+  - **Listing numbers.** The User's Guide's Figure A-1 (note 5, and the
+    A-3 page's included lines numbered 8 to 22 after a `%INCLUDE` at 7)
+    numbers every line read, included ones too, in one sequence. So
+    `source.Line` gains `Listing`, set by the preprocessor as it reads
+    each line (`prep/input.go`'s `reach`). The MACRO file's comments, the
+    traceback, and a block's name (`BEGIN$n`, `ON$n`) use it. Messages
+    keep the file's own line numbers for now.
+  - **`codegen/source.go`** gives each line an owner: the routine of the
+    first statement, in source order, ending on or after it (ties to the
+    routine written first, so a block's first line is its parent's, at
+    the call). A routine writes its own lines up to the statement it has
+    reached, and a repeat mark (`;   12=`) where its code is of a line it
+    hasn't just shown: a block's head (before `.ENTRY`), a statement over
+    several lines (its first line, after them all), an IF's test and its
+    THEN action on the next line, a labeled statement (its label's line).
+    A DO's step and test stay with its END line. The header's marker
+    (`; TBT$ PLI: ...`) follows `.IDENT`, and its explanation is
+    rewritten.
+  - **`internal/dbgtable`**, Decision 7's shared leaf, begun with PL/I's
+    forms: `PLIMarker`, `SourceLine`, `RepeatLine`, `PLILine`, and
+    `PLIRoutine` (the last name part; `BEGIN$n` and `ON$n` as
+    `BEGIN%n`). FORTRAN's forms stay in `fortran/dbgtable` until
+    subtask 9 moves them; its output is unchanged.
+  - **govax's MACRO**: `asm/fortranline.go` became `compilerline.go`
+    (`compilerLines`, `compilerLine`, `noteCompilerLine`,
+    `compilerLineRecords`), obeying either marker. Under PL/I's, the
+    traceback's routine begin records are named by `PLIRoutine`, unless
+    `.ENABLE DEBUG`, when the routines keep their MACRO names for the
+    debugger (subtasks 10 and 11 decide what it shows) and no table of
+    PL/I lines is written, as for FORTRAN.
+  - **The machine** (`traceline.go`): `fortranTraceLine` became
+    `compilerTraceName`, which for a module assembled `/DEBUG` from a
+    PL/I MACRO file finds the PL/I line by the comments (repeat marks
+    included) and renames the routine. An object assembled `/DEBUG` and
+    linked without it has neither, so its rows keep the MACRO names and
+    no line, as FORTRAN's keep no line.
+  - **IR:** a SELECT with no WHEN true and no OTHERWISE marks its ERROR
+    call with the SELECT statement's line; it had been the last WHEN's.
+  - **Ours, unconfirmed** (in PLI.md's chapter 17): ON-units as
+    `BEGIN%n` (the author's answer 2); a statement's line is the one it
+    starts on, its label's; the SELECT's ERROR at the SELECT line.
+  - **Tests:** `dbgtable_test.go`; `TestPLITracebackTable` (govax's
+    MACRO: names, the line table with repeat marks, none without the
+    marker or under `/DEBUG`); `TestPLITracebackLines` (the console: the
+    usual way, `/NOOPTIMIZE`, MACRO and LINK `/DEBUG` run `/NODEBUG`, and
+    a `/DEBUG` object linked plainly); `TestCompileJoined`,
+    `TestCompileInclude`, and dclcmd's include tests with listing
+    numbers worked by hand; the codegen and IR goldens regenerated and
+    read. The corpus's 22 tracebacks now give a line, each checked by
+    hand against its source, and `deeptrace` the names `B` and `A`. A new
+    corpus program, `blktrace.pli` with `blktrace.inc`, has a begin
+    block, an internal procedure, and an `%INCLUDE` before them, its
+    output worked by hand (`BEGIN%12` at 13, `OUTER` at 12, `BLKTRACE`
+    at 10). It matched the run exactly but for a `\r` the traceback's
+    header line carries, as every corpus `.out` with a traceback has.
+  - **Docs:** PLI.md's chapter 13 (the source lines, the marker, a
+    traceback) and both MACRO examples' headers; chapter 17; PLI-INTERNALS
+    (the driver, 9.2); the corpus README.
 
 # Part A — the survey (2026-12-01)
 
@@ -501,3 +584,19 @@ These replace 2 to 8 in the list above once reviewed.
    doesn't have it. Adopt it for PLI?
 5. **`/CHECK`'s ONCODE**: `PLI$_SUBRANGEn` by dimension, or plain
    `PLI$_SUBRANGE`?
+
+## The author's answers (2026-12-01)
+
+1. **`/OBJECT` by default**, by in-process assembly; `FOO.MAR` only with
+   `/MACRO`, and also whenever `/DEBUG` is given (choice a), since the
+   debugger reads it. A direct object writer goes to Future work.
+2. **Traceback names** as proposed: `B`, `BEGIN%n` for begin blocks, and
+   ON-units shown as begin blocks too, `BEGIN%n` at the ON statement's
+   line.
+3. **The debugger's language follows FORTRAN's model**: PL/I modules say
+   MACRO, and the session starts in MACRO's radix. `SET LANGUAGE PLI`
+   gives PL/I's names and decimal radix. A.7's first bullet is
+   superseded.
+4. **`/LIST` is the default in batch**, as the manual says.
+5. **`/CHECK`'s ONCODE is `PLI$_SUBRANGEn`**, n the dimension, for the
+   detail it gives (`PLI$_SUBSTR2`, `SUBSTR3` for SUBSTR).

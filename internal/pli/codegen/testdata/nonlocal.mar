@@ -40,9 +40,6 @@ N.$5:
 	RET
 N.$1:					; after the begin block
 N.$G4:					; OUT:
-;    5          IF I = 1 THEN GOTO OUT;
-;    6          L = OUT;
-;    7      END;
 ;    8  OUT: CALL P;
 	MOVL	FP,R1
 	CALLS	#0,G^N.P
@@ -52,10 +49,6 @@ N.$G5:					; PRINT:
 N.$G6:					; PART(1):
 ;   10  PART(1): K = 2;
 	MOVL	#2,N.K(FP)
-;   11  P: PROCEDURE;
-;   12      GOTO PART(1);
-;   13      GOTO PART(K);
-;   14  END P;
 ;   15  END N;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
@@ -69,12 +62,15 @@ N.P.$LINK = -4				; $LINK, the static link, the parent block's FP
 N.P.$T1 = -8				; $T1, a label array's subscript
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   11  P: PROCEDURE;
 	.ENTRY	N.P,^M<IV,DV>
 	SUBL2	#8,SP			; the frame
 	MOVL	R1,N.P.$LINK(FP)
+;   12      GOTO PART(1);
 	PUSHL	N.P.$LINK(FP)
 	PUSHAB	N.$G6
 	CALLS	#2,G^PLIG$GOTO
+;   13      GOTO PART(K);
 	MOVL	N.P.$LINK(FP),R0
 	MOVL	N.K(R0),N.P.$T1(FP)
 	CMPL	N.P.$T1(FP),#1
@@ -87,6 +83,7 @@ N.P.$2:
 N.P.$1:					; the next element
 	PUSHL	#3
 	CALLS	#1,G^PLIG$ERROR
+;   14  END P;
 	MOVL	#1,R0
 	RET
 
@@ -98,6 +95,7 @@ N.ON$3.$LINK = -4			; $LINK, the static link, the parent block's FP
 N.ON$3.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    3=
 	.ENTRY	N.ON$3,^M<IV,DV>
 	SUBL2	#8,SP			; the frame
 	MOVL	R1,N.ON$3.$LINK(FP)
@@ -114,9 +112,11 @@ N.ON$3.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and m
 N.BEGIN$4.$LINK = -4			; $LINK, the static link, the parent block's FP
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    4=
 	.ENTRY	N.BEGIN$4,^M<IV,DV>
 	SUBL2	#4,SP			; the frame
 	MOVL	R1,N.BEGIN$4.$LINK(FP)
+;    5          IF I = 1 THEN GOTO OUT;
 	MOVL	N.BEGIN$4.$LINK(FP),R0
 	CMPL	N.I(R0),#1
 	BEQL	N.BEGIN$4.$2
@@ -126,10 +126,12 @@ N.BEGIN$4.$2:
 	PUSHAB	N.$G4
 	CALLS	#2,G^PLIG$GOTO
 N.BEGIN$4.$1:				; after the IF
+;    6          L = OUT;
 	MOVL	N.BEGIN$4.$LINK(FP),R0
 	MOVAB	N.L(R0),R0
 	MOVAB	N.$G4,(R0)		; a LABEL value: an outer block's statement
 	MOVL	N.BEGIN$4.$LINK(FP),4(R0)
+;    7      END;
 	CLRL	R0
 	RET
 

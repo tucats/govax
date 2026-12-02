@@ -5,5 +5,5 @@ before      32767
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-OVERFLOW        OVERFLOW                                   00000000  00000000
+OVERFLOW        OVERFLOW                           10      00000000  00000000
   $STATUS == "%X1000047C"

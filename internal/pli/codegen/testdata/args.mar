@@ -43,16 +43,6 @@ ARGS.$K1:				; a descriptor's prototype
 	PUSHAB	ARGS.I(FP)
 	MOVL	FP,R1
 	CALLS	#4,G^ARGS.P
-;    5  P: PROCEDURE(A, B, T, Q);
-;    6      DECLARE A FIXED BINARY(31), B FIXED BINARY(31), T CHARACTER(*), 1 Q, 2 X FIXED BINARY(31),
-;    7              BUF CHARACTER(A);
-;    8      A = B + Q.X;
-;    9      BUF = T;
-;   10      CALL INNER;
-;   11  INNER: PROCEDURE;
-;   12          A = LENGTH(T);
-;   13      END INNER;
-;   14  END P;
 ;   15  END ARGS;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end
 	MOVL	#1,R0
@@ -77,6 +67,7 @@ ARGS.P.$E5 = -32			; $E5, a descriptor's address
 ARGS.P.Q = -36				; Q, the address of structure of 4 bytes
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    5  P: PROCEDURE(A, B, T, Q);
 	.ENTRY	ARGS.P,^M<IV,DV,R2,R3,R4,R5>
 	SUBL2	#36,SP			; the frame
 	MOVL	R1,ARGS.P.$LINK(FP)
@@ -100,10 +91,16 @@ ARGS.P.$1:
 	BICL2	#3,R0
 	SUBL2	R0,SP
 	MOVL	SP,ARGS.P.BUF(FP)
+;    6      DECLARE A FIXED BINARY(31), B FIXED BINARY(31), T CHARACTER(*), 1 Q, 2 X FIXED BINARY(31),
+;    7              BUF CHARACTER(A);
+;    8      A = B + Q.X;
 	ADDL3	@ARGS.P.B(FP),@ARGS.P.Q(FP),@ARGS.P.A(FP)
+;    9      BUF = T;
 	MOVC5	ARGS.P.T+4(FP),@ARGS.P.T(FP),#^A/ /,ARGS.P.BUF+4(FP),@ARGS.P.BUF(FP)
+;   10      CALL INNER;
 	MOVL	FP,R1
 	CALLS	#0,G^ARGS.P.INNER
+;   14  END P;
 	MOVL	#1,R0
 	RET
 
@@ -115,13 +112,16 @@ ARGS.P.INNER.$LINK = -4			; $LINK, the static link, the parent block's FP
 ARGS.P.INNER.$T1 = -8			; $T1, a string's length
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   11  INNER: PROCEDURE;
 	.ENTRY	ARGS.P.INNER,^M<IV,DV>
 	SUBL2	#8,SP			; the frame
 	MOVL	R1,ARGS.P.INNER.$LINK(FP)
+;   12          A = LENGTH(T);
 	MOVL	ARGS.P.INNER.$LINK(FP),R0
 	MOVL	ARGS.P.T+4(R0),ARGS.P.INNER.$T1(FP)
 	MOVL	ARGS.P.INNER.$LINK(FP),R0
 	MOVL	ARGS.P.INNER.$T1(FP),@ARGS.P.A(R0)
+;   13      END INNER;
 	MOVL	#1,R0
 	RET
 

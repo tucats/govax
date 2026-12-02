@@ -4,8 +4,8 @@
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-DEEPTRACE       DEEPTRACE.B                                00000000  00000000
-DEEPTRACE       DEEPTRACE.A                                00000000  00000000
-DEEPTRACE       DEEPTRACE                                  00000000  00000000
+DEEPTRACE       B                                  18      00000000  00000000
+DEEPTRACE       A                                  13      00000000  00000000
+DEEPTRACE       DEEPTRACE                           9      00000000  00000000
 A: cleaning up at FINISH
   $STATUS == "%X10000484"

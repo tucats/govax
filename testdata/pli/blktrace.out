@@ -1,0 +1,10 @@
+%PLI-F-ERROR, PL/I ERROR condition
+-PLI-F-ZERODIV, PL/I ZERODIVIDE condition
+%SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=00000000, PSL=03C000A2
+%TRACE-F-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+BLKTRACE        BEGIN%12                           13      00000000  00000000
+BLKTRACE        OUTER                              12      00000000  00000000
+BLKTRACE        BLKTRACE                           10      00000000  00000000
+  $STATUS == "%X10000484"

@@ -71,6 +71,15 @@ type Line struct {
 	File   *File
 	Number int    // the line's number in its file, from 1
 	Text   string // the line, without its terminator
+
+	// Listing is the line's number in the compilation: every line read,
+	// those of %INCLUDE files too, counted in the order the preprocessor
+	// read them, from 1, as the listing numbers them and the traceback
+	// and debugger show them (the User's Guide's Figure A-1, note 5: "The
+	// compiler assigns a number to each line in the source program,
+	// including comment lines and lines read from INCLUDE files"). 0 for
+	// a line the preprocessor hasn't read.
+	Listing int
 }
 
 // Depth is how deeply the line's file is included: 0 for a file the

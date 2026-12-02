@@ -6233,7 +6233,7 @@ FORTRAN command run MACRO itself. The second was chosen. The compiler writes a m
 ```
 
 and govax's MACRO, seeing it, numbers each line of code by the last FORTRAN source comment before it
-and writes those numbers as line records among the traceback records (`internal/asm/fortranline.go`).
+and writes those numbers as line records among the traceback records (`internal/asm/compilerline.go`).
 LINK and the traceback (`dbgsym`'s `TraceName`) needed no change: they already read line records,
 which VMS's own compilers wrote. Without the marker MACRO does exactly what it did, so a MACRO file
 assembled by VMS's MACRO, which doesn't know the comment, still gives VMS's object, and the VMS

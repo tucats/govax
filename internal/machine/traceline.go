@@ -4,27 +4,35 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/dbgsym"
-	"github.com/tucats/govax/internal/fortran/dbgtable"
+	"github.com/tucats/govax/internal/dbgtable"
+	fortrantable "github.com/tucats/govax/internal/fortran/dbgtable"
 )
 
-// fortranMarkerReach is how far into a MACRO file the FORTRAN compiler's
-// traceback marker can be: it follows the .TITLE and .IDENT and the debug
-// directives, at the file's start.
+// fortranMarkerReach is how far into a MACRO file a compiler's traceback
+// marker can be: it follows the .TITLE and .IDENT and the debug directives,
+// at the file's start.
 const fortranMarkerReach = 8
 
-// fortranTraceLine is the line a traceback shows for pc, given line, the line
-// the image's debug symbol table gives it (0 for none). A FORTRAN program's
-// object assembled without /DEBUG numbers its lines by the FORTRAN source
-// already (internal/asm/fortranline.go), and has no source correlation, so
-// line stands. Assembled with /DEBUG, its table numbers the MACRO file's
-// lines, which the debugger needs (docs/planning/PHASE-110 - Fortran 90
-// compiler usability.md, subtask 7c): then, if the MACRO file can be read and
-// is the compiler's (dbgtable.TracebackMarker), the line is the FORTRAN line
-// whose comment comes last at or before the MACRO line, as the debugger shows
-// it, or none. A MACRO program's line, or one whose file can't be read, stands.
-func (m *Machine) fortranTraceLine(pc uint32, exact bool, line int) int {
+// compilerTraceName is how a traceback names pc, given n, what the image's
+// debug symbol table says of it: its routine and line, for a program one of
+// govax's compilers wrote.
+//
+// An object assembled without /DEBUG from a compiler's MACRO file names its
+// routines and numbers its lines by the source already
+// (internal/asm/compilerline.go), and has no source correlation, so n
+// stands. Assembled with /DEBUG, its table numbers the MACRO file's lines,
+// which the debugger needs (docs/planning/PHASE-110 - Fortran 90 compiler
+// usability.md, subtask 7c), and its routines keep their MACRO names: then,
+// if the MACRO file can be read and is a compiler's (its marker near the
+// top), the line is the source line whose comment comes last at or before
+// the MACRO line, as the debugger shows it, or none; and a PL/I routine is
+// named as PL/I's traceback names it (dbgtable.PLIRoutine; PHASE-132,
+// subtask 2). A MACRO program's names, or one whose file can't be read,
+// stand.
+func (m *Machine) compilerTraceName(pc uint32, exact bool, n dbgsym.TraceName) (routine string, line int) {
+	routine, line = n.Routine, n.Line
 	if line == 0 {
-		return 0
+		return routine, line
 	}
 
 	at := pc
@@ -33,24 +41,48 @@ func (m *Machine) fortranTraceLine(pc uint32, exact bool, line int) int {
 	}
 
 	records, index, ok := m.SourceAt(at)
-	if !ok || !fortranMade(records) {
-		return line
+	if !ok {
+		return routine, line
+	}
+
+	lineOf := fortrantable.FortranLine
+
+	switch {
+	case pliMade(records):
+		lineOf = dbgtable.PLILine
+
+		if routine != "" {
+			routine = dbgtable.PLIRoutine(routine)
+		}
+	case !fortranMade(records):
+		return routine, line
 	}
 
 	for ; index >= 0; index-- {
-		if n, isLine := dbgtable.FortranLine(records[index]); isLine {
-			return n
+		if n, isLine := lineOf(records[index]); isLine {
+			return routine, n
 		}
 	}
 
-	return 0
+	return routine, 0
 }
 
 // fortranMade reports whether a MACRO file's records are the FORTRAN
 // compiler's, with traceback records: whether its marker is near its start.
 func fortranMade(records []string) bool {
+	return markedBy(records, fortrantable.TracebackMarker)
+}
+
+// pliMade reports whether a MACRO file's records are the PL/I compiler's,
+// with traceback records (dbgtable.PLIMarker).
+func pliMade(records []string) bool {
+	return markedBy(records, dbgtable.PLIMarker)
+}
+
+// markedBy reports whether marker is among a MACRO file's first records.
+func markedBy(records []string, marker string) bool {
 	for _, r := range records[:min(len(records), fortranMarkerReach)] {
-		if strings.TrimRight(r, " \t\r") == dbgtable.TracebackMarker {
+		if strings.TrimRight(r, " \t\r") == marker {
 			return true
 		}
 	}
@@ -88,7 +120,7 @@ func (m *Machine) numberFortranLines(prog *dbgsym.Program) {
 		current := 0
 
 		for i, r := range records {
-			if n, ok := dbgtable.FortranLine(r); ok {
+			if n, ok := fortrantable.FortranLine(r); ok {
 				current = n
 			}
 
@@ -156,12 +188,12 @@ func (m *Machine) FortranLines(mod *dbgsym.Module) map[int]string {
 	last := 0
 
 	for _, r := range records {
-		if n, ok := dbgtable.FortranLine(r); ok {
+		if n, ok := fortrantable.FortranLine(r); ok {
 			last = 0
 
 			if !strings.Contains(strings.TrimSpace(r[1:6]), " ") {
 				last = n
-				lines[n] = r[dbgtable.FortranLinePrefix:]
+				lines[n] = r[fortrantable.FortranLinePrefix:]
 			}
 
 			continue

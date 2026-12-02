@@ -52,6 +52,7 @@ GOTOS.$4:				; WHEN's action
 	MOVL	#3,GOTOS.K(FP)
 	BRW	GOTOS.$6
 GOTOS.$5:				; the next WHEN
+;    9=
 	PUSHL	#1
 	CALLS	#1,G^PLIG$ERROR
 GOTOS.$6:				; after the SELECT
@@ -95,14 +96,17 @@ GOTOS.$10:				; after the IF
 GOTOS.$11:				; TOP:
 ;   16  TOP:
 ;   17      I = 1;
+;   16=
 	MOVL	#1,GOTOS.I(FP)
 GOTOS.$7:				; CASE(1):
 ;   18  CASE(1):
 ;   19      I = 2;
+;   18=
 	MOVL	#2,GOTOS.I(FP)
 GOTOS.$9:				; CASE(3):
 ;   20  CASE(3):
 ;   21      I = 3;
+;   20=
 	MOVL	#3,GOTOS.I(FP)
 ;   22  END GOTOS;
 	CALLS	#0,G^PLIG$FINISH	; FINISH, at the main procedure's end

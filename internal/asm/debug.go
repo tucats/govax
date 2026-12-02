@@ -288,7 +288,7 @@ func (a *Assembler) lineRows() []lineRow {
 // rowsOf returns a line-number table's rows by lineRows' rules, from the
 // recorded lines that line takes, numbered as it says: a line, whether
 // it's a repeat block's, and whether the table takes it at all. A
-// FORTRAN program's table (fortranline.go) numbers its rows another way.
+// FORTRAN program's table (compilerline.go) numbers its rows another way.
 func (a *Assembler) rowsOf(line func(*listLine) (number int, repeat, take bool)) []lineRow {
 	var (
 		end uint32 // where the last row's segment ends

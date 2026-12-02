@@ -99,13 +99,6 @@ C.$K1:					; 'SYSPRINT'
 	PUSHL	#4
 	PUSHL	#3
 	CALLS	#4,G^PLIG$ON
-;   13          DECLARE P POINTER;
-;   14          I = ONCODE();
-;   15          BEGIN;
-;   16              P = ONARGSLIST();
-;   17              PUT LIST(ONFILE(), ONKEY());
-;   18          END;
-;   19      END;
 ;   20      I = ONCODE();
 	CLRL	C.I(FP)
 ;   21  END C;
@@ -121,6 +114,7 @@ C.ON$4.$LINK = -4			; $LINK, the static link, the parent block's FP
 C.ON$4.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    4=
 	.ENTRY	C.ON$4,^M<IV,DV>
 	SUBL2	#8,SP			; the frame
 	MOVL	R1,C.ON$4.$LINK(FP)
@@ -138,6 +132,7 @@ C.ON$5.$LINK = -4			; $LINK, the static link, the parent block's FP
 C.ON$5.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    5=
 	.ENTRY	C.ON$5,^M<IV,DV>
 	SUBL2	#8,SP			; the frame
 	MOVL	R1,C.ON$5.$LINK(FP)
@@ -155,6 +150,7 @@ C.ON$6.$LINK = -4			; $LINK, the static link, the parent block's FP
 C.ON$6.$ARGLIST = -8			; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    6=
 	.ENTRY	C.ON$6,^M<IV,DV>
 	SUBL2	#8,SP			; the frame
 	MOVL	R1,C.ON$6.$LINK(FP)
@@ -176,15 +172,19 @@ C.ON$12.$ARGLIST = -12			; $ARGLIST, the ON-unit's argument list: the signal and
 C.ON$12.$T1 = -16			; $T1, a function's value
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   12=
 	.ENTRY	C.ON$12,^M<IV,DV>
 	SUBL2	#16,SP			; the frame
 	MOVL	R1,C.ON$12.$LINK(FP)
 	MOVL	AP,C.ON$12.$ARGLIST(FP)
+;   13          DECLARE P POINTER;
+;   14          I = ONCODE();
 	PUSHL	C.ON$12.$ARGLIST(FP)
 	CALLS	#1,G^PLIG$ONCODE
 	MOVL	R0,C.ON$12.$T1(FP)
 	MOVL	C.ON$12.$LINK(FP),R0
 	MOVL	C.ON$12.$T1(FP),C.I(R0)
+;   15          BEGIN;
 	MOVL	FP,R1
 	CALLS	#0,G^C.ON$12.BEGIN$15
 	MOVL	R0,C.ON$12.$T1(FP)
@@ -195,6 +195,7 @@ C.ON$12.$2:
 	MOVL	#1,R0
 	RET
 C.ON$12.$1:				; after the begin block
+;   19      END;
 	CLRL	R0
 	RET
 
@@ -224,12 +225,15 @@ C.ON$12.BEGIN$15.$K2:			; a descriptor's prototype
 	.LONG	0			; address: set at each use
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   15=
 	.ENTRY	C.ON$12.BEGIN$15,^M<IV,DV>
 	SUBL2	#400,SP			; the frame
 	MOVL	R1,C.ON$12.BEGIN$15.$LINK(FP)
+;   16              P = ONARGSLIST();
 	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R0
 	MOVL	C.ON$12.BEGIN$15.$LINK(FP),R1
 	MOVL	C.ON$12.$ARGLIST(R1),C.ON$12.P(R0)
+;   17              PUT LIST(ONFILE(), ONKEY());
 	PUSHL	#0
 	PUSHL	#0
 	PUSHL	#0
@@ -263,6 +267,7 @@ C.ON$12.BEGIN$15.$K2:			; a descriptor's prototype
 	CALLS	#2,G^PLIG$IO_PUT
 	PUSHAB	C.ON$12.BEGIN$15.$T1(FP)
 	CALLS	#1,G^PLIG$IO_END
+;   18          END;
 	CLRL	R0
 	RET
 

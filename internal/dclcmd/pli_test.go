@@ -163,7 +163,7 @@ func TestPLIJoinedAndListed(t *testing.T) {
 	}
 
 	text := strings.Join(readVolumeFile(t, c, "DUA0:[000000]A.MAR"), "\n")
-	if !strings.Contains(text, "; and DUA0:[000000]B.PLI;1") || !strings.Contains(text, ";    1  END A;") {
+	if !strings.Contains(text, "; and DUA0:[000000]B.PLI;1") || !strings.Contains(text, ";    2  END A;") {
 		t.Errorf("A.MAR isn't A and B:\n%s", text)
 	}
 
@@ -358,12 +358,12 @@ func TestPLIIncludeModules(t *testing.T) {
 	text := strings.Join(readVolumeFile(t, c, "DUA0:[SRC]MAIN.MAR"), "\n")
 
 	for _, want := range []string{
-		"; %INCLUDE file 1 deep: DUA0:[LIB]FIRST.TLB;1(A)\n;1   1  DECLARE A_FIRST FIXED;\n",
-		"; %INCLUDE file 1 deep: DUA0:[LIB]SECOND.TLB;1(B)\n;1   1  DECLARE B_SECOND FIXED;\n",
-		"; %INCLUDE file 1 deep: DUA0:[LIB]USER1.TLB;1(C)\n;1   1  DECLARE C_USER1 FIXED;\n",
-		"; %INCLUDE file 1 deep: DUA0:[LIB]USER2.TLB;1(D)\n;1   1  DECLARE D_USER2 FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[LIB]FIRST.TLB;1(A)\n;1   3  DECLARE A_FIRST FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[LIB]SECOND.TLB;1(B)\n;1   5  DECLARE B_SECOND FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[LIB]USER1.TLB;1(C)\n;1   7  DECLARE C_USER1 FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[LIB]USER2.TLB;1(D)\n;1   9  DECLARE D_USER2 FIXED;\n",
 		"; %INCLUDE file 1 deep: DUA0:[SYSLIB]PLISYSDEF.TLB;1($STSDEF)\n",
-		"; %INCLUDE file 2 deep: DUA0:[SYSLIB]STS.PLI;1\n;2   1  DECLARE STS$K_SUCCESS FIXED;\n",
+		"; %INCLUDE file 2 deep: DUA0:[SYSLIB]STS.PLI;1\n;2  12  DECLARE STS$K_SUCCESS FIXED;\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("MAIN.MAR lacks %q:\n%s", want, text)
@@ -441,10 +441,10 @@ func TestPLIIncludeVolume(t *testing.T) {
 	text := strings.Join(readVolumeFile(t, c, "DUA0:[OTHER]MAIN.MAR"), "\n")
 
 	for _, want := range []string{
-		"; %INCLUDE file 1 deep: DUA0:[SRC]STATE.PLI;1\n;1   1  DECLARE STATE FIXED;\n",
+		"; %INCLUDE file 1 deep: DUA0:[SRC]STATE.PLI;1\n;1   3  DECLARE STATE FIXED;\n",
 		"; %INCLUDE file 1 deep: DUA0:[SRC.DEFS]LIMITS.SYM;1\n",
-		"; %INCLUDE file 2 deep: DUA0:[SRC.DEFS]INNER.PLI;1\n;2   1  DECLARE INNER FIXED;\n",
-		"; Continuing DUA0:[SRC]MAIN.PLI;1\n;    4  END MAIN;\n",
+		"; %INCLUDE file 2 deep: DUA0:[SRC.DEFS]INNER.PLI;1\n;2   6  DECLARE INNER FIXED;\n",
+		"; Continuing DUA0:[SRC]MAIN.PLI;1\n;    7  END MAIN;\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("MAIN.MAR lacks %q:\n%s", want, text)
@@ -525,7 +525,7 @@ func TestPLIIncludeHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, want := range []string{";1   1  DECLARE STATE FIXED;", ";1   1  DECLARE LIMIT FIXED;"} {
+	for _, want := range []string{";1   3  DECLARE STATE FIXED;", ";1   5  DECLARE LIMIT FIXED;"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("main.mar lacks %q:\n%s", want, data)
 		}

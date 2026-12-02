@@ -13,5 +13,5 @@ module name     routine name                     line       rel PC    abs PC
 
                                                            00000000  00000000
                                                            00000000  00000000
-KEYERR          KEYERR                                     00000000  00000000
+KEYERR          KEYERR                             51      00000000  00000000
   $STATUS == "%X101E8024"

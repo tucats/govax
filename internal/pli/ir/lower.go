@@ -85,9 +85,11 @@ type lowering struct {
 // for an ON-unit, n the line its unit starts on (govax's name).
 func nestedName(outer string, b *sema.Block) string {
 	if b.Kind == sema.BeginBlock {
+		// The block is named for the line it starts on, as the listing
+		// numbers it: VAX-11 PL/I's traceback shows it as BEGIN%n.
 		line := 0
 		if b.Pos.Line != nil {
-			line = b.Pos.Line.Number
+			line = b.Pos.Line.Listing
 		}
 
 		if b.OnUnit {

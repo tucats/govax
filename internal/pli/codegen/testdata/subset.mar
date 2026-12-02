@@ -163,6 +163,7 @@ SUBSET.$K17:				; 'AB'
 	MOVL	SUBSET.A(FP),SUBSET.B(FP)
 ;   12      IF I < J & J ^= 3 | ^(I >= 5) THEN
 ;   13          J = 1;
+;   12=
 	CVTWL	SUBSET.J(FP),R0
 	CMPL	SUBSET.I(FP),R0
 	BLSS	SUBSET.$15
@@ -179,16 +180,19 @@ SUBSET.$14:
 	BRW	SUBSET.$1
 SUBSET.$17:
 SUBSET.$13:
+;   13=
 	MOVW	#1,SUBSET.J(FP)
 	BRW	SUBSET.$2
 SUBSET.$1:				; IF's ELSE
 ;   14      ELSE IF I = J THEN
 ;   15          DO;
+;   14=
 	CVTWL	SUBSET.J(FP),R0
 	CMPL	SUBSET.I(FP),R0
 	BEQL	SUBSET.$18
 	BRW	SUBSET.$3
 SUBSET.$18:
+;   15=
 ;   16              J = 2;
 	MOVW	#2,SUBSET.J(FP)
 ;   17              K = 3;
@@ -212,6 +216,7 @@ SUBSET.$19:
 SUBSET.$5:				; after the DO
 ;   23  LOOP:
 ;   24      DO I = 1 TO 10 BY 2;
+;   23=
 	MOVL	#1,SUBSET.I(FP)
 SUBSET.$8:				; DO's test
 	CMPL	SUBSET.I(FP),#10

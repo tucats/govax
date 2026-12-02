@@ -5,5 +5,5 @@
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-ONETHIRD        ONETHIRD                                   00000080  00000480
+ONETHIRD        ONETHIRD                           11      00000080  00000480
   $STATUS == "%X100004A4"

@@ -32,6 +32,7 @@ B8:  ; WHEN's action
   assign K = 3.L
   jump B10
 B9:  ; the next WHEN
+  ; line 9
   call PLIG$ERROR(1.L)
   noreturn
 B10:  ; after the SELECT

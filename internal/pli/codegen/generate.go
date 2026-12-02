@@ -36,7 +36,7 @@ const (
 func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined bool, opts Options) {
 	var names macgen.Names
 
-	lines := newSourceLines(source, joined)
+	lines := newSourceLines(source, joined, prog)
 	gens := make([]*routineGen, len(prog.Routines))
 
 	for i, r := range prog.Routines {

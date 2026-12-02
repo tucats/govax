@@ -1,18 +1,36 @@
 package codegen
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 
+	"github.com/tucats/govax/internal/dbgtable"
 	"github.com/tucats/govax/internal/macgen"
+	"github.com/tucats/govax/internal/pli/ir"
 	"github.com/tucats/govax/internal/pli/source"
 )
 
 // sourceLines writes the program's lines into the MACRO file as comments,
-// each once, in the order the preprocessor read them. The code generator
-// asks for a statement's lines as it reaches the statement's code
-// (statement), and for whatever is left at the end (rest); a line already
-// written is never written again, so the IR's two Line marks on one line
-// (an IF and the action on its line) write it once.
+// each once, in the routine whose code it starts (PHASE-132's Decision 1).
+// The code generator asks for a statement's lines as it reaches the
+// statement's code (statement), and for whatever is left at the end (rest).
+//
+// A PL/I program's code isn't in source order: a begin block, an ON-unit,
+// or an internal procedure is a routine of its own, written after the one
+// it's in. So each line has an owner, the routine of the first statement
+// (in source order) that ends on or after it: a block's statements and the
+// comments and declarations before them go with the block, and the line a
+// block starts on with its parent, whose call is there. A routine writes
+// its own lines, those not yet written up to the end of the statement it
+// has reached. Where a routine's code is of a line it hasn't just shown
+// (another routine's line, a loop's test after its body, the first line
+// of a statement over several), it writes a repeat mark, so that the
+// last comment before any instruction names its line, as the traceback
+// and the debugger read it (internal/dbgtable).
+//
+// Lines are numbered as the listing numbers them, every line read counted
+// (source.Line's Listing), with an included line's depth before its number.
 type sourceLines struct {
 	lines []*source.Line
 
@@ -26,8 +44,13 @@ type sourceLines struct {
 	order map[*source.Line]int
 	first map[*source.Line]int
 
-	// next is the place in lines of the first line not yet written.
-	next int
+	// owner is each line's routine, by its place in lines (nil for a line
+	// after every statement, which rest writes); written says which lines
+	// have been written; shown is the line each routine's last comment
+	// (a line's or a repeat mark) gave, as its number in the listing.
+	owner   []*ir.Routine
+	written []bool
+	shown   map[*ir.Routine]int
 
 	// current is the file of the last line written, and files counts the
 	// files the command named, for the comments marking where a file
@@ -36,13 +59,17 @@ type sourceLines struct {
 	files   int
 }
 
-// newSourceLines makes the tracker of the lines read.
-func newSourceLines(lines []*source.Line, joined bool) *sourceLines {
+// newSourceLines makes the tracker of the lines read, with each line's
+// owner among prog's routines (taken in the order they are written).
+func newSourceLines(lines []*source.Line, joined bool, prog *ir.Program) *sourceLines {
 	s := &sourceLines{
-		lines:  lines,
-		joined: joined,
-		order:  make(map[*source.Line]int, len(lines)),
-		first:  map[*source.Line]int{},
+		lines:   lines,
+		joined:  joined,
+		order:   make(map[*source.Line]int, len(lines)),
+		first:   map[*source.Line]int{},
+		owner:   make([]*ir.Routine, len(lines)),
+		written: make([]bool, len(lines)),
+		shown:   map[*ir.Routine]int{},
 	}
 
 	texts := map[*source.Text]bool{}
@@ -61,25 +88,104 @@ func newSourceLines(lines []*source.Line, joined bool) *sourceLines {
 		}
 	}
 
+	if prog != nil {
+		s.own(prog)
+	}
+
 	return s
 }
 
-// statement is the comment lines for the statement that starts at pos:
-// every line not yet written up to the one the statement's semicolon is
-// on, so a statement continued over several lines is shown whole before
-// its code, and comments and declarations before it come with it.
-func (s *sourceLines) statement(pos source.Pos) []string {
+// own gives each line its owner: the routine of the first statement, in
+// source order, that ends on or after it. Statements that start at one
+// place are ordered by their routines' order in the file, so a block's
+// first line is its parent's.
+func (s *sourceLines) own(prog *ir.Program) {
+	type stmt struct {
+		start, column, routine, end int
+		r                           *ir.Routine
+	}
+
+	var stmts []stmt
+
+	for ri, r := range prog.Routines {
+		for _, b := range r.Blocks {
+			for _, st := range b.Stmts {
+				line, ok := st.(*ir.Line)
+				if !ok || line.Pos.Line == nil {
+					continue
+				}
+
+				start, known := s.order[line.Pos.Line]
+				if !known {
+					continue
+				}
+
+				stmts = append(stmts, stmt{start, line.Pos.Column, ri, s.order[s.endOf(line.Pos)], r})
+			}
+		}
+	}
+
+	slices.SortStableFunc(stmts, func(a, b stmt) int {
+		return cmp.Or(cmp.Compare(a.start, b.start), cmp.Compare(a.column, b.column), cmp.Compare(a.routine, b.routine))
+	})
+
+	// A sweep: for each line, the first statement still ending at or after
+	// it.
+	next := 0
+
+	for i := range s.lines {
+		for next < len(stmts) && stmts[next].end < i {
+			next++
+		}
+
+		if next < len(stmts) {
+			s.owner[i] = stmts[next].r
+		}
+	}
+}
+
+// statement is the comment lines for the statement of routine r that
+// starts at pos: r's lines not yet written up to the one the statement's
+// semicolon is on, so a statement continued over several lines is shown
+// whole before its code, and comments and declarations before it come
+// with it; then, unless the last of them is the line the statement starts
+// on, a repeat mark for that line.
+func (s *sourceLines) statement(r *ir.Routine, pos source.Pos) []string {
 	if pos.Line == nil {
 		return nil
 	}
 
-	return s.through(s.order[s.endOf(pos)])
+	var w macgen.Writer
+
+	last := s.order[s.endOf(pos)]
+
+	for i := 0; i <= last; i++ {
+		if !s.written[i] && s.owner[i] == r {
+			s.write(&w, i)
+			s.shown[r] = s.lines[i].Listing
+		}
+	}
+
+	if start := pos.Line.Listing; start > 0 && s.shown[r] != start {
+		w.AddLines(dbgtable.RepeatLine(start))
+		s.shown[r] = start
+	}
+
+	return w.Lines()
 }
 
 // rest is the comment lines for every line not yet written: those after
-// the last procedure's END.
+// the last procedure's END, and any whose routine never reached them.
 func (s *sourceLines) rest() []string {
-	return s.through(len(s.lines) - 1)
+	var w macgen.Writer
+
+	for i := range s.lines {
+		if !s.written[i] {
+			s.write(&w, i)
+		}
+	}
+
+	return w.Lines()
 }
 
 // endOf is the line the statement starting at pos ends on: the line of the
@@ -120,34 +226,28 @@ func (s *sourceLines) endOf(pos source.Pos) *source.Line {
 	return pos.Line
 }
 
-// through is the comment lines for the lines not yet written up to and
-// including lines[last], with a comment where a file starts or
-// reading goes back to one.
-func (s *sourceLines) through(last int) []string {
-	var w macgen.Writer
+// write writes lines[i] as a comment, after a comment where a file starts
+// or reading goes back to one.
+func (s *sourceLines) write(w *macgen.Writer, i int) {
+	line := s.lines[i]
+	s.written[i] = true
 
-	for ; s.next <= last; s.next++ {
-		line := s.lines[s.next]
+	if line.File != s.current {
+		s.current = line.File
 
-		if line.File != s.current {
-			s.current = line.File
+		switch {
+		case line.Number == 1 && line.Depth() > 0:
+			w.Comment("%INCLUDE file " + strconv.Itoa(line.Depth()) + " deep: " + s.current.Spec)
+		case line.Number == 1:
+			s.files++
 
-			switch {
-			case line.Number == 1 && line.Depth() > 0:
-				w.Comment("%INCLUDE file " + strconv.Itoa(line.Depth()) + " deep: " + s.current.Spec)
-			case line.Number == 1:
-				s.files++
-
-				if s.joined {
-					w.Comment("File " + strconv.Itoa(s.files) + ": " + s.current.Spec)
-				}
-			default:
-				w.Comment("Continuing " + s.current.Spec)
+			if s.joined {
+				w.Comment("File " + strconv.Itoa(s.files) + ": " + s.current.Spec)
 			}
+		default:
+			w.Comment("Continuing " + s.current.Spec)
 		}
-
-		w.SourceLineAt(line.Depth(), line.Number, line.Text)
 	}
 
-	return w.Lines()
+	w.SourceLineAt(line.Depth(), line.Listing, line.Text)
 }

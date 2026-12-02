@@ -5,6 +5,6 @@ before
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-FINERR          FINERR                                     00000000  00000000
+FINERR          FINERR                             11      00000000  00000000
 FINISH ON-unit, at image exit
   $STATUS == "%X10000484"

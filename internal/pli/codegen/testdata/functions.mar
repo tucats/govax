@@ -160,8 +160,6 @@ FUNCS.SIGN3.$2:
 	MOVQ	FUNCS.SIGN3.$$RESULT(FP),R0 ; the function's value, in R0:R1
 	RET
 FUNCS.SIGN3.$1:				; after the begin block
-;   15          IF N > 0 THEN RETURN(1);
-;   16      END;
 ;   17      RETURN(0);
 	CLRW	FUNCS.SIGN3.$$RESULT(FP)
 	MOVQ	FUNCS.SIGN3.$$RESULT(FP),R0 ; the function's value, in R0:R1
@@ -173,9 +171,11 @@ FUNCS.SIGN3.$1:				; after the begin block
 FUNCS.SIGN3.BEGIN$14.$LINK = -4		; $LINK, the static link, the parent block's FP
 
 	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   14=
 	.ENTRY	FUNCS.SIGN3.BEGIN$14,^M<IV,DV>
 	SUBL2	#4,SP			; the frame
 	MOVL	R1,FUNCS.SIGN3.BEGIN$14.$LINK(FP)
+;   15          IF N > 0 THEN RETURN(1);
 	MOVL	FUNCS.SIGN3.BEGIN$14.$LINK(FP),R0
 	TSTL	@FUNCS.SIGN3.N(R0)
 	BGTR	FUNCS.SIGN3.BEGIN$14.$2
@@ -186,6 +186,7 @@ FUNCS.SIGN3.BEGIN$14.$2:
 	MOVL	#1,R0
 	RET
 FUNCS.SIGN3.BEGIN$14.$1:		; after the IF
+;   16      END;
 	CLRL	R0
 	RET
 

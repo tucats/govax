@@ -243,7 +243,7 @@ func (t *LineTable) flush() *TIR {
 // does any DST records: each record at most lineRecordMax bytes, as the
 // length byte counts them, never splitting a command. govax's MACRO writes
 // such a table for a program the FORTRAN compiler wrote
-// (internal/asm/fortranline.go), as VAX FORTRAN's objects carry one; real
+// (internal/asm/compilerline.go), as VAX FORTRAN's objects carry one; real
 // MACRO's traceback records have none.
 func LineNumberRecords(cmds []DSTItem) []DSTRecord {
 	var (
