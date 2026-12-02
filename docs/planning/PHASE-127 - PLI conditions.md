@@ -898,7 +898,9 @@ The phase is done. Left for later, each where it belongs:
 - **Shared messages**: VMS 7.1 shows 103 shared (SHR$) messages under any
   facility's name that govax lacks, and three system identifications
   shorter than govax's (DEVIATIONS.md, "Shared messages under another
-  facility's name").
+  facility's name"). *(Resolved in Phase 135, subtask 13, for the
+  messages: VMS 7.1's 116 shared messages, from a probe, are govax's;
+  the three identifications stay in DEVIATIONS.md.)*
 - **PLIG$ERROR's code 2** (a non-local GOTO, before PLIG$GOTO) is unused.
 - **A program without OPTIONS(MAIN)** has no default handling, as the
   manual says: its unhandled conditions go to VMS as they are, and its

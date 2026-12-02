@@ -741,12 +741,17 @@ The phase is done. Left for later, each where it belongs:
   *(Resolved in Phase 130 for arrays with `*` bounds of scalars,
   `CHARACTER(*) VARYING`, and `BIT(*)` parameters; structures with `*`
   extents or bounds, and AUTOMATIC arrays of computed bounds, remain.)*
+  *(Resolved in Phase 135, subtasks 4 to 6, for AUTOMATIC arrays of
+  computed bounds and AUTOMATIC structures and structure parameters with
+  `*` or computed extents; `BIT(*)` and `CHARACTER(*) VARYING` members
+  remain.)*
 - **An ENTRY statement whose RETURNS differs from its procedure's** is
   NOTIMPL: RETURN would have to convert to the type of the entry point
   the procedure was entered by (A.9).
 - **A string of a computed length**, a `CHARACTER(*)` function's value
   among them, may be made only in an assignment, a PUT, or a RETURN;
-  carried from Phase 124.
+  carried from Phase 124. *(Resolved in Phase 135, subtask 7, but for a
+  declaration's extents and a DO's limits.)*
 - **Omitted arguments in the middle of a list** (`CALL X(A,,B)`, which
   the User's Guide's 14.5.2 shows) aren't read by the parser (A.17,
   question 15); OPTIONS(VARIABLE) allows trailing ones. *(Resolved in

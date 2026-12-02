@@ -4244,3 +4244,43 @@ file's `FS.E`, `FONLY`, and a BASED variable through a file-level
 pointer, SHOW SYMBOL's form, a DEPOSIT that leaves the file's member
 alone); `TestDebugTableFileBlock` (one file block, two procedures'
 parent); corpus `strgoto`.
+
+### 19.13 What the errata leave
+
+Each item is in `planning/PHASE-135 - Errata.md`'s survey, marked where
+it was written. Still `%PLIG-E-NOTIMPL`:
+
+- **Computed extents** (A.1): a BASED or CONTROLLED array of strings of
+  computed length; in a structure, a sized member in an array of
+  structures, a union, or a sized array, BASED (without REFER),
+  CONTROLLED, and DEFINED structures' computed members, and `BIT(*)` and
+  `CHARACTER(*) VARYING` members; INITIAL of a BASED array of computed
+  bounds or of a sized structure; arrays of unaligned bit strings of
+  computed or `*` bounds, and REFER's rarer forms (a REFER'd bit or
+  VARYING string, REFER in an array of structures or a union, SIZE of a
+  REFER structure).
+- **Strings of computed length** in a declaration's extents and a DO's
+  limits (A.2.1).
+- **Other forms** (A.2): an ENTRY statement whose RETURNS differs from
+  its procedure's; a pseudovariable as PUT STRING's or GET's target, and
+  PUT STRING to a whole array of computed bounds (each needs a compiler
+  temporary sema can't make without its showing in the map and the
+  table); record I/O's computed ENVIRONMENT Booleans, computed
+  DEFAULT_FILE_NAME and IGNORE_LINE_MARKS in a declaration, `*` and REFER
+  variables as INTO and FROM, and BIT or picture KEYTO targets; a
+  non-integer computed iteration factor.
+- **Extensions**: a cross section as an argument (it needs a descriptor
+  with a stride); IBM's DAYS, DAYSTODATE, SECS, and SECSTODATE; condition
+  prefixes and SIZE; a compound assignment whose target has a function
+  reference in it.
+
+Measured and left: a `BIT(*)` value's 4 KB temporaries (A.1.9), the PUT
+path's call per item (A.4.3), `/CHECK`'s checks the optimizer could
+prove (A.6.4), and the optimizer's own list (A.6.5). Not planned: the
+terminal's RAB bits and ENVIRONMENT's unused options (A.4.4, A.4.5),
+real DST records and a direct object writer (A.6.6), VMS PLIRTL's
+conventions and FOR$ aliases in FTNRTL (A.7.1, A.7.2: PLI.md's 12.5
+gives the FTN$ names instead). The debugger still can't place a BASED
+array of computed bounds, a REFER'd structure, or the DEFINED forms of
+19.11. COMPLEX, IBM's C1, is Phase 136's.
+

@@ -184,7 +184,7 @@ questions, and a progress log extended as that phase is worked.
 | 132 | [PHASE-132 - PLI compiler usability](PHASE-132%20-%20PLI%20compiler%20usability.md) | Listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I, traceback by PL/I line — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 133 | [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md) | PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 134 | [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) | Data-directed stream I/O, GET DATA and PUT DATA, taken from IBM's PL/I as a govax extension to VAX-11 PL/I: the NAME condition (VMS's `PLI$_NAME`), DATAFIELD, the default data list — planned 2026-12-01, its survey written and accepted by the author the same day (no message at each use; PLI.md lists govax's extensions); done 2026-12-02 (its "Where things stand" is the follow-up list) |
-| 135 | [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) | The PL/I program's errata: every NOTIMPL and deferred item of Phases 119–134, the probes still to run on the simh VAX, what PCALC wrote around, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (COMPLEX among the candidates) — planned 2026-12-02, its survey reviewed by the author the same day; GOVAX$PLIRTL renamed PLIGRTL (subtask 2) |
+| 135 | [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) | The PL/I program's errata: every NOTIMPL and deferred item of Phases 119–134, the probes still to run on the simh VAX, what PCALC wrote around, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (COMPLEX among the candidates) — planned 2026-12-02, its survey reviewed by the author the same day; GOVAX$PLIRTL renamed PLIGRTL (subtask 2); done 2026-12-02 (PLI-INTERNALS.md's 19.13 is the follow-up list) |
 | 136 | [PHASE-136 - PLI COMPLEX](PHASE-136%20-%20PLI%20COMPLEX.md) | COMPLEX data from IBM's PL/I, a govax extension: FLOAT and FIXED, F, D, G, and H, the built-ins and pseudovariables, MTHRTL's and OTS$'s complex routines (the run-time library's own for H), the C format item — planned 2026-12-02, split from the errata at its review |
 | 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02 |
 | 138 | [PHASE-138 - FORTRAN object by default](PHASE-138%20-%20FORTRAN%20object%20by%20default.md) | FORTRAN writes the object by default, its MACRO assembled in memory as PLI's is; the `.MAR` file with `/MACRO` or `/DEBUG` — planned and done 2026-12-02 |
@@ -1575,3 +1575,23 @@ control through RAB$L_RHB, and TYPE shows PRN records as the terminal would. At 
 is shown at its end. The corpus gains thirteen programs, with input typed (`name.in`) and output files
 TYPEd (`name.type`), among them the manual's PUTE, GETS, GSTR, and PUTL and a paginated `payroll`; PLI.md's
 chapter 10, PLI-INTERNALS.md's section 12, and HELP PLI Stream_IO are written.
+
+**Phase 135** (done 2026-12-02) is the errata. Its survey (Part A) went through every NOTIMPL and
+deferred item of Phases 119–134; the author chose what to do and split COMPLEX off as Phase 136.
+GOVAX$PLIRTL is renamed PLIGRTL, its entries' name, with no alias. DATE and TIME, and the survey's
+defects, are fixed. Computed and `*` extents reach whole arrays, arrays of strings, AREA(*) parameters,
+CONTROLLED and DEFINED arrays, and AUTOMATIC structures with sized members (structure parameters by
+govax's own dope vector); strings of computed length stand in tests and arguments; the small NOTIMPLs
+close. IBM's forms come in as extensions, listed in PLI.md's chapter 19 and unused by PCALC: ITERATE,
+UPTHRU and DOWNTHRU, DO LOOP, compound assignment, SELECT (e), hexadecimal constants, array expressions
+and cross sections, the array, string, integer, and DATETIME built-ins, programmer-named conditions,
+CONVERSION with ONSOURCE and ONCHAR (a GET going on after a fixed field), SUBSCRIPTRANGE and
+STRINGRANGE. A probe round on the simh VAX (`testdata/pli135`) settled an unwind out of an AST, VMS's
+OTS$MULCG and OTS$DIVCG rounding (MTHRTL, FORTRAN, and PCALC now compute a step at a time), and VMS's
+116 shared messages. The debugger reaches CONTROLLED, DEFINED, sized, and `*`-bounds variables, outer
+levels' registers, and PICTURE deposits; takes a routine by its PL/I name; and lets a procedure's names
+hide the file's (a table block of the file's own). A STRING statement left by GOTO gives its storage
+back at the next; a flaky link test was a race on the build version. PLI.md (chapters 12.5's FTN$
+table, 14, 17, and 19), PLI-INTERNALS.md's section 19, and HELP PLI are brought up to date. What is
+left is PLI-INTERNALS.md's 19.13.
+

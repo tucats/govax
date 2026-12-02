@@ -7,6 +7,7 @@ the survey (Part A), was written with the plan and reviewed by the author the
 same day ("The author's answers"): the survey's recommendations accepted,
 COMPLEX split off as **Phase 136** (`PHASE-136 - PLI COMPLEX.md`), and the
 run-time library renamed **PLIGRTL** (subtask 2). Needs Phase 134. Part of the PL/I program laid out in `PHASE-119 - PLI support.md`.
+**Done 2026-12-02** ("Where things stand" is the follow-up list).
 
 ## Goal
 
@@ -46,6 +47,43 @@ a test; **its own phase**; **a probe** (for this phase's round or Phase 137's);
   each fitting marked **govax**.
 - `testdata/pli130`, a probe written and rehearsed on govax but not run on the
   VAX (A.8).
+
+## Where things stand
+
+Done 2026-12-02: the rename, every A.3 defect, A.1.1 to A.1.7, A.2's
+forms but A.2.2 and A.2.8, the extensions of groups A and B and C2 to C4,
+the probe round P1 to P3 on the simh VAX, the debugger's reach, and the
+small fixes, each marked in Part A where it was listed and in the phase
+doc it came from. Left, the follow-up list (PLI-INTERNALS.md's 19.13 says
+the same for a reader of the compiler):
+
+- **Still NOTIMPL**: A.1.2's BASED and CONTROLLED arrays of computed-length
+  strings; A.1.3's remainder (a sized member in an array of structures, a
+  union, or a sized array; BASED without REFER, CONTROLLED, and DEFINED
+  structures' computed members; `BIT(*)` and `CHARACTER(*) VARYING`
+  members); A.1.4's BASED arrays and sized structures; A.1.8 whole; A.2.1
+  in a declaration's extents and a DO's limits; A.2.2; A.2.5's
+  pseudovariables and whole arrays of computed bounds; A.2.8; A.2.10's
+  non-integer iteration factor.
+- **Extensions left**: a cross section as an argument; DAYS, DAYSTODATE,
+  SECS, SECSTODATE; condition prefixes and SIZE; a compound assignment's
+  target with a function reference.
+- **Measured and left**: A.1.9, A.4.3, A.6.4, A.6.5. **Not planned**:
+  A.4.4, A.4.5, A.6.6, A.7.1, A.7.2 (answer 5); A.7.3 not taken up. **Recorded**:
+  A.4.6 (PLIG$ERROR's code 2 left in place, unused) and A.4.7.
+- **The debugger** can't place a BASED array of computed bounds, a REFER'd
+  structure, or a DEFINED variable whose base is through a pointer, has
+  computed subscripts, or is in an array of structures, or whose POSITION
+  is computed.
+- **Unconfirmed, for Phase 137's list** (each in its log entry and PLI.md's
+  chapter 17 or 19): `/CHECK=BOUNDS`'s PLI$_SUBRANGEn for an array copy;
+  a DEFINED variable's fit unchecked; the AREA(*) descriptor's class and
+  type; the structure dope vector; ComplexDivScaled's power and D and F
+  taken as G's code; FORTRAN's part-by-part division by a REAL; the
+  extensions' fittings (CENTER, TALLY, compound targets, an unhandled
+  CONDITION, ONCHAR's position, STRINGRANGE's return); SET BREAK's rule for
+  a shared name.
+- **COMPLEX** (C1, and P4) is Phase 136's.
 
 # Part A — the survey (subtask 1, 2026-12-02)
 
@@ -607,7 +645,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
     and the small fixes** (A.6.2, A.6.3, A.4.2, A.11.3) (done 2026-12-02).
 16. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
     5), PLI-INTERNALS.md, HELP PLI, resolved items marked where they were
-    written, PLAN.md's summary.
+    written, PLAN.md's summary (done 2026-12-02).
 
 ## Progress log
 
@@ -1039,3 +1077,22 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   without the file block), `TestDebugTableFileBlock`, corpus `strgoto`.
   PLI.md 16.5, PLI-INTERNALS.md 19.12 (12.10, 16.6, and 17.6 marked);
   Phases 128, 132, and 133's items marked.
+- **2026-12-02:** Subtask 16, the close-out. **PLI.md**: 12.5 gains the
+  FTN$ table (answer 5: FORRTL's FOR$SECNDS, DATE, DATE_T_DS, TIME,
+  TIME_T_DS, IDATE, JDATE, ERRSNS, EXIT, and JMVBITS by their FTN$ names;
+  the names the for83 probe called FORRTL by); chapter 14's source list
+  gains PLIRTL_DATA.MAR, and the `PLI$_` values "are" VMS's; 7.7 and
+  chapter 17 no longer say a string of computed length stands only in an
+  assignment or a PUT (nor that conversions are `OTS$_INPCONERR`, which
+  Phase 127 had ended); chapter 17 gains the phase's VAX-11 choices
+  (array copies' bounds under /CHECK, DEFINED's fit, the AREA(*)
+  descriptor, the dope vector, DATE and TIME, a STRING statement left by
+  GOTO, a CONVERSION ON-unit going on, the debugger's shared names);
+  chapter 19 says PCALC uses no extension. **PLI-INTERNALS.md** 19.13,
+  what the errata leave. **HELP PLI**: Strings (conversion errors are
+  ERROR, CONVERSION first), Conditions (IBM's four), VMS (FTN$ names),
+  PLIGRTL (the old name, and the clock's, data-directed, and ONSOURCE
+  routines); the help library rebuilt. **Marked where written**: Phases
+  124, 125, 127, 128, 130, and 134's items this phase resolved. **PLAN.md**:
+  the table's row and a Phase 135 paragraph. "Where things stand" written.
+  The phase is done.

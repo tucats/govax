@@ -360,6 +360,7 @@ Follow-ups, none blocking:
 - **A CASEL with no targets** looped in subtask 6; GET DATA
   no longer makes one, and nothing else can (a label array has at least
   one element), but `codegen` could refuse an empty `Switch` outright.
+  *(Resolved in Phase 135, subtask 3: written as its default's BRW.)*
 - **Phase 137**'s VMS round can't build these programs with VAX-11 PL/I;
   the corpus's `data*.pli` are govax-only and stay out of that round.
 

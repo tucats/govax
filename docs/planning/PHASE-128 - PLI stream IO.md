@@ -384,7 +384,9 @@ The phase is done. Left for later, each where it belongs:
 - **A conversion error's ON-unit**: a normal return from an ERROR ON-unit
   for a GET's conversion ends the image, as every ERROR GOVAX$PLIRTL
   raises does (Phase 127's rule); A.14's going on with the next item is
-  not done.
+  not done. *(Resolved in Phase 135, subtask 12, by IBM's CONVERSION
+  condition: an ON-unit that fixes the field with ONSOURCE or ONCHAR has
+  the GET go on; an ERROR ON-unit's normal return still ends the image.)*
 - **STRING's FCB**: a GOTO out of an ON-unit during a PUT STRING or GET
   STRING leaves the statement's FCB (and a GET's field buffer)
   allocated. *(Resolved in Phase 135, subtask 15: the next STRING

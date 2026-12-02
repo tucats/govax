@@ -1044,9 +1044,13 @@ The phase is done. Left for later, each where it belongs:
   LOW, CHARACTER and BIT of a computed length) is made on the stack only
   in assignments and PUT statements; a test that needs one is NOTIMPL
   until the room can be given back on each of a branch's edges.
+  *(Resolved in Phase 135, subtask 7, for arguments and the tests of IF,
+  WHEN, and DO's WHILE and UNTIL; a declaration's extents and a DO's
+  limits stay NOTIMPL.)*
 - **Run-time extents of AUTOMATIC strings** (A.8) go with Phase 125's `*`
   extents.
 - **STRING of a structure of bit strings with arrays in it** is NOTIMPL.
+  *(Resolved in Phase 135, subtask 7.)*
 - **Tables made when compiling** for SEARCH, VERIFY, and TRANSLATE of
   constant strings (A.9's plan) are left to the optimizer (Phase 131):
   every table is built when the program runs.

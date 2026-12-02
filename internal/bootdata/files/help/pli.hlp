@@ -180,8 +180,9 @@
    warning (ASSIGNCVT, INITCVT, NOTARITH, NOTBIT); a conversion built-in
    says it on purpose.  A number can't be compared with a string
    (BADCOMPARE).  A string that isn't a number, or a negative value given
-   a picture without a sign, ends the program with OTS-F-INPCONERR or
-   OUTCONERR until ON-units are implemented.
+   a picture without a sign, is the ERROR condition (ONCODE PLI$_CNVERR
+   for a string), which ends the program unless an ON-unit takes it; a
+   string's is CONVERSION first (see Extensions).
 
 2 Procedures
 
@@ -244,7 +245,9 @@
    The conditions are ANYCONDITION, ENDFILE(file), ENDPAGE(file), ERROR,
    FINISH, FIXEDOVERFLOW, KEY(file), NAME(file) (GET DATA's, govax's
    extension), OVERFLOW, UNDEFINEDFILE(file), UNDERFLOW,
-   VAXCONDITION(value) for any VMS condition value, and ZERODIVIDE.  REVERT cancels the block's ON-unit; SIGNAL raises a
+   VAXCONDITION(value) for any VMS condition value, and ZERODIVIDE,
+   with IBM's CONVERSION, SUBSCRIPTRANGE, STRINGRANGE, and CONDITION(name)
+   (see Extensions).  REVERT cancels the block's ON-unit; SIGNAL raises a
    condition; CALL RESIGNAL() in an ON-unit passes the condition on.  In
    an ON-unit, ONCODE() is the condition value, ONARGSLIST() the
    argument list VMS gave the handler, ONFILE() and ONKEY() a file
@@ -391,6 +394,10 @@
    extents, X(*), CHARACTER(*) VARYING, and BIT(*), take arrays and
    strings by descriptor from PL/I, FORTRAN (%DESCR), and MACRO.
 
+   FORTRAN's run-time library on govax is FTNRTL, whose routines are
+   named FTN$ where VMS's FORRTL's are FOR$: a manual's FOR$SECNDS is
+   FTN$SECNDS here, FOR$DATE_T_DS FTN$DATE_T_DS, and so on.
+
 2 PLIGRTL
 
    Compiled programs call PLIGRTL, govax's PL/I run-time library, a
@@ -402,8 +409,10 @@
    logical name PLIGRTL, SYS$SHARE:PLIGRTL.EXE, or
    PLIGRTL.EXE in the host library directory.  The system volume
    has its sources, and SYS$SOURCES:BUILDPLIGRTL.COM, which rebuilds it.
+   Until December 2026 it was named GOVAX$PLIRTL; a program linked
+   against that name must be linked again.
 
-   So far it has PLIG$VERSION, which returns the library's version
+   It has PLIG$VERSION, which returns the library's version
    (^X00010000 for V1.0) and, given a string, writes its text there,
    PLIG$STOP, PL/I's STOP statement, which ends the image; record I/O's
    (PLIG$READ, PLIG$WRITE, PLIG$REWRITE, PLIG$DELETE) and the file
@@ -422,10 +431,13 @@
    (PLIG$PIC_EDIT, _VALUE, _VALID); and the string functions' (PLIG$INDEX,
    PLIG$SEARCH, PLIG$VERIFY, PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM, and
    IBM's PLIG$REVERSE, _INDEXR, _SEARCHR, _VERIFYR, _TALLY); the
+   clock's (PLIG$DATE, PLIG$TIME, IBM's PLIG$DATETIME); data-directed
+   I/O's (PLIG$IO_PUT_NAME, _GET_NAME, _DATA_NAME, PLIG$DATAFIELD); the
    heap's (PLIG$ALLOCATE, PLIG$FREE); and the conditions' (PLIG$ON,
    PLIG$REVERT, PLIG$HANDLER and PLIG$MAIN_HANDLER, the handlers a
    block's frame holds, PLIG$RESIGNAL, PLIG$ONCODE, PLIG$ONFILE,
-   PLIG$ONKEY, PLIG$GOTO for a non-local GOTO, PLIG$FINISH, and
+   PLIG$ONKEY, PLIG$ONSOURCE, PLIG$ONCHAR and their PLIG$SET_ forms,
+   PLIG$GOTO for a non-local GOTO, PLIG$FINISH, and
    PLIG$ERROR, the ERROR condition with its cause).  MACRO programs can
    call them all.
 

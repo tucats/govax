@@ -2325,9 +2325,10 @@ REPEAT: PROCEDURE(T, N) RETURNS(CHARACTER(*));
 END REPEAT;
 ```
 
-For now a reference to a `CHARACTER(*)` function may stand only in an
-assignment, a PUT statement, or a RETURN, as the string built-ins whose
-lengths are computed may.
+A reference to a `CHARACTER(*)` function may stand in an expression, a
+comparison, an IF's or a WHEN's or a DO WHILE's test, or as an
+argument, as the string built-ins whose lengths are computed may; not
+yet in a declaration's extents or a DO's limits (`%PLIG-E-NOTIMPL`).
 
 A function's value comes back as the VAX calling standard has it: a
 FIXED BINARY, F, D, or G FLOAT, ALIGNED BIT(n) of 32 bits or fewer, or
@@ -4214,8 +4215,27 @@ END FTNARRAY;
 ```
 
 FORTRAN's run-time library is govax's FTNRTL, whose entries are named
-`FTN$`, not VMS's FORRTL's `FOR$`: the User's Guide's `FOR$SECNDS` is
-`FTN$SECNDS` here.
+`FTN$`, not VMS's FORRTL's `FOR$`: where a VMS manual names a FORRTL
+routine, govax's has the same name after `FTN$`, the same arguments, and
+the same results. The User's Guide's `FOR$SECNDS` is `FTN$SECNDS` here.
+The FORTRAN system routines a PL/I program is likely to call:
+
+| VMS's FORRTL | govax's FTNRTL | What it does |
+|---|---|---|
+| `FOR$SECNDS(x)` | `FTN$SECNDS(x)` | seconds since midnight less x, a REAL*4 (FLOAT BINARY(24)) value |
+| `FOR$DATE(buf)` | `FTN$DATE(buf)` | `dd-mmm-yy` in the 9 bytes at buf's address |
+| `FOR$DATE_T_DS(s)` | `FTN$DATE_T_DS(s)` | the same into a string by descriptor, cut or padded |
+| `FOR$TIME(buf)` | `FTN$TIME(buf)` | `hh:mm:ss` in the 8 bytes at buf's address |
+| `FOR$TIME_T_DS(s)` | `FTN$TIME_T_DS(s)` | the same into a string by descriptor |
+| `FOR$IDATE(m, d, y)` | `FTN$IDATE(m, d, y)` | month, day, and year, words (FIXED BINARY(15)) |
+| `FOR$JDATE(m, d, y)` | `FTN$JDATE(m, d, y)` | the same in longwords (FIXED BINARY(31)) |
+| `FOR$ERRSNS(...)` | `FTN$ERRSNS(...)`, `FTN$ERRSNS_W` | the last FORTRAN I/O failure's numbers, longwords or words |
+| `FOR$EXIT([status])` | `FTN$EXIT([status])`, `FTN$EXIT_W` | ends the image with the status, a longword's or a word's address |
+| `FOR$JMVBITS(...)` | `FTN$JMVBITS(...)`, `FTN$IMVBITS` | MVBITS, longwords or words |
+
+FORTRAN's RAN is MTHRTL's `MTH$RANDOM`, the same name on both. Each
+takes its arguments by reference, as FORTRAN passes them, so a PL/I
+declaration gives them without VALUE.
 
 ## 13. The MACRO file
 
@@ -4503,7 +4523,8 @@ sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
 `PLIRTL_PICTURE.MAR`, `PLIRTL_STRING.MAR`, `PLIRTL_STORAGE.MAR`,
 `PLIRTL_CONDITION.MAR`, `PLIRTL_GOTO.MAR`, `PLIRTL_FILE.MAR`,
 `PLIRTL_PRINT.MAR`, `PLIRTL_GETLIST.MAR`, `PLIRTL_EDIT.MAR`,
-`PLIRTL_RECORD.MAR`, `PLIRTL_ENV.MAR`, and `PLIRTL_FILEBIF.MAR`, with the options
+`PLIRTL_RECORD.MAR`, `PLIRTL_ENV.MAR`, `PLIRTL_FILEBIF.MAR`, and
+`PLIRTL_DATA.MAR`, with the options
 file `PLIGRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIGRTL`
 assembles and links them into a new version of
 `SYS$SHARE:PLIGRTL.EXE`, which LINK and RUN then use. To try a
@@ -4541,9 +4562,9 @@ up by one.
 
 **Its routines** are named `PLIG$...`. VMS's PLIRTL.EXE, which programs
 compiled by DIGITAL's compiler use, names its routines `PLI$...`, so a
-system can hold both. The condition values PLIGRTL signals will be
-VMS's own `PLI$_` values, so a program that tests for one reads the same
-under both. Each routine is called by the VAX calling standard (CALLS or
+system can hold both. The condition values PLIGRTL signals are VMS's
+own `PLI$_` values, so a program that tests for one reads the same under
+both. Each routine is called by the VAX calling standard (CALLS or
 CALLG), so MACRO programs can call them too. So far:
 
 | Routine | Offset | What it does |
@@ -5129,9 +5150,10 @@ The choices so far:
 - **A replication factor** (`(3)'AB'`) is at most 32,767.
 - **The string built-ins.** COPY of a negative count, and HIGH, LOW,
   CHARACTER, and BIT of a negative length, give a null string (19.2 asks
-  for 0 or more). A string of a computed length is made only in an
-  assignment or a PUT statement, as described in
-  [section 6.10](#610-strings-bits-and-pictures). INDEX of a bit string
+  for 0 or more). A string of a computed length (a `CHARACTER(*)`
+  function's, COPY's of a computed count) may stand in an expression, a
+  test, or an argument, but not yet in a declaration's extents or a DO's
+  limits ([section 7.7](#77-functions)). INDEX of a bit string
   and a character string compares characters, the bits made 0s and 1s,
   as a comparison does.
 - **Pictures.** A picture is edited by the VAX's EDITPC with a pattern
@@ -5160,8 +5182,7 @@ The choices so far:
   numbers, characters, and bits are warned of (ASSIGNCVT, INITCVT,
   NOTARITH), those between two arithmetic types are not; a comparison of a
   number with a string is an error (BADCOMPARE), where IBM's PL/I would
-  convert the string. A conversion's ERROR is `OTS$_INPCONERR` until
-  PL/I's own condition values come with ON-units.
+  convert the string.
 - **An undeclared name** is FIXED BINARY(31) AUTOMATIC, and one declared
   with no data type (`DECLARE X STATIC;`) FIXED BINARY(31), as the
   manual's defaults make them, with a warning (`IMPLICIT`, `DEFAULTED`).
@@ -5291,8 +5312,27 @@ The choices so far:
   with no print queue to go to. An indexed file can't be made by OPEN.
 - **I/O errors end the program** when an ERROR ON-unit ends normally, a
   conversion error in a GET among them (but for a record's size, after
-  which the program goes on); an ON-unit that leaves by GOTO
-  goes on, and the file's next statement isn't recursive I/O.
+  which the program goes on; and a CONVERSION ON-unit, IBM's, that fixes
+  the field, [chapter 19](#19-what-govax-pli-has-that-vax-11-pli-doesnt));
+  an ON-unit that leaves by GOTO goes on, and the file's next statement
+  isn't recursive I/O. A PUT STRING or GET STRING left so keeps its
+  string's working storage until the next STRING statement in the same
+  procedure, or in one that called it, gives it back.
+- **Extents computed when the program runs.** An array assigned to
+  another whose bounds aren't both constants is copied by the target's
+  bounds; under `/CHECK=BOUNDS` a difference is `PLI$_SUBRANGEn`, n the
+  dimension (10.1.4 asks for equal bounds and names no condition;
+  [section 5.4](#54-arrays)). A DEFINED variable of computed extents isn't
+  checked to fit in its base (9.7 names no check). A parameter structure
+  with `*` members takes govax's own dope vector ([section
+  7.6](#76-parameters-and-arguments)), and an `AREA(*)` parameter a
+  descriptor of class S, data type Z, its extent at most 65,535 bytes
+  (`%PLIG-E-AREADESC`; [section 8.3](#83-areas-and-offsets)).
+- **DATE and TIME** read the clock with `$NUMTIM`: DATE is `yymmdd`, with
+  no century, as Table 19-1 has it; TIME `hhmmssxx`, xx hundredths.
+- **The debugger** takes a PL/I routine by its PL/I name; one that two
+  blocks have is the one PL/I's scope finds from where the program is
+  stopped, else the first in the program ([section 16.5](#165-debugging)).
 - **A traceback's lines and names** ([chapter 13](#13-the-macro-file)).
   The manuals show begin blocks as `BEGIN%n` and say nothing of
   ON-units; govax shows an ON-unit as the block it is, `BEGIN%n` at the
@@ -5396,7 +5436,8 @@ manuals win ([chapter 17](#17-differences-from-vax-11-pli) lists the
 choices made where they are silent). A few features come from elsewhere,
 chosen because a VAX-11 PL/I program loses nothing by them; a program
 that uses one compiles only on govax. The compiler accepts them without
-remark.
+remark. PCALC ([chapter 18](#18-pcalc-a-whole-program)) uses none of
+them, so it stays a VAX-11 PL/I program.
 
 - **Data-directed input and output**, from IBM's PL/I: `GET DATA` and
   `PUT DATA`, with or without a data list, each value written and read as

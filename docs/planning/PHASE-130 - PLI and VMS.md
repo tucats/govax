@@ -408,16 +408,22 @@ entry on an AST unwound by a handler; `TestPLI130Probe` then holds
 govax to VMS's lines. Left, the follow-up list:
 
 - **The probe's VAX run**, and if VMS delivers an AST after an unwind out
-  of one, the unwind's clearing the AST's active state.
+  of one, the unwind's clearing the AST's active state. *(Resolved in
+  Phase 135, subtask 13: VMS delivers it, and govax's unwind now ends the
+  AST.)*
 - **FOR$ names in FTNRTL?** The User's Guide's 19-9 calls VMS FORRTL's
   `FOR$SECNDS`; govax's FTNRTL has `FTN$SECNDS` only (its naming rule).
   Whether FTNRTL should also answer to the FOR$ names a PL/I or MACRO
-  program may call is the author's to decide.
+  program may call is the author's to decide. *(Resolved in Phase 135:
+  no aliases; PLI.md's 12.5 gives the FTN$ names, subtask 16.)*
 - **`*` extents still NOTIMPL**: arrays with `*` bounds of structures,
   of unaligned bit strings, and of `*`-length strings; arrays of
   CHARACTER(*) VARYING or BIT(*); structures with `*` extents or bounds;
   a `*` array assigned or written whole, or given to DESCRIPTOR; AUTOMATIC
-  arrays of computed bounds (Phase 125's list).
+  arrays of computed bounds (Phase 125's list). *(Resolved in Phase 135,
+  subtasks 4 to 6, but for arrays of unaligned bit strings, `*` members of
+  BIT(*) or CHARACTER(*) VARYING, and arrays of CHARACTER(*) VARYING or
+  BIT(*): PLI-INTERNALS.md's 19.13.)*
 - **A BIT(*) value's operation temporaries** take 4 KB of the frame, the
   most a bit string can be; a run-time-sized room would do.
 - **STR$, OTS$, and MTH$ modules** (A.6), and the services only the VMS
