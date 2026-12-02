@@ -1,0 +1,102 @@
+/* ARRAYS: PCALC's PCARRAYS, as arrays.f90 runs fcalc's FCARRAYS: arrays
+   made from elements, copies and releases counted, truth, elements by
+   index, the largest magnitude, and the display. */
+ARRAYS: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+    DECLARE (1 A, 1 B, 1 C, 1 D, 1 E, 1 F) LIKE QUANTITY, 1 V LIKE VALUE;
+    DECLARE (X, Y) FLOAT BINARY(53), (I, J) FIXED BINARY(31);
+    DECLARE TINY FLOAT BINARY(53) STATIC INITIAL(1.0E-20), HUGE FLOAT BINARY(53) STATIC INITIAL(2.0000000E300);
+    DECLARE SCALE FLOAT BINARY(53) STATIC INITIAL(1234567.891);
+
+    /* A 2 by 3 matrix of whole numbers, 10 i + j. */
+    CALL NEW_ARRAY(2, 3, A);
+    DO J = 1 TO 3;
+        DO I = 1 TO 2;
+            X = 10 * I + J;
+            CALL PUT_CELL(A, I, J, X, 0);
+        END;
+    END;
+    CALL FINISH_ARRAY(A);
+    CALL SHOW_QUANTITY(A, 'a');
+    CALL LIST_QUANTITY('a', A);
+    CALL COUNTS;
+
+    /* A 3 by 3 complex matrix, one part 1e-20 beside the rest. */
+    CALL NEW_ARRAY(3, 3, B);
+    DO J = 1 TO 3;
+        DO I = 1 TO 3;
+            X = I;
+            Y = J;
+            X = X / 3;
+            Y = -Y * 1000;
+            IF I = 2 & J = 2 THEN Y = TINY;
+            CALL PUT_CELL(B, I, J, X, Y);
+        END;
+    END;
+    CALL FINISH_ARRAY(B);
+    CALL SHOW_QUANTITY(B, 'b');
+    CALL SHOW_QUANTITY(B, '');
+    CALL LIST_QUANTITY('b', B);
+    CALL SAY('largest ' || FORMAT_REAL(LARGEST_MAGNITUDE(B)));
+    CALL ELEMENT_AT(B, 5, V);
+    CALL SAY('element 5 ' || FORMAT_VALUE(V));
+    CALL ELEMENT(B, 3, 1, V);
+    CALL SAY('element (3,1) ' || FORMAT_VALUE(V));
+
+    /* A row of 40 numbers too wide for a line. */
+    CALL NEW_ARRAY(1, 40, C);
+    DO J = 1 TO 40;
+        X = J;
+        X = X * SCALE;
+        CALL PUT_CELL(C, 1, J, X, 0);
+    END;
+    CALL FINISH_ARRAY(C);
+    CALL SHOW_QUANTITY(C, 'c');
+    CALL LIST_QUANTITY('c', C);
+    IF IS_VECTOR(C) THEN CALL SAY('c is a vector');
+
+    /* One element is a scalar; one too large an overflow. */
+    CALL NEW_ARRAY(1, 1, D);
+    CALL PUT_CELL(D, 1, 1, 7, 0);
+    CALL FINISH_ARRAY(D);
+    CALL SHOW_QUANTITY(D, 'd');
+    CALL NEW_ARRAY(1, 1, E);
+    CALL PUT_CELL(E, 1, 1, HUGE, 0);
+    CALL FINISH_ARRAY(E);
+    CALL SAY('e error ' || ERROR_IDENT(QUANTITY_ERROR(E)));
+    CALL NEW_ARRAY(2, 1, E);
+    CALL PUT_CELL(E, 1, 1, 1, 0);
+    CALL PUT_CELL(E, 2, 1, HUGE, 0);
+    CALL FINISH_ARRAY(E);
+    CALL SAY('e error ' || ERROR_IDENT(QUANTITY_ERROR(E)));
+    CALL COUNTS;
+
+    /* Copies, truth, and too large an array. */
+    CALL DUPLICATE(A, F);
+    CALL COUNTS;
+    IF QUANTITY_TRUTH(F) THEN CALL SAY('f is true');
+    IF SAME_SHAPE(A, F) THEN CALL SAY('a and f have one shape');
+    CALL RELEASE(F);
+    CALL NEW_ARRAY(200, 100, F);
+    CALL SAY('f error ' || ERROR_IDENT(QUANTITY_ERROR(F)));
+    CALL RELEASE(A);
+    CALL RELEASE(B);
+    CALL RELEASE(C);
+    CALL COUNTS;
+
+/* PUT_CELL sets element (I, J) of a new array to X + Yi: its cell
+   (J - 1) * ROWS + I, as PCARRAYS.INC says. */
+PUT_CELL: PROCEDURE(Q, I, J, X, Y);
+    DECLARE 1 Q LIKE QUANTITY, (I, J) FIXED BINARY(31), (X, Y) FLOAT BINARY(53);
+
+    Q.E->BLOCK.CELL((J - 1) * Q.ROWS + I).RE = X;
+    Q.E->BLOCK.CELL((J - 1) * Q.ROWS + I).IM = Y;
+END PUT_CELL;
+
+COUNTS: PROCEDURE;
+    CALL SAY('arrays in use ' || TRIM(CHARACTER(ARRAYS_IN_USE())));
+END COUNTS;
+END ARRAYS;

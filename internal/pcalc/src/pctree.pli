@@ -1,0 +1,562 @@
+/* PCALC: expressions as trees, and the parser that builds them (fcalc's
+   module FCTREE).
+
+   A NODE is a number, a name, a function's call, or an operation. Its
+   operands, or a call's arguments, are a list: KID points to the first, and
+   each one's NEXT to the one after it. The parser is recursive descent, a
+   function for each level of the grammar, loosest first:
+
+       or-expr     and-expr { or and-expr }
+       and-expr    not-expr { and not-expr }
+       not-expr    not not-expr | comparison
+       comparison  sum [ (== | <> | < | <= | > | >=) sum ]
+       sum         term { (+ | -) term }
+       term        unary { (* | / | mod | .* | ./ | \) unary }
+       unary       (- | +) unary | power
+       power       postfix [ (^ | .^) unary ]
+       postfix     primary { ! | ' | .' }
+       primary     number | name | name ( [ argument { , argument } ] )
+                   | ( or-expr ) | [ row { ; row } ]
+       row         or-expr { , or-expr }
+       argument    or-expr | [ or-expr ] : [ or-expr ] [ : or-expr ]
+
+   so ^ binds tighter than a sign (-2^2 is -4) but takes one after it
+   (2^-1), and is right-associative (2^3^2 is 2^9). Each function returns a
+   tree, or a null pointer after calling FAIL, having freed what it had
+   built.
+
+   Recursive descent, briefly: each rule of the grammar above becomes a
+   function that parses that rule, calling the functions of the rules it is
+   made of. The order of the rules gives the precedence: PARSE_SUM calls
+   PARSE_TERM for its operands, so in 1 + 2 * 3 the 2 * 3 is a term, parsed
+   first and placed lower in the tree. A loop (the { } of a rule) makes an
+   operator left-associative: 2 - 3 - 4 is (2 - 3) - 4, each new operation
+   taking the tree so far as its left operand. A rule that calls itself for
+   its right operand, as POWER does through UNARY, makes it
+   right-associative. A parenthesis starts again at the loosest rule.
+
+   Pointers in PL/I. A POINTER variable holds an address, or NULL() for
+   none. A BASED variable has no storage of its own: P->NODE is the NODE at
+   the address in P. ALLOCATE NODE SET(P) makes a new one and puts its
+   address in P; FREE P->NODE gives it back. P = Q copies an address, so P
+   and Q then reach the same node; P->NODE = Q->NODE copies a node's every
+   member. A NODE has POINTER members to other nodes, which is how linked
+   lists and trees are built. Nothing frees a node by itself: each one
+   ALLOCATEd must be FREEd when it is no longer needed, by FREE_TREE, or the
+   memory is lost (a leak) until the program ends. A function's value may
+   be a POINTER: RETURNS(POINTER). */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+
+/* How deeply expressions may nest. */
+%REPLACE DEPTH_LIMIT BY 100;
+
+/* The line's tokens, the parser's place in them, and the nodes made and
+   not yet freed (for SHOW MEMORY): the file's own, STATIC outside every
+   procedure, so its procedures share them and no other file sees them. */
+DECLARE 1 TOKENS(MAX_TOKENS) STATIC LIKE TOKEN;
+DECLARE (COUNT, POS, DEPTH, NODES) FIXED BINARY(31) STATIC INITIAL(0);
+
+DECLARE RELATIONS(6) CHARACTER(2) VARYING STATIC INITIAL('==', '<>', '<', '<=', '>', '>=');
+
+/* ------------------------------------------------------------------
+   The tokens. */
+
+/* SCAN_LINE tokenizes a line for the parser, which starts at its first
+   token. */
+SCAN_LINE: PROCEDURE(LINE);
+    DECLARE LINE CHARACTER(*) VARYING;
+
+    CALL TOKENIZE(LINE, TOKENS, COUNT);
+    POS = 1;
+    DEPTH = 0;
+END SCAN_LINE;
+
+TOKEN_AT: PROCEDURE(K, T);
+    DECLARE K FIXED BINARY(31), 1 T LIKE TOKEN;
+
+    T = TOKENS(MIN(K, COUNT));
+END TOKEN_AT;
+
+/* KIND_AT is the kind of the Kth token. */
+KIND_AT: PROCEDURE(K) RETURNS(FIXED BINARY(31));
+    DECLARE K FIXED BINARY(31);
+
+    RETURN(TOKENS(MIN(K, COUNT)).KIND);
+END KIND_AT;
+
+/* CURRENT_COLUMN is the column of the parser's current token. */
+CURRENT_COLUMN: PROCEDURE RETURNS(FIXED BINARY(31));
+    RETURN(TOKENS(POS).COLUMN);
+END CURRENT_COLUMN;
+
+TOKEN_COUNT: PROCEDURE RETURNS(FIXED BINARY(31));
+    RETURN(COUNT);
+END TOKEN_COUNT;
+
+POSITION: PROCEDURE RETURNS(FIXED BINARY(31));
+    RETURN(POS);
+END POSITION;
+
+ADVANCE: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31);
+
+    POS = MIN(POS + K, COUNT);
+END ADVANCE;
+
+AT_END: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    RETURN(TOKENS(POS).KIND = T_END);
+END AT_END;
+
+/* IS_OPERATOR: the current token is the operator TEXT. */
+IS_OPERATOR: PROCEDURE(TEXT) RETURNS(BIT(1) ALIGNED);
+    DECLARE TEXT CHARACTER(*) VARYING;
+
+    RETURN(TOKENS(POS).KIND = T_OPERATOR & TOKENS(POS).TEXT = TEXT);
+END IS_OPERATOR;
+
+/* IS_WORD: the current token is the name TEXT (or, and, not, mod). */
+IS_WORD: PROCEDURE(TEXT) RETURNS(BIT(1) ALIGNED);
+    DECLARE TEXT CHARACTER(*) VARYING;
+
+    RETURN(TOKENS(POS).KIND = T_NAME & TOKENS(POS).TEXT = TEXT);
+END IS_WORD;
+
+/* ------------------------------------------------------------------
+   Nodes. */
+
+NODES_IN_USE: PROCEDURE RETURNS(FIXED BINARY(31));
+    RETURN(NODES);
+END NODES_IN_USE;
+
+NEW_NODE: PROCEDURE(KIND, COLUMN) RETURNS(POINTER);
+    DECLARE (KIND, COLUMN) FIXED BINARY(31);
+    DECLARE P POINTER;
+
+    ALLOCATE NODE SET(P);
+    NODES = NODES + 1;
+    P->NODE.KIND = KIND;
+    P->NODE.OP = 0;
+    P->NODE.COLUMN = COLUMN;
+    P->NODE.NAME = '';
+    CALL REAL_VALUE(0, P->NODE.NUMBER);
+    P->NODE.KID = NULL();
+    P->NODE.NEXT = NULL();
+    RETURN(P);
+END NEW_NODE;
+
+/* OPERATION makes a node of an operation on LEFT, and OPERATION2 one on
+   LEFT and RIGHT. If the parse has failed, each frees its operands
+   instead and returns a null pointer. */
+OPERATION: PROCEDURE(OP, COLUMN, LEFT) RETURNS(POINTER);
+    DECLARE (OP, COLUMN) FIXED BINARY(31), LEFT POINTER;
+    DECLARE P POINTER;
+
+    IF FAILED() THEN DO;
+        CALL FREE_TREE(LEFT);
+        RETURN(NULL());
+    END;
+    P = NEW_NODE(N_OPERATION, COLUMN);
+    P->NODE.OP = OP;
+    P->NODE.KID = LEFT;
+    RETURN(P);
+END OPERATION;
+
+OPERATION2: PROCEDURE(OP, COLUMN, LEFT, RIGHT) RETURNS(POINTER);
+    DECLARE (OP, COLUMN) FIXED BINARY(31), (LEFT, RIGHT) POINTER;
+    DECLARE P POINTER;
+
+    IF FAILED() THEN DO;
+        CALL FREE_TREE(LEFT);
+        CALL FREE_TREE(RIGHT);
+        RETURN(NULL());
+    END;
+    P = OPERATION(OP, COLUMN, LEFT);
+    LEFT->NODE.NEXT = RIGHT;
+    RETURN(P);
+END OPERATION2;
+
+/* FREE_TREE frees a tree and the trees after it in its list: each node's
+   operands first (recursively), then the node. NEXT is saved before the
+   node is freed, since the node's members are gone after. P is null when
+   it returns. */
+FREE_TREE: PROCEDURE(P);
+    DECLARE P POINTER;
+    DECLARE FOLLOWING POINTER;
+
+    DO WHILE (P ^= NULL());
+        CALL FREE_TREE(P->NODE.KID);
+        FOLLOWING = P->NODE.NEXT;
+        FREE P->NODE;
+        NODES = NODES - 1;
+        P = FOLLOWING;
+    END;
+END FREE_TREE;
+
+/* COPY_TREE is a copy of the tree P (but not the trees after it).
+   Q->NODE = P->NODE copies every member, the pointers too, so the copy's
+   KID and NEXT are made null at once and the operands copied one by one:
+   a copy must share no node with the original, or freeing one would free
+   part of the other. */
+COPY_TREE: PROCEDURE(P) RETURNS(POINTER);
+    DECLARE P POINTER;
+    DECLARE (Q, FROM, LAST, MADE) POINTER;
+
+    IF P = NULL() THEN RETURN(NULL());
+
+    ALLOCATE NODE SET(Q);
+    NODES = NODES + 1;
+    Q->NODE = P->NODE;
+    Q->NODE.KID = NULL();
+    Q->NODE.NEXT = NULL();
+
+    LAST = NULL();
+    FROM = P->NODE.KID;
+    DO WHILE (FROM ^= NULL());
+        MADE = COPY_TREE(FROM);
+        IF LAST ^= NULL() THEN LAST->NODE.NEXT = MADE;
+        ELSE Q->NODE.KID = MADE;
+        LAST = MADE;
+        FROM = FROM->NODE.NEXT;
+    END;
+    RETURN(Q);
+END COPY_TREE;
+
+/* ------------------------------------------------------------------
+   The parser. */
+
+/* PARSE_EXPRESSION parses an expression from the current token. */
+PARSE_EXPRESSION: PROCEDURE RETURNS(POINTER);
+    RETURN(PARSE_OR());
+END PARSE_EXPRESSION;
+
+PARSE_OR: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, RIGHT) POINTER, COLUMN FIXED BINARY(31);
+
+    P = PARSE_AND();
+    DO WHILE (^FAILED() & IS_WORD('or'));
+        COLUMN = TOKENS(POS).COLUMN;
+        CALL ADVANCE(1);
+        RIGHT = PARSE_AND();
+        P = OPERATION2(OP_OR, COLUMN, P, RIGHT);
+    END;
+    RETURN(P);
+END PARSE_OR;
+
+PARSE_AND: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, RIGHT) POINTER, COLUMN FIXED BINARY(31);
+
+    P = PARSE_NOT();
+    DO WHILE (^FAILED() & IS_WORD('and'));
+        COLUMN = TOKENS(POS).COLUMN;
+        CALL ADVANCE(1);
+        RIGHT = PARSE_NOT();
+        P = OPERATION2(OP_AND, COLUMN, P, RIGHT);
+    END;
+    RETURN(P);
+END PARSE_AND;
+
+PARSE_NOT: PROCEDURE RETURNS(POINTER);
+    DECLARE OPERAND POINTER, COLUMN FIXED BINARY(31);
+
+    IF ^IS_WORD('not') THEN RETURN(PARSE_COMPARISON());
+    COLUMN = TOKENS(POS).COLUMN;
+    CALL ADVANCE(1);
+    OPERAND = PARSE_NOT();
+    RETURN(OPERATION(OP_NOT, COLUMN, OPERAND));
+END PARSE_NOT;
+
+PARSE_COMPARISON: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, RIGHT) POINTER, (COLUMN, K) FIXED BINARY(31);
+
+    P = PARSE_SUM();
+    IF FAILED() THEN RETURN(P);
+    DO K = 1 TO 6;
+        IF IS_OPERATOR(RELATIONS(K)) THEN DO;
+            COLUMN = TOKENS(POS).COLUMN;
+            CALL ADVANCE(1);
+            RIGHT = PARSE_SUM();
+            RETURN(OPERATION2(OP_COMPARE + K, COLUMN, P, RIGHT));
+        END;
+    END;
+    RETURN(P);
+END PARSE_COMPARISON;
+
+/* The loops' LEAVE is labeled: inside a DO; ... END;, an unlabeled LEAVE
+   would leave only that group. */
+PARSE_SUM: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, RIGHT) POINTER, (COLUMN, OP) FIXED BINARY(31);
+
+    P = PARSE_TERM();
+TERMS:
+    DO WHILE (^FAILED());
+        IF IS_OPERATOR('+') THEN OP = OP_ADD;
+        ELSE IF IS_OPERATOR('-') THEN OP = OP_SUB;
+        ELSE LEAVE TERMS;
+        COLUMN = TOKENS(POS).COLUMN;
+        CALL ADVANCE(1);
+        RIGHT = PARSE_TERM();
+        P = OPERATION2(OP, COLUMN, P, RIGHT);
+    END;
+    RETURN(P);
+END PARSE_SUM;
+
+PARSE_TERM: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, RIGHT) POINTER, (COLUMN, OP) FIXED BINARY(31);
+
+    P = PARSE_UNARY();
+FACTORS:
+    DO WHILE (^FAILED());
+        IF IS_OPERATOR('*') THEN OP = OP_MUL;
+        ELSE IF IS_OPERATOR('/') THEN OP = OP_DIV;
+        ELSE IF IS_WORD('mod') THEN OP = OP_MOD;
+        ELSE IF IS_OPERATOR('.*') THEN OP = OP_EMUL;
+        ELSE IF IS_OPERATOR('./') THEN OP = OP_EDIV;
+        ELSE IF IS_OPERATOR('\') THEN OP = OP_SOLVE;
+        ELSE LEAVE FACTORS;
+        COLUMN = TOKENS(POS).COLUMN;
+        CALL ADVANCE(1);
+        RIGHT = PARSE_UNARY();
+        P = OPERATION2(OP, COLUMN, P, RIGHT);
+    END;
+    RETURN(P);
+END PARSE_TERM;
+
+/* PARSE_UNARY is where the parser counts how deeply it has gone: every
+   parenthesis and every sign passes through here. */
+PARSE_UNARY: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, OPERAND) POINTER, (COLUMN, OP) FIXED BINARY(31);
+
+    P = NULL();
+    DEPTH = DEPTH + 1;
+    IF DEPTH > DEPTH_LIMIT THEN
+        CALL FAIL(E_TOODEEP, TOKENS(POS).COLUMN);
+    ELSE IF IS_OPERATOR('-') | IS_OPERATOR('+') THEN DO;
+        OP = OP_NEG;
+        IF IS_OPERATOR('+') THEN OP = OP_PLUS;
+        COLUMN = TOKENS(POS).COLUMN;
+        CALL ADVANCE(1);
+        OPERAND = PARSE_UNARY();
+        P = OPERATION(OP, COLUMN, OPERAND);
+    END;
+    ELSE
+        P = PARSE_POWER();
+    DEPTH = DEPTH - 1;
+    RETURN(P);
+END PARSE_UNARY;
+
+PARSE_POWER: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, RIGHT) POINTER, (COLUMN, OP) FIXED BINARY(31);
+
+    P = PARSE_POSTFIX();
+    IF FAILED() THEN RETURN(P);
+    IF IS_OPERATOR('^') | IS_OPERATOR('.^') THEN DO;
+        OP = OP_POWER;
+        IF IS_OPERATOR('.^') THEN OP = OP_EPOWER;
+        COLUMN = TOKENS(POS).COLUMN;
+        CALL ADVANCE(1);
+        RIGHT = PARSE_UNARY();
+        P = OPERATION2(OP, COLUMN, P, RIGHT);
+    END;
+    RETURN(P);
+END PARSE_POWER;
+
+PARSE_POSTFIX: PROCEDURE RETURNS(POINTER);
+    DECLARE P POINTER, OP FIXED BINARY(31);
+
+    P = PARSE_PRIMARY();
+MARKS:
+    DO WHILE (^FAILED());
+        IF IS_OPERATOR('!') THEN OP = OP_FACTORIAL;
+        ELSE IF IS_OPERATOR('''') THEN OP = OP_CTRANSPOSE;
+        ELSE IF IS_OPERATOR('.''') THEN OP = OP_TRANSPOSE;
+        ELSE LEAVE MARKS;
+        P = OPERATION(OP, TOKENS(POS).COLUMN, P);
+        CALL ADVANCE(1);
+    END;
+    RETURN(P);
+END PARSE_POSTFIX;
+
+PARSE_PRIMARY: PROCEDURE RETURNS(POINTER);
+    DECLARE P POINTER, 1 T LIKE TOKEN;
+
+    P = NULL();
+    T = TOKENS(POS);
+
+    SELECT;
+        WHEN (T.KIND = T_NUMBER) DO;
+            P = NEW_NODE(N_NUMBER, T.COLUMN);
+            IF T.IMAGINARY THEN CALL COMPLEX_VALUE(0, T.NUMBER, P->NODE.NUMBER);
+            ELSE CALL REAL_VALUE(T.NUMBER, P->NODE.NUMBER);
+            CALL ADVANCE(1);
+        END;
+
+        WHEN (T.KIND = T_NAME) DO;
+            IF T.TEXT = 'or' | T.TEXT = 'and' | T.TEXT = 'not' | T.TEXT = 'mod' THEN DO;
+                CALL FAIL(E_OPERAND, T.COLUMN);
+                RETURN(NULL());
+            END;
+            CALL ADVANCE(1);
+            IF IS_OPERATOR('(') THEN
+                P = PARSE_CALL(T);
+            ELSE DO;
+                P = NEW_NODE(N_NAME, T.COLUMN);
+                P->NODE.NAME = T.TEXT;
+            END;
+        END;
+
+        WHEN (T.KIND = T_OPERATOR) DO;
+            IF T.TEXT = '[' THEN RETURN(PARSE_MATRIX());
+            IF T.TEXT ^= '(' THEN DO;
+                CALL FAIL(E_OPERAND, T.COLUMN);
+                RETURN(NULL());
+            END;
+            CALL ADVANCE(1);
+            P = PARSE_OR();
+            IF FAILED() THEN RETURN(P);
+            IF ^IS_OPERATOR(')') THEN DO;
+                CALL FAIL(E_RPAREN, TOKENS(POS).COLUMN);
+                CALL FREE_TREE(P);
+                RETURN(NULL());
+            END;
+            CALL ADVANCE(1);
+        END;
+
+        OTHERWISE CALL FAIL(E_OPERAND, T.COLUMN);
+    END;
+    RETURN(P);
+END PARSE_PRIMARY;
+
+/* PARSE_CALL parses a call's arguments, the current token its (. */
+PARSE_CALL: PROCEDURE(T) RETURNS(POINTER);
+    DECLARE 1 T LIKE TOKEN;
+    DECLARE (P, ARGUMENT, LAST) POINTER;
+
+    P = NEW_NODE(N_CALL, T.COLUMN);
+    P->NODE.NAME = T.TEXT;
+    CALL ADVANCE(1);
+    IF IS_OPERATOR(')') THEN DO;
+        CALL ADVANCE(1);
+        RETURN(P);
+    END;
+
+    LAST = NULL();
+ARGUMENTS:
+    DO WHILE ('1'B);
+        ARGUMENT = PARSE_ARGUMENT();
+        IF FAILED() THEN DO;
+            CALL FREE_TREE(P);
+            RETURN(NULL());
+        END;
+        IF LAST ^= NULL() THEN LAST->NODE.NEXT = ARGUMENT;
+        ELSE P->NODE.KID = ARGUMENT;
+        LAST = ARGUMENT;
+        IF ^IS_OPERATOR(',') THEN LEAVE ARGUMENTS;
+        CALL ADVANCE(1);
+    END;
+
+    IF ^IS_OPERATOR(')') THEN DO;
+        CALL FAIL(E_RPAREN, TOKENS(POS).COLUMN);
+        CALL FREE_TREE(P);
+        RETURN(NULL());
+    END;
+    CALL ADVANCE(1);
+    RETURN(P);
+END PARSE_CALL;
+
+/* PARSE_ARGUMENT parses one of a call's arguments: an expression, or a
+   range, whose parts are each an expression or nothing. */
+PARSE_ARGUMENT: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, R, PART, LAST) POINTER, COLUMN FIXED BINARY(31);
+
+    P = NULL();
+    COLUMN = TOKENS(POS).COLUMN;
+    IF ^IS_OPERATOR(':') THEN DO;
+        P = PARSE_OR();
+        IF FAILED() | ^IS_OPERATOR(':') THEN RETURN(P);
+    END;
+
+    /* A range: P, if there is one, is its first part. */
+    R = NEW_NODE(N_RANGE, COLUMN);
+    IF P ^= NULL() THEN DO;
+        R->NODE.KID = P;
+        R->NODE.OP = RANGE_LO;
+    END;
+    LAST = P;
+    CALL ADVANCE(1);
+
+    IF ^(IS_OPERATOR(',') | IS_OPERATOR(')') | IS_OPERATOR(':')) THEN DO;
+        PART = PARSE_OR();
+        IF ^ATTACH(RANGE_HI) THEN RETURN(NULL());
+    END;
+    IF IS_OPERATOR(':') THEN DO;
+        CALL ADVANCE(1);
+        PART = PARSE_OR();
+        IF ^ATTACH(RANGE_STRIDE) THEN RETURN(NULL());
+    END;
+    RETURN(R);
+
+/* ATTACH adds PART after LAST in R's operands, or frees R and is false if
+   the parse has failed. */
+ATTACH: PROCEDURE(WHICH) RETURNS(BIT(1) ALIGNED);
+    DECLARE WHICH FIXED BINARY(31);
+
+    IF FAILED() THEN DO;
+        CALL FREE_TREE(R);
+        RETURN('0'B);
+    END;
+    IF LAST ^= NULL() THEN LAST->NODE.NEXT = PART;
+    ELSE R->NODE.KID = PART;
+    LAST = PART;
+    R->NODE.OP = R->NODE.OP + WHICH;
+    RETURN('1'B);
+END ATTACH;
+END PARSE_ARGUMENT;
+
+/* PARSE_MATRIX parses [ row { ; row } ], the current token its [: a node
+   N_MATRIX whose operands are N_ROW nodes, each with its elements as its
+   operands. */
+PARSE_MATRIX: PROCEDURE RETURNS(POINTER);
+    DECLARE (P, ROW, ITEM, LAST_ROW, LAST) POINTER;
+
+    P = NEW_NODE(N_MATRIX, TOKENS(POS).COLUMN);
+    CALL ADVANCE(1);
+    LAST_ROW = NULL();
+ROWS:
+    DO WHILE ('1'B);
+        ROW = NEW_NODE(N_ROW, TOKENS(POS).COLUMN);
+        IF LAST_ROW ^= NULL() THEN LAST_ROW->NODE.NEXT = ROW;
+        ELSE P->NODE.KID = ROW;
+        LAST_ROW = ROW;
+
+        LAST = NULL();
+ITEMS:
+        DO WHILE ('1'B);
+            ITEM = PARSE_OR();
+            IF FAILED() THEN DO;
+                CALL FREE_TREE(P);
+                RETURN(NULL());
+            END;
+            IF LAST ^= NULL() THEN LAST->NODE.NEXT = ITEM;
+            ELSE ROW->NODE.KID = ITEM;
+            LAST = ITEM;
+            IF ^IS_OPERATOR(',') THEN LEAVE ITEMS;
+            CALL ADVANCE(1);
+        END;
+
+        IF ^IS_OPERATOR(';') THEN LEAVE ROWS;
+        CALL ADVANCE(1);
+    END;
+
+    IF ^IS_OPERATOR(']') THEN DO;
+        CALL FAIL(E_RBRACKET, TOKENS(POS).COLUMN);
+        CALL FREE_TREE(P);
+        RETURN(NULL());
+    END;
+    CALL ADVANCE(1);
+    RETURN(P);
+END PARSE_MATRIX;

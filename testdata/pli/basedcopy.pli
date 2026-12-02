@@ -1,0 +1,56 @@
+/* BASED variables assigned through two locators (Phase 133): Q->N = P->N
+   copies the structure at P to the one at Q, though both are N. govax once
+   took an assignment of a variable to itself, which does nothing, for one
+   of the same symbol, and dropped it, as it must not for a BASED one,
+   whose two references may be at two places. A structure copied in the
+   main procedure and in another through pointer parameters, a node of a
+   list copied whole and its link put right, and a based scalar given to
+   two targets at once. */
+BASEDCOPY: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 N BASED,
+              2 A FIXED BINARY(31),
+              2 C CHARACTER(5) VARYING,
+              2 D FLOAT BINARY(53),
+              2 NEXT POINTER;
+    DECLARE X FIXED BINARY(31) BASED;
+    DECLARE (P, Q, R, S, T) POINTER;
+
+    ALLOCATE N SET(P);
+    ALLOCATE N SET(Q);
+    P->N.A = 4;
+    P->N.C = 'xy';
+    P->N.D = 2.5;
+    P->N.NEXT = NULL();
+    Q->N = P->N;
+    PUT SKIP EDIT('Q->N: ', Q->N.A, ' ', Q->N.C, ' ', Q->N.D) (A, F(1), A, A, A, F(3,1));
+
+    P->N.A = 7;
+    P->N.C = 'abc';
+    CALL COPY(P, Q);
+    PUT SKIP EDIT('COPY: ', Q->N.A, ' ', Q->N.C, ' ', Q->N.D) (A, F(1), A, A, A, F(3,1));
+
+    /* A list of two nodes, P then Q; the copy of P, S, links to Q too
+       until its link is put right. */
+    P->N.NEXT = Q;
+    ALLOCATE N SET(S);
+    S->N = P->N;
+    IF S->N.NEXT = Q THEN PUT SKIP LIST('S links to Q');
+    S->N.NEXT = NULL();
+    IF P->N.NEXT = Q THEN PUT SKIP LIST('P still links to Q');
+
+    ALLOCATE X SET(R);
+    ALLOCATE X SET(T);
+    ALLOCATE X SET(S);
+    R->X = 5;
+    T->X = 0;
+    S->X = 0;
+    T->X, S->X = R->X;
+    PUT SKIP EDIT('T->X and S->X: ', T->X, ' ', S->X) (A, F(1), A, F(1));
+
+COPY: PROCEDURE(FROM, TO);
+    DECLARE (FROM, TO) POINTER;
+
+    TO->N.A = 0;
+    TO->N = FROM->N;
+END COPY;
+END BASEDCOPY;

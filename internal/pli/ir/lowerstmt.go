@@ -113,7 +113,7 @@ func (l *lowerer) assign(s *sema.Assign) {
 			l.eachScalar(t, func(at Mem, typ sema.Type) {
 				l.storeHeld(at, typ, h)
 			})
-		case isRef && value != nil && r.Sym == value.Sym:
+		case isRef && value != nil && sameStorage(r, value):
 			// A scalar given itself.
 		default:
 			l.storeHeld(l.placeOf(t), t.Type(), h)

@@ -1,0 +1,141 @@
+/* PARSE: PCALC's PCLEXER and PCTREE on the lines parse.f90 gives fcalc's
+   FCLEXER and FCTREE: each line's tokens, then its tree (or its error), a
+   copy of the tree, and the nodes left in use once both are freed. */
+PARSE: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+    %REPLACE N BY 55;
+    DECLARE 1 TOKENS(MAX_TOKENS) LIKE TOKEN;
+    DECLARE (P, Q) POINTER, (I, K, COUNT) FIXED BINARY(31), LINE CHARACTER(300) VARYING;
+
+    PCVAL.DIGITS = 15;
+    PCVAL.NUMBER_FORMAT = F_SCIENTIFIC;
+    DO I = 1 TO N;
+        LINE = TRIM(LINE_OF(I), '', ' ');
+        CALL SAY('line ' || LINE);
+        CALL TOKENIZE(LINE, TOKENS, COUNT);
+        IF FAILED() THEN CALL REPORT;
+        ELSE
+            DO K = 1 TO COUNT;
+                CALL SHOW_TOKEN(TOKENS(K));
+            END;
+        CALL CLEAR_ERROR;
+        CALL SCAN_LINE(LINE);
+        P = PARSE_EXPRESSION();
+        IF FAILED() THEN CALL REPORT;
+        ELSE DO;
+            IF ^AT_END() THEN CALL SAY('extra at column ' || INT_TEXT(CURRENT_COLUMN()));
+            CALL DUMP(P, 0);
+            Q = COPY_TREE(P);
+            CALL DUMP(Q, 0);
+            CALL FREE_TREE(Q);
+        END;
+        CALL FREE_TREE(P);
+        CALL SAY('nodes ' || INT_TEXT(NODES_IN_USE()));
+    END;
+
+INT_TEXT: PROCEDURE(K) RETURNS(CHARACTER(12) VARYING);
+    DECLARE K FIXED BINARY(31);
+
+    RETURN(TRIM(CHARACTER(K)));
+END INT_TEXT;
+
+SHOW_TOKEN: PROCEDURE(T);
+    DECLARE 1 T LIKE TOKEN;
+    DECLARE X CHARACTER(30) VARYING;
+
+    PUT STRING(X) EDIT(T.NUMBER) (E(26,16));
+    X = TRIM(X);
+    IF T.IMAGINARY THEN
+        CALL SAY('  ' || INT_TEXT(T.KIND) || ' ' || INT_TEXT(T.COLUMN) || ' [' || T.TEXT || '] ' || X || ' i');
+    ELSE
+        CALL SAY('  ' || INT_TEXT(T.KIND) || ' ' || INT_TEXT(T.COLUMN) || ' [' || T.TEXT || '] ' || X);
+END SHOW_TOKEN;
+
+DUMP: PROCEDURE(P, DEPTH);
+    DECLARE P POINTER, DEPTH FIXED BINARY(31);
+    DECLARE KID POINTER, PAD CHARACTER(100) VARYING;
+
+    PAD = COPY(' ', DEPTH);
+    IF P = NULL() THEN DO;
+        CALL SAY(PAD || 'null');
+        RETURN;
+    END;
+    CALL SAY(PAD || 'kind ' || INT_TEXT(P->NODE.KIND) || ' op ' || INT_TEXT(P->NODE.OP) ||
+        ' col ' || INT_TEXT(P->NODE.COLUMN) || ' [' || P->NODE.NAME || '] ' || FORMAT_VALUE(P->NODE.NUMBER));
+    KID = P->NODE.KID;
+    DO WHILE (KID ^= NULL());
+        CALL DUMP(KID, DEPTH + 2);
+        KID = KID->NODE.NEXT;
+    END;
+END DUMP;
+
+LINE_OF: PROCEDURE(I) RETURNS(CHARACTER(300) VARYING);
+    DECLARE I FIXED BINARY(31);
+
+    SELECT;
+        WHEN (I = 1) RETURN('1 + 2 * 3');
+        WHEN (I = 2) RETURN('-2^2');
+        WHEN (I = 3) RETURN('2^3^2');
+        WHEN (I = 4) RETURN('2^-1');
+        WHEN (I = 5) RETURN('a .* b ./ c .^ d');
+        WHEN (I = 6) RETURN('x'' + y.''');
+        WHEN (I = 7) RETURN('[1, 2; 3, 4]');
+        WHEN (I = 8) RETURN('f(1, 2:3, :, ::2, 1:, :4, 1:2:3)');
+        WHEN (I = 9) RETURN('not a and b or c');
+        WHEN (I = 10) RETURN('1 <= 2 == 3');
+        WHEN (I = 11) RETURN('1 <> 2');
+        WHEN (I = 12) RETURN('5! mod 3');
+        WHEN (I = 13) RETURN('0x1F + 0o17 + 0b101 + 0Xffi + 0B11');
+        WHEN (I = 14) RETURN('1.5e-3 + .5 + 5. + 3i + 2.5E+10i');
+        WHEN (I = 15) RETURN('1e300');
+        WHEN (I = 16) RETURN('1e301');
+        WHEN (I = 17) RETURN('1e-400');
+        WHEN (I = 18) RETURN('1e-301');
+        WHEN (I = 19) RETURN('123456789012345678901234567890');
+        WHEN (I = 20) RETURN('0.1 + 0.2');
+        WHEN (I = 21) RETURN('1.7976931348623157e300');
+        WHEN (I = 22) RETURN('2.2250738585072014e-300');
+        WHEN (I = 23) RETURN('9.99999999999999999e299');
+        WHEN (I = 24) RETURN('name_with$dollar + Mixed_Case');
+        WHEN (I = 25) RETURN('aVeryLongNameThatIsMoreThanThirtyOneCharactersLong');
+        WHEN (I = 26) RETURN('(1 + 2');
+        WHEN (I = 27) RETURN('1 + )');
+        WHEN (I = 28) RETURN('[1, 2');
+        WHEN (I = 29) RETURN('1 # 2');
+        WHEN (I = 30) RETURN('((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((' ||
+            '(((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))' ||
+            ')))))))))))))))))))))))))))))))))))))))');
+        WHEN (I = 31) RETURN('--------------------------------------------------------------------------------' ||
+            '---------------------1');
+        WHEN (I = 32) RETURN('0b102');
+        WHEN (I = 33) RETURN('0x');
+        WHEN (I = 34) RETURN('0xg');
+        WHEN (I = 35) RETURN('f()');
+        WHEN (I = 36) RETURN('mod');
+        WHEN (I = 37) RETURN('3 \ 4');
+        WHEN (I = 38) RETURN('x - - y');
+        WHEN (I = 39) RETURN('1 2');
+        WHEN (I = 40) RETURN('  ' || BYTE(9) || ' 7 ');
+        WHEN (I = 41) RETURN('3ix');
+        WHEN (I = 42) RETURN('4i');
+        WHEN (I = 43) RETURN('1e');
+        WHEN (I = 44) RETURN('1e+');
+        WHEN (I = 45) RETURN('2 ** 3');
+        WHEN (I = 46) RETURN('a(1)(2)');
+        WHEN (I = 47) RETURN('[1, 2, 3]''');
+        WHEN (I = 48) RETURN('- + - 1');
+        WHEN (I = 49) RETURN('');
+        WHEN (I = 50) RETURN('0.000123e-2');
+        WHEN (I = 51) RETURN('12.5e2i');
+        WHEN (I = 52) RETURN('f(:)');
+        WHEN (I = 53) RETURN('g(1:, :2)');
+        WHEN (I = 54) RETURN('1 < 2 > 3');
+        WHEN (I = 55) RETURN('x >= y');
+    END;
+    RETURN('');
+END LINE_OF;
+END PARSE;

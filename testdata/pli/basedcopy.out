@@ -1,0 +1,6 @@
+Q->N: 4 xy 2.5
+COPY: 7 abc 2.5
+S links to Q
+P still links to Q
+T->X and S->X: 5 5
+  $STATUS == "%X00000001"

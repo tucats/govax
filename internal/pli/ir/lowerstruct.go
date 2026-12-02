@@ -22,7 +22,7 @@ func (l *lowerer) copyAggregate(to, from sema.Expr) {
 	}
 
 	if t, ok := to.(*sema.Ref); ok {
-		if f, ok := from.(*sema.Ref); ok && t.Sym == f.Sym {
+		if f, ok := from.(*sema.Ref); ok && sameStorage(t, f) {
 			return
 		}
 	}
@@ -34,6 +34,14 @@ func (l *lowerer) copyAggregate(to, from sema.Expr) {
 	}
 
 	l.add(&Move{To: Text{At: l.placeOf(to), Length: size}, From: Text{At: l.placeOf(from), Length: size}})
+}
+
+// sameStorage reports whether two references to whole variables are the
+// same storage, so assigning one to the other does nothing: the same
+// symbol, unless it is BASED, whose two references (Q->N and P->N) may be
+// at two places.
+func sameStorage(x, y *sema.Ref) bool {
+	return x.Sym == y.Sym && x.Sym.Home() != sema.BasedHome
 }
 
 // unalignedBits is how many bits an aggregate of nothing but unaligned bit

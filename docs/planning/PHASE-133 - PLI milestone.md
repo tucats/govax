@@ -2,8 +2,8 @@
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
 (Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
-subtasks 2 to 4 (A.2's three gaps), 5 (the harness), and 6 (the first
-modules) done 2026-12-01. Needs
+subtasks 2 to 4 (A.2's three gaps), 5 (the harness), and 6 and 7 (the
+first modules) done 2026-12-01. Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
 
@@ -376,7 +376,7 @@ accepted.
    procedures (FCALC's tests unchanged); `TestPcalcMilestone` with the
    name mapped, `pcalcDifferences`, shards. (done 2026-12-01)
 6. **Platform, kinds, messages, values.** (done 2026-12-01)
-7. **Arrays, lexer, tree.**
+7. **Arrays, lexer, tree.** (done 2026-12-01)
 8. **Symbols and functions.**
 9. **Polynomials and matrices.**
 10. **The evaluator.**
@@ -579,4 +579,25 @@ accepted.
   operator, comparison, and function between twelve values, every format
   at four digit counts, every base, and the messages, the same line for
   line; `TestPcalcCompiles` compiles the three files three ways, silent.
+- **2026-12-01:** Subtask 7, arrays, lexer, tree: PCARRAYS, PCLEXER,
+  PCTREE. A QUANTITY is fcalc's (ROWS, COLS, S a VALUE by LIKE, E a
+  POINTER), its elements a BASED BLOCK with `CELL(BLOCK_SIZE
+  REFER(COUNT))` (subtask 4's), in Fortran's column order, each cell a
+  CNUM's shape so the C_ routines take one; fcalc's ARRAY_OF of a Fortran
+  array becomes NEW_ARRAY, the cells filled, then FINISH_ARRAY (each
+  element CLEANed, one element made a scalar). A TOKEN and a NODE are
+  BASED templates; the parser's functions return POINTERs; an OPTIONAL
+  argument again a second procedure (OPERATION and OPERATION2); a token's
+  number is read by GET STRING ... LIST, held to FTNRTL's READ to 17
+  digits by the parse twins. Found and fixed: `Q->N = P->N` (a BASED
+  structure, or a BASED scalar in a multiple assignment, assigned through
+  two locators) generated no code: ir took an assignment of a symbol to
+  itself for one that does nothing, which a BASED symbol's two references
+  needn't be (`sameStorage`); corpus `basedcopy`. Tests: twin drivers
+  `arrays` (made from elements, the in-use count, the display: columns,
+  a tiny part shown as zero, a too-wide row in groups, LIST's long line)
+  and `parse` (57 lines of every token, operator, precedence, range,
+  based number, and error: tokens to 17 digits, each tree and its copy,
+  the nodes left in use), generated with `values` by one list so the
+  twins can't drift.
 

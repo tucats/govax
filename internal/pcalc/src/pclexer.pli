@@ -1,0 +1,294 @@
+/* PCALC: the lexer, which turns a line into tokens (fcalc's module
+   FCLEXER).
+
+   A token is a number (its value, and whether it was written with an i,
+   so imaginary), a name (in lowercase: PCALC's names are case-insensitive,
+   as DCL's are), an operator, or the end of the line. Each knows the
+   column it started in, for an error's pointer.
+
+   A lexer (or scanner) is the first stage of reading a language: it groups
+   characters into tokens, so the parser (PCTREE) deals in "the number 2.5"
+   and "the operator <=" rather than in characters. PL/I's string built-ins
+   do most of the work here: INDEX(set, c) > 0 asks whether the character
+   C is in the string SET, VERIFY(text, set) finds the first character of
+   TEXT not in SET (0 if all are), and TRANSLATE(text, to, from) changes
+   each character of FROM in TEXT to the one in the same place in TO. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCLEXER.INC';
+
+/* The characters, by kind. A STATIC variable outside every procedure
+   belongs to the whole file, as a module's variable does: each procedure
+   here sees it. */
+DECLARE LETTERS CHARACTER(52) STATIC INITIAL('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ');
+DECLARE LOWER CHARACTER(26) STATIC INITIAL('abcdefghijklmnopqrstuvwxyz');
+DECLARE UPPER CHARACTER(26) STATIC INITIAL('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+DECLARE DIGIT_SET CHARACTER(10) STATIC INITIAL('0123456789');
+DECLARE NAME_SET CHARACTER(64) STATIC INITIAL('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_$');
+
+/* The operators of two characters, then those of one. The element by
+   element operators start with a period (.* ./ .^), and .' is the
+   transpose; ' alone is the conjugate transpose, and \ the solve. In a PL/I
+   string an apostrophe is written twice: '.''' is .' and '''' is '. */
+DECLARE PAIRS(9) CHARACTER(2) STATIC INITIAL('==', '<>', '<=', '>=', '**', '.*', './', '.^', '.''');
+DECLARE SINGLES CHARACTER(18) STATIC INITIAL('+-*/^!(),=<>[];:''\');
+
+/* TOKENIZE turns LINE into TOKENS(1) to TOKENS(COUNT), the last of kind
+   T_END. On an error it calls FAIL and stops. TOKENS is an array of
+   MAX_TOKENS structures, LIKE the template TOKEN. BYTE(9) is the character
+   of code 9, a tab. */
+TOKENIZE: PROCEDURE(LINE, TOKENS, COUNT);
+    DECLARE LINE CHARACTER(*) VARYING, 1 TOKENS(MAX_TOKENS) LIKE TOKEN, COUNT FIXED BINARY(31);
+    DECLARE (AT, LAST, K) FIXED BINARY(31), BLANKS CHARACTER(2);
+
+    BLANKS = ' ' || BYTE(9);
+    COUNT = 0;
+    AT = 1;
+    LAST = LENGTH(TRIM(LINE, '', ' '));
+
+    DO WHILE ('1'B);
+        /* Pass over blanks and tabs. */
+        IF AT <= LAST THEN DO;
+            K = VERIFY(SUBSTR(LINE, AT, LAST - AT + 1), BLANKS);
+            IF K = 0 THEN AT = LAST + 1;
+            ELSE AT = AT + K - 1;
+        END;
+
+        COUNT = COUNT + 1;
+        TOKENS(COUNT).COLUMN = AT;
+        TOKENS(COUNT).TEXT = '';
+        TOKENS(COUNT).NUMBER = 0;
+        TOKENS(COUNT).IMAGINARY = '0'B;
+
+        IF AT > LAST THEN DO;
+            TOKENS(COUNT).KIND = T_END;
+            RETURN;
+        END;
+
+        IF INDEX(DIGIT_SET, SUBSTR(LINE, AT, 1)) > 0 |
+           (SUBSTR(LINE, AT, 1) = '.' & NEXT_IS_DIGIT(LINE, AT + 1)) THEN
+            CALL NUMBER_TOKEN(LINE, AT, TOKENS(COUNT));
+        ELSE IF INDEX(LETTERS, SUBSTR(LINE, AT, 1)) > 0 THEN
+            CALL NAME_TOKEN(LINE, AT, TOKENS(COUNT));
+        ELSE
+            CALL OPERATOR_TOKEN(LINE, AT, TOKENS(COUNT));
+        IF FAILED() THEN RETURN;
+    END;
+END TOKENIZE;
+
+NEXT_IS_DIGIT: PROCEDURE(LINE, AT) RETURNS(BIT(1) ALIGNED);
+    DECLARE LINE CHARACTER(*) VARYING, AT FIXED BINARY(31);
+
+    IF AT > LENGTH(LINE) THEN RETURN('0'B);
+    RETURN(INDEX(DIGIT_SET, SUBSTR(LINE, AT, 1)) > 0);
+END NEXT_IS_DIGIT;
+
+/* NAME_TOKEN takes a name: a letter, then letters, digits, _, and $,
+   lowercased by TRANSLATE. */
+NAME_TOKEN: PROCEDURE(LINE, AT, T);
+    DECLARE LINE CHARACTER(*) VARYING, AT FIXED BINARY(31), 1 T LIKE TOKEN;
+    DECLARE (K, LENGTH_OF) FIXED BINARY(31);
+
+    K = VERIFY(SUBSTR(LINE, AT), NAME_SET);
+    IF K = 0 THEN LENGTH_OF = LENGTH(LINE) - AT + 1;
+    ELSE LENGTH_OF = K - 1;
+    IF LENGTH_OF > NAME_LENGTH THEN DO;
+        CALL FAIL(E_NAMELONG, AT);
+        RETURN;
+    END;
+
+    T.KIND = T_NAME;
+    T.TEXT = TRANSLATE(SUBSTR(LINE, AT, LENGTH_OF), LOWER, UPPER);
+    AT = AT + LENGTH_OF;
+END NAME_TOKEN;
+
+/* NUMBER_TOKEN takes a number: digits with a point, or a point and
+   digits; an exponent, E and digits with a sign or none; and an i after
+   it all for an imaginary one. Its value is read after its size is
+   checked, so a number no machine could hold is an error and not a trap.
+
+   The size check counts LEAD, the power of ten of the number's first
+   digit that isn't zero (2 for 123.4, -3 for 0.00123), and adds the
+   exponent: the number is about 10**(LEAD + POWER), known before it is
+   converted. GET STRING(text) LIST(x) reads a number from a string as GET
+   LIST reads one from a file, PL/I's conversion rounding it correctly to
+   G_floating, as Fortran's READ does for fcalc. A string it can't read is
+   the ERROR condition, which the ON-unit makes BADNUMBER. */
+NUMBER_TOKEN: PROCEDURE(LINE, AT, T);
+    DECLARE LINE CHARACTER(*) VARYING, AT FIXED BINARY(31), 1 T LIKE TOKEN;
+    DECLARE (FIRST, K, LEAD, POWER, C) FIXED BINARY(31), (POINT, SEEN) BIT(1) ALIGNED;
+
+    IF BASED_NUMBER(LINE, AT, T) THEN RETURN;
+
+    FIRST = AT;
+    POINT = '0'B;
+    SEEN = '0'B;
+
+    /* LEAD is the power of ten of the first digit that isn't zero, counted
+       as the digits are read. */
+    LEAD = 0;
+    DO WHILE (AT <= LENGTH(LINE));
+        C = INDEX(DIGIT_SET, SUBSTR(LINE, AT, 1)) - 1;
+        IF C >= 0 THEN DO;
+            IF C > 0 & ^SEEN THEN DO;
+                SEEN = '1'B;
+                IF POINT THEN LEAD = LEAD - 1;
+            END;
+            ELSE IF SEEN & ^POINT THEN LEAD = LEAD + 1;
+            ELSE IF ^SEEN & POINT THEN LEAD = LEAD - 1;
+        END;
+        ELSE IF SUBSTR(LINE, AT, 1) = '.' & ^POINT THEN POINT = '1'B;
+        ELSE LEAVE;
+        AT = AT + 1;
+    END;
+
+    /* An exponent, if the E is followed by digits. */
+    POWER = 0;
+    IF AT <= LENGTH(LINE) THEN
+        IF SUBSTR(LINE, AT, 1) = 'e' | SUBSTR(LINE, AT, 1) = 'E' THEN DO;
+            K = AT + 1;
+            IF K <= LENGTH(LINE) THEN
+                IF SUBSTR(LINE, K, 1) = '+' | SUBSTR(LINE, K, 1) = '-' THEN K = K + 1;
+            IF NEXT_IS_DIGIT(LINE, K) THEN DO;
+                DO WHILE (NEXT_IS_DIGIT(LINE, K));
+                    IF POWER < 100000 THEN POWER = POWER * 10 + INDEX(DIGIT_SET, SUBSTR(LINE, K, 1)) - 1;
+                    K = K + 1;
+                END;
+                IF SUBSTR(LINE, AT + 1, 1) = '-' THEN POWER = -POWER;
+                AT = K;
+            END;
+        END;
+
+    T.KIND = T_NUMBER;
+    T.TEXT = '';
+    IF SEEN THEN DO;
+        IF LEAD + POWER > 300 THEN DO;
+            CALL FAIL(E_OVERFLOW, FIRST);
+            RETURN;
+        END;
+        IF LEAD + POWER >= -301 THEN DO;
+            IF ^READ_NUMBER(SUBSTR(LINE, FIRST, AT - FIRST), T.NUMBER) THEN DO;
+                CALL FAIL(E_BADNUMBER, FIRST);
+                RETURN;
+            END;
+            IF ABS(T.NUMBER) > LIMIT THEN DO;
+                CALL FAIL(E_OVERFLOW, FIRST);
+                RETURN;
+            END;
+            IF ABS(T.NUMBER) < SMALL THEN T.NUMBER = 0;
+        END;
+    END;
+
+    /* An i makes the number imaginary, unless it starts a name. */
+    IF AT <= LENGTH(LINE) THEN
+        IF SUBSTR(LINE, AT, 1) = 'i' | SUBSTR(LINE, AT, 1) = 'I' THEN DO;
+            K = AT + 1;
+            IF K > LENGTH(LINE) THEN T.IMAGINARY = '1'B;
+            ELSE IF INDEX(NAME_SET, SUBSTR(LINE, K, 1)) = 0 THEN T.IMAGINARY = '1'B;
+            IF T.IMAGINARY THEN AT = AT + 1;
+        END;
+END NUMBER_TOKEN;
+
+/* READ_NUMBER reads TEXT as a number into X, and is false if it can't.
+   ON ERROR sets up an ON-unit, which a failed conversion in this procedure
+   reaches: it leaves by a GOTO to BAD, which ends the GET. */
+READ_NUMBER: PROCEDURE(TEXT, X) RETURNS(BIT(1) ALIGNED);
+    DECLARE TEXT CHARACTER(*) VARYING, X FLOAT BINARY(53);
+
+    ON ERROR GOTO BAD;
+    GET STRING(TEXT) LIST(X);
+    RETURN('1'B);
+BAD:
+    RETURN('0'B);
+END READ_NUMBER;
+
+/* BASED_NUMBER takes a whole number in another base, if LINE starts with
+   one at AT: 0x and hexadecimal digits, 0o and octal ones, or 0b and binary
+   ones (the prefix's letter in either case, as the digits A to F are), as
+   PCALC shows whole numbers under SET BASE. An i after it makes it
+   imaginary, as after any number. The value is added up a digit at a time,
+   exact for whole numbers below WHOLE_LIMIT; a larger one is an overflow,
+   and a letter or digit run on after the digits (0b102) makes the number
+   invalid. The result is false, and nothing taken, if the text isn't such
+   a number: 0 followed by anything else is an ordinary number. */
+BASED_NUMBER: PROCEDURE(LINE, AT, T) RETURNS(BIT(1) ALIGNED);
+    DECLARE LINE CHARACTER(*) VARYING, AT FIXED BINARY(31), 1 T LIKE TOKEN;
+    DECLARE (RBASE, K, FIRST, C) FIXED BINARY(31), (X, B) FLOAT BINARY(53), PREFIX CHARACTER(1);
+
+    IF AT + 2 > LENGTH(LINE) THEN RETURN('0'B);
+    IF SUBSTR(LINE, AT, 1) ^= '0' THEN RETURN('0'B);
+    PREFIX = SUBSTR(LINE, AT + 1, 1);
+    IF PREFIX = 'x' | PREFIX = 'X' THEN RBASE = 16;
+    ELSE IF PREFIX = 'o' | PREFIX = 'O' THEN RBASE = 8;
+    ELSE IF PREFIX = 'b' | PREFIX = 'B' THEN RBASE = 2;
+    ELSE RETURN('0'B);
+    IF DIGIT_OF(SUBSTR(LINE, AT + 2, 1)) < 0 THEN RETURN('0'B);
+
+    FIRST = AT;
+    T.KIND = T_NUMBER;
+    B = RBASE;
+    X = 0;
+    K = AT + 2;
+    DO WHILE (K <= LENGTH(LINE));
+        C = DIGIT_OF(SUBSTR(LINE, K, 1));
+        IF C < 0 THEN LEAVE;
+        /* The test before the product: X * RBASE + C stays below
+           WHOLE_LIMIT. */
+        IF X >= (WHOLE_LIMIT - C) / B THEN DO;
+            CALL FAIL(E_OVERFLOW, FIRST);
+            RETURN('1'B);
+        END;
+        X = X * B + C;
+        K = K + 1;
+    END;
+    AT = K;
+    T.NUMBER = X;
+
+    /* An i makes it imaginary, unless more of a name follows; anything else
+       of a name's characters run on is an error. */
+    IF AT <= LENGTH(LINE) THEN
+        IF SUBSTR(LINE, AT, 1) = 'i' | SUBSTR(LINE, AT, 1) = 'I' THEN DO;
+            IF AT = LENGTH(LINE) THEN T.IMAGINARY = '1'B;
+            ELSE IF INDEX(NAME_SET, SUBSTR(LINE, AT + 1, 1)) = 0 THEN T.IMAGINARY = '1'B;
+            IF T.IMAGINARY THEN AT = AT + 1;
+        END;
+    IF AT <= LENGTH(LINE) THEN
+        IF INDEX(NAME_SET, SUBSTR(LINE, AT, 1)) > 0 THEN CALL FAIL(E_BADNUMBER, FIRST);
+    RETURN('1'B);
+
+/* DIGIT_OF is the digit CH stands for in RBASE, the base, or -1 if it isn't
+   one; a capital letter is lowered first. */
+DIGIT_OF: PROCEDURE(CH) RETURNS(FIXED BINARY(31));
+    DECLARE CH CHARACTER(*) VARYING;
+    DECLARE D FIXED BINARY(31);
+
+    D = INDEX('0123456789abcdef', TRANSLATE(CH, LOWER, UPPER)) - 1;
+    IF D >= RBASE THEN RETURN(-1);
+    RETURN(D);
+END DIGIT_OF;
+END BASED_NUMBER;
+
+/* OPERATOR_TOKEN takes an operator, ** standing for ^. */
+OPERATOR_TOKEN: PROCEDURE(LINE, AT, T);
+    DECLARE LINE CHARACTER(*) VARYING, AT FIXED BINARY(31), 1 T LIKE TOKEN;
+    DECLARE K FIXED BINARY(31);
+
+    T.KIND = T_OPERATOR;
+    IF AT < LENGTH(LINE) THEN
+        DO K = 1 TO 9;
+            IF SUBSTR(LINE, AT, 2) = PAIRS(K) THEN DO;
+                T.TEXT = PAIRS(K);
+                IF T.TEXT = '**' THEN T.TEXT = '^';
+                AT = AT + 2;
+                RETURN;
+            END;
+        END;
+
+    IF INDEX(SINGLES, SUBSTR(LINE, AT, 1)) = 0 THEN DO;
+        CALL FAIL(E_BADCHAR, AT);
+        RETURN;
+    END;
+    T.TEXT = SUBSTR(LINE, AT, 1);
+    AT = AT + 1;
+END OPERATOR_TOKEN;

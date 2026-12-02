@@ -1,0 +1,340 @@
+/* PCALC: quantities, the values the evaluator deals in: a scalar, or a
+   vector or matrix of complex numbers (fcalc's module FCARRAYS).
+
+   An array's elements are in a BLOCK of their own, reached through the
+   QUANTITY's POINTER, E (PCARRAYS.INC). ALLOCATE makes such storage and
+   FREE gives it back; nothing frees it by itself, so PCALC keeps fcalc's
+   rule of ownership, the way a C program does:
+
+   - Every procedure that makes a quantity gives it storage of its own. The
+     caller owns it, and must either RELEASE it or pass it on to an owner.
+   - Assigning a quantity (A = B, a structure assigned whole) copies the
+     pointer, not the elements: afterwards A and B share storage, and only
+     one of them may be released. PCALC uses it only to move a quantity
+     from one owner to another.
+   - DUPLICATE makes a copy with storage of its own, when two owners are
+     wanted.
+
+   The file counts the arrays it has made and not yet released, so a leak
+   shows: SHOW MEMORY reports the count, and the test scripts check it is 0
+   once they have cleared their variables. A quantity's error is its
+   scalar's: an array operation that fails gives a scalar quantity with the
+   error set, as a scalar operation does. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+
+/* The longest line a matrix is shown in: a line's columns past it go in a
+   group of their own. */
+%REPLACE LINE_WIDTH BY 132;
+
+/* ------------------------------------------------------------------
+   Making and releasing quantities. */
+
+/* SCALAR_QUANTITY is the scalar V as a quantity, its pointer null. */
+SCALAR_QUANTITY: PROCEDURE(V, Q);
+    DECLARE 1 V LIKE VALUE, 1 Q LIKE QUANTITY;
+
+    Q.ROWS = 1;
+    Q.COLS = 1;
+    Q.S = V;
+    Q.E = NULL();
+END SCALAR_QUANTITY;
+
+REAL_QUANTITY: PROCEDURE(X, Q);
+    DECLARE X FLOAT BINARY(53), 1 Q LIKE QUANTITY;
+    DECLARE 1 V LIKE VALUE;
+
+    CALL REAL_VALUE(X, V);
+    CALL SCALAR_QUANTITY(V, Q);
+END REAL_QUANTITY;
+
+/* FAILURE is a quantity with the error CODE. */
+FAILURE: PROCEDURE(CODE, Q);
+    DECLARE CODE FIXED BINARY(31), 1 Q LIKE QUANTITY;
+    DECLARE 1 V LIKE VALUE;
+
+    CALL ERROR_VALUE(CODE, V);
+    CALL SCALAR_QUANTITY(V, Q);
+END FAILURE;
+
+/* NEW_ARRAY is an M by N array, its elements not yet given values: the
+   caller fills its cells, then calls FINISH_ARRAY. TOOBIG if it would be
+   too large. ALLOCATE BLOCK SET(Q.E) gets the storage and puts its address
+   in Q.E; BLOCK_SIZE says how many cells, and ALLOCATE stores it in the
+   block's COUNT (its REFER). */
+NEW_ARRAY: PROCEDURE(M, N, Q);
+    DECLARE (M, N) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    IF M > MAX_ELEMENTS / N THEN DO;
+        CALL FAILURE(E_TOOBIG, Q);
+        RETURN;
+    END;
+    BLOCK_SIZE = M * N;
+    ALLOCATE BLOCK SET(Q.E);
+    PCARR.IN_USE = PCARR.IN_USE + 1;
+    Q.ROWS = M;
+    Q.COLS = N;
+    CALL REAL_VALUE(0, Q.S);
+END NEW_ARRAY;
+
+/* FINISH_ARRAY makes a new array's cells, filled by its maker, values:
+   each is made one by CLEAN, so an element past LIMIT makes the whole an
+   overflow, and one below SMALL is zero. An array of one element is made
+   that scalar. (fcalc's ARRAY_OF does this for a Fortran array of the
+   elements; PCALC builds the elements in the array's own block.) */
+FINISH_ARRAY: PROCEDURE(Q);
+    DECLARE 1 Q LIKE QUANTITY;
+    DECLARE 1 V LIKE VALUE, K FIXED BINARY(31);
+
+    IF QUANTITY_ERROR(Q) ^= 0 THEN RETURN;
+    DO K = 1 TO Q.ROWS * Q.COLS;
+        CALL CLEAN(Q.E->BLOCK.CELL(K), V);
+        IF V.ERR ^= 0 THEN DO;
+            CALL FREE_BLOCK(Q);
+            CALL FAILURE(V.ERR, Q);
+            RETURN;
+        END;
+        Q.E->BLOCK.CELL(K).RE = V.Z.RE;
+        Q.E->BLOCK.CELL(K).IM = V.Z.IM;
+    END;
+
+    /* One element: the scalar it holds. (Its block is the one storage a
+       quantity of one element ever has, so its cell is read here, not by
+       ELEMENT_AT, which takes a quantity of one element for a scalar.) */
+    IF Q.ROWS * Q.COLS = 1 THEN DO;
+        CALL CLEAN(Q.E->BLOCK.CELL(1), V);
+        CALL FREE_BLOCK(Q);
+        CALL SCALAR_QUANTITY(V, Q);
+    END;
+END FINISH_ARRAY;
+
+/* FREE_BLOCK gives a new array's block back, whatever its size. */
+FREE_BLOCK: PROCEDURE(Q);
+    DECLARE 1 Q LIKE QUANTITY;
+
+    FREE Q.E->BLOCK;
+    Q.E = NULL();
+    PCARR.IN_USE = PCARR.IN_USE - 1;
+END FREE_BLOCK;
+
+/* RELEASE gives an array's storage back, leaving Q the scalar 0. A scalar
+   has none to give. FREE P->BLOCK frees the block at P. */
+RELEASE: PROCEDURE(Q);
+    DECLARE 1 Q LIKE QUANTITY;
+
+    IF IS_ARRAY(Q) THEN DO;
+        FREE Q.E->BLOCK;
+        PCARR.IN_USE = PCARR.IN_USE - 1;
+    END;
+    CALL REAL_QUANTITY(0, Q);
+END RELEASE;
+
+/* DUPLICATE is a copy of Q with storage of its own. */
+DUPLICATE: PROCEDURE(Q, R);
+    DECLARE (1 Q, 1 R) LIKE QUANTITY;
+    DECLARE 1 C LIKE QUANTITY, K FIXED BINARY(31);
+
+    IF ^IS_ARRAY(Q) THEN DO;
+        CALL SCALAR_QUANTITY(Q.S, R);
+        RETURN;
+    END;
+    CALL NEW_ARRAY(Q.ROWS, Q.COLS, C);
+    IF QUANTITY_ERROR(C) = 0 THEN
+        DO K = 1 TO Q.ROWS * Q.COLS;
+            C.E->BLOCK.CELL(K).RE = Q.E->BLOCK.CELL(K).RE;
+            C.E->BLOCK.CELL(K).IM = Q.E->BLOCK.CELL(K).IM;
+        END;
+    R = C;
+END DUPLICATE;
+
+ARRAYS_IN_USE: PROCEDURE RETURNS(FIXED BINARY(31));
+    RETURN(PCARR.IN_USE);
+END ARRAYS_IN_USE;
+
+/* ------------------------------------------------------------------
+   What a quantity is. */
+
+IS_ARRAY: PROCEDURE(Q) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 Q LIKE QUANTITY;
+
+    RETURN(Q.ROWS * Q.COLS > 1);
+END IS_ARRAY;
+
+/* IS_VECTOR: Q is an array of one row or one column. */
+IS_VECTOR: PROCEDURE(Q) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 Q LIKE QUANTITY;
+
+    RETURN(IS_ARRAY(Q) & (Q.ROWS = 1 | Q.COLS = 1));
+END IS_VECTOR;
+
+NUMEL: PROCEDURE(Q) RETURNS(FIXED BINARY(31));
+    DECLARE 1 Q LIKE QUANTITY;
+
+    RETURN(Q.ROWS * Q.COLS);
+END NUMEL;
+
+SAME_SHAPE: PROCEDURE(A, B) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 A, 1 B) LIKE QUANTITY;
+
+    RETURN(A.ROWS = B.ROWS & A.COLS = B.COLS);
+END SAME_SHAPE;
+
+QUANTITY_ERROR: PROCEDURE(Q) RETURNS(FIXED BINARY(31));
+    DECLARE 1 Q LIKE QUANTITY;
+
+    RETURN(Q.S.ERR);
+END QUANTITY_ERROR;
+
+/* QUANTITY_TRUTH: a scalar is true if it isn't zero, and an array if no
+   element is. */
+QUANTITY_TRUTH: PROCEDURE(Q) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 Q LIKE QUANTITY;
+    DECLARE K FIXED BINARY(31);
+
+    IF ^IS_ARRAY(Q) THEN RETURN(TRUTH(Q.S));
+    DO K = 1 TO Q.ROWS * Q.COLS;
+        IF Q.E->BLOCK.CELL(K).RE = 0 & Q.E->BLOCK.CELL(K).IM = 0 THEN RETURN('0'B);
+    END;
+    RETURN('1'B);
+END QUANTITY_TRUTH;
+
+/* ELEMENT is the element (I, J) as a value; a scalar's every element is
+   itself, so a scalar combines with each element of an array. */
+ELEMENT: PROCEDURE(Q, I, J, V);
+    DECLARE 1 Q LIKE QUANTITY, (I, J) FIXED BINARY(31), 1 V LIKE VALUE;
+
+    IF IS_ARRAY(Q) THEN CALL ELEMENT_AT(Q, (J - 1) * Q.ROWS + I, V);
+    ELSE V = Q.S;
+END ELEMENT;
+
+/* ELEMENT_AT is the Kth element in Fortran's order, down each column in
+   turn, as RESHAPE and a single index count them: the Kth cell. */
+ELEMENT_AT: PROCEDURE(Q, K, V);
+    DECLARE 1 Q LIKE QUANTITY, K FIXED BINARY(31), 1 V LIKE VALUE;
+    DECLARE (X, Y) FLOAT BINARY(53);
+
+    IF ^IS_ARRAY(Q) THEN DO;
+        V = Q.S;
+        RETURN;
+    END;
+    X = Q.E->BLOCK.CELL(K).RE;
+    Y = Q.E->BLOCK.CELL(K).IM;
+    V.Z.RE = X;
+    V.Z.IM = Y;
+    V.ERR = 0;
+END ELEMENT_AT;
+
+/* LARGEST_MAGNITUDE is the largest of Q's elements' magnitudes. */
+LARGEST_MAGNITUDE: PROCEDURE(Q) RETURNS(FLOAT BINARY(53));
+    DECLARE 1 Q LIKE QUANTITY;
+    DECLARE BIG FLOAT BINARY(53), K FIXED BINARY(31);
+
+    IF ^IS_ARRAY(Q) THEN RETURN(C_ABS(Q.S.Z));
+    BIG = 0;
+    DO K = 1 TO Q.ROWS * Q.COLS;
+        BIG = MAX(BIG, C_ABS(Q.E->BLOCK.CELL(K)));
+    END;
+    RETURN(BIG);
+END LARGEST_MAGNITUDE;
+
+/* ------------------------------------------------------------------
+   Showing quantities. */
+
+/* SHOW_QUANTITY shows Q: a scalar as a value, after NAME = if NAME isn't
+   empty; an array after a line NAME = (if NAME isn't empty), a line for
+   each row, the columns lined up at the right. Each element is shown
+   beside the largest, so a part smaller than it by more than the digits
+   shown is shown as 0: the last bits a computation leaves (1E-17 beside 1)
+   differ between machines, and the digits can't show them anyway. A row
+   longer than a line is shown in groups of columns, each group under a
+   heading naming its columns.
+
+   WIDTHS is an AUTOMATIC array whose bound, Q.COLS, is the argument's:
+   PL/I evaluates it when the procedure starts, and makes the array that
+   large, as Fortran makes an automatic array. */
+SHOW_QUANTITY: PROCEDURE(Q, NAME);
+    DECLARE 1 Q LIKE QUANTITY, NAME CHARACTER(*) VARYING;
+    DECLARE WIDTHS(Q.COLS) FIXED BINARY(31);
+    DECLARE (LINE, TEXT) CHARACTER(LINE_WIDTH + 120) VARYING;
+    DECLARE 1 V LIKE VALUE, BIG FLOAT BINARY(53);
+    DECLARE (I, J, FIRST, LAST, USED) FIXED BINARY(31);
+
+    IF ^IS_ARRAY(Q) THEN DO;
+        IF LENGTH(NAME) > 0 THEN CALL SAY(NAME || ' = ' || FORMAT_VALUE(Q.S));
+        ELSE CALL SAY(FORMAT_VALUE(Q.S));
+        RETURN;
+    END;
+
+    IF LENGTH(NAME) > 0 THEN CALL SAY(NAME || ' =');
+    BIG = LARGEST_MAGNITUDE(Q);
+
+    /* Each column's width is its widest element's. */
+    DO J = 1 TO Q.COLS;
+        WIDTHS(J) = 0;
+        DO I = 1 TO Q.ROWS;
+            CALL ELEMENT(Q, I, J, V);
+            WIDTHS(J) = MAX(WIDTHS(J), LENGTH(FORMAT_BESIDE(V, BIG)));
+        END;
+    END;
+
+    FIRST = 1;
+    DO WHILE (FIRST <= Q.COLS);
+        /* The columns that fit in a line, two blanks before each. */
+        LAST = FIRST;
+        USED = WIDTHS(FIRST) + 2;
+        DO WHILE (LAST < Q.COLS);
+            IF USED + WIDTHS(LAST + 1) + 2 > LINE_WIDTH THEN LEAVE;
+            LAST = LAST + 1;
+            USED = USED + WIDTHS(LAST) + 2;
+        END;
+        IF FIRST > 1 | LAST < Q.COLS THEN CALL SAY(COLUMNS_HEADING(FIRST, LAST));
+
+        DO I = 1 TO Q.ROWS;
+            LINE = '';
+            DO J = FIRST TO LAST;
+                CALL ELEMENT(Q, I, J, V);
+                TEXT = FORMAT_BESIDE(V, BIG);
+                LINE = LINE || COPY(' ', 2 + WIDTHS(J) - LENGTH(TEXT)) || TEXT;
+            END;
+            CALL SAY(LINE);
+        END;
+        FIRST = LAST + 1;
+    END;
+END SHOW_QUANTITY;
+
+/* COLUMNS_HEADING is "columns 1 to 9:" (or "column 10:"). */
+COLUMNS_HEADING: PROCEDURE(FIRST, LAST) RETURNS(CHARACTER(40) VARYING);
+    DECLARE (FIRST, LAST) FIXED BINARY(31);
+
+    IF FIRST = LAST THEN RETURN('column ' || TRIM(CHARACTER(FIRST)) || ':');
+    RETURN('columns ' || TRIM(CHARACTER(FIRST)) || ' to ' || TRIM(CHARACTER(LAST)) || ':');
+END COLUMNS_HEADING;
+
+/* LIST_QUANTITY shows NAME = Q on one line, as LIST does: an array as the
+   literal that makes it, [1, 2; 3, 4], which may be longer than any line
+   variable could hold, so it is written a piece at a time (SAY_PART). */
+LIST_QUANTITY: PROCEDURE(NAME, Q);
+    DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+    DECLARE 1 V LIKE VALUE, BIG FLOAT BINARY(53), (I, J) FIXED BINARY(31);
+
+    IF ^IS_ARRAY(Q) THEN DO;
+        CALL SAY(NAME || ' = ' || FORMAT_VALUE(Q.S));
+        RETURN;
+    END;
+
+    BIG = LARGEST_MAGNITUDE(Q);
+    CALL SAY_PART(NAME || ' = [');
+    DO I = 1 TO Q.ROWS;
+        IF I > 1 THEN CALL SAY_PART('; ');
+        DO J = 1 TO Q.COLS;
+            IF J > 1 THEN CALL SAY_PART(', ');
+            CALL ELEMENT(Q, I, J, V);
+            CALL SAY_PART(FORMAT_BESIDE(V, BIG));
+        END;
+    END;
+    CALL SAY_PART(']');
+    CALL SAY_END;
+END LIST_QUANTITY;
