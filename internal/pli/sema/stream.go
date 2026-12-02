@@ -164,12 +164,6 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 		return nil
 	}
 
-	// GET DATA is analyzed, but its code is still to come: the statement
-	// stands in the tree, reported.
-	if stmt.Mode == DataMode && get {
-		a.notImpl(base.Pos, "GET DATA's code")
-	}
-
 	return stmt
 }
 

@@ -125,7 +125,11 @@ func (l *lowerer) stream(s *sema.Stream) {
 		l.ioField = l.temporary(Temporary, 8, "a GET's field: its address and length")
 	}
 
-	l.streamItems(s.Items)
+	if s.Get && s.Mode == sema.DataMode {
+		l.getData(s.Names)
+	} else {
+		l.streamItems(s.Items)
+	}
 
 	l.ioState, l.ioRoutine, l.ioField, l.ioData = outer, outerRoutine, outerField, outerData
 
@@ -273,32 +277,7 @@ func (l *lowerer) streamItemAt(t sema.Type, at Mem) Mem {
 // type (storeHeld). R0 0, a null field or the file's end, leaves it as it
 // was.
 func (l *lowerer) getTargets(item sema.Expr) {
-	each := func(at Mem, t sema.Type) {
-		kind := 0
-		if t.IsArithmetic() || t.Kind == sema.Picture {
-			kind = 1
-		}
-
-		got := Mem{Slot: l.temporary(Temporary, 4, "a GET's answer")}
-		l.add(&Call{Routine: IOGet, Args: []Value{
-			&Addr{Of: Mem{Slot: l.ioState}}, &Addr{Of: Mem{Slot: l.ioField}}, &Const{Value: int64(kind), W: Long},
-		}, Result: &got})
-
-		assign := l.pending("a GET's field assigned")
-		after := l.pending("after a GET's field")
-		l.current.End = &Branch{If: &Cmp{Rel: Ne, Left: &Load{From: got, W: Long}, Right: &Const{Value: 0, W: Long}}, Then: assign, Else: after}
-
-		l.place(assign)
-
-		field := Text{
-			At:     Mem{Slot: l.ioField, Deferred: true},
-			Length: sema.MaxLength,
-			Len:    &Load{From: Mem{Slot: l.ioField, Offset: 4}, W: Long},
-		}
-		l.storeHeld(at, t, held{text: field, isText: true, typ: sema.Type{Kind: sema.Character, Length: sema.MaxLength, Star: true}})
-
-		l.place(after)
-	}
+	each := l.getScalar
 
 	switch r, _ := item.(*sema.Ref); {
 	case plainArray(item):
@@ -311,6 +290,36 @@ func (l *lowerer) getTargets(item sema.Expr) {
 	default:
 		each(l.placeOf(item), item.Type())
 	}
+}
+
+// getScalar is one scalar's GET: PLIG$IO_GET's next field, assigned to
+// the scalar at a place, of a type, converted to it, unless the field is
+// null or the input has ended.
+func (l *lowerer) getScalar(at Mem, t sema.Type) {
+	kind := 0
+	if t.IsArithmetic() || t.Kind == sema.Picture {
+		kind = 1
+	}
+
+	got := Mem{Slot: l.temporary(Temporary, 4, "a GET's answer")}
+	l.add(&Call{Routine: IOGet, Args: []Value{
+		&Addr{Of: Mem{Slot: l.ioState}}, &Addr{Of: Mem{Slot: l.ioField}}, &Const{Value: int64(kind), W: Long},
+	}, Result: &got})
+
+	assign := l.pending("a GET's field assigned")
+	after := l.pending("after a GET's field")
+	l.current.End = &Branch{If: &Cmp{Rel: Ne, Left: &Load{From: got, W: Long}, Right: &Const{Value: 0, W: Long}}, Then: assign, Else: after}
+
+	l.place(assign)
+
+	field := Text{
+		At:     Mem{Slot: l.ioField, Deferred: true},
+		Length: sema.MaxLength,
+		Len:    &Load{From: Mem{Slot: l.ioField, Offset: 4}, W: Long},
+	}
+	l.storeHeld(at, t, held{text: field, isText: true, typ: sema.Type{Kind: sema.Character, Length: sema.MaxLength, Star: true}})
+
+	l.place(after)
 }
 
 // formatTable is a format list compiled (PHASE-128's A.11): a FormatDatum

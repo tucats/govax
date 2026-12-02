@@ -460,6 +460,10 @@ const (
 	HeldLimit HeldPart = iota
 	HeldStep
 	HeldStart
+
+	// HeldSubscript is the IR's own: a GET DATA's subscripts, as the
+	// input gave them, the n-th (from 0) HeldSubscript+n.
+	HeldSubscript
 )
 
 // Held is a controlled DO's limit, step, or start as the loop reads it: the

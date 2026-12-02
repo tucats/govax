@@ -106,7 +106,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
    with its subscripts' values (`A(3)= ...`), arrays in row-major order,
    structures fully qualified, the closing semicolon; print and non-print
    files, the terminal, STRING; repetitive items.
-4. **GET DATA with a list**: `plirtl_data.mar`'s scanner (names,
+4. **GET DATA with a list** (done 2026-12-02): `plirtl_data.mar`'s scanner (names,
    qualifiers, subscripts, `=`, the value field, the separators, the
    semicolon, ENDFILE), the compiled dispatch with its bounds checks;
    whole arrays and structures in the list, elements in the stream.
@@ -211,13 +211,50 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   (`C='it''s'`, not IBM's typeset `Z= 'ABC'`); a kept column moves to the
   next line an item that would have ended exactly at the line's end.
 
+- **2026-12-02:** Subtask 4, GET DATA with a list. GOVAX$PLIRTL
+  (GSMATCH 1,36): `PLIG$IO_GET_NAME(state, table, subscripts)` (472)
+  reads the next assignment's name, qualified, with its subscripts and
+  its `=`, past blanks, commas, and line ends (an empty line too), and
+  finds it in the statement's table, giving back its entry's number and
+  the subscripts, or 0 at the semicolon (read) or the input's end; the
+  table is a string, each entry its subscripts' count as a digit and its
+  name (`0I 1A 0S.C`), rather than A.8's counted strings, so that it reads
+  in the MACRO file. `PLIG$IO_DATA_NAME(state)` (480) passes over the
+  value of an assignment whose subscript the compiled check found out of
+  bounds. A bad name, one with the wrong number of subscripts, or bad
+  syntax, is passed over (to its value's end once its `=` is read; else to
+  the next separator outside apostrophes) and the scanner reads on: what
+  subtask 5's NAME does on its implicit action, without the signal yet
+  (`RAISE` is an empty routine until then). `plirtl_getlist.mar`'s field,
+  under `CTL_DATA`: a semicolon ends an unquoted field and is a null field
+  where one would start, and an empty line is white space. The file's end
+  before a name is ENDFILE (READ_RECORD's), after one a quiet read that
+  ends the statement (the next GET's read signals it, F_EOF set); a
+  string's end ends the statement. The IR (`ir/lowerdata.go`'s
+  `getData`): the table as a class S descriptor, then the loop around
+  `PLIG$IO_GET_NAME` and a `Switch` (CASEL) on its answer; each entry's
+  code checks each subscript against its dimension's bounds (constants,
+  or LBOUND and HBOUND now), calling `PLIG$IO_DATA_NAME` and going back
+  to the loop if one is out, then reads and assigns the element's field
+  with GET LIST's code (`getScalar`, split out of `getTargets`), the
+  element's reference built with the vector's slots as `sema.Held` values
+  (`HeldSubscript`+n, the IR's own parts). `DataName` keeps the item's
+  locator, so a BASED variable is reached through its declared pointer's
+  value at each assignment. Sema's NOTIMPL for GET DATA's code is gone
+  (`datadirected.sema`); IR golden `getdata.pli`; corpus program
+  `testdata/pli/dataget.pli` with `dataget.dat` (`.out` laid out by hand
+  from A.5's rules) passes, optimized and not. Choices, unconfirmed: a
+  name with more than eight subscripts is bad syntax; a value's field
+  may start on the line after its `=`; `A=,` is a null field (A kept).
+
 ## Where things stand
 
-Subtasks 2 and 3 are done: DATA, its checks and name table, NAME, and
-DATAFIELD are analyzed, and PUT DATA compiles and runs. Subtask 4, GET
-DATA with a list, is next: `plirtl_data.mar`'s scanner and
-`PLIG$IO_GET_NAME`, the compiled table and dispatch, and the removal of
-sema's NOTIMPL for GET DATA's code.
+Subtasks 2 to 4 are done: DATA, its checks and name table, NAME, and
+DATAFIELD are analyzed; PUT DATA and GET DATA with a list compile and
+run. Subtask 5, the NAME condition, is next: `RAISE` and
+`PLIG$IO_DATA_NAME` signal `PLI$_NAME` with the file and the field,
+GOVAX$PLIRTL learns NAME's condition number, ONFILE and DATAFIELD, the
+main handler's implicit action, and GET STRING DATA's ERROR.
 
 # Part A — the survey (2026-12-01)
 

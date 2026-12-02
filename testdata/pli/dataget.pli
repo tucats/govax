@@ -1,0 +1,65 @@
+/* GET DATA, govax's extension: assignments read from a file, in any
+   order, up to a semicolon: scalars, array elements (their lines broken
+   and an empty line between), a structure's leaves fully qualified (lower
+   case, blanks around the periods and the equals sign, a value on the
+   next line, a doubled apostrophe), an array of structures' elements, a
+   bit string, a BASED variable through its pointer, a null field, the
+   file's end ending a GET after a name and raising ENDFILE before one;
+   then GET STRING, its semicolon or its end ending the statement, and an
+   array whose bounds are computed. */
+DATAGET: PROCEDURE OPTIONS(MAIN);
+    DECLARE A FIXED DECIMAL(5,2) INITIAL(0);
+    DECLARE B FIXED DECIMAL(7,4) INITIAL(0);
+    DECLARE C FIXED DECIMAL(3) INITIAL(77);
+    DECLARE D FIXED BINARY(31) INITIAL(0);
+    DECLARE X(3,3) FIXED DECIMAL(1) INITIAL((9)0);
+    DECLARE 1 IN,
+              2 PRICE,
+                3 RETAIL FIXED DECIMAL(5,2) INITIAL(0),
+                3 WHOLESALE FIXED DECIMAL(5,2) INITIAL(0),
+              2 NM CHARACTER(8) VARYING INITIAL('');
+    DECLARE 1 R(2),
+              2 N FIXED DECIMAL(1) INITIAL(0, 0),
+              2 V(2) CHARACTER(1) INITIAL('a', 'b', 'c', 'd');
+    DECLARE S BIT(3) INITIAL('000'B);
+    DECLARE T CHARACTER(4) INITIAL('');
+    DECLARE P POINTER;
+    DECLARE Q FIXED DECIMAL(3) BASED(P);
+    DECLARE F FILE;
+    DECLARE DONE BIT(1) INITIAL('0'B);
+    DECLARE STR CHARACTER(20) VARYING INITIAL('D=12, c = -3; D=99');
+
+    ON ENDFILE(F) DONE = '1'B;
+    OPEN FILE(F) INPUT TITLE('DATAGET.DAT');
+    GET FILE(F) DATA(B, A, C, D);
+    PUT DATA(A, B, C, D);
+    GET FILE(F) DATA(X);
+    PUT SKIP DATA(X);
+    GET FILE(F) DATA(IN);
+    GET FILE(F) DATA(PRICE, NM);
+    PUT SKIP DATA(IN);
+    GET FILE(F) DATA(R, S, T);
+    PUT SKIP DATA(R, S, T);
+    ALLOCATE Q;
+    GET FILE(F) DATA(Q);
+    PUT SKIP DATA(Q);
+    GET FILE(F) DATA(D, A);
+    PUT SKIP DATA(D, A, DONE);
+    GET FILE(F) DATA(D);
+    PUT SKIP DATA(D, DONE);
+    CLOSE FILE(F);
+
+    GET STRING(STR) DATA(C, D);
+    PUT SKIP DATA(C, D);
+    GET STRING('X(2,2)=5 X(1,3)=4') DATA(X);
+    PUT SKIP DATA(X(2,2), X(1,3));
+    CALL SHOW(4);
+
+SHOW: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE W(N:N+1) FIXED DECIMAL(1);
+    W = 0;
+    GET STRING('W(5)=8;') DATA(W);
+    PUT SKIP DATA(W);
+END SHOW;
+END DATAGET;

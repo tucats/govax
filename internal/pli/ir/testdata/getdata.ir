@@ -1,0 +1,79 @@
+static SYSIN  external SYSIN  44 bytes  the file SYSIN's block: its control block's address, then its description
+  +4  0.L
+  +8  0.L
+  +12  5.B
+  +13  'SYSIN'
+routine G main frame 204
+  slot  I      -8    4   FIXED BINARY(31)
+  slot  A      -18   6   (2:4) FIXED DECIMAL(3)
+  slot  S      -12   4   structure of 4 bytes
+  slot  $ONTABLE -4    4   the ON-unit table: its cells, then their count
+  slot  $T1    -116  96  a GET or PUT statement's state
+  slot  $T2    -124  8   a GET's field: its address and length
+  slot  $T3    -156  32  a GET DATA's subscripts
+  slot  $T4    -160  4   a GET DATA's name's entry
+  slot  $T5    -164  4   a GET's answer
+  slot  $P1    -180  16  a FIXED DECIMAL value
+  slot  $D1    -192  12  a converted value's descriptor
+  slot  $D2    -200  8   a LIST item's descriptor
+  slot  $T6    -204  4   a converted value
+  datum $K1    text "0I 1A 0S.C"
+  datum $K2    descriptor S T length 10 -> $K1
+  datum $K3    descriptor SD P length 31 digits 31 scale 0 (prototype)
+  datum $K4    descriptor S T length 32767 (prototype)
+  datum $K5    descriptor SD P length 3 digits 3 scale 0 (prototype)
+B1:
+  ; line 4
+  sethandler PLIG$MAIN_HANDLER
+  assign $ONTABLE = 0.L
+  ; line 8
+  call PLIG$IO_BEGIN(addr($T1), 128.L, addr(SYSIN), 0.L, 0.L, 0.L, 0.L, 0.L)
+  jump B2
+B2:  ; a GET DATA's next name
+  call $T4 = PLIG$IO_GET_NAME(addr($T1), addr($K2), addr($T3))
+  switch $T4.L from 1 [B3 B6 B11] else B14
+B3:  ; a GET DATA's assignment to I
+  call $T5 = PLIG$IO_GET(addr($T1), addr($T2), 1.L)
+  branch ne($T5.L, 0.L) B4 B5
+B4:  ; a GET's field assigned
+  move $D1(12) = $K3(12)
+  assign $D1+4 = addr($P1)
+  move $D2(8) = $K4(8)
+  assign $D2+4 = addr(@$T2)
+  assign $D2 = cvt.W($T2+4.L)
+  call PLIG$CVT_FROM_TEXT(addr($D2), addr($D1))
+  assign $T6 = cvt($P1.P31)
+  assign I = $T6.L
+  jump B5
+B5:  ; after a GET's field
+  jump B2
+B6:  ; a GET DATA's assignment to A
+  branch or(lt($T3.L, 2.L), gt($T3.L, 4.L)) B7 B8
+B7:  ; a GET DATA's subscript outside its bounds
+  call PLIG$IO_DATA_NAME(addr($T1))
+  jump B2
+B8:  ; a GET DATA's subscript within its bounds
+  call $T5 = PLIG$IO_GET(addr($T1), addr($T2), 1.L)
+  branch ne($T5.L, 0.L) B9 B10
+B9:  ; a GET's field assigned
+  move $D1(12) = $K5(12)
+  assign $D1+4 = addr(A-4[$T3.L*2])
+  move $D2(8) = $K4(8)
+  assign $D2+4 = addr(@$T2)
+  assign $D2 = cvt.W($T2+4.L)
+  call PLIG$CVT_FROM_TEXT(addr($D2), addr($D1))
+  jump B10
+B10:  ; after a GET's field
+  jump B2
+B11:  ; a GET DATA's assignment to S.C
+  call $T6 = PLIG$IO_GET(addr($T1), addr($T2), 0.L)
+  branch ne($T6.L, 0.L) B12 B13
+B12:  ; a GET's field assigned
+  move S(4) = @$T2($T2+4.L<=32767)
+  jump B13
+B13:  ; after a GET's field
+  jump B2
+B14:  ; a GET DATA's end
+  call PLIG$IO_END(addr($T1))
+  ; line 9
+  return 1.L

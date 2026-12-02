@@ -63,9 +63,6 @@
 42:13    END
 44:1   END D
 --- messages
-21:5 NOTIMPL GET DATA's code is not implemented yet
-22:5 NOTIMPL GET DATA's code is not implemented yet
-23:5 NOTIMPL GET DATA's code is not implemented yet
 25:18 LEFTOUT an array cross section, with * as a subscript, isn't part of VAX-11 PL/I
 26:14 DATAELEMENT a subscripted PUT DATA item must be one element of an array of scalars
 27:14 DATALOCATOR a DATA item can't be pointer-qualified (->): the name written must be the variable's own

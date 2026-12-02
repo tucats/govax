@@ -2,6 +2,8 @@ package ir
 
 import (
 	"math/big"
+	"strconv"
+	"strings"
 
 	"github.com/tucats/govax/internal/pli/sema"
 )
@@ -20,8 +22,151 @@ import (
 // an element's are its own subscripts' values, each computed once
 // (sema.Shared) for the name and the element's address both.
 
-// IOPutName is GOVAX$PLIRTL's routine for a PUT DATA item's name.
-const IOPutName = "PLIG$IO_PUT_NAME"
+// GOVAX$PLIRTL's routines for data-directed transmission: a PUT DATA
+// item's name; a GET DATA's next name, found in the statement's table; and
+// the NAME condition for a GET DATA's subscript outside its bounds.
+const (
+	IOPutName  = "PLIG$IO_PUT_NAME"
+	IOGetName  = "PLIG$IO_GET_NAME"
+	IODataName = "PLIG$IO_DATA_NAME"
+)
+
+// dataSubscripts is the most subscripts a GET DATA's name may have, those
+// of VAX-11 PL/I's arrays (10.1.1): PLIG$IO_GET_NAME's vector holds them.
+const dataSubscripts = 8
+
+// GET DATA (A.4 and A.8) is a loop around a dispatch. Its statement's
+// names (sema's name table) are a string in $PDATA, each entry its
+// subscripts' count, a digit, then its fully qualified name, the entries
+// separated by blanks:
+//
+//	0A 2X 0IN.PRICE.RETAIL
+//
+// and the loop is
+//
+//	loop:	k = PLIG$IO_GET_NAME(state, table, subscripts)
+//		CASEL k: entry 1, entry 2, ...; 0 (and any other): done
+//	entry:	each subscript within its dimension's bounds, else
+//		PLIG$IO_DATA_NAME(state) and back to loop;
+//		the element's field read and assigned as GET LIST's
+//		(getScalar); back to loop
+//	done:
+//
+// So GOVAX$PLIRTL reads names and fields but knows no types, as for GET
+// LIST, and the compiled code finds the variable, checks the subscripts
+// against bounds it alone knows (constant, or computed now), and converts.
+
+// getData lowers a GET DATA's transmission, its table names.
+func (l *lowerer) getData(names []*sema.DataName) {
+	state := func() Value { return &Addr{Of: Mem{Slot: l.ioState}} }
+
+	entries := make([]string, len(names))
+	for i, n := range names {
+		entries[i] = strconv.Itoa(n.Dims) + n.Name
+	}
+
+	text := strings.Join(entries, " ")
+	table := l.descriptor(Descriptor{Class: ClassS, Dtype: DtypeT, Length: len(text), Points: l.text(text)})
+
+	subs := l.temporary(Temporary, 4*dataSubscripts, "a GET DATA's subscripts")
+	k := Mem{Slot: l.temporary(Temporary, 4, "a GET DATA's name's entry")}
+
+	loop := l.pending("a GET DATA's next name")
+	done := l.pending("a GET DATA's end")
+
+	l.jumpTo(loop)
+	l.place(loop)
+	l.add(&Call{Routine: IOGetName, Args: []Value{
+		state(), &Addr{Of: Mem{Datum: table}}, &Addr{Of: Mem{Slot: subs}},
+	}, Result: &k})
+
+	targets := make([]*Block, len(names))
+	for i, n := range names {
+		targets[i] = l.pending("a GET DATA's assignment to " + n.Name)
+	}
+
+	l.current.End = &Switch{Index: &Load{From: k, W: Long}, Low: 1, Targets: targets, Default: done}
+
+	// The subscripts are Held values to the element's reference: the
+	// slots of the vector PLIG$IO_GET_NAME filled.
+	saved := l.helds
+	l.helds = map[sema.HeldPart]Mem{}
+
+	for part, m := range saved {
+		l.helds[part] = m
+	}
+
+	for i, n := range names {
+		l.place(targets[i])
+		held := len(l.taken)
+		l.getDataEntry(n, subs, loop)
+		l.giveBack(held)
+		l.jumpTo(loop)
+	}
+
+	l.helds = saved
+
+	l.place(done)
+}
+
+// getDataEntry is one entry's code in GET DATA's dispatch: the subscripts
+// PLIG$IO_GET_NAME left in the vector subs checked against the variable's
+// bounds (out of them, PLIG$IO_DATA_NAME and back to loop), then the
+// element's value read and assigned.
+func (l *lowerer) getDataEntry(n *sema.DataName, subs *Slot, loop *Block) {
+	if n.Dims == 0 {
+		l.getScalar(l.placeOf(&sema.Ref{Sym: n.Sym, Locator: n.Locator}), n.Sym.Type)
+
+		return
+	}
+
+	whole := &sema.Ref{Sym: n.Sym, Locator: n.Locator}
+	refs := make([]sema.Expr, n.Dims)
+
+	for d := range n.Dims {
+		at := Mem{Slot: subs, Offset: 4 * d}
+		part := sema.HeldSubscript + sema.HeldPart(d)
+		l.helds[part] = at
+		refs[d] = &sema.Held{Part: part, T: sema.Binary(sema.MaxBinary)}
+
+		lower, upper := l.dataLimits(whole, d)
+		v := &Load{From: at, W: Long}
+
+		bad := l.pending("a GET DATA's subscript outside its bounds")
+		good := l.pending("a GET DATA's subscript within its bounds")
+		l.current.End = &Branch{
+			If:   &Or{Left: &Cmp{Rel: Lt, Left: v, Right: lower}, Right: &Cmp{Rel: Gt, Left: v, Right: upper}},
+			Then: bad, Else: good,
+		}
+
+		l.place(bad)
+		l.add(&Call{Routine: IODataName, Args: []Value{&Addr{Of: Mem{Slot: l.ioState}}}})
+		l.jumpTo(loop)
+		l.place(good)
+	}
+
+	l.getScalar(l.placeOf(&sema.Elem{Sym: n.Sym, Subscripts: refs, Locator: n.Locator}), n.Sym.Type)
+}
+
+// dataLimits is an array's dimension k's lower and upper bounds:
+// constants where they are, else what LBOUND and HBOUND read now.
+func (l *lowerer) dataLimits(r *sema.Ref, k int) (Value, Value) {
+	if r.Sym.Array.ConstantDim(k) {
+		b := r.Sym.Array.Bounds[k]
+
+		return &Const{Value: b.Lower, W: Long}, &Const{Value: b.Upper, W: Long}
+	}
+
+	dim := &sema.Const{T: sema.Binary(sema.MaxBinary), Value: big.NewInt(int64(k + 1))}
+	at := func(fn sema.Fn) Value {
+		v := l.temporary(Temporary, 4, "a dimension's bound, for GET DATA's subscripts")
+		l.add(&Assign{To: Mem{Slot: v}, Value: l.starBound(&sema.BuiltinCall{Fn: fn, Args: []sema.Expr{r, dim}})})
+
+		return &Load{From: Mem{Slot: v}, W: Long}
+	}
+
+	return at(sema.FnLbound), at(sema.FnHbound)
+}
 
 // putData lowers one item of a PUT DATA: a scalar, an element, a whole
 // array, or a structure (or an array of them), each of its scalars of a

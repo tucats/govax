@@ -47,6 +47,10 @@ type DataName struct {
 	// Dims is how many subscripts one of its elements takes, inherited
 	// dimensions counted: 0 for a scalar.
 	Dims int
+
+	// Locator is the pointer a BASED variable is reached through, its
+	// declared one, as the item's reference has it; nil for any other.
+	Locator Expr
 }
 
 // dataNames gathers a statement's name table, each variable once, in the
@@ -57,7 +61,7 @@ type dataNames struct {
 }
 
 // add puts an element variable in the table, if it isn't there already.
-func (n *dataNames) add(sym *Symbol) {
+func (n *dataNames) add(sym *Symbol, locator Expr) {
 	if n.seen[sym] {
 		return
 	}
@@ -69,7 +73,9 @@ func (n *dataNames) add(sym *Symbol) {
 		dims = len(sym.Array.Bounds)
 	}
 
-	n.list = append(n.list, &DataName{Sym: sym, Name: strings.ToUpper(sym.QualifiedName()), Dims: dims})
+	n.list = append(n.list, &DataName{
+		Sym: sym, Name: strings.ToUpper(sym.QualifiedName()), Dims: dims, Locator: locator,
+	})
 }
 
 // dataOption analyzes a GET's or PUT's DATA option: each item of its data
@@ -173,8 +179,17 @@ func (a *analyzer) dataDirectedItem(e ast.Expr, get bool, names *dataNames) Expr
 		return nil
 	}
 
+	var locator Expr
+
+	switch r := r.(type) {
+	case *Ref:
+		locator = r.Locator
+	case *Elem:
+		locator = r.Locator
+	}
+
 	for _, leaf := range leaves {
-		names.add(leaf)
+		names.add(leaf, locator)
 	}
 
 	return r

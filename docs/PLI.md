@@ -4266,6 +4266,8 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$REWIND(file)` | 448 | CALL REWIND. |
 | `PLIG$SPACEBLOCK(file, blocks)` | 456 | CALL SPACEBLOCK. |
 | `PLIG$IO_PUT_NAME(state, name, n, s1, ..., sn)` | 464 | A PUT DATA item's name, before its `PLIG$IO_PUT`: name a descriptor of its fully qualified name, n its subscripts' count, and their values. |
+| `PLIG$IO_GET_NAME(state, table, subscripts)` | 472 | A GET DATA's next assignment's name, up to its equals sign, found in the statement's name table (a descriptor of `0A 2X 0IN.PRICE.RETAIL`: each entry its subscripts' count and its name); its subscripts written to eight longwords. Returns the entry's number, or 0 at the statement's semicolon or its input's end. |
+| `PLIG$IO_DATA_NAME(state)` | 480 | A GET DATA's subscript outside its dimension's bounds: the assignment's value passed over, and the NAME condition. |
 
 **Files** are GOVAX$PLIRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)

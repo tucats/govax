@@ -42,7 +42,7 @@ func TestImage(t *testing.T) {
 	}
 
 	image, ok := src.Image(plirtl.Name)
-	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 34 {
+	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 36 {
 		t.Errorf("image %+v", image)
 	}
 
@@ -55,7 +55,7 @@ func TestImage(t *testing.T) {
 		"PLIG$CVT_BITS_TO_L": 104, "PLIG$CVT_L_TO_BITS": 112, "PLIG$CVT_BITS_TEXT": 120, "PLIG$CVT_TEXT_BITS": 128,
 		"PLIG$PIC_EDIT": 136, "PLIG$PIC_VALUE": 144, "PLIG$PIC_VALID": 152,
 		"PLIG$INDEX": 160, "PLIG$SEARCH": 168, "PLIG$VERIFY": 176, "PLIG$COPY": 184, "PLIG$TRANSLATE": 192, "PLIG$TRIM": 200,
-		"PLIG$ERROR": 208,
+		"PLIG$ERROR":    208,
 		"PLIG$ALLOCATE": 216, "PLIG$FREE": 224,
 		"PLIG$ON": 232, "PLIG$REVERT": 240, "PLIG$HANDLER": 248, "PLIG$RESIGNAL": 256,
 		"PLIG$ONCODE": 264, "PLIG$ONFILE": 272, "PLIG$ONKEY": 280,
@@ -66,7 +66,9 @@ func TestImage(t *testing.T) {
 		"PLIG$READ": 384, "PLIG$WRITE": 392, "PLIG$REWRITE": 400, "PLIG$DELETE": 408,
 		"PLIG$DISPLAY": 416, "PLIG$EXTEND": 424, "PLIG$FLUSH": 432, "PLIG$NEXT_VOLUME": 440,
 		"PLIG$REWIND": 448, "PLIG$SPACEBLOCK": 456,
-		"PLIG$IO_PUT_NAME": 464,
+		"PLIG$IO_PUT_NAME":  464,
+		"PLIG$IO_GET_NAME":  472,
+		"PLIG$IO_DATA_NAME": 480,
 	}
 
 	for symbol, offset := range entries {

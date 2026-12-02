@@ -16,6 +16,40 @@
 ; (PLIRTL_STREAM's PLACE); PLIG$IO_END writes the semicolon after the
 ; last.
 ;
+; A compiled GET DATA knows its variables' types, and this module doesn't
+; (as for GET LIST, PLIRTL_GETLIST). So the compiler gives the statement a
+; name table, a string in its constant data of each variable it may
+; assign: how many subscripts it takes, a digit, then its fully qualified
+; name in capitals, the entries separated by blanks,
+;
+;	0A 2X 0IN.PRICE.RETAIL
+;
+; and the compiled statement is a loop: PLIG$IO_GET_NAME reads the next
+; name in the stream, with its subscripts and its equals sign, and finds
+; it in the table, giving back the entry's number (from 1) and the
+; subscripts; the compiled code goes to that entry's code, which checks
+; the subscripts against the variable's bounds (PLIG$IO_DATA_NAME if one
+; is outside them), finds the element, and assigns it the value's field
+; that PLIG$IO_GET reads, as GET LIST does. The loop ends when
+; PLIG$IO_GET_NAME gives 0: at the semicolon that ends the statement, or
+; at the end of the input.
+;
+; The stream's syntax: an assignment is a name, perhaps qualified
+; (IN.PRICE.RETAIL), perhaps with subscripts after the whole name
+; (Y.A.B(2,3,8)), each an integer with an optional sign; then =, then
+; the value, a GET LIST field (a semicolon also ends one without
+; apostrophes). Assignments are separated by blanks or commas; blanks may
+; surround the periods, the parentheses, the subscripts' commas, and the
+; equals sign; a line's end, and an empty line, are only blanks. Names are
+; compared without regard to case. A name the table hasn't, one with the
+; wrong number of subscripts, or bad syntax, is the NAME condition (RAISE
+; below): the bad assignment, its value too, is passed over, and the GET
+; goes on with the next.
+;
+; The end of a file before the statement has read a name is ENDFILE,
+; signaled as GET LIST's; after one, the end only ends the statement (the
+; next GET signals ENDFILE). A string's end ends the statement too.
+;
 ; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
 ; sources".
 ;
@@ -27,10 +61,24 @@
 ; uses here (what EDIT's groups use in an EDIT statement, which a DATA
 ; statement isn't).
 ;
+ST_FCB		= 0			; the file's FCB
+ST_FLAGS	= 8			; the statement's flags
+ST_V_ENDED	= 0			;  ENDFILE ended the statement
+ST_V_DATANAME	= 3			;  a GET DATA has read a name
+ST_V_DATAEND	= 4			;  a GET DATA's input has ended
 ST_DNAME	= 32			; the item's name, a descriptor's address
 ST_DSUBS	= 36			; how many subscripts it has
 ST_DSUB		= 40			; and they, longwords
 MAX_SUBS	= 8			; the most a VAX-11 PL/I array has
+
+FCB_FLAGS	= 12			; PLIRTL_FILE's FCB fields used here
+FCB_COLUMN	= 32			; the next character's place
+FCB_RECLEN	= 36			; the line's length
+FCB_BUFFER	= 40			; the line
+F_READ		= 13			; a line is read
+F_STRING	= 15			; the FCB is a GET STRING's string
+
+NAME_MAX	= 256			; the longest name kept
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
@@ -117,6 +165,363 @@ DECIMAL:
 	CMPL	SP,R4
 	BLSSU	20$
 	MOVL	R3,R0
+	RET
+
+
+;
+; k = PLIG$IO_GET_NAME(state, table, subscripts)
+;
+; A GET DATA's next assignment's name, up to and past its equals sign:
+; table a class S descriptor of the statement's name table, subscripts
+; eight longwords the name's subscripts are written to. Returns in R0 the
+; number of the table's entry the name is (from 1), or 0 at the end of
+; the statement's input: its semicolon (read), or the end of the file or
+; string. A bad assignment is the NAME condition, then the next is read.
+;
+; R11 is the FCB; R10 the state; R9 the subscripts; R8 the name, made on
+; the stack; R7 its length; R6 the line's next character, R5 how many are
+; left in it; R4 the subscripts read.
+;
+	.ENTRY	PLIG$IO_GET_NAME,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	12(AP),R9
+	SUBL2	#NAME_MAX,SP		; room for the name
+	MOVL	SP,R8
+	BBC	#ST_V_ENDED,ST_FLAGS(R10),NEXT
+	BRW	DONE
+	;
+	; The next assignment: past blanks, commas, and line ends.
+	;
+NEXT:	BSBW	WHITE
+	BLBS	R0,5$
+	BRW	DONE
+5$:	CMPB	(R6),#^A/,/
+	BNEQ	10$
+	BSBW	STEP
+	BRB	NEXT
+10$:	CMPB	(R6),#^A/;/		; the statement's end
+	BNEQ	20$
+	BSBW	STEP
+	BISL2	#<1@ST_V_DATAEND>,ST_FLAGS(R10)
+	BRW	DONE
+	;
+	; The name: identifiers, with periods between.
+	;
+20$:	BISL2	#<1@ST_V_DATANAME>,ST_FLAGS(R10)
+	CLRL	R7
+22$:	BSBW	IDENT
+	BLBS	R0,23$
+	BRW	BAD
+23$:	BSBW	WHITE
+	BLBS	R0,24$
+	BRW	BADEND
+24$:	CMPB	(R6),#^A/./
+	BNEQ	30$
+	MOVB	#^A/./,R0
+	BSBW	KEEP
+	BSBW	STEP
+	BSBW	WHITE
+	BLBS	R0,22$
+	BRW	BADEND
+	;
+	; Its subscripts, if it has any.
+	;
+30$:	CLRL	R4
+	CMPB	(R6),#^A/(/
+	BNEQ	40$
+	BSBW	STEP
+32$:	BSBW	WHITE
+	BLBS	R0,33$
+	BRW	BADEND
+33$:	BSBW	NUMBER
+	BLBS	R0,34$
+	BRW	BAD
+34$:	CMPL	R4,#MAX_SUBS
+	BLSS	35$
+	BRW	BAD
+35$:	MOVL	R1,(R9)[R4]
+	INCL	R4
+	BSBW	WHITE
+	BLBS	R0,36$
+	BRW	BADEND
+36$:	CMPB	(R6),#^A/,/
+	BNEQ	37$
+	BSBW	STEP
+	BRB	32$
+37$:	CMPB	(R6),#^A/)/
+	BEQL	38$
+	BRW	BAD
+38$:	BSBW	STEP
+	BSBW	WHITE
+	BLBS	R0,40$
+	BRW	BADEND
+	;
+	; Its equals sign, then the name found in the table.
+	;
+40$:	CMPB	(R6),#^A/=/
+	BEQL	41$
+	BRW	BAD
+41$:	BSBW	STEP
+	PUSHL	R4			; LOOKUP(table, name, length, subscripts)
+	PUSHL	R7
+	PUSHL	R8
+	PUSHL	8(AP)
+	CALLS	#4,LOOKUP
+	TSTL	R0
+	BLEQ	50$
+	RET				; found: its number
+50$:	PUSHL	R10			; not: the value passed over, NAME
+	CALLS	#1,SKIP_VALUE
+	BSBW	RAISE
+	BRW	NEXT
+	;
+	; Bad syntax: the rest of the assignment, to the next blank, comma,
+	; or semicolon outside apostrophes, or the line's end, passed over.
+	;
+BAD:	TSTL	R5
+	BEQL	70$
+	MOVB	(R6),R0
+	CMPB	R0,#^A/ /
+	BEQL	70$
+	CMPB	R0,#9
+	BEQL	70$
+	CMPB	R0,#^A/,/
+	BEQL	70$
+	CMPB	R0,#^A/;/
+	BEQL	70$
+	BSBW	STEP
+	CMPB	R0,#^A/'/
+	BNEQ	BAD
+60$:	TSTL	R5			; a quoted string, to its end or the
+	BEQL	70$			;  line's
+	CMPB	(R6),#^A/'/
+	BEQL	65$
+	BSBW	STEP
+	BRB	60$
+65$:	BSBW	STEP
+	BRB	BAD
+70$:	BSBW	RAISE
+	BRW	NEXT
+BADEND:	BSBW	RAISE			; the input's end in the name
+DONE:	CLRL	R0
+	RET
+
+;
+; WHITE: past blanks, tabs, and line ends (an empty line too), reading
+; lines as it needs them. R0 is 1 with R6 at a character, 0 at the end of
+; the statement's input (LINE).
+;
+WHITE:	BSBW	LINE
+	BLBC	R0,90$
+10$:	TSTL	R5
+	BGTR	20$
+	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; the line's end: the next
+	BRB	WHITE
+20$:	CMPB	(R6),#^A/ /
+	BEQL	30$
+	CMPB	(R6),#9
+	BNEQ	40$
+30$:	BSBW	STEP
+	BRB	10$
+40$:	MOVL	#1,R0
+90$:	RSB
+
+;
+; LINE: a line to read from, R6 and R5 set: the current one, or the next
+; read. R0 is 0 at the end of the statement's input: a string's end, or
+; the file's (ENDFILE signaled if no name has been read: R0 0 on its
+; ON-unit's normal return; else only noted, for the next GET).
+;
+LINE:	BBS	#ST_V_DATAEND,ST_FLAGS(R10),90$
+	BBS	#ST_V_ENDED,ST_FLAGS(R10),90$
+	BBS	#F_READ,FCB_FLAGS(R11),80$
+	BBS	#F_STRING,FCB_FLAGS(R11),20$ ; a string has one line
+	BBS	#ST_V_DATANAME,ST_FLAGS(R10),10$
+	PUSHL	R10			; no name yet: ENDFILE at the end
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$READ_RECORD
+	BLBS	R0,80$
+	BISL2	#<1@ST_V_ENDED>,ST_FLAGS(R10)
+	BRB	90$
+10$:	PUSHL	#1			; a name read: quietly
+	PUSHL	R10
+	PUSHL	R11
+	CALLS	#3,G^PLIG$$READ_RECORD
+	BLBS	R0,80$
+20$:	BISL2	#<1@ST_V_DATAEND>,ST_FLAGS(R10)
+90$:	CLRL	R0
+	RSB
+80$:	BSBW	PLACE
+	MOVL	#1,R0
+	RSB
+
+;
+; IDENT: an identifier's letters, digits, dollar signs, and underscores
+; added to the name, in capitals. R0 is 0 if there were none.
+;
+IDENT:	CLRL	R1			; how many
+10$:	TSTL	R5
+	BEQL	80$
+	MOVB	(R6),R0
+	CMPB	R0,#^A/a/
+	BLSSU	20$
+	CMPB	R0,#^A/z/
+	BGTRU	20$
+	BICB2	#^X20,R0		; a small letter made a capital
+20$:	CMPB	R0,#^A/A/
+	BLSSU	30$
+	CMPB	R0,#^A/Z/
+	BLEQU	50$
+30$:	CMPB	R0,#^A/0/
+	BLSSU	40$
+	CMPB	R0,#^A/9/
+	BLEQU	50$
+40$:	CMPB	R0,#^A/$/
+	BEQL	50$
+	CMPB	R0,#^A/_/
+	BNEQ	80$
+50$:	BSBW	KEEP
+	BSBW	STEP
+	INCL	R1
+	BRB	10$
+80$:	CLRL	R0
+	TSTL	R1
+	BEQL	90$
+	MOVL	#1,R0
+90$:	RSB
+
+;
+; NUMBER: a subscript, an integer of up to ten digits with an optional
+; sign, in R1. R0 is 0 if it isn't one (or is too large for a longword).
+;
+NUMBER:	CLRL	R1			; the value
+	CLRL	R2			; 1 if negative
+	CLRL	R3			; how many digits
+	TSTL	R5
+	BEQL	80$
+	CMPB	(R6),#^A/+/
+	BEQL	5$
+	CMPB	(R6),#^A/-/
+	BNEQ	10$
+	INCL	R2
+5$:	BSBW	STEP
+10$:	TSTL	R5
+	BEQL	50$
+	CMPB	(R6),#^A/0/
+	BLSSU	50$
+	CMPB	(R6),#^A/9/
+	BGTRU	50$
+	MULL2	#10,R1			; times ten, plus the digit
+	BVS	80$
+	SUBB3	#^A/0/,(R6),R0
+	MOVZBL	R0,R0
+	ADDL2	R0,R1
+	BVS	80$
+	INCL	R3
+	BSBW	STEP
+	BRB	10$
+50$:	TSTL	R3
+	BEQL	80$
+	BLBC	R2,60$
+	MNEGL	R1,R1
+60$:	MOVL	#1,R0
+	RSB
+80$:	CLRL	R0
+	RSB
+
+;
+; PLACE: R6 and R5, the line's next character and how many are left.
+; STEP: past one character. KEEP: R0's character added to the name (one
+; past NAME_MAX counted, not kept: it matches nothing).
+;
+PLACE:	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R6
+	SUBL3	FCB_COLUMN(R11),FCB_RECLEN(R11),R5
+	RSB
+STEP:	INCL	R6
+	DECL	R5
+	INCL	FCB_COLUMN(R11)
+	RSB
+KEEP:	CMPL	R7,#NAME_MAX
+	BGEQ	10$
+	MOVB	R0,(R8)[R7]
+10$:	INCL	R7
+	RSB
+
+;
+; RAISE: the NAME condition, for the assignment just passed over. Until
+; NAME is signaled, nothing: the GET goes on as after the condition's
+; implicit action.
+;
+RAISE:	RSB
+
+;
+; k = LOOKUP(table, name, length, subscripts)
+;
+; The name's entry in the table (from 1); 0 if the table hasn't it, -1 if
+; it has it with another number of subscripts.
+;
+LOOKUP:	.WORD	^M<R2,R3,R4,R5,R6,R7,R8>
+	MOVL	4(AP),R0
+	MOVZWL	DSC$W_LENGTH(R0),R8	; the table's characters left
+	MOVL	DSC$A_POINTER(R0),R7	; and the next
+	CLRL	R6			; the entry's number
+10$:	TSTL	R8
+	BLEQ	90$
+	INCL	R6
+	SUBB3	#^A/0/,(R7)+,R5		; its subscripts
+	MOVZBL	R5,R5
+	DECL	R8
+	MOVL	R7,R4			; its name, to a blank or the end
+	LOCC	#^A/ /,R8,(R7)
+	SUBL3	R4,R1,R2		; its length
+	MOVL	R1,R7
+	MOVL	R0,R8
+	BEQL	20$
+	INCL	R7			; past the blank
+	DECL	R8
+20$:	CMPL	R2,12(AP)
+	BNEQ	10$
+	CMPC3	R2,(R4),@8(AP)
+	BNEQ	10$
+	CMPL	R5,16(AP)
+	BNEQ	80$
+	MOVL	R6,R0
+	RET
+80$:	MNEGL	#1,R0
+	RET
+90$:	CLRL	R0
+	RET
+
+;
+; SKIP_VALUE(state): a bad assignment's value passed over, read as
+; PLIG$IO_GET reads one, if there is one before the statement's end.
+;
+SKIP_VALUE:
+	.WORD	^M<>
+	MOVL	4(AP),R0
+	BITL	#<1@ST_V_DATAEND>!<1@ST_V_ENDED>,ST_FLAGS(R0)
+	BNEQ	90$
+	CLRQ	-(SP)			; the field's address and length
+	MOVL	SP,R1
+	PUSHL	#0			; PLIG$IO_GET(state, field, kind)
+	PUSHL	R1
+	PUSHL	R0
+	CALLS	#3,G^PLIG$IO_GET
+90$:	RET
+
+;
+; PLIG$IO_DATA_NAME(state)
+;
+; The compiled GET DATA's subscript check failed: a subscript outside its
+; dimension's bounds is the NAME condition, for the assignment whose name
+; PLIG$IO_GET_NAME gave. Its value is passed over. Returns SS$_NORMAL in
+; R0.
+;
+	.ENTRY	PLIG$IO_DATA_NAME,^M<>
+	PUSHL	4(AP)
+	CALLS	#1,SKIP_VALUE
+	MOVL	#SS$_NORMAL,R0
 	RET
 
 	.END

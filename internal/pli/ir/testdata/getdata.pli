@@ -1,0 +1,9 @@
+/* GET DATA: the name table, the loop around PLIG$IO_GET_NAME, the
+   CASEL on its answer, a subscript's bounds check calling
+   PLIG$IO_DATA_NAME, and each entry's field read and assigned. */
+G: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    DECLARE A(2:4) FIXED DECIMAL(3);
+    DECLARE 1 S, 2 C CHARACTER(4);
+    GET DATA(I, A, S);
+END G;

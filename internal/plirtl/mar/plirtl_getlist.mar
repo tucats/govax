@@ -21,6 +21,11 @@
 ; record, a bare Return at a terminal) is a null string for its target,
 ; which the compiled code's conversion makes zero for a number (17.1.1.3).
 ;
+; A GET DATA's value (PLIRTL_DATA) is such a field, but for three things:
+; a semicolon ends one without apostrophes, a semicolon where the field
+; would start is a null field (the semicolon left for PLIG$IO_GET_NAME),
+; and an empty line is only white space.
+;
 ; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
 ; sources".
 ;
@@ -30,6 +35,7 @@ ST_FCB		= 0			; PLIRTL_STREAM's statement state
 ST_CONTROL	= 4
 ST_FLAGS	= 8
 CTL_EDIT	= 2
+CTL_DATA	= 7
 ST_V_ENDED	= 0			; ENDFILE ended the statement
 
 FCB_FLAGS	= 12			; PLIRTL_FILE's FCB fields used here
@@ -124,8 +130,9 @@ LIST_FIELD:
 	BRW	ENDED
 12$:	TSTL	FCB_RECLEN(R11)
 	BNEQ	20$
+	BBS	#CTL_DATA,ST_CONTROL(R10),121$ ; DATA: white space
 	BBC	#F_IGNORE,FCB_FLAGS(R11),13$
-	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; ignoring lines: nothing
+121$:	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; ignoring lines: nothing
 	BRB	10$
 13$:	BRW	GIVE			; a null line: a null string (the line
 					;  read, and current, for a SKIP)
@@ -141,7 +148,13 @@ LIST_FIELD:
 23$:	BSBW	STEP
 	BRB	21$
 24$:	CMPB	(R6),#^A/,/
-	BNEQ	30$
+	BEQL	25$
+	CMPB	(R6),#^A/;/		; DATA: a semicolon, the statement's
+	BNEQ	30$			;  end, a null field
+	BBC	#CTL_DATA,ST_CONTROL(R10),30$
+	CLRL	R0
+	RET
+25$:
 	INCL	FCB_COLUMN(R11)		; a null field: the target as it was
 	CLRL	R0
 	RET
@@ -172,7 +185,10 @@ LIST_FIELD:
 	BEQL	45$
 	CMPB	R0,#^A/,/
 	BEQL	45$
-	BSBW	KEEP
+	CMPB	R0,#^A/;/		; DATA: a semicolon ends it too
+	BNEQ	44$
+	BBS	#CTL_DATA,ST_CONTROL(R10),45$
+44$:	BSBW	KEEP
 	BSBW	STEP
 	BRB	40$
 45$:	BRW	TERM
