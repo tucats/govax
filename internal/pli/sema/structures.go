@@ -494,6 +494,18 @@ func (a *analyzer) settleStructure(major *Symbol) {
 	}
 
 	a.layoutStructure(major)
+
+	// An array of structures whose bounds are computed at its block's
+	// entry: no INITIAL on its members yet (NOTIMPL).
+	if major.dynamic && !major.broken {
+		eachBase(major, func(m *Symbol) {
+			if w := m.Attributes.word(fieldInitial); w != nil && !major.broken {
+				a.notImpl(w.Pos, "INITIAL in an array of structures whose bounds aren't constants")
+				a.breakAll(major)
+			}
+		})
+	}
+
 	a.checkStorage(major)
 
 	if hasRefer(major) && !major.broken && !a.referLayout(major) {
@@ -561,16 +573,29 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 	if set.RunTimeBounds && !sym.broken && !sym.Parameter {
 		a.boundsLocal(sym)
 
+		// An AUTOMATIC array of structures gets its bounds when its block
+		// starts, as an array of scalars does (dynamicArray); a member's
+		// own computed bounds would make its structure's size the
+		// program's, NOTIMPL.
 		switch {
 		case set.Broken || where == asParameter:
+			sym.broken = true
+		case set.Storage == AutomaticStorage && major == nil:
+			sym.dynamic = true
 		case set.Storage == AutomaticStorage:
-			a.notImpl(sym.Pos, "an array with bounds that aren't constants")
+			a.notImpl(sym.Pos, "a structure's member whose bounds aren't constants")
+
+			sym.broken = true
 		case set.Storage == BasedStorage || set.Storage == ControlledStorage:
 			a.notImpl(sym.Pos, "an array whose bounds aren't constants (REFER'd bounds among them) in a "+
 				map[bool]string{true: "BASED", false: "CONTROLLED"}[set.Storage == BasedStorage]+" structure")
-		}
 
-		sym.broken = true
+			sym.broken = true
+		default:
+			a.notImpl(sym.Pos, "a DEFINED array whose bounds aren't constants")
+
+			sym.broken = true
+		}
 	}
 
 	// A member's storage class and scope are its major structure's: its
@@ -641,7 +666,9 @@ func (a *analyzer) layoutStructure(major *Symbol) {
 		return
 	}
 
-	a.memberInitials(major)
+	if !major.dynamic {
+		a.memberInitials(major)
+	}
 }
 
 // sizeNode computes how many bits one element of each name takes, and
@@ -739,11 +766,21 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 	own := set.Bounds
 	stride := m.Bits
 
+	// An AUTOMATIC array of structures whose bounds are expressions has
+	// its own dimensions' strides found when its block starts (Dynamic):
+	// none here.
+	dynamic := m.Major.dynamic
+
 	ownDims := make([]inheritedDim, len(own))
 
 	for i := len(own) - 1; i >= 0; i-- {
 		ownDims[i] = inheritedDim{own[i], stride}
-		stride *= own[i].Upper - own[i].Lower + 1
+
+		if dynamic && sym == m.Major {
+			ownDims[i].stride = 0
+		} else {
+			stride *= own[i].Upper - own[i].Lower + 1
+		}
 	}
 
 	all := append(append([]inheritedDim(nil), dims...), ownDims...)
@@ -761,7 +798,7 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 		bytes = bytes && d.stride%8 == 0
 	}
 
-	if sym == m.Major {
+	if sym == m.Major && !dynamic {
 		total := (m.Bits*ownCount(sym) + 7) / 8
 		if total > maxVariable {
 			a.report("ARRAYBIG", sym.Pos, sym.Name, fmt.Sprint(total))
@@ -770,8 +807,18 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 		}
 	}
 
+	if dynamic && !bytes {
+		a.notImpl(sym.Pos, "an unaligned bit string in an array of structures whose bounds aren't constants")
+
+		return false
+	}
+
 	if len(all) > 0 {
 		sym.Array = memberArray(all, !bytes)
+
+		if dynamic {
+			sym.Array.Dynamic, sym.Array.Computed, sym.Array.Count = true, len(m.Major.Attributes.Bounds), 0
+		}
 	}
 
 	if sym.IsStructure() && !sym.broken {

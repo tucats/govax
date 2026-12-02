@@ -67,7 +67,7 @@ func (l *lowerer) knownRun(sym *sema.Symbol, item *sema.InitItem, first int64) {
 		return
 	}
 
-	l.eachElement(item.Count, "each element INITIAL gives "+sema.Expression(item.Value), func(index Value) {
+	l.eachElement(&Const{Value: item.Count, W: Long}, "each element INITIAL gives "+sema.Expression(item.Value), func(index Value) {
 		l.storeHeld(l.elementAt(sym, first, func() Value { return index }), sym.Type, h)
 	})
 }

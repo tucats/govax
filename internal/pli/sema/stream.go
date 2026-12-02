@@ -163,6 +163,12 @@ func (a *analyzer) stringOption(o *ast.Option, get bool) Expr {
 		return nil
 	}
 
+	if isDynamicWhole(target) {
+		a.notImpl(target.Position(), "PUT STRING to a whole array whose bounds aren't constants")
+
+		return nil
+	}
+
 	switch t := target.Type(); {
 	case t.Kind == Invalid:
 		return nil

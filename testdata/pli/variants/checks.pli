@@ -5,7 +5,8 @@
    third arguments. An ERROR ON-unit names each and goes on by a GOTO to
    the next step. In range, nothing is said: the first element, the last,
    a start just past a string's end (an empty substring), a length that
-   reaches it. */
+   reaches it. Arrays whose bounds are computed at their block's entry
+   are checked against those bounds. */
 CHECKS: PROCEDURE OPTIONS(MAIN);
     DECLARE A(3) FIXED BINARY(31), M(2:4, 5) FIXED BINARY(15);
     DECLARE B(8) BIT(1);
@@ -84,7 +85,40 @@ STEP(10):
     IF SUBSTR(BITS, I, J) = '1000'B THEN PUT SKIP LIST('not reached');
     PUT SKIP LIST('not reached');
 STEP(11):
+    CALL DYN(3, 1);
+STEP(12):
+    CALL DYN(3, 2);
+STEP(13):
+    CALL DYN(3, 3);
+STEP(14):
     PUT SKIP LIST('done');
+
+/* DYN's arrays have bounds computed when it is called, checked against
+   the descriptors its entry made: D's lower bound, 2, the member B's own
+   second dimension, and T's first. */
+DYN: PROCEDURE(N, W);
+    DECLARE (N, W) FIXED BINARY(31);
+    DECLARE D(2:N) FIXED BINARY(31), 1 T(N), 2 B(2) FIXED BINARY(15);
+
+    IF W = 1 THEN DO;
+        I = 1;
+        D(I) = 0;
+    END;
+    IF W = 2 THEN DO;
+        I = 3;
+        T(1).B(I) = 0;
+    END;
+    IF W = 3 THEN DO;
+        I = 3;
+        J = 2;
+        D(I) = 1;
+        T(I).B(J) = 1;
+        PUT SKIP LIST('D(3) and T(3).B(2) in range');
+        I = 4;
+        T(I).B(1) = 1;
+    END;
+    PUT SKIP LIST('not reached');
+END DYN;
 
 /* SUM reaches an array with * bounds through its descriptor. */
 SUM: PROCEDURE(X);

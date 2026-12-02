@@ -1,0 +1,130 @@
+/* AUTOMATIC arrays whose bounds are computed when their block starts
+   (the 1983 manual's 10.1.1: "the extents of automatic data are evaluated
+   at block entry"). TABLE's SQ(0:N) takes its bounds from a parameter,
+   once: changing N afterwards changes nothing. It is given a scalar
+   whole, read and written whole by GET and PUT, and passed to SHOW's
+   X(*), which reads its bounds from the descriptor. GRID's G has two
+   dimensions, the second's lower bound 2. PEOPLE's P is an array of
+   structures with a member array, read by OLDEST, a procedure nested in
+   PEOPLE, through PEOPLE's frame. DEPTH calls itself, each activation
+   with an array of its own size. A begin block in a loop makes and gives
+   back its BIG a thousand times, the stack no deeper at the end. EMPTY's
+   arrays have no elements: an upper bound below the lower. */
+DYNARRAY: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+
+    CALL TABLE(3);
+    CALL GRID(2, 3);
+    CALL PEOPLE(3);
+    CALL DEPTH(4);
+
+    DO I = 1 TO 1000;
+        BEGIN;
+            DECLARE BIG(I * 10) FIXED BINARY(31);
+
+            BIG(I * 10) = I;
+            IF I = 1000 THEN
+                PUT SKIP EDIT('BIG: ', DIM(BIG, 1), ' elements, the last ', BIG(I * 10)) (A, F(5), A, F(4));
+        END;
+    END;
+
+    CALL EMPTY(0);
+
+TABLE: PROCEDURE(N);
+    DECLARE (N, I) FIXED BINARY(31);
+    DECLARE SQ(0:N) FIXED BINARY(31);
+
+    SQ = -1;
+    DO I = 0 TO N - 1;
+        SQ(I) = I * I;
+    END;
+    PUT SKIP EDIT('SQ:', SQ) (A, 10 F(4));
+    PUT SKIP EDIT('bounds ', LBOUND(SQ, 1), ':', HBOUND(SQ, 1), ', ', DIM(SQ, 1), ' elements')
+                 (A, F(1), A, F(1), A, F(1), A);
+    N = N + 5;
+    PUT SKIP EDIT('N is now ', N, ', HBOUND still ', HBOUND(SQ, 1)) (A, F(1), A, F(1));
+    CALL SHOW(SQ);
+    GET STRING('5 6 7 8') LIST(SQ);
+    PUT SKIP EDIT('SQ:', SQ) (A, 10 F(4));
+END TABLE;
+
+SHOW: PROCEDURE(X);
+    DECLARE X(*) FIXED BINARY(31), (K, T) FIXED BINARY(31);
+
+    T = 0;
+    DO K = LBOUND(X, 1) TO HBOUND(X, 1);
+        T = T + X(K);
+    END;
+    PUT SKIP EDIT('SHOW: ', LBOUND(X, 1), ' to ', HBOUND(X, 1), ', total ', T) (A, F(1), A, F(1), A, F(1));
+END SHOW;
+
+GRID: PROCEDURE(R, C);
+    DECLARE (R, C, I, J) FIXED BINARY(31);
+    DECLARE G(R, 2:C + 1) FIXED BINARY(15);
+
+    DO I = 1 TO R;
+        DO J = 2 TO C + 1;
+            G(I, J) = 10 * I + J;
+        END;
+    END;
+    DO I = 1 TO R;
+        PUT SKIP EDIT('row ', I, ':') (A, F(1), A);
+        DO J = LBOUND(G, 2) TO HBOUND(G, 2);
+            PUT EDIT(G(I, J)) (F(4));
+        END;
+    END;
+    PUT SKIP EDIT('G:', G) (A, 10 F(3));
+    G = 0;
+    G(R, C + 1) = 99;
+    PUT SKIP EDIT('G:', G) (A, 10 F(3));
+END GRID;
+
+PEOPLE: PROCEDURE(N);
+    DECLARE (N, I) FIXED BINARY(31);
+    DECLARE 1 P(N),
+              2 NAME CHARACTER(5),
+              2 AGE FIXED BINARY(15),
+              2 SCORE(2) FIXED DECIMAL(5,1);
+    DECLARE NAMES(3) CHARACTER(5) STATIC INITIAL('ANN', 'BOB', 'CY');
+
+    DO I = 1 TO N;
+        P(I).NAME = NAMES(I);
+        P(I).AGE = 30 + I * I;
+        P(I).SCORE(1) = DECIMAL(I) * 1.5;
+        P(I).SCORE(2) = I * 2;
+    END;
+    DO I = 1 TO N;
+        PUT SKIP EDIT(P(I).NAME, P(I).AGE, P(I).SCORE(1), P(I).SCORE(2)) (A, F(3), 2 F(5,1));
+    END;
+    CALL OLDEST;
+
+OLDEST: PROCEDURE;
+    DECLARE (K, BEST) FIXED BINARY(31);
+
+    BEST = 1;
+    DO K = 2 TO HBOUND(P, 1);
+        IF P(K).AGE > P(BEST).AGE THEN BEST = K;
+    END;
+    PUT SKIP EDIT('oldest: ', TRIM(P(BEST).NAME), ', ', DIM(P.SCORE, 1), ' people, ', DIM(P.SCORE, 2), ' scores each')
+                 (A, A, A, F(1), A, F(1), A);
+END OLDEST;
+END PEOPLE;
+
+DEPTH: PROCEDURE(D);
+    DECLARE D FIXED BINARY(31);
+    DECLARE W(D) FIXED BINARY(31);
+
+    W = D;
+    IF D > 1 THEN CALL DEPTH(D - 1);
+    PUT SKIP EDIT('DEPTH ', D, ':', W) (A, F(1), A, 10 F(2));
+END DEPTH;
+
+EMPTY: PROCEDURE(Z);
+    DECLARE Z FIXED BINARY(31);
+    DECLARE E(Z) FIXED BINARY(31), E2(3:Z + 1) FIXED BINARY(31);
+
+    E = 7;
+    PUT SKIP EDIT('EMPTY: ', DIM(E, 1), ' and ', DIM(E2, 1), ', HBOUND ', HBOUND(E2, 1)) (A, F(1), A, F(1), A, F(1));
+END EMPTY;
+
+END DYNARRAY;

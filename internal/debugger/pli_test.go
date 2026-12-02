@@ -43,6 +43,13 @@ END DBGP;
 func pliDebugImage(t *testing.T, qualifiers string) string {
 	t.Helper()
 
+	return pliDebugImageOf(t, pliDebugSource, qualifiers)
+}
+
+// pliDebugImageOf is pliDebugImage of a program's source.
+func pliDebugImageOf(t *testing.T, source, qualifiers string) string {
+	t.Helper()
+
 	c := newRunnableConsole(t)
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 
@@ -51,7 +58,7 @@ func pliDebugImage(t *testing.T, qualifiers string) string {
 
 	file := func(name string) string { return filepath.Join(dir, name) }
 
-	if err := os.WriteFile(file("dbgp.pli"), []byte(pliDebugSource), 0o600); err != nil {
+	if err := os.WriteFile(file("dbgp.pli"), []byte(source), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -206,5 +213,84 @@ func TestPLIBreakAtLine(t *testing.T) {
 
 	if out := say(t, c, "EXAMINE/SOURCE .PC"); !strings.Contains(out, "K = K + 1;") {
 		t.Errorf("EXAMINE/SOURCE .PC:\n%s", out)
+	}
+}
+
+// pliDynamicSource has AUTOMATIC arrays whose bounds are computed when
+// their block starts: a two-dimensional array of scalars and an array of
+// structures with a member array, reached from a procedure nested in their
+// block (docs/planning/PHASE-133 - PLI milestone.md, subtask 3).
+const pliDynamicSource = `DYN: PROCEDURE OPTIONS(MAIN);
+    CALL WORK(3);
+WORK: PROCEDURE(N);
+    DECLARE (N, I, J) FIXED BINARY(31);
+    DECLARE M(N, 0:N) FIXED BINARY(31);
+    DECLARE 1 T(-1:N), 2 ID FIXED BINARY(15), 2 B(2) CHARACTER(2);
+    DO I = 1 TO N;
+        DO J = 0 TO N;
+            M(I, J) = 10 * I + J;
+        END;
+    END;
+    DO I = -1 TO N;
+        T(I).ID = I;
+        T(I).B(1) = 'x' || TRIM(CHARACTER(I + 1));
+        T(I).B(2) = 'y' || TRIM(CHARACTER(I + 1));
+    END;
+    CALL LOOK;
+LOOK: PROCEDURE;
+    PUT SKIP LIST(M(N, N));
+END LOOK;
+END WORK;
+END DYN;
+`
+
+// TestPLIDynamicArrays: stopped in LOOK, the debugger finds WORK's arrays
+// by the class A descriptors WORK's entry made, their bounds the
+// descriptor's: an element, a whole row and a whole array, an array of
+// structures' element and member, a DEPOSIT read back; SHOW SYMBOL says
+// where the array is described.
+func TestPLIDynamicArrays(t *testing.T) {
+	for _, qualifiers := range []string{"/NOOPTIMIZE", "/OPTIMIZE"} {
+		t.Run(qualifiers, func(t *testing.T) {
+			c, _ := runImage(t, pliDebugImageOf(t, pliDynamicSource, qualifiers), machine.RunOptions{Debug: machine.DebugOn})
+			dispatch(t, c, "SET BREAK DYN.WORK.LOOK")
+			dispatch(t, c, "GO")
+			dispatch(t, c, "SET LANGUAGE PLI")
+
+			for command, want := range map[string]string{
+				"EXAMINE M(2,3)":    `M(2,3):      23`,
+				"EXAMINE M(3,0)":    `M(3,0):      30`,
+				"EXAMINE T(-1).ID":  `T.ID(-1):    -1`,
+				"EXAMINE T(2).B(2)": `T.B(2,2):    'y3'`,
+			} {
+				got := strings.TrimSpace(say(t, c, command))
+				if strings.Join(strings.Fields(got), " ") != strings.Join(strings.Fields(want), " ") {
+					t.Errorf("%s: got %q, want %q", command, got, want)
+				}
+			}
+
+			if got := say(t, c, "EXAMINE M"); strings.Count(got, "\n") != 12 || !strings.Contains(got, "M(3,3):") {
+				t.Errorf("EXAMINE M: %q", got)
+			}
+
+			if got := say(t, c, "EXAMINE M(2,0:3)"); strings.Count(got, "\n") != 4 || !strings.Contains(got, "M(2,0):") {
+				t.Errorf("EXAMINE M(2,0:3): %q", got)
+			}
+
+			if got := say(t, c, "EXAMINE T(0)"); !strings.Contains(got, "T(0).ID:") || !strings.Contains(got, "T(0).B(2):") ||
+				strings.Contains(got, "T(0)T") {
+				t.Errorf("EXAMINE T(0): %q", got)
+			}
+
+			dispatch(t, c, "DEPOSIT M(1,2) = 99")
+
+			if got := strings.TrimSpace(say(t, c, "EVALUATE M(1,2)")); got != "99" {
+				t.Errorf("EVALUATE M(1,2) after DEPOSIT: %q", got)
+			}
+
+			if got := say(t, c, "SHOW SYMBOL/ADDRESS M"); !strings.Contains(got, "described by the class A descriptor at") {
+				t.Errorf("SHOW SYMBOL/ADDRESS M: %q", got)
+			}
+		})
 	}
 }

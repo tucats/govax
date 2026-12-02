@@ -469,6 +469,10 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 
 		switch {
 		case !ok:
+		case isAggregate(value) && isDynamicWhole(target):
+			a.notImpl(target.Position(), "an array assigned to a whole array whose bounds aren't constants (a scalar may be)")
+
+			ok = false
 		case isAggregate(value):
 			ok = a.aggregateAssign(target, value)
 		case target.Type().Kind == Structure:
@@ -621,6 +625,12 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
+		if isDynamicWhole(ref) && (ref.Type().Kind == Structure || inherits(ref.Sym)) {
+			a.notImpl(ref.Pos, "a whole array of structures whose bounds aren't constants as a target (its elements are)")
+
+			return nil
+		}
+
 		return ref
 	case *ast.Apply, *ast.Qualified, *ast.Locate:
 		switch r := a.ref(e).(type) {
@@ -629,6 +639,12 @@ func (a *analyzer) target(e ast.Expr) Expr {
 				return r
 			}
 		case *Ref:
+			if isDynamicWhole(r) && (r.Type().Kind == Structure || inherits(r.Sym)) {
+				a.notImpl(r.Pos, "a whole array of structures whose bounds aren't constants as a target (its elements are)")
+
+				return nil
+			}
+
 			if a.writable(r.Sym, r) {
 				return r
 			}
@@ -1108,7 +1124,7 @@ func (a *analyzer) generalDo(ds *DoSpec, v Expr, start, limit, step Expr) bool {
 // declared, each element of an array of structures in turn (17.1.2.1). A decimal constant stays decimal: it is written as FIXED
 // DECIMAL, in fewer columns than its binary conversion would take (A.5.2).
 func (a *analyzer) listItem(e ast.Expr) Expr {
-	value := a.aggregate(e)
+	value := a.aggregateDynamicOK(e)
 
 	switch t := value.Type(); t.Kind {
 	case Invalid:

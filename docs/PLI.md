@@ -1056,8 +1056,9 @@ in row-major order: the rightmost subscript varies fastest.
 (`%PLIG-E-SUBSCRIPTS`). A subscript is any FIXED BINARY expression or
 integer constant; one
 that is a constant is checked against its bounds when compiling
-(`%PLIG-E-SUBRANGE`), and one that isn't isn't checked at all: an
-element out of range is some other storage.
+(`%PLIG-E-SUBRANGE`), and one that isn't is checked only when the
+program is compiled `/CHECK=BOUNDS` (16.3): otherwise an element out of
+range is some other storage.
 
 A whole array, the name without subscripts, may be assigned and
 written:
@@ -1084,6 +1085,48 @@ dimension, an integer constant from 1 to the array's count of dimensions
 | `HBOUND(a, d)`, `LBOUND(a, d)` | dimension d's upper and lower bounds |
 
 With `GRID` as above, `DIM(GRID, 1)` is 11 and `LBOUND(GRID, 1)` is -5.
+
+**Bounds computed when the block starts.** An AUTOMATIC array's bounds
+may be expressions, which are evaluated each time its procedure or begin
+block starts (the manual's 10.1.1); the array keeps those bounds until
+the block ends, whatever happens to the expressions' variables after:
+
+```pli
+SOLVE: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE A(N, N) FLOAT BINARY(53), PIVOT(N) FIXED BINARY(31);
+    DECLARE 1 ROW(0:N), 2 KEY FIXED BINARY(31), 2 VALUE(3) FLOAT;
+    ...
+```
+
+Where the size is known only partway through a procedure, a begin block
+there makes the array:
+
+```pli
+COUNT = ...;
+BEGIN;
+    DECLARE WORK(COUNT) FLOAT BINARY(53);
+    ...
+END;
+```
+
+A bound may use parameters and variables of outer blocks, but not
+another variable of the array's own block, which has no value yet when
+the block starts (`%PLIG-E-BOUNDLOCAL`). An upper bound below its lower
+gives a dimension, and so the array, no elements. Each activation has
+its own: a procedure that calls itself gets an array of each call's
+size. The elements, the bound built-ins, `/CHECK=BOUNDS`, and the
+debugger all use the bounds the block started with. Such an array may be
+given a scalar whole (`A = 0`), read and written whole by GET and PUT,
+and passed to a parameter with `*` bounds (7.6) or to an ANY parameter;
+an array of structures may be used an element or a member at a time
+(`ROW(I).VALUE(2)`). Not yet accepted: assigning one whole array to
+another when either has computed bounds, an array of structures used
+whole, a member with computed bounds of its own (it would change its
+structure's size), elements whose own length is computed
+(`S(N) CHARACTER(N)`), unaligned bit strings, areas, INITIAL, and
+computed bounds on a BASED, CONTROLLED, or DEFINED array. A STATIC
+array's bounds must be constants (`%PLIG-E-BOUNDCONST`).
 
 ### 5.5 Structures
 
@@ -4536,9 +4579,13 @@ X:      5
   `SET SCOPE` picks the call level a bare name means.
 - **`SHOW SYMBOL/TYPE`**, under `SET LANGUAGE PLI`, lists PL/I names with
   their attributes, `/ADDRESS` where each is kept.
+- **Arrays whose bounds are computed** when their block starts are
+  found by the descriptor the block made, their bounds its own:
+  `EXAMINE A(2,3)`, `EXAMINE A`, `DEPOSIT`, and an array of structures'
+  elements and members.
 - **Not known** to the debugger: CONTROLLED and DEFINED variables, a
-  string whose length or an array whose bounds are computed when the block
-  starts, and an array parameter with `*` bounds. Compile with
+  string whose length is computed when the block starts, and an array
+  parameter with `*` bounds. Compile with
   `/NOOPTIMIZE` to follow the code most easily: under `/OPTIMIZE` a value
   may be kept in a register (which EXAMINE reads), and a statement's
   code moved.

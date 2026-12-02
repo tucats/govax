@@ -2,7 +2,8 @@
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
 (Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
-subtask 2, structures in ENTRY declarations, done 2026-12-01. Needs
+subtasks 2 and 3, structures in ENTRY declarations and AUTOMATIC arrays
+with computed bounds, done 2026-12-01. Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
 
@@ -172,7 +173,7 @@ preliminary subtasks (2 to 4):
    pieces, FCPLOT's samples and grid, FCMATRIX's LU) are just this;
    written around it, each would be BASED with an ALLOCATE and a FREE on
    every way out, errors among them. (The 1983 manual's 10.1.1: extents
-   of AUTOMATIC data are evaluated at block entry.)
+   of AUTOMATIC data are evaluated at block entry.) *(Done in subtask 3.)*
 3. **REFER'd array bounds in a BASED structure, and BASED arrays of
    structures with computed bounds.** `1 BLOCK BASED, 2 COUNT ..., 2
    CELL(N REFER(COUNT)), 3 RE ..., 3 IM ...` and `1 CELLS(N) BASED, 2
@@ -361,7 +362,7 @@ accepted.
    begin blocks, the bounds evaluated at block entry, of scalars,
    strings, and structures; HBOUND and the rest; `/CHECK`; the
    debugger's table (it marks such arrays unplaced today); a corpus
-   program; PLI.md's 5.4.
+   program; PLI.md's 5.4. (done 2026-12-01)
 4. **REFER'd arrays and BASED arrays of structures with computed bounds**
    (gap 3): a REFER'd array bound in a BASED structure, an array of
    structures among them, and a level-1 BASED array of structures whose
@@ -440,3 +441,39 @@ accepted.
   2-4-6, a minor structure as argument, an ENTRY variable and parameter;
   output worked by hand), both optimizer modes and paging modes. PLI.md's
   7.6 and 7.8, PLI-INTERNALS.md's new 17.1.
+- **2026-12-01:** The author gave leave to work through every remaining
+  subtask in order, committing each, and to stop when the phase is done.
+- **2026-12-01:** Subtask 3, AUTOMATIC arrays with computed bounds (A.2's
+  gap 2). Sema gives such an array `Array.Dynamic`, its bounds analyzed
+  once its block's declarations are read and its frame slot the address
+  of its first element; an array of structures has the major's
+  dimensions computed and its members' own constant (`Computed`, and
+  `ConstantDim` for the subscript checks and bound built-ins). The entry
+  code (`ir/lowerdynamic.go`) fills a class A descriptor in the frame
+  (bounds, extents not below 0, ARSIZE), takes the storage from the stack
+  for the block's life, and sets POINTER and A0; the array is then used
+  through the `*` parameters' code, which now reads either a passed
+  descriptor or the block's own (`descField`), so elements, DIMENSION,
+  LBOUND, HBOUND, `/CHECK=BOUNDS`, and passing to `X(*)` came with it; a
+  member's place is `dynamicElem`'s. Whole-array uses: a scalar assigned,
+  GET and PUT items, an argument (`X(*)` or ANY); `eachElement` takes its
+  count as a value. The debugger's table places the array by its
+  descriptor (`G:n`, FORTRAN's DescribedFrame) with its computed bounds
+  `?:?`, and the PL/I side reads them (`pliDescribed`). Found and fixed on
+  the way: (1) a BASED, CONTROLLED, or DEFINED array with computed bounds
+  was marked broken with no message, so its statements were dropped and
+  the program compiled clean (the survey's A.2 took that for working);
+  it is NOTIMPL now, BASED's left to subtask 4. (2) The debugger named an
+  array of structures' element's members `T(0)T.ID` (`pliLeaves` trimmed
+  the structure's name from a name with subscripts); now `T(0).ID`.
+  NOTIMPL, with messages: elements of computed length (`S(N)
+  CHARACTER(N)`), unaligned bits, areas, INITIAL, a member with computed
+  bounds of its own, whole-array assignment of an array, and whole arrays
+  of structures. *Unconfirmed* (the manual doesn't say): an upper bound
+  below its lower makes an empty dimension, not an error. Tests: sema's
+  `dynarrays` golden; the corpus's `dynarray` (both optimizer modes, both
+  paging modes; output worked by hand); `checks` in the `/CHECK` variants
+  (a computed lower bound, an array of structures' bound, a member's own
+  dimension); the debugger's `TestPLIDynamicArrays`. PLI.md's 5.4 (and
+  16.5's list), PLI-INTERNALS.md's 17.2.
+

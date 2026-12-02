@@ -43,6 +43,7 @@ import (
 const (
 	dscPointer    = 4
 	dscAflags     = 10
+	dscArsize     = 12
 	dscA0         = 16
 	dscM1         = 20
 	flagColumn    = 0x20
@@ -53,23 +54,38 @@ const (
 
 // starSlots are a parameter with * bounds' slots besides its own (which
 // holds the first element's address): its descriptor's address, A0, and
-// each dimension's stride in elements.
+// each dimension's stride in elements. An array whose bounds are computed
+// at its block's entry (lowerdynamic.go) has its descriptor itself, own,
+// in place of desc, and its count of elements.
 type starSlots struct {
-	desc, a0 *Slot
-	strides  []*Slot
+	desc, a0   *Slot
+	own, count *Slot
+	strides    []*Slot
 }
 
-// starInfo is a parameter with * bounds' slots, made the first time (a
-// parameter of several entry points has one set).
+// starInfo is a parameter with * bounds' slots, or an array's whose bounds
+// are computed, made the first time (a parameter of several entry points
+// has one set).
 func (l *lowerer) starInfo(sym *sema.Symbol) *starSlots {
 	if info := l.ctx.stars[sym]; info != nil {
 		return info
 	}
 
-	info := &starSlots{
-		desc: l.hold(Control, 4, "the descriptor's address of "+sym.Name),
-		a0:   l.hold(Control, 4, "the address of element (0, ...) of "+sym.Name),
+	info := &starSlots{}
+
+	if sym.Array.Dynamic {
+		size := dscM1 + 12*len(sym.Array.Bounds)
+		info.own = l.hold(Control, size, "the class A descriptor of "+sym.Name)
+		info.count = l.hold(Control, 4, "the count of "+sym.Name+"'s elements")
+
+		if slot := l.vars[sym]; slot != nil {
+			slot.Described = info.own
+		}
+	} else {
+		info.desc = l.hold(Control, 4, "the descriptor's address of "+sym.Name)
 	}
+
+	info.a0 = l.hold(Control, 4, "the address of element (0, ...) of "+sym.Name)
 
 	for range sym.Array.Bounds {
 		info.strides = append(info.strides, l.hold(Control, 4, "a stride of "+sym.Name+", in elements"))
@@ -82,6 +98,24 @@ func (l *lowerer) starInfo(sym *sema.Symbol) *starSlots {
 	l.ctx.stars[sym] = info
 
 	return info
+}
+
+// descField is a field of an array's class A descriptor, offset bytes
+// in: its argument's, through the address its slot holds, for a parameter
+// with * bounds; its own, in its block's frame, for an array whose bounds
+// are computed.
+func (l *lowerer) descField(info *starSlots, offset int) Mem {
+	if info.own != nil {
+		m := l.at(info.own)
+		m.Offset += offset
+
+		return m
+	}
+
+	m := l.at(info.desc)
+	m.Deferred, m.Offset = true, offset
+
+	return m
 }
 
 // at is a slot's place from this routine: its own, or an outer block's
@@ -153,9 +187,7 @@ func (l *lowerer) starElem(e *sema.Elem) Mem {
 			// The bounds are the argument's, in its descriptor after the
 			// multipliers (starBound).
 			n := len(e.Sym.Array.Bounds)
-			lower, upper := l.at(info.desc), l.at(info.desc)
-			lower.Deferred, lower.Offset = true, dscM1+4*n+8*k
-			upper.Deferred, upper.Offset = true, dscM1+4*n+8*k+4
+			lower, upper := l.descField(info, dscM1+4*n+8*k), l.descField(info, dscM1+4*n+8*k+4)
 
 			v = l.checkedLong(v, "a subscript")
 			l.checkRange(v, &Load{From: lower, W: Long}, &Load{From: upper, W: Long}, subrangeCode(k))
@@ -175,11 +207,16 @@ func (l *lowerer) starElem(e *sema.Elem) Mem {
 	return m
 }
 
-// starBound is DIMENSION, HBOUND, or LBOUND of an array with * bounds:
-// the dimension's multiplier, or a bound from the descriptor's bounds
-// after the multipliers.
+// starBound is DIMENSION, HBOUND, or LBOUND of an array with * bounds, or
+// of one whose bounds are computed: the dimension's multiplier, or a bound
+// from the descriptor's bounds after the multipliers. A member of an array
+// of structures whose bounds are computed has its major's descriptor.
 func (l *lowerer) starBound(e *sema.BuiltinCall) Value {
 	sym := e.Args[0].(*sema.Ref).Sym
+	if sym.Member != nil {
+		sym = sym.Member.Major
+	}
+
 	info := l.starInfo(sym)
 	n := len(sym.Array.Bounds)
 	k := int(constValue(e.Args[1].(*sema.Const))) - 1
@@ -193,10 +230,7 @@ func (l *lowerer) starBound(e *sema.BuiltinCall) Value {
 		offset = dscM1 + 4*n + 8*k + 4
 	}
 
-	m := l.at(info.desc)
-	m.Deferred, m.Offset = true, offset
-
-	return &Load{From: m, W: Long}
+	return &Load{From: l.descField(info, offset), W: Long}
 }
 
 // arrayDescArg is an array's argument to a parameter with * bounds: the
@@ -208,6 +242,10 @@ func (l *lowerer) arrayDescArg(v sema.Expr) Value {
 	sym := v.(*sema.Ref).Sym
 	if sym.Array.Star {
 		return &Load{From: l.at(l.starInfo(sym).desc), W: Long}
+	}
+
+	if sym.Array.Dynamic {
+		return &Addr{Of: l.at(l.starInfo(sym).own)}
 	}
 
 	t := sym.Type

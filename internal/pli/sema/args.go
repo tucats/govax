@@ -88,7 +88,7 @@ func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argumen
 		return a.starArgument(name, n, v, p)
 	}
 
-	if isStarWhole(v) {
+	if isStarWhole(v) || isDynamicWhole(v) {
 		// Its bounds aren't known until the program runs, so a parameter
 		// of constant bounds can't be checked against them.
 		a.report("TOPOLOGY", v.Position(), n, name)
@@ -186,6 +186,8 @@ func byReference(v Expr, pt Type) bool {
 // variables whose n is one, which its entry code computes (Phase 125's
 // A.7): FIXED BINARY(31) integers.
 func (a *analyzer) extents(block *Block) {
+	a.dynamicBounds(block)
+
 	for _, sym := range block.Symbols {
 		if sym.ExtentAST != nil {
 			sym.Extent = a.toBinary(a.integer(a.expr(sym.ExtentAST)))

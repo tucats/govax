@@ -478,8 +478,8 @@ func (a *analyzer) anyArgument(x ast.Expr, p *Symbol) (*Argument, bool) {
 	}
 
 	v := a.aggregateStarOK(x)
-	if desc && isStarWhole(v) {
-		a.notImpl(v.Position(), "DESCRIPTOR of an array with * bounds")
+	if desc && (isStarWhole(v) || isDynamicWhole(v)) {
+		a.notImpl(v.Position(), "DESCRIPTOR of an array whose bounds aren't constants")
 
 		return &Argument{Param: p}, false
 	}

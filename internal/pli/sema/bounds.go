@@ -35,8 +35,9 @@ func init() {
 // array a reference to a whole array (BOUNDARRAY if not), d its dimension
 // (BOUNDDIM if not an integer constant in range). A parameter with *
 // bounds has its argument's, which the program reads from the descriptor
-// it was passed (a BuiltinCall of FnDimension, FnHbound, or FnLbound,
-// Args the array and the dimension).
+// it was passed, and an array whose bounds are computed at its block's
+// entry its own, from the descriptor its block made (a BuiltinCall of
+// FnDimension, FnHbound, or FnLbound, Args the array and the dimension).
 func (a *analyzer) boundBuiltin(c *builtinCall) Expr {
 	if !a.argCount(c, 2, 2) {
 		return &broken{pos: c.pos}
@@ -62,7 +63,7 @@ func (a *analyzer) boundBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	if arr.Star {
+	if !arr.ConstantDim(int(d - 1)) {
 		fn := map[string]Fn{"DIMENSION": FnDimension, "HBOUND": FnHbound, "LBOUND": FnLbound}[c.name]
 		dim := &Const{T: Binary(MaxBinary), Value: big.NewInt(d), Pos: c.args[1].Position(), Converted: true}
 

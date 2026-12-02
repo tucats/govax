@@ -187,6 +187,12 @@ type Slot struct {
 	// variable's place is reached through it (Mem.Deferred).
 	Indirect bool
 
+	// Described is the class A descriptor of an array whose bounds are
+	// computed at its block's entry (lowerdynamic.go), set on the array's
+	// own slot, which holds its first element's address: where the
+	// debugger's table says the array is described.
+	Described *Slot
+
 	// Arg, when it isn't 0, makes the slot the argument list's longword
 	// Arg, 4*Arg(AP), not a place in the frame: a parameter's address read
 	// where the caller put it, which /OPTIMIZE's linkage pass makes of a

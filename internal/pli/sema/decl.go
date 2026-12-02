@@ -210,22 +210,34 @@ func (a *analyzer) settle(sym *Symbol) {
 		return
 	}
 
-	// An array whose bounds the program computes is Phase 125's: its
-	// frame is sized at entry. A BASED, CONTROLLED, or DEFINED one is
-	// NOTIMPL for its storage class, by attributes.
+	// An AUTOMATIC array whose bounds the program computes gets them, and
+	// its storage, when its block starts (dynamicArray). A BASED,
+	// CONTROLLED, or DEFINED one is NOTIMPL.
+	dynamic := false
+
 	if set.RunTimeBounds && !set.Broken {
 		a.boundsLocal(sym)
 
-		if !set.Broken && set.Storage == AutomaticStorage {
-			a.notImpl(sym.Pos, "an array with bounds that aren't constants")
-		}
+		switch {
+		case set.Broken:
+			sym.broken = true
+		case set.Storage == AutomaticStorage:
+			dynamic = true
+		default:
+			class := map[Storage]string{BasedStorage: "BASED", ControlledStorage: "CONTROLLED", DefinedStorage: "DEFINED"}[set.Storage]
+			a.notImpl(sym.Pos, "a "+class+" array whose bounds aren't constants")
 
-		sym.broken = true
+			sym.broken = true
+		}
 	}
 
 	a.attributes(sym, set)
 
-	if set.Bounds != nil && !sym.broken {
+	switch {
+	case set.Bounds == nil || sym.broken:
+	case dynamic:
+		a.dynamicArray(sym, set)
+	default:
 		a.layoutArray(sym, set)
 	}
 
@@ -497,6 +509,10 @@ func (a *analyzer) layout(block *Block) {
 	// leave a gap below it.
 	for _, sym := range vars {
 		align := sym.Type.Align()
+		if sym.Array != nil && sym.Array.Dynamic {
+			align = 4 // its slot holds an address
+		}
+
 		size = (size + sym.Size() + align - 1) / align * align
 		sym.Offset = -size
 	}

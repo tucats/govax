@@ -1,0 +1,20 @@
+SQ:   0   1   4  -1
+bounds 0:3, 4 elements
+N is now 8, HBOUND still 3
+SHOW: 0 to 3, total 4
+SQ:   5   6   7   8
+row 1:  12  13  14
+row 2:  22  23  24
+G: 12 13 14 22 23 24
+G:  0  0  0  0  0 99
+ANN   31  1.5  2.0
+BOB   34  3.0  4.0
+CY    39  4.5  6.0
+oldest: CY, 3 people, 2 scores each
+DEPTH 1: 1
+DEPTH 2: 2 2
+DEPTH 3: 3 3 3
+DEPTH 4: 4 4 4 4
+BIG: 10000 elements, the last 1000
+EMPTY: 0 and 0, HBOUND 1
+  $STATUS == "%X00000001"

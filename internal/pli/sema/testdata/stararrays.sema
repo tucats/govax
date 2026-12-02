@@ -47,5 +47,5 @@
 23:5 NOTIMPL a whole array with * bounds as a target (its elements are) is not implemented yet
 24:9 NOTIMPL a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
 25:14 NOTIMPL a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
-26:28 NOTIMPL DESCRIPTOR of an array with * bounds is not implemented yet
+26:28 NOTIMPL DESCRIPTOR of an array whose bounds aren't constants is not implemented yet
 27:16 BOUNDDIM DIMENSION's second argument must be an integer constant from 1 to the array's 1 dimensions (19.2)

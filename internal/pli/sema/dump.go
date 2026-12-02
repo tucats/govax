@@ -121,7 +121,7 @@ func member(m *Symbol) string {
 	case m.broken:
 		text += "  (broken)"
 	case m.Array != nil:
-		text += fmt.Sprintf("  %s %s  %s %s  origin %d", m.Array, m.Type, strideWord(m.Array), joinInts(m.Array.Strides), m.Array.Origin)
+		text += fmt.Sprintf("  %s %s  %s", m.Array, m.Type, layoutText(m.Array))
 	default:
 		text += "  " + m.Type.String()
 	}
@@ -144,6 +144,23 @@ func member(m *Symbol) string {
 
 	if m.broken && m.Attributes != nil {
 		text += "  [" + m.Attributes.String() + "]"
+	}
+
+	return text
+}
+
+// layoutText is an array's strides and origin as the dump writes them;
+// an array whose bounds are computed at its block's entry says so, and
+// gives a member's own dimensions' strides and origin, which are
+// constants (0 for each computed dimension).
+func layoutText(arr *Array) string {
+	text := fmt.Sprintf("%s %s  origin %d", strideWord(arr), joinInts(arr.Strides), arr.Origin)
+
+	switch {
+	case arr.Dynamic && arr.Computed == len(arr.Bounds):
+		return "computed at entry"
+	case arr.Dynamic:
+		return "computed at entry, then " + text
 	}
 
 	return text
@@ -189,8 +206,8 @@ func symbol(sym *Symbol) string {
 	case sym.broken:
 		text = sym.Name + "  (broken)"
 	case sym.Array != nil:
-		text = fmt.Sprintf("%s  %s %s  %s %s  origin %d  %s",
-			sym.Name, sym.Array, sym.Type, strideWord(sym.Array), joinInts(sym.Array.Strides), sym.Array.Origin, sym.placeText())
+		text = fmt.Sprintf("%s  %s %s  %s  %s",
+			sym.Name, sym.Array, sym.Type, layoutText(sym.Array), sym.placeText())
 	default:
 		text = fmt.Sprintf("%s  %s  %s", sym.Name, sym.Type, sym.placeText())
 	}

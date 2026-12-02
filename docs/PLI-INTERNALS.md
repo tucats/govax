@@ -3159,8 +3159,8 @@ not on its PROCEDURE or BEGIN line (`plilines.go`).
 ### 16.6 What the phase leaves for later
 
 The debugger doesn't yet reach CONTROLLED or DEFINED variables, a string
-or array whose extent is computed at block entry, or an array parameter
-with `*` bounds; nor a register value in an outer call level's frame, nor
+whose extent is computed at block entry (an array's is reached since
+Phase 133, 17.2), or an array parameter with `*` bounds; nor a register value in an outer call level's frame, nor
 SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. The optimizer
 keeps every `/CHECK` check. Real DST records of the PL/I source, and an
 object writer that doesn't go through MACRO, are future work.
@@ -3223,4 +3223,77 @@ error), and the modules corpus's `structargs`, three compilations
 passing complex values, a nested record, a minor structure, and an
 array of structures, through ENTRY constants, an ENTRY variable, and an
 ENTRY parameter, in both optimizer modes and paging modes.
+
+### 17.2 Arrays whose bounds are computed at block entry
+
+PCALC's work arrays (the numeric methods' pieces, a plot's samples, a
+matrix's LU factors) have sizes known only when the work starts. In
+PL/I that is an AUTOMATIC array whose bounds are expressions, `DECLARE
+LU(N, N) FLOAT BINARY(53)`, evaluated each time its block starts (the
+1983 manual's 10.1.1). A frame's size is fixed when the program is
+compiled, so such an array can't live in the frame; its storage comes
+from the stack, as an AUTOMATIC `CHARACTER(N)` string's already did.
+
+**Sema** gives the array an `Array` with `Dynamic` set
+(`sema/arrays.go`): its bounds stay expressions, analyzed once the
+block's declarations are read (`dynamicBounds`, each made FIXED
+BINARY(31)), and the variable's frame slot is a longword, the address of
+its first element. `BOUNDLOCAL`, the rule that a bound may not use a
+variable of the array's own block, was already there. An array of
+structures is the same, the major structure's dimensions computed and
+its members' own dimensions constant: `arrayNode` leaves the computed
+dimensions' strides for run time and keeps a member's own, and each
+member's `Array` says how many of its dimensions, the first, are the
+major's (`Computed`). `Array.ConstantDim(i)` is what the constant
+subscript check and the bound built-ins ask, so `HBOUND(T.W, 2)` of a
+member's own dimension is still folded, and `HBOUND(T, 1)` is a
+`BuiltinCall` read when the program runs. A whole such array is
+accepted only where the code that walks it can take a count found at
+run time: a scalar assigned to it, a GET or PUT item, an argument (to
+`X(*)` or ANY), and the bound built-ins; elsewhere it is NOTIMPL, as a
+`*` array's whole use is.
+
+**The entry code** (`ir/lowerdynamic.go`) does for the block's own array
+what a caller does for a `*` parameter: the bounds are computed and
+stored in a class A descriptor in the frame (14.4 has its layout), each
+dimension's extent made (upper - lower + 1, not below 0), the strides by
+rows counted in elements, the count and DSC$L_ARSIZE worked out, that
+many bytes taken from the stack (`StackAlloc`), and DSC$A_POINTER and A0
+set. The block's RET gives the stack back, so a begin block in a loop
+leaves it as it found it. From there the array is a `*` parameter whose
+descriptor is in its own frame: `starInfo` holds the descriptor itself
+(`own`) in place of a descriptor's address, and `descField` gives a
+field either way, so `starElem`'s element places, `starBound`'s
+built-ins, and the `/CHECK` range tests serve both, and passing the
+array to an `X(*)` parameter passes the address of its own descriptor.
+A member of an array of structures has a place of its own
+(`dynamicElem`): A0 plus the computed subscripts times their strides in
+structures, times the structure's size, plus the member's offset and its
+own constant dimensions' share. A whole array's loops (`eachElement`)
+take their count as a value now, the count slot's for these arrays.
+
+**The debugger** finds the array by its descriptor: the table's V line
+gives the place `G:n`, the descriptor n bytes from FP (the kind FORTRAN's
+Fortran 90 dynamic arrays use), and its computed bounds as `?:?`. The
+PL/I side reads the descriptor's bounds and multipliers, makes the
+strides by rows from the element's size, and walks the elements as any
+array's (`pliDescribed`). Under `/OPTIMIZE` the first element's address
+may live in a register, but the descriptor is always in the frame, so
+the table never points at the register.
+
+Not yet: an array of strings whose length is computed too, unaligned bit
+strings, areas, INITIAL, whole-array assignment between arrays, whole
+arrays of structures, a member with computed bounds of its own, and
+BASED, CONTROLLED, or DEFINED arrays with computed bounds (subtask 4
+takes BASED ones). The last were broken silently before: the declaration
+was marked wrong with no message, so every statement using the array
+was dropped and the program compiled clean. They are NOTIMPL now.
+
+How it is tested: `sema/testdata/dynarrays.pli` (layouts and every
+refusal); the corpus's `dynarray` (a parameter's bounds held at entry,
+whole-array GET, PUT, and assignment, a `*` parameter, two dimensions, an
+array of structures read from a nested procedure, recursion, a begin
+block in a loop, empty arrays), in both optimizer modes and both paging
+modes; the `/CHECK` variants' `checks`, three subscripts out of a
+computed array's bounds; and the debugger's `TestPLIDynamicArrays`.
 

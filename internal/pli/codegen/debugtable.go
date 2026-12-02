@@ -51,7 +51,9 @@ func (g *routineGen) writeTable(w *macgen.Writer) {
 	}
 
 	for _, s := range r.Registers {
-		if !g.isVariable(s) {
+		// An array whose bounds are computed is found by its descriptor,
+		// in the frame, wherever its first element's address is kept.
+		if !g.isVariable(s) || s.Sym.Array != nil && s.Sym.Array.Dynamic {
 			continue
 		}
 
@@ -95,8 +97,14 @@ func (g *routineGen) isVariable(s *ir.Slot) bool {
 }
 
 // frameOrThrough is a frame slot's place: the variable there, or at the
-// address there (a parameter's, a run-time length string's).
+// address there (a parameter's, a run-time length string's), or described
+// by the class A descriptor its block made for it (an array whose bounds
+// are computed at its block's entry).
 func frameOrThrough(s *ir.Slot) dbgtable.Place {
+	if s.Described != nil {
+		return dbgtable.Place{Kind: dbgtable.DescribedFrame, N: s.Described.Offset}
+	}
+
 	if s.Indirect {
 		return dbgtable.Place{Kind: dbgtable.ThroughFrame, N: s.Offset}
 	}
@@ -110,8 +118,11 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 	v := tableVar(sym)
 	v.Routine, v.Name, v.Place, v.Reachable = g.r.Name, sym.Name, place, place.Kind != 0
 
-	// A run-time extent or * bounds the table can't describe yet.
-	if a := sym.Attributes; a != nil && (a.RunTimeExtent || a.RunTimeBounds) || sym.Array != nil && sym.Array.Star {
+	// A run-time extent or * bounds the table can't describe yet; an
+	// array whose bounds are computed at its block's entry is described
+	// by its descriptor.
+	described := sym.Array != nil && sym.Array.Dynamic && place.Kind == dbgtable.DescribedFrame
+	if a := sym.Attributes; a != nil && (a.RunTimeExtent || a.RunTimeBounds && !described) || sym.Array != nil && sym.Array.Star {
 		v.Reachable = false
 	}
 
@@ -143,11 +154,17 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 func tableVar(sym *sema.Symbol) *dbgtable.PLIVar {
 	v := &dbgtable.PLIVar{Type: typeCode(sym), Size: elementSize(sym)}
 
+	// A dimension whose bounds are computed at its block's entry is ?:?,
+	// its stride 0: the debugger finds both in the array's descriptor.
 	if a := sym.Array; a != nil && !a.Star {
 		for i, b := range a.Bounds {
-			v.Bounds = append(v.Bounds, dbgtable.Bound{Lower: int(b.Lower), Upper: int(b.Upper), Known: !b.Star})
+			known := a.ConstantDim(i)
+			v.Bounds = append(v.Bounds, dbgtable.Bound{Lower: int(b.Lower), Upper: int(b.Upper), Known: known})
 
-			if i < len(a.Strides) {
+			switch {
+			case !known:
+				v.Strides = append(v.Strides, 0)
+			case i < len(a.Strides):
 				v.Strides = append(v.Strides, int(a.Strides[i]))
 			}
 		}

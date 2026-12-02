@@ -346,19 +346,40 @@ func (d *Debugger) pliReference(item string, based *uint32) ([]pliPlace, bool, e
 		return nil, false, nil
 	}
 
-	place := pliPlace{name: strings.ToUpper(path) + strings.Join(names, "."), v: v}
-
 	top := v
 	if major != nil {
 		top = major
-		place.major, place.offset = major, v.Offset
-	} else if v.Type == "S" {
-		place.major = v
 	}
 
 	addr, reg, length, err := d.pliStorage(top, scope, based)
 	if err != nil {
 		return nil, true, err
+	}
+
+	// An array whose bounds are computed at its block's entry: the table
+	// doesn't know its bounds, but its descriptor does.
+	if top.Place.Kind == dbgtable.DescribedFrame && based == nil {
+		if v, err = d.pliDescribed(top, v, addr); err != nil {
+			return nil, true, err
+		}
+
+		if major != nil {
+			if major, err = d.pliDescribed(top, major, addr); err != nil {
+				return nil, true, err
+			}
+		}
+
+		if addr, err = d.long(addr + 4); err != nil { // DSC$A_POINTER
+			return nil, true, err
+		}
+	}
+
+	place := pliPlace{name: strings.ToUpper(path) + strings.Join(names, "."), v: v}
+
+	if major != nil {
+		place.major, place.offset = major, v.Offset
+	} else if v.Type == "S" {
+		place.major = v
 	}
 
 	place.addr, place.reg, place.length = addr+uint32(place.offset/8), reg, length
@@ -373,6 +394,61 @@ func (d *Debugger) pliReference(item string, based *uint32) ([]pliPlace, bool, e
 	}
 
 	return d.pliElements(place, v, subs)
+}
+
+// pliDescribed is v, a variable or a member of top, with the bounds and
+// strides of the dimensions its table line leaves unknown (?:?) taken from
+// top's class A descriptor, at desc: each dimension's bounds after the
+// multipliers, and its stride in bytes made from the multipliers by rows
+// from top's element size. A member's own dimensions follow, as the table
+// has them.
+func (d *Debugger) pliDescribed(top, v *dbgtable.PLIVar, desc uint32) (*dbgtable.PLIVar, error) {
+	head, err := d.Machine.ReadBytes(desc, 20)
+	if err != nil {
+		return nil, err
+	}
+
+	n := int(head[11]) // DSC$B_DIMCT
+	if n > len(v.Bounds) {
+		return v, nil
+	}
+
+	extents := make([]int, n)
+	out := *v
+	out.Bounds = append([]dbgtable.Bound(nil), v.Bounds...)
+	out.Strides = append([]int(nil), v.Strides...)
+
+	for k := range n {
+		m, err := d.long(desc + 20 + 4*uint32(k))
+		if err != nil {
+			return nil, err
+		}
+
+		lo, err := d.long(desc + 20 + 4*uint32(n) + 8*uint32(k))
+		if err != nil {
+			return nil, err
+		}
+
+		hi, err := d.long(desc + 20 + 4*uint32(n) + 8*uint32(k) + 4)
+		if err != nil {
+			return nil, err
+		}
+
+		extents[k] = int(int32(m))
+		out.Bounds[k] = dbgtable.Bound{Lower: int(int32(lo)), Upper: int(int32(hi)), Known: true}
+	}
+
+	stride := top.Size
+
+	for k := n - 1; k >= 0; k-- {
+		if k < len(out.Strides) {
+			out.Strides[k] = stride
+		}
+
+		stride *= extents[k]
+	}
+
+	return &out, nil
 }
 
 // splitTopLevel splits a subscript list at its commas outside parentheses.
@@ -429,7 +505,8 @@ func (d *Debugger) pliStorage(v *dbgtable.PLIVar, s pliScope, based *uint32) (ad
 
 		return 0, false, 0, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
 
-	case dbgtable.Frame:
+	case dbgtable.Frame, dbgtable.DescribedFrame:
+		// A DescribedFrame's is its descriptor's: pliReference reads it.
 		if err := frameNeeded(); err != nil {
 			return 0, false, 0, err
 		}
@@ -779,15 +856,15 @@ func pliLeaves(places []pliPlace) []pliPlace {
 			prefix = p.v.Name
 		}
 
-		head := strings.TrimSuffix(p.name, prefix)
-
+		// A member's name is the place's, subscripts and all (T(2)), then
+		// the rest of its path (.ID).
 		for _, m := range p.major.Members {
 			if m.Type == "S" || !strings.HasPrefix(m.Path, prefix+".") {
 				continue
 			}
 
 			leaf := p
-			leaf.v, leaf.name, leaf.length = m, head+m.Path, m.Size
+			leaf.v, leaf.name, leaf.length = m, p.name+strings.TrimPrefix(m.Path, prefix), m.Size
 			total := p.bit + (m.Offset - p.offset)
 			leaf.addr, leaf.bit = p.addr+uint32(total/8), total%8
 
@@ -1192,6 +1269,8 @@ func pliPlaceText(v *dbgtable.PLIVar) string {
 		return fmt.Sprintf("at the address in R%d", p.N)
 	case dbgtable.Based:
 		return "based, at the address in " + p.Symbol
+	case dbgtable.DescribedFrame:
+		return fmt.Sprintf("described by the class A descriptor at %d(FP)", p.N)
 	}
 
 	return p.String()

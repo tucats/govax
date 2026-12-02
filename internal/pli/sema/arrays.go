@@ -58,6 +58,17 @@ type Bound struct {
 // has Star set and no strides, origin, or count: its bounds and its
 // elements' places are its argument's, which a class A descriptor gives
 // when the program runs (docs/planning/PHASE-130 - PLI and VMS.md, A.11).
+//
+// An AUTOMATIC array whose bounds are expressions (10.1.1: "the extents of
+// automatic data are evaluated at block entry") has Dynamic set: its first
+// Computed dimensions are its own, or, for a member of an array of
+// structures, its major structure's, and their bounds, strides, and count
+// are found when its block starts, in the class A descriptor its block
+// keeps for it (Lower and Upper are the major's bound expressions, each a
+// FIXED BINARY(31) value, set on the major's Array alone). Any dimensions
+// after them are a member's own, of constant bounds, with their strides
+// and their share of the origin in Strides and Origin. A whole such array
+// is its elements, one after another, from the first.
 type Array struct {
 	Bounds  []Bound
 	Strides []int64
@@ -65,6 +76,21 @@ type Array struct {
 	Count   int64
 	Bits    bool
 	Star    bool
+
+	Dynamic      bool
+	Computed     int
+	Lower, Upper []Expr
+}
+
+// Described reports whether an array's bounds are found when the program
+// runs, in a class A descriptor: its argument's (*) or its own (Dynamic).
+func (arr *Array) Described() bool {
+	return arr.Star || arr.Dynamic
+}
+
+// ConstantDim reports whether dimension i's bounds are constants.
+func (arr *Array) ConstantDim(i int) bool {
+	return !arr.Star && (!arr.Dynamic || i >= arr.Computed)
 }
 
 // newArray lays out an array of elements of size bytes with constant
@@ -443,7 +469,7 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 			continue
 		}
 
-		if c, isConst := value.(*Const); isConst && !arr.Star {
+		if c, isConst := value.(*Const); isConst && arr.ConstantDim(i) {
 			b := arr.Bounds[i]
 			if !c.Value.IsInt64() || c.Value.Int64() < b.Lower || c.Value.Int64() > b.Upper {
 				a.report("SUBRANGE", c.Pos, c.Value.String(), i+1, sym.QualifiedName(), b.Lower, b.Upper)
@@ -473,15 +499,38 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 // assignment's value, a PUT LIST item. Anything else is an expression, as
 // expr types it.
 func (a *analyzer) aggregate(e ast.Expr) Expr {
-	r := a.aggregateStarOK(e)
+	return a.aggregateChecked(a.aggregateStarOK(e))
+}
 
+// aggregateChecked is aggregate's check of a reference already typed.
+func (a *analyzer) aggregateChecked(r Expr) Expr {
 	if isStarWhole(r) {
 		a.notImpl(r.Position(), "a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are)")
 
 		return &broken{pos: r.Position()}
 	}
 
+	if isDynamicWhole(r) {
+		a.notImpl(r.Position(), "a whole array whose bounds aren't constants used here (its elements, an argument, "+
+			"a scalar assigned to it, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are)")
+
+		return &broken{pos: r.Position()}
+	}
+
 	return r
+}
+
+// aggregateDynamicOK is aggregate allowing a whole array of scalars whose
+// bounds are computed at its block's entry: a GET's or PUT's item, which
+// is its elements one after another.
+func (a *analyzer) aggregateDynamicOK(e ast.Expr) Expr {
+	r := a.aggregateStarOK(e)
+
+	if isDynamicWhole(r) && r.Type().Kind != Structure && !inherits(nodeOf(r)) {
+		return r
+	}
+
+	return a.aggregateChecked(r)
 }
 
 // aggregateStarOK is aggregate allowing a whole array with * bounds: an
@@ -577,6 +626,74 @@ func (a *analyzer) starArray(sym *Symbol, set *Attributes, pos source.Pos) {
 	}
 
 	sym.broken = true
+}
+
+// dynamicArray gives an AUTOMATIC array of scalars whose bounds are
+// expressions its Array, Dynamic, or reports what such an array can't be
+// yet (NOTIMPL): elements whose size is computed too, unaligned bit
+// strings (packed, so not a whole number of bytes), areas (each made empty
+// at entry), or INITIAL.
+func (a *analyzer) dynamicArray(sym *Symbol, set *Attributes) {
+	t := sym.Type
+
+	switch {
+	case t.Kind == Bit && !set.Aligned:
+		a.notImpl(sym.Pos, "an array of unaligned bit strings whose bounds aren't constants")
+	case t.Star:
+		a.notImpl(sym.Pos, "an array of strings whose length is computed, with bounds that aren't constants")
+	case t.Kind == AreaValue:
+		a.notImpl(sym.Pos, "an array of areas whose bounds aren't constants")
+	case set.word(fieldInitial) != nil:
+		a.notImpl(set.word(fieldInitial).Pos, "INITIAL of an array whose bounds aren't constants")
+	default:
+		sym.Array = &Array{Bounds: set.Bounds, Dynamic: true, Computed: len(set.Bounds)}
+
+		return
+	}
+
+	sym.broken = true
+	sym.Type = invalid
+}
+
+// dynamicBounds analyzes the bound expressions of a block's arrays whose
+// bounds are computed at its entry (Dynamic), the major structure's for
+// an array of structures: each a FIXED BINARY(31) integer, a constant
+// bound a constant.
+func (a *analyzer) dynamicBounds(block *Block) {
+	for _, sym := range block.Symbols {
+		arr := sym.Array
+		if sym.broken || arr == nil || !arr.Dynamic || sym.Member != nil && sym.Member.Parent != nil {
+			continue
+		}
+
+		bound := func(e ast.Expr, value int64, pos source.Pos) Expr {
+			if e == nil {
+				return &Const{T: Binary(MaxBinary), Value: big.NewInt(value), Pos: pos, Converted: true}
+			}
+
+			v := a.toBinary(a.integer(a.expr(e)))
+			if t := v.Type(); t.Kind != Invalid && !t.IsInteger() {
+				a.report("NOTINT", v.Position(), "this "+t.String()+" value")
+			}
+
+			return v
+		}
+
+		arr.Lower, arr.Upper = nil, nil
+
+		for _, b := range arr.Bounds[:arr.Computed] {
+			arr.Lower = append(arr.Lower, bound(b.LowerExpr, b.Lower, sym.Pos))
+			arr.Upper = append(arr.Upper, bound(b.UpperExpr, b.Upper, sym.Pos))
+		}
+	}
+}
+
+// isDynamicWhole reports whether an expression is a whole array whose
+// bounds are computed at its block's entry.
+func isDynamicWhole(e Expr) bool {
+	r, ok := e.(*Ref)
+
+	return ok && r.Sym.Array != nil && r.Sym.Array.Dynamic
 }
 
 // isStarWhole reports whether an expression is a whole array with *

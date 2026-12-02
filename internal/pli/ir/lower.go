@@ -227,7 +227,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 			Sym:      sym,
 			Note:     variableNote(sym),
 			Routine:  l.r,
-			Indirect: sym.Type.Star,
+			Indirect: sym.Type.Star || sym.Array != nil && sym.Array.Dynamic,
 		}
 
 		l.r.Slots = append(l.r.Slots, slot)
@@ -264,6 +264,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 	l.functionResult(&b.Signature)
 	l.parameters(&b.Signature)
 	l.runTimeExtents(b)
+	l.dynamicArrays(b)
 
 	// Every entry point's parameters have their slots before the body is
 	// lowered, whichever entry the body's code was reached by.
@@ -334,6 +335,7 @@ func (l *lowerer) entryPrologue(b *sema.Block, ep *sema.EntryPoint, parent *Rout
 	l.functionResult(&ep.Signature)
 	l.parameters(&ep.Signature)
 	l.runTimeExtents(b)
+	l.dynamicArrays(b)
 
 	for _, sym := range b.Symbols {
 		if sym.Class == sema.Variable && sym.Home() == sema.FrameHome {

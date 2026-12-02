@@ -130,7 +130,7 @@ func (l *lowerer) walk(sym *sema.Symbol, base Mem, dims []dim, visit func(Mem, s
 	if len(dims) > 0 {
 		d := dims[0]
 
-		l.eachElement(d.extent, "each element of "+sym.QualifiedName(), func(index Value) {
+		l.eachElement(&Const{Value: d.extent, W: Long}, "each element of "+sym.QualifiedName(), func(index Value) {
 			if d.bits {
 				l.walk(sym, bitAt(base, &Op{Kind: Mul, Left: index, Right: &Const{Value: d.stride, W: Long}}), dims[1:], visit)
 

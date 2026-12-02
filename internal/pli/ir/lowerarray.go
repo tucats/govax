@@ -49,6 +49,10 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 		return l.starElem(e)
 	}
 
+	if arr.Dynamic {
+		return l.dynamicElem(e)
+	}
+
 	size := int64(e.Sym.Type.Size())
 	m := l.symMem(e.Sym, e.Locator)
 
@@ -189,7 +193,7 @@ func (l *lowerer) bitElem(e *sema.Elem, m Mem) Mem {
 // order, which is row-major order (10.1.5): body is given each element's
 // number from the array's start, as an index. The count is held in a
 // Control slot until the loop ends.
-func (l *lowerer) eachElement(count int64, note string, body func(index Value)) {
+func (l *lowerer) eachElement(count Value, note string, body func(index Value)) {
 	counter := l.hold(Control, 4, "an element's number, in a whole array")
 	at := Mem{Slot: counter}
 	number := func() Value { return &Load{From: at, W: Long} }
@@ -201,7 +205,7 @@ func (l *lowerer) eachElement(count int64, note string, body func(index Value)) 
 	after := l.pending("after " + note)
 
 	l.place(test)
-	l.current.End = &Branch{If: &Cmp{Rel: Lt, Left: number(), Right: &Const{Value: count, W: Long}}, Then: loop, Else: after}
+	l.current.End = &Branch{If: &Cmp{Rel: Lt, Left: number(), Right: count}, Then: loop, Else: after}
 
 	l.place(loop)
 	body(number())
@@ -397,7 +401,7 @@ func (l *lowerer) fillArray(r *sema.Ref, h held) {
 		return
 	}
 
-	l.eachElement(sym.Array.Count, "each element of "+sym.QualifiedName(), func(index Value) {
+	l.eachElement(l.elementCount(sym), "each element of "+sym.QualifiedName(), func(index Value) {
 		l.storeHeld(l.nthElement(sym, base, index), sym.Type, h)
 	})
 }

@@ -269,11 +269,21 @@ type Symbol struct {
 	// broken is set on a variable whose declaration was reported wrong:
 	// its uses report nothing more.
 	broken bool
+
+	// dynamic is set on an AUTOMATIC major structure whose bounds are
+	// expressions, until it is laid out as a Dynamic array of structures.
+	dynamic bool
 }
 
 // Size is how many bytes a variable takes: an array's every element. (A
-// member inheriting dimensions isn't connected: its size isn't asked.)
+// member inheriting dimensions isn't connected: its size isn't asked.) An
+// array whose bounds are computed at its block's entry takes a longword
+// of the frame, the address of the storage its block makes for it then.
 func (s *Symbol) Size() int {
+	if s.Array != nil && s.Array.Dynamic {
+		return 4
+	}
+
 	if s.Array != nil && s.Array.Bits {
 		// A packed array: its elements' bits, a bit string's length or a
 		// structure's of nothing but unaligned bit strings.
