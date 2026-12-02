@@ -458,7 +458,9 @@
 
    Runs the optimizer's passes, for code that does what the program
    says in fewer instructions.  The passes run are named in the MACRO
-   file's header.  The default is /NOOPTIMIZE.
+   file's header.  The default is /OPTIMIZE; /NOOPTIMIZE writes the
+   code as the compiler first chooses it, a statement at a time, which
+   is easier to follow in the MACRO file and the debugger.
 
 /VARIANT
 

@@ -1,7 +1,7 @@
 # Phase 131 — the PL/I optimizer
 
-**Status:** in progress. Subtask 1, the survey (Part A), was written and
-reviewed by the author on 2026-12-01. Planned 2026-11-29. Needs
+**Status:** done 2026-12-01. Subtask 1, the survey (Part A), was written
+and reviewed by the author on 2026-12-01. Planned 2026-11-29. Needs
 Phase 130. Part of the PL/I program laid out in `PHASE-119 - PLI
 support.md` (Decisions 8, 20).
 
@@ -54,6 +54,53 @@ off, adapted to PL/I's IR and to what PL/I programs do most:
 - Which of FORTRAN's analyses move to a shared package and which are
   copied (decided in the survey, with FORTRAN's output unchanged).
   *(The survey's Decision 3 proposes an answer.)*
+
+## Where things stand
+
+Done: everything in the goal above, with `/OPTIMIZE` the PLI command's
+default since the corpus, the module programs, and the kernels all print
+the same both ways. The kernels against the survey's hand versions:
+
+| Kernel | Without | With | Change | Survey's hand version |
+|---|---:|---:|---:|---:|
+| `matmul` | 931,817 | 400,088 | −57.1% | −68.8% |
+| `sieve` | 2,657,575 | 678,323 | −74.5% | −76.5% |
+| `interest` | 82,669 | 37,767 | −54.3% | −51.4% |
+| `textk` | 485,581 | 328,382 | −32.4% | −38.3% |
+| `nested` | 406,204 | 237,839 | −41.4% | −57.1% |
+| `recurse` (corpus) | 418,761 | 267,767 | −36.1% | −31.3% (FIB alone) |
+
+All 127 programs together, with GOVAX$PLIRTL's tuning: 6,136,472
+instructions before the phase, 5,890,613 without `/OPTIMIZE` after it,
+2,753,001 with it.
+
+Left for later, and logged where found:
+
+- **Not done:**
+  - B's column in `matmul` walked by a stepped address (the hand
+    version's `(R3)` plus 160); strength reduction leaves longword
+    elements to the indexed mode.
+  - The static link in a register: nested routines walk it from the
+    frame, so it stays a frame slot, and a routine like `nested`'s FILL
+    reloads it at each up-level reference.
+  - A function's value used straight from R0, rather than through the
+    caller's `MOVQ R0,$Tn`.
+  - Sharing registers between slots whose lives don't overlap.
+  - Folding constant operations (`3*5`) in the IR.
+- **GOVAX$PLIRTL's PUT path** is per call (subtask 11): a statement's
+  IO_BEGIN, an IO_PUT per item, IO_END, each tens of instructions.
+  Cutting that needs a different interface.
+- **Our choices, unconfirmed, there being no VAX-11 PL/I here:**
+  - a parameter may alias anything (answer 1);
+  - ON-units see the latest values (Decision 5, IBM's ORDER);
+  - an AST's variable is safe only if its address goes out (answer 3);
+  - two raises of one expression may be one (Decision 6).
+
+  PLI.md's chapter 15 tells a programmer these.
+- **Real MACRO hasn't assembled `/OPTIMIZE`'s output.** The bounds are
+  held to govax's MACRO (`TestBoundsHold`), as FORTRAN's were until Phase
+  86's VMS round. Phase 133's milestone program is to be run both ways
+  (answer 6).
 
 # Part A — the survey (2026-12-01)
 
@@ -511,8 +558,8 @@ The survey's decisions drew no objection, and stand.
     `PLIG$$IMPLICIT_OPEN`) and PUT's per-statement and per-item paths,
     tuned by hand as the corpus measures them, held to the existing
     oracles. No new entry points, so GSMATCH stays as it is.
-12. **Close-out**: the gains against this survey's tables, `/OPTIMIZE` the
-    default, PLI-INTERNALS.md's section, PLI.md's.
+12. **Close-out** (done 2026-12-01): the gains against this survey's
+    tables, `/OPTIMIZE` the default, PLI-INTERNALS.md's section, PLI.md's.
 
 ## Superseded: the provisional subtasks (2026-11-29)
 
@@ -873,3 +920,17 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     the same both ways), went from 6,136,472 instructions to 5,890,613
     (−4.0%), about 28% of what the survey measured in GOVAX$PLIRTL. All of
     the corpus, the modules, the variants, and the RTL's own tests pass.
+- **2026-12-01:** Subtask 12, the close-out.
+  - **The default.** `/OPTIMIZE` is the PLI command's default, set unless
+    `/NOOPTIMIZE` is given, as FORTRAN's is. The whole test suite passes
+    with it (`go test ./...`), and no PL/I test runs over 30 seconds
+    (`tools/testtimes`, 361 tests).
+  - **Docs:**
+    - HELP PLI and PLI.md's chapter 3 give the default;
+    - PLI.md's chapter 15 says what `/OPTIMIZE` does and what it doesn't
+      change;
+    - PLI-INTERNALS.md's chapter 15 is the optimizer, pass by pass;
+    - PERFORMANCE.md has GOVAX$PLIRTL's study;
+    - CLAUDE.md names `internal/pli/opt` and `internal/flow`.
+  - **"Where things stand"** above has the gains against the survey's
+    hand versions, and what is left.

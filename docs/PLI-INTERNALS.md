@@ -39,8 +39,7 @@ mechanism is the same.
 12. [Stream I/O and GOVAX$PLIRTL's files](#12-stream-io-and-govaxplirtls-files)
 13. [Record I/O and ENVIRONMENT](#13-record-io-and-environment)
 14. [VMS: modules, services, and `*` extents](#14-vms-modules-services-and--extents)
-14. PL/I and VMS (Phase 130)
-15. The optimizer (Phase 131)
+15. [The optimizer](#15-the-optimizer)
 16. Listings and the debugger (Phase 132)
 17. A whole program: PCALC (Phase 133)
 18. Data-directed I/O: GET and PUT DATA (Phase 134)
@@ -2905,3 +2904,133 @@ The services only the VMS 5.0 manual documents, whose scanned text is too
 noisy to read. The `*` extents above that stay NOTIMPL, and the
 operation temporaries a BIT(*) value takes (4 KB, its most).
 
+## 15. The optimizer
+
+Phase 131 (`planning/PHASE-131 - PLI optimizer.md`) gave PL/I
+`/OPTIMIZE`, now the PLI command's default. Its Part A, a survey, measured
+where five kernels (`testdata/opt131/kernels`) spend their instructions
+and rewrote their MACRO by hand to see what the passes could gain. The
+corpus itself spends most of its time in GOVAX$PLIRTL, so it is the
+correctness test, not the measure. Each pass is a file of
+`internal/pli/opt` whose comment works a PL/I example through it.
+
+### 15.1 Where it runs
+
+The optimizer has two halves. `opt.Passes` work on the IR between
+lowering and the code generator, each followed by `ir.Check`, a failure a
+COMPILERBUG naming the pass. `opt.CodePasses` are `macgen`'s Peephole
+and Branches, shared with FORTRAN; they work on a routine's instruction
+list (`macgen.Code`), which the code generator hands them through
+`codegen.Options.Improve`, each followed by `Code.Check`. Some forms are
+lowering's and the code generator's own, written only under `/OPTIMIZE`
+(`ir.Options.Optimize`, `codegen.Options.Optimize`), so that
+`/NOOPTIMIZE`'s output and every golden file stay as they were.
+
+### 15.2 The analyses
+
+- **The graph** (`graph.go`) is `internal/flow`'s, which FORTRAN's
+  optimizer now shares: dominators by Cooper, Harvey, and Kennedy, and
+  natural loops. PL/I's ways in are the first block, each ENTRY
+  statement's prologue, each exported block (a nonlocal GOTO's target),
+  and LABEL-valued blocks nothing else reaches. A GOTO through a LABEL
+  variable may go to any LABEL-valued block.
+- **Places** (`places.go`) are a frame slot or a STATIC variable and a
+  range of its bytes, constant data, or *Anywhere*, through an address. A
+  DEFINED variable or a UNION member is its base's slot at its offset, so
+  overlap is a matter of bytes. An Anywhere place reaches only what an
+  address can: taken slots, STATIC and EXTERNAL data, other addresses.
+  Types never separate places, since VAX PL/I lets a based variable of any
+  type lie over any storage.
+- **Effects and the Summary** (`effects.go`) say what a statement reads,
+  writes, and calls, and whether it can raise a condition. The Summary is
+  for the whole compilation:
+  - the outer slots each routine reaches, through what it calls and the
+    ON-units it establishes;
+  - which slots ON-units can see;
+  - which slots' addresses are taken;
+  - which addresses go only to GOVAX$PLIRTL, which touches them only
+    during its calls;
+  - which routines need their static link.
+
+### 15.3 The passes
+
+In the order they run:
+
+1. **rotate** (`rotate.go`). A loop's test moves to its bottom, with a
+   copy of it on the way in (`ir.CloneCond`). The test is then joined to
+   the step's block, so the branch pass can make `AOBLEQ` and the code
+   generator `ACBL`.
+2. **forward** (`forward.go`, `deadcode.go`). This pass:
+   - carries constants and copies forward in a block;
+   - carries a slot stored once with a constant across blocks;
+   - settles constant branches and drops unreachable blocks;
+   - gives a temporary read once its value;
+   - removes dead stores into temporaries.
+   The static link, an ON-unit's argument list, and the ON-unit table are
+   never temporaries: the condition handler reads them from the frame.
+3. **linkage** (`linkage.go`). A parameter whose slot holds only a copy
+   becomes `ir.Slot.Arg`, read as `@4(AP)`. The static link is saved and
+   passed only where needed. A longword function's value is returned in
+   R0.
+4. **common subexpressions** and **loop invariants** (`cse.go`,
+   `invariant.go`). Both work on longword computations of the routine's
+   own slots. Invariants go into a preheader. A computation that can
+   raise moves only from a block run on every trip of a loop with no
+   calls or ON-visible stores. Forward runs between rounds, to clear the
+   copies hoisting leaves.
+5. **strength reduction** (`strength.go`). A packed or character
+   element's index, an induction variable times the element's size,
+   becomes a byte offset stepped with the loop.
+6. **registers** (`registers.go`). The routine's own longword slots used
+   most in loops become register cells (`ir.Slot.Register`, R6 to R11)
+   for the routine's whole run; the code generator keeps R0 to R5. A slot
+   whose address goes only to GOVAX$PLIRTL keeps its frame slot as a
+   home, written before PLIG$ calls and read back after any that may
+   write it.
+
+The code generator's own `/OPTIMIZE` forms (`optforms.go`):
+
+- `BBS`/`BBC` for a bit test, and `BISB2`/`BICB2` for a constant bit;
+- `CMPB` and an indexed `MOVB` for one character;
+- `4(Rn)` for a based member;
+- comparisons of constants settled;
+- `ACBL` for a BY loop of a variable step.
+
+Lowering's: a whole bit array filled by `MOVC5` (`fillBits`), and
+`S = S || x` appended in place (`appendInPlace`).
+
+### 15.4 How it is tested
+
+- **Both ways.** Every corpus program, module program, and kernel runs
+  both ways, and each must print its `.out` and the same thing both ways.
+  `go test -v` logs the gain per program. `optforms`, `optloops`, and
+  `optby` are there to catch the passes' mistakes at their edges.
+- **Unit tests.** Each pass has its own, in `internal/pli/opt`.
+  `TestBoundsHold` holds `macgen`'s byte bounds to what MACRO assembles of
+  every program, both ways. `TestAnalysesOnCorpus` runs the analyses on
+  every program.
+- **The corpus found most of the bugs.** It caught a runaway program, a
+  dead store that wasn't, a word given a longword temporary, and an
+  ON-unit's variable kept in a register. Each was fixed with a test.
+
+### 15.5 What it gains
+
+| Kernel | Without | With | Change | The survey's hand version |
+|---|---:|---:|---:|---:|
+| `matmul` | 931,817 | 400,088 | −57.1% | −68.8% |
+| `sieve` | 2,657,575 | 678,323 | −74.5% | −76.5% |
+| `interest` | 82,669 | 37,767 | −54.3% | −51.4% |
+| `textk` | 485,581 | 328,382 | −32.4% | −38.3% |
+| `nested` | 406,204 | 237,839 | −41.4% | −57.1% |
+| `recurse` (corpus) | 418,761 | 267,767 | −36.1% | −31.3% (FIB alone) |
+
+`matmul` and `nested` stop short of the hand versions. `matmul` would
+need B's column walked by a stepped address (`(R3)` plus 160 a trip),
+which strength reduction leaves to the indexed mode. `nested` would need
+two things the allocator doesn't do. FILL reloads its static link from
+the frame for each reference to its parent's J and TABLE (the link isn't
+a register candidate, since nested routines walk it from the frame), and
+a caller takes a function's value through a temporary (`MOVQ R0,$T1`)
+before using it. GOVAX$PLIRTL's OPEN, CLOSE, and number editing were
+tuned by hand in the same phase. That made the corpus 4% faster without
+`/OPTIMIZE` and with it.

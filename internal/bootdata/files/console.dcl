@@ -1088,7 +1088,8 @@ grammar console
     ! G_FLOAT is /[NO]G_FLOAT, Table 8-3's formats: FLOAT of 25 to 53
     ! bits is D_floating, or with /G_FLOAT G_floating, and only /G_FLOAT
     ! allows H_floating (Phase 123). OPTIMIZE is /[NO]OPTIMIZE: run the
-    ! optimizer's passes (docs/planning/PHASE-131 - PLI optimizer.md).
+    ! optimizer's passes (docs/planning/PHASE-131 - PLI optimizer.md),
+    ! which the command does unless told not to.
     ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400

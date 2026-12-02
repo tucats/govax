@@ -839,6 +839,30 @@ quantum clock, 5 runs of 2,000,000 instructions each:
 
 ---
 
+## Study: GOVAX$PLIRTL's OPEN, CLOSE, and number editing (Phase 131, 2026-12-01)
+
+Phase 131's survey found the PL/I corpus spending 58% of its instructions
+in GOVAX$PLIRTL, 35% of that in opening and closing files (most of it
+SYSPRINT's implicit opening) and 37% in PUT. Measured per instruction with
+Phase 84's hook (`testdata/opt84/measure/measure.patch`, with
+`testdata/opt131/measure`), the OPEN and CLOSE time was loops over all 53
+ENVIRONMENT options for every file, whether any was given or not; PUT's
+routines run straight through once per statement and item, with one
+byte loop, editing a number's digits. The changes:
+
+- `PLIG$$ENV_MERGE` returns at once when no option is given;
+- `PLIG$$ENV_PREPARE` finds the given options with FFS;
+- `PLIG$$ENV_CLOSE` walks the four CLOSE options only;
+- `FIXED_TEXT` skips leading zeros with SKPC and copies digits with MOVC3;
+- the condition handler's MAP search lost a test per entry.
+
+The corpus's 127 programs went from 6,136,472 instructions to 5,890,613
+(−4.0%), about 28% of their RTL time. What is left of PUT is per call:
+IO_BEGIN, IO_PUT per item, IO_END, and the line routines, each tens of
+instructions, which a different interface (one call per statement) would
+be needed to cut. `planning/PHASE-131 - PLI optimizer.md` has the
+measurements.
+
 ## Deferred design issues
 
 **Clock, console output, and context switching (from Study 1, 2026-10-06).**

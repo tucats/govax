@@ -64,7 +64,8 @@ type PLIOptions struct {
 	// GFloat is /G_FLOAT (pli.Options).
 	GFloat bool
 
-	// Optimize is /OPTIMIZE (pli.Options).
+	// Optimize is /OPTIMIZE (pli.Options): the console sets it unless given
+	// /NOOPTIMIZE.
 	Optimize bool
 }
 

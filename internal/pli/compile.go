@@ -50,7 +50,8 @@ type Options struct {
 	GFloat bool
 
 	// Optimize is /OPTIMIZE: run the optimizer's passes (package opt) on
-	// the IR and on each routine's instructions.
+	// the IR and on each routine's instructions. The PLI command sets it
+	// unless it was given /NOOPTIMIZE.
 	Optimize bool
 }
 

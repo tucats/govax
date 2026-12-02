@@ -222,9 +222,12 @@ object.
   D_floating, and a larger precision is made 53 or 15 with the warning
   `FLOATPREC`. With it, the second range is G_floating, and 54 to 113
   bits or 16 to 34 digits are H_floating.
-- **`/OPTIMIZE`** runs the optimizer's passes, for code that does what
-  the program says in fewer instructions; the MACRO file's header names
-  the passes. The default is `/NOOPTIMIZE`.
+- **`/OPTIMIZE`** (the default) runs the optimizer's passes, for code
+  that does what the program says in fewer instructions; the MACRO
+  file's header names the passes ([chapter 15](#15-what-optimize-does)).
+  **`/NOOPTIMIZE`** writes the code as the compiler first chooses it, a
+  statement at a time, which is easier to follow in the MACRO file and
+  the debugger.
 
 The compiler reports each problem with the line it is on, and ends a
 compilation that reported anything with a summary:
@@ -334,7 +337,7 @@ From the host shell, `govax pli source...` runs the command, with
 typed), `--g-float` (`/G_FLOAT`), or `--optimize` and `--no-optimize`; `govax pli a+b+defs/library` joins files as `+` does. `HELP PLI`
 describes the command.
 
-The qualifiers still to come, with the phase that adds each: `/OPTIMIZE` (131); `/LIST`, `/SHOW`,
+The qualifiers still to come, with the phase that adds each: `/LIST`, `/SHOW`,
 `/CROSS_REFERENCE`, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/DEBUG`,
 `/MACHINE_CODE`, and `/OBJECT` (132).
 
@@ -3837,8 +3840,9 @@ Its parts, in order:
 The code is straightforward and correct rather than short. A
 conditional branch always jumps round a `BRW` (`BLEQ`, then `BRW`),
 which reaches any distance; a descriptor for a variable is copied and
-completed at every use; a value is computed where the PL/I says. The
-optimizer, `/OPTIMIZE` (Phase 131), will improve it.
+completed at every use; a value is computed where the PL/I says. That is the code
+`/NOOPTIMIZE` writes; `/OPTIMIZE`, the default, improves it ([chapter
+15](#15-what-optimize-does)).
 
 Arithmetic on FIXED BINARY values is done in longwords. A
 FIXED BINARY(15) variable (a word) is converted as it is read (`CVTWL`)
@@ -4013,7 +4017,102 @@ $ RUN SQUARES
 
 ## 15. What /OPTIMIZE does
 
-*(Phase 131.)*
+`/OPTIMIZE`, the PLI command's default, makes a program run in fewer
+instructions and touch memory less, without changing what it prints.
+`/NOOPTIMIZE` turns it off. The MACRO file's header names the passes
+that ran:
+
+```text
+; Optimized by /OPTIMIZE's passes: rotate, forward, linkage, forward, common subexpressions, loop invariants, forward, loop
+; invariants, forward, strength reduction, registers, peephole, branches
+```
+
+### 15.1 What it does
+
+Take a matrix product of 40-by-40 FIXED BINARY(31) arrays:
+
+```pli
+DO I = 1 TO 40;
+    DO J = 1 TO 40;
+        DO K = 1 TO 40;
+            C(I, J) = C(I, J) + A(I, K) * B(K, J);
+        END;
+    END;
+END;
+```
+
+Without `/OPTIMIZE`, the inner loop is 14 instructions a trip: four
+subscripts computed from I, J, and K in memory, and the loop's own test,
+branch, step, and jump. With it, the inner loop is six, its variables in
+registers and closed by one `AOBLEQ`, and the program runs 57% fewer
+instructions:
+
+```text
+MATMUL.$3:
+        ADDL3   R9,R6,R0                ; I*40 + K, I*40 kept in R9
+        MULL3   R6,#40,R1               ; K*40 + J
+        ADDL2   R7,R1
+        MULL3   MATMUL.A-164(FP)[R0],MATMUL.B-164(FP)[R1],R0
+        ADDL2   R0,MATMUL.C-164(FP)[R8] ; C(I, J), its subscript in R8
+        AOBLEQ  #40,R6,MATMUL.$3
+``` What the optimizer does:
+
+- **Loops test at the bottom.** A DO's test moves below its body, a copy
+  goes on the way in, and the step and test become `AOBLEQ`, `SOBGTR`, or
+  `ACBL` (the last for a `BY` of a variable step).
+- **Values are carried forward.** A constant or a copy stored into a
+  variable is used in place of reading it back. A branch it settles
+  becomes a jump, and code nothing reaches goes.
+- **Procedure calls cost less.** A parameter is read through the argument
+  list (`@4(AP)`), the static link is saved and passed only where
+  something uses it, and a longword function's value goes straight to R0.
+- **Values computed twice are computed once**, and what every trip of a
+  loop computes the same is computed before the loop.
+- **Element offsets step with their loops.** A packed decimal or
+  character element's byte offset is stepped with the loop rather than
+  multiplied on every reference.
+- **The variables loops use most are kept in registers**, R6 to R11.
+- **PL/I's own forms are shorter:**
+  - a whole bit array given `'1'B` is filled a byte at a time;
+  - a `BIT(1)` test is one `BBS` or `BBC`;
+  - a one-character comparison is `CMPB`;
+  - `S = S || C` appends to S in place.
+- **Branches are made short where they reach**, and single instructions
+  are given their short forms.
+
+### 15.2 What it doesn't change
+
+The optimizer follows PL/I's rules, so a correct program prints the same
+either way, conditions included. In particular:
+
+- **A parameter may share storage with anything the caller can name.**
+  PL/I's argument is the caller's own storage, so the optimizer never
+  assumes that two names reach different variables, or that a call
+  leaves a parameter alone.
+- **An ON-unit sees the latest values.** A variable an ON-unit can read
+  is in memory whenever a condition can be raised, and nothing that can
+  raise a condition moves past an assignment to one. So an ON-unit sees
+  what it would have without `/OPTIMIZE`.
+- **Nothing that can fail moves onto a path where it wouldn't have run.**
+  A division in a loop that makes no trips, or in a branch not taken,
+  still isn't done. A computation the program asks for twice may be done
+  once, and so raise its condition once.
+- **Storage something else can reach stays in memory.** That covers a
+  variable whose address the program takes (passes by reference to
+  another procedure or a system service, or names in ADDR), STATIC and
+  EXTERNAL data, and based storage. Such storage is never kept in a
+  register or read once for a whole loop, so an AST routine that changes
+  it is seen. A variable changed only by an AST, which the program never
+  passes or names in ADDR, is the one case to watch: pass its address
+  where the AST is set up, as a $QIO's AST parameter does, and it is
+  safe.
+
+### 15.3 Debugging optimized code
+
+A variable kept in a register is in the routine's storage map with its
+register, `kept in a register`, and its frame slot may not hold its
+value. A statement's code may have moved into a loop's preheader. To
+follow a program a statement at a time, compile it `/NOOPTIMIZE`.
 
 ## 16. Listings and debugging
 

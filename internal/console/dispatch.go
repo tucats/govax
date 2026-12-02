@@ -1052,7 +1052,7 @@ func (d *Dispatcher) bindGrammar() {
 			CommandLine: d.Console.Line(),
 			Variant:     r.String("VARIANT"),
 			GFloat:      r.Present("G_FLOAT") && !r.Negated("G_FLOAT"),
-			Optimize:    r.Present("OPTIMIZE") && !r.Negated("OPTIMIZE"),
+			Optimize:    !r.Negated("OPTIMIZE"),
 		})
 	})
 }
