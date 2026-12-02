@@ -1125,8 +1125,9 @@ another when either has computed bounds, an array of structures used
 whole, a member with computed bounds of its own (it would change its
 structure's size), elements whose own length is computed
 (`S(N) CHARACTER(N)`), unaligned bit strings, areas, INITIAL, and
-computed bounds on a BASED, CONTROLLED, or DEFINED array. A STATIC
-array's bounds must be constants (`%PLIG-E-BOUNDCONST`).
+computed bounds on a CONTROLLED or DEFINED array (a BASED one's are
+8.6's). A STATIC array's bounds must be constants
+(`%PLIG-E-BOUNDCONST`).
 
 ### 5.5 Structures
 
@@ -2585,9 +2586,47 @@ structure's layout from then on. The element may not use the structure
 itself, since it is evaluated before the storage exists. govax takes
 REFER for a CHARACTER string or an AREA that is a member of a BASED
 structure (no array of structures, no union), its object an earlier
-FIXED BINARY scalar member (`%PLIG-E-REFERUSE`); a REFER'd array, bit
-string, or VARYING string is not yet accepted, nor is such a structure
-assigned or written whole.
+FIXED BINARY scalar member (`%PLIG-E-REFERUSE`); a REFER'd bit string or
+VARYING string is not yet accepted, nor is such a structure assigned or
+written whole.
+
+**REFER'd arrays.** A member array's upper bounds may be REFER'd too, so
+a structure can say how many elements it has. Its elements may be
+scalars or structures:
+
+```pli
+DECLARE 1 BLOCK BASED,
+          2 COUNT FIXED BINARY(31),
+          2 CELL(N REFER(COUNT)),
+            3 RE FLOAT BINARY(53),
+            3 IM FLOAT BINARY(53);
+
+N = 100;
+ALLOCATE BLOCK SET(P);             /* 4 + 100 * 16 bytes, COUNT = 100 */
+P->CELL(7).IM = 0.5;
+DO I = 1 TO P->COUNT; ... END;     /* or HBOUND(P->CELL, 1) */
+```
+
+Each dimension's lower bound must be a constant, and each upper bound a
+constant or `e REFER(object)` (`%PLIG-E-NOTIMPL` otherwise); a matrix
+takes two, `E(R REFER(ROWS), C REFER(COLS))`. The array may stand in a
+minor structure, and members after it move with its size, but it may
+not be inside an array, and nothing in it may have REFER of its own.
+Its elements, the bound built-ins, and `/CHECK=BOUNDS` all read the
+objects at each reference; a scalar may be assigned to an array of
+scalars whole, and GET and PUT take one whole.
+
+**BASED arrays whose bounds are computed.** Without REFER, a BASED
+array's bounds may be expressions, `DECLARE X(N) FLOAT BINARY(53)
+BASED(Q)`, or `DECLARE 1 POINTS(0:N) BASED, ...` for an array of
+structures. Nothing keeps such bounds: they are evaluated when the
+array is allocated, to size its storage, and again at every reference,
+as a BASED `CHARACTER(N)`'s length is (9.5.3). Changing N after the
+ALLOCATE changes how the same storage is read, so a program usually
+keeps the bounds' variables as they were, or uses REFER, whose bounds
+travel with the storage. Such an array, of scalars, may be given a
+scalar whole and taken whole by GET and PUT; passing it to a parameter
+with `*` bounds is not yet accepted.
 
 ### 8.7 Sharing storage with other languages
 

@@ -55,6 +55,7 @@ func (a *analyzer) boundBuiltin(c *builtinCall) Expr {
 	}
 
 	arr := nodeOf(r).Array
+	a.boundsReached(nodeOf(r))
 	d, ok := intConst(a.integer(a.expr(c.args[1])))
 
 	if !ok || d < 1 || d > int64(len(arr.Bounds)) {

@@ -1,0 +1,66 @@
+-      FILE BLOCK
+2:1      BA  entry  external
+27:5     SYSPRINT  file  external  contextual
+2:1    PROCEDURE BA OPTIONS(MAIN) frame 24
+3:14     N  FIXED BINARY(31)  at -8
+3:17     M  FIXED BINARY(31)  at -12
+3:20     I  FIXED BINARY(31)  at -16
+3:42     P  POINTER  at -20
+3:45     Q  POINTER  at -24
+4:13     X  (0:N) FLOAT BINARY(53)  computed at each reference  based
+5:15     CELLS  (1:N) structure of 6 bytes  computed at each reference  based
+5:33       2 K  (1:N) FIXED BINARY(15)  computed at each reference  +0
+5:55       2 V  (1:N, 1:2) CHARACTER(2)  computed at each reference, then strides 0,2  origin -2  +2
+6:15     BLOCK  structure of 6 bytes  based
+7:17       2 COUNT  FIXED BINARY(31)  +0
+8:17       2 CELL  (1:N REFER(COUNT)) structure of 16 bytes  computed at each reference  +4
+8:41         3 RE  (1:N REFER(COUNT)) FLOAT BINARY(53)  computed at each reference  +4
+8:64         3 IM  (1:N REFER(COUNT)) FLOAT BINARY(53)  computed at each reference  +12
+9:17       2 AFTER  FIXED BINARY(15)  +4
+10:15    MAT  structure of 6 bytes  based
+11:17      2 R  FIXED BINARY(15)  +0
+11:39      2 C  FIXED BINARY(31)  +2
+12:17      2 E  (1:N REFER(R), 0:M REFER(C)) FIXED BINARY(31)  computed at each reference  +6
+13:15    BAD1  (broken)  [1 BASED INTERNAL]
+13:29      2 L  (broken)  +0  [2 FIXED BINARY(31,0)]
+13:51      2 F  (broken)  [2 (N:M REFER(L)) FIXED BINARY(31,0)]
+14:15    BAD2  (broken)  [1 BASED INTERNAL]
+14:29      2 L  (broken)  +0  [2 FIXED BINARY(31,0)]
+14:51      2 F  (broken)  [2 (1:N) FIXED BINARY(31,0)]
+15:13    Y  (broken)  [(1:N REFER(I)) FIXED BINARY(31,0) BASED INTERNAL]
+16:15    BAD3  (broken)  [1 BASED INTERNAL]
+16:29      2 L  (broken)  +0  [2 FIXED BINARY(31,0)]
+16:51      2 F  (broken)  [2 (1:N REFER(L))]
+16:68        3 S  (broken)  [3 CHARACTER(N REFER(L))]
+17:15    BAD4  (broken)  [1 BASED INTERNAL]
+17:29      2 L  (broken)  +0  [2 FIXED BINARY(31,0)]
+17:51      2 A  (broken)  [2 (1:3)]
+17:59        3 F  (broken)  +4  [3 (1:N REFER(L)) FIXED BINARY(31,0)]
+18:15    BAD5  (broken)  [1 BASED INTERNAL]
+18:29      2 F  (broken)  +0  [2 (1:N REFER(L)) FIXED BINARY(31,0)]
+18:63      2 L  (broken)  +0  [2 FIXED BINARY(31,0)]
+19:13    STAR  entry  external  [ENTRY((*) FLOAT BINARY(53)) EXTERNAL]
+19:47    ANYP  entry  external  [ENTRY(ANY) EXTERNAL]
+25:41    HBOUND  built-in  contextual
+25:56    DIM  built-in  contextual
+25:74    LBOUND  built-in  contextual
+20:5     ALLOCATE X SIZE(its elements' at its bounds now) SET(Q)
+21:5     ALLOCATE CELLS SIZE(its elements' at its bounds now) SET(P)
+22:5     ALLOCATE BLOCK SIZE(6:BIN(31)) SET(P)
+23:5     ALLOCATE MAT SIZE(6:BIN(31)) SET(P)
+24:5     Q->X = 0.000000000000000E+00:FLT BIN(53) D
+25:5     Q->X(I) = (((((P->BLOCK.CELL.IM(I) + cvt(P->MAT.E(1:BIN(5), 0:BIN(5))):FLT BIN(53) D):FLT BIN(53) D + cvt(HBOUND(Q->X, 1:BIN(31)):BIN(31)):FLT BIN(53) D):FLT BIN(53) D + cvt(DIMENSION(P->BLOCK.CELL, 1:BIN(31)):BIN(31)):FLT BIN(53) D):FLT BIN(53) D + cvt(LBOUND(P->MAT.E, 2:BIN(31)):BIN(31)):FLT BIN(53) D):FLT BIN(53) D + cvt(P->BLOCK.AFTER):FLT BIN(53) D):FLT BIN(53) D
+26:5     P->CELLS.V(I, 2:BIN(5)) = 'ab':CHAR(2)
+27:5     PUT FILE(SYSPRINT) LIST(Q->X, P->CELLS.K(2:BIN(5)))
+29:5     CALL ANYP(Q->X)
+32:1   END BA
+--- messages
+13:53 NOTIMPL a lower bound that isn't a constant in a BASED structure's member is not implemented yet
+14:53 NOTIMPL a bound without REFER that isn't a constant in a BASED structure's member is not implemented yet
+15:15 REFERUSE Y's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
+16:68 NOTIMPL a REFER'd string in a REFER'd array is not implemented yet
+17:59 NOTIMPL a REFER'd array inside an array is not implemented yet
+18:39 REFERUSE BAD5.F's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
+28:15 NOTIMPL a BASED array whose bounds aren't constants to a parameter with * bounds is not implemented yet
+30:17 NOTIMPL a whole array whose bounds aren't constants used here (its elements, an argument, a scalar assigned to it, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
+31:8 NOTIMPL a whole array of structures whose bounds aren't constants as a target (its elements are) is not implemented yet

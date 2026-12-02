@@ -1,0 +1,102 @@
+/* BASED arrays whose bounds are computed, and REFER'd arrays (the 1983
+   manual's 10.2.2.2 and 9.5.3). BLOCK is a self-defining structure, as
+   PCALC keeps a matrix's elements: ALLOCATE stores N in COUNT, and from
+   then on CELL has COUNT elements, whatever N becomes; SUM, given only
+   the pointer, finds them. MATRIX has two REFER'd upper bounds, the
+   second dimension's lower bound 0, and a member, NAME, after the
+   array, which moves with it. X has no REFER: its bounds are N's at each
+   reference, so with N made 2 the same storage reads as two elements,
+   in this procedure and in LAST, nested in it. POINTS is a BASED array of
+   structures with a lower bound of 0. */
+REFERARR: PROCEDURE OPTIONS(MAIN);
+    DECLARE (N, M, I, J) FIXED BINARY(31), (P, Q, R) POINTER;
+    DECLARE 1 BLOCK BASED,
+              2 COUNT FIXED BINARY(31),
+              2 CELL(N REFER(COUNT)),
+                3 RE FLOAT BINARY(53),
+                3 IM FLOAT BINARY(53);
+    DECLARE 1 MATRIX BASED,
+              2 ROWS FIXED BINARY(15),
+              2 COLS FIXED BINARY(15),
+              2 E(N REFER(ROWS), 0:M REFER(COLS)) FIXED BINARY(31),
+              2 NAME CHARACTER(6);
+    DECLARE X(N) FIXED BINARY(31) BASED(Q);
+    DECLARE 1 POINTS(0:N) BASED,
+              2 PX FIXED BINARY(15),
+              2 PY FIXED BINARY(15);
+
+    N = 3;
+    ALLOCATE BLOCK SET(P);
+    DO I = 1 TO P->COUNT;
+        P->CELL(I).RE = I;
+        P->CELL(I).IM = I / 2E0;
+    END;
+    N = 10;
+    PUT SKIP EDIT('BLOCK: ', P->COUNT, ' cells, HBOUND ', HBOUND(P->CELL, 1)) (A, F(1), A, F(1));
+    DO I = 1 TO P->COUNT;
+        PUT SKIP EDIT('  (', P->CELL(I).RE, ',', P->CELL(I).IM, ')') (A, F(3,1), A, F(4,1), A);
+    END;
+    CALL SUM(P);
+    FREE P->BLOCK;
+
+    N = 2;
+    M = 2;
+    ALLOCATE MATRIX SET(R);
+    R->NAME = 'matrix';
+    DO I = 1 TO R->ROWS;
+        DO J = 0 TO R->COLS;
+            R->E(I, J) = 10 * I + J;
+        END;
+    END;
+    DO I = 1 TO R->ROWS;
+        PUT SKIP EDIT('row ', I, ':') (A, F(1), A);
+        DO J = LBOUND(R->E, 2) TO HBOUND(R->E, 2);
+            PUT EDIT(R->E(I, J)) (F(4));
+        END;
+    END;
+    PUT SKIP EDIT(R->NAME, ' is ', DIM(R->E, 1), ' by ', DIM(R->E, 2)) (A, A, F(1), A, F(1));
+    PUT SKIP EDIT('E:', R->E) (A, 10 F(3));
+    R->E = 0;
+    PUT SKIP EDIT('E:', R->E, ' ', R->NAME) (A, 6 F(2), A, A);
+    FREE R->MATRIX;
+
+    N = 4;
+    ALLOCATE X;
+    DO I = 1 TO N;
+        X(I) = I * I;
+    END;
+    PUT SKIP EDIT('X:', X) (A, 10 F(3));
+    GET STRING('7 8 9 10') LIST(X);
+    PUT SKIP EDIT('X:', X) (A, 10 F(3));
+    N = 2;
+    PUT SKIP EDIT('X with N = 2:', X) (A, 10 F(3));
+    CALL LAST;
+    FREE X;
+
+    ALLOCATE POINTS SET(P);
+    DO I = 0 TO N;
+        P->POINTS(I).PX = I;
+        P->POINTS(I).PY = I * I;
+    END;
+    DO I = LBOUND(P->POINTS, 1) TO HBOUND(P->POINTS, 1);
+        PUT SKIP EDIT('point ', I, ': ', P->POINTS(I).PX, ',', P->POINTS(I).PY) (A, F(1), A, F(1), A, F(1));
+    END;
+    FREE P->POINTS;
+
+SUM: PROCEDURE(B);
+    DECLARE B POINTER, K FIXED BINARY(31), (TRE, TIM) FLOAT BINARY(53);
+
+    TRE = 0;
+    TIM = 0;
+    DO K = 1 TO B->COUNT;
+        TRE = TRE + B->CELL(K).RE;
+        TIM = TIM + B->CELL(K).IM;
+    END;
+    PUT SKIP EDIT('SUM: (', TRE, ',', TIM, ')') (A, F(3,1), A, F(4,1), A);
+END SUM;
+
+LAST: PROCEDURE;
+    PUT SKIP EDIT('LAST: ', X(HBOUND(X, 1))) (A, F(1));
+END LAST;
+
+END REFERARR;

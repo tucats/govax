@@ -707,8 +707,13 @@ func (l *lowerer) symMem(sym *sema.Symbol, locator sema.Expr) Mem {
 }
 
 // referLength is a REFER'd member's length now: its object's value, in
-// the storage the locator gives.
+// the storage the locator gives; a REFER'd array's, its elements' bytes,
+// from its objects.
 func (l *lowerer) referLength(sym *sema.Symbol, locator sema.Expr) Value {
+	if sym.IsReferArray() {
+		return l.basedSize(sym, locator)
+	}
+
 	obj := sym.Refer.Object
 	v := &Load{From: l.symMem(obj, locator), W: WidthOf(obj.Type)}
 
@@ -964,22 +969,78 @@ func (l *lowerer) allocate(s *sema.Allocate) {
 	size := l.long(s.Size)
 	values := make([]Value, len(s.Refers))
 
+	// An array whose bounds are computed: its elements' bytes, its bound
+	// expressions evaluated now.
+	if arr := s.Sym.Array; arr != nil && arr.Dynamic && arr.Owner == s.Sym {
+		size = l.basedSize(s.Sym, nil)
+	}
+
 	for i, r := range s.Refers {
 		values[i] = l.heldLength(l.long(r.Value))
-		size = &Op{Kind: Add, Left: size, Right: values[i]}
+
+		if !r.Member.IsReferArray() {
+			size = &Op{Kind: Add, Left: size, Right: values[i]}
+		}
+	}
+
+	// A REFER'd array's bytes: its element's size times the product of its
+	// extents, each REFER'd upper bound the value just computed for it.
+	for _, m := range referArrays(s.Refers) {
+		count := Value(&Const{Value: 1, W: Long})
+
+		for k, b := range m.Array.Bounds {
+			upper := Value(&Const{Value: b.Upper, W: Long})
+
+			for i, r := range s.Refers {
+				if r.Member == m && r.Dim == k {
+					upper = values[i]
+				}
+			}
+
+			extent := l.heldLength(&Op{Kind: Add, Left: &Op{Kind: Sub, Left: upper, Right: &Const{Value: b.Lower, W: Long}},
+				Right: &Const{Value: 1, W: Long}})
+			at := extent.(*Load).From
+			l.add(&When{
+				If:   &Cmp{Rel: Lt, Left: extent, Right: &Const{Value: 0, W: Long}},
+				Then: []Stmt{&Assign{To: at, Value: &Const{Value: 0, W: Long}}},
+			})
+			count = &Op{Kind: Mul, Left: count, Right: extent}
+		}
+
+		size = &Op{Kind: Add, Left: size, Right: &Op{Kind: Mul, Left: count, Right: &Const{Value: int64(m.Type.Size()), W: Long}}}
 	}
 
 	l.add(&Call{Routine: AllocateRoutine, Args: []Value{size}, Result: &at})
 	l.add(&Assign{To: l.placeOf(s.Set), Value: &Load{From: at, W: Long}})
 
 	for i, r := range s.Refers {
-		obj := r.Member.Refer.Object
+		obj := (*sema.Symbol)(nil)
+		if r.Member.IsReferArray() {
+			obj = r.Member.Array.Objects[r.Dim]
+		} else {
+			obj = r.Member.Refer.Object
+		}
+
 		l.add(&Assign{To: l.symMem(obj, s.Set), Value: narrowed(values[i], WidthOf(obj.Type))})
 	}
 
 	if t := s.Sym.Type; t.Kind == sema.AreaValue && (t.Star || t.Length >= 4) && s.Sym.Array == nil {
 		l.zeroArea(Mem{Slot: at.Slot, Deferred: true})
 	}
+}
+
+// referArrays are the REFER'd arrays among ALLOCATE's REFER elements, each
+// once, in order.
+func referArrays(inits []sema.ReferInit) []*sema.Symbol {
+	var out []*sema.Symbol
+
+	for _, r := range inits {
+		if r.Member.IsReferArray() && (len(out) == 0 || out[len(out)-1] != r.Member) {
+			out = append(out, r.Member)
+		}
+	}
+
+	return out
 }
 
 // statements lowers a list of statements.

@@ -2,8 +2,7 @@
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
 (Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
-subtasks 2 and 3, structures in ENTRY declarations and AUTOMATIC arrays
-with computed bounds, done 2026-12-01. Needs
+subtasks 2 to 4, A.2's three gaps, done 2026-12-01. Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
 
@@ -178,7 +177,9 @@ preliminary subtasks (2 to 4):
    structures with computed bounds.** `1 BLOCK BASED, 2 COUNT ..., 2
    CELL(N REFER(COUNT)), 3 RE ..., 3 IM ...` and `1 CELLS(N) BASED, 2
    RE, 2 IM` are both NOTIMPL. A QUANTITY's elements are such a block:
-   self-describing, reached through any pointer (A.3). (10.2.2.2.)
+   self-describing, reached through any pointer (A.3). (10.2.2.2.) *(Done in
+   subtask 4, with BASED arrays of scalars with computed bounds, which
+   the survey wrongly took for working.)*
 
 Left to the errata that comes after the milestone, PCALC writing around
 them in ordinary VAX-11 PL/I:
@@ -366,7 +367,8 @@ accepted.
 4. **REFER'd arrays and BASED arrays of structures with computed bounds**
    (gap 3): a REFER'd array bound in a BASED structure, an array of
    structures among them, and a level-1 BASED array of structures whose
-   bounds are expressions; a corpus program; PLI.md's 8.6.
+   bounds are expressions; a corpus program; PLI.md's 8.6. (done
+   2026-12-01)
 5. **The harness**, and the I/O first: a small program proving the
    prompt's transcript at a terminal and from a procedure, long lines,
    and the E format to 17 digits (A.4, A.5); `CALC$IMAGE` in fcalc's
@@ -476,4 +478,36 @@ accepted.
   (a computed lower bound, an array of structures' bound, a member's own
   dimension); the debugger's `TestPLIDynamicArrays`. PLI.md's 5.4 (and
   16.5's list), PLI-INTERNALS.md's 17.2.
+- **2026-12-01:** Subtask 4, REFER'd arrays and BASED arrays with computed
+  bounds (A.2's gap 3). A BASED structure's member array may have REFER'd
+  upper bounds (constant lower bounds), its elements scalars or
+  structures, in the major or in a minor structure, members after it
+  moving with its size; a level-1 BASED array or array of structures may
+  have expression bounds. `Array.Owner` names whose dimensions are the
+  computed ones and `AtReference` that they are worked out at each
+  reference (`basedShapeOf`: expressions, or REFER objects through the
+  reference's locator); elements, the bound built-ins, `/CHECK`, the
+  later members' places (`referLength`), and ALLOCATE's size all use it.
+  A scalar may be assigned to such an array of scalars whole, and GET and
+  PUT take it whole (`elementCount` now takes the reference). Found and
+  fixed: (1) a member of a minor structure took the minor's storage
+  class, already cleared, so defaulted to AUTOMATIC (a REFER'd array in
+  a minor structure was refused, and a BOUNDLOCAL was reported for a
+  BASED structure); members now take the major's. (2) A structure whose
+  size `sizeNode` couldn't find was broken with no message, its uses
+  dropped (a REFER'd array of scalars did this, its element refused by
+  `storageBits` for its computed bounds); the element is sized without
+  its bounds, and such a structure is NOTIMPL with a message if nothing
+  else was reported. Not yet: a non-constant lower bound or an
+  expression bound without REFER in a member, a REFER'd array inside an
+  array or with REFER inside it, INITIAL in one, a BASED array with
+  computed bounds to an `X(*)` parameter, and the debugger, which marks
+  such arrays unplaced. *Unconfirmed:* a REFER'd array's lower bounds
+  must be constants here; the manual's REFER takes any extent, and
+  govax may widen this if a program needs it. Tests: sema's
+  `basedarrays` golden (and `refer.pli`'s REFER'd array, its NOTIMPL
+  gone); the corpus's `referarr`, output worked by hand, in both
+  optimizer and paging modes; `checks` in the `/CHECK` variants (a BASED
+  and a REFER'd array's subscripts). PLI.md's 8.6 (and 5.4),
+  PLI-INTERNALS.md's 17.3.
 

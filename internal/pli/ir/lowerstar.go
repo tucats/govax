@@ -213,6 +213,10 @@ func (l *lowerer) starElem(e *sema.Elem) Mem {
 // of structures whose bounds are computed has its major's descriptor.
 func (l *lowerer) starBound(e *sema.BuiltinCall) Value {
 	sym := e.Args[0].(*sema.Ref).Sym
+	if sym.Array.AtReference {
+		return l.basedBound(e)
+	}
+
 	if sym.Member != nil {
 		sym = sym.Member.Major
 	}

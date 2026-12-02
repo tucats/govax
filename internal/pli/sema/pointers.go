@@ -375,8 +375,14 @@ func (a *analyzer) allocTarget(e ast.Expr, stmt string) *Symbol {
 }
 
 // sizeOf is a based variable's size in bytes as ALLOCATE gets it: a
-// constant, or a CHARACTER(N)'s N computed now.
+// constant, or a CHARACTER(N)'s N computed now. An array whose bounds are
+// computed has none here: its elements' size, its bounds evaluated at the
+// ALLOCATE, is the code generator's to work out (0).
 func (a *analyzer) sizeOf(sym *Symbol) Expr {
+	if sym.Array != nil && sym.Array.Dynamic {
+		return &Const{T: Binary(MaxBinary), Value: big.NewInt(0), Pos: sym.Pos, Converted: true}
+	}
+
 	if sym.Type.Star && sym.Extent != nil {
 		a.usesLocator(sym.Extent)
 

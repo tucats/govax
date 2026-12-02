@@ -11,9 +11,9 @@
 5:15     U  (broken)  [1 BASED(P) INTERNAL]
 5:29       2 F  (broken)  +0  [2 FLOAT BINARY(24)]
 5:40       2 D  (broken)  [2 CHARACTER(N REFER(F))]
-6:15     V  (broken)  [1 BASED(P) INTERNAL]
-6:29       2 L  (broken)  +0  [2 FIXED BINARY(31,0)]
-6:51       2 E  (broken)  [2 (1:N REFER(L)) FIXED BINARY(31,0)]
+6:15     V  structure of 4 bytes  based
+6:29       2 L  FIXED BINARY(31)  +0
+6:51       2 E  (1:N REFER(L)) FIXED BINARY(31)  computed at each reference  +4
 7:15     W  (broken)  [1 BASED(P) INTERNAL]
 7:29       2 M  (broken)  +0  [2 FIXED BINARY(31,0)]
 7:51       2 G  (broken)  [2 BIT(N REFER(M))]
@@ -30,6 +30,5 @@
 --- messages
 4:49 REFERUSE T.C's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
 5:60 REFERUSE U.D's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
-6:51 NOTIMPL an array whose bounds aren't constants (REFER'd bounds among them) in a BASED structure is not implemented yet
 7:57 NOTIMPL REFER of a bit string is not implemented yet
 8:54 REFERUSE H's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)

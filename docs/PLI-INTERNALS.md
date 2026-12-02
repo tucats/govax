@@ -3284,8 +3284,8 @@ the table never points at the register.
 Not yet: an array of strings whose length is computed too, unaligned bit
 strings, areas, INITIAL, whole-array assignment between arrays, whole
 arrays of structures, a member with computed bounds of its own, and
-BASED, CONTROLLED, or DEFINED arrays with computed bounds (subtask 4
-takes BASED ones). The last were broken silently before: the declaration
+CONTROLLED or DEFINED arrays with computed bounds (BASED ones are
+17.3's). The last were broken silently before: the declaration
 was marked wrong with no message, so every statement using the array
 was dropped and the program compiled clean. They are NOTIMPL now.
 
@@ -3296,4 +3296,84 @@ array of structures read from a nested procedure, recursion, a begin
 block in a loop, empty arrays), in both optimizer modes and both paging
 modes; the `/CHECK` variants' `checks`, three subscripts out of a
 computed array's bounds; and the debugger's `TestPLIDynamicArrays`.
+
+### 17.3 REFER'd arrays and BASED arrays with computed bounds
+
+A QUANTITY's elements, in PCALC, are a block of complex numbers that
+says how many it holds, reached through any pointer:
+
+```pli
+DECLARE 1 BLOCK BASED,
+          2 COUNT FIXED BINARY(31),
+          2 CELL(N REFER(COUNT)),
+            3 RE FLOAT BINARY(53),
+            3 IM FLOAT BINARY(53);
+```
+
+A based variable has no storage of its own, so its bounds can't be kept
+the way 17.2's are; they are worked out each time they're needed (the
+1983 manual's 9.5.3 says so of a based variable's extents, and govax
+already did it for a BASED `CHARACTER(N)`). A REFER'd bound is its
+object's value, read through the same locator as the element, so the
+storage carries its own bounds; a bound that is an expression is
+evaluated again at each reference.
+
+**Sema.** `Array` gains `Owner`, the name whose own dimensions are the
+computed ones, and `AtReference`. 17.2's arrays have owners too (the
+array, or its major structure); here the owner can also be a member, a
+REFER'd array (`referArray`): `arrayNode` gives its dimensions no
+strides and passes the owner down, so its members' arrays start with
+the owner's dimensions, as an array of structures' members start with
+the major's. `sizeNode` gives a REFER'd array no size in its structure,
+as a REFER'd string has none; its element's size is its `Bits`.
+`referLayout` treats it as a REFER'd member: its objects are found
+(`referArrayObjects`; each REFER'd upper bound's, the rest constants),
+the members after it carry it in `ReferAfter`, and the names inside it,
+which are in its first element, carry only the REFER'd members before
+it. ALLOCATE's REFER elements (`ReferInit`) name the dimension a value is
+for. A level-1 BASED array, or BASED array of structures, with
+expression bounds is a `Dynamic` array whose bounds are analyzed once,
+as 17.2's are, and lowered anew at each reference; a nested block using
+it is given the static link those expressions' names need
+(`boundsReached`).
+
+**The code** (`ir/lowerdynamic.go`'s second half). `basedShapeOf`
+evaluates an owner's bounds at one reference, its REFER'd ones through
+the reference's locator, and makes the extents and row-major strides,
+each held in a temporary. An element (`basedElem`) is the name's place
+in the first element, which `symMem` already gives (the locator's
+address, the constant offset, and the sizes of the REFER'd members
+before it), then each computed subscript less its lower bound, times its
+stride, times the owner's element size, plus the name's own constant
+dimensions' share. The bound built-ins read the shape (`basedBound`), as
+does `/CHECK`. `referLength`, which the members after a REFER'd member
+use to find themselves, gives a REFER'd array's count times its element
+size. ALLOCATE adds a REFER'd array's bytes, from the values just
+computed for its REFER'd bounds, then stores each value in its object;
+a BASED array with expression bounds is allocated its count times its
+element size.
+
+**Found on the way.** (1) A member of a minor structure was completed
+with the minor's storage class, which had already been taken out, so it
+defaulted to AUTOMATIC: harmless until a member's storage class mattered,
+as a REFER'd array's (BASED) does. `settleNode` passes the major's set
+down. (2) `layoutStructure` broke a structure whose size `sizeNode`
+couldn't work out without saying so, which made a REFER'd array of
+scalars (whose element `storageBits` refused, its bounds being computed)
+vanish with its every use. The element is now sized without its bounds,
+and a structure whose size can't be found is NOTIMPL with a message if
+nothing in it was reported already.
+
+The debugger can't place these yet: a BASED array with computed bounds,
+or a structure with a REFER'd array in it, is marked unplaced in the
+table.
+
+How it is tested: `sema/testdata/basedarrays.pli` (layouts, sizes, and
+every refusal); `refer.pli`'s REFER'd array, once its NOTIMPL; the
+corpus's `referarr` (a block of complex cells read through a pointer
+alone, a matrix with two REFER'd bounds and a member after it,
+whole-array PUT, GET, and assignment, a BASED array read with N changed,
+in a nested procedure too, a BASED array of structures), in both
+optimizer and paging modes; and the `/CHECK` variants' `checks`, a BASED
+array's and a REFER'd array's subscripts out of range.
 

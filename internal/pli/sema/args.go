@@ -209,6 +209,10 @@ func (a *analyzer) starArgument(name string, n int, v Expr, p *Symbol) (*Argumen
 	sym := nodeOf(v)
 
 	switch {
+	case isDynamicWhole(v) && !isEntryWhole(v):
+		a.notImpl(v.Position(), "a BASED array whose bounds aren't constants to a parameter with * bounds")
+
+		return arg, false
 	case !isWhole(v) || unconnected(v) || len(sym.Array.Bounds) != len(p.Array.Bounds) || sym.Type != p.Type || sym.IsStructure():
 		a.report("TOPOLOGY", v.Position(), n, name)
 

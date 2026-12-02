@@ -189,12 +189,171 @@ func (l *lowerer) dynamicElem(e *sema.Elem) Mem {
 	return m
 }
 
-// elementCount is how many elements a whole array has: a constant, or an
-// array whose bounds are computed, the count its block's entry found.
-func (l *lowerer) elementCount(sym *sema.Symbol) Value {
-	if sym.Array.Dynamic {
-		return &Load{From: l.at(l.starInfo(sym).count), W: Long}
+// elementCount is how many elements a whole array has: a constant; for an
+// array whose bounds are computed at its block's entry, the count that
+// entry found; for a BASED one, its bounds' count now, through the
+// reference's locator.
+func (l *lowerer) elementCount(r *sema.Ref) Value {
+	switch arr := r.Sym.Array; {
+	case arr.Dynamic && arr.AtReference:
+		return l.basedShapeOf(arr.Owner, r.Locator).count()
+	case arr.Dynamic:
+		return &Load{From: l.at(l.starInfo(r.Sym).count), W: Long}
 	}
 
-	return &Const{Value: sym.Array.Count, W: Long}
+	return &Const{Value: r.Sym.Array.Count, W: Long}
+}
+
+// BASED arrays whose bounds are computed (sema's Array.AtReference): a
+// based variable has no storage of its own, so nothing keeps its bounds.
+// They are evaluated at ALLOCATE, to size the storage, and again at every
+// reference, to find an element (9.5.3; a BASED CHARACTER(N)'s N is
+// treated the same way): DECLARE X(N) FLOAT BASED(P) is N elements at
+// whatever P points to, for the N of the moment. In a self-defining
+// structure (10.2.2.2), a member array's REFER'd upper bound is its
+// object's value, read through the same locator, so the structure says
+// itself how many elements it has:
+//
+//	DECLARE 1 BLOCK BASED(P),
+//	          2 COUNT FIXED BINARY(31),
+//	          2 CELL(N REFER(COUNT)),
+//	            3 RE FLOAT BINARY(53),
+//	            3 IM FLOAT BINARY(53);
+//
+// ALLOCATE BLOCK takes 4 bytes plus N times 16, and stores N in COUNT;
+// P->CELL(I).IM is then the I'th element's IM, 4 + (I - 1) * 16 + 8 bytes
+// on from P. The array's owner (Array.Owner: the array, the major
+// structure of an array of structures, or the REFER'd member) has the
+// computed dimensions; its elements are in row-major order, one after
+// another from the first.
+
+// basedShape is a BASED array's computed dimensions at one reference:
+// each one's lower bound, upper bound, and extent (not below 0), and its
+// stride counted in the owner's elements, each a value held in a
+// temporary.
+type basedShape struct {
+	lower, upper, extent, stride []Value
+}
+
+// basedShapeOf evaluates an owner's computed bounds now: its bound
+// expressions, or its REFER'd objects through the locator.
+func (l *lowerer) basedShapeOf(owner *sema.Symbol, locator sema.Expr) basedShape {
+	arr := owner.Array
+	n := len(arr.Lower)
+	shape := basedShape{
+		lower: make([]Value, n), upper: make([]Value, n),
+		extent: make([]Value, n), stride: make([]Value, n),
+	}
+
+	hold := func(v Value, note string) Value {
+		slot := l.temporary(Temporary, 4, note)
+		l.add(&Assign{To: Mem{Slot: slot}, Value: v})
+
+		return &Load{From: Mem{Slot: slot}, W: Long}
+	}
+
+	for k := range n {
+		shape.lower[k] = hold(l.long(arr.Lower[k]), "a based array's lower bound")
+
+		if arr.Objects != nil && arr.Objects[k] != nil {
+			obj := arr.Objects[k]
+			v := Value(&Load{From: l.symMem(obj, locator), W: WidthOf(obj.Type)})
+			if WidthOf(obj.Type) != Long {
+				v = &Convert{To: Long, From: v}
+			}
+
+			shape.upper[k] = hold(v, "a based array's REFER'd upper bound")
+		} else {
+			shape.upper[k] = hold(l.long(arr.Upper[k]), "a based array's upper bound")
+		}
+
+		slot := l.temporary(Temporary, 4, "a based array's extent")
+		at := Mem{Slot: slot}
+		l.add(&Assign{To: at, Value: &Op{Kind: Add, Left: &Op{Kind: Sub, Left: shape.upper[k], Right: shape.lower[k]},
+			Right: &Const{Value: 1, W: Long}}})
+		l.add(&When{
+			If:   &Cmp{Rel: Lt, Left: &Load{From: at, W: Long}, Right: &Const{Value: 0, W: Long}},
+			Then: []Stmt{&Assign{To: at, Value: &Const{Value: 0, W: Long}}},
+		})
+		shape.extent[k] = &Load{From: at, W: Long}
+	}
+
+	shape.stride[n-1] = &Const{Value: 1, W: Long}
+
+	for k := n - 2; k >= 0; k-- {
+		shape.stride[k] = hold(&Op{Kind: Mul, Left: shape.stride[k+1], Right: shape.extent[k+1]}, "a based array's stride")
+	}
+
+	return shape
+}
+
+// count is how many of the owner's elements the shape has.
+func (s basedShape) count() Value {
+	return &Op{Kind: Mul, Left: s.stride[0], Right: s.extent[0]}
+}
+
+// basedElem is an element's place in a BASED array whose bounds are
+// computed, or in a name inside one: the name's place in the first
+// element, through the locator, then each computed subscript less its
+// lower bound times its stride, times the owner's element's size, and
+// the name's own constant dimensions' share.
+func (l *lowerer) basedElem(e *sema.Elem) Mem {
+	sym, arr := e.Sym, e.Sym.Array
+	owner := arr.Owner
+	shape := l.basedShapeOf(owner, e.Locator)
+	unit := int64(owner.Type.Size())
+
+	var index Value
+
+	add := func(term Value) {
+		if index == nil {
+			index = term
+		} else {
+			index = &Op{Kind: Add, Left: index, Right: term}
+		}
+	}
+
+	for k := range arr.Computed {
+		v := l.long(e.Subscripts[k])
+
+		if l.checking() {
+			v = l.checkedLong(v, "a subscript")
+			l.checkRange(v, shape.lower[k], shape.upper[k], subrangeCode(k))
+		}
+
+		term := Value(&Op{Kind: Sub, Left: v, Right: shape.lower[k]})
+		add(&Op{Kind: Mul, Left: &Op{Kind: Mul, Left: term, Right: shape.stride[k]}, Right: &Const{Value: unit, W: Long}})
+	}
+
+	for k := arr.Computed; k < len(arr.Bounds); k++ {
+		v := l.checkedSubscript(l.long(e.Subscripts[k]), k, arr.Bounds[k].Lower, arr.Bounds[k].Upper)
+		term := Value(&Op{Kind: Sub, Left: v, Right: &Const{Value: arr.Bounds[k].Lower, W: Long}})
+		add(&Op{Kind: Mul, Left: term, Right: &Const{Value: arr.Strides[k], W: Long}})
+	}
+
+	return after(l.symMem(sym, e.Locator), index)
+}
+
+// basedBound is DIMENSION, HBOUND, or LBOUND of a BASED array whose
+// bounds are computed, in one of its owner's computed dimensions: that
+// dimension's extent or bound now.
+func (l *lowerer) basedBound(e *sema.BuiltinCall) Value {
+	r := e.Args[0].(*sema.Ref)
+	shape := l.basedShapeOf(r.Sym.Array.Owner, r.Locator)
+	k := int(constValue(e.Args[1].(*sema.Const))) - 1
+
+	switch e.Fn {
+	case sema.FnLbound:
+		return shape.lower[k]
+	case sema.FnHbound:
+		return shape.upper[k]
+	}
+
+	return shape.extent[k]
+}
+
+// basedSize is how many bytes a BASED owner's elements take now: its
+// count times its element's size.
+func (l *lowerer) basedSize(owner *sema.Symbol, locator sema.Expr) Value {
+	return &Op{Kind: Mul, Left: l.basedShapeOf(owner, locator).count(), Right: &Const{Value: int64(owner.Type.Size()), W: Long}}
 }

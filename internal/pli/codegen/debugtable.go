@@ -126,6 +126,16 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 		v.Reachable = false
 	}
 
+	// A BASED structure with a REFER'd array in it: the array's bounds
+	// are its objects', which the table can't say yet.
+	if sym.Member != nil && !described {
+		eachName(sym, func(m *sema.Symbol) {
+			if m.Array != nil && m.Array.Dynamic {
+				v.Reachable = false
+			}
+		})
+	}
+
 	w.AddLines(dbgtable.PLIVarLine(v))
 
 	if sym.Member == nil {
@@ -147,6 +157,18 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 	}
 
 	members(sym)
+}
+
+// eachName calls visit on each name of a structure below sym, at any
+// depth.
+func eachName(sym *sema.Symbol, visit func(*sema.Symbol)) {
+	for _, m := range sym.Member.Members {
+		visit(m)
+
+		if m.Member != nil {
+			eachName(m, visit)
+		}
+	}
 }
 
 // tableVar is a name's type, element size, bounds, and strides, as the

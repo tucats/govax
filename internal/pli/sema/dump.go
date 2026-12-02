@@ -150,17 +150,23 @@ func member(m *Symbol) string {
 }
 
 // layoutText is an array's strides and origin as the dump writes them;
-// an array whose bounds are computed at its block's entry says so, and
+// an array whose bounds are computed at its block's entry, or a BASED one
+// at each reference, says so, and
 // gives a member's own dimensions' strides and origin, which are
 // constants (0 for each computed dimension).
 func layoutText(arr *Array) string {
 	text := fmt.Sprintf("%s %s  origin %d", strideWord(arr), joinInts(arr.Strides), arr.Origin)
 
+	when := "computed at entry"
+	if arr.AtReference {
+		when = "computed at each reference"
+	}
+
 	switch {
 	case arr.Dynamic && arr.Computed == len(arr.Bounds):
-		return "computed at entry"
+		return when
 	case arr.Dynamic:
-		return "computed at entry, then " + text
+		return when + ", then " + text
 	}
 
 	return text
@@ -303,7 +309,12 @@ func (d *dumper) stmt(s Stmt, depth int) {
 	case *Stop:
 		d.line(base.Pos, depth, label+"STOP")
 	case *Allocate:
-		d.line(base.Pos, depth, label+"ALLOCATE "+s.Sym.Name+" SIZE("+Expression(s.Size)+") SET("+Expression(s.Set)+")")
+		size := Expression(s.Size)
+		if arr := s.Sym.Array; arr != nil && arr.Dynamic {
+			size = "its elements' at its bounds now"
+		}
+
+		d.line(base.Pos, depth, label+"ALLOCATE "+s.Sym.Name+" SIZE("+size+") SET("+Expression(s.Set)+")")
 	case *Free:
 		d.line(base.Pos, depth, label+"FREE "+s.Sym.Name+" AT("+Expression(s.Locator)+")")
 	case *EntryStmt:

@@ -20,7 +20,7 @@
 7:48         2 W  ((-M):M, 1:2) CHARACTER(3)  computed at entry, then strides 0,3  origin -3  +2
 7:69         2 V  ((-M):M) BIT(8)  computed at entry  +8
 8:13       S  (broken)  [(M) FIXED BINARY(31) STATIC (broken)]
-8:43       X  (broken)  [(1:M) FIXED BINARY(31,0) BASED(Q) INTERNAL]
+8:43       X  (1:M) FIXED BINARY(31)  computed at each reference  based
 9:13       I  (broken)  [(1:M) FIXED BINARY(31,0) AUTOMATIC INTERNAL INITIAL((3) 0)]
 9:51       BB  (broken)  [(1:M) BIT(1) AUTOMATIC INTERNAL]
 9:65       CS  (broken)  [(1:M) CHARACTER(M) AUTOMATIC INTERNAL]
@@ -40,7 +40,6 @@
 26:1   END DA
 --- messages
 8:13 BOUNDCONST the bounds of S must be integer constants, since it is STATIC (10.1.1)
-8:43 NOTIMPL a BASED array whose bounds aren't constants is not implemented yet
 9:35 NOTIMPL INITIAL of an array whose bounds aren't constants is not implemented yet
 9:51 NOTIMPL an array of unaligned bit strings whose bounds aren't constants is not implemented yet
 9:65 NOTIMPL an array of strings whose length is computed, with bounds that aren't constants is not implemented yet

@@ -270,9 +270,11 @@ type Symbol struct {
 	// its uses report nothing more.
 	broken bool
 
-	// dynamic is set on an AUTOMATIC major structure whose bounds are
-	// expressions, until it is laid out as a Dynamic array of structures.
-	dynamic bool
+	// dynamic is set on an AUTOMATIC or BASED major structure whose
+	// bounds are expressions, until it is laid out as a Dynamic array of
+	// structures; referArray on a BASED structure's member array whose
+	// bounds are REFER'd (refer.go).
+	dynamic, referArray bool
 }
 
 // Size is how many bytes a variable takes: an array's every element. (A

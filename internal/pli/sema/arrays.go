@@ -69,6 +69,16 @@ type Bound struct {
 // after them are a member's own, of constant bounds, with their strides
 // and their share of the origin in Strides and Origin. A whole such array
 // is its elements, one after another, from the first.
+//
+// Owner is the name whose own dimensions the computed ones are: the array
+// itself, or the major structure of an array of structures, or, in a
+// BASED structure, a member array whose bounds are REFER'd (10.2.2.2), for
+// that member and the members in it. Lower and Upper are set on the
+// owner's Array alone. A BASED array's bounds (AtReference) aren't kept
+// anywhere: they are evaluated at ALLOCATE and again at every reference
+// (9.5.3), and a REFER'd bound is its object's value at the reference,
+// through the same locator (Objects, the object member for each REFER'd
+// upper bound, nil for one that isn't).
 type Array struct {
 	Bounds  []Bound
 	Strides []int64
@@ -79,7 +89,10 @@ type Array struct {
 
 	Dynamic      bool
 	Computed     int
+	Owner        *Symbol
+	AtReference  bool
 	Lower, Upper []Expr
+	Objects      []*Symbol
 }
 
 // Described reports whether an array's bounds are found when the program
@@ -442,6 +455,7 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 	}
 
 	elem := &Elem{Sym: sym, Pos: pos}
+	a.boundsReached(sym)
 	ok := true
 
 	for i, arg := range subs {
@@ -521,8 +535,8 @@ func (a *analyzer) aggregateChecked(r Expr) Expr {
 }
 
 // aggregateDynamicOK is aggregate allowing a whole array of scalars whose
-// bounds are computed at its block's entry: a GET's or PUT's item, which
-// is its elements one after another.
+// bounds are computed, at its block's entry or, BASED, at the reference: a
+// GET's or PUT's item, which is its elements one after another.
 func (a *analyzer) aggregateDynamicOK(e ast.Expr) Expr {
 	r := a.aggregateStarOK(e)
 
@@ -646,7 +660,8 @@ func (a *analyzer) dynamicArray(sym *Symbol, set *Attributes) {
 	case set.word(fieldInitial) != nil:
 		a.notImpl(set.word(fieldInitial).Pos, "INITIAL of an array whose bounds aren't constants")
 	default:
-		sym.Array = &Array{Bounds: set.Bounds, Dynamic: true, Computed: len(set.Bounds)}
+		sym.Array = &Array{Bounds: set.Bounds, Dynamic: true, Computed: len(set.Bounds), Owner: sym,
+			AtReference: set.Storage == BasedStorage}
 
 		return
 	}
@@ -662,7 +677,7 @@ func (a *analyzer) dynamicArray(sym *Symbol, set *Attributes) {
 func (a *analyzer) dynamicBounds(block *Block) {
 	for _, sym := range block.Symbols {
 		arr := sym.Array
-		if sym.broken || arr == nil || !arr.Dynamic || sym.Member != nil && sym.Member.Parent != nil {
+		if sym.broken || arr == nil || !arr.Dynamic || arr.Owner != sym || arr.Objects != nil {
 			continue
 		}
 
@@ -688,12 +703,35 @@ func (a *analyzer) dynamicBounds(block *Block) {
 	}
 }
 
+// boundsReached notes that a BASED array whose bounds are expressions is
+// used in this block: they are evaluated again here, with the names they
+// use found in the declaration's block, which a nested block reaches
+// through its static link (the frames between).
+func (a *analyzer) boundsReached(sym *Symbol) {
+	arr := sym.Array
+	if arr == nil || !arr.AtReference || arr.Owner == nil || arr.Owner.Array == nil || arr.Owner.Array.Objects != nil {
+		return
+	}
+
+	for b := a.block; b != nil && b != arr.Owner.Block; b = b.Parent {
+		b.UsesLink = true
+	}
+}
+
 // isDynamicWhole reports whether an expression is a whole array whose
-// bounds are computed at its block's entry.
+// bounds are computed when the program runs: at its block's entry, or, for
+// a BASED one, at each reference.
 func isDynamicWhole(e Expr) bool {
 	r, ok := e.(*Ref)
 
 	return ok && r.Sym.Array != nil && r.Sym.Array.Dynamic
+}
+
+// isEntryWhole reports whether an expression is a whole array whose bounds
+// are computed at its block's entry, which its block keeps in a
+// descriptor that a parameter with * bounds may be given.
+func isEntryWhole(e Expr) bool {
+	return isDynamicWhole(e) && !e.(*Ref).Sym.Array.AtReference
 }
 
 // isStarWhole reports whether an expression is a whole array with *

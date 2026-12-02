@@ -40,7 +40,7 @@ var pliPrograms = filepath.Join("..", "..", "testdata", "pli")
 
 // pliPagingPrograms are the programs also run with paging on (Decision 20:
 // both paging modes for a subset).
-var pliPagingPrograms = []string{"arealloc", "areas", "args", "arith", "arrays", "begins", "bitcvt", "bits", "bitsets", "builtin", "calendar", "chars", "conds", "control", "convert", "convfns", "decimal", "defined", "doarith", "doforms", "dynarray", "entries", "errcodes", "euclid", "evaluate", "finish", "floats", "funcs", "gotos", "heap", "initial", "layout", "ledger", "loops", "mathfns", "nonlocal", "numeric", "oncode", "onfaults", "overflow", "pictures", "pointers", "powers", "procs", "recurse", "refer", "report", "scaled", "squares", "statics", "stock", "storfns", "strcvt", "strfns", "structs", "textproc", "treeheap", "varying"}
+var pliPagingPrograms = []string{"arealloc", "areas", "args", "arith", "arrays", "begins", "bitcvt", "bits", "bitsets", "builtin", "calendar", "chars", "conds", "control", "convert", "convfns", "decimal", "defined", "doarith", "doforms", "dynarray", "entries", "errcodes", "euclid", "evaluate", "finish", "floats", "funcs", "gotos", "heap", "initial", "layout", "ledger", "loops", "mathfns", "nonlocal", "numeric", "oncode", "onfaults", "overflow", "pictures", "pointers", "powers", "procs", "recurse", "refer", "referarr", "report", "scaled", "squares", "statics", "stock", "storfns", "strcvt", "strfns", "structs", "textproc", "treeheap", "varying"}
 
 // pliKernels are the optimizer's kernels (docs/planning/PHASE-131 - PLI
 // optimizer.md, Part A): small programs that spend their instructions in

@@ -6,7 +6,8 @@
    the next step. In range, nothing is said: the first element, the last,
    a start just past a string's end (an empty substring), a length that
    reaches it. Arrays whose bounds are computed at their block's entry
-   are checked against those bounds. */
+   are checked against those bounds, BASED ones against their bounds at
+   the reference. */
 CHECKS: PROCEDURE OPTIONS(MAIN);
     DECLARE A(3) FIXED BINARY(31), M(2:4, 5) FIXED BINARY(15);
     DECLARE B(8) BIT(1);
@@ -91,6 +92,10 @@ STEP(12):
 STEP(13):
     CALL DYN(3, 3);
 STEP(14):
+    CALL BASD(2, 1);
+STEP(15):
+    CALL BASD(2, 2);
+STEP(16):
     PUT SKIP LIST('done');
 
 /* DYN's arrays have bounds computed when it is called, checked against
@@ -119,6 +124,25 @@ DYN: PROCEDURE(N, W);
     END;
     PUT SKIP LIST('not reached');
 END DYN;
+
+/* BASD's BASED arrays have bounds found at each reference: X's from N,
+   BLK.CELL's from its REFER object, COUNT. */
+BASD: PROCEDURE(N, W);
+    DECLARE (N, W) FIXED BINARY(31), (P, Q) POINTER;
+    DECLARE X(N) FIXED BINARY(31) BASED(P);
+    DECLARE 1 BLK BASED(Q), 2 COUNT FIXED BINARY(31), 2 CELL(N REFER(COUNT)) FIXED BINARY(15);
+
+    ALLOCATE X;
+    ALLOCATE BLK;
+    I = 2;
+    X(I) = 1;
+    CELL(I) = 1;
+    PUT SKIP LIST('X(2) and CELL(2) in range');
+    I = 3;
+    IF W = 1 THEN X(I) = 1;
+    IF W = 2 THEN CELL(I) = 1;
+    PUT SKIP LIST('not reached');
+END BASD;
 
 /* SUM reaches an array with * bounds through its descriptor. */
 SUM: PROCEDURE(X);

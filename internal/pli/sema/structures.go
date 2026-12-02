@@ -574,21 +574,34 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 		a.boundsLocal(sym)
 
 		// An AUTOMATIC array of structures gets its bounds when its block
-		// starts, as an array of scalars does (dynamicArray); a member's
-		// own computed bounds would make its structure's size the
-		// program's, NOTIMPL.
+		// starts, as an array of scalars does (dynamicArray), and a BASED
+		// one at ALLOCATE and each reference. A member's own computed
+		// bounds would make its structure's size the program's: NOTIMPL,
+		// but for a BASED structure's member array whose upper bounds are
+		// REFER'd (referArray; refer.go).
 		switch {
 		case set.Broken || where == asParameter:
 			sym.broken = true
 		case set.Storage == AutomaticStorage && major == nil:
 			sym.dynamic = true
+		case set.Storage == BasedStorage && major == nil:
+			if a.referFree(sym, set) {
+				sym.dynamic = true
+			} else {
+				sym.broken = true
+			}
 		case set.Storage == AutomaticStorage:
 			a.notImpl(sym.Pos, "a structure's member whose bounds aren't constants")
 
 			sym.broken = true
-		case set.Storage == BasedStorage || set.Storage == ControlledStorage:
-			a.notImpl(sym.Pos, "an array whose bounds aren't constants (REFER'd bounds among them) in a "+
-				map[bool]string{true: "BASED", false: "CONTROLLED"}[set.Storage == BasedStorage]+" structure")
+		case set.Storage == BasedStorage:
+			if a.referBounds(sym, set) {
+				sym.referArray = true
+			} else {
+				sym.broken = true
+			}
+		case set.Storage == ControlledStorage:
+			a.notImpl(sym.Pos, "an array whose bounds aren't constants in a CONTROLLED structure")
 
 			sym.broken = true
 		default:
@@ -612,7 +625,10 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 		a.structureWordsImplemented(sym, set)
 	}
 
-	completed := set
+	// Every member, at any depth, has the major structure's storage class
+	// and scope: a minor structure passes on its major's set, not its own,
+	// whose storage class was taken out above.
+	completed := major
 	if major == nil {
 		completed = sym.Attributes
 	}
@@ -653,6 +669,17 @@ func (a *analyzer) breakAll(sym *Symbol) {
 // structure without a layout, quietly: what made it so was reported.
 func (a *analyzer) layoutStructure(major *Symbol) {
 	if !a.sizeNode(major) {
+		// A size that can't be known when compiling, with nothing in the
+		// structure reported already, mustn't make its uses vanish
+		// unsaid.
+		reported := major.broken
+
+		eachNode(major, func(m *Symbol) { reported = reported || m.broken })
+
+		if !reported {
+			a.notImpl(major.Pos, "a structure whose size isn't known when compiling")
+		}
+
 		a.breakAll(major)
 
 		return
@@ -660,7 +687,7 @@ func (a *analyzer) layoutStructure(major *Symbol) {
 
 	a.placeNode(major, 0)
 
-	if !a.arrayNode(major, nil) {
+	if !a.arrayNode(major, nil, nil) {
 		a.breakAll(major)
 
 		return
@@ -689,7 +716,16 @@ func (a *analyzer) sizeNode(sym *Symbol) bool {
 			return true
 		}
 
-		bits, unaligned, ok := storageBits(sym.Attributes)
+		// A REFER'd array's element is sized as any member's: its bounds
+		// don't change it.
+		set := sym.Attributes
+		if sym.referArray {
+			elem := *set
+			elem.RunTimeBounds = false
+			set = &elem
+		}
+
+		bits, unaligned, ok := storageBits(set)
 		m.Bits, m.Unaligned = bits, unaligned
 
 		return ok
@@ -703,7 +739,12 @@ func (a *analyzer) sizeNode(sym *Symbol) bool {
 			return false
 		}
 
+		// A REFER'd array's size is its objects' when the program runs:
+		// none, laid out (refer.go); its element's size is in its Bits.
 		total := member.Member.Bits * ownCount(member)
+		if member.referArray {
+			total = 0
+		}
 
 		if !member.Member.Unaligned {
 			allBits = false
@@ -759,24 +800,35 @@ type inheritedDim struct {
 // name whose places aren't whole bytes is an unaligned bit string, or a
 // structure of them: its Array counts bits. It reports false for a
 // structure too large.
-func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
+func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim, owner *Symbol) bool {
 	m := sym.Member
 	set := sym.Attributes
 
 	own := set.Bounds
 	stride := m.Bits
 
-	// An AUTOMATIC array of structures whose bounds are expressions has
-	// its own dimensions' strides found when its block starts (Dynamic):
-	// none here.
-	dynamic := m.Major.dynamic
+	// An array of structures whose bounds are computed when the program
+	// runs (an AUTOMATIC or BASED major structure's, Dynamic), or a BASED
+	// structure's member array with REFER'd bounds, owns them: its own
+	// dimensions' strides are found then, none here, and every name in it
+	// inherits them.
+	owns := sym == m.Major && m.Major.dynamic || sym.referArray
+	if owns {
+		if owner != nil || len(dims) > 0 {
+			a.notImpl(sym.Pos, "a REFER'd array inside an array")
+
+			return false
+		}
+
+		owner = sym
+	}
 
 	ownDims := make([]inheritedDim, len(own))
 
 	for i := len(own) - 1; i >= 0; i-- {
 		ownDims[i] = inheritedDim{own[i], stride}
 
-		if dynamic && sym == m.Major {
+		if owns {
 			ownDims[i].stride = 0
 		} else {
 			stride *= own[i].Upper - own[i].Lower + 1
@@ -798,7 +850,7 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 		bytes = bytes && d.stride%8 == 0
 	}
 
-	if sym == m.Major && !dynamic {
+	if sym == m.Major && owner == nil {
 		total := (m.Bits*ownCount(sym) + 7) / 8
 		if total > maxVariable {
 			a.report("ARRAYBIG", sym.Pos, sym.Name, fmt.Sprint(total))
@@ -807,8 +859,8 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 		}
 	}
 
-	if dynamic && !bytes {
-		a.notImpl(sym.Pos, "an unaligned bit string in an array of structures whose bounds aren't constants")
+	if owner != nil && !bytes {
+		a.notImpl(sym.Pos, "an unaligned bit string in an array whose bounds aren't constants")
 
 		return false
 	}
@@ -816,8 +868,10 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 	if len(all) > 0 {
 		sym.Array = memberArray(all, !bytes)
 
-		if dynamic {
-			sym.Array.Dynamic, sym.Array.Computed, sym.Array.Count = true, len(m.Major.Attributes.Bounds), 0
+		if owner != nil {
+			arr := sym.Array
+			arr.Dynamic, arr.Computed, arr.Count, arr.Owner = true, len(owner.Attributes.Bounds), 0, owner
+			arr.AtReference = m.Major.Attributes.Storage == BasedStorage
 		}
 	}
 
@@ -826,7 +880,7 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim) bool {
 	}
 
 	for _, member := range m.Members {
-		if !a.arrayNode(member, all) {
+		if !a.arrayNode(member, all, owner) {
 			return false
 		}
 	}

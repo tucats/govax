@@ -49,6 +49,10 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 		return l.starElem(e)
 	}
 
+	if arr.Dynamic && arr.AtReference {
+		return l.basedElem(e)
+	}
+
 	if arr.Dynamic {
 		return l.dynamicElem(e)
 	}
@@ -401,7 +405,7 @@ func (l *lowerer) fillArray(r *sema.Ref, h held) {
 		return
 	}
 
-	l.eachElement(l.elementCount(sym), "each element of "+sym.QualifiedName(), func(index Value) {
+	l.eachElement(l.elementCount(r), "each element of "+sym.QualifiedName(), func(index Value) {
 		l.storeHeld(l.nthElement(sym, base, index), sym.Type, h)
 	})
 }

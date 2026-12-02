@@ -211,8 +211,9 @@ func (a *analyzer) settle(sym *Symbol) {
 	}
 
 	// An AUTOMATIC array whose bounds the program computes gets them, and
-	// its storage, when its block starts (dynamicArray). A BASED,
-	// CONTROLLED, or DEFINED one is NOTIMPL.
+	// its storage, when its block starts; a BASED one at ALLOCATE and at
+	// each reference (dynamicArray). A CONTROLLED or DEFINED one is
+	// NOTIMPL.
 	dynamic := false
 
 	if set.RunTimeBounds && !set.Broken {
@@ -221,8 +222,10 @@ func (a *analyzer) settle(sym *Symbol) {
 		switch {
 		case set.Broken:
 			sym.broken = true
-		case set.Storage == AutomaticStorage:
+		case set.Storage == AutomaticStorage || set.Storage == BasedStorage && a.referFree(sym, set):
 			dynamic = true
+		case set.Storage == BasedStorage:
+			sym.broken = true
 		default:
 			class := map[Storage]string{BasedStorage: "BASED", ControlledStorage: "CONTROLLED", DefinedStorage: "DEFINED"}[set.Storage]
 			a.notImpl(sym.Pos, "a "+class+" array whose bounds aren't constants")
