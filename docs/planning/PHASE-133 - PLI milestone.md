@@ -1,7 +1,7 @@
 # Phase 133 — the PL/I milestone: PCALC, the calculator in PL/I
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
-(Part A), done 2026-12-01, its questions (A.9) for the author. Needs
+(Part A), done 2026-12-01 and reviewed by the author the same day (A.9). Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
 
@@ -80,7 +80,9 @@ fcalc is:
 
 - PCALC's prompt and message prefix: `pcalc>` and `%PCALC-` (mapped in
   the comparison), or fcalc's own, so the outputs compare unmapped.
+  *(Answered 2026-12-01: PCALC's own, A.9's answer 1.)*
 - Whether fcalc's HELP text is shared, with a PCALC topic pointing to it.
+  *(Answered 2026-12-01: shared, A.9's answer 2.)*
 
 # Part A — the survey (subtask 1)
 
@@ -332,6 +334,17 @@ renumbered, with the harness after them.
    `/DEBUG`. Should PCALC's add `/CHECK` (bounds) as a mode, beyond the
    goal's four?
 
+**The author's answers** (2026-12-01): the recommendations are
+accepted.
+
+1. PCALC has its own prompt, `pcalc> `, and its own messages,
+   `%PCALC-`, mapped by the harness as A.6 says.
+2. The help is shared: PCALC is above all a demonstration and a test of
+   the PL/I compiler, so its HELP command shows the FCALC topic, and
+   `HELP PCALC` is a short topic of its own pointing there.
+3. `PCxxxx.PLI` and `PCxxxx.INC`, shipped in `[SYSHLP.EXAMPLES.PCALC]`.
+4. No recommendation was made; still open.
+
 ## Subtasks (provisional)
 
 1. **Survey**: fcalc's modules mapped to PL/I's constructs, the order,
@@ -387,3 +400,7 @@ renumbered, with the harness after them.
   after them are renumbered. Also found: a floating constant's precision
   is its digits' (`1E0/3E0` computed in F_floating), which A.4 turns
   into a rule for PCALC's constants. A.9's questions are for the author.
+- **2026-12-01:** The author reviewed the survey (A.9's answers): PCALC
+  has its own prompt and message facility, `pcalc> ` and `%PCALC-`;
+  the help is FCALC's, shared, `HELP PCALC` pointing to it; the file
+  names as proposed. Question 4 (a `/CHECK` build mode) stays open.
