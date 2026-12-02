@@ -1,11 +1,12 @@
 # Phase 133 — the PL/I milestone: PCALC, the calculator in PL/I
 
-**Status:** in progress. Planned 2026-11-29; subtask 1, the survey
-(Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
-subtasks 2 to 4 (A.2's three gaps), 5 (the harness), and 6 to 8 (the
-first modules) done 2026-12-01. Needs
-Phases 120 to 132. Part of the PL/I program laid out in
-`PHASE-119 - PLI support.md` (Decision 21).
+**Status:** done 2026-12-01; PCALC at a real terminal fixed after it,
+2026-12-02 (the progress log's last entry). Planned 2026-11-29; subtask
+1, the survey (Part A), done 2026-12-01 and reviewed by the author the
+same day (A.9); subtasks 2 to 15 done 2026-12-01. Needs Phases 120 to
+132. Part of the PL/I program laid out in `PHASE-119 - PLI support.md`
+(Decision 21). What is left is the follow-up list ("Where things
+stand") and PHASE-135's VMS round.
 
 ## Goal
 
@@ -354,7 +355,7 @@ accepted.
 3. `PCxxxx.PLI` and `PCxxxx.INC`, shipped in `[SYSHLP.EXAMPLES.PCALC]`.
 4. No recommendation was made; still open. *(Answered in subtask 14: PCALC is built as fcalc is, /CHECK=ALL and /NOOPTIMIZE/DEBUG=ALL beside the goal's four, each running every script.)*
 
-## Subtasks (provisional)
+## Subtasks
 
 1. **Survey**: fcalc's modules mapped to PL/I's constructs, the order,
    what PL/I lacks (and how each is written instead), the comparison
@@ -847,11 +848,18 @@ accepted.
   its own, as fcalc's does; reading a file, nothing changes. The test
   compares PCALC's whole terminal session with FCALC's as well, which
   catches the blank line after EXIT.
+  Found the same day, outside PL/I: `RUN SYS$SYSTEM:` (no file name)
+  said `-SYSTEM-F-ABORT`, where VMS says `-CLI-E-IMAGEFNF, image file not
+  found ...[SYSEXE].EXE;`. RMS's opens of one file took an empty name as
+  `*` (ods2's Glob, DIRECTORY's default), so the activator matched every
+  image in SYSEXE; they take it as a name now (`openMatches`;
+  `TestSystemNames`).
 
 ## Where things stand
 
 Phase 133 is done: PCALC runs every one of fcalc's scripts in six
-builds, every number fcalc's to the digit, and ships. Left for later:
+builds, every number fcalc's to the digit, and ships; at a terminal its
+session is fcalc's, line for line (2026-12-02). Left for later:
 
 - **The compiler**: an array of `*`-length strings with `*` bounds, a
   BASED array whose bounds are computed passed to a `*` bounds parameter,
