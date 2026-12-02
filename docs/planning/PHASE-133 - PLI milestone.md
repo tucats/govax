@@ -384,7 +384,7 @@ accepted.
 8. **Symbols and functions.** (done 2026-12-01)
 9. **Polynomials and matrices.** (done 2026-12-01)
 10. **The evaluator.** (done 2026-12-01)
-11. **Numeric methods.**
+11. **Numeric methods.** (done 2026-12-01)
 12. **Plots and state files.**
 13. **The main program**: every script passing.
 14. **Every build mode**; the compiler's tools (`/LIST`, `/DEBUG`) on
@@ -692,3 +692,27 @@ accepted.
   commands from `eval.dat` (expressions, variables, functions, element
   assignments, EVALUATE_WITH, KNOWN_FUNCTION, every error with its line
   and column), 523 lines the same; no arrays or nodes left in use.
+- **2026-12-01:** Subtask 11, numeric methods: PCNUMERIC (SOLVE by the
+  secant method and Brent's, INTEGRATE by adaptive Gauss-Kronrod, DIFF by
+  Ridders', ROOTS; the readers of commands' parts PCPLOT will use).
+  fcalc's `read: do ... exit read` blocks are labeled DO groups left by
+  LEAVE; its CYCLE a `NEXT_PART: ;` before the END; its internal
+  procedures of internal procedures (SCALAR_OF, REAL_VALUE_AT, KRONROD,
+  DIFFERENCE, APART) internal procedures of the external ones; its
+  allocatable piece arrays AUTOMATIC arrays of MAX_PIECES; SUM and MAXLOC
+  loops from the first; SIGN(TOL, XM) an IF; ROOTS' growing list a BASED
+  block of CNUMs with a REFER'd count. QUADPACK's 33-digit constants need
+  E0 to be FLOAT DECIMAL (34 digits): without it a constant is FIXED
+  DECIMAL, 31 at most (CONSTBIG). fcalc's WIDTH is SPAN (PCMESSAGES.INC's
+  `%REPLACE WIDTH`). Found and fixed in the compiler: `IF (FA > 0) = (FB >
+  0) THEN` was parsed as an assignment to an array named IF, a reference
+  followed by =; a THEN after an operand at parenthesis level 0 can't be
+  in an assignment's expression, so such a statement is now an IF
+  (`thenAfterOperand`; parse golden `keywords`; corpus `ifparen`).
+  Tests: the `numeric` twins, 77 command lines from `numeric.dat`, the
+  same 223 lines. At 15 digits INTEGRATE's tolerance, 10^-16 of the
+  integral of |f|, can't be met, and every integral ran to all 200 pieces
+  (24 seconds); the driver's DIGITS line runs the integrals at 12, fcalc's
+  default, and one at 15 (5 seconds). Go's test cache doesn't see files a
+  child process reads (`testproc.Isolate`): a changed driver's data needs
+  `-count=1`.

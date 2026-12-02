@@ -287,7 +287,8 @@ func (p *parser) prefixAhead() bool {
 
 // assignmentAhead reports whether the statement starting at the next
 // token is an assignment: a reference followed, at parenthesis level 0, by
-// = or a comma (PHASE-119's Decision 6, A.1). A reference here is an
+// = or a comma (PHASE-119's Decision 6, A.1), unless it is IF (A) = B
+// THEN, an IF statement. A reference here is an
 // identifier, perhaps with parenthesized arguments, qualified by periods
 // and pointers: A, A(I), S.F(2), P->X.
 func (p *parser) assignmentAhead() bool {
@@ -296,9 +297,51 @@ func (p *parser) assignmentAhead() bool {
 		return false
 	}
 
-	k := p.ahead(n).Kind
+	switch p.ahead(n).Kind {
+	case lex.Comma:
+		return true
+	case lex.Eq:
+		// IF (A) = B THEN ...: an IF statement whose test starts with a
+		// parenthesized operand looks like an assignment to an array named
+		// IF until its THEN, which no assignment's expression can hold
+		// after an operand (an identifier never follows one). IF(1) = 2;
+		// stays an assignment, as does IF(1) = THEN;.
+		return p.peek().Value != "IF" || !p.thenAfterOperand(n+1)
+	default:
+		return false
+	}
+}
 
-	return k == lex.Eq || k == lex.Comma
+// thenAfterOperand reports whether, from the token n past the next to the
+// statement's semicolon, the identifier THEN follows the end of an operand
+// (a name, a constant, or a closing parenthesis) at parenthesis level 0.
+func (p *parser) thenAfterOperand(n int) bool {
+	depth := 0
+
+	for ; ; n++ {
+		switch t := p.ahead(n); t.Kind {
+		case lex.Semi, lex.EOF:
+			return false
+		case lex.LParen:
+			depth++
+		case lex.RParen:
+			depth--
+		case lex.Ident:
+			if depth == 0 && t.Value == "THEN" && operandEnd(p.ahead(n-1).Kind) {
+				return true
+			}
+		}
+	}
+}
+
+// operandEnd reports whether a token of kind k can end an operand.
+func operandEnd(k lex.Kind) bool {
+	switch k {
+	case lex.Ident, lex.Number, lex.Float, lex.BinaryNumber, lex.String, lex.BitString, lex.Bad, lex.RParen:
+		return true
+	default:
+		return false
+	}
 }
 
 // referenceLength is how many tokens, from the one n past the next, have a

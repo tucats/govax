@@ -166,6 +166,7 @@ Every program stays as later phases add theirs.
 | `longnames.pli` | Internal procedures whose MACRO names would pass 31 characters: one nested in a procedure, one in a begin block inside it, an ENTRY statement of the latter, each shortened to fit; and a `\|\|` of two CHARACTER(*) VARYING parameters given to another, its dummy argument at most 32767 (Phase 133) |
 | `starstructs.pli` | Arrays of structures as parameters with `*` bounds, by class A descriptors whose element is a structure: a constant-bound array given, changed, and passed on; two dimensions with a lower bound of 0; an AUTOMATIC array whose bound is computed passed in; an external procedure's ENTRY declaration with `1 (*), 2 ..., 2 ...` (Phase 133) |
 | `uplevelmath.pli` | Results of MTHRTL's and the OTS's routines, in R0 (and R1), stored in variables of the procedure around a begin block and an internal procedure, reached through the block's link in another register: SQRT's D and F results, LOG, two-argument ATAN, MOD, powers to a whole and a floating exponent, and square roots summed in a begin block's loop (Phase 133) |
+| `ifparen.pli` | IF statements whose test starts with a parenthesized operand, `IF (A > 0) = (B > 0) THEN` and `IF (A) = (B) THEN ... ELSE`, which look like assignments to an array named IF until the THEN; beside them assignments to an array named IF, `IF(1) = THEN;` of a variable named THEN, and one the action of such an IF statement (Phase 133) |
 
 ## Programs of several compilations
 

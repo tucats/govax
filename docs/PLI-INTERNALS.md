@@ -453,7 +453,12 @@ comma is an assignment (`assignmentAhead`); otherwise its first word
 names it. `DO I = 1 TO 5;` begins with `DO`, followed by `I`, not by
 `=`, so it is a DO statement; `DO = 1;` would assign to a variable named
 DO. Inside the DO, the expression `1` ends at `TO`, because an
-identifier can't follow an operand in an expression.
+identifier can't follow an operand in an expression. The same fact
+settles `IF (A) = B THEN ...`, which begins like an assignment to an
+array named IF: a THEN after an operand, at parenthesis level 0, can't
+be in an assignment's expression, so the statement is an IF
+(`thenAfterOperand`); `IF(1) = 2;` and `IF(1) = THEN;` stay
+assignments.
 
 The tree says only what was written, never what it means. `I` is a
 Name; whether it is a variable, and of what type, is the next pass's

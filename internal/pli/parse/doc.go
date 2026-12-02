@@ -25,7 +25,11 @@
 //     reported as no part of VAX-11 PL/I and passed over.
 //  2. If the statement starts with a reference (a name, perhaps with
 //     arguments, periods, and pointers) followed by = or a comma at
-//     parenthesis level 0, it is an assignment (assignmentAhead).
+//     parenthesis level 0, it is an assignment (assignmentAhead). One
+//     exception: IF (A) = B THEN ... is an IF statement, its test
+//     starting with a parenthesized operand. A THEN after an operand, at
+//     parenthesis level 0, can't be in an assignment's expression, so it
+//     settles the matter; IF(1) = 2; and IF(1) = THEN; are assignments.
 //  3. Otherwise the first identifier names the statement: DECLARE, IF, DO,
 //     and so on, each statement of Table 7-2 parsed by a function of its
 //     own; any other word begins no statement.

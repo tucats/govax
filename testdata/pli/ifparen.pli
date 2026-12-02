@@ -1,0 +1,22 @@
+/* IF statements whose test starts with a parenthesized operand, IF (A) =
+   B THEN, which look like an assignment to an array named IF until the
+   THEN (no assignment's expression has a name right after an operand);
+   beside them, assignments to an array that is named IF, one of them the
+   action of such an IF statement, and one of a variable named THEN. */
+IFPAREN: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B) FLOAT BINARY(53), IF(3) FIXED BINARY(31), THEN FIXED BINARY(31);
+
+    A = 2;
+    B = -3;
+    IF (A > 0) = (B > 0) THEN PUT SKIP LIST('same sign');
+    ELSE PUT SKIP LIST('signs differ');
+    IF (A) = 2 THEN PUT SKIP LIST('A is 2');
+    IF (A + B) * 2 = -2 THEN PUT SKIP LIST('twice the sum is -2');
+    IF (A) = (B) THEN PUT SKIP LIST('A is B');
+    ELSE PUT SKIP LIST('A is not B');
+    THEN = 7;
+    IF(1) = THEN;
+    IF(2) = 5;
+    IF (IF(1)) = 7 THEN IF(3) = IF(1) + IF(2);
+    PUT SKIP LIST(IF(1), IF(2), IF(3));
+END IFPAREN;

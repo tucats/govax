@@ -1,0 +1,934 @@
+/* PCALC: the numerical commands, SOLVE, INTEGRATE, DIFF, and ROOTS
+   (fcalc's module FCNUMERIC).
+
+       SOLVE expr [= expr] FOR x [FROM a [TO b]]
+       INTEGRATE expr FOR x FROM a TO b
+       DIFF expr FOR x AT a
+       ROOTS c1, c2, ..., cn
+
+   Each of the first three treats an expression as a function of the
+   variable named after FOR and evaluates it at the points its method
+   chooses, through PCEVAL's EVALUATE_WITH: the name stands for the point,
+   hiding any variable of that name, which the command doesn't change. Its
+   answer is shown and kept as ANS, as an expression's value is.
+
+   - SOLVE finds a root of the expression (of the difference of the two
+     sides, if there is an =). From one starting point A (0 if none is
+     given) it uses the secant method, which may find a complex root from
+     a complex start; from a bracket, A to B, where the expression is real
+     and changes sign, Brent's method, which cannot fail to converge.
+   - INTEGRATE is the definite integral from A to B, by adaptive
+     Gauss-Kronrod quadrature.
+   - DIFF is the derivative at A, by Ridders' method: central differences
+     with smaller and smaller steps, extrapolated to a step of zero.
+   - ROOTS is every root of the polynomial with the coefficients given,
+     the highest power's first (PCPOLY), as the function roots() is.
+
+   Each method's numbers are computed by PCVALUES' guarded operations, as
+   everything in PCALC is, so nothing traps, whatever the expression's
+   values; an error in evaluating the expression is reported at the node
+   of the expression it arose in, as for any expression.
+
+   Two answers depend on the machine's last bits more than others, and
+   each command deals with that itself, so that a VAX and an IEEE machine
+   show the same digits:
+
+   - A root, integral, or derivative that is 0 is computed as a tiny
+     number made of rounding errors. Each method knows how large its own
+     error may be, and a part of its answer smaller than that is set to 0.
+   - Each method's error estimate is a rounding error's size when the
+     answer is good. INTEGRATE and DIFF show it only when it is large, in a
+     warning, %PCALC-W-INACCURATE, to two significant digits.
+
+   The procedures that read the commands are written in one pattern, as
+   fcalc's are: a labeled DO group, which LEAVE leaves at the first step
+   that fails, and what was built is freed after the group, once,
+   whichever step failed. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+%INCLUDE 'PCEVAL.INC';
+%INCLUDE 'PCMATRIX.INC';
+%INCLUDE 'PCNUMERIC.INC';
+
+/* How many steps the secant method and Brent's method may take. */
+%REPLACE STEP_LIMIT BY 200;
+
+/* How many pieces INTEGRATE may cut its interval into, at 15 values of the
+   expression for each piece and 30 for each cut. (A singularity at an
+   end, as 1/SQRT(X)'s at 0, takes about 100.) */
+%REPLACE MAX_PIECES BY 200;
+
+/* The Gauss-Kronrod rule of 7 and 15 points on [-1, 1] (QUADPACK's QK15):
+   the Kronrod rule's nodes, plus and minus each of NODES(1:7), and 0; its
+   weights for them, the last 0's; and the Gauss rule's weights for its
+   nodes, NODES(2), NODES(4), NODES(6), and 0, the last 0's. Each constant
+   is rounded once to G_floating, as fcalc's are. (E0 makes each a
+   floating constant, which may have 34 digits; without it, one is fixed,
+   which may have only 31.) */
+DECLARE NODES(7) FLOAT BINARY(53) STATIC INITIAL(
+    0.991455371120812639206854697526329E0, 0.949107912342758524526189684047851E0,
+    0.864864423359769072789712788640926E0, 0.741531185599394439863864773280788E0,
+    0.586087235467691130294144845693013E0, 0.405845151377397166906606412076961E0,
+    0.207784955007898467600689403773245E0);
+DECLARE KRONROD_WEIGHTS(8) FLOAT BINARY(53) STATIC INITIAL(
+    0.022935322010529224963732008058970E0, 0.063092092629978553290700663189204E0,
+    0.104790010322250183839876322541518E0, 0.140653259715525918745189590510238E0,
+    0.169004726639267902826583426598550E0, 0.190350578064785409913256402421014E0,
+    0.204432940075298892414161999234649E0, 0.209482141084727828012999174891714E0);
+DECLARE GAUSS_WEIGHTS(4) FLOAT BINARY(53) STATIC INITIAL(
+    0.129484966168869693270611432679082E0, 0.279705391489276667901467771423780E0,
+    0.381830050505118944950369775488975E0, 0.417959183673469387755102040816327E0);
+
+/* Ridders' method: each step is the last divided by RIDDERS_STEP, at most
+   TABLE_SIZE steps, stopping when the error grows SAFE times past its
+   smallest. */
+DECLARE RIDDERS_STEP FLOAT BINARY(53) STATIC INITIAL(1.4);
+DECLARE SAFE FLOAT BINARY(53) STATIC INITIAL(2);
+%REPLACE TABLE_SIZE BY 10;
+
+/* Other constants, each its own G_floating value: SECANT's first step,
+   DIFF's first step, a ten for TEN ** N (OTS$POWGJ, as fcalc's 10.0_RK **
+   N), and the largest G_floating number, nearly (fcalc's HUGE(1.0_RK)),
+   DERIVATIVE's error before it has one. */
+DECLARE MILLI FLOAT BINARY(53) STATIC INITIAL(1.0E-3);
+DECLARE TENTH FLOAT BINARY(53) STATIC INITIAL(0.1);
+DECLARE TEN FLOAT BINARY(53) STATIC INITIAL(10);
+DECLARE HUGE_G FLOAT BINARY(53) STATIC INITIAL(8.9000000E307);
+
+/* ------------------------------------------------------------------
+   Reading the commands. */
+
+/* AT_WORD: the current token is the name WORD. */
+AT_WORD: PROCEDURE(WORD) RETURNS(BIT(1) ALIGNED);
+    DECLARE WORD CHARACTER(*) VARYING;
+    DECLARE 1 T LIKE TOKEN;
+
+    CALL TOKEN_AT(POSITION(), T);
+    RETURN(T.KIND = T_NAME & T.TEXT = WORD);
+END AT_WORD;
+
+/* READ_WORD: the current token is the name WORD, and is passed; if not,
+   KEYWORD (with WORD in capitals, SHOWN, as the message shows it). */
+READ_WORD: PROCEDURE(WORD, SHOWN) RETURNS(BIT(1) ALIGNED);
+    DECLARE (WORD, SHOWN) CHARACTER(*) VARYING;
+
+    IF AT_WORD(WORD) THEN DO;
+        CALL ADVANCE(1);
+        RETURN('1'B);
+    END;
+    CALL FAIL_TEXT(E_KEYWORD, CURRENT_COLUMN(), SHOWN);
+    RETURN('0'B);
+END READ_WORD;
+
+/* READ_NAME: the current token is a name a variable could have, NAME, and
+   is passed. */
+READ_NAME: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE 1 T LIKE TOKEN;
+
+    NAME = '';
+    CALL TOKEN_AT(POSITION(), T);
+    IF T.KIND ^= T_NAME THEN CALL FAIL(E_NAMEREQ, T.COLUMN);
+    ELSE IF T.TEXT = 'or' | T.TEXT = 'and' | T.TEXT = 'not' | T.TEXT = 'mod' THEN
+        CALL FAIL_TEXT(E_RESERVED, T.COLUMN, T.TEXT);
+    ELSE IF IS_CONSTANT(T.TEXT) THEN CALL FAIL_TEXT(E_CONSTANT, T.COLUMN, T.TEXT);
+    ELSE DO;
+        NAME = T.TEXT;
+        CALL ADVANCE(1);
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END READ_NAME;
+
+/* READ_BOUND: an expression, read and evaluated (with no variable of the
+   command's), is a scalar, X; if REAL_ONLY, a real one. COLUMN is where it
+   starts. */
+READ_BOUND: PROCEDURE(X, REAL_ONLY, COLUMN) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 X LIKE VALUE, REAL_ONLY BIT(1) ALIGNED, COLUMN FIXED BINARY(31);
+    DECLARE TREE POINTER, 1 Q LIKE QUANTITY;
+
+    CALL REAL_VALUE(0, X);
+    COLUMN = CURRENT_COLUMN();
+    TREE = PARSE_EXPRESSION();
+    IF FAILED() THEN RETURN('0'B);
+    CALL EVALUATE(TREE, Q);
+    CALL FREE_TREE(TREE);
+    IF FAILED() THEN DO;
+        CALL RELEASE(Q);
+        RETURN('0'B);
+    END;
+    IF IS_ARRAY(Q) THEN DO;
+        CALL FAIL(E_NOTSCALAR, COLUMN);
+        CALL RELEASE(Q);
+        RETURN('0'B);
+    END;
+    IF REAL_ONLY & ^IS_REAL(Q.S) THEN DO;
+        CALL FAIL(E_NOTREAL, COLUMN);
+        RETURN('0'B);
+    END;
+    X = Q.S;
+    RETURN('1'B);
+END READ_BOUND;
+
+/* AT_END_OF_LINE: nothing is left of the line; if something is, EXTRA. */
+AT_END_OF_LINE: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    IF AT_END() THEN RETURN('1'B);
+    CALL FAIL(E_EXTRA, CURRENT_COLUMN());
+    RETURN('0'B);
+END AT_END_OF_LINE;
+
+/* ------------------------------------------------------------------
+   Evaluating the expression. */
+
+/* VALUE_AT is the scalar value of the tree P with NAME standing for X, and
+   of P less Q if Q isn't NULL() (SOLVE's two sides), into V; its error is
+   set if evaluating either failed (when FAIL has recorded where), or if
+   the value is an array (NOTSCALAR, recorded here at COLUMN, the
+   expression's start). */
+VALUE_AT: PROCEDURE(P, Q, NAME, X, COLUMN, V);
+    DECLARE (P, Q) POINTER, NAME CHARACTER(*) VARYING, 1 X LIKE VALUE, COLUMN FIXED BINARY(31);
+    DECLARE 1 V LIKE VALUE;
+    DECLARE (1 A, 1 B) LIKE QUANTITY, (1 W, 1 U) LIKE VALUE;
+
+    CALL EVALUATE_WITH(P, NAME, X, A);
+    IF ^SCALAR_OF(A, W) THEN DO;
+        V = W;
+        RETURN;
+    END;
+    IF Q ^= NULL() THEN DO;
+        CALL EVALUATE_WITH(Q, NAME, X, B);
+        IF ^SCALAR_OF(B, U) THEN DO;
+            V = U;
+            RETURN;
+        END;
+        CALL V_SUB(A.S, B.S, W);
+        IF W.ERR ^= 0 THEN CALL FAIL(W.ERR, COLUMN);
+    END;
+    V = W;
+
+/* SCALAR_OF: the quantity Y is a scalar without an error, S; if not, S is
+   a value with the error, and Y is released. */
+SCALAR_OF: PROCEDURE(Y, S) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 Y LIKE QUANTITY, 1 S LIKE VALUE;
+
+    IF QUANTITY_ERROR(Y) ^= 0 THEN CALL ERROR_VALUE(QUANTITY_ERROR(Y), S);
+    ELSE IF IS_ARRAY(Y) THEN DO;
+        CALL FAIL(E_NOTSCALAR, COLUMN);
+        CALL RELEASE(Y);
+        CALL ERROR_VALUE(E_NOTSCALAR, S);
+    END;
+    ELSE DO;
+        S = Y.S;
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END SCALAR_OF;
+END VALUE_AT;
+
+/* SHOW_ANSWER shows the answer V, after NAME = if NAME isn't empty, and
+   keeps it as ANS. */
+SHOW_ANSWER: PROCEDURE(V, NAME);
+    DECLARE 1 V LIKE VALUE, NAME CHARACTER(*) VARYING;
+    DECLARE 1 Q LIKE QUANTITY;
+
+    CALL SCALAR_QUANTITY(V, Q);
+    CALL SHOW_QUANTITY(Q, NAME);
+    CALL SET_VARIABLE('ans', Q);
+END SHOW_ANSWER;
+
+/* WITHOUT_NOISE is V with each part no larger than LEVEL set to 0, into
+   W. */
+WITHOUT_NOISE: PROCEDURE(V, LEVEL, W);
+    DECLARE (1 V, 1 W) LIKE VALUE, LEVEL FLOAT BINARY(53);
+    DECLARE (X, Y) FLOAT BINARY(53);
+
+    X = V.Z.RE;
+    Y = V.Z.IM;
+    IF ABS(X) <= LEVEL THEN X = 0;
+    IF ABS(Y) <= LEVEL THEN Y = 0;
+    CALL COMPLEX_VALUE(X, Y, W);
+END WITHOUT_NOISE;
+
+/* WARN_INACCURATE gives the warning INACCURATE with the estimate ERROR, to
+   two significant digits, at COLUMN. */
+WARN_INACCURATE: PROCEDURE(ERROR, COLUMN);
+    DECLARE ERROR FLOAT BINARY(53), COLUMN FIXED BINARY(31);
+    DECLARE KEPT FIXED BINARY(31), 1 V LIKE VALUE;
+
+    KEPT = PCVAL.DIGITS;
+    PCVAL.DIGITS = 2;
+    CALL REAL_VALUE(ERROR, V);
+    CALL FAIL_TEXT(W_INACCURATE, COLUMN, FORMAT_VALUE(V));
+    PCVAL.DIGITS = KEPT;
+END WARN_INACCURATE;
+
+/* SCALED is X times Y, or 0 if that is smaller than SMALL: R_MUL, with an
+   overflow (which tolerances and steps never reach) ignored. */
+SCALED: PROCEDURE(X, Y) RETURNS(FLOAT BINARY(53));
+    DECLARE (X, Y) FLOAT BINARY(53);
+    DECLARE ERR FIXED BINARY(31);
+
+    ERR = 0;
+    RETURN(R_MUL(X, Y, ERR));
+END SCALED;
+
+/* ------------------------------------------------------------------
+   SOLVE. */
+
+SOLVE_COMMAND: PROCEDURE;
+    DECLARE (LEFT, RIGHT) POINTER, NAME CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE (1 A, 1 B, 1 ROOT) LIKE VALUE, (START, FROM_COLUMN, COLUMN) FIXED BINARY(31);
+    DECLARE (BRACKET, FOUND) BIT(1) ALIGNED;
+
+    LEFT = NULL();
+    RIGHT = NULL();
+    BRACKET = '0'B;
+    FOUND = '0'B;
+    CALL REAL_VALUE(0, A);
+    B = A;
+    CALL ADVANCE(1);
+    START = CURRENT_COLUMN();
+
+    /* The command, read: a group left by LEAVE at the first error. */
+PARTS:
+    DO;
+        LEFT = PARSE_EXPRESSION();
+        IF FAILED() THEN LEAVE PARTS;
+        IF IS_OPERATOR('=') THEN DO;
+            CALL ADVANCE(1);
+            RIGHT = PARSE_EXPRESSION();
+            IF FAILED() THEN LEAVE PARTS;
+        END;
+        IF ^READ_WORD('for', 'FOR') THEN LEAVE PARTS;
+        IF ^READ_NAME(NAME) THEN LEAVE PARTS;
+        FROM_COLUMN = CURRENT_COLUMN();
+        IF AT_WORD('from') THEN DO;
+            CALL ADVANCE(1);
+            IF ^READ_BOUND(A, '0'B, COLUMN) THEN LEAVE PARTS;
+            IF AT_WORD('to') THEN DO;
+                CALL ADVANCE(1);
+                BRACKET = '1'B;
+                IF ^IS_REAL(A) THEN DO;
+                    CALL FAIL(E_NOTREAL, COLUMN);
+                    LEAVE PARTS;
+                END;
+                IF ^READ_BOUND(B, '1'B, COLUMN) THEN LEAVE PARTS;
+            END;
+        END;
+        IF ^AT_END_OF_LINE() THEN LEAVE PARTS;
+
+        IF BRACKET THEN FOUND = BRENT(LEFT, RIGHT, NAME, A.Z.RE, B.Z.RE, START, FROM_COLUMN, ROOT);
+        ELSE FOUND = SECANT(LEFT, RIGHT, NAME, A, START, ROOT);
+    END PARTS;
+
+    CALL FREE_TREE(LEFT);
+    CALL FREE_TREE(RIGHT);
+    IF FOUND THEN CALL SHOW_ANSWER(ROOT, NAME);
+END SOLVE_COMMAND;
+
+/* SECANT: ROOT is a root of the expression found by the secant method from
+   A, false if none was. Each step draws the line through the last two
+   points, (x0, f0) and (x1, f1), and takes where it crosses zero as the
+   next point:
+
+       x2 = x1 - f1 (x1 - x0) / (f1 - f0)
+
+   Near a simple root each step about squares the error (strictly, raises
+   it to the power 1.618, the golden ratio), so a dozen steps reach the
+   machine's precision. In complex arithmetic the same step finds complex
+   roots, from a complex start; from a real start, a real expression stays
+   on the real line. */
+SECANT: PROCEDURE(LEFT, RIGHT, NAME, A, START, ROOT) RETURNS(BIT(1) ALIGNED);
+    DECLARE (LEFT, RIGHT) POINTER, NAME CHARACTER(*) VARYING, 1 A LIKE VALUE, START FIXED BINARY(31);
+    DECLARE 1 ROOT LIKE VALUE;
+    DECLARE (1 X0, 1 X1, 1 F0, 1 F1, 1 STEP, 1 T, 1 U) LIKE VALUE, K FIXED BINARY(31);
+
+    ROOT = A;
+
+    /* The second point is a little way from the first. */
+    X0 = A;
+    CALL REAL_VALUE(SCALED(MILLI, MAX(C_ABS(A.Z), 1)), T);
+    CALL V_ADD(A, T, X1);
+    CALL VALUE_AT(LEFT, RIGHT, NAME, X0, START, F0);
+    IF F0.ERR ^= 0 THEN RETURN('0'B);
+    IF IS_ZERO(F0.Z) THEN RETURN('1'B);
+    CALL VALUE_AT(LEFT, RIGHT, NAME, X1, START, F1);
+    IF F1.ERR ^= 0 THEN RETURN('0'B);
+
+STEPS:
+    DO K = 1 TO STEP_LIMIT;
+        IF IS_ZERO(F1.Z) THEN DO;
+            ROOT = X1;
+            RETURN('1'B);
+        END;
+        /* A line parallel to the axis crosses it nowhere: no root this
+           way. */
+        IF F1.Z.RE = F0.Z.RE & F1.Z.IM = F0.Z.IM THEN LEAVE STEPS;
+
+        CALL V_SUB(X1, X0, T);
+        CALL V_MUL(F1, T, T);
+        CALL V_SUB(F1, F0, U);
+        CALL V_DIV(T, U, STEP);
+        IF STEP.ERR ^= 0 THEN LEAVE STEPS;
+        X0 = X1;
+        F0 = F1;
+        CALL V_SUB(X1, STEP, X1);
+        IF X1.ERR ^= 0 THEN LEAVE STEPS;
+        CALL VALUE_AT(LEFT, RIGHT, NAME, X1, START, F1);
+        IF F1.ERR ^= 0 THEN RETURN('0'B);
+
+        /* Done when the step is a rounding error's size beside the root. */
+        IF C_ABS(STEP.Z) <= SCALED(4 * EPS, C_ABS(X1.Z)) THEN DO;
+            ROOT = X1;
+            RETURN('1'B);
+        END;
+    END;
+    CALL FAIL(E_NOROOT, START);
+    RETURN('0'B);
+END SECANT;
+
+/* BRENT: ROOT is a root of the expression between A and B, where it must
+   be real and change sign, found by Brent's method (R. P. Brent,
+   "Algorithms for Minimization without Derivatives", 1973), in the form
+   many libraries give it.
+
+   The method keeps a bracket, B and C, the root between them, B the end
+   whose value is smaller, and A the last B. Each step tries to guess the
+   root from the last points, by inverse quadratic interpolation through
+   (A, fA), (B, fB), (C, fC) (x as a quadratic in f, evaluated at f = 0),
+   or the secant through two; and takes the guess only if it lands well
+   inside the bracket and shrinks it quickly enough, bisecting the bracket
+   otherwise. So it is as fast as the secant method near a simple root, yet
+   never slower than bisection, which always converges: a bracket of width
+   w is narrowed below t in at most about log2(w/t) bisections, and the
+   steps between them are faster still.
+
+   Every operation is guarded: near a root the values are tiny, and their
+   products could underflow. */
+BRENT: PROCEDURE(LEFT, RIGHT, NAME, A0, B0, START, FROM_COLUMN, ROOT) RETURNS(BIT(1) ALIGNED);
+    DECLARE (LEFT, RIGHT) POINTER, NAME CHARACTER(*) VARYING, (A0, B0) FLOAT BINARY(53);
+    DECLARE (START, FROM_COLUMN) FIXED BINARY(31), 1 ROOT LIKE VALUE;
+    DECLARE (A, B, C, D, E, FA, FB, FC, P, Q, R, S, TOL, XM, SPAN) FLOAT BINARY(53);
+    DECLARE (K, ERR) FIXED BINARY(31);
+
+    CALL REAL_VALUE(0, ROOT);
+    ERR = 0;
+    A = A0;
+    B = B0;
+    IF ^REAL_VALUE_AT(A, FA) THEN RETURN('0'B);
+    IF ^REAL_VALUE_AT(B, FB) THEN RETURN('0'B);
+    IF FA = 0 THEN DO;
+        CALL REAL_VALUE(A, ROOT);
+        RETURN('1'B);
+    END;
+    IF FB = 0 THEN DO;
+        CALL REAL_VALUE(B, ROOT);
+        RETURN('1'B);
+    END;
+    IF (FA > 0) = (FB > 0) THEN DO;
+        CALL FAIL(E_SAMESIGN, FROM_COLUMN);
+        RETURN('0'B);
+    END;
+
+    /* SPAN, a rounding error's size beside the bracket's ends: a root
+       closer to 0 than that is 0, as far as the bracket can tell. */
+    SPAN = SCALED(EPS, MAX(ABS(A), ABS(B)));
+
+    C = B;
+    FC = FB;
+    D = R_ADD(B, -A, ERR);
+    E = D;
+STEPS:
+    DO K = 1 TO STEP_LIMIT;
+        /* C is the end of the bracket opposite B. */
+        IF (FB > 0) = (FC > 0) THEN DO;
+            C = A;
+            FC = FA;
+            D = R_ADD(B, -A, ERR);
+            E = D;
+        END;
+        /* B is the end whose value is smaller. */
+        IF ABS(FC) < ABS(FB) THEN DO;
+            A = B;
+            B = C;
+            C = A;
+            FA = FB;
+            FB = FC;
+            FC = FA;
+        END;
+
+        /* Done when the bracket's half width, XM, is within TOL, two
+           rounding errors beside B (and half of SPAN, for a root at 0). */
+        TOL = R_ADD(SCALED(2 * EPS, ABS(B)), SCALED(0.5, SPAN), ERR);
+        XM = SCALED(0.5, R_ADD(C, -B, ERR));
+        IF ABS(XM) <= TOL | FB = 0 THEN DO;
+            IF ABS(B) <= SPAN THEN B = 0;
+            CALL REAL_VALUE(B, ROOT);
+            IF ERR = 0 THEN RETURN('1'B);
+            CALL FAIL(E_NOROOT, START);
+            RETURN('0'B);
+        END;
+
+        IF ABS(E) >= TOL & ABS(FA) > ABS(FB) THEN DO;
+            /* Interpolate: P / Q is the step from B. */
+            S = R_DIV(FB, FA, ERR);
+            IF A = C THEN DO;
+                /* Two points: the secant. */
+                P = R_MUL(SCALED(2, XM), S, ERR);
+                Q = 1 - S;
+            END;
+            ELSE DO;
+                /* Three: inverse quadratic interpolation. */
+                Q = R_DIV(FA, FC, ERR);
+                R = R_DIV(FB, FC, ERR);
+                P = R_MUL(S, R_ADD(R_MUL(R_MUL(SCALED(2, XM), Q, ERR), R_ADD(Q, -R, ERR), ERR),
+                    -R_MUL(R_ADD(B, -A, ERR), R - 1, ERR), ERR), ERR);
+                Q = R_MUL(R_MUL(Q - 1, R - 1, ERR), S - 1, ERR);
+            END;
+            IF P > 0 THEN Q = -Q;
+            P = ABS(P);
+            /* Take the step only if it lands within three quarters of the
+               way across the bracket, and is less than half the step before
+               last (else bisection would do better). */
+            IF SCALED(2, P) < MIN(R_ADD(SCALED(3, R_MUL(XM, Q, ERR)), -ABS(SCALED(TOL, Q)), ERR),
+                    ABS(R_MUL(E, Q, ERR))) THEN DO;
+                E = D;
+                D = R_DIV(P, Q, ERR);
+            END;
+            ELSE DO;
+                D = XM;
+                E = D;
+            END;
+        END;
+        ELSE DO;
+            /* Bisect. */
+            D = XM;
+            E = D;
+        END;
+        IF ERR ^= 0 THEN LEAVE STEPS;
+
+        A = B;
+        FA = FB;
+        /* A step at least TOL long, so B moves. (Fortran's SIGN(TOL, XM)
+           is TOL with XM's sign.) */
+        IF ABS(D) > TOL THEN B = R_ADD(B, D, ERR);
+        ELSE IF XM >= 0 THEN B = R_ADD(B, TOL, ERR);
+        ELSE B = R_ADD(B, -TOL, ERR);
+        IF ^REAL_VALUE_AT(B, FB) THEN RETURN('0'B);
+    END;
+    CALL FAIL(E_NOROOT, START);
+    RETURN('0'B);
+
+/* REAL_VALUE_AT: the expression's value at X is real, FX; NOTREAL if not
+   (recorded at the expression's start). */
+REAL_VALUE_AT: PROCEDURE(X, FX) RETURNS(BIT(1) ALIGNED);
+    DECLARE (X, FX) FLOAT BINARY(53);
+    DECLARE (1 V, 1 XV) LIKE VALUE;
+
+    FX = 0;
+    CALL REAL_VALUE(X, XV);
+    CALL VALUE_AT(LEFT, RIGHT, NAME, XV, START, V);
+    IF V.ERR ^= 0 THEN RETURN('0'B);
+    IF ^IS_REAL(V) THEN DO;
+        CALL FAIL(E_NOTREAL, START);
+        RETURN('0'B);
+    END;
+    FX = V.Z.RE;
+    RETURN('1'B);
+END REAL_VALUE_AT;
+END BRENT;
+
+/* ------------------------------------------------------------------
+   INTEGRATE. */
+
+INTEGRATE_COMMAND: PROCEDURE;
+    DECLARE TREE POINTER, NAME CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE (1 A, 1 B, 1 RESULT) LIKE VALUE, (START, COLUMN) FIXED BINARY(31), DONE BIT(1) ALIGNED;
+
+    TREE = NULL();
+    DONE = '0'B;
+    CALL ADVANCE(1);
+    START = CURRENT_COLUMN();
+
+PARTS:
+    DO;
+        TREE = PARSE_EXPRESSION();
+        IF FAILED() THEN LEAVE PARTS;
+        IF ^READ_WORD('for', 'FOR') THEN LEAVE PARTS;
+        IF ^READ_NAME(NAME) THEN LEAVE PARTS;
+        IF ^READ_WORD('from', 'FROM') THEN LEAVE PARTS;
+        IF ^READ_BOUND(A, '1'B, COLUMN) THEN LEAVE PARTS;
+        IF ^READ_WORD('to', 'TO') THEN LEAVE PARTS;
+        IF ^READ_BOUND(B, '1'B, COLUMN) THEN LEAVE PARTS;
+        IF ^AT_END_OF_LINE() THEN LEAVE PARTS;
+        DONE = INTEGRAL(TREE, NAME, A, B, START, RESULT);
+    END PARTS;
+
+    CALL FREE_TREE(TREE);
+    IF DONE THEN CALL SHOW_ANSWER(RESULT, '');
+END INTEGRATE_COMMAND;
+
+/* INTEGRAL: RESULT is the integral of the expression from A to B, by
+   adaptive Gauss-Kronrod quadrature, as QUADPACK's QAG routine does it
+   (R. Piessens and others, "QUADPACK", 1983).
+
+   A Gauss rule of n points integrates a polynomial of degree 2n - 1
+   exactly, the best n points can do, so for a smooth function it is very
+   accurate. Kronrod's extension adds n + 1 points to the Gauss rule's n,
+   for a rule of 2n + 1 points exact to degree 3n + 1; the two rules share
+   the Gauss points, so both come from the same 2n + 1 values, and their
+   difference is an estimate (a pessimistic one) of the Gauss rule's
+   error, and so a bound on the Kronrod rule's. Here n is 7: 15 values a
+   piece.
+
+   The interval starts as one piece. While the pieces' errors add up to
+   more than the tolerance, the piece with the largest error is cut in
+   two, so the work goes where the function is hard: near a kink, a jump,
+   or a singularity at an end, where the pieces shrink, and nowhere else.
+   The tolerance is relative, 10 to the -(DIGITS+1) of the integral of |f|
+   (which the same values estimate): one relative to the integral itself
+   would never be met by an integral of 0. No piece's error counts as less
+   than a rounding error's size, 50 EPS times its integral of |f|, which
+   is all the arithmetic can promise.
+
+   The rule never evaluates the function at a piece's ends, so it can
+   integrate a function infinite at an end, 1/SQRT(X) from 0, as long as
+   the integral is finite. If the pieces run out (MAX_PIECES) first, the
+   answer is the best there is, and the warning INACCURATE gives the
+   error.
+
+   The pieces are kept in arrays the size of the most there may be: LO and
+   HI, each piece's ends; PART, its integral; ERROR, its error; and
+   MAGNITUDE, its integral of |f|. The sums are taken from the first
+   piece, and the largest error is the first of the largest, as Fortran's
+   SUM and MAXLOC find them. */
+INTEGRAL: PROCEDURE(TREE, NAME, A, B, START, RESULT) RETURNS(BIT(1) ALIGNED);
+    DECLARE TREE POINTER, NAME CHARACTER(*) VARYING, (1 A, 1 B) LIKE VALUE, START FIXED BINARY(31);
+    DECLARE 1 RESULT LIKE VALUE;
+    DECLARE (LO(MAX_PIECES), HI(MAX_PIECES), ERROR(MAX_PIECES), MAGNITUDE(MAX_PIECES)) FLOAT BINARY(53);
+    DECLARE 1 PART(MAX_PIECES) LIKE VALUE;
+    DECLARE (TOL, MIDDLE, TOTAL, BIGGEST) FLOAT BINARY(53), (N, K, J) FIXED BINARY(31), 1 V LIKE VALUE;
+
+    CALL REAL_VALUE(0, RESULT);
+    IF A.Z.RE = B.Z.RE & A.Z.IM = B.Z.IM THEN RETURN('1'B);
+
+    N = 1;
+    LO(1) = A.Z.RE;
+    HI(1) = B.Z.RE;
+    IF ^KRONROD(1) THEN RETURN('0'B);
+
+PIECES:
+    DO WHILE ('1'B);
+        TOL = SCALED(TEN ** (-PCVAL.DIGITS - 1), SUM_OF(MAGNITUDE));
+        IF SUM_OF(ERROR) <= TOL | N = MAX_PIECES THEN LEAVE PIECES;
+
+        K = 1;
+        BIGGEST = ERROR(1);
+        DO J = 2 TO N;
+            IF ERROR(J) > BIGGEST THEN DO;
+                BIGGEST = ERROR(J);
+                K = J;
+            END;
+        END;
+        MIDDLE = SCALED(0.5, LO(K)) + SCALED(0.5, HI(K));
+        /* A piece too narrow to cut leaves the answer as it is. */
+        IF MIDDLE <= MIN(LO(K), HI(K)) | MIDDLE >= MAX(LO(K), HI(K)) THEN LEAVE PIECES;
+        N = N + 1;
+        LO(N) = MIDDLE;
+        HI(N) = HI(K);
+        HI(K) = MIDDLE;
+        IF ^KRONROD(K) THEN RETURN('0'B);
+        IF ^KRONROD(N) THEN RETURN('0'B);
+    END;
+
+    CALL REAL_VALUE(0, V);
+    DO K = 1 TO N;
+        CALL V_ADD(V, PART(K), V);
+    END;
+    IF V.ERR ^= 0 THEN DO;
+        CALL FAIL(V.ERR, START);
+        RETURN('0'B);
+    END;
+    CALL WITHOUT_NOISE(V, TOL, RESULT);
+    TOTAL = SUM_OF(ERROR);
+    IF TOTAL > TOL THEN CALL WARN_INACCURATE(TOTAL, START);
+    RETURN('1'B);
+
+/* SUM_OF is the sum of X(1:N), from the first. */
+SUM_OF: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE X(*) FLOAT BINARY(53);
+    DECLARE T FLOAT BINARY(53), J FIXED BINARY(31);
+
+    T = 0;
+    DO J = 1 TO N;
+        T = T + X(J);
+    END;
+    RETURN(T);
+END SUM_OF;
+
+/* KRONROD sets PART(K), ERROR(K), and MAGNITUDE(K) from the rules on the
+   piece from LO(K) to HI(K); false if evaluating the expression failed.
+   The piece's center is C and its half width H: the rules' points are C
+   and C plus and minus H times each of NODES(1:7). */
+KRONROD: PROCEDURE(K) RETURNS(BIT(1) ALIGNED);
+    DECLARE K FIXED BINARY(31);
+    DECLARE (1 F, 1 F1, 1 F2, 1 SUM15, 1 SUM7, 1 X, 1 T, 1 W) LIKE VALUE;
+    DECLARE (C, H, SIZE15) FLOAT BINARY(53), (I, ERR) FIXED BINARY(31);
+
+    ERR = 0;
+    C = SCALED(0.5, LO(K)) + SCALED(0.5, HI(K));
+    H = SCALED(0.5, HI(K)) - SCALED(0.5, LO(K));
+
+    CALL REAL_VALUE(C, X);
+    CALL VALUE_AT(TREE, NULL(), NAME, X, START, F);
+    IF F.ERR ^= 0 THEN RETURN('0'B);
+    CALL REAL_VALUE(KRONROD_WEIGHTS(8), W);
+    CALL V_MUL(F, W, SUM15);
+    CALL REAL_VALUE(GAUSS_WEIGHTS(4), W);
+    CALL V_MUL(F, W, SUM7);
+    SIZE15 = C_ABS(F.Z) * KRONROD_WEIGHTS(8);
+    DO I = 1 TO 7;
+        CALL REAL_VALUE(R_ADD(C, -SCALED(H, NODES(I)), ERR), X);
+        CALL VALUE_AT(TREE, NULL(), NAME, X, START, F1);
+        IF F1.ERR ^= 0 THEN RETURN('0'B);
+        CALL REAL_VALUE(R_ADD(C, SCALED(H, NODES(I)), ERR), X);
+        CALL VALUE_AT(TREE, NULL(), NAME, X, START, F2);
+        IF F2.ERR ^= 0 THEN RETURN('0'B);
+        CALL V_ADD(F1, F2, T);
+        CALL REAL_VALUE(KRONROD_WEIGHTS(I), W);
+        CALL V_MUL(T, W, W);
+        CALL V_ADD(SUM15, W, SUM15);
+        SIZE15 = SIZE15 + (C_ABS(F1.Z) + C_ABS(F2.Z)) * KRONROD_WEIGHTS(I);
+        /* The Gauss points are the Kronrod rule's even ones. */
+        IF MOD(I, 2) = 0 THEN DO;
+            CALL REAL_VALUE(GAUSS_WEIGHTS(I / 2), W);
+            CALL V_MUL(T, W, W);
+            CALL V_ADD(SUM7, W, SUM7);
+        END;
+    END;
+
+    CALL REAL_VALUE(H, W);
+    CALL V_MUL(SUM15, W, PART(K));
+    CALL V_SUB(SUM15, SUM7, T);
+    CALL V_MUL(T, W, F);
+    IF PART(K).ERR ^= 0 | F.ERR ^= 0 THEN DO;
+        CALL FAIL(E_OVERFLOW, START);
+        RETURN('0'B);
+    END;
+    MAGNITUDE(K) = R_MUL(SIZE15, ABS(H), ERR);
+    ERROR(K) = MAX(C_ABS(F.Z), SCALED(50 * EPS, MAGNITUDE(K)));
+    IF ERR = 0 THEN RETURN('1'B);
+    CALL FAIL(E_OVERFLOW, START);
+    RETURN('0'B);
+END KRONROD;
+END INTEGRAL;
+
+/* ------------------------------------------------------------------
+   DIFF. */
+
+DIFF_COMMAND: PROCEDURE;
+    DECLARE TREE POINTER, NAME CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE (1 A, 1 RESULT) LIKE VALUE, (START, COLUMN) FIXED BINARY(31), DONE BIT(1) ALIGNED;
+
+    TREE = NULL();
+    DONE = '0'B;
+    CALL ADVANCE(1);
+    START = CURRENT_COLUMN();
+
+PARTS:
+    DO;
+        TREE = PARSE_EXPRESSION();
+        IF FAILED() THEN LEAVE PARTS;
+        IF ^READ_WORD('for', 'FOR') THEN LEAVE PARTS;
+        IF ^READ_NAME(NAME) THEN LEAVE PARTS;
+        IF ^READ_WORD('at', 'AT') THEN LEAVE PARTS;
+        IF ^READ_BOUND(A, '0'B, COLUMN) THEN LEAVE PARTS;
+        IF ^AT_END_OF_LINE() THEN LEAVE PARTS;
+        DONE = DERIVATIVE(TREE, NAME, A, START, RESULT);
+    END PARTS;
+
+    CALL FREE_TREE(TREE);
+    IF DONE THEN CALL SHOW_ANSWER(RESULT, '');
+END DIFF_COMMAND;
+
+/* DERIVATIVE: RESULT is the derivative of the expression at X, by Ridders'
+   method (C. J. F. Ridders, 1982, as "Numerical Recipes" gives it).
+
+   The central difference (f(x + h) - f(x - h)) / 2h is wrong by a series
+   in even powers of h, c1 h^2 + c2 h^4 + ...; a smaller h makes it more
+   nearly right, until rounding in f's values, divided by a smaller h,
+   makes it worse. So instead the differences for a few h, each the last
+   divided by 1.4, are extrapolated to h = 0 (Neville's scheme on the table
+   T: T(1, i) is the difference for the ith h, and T(j, i) combines
+   T(j-1, i) and T(j-1, i-1) to take away the h^(2j-2) term). Each new
+   entry's difference from its neighbors estimates its error; the entry
+   with the smallest is the answer, and the table stops growing once the
+   diagonal's error is SAFE times larger than that. */
+DERIVATIVE: PROCEDURE(TREE, NAME, X, START, RESULT) RETURNS(BIT(1) ALIGNED);
+    DECLARE TREE POINTER, NAME CHARACTER(*) VARYING, 1 X LIKE VALUE, START FIXED BINARY(31);
+    DECLARE 1 RESULT LIKE VALUE;
+    DECLARE 1 T(TABLE_SIZE, TABLE_SIZE) LIKE VALUE, (1 FACTOR, 1 SQUARE, 1 ONE, 1 U, 1 W, 1 BEST) LIKE VALUE;
+    DECLARE (H, ERROR, E1) FLOAT BINARY(53), (I, J) FIXED BINARY(31);
+
+    CALL REAL_VALUE(0, RESULT);
+    H = SCALED(TENTH, MAX(C_ABS(X.Z), 1));
+    IF ^DIFFERENCE(H, T(1, 1)) THEN RETURN('0'B);
+    ERROR = HUGE_G;
+    BEST = T(1, 1);
+    CALL REAL_VALUE(RIDDERS_STEP * RIDDERS_STEP, SQUARE);
+    CALL REAL_VALUE(1, ONE);
+
+TABLE:
+    DO I = 2 TO TABLE_SIZE;
+        H = H / RIDDERS_STEP;
+        IF ^DIFFERENCE(H, T(1, I)) THEN RETURN('0'B);
+        FACTOR = SQUARE;
+        DO J = 2 TO I;
+            CALL V_MUL(T(J - 1, I), FACTOR, U);
+            CALL V_SUB(U, T(J - 1, I - 1), U);
+            CALL V_SUB(FACTOR, ONE, W);
+            CALL V_DIV(U, W, T(J, I));
+            CALL V_MUL(FACTOR, SQUARE, FACTOR);
+            IF T(J, I).ERR ^= 0 THEN DO;
+                CALL FAIL(T(J, I).ERR, START);
+                RETURN('0'B);
+            END;
+            E1 = MAX(APART(T(J, I), T(J - 1, I)), APART(T(J, I), T(J - 1, I - 1)));
+            IF E1 <= ERROR THEN DO;
+                ERROR = E1;
+                BEST = T(J, I);
+            END;
+        END;
+        IF APART(T(I, I), T(I - 1, I - 1)) >= SCALED(SAFE, ERROR) THEN LEAVE TABLE;
+    END;
+
+    CALL WITHOUT_NOISE(BEST, ERROR, RESULT);
+    IF ERROR > SCALED(SQRT(EPS), MAX(C_ABS(RESULT.Z), 1)) THEN CALL WARN_INACCURATE(ERROR, START);
+    RETURN('1'B);
+
+/* DIFFERENCE: D is the central difference with the step H; false if
+   evaluating the expression failed. */
+DIFFERENCE: PROCEDURE(H, D) RETURNS(BIT(1) ALIGNED);
+    DECLARE H FLOAT BINARY(53), 1 D LIKE VALUE;
+    DECLARE (1 UP, 1 DOWN, 1 STEP, 1 XS, 1 TWO, 1 V) LIKE VALUE;
+
+    CALL REAL_VALUE(H, STEP);
+    CALL V_ADD(X, STEP, XS);
+    CALL VALUE_AT(TREE, NULL(), NAME, XS, START, UP);
+    IF UP.ERR ^= 0 THEN RETURN('0'B);
+    CALL V_SUB(X, STEP, XS);
+    CALL VALUE_AT(TREE, NULL(), NAME, XS, START, DOWN);
+    IF DOWN.ERR ^= 0 THEN RETURN('0'B);
+    CALL V_SUB(UP, DOWN, V);
+    CALL REAL_VALUE(2, TWO);
+    CALL V_MUL(TWO, STEP, TWO);
+    CALL V_DIV(V, TWO, V);
+    D = V;
+    IF V.ERR ^= 0 THEN DO;
+        CALL FAIL(V.ERR, START);
+        RETURN('0'B);
+    END;
+    RETURN('1'B);
+END DIFFERENCE;
+
+/* APART is |U - V|. */
+APART: PROCEDURE(U, V) RETURNS(FLOAT BINARY(53));
+    DECLARE (1 U, 1 V) LIKE VALUE;
+    DECLARE 1 W LIKE VALUE;
+
+    CALL V_SUB(U, V, W);
+    RETURN(C_ABS(W.Z));
+END APART;
+END DERIVATIVE;
+
+/* ------------------------------------------------------------------
+   ROOTS. */
+
+/* ROOTS c1, c2, ..., cn: the roots of the polynomial with these
+   coefficients, highest power first. Each may be a vector, its elements
+   joined to the list, so ROOTS p takes a vector p of coefficients. The
+   roots are the function roots()'s (PCPOLY), a column. The list grows in
+   a BASED block of its own, a new one each time, the old copied in. */
+ROOTS_COMMAND: PROCEDURE;
+    DECLARE 1 COEFFS BASED,
+              2 COUNT FIXED BINARY(31),
+              2 C(COEFF_SIZE REFER(COUNT)) LIKE CNUM;
+    DECLARE COEFF_SIZE FIXED BINARY(31);
+    DECLARE (TREE, CP, MORE) POINTER, (1 Q, 1 R) LIKE QUANTITY, 1 V LIKE VALUE;
+    DECLARE (FIRST, COLUMN, N, K) FIXED BINARY(31);
+
+    CP = NULL();
+    N = 0;
+    CALL ADVANCE(1);
+    FIRST = CURRENT_COLUMN();
+
+PARTS:
+    DO WHILE ('1'B);
+        COLUMN = CURRENT_COLUMN();
+        TREE = PARSE_EXPRESSION();
+        IF FAILED() THEN LEAVE PARTS;
+        CALL EVALUATE(TREE, Q);
+        CALL FREE_TREE(TREE);
+        IF FAILED() THEN DO;
+            CALL RELEASE(Q);
+            LEAVE PARTS;
+        END;
+
+        IF IS_ARRAY(Q) & ^IS_VECTOR(Q) THEN DO;
+            CALL FAIL(E_NOTVECTOR, COLUMN);
+            CALL RELEASE(Q);
+            LEAVE PARTS;
+        END;
+
+        /* The list grows to hold Q's elements too. */
+        COEFF_SIZE = N + NUMEL(Q);
+        ALLOCATE COEFFS SET(MORE);
+        DO K = 1 TO N;
+            MORE->COEFFS.C(K) = CP->COEFFS.C(K);
+        END;
+        DO K = 1 TO NUMEL(Q);
+            CALL ELEMENT_AT(Q, K, V);
+            MORE->COEFFS.C(N + K) = V.Z;
+        END;
+        N = N + NUMEL(Q);
+        IF CP ^= NULL() THEN FREE CP->COEFFS;
+        CP = MORE;
+        CALL RELEASE(Q);
+
+        IF IS_OPERATOR(',') THEN DO;
+            CALL ADVANCE(1);
+            GO TO NEXT_PART;
+        END;
+        IF ^AT_END_OF_LINE() THEN LEAVE PARTS;
+
+        CALL NEW_ARRAY(1, N, Q);
+        IF QUANTITY_ERROR(Q) = 0 THEN
+            DO K = 1 TO N;
+                Q.E->BLOCK.CELL(K) = CP->COEFFS.C(K);
+            END;
+        CALL FINISH_ARRAY(Q);
+        BEGIN;
+            DECLARE 1 LIST(1) LIKE QUANTITY;
+
+            LIST(1) = Q;
+            CALL APPLY_MATRIX(MATRIX_INDEX('roots'), LIST, R);
+            CALL RELEASE(LIST(1));
+        END;
+        IF QUANTITY_ERROR(R) ^= 0 THEN DO;
+            CALL FAIL(QUANTITY_ERROR(R), FIRST);
+            LEAVE PARTS;
+        END;
+        CALL SHOW_QUANTITY(R, '');
+        CALL SET_VARIABLE('ans', R);
+        LEAVE PARTS;
+NEXT_PART: ;
+    END;
+
+    IF CP ^= NULL() THEN FREE CP->COEFFS;
+END ROOTS_COMMAND;

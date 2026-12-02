@@ -1,0 +1,77 @@
+solve x^2 - 2 for x
+solve x^2 - 2 for x from 1
+solve x^2 - 2 for x from 1 to 2
+solve x^2 = 2 for x from 0 to 5
+solve x^2 + 1 for x from 1i
+solve x^2 + 1 for x from 1 + 1i
+solve x^2 + 1 for x from 0 to 1
+solve cos(x) = x for x from 0 to 1
+solve cos(x) = x for x
+solve exp(x) for x
+solve x for x
+solve x^3 for x from -1 to 1
+solve x^3 - x for x from -2 to 0.5
+solve 1/x for x from -1 to 2
+solve x^2 - 2 for 3
+solve x^2 - 2 x
+solve x^2 - 2 for x from [1, 2]
+solve x^2 - 2 for x from 1 to 2i
+solve x^2 - 2 for x from 1i to 2
+solve [x, x] for x
+solve x^2 - 2 for pi
+solve x^2 - 2 for mod
+solve x^2 - 2 for x from 1 to 2 extra
+solve sqrt(x) - 2 for x from -1 to 9
+solve x^2 - 2 = for x
+solve 1/(x - 1) for x from 1
+let x = 100
+solve x^2 - 9 for x from 0 to 10
+show x
+show ans
+def f t = t^3 - 2*t - 5
+solve f(x) for x from 2 to 3
+solve f(y) for y
+integrate x^2 for x from 0 to 1
+digits 12
+integrate x^2 for x from 0 to 1
+integrate sin(x) for x from 0 to pi
+integrate 1/sqrt(x) for x from 0 to 1
+integrate exp(-x^2) for x from -5 to 5
+integrate abs(x - 0.3) for x from 0 to 1
+integrate x for x from 1 to 1
+integrate 1/x for x from -1 to 1
+integrate x^2 for x from 1 to 0
+integrate sin(x) for x from 0 to 2*pi
+integrate 1i * x for x from 0 to 1
+integrate x for x 0 to 1
+integrate x for x from 0 to 1i
+integrate floor(x) for x from 0 to 10
+integrate f(x) for x from 0 to 2
+integrate ans * x for x from 0 to 1
+integrate [x, 1] for x from 0 to 1
+integrate 1/(x - 0.5) for x from 0 to 1
+integrate sqrt(1 - x^2) for x from -1 to 1
+digits 15
+diff x^2 for x at 3
+diff sin(x) for x at 0
+diff exp(x) for x at 1
+diff abs(x) for x at 0
+diff 1/x for x at 0
+diff x^3 for x at 1 + 1i
+diff sqrt(x) for x at 1e-20
+diff x for x 3
+diff f(x) for x at 2
+diff ln(x) for x at -1
+diff [x, x] for x at 1
+diff x^2 for x at 1e10
+roots 1, -3, 2
+roots [1, 0, -1]
+roots 1, [0, 0], -8
+roots 1, 0, 1
+roots 0, 1, -2
+roots 2
+roots [1, 2; 3, 4]
+roots 1, 2,
+roots 1 2
+roots 1, 1/0
+show ans

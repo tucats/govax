@@ -1,0 +1,84 @@
+/* NUMERIC: PCALC's PCNUMERIC on the command lines of NUMERIC.DAT that
+   numeric.f90 gives fcalc's FCNUMERIC: SOLVE, INTEGRATE, DIFF, and ROOTS,
+   and LET, DEF, SHOW, and DIGITS to set a variable, define a function,
+   show a value, and set the digits shown. */
+NUMERIC: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+%INCLUDE 'PCEVAL.INC';
+%INCLUDE 'PCNUMERIC.INC';
+    DECLARE LINE CHARACTER(200) VARYING, NAME CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE P POINTER, 1 Q LIKE QUANTITY, 1 T LIKE TOKEN, DONE BIT(1) ALIGNED INITIAL('0'B);
+    DECLARE DATA FILE RECORD INPUT;
+
+    PCVAL.DIGITS = 15;
+    CALL START_SYMBOLS;
+    OPEN FILE(DATA) TITLE('NUMERIC.DAT');
+    ON ENDFILE(DATA) DONE = '1'B;
+    READ FILE(DATA) INTO(LINE);
+    DO WHILE (^DONE);
+        CALL SAY('> ' || LINE);
+        CALL SCAN_LINE(LINE);
+        CALL TOKEN_AT(POSITION(), T);
+        SELECT;
+            WHEN (T.TEXT = 'solve') CALL SOLVE_COMMAND;
+            WHEN (T.TEXT = 'integrate') CALL INTEGRATE_COMMAND;
+            WHEN (T.TEXT = 'diff') CALL DIFF_COMMAND;
+            WHEN (T.TEXT = 'roots') CALL ROOTS_COMMAND;
+            WHEN (T.TEXT = 'let') DO;
+                CALL ADVANCE(1);
+                IF READ_NAME(NAME) THEN DO;
+                    CALL ADVANCE(1);
+                    P = PARSE_EXPRESSION();
+                    IF ^FAILED() THEN DO;
+                        CALL EVALUATE(P, Q);
+                        IF FAILED() THEN CALL RELEASE(Q);
+                        ELSE CALL SET_VARIABLE(NAME, Q);
+                    END;
+                    CALL FREE_TREE(P);
+                END;
+            END;
+            WHEN (T.TEXT = 'def') DO;
+                CALL ADVANCE(1);
+                IF READ_NAME(NAME) THEN
+                    IF READ_NAME(PARAMS(1)) THEN DO;
+                        CALL ADVANCE(1);
+                        P = PARSE_EXPRESSION();
+                        IF FAILED() THEN CALL FREE_TREE(P);
+                        ELSE CALL DEFINE_FUNCTION(NAME, 1, PARAMS, P, '');
+                    END;
+            END;
+            WHEN (T.TEXT = 'digits') DO;
+                CALL ADVANCE(1);
+                CALL TOKEN_AT(POSITION(), T);
+                PCVAL.DIGITS = T.NUMBER;
+            END;
+            WHEN (T.TEXT = 'show') DO;
+                CALL ADVANCE(1);
+                P = PARSE_EXPRESSION();
+                IF ^FAILED() THEN DO;
+                    CALL EVALUATE(P, Q);
+                    IF ^FAILED() THEN CALL SHOW_QUANTITY(Q, '');
+                    CALL RELEASE(Q);
+                END;
+                CALL FREE_TREE(P);
+            END;
+            OTHERWISE;
+        END;
+        CALL REPORT_SHOWN(LINE);
+        CALL CLEAR_ERROR;
+        READ FILE(DATA) INTO(LINE);
+    END;
+    CLOSE FILE(DATA);
+
+    CALL CLEAR_VARIABLES;
+    CALL CLEAR_FUNCTIONS;
+    CALL SAY('arrays in use ' || TRIM(CHARACTER(ARRAYS_IN_USE())));
+    CALL SAY('nodes in use ' || TRIM(CHARACTER(NODES_IN_USE())));
+END NUMERIC;

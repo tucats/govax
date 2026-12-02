@@ -10,11 +10,18 @@
 7:5      DO DO = TO TO BY BY BY
 8:5      END
 9:5      IF(1) = 2
-10:5     END = 3
-11:5     DECLARE
-11:13      DECLARE FIXED
-11:28      PUT FIXED
-12:5     PUT = (PUT + 1)
-13:5     RETURN = 1
-14:5     PROCEDURE = 0
-15:1   END K
+10:5     IF(1) = THEN
+11:5     IF (A = B) THEN
+11:23      C = 1
+12:5     IF ((A > 0) = (B > 0)) THEN
+12:31      IF(2) = 3
+-        ELSE
+12:47      C = 2
+13:5     END = 3
+14:5     DECLARE
+14:13      DECLARE FIXED
+14:28      PUT FIXED
+15:5     PUT = (PUT + 1)
+16:5     RETURN = 1
+17:5     PROCEDURE = 0
+18:1   END K
