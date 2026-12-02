@@ -65,6 +65,17 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 	pdata := writeStatics(w, prog, &names)
 	main := ""
 
+	if opts.Debug {
+		for _, g := range gens {
+			if fileBlock(g.r) != nil {
+				w.Blank()
+				g.writeFileTable(w, prog)
+
+				break
+			}
+		}
+	}
+
 	for _, g := range gens {
 		w.Blank()
 		g.writeMap(w)

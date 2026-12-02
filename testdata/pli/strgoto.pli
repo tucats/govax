@@ -1,0 +1,51 @@
+/* A GOTO out of an ON-unit in the middle of a PUT STRING or a GET STRING
+   (17.2.3): the statement never ends, so the string's FCB (and a GET's
+   field buffer) isn't given back there; the next STRING statement in the
+   frame it was in, or in one around it, gives it back. Each pass of the
+   loop leaves a PUT STRING by a GOTO inside its procedure, and a GET
+   STRING by a GOTO out of its procedure to the main one; after the last,
+   one more PUT STRING in the main procedure, and LIB$STAT_VM's bytes in
+   use are what they were before the loop. */
+STRGOTO: PROCEDURE OPTIONS(MAIN);
+    DECLARE LIB$STAT_VM ENTRY(FIXED BINARY(31), FIXED BINARY(31))
+        RETURNS(FIXED BINARY(31));
+    DECLARE (I, ERRORS, BEFORE, AFTER, STATUS) FIXED BINARY(31);
+    DECLARE V CHARACTER(20) VARYING;
+
+    ERRORS = 0;
+    PUT SKIP LIST('start');
+    PUT STRING(V) LIST('warm');
+    STATUS = LIB$STAT_VM(3, BEFORE);
+    I = 0;
+AGAIN:
+    I = I + 1;
+    IF I > 50 THEN GOTO DONE;
+    CALL PUTLONG;
+    CALL GETQUOTE;
+    GOTO AGAIN;
+DONE:
+    PUT STRING(V) EDIT('done') (A);
+    STATUS = LIB$STAT_VM(3, AFTER);
+    PUT SKIP EDIT('errors:', ERRORS) (A, F(4));
+    PUT SKIP EDIT(V, ' leaked bytes:', AFTER - BEFORE) (A, A, F(6));
+
+PUTLONG: PROCEDURE;
+    DECLARE X CHARACTER(5);
+    ON ERROR BEGIN;
+        ERRORS = ERRORS + 1;
+        GOTO OUT;
+    END;
+    PUT STRING(X) LIST('too long');
+OUT:
+    RETURN;
+END PUTLONG;
+
+GETQUOTE: PROCEDURE;
+    DECLARE A FIXED, W CHARACTER(10) VARYING;
+    ON ERROR BEGIN;
+        ERRORS = ERRORS + 1;
+        GOTO AGAIN;
+    END;
+    GET STRING('1 ''abc') LIST(A, W);
+END GETQUOTE;
+END STRGOTO;

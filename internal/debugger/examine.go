@@ -83,7 +83,15 @@ func (d *Debugger) evalWhole(text string) (uint32, error) {
 		return places[0].addr, nil
 	}
 
-	return d.Machine.EvalWholeIn(d.inputRadix, text)
+	v, err := d.Machine.EvalWholeIn(d.inputRadix, text)
+	if err != nil {
+		// A PL/I routine as PL/I names it: INNER, BEGIN%16, OUTER\INNER.
+		if entry, ok := d.pliRoutineAddress(text); ok {
+			return entry, nil
+		}
+	}
+
+	return v, err
 }
 
 // symbolRadix is the radix the offsets in a symbolic name are written in

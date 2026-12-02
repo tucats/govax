@@ -216,6 +216,133 @@ func TestPLIBreakAtLine(t *testing.T) {
 	}
 }
 
+// pliTwinSource has two procedures, A and B, each with an internal
+// procedure X, and a begin block in B's X.
+const pliTwinSource = `TWIN: PROCEDURE OPTIONS(MAIN);
+    CALL A;
+    CALL B;
+A: PROCEDURE;
+    CALL X;
+X: PROCEDURE;
+    PUT SKIP LIST('A.X');
+END X;
+END A;
+B: PROCEDURE;
+    CALL X;
+X: PROCEDURE;
+    PUT SKIP LIST('B.X');
+    BEGIN;
+        PUT SKIP LIST('B.X.BEGIN');
+    END;
+END X;
+END B;
+END TWIN;
+`
+
+// TestPLIBreakAtRoutineName: under SET LANGUAGE PLI, SET BREAK takes a PL/I
+// routine by its PL/I name (B, BEGIN%14), by a path of backslashes or
+// periods (TWIN\A\X, B.X), and a name two blocks have by PL/I's scope
+// rule from where the program is: stopped in B, X is B's own. CANCEL BREAK
+// takes the same names.
+func TestPLIBreakAtRoutineName(t *testing.T) {
+	c, _ := runImage(t, pliDebugImageOf(t, pliTwinSource, "/NOOPTIMIZE"), machine.RunOptions{Debug: machine.DebugOn})
+	noUserStep(c)
+	dispatch(t, c, "SET LANGUAGE PLI")
+	dispatch(t, c, "SET BREAK B")
+
+	if out := say(t, c, "GO"); !strings.Contains(out, "break at routine DBGP\\TWIN.B") || !strings.Contains(out, "PL/I line 11: CALL X;") {
+		t.Fatalf("GO to B:\n%s", out)
+	}
+
+	dispatch(t, c, "SET BREAK X")
+	dispatch(t, c, "SET BREAK BEGIN%14")
+
+	// TWIN\A\X and A.X are A's, whose call is over: the break is set and
+	// never reached, and cancelled by the other form of its name.
+	dispatch(t, c, `SET BREAK TWIN\A\X`)
+
+	if out := say(t, c, "SHOW BREAK"); !strings.Contains(out, "TWIN.A.X") || !strings.Contains(out, "TWIN.B.X") || !strings.Contains(out, "BEGIN$14") {
+		t.Errorf("SHOW BREAK:\n%s", out)
+	}
+
+	dispatch(t, c, "CANCEL BREAK A.X")
+
+	if out := say(t, c, "SHOW BREAK"); strings.Contains(out, "TWIN.A.X\n") || strings.Contains(out, "TWIN.A.X ") {
+		t.Errorf("CANCEL BREAK A.X left it:\n%s", out)
+	}
+
+	if out := say(t, c, "GO"); !strings.Contains(out, "break at routine DBGP\\TWIN.B.X") || !strings.Contains(out, "PL/I line 13: PUT SKIP LIST('B.X');") {
+		t.Errorf("GO to B's X:\n%s", out)
+	}
+
+	if out := say(t, c, "GO"); !strings.Contains(out, "TWIN.B.X.BEGIN$14") || !strings.Contains(out, "PL/I line 15:") {
+		t.Errorf("GO to the begin block:\n%s", out)
+	}
+
+	// A name no block has is still the evaluator's error.
+	if _, err := sayErr(c, "SET BREAK NOSUCH"); err == nil {
+		t.Error("SET BREAK NOSUCH succeeded")
+	}
+}
+
+// pliFileSource declares a structure, a pointer, and a based variable
+// outside every procedure, the structure with a member, E, the main
+// procedure's own structure has too.
+const pliFileSource = `DECLARE 1 FS STATIC, 2 E FIXED BINARY(31) INITIAL(1),
+    2 FONLY FIXED BINARY(31) INITIAL(5);
+DECLARE FPTR POINTER STATIC;
+DECLARE FB FIXED BINARY(31) BASED(FPTR);
+FILEV: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 PS, 2 E FIXED BINARY(31);
+    PS.E = 2;
+    ALLOCATE FB;
+    FB = 9;
+    CALL INNER;
+INNER: PROCEDURE;
+    PUT SKIP LIST(E, FONLY, FB);
+END INNER;
+END FILEV;
+`
+
+// TestPLIFileLevelScope: the file's declarations are a block around the
+// external procedure's, so in INNER, E is FILEV's PS.E, which hides the
+// file's FS.E as PL/I's scope rule has it, while FONLY, FS.E, and the
+// based FB (through a file-level pointer) are the file's; SHOW SYMBOL
+// names a file-level member MODULE\NAME.
+func TestPLIFileLevelScope(t *testing.T) {
+	for _, qualifiers := range []string{"/NOOPTIMIZE", "/OPTIMIZE"} {
+		t.Run(qualifiers, func(t *testing.T) {
+			c, _ := runImage(t, pliDebugImageOf(t, pliFileSource, qualifiers), machine.RunOptions{Debug: machine.DebugOn})
+			dispatch(t, c, "SET LANGUAGE PLI")
+			dispatch(t, c, "SET BREAK INNER")
+			dispatch(t, c, "GO")
+
+			for command, want := range map[string]string{
+				"EXAMINE E":     `E:   2`,
+				"EXAMINE PS.E":  `PS.E:        2`,
+				"EXAMINE FS.E":  `FS.E:        1`,
+				"EXAMINE FONLY": `FONLY:       5`,
+				"EXAMINE FB":    `FB:  9`,
+			} {
+				got := strings.TrimSpace(say(t, c, command))
+				if strings.Join(strings.Fields(got), " ") != strings.Join(strings.Fields(want), " ") {
+					t.Errorf("%s: got %q, want %q", command, got, want)
+				}
+			}
+
+			if out := say(t, c, "SHOW SYMBOL FONLY"); !strings.Contains(out, `data DBGP\FS.FONLY`) {
+				t.Errorf("SHOW SYMBOL FONLY:\n%s", out)
+			}
+
+			dispatch(t, c, "DEPOSIT E = 7")
+
+			if got := strings.TrimSpace(say(t, c, "EXAMINE FS.E")); !strings.HasSuffix(got, " 1") {
+				t.Errorf("DEPOSIT E changed FS.E: %q", got)
+			}
+		})
+	}
+}
+
 // pliDynamicSource has AUTOMATIC arrays whose bounds are computed when
 // their block starts: a two-dimensional array of scalars and an array of
 // structures with a member array, reached from a procedure nested in their

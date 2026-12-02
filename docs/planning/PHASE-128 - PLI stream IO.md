@@ -387,7 +387,8 @@ The phase is done. Left for later, each where it belongs:
   not done.
 - **STRING's FCB**: a GOTO out of an ON-unit during a PUT STRING or GET
   STRING leaves the statement's FCB (and a GET's field buffer)
-  allocated.
+  allocated. *(Resolved in Phase 135, subtask 15: the next STRING
+  statement gives it back.)*
 - **Phase 137's VMS round**, govax's choices unconfirmed: LIST's layout
   where the manual shows none (Phase 120's A.5 and A.7); ENDPAGE's moves
   (the rest of a move dropped, IBM's rule, A.6); the terminal flush's

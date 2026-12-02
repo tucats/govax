@@ -162,12 +162,15 @@
    a line's code wherever it is; STEP/INTO enters a begin block or a
    procedure at its first statement.  %LINE n, SET BREAK/LINE, SHOW
    CALLS, TYPE, and EXAMINE/SOURCE count PL/I lines, numbered as the
-   listing numbers them.  SET BREAK of a PL/I routine (by its MACRO
-   name, OUTER.INNER, before SET LANGUAGE PLI, or by %LINE n) stops at
-   its first statement, after the code that sets up its parameters.  A recursive
-   procedure's variables are its frame's: SET SCOPE picks the call
-   level.  CONTROLLED and DEFINED variables aren't known to the
-   debugger.
+   listing numbers them.  SET BREAK of a PL/I routine stops at its
+   first statement, after the code that sets up its parameters; the
+   routine is named as PL/I names it (INNER, or BEGIN%n), by a path of
+   the blocks around it (MAIN\OUTER\INNER, or under PLI OUTER.INNER),
+   by its MACRO name (OUTER.INNER before SET LANGUAGE PLI), or by
+   %LINE n.  A name two blocks have is the one PL/I's scope finds from
+   where the program is.  A recursive procedure's variables are its
+   frame's: SET SCOPE picks the call level.  A CONTROLLED variable is
+   its newest generation; a DEFINED one is found at its base.
 
 2 Path_Names
 

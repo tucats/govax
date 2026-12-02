@@ -383,8 +383,11 @@ func TestLinkAgainstGovaxShareableImages(t *testing.T) {
 	}
 
 	// The header block, with the image's own name, link time, and linker
-	// ID, and its ident, which is from the link time.
-	const ident, ihi = 0x24, 0x58
+	// ID, and its ident, which is from the link time. The image ID block
+	// starts at 0x60: the name's 40 bytes, the image's ID's 16, the link
+	// time's 8, and the linker ID's 16, whose govax text (GOVAX V and the
+	// build) is longer than VMS's V11-39.
+	const ident, ihi = 0x24, 0x60
 
 	header := bytes.Clone(vms[:512])
 	copy(header[ident:ident+4], image[ident:ident+4])

@@ -294,7 +294,12 @@ func TestLink_systemService(t *testing.T) {
 
 // TestLink_imageHeaderNames checks the name and linker ID in the header.
 func TestLink_imageHeaderNames(t *testing.T) {
-	t.Parallel()
+	// It sets dclcmd.BuildVersion, which every LINK and MACRO in the
+	// process reads: in a process of its own, so no other test sees it.
+	if testproc.Isolate(t) {
+		return
+	}
+
 	c, _ := newTestConsole(t)
 	dir := t.TempDir()
 	obj := assembleFixture(t, c, "entry", dir)

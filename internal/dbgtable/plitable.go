@@ -22,7 +22,11 @@ import (
 // a begin block or an ON-unit), the routine of the block around it (- for an
 // external procedure), the displacement from FP of the slot holding the
 // static link, the parent's FP (- if it has none), and the line its
-// PROCEDURE or BEGIN statement is on.
+// PROCEDURE or BEGIN statement is on. The declarations outside every
+// procedure (11.1.4) are a block of their own, PLIFileBlock, with no
+// routine, frame, or line ("R $FILE. $FILE. - - 0"): each external
+// procedure names it as the block around it, so a procedure's own names
+// hide the file's as an internal procedure's hide its parent's.
 //
 // A V line is a variable the block declares: its routine, its name, its
 // type (below), the size in bytes of one element (a string's maximum, a
@@ -117,6 +121,14 @@ type PLIVar struct {
 type PLITable struct {
 	Routines map[string]*PLIBlock
 }
+
+// PLIFileBlock is the name, as a routine's and as PL/I's, of the block of
+// declarations outside every procedure. No routine has it: a MACRO name
+// of the compiler's never ends with a period.
+const PLIFileBlock = "$FILE."
+
+// IsFile reports whether b is the file's block, PLIFileBlock.
+func (b *PLIBlock) IsFile() bool { return b.Name == PLIFileBlock }
 
 // pliTag follows Prefix on every PL/I line.
 const pliTag = "PLI "

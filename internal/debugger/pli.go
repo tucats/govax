@@ -652,7 +652,7 @@ func (d *Debugger) pliStorage(v *dbgtable.PLIVar, s pliScope, based *uint32) (pl
 		return pliWhere{addr: addr}, err
 
 	case dbgtable.Based:
-		ptrs, ok, err := d.pliReference(s.block.PLIName+`\`+v.Place.Symbol, nil)
+		ptrs, ok, err := d.pliReference(s.mod.Name+`\`+s.block.Name+`\`+v.Place.Symbol, nil)
 		if !ok || err != nil || len(ptrs) != 1 {
 			if err == nil {
 				err = vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
@@ -794,7 +794,7 @@ func pliDescribedBounds(v *dbgtable.PLIVar) bool {
 // array whose bounds are computed has its bounds from the descriptor its
 // block made, its elements from the base's start.
 func (d *Debugger) pliDefined(v *dbgtable.PLIVar, s pliScope) (pliWhere, error) {
-	bases, ok, err := d.pliReference(s.block.PLIName+`\`+v.Place.Symbol, nil)
+	bases, ok, err := d.pliReference(s.mod.Name+`\`+s.block.Name+`\`+v.Place.Symbol, nil)
 	if err == nil && (!ok || len(bases) == 0) {
 		err = vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
 	}
@@ -1561,9 +1561,15 @@ func (d *Debugger) showPLISymbols(pattern string, modules []*dbgsym.Module, addr
 					shown = v.Path
 				}
 
+				// The file's declarations are the module's: MODULE\NAME.
+				block := b.PLIName + `\`
+				if b.IsFile() {
+					block = ""
+				}
+
 				target := v.Name
 				if strings.Contains(pattern, `\`) {
-					target = b.PLIName + `\` + shown
+					target = block + shown
 				}
 
 				if !lnm.Match(pattern, target) {
@@ -1572,7 +1578,7 @@ func (d *Debugger) showPLISymbols(pattern string, modules []*dbgsym.Module, addr
 
 				matched++
 
-				d.Machine.Printf("data %s\\%s\\%s\n", m.Name, b.PLIName, shown)
+				d.Machine.Printf("data %s\\%s%s\n", m.Name, block, shown)
 
 				if address {
 					d.Machine.Printf("    place: %s\n", pliPlaceText(v))

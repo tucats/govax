@@ -82,7 +82,7 @@ breaks). The follow-up list:
   `SET BREAK` by a PL/I routine's own name (`INNER`, `BEGIN%16`) under
   `SET LANGUAGE PLI` would want the routine names in the debugger's
   symbol lookup; today it is the MACRO name before `SET LANGUAGE PLI`, or
-  `%LINE n`.
+  `%LINE n`. *(Resolved in Phase 135, subtask 15.)*
 - **`/CHECK`**: the optimizer keeps every check, even one it could prove
   holds (A.5 allowed removing those).
 - **The listing's layout** is govax's where the User's Guide's figures
@@ -95,7 +95,9 @@ breaks). The follow-up list:
 - **A flaky test seen in passing** (not this phase's):
   `TestLinkAgainstGovaxShareableImages` once found MAIN2.EXE's header
   differing from VMS's at 0xA8, just past the link-time bytes it masks; it
-  passed on every rerun.
+  passed on every rerun. *(Resolved in Phase 135, subtask 15: two tests
+  running beside it set the build version, so the linker ID, which the
+  mask covered only in part.)*
 
 ## Subtasks
 

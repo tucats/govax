@@ -132,6 +132,7 @@ Every program stays as later phases add theirs.
 | `putedit.pli` | PUT EDIT: the manual's PUTE line for line, B in each base, F's rounding, E's digits, a field cut on the left, computed widths and factors, a list used again for more items, a factor of 0, TAB, COLUMN, SKIP, and R (Phase 128) |
 | `getedit.pli` | GET EDIT of every input item from `getedit.dat`: A, B and B4, F placing the point a field hasn't, E, P's value extracted by its picture, X, COLUMN, SKIP (Phase 128) |
 | `pages.pli` | A print file's pages: an ENDPAGE ON-unit's footing and the next page's heading, the interrupted statement going on after them, ENDPAGE's default page, LINENO, PAGENO, and the PAGENO pseudovariable (Phase 128) |
+| `strgoto.pli` | a GOTO out of an ON-unit in the middle of a PUT STRING and of a GET STRING, 50 times each: the strings' FCBs given back by the next STRING statement, LIB$STAT_VM's bytes in use unchanged (Phase 135) |
 | `strio.pli` | PUT STRING and GET STRING: the manual's GSTR, LIST to a VARYING string, EDIT to a fixed one padded, a GET STRING EDIT's last field, both ENDSTRING errors (Phase 128) |
 | `cnvget.pli` | A GET's conversion error from `cnvget.dat`: an ON-unit with ONCODE PLI$_CNVERR leaving by GOTO, the file's next GET, and the report with the file's name when no ON-unit takes it (Phase 128) |
 | `putl.pli` | The manual's PUTL, its data from `putl.dat`, to a print file and to a stream file that isn't one, both TYPEd (Phase 128) |

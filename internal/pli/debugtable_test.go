@@ -113,3 +113,51 @@ func TestDebugTable(t *testing.T) {
 		t.Errorf("/DEBUG=NOTRACEBACK's MACRO:\n%s", text)
 	}
 }
+
+// TestDebugTableFileBlock: the declarations outside every procedure are a
+// block of their own, dbgtable.PLIFileBlock, written once, the block
+// around each external procedure; a procedure's own structure, whose
+// member has a file-level member's name, is the procedure's alone.
+func TestDebugTableFileBlock(t *testing.T) {
+	t.Parallel()
+
+	program := []string{
+		"DECLARE 1 FS STATIC, 2 E FIXED BINARY(31), 2 FONLY FIXED BINARY(31);",
+		"DECLARE FPTR POINTER STATIC, FB FIXED BINARY(31) BASED(FPTR);",
+		"M: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE 1 PS, 2 E FIXED BINARY(31);",
+		"    PS.E = FS.E + FB;",
+		"END M;",
+		"N: PROCEDURE;",
+		"    FS.FONLY = 1;",
+		"END N;",
+	}
+
+	result := Compile(Options{Version: "1.0", Compiled: fixed, Debug: dbgtable.Debug{Symbols: true}},
+		[]File{{Spec: "M.PLI", Name: "M", Lines: program}})
+	if result.MACRO == nil {
+		t.Fatalf("didn't compile: %v", result.Messages)
+	}
+
+	assemble(t, result.MACRO)
+
+	text := strings.Join(result.MACRO, "\n")
+	if n := strings.Count(text, " R "+dbgtable.PLIFileBlock+" "); n != 1 {
+		t.Errorf("%d file blocks:\n%s", n, text)
+	}
+
+	table := dbgtable.ParsePLI(result.MACRO)
+	file, m, n := table.Routines[dbgtable.PLIFileBlock], table.Routines["M"], table.Routines["N"]
+
+	if file == nil || m == nil || n == nil || !file.IsFile() || m.Parent != dbgtable.PLIFileBlock || n.Parent != dbgtable.PLIFileBlock {
+		t.Fatalf("routines %+v", table.Routines)
+	}
+
+	if len(file.Order) != 3 || file.Vars["FS"] == nil || file.Vars["FPTR"] == nil || file.Vars["FB"] == nil {
+		t.Errorf("the file's variables %+v", file.Order)
+	}
+
+	if len(m.Order) != 1 || m.Vars["PS"] == nil || len(n.Order) != 0 {
+		t.Errorf("M's %+v, N's %+v", m.Order, n.Order)
+	}
+}

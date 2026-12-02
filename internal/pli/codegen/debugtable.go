@@ -20,17 +20,18 @@ import (
 // reads it from the MACRO file, which /DEBUG writes for that reason.
 
 // writeTable writes the routine's part of the table. An external
-// procedure's part starts with the variables declared outside every
-// procedure (11.1.4), which every procedure of the file sees: the reader
-// keeps a name's last line, so the routine's own, written after them, hide
-// them as its declarations do.
+// procedure's block is inside the file's (writeFileTable), whose
+// declarations every procedure of the file sees, its own hiding them.
 func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 	r := g.r
 	block := &dbgtable.PLIBlock{Name: r.Name, PLIName: dbgtable.PLIRoutine(r.Name)}
 	g.debug = prog.Debug
 
-	if r.Parent != nil {
+	switch {
+	case r.Parent != nil:
 		block.Parent = r.Parent.Name
+	case fileBlock(r) != nil:
+		block.Parent = dbgtable.PLIFileBlock
 	}
 
 	if r.Link != nil {
@@ -42,16 +43,6 @@ func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 	}
 
 	w.AddLines(dbgtable.PLIBlockLine(block))
-
-	if r.Parent == nil && r.Block != nil && r.Block.Parent != nil && r.Block.Parent.Kind == sema.FileBlock {
-		for _, s := range prog.Statics {
-			if s.Sym.Block == r.Block.Parent {
-				g.writeVar(w, s.Sym, dbgtable.Place{Kind: dbgtable.Static, Symbol: staticSymbol(g.module, s)})
-			}
-		}
-
-		g.writeBased(w, r.Block.Parent)
-	}
 
 	// A variable's frame slot, then where /OPTIMIZE moved its parameter's
 	// address, then a register it is kept in (which the reader takes over
@@ -89,6 +80,59 @@ func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 	if r.Block != nil {
 		g.writeBased(w, r.Block)
 	}
+}
+
+// fileBlock is the block of declarations outside every procedure that
+// external procedure r is in, when it declares a variable; nil for an
+// internal routine or a file with none, whose table has no file block.
+func fileBlock(r *ir.Routine) *sema.Block {
+	if r.Parent != nil || r.Block == nil || r.Block.Parent == nil || r.Block.Parent.Kind != sema.FileBlock {
+		return nil
+	}
+
+	for _, sym := range r.Block.Parent.Symbols {
+		if sym.Class == sema.Variable {
+			return r.Block.Parent
+		}
+	}
+
+	return nil
+}
+
+// writeFileTable writes the file's block of the table, once, before the
+// routines': the variables declared outside every procedure (11.1.4),
+// written as g's routine's are, under dbgtable.PLIFileBlock. g is any
+// external procedure's generator; it writes nothing if there is none.
+func (g *routineGen) writeFileTable(w *macgen.Writer, prog *ir.Program) {
+	file := fileBlock(g.r)
+	if file == nil {
+		return
+	}
+
+	g.debug = prog.Debug
+	g.tableRoutine = dbgtable.PLIFileBlock
+
+	defer func() { g.tableRoutine = "" }()
+
+	w.AddLines(dbgtable.PLIBlockLine(&dbgtable.PLIBlock{Name: dbgtable.PLIFileBlock, PLIName: dbgtable.PLIFileBlock}))
+
+	for _, s := range prog.Statics {
+		if s.Sym.Block == file {
+			g.writeVar(w, s.Sym, dbgtable.Place{Kind: dbgtable.Static, Symbol: staticSymbol(g.module, s)})
+		}
+	}
+
+	g.writeBased(w, file)
+}
+
+// tableName is the routine the table's V and M lines being written are
+// the block of: g's, or while writeFileTable runs, the file's.
+func (g *routineGen) tableName() string {
+	if g.tableRoutine != "" {
+		return g.tableRoutine
+	}
+
+	return g.r.Name
 }
 
 // writeBased writes the block's names that have no slot: a BASED
@@ -291,7 +335,7 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 	}
 
 	v := tableVar(sym)
-	v.Routine, v.Name, v.Place, v.Reachable = g.r.Name, sym.Name, place, place.Kind != 0
+	v.Routine, v.Name, v.Place, v.Reachable = g.tableName(), sym.Name, place, place.Kind != 0
 
 	if !reachable(sym, place) {
 		v.Reachable = false
@@ -314,7 +358,7 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 				g.sizedBase(m, mv)
 			}
 
-			w.AddLines(dbgtable.PLIMemberLine(g.r.Name, sym.Name, mv))
+			w.AddLines(dbgtable.PLIMemberLine(g.tableName(), sym.Name, mv))
 
 			if m.Member.Members != nil {
 				members(m)

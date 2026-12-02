@@ -133,7 +133,12 @@ func contains(list []string, s string) bool {
 // TestMacro_headers checks the object's module name, language processor
 // (with govax's build), and SRC header (the command line).
 func TestMacro_headers(t *testing.T) {
-	t.Parallel()
+	// It sets dclcmd.BuildVersion, which every LINK and MACRO in the
+	// process reads: in a process of its own, so no other test sees it.
+	if testproc.Isolate(t) {
+		return
+	}
+
 	c, _ := newTestConsole(t)
 	dir := t.TempDir()
 	src := filepath.Join(dir, "small.mar")

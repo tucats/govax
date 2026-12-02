@@ -38,6 +38,10 @@ type routineGen struct {
 	// while writeTable runs.
 	debug map[*sema.Symbol]*ir.DebugSlots
 
+	// tableRoutine, when set, is the block the table's lines name in
+	// place of the routine's (writeFileTable's).
+	tableRoutine string
+
 	// opts are the code generator's choices (Options).
 	opts Options
 

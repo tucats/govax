@@ -4915,10 +4915,13 @@ debugger (`RUN` with the image linked so, or `RUN/DEBUG`), which knows its
 PL/I lines, its blocks, and its variables by their names and types. The
 session's language is MACRO, as the module's is, in hexadecimal; `SET
 LANGUAGE PLI` makes the radix decimal and a period in a name a structure's
-member, as PL/I's are. A routine is broken at by its MACRO name
-(`SHAPES.SHOW`, set before `SET LANGUAGE PLI`, under which a period is a
-member's), or by its line (`SET BREAK %LINE 14`). With `SHAPES.PLI` the
-program of 16.2:
+member, as PL/I's are. A routine is broken at by its PL/I name (`SET
+BREAK SHOW`, a begin block's `BEGIN%16`), by a path of the blocks around
+it (`SHAPES\SHOW`, or under `SET LANGUAGE PLI` `SHAPES.SHOW`), by its
+MACRO name (`SHAPES.SHOW`, before `SET LANGUAGE PLI`), or by its line
+(`SET BREAK %LINE 14`). A name two blocks have (two procedures' own `X`)
+is the one PL/I's scope finds from where the program is stopped, else
+the first in the program. With `SHAPES.PLI` the program of 16.2:
 
 ```text
 $ PLI/DEBUG SHAPES
@@ -4964,7 +4967,8 @@ X:      5
   `P` points to. A BASED template with no pointer of its own is examined
   only through `P->`. Names declared outside every procedure, as an
   include file's are, are known in every procedure of the file, unless a
-  procedure declares the name again.
+  procedure declares the name again, a structure's member name too:
+  `E` is the procedure's own `PS.E`, not the file's `FS.E`.
 - **Values** are shown as PL/I's: FIXED DECIMAL with its point, a string
   and a PICTURE in quotation marks (a VARYING string at its current
   length), a bit string as `'1010'B`, a POINTER as an address, a

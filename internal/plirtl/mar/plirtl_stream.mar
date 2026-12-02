@@ -102,8 +102,9 @@ FCB_RECLEN	= 36
 FCB_FIELD	= 72
 FCB_FIELDSIZE	= 76
 FCB_BUSYSTATE	= 80
-STRING_FCB	= 84			; a string's FCB's size: PLIRTL_FILE's
-					;  fields before its FAB
+STRING_LINK	= 84			; a string's FCB: the next in use,
+STRING_FCB	= 88			;  and its size: PLIRTL_FILE's fields
+					;  before its FAB, then the link
 A_STREAM	= 1
 A_INPUT		= 4
 A_OUTPUT	= 8
@@ -118,9 +119,16 @@ SHIM_FILE:	.LONG	0, 0, 0
 		.BLKB	32-9
 SHIM_STATE:	.BLKB	ST_SIZE
 
+;
+; The strings' FCBs in use, newest first, linked by STRING_LINK (STRING_BEGIN).
+;
+STRING_LIST:	.LONG	0
+
 	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
 
 SEMICOLON:	.ASCII	/;/		; a PUT DATA's end
+	.ALIGN	LONG
+FCB_SIZE:	.LONG	STRING_FCB	; a string's FCB's size, by reference
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
@@ -146,9 +154,10 @@ SEMICOLON:	.ASCII	/;/		; a PUT DATA's end
 	MOVL	32(AP),ST_ARGS(R6)
 	MOVL	12(AP),R3		; the file's block
 	BBC	#CTL_STRING,8(AP),4$
-	PUSHL	R6			; STRING: a string's FCB
+	PUSHL	12(FP)			; STRING: a string's FCB, the
+	PUSHL	R6			;  statement's frame given
 	PUSHL	R3
-	CALLS	#2,STRING_BEGIN
+	CALLS	#3,STRING_BEGIN
 	RET
 4$:	MOVL	FB_FCB(R3),R11
 	BEQL	5$
@@ -467,7 +476,7 @@ DATA_END:
 90$:	RET
 
 ;
-; STRING_BEGIN(descriptor, state)
+; STRING_BEGIN(descriptor, state, frame)
 ;
 ; A GET STRING's or PUT STRING's start (17.2.3): the string made an FCB of
 ; its own, a line, which every LIST and EDIT routine reads or writes as a
@@ -482,9 +491,29 @@ DATA_END:
 ; at the string's start; a non-print file's rules (one blank between LIST
 ; items, strings in apostrophes) apply.
 ;
+; A GOTO out of an ON-unit in the middle of a STRING statement leaves its
+; FCB in use (A.4.2 of docs/planning/PHASE-135 - Errata.md). So each FCB
+; in use is on STRING_LIST with its statement's state (FCB_BUSYSTATE, which
+; a string's FCB doesn't otherwise use), and a STRING statement's start
+; first gives back each whose state is in frame, the frame of the
+; statement starting, or below it, in a frame gone: a statement a GOTO
+; left, as PLIG$IO_BEGIN's RECURSIO check tells one for a file. A
+; statement still running is in a frame outside this one, above it.
+;
 STRING_BEGIN:
 	.WORD	^M<R2,R3,R4,R5,R6,R11>
-	MOVL	8(AP),R6		; the state
+	MOVAL	STRING_LIST,R2		; the link to the FCB looked at
+1$:	MOVL	(R2),R11
+	BEQL	5$
+	CMPL	FCB_BUSYSTATE(R11),12(AP)
+	BGTRU	2$			; a statement still running: kept
+	MOVL	STRING_LINK(R11),(R2)	; one a GOTO left: given back
+	PUSHL	R11
+	CALLS	#1,STRING_FREE
+	BRB	1$
+2$:	MOVAL	STRING_LINK(R11),R2
+	BRB	1$
+5$:	MOVL	8(AP),R6		; the state
 	MOVL	4(AP),ST_STRING(R6)	; the string's descriptor
 	CLRL	-(SP)			; the FCB: its address goes here
 	PUSHL	#STRING_FCB
@@ -498,6 +527,9 @@ STRING_BEGIN:
 	MOVC5	#0,(SP),#0,#STRING_FCB,(R11)
 	MOVL	4(SP),R11		; (MOVC5 changes R0 to R5)
 	MOVL	R11,ST_FCB(R6)
+	MOVL	R6,FCB_BUSYSTATE(R11)	; on the list of those in use
+	MOVL	STRING_LIST,STRING_LINK(R11)
+	MOVL	R11,STRING_LIST
 	MOVL	4(AP),R2		; the string
 	MOVZWL	DSC$W_LENGTH(R2),R3	; its length (VS: its most)
 	MOVL	DSC$A_POINTER(R2),R4	; its characters
@@ -521,7 +553,7 @@ STRING_BEGIN:
 ;
 ; A PUT STRING's end: a VARYING string's length made what was written;
 ; another padded with blanks (17.2.3; IBM: the string assigned as by an
-; assignment). The string's FCB given back.
+; assignment). The string's FCB taken off the list and given back.
 ;
 STRING_END:
 	.WORD	^M<R2,R3,R4,R5,R6,R11>
@@ -537,17 +569,36 @@ STRING_END:
 	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R1
 	INCL	R1
 	MOVC5	#0,(R1),#^A/ /,R0,(R1)
-20$:	TSTL	FCB_FIELD(R11)		; a GET's field buffer given back
-	BEQL	30$
+20$:	MOVAL	STRING_LIST,R2		; off the list
+21$:	MOVL	(R2),R0
+	BEQL	30$			; (not on it: nothing to take off)
+	CMPL	R0,R11
+	BEQL	22$
+	MOVAL	STRING_LINK(R0),R2
+	BRB	21$
+22$:	MOVL	STRING_LINK(R11),(R2)
+30$:	PUSHL	R11
+	CALLS	#1,STRING_FREE
+	CLRL	ST_FCB(R6)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; STRING_FREE(fcb)
+;
+; A string's FCB given back, and a GET's field buffer with it.
+;
+STRING_FREE:
+	.WORD	^M<R11>
+	MOVL	4(AP),R11
+	TSTL	FCB_FIELD(R11)		; a GET's field buffer given back
+	BEQL	10$
 	PUSHAL	FCB_FIELD(R11)
 	PUSHAL	FCB_FIELDSIZE(R11)
 	CALLS	#2,G^LIB$FREE_VM
-30$:	PUSHL	ST_FCB(R6)		; LIB$FREE_VM(size, address): the
-	PUSHL	#STRING_FCB		;  FCB given back
-	PUSHAL	4(SP)
-	PUSHAL	4(SP)
+10$:	PUSHAL	4(AP)			; LIB$FREE_VM(size, address): the
+	PUSHAL	FCB_SIZE		;  FCB given back
 	CALLS	#2,G^LIB$FREE_VM
-	CLRL	ST_FCB(R6)
 	MOVL	#SS$_NORMAL,R0
 	RET
 

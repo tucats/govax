@@ -1,9 +1,11 @@
 package debugger
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/tucats/govax/internal/dbgsym"
+	"github.com/tucats/govax/internal/dbgtable"
 )
 
 // A PL/I program's lines (docs/planning/PHASE-132 - PLI compiler
@@ -96,4 +98,118 @@ func (d *Debugger) pliRoutineStart(entry uint32) (uint32, bool) {
 	}
 
 	return 0, false
+}
+
+// pliRoutineAddress is the entry of the PL/I routine a name means: a
+// procedure's or a begin block's name as PL/I names it (INNER, BEGIN%16;
+// docs/planning/PHASE-135 - Errata.md, subtask 15), so SET BREAK, SET
+// TRACE, EXAMINE/SOURCE, and the rest take a routine as a PL/I program
+// names it. A path names the blocks around it, MODULE\OUTER\INNER, the
+// module's name first and optional; under SET LANGUAGE PLI the parts may
+// be joined by periods too (DBGP.INNER), when no variable has the name. A
+// name more than one block has is the one PL/I's own scope rule would find
+// from the scope the debugger is in (the block, or a block it is inside,
+// or one contained in either), else one in the scope's module, else the
+// first in the image (govax's rule: VMS's for a name two modules share is
+// unconfirmed).
+func (d *Debugger) pliRoutineAddress(text string) (uint32, bool) {
+	text = strings.ToUpper(strings.TrimSpace(text))
+	if text == "" {
+		return 0, false
+	}
+
+	split := func(r rune) bool { return r == '\\' || (r == '.' && d.Machine.FieldDots) }
+	parts := strings.FieldsFunc(text, split)
+
+	type found struct {
+		block *dbgtable.PLIBlock
+		table *dbgtable.PLITable
+		mod   *dbgsym.Module
+	}
+
+	var matches []found
+
+	for _, prog := range d.Machine.DebugPrograms() {
+		for _, mod := range prog.Modules {
+			table := d.pliTable(mod)
+			if table == nil {
+				continue
+			}
+
+			for _, b := range table.Routines {
+				if pliBlockPath(table, b, mod.Name, parts) {
+					matches = append(matches, found{b, table, mod})
+				}
+			}
+		}
+	}
+
+	if len(matches) == 0 {
+		return 0, false
+	}
+
+	// The matches in a stable order, so the last rule's "first" is the
+	// same from one run to the next.
+	slices.SortFunc(matches, func(a, b found) int {
+		return strings.Compare(a.mod.Name+" "+a.block.Name, b.mod.Name+" "+b.block.Name)
+	})
+
+	best := matches[0]
+
+	if s, ok := d.pliStartScope(""); ok {
+		visible := map[string]bool{}
+
+		for b := s.block; b != nil; b = s.table.Routines[b.Parent] {
+			visible[b.Name] = true
+		}
+
+		inModule := -1
+
+		for i, m := range matches {
+			if m.mod != s.mod {
+				continue
+			}
+
+			if visible[m.block.Name] || visible[m.block.Parent] {
+				best, inModule = m, -2
+
+				break
+			}
+
+			if inModule == -1 {
+				inModule = i
+			}
+		}
+
+		if inModule >= 0 {
+			best = matches[inModule]
+		}
+	}
+
+	sym, ok := best.mod.Symbols.Get(best.block.Name)
+	if !ok {
+		return 0, false
+	}
+
+	return sym.Value, true
+}
+
+// pliBlockPath reports whether parts name block b of module: its PL/I name
+// last, the blocks around it, innermost last, before it, and the module's
+// name, if given, first.
+func pliBlockPath(table *dbgtable.PLITable, b *dbgtable.PLIBlock, module string, parts []string) bool {
+	i := len(parts) - 1
+	if !strings.EqualFold(b.PLIName, parts[i]) {
+		return false
+	}
+
+	for i--; i >= 0; i-- {
+		b = table.Routines[b.Parent]
+		if b == nil || !strings.EqualFold(b.PLIName, parts[i]) {
+			break
+		}
+	}
+
+	// Every part a block's, or the first the module's name.
+	return i < 0 || (i == 0 && strings.EqualFold(module, parts[0]))
 }

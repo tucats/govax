@@ -1,0 +1,4 @@
+start
+errors: 100
+done leaked bytes:     0
+  $STATUS == "%X00000001"

@@ -879,6 +879,7 @@ session is fcalc's, line for line (2026-12-02). Left for later:
 - **The debugger** flattens a file's declarations into each external
   procedure's part of the table, so a member name a file-level structure
   and a procedure's both have is ambiguous unqualified, where PL/I would
-  take the procedure's.
+  take the procedure's. *(Resolved in Phase 135, subtask 15: the file's
+  declarations are a block of their own.)*
 - **PHASE-137's VMS round** builds PCALC on the simh VAX from its `.MAR`
   files (carried forward).

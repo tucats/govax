@@ -2549,7 +2549,8 @@ reach RMS but govax's terminal ignores them. An ERROR ON-unit's normal
 return from a GET's conversion error ends the image, as every ERROR the
 library raises does, where 16.5.3 suggests going on with the next item.
 A GOTO out of an ON-unit during a STRING statement leaves its FCB
-allocated. LIST's layout where the manual shows none, ENDPAGE's moves,
+allocated *(resolved in Phase 135: the next STRING statement gives it
+back, 19.12)*. LIST's layout where the manual shows none, ENDPAGE's moves,
 and the terminal's flush are govax's choices, unconfirmed.
 
 ## 13. Record I/O and ENVIRONMENT
@@ -3176,8 +3177,8 @@ not on its PROCEDURE or BEGIN line (`plilines.go`).
 The debugger doesn't yet reach CONTROLLED or DEFINED variables, a string
 whose extent is computed at block entry (an array's is reached since
 Phase 133, 17.2), or an array parameter with `*` bounds; nor a register value in an outer call level's frame, nor
-SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. *(All but the
-last resolved in Phase 135, 19.11.)* The optimizer
+SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. *(All
+resolved in Phase 135, 19.11 and 19.12.)* The optimizer
 keeps every `/CHECK` check. Real DST records of the PL/I source, and an
 object writer that doesn't go through MACRO, are future work.
 
@@ -3477,7 +3478,9 @@ three gaps in 16.4's debugger, all in how PCALC's files hold their data:
   program's statics whose block is the file's, and its BASED names), so
   a procedure's own names, written after, hide them as PL/I's scope does
   (the reader keeps a name's last line). PCEVAL's CALLS, and PCTREE.INC's
-  NODE, are found from any procedure of the file.
+  NODE, are found from any procedure of the file. *(Since Phase 135 the
+  file's names are a block of their own, so a procedure's member hides
+  a file-level member of the same name too: 19.12.)*
 - **A BASED template with no pointer** (NODE, FUNCTION_ENTRY) had no line
   at all, so `P->NODE.KIND` fell through to MACRO's expressions. It now
   has one with no place: `P->` gives the address, and alone it is
@@ -4167,3 +4170,77 @@ to PL/I.
 Still unplaced: a BASED array of computed bounds and a structure with a
 REFER'd array (their bounds are the object's), and the DEFINED forms
 above.
+
+### 19.12 Routine names, the file's block, and two loose ends
+
+**SET BREAK by a PL/I name.** A PL/I routine's MACRO name is its path
+of PL/I names joined by periods (`DBGP.INNER`, `DBGP.INNER.BEGIN$16`),
+which MACRO's expressions know, but under `SET LANGUAGE PLI` a period
+is a member's, and `INNER` or `BEGIN%16` alone is no MACRO symbol. So
+the debugger's `evalWhole` (`examine.go`), when an expression fails,
+tries `pliRoutineAddress` (`plilines.go`): the R lines' PL/I names,
+the last part of the text the routine's and the parts before it the
+blocks around it, innermost last, the module's name first if given
+(`MODULE\OUTER\INNER`; under PLI, `OUTER.INNER` too). The answer is the
+routine's entry, so SET BREAK, SET TRACE, CANCEL BREAK, /RETURN, and
+EXAMINE/SOURCE all take PL/I's names with no change of their own, and
+the break stops past the prologue as any PL/I routine's does. Two
+blocks may share a name (A's internal X and B's); the one chosen is
+the one PL/I's scope rule finds from where the program is (the current
+block, a block around it, or one either contains), else one in the
+same module, else the first in sorted order: govax's rule, VMS's
+unconfirmed.
+
+**The file's block.** Phase 133 wrote the declarations outside every
+procedure into each external procedure's part of the table (17.6), the
+reader keeping a name's last line, so a procedure's own `X` hid the
+file's. A member name was another matter: the lookup searched every
+major structure of the block for it, and a file-level `FS.E` beside a
+procedure's `PS.E` made `E` ambiguous where PL/I takes the procedure's.
+The file's declarations are now a block of their own, `$FILE.`
+(`dbgtable.PLIFileBlock`, a name no compiled routine can have, since
+none ends with a period), written once after the statics
+(`writeFileTable`) when the file declares a variable, and named as the
+parent of each external procedure; the ordinary walk from block to
+block does the rest. It has no frame, so only STATIC, BASED,
+CONTROLLED, and DEFINED names are there, which is all a file can
+declare. SHOW SYMBOL names its variables `MODULE\NAME`. A BASED
+variable's pointer and a DEFINED variable's base are now looked up from
+the block's MACRO name with the module's in front
+(`MODULE\DBGP.INNER\P`), not its PL/I name, which two blocks may share.
+
+**STRING's FCB after a GOTO.** A PUT STRING or GET STRING gets an FCB of
+its own from LIB$GET_VM (12.7), given back by `STRING_END`; a GOTO out
+of an ON-unit in the middle of the statement never got there, and the
+FCB (and a GET's field buffer) stayed allocated: 2,856 bytes per
+abandoned statement, as `strgoto` measured. Each string FCB in use is
+now on a list (`STRING_LIST`, linked through a longword past the file
+fields, `STRING_LINK`), holding its statement's state address in
+`FCB_BUSYSTATE`, which a string's FCB had no use for. `STRING_BEGIN`,
+given the starting statement's frame, first gives back every FCB whose
+state is at or below that frame: in the same frame (a statement in a
+frame runs one at a time, so it was left) or in a frame gone. It is
+PLIG$IO_BEGIN's RECURSIO rule for files (12.3), and as there the
+reclaiming waits for the next STRING statement; abandoned FCBs never
+pile up past one per frame. Corpus `strgoto` leaves 50 PUT STRINGs by a
+local GOTO and 50 GET STRINGs by a GOTO out of their procedure, and
+LIB$STAT_VM's bytes in use are unchanged after one more PUT STRING.
+
+**A flaky test.** `TestLinkAgainstGovaxShareableImages` compares
+MAIN2.EXE's header with VMS's, the link time and linker ID masked; once
+it found a difference at 0xA8. Two console tests,
+`TestLink_imageHeaderNames` and `TestMacro_headers`, set
+`dclcmd.BuildVersion`, which every LINK in the process reads, while
+running in parallel with the rest; MAIN2 linked in that window got the
+linker ID `GOVAX V1.0-118`, past the 8 bytes of it the mask covered (it
+began the IHI block at 0x58, not 0x60). Both tests now run in a process
+of their own (`testproc.Isolate`, as `TestFortran_header` already did),
+and the mask covers the whole linker ID.
+
+How it is tested: `TestPLIBreakAtRoutineName` (B, BEGIN%14,
+`TWIN\A\X`, `A.X`, CANCEL BREAK, and the twin X chosen from inside B);
+`TestPLIFileLevelScope` (both modes: `E` the procedure's member, the
+file's `FS.E`, `FONLY`, and a BASED variable through a file-level
+pointer, SHOW SYMBOL's form, a DEPOSIT that leaves the file's member
+alone); `TestDebugTableFileBlock` (one file block, two procedures'
+parent); corpus `strgoto`.

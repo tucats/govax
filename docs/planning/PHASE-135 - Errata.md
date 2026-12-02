@@ -217,6 +217,8 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    GET go on; an ERROR ON-unit's normal return still ends the image.)*
 2. **A GOTO out of an ON-unit during PUT STRING or GET STRING** leaves the
    statement's FCB (and a GET's field buffer) allocated (Phase 128). **S to M.**
+   *(Resolved in Phase 135, subtask 15: the next STRING statement gives
+   back each one a GOTO left.)*
 3. **The PUT path is per call** (Phase 131's subtask 11): IO_BEGIN, an IO_PUT
    per item, IO_END, tens of instructions each. Measured and left, unless the
    author wants a batched interface. **L.**
@@ -271,9 +273,11 @@ left.
    stays unplaced, as do BASED arrays of computed bounds and REFER'd
    structures.)*
 2. **`SET BREAK` by a PL/I routine's own name** (`INNER`, `BEGIN%16`) under
-   `SET LANGUAGE PLI` (Phase 132). **S.**
+   `SET LANGUAGE PLI` (Phase 132). **S.** *(Resolved in Phase 135,
+   subtask 15.)*
 3. **A file-level structure's member** is ambiguous unqualified where a
-   procedure's own should win (Phase 133). **S.**
+   procedure's own should win (Phase 133). **S.** *(Resolved in Phase
+   135, subtask 15: the file's declarations are a block of their own.)*
 4. **`/CHECK` keeps every check**, even one the optimizer could prove holds
    (Phase 132). Measured and left.
 5. **The optimizer's "not done" list** (Phase 131): a stepped address for a
@@ -444,7 +448,9 @@ programmer, or a clash with VAX-11 PL/I.
 2. **DEVIATIONS.md, "[Phase 130] An AST unwound"**: open; P1 settles it.
 3. **A flaky test** (Phase 132): `TestLinkAgainstGovaxShareableImages` once
    found MAIN2.EXE's header differing from VMS's at 0xA8, past the bytes it
-   masks; passed on every rerun. Investigate. **S.**
+   masks; passed on every rerun. Investigate. **S.** *(Resolved in
+   Phase 135, subtask 15: a race on the build version, and a mask 8
+   bytes short.)*
 4. **`LABEL` as a procedure's name** (Phase 133): check whether a keyword-shaped
    name the parser takes for the attribute is the language's rule or a parser
    defect; fix if the latter. **S.** *(Resolved in Phase 135, subtask 3:
@@ -598,7 +604,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
     structures. Split at its end, the rest made subtask 15 and the
     close-out renumbered. (done 2026-12-02)
 15. **SET BREAK by a PL/I routine's name, a file-level member's scope,
-    and the small fixes** (A.6.2, A.6.3, A.4.2, A.11.3).
+    and the small fixes** (A.6.2, A.6.3, A.4.2, A.11.3) (done 2026-12-02).
 16. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
     5), PLI-INTERNALS.md, HELP PLI, resolved items marked where they were
     written, PLAN.md's summary.
@@ -997,3 +1003,39 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   checked to fail without the column walk); `TestSizedStructureMap`.
   PLI.md 16.2 and 16.5, PLI-INTERNALS.md 19.11 and 16.6 marked; Phase
   132's item marked.
+- **2026-12-02:** Subtask 15. **SET BREAK by a PL/I name** (A.6.2): the
+  debugger's `evalWhole`, when an expression fails, tries
+  `pliRoutineAddress` (`plilines.go`), the table's PL/I names: `INNER`,
+  `BEGIN%16`, a path of the blocks around (`DBGP\INNER`, under PLI
+  `DBGP.INNER`), the module's name first if given; so SET BREAK, SET
+  TRACE, CANCEL BREAK, /RETURN, and EXAMINE/SOURCE take them. A name two
+  blocks have is the one PL/I's scope finds from the current block, else
+  one in its module, else the first sorted (govax's; VMS's unconfirmed).
+  **The file's block** (A.6.3): the declarations outside every procedure
+  are a table block of their own, `$FILE.` (`dbgtable.PLIFileBlock`),
+  written once (`writeFileTable`) when the file declares a variable, the
+  parent of each external procedure, so the walk outward lets a
+  procedure's `PS.E` hide the file's `FS.E`; SHOW SYMBOL names its
+  variables `MODULE\NAME`. BASED pointers and DEFINED bases are now
+  found by `MODULE\MACRO-name\`, as a PL/I name may be two blocks'.
+  **STRING's FCB** (A.4.2): PLIGRTL keeps the string FCBs in use on
+  `STRING_LIST` (a link longword past the file fields, STRING_FCB 88),
+  each with its statement's state in `FCB_BUSYSTATE`; `STRING_BEGIN`,
+  given the statement's frame, first gives back each whose state is at or
+  below it (a GOTO left it: PLIG$IO_BEGIN's RECURSIO rule), with its GET
+  field buffer (`STRING_FREE`). No new entry, GSMATCH unchanged;
+  plirtl.exe rebuilt. Corpus `strgoto` (worked by hand): 100 abandoned
+  statements had leaked 285,600 bytes by LIB$STAT_VM, now 0. **The flaky
+  test** (A.11.3): `TestLink_imageHeaderNames` and `TestMacro_headers`
+  ran in parallel while setting `dclcmd.BuildVersion`, which every LINK
+  reads, so MAIN2.EXE could get `GOVAX V1.0-118` for its linker ID, past
+  the mask, which also began the IHI block at 0x58, not 0x60 (reproduced
+  with the old mask and a set version: 0xA8 is `1`). Both tests isolated
+  (`testproc.Isolate`); the mask covers the whole linker ID. Found on the
+  way: the debugger's HELP PLI_Programs still said CONTROLLED and DEFINED
+  variables are unknown (subtask 14 had made them known); rewritten with
+  SET BREAK's names, the help library rebuilt. Tests:
+  `TestPLIBreakAtRoutineName`, `TestPLIFileLevelScope` (checked to fail
+  without the file block), `TestDebugTableFileBlock`, corpus `strgoto`.
+  PLI.md 16.5, PLI-INTERNALS.md 19.12 (12.10, 16.6, and 17.6 marked);
+  Phases 128, 132, and 133's items marked.
