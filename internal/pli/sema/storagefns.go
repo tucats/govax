@@ -22,7 +22,7 @@ func (a *analyzer) sizeBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	r := a.storageRef(c, "ADDRARG")
+	r := a.storageRefOf(c, "ADDRARG", true)
 	if r.Type().Kind == Invalid {
 		return &broken{pos: c.pos}
 	}
@@ -30,7 +30,11 @@ func (a *analyzer) sizeBuiltin(c *builtinCall) Expr {
 	sym := nodeOf(r)
 
 	switch {
-	case (sym.Type.Star || sym.Type.MaxStar) && isScalar(r):
+	case (sym.Type.Star || sym.Type.MaxStar) && isScalar(r), sizedWhole(r), runTimeAggregate(r):
+		// A structure whose size is found when its block starts has it
+		// then too (sized.go), and an array whose bounds are known only
+		// when the program runs: its count of elements then times an
+		// element's size.
 		return &BuiltinCall{Fn: FnSize, Args: []Expr{r}, T: Binary(MaxBinary), Pos: c.pos}
 	case sym.IsStructure() && hasRefer(sym):
 		a.notImpl(c.pos, "SIZE of a structure with REFER")

@@ -216,15 +216,16 @@ func (l *lowerer) starElem(e *sema.Elem) Mem {
 // starBound is DIMENSION, HBOUND, or LBOUND of an array with * bounds, or
 // of one whose bounds are computed: the dimension's multiplier, or a bound
 // from the descriptor's bounds after the multipliers. A member of an array
-// of structures whose bounds are computed has its major's descriptor.
+// of structures whose bounds are computed has its owner's descriptor: its
+// major structure's, or a sized member array's (lowersized.go).
 func (l *lowerer) starBound(e *sema.BuiltinCall) Value {
 	sym := e.Args[0].(*sema.Ref).Sym
 	if sym.Array.AtReference {
 		return l.basedBound(e)
 	}
 
-	if sym.Member != nil {
-		sym = sym.Member.Major
+	if sym.Array.Owner != nil {
+		sym = sym.Array.Owner
 	}
 
 	info := l.arrayInfo(sym)

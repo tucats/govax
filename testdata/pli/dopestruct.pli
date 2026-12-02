@@ -1,0 +1,98 @@
+/* Structure parameters with * extents and bounds in their members (13.1.8),
+   which take their arguments' by govax's dope vector: an external
+   procedure, declared with a structure descriptor, given structures of
+   two shapes' extents and bounds; an internal one given a structure whose
+   members' extents are computed, with an array of structures, a
+   CHARACTER(*), and an AREA(*) member, passing its parameter on to
+   another; and a parameter assigned to and from structures of the
+   same shape with other extents, strings padded and cut. */
+DOPESTRUCT: PROCEDURE OPTIONS(MAIN);
+    DECLARE SHOWX ENTRY(1, 2 FIXED BINARY(31), 2 (*) FIXED BINARY(15), 2 CHARACTER(*));
+    DECLARE 1 C, 2 K FIXED BINARY(31) INITIAL(9),
+                 2 V(0:2) FIXED BINARY(15) INITIAL(4, 5, 6),
+                 2 W CHARACTER(5) INITIAL('HELLO');
+    DECLARE 1 C2, 2 K FIXED BINARY(31) INITIAL(1),
+                  2 V(-1:0) FIXED BINARY(15) INITIAL(7, 8),
+                  2 W CHARACTER(1) INITIAL('Z');
+
+    CALL SHOWX(C);
+    CALL SHOWX(C2);
+    CALL SHOWX(C);
+    CALL OUTER(2);
+    CALL COPIES(C, 3);
+    CALL SHOWX(C);
+
+OUTER: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE 1 S,
+              2 HEAD FIXED BINARY(15),
+              2 P(N), 3 X FIXED BINARY(15), 3 Y CHARACTER(1),
+              2 NAME CHARACTER(N + 1),
+              2 Z AREA(64),
+              2 TAIL FIXED BINARY(15);
+    DECLARE I FIXED BINARY(31);
+
+    S.HEAD = 1;
+    S.TAIL = 99;
+    S.NAME = 'ABC';
+
+    DO I = 1 TO N;
+        S.P(I).X = I;
+        S.P(I).Y = SUBSTR('QRS', I, 1);
+    END;
+
+    CALL MIDDLE(S);
+    PUT SKIP EDIT(S.HEAD, S.P, S.NAME, S.TAIL) (F(3), (2) (F(3), X(1), A), X(1), A, F(4));
+END OUTER;
+
+MIDDLE: PROCEDURE(R);
+    DECLARE 1 R,
+              2 HEAD FIXED BINARY(15),
+              2 P(*), 3 X FIXED BINARY(15), 3 Y CHARACTER(1),
+              2 NAME CHARACTER(*),
+              2 Z AREA(*),
+              2 TAIL FIXED BINARY(15);
+
+    PUT SKIP EDIT(SIZE(R), HBOUND(R.P, 1), LENGTH(R.NAME), R.HEAD, R.TAIL) (F(4));
+    R.P(2).X = 22;
+    R.TAIL = R.TAIL + 1;
+    CALL INNER(R);
+
+INNER: PROCEDURE(Q);
+    DECLARE 1 Q,
+              2 HEAD FIXED BINARY(15),
+              2 P(*), 3 X FIXED BINARY(15), 3 Y CHARACTER(1),
+              2 NAME CHARACTER(*),
+              2 Z AREA(*),
+              2 TAIL FIXED BINARY(15);
+
+    PUT SKIP EDIT(Q.P.X, Q.NAME, Q.TAIL) ((2) F(3), X(1), A, F(4));
+    Q.HEAD = 0;
+END INNER;
+END MIDDLE;
+
+COPIES: PROCEDURE(E, N);
+    DECLARE 1 E, 2 K FIXED BINARY(31), 2 V(*) FIXED BINARY(15), 2 W CHARACTER(*);
+    DECLARE N FIXED BINARY(31);
+    DECLARE 1 L, 2 K FIXED BINARY(31), 2 V(0:N-1) FIXED BINARY(15), 2 W CHARACTER(N);
+    DECLARE 1 F, 2 K FIXED BINARY(31), 2 V(0:2) FIXED BINARY(15), 2 W CHARACTER(2);
+
+    L = E;
+    F = L;
+    PUT SKIP EDIT(L.K, L.V, F.K, F.V) (F(4));
+    PUT EDIT(' ', L.W, '|', F.W, '|') (A);
+
+    F.K = 0;
+    E = F;
+END COPIES;
+END DOPESTRUCT;
+
+SHOWX: PROCEDURE(E);
+    DECLARE 1 E, 2 K FIXED BINARY(31), 2 V(*) FIXED BINARY(15), 2 W CHARACTER(*);
+
+    PUT SKIP EDIT(E.K, LBOUND(E.V, 1), E.V) (F(4));
+    PUT EDIT(' ', E.W, '|') (A);
+
+    E.K = E.K + 1;
+    E.V(LBOUND(E.V, 1)) = 100;
+END SHOWX;

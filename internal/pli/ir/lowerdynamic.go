@@ -83,6 +83,20 @@ func (l *lowerer) dynamicEntry(sym *sema.Symbol) {
 // element.
 func (l *lowerer) fillDescriptor(sym *sema.Symbol, info *starSlots) Value {
 	arr := sym.Array
+	lowers, uppers := make([]Value, len(arr.Bounds)), make([]Value, len(arr.Bounds))
+
+	for k := range arr.Bounds {
+		lowers[k], uppers[k] = l.long(arr.Lower[k]), l.long(arr.Upper[k])
+	}
+
+	return l.fillDescriptorFrom(sym, info, lowers, uppers)
+}
+
+// fillDescriptorFrom is fillDescriptor with the bounds given, each a
+// longword value: its bound expressions', or, for a structure parameter's
+// member with * bounds, its argument's (lowersized.go).
+func (l *lowerer) fillDescriptorFrom(sym *sema.Symbol, info *starSlots, lowers, uppers []Value) Value {
+	arr := sym.Array
 	n := len(arr.Bounds)
 
 	// The descriptor starts as a prototype of the element's type, its
@@ -116,8 +130,8 @@ func (l *lowerer) fillDescriptor(sym *sema.Symbol, info *starSlots) Value {
 	// Each dimension's bounds, then its extent, the multiplier: upper -
 	// lower + 1, but not below 0.
 	for k := range n {
-		l.add(&Assign{To: lower(k), Value: l.long(arr.Lower[k])})
-		l.add(&Assign{To: upper(k), Value: l.long(arr.Upper[k])})
+		l.add(&Assign{To: lower(k), Value: lowers[k]})
+		l.add(&Assign{To: upper(k), Value: uppers[k]})
 		l.add(&Assign{To: extent(k), Value: &Op{Kind: Add, Left: &Op{Kind: Sub, Left: long(upper(k)), Right: long(lower(k))},
 			Right: &Const{Value: 1, W: Long}}})
 		l.add(&When{
@@ -179,11 +193,11 @@ func (l *lowerer) definedA0(major *sema.Symbol) Mem {
 // dimensions' share, which are constants.
 func (l *lowerer) dynamicElem(e *sema.Elem) Mem {
 	sym, arr := e.Sym, e.Sym.Array
-	major := sym
 
-	if sym.Member != nil {
-		major = sym.Member.Major
-	}
+	// The owner of the computed dimensions: the array, or the array of
+	// structures (a major structure, or a sized member, lowersized.go)
+	// the name is in.
+	major := arr.Owner
 
 	info := l.arrayInfo(major)
 	n := len(major.Array.Bounds)
@@ -220,6 +234,11 @@ func (l *lowerer) dynamicElem(e *sema.Elem) Mem {
 	}
 
 	offset, _ := memberPlace(sym)
+	if base, _ := memberPlace(major); major != sym {
+		// A0 is the owner's: the name's place in its element.
+		offset -= base
+	}
+
 	if sym == major {
 		m.Index, m.Scale = index, int(unit)
 

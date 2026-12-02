@@ -258,12 +258,7 @@ func (l *lowerer) putDataItem(item sema.Expr) {
 		case plainArray(e):
 			l.putDataArray(e)
 		case isAggregate(e):
-			var dims []dataDim
-			if e.Sym.Array != nil {
-				dims = dataDims(e.Sym, allDims(e.Sym), len(e.Sym.Array.Bounds))
-			}
-
-			l.walkData(e.Sym, l.symMem(e.Sym, e.Locator), dims, nil)
+			l.walkData(e.Sym, l.symMem(e.Sym, e.Locator), l.allDims(e.Sym, e.Locator), nil)
 		default:
 			l.putDataScalar(e.Sym, nil, l.streamItemAt(e.Sym.Type, l.placeOf(e)))
 		}
@@ -357,30 +352,6 @@ func (l *lowerer) dataBounds(r *sema.Ref, k int) (Value, Value) {
 	return at(sema.FnLbound), at(sema.FnDimension)
 }
 
-// dataDim is a dimension of walkData's walk: walk's, and its lower bound.
-type dataDim struct {
-	dim
-	lower int64
-}
-
-// dataDims are the last n of a symbol's dimensions (all of them, or a
-// member's own), each with its lower bound, a constant: walkData's
-// aggregates are those whose bounds are.
-func dataDims(sym *sema.Symbol, dims []dim, n int) []dataDim {
-	if sym.Array == nil {
-		return nil
-	}
-
-	bounds := sym.Array.Bounds[len(sym.Array.Bounds)-n:]
-	out := make([]dataDim, len(dims))
-
-	for i, d := range dims {
-		out[i] = dataDim{dim: d, lower: bounds[i].Lower}
-	}
-
-	return out
-}
-
 // walkData is eachScalar's walk (walk) for PUT DATA: the same order, a
 // structure's members each in turn and an array of structures each
 // structure in turn, keeping each scalar's subscripts, the counters of
@@ -388,15 +359,15 @@ func dataDims(sym *sema.Symbol, dims []dim, n int) []dataDim {
 // that ROWS(2).V(3) is written ROWS.V(2,3)=. A member of a type PUT DATA
 // doesn't move (a POINTER, say) is left out, as sema left it out of the
 // statement's names.
-func (l *lowerer) walkData(sym *sema.Symbol, base Mem, dims []dataDim, subs []Value) {
+func (l *lowerer) walkData(sym *sema.Symbol, base Mem, dims []dim, subs []Value) {
 	if len(dims) > 0 {
 		d := dims[0]
 
-		l.eachElement(&Const{Value: d.extent, W: Long}, "each element of "+sym.QualifiedName(), func(index Value) {
-			here := append(append([]Value{}, subs...), &Op{Kind: Add, Left: &Const{Value: d.lower, W: Long}, Right: index})
+		l.eachElement(d.extent, "each element of "+sym.QualifiedName(), func(index Value) {
+			here := append(append([]Value{}, subs...), &Op{Kind: Add, Left: d.lower, Right: index})
 
 			if d.bits {
-				l.walkData(sym, bitAt(base, &Op{Kind: Mul, Left: index, Right: &Const{Value: d.stride, W: Long}}), dims[1:], here)
+				l.walkData(sym, bitAt(base, &Op{Kind: Mul, Left: index, Right: d.stride}), dims[1:], here)
 
 				return
 			}
@@ -416,20 +387,12 @@ func (l *lowerer) walkData(sym *sema.Symbol, base Mem, dims []dataDim, subs []Va
 	}
 
 	for _, m := range sym.Member.Members {
-		at := base
-		delta := m.Member.Offset - sym.Member.Offset
-		at.Offset += int(delta / 8)
-
-		if delta%8 != 0 {
-			at = bitAt(at, &Const{Value: delta % 8, W: Long})
-		}
-
-		var own []dataDim
+		var own []dim
 		if m.Member.Own > 0 {
-			own = dataDims(m, ownDims(m), m.Member.Own)
+			own = l.ownDims(m)
 		}
 
-		l.walkData(m, at, own, subs)
+		l.walkData(m, l.memberAt(sym, m, base), own, subs)
 	}
 }
 

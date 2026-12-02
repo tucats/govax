@@ -83,6 +83,10 @@ type lowering struct {
 
 	// stars are the parameters with * bounds' slots (lowerstar.go).
 	stars map[*sema.Symbol]*starSlots
+
+	// sized are the slots of structures' members whose sizes are found
+	// when their blocks start (lowersized.go).
+	sized map[*sema.Symbol]*sizedSlots
 }
 
 // nestedName is a nested block's routine's name (PHASE-119's Decision 9):
@@ -257,7 +261,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 			Sym:      sym,
 			Note:     variableNote(sym),
 			Routine:  l.r,
-			Indirect: sym.Type.Star || sym.Array != nil && sym.Array.Dynamic,
+			Indirect: sym.Type.Star || sym.Array != nil && sym.Array.Dynamic || sym.Member != nil && sym.Member.Sized,
 		}
 
 		l.r.Slots = append(l.r.Slots, slot)
@@ -295,6 +299,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 	l.parameters(&b.Signature)
 	l.runTimeExtents(b)
 	l.dynamicArrays(b)
+	l.sizedStructures(b)
 
 	// Every entry point's parameters have their slots before the body is
 	// lowered, whichever entry the body's code was reached by.
@@ -366,6 +371,7 @@ func (l *lowerer) entryPrologue(b *sema.Block, ep *sema.EntryPoint, parent *Rout
 	l.parameters(&ep.Signature)
 	l.runTimeExtents(b)
 	l.dynamicArrays(b)
+	l.sizedStructures(b)
 
 	for _, sym := range b.Symbols {
 		if sym.Class == sema.Variable && sym.Home() == sema.FrameHome {
@@ -636,6 +642,10 @@ func (l *lowerer) initials(sym *sema.Symbol) {
 // An unaligned bit string's member may start inside a byte: its place's
 // Bit says where.
 func (l *lowerer) varMem(sym *sema.Symbol) Mem {
+	if inSized(sym) {
+		return l.sizedPlace(sym)
+	}
+
 	offset, bit := memberPlace(sym)
 
 	if sym.Member != nil {
@@ -1271,6 +1281,12 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 			continue
 		}
 
+		if sym.Member != nil && sym.Member.Sized {
+			l.sizedParameter(sym, slot, arg)
+
+			continue
+		}
+
 		if !sym.Type.Star && !sym.Type.MaxStar {
 			l.add(&Assign{To: Mem{Slot: slot}, Value: arg})
 
@@ -1411,6 +1427,8 @@ func (l *lowerer) arguments(args []*sema.Argument) []Value {
 		switch {
 		case arg.ArrayDesc:
 			values[i] = l.arrayDescArg(arg.Value)
+		case arg.Dope:
+			values[i] = l.dopeArg(arg.Value, arg.Param)
 		case arg.Omitted:
 			// B.2.3: a zero longword, which a VMS routine reads as the
 			// argument not given.

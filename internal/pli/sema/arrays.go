@@ -531,43 +531,73 @@ func (a *analyzer) aggregateChecked(r Expr) Expr {
 		return &broken{pos: r.Position()}
 	}
 
+	if sizedWhole(r) {
+		a.notImpl(r.Position(), "a structure whose members' extents are known only when the program runs, "+
+			"used here (its members, an argument, an assignment, GET and PUT of it, ADDR, and SIZE are)")
+
+		return &broken{pos: r.Position()}
+	}
+
+	if referWhole(r) {
+		a.notImpl(r.Position(), "a structure with REFER in it used whole (its members are)")
+
+		return &broken{pos: r.Position()}
+	}
+
 	return r
 }
 
-// aggregateDynamicOK is aggregate allowing a whole array of scalars whose
-// bounds are computed, at its block's entry or, BASED, at the reference,
-// or that has * bounds: a GET's or PUT's item, which is its elements one
-// after another, or an array assignment's value.
+// aggregateDynamicOK is aggregate allowing a whole array whose bounds are
+// computed, at its block's entry or, BASED, at the reference, or that has
+// * bounds: of scalars, of structures, or a member of an array of
+// structures (an unconnected array, 10.2.4.2); or a structure whose size
+// is found when its block starts (sized.go). It is a GET's or PUT's item,
+// which is its scalars one after another, or an assignment's value, whose
+// target the assignment checks.
 func (a *analyzer) aggregateDynamicOK(e ast.Expr) Expr {
 	r := a.aggregateStarOK(e)
 
-	if runTimeArray(r) {
+	if (isDynamicWhole(r) || isStarWhole(r) || sizedWhole(r)) && !referWhole(r) {
 		return r
 	}
 
 	return a.aggregateChecked(r)
 }
 
-// runTimeArray reports whether an expression is a whole array of scalars
-// whose bounds are known only when the program runs: computed, or *. Its
-// elements are walked by loops whose counts are its bounds then.
-func runTimeArray(e Expr) bool {
-	return (isDynamicWhole(e) || isStarWhole(e)) && e.Type().Kind != Structure && !inherits(nodeOf(e))
+// runTimeAggregate reports whether an expression is a whole array, of
+// scalars or of structures, or a member of an array of structures, whose
+// bounds, or some of them, are known only when the program runs.
+func runTimeAggregate(e Expr) bool {
+	return isDynamicWhole(e) || isStarWhole(e)
 }
 
-// sameRunTimeArray reports whether two whole arrays of scalars, one or
-// both with bounds known only when the program runs, can be assigned one
-// to the other (10.1.4's identical attributes and dimensions): the same
-// element type and number of dimensions, and the same bounds where both
-// are constants. The rest is checked when the program runs, under
-// /CHECK=BOUNDS.
+// sameRunTimeArray reports whether two whole arrays, one or both with
+// bounds known only when the program runs, can be assigned one to the
+// other (10.1.4's identical attributes and dimensions; 10.2.3's identical
+// structures): the same element type, or structures of the same shape,
+// the same number of dimensions, and the same bounds where both are
+// constants. The rest is checked when the program runs, under
+// /CHECK=BOUNDS. Neither is a member of an array of structures (the
+// caller has seen to that).
 func sameRunTimeArray(x, y Expr) bool {
-	if !isWhole(x) || !isWhole(y) || x.Type().Kind == Structure || y.Type().Kind == Structure {
+	if !isWhole(x) || !isWhole(y) {
 		return false
 	}
 
 	xs, ys := nodeOf(x), nodeOf(y)
-	if xs.Type != ys.Type || len(xs.Array.Bounds) != len(ys.Array.Bounds) || inherits(xs) || inherits(ys) {
+
+	switch {
+	case xs.IsStructure() != ys.IsStructure():
+		return false
+	case xs.IsStructure():
+		if shapeKey(xs) != shapeKey(ys) {
+			return false
+		}
+	case xs.Type != ys.Type:
+		return false
+	}
+
+	if len(xs.Array.Bounds) != len(ys.Array.Bounds) {
 		return false
 	}
 
@@ -721,25 +751,33 @@ func (a *analyzer) dynamicBounds(block *Block) {
 			continue
 		}
 
-		bound := func(e ast.Expr, value int64, pos source.Pos) Expr {
-			if e == nil {
-				return &Const{T: Binary(MaxBinary), Value: big.NewInt(value), Pos: pos, Converted: true}
-			}
+		a.computedBounds(sym)
+	}
+}
 
-			v := a.toBinary(a.integer(a.expr(e)))
-			if t := v.Type(); t.Kind != Invalid && !t.IsInteger() {
-				a.report("NOTINT", v.Position(), "this "+t.String()+" value")
-			}
+// computedBounds analyzes the bound expressions of an array whose bounds
+// are computed at its block's entry, its own or a sized member's.
+func (a *analyzer) computedBounds(sym *Symbol) {
+	arr := sym.Array
 
-			return v
+	bound := func(e ast.Expr, value int64, pos source.Pos) Expr {
+		if e == nil {
+			return &Const{T: Binary(MaxBinary), Value: big.NewInt(value), Pos: pos, Converted: true}
 		}
 
-		arr.Lower, arr.Upper = nil, nil
-
-		for _, b := range arr.Bounds[:arr.Computed] {
-			arr.Lower = append(arr.Lower, bound(b.LowerExpr, b.Lower, sym.Pos))
-			arr.Upper = append(arr.Upper, bound(b.UpperExpr, b.Upper, sym.Pos))
+		v := a.toBinary(a.integer(a.expr(e)))
+		if t := v.Type(); t.Kind != Invalid && !t.IsInteger() {
+			a.report("NOTINT", v.Position(), "this "+t.String()+" value")
 		}
+
+		return v
+	}
+
+	arr.Lower, arr.Upper = nil, nil
+
+	for _, b := range arr.Bounds[:arr.Computed] {
+		arr.Lower = append(arr.Lower, bound(b.LowerExpr, b.Lower, sym.Pos))
+		arr.Upper = append(arr.Upper, bound(b.UpperExpr, b.Upper, sym.Pos))
 	}
 }
 

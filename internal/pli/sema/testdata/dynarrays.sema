@@ -26,7 +26,7 @@
 9:65       CS  (1:M) CHARACTER(*)  computed at entry  at -36
 10:15      T2  (broken)  [1 (1:M) AUTOMATIC INTERNAL]
 10:24        2 U  (broken)  +0  [2 FIXED BINARY(31,0)]
-10:46        2 W  (broken)  [2 (1:M) FIXED BINARY(31,0)]
+10:46        2 W  (broken)  +4  [2 (1:M) FIXED BINARY(31,0)]
 11:13      STAR  entry  external  [ENTRY((*, *) FLOAT BINARY(53)) EXTERNAL]
 11:49      CON  entry  external  [ENTRY((1:3) FIXED BINARY(31,0)) EXTERNAL]
 12:5       A = 1.500000000000000E+00:FLT BIN(53) D
@@ -36,15 +36,16 @@
 17:5       CALL CON(C)
 19:5       PUT FILE(SYSPRINT) LIST(A)
 20:5       GET FILE(SYSIN) LIST(A)
+22:5       PUT FILE(SYSPRINT) LIST(T)
+23:5       T = 0:DEC(1)
+24:5       K = SIZE(A):BIN(31)
 25:1     END P
 26:1   END DA
 --- messages
 8:13 BOUNDCONST the bounds of S must be integer constants, since it is STATIC (10.1.1)
 9:51 NOTIMPL an array of unaligned bit strings whose bounds aren't constants is not implemented yet
-10:46 NOTIMPL a structure's member whose bounds aren't constants is not implemented yet
+10:46 NOTIMPL an array whose bounds aren't constants inside an array is not implemented yet
 15:12 SUBRANGE the subscript 3 is outside dimension 2 of T.W, whose bounds are 1:2
 18:14 TOPOLOGY argument 1 of CON must be an array or structure of its parameter's shape (13.1.8.2)
 21:9 ARRAYASSIGN the array C can be assigned only to an array with the same type and bounds (10.1.4)
-22:14 NOTIMPL a whole array whose bounds or elements' length are known only when the program runs, used here (its elements, an argument, an assignment, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
-23:5 NOTIMPL a whole array of structures whose bounds aren't constants as a target (its elements are) is not implemented yet
-24:14 NOTIMPL a whole array whose bounds or elements' length are known only when the program runs, used here (its elements, an argument, an assignment, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
+23:9 ASSIGNCVT this FIXED DECIMAL(1) value is converted to CHARACTER(3) by the assignment

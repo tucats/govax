@@ -1,0 +1,94 @@
+-      FILE BLOCK
+4:1      SZ  entry  external
+4:1    PROCEDURE SZ OPTIONS(MAIN) frame 12
+5:15     PTRS  structure of 6 bytes  at -12
+5:23       2 A  FIXED BINARY(15)  +0
+5:45       2 P  POINTER  +2
+9:1      P  entry
+29:17    SIZE  built-in  contextual
+29:37    ADDR  built-in  contextual
+29:46    HBOUND  built-in  contextual
+38:14    UNSPEC  built-in  contextual
+6:5      CALL P(dummy 2:DEC(1))
+9:1      PROCEDURE P frame 80
+10:13      N  parameter  [FIXED BINARY(31,0) INTERNAL]
+10:33      Q  POINTER  at -4
+11:15      S  structure of 10 bytes  at -8
+11:20        2 H  FIXED BINARY(15)  +0
+11:42        2 X  (1:N) FLOAT BINARY(24)  computed at entry  +2  sized
+11:56        2 C  CHARACTER(*)  +2 after X  sized
+11:74        2 T  structure of 8 bytes  +2 after C  sized
+11:79          3 Z  AREA(*)  +2 after C  sized
+11:92          3 Y  (1:2) FIXED BINARY(31)  strides 4  origin -4  +2 after Z
+12:15      R  structure of 10 bytes  at -12
+11:20        2 H  FIXED BINARY(15)  +0
+11:42        2 X  (1:N) FLOAT BINARY(24)  computed at entry  +2  sized
+11:56        2 C  CHARACTER(*)  +2 after X  sized
+11:74        2 T  structure of 8 bytes  +2 after C  sized
+11:79          3 Z  AREA(*)  +2 after C  sized
+11:92          3 Y  (1:2) FIXED BINARY(31)  strides 4  origin -4  +2 after Z
+13:15      W  structure of 32 bytes  at -44
+13:20        2 H  FIXED BINARY(15)  +0
+13:42        2 X  (1:3) FLOAT BINARY(24)  strides 4  origin -4  +2
+13:56        2 C  CHARACTER(2)  +14
+13:74        2 T  structure of 16 bytes  +16
+13:79          3 Z  AREA(8)  +16
+13:92          3 Y  (1:2) FIXED BINARY(31)  strides 4  origin -4  +24
+14:15      V  structure of 4 bytes  at -48
+14:20        2 K  FIXED BINARY(31)  +0
+14:31        2 L  (1:N) FIXED BINARY(31)  computed at entry  +4  sized
+14:45        2 M  CHARACTER(*)  +4 after L  sized
+15:15      V2  structure of 29 bytes  at -80
+15:21        2 K  FIXED BINARY(31)  +0
+15:32        2 L  (1:4) FIXED BINARY(31)  strides 4  origin -4  +4
+15:46        2 M  CHARACTER(9)  +20
+16:15      AR  (broken)  [1 (1:3) AUTOMATIC INTERNAL]
+16:24        2 C  (broken)  [2 CHARACTER(N)]
+17:15      UN  (broken)  [1 AUTOMATIC INTERNAL UNION]
+17:27        2 C  (broken)  [2 CHARACTER(N)]
+17:45        2 D  (broken)  +0  [2 FIXED BINARY(31,0)]
+18:15      IN  (broken)  [1 AUTOMATIC INTERNAL]
+18:21        2 F  (broken)  sized  [2 (1:N)]
+18:29          3 G  (broken)  [3 CHARACTER(N)]
+19:15      INIT  (broken)  [1 AUTOMATIC INTERNAL]
+19:23        2 I  (broken)  +0  [2 (1:N) FIXED BINARY(31,0) INITIAL(1, 2)]
+20:15      STRS  (broken)  [1 AUTOMATIC INTERNAL]
+20:23        2 K  (broken)  [2 (1:3) CHARACTER(N)]
+21:15      ST  (broken)  [1 STATIC INTERNAL]
+21:28        2 M  (broken)  [2 CHARACTER(N) STATIC INTERNAL (broken)]
+22:15      BS  (broken)  [1 BASED(Q) INTERNAL]
+22:30        2 M  (broken)  [2 CHARACTER(N)]
+23:15      CS  (broken)  [1 CONTROLLED INTERNAL]
+23:32        2 M  (broken)  [2 (1:N) FIXED BINARY(31,0)]
+24:13      TAKE  entry  external  [ENTRY(1, 2 FIXED BINARY(31,0), 2 (*) FIXED BINARY(31,0), 2 CHARACTER(*)) EXTERNAL]
+25:13      TAKEV  entry  external  [ENTRY(1, 2 FIXED BINARY(31,0), 2 CHARACTER(*) VARYING) EXTERNAL]
+26:13      TAKEA  entry  external  [ENTRY(1 (*), 2 FIXED BINARY(31,0), 2 CHARACTER(*)) EXTERNAL]
+27:13      CONST  entry  external  [ENTRY(1, 2 FIXED BINARY(31,0), 2 (1:4) FIXED BINARY(31,0), 2 CHARACTER(9)) EXTERNAL]
+31:5       V = V2
+32:5       V2 = V
+34:5       CALL TAKE(V)
+35:5       CALL TAKE(V2)
+39:1     END P
+40:1   END SZ
+--- messages
+16:24 NOTIMPL an array of structures with a member whose extent isn't a constant is not implemented yet
+17:27 NOTIMPL a member whose extent isn't a constant in a union is not implemented yet
+18:29 NOTIMPL a member whose extent isn't a constant inside an array whose bounds aren't constants is not implemented yet
+19:34 NOTIMPL INITIAL in a member array whose bounds aren't constants is not implemented yet
+20:23 NOTIMPL an array of strings or areas whose length is computed, in a structure is not implemented yet
+21:40 EXTENTCONST the length of ST.M must be a constant, since it is STATIC
+22:42 NOTIMPL a member's string length that isn't a constant, unless its structure is AUTOMATIC is not implemented yet
+23:32 NOTIMPL a member array whose bounds aren't constants in a CONTROLLED structure is not implemented yet
+25:37 NOTIMPL a BIT(*) or CHARACTER(*) VARYING member of a structure parameter is not implemented yet
+26:25 NOTIMPL an array of structures parameter with a * extent or * bounds in a member is not implemented yet
+7:14 NOTOUTPUT a PUT can't write a value of type POINTER: only computational values convert to characters (17.1.2.4)
+8:14 NOTINPUT a GET can't assign a value to a target of type POINTER (17.1.1.1)
+28:9 ASSIGNCVT this FIXED DECIMAL(1) value is converted to CHARACTER(*) by the assignment
+28:9 AREAASSIGN this FIXED DECIMAL(1) value can't be given to AREA(*): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
+29:14 NOTOUTPUT a PUT can't write a value of type AREA(*): only computational values convert to characters (17.1.2.4)
+29:37 NOTOUTPUT a PUT can't write a value of type POINTER: only computational values convert to characters (17.1.2.4)
+30:9 NOTIMPL assigning a structure with an AREA member whose extent isn't a constant is not implemented yet
+33:9 NOTIMPL assigning a structure with an AREA member whose extent isn't a constant is not implemented yet
+36:15 TOPOLOGY argument 1 of TAKE must be an array or structure of its parameter's shape (13.1.8.2)
+37:16 TOPOLOGY argument 1 of CONST must be an array or structure of its parameter's shape (13.1.8.2)
+38:21 NOTIMPL a structure whose members' extents are known only when the program runs, used here (its members, an argument, an assignment, GET and PUT of it, ADDR, and SIZE are) is not implemented yet

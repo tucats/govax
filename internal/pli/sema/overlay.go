@@ -66,7 +66,18 @@ func (a *analyzer) rankBuiltin(c *builtinCall) Expr {
 // element's storage: a reference, not a constant or an expression, nor a
 // VALUE variable, which has none. what names the message.
 func (a *analyzer) storageRef(c *builtinCall, ident string) Expr {
-	e := a.aggregate(c.args[0]) // a whole array or structure too
+	return a.storageRefOf(c, ident, false)
+}
+
+// storageRefOf is storageRef, allowing when sized is (ADDR's and SIZE's
+// argument) a structure whose size is found when its block starts and a
+// connected whole array whose bounds are known only when the program
+// runs.
+func (a *analyzer) storageRefOf(c *builtinCall, ident string, sized bool) Expr {
+	e := a.aggregateStarOK(c.args[0]) // a whole array or structure too
+	if !sized || !sizedWhole(e) && !(runTimeAggregate(e) && !unconnected(e)) {
+		e = a.aggregateChecked(e)
+	}
 
 	switch r := e.(type) {
 	case *Ref:

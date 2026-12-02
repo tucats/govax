@@ -136,6 +136,19 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	case sema.FnAllocation:
 		return l.allocation(e.Args[0].(*sema.Ref).Sym)
 	case sema.FnSize:
+		if sizedWhole(e.Args[0]) {
+			return l.sizedSize(e.Args[0].(*sema.Ref).Sym)
+		}
+
+		if r, ok := e.Args[0].(*sema.Ref); ok && runTimeWhole(r) {
+			var size Value = &Const{Value: int64(r.Sym.Type.Size()), W: Long}
+			if starString(r.Sym) {
+				size = l.elementLength(r.Sym)
+			}
+
+			return &Op{Kind: Mul, Left: l.elementCount(r), Right: size}
+		}
+
 		// SIZE of a string whose length is the program's: that length.
 		t := e.Args[0].Type()
 		if t.Kind == sema.AreaValue {

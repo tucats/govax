@@ -1,0 +1,118 @@
+/* Whole arrays of structures whose bounds are known only when the program
+   runs (10.1.4, 10.2.3): AUTOMATIC arrays of computed bounds assigned from
+   an array of constant bounds and from each other, given a scalar,
+   written by PUT EDIT and PUT DATA, read by GET STRING, and sized; a
+   parameter with * bounds, of one and of two dimensions, copied both ways,
+   given a scalar, and an unconnected member written whole; BASED,
+   CONTROLLED, and REFER'd arrays of structures copied and given scalars. */
+WHOLESTRUCT: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 FIX(2:4), 2 X FIXED BINARY(15), 2 C CHARACTER(2);
+    DECLARE 1 GRID(2, 3), 2 U FIXED BINARY(15), 2 V FIXED BINARY(15);
+    DECLARE (N, I, J) FIXED BINARY(31);
+    DECLARE (P, Q) POINTER;
+    DECLARE 1 B(N) BASED, 2 U FIXED BINARY(15), 2 V FIXED BINARY(15);
+    DECLARE 1 CT(N) CONTROLLED, 2 U FIXED BINARY(15), 2 V FIXED BINARY(15);
+    DECLARE 1 BLOCK BASED,
+              2 COUNT FIXED BINARY(31),
+              2 CELL(N REFER(COUNT)), 3 RE FIXED BINARY(15), 3 IM FIXED BINARY(15),
+              2 LAST FIXED BINARY(15);
+
+    DO I = 2 TO 4;
+        FIX(I).X = I * 10;
+        FIX(I).C = SUBSTR('abcdef', I, 2);
+    END;
+
+    DO I = 1 TO 2;
+        DO J = 1 TO 3;
+            GRID(I, J).U = I * 10 + J;
+            GRID(I, J).V = -GRID(I, J).U;
+        END;
+    END;
+
+    CALL AUTO(3);
+    CALL GRIDS(GRID);
+
+    /* BASED: the bounds now, at each reference. */
+    N = 2;
+    ALLOCATE B SET(P);
+    ALLOCATE B SET(Q);
+    P->B = 6;
+    P->B(2).V = 8;
+    Q->B = P->B;
+    PUT SKIP EDIT(Q->B) (F(4));
+
+    /* CONTROLLED: the bounds the generation was allocated with. */
+    N = 3;
+    ALLOCATE CT;
+    CT = 1;
+    CT(3).U = 3;
+    N = 1;
+    PUT SKIP EDIT(CT, HBOUND(CT, 1)) (F(3));
+    FREE CT;
+
+    /* A REFER'd array of structures: its count is COUNT's. */
+    N = 3;
+    ALLOCATE BLOCK SET(P);
+    P->LAST = 99;
+    P->CELL = 4;
+    P->CELL(2).IM = 5;
+    N = 0;
+    PUT SKIP EDIT(P->CELL, P->LAST) (F(3));
+
+AUTO: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31);
+    DECLARE 1 A(K), 2 X FIXED BINARY(15), 2 C CHARACTER(2);
+    DECLARE 1 D(K), 2 X FIXED BINARY(15), 2 C CHARACTER(2);
+    DECLARE 1 E(0:K-1), 2 C CHARACTER(2);
+    DECLARE 1 NUM(K), 2 U FIXED BINARY(15), 2 V FIXED DECIMAL(5,1);
+
+    A = FIX;
+    PUT SKIP EDIT(A) (F(4), X(1), A(2));
+
+    D = A;
+    D(2).X = 99;
+    A = D;
+    PUT SKIP EDIT(A.X, A.C) ((3) F(3), (3) (X(1), A(2)));
+
+    NUM = 0;
+    NUM(2).V = 2.5;
+    PUT SKIP EDIT(NUM) (F(5,1));
+
+    GET STRING('7 ''xy'' 8 ''zw'' 9 ''uv''') LIST(A);
+    PUT SKIP EDIT(A) (F(4), X(1), A(2));
+
+    DO I = 0 TO K - 1;
+        E(I).C = A(I + 1).C;
+    END;
+
+    PUT SKIP DATA(E);
+    PUT SKIP EDIT(SIZE(A), SIZE(NUM), DIMENSION(D, 1)) (F(4));
+
+    CALL STARRED(NUM, K);
+END AUTO;
+
+STARRED: PROCEDURE(S, K);
+    DECLARE 1 S(*), 2 U FIXED BINARY(15), 2 V FIXED DECIMAL(5,1);
+    DECLARE K FIXED BINARY(31);
+    DECLARE 1 T(K), 2 U FIXED BINARY(15), 2 V FIXED DECIMAL(5,1);
+
+    T = S;
+    S = 1;
+    T(1).U = 5;
+    PUT SKIP EDIT(S, T) (F(5,1));
+
+    S = T;
+    PUT SKIP EDIT(S.V) (F(5,1));
+END STARRED;
+
+GRIDS: PROCEDURE(G);
+    DECLARE 1 G(*, *), 2 U FIXED BINARY(15), 2 V FIXED BINARY(15);
+    DECLARE 1 H(2, 3), 2 U FIXED BINARY(15), 2 V FIXED BINARY(15);
+
+    H = G;
+    G = 0;
+    G(2, 1) = H(1, 3);
+    PUT SKIP EDIT(G.U) (F(4));
+    PUT SKIP EDIT(H) (F(4));
+END GRIDS;
+END WHOLESTRUCT;

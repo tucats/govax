@@ -162,9 +162,10 @@ func (l *lowerer) elementStrides(r *sema.Ref) []Value {
 	return strides
 }
 
-// copyArray assigns one whole array of scalars to another of its type
-// when either's bounds are known only when the program runs: an element
-// at a time, in row-major order. Under /CHECK=BOUNDS each dimension's
+// copyArray assigns one whole array of scalars to another of its type,
+// or of structures to another of their shape, when either's bounds are
+// known only when the program runs: an element at a time, in row-major
+// order, a structure moved whole. Under /CHECK=BOUNDS each dimension's
 // bounds are first compared, and a difference is the ERROR condition
 // with the subscript range cause of that dimension (10.1.4 requires the
 // same bounds; govax's choice of cause). An array assigned to itself is
@@ -200,11 +201,15 @@ func (l *lowerer) copyArray(to, from *sema.Ref) {
 	})
 }
 
-// runTimeWhole reports whether an expression is a whole array of scalars
-// whose bounds are known only when the program runs (sema's
-// runTimeArray).
+// runTimeWhole reports whether an expression is a whole array of scalars,
+// or of structures, whose bounds are known only when the program runs
+// (sema's runTimeAggregate, less the unconnected arrays no assignment
+// copies).
 func runTimeWhole(e sema.Expr) bool {
 	r, ok := e.(*sema.Ref)
+	if !ok || r.Sym.Array == nil || !r.Sym.Array.Dynamic && !r.Sym.Array.Star {
+		return false
+	}
 
-	return ok && plainArray(r) && (r.Sym.Array.Dynamic || r.Sym.Array.Star)
+	return plainArray(r) || r.Sym.Member != nil && r.Sym.Member.Major == r.Sym
 }

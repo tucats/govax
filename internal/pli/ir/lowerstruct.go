@@ -16,6 +16,12 @@ import (
 // unconnected array (sema has seen to it), so each is one block. A
 // variable assigned to itself is left alone.
 func (l *lowerer) copyAggregate(to, from sema.Expr) {
+	if sizedWhole(to) || sizedWhole(from) {
+		l.copySized(to.(*sema.Ref).Sym, from.(*sema.Ref).Sym)
+
+		return
+	}
+
 	if runTimeWhole(to) || runTimeWhole(from) {
 		l.copyArray(to.(*sema.Ref), from.(*sema.Ref))
 
@@ -93,11 +99,13 @@ func (l *lowerer) copyBits(to, from Mem, n int64) {
 }
 
 // dim is one dimension of a walk over an aggregate's elements: how many
-// there are and the bytes from one to the next, or the bits, in a packed
-// array of bit strings (bits).
+// there are, the bytes from one to the next, or the bits, in a packed
+// array of bit strings (bits), and the lower bound (PUT DATA writes the
+// subscripts). Each is a value: a constant, or, for a dimension whose
+// bounds are known only when the program runs, a value read then.
 type dim struct {
-	extent, stride int64
-	bits           bool
+	extent, stride, lower Value
+	bits                  bool
 }
 
 // eachScalar calls visit with the place and type of every scalar in an
@@ -109,30 +117,54 @@ type dim struct {
 func (l *lowerer) eachScalar(e sema.Expr, visit func(at Mem, t sema.Type)) {
 	switch e := e.(type) {
 	case *sema.Ref:
-		l.walk(e.Sym, l.symMem(e.Sym, e.Locator), allDims(e.Sym), visit)
+		l.walk(e.Sym, l.symMem(e.Sym, e.Locator), l.allDims(e.Sym, e.Locator), visit)
 	case *sema.Elem:
 		l.walk(e.Sym, l.elemMem(e), nil, visit)
 	}
 }
 
-// allDims are every dimension of a variable, inherited ones too.
-func allDims(sym *sema.Symbol) []dim {
-	if sym.Array == nil {
+// allDims are every dimension of a variable, inherited ones too. Those an
+// array of structures whose bounds are computed, or are * bounds, gives
+// the names in it (Array.Owner's) are its shape now, each stride its
+// stride in structures times the structure's size; the rest are
+// constants.
+func (l *lowerer) allDims(sym *sema.Symbol, locator sema.Expr) []dim {
+	arr := sym.Array
+	if arr == nil {
 		return nil
 	}
 
-	dims := make([]dim, len(sym.Array.Bounds))
+	dims := make([]dim, len(arr.Bounds))
+	computed := 0
 
-	for i := range dims {
-		dims[i] = dim{sym.Array.Extent(i), sym.Array.Strides[i], sym.Array.Bits}
+	if owner := arr.Owner; owner != nil && (arr.Dynamic || arr.Star) {
+		computed = arr.Computed
+		owned := &sema.Ref{Sym: owner, Locator: locator}
+		lower, _, extent := l.arrayShape(owned)
+		strides := l.elementStrides(owned)
+		unit := &Const{Value: int64(owner.Type.Size()), W: Long}
+
+		for k := range computed {
+			dims[k] = dim{extent: extent[k], stride: &Op{Kind: Mul, Left: strides[k], Right: unit}, lower: lower[k]}
+		}
+	}
+
+	for i := computed; i < len(dims); i++ {
+		dims[i] = dim{
+			extent: &Const{Value: arr.Extent(i), W: Long},
+			stride: &Const{Value: arr.Strides[i], W: Long},
+			lower:  &Const{Value: arr.Bounds[i].Lower, W: Long},
+			bits:   arr.Bits,
+		}
 	}
 
 	return dims
 }
 
-// ownDims are a member's own dimensions, the last of its Array's.
-func ownDims(sym *sema.Symbol) []dim {
-	dims := allDims(sym)
+// ownDims are a member's own dimensions, the last of its Array's:
+// constants, a member's own bounds being so.
+func (l *lowerer) ownDims(sym *sema.Symbol) []dim {
+	dims := l.allDims(sym, nil)
 
 	return dims[len(dims)-sym.Member.Own:]
 }
@@ -144,9 +176,9 @@ func (l *lowerer) walk(sym *sema.Symbol, base Mem, dims []dim, visit func(Mem, s
 	if len(dims) > 0 {
 		d := dims[0]
 
-		l.eachElement(&Const{Value: d.extent, W: Long}, "each element of "+sym.QualifiedName(), func(index Value) {
+		l.eachElement(d.extent, "each element of "+sym.QualifiedName(), func(index Value) {
 			if d.bits {
-				l.walk(sym, bitAt(base, &Op{Kind: Mul, Left: index, Right: &Const{Value: d.stride, W: Long}}), dims[1:], visit)
+				l.walk(sym, bitAt(base, &Op{Kind: Mul, Left: index, Right: d.stride}), dims[1:], visit)
 
 				return
 			}
@@ -164,29 +196,41 @@ func (l *lowerer) walk(sym *sema.Symbol, base Mem, dims []dim, visit func(Mem, s
 	}
 
 	for _, m := range sym.Member.Members {
-		at := base
-		delta := m.Member.Offset - sym.Member.Offset
-		at.Offset += int(delta / 8)
-
-		if delta%8 != 0 {
-			at = bitAt(at, &Const{Value: delta % 8, W: Long})
-		}
-
 		var own []dim
 		if m.Member.Own > 0 {
-			own = ownDims(m)
+			own = l.ownDims(m)
 		}
 
-		l.walk(m, at, own, visit)
+		l.walk(m, l.memberAt(sym, m, base), own, visit)
 	}
+}
+
+// memberAt is a member m's place in its structure sym's at base: its
+// offset from sym's, in bytes and then bits. A structure whose size is
+// found when its block starts has one instance, and its members' places
+// are their own (lowersized.go).
+func (l *lowerer) memberAt(sym, m *sema.Symbol, base Mem) Mem {
+	if sym.Member.Sized && sym.Array == nil {
+		return l.varMem(m)
+	}
+
+	at := base
+	delta := m.Member.Offset - sym.Member.Offset
+	at.Offset += int(delta / 8)
+
+	if delta%8 != 0 {
+		at = bitAt(at, &Const{Value: delta % 8, W: Long})
+	}
+
+	return at
 }
 
 // offsetBy is a place moved on by index times stride bytes, its index
 // counting bytes.
-func offsetBy(m Mem, index Value, stride int64) Mem {
+func offsetBy(m Mem, index, stride Value) Mem {
 	term := index
-	if stride != 1 {
-		term = &Op{Kind: Mul, Left: index, Right: &Const{Value: stride, W: Long}}
+	if c, ok := stride.(*Const); !ok || c.Value != 1 {
+		term = &Op{Kind: Mul, Left: index, Right: stride}
 	}
 
 	switch {

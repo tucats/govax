@@ -132,6 +132,17 @@ func member(m *Symbol) string {
 
 	if !m.broken || m.Member.Bits > 0 {
 		text += "  +" + bitPlace(m.Member.Offset)
+
+		// In a structure whose size is found at block entry, the place
+		// is past the sized members before it (sized.go).
+		if m.Member.After != nil {
+			text += " after " + m.Member.After.Name
+		}
+	}
+
+	if m.Member.Sized {
+		// Its size, or a member's in it, is found at block entry.
+		text += "  sized"
 	}
 
 	if m.Defaulted {

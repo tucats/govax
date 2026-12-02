@@ -198,7 +198,7 @@ func (a *analyzer) addrBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	r := a.storageRef(c, "ADDRARG")
+	r := a.storageRefOf(c, "ADDRARG", true)
 	if r.Type().Kind == Invalid {
 		return &broken{pos: c.pos}
 	}

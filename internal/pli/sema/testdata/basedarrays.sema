@@ -54,6 +54,8 @@
 27:5     PUT FILE(SYSPRINT) LIST(Q->X, P->CELLS.K(2:BIN(5)))
 28:5     CALL STAR(Q->X)
 29:5     CALL ANYP(Q->X)
+30:5     PUT FILE(SYSPRINT) LIST(P->CELLS)
+31:5     P->BLOCK.CELL = 0:DEC(1)
 32:1   END BA
 --- messages
 13:53 NOTIMPL a lower bound that isn't a constant in a BASED structure's member is not implemented yet
@@ -62,5 +64,3 @@
 16:68 NOTIMPL a REFER'd string in a REFER'd array is not implemented yet
 17:59 NOTIMPL a REFER'd array inside an array is not implemented yet
 18:39 REFERUSE BAD5.F's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
-30:17 NOTIMPL a whole array whose bounds or elements' length are known only when the program runs, used here (its elements, an argument, an assignment, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
-31:8 NOTIMPL a whole array of structures whose bounds aren't constants as a target (its elements are) is not implemented yet

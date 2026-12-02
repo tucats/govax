@@ -1,0 +1,102 @@
+/* Structures whose members' extents are computed when the block starts
+   (10.1.1, 10.2): an AUTOMATIC structure with a member array of computed
+   bounds, a CHARACTER(L) member, and a minor structure with an array of
+   structures of computed bounds in it, the members after them placed
+   when the procedure is called; its INITIAL members, SIZE of it and of
+   its parts, the bound built-ins, PUT EDIT of its parts, a LIKE copy
+   assigned to whole, a nested procedure reaching it, its members given
+   to * parameters; empty extents; a recursive procedure's own at each
+   depth; an AREA(N) member allocated in, GET into its members, and an
+   ENTRY statement's activation. */
+SIZEDSTRUCT: PROCEDURE OPTIONS(MAIN);
+    CALL REPORT(2, 3);
+    CALL REPORT(0, 1);
+    CALL DEPTH(3);
+    CALL SECOND(4);
+    CALL AGAIN(2);
+
+REPORT: PROCEDURE(N, L);
+    DECLARE (N, L) FIXED BINARY(31);
+    DECLARE 1 S,
+              2 HEAD FIXED BINARY(15) INITIAL(77),
+              2 X(N, 2:3) FIXED BINARY(31),
+              2 T,
+                3 NAME CHARACTER(L) INITIAL('ABCDEFG'),
+                3 FLAG BIT(4) INITIAL('1010'B),
+                3 PAIRS(N),
+                  4 A FIXED BINARY(15),
+                  4 B CHARACTER(2),
+              2 TAIL FIXED DECIMAL(5,2) INITIAL(12.5);
+    DECLARE 1 U LIKE S;
+    DECLARE I FIXED BINARY(31);
+
+    PUT SKIP EDIT(S.HEAD, SIZE(S), SIZE(S.T), SIZE(S.X), HBOUND(S.X, 1), LBOUND(S.X, 2),
+        DIMENSION(S.PAIRS, 1)) (F(4));
+
+    S.X = 0;
+
+    DO I = 1 TO N;
+        S.X(I, 2) = I;
+        S.X(I, 3) = -I;
+        S.PAIRS(I).A = I * 11;
+        S.PAIRS(I).B = SUBSTR('PQRS', I, 2);
+    END;
+
+    PUT SKIP EDIT(S.NAME, '|', S.FLAG, '|', S.TAIL) (A, A, B, A, F(7,2));
+    PUT SKIP EDIT(S.X) (F(3));
+    PUT SKIP EDIT(S.PAIRS) (F(4), X(1), A(2));
+
+    U = S;
+    U.TAIL = U.TAIL + 1;
+    U.NAME = 'XY';
+    PUT SKIP EDIT(U.NAME, U.TAIL, LENGTH(U.NAME)) (A, F(7,2), F(3));
+
+    CALL INNER;
+    CALL TAKE(S.X, S.NAME);
+
+INNER: PROCEDURE;
+    S.HEAD = S.HEAD + 1;
+    PUT SKIP EDIT(S.HEAD, S.TAIL) (F(4), F(7,2));
+END INNER;
+END REPORT;
+
+TAKE: PROCEDURE(Y, C);
+    DECLARE Y(*, *) FIXED BINARY(31), C CHARACTER(*);
+
+    PUT SKIP EDIT(HBOUND(Y, 1), C) (F(3), X(1), A);
+END TAKE;
+
+DEPTH: PROCEDURE(N) RECURSIVE;
+    DECLARE N FIXED BINARY(31);
+    DECLARE 1 R, 2 A(N) FIXED BINARY(15), 2 B FIXED BINARY(15);
+
+    R.A = N;
+    R.B = N * 10;
+
+    IF N > 1 THEN
+        CALL DEPTH(N - 1);
+
+    PUT SKIP EDIT(R) (F(4));
+END DEPTH;
+
+SECOND: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE 1 W,
+              2 K FIXED BINARY(31),
+              2 Z AREA(N * 10),
+              2 M CHARACTER(N),
+              2 V(N) FIXED BINARY(15);
+    DECLARE O OFFSET(W.Z), CELL FIXED BINARY(31) BASED(O);
+
+    ALLOCATE CELL SET(O);
+    O->CELL = 42;
+    W.K = SIZE(W);
+    GET STRING('''ABCD'' 1 2 3 4') LIST(W.M, W.V);
+    PUT SKIP EDIT(O->CELL, W.K, W.M, W.V) (F(3), F(4), X(1), A, (4) F(2));
+    RETURN;
+
+AGAIN: ENTRY(N);
+    W.M = 'Q';
+    PUT SKIP EDIT(SIZE(W), W.M, '|') (F(4), X(1), A, A);
+END SECOND;
+END SIZEDSTRUCT;

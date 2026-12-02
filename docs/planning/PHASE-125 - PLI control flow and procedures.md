@@ -547,7 +547,8 @@ procedure's result place first (A.17, question 6).
   UBS, an array with `*` bounds class A (the calling standard's array
   descriptor: element size, dimensions, multipliers, bounds). A
   structure with `*` extents in it is NOTIMPL (UG's CMPLXDOPE is the
-  limit; A.17, question 11).
+  limit; A.17, question 11). *(Resolved in Phase 135: a dope vector of
+  govax's.)*
 - **Run-time extents** (Phase 124's review): an AUTOMATIC CHARACTER(N)
   or BIT(N), or an array with bounds that are expressions, is laid out at
   block entry: its extents evaluated, its storage made on the stack (A.8

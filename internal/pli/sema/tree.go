@@ -276,6 +276,12 @@ type Symbol struct {
 	// bounds are REFER'd (refer.go).
 	dynamic, referArray bool
 
+	// sizedArray is set on an AUTOMATIC structure's member array whose
+	// bounds are expressions, or a structure parameter's with * bounds:
+	// its bounds, and so its size, are found when its block starts
+	// (sized.go).
+	sizedArray bool
+
 	// starArray is set on a structure parameter that is an array with *
 	// bounds: an array of structures whose bounds, and its members', are
 	// its argument's, from a class A descriptor.
@@ -288,6 +294,13 @@ type Symbol struct {
 // of the frame, the address of the storage its block makes for it then.
 func (s *Symbol) Size() int {
 	if s.Array != nil && s.Array.Dynamic {
+		return 4
+	}
+
+	if s.Member != nil && s.Member.Major == s && s.Member.Sized {
+		// A structure whose size is found when its block starts takes
+		// the address of its storage, as an array of computed bounds
+		// does (sized.go).
 		return 4
 	}
 
@@ -434,6 +447,12 @@ type Argument struct {
 	Omitted   bool
 	ArrayDesc bool
 	As        *Type
+
+	// Dope is set on a structure's argument to a structure parameter with
+	// * extents or bounds in its members: it is passed by the address of
+	// a dope vector, its address and those extents and bounds
+	// (sized.go).
+	Dope bool
 }
 
 // Begin is a begin block where it stands among its parent's statements

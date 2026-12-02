@@ -3824,3 +3824,74 @@ EXTZV), since an area may be up to 65,535 bytes there. An AUTOMATIC
 `AREA(N)` joined the run-time extent strings' entry code, its first
 longword cleared when it has one. A Star area's `Size` became 8, its
 slot's, as a Star string's always was.
+
+### 19.4 Structures whose members' sizes come when the program runs
+
+Everything in a structure had, until now, a constant offset: sema's
+`layoutStructure` gives each member an `Offset` in bits from the major
+structure's start, and the IR's `varMem` adds it to the structure's
+place. A member whose size is computed at block entry, `2 X(N) FLOAT`
+or `2 NAME CHARACTER(L)`, breaks that for every member after it. Three
+things were needed: whole arrays of structures with run-time bounds
+(left from 19.2), AUTOMATIC structures with such members, and structure
+parameters with `*` members.
+
+**Walking a run-time array of structures.** `walk` (`ir/lowerstruct.go`),
+which visits every scalar of an aggregate for PUT, GET, and a scalar
+assigned to it, took its dimensions as constants. Its `dim` now holds
+values: `allDims` gives the dimensions an array of structures' owner
+(`Array.Owner`) has from its descriptor or its BASED bounds, each
+stride its stride in structures (`elementStrides`) times the
+structure's size, and constants for the rest. The same walk then
+serves AUTOMATIC, BASED, REFER'd, CONTROLLED, DEFINED, and `*` arrays
+of structures, and their members whole, and `walkData` (PUT DATA)
+shares it. An assignment of two such arrays is `copyArray`, which
+already moved one element at a time.
+
+**Sized members.** Sema's `sized.go` calls a member whose size is found
+at entry *sized*, and lays it out with no size at all, just as a REFER'd
+member is laid out (`refer.go`). Every member's
+`Offset` is then what it would be were each sized member before it
+empty, and `Member.After` names the last sized member before it. The
+IR's entry code (`sizedEntry`, `ir/lowersized.go`) computes each sized
+member's size, keeps the running sum in a *past* slot per sized member,
+makes the structure's storage on the stack (its constant part plus the
+sum), and adds the structure's address to every past slot. Now each
+past slot holds an address such that every member whose `After` is that
+member is at a constant offset from it: `@past(FP) + Offset`, the same
+shape as `@slot(FP) + Offset` for any structure whose storage is
+elsewhere. Indexing still works because the place has no index of its
+own yet, which is why an address per sized member was chosen over a
+running sum added at each reference. A sized array is given a class A
+descriptor filled at entry (`fillDescriptorFrom`, split from
+`fillDescriptor`), and owns its dimensions, as an array of computed
+bounds does: `dynamicElem` and `starBound` now look up `Array.Owner`
+rather than assuming the major structure owns them. A sized string's
+place is a slot holding its address and length, the form every
+CHARACTER(*) reader expects.
+
+A sized structure has one instance, so a walk over one places each
+member by its own `varMem` rather than at an offset from the
+structure's (`memberAt`), and SIZE is the address past its last sized
+member plus the constant bytes after it, less its own address
+(`sizedSize`). Assigning two of them copies member by member
+(`copySized`), since their sizes may differ and a MOVC3 moves at most
+65,535 bytes.
+
+**Structure parameters with `*` members.** The parameter's side is the
+same layout, with lengths and bounds from the argument rather than from
+expressions: `sizedEntry` takes a function that gives each sized
+member's extents, and doesn't make storage for a parameter. The
+caller's side needs a way to send them. The User's Guide only names a
+*dope vector* (its CMPLXDOPE message), so govax's is its own: the
+structure's address, then each `*` member's length, or its lower and
+upper bound per dimension, a longword each, in the order declared
+(`dopeArg`). `sema.Counterpart` finds the argument's member at a
+parameter member's place, and `dopeMatch` checks the shapes: the same
+tree, a `*` member matched by one of its kind of any size.
+
+Two defects turned up on the way. PUT LIST of a structure with a
+POINTER or AREA member wrote it as a number (19.1 had refused only a
+noncomputational scalar), and a whole structure with REFER in it, which
+PLI.md said wasn't accepted, wasn't refused: it failed in the
+compiler. Both are now reported in sema.

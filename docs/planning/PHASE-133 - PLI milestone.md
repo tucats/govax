@@ -865,7 +865,8 @@ session is fcalc's, line for line (2026-12-02). Left for later:
   BASED array whose bounds are computed passed to a `*` bounds parameter,
   a member with `*` bounds or a `*` extent in a structure parameter, and a
   computed-length COPY outside an assignment or a PUT are each NOTIMPL;
-  PCALC writes around each.
+  PCALC writes around each. *(Resolved in Phase 135 but the COPY, which
+  is its A.2.1; PCALC keeps its ways round.)*
 - **CMUL's double rounding** (subtask 9): the H_floating difference of
   two exact products is rounded to 113 bits, then to 53, where
   OTS$MULCG_R3 rounds once; no twin or script shows a difference, but it

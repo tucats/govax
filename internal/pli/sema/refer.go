@@ -310,3 +310,22 @@ func (s *Symbol) IsReferArray() bool {
 func referSize(major *Symbol) Expr {
 	return &Const{T: Binary(MaxBinary), Value: big.NewInt(int64(major.Size())), Pos: major.Pos, Converted: true}
 }
+
+// referWhole reports whether an expression is a whole structure with a
+// REFER'd member, or a REFER'd array, inside it: its layout is its
+// objects' when the program runs, and it isn't used whole (NOTIMPL). A
+// REFER'd array of structures itself is: its elements are alike.
+func referWhole(e Expr) bool {
+	r, ok := e.(*Ref)
+	if !ok || !r.Sym.IsStructure() {
+		return false
+	}
+
+	found := false
+
+	eachNode(r.Sym, func(m *Symbol) {
+		found = found || m.Refer != nil || m.referArray
+	})
+
+	return found
+}

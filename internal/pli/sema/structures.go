@@ -76,6 +76,15 @@ type Member struct {
 	// Union is set on a structure declared UNION: each of its members
 	// starts where it starts (10.2.2.3).
 	Union bool
+
+	// Sized is set on a member whose size is found when its block starts
+	// (a CHARACTER(n) or AREA(n), n an expression or *, or an array whose
+	// bounds are), on each structure around one, the major's too
+	// (sized.go). After is the last such member, a base member, before
+	// this name, nil if none: the name's place is its Offset past the end
+	// of After's storage, or past its major structure's start.
+	Sized bool
+	After *Symbol
 }
 
 // IsStructure reports whether a symbol is a major or minor structure: a
@@ -454,8 +463,10 @@ func (a *analyzer) settleStructure(major *Symbol) {
 	// A structure parameter is laid out as any structure, its storage its
 	// argument's (Phase 125's A.7). An array of structures with * bounds
 	// takes its argument's bounds from a class A descriptor, as an array
-	// of scalars does (starArray); a member of a * extent, or a member
-	// with * bounds, would need a descriptor of its own (UG's CMPLXDOPE),
+	// of scalars does (starArray). A member of a * extent, or a member
+	// with * bounds, is sized (sized.go): its extent or bounds come with
+	// the argument, in a dope vector (the User's Guide's CMPLXDOPE names
+	// one), and the places after it are found at entry. Both at once,
 	// NOTIMPL.
 	if major.Parameter && !major.broken {
 		starBounds := func(s *Symbol) bool {
@@ -472,15 +483,23 @@ func (a *analyzer) settleStructure(major *Symbol) {
 			}
 		})
 
-		if inner {
-			a.notImpl(major.Pos, "a structure parameter with a * extent or * bounds in a member")
+		if inner && starBounds(major) {
+			a.notImpl(major.Pos, "an array of structures parameter with a * extent or * bounds in a member")
 			a.breakAll(major)
 
 			return
 		}
 
+		eachNode(major, func(m *Symbol) {
+			m.sizedArray = starBounds(m)
+		})
+
 		major.starArray = starBounds(major)
 		a.layoutStructure(major)
+
+		if !major.broken && !a.sizedLayout(major) {
+			a.breakAll(major)
+		}
 
 		return
 	}
@@ -513,6 +532,10 @@ func (a *analyzer) settleStructure(major *Symbol) {
 	a.checkStorage(major)
 
 	if hasRefer(major) && !major.broken && !a.referLayout(major) {
+		a.breakAll(major)
+	}
+
+	if !major.broken && !a.sizedLayout(major) {
 		a.breakAll(major)
 	}
 }
@@ -595,9 +618,9 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 				sym.broken = true
 			}
 		case set.Storage == AutomaticStorage:
-			a.notImpl(sym.Pos, "a structure's member whose bounds aren't constants")
-
-			sym.broken = true
+			// Its bounds, and so its size and the places of the members
+			// after it, are computed when its block starts (sized.go).
+			sym.sizedArray = true
 		case set.Storage == BasedStorage:
 			if a.referBounds(sym, set) {
 				sym.referArray = true
@@ -605,11 +628,11 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 				sym.broken = true
 			}
 		case set.Storage == ControlledStorage:
-			a.notImpl(sym.Pos, "an array whose bounds aren't constants in a CONTROLLED structure")
+			a.notImpl(sym.Pos, "a member array whose bounds aren't constants in a CONTROLLED structure")
 
 			sym.broken = true
 		default:
-			a.notImpl(sym.Pos, "a DEFINED array whose bounds aren't constants")
+			a.notImpl(sym.Pos, "a member array whose bounds aren't constants in a DEFINED structure")
 
 			sym.broken = true
 		}
@@ -712,18 +735,19 @@ func (a *analyzer) sizeNode(sym *Symbol) bool {
 	m := sym.Member
 
 	if !sym.IsStructure() {
-		// A REFER'd member's size is its object's when the program runs:
-		// none, laid out (refer.go).
-		if sym.Refer != nil {
+		// A REFER'd member's size is its object's when the program runs,
+		// and a sized string's is found when its block starts: none, laid
+		// out (refer.go, sized.go).
+		if sym.Refer != nil || sizedString(sym) {
 			m.Bits, m.Unaligned = 0, false
 
 			return true
 		}
 
-		// A REFER'd array's element is sized as any member's: its bounds
-		// don't change it.
+		// A REFER'd array's element, or a sized array's, is sized as any
+		// member's: its bounds don't change it.
 		set := sym.Attributes
-		if sym.referArray {
+		if sym.referArray || sym.sizedArray {
 			elem := *set
 			elem.RunTimeBounds = false
 			set = &elem
@@ -743,10 +767,11 @@ func (a *analyzer) sizeNode(sym *Symbol) bool {
 			return false
 		}
 
-		// A REFER'd array's size is its objects' when the program runs:
-		// none, laid out (refer.go); its element's size is in its Bits.
+		// A REFER'd array's size is its objects' when the program runs,
+		// a sized array's is found when its block starts: none, laid out
+		// (refer.go, sized.go); its element's size is in its Bits.
 		total := member.Member.Bits * ownCount(member)
-		if member.referArray {
+		if member.referArray || member.sizedArray {
 			total = 0
 		}
 
@@ -816,10 +841,11 @@ func (a *analyzer) arrayNode(sym *Symbol, dims []inheritedDim, owner *Symbol) bo
 	// structure's member array with REFER'd bounds, owns them: its own
 	// dimensions' strides are found then, none here, and every name in it
 	// inherits them.
-	owns := sym == m.Major && (m.Major.dynamic || m.Major.starArray) || sym.referArray
+	owns := sym == m.Major && (m.Major.dynamic || m.Major.starArray) || sym.referArray || sym.sizedArray
 	if owns {
 		if owner != nil || len(dims) > 0 {
-			a.notImpl(sym.Pos, "a REFER'd array inside an array")
+			what := map[bool]string{true: "a REFER'd array", false: "an array whose bounds aren't constants"}[sym.referArray]
+			a.notImpl(sym.Pos, what+" inside an array")
 
 			return false
 		}

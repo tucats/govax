@@ -396,12 +396,12 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.broken = true
 	case set.Data == CharacterData && !set.Varying && (set.StarExtent ||
 		set.RunTimeExtent && (set.Storage == AutomaticStorage || set.Storage == BasedStorage ||
-			set.Storage == ControlledStorage) && sym.Member == nil):
+			set.Storage == ControlledStorage) && sym.Member == nil || set.RunTimeExtent && automaticMember(sym)):
 		// A CHARACTER(*) parameter, or an AUTOMATIC CHARACTER(n) with n an
-		// expression, evaluated at block entry (Phase 125's A.7); a BASED
-		// one, evaluated at each reference and at ALLOCATE (Phase 126's
-		// A.3); a CONTROLLED one, at ALLOCATE and kept with the generation
-		// (A.6).
+		// expression, evaluated at block entry (Phase 125's A.7), a member
+		// of an AUTOMATIC structure too (sized.go); a BASED one, evaluated
+		// at each reference and at ALLOCATE (Phase 126's A.3); a
+		// CONTROLLED one, at ALLOCATE and kept with the generation (A.6).
 		sym.Type = starChar
 		if set.RunTimeExtent {
 			sym.ExtentAST = set.Extent
@@ -417,6 +417,11 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 	case set.StarExtent && (set.Data == CharacterData || set.Data == BitData):
 		what := map[bool]string{true: "an array of BIT(*)", false: "an array of CHARACTER(*) VARYING"}[set.Data == BitData]
 		a.notImpl(sym.Pos, what)
+
+		sym.broken = true
+	case (set.Data == CharacterData || set.Data == BitData) && set.RunTimeExtent && sym.Member != nil && !set.Varying &&
+		set.Data == CharacterData && !automaticMember(sym):
+		a.notImpl(set.Extent.Position(), "a member's string length that isn't a constant, unless its structure is AUTOMATIC")
 
 		sym.broken = true
 	case (set.Data == CharacterData || set.Data == BitData) && set.RunTimeExtent:
@@ -435,11 +440,12 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.Type = pointerType
 	case set.Data == OffsetData:
 		sym.Type = offsetType
-	case set.Data == AreaData && set.RunTimeExtent && sym.Member == nil && set.Bounds == nil &&
-		(set.Storage == BasedStorage || set.Storage == AutomaticStorage):
+	case set.Data == AreaData && set.RunTimeExtent && set.Bounds == nil &&
+		(sym.Member == nil && (set.Storage == BasedStorage || set.Storage == AutomaticStorage) || automaticMember(sym)):
 		// A BASED AREA(n) with n an expression: its size at ALLOCATE, as a
 		// CHARACTER(N) BASED's; an AUTOMATIC one, at block entry, as an
-		// AUTOMATIC CHARACTER(N)'s, made empty then (9.5.1.2).
+		// AUTOMATIC CHARACTER(N)'s, made empty then (9.5.1.2), a member of
+		// an AUTOMATIC structure too (sized.go).
 		sym.Type = Type{Kind: AreaValue, Star: true}
 		sym.ExtentAST = set.Extent
 	case set.Data == AreaData && set.StarExtent && set.Bounds == nil:

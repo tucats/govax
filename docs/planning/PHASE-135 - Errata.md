@@ -85,7 +85,8 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    constant-bounds case expands to needs its bounds from the descriptor or the
    frame. **M.** *(Resolved in Phase 135, subtask 4, for arrays of
    scalars; a whole array of structures of computed bounds as a target is
-   left with A.1.3.)*
+   left with A.1.3.)* *(Resolved in Phase 135, subtask 6, for arrays of
+   structures, of every storage class and `*` bounds.)*
 2. **Arrays of strings of computed length with computed or `*` bounds**
    (`arrays.go:641`, `:663`): `DCL A(N) CHAR(N)`, `DCL A(*) CHAR(*)` — the
    element size is a run-time stride. PCALC wrote around the `*` one. **M.**
@@ -96,7 +97,11 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    (`structures.go:476`, `:598`): `DCL 1 A, 2 X(N) FLOAT`, and a structure
    parameter whose member has `*` bounds or a `*` length. The member offsets after
    such a member become run-time sums. PCALC wrote around the parameter one.
-   **M to L.**
+   **M to L.** *(Resolved in Phase 135, subtask 6: AUTOMATIC structures,
+   and structure parameters by govax's dope vector. Left NOTIMPL: such a
+   member in an array of structures, a union, or a sized array; arrays of
+   sized strings; BASED (non-REFER), CONTROLLED, and DEFINED structures'
+   computed members; `BIT(*)` and `CHARACTER(*) VARYING` members.)*
 4. **INITIAL of an array of computed bounds** (`arrays.go:667`,
    `structures.go:507`): `DCL A(N) FLOAT INIT((N)0)`. **S.** *(Resolved
    in Phase 135, subtask 4, for AUTOMATIC arrays of scalars; a BASED
@@ -539,7 +544,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 6. **Structures of computed extents** (A.1.3, and a whole array of
    structures of computed bounds as a target, left by subtask 4; A.1.8
    if it falls out). Split from subtask 5 at its end, the subtasks
-   after it renumbered.
+   after it renumbered. (done 2026-12-02).
 7. **Strings of computed length anywhere** (A.2.1) and the small NOTIMPLs
    (A.2.3 to A.2.10; A.2.2 if time allows).
 8. **Extensions, group A** (ITERATE, UPTHRU/DOWNTHRU/LOOP, compound
@@ -696,3 +701,48 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   (5.4, 5.7's table, stale since Phase 126 for BASED, CONTROLLED,
   DEFINED, and parameters, 7.6, 8.3, 8.4, 8.5), PLI-INTERNALS.md 19.3;
   Phase 126's items marked.
+- **2026-12-02:** Subtask 6, structures of computed extents. **Whole
+  arrays of structures** of computed or `*` bounds (A.1.1's leftover):
+  sema's `runTimeAggregate` and `sameRunTimeArray` (structures by
+  `shapeKey`, unconnected arrays UNCONNECTED) let them be assigned,
+  given a scalar, and read and written; the IR's walk takes run-time
+  dimensions (`dim` of values, `allDims` from the owner's descriptor or
+  BASED bounds), so AUTOMATIC, BASED, REFER'd, CONTROLLED, DEFINED, and
+  `*` arrays of structures, and their members whole, go through PUT,
+  GET, PUT DATA, and fill; `copyArray` copies them. `SIZE` and `ADDR` of
+  a whole array of computed bounds, NOTIMPL before, are its elements'
+  bytes now and its first element's address. **AUTOMATIC structures
+  with sized members** (A.1.3): sema's `sized.go` lays a member of
+  computed size (an array of computed bounds, `CHARACTER(n)`, `AREA(n)`)
+  out with none and gives every name `Member.After`, the last sized
+  member before it; the entry code (`ir/lowersized.go`) computes the
+  sizes, makes the storage, and keeps for each sized member the address
+  past it, so a member's place is a slot's address plus its constant
+  offset; a sized array has a class A descriptor of its own
+  (`fillDescriptorFrom`), the owner of its dimensions (`dynamicElem` and
+  `starBound` ask `Array.Owner`). Whole: PUT, GET, fill, SIZE
+  (`sizedSize`), ADDR, and assignment to or from a structure of its
+  shape with other sizes, member by member (`sizedMatch`, `copySized`).
+  **Structure parameters with `*` members**: a dope vector of govax's
+  (unconfirmed: the User's Guide names one, CMPLXDOPE, and describes
+  none): the structure's address, then each `*` member's length or
+  bounds, longwords in order; `dopeArgument`/`dopeMatch` in sema,
+  `dopeArg` and `sizedParameter` in the IR, the parameter laid out as an
+  AUTOMATIC sized structure is. Left NOTIMPL with messages of their
+  own: sized members in arrays of structures, unions, and sized arrays;
+  arrays of sized strings or areas; INITIAL on a sized array; assigning
+  a structure with a sized area; BASED (but REFER), CONTROLLED, and
+  DEFINED structures' computed members; `*` members in an array of
+  structures parameter; `BIT(*)` and `CHARACTER(*) VARYING` members.
+  A.1.8 didn't fall out and stays as it was. Found on the way and fixed:
+  PUT LIST of a structure with a POINTER or AREA member wrote it as a
+  number (now NOTOUTPUT, and NOTINPUT for GET); a whole structure with
+  REFER in it, which PLI.md said wasn't accepted, failed in the compiler
+  (now NOTIMPL). The sema dump marks sized members and their `After`;
+  the listing's storage map and the debugger's table still give a sized
+  structure's members their constant offsets alone (subtask 13, with
+  A.6.1).
+  Tests: corpus `wholestruct`, `sizedstruct`, `dopestruct` (worked by
+  hand); sema goldens `sized` (new), `refer`, `dynarrays`,
+  `basedarrays`, `structparams`. PLI.md (5.4, 5.5, 7.6, 8.6, 10.3),
+  PLI-INTERNALS.md 19.4; Phases 125's and 133's items marked.

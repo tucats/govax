@@ -482,7 +482,7 @@ func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
 
 		switch {
 		case !ok:
-		case isAggregate(value) && (runTimeArray(value) || runTimeArray(target)):
+		case isAggregate(value) && (runTimeAggregate(value) || runTimeAggregate(target)):
 			ok = a.runTimeAssign(target, value)
 		case isAggregate(value):
 			ok = a.aggregateAssign(target, value)
@@ -554,8 +554,28 @@ func (a *analyzer) aggregateAssign(target, value Expr) bool {
 		}
 	}
 
+	sized := sizedWhole(target) || sizedWhole(value)
+
 	switch {
 	case aggregateBroken(value) || aggregateBroken(target):
+		return false
+	case sized && (sizedArea(nodeOf(target)) || sizedArea(nodeOf(value))):
+		a.notImpl(value.Position(), "assigning a structure with an AREA member whose extent isn't a constant")
+
+		return false
+	case sized:
+		// Both are whole structures, neither an array (a sized one never
+		// is, and copySized walks two by their members).
+		t, okT := target.(*Ref)
+		v, okV := value.(*Ref)
+
+		if okT && okV && t.Sym.IsStructure() && v.Sym.IsStructure() && t.Sym.Array == nil && v.Sym.Array == nil &&
+			sizedMatch(t.Sym, v.Sym) {
+			return true
+		}
+
+		a.report("STRUCTASSIGN", value.Position(), refName(value))
+
 		return false
 	case sameAggregate(target, value):
 		return true
@@ -569,9 +589,29 @@ func (a *analyzer) aggregateAssign(target, value Expr) bool {
 }
 
 // runTimeAssign checks an array assigned to a whole array when either's
-// bounds are known only when the program runs (sameRunTimeArray).
+// bounds are known only when the program runs (sameRunTimeArray): neither
+// an unconnected array (10.2.4.2), nor an array of structures with a
+// member the subset can't compile.
 func (a *analyzer) runTimeAssign(target, value Expr) bool {
+	for _, e := range []Expr{value, target} {
+		if unconnected(e) {
+			a.report("UNCONNECTED", e.Position(), refName(e))
+
+			return false
+		}
+	}
+
+	if aggregateBroken(value) || aggregateBroken(target) {
+		return false
+	}
+
 	if !sameRunTimeArray(target, value) {
+		if value.Type().Kind == Structure {
+			a.report("STRUCTASSIGN", value.Position(), refName(value))
+
+			return false
+		}
+
 		a.report("ARRAYASSIGN", value.Position(), refName(value))
 
 		return false
@@ -642,8 +682,8 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		}
 
-		if (isDynamicWhole(ref) || isStarWhole(ref)) && (ref.Type().Kind == Structure || inherits(ref.Sym)) {
-			a.notImpl(ref.Pos, "a whole array of structures whose bounds aren't constants as a target (its elements are)")
+		if referWhole(ref) {
+			a.notImpl(ref.Pos, "a structure with REFER in it used whole (its members are)")
 
 			return nil
 		}
@@ -656,8 +696,8 @@ func (a *analyzer) target(e ast.Expr) Expr {
 				return r
 			}
 		case *Ref:
-			if isDynamicWhole(r) && (r.Type().Kind == Structure || inherits(r.Sym)) {
-				a.notImpl(r.Pos, "a whole array of structures whose bounds aren't constants as a target (its elements are)")
+			if referWhole(r) {
+				a.notImpl(r.Pos, "a structure with REFER in it used whole (its members are)")
 
 				return nil
 			}

@@ -1,5 +1,6 @@
 -      FILE BLOCK
 2:1      REFS  entry  external
+15:5     SYSPRINT  file  external  contextual
 2:1    PROCEDURE REFS OPTIONS(MAIN) frame 12
 3:15     S  structure of 8 bytes  based
 3:29       2 I  FIXED BINARY(31)  +0
@@ -26,9 +27,13 @@
 10:5     ALLOCATE S SIZE(8:BIN(31)) SET(P)
 11:5     P->S.A = 'x':CHAR(*)
 12:5     P->S.K = LENGTH(P->S.A):BIN(31)
-13:1   END REFS
+15:5     PUT FILE(SYSPRINT) LIST(P->V.E)
+16:5     P->V.E = 0:BIN(5)
+17:1   END REFS
 --- messages
 4:49 REFERUSE T.C's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
 5:60 REFERUSE U.D's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
 7:57 NOTIMPL REFER of a bit string is not implemented yet
 8:54 REFERUSE H's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)
+13:14 NOTIMPL a structure with REFER in it used whole (its members are) is not implemented yet
+14:5 NOTIMPL a structure with REFER in it used whole (its members are) is not implemented yet

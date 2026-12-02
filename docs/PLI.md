@@ -1131,8 +1131,13 @@ debugger all use the bounds the block started with. Such an array of
 scalars is used whole as any array is: given a scalar (`A = 0`),
 assigned another array or to one (`A = B`), read and written by GET and
 PUT, and passed to a parameter with `*` bounds (7.6), to an ANY
-parameter, or by `DESCRIPTOR`; an array of structures may be used an
-element or a member at a time (`ROW(I).VALUE(2)`).
+parameter, or by `DESCRIPTOR`; `ADDR` is its first element's address and
+`SIZE` its elements' bytes now. An array of structures is used whole
+too: given a scalar, which goes to every base member of every element,
+assigned another array of structures of its shape and number of
+dimensions, and read and written by GET and PUT; a member of one,
+`ROW.KEY`, is written and read whole, but, as with constant bounds,
+not assigned (`%PLIG-E-UNCONNECTED`).
 
 One array may be assigned to another of the same element type and
 number of dimensions whenever their bounds agree. Where both of a
@@ -1161,10 +1166,11 @@ computed bounds are evaluated at each ALLOCATE (8.4), a DEFINED one's at
 block entry (8.5), and a BASED one's at ALLOCATE and each reference
 (8.6).
 
-Not yet accepted: an array of structures used whole as a target, a
-member with computed bounds of its own (it would change its structure's
-size), unaligned bit strings, areas, and a BASED or CONTROLLED array of
-strings whose length is computed. A STATIC array's bounds must be
+A structure's member may have computed bounds of its own when its
+structure is AUTOMATIC (5.5). Not yet accepted: computed bounds on
+unaligned bit strings and areas, a BASED or CONTROLLED array of strings
+whose length is computed, and a member of a CONTROLLED or DEFINED
+structure with computed bounds. A STATIC array's bounds must be
 constants (`%PLIG-E-BOUNDCONST`).
 
 ### 5.5 Structures
@@ -1229,6 +1235,44 @@ an array of structures a structure at a time.
 no padding for alignment, and an unaligned BIT member at the next free
 bit. A union's members all start at the union's place. A structure
 standing alone is placed on a longword boundary.
+
+**Members whose extents are computed.** An AUTOMATIC structure's members
+may have extents computed when the block starts, as an AUTOMATIC
+variable's may (5.4): a member array with bounds that are expressions,
+a `CHARACTER(n)` or `AREA(n)` whose n is one. The members after such a
+member move with its size, which each activation finds anew:
+
+```pli
+REPORT: PROCEDURE(N, L);
+    DECLARE (N, L) FIXED BINARY(31);
+    DECLARE 1 S,
+              2 HEAD FIXED BINARY(15) INITIAL(77),
+              2 X(N, 2:3) FIXED BINARY(31),
+              2 T,
+                3 NAME CHARACTER(L),
+                3 PAIRS(N),
+                  4 A FIXED BINARY(15),
+                  4 B CHARACTER(2),
+              2 TAIL FIXED DECIMAL(5,2);
+```
+
+`SIZE(S)` is then 2 + 8N·2 + L + 4N + 3 bytes, and `SIZE(S.T)` L + 4N.
+Such a structure is used as any other: its members, its member arrays'
+elements and bounds, PUT and GET of it or its parts, a scalar given to
+it, `ADDR`, its members given to parameters, a nested procedure reaching
+it, INITIAL on its members other than the arrays of computed bounds. It
+may be assigned to or from a structure of the same shape whose sizes
+differ: the members are copied one at a time, strings padded or cut, and
+arrays' bounds compared under `/CHECK=BOUNDS`. A structure LIKE it gets
+the same extents, computed for it.
+
+Not yet accepted (`%PLIG-E-NOTIMPL`): such a member in an array of
+structures, in a union, inside a member array of computed bounds, or as
+an array of strings or areas; INITIAL on a member array of computed
+bounds; assigning such a structure with an AREA member of computed
+size; and the forms in BASED, CONTROLLED, and DEFINED structures (a
+BASED structure's sizes come from REFER, 8.6). A STATIC structure's
+extents must be constants (`%PLIG-E-EXTENTCONST`).
 
 ### 5.6 INITIAL
 
@@ -2135,8 +2179,9 @@ caller doesn't see.
 
 An array of structures may have `*` bounds too, its members' bounds and
 places taken from the argument's descriptor, whose element is the whole
-structure; the argument must have the structure's shape. A member can't
-have `*` bounds or a `*` extent of its own:
+structure; the argument must have the structure's shape. (The members
+of a structure parameter that isn't an array may have `*` extents and
+bounds of their own, below.)
 
 ```pli
 TOTAL: PROCEDURE(Z) RETURNS(FLOAT BINARY(53));
@@ -2194,7 +2239,33 @@ parameter. Since a function returns only a scalar, a procedure that
 makes a structure takes it as a parameter, and the caller passes the
 variable to fill: `CALL V_ADD(A, B, C)`, or `CALL V_ADD(A, A, A)`.
 
-Structures with `*` extents or bounds in them are still to come.
+A structure parameter's members may have `*` extents and bounds: a
+`CHARACTER(*)` or `AREA(*)` member takes its argument's member's length,
+and a member array with `*` bounds its bounds, so one procedure takes
+structures whose sizes differ. The argument must have the parameter's
+shape, a `*` member matched by one of its kind of any size, and may be
+a structure whose members' extents are computed (5.5), or such a
+parameter itself, passed on:
+
+```pli
+SHOWX: PROCEDURE(E);
+    DECLARE 1 E, 2 K FIXED BINARY(31), 2 V(*) FIXED BINARY(15), 2 W CHARACTER(*);
+    PUT SKIP EDIT(E.K, LBOUND(E.V, 1), E.V) (F(4));
+    PUT EDIT(' ', E.W, '|') (A);
+END SHOWX;
+```
+
+with `DECLARE SHOWX ENTRY(1, 2 FIXED BINARY(31), 2 (*) FIXED
+BINARY(15), 2 CHARACTER(*));` where it is called. The parameter is laid
+out over its argument when the procedure starts, and used as a
+structure whose extents are computed then (5.5). The extents come in a
+*dope vector* whose address is the argument: the structure's address,
+then each `*` member's length, or each of its dimensions' lower and
+upper bounds, a longword each, in the order declared. VAX-11 PL/I's own
+dope vector isn't described in its manuals; this one is govax's, so a
+MACRO routine can call such a procedure. Not yet accepted: `*` members
+in an array of structures parameter, and `BIT(*)` and `CHARACTER(*)
+VARYING` members.
 
 ### 7.7 Functions
 
@@ -2723,7 +2794,7 @@ REFER for a CHARACTER string or an AREA that is a member of a BASED
 structure (no array of structures, no union), its object an earlier
 FIXED BINARY scalar member (`%PLIG-E-REFERUSE`); a REFER'd bit string or
 VARYING string is not yet accepted, nor is such a structure assigned or
-written whole.
+written whole (`%PLIG-E-NOTIMPL`).
 
 **REFER'd arrays.** A member array's upper bounds may be REFER'd too, so
 a structure can say how many elements it has. Its elements may be
@@ -2748,8 +2819,10 @@ takes two, `E(R REFER(ROWS), C REFER(COLS))`. The array may stand in a
 minor structure, and members after it move with its size, but it may
 not be inside an array, and nothing in it may have REFER of its own.
 Its elements, the bound built-ins, and `/CHECK=BOUNDS` all read the
-objects at each reference; a scalar may be assigned to an array of
-scalars whole, and GET and PUT take one whole.
+objects at each reference; a scalar may be assigned to the array whole,
+or another array of its shape, and GET and PUT take it whole, of
+scalars or of structures. The structure around it is not used whole
+(`%PLIG-E-NOTIMPL`), nor is one with a REFER'd string.
 
 **BASED arrays whose bounds are computed.** Without REFER, a BASED
 array's bounds may be expressions, `DECLARE X(N) FLOAT BINARY(53)
@@ -3244,7 +3317,8 @@ PUT FILE(PLAIN) SKIP LIST((A(I), -A(I) DO I = 1 TO 3));
 
 An item must be computational: a pointer, offset, area, label, entry,
 or file value has no characters to be converted to, and is
-`%PLIG-E-NOTOUTPUT`, in PUT EDIT too.
+`%PLIG-E-NOTOUTPUT`, in PUT EDIT too, as is a structure with such a
+member (GET's is `%PLIG-E-NOTINPUT`).
 
 SKIP(n) starts the line n lines on, n−1 of them blank; in a print file
 SKIP(0) goes back to the line's start, to print over it. The file's

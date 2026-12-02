@@ -10,4 +10,8 @@ REFS: PROCEDURE OPTIONS(MAIN);
     ALLOCATE S;
     A = 'x';
     K = LENGTH(A);
+    PUT LIST(S);
+    S = 0;
+    PUT LIST(V.E);
+    V.E = 0;
 END REFS;

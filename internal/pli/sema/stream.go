@@ -314,15 +314,47 @@ func (a *analyzer) dataItem(e ast.Expr, get bool) Expr {
 	}
 
 	item := a.listItem(e)
-	if item != nil && item.Type().Noncomputational() {
-		// A PUT converts its item to characters (17.1.2.4), and there is
-		// no conversion of a pointer, label, entry, file, or area.
-		a.report("NOTOUTPUT", item.Position(), item.Type().String())
+	if item == nil {
+		return nil
+	}
+
+	// A PUT converts its item to characters (17.1.2.4), and there is no
+	// conversion of a pointer, label, entry, file, or area: nor of a
+	// structure's member that is one.
+	if t, ok := noncomputational(item); ok {
+		a.report("NOTOUTPUT", item.Position(), t.String())
 
 		return nil
 	}
 
 	return item
+}
+
+// noncomputational is the type of an item, or of the first base member of
+// a structure item, that is noncomputational, and whether there is one.
+func noncomputational(item Expr) (Type, bool) {
+	if t := item.Type(); t.Noncomputational() {
+		return t, true
+	}
+
+	node := nodeOf(item)
+	if node == nil || !node.IsStructure() {
+		return Type{}, false
+	}
+
+	var found *Type
+
+	eachBase(node, func(m *Symbol) {
+		if found == nil && m.Type.Noncomputational() {
+			found = &m.Type
+		}
+	})
+
+	if found == nil {
+		return Type{}, false
+	}
+
+	return *found, true
 }
 
 // inputTarget analyzes a GET's target (17.1.1.1): a reference to a
@@ -346,6 +378,12 @@ func (a *analyzer) inputTarget(e ast.Expr) Expr {
 	case *Ref, *Elem:
 	default:
 		a.notImpl(e.Position(), "a pseudovariable as a GET's target")
+
+		return nil
+	}
+
+	if t, ok := noncomputational(target); ok && target.Type().Kind == Structure {
+		a.report("NOTINPUT", e.Position(), t.String())
 
 		return nil
 	}
