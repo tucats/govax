@@ -293,6 +293,8 @@ func (d *dumper) stmt(s Stmt, depth int) {
 	}
 
 	switch s := s.(type) {
+	case *ArrayAssign:
+		d.line(base.Pos, depth, label+loopText(s.Loop)+Expression(s.Target)+" = "+Expression(s.Value))
 	case *Assign:
 		names := make([]string, len(s.Targets))
 		for i, t := range s.Targets {
@@ -559,7 +561,9 @@ func Expression(e Expr) string {
 
 		return e.Fn.String() + "(" + strings.Join(args, ", ") + "):" + e.T.Short()
 	case *Held:
-		return [...]string{"$limit", "$step", "$start"}[e.Part] + ":" + e.T.Short()
+		return heldName(e.Part) + ":" + e.T.Short()
+	case *ArrayReduce:
+		return e.Fn + "(" + loopText(e.Loop) + Expression(e.Result) + "):" + e.T.Short()
 	case *FuncCall:
 		return e.Callee.Name() + "(" + argumentsText(e.Args) + "):" + e.T.Short()
 	case *EntryConst:
@@ -831,4 +835,28 @@ func formatText(items []*FormatItem) string {
 	}
 
 	return strings.Join(parts, ", ")
+}
+
+// heldName is a Held part's name: a DO's limit, step, or start, SELECT's
+// subject, or an array loop's index or accumulator ($i1, $a1, numbered
+// within its loop).
+func heldName(p HeldPart) string {
+	switch {
+	case p >= HeldIndex:
+		k := int(p-HeldIndex) % arrayParts
+		if k < maxIndexes {
+			return fmt.Sprintf("$i%d", k+1)
+		}
+
+		return fmt.Sprintf("$a%d", k-maxIndexes+1)
+	case p >= HeldSubscript:
+		return fmt.Sprintf("$sub%d", p-HeldSubscript+1)
+	}
+
+	return [...]string{"$limit", "$step", "$start", "$select"}[p]
+}
+
+// loopText is an array loop's text: "for n dimension(s) of SYM: ".
+func loopText(l *ArrayLoop) string {
+	return fmt.Sprintf("for %d dimension(s) of %s: ", len(l.Dims), l.Sym.Name)
 }

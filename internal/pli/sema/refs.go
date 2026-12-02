@@ -366,6 +366,11 @@ func dimensions(sym *Symbol) int {
 // "cannot have arrays as operands"; 10.2.3).
 func (a *analyzer) scalar(e Expr) Expr {
 	switch {
+	case isWhole(e) && a.arrayCtx != nil:
+		// In an array expression, the element at the loop's indices.
+		if elem, ok := a.arrayElement(e.(*Ref)); ok {
+			return elem
+		}
 	case isWhole(e):
 		a.report("ARRAYSCALAR", e.Position(), e.(*Ref).Sym.QualifiedName())
 	case e.Type().Kind == Structure:

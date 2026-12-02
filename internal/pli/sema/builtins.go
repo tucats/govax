@@ -36,8 +36,8 @@ func init() {
 		// Condition handling, and DATAFIELD, govax's extension for GET
 		// DATA (PHASE-134).
 		"ONARGSLIST", "ONCODE", "ONFILE", "ONKEY", "DATAFIELD",
-		// Array handling.
-		"DIMENSION", "DIM", "HBOUND", "LBOUND",
+		// Array handling, and IBM's array built-ins, a govax extension.
+		"DIMENSION", "DIM", "HBOUND", "LBOUND", "SUM", "PROD", "ANY", "ALL", "POLY",
 		// Storage.
 		"ADDR", "ALLOCATION", "ALLOCN", "INT", "NULL", "OFFSET", "POINTER", "PTR", "POSINT", "SIZE",
 		// Timekeeping, file control, and the rest.

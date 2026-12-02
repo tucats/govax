@@ -569,7 +569,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
    assignment, SELECT (expression), UNALIGNED and NONVARYING, ALLOCATE of a
    list, hexadecimal constants) (done 2026-12-02).
 9. **Extensions, B1 and B2**: array expressions, cross sections, the array
-   built-ins.
+   built-ins (done 2026-12-02; a cross section as an argument left).
 10. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family.
 11. **Extensions B5 and C2 to C4**: the integer and bit built-ins (REM,
     IAND, IOR, IEOR, INOT, ISLL, ISRL, RAISE2, PRECISION, SUBTRACT);
@@ -815,3 +815,21 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   names. Tests: corpus `ibmforms` (worked by hand, both modes); goldens
   `leftout.ast`; `TestEveryAttributeWord`. PLI.md chapter 19 and 7.2,
   PLI-INTERNALS.md 19.6, HELP PLI Extensions.
+- **2026-12-02:** Subtask 9, B1 and B2. **Array expressions**: sema
+  writes the expression for one element, each whole array (and a cross
+  section's `*`) subscripted by loop indices, Held parts from
+  `HeldIndex` (`arrayexpr.go`); an `ArrayAssign` is lowered as loops over
+  the target's bounds (`arrayLoop` on `arrayShape`), so computed and `*`
+  bounds work. Shapes are checked where bounds are constants
+  (ARRAYSHAPE, ARRAYBOUNDS); bounds known only when the program runs
+  aren't compared (govax's choice). **Cross sections** in array
+  expressions and as their targets; as an argument, which needs a
+  descriptor with a stride, CROSSSECT (left). **SUM, PROD, ANY, ALL,
+  POLY** (`ArrayReduce`), IBM's result types fitted to 31 digits; POLY
+  by a running power rather than Horner's rule. A test's straight-line
+  parts couldn't hold a reduction's loop, so `cond` computes them first
+  (`hoistReduces`, `sema.Reduces`). Strings as SUM's elements, which IBM
+  converts, are refused (BUILTINTYPE). Tests: corpus `arrayexprs` (worked
+  by hand, both modes); goldens `arrays`, `datadirected`. PLI.md
+  chapter 19 and 5.x's arrays, PLI-INTERNALS.md 19.7, HELP PLI
+  Extensions.

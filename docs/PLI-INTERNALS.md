@@ -3992,3 +3992,34 @@ lexer's: `'..'X` is a String token of the decoded characters, and
 BINARY(31). Either suffix is taken only after a string of hex digits, so
 the text a preprocessor value may make, `'Compiled on 'X`, is still a
 string and a name.
+
+### 19.7 Array expressions and the array built-ins
+
+IBM's array expressions (`sema/arrayexpr.go`, `ir/lowerarrayexpr.go`) are
+written once, for one element. In an array expression, sema's `scalar`,
+which refuses a whole array anywhere else, makes it an element subscripted
+by the loop's indices, Held values of the `HeldIndex` parts; a cross
+section's `*` subscripts become the next indices (`crossSection`). The
+first array met sets the shape (`ArrayLoop`: its symbol and the
+dimensions looped), and every other must match it (`shaped`). Since the
+rewriting happens where any reference is analyzed, everything that takes
+a scalar takes an element: SQRT, `||`, conversions, comparisons.
+
+An assignment is an array assignment when its value has a whole array
+inside an operation (`arrayOperands`; `A = B` alone stays the manual's
+copy) or its target is a cross section. It becomes `ArrayAssign`, and the
+IR loops over the target's bounds (`arrayLoop`, built on `arrayShape` and
+`eachElement`, so computed and `*` bounds are read when the program
+runs), storing one element at a time in a stack scope of its own.
+
+A reduction is an `ArrayReduce`: its own loop, with parts of its own
+(each loop takes `arrayParts` of them, so SUM inside an array assignment
+doesn't share the assignment's indices), accumulators given first values
+(`Inits`) and updated at each position (`Steps`), all ordinary sema
+expressions, and the result an accumulator, read like any Held value. One
+difficulty was the IR's tests: a comparison's parts are built as
+straight-line code (`collect`), and a reduction is a loop. So `cond`
+computes the reductions in a test first (`hoistReduces`, found by
+`sema.Reduces`), where the test runs, and they read the results from
+`reduced`; a DO WHILE's test is lowered in its own block, so its SUM is
+computed on each pass.

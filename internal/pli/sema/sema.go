@@ -137,6 +137,12 @@ type analyzer struct {
 	stackOK   bool
 	stackUsed int
 
+	// arrayCtx is the array expression being analyzed (arrayexpr.go), nil
+	// outside one, and arrayLoops counts the loops made, each of which
+	// takes its own Held parts.
+	arrayCtx   *arrayCtx
+	arrayLoops int
+
 	// gFloat is /G_FLOAT (Options).
 	gFloat bool
 
@@ -474,7 +480,47 @@ func (a *analyzer) action(s ast.Stmt) Stmt {
 // element's (10.1.4), a structure's every base member's; an aggregate as
 // the value goes only to one like it (10.1.4, 10.2.3).
 func (a *analyzer) assign(base StmtBase, s *ast.Assign) Stmt {
-	return a.assignTo(base, s.Targets, s.Value)
+	return a.assignOrArray(base, s.Targets, s.Value)
+}
+
+// assignOrArray analyzes an assignment, or, when its value is an array
+// expression or its one target a cross section, an array assignment
+// (arrayexpr.go). A value that is just a whole array is the 1983 manual's
+// array assignment, assignTo's.
+func (a *analyzer) assignOrArray(base StmtBase, targets []ast.Expr, value ast.Expr) Stmt {
+	if len(targets) == 1 && a.arrayCtx == nil {
+		bare := false
+
+		switch value.(type) {
+		case *ast.Name, *ast.Qualified:
+			bare = true
+		}
+
+		if (!bare && a.arrayOperands(value)) || a.hasStar(targets[0]) {
+			return a.arrayAssign(base, targets[0], value)
+		}
+	}
+
+	return a.assignTo(base, targets, value)
+}
+
+// hasStar reports whether a reference has * among its subscripts: a cross
+// section.
+func (a *analyzer) hasStar(e ast.Expr) bool {
+	parts, ok := flatten(e)
+	if !ok {
+		return false
+	}
+
+	for _, p := range parts {
+		for _, arg := range p.args {
+			if _, star := arg.(*ast.Star); star {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // compoundAssign analyzes IBM's compound assignment, X op= e, a govax
@@ -492,7 +538,7 @@ func (a *analyzer) compoundAssign(base StmtBase, s *ast.Assign) Stmt {
 
 	value := &ast.Infix{Op: s.Op, OpPos: s.OpPos, Left: s.Targets[0], Right: s.Value}
 
-	stmt := a.assignTo(base, s.Targets, value)
+	stmt := a.assignOrArray(base, s.Targets, value)
 	if as, ok := stmt.(*Assign); ok && targetCalls(as.Targets[0]) {
 		a.notImpl(s.OpPos, "a compound assignment whose target calls a function")
 

@@ -17,7 +17,7 @@ func (l *lowerer) long(e sema.Expr) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: Long}
-	case *sema.Ref, *sema.Elem, *sema.Held, *sema.FuncCall, *sema.Shared:
+	case *sema.Ref, *sema.Elem, *sema.Held, *sema.ArrayReduce, *sema.FuncCall, *sema.Shared:
 		if v := symbolic(e); v != nil {
 			return narrowed(v, Long)
 		}
@@ -57,7 +57,7 @@ func (l *lowerer) valueAt(e sema.Expr, w Width) Value {
 	switch e := e.(type) {
 	case *sema.Const:
 		return &Const{Value: constValue(e), W: w}
-	case *sema.Ref, *sema.Elem, *sema.Held, *sema.FuncCall, *sema.Shared:
+	case *sema.Ref, *sema.Elem, *sema.Held, *sema.ArrayReduce, *sema.FuncCall, *sema.Shared:
 		if v := symbolic(e); v != nil {
 			return narrowed(v, w)
 		}
@@ -115,6 +115,12 @@ var relations = map[sema.Op]Relation{
 // constant test is the caller's (branch); sema leaves none inside another
 // operation.
 func (l *lowerer) cond(e sema.Expr) Cond {
+	// A test's parts are straight-line code (collect), so the array
+	// built-ins in it, loops, are computed first (hoistReduces).
+	if l.collecting == 0 {
+		l.hoistReduces(e)
+	}
+
 	switch e := e.(type) {
 	case *sema.Compare:
 		rel := relations[e.Op]

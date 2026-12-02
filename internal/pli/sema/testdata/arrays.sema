@@ -46,6 +46,8 @@
 40:5     G = H
 41:5     A, I = 7:BIN(5)
 42:5     PUT FILE(SYSPRINT) LIST(A, G, 'END':CHAR(3))
+48:5     for 1 dimension(s) of C: C($i1:BIN(31)) = 'A  ':CHAR(3)
+49:5     for 1 dimension(s) of A: A($i1:BIN(31)) = (A($i1:BIN(31)) + 1:BIN(5)):BIN(16)
 53:5     I = cvt('A':CHAR(1)):BIN(31)
 56:5     DO A(1:BIN(5)) = 1:BIN(5) TO 2:DEC(1) TEST (A(1:BIN(5)) <= 2:BIN(5)) NEXT (A(1:BIN(5)) + 1:BIN(5)):BIN(16)
 56:23    END
@@ -66,8 +68,6 @@
 45:5 SUBSCRIPTS A has 1 dimension(s), but is given 2 subscript(s) (10.1.2)
 46:7 SUBRANGE the subscript 11 is outside dimension 1 of A, whose bounds are 1:10
 47:10 SUBRANGE the subscript -1 is outside dimension 2 of B, whose bounds are 0:9
-48:7 LEFTOUT an array cross section, with * as a subscript, isn't part of VAX-11 PL/I
-49:9 ARRAYSCALAR A is an array, and stands here only with subscripts
 50:9 ARRAYASSIGN the array A can be assigned only to an array with the same type and bounds (10.1.4)
 51:9 ARRAYASSIGN the array C can be assigned only to an array with the same type and bounds (10.1.4)
 52:9 ARRAYASSIGN the array B can be assigned only to an array with the same type and bounds (10.1.4)

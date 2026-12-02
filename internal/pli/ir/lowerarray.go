@@ -19,6 +19,16 @@ func (l *lowerer) placeOf(e sema.Expr) Mem {
 		return l.elemMem(e)
 	case *sema.Held:
 		return l.helds[e.Part]
+	case *sema.ArrayReduce:
+		if at, ok := l.reduced[e]; ok {
+			return at
+		}
+
+		if l.collecting > 0 {
+			panic("ir: an array built-in computed in straight-line code")
+		}
+
+		return l.reduce(e)
 	case *sema.Unspec:
 		return l.placeOf(e.Of)
 	case *sema.StringOf:

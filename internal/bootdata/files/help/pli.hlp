@@ -457,6 +457,9 @@
      UNALIGNED, NONVARYING  VAX-11 PL/I's defaults, by IBM's names
      ALLOCATE A, B; FREE A, B;    lists of items
      '414243'X, 'FF'XN      hexadecimal characters, FIXED BINARY(31)
+     A = B + C * 2          array expressions, element by element
+     M(1,*) = M(2,*)        cross sections, in array expressions
+     SUM PROD ANY ALL POLY  array built-ins
 
 2 Qualifiers
 /CHECK

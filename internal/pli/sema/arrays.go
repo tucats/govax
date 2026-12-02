@@ -440,11 +440,14 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 	a.boundsReached(sym)
 	ok := true
 
-	for i, arg := range subs {
-		if star, isStar := arg.(*ast.Star); isStar {
-			a.report("LEFTOUT", star.Pos, "an array cross section, with * as a subscript,")
+	// IBM's cross section, A(*, J), a govax extension: each * the next
+	// index of the array expression it is in (crossSection).
+	var stars []int
 
-			ok = false
+	for i, arg := range subs {
+		if _, isStar := arg.(*ast.Star); isStar {
+			stars = append(stars, i)
+			elem.Subscripts = append(elem.Subscripts, nil)
 
 			continue
 		}
@@ -482,6 +485,10 @@ func (a *analyzer) element(sym *Symbol, subs []ast.Expr, pos source.Pos) Expr {
 		}
 
 		elem.Subscripts = append(elem.Subscripts, value)
+	}
+
+	if ok && stars != nil {
+		elem.Subscripts, ok = a.crossSection(sym, stars, pos, elem.Subscripts)
 	}
 
 	if !ok {

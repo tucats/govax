@@ -64,7 +64,7 @@
 42:13    END
 44:1   END D
 --- messages
-25:18 LEFTOUT an array cross section, with * as a subscript, isn't part of VAX-11 PL/I
+25:14 CROSSSECT a cross section of X, with * as a subscript, may stand only in an array expression
 26:14 DATAELEMENT a subscripted PUT DATA item must be one element of an array of scalars
 27:14 DATALOCATOR a DATA item can't be pointer-qualified (->): the name written must be the variable's own
 28:14 DATAITEM a DATA item must be a variable's name, not an expression

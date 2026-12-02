@@ -1081,9 +1081,10 @@ PUT LIST(TABLE);           /* every element, in row-major order */
 ```
 
 The array given another must have its type and bounds
-(`%PLIG-E-ARRAYASSIGN`). Anywhere else, in an expression or a test, a
-whole array is an error (`%PLIG-E-ARRAYSCALAR`): VAX-11 PL/I has no array
-expressions (the manual's 10.1.4).
+(`%PLIG-E-ARRAYASSIGN`). VAX-11 PL/I has no array expressions (the
+manual's 10.1.4); govax takes IBM's, `TABLE = COPY * 2 + 1`, as an
+extension ([chapter 19](#19-what-govax-pli-has-that-vax-11-pli-doesnt)).
+Anywhere else, a whole array is an error (`%PLIG-E-ARRAYSCALAR`).
 
 Three built-ins tell an array's shape, each FIXED BINARY(31), d being a
 dimension, an integer constant from 1 to the array's count of dimensions
@@ -1204,7 +1205,8 @@ members, before their own: in GRADES.PLI, CLASS has 3 elements and
 SCORE 3 of its own, so `SCORE` has two subscripts, `SCORE(I, J)`. The
 subscripts may be written wherever the names are, in order, so
 `CLASS(I).SCORE(J)` is the same element. Every subscript must be given;
-VAX-11 PL/I has no cross sections.
+VAX-11 PL/I has no cross sections (govax's IBM extension takes them in
+array expressions, [chapter 19](#19-what-govax-pli-has-that-vax-11-pli-doesnt)).
 
 **LIKE** copies another structure's members:
 
@@ -5405,6 +5407,25 @@ written with, each fitted to VAX-11 PL/I where the two meet:
   not; NONVARYING goes with CHARACTER or BIT.
 - **ALLOCATE and FREE of a list**: `ALLOCATE A SET(P), B, C;` and `FREE
   P->A, B, C;`, each item in turn, as separate statements would.
+- **Array expressions**: an assignment to a whole array may compute any
+  expression of arrays of its shape, element by element in row-major
+  order: `A = B + C * 2`, `A = -B`, `A = SQRT(B)`, `T = S || 'X'`, a scalar
+  as any operand, and `A += 1`. Every array in it must have the target's
+  dimensions, and its bounds where both are constants
+  (`%PLIG-E-ARRAYSHAPE`, `ARRAYBOUNDS`); bounds known only when the
+  program runs aren't compared. A **cross section**, `M(2,*)`, is the
+  elements with that subscript, a one-dimensional array here, wherever an
+  array may stand in such an expression or as its target: `M(1,*) =
+  M(2,*) * 10`. An array of structures' member is an array too: `S.Y =
+  S.X * S.X`. A cross section isn't yet an argument
+  (`%PLIG-E-CROSSSECT`).
+- **Array built-ins**: `SUM(x)` and `PROD(x)` of an arithmetic array
+  expression (FIXED: the result FIXED of 31 digits, a sum keeping x's
+  scale, a product of non-integers FLOAT; FLOAT: x's type); `ANY(x)` and
+  `ALL(x)`, the bits of its elements or'd and and'ed, `ANY(B > 3)` true if
+  any element is; `POLY(x, y)`, `x(m) + x(m+1)*y + ... + x(n)*y**(n-m)`
+  of a FLOAT array of one dimension. Each may be part of an array
+  expression or a test, which computes it again each time it is reached.
 - **Hexadecimal constants**: `'414243'X` is the characters `ABC`, two hex
   digits each, and `'FF'XN` a FIXED BINARY(31) value, 1 to 8 digits as a
   longword's bits, so `'FFFFFFFF'XN` is -1. An underscore between digits

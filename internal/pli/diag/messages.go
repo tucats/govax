@@ -414,6 +414,12 @@ var messages = map[string]kind{
 	// ITERATE, IBM's, a govax extension.
 	"BADITERATE": {Error, "this ITERATE %s"},
 
+	// IBM's array expressions, a govax extension.
+	"ARRAYSHAPE":  {Error, "%s has %d dimensions here, and the array expression's first array %d"},
+	"ARRAYBOUNDS": {Error, "%s's bounds in dimension %d aren't those of the array expression's first array"},
+	"CROSSSECT":   {Error, "a cross section of %s, with * as a subscript, may stand only in an array expression"},
+	"NOTARRAYARG": {Error, "%s takes an array expression"},
+
 	// IBM's SELECT (expression), a govax extension.
 	"SELECTSUBJ": {Error, "the expression of a SELECT statement must be computational, not %s"},
 

@@ -101,6 +101,10 @@ func (a *analyzer) builtinValue(name string, pos source.Pos, args []ast.Expr) (E
 		f = boundBuiltins[name]
 	}
 
+	if f == nil && reducers[name] {
+		f = (*analyzer).arrayReduce
+	}
+
 	if f == nil {
 		return nil, false
 	}

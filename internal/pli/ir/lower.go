@@ -199,8 +199,15 @@ type lowerer struct {
 	// statements end in, before its END's test and step: where an
 	// ITERATE of it goes.
 	continues map[*sema.Do]*Block
-	iterated  map[*sema.Do]bool
-	labels    map[string]*Block
+
+	// collecting is how deep collect is: code that can't make blocks of
+	// its own. reduced are the array built-ins already computed for the
+	// test being built (hoistReduces), by their places.
+	collecting int
+	reduced    map[*sema.ArrayReduce]Mem
+
+	iterated map[*sema.Do]bool
+	labels   map[string]*Block
 
 	// stack is the statement being lowered's strings made on the stack,
 	// nil where none may be (withStack).
@@ -242,6 +249,7 @@ func lowerBlock(ctx *lowering, b *sema.Block, parent *Routine, name string) *Rou
 		exits:  map[*sema.Do]*Block{},
 
 		continues: map[*sema.Do]*Block{},
+		reduced:   map[*sema.ArrayReduce]Mem{},
 		iterated:  map[*sema.Do]bool{},
 		labels:    map[string]*Block{},
 
@@ -1169,6 +1177,8 @@ func (l *lowerer) statement(s sema.Stmt) {
 		l.begin(s)
 	case *sema.Call:
 		l.withStack(func() { l.callStmt(s) })
+	case *sema.ArrayAssign:
+		l.arrayAssign(s)
 	case *sema.Allocate:
 		l.allocate(s)
 
