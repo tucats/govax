@@ -58,6 +58,8 @@ import (
 //	FB1 FB2 FB4          FIXED BINARY in a byte, word, or longword
 //	FDp,q                FIXED DECIMAL(p,q), packed
 //	FLF FLD FLG FLH      FLOAT in F_, D_, G_, or H_floating
+//	Xpart                COMPLEX (IBM's, a govax extension): two values
+//	                     of the part's type, the real part first, XFLG
 //	Cn CVn C* CV*        CHARACTER(n), VARYING, of a parameter's length
 //	Bn BAn               BIT(n), unaligned or ALIGNED
 //	PIC:picture          PICTURE, its characters as the picture shows them

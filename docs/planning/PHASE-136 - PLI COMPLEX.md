@@ -1,6 +1,6 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtasks 1 to 7 done);
+**Status:** under way 2026-12-02 (subtasks 1 to 8 done);
 planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
@@ -108,7 +108,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
    2026-12-02)
 6. **Conversions**, strings included. (done 2026-12-02)
 7. **Stream I/O**: LIST, EDIT's C item, DATA. (done 2026-12-02)
-8. **The debugger.**
+8. **The debugger.** (done 2026-12-02)
 9. **Close-out**: documents, corpus, P4's oracle if run.
 
 ## Progress log
@@ -232,6 +232,16 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   a group of two, the one item twice or the two in order (A.10's question
   4); an item that isn't F, E, or P, or has a factor, is FORMATCPLX, a new
   message. Tests: sema golden `complexio`, corpus `cplxio`.
+- **2026-12-02:** Subtask 8, the debugger. The PL/I table's type word for a
+  complex variable is X and its part's (`XFLG`, `XFD7,2`, `XFB2`;
+  dbgtable's list of words says so); the debugger reads it as the part's
+  type twice. EXAMINE and EVALUATE show PL/I's form, the real part as its
+  type shows it, the imaginary part signed, then I (`1.500000000000000+
+  2.000000000000000I`, `7-3I`); DEPOSIT reads that form, an imaginary part
+  alone, or a real part alone (`splitComplex`, sema's rule), each part as
+  its type reads it. The debugger's command line takes a value such as
+  `2-10I`, not one with an exponent before the I. Test:
+  `TestPLIComplexVariables` (internal/debugger), both ways of /OPTIMIZE.
 
 # Part A — the survey (2026-12-02)
 
@@ -484,6 +494,6 @@ to probe.
 6. **Conversions** to and from CHARACTER and BIT, and PLIG$CVT_TEXT's and
    PLIG$CVT_FROM_TEXT's complex forms.
 7. **Stream I/O**: LIST, EDIT's C item, DATA. (done 2026-12-02)
-8. **The debugger.**
+8. **The debugger.** (done 2026-12-02)
 9. **Close-out**: PLI.md (chapter 19 and a section of its own),
    PLI-INTERNALS.md, HELP PLI, the corpus and its showcase.

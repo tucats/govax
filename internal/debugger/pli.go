@@ -1008,6 +1008,8 @@ func pliKind(typ string) (string, int) {
 		return "PIC", 0
 	case strings.HasPrefix(typ, "FL"):
 		return "FL", 0
+	case strings.HasPrefix(typ, "X"):
+		return "X", 0 // COMPLEX: its part's type follows
 	}
 
 	i := 0
@@ -1093,6 +1095,8 @@ func (d *Debugger) pliText(p pliPlace, data []byte, radix int) (string, error) {
 		return "'" + b.String() + "'B", nil
 	case "P", "O":
 		return fmt.Sprintf("%08X", binary.LittleEndian.Uint32(data)), nil
+	case "X":
+		return d.pliComplexText(p, data, radix)
 	}
 
 	return "", vmserrors.New(vmserrors.DBG_OPTNOTALLOW, "EXAMINE of a "+pliTypeName(p.v.Type))
@@ -1389,9 +1393,102 @@ func (d *Debugger) pliValue(p pliPlace, value string) ([]byte, uint32, error) {
 		data, err := pliPictureValue(p.v.Type, value)
 
 		return data, p.addr, err
+	case "X":
+		return d.pliComplexValue(p, value)
 	}
 
 	return nil, 0, vmserrors.New(vmserrors.DBG_OPTNOTALLOW, "DEPOSIT")
+}
+
+// COMPLEX values (IBM's, a govax extension: docs/planning/PHASE-136 - PLI
+// COMPLEX.md, A.11's decision 7). A complex variable's type word is X and
+// its part's (XFLG, XFD7,2, XFB2), its storage the two parts side by side,
+// the real part first. EXAMINE shows PL/I's form of a complex value, the
+// real part as the part's type shows it, then the imaginary part always
+// signed, then I: 1.500000000000000+2.000000000000000I. DEPOSIT reads
+// that form, an imaginary part alone (2I), or a real part alone (1.5).
+
+// pliPart is the place of a complex value's part: the same variable read
+// as its part's type, at the real part's address or the imaginary part's.
+func pliPart(p pliPlace, imag bool) pliPlace {
+	part := *p.v
+	part.Type = strings.TrimPrefix(p.v.Type, "X")
+	part.Size = p.v.Size / 2
+
+	q := p
+	q.v = &part
+
+	if imag {
+		q.addr += uint32(part.Size)
+	}
+
+	return q
+}
+
+// pliComplexText is a complex value as text.
+func (d *Debugger) pliComplexText(p pliPlace, data []byte, radix int) (string, error) {
+	half := len(data) / 2
+
+	re, err := d.pliText(pliPart(p, false), data[:half], radix)
+	if err != nil {
+		return "", err
+	}
+
+	im, err := d.pliText(pliPart(p, true), data[half:], radix)
+	if err != nil {
+		return "", err
+	}
+
+	if !strings.HasPrefix(im, "-") {
+		im = "+" + im
+	}
+
+	return re + im + "I", nil
+}
+
+// pliComplexValue is the bytes a complex value makes: each part's, the real
+// then the imaginary, read by the part's type.
+func (d *Debugger) pliComplexValue(p pliPlace, value string) ([]byte, uint32, error) {
+	reText, imText := splitComplex(value)
+
+	var data []byte
+
+	for i, text := range []string{reText, imText} {
+		if text == "" {
+			text = "0"
+		}
+
+		b, _, err := d.pliValue(pliPart(p, i == 1), text)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		data = append(data, b...)
+	}
+
+	return data, p.addr, nil
+}
+
+// splitComplex splits a value written as a complex one into its real and
+// imaginary parts' texts, the compiler's rule (sema's SplitComplex): the
+// part after the central sign, a + or - neither first nor just after an
+// E, and before a final I is the imaginary part; a value with no I is all
+// real part.
+func splitComplex(text string) (re, im string) {
+	s := strings.TrimSpace(text)
+	if s == "" || (s[len(s)-1] != 'I' && s[len(s)-1] != 'i') {
+		return s, ""
+	}
+
+	s = s[:len(s)-1]
+
+	for i := 1; i < len(s); i++ {
+		if (s[i] == '+' || s[i] == '-') && s[i-1] != 'E' && s[i-1] != 'e' {
+			return s[:i], s[i:]
+		}
+	}
+
+	return "", s
 }
 
 // pliPictureValue is a PICTURE variable's characters for a value: the

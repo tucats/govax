@@ -514,17 +514,29 @@ func elementSize(sym *sema.Symbol) int {
 	return sym.Type.Size()
 }
 
-// typeCode is a name's type as the table writes it (plitable.go).
-func typeCode(sym *sema.Symbol) string {
-	t := sym.Type
-
+// arithmeticCode is a real arithmetic type as the table writes it: FB and
+// its bytes, FD and its precision and scale, FL and its format.
+func arithmeticCode(t sema.Type) string {
 	switch t.Kind {
 	case sema.FixedBinary:
 		return fmt.Sprintf("FB%d", t.Size())
 	case sema.FixedDecimal:
 		return fmt.Sprintf("FD%d,%d", t.Precision, t.Scale)
-	case sema.FloatBinary, sema.FloatDecimal:
-		return "FL" + t.Format.String()
+	}
+
+	return "FL" + t.Format.String()
+}
+
+// typeCode is a name's type as the table writes it (plitable.go).
+func typeCode(sym *sema.Symbol) string {
+	t := sym.Type
+
+	switch t.Kind {
+	case sema.FixedBinary, sema.FixedDecimal, sema.FloatBinary, sema.FloatDecimal:
+		return arithmeticCode(t)
+	case sema.Complex:
+		// Its part's code after an X: XFLG, XFD7,2, XFB2.
+		return "X" + arithmeticCode(t.Real())
 	case sema.Character:
 		switch {
 		case t.MaxStar:

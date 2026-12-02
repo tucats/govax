@@ -684,3 +684,67 @@ END SHOWPL;
 		t.Errorf("EXAMINE M: got %q, want %q", got, want)
 	}
 }
+
+// pliComplexSource has a complex variable of each base and scale (IBM's
+// COMPLEX, a govax extension: docs/planning/PHASE-136 - PLI COMPLEX.md,
+// subtask 8).
+const pliComplexSource = `DBGC: PROCEDURE OPTIONS(MAIN);
+    DECLARE Z COMPLEX FLOAT BINARY(53), W COMPLEX FLOAT BINARY(24);
+    DECLARE K COMPLEX FIXED BINARY(15), D COMPLEX FIXED DECIMAL(7,2);
+    DECLARE A(2) COMPLEX FIXED BINARY(31);
+    Z = 1.5+2I;
+    W = -0.25-4I;
+    K = 7-3I;
+    D = 12.5I;
+    A(1) = 1+1I;
+    A(2) = -5+6I;
+    CALL DONE;
+    PUT SKIP LIST(Z, W, K, D, A);
+DONE: PROCEDURE;
+END DONE;
+END DBGC;
+`
+
+// TestPLIComplexVariables: EXAMINE shows a complex variable in PL/I's
+// form, the real part as its type shows it, the imaginary part signed,
+// then I; DEPOSIT reads that form, an imaginary part alone, and a real
+// part alone.
+func TestPLIComplexVariables(t *testing.T) {
+	for _, qualifiers := range []string{"/NOOPTIMIZE", "/OPTIMIZE"} {
+		t.Run(qualifiers, func(t *testing.T) {
+			c, _ := runImage(t, pliDebugImageOf(t, pliComplexSource, qualifiers), machine.RunOptions{Debug: machine.DebugOn})
+			dispatch(t, c, "SET BREAK DBGC.DONE")
+			dispatch(t, c, "GO")
+			dispatch(t, c, "SET LANGUAGE PLI")
+
+			for command, want := range map[string]string{
+				"EXAMINE DBGC\\Z":    `DBGC\Z: 1.500000000000000+2.000000000000000I`,
+				"EXAMINE DBGC\\W":    `DBGC\W: -0.2500000-4.000000I`,
+				"EXAMINE DBGC\\K":    `DBGC\K: 7-3I`,
+				"EXAMINE DBGC\\D":    `DBGC\D: 0.00+12.50I`,
+				"EXAMINE DBGC\\A(2)": `DBGC\A(2): -5+6I`,
+			} {
+				got := strings.TrimSpace(say(t, c, command))
+				if strings.Join(strings.Fields(got), " ") != want {
+					t.Errorf("%s: got %q, want %q", command, got, want)
+				}
+			}
+
+			dispatch(t, c, "DEPOSIT DBGC\\Z = -3.5+0.125I")
+			dispatch(t, c, "DEPOSIT DBGC\\K = -9I")
+			dispatch(t, c, "DEPOSIT DBGC\\D = 4.25")
+			dispatch(t, c, "DEPOSIT DBGC\\A(1) = 2-10I")
+
+			for command, want := range map[string]string{
+				"EVALUATE DBGC\\Z":    "-3.500000000000000+0.1250000000000000I",
+				"EVALUATE DBGC\\K":    "0-9I",
+				"EVALUATE DBGC\\D":    "4.25+0.00I",
+				"EVALUATE DBGC\\A(1)": "2-10I",
+			} {
+				if got := strings.TrimSpace(say(t, c, command)); got != want {
+					t.Errorf("%s: got %q, want %q", command, got, want)
+				}
+			}
+		})
+	}
+}
