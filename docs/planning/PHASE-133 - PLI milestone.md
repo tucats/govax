@@ -834,6 +834,19 @@ accepted.
   now. `TestPcalcPromptsBeforeReading` types FCALC's and PCALC's lines a
   read at a time and checks the screen ends in the prompt at each read
   (it fails as the user's transcript did with SCREEN STREAM OUTPUT).
+  Then, at the author's terminal, one difference from fcalc was left: a
+  blank line after EXIT. A record READ (PLIG$READ, PCALC's way of reading
+  a line) didn't mark the terminal's line ended as a GET does, so at the
+  image's end the prompt's line, already ended by the reply's Return,
+  got the empty '+' record too, which govax's terminal shows as a blank
+  line; a successful READ at a terminal marks it now. With that right,
+  HELP's first line, empty, vanished: SAY went on in the prompt's line
+  (PROMPT_ENDS was always no), and an empty rest of a line the reply has
+  ended writes nothing. PROMPT_ENDS asks LIB$GETDVI whether SYS$INPUT is
+  a terminal now, as fcalc's does, so at a terminal SAY starts a line of
+  its own, as fcalc's does; reading a file, nothing changes. The test
+  compares PCALC's whole terminal session with FCALC's as well, which
+  catches the blank line after EXIT.
 
 ## Where things stand
 

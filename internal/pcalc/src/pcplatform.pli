@@ -62,13 +62,32 @@ END SHOW_HELP;
 /* PROMPT_ENDS says whether a READ ends the line a prompt left open
    (PCMESSAGES's SAY_MORE). fcalc asks LIB$GETDVI whether SYS$INPUT is a
    terminal, since VMS's FORTRAN run-time library ends the prompt's record
-   when it reads one and leaves it open when it reads a file. PL/I's
-   doesn't distinguish: a record READ leaves a STREAM file's open line open
-   wherever SYS$INPUT is, at a terminal as in a procedure, and the next PUT
-   without SKIP goes on in it. (At a terminal, the screen's line was ended
-   by the reply's Return, and PL/I writes what follows on a new line
-   itself, for a print file such as PCALC's SCREEN: the program's line goes
-   on all the same.) So for PCALC the answer is always no. */
+   when it reads one and leaves it open when it reads a file. PCALC asks
+   the same. Reading a file, PL/I leaves the prompt's line open and the
+   next PUT without SKIP goes on in it, as FORTRAN's does. At a terminal,
+   SCREEN, a print file, has shown the prompt and the reply's Return has
+   ended the screen's line; PL/I would go on with the program's line all
+   the same, so SAY starts a line of its own with SKIP, as fcalc's does,
+   and an empty one shows as fcalc's: a blank line.
+
+   LIB$GETDVI answers: its arguments are the item code (DVI$_TRM, 74 in
+   VMS's $DVIDEF; the constant is passed as a FIXED BINARY(31) copy PL/I
+   makes for it), no channel (a null argument), the device's name, and a
+   longword for the answer, whose low bit is set for a terminal. STATIC
+   keeps KNOWN between calls (an AUTOMATIC variable is new at each), so
+   VMS is asked once. */
 PROMPT_ENDS: PROCEDURE RETURNS(BIT(1) ALIGNED);
-    RETURN('0'B);
+    %REPLACE DVI_TRM BY 74;
+    DECLARE LIB$GETDVI ENTRY(FIXED BINARY(31), FIXED BINARY(15), CHARACTER(*), FIXED BINARY(31))
+        OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+    DECLARE KNOWN FIXED BINARY(31) STATIC INITIAL(0); /* 0 not yet asked, 1 a terminal, 2 not */
+    DECLARE (STATUS, TERMINAL) FIXED BINARY(31);
+
+    IF KNOWN = 0 THEN DO;
+        TERMINAL = 0;
+        STATUS = LIB$GETDVI(DVI_TRM, , 'SYS$INPUT', TERMINAL);
+        KNOWN = 2;
+        IF MOD(STATUS, 2) = 1 & MOD(TERMINAL, 2) = 1 THEN KNOWN = 1;
+    END;
+    RETURN(KNOWN = 1);
 END PROMPT_ENDS;

@@ -128,13 +128,17 @@ func (r *lineAtATimeReader) Read(p []byte) (int, error) {
 // screen before PCALC waits for the line typed after it, as fcalc's is.
 // PCALC's SCREEN is a print file, which PL/I writes at the end of each PUT
 // when it is a terminal, the prompt's line left open; a plain STREAM file
-// would hold the prompt until the next line, after the reply.
+// would hold the prompt until the next line, after the reply. And the whole
+// session prints what fcalc's does: the reply's Return ends the prompt's
+// line, so nothing more ends it at EXIT (a READ at the terminal marks it
+// ended, as a GET's does).
 func TestPcalcPromptsBeforeReading(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 
 	c, buf, run := bootOnSystemVolume(t, filepath.Join(t.TempDir(), "govax-system.dsk"), false, "")
+	printed := map[string]string{}
 
 	for _, name := range []string{"FCALC", "PCALC"} {
 		prompt := strings.ToLower(name) + "> "
@@ -142,6 +146,7 @@ func TestPcalcPromptsBeforeReading(t *testing.T) {
 		c.In = in
 
 		out := run("RUN SYS$SYSTEM:" + name)
+		printed[name] = strings.ReplaceAll(strings.ReplaceAll(out, "pcalc> ", "fcalc> "), "%PCALC-", "%FCALC-")
 
 		if len(in.seen) < 3 {
 			t.Fatalf("%s read %d times, printing:\n%s", name, len(in.seen), out)
@@ -152,5 +157,9 @@ func TestPcalcPromptsBeforeReading(t *testing.T) {
 				t.Errorf("%s's read %d came with the screen ending %q, not its prompt", name, i+1, screen[max(0, len(screen)-40):])
 			}
 		}
+	}
+
+	if printed["PCALC"] != printed["FCALC"] {
+		t.Errorf("PCALC at the terminal printed:\n%s\nfcalc:\n%s", printed["PCALC"], printed["FCALC"])
 	}
 }
