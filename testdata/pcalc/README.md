@@ -18,8 +18,11 @@ write are held to `testdata/fcalc/expected`, mapped, and fcalc's
 `oneshot.com` runs PCALC when the logical name `CALC$IMAGE` names it
 (`DEFINE CALC$IMAGE PCALC.EXE`). A line whose numbers may come out otherwise
 (arithmetic done in another order) is listed, with its reason, in
-`pcalcDifferences`; the list is empty. The milestone skips until PCALC has its
-main program.
+`pcalcDifferences`; the list is empty: every number PCALC prints is fcalc's,
+digit for digit. PCALC's transcript is laid out as fcalc's at a terminal: the
+line after a prompt goes on in the prompt's line, its first record as long as
+any other (132 characters), as a terminal shows fcalc's READ ending the
+prompt's record and the line starting one of its own.
 
 Before PCALC can run a script, its files are held to fcalc's modules by
 twin drivers (`TestPcalcModules`): `drivers/name.f90` uses fcalc's modules and

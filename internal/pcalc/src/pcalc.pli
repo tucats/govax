@@ -1,0 +1,808 @@
+/* PCALC, a scientific calculator: the main program (fcalc's FCALC).
+
+   PCALC reads lines at the prompt until QUIT, EXIT, or the end of the
+   input. A line that starts with a command word is a command; NAME = EXPR
+   assigns a variable; F(X, Y) = EXPR defines a function; V(I, J) = EXPR
+   assigns elements of an array; anything else is an expression, whose
+   value is shown and kept as ANS. A line starting with ! is a comment.
+
+   Run as a foreign command with text after its name ($ PCALC 2^10 + 1),
+   it runs that one line and ends.
+
+   HELP shows the FCALC topic of VMS's help library, SYS$HELP:HELPLIB.HLB,
+   the text DCL's HELP FCALC shows (PCPLATFORM's SHOW_HELP): PCALC speaks
+   fcalc's command language, and the one copy of its help serves both.
+
+   The files each do one part of the work, and this program joins them: a
+   line is read (PCSTATE's READ_LINE), cut into tokens (PCLEXER, through
+   SCAN_LINE), classified by its first tokens (EXECUTE), parsed into a tree
+   (PCTREE), and evaluated (PCEVAL); an error anywhere is recorded
+   (PCMESSAGES) and reported once the line is done. @ (or RUN) and LOAD
+   run a file's lines the same way, a line at a time (RUN_FILE); PCSTATE
+   reads the files, and saves the state and keeps the log.
+
+   The procedures after the main loop are internal procedures of PCALC:
+   they see its variables (LINE, ECHO, DONE, ...) as if declared in each of
+   them, which is how they share the state of the session without passing
+   it around. Every PL/I procedure may call itself, and has its own
+   AUTOMATIC variables at each level: EXECUTE runs a line that is @file,
+   whose lines EXECUTE runs while the first call is still active. */
+
+PCALC: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+%INCLUDE 'PCFUNCS.INC';
+%INCLUDE 'PCMATRIX.INC';
+%INCLUDE 'PCEVAL.INC';
+%INCLUDE 'PCNUMERIC.INC';
+%INCLUDE 'PCPLOT.INC';
+%INCLUDE 'PCSTATE.INC';
+%INCLUDE 'PCPLATFORM.INC';
+
+    DECLARE LINE CHARACTER(LINE_LENGTH + 1) VARYING, STATUS FIXED BINARY(31);
+    DECLARE (ECHO, DONE, ECHOED, QUIET) BIT(1) ALIGNED;
+
+    /* DEPTH is how many files of commands are running, one inside
+       another; LOADING is true while LOAD runs one, whose lines are all
+       quiet; ABANDON is true after an error in a file, while every file
+       running ends, each saying where it was. */
+    DECLARE DEPTH FIXED BINARY(31), (LOADING, ABANDON) BIT(1) ALIGNED;
+
+    /* A blank and a tab, the characters between words; the letters, each
+       case. BYTE(9) is the character whose code is 9, a tab. */
+    DECLARE BLANK_TAB CHARACTER(2),
+            CAPITALS CHARACTER(26) STATIC INITIAL('ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+            SMALLS CHARACTER(26) STATIC INITIAL('abcdefghijklmnopqrstuvwxyz');
+
+    DECLARE 1 ZERO LIKE QUANTITY;
+
+    BLANK_TAB = ' ' || BYTE(9);
+    ECHO = '0'B;
+    DONE = '0'B;
+    QUIET = '0'B;
+    DEPTH = 0;
+    LOADING = '0'B;
+    ABANDON = '0'B;
+    CALL START_SYMBOLS;
+    CALL REAL_QUANTITY(0, ZERO);
+    CALL SET_VARIABLE('ans', ZERO);
+
+    /* The foreign command's text, if there is any: that line alone, shown
+       (if it fails) with the pointer under it at the line's start, and
+       then PCALC is done. */
+    CALL FOREIGN_TEXT(LINE);
+    IF LENGTH(LINE) > 0 THEN DO;
+        PCMSG.INDENT = 0;
+        IF LENGTH(LINE) > LINE_LENGTH THEN DO;
+            CALL FAIL(E_LINELONG, 0);
+            CALL REPORT;
+        END;
+        ELSE DO;
+            CALL EXECUTE(LINE);
+            CALL REPORT_SHOWN(LINE);
+        END;
+        DONE = '1'B;
+    END;
+
+SESSION:
+    DO WHILE (^DONE);
+        CALL SAY_MORE('pcalc> ');
+        CALL READ_LINE(LINE, STATUS, 0);
+        IF STATUS < 0 THEN DO;
+            /* The end of the input: end the prompt's line. */
+            CALL SAY('');
+            LEAVE SESSION;
+        END;
+
+        /* A line too long isn't echoed. A line the terminal shows itself
+           (it echoes what is typed) goes to the log. */
+        ECHOED = ECHO & STATUS = 0;
+        IF ECHOED THEN CALL SAY(LINE);
+        ELSE IF STATUS = 0 THEN CALL LOG_LINE(LINE);
+        ELSE CALL LOG_LINE('');
+
+        IF STATUS > 0 THEN CALL FAIL(E_LINELONG, 0);
+        ELSE CALL EXECUTE(LINE);
+
+        /* SET ECHO echoes the line that set it. */
+        IF ECHO & ^ECHOED & STATUS = 0 THEN CALL SAY(LINE);
+
+        CALL REPORT;
+        ABANDON = '0'B;
+    END;
+
+/* EXECUTE runs one line. A line ending in ; is quiet: an expression's
+   value, an assignment, or a definition is made but not shown, as in
+   MATLAB and Octave (a ; in brackets separates a matrix's rows, but none
+   ends a line). */
+EXECUTE: PROCEDURE(LINE_TEXT);
+    DECLARE LINE_TEXT CHARACTER(*) VARYING;
+    DECLARE (K, LAST) FIXED BINARY(31);
+
+    K = VERIFY(LINE_TEXT, BLANK_TAB);
+    IF K = 0 THEN RETURN;
+    IF SUBSTR(LINE_TEXT, K, 1) = '!' THEN RETURN;
+
+    /* The last character that isn't a blank. */
+    LAST = LENGTH(LINE_TEXT);
+    DO WHILE (SUBSTR(LINE_TEXT, LAST, 1) = ' ');
+        LAST = LAST - 1;
+    END;
+    QUIET = SUBSTR(LINE_TEXT, LAST, 1) = ';';
+    IF QUIET THEN LAST = LAST - 1;
+    IF LOADING THEN QUIET = '1'B;
+    CALL RUN_LINE(SUBSTR(LINE_TEXT, 1, LAST));
+END EXECUTE;
+
+/* RUN_LINE runs the line TEXT. */
+RUN_LINE: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (1 FIRST, 1 SECOND) LIKE TOKEN;
+
+    /* The commands that name a file come first: a file's name isn't made
+       of PCALC's tokens (it may have [ ] and ; on VMS). */
+    IF FILE_COMMAND(TEXT) THEN RETURN;
+
+    CALL SCAN_LINE(TEXT);
+    IF FAILED() THEN RETURN;
+
+    CALL TOKEN_AT(1, FIRST);
+    CALL TOKEN_AT(2, SECOND);
+
+    IF FIRST.KIND = T_NAME & ^(SECOND.KIND = T_OPERATOR & (SECOND.TEXT = '=' | SECOND.TEXT = '(')) THEN
+        SELECT;
+            WHEN (FIRST.TEXT = 'quit' | FIRST.TEXT = 'exit') DO;
+                DONE = '1'B;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'list') DO;
+                CALL LIST_COMMAND;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'clear') DO;
+                CALL CLEAR_COMMAND;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'set') DO;
+                CALL SET_COMMAND;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'show') DO;
+                CALL SHOW_COMMAND;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'roots') DO;
+                CALL ROOTS_COMMAND;
+                RETURN;
+            END;
+            OTHERWISE;
+        END;
+
+    /* SOLVE, INTEGRATE, DIFF, TABLE, and PLOT are reserved words, so they
+       may be followed by a parenthesis: DIFF (X + 1)^2 FOR X AT 1. */
+    IF FIRST.KIND = T_NAME & ^(SECOND.KIND = T_OPERATOR & SECOND.TEXT = '=') THEN
+        SELECT;
+            WHEN (FIRST.TEXT = 'solve') DO;
+                CALL SOLVE_COMMAND;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'integrate') DO;
+                CALL INTEGRATE_COMMAND;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'diff') DO;
+                CALL DIFF_COMMAND;
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'table') DO;
+                CALL TABLE_COMMAND(TEXT);
+                RETURN;
+            END;
+            WHEN (FIRST.TEXT = 'plot') DO;
+                CALL PLOT_COMMAND(TEXT);
+                RETURN;
+            END;
+            OTHERWISE;
+        END;
+
+    IF FIRST.KIND = T_NAME & SECOND.KIND = T_OPERATOR & SECOND.TEXT = '=' THEN CALL ASSIGNMENT(FIRST);
+    ELSE IF IS_DEFINITION() & ^INDEXES_ARRAY(FIRST.TEXT) THEN CALL DEFINITION(TEXT);
+    ELSE CALL EXPRESSION_LINE;
+END RUN_LINE;
+
+/* FILE_COMMAND runs TEXT and is true, if it is a command that names a
+   file: @file, RUN file, LOAD file, SAVE file, LOG file, or LOG OFF; or
+   HELP. As with the other commands, a word followed by = or ( isn't one:
+   RUN = 3 assigns a variable, and LOG(8, 2) is the logarithm. */
+FILE_COMMAND: PROCEDURE(TEXT) RETURNS(BIT(1) ALIGNED);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE WORD CHARACTER(8) VARYING, (AT, NEXT, K) FIXED BINARY(31), C CHARACTER(1);
+
+    AT = VERIFY(TEXT, BLANK_TAB);
+    IF AT = 0 THEN RETURN('0'B);
+
+    IF SUBSTR(TEXT, AT, 1) = '@' THEN DO;
+        WORD = '@';
+        NEXT = AT + 1;
+    END;
+    ELSE DO;
+        /* The word: the letters from AT, lowercased. */
+        NEXT = AT;
+        DO WHILE (NEXT <= LENGTH(TEXT));
+            IF INDEX(CAPITALS || SMALLS, SUBSTR(TEXT, NEXT, 1)) = 0 THEN LEAVE;
+            NEXT = NEXT + 1;
+        END;
+        IF NEXT - AT > 8 THEN RETURN('0'B);
+        WORD = LOWERCASE(SUBSTR(TEXT, AT, NEXT - AT));
+        IF WORD ^= 'run' & WORD ^= 'load' & WORD ^= 'save' & WORD ^= 'log' & WORD ^= 'help' THEN
+            RETURN('0'B);
+        /* The next character that isn't blank: = or ( makes the line no
+           command, and so does a word's going on (RUNNING = 1). */
+        K = VERIFY(SUBSTR(TEXT, NEXT), BLANK_TAB);
+        IF K > 0 THEN DO;
+            K = NEXT + K - 1;
+            C = SUBSTR(TEXT, K, 1);
+            IF C = '=' | C = '(' THEN RETURN('0'B);
+            IF K = NEXT & INDEX('0123456789_$', C) > 0 THEN RETURN('0'B);
+        END;
+    END;
+
+    IF WORD = 'help' THEN CALL HELP_COMMAND(SUBSTR(TEXT, NEXT));
+    ELSE CALL FILE_ARGUMENT(TEXT, NEXT, WORD);
+    RETURN('1'B);
+END FILE_COMMAND;
+
+/* HELP_COMMAND is HELP [topic ...]: the help library's FCALC topic, or a
+   topic under it (HELP COMMANDS SOLVE), shown as DCL's HELP FCALC shows
+   it. HELP is with the commands that name a file because its topics
+   needn't be PCALC's tokens (HELP @). */
+HELP_COMMAND: PROCEDURE(TOPICS);
+    DECLARE TOPICS CHARACTER(*) VARYING;
+
+    IF ^SHOW_HELP('FCALC ' || TRIM(TOPICS), HELP_LINE) THEN CALL FAIL(E_NOHELP, 0);
+END HELP_COMMAND;
+
+/* FILE_ARGUMENT runs the command WORD, its file named in TEXT from NEXT:
+   one word, with nothing after it. SEARCH finds the first of a set of
+   characters in a string, as VERIFY finds the first not in it. */
+FILE_ARGUMENT: PROCEDURE(TEXT, NEXT, WORD);
+    DECLARE (TEXT, WORD) CHARACTER(*) VARYING, NEXT FIXED BINARY(31);
+    DECLARE (FIRST, LAST, K) FIXED BINARY(31), NAME CHARACTER(210) VARYING;
+
+    K = VERIFY(SUBSTR(TEXT, NEXT), BLANK_TAB);
+    IF K = 0 THEN DO;
+        CALL FAIL(E_FILEREQ, LENGTH(TEXT) + 1);
+        RETURN;
+    END;
+    FIRST = NEXT + K - 1;
+    LAST = SEARCH(SUBSTR(TEXT, FIRST), BLANK_TAB);
+    IF LAST = 0 THEN LAST = LENGTH(TEXT);
+    ELSE DO;
+        LAST = FIRST + LAST - 2;
+        K = VERIFY(SUBSTR(TEXT, LAST + 1), BLANK_TAB);
+        IF K > 0 THEN DO;
+            CALL FAIL(E_EXTRA, LAST + K);
+            RETURN;
+        END;
+    END;
+
+    NAME = FILE_NAME(SUBSTR(TEXT, FIRST, LAST - FIRST + 1));
+    SELECT;
+        WHEN (WORD = '@' | WORD = 'run') CALL RUN_FILE(NAME, FIRST, '0'B);
+        WHEN (WORD = 'load') CALL RUN_FILE(NAME, FIRST, '1'B);
+        WHEN (WORD = 'save') CALL SAVE_STATE(NAME, FIRST);
+        OTHERWISE
+            IF LOWERCASE(SUBSTR(TEXT, FIRST, LAST - FIRST + 1)) = 'off' THEN CALL CLOSE_LOG(FIRST);
+            ELSE CALL OPEN_LOG(NAME, FIRST);
+    END;
+END FILE_ARGUMENT;
+
+/* RUN_FILE runs the lines of the file NAME, named at COLUMN, as if each
+   were typed: for LOAD, the variables and functions are cleared first,
+   and every line is quiet. A line ending in an error ends the file, and
+   every file that ran it (ABANDON), each saying the line it was at: in
+   the innermost, the error is reported with the line itself, which the
+   terminal hasn't shown. QUIT or EXIT ends the file alone. Under SET ECHO
+   each line is shown after the prompt, as a typed line is (but not while
+   LOAD runs). */
+RUN_FILE: PROCEDURE(NAME, COLUMN, LOAD);
+    DECLARE NAME CHARACTER(*) VARYING, COLUMN FIXED BINARY(31), LOAD BIT(1) ALIGNED;
+    DECLARE TEXT CHARACTER(LINE_LENGTH + 1) VARYING, (COUNT, STATUS) FIXED BINARY(31);
+    DECLARE (WAS_LOADING, SHOWN) BIT(1) ALIGNED, 1 Q LIKE QUANTITY;
+
+    IF DEPTH = MAX_DEPTH THEN DO;
+        CALL FAIL(E_NESTING, COLUMN);
+        RETURN;
+    END;
+    IF ^OPEN_INPUT(NAME, DEPTH + 1, COLUMN) THEN RETURN;
+    DEPTH = DEPTH + 1;
+
+    WAS_LOADING = LOADING;
+    IF LOAD THEN DO;
+        CALL CLEAR_VARIABLES;
+        CALL CLEAR_FUNCTIONS;
+        CALL REAL_QUANTITY(0, Q);
+        CALL SET_VARIABLE('ans', Q);
+        LOADING = '1'B;
+    END;
+
+    COUNT = 0;
+LINES:
+    DO WHILE ('1'B);
+        CALL READ_LINE(TEXT, STATUS, DEPTH);
+        IF STATUS < 0 THEN LEAVE LINES;
+        COUNT = COUNT + 1;
+
+        SHOWN = ECHO & ^LOADING & STATUS = 0;
+        IF SHOWN THEN CALL SAY('pcalc> ' || TEXT);
+        IF STATUS > 0 THEN CALL FAIL(E_LINELONG, 0);
+        ELSE CALL EXECUTE(TEXT);
+
+        IF FAILED() THEN DO;
+            IF ERROR_IS_WARNING() THEN DO;
+                IF SHOWN THEN CALL REPORT;
+                ELSE CALL REPORT_SHOWN(TEXT);
+                GO TO NEXT_LINE;
+            END;
+            IF SHOWN | STATUS > 0 THEN CALL REPORT;
+            ELSE CALL REPORT_SHOWN(TEXT);
+            ABANDON = '1'B;
+        END;
+        IF ABANDON THEN DO;
+            CALL ALSO(I_INFILE, TRIM(CHARACTER(COUNT)) || ' of ' || NAME);
+            LEAVE LINES;
+        END;
+        IF DONE THEN DO;
+            DONE = '0'B;
+            LEAVE LINES;
+        END;
+NEXT_LINE: ;
+    END;
+
+    CALL CLOSE_INPUT(DEPTH);
+    DEPTH = DEPTH - 1;
+    LOADING = WAS_LOADING;
+END RUN_FILE;
+
+/* LOWERCASE is TEXT with its capital letters made small ones, by their
+   places in two strings: TRANSLATE replaces each character of its first
+   argument found in its third by the one at the same place in its
+   second. */
+LOWERCASE: PROCEDURE(TEXT) RETURNS(CHARACTER(200) VARYING);
+    DECLARE TEXT CHARACTER(*) VARYING;
+
+    RETURN(TRANSLATE(TEXT, SMALLS, CAPITALS));
+END LOWERCASE;
+
+/* INDEXES_ARRAY: NAME(...) = would assign elements of NAME, a variable
+   holding an array, rather than define a function: NAME isn't also a
+   function. So v(k) = 0 assigns an element of the array v, while
+   f(x) = x^2 defines f. */
+INDEXES_ARRAY: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+
+    IF ^HOLDS_ARRAY(NAME) THEN RETURN('0'B);
+    RETURN(FIND_FUNCTION(NAME) = NULL());
+END INDEXES_ARRAY;
+
+/* EXPRESSION_LINE is an expression, whose value is shown and kept as ANS,
+   or an assignment to elements, V(...) = EXPR: which, the parse of the
+   line's start says, a call of V followed by =. */
+EXPRESSION_LINE: PROCEDURE;
+    DECLARE TREE POINTER, 1 V LIKE QUANTITY;
+
+    TREE = PARSE_EXPRESSION();
+    IF FAILED() THEN RETURN;
+    IF IS_OPERATOR('=') & KIND_AT(1) = T_NAME & TREE->NODE.KIND = N_CALL THEN DO;
+        CALL ELEMENT_ASSIGNMENT(TREE);
+        RETURN;
+    END;
+    IF ^AT_END() THEN DO;
+        CALL FAIL(E_EXTRA, CURRENT_COLUMN());
+        CALL FREE_TREE(TREE);
+        RETURN;
+    END;
+
+    CALL EVALUATE(TREE, V);
+    CALL FREE_TREE(TREE);
+    IF FAILED() THEN DO;
+        CALL RELEASE(V);
+        RETURN;
+    END;
+    IF ^QUIET THEN CALL SHOW_QUANTITY(V, '');
+    CALL SET_VARIABLE('ans', V);
+END EXPRESSION_LINE;
+
+/* ASSIGNMENT is NAME = EXPR. The variable takes the value: it is shown
+   first, then given to SET_VARIABLE, which owns it from then on. */
+ASSIGNMENT: PROCEDURE(NAME);
+    DECLARE 1 NAME LIKE TOKEN;
+    DECLARE 1 V LIKE QUANTITY;
+
+    IF ^USABLE_NAME(NAME) THEN RETURN;
+
+    CALL ADVANCE(2);
+    IF ^WHOLE_EXPRESSION(V) THEN RETURN;
+    IF ^QUIET THEN CALL SHOW_QUANTITY(V, NAME.TEXT);
+    CALL SET_VARIABLE(NAME.TEXT, V);
+END ASSIGNMENT;
+
+/* ELEMENT_ASSIGNMENT is V(...) = EXPR, TARGET the tree of V(...): the
+   elements of the variable V that the indexes name are given EXPR's
+   value. The variable's value is copied, changed, and set again. */
+ELEMENT_ASSIGNMENT: PROCEDURE(TARGET);
+    DECLARE TARGET POINTER;
+    DECLARE 1 NAME LIKE TOKEN, (1 X, 1 Y) LIKE QUANTITY;
+
+    CALL TOKEN_AT(1, NAME);
+    IF ^USABLE_NAME(NAME) THEN DO;
+        CALL FREE_TREE(TARGET);
+        RETURN;
+    END;
+    IF ^FIND_VARIABLE(NAME.TEXT, X) THEN DO;
+        CALL FAIL_TEXT(E_UNDEFINED, NAME.COLUMN, NAME.TEXT);
+        CALL FREE_TREE(TARGET);
+        RETURN;
+    END;
+
+    CALL ADVANCE(1);
+    IF WHOLE_EXPRESSION(Y) THEN
+        IF ASSIGN_INTO(X, TARGET, Y) THEN DO;
+            IF ^QUIET THEN CALL SHOW_QUANTITY(X, NAME.TEXT);
+            CALL SET_VARIABLE(NAME.TEXT, X);
+            CALL REAL_QUANTITY(0, X);
+        END;
+    CALL RELEASE(Y);
+    CALL RELEASE(X);
+    CALL FREE_TREE(TARGET);
+END ELEMENT_ASSIGNMENT;
+
+/* WHOLE_EXPRESSION parses and evaluates the rest of the line as an
+   expression: false after an error, when V is released. */
+WHOLE_EXPRESSION: PROCEDURE(V) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 V LIKE QUANTITY;
+    DECLARE TREE POINTER;
+
+    CALL REAL_QUANTITY(0, V);
+    TREE = PARSE_EXPRESSION();
+    IF FAILED() THEN RETURN('0'B);
+    IF ^AT_END() THEN DO;
+        CALL FAIL(E_EXTRA, CURRENT_COLUMN());
+        CALL FREE_TREE(TREE);
+        RETURN('0'B);
+    END;
+
+    CALL EVALUATE(TREE, V);
+    CALL FREE_TREE(TREE);
+    IF FAILED() THEN DO;
+        CALL RELEASE(V);
+        RETURN('0'B);
+    END;
+    RETURN('1'B);
+END WHOLE_EXPRESSION;
+
+/* IS_DEFINITION: the line starts f(x, y) =, a function's definition. A
+   call, f(2) or f(x + 1), has something other than names between its
+   parentheses, or no = after them. */
+IS_DEFINITION: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 T LIKE TOKEN, K FIXED BINARY(31);
+
+    IF KIND_AT(1) ^= T_NAME THEN RETURN('0'B);
+    CALL TOKEN_AT(2, T);
+    IF T.KIND ^= T_OPERATOR | T.TEXT ^= '(' THEN RETURN('0'B);
+
+    K = 3;
+    CALL TOKEN_AT(K, T);
+    IF ^(T.KIND = T_OPERATOR & T.TEXT = ')') THEN DO;
+NAMES:
+        DO WHILE ('1'B);
+            IF KIND_AT(K) ^= T_NAME THEN RETURN('0'B);
+            CALL TOKEN_AT(K + 1, T);
+            IF T.KIND ^= T_OPERATOR THEN RETURN('0'B);
+            K = K + 2;
+            IF T.TEXT = ')' THEN LEAVE NAMES;
+            IF T.TEXT ^= ',' THEN RETURN('0'B);
+        END;
+        K = K - 1;
+    END;
+
+    /* K is the ) token's place. */
+    CALL TOKEN_AT(K + 1, T);
+    RETURN(T.KIND = T_OPERATOR & T.TEXT = '=');
+END IS_DEFINITION;
+
+/* DEFINITION is f(x, y) = expr: the function's name and parameters are
+   checked, the expression parsed, and the tree and the text kept. */
+DEFINITION: PROCEDURE(TEXT);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (1 NAME, 1 T) LIKE TOKEN, PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE TREE POINTER, (COUNT, K, J) FIXED BINARY(31);
+
+    CALL TOKEN_AT(1, NAME);
+    IF ^USABLE_NAME(NAME) THEN RETURN;
+    IF KNOWN_FUNCTION(NAME.TEXT) THEN DO;
+        CALL FAIL_TEXT(E_BUILTIN, NAME.COLUMN, NAME.TEXT);
+        RETURN;
+    END;
+
+    /* The parameters: the names from the third token, each followed by a
+       comma or the ). */
+    DO K = 1 TO MAX_PARAMS;
+        PARAMS(K) = '';
+    END;
+    COUNT = 0;
+    K = 3;
+    DO WHILE (KIND_AT(K) = T_NAME);
+        CALL TOKEN_AT(K, T);
+        IF ^USABLE_NAME(T) THEN RETURN;
+        IF COUNT = MAX_PARAMS THEN DO;
+            CALL FAIL(E_PARAMS, T.COLUMN);
+            RETURN;
+        END;
+        DO J = 1 TO COUNT;
+            IF PARAMS(J) = T.TEXT THEN DO;
+                CALL FAIL_TEXT(E_DUPPARAM, T.COLUMN, T.TEXT);
+                RETURN;
+            END;
+        END;
+        COUNT = COUNT + 1;
+        PARAMS(COUNT) = T.TEXT;
+        K = K + 2;
+    END;
+    IF COUNT = 0 THEN K = K + 1;
+
+    /* K is the = token's place; the expression starts after it. */
+    CALL ADVANCE(K);
+    TREE = PARSE_EXPRESSION();
+    IF FAILED() THEN RETURN;
+    IF ^AT_END() THEN DO;
+        CALL FAIL(E_EXTRA, CURRENT_COLUMN());
+        CALL FREE_TREE(TREE);
+        RETURN;
+    END;
+
+    CALL TOKEN_AT(K + 1, T);
+    CALL DEFINE_FUNCTION(NAME.TEXT, COUNT, PARAMS, TREE, TRIM(SUBSTR(TEXT, T.COLUMN), '', ' '));
+    IF ^QUIET THEN CALL LIST_ONE(NAME.TEXT);
+END DEFINITION;
+
+/* LIST_ONE shows the function NAME as LIST does. */
+LIST_ONE: PROCEDURE(NAME);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE FN POINTER;
+
+    FN = FIND_FUNCTION(NAME);
+    CALL SAY(HEADING(FN) || ' = ' || FN->FUNCTION_ENTRY.TEXT);
+END LIST_ONE;
+
+/* USABLE_NAME: the token T may name a variable, a function, or a
+   parameter: it isn't a reserved word or a constant. */
+USABLE_NAME: PROCEDURE(T) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 T LIKE TOKEN;
+
+    IF IS_RESERVED(T.TEXT) THEN CALL FAIL_TEXT(E_RESERVED, T.COLUMN, T.TEXT);
+    ELSE IF IS_CONSTANT(T.TEXT) THEN CALL FAIL_TEXT(E_CONSTANT, T.COLUMN, T.TEXT);
+    ELSE RETURN('1'B);
+    RETURN('0'B);
+END USABLE_NAME;
+
+IS_RESERVED: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+
+    RETURN(NAME = 'or' | NAME = 'and' | NAME = 'not' | NAME = 'mod' | NAME = 'solve' |
+        NAME = 'integrate' | NAME = 'diff' | NAME = 'table' | NAME = 'plot');
+END IS_RESERVED;
+
+/* LIST [VARIABLES | FUNCTIONS | ALL]: with no word, ALL, the variables and
+   then the functions. */
+LIST_COMMAND: PROCEDURE;
+    DECLARE 1 WHAT LIKE TOKEN, WHICH CHARACTER(NAME_LENGTH) VARYING;
+
+    WHICH = 'all';
+    CALL TOKEN_AT(2, WHAT);
+    IF WHAT.KIND = T_NAME THEN DO;
+        WHICH = WHAT.TEXT;
+        IF WHICH ^= 'variables' & WHICH ^= 'functions' & WHICH ^= 'all' THEN DO;
+            CALL FAIL(E_BADCMD, WHAT.COLUMN);
+            RETURN;
+        END;
+        CALL ADVANCE(1);
+    END;
+    CALL ADVANCE(1);
+    IF ^AT_END() THEN DO;
+        CALL FAIL(E_EXTRA, CURRENT_COLUMN());
+        RETURN;
+    END;
+    IF WHICH ^= 'functions' THEN CALL LIST_VARIABLES;
+    IF WHICH ^= 'variables' THEN CALL LIST_FUNCTIONS;
+END LIST_COMMAND;
+
+/* CLEAR name... | CLEAR ALL */
+CLEAR_COMMAND: PROCEDURE;
+    DECLARE 1 WHAT LIKE TOKEN, K FIXED BINARY(31), GONE BIT(1) ALIGNED, 1 Q LIKE QUANTITY;
+
+    CALL TOKEN_AT(2, WHAT);
+    IF WHAT.KIND = T_NAME & WHAT.TEXT = 'all' & KIND_AT(3) = T_END THEN DO;
+        CALL CLEAR_VARIABLES;
+        CALL CLEAR_FUNCTIONS;
+        CALL REAL_QUANTITY(0, Q);
+        CALL SET_VARIABLE('ans', Q);
+        RETURN;
+    END;
+
+    IF WHAT.KIND ^= T_NAME THEN DO;
+        CALL FAIL(E_NAMEREQ, WHAT.COLUMN);
+        RETURN;
+    END;
+    DO K = 2 TO TOKEN_COUNT() - 1;
+        CALL TOKEN_AT(K, WHAT);
+        IF WHAT.KIND ^= T_NAME THEN DO;
+            CALL FAIL(E_NAMEREQ, WHAT.COLUMN);
+            RETURN;
+        END;
+    END;
+    /* A name may be both a variable and a function: CLEAR forgets both. */
+    DO K = 2 TO TOKEN_COUNT() - 1;
+        CALL TOKEN_AT(K, WHAT);
+        GONE = REMOVE_VARIABLE(WHAT.TEXT);
+        IF REMOVE_FUNCTION(WHAT.TEXT) THEN GONE = '1'B;
+        IF ^GONE THEN DO;
+            CALL FAIL_TEXT(W_NOTDEF, WHAT.COLUMN, WHAT.TEXT);
+            CALL REPORT;
+        END;
+    END;
+END CLEAR_COMMAND;
+
+/* SHOW MEMORY: how many arrays and tree nodes are in use, so a leak
+   shows. SHOW SETTINGS: every setting, each as the SET command that makes
+   it, so the lines may be typed back, or kept in a file and run with @,
+   to set them again. SHOW DIGITS, FORMAT, ANGLE, BASE, SEED, or ECHO
+   shows one. */
+SHOW_COMMAND: PROCEDURE;
+    DECLARE 1 WHAT LIKE TOKEN, K FIXED BINARY(31), FOUND BIT(1) ALIGNED;
+
+    CALL TOKEN_AT(2, WHAT);
+    IF WHAT.KIND ^= T_NAME THEN DO;
+        CALL FAIL(E_BADSET, WHAT.COLUMN);
+        RETURN;
+    END;
+    IF KIND_AT(3) ^= T_END THEN DO;
+        CALL FAIL(E_EXTRA, TOKEN_COLUMN(3));
+        RETURN;
+    END;
+
+    IF WHAT.TEXT = 'memory' THEN DO;
+        CALL SAY('arrays in use: ' || TRIM(CHARACTER(ARRAYS_IN_USE())));
+        CALL SAY('tree nodes in use: ' || TRIM(CHARACTER(NODES_IN_USE())));
+    END;
+    ELSE IF WHAT.TEXT = 'settings' THEN
+        DO K = 1 TO HBOUND(SETTING_NAMES, 1);
+            IF SETTING_NAMES(K) ^= 'seed' | PCFN.SEED_GIVEN THEN CALL SAY(SETTING_LINE(SETTING_NAMES(K), ECHO));
+        END;
+    ELSE DO;
+        FOUND = '0'B;
+        DO K = 1 TO HBOUND(SETTING_NAMES, 1);
+            IF SETTING_NAMES(K) = WHAT.TEXT THEN FOUND = '1'B;
+        END;
+        IF ^FOUND THEN DO;
+            CALL FAIL(E_BADSET, WHAT.COLUMN);
+            RETURN;
+        END;
+        CALL SAY(SETTING_LINE(WHAT.TEXT, ECHO));
+    END;
+END SHOW_COMMAND;
+
+/* SET [NO]ECHO, SET DIGITS n, SET FORMAT AUTO | FIXED | SCIENTIFIC |
+   ENGINEERING, SET ANGLE RADIANS | DEGREES | GRADS, SET BASE DECIMAL |
+   HEX | OCTAL | BINARY, SET SEED n */
+SET_COMMAND: PROCEDURE;
+    DECLARE (1 WHAT, 1 HOW) LIKE TOKEN, (K, N) FIXED BINARY(31);
+
+    CALL TOKEN_AT(2, WHAT);
+    IF WHAT.KIND ^= T_NAME THEN DO;
+        CALL FAIL(E_BADSET, WHAT.COLUMN);
+        RETURN;
+    END;
+
+    SELECT;
+        WHEN (WHAT.TEXT = 'echo' | WHAT.TEXT = 'noecho') DO;
+            IF KIND_AT(3) ^= T_END THEN DO;
+                CALL FAIL(E_EXTRA, TOKEN_COLUMN(3));
+                RETURN;
+            END;
+            ECHO = WHAT.TEXT = 'echo';
+        END;
+
+        WHEN (WHAT.TEXT = 'angle') DO;
+            IF ^WORD_ARGUMENT(HOW) THEN RETURN;
+            K = WORD_INDEX(HOW, ANGLE_NAMES);
+            IF K > 0 THEN PCFN.ANGLE_MODE = K;
+        END;
+
+        WHEN (WHAT.TEXT = 'format') DO;
+            IF ^WORD_ARGUMENT(HOW) THEN RETURN;
+            K = WORD_INDEX(HOW, FORMAT_NAMES);
+            IF K > 0 THEN PCVAL.NUMBER_FORMAT = K;
+        END;
+
+        WHEN (WHAT.TEXT = 'base') DO;
+            IF ^WORD_ARGUMENT(HOW) THEN RETURN;
+            IF HOW.TEXT = 'decimal' THEN PCVAL.NUMBER_BASE = 10;
+            ELSE IF HOW.TEXT = 'hex' | HOW.TEXT = 'hexadecimal' THEN PCVAL.NUMBER_BASE = 16;
+            ELSE IF HOW.TEXT = 'octal' THEN PCVAL.NUMBER_BASE = 8;
+            ELSE IF HOW.TEXT = 'binary' THEN PCVAL.NUMBER_BASE = 2;
+            ELSE CALL FAIL(E_BADSET, HOW.COLUMN);
+        END;
+
+        /* A whole number of significant digits (or, under FIXED, of places
+           after the point), 1 to MAX_DIGITS. */
+        WHEN (WHAT.TEXT = 'digits')
+            IF WHOLE_ARGUMENT(1, MAX_DIGITS, N) THEN PCVAL.DIGITS = N;
+
+        WHEN (WHAT.TEXT = 'seed')
+            IF WHOLE_ARGUMENT(0, 999999999, N) THEN CALL SEED_RANDOM(N);
+
+        OTHERWISE CALL FAIL(E_BADSET, WHAT.COLUMN);
+    END;
+END SET_COMMAND;
+
+/* WORD_ARGUMENT: SET's third token is a word, HOW, and the line's last. */
+WORD_ARGUMENT: PROCEDURE(HOW) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 HOW LIKE TOKEN;
+
+    CALL TOKEN_AT(3, HOW);
+    IF HOW.KIND ^= T_NAME THEN CALL FAIL(E_BADSET, HOW.COLUMN);
+    ELSE IF KIND_AT(4) ^= T_END THEN CALL FAIL(E_EXTRA, TOKEN_COLUMN(4));
+    ELSE RETURN('1'B);
+    RETURN('0'B);
+END WORD_ARGUMENT;
+
+/* WORD_INDEX is HOW's place among NAMES, or 0 after an error if it is
+   none of them. */
+WORD_INDEX: PROCEDURE(HOW, NAMES) RETURNS(FIXED BINARY(31));
+    DECLARE 1 HOW LIKE TOKEN, NAMES(*) CHARACTER(11) VARYING;
+    DECLARE (K, AT) FIXED BINARY(31);
+
+    AT = 0;
+    DO K = 1 TO HBOUND(NAMES, 1);
+        IF NAMES(K) = HOW.TEXT THEN AT = K;
+    END;
+    IF AT = 0 THEN CALL FAIL(E_BADSET, HOW.COLUMN);
+    RETURN(AT);
+END WORD_INDEX;
+
+/* WHOLE_ARGUMENT: SET's third token is a whole number from LOW to HIGH,
+   N, and the line's last. (A minus sign is a token of its own, so a
+   negative number is out of range at the sign.) */
+WHOLE_ARGUMENT: PROCEDURE(LOW, HIGH, N) RETURNS(BIT(1) ALIGNED);
+    DECLARE (LOW, HIGH, N) FIXED BINARY(31);
+    DECLARE 1 HOW LIKE TOKEN;
+
+    N = 0;
+    CALL TOKEN_AT(3, HOW);
+    IF HOW.KIND = T_OPERATOR & HOW.TEXT = '-' & KIND_AT(4) = T_NUMBER THEN CALL FAIL(E_DOMAIN, HOW.COLUMN);
+    ELSE IF HOW.KIND ^= T_NUMBER | HOW.IMAGINARY THEN CALL FAIL(E_BADSET, HOW.COLUMN);
+    ELSE IF KIND_AT(4) ^= T_END THEN CALL FAIL(E_EXTRA, TOKEN_COLUMN(4));
+    ELSE IF TRUNC(HOW.NUMBER) ^= HOW.NUMBER | HOW.NUMBER < LOW | HOW.NUMBER > HIGH THEN
+        CALL FAIL(E_DOMAIN, HOW.COLUMN);
+    ELSE DO;
+        N = HOW.NUMBER;
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END WHOLE_ARGUMENT;
+
+/* TOKEN_COLUMN is the column of the Kth token. */
+TOKEN_COLUMN: PROCEDURE(K) RETURNS(FIXED BINARY(31));
+    DECLARE K FIXED BINARY(31);
+    DECLARE 1 T LIKE TOKEN;
+
+    CALL TOKEN_AT(K, T);
+    RETURN(T.COLUMN);
+END TOKEN_COLUMN;
+END PCALC;

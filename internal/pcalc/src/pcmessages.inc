@@ -22,10 +22,8 @@
 %REPLACE E_FILELOOP BY 49;   %REPLACE W_NOLOG BY 50;      %REPLACE I_INFILE BY 51;
 %REPLACE E_NOHELP BY 52;
 
-/* The longest record SAY writes, and the room a terminal's record has for
-   text. */
+/* The longest record SAY writes. */
 %REPLACE WIDTH BY 132;
-%REPLACE RECORD_ROOM BY 132;
 
 /* PCMSG is the messages' state, one copy for the whole program: EXTERNAL
    makes every file's declaration of the name the same storage, as a

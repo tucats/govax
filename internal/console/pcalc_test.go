@@ -42,8 +42,9 @@ var (
 
 // pcalcName maps fcalc's name to PCALC's in fcalc's expected output: the
 // prompt at a line's start, the messages' facility, and the headings of
-// the files SAVE and LOG write. Echoed lines, and the files' type
-// (.fcalc, the command language's), keep fcalc's.
+// the files SAVE and LOG write, at a line's start or after the prompt (a
+// saved file run with SET ECHO shows its heading so). Other echoed lines,
+// and the files' type (.fcalc, the command language's), keep fcalc's.
 func pcalcName(text string) string {
 	for _, r := range pcalcNames {
 		text = r.from.ReplaceAllString(text, r.to)
@@ -60,8 +61,8 @@ var pcalcNames = []struct {
 	{regexp.MustCompile(`(?m)^fcalc> `), "pcalc> "},
 	{regexp.MustCompile(`%FCALC-`), "%PCALC-"},
 	{regexp.MustCompile(`(?m)^-FCALC-`), "-PCALC-"},
-	{regexp.MustCompile(`(?m)^! fcalc state, saved `), "! pcalc state, saved "},
-	{regexp.MustCompile(`(?m)^! fcalc log, opened `), "! pcalc log, opened "},
+	{regexp.MustCompile(`(?m)^(pcalc> )?! fcalc state, saved `), "$1! pcalc state, saved "},
+	{regexp.MustCompile(`(?m)^(pcalc> )?! fcalc log, opened `), "$1! pcalc log, opened "},
 }
 
 // pcalcDifference is a line of fcalc's expected output PCALC may print
@@ -522,8 +523,8 @@ func TestPcalcModules(t *testing.T) {
 // every one of fcalc's scripts, the files they wrote checked, and
 // oneshot.com run with CALC$IMAGE naming PCALC, each build printing
 // fcalc's lines. "-run TestPcalcMilestone/nopaging/opt" is the usual build
-// alone. Until PCALC has its main program (the port's thirteenth subtask)
-// there is nothing to run.
+// alone. It skips if compiles.txt doesn't end with PCALC, the main
+// program, as it didn't while the port was under way.
 func TestPcalcMilestone(t *testing.T) {
 	order, ok := pcalcOrder(t)
 	if !ok {

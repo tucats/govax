@@ -386,7 +386,7 @@ accepted.
 10. **The evaluator.** (done 2026-12-01)
 11. **Numeric methods.** (done 2026-12-01)
 12. **Plots and state files.** (done 2026-12-01)
-13. **The main program**: every script passing.
+13. **The main program**: every script passing. (done 2026-12-01)
 14. **Every build mode**; the compiler's tools (`/LIST`, `/DEBUG`) on
     PCALC, and a debugger session of its own (`testdata/pcalc`).
 15. **Shipping**: `internal/pcalc`, the system volume, SYLOGIN, HELP
@@ -745,3 +745,24 @@ accepted.
   both, and subtask 11's. Tests: the `plot` twins (49 command lines, the
   same 367 lines) and the `state` twins (74 command lines, the same 208
   lines, the headings' times masked).
+- **2026-12-01:** Subtask 13, the main program: PCALC.PLI, fcalc's FCALC,
+  its internal procedures sharing the session's variables as fcalc's
+  CONTAINed ones do (EXECUTE, RUN_LINE, FILE_COMMAND, RUN_FILE, the
+  commands); fcalc's STATEMENT is EXPRESSION_LINE and RUN RUN_LINE. Every
+  script of fcalc's passes (`TestPcalcMilestone`): eleven scripts in four
+  builds (/OPTIMIZE and /NOOPTIMIZE, paging off and on), the files they
+  write held to `testdata/fcalc/expected`, and `oneshot.com` with
+  CALC$IMAGE naming PCALC; `pcalcDifferences` stays empty, every number
+  fcalc's to the digit. Two differences found: (1) a long line echoed
+  after the prompt: fcalc's transcripts are laid out as at a terminal,
+  where the READ ends the prompt's record and the echoed line starts one
+  of 132 characters, while PCALC's prompt is always left open (subtask 5:
+  PROMPT_ENDS is false on GOVAX$PLIRTL), and SAY gave its first record
+  only RECORD_ROOM less the prompt, 125, as fcalc does reading a file.
+  SAY now gives it 132, the prompt's line growing to 139 in SCREEN's 255
+  (RECORD_ROOM is gone; the prompt probe's own SAY keeps the 125 it
+  documents of a program that keeps to a record). (2) The harness mapped
+  SAVE's and LOG's headings only at a line's start; a saved file run under
+  SET ECHO shows its heading after the prompt, mapped now too. Each build
+  of PCALC (15 compilations, MACRO, LINK) and its eleven scripts takes
+  about 6 seconds.

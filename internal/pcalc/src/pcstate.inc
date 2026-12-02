@@ -5,9 +5,11 @@
 
 /* The words SET and SHOW know, each list in the order of the settings'
    codes (PCVALUES' F_AUTO to F_ENGINEERING, PCFUNCS' A_RADIANS to
-   A_GRADS), so a code is a word's place. */
+   A_GRADS), so a code is a word's place. FORMAT_NAMES and ANGLE_NAMES
+   have one maximum length, so one procedure's parameter, NAMES(*)
+   CHARACTER(11) VARYING, takes either. */
 DECLARE FORMAT_NAMES(4) CHARACTER(11) VARYING STATIC INITIAL('auto', 'fixed', 'scientific', 'engineering');
-DECLARE ANGLE_NAMES(3) CHARACTER(7) VARYING STATIC INITIAL('radians', 'degrees', 'grads');
+DECLARE ANGLE_NAMES(3) CHARACTER(11) VARYING STATIC INITIAL('radians', 'degrees', 'grads');
 DECLARE SETTING_NAMES(6) CHARACTER(8) VARYING STATIC INITIAL('digits', 'format', 'angle', 'base', 'seed', 'echo');
 
 DECLARE

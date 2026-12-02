@@ -105,9 +105,15 @@ END OPEN_SCREEN;
    characters, so a longer line goes on in the next record.
 
    After a prompt, the line goes on in the prompt's open line (unless
-   PROMPT_ENDS says a READ ended it), its first piece only as long as the
-   record has room for after the prompt. The log's records are always
-   pieces of WIDTH, so the log is the same however PCALC read its lines.
+   PROMPT_ENDS says a READ ended it, which for PCALC it never does). Its
+   first piece is WIDTH characters too, as fcalc's is at a terminal, where
+   the READ ends the prompt's record and the line starts one of its own:
+   the terminal shows the prompt and the line on one line, and so does
+   PCALC, whose SCREEN takes lines of up to 255 characters. (fcalc reading
+   a file leaves its prompt open, and its record then has room for only
+   RECORD_ROOM less the prompt; PCALC's transcripts are laid out as
+   fcalc's at a terminal.) The log's records are always pieces of WIDTH,
+   so the log is the same however PCALC read its lines.
 
    TEXT is CHARACTER(*) VARYING: a VARYING string of any maximum, its
    length its own. SUBSTR(TEXT, AT, N) is the N characters from the AT'th:
@@ -121,7 +127,6 @@ SAY: PROCEDURE(TEXT);
     GOING_ON = PCMSG.OPEN_PROMPT > 0;
     IF GOING_ON THEN GOING_ON = ^PROMPT_ENDS();
     ROOM = WIDTH;
-    IF GOING_ON THEN ROOM = MIN(WIDTH, RECORD_ROOM - PCMSG.OPEN_PROMPT);
     PCMSG.OPEN_PROMPT = 0;
 
     /* A DO WHILE ('1'B) loops until a LEAVE, which here leaves it: an
