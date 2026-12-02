@@ -395,7 +395,7 @@ var messages = map[string]kind{
 	// COMPLEXUSE is a complex value (IBM's COMPLEX, a govax extension:
 	// docs/planning/PHASE-136 - PLI COMPLEX.md, A.11's decision 8) where
 	// only a real one may stand.
-	"COMPLEXUSE": {Error, "a complex value can't be %s"},
+	"COMPLEXUSE": {Error, "a complex value isn't allowed %s"},
 
 	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
 	"BADPICTURE": {Error, "the picture '%s' breaks a rule of 8.2.4.4: %s"},

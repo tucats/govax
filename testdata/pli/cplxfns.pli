@@ -1,0 +1,58 @@
+CPLXFNS: PROCEDURE OPTIONS(MAIN);
+    /* The built-ins of complex data (IBM's, a govax extension). Values
+       are computed in D_floating and shown truncated to six decimals
+       through FIXED DECIMAL(15,6), REAL and IMAG separating the parts. */
+    DECLARE (Y, Z) COMPLEX FLOAT BINARY(53), F COMPLEX FLOAT BINARY(24);
+    DECLARE K COMPLEX FIXED BINARY(15), D COMPLEX FIXED DECIMAL(5,1);
+    DECLARE (R, X) FLOAT BINARY(53), I FIXED BINARY(15), Q FIXED DECIMAL(6,1);
+    DECLARE (P, S) FIXED DECIMAL(15,6);
+
+    Y = 3+4I;
+    P = REAL(Y);  S = IMAG(Y);  PUT SKIP LIST('REAL, IMAG', P, S);
+    P = ABS(Y);  PUT SKIP LIST('ABS', P);
+    Z = CONJG(Y);  CALL SHOW('CONJG', Z);
+    Z = COMPLEX(1.5, 2);  CALL SHOW('COMPLEX', Z);
+    R = 7;
+    X = -1;
+    Z = CPLX(R, X);  CALL SHOW('CPLX', Z);
+    REAL(Z) = 10;
+    IMAG(Z) = 20;
+    CALL SHOW('REAL(Z)=, IMAG(Z)=', Z);
+    P = REAL(5);  S = IMAG(5);  PUT SKIP LIST('REAL, IMAG of 5', P, S);
+    /* FIXED: ABS in FLOAT, truncated to FIXED(p+1,q) */
+    K = 3+4I;
+    I = ABS(K);  PUT SKIP LIST('ABS FIXED BIN', I);
+    D = 1.2+0.5I;
+    Q = ABS(D);  PUT SKIP LIST('ABS FIXED DEC', Q);
+    /* MTHRTL's */
+    Z = SQRT(-4+0I);  CALL SHOW('SQRT(-4)', Z);
+    Z = SQRT(Y);  CALL SHOW('SQRT', Z);
+    Z = EXP(Y);  CALL SHOW('EXP', Z);
+    Z = LOG(Y);  CALL SHOW('LOG', Z);
+    Z = LOG(-1+0I);  CALL SHOW('LOG(-1)', Z);
+    Z = SIN(Y);  CALL SHOW('SIN', Z);
+    Z = COS(Y);  CALL SHOW('COS', Z);
+    /* written from real functions */
+    Z = TAN(Y);  CALL SHOW('TAN', Z);
+    Z = SINH(Y);  CALL SHOW('SINH', Z);
+    Z = COSH(Y);  CALL SHOW('COSH', Z);
+    Z = TANH(Y);  CALL SHOW('TANH', Z);
+    Z = ATANH(Y);  CALL SHOW('ATANH', Z);
+    Z = ATAN(Y);  CALL SHOW('ATAN', Z);
+    Z = ATAN(0.5-0.25I);  CALL SHOW('ATAN', Z);
+    /* a FIXED argument is made FLOAT */
+    K = -3+4I;
+    Z = SQRT(K);  CALL SHOW('SQRT FIXED', Z);
+    /* F_floating */
+    F = 3+4I;
+    F = SQRT(F);
+    Z = F;  CALL SHOW('SQRT F', Z);
+
+SHOW: PROCEDURE(WHAT, V);
+    DECLARE WHAT CHARACTER(*), V COMPLEX FLOAT BINARY(53);
+    DECLARE (A, B) FIXED DECIMAL(15,6);
+    A = REAL(V);
+    B = IMAG(V);
+    PUT SKIP LIST(WHAT, A, B);
+END SHOW;
+END CPLXFNS;

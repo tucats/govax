@@ -330,6 +330,18 @@ func (l *lowerer) floatBuiltin(e *sema.BuiltinCall, into *Floating) Floating {
 		return l.mathBuiltin(e, into)
 	}
 
+	if e.Fn == sema.FnAbs && e.Args[0].Type().IsComplex() {
+		// A complex value's modulus: MTH$CABS and its kind, the value by
+		// reference (lowercomplex.go).
+		defer l.forgetShared()()
+
+		z := Floating{At: l.complexPlace(e.Args[0]), Format: f, Complex: true}
+		r := l.floatTemp(f)
+		l.add(&MathCall{Routine: ComplexFunction(sema.FnAbs, f), To: r, Args: []Floating{z}})
+
+		return r
+	}
+
 	r := l.floatTemp(f)
 	zero := l.floatNumber(0, f)
 	cmp := func(x Floating, rel Relation) Cond { return &FloatCmp{Rel: rel, Left: x, Right: zero} }

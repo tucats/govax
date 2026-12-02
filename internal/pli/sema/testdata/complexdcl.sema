@@ -30,7 +30,7 @@
 29:1   END CPLXD
 --- messages
 4:60 FLOATPREC ZH is FLOAT of precision 113, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
-25:8 COMPLEXUSE a complex value can't be a DO's control variable
-26:7 COMPLEXUSE a complex value can't be used where an integer is needed
-27:10 COMPLEXUSE a complex value can't be compared by <
+25:8 COMPLEXUSE a complex value isn't allowed as a DO's control variable
+26:7 COMPLEXUSE a complex value isn't allowed where an integer is needed
+27:10 COMPLEXUSE a complex value isn't allowed in a comparison by <
 28:9 NOBINCONST 1011BI is no VAX-11 PL/I constant: write a fixed-point binary value in decimal

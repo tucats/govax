@@ -98,7 +98,7 @@ func (a *analyzer) integer(value Expr) Expr {
 	c, isConst := value.(*Const)
 
 	if t.IsComplex() {
-		a.report("COMPLEXUSE", value.Position(), "used where an integer is needed")
+		a.report("COMPLEXUSE", value.Position(), "where an integer is needed")
 
 		return &broken{pos: value.Position()}
 	}
@@ -335,7 +335,7 @@ func (a *analyzer) compare(opPos source.Pos, op Op, left, right Expr) Expr {
 	lt, rt := left.Type(), right.Type()
 
 	if lt.IsComplex() || rt.IsComplex() {
-		left, right = a.numericOperand(left, "compared"), a.numericOperand(right, "compared")
+		left, right = a.numericOperand(left, "in a comparison"), a.numericOperand(right, "in a comparison")
 		if left.Type().Kind == Invalid || right.Type().Kind == Invalid {
 			return &broken{pos: left.Position()}
 		}

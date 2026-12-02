@@ -109,6 +109,10 @@ func (a *analyzer) builtinValue(name string, pos source.Pos, args []ast.Expr) (E
 		f = ibmIntegerBuiltins[name]
 	}
 
+	if f == nil {
+		f = complexBuiltins[name]
+	}
+
 	if f == nil && reducers[name] {
 		f = (*analyzer).arrayReduce
 	}
@@ -171,11 +175,15 @@ func (a *analyzer) absBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	x := a.arithArg(c, 0)
+	x := a.numericArg(c, 0)
 	t := x.Type()
 
 	if t.Kind == Invalid {
 		return x
+	}
+
+	if t.IsComplex() {
+		return a.complexAbs(c, x)
 	}
 
 	if k, ok := x.(*Const); ok {
@@ -196,11 +204,15 @@ func (a *analyzer) signBuiltin(c *builtinCall) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	x := a.arithArg(c, 0)
+	x := a.numericArg(c, 0)
 	t := x.Type()
 
 	if t.Kind == Invalid {
 		return x
+	}
+
+	if t.IsComplex() {
+		return a.complexAbs(c, x)
 	}
 
 	if k, ok := x.(*Const); ok {

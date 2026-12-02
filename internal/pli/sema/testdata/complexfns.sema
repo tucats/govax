@@ -1,0 +1,48 @@
+-      FILE BLOCK
+1:1      CPLXF  entry  external
+1:1    PROCEDURE CPLXF OPTIONS(MAIN) frame 40
+3:14     Y  COMPLEX FLOAT BINARY(24)  at -12
+3:17     Z  COMPLEX FLOAT BINARY(24)  at -20
+3:46     K  COMPLEX FIXED DECIMAL(5,1)  at -32
+4:13     R  FLOAT BINARY(24)  at -24
+4:33     J  FIXED BINARY(15)  at -26
+4:53     D  FIXED DECIMAL(9,2)  at -37
+5:9      REAL  built-in  contextual
+6:9      IMAG  built-in  contextual
+9:9      CONJG  built-in  contextual
+11:9     COMPLEX  built-in  contextual
+12:9     CPLX  built-in  contextual
+15:9     ABS  built-in  contextual
+17:9     SQRT  built-in  contextual
+18:9     EXP  built-in  contextual
+19:9     SINH  built-in  contextual
+20:9     TAN  built-in  contextual
+21:9     ATANH  built-in  contextual
+22:9     ATAN  built-in  contextual
+24:9     ACOS  built-in  contextual
+26:9     MAX  built-in  contextual
+5:5      R = REAL(Y)
+6:5      R = IMAG(Y)
+7:5      R = 3.0000000E+00:FLT BIN(24) F
+8:5      R = 0.0000000E+00:FLT BIN(24) F
+9:5      Z = (REAL(Y), (-IMAG(Y)):FLT BIN(24) F):CPLX FLT BIN(24) F
+10:5     Z = (R, 0.0000000E+00:FLT BIN(24) F):CPLX FLT BIN(24) F
+11:5     Z = (R, 2.0000000E+00:FLT BIN(24) F):CPLX FLT BIN(24) F
+12:5     K = (1.5:DEC(5,1), 22.0:DEC(5,1)):CPLX DEC(5,1)
+13:5     REAL(Z) = 1.0000000E+00:FLT BIN(24) F
+14:5     IMAG(Z) = R
+15:5     R = ABS(Y):FLT BIN(24) F
+16:5     D = cvt(ABS((cvt(REAL(K)):FLT DEC(5) F, cvt(IMAG(K)):FLT DEC(5) F):CPLX FLT DEC(5) F):FLT DEC(5) F):DEC(6,1)
+17:5     Z = CFN(Y):CPLX FLT BIN(24) F
+18:5     Z = (cvt(REAL(once(CFN((cvt(REAL(K)):FLT DEC(5) F, cvt(IMAG(K)):FLT DEC(5) F):CPLX FLT DEC(5) F):CPLX FLT DEC(5) F))):FLT BIN(24) F, cvt(IMAG(once(CFN((cvt(REAL(K)):FLT DEC(5) F, cvt(IMAG(K)):FLT DEC(5) F):CPLX FLT DEC(5) F):CPLX FLT DEC(5) F))):FLT BIN(24) F):CPLX FLT BIN(24) F
+19:5     Z = ((SINH(REAL(Y)):FLT BIN(24) F * COS(IMAG(Y)):FLT BIN(24) F):FLT BIN(24) F, (COSH(REAL(Y)):FLT BIN(24) F * SIN(IMAG(Y)):FLT BIN(24) F):FLT BIN(24) F):CPLX FLT BIN(24) F
+20:5     Z = ((SIN(once((2.0000000E+00:FLT BIN(24) F * REAL(Y)):FLT BIN(24) F)):FLT BIN(24) F / once((COS(once((2.0000000E+00:FLT BIN(24) F * REAL(Y)):FLT BIN(24) F)):FLT BIN(24) F + COSH(once((2.0000000E+00:FLT BIN(24) F * IMAG(Y)):FLT BIN(24) F)):FLT BIN(24) F):FLT BIN(24) F)):FLT BIN(24) F, (SINH(once((2.0000000E+00:FLT BIN(24) F * IMAG(Y)):FLT BIN(24) F)):FLT BIN(24) F / once((COS(once((2.0000000E+00:FLT BIN(24) F * REAL(Y)):FLT BIN(24) F)):FLT BIN(24) F + COSH(once((2.0000000E+00:FLT BIN(24) F * IMAG(Y)):FLT BIN(24) F)):FLT BIN(24) F):FLT BIN(24) F)):FLT BIN(24) F):CPLX FLT BIN(24) F
+21:5     Z = ((REAL(once(CFN(CDIV(((1.0000000E+00:FLT BIN(24) F + REAL(Y)):FLT BIN(24) F, IMAG(Y)):CPLX FLT BIN(24) F, ((1.0000000E+00:FLT BIN(24) F - REAL(Y)):FLT BIN(24) F, (-IMAG(Y)):FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F)) / 2.0000000E+00:FLT BIN(24) F):FLT BIN(24) F, (IMAG(once(CFN(CDIV(((1.0000000E+00:FLT BIN(24) F + REAL(Y)):FLT BIN(24) F, IMAG(Y)):CPLX FLT BIN(24) F, ((1.0000000E+00:FLT BIN(24) F - REAL(Y)):FLT BIN(24) F, (-IMAG(Y)):FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F)) / 2.0000000E+00:FLT BIN(24) F):FLT BIN(24) F):CPLX FLT BIN(24) F
+22:5     Z = ((IMAG(once(CFN(CDIV(((1.0000000E+00:FLT BIN(24) F + (-IMAG(Y)):FLT BIN(24) F):FLT BIN(24) F, REAL(Y)):CPLX FLT BIN(24) F, ((1.0000000E+00:FLT BIN(24) F - (-IMAG(Y)):FLT BIN(24) F):FLT BIN(24) F, (-REAL(Y)):FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F)) / 2.0000000E+00:FLT BIN(24) F):FLT BIN(24) F, (-(REAL(once(CFN(CDIV(((1.0000000E+00:FLT BIN(24) F + (-IMAG(Y)):FLT BIN(24) F):FLT BIN(24) F, REAL(Y)):CPLX FLT BIN(24) F, ((1.0000000E+00:FLT BIN(24) F - (-IMAG(Y)):FLT BIN(24) F):FLT BIN(24) F, (-REAL(Y)):FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F):CPLX FLT BIN(24) F)) / 2.0000000E+00:FLT BIN(24) F):FLT BIN(24) F):FLT BIN(24) F):CPLX FLT BIN(24) F
+29:1   END CPLXF
+--- messages
+24:14 COMPLEXUSE a complex value isn't allowed as an argument of ACOS
+25:14 COMPLEXUSE a complex value isn't allowed as an argument of ATAN with two arguments
+26:13 COMPLEXUSE a complex value isn't allowed as MAX's argument
+27:17 COMPLEXUSE a complex value isn't allowed as COMPLEX's argument
+28:5 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value

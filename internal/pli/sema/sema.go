@@ -823,6 +823,14 @@ func (a *analyzer) target(e ast.Expr) Expr {
 			return nil
 		case *StringOf:
 			return a.overlayTarget(r, r.Of)
+		case *Part:
+			// IBM's REAL and IMAG pseudovariables of a complex
+			// reference (a govax extension, complexfns.go).
+			if t := partTarget(r.Of); t != nil && a.writable(t.sym, t.expr) {
+				return r
+			}
+
+			a.report("NOTVARIABLE", e.Position(), "this", "an expression")
 		case *broken:
 		default:
 			a.report("NOTVARIABLE", e.Position(), "this", "an expression")
@@ -1109,7 +1117,7 @@ func (a *analyzer) controlled(stmt *Do, s *ast.Do) bool {
 
 			ok = false
 		case t.IsComplex():
-			a.report("COMPLEXUSE", r.Position(), "a DO's control variable")
+			a.report("COMPLEXUSE", r.Position(), "as a DO's control variable")
 
 			ok = false
 		case !t.IsArithmetic() && !(repeat && (computational(t) || t.IsLocator())):

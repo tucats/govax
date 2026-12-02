@@ -63,7 +63,26 @@ func (a *analyzer) mathBuiltin(c *builtinCall, fn Fn) Expr {
 		return &broken{pos: c.pos}
 	}
 
-	args, good := a.arithArgs(c, len(c.args))
+	// A complex argument (IBM's, a govax extension: complexfns.go).
+	first := a.numericArg(c, 0)
+	if first.Type().IsComplex() {
+		if len(c.args) > 1 {
+			a.report("COMPLEXUSE", first.Position(), "as an argument of "+c.name+" with two arguments")
+
+			return &broken{pos: c.pos}
+		}
+
+		return a.complexMathBuiltin(c, fn, first)
+	}
+
+	args := []Expr{first}
+	good := first.Type().Kind != Invalid
+
+	for i := 1; i < len(c.args); i++ {
+		args = append(args, a.arithArg(c, i))
+		good = good && args[i].Type().Kind != Invalid
+	}
+
 	if !good {
 		return &broken{pos: c.pos}
 	}

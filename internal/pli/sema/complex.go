@@ -433,7 +433,7 @@ func (a *analyzer) complexNeg(e Expr, pos source.Pos) Expr {
 // both are equal, ^= when either differs; anything else COMPLEXUSE.
 func (a *analyzer) complexCompare(opPos source.Pos, op Op, left, right Expr) Expr {
 	if op != Eq && op != Ne {
-		a.report("COMPLEXUSE", opPos, "compared by "+op.String())
+		a.report("COMPLEXUSE", opPos, "in a comparison by "+op.String())
 
 		return &broken{pos: left.Position()}
 	}

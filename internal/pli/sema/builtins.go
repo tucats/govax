@@ -48,6 +48,8 @@ func init() {
 		"REVERSE", "INDEXR", "SEARCHR", "VERIFYR", "TALLY", "MAXLENGTH", "DATETIME",
 		// IBM's integer and arithmetic built-ins (ibmints.go).
 		"REM", "IAND", "IOR", "IEOR", "INOT", "ISLL", "ISRL", "RAISE2", "PRECISION", "PREC", "SUBTRACT",
+		// IBM's complex built-ins (complexfns.go).
+		"COMPLEX", "CPLX", "REAL", "IMAG", "CONJG",
 	} {
 		builtins[name] = builtinFunction
 	}

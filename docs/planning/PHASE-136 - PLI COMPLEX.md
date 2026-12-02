@@ -1,6 +1,6 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtasks 1 to 3 done);
+**Status:** under way 2026-12-02 (subtasks 1 to 4 done);
 planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
@@ -103,6 +103,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
    (done 2026-12-02)
 3. **Arithmetic and comparisons**, FLOAT then FIXED. (done 2026-12-02)
 4. **Built-ins and pseudovariables**, and the mathematical built-ins.
+   (done 2026-12-02)
 5. **Complex H_floating routines** in the run-time library.
 6. **Conversions**, strings included.
 7. **Stream I/O**: LIST, EDIT's C item, DATA.
@@ -161,6 +162,22 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   doubled (a D or G complex result through a hidden first argument).
   BUILDPLIGRTL.COM assembles the new module; PCALC.EXE rebuilt for the
   GSMATCH. Tests: sema golden `complexarith`, corpus `cplxarith`.
+- **2026-12-02:** Subtask 4, the built-ins (sema's `complexfns.go`).
+  COMPLEX and CPLX (two real arguments, their common base and scale, IBM's
+  FIXED precision: the sum's without its carry digit), REAL and IMAG (a
+  real argument's parts itself and 0), both pseudovariables of a complex
+  variable or element (a `Part` as the target), CONJG, and ABS: complex
+  FLOAT by a `BuiltinCall` of FnAbs that the IR lowers to MTH$CABS's kind
+  (PLIG$CHABS for H), complex FIXED in FLOAT of its base and precision,
+  truncated to FIXED(min(31,p+1),q). SQRT, EXP, LOG, SIN, and COS are a
+  `ComplexOp` of MTH$Cx (`ir.ComplexFunction` names the routine); TAN,
+  SINH, COSH, TANH, ATANH, and ATAN are written from real functions and
+  complex operations as A.11's decision 4 has them, so they work in every
+  format at once. Any other built-in given a complex argument, and ATAN
+  with two arguments, is COMPLEXUSE (worded now "a complex value isn't
+  allowed %s"). The functions of complex constants aren't folded (no
+  complex model in `mthfn`). Tests: sema golden `complexfns`, corpus
+  `cplxfns` (D_floating, six decimals, checked against Python's cmath).
 
 # Part A — the survey (2026-12-02)
 

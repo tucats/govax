@@ -37,6 +37,6 @@
 31:5     Z = (cvt((REAL(Y) + cvt(cvt('A':CHAR(1)):DEC(31)):FLT BIN(53) D):FLT BIN(53) D):FLT BIN(24) F, cvt(cvt(IMAG(Y)):FLT BIN(53) D):FLT BIN(24) F):CPLX FLT BIN(24) F
 32:1   END CPLXA
 --- messages
-30:11 COMPLEXUSE a complex value can't be compared by >
+30:11 COMPLEXUSE a complex value isn't allowed in a comparison by >
 31:13 NOTARITH this CHARACTER(1) value is converted to FIXED DECIMAL(31) as an operand of +
 31:13 CONSTCONV the constant 'A' can't be converted to FIXED DECIMAL(31), so the conversion will fail when the program runs

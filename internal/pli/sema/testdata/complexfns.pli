@@ -1,0 +1,29 @@
+CPLXF: PROCEDURE OPTIONS(MAIN);
+    /* the built-ins of complex data (PHASE-136's A.5) */
+    DECLARE (Y, Z) COMPLEX FLOAT BINARY(24), K COMPLEX FIXED DECIMAL(5,1);
+    DECLARE R FLOAT BINARY(24), J FIXED BINARY(15), D FIXED DECIMAL(9,2);
+    R = REAL(Y);
+    R = IMAG(Y);
+    R = REAL(3+4I);
+    R = IMAG(R);
+    Z = CONJG(Y);
+    Z = CONJG(R);
+    Z = COMPLEX(R, 2);
+    K = CPLX(1.5, 22);
+    REAL(Z) = 1;
+    IMAG(Z) = R;
+    R = ABS(Y);
+    D = ABS(K);
+    Z = SQRT(Y);
+    Z = EXP(K);
+    Z = SINH(Y);
+    Z = TAN(Y);
+    Z = ATANH(Y);
+    Z = ATAN(Y);
+    /* refused */
+    Z = ACOS(Y);
+    R = ATAN(Y, R);
+    R = MAX(Y, R);
+    Z = COMPLEX(Y, R);
+    IMAG(R) = 1;
+END CPLXF;

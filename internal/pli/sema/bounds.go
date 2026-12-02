@@ -15,9 +15,10 @@ import "math/big"
 // their own.) A call by the abbreviation is the built-in's under its full
 // name, which its messages then use.
 var builtinAliases = map[string]string{
-	"BIN": "BINARY",
-	"DEC": "DECIMAL",
-	"DIM": "DIMENSION",
+	"BIN":  "BINARY",
+	"DEC":  "DECIMAL",
+	"DIM":  "DIMENSION",
+	"CPLX": "COMPLEX", // IBM's, a govax extension
 }
 
 // boundBuiltins are the array built-ins this file types, by name.
