@@ -122,7 +122,7 @@ func (l *lowerer) arrayShape(r *sema.Ref) (lower, upper, extent []Value) {
 		return lower, upper, extent
 	}
 
-	info := l.starInfo(r.Sym)
+	info := l.arrayInfo(r.Sym)
 
 	for k := range n {
 		lower[k] = &Load{From: l.descField(info, dscM1+4*n+8*k), W: Long}
@@ -189,6 +189,13 @@ func (l *lowerer) copyArray(to, from *sema.Ref) {
 	size := to.Sym.Type.Size()
 
 	l.eachArrayElement([]*sema.Ref{to, from}, nil, "each element of "+to.Sym.QualifiedName(), func(at []Mem, _ Value, _ []Value) {
+		if starString(to.Sym) || starString(from.Sym) {
+			// Strings of computed lengths, padded or cut to the target's.
+			l.storeText(at[0], to.Sym.Type, l.textAt(at[1], from.Sym.Type))
+
+			return
+		}
+
 		l.add(&Move{To: Text{At: at[0], Length: size}, From: Text{At: at[1], Length: size}})
 	})
 }

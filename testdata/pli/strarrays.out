@@ -1,0 +1,15 @@
+A: ABC/XY /ABC (3)
+C: XLON *    LONG *   
+equal: 1, C(3) > C(2): 1
+T:<PQ><R ><ST><UV><Y ><Z >
+K(1)='-  '      K(2)='-  ';
+XYZ     Q  
+K: XYZ/Q  /3
+inner: Z /Q  .
+T(2,3): HI.
+K(1): NEW
+SHOW: 4 of 4: [XLON] [*   ] [LONG] [*   ]
+C(1) after SHOW: ZZZZ
+SHOW: 3 of 5: [ONE  ] [TWO  ] [THREE]
+WORDS: ZZZZZ TWO   THREE
+  $STATUS == "%X00000001"

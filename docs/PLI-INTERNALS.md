@@ -3756,3 +3756,71 @@ so `alignedCopy` copies it into an aligned temporary first: a dummy
 argument, so the callee's changes go nowhere, as with any dummy. And
 `DESCRIPTOR(A)` of a whole array, which had been NOTIMPL for every array,
 became the same descriptor a `*` parameter receives.
+
+### 19.3 Computed extents in strings, areas, and the other storage classes
+
+The class A descriptor that a block keeps for an AUTOMATIC array of
+computed bounds turned out to carry everything three more forms need.
+
+**Arrays of strings of a computed length.** `DECLARE A(N) CHARACTER(L)`
+has elements whose size nobody knows when compiling, and that is true
+even when its bounds are constants: its stride, size, and A0 all depend
+on L. So sema makes any AUTOMATIC array of CHARACTER(L), L an
+expression, an array of computed bounds (`Array.Dynamic`; constant
+bounds are simply computed as themselves), and the entry code
+(`fillDescriptor`, `ir/lowerdynamic.go`) computes L into the
+descriptor's `DSC$W_LENGTH` before anything that needs an element's
+size. Every place that counted in a constant element size now asks
+`elementLength`, which loads that word. A parameter `X(*) CHARACTER(*)`
+is the same with its argument's descriptor, and so takes any array of
+fixed strings. Before this, `DECLARE A(4) CHARACTER(N)` wasn't refused:
+its elements were laid out as eight-byte CHARACTER(*) slots, and the
+compiler failed on the first assignment to one (COMPILERBUG).
+
+The element itself is a CHARACTER(*) string, sema's `Star` type, and a
+Star string's place has always been a slot holding its address and its
+length, the form a CHARACTER(*) parameter's slot has. So
+`stringElement` (`ir/lowerstrarray.go`) computes the element's address
+into an eight-byte temporary with the length after it, and from there
+every reader and writer of a CHARACTER(*) string works unchanged. One
+didn't: `itemAt`, which makes a stream item's descriptor, tested
+`Varying` before `Star` (a Star type is Varying too, for the rules that
+need only a run-time length), so `PUT LIST` of a whole array read a
+length word that isn't there.
+
+**DEFINED arrays.** The manual (9.7) says a defined variable's extent is
+determined at block activation while its base is interpreted at each
+reference. That is the AUTOMATIC array's entry code without the
+storage: the descriptor is filled at entry, and the A0 slot keeps A0's
+distance from the first element instead of an address. A reference adds
+the base's address, found now (`definedA0`), and passing the array to a
+`*` parameter fills the descriptor's pointer and A0 first. A whole-array
+walk over an array defined on an element, `DEFINED(B(I))`, found a
+latent defect: `nthElement` set the place's index to the element number,
+replacing B(I)'s own index. An indexed place is now turned into an
+address held in a temporary first.
+
+**CONTROLLED arrays.** Each ALLOCATE evaluates the bounds (10.1.1) and
+each generation keeps its own, so the descriptor lives in the
+generation, between its header and its elements
+(`ir/lowerctlarray.go`): ALLOCATE fills a descriptor in a temporary,
+pushes a generation big enough for it and the elements, and copies it
+in. A reference loads the newest generation's descriptor address into a
+temporary and then behaves exactly as a `*` parameter does, strides
+worked out by rows on the spot. `arrayInfo` chooses between that and the
+frame's own slots (`starInfo`), which can't be used for a controlled
+array: its references may be in procedures that aren't nested in the
+one whose frame would hold them.
+
+**Areas.** An `AREA(*)` parameter is a Star area (`Type{AreaValue,
+Star}`), whose slot already had BASED `AREA(N)`'s form, address and
+extent. What was missing was the descriptor, and the User's Manual's
+own ALLOCATE_IN_AREA says what it is: it declares the parameter as a
+structure of a `FIXED BINARY(15)` size, a filler word, and a pointer. So
+`areaDesc` builds an eight-byte descriptor with the extent in
+`DSC$W_LENGTH` (class S and type Z are govax's guesses: the sample reads
+neither), and the entry code reads the word zero-extended (`Field`, an
+EXTZV), since an area may be up to 65,535 bytes there. An AUTOMATIC
+`AREA(N)` joined the run-time extent strings' entry code, its first
+longword cleared when it has one. A Star area's `Size` became 8, its
+slot's, as a Star string's always was.

@@ -832,13 +832,14 @@ func (l *lowerer) generation(sym *sema.Symbol) Mem {
 		major = sym.Member.Major
 	}
 
-	t := l.newest(major)
-	l.add(&When{
-		If:   &Cmp{Rel: Eq, Left: &Load{From: t, W: Long}, Right: &Const{Value: 0, W: Long}},
-		Then: []Stmt{&Call{Routine: ErrorRoutine, Args: []Value{&Const{Value: ErrorNoGeneration, W: Long}}}},
-	})
-
+	t := l.checkedNewest(major)
 	offset, bit := memberPlace(sym)
+
+	if controlledArray(major) {
+		// An array whose bounds are computed: its elements after its
+		// generation's descriptor (lowerctlarray.go).
+		offset += descBytes(len(major.Array.Bounds))
+	}
 
 	if sym.Type.Star {
 		place := Mem{Slot: l.temporary(Temporary, 8, "a controlled string's address and length")}
@@ -851,14 +852,45 @@ func (l *lowerer) generation(sym *sema.Symbol) Mem {
 	return Mem{Slot: t.Slot, Deferred: true, Offset: genHeader + offset, Bit: bit}
 }
 
+// checkedNewest is a controlled variable's newest generation's header,
+// loaded into a temporary (newest); with none it is the ERROR condition
+// (PLIG$ERROR code 5).
+func (l *lowerer) checkedNewest(sym *sema.Symbol) Mem {
+	t := l.newest(sym)
+	l.add(&When{
+		If:   &Cmp{Rel: Eq, Left: &Load{From: t, W: Long}, Right: &Const{Value: 0, W: Long}},
+		Then: []Stmt{&Call{Routine: ErrorRoutine, Args: []Value{&Const{Value: ErrorNoGeneration, W: Long}}}},
+	})
+
+	return t
+}
+
 // allocateGeneration lowers ALLOCATE of a controlled variable: a block of
 // the variable's size and the header, linked to the generation before it,
 // counted, and made the newest.
 func (l *lowerer) allocateGeneration(s *sema.Allocate) {
 	sym := s.Sym
+
+	if controlledArray(sym) {
+		l.allocateArrayGeneration(sym)
+
+		return
+	}
+
 	size := Mem{Slot: l.temporary(Temporary, 4, "the generation's length")}
 	l.add(&Assign{To: size, Value: l.long(s.Size)})
 
+	block := l.pushGeneration(sym, size)
+
+	if t := sym.Type; t.Kind == sema.AreaValue && (t.Star || t.Length >= 4) && sym.Array == nil {
+		l.zeroArea(Mem{Slot: block.Slot, Deferred: true, Offset: genHeader})
+	}
+}
+
+// pushGeneration makes a controlled variable's new generation of size
+// bytes and the header, linked to the generation before it, counted, and
+// made the newest; it returns the temporary holding its header's address.
+func (l *lowerer) pushGeneration(sym *sema.Symbol, size Mem) Mem {
 	block := Mem{Slot: l.temporary(Temporary, 4, "the new generation")}
 	total := &Op{Kind: Add, Left: &Load{From: size, W: Long}, Right: &Const{Value: genHeader, W: Long}}
 	l.add(&Call{Routine: AllocateRoutine, Args: []Value{total}, Result: &block})
@@ -876,9 +908,7 @@ func (l *lowerer) allocateGeneration(s *sema.Allocate) {
 	l.add(&Assign{To: header(genExtent), Value: &Load{From: size, W: Long}})
 	l.add(&Assign{To: l.varMem(sym), Value: &Load{From: block, W: Long}})
 
-	if t := sym.Type; t.Kind == sema.AreaValue && (t.Star || t.Length >= 4) && sym.Array == nil {
-		l.zeroArea(header(genHeader))
-	}
+	return block
 }
 
 // freeGeneration lowers FREE of a controlled variable: its newest
@@ -1260,6 +1290,14 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 		pointer := deferred
 		pointer.Offset = 4
 		l.add(&Assign{To: Mem{Slot: slot}, Value: &Load{From: pointer, W: Long}})
+
+		if sym.Type.Kind == sema.AreaValue {
+			// An AREA(*)'s extent, DSC$W_LENGTH unsigned: up to 65,535.
+			l.add(&Assign{To: Mem{Slot: slot, Offset: 4}, Value: &Field{At: deferred, Size: &Const{Value: 16, W: Long}}})
+
+			continue
+		}
+
 		l.add(&Assign{To: Mem{Slot: slot, Offset: 4}, Value: &Convert{To: Long, From: &Load{From: deferred, W: Word}}})
 
 		if sym.Type.Kind == sema.Bit {
@@ -1302,13 +1340,14 @@ func (l *lowerer) paramSlot(sym *sema.Symbol) *Slot {
 	return slot
 }
 
-// runTimeExtents lays out a block's AUTOMATIC CHARACTER(n) strings whose n
-// is an expression (A.7): n computed (a negative one made 0), and that
-// many bytes made on the stack for the block's life, their address and
-// length in the variable's slot.
+// runTimeExtents lays out a block's AUTOMATIC CHARACTER(n) strings and
+// AREA(n) areas whose n is an expression (A.7): n computed (a negative
+// one made 0), and that many bytes made on the stack for the block's
+// life, their address and length in the variable's slot; an area's first
+// longword made zero.
 func (l *lowerer) runTimeExtents(b *sema.Block) {
 	for _, sym := range b.Symbols {
-		if sym.Extent == nil || sym.Home() != sema.FrameHome {
+		if sym.Extent == nil || sym.Home() != sema.FrameHome || sym.Array != nil {
 			continue
 		}
 
@@ -1320,7 +1359,43 @@ func (l *lowerer) runTimeExtents(b *sema.Block) {
 			Then: []Stmt{&Assign{To: length, Value: &Const{Value: 0, W: Long}}},
 		})
 		l.add(&StackAlloc{Size: &Load{From: length, W: Long}, To: Mem{Slot: slot}})
+
+		if sym.Type.Kind == sema.AreaValue {
+			// An area made now has its first longword zero (9.5.1.2),
+			// when it has one.
+			l.add(&When{
+				If:   &Cmp{Rel: Ge, Left: &Load{From: length, W: Long}, Right: &Const{Value: 4, W: Long}},
+				Then: []Stmt{&Assign{To: Mem{Slot: slot, Deferred: true}, Value: &Const{Value: 0, W: Long}}},
+			})
+		}
 	}
+}
+
+// areaDesc is an area's argument to an AREA(*) parameter: the address of
+// a descriptor of it, made now, DSC$W_LENGTH its extent (a word, sema
+// having seen that a constant one fits) and DSC$A_POINTER its address,
+// as the User's Manual's ALLOCATE_IN_AREA reads it. Its class and type
+// are S and Z, govax's choice (unconfirmed: the manual reads only the
+// length and the pointer).
+func (l *lowerer) areaDesc(v sema.Expr) Value {
+	at := l.placeOf(v)
+	t := v.Type()
+
+	var extent Value = &Const{Value: int64(t.Length), W: Long}
+	if t.Star {
+		extent = &Load{From: Mem{Slot: at.Slot, Offset: at.Offset + 4, Frame: at.Frame}, W: Long}
+	}
+
+	d := Descriptor{Class: ClassS, Dtype: DtypeZ}
+	slot := l.temporary(DescriptorSlot, d.Size(), "an area's descriptor")
+	held := Mem{Slot: l.temporary(Temporary, 4, "an area's extent")}
+
+	l.add(&Move{To: Text{At: Mem{Slot: slot}, Length: d.Size()}, From: Text{At: Mem{Datum: l.descriptor(d)}, Length: d.Size()}})
+	l.add(&Assign{To: held, Value: extent})
+	l.add(&Move{To: Text{At: Mem{Slot: slot}, Length: 2}, From: Text{At: held, Length: 2}})
+	l.add(&Assign{To: Mem{Slot: slot, Offset: 4}, Value: &Addr{Of: at}})
+
+	return &Addr{Of: Mem{Slot: slot}}
 }
 
 // arguments are a call's arguments, each an address (13.1.8.2): a variable
@@ -1348,6 +1423,8 @@ func (l *lowerer) arguments(args []*sema.Argument) []Value {
 			values[i] = &Addr{Of: l.dummy(arg.Value, *arg.As)}
 		case arg.Param.Pass == sema.PassAny:
 			values[i] = &Addr{Of: l.placeOf(arg.Value)}
+		case pt.Star && pt.Kind == sema.AreaValue:
+			values[i] = l.areaDesc(arg.Value)
 		case pt.Star && pt.Kind == sema.Bit && arg.ByRef:
 			values[i] = l.bitDesc(l.bitsOf(arg.Value))
 		case pt.Star && pt.Kind == sema.Bit:

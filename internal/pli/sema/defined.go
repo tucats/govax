@@ -49,6 +49,17 @@ func (a *analyzer) defineOf(sym *Symbol) bool {
 
 	self := &Ref{Sym: sym, Pos: sym.Pos}
 	matched := sameDefined(self, base)
+	dynamic := sym.Array != nil && sym.Array.Dynamic
+
+	if dynamic {
+		// An array whose bounds are computed matches a base of its
+		// elements' type, or of its structure's shape, or of the same kind
+		// of string overlay defining.
+		b := nodeOf(base)
+		matched = bt == sym.Type && bt.Kind != Structure ||
+			sym.IsStructure() && b.IsStructure() && shapeKey(sym) == shapeKey(b) ||
+			overlayOf(self) != Invalid && overlayOf(self) == overlayOf(base)
+	}
 
 	if set.Position != nil {
 		if !matched || overlayOf(self) == Invalid {
@@ -63,6 +74,19 @@ func (a *analyzer) defineOf(sym *Symbol) bool {
 
 			return false
 		}
+	}
+
+	if dynamic {
+		// Whether it fits in its base is the program's to see to: its
+		// bounds aren't known until its block starts (govax's choice,
+		// unconfirmed: 9.7 names no check).
+		if !matched {
+			a.report("DEFMATCH", sym.Pos, sym.Name)
+		}
+
+		sym.Defined = base
+
+		return true
 	}
 
 	// It must fit in its base, from a constant position on (a byte's, or

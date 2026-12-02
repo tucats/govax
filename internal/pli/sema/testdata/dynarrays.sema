@@ -9,7 +9,7 @@
 13:55    DIM  built-in  contextual
 24:9     SIZE  built-in  contextual
 3:5      CALL P(dummy 3:DEC(1))
-4:1      PROCEDURE P frame 32
+4:1      PROCEDURE P frame 36
 5:13       M  parameter  [FIXED BINARY(31,0) INTERNAL]
 5:33       Q  POINTER  at -4
 6:13       A  (1:M, 0:(M + 1)) FLOAT BINARY(53)  computed at entry  at -8
@@ -23,7 +23,7 @@
 8:43       X  (1:M) FIXED BINARY(31)  computed at each reference  based
 9:13       I  (1:M) FIXED BINARY(31)  computed at entry  at -32  INITIAL((3) 0:BIN(5))
 9:51       BB  (broken)  [(1:M) BIT(1) AUTOMATIC INTERNAL]
-9:65       CS  (broken)  [(1:M) CHARACTER(M) AUTOMATIC INTERNAL]
+9:65       CS  (1:M) CHARACTER(*)  computed at entry  at -36
 10:15      T2  (broken)  [1 (1:M) AUTOMATIC INTERNAL]
 10:24        2 U  (broken)  +0  [2 FIXED BINARY(31,0)]
 10:46        2 W  (broken)  [2 (1:M) FIXED BINARY(31,0)]
@@ -41,11 +41,10 @@
 --- messages
 8:13 BOUNDCONST the bounds of S must be integer constants, since it is STATIC (10.1.1)
 9:51 NOTIMPL an array of unaligned bit strings whose bounds aren't constants is not implemented yet
-9:65 NOTIMPL an array of strings whose length is computed, with bounds that aren't constants is not implemented yet
 10:46 NOTIMPL a structure's member whose bounds aren't constants is not implemented yet
 15:12 SUBRANGE the subscript 3 is outside dimension 2 of T.W, whose bounds are 1:2
 18:14 TOPOLOGY argument 1 of CON must be an array or structure of its parameter's shape (13.1.8.2)
 21:9 ARRAYASSIGN the array C can be assigned only to an array with the same type and bounds (10.1.4)
-22:14 NOTIMPL a whole array whose bounds aren't constants used here (its elements, an argument, a scalar assigned to it, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
+22:14 NOTIMPL a whole array whose bounds or elements' length are known only when the program runs, used here (its elements, an argument, an assignment, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
 23:5 NOTIMPL a whole array of structures whose bounds aren't constants as a target (its elements are) is not implemented yet
-24:14 NOTIMPL a whole array whose bounds aren't constants used here (its elements, an argument, a scalar assigned to it, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet
+24:14 NOTIMPL a whole array whose bounds or elements' length are known only when the program runs, used here (its elements, an argument, an assignment, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are) is not implemented yet

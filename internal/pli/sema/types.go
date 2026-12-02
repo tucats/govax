@@ -331,6 +331,10 @@ func (t Type) Size() int {
 	case PointerValue, OffsetValue, FileValue:
 		return 4
 	case AreaValue:
+		if t.Star {
+			return 8 // its address and its extent
+		}
+
 		return t.Length
 	}
 

@@ -4,7 +4,7 @@ AREAS: PROCEDURE OPTIONS(MAIN);
             E AREA(N), F AREA(N) BASED(P), G AREA(2),
             (O, O2) OFFSET(A), U OFFSET, X OFFSET(N),
             V FIXED BINARY(31) BASED(O), W FIXED BINARY(31) BASED(U),
-            (P, Q) POINTER;
+            (P, Q) POINTER, BIG AREA(70000);
     A = B;
     A = C;
     N = A;
@@ -22,4 +22,16 @@ AREAS: PROCEDURE OPTIONS(MAIN);
     O = OFFSET(O, A);
     P = POINTER(O, N);
     P = X;
+    CALL STAR(A);
+    CALL STAR(F);
+    CALL STAR(BIG);
+    CALL STAR(N);
+STAR: PROCEDURE(R);
+    DECLARE R AREA(*), S AREA(*) BASED(P), RO OFFSET(R),
+            T(2) AREA(*);
+    RO = OFFSET(P, R);
+    N = SIZE(R);
+    R = A;
+    CALL STAR(R);
+END STAR;
 END AREAS;

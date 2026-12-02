@@ -261,12 +261,21 @@ func (a *analyzer) allocateStmt(base StmtBase, s *ast.Allocate) Stmt {
 		stmt.Size, stmt.Refers = referSize(sym), a.referInits(sym)
 	}
 
-	// A controlled variable's generation goes on its own stack (9.6).
+	// A controlled variable's generation goes on its own stack (9.6); an
+	// array's computed bounds are evaluated for it now (10.1.1), the names
+	// in them reached from here.
 	if sym.Home() == ControlledHome {
 		if s.Set != nil {
 			a.report("CTLSET", s.Set.Position(), sym.Name)
 
 			return nil
+		}
+
+		if arr := sym.Array; arr != nil && arr.Dynamic {
+			for k := range arr.Lower {
+				a.usesLocator(arr.Lower[k])
+				a.usesLocator(arr.Upper[k])
+			}
 		}
 
 		return stmt

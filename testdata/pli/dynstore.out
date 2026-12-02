@@ -1,0 +1,15 @@
+D:   50 120 4
+E at 5:   50  90
+E at 7:   70
+STARS:   50 0 3 3
+B:   10  -1  30  40  50  60   0   0   0   0   0 120
+A:  2 2  1  1  1  1
+A:  1 3  7  7 21  7  7  7
+STARS:   21 1 3 2
+S:  400 AB 4
+R: 100 first longword 0, USE:   100, NODE.V: 8 at 8, DEEPER:   100
+R:   2, USE:     2, DEEPER:     2
+areas:  64  30000
+SMALL, USE:    64, NODE.V: 8 at 8, DEEPER:    64
+LARGE, USE: 30000, NODE.V: 8 at 8, DEEPER: 30000
+  $STATUS == "%X00000001"

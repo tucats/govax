@@ -1,25 +1,28 @@
 -      FILE BLOCK
 2:1      AREAS  entry  external
-2:1    PROCEDURE AREAS OPTIONS(MAIN) frame 1436
+2:1    PROCEDURE AREAS OPTIONS(MAIN) frame 71444
 3:14     A  AREA(100)  at -104
 3:17     B  AREA(100)  at -204
 3:31     C  AREA(200)  at -404
 3:44     D  AREA(1000)  at -1404
 3:52     N  FIXED BINARY(31)  at -1408
-4:13     E  (broken)  [AREA(N) AUTOMATIC INTERNAL]
+4:13     E  AREA(*)  at -1416
 4:24     F  AREA(*)  based
-4:44     G  AREA(2)  at -1412
-5:14     O  OFFSET  at -1416
-5:17     O2  OFFSET  at -1420
-5:32     U  OFFSET  at -1424
-5:42     X  OFFSET  at -1428
+4:44     G  AREA(2)  at -1420
+5:14     O  OFFSET  at -1424
+5:17     O2  OFFSET  at -1428
+5:32     U  OFFSET  at -1432
+5:42     X  OFFSET  at -1436
 6:13     V  FIXED BINARY(31)  based
 6:42     W  FIXED BINARY(31)  based
-7:14     P  POINTER  at -1432
-7:17     Q  POINTER  at -1436
+7:14     P  POINTER  at -1440
+7:17     Q  POINTER  at -1444
+7:29     BIG  AREA(70000)  at -71444
+29:1     STAR  entry
 17:9     NULL  built-in  contextual
 20:9     POINTER  built-in  contextual
 21:9     OFFSET  built-in  contextual
+33:9     SIZE  built-in  contextual
 8:5      A = B
 12:5     P = POINTER(O, A)
 13:5     O = OFFSET(P, A)
@@ -29,9 +32,21 @@
 18:24      N = POINTER(O, A)->V
 20:5     P = POINTER(O, A)
 21:5     O = OFFSET(P, A)
-25:1   END AREAS
+25:5     CALL STAR(A)
+26:5     CALL STAR(P->F)
+29:1     PROCEDURE STAR frame 4
+30:13      R  parameter  [AREA(*) INTERNAL]
+30:24      S  (broken)  [AREA(*) BASED(P) (broken)]
+30:44      RO  OFFSET  at -4
+31:13      T  (broken)  [(2) AREA(*) (broken)]
+32:5       RO = OFFSET(P, R)
+33:5       N = SIZE(R):BIN(31)
+35:5       CALL STAR(R)
+36:1     END STAR
+37:1   END AREAS
 --- messages
-4:13 NOTIMPL an AREA whose extent isn't a constant, unless it is BASED is not implemented yet
+30:31 STAREXTENT S can't have the extent *: only a parameter or a descriptor can
+31:23 STAREXTENT T can't have the extent *: only a parameter or a descriptor can
 9:9 AREAASSIGN this AREA(200) value can't be given to AREA(100): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
 10:9 AREAASSIGN this AREA(100) value can't be given to FIXED BINARY(31): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
 11:10 AREAUSE an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)
@@ -42,3 +57,6 @@
 23:20 BUILTINTYPE POINTER takes an area, not FIXED BINARY(31)
 5:51 OFFSETAREA X can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
 24:9 OFFSETAREA X can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
+27:15 AREADESC BIG is an area of 70000 bytes, more than an AREA(*) parameter's descriptor can describe: its DSC$W_LENGTH, the extent, is at most 65,535
+28:15 AREAASSIGN this FIXED BINARY(31) value can't be given to AREA(*): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
+34:9 AREAASSIGN this AREA(100) value can't be given to AREA(*): an area is given only an area of its extent, and is in no other expression (9.5.1.2)

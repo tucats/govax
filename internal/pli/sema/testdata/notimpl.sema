@@ -75,7 +75,6 @@
 32:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
 2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
-46:13 NOTIMPL an AREA(*) parameter is not implemented yet
 6:28 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to CHARACTER(4)
 2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
 5:58 IMPLICIT N is used but never declared, and is FIXED BINARY(31) AUTOMATIC

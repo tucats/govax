@@ -431,6 +431,7 @@ var messages = map[string]kind{
 	"ALLOCSET":    {Error, "an ALLOCATE of %s needs SET(pointer): its declaration names no pointer variable to set (9.5.3)"},
 	"OFFSETAREA":  {Error, "%s can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)"},
 	"AREAUSE":     {Error, "an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)"},
+	"AREADESC":    {Error, "%s is an area of %d bytes, more than an AREA(*) parameter's descriptor can describe: its DSC$W_LENGTH, the extent, is at most 65,535"},
 	"AREAASSIGN":  {Error, "this %s value can't be given to %s: an area is given only an area of its extent, and is in no other expression (9.5.1.2)"},
 	"DEFBASE":     {Error, "%s can't be defined on that: a DEFINED variable's base is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)"},
 	"DEFPOSITION": {Error, "%s has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)"},

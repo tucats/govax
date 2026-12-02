@@ -634,6 +634,12 @@ func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 	case sema.Picture:
 		return l.framed(Descriptor{Class: ClassS, Dtype: DtypeT, Length: t.Length}, at)
 	case sema.Character:
+		if t.Star {
+			// A string of a run-time length: its place holds its address
+			// and that length.
+			return l.textItem(l.textAt(at, t))
+		}
+
 		if t.Varying {
 			// The length word is read where it is, with any index the
 			// place has: a descriptor's length can be any value.

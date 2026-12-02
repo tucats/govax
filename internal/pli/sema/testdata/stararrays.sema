@@ -41,7 +41,6 @@
 32:1   END SA
 --- messages
 30:13 NOTIMPL an array of unaligned bit strings with * bounds is not implemented yet
-30:46 NOTIMPL an array of CHARACTER(*) with * bounds is not implemented yet
 11:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
 12:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
 13:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)

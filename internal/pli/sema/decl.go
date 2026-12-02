@@ -212,9 +212,24 @@ func (a *analyzer) settle(sym *Symbol) {
 
 	// An AUTOMATIC array whose bounds the program computes gets them, and
 	// its storage, when its block starts; a BASED one at ALLOCATE and at
-	// each reference (dynamicArray). A CONTROLLED or DEFINED one is
-	// NOTIMPL.
+	// each reference (dynamicArray); a CONTROLLED one at ALLOCATE.
 	dynamic := false
+
+	// An array of CHARACTER(n), n an expression, has elements whose size
+	// is known only when its block starts, so its storage and strides are
+	// too, whatever its bounds: an AUTOMATIC one is laid out at entry as an
+	// array whose bounds are computed (constant ones are computed as
+	// themselves). Any other storage class's is NOTIMPL.
+	if set.Bounds != nil && set.RunTimeExtent && set.Data == CharacterData && !set.Varying && !set.Broken &&
+		sym.Member == nil && !set.RunTimeBounds {
+		if set.Storage == AutomaticStorage {
+			dynamic = true
+		} else {
+			a.notImpl(sym.Pos, "an array of strings whose length is computed, unless it is AUTOMATIC")
+
+			sym.broken = true
+		}
+	}
 
 	if set.RunTimeBounds && !set.Broken {
 		a.boundsLocal(sym)
@@ -222,7 +237,12 @@ func (a *analyzer) settle(sym *Symbol) {
 		switch {
 		case set.Broken:
 			sym.broken = true
-		case set.Storage == AutomaticStorage || set.Storage == BasedStorage && a.referFree(sym, set):
+		case set.Storage == AutomaticStorage || set.Storage == DefinedStorage || set.Storage == ControlledStorage ||
+			set.Storage == BasedStorage && a.referFree(sym, set):
+			// A DEFINED one's bounds are computed at block entry too
+			// (9.7: "the extent of a defined variable is determined at
+			// the time of block activation"), its storage its base's; a
+			// CONTROLLED one's at each ALLOCATE, kept with the generation.
 			dynamic = true
 		case set.Storage == BasedStorage:
 			sym.broken = true
@@ -415,17 +435,25 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.Type = pointerType
 	case set.Data == OffsetData:
 		sym.Type = offsetType
-	case set.Data == AreaData && set.RunTimeExtent && set.Storage == BasedStorage && sym.Member == nil:
+	case set.Data == AreaData && set.RunTimeExtent && sym.Member == nil && set.Bounds == nil &&
+		(set.Storage == BasedStorage || set.Storage == AutomaticStorage):
 		// A BASED AREA(n) with n an expression: its size at ALLOCATE, as a
-		// CHARACTER(N) BASED's.
+		// CHARACTER(N) BASED's; an AUTOMATIC one, at block entry, as an
+		// AUTOMATIC CHARACTER(N)'s, made empty then (9.5.1.2).
 		sym.Type = Type{Kind: AreaValue, Star: true}
 		sym.ExtentAST = set.Extent
+	case set.Data == AreaData && set.StarExtent && set.Bounds == nil:
+		// An AREA(*) parameter: its argument's area, by a descriptor whose
+		// DSC$W_LENGTH is the area's extent, as the User's Manual's
+		// ALLOCATE_IN_AREA reads it; its slot holds the area's address and
+		// that extent, as a BASED AREA(n)'s place does.
+		sym.Type = Type{Kind: AreaValue, Star: true}
 	case set.Data == AreaData && set.StarExtent:
-		a.notImpl(sym.Pos, "an AREA(*) parameter")
+		a.notImpl(sym.Pos, "an array of AREA(*)")
 
 		sym.broken = true
 	case set.Data == AreaData && set.RunTimeExtent:
-		a.notImpl(sym.Pos, "an AREA whose extent isn't a constant, unless it is BASED")
+		a.notImpl(sym.Pos, "an AREA whose extent isn't a constant, unless it is an AUTOMATIC or BASED scalar")
 
 		sym.broken = true
 	case set.Data == AreaData:

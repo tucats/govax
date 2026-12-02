@@ -26,6 +26,10 @@ var offsetType = Type{Kind: OffsetValue}
 // MaxArea is an area's largest extent, in bytes (9.5.1.2).
 const MaxArea = 500_000_000
 
+// MaxAreaDesc is the largest area an AREA(*) parameter can be given: its
+// descriptor's DSC$W_LENGTH, a word, holds the extent (AREADESC).
+const MaxAreaDesc = 65_535
+
 // Relocate is a locator converted between POINTER and OFFSET (9.5.1.2):
 // Of's value, nonzero, plus Area's address (to a pointer, T POINTER) or
 // minus it (to an offset); null stays null.

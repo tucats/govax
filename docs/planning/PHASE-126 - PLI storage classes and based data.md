@@ -435,7 +435,8 @@ with what govax has and the choices this phase makes.
   things stand").
 - The phase's open question, "how ALLOCATE of a CONTROLLED array with
   run-time bounds records them", is answered: in the header, when such
-  arrays come.
+  arrays come. *(Resolved in Phase 135: a class A descriptor after the
+  generation's header, the elements after it.)*
 
 ## A.7 Defined variables (9.7)
 
@@ -566,7 +567,10 @@ The phase is done. Left for later, each where it belongs:
   (assigned, written, SIZE) are NOTIMPL or unchecked.
 - **Computed extents**: AREA(*) parameters, AUTOMATIC areas and DEFINED
   variables of computed extent, and arrays with computed bounds in BASED
-  and CONTROLLED structures, with Phase 125's AUTOMATIC ones.
+  and CONTROLLED structures, with Phase 125's AUTOMATIC ones. *(Resolved
+  in Phase 135, but for DEFINED strings of computed length and arrays of
+  computed bounds as structures' members: AREA(\*) parameters, AUTOMATIC
+  AREA(n), DEFINED and CONTROLLED arrays of computed bounds.)*
 - **An entry point returning another type than its procedure's** (or a
   function entry of a subroutine) is NOTIMPL; a function returning in
   R0:R1 may now have subroutine entry points.
@@ -577,3 +581,5 @@ The phase is done. Left for later, each where it belongs:
 - **Interoperation with real VAX-11 PL/I object code**: govax's heap
   header, generation header, and the AREA(*) descriptor convention aren't
   VMS's PLIRTL's; programs exchange areas through files only as bytes.
+  *(The AREA(\*) descriptor is the User's Manual's since Phase 135: the
+  extent in DSC$W_LENGTH, then the area's address.)*

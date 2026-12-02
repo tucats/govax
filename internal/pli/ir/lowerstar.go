@@ -176,7 +176,7 @@ func (l *lowerer) starEntry(sym *sema.Symbol, slot *Slot, arg Value) {
 // starElem is an element's place in an array with * bounds: A0 indexed by
 // the subscripts times the strides, in elements.
 func (l *lowerer) starElem(e *sema.Elem) Mem {
-	info := l.starInfo(e.Sym)
+	info := l.arrayInfo(e.Sym)
 
 	var index Value
 
@@ -202,7 +202,13 @@ func (l *lowerer) starElem(e *sema.Elem) Mem {
 	}
 
 	m := l.at(info.a0)
-	m.Deferred, m.Index, m.Scale = true, index, e.Sym.Type.Size()
+	m.Deferred = true
+
+	if starString(e.Sym) {
+		return l.stringElement(e.Sym, m, index)
+	}
+
+	m.Index, m.Scale = index, e.Sym.Type.Size()
 
 	return m
 }
@@ -221,7 +227,7 @@ func (l *lowerer) starBound(e *sema.BuiltinCall) Value {
 		sym = sym.Member.Major
 	}
 
-	info := l.starInfo(sym)
+	info := l.arrayInfo(sym)
 	n := len(sym.Array.Bounds)
 	k := int(constValue(e.Args[1].(*sema.Const))) - 1
 
@@ -250,6 +256,22 @@ func (l *lowerer) arrayDescArg(v sema.Expr) Value {
 
 	if sym.Array.Dynamic && sym.Array.AtReference {
 		return l.basedDescArg(v.(*sema.Ref))
+	}
+
+	if sym.Array.Dynamic && sym.Home() == sema.DefinedHome {
+		// Its base's address now, in the descriptor its block made.
+		info := l.starInfo(sym)
+		pointer := l.descField(info, dscPointer)
+		l.add(&Assign{To: pointer, Value: &Addr{Of: l.definedMem(sym)}})
+		l.add(&Assign{To: l.descField(info, dscA0), Value: &Op{Kind: Add, Left: &Load{From: pointer, W: Long},
+			Right: &Load{From: l.at(info.a0), W: Long}}})
+
+		return &Addr{Of: l.at(info.own)}
+	}
+
+	if sym.Array.Dynamic && sym.Home() == sema.ControlledHome {
+		// The newest generation's own descriptor.
+		return &Load{From: l.at(l.controlledInfo(sym).desc), W: Long}
 	}
 
 	if sym.Array.Dynamic {

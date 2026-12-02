@@ -96,6 +96,17 @@ func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argumen
 		return arg, false
 	}
 
+	switch {
+	case pt.Star && pt.Kind == AreaValue && vt.Kind != AreaValue:
+		a.report("AREAASSIGN", v.Position(), vt.String(), pt.String())
+
+		return arg, false
+	case pt.Star && pt.Kind == AreaValue && !vt.Star && vt.Length > MaxAreaDesc:
+		a.report("AREADESC", v.Position(), Expression(v), vt.Length)
+
+		return arg, false
+	}
+
 	valueAgg := isAggregate(v) || vt.Kind == Structure
 	paramAgg := p.Array != nil || p.IsStructure()
 
@@ -124,7 +135,7 @@ func (a *analyzer) argument(name string, n int, x ast.Expr, p *Symbol) (*Argumen
 	// length; a CHARACTER(*) VARYING one's a VARYING copy, its maximum the
 	// value's length.
 	if pt.Star || pt.MaxStar {
-		if vt.Kind != pt.Kind {
+		if vt.Kind != pt.Kind || pt.Kind == AreaValue {
 			a.notImpl(v.Position(), "a "+vt.String()+" argument of a "+pt.String()+" parameter")
 
 			return arg, false
@@ -167,6 +178,9 @@ func byReference(v Expr, pt Type) bool {
 		// BIT(*): any bit-string variable, wherever in a byte it starts,
 		// by a class UBS descriptor.
 		return vt.Kind == Bit && (!vt.Varying || vt.Star)
+	case pt.Star && pt.Kind == AreaValue:
+		// AREA(*): any area variable, by a descriptor of its extent.
+		return vt.Kind == AreaValue
 	case pt.Star:
 		return vt.Kind == Character && (!vt.Varying || vt.Star)
 	case pt.MaxStar:
@@ -198,6 +212,18 @@ func (a *analyzer) extents(block *Block) {
 	}
 }
 
+// starElementOK reports whether an array's elements of type t can be a
+// parameter's with * bounds whose elements are of type p: the same type,
+// or, for a CHARACTER(*) parameter's, any CHARACTER string without a
+// length word, whose length the descriptor's DSC$W_LENGTH gives.
+func starElementOK(t, p Type) bool {
+	if p.Star && p.Kind == Character {
+		return t.Kind == Character && (t.Star || !t.Varying)
+	}
+
+	return t == p
+}
+
 // starArgument matches an argument to a parameter with * bounds: a whole
 // connected array of as many dimensions, its elements of the parameter's
 // type (TOPOLOGY otherwise), passed by a class A descriptor. An array of
@@ -209,7 +235,7 @@ func (a *analyzer) starArgument(name string, n int, v Expr, p *Symbol) (*Argumen
 	sym := nodeOf(v)
 
 	switch {
-	case !isWhole(v) || unconnected(v) || len(sym.Array.Bounds) != len(p.Array.Bounds) || sym.Type != p.Type ||
+	case !isWhole(v) || unconnected(v) || len(sym.Array.Bounds) != len(p.Array.Bounds) || !starElementOK(sym.Type, p.Type) ||
 		sym.IsStructure() != p.IsStructure() || sym.IsStructure() && shapeKey(sym) != shapeKey(p):
 		a.report("TOPOLOGY", v.Position(), n, name)
 

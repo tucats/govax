@@ -38,7 +38,8 @@ import (
 func (l *lowerer) dynamicArrays(b *sema.Block) {
 	for _, sym := range b.Symbols {
 		arr := sym.Array
-		if arr == nil || !arr.Dynamic || sym.Member != nil && sym.Member.Parent != nil || sym.Home() != sema.FrameHome {
+		if arr == nil || !arr.Dynamic || sym.Member != nil && sym.Member.Parent != nil ||
+			sym.Home() != sema.FrameHome && sym.Home() != sema.DefinedHome {
 			continue
 		}
 
@@ -49,9 +50,40 @@ func (l *lowerer) dynamicArrays(b *sema.Block) {
 // dynamicEntry makes one array's descriptor and storage.
 func (l *lowerer) dynamicEntry(sym *sema.Symbol) {
 	info := l.starInfo(sym)
+	origin := l.fillDescriptor(sym, info)
+	field := func(offset int) Mem { return l.descField(info, offset) }
+	long := func(m Mem) Value { return &Load{From: m, W: Long} }
+
+	if sym.Home() == sema.DefinedHome {
+		// A DEFINED array's storage is its base's, found at each
+		// reference (9.7): the A0 slot keeps A0's distance from the
+		// first element, and the descriptor's pointer and A0 are set
+		// when it is passed (definedA0).
+		l.add(&Assign{To: Mem{Slot: info.a0}, Value: &Op{Kind: Sub, Left: &Const{Value: 0, W: Long}, Right: origin}})
+
+		return
+	}
+
+	// That many bytes made on the stack for the block's life, and the
+	// first element's address, in the variable's slot and in
+	// DSC$A_POINTER; A0.
+	slot := l.vars[sym]
+	l.add(&StackAlloc{Size: long(field(dscArsize)), To: Mem{Slot: slot}})
+	l.add(&Assign{To: field(dscPointer), Value: long(Mem{Slot: slot})})
+	l.add(&Assign{To: field(dscA0), Value: &Op{Kind: Sub, Left: long(Mem{Slot: slot}), Right: origin}})
+	l.add(&Assign{To: Mem{Slot: info.a0}, Value: long(field(dscA0))})
+}
+
+// fillDescriptor fills in the class A descriptor info.own of an array
+// whose bounds are computed, from its bound expressions evaluated now:
+// its element's type and size, each dimension's bounds and extent, the
+// strides in elements (info.strides), the count (info.count), and
+// DSC$L_ARSIZE. Its pointer and A0 are its storage's, the caller's to
+// set: it returns the origin, how many bytes A0 is short of the first
+// element.
+func (l *lowerer) fillDescriptor(sym *sema.Symbol, info *starSlots) Value {
 	arr := sym.Array
 	n := len(arr.Bounds)
-	size := int64(sym.Type.Size())
 
 	// The descriptor starts as a prototype of the element's type, its
 	// bounds and sizes 0, filled in below.
@@ -61,6 +93,22 @@ func (l *lowerer) dynamicEntry(sym *sema.Symbol) {
 
 	field := func(offset int) Mem { return l.descField(info, offset) }
 	long := func(m Mem) Value { return &Load{From: m, W: Long} }
+
+	// An element's size: its type's, or, for strings of a computed length,
+	// that length, computed now (a negative one made 0) into DSC$W_LENGTH.
+	var size Value = &Const{Value: int64(sym.Type.Size()), W: Long}
+
+	if starString(sym) {
+		length := Mem{Slot: l.temporary(Temporary, 4, "the elements' length")}
+		l.add(&Assign{To: length, Value: l.long(sym.Extent)})
+		l.add(&When{
+			If:   &Cmp{Rel: Lt, Left: long(length), Right: &Const{Value: 0, W: Long}},
+			Then: []Stmt{&Assign{To: length, Value: &Const{Value: 0, W: Long}}},
+		})
+		l.add(&Assign{To: field(0), Value: &Convert{To: Word, From: long(length)}})
+
+		size = l.elementLength(sym)
+	}
 	lower := func(k int) Mem { return field(dscM1 + 4*n + 8*k) }
 	upper := func(k int) Mem { return field(dscM1 + 4*n + 8*k + 4) }
 	extent := func(k int) Mem { return field(dscM1 + 4*k) }
@@ -91,17 +139,11 @@ func (l *lowerer) dynamicEntry(sym *sema.Symbol) {
 
 	l.add(&Assign{To: Mem{Slot: info.count}, Value: &Op{Kind: Mul, Left: stride(0), Right: long(extent(0))}})
 
-	// DSC$L_ARSIZE, that many bytes made on the stack for the block's
-	// life, and the first element's address, in the variable's slot and
-	// in DSC$A_POINTER.
-	l.add(&Assign{To: field(dscArsize), Value: &Op{Kind: Mul, Left: long(Mem{Slot: info.count}), Right: &Const{Value: size, W: Long}}})
+	// DSC$L_ARSIZE.
+	l.add(&Assign{To: field(dscArsize), Value: &Op{Kind: Mul, Left: long(Mem{Slot: info.count}), Right: size}})
 
-	slot := l.vars[sym]
-	l.add(&StackAlloc{Size: long(field(dscArsize)), To: Mem{Slot: slot}})
-	l.add(&Assign{To: field(dscPointer), Value: long(Mem{Slot: slot})})
-
-	// A0, where element (0, ..., 0) would be: the first element's address
-	// less each lower bound times its stride, in bytes.
+	// The origin: each lower bound times its stride, in bytes, which A0,
+	// where element (0, ..., 0) would be, is short of the first element.
 	var origin Value
 
 	for k := range n {
@@ -113,9 +155,20 @@ func (l *lowerer) dynamicEntry(sym *sema.Symbol) {
 		}
 	}
 
-	a0 := &Op{Kind: Sub, Left: long(Mem{Slot: slot}), Right: &Op{Kind: Mul, Left: origin, Right: &Const{Value: size, W: Long}}}
-	l.add(&Assign{To: field(dscA0), Value: a0})
-	l.add(&Assign{To: Mem{Slot: info.a0}, Value: long(field(dscA0))})
+	return &Op{Kind: Mul, Left: origin, Right: size}
+}
+
+// definedA0 is a DEFINED array's A0 now: its base's address, as the
+// reference finds it, plus A0's distance from the first element, which
+// its block's entry kept; held in a temporary, whose place, deferred, is
+// element (0, ..., 0)'s.
+func (l *lowerer) definedA0(major *sema.Symbol) Mem {
+	info := l.starInfo(major)
+	held := l.temporary(Temporary, 4, "the address of element (0, ...) of "+major.Name)
+	l.add(&Assign{To: Mem{Slot: held}, Value: &Op{Kind: Add, Left: &Addr{Of: l.definedMem(major)},
+		Right: &Load{From: l.at(info.a0), W: Long}}})
+
+	return Mem{Slot: held, Deferred: true}
 }
 
 // dynamicElem is an element's place in an array whose bounds are computed,
@@ -132,7 +185,7 @@ func (l *lowerer) dynamicElem(e *sema.Elem) Mem {
 		major = sym.Member.Major
 	}
 
-	info := l.starInfo(major)
+	info := l.arrayInfo(major)
 	n := len(major.Array.Bounds)
 	unit := int64(major.Type.Size())
 
@@ -157,6 +210,14 @@ func (l *lowerer) dynamicElem(e *sema.Elem) Mem {
 
 	m := l.at(info.a0)
 	m.Deferred = true
+
+	if major.Home() == sema.DefinedHome {
+		m = l.definedA0(major)
+	}
+
+	if starString(sym) {
+		return l.stringElement(sym, m, index)
+	}
 
 	offset, _ := memberPlace(sym)
 	if sym == major {
@@ -200,7 +261,7 @@ func (l *lowerer) elementCount(r *sema.Ref) Value {
 	case arr.Dynamic && arr.AtReference:
 		return l.basedShapeOf(arr.Owner, r.Locator).count()
 	case arr.Dynamic:
-		return &Load{From: l.at(l.starInfo(r.Sym).count), W: Long}
+		return &Load{From: l.at(l.arrayInfo(r.Sym).count), W: Long}
 	case arr.Star:
 		_, _, extent := l.arrayShape(r)
 		count := extent[0]

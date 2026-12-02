@@ -231,8 +231,20 @@ func (l *lowerer) eachElement(count Value, note string, body func(index Value)) 
 // nthElement is a whole array's element at a number from its start, m
 // the array's place.
 func (l *lowerer) nthElement(sym *sema.Symbol, m Mem, index Value) Mem {
+	if m.Index != nil && !sym.Array.Bits {
+		// An array whose place is indexed already (a DEFINED one on an
+		// element, B(I)): its first element's address, held, indexed.
+		held := l.temporary(Temporary, 4, "the first element's address of "+sym.Name)
+		l.add(&Assign{To: Mem{Slot: held}, Value: &Addr{Of: m}})
+		m = Mem{Slot: held, Deferred: true}
+	}
+
 	if sym.Array.Bits {
 		return bitAt(m, &Op{Kind: Mul, Left: index, Right: &Const{Value: int64(sym.Type.Length), W: Long}})
+	}
+
+	if starString(sym) {
+		return l.stringElement(sym, m, index)
 	}
 
 	if size := sym.Type.Size(); size > 0 {

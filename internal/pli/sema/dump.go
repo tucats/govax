@@ -162,6 +162,8 @@ func layoutText(arr *Array) string {
 	switch {
 	case arr.AtReference:
 		when = "computed at each reference"
+	case arr.Owner != nil && arr.Owner.Home() == ControlledHome:
+		when = "computed at ALLOCATE"
 	case arr.Star && arr.Owner != nil:
 		// An array of structures with * bounds, or a member of one.
 		when = "the argument's"

@@ -586,7 +586,7 @@ func (a *analyzer) settleNode(sym *Symbol, major *Attributes, where place) {
 		switch {
 		case set.Broken || where == asParameter:
 			sym.broken = true
-		case set.Storage == AutomaticStorage && major == nil:
+		case (set.Storage == AutomaticStorage || set.Storage == DefinedStorage || set.Storage == ControlledStorage) && major == nil:
 			sym.dynamic = true
 		case set.Storage == BasedStorage && major == nil:
 			if a.referFree(sym, set) {

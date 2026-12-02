@@ -89,6 +89,9 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
 2. **Arrays of strings of computed length with computed or `*` bounds**
    (`arrays.go:641`, `:663`): `DCL A(N) CHAR(N)`, `DCL A(*) CHAR(*)` — the
    element size is a run-time stride. PCALC wrote around the `*` one. **M.**
+   *(Resolved in Phase 135, subtask 5, for AUTOMATIC arrays, of constant
+   bounds too, which were a COMPILERBUG, and `(*) CHARACTER(*)`
+   parameters; a BASED or CONTROLLED one stays NOTIMPL.)*
 3. **Structures with computed or `*` extents in a member**
    (`structures.go:476`, `:598`): `DCL 1 A, 2 X(N) FLOAT`, and a structure
    parameter whose member has `*` bounds or a `*` length. The member offsets after
@@ -100,7 +103,9 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    one's, made at ALLOCATE, and a structure's stay NOTIMPL.)*
 5. **CONTROLLED and DEFINED arrays of computed bounds** (`structures.go:608`,
    `:612`; `decl.go:231`), and AUTOMATIC AREAs of computed size
-   (`decl.go:424`). **M.**
+   (`decl.go:424`). **M.** *(Resolved in Phase 135, subtask 5: arrays of
+   scalars and of structures; AUTOMATIC AREA(n) scalars. A CONTROLLED
+   structure's member array of computed bounds is A.1.3's.)*
 6. **A BASED array of computed bounds given to a `*` bounds parameter**
    (`args.go:213`), and a packed array of bit strings to one (`:222`): it needs a
    descriptor made from the BASED declaration's bounds. PCALC wrote around it
@@ -110,6 +115,8 @@ What doesn't (each `%PLIG-E-NOTIMPL` now):
    VAX-11 PL/I either way.)*
 7. **AREA(*) parameters** (Phase 126's list): NOTIMPL, and the message is wrong
    — `DCL X AREA(*)` reports "an array of CHARACTER(*) VARYING" (A.3).
+   *(Resolved in Phase 135, subtask 5, by the User's Manual's descriptor:
+   the extent in DSC$W_LENGTH, then the address.)*
 8. **Arrays of unaligned bit strings with computed or `*` bounds**
    (`arrays.go:639`, `:661`, `structures.go:867`); a REFER'd bit string or
    VARYING string (`decl.go:374`); REFER in an array of structures or a union,
@@ -527,27 +534,31 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
    (done 2026-12-02).
 4. **Whole arrays of computed and `*` bounds** (A.1.1, A.1.4, A.1.6)
    (done 2026-12-02).
-5. **Strings and structures of computed extents** (A.1.2, A.1.3, A.1.5,
-   A.1.7; A.1.8 if it falls out).
-6. **Strings of computed length anywhere** (A.2.1) and the small NOTIMPLs
+5. **Strings, areas, and storage classes of computed extents** (A.1.2,
+   A.1.5, A.1.7) (done 2026-12-02).
+6. **Structures of computed extents** (A.1.3, and a whole array of
+   structures of computed bounds as a target, left by subtask 4; A.1.8
+   if it falls out). Split from subtask 5 at its end, the subtasks
+   after it renumbered.
+7. **Strings of computed length anywhere** (A.2.1) and the small NOTIMPLs
    (A.2.3 to A.2.10; A.2.2 if time allows).
-7. **Extensions, group A** (ITERATE, UPTHRU/DOWNTHRU/LOOP, compound
+8. **Extensions, group A** (ITERATE, UPTHRU/DOWNTHRU/LOOP, compound
    assignment, SELECT (expression), UNALIGNED and NONVARYING, ALLOCATE of a
    list, hexadecimal constants).
-8. **Extensions, B1 and B2**: array expressions, cross sections, the array
+9. **Extensions, B1 and B2**: array expressions, cross sections, the array
    built-ins.
-9. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family.
-10. **Extensions B5 and C2 to C4**: the integer and bit built-ins (REM,
+10. **Extensions, B3 and B4**: the string built-ins, DATETIME and its family.
+11. **Extensions B5 and C2 to C4**: the integer and bit built-ins (REM,
     IAND, IOR, IEOR, INOT, ISLL, ISRL, RAISE2, PRECISION, SUBTRACT);
     CONVERSION with ONSOURCE and ONCHAR, and with it A.4.1 (an ON-unit's
     return going on with the next item); SUBSCRIPTRANGE, STRINGRANGE, and
     SIZE with condition prefixes and `/CHECK`; programmer-named conditions.
     May split in two at its start.
-11. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
+12. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
     the simh VAX, oracle tests; DEVIATIONS.md's two entries settled.
-12. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
+13. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
     A.11.3).
-13. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
+14. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
     5), PLI-INTERNALS.md, HELP PLI, resolved items marked where they were
     written, PLAN.md's summary.
 
@@ -568,7 +579,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   simh run; and GOVAX$PLIRTL to be renamed PLIGRTL, subtask 2. Part B and
   the subtasks written; `PHASE-136 - PLI COMPLEX.md` planned.
 - **2026-12-02:** The author's second reading: B5, C2, C3, and C4 taken
-  too (subtask 10); the `GOVAX` message facility stays. Subtask 1 done.
+  too (subtask 10, now 11); the `GOVAX` message facility stays. Subtask 1 done.
 - **2026-12-02:** Subtask 2, the rename. GOVAX$PLIRTL is PLIGRTL:
   `plirtl.Name`, so the built-in image table, the locator's logical name,
   the system volume's PLIGRTL.EXE and PLIGRTL.OPT, and BUILDPLIGRTL.COM
@@ -635,4 +646,53 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   variant `checks` (copies with bounds alike and unlike in each
   dimension); sema goldens `dynarrays`, `stararrays`, `basedarrays`.
   PLI.md (5.4, 7.6, 7.9's DESCRIPTOR, 8.6), PLI-INTERNALS.md 19.2.
-
+- **2026-12-02:** Subtask 5, strings, areas, and storage classes of
+  computed extents. **Arrays of CHARACTER(n), n an expression** (A.1.2):
+  an AUTOMATIC one is an array of computed bounds even with constant
+  bounds (`DECLARE A(4) CHARACTER(N)` had been a COMPILERBUG, its
+  elements laid out as CHARACTER(*) slots), its length computed at entry
+  into the descriptor's DSC$W_LENGTH (`fillDescriptor`, split from
+  `dynamicEntry`), every element size read from there (`elementLength`),
+  and an element's place a temporary of its address and length
+  (`stringElement`, `ir/lowerstrarray.go`), as a CHARACTER(*) string's
+  is; `(*) CHARACTER(*)` parameters the same through the argument's
+  descriptor, given any array of fixed strings (`starElementOK`). Found
+  on the way: `itemAt` read a Star type as VARYING, so a whole array's
+  PUT read a length word that isn't there. BASED and CONTROLLED arrays
+  of such strings are NOTIMPL with their own message. **DEFINED arrays
+  of computed bounds** (A.1.5): the descriptor at block entry (9.7: the
+  extent at activation, the base at each reference), the A0 slot
+  holding A0's distance from the first element, added to the base's
+  address at each reference (`definedA0`) and filled into the
+  descriptor when passed; matched to the base by element type, shape,
+  or overlay kind, its fit in the base unchecked (govax's choice,
+  unconfirmed: 9.7 names no check). Found on the way: `nthElement`
+  replaced an indexed place's index, so a whole-array walk of an array
+  defined on `B(I)` started at B(1); an indexed place is now an address
+  in a temporary. **CONTROLLED arrays of computed bounds**: the bounds
+  evaluated at each ALLOCATE (`a.usesLocator` on them there), the class
+  A descriptor in the generation after its header and the elements after
+  that (`ir/lowerctlarray.go`), each reference loading the newest
+  generation's descriptor into temporaries and working as a `*`
+  parameter does (`arrayInfo`, `controlledInfo`); `pushGeneration` and
+  `checkedNewest` factored out of ALLOCATE and `generation`. Arrays of
+  structures too, for DEFINED and CONTROLLED. **AUTOMATIC AREA(n)**
+  scalars: the run-time extent strings' entry code, the first longword
+  cleared when there is one; a Star area's Size is 8, its slot's.
+  **AREA(\*) parameters** (A.1.7): the descriptor as the User's Manual's
+  ALLOCATE_IN_AREA reads it (`FIXED BINARY(15)` size, a filler word, the
+  address): DSC$W_LENGTH the extent, read zero-extended; class S and
+  type Z govax's (unconfirmed). New `%PLIG-E-AREADESC` for an area over
+  65,535 bytes; a non-area argument is AREAASSIGN; assignment to or from
+  an AREA(\*) stays AREAASSIGN. The whole-array NOTIMPL's two messages
+  are one, naming bounds or length known only when the program runs.
+  **Split**: A.1.3, structures with computed extents in a member, is a
+  design of its own (member offsets as run-time sums), so it is
+  subtask 6 and the subtasks after it are renumbered. The debugger's
+  view of the new forms is subtask 13's (A.6.1). Tests: corpus
+  `strarrays` and `dynstore` (worked by hand; `dynstore` reads an AREA(\*)
+  descriptor the sample's way); sema goldens `areas`, `controlled`,
+  `defined`, `dynarrays`, `stararrays`, `notimpl`, `basedarrays`. PLI.md
+  (5.4, 5.7's table, stale since Phase 126 for BASED, CONTROLLED,
+  DEFINED, and parameters, 7.6, 8.3, 8.4, 8.5), PLI-INTERNALS.md 19.3;
+  Phase 126's items marked.

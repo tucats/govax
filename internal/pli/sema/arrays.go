@@ -524,15 +524,9 @@ func (a *analyzer) aggregate(e ast.Expr) Expr {
 
 // aggregateChecked is aggregate's check of a reference already typed.
 func (a *analyzer) aggregateChecked(r Expr) Expr {
-	if isStarWhole(r) {
-		a.notImpl(r.Position(), "a whole array with * bounds used here (its elements, an argument, and DIMENSION, HBOUND, and LBOUND are)")
-
-		return &broken{pos: r.Position()}
-	}
-
-	if isDynamicWhole(r) {
-		a.notImpl(r.Position(), "a whole array whose bounds aren't constants used here (its elements, an argument, "+
-			"a scalar assigned to it, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are)")
+	if isStarWhole(r) || isDynamicWhole(r) {
+		a.notImpl(r.Position(), "a whole array whose bounds or elements' length are known only when the program runs, "+
+			"used here (its elements, an argument, an assignment, GET and PUT of it, and DIMENSION, HBOUND, and LBOUND are)")
 
 		return &broken{pos: r.Position()}
 	}
@@ -658,8 +652,9 @@ func walkExpr(e ast.Expr, visit func(ast.Expr)) {
 }
 
 // starArray gives a parameter or descriptor with * bounds its Array, or
-// reports what can't have one yet (NOTIMPL): elements of a fixed size,
-// not structures, packed bit strings, or strings of * length.
+// reports what can't have one yet (NOTIMPL): elements of a fixed size or
+// CHARACTER(*), not structures, packed bit strings, or other strings of *
+// length.
 func (a *analyzer) starArray(sym *Symbol, set *Attributes, pos source.Pos) {
 	t := sym.Type
 
@@ -670,6 +665,11 @@ func (a *analyzer) starArray(sym *Symbol, set *Attributes, pos source.Pos) {
 		a.notImpl(pos, "an array of structures parameter with * bounds")
 	case t.Kind == Bit && !set.Aligned:
 		a.notImpl(pos, "an array of unaligned bit strings with * bounds")
+	case t.Star && t.Kind == Character:
+		// CHARACTER(*): each element's length is DSC$W_LENGTH.
+		sym.Array = &Array{Bounds: set.Bounds, Star: true}
+
+		return
 	case t.Star || t.Size() == 0 || t.Kind == AreaValue:
 		a.notImpl(pos, "an array of "+t.String()+" with * bounds")
 	default:
@@ -682,8 +682,9 @@ func (a *analyzer) starArray(sym *Symbol, set *Attributes, pos source.Pos) {
 }
 
 // dynamicArray gives an AUTOMATIC array of scalars whose bounds are
-// expressions its Array, Dynamic, or reports what such an array can't be
-// yet (NOTIMPL): elements whose size is computed too, unaligned bit
+// expressions, or whose elements are CHARACTER(n) strings of a computed
+// length, its Array, Dynamic, or reports what such an array can't be
+// yet (NOTIMPL): a BASED one whose elements' size is computed, unaligned bit
 // strings (packed, so not a whole number of bytes), areas (each made empty
 // at entry), or INITIAL of a BASED one (made at ALLOCATE).
 func (a *analyzer) dynamicArray(sym *Symbol, set *Attributes) {
@@ -692,8 +693,8 @@ func (a *analyzer) dynamicArray(sym *Symbol, set *Attributes) {
 	switch {
 	case t.Kind == Bit && !set.Aligned:
 		a.notImpl(sym.Pos, "an array of unaligned bit strings whose bounds aren't constants")
-	case t.Star:
-		a.notImpl(sym.Pos, "an array of strings whose length is computed, with bounds that aren't constants")
+	case t.Star && (t.Kind != Character || set.Storage != AutomaticStorage):
+		a.notImpl(sym.Pos, "an array of strings whose length is computed, unless it is AUTOMATIC")
 	case t.Kind == AreaValue:
 		a.notImpl(sym.Pos, "an array of areas whose bounds aren't constants")
 	case set.word(fieldInitial) != nil && set.Storage == BasedStorage:

@@ -1,0 +1,122 @@
+/* Storage of computed extents in the other storage classes: DEFINED
+   arrays whose bounds are computed at block entry (9.7), on a whole
+   array and on an element whose subscript is read at each reference;
+   CONTROLLED arrays whose bounds are computed at each ALLOCATE (10.1.1),
+   each generation keeping its own, the newest the one named; an
+   AUTOMATIC area of a computed size, made empty at entry; and AREA(*)
+   parameters, given areas of three sizes, passing one on, and read the
+   User's Manual's way by an external procedure that declares the
+   descriptor itself: its extent a FIXED BINARY(15) word, then the area's
+   address. */
+DYNSTORE: PROCEDURE OPTIONS(MAIN);
+    DECLARE B(12) FIXED BINARY(31), I FIXED BINARY(31), N FIXED BINARY(31);
+    DECLARE A(N, 2) FIXED BINARY(31) CONTROLLED;
+    DECLARE 1 S(N) CONTROLLED, 2 X FIXED BINARY(31), 2 Y CHARACTER(2);
+    DECLARE SAMPLE ENTRY(AREA(*)) RETURNS(FIXED BINARY(31));
+    DECLARE SMALL AREA(64), LARGE AREA(30000);
+
+    DO I = 1 TO 12;
+        B(I) = I * 10;
+    END;
+    CALL DEFINE(3, 4);
+    PUT SKIP EDIT('B: ', B) (A, 12 F(4));
+
+    N = 3;
+    ALLOCATE A;
+    A = 7;
+    A(2, 1) = 21;
+    N = 2;
+    ALLOCATE A;
+    A = 1;
+    PUT SKIP EDIT('A: ', ALLOCATION(A), HBOUND(A, 1), A) (A, 2 F(2), 4 F(3));
+    FREE A;
+    PUT SKIP EDIT('A: ', ALLOCATION(A), HBOUND(A, 1), A) (A, 2 F(2), 6 F(3));
+    CALL STARS(A);
+    N = 4;
+    CALL FILL;
+    PUT SKIP EDIT('S: ', S(4).X, S(1).Y, HBOUND(S, 1)) (A, F(4), X(1), A, F(2));
+    FREE A;
+    FREE S;
+
+    CALL AREAS(100);
+    CALL AREAS(2);
+    PUT SKIP EDIT('areas: ', SAMPLE(SMALL), SAMPLE(LARGE)) (A, F(3), F(7));
+    PUT SKIP EDIT('SMALL') (A);
+    CALL USE(SMALL);
+    PUT SKIP EDIT('LARGE') (A);
+    CALL USE(LARGE);
+
+DEFINE: PROCEDURE(N, M);
+    DECLARE (N, M) FIXED BINARY(31);
+    DECLARE D(N, 0:M - 1) FIXED BINARY(31) DEFINED(B);
+    DECLARE E(-1:N) FIXED BINARY(31) DEFINED(B(I));
+
+    PUT SKIP EDIT('D: ', D(2, 0), D(3, 3), DIM(D, 2)) (A, 2 F(4), F(2));
+    D(1, 1) = -1;
+    I = 5;
+    PUT SKIP EDIT('E at 5: ', E(-1), E(N)) (A, 2 F(4));
+    I = 7;
+    PUT SKIP EDIT('E at 7: ', E(-1)) (A, F(4));
+    CALL STARS(D);
+    E = 0;
+END DEFINE;
+
+STARS: PROCEDURE(Z);
+    DECLARE Z(*, *) FIXED BINARY(31);
+
+    PUT SKIP EDIT('STARS: ', Z(2, LBOUND(Z, 2)), LBOUND(Z, 2), HBOUND(Z, 1), HBOUND(Z, 2))
+        (A, F(4), 3 F(2));
+END STARS;
+
+FILL: PROCEDURE;
+    ALLOCATE S;
+    DO I = 1 TO N;
+        S(I).X = I * 100;
+        S(I).Y = 'AB';
+    END;
+END FILL;
+
+AREAS: PROCEDURE(K);
+    DECLARE K FIXED BINARY(31), R AREA(K), P POINTER;
+    DECLARE W FIXED BINARY(31) BASED(P);
+
+    P = ADDR(R);
+    IF K >= 4 THEN
+        PUT SKIP EDIT('R: ', SIZE(R), ' first longword ', W) (A, F(3), A, F(1));
+    ELSE
+        PUT SKIP EDIT('R: ', SIZE(R)) (A, F(3));
+    CALL USE(R);
+END AREAS;
+
+USE: PROCEDURE(X);
+    DECLARE X AREA(*), (O, O2) OFFSET(X), P POINTER;
+    DECLARE OV FIXED BINARY(31) DEFINED(O), O2V FIXED BINARY(31) DEFINED(O2);
+    DECLARE 1 NODE BASED(P), 2 NEXT OFFSET(X), 2 V FIXED BINARY(31);
+
+    PUT EDIT(', USE: ', SIZE(X)) (A, F(5));
+    IF SIZE(X) >= 16 THEN DO;
+        OV = 8;
+        P = POINTER(O, X);
+        P->NODE.V = 8;
+        O2 = OFFSET(P, X);
+        PUT EDIT(', NODE.V: ', POINTER(O, X)->NODE.V, ' at ', O2V) (A, F(1), A, F(1));
+    END;
+    CALL DEEPER(X);
+END USE;
+
+DEEPER: PROCEDURE(Y);
+    DECLARE Y AREA(*);
+
+    PUT EDIT(', DEEPER: ', SIZE(Y)) (A, F(5));
+END DEEPER;
+END DYNSTORE;
+
+SAMPLE: PROCEDURE(REQUEST_AREA) RETURNS(FIXED BINARY(31));
+    DECLARE 1 REQUEST_AREA,
+              2 AREA_SIZE FIXED BINARY(15),
+              2 FILLER FIXED BINARY(15),
+              2 AREA_POINTER POINTER,
+            TARGET_AREA AREA(AREA_SIZE) BASED(AREA_POINTER);
+
+    RETURN(SIZE(TARGET_AREA));
+END SAMPLE;

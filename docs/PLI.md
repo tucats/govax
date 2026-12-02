@@ -1152,12 +1152,20 @@ factor may be computed too:
 DECLARE ROW(N) FLOAT INITIAL((N) 0), TOP(2:N+1) FIXED INITIAL(1, 2, 3);
 ```
 
-Not yet accepted: an array of structures used whole, a member with
-computed bounds of its own (it would change its structure's size),
-elements whose own length is computed (`S(N) CHARACTER(N)`), unaligned
-bit strings, areas, and computed bounds on a CONTROLLED or DEFINED
-array (a BASED one's are 8.6's). A STATIC array's bounds must be constants
-(`%PLIG-E-BOUNDCONST`).
+An AUTOMATIC array of strings whose length is computed, `S(N)
+CHARACTER(L)`, has its length computed at block entry too, whether its
+bounds are constants or not: every element is a string of that length,
+padded and cut on assignment as a CHARACTER(L) scalar is, and the whole
+array is used as any array of computed bounds is. A CONTROLLED array's
+computed bounds are evaluated at each ALLOCATE (8.4), a DEFINED one's at
+block entry (8.5), and a BASED one's at ALLOCATE and each reference
+(8.6).
+
+Not yet accepted: an array of structures used whole as a target, a
+member with computed bounds of its own (it would change its structure's
+size), unaligned bit strings, areas, and a BASED or CONTROLLED array of
+strings whose length is computed. A STATIC array's bounds must be
+constants (`%PLIG-E-BOUNDCONST`).
 
 ### 5.5 Structures
 
@@ -1269,8 +1277,8 @@ When the values are given depends on the storage:
 | GLOBALREF | another module's GLOBALDEF | program |
 | GLOBALDEF VALUE | no storage: a global symbol whose value is the variable's | program |
 | GLOBALREF VALUE | another module's VALUE symbol, such as `SS$_NORMAL` | program |
-| BASED, CONTROLLED, DEFINED | read and checked; not yet compiled (`NOTIMPL`) | |
-| a parameter | the caller's storage; not yet compiled (`NOTIMPL`) | |
+| BASED, CONTROLLED, DEFINED | the heap, or another variable's storage ([chapter 8](#8-based-data-areas-and-pointers)) | ALLOCATE, or none |
+| a parameter | the argument's storage ([7.6](#76-parameters-and-arguments)) | call |
 
 An **EXTERNAL** variable is a program section named for it, overlaid, so
 every module that declares it shares one copy, as a FORTRAN COMMON block
@@ -2112,9 +2120,13 @@ of computed bounds is (5.4): given a scalar, assigned to or from another
 array, read and written by GET and PUT, and passed on by `DESCRIPTOR`.
 Its elements are taken in PL/I's row-major order whatever order its
 caller stored them in, so `PUT LIST(M)` of FORTRAN's `IA(2:3,4)` writes
-`IA(2,1)`, `IA(2,2)`, ... and then the row of 3. Not yet accepted:
-arrays of unaligned bit strings or of strings of `*` length with `*`
-bounds.
+`IA(2,1)`, `IA(2,2)`, ... and then the row of 3.
+
+`X(*) CHARACTER(*)` takes an array of fixed character strings of any
+length, each element's length the descriptor's `DSC$W_LENGTH`: an array
+of CHARACTER(5), or of CHARACTER(N) with N computed (5.4), or one passed
+on. `LENGTH(X(1))` tells it. Not yet accepted: arrays of unaligned bit
+strings, of VARYING strings, or of `BIT(*)` with `*` bounds.
 
 An array of unaligned bit strings (packed, as a BIT array is unless
 ALIGNED) given to a parameter `X(*) BIT(n) ALIGNED` is copied to an
@@ -2544,7 +2556,28 @@ reserved and must stay zero, and govax makes it zero whenever an area of
 four bytes or more is made. An area may be assigned only an area of the
 same extent, which copies it whole, and stands in no other expression
 (`%PLIG-E-AREAASSIGN`, `%PLIG-E-AREAUSE`). `AREA` alone is 1,000 bytes;
-a BASED area's extent may be an expression, evaluated at ALLOCATE.
+a BASED area's extent may be an expression, evaluated at ALLOCATE, and
+an AUTOMATIC one's, evaluated at block entry (an area of no more than
+three bytes has no first longword to clear).
+
+An `AREA(*)` parameter takes an area of any extent, which `SIZE(X)`
+tells, by a descriptor laid out as the User's Manual's ALLOCATE_IN_AREA
+reads it: the extent in its first word (`DSC$W_LENGTH`), then the
+area's address. So a procedure may declare the descriptor itself, as
+that sample does, and reach the area through a BASED `AREA(AREA_SIZE)`:
+
+```pli
+DECLARE 1 REQUEST_AREA,
+          2 AREA_SIZE FIXED BINARY(15),    /* the descriptor's length */
+          2 FILLER FIXED BINARY(15),
+          2 AREA_POINTER POINTER,          /* the area's address */
+        TARGET_AREA AREA(AREA_SIZE) BASED(AREA_POINTER);
+```
+
+The word holds an extent of at most 65,535 bytes: a larger area given
+to an `AREA(*)` parameter is `%PLIG-E-AREADESC`. An `AREA(*)` parameter
+is given only an area (`%PLIG-E-AREAASSIGN`), and, its extent being
+known only when the program runs, is assigned no other area.
 
 An `OFFSET(A)` holds a byte offset from area A's start, so it keeps its
 meaning when the area is copied: the same offset finds the copy's data in
@@ -2606,7 +2639,11 @@ ALLOCATE takes no SET (`%PLIG-E-CTLSET`), and a controlled variable no
 `->` qualifier. `ADDR(x)` is the newest generation's address, or null if
 there is none, so a based variable can keep reaching a generation that
 later ones hide. A CHARACTER(N) CONTROLLED gets N's value at each
-ALLOCATE and keeps it with that generation. Using a controlled variable
+ALLOCATE and keeps it with that generation, and so does an array whose
+bounds are expressions: `DECLARE A(N, 2) FLOAT CONTROLLED` allocated
+with N = 3 and then with N = 2 has two generations of different sizes,
+the newest the one `A`, `HBOUND(A, 1)`, and `PUT LIST(A)` see, and
+FREE uncovers the larger again. Using a controlled variable
 (or freeing it) when it has no generation is the ERROR condition, its
 cause govax's:
 
@@ -2643,8 +2680,16 @@ OFFSET), govax also takes a variable that matches by none of them as a
 view of its base's storage, warning (`%PLIG-W-DEFMATCH`) unless both are
 scalars of four bytes or fewer. A defined variable can't reach past its
 base's end (`%PLIG-E-DEFSIZE`), and its base must have storage of its
-own, not be based, defined, controlled, or VALUE (`%PLIG-E-DEFBASE`). A
-defined variable's own extents must be constants.
+own, not be based, defined, controlled, or VALUE (`%PLIG-E-DEFBASE`).
+
+A defined array's bounds may be expressions, evaluated, as the manual
+says, at block activation, while its base is still found at each
+reference: `DECLARE D(N, 0:M-1) FIXED BINARY(31) DEFINED(B)` views B as
+N rows of M. It matches a base of its elements' type (or its
+structure's shape, or of its kind of overlay defining), and, its size
+not being known until its block starts, whether it fits in its base is
+the program's to see to. A defined string's length must be a
+constant.
 
 A structure declared UNION (chapter 5) is the other way to see storage
 two ways: its members share it.

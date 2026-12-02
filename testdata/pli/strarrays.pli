@@ -1,0 +1,77 @@
+/* Arrays of strings whose length is computed (10.1.1): AUTOMATIC arrays of
+   CHARACTER(n), n an expression, of constant and of computed bounds, in
+   one and two dimensions; elements assigned (padded and cut to the
+   computed length), compared, concatenated, given to a CHARACTER(*)
+   parameter; whole arrays given a scalar, assigned to each other, written
+   by PUT LIST, PUT EDIT, and PUT DATA, read by GET LIST, and filled by an
+   INITIAL list; a nested block reaching them; and parameters declared
+   (*) CHARACTER(*), given these arrays and an array of CHARACTER(5), each
+   element's length the descriptor's. */
+STRARRAYS: PROCEDURE OPTIONS(MAIN);
+    DECLARE WORDS(3) CHARACTER(5) INITIAL('ONE', 'TWO', 'THREE');
+
+    CALL BUILD(3, 4);
+    CALL SHOW(WORDS);
+    PUT SKIP EDIT('WORDS: ', WORDS) (A, A, X(1), A, X(1), A);
+
+BUILD: PROCEDURE(N, M);
+    DECLARE (N, M) FIXED BINARY(31), I FIXED BINARY(31), J FIXED BINARY(31);
+    DECLARE A(4) CHARACTER(N);
+    DECLARE (B(M), C(M)) CHARACTER(N + 1);
+    DECLARE T(2, M - 1) CHARACTER(N - 1) INITIAL('PQ', 'R', 'ST', 'UVW', 'Y', 'Z');
+    DECLARE K(2) CHARACTER(N);
+
+    DO I = 1 TO 4;
+        A(I) = 'ABCDEFG';
+    END;
+    A(2) = 'XY';
+    PUT SKIP EDIT('A: ', A(1), '/', A(2), '/', A(4), ' (', LENGTH(A(3)), ')') (7 A, F(1), A);
+
+    B = '*';
+    B(3) = 'LONGER';
+    C = B;
+    C(1) = 'X' || C(3);
+    PUT SKIP EDIT('C: ', C) (A, A, X(1), A, X(1), A, X(1), A);
+    PUT SKIP EDIT('equal: ', C(2) = C(4), ', C(3) > C(2): ', C(3) > C(2)) (A, B(1), A, B(1));
+
+    PUT SKIP EDIT('T:') (A);
+    DO I = 1 TO 2;
+        DO J = 1 TO M - 1;
+            PUT EDIT('<', T(I, J), '>') (3 A);
+        END;
+    END;
+
+    K = '-';
+    PUT SKIP DATA(K);
+    GET STRING('''XYZW'', ''Q''') LIST(K);
+    PUT SKIP LIST(K);
+    PUT SKIP EDIT('K: ', K(1), '/', K(2), '/', LENGTH(K(2))) (5 A, F(1));
+
+    BEGIN;
+        PUT SKIP EDIT('inner: ', T(2, 3), '/', K(2), '.') (5 A);
+        T(2, 3) = 'HI';
+    END;
+    PUT SKIP EDIT('T(2,3): ', T(2, 3), '.') (3 A);
+
+    CALL CHANGE(K(1));
+    PUT SKIP EDIT('K(1): ', K(1)) (A, A);
+    CALL SHOW(C);
+    PUT SKIP EDIT('C(1) after SHOW: ', C(1)) (A, A);
+END BUILD;
+
+CHANGE: PROCEDURE(S);
+    DECLARE S CHARACTER(*);
+
+    S = 'NEW';
+END CHANGE;
+
+SHOW: PROCEDURE(X);
+    DECLARE X(*) CHARACTER(*), I FIXED BINARY(31);
+
+    PUT SKIP EDIT('SHOW: ', DIM(X, 1), ' of ', LENGTH(X(1)), ':') (A, F(1), A, F(1), A);
+    DO I = LBOUND(X, 1) TO HBOUND(X, 1);
+        PUT EDIT(' [', X(I), ']') (3 A);
+    END;
+    X(1) = 'ZZZZZZZZZZ';
+END SHOW;
+END STRARRAYS;
