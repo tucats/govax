@@ -1,0 +1,878 @@
+/* PCALC: TABLE and PLOT, an expression's values in columns and as a graph
+   (fcalc's module FCPLOT).
+
+       TABLE expr[, expr...] FOR x FROM a TO b [STEP s]
+       TABLE v[, w...]
+       PLOT expr[, expr...] FOR x FROM a TO b [SIZE w, h] [Y lo, hi]
+       PLOT v[, w...] [VERSUS u] [SIZE w, h] [Y lo, hi]
+
+   TABLE with FOR evaluates each expression at A, A + S, A + 2S, ..., up
+   to B (S is (B - A)/10 if no STEP is given), as PCNUMERIC's commands do,
+   through PCEVAL's EVALUATE_WITH: the name after FOR stands for the point,
+   and a variable of that name is left alone. Each row shows the point and
+   the expressions' values there. Without FOR, each expression is a
+   vector, all of one length, and the table is the vectors side by side.
+
+   PLOT with FOR evaluates each expression at as many points as the graph
+   is wide, from A to B, and marks each value in its column. Without FOR,
+   each expression is a vector, drawn against its index (1, 2, ...), or,
+   after VERSUS, against the elements of the vector U. The graph is W
+   characters wide and H high (61 by 19 unless SIZE says otherwise); its
+   vertical range is the values' smallest to largest, unless Y gives it.
+   Each curve has its mark, *, o, #, x, @, %, &, and $ in order, named in
+   the legend under the graph; a later curve's mark covers an earlier
+   one's. The axes are drawn where zero is in the range: a row of - for
+   y = 0 and a column of | for x = 0, + where they cross; at the graph's
+   left edge the frame is the y axis.
+
+   A point where an expression can't be evaluated (1/X at 0) is the
+   error's name in a table, DIVZERO, and no mark in a graph; so is a point
+   whose value isn't real, in a graph, which has no place for an imaginary
+   part. The errors that are a point's are the arithmetic's (POINT_ERROR);
+   any other, a name not defined or a vector where a number was wanted,
+   stops the command, at every point alike.
+
+   A graph is exact in one way only: a value's row is the nearest to it,
+   in H rows from the range's top to its bottom, and a point's column the
+   nearest in W. So a mark is where the value rounds to, a half away from
+   zero (NEAREST_WHOLE, as Fortran's NINT), and a value halfway between two
+   rows goes away from zero, wherever the arithmetic leaves it; a test
+   chooses values that aren't halfway, so machines with different last
+   bits draw the same marks.
+
+   fcalc keeps a table's cells and a graph's points in allocatable arrays
+   the commands' sizes. PCALC keeps them in BASED arrays whose bounds are
+   variables of this file, set before each ALLOCATE and left alone until
+   the FREE: a BASED array's bounds are evaluated at each reference, so
+   every procedure here that names one sees the same array. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCEVAL.INC';
+%INCLUDE 'PCNUMERIC.INC';
+%INCLUDE 'PCPLOT.INC';
+
+/* The most expressions a command takes (one mark each in a graph), and the
+   most rows a table has. */
+%REPLACE MAX_COLUMNS BY 8;
+%REPLACE MAX_ROWS BY 1000;
+
+/* A graph's size unless SIZE gives it, and the limits SIZE may give: the
+   widest leaves room on a 132-character line for the labels. */
+%REPLACE DEFAULT_WIDTH BY 61;
+%REPLACE DEFAULT_HEIGHT BY 19;
+%REPLACE MIN_WIDTH BY 10;
+%REPLACE MAX_WIDTH BY 100;
+%REPLACE MIN_HEIGHT BY 3;
+%REPLACE MAX_HEIGHT BY 60;
+
+/* The curves' marks, in order; and a row of dashes to cut a line from. */
+DECLARE MARKS CHARACTER(MAX_COLUMNS) STATIC INITIAL('*o#x@%&$');
+DECLARE DASHES CHARACTER(MAX_WIDTH) STATIC INITIAL((100)'-');
+
+/* The longest text a table's cell holds: a value as FORMAT_VALUE shows
+   it. */
+%REPLACE CELL_LENGTH BY 120;
+
+/* An expression of the command: its tree, the column it starts at, and
+   its text as the user typed it, for a heading or the legend. */
+DECLARE 1 EXPRESSION BASED,
+          2 TREE POINTER,
+          2 AT_COLUMN FIXED BINARY(31),
+          2 SHOWN CHARACTER(LINE_LENGTH) VARYING;
+
+/* How PLOT places its points across: at points it chooses, FOR; at a
+   vector's elements, VERSUS; or at the index. */
+%REPLACE BY_POINTS BY 1;
+%REPLACE BY_VERSUS BY 2;
+%REPLACE BY_INDEX BY 3;
+
+/* A table's cells, CELL_ROWS by CELL_COLUMNS. */
+DECLARE CELLS(CELL_ROWS, CELL_COLUMNS) CHARACTER(CELL_LENGTH) VARYING BASED(CELLS_AT);
+DECLARE (CELL_ROWS, CELL_COLUMNS) FIXED BINARY(31) STATIC INITIAL(0), CELLS_AT POINTER STATIC;
+
+/* A graph's points: each one's place across, XS(J), and each curve's value
+   there, YS(J, K), if OKS(J, K) says it has one; NP points of NC curves. */
+DECLARE XS(NP) FLOAT BINARY(53) BASED(XS_AT);
+DECLARE YS(NP, NC) FLOAT BINARY(53) BASED(YS_AT);
+DECLARE OKS(NP, NC) BIT(1) ALIGNED BASED(OKS_AT);
+DECLARE (NP, NC) FIXED BINARY(31) STATIC INITIAL(0), (XS_AT, YS_AT, OKS_AT) POINTER STATIC;
+
+DECLARE NANO FLOAT BINARY(53) STATIC INITIAL(1.0E-9);
+
+/* ------------------------------------------------------------------
+   Reading the commands. */
+
+/* READ_LIST reads the expressions separated by commas into LIST(1:COUNT),
+   each with its column and text, cut from the line LINE (the text from its
+   first column to the next token's, without the blanks around it). */
+READ_LIST: PROCEDURE(LINE, LIST, COUNT) RETURNS(BIT(1) ALIGNED);
+    DECLARE LINE CHARACTER(*) VARYING, 1 LIST(*) LIKE EXPRESSION, COUNT FIXED BINARY(31);
+
+    COUNT = 0;
+    DO WHILE ('1'B);
+        IF COUNT = HBOUND(LIST, 1) THEN DO;
+            CALL FAIL_TEXT(E_TOOMANY, CURRENT_COLUMN(), 'expressions');
+            RETURN('0'B);
+        END;
+        COUNT = COUNT + 1;
+        LIST(COUNT).AT_COLUMN = CURRENT_COLUMN();
+        LIST(COUNT).TREE = PARSE_EXPRESSION();
+        IF FAILED() THEN RETURN('0'B);
+        LIST(COUNT).SHOWN = TRIM(SUBSTR(LINE, LIST(COUNT).AT_COLUMN, CURRENT_COLUMN() - LIST(COUNT).AT_COLUMN));
+        IF ^IS_OPERATOR(',') THEN RETURN('1'B);
+        CALL ADVANCE(1);
+    END;
+END READ_LIST;
+
+/* FREE_LIST frees the trees of LIST(1:COUNT). */
+FREE_LIST: PROCEDURE(LIST, COUNT);
+    DECLARE 1 LIST(*) LIKE EXPRESSION, COUNT FIXED BINARY(31);
+    DECLARE K FIXED BINARY(31);
+
+    DO K = 1 TO COUNT;
+        CALL FREE_TREE(LIST(K).TREE);
+    END;
+END FREE_LIST;
+
+/* READ_COMMA: the current token is a comma, and is passed; if not,
+   KEYWORD. */
+READ_COMMA: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    IF IS_OPERATOR(',') THEN DO;
+        CALL ADVANCE(1);
+        RETURN('1'B);
+    END;
+    CALL FAIL_TEXT(E_KEYWORD, CURRENT_COLUMN(), ''',''');
+    RETURN('0'B);
+END READ_COMMA;
+
+/* READ_WHOLE reads an expression whose value is a whole number from LOW
+   to HIGH, N: NOTWHOLE if it isn't whole, DOMAIN if it is out of range. */
+READ_WHOLE: PROCEDURE(N, LOW, HIGH) RETURNS(BIT(1) ALIGNED);
+    DECLARE (N, LOW, HIGH) FIXED BINARY(31);
+    DECLARE 1 X LIKE VALUE, COLUMN FIXED BINARY(31);
+
+    N = LOW;
+    IF ^READ_BOUND(X, '1'B, COLUMN) THEN RETURN('0'B);
+    IF ^IS_WHOLE(X) THEN CALL FAIL(E_NOTWHOLE, COLUMN);
+    ELSE IF X.Z.RE < LOW | X.Z.RE > HIGH THEN CALL FAIL(E_DOMAIN, COLUMN);
+    ELSE DO;
+        N = NEAREST_WHOLE(X.Z.RE);
+        RETURN('1'B);
+    END;
+    RETURN('0'B);
+END READ_WHOLE;
+
+/* NEAREST_WHOLE is X to the nearest whole number, a half away from zero,
+   as Fortran's NINT. X less its whole part is exact, so the test is too. */
+NEAREST_WHOLE: PROCEDURE(X) RETURNS(FIXED BINARY(31));
+    DECLARE X FLOAT BINARY(53);
+    DECLARE T FLOAT BINARY(53), K FIXED BINARY(31);
+
+    T = TRUNC(X);
+    K = T;
+    IF ABS(X - T) >= 0.5 THEN
+        IF X > 0 THEN K = K + 1;
+        ELSE K = K - 1;
+    RETURN(K);
+END NEAREST_WHOLE;
+
+/* RIGHT_ALIGNED is TEXT right-aligned in N characters (TEXT no longer). A
+   COPY whose count is computed goes in a variable first. */
+RIGHT_ALIGNED: PROCEDURE(TEXT, N) RETURNS(CHARACTER(250) VARYING);
+    DECLARE TEXT CHARACTER(*) VARYING, N FIXED BINARY(31);
+    DECLARE PAD CHARACTER(250) VARYING;
+
+    PAD = COPY(' ', N - LENGTH(TEXT));
+    RETURN(PAD || TEXT);
+END RIGHT_ALIGNED;
+
+/* BLANKS is N blanks. */
+BLANKS: PROCEDURE(N) RETURNS(CHARACTER(250) VARYING);
+    DECLARE N FIXED BINARY(31);
+    DECLARE PAD CHARACTER(250) VARYING;
+
+    PAD = COPY(' ', N);
+    RETURN(PAD);
+END BLANKS;
+
+/* ------------------------------------------------------------------
+   Evaluating at a point. */
+
+/* POINT_ERROR: the error CODE is one an expression's arithmetic makes at a
+   point, not one it makes everywhere. */
+POINT_ERROR: PROCEDURE(CODE) RETURNS(BIT(1) ALIGNED);
+    DECLARE CODE FIXED BINARY(31);
+
+    RETURN(CODE = E_DIVZERO | CODE = E_OVERFLOW | CODE = E_DOMAIN | CODE = E_NOTREAL |
+        CODE = E_NOTWHOLE | CODE = E_SINGULAR | CODE = E_NOCONVERGE);
+END POINT_ERROR;
+
+/* POINT_AT evaluates the tree P, which starts at COLUMN, with NAME
+   standing for X. True with its value, V, and CODE 0; or true with a
+   point's error in CODE, which is cleared, not reported; or false after
+   an error that stops the command, left to be reported. */
+POINT_AT: PROCEDURE(P, COLUMN, NAME, X, V, CODE) RETURNS(BIT(1) ALIGNED);
+    DECLARE P POINTER, COLUMN FIXED BINARY(31), NAME CHARACTER(*) VARYING, (1 X, 1 V) LIKE VALUE;
+    DECLARE CODE FIXED BINARY(31);
+    DECLARE 1 Q LIKE QUANTITY;
+
+    CODE = 0;
+    CALL REAL_VALUE(0, V);
+    CALL EVALUATE_WITH(P, NAME, X, Q);
+    IF FAILED() | QUANTITY_ERROR(Q) ^= 0 THEN DO;
+        CODE = ERROR_CODE();
+        IF CODE = 0 THEN CODE = QUANTITY_ERROR(Q);
+        CALL RELEASE(Q);
+        IF POINT_ERROR(CODE) THEN DO;
+            CALL CLEAR_ERROR;
+            RETURN('1'B);
+        END;
+        IF ^FAILED() THEN CALL FAIL(CODE, COLUMN);
+        RETURN('0'B);
+    END;
+    IF IS_ARRAY(Q) THEN DO;
+        CALL RELEASE(Q);
+        CALL FAIL(E_NOTSCALAR, COLUMN);
+        RETURN('0'B);
+    END;
+    V = Q.S;
+    RETURN('1'B);
+END POINT_AT;
+
+/* WITHOUT_NOISE is X, or 0 if X is no larger than LEVEL: a point computed
+   as A + K*S, which should be 0, is a rounding error instead (-0.3 + 3*0.1
+   is 5.6E-17), and would be shown as one. */
+POINT_WITHOUT_NOISE: PROCEDURE(X, LEVEL) RETURNS(FLOAT BINARY(53));
+    DECLARE (X, LEVEL) FLOAT BINARY(53);
+
+    IF ABS(X) <= LEVEL THEN RETURN(0);
+    RETURN(X);
+END POINT_WITHOUT_NOISE;
+
+/* NOISE_LEVEL is the rounding error's size in points from A to B: 64
+   epsilons of the larger end, computed so it can't underflow. */
+NOISE_LEVEL: PROCEDURE(A, B) RETURNS(FLOAT BINARY(53));
+    DECLARE (A, B) FLOAT BINARY(53);
+    DECLARE ERR FIXED BINARY(31);
+
+    ERR = 0;
+    RETURN(R_MUL(64 * EPS, MAX(ABS(A), ABS(B)), ERR));
+END NOISE_LEVEL;
+
+/* ------------------------------------------------------------------
+   TABLE. */
+
+TABLE_COMMAND: PROCEDURE(LINE);
+    DECLARE LINE CHARACTER(*) VARYING;
+    DECLARE 1 LIST(MAX_COLUMNS) LIKE EXPRESSION, NAME CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE NAME_TEXT CHARACTER(LINE_LENGTH) VARYING, (1 A, 1 B, 1 S) LIKE VALUE;
+    DECLARE (COUNT, K, COLUMN, NAME_COLUMN, STEP_COLUMN) FIXED BINARY(31), STEPPED BIT(1) ALIGNED;
+
+    DO K = 1 TO MAX_COLUMNS;
+        LIST(K).TREE = NULL();
+    END;
+    COUNT = 0;
+    STEPPED = '0'B;
+    STEP_COLUMN = 0;
+    CALL ADVANCE(1);
+
+PARTS:
+    DO;
+        IF ^READ_LIST(LINE, LIST, COUNT) THEN LEAVE PARTS;
+        IF AT_WORD('for') THEN DO;
+            CALL ADVANCE(1);
+            NAME_COLUMN = CURRENT_COLUMN();
+            IF ^READ_NAME(NAME) THEN LEAVE PARTS;
+            NAME_TEXT = TRIM(SUBSTR(LINE, NAME_COLUMN, CURRENT_COLUMN() - NAME_COLUMN));
+            IF ^READ_WORD('from', 'FROM') THEN LEAVE PARTS;
+            IF ^READ_BOUND(A, '1'B, COLUMN) THEN LEAVE PARTS;
+            IF ^READ_WORD('to', 'TO') THEN LEAVE PARTS;
+            IF ^READ_BOUND(B, '1'B, COLUMN) THEN LEAVE PARTS;
+            IF AT_WORD('step') THEN DO;
+                CALL ADVANCE(1);
+                STEPPED = '1'B;
+                STEP_COLUMN = CURRENT_COLUMN();
+                IF ^READ_BOUND(S, '1'B, COLUMN) THEN LEAVE PARTS;
+            END;
+            IF ^AT_END_OF_LINE() THEN LEAVE PARTS;
+            CALL TABLE_OF_POINTS;
+        END;
+        ELSE DO;
+            IF ^AT_END_OF_LINE() THEN LEAVE PARTS;
+            CALL TABLE_OF_VECTORS(LIST, COUNT);
+        END;
+    END PARTS;
+
+    CALL FREE_LIST(LIST, COUNT);
+
+/* TABLE_OF_POINTS is the table with FOR. An internal procedure of
+   TABLE_COMMAND: it sees the command's variables, LIST, NAME, A, B, S. */
+TABLE_OF_POINTS: PROCEDURE;
+    DECLARE (X0, X1, STEP, STEPS, LEVEL) FLOAT BINARY(53), (1 V, 1 W) LIKE VALUE;
+    DECLARE (N, J, K, CODE, ERR) FIXED BINARY(31), X FLOAT BINARY(53);
+
+    X0 = A.Z.RE;
+    X1 = B.Z.RE;
+    ERR = 0;
+
+    /* How many rows: the steps from A to B, and one more for A. A count a
+       rounding error short of a whole number (0.3 / 0.1 is
+       2.9999999999999996) is that number, so B's row isn't lost. */
+    IF X0 = X1 THEN DO;
+        N = 1;
+        STEP = 0;
+    END;
+    ELSE DO;
+        IF STEPPED THEN STEP = S.Z.RE;
+        ELSE STEP = R_DIV(R_ADD(X1, -X0, ERR), 10, ERR);
+        IF STEP = 0 THEN DO;
+            CALL FAIL(E_BADSTEP, STEP_COLUMN);
+            RETURN;
+        END;
+        STEPS = R_DIV(R_ADD(X1, -X0, ERR), STEP, ERR);
+        IF STEPS < 0 THEN DO;
+            CALL FAIL(E_BADSTEP, STEP_COLUMN);
+            RETURN;
+        END;
+        IF ERR ^= 0 | STEPS > MAX_ROWS THEN DO;
+            CALL FAIL_TEXT(E_TOOMANY, STEP_COLUMN, 'rows');
+            RETURN;
+        END;
+        N = TRUNC(STEPS + NANO) + 1;
+        IF N > MAX_ROWS THEN DO;
+            CALL FAIL_TEXT(E_TOOMANY, STEP_COLUMN, 'rows');
+            RETURN;
+        END;
+    END;
+
+    CELL_ROWS = N;
+    CELL_COLUMNS = COUNT + 1;
+    ALLOCATE CELLS;
+    LEVEL = NOISE_LEVEL(X0, X1);
+
+    DO J = 1 TO N;
+        X = J - 1;
+        CALL REAL_VALUE(POINT_WITHOUT_NOISE(R_ADD(X0, R_MUL(X, STEP, ERR), ERR), LEVEL), V);
+        CELLS(J, 1) = FORMAT_VALUE(V);
+        DO K = 1 TO COUNT;
+            IF ^POINT_AT(LIST(K).TREE, LIST(K).AT_COLUMN, NAME, V, W, CODE) THEN DO;
+                FREE CELLS;
+                RETURN;
+            END;
+            IF CODE = 0 THEN CELLS(J, K + 1) = FORMAT_VALUE(W);
+            ELSE CELLS(J, K + 1) = ERROR_IDENT(CODE);
+        END;
+    END;
+
+    BEGIN;
+        DECLARE HEADS(COUNT + 1) CHARACTER(LINE_LENGTH) VARYING;
+
+        HEADS(1) = NAME_TEXT;
+        DO K = 1 TO COUNT;
+            HEADS(K + 1) = LIST(K).SHOWN;
+        END;
+        CALL SHOW_TABLE(HEADS);
+    END;
+    FREE CELLS;
+END TABLE_OF_POINTS;
+END TABLE_COMMAND;
+
+/* TABLE_OF_VECTORS is the table without FOR: the vectors LIST(1:COUNT)
+   side by side, each a column. */
+TABLE_OF_VECTORS: PROCEDURE(LIST, COUNT);
+    DECLARE 1 LIST(*) LIKE EXPRESSION, COUNT FIXED BINARY(31);
+    DECLARE 1 Q LIKE QUANTITY, 1 V LIKE VALUE, (N, J, K) FIXED BINARY(31), MADE BIT(1) ALIGNED;
+
+    N = 0;
+    MADE = '0'B;
+    DO K = 1 TO COUNT;
+        CALL EVALUATE(LIST(K).TREE, Q);
+        IF FAILED() THEN DO;
+            CALL RELEASE(Q);
+            IF MADE THEN FREE CELLS;
+            RETURN;
+        END;
+        IF ^IS_VECTOR(Q) THEN CALL FAIL(E_NOTVECTOR, LIST(K).AT_COLUMN);
+        ELSE IF K > 1 & NUMEL(Q) ^= N THEN CALL FAIL(E_NOTCONFORM, LIST(K).AT_COLUMN);
+        ELSE IF NUMEL(Q) > MAX_ROWS THEN CALL FAIL_TEXT(E_TOOMANY, LIST(K).AT_COLUMN, 'rows');
+        IF FAILED() THEN DO;
+            CALL RELEASE(Q);
+            IF MADE THEN FREE CELLS;
+            RETURN;
+        END;
+        IF K = 1 THEN DO;
+            N = NUMEL(Q);
+            CELL_ROWS = N;
+            CELL_COLUMNS = COUNT;
+            ALLOCATE CELLS;
+            MADE = '1'B;
+        END;
+        DO J = 1 TO N;
+            CALL ELEMENT_AT(Q, J, V);
+            CELLS(J, K) = FORMAT_VALUE(V);
+        END;
+        CALL RELEASE(Q);
+    END;
+
+    BEGIN;
+        DECLARE HEADS(COUNT) CHARACTER(LINE_LENGTH) VARYING;
+
+        DO K = 1 TO COUNT;
+            HEADS(K) = LIST(K).SHOWN;
+        END;
+        CALL SHOW_TABLE(HEADS);
+    END;
+    FREE CELLS;
+END TABLE_OF_VECTORS;
+
+/* SHOW_TABLE shows the table of CELLS: a heading over each column, a rule
+   under it, and the cells, each column as wide as its widest entry,
+   right-aligned, two blanks before it, as a matrix's columns are shown. */
+SHOW_TABLE: PROCEDURE(HEADS);
+    DECLARE HEADS(*) CHARACTER(LINE_LENGTH) VARYING;
+    DECLARE (J, K, M) FIXED BINARY(31), RULE CHARACTER(250) VARYING;
+
+    M = HBOUND(HEADS, 1);
+    BEGIN;
+        DECLARE WIDTHS(M) FIXED BINARY(31);
+
+        DO K = 1 TO M;
+            WIDTHS(K) = LENGTH(HEADS(K));
+            DO J = 1 TO CELL_ROWS;
+                WIDTHS(K) = MAX(WIDTHS(K), LENGTH(CELLS(J, K)));
+            END;
+        END;
+
+        DO K = 1 TO M;
+            CALL SAY_PART('  ' || RIGHT_ALIGNED(HEADS(K), WIDTHS(K)));
+        END;
+        CALL SAY_END;
+        DO K = 1 TO M;
+            RULE = COPY('-', WIDTHS(K));
+            CALL SAY_PART('  ' || RULE);
+        END;
+        CALL SAY_END;
+        DO J = 1 TO CELL_ROWS;
+            DO K = 1 TO M;
+                CALL SAY_PART('  ' || RIGHT_ALIGNED(CELLS(J, K), WIDTHS(K)));
+            END;
+            CALL SAY_END;
+        END;
+    END;
+END SHOW_TABLE;
+
+/* ------------------------------------------------------------------
+   PLOT. */
+
+PLOT_COMMAND: PROCEDURE(LINE);
+    DECLARE LINE CHARACTER(*) VARYING;
+    DECLARE 1 LIST(MAX_COLUMNS) LIKE EXPRESSION, ACROSS POINTER, NAME CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE (1 A, 1 B, 1 BOUND) LIKE VALUE;
+    DECLARE (COUNT, K, J, COLUMN, ACROSS_COLUMN, FORM, WIDE, HIGH) FIXED BINARY(31);
+    DECLARE (YLO, YHI, XLO, XHI) FLOAT BINARY(53), (Y_GIVEN, ANY_OK, FIRST) BIT(1) ALIGNED;
+
+    DO K = 1 TO MAX_COLUMNS;
+        LIST(K).TREE = NULL();
+    END;
+    ACROSS = NULL();
+    XS_AT = NULL();
+    COUNT = 0;
+    FORM = BY_INDEX;
+    WIDE = DEFAULT_WIDTH;
+    HIGH = DEFAULT_HEIGHT;
+    Y_GIVEN = '0'B;
+    YLO = 0;
+    YHI = 0;
+    XLO = 0;
+    XHI = 0;
+    CALL ADVANCE(1);
+
+PARTS:
+    DO;
+        IF ^READ_LIST(LINE, LIST, COUNT) THEN LEAVE PARTS;
+        IF AT_WORD('for') THEN DO;
+            CALL ADVANCE(1);
+            FORM = BY_POINTS;
+            IF ^READ_NAME(NAME) THEN LEAVE PARTS;
+            IF ^READ_WORD('from', 'FROM') THEN LEAVE PARTS;
+            IF ^READ_BOUND(A, '1'B, COLUMN) THEN LEAVE PARTS;
+            IF ^READ_WORD('to', 'TO') THEN LEAVE PARTS;
+            IF ^READ_BOUND(B, '1'B, COLUMN) THEN LEAVE PARTS;
+            IF B.Z.RE <= A.Z.RE THEN DO;
+                CALL FAIL(E_BADLIMITS, COLUMN);
+                LEAVE PARTS;
+            END;
+        END;
+        ELSE IF AT_WORD('versus') THEN DO;
+            CALL ADVANCE(1);
+            FORM = BY_VERSUS;
+            ACROSS_COLUMN = CURRENT_COLUMN();
+            ACROSS = PARSE_EXPRESSION();
+            IF FAILED() THEN LEAVE PARTS;
+        END;
+
+        /* The options, in any order. LEAVE PARTS leaves the outer group
+           from inside this one: a label lets LEAVE leave more than the
+           innermost. */
+OPTIONS:
+        DO WHILE ('1'B);
+            IF AT_WORD('size') THEN DO;
+                CALL ADVANCE(1);
+                IF ^READ_WHOLE(WIDE, MIN_WIDTH, MAX_WIDTH) THEN LEAVE PARTS;
+                IF ^READ_COMMA() THEN LEAVE PARTS;
+                IF ^READ_WHOLE(HIGH, MIN_HEIGHT, MAX_HEIGHT) THEN LEAVE PARTS;
+            END;
+            ELSE IF AT_WORD('y') THEN DO;
+                CALL ADVANCE(1);
+                IF ^READ_BOUND(BOUND, '1'B, COLUMN) THEN LEAVE PARTS;
+                YLO = BOUND.Z.RE;
+                IF ^READ_COMMA() THEN LEAVE PARTS;
+                IF ^READ_BOUND(BOUND, '1'B, COLUMN) THEN LEAVE PARTS;
+                YHI = BOUND.Z.RE;
+                IF YHI <= YLO THEN DO;
+                    CALL FAIL(E_BADLIMITS, COLUMN);
+                    LEAVE PARTS;
+                END;
+                Y_GIVEN = '1'B;
+            END;
+            ELSE LEAVE OPTIONS;
+        END;
+        IF ^AT_END_OF_LINE() THEN LEAVE PARTS;
+
+        IF FORM = BY_POINTS THEN CALL POINTS_BY_FOR;
+        ELSE IF FORM = BY_VERSUS THEN CALL POINTS_BY_VERSUS;
+        ELSE CALL POINTS_BY_INDEX;
+        IF FAILED() THEN LEAVE PARTS;
+
+        /* The range down: the values', or Y's. */
+        ANY_OK = '0'B;
+        DO K = 1 TO NC;
+            DO J = 1 TO NP;
+                IF OKS(J, K) THEN ANY_OK = '1'B;
+            END;
+        END;
+        IF ^ANY_OK THEN DO;
+            CALL FAIL(E_NOPOINTS, LIST(1).AT_COLUMN);
+            LEAVE PARTS;
+        END;
+        IF ^Y_GIVEN THEN DO;
+            FIRST = '1'B;
+            DO K = 1 TO NC;
+                DO J = 1 TO NP;
+                    IF OKS(J, K) THEN DO;
+                        IF FIRST THEN DO;
+                            YLO = YS(J, K);
+                            YHI = YS(J, K);
+                            FIRST = '0'B;
+                        END;
+                        YLO = MIN(YLO, YS(J, K));
+                        YHI = MAX(YHI, YS(J, K));
+                    END;
+                END;
+            END;
+            CALL WIDEN(YLO, YHI);
+        END;
+        ELSE
+            /* A value outside the range Y gives has no mark. */
+            DO K = 1 TO NC;
+                DO J = 1 TO NP;
+                    IF OKS(J, K) THEN OKS(J, K) = YS(J, K) >= YLO & YS(J, K) <= YHI;
+                END;
+            END;
+
+        CALL DRAW(XLO, XHI, YLO, YHI, WIDE, HIGH, LIST, COUNT);
+    END PARTS;
+
+    CALL FREE_LIST(LIST, COUNT);
+    CALL FREE_TREE(ACROSS);
+    IF XS_AT ^= NULL() THEN DO;
+        FREE XS;
+        FREE YS;
+        FREE OKS;
+        XS_AT = NULL();
+    END;
+
+/* MAKE_POINTS allocates the points' arrays, N points of COUNT curves, no
+   value yet. */
+MAKE_POINTS: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE (J, K) FIXED BINARY(31);
+
+    NP = N;
+    NC = COUNT;
+    ALLOCATE XS;
+    ALLOCATE YS;
+    ALLOCATE OKS;
+    DO K = 1 TO NC;
+        DO J = 1 TO NP;
+            YS(J, K) = 0;
+            OKS(J, K) = '0'B;
+        END;
+    END;
+END MAKE_POINTS;
+
+/* POINTS_BY_FOR: each expression at WIDE points from A to B, one a
+   column: N points from A to B, evenly spaced, the first A and the last B
+   (fcalc's SAMPLES). */
+POINTS_BY_FOR: PROCEDURE;
+    DECLARE (1 V, 1 XV) LIKE VALUE, (J, K, CODE, ERR) FIXED BINARY(31), (STEP, LEVEL, X) FLOAT BINARY(53);
+
+    XLO = A.Z.RE;
+    XHI = B.Z.RE;
+    CALL MAKE_POINTS(WIDE);
+    ERR = 0;
+    X = WIDE - 1;
+    STEP = R_DIV(R_ADD(XHI, -XLO, ERR), X, ERR);
+    LEVEL = NOISE_LEVEL(XLO, XHI);
+    DO J = 1 TO WIDE;
+        X = J - 1;
+        XS(J) = POINT_WITHOUT_NOISE(R_ADD(XLO, R_MUL(X, STEP, ERR), ERR), LEVEL);
+    END;
+    XS(WIDE) = XHI;
+
+    DO J = 1 TO WIDE;
+        DO K = 1 TO COUNT;
+            CALL REAL_VALUE(XS(J), XV);
+            IF ^POINT_AT(LIST(K).TREE, LIST(K).AT_COLUMN, NAME, XV, V, CODE) THEN RETURN;
+            IF CODE = 0 & IS_REAL(V) THEN DO;
+                YS(J, K) = V.Z.RE;
+                OKS(J, K) = '1'B;
+            END;
+        END;
+    END;
+END POINTS_BY_FOR;
+
+/* POINTS_BY_VERSUS: each expression a vector, against the vector after
+   VERSUS, whose elements must be real, and as many as each one's. */
+POINTS_BY_VERSUS: PROCEDURE;
+    DECLARE 1 Q LIKE QUANTITY, 1 V LIKE VALUE, (N, J, K) FIXED BINARY(31);
+
+    CALL EVALUATE(ACROSS, Q);
+    IF FAILED() THEN DO;
+        CALL RELEASE(Q);
+        RETURN;
+    END;
+    IF ^IS_VECTOR(Q) THEN DO;
+        CALL FAIL(E_NOTVECTOR, ACROSS_COLUMN);
+        CALL RELEASE(Q);
+        RETURN;
+    END;
+    N = NUMEL(Q);
+    CALL MAKE_POINTS(N);
+    DO J = 1 TO N;
+        CALL ELEMENT_AT(Q, J, V);
+        IF ^IS_REAL(V) THEN DO;
+            CALL FAIL(E_NOTREAL, ACROSS_COLUMN);
+            CALL RELEASE(Q);
+            RETURN;
+        END;
+        XS(J) = V.Z.RE;
+    END;
+    CALL RELEASE(Q);
+
+    DO K = 1 TO COUNT;
+        IF ^VECTOR_OF(K, Q) THEN RETURN;
+        IF NUMEL(Q) ^= N THEN DO;
+            CALL FAIL(E_NOTCONFORM, LIST(K).AT_COLUMN);
+            CALL RELEASE(Q);
+            RETURN;
+        END;
+        CALL TAKE_COLUMN(Q, K);
+        CALL RELEASE(Q);
+    END;
+    XLO = XS(1);
+    XHI = XS(1);
+    DO J = 2 TO N;
+        XLO = MIN(XLO, XS(J));
+        XHI = MAX(XHI, XS(J));
+    END;
+    CALL WIDEN(XLO, XHI);
+END POINTS_BY_VERSUS;
+
+/* POINTS_BY_INDEX: each expression a vector, against its index; the
+   vectors may have different lengths, and the longest sets the range. */
+POINTS_BY_INDEX: PROCEDURE;
+    DECLARE 1 QS(MAX_COLUMNS) LIKE QUANTITY, (N, J, K) FIXED BINARY(31);
+
+    N = 0;
+    DO K = 1 TO COUNT;
+        IF ^VECTOR_OF(K, QS(K)) THEN DO;
+            DO J = 1 TO K - 1;
+                CALL RELEASE(QS(J));
+            END;
+            RETURN;
+        END;
+        N = MAX(N, NUMEL(QS(K)));
+    END;
+
+    CALL MAKE_POINTS(N);
+    DO J = 1 TO N;
+        XS(J) = J;
+    END;
+    DO K = 1 TO COUNT;
+        CALL TAKE_COLUMN(QS(K), K);
+        CALL RELEASE(QS(K));
+    END;
+    XLO = 1;
+    XHI = N;
+END POINTS_BY_INDEX;
+
+/* VECTOR_OF: the Kth expression's value is a vector, Q. */
+VECTOR_OF: PROCEDURE(K, Q) RETURNS(BIT(1) ALIGNED);
+    DECLARE K FIXED BINARY(31), 1 Q LIKE QUANTITY;
+
+    CALL EVALUATE(LIST(K).TREE, Q);
+    IF FAILED() THEN DO;
+        CALL RELEASE(Q);
+        RETURN('0'B);
+    END;
+    IF ^IS_VECTOR(Q) THEN DO;
+        CALL FAIL(E_NOTVECTOR, LIST(K).AT_COLUMN);
+        CALL RELEASE(Q);
+        RETURN('0'B);
+    END;
+    RETURN('1'B);
+END VECTOR_OF;
+
+/* TAKE_COLUMN puts the vector Q's real elements in column K of YS. */
+TAKE_COLUMN: PROCEDURE(Q, K);
+    DECLARE 1 Q LIKE QUANTITY, K FIXED BINARY(31);
+    DECLARE 1 V LIKE VALUE, J FIXED BINARY(31);
+
+    DO J = 1 TO NUMEL(Q);
+        CALL ELEMENT_AT(Q, J, V);
+        OKS(J, K) = IS_REAL(V);
+        YS(J, K) = V.Z.RE;
+    END;
+END TAKE_COLUMN;
+END PLOT_COMMAND;
+
+/* WIDEN makes a range of one value, LO = HI, into one around it: V less
+   and more max(1, |V|), so a constant's line is in the middle. */
+WIDEN: PROCEDURE(LO, HI);
+    DECLARE (LO, HI) FLOAT BINARY(53);
+    DECLARE D FLOAT BINARY(53);
+
+    IF LO ^= HI THEN RETURN;
+    D = MAX(1, ABS(LO));
+    LO = LO - D;
+    HI = HI + D;
+END WIDEN;
+
+/* DRAW draws the graph of the points: their marks in a grid WIDE by HIGH,
+   the axes, a frame with the range's labels, and the legend. GRID's rows
+   are MAX_WIDTH long, the graph's the first WIDE characters of each;
+   each row is shown without its trailing blanks (TRIM with three
+   arguments trims only the characters of its third on the right). */
+DRAW: PROCEDURE(XLO, XHI, YLO, YHI, WIDE, HIGH, LIST, COUNT);
+    DECLARE (XLO, XHI, YLO, YHI) FLOAT BINARY(53), (WIDE, HIGH) FIXED BINARY(31);
+    DECLARE 1 LIST(*) LIKE EXPRESSION, COUNT FIXED BINARY(31);
+    DECLARE (TOP, BOTTOM, LEFT, RIGHTMOST) CHARACTER(120) VARYING, ACROSS CHARACTER(320);
+    DECLARE (J, K, R, C, R0, C0, LABELS, AT) FIXED BINARY(31), LINE CHARACTER(250) VARYING;
+
+    BEGIN;
+        DECLARE GRID(HIGH) CHARACTER(MAX_WIDTH);
+
+        /* The axes first, so a mark covers them. */
+        DO R = 1 TO HIGH;
+            GRID(R) = '';
+        END;
+        R0 = 0;
+        C0 = 0;
+        IF YLO <= 0 & YHI >= 0 THEN DO;
+            R0 = ROW_OF(0);
+            SUBSTR(GRID(R0), 1, WIDE) = SUBSTR(DASHES, 1, WIDE);
+        END;
+        IF XLO <= 0 & XHI >= 0 THEN C0 = COLUMN_OF(0);
+        /* At the first column the frame stands for the y axis. */
+        IF C0 > 1 THEN DO;
+            DO R = 1 TO HIGH;
+                SUBSTR(GRID(R), C0, 1) = '|';
+            END;
+            IF R0 > 0 THEN SUBSTR(GRID(R0), C0, 1) = '+';
+        END;
+
+        DO K = 1 TO COUNT;
+            DO J = 1 TO NP;
+                IF OKS(J, K) THEN DO;
+                    R = ROW_OF(YS(J, K));
+                    C = COLUMN_OF(XS(J));
+                    SUBSTR(GRID(R), C, 1) = SUBSTR(MARKS, K, 1);
+                END;
+            END;
+        END;
+
+        /* The labels: the range's top and bottom beside the first and last
+           rows, and 0 beside the x axis between them; under the grid, the
+           range's left end, its right end, and 0 at the y axis, if there's
+           room. */
+        TOP = LABEL_TEXT(YHI);
+        BOTTOM = LABEL_TEXT(YLO);
+        LABELS = MAX(LENGTH(TOP), LENGTH(BOTTOM));
+        DO R = 1 TO HIGH;
+            IF R = 1 THEN LINE = RIGHT_ALIGNED(TOP, LABELS);
+            ELSE IF R = HIGH THEN LINE = RIGHT_ALIGNED(BOTTOM, LABELS);
+            ELSE IF R = R0 THEN LINE = RIGHT_ALIGNED('0', LABELS);
+            ELSE LINE = BLANKS(LABELS);
+            CALL SAY(LINE || ' |' || TRIM(GRID(R), '', ' '));
+        END;
+        CALL SAY(BLANKS(LABELS) || ' +' || SUBSTR(DASHES, 1, WIDE));
+    END;
+
+    LEFT = LABEL_TEXT(XLO);
+    RIGHTMOST = LABEL_TEXT(XHI);
+    ACROSS = LEFT;
+    AT = MAX(WIDE - LENGTH(RIGHTMOST) + 1, LENGTH(LEFT) + 2);
+    SUBSTR(ACROSS, AT, LENGTH(RIGHTMOST)) = RIGHTMOST;
+    IF C0 > LENGTH(LEFT) + 1 & C0 < AT - 1 THEN SUBSTR(ACROSS, C0, 1) = '0';
+    CALL SAY(BLANKS(LABELS + 2) || TRIM(ACROSS, '', ' '));
+
+    /* The legend, a curve's mark and its expression's text each. */
+    CALL SAY_PART(BLANKS(LABELS + 2));
+    DO K = 1 TO COUNT;
+        IF K > 1 THEN CALL SAY_PART('   ');
+        CALL SAY_PART(SUBSTR(MARKS, K, 1) || ' ' || LIST(K).SHOWN);
+    END;
+    CALL SAY_END;
+
+/* ROW_OF is the row a value Y is nearest, 1 the top (YHI) and HIGH the
+   bottom (YLO): Y's fraction of the way down the range, times the rows
+   between, rounded. Each subtraction and the division are guarded (R_ADD,
+   R_DIV), so values near the VAX's smallest can't underflow. */
+ROW_OF: PROCEDURE(Y) RETURNS(FIXED BINARY(31));
+    DECLARE Y FLOAT BINARY(53);
+    DECLARE ERR FIXED BINARY(31), F FLOAT BINARY(53);
+
+    ERR = 0;
+    F = R_DIV(R_ADD(YHI, -Y, ERR), R_ADD(YHI, -YLO, ERR), ERR);
+    RETURN(1 + NEAREST_WHOLE(F * (HIGH - 1)));
+END ROW_OF;
+
+COLUMN_OF: PROCEDURE(X) RETURNS(FIXED BINARY(31));
+    DECLARE X FLOAT BINARY(53);
+    DECLARE ERR FIXED BINARY(31), F FLOAT BINARY(53);
+
+    ERR = 0;
+    F = R_DIV(R_ADD(X, -XLO, ERR), R_ADD(XHI, -XLO, ERR), ERR);
+    RETURN(1 + NEAREST_WHOLE(F * (WIDE - 1)));
+END COLUMN_OF;
+
+/* LABEL_TEXT is X as a label shows it: by the format and base, to at most six
+   significant digits. */
+LABEL_TEXT: PROCEDURE(X) RETURNS(CHARACTER(120) VARYING);
+    DECLARE X FLOAT BINARY(53);
+    DECLARE KEPT FIXED BINARY(31), 1 V LIKE VALUE, TEXT CHARACTER(120) VARYING;
+
+    KEPT = PCVAL.DIGITS;
+    PCVAL.DIGITS = MIN(PCVAL.DIGITS, 6);
+    CALL REAL_VALUE(X, V);
+    TEXT = TRIM(FORMAT_VALUE(V));
+    PCVAL.DIGITS = KEPT;
+    RETURN(TEXT);
+END LABEL_TEXT;
+END DRAW;

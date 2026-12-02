@@ -93,7 +93,7 @@ B1:
   when gt($T7.L, 32767.L) {assign $T7 = 32767.L}
   assign $T8 = $T7.L
   when gt($T8.L, 40.L) {assign $T8 = 40.L}
-  move V+2($T8.L<=40) = @$T6($T8.L<=32768)
+  move V+2($T8.L<=40) = @$T6($T8.L<=32767)
   assign V = cvt.W($T8.L)
   restoresp $T4
   ; line 8

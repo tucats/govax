@@ -385,7 +385,7 @@ accepted.
 9. **Polynomials and matrices.** (done 2026-12-01)
 10. **The evaluator.** (done 2026-12-01)
 11. **Numeric methods.** (done 2026-12-01)
-12. **Plots and state files.**
+12. **Plots and state files.** (done 2026-12-01)
 13. **The main program**: every script passing.
 14. **Every build mode**; the compiler's tools (`/LIST`, `/DEBUG`) on
     PCALC, and a debugger session of its own (`testdata/pcalc`).
@@ -716,3 +716,32 @@ accepted.
   default, and one at 15 (5 seconds). Go's test cache doesn't see files a
   child process reads (`testproc.Isolate`): a changed driver's data needs
   `-count=1`.
+- **2026-12-01:** Subtask 12, plots and state files: PCPLOT (TABLE and
+  PLOT) and PCSTATE (settings' lines, FILE_NAME, files of commands, SAVE,
+  LOG). fcalc's allocatable cells and points are BASED arrays declared
+  outside the procedures, their bounds STATIC variables there, set before
+  each ALLOCATE, so every procedure of the file sees the same arrays (a
+  BASED array with computed bounds can't yet be passed to a `*` bounds
+  parameter); fcalc's array of EXPRESSIONs an array of structures passed
+  to `1 LIST(*) LIKE EXPRESSION`; NINT NEAREST_WHOLE (a half away from
+  zero, exactly); the graph's rows CHARACTER(MAX_WIDTH), shown with
+  three-argument TRIM, which trims only the right. Files (A.5): eight
+  FILE constants PCIN1 to PCIN8 in an array of FILE VARIABLEs, LIB$FIND_FILE
+  for a file's full name (NOFILE, and FILELOOP against the names
+  running), a record READ into 1,000 characters with ON ERROR for a line
+  too long, ENVIRONMENT(APPEND) for LOG, SYS$NUMTIM for the time, and
+  SAVE's shortest round trip by E format and GET STRING LIST at 15, 16,
+  and 17 digits. Not done: fcalc's INQUIRE OPENED= also says a file open
+  for LOG or SAVE is open; PCALC asks only of the files running. In
+  PL/I: ALLOCATE takes one variable (the 1983 manual's 9.5.3), LABEL is a
+  word to avoid as a procedure's name, and a `*`-length string array
+  can't have `*` bounds yet. Found and fixed in the compiler: (1) a BASED
+  array declared outside every procedure with expression bounds crashed
+  the compiler (its bounds were never analyzed; `dynamicBounds` on the
+  file's block; corpus `filebased`; PLI.md's 5.3); (2) a `||` of two
+  `CHARACTER(*) VARYING` values written by PUT gave its item's descriptor
+  a length past 65,535 (`concat`'s room capped at 32767; corpus
+  `longnames`; IR goldens `functions`, `strfns`). PLI-INTERNALS 17.5 has
+  both, and subtask 11's. Tests: the `plot` twins (49 command lines, the
+  same 367 lines) and the `state` twins (74 command lines, the same 208
+  lines, the headings' times masked).

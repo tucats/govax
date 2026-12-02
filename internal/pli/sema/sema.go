@@ -88,6 +88,12 @@ func AnalyzeWith(file *ast.File, messages *diag.List, opts Options) *Program {
 
 	linkProcedures(a.file)
 
+	// A BASED array declared outside every procedure whose bounds are
+	// expressions has them analyzed in the file's scope, as a procedure's
+	// are in its own (extents), before any statement uses the array.
+	a.block, a.outer = a.file, a.file
+	a.dynamicBounds(a.file)
+
 	for _, b := range file.Procedures {
 		a.procedure(b)
 	}

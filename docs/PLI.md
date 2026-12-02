@@ -1009,7 +1009,15 @@ A name is found in the innermost block around its use that declares it.
 Declarations may also stand **outside every procedure**, before or
 between them, as CLASS does in GRADES.PLI. Their names are known in every
 procedure of the compilation, and their variables are STATIC (the
-manual's 11.1.4): AUTOMATIC there is `%PLIG-E-OUTSIDEAUTO`.
+manual's 11.1.4): AUTOMATIC there is `%PLIG-E-OUTSIDEAUTO`. A BASED
+variable declared there may have bounds or extents that are expressions
+of STATIC variables declared there too, so every procedure of the file
+sees one array, its size whatever they hold when it is allocated and used:
+
+```pli
+DECLARE ROWS(N) FLOAT BINARY(53) BASED(ROWS_AT),
+        N FIXED BINARY(31) STATIC INITIAL(0), ROWS_AT POINTER STATIC;
+```
 
 Some names are declared by how they are used (**contextual
 declarations**, the manual's list): a statement's label is a label

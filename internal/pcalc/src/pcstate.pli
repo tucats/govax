@@ -1,0 +1,430 @@
+/* PCALC: the state of a session, and files (fcalc's module FCSTATE).
+
+   SAVE writes the state (the settings, the variables, the functions) to a
+   file of PCALC's own commands, which LOAD runs again, and a user can
+   read and change in an editor:
+
+       ! pcalc state, saved 2026-11-21 10:42:17
+       set digits 12
+       set format auto
+       ...
+       r = 2.5;
+       v = [1, 2, 3];
+       f(x) = x^3 - 2*x - 5;
+
+   Each line ends in ;, the quiet line, so running the file with @ shows
+   nothing either. A variable's value is written with as many digits as it
+   takes to read back the very same number (no digit more), so LOAD
+   restores it exactly, whatever SET DIGITS shows.
+
+   LOG writes a transcript of the session to a file, appended to what is
+   there; PCMESSAGES' SAY writes every line to it.
+
+   The files of commands that @ and LOAD run are read here, a line at a
+   time, by a record READ, as the terminal's lines are. The main program
+   runs each line, since only it knows the commands; it keeps a file open
+   for each level of @ (a file may run another, up to MAX_DEPTH deep).
+
+   PL/I's files are FILE constants, each one file, opened and closed by
+   name. A procedure that might be running at eight levels at once needs
+   eight files: PCIN1 to PCIN8, held by an array of FILE VARIABLEs, INS,
+   one for each level. Whether a file is already running (which would run
+   itself forever) is asked of its full name, as LIB$FIND_FILE gives it,
+   so x and X.FCALC;1 are one file. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+%INCLUDE 'PCFUNCS.INC';
+%INCLUDE 'PCSTATE.INC';
+
+/* The longest line SAVE writes: well within the 199 characters a line may
+   have, and easy to read in an editor. */
+%REPLACE SAVE_WIDTH BY 100;
+
+/* The files: a file of commands at depth d is INS(d), the terminal
+   KEYBOARD, and a file being saved SAVEFILE. RUNNING(d) is the full name
+   of the file at depth d, or empty. */
+DECLARE (PCIN1, PCIN2, PCIN3, PCIN4, PCIN5, PCIN6, PCIN7, PCIN8) FILE RECORD INPUT;
+DECLARE KEYBOARD FILE RECORD INPUT, SAVEFILE FILE STREAM OUTPUT;
+DECLARE INS(MAX_DEPTH) FILE VARIABLE STATIC;
+DECLARE RUNNING(MAX_DEPTH) CHARACTER(255) VARYING STATIC;
+DECLARE (FILES_SET, KEYBOARD_OPEN) BIT(1) ALIGNED STATIC INITIAL('0'B);
+
+/* SETTING_LINE is the SET command that makes the setting WHAT as it is
+   now: set digits 12. A seed never given is a comment, which PCALC passes
+   over if it is typed back. ECHO is the main program's setting. */
+SETTING_LINE: PROCEDURE(WHAT, ECHO) RETURNS(CHARACTER(40) VARYING);
+    DECLARE WHAT CHARACTER(*) VARYING, ECHO BIT(1) ALIGNED;
+
+    SELECT;
+        WHEN (WHAT = 'digits') RETURN('set digits ' || WHOLE_TEXT(PCVAL.DIGITS));
+        WHEN (WHAT = 'format') RETURN('set format ' || FORMAT_NAMES(PCVAL.NUMBER_FORMAT));
+        WHEN (WHAT = 'angle') RETURN('set angle ' || ANGLE_NAMES(PCFN.ANGLE_MODE));
+        WHEN (WHAT = 'base')
+            IF PCVAL.NUMBER_BASE = 16 THEN RETURN('set base hex');
+            ELSE IF PCVAL.NUMBER_BASE = 8 THEN RETURN('set base octal');
+            ELSE IF PCVAL.NUMBER_BASE = 2 THEN RETURN('set base binary');
+            ELSE RETURN('set base decimal');
+        WHEN (WHAT = 'seed')
+            IF PCFN.SEED_GIVEN THEN RETURN('set seed ' || WHOLE_TEXT(PCFN.SEED_NUMBER));
+            ELSE RETURN('! no seed has been set');
+        OTHERWISE
+            IF ECHO THEN RETURN('set echo');
+            ELSE RETURN('set noecho');
+    END;
+END SETTING_LINE;
+
+/* WHOLE_TEXT is N in as few characters as it takes: 12, -3. */
+WHOLE_TEXT: PROCEDURE(N) RETURNS(CHARACTER(12) VARYING);
+    DECLARE N FIXED BINARY(31);
+
+    RETURN(TRIM(CHARACTER(N)));
+END WHOLE_TEXT;
+
+/* FILE_NAME is the file TEXT names, with .fcalc after it if it has no
+   type of its own: state is state.fcalc, notes.txt itself. The type is
+   looked for after the directory, which ends in ] or > on VMS (or : after
+   a device, and / on Unix). The files' type is the command language's,
+   which both programs read. */
+FILE_NAME: PROCEDURE(TEXT) RETURNS(CHARACTER(210) VARYING);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE K FIXED BINARY(31);
+
+    K = LENGTH(TEXT);
+    DO WHILE (K > 0);
+        IF INDEX(']>:/', SUBSTR(TEXT, K, 1)) > 0 THEN GO TO FOUND;
+        K = K - 1;
+    END;
+FOUND:
+    IF INDEX(SUBSTR(TEXT, K + 1), '.') = 0 THEN RETURN(TEXT || '.fcalc');
+    RETURN(TEXT);
+END FILE_NAME;
+
+/* SET_FILES puts the eight files in INS, once, none of them running. */
+SET_FILES: PROCEDURE;
+    DECLARE K FIXED BINARY(31);
+
+    IF FILES_SET THEN RETURN;
+    DO K = 1 TO MAX_DEPTH;
+        RUNNING(K) = '';
+    END;
+    INS(1) = PCIN1;
+    INS(2) = PCIN2;
+    INS(3) = PCIN3;
+    INS(4) = PCIN4;
+    INS(5) = PCIN5;
+    INS(6) = PCIN6;
+    INS(7) = PCIN7;
+    INS(8) = PCIN8;
+    FILES_SET = '1'B;
+END SET_FILES;
+
+/* OPEN_INPUT opens the file NAME to read, at DEPTH (1 for the first):
+   false after an error at COLUMN, NOFILE if there is no such file,
+   FILELOOP if it is one already running (which would run itself forever:
+   PCALC has no way to stop it). LIB$FIND_FILE gives the file's full name,
+   or a failure if there is none; an odd status is success. */
+OPEN_INPUT: PROCEDURE(NAME, DEPTH, COLUMN) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING, (DEPTH, COLUMN) FIXED BINARY(31);
+    %INCLUDE LIB$FIND_FILE;
+    %INCLUDE LIB$FIND_FILE_END;
+    DECLARE FOUND CHARACTER(255), FULL CHARACTER(255) VARYING, (CONTEXT, STATUS, K) FIXED BINARY(31);
+    DECLARE F FILE VARIABLE;
+
+    CALL SET_FILES;
+    CONTEXT = 0;
+    STATUS = LIB$FIND_FILE((NAME), FOUND, CONTEXT);
+    K = LIB$FIND_FILE_END(CONTEXT);
+    IF MOD(STATUS, 2) = 0 THEN DO;
+        CALL FAIL_TEXT(E_NOFILE, COLUMN, NAME);
+        RETURN('0'B);
+    END;
+    FULL = TRIM(FOUND);
+    DO K = 1 TO MAX_DEPTH;
+        IF RUNNING(K) = FULL THEN DO;
+            CALL FAIL_TEXT(E_FILELOOP, COLUMN, NAME);
+            RETURN('0'B);
+        END;
+    END;
+
+    F = INS(DEPTH);
+    ON UNDEFINEDFILE(F) BEGIN;
+        CALL FAIL_TEXT(E_FILEERR, COLUMN, NAME);
+        GO TO FAILED;
+    END;
+    OPEN FILE(F) TITLE(FULL) RECORD INPUT;
+    RUNNING(DEPTH) = FULL;
+    RETURN('1'B);
+FAILED:
+    RETURN('0'B);
+END OPEN_INPUT;
+
+/* CLOSE_INPUT closes the file of commands at DEPTH. */
+CLOSE_INPUT: PROCEDURE(DEPTH);
+    DECLARE DEPTH FIXED BINARY(31);
+
+    CALL SET_FILES;
+    CLOSE FILE(INS(DEPTH));
+    RUNNING(DEPTH) = '';
+END CLOSE_INPUT;
+
+/* READ_LINE reads the next line into TEXT, from the terminal (DEPTH 0),
+   or from the file of commands at DEPTH: STATUS is 0, or 1 for a line too
+   long, or -1 at the end of the input. A line is read whole, up to the
+   1,000 characters LINE holds; longer than LINE_LENGTH it is too long, as
+   fcalc's are, and a record longer than LINE is the ERROR condition, too
+   long as well. */
+READ_LINE: PROCEDURE(TEXT, STATUS, DEPTH);
+    DECLARE TEXT CHARACTER(*) VARYING, (STATUS, DEPTH) FIXED BINARY(31);
+    DECLARE F FILE VARIABLE, LINE CHARACTER(1000) VARYING;
+
+    CALL SET_FILES;
+    STATUS = 0;
+    TEXT = '';
+    IF DEPTH = 0 THEN DO;
+        IF ^KEYBOARD_OPEN THEN DO;
+            OPEN FILE(KEYBOARD) TITLE('SYS$INPUT') RECORD INPUT;
+            KEYBOARD_OPEN = '1'B;
+        END;
+        F = KEYBOARD;
+    END;
+    ELSE F = INS(DEPTH);
+
+    ON ENDFILE(F) BEGIN;
+        STATUS = -1;
+        GO TO DONE;
+    END;
+    ON ERROR BEGIN;
+        STATUS = 1;
+        GO TO DONE;
+    END;
+    READ FILE(F) INTO(LINE);
+    IF LENGTH(LINE) > LINE_LENGTH THEN STATUS = 1;
+    ELSE TEXT = LINE;
+DONE: ;
+END READ_LINE;
+
+/* NOW is the date and time, 2026-11-21 10:42:17, from the system service
+   SYS$NUMTIM, which gives the year, month, day, hour, minute, and second
+   (and hundredths) as seven words. P'99' writes a number in two digits,
+   a leading zero kept. */
+NOW: PROCEDURE RETURNS(CHARACTER(19));
+    %INCLUDE SYS$NUMTIM;
+    DECLARE TIMES(7) FIXED BINARY(15), TEXT CHARACTER(19), STATUS FIXED BINARY(31);
+
+    STATUS = SYS$NUMTIM(TIMES, );
+    PUT STRING(TEXT) EDIT(TIMES(1), '-', TIMES(2), '-', TIMES(3), ' ', TIMES(4), ':', TIMES(5), ':', TIMES(6))
+        (P'9999', A, P'99', A, P'99', A, P'99', A, P'99', A, P'99');
+    RETURN(TEXT);
+END NOW;
+
+/* ------------------------------------------------------------------
+   SAVE. */
+
+/* SAVE_STATE writes the state to the file NAME, a new version of it:
+   false after an error at COLUMN. Echo isn't saved: it is how a session
+   is shown, not part of what it computes. SAVE_VARIABLE and SAVE_FUNCTION
+   are passed as arguments: PCSYMBOLS calls them for each name in its
+   trees. */
+SAVE_STATE: PROCEDURE(NAME, COLUMN);
+    DECLARE NAME CHARACTER(*) VARYING, COLUMN FIXED BINARY(31);
+    DECLARE K FIXED BINARY(31);
+
+    ON UNDEFINEDFILE(SAVEFILE) BEGIN;
+        CALL FAIL_TEXT(E_FILEERR, COLUMN, NAME);
+        GO TO FAILED;
+    END;
+    OPEN FILE(SAVEFILE) TITLE(NAME) STREAM OUTPUT LINESIZE(255);
+
+    PUT FILE(SAVEFILE) SKIP EDIT('! pcalc state, saved ' || NOW()) (A);
+    DO K = 1 TO 5;
+        PUT FILE(SAVEFILE) SKIP EDIT(SETTING_LINE(SETTING_NAMES(K), '0'B)) (A);
+    END;
+    CALL EACH_VARIABLE(SAVE_VARIABLE);
+    CALL EACH_FUNCTION(SAVE_FUNCTION);
+    CLOSE FILE(SAVEFILE);
+FAILED: ;
+END SAVE_STATE;
+
+/* SAVE_FUNCTION writes a function's definition, f(x) = x^2; */
+SAVE_FUNCTION: PROCEDURE(HEAD, TEXT);
+    DECLARE (HEAD, TEXT) CHARACTER(*) VARYING;
+
+    PUT FILE(SAVEFILE) SKIP EDIT(HEAD || ' = ' || TEXT || ';') (A);
+END SAVE_FUNCTION;
+
+/* SAVE_VARIABLE writes NAME = value;. An array is a literal, [1, 2; 3, 4],
+   if it fits on a line; a larger one is made by zeros(rows, cols) and
+   given its elements a piece of a row at a time, m(2, 1:6) = [...], each
+   line at most SAVE_WIDTH characters. */
+SAVE_VARIABLE: PROCEDURE(NAME, Q);
+    DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+    DECLARE ITEMS CHARACTER(SAVE_WIDTH) VARYING, ITEM CHARACTER(60) VARYING;
+    DECLARE (ROW, FIRST, LAST) CHARACTER(12) VARYING, 1 V LIKE VALUE;
+    DECLARE (I, J, K, ROOM) FIXED BINARY(31);
+
+    IF ^IS_ARRAY(Q) THEN DO;
+        PUT FILE(SAVEFILE) SKIP EDIT(NAME || ' = ' || COMPLEX_TEXT(Q.S.Z) || ';') (A);
+        RETURN;
+    END;
+
+    /* The whole literal, if it fits. */
+    IF LITERAL_FITS() THEN RETURN;
+
+    PUT FILE(SAVEFILE) SKIP EDIT(NAME || ' = zeros(' || WHOLE_TEXT(Q.ROWS) || ', ' || WHOLE_TEXT(Q.COLS) || ');') (A);
+    DO I = 1 TO Q.ROWS;
+        ROW = WHOLE_TEXT(I);
+        J = 1;
+        DO WHILE (J <= Q.COLS);
+            /* The piece from column J: as many elements as fit after
+               NAME(I, J:K) = [ and before ];, with K as wide as the
+               columns' count. The first always goes in. */
+            FIRST = WHOLE_TEXT(J);
+            ROOM = SAVE_WIDTH - LENGTH(NAME) - LENGTH(ROW) - LENGTH(FIRST) - LENGTH(WHOLE_TEXT(Q.COLS)) - 12;
+            ITEMS = '';
+            K = J;
+PIECE:
+            DO WHILE (K <= Q.COLS);
+                CALL ELEMENT(Q, I, K, V);
+                ITEM = COMPLEX_TEXT(V.Z);
+                IF K > J THEN ITEM = ', ' || ITEM;
+                IF K > J & LENGTH(ITEMS) + LENGTH(ITEM) > ROOM THEN LEAVE PIECE;
+                ITEMS = ITEMS || ITEM;
+                K = K + 1;
+            END;
+            LAST = WHOLE_TEXT(K - 1);
+            PUT FILE(SAVEFILE) SKIP EDIT(NAME || '(' || ROW || ', ' || FIRST || ':' || LAST || ') = [' || ITEMS || '];') (A);
+            J = K;
+        END;
+    END;
+
+/* LITERAL_FITS writes the array as one literal and is true, if it fits
+   on a line. */
+LITERAL_FITS: PROCEDURE RETURNS(BIT(1) ALIGNED);
+    DECLARE (R, C) FIXED BINARY(31);
+
+    ROOM = SAVE_WIDTH - LENGTH(NAME) - 6;
+    ITEMS = '';
+    DO R = 1 TO Q.ROWS;
+        DO C = 1 TO Q.COLS;
+            CALL ELEMENT(Q, R, C, V);
+            ITEM = COMPLEX_TEXT(V.Z);
+            IF C > 1 THEN ITEM = ', ' || ITEM;
+            ELSE IF R > 1 THEN ITEM = '; ' || ITEM;
+            IF LENGTH(ITEMS) + LENGTH(ITEM) > ROOM THEN RETURN('0'B);
+            ITEMS = ITEMS || ITEM;
+        END;
+    END;
+    PUT FILE(SAVEFILE) SKIP EDIT(NAME || ' = [' || ITEMS || '];') (A);
+    RETURN('1'B);
+END LITERAL_FITS;
+END SAVE_VARIABLE;
+
+/* COMPLEX_TEXT is Z as PCALC reads it: 2.5, -3i, 1 + 0.5i, 2 - 1e-20i. */
+COMPLEX_TEXT: PROCEDURE(Z) RETURNS(CHARACTER(60) VARYING);
+    DECLARE 1 Z LIKE CNUM;
+    DECLARE (A, B) FLOAT BINARY(53);
+
+    A = Z.RE;
+    B = Z.IM;
+    IF B = 0 THEN RETURN(EXACT_TEXT(A));
+    IF A = 0 THEN RETURN(EXACT_TEXT(B) || 'i');
+    IF B > 0 THEN RETURN(EXACT_TEXT(A) || ' + ' || EXACT_TEXT(B) || 'i');
+    RETURN(EXACT_TEXT(A) || ' - ' || EXACT_TEXT(-B) || 'i');
+END COMPLEX_TEXT;
+
+/* EXACT_TEXT is X in the fewest significant digits that read back as X
+   itself: 2.5, 0.1, 0.3333333333333333, 1e-20, 6.02214076e+23, the
+   exponent written as PCALC shows one.
+
+   A FLOAT BINARY(53) has 53 bits, about 15.95 decimal digits: 15 digits
+   don't always tell two neighboring values apart, and 17 always do. So X
+   is written in scientific notation with 15 digits, then 16, then 17,
+   until reading the digits back (by GET STRING ... LIST, as PCLEXER reads
+   a number typed) gives X again. Both programs' run-time libraries convert
+   decimal to binary and back with correct rounding, so both write the
+   same digits for the same value. E(w,d) writes d digits after the point
+   and one before it; both may be expressions. */
+EXACT_TEXT: PROCEDURE(X) RETURNS(CHARACTER(30) VARYING);
+    DECLARE X FLOAT BINARY(53);
+    DECLARE (BUF, D, TEXT, ZEROS) CHARACTER(40) VARYING, BACK FLOAT BINARY(53), (N, EX, K) FIXED BINARY(31);
+
+    IF X = 0 THEN RETURN('0');
+
+TRIES:
+    DO N = 15 TO 17;
+        PUT STRING(BUF) EDIT(ABS(X)) (E(N + 10, N - 1));
+        GET STRING(BUF) LIST(BACK);
+        IF BACK = ABS(X) THEN LEAVE TRIES;
+    END;
+
+    /* The digits without the point, D, and the exponent, EX: the value is
+       D(1).D(2:) times 10**EX. Trailing zeros are dropped. */
+    BUF = TRIM(BUF);
+    K = INDEX(BUF, 'E');
+    D = SUBSTR(BUF, 1, 1) || SUBSTR(BUF, 3, K - 3);
+    EX = TO_INTEGER(SUBSTR(BUF, K + 1));
+    N = LENGTH(D);
+    DO WHILE (N > 1 & SUBSTR(D, N, 1) = '0');
+        N = N - 1;
+    END;
+
+    IF EX >= 0 & EX < 15 THEN DO;
+        /* Fixed notation, EX + 1 digits before the point: 2.5, 400. */
+        IF N <= EX + 1 THEN DO;
+            ZEROS = COPY('0', EX + 1 - N);
+            TEXT = SUBSTR(D, 1, N) || ZEROS;
+        END;
+        ELSE TEXT = SUBSTR(D, 1, EX + 1) || '.' || SUBSTR(D, EX + 2, N - EX - 1);
+    END;
+    ELSE IF EX < 0 & EX >= -5 THEN DO;
+        /* Fixed notation, zeros after the point: 0.001. */
+        ZEROS = COPY('0', -EX - 1);
+        TEXT = '0.' || ZEROS || SUBSTR(D, 1, N);
+    END;
+    ELSE IF N = 1 THEN TEXT = SUBSTR(D, 1, 1) || EXPONENT_TEXT(EX);
+    ELSE TEXT = SUBSTR(D, 1, 1) || '.' || SUBSTR(D, 2, N - 1) || EXPONENT_TEXT(EX);
+    IF X < 0 THEN TEXT = '-' || TEXT;
+    RETURN(TEXT);
+END EXACT_TEXT;
+
+/* ------------------------------------------------------------------
+   LOG. */
+
+/* OPEN_LOG starts a transcript in the file NAME, closing any other first:
+   everything SAY writes is added to it (PCMESSAGES' LOG_LINE), after a
+   heading with the time. ENVIRONMENT(APPEND) opens a file at its end, so a
+   log is added to, and makes it if there is none. */
+OPEN_LOG: PROCEDURE(NAME, COLUMN);
+    DECLARE NAME CHARACTER(*) VARYING, COLUMN FIXED BINARY(31);
+
+    IF PCMSG.LOG_OPEN THEN CALL CLOSE_LOG(COLUMN);
+    ON UNDEFINEDFILE(LOGFILE) BEGIN;
+        CALL FAIL_TEXT(E_FILEERR, COLUMN, NAME);
+        GO TO FAILED;
+    END;
+    OPEN FILE(LOGFILE) TITLE(NAME) STREAM OUTPUT LINESIZE(255) ENVIRONMENT(APPEND);
+    PCMSG.LOG_OPEN = '1'B;
+    PCMSG.LOG_PROMPT = '0'B;
+    PUT FILE(LOGFILE) SKIP EDIT('! pcalc log, opened ' || NOW()) (A);
+FAILED: ;
+END OPEN_LOG;
+
+/* CLOSE_LOG ends the transcript: LOG OFF, a warning at COLUMN if there was
+   none. */
+CLOSE_LOG: PROCEDURE(COLUMN);
+    DECLARE COLUMN FIXED BINARY(31);
+
+    IF ^PCMSG.LOG_OPEN THEN DO;
+        CALL FAIL(W_NOLOG, COLUMN);
+        RETURN;
+    END;
+    CLOSE FILE(LOGFILE);
+    PCMSG.LOG_OPEN = '0'B;
+    PCMSG.LOG_PROMPT = '0'B;
+END CLOSE_LOG;

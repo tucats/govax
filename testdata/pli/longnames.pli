@@ -6,7 +6,8 @@
    An ENTRY statement's name is made the same way. And a || of two
    CHARACTER(*) VARYING parameters, which may each be 32767 long, given to
    another such parameter: the dummy argument made of it is at most 32767,
-   whatever room the || had. */
+   whatever room the || had; and such a || written by PUT EDIT and PUT
+   LIST, whose items' descriptors give a length of at most 32767 too. */
 LONGNAMES: PROCEDURE OPTIONS(MAIN);
     CALL A_RATHER_LONG_PROCEDURE_NAME(3);
     CALL JOIN('abc', 'defg');
@@ -38,6 +39,8 @@ JOIN: PROCEDURE(A, B);
     DECLARE (A, B) CHARACTER(*) VARYING;
 
     CALL SHOW(A || '+' || B);
+    PUT SKIP EDIT(A || ' = ' || B || ';') (A);
+    PUT SKIP LIST(B || A);
 END JOIN;
 
 SHOW: PROCEDURE(S);

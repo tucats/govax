@@ -1,0 +1,74 @@
+setting digits
+setting format
+setting angle
+setting base
+setting seed
+setting echo
+set digits 9
+set format 3
+set angle 2
+set base 16
+set seed 42
+setting digits
+setting format
+setting angle
+setting base
+setting seed
+set base 8
+setting base
+set base 2
+setting base
+set digits 12
+set format 1
+set angle 1
+set base 10
+file state
+file notes.txt
+file [dir]x
+file [a.b]x
+file [a.b]x.y
+file dev:x
+file x.
+file a/b.c/d
+let a1 = 0.1
+let a2 = 1/3
+let a3 = 1e-20
+let a4 = 6.02214076e23
+let a5 = -7
+let a6 = 1 + 0.5i
+let a7 = 2 - 1e-20i
+let a8 = -3i
+let a9 = 0
+let b1 = 123456789012345
+let b2 = 1e15
+let b3 = 0.001
+let b4 = 1e-6
+let b5 = pi
+let b6 = 2/3*1e-5
+let b7 = 2.5
+let b8 = 400
+let b9 = 1/7 + 1/9i
+let c1 = [1, 2; 3, 4]
+let c2 = [1+2i, 3; -4i, 0.5]
+let m = zeros(3, 12) + 1/3
+let r = range(1, 40)
+let longname_of_a_vector_twenty = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+def f x = x^2 + 1
+def g t = sin(t) / t
+save st1
+type st1.fcalc
+run st1
+long lng.fcalc
+run lng
+run nosuch
+nest st1 lng
+nest st1 st1
+empty lg.fcalc
+log lg
+say hello
+let x = 2
+log lg
+say again
+logoff
+logoff
+type lg.fcalc

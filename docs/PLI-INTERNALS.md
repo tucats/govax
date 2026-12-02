@@ -3425,3 +3425,27 @@ an external procedure through `1 (*),` descriptors), `uplevelmath` (results
 stored from a begin block and an internal procedure, each format) and
 `recurse` (RECURSIVE); and the matrix twins.
 
+### 17.5 What the rest of the port found
+
+Each later subtask's twin drivers found more, each fixed where it was
+found, with a corpus program:
+
+- **IF (A) = B THEN.** The parser's rule (section 4: a reference
+  followed by `=` is an assignment) took `IF (FA > 0) = (FB > 0) THEN`
+  for an assignment to an array named IF. A THEN right after an operand,
+  at parenthesis level 0, can't be in an assignment's expression, so
+  `thenAfterOperand` settles it; corpus `ifparen`.
+- **BASED arrays declared outside every procedure** whose bounds are
+  expressions (PCPLOT keeps a table's cells and a graph's points so) had
+  their bounds analyzed in a procedure's `extents`, never in the file's
+  block, and lowering an ALLOCATE of one indexed an empty list of bounds.
+  `AnalyzeWith` runs `dynamicBounds` on the file's block before the
+  procedures' statements; corpus `filebased`.
+- **A `||` of two `CHARACTER(*) VARYING` values written by PUT.** Its
+  length is cut at 32767 when the program runs, but the `Text` lowering
+  made of it kept the sum of the operands' rooms, 65,535 or more, which a
+  PUT item's descriptor took as its length word, and MACRO refused the
+  `.WORD` (subtask 8 fixed the same sum for a dummy argument). `concat`
+  now gives the room it reports, though not the room it allocates, the
+  same cap; corpus `longnames`.
+

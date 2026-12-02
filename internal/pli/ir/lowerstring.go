@@ -164,7 +164,9 @@ func (l *lowerer) concat(e *sema.Concat) Text {
 		})
 	}
 
-	return Text{At: at, Length: room, Len: sum}
+	// Its room holds both, but it is no longer than a string may be, as
+	// its length is cut: a descriptor's length word holds no more.
+	return Text{At: at, Length: min(room, sema.MaxLength), Len: sum}
 }
 
 // substr is SUBSTR(s, i[, j])'s string: s's characters from i, j of them,

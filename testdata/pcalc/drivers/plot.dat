@@ -1,0 +1,49 @@
+table x^2 for x from 0 to 1
+table x^2, sqrt(x), 1/x for x from 0 to 1 step 0.25
+table 1/x for x from -1 to 1 step 0.5
+table x for x from -0.3 to 0.3 step 0.1
+table x for x from 1 to 1
+table x for x from 0 to 1 step 0
+table x for x from 0 to 1 step -0.1
+table x for x from 0 to 1000 step 0.5
+table x for x from 0 to 1 step 1e-300
+table sqrt(x) for x from -1 to 1 step 0.5
+table [x, x] for x from 0 to 1
+table y for x from 0 to 1
+table x for x from 0 to 1i
+let v = [1, 2, 3]
+let w = [4; 5; 6]
+table v, w
+table v, v .^ 2, -v
+table v, [1, 2]
+table v, 5
+table v, [1, 2; 3, 4]
+table 1, 2, 3, 4, 5, 6, 7, 8, 9
+table x for
+plot sin(x) for x from 0 to 2*pi
+plot sin(x), cos(x) for x from -pi to pi size 40, 11
+plot x^2 for x from -1 to 1 size 21, 5 y 0, 1
+plot 1/x for x from -1 to 1 size 20, 9
+plot sqrt(x) for x from -1 to 1 size 20, 5
+plot 5 for x from 0 to 1 size 10, 3
+plot x for x from 1 to 0
+plot x for x from 0 to 1 size 5, 3
+plot x for x from 0 to 1 size 10.5, 3
+plot x for x from 0 to 1 size 10 3
+plot x for x from 0 to 1 y 1, 0
+plot x for x from -2 to 3 size 11, 6 y -1, 2
+plot v
+plot v, w
+plot v, [3, 2, 1, 0, -1]
+plot w versus v
+plot v .^ 2 versus v size 20, 7
+plot v versus [1, 2]
+plot v versus [1i, 2, 3]
+plot v versus [1, 2; 3, 4]
+plot [1i, 2i]
+plot [1, 2; 3, 4]
+plot sqrt(x) for x from -2 to -1
+plot y for x from 0 to 1
+plot x, x, x, x, x, x, x, x, x for x from 0 to 1
+let big = 1e6
+plot big * x for x from 0 to 1 size 10, 4

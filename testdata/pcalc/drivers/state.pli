@@ -1,0 +1,202 @@
+/* STATE: PCALC's PCSTATE on the command lines of STATE.DAT that state.f90
+   gives fcalc's FCSTATE: settings, FILE_NAME, SAVE read back with its
+   heading's time masked, files of commands run and nested, and LOG. */
+STATE: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+%INCLUDE 'PCFUNCS.INC';
+%INCLUDE 'PCEVAL.INC';
+%INCLUDE 'PCNUMERIC.INC';
+%INCLUDE 'PCSTATE.INC';
+    DECLARE (LINE, TEXT) CHARACTER(200) VARYING, (WORD, ARG1, ARG2) CHARACTER(60) VARYING;
+    DECLARE NAME CHARACTER(NAME_LENGTH) VARYING, PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE P POINTER, 1 Q LIKE QUANTITY, (N, STATUS, COLUMN) FIXED BINARY(31);
+    DECLARE DONE BIT(1) ALIGNED INITIAL('0'B);
+    DECLARE DATA FILE RECORD INPUT, TYPEIN FILE RECORD INPUT, LONGOUT FILE STREAM OUTPUT;
+
+    CALL START_SYMBOLS;
+    OPEN FILE(DATA) TITLE('STATE.DAT');
+    ON ENDFILE(DATA) DONE = '1'B;
+    READ FILE(DATA) INTO(LINE);
+    DO WHILE (^DONE);
+        CALL SAY('> ' || LINE);
+        CALL WORDS;
+        SELECT;
+            WHEN (WORD = 'setting') DO;
+                CALL SAY(SETTING_LINE(ARG1, '0'B));
+                IF ARG1 = 'echo' THEN CALL SAY(SETTING_LINE(ARG1, '1'B));
+            END;
+            WHEN (WORD = 'set') DO;
+                N = TO_INTEGER(ARG2);
+                IF ARG1 = 'digits' THEN PCVAL.DIGITS = N;
+                ELSE IF ARG1 = 'format' THEN PCVAL.NUMBER_FORMAT = N;
+                ELSE IF ARG1 = 'angle' THEN PCFN.ANGLE_MODE = N;
+                ELSE IF ARG1 = 'base' THEN PCVAL.NUMBER_BASE = N;
+                ELSE DO;
+                    PCFN.SEED_GIVEN = '1'B;
+                    PCFN.SEED_NUMBER = N;
+                END;
+            END;
+            WHEN (WORD = 'file') CALL SAY(FILE_NAME(SUBSTR(LINE, 6)));
+            WHEN (WORD = 'let') DO;
+                CALL SCAN_LINE(LINE);
+                CALL ADVANCE(1);
+                IF READ_NAME(NAME) THEN DO;
+                    CALL ADVANCE(1);
+                    P = PARSE_EXPRESSION();
+                    IF ^FAILED() THEN DO;
+                        CALL EVALUATE(P, Q);
+                        IF FAILED() THEN CALL RELEASE(Q);
+                        ELSE CALL SET_VARIABLE(NAME, Q);
+                    END;
+                    CALL FREE_TREE(P);
+                END;
+            END;
+            WHEN (WORD = 'def') DO;
+                CALL SCAN_LINE(LINE);
+                CALL ADVANCE(1);
+                IF READ_NAME(NAME) THEN
+                    IF READ_NAME(PARAMS(1)) THEN DO;
+                        CALL ADVANCE(1);
+                        COLUMN = CURRENT_COLUMN();
+                        P = PARSE_EXPRESSION();
+                        IF FAILED() THEN CALL FREE_TREE(P);
+                        ELSE CALL DEFINE_FUNCTION(NAME, 1, PARAMS, P, SUBSTR(LINE, COLUMN));
+                    END;
+            END;
+            WHEN (WORD = 'save') CALL SAVE_STATE(FILE_NAME(ARG1), 1);
+            WHEN (WORD = 'type') CALL SHOW_FILE(ARG1);
+            WHEN (WORD = 'run')
+                IF OPEN_INPUT(FILE_NAME(ARG1), 1, 1) THEN DO;
+                    CALL READ_ALL(1);
+                    CALL CLOSE_INPUT(1);
+                END;
+            WHEN (WORD = 'nest')
+                IF OPEN_INPUT(FILE_NAME(ARG1), 1, 1) THEN DO;
+                    IF OPEN_INPUT(FILE_NAME(ARG2), 2, 2) THEN DO;
+                        CALL READ_LINE(TEXT, STATUS, 2);
+                        CALL SHOW_LINE(TEXT, STATUS);
+                        IF OPEN_INPUT(FILE_NAME(ARG1), 3, 3) THEN CALL CLOSE_INPUT(3);
+                        CALL CLOSE_INPUT(2);
+                    END;
+                    CALL CLOSE_INPUT(1);
+                END;
+            WHEN (WORD = 'long') DO;
+                OPEN FILE(LONGOUT) TITLE(ARG1) LINESIZE(300);
+                PUT FILE(LONGOUT) SKIP EDIT('first') (A);
+                PUT FILE(LONGOUT) SKIP EDIT((250)'x') (A);
+                PUT FILE(LONGOUT) SKIP EDIT('last') (A);
+                CLOSE FILE(LONGOUT);
+            END;
+            WHEN (WORD = 'empty') DO;
+                OPEN FILE(LONGOUT) TITLE(ARG1) OUTPUT;
+                CLOSE FILE(LONGOUT);
+            END;
+            WHEN (WORD = 'log') CALL OPEN_LOG(FILE_NAME(ARG1), 1);
+            WHEN (WORD = 'logoff') CALL CLOSE_LOG(1);
+            WHEN (WORD = 'say') CALL SAY(SUBSTR(LINE, 5));
+            OTHERWISE;
+        END;
+        CALL REPORT_SHOWN(LINE);
+        CALL CLEAR_ERROR;
+        READ FILE(DATA) INTO(LINE);
+    END;
+    CLOSE FILE(DATA);
+
+    CALL CLEAR_VARIABLES;
+    CALL CLEAR_FUNCTIONS;
+
+/* WORDS puts the line's first three words, separated by blanks, in WORD,
+   ARG1, and ARG2. */
+WORDS: PROCEDURE;
+    DECLARE REST CHARACTER(200) VARYING;
+
+    REST = TRIM(LINE);
+    WORD = NEXT_WORD();
+    ARG1 = NEXT_WORD();
+    ARG2 = NEXT_WORD();
+
+NEXT_WORD: PROCEDURE RETURNS(CHARACTER(60) VARYING);
+    DECLARE (K, B) FIXED BINARY(31), W CHARACTER(60) VARYING;
+
+    IF LENGTH(REST) = 0 THEN RETURN('');
+    B = INDEX(REST, ' ');
+    IF B = 0 THEN DO;
+        W = REST;
+        REST = '';
+    END;
+    ELSE DO;
+        W = SUBSTR(REST, 1, B - 1);
+        REST = TRIM(SUBSTR(REST, B));
+    END;
+    K = 0;
+    RETURN(W);
+END NEXT_WORD;
+END WORDS;
+
+/* READ_ALL reads the file of commands at DEPTH to its end, showing each
+   line and its status. */
+READ_ALL: PROCEDURE(DEPTH);
+    DECLARE DEPTH FIXED BINARY(31);
+
+    DO WHILE ('1'B);
+        CALL READ_LINE(TEXT, STATUS, DEPTH);
+        IF STATUS < 0 THEN RETURN;
+        CALL SHOW_LINE(TEXT, STATUS);
+    END;
+END READ_ALL;
+
+SHOW_LINE: PROCEDURE(TEXT, STATUS);
+    DECLARE TEXT CHARACTER(*) VARYING, STATUS FIXED BINARY(31);
+
+    IF STATUS = 0 THEN CALL SAY(MASKED(TEXT) || '  [0]');
+    ELSE CALL SAY('[' || TRIM(CHARACTER(STATUS)) || '] too long');
+END SHOW_LINE;
+
+/* SHOW_FILE shows the file NAME's lines, a heading's time masked. */
+SHOW_FILE: PROCEDURE(NAME);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE RECORD CHARACTER(200) VARYING, AT_END BIT(1) ALIGNED;
+
+    AT_END = '0'B;
+    OPEN FILE(TYPEIN) TITLE(NAME);
+    ON ENDFILE(TYPEIN) AT_END = '1'B;
+    READ FILE(TYPEIN) INTO(RECORD);
+    DO WHILE (^AT_END);
+        CALL SAY(MASKED(RECORD));
+        READ FILE(TYPEIN) INTO(RECORD);
+    END;
+    CLOSE FILE(TYPEIN);
+END SHOW_FILE;
+
+/* MASKED is TEXT, a heading's time, if it has one of the right form,
+   replaced by <time>. */
+MASKED: PROCEDURE(TEXT) RETURNS(CHARACTER(200) VARYING);
+    DECLARE TEXT CHARACTER(*) VARYING;
+    DECLARE (AT, J) FIXED BINARY(31), GOOD BIT(1) ALIGNED, C CHARACTER(1);
+
+    AT = INDEX(TEXT, 'saved ');
+    IF AT > 0 THEN AT = AT + 6;
+    ELSE DO;
+        AT = INDEX(TEXT, 'opened ');
+        IF AT = 0 THEN RETURN(TEXT);
+        AT = AT + 7;
+    END;
+    IF LENGTH(TEXT) - AT + 1 ^= 19 THEN RETURN(TEXT);
+    GOOD = '1'B;
+    DO J = 0 TO 18;
+        C = SUBSTR(TEXT, AT + J, 1);
+        IF J = 4 | J = 7 THEN GOOD = GOOD & C = '-';
+        ELSE IF J = 10 THEN GOOD = GOOD & C = ' ';
+        ELSE IF J = 13 | J = 16 THEN GOOD = GOOD & C = ':';
+        ELSE GOOD = GOOD & INDEX('0123456789', C) > 0;
+    END;
+    IF GOOD THEN RETURN(SUBSTR(TEXT, 1, AT - 1) || '<time>');
+    RETURN(TEXT);
+END MASKED;
+END STATE;

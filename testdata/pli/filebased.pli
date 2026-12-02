@@ -1,0 +1,48 @@
+/* BASED arrays declared outside every procedure, their bounds STATIC
+   variables declared there too, as an include file's declarations are:
+   allocated by an internal procedure once the main procedure has set the
+   bounds, filled and read in the main procedure, summed by another
+   internal procedure, their bounds asked for, and freed. */
+DECLARE GRID(ROWS, COLS) FIXED BINARY(31) BASED(GRID_AT),
+        LIST(0:LAST) FLOAT BINARY(53) BASED(LIST_AT);
+DECLARE (ROWS, COLS, LAST) FIXED BINARY(31) STATIC INITIAL(0), (GRID_AT, LIST_AT) POINTER STATIC;
+
+FILEBASED: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J) FIXED BINARY(31);
+
+    ROWS = 2;
+    COLS = 3;
+    LAST = 4;
+    CALL MAKE;
+    DO I = 1 TO ROWS;
+        DO J = 1 TO COLS;
+            GRID(I, J) = 10 * I + J;
+        END;
+    END;
+    DO I = 0 TO LAST;
+        LIST(I) = I;
+        LIST(I) = LIST(I) / 2;
+    END;
+    PUT SKIP LIST(GRID(2, 3), HBOUND(GRID, 1), HBOUND(GRID, 2));
+    PUT SKIP EDIT(LIST(3), LBOUND(LIST, 1), HBOUND(LIST, 1)) (F(5, 1), 2 F(4));
+    PUT SKIP EDIT('total', TOTAL()) (A, F(6));
+    FREE GRID;
+    FREE LIST;
+
+MAKE: PROCEDURE;
+    ALLOCATE GRID;
+    ALLOCATE LIST;
+END MAKE;
+
+TOTAL: PROCEDURE RETURNS(FIXED BINARY(31));
+    DECLARE (I, J, T) FIXED BINARY(31);
+
+    T = 0;
+    DO I = 1 TO ROWS;
+        DO J = 1 TO COLS;
+            T = T + GRID(I, J);
+        END;
+    END;
+    RETURN(T);
+END TOTAL;
+END FILEBASED;
