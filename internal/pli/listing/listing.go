@@ -57,6 +57,20 @@ type Input struct {
 	// for the heading's second line; a file with none shows no date.
 	Revised map[string]time.Time
 
+	// Maps are each block's storage map (with /SHOW=MAP; none after
+	// errors), Psects the object's program sections (none without an
+	// object), and Definitions the blocks, for the Procedure Definition
+	// Map; CommandLine is the command, which ends the map
+	// (storagemap.go).
+	Maps        []Map
+	Psects      []Psect
+	Definitions []Definition
+	CommandLine string
+
+	// CrossRefs are each block's cross reference, with /CROSS_REFERENCE,
+	// made after errors too.
+	CrossRefs []CrossRef
+
 	// Statistics are the statistics' lines, which end the listing with
 	// /SHOW=STATISTICS.
 	Statistics []string
@@ -103,6 +117,7 @@ func Make(in Input) []string {
 	}
 
 	p.source()
+	p.maps()
 
 	if in.Show.Statistics && len(in.Statistics) > 0 {
 		p.needPage = true

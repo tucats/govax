@@ -566,3 +566,28 @@ func countOf(n int, noun string) string {
 
 	return fmt.Sprintf("%d %ss", n, noun)
 }
+
+// PsectSummary is one program section of an assembly: its name, its
+// allocation in bytes, and its attributes as the psect synopsis shows
+// them (PLI's listing shows them for the object it writes).
+type PsectSummary struct {
+	Name       string
+	Size       uint32
+	Attributes string
+}
+
+// Psects are the assembly's program sections, in psect number order, but
+// for the empty absolute ones every assembly has (. ABS . and $ABS$).
+func (a *Assembler) Psects() []PsectSummary {
+	var out []PsectSummary
+
+	for _, s := range a.sections {
+		if !s.relocatable && s.hi == 0 {
+			continue
+		}
+
+		out = append(out, PsectSummary{Name: s.name, Size: s.hi, Attributes: strings.TrimRight(psectAttributeText(s), " ")})
+	}
+
+	return out
+}

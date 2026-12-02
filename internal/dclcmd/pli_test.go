@@ -672,6 +672,19 @@ func TestPLIListing(t *testing.T) {
 		t.Errorf("ERRS.LIS has no error:\n%s", text)
 	}
 
+	// /CROSS_REFERENCE alone: a listing, with the map, the object's
+	// psects, and the cross reference.
+	if err := c.PLI(PLIOptions{Sources: FortranSources("METRIC"), CrossReference: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	text := strings.Join(readVolumeFile(t, c, "DUA0:[000000]METRIC.LIS;2"), "\n")
+	for _, part := range []string{"Procedure METRIC, on line 1", "PSECT SYNOPSIS", "$CODE", "PROCEDURE DEFINITION MAP"} {
+		if !strings.Contains(text, part) {
+			t.Errorf("PLI/CROSS_REFERENCE's listing has no %q:\n%s", part, text)
+		}
+	}
+
 	err = c.PLI(PLIOptions{Sources: FortranSources("METRIC"), List: true, Show: []string{"BOGUS"}, ShowGiven: true})
 
 	var vmsErr vmserrors.VMSError

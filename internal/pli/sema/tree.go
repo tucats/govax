@@ -261,6 +261,11 @@ type Symbol struct {
 	// from FP.
 	Offset int
 
+	// Mentions are the references to the name, in the order analyzed, for
+	// the cross reference (refs.go): every one resolve found, so not its
+	// declaration.
+	Mentions []Mention
+
 	// broken is set on a variable whose declaration was reported wrong:
 	// its uses report nothing more.
 	broken bool

@@ -1099,6 +1099,8 @@ grammar console
     ! 1983 manual's 3.2 says. SHOW is /SHOW[=(option,...)], Table 3-1's
     ! options: what the listing holds, and with NOTERMINAL, no messages on
     ! SYS$OUTPUT (docs/planning/PHASE-132 - PLI compiler usability.md).
+    ! CROSS_REFERENCE is /[NO]CROSS_REFERENCE: each block's cross reference
+    ! in the listing, implying /LIST and /SHOW=MAP.
     ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400
@@ -1130,6 +1132,7 @@ grammar console
         qualifier   show/id=3410                -
                     /type=$any/list             -
                     /default=""
+        qualifier   cross_reference/id=3411
 
     !
     ! govax-native extension (docs/PHASE-30.md, internal/console +

@@ -132,6 +132,10 @@ type analyzer struct {
 	// gFloat is /G_FLOAT (Options).
 	gFloat bool
 
+	// assigning is set while a target's reference is resolved: the
+	// reference is recorded as an assignment (Symbol.Mentions).
+	assigning bool
+
 	// file is the file block; block is the block being read or analyzed,
 	// and outer the external procedure it is in, where a name used
 	// undeclared is declared (11.1.1).
@@ -584,6 +588,13 @@ func (a *analyzer) fill(target, value Expr, pos source.Pos) bool {
 // target is an assignment's target: a Ref to a variable (perhaps a whole
 // array or structure) or an Elem; nil if it is neither (reported).
 func (a *analyzer) target(e ast.Expr) Expr {
+	// The first name resolved is the target's, which the cross reference
+	// marks assigned (resolve clears the flag, so a subscript's names
+	// aren't).
+	a.assigning = true
+
+	defer func() { a.assigning = false }()
+
 	switch e := e.(type) {
 	case *ast.Name:
 		sym := a.lookup(e)

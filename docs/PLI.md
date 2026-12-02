@@ -182,7 +182,7 @@ govax's `testdata/pli` directory use all of it.
 
 ```text
 PLI source[{,|+}...] [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
-    [/[NO]LIST[=file]] [/SHOW[=(option,...)]]
+    [/[NO]LIST[=file]] [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE]
     [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 ```
 
@@ -227,6 +227,8 @@ the type `MAR`, in the default directory.
   `EXPANSION`, and `DICTIONARY`, each with a `NO` form, and `ALL` and
   `NONE`; naming one leaves the others alone. `/SHOW=NOTERMINAL` keeps the
   compiler's messages off the terminal, leaving them to the listing.
+- **`/CROSS_REFERENCE`** adds each block's cross reference to the
+  listing's storage map; it implies `/LIST` and `/SHOW=MAP`.
 - **`/VARIANT=string`** is the value the preprocessor's `VARIANT()`
   returns, so one source can be compiled in variants ([chapter
   4](#4-source-text-and-the-preprocessor)). An unquoted value is in
@@ -4244,8 +4246,61 @@ V001                                                            1-DEC-2026 19:48
             E  DO I = 1 TO 6 - 1;
   ```
 
-*(Still to come in this chapter: the storage map and the cross reference,
-`/CHECK`, and the debugger on PL/I programs.)*
+### 16.2 The storage map and the cross reference
+
+`/SHOW=MAP` ends the listing with the storage map, on a page of its own:
+for each block (the declarations outside every procedure first, if
+there are any, then each procedure and the blocks in it, in the order
+written), each name it declares with its storage class, its size (in
+bytes, `by`, or for an unaligned bit string's member in bits, `bi`; none
+when only the running program knows it), the line it's declared on, and
+its other attributes, in lower case. A structure's members are indented
+under it, each one's attributes starting with its offset in the major
+structure. A map is made only of a compilation without errors.
+
+```text
+Procedure SHAPES, on line 1
+
+  Identifier Name                  Storage         Size  Line  Attributes
+  ---------------                  -------         ----  ----  ----------
+  POINT                            static          9 by     2  structure
+    X                                              4 by     3  offset 0 by, fixed binary(31)
+    Y                                              4 by     4  offset 4 by, fixed binary(31)
+    FLAGS                                          3 bi     5  offset 8 by, bit(3) unaligned
+  NAMES                            automatic      36 by     6  dimension(1:3), character(10) varying, initial
+  I                                automatic       2 by     7  fixed binary(15)
+  SHOW                             constant                14  entry
+```
+
+A begin block (and an ON-unit) is named `BEGIN%n`, n the line it starts
+on, as the traceback names it. After the blocks come the **psect
+synopsis** (the object's program sections, their sizes, and their
+attributes; none with `/NOOBJECT`), the **procedure definition map**
+(each block's line and name, indented by its nesting), and the
+**command line**.
+
+`/CROSS_REFERENCE` puts each block's cross reference after its map: each
+name it declares, labels too, in alphabetical order, a structure's
+members after it, with the line it's declared on (`D`), each line that
+assigns it (`A`: an assignment's target, a DO's control variable, a
+GET's target, ...), and each line that uses it; a qualified reference,
+`POINT.X`, uses `POINT` too. A block with no names has none. The cross
+reference is made after errors too, as far as the compiler got.
+
+```text
+Cross reference for Procedure SHAPES, on line 1  (D declared, A assigned, a blank is used)
+
+  I       variable         7D   9A   10   11
+  NAMES   variable         6D   11
+  POINT   variable         2D   10
+  X       member of POINT  3D   10A  17
+  Y       member of POINT  4D
+  FLAGS   member of POINT  5D
+  SHOW    entry            14D  11
+```
+
+*(Still to come in this chapter: `/CHECK`, and the debugger on PL/I
+programs.)*
 
 ## 17. Differences from VAX-11 PL/I
 

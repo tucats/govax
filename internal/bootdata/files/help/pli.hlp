@@ -420,6 +420,17 @@
    ends.
 
 2 Qualifiers
+/CROSS_REFERENCE
+
+      /[NO]CROSS_REFERENCE
+
+   Adds each block's cross reference to the listing's storage map: each
+   name the block declares (its labels too, each structure's members
+   after the structure, "member of" it), with the line it is declared
+   on (D), each line it is assigned on (A), and each line it is used
+   on.  It implies /LIST and /SHOW=MAP.  The default is
+   /NOCROSS_REFERENCE.
+
 /G_FLOAT
 
       /[NO]G_FLOAT
@@ -501,7 +512,9 @@
       /SHOW[=(option[,...])]
 
    What the listing holds.  The options are SOURCE (the source's
-   lines), INCLUDE (%INCLUDE files' lines), MAP (the storage map),
+   lines), INCLUDE (%INCLUDE files' lines), MAP (the storage map: each
+   block's names with their storage class, size, line, and attributes,
+   the object's psects, the blocks, and the command line),
    STATISTICS (each pass's time and what it made, and the lines
    compiled), TRACE and EXPANSION (the preprocessor's replacements),
    DICTIONARY (accepted; govax has no CDD), and TERMINAL (the messages

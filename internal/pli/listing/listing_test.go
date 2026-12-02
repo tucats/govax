@@ -32,7 +32,7 @@ func list(t *testing.T, show listing.Show, includes memOpener, lines ...string) 
 		Version: "1.0-1", Compiled: compiled, List: true, Show: show, Opener: includes,
 	}, []pli.File{{Spec: "DUA0:[WORK]METRIC.PLI;1", Name: "METRIC", Lines: lines, Revised: compiled.Add(-time.Hour)}})
 
-	return result.Listing
+	return result.MakeListing(nil)
 }
 
 // body is a listing's lines without page headings, each page's three
@@ -281,5 +281,110 @@ func TestReplacements(t *testing.T) {
 
 	if got := body(list(t, listing.DefaultShow(), nil, program...)); len(got) != 7 {
 		t.Errorf("without TRACE or EXPANSION the listing is\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// shapes is a program with a structure, an array, an internal procedure,
+// and a begin block, for the map's and the cross reference's tests.
+var shapes = []string{
+	"SHAPES: PROCEDURE OPTIONS(MAIN);",
+	"    DECLARE 1 POINT STATIC,",
+	"              2 X FIXED BINARY(31),",
+	"              2 FLAGS BIT(3);",
+	"    DECLARE NAMES(3) CHARACTER(10) VARYING INITIAL('A', 'B', 'C');",
+	"    DECLARE I FIXED BINARY(15);",
+	"    DO I = 1 TO 3;",
+	"        POINT.X = I; CALL SHOW(NAMES(I));",
+	"    END;",
+	"SHOW: PROCEDURE(S);",
+	"    DECLARE S CHARACTER(*) VARYING;",
+	"    BEGIN;",
+	"        PUT SKIP LIST(S, X);",
+	"    END;",
+	"END SHOW;",
+	"END SHAPES;",
+}
+
+// compileShapes compiles shapes with /SHOW=MAP and /CROSS_REFERENCE as
+// asked, and the psects given, the listing without its source lines.
+func compileShapes(t *testing.T, cross bool, psects []listing.Psect, program []string) string {
+	t.Helper()
+
+	result := pli.Compile(pli.Options{
+		Version: "1.0-1", Compiled: compiled, List: true, Show: listing.Show{Map: true}, CrossReference: cross,
+		CommandLine: "PLI/LIST SHAPES",
+	}, []pli.File{{Spec: "SHAPES.PLI", Name: "SHAPES", Lines: program}})
+
+	return strings.Join(body(result.MakeListing(psects)), "\n")
+}
+
+// TestStorageMap checks the storage map: each block's names with their
+// storage, size, line, and attributes, a structure's members under it;
+// the psect synopsis; the definition map; the command line.
+func TestStorageMap(t *testing.T) {
+	t.Parallel()
+
+	text := compileShapes(t, false, []listing.Psect{{Name: "$CODE", Size: 315, Attributes: "PIC"}}, shapes)
+
+	for _, part := range []string{
+		"Procedure SHAPES, on line 1\n\n  Identifier Name",
+		"  POINT                            static          5 by     2  structure\n" +
+			"    X                                              4 by     3  offset 0 by, fixed binary(31)\n" +
+			"    FLAGS                                          3 bi     4  offset 4 by, bit(3) unaligned\n" +
+			"  NAMES                            automatic      36 by     5  dimension(1:3), character(10) varying, initial\n" +
+			"  I                                automatic       2 by     6  fixed binary(15)\n" +
+			"  SHOW                             constant                10  entry",
+		"Internal procedure SHOW, on line 10",
+		"  S                                parameter               11  character(*) varying",
+		"Begin block BEGIN%12, on line 12",
+		"  $CODE                           315 bytes           PIC",
+		"      1  SHAPES\n     10    SHOW\n     12      BEGIN%12",
+		"COMMAND LINE\n\n  PLI/LIST SHAPES",
+	} {
+		if !strings.Contains(text, part) {
+			t.Errorf("the map has no\n%s\nin\n%s", part, text)
+		}
+	}
+
+	if strings.Contains(text, "Cross reference") || strings.Contains(text, "PROCEDURE OPTIONS") {
+		t.Errorf("the map without /CROSS_REFERENCE or SOURCE is\n%s", text)
+	}
+}
+
+// TestCrossReference checks the cross reference: each block's names in
+// order, a structure's members after it, D where declared, A where
+// assigned, a CALL's entry once; an empty block has none; and after an
+// error there is a cross reference but no map.
+func TestCrossReference(t *testing.T) {
+	t.Parallel()
+
+	text := compileShapes(t, true, nil, shapes)
+
+	for _, part := range []string{
+		"Cross reference for Procedure SHAPES, on line 1  (D declared, A assigned, a blank is used)\n\n" +
+			"  I       variable         6D   7A   8    8\n" +
+			"  NAMES   variable         5D   8\n" +
+			"  POINT   variable         2D   8\n" +
+			"  X       member of POINT  3D   8A   13\n" +
+			"  FLAGS   member of POINT  4D\n" +
+			"  SHOW    entry            10D  8",
+		"Cross reference for Internal procedure SHOW, on line 10  (D declared, A assigned, a blank is used)\n\n" +
+			"  S   variable  11D  13",
+	} {
+		if !strings.Contains(text, part) {
+			t.Errorf("the cross reference has no\n%s\nin\n%s", part, text)
+		}
+	}
+
+	if strings.Contains(text, "Cross reference for Begin block") || strings.Contains(text, "PSECT SYNOPSIS") {
+		t.Errorf("an empty block's cross reference, or a synopsis without psects:\n%s", text)
+	}
+
+	broken := append([]string{}, shapes...)
+	broken[7] = "        POINT.X = I; CALL SHOW(NAMES(I)); GOTO NOWHERE;"
+
+	text = compileShapes(t, true, nil, broken)
+	if strings.Contains(text, "Identifier Name") || !strings.Contains(text, "Cross reference for Procedure SHAPES") {
+		t.Errorf("after an error the listing ends\n%s", text)
 	}
 }

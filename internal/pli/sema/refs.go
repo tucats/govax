@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/ast"
@@ -157,12 +158,68 @@ func (a *analyzer) resolve(path []string, pos source.Pos) *Symbol {
 	}
 
 	if sym != nil {
+		kind := RefUsed
+		if a.assigning {
+			kind, a.assigning = RefAssigned, false
+		}
+
+		sym.note(pos, kind)
+
+		// A qualified reference, POINT.X, mentions the structures it
+		// names too.
+		if len(path) > 1 && sym.Member != nil {
+			for up := sym.Member.Parent; up != nil; up = up.Member.Parent {
+				if slices.Contains(path[:len(path)-1], up.Name) {
+					up.note(pos, RefUsed)
+				}
+			}
+		}
+
 		a.upLevel(sym)
 
 		return a.initialUse(sym, pos)
 	}
 
 	return nil
+}
+
+// RefKind is what a reference does to a name, for the cross reference.
+type RefKind int
+
+// The kinds of reference.
+const (
+	// RefUsed is a reference that reads the name, or calls or goes to it.
+	RefUsed RefKind = iota
+
+	// RefAssigned is a reference as a target: an assignment's, a DO's
+	// control variable, a GET's, a SET option's, and the like.
+	RefAssigned
+)
+
+// Mention is one reference to a name: where it is (its line nil if it
+// came from no line of the source) and what it did.
+type Mention struct {
+	Pos  source.Pos
+	Kind RefKind
+}
+
+// note records a reference to the symbol at pos. Some references are
+// resolved twice (a CALL's entry, to judge it and then to call it): one
+// at a place already noted is noted once, as an assignment if either was.
+func (s *Symbol) note(pos source.Pos, kind RefKind) {
+	if pos.Line == nil {
+		return
+	}
+
+	for i, m := range s.Mentions {
+		if m.Pos == pos {
+			s.Mentions[i].Kind = max(m.Kind, kind)
+
+			return
+		}
+	}
+
+	s.Mentions = append(s.Mentions, Mention{Pos: pos, Kind: kind})
 }
 
 // ref types a reference that may be a whole aggregate: a variable (a whole

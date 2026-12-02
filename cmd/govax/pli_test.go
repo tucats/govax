@@ -28,6 +28,7 @@ func TestPLICommand(t *testing.T) {
 		{[]string{"m"}, pliFlags{noOptimize: true}, `PLI "m"/NOOPTIMIZE`},
 		{[]string{"m"}, pliFlags{list: true, show: "map,stat"}, `PLI "m"/LIST/SHOW=(map,stat)`},
 		{[]string{"m"}, pliFlags{list: true, listFile: "m.lis"}, `PLI "m"/LIST="m.lis"`},
+		{[]string{"m"}, pliFlags{crossRef: true}, `PLI "m"/CROSS_REFERENCE`},
 	}
 
 	for _, c := range cases {

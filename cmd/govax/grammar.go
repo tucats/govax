@@ -118,6 +118,7 @@ type pliFlags struct {
 	list     bool   // --list: /LIST
 	listFile string // --list-file: /LIST=
 	show     string // --show: /SHOW=(...)
+	crossRef bool   // --cross-reference: /CROSS_REFERENCE
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -424,6 +425,16 @@ var pliGrammar = []cli.Option{
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.show, _ = c.String("show")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "cross-reference",
+		Description: "End each block's storage map with where its names are mentioned (/CROSS_REFERENCE)",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.crossRef = true
 
 			return nil
 		},
@@ -1298,6 +1309,10 @@ func pliCommand(sources []string, f pliFlags) string {
 
 	if f.show != "" {
 		command += "/SHOW=(" + f.show + ")"
+	}
+
+	if f.crossRef {
+		command += "/CROSS_REFERENCE"
 	}
 
 	return command

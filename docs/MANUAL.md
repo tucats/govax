@@ -491,7 +491,7 @@ govax fortran [--macro FILE | --no-macro] [--extend-source] [--d-lines]
               SOURCE...
 
 govax pli [--object FILE | --no-object] [--macro FILE | --no-macro]
-          [--list | --list-file FILE] [--show KEYS]
+          [--list | --list-file FILE] [--show KEYS] [--cross-reference]
           [--variant STRING] [--g-float] [--optimize | --no-optimize]
           SOURCE...
 

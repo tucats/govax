@@ -391,6 +391,13 @@ func (a *analyzer) lookup(name *ast.Name) *Symbol {
 	a.declareIn(a.outer, sym)
 	a.report("IMPLICIT", name.Pos, name.Name)
 
+	kind := RefUsed
+	if a.assigning {
+		kind, a.assigning = RefAssigned, false
+	}
+
+	sym.note(name.Pos, kind)
+
 	return a.initialUse(sym, name.Pos)
 }
 

@@ -84,7 +84,7 @@ From Part A's A.9, as reviewed.
    and notation columns, the listing controls, INCLUDE, SOURCE, TERMINAL,
    DICTIONARY, STATISTICS; `/LIST` the default in batch. (done 2026-12-01)
 5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement lines. (done 2026-12-01)
-6. **The storage map and `/CROSS_REFERENCE`** (Decision 6).
+6. **The storage map and `/CROSS_REFERENCE`** (Decision 6). (done 2026-12-01)
 7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`).
 8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.**
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
@@ -275,6 +275,42 @@ From Part A's A.9, as reviewed.
   `(` after a name), since the source's spacing is gone by then. A
   statement's tokens on a later line are under that line. The layout is
   ours (no figure survives). Tests: `TestReplacements`. PLI.md's 16.1.
+- **2026-12-01:** Subtask 6, the storage map and `/CROSS_REFERENCE`.
+  - **The map** (`listing/storagemap.go`, built by `pli/mapinput.go`):
+    per block, Figure A-2's columns (name, storage, size in `by` or `bi`,
+    line, attributes in lower case; a member indented, its attributes
+    starting with its offset), then the psect synopsis, the procedure
+    definition map, and the command line. Blocks are titled
+    "Procedure X, on line n", "Internal procedure", "Begin block
+    BEGIN%n", "ON-unit BEGIN%n", and "Declarations outside every
+    procedure". Only after a compilation without errors, as FORTRAN's.
+  - **Decision 6, as built**: the listing's map is made from sema's
+    blocks, not from the code generator's map. The two show different
+    things (the MACRO comments a name's place in the frame or a psect;
+    the listing its class, size, line, and attributes), and sema has
+    everything the listing needs, so the code generator's `writeMap`
+    stays as it was. The psect sizes are the in-process assembly's
+    (`asm.Assembler.Psects`, new): the listing is now laid out by
+    `pli.Result.MakeListing(psects)` after the command assembles, and the
+    synopsis is left out with `/NOOBJECT`.
+  - **The cross reference**: sema notes each reference as it resolves
+    it (`Symbol.Mentions`, `refs.go`): assigned while `target` resolves
+    its first name (`analyzer.assigning`), used otherwise; a reference
+    resolved twice at one place (a CALL's entry) noted once; a qualified
+    reference also mentions the structures it names; an implicit
+    variable's first use noted. Each block's names in alphabetical order,
+    labels too (not built-ins), members after their structure as "member
+    of S", `D` the declaration's line. A block with none has no table.
+    Made after errors too.
+  - **The command**: `/[NO]CROSS_REFERENCE` (id 3411), implying `/LIST`
+    and `/SHOW=MAP` (Decision 9). `govax pli --cross-reference`.
+  - **Choices (unconfirmed)**: the line shown is the name's own line in
+    its DECLARE, not the line the DECLARE ends on as Figure A-2 has;
+    size blank for a parameter, a `*` extent, or a bound computed at run
+    time; entry and file constants are "constant" storage.
+  - **Tests**: `TestStorageMap`, `TestCrossReference`, `TestPLIListing`'s
+    `/CROSS_REFERENCE` case, `TestDispatch_pli`, `TestPLICommand`.
+  - **Docs**: PLI.md's 3 and 16.2, HELP PLI, MANUAL.md.
 
 # Part A — the survey (2026-12-01)
 
@@ -658,7 +694,7 @@ These replace 2 to 8 in the list above once reviewed.
    TERMINAL, DICTIONARY, STATISTICS; batch's default.
 5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement
    lines.
-6. **The storage map and `/CROSS_REFERENCE`** (Decision 6).
+6. **The storage map and `/CROSS_REFERENCE`** (Decision 6). (done 2026-12-01)
 7. **`/CHECK`** (Decision 4).
 8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.**
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,

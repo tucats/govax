@@ -57,11 +57,15 @@ type Options struct {
 	// unless it was given /NOOPTIMIZE.
 	Optimize bool
 
-	// List is /LIST: make a listing (Result.Listing), after errors too,
-	// and Show is what /SHOW says it holds (listing.DefaultShow with no
-	// /SHOW).
+	// List is /LIST: gather what a listing needs (Result.MakeListing),
+	// after errors too, and Show is what /SHOW says it holds
+	// (listing.DefaultShow with no /SHOW).
 	List bool
 	Show listing.Show
+
+	// CrossReference is /CROSS_REFERENCE: the listing has each block's
+	// cross reference.
+	CrossReference bool
 }
 
 // File is a source file to compile.
@@ -114,10 +118,25 @@ type Result struct {
 	// parser's).
 	Preprocessed *prep.Output
 
-	// Listing is the listing's lines, each page's first starting with a
-	// form feed: made with Options.List, whether or not the compilation
-	// failed (package listing).
-	Listing []string
+	// listing is what the listing shows, gathered with Options.List
+	// whether or not the compilation failed; MakeListing lays it out.
+	listing *listing.Input
+}
+
+// MakeListing lays out the compilation's listing (package listing), each
+// page's first line starting with a form feed: nil unless it was compiled
+// with Options.List. psects are the object's program sections, for the
+// storage map's synopsis: the command knows them once it has assembled the
+// MACRO; nil leaves the synopsis out.
+func (r Result) MakeListing(psects []listing.Psect) []string {
+	if r.listing == nil {
+		return nil
+	}
+
+	in := *r.listing
+	in.Psects = psects
+
+	return listing.Make(in)
 }
 
 // Compile compiles one compilation: a source file, or several joined by
@@ -128,6 +147,7 @@ func Compile(opts Options, files []File) Result {
 		messages diag.List
 		w        macgen.Writer
 		tree     *ast.File
+		prog     *sema.Program
 		lowered  *ir.Program
 	)
 
@@ -154,7 +174,7 @@ func Compile(opts Options, files []File) Result {
 		tree = parse.Parse(pre.Tokens, &messages)
 		stats.pass("Parser", "%d statements", listing.Statements(tree))
 
-		prog := sema.AnalyzeWith(tree, &messages, sema.Options{GFloat: opts.GFloat})
+		prog = sema.AnalyzeWith(tree, &messages, sema.Options{GFloat: opts.GFloat})
 		stats.pass("Semantic analysis", "%d messages", len(messages.Messages()))
 
 		if !messages.Failed() {
@@ -185,7 +205,19 @@ func Compile(opts Options, files []File) Result {
 	}
 
 	if opts.List {
-		result.Listing = listing.Make(listingInput(opts, files, module, pre, tree, result.Messages, stats))
+		in := listingInput(opts, files, module, pre, tree, result.Messages, stats)
+
+		// The storage map is of a program with no errors, whose layout
+		// is settled; the cross reference is made as far as sema reached.
+		if !messages.Failed() {
+			in.Maps, in.Definitions = storageMaps(prog)
+		}
+
+		if opts.CrossReference {
+			in.CrossRefs = crossRefs(prog)
+		}
+
+		result.listing = &in
 	}
 
 	return result

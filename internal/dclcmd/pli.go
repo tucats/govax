@@ -18,7 +18,8 @@ import (
 //
 //	PLI source[+source...][+library/LIBRARY][,...][/HOST]
 //	    [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]] [/[NO]LIST[=file]]
-//	    [/SHOW[=(option,...)]] [/VARIANT[=string]] [/[NO]G_FLOAT]
+//	    [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE]
+//	    [/VARIANT[=string]] [/[NO]G_FLOAT]
 //	    [/[NO]OPTIMIZE]
 //
 // It compiles each PL/I source program with internal/pli, which writes
@@ -96,21 +97,32 @@ type PLIOptions struct {
 	Show      []string
 	ShowGiven bool
 	NoShow    bool
+
+	// CrossReference is /CROSS_REFERENCE: each block's cross reference
+	// in the listing. It implies /LIST and /SHOW=MAP, as the 1983
+	// manual's 3.2 has /MACHINE_CODE imply /LIST (govax's reading).
+	CrossReference bool
 }
 
 // listingShow is what /SHOW asks for, or CLI_PLIKEYWORD if it has a
 // keyword that isn't one.
 func (opts PLIOptions) listingShow() (listing.Show, error) {
+	show := listing.DefaultShow()
+
 	switch {
 	case opts.NoShow:
-		return listing.Show{}, nil
-	case !opts.ShowGiven:
-		return listing.DefaultShow(), nil
+		show = listing.Show{}
+	case opts.ShowGiven:
+		with, err := show.With(opts.Show)
+		if err != nil {
+			return with, vmserrors.New(vmserrors.CLI_PLIKEYWORD, err.Error())
+		}
+
+		show = with
 	}
 
-	show, err := listing.DefaultShow().With(opts.Show)
-	if err != nil {
-		return show, vmserrors.New(vmserrors.CLI_PLIKEYWORD, err.Error())
+	if opts.CrossReference {
+		show.Map = true
 	}
 
 	return show, nil
@@ -119,8 +131,12 @@ func (opts PLIOptions) listingShow() (listing.Show, error) {
 // pliListing reports whether the command makes a listing: /LIST, or in a
 // batch job no /NOLIST.
 func (c *Context) pliListing(opts PLIOptions) bool {
-	if opts.List || opts.NoList {
-		return opts.List
+	if opts.List || opts.CrossReference {
+		return true
+	}
+
+	if opts.NoList {
+		return false
 	}
 
 	return c.RTL != nil && c.RTL.JobModeName() == "BATCH"
@@ -286,16 +302,17 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	}
 
 	result := pli.Compile(pli.Options{
-		Libraries:   libraries,
-		Version:     BuildVersion,
-		Compiled:    time.Now(),
-		CommandLine: opts.CommandLine,
-		Opener:      includes,
-		Variant:     opts.Variant,
-		GFloat:      opts.GFloat,
-		Optimize:    opts.Optimize,
-		List:        list,
-		Show:        show,
+		Libraries:      libraries,
+		Version:        BuildVersion,
+		Compiled:       time.Now(),
+		CommandLine:    opts.CommandLine,
+		Opener:         includes,
+		Variant:        opts.Variant,
+		GFloat:         opts.GFloat,
+		Optimize:       opts.Optimize,
+		List:           list,
+		Show:           show,
+		CrossReference: opts.CrossReference,
 	}, files)
 
 	// /SHOW=NOTERMINAL leaves the messages to the listing.
@@ -305,13 +322,34 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		}
 	}
 
-	// A listing is written first, since it is written after errors too. A
-	// failure to write it is reported only if the compilation had none of
-	// its own.
+	// The MACRO is assembled before anything is written (pliobject.go),
+	// then the listing (which shows the object's psects), the MACRO file,
+	// so that the object's records can describe it, and the object.
+	var assembled *asm.Assembler
+
+	if result.Errors == 0 && !opts.NoObject {
+		a, err := c.assemblePLI(result, first)
+		if err != nil {
+			return err
+		}
+
+		assembled = a
+	}
+
+	// The listing is written after errors too. A failure to write it is
+	// reported only if the compilation had none of its own.
 	var listingErr error
 
 	if list {
-		if _, err := c.ContainerSession.CreateRecordFile(listLoc, rms.TextRecords, linesToRecords(result.Listing)); err != nil {
+		var psects []listing.Psect
+
+		if assembled != nil {
+			for _, ps := range assembled.Psects() {
+				psects = append(psects, listing.Psect{Name: ps.Name, Size: ps.Size, Attributes: ps.Attributes})
+			}
+		}
+
+		if _, err := c.ContainerSession.CreateRecordFile(listLoc, rms.TextRecords, linesToRecords(result.MakeListing(psects))); err != nil {
 			listingErr = FileFailure(err, listLoc.Name)
 		}
 	}
@@ -322,20 +360,6 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 
 	if listingErr != nil {
 		return listingErr
-	}
-
-	// The MACRO is assembled before anything is written (pliobject.go),
-	// then the MACRO file is written, so that the object's records can
-	// describe it, then the object.
-	var assembled *asm.Assembler
-
-	if !opts.NoObject {
-		a, err := c.assemblePLI(result, first)
-		if err != nil {
-			return err
-		}
-
-		assembled = a
 	}
 
 	var written *rms.FileLocation

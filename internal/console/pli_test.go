@@ -144,11 +144,19 @@ func TestDispatch_pli(t *testing.T) {
 		t.Errorf("METRIC.LIS is\n%s", text)
 	}
 
+	if err := d.Dispatch("PLI/CROSS_REFERENCE/NOOBJECT METRIC"); err != nil {
+		t.Fatalf("PLI/CROSS_REFERENCE: %v", err)
+	}
+
+	if text := strings.Join(readMACRO(t, c, rms.FileLocation{Name: "DUA0:[000000]METRIC.LIS;2"}), "\n"); !strings.Contains(text, "PROCEDURE DEFINITION MAP") {
+		t.Errorf("PLI/CROSS_REFERENCE's METRIC.LIS is\n%s", text)
+	}
+
 	if err := d.Dispatch("PLI/NOLIST/NOOBJECT METRIC"); err != nil {
 		t.Fatalf("PLI/NOLIST: %v", err)
 	}
 
-	if exists("METRIC.LIS;2") {
+	if exists("METRIC.LIS;3") {
 		t.Error("/NOLIST wrote a listing")
 	}
 

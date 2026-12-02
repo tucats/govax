@@ -1061,6 +1061,8 @@ func (d *Dispatcher) bindGrammar() {
 			Show:        nonEmpty(r.List("SHOW")),
 			ShowGiven:   r.Present("SHOW") && !r.Negated("SHOW") && !r.Defaulted("SHOW"),
 			NoShow:      r.Negated("SHOW"),
+			CrossReference: r.Present("CROSS_REFERENCE") && !r.Negated("CROSS_REFERENCE") &&
+				!r.Defaulted("CROSS_REFERENCE"),
 		})
 	})
 }

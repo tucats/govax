@@ -28,19 +28,20 @@ func listingInput(opts Options, files []File, module string, pre *prep.Output, t
 	}
 
 	return listing.Input{
-		Lines:      pre.Lines,
-		Marks:      pre.Marks,
-		Controls:   pre.Controls,
-		Tokens:     pre.Tokens,
-		Levels:     listing.Levels(tree),
-		Messages:   messages,
-		Show:       opts.Show,
-		Procedure:  name,
-		Ident:      listing.Ident(tree),
-		Revised:    revised,
-		Statistics: stats.lines(len(pre.Lines)),
-		Version:    opts.Version,
-		Compiled:   opts.Compiled,
+		Lines:       pre.Lines,
+		Marks:       pre.Marks,
+		Controls:    pre.Controls,
+		Tokens:      pre.Tokens,
+		Levels:      listing.Levels(tree),
+		Messages:    messages,
+		Show:        opts.Show,
+		Procedure:   name,
+		Ident:       listing.Ident(tree),
+		Revised:     revised,
+		Statistics:  stats.lines(len(pre.Lines)),
+		CommandLine: opts.CommandLine,
+		Version:     opts.Version,
+		Compiled:    opts.Compiled,
 	}
 }
 
