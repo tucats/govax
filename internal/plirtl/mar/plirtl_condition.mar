@@ -49,6 +49,7 @@
 ; addresses.
 ;
 	$SSDEF				; the condition values
+	$DSCDEF				; descriptors' fields
 
 ;
 ; The PL/I conditions' numbers, as the compiler writes them in a cell
@@ -88,11 +89,17 @@ NOT_COND_ID	= ^XF0000007
 ; A file's condition's signal array (PLIG$HANDLER's comment): the offsets
 ; of its arguments, and the count of longwords its first holds.
 ;
-S_NAME		= 12			; the file's name: a class S descriptor
-S_CELL		= 16			; the file's cell: its identity
-S_FLAGS		= 20			; bit 0: made by a SIGNAL statement
-S_KEY		= 24			; the key: a descriptor's address, or 0
-S_COUNT		= 8			; condition, 4, the four, PC, PSL
+; The name comes first as its length and address, the !AD argument of
+; VMS's PLIMSG texts (its UNDFILE, ENDFILE, KEY, and ENDPAGE messages),
+; which $PUTMSG formats; then, for the library's own use, as a descriptor.
+;
+S_LENGTH	= 12			; the file's name's length, for !AD
+S_ADDRESS	= 16			;  and its address
+S_NAME		= 20			; the file's name: a class S descriptor
+S_CELL		= 24			; the file's cell: its identity
+S_FLAGS		= 28			; bit 0: made by a SIGNAL statement
+S_KEY		= 32			; the key: a descriptor's address, or 0
+S_COUNT		= 10			; condition, 6, the six, PC, PSL
 ONFILE_MAX	= 31			; ONFILE's longest: an identifier
 ONKEY_MAX	= 255			; ONKEY's longest (govax's choice)
 
@@ -313,10 +320,11 @@ TABLE:	MOVL	-4(R0),R3		; n
 	BNEQ	10$
 	MOVL	#SS$_RESIGNAL,R0	; none: not this frame's
 	RET
-10$:	PUSHL	R4			; the ON-unit's static link
+10$:	PUSHL	8(AP)			; the mechanism array, for a GOTO
+	PUSHL	R4			; the ON-unit's static link
 	PUSHL	C_UNIT(R2)		; the ON-unit
 	PUSHL	AP			; the handler's own argument list
-	CALLS	#3,CALL_UNIT
+	CALLS	#4,CALL_UNIT
 	RET
 
 ;
@@ -409,16 +417,33 @@ MAP:	MOVAL	COND_MAP,R1
 	RSB
 
 ;
-; CALL_UNIT(argument list, on-unit, static link)
+; CALL_UNIT(argument list, on-unit, static link, mechanism array)
 ;
 ; Calls an ON-unit: R1 the static link, the establisher's FP, and CALLG
 ; with the argument list (the handler's own: the signal and mechanism
-; arrays). Its frame holds two longwords: at -4(FP) a flag, set by
+; arrays). Its frame holds four longwords: at -4(FP) a flag, set by
 ; PLIG$RESIGNAL while the ON-unit runs, which makes the result
-; SS$_RESIGNAL (otherwise SS$_CONTINUE); and at -8(FP) its own AP, for
-; NESTED_HANDLER (a frame's saved AP is its caller's). PLIG$RESIGNAL finds
-; this frame by the ON-unit's frame above it, whose saved PC is
-; UNIT_RETURN.
+; SS$_RESIGNAL (otherwise SS$_CONTINUE); at -8(FP) its own AP, for
+; NESTED_HANDLER (a frame's saved AP is its caller's); and at -12(FP) and
+; -16(FP) the label and frame of a GOTO out of the ON-unit (UNIT_GOTO).
+; PLIG$RESIGNAL finds this frame by the ON-unit's frame above it, whose
+; saved PC is UNIT_RETURN.
+;
+; The mechanism array is VMS's, of the condition whose handler is running
+; (a WALK_FRAMES search makes an argument list of its own, with a
+; mechanism array VMS doesn't know), or 0 when no handler is: FINISH at
+; the program's end.
+;
+; A GOTO out of the ON-unit to a label outside it comes back here, at
+; UNIT_GOTO, the ON-unit's frames removed (PLIG$GOTO; PLIG$$UNWIND_TO),
+; and the frames from here out to the label's are removed by a second
+; unwind, of the condition this ON-unit was called for. VMS can't remove
+; them in one: the GOTO's own condition is raised inside a handler, and
+; an unwind for it doesn't count the frames the first condition's search
+; passed over (from the first condition's frame to the handler's
+; establisher), and can't stop in the establisher at all (the Internals
+; book, 4.4.5 and 4.4.6), which is where an ON-unit's label most often
+; is.
 ;
 ; Its frame's handler is NESTED_HANDLER, for a condition raised while the
 ; ON-unit runs.
@@ -431,8 +456,9 @@ MAP:	MOVAL	COND_MAP,R1
 ; doesn't know is resignaled.
 ;
 	.ENTRY	CALL_UNIT,^M<R2,R3,R4,R5>
-	SUBL2	#8,SP
+	SUBL2	#16,SP
 	CLRL	-4(FP)			; the RESIGNAL flag
+	CLRQ	-16(FP)			; no GOTO
 	MOVL	AP,-8(FP)		; this call's argument list
 	MOVAB	NESTED_HANDLER,(FP)	; for a condition in the ON-unit
 	MOVL	12(AP),R1		; the static link
@@ -461,6 +487,92 @@ UNIT_RETURN:
 	RET
 85$:	MOVL	#SS$_RESIGNAL,R0
 90$:	RET
+;
+; A GOTO out of the ON-unit: the label at -12(FP), its frame at -16(FP).
+; Inside a handler, the second unwind, of the handler's condition (or on
+; to the CALL_UNIT of an ON-unit around this one, which goes on the same
+; way); the handler then returns, which carries it out. With no handler
+; running (FINISH at the program's end), a GOTO of its own, which this
+; frame, its label set, doesn't stop.
+;
+UNIT_GOTO:
+	MOVL	16(AP),R0		; the handler's mechanism array
+	BEQL	10$
+	PUSHL	-12(FP)			; the label
+	PUSHL	-16(FP)			; its frame
+	PUSHL	R0
+	CALLS	#3,G^PLIG$$UNWIND_TO
+	BLBC	R0,10$
+	MOVL	#SS$_CONTINUE,R0	; (the unwind follows the handler's return)
+	RET
+10$:	PUSHL	-16(FP)
+	PUSHL	-12(FP)
+	CALLS	#2,G^PLIG$GOTO		; no return
+
+;
+; PLIG$$UNWIND_TO(mechanism array, frame, label)
+;
+; Asks $UNWIND to end the activations out to frame, which goes on at
+; label, for the condition being handled, whose mechanism array is given;
+; it is called while that condition's handler runs (or from a routine it
+; called), and the unwind happens when the handler returns. The depth is
+; counted as VMS counts it, from the frame the condition happened in: the
+; mechanism array's establisher's depth, and one more for each frame from
+; the establisher out to frame (or one less for each from frame out to the
+; establisher, when frame is inside it).
+;
+; An ON-unit's CALL_UNIT on the way (a frame whose handler is
+; NESTED_HANDLER and that has no GOTO of its own under way) ends the
+; count there: the unwind stops in it, at UNIT_GOTO, with the label and
+; frame stored in its frame, and it goes on from there (CALL_UNIT's
+; comment says why).
+;
+; It returns $UNWIND's status, or 0 if frame isn't on the stack.
+;
+	.ENTRY	PLIG$$UNWIND_TO,^M<R2,R3,R4,R5>
+	SUBL2	#4,SP			; the depth, for $UNWIND
+	MOVL	4(AP),R0		; the mechanism array
+	MOVL	4(R0),R2		; its establisher
+	MOVL	8(R0),R3		; and the establisher's depth
+	MOVL	8(AP),R4		; the frame
+	MOVAB	NESTED_HANDLER,R5	; a CALL_UNIT frame's handler
+	MOVL	R2,R1
+10$:	CMPL	R1,R4			; there?
+	BEQL	40$
+	CMPL	(R1),R5			; an ON-unit's CALL_UNIT?
+	BNEQ	15$
+	TSTL	-16(R1)			; (not one already going to a label)
+	BEQL	30$
+15$:	MOVL	12(R1),R1		; out a frame
+	TSTL	R1			; the stack's end: frame is inside
+	BEQL	20$
+	BITL	#3,R1
+	BNEQ	20$
+	INCL	R3
+	BRB	10$
+20$:	MOVL	8(R0),R3		; frame inside the establisher: count
+	MOVL	R4,R1			;  back from it
+21$:	CMPL	R1,R2
+	BEQL	40$
+	TSTL	R1
+	BEQL	90$			; not on the stack
+	BITL	#3,R1
+	BNEQ	90$
+	DECL	R3
+	MOVL	12(R1),R1
+	BRB	21$
+30$:	MOVL	12(AP),-12(R1)		; on to that CALL_UNIT: the label and
+	MOVL	R4,-16(R1)		;  frame for it
+	MOVAB	UNIT_GOTO,R2
+	BRB	50$
+40$:	MOVL	12(AP),R2		; the label
+50$:	MOVL	R3,-4(FP)
+	PUSHL	R2			; the new PC
+	PUSHAL	-4(FP)			; the depth's address
+	CALLS	#2,G^SYS$UNWIND
+	RET
+90$:	CLRL	R0
+	RET
 
 ;
 ; NESTED_HANDLER(signal array, mechanism array)
@@ -585,10 +697,11 @@ UNIT_RETURN:
 37$:	MOVL	#2,-32(FP)		; and the argument list
 	MOVL	R5,-28(FP)
 	MOVAL	-20(FP),-24(FP)
+	PUSHL	24(AP)			; the real mechanism array, for a GOTO
 	PUSHL	R4			; the ON-unit's static link
 	PUSHL	C_UNIT(R2)		; the ON-unit
 	PUSHAL	-32(FP)
-	CALLS	#3,CALL_UNIT
+	CALLS	#4,CALL_UNIT
 	CMPL	R0,#SS$_RESIGNAL	; resignaled: on to the next frame
 	BNEQ	99$
 40$:	CMPL	R4,R10			; to done?
@@ -641,10 +754,11 @@ UNIT_RETURN:
 	BSBW	SEARCH_FRAME		; its own ON-units first
 	TSTL	R2
 	BEQL	10$
+	PUSHL	8(AP)			; the mechanism array, for a GOTO
 	PUSHL	R4
 	PUSHL	C_UNIT(R2)
 	PUSHL	AP
-	CALLS	#3,CALL_UNIT
+	CALLS	#4,CALL_UNIT
 	CMPL	R0,#SS$_RESIGNAL
 	BEQL	10$
 	RET				; handled
@@ -733,11 +847,14 @@ NAME_MESSAGE:
 	BLBS	S_FLAGS(R5),20$
 	TSTL	S_KEY(R5)
 	BEQL	10$
-	PUSHL	S_KEY(R5)		; the text
-	PUSHL	#1
+	MOVL	S_KEY(R5),R0		; the text, by !AD
+	PUSHL	DSC$A_POINTER(R0)
+	MOVZWL	DSC$W_LENGTH(R0),-(SP)
+	PUSHL	#2
 	PUSHL	#PLI$_ONSOURCE
-10$:	PUSHL	S_NAME(R5)		; the file's name
-	PUSHL	#1
+10$:	PUSHL	S_ADDRESS(R5)		; the file's name, by !AD
+	PUSHL	S_LENGTH(R5)
+	PUSHL	#2
 	PUSHL	#PLI$_FILENAME
 20$:	CLRL	-(SP)
 	BICL3	#7,#PLI$_NAME,-(SP)
@@ -777,12 +894,13 @@ PLI_MESSAGE:
 	MOVAL	PLI_MESSAGES-4[R7],R0	; the condition's message
 	TSTL	R8			; a file's, with its name?
 	BEQL	20$
-	PUSHL	S_NAME(R5)		; the name
-	PUSHL	#1
+	PUSHL	S_ADDRESS(R5)		; the name, by !AD
+	PUSHL	S_LENGTH(R5)
+	PUSHL	#2
 	PUSHL	(R0)
 	PUSHL	#0
 	PUSHL	R1
-	PUSHL	#5
+	PUSHL	#6
 	BRB	60$
 20$:	PUSHL	#0
 	PUSHL	(R0)
@@ -988,10 +1106,10 @@ SPECIFIER:
 	BICL3	#NOT_COND_ID,#PLI$_IOERROR,R3 ; FILENAME (PLIRTL_FILE's
 	CMPL	R2,R3			;  PLIG$$FILE_ERROR)
 	BNEQ	10$
-	CMPL	(R1),#10
-	BLSS	10$
-	MOVL	36(R1),R0
-	CMPL	(R1),#13		; RMS failed on a record or the file:
+	CMPL	(R1),#13		; (IOERROR and FILENAME each a name
+	BLSS	10$			;  by !AD: length and address)
+	MOVL	44(R1),R0
+	CMPL	(R1),#15		; RMS failed on a record or the file:
 	BLSS	10$			;  RMS's status, which follows the
 	BICL3	#NOT_COND_ID,R0,R2	;  cause (UG 13.2.3's ON-unit tests
 	BICL3	#NOT_COND_ID,#PLI$_RMSR,R3 ; ONCODE() for RMS$_RLK)
@@ -1000,17 +1118,17 @@ SPECIFIER:
 	BICL3	#NOT_COND_ID,#PLI$_RMSF,R3
 	CMPL	R2,R3
 	BNEQ	10$
-15$:	MOVL	44(R1),R0
+15$:	MOVL	52(R1),R0
 10$:	RET
 	;
 	; UNDEFINEDFILE as PLIRTL_FILE signals it, and KEY as PLIRTL_RECORD
 	; does: the file's arguments, FILENAME and its one, then the cause,
 	; an RMS status or a PLI$_ one.
 	;
-20$:	CMPL	(R1),#12
+20$:	CMPL	(R1),#15
 	BLSS	10$
 	BLBS	S_FLAGS(R1),10$		; a SIGNAL statement's
-	MOVL	40(R1),R0
+	MOVL	52(R1),R0
 	RET
 
 ;
@@ -1063,14 +1181,15 @@ ONSTRING:
 	BNEQ	90$			;  ERROR ON-unit that receives control
 	CMPL	R2,#S_NAME		;  as a result of the default PL/I
 	BNEQ	90$			;  action for file-related errors"):
-	CMPL	(R5),#7			;  ONFILE() is its IOERROR's file
+	CMPL	(R5),#8			;  ONFILE() is its IOERROR's file
 	BLSS	90$			;  (PLIRTL_FILE's PLIG$$FILE_ERROR)
 	BICL3	#NOT_COND_ID,12(R5),R0
 	BICL3	#NOT_COND_ID,#PLI$_IOERROR,R1
 	CMPL	R0,R1
 	BNEQ	90$
-	MOVL	20(R5),R0		; the name's descriptor
-	BRB	15$
+	MOVL	20(R5),R1		; the name, by !AD: its length
+	MOVL	24(R5),R4		;  and address
+	BRB	17$
 10$:	CMPL	(R5),#S_COUNT		; with its arguments?
 	BLSS	90$
 	BLBS	S_FLAGS(R5),90$		; a SIGNAL statement's?
@@ -1078,11 +1197,12 @@ ONSTRING:
 	MOVL	(R2),R0			; the descriptor
 15$:	BEQL	90$			; none
 	MOVZWL	(R0),R1			; its length
-	CMPL	R1,R3
+	MOVL	4(R0),R4		; and characters
+17$:	CMPL	R1,R3
 	BLEQU	20$
 	MOVL	R3,R1			; at most the longest
 20$:	MOVL	R1,@12(AP)
-	MOVC3	R1,@4(R0),@8(AP)	; its characters
+	MOVC3	R1,(R4),@8(AP)		; its characters
 90$:	RET
 
 ;
@@ -1108,24 +1228,26 @@ ONSTRING:
 	CMPL	(R5),#S_COUNT		; NAME, the library's
 	BLSS	90$
 	BLBS	S_FLAGS(R5),90$
-	MOVL	S_KEY(R5),R0
+	MOVL	S_KEY(R5),R0		; the text's descriptor
+	BEQL	90$			; none
+	MOVZWL	(R0),R1			; its length
+	MOVL	4(R0),R4		; and characters
 	BRB	30$
 20$:	CMPL	R7,#COND_ERROR		; ERROR, PLI$_NAME its cause: the
 	BNEQ	90$			;  array is ERROR, 0, NAME, 0,
-	CMPL	(R5),#9			;  ONSOURCE, 1, the text, PC, PSL
-	BLSS	90$
+	CMPL	(R5),#10		;  ONSOURCE, 2, the text by !AD
+	BLSS	90$			;  (length, address), PC, PSL
 	BICL3	#NOT_COND_ID,12(R5),R0
 	BICL3	#NOT_COND_ID,#PLI$_NAME,R1
 	CMPL	R0,R1
 	BNEQ	90$
-	MOVL	28(R5),R0
-30$:	BEQL	90$			; none
-	MOVZWL	(R0),R1			; its length
-	CMPL	R1,#ONKEY_MAX
+	MOVL	28(R5),R1		; its length
+	MOVL	32(R5),R4		; and characters
+30$:	CMPL	R1,#ONKEY_MAX
 	BLEQU	40$
 	MOVL	#ONKEY_MAX,R1		; at most the longest
 40$:	MOVL	R1,@12(AP)
-	MOVC3	R1,@4(R0),@8(AP)	; its characters
+	MOVC3	R1,(R4),@8(AP)		; its characters
 90$:	RET
 
 ;

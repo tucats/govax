@@ -115,6 +115,13 @@ func (l *lowerer) revert(s *sema.Revert) {
 // matches with an ON-unit's; the flags, 1 for a SIGNAL statement (ONFILE
 // and ONKEY are then the null string, 19.2); and the key's descriptor,
 // for ONKEY, 0 for none.
+// fileSignalArgs is how many arguments a file's condition's signal has
+// after its $FAO count, which is this: the file's name's length and
+// address (the !AD of VMS's PLIMSG texts, which $PUTMSG formats), its
+// descriptor, the file's cell, flags, and the key (PLIGRTL's
+// PLIRTL_CONDITION's S_ fields).
+const fileSignalArgs = 6
+
 func (l *lowerer) signal(s *sema.Signal) {
 	c := s.Cond
 
@@ -140,17 +147,22 @@ func (l *lowerer) signal(s *sema.Signal) {
 
 		args = []Value{
 			&Symbolic{Name: c.Code.SignalValue(), W: Long},
-			&Const{Value: 4, W: Long},
+			&Const{Value: fileSignalArgs, W: Long},
+			&Convert{To: Long, From: &Load{From: Mem{Slot: name}, W: Word}},
+			&Load{From: Mem{Slot: name, Offset: 4}, W: Long},
 			&Addr{Of: Mem{Slot: name}},
 			&Load{From: Mem{Slot: block}, W: Long},
 			&Const{Value: signalFromStatement, W: Long},
 			&Const{Value: 0, W: Long},
 		}
 	case c.File != nil:
-		name := l.descriptor(Descriptor{Class: ClassS, Dtype: DtypeT, Length: len(c.File.Name), Points: l.text(c.File.Name)})
+		text := l.text(c.File.Name)
+		name := l.descriptor(Descriptor{Class: ClassS, Dtype: DtypeT, Length: len(c.File.Name), Points: text})
 		args = []Value{
 			&Symbolic{Name: c.Code.SignalValue(), W: Long},
-			&Const{Value: 4, W: Long},
+			&Const{Value: fileSignalArgs, W: Long},
+			&Const{Value: int64(len(c.File.Name)), W: Long},
+			&Addr{Of: Mem{Datum: text}},
 			&Addr{Of: Mem{Datum: name}},
 			&Addr{Of: Mem{Static: l.statics.fileCell(c.File)}},
 			&Const{Value: signalFromStatement, W: Long},

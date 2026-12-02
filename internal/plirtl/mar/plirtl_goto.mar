@@ -50,32 +50,26 @@
 ; GOTO_HANDLER(signal array, mechanism array)
 ;
 ; PLIG$GOTO's frame's handler. For its own condition (depth 0: signaled
-; in PLIG$GOTO's frame), it counts the frames from that frame out to the
-; target, the signal's fourth longword, and asks $UNWIND to remove that
-; many, resuming at the address, the third. Called with SS$_UNWIND as its
-; own frame goes, or for anything else, it resignals.
+; in PLIG$GOTO's frame), it has PLIRTL_CONDITION's PLIG$$UNWIND_TO ask
+; $UNWIND to remove the frames from PLIG$GOTO's out to the target, the
+; signal's fourth longword, which goes on at the address, the third: or,
+; out of an ON-unit, the frames out to the ON-unit's CALL_UNIT, which
+; removes the rest itself (PLIRTL_CONDITION's CALL_UNIT says why). Called
+; with SS$_UNWIND as its own frame goes, or for anything else, it
+; resignals.
 ;
 	.ENTRY	GOTO_HANDLER,^M<R2,R3>
-	SUBL2	#4,SP			; the depth, for $UNWIND
 	MOVL	4(AP),R2		; the signal array
 	MOVL	8(AP),R3		; the mechanism array
 	CMPL	4(R2),#SS$_UNWIND	; this frame being removed?
 	BEQL	90$
 	TSTL	8(R3)			; our own condition?
 	BNEQ	90$
-	MOVL	4(R3),R0		; PLIG$GOTO's frame
-	MOVL	16(R2),R1		; the target frame
-	CLRL	-4(FP)
-10$:	CMPL	R0,R1			; there?
-	BEQL	20$
-	TSTL	R0			; the stack's end: not an activation
-	BEQL	90$
-	INCL	-4(FP)			; one more frame to remove
-	MOVL	12(R0),R0		; out a frame
-	BRB	10$
-20$:	PUSHL	12(R2)			; the new PC: the label's address
-	PUSHAL	-4(FP)			; the depth's address
-	CALLS	#2,G^SYS$UNWIND
+	PUSHL	12(R2)			; the label's address
+	PUSHL	16(R2)			; its frame
+	PUSHL	R3
+	CALLS	#3,G^PLIG$$UNWIND_TO
+	BLBC	R0,90$			; not on the stack: LIB$STOP's message
 	MOVL	#SS$_CONTINUE,R0	; (ignored: the unwind follows)
 	RET
 90$:	MOVL	#SS$_RESIGNAL,R0

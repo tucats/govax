@@ -2284,3 +2284,18 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **Status**: kept for the three identifications, which are VMS 7.3's; the shared messages are
   resolved.
 
+
+### [Phase 137] TYPE of a print file to a batch log
+
+- **Where**: DCL's TYPE (`internal/dclcmd`) writing a file with print (PRN) carriage control to
+  a SYS$OUTPUT that is a log file; `testdata/pli137`'s round 1, the FILES, PAYROLL, PAGES, and
+  PUTLIST programs, whose procedure TYPEs the print files they wrote.
+- **What**: VMS 7.1's TYPE, writing such a file into `@PLI137/OUTPUT=PLI137.LOG`, kept each
+  record's carriage control as characters in the log's records: a record whose control ends in
+  a bare carriage return runs on, in the log copied to the host, into the next line (the line DCL
+  verified after it among them), and the blank lines a page's advance makes come out otherwise.
+  govax's TYPE writes each line as a record of its own whatever the output. At a terminal the
+  two look alike. The rule VMS follows (which control becomes which characters, and where the
+  record breaks fall) wasn't isolated: the procedure wasn't written to ask.
+  `pli137VMSDifferences` lists the four programs.
+- **Status**: open.

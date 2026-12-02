@@ -21,7 +21,7 @@ are not), so those lines are expected to differ.
 | `exchange.cmd` | Makes the volume: PLIGRTL's sources in `[PLIGRTL]`; the corpus's sources and include files in `[PLI]`, and each program compiled by govax both ways into a directory of its own, `[NAME]` by `/OPTIMIZE` (the default) and `[NAMEN]` by `/NOOPTIMIZE`, with the files it reads (`NAME.DAT`, a file its source names, `NAME.IN`, `NAME.FDL`); each program of several modules both ways, `[M_NAME]` and `[M_NAMEN]` (its FORTRAN modules compiled by govax's FORTRAN, its MACRO modules as they are); each line of `variants/builds.txt` in `[V_NAMEn]`, n the line's number, from the sources in `[VARIANTS]`; PCALC's sources in `[PCALCSRC]`, built `/G_FLOAT` both ways, `[PCALC]` and `[PCALCN]`, each with fcalc's scripts and the files they run |
 | `pli137.com` | On VMS: assembles and links PLIGRTL and defines it; builds PCALC in each directory, runs every one of fcalc's scripts, shows the files the scripts wrote record by record, and runs `ONESHOT.COM` with `CALC$IMAGE` naming PCALC; then assembles, links, and runs each program (making its indexed file from `NAME.FDL` first, reading `NAME.IN` if it has one, and TYPEing the files its `name.type` lists), a program of several modules in each order of its `links.txt` |
 | `pli137.opt` | The options that link a program against PLIGRTL. govax's LINK finds PLIGRTL by itself; VMS's has to be told |
-| `copyout.cmd` | Copies the log, PLIGRTL's objects, image, map, and the sources VMS built, and PCALC's `.MAR` files, objects, and image (its optimized build) to `vax/round1` |
+| `copyout.cmd` | Copies the log, PLIGRTL's objects, image, map, and the sources VMS built, and PCALC's `.MAR` files, objects, and image (its optimized build) to `vax/roundN`, gen.go's `results` |
 
 ## Running it
 
@@ -42,9 +42,9 @@ are not), so those lines are expected to differ.
    Nothing waits for input. A program's condition messages also show at the terminal, many of
    them on purpose: the corpus tests its conditions.
 
-3. Copy the results back:
+3. Copy the results back (to `vax/round2`, gen.go's `results`):
 
-       mkdir -p testdata/pli137/vax/round1/mar testdata/pli137/vax/round1/pcalc
+       mkdir -p testdata/pli137/vax/round2/mar testdata/pli137/vax/round2/pcalc
        ./govax --profile tbprobe --system-file none console < testdata/pli137/copyout.cmd
 
 `TestPLI137Procedure` (`internal/console/pli137_test.go`) runs the same procedure on govax,
@@ -75,7 +75,36 @@ log file and read their input from files. Three things follow, each listed in
 
 ## What came back
 
-Nothing yet: the round is to be run.
+`vax/round1/` is round 1, the author's run on VMS 7.1 (a simh VAX 8600), 2 December 2026: the
+log, PLIGRTL's objects, image, map, and the sources VMS built (`mar/`), and PCALC's `.MAR`
+files, objects, and image (`pcalc/`). PLIGRTL assembled and linked with no message, and every
+program built; the procedure ran to its end. `TestPLI137Oracle` holds govax's run to its log,
+two kinds of line compared by what they mean rather than their characters: a PL/I message by
+its identification (`-PLI-F-FIXOVF`), its text being VMS's PLIMSG.EXE's on one side and govax's
+on the other; and the frames VMS's traceback shows in shareable images, which govax's leaves
+out. What it found:
+
+- **A GOTO out of an ON-unit** ran off the stack on VMS: `%SYSTEM-W-UNWIND` and an empty
+  traceback, then a fault (21 programs, and PCALC's scripts that leave an ON-unit by GOTO,
+  which went wrong after). PLIGRTL's PLIG$GOTO signals a condition and unwinds from its handler
+  by an explicit depth, counted along every frame; but that condition is raised inside the
+  ON-unit's handler, and VMS's `$UNWIND` doesn't count the frames the first condition's search
+  passed over (the Internals book, 4.4.5), and can't stop in the handler's establisher at all
+  (4.4.6), where the label most often is. PLIGRTL now unwinds in two steps (PLIRTL_CONDITION's
+  CALL_UNIT), and govax's `$UNWIND` counts as VMS's does, which also makes VMS's own FORRTL stop
+  where it stopped on VMS (`testdata/for80`, case #853).
+- **A file's name in a message** came out as garbage, or as `'!AD'`: VMS's PLIMSG texts take
+  a name as `!AD`, a length and an address, where PLIGRTL passed a descriptor (UNDEFF,
+  DATANAME). PLIGRTL now passes the length and address, and govax's texts take `!AD` too.
+- **ALLOCATE with an OFFSET to set** stored the new storage's address in it unconverted, which
+  govax's memory happened to forgive and VMS's didn't (SIZEDSTRUCT, an access violation).
+- **The rest** are `pli137VMSDifferences`'s, each with its reason: govax's own names VMS
+  hasn't (FTN$SECNDS, GOVAX-I-NOGENERATION), the traceback's routine names (govax's MACRO
+  takes the compiler's), a PC in PLIGRTL, TYPE of a print file into a batch log (DEVIATIONS.md),
+  and two last bits of H_floating (OTS$POWHJ_R3 and MTH$HSQRT, within Phase 77's limits).
+
+`pli137AwaitingVMS` lists the sections round 1 made with the PLIGRTL and compiler these
+changed, which round 2 is to check.
 
 The scripts use DUA5 on govax, since the author's startup mounts XFER on DUA2. Before a later
 round, rename the old volume in `testdata/disks` (`exchange.cmd` makes a new one), and point

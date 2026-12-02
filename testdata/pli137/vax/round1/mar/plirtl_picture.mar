@@ -1,0 +1,262 @@
+	.TITLE	PLIRTL_PICTURE - PICTURE: editing, extraction, and VALID
+	.IDENT	/V1.0/
+;
+; PL/I's pictures (the 1983 manual's 8.2.4; docs/planning/PHASE-124 - PLI
+; strings bits and pictures.md, A.6). A compiled program calls
+;
+;	PLIG$PIC_EDIT(value, block, target)	a value edited into a picture
+;	PLIG$PIC_VALUE(block, text, target)	a picture's value extracted
+;	PLIG$PIC_VALID(block, text)		VALID(x)
+;
+; value and target are class SD descriptors of packed decimal (the
+; picture's FIXED DECIMAL(p,q) value), text and target class S descriptors
+; of characters, and block the picture's block, which the compiler writes
+; from the picture (internal/pli/picture reads the picture and makes its
+; pattern; it is also the model these routines are held to):
+;
+;	+0	word	n, the characters the picture edits to
+;	+2	byte	p, its digit positions
+;	+3	byte	q, those right of V
+;	+4	byte	bit 0 set if the picture can show a sign
+;	+5	3 bytes	unused
+;	+8	n bytes	each character's role: 0 for none (an insertion
+;			character or a sign), "9" for a digit, "Y" for a
+;			digit whose zero is a blank, "T", "I", or "R" for a
+;			digit carrying the sign (Table 8-5)
+;	+8+n	the EDITPC pattern that edits p digits into n characters
+;
+; Editing is one EDITPC, then the two fix-ups EDITPC has no operator for:
+; a Y position's 0 made a blank, and a T, I, or R position's digit made
+; Table 8-5's letter when the sign asks for it. Extraction reads each digit
+; position's digit (a letter of Table 8-5 for T, I, and R; anything else,
+; such as a blank or an asterisk standing for a zero, 0) and then edits the
+; value back, positive and then, for a signed picture, negative: the
+; characters are the picture's if one of those gives them exactly, which
+; is VALID's definition (19.2), and makes extraction and VALID agree with
+; editing by construction.
+;
+; The conditions: a negative value given a picture that can't show a sign
+; is ERROR (A.4), PLIG$ERROR code 9, whose cause is PLI$_CVTPICERR;
+; characters the picture couldn't have made are ERROR (8.2.4.3), code 8,
+; PLI$_CNVERR.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields
+	$SSDEF				; SS$_NORMAL
+
+P_LENGTH	= 0			; the block's fields
+P_DIGITS	= 2
+P_SCALE		= 3
+P_FLAGS		= 4
+P_ROLES		= 8
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+;
+; Table 8-5: the letter for each digit 0 to 9 with a + sign, and with a -
+; sign.
+;
+PLUS_DIGITS:	.ASCII	/{ABCDEFGHI/
+MINUS_DIGITS:	.ASCII	/}JKLMNOPQR/
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$PIC_EDIT(value, block, target)
+;
+; Edits value, packed decimal of the picture's p digits and q fractional
+; ones, into target's n characters. A negative value given a picture
+; without a sign is ERROR. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$PIC_EDIT,^M<R2>
+	MOVL	4(AP),R0		; the value's descriptor
+	MOVL	12(AP),R1		; the target's
+	PUSHL	DSC$A_POINTER(R1)
+	PUSHL	8(AP)
+	PUSHL	DSC$A_POINTER(R0)
+	CALLS	#3,EDIT
+	BLBC	R0,90$			; not negative
+	MOVL	8(AP),R1
+	BLBS	P_FLAGS(R1),90$		; negative, and the picture has a sign
+	PUSHL	#9			; no sign to show: ERROR, PLI$_CVTPICERR
+	CALLS	#1,G^PLIG$ERROR
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$PIC_VALUE(block, text, target)
+;
+; Extracts the value of a picture's characters, text, into target, packed
+; decimal of the picture's p digits. Characters the picture couldn't have
+; made are ERROR. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$PIC_VALUE,^M<R2>
+	MOVL	8(AP),R0		; the characters' descriptor
+	MOVL	12(AP),R1		; the target's
+	CMPW	DSC$W_LENGTH(R0),@4(AP)
+	BNEQ	90$			; not the picture's length
+	PUSHL	DSC$A_POINTER(R1)
+	PUSHL	DSC$A_POINTER(R0)
+	PUSHL	4(AP)
+	CALLS	#3,EXTRACT
+	BLBC	R0,90$
+	MOVL	#SS$_NORMAL,R0
+	RET
+90$:	PUSHL	#8			; not the picture's: ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
+
+;
+; PLIG$PIC_VALID(block, text)
+;
+; VALID(x) (19.2): 1 in R0 if text is characters the picture can make, 0
+; if not.
+;
+	.ENTRY	PLIG$PIC_VALID,^M<R2>
+	SUBL2	#16,SP			; room for the value, 31 digits
+	MOVL	SP,R2
+	MOVL	8(AP),R0		; the characters' descriptor
+	CMPW	DSC$W_LENGTH(R0),@4(AP)
+	BNEQ	10$
+	PUSHL	R2
+	PUSHL	DSC$A_POINTER(R0)
+	PUSHL	4(AP)
+	CALLS	#3,EXTRACT
+	RET
+10$:	CLRL	R0
+	RET
+
+;
+; EDIT(value, block, destination)
+;
+; Edits the packed value at the address value into the n characters at
+; destination: EDITPC by the block's pattern, then the fix-ups for Y and
+; T, I, R. Returns in R0 1 if the value is negative (and not -0), else 0:
+; EDITPC's N.
+;
+EDIT:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8>
+	MOVL	8(AP),R6		; the block
+	MOVZWL	P_LENGTH(R6),R7		; n
+	MOVZBL	P_DIGITS(R6),R0		; p
+	MOVAB	P_ROLES(R6)[R7],R1	; the pattern, past the roles
+	EDITPC	R0,@4(AP),(R1),@12(AP)
+	BLSS	5$			; EDITPC's N: negative, and not -0
+	CLRL	R8			; the sign: 1 if negative (CLRL sets
+	BRB	10$			;  the condition codes, so after the
+5$:	MOVL	#1,R8			;  branch on N)
+10$:	MOVL	12(AP),R2		; the characters
+	CLRL	R3			; i
+20$:	CMPL	R3,R7
+	BGEQ	90$
+	MOVZBL	P_ROLES(R6)[R3],R4	; position i's role
+	CMPB	R4,#^A/Y/
+	BNEQ	30$
+	CMPB	(R2)[R3],#^A/0/		; Y: a zero is a blank
+	BNEQ	80$
+	MOVB	#^A/ /,(R2)[R3]
+	BRB	80$
+30$:	CMPB	R4,#^A/T/
+	BEQL	40$
+	CMPB	R4,#^A/I/
+	BEQL	34$
+	CMPB	R4,#^A/R/
+	BNEQ	80$
+	BLBC	R8,80$			; R: a letter only for a negative value
+	BRB	42$
+34$:	BLBS	R8,80$			; I: a letter only for a positive one
+	BRB	44$
+40$:	BLBC	R8,44$			; T: a letter for either
+42$:	SUBB3	#^A/0/,(R2)[R3],R5	; the digit's letter with a - sign
+	MOVZBL	R5,R5
+	MOVB	MINUS_DIGITS[R5],(R2)[R3]
+	BRB	80$
+44$:	SUBB3	#^A/0/,(R2)[R3],R5	; with a + sign
+	MOVZBL	R5,R5
+	MOVB	PLUS_DIGITS[R5],(R2)[R3]
+80$:	INCL	R3
+	BRB	20$
+90$:	MOVL	R8,R0
+	RET
+
+;
+; EXTRACT(block, text, value)
+;
+; Extracts the value of the n characters at text into the packed decimal
+; at value (p digits), as the module's header says, and returns in R0 1 if
+; they are characters the picture can make, 0 if not. The digits are read
+; into X_BUF after a sign, as CVTSP takes them; each try is edited into
+; room on the stack and compared.
+;
+X_BUF		= -32			; a sign, then up to 31 digits
+
+EXTRACT:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#32,SP
+	MOVL	4(AP),R6		; the block
+	MOVZWL	P_LENGTH(R6),R7		; n
+	MOVL	8(AP),R8		; the characters
+	MOVZBL	P_DIGITS(R6),R9		; p
+	ADDL3	#3,R7,R0		; room for an edited copy, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,R10
+	CLRL	R11			; bit 0: the minus tried; bit 1: a
+					;  digit not 0 seen
+	MOVB	#^A/+/,X_BUF(FP)
+	CLRL	R2			; i
+	CLRL	R3			; the digits read
+10$:	CMPL	R2,R7
+	BGEQ	30$
+	MOVZBL	P_ROLES(R6)[R2],R4	; position i's role
+	BEQL	28$			; not a digit
+	MOVZBL	(R8)[R2],R5		; its character
+	SUBL3	#^A/0/,R5,R0
+	CMPL	R0,#9
+	BLEQU	20$			; a digit
+	CLRL	R0			; anything else is 0, but Table 8-5's
+	CMPB	R4,#^A/9/		;  letters in a T, I, or R position
+	BEQL	20$
+	CMPB	R4,#^A/Y/
+	BEQL	20$
+	CMPL	R5,#^A/A/
+	BLSS	20$
+	CMPL	R5,#^A/I/
+	BGTR	14$
+	SUBL3	#^A/A/-1,R5,R0		; A to I: 1 to 9
+	BRB	20$
+14$:	CMPL	R5,#^A/J/
+	BLSS	20$
+	CMPL	R5,#^A/R/
+	BGTR	20$
+	SUBL3	#^A/J/-1,R5,R0		; J to R: 1 to 9
+20$:	TSTL	R0
+	BEQL	22$
+	BISL2	#2,R11			; not 0
+22$:	INCL	R3
+	ADDB3	#^A/0/,R0,X_BUF(FP)[R3]
+28$:	INCL	R2
+	BRB	10$
+	;
+	; The value read, positive, then negative: edited back and compared.
+	;
+30$:	CVTSP	R9,X_BUF(FP),R9,@12(AP)
+	PUSHL	R10
+	PUSHL	R6
+	PUSHL	12(AP)
+	CALLS	#3,EDIT
+	CMPC3	R7,(R10),(R8)
+	BEQL	80$
+	BLBS	R11,70$			; the minus tried already
+	BBC	#1,R11,70$		; 0 has no minus
+	BLBC	P_FLAGS(R6),70$		; nor has a picture without a sign
+	MOVB	#^A/-/,X_BUF(FP)
+	BISL2	#1,R11
+	BRB	30$
+70$:	CLRL	R0			; not the picture's
+	RET
+80$:	MOVL	#1,R0
+	RET
+
+	.END

@@ -35,7 +35,7 @@ B1:
   ; line 9
   call LIB$SIGNAL(J.L)
   ; line 10
-  call LIB$SIGNAL(#PLI$_ENDPAGE.L, 4.L, addr($K2), addr(SYSPRINT), 1.L, 0.L)
+  call LIB$SIGNAL(#PLI$_ENDPAGE.L, 6.L, 8.L, addr($K1), addr($K2), addr(SYSPRINT), 1.L, 0.L)
   ; line 11
   call PLIG$RESIGNAL()
   ; line 12

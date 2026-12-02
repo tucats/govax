@@ -31,6 +31,16 @@ import (
 // frame, returning to its caller, ...). newpc, if given, is where the
 // caller resumes instead of its return address.
 //
+// A condition raised while another's handler runs (multiply active
+// signals) is counted as its search went: the frames from the earlier
+// handler's own frame up to the one that established it, which the search
+// passed over, are removed but not counted (the Internals book, 4.4.5:
+// "the loop stops counting while the skipped frames are being modified").
+// So that establisher can't be the frame that goes on (4.4.6); its caller
+// can. VMS 7.1 counts so: testdata/pli137's first round found PLIGRTL's
+// GOTO out of an ON-unit, which counted every frame, unwinding past its
+// label's, and VMS's FORRTL (testdata/for80) stops where VMS's did.
+//
 // Before a frame is removed, its handler, if it has one, is called once
 // more, with the signal array's condition changed to SS$_UNWIND, so it
 // can clean up (release a lock, close a file). Its answer doesn't
@@ -169,12 +179,33 @@ func (env *Environment) requestUnwind(d *conditionDispatch, depth int32, newPC u
 
 	fp := d.startFP
 
-	for range depth {
+	for counted := int32(0); counted < depth; {
 		if fp == 0 || fp == consoleCallSentinel {
 			return ssInsFrame, nil
 		}
 
+		// An earlier condition's handler's frame, met on the way out (this
+		// condition was raised while that handler ran): the frames from it
+		// up to the frame that established it are removed but not counted,
+		// as the search passed over them (Internals book, 4.4.5: "the loop
+		// stops counting while the skipped frames are being modified").
+		// The establisher is counted as any frame is.
+		if savedPC, err := env.mem.LoadLongword(env.cpu, fp+frameSavedPC); err == nil && savedPC == srchandlerAddr {
+			if establisher, ok := env.handlerEstablisher(fp); ok {
+				skipped, err := env.framesUpTo(fp, establisher)
+				if err != nil {
+					return ssAccVio, nil
+				}
+
+				frames = append(frames, skipped...)
+				fp = establisher
+
+				continue
+			}
+		}
+
 		frames = append(frames, fp)
+		counted++
 
 		next, err := env.mem.LoadLongword(env.cpu, fp+frameSavedFP)
 		if err != nil {
@@ -193,6 +224,29 @@ func (env *Environment) requestUnwind(d *conditionDispatch, depth int32, newPC u
 	d.unwind = &unwindRequest{frames: frames, newPC: newPC, hasNewPC: hasNewPC}
 
 	return ssNormal, nil
+}
+
+// framesUpTo returns the frames along the saved FPs from frame out to
+// last, not including last, which must be on the way.
+func (env *Environment) framesUpTo(frame, last uint32) ([]uint32, error) {
+	var frames []uint32
+
+	for fp := frame; fp != last; {
+		if fp == 0 || fp == consoleCallSentinel {
+			return nil, fmt.Errorf("rtl: frame %08X isn't outside frame %08X", last, frame)
+		}
+
+		frames = append(frames, fp)
+
+		next, err := env.mem.LoadLongword(env.cpu, fp+frameSavedFP)
+		if err != nil {
+			return nil, err
+		}
+
+		fp = next
+	}
+
+	return frames, nil
 }
 
 // continueUnwind carries out d's unwind once the handler that asked for

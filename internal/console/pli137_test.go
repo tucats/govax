@@ -474,3 +474,168 @@ func pli137Sections(t *testing.T) []string {
 	return slices.Clip(names)
 }
 
+
+// pli137VMSLines is a section of VMS's log as govax's run would print it: without what
+// SET VERIFY showed (ftn86Lines: the commands, and an options file's lines as LINK read
+// them), and for ONESHOT without the data lines DCL showed as PCALC read them.
+func pli137VMSLines(t *testing.T, name, text string) string {
+	t.Helper()
+
+	var lines []string
+
+	for line := range strings.SplitSeq(ftn86Lines(text), "\n") {
+		if line != "PLIGRTL/SHAREABLE" {
+			lines = append(lines, line)
+		}
+	}
+
+	text = strings.Join(lines, "\n")
+	if strings.HasSuffix(name, ".ONESHOT") {
+		text = f90rVerifiedData(t, text)
+	}
+
+	return text
+}
+
+// pli137Round is the VMS run TestPLI137Oracle holds govax's to, testdata/pli137/vax's
+// directory of it.
+const pli137Round = "round1"
+
+// pli137Message is a line of a PL/I condition's message: its identification, then its
+// text, which on VMS is PLIMSG.EXE's and on govax govax's own (vmsdef/plimessages.go).
+var pli137Message = regexp.MustCompile(`(?m)^([%-]PLI-[A-Z]-[A-Z0-9_]+), .*$`)
+
+// pli137Compared is a section as the oracle compares it: a PL/I message by its
+// identification alone, and without the frames VMS's traceback shows in shareable
+// images, which have no traceback records (ftn86Lines's "(a frame in FTNRTL)": here
+// PLIGRTL's, MTHRTL's, and LIBRTL's), of which govax's shows only PLIGRTL's.
+func pli137Compared(text string) string {
+	var lines []string
+
+	for line := range strings.SplitSeq(pli137Message.ReplaceAllString(text, "$1"), "\n") {
+		if line != "(a frame in FTNRTL)" {
+			lines = append(lines, line)
+		}
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+// pli137VMSDifferences are the sections of VMS 7.1's log that aren't what the same
+// procedure prints on govax, with why. A name without the N of a /NOOPTIMIZE build
+// stands for both of the program's runs.
+var pli137VMSDifferences = map[string]string{
+	"M_VMSINFO": "TIMER calls FTN$SECNDS, govax's FTNRTL's (PLI.md's 12.5), which VMS hasn't: LINK leaves it undefined, and the call faults",
+	"CTLERR":    "its ERROR's cause is GOVAX-I-NOGENERATION, govax's own message, which VMS's $PUTMSG doesn't know (NONAME-I-NOMSG)",
+	"BLKTRACE":  "a traceback's routine names: govax's MACRO takes the compiler's (BEGIN%12, OUTER), VMS's the MACRO labels (BLKTRACE.OUTER.BEGIN$12)",
+	"DEEPTRACE": "a traceback's routine names, as BLKTRACE's (B, VMS's DEEPTRACE.B)",
+	"BITOVF":    "the trap is in PLIGRTL, which VMS maps at another address: the message's PC",
+	"CHROVF":    "the trap is in PLIGRTL, which VMS maps at another address: the message's PC",
+	"FILES":     "TYPE of a print file to a batch log: VMS's keeps the carriage control in the records, so one ending in a bare carriage return runs into the next line (DEVIATIONS.md)",
+	"PAYROLL":   "TYPE of a print file to a batch log, as FILES's",
+	"PAGES":     "TYPE of a print file to a batch log, as FILES's",
+	"PUTLIST":   "TYPE of a print file to a batch log, as FILES's",
+
+	"V_POWFMTS15": "OTS$POWHJ_R3's last bits (Phase 77's Decision 4; mth77 holds them within 3 of VMS's): 3**-5 is ...226 at 34 digits, VMS's ...225",
+	"V_NUMFMTS21": "MTH$HSQRT(2)'s last bit (Phase 77's Decision 4): Newton's root is a bit off govax's, VMS's none",
+}
+
+// pli137AwaitingVMS are the sections VMS's run (round 1) made with the PLIGRTL and
+// compiler that the round's findings changed, which the next round is to check, by
+// name (a program's, standing for its N build too): a GOTO out of an ON-unit, which
+// VMS's $UNWIND counted otherwise (PLIRTL_CONDITION's CALL_UNIT); a file's name and a
+// string's text in PLIMSG's messages, by !AD; ALLOCATE with an OFFSET to set; and
+// PCALC's scripts that leave an ON-unit by a GOTO, and what they wrote after.
+var pli137AwaitingVMS = []string{
+	"BIFS", "CNVGET", "CONVERSION", "CPLXARITH", "DATANAME", "ERRCODES", "EVALUATE", "KEYERR",
+	"MANPART", "NONLOCAL", "OPTLOOPS", "RECERR", "RECID", "SHARE", "SIZEDSTRUCT", "STRGOTO",
+	"STRIO", "UNDEFF", "V_CHECKS22", "V_CHECKS23", "V_RANGES24",
+	"PCALC.ERRORS", "PCALC.NUMERIC", "PCALC.ONESHOT", "PCALC.PLOT", "PCALC.SESSION", "PCALC.STATE",
+	"PCALCN.ERRORS", "PCALCN.NUMERIC", "PCALCN.ONESHOT", "PCALCN.PLOT", "PCALCN.SESSION", "PCALCN.STATE",
+}
+
+// TestPLI137Oracle holds the procedure's run on govax to VMS 7.1's: PL/I programs
+// govax's compiler made, assembled and linked by VMS's MACRO and LINK against a
+// PLIGRTL built there from its sources, on a real VAX's instruction set and VMS's own
+// RMS, condition handling, LIBRTL, MTHRTL, and messages.
+//
+// The procedure runs in shards (runPLI137Shards); the checks run in a subtest after
+// them.
+func TestPLI137Oracle(t *testing.T) {
+	testproc.Parallel(t)
+	runPLI137Shards(t)
+	t.Run("check", checkPLI137Oracle)
+}
+
+// checkPLI137Oracle is TestPLI137Oracle's checks of the whole procedure's log.
+func checkPLI137Oracle(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	vms, err := os.ReadFile(filepath.Join(testdataDir, "pli137", "vax", pli137Round, "pli137.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := pli137LogSections(t)
+	want := ftn86Sections(string(vms))
+
+	if a, b := ftn86Statuses(got["PLIGRTL"], 0), ftn86Statuses(ftn86Lines(want["PLIGRTL"]), 0); a != b {
+		t.Errorf("building PLIGRTL ended with:\n%s\nVMS's:\n%s", a, b)
+	}
+
+	seen := map[string]bool{}
+
+	awaiting := func(name string) bool {
+		return slices.Contains(pli137AwaitingVMS, name) ||
+			!strings.HasPrefix(name, "PCALC") && slices.Contains(pli137AwaitingVMS, strings.TrimSuffix(name, "N"))
+	}
+
+	for name, text := range got {
+		if name == "PLIGRTL" || awaiting(name) {
+			continue
+		}
+
+		vmsText, ok := want[name]
+		if !ok {
+			t.Errorf("%s isn't in VMS's log", name)
+
+			continue
+		}
+
+		vmsText = pli137VMSLines(t, name, vmsText)
+		if strings.HasPrefix(name, "PCALC") {
+			text = fcalcTime.ReplaceAllString(text, fcalcTimeMask)
+			vmsText = fcalcTime.ReplaceAllString(vmsText, fcalcTimeMask)
+		}
+
+		base := name
+		if _, ok := pli137VMSDifferences[name]; !ok {
+			base = strings.TrimSuffix(name, "N")
+		}
+
+		_, expected := pli137VMSDifferences[base]
+		mine := pli137Compared(ftn86Lines(withoutTraceLines(text)))
+		same := mine == pli137Compared(vmsText)
+
+		switch {
+		case expected:
+			seen[base] = seen[base] || !same
+		case !same:
+			t.Errorf("%s printed:\n%s\nVMS's:\n%s", name, mine, pli137Compared(vmsText))
+		}
+	}
+
+	for name := range want {
+		if _, ok := got[name]; !ok && !awaiting(name) {
+			t.Errorf("VMS's log has %s, govax's doesn't", name)
+		}
+	}
+
+	for name := range pli137VMSDifferences {
+		if !seen[name] {
+			t.Errorf("%s now matches VMS: take it out of pli137VMSDifferences", name)
+		}
+	}
+}

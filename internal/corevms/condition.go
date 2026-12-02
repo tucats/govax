@@ -766,6 +766,24 @@ func (d *conditionDispatch) leftStack(frame uint32) bool {
 // whose second longword is the mechanism array's address. ok is false if
 // any of it can't be read.
 func (env *Environment) pastSearchedFrames(frame uint32) (next uint32, ok bool) {
+	establisher, ok := env.handlerEstablisher(frame)
+	if !ok {
+		return 0, false
+	}
+
+	next, err := env.mem.LoadLongword(env.cpu, establisher+12)
+	if err != nil {
+		return 0, false
+	}
+
+	return next, true
+}
+
+// handlerEstablisher returns the frame that established the condition
+// handler whose call frame is frame: its mechanism array's, found from the
+// handler's argument list as pastSearchedFrames finds it. ok is false if
+// any of it can't be read.
+func (env *Environment) handlerEstablisher(frame uint32) (establisher uint32, ok bool) {
 	c := env.cpu
 
 	argList, ok := env.handlerArgList(frame)
@@ -775,13 +793,12 @@ func (env *Environment) pastSearchedFrames(frame uint32) (next uint32, ok bool) 
 
 	mech, err1 := env.mem.LoadLongword(c, argList+8)
 	establisher, err2 := env.mem.LoadLongword(c, mech+4)
-	next, err3 := env.mem.LoadLongword(c, establisher+12)
 
-	if errors.Join(err1, err2, err3) != nil {
+	if errors.Join(err1, err2) != nil {
 		return 0, false
 	}
 
-	return next, true
+	return establisher, true
 }
 
 // handlerArgList returns the address of the argument list frame's

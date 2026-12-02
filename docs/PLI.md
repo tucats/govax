@@ -2709,7 +2709,11 @@ A based CHARACTER(N) whose N is an expression gets N characters at
 ALLOCATE, and has N's current value as its length at each reference. The
 target must be a based variable's own name (`%PLIG-E-NOTBASED`), and a
 variable whose declaration names no pointer variable needs SET
-(`%PLIG-E-ALLOCSET`).
+(`%PLIG-E-ALLOCSET`). The locator set may be an OFFSET: the storage still
+comes from the heap (VAX-11 PL/I has no `ALLOCATE ... IN`), and the
+offset is given its address as an assignment gives an offset a pointer,
+less the address of the offset's area ([section 8.3](#83-areas-and-offsets)),
+so the offset finds it again from that area.
 
 The storage comes from LIBRTL's LIB$GET_VM, each block with a hidden
 header of 8 bytes before it holding its size, so FREE gives back what

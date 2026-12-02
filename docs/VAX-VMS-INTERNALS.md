@@ -5111,7 +5111,14 @@ The handler's answers:
 - **A `$UNWIND` was called.** Each frame to be removed has its handler
   called once more with `SS$_UNWIND`, then each removed frame's saved PC
   is pointed at a RET, so the frames go one by one as their own RETs would
-  take them (`corevms/unwind.go`).
+  take them (`corevms/unwind.go`). The depth counts the frames the search
+  went through: for a condition raised inside another's handler, the
+  frames from that handler's own up to the one that established it are
+  removed but not counted, the search having passed over them (the book's
+  4.4.5), so an explicit depth can't stop in that establisher. A language's
+  run-time library that leaves a handler by a GOTO has to unwind in two
+  steps, as PLIGRTL does: its own frames first, then, from inside the
+  earlier handler, that condition's.
 
 A handler that signals or faults starts a dispatch of its own on top of
 the first, whose search passes over the frames the first already searched

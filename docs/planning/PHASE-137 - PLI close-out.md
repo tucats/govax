@@ -49,7 +49,10 @@ The PL/I program finished and checked on a real VAX:
 
 1. **The VMS round's generator and procedure**, rehearsed on govax
    (`TestPLI137Procedure`) (done 2026-12-02).
-2. **The round on the simh VAX**; the oracle; fixes for what it finds.
+2. **The round on the simh VAX**; the oracle; fixes for what it finds
+   (round 1, done 2026-12-02).
+2b. **Round 2**: the fixes checked on the simh VAX, `pli137AwaitingVMS`
+   emptied. Split from subtask 2 at its end.
 3. **PLI.md finished.** (done 2026-12-02)
 4. **PLI-INTERNALS.md finished.** (done 2026-12-02)
 5. **The test suite's timing check** (done 2026-12-02). Split from the
@@ -132,3 +135,61 @@ The PL/I program finished and checked on a real VAX:
   seconds alone, the check after them 0.04. Subtask 1's "runs it whole"
   no longer holds. The old subtask 5 split: the summary and close-out are
   subtask 6, after the round.
+- **2026-12-02, subtask 2 (round 1):** the author ran the round on VMS 7.1
+  (`vax/round1`). PLIGRTL assembled and linked with no message, every
+  program built, and the procedure reached its end. `TestPLI137Oracle`
+  compares a PL/I message by its identification (the texts are PLIMSG's on
+  VMS) and drops the frames VMS's traceback shows in shareable images. It
+  found three defects of govax's and one of govax's VMS:
+  - **A GOTO out of an ON-unit ran off the stack** (`%SYSTEM-W-UNWIND`, an
+    empty traceback, then OPCDEC or ACCVIO) in 21 programs and PCALC's
+    scripts that leave an ON-unit by GOTO. PLIG$GOTO signals a condition
+    and unwinds from its handler by a depth counted along every frame; but
+    that condition is raised inside the ON-unit's handler, and VMS's
+    `$UNWIND` doesn't count the frames from that handler's frame to its
+    establisher (the Internals book, 4.4.5: "the loop stops counting while
+    the skipped frames are being modified"), so the unwind overshot; and no
+    explicit depth can stop in the establisher (4.4.6), where an ON-unit's
+    label usually is. Fixed both ways: govax's `$UNWIND` counts as VMS's
+    (`requestUnwind`, `handlerEstablisher`; `TestUnwind_multiplyActive`,
+    the book's example), which made the old PLIGRTL fail on govax as on
+    VMS; and PLIGRTL unwinds in two steps, PLIG$$UNWIND_TO: the ON-unit's
+    frames back to CALL_UNIT (no handler frame between, the case that
+    worked), then from CALL_UNIT, still inside the first handler, that
+    condition's frames, its depth the mechanism array's establisher's plus
+    the frames out to the label; an outer ON-unit's CALL_UNIT on the way
+    goes on the same way. CALL_UNIT takes a fourth argument, the handler's
+    mechanism array (0 for FINISH outside a handler, which falls back to a
+    fresh PLIG$GOTO). GSMATCH 1,44. The `$UNWIND` change also has VMS's own
+    FORRTL stop at `testdata/for80`'s case #853 as it did on VMS (round 1
+    of Phase 80), where govax had run past it: `TestFor80RunsOnFORRTL`
+    now expects that.
+  - **A file's name in a message** was garbage or `'!AD'`: VMS's PLIMSG
+    texts take it as `!AD`, a length and an address (UNDFILE, FILENAME,
+    ONSOURCE seen; ENDPAGE, ENDFILE, KEY, IOERROR, CONDITION, CONVFILE,
+    RECLOCOPT taken to be the same, unconfirmed). PLIGRTL passes the length
+    and address; a file condition's signal is now its name's length and
+    address, then the descriptor, cell, flags, and key ($FAO count 6;
+    PLIRTL_CONDITION's S_ fields, ONCODE's, ONFILE's, and DATAFIELD's
+    offsets), as is a compiled SIGNAL statement's (`ir.fileSignalArgs`);
+    govax's texts take `!AD`.
+  - **ALLOCATE with an OFFSET to set** stored the heap address in the
+    offset unconverted (SIZEDSTRUCT's ACCVIO on VMS; govax's memory
+    happened to be writable at the wrong address). The offset now gets the
+    address less its area's (`Allocate.SetArea`), as an assignment would
+    convert it; PLI.md's 8.2 says so.
+  - **TYPE of a print file into a batch log** keeps the records' carriage
+    control on VMS (DEVIATIONS.md, open; FILES, PAYROLL, PAGES, PUTLIST).
+
+  The other differences are `pli137VMSDifferences`'s: FTN$SECNDS and
+  GOVAX-I-NOGENERATION, govax's own; the traceback's routine names
+  (govax's MACRO takes the compiler's, VMS's the labels); a PC in PLIGRTL;
+  OTS$POWHJ_R3's and MTH$HSQRT's last bits, within Phase 77's Decision 4
+  (mth77 holds POWHJ_R3(3,-5) within 3 bits; the exact value of VMS's
+  rounds to ...225 at 34 digits, as VMS printed). PCALC.SESSION's missing
+  results followed from the unwind failure earlier in the STATE script.
+  The sections round 1 made with what changed are `pli137AwaitingVMS`,
+  for round 2: `testdata/disks/pli137-exchange.dsk` rebuilt (round 1's
+  kept as `-round1`), results to `vax/round2`. The whole suite passes;
+  no PL/I test is over 30 seconds (TestErr113BProcedure, FORTRAN's, took
+  34.7 in the whole run).

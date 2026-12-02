@@ -293,6 +293,10 @@ func (a *analyzer) allocateStmt(base StmtBase, s *ast.Allocate) Stmt {
 			return nil
 		}
 
+		if !a.offsetSetArea(stmt) {
+			return nil
+		}
+
 		return stmt
 	}
 
@@ -320,13 +324,32 @@ func (a *analyzer) allocateStmt(base StmtBase, s *ast.Allocate) Stmt {
 		a.report("ALLOCSET", s.Target.Position(), sym.Name)
 	}
 
-	if stmt.Set == nil {
+	if stmt.Set == nil || !a.offsetSetArea(stmt) {
 		return nil
 	}
 
 	a.usesLocator(q)
 
 	return stmt
+}
+
+// offsetSetArea gives an ALLOCATE whose locator is an OFFSET the area the
+// offset is relative to: ALLOCATE gets its storage from the heap, and its
+// pointer is converted to the offset as an assignment converts it
+// (9.5.1.2). An offset of no area is OFFSETAREA.
+func (a *analyzer) offsetSetArea(stmt *Allocate) bool {
+	if stmt.Set.Type().Kind != OffsetValue {
+		return true
+	}
+
+	stmt.SetArea = a.areaOf(stmt.Set)
+	if stmt.SetArea == nil {
+		a.report("OFFSETAREA", stmt.Set.Position(), Expression(stmt.Set))
+
+		return false
+	}
+
+	return true
 }
 
 // freeStmt analyzes FREE: its target a based variable, its locator the

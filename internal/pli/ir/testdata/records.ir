@@ -82,7 +82,7 @@ B1:
   move $D1(8) = $K7(8)
   assign $D1+4 = add($T2.L, 13.L)
   assign $D1 = cvt.W(field(@$T2+12:8.L))
-  call LIB$SIGNAL(#PLI$_KEY.L, 4.L, addr($D1), $T2.L, 1.L, 0.L)
+  call LIB$SIGNAL(#PLI$_KEY.L, 6.L, cvt.L($D1.W), $D1+4.L, addr($D1), $T2.L, 1.L, 0.L)
   ; line 28
   return 1.L
 routine RECS.ON$26 frame 8

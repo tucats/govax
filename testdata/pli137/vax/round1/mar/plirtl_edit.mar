@@ -1,0 +1,1151 @@
+	.TITLE	PLIRTL_EDIT - GET EDIT's and PUT EDIT's format items
+	.IDENT	/V1.0/
+;
+; Edit-directed stream I/O (Programming in VAX-11 PL/I, 17.3; docs/
+; planning/PHASE-128 - PLI stream IO.md, A.9 to A.11). The compiler makes
+; a statement's format list a table (ir.FormatDatum), each entry 16
+; bytes:
+;
+;	E_KIND	byte	the item: K_A ... K_X, a group's start or end, the end
+;	E_FLAGS	byte	which arguments it has (EF_ARG1, EF_ARG2), and which
+;			are the index of a value in the statement's argument
+;			vector rather than the value (EF_ARG1V, EF_ARG2V)
+;	E_BASE	word	a B item's bits per digit, 1 to 4
+;	E_ARG1	long	its first argument: A's, B's, X's, ... width, F's
+;			and E's w, a group's count
+;	E_ARG2	long	F's and E's d
+;	E_EXTRA	long	P's picture block's address; a group's start: the
+;			entries to its end
+;
+; An item with an iteration factor is a group of one. The statement's
+; state (PLIRTL_STREAM's ST_ fields) holds the place in the table and a
+; stack of the groups being repeated, each its start and the passes left.
+;
+; For each data item, NEXT_ITEM runs the control items it comes to and
+; returns the next data item's entry; at the table's end it starts again
+; from the top (17.3.2: "If the end of the list is reached, PL/I returns
+; to the leftmost format item and continues"). The statement's end leaves
+; any items after the last one used unrun.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields and codes
+	$SSDEF				; SS$_NORMAL
+
+ST_FCB		= 0			; PLIRTL_STREAM's statement state
+ST_CONTROL	= 4
+ST_FLAGS	= 8
+ST_FORMAT	= 20
+ST_ARGS		= 24
+ST_FPOS		= 28
+ST_GROUPS	= 32			; the groups' depth, then each group's
+					;  start and passes left
+ST_V_DATA	= 1			; ST_FLAGS: a data item since the top
+CTL_PUT		= 0
+
+FCB_FLAGS	= 12			; PLIRTL_FILE's FCB fields used here
+FCB_LINESIZE	= 16
+FCB_COLUMN	= 32
+FCB_RECLEN	= 36
+FCB_BUFFER	= 40
+FCB_FIELD	= 72
+F_PRINT		= 1
+F_BEGUN		= 8
+F_READ		= 13
+
+E_KIND		= 0			; a format entry's fields
+E_FLAGS		= 1
+E_BASE		= 2
+E_ARG1		= 4
+E_ARG2		= 8
+E_EXTRA		= 12
+E_SIZE		= 16
+EF_ARG1		= 0
+EF_ARG1V	= 1
+EF_ARG2		= 2
+EF_ARG2V	= 3
+
+K_END		= 0			; the kinds (sema's FormatKind)
+K_A		= 1
+K_B		= 2
+K_COLUMN	= 3
+K_E		= 4
+K_F		= 5
+K_LINE		= 6
+K_P		= 7
+K_PAGE		= 8
+K_SKIP		= 9
+K_TAB		= 10
+K_X		= 11
+K_GROUP		= 12
+K_GROUPEND	= 13
+
+MAX_DEPTH	= 5			; the groups nested at most
+FL_BINSCALE	= 3			; DSC$B_AFLAGS: a binary scale
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; entry = NEXT_ITEM(state)
+;
+; Runs the control items up to the next data item, and returns its entry
+; in R0. A format list with no data item, given data, would go round
+; forever: it is the ERROR condition (PLI$_INVFORMAT; govax's own).
+;
+NEXT_ITEM:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	ST_FPOS(R10),R6
+	BNEQ	DISPATCH
+	MOVL	ST_FORMAT(R10),R6	; the first time: the top
+DISPATCH:
+	MOVZBL	E_KIND(R6),R0
+	CASEB	R0,#K_END,#<K_GROUPEND-K_END>
+11$:	.WORD	TOP-11$			; the end
+	.WORD	DATA-11$		; A
+	.WORD	DATA-11$		; B
+	.WORD	DO_COLUMN-11$		; COLUMN
+	.WORD	DATA-11$		; E
+	.WORD	DATA-11$		; F
+	.WORD	DO_LINE-11$		; LINE
+	.WORD	DATA-11$		; P
+	.WORD	DO_PAGE-11$		; PAGE
+	.WORD	DO_SKIP-11$		; SKIP
+	.WORD	DO_TAB-11$		; TAB
+	.WORD	DO_X-11$		; X
+	.WORD	GROUP-11$		; a group
+	.WORD	GROUP_END-11$		; its end
+	BRW	BAD
+DATA:	ADDL3	#E_SIZE,R6,ST_FPOS(R10)
+	BISL2	#<1@ST_V_DATA>,ST_FLAGS(R10)
+	MOVL	R6,R0
+	RET
+TOP:	BBCC	#ST_V_DATA,ST_FLAGS(R10),BAD ; round again, if it has data
+	MOVL	ST_FORMAT(R10),R6
+	BRB	DISPATCH
+NEXT:	ADDL2	#E_SIZE,R6		; the next entry
+	BRB	DISPATCH
+	;
+	; A group: pushed, its count passes to go; with none, passed over.
+	;
+GROUP:	BSBW	ARG1
+	TSTL	R0
+	BGTR	20$
+	ADDL3	#1,E_EXTRA(R6),R1	; no passes: past its end
+	MULL2	#E_SIZE,R1
+	ADDL2	R1,R6
+	BRB	DISPATCH
+20$:	MOVL	ST_GROUPS(R10),R1	; the depth
+	CMPL	R1,#MAX_DEPTH
+	BGEQ	BAD
+	MOVAQ	ST_GROUPS+4(R10)[R1],R2
+	MOVL	R6,(R2)			; its start
+	MOVL	R0,4(R2)		;  and passes
+	INCL	ST_GROUPS(R10)
+	BRB	NEXT
+GROUP_END:
+	SUBL3	#1,ST_GROUPS(R10),R1
+	MOVAQ	ST_GROUPS+4(R10)[R1],R2
+	DECL	4(R2)			; a pass done
+	BLEQ	30$
+	ADDL3	#E_SIZE,(R2),R6		; another: from the group's start
+	BRW	DISPATCH
+30$:	DECL	ST_GROUPS(R10)		; the last: popped
+	BRB	NEXT
+BAD:	PUSHL	#PLI$_INVFORMAT
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,G^PLIG$$FILE_ERROR
+	;
+	; The control items (17.2, Table 17-1), each to its routine with the
+	; argument it has (its default if it has none: 1 for SKIP, TAB, X).
+	;
+DO_COLUMN:
+	BSBW	ARG1
+	MOVAB	COLUMN,R3
+	BRB	CONTROL
+DO_LINE:
+	BSBW	ARG1
+	MOVAB	LINE,R3
+	BRB	CONTROL
+DO_PAGE:
+	MOVAB	PAGE,R3
+	BRB	CONTROL
+DO_SKIP:
+	BSBW	ARG1_1
+	MOVAB	SKIP,R3
+	BRB	CONTROL
+DO_TAB:
+	BSBW	ARG1_1
+	MOVAB	TAB,R3
+	BRB	CONTROL
+DO_X:	BSBW	ARG1_1
+	MOVAB	BLANKS,R3
+CONTROL:
+	PUSHL	R0
+	PUSHL	R10
+	CALLS	#2,(R3)
+	BRW	NEXT
+
+;
+; ARG1, ARG2: R0 the entry R6's first or second argument (from the vector
+; if it is there), R1 1 if it has one, else 0 (and R0 0). ARG1_1: the
+; first, or 1.
+;
+ARG1:	BBC	#EF_ARG1,E_FLAGS(R6),108$
+	MOVL	E_ARG1(R6),R0
+	BBC	#EF_ARG1V,E_FLAGS(R6),105$
+	MOVL	ST_ARGS(R10),R1
+	MOVL	(R1)[R0],R0
+105$:	MOVL	#1,R1
+	RSB
+108$:	CLRQ	R0
+	RSB
+ARG2:	BBC	#EF_ARG2,E_FLAGS(R6),18$
+	MOVL	E_ARG2(R6),R0
+	BBC	#EF_ARG2V,E_FLAGS(R6),15$
+	MOVL	ST_ARGS(R10),R1
+	MOVL	(R1)[R0],R0
+15$:	MOVL	#1,R1
+	RSB
+18$:	CLRQ	R0
+	RSB
+ARG1_1:	BSBB	ARG1
+	TSTL	R1
+	BNEQ	120$
+	MOVL	#1,R0
+120$:	RSB
+
+FCB_BLOCK	= 4
+
+;
+; The control items' routines, each (state, n). Output: COLUMN(n) puts
+; blanks to column n (n less than 1 or past the line is 1), on the next
+; line if this one is past it (IBM's rule); LINE, PAGE, SKIP as their
+; options; TAB(n) blanks to the nth tab stop (8, 16, ...) past the line's
+; end; X(n), n blanks. Input: COLUMN(n) moves to column n of this line,
+; or the next's if this one is past it; SKIP as GET's option; X(n) passes
+; n characters.
+;
+COLUMN:	.WORD	^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	8(AP),R2		; n-1, the place wanted
+	DECL	R2
+	BBC	#CTL_PUT,ST_CONTROL(R10),50$
+	BSBW	BEGIN
+	BLSS	5$
+	CMPL	R2,FCB_LINESIZE(R11)
+	BLSS	10$
+5$:	CLRL	R2
+10$:	CMPL	R2,FCB_COLUMN(R11)
+	BGEQ	20$
+	PUSHL	#1			; past it: the next line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+20$:	SUBL3	FCB_COLUMN(R11),R2,-(SP)
+	PUSHL	R10
+	CALLS	#2,BLANKS
+	RET
+50$:	BSBW	INPUT_LINE		; input
+	BLBC	R0,90$
+	TSTL	R2
+	BGEQ	55$
+	CLRL	R2
+55$:	CMPL	R2,FCB_COLUMN(R11)
+	BGEQ	60$
+	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; past it: the next line's
+	BSBW	INPUT_LINE
+	BLBC	R0,90$
+60$:	CMPL	R2,FCB_RECLEN(R11)
+	BLEQ	65$
+	MOVL	FCB_RECLEN(R11),R2
+65$:	MOVL	R2,FCB_COLUMN(R11)
+90$:	RET
+
+LINE:	.WORD	^M<R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	BSBW	PRINT_ONLY
+	PUSHL	8(AP)
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$TO_LINE
+	RET
+
+PAGE:	.WORD	^M<R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	BSBW	PRINT_ONLY
+	PUSHL	R11
+	CALLS	#1,G^PLIG$$NEW_PAGE
+	RET
+
+SKIP:	.WORD	^M<R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	8(AP),R0
+	BBC	#CTL_PUT,ST_CONTROL(R10),50$
+	BGTR	10$			; a PUT: at least 1, or 0 in a print
+	BLSS	5$			;  file
+	BBS	#F_PRINT,FCB_FLAGS(R11),10$
+5$:	PUSHL	#PLI$_INVSKIP
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,G^PLIG$$FILE_ERROR
+10$:	PUSHL	R0
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+	RET
+50$:	TSTL	R0			; a GET: at least 1
+	BLEQ	5$
+	PUSHL	R10
+	PUSHL	R0
+	PUSHL	R11
+	CALLS	#3,G^PLIG$$SKIP_INPUT
+	RET
+
+TAB:	.WORD	^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	BSBW	PRINT_ONLY
+	BSBW	BEGIN
+	DIVL3	#8,FCB_COLUMN(R11),R2	; the nth stop past this one
+	ADDL2	8(AP),R2
+	MULL2	#8,R2
+	CMPL	R2,FCB_LINESIZE(R11)
+	BLSS	10$
+	PUSHL	#1			; past the line: the next one's start
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+	RET
+10$:	SUBL3	FCB_COLUMN(R11),R2,-(SP)
+	PUSHL	R10
+	CALLS	#2,BLANKS
+	RET
+
+;
+; BLANKS(state, n): n blanks in the output (X); in input, n characters
+; passed over (to the line's end at most).
+;
+BLANKS:	.WORD	^M<R2,R3,R4,R5,R6,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	8(AP),R6		; n (MOVC5 changes R0 to R5)
+	BLEQ	90$
+	BBC	#CTL_PUT,ST_CONTROL(R10),50$
+	SUBL2	#64,SP			; 64 blanks, put as often as needed
+	MOVC5	#0,(SP),#^A/ /,#64,(SP)
+10$:	MOVL	R6,R3
+	CMPL	R3,#64
+	BLEQ	20$
+	MOVL	#64,R3
+20$:	PUSHL	R3
+	PUSHAB	4(SP)
+	PUSHL	R10
+	CALLS	#3,PUT_RAW
+	SUBL2	R3,R6
+	BGTR	10$
+	RET
+50$:	BSBW	INPUT_LINE
+	BLBC	R0,90$
+	ADDL2	R6,FCB_COLUMN(R11)
+	CMPL	FCB_COLUMN(R11),FCB_RECLEN(R11)
+	BLEQ	90$
+	MOVL	FCB_RECLEN(R11),FCB_COLUMN(R11)
+90$:	RET
+
+;
+; BEGIN: a PUT's first output begins a line (the file's start has none,
+; Phase 120's A.5.4). PRINT_ONLY: LINE, PAGE, and TAB are a print file's
+; (else ERROR, PLI$_NOTPRINT). INPUT_LINE: a line to read in, R0 0 at the
+; file's end (ENDFILE signaled). Each with R10 the state, R11 the FCB.
+;
+BEGIN:	BBS	#F_BEGUN,FCB_FLAGS(R11),10$
+	PUSHL	#1
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+10$:	TSTL	R2			; (for COLUMN's test)
+	RSB
+PRINT_ONLY:
+	BBS	#F_PRINT,FCB_FLAGS(R11),10$
+	PUSHL	#PLI$_NOTPRINT
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,G^PLIG$$FILE_ERROR
+10$:	RSB
+INPUT_LINE:
+	MOVL	#1,R0
+	BBS	#F_READ,FCB_FLAGS(R11),10$
+	PUSHL	R10
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$READ_RECORD
+	BLBS	R0,10$
+	BISL2	#1,ST_FLAGS(R10)	; ENDFILE: the statement ends
+10$:	RSB
+
+;
+; PUT_RAW(state, address, length)
+;
+; Puts characters in the output as they are (PUT EDIT: no separation),
+; beginning a line if none has begun; at the line's end, on in the next
+; ("data items may be split across lines", 17.2.1).
+;
+PUT_RAW:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	8(AP),R6
+	MOVL	12(AP),R7
+	BLEQ	90$
+	BSBW	BEGIN
+10$:	SUBL3	FCB_COLUMN(R11),FCB_LINESIZE(R11),R8 ; the room left
+	BGTR	20$
+	PUSHL	#1			; none: the next line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+	BRB	10$
+20$:	CMPL	R8,R7
+	BLEQ	30$
+	MOVL	R7,R8
+30$:	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R3
+	INCL	R3
+	MOVC3	R8,(R6),(R3)
+	MOVL	R1,R6
+	ADDL2	R8,FCB_COLUMN(R11)
+	SUBL2	R8,R7
+	BGTR	10$
+90$:	RET
+
+;
+; PLIG$$PUT_EDIT(state, descriptor)
+;
+; A PUT EDIT's data item (Table 17-1, 17.3.1): the next data format item
+; found (NEXT_ITEM), the value made its characters by it, and put. A
+; string is left-justified in its field, cut on the right; a number
+; right-justified, cut on the left (17.3.1: "Truncation occurs if the field
+; is too narrow ... Strings are truncated on the right and numeric data on
+; the left"; govax follows the manual, not IBM's SIZE condition).
+;
+PE_PACKED	= -16			; a value as 31 packed digits
+PE_DESC		= -28			; a descriptor made here
+PE_FLOAT	= -44			; a value made D_floating (or H)
+PE_TEXT		= -96			; F's characters: a sign, 31 digits, a
+					;  point
+PE_FRAME	= 96
+
+PLIG$$PUT_EDIT::
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#PE_FRAME,SP
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	8(AP),R9		; the value's descriptor
+	PUSHL	R10
+	CALLS	#1,NEXT_ITEM
+	MOVL	R0,R6			; the item
+	BSBW	ARG1
+	MOVL	R0,R7			; its width
+	MOVL	R1,R8			;  if it has one
+	MOVZBL	E_KIND(R6),R0
+	CMPL	R0,#K_A
+	BNEQ	10$
+	BRW	PUT_A
+10$:	CMPL	R0,#K_B
+	BNEQ	11$
+	BRW	PUT_B
+11$:	CMPL	R0,#K_F
+	BNEQ	12$
+	BRW	PUT_F
+12$:	CMPL	R0,#K_E
+	BNEQ	13$
+	BRW	PUT_E
+13$:	BRW	PUT_P
+	;
+	; A[(w)]: the value as CHARACTER (a number as PL/I converts one, bits
+	; as 0s and 1s), padded with blanks or cut to w.
+	;
+PUT_A:	CMPB	DSC$B_CLASS(R9),#DSC$K_CLASS_S
+	BNEQ	2$
+	MOVZWL	DSC$W_LENGTH(R9),R4	; a string: as it is
+	MOVL	DSC$A_POINTER(R9),R5
+	BRB	PUT_LEFT
+2$:	CMPB	DSC$B_CLASS(R9),#DSC$K_CLASS_SD
+	BNEQ	4$
+	PUSHL	R9			; a number: its characters
+	CALLS	#1,G^PLIG$$EDIT_NUMBER
+	MOVL	R0,R4
+	MOVL	R1,R5
+	BRB	PUT_LEFT
+4$:	MOVL	#1,R2			; a bit string: 0s and 1s
+	BRB	PUT_BITS
+	;
+	; B[(w)], B1 to B4: the value as BIT, its bits a digit for each
+	; E_BASE of them, the last group padded with zeros (IBM's rule).
+	;
+PUT_B:	MOVZWL	E_BASE(R6),R2
+PUT_BITS:
+	MOVL	R9,R0
+	BSBW	BIT_TEXT		; R4, R5: the digits, on the stack
+	;
+	; PUT_LEFT: R4 characters at R5 put left-justified in w, if there is
+	; one: cut, or followed by blanks.
+	;
+PUT_LEFT:
+	TSTL	R8
+	BEQL	10$
+	CMPL	R4,R7
+	BLEQ	10$
+	MOVL	R7,R4			; cut on the right
+10$:	PUSHL	R4
+	PUSHL	R5
+	PUSHL	R10
+	CALLS	#3,PUT_RAW
+	TSTL	R8
+	BEQL	90$
+	SUBL3	R4,R7,-(SP)		; blanks to w
+	PUSHL	R10
+	CALLS	#2,BLANKS
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+	;
+	; PUT_RIGHT: R4 characters at R5 put right-justified in w: blanks
+	; before, or cut on the left.
+	;
+PUT_RIGHT:
+	TSTL	R8
+	BEQL	10$
+	SUBL3	R4,R7,R0		; blanks before
+	BLEQ	5$
+	PUSHL	R0
+	PUSHL	R10
+	CALLS	#2,BLANKS
+	BRB	10$
+5$:	MNEGL	R0,R0			; cut on the left
+	ADDL2	R0,R5
+	MOVL	R7,R4
+10$:	PUSHL	R4
+	PUSHL	R5
+	PUSHL	R10
+	CALLS	#3,PUT_RAW
+	MOVL	#SS$_NORMAL,R0
+	RET
+	;
+	; F(w[,d]): the value as FIXED DECIMAL with d fractional digits,
+	; rounded half away from zero (IBM's rule); with no d, its integer
+	; part with no point (Table 17-1).
+	;
+PUT_F:	BSBW	ARG2
+	MOVL	R0,R2			; d
+	PUSHAB	PE_PACKED(FP)		; TO_PACKED(descriptor, q, round,
+	PUSHL	#1			;  packed)
+	PUSHL	R2
+	PUSHL	R9
+	CALLS	#4,TO_PACKED
+	PUSHAB	PE_TEXT(FP)		; FIXED_TEXT(packed, q, text)
+	PUSHL	R2
+	PUSHAB	PE_PACKED(FP)
+	CALLS	#3,FIXED_TEXT
+	MOVL	R0,R4
+	MOVAB	PE_TEXT(FP),R5
+	BRW	PUT_RIGHT
+	;
+	; E(w[,d]): the value as FLOAT, d+1 significant digits rounded, one
+	; before the point (IBM's E(w,d,d+1)), its exponent as PUT LIST's
+	; (PLIG$$EDIT_NUMBER's FLOAT_ITEM); with no d, all the value's
+	; precision's digits (Table 17-1: "all fractional digits"). A FIXED or
+	; CHARACTER value is made D_floating first.
+	;
+PUT_E:	BSBW	ARG2
+	MOVL	R0,R2			; d
+	TSTL	R1
+	BNEQ	10$
+	MOVL	R9,R0			; none: the precision's
+	BSBW	PRECISION
+	SUBL3	#1,R0,R2
+10$:	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_F
+	BEQL	20$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_D
+	BEQL	20$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_G
+	BEQL	20$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_H
+	BEQL	20$
+	MOVW	#8,PE_DESC+DSC$W_LENGTH(FP) ; another: made D_floating
+	MOVB	#DSC$K_DTYPE_D,PE_DESC+DSC$B_DTYPE(FP)
+	MOVB	#DSC$K_CLASS_SD,PE_DESC+DSC$B_CLASS(FP)
+	MOVAB	PE_FLOAT(FP),PE_DESC+DSC$A_POINTER(FP)
+	CLRL	PE_DESC+8(FP)
+	PUSHAB	PE_DESC(FP)
+	PUSHL	R9
+	CALLS	#2,TO_FLOAT
+	BRB	30$
+20$:	MOVQ	(R9),PE_DESC(FP)	; a FLOAT value: its descriptor
+	MOVL	8(R9),PE_DESC+8(FP)
+30$:	ADDB3	#1,R2,PE_DESC+DSC$B_DIGITS(FP) ; d+1 digits
+	PUSHAB	PE_DESC(FP)
+	CALLS	#1,G^PLIG$$EDIT_NUMBER
+	MOVL	R0,R4
+	MOVL	R1,R5
+	BRW	PUT_RIGHT
+	;
+	; P'picture': the value made FIXED DECIMAL(p,q) of the picture's p and
+	; q, truncated (an assignment's conversion), and edited by it
+	; (PLIRTL_PICTURE's PLIG$PIC_EDIT).
+	;
+PUT_P:	MOVL	E_EXTRA(R6),R3		; the picture's block
+	MOVZBL	3(R3),R2		; q
+	PUSHAB	PE_PACKED(FP)
+	CLRL	-(SP)			; truncated
+	PUSHL	R2
+	PUSHL	R9
+	CALLS	#4,TO_PACKED
+	MOVZBL	2(R3),R4		; p
+	ASHP	#0,#31,PE_PACKED(FP),#0,R4,PE_TEXT(FP) ; p digits (more:
+					;  a decimal overflow, FIXEDOVERFLOW)
+	MOVL	E_EXTRA(R6),R3		; (ASHP changes R0 to R3)
+	MOVW	R4,PE_DESC+DSC$W_LENGTH(FP)
+	MOVB	#DSC$K_DTYPE_P,PE_DESC+DSC$B_DTYPE(FP)
+	MOVB	#DSC$K_CLASS_SD,PE_DESC+DSC$B_CLASS(FP)
+	MOVAB	PE_TEXT(FP),PE_DESC+DSC$A_POINTER(FP)
+	CLRL	PE_DESC+8(FP)
+	MNEGB	R2,PE_DESC+8(FP)	; DSC$B_SCALE: -q
+	MOVB	R4,PE_DESC+9(FP)	; DSC$B_DIGITS: p
+	MOVZWL	(R3),R4			; the picture's characters, on the
+	ADDL3	#3,R4,R0		;  stack
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,R5
+	PUSHL	R5			; their descriptor
+	PUSHL	R4
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,(SP)
+	MOVL	SP,R0
+	PUSHL	R0
+	PUSHL	R3
+	PUSHAB	PE_DESC(FP)
+	CALLS	#3,G^PLIG$PIC_EDIT
+	CLRL	R8			; its width: the picture's
+	BRW	PUT_LEFT
+
+;
+; PRECISION: R0 a numeric value's descriptor; returns in R0 its decimal
+; precision: a FLOAT's DSC$B_DIGITS, a FIXED DECIMAL's digits, a FIXED
+; BINARY(p)'s 1+CEIL(p/3.32) (Phase 120's A.5.2); 1 for any other.
+;
+PRECISION:
+	CMPB	DSC$B_CLASS(R0),#DSC$K_CLASS_SD
+	BNEQ	30$
+	CMPB	DSC$B_DTYPE(R0),#DSC$K_DTYPE_P
+	BNEQ	10$
+	MOVZWL	DSC$W_LENGTH(R0),R0
+	RSB
+10$:	CMPB	DSC$B_DTYPE(R0),#DSC$K_DTYPE_L
+	BGTRU	20$			; F, D, G, H: their digits
+	MOVZBL	DSC$B_DIGITS(R0),R0	; B, W, L: 1+CEIL(p*100/332)
+	MULL2	#100,R0
+	ADDL2	#331,R0
+	DIVL2	#332,R0
+	INCL	R0
+	RSB
+20$:	MOVZBL	DSC$B_DIGITS(R0),R0
+	BNEQ	25$
+	MOVL	#1,R0
+25$:	RSB
+30$:	MOVL	#1,R0
+	RSB
+
+;
+; TO_PACKED(descriptor, q, round, packed)
+;
+; Makes a value 31 packed digits with q fractional digits at packed:
+; rounded half away from zero (round 1: made with one more digit, then
+; ASHP's rounding drops it) or truncated (round 0). A FIXED DECIMAL value
+; is shifted; an unscaled FIXED BINARY made packed; a FLOAT one converted
+; exactly, truncated (PLIRTL_CONVERT's PLIG$CVT_FP); a scaled binary one,
+; a CHARACTER string, or a picture's characters read as a number
+; (PLIG$CVT_FROM_TEXT; a scaled binary one written first, PL/I's
+; conversion to FIXED DECIMAL); a bit string its integer value. More than
+; 31 digits is a decimal overflow (FIXEDOVERFLOW).
+;
+TP_TEMP		= -16			; the value, before its rounding
+TP_TEMP2	= -32
+TP_DESC		= -44			; a descriptor of TP_TEMP
+TP_TEXT		= -56			; one of a number's characters
+TP_FRAME	= 56
+
+TO_PACKED:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	SUBL2	#TP_FRAME,SP
+	MOVL	4(AP),R9
+	ADDL3	8(AP),12(AP),R7		; t: q, and one more if rounding
+	MOVW	#31,TP_DESC+DSC$W_LENGTH(FP) ; TP_TEMP's descriptor, SD P
+	MOVB	#DSC$K_DTYPE_P,TP_DESC+DSC$B_DTYPE(FP) ;  (31,t)
+	MOVB	#DSC$K_CLASS_SD,TP_DESC+DSC$B_CLASS(FP)
+	MOVAB	TP_TEMP(FP),TP_DESC+DSC$A_POINTER(FP)
+	CLRL	TP_DESC+8(FP)
+	MNEGB	R7,TP_DESC+8(FP)
+	MOVB	#31,TP_DESC+9(FP)
+	CMPB	DSC$B_CLASS(R9),#DSC$K_CLASS_S
+	BNEQ	5$
+	BRW	40$			; characters: read
+5$:	CMPB	DSC$B_CLASS(R9),#DSC$K_CLASS_SD
+	BEQL	6$
+	PUSHL	R9			; bits: their value
+	CALLS	#1,G^PLIG$CVT_BITS_TO_L
+	BRW	22$
+6$:	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_P
+	BNEQ	20$
+	CVTBL	DSC$B_SCALE(R9),R0	; FIXED DECIMAL: shifted by t+scale
+	ADDL2	R7,R0
+	MOVZWL	DSC$W_LENGTH(R9),R1
+	ASHP	R0,R1,@DSC$A_POINTER(R9),#0,#31,TP_TEMP(FP)
+	BRW	80$
+20$:	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_L
+	BGTRU	30$
+	BBS	#FL_BINSCALE,DSC$B_AFLAGS(R9),35$
+	MOVL	DSC$A_POINTER(R9),R1	; FIXED BINARY: its longword
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_B
+	BNEQ	21$
+	CVTBL	(R1),R0
+	BRB	22$
+21$:	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_W
+	BNEQ	211$
+	CVTWL	(R1),R0
+	BRB	22$
+211$:	MOVL	(R1),R0
+22$:	CVTLP	R0,#31,TP_TEMP2(FP)
+	ASHP	R7,#31,TP_TEMP2(FP),#0,#31,TP_TEMP(FP)
+	BRB	80$
+30$:	PUSHAB	TP_DESC(FP)		; FLOAT: exactly, truncated
+	PUSHL	R9
+	CALLS	#2,G^PLIG$CVT_FP
+	BRB	80$
+35$:	PUSHL	R9			; scaled binary: its characters, read
+	CALLS	#1,G^PLIG$$EDIT_NUMBER
+	PUSHL	R1
+	PUSHL	R0
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,(SP)
+	MOVL	SP,R0
+	PUSHAB	TP_DESC(FP)
+	PUSHL	R0
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+	BRB	80$
+40$:	PUSHAB	TP_DESC(FP)		; characters
+	PUSHL	R9
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+80$:	MOVL	16(AP),R6
+	BLBC	12(AP),85$
+	ASHP	#-1,#31,TP_TEMP(FP),#5,#31,(R6) ; rounded
+	RET
+85$:	ASHP	#0,#31,TP_TEMP(FP),#0,#31,(R6)
+	RET
+
+;
+; TO_FLOAT(descriptor, target): a FIXED value, a CHARACTER string, or a
+; picture's characters made the D_floating target (whose descriptor is
+; given): FIXED DECIMAL by PLIG$CVT_PF, the rest made 31 packed digits
+; with 31-p fractional digits first (TO_PACKED, truncated: exact for every
+; FIXED value of at most 31 digits).
+;
+TF_PACKED	= -16
+TF_DESC		= -28
+TF_FRAME	= 28
+
+TO_FLOAT:
+	.WORD	^M<R2,R3,R4,R5,R9>
+	SUBL2	#TF_FRAME,SP
+	MOVL	4(AP),R9
+	CMPB	DSC$B_CLASS(R9),#DSC$K_CLASS_SD
+	BNEQ	10$
+	CMPB	DSC$B_DTYPE(R9),#DSC$K_DTYPE_P
+	BNEQ	10$
+	PUSHL	8(AP)			; FIXED DECIMAL
+	PUSHL	R9
+	CALLS	#2,G^PLIG$CVT_PF
+	RET
+10$:	MOVL	R9,R0			; another: its scale, the digits a
+	BSBW	PRECISION		;  value of its precision can have
+	SUBL3	R0,#31,R2		;  past the point at most
+	CMPB	DSC$B_CLASS(R9),#DSC$K_CLASS_S
+	BNEQ	12$
+	MOVL	#15,R2			; characters: 15 places
+12$:	PUSHAB	TF_PACKED(FP)
+	CLRL	-(SP)
+	PUSHL	R2
+	PUSHL	R9
+	CALLS	#4,TO_PACKED
+	MOVW	#31,TF_DESC+DSC$W_LENGTH(FP)
+	MOVB	#DSC$K_DTYPE_P,TF_DESC+DSC$B_DTYPE(FP)
+	MOVB	#DSC$K_CLASS_SD,TF_DESC+DSC$B_CLASS(FP)
+	MOVAB	TF_PACKED(FP),TF_DESC+DSC$A_POINTER(FP)
+	CLRL	TF_DESC+8(FP)
+	MNEGB	R2,TF_DESC+8(FP)
+	MOVB	#31,TF_DESC+9(FP)
+	PUSHL	8(AP)
+	PUSHAB	TF_DESC(FP)
+	CALLS	#2,G^PLIG$CVT_PF
+	RET
+
+;
+; length = FIXED_TEXT(packed, q, text)
+;
+; Writes 31 packed digits with q fractional digits as F does: a minus sign
+; if it is negative, the integer digits without leading zeros (0 if
+; there are none), and with q a point and q digits. Returns how many
+; characters in R0.
+;
+FT_NUM		= -32			; a sign, then 31 digits
+FT_FRAME	= 32
+
+FIXED_TEXT:
+	.WORD	^M<R2,R3,R4,R5,R6,R7>
+	SUBL2	#FT_FRAME,SP
+	CVTPS	#31,@4(AP),#31,FT_NUM(FP)
+	MOVL	12(AP),R6		; the text
+	MOVL	8(AP),R7		; q
+	CMPB	FT_NUM(FP),#^A/-/
+	BNEQ	5$
+	MOVB	#^A/-/,(R6)+
+5$:	SUBL3	R7,#31,R2		; the integer digits
+	MOVAB	FT_NUM+1(FP),R3
+	SKPC	#^A/0/,R2,(R3)		; past the leading zeros: R0 left,
+	BNEQ	30$			;  R1 at the first other (Z: none)
+	MOVB	#^A/0/,(R6)+		; none: a 0
+	MOVL	R1,R3			; (the fraction's digits follow)
+	BRB	40$
+30$:	MOVC3	R0,(R1),(R6)		; the rest: R1 past them, R3 past
+	MOVL	R3,R6			;  the text's
+	MOVL	R1,R3
+40$:	TSTL	R7
+	BLEQ	90$
+	MOVB	#^A/./,(R6)+
+	MOVC3	R7,(R3),(R6)		; the fraction's digits
+	MOVL	R3,R6
+90$:	SUBL3	12(AP),R6,R0
+	RET
+
+;
+; BIT_TEXT: R0 a value's descriptor, R2 the bits per digit (1 to 4); a
+; JSB routine that leaves the value's digits on the stack, below the
+; caller's frame's top (its SP lowered), R4 how many, R5 their address.
+; The value as BIT: a bit string's bits; a FIXED BINARY integer's p bits,
+; its absolute value's (A.5); a CHARACTER string's 0s and 1s (A.2.2).
+; Anything else, and a character but 0 or 1, is the ERROR condition
+; (PLI$_CNVERR).
+;
+BIT_TEXT:
+	MOVL	(SP)+,R1		; the return address, kept
+	MOVL	R0,R3
+	CMPB	DSC$B_CLASS(R3),#DSC$K_CLASS_UBS
+	BEQL	10$
+	CMPB	DSC$B_CLASS(R3),#DSC$K_CLASS_S
+	BEQL	20$
+	CMPB	DSC$B_CLASS(R3),#DSC$K_CLASS_SD
+	BNEQ	90$
+	CMPB	DSC$B_DTYPE(R3),#DSC$K_DTYPE_L
+	BGTRU	90$
+	BBS	#FL_BINSCALE,DSC$B_AFLAGS(R3),90$
+	MOVZBL	DSC$B_DIGITS(R3),R4	; an integer: p bits
+	MOVL	DSC$A_POINTER(R3),R0
+	CMPB	DSC$B_DTYPE(R3),#DSC$K_DTYPE_B
+	BNEQ	2$
+	CVTBL	(R0),R0
+	BRB	4$
+2$:	CMPB	DSC$B_DTYPE(R3),#DSC$K_DTYPE_W
+	BNEQ	3$
+	CVTWL	(R0),R0
+	BRB	4$
+3$:	MOVL	(R0),R0
+4$:	TSTL	R0
+	BGEQ	5$
+	MNEGL	R0,R0
+5$:	PUSHL	R0			; its bits, the highest first, from a
+	MOVL	SP,R3			;  longword on the stack
+	PUSHL	#0			; (a UBS descriptor of them: pos)
+	PUSHL	R3			;  pointer, then length p; ONE_BIT reads
+	PUSHL	R4			;  its bits from the highest
+	MOVL	SP,R3
+	BRB	30$
+10$:	MOVZWL	DSC$W_LENGTH(R3),R4	; a bit string: its length
+	BRB	30$
+20$:	MOVZWL	DSC$W_LENGTH(R3),R4	; characters: as they are
+	BRB	30$
+90$:	PUSHL	#8			; ERROR, PLI$_CNVERR
+	CALLS	#1,G^PLIG$ERROR
+	;
+	; R3 the descriptor, R4 its bits (or characters), R2 bits per digit:
+	; the digits made on the stack, CEIL(R4/R2) of them.
+	;
+30$:	ADDL3	R2,R4,R0		; the digits' count
+	DECL	R0
+	DIVL2	R2,R0
+	ADDL3	#3,R0,R5		; their room, longwords
+	BICL2	#3,R5
+	SUBL2	R5,SP
+	MOVL	SP,R5			; where they go
+	PUSHL	R1			; the return address, back on top
+	PUSHL	R6			; (registers used here)
+	PUSHL	R7
+	PUSHL	R8
+	MOVL	R0,-(SP)		; the count, kept
+	CLRL	R6			; the next bit
+	CLRL	R7			; the next digit
+40$:	CMPL	R6,R4
+	BGEQ	60$
+	CLRL	R8			; a digit: R2 bits, zeros past the end
+	MOVL	R2,R0
+45$:	ASHL	#1,R8,R8
+	CMPL	R6,R4
+	BGEQ	48$
+	BSBW	ONE_BIT
+	BISL2	R1,R8
+48$:	INCL	R6
+	SOBGTR	R0,45$
+	CMPL	R8,#9
+	BLEQ	50$
+	ADDL2	#^A/A/-^A/0/-10,R8
+50$:	ADDB3	#^A/0/,R8,(R5)[R7]
+	INCL	R7
+	BRB	40$
+60$:	MOVL	(SP)+,R4		; the count
+	MOVL	(SP)+,R8
+	MOVL	(SP)+,R7
+	MOVL	(SP)+,R6
+	RSB
+;
+; ONE_BIT: R1 the R6-th bit of R3's value (keeps R0): a bit string's,
+; an integer's (the descriptor made above: its longword, read from the
+; highest of its p bits), or a character's 0 or 1.
+;
+ONE_BIT:
+	PUSHL	R0
+	CMPB	DSC$B_CLASS(R3),#DSC$K_CLASS_S
+	BEQL	20$
+	CMPB	DSC$B_CLASS(R3),#DSC$K_CLASS_UBS
+	BNEQ	10$
+	ADDL3	DSC$L_POS(R3),R6,R0
+	EXTZV	R0,#1,@DSC$A_POINTER(R3),R1
+	BRB	90$
+10$:	SUBL3	R6,(R3),R0		; an integer: bit p-1-i
+	DECL	R0
+	EXTZV	R0,#1,@4(R3),R1
+	BRB	90$
+20$:	SUBB3	#^A/0/,@DSC$A_POINTER(R3)[R6],R1 ; a character
+	MOVZBL	R1,R1
+	CMPL	R1,#1
+	BLEQU	90$
+	PUSHL	#8
+	CALLS	#1,G^PLIG$ERROR
+90$:	MOVL	(SP)+,R0
+	RSB
+
+;
+; got = PLIG$$GET_EDIT(state, field, kind)
+;
+; A GET EDIT's data item (Table 17-1, 17.3.1): the next data format item
+; found (NEXT_ITEM), and its field read: w characters of the line (A, B,
+; E, F; P's as many as the picture has), the rest of the line if it has
+; fewer, padded with blanks (a line's end ends a field: the User's Guide's
+; 6.2.24; govax's reading), the next line's if the line is used up. As
+; PLIG$IO_GET's, the field is given the compiled code, which assigns it to
+; the target as characters (kind 1: an arithmetic target): A's as they are;
+; B's digits (blanks around them ignored) made the value or the bits
+; (PLIRTL_GETLIST's FIELD_BITS); F's and E's number, blanks around it
+; ignored, all blanks 0 (IBM), and with no point in it, one put before its
+; last d digits (Table 17-1); P's value, extracted by the picture
+; (PLIRTL_PICTURE's PLIG$PIC_VALUE), for an arithmetic target, else its
+; characters. R0 1, or 0 after ENDFILE.
+;
+GE_VALUE	= -12			; P's value's descriptor
+GE_PACKED	= -28			;  and the value
+GE_FRAME	= 28
+
+PLIG$$GET_EDIT::
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#GE_FRAME,SP
+	MOVL	4(AP),R10
+	MOVL	ST_FCB(R10),R11
+	MOVL	8(AP),R9
+	PUSHL	R10
+	CALLS	#1,NEXT_ITEM
+	MOVL	R0,R6			; the item
+	BLBC	ST_FLAGS(R10),1$	; ENDFILE in its control items?
+	BRW	GE_ENDED
+1$:	PUSHL	R11
+	CALLS	#1,G^PLIG$$FIELD_BUFFER
+	MOVL	R0,R8			; the field buffer
+	CMPB	E_KIND(R6),#K_P
+	BNEQ	2$
+	MOVL	E_EXTRA(R6),R3		; P: the picture's characters
+	MOVZWL	(R3),R7
+	BRB	3$
+2$:	BSBW	ARG1			; w
+	MOVL	R0,R7
+3$:	CMPL	R7,#32767
+	BLEQ	4$
+	MOVL	#32767,R7
+	;
+	; The field: w characters, the line's rest at most, padded.
+	;
+4$:	BSBW	INPUT_LINE
+	BLBS	R0,5$
+	BRW	GE_ENDED
+5$:	CMPL	FCB_COLUMN(R11),FCB_RECLEN(R11)
+	BLSS	6$
+	BICL2	#<1@F_READ>,FCB_FLAGS(R11) ; the line used: the next
+	BRB	4$
+6$:	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R4 ; the line's next
+	SUBL3	FCB_COLUMN(R11),FCB_RECLEN(R11),R5 ;  characters
+	CLRL	R2
+10$:	CMPL	R2,R7
+	BGEQ	20$
+	MOVB	#^A/ /,(R8)[R2]		; a blank, past the line's end
+	TSTL	R5
+	BEQL	12$
+	MOVB	(R4)+,(R8)[R2]
+	DECL	R5
+	INCL	FCB_COLUMN(R11)
+12$:	INCL	R2
+	BRB	10$
+20$:	MOVZBL	E_KIND(R6),R0
+	CMPL	R0,#K_A
+	BNEQ	22$
+	BRW	GE_GIVE			; A: as it is
+22$:	CMPL	R0,#K_P
+	BNEQ	30$
+	BLBS	12(AP),24$		; P, for a CHARACTER target: as it is
+	BRW	GE_GIVE
+24$:	MOVW	2(R3),R0		; for a number: its value, p digits,
+	MOVZBL	R0,R1			;  q of them fractional
+	MOVW	R1,GE_VALUE+DSC$W_LENGTH(FP)
+	MOVB	#DSC$K_DTYPE_P,GE_VALUE+DSC$B_DTYPE(FP)
+	MOVB	#DSC$K_CLASS_SD,GE_VALUE+DSC$B_CLASS(FP)
+	MOVAB	GE_PACKED(FP),GE_VALUE+DSC$A_POINTER(FP)
+	CLRL	-(SP)			; (the field's descriptor)
+	PUSHL	R8
+	PUSHL	R7
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,(SP)
+	MOVL	SP,R0
+	MOVZBL	3(R3),R2
+	MNEGB	R2,GE_VALUE+8(FP)	; DSC$B_SCALE: -q
+	MOVB	R1,GE_VALUE+9(FP)	; DSC$B_DIGITS: p
+	CLRW	GE_VALUE+10(FP)
+	PUSHAB	GE_VALUE(FP)
+	PUSHL	R0
+	PUSHL	R3
+	CALLS	#3,G^PLIG$PIC_VALUE
+	PUSHAB	GE_VALUE(FP)
+	CALLS	#1,G^PLIG$$EDIT_NUMBER
+	MOVL	R1,R8			; the value's characters
+	MOVL	R0,R7
+	BRW	GE_GIVE
+	;
+	; B, E, F: the blanks around it dropped.
+	;
+30$:	TSTL	R7			; trailing blanks
+	BEQL	34$
+	DECL	R7
+	CMPB	(R8)[R7],#^A/ /
+	BEQL	30$
+	INCL	R7
+34$:	TSTL	R7			; leading blanks
+	BEQL	36$
+	CMPB	(R8),#^A/ /
+	BNEQ	36$
+	INCL	R8
+	DECL	R7
+	BRB	34$
+36$:	CMPB	E_KIND(R6),#K_B
+	BNEQ	40$
+	MOVL	FCB_FIELD(R11),R2	; B: the digits to the buffer's start,
+	MOVC3	R7,(R8),(R2)		;  for FIELD_BITS
+	MOVZWL	E_BASE(R6),-(SP)
+	PUSHL	12(AP)
+	PUSHL	R7
+	PUSHL	R11
+	CALLS	#4,G^PLIG$$FIELD_BITS
+	MOVL	R1,R8
+	MOVL	R0,R7
+	BRW	GE_GIVE
+40$:	TSTL	R7			; E, F: all blanks is 0
+	BNEQ	42$
+	MOVL	FCB_FIELD(R11),R8
+	MOVB	#^A/0/,(R8)
+	MOVL	#1,R7
+	BRW	GE_GIVE
+42$:	LOCC	#^A/./,R7,(R8)		; a point: d doesn't count
+	BEQL	44$
+	BRW	GE_GIVE
+44$:	BSBW	ARG2			; d
+	TSTL	R0
+	BGTR	46$
+	BRW	GE_GIVE
+46$:	PUSHL	R0
+	PUSHL	R7
+	PUSHL	R8
+	PUSHL	R11
+	CALLS	#4,POINT
+	MOVL	R1,R8
+	MOVL	R0,R7
+GE_GIVE:
+	MOVL	R8,(R9)
+	MOVL	R7,4(R9)
+	MOVL	#1,R0
+	RET
+GE_ENDED:
+	CLRL	R0
+	RET
+
+;
+; length = POINT(fcb, address, length, d) (and its address in R1): a
+; number's characters with no point made the same number with one, d
+; digits from its mantissa's end (before an E), zeros first if it has
+; fewer: +125E2 with d 2 is +1.25E2. Made at the field buffer's BITS_AT.
+;
+BITS_AT		= 32768
+
+POINT:	.WORD	^M<R2,R3,R4,R5,R6,R7>
+	MOVL	4(AP),R0
+	MOVL	FCB_FIELD(R0),R3
+	ADDL2	#BITS_AT,R3		; where it is made
+	MOVL	R3,R7
+	MOVL	8(AP),R4		; the characters
+	MOVL	12(AP),R5		;  and how many
+	MOVL	R5,R6			; the mantissa's end: an E, or the end
+	CLRL	R1
+2$:	CMPL	R1,R5
+	BGEQ	4$
+	BICB3	#^X20,(R4)[R1],R0
+	CMPB	R0,#^A/E/
+	BEQL	3$
+	INCL	R1
+	BRB	2$
+3$:	MOVL	R1,R6
+4$:	CLRL	R1			; the sign, copied
+	CMPB	(R4),#^A/+/
+	BEQL	5$
+	CMPB	(R4),#^A/-/
+	BNEQ	6$
+5$:	MOVB	(R4),(R3)+
+	INCL	R1
+6$:	SUBL3	R1,R6,R2		; the mantissa's digits
+	SUBL3	16(AP),R2,R0		; those before the point
+	BGEQ	10$
+	MOVB	#^A/./,(R3)+		; fewer than d: a point, zeros
+	MNEGL	R0,R0
+8$:	MOVB	#^A/0/,(R3)+
+	SOBGTR	R0,8$
+	BRB	20$
+10$:	TSTL	R0
+	BEQL	14$
+12$:	MOVB	(R4)[R1],(R3)+		; the digits before the point
+	INCL	R1
+	SOBGTR	R0,12$
+14$:	MOVB	#^A/./,(R3)+
+20$:	CMPL	R1,R5			; the rest: digits, then any exponent
+	BGEQ	30$
+	MOVB	(R4)[R1],(R3)+
+	INCL	R1
+	BRB	20$
+30$:	SUBL3	R7,R3,R0
+	MOVL	R7,R1
+	RET
+
+	.END

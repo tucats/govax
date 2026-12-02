@@ -1,0 +1,641 @@
+	.TITLE	PLIRTL_FILEBIF - DISPLAY, EXTEND, FLUSH, NEXT_VOLUME, REWIND, SPACEBLOCK
+	.IDENT	/V1.0/
+;
+; The file-handling built-in subroutines (Programming in VAX-11 PL/I,
+; 16.4, Table 16-5; docs/planning/PHASE-129 - PLI record IO and
+; files.md, A.11 and A.12), each a call with the file's block:
+;
+;	PLIG$DISPLAY(file, structure)	what PLI_FILE_DISPLAY holds
+;	PLIG$EXTEND(file, blocks)	$EXTEND
+;	PLIG$FLUSH(file)		$FLUSH
+;	PLIG$NEXT_VOLUME(file)		ERROR: govax has no tapes
+;	PLIG$REWIND(file)		$FLUSH and $REWIND
+;	PLIG$SPACEBLOCK(file, blocks)	$SPACE
+;
+; DISPLAY's structure is the program's PLI_FILE_DISPLAY (internal/pli/
+; sysdef's module, govax's own layout, whose offsets are D_ below):
+; filled in a buffer here, from the file's FAB, RAB, NAM, and XABs after a
+; $DISPLAY, its FCB, and its ENVIRONMENT options, by DISPLAY_TABLE and the
+; members with code of their own; then copied to the structure as far as
+; its storage reaches.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF
+	$FABDEF
+	$RABDEF
+	$NAMDEF
+	$XABDEF
+	$XABKEYDEF
+	$XABSUMDEF
+	$XABPRODEF
+	$XABDATDEF
+	$DEVDEF
+	$SSDEF
+	$RMSDEF
+
+;
+; PLIRTL_FILE's fields: a file's block's and its FCB's.
+;
+FB_FCB		= 0
+FCB_ATTR	= 8
+FCB_FLAGS	= 12
+FCB_LINESIZE	= 16
+FCB_PAGESIZE	= 20
+FCB_LINE	= 24
+FCB_PAGE	= 28
+FCB_COLUMN	= 32
+FCB_RECLEN	= 36
+FCB_ENV		= 52
+FCB_STATUS	= 56
+FCB_STV		= 60
+FCB_FAB		= 84
+FCB_RAB		= FCB_FAB+FAB$C_BLN
+FCB_NAM		= FCB_RAB+RAB$C_BLN
+FCB_ESA		= FCB_NAM+NAM$C_BLN
+FCB_TITLE	= FCB_ESA+256
+FCB_DNA		= FCB_TITLE+256
+FCB_KEYBUF	= FCB_DNA+256
+FCB_XABKEY	= FCB_KEYBUF+256
+FCB_XABSUM	= FCB_XABKEY+XAB$C_KEYLEN
+FCB_NKEYS	= FCB_XABSUM+XAB$C_SUMLEN
+FCB_KRF		= FCB_NKEYS+4
+FCB_ENVGIVEN	= FCB_KRF+4
+FCB_ENVVAL	= FCB_ENVGIVEN+8
+FCB_XABPRO	= FCB_ENVVAL+256
+FCB_XABDAT	= FCB_XABPRO+XAB$C_PROLEN
+F_OPEN		= 0
+F_INPUT		= 3
+F_OUTPUT	= 4
+F_EOF		= 5
+F_BEGUN		= 8
+F_READ		= 13
+F_CURRENT	= 16
+F_SETBUF	= 17
+A_STREAM	= 1
+A_RECORD	= 2
+A_INPUT		= 4
+A_OUTPUT	= 8
+A_UPDATE	= 16
+A_PRINT		= 32
+A_SEQUENTIAL	= 64
+A_DIRECT	= 128
+A_KEYED		= 256
+
+; The members' offsets in PLI_FILE_DISPLAY (internal/pli/sysdef's module;
+; sysdef's TestDisplayOffsets holds the two together).
+D_APPEND = 0
+D_BATCH = 1
+D_BLOCK_BOUNDARY_FORMAT = 2
+D_BLOCK_IO = 3
+D_BLOCK_SIZE = 4
+D_BUCKET_SIZE = 8
+D_CARRIAGE_RETURN_FORMAT = 12
+D_CONTIGUOUS = 13
+D_CONTIGUOUS_BEST_TRY = 14
+D_CREATION_DATE = 15
+D_CURRENT_POSITION = 23
+D_DEFERRED_WRITE = 24
+D_DELETE = 25
+D_EXPIRATION_DATE = 26
+D_EXTENSION_SIZE = 34
+D_FILE_ID = 38
+D_FILE_SIZE = 62
+D_FIXED_CONTROL_SIZE = 66
+D_FIXED_LENGTH_RECORDS = 70
+D_GROUP_PROTECTION = 71
+D_IGNORE_LINE_MARKS = 77
+D_INDEX_NUMBER = 78
+D_INDEXED = 82
+D_INITIAL_FILL = 83
+D_MAXIMUM_RECORD_NUMBER = 84
+D_MAXIMUM_RECORD_SIZE = 88
+D_MULTIBLOCK_COUNT = 92
+D_MULTIBUFFER_COUNT = 96
+D_NO_SHARE = 100
+D_OWNER_GROUP = 101
+D_OWNER_MEMBER = 105
+D_OWNER_PROTECTION = 109
+D_RETRIEVAL_POINTERS = 115
+D_PRINTER_FORMAT = 119
+D_READ_AHEAD = 120
+D_READ_CHECK = 121
+D_RECORD_ID_ACCESS = 122
+D_REWIND_ON_CLOSE = 123
+D_REWIND_ON_OPEN = 124
+D_SCALARVARYING = 125
+D_SHARED_READ = 126
+D_SHARED_WRITE = 127
+D_SPOOL = 128
+D_SUPERSEDE = 129
+D_SYSTEM_PROTECTION = 130
+D_TEMPORARY = 136
+D_TRUNCATE = 137
+D_WORLD_PROTECTION = 138
+D_WRITE_BEHIND = 144
+D_WRITE_CHECK = 145
+D_COLUMN_NUMBER = 146
+D_DIRECT = 150
+D_EXPANDED_TITLE = 151
+D_FILE_ORGANIZATION = 281
+D_FORTRAN_FORMAT = 284
+D_INPUT = 285
+D_KEYED = 286
+D_LINE_NUMBER = 287
+D_LINESIZE = 291
+D_NUMBER_OF_KEYS = 295
+D_OUTPUT = 299
+D_PAGE_NUMBER = 300
+D_PAGESIZE = 304
+D_PRINT = 308
+D_RECORD = 309
+D_SEQUENTIAL = 310
+D_STREAM = 311
+D_UPDATE = 312
+D_DEVICE = 313
+D_SPOOLING_DEVICE = 338
+D_SIZE = 363
+
+;
+; A DISPLAY_TABLE entry's kinds: where a member's value comes from.
+;
+T_ENVB		= 1			; an option's Boolean (FIELD its number;
+					;  MASK its default, 0 or 1)
+T_ENVL		= 2			; an option's integer (0 if not given)
+T_FABBIT	= 3			; a FAB field's bits: any set (FIELD the
+					;  offset of the longword they're in)
+T_FABEQ		= 4			; a FAB byte equal to MASK
+T_FABB		= 5			; a FAB byte, as a longword
+T_FABW		= 6			; a FAB word
+T_FABL		= 7			; a FAB longword
+T_RABB		= 8			; a RAB byte
+T_FCBL		= 9			; an FCB longword
+T_ATTR		= 10			; an attribute (FCB_ATTR's MASK)
+T_ENVBIT	= 11			; FCB_ENV's bit MASK
+T_FABNONE	= 12			; a FAB longword's bits MASK: none set
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+;
+; DISPLAY_TABLE: a member at a time, 12 bytes: its offset, its kind, the
+; source's field, and a mask or default. Then a word -1.
+;
+	.MACRO	MEMBER	DEST,KIND,FIELD=0,MASK=0
+	.WORD	DEST
+	.BYTE	KIND,0
+	.WORD	FIELD,0
+	.LONG	MASK
+	.ENDM	MEMBER
+
+DISPLAY_TABLE:
+	MEMBER	D_APPEND,T_ENVB,1
+	MEMBER	D_BATCH,T_ENVB,2
+	MEMBER	D_BLOCK_BOUNDARY_FORMAT,T_FABBIT,FAB$B_RAT,FAB$M_BLK
+	MEMBER	D_BLOCK_IO,T_FABBIT,FAB$B_FAC,FAB$M_BIO
+	MEMBER	D_BLOCK_SIZE,T_ENVL,5
+	MEMBER	D_BUCKET_SIZE,T_FABB,FAB$B_BKS
+	MEMBER	D_CARRIAGE_RETURN_FORMAT,T_FABBIT,FAB$B_RAT,FAB$M_CR
+	MEMBER	D_CONTIGUOUS,T_ENVB,8
+	MEMBER	D_CONTIGUOUS_BEST_TRY,T_ENVB,9
+	MEMBER	D_CURRENT_POSITION,T_ENVB,11
+	MEMBER	D_DEFERRED_WRITE,T_ENVB,13
+	MEMBER	D_DELETE,T_ENVB,14
+	MEMBER	D_EXTENSION_SIZE,T_FABW,FAB$W_DEQ
+	MEMBER	D_FILE_SIZE,T_FABL,FAB$L_ALQ
+	MEMBER	D_FIXED_CONTROL_SIZE,T_FABB,FAB$B_FSZ
+	MEMBER	D_FIXED_LENGTH_RECORDS,T_FABEQ,FAB$B_RFM,FAB$C_FIX
+	MEMBER	D_IGNORE_LINE_MARKS,T_ENVBIT,0,1
+	MEMBER	D_INDEX_NUMBER,T_FCBL,FCB_KRF
+	MEMBER	D_INDEXED,T_FABEQ,FAB$B_ORG,FAB$C_IDX
+	MEMBER	D_INITIAL_FILL,T_ENVB,27
+	MEMBER	D_MAXIMUM_RECORD_NUMBER,T_FABL,FAB$L_MRN
+	MEMBER	D_MAXIMUM_RECORD_SIZE,T_FABW,FAB$W_MRS
+	MEMBER	D_MULTIBLOCK_COUNT,T_RABB,RAB$B_MBC
+	MEMBER	D_MULTIBUFFER_COUNT,T_RABB,RAB$B_MBF
+	MEMBER	D_NO_SHARE,T_FABNONE,FAB$B_SHR,FAB$M_SHRGET!FAB$M_SHRPUT!FAB$M_SHRUPD!FAB$M_SHRDEL
+	MEMBER	D_RETRIEVAL_POINTERS,T_FABB,FAB$B_RTV
+	MEMBER	D_PRINTER_FORMAT,T_FABBIT,FAB$B_RAT,FAB$M_PRN
+	MEMBER	D_READ_AHEAD,T_ENVB,37,1
+	MEMBER	D_READ_CHECK,T_ENVB,38
+	MEMBER	D_RECORD_ID_ACCESS,T_ENVB,39
+	MEMBER	D_REWIND_ON_CLOSE,T_ENVB,41
+	MEMBER	D_REWIND_ON_OPEN,T_ENVB,42,1
+	MEMBER	D_SCALARVARYING,T_ENVB,43
+	MEMBER	D_SHARED_READ,T_FABBIT,FAB$B_SHR,FAB$M_SHRGET
+	MEMBER	D_SHARED_WRITE,T_FABBIT,FAB$B_SHR,FAB$M_SHRPUT
+	MEMBER	D_SPOOL,T_ENVB,46
+	MEMBER	D_SUPERSEDE,T_ENVB,47
+	MEMBER	D_TEMPORARY,T_ENVB,49
+	MEMBER	D_TRUNCATE,T_ENVB,50
+	MEMBER	D_WRITE_BEHIND,T_ENVB,52
+	MEMBER	D_WRITE_CHECK,T_ENVB,53
+	MEMBER	D_COLUMN_NUMBER,T_FCBL,FCB_COLUMN
+	MEMBER	D_DIRECT,T_ATTR,0,A_DIRECT
+	MEMBER	D_FORTRAN_FORMAT,T_FABBIT,FAB$B_RAT,FAB$M_FTN
+	MEMBER	D_INPUT,T_ATTR,0,A_INPUT
+	MEMBER	D_KEYED,T_ATTR,0,A_KEYED
+	MEMBER	D_LINE_NUMBER,T_FCBL,FCB_LINE
+	MEMBER	D_LINESIZE,T_FCBL,FCB_LINESIZE
+	MEMBER	D_NUMBER_OF_KEYS,T_FCBL,FCB_NKEYS
+	MEMBER	D_OUTPUT,T_ATTR,0,A_OUTPUT
+	MEMBER	D_PAGE_NUMBER,T_FCBL,FCB_PAGE
+	MEMBER	D_PAGESIZE,T_FCBL,FCB_PAGESIZE
+	MEMBER	D_PRINT,T_ATTR,0,A_PRINT
+	MEMBER	D_RECORD,T_ATTR,0,A_RECORD
+	MEMBER	D_SEQUENTIAL,T_ATTR,0,A_SEQUENTIAL
+	MEMBER	D_STREAM,T_ATTR,0,A_STREAM
+	MEMBER	D_UPDATE,T_ATTR,0,A_UPDATE
+	.WORD	-1
+
+M_DEST		= 0			; an entry's fields
+M_KIND		= 2
+M_FIELD		= 4
+M_MASK		= 8
+M_ENTRY		= 12
+
+;
+; The protections, each its member and its category's place in
+; XAB$W_PRO: system, owner, group, world.
+;
+PROTECTIONS:
+	.LONG	D_SYSTEM_PROTECTION, 0, D_OWNER_PROTECTION, 4
+	.LONG	D_GROUP_PROTECTION, 8, D_WORLD_PROTECTION, 12, -1
+LETTERS:	.ASCII	/RWED/		; a category's bits' letters
+
+;
+; Table 16-8's device bits, in the structure's order.
+;
+DEVICE_BITS:
+	.LONG	DEV$M_ALL, DEV$M_AVL, DEV$M_CCL, DEV$M_DIR, DEV$M_DMT, DEV$M_ELG
+	.LONG	DEV$M_FOD, DEV$M_FOR, DEV$M_GEN, DEV$M_IDV, DEV$M_MBX, DEV$M_MNT
+	.LONG	DEV$M_NET, DEV$M_ODV, DEV$M_RCK, DEV$M_REC, DEV$M_RND, DEV$M_RTM
+	.LONG	DEV$M_SDI, DEV$M_SHR, DEV$M_SPL, DEV$M_SQD, DEV$M_SWL, DEV$M_TRM
+	.LONG	DEV$M_WCK, 0
+
+ORGANIZATIONS:	.ASCII	/SEQRELIDX/	; FILE_ORGANIZATION, by FAB$B_ORG/16
+
+BLOCK_IO_LIST:	.LONG	4, 1, 0		; ENVIRONMENT(BLOCK_IO), for SPACEBLOCK
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$DISPLAY(file, structure)
+;
+; The DISPLAY built-in subroutine (16.4.1): the file opened with its
+; declared attributes if it isn't open; then its information put in the
+; structure (A.12). Returns SS$_NORMAL.
+;
+V_BUF		= -D_SIZE-4		; the structure, made here
+
+	.ENTRY	PLIG$DISPLAY,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#D_SIZE+4,SP
+	MOVL	4(AP),R10
+	CLRL	R0			; the declared attributes
+	BSBW	FILE_OPEN
+	MOVAB	V_BUF(FP),R9
+	MOVC5	#0,(SP),#0,#D_SIZE,(R9)
+	;
+	; The FAB's attributes again, and the XABPRO's and XABDAT's.
+	;
+	MOVAB	FCB_XABPRO(R11),R7
+	MOVC5	#0,(SP),#0,#XAB$C_PROLEN,(R7)
+	MOVB	#XAB$C_PRO,XAB$B_COD(R7)
+	MOVB	#XAB$C_PROLEN,XAB$B_BLN(R7)
+	MOVAB	FCB_XABDAT(R11),R8
+	MOVC5	#0,(SP),#0,#XAB$C_DATLEN,(R8)
+	MOVB	#XAB$C_DAT,XAB$B_COD(R8)
+	MOVB	#XAB$C_DATLEN,XAB$B_BLN(R8)
+	MOVL	R8,XAB$L_NXT(R7)
+	MOVAB	FCB_FAB(R11),R2
+	MOVL	R7,FAB$L_XAB(R2)
+	$DISPLAY FAB=R2			; (a terminal's or a device's has
+	MOVAB	FCB_FAB(R11),R2		;  none: its fields stay as they are)
+	CLRL	FAB$L_XAB(R2)
+	MOVAB	FCB_RAB(R11),R3
+	;
+	; The table's members.
+	;
+	MOVAL	DISPLAY_TABLE,R4
+10$:	MOVZWL	M_DEST(R4),R5
+	CMPW	R5,#-1
+	BNEQ	11$
+	BRW	30$
+11$:	ADDL2	R9,R5			; the member
+	MOVZWL	M_FIELD(R4),R6
+	MOVL	M_MASK(R4),R7
+	CASEB	M_KIND(R4),#T_ENVB,#T_FABNONE-T_ENVB
+12$:	.WORD	20$-12$			; T_ENVB
+	.WORD	21$-12$			; T_ENVL
+	.WORD	22$-12$			; T_FABBIT
+	.WORD	23$-12$			; T_FABEQ
+	.WORD	24$-12$			; T_FABB
+	.WORD	25$-12$			; T_FABW
+	.WORD	26$-12$			; T_FABL
+	.WORD	27$-12$			; T_RABB
+	.WORD	28$-12$			; T_FCBL
+	.WORD	29$-12$			; T_ATTR
+	.WORD	291$-12$		; T_ENVBIT
+	.WORD	292$-12$		; T_FABNONE
+	BRW	19$
+20$:	MOVB	R7,(R5)			; an option: its default, unless given
+	BBC	R6,FCB_ENVGIVEN(R11),19$
+	TSTL	FCB_ENVVAL(R11)[R6]
+	BEQL	201$
+	MOVB	#1,(R5)
+	BRW	19$
+201$:	CLRB	(R5)
+	BRW	19$
+21$:	BBC	R6,FCB_ENVGIVEN(R11),19$
+	MOVL	FCB_ENVVAL(R11)[R6],(R5)
+	BRW	19$
+22$:	ADDL2	R2,R6			; a FAB's bits
+	BITL	R7,(R6)
+	BEQL	19$
+	MOVB	#1,(R5)
+	BRW	19$
+23$:	ADDL2	R2,R6			; a FAB byte's value
+	CMPB	(R6),R7
+	BNEQ	19$
+	MOVB	#1,(R5)
+	BRW	19$
+24$:	ADDL2	R2,R6
+	MOVZBL	(R6),(R5)
+	BRW	19$
+25$:	ADDL2	R2,R6
+	MOVZWL	(R6),(R5)
+	BRW	19$
+26$:	ADDL2	R2,R6
+	MOVL	(R6),(R5)
+	BRW	19$
+19$:	ADDL2	#M_ENTRY,R4		; (here, between the cases, so all
+	BRW	10$			;  reach it)
+27$:	ADDL2	R3,R6
+	MOVZBL	(R6),(R5)
+	BRW	19$
+28$:	ADDL2	R11,R6
+	MOVL	(R6),(R5)
+	BRW	19$
+29$:	BITL	R7,FCB_ATTR(R11)
+	BEQL	19$
+	MOVB	#1,(R5)
+	BRW	19$
+291$:	BITL	R7,FCB_ENV(R11)
+	BEQL	19$
+	MOVB	#1,(R5)
+	BRW	19$
+292$:	ADDL2	R2,R6			; none of a FAB's bits
+	BITL	R7,(R6)
+	BNEQ	19$
+	MOVB	#1,(R5)
+	BRW	19$
+	;
+	; The members with code of their own. FILE_ID: the file's ID and its
+	; directory's, a word each.
+	;
+30$:	MOVAB	FCB_NAM(R11),R3
+	MOVAB	D_FILE_ID(R9),R5
+	MOVZWL	NAM$W_FID(R3),(R5)+
+	MOVZWL	NAM$W_FID+2(R3),(R5)+
+	MOVZWL	NAM$W_FID+4(R3),(R5)+
+	MOVZWL	NAM$W_DID(R3),(R5)+
+	MOVZWL	NAM$W_DID+2(R3),(R5)+
+	MOVZWL	NAM$W_DID+4(R3),(R5)
+	;
+	; The dates and the owner.
+	;
+	MOVAB	FCB_XABDAT(R11),R8
+	MOVQ	XAB$Q_CDT(R8),D_CREATION_DATE(R9)
+	MOVQ	XAB$Q_EDT(R8),D_EXPIRATION_DATE(R9)
+	MOVAB	FCB_XABPRO(R11),R7
+	MOVZWL	XAB$W_GRP(R7),D_OWNER_GROUP(R9)
+	MOVZWL	XAB$W_MBM(R7),D_OWNER_MEMBER(R9)
+	;
+	; The protections: for each category, the letters of the accesses its
+	; four bits grant (a bit clear).
+	;
+	MOVAL	PROTECTIONS,R4
+40$:	MOVL	(R4)+,R5		; the member, CHARACTER(4) VARYING
+	BLSS	50$
+	ADDL2	R9,R5
+	EXTZV	(R4)+,#4,XAB$W_PRO(R7),R6 ; its category's bits
+	CLRL	R8			; each bit
+	MOVAB	2(R5),R3		; where the next letter goes
+41$:	BBS	R8,R6,42$
+	MOVB	LETTERS[R8],(R3)+
+42$:	AOBLSS	#4,R8,41$
+	SUBL3	R5,R3,R0
+	SUBW3	#2,R0,(R5)		; the letters' count
+	BRB	40$
+	;
+	; The expanded title, the organization.
+	;
+50$:	MOVAB	FCB_NAM(R11),R3
+	MOVZBL	NAM$B_ESL(R3),R0
+	CMPL	R0,#128
+	BLEQ	51$
+	MOVL	#128,R0
+51$:	MOVW	R0,D_EXPANDED_TITLE(R9)
+	MOVC3	R0,FCB_ESA(R11),D_EXPANDED_TITLE+2(R9)
+	MOVAB	FCB_FAB(R11),R2
+	EXTZV	#4,#4,FAB$B_ORG(R2),R0	; SEQ 0, REL 16, IDX 32
+	CMPL	R0,#2
+	BLEQ	52$
+	CLRL	R0
+52$:	MULL2	#3,R0
+	MOVC3	#3,ORGANIZATIONS[R0],D_FILE_ORGANIZATION(R9)
+	;
+	; The device's characteristics, and a spooled one's spooling device's.
+	;
+	MOVAB	FCB_FAB(R11),R2
+	MOVAB	D_DEVICE(R9),R3
+	MOVL	FAB$L_DEV(R2),R6
+	BSBB	DEVICE
+	MOVAB	D_SPOOLING_DEVICE(R9),R3
+	MOVL	FAB$L_SDC(R2),R6
+	BITL	#DEV$M_SPL,FAB$L_DEV(R2)
+	BNEQ	60$
+	CLRL	R6
+60$:	BSBB	DEVICE
+	;
+	; The structure: as much as its storage holds.
+	;
+	MOVL	8(AP),R0
+	MOVZWL	DSC$W_LENGTH(R0),R1
+	CMPL	R1,#D_SIZE
+	BLEQ	70$
+	MOVL	#D_SIZE,R1
+70$:	MOVC3	R1,(R9),@DSC$A_POINTER(R0)
+	MOVL	#SS$_NORMAL,R0
+	RET
+;
+; DEVICE: R6's characteristics as Table 16-8's bits, a byte each, at R3.
+;
+DEVICE:	MOVAL	DEVICE_BITS,R4
+10$:	MOVL	(R4)+,R5
+	BEQL	20$
+	BITL	R5,R6
+	BEQL	11$
+	MOVB	#1,(R3)
+11$:	INCL	R3
+	BRB	10$
+20$:	RSB
+
+;
+; PLIG$EXTEND(file, blocks)
+;
+; The EXTEND built-in subroutine (16.4.2): blocks more blocks for the
+; file (0: its extension quantity, FAB$W_DEQ), by $EXTEND with FAB$L_ALQ;
+; the file opened OUTPUT first if it isn't open (16.4.2: "the EXTEND
+; subroutine opens it with the OUTPUT attribute in order to extend it").
+; A failure is ERROR, PLI$_RMSF.
+;
+	.ENTRY	PLIG$EXTEND,^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	#A_OUTPUT,R0
+	BSBW	FILE_OPEN
+	MOVAB	FCB_FAB(R11),R2
+	MOVL	8(AP),FAB$L_ALQ(R2)
+	BNEQ	10$
+	MOVZWL	FAB$W_DEQ(R2),FAB$L_ALQ(R2)
+10$:	$EXTEND	FAB=R2
+	BLBS	R0,90$
+	MOVL	FAB$L_STV(R2),R1
+	BRW	FAIL
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$FLUSH(file)
+;
+; The FLUSH built-in subroutine (16.4.3): an open file's buffers written
+; ($FLUSH); a file not open is left alone. A failure is ERROR, PLI$_RMSF.
+;
+	.ENTRY	PLIG$FLUSH,^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	FB_FCB(R10),R11
+	BEQL	90$
+	BBC	#F_OPEN,FCB_FLAGS(R11),90$
+	MOVAB	FCB_RAB(R11),R2
+	$FLUSH	RAB=R2
+	BLBS	R0,90$
+	MOVL	RAB$L_STV(R2),R1
+	BRW	FAIL
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$NEXT_VOLUME(file)
+;
+; The NEXT_VOLUME built-in subroutine (16.4.4), which begins a tape volume
+; set's next volume: govax has no tapes, so after opening the file (as the
+; manual says it does) it is ERROR with RMS's RMS$_IOP, the status for an
+; operation the device can't do (govax's choice, A.11).
+;
+	.ENTRY	PLIG$NEXT_VOLUME,^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	CLRL	R0
+	BSBW	FILE_OPEN
+	MOVL	#RMS$_IOP,R0
+	CLRL	R1
+	BRW	FAIL
+
+;
+; PLIG$REWIND(file)
+;
+; The REWIND built-in subroutine (16.4.5): the file, opened with its
+; declared attributes if it isn't open, flushed and rewound ($REWIND): a
+; sequential file to its first record, a relative one to its first
+; occupied cell, an indexed one to its current index's lowest key. There
+; is no current record and no SET buffer after it; a stream file starts
+; again at its first line, its ENDFILE gone (the User's Guide's 8.5: "ON
+; ENDFILE(STREAMFIL) CALL REWIND(STREAMFIL)" so a program reads on).
+; A failure is ERROR, PLI$_RMSF.
+;
+	.ENTRY	PLIG$REWIND,^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	CLRL	R0
+	BSBW	FILE_OPEN
+	MOVAB	FCB_RAB(R11),R2
+	$FLUSH	RAB=R2
+	MOVAB	FCB_RAB(R11),R2
+	$REWIND	RAB=R2
+	BLBS	R0,10$
+	MOVL	RAB$L_STV(R2),R1
+	BRW	FAIL
+10$:	BICL2	#<1@F_EOF>!<1@F_READ>!<1@F_CURRENT>!<1@F_SETBUF>,FCB_FLAGS(R11)
+	CLRL	FCB_RECLEN(R11)
+	BBS	#F_OUTPUT,FCB_FLAGS(R11),90$
+	CLRL	FCB_COLUMN(R11)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$SPACEBLOCK(file, blocks)
+;
+; The SPACEBLOCK built-in subroutine (16.4.6): a file read or written by
+; block moved forward (blocks positive) or back ($SPACE). A file not open
+; is opened with ENVIRONMENT(BLOCK_IO) (16.4.6: "If the file is not open,
+; the SPACEBLOCK subroutine opens it with the BLOCK_IO option"); one open
+; without it is ERROR, PLI$_CONBLOKIO (A.11, govax's). A failure of RMS's
+; is ERROR, PLI$_RMSF.
+;
+	.ENTRY	PLIG$SPACEBLOCK,^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	FB_FCB(R10),R11
+	BEQL	5$
+	BBS	#F_OPEN,FCB_FLAGS(R11),10$
+5$:	PUSHAL	BLOCK_IO_LIST		; opened with BLOCK_IO
+	CLRQ	-(SP)
+	CLRQ	-(SP)
+	CLRQ	-(SP)
+	PUSHL	R10
+	CALLS	#8,G^PLIG$OPEN
+	MOVL	FB_FCB(R10),R11
+	BEQL	6$
+	BBS	#F_OPEN,FCB_FLAGS(R11),10$
+6$:	PUSHL	#PLI$_OPEN		; still not open: ERROR
+	PUSHL	R10
+	CALLS	#2,G^PLIG$$FILE_ERROR
+10$:	BITB	#FAB$M_BIO,FCB_FAB+FAB$B_FAC(R11)
+	BNEQ	20$
+	CLRL	FCB_STATUS(R11)
+	PUSHL	#PLI$_CONBLOKIO
+	PUSHL	R10
+	CALLS	#2,G^PLIG$$FILE_ERROR
+20$:	MOVAB	FCB_RAB(R11),R2
+	MOVL	8(AP),RAB$L_BKT(R2)
+	$SPACE	RAB=R2
+	BLBS	R0,90$
+	MOVL	RAB$L_STV(R2),R1
+	BRW	FAIL
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; FILE_OPEN: the file whose block is R10 found open, its FCB in R11; if it
+; isn't open, opened implicitly with the attributes in R0 (0 for the
+; declared ones alone, PLIRTL_FILE's PLIG$$IMPLICIT_OPEN).
+;
+FILE_OPEN:
+	MOVL	FB_FCB(R10),R11
+	BEQL	10$
+	BBS	#F_OPEN,FCB_FLAGS(R11),20$
+10$:	PUSHL	R0
+	PUSHL	R10
+	CALLS	#2,G^PLIG$$IMPLICIT_OPEN
+	MOVL	R0,R11
+20$:	RSB
+
+;
+; FAIL: RMS failed on the file, its status in R0 and STV in R1: the ERROR
+; condition, PLI$_RMSF (PLIRTL_FILE's PLIG$$FILE_ERROR), which doesn't
+; return.
+;
+FAIL:	MOVL	R0,FCB_STATUS(R11)
+	MOVL	R1,FCB_STV(R11)
+	PUSHL	#PLI$_RMSF
+	PUSHL	R10
+	CALLS	#2,G^PLIG$$FILE_ERROR
+
+	.END

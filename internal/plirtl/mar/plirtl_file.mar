@@ -659,8 +659,9 @@ FAIL:	MOVL	R0,FCB_STATUS(R11)
 	MOVL	SP,R5
 	PUSHL	FCB_STV(R11)		; the cause: an RMS status and its STV,
 	PUSHL	FCB_STATUS(R11)		;  or a PLI$_ one and 0, its $FAO count
-	PUSHL	R4			; FILENAME
-	PUSHL	#1
+	PUSHL	DSC$A_POINTER(R4)	; FILENAME, by !AD
+	MOVZWL	DSC$W_LENGTH(R4),-(SP)
+	PUSHL	#2
 	PUSHL	#PLI$_FILENAME
 	CLRL	-(SP)			; the key: none, or the one given
 	CMPL	(AP),#3
@@ -668,10 +669,12 @@ FAIL:	MOVL	R0,FCB_STATUS(R11)
 	MOVL	12(AP),(SP)
 5$:	CLRL	-(SP)			; no flags
 	PUSHL	R10			; the cell: the file's identity
-	PUSHL	R5			; the name
-	PUSHL	#4
+	PUSHL	R5			; the name: its descriptor,
+	PUSHL	DSC$A_POINTER(R5)	;  and by !AD (PLIRTL_CONDITION's S_
+	MOVZWL	DSC$W_LENGTH(R5),-(SP)	;  fields)
+	PUSHL	#6
 	PUSHL	#PLI$_UNDFILE
-	CALLS	#11,G^LIB$SIGNAL
+	CALLS	#14,G^LIB$SIGNAL
 	MOVL	#PLI$_UNDFILE,R0
 	RET
 
@@ -1266,7 +1269,7 @@ PLIG$$FILE_ERROR::
 	CALLS	#1,NAME_DESCRIPTOR
 	MOVQ	R0,-(SP)
 	MOVL	SP,R5
-	MOVL	#9,R2			; the arguments, without an RMS status
+	MOVL	#11,R2			; the arguments, without an RMS status
 	TSTL	R11
 	BEQL	10$
 	MOVL	FCB_STATUS(R11),R0	; an RMS status: last, with its STV
@@ -1276,11 +1279,13 @@ PLIG$$FILE_ERROR::
 	ADDL2	#2,R2
 10$:	CLRL	-(SP)			; the cause's $FAO count: 0
 	PUSHL	8(AP)			; the cause
-	PUSHL	R4			; FILENAME
-	PUSHL	#1
+	PUSHL	DSC$A_POINTER(R4)	; FILENAME, by !AD
+	MOVZWL	DSC$W_LENGTH(R4),-(SP)
+	PUSHL	#2
 	PUSHL	#PLI$_FILENAME
-	PUSHL	R5			; IOERROR
-	PUSHL	#1
+	PUSHL	DSC$A_POINTER(R5)	; IOERROR, by !AD
+	MOVZWL	DSC$W_LENGTH(R5),-(SP)
+	PUSHL	#2
 	PUSHL	#PLI$_IOERROR
 	CLRL	-(SP)			; ERROR's $FAO count: 0
 	PUSHL	#PLI$_ERROR
@@ -1319,10 +1324,12 @@ PLIG$$SIGNAL_FILE::
 	MOVL	12(AP),(SP)
 5$:	CLRL	-(SP)			; no flags
 	PUSHL	R10			; the cell
-	PUSHL	R2			; the name
-	PUSHL	#4
+	PUSHL	R2			; the name: its descriptor, and by !AD
+	PUSHL	DSC$A_POINTER(R2)	;  (PLIRTL_CONDITION's S_ fields)
+	MOVZWL	DSC$W_LENGTH(R2),-(SP)
+	PUSHL	#6
 	PUSHL	8(AP)
-	CALLS	#6,G^LIB$SIGNAL
+	CALLS	#8,G^LIB$SIGNAL
 	BISL2	#<1@F_BUSY>,FCB_FLAGS(R11)
 	MOVL	#SS$_NORMAL,R0
 	RET

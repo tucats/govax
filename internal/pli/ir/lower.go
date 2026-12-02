@@ -1102,7 +1102,15 @@ func (l *lowerer) allocate(s *sema.Allocate) {
 	}
 
 	l.add(&Call{Routine: AllocateRoutine, Args: []Value{size}, Result: &at})
-	l.add(&Assign{To: l.placeOf(s.Set), Value: &Load{From: at, W: Long}})
+
+	// An OFFSET locator is given the storage's pointer as an offset in its
+	// area: less the area's address (9.5.1.2). The storage is never at 0.
+	var located Value = &Load{From: at, W: Long}
+	if s.SetArea != nil {
+		located = &Op{Kind: Sub, Left: located, Right: &Addr{Of: l.placeOf(s.SetArea)}}
+	}
+
+	l.add(&Assign{To: l.placeOf(s.Set), Value: located})
 
 	for i, r := range s.Refers {
 		obj := (*sema.Symbol)(nil)

@@ -14,14 +14,20 @@ const PLIFacility = 30
 // message, its text is govax's reading of its identification (RMSF, RMSR,
 // FXCSIZ, INVRTVPTR, AUTOINIT, BASECTLINIT, RECLOCOPT, and the full-PL/I
 // conditions VAX-11 PL/I's manuals don't have, such as CONVERSION), and
-// the kind of each $FAO argument (a file name !AS, a value !XL, a count
-// !UL) is govax's choice, unconfirmed.
+// the kind of each $FAO argument (a value !XL, a count !UL) is govax's
+// choice, unconfirmed, but for a file's name or a string's text, which is
+// !AD, a length and an address, as VMS's own texts' are: VMS 7.1 showed
+// its UNDFILE, FILENAME, and ONSOURCE messages so, given those arguments
+// (testdata/pli137's round; the rest of the !AD messages, ENDPAGE,
+// ENDFILE, KEY, IOERROR, CONDITION, CONVFILE, and RECLOCOPT, are taken
+// to be the same, unconfirmed). The probe's $FAO count of 1 for each of
+// them is kept as VMS's $GETMSG reports it.
 var pliMessages = map[uint32]Message{
 	0x001E8000: {Facility: "PLI", Ident: "VAXCOND", Text: "PL/I VAXCONDITION condition, value !XL", FAOCount: 1},
-	0x001E8008: {Facility: "PLI", Ident: "ENDPAGE", Text: "PL/I ENDPAGE condition, file !AS", FAOCount: 1},
-	0x001E8010: {Facility: "PLI", Ident: "ENDFILE", Text: "PL/I ENDFILE condition, file !AS", FAOCount: 1},
-	0x001E8018: {Facility: "PLI", Ident: "UNDFILE", Text: "PL/I UNDEFINEDFILE condition, file !AS", FAOCount: 1},
-	0x001E8020: {Facility: "PLI", Ident: "KEY", Text: "PL/I KEY condition, file !AS", FAOCount: 1},
+	0x001E8008: {Facility: "PLI", Ident: "ENDPAGE", Text: "PL/I ENDPAGE condition, file !AD", FAOCount: 1},
+	0x001E8010: {Facility: "PLI", Ident: "ENDFILE", Text: "PL/I ENDFILE condition, file !AD", FAOCount: 1},
+	0x001E8018: {Facility: "PLI", Ident: "UNDFILE", Text: "PL/I UNDEFINEDFILE condition, file !AD", FAOCount: 1},
+	0x001E8020: {Facility: "PLI", Ident: "KEY", Text: "PL/I KEY condition, file !AD", FAOCount: 1},
 	0x001E8028: {Facility: "PLI", Ident: "ERROR", Text: "PL/I ERROR condition"},
 	0x001E8030: {Facility: "PLI", Ident: "ANYCOND", Text: "PL/I ANYCONDITION condition"},
 	0x001E8038: {Facility: "PLI", Ident: "ZERODIV", Text: "PL/I ZERODIVIDE condition"},
@@ -69,13 +75,13 @@ var pliMessages = map[uint32]Message{
 	0x001E8188: {Facility: "PLI", Ident: "INVNUMOPT", Text: "a numeric option is invalid"},
 	0x001E8190: {Facility: "PLI", Ident: "NOTINDEXED", Text: "the operation needs an INDEXED file"},
 	0x001E8198: {Facility: "PLI", Ident: "RECIDKEY", Text: "RECORD_ID_FROM can't be used with KEY or KEYFROM"},
-	0x001E81A0: {Facility: "PLI", Ident: "IOERROR", Text: "I/O error on file !AS", FAOCount: 1},
+	0x001E81A0: {Facility: "PLI", Ident: "IOERROR", Text: "I/O error on file !AD", FAOCount: 1},
 	0x001E81A8: {Facility: "PLI", Ident: "NOTPRINT", Text: "the file isn't a PRINT file"},
 	0x001E81B0: {Facility: "PLI", Ident: "INVINDNUM", Text: "the INDEX_NUMBER is invalid"},
 	0x001E81B8: {Facility: "PLI", Ident: "RECID", Text: "the file isn't open for RECORD_ID_ACCESS"},
 	0x001E81C0: {Facility: "PLI", Ident: "FXCSIZ", Text: "the fixed-control area's size is invalid"},
 	0x001E81C8: {Facility: "PLI", Ident: "INV_KEY", Text: "the key is invalid"},
-	0x001E81D0: {Facility: "PLI", Ident: "FILENAME", Text: "file name !AS", FAOCount: 1},
+	0x001E81D0: {Facility: "PLI", Ident: "FILENAME", Text: "file name !AD", FAOCount: 1},
 	0x001E81D8: {Facility: "PLI", Ident: "CVTPICERR", Text: "a value can't be edited by its picture"},
 	0x001E81E0: {Facility: "PLI", Ident: "CONBLOKIO", Text: "BLOCK_IO conflicts with the file's other options"},
 	0x001E81E8: {Facility: "PLI", Ident: "INVRTVPTR", Text: "the RETRIEVAL_POINTERS count is invalid"},
@@ -116,7 +122,7 @@ var pliMessages = map[uint32]Message{
 	0x001E8300: {Facility: "PLI", Ident: "PAGOVRFLO", Text: "the page number is too large"},
 	0x001E8308: {Facility: "PLI", Ident: "NOSELECT", Text: "no WHEN clause of a SELECT was true, and it has no OTHERWISE"},
 	0x001E8310: {Facility: "PLI", Ident: "AREA", Text: "PL/I AREA condition"},
-	0x001E8318: {Facility: "PLI", Ident: "CONDITION", Text: "PL/I CONDITION condition !AS", FAOCount: 1},
+	0x001E8318: {Facility: "PLI", Ident: "CONDITION", Text: "PL/I CONDITION condition !AD", FAOCount: 1},
 	0x001E8320: {Facility: "PLI", Ident: "CONVERSION", Text: "PL/I CONVERSION condition"},
 	0x001E8328: {Facility: "PLI", Ident: "NAME", Text: "PL/I NAME condition"},
 	0x001E8330: {Facility: "PLI", Ident: "RECORDCND", Text: "PL/I RECORD condition"},
@@ -139,11 +145,11 @@ var pliMessages = map[uint32]Message{
 	0x001E83B8: {Facility: "PLI", Ident: "BIFSTAPOS", Text: "a built-in function's starting position is out of range"},
 	0x001E83C0: {Facility: "PLI", Ident: "NOTIMPL", Text: "not implemented"},
 	0x001E83C8: {Facility: "PLI", Ident: "INTERNAL", Text: "run-time library error"},
-	0x001E83D0: {Facility: "PLI", Ident: "CONVFILE", Text: "conversion error on file !AS", FAOCount: 1},
-	0x001E83D8: {Facility: "PLI", Ident: "ONSOURCE", Text: "the source string was !AS", FAOCount: 1},
+	0x001E83D0: {Facility: "PLI", Ident: "CONVFILE", Text: "conversion error on file !AD", FAOCount: 1},
+	0x001E83D8: {Facility: "PLI", Ident: "ONSOURCE", Text: "the source string was !AD", FAOCount: 1},
 	0x001E83E0: {Facility: "PLI", Ident: "ONCNVPOS", Text: "the error is at character !UL", FAOCount: 1},
 	0x001E83E8: {Facility: "PLI", Ident: "ONSNOTMOD", Text: "ONSOURCE can't be changed here"},
 	0x001E83F0: {Facility: "PLI", Ident: "BASECTLINIT", Text: "a BASED or CONTROLLED variable's initialization failed"},
 	0x001E83F8: {Facility: "PLI", Ident: "AREA_INACTIVE", Text: "the area isn't in use"},
-	0x001E8400: {Facility: "PLI", Ident: "RECLOCOPT", Text: "the record locking option !AS is invalid", FAOCount: 1},
+	0x001E8400: {Facility: "PLI", Ident: "RECLOCOPT", Text: "the record locking option !AD is invalid", FAOCount: 1},
 }

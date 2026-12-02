@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/tucats/govax/internal/registers"
@@ -292,5 +293,48 @@ func TestUnwind_discardsOuterDispatch(t *testing.T) {
 
 	if len(env.Process.conditions) != 0 {
 		t.Errorf("%d dispatches left; the outer one's stack is gone too", len(env.Process.conditions))
+	}
+}
+
+// TestUnwind_multiplyActive is the Internals book's 4.4.5 example: A called
+// B, which called C, which signaled S; B's handler BH called X, which called
+// Y, which signaled T; and A's handler unwinds T to depth 3. The frames
+// from BH, a handler's frame (its saved PC the dispatcher's), up to B,
+// BH's establisher, aren't counted (they were passed over in T's search),
+// so Y and X count 1 and 2, BH and C are removed uncounted, and B is the
+// third: A goes on.
+func TestUnwind_multiplyActive(t *testing.T) {
+	env := conditionFixture(t)
+
+	const (
+		frameY, frameX, frameBH, frameC, frameB, frameA = 0x20000, 0x20100, 0x20200, 0x20300, 0x20400, 0x20500
+		mechS                                           = 0x20700
+	)
+
+	chain := []uint32{frameY, frameX, frameBH, frameC, frameB, frameA, consoleCallSentinel}
+	for i, f := range chain[:len(chain)-1] {
+		putLongword(t, env, f, 0)
+		putLongword(t, env, f+frameMaskPSW, 0) // no registers saved, no alignment
+		putLongword(t, env, f+frameSavedFP, chain[i+1])
+		putLongword(t, env, f+frameSavedPC, 0x3000+uint32(i))
+	}
+
+	// BH was called by the dispatcher (its saved PC SYS$SRCHANDLER's), with
+	// S's argument list just above its frame (no registers saved, no
+	// alignment), whose mechanism array names B, BH's establisher.
+	putLongword(t, env, frameBH+frameSavedPC, srchandlerAddr)
+	putLongword(t, env, frameBH+frameSavedRegs, 2)
+	putLongword(t, env, frameBH+frameSavedRegs+8, mechS)
+	putLongword(t, env, mechS+4, frameB)
+
+	d := &conditionDispatch{kind: kindException, startFP: frameY, resumeFP: frameY}
+
+	if status, err := env.requestUnwind(d, 3, 0x9000, true); err != nil || status != ssNormal {
+		t.Fatalf("requestUnwind: %08X, %v", status, err)
+	}
+
+	want := []uint32{frameY, frameX, frameBH, frameC, frameB}
+	if got := d.unwind.frames; !slices.Equal(got, want) {
+		t.Errorf("frames removed %X, want %X", got, want)
 	}
 }

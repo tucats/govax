@@ -28,7 +28,7 @@ const (
 
 	// results is where copyout.cmd puts VMS's run: vax/roundN, beside the run the
 	// tests read in vax/, until it's checked.
-	results = dir + "/vax/round1"
+	results = dir + "/vax/round2"
 
 	// blocks is the volume's size, an RD54's. headers and directories are
 	// INITIALIZE's /HEADERS and /DIRECTORIES: an index file with room for every

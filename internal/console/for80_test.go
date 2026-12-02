@@ -57,7 +57,7 @@ func TestFor80Assembles(t *testing.T) {
 }
 
 // TestFor80RunsOnFORRTL links the programs against VMS's FORRTL.EXE, runs the
-// cases, and checks that they reach their end with no driver line lost. FORRTL
+// cases, and checks that they reach where VMS's run did with no driver line lost. FORRTL
 // runs over govax's LIBRTL here, so this says nothing of what's right: VMS's run
 // does.
 func TestFor80RunsOnFORRTL(t *testing.T) {
@@ -103,10 +103,14 @@ func TestFor80RunsOnFORRTL(t *testing.T) {
 	dispatch("DEASSIGN FOR006")
 
 	got := dispatch("RUN FOR80D")
-	for _, want := range []string{"|##### the end of the cases|", "|M127 001883FA"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("no %q in the output", want)
-		}
+
+	// VMS's run (round 1, testdata/for80/vax/for80-vax.txt) ends the image
+	// in case #853, FOR$IO_END called twice, after the case's first line; so
+	// does govax's, now that $UNWIND counts the frames of a condition raised
+	// in a handler as VMS does (the Internals book, 4.4.5; Phase 137). The
+	// cases after it are round 2's (FOR80B).
+	if !strings.Contains(got, "|#853 FOR$IO_END twice|") || strings.Contains(got, "|#854 ") {
+		t.Errorf("the run didn't end in case #853, as VMS's did:\n%.300s", got[max(0, len(got)-300):])
 	}
 
 	// A case's values, the manual's own list-directed example (7-19).

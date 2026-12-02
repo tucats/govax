@@ -553,6 +553,11 @@ type Allocate struct {
 	Set    Expr
 	Refers []ReferInit
 
+	// SetArea is the area Set is relative to when Set is an OFFSET: the
+	// storage's pointer is given to it converted, as by an assignment
+	// (9.5.1.2); nil when Set is a POINTER.
+	SetArea Expr
+
 	// Also are the statement's further items (IBM's list, a govax
 	// extension), allocated in turn after this one.
 	Also []*Allocate

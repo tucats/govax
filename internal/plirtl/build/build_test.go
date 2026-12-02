@@ -42,7 +42,7 @@ func TestImage(t *testing.T) {
 	}
 
 	image, ok := src.Image(plirtl.Name)
-	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 43 {
+	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 44 {
 		t.Errorf("image %+v", image)
 	}
 
