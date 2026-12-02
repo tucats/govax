@@ -116,7 +116,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
 6. **The default data list** (done 2026-12-02): GET DATA and PUT DATA with no list, every
    eligible variable the block can see (A.6), parameters, CONTROLLED and
    BASED cases; the optimizer told (A.9).
-7. **End to end**: IBM's examples (A.12) and the corpus programs; a
+7. **End to end** (done 2026-12-02): IBM's examples (A.12) and the corpus programs; a
    program that writes with PUT DATA and reads its own output back with
    GET DATA, through a file and through STRING.
 8. **Close-out**: PLI.md's section on data-directed I/O (in chapter
@@ -304,13 +304,31 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   the corpus agrees both ways. `datadirected.sema`'s NOTIMPL for no list
   is gone; corpus program `testdata/pli/datadef.pli` passes.
 
+- **2026-12-02:** Subtask 7, end to end. A.12's examples: 302's GET is
+  `dataname.pli`'s first statement (subtask 5) and 302's array
+  `dataget.pli`'s and `dataibm.pli`'s; `dataibm.pli` has 302's structure
+  (one assignment, `IN.PRICE.RETAIL=1.23;`, admitted by each of the seven
+  lists `IN`, `PRICE`, `IN.PRICE`, `RETAIL`, `PRICE.RETAIL`, `IN.RETAIL`,
+  `IN.PRICE.RETAIL`), 303's Example 1 (seven elements of B over two
+  lines, A computed from them and written: a DO loop, VAX-11 PL/I having
+  no array arithmetic), and Example 2 (`A.B=             2 A.C.D=
+  17;`, through PUT STRING), each in a procedure of its own since both
+  name A and B. `dataround.pli`: every computational type written by PUT
+  DATA to a stream file and to a string, cleared, read back by GET DATA,
+  and written again: the same values, FLOAT ones exactly (the written
+  digits are enough to give back the same F, D, and G values for these).
+  The expected output of all three worked from A.5's layout and the
+  conversion rules (PLI.md's 3), not copied from a run. Nothing in the
+  compiler or GOVAX$PLIRTL needed changing.
+
 ## Where things stand
 
-Subtasks 2 to 6 are done: GET DATA and PUT DATA, with a list and
+Subtasks 2 to 7 are done: GET DATA and PUT DATA, with a list and
 without, compile and run, with NAME, ONFILE, DATAFIELD, and NAME's
-implicit action. Subtask 7, end to end, is next: IBM's examples (A.12)
-and a round trip, PUT DATA's output read back by GET DATA through a file
-and through STRING.
+implicit action, on IBM's examples and a round trip. Subtask 8, the
+close-out, is next: PLI.md's section on data-directed I/O and its new
+section of govax's extensions, PLI-INTERNALS.md's section 18, HELP PLI,
+PHASE-119's Decision 1 note, and PLAN.md's summary.
 
 # Part A — the survey (2026-12-01)
 

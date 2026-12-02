@@ -1,0 +1,65 @@
+/* GET DATA and PUT DATA on IBM's examples (Enterprise PL/I's Language
+   Reference, chapter 12), their bare FIXED VAX-11 PL/I's FIXED
+   BINARY(31): the structure's name admitted by each of seven data lists;
+   the array's three elements, the rest unchanged; Example 1's seven
+   elements over two lines, then written; Example 2's structure written
+   to a string. */
+DATAIBM: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 IN,
+              2 PARTNO CHARACTER(6) INITIAL('X-100'),
+              2 PRICE,
+                3 RETAIL FIXED DECIMAL(5,2) INITIAL(0),
+                3 WHOLESALE FIXED DECIMAL(5,2) INITIAL(0);
+    DECLARE S CHARACTER(21) INITIAL('IN.PRICE.RETAIL=1.23;');
+    DECLARE X(4,5) FIXED DECIMAL(6,2) INITIAL((20)0);
+
+    GET STRING(S) DATA(IN);
+    PUT LIST(RETAIL);
+    RETAIL = 0;
+    GET STRING(S) DATA(PRICE);
+    PUT LIST(RETAIL);
+    RETAIL = 0;
+    GET STRING(S) DATA(IN.PRICE);
+    PUT LIST(RETAIL);
+    RETAIL = 0;
+    GET STRING(S) DATA(RETAIL);
+    PUT LIST(RETAIL);
+    RETAIL = 0;
+    GET STRING(S) DATA(PRICE.RETAIL);
+    PUT LIST(RETAIL);
+    RETAIL = 0;
+    GET STRING(S) DATA(IN.RETAIL);
+    PUT LIST(RETAIL);
+    RETAIL = 0;
+    GET STRING(S) DATA(IN.PRICE.RETAIL);
+    PUT LIST(RETAIL);
+    PUT SKIP DATA(IN);
+
+    GET STRING('X(1,1)= 7.95, X(1,2)= 8085, X(1,3)= 73;') DATA(X);
+    PUT SKIP DATA(X(1,1), X(1,2), X(1,3), X(1,4));
+
+    CALL EXAMPLE1;
+    CALL EXAMPLE2;
+
+EXAMPLE1: PROCEDURE;
+    DECLARE (A(7), B(7)) FIXED INITIAL((7)0);
+    DECLARE IN FILE;
+    DECLARE K FIXED BINARY(31);
+    OPEN FILE(IN) INPUT TITLE('DATAIBM.DAT');
+    GET FILE(IN) DATA(B);
+    DO K = 1 TO 7;
+        A(K) = B(K) * 2;
+    END;
+    PUT SKIP DATA(A);
+END EXAMPLE1;
+
+EXAMPLE2: PROCEDURE;
+    DECLARE 1 A,
+              2 B FIXED INITIAL(2),
+              2 C,
+                3 D FIXED INITIAL(17);
+    DECLARE T CHARACTER(60) VARYING;
+    PUT STRING(T) DATA(A);
+    PUT SKIP LIST(T);
+END EXAMPLE2;
+END DATAIBM;

@@ -1,0 +1,69 @@
+/* A round trip: PUT DATA's output read back by GET DATA, a value of every
+   computational type (FIXED BINARY and DECIMAL, FLOAT BINARY of both
+   precisions and FLOAT DECIMAL, CHARACTER with an apostrophe and trailing
+   blanks, CHARACTER VARYING, BIT, PICTURE, an array, an array of
+   structures), through a file that isn't a print file, then through a
+   string; each time the variables cleared between, and written again to
+   the terminal. */
+DATAROUND: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 V,
+              2 I FIXED BINARY(31),
+              2 H FIXED BINARY(15),
+              2 D FIXED DECIMAL(7,2),
+              2 F FLOAT BINARY(24),
+              2 G FLOAT BINARY(53),
+              2 E FLOAT DECIMAL(6),
+              2 C CHARACTER(6),
+              2 W CHARACTER(10) VARYING,
+              2 B BIT(5),
+              2 P PICTURE '99V.99',
+              2 A(3) FIXED DECIMAL(3),
+              2 R(2),
+                3 N FIXED BINARY(15),
+                3 T CHARACTER(2);
+    DECLARE DF FILE;
+    DECLARE S CHARACTER(400) VARYING;
+
+    I = -123456;
+    H = 321;
+    D = -12345.67;
+    F = 0.15625;
+    G = 1234.5;
+    E = 2.5;
+    C = 'a''b';
+    W = 'xyz';
+    B = '10110'B;
+    P = 12.5;
+    A(1) = 1;
+    A(2) = -2;
+    A(3) = 3;
+    R(1).N = 7;
+    R(1).T = 'p';
+    R(2).N = -8;
+    R(2).T = 'q';
+
+    OPEN FILE(DF) OUTPUT TITLE('DATAROUND.TXT');
+    PUT FILE(DF) DATA(V);
+    CLOSE FILE(DF);
+    CALL CLEAR;
+    OPEN FILE(DF) INPUT TITLE('DATAROUND.TXT');
+    GET FILE(DF) DATA(V);
+    CLOSE FILE(DF);
+    PUT DATA(V);
+
+    PUT STRING(S) DATA(V);
+    CALL CLEAR;
+    GET STRING(S) DATA(V);
+    PUT SKIP DATA(V);
+    PUT SKIP LIST(LENGTH(S));
+
+CLEAR: PROCEDURE;
+    I, H, D, F, G, E = 0;
+    C, W = '';
+    B = '0'B;
+    P = 0;
+    A = 0;
+    R(1).N, R(2).N = 0;
+    R(1).T, R(2).T = '';
+END CLEAR;
+END DATAROUND;
