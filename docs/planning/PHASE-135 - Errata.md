@@ -584,6 +584,8 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
     `/CHECK`. (done 2026-12-02; condition prefixes and SIZE left.)
 13. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
     the simh VAX, oracle tests; DEVIATIONS.md's two entries settled.
+    (Probes written and rehearsed 2026-12-02, `testdata/pli135`; waiting
+    for the VAX run.)
 14. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
     A.11.3).
 15. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
@@ -895,3 +897,17 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   variant `ranges` (/CHECK), golden `conditions` (CONVERSION now a
   condition). PLI.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md
   19.10, HELP PLI.
+- **2026-12-02:** Subtask 13, the probe round, written and rehearsed on
+  govax; waiting for the author's run on the simh VAX. `testdata/pli135`:
+  one exchange volume (`exchange.cmd`, `copyout.cmd`) with P1 as it is
+  (`testdata/pli130`), **P2** `cmplx135.mar` (from `gen.go`, a fixed seed:
+  96 G_floating complex pairs, 32 of them nearly cancelling, through VMS's
+  OTS$MULCG_R3 and OTS$DIVCG_R3, results in hex), and **P3**
+  `shr135.mar` (`$GETMSG`, flags 15, for each shared number ^X200 to
+  ^X27F under facility 30), run by `PLI135.COM`. Tests:
+  `TestPLI135Complex` (line for line against VMS once there; the form
+  until then), `TestPLI135Messages` (the form; VMS's texts are to be
+  imported, not compared). P4 isn't written: C1 (COMPLEX) is Phase 136's,
+  which can take it. After the run: the oracle comparison for P2 (and
+  PCALC's CMUL against it), P3's texts into `sharedMessages`, P1's
+  answer to DEVIATIONS.md's Phase 130 entry.

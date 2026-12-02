@@ -1,0 +1,61 @@
+	.TITLE	SHR135 - the shared messages' texts
+	.IDENT	/V1.0/
+;
+; Phase 135's probe P3 (testdata/pli135/README.md): DEVIATIONS.md's
+; "[Phase 127] Shared messages under another facility's name". VMS 7.1
+; shows the shared (SHR$) messages, numbers ^X200 to ^X27F, under any
+; facility's name; govax knows only those its utilities report. For each
+; of the 128 numbers, under facility 30 (PLI, as Phase 127's probe found
+; them), with the facility-specific bit clear and severity 0, $GETMSG's
+; whole message (flags 15: text, identification, severity, facility):
+;
+;	S nnn ssssssss text		the number, $GETMSG's status, the text
+;	E count				the numbers asked about
+;
+	$SSDEF
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+SCTL:	.ASCID	/S !XW !XL !AF/
+ECTL:	.ASCID	/E !UL/
+STAT:	.LONG	0			; $GETMSG's status
+LEN:	.LONG	0			; its text's length
+ML:	.WORD	0			; $GETMSG's length
+MBD:	.WORD	256			; its buffer's descriptor
+	.BYTE	14,1
+	.ADDRESS MB
+MB:	.BLKB	256
+LD:	.WORD	0			; a line's descriptor, as $FAO made it
+	.BYTE	14,1
+	.ADDRESS BF
+BD:	.WORD	400			; the line buffer's descriptor
+	.BYTE	14,1
+	.ADDRESS BF
+BF:	.BLKB	400
+
+	.PSECT	CODE,EXE,NOWRT,LONG
+	.ENTRY	START,^M<R2,R3,R4,R5,R6,R7,R8>
+	MOVL	#^X200,R6		; the message number
+	CLRL	R8			; how many asked about
+10$:	CMPL	R6,#^X27F
+	BLEQ	11$
+	BRW	90$
+11$:	ASHL	#3,R6,R7		; the value: the number, severity 0,
+	BISL2	#<30@16>,R7		;  facility 30, the specific bit clear
+	MOVW	#256,MBD
+	CLRW	ML
+	$GETMSG_S MSGID=R7,MSGLEN=ML,BUFADR=MBD,FLAGS=#15
+	MOVL	R0,STAT
+	MOVZWL	ML,LEN
+	$FAO_S	CTRSTR=SCTL,OUTLEN=LD,OUTBUF=BD,P1=R6,P2=STAT,P3=LEN,P4=#MB
+	PUSHAQ	LD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	INCL	R8
+	INCL	R6
+	BRW	10$
+90$:	$FAO_S	CTRSTR=ECTL,OUTLEN=LD,OUTBUF=BD,P1=R8
+	PUSHAQ	LD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+	.END	START
