@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/tucats/govax/internal/pli/sema"
+	"github.com/tucats/govax/internal/pli/source"
 )
 
 // GOVAX$PLIRTL's routines the lowered code calls (Part A's A.7).
@@ -89,6 +90,8 @@ type lowering struct {
 // its BEGIN is on, as VAX-11 PL/I's traceback names one, and outer.ON$n
 // for an ON-unit, n the line its unit starts on (govax's name).
 func nestedName(outer string, b *sema.Block) string {
+	name := outer + "." + b.Name
+
 	if b.Kind == sema.BeginBlock {
 		// The block is named for the line it starts on, as the listing
 		// numbers it: VAX-11 PL/I's traceback shows it as BEGIN%n.
@@ -97,14 +100,37 @@ func nestedName(outer string, b *sema.Block) string {
 			line = b.Pos.Line.Listing
 		}
 
+		name = fmt.Sprintf("%s.BEGIN$%d", outer, line)
 		if b.OnUnit {
-			return fmt.Sprintf("%s.ON$%d", outer, line)
+			name = fmt.Sprintf("%s.ON$%d", outer, line)
 		}
-
-		return fmt.Sprintf("%s.BEGIN$%d", outer, line)
 	}
 
-	return outer + "." + b.Name
+	return shortRoutineName(name, outer, b.Pos)
+}
+
+// maxSymbol is the longest symbol MACRO-32 takes (macgen's MaxSymbol).
+const maxSymbol = 31
+
+// shortRoutineName is name, a nested routine's MACRO name made of its outer
+// routine's and its own, or, if that would pass MACRO's 31 characters, a
+// shorter one: as much of outer as fits, then .$R and the line and column
+// the routine starts at (OUTER.$R158C5), which no other routine of the
+// compilation has. Its PL/I name is the debugger's table's to give, and
+// the storage map's.
+func shortRoutineName(name, outer string, pos source.Pos) string {
+	if len(name) <= maxSymbol {
+		return name
+	}
+
+	line := 0
+	if pos.Line != nil {
+		line = pos.Line.Listing
+	}
+
+	suffix := fmt.Sprintf(".$R%dC%d", line, pos.Column)
+
+	return outer[:min(len(outer), maxSymbol-len(suffix))] + suffix
 }
 
 // frameOf is the frame pointer of the activation of an outer routine whose

@@ -1,0 +1,48 @@
+/* Internal procedures whose MACRO names would pass MACRO's 31 characters
+   (Phase 133): a nested routine's name is its outer routine's, a period,
+   and its own (LONGNAMES.A_RATHER_LONG_PROCEDURE_NAME, 38), and one inside
+   a begin block takes the block's too; past 31 such a name is shortened,
+   as much of the outer name as fits and the routine's line and column.
+   An ENTRY statement's name is made the same way. And a || of two
+   CHARACTER(*) VARYING parameters, which may each be 32767 long, given to
+   another such parameter: the dummy argument made of it is at most 32767,
+   whatever room the || had. */
+LONGNAMES: PROCEDURE OPTIONS(MAIN);
+    CALL A_RATHER_LONG_PROCEDURE_NAME(3);
+    CALL JOIN('abc', 'defg');
+
+A_RATHER_LONG_PROCEDURE_NAME: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+
+    BEGIN;
+        DECLARE K FIXED BINARY(31);
+
+        DO K = 1 TO N;
+            CALL ANOTHER_QUITE_LONG_INNER_NAME(K);
+        END;
+        CALL SECOND_ENTRY_WITH_A_LONG_NAME(10);
+
+ANOTHER_QUITE_LONG_INNER_NAME: PROCEDURE(J);
+        DECLARE J FIXED BINARY(31), TOTAL FIXED BINARY(31) STATIC INITIAL(0);
+
+        TOTAL = TOTAL + J;
+        PUT SKIP EDIT('inner ', J, ', total ', TOTAL) (A, F(2), A, F(2));
+        RETURN;
+SECOND_ENTRY_WITH_A_LONG_NAME: ENTRY(J);
+        PUT SKIP EDIT('second entry ', J) (A, F(2));
+END ANOTHER_QUITE_LONG_INNER_NAME;
+    END;
+END A_RATHER_LONG_PROCEDURE_NAME;
+
+JOIN: PROCEDURE(A, B);
+    DECLARE (A, B) CHARACTER(*) VARYING;
+
+    CALL SHOW(A || '+' || B);
+END JOIN;
+
+SHOW: PROCEDURE(S);
+    DECLARE S CHARACTER(*) VARYING;
+
+    PUT SKIP EDIT('show ', S, ' (', LENGTH(S), ')') (A, A, A, F(1), A);
+END SHOW;
+END LONGNAMES;

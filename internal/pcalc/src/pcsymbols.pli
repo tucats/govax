@@ -1,0 +1,410 @@
+/* PCALC: the names a user defines, and the constants PCALC defines
+   (fcalc's module FCSYMBOLS).
+
+   Variables are kept in a binary search tree by name, each entry a BASED
+   VARIABLE with POINTER children, so LIST shows them in name order by
+   walking the tree. A binary search tree keeps every name in an entry's
+   LEFT subtree before the entry's name, and every name in its RIGHT
+   subtree after it. Finding a name compares it with the root's and goes
+   left or right, so a table of n names takes about log2(n) comparisons
+   when the tree is balanced (more if names arrive in order, which a
+   calculator's few names can afford). PL/I compares strings by the
+   machine's characters, ASCII on a VAX, a shorter one padded with blanks.
+
+   Entries are added and removed through POINTER parameters: a parameter is
+   the caller's variable itself, passed by reference, so a routine given
+   the pointer that leads to an entry (the root, or a parent's LEFT or
+   RIGHT) can make it lead somewhere else, as INSERT does when it ALLOCATEs
+   a new entry into it.
+
+   A variable's value is a QUANTITY (PCARRAYS), whose storage the table
+   owns: SET_VARIABLE takes the quantity it is given, and FIND_VARIABLE
+   gives the caller a copy of its own. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+
+/* START_SYMBOLS empties the table. */
+START_SYMBOLS: PROCEDURE;
+    PCSYM.ROOT = NULL();
+    PCSYM.FUNCTIONS = NULL();
+END START_SYMBOLS;
+
+/* PCALC's constants. HUGE is PCALC's largest value, LIMIT, not the
+   machine's. */
+IS_CONSTANT: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+
+    RETURN(NAME = 'pi' | NAME = 'e' | NAME = 'i' | NAME = 'eps' | NAME = 'huge');
+END IS_CONSTANT;
+
+/* CONSTANT_VALUE: if NAME is a constant, V is its value and the result is
+   true. */
+CONSTANT_VALUE: PROCEDURE(NAME, V) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING, 1 V LIKE VALUE;
+
+    SELECT;
+        WHEN (NAME = 'pi') CALL REAL_VALUE(PI, V);
+        WHEN (NAME = 'e') CALL REAL_VALUE(E_VALUE, V);
+        WHEN (NAME = 'i') CALL COMPLEX_VALUE(0, 1, V);
+        WHEN (NAME = 'eps') CALL REAL_VALUE(EPS, V);
+        WHEN (NAME = 'huge') CALL REAL_VALUE(LIMIT, V);
+        OTHERWISE DO;
+            CALL REAL_VALUE(0, V);
+            RETURN('0'B);
+        END;
+    END;
+    RETURN('1'B);
+END CONSTANT_VALUE;
+
+/* FIND_VARIABLE: if NAME is a variable, Q is a copy of its value, the
+   caller's to release, and the result is true. */
+FIND_VARIABLE: PROCEDURE(NAME, Q) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+    DECLARE P POINTER;
+
+    P = LOOKUP(NAME);
+    IF P = NULL() THEN DO;
+        CALL REAL_QUANTITY(0, Q);
+        RETURN('0'B);
+    END;
+    CALL DUPLICATE(P->VARIABLE.Q, Q);
+    RETURN('1'B);
+END FIND_VARIABLE;
+
+/* HOLDS_ARRAY: NAME is a variable whose value is an array. */
+HOLDS_ARRAY: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE P POINTER;
+
+    P = LOOKUP(NAME);
+    IF P = NULL() THEN RETURN('0'B);
+    RETURN(IS_ARRAY(P->VARIABLE.Q));
+END HOLDS_ARRAY;
+
+/* LOOKUP is NAME's entry, or a null pointer. */
+LOOKUP: PROCEDURE(NAME) RETURNS(POINTER);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE P POINTER;
+
+    P = PCSYM.ROOT;
+    DO WHILE (P ^= NULL());
+        IF NAME = P->VARIABLE.NAME THEN RETURN(P);
+        IF NAME < P->VARIABLE.NAME THEN P = P->VARIABLE.LEFT;
+        ELSE P = P->VARIABLE.RIGHT;
+    END;
+    RETURN(NULL());
+END LOOKUP;
+
+/* SET_VARIABLE gives NAME the value Q, which the table takes: the caller
+   mustn't release it. */
+SET_VARIABLE: PROCEDURE(NAME, Q);
+    DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+
+    CALL INSERT(PCSYM.ROOT, NAME, Q);
+END SET_VARIABLE;
+
+/* INSERT puts NAME in the tree that T leads to, or changes its value,
+   releasing the old one. */
+INSERT: PROCEDURE(T, NAME, Q);
+    DECLARE T POINTER, NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+
+    IF T = NULL() THEN DO;
+        ALLOCATE VARIABLE SET(T);
+        T->VARIABLE.NAME = NAME;
+        T->VARIABLE.Q = Q;
+        T->VARIABLE.LEFT = NULL();
+        T->VARIABLE.RIGHT = NULL();
+    END;
+    ELSE IF NAME = T->VARIABLE.NAME THEN DO;
+        CALL RELEASE(T->VARIABLE.Q);
+        T->VARIABLE.Q = Q;
+    END;
+    ELSE IF NAME < T->VARIABLE.NAME THEN CALL INSERT(T->VARIABLE.LEFT, NAME, Q);
+    ELSE CALL INSERT(T->VARIABLE.RIGHT, NAME, Q);
+END INSERT;
+
+/* REMOVE_VARIABLE takes NAME out of the table; the result is false if it
+   wasn't there. */
+REMOVE_VARIABLE: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE FOUND BIT(1) ALIGNED;
+
+    FOUND = '0'B;
+    CALL REMOVE(PCSYM.ROOT, NAME, FOUND, '1'B);
+    RETURN(FOUND);
+END REMOVE_VARIABLE;
+
+/* REMOVE takes NAME out of the tree that T leads to, releasing its value
+   if DROP is true. An entry with two children takes the place of its
+   successor, the leftmost entry of its right subtree, which is then
+   removed instead: its value has moved, so it is removed without DROP. */
+REMOVE: PROCEDURE(T, NAME, FOUND, DROP);
+    DECLARE T POINTER, NAME CHARACTER(*) VARYING, (FOUND, DROP) BIT(1) ALIGNED;
+    DECLARE (GONE, SUCCESSOR) POINTER, KEY CHARACTER(NAME_LENGTH) VARYING;
+
+    IF T = NULL() THEN RETURN;
+
+    IF NAME < T->VARIABLE.NAME THEN CALL REMOVE(T->VARIABLE.LEFT, NAME, FOUND, DROP);
+    ELSE IF NAME > T->VARIABLE.NAME THEN CALL REMOVE(T->VARIABLE.RIGHT, NAME, FOUND, DROP);
+    ELSE DO;
+        FOUND = '1'B;
+        IF T->VARIABLE.LEFT = NULL() | T->VARIABLE.RIGHT = NULL() THEN DO;
+            GONE = T;
+            IF T->VARIABLE.LEFT ^= NULL() THEN T = T->VARIABLE.LEFT;
+            ELSE T = T->VARIABLE.RIGHT;
+            IF DROP THEN CALL RELEASE(GONE->VARIABLE.Q);
+            FREE GONE->VARIABLE;
+        END;
+        ELSE DO;
+            SUCCESSOR = T->VARIABLE.RIGHT;
+            DO WHILE (SUCCESSOR->VARIABLE.LEFT ^= NULL());
+                SUCCESSOR = SUCCESSOR->VARIABLE.LEFT;
+            END;
+            /* The successor's name is copied first: the entry it is in
+               goes. */
+            KEY = SUCCESSOR->VARIABLE.NAME;
+            IF DROP THEN CALL RELEASE(T->VARIABLE.Q);
+            T->VARIABLE.NAME = KEY;
+            T->VARIABLE.Q = SUCCESSOR->VARIABLE.Q;
+            CALL REMOVE(T->VARIABLE.RIGHT, KEY, FOUND, '0'B);
+        END;
+    END;
+END REMOVE;
+
+/* CLEAR_VARIABLES empties the table. */
+CLEAR_VARIABLES: PROCEDURE;
+    CALL CHOP(PCSYM.ROOT);
+END CLEAR_VARIABLES;
+
+CHOP: PROCEDURE(T);
+    DECLARE T POINTER;
+
+    IF T = NULL() THEN RETURN;
+    CALL CHOP(T->VARIABLE.LEFT);
+    CALL CHOP(T->VARIABLE.RIGHT);
+    CALL RELEASE(T->VARIABLE.Q);
+    FREE T->VARIABLE;
+    T = NULL();
+END CHOP;
+
+/* LIST_VARIABLES shows each variable as NAME = VALUE, in name order. */
+LIST_VARIABLES: PROCEDURE;
+    CALL WALK(PCSYM.ROOT);
+END LIST_VARIABLES;
+
+WALK: PROCEDURE(T);
+    DECLARE T POINTER;
+
+    IF T = NULL() THEN RETURN;
+    CALL WALK(T->VARIABLE.LEFT);
+    CALL LIST_QUANTITY(T->VARIABLE.NAME, T->VARIABLE.Q);
+    CALL WALK(T->VARIABLE.RIGHT);
+END WALK;
+
+/* EACH_VARIABLE calls ACTION(NAME, Q) for each variable, in name order:
+   SAVE (PCSTATE) writes each one to its file this way. ACTION is an ENTRY
+   parameter: the caller passes a procedure, and each CALL ACTION here
+   calls that procedure. An internal procedure may be passed too, and when
+   it is called it sees its own host's variables, wherever the call
+   comes from. VISIT here is internal to EACH_VARIABLE, so it sees ACTION. */
+EACH_VARIABLE: PROCEDURE(ACTION);
+    DECLARE ACTION ENTRY(CHARACTER(*) VARYING, QUANTITY_D);
+
+    CALL VISIT(PCSYM.ROOT);
+
+VISIT: PROCEDURE(T);
+    DECLARE T POINTER;
+
+    IF T = NULL() THEN RETURN;
+    CALL VISIT(T->VARIABLE.LEFT);
+    CALL ACTION(T->VARIABLE.NAME, T->VARIABLE.Q);
+    CALL VISIT(T->VARIABLE.RIGHT);
+END VISIT;
+END EACH_VARIABLE;
+
+/* ------------------------------------------------------------------
+   Functions. */
+
+/* FIND_FUNCTION is the entry for the function NAME, or a null pointer if
+   there is none: the entry's address, so the caller sees the tree it
+   holds. */
+FIND_FUNCTION: PROCEDURE(NAME) RETURNS(POINTER);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE F POINTER;
+
+    F = PCSYM.FUNCTIONS;
+    DO WHILE (F ^= NULL());
+        IF NAME = F->FUNCTION_ENTRY.NAME THEN RETURN(F);
+        IF NAME < F->FUNCTION_ENTRY.NAME THEN F = F->FUNCTION_ENTRY.LEFT;
+        ELSE F = F->FUNCTION_ENTRY.RIGHT;
+    END;
+    RETURN(NULL());
+END FIND_FUNCTION;
+
+/* DEFINE_FUNCTION adds the function NAME, or replaces its definition. The
+   tree BODY becomes the entry's: the caller mustn't free it. PLACE and
+   FILL are internal procedures, so they see DEFINE_FUNCTION's parameters
+   and needn't be passed them. */
+DEFINE_FUNCTION: PROCEDURE(NAME, COUNT, PARAMS, BODY, TEXT);
+    DECLARE NAME CHARACTER(*) VARYING, COUNT FIXED BINARY(31);
+    DECLARE PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING, BODY POINTER, TEXT CHARACTER(*) VARYING;
+
+    CALL PLACE(PCSYM.FUNCTIONS);
+
+PLACE: PROCEDURE(T);
+    DECLARE T POINTER;
+
+    IF T = NULL() THEN DO;
+        ALLOCATE FUNCTION_ENTRY SET(T);
+        T->FUNCTION_ENTRY.LEFT = NULL();
+        T->FUNCTION_ENTRY.RIGHT = NULL();
+        T->FUNCTION_ENTRY.NAME = NAME;
+        CALL FILL(T);
+    END;
+    ELSE IF NAME = T->FUNCTION_ENTRY.NAME THEN DO;
+        CALL FREE_TREE(T->FUNCTION_ENTRY.BODY);
+        CALL FILL(T);
+    END;
+    ELSE IF NAME < T->FUNCTION_ENTRY.NAME THEN CALL PLACE(T->FUNCTION_ENTRY.LEFT);
+    ELSE CALL PLACE(T->FUNCTION_ENTRY.RIGHT);
+END PLACE;
+
+FILL: PROCEDURE(T);
+    DECLARE T POINTER;
+    DECLARE K FIXED BINARY(31);
+
+    T->FUNCTION_ENTRY.COUNT = COUNT;
+    DO K = 1 TO MAX_PARAMS;
+        T->FUNCTION_ENTRY.PARAMS(K) = '';
+    END;
+    DO K = 1 TO COUNT;
+        T->FUNCTION_ENTRY.PARAMS(K) = PARAMS(K);
+    END;
+    T->FUNCTION_ENTRY.BODY = BODY;
+    T->FUNCTION_ENTRY.TEXT = TEXT;
+END FILL;
+END DEFINE_FUNCTION;
+
+/* REMOVE_FUNCTION takes NAME out of the functions; the result is false if
+   it wasn't there. */
+REMOVE_FUNCTION: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE FOUND BIT(1) ALIGNED;
+
+    FOUND = '0'B;
+    CALL UNLINK(PCSYM.FUNCTIONS, NAME, FOUND);
+    RETURN(FOUND);
+END REMOVE_FUNCTION;
+
+/* UNLINK takes NAME out of the tree T leads to. Unlike REMOVE (above, for
+   variables), which copies a successor's contents into the place of the
+   entry removed, it moves the successor entry itself, so the trees the
+   entries point to never need copying. */
+UNLINK: PROCEDURE(T, NAME, FOUND);
+    DECLARE T POINTER, NAME CHARACTER(*) VARYING, FOUND BIT(1) ALIGNED;
+    DECLARE (GONE, SUCCESSOR) POINTER;
+
+    IF T = NULL() THEN RETURN;
+
+    IF NAME < T->FUNCTION_ENTRY.NAME THEN DO;
+        CALL UNLINK(T->FUNCTION_ENTRY.LEFT, NAME, FOUND);
+        RETURN;
+    END;
+    IF NAME > T->FUNCTION_ENTRY.NAME THEN DO;
+        CALL UNLINK(T->FUNCTION_ENTRY.RIGHT, NAME, FOUND);
+        RETURN;
+    END;
+
+    FOUND = '1'B;
+    GONE = T;
+    IF T->FUNCTION_ENTRY.LEFT = NULL() THEN T = T->FUNCTION_ENTRY.RIGHT;
+    ELSE IF T->FUNCTION_ENTRY.RIGHT = NULL() THEN T = T->FUNCTION_ENTRY.LEFT;
+    ELSE DO;
+        /* The successor, the leftmost entry of the right subtree, comes
+           out of its place and takes the place of the entry removed. */
+        SUCCESSOR = DETACH_LEAST(T->FUNCTION_ENTRY.RIGHT);
+        SUCCESSOR->FUNCTION_ENTRY.LEFT = T->FUNCTION_ENTRY.LEFT;
+        SUCCESSOR->FUNCTION_ENTRY.RIGHT = T->FUNCTION_ENTRY.RIGHT;
+        T = SUCCESSOR;
+    END;
+    CALL FREE_TREE(GONE->FUNCTION_ENTRY.BODY);
+    FREE GONE->FUNCTION_ENTRY;
+END UNLINK;
+
+/* DETACH_LEAST takes the leftmost entry out of the tree T leads to, and
+   returns it. */
+DETACH_LEAST: PROCEDURE(T) RETURNS(POINTER);
+    DECLARE T POINTER;
+    DECLARE LEAST POINTER;
+
+    IF T->FUNCTION_ENTRY.LEFT ^= NULL() THEN RETURN(DETACH_LEAST(T->FUNCTION_ENTRY.LEFT));
+    LEAST = T;
+    T = T->FUNCTION_ENTRY.RIGHT;
+    RETURN(LEAST);
+END DETACH_LEAST;
+
+/* CLEAR_FUNCTIONS forgets every function. */
+CLEAR_FUNCTIONS: PROCEDURE;
+    CALL FELL(PCSYM.FUNCTIONS);
+END CLEAR_FUNCTIONS;
+
+FELL: PROCEDURE(T);
+    DECLARE T POINTER;
+
+    IF T = NULL() THEN RETURN;
+    CALL FELL(T->FUNCTION_ENTRY.LEFT);
+    CALL FELL(T->FUNCTION_ENTRY.RIGHT);
+    CALL FREE_TREE(T->FUNCTION_ENTRY.BODY);
+    FREE T->FUNCTION_ENTRY;
+    T = NULL();
+END FELL;
+
+/* LIST_FUNCTIONS shows each function as it was defined, in name order. */
+LIST_FUNCTIONS: PROCEDURE;
+    CALL SHOW(PCSYM.FUNCTIONS);
+
+SHOW: PROCEDURE(T);
+    DECLARE T POINTER;
+
+    IF T = NULL() THEN RETURN;
+    CALL SHOW(T->FUNCTION_ENTRY.LEFT);
+    CALL SAY(HEADING(T) || ' = ' || T->FUNCTION_ENTRY.TEXT);
+    CALL SHOW(T->FUNCTION_ENTRY.RIGHT);
+END SHOW;
+END LIST_FUNCTIONS;
+
+/* HEADING is a function's name and parameters, as f(x, y). */
+HEADING: PROCEDURE(T) RETURNS(CHARACTER(300) VARYING);
+    DECLARE T POINTER;
+    DECLARE TEXT CHARACTER(300) VARYING, K FIXED BINARY(31);
+
+    TEXT = T->FUNCTION_ENTRY.NAME || '(';
+    DO K = 1 TO T->FUNCTION_ENTRY.COUNT;
+        IF K > 1 THEN TEXT = TEXT || ', ';
+        TEXT = TEXT || T->FUNCTION_ENTRY.PARAMS(K);
+    END;
+    RETURN(TEXT || ')');
+END HEADING;
+
+/* EACH_FUNCTION calls ACTION(HEAD, TEXT) for each function, in name order:
+   HEAD is f(x, y), and TEXT the expression as it was typed. */
+EACH_FUNCTION: PROCEDURE(ACTION);
+    DECLARE ACTION ENTRY(CHARACTER(*) VARYING, CHARACTER(*) VARYING);
+
+    CALL VISIT(PCSYM.FUNCTIONS);
+
+VISIT: PROCEDURE(T);
+    DECLARE T POINTER;
+
+    IF T = NULL() THEN RETURN;
+    CALL VISIT(T->FUNCTION_ENTRY.LEFT);
+    CALL ACTION(HEADING(T), T->FUNCTION_ENTRY.TEXT);
+    CALL VISIT(T->FUNCTION_ENTRY.RIGHT);
+END VISIT;
+END EACH_FUNCTION;

@@ -60,7 +60,7 @@ func (l *lowerer) callee(c sema.Callee) (string, *Mem, Value) {
 	name := nestedName(parent.Name, c.Proc)
 
 	if c.Entry != nil {
-		name = parent.Name + "." + c.Entry.Name
+		name = entryName(parent, c.Entry)
 	}
 
 	var link Value = &Register{N: FP}
@@ -79,7 +79,7 @@ func entryName(parent *Routine, ep *sema.EntryPoint) string {
 		return ep.Name
 	}
 
-	return parent.Name + "." + ep.Name
+	return shortRoutineName(parent.Name+"."+ep.Name, parent.Name, ep.Pos)
 }
 
 // funcCall lowers a function reference: the call, and the value's place.

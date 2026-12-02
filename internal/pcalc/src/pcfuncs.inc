@@ -1,0 +1,25 @@
+/* PCFUNCS: the built-in functions (fcalc's module FCFUNCS). */
+
+/* The angle modes (SET ANGLE), and MOST for a function of any number of
+   arguments. */
+%REPLACE A_RADIANS BY 1;
+%REPLACE A_DEGREES BY 2;
+%REPLACE A_GRADS BY 3;
+%REPLACE MANY BY 1000;
+
+/* PCFN is the functions' state: the angle mode; SET SEED's number, once
+   one has been given (SHOW SETTINGS shows it); and the random numbers'
+   seed, which MTH$RANDOM changes at each call. */
+DECLARE 1 PCFN EXTERNAL,
+          2 ANGLE_MODE FIXED BINARY(31) INITIAL(1),
+          2 SEED_GIVEN BIT(1) ALIGNED INITIAL('0'B),
+          2 SEED_NUMBER FIXED BINARY(31) INITIAL(0),
+          2 SEED FIXED BINARY(31) INITIAL(7919);
+
+DECLARE
+    BUILTIN_INDEX ENTRY(CHARACTER(*) VARYING) RETURNS(FIXED BINARY(31)),
+    TAKES_LIST ENTRY(FIXED BINARY(31)) RETURNS(BIT(1) ALIGNED),
+    ARITY_OK ENTRY(FIXED BINARY(31), FIXED BINARY(31)) RETURNS(BIT(1) ALIGNED),
+    APPLY_BUILTIN ENTRY(FIXED BINARY(31), (*) FLOAT BINARY(53), (*) FLOAT BINARY(53), VALUE_D),
+    FACTORIAL_VALUE ENTRY(VALUE_D, VALUE_D),
+    SEED_RANDOM ENTRY(FIXED BINARY(31));

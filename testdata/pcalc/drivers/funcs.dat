@@ -1,0 +1,2414 @@
+'sqrt' 1 1 1
+'sqrt' 1 1 2
+'sqrt' 1 1 3
+'sqrt' 1 1 4
+'sqrt' 1 1 5
+'sqrt' 1 1 6
+'sqrt' 1 1 7
+'sqrt' 1 1 8
+'sqrt' 1 1 9
+'sqrt' 1 1 10
+'sqrt' 1 1 11
+'sqrt' 1 1 12
+'sqrt' 1 1 13
+'sqrt' 1 1 14
+'sqrt' 1 1 15
+'sqrt' 1 1 16
+'sqrt' 1 1 17
+'sqrt' 1 1 18
+'sqrt' 1 1 19
+'sqrt' 1 1 20
+'cbrt' 1 1 1
+'cbrt' 1 1 2
+'cbrt' 1 1 3
+'cbrt' 1 1 4
+'cbrt' 1 1 5
+'cbrt' 1 1 6
+'cbrt' 1 1 7
+'cbrt' 1 1 8
+'cbrt' 1 1 9
+'cbrt' 1 1 10
+'cbrt' 1 1 11
+'cbrt' 1 1 12
+'cbrt' 1 1 13
+'cbrt' 1 1 14
+'cbrt' 1 1 15
+'cbrt' 1 1 16
+'cbrt' 1 1 17
+'cbrt' 1 1 18
+'cbrt' 1 1 19
+'cbrt' 1 1 20
+'exp' 1 1 1
+'exp' 1 1 2
+'exp' 1 1 3
+'exp' 1 1 4
+'exp' 1 1 5
+'exp' 1 1 6
+'exp' 1 1 7
+'exp' 1 1 8
+'exp' 1 1 9
+'exp' 1 1 10
+'exp' 1 1 11
+'exp' 1 1 12
+'exp' 1 1 13
+'exp' 1 1 14
+'exp' 1 1 15
+'exp' 1 1 16
+'exp' 1 1 17
+'exp' 1 1 18
+'exp' 1 1 19
+'exp' 1 1 20
+'ln' 1 1 1
+'ln' 1 1 2
+'ln' 1 1 3
+'ln' 1 1 4
+'ln' 1 1 5
+'ln' 1 1 6
+'ln' 1 1 7
+'ln' 1 1 8
+'ln' 1 1 9
+'ln' 1 1 10
+'ln' 1 1 11
+'ln' 1 1 12
+'ln' 1 1 13
+'ln' 1 1 14
+'ln' 1 1 15
+'ln' 1 1 16
+'ln' 1 1 17
+'ln' 1 1 18
+'ln' 1 1 19
+'ln' 1 1 20
+'log10' 1 1 1
+'log10' 1 1 2
+'log10' 1 1 3
+'log10' 1 1 4
+'log10' 1 1 5
+'log10' 1 1 6
+'log10' 1 1 7
+'log10' 1 1 8
+'log10' 1 1 9
+'log10' 1 1 10
+'log10' 1 1 11
+'log10' 1 1 12
+'log10' 1 1 13
+'log10' 1 1 14
+'log10' 1 1 15
+'log10' 1 1 16
+'log10' 1 1 17
+'log10' 1 1 18
+'log10' 1 1 19
+'log10' 1 1 20
+'log2' 1 1 1
+'log2' 1 1 2
+'log2' 1 1 3
+'log2' 1 1 4
+'log2' 1 1 5
+'log2' 1 1 6
+'log2' 1 1 7
+'log2' 1 1 8
+'log2' 1 1 9
+'log2' 1 1 10
+'log2' 1 1 11
+'log2' 1 1 12
+'log2' 1 1 13
+'log2' 1 1 14
+'log2' 1 1 15
+'log2' 1 1 16
+'log2' 1 1 17
+'log2' 1 1 18
+'log2' 1 1 19
+'log2' 1 1 20
+'sin' 1 1 1
+'sin' 1 1 2
+'sin' 1 1 3
+'sin' 1 1 4
+'sin' 1 1 5
+'sin' 1 1 6
+'sin' 1 1 7
+'sin' 1 1 8
+'sin' 1 1 9
+'sin' 1 1 10
+'sin' 1 1 11
+'sin' 1 1 12
+'sin' 1 1 13
+'sin' 1 1 14
+'sin' 1 1 15
+'sin' 1 1 16
+'sin' 1 1 17
+'sin' 1 1 18
+'sin' 1 1 19
+'sin' 1 1 20
+'sin' 2 1 1
+'sin' 2 1 2
+'sin' 2 1 3
+'sin' 2 1 4
+'sin' 2 1 5
+'sin' 2 1 6
+'sin' 2 1 7
+'sin' 2 1 8
+'sin' 2 1 9
+'sin' 2 1 10
+'sin' 2 1 11
+'sin' 2 1 12
+'sin' 2 1 13
+'sin' 2 1 14
+'sin' 2 1 15
+'sin' 2 1 16
+'sin' 2 1 17
+'sin' 2 1 18
+'sin' 2 1 19
+'sin' 2 1 20
+'sin' 3 1 1
+'sin' 3 1 2
+'sin' 3 1 3
+'sin' 3 1 4
+'sin' 3 1 5
+'sin' 3 1 6
+'sin' 3 1 7
+'sin' 3 1 8
+'sin' 3 1 9
+'sin' 3 1 10
+'sin' 3 1 11
+'sin' 3 1 12
+'sin' 3 1 13
+'sin' 3 1 14
+'sin' 3 1 15
+'sin' 3 1 16
+'sin' 3 1 17
+'sin' 3 1 18
+'sin' 3 1 19
+'sin' 3 1 20
+'cos' 1 1 1
+'cos' 1 1 2
+'cos' 1 1 3
+'cos' 1 1 4
+'cos' 1 1 5
+'cos' 1 1 6
+'cos' 1 1 7
+'cos' 1 1 8
+'cos' 1 1 9
+'cos' 1 1 10
+'cos' 1 1 11
+'cos' 1 1 12
+'cos' 1 1 13
+'cos' 1 1 14
+'cos' 1 1 15
+'cos' 1 1 16
+'cos' 1 1 17
+'cos' 1 1 18
+'cos' 1 1 19
+'cos' 1 1 20
+'cos' 2 1 1
+'cos' 2 1 2
+'cos' 2 1 3
+'cos' 2 1 4
+'cos' 2 1 5
+'cos' 2 1 6
+'cos' 2 1 7
+'cos' 2 1 8
+'cos' 2 1 9
+'cos' 2 1 10
+'cos' 2 1 11
+'cos' 2 1 12
+'cos' 2 1 13
+'cos' 2 1 14
+'cos' 2 1 15
+'cos' 2 1 16
+'cos' 2 1 17
+'cos' 2 1 18
+'cos' 2 1 19
+'cos' 2 1 20
+'cos' 3 1 1
+'cos' 3 1 2
+'cos' 3 1 3
+'cos' 3 1 4
+'cos' 3 1 5
+'cos' 3 1 6
+'cos' 3 1 7
+'cos' 3 1 8
+'cos' 3 1 9
+'cos' 3 1 10
+'cos' 3 1 11
+'cos' 3 1 12
+'cos' 3 1 13
+'cos' 3 1 14
+'cos' 3 1 15
+'cos' 3 1 16
+'cos' 3 1 17
+'cos' 3 1 18
+'cos' 3 1 19
+'cos' 3 1 20
+'tan' 1 1 1
+'tan' 1 1 2
+'tan' 1 1 3
+'tan' 1 1 4
+'tan' 1 1 5
+'tan' 1 1 6
+'tan' 1 1 7
+'tan' 1 1 8
+'tan' 1 1 9
+'tan' 1 1 10
+'tan' 1 1 11
+'tan' 1 1 12
+'tan' 1 1 13
+'tan' 1 1 14
+'tan' 1 1 15
+'tan' 1 1 16
+'tan' 1 1 17
+'tan' 1 1 18
+'tan' 1 1 19
+'tan' 1 1 20
+'tan' 2 1 1
+'tan' 2 1 2
+'tan' 2 1 3
+'tan' 2 1 4
+'tan' 2 1 5
+'tan' 2 1 6
+'tan' 2 1 7
+'tan' 2 1 8
+'tan' 2 1 9
+'tan' 2 1 10
+'tan' 2 1 11
+'tan' 2 1 12
+'tan' 2 1 13
+'tan' 2 1 14
+'tan' 2 1 15
+'tan' 2 1 16
+'tan' 2 1 17
+'tan' 2 1 18
+'tan' 2 1 19
+'tan' 2 1 20
+'tan' 3 1 1
+'tan' 3 1 2
+'tan' 3 1 3
+'tan' 3 1 4
+'tan' 3 1 5
+'tan' 3 1 6
+'tan' 3 1 7
+'tan' 3 1 8
+'tan' 3 1 9
+'tan' 3 1 10
+'tan' 3 1 11
+'tan' 3 1 12
+'tan' 3 1 13
+'tan' 3 1 14
+'tan' 3 1 15
+'tan' 3 1 16
+'tan' 3 1 17
+'tan' 3 1 18
+'tan' 3 1 19
+'tan' 3 1 20
+'sec' 1 1 1
+'sec' 1 1 2
+'sec' 1 1 3
+'sec' 1 1 4
+'sec' 1 1 5
+'sec' 1 1 6
+'sec' 1 1 7
+'sec' 1 1 8
+'sec' 1 1 9
+'sec' 1 1 10
+'sec' 1 1 11
+'sec' 1 1 12
+'sec' 1 1 13
+'sec' 1 1 14
+'sec' 1 1 15
+'sec' 1 1 16
+'sec' 1 1 17
+'sec' 1 1 18
+'sec' 1 1 19
+'sec' 1 1 20
+'sec' 2 1 1
+'sec' 2 1 2
+'sec' 2 1 3
+'sec' 2 1 4
+'sec' 2 1 5
+'sec' 2 1 6
+'sec' 2 1 7
+'sec' 2 1 8
+'sec' 2 1 9
+'sec' 2 1 10
+'sec' 2 1 11
+'sec' 2 1 12
+'sec' 2 1 13
+'sec' 2 1 14
+'sec' 2 1 15
+'sec' 2 1 16
+'sec' 2 1 17
+'sec' 2 1 18
+'sec' 2 1 19
+'sec' 2 1 20
+'sec' 3 1 1
+'sec' 3 1 2
+'sec' 3 1 3
+'sec' 3 1 4
+'sec' 3 1 5
+'sec' 3 1 6
+'sec' 3 1 7
+'sec' 3 1 8
+'sec' 3 1 9
+'sec' 3 1 10
+'sec' 3 1 11
+'sec' 3 1 12
+'sec' 3 1 13
+'sec' 3 1 14
+'sec' 3 1 15
+'sec' 3 1 16
+'sec' 3 1 17
+'sec' 3 1 18
+'sec' 3 1 19
+'sec' 3 1 20
+'csc' 1 1 1
+'csc' 1 1 2
+'csc' 1 1 3
+'csc' 1 1 4
+'csc' 1 1 5
+'csc' 1 1 6
+'csc' 1 1 7
+'csc' 1 1 8
+'csc' 1 1 9
+'csc' 1 1 10
+'csc' 1 1 11
+'csc' 1 1 12
+'csc' 1 1 13
+'csc' 1 1 14
+'csc' 1 1 15
+'csc' 1 1 16
+'csc' 1 1 17
+'csc' 1 1 18
+'csc' 1 1 19
+'csc' 1 1 20
+'csc' 2 1 1
+'csc' 2 1 2
+'csc' 2 1 3
+'csc' 2 1 4
+'csc' 2 1 5
+'csc' 2 1 6
+'csc' 2 1 7
+'csc' 2 1 8
+'csc' 2 1 9
+'csc' 2 1 10
+'csc' 2 1 11
+'csc' 2 1 12
+'csc' 2 1 13
+'csc' 2 1 14
+'csc' 2 1 15
+'csc' 2 1 16
+'csc' 2 1 17
+'csc' 2 1 18
+'csc' 2 1 19
+'csc' 2 1 20
+'csc' 3 1 1
+'csc' 3 1 2
+'csc' 3 1 3
+'csc' 3 1 4
+'csc' 3 1 5
+'csc' 3 1 6
+'csc' 3 1 7
+'csc' 3 1 8
+'csc' 3 1 9
+'csc' 3 1 10
+'csc' 3 1 11
+'csc' 3 1 12
+'csc' 3 1 13
+'csc' 3 1 14
+'csc' 3 1 15
+'csc' 3 1 16
+'csc' 3 1 17
+'csc' 3 1 18
+'csc' 3 1 19
+'csc' 3 1 20
+'cot' 1 1 1
+'cot' 1 1 2
+'cot' 1 1 3
+'cot' 1 1 4
+'cot' 1 1 5
+'cot' 1 1 6
+'cot' 1 1 7
+'cot' 1 1 8
+'cot' 1 1 9
+'cot' 1 1 10
+'cot' 1 1 11
+'cot' 1 1 12
+'cot' 1 1 13
+'cot' 1 1 14
+'cot' 1 1 15
+'cot' 1 1 16
+'cot' 1 1 17
+'cot' 1 1 18
+'cot' 1 1 19
+'cot' 1 1 20
+'cot' 2 1 1
+'cot' 2 1 2
+'cot' 2 1 3
+'cot' 2 1 4
+'cot' 2 1 5
+'cot' 2 1 6
+'cot' 2 1 7
+'cot' 2 1 8
+'cot' 2 1 9
+'cot' 2 1 10
+'cot' 2 1 11
+'cot' 2 1 12
+'cot' 2 1 13
+'cot' 2 1 14
+'cot' 2 1 15
+'cot' 2 1 16
+'cot' 2 1 17
+'cot' 2 1 18
+'cot' 2 1 19
+'cot' 2 1 20
+'cot' 3 1 1
+'cot' 3 1 2
+'cot' 3 1 3
+'cot' 3 1 4
+'cot' 3 1 5
+'cot' 3 1 6
+'cot' 3 1 7
+'cot' 3 1 8
+'cot' 3 1 9
+'cot' 3 1 10
+'cot' 3 1 11
+'cot' 3 1 12
+'cot' 3 1 13
+'cot' 3 1 14
+'cot' 3 1 15
+'cot' 3 1 16
+'cot' 3 1 17
+'cot' 3 1 18
+'cot' 3 1 19
+'cot' 3 1 20
+'asin' 1 1 1
+'asin' 1 1 2
+'asin' 1 1 3
+'asin' 1 1 4
+'asin' 1 1 5
+'asin' 1 1 6
+'asin' 1 1 7
+'asin' 1 1 8
+'asin' 1 1 9
+'asin' 1 1 10
+'asin' 1 1 11
+'asin' 1 1 12
+'asin' 1 1 13
+'asin' 1 1 14
+'asin' 1 1 15
+'asin' 1 1 16
+'asin' 1 1 17
+'asin' 1 1 18
+'asin' 1 1 19
+'asin' 1 1 20
+'asin' 2 1 1
+'asin' 2 1 2
+'asin' 2 1 3
+'asin' 2 1 4
+'asin' 2 1 5
+'asin' 2 1 6
+'asin' 2 1 7
+'asin' 2 1 8
+'asin' 2 1 9
+'asin' 2 1 10
+'asin' 2 1 11
+'asin' 2 1 12
+'asin' 2 1 13
+'asin' 2 1 14
+'asin' 2 1 15
+'asin' 2 1 16
+'asin' 2 1 17
+'asin' 2 1 18
+'asin' 2 1 19
+'asin' 2 1 20
+'asin' 3 1 1
+'asin' 3 1 2
+'asin' 3 1 3
+'asin' 3 1 4
+'asin' 3 1 5
+'asin' 3 1 6
+'asin' 3 1 7
+'asin' 3 1 8
+'asin' 3 1 9
+'asin' 3 1 10
+'asin' 3 1 11
+'asin' 3 1 12
+'asin' 3 1 13
+'asin' 3 1 14
+'asin' 3 1 15
+'asin' 3 1 16
+'asin' 3 1 17
+'asin' 3 1 18
+'asin' 3 1 19
+'asin' 3 1 20
+'acos' 1 1 1
+'acos' 1 1 2
+'acos' 1 1 3
+'acos' 1 1 4
+'acos' 1 1 5
+'acos' 1 1 6
+'acos' 1 1 7
+'acos' 1 1 8
+'acos' 1 1 9
+'acos' 1 1 10
+'acos' 1 1 11
+'acos' 1 1 12
+'acos' 1 1 13
+'acos' 1 1 14
+'acos' 1 1 15
+'acos' 1 1 16
+'acos' 1 1 17
+'acos' 1 1 18
+'acos' 1 1 19
+'acos' 1 1 20
+'acos' 2 1 1
+'acos' 2 1 2
+'acos' 2 1 3
+'acos' 2 1 4
+'acos' 2 1 5
+'acos' 2 1 6
+'acos' 2 1 7
+'acos' 2 1 8
+'acos' 2 1 9
+'acos' 2 1 10
+'acos' 2 1 11
+'acos' 2 1 12
+'acos' 2 1 13
+'acos' 2 1 14
+'acos' 2 1 15
+'acos' 2 1 16
+'acos' 2 1 17
+'acos' 2 1 18
+'acos' 2 1 19
+'acos' 2 1 20
+'acos' 3 1 1
+'acos' 3 1 2
+'acos' 3 1 3
+'acos' 3 1 4
+'acos' 3 1 5
+'acos' 3 1 6
+'acos' 3 1 7
+'acos' 3 1 8
+'acos' 3 1 9
+'acos' 3 1 10
+'acos' 3 1 11
+'acos' 3 1 12
+'acos' 3 1 13
+'acos' 3 1 14
+'acos' 3 1 15
+'acos' 3 1 16
+'acos' 3 1 17
+'acos' 3 1 18
+'acos' 3 1 19
+'acos' 3 1 20
+'atan' 1 1 1
+'atan' 1 1 2
+'atan' 1 1 3
+'atan' 1 1 4
+'atan' 1 1 5
+'atan' 1 1 6
+'atan' 1 1 7
+'atan' 1 1 8
+'atan' 1 1 9
+'atan' 1 1 10
+'atan' 1 1 11
+'atan' 1 1 12
+'atan' 1 1 13
+'atan' 1 1 14
+'atan' 1 1 15
+'atan' 1 1 16
+'atan' 1 1 17
+'atan' 1 1 18
+'atan' 1 1 19
+'atan' 1 1 20
+'atan' 2 1 1
+'atan' 2 1 2
+'atan' 2 1 3
+'atan' 2 1 4
+'atan' 2 1 5
+'atan' 2 1 6
+'atan' 2 1 7
+'atan' 2 1 8
+'atan' 2 1 9
+'atan' 2 1 10
+'atan' 2 1 11
+'atan' 2 1 12
+'atan' 2 1 13
+'atan' 2 1 14
+'atan' 2 1 15
+'atan' 2 1 16
+'atan' 2 1 17
+'atan' 2 1 18
+'atan' 2 1 19
+'atan' 2 1 20
+'atan' 3 1 1
+'atan' 3 1 2
+'atan' 3 1 3
+'atan' 3 1 4
+'atan' 3 1 5
+'atan' 3 1 6
+'atan' 3 1 7
+'atan' 3 1 8
+'atan' 3 1 9
+'atan' 3 1 10
+'atan' 3 1 11
+'atan' 3 1 12
+'atan' 3 1 13
+'atan' 3 1 14
+'atan' 3 1 15
+'atan' 3 1 16
+'atan' 3 1 17
+'atan' 3 1 18
+'atan' 3 1 19
+'atan' 3 1 20
+'sinh' 1 1 1
+'sinh' 1 1 2
+'sinh' 1 1 3
+'sinh' 1 1 4
+'sinh' 1 1 5
+'sinh' 1 1 6
+'sinh' 1 1 7
+'sinh' 1 1 8
+'sinh' 1 1 9
+'sinh' 1 1 10
+'sinh' 1 1 11
+'sinh' 1 1 12
+'sinh' 1 1 13
+'sinh' 1 1 14
+'sinh' 1 1 15
+'sinh' 1 1 16
+'sinh' 1 1 17
+'sinh' 1 1 18
+'sinh' 1 1 19
+'sinh' 1 1 20
+'cosh' 1 1 1
+'cosh' 1 1 2
+'cosh' 1 1 3
+'cosh' 1 1 4
+'cosh' 1 1 5
+'cosh' 1 1 6
+'cosh' 1 1 7
+'cosh' 1 1 8
+'cosh' 1 1 9
+'cosh' 1 1 10
+'cosh' 1 1 11
+'cosh' 1 1 12
+'cosh' 1 1 13
+'cosh' 1 1 14
+'cosh' 1 1 15
+'cosh' 1 1 16
+'cosh' 1 1 17
+'cosh' 1 1 18
+'cosh' 1 1 19
+'cosh' 1 1 20
+'tanh' 1 1 1
+'tanh' 1 1 2
+'tanh' 1 1 3
+'tanh' 1 1 4
+'tanh' 1 1 5
+'tanh' 1 1 6
+'tanh' 1 1 7
+'tanh' 1 1 8
+'tanh' 1 1 9
+'tanh' 1 1 10
+'tanh' 1 1 11
+'tanh' 1 1 12
+'tanh' 1 1 13
+'tanh' 1 1 14
+'tanh' 1 1 15
+'tanh' 1 1 16
+'tanh' 1 1 17
+'tanh' 1 1 18
+'tanh' 1 1 19
+'tanh' 1 1 20
+'asinh' 1 1 1
+'asinh' 1 1 2
+'asinh' 1 1 3
+'asinh' 1 1 4
+'asinh' 1 1 5
+'asinh' 1 1 6
+'asinh' 1 1 7
+'asinh' 1 1 8
+'asinh' 1 1 9
+'asinh' 1 1 10
+'asinh' 1 1 11
+'asinh' 1 1 12
+'asinh' 1 1 13
+'asinh' 1 1 14
+'asinh' 1 1 15
+'asinh' 1 1 16
+'asinh' 1 1 17
+'asinh' 1 1 18
+'asinh' 1 1 19
+'asinh' 1 1 20
+'acosh' 1 1 1
+'acosh' 1 1 2
+'acosh' 1 1 3
+'acosh' 1 1 4
+'acosh' 1 1 5
+'acosh' 1 1 6
+'acosh' 1 1 7
+'acosh' 1 1 8
+'acosh' 1 1 9
+'acosh' 1 1 10
+'acosh' 1 1 11
+'acosh' 1 1 12
+'acosh' 1 1 13
+'acosh' 1 1 14
+'acosh' 1 1 15
+'acosh' 1 1 16
+'acosh' 1 1 17
+'acosh' 1 1 18
+'acosh' 1 1 19
+'acosh' 1 1 20
+'atanh' 1 1 1
+'atanh' 1 1 2
+'atanh' 1 1 3
+'atanh' 1 1 4
+'atanh' 1 1 5
+'atanh' 1 1 6
+'atanh' 1 1 7
+'atanh' 1 1 8
+'atanh' 1 1 9
+'atanh' 1 1 10
+'atanh' 1 1 11
+'atanh' 1 1 12
+'atanh' 1 1 13
+'atanh' 1 1 14
+'atanh' 1 1 15
+'atanh' 1 1 16
+'atanh' 1 1 17
+'atanh' 1 1 18
+'atanh' 1 1 19
+'atanh' 1 1 20
+'re' 1 1 1
+'re' 1 1 2
+'re' 1 1 3
+'re' 1 1 4
+'re' 1 1 5
+'re' 1 1 6
+'re' 1 1 7
+'re' 1 1 8
+'re' 1 1 9
+'re' 1 1 10
+'re' 1 1 11
+'re' 1 1 12
+'re' 1 1 13
+'re' 1 1 14
+'re' 1 1 15
+'re' 1 1 16
+'re' 1 1 17
+'re' 1 1 18
+'re' 1 1 19
+'re' 1 1 20
+'im' 1 1 1
+'im' 1 1 2
+'im' 1 1 3
+'im' 1 1 4
+'im' 1 1 5
+'im' 1 1 6
+'im' 1 1 7
+'im' 1 1 8
+'im' 1 1 9
+'im' 1 1 10
+'im' 1 1 11
+'im' 1 1 12
+'im' 1 1 13
+'im' 1 1 14
+'im' 1 1 15
+'im' 1 1 16
+'im' 1 1 17
+'im' 1 1 18
+'im' 1 1 19
+'im' 1 1 20
+'abs' 1 1 1
+'abs' 1 1 2
+'abs' 1 1 3
+'abs' 1 1 4
+'abs' 1 1 5
+'abs' 1 1 6
+'abs' 1 1 7
+'abs' 1 1 8
+'abs' 1 1 9
+'abs' 1 1 10
+'abs' 1 1 11
+'abs' 1 1 12
+'abs' 1 1 13
+'abs' 1 1 14
+'abs' 1 1 15
+'abs' 1 1 16
+'abs' 1 1 17
+'abs' 1 1 18
+'abs' 1 1 19
+'abs' 1 1 20
+'arg' 1 1 1
+'arg' 1 1 2
+'arg' 1 1 3
+'arg' 1 1 4
+'arg' 1 1 5
+'arg' 1 1 6
+'arg' 1 1 7
+'arg' 1 1 8
+'arg' 1 1 9
+'arg' 1 1 10
+'arg' 1 1 11
+'arg' 1 1 12
+'arg' 1 1 13
+'arg' 1 1 14
+'arg' 1 1 15
+'arg' 1 1 16
+'arg' 1 1 17
+'arg' 1 1 18
+'arg' 1 1 19
+'arg' 1 1 20
+'arg' 2 1 1
+'arg' 2 1 2
+'arg' 2 1 3
+'arg' 2 1 4
+'arg' 2 1 5
+'arg' 2 1 6
+'arg' 2 1 7
+'arg' 2 1 8
+'arg' 2 1 9
+'arg' 2 1 10
+'arg' 2 1 11
+'arg' 2 1 12
+'arg' 2 1 13
+'arg' 2 1 14
+'arg' 2 1 15
+'arg' 2 1 16
+'arg' 2 1 17
+'arg' 2 1 18
+'arg' 2 1 19
+'arg' 2 1 20
+'arg' 3 1 1
+'arg' 3 1 2
+'arg' 3 1 3
+'arg' 3 1 4
+'arg' 3 1 5
+'arg' 3 1 6
+'arg' 3 1 7
+'arg' 3 1 8
+'arg' 3 1 9
+'arg' 3 1 10
+'arg' 3 1 11
+'arg' 3 1 12
+'arg' 3 1 13
+'arg' 3 1 14
+'arg' 3 1 15
+'arg' 3 1 16
+'arg' 3 1 17
+'arg' 3 1 18
+'arg' 3 1 19
+'arg' 3 1 20
+'conj' 1 1 1
+'conj' 1 1 2
+'conj' 1 1 3
+'conj' 1 1 4
+'conj' 1 1 5
+'conj' 1 1 6
+'conj' 1 1 7
+'conj' 1 1 8
+'conj' 1 1 9
+'conj' 1 1 10
+'conj' 1 1 11
+'conj' 1 1 12
+'conj' 1 1 13
+'conj' 1 1 14
+'conj' 1 1 15
+'conj' 1 1 16
+'conj' 1 1 17
+'conj' 1 1 18
+'conj' 1 1 19
+'conj' 1 1 20
+'cis' 1 1 1
+'cis' 1 1 2
+'cis' 1 1 3
+'cis' 1 1 4
+'cis' 1 1 5
+'cis' 1 1 6
+'cis' 1 1 7
+'cis' 1 1 8
+'cis' 1 1 9
+'cis' 1 1 10
+'cis' 1 1 11
+'cis' 1 1 12
+'cis' 1 1 13
+'cis' 1 1 14
+'cis' 1 1 15
+'cis' 1 1 16
+'cis' 1 1 17
+'cis' 1 1 18
+'cis' 1 1 19
+'cis' 1 1 20
+'cis' 2 1 1
+'cis' 2 1 2
+'cis' 2 1 3
+'cis' 2 1 4
+'cis' 2 1 5
+'cis' 2 1 6
+'cis' 2 1 7
+'cis' 2 1 8
+'cis' 2 1 9
+'cis' 2 1 10
+'cis' 2 1 11
+'cis' 2 1 12
+'cis' 2 1 13
+'cis' 2 1 14
+'cis' 2 1 15
+'cis' 2 1 16
+'cis' 2 1 17
+'cis' 2 1 18
+'cis' 2 1 19
+'cis' 2 1 20
+'cis' 3 1 1
+'cis' 3 1 2
+'cis' 3 1 3
+'cis' 3 1 4
+'cis' 3 1 5
+'cis' 3 1 6
+'cis' 3 1 7
+'cis' 3 1 8
+'cis' 3 1 9
+'cis' 3 1 10
+'cis' 3 1 11
+'cis' 3 1 12
+'cis' 3 1 13
+'cis' 3 1 14
+'cis' 3 1 15
+'cis' 3 1 16
+'cis' 3 1 17
+'cis' 3 1 18
+'cis' 3 1 19
+'cis' 3 1 20
+'floor' 1 1 1
+'floor' 1 1 2
+'floor' 1 1 3
+'floor' 1 1 4
+'floor' 1 1 5
+'floor' 1 1 6
+'floor' 1 1 7
+'floor' 1 1 8
+'floor' 1 1 9
+'floor' 1 1 10
+'floor' 1 1 11
+'floor' 1 1 12
+'floor' 1 1 13
+'floor' 1 1 14
+'floor' 1 1 15
+'floor' 1 1 16
+'floor' 1 1 17
+'floor' 1 1 18
+'floor' 1 1 19
+'floor' 1 1 20
+'ceil' 1 1 1
+'ceil' 1 1 2
+'ceil' 1 1 3
+'ceil' 1 1 4
+'ceil' 1 1 5
+'ceil' 1 1 6
+'ceil' 1 1 7
+'ceil' 1 1 8
+'ceil' 1 1 9
+'ceil' 1 1 10
+'ceil' 1 1 11
+'ceil' 1 1 12
+'ceil' 1 1 13
+'ceil' 1 1 14
+'ceil' 1 1 15
+'ceil' 1 1 16
+'ceil' 1 1 17
+'ceil' 1 1 18
+'ceil' 1 1 19
+'ceil' 1 1 20
+'round' 1 1 1
+'round' 1 1 2
+'round' 1 1 3
+'round' 1 1 4
+'round' 1 1 5
+'round' 1 1 6
+'round' 1 1 7
+'round' 1 1 8
+'round' 1 1 9
+'round' 1 1 10
+'round' 1 1 11
+'round' 1 1 12
+'round' 1 1 13
+'round' 1 1 14
+'round' 1 1 15
+'round' 1 1 16
+'round' 1 1 17
+'round' 1 1 18
+'round' 1 1 19
+'round' 1 1 20
+'trunc' 1 1 1
+'trunc' 1 1 2
+'trunc' 1 1 3
+'trunc' 1 1 4
+'trunc' 1 1 5
+'trunc' 1 1 6
+'trunc' 1 1 7
+'trunc' 1 1 8
+'trunc' 1 1 9
+'trunc' 1 1 10
+'trunc' 1 1 11
+'trunc' 1 1 12
+'trunc' 1 1 13
+'trunc' 1 1 14
+'trunc' 1 1 15
+'trunc' 1 1 16
+'trunc' 1 1 17
+'trunc' 1 1 18
+'trunc' 1 1 19
+'trunc' 1 1 20
+'frac' 1 1 1
+'frac' 1 1 2
+'frac' 1 1 3
+'frac' 1 1 4
+'frac' 1 1 5
+'frac' 1 1 6
+'frac' 1 1 7
+'frac' 1 1 8
+'frac' 1 1 9
+'frac' 1 1 10
+'frac' 1 1 11
+'frac' 1 1 12
+'frac' 1 1 13
+'frac' 1 1 14
+'frac' 1 1 15
+'frac' 1 1 16
+'frac' 1 1 17
+'frac' 1 1 18
+'frac' 1 1 19
+'frac' 1 1 20
+'sign' 1 1 1
+'sign' 1 1 2
+'sign' 1 1 3
+'sign' 1 1 4
+'sign' 1 1 5
+'sign' 1 1 6
+'sign' 1 1 7
+'sign' 1 1 8
+'sign' 1 1 9
+'sign' 1 1 10
+'sign' 1 1 11
+'sign' 1 1 12
+'sign' 1 1 13
+'sign' 1 1 14
+'sign' 1 1 15
+'sign' 1 1 16
+'sign' 1 1 17
+'sign' 1 1 18
+'sign' 1 1 19
+'sign' 1 1 20
+'isprime' 1 1 1
+'isprime' 1 1 2
+'isprime' 1 1 3
+'isprime' 1 1 4
+'isprime' 1 1 5
+'isprime' 1 1 6
+'isprime' 1 1 7
+'isprime' 1 1 8
+'isprime' 1 1 9
+'isprime' 1 1 10
+'isprime' 1 1 11
+'isprime' 1 1 12
+'isprime' 1 1 13
+'isprime' 1 1 14
+'isprime' 1 1 15
+'isprime' 1 1 16
+'isprime' 1 1 17
+'isprime' 1 1 18
+'isprime' 1 1 19
+'isprime' 1 1 20
+'gamma' 1 1 1
+'gamma' 1 1 2
+'gamma' 1 1 3
+'gamma' 1 1 4
+'gamma' 1 1 5
+'gamma' 1 1 6
+'gamma' 1 1 7
+'gamma' 1 1 8
+'gamma' 1 1 9
+'gamma' 1 1 10
+'gamma' 1 1 11
+'gamma' 1 1 12
+'gamma' 1 1 13
+'gamma' 1 1 14
+'gamma' 1 1 15
+'gamma' 1 1 16
+'gamma' 1 1 17
+'gamma' 1 1 18
+'gamma' 1 1 19
+'gamma' 1 1 20
+'lgamma' 1 1 1
+'lgamma' 1 1 2
+'lgamma' 1 1 3
+'lgamma' 1 1 4
+'lgamma' 1 1 5
+'lgamma' 1 1 6
+'lgamma' 1 1 7
+'lgamma' 1 1 8
+'lgamma' 1 1 9
+'lgamma' 1 1 10
+'lgamma' 1 1 11
+'lgamma' 1 1 12
+'lgamma' 1 1 13
+'lgamma' 1 1 14
+'lgamma' 1 1 15
+'lgamma' 1 1 16
+'lgamma' 1 1 17
+'lgamma' 1 1 18
+'lgamma' 1 1 19
+'lgamma' 1 1 20
+'erf' 1 1 1
+'erf' 1 1 2
+'erf' 1 1 3
+'erf' 1 1 4
+'erf' 1 1 5
+'erf' 1 1 6
+'erf' 1 1 7
+'erf' 1 1 8
+'erf' 1 1 9
+'erf' 1 1 10
+'erf' 1 1 11
+'erf' 1 1 12
+'erf' 1 1 13
+'erf' 1 1 14
+'erf' 1 1 15
+'erf' 1 1 16
+'erf' 1 1 17
+'erf' 1 1 18
+'erf' 1 1 19
+'erf' 1 1 20
+'erfc' 1 1 1
+'erfc' 1 1 2
+'erfc' 1 1 3
+'erfc' 1 1 4
+'erfc' 1 1 5
+'erfc' 1 1 6
+'erfc' 1 1 7
+'erfc' 1 1 8
+'erfc' 1 1 9
+'erfc' 1 1 10
+'erfc' 1 1 11
+'erfc' 1 1 12
+'erfc' 1 1 13
+'erfc' 1 1 14
+'erfc' 1 1 15
+'erfc' 1 1 16
+'erfc' 1 1 17
+'erfc' 1 1 18
+'erfc' 1 1 19
+'erfc' 1 1 20
+'log' 1 2 1 1
+'log' 1 2 1 2
+'log' 1 2 1 3
+'log' 1 2 1 4
+'log' 1 2 1 5
+'log' 1 2 1 6
+'log' 1 2 1 8
+'log' 1 2 1 10
+'log' 1 2 1 12
+'log' 1 2 1 13
+'log' 1 2 1 15
+'log' 1 2 2 1
+'log' 1 2 2 2
+'log' 1 2 2 3
+'log' 1 2 2 4
+'log' 1 2 2 5
+'log' 1 2 2 6
+'log' 1 2 2 8
+'log' 1 2 2 10
+'log' 1 2 2 12
+'log' 1 2 2 13
+'log' 1 2 2 15
+'log' 1 2 3 1
+'log' 1 2 3 2
+'log' 1 2 3 3
+'log' 1 2 3 4
+'log' 1 2 3 5
+'log' 1 2 3 6
+'log' 1 2 3 8
+'log' 1 2 3 10
+'log' 1 2 3 12
+'log' 1 2 3 13
+'log' 1 2 3 15
+'log' 1 2 4 1
+'log' 1 2 4 2
+'log' 1 2 4 3
+'log' 1 2 4 4
+'log' 1 2 4 5
+'log' 1 2 4 6
+'log' 1 2 4 8
+'log' 1 2 4 10
+'log' 1 2 4 12
+'log' 1 2 4 13
+'log' 1 2 4 15
+'log' 1 2 5 1
+'log' 1 2 5 2
+'log' 1 2 5 3
+'log' 1 2 5 4
+'log' 1 2 5 5
+'log' 1 2 5 6
+'log' 1 2 5 8
+'log' 1 2 5 10
+'log' 1 2 5 12
+'log' 1 2 5 13
+'log' 1 2 5 15
+'log' 1 2 6 1
+'log' 1 2 6 2
+'log' 1 2 6 3
+'log' 1 2 6 4
+'log' 1 2 6 5
+'log' 1 2 6 6
+'log' 1 2 6 8
+'log' 1 2 6 10
+'log' 1 2 6 12
+'log' 1 2 6 13
+'log' 1 2 6 15
+'log' 1 2 8 1
+'log' 1 2 8 2
+'log' 1 2 8 3
+'log' 1 2 8 4
+'log' 1 2 8 5
+'log' 1 2 8 6
+'log' 1 2 8 8
+'log' 1 2 8 10
+'log' 1 2 8 12
+'log' 1 2 8 13
+'log' 1 2 8 15
+'log' 1 2 10 1
+'log' 1 2 10 2
+'log' 1 2 10 3
+'log' 1 2 10 4
+'log' 1 2 10 5
+'log' 1 2 10 6
+'log' 1 2 10 8
+'log' 1 2 10 10
+'log' 1 2 10 12
+'log' 1 2 10 13
+'log' 1 2 10 15
+'log' 1 2 12 1
+'log' 1 2 12 2
+'log' 1 2 12 3
+'log' 1 2 12 4
+'log' 1 2 12 5
+'log' 1 2 12 6
+'log' 1 2 12 8
+'log' 1 2 12 10
+'log' 1 2 12 12
+'log' 1 2 12 13
+'log' 1 2 12 15
+'log' 1 2 13 1
+'log' 1 2 13 2
+'log' 1 2 13 3
+'log' 1 2 13 4
+'log' 1 2 13 5
+'log' 1 2 13 6
+'log' 1 2 13 8
+'log' 1 2 13 10
+'log' 1 2 13 12
+'log' 1 2 13 13
+'log' 1 2 13 15
+'log' 1 2 15 1
+'log' 1 2 15 2
+'log' 1 2 15 3
+'log' 1 2 15 4
+'log' 1 2 15 5
+'log' 1 2 15 6
+'log' 1 2 15 8
+'log' 1 2 15 10
+'log' 1 2 15 12
+'log' 1 2 15 13
+'log' 1 2 15 15
+'atan2' 2 2 1 1
+'atan2' 2 2 1 2
+'atan2' 2 2 1 3
+'atan2' 2 2 1 4
+'atan2' 2 2 1 5
+'atan2' 2 2 1 6
+'atan2' 2 2 1 8
+'atan2' 2 2 1 10
+'atan2' 2 2 1 12
+'atan2' 2 2 1 13
+'atan2' 2 2 1 15
+'atan2' 2 2 2 1
+'atan2' 2 2 2 2
+'atan2' 2 2 2 3
+'atan2' 2 2 2 4
+'atan2' 2 2 2 5
+'atan2' 2 2 2 6
+'atan2' 2 2 2 8
+'atan2' 2 2 2 10
+'atan2' 2 2 2 12
+'atan2' 2 2 2 13
+'atan2' 2 2 2 15
+'atan2' 2 2 3 1
+'atan2' 2 2 3 2
+'atan2' 2 2 3 3
+'atan2' 2 2 3 4
+'atan2' 2 2 3 5
+'atan2' 2 2 3 6
+'atan2' 2 2 3 8
+'atan2' 2 2 3 10
+'atan2' 2 2 3 12
+'atan2' 2 2 3 13
+'atan2' 2 2 3 15
+'atan2' 2 2 4 1
+'atan2' 2 2 4 2
+'atan2' 2 2 4 3
+'atan2' 2 2 4 4
+'atan2' 2 2 4 5
+'atan2' 2 2 4 6
+'atan2' 2 2 4 8
+'atan2' 2 2 4 10
+'atan2' 2 2 4 12
+'atan2' 2 2 4 13
+'atan2' 2 2 4 15
+'atan2' 2 2 5 1
+'atan2' 2 2 5 2
+'atan2' 2 2 5 3
+'atan2' 2 2 5 4
+'atan2' 2 2 5 5
+'atan2' 2 2 5 6
+'atan2' 2 2 5 8
+'atan2' 2 2 5 10
+'atan2' 2 2 5 12
+'atan2' 2 2 5 13
+'atan2' 2 2 5 15
+'atan2' 2 2 6 1
+'atan2' 2 2 6 2
+'atan2' 2 2 6 3
+'atan2' 2 2 6 4
+'atan2' 2 2 6 5
+'atan2' 2 2 6 6
+'atan2' 2 2 6 8
+'atan2' 2 2 6 10
+'atan2' 2 2 6 12
+'atan2' 2 2 6 13
+'atan2' 2 2 6 15
+'atan2' 2 2 8 1
+'atan2' 2 2 8 2
+'atan2' 2 2 8 3
+'atan2' 2 2 8 4
+'atan2' 2 2 8 5
+'atan2' 2 2 8 6
+'atan2' 2 2 8 8
+'atan2' 2 2 8 10
+'atan2' 2 2 8 12
+'atan2' 2 2 8 13
+'atan2' 2 2 8 15
+'atan2' 2 2 10 1
+'atan2' 2 2 10 2
+'atan2' 2 2 10 3
+'atan2' 2 2 10 4
+'atan2' 2 2 10 5
+'atan2' 2 2 10 6
+'atan2' 2 2 10 8
+'atan2' 2 2 10 10
+'atan2' 2 2 10 12
+'atan2' 2 2 10 13
+'atan2' 2 2 10 15
+'atan2' 2 2 12 1
+'atan2' 2 2 12 2
+'atan2' 2 2 12 3
+'atan2' 2 2 12 4
+'atan2' 2 2 12 5
+'atan2' 2 2 12 6
+'atan2' 2 2 12 8
+'atan2' 2 2 12 10
+'atan2' 2 2 12 12
+'atan2' 2 2 12 13
+'atan2' 2 2 12 15
+'atan2' 2 2 13 1
+'atan2' 2 2 13 2
+'atan2' 2 2 13 3
+'atan2' 2 2 13 4
+'atan2' 2 2 13 5
+'atan2' 2 2 13 6
+'atan2' 2 2 13 8
+'atan2' 2 2 13 10
+'atan2' 2 2 13 12
+'atan2' 2 2 13 13
+'atan2' 2 2 13 15
+'atan2' 2 2 15 1
+'atan2' 2 2 15 2
+'atan2' 2 2 15 3
+'atan2' 2 2 15 4
+'atan2' 2 2 15 5
+'atan2' 2 2 15 6
+'atan2' 2 2 15 8
+'atan2' 2 2 15 10
+'atan2' 2 2 15 12
+'atan2' 2 2 15 13
+'atan2' 2 2 15 15
+'polar' 2 2 1 1
+'polar' 2 2 1 2
+'polar' 2 2 1 3
+'polar' 2 2 1 4
+'polar' 2 2 1 5
+'polar' 2 2 1 6
+'polar' 2 2 1 8
+'polar' 2 2 1 10
+'polar' 2 2 1 12
+'polar' 2 2 1 13
+'polar' 2 2 1 15
+'polar' 2 2 2 1
+'polar' 2 2 2 2
+'polar' 2 2 2 3
+'polar' 2 2 2 4
+'polar' 2 2 2 5
+'polar' 2 2 2 6
+'polar' 2 2 2 8
+'polar' 2 2 2 10
+'polar' 2 2 2 12
+'polar' 2 2 2 13
+'polar' 2 2 2 15
+'polar' 2 2 3 1
+'polar' 2 2 3 2
+'polar' 2 2 3 3
+'polar' 2 2 3 4
+'polar' 2 2 3 5
+'polar' 2 2 3 6
+'polar' 2 2 3 8
+'polar' 2 2 3 10
+'polar' 2 2 3 12
+'polar' 2 2 3 13
+'polar' 2 2 3 15
+'polar' 2 2 4 1
+'polar' 2 2 4 2
+'polar' 2 2 4 3
+'polar' 2 2 4 4
+'polar' 2 2 4 5
+'polar' 2 2 4 6
+'polar' 2 2 4 8
+'polar' 2 2 4 10
+'polar' 2 2 4 12
+'polar' 2 2 4 13
+'polar' 2 2 4 15
+'polar' 2 2 5 1
+'polar' 2 2 5 2
+'polar' 2 2 5 3
+'polar' 2 2 5 4
+'polar' 2 2 5 5
+'polar' 2 2 5 6
+'polar' 2 2 5 8
+'polar' 2 2 5 10
+'polar' 2 2 5 12
+'polar' 2 2 5 13
+'polar' 2 2 5 15
+'polar' 2 2 6 1
+'polar' 2 2 6 2
+'polar' 2 2 6 3
+'polar' 2 2 6 4
+'polar' 2 2 6 5
+'polar' 2 2 6 6
+'polar' 2 2 6 8
+'polar' 2 2 6 10
+'polar' 2 2 6 12
+'polar' 2 2 6 13
+'polar' 2 2 6 15
+'polar' 2 2 8 1
+'polar' 2 2 8 2
+'polar' 2 2 8 3
+'polar' 2 2 8 4
+'polar' 2 2 8 5
+'polar' 2 2 8 6
+'polar' 2 2 8 8
+'polar' 2 2 8 10
+'polar' 2 2 8 12
+'polar' 2 2 8 13
+'polar' 2 2 8 15
+'polar' 2 2 10 1
+'polar' 2 2 10 2
+'polar' 2 2 10 3
+'polar' 2 2 10 4
+'polar' 2 2 10 5
+'polar' 2 2 10 6
+'polar' 2 2 10 8
+'polar' 2 2 10 10
+'polar' 2 2 10 12
+'polar' 2 2 10 13
+'polar' 2 2 10 15
+'polar' 2 2 12 1
+'polar' 2 2 12 2
+'polar' 2 2 12 3
+'polar' 2 2 12 4
+'polar' 2 2 12 5
+'polar' 2 2 12 6
+'polar' 2 2 12 8
+'polar' 2 2 12 10
+'polar' 2 2 12 12
+'polar' 2 2 12 13
+'polar' 2 2 12 15
+'polar' 2 2 13 1
+'polar' 2 2 13 2
+'polar' 2 2 13 3
+'polar' 2 2 13 4
+'polar' 2 2 13 5
+'polar' 2 2 13 6
+'polar' 2 2 13 8
+'polar' 2 2 13 10
+'polar' 2 2 13 12
+'polar' 2 2 13 13
+'polar' 2 2 13 15
+'polar' 2 2 15 1
+'polar' 2 2 15 2
+'polar' 2 2 15 3
+'polar' 2 2 15 4
+'polar' 2 2 15 5
+'polar' 2 2 15 6
+'polar' 2 2 15 8
+'polar' 2 2 15 10
+'polar' 2 2 15 12
+'polar' 2 2 15 13
+'polar' 2 2 15 15
+'gcd' 1 2 1 1
+'gcd' 1 2 1 2
+'gcd' 1 2 1 3
+'gcd' 1 2 1 4
+'gcd' 1 2 1 5
+'gcd' 1 2 1 6
+'gcd' 1 2 1 8
+'gcd' 1 2 1 10
+'gcd' 1 2 1 12
+'gcd' 1 2 1 13
+'gcd' 1 2 1 15
+'gcd' 1 2 2 1
+'gcd' 1 2 2 2
+'gcd' 1 2 2 3
+'gcd' 1 2 2 4
+'gcd' 1 2 2 5
+'gcd' 1 2 2 6
+'gcd' 1 2 2 8
+'gcd' 1 2 2 10
+'gcd' 1 2 2 12
+'gcd' 1 2 2 13
+'gcd' 1 2 2 15
+'gcd' 1 2 3 1
+'gcd' 1 2 3 2
+'gcd' 1 2 3 3
+'gcd' 1 2 3 4
+'gcd' 1 2 3 5
+'gcd' 1 2 3 6
+'gcd' 1 2 3 8
+'gcd' 1 2 3 10
+'gcd' 1 2 3 12
+'gcd' 1 2 3 13
+'gcd' 1 2 3 15
+'gcd' 1 2 4 1
+'gcd' 1 2 4 2
+'gcd' 1 2 4 3
+'gcd' 1 2 4 4
+'gcd' 1 2 4 5
+'gcd' 1 2 4 6
+'gcd' 1 2 4 8
+'gcd' 1 2 4 10
+'gcd' 1 2 4 12
+'gcd' 1 2 4 13
+'gcd' 1 2 4 15
+'gcd' 1 2 5 1
+'gcd' 1 2 5 2
+'gcd' 1 2 5 3
+'gcd' 1 2 5 4
+'gcd' 1 2 5 5
+'gcd' 1 2 5 6
+'gcd' 1 2 5 8
+'gcd' 1 2 5 10
+'gcd' 1 2 5 12
+'gcd' 1 2 5 13
+'gcd' 1 2 5 15
+'gcd' 1 2 6 1
+'gcd' 1 2 6 2
+'gcd' 1 2 6 3
+'gcd' 1 2 6 4
+'gcd' 1 2 6 5
+'gcd' 1 2 6 6
+'gcd' 1 2 6 8
+'gcd' 1 2 6 10
+'gcd' 1 2 6 12
+'gcd' 1 2 6 13
+'gcd' 1 2 6 15
+'gcd' 1 2 8 1
+'gcd' 1 2 8 2
+'gcd' 1 2 8 3
+'gcd' 1 2 8 4
+'gcd' 1 2 8 5
+'gcd' 1 2 8 6
+'gcd' 1 2 8 8
+'gcd' 1 2 8 10
+'gcd' 1 2 8 12
+'gcd' 1 2 8 13
+'gcd' 1 2 8 15
+'gcd' 1 2 10 1
+'gcd' 1 2 10 2
+'gcd' 1 2 10 3
+'gcd' 1 2 10 4
+'gcd' 1 2 10 5
+'gcd' 1 2 10 6
+'gcd' 1 2 10 8
+'gcd' 1 2 10 10
+'gcd' 1 2 10 12
+'gcd' 1 2 10 13
+'gcd' 1 2 10 15
+'gcd' 1 2 12 1
+'gcd' 1 2 12 2
+'gcd' 1 2 12 3
+'gcd' 1 2 12 4
+'gcd' 1 2 12 5
+'gcd' 1 2 12 6
+'gcd' 1 2 12 8
+'gcd' 1 2 12 10
+'gcd' 1 2 12 12
+'gcd' 1 2 12 13
+'gcd' 1 2 12 15
+'gcd' 1 2 13 1
+'gcd' 1 2 13 2
+'gcd' 1 2 13 3
+'gcd' 1 2 13 4
+'gcd' 1 2 13 5
+'gcd' 1 2 13 6
+'gcd' 1 2 13 8
+'gcd' 1 2 13 10
+'gcd' 1 2 13 12
+'gcd' 1 2 13 13
+'gcd' 1 2 13 15
+'gcd' 1 2 15 1
+'gcd' 1 2 15 2
+'gcd' 1 2 15 3
+'gcd' 1 2 15 4
+'gcd' 1 2 15 5
+'gcd' 1 2 15 6
+'gcd' 1 2 15 8
+'gcd' 1 2 15 10
+'gcd' 1 2 15 12
+'gcd' 1 2 15 13
+'gcd' 1 2 15 15
+'lcm' 1 2 1 1
+'lcm' 1 2 1 2
+'lcm' 1 2 1 3
+'lcm' 1 2 1 4
+'lcm' 1 2 1 5
+'lcm' 1 2 1 6
+'lcm' 1 2 1 8
+'lcm' 1 2 1 10
+'lcm' 1 2 1 12
+'lcm' 1 2 1 13
+'lcm' 1 2 1 15
+'lcm' 1 2 2 1
+'lcm' 1 2 2 2
+'lcm' 1 2 2 3
+'lcm' 1 2 2 4
+'lcm' 1 2 2 5
+'lcm' 1 2 2 6
+'lcm' 1 2 2 8
+'lcm' 1 2 2 10
+'lcm' 1 2 2 12
+'lcm' 1 2 2 13
+'lcm' 1 2 2 15
+'lcm' 1 2 3 1
+'lcm' 1 2 3 2
+'lcm' 1 2 3 3
+'lcm' 1 2 3 4
+'lcm' 1 2 3 5
+'lcm' 1 2 3 6
+'lcm' 1 2 3 8
+'lcm' 1 2 3 10
+'lcm' 1 2 3 12
+'lcm' 1 2 3 13
+'lcm' 1 2 3 15
+'lcm' 1 2 4 1
+'lcm' 1 2 4 2
+'lcm' 1 2 4 3
+'lcm' 1 2 4 4
+'lcm' 1 2 4 5
+'lcm' 1 2 4 6
+'lcm' 1 2 4 8
+'lcm' 1 2 4 10
+'lcm' 1 2 4 12
+'lcm' 1 2 4 13
+'lcm' 1 2 4 15
+'lcm' 1 2 5 1
+'lcm' 1 2 5 2
+'lcm' 1 2 5 3
+'lcm' 1 2 5 4
+'lcm' 1 2 5 5
+'lcm' 1 2 5 6
+'lcm' 1 2 5 8
+'lcm' 1 2 5 10
+'lcm' 1 2 5 12
+'lcm' 1 2 5 13
+'lcm' 1 2 5 15
+'lcm' 1 2 6 1
+'lcm' 1 2 6 2
+'lcm' 1 2 6 3
+'lcm' 1 2 6 4
+'lcm' 1 2 6 5
+'lcm' 1 2 6 6
+'lcm' 1 2 6 8
+'lcm' 1 2 6 10
+'lcm' 1 2 6 12
+'lcm' 1 2 6 13
+'lcm' 1 2 6 15
+'lcm' 1 2 8 1
+'lcm' 1 2 8 2
+'lcm' 1 2 8 3
+'lcm' 1 2 8 4
+'lcm' 1 2 8 5
+'lcm' 1 2 8 6
+'lcm' 1 2 8 8
+'lcm' 1 2 8 10
+'lcm' 1 2 8 12
+'lcm' 1 2 8 13
+'lcm' 1 2 8 15
+'lcm' 1 2 10 1
+'lcm' 1 2 10 2
+'lcm' 1 2 10 3
+'lcm' 1 2 10 4
+'lcm' 1 2 10 5
+'lcm' 1 2 10 6
+'lcm' 1 2 10 8
+'lcm' 1 2 10 10
+'lcm' 1 2 10 12
+'lcm' 1 2 10 13
+'lcm' 1 2 10 15
+'lcm' 1 2 12 1
+'lcm' 1 2 12 2
+'lcm' 1 2 12 3
+'lcm' 1 2 12 4
+'lcm' 1 2 12 5
+'lcm' 1 2 12 6
+'lcm' 1 2 12 8
+'lcm' 1 2 12 10
+'lcm' 1 2 12 12
+'lcm' 1 2 12 13
+'lcm' 1 2 12 15
+'lcm' 1 2 13 1
+'lcm' 1 2 13 2
+'lcm' 1 2 13 3
+'lcm' 1 2 13 4
+'lcm' 1 2 13 5
+'lcm' 1 2 13 6
+'lcm' 1 2 13 8
+'lcm' 1 2 13 10
+'lcm' 1 2 13 12
+'lcm' 1 2 13 13
+'lcm' 1 2 13 15
+'lcm' 1 2 15 1
+'lcm' 1 2 15 2
+'lcm' 1 2 15 3
+'lcm' 1 2 15 4
+'lcm' 1 2 15 5
+'lcm' 1 2 15 6
+'lcm' 1 2 15 8
+'lcm' 1 2 15 10
+'lcm' 1 2 15 12
+'lcm' 1 2 15 13
+'lcm' 1 2 15 15
+'ncr' 1 2 1 1
+'ncr' 1 2 1 2
+'ncr' 1 2 1 3
+'ncr' 1 2 1 4
+'ncr' 1 2 1 5
+'ncr' 1 2 1 6
+'ncr' 1 2 1 8
+'ncr' 1 2 1 10
+'ncr' 1 2 1 12
+'ncr' 1 2 1 13
+'ncr' 1 2 1 15
+'ncr' 1 2 2 1
+'ncr' 1 2 2 2
+'ncr' 1 2 2 3
+'ncr' 1 2 2 4
+'ncr' 1 2 2 5
+'ncr' 1 2 2 6
+'ncr' 1 2 2 8
+'ncr' 1 2 2 10
+'ncr' 1 2 2 12
+'ncr' 1 2 2 13
+'ncr' 1 2 2 15
+'ncr' 1 2 3 1
+'ncr' 1 2 3 2
+'ncr' 1 2 3 3
+'ncr' 1 2 3 4
+'ncr' 1 2 3 5
+'ncr' 1 2 3 6
+'ncr' 1 2 3 8
+'ncr' 1 2 3 10
+'ncr' 1 2 3 12
+'ncr' 1 2 3 13
+'ncr' 1 2 3 15
+'ncr' 1 2 4 1
+'ncr' 1 2 4 2
+'ncr' 1 2 4 3
+'ncr' 1 2 4 4
+'ncr' 1 2 4 5
+'ncr' 1 2 4 6
+'ncr' 1 2 4 8
+'ncr' 1 2 4 10
+'ncr' 1 2 4 12
+'ncr' 1 2 4 13
+'ncr' 1 2 4 15
+'ncr' 1 2 5 1
+'ncr' 1 2 5 2
+'ncr' 1 2 5 3
+'ncr' 1 2 5 4
+'ncr' 1 2 5 5
+'ncr' 1 2 5 6
+'ncr' 1 2 5 8
+'ncr' 1 2 5 10
+'ncr' 1 2 5 12
+'ncr' 1 2 5 13
+'ncr' 1 2 5 15
+'ncr' 1 2 6 1
+'ncr' 1 2 6 2
+'ncr' 1 2 6 3
+'ncr' 1 2 6 4
+'ncr' 1 2 6 5
+'ncr' 1 2 6 6
+'ncr' 1 2 6 8
+'ncr' 1 2 6 10
+'ncr' 1 2 6 12
+'ncr' 1 2 6 13
+'ncr' 1 2 6 15
+'ncr' 1 2 8 1
+'ncr' 1 2 8 2
+'ncr' 1 2 8 3
+'ncr' 1 2 8 4
+'ncr' 1 2 8 5
+'ncr' 1 2 8 6
+'ncr' 1 2 8 8
+'ncr' 1 2 8 10
+'ncr' 1 2 8 12
+'ncr' 1 2 8 13
+'ncr' 1 2 8 15
+'ncr' 1 2 10 1
+'ncr' 1 2 10 2
+'ncr' 1 2 10 3
+'ncr' 1 2 10 4
+'ncr' 1 2 10 5
+'ncr' 1 2 10 6
+'ncr' 1 2 10 8
+'ncr' 1 2 10 10
+'ncr' 1 2 10 12
+'ncr' 1 2 10 13
+'ncr' 1 2 10 15
+'ncr' 1 2 12 1
+'ncr' 1 2 12 2
+'ncr' 1 2 12 3
+'ncr' 1 2 12 4
+'ncr' 1 2 12 5
+'ncr' 1 2 12 6
+'ncr' 1 2 12 8
+'ncr' 1 2 12 10
+'ncr' 1 2 12 12
+'ncr' 1 2 12 13
+'ncr' 1 2 12 15
+'ncr' 1 2 13 1
+'ncr' 1 2 13 2
+'ncr' 1 2 13 3
+'ncr' 1 2 13 4
+'ncr' 1 2 13 5
+'ncr' 1 2 13 6
+'ncr' 1 2 13 8
+'ncr' 1 2 13 10
+'ncr' 1 2 13 12
+'ncr' 1 2 13 13
+'ncr' 1 2 13 15
+'ncr' 1 2 15 1
+'ncr' 1 2 15 2
+'ncr' 1 2 15 3
+'ncr' 1 2 15 4
+'ncr' 1 2 15 5
+'ncr' 1 2 15 6
+'ncr' 1 2 15 8
+'ncr' 1 2 15 10
+'ncr' 1 2 15 12
+'ncr' 1 2 15 13
+'ncr' 1 2 15 15
+'npr' 1 2 1 1
+'npr' 1 2 1 2
+'npr' 1 2 1 3
+'npr' 1 2 1 4
+'npr' 1 2 1 5
+'npr' 1 2 1 6
+'npr' 1 2 1 8
+'npr' 1 2 1 10
+'npr' 1 2 1 12
+'npr' 1 2 1 13
+'npr' 1 2 1 15
+'npr' 1 2 2 1
+'npr' 1 2 2 2
+'npr' 1 2 2 3
+'npr' 1 2 2 4
+'npr' 1 2 2 5
+'npr' 1 2 2 6
+'npr' 1 2 2 8
+'npr' 1 2 2 10
+'npr' 1 2 2 12
+'npr' 1 2 2 13
+'npr' 1 2 2 15
+'npr' 1 2 3 1
+'npr' 1 2 3 2
+'npr' 1 2 3 3
+'npr' 1 2 3 4
+'npr' 1 2 3 5
+'npr' 1 2 3 6
+'npr' 1 2 3 8
+'npr' 1 2 3 10
+'npr' 1 2 3 12
+'npr' 1 2 3 13
+'npr' 1 2 3 15
+'npr' 1 2 4 1
+'npr' 1 2 4 2
+'npr' 1 2 4 3
+'npr' 1 2 4 4
+'npr' 1 2 4 5
+'npr' 1 2 4 6
+'npr' 1 2 4 8
+'npr' 1 2 4 10
+'npr' 1 2 4 12
+'npr' 1 2 4 13
+'npr' 1 2 4 15
+'npr' 1 2 5 1
+'npr' 1 2 5 2
+'npr' 1 2 5 3
+'npr' 1 2 5 4
+'npr' 1 2 5 5
+'npr' 1 2 5 6
+'npr' 1 2 5 8
+'npr' 1 2 5 10
+'npr' 1 2 5 12
+'npr' 1 2 5 13
+'npr' 1 2 5 15
+'npr' 1 2 6 1
+'npr' 1 2 6 2
+'npr' 1 2 6 3
+'npr' 1 2 6 4
+'npr' 1 2 6 5
+'npr' 1 2 6 6
+'npr' 1 2 6 8
+'npr' 1 2 6 10
+'npr' 1 2 6 12
+'npr' 1 2 6 13
+'npr' 1 2 6 15
+'npr' 1 2 8 1
+'npr' 1 2 8 2
+'npr' 1 2 8 3
+'npr' 1 2 8 4
+'npr' 1 2 8 5
+'npr' 1 2 8 6
+'npr' 1 2 8 8
+'npr' 1 2 8 10
+'npr' 1 2 8 12
+'npr' 1 2 8 13
+'npr' 1 2 8 15
+'npr' 1 2 10 1
+'npr' 1 2 10 2
+'npr' 1 2 10 3
+'npr' 1 2 10 4
+'npr' 1 2 10 5
+'npr' 1 2 10 6
+'npr' 1 2 10 8
+'npr' 1 2 10 10
+'npr' 1 2 10 12
+'npr' 1 2 10 13
+'npr' 1 2 10 15
+'npr' 1 2 12 1
+'npr' 1 2 12 2
+'npr' 1 2 12 3
+'npr' 1 2 12 4
+'npr' 1 2 12 5
+'npr' 1 2 12 6
+'npr' 1 2 12 8
+'npr' 1 2 12 10
+'npr' 1 2 12 12
+'npr' 1 2 12 13
+'npr' 1 2 12 15
+'npr' 1 2 13 1
+'npr' 1 2 13 2
+'npr' 1 2 13 3
+'npr' 1 2 13 4
+'npr' 1 2 13 5
+'npr' 1 2 13 6
+'npr' 1 2 13 8
+'npr' 1 2 13 10
+'npr' 1 2 13 12
+'npr' 1 2 13 13
+'npr' 1 2 13 15
+'npr' 1 2 15 1
+'npr' 1 2 15 2
+'npr' 1 2 15 3
+'npr' 1 2 15 4
+'npr' 1 2 15 5
+'npr' 1 2 15 6
+'npr' 1 2 15 8
+'npr' 1 2 15 10
+'npr' 1 2 15 12
+'npr' 1 2 15 13
+'npr' 1 2 15 15
+'beta' 1 2 1 1
+'beta' 1 2 1 2
+'beta' 1 2 1 3
+'beta' 1 2 1 4
+'beta' 1 2 1 5
+'beta' 1 2 1 6
+'beta' 1 2 1 8
+'beta' 1 2 1 10
+'beta' 1 2 1 12
+'beta' 1 2 1 13
+'beta' 1 2 1 15
+'beta' 1 2 2 1
+'beta' 1 2 2 2
+'beta' 1 2 2 3
+'beta' 1 2 2 4
+'beta' 1 2 2 5
+'beta' 1 2 2 6
+'beta' 1 2 2 8
+'beta' 1 2 2 10
+'beta' 1 2 2 12
+'beta' 1 2 2 13
+'beta' 1 2 2 15
+'beta' 1 2 3 1
+'beta' 1 2 3 2
+'beta' 1 2 3 3
+'beta' 1 2 3 4
+'beta' 1 2 3 5
+'beta' 1 2 3 6
+'beta' 1 2 3 8
+'beta' 1 2 3 10
+'beta' 1 2 3 12
+'beta' 1 2 3 13
+'beta' 1 2 3 15
+'beta' 1 2 4 1
+'beta' 1 2 4 2
+'beta' 1 2 4 3
+'beta' 1 2 4 4
+'beta' 1 2 4 5
+'beta' 1 2 4 6
+'beta' 1 2 4 8
+'beta' 1 2 4 10
+'beta' 1 2 4 12
+'beta' 1 2 4 13
+'beta' 1 2 4 15
+'beta' 1 2 5 1
+'beta' 1 2 5 2
+'beta' 1 2 5 3
+'beta' 1 2 5 4
+'beta' 1 2 5 5
+'beta' 1 2 5 6
+'beta' 1 2 5 8
+'beta' 1 2 5 10
+'beta' 1 2 5 12
+'beta' 1 2 5 13
+'beta' 1 2 5 15
+'beta' 1 2 6 1
+'beta' 1 2 6 2
+'beta' 1 2 6 3
+'beta' 1 2 6 4
+'beta' 1 2 6 5
+'beta' 1 2 6 6
+'beta' 1 2 6 8
+'beta' 1 2 6 10
+'beta' 1 2 6 12
+'beta' 1 2 6 13
+'beta' 1 2 6 15
+'beta' 1 2 8 1
+'beta' 1 2 8 2
+'beta' 1 2 8 3
+'beta' 1 2 8 4
+'beta' 1 2 8 5
+'beta' 1 2 8 6
+'beta' 1 2 8 8
+'beta' 1 2 8 10
+'beta' 1 2 8 12
+'beta' 1 2 8 13
+'beta' 1 2 8 15
+'beta' 1 2 10 1
+'beta' 1 2 10 2
+'beta' 1 2 10 3
+'beta' 1 2 10 4
+'beta' 1 2 10 5
+'beta' 1 2 10 6
+'beta' 1 2 10 8
+'beta' 1 2 10 10
+'beta' 1 2 10 12
+'beta' 1 2 10 13
+'beta' 1 2 10 15
+'beta' 1 2 12 1
+'beta' 1 2 12 2
+'beta' 1 2 12 3
+'beta' 1 2 12 4
+'beta' 1 2 12 5
+'beta' 1 2 12 6
+'beta' 1 2 12 8
+'beta' 1 2 12 10
+'beta' 1 2 12 12
+'beta' 1 2 12 13
+'beta' 1 2 12 15
+'beta' 1 2 13 1
+'beta' 1 2 13 2
+'beta' 1 2 13 3
+'beta' 1 2 13 4
+'beta' 1 2 13 5
+'beta' 1 2 13 6
+'beta' 1 2 13 8
+'beta' 1 2 13 10
+'beta' 1 2 13 12
+'beta' 1 2 13 13
+'beta' 1 2 13 15
+'beta' 1 2 15 1
+'beta' 1 2 15 2
+'beta' 1 2 15 3
+'beta' 1 2 15 4
+'beta' 1 2 15 5
+'beta' 1 2 15 6
+'beta' 1 2 15 8
+'beta' 1 2 15 10
+'beta' 1 2 15 12
+'beta' 1 2 15 13
+'beta' 1 2 15 15
+'hypot' 1 2 1 1
+'hypot' 1 2 1 2
+'hypot' 1 2 1 3
+'hypot' 1 2 1 4
+'hypot' 1 2 1 5
+'hypot' 1 2 1 6
+'hypot' 1 2 1 8
+'hypot' 1 2 1 10
+'hypot' 1 2 1 12
+'hypot' 1 2 1 13
+'hypot' 1 2 1 15
+'hypot' 1 2 2 1
+'hypot' 1 2 2 2
+'hypot' 1 2 2 3
+'hypot' 1 2 2 4
+'hypot' 1 2 2 5
+'hypot' 1 2 2 6
+'hypot' 1 2 2 8
+'hypot' 1 2 2 10
+'hypot' 1 2 2 12
+'hypot' 1 2 2 13
+'hypot' 1 2 2 15
+'hypot' 1 2 3 1
+'hypot' 1 2 3 2
+'hypot' 1 2 3 3
+'hypot' 1 2 3 4
+'hypot' 1 2 3 5
+'hypot' 1 2 3 6
+'hypot' 1 2 3 8
+'hypot' 1 2 3 10
+'hypot' 1 2 3 12
+'hypot' 1 2 3 13
+'hypot' 1 2 3 15
+'hypot' 1 2 4 1
+'hypot' 1 2 4 2
+'hypot' 1 2 4 3
+'hypot' 1 2 4 4
+'hypot' 1 2 4 5
+'hypot' 1 2 4 6
+'hypot' 1 2 4 8
+'hypot' 1 2 4 10
+'hypot' 1 2 4 12
+'hypot' 1 2 4 13
+'hypot' 1 2 4 15
+'hypot' 1 2 5 1
+'hypot' 1 2 5 2
+'hypot' 1 2 5 3
+'hypot' 1 2 5 4
+'hypot' 1 2 5 5
+'hypot' 1 2 5 6
+'hypot' 1 2 5 8
+'hypot' 1 2 5 10
+'hypot' 1 2 5 12
+'hypot' 1 2 5 13
+'hypot' 1 2 5 15
+'hypot' 1 2 6 1
+'hypot' 1 2 6 2
+'hypot' 1 2 6 3
+'hypot' 1 2 6 4
+'hypot' 1 2 6 5
+'hypot' 1 2 6 6
+'hypot' 1 2 6 8
+'hypot' 1 2 6 10
+'hypot' 1 2 6 12
+'hypot' 1 2 6 13
+'hypot' 1 2 6 15
+'hypot' 1 2 8 1
+'hypot' 1 2 8 2
+'hypot' 1 2 8 3
+'hypot' 1 2 8 4
+'hypot' 1 2 8 5
+'hypot' 1 2 8 6
+'hypot' 1 2 8 8
+'hypot' 1 2 8 10
+'hypot' 1 2 8 12
+'hypot' 1 2 8 13
+'hypot' 1 2 8 15
+'hypot' 1 2 10 1
+'hypot' 1 2 10 2
+'hypot' 1 2 10 3
+'hypot' 1 2 10 4
+'hypot' 1 2 10 5
+'hypot' 1 2 10 6
+'hypot' 1 2 10 8
+'hypot' 1 2 10 10
+'hypot' 1 2 10 12
+'hypot' 1 2 10 13
+'hypot' 1 2 10 15
+'hypot' 1 2 12 1
+'hypot' 1 2 12 2
+'hypot' 1 2 12 3
+'hypot' 1 2 12 4
+'hypot' 1 2 12 5
+'hypot' 1 2 12 6
+'hypot' 1 2 12 8
+'hypot' 1 2 12 10
+'hypot' 1 2 12 12
+'hypot' 1 2 12 13
+'hypot' 1 2 12 15
+'hypot' 1 2 13 1
+'hypot' 1 2 13 2
+'hypot' 1 2 13 3
+'hypot' 1 2 13 4
+'hypot' 1 2 13 5
+'hypot' 1 2 13 6
+'hypot' 1 2 13 8
+'hypot' 1 2 13 10
+'hypot' 1 2 13 12
+'hypot' 1 2 13 13
+'hypot' 1 2 13 15
+'hypot' 1 2 15 1
+'hypot' 1 2 15 2
+'hypot' 1 2 15 3
+'hypot' 1 2 15 4
+'hypot' 1 2 15 5
+'hypot' 1 2 15 6
+'hypot' 1 2 15 8
+'hypot' 1 2 15 10
+'hypot' 1 2 15 12
+'hypot' 1 2 15 13
+'hypot' 1 2 15 15
+'rand' 1 2 1 12
+'rand' 1 2 1 13
+'rand' 1 2 2 12
+'rand' 1 2 2 13
+'rand' 1 2 3 12
+'rand' 1 2 3 13
+'rand' 1 2 4 12
+'rand' 1 2 4 13
+'rand' 1 2 5 12
+'rand' 1 2 5 13
+'rand' 1 2 6 12
+'rand' 1 2 6 13
+'rand' 1 2 8 12
+'rand' 1 2 8 13
+'rand' 1 2 10 12
+'rand' 1 2 10 13
+'rand' 1 2 12 1
+'rand' 1 2 12 2
+'rand' 1 2 12 3
+'rand' 1 2 12 4
+'rand' 1 2 12 5
+'rand' 1 2 12 6
+'rand' 1 2 12 8
+'rand' 1 2 12 10
+'rand' 1 2 12 12
+'rand' 1 2 12 13
+'rand' 1 2 12 15
+'rand' 1 2 13 1
+'rand' 1 2 13 2
+'rand' 1 2 13 3
+'rand' 1 2 13 4
+'rand' 1 2 13 5
+'rand' 1 2 13 6
+'rand' 1 2 13 8
+'rand' 1 2 13 10
+'rand' 1 2 13 12
+'rand' 1 2 13 13
+'rand' 1 2 13 15
+'rand' 1 2 15 12
+'rand' 1 2 15 13
+'rand' 1 1 1
+'rand' 1 1 6
+'rand' 1 1 9
+'rand' 1 1 12
+'rand' 1 1 19
+'min' 1 4 1 2 4 7
+'min' 1 5 4 7 2 2 5
+'min' 1 2 12 2
+'min' 1 2 10 11
+'min' 1 6 3 5 6 7 15 16
+'min' 1 3 9 9 9
+'min' 1 2 17 18
+'min' 1 1 2
+'max' 1 4 1 2 4 7
+'max' 1 5 4 7 2 2 5
+'max' 1 2 12 2
+'max' 1 2 10 11
+'max' 1 6 3 5 6 7 15 16
+'max' 1 3 9 9 9
+'max' 1 2 17 18
+'max' 1 1 2
+'sum' 1 4 1 2 4 7
+'sum' 1 5 4 7 2 2 5
+'sum' 1 2 12 2
+'sum' 1 2 10 11
+'sum' 1 6 3 5 6 7 15 16
+'sum' 1 3 9 9 9
+'sum' 1 2 17 18
+'sum' 1 1 2
+'prod' 1 4 1 2 4 7
+'prod' 1 5 4 7 2 2 5
+'prod' 1 2 12 2
+'prod' 1 2 10 11
+'prod' 1 6 3 5 6 7 15 16
+'prod' 1 3 9 9 9
+'prod' 1 2 17 18
+'prod' 1 1 2
+'mean' 1 4 1 2 4 7
+'mean' 1 5 4 7 2 2 5
+'mean' 1 2 12 2
+'mean' 1 2 10 11
+'mean' 1 6 3 5 6 7 15 16
+'mean' 1 3 9 9 9
+'mean' 1 2 17 18
+'mean' 1 1 2
+'median' 1 4 1 2 4 7
+'median' 1 5 4 7 2 2 5
+'median' 1 2 12 2
+'median' 1 2 10 11
+'median' 1 6 3 5 6 7 15 16
+'median' 1 3 9 9 9
+'median' 1 2 17 18
+'median' 1 1 2
+'var' 1 4 1 2 4 7
+'var' 1 5 4 7 2 2 5
+'var' 1 2 12 2
+'var' 1 2 10 11
+'var' 1 6 3 5 6 7 15 16
+'var' 1 3 9 9 9
+'var' 1 2 17 18
+'var' 1 1 2
+'stdev' 1 4 1 2 4 7
+'stdev' 1 5 4 7 2 2 5
+'stdev' 1 2 12 2
+'stdev' 1 2 10 11
+'stdev' 1 6 3 5 6 7 15 16
+'stdev' 1 3 9 9 9
+'stdev' 1 2 17 18
+'stdev' 1 1 2
+'gcd' 1 4 1 2 4 7
+'gcd' 1 5 4 7 2 2 5
+'gcd' 1 2 12 2
+'gcd' 1 2 10 11
+'gcd' 1 6 3 5 6 7 15 16
+'gcd' 1 3 9 9 9
+'gcd' 1 2 17 18
+'gcd' 1 1 2
+'lcm' 1 4 1 2 4 7
+'lcm' 1 5 4 7 2 2 5
+'lcm' 1 2 12 2
+'lcm' 1 2 10 11
+'lcm' 1 6 3 5 6 7 15 16
+'lcm' 1 3 9 9 9
+'lcm' 1 2 17 18
+'lcm' 1 1 2

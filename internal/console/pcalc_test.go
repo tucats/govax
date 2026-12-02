@@ -431,6 +431,10 @@ var pcalcDrivers = []struct {
 	{"values", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES"}, []string{"PCPLATFORM", "PCMESSAGES", "PCVALUES"}},
 	{"arrays", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES", "FCARRAYS"},
 		[]string{"PCPLATFORM", "PCMESSAGES", "PCVALUES", "PCARRAYS"}},
+	{"funcs", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES", "FCFUNCS"},
+		[]string{"PCPLATFORM", "PCMESSAGES", "PCVALUES", "PCFUNCS"}},
+	{"symbols", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES", "FCARRAYS", "FCLEXER", "FCTREE", "FCSYMBOLS"},
+		[]string{"PCPLATFORM", "PCMESSAGES", "PCVALUES", "PCARRAYS", "PCLEXER", "PCTREE", "PCSYMBOLS"}},
 	{"parse", []string{"FCPLATFORM", "FCKINDS", "FCMESSAGES", "FCVALUES", "FCLEXER", "FCTREE"},
 		[]string{"PCPLATFORM", "PCMESSAGES", "PCVALUES", "PCLEXER", "PCTREE"}},
 }
@@ -474,6 +478,11 @@ func TestPcalcModules(t *testing.T) {
 			for _, m := range driver.pli {
 				copyToVolume(t, c, filepath.Join(pcalcSourceDirectory, strings.ToLower(m)+".pli"), m+".PLI")
 				commands = append(commands, "PLI/G_FLOAT "+m)
+			}
+
+			// A driver's data, name.dat, the two read alike.
+			if _, err := os.Stat(filepath.Join(dir, driver.name+".dat")); err == nil {
+				copyToVolume(t, c, filepath.Join(dir, driver.name+".dat"), upper+".DAT")
 			}
 
 			copyToVolume(t, c, filepath.Join(dir, driver.name+".pli"), "P"+upper+".PLI")
@@ -541,16 +550,15 @@ func copyToVolume(t *testing.T, c *Console, host, name string) {
 }
 
 // buildQuietly runs each command, which must say nothing.
-func buildQuietly(t *testing.T, d *Dispatcher, buf interface {
-	Reset()
-	String() string
-}, commands ...string) {
+func buildQuietly(t *testing.T, d *Dispatcher, buf *bytes.Buffer, commands ...string) {
 	t.Helper()
 
 	buf.Reset()
 
 	for _, command := range commands {
-		shareFindRun(t, d, command)
+		if err := d.Dispatch(command); err != nil {
+			t.Fatalf("%s: %v\n%s", command, err, buf.String())
+		}
 
 		if out := buf.String(); out != "" {
 			t.Fatalf("%s said:\n%s", command, out)

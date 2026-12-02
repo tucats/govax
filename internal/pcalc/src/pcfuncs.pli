@@ -1,0 +1,1369 @@
+/* PCALC: the built-in functions (fcalc's module FCFUNCS).
+
+   BUILTINS is the table of every built-in function: its name and how many
+   arguments it takes, so adding a function is a row here and a WHEN in
+   APPLY_BUILTIN. The evaluator (PCEVAL) evaluates a call's arguments and
+   gives them to APPLY_BUILTIN; IF, whose arms are evaluated only when
+   chosen, is the evaluator's own, and is in the table only so its name is
+   known.
+
+   Every function takes complex values. A real argument in a function's
+   real domain takes the real path, PL/I's built-in function (MTHRTL's
+   routine, as for fcalc), so sqrt(2) and asin(0.5) are as exact as the
+   machine can make them; anything else takes the principal branch of the
+   complex function, built from PCVALUES' guarded arithmetic. As there,
+   nothing traps: each function checks its argument before the built-in
+   sees it (an EXP's argument, a sine's angle, a pole) and reports
+   OVERFLOW, DOMAIN, or DIVZERO instead.
+
+   The trigonometric functions take and give angles in the angle mode (SET
+   ANGLE): radians, degrees, or grads. In degrees and grads an angle is
+   first reduced exactly to a turn, and a multiple of a quarter turn has
+   its exact sine and cosine, so sin(180) is 0 and tan(90) a division by
+   zero.
+
+   Some vocabulary of numerical programming used in the comments below:
+
+   - Cancellation. Subtracting two nearly equal numbers loses the digits
+     they share: 1.0000001 - 1.0000000 keeps one significant digit of
+     eight. A formula that does that for some arguments is rewritten for
+     them (as LOG1P, ERF's series, and SIN_PI do).
+   - Principal branch. Functions like the square root and the logarithm
+     have several values for a complex argument; the principal one is a
+     fixed, conventional choice, and the line where the choice jumps is the
+     branch cut (the negative real axis for SQRT and LN).
+   - Range reduction. A periodic function's argument is brought into one
+     period before it is evaluated; done in floating point it loses the
+     argument's low digits, so PCALC does it exactly where it can (in
+     degrees, by a remainder of whole numbers) and refuses angles so large
+     in radians that no digit of their sine is meaningful.
+   - Series and continued fractions. A function is often computed by
+     summing a series until the terms stop mattering (ERF below 1.5), or by
+     a continued fraction evaluated from a fixed depth back up (ERFC above
+     it); each converges quickly in its own region, so a function switches
+     between them at a crossover chosen by testing. */
+
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCFUNCS.INC';
+
+/* The table of built-in functions: an array of structures, each member
+   given its values by its own INITIAL list, in the table's order. */
+%REPLACE BUILTIN_COUNT BY 57;
+DECLARE 1 BUILTINS(BUILTIN_COUNT) STATIC,
+          2 NAME CHARACTER(12) VARYING INITIAL(
+              'sqrt', 'cbrt', 'exp', 'ln', 'log10', 'log2', 'log',
+              'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'asin', 'acos', 'atan', 'atan2',
+              'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
+              're', 'im', 'abs', 'arg', 'conj', 'polar', 'cis',
+              'floor', 'ceil', 'round', 'trunc', 'frac', 'sign',
+              'gcd', 'lcm', 'isprime', 'ncr', 'npr',
+              'gamma', 'lgamma', 'erf', 'erfc', 'beta',
+              'min', 'max', 'sum', 'prod',
+              'mean', 'median', 'var', 'stdev', 'if', 'rand', 'hypot'),
+          2 LEAST FIXED BINARY(31) INITIAL(
+              1, 1, 1, 1, 1, 1, 2,
+              1, 1, 1, 1, 1, 1, 1, 1, 1, 2,
+              1, 1, 1, 1, 1, 1,
+              1, 1, 1, 1, 1, 2, 1,
+              1, 1, 1, 1, 1, 1,
+              2, 2, 1, 2, 2,
+              1, 1, 1, 1, 2,
+              1, 1, 1, 1,
+              1, 1, 2, 2, 3, 0, 2),
+          2 MOST FIXED BINARY(31) INITIAL(
+              1, 1, 1, 1, 1, 1, 2,
+              1, 1, 1, 1, 1, 1, 1, 1, 1, 2,
+              1, 1, 1, 1, 1, 1,
+              1, 1, 1, 1, 1, 2, 1,
+              1, 1, 1, 1, 1, 1,
+              1000, 1000, 1, 2, 2,
+              1, 1, 1, 1, 2,
+              1000, 1000, 1000, 1000,
+              1000, 1000, 1000, 1000, 3, 2, 2);
+
+/* The file's constants. COUNTING is the largest magnitude of which every
+   real number is whole, and below which PCALC counts exactly: 4E15, under
+   2**52. ANGLE_LIMIT is the largest angle in radians whose sine has
+   significant digits; past HYPER_LIMIT a hyperbolic sine or cosine is past
+   LIMIT. LANCZOS is Lanczos's approximation of the gamma function, g = 7
+   and 9 terms, good to about 15 digits for arguments from 0.5 up: the
+   widely published values. */
+DECLARE COUNTING FLOAT BINARY(53) STATIC INITIAL(4.0E15);
+DECLARE ANGLE_LIMIT FLOAT BINARY(53) STATIC INITIAL(1.0E15);
+DECLARE HYPER_LIMIT FLOAT BINARY(53) STATIC INITIAL(690.0);
+DECLARE LN2 FLOAT BINARY(53) STATIC INITIAL(0.693147180559945309417232121458);
+DECLARE LN10 FLOAT BINARY(53) STATIC INITIAL(2.30258509299404568401799145468);
+DECLARE HALF_LOG_2PI FLOAT BINARY(53) STATIC INITIAL(0.918938533204672741780329736406);
+DECLARE SQRT_PI FLOAT BINARY(53) STATIC INITIAL(1.77245385090551602729816748334);
+DECLARE LANCZOS_G FLOAT BINARY(53) STATIC INITIAL(7.0);
+DECLARE LANCZOS(0:8) FLOAT BINARY(53) STATIC INITIAL(0.99999999999980993,
+    676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+    9.9843695780195716E-6, 1.5056327351493116E-7);
+
+/* ------------------------------------------------------------------
+   The table. */
+
+/* BUILTIN_INDEX is NAME's place in the table, or 0 if it isn't a built-in
+   function. */
+BUILTIN_INDEX: PROCEDURE(NAME) RETURNS(FIXED BINARY(31));
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE K FIXED BINARY(31);
+
+    DO K = 1 TO BUILTIN_COUNT;
+        IF BUILTINS(K).NAME = NAME THEN RETURN(K);
+    END;
+    RETURN(0);
+END BUILTIN_INDEX;
+
+/* TAKES_LIST: the function ID takes a list of any length, so the evaluator
+   gives it every element of an array argument (sum([1, 2, 3]) is
+   sum(1, 2, 3)), where it applies any other function to each element. */
+TAKES_LIST: PROCEDURE(ID) RETURNS(BIT(1) ALIGNED);
+    DECLARE ID FIXED BINARY(31);
+
+    RETURN(BUILTINS(ID).MOST = MANY);
+END TAKES_LIST;
+
+/* ARITY_OK: the function ID takes N arguments. */
+ARITY_OK: PROCEDURE(ID, N) RETURNS(BIT(1) ALIGNED);
+    DECLARE (ID, N) FIXED BINARY(31);
+
+    RETURN(N >= BUILTINS(ID).LEAST & N <= BUILTINS(ID).MOST);
+END ARITY_OK;
+
+/* APPLY_BUILTIN is the function ID of the arguments whose real and
+   imaginary parts are ARE and AIM, none of them with an error, into R.
+   ARE(*) and AIM(*) are arrays with * bounds: they take the arrays the
+   caller passes, of any size, which HBOUND tells. ARGS is the arguments as
+   VALUEs again, an AUTOMATIC array of structures whose bound, N, is the
+   arguments' count, made when the procedure is entered. The list
+   functions are procedures inside this one, so they see ARGS and N as
+   they are. The function is chosen by its name, a WHEN listing several
+   names where one routine serves them all. */
+APPLY_BUILTIN: PROCEDURE(ID, ARE, AIM, R);
+    DECLARE ID FIXED BINARY(31), (ARE(*), AIM(*)) FLOAT BINARY(53), 1 R LIKE VALUE;
+    DECLARE N FIXED BINARY(31);
+
+    N = HBOUND(ARE, 1);
+    BEGIN;
+    DECLARE 1 ARGS(N) LIKE VALUE, 1 V LIKE VALUE, 1 W LIKE VALUE;
+    DECLARE NAME CHARACTER(12) VARYING, K FIXED BINARY(31);
+
+    DO K = 1 TO N;
+        ARGS(K).Z.RE = ARE(K);
+        ARGS(K).Z.IM = AIM(K);
+        ARGS(K).ERR = 0;
+    END;
+
+    NAME = BUILTINS(ID).NAME;
+    SELECT;
+        WHEN (NAME = 'sqrt') CALL SQRT_VALUE(ARGS(1), V);
+        WHEN (NAME = 'cbrt') CALL CBRT_VALUE(ARGS(1), V);
+        WHEN (NAME = 'exp') CALL EXP_VALUE(ARGS(1), V);
+        WHEN (NAME = 'ln') CALL LN_VALUE(ARGS(1), V);
+        WHEN (NAME = 'log10') CALL LOG10_VALUE(ARGS(1), V);
+        WHEN (NAME = 'log2') CALL LOG2_VALUE(ARGS(1), V);
+        WHEN (NAME = 'log') DO;
+            CALL LN_VALUE(ARGS(1), V);
+            IF V.ERR = 0 THEN DO;
+                CALL LN_VALUE(ARGS(2), W);
+                CALL V_DIV(V, W, V);
+            END;
+        END;
+        WHEN (NAME = 'sin' | NAME = 'cos' | NAME = 'tan' | NAME = 'sec' | NAME = 'csc' | NAME = 'cot')
+            CALL TRIG(NAME, ARGS(1), V);
+        WHEN (NAME = 'asin' | NAME = 'acos' | NAME = 'atan') CALL INVERSE_TRIG(NAME, ARGS(1), V);
+        WHEN (NAME = 'atan2') CALL ATAN2_VALUE(ARGS(1), ARGS(2), V);
+        WHEN (NAME = 'sinh' | NAME = 'cosh' | NAME = 'tanh') CALL HYPERBOLIC(NAME, ARGS(1), V);
+        WHEN (NAME = 'asinh' | NAME = 'acosh' | NAME = 'atanh') CALL INVERSE_HYPERBOLIC(NAME, ARGS(1), V);
+        WHEN (NAME = 're') CALL REAL_VALUE(ARGS(1).Z.RE, V);
+        WHEN (NAME = 'im') CALL REAL_VALUE(ARGS(1).Z.IM, V);
+        WHEN (NAME = 'abs') CALL V_ABS(ARGS(1), V);
+        WHEN (NAME = 'arg') CALL ARG_VALUE(ARGS(1), V);
+        WHEN (NAME = 'conj') CALL COMPLEX_VALUE(ARGS(1).Z.RE, -ARGS(1).Z.IM, V);
+        WHEN (NAME = 'polar') DO;
+            CALL CIS_VALUE(ARGS(2), V);
+            IF V.ERR = 0 THEN CALL V_MUL(ARGS(1), V, V);
+        END;
+        WHEN (NAME = 'cis') CALL CIS_VALUE(ARGS(1), V);
+        WHEN (NAME = 'floor' | NAME = 'ceil' | NAME = 'round' | NAME = 'trunc' | NAME = 'frac')
+            CALL COMPLEX_VALUE(ROUNDED(NAME, ARGS(1).Z.RE), ROUNDED(NAME, ARGS(1).Z.IM), V);
+        WHEN (NAME = 'sign') CALL SIGN_VALUE(ARGS(1), V);
+        WHEN (NAME = 'gcd') CALL GCD_VALUE(V);
+        WHEN (NAME = 'lcm') CALL LCM_VALUE(V);
+        WHEN (NAME = 'isprime') CALL ISPRIME_VALUE(ARGS(1), V);
+        WHEN (NAME = 'ncr' | NAME = 'npr') CALL CHOICES(NAME, ARGS(1), ARGS(2), V);
+        WHEN (NAME = 'gamma' | NAME = 'lgamma' | NAME = 'erf' | NAME = 'erfc') CALL SPECIAL(NAME, ARGS(1), V);
+        WHEN (NAME = 'beta') CALL BETA_VALUE(ARGS(1), ARGS(2), V);
+        WHEN (NAME = 'min' | NAME = 'max' | NAME = 'median') CALL ORDER_STATISTIC(NAME, V);
+        WHEN (NAME = 'sum') CALL SUM_VALUE(V);
+        WHEN (NAME = 'prod') CALL PRODUCT_VALUE(V);
+        WHEN (NAME = 'mean') DO;
+            CALL SUM_VALUE(V);
+            IF V.ERR = 0 THEN DO;
+                CALL REAL_VALUE((N), W);
+                CALL V_DIV(V, W, V);
+            END;
+        END;
+        WHEN (NAME = 'var' | NAME = 'stdev') CALL SPREAD_VALUE(NAME, V);
+        WHEN (NAME = 'rand') CALL RANDOM_VALUE(V);
+        WHEN (NAME = 'hypot') CALL HYPOT_VALUE(ARGS(1), ARGS(2), V);
+        OTHERWISE CALL ERROR_VALUE(E_NOFUNC, V);
+    END;
+    R = V;
+
+/* ------------------------------------------------------------------
+   Lists: procedures of the begin block, which see its ARGS and N. */
+
+/* GCD_VALUE is the greatest common divisor of whole numbers. */
+GCD_VALUE: PROCEDURE(V);
+    DECLARE 1 V LIKE VALUE;
+    DECLARE (G, X) FLOAT BINARY(53), K FIXED BINARY(31);
+
+    G = 0;
+    DO K = 1 TO N;
+        IF ^WHOLE_ARGUMENT(ARGS(K), X, V) THEN RETURN;
+        G = GCD2(G, X);
+    END;
+    CALL REAL_VALUE(G, V);
+END GCD_VALUE;
+
+/* LCM_VALUE is the least common multiple; one past COUNTING couldn't be
+   counted exactly, and is too large. */
+LCM_VALUE: PROCEDURE(V);
+    DECLARE 1 V LIKE VALUE;
+    DECLARE (L, X) FLOAT BINARY(53), K FIXED BINARY(31);
+
+    L = 1;
+    DO K = 1 TO N;
+        IF ^WHOLE_ARGUMENT(ARGS(K), X, V) THEN RETURN;
+        X = ABS(X);
+        IF X = 0 | L = 0 THEN L = 0;
+        ELSE DO;
+            L = L / GCD2(L, X);
+            IF L > COUNTING / X THEN DO;
+                CALL ERROR_VALUE(E_OVERFLOW, V);
+                RETURN;
+            END;
+            L = L * X;
+        END;
+    END;
+    CALL REAL_VALUE(L, V);
+END LCM_VALUE;
+
+/* ALL_REAL: every argument is real; otherwise V is NOTREAL. */
+ALL_REAL: PROCEDURE(V) RETURNS(BIT(1) ALIGNED);
+    DECLARE 1 V LIKE VALUE;
+    DECLARE K FIXED BINARY(31);
+
+    DO K = 1 TO N;
+        IF ARGS(K).Z.IM ^= 0 THEN DO;
+            CALL ERROR_VALUE(E_NOTREAL, V);
+            RETURN('0'B);
+        END;
+    END;
+    RETURN('1'B);
+END ALL_REAL;
+
+/* ORDER_STATISTIC is the least, the greatest, or the median of a list of
+   real numbers; the median of an even number of them is the mean of the
+   middle two. X is an AUTOMATIC array of N numbers, made as the procedure
+   starts. */
+ORDER_STATISTIC: PROCEDURE(WHICH, V);
+    DECLARE WHICH CHARACTER(*) VARYING, 1 V LIKE VALUE;
+    DECLARE X(N) FLOAT BINARY(53), (M, A, B) FLOAT BINARY(53), K FIXED BINARY(31);
+
+    IF ^ALL_REAL(V) THEN RETURN;
+    DO K = 1 TO N;
+        X(K) = ARGS(K).Z.RE;
+    END;
+
+    IF WHICH = 'min' | WHICH = 'max' THEN DO;
+        M = X(1);
+        DO K = 2 TO N;
+            IF WHICH = 'min' THEN M = MIN(M, X(K));
+            ELSE M = MAX(M, X(K));
+        END;
+        CALL REAL_VALUE(M, V);
+    END;
+    ELSE IF MOD(N, 2) = 1 THEN CALL REAL_VALUE(KTH(X, (N + 1) / 2), V);
+    ELSE DO;
+        A = KTH(X, N / 2);
+        B = KTH(X, N / 2 + 1);
+        CALL REAL_VALUE(A / 2 + B / 2, V);
+    END;
+END ORDER_STATISTIC;
+
+/* SUM_VALUE and PRODUCT_VALUE add and multiply the arguments in turn, by
+   PCVALUES' V_ADD and V_MUL, so a sum is the same as the + of its terms. */
+SUM_VALUE: PROCEDURE(V);
+    DECLARE 1 V LIKE VALUE;
+    DECLARE K FIXED BINARY(31);
+
+    V = ARGS(1);
+    DO K = 2 TO N;
+        CALL V_ADD(V, ARGS(K), V);
+    END;
+END SUM_VALUE;
+
+PRODUCT_VALUE: PROCEDURE(V);
+    DECLARE 1 V LIKE VALUE;
+    DECLARE K FIXED BINARY(31);
+
+    V = ARGS(1);
+    DO K = 2 TO N;
+        CALL V_MUL(V, ARGS(K), V);
+    END;
+END PRODUCT_VALUE;
+
+/* SPREAD_VALUE is the sample variance of real numbers, or the standard
+   deviation, its square root. The deviations from the mean are scaled by
+   the largest, S, so no square is too large or too small:
+       var = S**2 sum(y**2) / (n - 1),   y = (x - mean) / S
+   The two-pass method (the mean first, then the deviations from it) is the
+   accurate one: the one-pass formula sum(x**2) - n mean**2 cancels badly
+   when the values are close together. fcalc writes the steps as Fortran
+   90's array expressions (X = X - M on every element, WHERE ... ELSEWHERE
+   for the elements chosen by a mask); PL/I's array expressions can't, so
+   each is a loop. */
+SPREAD_VALUE: PROCEDURE(WHICH, V);
+    DECLARE WHICH CHARACTER(*) VARYING, 1 V LIKE VALUE;
+    DECLARE X(N) FLOAT BINARY(53), (M, S, Q, F, T) FLOAT BINARY(53), (K, ERR) FIXED BINARY(31);
+
+    IF ^ALL_REAL(V) THEN RETURN;
+    DO K = 1 TO N;
+        X(K) = ARGS(K).Z.RE;
+    END;
+
+    /* Numbers this small could leave differences below a VAX's smallest:
+       scale them up, and the result down. */
+    F = 1;
+    M = 0;
+    DO K = 1 TO N;
+        M = MAX(M, ABS(X(K)));
+    END;
+    IF M < 1.0000000E-200 THEN F = 1.0000000E100;
+    DO K = 1 TO N;
+        X(K) = X(K) * F;
+    END;
+
+    M = 0;
+    DO K = 1 TO N;
+        M = M + X(K);
+    END;
+    M = M / N;
+    S = 0;
+    DO K = 1 TO N;
+        X(K) = X(K) - M;
+        S = MAX(S, ABS(X(K)));
+    END;
+    IF S = 0 THEN DO;
+        CALL REAL_VALUE(0, V);
+        RETURN;
+    END;
+    /* A deviation this much smaller than the largest adds nothing to the
+       sum of squares, and its square might underflow. */
+    DO K = 1 TO N;
+        IF ABS(X(K)) < S * 1.0000000E-100 THEN X(K) = 0;
+        ELSE X(K) = X(K) / S;
+    END;
+    Q = 0;
+    DO K = 1 TO N;
+        Q = Q + X(K) * X(K);
+    END;
+    Q = Q / (N - 1);
+
+    ERR = 0;
+    IF WHICH = 'var' THEN DO;
+        T = R_MUL(R_MUL(S, S, ERR), Q, ERR);
+        T = R_DIV(R_DIV(T, F, ERR), F, ERR);
+    END;
+    ELSE T = R_DIV(R_MUL(S, SQRT(Q), ERR), F, ERR);
+    IF ERR ^= 0 THEN CALL ERROR_VALUE(ERR, V);
+    ELSE CALL REAL_VALUE(T, V);
+END SPREAD_VALUE;
+
+/* RANDOM_VALUE is rand(), a number in [0, 1), or rand(a, b), one in
+   [a, b), from MTH$RANDOM, VMS's generator of uniformly distributed
+   numbers: it takes the seed, changes it, and returns an F_floating number
+   from 0 up to 1. rand(n) is a whole number from 1 to n. */
+RANDOM_VALUE: PROCEDURE(V);
+    DECLARE 1 V LIKE VALUE;
+    DECLARE MTH$RANDOM ENTRY(FIXED BINARY(31)) RETURNS(FLOAT BINARY(24));
+    DECLARE (X, A, B) FLOAT BINARY(53), (1 P, 1 Q) LIKE VALUE;
+
+    X = MTH$RANDOM(PCFN.SEED);
+    IF N = 0 THEN CALL REAL_VALUE(X, V);
+    ELSE IF N = 1 THEN DO;
+        IF ^WHOLE_ARGUMENT(ARGS(1), B, V) THEN RETURN;
+        IF B < 1 THEN CALL ERROR_VALUE(E_DOMAIN, V);
+        ELSE CALL REAL_VALUE(MIN(TRUNC(X * B) + 1, B), V);
+    END;
+    ELSE DO;
+        IF ^REAL_ARGUMENT(ARGS(1), A, V) THEN RETURN;
+        IF ^REAL_ARGUMENT(ARGS(2), B, V) THEN RETURN;
+        CALL REAL_VALUE(B - A, P);
+        CALL REAL_VALUE(X, Q);
+        CALL V_MUL(P, Q, P);
+        CALL REAL_VALUE(A, Q);
+        CALL V_ADD(Q, P, V);
+    END;
+END RANDOM_VALUE;
+    END;
+END APPLY_BUILTIN;
+
+/* KTH is the Kth smallest of X, by quickselect: the values below a pivot,
+   those equal to it, and those above; it then looks only in the part that
+   holds the Kth value, copied into an array of its own. Quickselect is
+   quicksort that recurses into only the part holding the Kth value, so it
+   takes time in proportion to n on average, rather than sorting all. The
+   part is an AUTOMATIC array in a begin block, sized once the count is
+   known, and passed to KTH again, whose X(*) takes its bounds. */
+KTH: PROCEDURE(X, K) RETURNS(FLOAT BINARY(53));
+    DECLARE X(*) FLOAT BINARY(53), K FIXED BINARY(31);
+    DECLARE P FLOAT BINARY(53), (N, BELOW, EQUAL, J, M) FIXED BINARY(31);
+
+    N = HBOUND(X, 1);
+    P = X((N + 1) / 2);
+    BELOW = 0;
+    EQUAL = 0;
+    DO J = 1 TO N;
+        IF X(J) < P THEN BELOW = BELOW + 1;
+        ELSE IF X(J) = P THEN EQUAL = EQUAL + 1;
+    END;
+    IF K > BELOW & K <= BELOW + EQUAL THEN RETURN(P);
+
+    IF K <= BELOW THEN M = BELOW;
+    ELSE M = N - BELOW - EQUAL;
+    BEGIN;
+        DECLARE PART(M) FLOAT BINARY(53), I FIXED BINARY(31);
+
+        I = 0;
+        DO J = 1 TO N;
+            IF K <= BELOW & X(J) < P | K > BELOW & X(J) > P THEN DO;
+                I = I + 1;
+                PART(I) = X(J);
+            END;
+        END;
+        IF K <= BELOW THEN RETURN(KTH(PART, K));
+        RETURN(KTH(PART, K - BELOW - EQUAL));
+    END;
+END KTH;
+
+/* ------------------------------------------------------------------
+   Arguments. */
+
+/* REAL_ARGUMENT: A is real, and X its value; otherwise V is NOTREAL. */
+REAL_ARGUMENT: PROCEDURE(A, X, V) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 A, 1 V) LIKE VALUE, X FLOAT BINARY(53);
+
+    X = A.Z.RE;
+    IF IS_REAL(A) THEN RETURN('1'B);
+    CALL ERROR_VALUE(E_NOTREAL, V);
+    RETURN('0'B);
+END REAL_ARGUMENT;
+
+/* WHOLE_ARGUMENT: A is a whole number small enough to count with exactly,
+   and X its value; otherwise V says why not. */
+WHOLE_ARGUMENT: PROCEDURE(A, X, V) RETURNS(BIT(1) ALIGNED);
+    DECLARE (1 A, 1 V) LIKE VALUE, X FLOAT BINARY(53);
+
+    IF ^REAL_ARGUMENT(A, X, V) THEN RETURN('0'B);
+    IF ABS(X) >= COUNTING THEN DO;
+        CALL ERROR_VALUE(E_DOMAIN, V);
+        RETURN('0'B);
+    END;
+    IF TRUNC(X) ^= X THEN DO;
+        CALL ERROR_VALUE(E_NOTWHOLE, V);
+        RETURN('0'B);
+    END;
+    RETURN('1'B);
+END WHOLE_ARGUMENT;
+
+/* ------------------------------------------------------------------
+   Roots, exponentials, and logarithms. */
+
+/* SQRT_VALUE is the principal square root, the one with a positive real
+   part, by the stable formula: T = SQRT((|x| + |z|) / 2) is the larger
+   part's magnitude, and the other is y / 2T. */
+SQRT_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (X, Y, T, Q) FLOAT BINARY(53), ERR FIXED BINARY(31);
+
+    X = A.Z.RE;
+    Y = A.Z.IM;
+    IF Y = 0 THEN DO;
+        IF X >= 0 THEN CALL REAL_VALUE(SQRT(X), R);
+        ELSE CALL COMPLEX_VALUE(0, SQRT(-X), R);
+        RETURN;
+    END;
+
+    T = SQRT((ABS(X) + C_ABS(A.Z)) / 2);
+    ERR = 0;
+    Q = R_DIV(ABS(Y), 2 * T, ERR);
+    IF X >= 0 THEN DO;
+        IF Y < 0 THEN Q = -Q;
+        CALL COMPLEX_VALUE(T, Q, R);
+    END;
+    ELSE IF Y > 0 THEN CALL COMPLEX_VALUE(Q, T, R);
+    ELSE CALL COMPLEX_VALUE(Q, -T, R);
+END SQRT_VALUE;
+
+/* CBRT_VALUE is a real number's real cube root, and a complex number's
+   principal one. The real root is EXP(LOG|x| / 3) made exact by a step of
+   Newton's method, so cbrt(27) is 3. */
+CBRT_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (1 L, 1 THREE) LIKE VALUE, (X, T) FLOAT BINARY(53);
+
+    X = A.Z.RE;
+    IF ^IS_REAL(A) THEN DO;
+        CALL LN_VALUE(A, L);
+        CALL REAL_VALUE(3, THREE);
+        CALL V_DIV(L, THREE, L);
+        CALL EXP_VALUE(L, R);
+        RETURN;
+    END;
+    IF X = 0 THEN DO;
+        CALL REAL_VALUE(0, R);
+        RETURN;
+    END;
+
+    T = EXP(LOG(ABS(X)) / 3);
+    T = T - (T - ABS(X) / (T * T)) / 3;
+    IF X < 0 THEN T = -T;
+    CALL REAL_VALUE(T, R);
+END CBRT_VALUE;
+
+/* LN_VALUE is the principal natural logarithm: the real one of a positive
+   number, the imaginary part in (-pi, pi] otherwise. */
+LN_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+
+    IF ^TRUTH(A) THEN CALL ERROR_VALUE(E_DOMAIN, R);
+    ELSE IF IS_REAL(A) & A.Z.RE > 0 THEN CALL REAL_VALUE(LOG(A.Z.RE), R);
+    ELSE CALL LOG_VALUE(A, R);
+END LN_VALUE;
+
+LOG10_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (1 V, 1 W) LIKE VALUE;
+
+    IF IS_REAL(A) & A.Z.RE > 0 THEN DO;
+        CALL REAL_VALUE(LOG10(A.Z.RE), R);
+        RETURN;
+    END;
+    CALL LN_VALUE(A, V);
+    IF V.ERR = 0 THEN DO;
+        CALL REAL_VALUE(LN10, W);
+        CALL V_DIV(V, W, V);
+    END;
+    R = V;
+END LOG10_VALUE;
+
+/* LOG2_VALUE: a power of two's logarithm is its exponent, exactly; other
+   numbers' are LN(x) / LN(2). fcalc asks Fortran's FRACTION and EXPONENT,
+   which take a number apart into its binary fraction and exponent; PL/I
+   hasn't them, so POWER_OF_TWO halves or doubles the number, each step
+   exact, until it lies in [1, 2). */
+LOG2_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (1 V, 1 W) LIKE VALUE, EX FIXED BINARY(31);
+
+    IF IS_REAL(A) & A.Z.RE > 0 THEN DO;
+        IF POWER_OF_TWO(A.Z.RE, EX) THEN CALL REAL_VALUE((EX), R);
+        ELSE CALL REAL_VALUE(LOG(A.Z.RE) / LN2, R);
+        RETURN;
+    END;
+    CALL LN_VALUE(A, V);
+    IF V.ERR = 0 THEN DO;
+        CALL REAL_VALUE(LN2, W);
+        CALL V_DIV(V, W, V);
+    END;
+    R = V;
+END LOG2_VALUE;
+
+/* POWER_OF_TWO: X (positive) is 2**EX. */
+POWER_OF_TWO: PROCEDURE(X, EX) RETURNS(BIT(1) ALIGNED);
+    DECLARE X FLOAT BINARY(53), EX FIXED BINARY(31);
+    DECLARE T FLOAT BINARY(53);
+
+    T = X;
+    EX = 0;
+    DO WHILE (T >= 2);
+        T = T / 2;
+        EX = EX + 1;
+    END;
+    DO WHILE (T < 1);
+        T = T * 2;
+        EX = EX - 1;
+    END;
+    RETURN(T = 1);
+END POWER_OF_TWO;
+
+/* LOG1P is LOG(1 + U) for U > -1, accurate when U is small: the error 1 + U
+   makes in rounding is put back by the ratio U / ((1 + U) - 1). */
+LOG1P: PROCEDURE(U) RETURNS(FLOAT BINARY(53));
+    DECLARE U FLOAT BINARY(53);
+    DECLARE W FLOAT BINARY(53);
+
+    W = 1 + U;
+    IF W = 1 THEN RETURN(U);
+    RETURN(LOG(W) * (U / (W - 1)));
+END LOG1P;
+
+/* HYPOT_VALUE is SQRT(x**2 + y**2) of two real numbers, never squaring one. */
+HYPOT_VALUE: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE (X, Y) FLOAT BINARY(53), 1 Z LIKE CNUM, 1 V LIKE VALUE;
+
+    IF ^REAL_ARGUMENT(A, X, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    IF ^REAL_ARGUMENT(B, Y, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    Z.RE = X;
+    Z.IM = Y;
+    CALL REAL_VALUE(C_ABS(Z), R);
+END HYPOT_VALUE;
+
+/* ------------------------------------------------------------------
+   Angles. */
+
+/* TURN is a whole turn in the angle mode. */
+TURN: PROCEDURE RETURNS(FLOAT BINARY(53));
+    IF PCFN.ANGLE_MODE = A_DEGREES THEN RETURN(360);
+    IF PCFN.ANGLE_MODE = A_GRADS THEN RETURN(400);
+    RETURN(2 * PI);
+END TURN;
+
+/* TO_RADIANS and FROM_RADIANS convert an angle between the angle mode and
+   radians. */
+TO_RADIANS: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE 1 F LIKE VALUE;
+
+    IF PCFN.ANGLE_MODE = A_RADIANS THEN DO;
+        R = A;
+        RETURN;
+    END;
+    CALL REAL_VALUE(2 * PI / TURN(), F);
+    CALL V_MUL(A, F, R);
+END TO_RADIANS;
+
+FROM_RADIANS: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+
+    IF PCFN.ANGLE_MODE = A_RADIANS | A.ERR ^= 0 THEN R = A;
+    ELSE CALL COMPLEX_VALUE(A.Z.RE * TURN() / (2 * PI), A.Z.IM * TURN() / (2 * PI), R);
+END FROM_RADIANS;
+
+/* SINE_COSINE gives a real angle X's sine and cosine. In degrees and grads
+   the angle is reduced exactly to [0, a turn), and a multiple of a quarter
+   turn has its exact values. In radians an angle past ANGLE_LIMIT has no
+   significant digits, and is out of the domain. */
+SINE_COSINE: PROCEDURE(X, S, C, ERR);
+    DECLARE (X, S, C) FLOAT BINARY(53), ERR FIXED BINARY(31);
+    DECLARE SINES(0:3) FLOAT BINARY(53) STATIC INITIAL(0, 1, 0, -1);
+    DECLARE COSINES(0:3) FLOAT BINARY(53) STATIC INITIAL(1, 0, -1, 0);
+    DECLARE (1 A, 1 B, 1 M) LIKE VALUE, (T, QUARTER) FLOAT BINARY(53), K FIXED BINARY(31);
+
+    S = 0;
+    C = 1;
+    IF PCFN.ANGLE_MODE = A_RADIANS THEN DO;
+        IF ABS(X) > ANGLE_LIMIT THEN DO;
+            IF ERR = 0 THEN ERR = E_DOMAIN;
+            RETURN;
+        END;
+        S = SIN(X);
+        C = COS(X);
+        RETURN;
+    END;
+
+    CALL REAL_VALUE(X, A);
+    CALL REAL_VALUE(TURN(), B);
+    CALL V_MOD(A, B, M);
+    T = M.Z.RE;
+    QUARTER = TURN() / 4;
+    IF TRUNC(T / QUARTER) * QUARTER = T THEN DO;
+        K = T / QUARTER;
+        S = SINES(K);
+        C = COSINES(K);
+    END;
+    ELSE DO;
+        T = T * (2 * PI / TURN());
+        S = SIN(T);
+        C = COS(T);
+    END;
+END SINE_COSINE;
+
+/* TRIG is a trigonometric function. A real angle's are the real sine and
+   cosine's; a complex angle x + iy's come from
+       sin(x + iy) = sin x cosh y + i cos x sinh y
+       cos(x + iy) = cos x cosh y - i sin x sinh y
+   and the other four are quotients of the two. */
+TRIG: PROCEDURE(NAME, A, R);
+    DECLARE NAME CHARACTER(*) VARYING, (1 A, 1 R) LIKE VALUE;
+    DECLARE (1 S, 1 C, 1 ANGLE, 1 ONE) LIKE VALUE, (X, Y, SX, CX, P, Q) FLOAT BINARY(53);
+    DECLARE ERR FIXED BINARY(31);
+
+    ERR = 0;
+    IF IS_REAL(A) THEN DO;
+        CALL SINE_COSINE(A.Z.RE, SX, CX, ERR);
+        IF ERR ^= 0 THEN DO;
+            CALL ERROR_VALUE(ERR, R);
+            RETURN;
+        END;
+        CALL REAL_VALUE(SX, S);
+        CALL REAL_VALUE(CX, C);
+    END;
+    ELSE DO;
+        CALL TO_RADIANS(A, ANGLE);
+        IF ANGLE.ERR ^= 0 THEN DO;
+            R = ANGLE;
+            RETURN;
+        END;
+        X = ANGLE.Z.RE;
+        Y = ANGLE.Z.IM;
+        IF ABS(X) > ANGLE_LIMIT THEN DO;
+            CALL ERROR_VALUE(E_DOMAIN, R);
+            RETURN;
+        END;
+        IF ABS(Y) > HYPER_LIMIT THEN DO;
+            CALL ERROR_VALUE(E_OVERFLOW, R);
+            RETURN;
+        END;
+        P = R_MUL(SIN(X), COSH(Y), ERR);
+        Q = R_MUL(COS(X), SINH(Y), ERR);
+        CALL COMPLEX_VALUE(P, Q, S);
+        P = R_MUL(COS(X), COSH(Y), ERR);
+        Q = -R_MUL(SIN(X), SINH(Y), ERR);
+        CALL COMPLEX_VALUE(P, Q, C);
+    END;
+
+    CALL REAL_VALUE(1, ONE);
+    SELECT;
+        WHEN (NAME = 'sin') R = S;
+        WHEN (NAME = 'cos') R = C;
+        WHEN (NAME = 'tan') CALL V_DIV(S, C, R);
+        WHEN (NAME = 'sec') CALL V_DIV(ONE, C, R);
+        WHEN (NAME = 'csc') CALL V_DIV(ONE, S, R);
+        OTHERWISE CALL V_DIV(C, S, R);
+    END;
+END TRIG;
+
+/* INVERSE_TRIG: a real argument in the real domain has the real inverse;
+   any other the principal value of
+       asin z = -i ln(iz + sqrt(1 - z**2))
+       acos z = pi/2 - asin z
+       atan z = (i/2) ln((i + z) / (i - z)) */
+INVERSE_TRIG: PROCEDURE(NAME, A, R);
+    DECLARE NAME CHARACTER(*) VARYING, (1 A, 1 R) LIKE VALUE;
+    DECLARE (1 I, 1 ONE, 1 V, 1 P, 1 Q, 1 T) LIKE VALUE, X FLOAT BINARY(53);
+
+    X = A.Z.RE;
+    CALL COMPLEX_VALUE(0, 1, I);
+    CALL REAL_VALUE(1, ONE);
+
+    IF IS_REAL(A) & (ABS(X) <= 1 | NAME = 'atan') THEN DO;
+        IF NAME = 'asin' THEN CALL REAL_VALUE(ASIN(X), V);
+        ELSE IF NAME = 'acos' THEN CALL REAL_VALUE(ACOS(X), V);
+        ELSE CALL REAL_VALUE(ATAN(X), V);
+    END;
+    ELSE IF NAME = 'asin' | NAME = 'acos' THEN DO;
+        CALL V_MUL(A, A, P);
+        CALL V_SUB(ONE, P, P);
+        CALL SQRT_VALUE(P, P);
+        CALL V_MUL(I, A, Q);
+        CALL V_ADD(Q, P, Q);
+        CALL LN_VALUE(Q, Q);
+        CALL V_MUL(I, Q, Q);
+        CALL V_NEG(Q, V);
+        IF NAME = 'acos' & V.ERR = 0 THEN DO;
+            CALL REAL_VALUE(PI / 2, T);
+            CALL V_SUB(T, V, V);
+        END;
+    END;
+    ELSE IF A.Z.RE = 0 & (A.Z.IM = 1 | A.Z.IM = -1) THEN CALL ERROR_VALUE(E_DOMAIN, V);
+    ELSE DO;
+        CALL V_ADD(I, A, P);
+        CALL V_SUB(I, A, Q);
+        CALL V_DIV(P, Q, P);
+        CALL LN_VALUE(P, P);
+        CALL COMPLEX_VALUE(0, 0.5, T);
+        CALL V_MUL(T, P, V);
+    END;
+    CALL FROM_RADIANS(V, R);
+END INVERSE_TRIG;
+
+/* ATAN2_VALUE is the angle of the point (x, y), from -pi to pi. */
+ATAN2_VALUE: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE (X, Y) FLOAT BINARY(53), 1 V LIKE VALUE;
+
+    IF ^REAL_ARGUMENT(A, Y, V) | ^REAL_ARGUMENT(B, X, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    IF X = 0 & Y = 0 THEN DO;
+        CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+    CALL REAL_VALUE(ANGLE_OF(Y, X), V);
+    CALL FROM_RADIANS(V, R);
+END ATAN2_VALUE;
+
+/* ARG_VALUE is a complex number's angle, from -pi to pi (0 for zero). */
+ARG_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE 1 V LIKE VALUE;
+
+    IF ^TRUTH(A) THEN CALL REAL_VALUE(0, R);
+    ELSE DO;
+        CALL REAL_VALUE(ANGLE_OF(A.Z.IM, A.Z.RE), V);
+        CALL FROM_RADIANS(V, R);
+    END;
+END ARG_VALUE;
+
+/* CIS_VALUE is cos t + i sin t: EXP(it). */
+CIS_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (S, C) FLOAT BINARY(53), ERR FIXED BINARY(31), (1 I, 1 T) LIKE VALUE;
+
+    IF IS_REAL(A) THEN DO;
+        ERR = 0;
+        CALL SINE_COSINE(A.Z.RE, S, C, ERR);
+        IF ERR ^= 0 THEN CALL ERROR_VALUE(ERR, R);
+        ELSE CALL COMPLEX_VALUE(C, S, R);
+        RETURN;
+    END;
+    CALL COMPLEX_VALUE(0, 1, I);
+    CALL TO_RADIANS(A, T);
+    CALL V_MUL(I, T, T);
+    CALL EXP_VALUE(T, R);
+END CIS_VALUE;
+
+/* ------------------------------------------------------------------
+   Hyperbolic functions. */
+
+/* HYPERBOLIC: a real argument's are the built-ins' (TANH is 1 to the
+   digits past 20); a complex one's come from
+       sinh(x + iy) = sinh x cos y + i cosh x sin y
+       cosh(x + iy) = cosh x cos y + i sinh x sin y */
+HYPERBOLIC: PROCEDURE(NAME, A, R);
+    DECLARE NAME CHARACTER(*) VARYING, (1 A, 1 R) LIKE VALUE;
+    DECLARE (1 S, 1 C) LIKE VALUE, (X, Y, P, Q) FLOAT BINARY(53), ERR FIXED BINARY(31);
+
+    X = A.Z.RE;
+    Y = A.Z.IM;
+
+    IF NAME = 'tanh' & Y = 0 THEN DO;
+        IF ABS(X) > 20 THEN DO;
+            IF X >= 0 THEN CALL REAL_VALUE(1, R);
+            ELSE CALL REAL_VALUE(-1, R);
+        END;
+        ELSE CALL REAL_VALUE(TANH(X), R);
+        RETURN;
+    END;
+
+    IF ABS(X) > HYPER_LIMIT THEN DO;
+        CALL ERROR_VALUE(E_OVERFLOW, R);
+        RETURN;
+    END;
+    IF ABS(Y) > ANGLE_LIMIT THEN DO;
+        CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+
+    IF Y = 0 THEN DO;
+        CALL REAL_VALUE(SINH(X), S);
+        CALL REAL_VALUE(COSH(X), C);
+    END;
+    ELSE DO;
+        ERR = 0;
+        P = R_MUL(SINH(X), COS(Y), ERR);
+        Q = R_MUL(COSH(X), SIN(Y), ERR);
+        CALL COMPLEX_VALUE(P, Q, S);
+        P = R_MUL(COSH(X), COS(Y), ERR);
+        Q = R_MUL(SINH(X), SIN(Y), ERR);
+        CALL COMPLEX_VALUE(P, Q, C);
+    END;
+
+    IF NAME = 'sinh' THEN R = S;
+    ELSE IF NAME = 'cosh' THEN R = C;
+    ELSE CALL V_DIV(S, C, R);
+END HYPERBOLIC;
+
+/* INVERSE_HYPERBOLIC: in the real domain by LOG1P, so a small argument
+   loses nothing, and past 1E150 by the logarithm alone (x**2 would be too
+   large); elsewhere the principal value of
+       asinh z = ln(z + sqrt(z**2 + 1))
+       acosh z = ln(z + sqrt(z + 1) sqrt(z - 1))
+       atanh z = ln((1 + z) / (1 - z)) / 2 */
+INVERSE_HYPERBOLIC: PROCEDURE(NAME, A, R);
+    DECLARE NAME CHARACTER(*) VARYING, (1 A, 1 R) LIKE VALUE;
+    DECLARE (1 ONE, 1 P, 1 Q, 1 TWO) LIKE VALUE, (X, AX, T) FLOAT BINARY(53);
+
+    X = A.Z.RE;
+    AX = ABS(X);
+    CALL REAL_VALUE(1, ONE);
+
+    IF IS_REAL(A) THEN DO;
+        IF NAME = 'asinh' THEN DO;
+            IF AX > 1.0000000E150 THEN T = LOG(AX) + LN2;
+            /* asinh x = x - x**3/6 + ..., the rest past the digits (and
+               x**2 might underflow). */
+            ELSE IF AX < 1.0E-8 THEN T = AX;
+            ELSE T = LOG1P(AX + AX * AX / (1 + SQRT(1 + AX * AX)));
+            IF X < 0 THEN T = -T;
+            CALL REAL_VALUE(T, R);
+            RETURN;
+        END;
+        IF NAME = 'acosh' THEN DO;
+            IF X >= 1 THEN DO;
+                IF X > 1.0000000E150 THEN CALL REAL_VALUE(LOG(X) + LN2, R);
+                ELSE CALL REAL_VALUE(LOG1P((X - 1) + SQRT((X - 1) * (X + 1))), R);
+                RETURN;
+            END;
+        END;
+        ELSE DO;
+            IF AX = 1 THEN DO;
+                CALL ERROR_VALUE(E_DOMAIN, R);
+                RETURN;
+            END;
+            IF AX < 1 THEN DO;
+                CALL REAL_VALUE(LOG1P(2 * X / (1 - X)) / 2, R);
+                RETURN;
+            END;
+        END;
+    END;
+
+    IF NAME = 'asinh' THEN DO;
+        CALL V_MUL(A, A, P);
+        CALL V_ADD(P, ONE, P);
+        CALL SQRT_VALUE(P, P);
+        CALL V_ADD(A, P, P);
+        CALL LN_VALUE(P, R);
+    END;
+    ELSE IF NAME = 'acosh' THEN DO;
+        CALL V_ADD(A, ONE, P);
+        CALL SQRT_VALUE(P, P);
+        CALL V_SUB(A, ONE, Q);
+        CALL SQRT_VALUE(Q, Q);
+        CALL V_MUL(P, Q, P);
+        CALL V_ADD(A, P, P);
+        CALL LN_VALUE(P, R);
+    END;
+    ELSE IF A.Z.IM = 0 & (A.Z.RE = 1 | A.Z.RE = -1) THEN CALL ERROR_VALUE(E_DOMAIN, R);
+    ELSE DO;
+        CALL V_ADD(ONE, A, P);
+        CALL V_SUB(ONE, A, Q);
+        CALL V_DIV(P, Q, P);
+        CALL LN_VALUE(P, P);
+        CALL REAL_VALUE(2, TWO);
+        CALL V_DIV(P, TWO, R);
+    END;
+END INVERSE_HYPERBOLIC;
+
+/* ------------------------------------------------------------------
+   Rounding and whole numbers. */
+
+/* ROUNDED rounds X as HOW says. A number past COUNTING is whole already.
+   round is to the nearest whole number, a half away from zero, as
+   Fortran's ANINT: X less its whole part is exact for such numbers, so
+   comparing it with 1/2 is too. */
+ROUNDED: PROCEDURE(HOW, X) RETURNS(FLOAT BINARY(53));
+    DECLARE HOW CHARACTER(*) VARYING, X FLOAT BINARY(53);
+    DECLARE T FLOAT BINARY(53);
+
+    IF ABS(X) >= COUNTING THEN DO;
+        IF HOW = 'frac' THEN RETURN(0);
+        RETURN(X);
+    END;
+
+    T = TRUNC(X);
+    SELECT;
+        WHEN (HOW = 'floor') DO;
+            IF T > X THEN T = T - 1;
+            RETURN(T);
+        END;
+        WHEN (HOW = 'ceil') DO;
+            IF T < X THEN T = T + 1;
+            RETURN(T);
+        END;
+        WHEN (HOW = 'round') RETURN(NEAREST(X));
+        WHEN (HOW = 'trunc') RETURN(T);
+        OTHERWISE RETURN(X - T);
+    END;
+END ROUNDED;
+
+/* NEAREST is X to the nearest whole number, a half away from zero. */
+NEAREST: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE X FLOAT BINARY(53);
+    DECLARE T FLOAT BINARY(53);
+
+    T = TRUNC(X);
+    IF ABS(X - T) >= 0.5 THEN DO;
+        IF X > 0 THEN RETURN(T + 1);
+        RETURN(T - 1);
+    END;
+    RETURN(T);
+END NEAREST;
+
+/* SIGN_VALUE is -1, 0, or 1 for a real number, and z / |z| for another. */
+SIGN_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE 1 M LIKE VALUE;
+
+    IF ^IS_REAL(A) THEN DO;
+        CALL V_ABS(A, M);
+        CALL V_DIV(A, M, R);
+    END;
+    ELSE IF A.Z.RE > 0 THEN CALL REAL_VALUE(1, R);
+    ELSE IF A.Z.RE < 0 THEN CALL REAL_VALUE(-1, R);
+    ELSE CALL REAL_VALUE(0, R);
+END SIGN_VALUE;
+
+/* REMAINDER is X mod Y for whole X and Y from 0 to COUNTING: X / Y may be
+   rounded up to the next whole number, but Y * TRUNC(X / Y) is exact, so
+   one correction puts it right. */
+REMAINDER: PROCEDURE(X, Y) RETURNS(FLOAT BINARY(53));
+    DECLARE (X, Y) FLOAT BINARY(53);
+    DECLARE R FLOAT BINARY(53);
+
+    R = X - Y * TRUNC(X / Y);
+    IF R < 0 THEN R = R + Y;
+    IF R >= Y THEN R = R - Y;
+    RETURN(R);
+END REMAINDER;
+
+/* GCD2 is the greatest common divisor of whole X and Y, by Euclid. */
+GCD2: PROCEDURE(X, Y) RETURNS(FLOAT BINARY(53));
+    DECLARE (X, Y) FLOAT BINARY(53);
+    DECLARE (A, B, R) FLOAT BINARY(53);
+
+    A = ABS(X);
+    B = ABS(Y);
+    DO WHILE (B ^= 0);
+        R = REMAINDER(A, B);
+        A = B;
+        B = R;
+    END;
+    RETURN(A);
+END GCD2;
+
+/* ISPRIME_VALUE is 1 for a prime and 0 for anything else, by trial
+   division by 2 and the odd numbers up to the square root. */
+ISPRIME_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE (N, D) FLOAT BINARY(53), PRIME BIT(1) ALIGNED, 1 V LIKE VALUE;
+
+    IF ^WHOLE_ARGUMENT(A, N, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    IF N < 2 THEN PRIME = '0'B;
+    ELSE IF N < 4 THEN PRIME = '1'B;
+    ELSE IF REMAINDER(N, 2) = 0 THEN PRIME = '0'B;
+    ELSE DO;
+        PRIME = '1'B;
+        D = 3;
+        DO WHILE (D * D <= N & PRIME);
+            IF REMAINDER(N, D) = 0 THEN PRIME = '0'B;
+            D = D + 2;
+        END;
+    END;
+    CALL LOGICAL_VALUE(PRIME, R);
+END ISPRIME_VALUE;
+
+/* CHOICES is ncr(n, k), the ways to choose K of N, or npr(n, k), the ways
+   to arrange them, each a product of K factors (ncr's dividing as it goes,
+   so every partial product is whole). Each product stops at an overflow,
+   which comes within a thousand factors, each at least 2. */
+CHOICES: PROCEDURE(NAME, A, B, R);
+    DECLARE NAME CHARACTER(*) VARYING, (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE (N, K, J, C) FLOAT BINARY(53), ERR FIXED BINARY(31), 1 V LIKE VALUE;
+
+    IF ^WHOLE_ARGUMENT(A, N, V) | ^WHOLE_ARGUMENT(B, K, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    IF N < 0 | K < 0 THEN DO;
+        CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+    IF K > N THEN DO;
+        CALL REAL_VALUE(0, R);
+        RETURN;
+    END;
+
+    ERR = 0;
+    C = 1;
+    IF NAME = 'ncr' THEN DO;
+        K = MIN(K, N - K);
+        J = 1;
+        DO WHILE (J <= K & ERR = 0);
+            /* Multiplying first keeps the partial product whole and exact;
+               past 1E290 nothing is exact anyway, so then divide first. */
+            IF C <= LIMIT / (N - K + J) THEN C = C * (N - K + J) / J;
+            ELSE C = R_MUL(C, (N - K + J) / J, ERR);
+            J = J + 1;
+        END;
+    END;
+    ELSE DO;
+        J = 0;
+        DO WHILE (J < K & ERR = 0);
+            C = R_MUL(C, N - J, ERR);
+            J = J + 1;
+        END;
+    END;
+
+    IF ERR ^= 0 THEN CALL ERROR_VALUE(ERR, R);
+    ELSE CALL REAL_VALUE(C, R);
+END CHOICES;
+
+/* ------------------------------------------------------------------
+   Special functions, of real arguments. */
+
+/* FACTORIAL_VALUE is PCALC's !: a whole number's factorial, and gamma(x +
+   1) off the whole numbers. */
+FACTORIAL_VALUE: PROCEDURE(A, R);
+    DECLARE (1 A, 1 R) LIKE VALUE;
+    DECLARE X FLOAT BINARY(53), 1 V LIKE VALUE;
+
+    IF ^REAL_ARGUMENT(A, X, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    IF IS_WHOLE(A) THEN CALL V_FACTORIAL(A, R);
+    ELSE CALL GAMMA_VALUE(X + 1, R);
+END FACTORIAL_VALUE;
+
+SPECIAL: PROCEDURE(NAME, A, R);
+    DECLARE NAME CHARACTER(*) VARYING, (1 A, 1 R) LIKE VALUE;
+    DECLARE X FLOAT BINARY(53), 1 V LIKE VALUE;
+
+    IF ^REAL_ARGUMENT(A, X, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    IF NAME = 'gamma' THEN CALL GAMMA_VALUE(X, R);
+    ELSE IF NAME = 'lgamma' THEN CALL LGAMMA_VALUE(X, R);
+    ELSE IF NAME = 'erf' THEN CALL REAL_VALUE(ERF_REAL(X), R);
+    ELSE CALL REAL_VALUE(ERFC_REAL(X), R);
+END SPECIAL;
+
+/* LANCZOS_LOG is LOG(GAMMA(X)) for X from 0.5 up, by Lanczos's formula
+       gamma(y + 1) = sqrt(2 pi) t**(y + 1/2) e**-t A(y),  t = y + g + 1/2
+   in logarithms, so it never overflows.
+
+   The gamma function extends the factorial to real numbers: gamma(n + 1)
+   = n!, and gamma(1/2) = sqrt(pi). Lanczos's approximation is Stirling's
+   formula (the t**(y+1/2) e**-t part) times a correction A(y), a short sum
+   of fractions c(k) / (y + k) whose coefficients were fitted once. Its
+   error is relative, so a value far from 1 is still good to its 15th
+   digit, but LOG(GAMMA(x)) near x = 1 or 2, where it is near 0, is only as
+   good as that absolute error: lgamma gives exact 0s at 1 and 2 for that
+   reason. */
+LANCZOS_LOG: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE X FLOAT BINARY(53);
+    DECLARE (Y, A, T) FLOAT BINARY(53), K FIXED BINARY(31);
+
+    Y = X - 1;
+    A = LANCZOS(0);
+    DO K = 1 TO 8;
+        A = A + LANCZOS(K) / (Y + K);
+    END;
+    T = Y + LANCZOS_G + 0.5;
+    RETURN(HALF_LOG_2PI + (Y + 0.5) * LOG(T) - T + LOG(A));
+END LANCZOS_LOG;
+
+/* SIN_PI is SIN(PI * X) for a number X that isn't whole, X reduced exactly
+   to [-1/2, 1/2] first, so the sine near a whole number keeps its digits. */
+SIN_PI: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE X FLOAT BINARY(53);
+    DECLARE R FLOAT BINARY(53);
+
+    R = X - 2 * NEAREST(X / 2);
+    IF R > 0.5 THEN R = 1 - R;
+    ELSE IF R < -0.5 THEN R = -1 - R;
+    RETURN(SIN(PI * R));
+END SIN_PI;
+
+/* GAMMA_VALUE is the gamma function: a factorial at a whole number, and
+   Lanczos's formula elsewhere, below 1/2 through the reflection
+       gamma(x) = pi / (sin(pi x) gamma(1 - x))
+   The whole numbers from 0 down are its poles (it goes to infinity there),
+   out of its domain. The reflection formula carries a value from the left
+   half, where Lanczos's sum would divide by numbers near zero, to the
+   right, where it is accurate. For 1 - x past 160, gamma(1 - x) is past
+   the machine's range though the answer isn't, so the formula is used in
+   logarithms. */
+GAMMA_VALUE: PROCEDURE(X, R);
+    DECLARE X FLOAT BINARY(53), 1 R LIKE VALUE;
+    DECLARE (S, D, Q) FLOAT BINARY(53), (1 G, 1 V) LIKE VALUE, ERR FIXED BINARY(31);
+
+    IF ABS(X) < COUNTING & TRUNC(X) = X THEN DO;
+        IF X <= 0 THEN CALL ERROR_VALUE(E_DOMAIN, R);
+        ELSE DO;
+            CALL REAL_VALUE(X - 1, V);
+            CALL V_FACTORIAL(V, R);
+        END;
+        RETURN;
+    END;
+    IF X > 171 THEN DO;
+        CALL ERROR_VALUE(E_OVERFLOW, R);
+        RETURN;
+    END;
+    IF X <= -COUNTING THEN DO;
+        CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+
+    IF X >= 0.5 THEN DO;
+        CALL EXP_REAL(LANCZOS_LOG(X), R);
+        RETURN;
+    END;
+
+    S = SIN_PI(X);
+    IF 1 - X <= 160 THEN DO;
+        CALL GAMMA_VALUE(1 - X, G);
+        ERR = 0;
+        D = R_MUL(S, G.Z.RE, ERR);
+        Q = R_DIV(PI, D, ERR);
+        IF ERR ^= 0 THEN CALL ERROR_VALUE(ERR, R);
+        ELSE CALL REAL_VALUE(Q, R);
+    END;
+    ELSE DO;
+        CALL EXP_REAL(LOG(PI / ABS(S)) - LANCZOS_LOG(1 - X), V);
+        IF S < 0 THEN CALL V_NEG(V, V);
+        R = V;
+    END;
+END GAMMA_VALUE;
+
+/* LGAMMA_VALUE is LOG|GAMMA(X)|: exactly 0 at 1 and 2, and the logarithm
+   of the factorial at the other whole numbers it can count. */
+LGAMMA_VALUE: PROCEDURE(X, R);
+    DECLARE X FLOAT BINARY(53), 1 R LIKE VALUE;
+    DECLARE (1 F, 1 V) LIKE VALUE;
+
+    IF ABS(X) < COUNTING & TRUNC(X) = X THEN DO;
+        IF X <= 0 THEN CALL ERROR_VALUE(E_DOMAIN, R);
+        ELSE IF X <= 2 THEN CALL REAL_VALUE(0, R);
+        ELSE IF X <= 171 THEN DO;
+            CALL REAL_VALUE(X - 1, V);
+            CALL V_FACTORIAL(V, F);
+            IF F.ERR ^= 0 THEN CALL REAL_VALUE(LANCZOS_LOG(X), R);
+            ELSE CALL REAL_VALUE(LOG(F.Z.RE), R);
+        END;
+        ELSE CALL REAL_VALUE(LANCZOS_LOG(X), R);
+        RETURN;
+    END;
+    IF X <= -COUNTING THEN CALL ERROR_VALUE(E_DOMAIN, R);
+    ELSE IF X >= 0.5 THEN CALL REAL_VALUE(LANCZOS_LOG(X), R);
+    ELSE CALL REAL_VALUE(LOG(PI / ABS(SIN_PI(X))) - LANCZOS_LOG(1 - X), R);
+END LGAMMA_VALUE;
+
+/* ERF_REAL is the error function: below 1.5 by its series of positive
+   terms,
+       erf x = 2/sqrt(pi) e**(-x**2) sum 2**n x**(2n+1) / (1 3 5 ... (2n+1))
+   which loses nothing to cancellation, and from 1.5 as 1 - erfc x. */
+ERF_REAL: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE X FLOAT BINARY(53);
+    DECLARE (AX, TERM, TOTAL, F) FLOAT BINARY(53), N FIXED BINARY(31);
+
+    AX = ABS(X);
+    IF AX >= 1.5 THEN F = 1 - ERFC_REAL(AX);
+    /* erf x = 2/sqrt(pi) (x - x**3/3 + ...), the rest past the digits. */
+    ELSE IF AX < 1.0E-8 THEN F = 2 / SQRT_PI * AX;
+    ELSE DO;
+        TERM = AX;
+        TOTAL = AX;
+        N = 0;
+        DO WHILE ('1'B);
+            N = N + 1;
+            TERM = TERM * 2 * AX * AX / (2 * N + 1);
+            TOTAL = TOTAL + TERM;
+            IF TERM <= TOTAL * 1.0E-17 THEN LEAVE;
+        END;
+        F = 2 / SQRT_PI * EXP(-(AX * AX)) * TOTAL;
+    END;
+    IF X < 0 THEN F = -F;
+    RETURN(F);
+END ERF_REAL;
+
+/* ERFC_REAL is 1 - erf x: from 1.5 by its continued fraction,
+       erfc x = e**(-x**2) / sqrt(pi) / (x + (1/2) / (x + 1 / (x + (3/2) / (x + ...))))
+   evaluated from 200 terms deep up; below as 1 - erf x. Past 30 it is 0
+   (and x**2 is never too large). */
+ERFC_REAL: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE X FLOAT BINARY(53);
+    DECLARE (F, H, E) FLOAT BINARY(53), K FIXED BINARY(31);
+
+    IF X < 1.5 THEN DO;
+        IF X <= -30 THEN RETURN(2);
+        RETURN(1 - ERF_REAL(X));
+    END;
+    IF X >= 30 THEN RETURN(0);
+
+    F = X;
+    DO K = 200 TO 1 BY -1;
+        H = K;
+        F = X + (H / 2) / F;
+    END;
+    E = 0;
+    IF -(X * X) > LOG_SMALL THEN E = EXP(-(X * X)) / (SQRT_PI * F);
+    IF E < SMALL THEN E = 0;
+    RETURN(E);
+END ERFC_REAL;
+
+/* BETA_VALUE is gamma(a) gamma(b) / gamma(a + b), for positive A and B: by
+   the gamma function itself while a + b is under 100, and by its
+   logarithms past that, where gamma(a + b) could be too large. */
+BETA_VALUE: PROCEDURE(A, B, R);
+    DECLARE (1 A, 1 B, 1 R) LIKE VALUE;
+    DECLARE (X, Y) FLOAT BINARY(53), (1 P, 1 Q, 1 S, 1 V) LIKE VALUE;
+
+    IF ^REAL_ARGUMENT(A, X, V) | ^REAL_ARGUMENT(B, Y, V) THEN DO;
+        R = V;
+        RETURN;
+    END;
+    IF X <= 0 | Y <= 0 THEN DO;
+        CALL ERROR_VALUE(E_DOMAIN, R);
+        RETURN;
+    END;
+    IF X + Y < 100 THEN DO;
+        CALL GAMMA_VALUE(X, P);
+        CALL GAMMA_VALUE(Y, Q);
+        CALL GAMMA_VALUE(X + Y, S);
+        CALL V_MUL(P, Q, P);
+        CALL V_DIV(P, S, R);
+    END;
+    ELSE DO;
+        CALL LGAMMA_VALUE(X, P);
+        CALL LGAMMA_VALUE(Y, Q);
+        CALL LGAMMA_VALUE(X + Y, S);
+        CALL V_ADD(P, Q, P);
+        CALL V_SUB(P, S, V);
+        IF V.ERR = 0 THEN CALL EXP_REAL(V.Z.RE, R);
+        ELSE R = V;
+    END;
+END BETA_VALUE;
+
+/* SEED_RANDOM is SET SEED N: the random numbers started again from a seed
+   made of N, so the same N gives the same numbers after it. (fcalc gives
+   Fortran's RANDOM_SEED N + 7919; MTH$RANDOM's sequence differs from
+   Fortran's in any case, and only the repetition matters.) */
+SEED_RANDOM: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+
+    PCFN.SEED = N + 7919;
+    PCFN.SEED_GIVEN = '1'B;
+    PCFN.SEED_NUMBER = N;
+END SEED_RANDOM;

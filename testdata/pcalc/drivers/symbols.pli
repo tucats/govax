@@ -1,0 +1,110 @@
+/* SYMBOLS: PCALC's PCSYMBOLS, as symbols.f90 runs fcalc's FCSYMBOLS:
+   variables, constants, functions, and the tables cleared. */
+SYMBOLS: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCARRAYS.INC';
+%INCLUDE 'PCLEXER.INC';
+%INCLUDE 'PCTREE.INC';
+%INCLUDE 'PCSYMBOLS.INC';
+    DECLARE NAMES(9) CHARACTER(4) VARYING STATIC INITIAL('m', 'c', 't', 'a', 'z', 'd', 'b', 'x', 'q');
+    DECLARE CONSTANTS(6) CHARACTER(5) VARYING STATIC INITIAL('pi', 'e', 'i', 'eps', 'huge', 'nope');
+    DECLARE 1 Q LIKE QUANTITY, 1 V LIKE VALUE, F POINTER;
+    DECLARE PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING;
+    DECLARE K FIXED BINARY(31), X FLOAT BINARY(53);
+
+    CALL START_SYMBOLS;
+    DO K = 1 TO 9;
+        X = K;
+        CALL REAL_QUANTITY(X, Q);
+        CALL SET_VARIABLE(NAMES(K), Q);
+    END;
+    CALL NEW_ARRAY(2, 2, Q);
+    CALL PUT_CELL(1, 1, 0);
+    CALL PUT_CELL(2, 2, 0);
+    CALL PUT_CELL(3, 3, 0);
+    CALL PUT_CELL(4, 4, 1);
+    CALL SET_VARIABLE('arr', Q);
+    CALL LIST_VARIABLES;
+
+    IF FIND_VARIABLE('c', Q) THEN CALL SHOW_QUANTITY(Q, 'found c');
+    CALL RELEASE(Q);
+    IF ^FIND_VARIABLE('nosuch', Q) THEN CALL SAY('no nosuch');
+    CALL RELEASE(Q);
+    IF HOLDS_ARRAY('arr') THEN CALL SAY('arr holds an array');
+    IF ^HOLDS_ARRAY('c') THEN CALL SAY('c holds no array');
+    CALL REAL_QUANTITY(100, Q);
+    CALL SET_VARIABLE('c', Q);
+    /* b is a leaf, t has one child, m (the root) and c two. */
+    IF REMOVE_VARIABLE('b') THEN CALL SAY('removed b');
+    IF REMOVE_VARIABLE('t') THEN CALL SAY('removed t');
+    IF REMOVE_VARIABLE('m') THEN CALL SAY('removed m');
+    IF REMOVE_VARIABLE('c') THEN CALL SAY('removed c');
+    CALL SAY('after removals');
+    CALL LIST_VARIABLES;
+    IF ^REMOVE_VARIABLE('nosuch') THEN CALL SAY('nosuch was never there');
+    CALL EACH_VARIABLE(SHOW_VAR);
+
+    DO K = 1 TO 6;
+        IF CONSTANT_VALUE(CONSTANTS(K), V) THEN CALL SAY(CONSTANTS(K) || ' = ' || FORMAT_VALUE(V));
+        ELSE CALL SAY(CONSTANTS(K) || ' is no constant');
+        IF IS_CONSTANT(CONSTANTS(K)) THEN CALL SAY('  is_constant');
+    END;
+
+    DO K = 1 TO MAX_PARAMS;
+        PARAMS(K) = '';
+    END;
+    PARAMS(1) = 'x';
+    CALL DEFINE('f', 1, 'x * 2 + 1');
+    PARAMS(2) = 'y';
+    CALL DEFINE('g', 2, 'x ^ y');
+    CALL DEFINE('h', 0, '42');
+    PARAMS(1) = 'n';
+    CALL DEFINE('f', 1, 'n - 1');
+    CALL DEFINE('b', 1, 'n');
+    CALL DEFINE('k', 1, 'n + n');
+    CALL LIST_FUNCTIONS;
+    F = FIND_FUNCTION('g');
+    IF F ^= NULL() THEN CALL SAY('found ' || HEADING(F) || ' with ' || F->FUNCTION_ENTRY.TEXT);
+    IF FIND_FUNCTION('nosuch') = NULL() THEN CALL SAY('no function nosuch');
+    IF REMOVE_FUNCTION('f') THEN CALL SAY('removed f');
+    IF REMOVE_FUNCTION('g') THEN CALL SAY('removed g');
+    IF ^REMOVE_FUNCTION('nosuch') THEN CALL SAY('nosuch was no function');
+    CALL EACH_FUNCTION(SHOW_FN);
+
+    CALL CLEAR_VARIABLES;
+    CALL CLEAR_FUNCTIONS;
+    CALL LIST_VARIABLES;
+    CALL LIST_FUNCTIONS;
+    CALL SAY('arrays ' || TRIM(CHARACTER(ARRAYS_IN_USE())) || ' nodes ' || TRIM(CHARACTER(NODES_IN_USE())));
+
+PUT_CELL: PROCEDURE(K, X, Y);
+    DECLARE K FIXED BINARY(31), (X, Y) FLOAT BINARY(53);
+
+    Q.E->BLOCK.CELL(K).RE = X;
+    Q.E->BLOCK.CELL(K).IM = Y;
+END PUT_CELL;
+
+DEFINE: PROCEDURE(NAME, COUNT, TEXT);
+    DECLARE NAME CHARACTER(*) VARYING, COUNT FIXED BINARY(31), TEXT CHARACTER(*) VARYING;
+    DECLARE BODY POINTER;
+
+    CALL SCAN_LINE(TEXT);
+    BODY = PARSE_EXPRESSION();
+    CALL DEFINE_FUNCTION(NAME, COUNT, PARAMS, BODY, TEXT);
+END DEFINE;
+
+SHOW_VAR: PROCEDURE(NAME, Q);
+    DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+
+    CALL SAY('visit ' || NAME);
+    CALL LIST_QUANTITY(NAME, Q);
+END SHOW_VAR;
+
+SHOW_FN: PROCEDURE(HEAD, TEXT);
+    DECLARE (HEAD, TEXT) CHARACTER(*) VARYING;
+
+    CALL SAY('visit ' || HEAD || ' = ' || TEXT);
+END SHOW_FN;
+END SYMBOLS;

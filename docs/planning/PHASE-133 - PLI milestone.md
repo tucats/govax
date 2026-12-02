@@ -2,7 +2,7 @@
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
 (Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
-subtasks 2 to 4 (A.2's three gaps), 5 (the harness), and 6 and 7 (the
+subtasks 2 to 4 (A.2's three gaps), 5 (the harness), and 6 to 8 (the
 first modules) done 2026-12-01. Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
@@ -377,7 +377,7 @@ accepted.
    name mapped, `pcalcDifferences`, shards. (done 2026-12-01)
 6. **Platform, kinds, messages, values.** (done 2026-12-01)
 7. **Arrays, lexer, tree.** (done 2026-12-01)
-8. **Symbols and functions.**
+8. **Symbols and functions.** (done 2026-12-01)
 9. **Polynomials and matrices.**
 10. **The evaluator.**
 11. **Numeric methods.**
@@ -600,4 +600,33 @@ accepted.
   based number, and error: tokens to 17 digits, each tree and its copy,
   the nodes left in use), both written by `genparse.py` from one list
   of lines so the twins can't drift.
+- **2026-12-01:** Subtask 8, symbols and functions: PCSYMBOLS (the two
+  binary search trees of BASED entries, entries added and removed through
+  POINTER parameters that are the caller's ROOT or a parent's LEFT or
+  RIGHT, the callbacks EACH_VARIABLE and EACH_FUNCTION taking ENTRY
+  parameters, internal procedures allowed) and PCFUNCS (the table an
+  array of structures with an INITIAL list per member; every function).
+  APPLY_BUILTIN takes the arguments' parts as two `(*) FLOAT BINARY(53)`
+  arrays, since an array of structures with `*` bounds is NOTIMPL, and
+  makes them VALUEs again in an AUTOMATIC array whose bound is computed
+  at entry (subtask 3), in a begin block whose internal procedures are
+  the list functions; KTH's quickselect recurses on parts made in begin
+  blocks and passed to its own `X(*)`. Fortran's FRACTION and EXPONENT
+  become POWER_OF_TWO (halving and doubling, exact), ANINT NEAREST, and
+  RANDOM_NUMBER MTH$RANDOM with a seed PCALC keeps (A.3). Found and
+  fixed in the compiler: (1) an internal procedure's MACRO name is its
+  outer routine's, a period, and its own, and past 31 characters MACRO
+  refused it (OUTOFPHASE or ILLSYMLEN; LONGNAMES.A_RATHER_LONG_PROCEDURE_NAME
+  failed, so any long internal name did): such a name is now as much of
+  the outer as fits and `.$R<line>C<column>`, unique in a compilation,
+  an ENTRY statement's too; (2) a VARYING dummy argument made of a `||`
+  of two `CHARACTER(*) VARYING` values took the `||`'s room, up to 65,534,
+  as its maximum, a descriptor's word overflowing: capped at 32,767. Both
+  in corpus `longnames`. Tests: twin drivers `symbols` (the trees deep,
+  every kind of removal, callbacks, constants, functions, the counts after
+  clearing) and `funcs` (every built-in on twenty values, each angle mode,
+  pairs, lists: 2,414 calls the twins read from `funcs.dat`, which
+  `genfuncs.py` writes with them; straight-line twins took FORTRAN two
+  and a half minutes to compile, a data file a second), all the same
+  line for line. `rand` is compared only where it fails.
 

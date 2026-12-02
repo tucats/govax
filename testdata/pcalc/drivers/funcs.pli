@@ -1,0 +1,99 @@
+/* FUNCS: PCALC's PCFUNCS on the calls funcs.f90 makes of fcalc's FCFUNCS,
+   each a line of FUNCS.DAT. Written by genfuncs.py. Each call's arguments
+   go to APPLY_BUILTIN as two arrays, the parts, made in a begin block of
+   the call's own size. */
+FUNCS: PROCEDURE OPTIONS(MAIN);
+%INCLUDE 'PCKINDS.INC';
+%INCLUDE 'PCMESSAGES.INC';
+%INCLUDE 'PCVALUES.INC';
+%INCLUDE 'PCFUNCS.INC';
+    %REPLACE NV BY 20;
+    DECLARE PR(NV) FIXED BINARY(31) STATIC INITIAL(0, 1, -1, 2, 1, -1, 3, 27, 1, 100, 1, 2, -1, 0, 7, 180, -45, 1, -7, 1);
+    DECLARE QR(NV) FIXED BINARY(31) STATIC INITIAL(1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 2, 3);
+    DECLARE EX(NV) FIXED BINARY(31) STATIC INITIAL(0, 0, 0, 0, 0, 0, 0, 0, -9, 0, 200, 0, 0, 0, 0, 0, 0, 16, 0, 0);
+    DECLARE PIM(NV) FIXED BINARY(31) STATIC INITIAL(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1, 1, 0, 0, 0, 0, 0, -1);
+    DECLARE QIM(NV) FIXED BINARY(31) STATIC INITIAL(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 3);
+    DECLARE 1 A(NV) LIKE VALUE, 1 R LIKE VALUE;
+    DECLARE (X, Y, P) FLOAT BINARY(53), (I, K, MODE, N) FIXED BINARY(31), AT(10) FIXED BINARY(31);
+    DECLARE NAME CHARACTER(12) VARYING, DONE BIT(1) ALIGNED INITIAL('0'B);
+    DECLARE CALLS FILE STREAM INPUT;
+
+    DO I = 1 TO NV;
+        X = PR(I);
+        X = X / QR(I);
+        P = 1;
+        DO K = 1 TO ABS(EX(I));
+            P = P * 10;
+        END;
+        IF EX(I) < 0 THEN X = X / P;
+        ELSE X = X * P;
+        Y = PIM(I);
+        Y = Y / QIM(I);
+        CALL COMPLEX_VALUE(X, Y, A(I));
+    END;
+
+    OPEN FILE(CALLS) TITLE('FUNCS.DAT');
+    ON ENDFILE(CALLS) DONE = '1'B;
+    GET FILE(CALLS) LIST(NAME, MODE, N);
+    DO WHILE (^DONE);
+        DO K = 1 TO N;
+            GET FILE(CALLS) LIST(AT(K));
+        END;
+        PCFN.ANGLE_MODE = MODE;
+        BEGIN;
+            DECLARE (ARE(N), AIM(N)) FLOAT BINARY(53);
+
+            DO K = 1 TO N;
+                ARE(K) = A(AT(K)).Z.RE;
+                AIM(K) = A(AT(K)).Z.IM;
+            END;
+            CALL APPLY_BUILTIN(BUILTIN_INDEX(NAME), ARE, AIM, R);
+        END;
+        CALL SHOW(NAME, MODE, N, R);
+        GET FILE(CALLS) LIST(NAME, MODE, N);
+    END;
+    CLOSE FILE(CALLS);
+
+    PCFN.ANGLE_MODE = A_RADIANS;
+    DO K = 1 TO NV;
+        AT(1) = K;
+        CALL FACTORIAL_VALUE(A(K), R);
+        CALL SHOW('!', 1, 1, R);
+    END;
+    CALL TABLE('sqrt');
+    CALL TABLE('rand');
+    CALL TABLE('if');
+    CALL TABLE('hypot');
+    CALL TABLE('mean');
+    CALL TABLE('nosuch');
+    CALL TABLE('SQRT');
+    CALL TABLE('');
+
+SHOW: PROCEDURE(NAME, MODE, N, V);
+    DECLARE NAME CHARACTER(*) VARYING, (MODE, N) FIXED BINARY(31), 1 V LIKE VALUE;
+    DECLARE HEAD CHARACTER(40) VARYING, K FIXED BINARY(31);
+
+    PUT STRING(HEAD) EDIT(MODE, (AT(K) DO K = 1 TO N)) (F(1), (N) F(3));
+    IF V.ERR ^= 0 THEN CALL SAY(NAME || ' ' || HEAD || ' error ' || ERROR_IDENT(V.ERR));
+    ELSE CALL SAY(NAME || ' ' || HEAD || ' ' || FORMAT_VALUE(V));
+END SHOW;
+
+/* TABLE says what the table says of NAME: its index, and then whether it
+   takes a list, none, and two arguments, as Fortran's L2 writes them. */
+TABLE: PROCEDURE(NAME);
+    DECLARE NAME CHARACTER(*) VARYING;
+    DECLARE T CHARACTER(40) VARYING, ID FIXED BINARY(31);
+
+    ID = BUILTIN_INDEX(NAME);
+    PUT STRING(T) EDIT(ID) (F(4));
+    IF ID > 0 THEN T = T || L2(TAKES_LIST(ID)) || L2(ARITY_OK(ID, 0)) || L2(ARITY_OK(ID, 2));
+    CALL SAY('table ' || NAME || ' ' || TRIM(T, '', ' '));
+END TABLE;
+
+L2: PROCEDURE(B) RETURNS(CHARACTER(2));
+    DECLARE B BIT(1) ALIGNED;
+
+    IF B THEN RETURN(' T');
+    RETURN(' F');
+END L2;
+END FUNCS;

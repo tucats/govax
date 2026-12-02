@@ -345,15 +345,21 @@ func (l *lowerer) vsDescriptor(at Mem, t sema.Type, note string) Mem {
 func (l *lowerer) varyingDummy(e sema.Expr) Value {
 	from := l.textOf(e)
 	n := l.heldLength(narrowed(lengthValue(from), Long))
-	at := l.room(from.Length+2, &Op{Kind: Add, Left: n, Right: &Const{Value: 2, W: Long}}, "a VARYING dummy argument")
+
+	// The dummy's maximum is the value's, but no string is longer than
+	// 32767: a || of VARYING strings may have room for more, its length
+	// cut to that when it is made (concat), and a descriptor's maximum is
+	// a word.
+	most := min(from.Length, sema.MaxLength)
+	at := l.room(most+2, &Op{Kind: Add, Left: n, Right: &Const{Value: 2, W: Long}}, "a VARYING dummy argument")
 
 	chars := at
 	chars.Offset += 2
 
 	l.add(&Assign{To: at, Value: narrowed(n, Word)})
-	l.add(&Move{To: Text{At: chars, Length: from.Length, Len: n}, From: Text{At: from.At, Length: from.Length, Len: n}})
+	l.add(&Move{To: Text{At: chars, Length: most, Len: n}, From: Text{At: from.At, Length: most, Len: n}})
 
-	d := l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: from.Length}, at, "a VARYING dummy argument's descriptor")
+	d := l.described(Descriptor{Class: ClassVS, Dtype: DtypeVT, Length: most}, at, "a VARYING dummy argument's descriptor")
 	l.add(&Assign{To: d, Value: narrowed(n, Word)})
 
 	return &Addr{Of: d}

@@ -1,0 +1,6 @@
+inner  1, total  1
+inner  2, total  3
+inner  3, total  6
+second entry 10
+show abc+defg (8)
+  $STATUS == "%X00000001"
