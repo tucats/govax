@@ -4282,5 +4282,142 @@ real DST records and a direct object writer (A.6.6), VMS PLIRTL's
 conventions and FOR$ aliases in FTNRTL (A.7.1, A.7.2: PLI.md's 12.5
 gives the FTN$ names instead). The debugger still can't place a BASED
 array of computed bounds, a REFER'd structure, or the DEFINED forms of
-19.11. COMPLEX, IBM's C1, is Phase 136's.
+19.11. COMPLEX, IBM's C1, is Phase 136's. *(Resolved in Phase 136:
+section 20.)*
 
+
+## 20. Complex data
+
+Phase 136 (`planning/PHASE-136 - PLI COMPLEX.md`) took IBM's COMPLEX
+mode into govax's PL/I, FIXED and FLOAT, F to H. The VAX has no complex
+instructions, and govax's FORTRAN already does complex arithmetic by
+splitting each expression into a tree for its real part and one for its
+imaginary part. The PL/I compiler does the same, but one pass earlier,
+for a reason worth seeing.
+
+### 20.1 A kind of its own
+
+A complex type is `sema.Complex`, its part's kind in `Type.Part` and the
+part's precision, scale, and format in the usual fields; `Real()` is the
+part's type, `ComplexOf(t)` the complex type of a real one. It could
+have been a flag on the real kinds, and every existing rule would then
+have taken a complex value as arithmetic. Making it a kind of its own
+turns that around: `IsArithmetic` is false for it, so every rule written
+before complex values existed refuses one (`%PLIG-E-COMPLEXUSE`: a
+subscript, a DO's control variable, `<`, MAX's argument) until it is
+taught them, and nothing silently treats a complex value as its real
+part. The rules that are taught use `IsNumeric` (real or complex):
+`numericOperand`, a GET's target, data-directed I/O, the computational
+types. `Size` is twice the part's, `Align` the part's; a structure's
+member is laid out by `storageBits`, which doubles a COMPLEX set's.
+
+### 20.2 Sema splits
+
+FIXED arithmetic is where the work is in this compiler: derived
+precisions, scale factors lined up, constants folded exactly, overflow
+checked. All of it lives in sema's `arithmetic` (the result-type table,
+`arith.go`) and the IR's FIXED lowering. Splitting complex values in the
+IR would have meant doing all of that again for the parts. So sema's
+`complex.go` splits them, with its own `arithmetic`: a complex
+expression is one of
+
+- a **place**, a variable, element, or function's value, whose parts are
+  `Part` nodes (the place, and the place moved one part along);
+- a **`Pair`**, two real expressions, each exactly the part type;
+- a **`ComplexOp`**, a FLOAT quotient, a power, or a function MTHRTL
+  computes, which the IR calls into a temporary.
+
+`parts(e)` gives any arithmetic value's two parts (a real one's being it
+and a 0 of its type), and `complexArith` builds the formulas of IBM's
+24th page from them: `(a*c - b*d, b*c + a*d)` is two calls of
+`arithmetic` on two of `arithmetic`, each typed, converted, and folded as
+any real product is. A part used twice is `reusable`: a constant or a
+variable's part as it is, anything else `Shared`, computed once
+(`Shared` was the power's, Phase 123). So `38+27I` folds to a `Pair` of
+two constants without a line of complex folding code, and `K * L` of two
+COMPLEX FIXED BINARY(15) values types its parts BIN(31) by the real
+rule. Only a FLOAT quotient (`foldComplexDiv`, OTS$DIVCx's step form) and
+a constant integer power (`foldComplexPower`, `PowerBySquaring` of the
+step forms) need folding code of their own.
+
+The built-ins (`complexfns.go`) are small for the same reason: REAL and
+IMAG are `parts`; CONJG a `Pair` with one part negated; COMPLEX a `Pair`
+of two converted arguments; ABS a `BuiltinCall` of FnAbs whose argument
+is complex. SINH, COSH, TAN, TANH, ATANH, and ATAN, which MTHRTL has for
+no format, are trees of real built-ins and complex operations
+(`complexFunction`), so they work in F, D, G, and H at once.
+
+`REAL(Z) = 1` is a `Part` as an assignment's target; sema's target
+analysis takes a `Part` of a writable variable or element
+(`partTarget`).
+
+### 20.3 The IR: places and calls
+
+The IR has no complex statements. A complex value's place is a `Mem` of
+the whole; `partPlace` moves it one part along, and the code generator's
+indexed mode multiplies an element's index by the element's size, so an
+element's imaginary part needs nothing new. `storeComplex` stores a
+`Pair` part by part through `Placed`, an IR-made node that names a place
+already worked out (an element's index computed once, `steady`): when
+neither part is a constant, the real part goes into a temporary first,
+then the imaginary part into the target, then the temporary, so
+`Z = Z * W` reads Z's old real part; a constant part is stored last,
+since it reads nothing. A place of the same type is copied whole (MOVC3),
+of another type part by part, each converted (`convertedTo`).
+`forgetShared` drops the `Shared` values a complex store computed, so a
+tree lowered twice computes them twice.
+
+The calls reuse two statements. `ir.Floating` has a `Complex` flag, which
+doubles its `Size`; a complex `Power` is an OTS$ routine of complex
+values by value (OTS$DIVC, OTS$POWCJ and their kind, the parts pushed
+with MOVQ or MOVO, the result from R0 and up), and a complex `MathCall`
+one by reference (MTH$CSQRT returns R0:R1, MTH$CGSQRT and PLIGRTL's H
+routines through a hidden first argument: a result over 8 bytes). The
+optimizer sizes a floating operand by `Size` too (`floatPlace`), so a
+store of a complex value's imaginary part isn't taken for dead.
+`MathCall.Long` passes PLIG$CHPOWJ's integer exponent by reference.
+
+### 20.4 PLIGRTL's part
+
+`PLIRTL_COMPLEX.MAR` has what MTHRTL lacks: the H_floating routines
+(PLIG$DIVCH, CHABS, CHSQRT, CHEXP, CHLOG, CHSIN, CHCOS, CHPOWJ, CHPOW),
+FTNRTL's FTN$CH routines' instructions in the same order, and
+PLIG$CPOWF, D, G, and H, which settle IBM's rules for a base of 0 before
+calling OTS$POWCC's kind. `TestPLIComplexHAccuracy` runs each H routine
+beside MTHRTL's G one and measures both against a 400-bit model
+(`mthfn`'s big-number functions).
+
+Conversions and stream items take a descriptor of govax's own class 192:
+a header longword, then each part's class SD descriptor (`complexItem`
+builds it in the frame from the parts' prototypes). `PLIG$CVT_TEXT` and
+`PLIG$IO_PUT` call `PLIG$$COMPLEX_TEXT` for IBM's text, the real part's
+characters, the imaginary part's signed, and I, right-justified in twice
+the real part's width and one; `PLIG$CVT_FROM_TEXT` splits a string at
+its central sign (`COMPLEX_FROM_TEXT`) and reads each part, and given a
+real target keeps only the real part (`REAL_ONLY`). sema's
+`ComplexTextForm` and `SplitComplex` are the same rules for constants. A
+complex FIXED BINARY target is read through a complex FIXED DECIMAL(31)
+temporary, as a real FIXED BINARY one is through packed decimal.
+
+### 20.5 EDIT's C item, and the debugger
+
+EDIT needed no library change. IBM's `C(x)` or `C(x,y)` is parsed as a
+format item holding its items, and sema makes it a group of two, the one
+item twice or the two in order (`complexFormat`); the IR gives a complex
+item's parts to the next two data items as two real items (`ioEdit`,
+`putParts`, `getScalar`'s split). LIST and DATA go through the class 192
+descriptor, so their text is the conversion's.
+
+The debug table's type word is X and the part's (`XFLG`, `XFD7,2`); the
+debugger reads such a variable as its part's type twice (`pliPart`) and
+shows `re+imI`, and DEPOSIT splits its text by `SplitComplex`'s rule.
+
+### 20.6 What is left
+
+Complex pictures (IBM allows a COMPLEX picture; VAX-11 PL/I's pictures
+are FIXED DECIMAL only); complex arguments of the built-ins A.5 of the
+phase doc doesn't list (ADD, MAX, PRECISION, ...); folding the
+mathematical functions of complex constants (`mthfn` has no complex
+model). TAN, TANH and their kin of a complex value overflow where their
+COSH or SINH of twice the imaginary part does, even though the value
+tends to ±i; IBM's FIXED quotient overflows where its denominator does.

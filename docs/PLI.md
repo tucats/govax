@@ -1394,7 +1394,8 @@ what type each operation's result has, the conversions between types,
 and the built-in functions. CHARACTER is described with declarations
 ([chapter 5](#5-declarations-scope-and-storage)); VARYING strings, BIT
 strings, pictures, and the conversions between strings and numbers are
-in [section 6.10](#610-strings-bits-and-pictures).
+in [section 6.10](#610-strings-bits-and-pictures), and IBM's complex
+data, a govax extension, in [section 6.11](#611-complex-data).
 
 ### 6.1 An example
 
@@ -1947,6 +1948,113 @@ DECLARE (DATE, TIME) BUILTIN;
 PUT SKIP EDIT('Run on 20', SUBSTR(DATE, 1, 2), '-', SUBSTR(DATE, 3, 2),
     '-', SUBSTR(DATE, 5, 2), ' at ', SUBSTR(TIME, 1, 4)) (A);
 ```
+
+### 6.11 Complex data
+
+IBM's PL/I has complex numbers, and govax's takes them (a govax
+extension, [chapter 19](#19-what-govax-pli-has-that-vax-11-pli-doesnt)).
+**COMPLEX** (or **CPLX**) on any arithmetic declaration makes it complex,
+two values of its type side by side in storage, the real part first;
+**REAL**, the default, says it isn't:
+
+```pli
+DECLARE Z COMPLEX FLOAT BINARY(53),     /* two D_ (or G_) floating values */
+        K CPLX FIXED BINARY(15),         /* two words */
+        D COMPLEX FIXED DECIMAL(7,2),    /* two packed fields */
+        A(10) COMPLEX FLOAT;             /* FLOAT BINARY(24): two F values each */
+```
+
+A complex variable takes twice its part's storage and the part's
+alignment, as FORTRAN's COMPLEX does: a COMPLEX FLOAT BINARY(24) is a
+COMPLEX*8, a COMPLEX FLOAT BINARY(53) a COMPLEX*16, a COMPLEX FLOAT
+BINARY(113) under `/G_FLOAT` two H_floating octawords. COMPLEX alone is
+COMPLEX FIXED BINARY(31), as FIXED alone completes. It may be an array's
+element, a structure's member, BASED, CONTROLLED, STATIC with INITIAL, a
+parameter, or a function's RETURNS; not VALUE, and not with PICTURE.
+
+**Constants.** A number followed by I is an imaginary constant, its real
+part 0: `27I`, `2.5I`, `3.968E10I`. A complex value with both parts is an
+expression, `38+27I`, which the compiler folds to a constant.
+
+**Arithmetic.** `+`, `-`, `*`, `/`, `**`, and prefix `-` take complex
+operands, a real operand being complex with an imaginary part of 0. The
+parts' base, scale, and precision are the real rules'
+([section 6.4](#64-the-type-of-a-result)), so `Z * K` is COMPLEX FLOAT
+BINARY(53). With y = (a, b) and z = (c, d):
+
+| Operation | Value |
+|---|---|
+| `y + z`, `y - z` | (a + c, b + d), (a - c, b - d) |
+| `y * z` | (ac - bd, bc + ad) |
+| `y / z` | ((ac + bd) / (c² + d²), (bc - ad) / (c² + d²)) |
+
+each part computed in the operands' types. A FIXED quotient is that
+formula in FIXED, so its denominator can overflow where the quotient
+wouldn't (FIXEDOVERFLOW); a FLOAT one is MTHRTL's OTS$DIVC (D: OTS$DIVCD_R3,
+G: OTS$DIVCG_R3), which scales the denominator first. A FLOAT product is
+the four products and two sums written in line, which is the value
+OTS$MULCG_R3 computes, bit for bit. When one operand is real its zero
+part drops out: `Z * 2` is (2a, 2b) and `Z / 2` (a/2, b/2).
+
+`x ** n` of a complex FIXED x and a small unsigned integer constant n is
+its products, FIXED; any other power is FLOAT: to an integer exponent by
+OTS$POWCJ (OTS$POWCDJ_R3, OTS$POWCGJ_R3), to any other `EXP(y *
+LOG(x))`, with IBM's rules for 0: `0 ** y` is 0 when y's real part is
+above 0 and its imaginary part 0, and otherwise the ERROR condition
+(MTH$_UNDEXP); any x but 0 to the power (0, 0) is 1.
+
+**Comparison** of complex values is `=` and `^=` only: equal when both
+parts are. `<` and the rest are an error, as are a complex DO control
+variable, subscript, or other integer (`%PLIG-E-COMPLEXUSE`).
+
+**Built-ins.**
+
+| Built-in | Value |
+|---|---|
+| `COMPLEX(x, y)`, `CPLX` | x + y·i, x and y real, of their common base and scale |
+| `REAL(x)`, `IMAG(x)` | x's real or imaginary part, real; a real x's are x and 0 |
+| `REAL(z) = v`, `IMAG(z) = v` | as pseudovariables: one part of a complex variable assigned |
+| `CONJG(x)` | x with its imaginary part's sign reversed |
+| `ABS(x)` | the modulus, real; a complex FIXED x's computed in FLOAT and truncated to FIXED(p+1,q) |
+| `SQRT`, `EXP`, `LOG`, `SIN`, `COS` | MTHRTL's MTH$CSQRT and its kind; the principal values (`LOG`'s imaginary part from -π to π, `SQRT`'s real part not negative) |
+| `TAN`, `SINH`, `COSH`, `TANH`, `ATAN`, `ATANH` | written from real functions: `TAN(a,b)` is `(SIN 2a, SINH 2b) / (COS 2a + COSH 2b)`, `ATANH(z)` `LOG((1+z)/(1-z))/2`, `ATAN(z)` `-i·ATANH(i·z)` |
+
+A complex FIXED argument of a mathematical built-in is made FLOAT first.
+Any other built-in, and ATAN with two arguments, takes real values only.
+MTHRTL has no H_floating complex routines; PLIGRTL has its own
+(PLIG$DIVCH, PLIG$CHSQRT, ...), composed from MTHRTL's H_floating
+functions, each within a few units of H's last place.
+
+**Conversions.** A complex value given a real target is its real part;
+a real value given a complex target is its real part, the imaginary part
+0; a BIT or PICTURE target takes the real part. To CHARACTER, a complex
+value is the real part's characters as a real value's
+([section 6.5](#65-conversions)), then the imaginary part's, always
+signed, then I, no blanks between, right-justified in twice the real
+part's width and one: FIXED DECIMAL(2,1) 1.2+0.3I is `'   1.2+0.3I'`,
+FLOAT DECIMAL(5) 17.3+1.5I `' 1.7300E+01+1.5000E+00I'`. From CHARACTER,
+the string is read as a complex value: a real number, an imaginary one
+(ending in I), or both, the imaginary part's sign right after the real
+part with no blank between (`'2.5-1.25I'`, `'-6I'`, `'42'`); a real
+target given such a string takes its real part.
+
+**Input and output.** PUT LIST and PUT DATA write a complex value's
+characters as above; GET LIST and GET DATA read them. EDIT gives a
+complex item's real part and imaginary part to the next two data format
+items, which IBM's **C** item names: `C(F(8,3))` uses `F(8,3)` for both,
+`C(F(7,2), E(12,4))` one for each. Only F, E, and P items may be in a C
+item. PUT EDIT writes no I, and an imaginary part's sign only if it is
+negative; write the I as an item of its own if you want it:
+
+```pli
+PUT SKIP LIST(Z);                          /*  1.5000E+00+2.0000E+00I */
+PUT SKIP EDIT(Z, 'I') (C(F(8,3)), A);      /*    1.500   2.000I       */
+GET STRING('2.5-1.25I 7I') LIST(Z, W);
+```
+
+**Debugging.** EXAMINE shows a complex variable in the same form, its
+parts as its part's type shows them (`K: 7-3I`); DEPOSIT takes
+`a+bI`, `bI`, or `a` ([section 16.5](#165-debugging)).
 
 ## 7. Control flow and procedures
 
@@ -3422,6 +3530,7 @@ GET FILE(EMP) EDIT(NAME, DEPT, HOURS, RATE) (A(12), A(4), F(5,1), F(6,2));
 | `SKIP[(n)]` | as the SKIP option | as the SKIP option |
 | `LINE(n)`, `PAGE`, `TAB[(n)]` | print files only: as the options; TAB to the nth tab stop | — |
 | `R(label)` | the FORMAT statement's items | the same |
+| `C(item[, item])` | a complex item's parts, by the F, E, or P item (the one twice, or one each): IBM's, [section 6.11](#611-complex-data) | the same |
 
 A string is put left-justified and cut on the right, a number
 right-justified and cut on the left, when its field is too narrow. Every
@@ -4523,8 +4632,8 @@ sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
 `PLIRTL_PICTURE.MAR`, `PLIRTL_STRING.MAR`, `PLIRTL_STORAGE.MAR`,
 `PLIRTL_CONDITION.MAR`, `PLIRTL_GOTO.MAR`, `PLIRTL_FILE.MAR`,
 `PLIRTL_PRINT.MAR`, `PLIRTL_GETLIST.MAR`, `PLIRTL_EDIT.MAR`,
-`PLIRTL_RECORD.MAR`, `PLIRTL_ENV.MAR`, `PLIRTL_FILEBIF.MAR`, and
-`PLIRTL_DATA.MAR`, with the options
+`PLIRTL_RECORD.MAR`, `PLIRTL_ENV.MAR`, `PLIRTL_FILEBIF.MAR`,
+`PLIRTL_DATA.MAR`, and `PLIRTL_COMPLEX.MAR`, with the options
 file `PLIGRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIGRTL`
 assembles and links them into a new version of
 `SYS$SHARE:PLIGRTL.EXE`, which LINK and RUN then use. To try a
@@ -4550,6 +4659,7 @@ $ MACRO PLIRTL_RECORD
 $ MACRO PLIRTL_ENV
 $ MACRO PLIRTL_FILEBIF
 $ MACRO PLIRTL_DATA
+$ MACRO PLIRTL_COMPLEX
 $ LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS
 $ DEFINE PLIGRTL DUA1:[WORK]PLIGRTL.EXE
 ```
@@ -4605,6 +4715,16 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$DATETIME(string)` | 552 | DATETIME() (IBM's): `yyyymmddhhmmssttt` written to 17 bytes, as DATE's. |
 | `PLIG$ONSOURCE(argument list, string, length)`, `PLIG$ONCHAR(...)` | 560, 568 | ONSOURCE() and ONCHAR() (IBM's) in a CONVERSION ON-unit, as ONKEY's. |
 | `PLIG$SET_ONSOURCE(argument list, value)`, `PLIG$SET_ONCHAR(...)` | 576, 584 | `ONSOURCE() =` and `ONCHAR() =`: the CONVERSION's text fixed, for the conversion to begin again. |
+| `PLIG$CPOWF(x, y)`, `PLIG$CPOWD(r, x, y)`, `PLIG$CPOWG(r, x, y)`, `PLIG$CPOWH(r, x, y)` | 592, 600, 608, 616 | `x ** y` of complex values (IBM's, [section 6.11](#611-complex-data)), each by reference: 0 to a power whose real part is above 0 and imaginary part 0 is 0, any other power of 0 MTH$_UNDEXP; else OTS$POWCC's kind (H: `PLIG$CHPOW`). An F result is in R0:R1, a D, G, or H one written to r. |
+| `PLIG$DIVCH(r, x, y)` | 624 | `x / y` of complex H_floating values. |
+| `PLIG$CHABS(r, z)`, `PLIG$CHSQRT`, `PLIG$CHEXP`, `PLIG$CHLOG`, `PLIG$CHSIN`, `PLIG$CHCOS` | 632 to 672 | ABS, SQRT, EXP, LOG, SIN, and COS of a complex H_floating value, which MTHRTL hasn't, from its H_floating real functions. |
+| `PLIG$CHPOWJ(r, x, n)`, `PLIG$CHPOW(r, x, y)` | 680, 688 | A complex H_floating value to an integer (a longword by reference) and to a complex value. |
+
+A complex value's conversions and LIST and DATA items are by a descriptor
+of govax's own class, 192 (one the calling standard leaves to users): a
+longword of length 0, data type 0, and the class, then the real part's
+class SD descriptor and the imaginary part's. `PLIG$CVT_TEXT`,
+`PLIG$CVT_FROM_TEXT`, and `PLIG$IO_PUT` take it.
 
 **Files** are PLIGRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)
@@ -4993,13 +5113,17 @@ X:      5
 - **Values** are shown as PL/I's: FIXED DECIMAL with its point, a string
   and a PICTURE in quotation marks (a VARYING string at its current
   length), a bit string as `'1010'B`, a POINTER as an address, a
-  structure member by member. `DEPOSIT` reads a value as the variable's
+  structure member by member, a complex value as its real part, its
+  imaginary part signed, and I (`7-3I`; [section
+  6.11](#611-complex-data)). `DEPOSIT` reads a value as the variable's
   type; a whole array or structure, a LABEL, ENTRY, FILE, or AREA can't
   be deposited into or examined. A PICTURE takes a number, edited by the
   picture as an assignment edits it (`DEPOSIT PIC9 = 7.5` makes a
   `'999V99'` picture's characters `'00750'`), or characters in quotation
   marks the picture could have made; a value it can't show is
-  `%DEBUG-E-IVALOUTBNDS`. `EVALUATE` shows what a variable holds, and a
+  `%DEBUG-E-IVALOUTBNDS`. A complex variable takes `a+bI`, `bI`, or `a`,
+  each part read as its type (an exponent in a part isn't taken by the
+  command line). `EVALUATE` shows what a variable holds, and a
   name inside an expression (`A(I-1)`) is its value.
 - **Lines.** A stop shows the PL/I line above the MACRO line. `STEP` goes
   a PL/I line at a time, past the rest of a line's code wherever it is,
@@ -5439,6 +5563,14 @@ that uses one compiles only on govax. The compiler accepts them without
 remark. PCALC ([chapter 18](#18-pcalc-a-whole-program)) uses none of
 them, so it stays a VAX-11 PL/I program.
 
+- **Complex data**, from IBM's PL/I: the COMPLEX (CPLX) attribute on
+  FIXED and FLOAT data of every base and precision, H_floating included;
+  imaginary constants (`2.5I`); `+ - * / **`, `=` and `^=`; the
+  built-ins COMPLEX, REAL and IMAG (also as pseudovariables), CONJG, ABS,
+  and the mathematical ones of a complex argument; conversion to and from
+  characters (`1.5+2.0I`); LIST, DATA, and EDIT's C item; EXAMINE and
+  DEPOSIT ([section 6.11](#611-complex-data)). Not here: complex
+  pictures, and complex arguments of the other built-ins.
 - **Data-directed input and output**, from IBM's PL/I: `GET DATA` and
   `PUT DATA`, with or without a data list, each value written and read as
   an assignment with its variable's name; the NAME condition, VMS's own

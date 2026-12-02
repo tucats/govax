@@ -54,4 +54,20 @@
   at line 36 of DUA1:[000000]CPLXTEXT.PLI;1
       C, Z = D;  PUT SKIP LIST('"' || C || '"', REAL(Z), IMAG(Z));
              ^
-%PLIG-I-SUMMARY, Completed with 0 error(s), 14 warning(s), 0 informational message(s)
+%PLIG-W-ASSIGNCVT, this CHARACTER(40) VARYING value is converted to FLOAT DECIMAL(5) by the assignment
+  at line 39 of DUA1:[000000]CPLXTEXT.PLI;1
+      R = C;  PUT SKIP LIST(R);
+          ^
+%PLIG-W-ASSIGNCVT, this CHARACTER(40) VARYING value is converted to FLOAT DECIMAL(5) by the assignment
+  at line 41 of DUA1:[000000]CPLXTEXT.PLI;1
+      R = C;  PUT SKIP LIST(R);
+          ^
+%PLIG-W-ASSIGNCVT, this CHARACTER(40) VARYING value is converted to FLOAT DECIMAL(5) by the assignment
+  at line 43 of DUA1:[000000]CPLXTEXT.PLI;1
+      R = C;  PUT SKIP LIST(R);
+          ^
+%PLIG-W-ASSIGNCVT, this CHARACTER(6) value is converted to FLOAT DECIMAL(5) by the assignment
+  at line 44 of DUA1:[000000]CPLXTEXT.PLI;1
+      R = '4.5-1I';  PUT SKIP LIST(R);
+          ^
+%PLIG-I-SUMMARY, Completed with 0 error(s), 18 warning(s), 0 informational message(s)

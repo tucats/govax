@@ -480,6 +480,32 @@
      DCL C CONDITION; ON CONDITION(C) ...; SIGNAL CONDITION(C);
      ON CONVERSION ... ONSOURCE() = '0';   fix a conversion's text
      ON SUBSCRIPTRANGE, ON STRINGRANGE     under /CHECK=BOUNDS
+     COMPLEX (CPLX), 2.5I   complex data (see Complex)
+
+3 Complex
+
+   IBM's COMPLEX data: DECLARE Z COMPLEX FLOAT BINARY(53) (or FIXED,
+   BINARY or DECIMAL, any precision) is two values of that type, the
+   real part first.  27I is an imaginary constant, 38+27I a complex one.
+
+     + - * / ** prefix -    the parts' types by the real rules; a FIXED
+                            quotient by IBM's formula, a FLOAT one by
+                            OTS$DIVC's kind; 0**y ERROR unless y's real
+                            part is above 0 and its imaginary part 0
+     = ^=                   the only comparisons
+     COMPLEX(x,y) CPLX      x + y*I
+     REAL(z) IMAG(z)        its parts; also as pseudovariables
+     CONJG(z) ABS(z)        the conjugate; the modulus, real
+     SQRT EXP LOG SIN COS TAN SINH COSH TANH ATAN ATANH   of a complex z
+     C = Z;  Z = '1.5+2I';  to and from text: '   1.2+0.3I'
+     PUT LIST(Z), GET LIST(Z), PUT DATA, GET DATA   the same text
+     PUT EDIT(Z) (C(F(8,3)))   EDIT: the C item, its F, E, or P item
+                            for both parts, or C(x,y) one for each
+
+   A complex value may not be compared by < or >, be a DO's control
+   variable or a subscript, or be another built-in's argument.  H_floating
+   complex values (FLOAT BINARY(113) under /G_FLOAT) use PLIGRTL's own
+   routines, MTHRTL having none.  EXAMINE shows Z as 1.5+2.0I.
 
 2 Qualifiers
 /CHECK

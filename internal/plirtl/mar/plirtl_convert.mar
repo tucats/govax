@@ -429,7 +429,8 @@ F_FRAME		= 36+F_SPARE+F_SIZE+16	; the frame's size
 ; extension, PLIG$$CONVERSION), which with no ON-unit for it is the ERROR
 ; condition, PLIG$ERROR code 8, whose cause is PLI$_CNVERR, as VAX-11
 ; PL/I raises it; after a CONVERSION ON-unit fixes the text, the
-; conversion begins again with it.
+; conversion begins again with it. A complex value's text, IBM's
+; "real+imagI" (a govax extension), gives its real part (REAL_ONLY).
 ; (Internal/pli/sema's ParseNumber reads by the same rule when compiling.)
 ;
 ; target is class SD, packed (DSC$W_LENGTH p digits, DSC$B_SCALE -q) or
@@ -477,6 +478,10 @@ T_FRAME		= 60			; the frame's size
 3$:	SKPC	#^A/ /,R6,(R7)		; leading blanks skipped
 	MOVL	R0,R10			; the text's length
 	MOVL	R1,R11			;  and its first character
+	BSBW	REAL_ONLY		; a complex value's real part (IBM's)
+	BLBC	R0,5$
+	BRW	80$			; an imaginary part alone: 0
+5$:
 	;
 	; The mantissa: R2 the next character, R3 the end, R4 the digits
 	; kept, R5 the significant digits seen, R8 the digits after the
@@ -682,6 +687,41 @@ T_FRAME		= 60			; the frame's size
 	ASHP	#0,#31,PACKED,#0,R0,CHECK ; FIXEDOVERFLOW if it has more digits
 	MOVQ	(SP)+,R0
 30$:	RSB
+
+;
+; REAL_ONLY is PLIG$CVT_FROM_TEXT's rule for a real target given a complex
+; value's text, IBM's: "only the real part of the string is assigned to the
+; target", the imaginary part not read. With R10 characters at R11, a text
+; ending in I (a complex value: COMPLEX_FROM_TEXT's rule) is cut to its
+; real part, before the central sign, and R0's low bit is clear; with no
+; central sign it is an imaginary part alone, whose real part is 0, and
+; R0's low bit is set. Any other text is left as it is. It changes R0 to
+; R2.
+;
+REAL_ONLY:
+	CLRL	R0
+	CMPB	-1(R11)[R10],#^A/I/	; an I at the end?
+	BEQL	10$
+	CMPB	-1(R11)[R10],#^A/i/
+	BNEQ	90$
+10$:	MOVL	#1,R2			; R2 the place looked at
+	SUBL3	#1,R10,R1		; R1 the I's
+20$:	CMPL	R2,R1
+	BGEQ	50$
+	CMPB	(R11)[R2],#^A/+/
+	BEQL	30$
+	CMPB	(R11)[R2],#^A/-/
+	BNEQ	40$
+30$:	CMPB	-1(R11)[R2],#^A/E/	; an exponent's sign?
+	BEQL	40$
+	CMPB	-1(R11)[R2],#^A/e/
+	BEQL	40$
+	MOVL	R2,R10			; the central sign: the real part is
+	RSB				;  before it
+40$:	INCL	R2
+	BRB	20$
+50$:	MOVL	#1,R0			; no central sign: no real part
+90$:	RSB
 
 ;
 ; COMPLEX_FROM_TEXT(source, target)

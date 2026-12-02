@@ -371,7 +371,11 @@ func (a *analyzer) fromText(value Expr, to Type) (Expr, bool) {
 		return &Convert{Operand: value, T: to}, true
 	}
 
-	v, scale, ok := ParseNumber(c.Text)
+	// A complex value's text gives a real target its real part (IBM's
+	// rule, a govax extension: complex.go).
+	re, _ := SplitComplex(c.Text)
+
+	v, scale, ok := ParseNumber(re)
 	if !ok {
 		a.report("CONSTCONV", c.Pos, quoted(c.Text), to.String())
 

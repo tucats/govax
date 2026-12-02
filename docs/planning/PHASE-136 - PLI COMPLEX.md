@@ -1,11 +1,12 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtasks 1 to 8 done);
-planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
-its review: the author asked for COMPLEX as a phase of its own before the
+**Status:** done 2026-12-02 ("Where things stand" is the follow-up list);
+planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at its
+review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
 Needs Phase 135. Part of the PL/I program laid out in
-`PHASE-119 - PLI support.md`. Subtask 1, the survey, begins the phase.
+`PHASE-119 - PLI support.md`. The author asked for the whole phase to be
+run with the survey's recommendations as its decisions (Part A's A.11).
 
 ## Goal
 
@@ -109,7 +110,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
 6. **Conversions**, strings included. (done 2026-12-02)
 7. **Stream I/O**: LIST, EDIT's C item, DATA. (done 2026-12-02)
 8. **The debugger.** (done 2026-12-02)
-9. **Close-out**: documents, corpus, P4's oracle if run.
+9. **Close-out**: documents, corpus, P4's oracle if run. (done 2026-12-02)
 
 ## Progress log
 
@@ -242,6 +243,49 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   its type reads it. The debugger's command line takes a value such as
   `2-10I`, not one with an exponent before the I. Test:
   `TestPLIComplexVariables` (internal/debugger), both ways of /OPTIMIZE.
+- **2026-12-02:** Subtask 9, the close-out. A real target given a complex
+  value's text now takes its real part, IBM's rule, the gap subtask 6 left:
+  PLIG$CVT_FROM_TEXT's REAL_ONLY, and sema's constant folding by
+  `SplitComplex` (corpus `cplxtext` extended). The showcase, corpus
+  `cplxdemo`: the roots of x**4 - 6x**3 + 23x**2 - 34x + 26 by the
+  Durand-Kerner method, a RETURNS(COMPLEX ...) function evaluating it, and
+  a radix-2 FFT of eight samples and its inverse, the twiddles
+  COMPLEX(COS, SIN), each value in thousandths (worked by Python: the roots
+  1±i and 2±3i, the DFT by its sums). Documents: PLI.md's new 6.11
+  (declarations, constants, arithmetic, comparison, the built-ins,
+  conversions, I/O, debugging), chapter 19's entry, 10.6's C item, 14's
+  PLIRTL_COMPLEX routines and the class 192 descriptor, 16.5's EXAMINE and
+  DEPOSIT; PLI-INTERNALS.md's section 20; HELP PLI EXTENSIONS COMPLEX;
+  PLAN.md's index and summary; the errata's C1 marked resolved where it
+  was written. P4 wasn't run (A.9).
+
+## Where things stand
+
+- **Complex pictures** are declined (A.10's question 1): COMPLEX with
+  PICTURE is ATTRCONFLICT. VAX-11 PL/I's pictures are FIXED DECIMAL only.
+- **Built-ins beyond A.5's list** take real arguments only (COMPLEXUSE):
+  ADD, SUBTRACT, MULTIPLY, DIVIDE, PRECISION, the conversion built-ins
+  (BINARY, DECIMAL, FIXED, FLOAT), MAX, MIN, and the rest, where IBM gives
+  some of them complex results. ATAN with two arguments is real only, as
+  IBM's is.
+- **Constant folding**: the mathematical functions of complex constants,
+  and ABS of one, are left to the program (`mthfn` has no complex model);
+  quotients, integer powers, and everything FIXED fold.
+- **Accuracy at the edges**: TAN, TANH, SINH, COSH of a complex value
+  overflow where COSH or SINH of twice the imaginary (or real) part does,
+  though TAN tends to ±i; ATANH and ATAN fail at ±1 and ±i through LOG's
+  0 (IBM: "ABS(x) < 1"). A FIXED quotient overflows where its denominator
+  C**2 + D**2 does (IBM's formula, A.10's question 2).
+- **The debugger's command line** takes `2-10I` but not a part written
+  with an exponent (`2-1E1I`), which its grammar splits.
+- **Unconfirmed** (no VAX-11 PL/I has COMPLEX to compare with, and IBM's
+  text leaves them open): the text of a complex FIXED BINARY value (its
+  real part's converted precision's width), LIST's placing of a complex
+  item as one item, EDIT's C item met by a real item (the real item takes
+  its first format item, the next data item its second), DATA's form `Z=1.5+2I`, and IBM's older C(x,y) taken beside
+  Enterprise PL/I's C(x).
+- **Phase 137's VMS round** can't build the `cplx*` programs with VAX-11
+  PL/I; they are govax-only, as the `data*` programs are.
 
 # Part A — the survey (2026-12-02)
 

@@ -185,7 +185,7 @@ questions, and a progress log extended as that phase is worked.
 | 133 | [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md) | PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 134 | [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) | Data-directed stream I/O, GET DATA and PUT DATA, taken from IBM's PL/I as a govax extension to VAX-11 PL/I: the NAME condition (VMS's `PLI$_NAME`), DATAFIELD, the default data list — planned 2026-12-01, its survey written and accepted by the author the same day (no message at each use; PLI.md lists govax's extensions); done 2026-12-02 (its "Where things stand" is the follow-up list) |
 | 135 | [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) | The PL/I program's errata: every NOTIMPL and deferred item of Phases 119–134, the probes still to run on the simh VAX, what PCALC wrote around, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (COMPLEX among the candidates) — planned 2026-12-02, its survey reviewed by the author the same day; GOVAX$PLIRTL renamed PLIGRTL (subtask 2); done 2026-12-02 (PLI-INTERNALS.md's 19.13 is the follow-up list) |
-| 136 | [PHASE-136 - PLI COMPLEX](PHASE-136%20-%20PLI%20COMPLEX.md) | COMPLEX data from IBM's PL/I, a govax extension: FLOAT and FIXED, F, D, G, and H, the built-ins and pseudovariables, MTHRTL's and OTS$'s complex routines (the run-time library's own for H), the C format item — planned 2026-12-02, split from the errata at its review |
+| 136 | [PHASE-136 - PLI COMPLEX](PHASE-136%20-%20PLI%20COMPLEX.md) | COMPLEX data from IBM's PL/I, a govax extension: FLOAT and FIXED, F, D, G, and H, the built-ins and pseudovariables, MTHRTL's and OTS$'s complex routines (the run-time library's own for H), the C format item — planned 2026-12-02, split from the errata at its review; done 2026-12-02 (PLI-INTERNALS.md's 20.6 and the phase doc's "Where things stand" are the follow-up list) |
 | 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02 |
 | 138 | [PHASE-138 - FORTRAN object by default](PHASE-138%20-%20FORTRAN%20object%20by%20default.md) | FORTRAN writes the object by default, its MACRO assembled in memory as PLI's is; the `.MAR` file with `/MACRO` or `/DEBUG` — planned and done 2026-12-02 |
 
@@ -1594,4 +1594,20 @@ hide the file's (a table block of the file's own). A STRING statement left by GO
 back at the next; a flaky link test was a race on the build version. PLI.md (chapters 12.5's FTN$
 table, 14, 17, and 19), PLI-INTERNALS.md's section 19, and HELP PLI are brought up to date. What is
 left is PLI-INTERNALS.md's 19.13.
+
+**Phase 136** (done 2026-12-02) is IBM's COMPLEX data, a govax extension: the COMPLEX (CPLX) and REAL
+attributes on FIXED and FLOAT data of every base, scale, and format, H_floating included; imaginary
+constants (`27I`); `+ - * / **`, `=` and `^=`; COMPLEX, REAL and IMAG (also pseudovariables), CONJG, ABS,
+and the mathematical built-ins of a complex argument; conversion to and from characters in IBM's form
+(`   1.2+0.3I`); LIST, DATA, and EDIT's C item; EXAMINE and DEPOSIT. A complex type is a sema kind of its
+own, so every rule that hasn't learned complex values refuses one (COMPLEXUSE). Sema splits complex
+values into part expressions with its own `arithmetic`, so FIXED's derived types, scales, and folding
+are the real ones (`Pair`, `Part`, `ComplexOp`); a FLOAT product is written in line (OTS$MULCG_R3's value,
+Phase 135's P2), a quotient and powers call OTS$DIVC's and OTS$POWCJ's kinds, the functions MTH$Cx.
+PLIGRTL gains PLIRTL_COMPLEX (GSMATCH 1,43): the complex H routines MTHRTL lacks, FTNRTL's twins, held
+to a 400-bit model, and PLIG$CPOWx with IBM's rules for a base of 0; its conversions and LIST items take
+a descriptor of govax's own class 192. P4 wasn't needed: mth77 already holds MTHRTL's complex routines
+against VMS. PCALC stays VAX-11 PL/I. PLI.md's 6.11 and chapter 19, PLI-INTERNALS.md's section 20, HELP
+PLI EXTENSIONS COMPLEX; corpus `cplxdcl`, `cplxarith`, `cplxfns`, `cplxtext`, `cplxio`, `cplxdemo`
+(polynomial roots and an FFT), and the variant `cplxfmts`.
 

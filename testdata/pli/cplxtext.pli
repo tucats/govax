@@ -5,7 +5,7 @@ CPLXTEXT: PROCEDURE OPTIONS(MAIN);
        real part's width and one. */
     DECLARE Z COMPLEX FLOAT DECIMAL(5), D COMPLEX FIXED DECIMAL(2,1),
         K COMPLEX FIXED BINARY(15);
-    DECLARE C CHARACTER(40) VARYING, S CHARACTER(12), B BIT(8);
+    DECLARE C CHARACTER(40) VARYING, S CHARACTER(12), B BIT(8), R FLOAT DECIMAL(5);
 
     D = 1.2+0.3I;
     C = D;  PUT SKIP LIST('"' || C || '"');
@@ -34,4 +34,12 @@ CPLXTEXT: PROCEDURE OPTIONS(MAIN);
     K = B;  PUT SKIP LIST(REAL(K), IMAG(K));
     /* two targets, one a string */
     C, Z = D;  PUT SKIP LIST('"' || C || '"', REAL(Z), IMAG(Z));
+    /* a real target given a complex value's text: its real part */
+    C = '1.5+2I';
+    R = C;  PUT SKIP LIST(R);
+    C = '-2.25E1-3I';
+    R = C;  PUT SKIP LIST(R);
+    C = '7I';
+    R = C;  PUT SKIP LIST(R);
+    R = '4.5-1I';  PUT SKIP LIST(R);
 END CPLXTEXT;

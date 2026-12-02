@@ -1,0 +1,123 @@
+CPLXDEMO: PROCEDURE OPTIONS(MAIN);
+    /* Complex arithmetic's showcase (IBM's COMPLEX, a govax extension):
+       the roots of a polynomial by the Durand-Kerner method, and a fast
+       Fourier transform and its inverse. Each value is shown in
+       thousandths, rounded to an integer. */
+    DECLARE (Z(4), W, NUM, DEN, T) COMPLEX FLOAT BINARY(53);
+    DECLARE C(0:4) FLOAT BINARY(53) STATIC INITIAL(26, -34, 23, -6, 1);
+    DECLARE X(0:7) COMPLEX FLOAT BINARY(53);
+    DECLARE (I, J, PASS) FIXED BINARY(31);
+
+    /* x**4 - 6x**3 + 23x**2 - 34x + 26 = (x**2 - 2x + 2)(x**2 - 4x + 13):
+       each root moved by p(z) over the product of its distances from
+       the others, from the powers of 0.4+0.9I, until they settle */
+    W = 0.4+0.9I;
+    Z(1) = 1;
+    DO I = 2 TO 4;
+        Z(I) = Z(I-1) * W;
+    END;
+    DO PASS = 1 TO 100;
+        DO I = 1 TO 4;
+            NUM = P(Z(I));
+            DEN = 1;
+            DO J = 1 TO 4;
+                IF J ^= I THEN DEN = DEN * (Z(I) - Z(J));
+            END;
+            Z(I) = Z(I) - NUM / DEN;
+        END;
+    END;
+    /* in order of their real parts (to the thousandth), then their
+       imaginary parts */
+    DO I = 1 TO 3;
+        DO J = I+1 TO 4;
+            IF KEY(Z(J)) < KEY(Z(I)) |
+               KEY(Z(J)) = KEY(Z(I)) & IMAG(Z(J)) < IMAG(Z(I)) THEN DO;
+                T = Z(I);
+                Z(I) = Z(J);
+                Z(J) = T;
+            END;
+        END;
+    END;
+    PUT SKIP LIST('roots');
+    DO I = 1 TO 4;
+        CALL SHOW(Z(I));
+    END;
+    PUT SKIP LIST('p at each root');
+    DO I = 1 TO 4;
+        CALL SHOW(P(Z(I)));
+    END;
+
+    /* the transform of 1, 2, 3, 4, 0, 0, 0, 0, then back */
+    X = 0;
+    DO I = 0 TO 3;
+        X(I) = I + 1;
+    END;
+    CALL FFT(X, -1);
+    PUT SKIP LIST('transform');
+    DO I = 0 TO 7;
+        CALL SHOW(X(I));
+    END;
+    CALL FFT(X, 1);
+    PUT SKIP LIST('inverse');
+    DO I = 0 TO 7;
+        CALL SHOW(X(I) / 8);
+    END;
+
+/* P is the polynomial at x, by Horner's rule. */
+P: PROCEDURE(X) RETURNS(COMPLEX FLOAT BINARY(53));
+    DECLARE X COMPLEX FLOAT BINARY(53), V COMPLEX FLOAT BINARY(53), K FIXED BINARY(31);
+    V = C(4);
+    DO K = 3 TO 0 BY -1;
+        V = V * X + C(K);
+    END;
+    RETURN(V);
+END P;
+
+/* FFT transforms A in place, radix 2: its elements in bit-reversed
+   order, then butterflies of 2, 4, and 8, each twiddle a power of
+   EXP(SIGN * 2 * pi * I / LEN). */
+FFT: PROCEDURE(A, SIGN);
+    DECLARE A(0:7) COMPLEX FLOAT BINARY(53), SIGN FIXED BINARY(31);
+    DECLARE REV(0:7) FIXED BINARY(31) STATIC INITIAL(0, 4, 2, 6, 1, 5, 3, 7);
+    DECLARE (U, V, WL, WW, S) COMPLEX FLOAT BINARY(53);
+    DECLARE (I, J, LEN, HALF) FIXED BINARY(31), (PI, ANGLE) FLOAT BINARY(53);
+    PI = 4 * ATAN(1E0);
+    DO I = 0 TO 7;
+        IF I < REV(I) THEN DO;
+            S = A(I);
+            A(I) = A(REV(I));
+            A(REV(I)) = S;
+        END;
+    END;
+    DO LEN = 2, 4, 8;
+        HALF = LEN / 2;
+        ANGLE = SIGN * 2 * PI / LEN;
+        WL = COMPLEX(COS(ANGLE), SIN(ANGLE));
+        DO I = 0 TO 7 BY LEN;
+            WW = 1;
+            DO J = 0 TO HALF - 1;
+                U = A(I+J);
+                V = A(I+J+HALF) * WW;
+                A(I+J) = U + V;
+                A(I+J+HALF) = U - V;
+                WW = WW * WL;
+            END;
+        END;
+    END;
+END FFT;
+
+/* KEY is a value's real part in thousandths, rounded to an integer. */
+KEY: PROCEDURE(V) RETURNS(FIXED BINARY(31));
+    DECLARE V COMPLEX FLOAT BINARY(53);
+    RETURN(FLOOR(REAL(V) * 1000 + 0.5));
+END KEY;
+
+/* SHOW writes a value's parts in thousandths, each rounded to an
+   integer. */
+SHOW: PROCEDURE(V);
+    DECLARE V COMPLEX FLOAT BINARY(53), (RE, IM) FIXED BINARY(31);
+    RE = FLOOR(REAL(V) * 1000 + 0.5);
+    IM = FLOOR(IMAG(V) * 1000 + 0.5);
+    PUT SKIP LIST(RE, IM);
+END SHOW;
+END CPLXDEMO;

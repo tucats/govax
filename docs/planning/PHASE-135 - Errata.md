@@ -33,7 +33,7 @@ a test; **its own phase**; **a probe** (for this phase's round or Phase 137's);
 
 - The VMS round, PLI.md's and PLI-INTERNALS.md's finishing, and the test
   suite's timing check: Phase 137's.
-- COMPLEX data: Phase 136's (A.10 C1).
+- COMPLEX data: Phase 136's (A.10 C1). *(Resolved in Phase 136.)*
 - The choices no VAX-11 PL/I can settle (there is none to run): Phase 137 lists
   them; A.9 only counts them.
 - FORTRAN's errata (Phase 113 had them); the few non-PL/I items here are those
@@ -83,7 +83,8 @@ the same for a reader of the compiler):
   extensions' fittings (CENTER, TALLY, compound targets, an unhandled
   CONDITION, ONCHAR's position, STRINGRANGE's return); SET BREAK's rule for
   a shared name.
-- **COMPLEX** (C1, and P4) is Phase 136's.
+- **COMPLEX** (C1, and P4) is Phase 136's. *(Resolved in Phase 136; P4
+  wasn't needed, mth77 holding MTHRTL's complex routines already.)*
 
 # Part A — the survey (subtask 1, 2026-12-02)
 
