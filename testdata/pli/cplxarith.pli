@@ -1,0 +1,78 @@
+CPLXARITH: PROCEDURE OPTIONS(MAIN);
+    /* Complex arithmetic and comparison (IBM's COMPLEX, a govax
+       extension): each result's parts shown through a BASED overlay, the
+       real part first. */
+    DECLARE (Y, Q, Z) COMPLEX FLOAT BINARY(24), ZP(2) FLOAT BINARY(24) BASED(ADDR(Z));
+    DECLARE (A, B) COMPLEX FLOAT BINARY(53), AP(2) FLOAT BINARY(53) BASED(ADDR(A));
+    DECLARE (K, L) COMPLEX FIXED BINARY(15), M COMPLEX FIXED BINARY(31),
+        MP(2) FIXED BINARY(31) BASED(ADDR(M));
+    DECLARE (D, E) COMPLEX FIXED DECIMAL(5,1), DQ COMPLEX FIXED DECIMAL(15,6),
+        DP(2) FIXED DECIMAL(15,6) BASED(ADDR(DQ));
+    DECLARE C(2) COMPLEX FLOAT BINARY(24), CP(4) FLOAT BINARY(24) BASED(ADDR(C));
+    DECLARE (R, X) FLOAT BINARY(24), N FIXED BINARY(31);
+
+    /* FLOAT: + - * in line, / by OTS$DIVC */
+    Y = 1+2I;
+    Q = 3-4I;
+    Z = Y + Q;  PUT SKIP LIST(ZP);
+    Z = Y - Q;  PUT SKIP LIST(ZP);
+    Z = Y * Q;  PUT SKIP LIST(ZP);
+    Z = (2+11I) / Y;  PUT SKIP LIST(ZP);
+    Z = -Y;  PUT SKIP LIST(ZP);
+    /* a real operand: its zero imaginary part drops out */
+    R = 2;
+    Z = Y * R;  PUT SKIP LIST(ZP);
+    Z = Y / R;  PUT SKIP LIST(ZP);
+    Z = 5 - Y;  PUT SKIP LIST(ZP);
+    Z = R * Y + 1;  PUT SKIP LIST(ZP);
+    /* a target that is an operand */
+    Z = Z * Z;  PUT SKIP LIST(ZP);
+    C(1) = 1+1I;
+    C(2) = 2-1I;
+    N = 2;
+    C(N) = C(N) * C(N-1);  PUT SKIP LIST(CP);
+    /* D_floating, and a constant quotient folded */
+    A = (1+2I) / (4-2I);  PUT SKIP LIST(AP);
+    B = 4-2I;
+    A = 1+2I;
+    A = A / B;  PUT SKIP LIST(AP);
+    /* FIXED: IBM's formulas, in FIXED */
+    K = 3+4I;
+    L = 1-2I;
+    M = K * L;  PUT SKIP LIST(MP);
+    M = K / L;  PUT SKIP LIST(MP);
+    M = K + L*L;  PUT SKIP LIST(MP);
+    D = 1.5+2.5I;
+    E = 0.5-1.0I;
+    DQ = D * E;  PUT SKIP LIST(DP);
+    DQ = D / E;  PUT SKIP LIST(DP);
+    DQ = D / 4;  PUT SKIP LIST(DP);
+    /* = and ^= */
+    PUT SKIP LIST(Y = Q, Y ^= Q, Y = 1+2I, Y ^= 1+2I, K = 3+4I, Y = 1);
+    /* ** : an integer exponent by OTS$POWCJ, any other by PLIGRTL */
+    Y = 1+1I;
+    Z = Y ** 2;  PUT SKIP LIST(ZP);
+    N = 3;
+    Z = Y ** N;  PUT SKIP LIST(ZP);
+    N = -2;
+    Z = Y ** N;  PUT SKIP LIST(ZP);
+    Z = (1+1I) ** 4;  PUT SKIP LIST(ZP);
+    K = 2+1I;
+    M = K ** 3;  PUT SKIP LIST(MP);
+    Z = 0;
+    Z = Z ** (2+0I);  PUT SKIP LIST(ZP);
+    Z = 3-4I;
+    Z = Z ** (0+0I);  PUT SKIP LIST(ZP);
+    A = 4;
+    A = A ** 0.5;  PUT SKIP LIST(AP);
+    X = 4;
+    Z = X ** (0.5+0I);  PUT SKIP LIST(ZP);
+    ON ERROR BEGIN;
+        PUT SKIP LIST('ERROR', ONCODE());
+        GOTO DONE;
+    END;
+    Z = 0;
+    Z = Z ** (1+1I);
+    PUT SKIP LIST('not here');
+DONE:;
+END CPLXARITH;

@@ -47,11 +47,15 @@ import (
 // power types left ** right. opPos is where the operator stands.
 func (a *analyzer) power(opPos source.Pos, left, right Expr) Expr {
 	pos := left.Position()
-	left, right = a.arithOperand(left, "as an operand of **"), a.arithOperand(right, "as an operand of **")
+	left, right = a.numericOperand(left, "as an operand of **"), a.numericOperand(right, "as an operand of **")
 	lt, rt := left.Type(), right.Type()
 
 	if lt.Kind == Invalid || rt.Kind == Invalid {
 		return &broken{pos: pos}
+	}
+
+	if lt.IsComplex() || rt.IsComplex() {
+		return a.complexPower(opPos, left, right)
 	}
 
 	if n, ok := powerCount(right); ok && lt.IsFixed() && (lt.Precision+1)*n-1 <= MaxDecimal {

@@ -1,6 +1,6 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** under way 2026-12-02 (subtasks 1 and 2 done);
+**Status:** under way 2026-12-02 (subtasks 1 to 3 done);
 planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
@@ -101,7 +101,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
    2026-12-02)
 2. **Declarations, constants, and storage**, every base, scale, and format.
    (done 2026-12-02)
-3. **Arithmetic and comparisons**, FLOAT then FIXED.
+3. **Arithmetic and comparisons**, FLOAT then FIXED. (done 2026-12-02)
 4. **Built-ins and pseudovariables**, and the mathematical built-ins.
 5. **Complex H_floating routines** in the run-time library.
 6. **Conversions**, strings included.
@@ -139,6 +139,28 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   ordered comparison. `ir.Floating` has a `Complex` flag, its `Size` doubled,
   for the calls subtasks 3 and 4 make. Tests: lex `TestImaginary`, sema
   golden `complexdcl`, corpus `cplxdcl`.
+- **2026-12-02:** Subtask 3, arithmetic and comparisons. `complexArith`
+  types `+ - * /` with a complex operand by A.4 (the operands' parts in the
+  analyzer's own `arithmetic`, each result part converted to the derived
+  part type), a real operand's zero part dropping out; a FIXED quotient is
+  IBM's formula in FIXED, its denominator `Shared`; a FLOAT one a
+  `ComplexOp` the IR lowers to a complex `Power` (OTS$DIVC, OTS$DIVCD_R3,
+  OTS$DIVCG_R3, by value) or, for H, a `MathCall` of PLIG$DIVCH; two
+  constants fold as OTS$DIVCx computes (`ComplexDivScaled`). `=` and `^=`
+  compare the parts, `&` or `|`, folded where a part is constant; any
+  other comparison is COMPLEXUSE. `**` (`complexPower`): a complex FIXED
+  base to a small unsigned constant is its products (cases A and B), an
+  integer exponent a `ComplexPowInt` (OTS$POWCJ, OTS$POWCDJ_R3,
+  OTS$POWCGJ_R3, PLIG$CHPOWJ for H), folded for constants by
+  `PowerBySquaring` of the step forms, and any other a `ComplexPow` of
+  PLIGRTL's new PLIG$CPOWF, CPOWD, and CPOWG (PLIRTL_COMPLEX.MAR, vector
+  592 to 608, GSMATCH 1,42), which settle IBM's special cases (0 to a
+  power whose real part is above 0 and imaginary part 0 is 0; any other
+  power of 0 signals MTH$_UNDEXP, ERROR) before OTS$POWCC's kind. The code
+  generator's `Power` and `MathCall` take a complex `Floating`, its size
+  doubled (a D or G complex result through a hidden first argument).
+  BUILDPLIGRTL.COM assembles the new module; PCALC.EXE rebuilt for the
+  GSMATCH. Tests: sema golden `complexarith`, corpus `cplxarith`.
 
 # Part A — the survey (2026-12-02)
 

@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"errors"
 	"math/big"
 
 	"github.com/tucats/govax/internal/pli/source"
@@ -359,11 +360,11 @@ func (a *analyzer) foldComplexDiv(pos source.Pos, x, y *Pair, t Type) Expr {
 	re, im, err := vaxfloat.ComplexDivScaled(f, value(x.Re), value(x.Im), value(y.Re), value(y.Im))
 
 	switch {
-	case err == vaxfloat.ErrDivideByZero:
+	case errors.Is(err, vaxfloat.ErrDivideByZero):
 		a.report("CONSTZERODIV", pos)
 
 		return &broken{pos: pos}
-	case err == vaxfloat.ErrOverflow:
+	case errors.Is(err, vaxfloat.ErrOverflow):
 		a.report("CONSTOVERFLOW", pos, "a part of the quotient", t.String())
 
 		return &broken{pos: pos}
@@ -526,4 +527,121 @@ func (a *analyzer) convertComplex(value Expr, to Type, pos source.Pos, warn stri
 	a.notImpl(pos, "converting "+from.String()+" to "+to.String())
 
 	return value, false
+}
+
+// complexPower is left ** right when either is complex (A.4): IBM's cases
+// A and B for a complex FIXED base and a small unsigned integer constant,
+// written as the products (power.go's products, each a complex product);
+// otherwise FLOAT, the base complex of the operands' FLOAT type (Table 25,
+// or the base's own when it is FLOAT and the exponent an integer, case C),
+// to a real integer exponent by OTS$POWCJ's kind (ComplexPowInt), to any
+// other, made complex, by PLIGRTL's PLIG$CPOWx (ComplexPow), IBM's
+// special cases first. A constant base to a constant integer is folded as
+// OTS$POWCJ computes it.
+func (a *analyzer) complexPower(opPos source.Pos, left, right Expr) Expr {
+	lt, rt := left.Type(), right.Type()
+	integer := !rt.IsComplex() && rt.IsInteger()
+
+	if n, ok := powerCount(right); ok && lt.IsComplex() && lt.Real().IsFixed() && (lt.Precision+1)*n-1 <= MaxDecimal {
+		return a.products(opPos, left, n)
+	}
+
+	t := lt.Real()
+	if !t.IsFloat() || !integer {
+		t = floatResult(lt.Real(), rt.Real(), a.gFloat)
+	}
+
+	ct := ComplexOf(t)
+	base := a.asComplex(a.floatParts(left, t), ct)
+
+	if base.Type().Kind == Invalid {
+		return base
+	}
+
+	if integer {
+		exponent := right
+		if rt.Kind == FixedDecimal {
+			exponent = a.toBinary(right)
+		}
+
+		if exponent.Type().Kind == Invalid {
+			return exponent
+		}
+
+		if folded := a.foldComplexPower(base, exponent, ct); folded != nil {
+			return folded
+		}
+
+		return &ComplexOp{Op: ComplexPowInt, Args: []Expr{base, exponent}, T: ct, Pos: opPos}
+	}
+
+	exponent := a.asComplex(a.floatParts(right, t), ct)
+	if exponent.Type().Kind == Invalid {
+		return exponent
+	}
+
+	return &ComplexOp{Op: ComplexPow, Args: []Expr{base, exponent}, T: ct, Pos: opPos}
+}
+
+// floatParts is an arithmetic value, real or complex, whose parts are made
+// FLOAT of type t when they are FIXED: as it is if they are FLOAT already
+// (asComplex then converts their format).
+func (a *analyzer) floatParts(e Expr, t Type) Expr {
+	if e.Type().Real().IsFloat() {
+		return e
+	}
+
+	if !e.Type().IsComplex() {
+		return a.convertPart(e, t)
+	}
+
+	re, im := a.parts(e)
+
+	return a.pair(a.convertPart(re, t), a.convertPart(im, t), ComplexOf(t))
+}
+
+// foldComplexPower is base ** exponent for a complex FLOAT constant base and
+// an integer constant exponent, as OTS$POWCJ computes it (PowerBySquaring
+// of OTS$MULCx's and OTS$DIVCx's step forms); nil when it isn't to be
+// folded: anything but constants, 0 to a power of 0 or less, or a step
+// that overflows, underflows, or divides by zero, all left to the routine.
+func (a *analyzer) foldComplexPower(base, exponent Expr, t Type) Expr {
+	p, ok := base.(*Pair)
+	e, eok := exponent.(*Const)
+
+	if !ok || !eok || !isConstPair(p) || !e.Rat().IsInt() || !e.Rat().Num().IsInt64() {
+		return nil
+	}
+
+	f := t.Format
+
+	x, err1 := floatOf(p.Re.(*Const), f)
+	y, err2 := floatOf(p.Im.(*Const), f)
+	n := e.Rat().Num().Int64()
+
+	if err1 != nil || err2 != nil || x.IsZero() && y.IsZero() && n <= 0 {
+		return nil
+	}
+
+	type cv struct{ re, im vaxfloat.Value }
+
+	mul := func(l, r cv) (cv, error) {
+		re, im, err := vaxfloat.ComplexMulSteps(f, l.re, l.im, r.re, r.im)
+
+		return cv{re, im}, err
+	}
+	div := func(l, r cv) (cv, error) {
+		re, im, err := vaxfloat.ComplexDivScaled(f, l.re, l.im, r.re, r.im)
+
+		return cv{re, im}, err
+	}
+
+	v, err := vaxfloat.PowerBySquaring(cv{x, y}, cv{re: vaxfloat.FromInt(1)}, n, mul, div)
+	if err != nil {
+		return nil
+	}
+
+	part := t.Real()
+
+	return &Pair{Re: &Const{T: part, Float: v.re, Pos: p.Re.Position()}, Im: &Const{T: part, Float: v.im, Pos: p.Re.Position()}, T: t}
 }

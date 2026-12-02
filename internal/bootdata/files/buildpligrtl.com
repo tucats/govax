@@ -36,6 +36,7 @@ $ macro/nolist plirtl_record
 $ macro/nolist plirtl_env
 $ macro/nolist plirtl_filebif
 $ macro/nolist plirtl_data
+$ macro/nolist plirtl_complex
 $ link/shareable=pligrtl/nosyslib pligrtl/options
 $ copy pligrtl.exe sys$share:pligrtl.exe
 $ delete plirtl_*.obj;*,pligrtl.exe;*

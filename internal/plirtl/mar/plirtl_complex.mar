@@ -1,0 +1,134 @@
+	.TITLE	PLIRTL_COMPLEX - complex arithmetic MTHRTL hasn't
+	.IDENT	/V1.0/
+;
+; IBM's COMPLEX data, a govax extension to VAX-11 PL/I (docs/planning/
+; PHASE-136 - PLI COMPLEX.md). The compiler writes complex sums,
+; differences, and products in line, and calls MTHRTL for F, D, and G
+; quotients (OTS$DIVC, OTS$DIVCD_R3, OTS$DIVCG_R3), integer powers
+; (OTS$POWCJ and its kind), and functions (MTH$CSQRT and its kind). This
+; module has what MTHRTL lacks:
+;
+;	PLIG$CPOWF, CPOWD, CPOWG, CPOWH	X ** Y of complex values, IBM's
+;					special cases first
+;
+; A complex value is two values of one floating format side by side, the
+; real part first, passed by reference. The routines follow MTHRTL's
+; complex functions' convention: an F result comes back in R0:R1, the
+; real part in R0; a D, G, or H one is written through a hidden first
+; argument, the result's address. Everything is read before the result
+; is written, so the result may be an argument.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+MTH$_UNDEXP	= ^X168294		; undefined exponentiation, severity F
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; R0:R1 = PLIG$CPOWF(x, y)
+; CALL PLIG$CPOWD(result, x, y)
+; CALL PLIG$CPOWG(result, x, y)
+;
+; X ** Y for complex X and Y, IBM's rule (Enterprise PL/I's Language
+; Reference, "Special cases of x**y in real/complex modes"): X of (0, 0)
+; is 0 when Y's real part is above 0 and its imaginary part is 0, and
+; otherwise undefined, MTH$_UNDEXP (the condition OTS$POWxx signals for 0
+; to a power of 0 or less), which PL/I's handler raises as ERROR; a
+; handler that goes on gets (0, 0). Any other X is OTS$POWCC's EXP(Y *
+; LOG(X)), its parts by value, X**(0, 0) being EXP(0), (1, 0), as IBM's
+; third case has it. ZERO_BASE tests X and settles the first two cases.
+;
+	.ENTRY	PLIG$CPOWF,^M<R2,R3>
+	MOVL	4(AP),R2		; R2 -> X
+	MOVL	8(AP),R3		; R3 -> Y
+	BSBW	ZERO_BASE_F
+	BLBC	R0,10$
+	CLRQ	R0			; 0 ** Y: (0, 0)
+	RET
+10$:	MOVQ	(R3),-(SP)		; Y's parts, by value
+	MOVQ	(R2),-(SP)		; X's parts
+	CALLS	#4,G^OTS$POWCC		; R0:R1
+	RET
+
+	.ENTRY	PLIG$CPOWD,^M<R2,R3,R4,R5>
+	MOVQ	8(AP),R4		; R4 -> X, R5 -> Y
+	BSBW	ZERO_BASE_D
+	BLBC	R0,10$
+	MOVL	4(AP),R0		; 0 ** Y: (0, 0)
+	CLRO	(R0)
+	RET
+10$:	MOVO	(R5),-(SP)		; Y's parts, by value
+	MOVO	(R4),-(SP)		; X's parts
+	CALLS	#8,G^OTS$POWCDCD_R3	; R0 to R3
+	MOVL	4(AP),R4
+	MOVO	R0,(R4)
+	RET
+
+	.ENTRY	PLIG$CPOWG,^M<R2,R3,R4,R5>
+	MOVQ	8(AP),R4		; R4 -> X, R5 -> Y
+	BSBW	ZERO_BASE_G
+	BLBC	R0,10$
+	MOVL	4(AP),R0		; 0 ** Y: (0, 0)
+	CLRO	(R0)
+	RET
+10$:	MOVO	(R5),-(SP)		; Y's parts, by value
+	MOVO	(R4),-(SP)		; X's parts
+	CALLS	#8,G^OTS$POWCGCG_R3	; R0 to R3
+	MOVL	4(AP),R4
+	MOVO	R0,(R4)
+	RET
+
+;
+; ZERO_BASE_F, ZERO_BASE_D, ZERO_BASE_G: with X at R2 (F) or R4 (D, G) and
+; Y at R3 or R5, R0's low bit is set when X is (0, 0) and the power is
+; settled: 0, or MTH$_UNDEXP signaled (a handler that goes on getting 0),
+; and clear when X isn't (0, 0) and the power is to be computed. Each
+; changes R0 and R1. A reserved operand in X or Y faults here, as it would
+; in the OTS$ routine.
+;
+ZERO_BASE_F:
+	TSTF	(R2)			; X's real part
+	BNEQ	NOT_ZERO
+	TSTF	4(R2)			;  and imaginary part
+	BNEQ	NOT_ZERO
+	TSTF	4(R3)			; Y's imaginary part 0
+	BNEQ	UNDEFINED
+	TSTF	(R3)			;  and its real part above 0?
+	BLEQ	UNDEFINED
+	BRB	ZERO
+
+ZERO_BASE_D:
+	TSTD	(R4)
+	BNEQ	NOT_ZERO
+	TSTD	8(R4)
+	BNEQ	NOT_ZERO
+	TSTD	8(R5)
+	BNEQ	UNDEFINED
+	TSTD	(R5)
+	BLEQ	UNDEFINED
+	BRB	ZERO
+
+ZERO_BASE_G:
+	TSTG	(R4)
+	BNEQ	NOT_ZERO
+	TSTG	8(R4)
+	BNEQ	NOT_ZERO
+	TSTG	8(R5)
+	BNEQ	UNDEFINED
+	TSTG	(R5)
+	BLEQ	UNDEFINED
+	BRB	ZERO
+
+NOT_ZERO:
+	CLRL	R0
+	RSB
+UNDEFINED:
+	PUSHL	16(FP)			; the caller's PC, as MTHRTL signals it
+	PUSHL	#1
+	PUSHL	#MTH$_UNDEXP
+	CALLS	#3,G^LIB$SIGNAL
+ZERO:	MOVL	#1,R0
+	RSB
+
+	.END
