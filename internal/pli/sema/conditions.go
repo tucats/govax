@@ -22,15 +22,15 @@ import (
 // An ON-unit is a block nested in the block whose ON statement establishes
 // it: a begin block as written, or, for a single statement, a begin block
 // sema makes around it (wrapOnUnit). It runs as a procedure with no
-// parameters when GOVAX$PLIRTL's condition handler finds it (15.1.3), its
+// parameters when PLIGRTL's condition handler finds it (15.1.3), its
 // static link the establishing block's frame, so it sees that block's
 // variables. It may not RETURN (RETURNON).
 
-// CondCode is a condition's number, as GOVAX$PLIRTL's condition handler
+// CondCode is a condition's number, as PLIGRTL's condition handler
 // knows it (PLIRTL_CONDITION.MAR's table): what an ON-unit cell holds.
 type CondCode int
 
-// The conditions, by GOVAX$PLIRTL's numbers.
+// The conditions, by PLIGRTL's numbers.
 const (
 	CondNone CondCode = iota
 	CondAny

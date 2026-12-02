@@ -13,14 +13,14 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// GOVAX$PLIRTL, the PL/I run-time library (docs/planning/PHASE-119 - PLI
+// PLIGRTL, the PL/I run-time library (docs/planning/PHASE-119 - PLI
 // support.md, subtask 4): a MACRO program calls its routines, links against
 // it with no options file, and runs, with the image built into govax or one
 // of the user's own, in both paging modes; and FTNRTL, found through the
 // same table of built-in images, is unchanged (TestFTNRTL).
 
 // pliCaller calls PLIG$VERSION with a string 20 characters long (the text
-// is 17, so three blanks pad it), says whether its value is V1.0's, writes
+// is 12, so eight blanks pad it), says whether its value is V1.0's, writes
 // a last line, and ends with PLIG$STOP, which writes nothing.
 const pliCaller = `	.TITLE	PLICALL
 	.PSECT	DATA,WRT,NOEXE,LONG
@@ -54,7 +54,7 @@ LAST:	.ASCID	/END OF RUN/
 
 // pliCallerRun is what PLICALL writes, and $STATUS after it: STOP's
 // SS$_NORMAL, not the 4 the code after the call would return.
-const pliCallerRun = "GOVAX$PLIRTL V1.0   \nversion ok\nEND OF RUN\n  $STATUS == \"%X00000001\"\n"
+const pliCallerRun = "PLIGRTL V1.0        \nversion ok\nEND OF RUN\n  $STATUS == \"%X00000001\"\n"
 
 func TestPLIRTL(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -82,7 +82,7 @@ func TestPLIRTL(t *testing.T) {
 			t.Errorf("PLICALL:\n%s\nwant:\n%s", got, pliCallerRun)
 		}
 
-		// The program's list of shareable images names GOVAX$PLIRTL, and
+		// The program's list of shareable images names PLIGRTL, and
 		// the image it ran with was govax's own.
 		shareFindRun(t, d, "RUN/NOEXECUTE PLICALL")
 
@@ -95,7 +95,7 @@ func TestPLIRTL(t *testing.T) {
 		// instead, at run time and by LINK.
 		plirtlBuild(t, d, c)
 		buf.Reset()
-		shareFindRun(t, d, "DEFINE GOVAX$PLIRTL DUA1:[000000]GOVAX$PLIRTL.EXE")
+		shareFindRun(t, d, "DEFINE PLIGRTL DUA1:[000000]PLIGRTL.EXE")
 
 		if got := shareRun(t, d, buf, "PLICALL"); got != pliCallerRun {
 			t.Errorf("PLICALL with the user's library:\n%s\nwant:\n%s", got, pliCallerRun)
@@ -103,8 +103,8 @@ func TestPLIRTL(t *testing.T) {
 
 		shareFindRun(t, d, "RUN/NOEXECUTE PLICALL")
 
-		if spec := imageSpec(c, plirtl.Name); !strings.HasPrefix(spec, "DUA1:[000000]GOVAX$PLIRTL.EXE") {
-			t.Errorf("with GOVAX$PLIRTL defined, it came from %q", spec)
+		if spec := imageSpec(c, plirtl.Name); !strings.HasPrefix(spec, "DUA1:[000000]PLIGRTL.EXE") {
+			t.Errorf("with PLIGRTL defined, it came from %q", spec)
 		}
 
 		shareFindRun(t, d, "LINK/EXECUTABLE=PLICALL2 PLICALL")
@@ -127,7 +127,7 @@ func imageSpec(c *Console, name string) string {
 }
 
 // plirtlBuild copies the library's sources to DUA1:[000000], its options
-// file as GOVAX$PLIRTL.OPT, and builds the image there with MACRO and
+// file as PLIGRTL.OPT, and builds the image there with MACRO and
 // LINK/SHAREABLE, as the options file's comment says.
 func plirtlBuild(t *testing.T, d *Dispatcher, c *Console) {
 	t.Helper()
@@ -158,11 +158,11 @@ func plirtlBuild(t *testing.T, d *Dispatcher, c *Console) {
 		shareFindRun(t, d, "MACRO "+strings.TrimSuffix(name, ".MAR"))
 	}
 
-	if err := d.Dispatch("LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS"); err != nil && !vmserrors.MessageInhibited(err) {
+	if err := d.Dispatch("LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS"); err != nil && !vmserrors.MessageInhibited(err) {
 		t.Fatalf("LINK/SHAREABLE: %v", err)
 	}
 
-	built, _, err := s.ReadRawFile(rms.FileLocation{Name: "DUA1:[000000]GOVAX$PLIRTL.EXE"})
+	built, _, err := s.ReadRawFile(rms.FileLocation{Name: "DUA1:[000000]PLIGRTL.EXE"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func plirtlBuild(t *testing.T, d *Dispatcher, c *Console) {
 	checkRebuiltPLIRTL(t, built)
 }
 
-// checkRebuiltPLIRTL fails t unless built, a GOVAX$PLIRTL.EXE built from
+// checkRebuiltPLIRTL fails t unless built, a PLIGRTL.EXE built from
 // the library's sources with govax's MACRO and LINK, is the built-in image
 // but for the link time, the linker's name, and the modules' creation
 // times.

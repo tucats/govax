@@ -15,7 +15,7 @@
 // and link times, and the tools' names, which carry govax's version) is
 // fixed, so the same sources always make the same image, byte for byte, and
 // the committed image can be checked against them. The link's symbols are
-// govax's own (dclcmd.BuiltinSources): GOVAX$PLIRTL from the image built
+// govax's own (dclcmd.BuiltinSources): PLIGRTL from the image built
 // into govax, and LIBRTL, MTHRTL, and LBRSHR from govax's tables, so the
 // image is the same wherever it's built.
 //

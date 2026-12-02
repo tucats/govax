@@ -223,7 +223,7 @@ const GovaxFacility = 0xFFF
 // 15), message 1, severity E.
 const GovaxNotImplemented = GovaxFacility<<16 | 1<<15 | 1<<3 | 2
 
-// GovaxNoGeneration and GovaxFreeNull are the causes GOVAX$PLIRTL gives
+// GovaxNoGeneration and GovaxFreeNull are the causes PLIGRTL gives
 // for PL/I's ERROR condition where VMS's PLI facility has no message for
 // one (docs/planning/PHASE-127 - PLI conditions.md, A.12): a CONTROLLED
 // variable used or freed with no generation, and FREE of a null pointer.

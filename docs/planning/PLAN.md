@@ -184,9 +184,9 @@ questions, and a progress log extended as that phase is worked.
 | 132 | [PHASE-132 - PLI compiler usability](PHASE-132%20-%20PLI%20compiler%20usability.md) | Listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I, traceback by PL/I line — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 133 | [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md) | PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 134 | [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) | Data-directed stream I/O, GET DATA and PUT DATA, taken from IBM's PL/I as a govax extension to VAX-11 PL/I: the NAME condition (VMS's `PLI$_NAME`), DATAFIELD, the default data list — planned 2026-12-01, its survey written and accepted by the author the same day (no message at each use; PLI.md lists govax's extensions); done 2026-12-02 (its "Where things stand" is the follow-up list) |
-| 135 | [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) | The PL/I program's errata: every NOTIMPL and deferred item of Phases 119–134, the probes still to run on the simh VAX, what PCALC wrote around, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (COMPLEX among the candidates) — planned 2026-12-02, its survey (Part A) written the same day for the author's review |
+| 135 | [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) | The PL/I program's errata: every NOTIMPL and deferred item of Phases 119–134, the probes still to run on the simh VAX, what PCALC wrote around, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (COMPLEX among the candidates) — planned 2026-12-02, its survey reviewed by the author the same day; GOVAX$PLIRTL renamed PLIGRTL (subtask 2) |
 | 136 | [PHASE-136 - PLI COMPLEX](PHASE-136%20-%20PLI%20COMPLEX.md) | COMPLEX data from IBM's PL/I, a govax extension: FLOAT and FIXED, F, D, G, and H, the built-ins and pseudovariables, MTHRTL's and OTS$'s complex routines (the run-time library's own for H), the C format item — planned 2026-12-02, split from the errata at its review |
-| 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (GOVAX$PLIRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02 |
+| 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -1416,7 +1416,7 @@ later phase has a skeletal doc.
   with IBM's manual only to settle ambiguity) into an annotated MACRO-32 file. `internal/pli` is a
   package per pass, with a preprocessor pass of its own; PL/I has its own IR and code generator, and
   shares FORTRAN's MACRO writer and instruction list through `internal/macgen`.
-- **The library.** GOVAX$PLIRTL.EXE (govax's own, in PLIRTL's role) is MACRO we write (`internal/plirtl`), built by
+- **The library.** PLIGRTL.EXE (GOVAX$PLIRTL.EXE until Phase 135; govax's own, in PLIRTL's role) is MACRO we write (`internal/plirtl`), built by
   govax's own MACRO and LINK, embedded, and on the system volume with its sources; its entries are
   `PLIG$`, distinct from VMS's PLIRTL, and its condition values VMS's `PLI$_`, read from PLIMSG.EXE by a
   probe.

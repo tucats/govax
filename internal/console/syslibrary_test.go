@@ -144,7 +144,7 @@ func TestSystemFTNRTL(t *testing.T) {
 }
 
 // TestSystemPLIRTL is TestSystemFTNRTL for the PL/I run-time library:
-// SYS$SHARE:GOVAX$PLIRTL.EXE, and BUILDPLIRTL.COM's new version of it. In
+// SYS$SHARE:PLIGRTL.EXE, and BUILDPLIGRTL.COM's new version of it. In
 // both paging modes.
 func TestSystemPLIRTL(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -154,8 +154,8 @@ func TestSystemPLIRTL(t *testing.T) {
 		c, run := libraryConsole(t, paging)
 
 		const (
-			first  = "_DUA0:[SYSTEM.][SYSLIB]GOVAX$PLIRTL.EXE;1"
-			second = "_DUA0:[SYSTEM.][SYSLIB]GOVAX$PLIRTL.EXE;2"
+			first  = "_DUA0:[SYSTEM.][SYSLIB]PLIGRTL.EXE;1"
+			second = "_DUA0:[SYSTEM.][SYSLIB]PLIGRTL.EXE;2"
 		)
 
 		writeText(t, c, "[TEST]PLICALL.MAR", sourceLines(pliCaller)...)
@@ -166,24 +166,24 @@ func TestSystemPLIRTL(t *testing.T) {
 		}
 
 		if spec := imageSpec(c, plirtl.Name); spec != first {
-			t.Errorf("GOVAX$PLIRTL came from %q, want %q", spec, first)
+			t.Errorf("PLIGRTL came from %q, want %q", spec, first)
 		}
 
-		out := run("@SYS$SOURCES:BUILDPLIRTL")
-		if !strings.HasSuffix(out, "GOVAX$PLIRTL.EXE built and installed in SYS$SHARE\n") {
-			t.Fatalf("BUILDPLIRTL:\n%s", out)
+		out := run("@SYS$SOURCES:BUILDPLIGRTL")
+		if !strings.HasSuffix(out, "PLIGRTL.EXE built and installed in SYS$SHARE\n") {
+			t.Fatalf("BUILDPLIGRTL:\n%s", out)
 		}
 
 		checkRebuiltPLIRTL(t, readVolume(t, c, second))
 
 		for _, spec := range []string{"SYS$SOURCES:*.OBJ;*", "SYS$SOURCES:*.EXE;*"} {
 			if names, err := c.ContainerSession.Search(spec); err == nil && len(names) > 0 {
-				t.Errorf("BUILDPLIRTL left %v", names)
+				t.Errorf("BUILDPLIGRTL left %v", names)
 			}
 		}
 
 		if got := run("SHOW DEFAULT"); got != "  SYS$SYSDEVICE:[TEST]\n" {
-			t.Errorf("after BUILDPLIRTL, the default is %q", got)
+			t.Errorf("after BUILDPLIGRTL, the default is %q", got)
 		}
 
 		if got := libraryRun(run, "PLICALL"); got != pliCallerRun {
@@ -191,7 +191,7 @@ func TestSystemPLIRTL(t *testing.T) {
 		}
 
 		if spec := imageSpec(c, plirtl.Name); spec != second {
-			t.Errorf("after the build, GOVAX$PLIRTL came from %q, want %q", spec, second)
+			t.Errorf("after the build, PLIGRTL came from %q, want %q", spec, second)
 		}
 	})
 }

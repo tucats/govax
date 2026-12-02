@@ -5,7 +5,7 @@ so its numbers can be made again. `go test` runs `kernels/` (below);
 nothing else here.
 
 - `kernels/` are five small compute programs. The corpus in `testdata/pli`
-  spends 58% of its instructions in GOVAX$PLIRTL, and 84% of what is left in
+  spends 58% of its instructions in PLIGRTL, and 84% of what is left in
   two programs, so it can't show what an optimizer gains. These spend
   almost all of theirs in their own loops:
   - `matmul`: a 40 by 40 FIXED BINARY(31) matrix product;
@@ -39,7 +39,7 @@ nothing else here.
   - `survey.patch` adds two switches: `SURVEY_PEEP` runs `macgen.Peephole`
     and `macgen.Branches` over each PL/I routine's code (the passes the
     FORTRAN compiler already uses), and `SURVEY_MAP` makes the RTL build
-    write GOVAX$PLIRTL's link map, so that RTL PCs can be named.
+    write PLIGRTL's link map, so that RTL PCs can be named.
   - `survey131_test.go.txt` is the test that uses them. In a scratch
     worktree with both patches applied, rename it to `.go` in
     `internal/console` and run `TestSurvey131` with `SURVEY_OUT` (a

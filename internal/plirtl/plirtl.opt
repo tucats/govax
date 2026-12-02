@@ -1,6 +1,6 @@
-! GOVAX$PLIRTL.OPT - the options that link GOVAX$PLIRTL.EXE, govax's PL/I run-time
+! PLIGRTL.OPT - the options that link PLIGRTL.EXE, govax's PL/I run-time
 ! library (docs/planning/PHASE-119 - PLI support.md, Decision 13). On the
-! system volume it is SYS$SOURCES:GOVAX$PLIRTL.OPT. go generate
+! system volume it is SYS$SOURCES:PLIGRTL.OPT. go generate
 ! ./internal/plirtl builds the image from these, as
 !
 !	$ MACRO PLIRTL_VECTOR
@@ -21,7 +21,7 @@
 !	$ MACRO PLIRTL_ENV
 !	$ MACRO PLIRTL_FILEBIF
 !	$ MACRO PLIRTL_DATA
-!	$ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
+!	$ LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS
 !
 ! would, with internal/asm and internal/link, which take LIBRTL's symbols
 ! from govax's own tables. VMS's LINK finds them in IMAGELIB, so on VMS it
@@ -48,5 +48,5 @@ PLIRTL_RECORD.OBJ
 PLIRTL_ENV.OBJ
 PLIRTL_FILEBIF.OBJ
 PLIRTL_DATA.OBJ
-GSMATCH=LEQUAL,1,37
+GSMATCH=LEQUAL,1,38
 IDENTIFICATION="V1.0"

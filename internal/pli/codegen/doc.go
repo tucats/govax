@@ -114,7 +114,7 @@
 // CMPC5 with a blank fill, then an unsigned branch, since characters
 // compare as unsigned bytes. The character instructions change R0 to R5
 // (or R0 to R3), and the entry mask saves those from R2 up, as the calling
-// standard requires of a procedure. A call of GOVAX$PLIRTL pushes its
+// standard requires of a procedure. A call of PLIGRTL pushes its
 // arguments last first, an address by PUSHAB, and is CALLS with G^, since
 // the routine is in another image.
 //

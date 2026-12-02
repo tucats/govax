@@ -7,7 +7,7 @@ import (
 
 // The ENVIRONMENT options (the 1983 manual's Table 16-4, the User's
 // Guide's chapter 6; PHASE-129's A.7 and A.8). A file's declaration, an
-// OPEN, and a CLOSE each give GOVAX$PLIRTL a list of options, each by its
+// OPEN, and a CLOSE each give PLIGRTL a list of options, each by its
 // number in envOptions (the order of A.7's table), which PLIRTL_ENV.MAR's
 // table matches; there each option's FAB, RAB, or XAB field is set when
 // the file is opened (or closed). DEFAULT_FILE_NAME and IGNORE_LINE_MARKS
@@ -42,7 +42,7 @@ const (
 	EnvOwn
 )
 
-// envOption is one ENVIRONMENT option: its number (GOVAX$PLIRTL's), its
+// envOption is one ENVIRONMENT option: its number (PLIGRTL's), its
 // argument's kind, and whether CLOSE may give it (16.1.3).
 type envOption struct {
 	Code  int
@@ -102,7 +102,7 @@ type EnvValue struct {
 const EnvList = 1 << 2
 
 // envRanges are the ranges an integer option's value must be in (UG
-// chapter 6; A.7), checked here for a constant and by GOVAX$PLIRTL for any
+// chapter 6; A.7), checked here for a constant and by PLIGRTL for any
 // (UNDEFINEDFILE).
 var envRanges = map[string][2]int64{
 	"BUCKET_SIZE": {0, 32}, "FIXED_CONTROL_SIZE": {0, 255}, "MAXIMUM_RECORD_SIZE": {0, 32767},

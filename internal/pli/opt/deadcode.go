@@ -18,7 +18,7 @@ import (
 //
 // Not every slot of those kinds is one. The static link ($LINK), an
 // ON-unit's argument list ($ARGLIST), and the ON-unit table are read from
-// the frame by nested routines and by GOVAX$PLIRTL's condition handler,
+// the frame by nested routines and by PLIGRTL's condition handler,
 // which walks the frames; and any slot a nested routine reaches through
 // the static link is read where this routine's statements don't show it.
 

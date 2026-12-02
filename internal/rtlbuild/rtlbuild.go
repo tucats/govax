@@ -1,5 +1,5 @@
 // Package rtlbuild makes one of govax's run-time libraries, FTNRTL.EXE or
-// GOVAX$PLIRTL.EXE, from its MACRO-32 sources: it assembles each module with
+// PLIGRTL.EXE, from its MACRO-32 sources: it assembles each module with
 // internal/asm and links them into a shareable image with internal/link,
 // as these commands would for FTNRTL:
 //

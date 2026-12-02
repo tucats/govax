@@ -8,7 +8,7 @@ import (
 	"github.com/tucats/govax/internal/pli/source"
 )
 
-// GOVAX$PLIRTL's routines the lowered code calls (Part A's A.7).
+// PLIGRTL's routines the lowered code calls (Part A's A.7).
 const (
 	Stop = "PLIG$STOP"
 
@@ -976,7 +976,7 @@ func bitsOnly(sym *sema.Symbol) bool {
 	return only
 }
 
-// The GOVAX$PLIRTL routines of ALLOCATE and FREE (PLIRTL_STORAGE).
+// The PLIGRTL routines of ALLOCATE and FREE (PLIRTL_STORAGE).
 const (
 	AllocateRoutine = "PLIG$ALLOCATE"
 	FreeRoutine     = "PLIG$FREE"

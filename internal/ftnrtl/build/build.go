@@ -7,7 +7,7 @@
 //	  ... each module FTNRTL.OPT names ...
 //	$ LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS
 //
-// The work is internal/rtlbuild's, which GOVAX$PLIRTL's build shares; this
+// The work is internal/rtlbuild's, which PLIGRTL's build shares; this
 // package says where FTNRTL's sources are and the time its builds record.
 package build
 

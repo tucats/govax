@@ -35,7 +35,7 @@ var (
 // testdata/fcalc/name.in, and what it prints is held to fcalc's, name.out,
 // with fcalc's name mapped where PCALC prints its own (pcalcName). Two
 // scripts type lines longer than a terminal READ's 133 characters, which
-// FTNRTL splits and GOVAX$PLIRTL reads whole, as FTNRTL reads a file:
+// FTNRTL splits and PLIGRTL reads whole, as FTNRTL reads a file:
 // those two are held to name.file.out, fcalc's transcript of the script
 // read from a file. A line whose numbers come from arithmetic done in
 // another order may be compared by value (pcalcDifferences).
@@ -609,7 +609,7 @@ func buildQuietly(t *testing.T, d *Dispatcher, buf *bytes.Buffer, commands ...st
 	}
 }
 
-// digitsField is one number as FTNRTL's ES and GOVAX$PLIRTL's E formats
+// digitsField is one number as FTNRTL's ES and PLIGRTL's E formats
 // write it: a sign, a digit, a point, more digits, E, and the exponent,
 // whose own width differs (E+003 and E+03).
 var digitsField = regexp.MustCompile(`(-?)([0-9])\.([0-9]+)E([-+][0-9]+)`)
@@ -633,7 +633,7 @@ func digitsOf(t *testing.T, out string) []string {
 	return fields
 }
 
-// TestPcalcDigits holds GOVAX$PLIRTL's E format to FTNRTL's ES on the same
+// TestPcalcDigits holds PLIGRTL's E format to FTNRTL's ES on the same
 // values (Phase 133's A.4): fcalc shows a value by ES at the display's
 // digits, 12 by default, and SAVE writes each number in the fewest of 15,
 // 16, and 17 digits that read back the same, so PCALC shows and saves the
@@ -667,7 +667,7 @@ func TestPcalcDigits(t *testing.T) {
 		if fortran[i] != pli[i] {
 			differ++
 			if differ <= 10 {
-				t.Errorf("value %d at %d digits: FTNRTL %s, GOVAX$PLIRTL %s", i/4+1, []int{12, 15, 16, 17}[i%4], fortran[i], pli[i])
+				t.Errorf("value %d at %d digits: FTNRTL %s, PLIGRTL %s", i/4+1, []int{12, 15, 16, 17}[i%4], fortran[i], pli[i])
 			}
 		}
 	}
@@ -696,7 +696,7 @@ func TestPcalcDigits(t *testing.T) {
 
 	for i := range fortranFixed {
 		if fortranFixed[i] != pliFixed[i] {
-			t.Errorf("fixed value %d at %d places: FTNRTL %s, GOVAX$PLIRTL %s", i/2+1, []int{6, 12}[i%2], fortranFixed[i], pliFixed[i])
+			t.Errorf("fixed value %d at %d places: FTNRTL %s, PLIGRTL %s", i/2+1, []int{6, 12}[i%2], fortranFixed[i], pliFixed[i])
 		}
 	}
 }

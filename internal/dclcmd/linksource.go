@@ -36,7 +36,7 @@ import (
 //     system services at their addresses in the P1 vector. Before them,
 //     the run-time libraries of govax's compilers, FTNRTL for FORTRAN
 //     (docs/planning/PHASE-74 - FORTRAN plan.md, Decision 13) and
-//     GOVAX$PLIRTL for PL/I (docs/planning/PHASE-119 - PLI support.md,
+//     PLIGRTL for PL/I (docs/planning/PHASE-119 - PLI support.md,
 //     Decision 14), each read from the image the locator finds, govax's own
 //     built-in one if no other (builtinSource, a source per row of
 //     internal/builtinimage's table), so a compiled program links against
@@ -361,7 +361,7 @@ func libraryDirectory(name string) string {
 // (rms.ImageLocator), as RUN does but for govax's shims: a logical name
 // of the image's name, SYS$SHARE, then the host (SET SHARE_PREFIX's
 // prefix, the host library directory, the current directory), and last
-// the images built into govax (FTNRTL, GOVAX$PLIRTL: internal/builtinimage).
+// the images built into govax (FTNRTL, PLIGRTL: internal/builtinimage).
 func (c *Context) ImageLocator() rms.ImageLocator {
 	return rms.ImageLocator{
 		Session: c.ContainerSession, Prefix: c.SharePrefix, Library: c.HostLibraryDir(),

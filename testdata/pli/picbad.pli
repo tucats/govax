@@ -1,6 +1,6 @@
 /* ERROR reading a picture's value from characters the picture couldn't
    have made (8.2.4.3), which STRING as a pseudovariable can put there.
-   GOVAX$PLIRTL signals PLI$_ERROR with the cause, PLI$_CNVERR. */
+   PLIGRTL signals PLI$_ERROR with the cause, PLI$_CNVERR. */
 PICBAD: PROCEDURE OPTIONS(MAIN);
     DECLARE 1 PS,
               2 P PICTURE '$$9V.99';

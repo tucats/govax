@@ -1,19 +1,19 @@
 # govax PL/I User's Manual
 
 This is the user's manual for PL/I on govax: the PLI command, the
-language it compiles (DIGITAL's VAX-11 PL/I), GOVAX$PLIRTL, the run-time
+language it compiles (DIGITAL's VAX-11 PL/I), PLIGRTL, the run-time
 library, and how to build, run, and debug what it compiles. It is a
 companion to the [govax User's Manual](MANUAL.md), which describes the
 rest of the system (DCL, files and volumes, MACRO-32, LINK, LIBRARY, RUN,
 and the debugger), and to [Inside govax's PL/I](PLI-INTERNALS.md), which
-describes how the compiler and GOVAX$PLIRTL work.
+describes how the compiler and PLIGRTL work.
 
 > **Status (2026-11-30).** The PL/I compiler is being built
 > (`docs/planning/PHASE-119 - PLI support.md` lays out the program, Phases
 > 119 to 134): so far the PLI command (chapter 3), the source text and
 > the whole preprocessor (chapter 4), every declaration (chapter 5),
 > arithmetic of every type with its built-in functions (chapter 6), and
-> GOVAX$PLIRTL's first routines (chapter 14). The compiler compiles a
+> PLIGRTL's first routines (chapter 14). The compiler compiles a
 > subset (FIXED and FLOAT, BINARY and DECIMAL, and CHARACTER variables,
 > arrays and structures of them, assignment, IF, DO, PUT LIST; chapter
 > 2) into the MACRO file chapter 13 describes, reporting the rest as not
@@ -38,7 +38,7 @@ describes how the compiler and GOVAX$PLIRTL work.
 11. [Record input and output, and files](#11-record-input-and-output-and-files)
 12. [Calling VMS from PL/I](#12-calling-vms-from-pli)
 13. [The MACRO file](#13-the-macro-file)
-14. [GOVAX$PLIRTL, the run-time library](#14-govaxplirtl-the-run-time-library)
+14. [PLIGRTL, the run-time library](#14-govaxplirtl-the-run-time-library)
 15. [What /OPTIMIZE does](#15-what-optimize-does)
 16. [Listings and debugging](#16-listings-and-debugging)
 17. [Differences from VAX-11 PL/I](#17-differences-from-vax-11-pli)
@@ -53,20 +53,22 @@ DIGITAL's extensions, as *Programming in VAX-11 PL/I* (1983) and the
 *VAX-11 PL/I User's Guide* (1980) describe it. It compiles to MACRO-32,
 which it assembles with govax's MACRO as it goes, so `PLI` writes an
 object module, as VAX-11 PL/I's does, and LINK links it against
-**GOVAX$PLIRTL.EXE**, the PL/I run-time library, written in MACRO-32 and
+**PLIGRTL.EXE**, the PL/I run-time library, written in MACRO-32 and
 built into govax. `PLI/MACRO` also writes the MACRO-32 source, with your
 PL/I source in it as comments, to read or to assemble yourself:
 
 ```text
 $ PLI METRIC               ! METRIC.PLI -> METRIC.OBJ
-$ LINK METRIC              ! METRIC.OBJ + GOVAX$PLIRTL.EXE -> METRIC.EXE
+$ LINK METRIC              ! METRIC.OBJ + PLIGRTL.EXE -> METRIC.EXE
 $ RUN METRIC
 ```
 
-GOVAX$PLIRTL is govax's own library, as its `GOVAX$` prefix says. It does
-what VMS's PLIRTL.EXE does for DIGITAL's compiler, but it is not
-PLIRTL.EXE, and its entry points have names of their own (`PLIG$...`), so
-a govax system can hold both. Its MACRO sources are on the system volume,
+PLIGRTL is govax's own library, named, as its entry points are
+(`PLIG$...`), with a G for govax. It does what VMS's PLIRTL.EXE does for
+DIGITAL's compiler, but it is not PLIRTL.EXE, and neither its name nor its
+entry points are PLIRTL's (`PLI$...`), so a govax system can hold both.
+(Until December 2026 it was named GOVAX$PLIRTL; a program linked against
+that name must be linked again.) Its MACRO sources are on the system volume,
 so you can read them, change them, and build your own.
 
 There was no VAX-11 PL/I compiler to compare with while this one was
@@ -99,7 +101,7 @@ to 5, and `PUT SKIP LIST` starts a new line and writes the items in the
 list on it. The procedure's `END` returns, which ends the program.
 
 Three commands make it an image and run it. The PLI command compiles it
-into an object module, LINK links the object with GOVAX$PLIRTL, the PL/I
+into an object module, LINK links the object with PLIGRTL, the PL/I
 run-time library, and RUN runs the image:
 
 ```text
@@ -373,7 +375,7 @@ METRIC.$K1:                             ; 'Hello'
 ```
 
 LINK finds `PLIG$IO_BEGIN` and the other stream routines in
-GOVAX$PLIRTL (section 14), so the program runs:
+PLIGRTL (section 14), so the program runs:
 
 ```text
 $ LINK METRIC
@@ -1676,7 +1678,7 @@ part of a bit string. PUT LIST writes a bit string in apostrophes followed
 by B: `'1010'B`.
 
 A bit string of 32 bits or fewer is worked on in a register, by the VAX's
-bit-field instructions; a longer one by GOVAX$PLIRTL's routines. A value
+bit-field instructions; a longer one by PLIGRTL's routines. A value
 that isn't a bit string, where one is needed (a test of a number, `^` of
 a character string), is converted to one and reported as
 `%PLIG-W-NOTBIT`: a number tests true if its integral part isn't 0, a
@@ -2843,7 +2845,7 @@ left is undefined: an integer division by zero leaves its dividend as the
 quotient (the VAX's rule), a floating one nothing. The VAX reports
 floating overflow, underflow, and division by zero as *faults*, before
 the instruction has finished, where going on would run it again and fail
-again for ever; GOVAX$PLIRTL goes on after it instead, as after the
+again for ever; PLIGRTL goes on after it instead, as after the
 integer *traps*. So a loop whose ON-unit just counts its failures runs to
 its end:
 
@@ -2903,7 +2905,7 @@ ON ANYCONDITION BEGIN;
 END;
 ```
 
-govax does it as VMS's languages do: GOVAX$PLIRTL's `PLIG$GOTO` signals a
+govax does it as VMS's languages do: PLIGRTL's `PLIG$GOTO` signals a
 condition of its own, and its frame's handler asks VMS's `$UNWIND` to
 remove the frames down to the label's and resume at the label.
 
@@ -2956,7 +2958,7 @@ and the program goes on after the SIGNAL; it may run again at the end.
 
 ### 9.7 The ERROR condition's causes
 
-The errors GOVAX$PLIRTL finds are signaled as `PLI$_ERROR`, fatal, with
+The errors PLIGRTL finds are signaled as `PLI$_ERROR`, fatal, with
 the cause as a second message, as VAX-11 PL/I's run-time library does
 (the User's Guide's 16.5.3). In an ERROR ON-unit, ONCODE is the cause:
 
@@ -3016,7 +3018,7 @@ H: PROCEDURE(SIGNAL, MECHANISM) RETURNS(FIXED BINARY(31));
 END H;
 ```
 
-A block's ON-units are found by a handler of GOVAX$PLIRTL's in the same
+A block's ON-units are found by a handler of PLIGRTL's in the same
 place, and the main procedure's default handling (9.6) by another, so a
 block with ON statements, or the main procedure, that calls LIB$ESTABLISH
 or LIB$REVERT replaces PL/I's handler, or has its own replaced at the
@@ -3996,7 +3998,7 @@ S = SYS$DCLEXH(DESBLK);
 ```
 
 VMS runs exit handlers last declared first, so one declared after the
-program's first I/O runs before GOVAX$PLIRTL's own closes its files,
+program's first I/O runs before PLIGRTL's own closes its files,
 and its PUTs are written.
 
 **Condition handlers** given to LIB$ESTABLISH are section 9.9's.
@@ -4163,7 +4165,7 @@ Its parts, in order:
   and its own name if GLOBALDEF or GLOBALREF (reached as `G^N`). The
   compiler's own names start with `$`: `$Dn` a descriptor built for a
   GET or PUT item, `$Tn` a value held for one statement (or a GET or PUT
-  statement's state, which GOVAX$PLIRTL keeps while it runs), `$Pn` and `$Fn` a
+  statement's state, which PLIGRTL keeps while it runs), `$Pn` and `$Fn` a
   FIXED DECIMAL and a FLOAT value held for one, `$Q` the quadword of a
   scaled FIXED BINARY product or quotient, `$Kn` a constant, `$n` a
   label, `$Xn` a value set aside when an expression needs more than six
@@ -4276,29 +4278,29 @@ B's 12.3 is shifted one digit into a temporary, 1230, so ADDP6 adds
 hundredths. H holds 1.6875 as 27 sixteenths; `H + 1` adds 16 sixteenths,
 and X is that integer made F_floating and multiplied by `TOUR.$K3`,
 `.LONG ^X00003E80`, F_floating's 1/16. A conversion the VAX has no
-instruction for, FIXED DECIMAL to or from FLOAT, is a call of GOVAX$PLIRTL
+instruction for, FIXED DECIMAL to or from FLOAT, is a call of PLIGRTL
 ([chapter 14](#14-govaxplirtl-the-run-time-library)), and a power or a
 mathematical function a call of OTS$ or MTHRTL.
 
-## 14. GOVAX$PLIRTL, the run-time library
+## 14. PLIGRTL, the run-time library
 
-A compiled PL/I program calls **GOVAX$PLIRTL**, govax's PL/I run-time
+A compiled PL/I program calls **PLIGRTL**, govax's PL/I run-time
 library, for the work its own instructions don't do: input and output,
 conditions and ON-units, storage, and stopping the program. It is a
 shareable image written in MACRO-32, and it is built into govax, so a
 program links and runs with no options file and nothing to install:
 
 ```text
-$ LINK METRIC              ! finds PLIG$ routines in GOVAX$PLIRTL
-$ RUN METRIC               ! maps GOVAX$PLIRTL.EXE beside METRIC.EXE
+$ LINK METRIC              ! finds PLIG$ routines in PLIGRTL
+$ RUN METRIC               ! maps PLIGRTL.EXE beside METRIC.EXE
 ```
 
 **Where it is found.** LINK and RUN look for the image where VMS looks for
 any shareable image, and take the built-in copy only if they find none:
 
-1. a logical name `GOVAX$PLIRTL`, naming an image of your own;
-2. `SYS$SHARE:GOVAX$PLIRTL.EXE`, on the system volume;
-3. `GOVAX$PLIRTL.EXE` in the host library directory (`vax.library`);
+1. a logical name `PLIGRTL`, naming an image of your own;
+2. `SYS$SHARE:PLIGRTL.EXE`, on the system volume;
+3. `PLIGRTL.EXE` in the host library directory (`vax.library`);
 4. the copy built into govax.
 
 **Building your own.** The system volume holds the library's MACRO
@@ -4308,9 +4310,9 @@ sources, `PLIRTL_VECTOR.MAR`, `PLIRTL_CONTROL.MAR`,
 `PLIRTL_CONDITION.MAR`, `PLIRTL_GOTO.MAR`, `PLIRTL_FILE.MAR`,
 `PLIRTL_PRINT.MAR`, `PLIRTL_GETLIST.MAR`, `PLIRTL_EDIT.MAR`,
 `PLIRTL_RECORD.MAR`, `PLIRTL_ENV.MAR`, and `PLIRTL_FILEBIF.MAR`, with the options
-file `GOVAX$PLIRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIRTL`
+file `PLIGRTL.OPT`, in `SYS$SOURCES`. `@SYS$SOURCES:BUILDPLIGRTL`
 assembles and links them into a new version of
-`SYS$SHARE:GOVAX$PLIRTL.EXE`, which LINK and RUN then use. To try a
+`SYS$SHARE:PLIGRTL.EXE`, which LINK and RUN then use. To try a
 changed library without replacing the system's, build it elsewhere and
 point the logical name at it:
 
@@ -4333,8 +4335,8 @@ $ MACRO PLIRTL_RECORD
 $ MACRO PLIRTL_ENV
 $ MACRO PLIRTL_FILEBIF
 $ MACRO PLIRTL_DATA
-$ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
-$ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
+$ LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS
+$ DEFINE PLIGRTL DUA1:[WORK]PLIGRTL.EXE
 ```
 
 The first module, the transfer vector, gives every routine an entry at
@@ -4345,14 +4347,14 @@ up by one.
 
 **Its routines** are named `PLIG$...`. VMS's PLIRTL.EXE, which programs
 compiled by DIGITAL's compiler use, names its routines `PLI$...`, so a
-system can hold both. The condition values GOVAX$PLIRTL signals will be
+system can hold both. The condition values PLIGRTL signals will be
 VMS's own `PLI$_` values, so a program that tests for one reads the same
 under both. Each routine is called by the VAX calling standard (CALLS or
 CALLG), so MACRO programs can call them too. So far:
 
 | Routine | Offset | What it does |
 |---|---|---|
-| `PLIG$VERSION([text])` | 0 | Returns the library's version in R0, the major number in the high word and the minor in the low (^X00010000 for V1.0). Given a string descriptor, it also writes the text `GOVAX$PLIRTL V1.0` there, padded with blanks or cut short to the string's length. |
+| `PLIG$VERSION([text])` | 0 | Returns the library's version in R0, the major number in the high word and the minor in the low (^X00010000 for V1.0). Given a string descriptor, it also writes the text `PLIGRTL V1.0` there, padded with blanks or cut short to the string's length. |
 | `PLIG$STOP` | 8 | PL/I's STOP statement: ends the image with `$EXIT` and the status SS$_NORMAL, running its exit handlers and closing its files. It writes nothing, unlike FORTRAN's STOP, and never returns. |
 | `PLIG$PUT_BEGIN(block)` | 16 | PUT LIST to SYSPRINT as programs compiled before GET did it: block is a longword, the SKIP count (0 for none). Kept so that such a program still runs; the compiler now calls `PLIG$IO_BEGIN`. |
 | `PLIG$PUT_ITEM(descriptor)` | 24 | Such a program's LIST item (as `PLIG$IO_PUT`'s). |
@@ -4382,7 +4384,7 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$IO_DATA_NAME(state)` | 480 | A GET DATA's subscript outside its dimension's bounds: the assignment's value passed over, and the NAME condition. |
 | `PLIG$DATAFIELD(argument list, string, length)` | 488 | DATAFIELD() in an ON-unit: the bad assignment that raised NAME (or a GET STRING's ERROR whose cause is `PLI$_NAME`), as ONKEY's. |
 
-**Files** are GOVAX$PLIRTL's file control blocks, one per file, made at
+**Files** are PLIGRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)
 describes what a program sees of them: SYSPRINT and SYSIN, OPEN and
 CLOSE, print files' records and pages, LIST's layout, and the format
@@ -4790,7 +4792,7 @@ X:      5
 
 ## 17. Differences from VAX-11 PL/I
 
-*(Every phase.)* The choices the compiler and GOVAX$PLIRTL make where the
+*(Every phase.)* The choices the compiler and PLIGRTL make where the
 manuals are silent, and what VAX-11 PL/I has that govax's doesn't.
 
 The choices so far:
@@ -4888,7 +4890,7 @@ The choices so far:
   as written. A scaled FIXED BINARY value is written as Appendix A
   converts it to FIXED DECIMAL: FIXED BINARY(15,4)'s 1.6875 as `1.68`.
 - **A descriptor's scale.** The class SD descriptors the compiler passes
-  GOVAX$PLIRTL give a FIXED DECIMAL value's scale as the calling
+  PLIGRTL give a FIXED DECIMAL value's scale as the calling
   standard's power of ten, -q, and a scaled FIXED BINARY value's as -q
   with the binary-scale flag (DSC$V_FL_BINSCALE).
 - **`&` and `|` in a test** stop as soon as the answer is known: in
@@ -4910,7 +4912,7 @@ The choices so far:
   as a comparison does.
 - **Pictures.** A picture is edited by the VAX's EDITPC with a pattern
   made from it when compiling, then two fix-ups (Y's zeros, and T, I, and
-  R's letters), all in GOVAX$PLIRTL so that assignment and PUT LIST share
+  R's letters), all in PLIGRTL so that assignment and PUT LIST share
   them. With no digit position that is always shown (only Z, `*`, and a
   drifting string), a value of zero is all blanks (or asterisks). A value
   is read back from a picture by reading each digit position's digit and

@@ -9,7 +9,7 @@ import (
 // The file-handling built-in subroutines (the 1983 manual's 16.4, Table
 // 16-5; PHASE-129's A.11): DISPLAY, EXTEND, FLUSH, NEXT_VOLUME (the
 // User's Guide's NXTVOL), REWIND, and SPACEBLOCK, each a call of
-// GOVAX$PLIRTL with the file.
+// PLIGRTL with the file.
 
 // FileBuiltin is a CALL of a file-handling built-in subroutine: its name
 // (NXTVOL is NEXT_VOLUME), its file, and EXTEND's or SPACEBLOCK's count

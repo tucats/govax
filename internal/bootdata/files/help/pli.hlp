@@ -1,7 +1,7 @@
 1 PLI
 
    Compiles VAX-11 PL/I source programs into object modules (.OBJ),
-   which LINK links with GOVAX$PLIRTL, govax's PL/I run-time library,
+   which LINK links with PLIGRTL, govax's PL/I run-time library,
    into an image RUN runs.  The compiler writes VAX MACRO-32, which the
    command assembles with govax's MACRO as it goes; /MACRO keeps that
    MACRO-32 in a file (.MAR), each source line a comment before its
@@ -389,17 +389,17 @@
    extents, X(*), CHARACTER(*) VARYING, and BIT(*), take arrays and
    strings by descriptor from PL/I, FORTRAN (%DESCR), and MACRO.
 
-2 GOVAX$PLIRTL
+2 PLIGRTL
 
-   Compiled programs call GOVAX$PLIRTL, govax's PL/I run-time library, a
+   Compiled programs call PLIGRTL, govax's PL/I run-time library, a
    shareable image written in MACRO-32 and built into govax.  It does
    what VMS's PLIRTL does for DIGITAL's compiler, but it is govax's own:
    its routines are named PLIG$..., never PLIRTL's PLI$..., so a system
    can hold both.  LINK finds its routines without an options file, and
    RUN finds the image.  Both look for a file of one's own first: a
-   logical name GOVAX$PLIRTL, SYS$SHARE:GOVAX$PLIRTL.EXE, or
-   GOVAX$PLIRTL.EXE in the host library directory.  The system volume
-   has its sources, and SYS$SOURCES:BUILDPLIRTL.COM, which rebuilds it.
+   logical name PLIGRTL, SYS$SHARE:PLIGRTL.EXE, or
+   PLIGRTL.EXE in the host library directory.  The system volume
+   has its sources, and SYS$SOURCES:BUILDPLIGRTL.COM, which rebuilds it.
 
    So far it has PLIG$VERSION, which returns the library's version
    (^X00010000 for V1.0) and, given a string, writes its text there,

@@ -200,10 +200,10 @@ func TestFileTable(t *testing.T) {
 		SysLib + "FTNRTL.EXE", SysLib + "FORSYSDEF.TLB", SysLib + "PLIGSYSDEF.TLB",
 		SysExe + "DEFAULT.ROM",
 		Sources + "FTN_VECTOR.MAR", Sources + "FTNRTL.OPT", Sources + "BUILDFTN.COM",
-		SysLib + "GOVAX$PLIRTL.EXE",
+		SysLib + "PLIGRTL.EXE",
 		Sources + "PLIRTL_VECTOR.MAR", Sources + "PLIRTL_CONTROL.MAR", Sources + "PLIRTL_STREAM.MAR", Sources + "PLIRTL_CONVERT.MAR",
 		Sources + "PLIRTL_BITS.MAR", Sources + "PLIRTL_PICTURE.MAR", Sources + "PLIRTL_STRING.MAR", Sources + "PLIRTL_STORAGE.MAR", Sources + "PLIRTL_CONDITION.MAR", Sources + "PLIRTL_GOTO.MAR", Sources + "PLIRTL_FILE.MAR", Sources + "PLIRTL_PRINT.MAR", Sources + "PLIRTL_GETLIST.MAR", Sources + "PLIRTL_EDIT.MAR", Sources + "PLIRTL_RECORD.MAR", Sources + "PLIRTL_ENV.MAR", Sources + "PLIRTL_FILEBIF.MAR", Sources + "PLIRTL_DATA.MAR",
-		Sources + "GOVAX$PLIRTL.OPT", Sources + "BUILDPLIRTL.COM",
+		Sources + "PLIGRTL.OPT", Sources + "BUILDPLIGRTL.COM",
 		Sources + "KERNEL.ASM", Sources + "SSDEF.ASM", Sources + "BUILDSTARLET.COM",
 	} {
 		if !seen[want] {
@@ -235,14 +235,14 @@ func TestContentsRepeat(t *testing.T) {
 }
 
 // TestBuildProcedureModules checks that each run-time library's build
-// procedure (BUILDFTN.COM, BUILDPLIRTL.COM) assembles exactly the objects
+// procedure (BUILDFTN.COM, BUILDPLIGRTL.COM) assembles exactly the objects
 // its options file links, in its order, and that every one of the
 // library's sources on the volume is one of them: a module added to the
 // library without a line in the procedure would build a library without it.
 func TestBuildProcedureModules(t *testing.T) {
 	for _, lib := range []struct{ procedure, options, prefix string }{
 		{"BUILDFTN.COM", "FTNRTL.OPT", "FTN_"},
-		{"BUILDPLIRTL.COM", "GOVAX$PLIRTL.OPT", "PLIRTL_"},
+		{"BUILDPLIGRTL.COM", "PLIGRTL.OPT", "PLIRTL_"},
 	} {
 		t.Run(lib.procedure, func(t *testing.T) {
 			checkBuildProcedure(t, lib.procedure, lib.options, lib.prefix)

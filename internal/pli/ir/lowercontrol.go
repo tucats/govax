@@ -18,11 +18,11 @@ import (
 // going to its action.
 //
 // What PL/I calls the ERROR condition here (an unmatched SELECT, a label
-// array's element that labels nothing) is GOVAX$PLIRTL's PLIG$ERROR(code).
+// array's element that labels nothing) is PLIGRTL's PLIG$ERROR(code).
 // A GOTO through a LABEL value of another activation, or to a label of an
-// outer block, is a non-local GOTO: GOVAX$PLIRTL's PLIG$GOTO.
+// outer block, is a non-local GOTO: PLIGRTL's PLIG$GOTO.
 
-// ErrorRoutine is GOVAX$PLIRTL's routine for the ERROR condition where the
+// ErrorRoutine is PLIGRTL's routine for the ERROR condition where the
 // compiled code finds it, given one of the codes below (by value): it
 // signals PLI$_ERROR with the code's cause (PLIRTL_CONTROL.MAR).
 const ErrorRoutine = "PLIG$ERROR"
@@ -60,7 +60,7 @@ func (l *lowerer) errorCall(code int64) {
 	l.current.End = &NoReturn{}
 }
 
-// GotoRtn is GOVAX$PLIRTL's non-local GOTO: PLIG$GOTO(address, frame)
+// GotoRtn is PLIGRTL's non-local GOTO: PLIG$GOTO(address, frame)
 // ends the activations between the caller's and frame's, then goes to
 // address in frame's activation (PLIRTL_GOTO.MAR).
 const GotoRtn = "PLIG$GOTO"

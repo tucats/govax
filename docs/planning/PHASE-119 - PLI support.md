@@ -954,7 +954,12 @@ messages); the Go package is `internal/plirtl` (`plirtl.opt`,
 `plirtl.exe`, `mar/plirtl_*.mar`, `mkplirtl`), and on the system volume
 the image is SYS$SHARE:GOVAX$PLIRTL.EXE, beside SYS$SOURCES's
 GOVAX$PLIRTL.OPT and BUILDPLIRTL.COM. The plan, the later phases' docs,
-PLAN.md, and the manuals were changed to the new name.
+PLAN.md, and the manuals were changed to the new name. *(Reversed in Phase
+135, subtask 2, 2026-12-02: renamed back to **PLIGRTL**, after its `PLIG$`
+entries, at the author's review with other developers, the `GOVAX$` prefix
+being used nowhere else; SYS$SHARE:PLIGRTL.EXE, PLIGRTL.OPT,
+BUILDPLIGRTL.COM. Phase docs before 135 keep the name they were written
+with.)*
 
 Questions 1 (the dialect), 4 (the names), 7 (`/OPTIMIZE` as the default),
 and 8 (the 30-second rule checked by `tools/testtimes`) weren't raised;

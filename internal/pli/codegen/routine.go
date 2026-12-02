@@ -611,7 +611,7 @@ func (g *routineGen) longMove(m *ir.Move) {
 
 // call writes a Call: its arguments pushed last first, an address by
 // PUSHAB, a longword by PUSHL; then CALLS. The routine is in another
-// image (GOVAX$PLIRTL), reached by a general addressing mode, G^.
+// image (PLIGRTL), reached by a general addressing mode, G^.
 func (g *routineGen) call(c *ir.Call) {
 	for i := len(c.Args) - 1; i >= 0; i-- {
 		switch a := c.Args[i].(type) {

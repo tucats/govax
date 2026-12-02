@@ -237,14 +237,14 @@ const (
 	// first in the first byte's lowest bit (Phase 124's A.2): ⌈n/8⌉ bytes.
 	BitsDatum
 
-	// PictureDatum is a picture's block for GOVAX$PLIRTL's PLIG$PIC_
+	// PictureDatum is a picture's block for PLIGRTL's PLIG$PIC_
 	// routines, Text the picture (package picture's Text): its length,
 	// p, q, and whether it is signed, then a role byte per character,
 	// then its EDITPC pattern (PLIRTL_PICTURE.MAR has the layout).
 	PictureDatum
 
 	// FormatDatum is a GET EDIT's or PUT EDIT's format list as
-	// GOVAX$PLIRTL's PLIRTL_EDIT.MAR walks it: Entries, 16 bytes
+	// PLIGRTL's PLIRTL_EDIT.MAR walks it: Entries, 16 bytes
 	// each (FormatEntry).
 	FormatDatum
 )
@@ -342,7 +342,7 @@ const (
 	ClassVS Class = 11
 
 	// ClassSD is a scalar decimal: a number with its digits and scale,
-	// which GOVAX$PLIRTL needs for a FIXED value's LIST width (A.7).
+	// which PLIGRTL needs for a FIXED value's LIST width (A.7).
 	ClassSD Class = 9
 
 	// ClassUBS is an unaligned bit string: DSC$L_POS bits past the byte
@@ -931,7 +931,7 @@ type CodeAddr struct {
 func (*CodeAddr) Width() Width { return Long }
 
 // GlobalAddr is the address of a global symbol, a longword: a routine of
-// GOVAX$PLIRTL (PLIG$HANDLER, put at 0(FP) as a frame's condition handler)
+// PLIGRTL (PLIG$HANDLER, put at 0(FP) as a frame's condition handler)
 // or of the program (an ON-unit's routine). MACRO writes it G^name, which
 // LINK resolves wherever the symbol is, in this image or a shareable one.
 type GlobalAddr struct {

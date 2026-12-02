@@ -1,5 +1,5 @@
 /* PROMPT: how PCALC prompts, reads a line, and shows it (Phase 133's
-   A.5), on GOVAX$PLIRTL's rules, so that PCALC's transcripts are fcalc's.
+   A.5), on PLIGRTL's rules, so that PCALC's transcripts are fcalc's.
    A PUT to a STREAM file leaves its line open, and the next PUT goes on
    in it unless it says SKIP; a record READ from SYS$INPUT leaves the
    prompt's line open too, at the terminal as from a procedure's data

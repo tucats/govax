@@ -17,7 +17,7 @@ import (
 // The PL/I end-to-end harness (docs/planning/PHASE-120 - PLI first
 // light.md, subtask 9; PHASE-119's Decision 20): each testdata/pli/name.pli
 // is compiled by PLI, assembled by MACRO, linked by LINK against
-// GOVAX$PLIRTL, and run, and what it prints is compared with name.out, the
+// PLIGRTL, and run, and what it prints is compared with name.out, the
 // expected terminal output followed by SHOW SYMBOL's line for $STATUS. PLI,
 // MACRO, and LINK must say nothing, but for PLI's warnings in name.msg, a
 // program's that converts implicitly (12.4.3). The expected output is worked by hand

@@ -18,7 +18,7 @@ func (l *lowerer) store(target sema.Expr, e sema.Expr) {
 	// field, INSV (12.5).
 	if b, ok := target.(*sema.BuiltinCall); ok {
 		if b.Fn == sema.FnPageno {
-			// PAGENO(f) = n: GOVAX$PLIRTL sets it (12.5).
+			// PAGENO(f) = n: PLIGRTL sets it (12.5).
 			l.add(&Call{Routine: SetPagenoRtn, Args: []Value{l.long(b.Args[0]), l.long(e)}})
 
 			return
@@ -541,7 +541,7 @@ func (l *lowerer) item(e sema.Expr) Mem {
 		return l.bitItem(e)
 	case sema.Picture:
 		// Its characters (17.1.2.4, A.3.2), as a numeric string, which
-		// GOVAX$PLIRTL writes without the apostrophes a CHARACTER item
+		// PLIGRTL writes without the apostrophes a CHARACTER item
 		// has in a file that isn't a print file (PHASE-128's A.7).
 		return l.stringItem(l.textOf(e), DtypeNU)
 	case sema.Character:
@@ -658,7 +658,7 @@ func (l *lowerer) itemAt(t sema.Type, at Mem) Mem {
 // binaryItem is the class SD descriptor of a FIXED BINARY(p,q) value of
 // width w (its pointer not yet given): DSC$B_DIGITS its p, and for a
 // scaled one DSC$B_SCALE -q with DSC$V_FL_BINSCALE set, a power of two
-// (GOVAX$PLIRTL converts it to decimal, A.11).
+// (PLIGRTL converts it to decimal, A.11).
 func binaryItem(t sema.Type, w Width) Descriptor {
 	d := Descriptor{Class: ClassSD, Dtype: DtypeOf(w), Length: int(w), Digits: t.Precision}
 	if t.Scale != 0 {

@@ -839,10 +839,10 @@ quantum clock, 5 runs of 2,000,000 instructions each:
 
 ---
 
-## Study: GOVAX$PLIRTL's OPEN, CLOSE, and number editing (Phase 131, 2026-12-01)
+## Study: PLIGRTL's OPEN, CLOSE, and number editing (Phase 131, 2026-12-01)
 
 Phase 131's survey found the PL/I corpus spending 58% of its instructions
-in GOVAX$PLIRTL, 35% of that in opening and closing files (most of it
+in PLIGRTL, 35% of that in opening and closing files (most of it
 SYSPRINT's implicit opening) and 37% in PUT. Measured per instruction with
 Phase 84's hook (`testdata/opt84/measure/measure.patch`, with
 `testdata/opt131/measure`), the OPEN and CLOSE time was loops over all 53

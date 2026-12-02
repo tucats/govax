@@ -62,7 +62,7 @@ type Record struct {
 	Set Expr
 
 	// Key is KEY's or KEYFROM's expression, any computational value,
-	// which GOVAX$PLIRTL converts to the file's key when the statement
+	// which PLIGRTL converts to the file's key when the statement
 	// runs (A.4); KeyTo is KEYTO's variable, which it converts the key
 	// of the record read to. Either is nil without its option.
 	Key, KeyTo Expr
@@ -85,7 +85,7 @@ type Record struct {
 	FixedSize            int
 }
 
-// A record statement's OPTIONS (18.1.5), as bits GOVAX$PLIRTL takes in
+// A record statement's OPTIONS (18.1.5), as bits PLIGRTL takes in
 // its control (A.14).
 const (
 	// RecMatchGreater is MATCH_GREATER: the first record whose key is
@@ -230,7 +230,7 @@ func (a *analyzer) recordCombinations(stmt *Record, options []*ast.Option) bool 
 
 // keyValue analyzes KEY(e) or KEYFROM(e) (18.1.1, 18.1.2): e any
 // computational value. Its conversion to the file's key, whose type is
-// the file's, is GOVAX$PLIRTL's (A.4).
+// the file's, is PLIGRTL's (A.4).
 func (a *analyzer) keyValue(o *ast.Option) Expr {
 	e := a.expr(o.Arg())
 
@@ -540,7 +540,7 @@ func (a *analyzer) variableForm(e ast.Expr) bool {
 
 // recordAllowed checks a statement against what its file's declaration
 // says, when the file is a constant whose declaration settles it (Table
-// 18-1; the rest are GOVAX$PLIRTL's checks, when the file is open): no
+// 18-1; the rest are PLIGRTL's checks, when the file is open): no
 // record statement on a stream file, no READ on an OUTPUT one, no WRITE
 // on an INPUT one, REWRITE and DELETE only on an UPDATE one.
 func (a *analyzer) recordAllowed(stmt *Record) bool {

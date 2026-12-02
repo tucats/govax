@@ -210,12 +210,12 @@ this is the map.
 - `internal/pli` — the PL/I compiler, a package per pass (`source`, `prep`, `lex`,
   `parse`/`ast`, `sema`, `ir`, `opt`, `codegen`, `diag`); plain Go, knowing nothing of the
   machine. `opt` is `/OPTIMIZE` (the default), its passes over the IR and `macgen`'s. `strfn`, a leaf, is the string built-ins' one definition, which the
-  preprocessor and sema's folding share. `internal/plirtl` — GOVAX$PLIRTL.EXE in MACRO-32, entries `PLIG$`.
+  preprocessor and sema's folding share. `internal/plirtl` — PLIGRTL.EXE in MACRO-32, entries `PLIG$`.
 - `internal/macgen` — the MACRO writer and instruction passes both compilers share.
   `internal/flow` — the control flow graph, dominators, and natural loops both
   optimizers share, generic over a compiler's block type. A leaf.
   `internal/rtlbuild` — the reproducible RTL build. `internal/builtinimage` — the
-  images built into govax (FTNRTL, GOVAX$PLIRTL), found last by RUN and LINK.
+  images built into govax (FTNRTL, PLIGRTL), found last by RUN and LINK.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone program, shipped.
   `internal/pcalc` — PCALC.EXE, the PL/I milestone program (fcalc in PL/I), shipped.
 

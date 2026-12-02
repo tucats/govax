@@ -11,7 +11,7 @@ import (
 )
 
 // TestDisplayOffsets holds govax's PLI_FILE_DISPLAY module and
-// GOVAX$PLIRTL's DISPLAY together (PHASE-129's A.12): every level-2
+// PLIGRTL's DISPLAY together (PHASE-129's A.12): every level-2
 // member's offset as this pass lays the structure out is the D_ symbol of
 // its name in PLIRTL_FILEBIF.MAR, and D_SIZE is the structure's size.
 func TestDisplayOffsets(t *testing.T) {

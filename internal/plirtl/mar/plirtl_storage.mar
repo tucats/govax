@@ -1,4 +1,4 @@
-	.TITLE	PLIRTL_STORAGE - GOVAX$PLIRTL's heap for ALLOCATE and FREE
+	.TITLE	PLIRTL_STORAGE - PLIGRTL's heap for ALLOCATE and FREE
 	.IDENT	/V1.0/
 ;
 ; The storage of BASED variables that ALLOCATE makes and FREE gives back

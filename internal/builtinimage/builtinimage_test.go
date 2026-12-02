@@ -18,7 +18,7 @@ func TestFind(t *testing.T) {
 
 	for name, want := range map[string][]byte{
 		"FTNRTL": ftn, "ftnrtl": ftn, " FtnRtl ": ftn,
-		"GOVAX$PLIRTL": pli, "govax$plirtl": pli,
+		"PLIGRTL": pli, "pligrtl": pli,
 	} {
 		got, ok := Find(name)
 		if !ok || !bytes.Equal(got, want) {
@@ -26,7 +26,7 @@ func TestFind(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"LIBRTL", "PLIRTL", "PLIGRTL", "FCALC", ""} {
+	for _, name := range []string{"LIBRTL", "PLIRTL", "GOVAX$PLIRTL", "FCALC", ""} {
 		if _, ok := Find(name); ok {
 			t.Errorf("Find(%q) found an image", name)
 		}

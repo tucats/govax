@@ -34,8 +34,8 @@ const (
 	SysExe  = "[SYSTEM.SYSEXE]"  // SYS$SYSTEM: the page file, the console ROM
 	SysMgr  = "[SYSTEM.SYSMGR]"  // SYS$MANAGER: the startup procedures, the grammars
 	SysHlp  = "[SYSTEM.SYSHLP]"  // SYS$HELP: the help libraries
-	SysLib  = "[SYSTEM.SYSLIB]"  // SYS$LIBRARY and SYS$SHARE: libraries, FTNRTL.EXE, GOVAX$PLIRTL.EXE
-	Sources = "[SYSTEM.SOURCES]" // SYS$SOURCES: FTNRTL's, GOVAX$PLIRTL's, the kernel's, and STARLET's sources
+	SysLib  = "[SYSTEM.SYSLIB]"  // SYS$LIBRARY and SYS$SHARE: libraries, FTNRTL.EXE, PLIGRTL.EXE
+	Sources = "[SYSTEM.SOURCES]" // SYS$SOURCES: FTNRTL's, PLIGRTL's, the kernel's, and STARLET's sources
 )
 
 // HelpSources holds HELPLIB.HLB's help files, and DebugHelpSources, below
@@ -240,8 +240,8 @@ func Files() []File {
 		File{Directory: Sources, Name: "BUILDFTN.COM", Format: Text, read: boot("buildftn.com")},
 	)
 
-	// GOVAX$PLIRTL's sources, the options that link them (named for the
-	// image, as the LINK command in BUILDPLIRTL.COM reads them), and the
+	// PLIGRTL's sources, the options that link them (named for the
+	// image, as the LINK command in BUILDPLIGRTL.COM reads them), and the
 	// procedure that builds the library from them.
 	for _, name := range rtlSources(plirtl.Files, plirtl.SourceDir) {
 		files = append(files, File{
@@ -254,7 +254,7 @@ func Files() []File {
 
 	files = append(files,
 		File{Directory: Sources, Name: plirtl.Name + ".OPT", Format: Text, read: plirtlFile(plirtl.OptionsFile)},
-		File{Directory: Sources, Name: "BUILDPLIRTL.COM", Format: Text, read: boot("buildplirtl.com")},
+		File{Directory: Sources, Name: "BUILDPLIGRTL.COM", Format: Text, read: boot("buildpligrtl.com")},
 
 		// The microkernel's sources, which STARTUP.COM assembles.
 		File{Directory: Sources, Name: "KERNEL.ASM", Format: Text, read: boot("kernel.asm")},

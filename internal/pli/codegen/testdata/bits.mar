@@ -101,7 +101,7 @@ BITS.$K6:				; a descriptor's prototype
 ;    1  /* Bit strings in the IR: fields and inserts of short strings (a member
 ;    2     inside a byte, a packed array's element), the operators on longwords,
 ;    3     the order of two strings, tests, a comparison's value stored, long
-;    4     strings through GOVAX$PLIRTL's routines, PUT LIST of bits. */
+;    4     strings through PLIGRTL's routines, PUT LIST of bits. */
 ;    5  BITS: PROC OPTIONS(MAIN);
 	.ENTRY	BITS,^M<IV,DV,R2>
 	SUBL2	#220,SP			; the frame

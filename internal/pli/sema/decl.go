@@ -504,7 +504,7 @@ func (a *analyzer) layout(block *Block) {
 	})
 
 	// A block with ON statements has its ON-unit table at the top of its
-	// frame, where GOVAX$PLIRTL's handler finds it (conditions.go).
+	// frame, where PLIGRTL's handler finds it (conditions.go).
 	size := block.OnTableSize()
 
 	// An array is aligned as its elements are, and takes them all; a

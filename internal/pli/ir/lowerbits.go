@@ -20,7 +20,7 @@ import (
 //     the right for nothing. ^ is XORL3 with the length's mask, & MCOML and
 //     BICL3, | BISL3, || an INSV of the right operand at the left's length,
 //     = and ^= CMPL, and the order BitOrder; a test is TSTL;
-//   - a longer string goes to GOVAX$PLIRTL's routines by class UBS
+//   - a longer string goes to PLIGRTL's routines by class UBS
 //     descriptors (a move, the logical operations, a comparison, a test
 //     for any 1), its temporaries bytes in the frame.
 //
@@ -28,7 +28,7 @@ import (
 // conditions the IR branches on, as Phase 120's were; such a value stored or
 // used as an operand of a longer operation is made 1 or 0 by a test.
 
-// GOVAX$PLIRTL's bit-string routines, for strings past 32 bits.
+// PLIGRTL's bit-string routines, for strings past 32 bits.
 const (
 	BitMove = "PLIG$BIT_MOVE"
 	BitOp   = "PLIG$BIT_OP"
@@ -449,7 +449,7 @@ func (l *lowerer) storeBits(target, e sema.Expr) {
 }
 
 // bitDesc is a bit string's class UBS descriptor's address, for
-// GOVAX$PLIRTL: a constant's in $PDATA; any other's in the frame, from a
+// PLIGRTL: a constant's in $PDATA; any other's in the frame, from a
 // prototype, given its address, and its bit position and length when the
 // program computes them.
 func (l *lowerer) bitDesc(b bitStr) Value {
@@ -527,7 +527,7 @@ func (l *lowerer) bitCompare(e *sema.Compare) Cond {
 	return c
 }
 
-// callValue calls a GOVAX$PLIRTL function and returns its value, held in a
+// callValue calls a PLIGRTL function and returns its value, held in a
 // temporary longword.
 func (l *lowerer) callValue(routine string, args ...Value) Value {
 	slot := l.temporary(Temporary, 4, "a function's value")

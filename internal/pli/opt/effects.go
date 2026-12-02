@@ -76,7 +76,7 @@ type Callee struct {
 	Name    string
 }
 
-// rtl reports whether the callee is one of GOVAX$PLIRTL's routines, which
+// rtl reports whether the callee is one of PLIGRTL's routines, which
 // read and write what the arguments of its calls address, keep such an
 // address only while one statement's calls go on (GET STRING's target,
 // from PLIG$IO_BEGIN to PLIG$IO_END), and never in a place the program
@@ -105,10 +105,10 @@ type Summary struct {
 	escaped map[*ir.Slot]bool
 
 	// taken are the slots whose address the program takes, other than
-	// for GOVAX$PLIRTL's calls: an address that can go anywhere.
+	// for PLIGRTL's calls: an address that can go anywhere.
 	taken map[*ir.Slot]bool
 
-	// rtl are the slots whose address goes only to GOVAX$PLIRTL's calls,
+	// rtl are the slots whose address goes only to PLIGRTL's calls,
 	// directly or in a descriptor: what such a call may touch, and no
 	// other.
 	rtl map[*ir.Slot]bool
@@ -377,9 +377,9 @@ type walker struct {
 	// named, taken, toRTL, stored, descToRTL, and descOut are for
 	// Summarize: named the routines whose addresses are taken, taken the
 	// slots whose addresses go anywhere, toRTL those that go to a
-	// GOVAX$PLIRTL call, stored the slots whose addresses each descriptor
+	// PLIGRTL call, stored the slots whose addresses each descriptor
 	// slot is given, and descToRTL and descOut the descriptor slots that
-	// go to GOVAX$PLIRTL's calls and to others.
+	// go to PLIGRTL's calls and to others.
 	named              map[string]bool
 	taken, toRTL       map[*ir.Slot]bool
 	stored             map[*ir.Slot]map[*ir.Slot]bool

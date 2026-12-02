@@ -1,6 +1,6 @@
 /* Bit strings (Phase 124's subtask 3): constants in bases 2 and 16,
    assignment padding with zeros and cutting, ^ & | and || on strings
-   short (in a longword) and long (by GOVAX$PLIRTL), comparisons of
+   short (in a longword) and long (by PLIGRTL), comparisons of
    strings of different lengths, tests of any length, a comparison's value
    stored, SUBSTR read and written (a move onto the same string, from the
    end back), LENGTH, BIT(0), a packed array, unaligned members of a

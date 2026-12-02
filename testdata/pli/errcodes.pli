@@ -1,6 +1,6 @@
 /* The ERROR condition's causes (the User's Guide's Table 17-1: ONCODE is
    "a specific status value associated with the error"): an ERROR ON-unit
-   takes each run-time error GOVAX$PLIRTL signals as PLI$_ERROR with a
+   takes each run-time error PLIGRTL signals as PLI$_ERROR with a
    cause, names it by ONCODE, and goes on by a GOTO to an element of a
    label array chosen by a subscript: an unmatched SELECT, a label array's
    element that labels nothing, a function's END reached, a CONTROLLED

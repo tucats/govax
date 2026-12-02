@@ -23,7 +23,7 @@ var errEmulated = errors.New("emulated by govax's shims")
 // ImageLocator is the locator of shareable images for a process whose
 // volumes and logical names are session's: SET SHARE_PREFIX's prefix,
 // the host library directory, the shims of ShimTable, and last the
-// images built into govax (FTNRTL, GOVAX$PLIRTL: internal/builtinimage).
+// images built into govax (FTNRTL, PLIGRTL: internal/builtinimage).
 func (m *Machine) ImageLocator(session *rms.Session) rms.ImageLocator {
 	return rms.ImageLocator{
 		Session: session, Prefix: m.SharePrefix, Library: m.libraryDir(),

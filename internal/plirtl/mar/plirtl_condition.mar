@@ -1,4 +1,4 @@
-	.TITLE	PLIRTL_CONDITION - GOVAX$PLIRTL's conditions and ON-units
+	.TITLE	PLIRTL_CONDITION - PLIGRTL's conditions and ON-units
 	.IDENT	/V1.0/
 ;
 ; PL/I's conditions on VMS's (Programming in VAX-11 PL/I, chapter 15; the
@@ -918,7 +918,7 @@ SPECIFIER:
 ; handling, from the argument list the handler called it with (the
 ; compiler passes the ON-unit's AP, saved at its entry): its second
 ; longword is the signal array's address, whose second is the value. For
-; ERROR as GOVAX$PLIRTL signals it (PLIG$ERROR: PLI$_ERROR, 0, the cause,
+; ERROR as PLIGRTL signals it (PLIG$ERROR: PLI$_ERROR, 0, the cause,
 ; 0), the cause: "a specific status value associated with the error"
 ; (the User's Guide's Table 17-1), as its 16.5.2 tests ONCODE() for
 ; RMS$_RNF. For UNDEFINEDFILE, and for ERROR on a file, as PLIRTL_FILE

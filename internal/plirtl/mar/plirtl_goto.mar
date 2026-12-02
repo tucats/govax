@@ -1,4 +1,4 @@
-	.TITLE	PLIRTL_GOTO - GOVAX$PLIRTL's non-local GOTO
+	.TITLE	PLIRTL_GOTO - PLIGRTL's non-local GOTO
 	.IDENT	/V1.0/
 ;
 ; A non-local GOTO (Programming in VAX-11 PL/I, 14.6; the VAX-11 PL/I

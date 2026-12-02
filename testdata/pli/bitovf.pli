@@ -1,6 +1,6 @@
 /* FIXEDOVERFLOW converting a bit string to a number: BIT(32) whose first
    bit is 1 spells 2**31 or more, which no FIXED BINARY(31) holds.
-   GOVAX$PLIRTL's doubling overflows, an integer overflow trap
+   PLIGRTL's doubling overflows, an integer overflow trap
    (SS$_INTOVF). */
 BITOVF: PROCEDURE OPTIONS(MAIN);
     DECLARE B BIT(32), K FIXED BINARY(31);

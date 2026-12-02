@@ -113,10 +113,10 @@ func TestSummary(t *testing.T) {
 		t.Errorf("ON-visible: SEEN %v, SUM %v; want true and false", s.OnVisible(slot("SEEN")), s.OnVisible(slot("SUM")))
 	}
 
-	// PUT LIST's descriptors give SUM's address only to GOVAX$PLIRTL,
+	// PUT LIST's descriptors give SUM's address only to PLIGRTL,
 	// whose calls touch it and no other's.
 	if !s.CallTouches(Callee{Name: "PLIG$IO_PUT"}, slot("SUM")) || s.CallTouches(Callee{Name: "LIB$WAIT"}, slot("SUM")) {
-		t.Error("SUM, written by PUT LIST, isn't GOVAX$PLIRTL's alone")
+		t.Error("SUM, written by PUT LIST, isn't PLIGRTL's alone")
 	}
 
 	if !s.Escaping(slot("I")) || s.Escaping(slot("SUM")) {

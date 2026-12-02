@@ -7,7 +7,7 @@ import (
 // Pictures (docs/planning/PHASE-124 - PLI strings bits and pictures.md,
 // A.6). A picture variable is its characters; the compiler writes each
 // distinct picture's block once in the routine's constant data
-// (PictureDatum), and GOVAX$PLIRTL edits, extracts, and checks by it:
+// (PictureDatum), and PLIGRTL edits, extracts, and checks by it:
 //
 //   - a value given a picture (sema made it FIXED DECIMAL(p,q) first) is
 //     PLIG$PIC_EDIT(value, block, target), into the target itself or into
@@ -20,7 +20,7 @@ import (
 //   - a picture's characters, where a string is needed, are its place, no
 //     move at all.
 
-// GOVAX$PLIRTL's picture routines.
+// PLIGRTL's picture routines.
 const (
 	PictureEdit  = "PLIG$PIC_EDIT"
 	PictureValue = "PLIG$PIC_VALUE"

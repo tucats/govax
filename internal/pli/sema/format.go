@@ -8,7 +8,7 @@ import (
 
 
 // FormatKind is a format item's kind (Table 17-1), numbered as
-// GOVAX$PLIRTL's PLIRTL_EDIT.MAR numbers them in a compiled format list.
+// PLIGRTL's PLIRTL_EDIT.MAR numbers them in a compiled format list.
 type FormatKind int
 
 // The format items, and a group of them.

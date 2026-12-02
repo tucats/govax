@@ -3,7 +3,7 @@
    APPEND adding to it, and the file read DIRECT by record number and in
    sequence with KEYTO; a TEMPORARY file, its FILE_ID_TO a STATIC array
    the declaration names, opened again by FILE_ID and deleted by CLOSE's
-   DELETE; FIXED_CONTROL_SIZE and FIXED_CONTROL_SIZE_TO; options GOVAX$PLIRTL
+   DELETE; FIXED_CONTROL_SIZE and FIXED_CONTROL_SIZE_TO; options PLIGRTL
    refuses (UNDEFINEDFILE): APPEND against a declared SUPERSEDE, a
    FILE_SIZE the declaration gives differently, a BUCKET_SIZE out of range,
    a protection that isn't one, INDEXED on a sequential file and on a new

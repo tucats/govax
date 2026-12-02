@@ -4,7 +4,7 @@ import (
 	"github.com/tucats/govax/internal/pli/sema"
 )
 
-// GOVAX$PLIRTL's print files' routines: LINENO, PAGENO, and PAGENO as a
+// PLIGRTL's print files' routines: LINENO, PAGENO, and PAGENO as a
 // pseudovariable.
 const (
 	LinenoRtn    = "PLIG$LINENO"
@@ -13,9 +13,9 @@ const (
 )
 
 // StateSize is how many bytes of the frame a GET or PUT statement's state
-// takes while it runs (PHASE-128's A.4): GOVAX$PLIRTL's to use, from the
+// takes while it runs (PHASE-128's A.4): PLIGRTL's to use, from the
 // statement's begin to its end, PLIRTL_STREAM.MAR's ST_ fields. In the
-// frame, not in GOVAX$PLIRTL's data, so that a PUT in an ON-unit for a
+// frame, not in PLIGRTL's data, so that a PUT in an ON-unit for a
 // condition another PUT raised has a state of its own.
 const StateSize = 96
 
@@ -35,7 +35,7 @@ const (
 
 // stream lowers a GET or PUT statement (PHASE-128's A.4): PLIG$IO_BEGIN
 // with the statement's state in the frame, its control, its file, and its
-// positioning options' values (GOVAX$PLIRTL does them first, as 17.1.2.1
+// positioning options' values (PLIGRTL does them first, as 17.1.2.1
 // says, wherever they were written); then a call per data item, its
 // descriptor given (PLIG$IO_PUT, PLIG$IO_GET); then PLIG$IO_END. An array
 // or structure is its elements or members in order.
@@ -68,7 +68,7 @@ func (l *lowerer) stream(s *sema.Stream) {
 		file = &Addr{Of: l.item(s.String)}
 	case s.String != nil:
 		// PUT STRING(v): the variable's, class VS for VARYING, whose
-		// length GOVAX$PLIRTL sets.
+		// length PLIGRTL sets.
 		control |= ctlString
 		t := s.String.Type()
 		at := l.placeOf(s.String)

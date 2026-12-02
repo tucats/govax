@@ -7,7 +7,7 @@ import (
 )
 
 // The string built-ins a program computes (sema's stringfns.go; PHASE-124's
-// A.9), each GOVAX$PLIRTL's PLIRTL_STRING routine given its strings'
+// A.9), each PLIGRTL's PLIRTL_STRING routine given its strings'
 // descriptors (class S, or UBS for bits):
 //
 //	INDEX(s,c)          PLIG$INDEX(s, c), the position in R0

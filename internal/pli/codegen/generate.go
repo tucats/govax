@@ -310,7 +310,7 @@ func writeBits(w *macgen.Writer, label, bits string) {
 	}
 }
 
-// writePicture writes a picture's block for GOVAX$PLIRTL's PLIG$PIC_
+// writePicture writes a picture's block for PLIGRTL's PLIG$PIC_
 // routines (PLIRTL_PICTURE.MAR has the layout): its length, p, q, and
 // flags, a role byte per character, and its EDITPC pattern, the picture in
 // the comment.

@@ -20,7 +20,7 @@ func TestCommittedImage(t *testing.T) {
 
 	committed, ok := plirtl.Image(plirtl.Name)
 	if !ok {
-		t.Fatal("no built-in GOVAX$PLIRTL")
+		t.Fatal("no built-in PLIGRTL")
 	}
 
 	if !bytes.Equal(built, committed) {
@@ -42,7 +42,7 @@ func TestImage(t *testing.T) {
 	}
 
 	image, ok := src.Image(plirtl.Name)
-	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 37 {
+	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 38 {
 		t.Errorf("image %+v", image)
 	}
 
@@ -85,7 +85,7 @@ func TestImage(t *testing.T) {
 		t.Errorf("the image has %d universal symbols, the test knows %d", len(src.Symbols), len(entries))
 	}
 
-	for _, other := range []string{"PLIRTL", "PLIGRTL", "GOVAX"} {
+	for _, other := range []string{"PLIRTL", "GOVAX$PLIRTL", "GOVAX"} {
 		if _, ok := plirtl.Image(other); ok {
 			t.Errorf("Image answered for %s", other)
 		}

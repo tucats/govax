@@ -243,7 +243,7 @@ func (a *analyzer) nullBuiltin(c *builtinCall) Expr {
 // storage for a based variable's current extents (a CHARACTER(N) BASED's N
 // evaluated now) and stores its address in SET's pointer, or else in the
 // pointer variable X's declaration names; FREE X, or FREE P->X, gives the
-// storage at X's locator back. The heap is GOVAX$PLIRTL's PLIG$ALLOCATE
+// storage at X's locator back. The heap is PLIGRTL's PLIG$ALLOCATE
 // and PLIG$FREE, over LIBRTL's LIB$GET_VM.
 
 // allocateStmt analyzes ALLOCATE: its target a based variable's name

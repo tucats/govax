@@ -7,7 +7,7 @@ import (
 
 // A file's description attributes (Table 16-1) as bits, the form both the
 // file's block (a declaration's) and an OPEN statement give them to
-// GOVAX$PLIRTL, whose PLIRTL_FILE.MAR has the same numbers (PHASE-128's
+// PLIGRTL, whose PLIRTL_FILE.MAR has the same numbers (PHASE-128's
 // A.2, A.3).
 const (
 	FileStream = 1 << iota
@@ -435,7 +435,7 @@ func (a *analyzer) integerValue(name string, e ast.Expr) Expr {
 }
 
 // printBuiltin types LINENO(f) or PAGENO(f) (19.2): a file's current line
-// or page, FIXED BINARY(15), which GOVAX$PLIRTL keeps (0 for a file never
+// or page, FIXED BINARY(15), which PLIGRTL keeps (0 for a file never
 // opened; a closed file's last).
 func (a *analyzer) printBuiltin(c *builtinCall, fn Fn) Expr {
 	if !a.argCount(c, 1, 1) {

@@ -1,7 +1,7 @@
-	.TITLE	PLIRTL_CONTROL - GOVAX$PLIRTL's version, STOP, and ERROR
+	.TITLE	PLIRTL_CONTROL - PLIGRTL's version, STOP, and ERROR
 	.IDENT	/V1.0/
 ;
-; The routines of GOVAX$PLIRTL that control a program as a whole:
+; The routines of PLIGRTL that control a program as a whole:
 ; PLIG$VERSION, which says which library a program is running with, and
 ; PLIG$STOP, which is PL/I's STOP statement.
 ;
@@ -30,7 +30,7 @@ PLIG_K_VERSION	= ^X00010000
 
 	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
 
-VERSION_TEXT:	.ASCII	/GOVAX$PLIRTL V1.0/	; PLIG$VERSION's text
+VERSION_TEXT:	.ASCII	/PLIGRTL V1.0/	; PLIG$VERSION's text
 VERSION_LEN	= .-VERSION_TEXT
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
@@ -40,7 +40,7 @@ VERSION_LEN	= .-VERSION_TEXT
 ;
 ; Returns the library's version in R0 (^X00010000 for V1.0). Given a
 ; string descriptor, it also writes the version's text there
-; ("GOVAX$PLIRTL V1.0"), padded with blanks to the string's length or cut
+; ("PLIGRTL V1.0"), padded with blanks to the string's length or cut
 ; short to it, as PL/I assigns one CHARACTER string to another.
 ;
 	.ENTRY	PLIG$VERSION,^M<R2,R3,R4,R5>

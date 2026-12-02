@@ -1,7 +1,7 @@
-	.TITLE	PLIRTL_VECTOR - GOVAX$PLIRTL's transfer vector
+	.TITLE	PLIRTL_VECTOR - PLIGRTL's transfer vector
 	.IDENT	/V1.0/
 ;
-; GOVAX$PLIRTL.EXE is the run-time library of govax's PL/I compiler: the
+; PLIGRTL.EXE is the run-time library of govax's PL/I compiler: the
 ; routines a compiled program calls to do what the instructions it was
 ; compiled into don't (stream and record I/O, conditions and ON-units,
 ; storage, STOP, ...). It does for govax's PL/I what VMS's PLIRTL.EXE
@@ -19,7 +19,7 @@
 ; the image starts with a transfer vector: one small entry per routine,
 ; at an offset that never changes, which jumps to the routine wherever
 ; it is. LINK links this module first, in a cluster of its own
-; (GOVAX$PLIRTL.OPT), so the vector is at the start of the image.
+; (PLIGRTL.OPT), so the vector is at the start of the image.
 ;
 ; Each entry is 8 bytes, as the VMS Linker manual lays out a CALL entry
 ; (its Example 4-1):
@@ -35,7 +35,7 @@
 ;
 ; New entries go at the end, never between, so that the old ones keep
 ; their offsets; each one added raises GSMATCH's minor number in
-; GOVAX$PLIRTL.OPT.
+; PLIGRTL.OPT.
 ;
 ; Reading these sources
 ; ---------------------
@@ -44,7 +44,7 @@
 ; conventions as FTNRTL's, govax's FORTRAN run-time library, whose
 ; transfer vector (FTN_VECTOR.MAR, beside this file in SYS$SOURCES) has
 ; a reader's guide to MACRO-32: lines, labels, sections, registers,
-; instructions, operands, branches, and calls. GOVAX$PLIRTL's sections
+; instructions, operands, branches, and calls. PLIGRTL's sections
 ; are named as FTNRTL's are:
 ;
 ;	$$PLIG_VECTOR	this transfer vector, first in the image;

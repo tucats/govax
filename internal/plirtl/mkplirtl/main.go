@@ -1,4 +1,4 @@
-// Command mkplirtl builds GOVAX$PLIRTL.EXE from its sources and writes it
+// Command mkplirtl builds PLIGRTL.EXE from its sources and writes it
 // to plirtl.exe, beside them; "go generate ./internal/plirtl" runs it.
 package main
 

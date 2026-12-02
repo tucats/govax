@@ -17,12 +17,12 @@ import (
 //
 // name a descriptor of the element's fully qualified name, a constant in
 // $PDATA, and s1 to sn its subscripts' values, longwords, which
-// GOVAX$PLIRTL writes as A(2,3)= before the value. A whole array's
+// PLIGRTL writes as A(2,3)= before the value. A whole array's
 // subscripts are the loops' counters plus each dimension's lower bound;
 // an element's are its own subscripts' values, each computed once
 // (sema.Shared) for the name and the element's address both.
 
-// GOVAX$PLIRTL's routines for data-directed transmission: a PUT DATA
+// PLIGRTL's routines for data-directed transmission: a PUT DATA
 // item's name; a GET DATA's next name, found in the statement's table; and
 // the NAME condition for a GET DATA's subscript outside its bounds.
 const (
@@ -52,7 +52,7 @@ const dataSubscripts = 8
 //		(getScalar); back to loop
 //	done:
 //
-// So GOVAX$PLIRTL reads names and fields but knows no types, as for GET
+// So PLIGRTL reads names and fields but knows no types, as for GET
 // LIST, and the compiled code finds the variable, checks the subscripts
 // against bounds it alone knows (constant, or computed now), and converts.
 

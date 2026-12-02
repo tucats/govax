@@ -24,7 +24,7 @@
 //     elements known when compiling a loop over them, a run whose count the
 //     program computes a loop counting the element number in a slot
 //     (lowerinitial.go);
-//   - PUT becomes calls of GOVAX$PLIRTL's PLIG$PUT_BEGIN, PLIG$PUT_ITEM,
+//   - PUT becomes calls of PLIGRTL's PLIG$PUT_BEGIN, PLIG$PUT_ITEM,
 //     and PLIG$PUT_END, a descriptor per item;
 //   - STOP becomes a call of PLIG$STOP, and RETURN and the procedure's END
 //     a return with SS$_NORMAL (5.2).
@@ -52,7 +52,7 @@
 // Jump, a Branch on a condition, a Return, or NoReturn after STOP).
 // Nothing jumps into a block's middle. The statements are few: Assign
 // (store a binary value), Move (copy a character string, padding it with
-// blanks), Insert (store a bit field), Call (a GOVAX$PLIRTL routine),
+// blanks), Insert (store a bit field), Call (a PLIGRTL routine),
 // Decimal and Shift (packed decimal arithmetic and moves, below), and Line
 // (a PL/I statement's code starts here, for the code generator's source
 // comments).
@@ -102,7 +102,7 @@
 // array's element's subscripts times strides in bits. A string of 32 bits
 // or fewer is a longword value, read by Field (EXTZV), stored by Insert
 // (INSV), and worked on by BitAnd, BitOr, BitXor, and BitOrder; a longer
-// one goes to GOVAX$PLIRTL's PLIG$BIT_ routines by class UBS descriptors.
+// one goes to PLIGRTL's PLIG$BIT_ routines by class UBS descriptors.
 //
 // Conditions are trees too: a longword comparison (Cmp), a character one
 // (TextCmp, the shorter string padded with blanks, 12.2.2), a packed
@@ -166,7 +166,7 @@
 // multiplications and divisions by powers of 2 and 5 for the scales,
 // LongToFloat and FloatToLong (CVTLx, CVTxL) with exact multiplications by
 // powers of 2, and between packed decimal and floating point a Call of
-// GOVAX$PLIRTL's PLIG$CVT_PF or PLIG$CVT_FP with the two descriptors. A
+// PLIGRTL's PLIG$CVT_PF or PLIG$CVT_FP with the two descriptors. A
 // longword a conversion makes is left in a temporary, so a comparison
 // reading one (Cmp) has the statements that make it as its own, Before. A
 // controlled DO of any other than a FIXED BINARY(p) variable keeps its
@@ -181,7 +181,7 @@
 // in the line (A.5.2), its data a byte, word, or longword, or packed
 // decimal with its scale (DSC$B_SCALE, -q). A scaled binary one has its
 // scale too, -q as a power of two (DSC$V_FL_BINSCALE in DSC$B_AFLAGS:
-// Descriptor.BinaryScale), and GOVAX$PLIRTL converts it to decimal (A.5,
+// Descriptor.BinaryScale), and PLIGRTL converts it to decimal (A.5,
 // A.11). A FLOAT one is class SD of its format's data type (F, D, G, H),
 // its digits its decimal precision (A.3.1.2). A constant's descriptor is
 // complete in $PDATA.

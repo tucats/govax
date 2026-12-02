@@ -34,9 +34,9 @@ const (
 // call, (file, control, data, key, keyto, options), the arguments a
 // statement doesn't have 0. The data is INTO's or FROM's variable by
 // descriptor: a scalar CHARACTER VARYING one's class VS, whose current
-// length GOVAX$PLIRTL reads (FROM) or sets (INTO); any other's storage as
+// length PLIGRTL reads (FROM) or sets (INTO); any other's storage as
 // a fixed string of its bytes, class S, copied whole. SET's is the
-// pointer variable's address, which GOVAX$PLIRTL stores the buffer's
+// pointer variable's address, which PLIGRTL stores the buffer's
 // address in. KEY's or KEYFROM's value and KEYTO's variable are given by
 // their descriptors, as a PUT's and a GET's items are, since what they
 // convert to or from is the file's key type, which only the open file
@@ -123,7 +123,7 @@ func (l *lowerer) record(s *sema.Record) {
 // fileBuiltin lowers CALL of a file-handling built-in subroutine
 // (PHASE-129's A.11): PLIG$ and its name, with the file's block, then
 // EXTEND's or SPACEBLOCK's count, or DISPLAY's structure's storage as a
-// fixed string, class S, which GOVAX$PLIRTL fills as far as it reaches.
+// fixed string, class S, which PLIGRTL fills as far as it reaches.
 func (l *lowerer) fileBuiltin(s *sema.FileBuiltin) {
 	args := []Value{l.long(s.File)}
 

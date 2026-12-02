@@ -8,7 +8,7 @@
    $CHFDEF's CHFDEF1, continuing one condition and resignaling another to
    the main procedure's ON-unit; and an exit handler declared with
    SYS$DCLEXH, its block's routine address the first longword of an ENTRY
-   value (a based overlay of it), which VMS runs before GOVAX$PLIRTL's own
+   value (a based overlay of it), which VMS runs before PLIGRTL's own
    exit handler closes SYSPRINT, so that its line is written. */
 HANDLERS: PROCEDURE OPTIONS(MAIN);
     %INCLUDE SYS$DCLAST;

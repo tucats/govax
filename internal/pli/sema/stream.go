@@ -19,7 +19,7 @@ const (
 	DataMode
 )
 
-// The OPTIONS of a GET or PUT (17.1.1.1, 17.1.2.1), as bits GOVAX$PLIRTL
+// The OPTIONS of a GET or PUT (17.1.1.1, 17.1.2.1), as bits PLIGRTL
 // takes in the statement's control (PHASE-128's A.13).
 const (
 	OptNoEcho = 1 << iota
@@ -29,7 +29,7 @@ const (
 )
 
 // Stream is a GET or PUT statement (17.1): its file (a file value, or nil
-// with STRING), its positioning options' values, which GOVAX$PLIRTL does
+// with STRING), its positioning options' values, which PLIGRTL does
 // before any item, wherever they were written (17.1.2.1: "The PAGE, LINE,
 // and SKIP options are always executed, in that order"), and its data.
 type Stream struct {

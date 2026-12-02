@@ -3,7 +3,7 @@
 ;
 ; The conversions a compiled program can't do in line (docs/planning/
 ; PHASE-123 - PLI arithmetic.md, A.5 and A.8; PHASE-124 - PLI strings bits
-; and pictures.md, A.5 and A.11), each GOVAX$PLIRTL's one implementation
+; and pictures.md, A.5 and A.11), each PLIGRTL's one implementation
 ; of its rule, used by assignment, the built-ins, and stream I/O alike:
 ;
 ;	PLIG$CVT_PF(source, target)	FIXED DECIMAL to FLOAT

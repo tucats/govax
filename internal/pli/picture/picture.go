@@ -2,7 +2,7 @@
 // how a value is extracted from its characters (the 1983 manual's 8.2.4,
 // Tables 8-4 and 8-5; docs/planning/PHASE-124 - PLI strings bits and
 // pictures.md, A.6). It is a leaf: sema reads a declaration's picture with
-// it and folds constants by it, the IR writes its block for GOVAX$PLIRTL,
+// it and folds constants by it, the IR writes its block for PLIGRTL,
 // and the tests hold the run time to it.
 //
 // A picture is a string of picture characters, each optionally preceded by
@@ -30,7 +30,7 @@
 // Editing is the VAX's EDITPC, given a pattern made from the picture
 // (Pattern), with two fix-ups EDITPC has no operator for: a Y position's
 // 0 made a blank, and a T, I, or R position's digit made Table 8-5's
-// letter when the sign asks for it (Roles marks both). GOVAX$PLIRTL runs
+// letter when the sign asks for it (Roles marks both). PLIGRTL runs
 // that pattern; Edit here runs the same pattern the same way, so a
 // constant folded when compiling and a value edited when the program runs
 // are one rule. Extraction reads each digit position's digit (anything

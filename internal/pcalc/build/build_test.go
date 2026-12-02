@@ -26,7 +26,7 @@ func TestCommittedImage(t *testing.T) {
 
 // TestImageShape checks the image is a program named PCALC, and that its
 // shareable image list (each a counted name in its fixup section) names the
-// run-time libraries PCALC's calls need: GOVAX$PLIRTL for its I/O and
+// run-time libraries PCALC's calls need: PLIGRTL for its I/O and
 // conditions, MTHRTL for its mathematics, LIBRTL for LIB$FIND_FILE and
 // LIB$GET_FOREIGN, and LBRSHR for HELP.
 func TestImageShape(t *testing.T) {
@@ -41,7 +41,7 @@ func TestImageShape(t *testing.T) {
 		t.Errorf("image name %q, want %q", img.Name, ImageName)
 	}
 
-	for _, want := range []string{"GOVAX$PLIRTL", "MTHRTL", "LIBRTL", "LBRSHR"} {
+	for _, want := range []string{"PLIGRTL", "MTHRTL", "LIBRTL", "LBRSHR"} {
 		if !bytes.Contains(data, append([]byte{byte(len(want))}, want...)) {
 			t.Errorf("PCALC.EXE doesn't use %s", want)
 		}

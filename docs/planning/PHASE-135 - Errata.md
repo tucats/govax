@@ -506,7 +506,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 ## Subtasks
 
 1. **Survey** (Part A) (done 2026-12-02).
-2. **The rename**: GOVAX$PLIRTL becomes PLIGRTL.
+2. **The rename**: GOVAX$PLIRTL becomes PLIGRTL (done 2026-12-02).
 3. **DATE and TIME, and the A.3 defects** (with A.11.4's LABEL check).
 4. **Whole arrays of computed and `*` bounds** (A.1.1, A.1.4, A.1.6).
 5. **Strings and structures of computed extents** (A.1.2, A.1.3, A.1.5,
@@ -551,3 +551,17 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   the subtasks written; `PHASE-136 - PLI COMPLEX.md` planned.
 - **2026-12-02:** The author's second reading: B5, C2, C3, and C4 taken
   too (subtask 10); the `GOVAX` message facility stays. Subtask 1 done.
+- **2026-12-02:** Subtask 2, the rename. GOVAX$PLIRTL is PLIGRTL:
+  `plirtl.Name`, so the built-in image table, the locator's logical name,
+  the system volume's PLIGRTL.EXE and PLIGRTL.OPT, and BUILDPLIGRTL.COM
+  (`internal/bootdata/files/buildpligrtl.com`); GSMATCH 1,38; the version
+  text `PLIGRTL V1.0` (TestPLIRTL's padding now eight blanks); HELP PLI and
+  HELP SYSTEM_VOLUME, the help library rebuilt; PLI.md (chapter 1 says the
+  old name's programs must be linked again), PLI-INTERNALS.md, MANUAL.md,
+  PERFORMANCE.md, CLAUDE.md; comments through `internal/pli` and the
+  corpus. `go generate` rebuilt plirtl.exe, pcalc.exe (its shareable image
+  list names the library), and helplib.hlb. The tests that no other name
+  finds the image now try GOVAX$PLIRTL. Phase 119's original name was
+  PLIGRTL (its "The library's name"), so this goes back to it; that
+  decision is marked. Phase docs before 135 keep the old name. No alias.
+  `go test ./...` passes.

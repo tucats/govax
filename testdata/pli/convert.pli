@@ -4,7 +4,7 @@
    2**24+2); FLOAT to FIXED, truncated toward zero (-0.0099 is 0.00); mixed
    operands converted to their derived type, in arithmetic and comparisons;
    several targets of different kinds given one value; a FIXED DECIMAL
-   value as a subscript. FIXED DECIMAL and FLOAT meet through GOVAX$PLIRTL. */
+   value as a subscript. FIXED DECIMAL and FLOAT meet through PLIGRTL. */
 CONVERT: PROCEDURE OPTIONS(MAIN);
     DECLARE I FIXED BINARY(31), W FIXED BINARY(15);
     DECLARE B FIXED BINARY(15,4), N FIXED BINARY(31,-3), S FIXED BINARY(31,20);

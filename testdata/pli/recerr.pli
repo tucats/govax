@@ -1,4 +1,4 @@
-/* Record I/O's errors (Phase 129): each statement GOVAX$PLIRTL refuses
+/* Record I/O's errors (Phase 129): each statement PLIGRTL refuses
    on an open file whose attributes rule it out, reached through a FILE
    VARIABLE so that the compiler can't see them: the ERROR condition with
    ONCODE the cause (PLI$_READOUT, WRITEIN, NOTUPDATE, NOCURREC, NOFROM),

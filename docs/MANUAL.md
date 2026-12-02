@@ -1502,8 +1502,8 @@ sparse host file, taking only the space its files use.
 | `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, its PL/I twin; `PAGEFILE.SYS`, the page file, with paging on |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `ADDUSER.COM`; `CONSOLE.DCL` and `DEBUG.DCL`, the console's and the debugger's command grammars |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, DCL's, the debugger's, and AUTHORIZE's help libraries; their help files in `[.SOURCES]` (the debugger's `DEBUG.HLP` in `[.SOURCES.DEBUG]`, AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`); in `[.EXAMPLES.FCALC]`, fcalc's Fortran 90 sources and `BUILDFCALC.COM`; in `[.EXAMPLES.PCALC]`, PCALC's PL/I sources and include files and `BUILDPCALC.COM` |
-| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library; `FORSYSDEF.TLB`, FORTRAN's definition modules; `PLIGSYSDEF.TLB`, PL/I's; `FTNRTL.EXE`, the FORTRAN run-time library; `GOVAX$PLIRTL.EXE`, the PL/I run-time library |
-| `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel; FTNRTL's sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`; GOVAX$PLIRTL's (`PLIRTL_*.MAR`, `GOVAX$PLIRTL.OPT`) and `BUILDPLIRTL.COM`; `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`; `BUILDHELP.COM`, which rebuilds the help libraries |
+| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library; `FORSYSDEF.TLB`, FORTRAN's definition modules; `PLIGSYSDEF.TLB`, PL/I's; `FTNRTL.EXE`, the FORTRAN run-time library; `PLIGRTL.EXE`, the PL/I run-time library |
+| `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel; FTNRTL's sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`; PLIGRTL's (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`; `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`; `BUILDHELP.COM`, which rebuilds the help libraries |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files govax supplied; `GOVAX$UPDATE.LOG`, the log of what each start updated |
 
 govax defines `SYS$SYSDEVICE` (the volume's device, `_DUA0:`) and
@@ -1631,7 +1631,7 @@ your own) and the build carries the change; built from govax's sources
 unchanged, the macro library is byte for byte govax's own, but for its
 date. To go back to govax's, delete the versions you made. The comments
 in `BUILDFTN.COM` say how to add a module or an entry point.
-`@SYS$SOURCES:BUILDPLIRTL` rebuilds `GOVAX$PLIRTL.EXE`, the PL/I run-time
+`@SYS$SOURCES:BUILDPLIGRTL` rebuilds `PLIGRTL.EXE`, the PL/I run-time
 library, the same way.
 
 [Appendix E](#appendix-e-customizing-the-system-from-source) says more,
@@ -2704,19 +2704,19 @@ DIGITAL's extensions, into MACRO-32, as `FORTRAN` compiles FORTRAN, but
 assembles it with govax's MACRO in the same command, so it writes the
 object module, as VAX-11 PL/I's does; `PLI/MACRO` also writes the MACRO-32
 file, with the PL/I source in it as comments. LINK links the object
-against GOVAX$PLIRTL.EXE, govax's own PL/I run-time library. GOVAX$PLIRTL
+against PLIGRTL.EXE, govax's own PL/I run-time library. PLIGRTL
 is written in MACRO-32, built into govax, and copied with its sources to
 the system volume; it is not VMS's PLIRTL.EXE, and its entry names
 (`PLIG$...`) are its own, so both can be on one system:
 
 ```text
 $ PLI METRIC               ! METRIC.PLI -> METRIC.OBJ
-$ LINK METRIC              ! with GOVAX$PLIRTL.EXE, found without an options file
+$ LINK METRIC              ! with PLIGRTL.EXE, found without an options file
 $ RUN METRIC
 ```
 
 The [govax PL/I User's Manual](PLI.md) describes the command, the
-language as govax compiles it, GOVAX$PLIRTL, and debugging, and grows as each
+language as govax compiles it, PLIGRTL, and debugging, and grows as each
 phase lands.
 
 ### 6.6 Running programs and processes

@@ -24,13 +24,13 @@ import (
 //     digits truncated; a FLOAT value an E form of its decimal precision's
 //     digits, rounded (A.3.1.2). The string is then padded with blanks or
 //     cut, as any character value given a character target is. This is
-//     exactly what PUT LIST writes (GOVAX$PLIRTL's PLIG$CVT_TEXT does both),
+//     exactly what PUT LIST writes (PLIGRTL's PLIG$CVT_TEXT does both),
 //     except that a FIXED BINARY value with more digits than its converted
 //     precision is FIXEDOVERFLOW here and a wider item in PUT LIST.
 //   - A character string becomes a number by being read as an arithmetic
 //     constant (A.1.4): blanks at either end, an optional sign, a fixed-
 //     or floating-point decimal constant; a null or blank string is 0;
-//     anything else is the ERROR condition (until Phase 127, GOVAX$PLIRTL
+//     anything else is the ERROR condition (until Phase 127, PLIGRTL
 //     signals OTS$_INPCONERR). The value is exact until its one truncation
 //     or rounding to the target (A.1.1). Where a character value is an
 //     operand of an arithmetic operator, its type is FIXED DECIMAL(31,0)
@@ -257,7 +257,7 @@ const maxExponent = 1000
 // as a FIXED DECIMAL constant's digits and scale (an exponent folded in),
 // and whether the string is a number. Blanks within it are not allowed
 // (unconfirmed: the manual says only "a valid arithmetic constant"; IBM
-// allows blanks only at the ends too). GOVAX$PLIRTL's PLIG$CVT_FROM_TEXT
+// allows blanks only at the ends too). PLIGRTL's PLIG$CVT_FROM_TEXT
 // reads by the same rule.
 func ParseNumber(text string) (v *big.Int, scale int, ok bool) {
 	s := strings.Trim(text, " ")
@@ -748,7 +748,7 @@ func (a *analyzer) needStack(pos source.Pos, what string) bool {
 // package picture, the run time's own model.
 
 // picValue is a picture's value: a constant's extracted now, any other a
-// Convert to FIXED DECIMAL(p,q), which GOVAX$PLIRTL extracts.
+// Convert to FIXED DECIMAL(p,q), which PLIGRTL extracts.
 func (a *analyzer) picValue(e Expr) Expr {
 	t := e.Type()
 
@@ -776,7 +776,7 @@ func picText(e Expr) Expr {
 // characters as they are; anything else made FIXED DECIMAL(p,q) and
 // edited, a constant now (CONSTCONV for a negative one given a picture
 // without a sign, left to fail when the program runs), any other value a
-// Convert to the picture, which GOVAX$PLIRTL edits.
+// Convert to the picture, which PLIGRTL edits.
 func (a *analyzer) toPicture(value Expr, to Type, pos source.Pos) (Expr, bool) {
 	if value.Type() == to {
 		return value, true

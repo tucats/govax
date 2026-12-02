@@ -1,7 +1,7 @@
 /* ERROR in a conversion: a string that isn't a number given to a FIXED
-   DECIMAL target. GOVAX$PLIRTL signals PLI$_ERROR with the cause,
+   DECIMAL target. PLIGRTL signals PLI$_ERROR with the cause,
    PLI$_CNVERR; the line PUT LIST had begun is written as the image ends,
-   and VMS's catch-all reports it, with GOVAX$PLIRTL's two frames (its
+   and VMS's catch-all reports it, with PLIGRTL's two frames (its
    PLIG$ERROR's and its conversion's), which have no traceback records,
    first. */
 CNVERR: PROCEDURE OPTIONS(MAIN);

@@ -1,7 +1,7 @@
 // Package builtinimage is the table of the shareable images built into
 // govax (docs/planning/PHASE-119 - PLI support.md, Decision 14): the
 // run-time libraries of govax's own compilers, FTNRTL.EXE for FORTRAN and
-// GOVAX$PLIRTL.EXE for PL/I.
+// PLIGRTL.EXE for PL/I.
 //
 // Each library is a shareable image written in MACRO-32 and committed in
 // its own package (internal/ftnrtl, internal/plirtl), which embeds it.

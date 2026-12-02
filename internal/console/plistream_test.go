@@ -8,7 +8,7 @@ import (
 	"github.com/tucats/govax/internal/testproc"
 )
 
-// GOVAX$PLIRTL's stream output (docs/planning/PHASE-120 - PLI first
+// PLIGRTL's stream output (docs/planning/PHASE-120 - PLI first
 // light.md, subtask 8): PUT [SKIP[(n)]] LIST to SYSPRINT, compiled by the
 // PLI command and run, at the terminal (80 columns in the tests) and with
 // SYS$OUTPUT a file (132), in both paging modes.

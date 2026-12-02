@@ -18,8 +18,8 @@
 // uses: systartup_vms.com, the user's site-specific startup, and
 // sylogin.com, the system's login procedure, each written once;
 // adduser.com, which adds a user account;
-// buildftn.com, buildplirtl.com, and buildstarlet.com, which rebuild
-// FTNRTL.EXE, GOVAX$PLIRTL.EXE, and
+// buildftn.com, buildpligrtl.com, and buildstarlet.com, which rebuild
+// FTNRTL.EXE, PLIGRTL.EXE, and
 // STARLET.MLB from the volume's sources.
 //
 // FS is the last, implicit entry in every internal/respath.Resolver's

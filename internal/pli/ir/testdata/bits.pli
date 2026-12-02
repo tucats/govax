@@ -1,7 +1,7 @@
 /* Bit strings in the IR: fields and inserts of short strings (a member
    inside a byte, a packed array's element), the operators on longwords,
    the order of two strings, tests, a comparison's value stored, long
-   strings through GOVAX$PLIRTL's routines, PUT LIST of bits. */
+   strings through PLIGRTL's routines, PUT LIST of bits. */
 BITS: PROC OPTIONS(MAIN);
     DECLARE A BIT(4), B BIT(8), L BIT(40), M BIT(64), D BIT(1), I FIXED BIN(31);
     DECLARE F(10) BIT(3);

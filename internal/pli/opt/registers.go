@@ -45,7 +45,7 @@ import (
 // nested routine reaches through the static link, or the frame's link
 // and ON-unit slots, which the condition handler reads from the frame.
 //
-// One whose address goes only to GOVAX$PLIRTL (a PUT LIST item: its
+// One whose address goes only to PLIGRTL (a PUT LIST item: its
 // descriptor's address) may still be a register cell: its frame slot
 // stays as its home, written from the register before each statement that
 // calls a PLIG$ routine, and read back after it unless the routine only
@@ -152,7 +152,7 @@ func cellCandidates(r *ir.Routine, s *Storage) map[*ir.Slot]int {
 		count.term(b.End)
 	}
 
-	// A home GOVAX$PLIRTL may touch from inside a branch's condition
+	// A home PLIGRTL may touch from inside a branch's condition
 	// can't be written and read back around the call (syncHome works on
 	// statements): its slot stays in memory.
 	for _, b := range r.Blocks {
@@ -253,7 +253,7 @@ func moveToCell(r *ir.Routine, home, cell *ir.Slot) {
 }
 
 // syncHome writes a register cell's home from the cell before each
-// statement that calls a GOVAX$PLIRTL routine, which may read the home,
+// statement that calls a PLIGRTL routine, which may read the home,
 // and reads it back after, unless the routine only reads.
 func syncHome(r *ir.Routine, s *Storage, home, cell *ir.Slot) {
 	store := func() ir.Stmt {
@@ -314,7 +314,7 @@ func syncHome(r *ir.Routine, s *Storage, home, cell *ir.Slot) {
 	}
 }
 
-// onlyReads reports whether a GOVAX$PLIRTL routine changes nothing its
+// onlyReads reports whether a PLIGRTL routine changes nothing its
 // arguments address but its own state: the stream output routines.
 func onlyReads(name string) bool {
 	switch name {
@@ -337,7 +337,7 @@ func cellsOf(r *ir.Routine) []string {
 	return names
 }
 
-// syncCosts weighs, for each slot whose address goes to GOVAX$PLIRTL, the
+// syncCosts weighs, for each slot whose address goes to PLIGRTL, the
 // statements around which a register cell's home would be written and
 // read back, by 8 for each loop each is in.
 func syncCosts(r *ir.Routine, s *Storage) map[*ir.Slot]int {

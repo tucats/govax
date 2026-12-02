@@ -1,7 +1,7 @@
 # Inside govax's PL/I
 
 This is a guided tour of govax's PL/I compiler and its run-time library,
-GOVAX$PLIRTL, for someone who wants to know how they work, or to write a
+PLIGRTL, for someone who wants to know how they work, or to write a
 compiler of their own for the VAX under VMS. No knowledge of compiler
 writing is assumed: each section explains the idea first, then shows how
 govax does it, with a small PL/I example followed through. It is written
@@ -14,7 +14,7 @@ share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
 
 > **Status (2026-12-01).** Phases 119 to 129 are done: the PLI command,
-> the compiler's driver and messages, GOVAX$PLIRTL's build, every pass but
+> the compiler's driver and messages, PLIGRTL's build, every pass but
 > the optimizer, the whole language's declarations, the whole
 > preprocessor, arithmetic, strings, bits, and pictures, blocks and
 > calls, based data, conditions, stream I/O, and record I/O. Sections 1
@@ -36,7 +36,7 @@ mechanism is the same.
 9. [Blocks, frames, and calls](#9-blocks-frames-and-calls)
 10. [Storage classes and based data](#10-storage-classes-and-based-data)
 11. [Conditions and ON-units](#11-conditions-and-on-units)
-12. [Stream I/O and GOVAX$PLIRTL's files](#12-stream-io-and-govaxplirtls-files)
+12. [Stream I/O and PLIGRTL's files](#12-stream-io-and-govaxplirtls-files)
 13. [Record I/O and ENVIRONMENT](#13-record-io-and-environment)
 14. [VMS: modules, services, and `*` extents](#14-vms-modules-services-and--extents)
 15. [The optimizer](#15-the-optimizer)
@@ -109,7 +109,7 @@ nothing of either language: MACRO's column layout and line length, and
 the work of choosing short or long branches, which MACRO checks but won't
 do for you.
 
-GOVAX$PLIRTL, the run-time library, is MACRO-32 source in `internal/plirtl`,
+PLIGRTL, the run-time library, is MACRO-32 source in `internal/plirtl`,
 assembled and linked by govax's own MACRO and LINK into a shareable image
 that is built into govax and copied to the system volume, as FORTRAN's
 FTNRTL is. The compiled program calls it for the work too large to write
@@ -128,7 +128,7 @@ sections explain each:
   PL/I's pictures are formatted by `EDITPC`, an instruction designed for
   exactly that.
 - **ON-units.** PL/I's `ON ZERODIVIDE ...` is built on VMS's condition
-  handlers: a block with ON statements has GOVAX$PLIRTL's handler in its
+  handlers: a block with ON statements has PLIGRTL's handler in its
   frame, which finds and runs the right ON-unit when VMS signals a
   condition.
 
@@ -169,9 +169,9 @@ Phase 119 built the pieces every later phase stands on:
   again: the code generator's operands are MACRO text. The compiler
   never touches a file itself.
 
-### How GOVAX$PLIRTL is built and found
+### How PLIGRTL is built and found
 
-GOVAX$PLIRTL is built the way a VMS programmer would build a shareable
+PLIGRTL is built the way a VMS programmer would build a shareable
 image, but by Go code, so the build is part of `go generate` and the
 result is the same on every machine:
 
@@ -237,14 +237,14 @@ being part of the interface, as PUT LIST calls `PLIG$$EDIT_NUMBER`, has
 a global name with two dollar signs and no vector entry.
 
 When RUN activates a program, or LINK resolves its symbols, the library
-is looked for where VMS would look: a logical name `GOVAX$PLIRTL`, then
-`SYS$SHARE:GOVAX$PLIRTL.EXE`, then the host library directory. Only if
+is looked for where VMS would look: a logical name `PLIGRTL`, then
+`SYS$SHARE:PLIGRTL.EXE`, then the host library directory. Only if
 none of those has it is the built-in image used. That last step is a
 table, `internal/builtinimage`'s `Images`: each row an image's name, the
 symbol prefix LINK asks it about (`PLIG$`), and its bytes. FTNRTL is the
-table's first row and GOVAX$PLIRTL its second. Because the built-in copy
+table's first row and PLIGRTL its second. Because the built-in copy
 comes last, anyone can change the MACRO sources on the system volume,
-run `SYS$SOURCES:BUILDPLIRTL.COM`, and their own build is used from then
+run `SYS$SOURCES:BUILDPLIGRTL.COM`, and their own build is used from then
 on.
 
 ## 3. Source text and `%INCLUDE`
@@ -580,7 +580,7 @@ rules become explicit:
   constant would be computed once into a slot of its own, held until
   the loop ends, so that changing the variables it was computed from
   doesn't change it.
-- **PUT LIST.** PUT is GOVAX$PLIRTL's work, so it becomes calls:
+- **PUT LIST.** PUT is PLIGRTL's work, so it becomes calls:
   `PLIG$IO_BEGIN` with the statement's **state** ($T1, 96 bytes of the
   frame the library keeps its place in), its control bits (19: PUT,
   LIST, SKIP), the file's block, and the SKIP count; `PLIG$IO_PUT` once
@@ -748,7 +748,7 @@ Reading it from the top:
 - **Calls.** The arguments are pushed last first (`PUSHL` a value,
   `PUSHAB` an address: the state's, the file block's, the descriptor's),
   then `CALLS #n` with the count. `G^`
-  says the routine is in another image, GOVAX$PLIRTL, whose address LINK
+  says the routine is in another image, PLIGRTL, whose address LINK
   and the image activator fill in.
 - **The source lines** are comments, each with its number, before the
   code of the first statement on it, so the code and the PL/I it came
@@ -765,8 +765,8 @@ before it is written; a fault is again a `COMPILERBUG`.
 From here the program is a MACRO program like any other. MACRO
 assembles SQUARES.MAR into SQUARES.OBJ with no message. LINK finds
 `PLIG$IO_BEGIN`, `PLIG$IO_PUT`, and `PLIG$IO_END` among
-GOVAX$PLIRTL's universal symbols (section 2) and makes SQUARES.EXE, which
-names GOVAX$PLIRTL as a shareable image it needs. RUN maps both and calls
+PLIGRTL's universal symbols (section 2) and makes SQUARES.EXE, which
+names PLIGRTL as a shareable image it needs. RUN maps both and calls
 SQUARES:
 
 ```text
@@ -778,7 +778,7 @@ $ RUN SQUARES
              5              25
 ```
 
-The output's layout is GOVAX$PLIRTL's work, in `plirtl_file.mar` and
+The output's layout is PLIGRTL's work, in `plirtl_file.mar` and
 `plirtl_stream.mar` (section 12 has the whole of it):
 
 - **SYSPRINT.** The first `PLIG$IO_BEGIN` finds SYSPRINT's block's
@@ -1546,7 +1546,7 @@ product, so the answer is still exact. Binary to FLOAT is `CVTLx` (one
 rounding) and a multiplication by 2⁻ᵠ, exact in any format.
 
 Packed decimal and floating point have no instruction between them, so
-GOVAX$PLIRTL converts (`plirtl_convert.mar`), each routine given the
+PLIGRTL converts (`plirtl_convert.mar`), each routine given the
 source's and target's descriptors: `PLIG$CVT_PF` turns the digits into
 text with `CVTPS` and has LIBRTL's `OTS$CVT_T_x` read it, which rounds
 once; `PLIG$CVT_FP` gets the value's exact decimal digits from LIBRTL's
@@ -1583,7 +1583,7 @@ bit, so sema uses MTHRTL's own arithmetic: `internal/mthrtl/mthfn`, a
 package that knows the functions but nothing of the machine, which both
 MTHRTL's shims and the compiler import.
 
-### 7.10 Writing numbers: PUT LIST in GOVAX$PLIRTL
+### 7.10 Writing numbers: PUT LIST in PLIGRTL
 
 PUT LIST passes each item to `PLIG$IO_PUT` with a class SD descriptor
 saying what it is: the data type (packed, a binary integer, F, D, G, H),
@@ -1651,7 +1651,7 @@ has the survey).
 The design in one sentence: **a string is a place and a length, the
 length a constant or a value the program computes; sema makes every
 conversion a node, as for numbers; and what the VAX's string
-instructions can't do in a line or two is one GOVAX$PLIRTL routine, which
+instructions can't do in a line or two is one PLIGRTL routine, which
 assignment, the built-ins, and stream I/O all share.**
 
 ### 8.1 Character strings are places and lengths
@@ -2026,7 +2026,7 @@ as a CHARACTER(*) parameter's slot does.
 
 ### 10.3 The heap and controlled generations
 
-ALLOCATE and FREE of a based variable call GOVAX$PLIRTL's PLIRTL_STORAGE
+ALLOCATE and FREE of a based variable call PLIGRTL's PLIRTL_STORAGE
 (`PLIG$ALLOCATE`, `PLIG$FREE`), over LIB$GET_VM and LIB$FREE_VM, each
 block with an 8-byte header holding its size so that FREE gives back what
 ALLOCATE got whatever has changed since. A CONTROLLED variable has an
@@ -2098,7 +2098,7 @@ govax builds them on VMS's own condition handling (the user's side is
 PLI.md's chapter 9; `docs/planning/PHASE-127 - PLI conditions.md`'s Part
 A has the survey).
 
-The design in one sentence: **a block with ON statements puts GOVAX$PLIRTL's
+The design in one sentence: **a block with ON statements puts PLIGRTL's
 condition handler in its frame, where VMS looks for one, and keeps a small
 table of its ON-units at the top of its frame, which the handler reads;
 everything else, from ONCODE to non-local GOTO, follows from VMS's
@@ -2124,7 +2124,7 @@ traceback, and ends the image for a severe condition. govax's
 
 ### 11.2 The ON-unit table and the handlers
 
-sema (`sema/conditions.go`) gives each condition GOVAX$PLIRTL's number
+sema (`sema/conditions.go`) gives each condition PLIGRTL's number
 (`CondCode`: ANYCONDITION 1, ENDFILE 2, ..., ZERODIVIDE 12), each ON
 statement of a block a cell of its table (`On.Cell`, counted in
 `Block.OnCells`), and makes every ON-unit a nested block: a begin block
@@ -2173,7 +2173,7 @@ ONFILE, and ONKEY in the ON-unit, or in a begin block inside it, reach
 that slot through the static links (`onArgs`); anywhere else sema makes
 them constants, 0, a null pointer, and the null string. ONCODE is
 `PLIG$ONCODE`: the signal array's value, or, for the ERROR condition as
-GOVAX$PLIRTL signals it (below), its cause. ONFILE and ONKEY copy a file
+PLIGRTL signals it (below), its cause. ONFILE and ONKEY copy a file
 condition's name or key from its signal array (`PLIG$ONFILE`,
 `PLIG$ONKEY`). A file's condition carries four arguments after its value:
 the file's name by descriptor (for the message, and ONFILE), the file's
@@ -2236,7 +2236,7 @@ ON-unit's output is written). It walks every active frame with a
 PLI$_FINISH signal array of its own; the innermost FINISH ON-unit takes
 it.
 
-The ERROR condition the compiled code or GOVAX$PLIRTL finds (an
+The ERROR condition the compiled code or PLIGRTL finds (an
 unmatched SELECT, a function's END reached, a conversion of a string that
 isn't a number, ...) is `PLIG$ERROR(code)`: LIB$SIGNAL of `PLI$_ERROR`
 with the code's cause as a second message (`PLI$_NOSELECT`,
@@ -2267,14 +2267,14 @@ the PL/I report, UNDERFLOW's default message, an ERROR ON-unit's normal
 end, and FINISH run once where the User's Guide describes loops are
 govax's choices, unconfirmed.
 
-## 12. Stream I/O and GOVAX$PLIRTL's files
+## 12. Stream I/O and PLIGRTL's files
 
 Phase 128 (`planning/PHASE-128 - PLI stream IO.md`) gave PL/I its
 files and stream I/O: FILE constants and variables, OPEN and CLOSE,
 GET and PUT with LIST, EDIT, and STRING, print files' lines and pages,
 and the conditions ENDFILE, ENDPAGE, UNDEFINEDFILE, and a conversion's
 ERROR. The compiler's part is small: it describes each file, evaluates
-what a statement names, and calls GOVAX$PLIRTL, which does the rest.
+what a statement names, and calls PLIGRTL, which does the rest.
 The library's part is four new MACRO modules: `plirtl_file.mar` (files,
 records), `plirtl_stream.mar` (the statements, LIST), `plirtl_getlist.mar`
 (LIST's input fields), `plirtl_edit.mar` (format lists), and
@@ -2287,7 +2287,7 @@ a program uses without declaring) is a **file block**: a program section
 named for the file, overlaid and global like a FORTRAN COMMON block, so
 that every module naming REPORT shares one (an INTERNAL file's is in
 `$DATA`). sema works out the file's description (`sema/files.go`:
-`Description`, the attributes of Table 16-1 as bits GOVAX$PLIRTL uses
+`Description`, the attributes of Table 16-1 as bits PLIGRTL uses
 too), and lowering fills the block (`ir/lowercondition.go`'s
 `fileCell`):
 
@@ -2404,7 +2404,7 @@ TO N)`, is a DO loop round the item's calls, which sema makes a
 `DataDo` and lowering lowers as any DO, with the statement's state at
 hand.
 
-**GET LIST** splits the work the other way. GOVAX$PLIRTL only finds the
+**GET LIST** splits the work the other way. PLIGRTL only finds the
 next field (`plirtl_getlist.mar`: blanks and a comma separate fields; a
 quoted string, which may cross lines, its apostrophes undoubled; `'1010'B`
 and its B2, B3, B4 forms; a null field between two commas; ENDFILE at the
@@ -2557,7 +2557,7 @@ its record files: READ, WRITE, REWRITE, and DELETE on RMS's sequential,
 relative, and indexed files, keys, the KEY condition, ENVIRONMENT's
 options, sharing, and the file-handling built-in subroutines. As with
 stream I/O, the compiler's part is small, a call per statement, and
-GOVAX$PLIRTL does the work, in three new modules: `plirtl_record.mar`
+PLIGRTL does the work, in three new modules: `plirtl_record.mar`
 (the statements and keys), `plirtl_env.mar` (ENVIRONMENT), and
 `plirtl_filebif.mar` (the built-in subroutines); `plirtl_file.mar`'s
 opening grew to make and open record files.
@@ -2936,7 +2936,7 @@ Phase 131 (`planning/PHASE-131 - PLI optimizer.md`) gave PL/I
 `/OPTIMIZE`, now the PLI command's default. Its Part A, a survey, measured
 where five kernels (`testdata/opt131/kernels`) spend their instructions
 and rewrote their MACRO by hand to see what the passes could gain. The
-corpus itself spends most of its time in GOVAX$PLIRTL, so it is the
+corpus itself spends most of its time in PLIGRTL, so it is the
 correctness test, not the measure. Each pass is a file of
 `internal/pli/opt` whose comment works a PL/I example through it.
 
@@ -2974,7 +2974,7 @@ lowering's and the code generator's own, written only under `/OPTIMIZE`
     ON-units it establishes;
   - which slots ON-units can see;
   - which slots' addresses are taken;
-  - which addresses go only to GOVAX$PLIRTL, which touches them only
+  - which addresses go only to PLIGRTL, which touches them only
     during its calls;
   - which routines need their static link.
 
@@ -3010,7 +3010,7 @@ In the order they run:
 6. **registers** (`registers.go`). The routine's own longword slots used
    most in loops become register cells (`ir.Slot.Register`, R6 to R11)
    for the routine's whole run; the code generator keeps R0 to R5. A slot
-   whose address goes only to GOVAX$PLIRTL keeps its frame slot as a
+   whose address goes only to PLIGRTL keeps its frame slot as a
    home, written before PLIG$ calls and read back after any that may
    write it.
 
@@ -3057,7 +3057,7 @@ two things the allocator doesn't do. FILL reloads its static link from
 the frame for each reference to its parent's J and TABLE (the link isn't
 a register candidate, since nested routines walk it from the frame), and
 a caller takes a function's value through a temporary (`MOVQ R0,$T1`)
-before using it. GOVAX$PLIRTL's OPEN, CLOSE, and number editing were
+before using it. PLIGRTL's OPEN, CLOSE, and number editing were
 tuned by hand in the same phase. That made the corpus 4% faster without
 `/OPTIMIZE` and with it.
 
@@ -3575,7 +3575,7 @@ each computed once (`sema.Shared`), for the name and the address both,
 so `PUT DATA(A(NEXT()))` calls NEXT once. A CONTROLLED variable is
 written only if ALLOCATION says it has a generation.
 
-GOVAX$PLIRTL's side (`plirtl_data.mar`) keeps the name and subscripts in
+PLIGRTL's side (`plirtl_data.mar`) keeps the name and subscripts in
 the statement's state, the part EDIT's group counters use in an EDIT
 statement. `PLIRTL_STREAM`'s PLACE then puts `name(s1,...)=` and the
 value's characters into the line as one item, built on the stack, and

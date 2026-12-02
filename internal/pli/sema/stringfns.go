@@ -22,7 +22,7 @@ import (
 //
 // Constant arguments are folded by strfn, the preprocessor's own
 // definitions; anything else is a BuiltinCall that the IR lowers (mostly
-// to GOVAX$PLIRTL's PLIRTL_STRING routines). A string whose length is
+// to PLIGRTL's PLIRTL_STRING routines). A string whose length is
 // known only when the program runs (HIGH and LOW of a computed length,
 // COPY of a computed count) is made on the stack, and so may be computed
 // only in an assignment or a PUT statement for now (needStack). SEARCH,

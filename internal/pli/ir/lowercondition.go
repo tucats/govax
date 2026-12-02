@@ -8,7 +8,7 @@ import (
 
 // Conditions (docs/planning/PHASE-127 - PLI conditions.md, Part A's A.5).
 //
-// A block whose statements include ON has GOVAX$PLIRTL's condition handler
+// A block whose statements include ON has PLIGRTL's condition handler
 // at 0(FP), where VMS looks for a frame's handler, and an ON-unit table at
 // the top of its frame, which the handler reads:
 //
@@ -25,7 +25,7 @@ import (
 // its ON-units go with it. A SIGNAL statement calls LIB$SIGNAL with the
 // condition's value.
 
-// GOVAX$PLIRTL's condition routines (PLIRTL_CONDITION.MAR).
+// PLIGRTL's condition routines (PLIRTL_CONDITION.MAR).
 const (
 	Handler     = "PLIG$HANDLER"
 	MainHandler = "PLIG$MAIN_HANDLER"
@@ -101,7 +101,7 @@ func (l *lowerer) revert(s *sema.Revert) {
 
 // signal lowers a SIGNAL statement: LIB$SIGNAL of VAXCONDITION's value, or
 // of the condition's own (sema's SignalValue). A file's condition has four
-// arguments after its value, as GOVAX$PLIRTL's own signals of it will
+// arguments after its value, as PLIGRTL's own signals of it will
 // (Phase 128's PLIG$SIGNAL_FILE): the file's name, a class S descriptor
 // for the message's !AS and ONFILE; the file's cell, which the handler
 // matches with an ON-unit's; the flags, 1 for a SIGNAL statement (ONFILE
@@ -174,10 +174,10 @@ func (l *lowerer) qualifier(c *sema.Condition) Value {
 // concrete by PHASE-128's A.2): an EXTERNAL one's is its own program
 // section, named for the file, overlaid by every module that names it, as
 // an EXTERNAL variable's is; an INTERNAL one's is in $DATA. Its first
-// longword, the cell, holds the address of GOVAX$PLIRTL's file control
+// longword, the cell, holds the address of PLIGRTL's file control
 // block once the file is first opened; its address is the file's identity,
 // which a FILE value holds and a file condition's ON-unit is matched by.
-// The rest is the file's description, which GOVAX$PLIRTL opens it by
+// The rest is the file's description, which PLIGRTL opens it by
 // (PLIRTL_FILE.MAR's FB_ fields): its declared attributes, its ENVIRONMENT
 // flags, its name as a counted string of at most 31 characters, and
 // DEFAULT_FILE_NAME's text as another, if it has one.

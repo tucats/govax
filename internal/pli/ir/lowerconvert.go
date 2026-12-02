@@ -43,7 +43,7 @@ import (
 //   - FLOAT to binary: a multiplication by 2^q' (exact), then CVTxL, which
 //     truncates toward zero and traps when the value doesn't fit.
 //   - Decimal and FLOAT have no VAX instruction between them, so
-//     GOVAX$PLIRTL converts (A.8): PLIG$CVT_PF turns the digits into text
+//     PLIGRTL converts (A.8): PLIG$CVT_PF turns the digits into text
 //     (CVTPS) and has LIBRTL's OTS$CVT_T_x read it, one rounding;
 //     PLIG$CVT_FP takes the value's exact digits from LIBRTL's
 //     OTS$$CVT_x_T_R8 and keeps those before the target's scale.
@@ -52,14 +52,14 @@ import (
 // decimal overflow (CVTLP, ASHP, MULP), an integer overflow (CVTPL, CVTxL,
 // a narrowing CVTLW), all PL/I's FIXEDOVERFLOW (A.7).
 
-// GOVAX$PLIRTL's conversions between packed decimal and FLOAT, each called
+// PLIGRTL's conversions between packed decimal and FLOAT, each called
 // with the source's descriptor and the target's, class SD.
 const (
 	ConvertPackedFloat = "PLIG$CVT_PF"
 	ConvertFloatPacked = "PLIG$CVT_FP"
 )
 
-// GOVAX$PLIRTL's conversions between arithmetic values and characters
+// PLIGRTL's conversions between arithmetic values and characters
 // (PHASE-124's A.5 and A.11): PLIG$CVT_TEXT(source, target) makes an
 // arithmetic value, described as a PUT LIST item is, the characters PL/I
 // converts it to, fitted to a class S target; PLIG$CVT_FROM_TEXT(source,
@@ -210,7 +210,7 @@ func abs(n int) int {
 	return n
 }
 
-// packedToFloat stores p, packed decimal of scale q, in dst: GOVAX$PLIRTL's
+// packedToFloat stores p, packed decimal of scale q, in dst: PLIGRTL's
 // PLIG$CVT_PF, with the two values' descriptors.
 func (l *lowerer) packedToFloat(p Packed, q int, dst Floating) {
 	from := l.described(packedDescriptor(p, q), p.At, "a converted value's descriptor")
@@ -219,7 +219,7 @@ func (l *lowerer) packedToFloat(p Packed, q int, dst Floating) {
 }
 
 // floatToPacked stores f in dst, packed decimal of scale dq, truncated:
-// GOVAX$PLIRTL's PLIG$CVT_FP, with the two values' descriptors.
+// PLIGRTL's PLIG$CVT_FP, with the two values' descriptors.
 func (l *lowerer) floatToPacked(f Floating, dst Packed, dq int) {
 	from := l.described(floatDescriptor(f.Format), f.At, "a converted value's descriptor")
 	to := l.described(packedDescriptor(dst, dq), dst.At, "a converted value's descriptor")
@@ -330,7 +330,7 @@ func (l *lowerer) storeConverted(to Mem, t sema.Type, h held) bool {
 
 // textToPacked stores the number a string reads as (A.1.4) in dst, packed
 // decimal of scale dq, its excess fractional digits truncated:
-// GOVAX$PLIRTL's PLIG$CVT_FROM_TEXT.
+// PLIGRTL's PLIG$CVT_FROM_TEXT.
 func (l *lowerer) textToPacked(t Text, dst Packed, dq int) {
 	to := l.described(packedDescriptor(dst, dq), dst.At, "a converted value's descriptor")
 	l.add(&Call{Routine: ConvertFromText, Args: []Value{&Addr{Of: l.textItem(t)}, &Addr{Of: to}}})
@@ -482,7 +482,7 @@ func (l *lowerer) heldText(h held) Text {
 	return dst
 }
 
-// GOVAX$PLIRTL's conversions involving bit strings (PHASE-124's A.5 and
+// PLIGRTL's conversions involving bit strings (PHASE-124's A.5 and
 // A.11), each bit string by a class UBS descriptor, each character string
 // by class S: PLIG$CVT_BITS_TO_L(bits) returns the FIXED BINARY(31) integer
 // the bits spell, first bit most significant (FIXEDOVERFLOW past 2³¹-1);

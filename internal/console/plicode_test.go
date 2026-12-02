@@ -10,11 +10,11 @@ import (
 )
 
 // The PL/I code generator's code, run (docs/planning/PHASE-120 - PLI first
-// light.md, subtask 7). Until GOVAX$PLIRTL can write (subtask 8) a program
+// light.md, subtask 7). Until PLIGRTL can write (subtask 8) a program
 // can't print, so this one checks itself: each wrong answer divides by
 // zero, which ends the image with %SYSTEM-F-INTDIV, and a run with every
 // answer right says nothing and leaves $STATUS SS$_NORMAL. It uses no
-// GOVAX$PLIRTL entry, so it links against nothing.
+// PLIGRTL entry, so it links against nothing.
 
 // pliDeepTerms and pliDeepLevels make an expression needing seven registers
 // by Sethi and Ullman's count, one more than the code generator's R0 to R5:

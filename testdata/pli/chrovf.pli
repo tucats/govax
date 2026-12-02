@@ -1,6 +1,6 @@
 /* FIXEDOVERFLOW in a conversion to CHARACTER: a FIXED BINARY(3) value
    becomes FIXED DECIMAL(2) on its way to characters, so 100, which its
-   byte can hold, has no room. GOVAX$PLIRTL's check traps (SS$_DECOVF),
+   byte can hold, has no room. PLIGRTL's check traps (SS$_DECOVF),
    where PUT LIST would have widened the item. */
 CHROVF: PROCEDURE OPTIONS(MAIN);
     DECLARE I FIXED BINARY(3), C CHARACTER(5);

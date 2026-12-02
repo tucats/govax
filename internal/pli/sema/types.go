@@ -74,7 +74,7 @@ const (
 	AreaValue
 
 	// FileValue is a FILE value (16.1.1): a longword, the address of the
-	// file's block, the file constant's program section (GOVAX$PLIRTL's
+	// file's block, the file constant's program section (PLIGRTL's
 	// file control block's address, then its description: PHASE-128's
 	// A.2). A file constant names its block; a FILE VARIABLE holds one's
 	// address.
