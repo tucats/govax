@@ -42,7 +42,7 @@ mechanism is the same.
 15. [The optimizer](#15-the-optimizer)
 16. [Listings and the debugger](#16-listings-and-the-debugger)
 17. [A whole program: PCALC](#17-a-whole-program-pcalc)
-18. Data-directed I/O: GET and PUT DATA (Phase 134)
+18. [Data-directed I/O: GET and PUT DATA](#18-data-directed-io-get-and-put-data)
 19. A map of the source (Phase 135)
 
 ## 1. What a compiler does
@@ -3509,4 +3509,154 @@ fell to the order a Go map's keys came out in, which changes from run to
 run. The key text breaks the tie now (`TestCommonSubexpressionsSameEveryTime`
 compiles such a statement twenty times). The optimizer's other maps only
 gather sets, whose order doesn't matter.
+
+## 18. Data-directed I/O: GET and PUT DATA
+
+Phase 134 (`planning/PHASE-134 - PLI GET and PUT DATA.md`) took one
+feature from IBM's PL/I into govax's VAX-11 PL/I, as an extension:
+data-directed transmission, in which each value travels with its
+variable's name (`A= 3 S.X='ab';`). It is a good study of a question
+every compiler with a run-time library meets: who knows what? The
+library reads characters and doesn't know the program's variables; the
+compiled code knows the variables' types, places, and bounds, but not
+what the input will say. Data-directed input needs both at once, since
+the input names the variable. The answer is a table the compiler writes
+and a protocol the two follow.
+
+### 18.1 Sema: the items and the name table
+
+The parser keeps `DATA` and `DATA(list)` as an `ast.Option` like LIST's,
+its `Items` nil for `DATA` alone. Sema (`sema/datadirected.go`) checks
+each item: a reference to a variable, never through `->` (the name the
+stream carried would be the variable's, not how the program reached
+it), subscripted only in a PUT (`DATASUBSCRIPT`), with a computational
+type somewhere in it (`DATATYPE`), and IBM's restrictions on BASED and
+DEFINED storage (`DATABASED`, `DATADEFINED`). Then it builds the
+statement's **name table**, `Stream.Names`: one `DataName` per element
+variable the statement may move, a scalar, an array, or a structure's
+leaf, with its fully qualified name in capitals (`IN.PRICE.RETAIL`), how
+many subscripts one element takes (an inherited dimension counted), and
+the locator a BASED variable is reached through. A structure item brings
+its computational leaves, in declaration order; each variable is in the
+table once.
+
+With no list, `defaultData` makes one: it walks out from the statement's
+block, taking each name once (so an inner declaration hides an outer
+one), and for each variable it finds, analyzes a made-up reference to it
+exactly as if the list had named it, with `quietly`, which swaps the
+analyzer's message list (and its record of what has been reported) for
+scratch ones and throws the variable out if that reported an error.
+Reusing the item check this way means the default list obeys every rule
+a written list does, a READONLY variable failing GET's target check and
+a constant failing both, without a second set of rules to keep in step.
+
+NAME is a file condition like ENDFILE (`CondName`), so `ON NAME(F)`,
+`REVERT`, and `SIGNAL` need nothing new; DATAFIELD is a built-in with
+ONFILE's mechanism (`FnDatafield`).
+
+### 18.2 PUT DATA: a name before each value
+
+PUT DATA is PUT LIST with one more call before each scalar
+(`ir/lowerdata.go`):
+
+```text
+PLIG$IO_PUT_NAME(state, name, n, s1, ..., sn)
+PLIG$IO_PUT(state, descriptor)
+```
+
+`name` is a descriptor of the fully qualified name, a constant in
+`$PDATA`; `s1` to `sn` are the element's subscripts' values. For a whole
+array the IR makes one loop over the elements' numbers, in storage
+order, and works each subscript out of the number by division by the
+later dimensions' extents; for a structure it walks the members as PUT
+LIST does, keeping each loop's counter so that a leaf of an array of
+structures is written `R.V(2,1)`. A subscripted item's subscripts are
+each computed once (`sema.Shared`), for the name and the address both,
+so `PUT DATA(A(NEXT()))` calls NEXT once. A CONTROLLED variable is
+written only if ALLOCATION says it has a generation.
+
+GOVAX$PLIRTL's side (`plirtl_data.mar`) keeps the name and subscripts in
+the statement's state, the part EDIT's group counters use in an EDIT
+statement. `PLIRTL_STREAM`'s PLACE then puts `name(s1,...)=` and the
+value's characters into the line as one item, built on the stack, and
+`PLIG$IO_END` writes the semicolon in a column PLACE kept free after the
+last item. The control bit `CTL_DATA` also makes a character string
+quoted on a print file, where PUT LIST wouldn't quote it.
+
+### 18.3 GET DATA: a table and a dispatch
+
+GET DATA keeps GET LIST's division of labor, in which the library finds
+a field and the compiled code converts and stores it. Its new problem is
+that the input chooses the variable. So the compiler writes the name
+table into the program as a string, each entry its subscript count, a
+digit, then its name, blanks between (`0I 1A 0S.C`), and the statement
+becomes a loop:
+
+```text
+loop:   k = PLIG$IO_GET_NAME(state, table, subscripts)
+        CASEL k: entry 1, entry 2, ...      ; 0, or any other: done
+entry:  each subscript within its bounds, else
+            PLIG$IO_DATA_NAME(state); go to loop
+        PLIG$IO_GET(state, field, kind); the field converted and stored
+        go to loop
+done:   PLIG$IO_END(state)
+```
+
+`PLIG$IO_GET_NAME` reads past blanks, commas, and line ends to the next
+assignment, scans its name (identifiers joined by periods, made
+capitals), its subscripts into an eight-longword vector in the frame,
+and its `=`, finds the name in the table, and returns the entry's number;
+0 at the semicolon or the end of the input. A name it can't find, or one
+with the wrong number of subscripts, it deals with itself (NAME, below)
+and reads on. Only the compiled code knows the bounds, so it checks the
+subscripts, against constants or against LBOUND and HBOUND read now. The
+element's place is then an ordinary subscripted reference whose
+subscripts are the vector's slots: the IR builds a `sema.Elem` whose
+subscripts are `sema.Held` values (`HeldSubscript`+n) that `placeOf`
+finds in those slots, so the whole of `elemMem`'s addressing, dynamic
+and `*` arrays included, serves unchanged. The field is read and stored
+by `getScalar`, the same code GET LIST uses. A table with no entries
+(a default list with nothing in it) gets no CASEL, only the loop.
+
+The value's field is GET LIST's (`plirtl_getlist.mar`'s LIST_FIELD), told
+three things by `CTL_DATA`: a semicolon ends an unquoted field, a
+semicolon where a field would start is a null one, and an empty line is
+white space, not a null field.
+
+The input's end needs care: ENDFILE before the statement has read a
+name, but after one only the statement's end. `LINE` reads the next line
+with `PLIG$$READ_RECORD`'s quiet option once a name has been seen; the
+end is then only noted (the FCB's F_EOF), and the next GET's read
+signals ENDFILE.
+
+### 18.4 NAME and DATAFIELD
+
+A bad assignment is passed over, its value too, and NAME is signaled.
+The text DATAFIELD gives is collected as it is scanned: while a name is
+being read, each character STEP passes is added (a line end as a
+blank); `SKIP_FIELD` adds the value's characters from the line once
+`PLIG$IO_GET` has found the value's end. The text lives at the far end
+of the file's field buffer rather than on the stack, because a subscript
+out of bounds is found by the compiled code after `PLIG$IO_GET_NAME` has
+returned; `PLIG$IO_DATA_NAME` then adds the value and signals.
+
+The signal is a file condition's (`PLIG$$SIGNAL_FILE`): the file's name,
+its cell for the ON-unit's match, and, in the place a KEY condition puts
+its key, the text's descriptor, which `PLIG$DATAFIELD` reads as
+`PLIG$ONKEY` reads a key. With no ON-unit, `PLIG$MAIN_HANDLER` writes
+NAME's message, as a warning, with the file and the text
+(`NAME_MESSAGE`), and returns `SS$_CONTINUE`, so `LIB$SIGNAL` returns
+and the scanner reads on: IBM's implicit action. A GET STRING has no
+file to name, so its bad assignment is ERROR with `PLI$_NAME` as its
+cause and the text as `PLI$_ONSOURCE`'s argument, which ONCODE and
+DATAFIELD both know how to find.
+
+### 18.5 The optimizer
+
+A.9 of the phase's survey worried that a GET DATA could store any
+variable in its table and a PUT DATA read any, and planned to tell the
+optimizer so. It needed nothing: every read and store is an ordinary
+load or store of that variable in the IR, in the dispatch's arms, which
+the optimizer sees as it sees any other. The corpus programs run the
+same with `/OPTIMIZE` and without.
 

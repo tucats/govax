@@ -308,8 +308,9 @@ subset. Grouped by how much work each is:
   STRINGRANGE, SUBSCRIPTRANGE and CONDITION conditions, PUT DATA, DEFAULT
   statements, array expressions beyond what the manual shows, and the
   IBM manual's hundreds of built-ins. *(GET DATA and PUT DATA are
-  planned as an exception, a govax extension, in Phase 134, added
-  2026-12-01 and accepted at its review the same day.)*
+  the exception, a govax extension, added 2026-12-01 and accepted at its
+  review the same day. Resolved in Phase 134: done 2026-12-02, with the
+  NAME condition and DATAFIELD, and listed in PLI.md's chapter 19.)*
 
 Two consequences for the milestone: VAX-11 PL/I has **no COMPLEX type**,
 so the PL/I calculator carries complex values as structures of two FLOAT
@@ -330,7 +331,9 @@ out for good (`%DICTIONARY`, full PL/I) is an error that says so.
 exception, data-directed GET and PUT, taken from IBM's PL/I as a govax
 extension; its survey, A.2, says how the exception is bounded. The
 author accepted it at the phase's review: PLI.md lists such extensions
-in a section of their own.)*
+in a section of their own. Done 2026-12-02: PLI.md's chapter 19, "What
+govax PL/I has that VAX-11 PL/I doesn't", is that section, with
+data-directed I/O its first entry.)*
 
 **Decision 2 — what "correct" means.** Faithful to the manuals' language
 rules (scope, declaration defaults, derived precision and scale,
@@ -806,7 +809,7 @@ SQUARES.$3:
 | **131** | The optimizer, `/OPTIMIZE` | 130 |
 | **132** | Compiler usability: listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I programs, traceback by PL/I line | 128 |
 | **133** | The milestone: PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped | all of 120–132 |
-| **134** | GET DATA and PUT DATA, data-directed stream I/O from IBM's PL/I, a govax extension (added 2026-12-01; see Decision 1's note) | 128, 133 |
+| **134** | GET DATA and PUT DATA, data-directed stream I/O from IBM's PL/I, a govax extension (added 2026-12-01; see Decision 1's note; done 2026-12-02) | 128, 133 |
 | **135** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list | 134 |
 
 Each later phase has a skeletal planning doc of its own, with its goal,

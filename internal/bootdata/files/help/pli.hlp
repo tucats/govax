@@ -240,13 +240,14 @@
      END;
 
    The conditions are ANYCONDITION, ENDFILE(file), ENDPAGE(file), ERROR,
-   FINISH, FIXEDOVERFLOW, KEY(file), OVERFLOW, UNDEFINEDFILE(file),
-   UNDERFLOW, VAXCONDITION(value) for any VMS condition value, and
-   ZERODIVIDE.  REVERT cancels the block's ON-unit; SIGNAL raises a
+   FINISH, FIXEDOVERFLOW, KEY(file), NAME(file) (GET DATA's, govax's
+   extension), OVERFLOW, UNDEFINEDFILE(file), UNDERFLOW,
+   VAXCONDITION(value) for any VMS condition value, and ZERODIVIDE.  REVERT cancels the block's ON-unit; SIGNAL raises a
    condition; CALL RESIGNAL() in an ON-unit passes the condition on.  In
    an ON-unit, ONCODE() is the condition value, ONARGSLIST() the
    argument list VMS gave the handler, ONFILE() and ONKEY() a file
-   condition's file and key.  An ON-unit that ends normally has the
+   condition's file and key, DATAFIELD() the assignment that raised
+   NAME.  An ON-unit that ends normally has the
    program go on where it was; one that goes to a label outside it ends
    the activations between, as any GOTO to an outer block's label does.
 
@@ -297,6 +298,25 @@
    Reading past a file's end signals ENDFILE(f); a file that can't be
    opened UNDEFINEDFILE(f); a field that doesn't convert to its target
    ERROR, with the file named in the report.
+
+   GET DATA and PUT DATA, govax's extension from IBM's PL/I (VAX-11
+   PL/I has neither), move each value with its variable's name, as an
+   assignment:
+
+     PUT FILE(OUT) DATA(A, S);   /* A(1)=     3 ... S.X='ab'; */
+     GET FILE(IN) DATA(A, S);    /* reads, say, S.X='zz' A(2)=7; */
+
+   A data list names variables (scalars, arrays, structures, qualified
+   as references are); a PUT's may name one element, A(I), or be
+   repetitive; with no list, every computational variable the
+   statement can see.  PUT DATA writes each element fully qualified,
+   with its subscripts, strings always in apostrophes, and a semicolon
+   after the last.  GET DATA reads assignments separated by blanks,
+   commas, or line ends, up to a semicolon, setting only the elements
+   named.  One it can't make (a name not in the list, a subscript out
+   of bounds, bad syntax) signals NAME(f), whose ON-unit's DATAFIELD()
+   is the assignment's text; with none, a warning, and the GET goes
+   on.
 
 2 Record_IO
 

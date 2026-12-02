@@ -43,6 +43,7 @@ describes how the compiler and GOVAX$PLIRTL work.
 16. [Listings and debugging](#16-listings-and-debugging)
 17. [Differences from VAX-11 PL/I](#17-differences-from-vax-11-pli)
 18. [PCALC, a whole program](#18-pcalc-a-whole-program)
+19. [What govax PL/I has that VAX-11 PL/I doesn't](#19-what-govax-pli-has-that-vax-11-pli-doesnt)
 
 ## 1. What PL/I on govax is
 
@@ -2749,13 +2750,14 @@ statement after it runs when the ON-unit ends.
 | FINISH | the program ends: STOP, the main procedure's RETURN or END |
 | FIXEDOVERFLOW | a FIXED result or conversion too large (`SS$_INTOVF`, `SS$_DECOVF`) |
 | KEY(*file*) | a keyed I/O statement's key is wrong |
+| NAME(*file*) | a GET DATA finds an assignment it can't make ([section 10.10](#1010-data-directed-input-and-output-get-data-and-put-data); govax's extension) |
 | OVERFLOW | a FLOAT result too large (`SS$_FLTOVF_F`) |
 | UNDEFINEDFILE(*file*) | a file can't be opened |
 | UNDERFLOW | a FLOAT result too small, with `OPTIONS(UNDERFLOW)` (`SS$_FLTUND_F`) |
 | VAXCONDITION(*value*) | the VMS condition with that value |
 | ZERODIVIDE | a division by zero (`SS$_INTDIV`, `SS$_FLTDIV`, `SS$_FLTDIV_F`) |
 
-The four file conditions name the file in parentheses, and their
+The five file conditions name the file in parentheses, and their
 ON-units are the file's own: `ON ENDFILE(SYSIN)` doesn't take SYSPRINT's
 end of file. The name is a file constant's (SYSIN and SYSPRINT need no
 declaration), or a FILE VARIABLE's, the file it holds when the ON,
@@ -2794,12 +2796,14 @@ whose values are VMS's; OVERFLOW and UNDERFLOW, which have none, signal
 | `ONARGSLIST()` | a POINTER to the argument list VMS gave the condition handler (below) |
 | `ONFILE()` | the name of the file of a file's condition, CHARACTER(31) VARYING |
 | `ONKEY()` | the key that caused a KEY condition, CHARACTER(255) VARYING |
+| `DATAFIELD()` | the assignment that caused a NAME condition, CHARACTER(255) VARYING (govax's extension, [section 10.10](#1010-data-directed-input-and-output-get-data-and-put-data)) |
 
 They mean something in an ON-unit and in the begin blocks inside it.
 Anywhere else (in a procedure, even one an ON-unit calls) ONCODE is 0,
-ONARGSLIST a null pointer, and ONFILE and ONKEY the null string; so are
-ONFILE and ONKEY in an ON-unit a SIGNAL statement started, and for a
-condition that isn't a file's.
+ONARGSLIST a null pointer, and ONFILE, ONKEY, and DATAFIELD the null
+string; so are ONFILE, ONKEY, and DATAFIELD in an ON-unit a SIGNAL
+statement started, and for a condition that isn't a file's (or, for
+DATAFIELD, isn't NAME).
 
 ```pli
 DECLARE SS$_INTDIV GLOBALREF FIXED BINARY(31) VALUE;
@@ -2913,6 +2917,7 @@ handling for a condition no ON-unit takes (chapter 15; the User's Guide's
 |---|---|
 | ENDPAGE | a new page, and the program goes on |
 | FINISH | the program goes on (after SIGNAL FINISH) |
+| NAME | its message, as a warning, with the file and the assignment, and the GET DATA goes on with the next assignment |
 | UNDERFLOW | its message, as a warning, and the program goes on with zero as the result |
 | ERROR, severe | FINISH, then VMS reports it, with a traceback, and the program ends |
 | ERROR, not severe | VMS reports it, and the program goes on |
@@ -3296,6 +3301,113 @@ list with no data item (`INVFORMAT`), RMS's failure on a record (`RMSR`,
 with RMS's message), and I/O on a file from inside its own statement, a
 function an item calls writing to it (`RECURSIO`). ONCODE gives the cause.
 An ERROR ON-unit can leave by GOTO; its normal end ends the program.
+
+### 10.10 Data-directed input and output: GET DATA and PUT DATA
+
+*govax's extension, from IBM's PL/I ([chapter
+19](#19-what-govax-pli-has-that-vax-11-pli-doesnt)): VAX-11 PL/I has
+neither statement, and a program that uses them compiles only on govax.*
+
+In data-directed transmission each value travels with its variable's
+name, as an assignment. PUT DATA writes them; GET DATA reads them back,
+in any order, up to a semicolon:
+
+```pli
+DECLARE I FIXED BINARY(31) INITIAL(22), C CHARACTER(6) VARYING
+        INITIAL('it''s'), A(3) FIXED DECIMAL(3) INITIAL(3, 5, 4);
+DECLARE 1 S, 2 X FIXED DECIMAL(2) INITIAL(2),
+              2 T, 3 Y CHARACTER(2) INITIAL('ab');
+PUT DATA(I, C);
+PUT SKIP DATA(A, S);
+```
+
+writes, to SYSPRINT:
+
+```text
+I=            22        C='it''s';
+A(1)=     3     A(2)=     5     A(3)=     4     S.X=    2       S.T.Y='ab';
+```
+
+and `GET FILE(IN) DATA(A, S)` reading
+
+```text
+A(2)= 7  s.t.y = 'zz',
+   A(3)=-1;
+```
+
+sets A(2), A(3), and S.T.Y, leaving A(1) and S.X as they were.
+
+**The data list.** Each item names a variable, as a reference may: a
+scalar, an array, or a structure, qualified or not (`DATA(RETAIL)`,
+`DATA(PRICE.RETAIL)`, and `DATA(IN)` all admit `IN.PRICE.RETAIL`), but
+never through a pointer (`P->X`). A PUT's item may also be one element of
+an array of scalars, `A(I)`, written with I's value as its subscript, or
+a repetitive item, `((A(I) DO I = 1 TO N))`; a GET's may be neither,
+since the input says which elements it sets. Only computational values
+move: arithmetic, CHARACTER, BIT, and PICTURE; a structure's other
+members (a POINTER, say) are left out of it, and an item with none is
+`%PLIG-E-DATATYPE`. A BASED variable is reached through its declared
+pointer, which must be a POINTER variable that isn't itself DEFINED; a
+DEFINED variable must be a character string or picture defined on a
+whole variable, at a constant POSITION if it has one.
+
+**With no list**, `GET DATA;` and `PUT DATA;` take every variable whose
+name the statement can see, that a list could name: the outermost
+block's first, then each block inside it to the statement's own, each in
+the order declared, a name an inner block declares again hiding the
+outer one. A READONLY variable is written but not read; a CONTROLLED one
+is skipped while it has no generation (and naming it in GET's input is
+NAME); a parameter of a procedure with ENTRY statements is left out,
+since the entry used may not have it.
+
+**What PUT DATA writes.** Each element is `name=value`: the name fully
+qualified, an element's subscripts' values in parentheses (an array of
+structures' inherited ones first: `R.V(2,1)`), then the value as PUT
+LIST would write it, a number with its conversion's blanks, a character
+string always in apostrophes (on a print file too), a bit string
+`'101'B`, a picture its characters. Arrays are written in row-major
+order; a structure member by member; an array of structures one
+structure at a time. Each assignment is one item, placed as PUT LIST's
+are (at the next tab stop on a print file, after one blank elsewhere),
+and the last is followed by the statement's semicolon, never alone at a
+line's start. A PUT DATA with nothing to write writes `;`.
+
+**What GET DATA reads.** An assignment is a name, perhaps qualified
+(blanks may stand around the periods), perhaps with subscripts after the
+whole name, each an integer with an optional sign; an equals sign; and a
+value, a GET LIST field ([section 10.4](#104-get-list)): a quoted string,
+a bit string, or anything up to a blank, a comma, or a semicolon. Names
+are matched without regard to case and must be fully qualified.
+Assignments are separated by blanks or commas, and line ends and empty
+lines are only blanks, so an assignment may be broken across lines. The
+semicolon ends the statement; so does the end of the input, after at
+least one name has been read (ENDFILE then comes at the next GET).
+ENDFILE is raised only by an end before any name. GET STRING reads its
+string as a file's one line.
+
+**The NAME condition.** An assignment GET DATA can't make is NAME(*f*):
+a name not in the list, one with the wrong number of subscripts, a
+subscript outside its dimension's bounds, a CONTROLLED variable with no
+generation, or text that isn't an assignment. The bad assignment and its
+value are passed over; in an `ON NAME(f)` ON-unit, `DATAFIELD()` is its
+text, ONFILE the file, and ONCODE `PLI$_NAME`; when the ON-unit ends,
+the GET goes on with the next assignment. With no ON-unit, the main
+procedure's handler writes a warning and the GET goes on:
+
+```text
+%PLI-W-NAME, PL/I NAME condition
+-PLI-I-FILENAME, file name IN
+-PLI-I-ONSOURCE, the source string was Z= 'ABC'
+```
+
+A GET STRING has no file for NAME: its bad assignment is ERROR, ONCODE
+`PLI$_NAME`, with DATAFIELD its text.
+
+```pli
+DECLARE PLI$_NAME GLOBALREF FIXED BINARY(31) VALUE;
+ON NAME(IN) PUT SKIP LIST('ignored:', DATAFIELD());
+GET FILE(IN) DATA(B, A, C, D);    /* A= 2.5, B= .0047, D= 125, Z= 'ABC'; */
+```
 
 ## 11. Record input and output, and files
 
@@ -4966,6 +5078,23 @@ The choices so far:
 Left out for good: `%DICTIONARY` (the Common Data Dictionary), SORT's
 callable interface, DECnet task-to-task files, and magnetic tape.
 
+- **GET DATA and PUT DATA** (govax's extension, [section
+  10.10](#1010-data-directed-input-and-output-get-data-and-put-data)),
+  where IBM's manual is silent or only typeset: PUT DATA writes the value
+  right after its `=`, with its conversion's own blanks (a FIXED
+  BINARY(31) 22 is `I=            22`), a string in apostrophes with
+  nothing before it (IBM's typeset examples show `Z= 'ABC'`); the semicolon follows the last item with no blank, in a column kept
+  for it, so an item that would end exactly at a line's end starts the
+  next; an array of structures' leaf is written with every subscript after
+  the whole name. GET DATA takes the end of its input after a name as the
+  statement's end (ENDFILE at the next GET), empty lines as blanks, a
+  value on the line after its `=`, and `A=,` as a null field (A kept).
+  DATAFIELD is the whole bad assignment, at most 255 characters, a line
+  end in it a blank (the part of a value before a line's end left out when
+  the value goes on to the next line); NAME's default message is a
+  warning naming the file as ONFILE does. A name with more than eight
+  subscripts is bad syntax.
+
 ## 18. PCALC, a whole program
 
 PCALC is fcalc, the calculator in the user's manual's
@@ -5032,3 +5161,19 @@ compiles every file without a message. Under the debugger, a break in the
 evaluator stops at each level of a user function's recursion, and an
 expression's tree is followed through its pointers
 (`EXAMINE FN->FUNCTION_ENTRY.BODY->NODE.KID->NODE.OP`).
+
+## 19. What govax PL/I has that VAX-11 PL/I doesn't
+
+govax's PL/I is VAX-11 PL/I: where the two would differ, the VAX
+manuals win ([chapter 17](#17-differences-from-vax-11-pli) lists the
+choices made where they are silent). A few features come from elsewhere,
+chosen because a VAX-11 PL/I program loses nothing by them; a program
+that uses one compiles only on govax. The compiler accepts them without
+remark.
+
+- **Data-directed input and output**, from IBM's PL/I: `GET DATA` and
+  `PUT DATA`, with or without a data list, each value written and read as
+  an assignment with its variable's name; the NAME condition, VMS's own
+  `PLI$_NAME`, for an assignment GET DATA can't make; and the DATAFIELD
+  built-in, the assignment that raised it ([section
+  10.10](#1010-data-directed-input-and-output-get-data-and-put-data)).

@@ -183,7 +183,7 @@ questions, and a progress log extended as that phase is worked.
 | 131 | [PHASE-131 - PLI optimizer](PHASE-131%20-%20PLI%20optimizer.md) | `/OPTIMIZE` for PL/I's IR — done 2026-12-01 |
 | 132 | [PHASE-132 - PLI compiler usability](PHASE-132%20-%20PLI%20compiler%20usability.md) | Listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I, traceback by PL/I line — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 133 | [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md) | PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
-| 134 | [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) | Data-directed stream I/O, GET DATA and PUT DATA, taken from IBM's PL/I as a govax extension to VAX-11 PL/I: the NAME condition (VMS's `PLI$_NAME`), DATAFIELD, the default data list — planned 2026-12-01, its survey written and accepted by the author the same day (no message at each use; PLI.md lists govax's extensions) |
+| 134 | [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) | Data-directed stream I/O, GET DATA and PUT DATA, taken from IBM's PL/I as a govax extension to VAX-11 PL/I: the NAME condition (VMS's `PLI$_NAME`), DATAFIELD, the default data list — planned 2026-12-01, its survey written and accepted by the author the same day (no message at each use; PLI.md lists govax's extensions); done 2026-12-02 (its "Where things stand" is the follow-up list) |
 | 135 | [PHASE-135 - PLI close-out](PHASE-135%20-%20PLI%20close-out.md) | The VMS round (GOVAX$PLIRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 2026-12-01 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -1423,7 +1423,9 @@ later phase has a skeletal doc.
   dispatched by a GOVAX$PLIRTL frame handler, non-local GOTO by `$UNWIND`.
 - **The milestone.** PCALC, govax's Fortran 90 calculator fcalc rewritten in PL/I, held to fcalc's
   scripts and shipped beside it (Phase 133); then GET and PUT DATA, an IBM feature
-  taken up as a govax extension (Phase 134, added 2026-12-01), and a VMS round and the documents finished (Phase 135).
+  taken up as a govax extension (Phase 134, added 2026-12-01, done 2026-12-02: the name table and
+  dispatch, the NAME condition and DATAFIELD, the default list; PLI.md's chapter 19 lists govax's
+  extensions), and a VMS round and the documents finished (Phase 135).
 - **Tests.** Fast pass tests in `internal/pli/...`; the corpus `testdata/pli` in shards, no subtest
   over 30 seconds, checked by `tools/testtimes`.
 

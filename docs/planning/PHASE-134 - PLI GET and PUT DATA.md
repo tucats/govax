@@ -1,6 +1,7 @@
 # Phase 134 — PL/I GET DATA and PUT DATA
 
-**Status:** planned 2026-12-01, at the author's request, between the
+**Status:** done 2026-12-02 ("Where things stand" is the follow-up
+list). Planned 2026-12-01, at the author's request, between the
 milestone (Phase 133) and the close-out (renumbered Phase 135 the same
 day). Subtask 1, the survey (Part A), written 2026-12-01 and reviewed
 by the author the same day ("The review"): because this phase adds an
@@ -119,7 +120,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
 7. **End to end** (done 2026-12-02): IBM's examples (A.12) and the corpus programs; a
    program that writes with PUT DATA and reads its own output back with
    GET DATA, through a file and through STRING.
-8. **Close-out**: PLI.md's section on data-directed I/O (in chapter
+8. **Close-out** (done 2026-12-02): PLI.md's section on data-directed I/O (in chapter
    10); a new PLI.md section, "What govax PL/I has that VAX-11 PL/I
    doesn't", with GET DATA and PUT DATA (and NAME and DATAFIELD) as its
    first entry; PUT DATA's layout choices in "Differences from VAX-11
@@ -321,14 +322,46 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   conversion rules (PLI.md's 3), not copied from a run. Nothing in the
   compiler or GOVAX$PLIRTL needed changing.
 
+- **2026-12-02:** Subtask 8, the close-out. PLI.md: section 10.10,
+  "Data-directed input and output: GET DATA and PUT DATA" (marked govax's
+  extension; the list's rules, the default list, PUT DATA's layout, GET
+  DATA's syntax, NAME and its message, GET STRING's ERROR); NAME(file) in
+  9.2's table (five file conditions now), DATAFIELD in 9.3's, NAME's
+  default in 9.6's; a chapter 17 entry for the layout and GET DATA's
+  choices; and a new chapter 19, "What govax PL/I has that VAX-11 PL/I
+  doesn't", data-directed I/O its first entry (a new chapter at the end,
+  so PCALC's chapter 18 and its links keep their number). PLI-INTERNALS.md
+  section 18 (the items and table, PUT DATA's name calls, GET DATA's
+  table and dispatch, NAME and DATAFIELD, why the optimizer needed
+  nothing). HELP PLI: NAME and DATAFIELD under Conditions, a paragraph
+  under Stream_IO (helplib.hlb regenerated). PHASE-119's Decision 1 note,
+  its "Left out" note, and its phase table marked done; PLAN.md's phase
+  table and the PL/I program's summary.
+
 ## Where things stand
 
-Subtasks 2 to 7 are done: GET DATA and PUT DATA, with a list and
-without, compile and run, with NAME, ONFILE, DATAFIELD, and NAME's
-implicit action, on IBM's examples and a round trip. Subtask 8, the
-close-out, is next: PLI.md's section on data-directed I/O and its new
-section of govax's extensions, PLI-INTERNALS.md's section 18, HELP PLI,
-PHASE-119's Decision 1 note, and PLAN.md's summary.
+Done 2026-12-02. GET DATA and PUT DATA, with a data list and without,
+compile and run on files, the terminal, and strings, with the NAME
+condition, ONFILE, ONCODE `PLI$_NAME`, DATAFIELD, and NAME's implicit
+action; six corpus programs (`dataput`, `dataget`, `dataname`, `datadef`,
+`dataibm`, `dataround`) and IR goldens `getdata` and `getempty`.
+
+Follow-ups, none blocking:
+
+- **Unconfirmed choices** (each in its subtask's log entry and PLI.md's
+  chapter 17): PUT DATA's spacing; DATAFIELD's text for a value that goes
+  on to a later line (its first line's part is lost) and for bad syntax
+  (`A B=9` is one bad assignment); NAME's message shape and FILENAME
+  naming the file's identifier; parameters of procedures with ENTRY
+  statements left out of the default list.
+- **Not tested against a real IBM compiler**: no probe is possible on
+  VMS, which has no data-directed I/O; the expected outputs are worked
+  from IBM's manual and govax's stated rules.
+- **A CASEL with no targets** looped in subtask 6; GET DATA
+  no longer makes one, and nothing else can (a label array has at least
+  one element), but `codegen` could refuse an empty `Switch` outright.
+- **Phase 135**'s VMS round can't build these programs with VAX-11 PL/I;
+  the corpus's `data*.pli` are govax-only and stay out of that round.
 
 # Part A — the survey (2026-12-01)
 
