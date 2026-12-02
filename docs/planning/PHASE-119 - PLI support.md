@@ -350,7 +350,7 @@ fidelity issues.
 **Decision 3 — the compiler writes MACRO-32 source, and only that**, as
 FORTRAN does. The `.MAR` file must assemble with govax's MACRO with no
 message (an invariant every test checks), and should with VMS's MACRO
-(the VMS round, Phase 135). One source file (or `+` concatenation) makes
+(the VMS round, Phase 136). One source file (or `+` concatenation) makes
 one `.MAR` file and one object module, named for the first external
 procedure; each procedure and BEGIN block is a routine in it. `/OBJECT`
 (Phase 132) runs MACRO for the user, opt-in, as FORTRAN's does.
@@ -686,7 +686,7 @@ with n error(s), n warning(s), n informational message(s)`; ours does.
   PL/I tests and splits any test over 30 seconds.
 - **GOVAX$PLIRTL's routines** are also tested directly from MACRO programs, as
   FTNRTL's are.
-- **On VMS** (Phase 135): VMS's MACRO and LINK build GOVAX$PLIRTL and every
+- **On VMS** (Phase 136): VMS's MACRO and LINK build GOVAX$PLIRTL and every
   corpus program from govax's `.MAR` files on the simh VAX and run them;
   their output must be govax's. There's no PL/I compiler there to compare
   with, so this checks our code on a real VAX, not our reading of PL/I.
@@ -810,7 +810,8 @@ SQUARES.$3:
 | **132** | Compiler usability: listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I programs, traceback by PL/I line | 128 |
 | **133** | The milestone: PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped | all of 120–132 |
 | **134** | GET DATA and PUT DATA, data-directed stream I/O from IBM's PL/I, a govax extension (added 2026-12-01; see Decision 1's note; done 2026-12-02) | 128, 133 |
-| **135** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list | 134 |
+| **135** | The errata: every NOTIMPL and deferred item of Phases 119 to 134, the probes still to run on the simh VAX, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (added 2026-12-02) | 134 |
+| **136** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list (Phase 135 until 2026-12-02) | 135 |
 
 Each later phase has a skeletal planning doc of its own, with its goal,
 non-goals, what exists, what must be created, what it carries forward,
@@ -832,7 +833,8 @@ starts each phase may change them, as each FORTRAN phase's did.
 - [PHASE-132 - PLI compiler usability](PHASE-132%20-%20PLI%20compiler%20usability.md)
 - [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md)
 - [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) (added 2026-12-01)
-- [PHASE-135 - PLI close-out](PHASE-135%20-%20PLI%20close-out.md) (Phase 134 until 2026-12-01)
+- [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) (added 2026-12-02)
+- [PHASE-136 - PLI close-out](PHASE-136%20-%20PLI%20close-out.md) (Phase 134 until 2026-12-01, Phase 135 until 2026-12-02)
 
 Each subtask is one commit with its tests, sized as the FORTRAN
 program's were, and the work stops for review after each. govax works

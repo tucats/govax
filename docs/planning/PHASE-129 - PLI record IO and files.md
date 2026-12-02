@@ -425,7 +425,7 @@ The phase is done. Left for later, each where it belongs:
   READ_AHEAD, READ_CHECK, WRITE_BEHIND, WRITE_CHECK, DEFERRED_WRITE, and
   RETRIEVAL_POINTERS set RMS's fields, which govax's RMS doesn't use;
   SPOOL has no print queue; the tape options are ignored (non-goals).
-- **Phase 135's VMS round**, govax's choices unconfirmed (no VAX-11 PL/I
+- **Phase 136's VMS round**, govax's choices unconfirmed (no VAX-11 PL/I
   to probe, and the User's Guide's even pages lost): OWNER_GROUP's,
   MULTIBUFFER_COUNT's, and EXTENSION_SIZE's ranges (A.7); a declaration's
   option values (constants, whole STATIC or EXTERNAL variables, A.8); a
@@ -458,7 +458,7 @@ many even-numbered pages (the log lists them); what they held is
 inferred from the 1983 manual's tables and RMS, and marked. There is no
 VAX-11 PL/I to run and PLIRTL's entry points are off limits, so there is
 no probe: what the manuals leave open is govax's choice, marked
-*unconfirmed*, for the VMS round (Phase 135) to list.
+*unconfirmed*, for the VMS round (Phase 136) to list.
 
 ## A.1 Where earlier phases left record I/O
 

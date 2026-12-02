@@ -1,0 +1,463 @@
+# Phase 135 — the PL/I errata
+
+**Status:** planned 2026-12-02, at the author's request, between GET and PUT
+DATA (Phase 134) and the close-out, which became Phase 136 the same day
+(`PHASE-136 - PLI close-out.md`, its VMS round `testdata/pli136`). Subtask 1,
+the survey (Part A), was written with the plan, for the author's review. Needs
+Phase 134. Part of the PL/I program laid out in `PHASE-119 - PLI support.md`.
+
+## Goal
+
+A complete, sorted **to-do list** of what the PL/I program (Phases 119 to 134)
+left behind, and as much of it done as the author chooses, before the close-out
+holds the whole program to VMS:
+
+- **every NOTIMPL** the compiler still reports, found by reading `internal/pli`
+  for `notImpl` and by compiling a probe of each form (A.1 to A.3);
+- **every deferred item** in a PL/I phase's "Where things stand" not yet marked
+  resolved (A.4 to A.7);
+- **what PCALC wrote around** to be written at all (A.5);
+- **the probes** still to run on the simh VAX, and those worth writing (A.8);
+- **the extensions to VAX-11 PL/I** worth taking from IBM's PL/I, as GET and PUT
+  DATA were (A.10): COMPLEX data among them, which PCALC carries by hand.
+
+Each item ends in one of these places, as Phase 113's did: **done** here, with
+a test; **its own phase**; **a probe** (for this phase's round or Phase 136's);
+**measured and left**; **not planned** (by decision, with the reason); or
+**already resolved**, marked where it was written ("*(Resolved in Phase 135.)*").
+
+## Non-goals
+
+- The VMS round, PLI.md's and PLI-INTERNALS.md's finishing, and the test
+  suite's timing check: Phase 136's.
+- The choices no VAX-11 PL/I can settle (there is none to run): Phase 136 lists
+  them; A.9 only counts them.
+- FORTRAN's errata (Phase 113 had them); the few non-PL/I items here are those
+  the PL/I phases found (A.11).
+
+## What exists
+
+- The whole PL/I program; PCALC shipped; GET and PUT DATA as the model for an
+  extension: accepted without remark, a chapter-19 entry in PLI.md, rules from
+  IBM's *Enterprise PL/I for z/OS Language Reference* fitted to VAX-11 PL/I and
+  each fitting marked **govax**.
+- `testdata/pli130`, a probe written and rehearsed on govax but not run on the
+  VAX (A.8).
+
+# Part A — the survey (subtask 1, 2026-12-02)
+
+How it was made: every `notImpl` call in `internal/pli` (113 sites, nearly all
+in `sema`), every `LEFTOUT` and `NOTATTR` report, and every "Where things stand"
+of Phases 119 to 134, then about 110 one-line programs compiled with
+`govax pli --no-object` to see which forms still fail and how. The 1983 manual's
+Table 19-1 was compared name by name with `sema/builtins.go`. IBM's manual
+(`IBM_PL1_Language_Standard.txt`) was searched for each extension named in A.10.
+
+Sizes are rough: **S** an afternoon, **M** a subtask, **L** several subtasks or
+a phase of its own.
+
+## A.1 Arrays and strings sized when the program runs (the chief gap)
+
+VAX-11 PL/I evaluates an AUTOMATIC variable's extents at block entry (the 1983
+manual's 10.1.1), and a parameter may have `*` extents and bounds (13.1.8). The
+common cases work now: Phase 133's subtask 3 did AUTOMATIC arrays of scalars
+with computed bounds, subtask 4 BASED arrays and REFER'd bounds, subtask 9
+arrays of structures with `*` bounds, Phase 130 `*` bounds of scalars and
+`CHARACTER(*) VARYING` and `BIT(*)` parameters. What compiles today, by probe:
+
+| Form | Today |
+|---|---|
+| `DCL A(N) FLOAT` (AUTOMATIC, N a parameter) | works, elements, PUT, a scalar assigned |
+| `DCL C CHAR(N)` (AUTOMATIC) | works, compared and concatenated |
+| `DCL 1 A(N), 2 X FLOAT, 2 Y FLOAT` | works |
+| `DCL X(*) FLOAT` parameter | works for elements, arguments, the bound built-ins |
+| `DCL 1 Y(*), 2 X FIXED` parameter | works |
+
+What doesn't (each `%PLIG-E-NOTIMPL` now):
+
+1. **Whole arrays of computed or `*` bounds used whole** (`sema/arrays.go:528`,
+   `:534`; `sema.go:486`, `:636`, `:642`): `A = B` with either of computed
+   bounds, an array of `*` bounds as a target (`A = 0` with `A(*)`), PUT and
+   GET of a `*` array, DESCRIPTOR of one (`entries.go:482`). The loop the
+   constant-bounds case expands to needs its bounds from the descriptor or the
+   frame. **M.**
+2. **Arrays of strings of computed length with computed or `*` bounds**
+   (`arrays.go:641`, `:663`): `DCL A(N) CHAR(N)`, `DCL A(*) CHAR(*)` — the
+   element size is a run-time stride. PCALC wrote around the `*` one. **M.**
+3. **Structures with computed or `*` extents in a member**
+   (`structures.go:476`, `:598`): `DCL 1 A, 2 X(N) FLOAT`, and a structure
+   parameter whose member has `*` bounds or a `*` length. The member offsets after
+   such a member become run-time sums. PCALC wrote around the parameter one.
+   **M to L.**
+4. **INITIAL of an array of computed bounds** (`arrays.go:667`,
+   `structures.go:507`): `DCL A(N) FLOAT INIT((N)0)`. **S.**
+5. **CONTROLLED and DEFINED arrays of computed bounds** (`structures.go:608`,
+   `:612`; `decl.go:231`), and AUTOMATIC AREAs of computed size
+   (`decl.go:424`). **M.**
+6. **A BASED array of computed bounds given to a `*` bounds parameter**
+   (`args.go:213`), and a packed array of bit strings to one (`:222`): it needs a
+   descriptor made from the BASED declaration's bounds. PCALC wrote around it
+   (its plot arrays are file-level BASED). **S to M.**
+7. **AREA(*) parameters** (Phase 126's list): NOTIMPL, and the message is wrong
+   — `DCL X AREA(*)` reports "an array of CHARACTER(*) VARYING" (A.3).
+8. **Arrays of unaligned bit strings with computed or `*` bounds**
+   (`arrays.go:639`, `:661`, `structures.go:867`); a REFER'd bit string or
+   VARYING string (`decl.go:374`); REFER in an array of structures or a union,
+   REFER'd strings in a REFER'd array, SIZE of a REFER structure
+   (`refer.go`, `storagefns.go:36`). **M** together; rare in practice.
+9. **A `BIT(*)` value's temporaries** take 4 KB of the frame, the most a bit
+   string can be (Phase 130); a room sized when the program runs would do.
+   **S**, measured and left unless the author wants it.
+
+## A.2 Other VAX-11 PL/I forms still NOTIMPL
+
+1. **Strings of a computed length outside an assignment, a PUT, or a RETURN**
+   (`convert.go:736`): `IF COPY('A',N) = C`, `IF HIGH(N) = C`, a
+   `RETURNS(CHARACTER(*))` function in a comparison or as an argument. The room
+   on the stack must be given back on each of a branch's edges (Phase 124). PCALC
+   wrote around it. **M.**
+2. **An ENTRY statement whose RETURNS differs from its procedure's**
+   (`entries.go:140`), and a function entry of a subroutine. **M.**
+3. **An element of a label array with a computed subscript as a value**
+   (`L = M(I)`, `scope.go:509`). `GOTO M(I)` works. **S.**
+4. **A CALL of a qualified reference** (`CALL S.E`, an ENTRY member,
+   `scope.go:557`). **S.**
+5. **PUT STRING to a `CHARACTER(*)` parameter, a pseudovariable, or a whole
+   array of computed bounds** (`stream.go:185`–`208`); **a pseudovariable as a
+   GET's target** (`GET LIST(SUBSTR(C,1,2))`, `stream.go:339`). **S to M.**
+6. **STRING of a structure of bit strings with arrays in it**
+   (`overlay.go:191`). **S.**
+7. **DIVIDE in a STATIC array's bounds** (`arrays.go:336`). **S.**
+8. **Record I/O**: a computed Boolean in OPEN's or CLOSE's ENVIRONMENT list
+    (`environment.go:208`), DEFAULT_FILE_NAME and IGNORE_LINE_MARKS of a
+    computed value in a declaration (`files.go:210`, `:218`), a `CHARACTER(*)`
+    or `BIT(*)` variable or a REFER structure as INTO/FROM (`record.go:399`,
+    `:403`), BIT and picture KEYTO variables (`record.go:274`). **M**
+    together.
+9. **A main procedure whose RETURNS isn't returned in R0** (`sema.go:251`):
+    the language's own limit, probably an error rather than NOTIMPL. **S.**
+10. **A computed-position, no-length** SUBSTR-like reference
+    (`storagefns.go:85`), a computed iteration factor of a non-integer type
+    (`initial.go:233`), conversions and comparisons sema has no pair for
+    (`sema.go:784`, `expr.go:406`, `:518`): each reached only by unusual
+    programs; the survey found no ordinary program that hits them. **S** to
+    make each a clear error or a conversion.
+
+## A.3 Defects the survey's probes found
+
+1. **DATE and TIME are NOTIMPL.** Both are in the 1983 manual's Table 19-1
+   (DATE `yymmdd`, TIME `hhmmssxx`), named in `sema/builtins.go`, and listed
+   in PHASE-119's scope with LIB$DATE_TIME and `$NUMTIM`, but no phase compiled
+   them; PCALC called SYS$NUMTIM instead (Phase 133's A.2). The preprocessor's
+   own DATE and TIME work. **S.** This is VAX-11 PL/I, not an extension.
+2. **`CALL E(1)`, E an array of ENTRY VARIABLEs**, reports "E takes no
+   arguments" (EMPTYARG), with a constant or a computed subscript; and
+   `I = E(1)`, E an array of entry variables with RETURNS, reports ENTRYUSE;
+   a function reference through an array of entries is NOTIMPL
+   (`scope.go:497`). The subscript is read as an argument list. `X = E(1); CALL X;` works.
+   **S to M.**
+3. **AREA(*) parameter's message** names "an array of CHARACTER(*) VARYING":
+   `decl.go:398`'s catch-all for a `*` extent assumes the only others are
+   arrays of strings. **S** (with A.1.7).
+4. **`codegen` could refuse an empty `Switch`** outright (Phase 134: a CASEL
+   with no targets looped; nothing makes one now). **S.**
+
+## A.4 Run time (GOVAX$PLIRTL) and conditions
+
+1. **A normal return from an ERROR ON-unit for a GET's conversion** ends the
+   image, as every ERROR GOVAX$PLIRTL raises does; Phase 128's A.14 (going on
+   with the next item) is not done. IBM's CONVERSION condition with ONSOURCE
+   and ONCHAR would be the way to do it well (A.10, group C). **M.**
+2. **A GOTO out of an ON-unit during PUT STRING or GET STRING** leaves the
+   statement's FCB (and a GET's field buffer) allocated (Phase 128). **S to M.**
+3. **The PUT path is per call** (Phase 131's subtask 11): IO_BEGIN, an IO_PUT
+   per item, IO_END, tens of instructions each. Measured and left, unless the
+   author wants a batched interface. **L.**
+4. **The terminal's RAB bits** (NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD,
+   CANCEL_CONTROL_O) are set and ignored by govax's terminal (Phase 128).
+   Not planned unless the terminal gains them.
+5. **ENVIRONMENT options accepted, not honored** (MULTIBLOCK_COUNT and the
+   rest, SPOOL, the tape options; Phase 129): not planned, govax's RMS doesn't
+   use them.
+6. **PLIG$ERROR's code 2** is unused (Phase 127): remove or leave. **S.**
+7. **A program without OPTIONS(MAIN)** has no default handling, as the manual
+   says (Phase 127): recorded, nothing to do.
+
+## A.5 What PCALC wrote around
+
+From Phase 133's A.2, its log, and its "Where things stand". Each is either a
+gap above or an extension in A.10:
+
+| PCALC wrote | Because | Item |
+|---|---|---|
+| complex values as `1 CNUM, 2 RE, 2 IM` with CMUL, CDIV, MTH$CGABS called by hand | VAX-11 PL/I has no COMPLEX | A.10 C1 |
+| `APPLY_BUILTIN` taking two `(*) FLOAT` arrays, not `(*)` of CNUM | arrays of structures with `*` bounds (since fixed) | resolved in Phase 133 |
+| plot arrays as file-level BASED with STATIC bounds | A BASED array of computed bounds to a `*` parameter | A.1.6 |
+| text functions returning `CHARACTER(n) VARYING` | `RETURNS(CHARACTER(*))` outside an assignment | A.2.1 |
+| no `*`-length string arrays with `*` bounds | NOTIMPL | A.1.2 |
+| `SYS$NUMTIM` for a saved file's heading | DATE and TIME NOTIMPL, and DATE has no century | A.3.1, A.10 B4 |
+| a `NEXT_PART: ;` before a loop's END for Fortran's CYCLE | no ITERATE | A.10 A1 |
+| `W(:, J)` copied out and back for MERGE_SORT | no cross sections | A.10 B1 |
+| SUM and DOT_PRODUCT as loops | no array expressions or reductions | A.10 B1, B2 |
+| element loops for fcalc's whole-array arithmetic | no array expressions | A.10 B1 |
+| constant tables STATIC, not READONLY | READONLY on a structure is STRUCTATTR (the manual's rule) | not a gap |
+| 16 compilations and `%INCLUDE` files for 16 modules | no modules | A.10 D3 (PACKAGE) |
+| `IS_ZERO` once in PCVALUES | an external name is the whole program's | the language |
+| `SIGN(TOL, XM)` as an IF; NINT and ANINT by hand | no two-argument sign transfer | not worth an extension |
+| ALLOCATE of one variable per statement | 9.5.3 | A.10 A6 |
+| `LABEL` avoided as a procedure name | a keyword-shaped identifier parsed as the attribute | A.11.4 (check) |
+
+PCALC's CMUL double rounding (H then G) is a probe (A.8 P2). Its INQUIRE
+OPENED= difference (FILELOOP asks only of the files running) is PCALC's choice,
+left.
+
+## A.6 The debugger and the compiler's other tools
+
+1. **The debugger doesn't reach** CONTROLLED or DEFINED variables, a string or
+   array with an extent computed at block entry, an array parameter with `*`
+   bounds, or a register value at an outer call level; DEPOSIT of a PICTURE is
+   refused (Phase 132). With A.1 done, the block-entry extents matter more.
+   **M.**
+2. **`SET BREAK` by a PL/I routine's own name** (`INNER`, `BEGIN%16`) under
+   `SET LANGUAGE PLI` (Phase 132). **S.**
+3. **A file-level structure's member** is ambiguous unqualified where a
+   procedure's own should win (Phase 133). **S.**
+4. **`/CHECK` keeps every check**, even one the optimizer could prove holds
+   (Phase 132). Measured and left.
+5. **The optimizer's "not done" list** (Phase 131): a stepped address for a
+   column walk, the static link in a register, a function's value from R0,
+   sharing registers between slots, folding `3*5` in the IR. Each measured and
+   left; the author may pick any.
+6. **Future work, non-goals**: real DST records and an object writer that
+   doesn't go through MACRO (Phase 132). Not planned.
+
+## A.7 Interoperation
+
+1. **Real VAX-11 PL/I object code**: govax's bit-string, ENTRY value, and
+   CHARACTER(n) function-result conventions, and its heap, generation, and
+   AREA(*) headers, aren't VMS PLIRTL's (Phases 125, 126). Not planned
+   (PHASE-119's non-goal: no PLIRTL-compatible library).
+2. **FOR$ names in FTNRTL** (Phase 130): the User's Guide's 19-9 calls
+   `FOR$SECNDS`; govax's FTNRTL has only `FTN$SECNDS`. **The author's
+   decision**: add FOR$ aliases for the documented FORRTL routines a PL/I or
+   MACRO program may call, or not.
+3. **STR$, OTS$, and MTH$ definition modules**, and the services only VMS
+   5.0's manual documents (Phase 130). **M** for the modules; the services
+   not planned (the scan is too noisy).
+
+## A.8 Probes for the simh VAX
+
+Phase 136's round builds the corpus and PCALC on VMS. These are the others:
+
+- **P1 — `testdata/pli130`, the AST unwound by a handler.** Written and
+  rehearsed on govax; not run. Settles DEVIATIONS.md's "[Phase 130] An AST
+  unwound by a condition handler stays active": if VMS delivers the third AST,
+  `$UNWIND` out of an AST is to clear its active state. **Run in this phase.**
+- **P2 — complex products, OTS$MULCG_R3 against CMUL** (new). A VAX FORTRAN
+  program multiplying and dividing a few thousand COMPLEX*16 pairs (random and
+  near-cancelling parts), writing each result in hex. govax replays the same
+  pairs through PCALC's CMUL and through its own OTS$MULCG_R3 and OTS$DIVCG_R3.
+  Settles Phase 133's unconfirmed double rounding, and checks the routines a
+  COMPLEX extension would call (A.10 C1). **S** to write.
+- **P3 — the 103 shared messages' texts** (new, optional). A MACRO program
+  calling `$GETMSG` for each of the 103 SHR$ numbers DEVIATIONS.md's "[Phase
+  127] Shared messages under another facility's name" lists, writing the texts
+  so govax's `sharedMessages` can have them. Real VMS output, so within the
+  clean-room rule. **S.**
+- **P4 — complex math routines** (new, if C1 is taken): MTH$CGSQRT, CGEXP,
+  CGLOG, CGSIN, CGCOS, and OTS$POWCGCG_R3 and POWCGJ_R3 on a grid that includes
+  the branch cuts, if Phase 113's or Phase 77's probes didn't already cover
+  them (to check before writing).
+
+No probe can settle the compiler's unconfirmed choices: VMS on the simh VAX has
+no VAX-11 PL/I compiler (A.9).
+
+## A.9 Unconfirmed choices
+
+Phases 121 to 134 left about 90 choices marked *unconfirmed* (listings' layout,
+LIST's spacing, packed members' alignment, ENDPAGE's moves, ONKEY's text, the
+FCB layouts, PUT DATA's spacing, ...), each in its phase's "Where things stand"
+and in PLI.md's chapter 17. None can be probed. Phase 136 gathers them in
+PLI.md; this phase leaves them.
+
+## A.10 Extensions to VAX-11 PL/I from IBM's PL/I
+
+Candidates from IBM's *Enterprise PL/I Language Reference*, chosen for what a
+VAX-11 PL/I programmer of the 1980s would have used and for what PCALC needed.
+Each would be accepted without remark and listed in PLI.md's chapter 19, as GET
+and PUT DATA are. Where an IBM rule conflicts with VAX-11 PL/I's, VAX-11 PL/I
+wins and the fitting is marked **govax**. **Recommended** marks the survey's
+picks; the author decides.
+
+### Group A — small, everyday forms
+
+- **A1 — ITERATE** (go to the next iteration of a DO group, optionally
+  labeled), as LEAVE is. Fortran's CYCLE; PCALC needed it six times.
+  **S. Recommended.**
+- **A2 — DO UPTHRU, DOWNTHRU, and DO LOOP (FOREVER)**: a loop whose test
+  can't overflow, and a loop with no test. **S. Recommended.**
+- **A3 — compound assignments** `+=`, `-=`, `*=`, `/=`, `||=`, `&=`, `|=`,
+  the target evaluated once. Multiple targets (`A, B = 0`) already compile.
+  **S. Recommended.**
+- **A4 — SELECT (expression)** with `WHEN (a, b, c)`, and OTHER for
+  OTHERWISE: both LEFTOUT now (the parser knows them). A CASEL where the
+  values are constant integers in a small range. **S to M. Recommended.**
+- **A5 — UNALIGNED and NONVARYING**, the defaults VAX-11 PL/I leaves unnamed;
+  IBM programs write them. **S. Recommended.**
+- **A6 — ALLOCATE and FREE of a list** (`ALLOCATE A, B SET(P)` per item).
+  **S.**
+- **A7 — hexadecimal constants** `'FF'X` (character) and `'FF'XN` (FIXED
+  BINARY), beside VAX-11 PL/I's `'FF'B4`. **S.**
+
+### Group B — arrays, strings, and dates
+
+- **B1 — array expressions and cross sections**: `A = B + C * 2` element by
+  element on arrays of the same bounds, prefix operators, a scalar as any
+  operand, and `A(*, J)` as a cross section wherever an array may stand (an
+  argument to a `*` parameter by a descriptor with a stride, as Fortran 90's
+  sections are). The 1983 manual allows assignment of arrays and scalars;
+  IBM's general rule is the extension. Needs A.1.1 first. **M to L.
+  Recommended.**
+- **B2 — array built-ins**: SUM, PROD, ANY, ALL (IBM's names), and POLY.
+  With B1. **S** each once B1's loops exist. **Recommended** with B1.
+- **B3 — string built-ins**: UPPERCASE, LOWERCASE, CENTER (CENTRE), LEFT,
+  RIGHT, REVERSE, REPEAT (IBM's, `COPY`'s near twin with a different count),
+  TALLY, INDEXR, SEARCHR, VERIFYR, MAXLENGTH, and (VAX-11's three-argument TRIM
+  already covers IBM's TRIM). In GOVAX$PLIRTL or in line.
+  **M** for the set. **Recommended** (UPPERCASE and LOWERCASE at least).
+- **B4 — date and time**: DATETIME (`yyyymmddhhmmssttt`, with the century
+  DATE lacks), DAYS, DAYSTODATE, SECS, SECSTODATE, on LIB$ and `$NUMTIM`. With
+  A.3.1. **S to M. Recommended** (DATETIME at least).
+- **B5 — integer and bit built-ins**: REM, IAND, IOR, IEOR, INOT, ISLL, ISRL,
+  RAISE2, and PRECISION, SUBTRACT (the arithmetic family VAX-11 has ADD,
+  MULTIPLY, DIVIDE of). **S.**
+
+### Group C — COMPLEX data, and conditions
+
+- **C1 — COMPLEX** (the author's request). IBM's PL/I has it fully: the COMPLEX
+  attribute on FLOAT (and FIXED) data, imaginary constants (`2.5I`), the
+  built-ins COMPLEX (CPLX), REAL and IMAG (also as pseudovariables), CONJG, ABS,
+  and the mathematical built-ins on complex arguments (SQRT, EXP, LOG, SIN, COS,
+  TAN, SINH, COSH, TANH, ATAN, ATANH), `**`, `=` and `^=` only, the C format
+  item, and LIST's form (`1.5+2.0I`). On the VAX it is FORTRAN's COMPLEX: two
+  floats side by side (F, D, G; H has no MTHRTL complex routines, so complex H
+  would need GOVAX$PLIRTL's own), `+` and `-` in line, `*` and `/` by
+  OTS$MULCG_R3/OTS$DIVCG_R3 and their siblings, ABS and the functions MTHRTL's
+  MTH$C*, `**` OTS$POWC*. FORTRAN's codegen has the same calls to copy the
+  pattern from. Touches sema's arithmetic table, conversions, the IR's
+  three-address forms, PUT/GET LIST and EDIT, GET/PUT DATA, the debugger.
+  **L — a phase of its own, or this phase's largest group. Recommended,
+  FLOAT only** (FIXED COMPLEX is rare and doubles the work; the question below).
+- **C2 — CONVERSION with ONSOURCE and ONCHAR**: IBM's condition for a bad
+  character in a conversion, its pseudovariables letting an ON-unit repair the
+  field and retry. VAX-11 PL/I raises ERROR with ONCODE CNVERR; the extension
+  would raise CONVERSION first, ERROR its default action, so VAX-11 programs see
+  no change. Does A.4.1 properly. **M.**
+- **C3 — SUBSCRIPTRANGE, STRINGRANGE, and SIZE**, enabled by condition
+  prefixes (`(SUBRG):`) — which Phase 121 made an error — or by `/CHECK`. govax's
+  `/CHECK=BOUNDS` already signals a VMS range error; these would name the PL/I
+  condition. **M.**
+- **C4 — programmer-named conditions**: `DCL C CONDITION`, `ON CONDITION(C)`,
+  `SIGNAL CONDITION(C)`. VAX-11 PL/I has VAXCONDITION for this; IBM's is more
+  readable and maps to a condition value of govax's own facility. **S to M.**
+
+### Group D — larger language features
+
+- **D1 — GENERIC** entry declarations (one name, chosen among entries by the
+  arguments' types). **M.** Not recommended now.
+- **D2 — structure expressions and BY NAME** (`S = S + 1`; `S = T, BY NAME;`).
+  **M.** Not recommended.
+- **D3 — PACKAGE** with EXPORTS (IBM's modules, which PCALC's 16 compilations
+  stand in for). Changes the file block's scoping and EXTERNAL naming. **L.**
+  Not recommended for this program.
+- **D4 — DEFINE ORDINAL** (enumerations, with ORDINALNAME, ORDINALPRED,
+  ORDINALSUCC). **M.** Optional.
+- **D5 — LOCATE** (record output by locate mode). **M.** Not recommended.
+
+### Not proposed
+
+Multitasking and EVENT, the DEFAULT statement, CHECK, HANDLE and DEFINE
+STRUCTURE, IBM's VALUE named constants (VAX-11's VALUE means something else),
+and the rest of IBM's several hundred built-ins: little value to a VAX
+programmer, or a clash with VAX-11 PL/I.
+
+## A.11 Beside the compiler
+
+1. **DEVIATIONS.md, "[Phase 127] Shared messages"**: open; P3 would close it.
+2. **DEVIATIONS.md, "[Phase 130] An AST unwound"**: open; P1 settles it.
+3. **A flaky test** (Phase 132): `TestLinkAgainstGovaxShareableImages` once
+   found MAIN2.EXE's header differing from VMS's at 0xA8, past the bytes it
+   masks; passed on every rerun. Investigate. **S.**
+4. **`LABEL` as a procedure's name** (Phase 133): check whether a keyword-shaped
+   name the parser takes for the attribute is the language's rule or a parser
+   defect; fix if the latter. **S.**
+
+## A.12 What the survey proposes
+
+The survey's recommendation, for the author's review:
+
+1. **Do all of A.3** (DATE and TIME first: they are VAX-11 PL/I).
+2. **Do A.1.1 to A.1.7 and A.2.1, A.2.3 to A.2.7**: the dynamic-sizing gaps
+   and the small NOTIMPLs, so no ordinary VAX-11 PL/I program meets a NOTIMPL;
+   make A.2.9 and A.2.10 clear errors. A.1.8 and A.2.2, A.2.8 if time
+   allows; A.1.9 measured and left.
+3. **Run P1 and P2** in one simh session; P3 too if the author wants
+   DEVIATIONS.md's entry closed.
+4. **Extensions: group A whole; B1 to B4; C1 (FLOAT COMPLEX)**; C2 if A.4.1 is
+   to be done at all. Group D not.
+5. **The debugger's A.6.1** once A.1 is done; A.6.2 and A.6.3 small.
+6. **A.4.2, A.11.3, A.11.4** as small fixes.
+
+If C1 is taken, it is big enough to be Phase 135's second part or a phase of its
+own before the close-out; the author's choice.
+
+## Open questions
+
+1. Which items of A.1 and A.2 to do; whether any is "not planned".
+2. Which extensions of A.10; in particular, **COMPLEX FLOAT only, or FIXED
+   too**, and complex H_floating (GOVAX$PLIRTL's own routines) or F, D, G only.
+3. COMPLEX in this phase or a phase of its own (renumbering the close-out to
+   137)?
+4. Should PCALC be rewritten to use the extensions it lacked (COMPLEX,
+   ITERATE, array expressions), or stay a VAX-11 PL/I program? The survey says
+   stay: it shows what VAX-11 PL/I can do, and Phase 136 builds it on VMS's
+   MACRO and LINK; a short corpus program per extension shows the extensions.
+5. FOR$ aliases in FTNRTL (A.7.2).
+6. P3: worth an exchange-volume round for 103 message texts?
+7. An extension that IBM's and VAX-11's rules collide on (C2's CONVERSION
+   before ERROR, C3's prefixes that Phase 121 made an error): accept the
+   fitting as described?
+
+# Part B — what Phase 135 does
+
+To be written after the author's review of Part A.
+
+## Subtasks (provisional)
+
+1. **Survey** (Part A) (done 2026-12-02).
+2. **DATE, TIME, and the A.3 defects.**
+3. **Whole arrays of computed and `*` bounds** (A.1.1, A.1.4, A.1.6).
+4. **Strings and structures of computed extents** (A.1.2, A.1.3, A.1.5,
+   A.1.7).
+5. **Strings of computed length anywhere** (A.2.1) and the small NOTIMPLs
+   (A.2.3 to A.2.10).
+6. **The probe round**: P1, P2 (and P3), on the simh VAX; oracle tests.
+7. **Extensions, group A.**
+8. **Extensions, group B.**
+9. **COMPLEX** (C1), several subtasks, if taken here.
+10. **The debugger's reach** (A.6.1 to A.6.3).
+11. **Close-out**: PLI.md (chapters 17 and 19), PLI-INTERNALS.md, HELP PLI,
+    resolved items marked where they were written, PLAN.md's summary.
+
+## Progress log
+
+- **2026-12-02:** Planned at the author's request, between Phase 134 and the
+  close-out, which was renumbered 136 (its doc, `testdata/pli136`,
+  `TestPLI136Oracle`, and the forward references in Phases 119 to 134,
+  CLAUDE.md, and PLI-INTERNALS.md changed). Subtask 1, the survey, written the
+  same day: every `notImpl` site in `internal/pli`, every PL/I phase's "Where
+  things stand", and about 110 one-line probe programs compiled with
+  `govax pli --no-object`. Found: DATE and TIME, VAX-11 built-ins, still
+  NOTIMPL; `CALL E(1)` on an array of entry variables misread as arguments;
+  AREA(*)'s NOTIMPL message naming CHARACTER(*) VARYING. Awaiting the author's
+  review.
