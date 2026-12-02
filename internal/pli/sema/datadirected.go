@@ -1,0 +1,297 @@
+package sema
+
+import (
+	"strings"
+
+	"github.com/tucats/govax/internal/pli/ast"
+)
+
+// Data-directed transmission, GET DATA and PUT DATA (PHASE-134), govax's
+// one extension from IBM's PL/I (Enterprise PL/I's Language Reference,
+// chapter 12). In the stream each value travels with its variable's name,
+// as an assignment: PUT DATA(A, S) writes
+//
+//	A= 3 S.X= 'ab' S.Y(1)= 2.5 S.Y(2)= 0;
+//
+// and GET DATA(A, S) reads such assignments, in any order, up to a
+// semicolon, assigning each to the variable it names.
+//
+// Sema's part is the data list's items and the statement's name table.
+// An item names a variable, with the name the stream will carry: a scalar,
+// an array, or a structure, qualified as any reference may be, but never
+// pointer-qualified (DATALOCATOR: P->X's name in the stream would be X's,
+// which isn't how the program reached it). GET's items are never
+// subscripted (DATASUBSCRIPT), since the input says which elements it
+// assigns; PUT's may name one element (A(I), written with I's value) or
+// be repetitive, ((A(I) DO I = 1 TO N)). Only computational values move
+// (DATATYPE): arithmetic, CHARACTER, BIT, and PICTURE; a structure's other
+// members are left out of it. IBM's restrictions on BASED and DEFINED
+// variables hold (DATABASED, DATADEFINED).
+//
+// The name table is every element variable the statement may move, each
+// a scalar, an array, or a structure's leaf, with its fully qualified
+// name and how many subscripts its elements take (its inherited
+// dimensions counted). GET DATA's code finds the name the input gives in
+// it; PUT DATA's writes each one's name before its value.
+
+// DataName is one entry of a GET or PUT DATA statement's name table.
+type DataName struct {
+	// Sym is the element variable: a scalar, an array, or a structure's
+	// leaf (never a structure).
+	Sym *Symbol
+
+	// Name is its fully qualified name, as the stream carries it, in
+	// capitals: IN.PRICE.RETAIL.
+	Name string
+
+	// Dims is how many subscripts one of its elements takes, inherited
+	// dimensions counted: 0 for a scalar.
+	Dims int
+}
+
+// dataNames gathers a statement's name table, each variable once, in the
+// order its items first name them.
+type dataNames struct {
+	list []*DataName
+	seen map[*Symbol]bool
+}
+
+// add puts an element variable in the table, if it isn't there already.
+func (n *dataNames) add(sym *Symbol) {
+	if n.seen[sym] {
+		return
+	}
+
+	n.seen[sym] = true
+
+	dims := 0
+	if sym.Array != nil {
+		dims = len(sym.Array.Bounds)
+	}
+
+	n.list = append(n.list, &DataName{Sym: sym, Name: strings.ToUpper(sym.QualifiedName()), Dims: dims})
+}
+
+// dataOption analyzes a GET's or PUT's DATA option: each item of its data
+// list, and the name table they make. A DATA option with no list (every
+// variable the block can name) is not done yet.
+func (a *analyzer) dataOption(stmt *Stream, o *ast.Option) bool {
+	stmt.Mode = DataMode
+
+	if o.Items == nil {
+		a.notImpl(o.Pos, "GET DATA and PUT DATA with no data list")
+
+		return false
+	}
+
+	names := &dataNames{seen: map[*Symbol]bool{}}
+	ok := true
+
+	for _, item := range o.Items {
+		if e := a.dataDirectedItem(item, stmt.Get, names); e != nil {
+			stmt.Items = append(stmt.Items, e)
+		} else {
+			ok = false
+		}
+	}
+
+	stmt.Names = names.list
+
+	return ok
+}
+
+// dataDirectedItem analyzes one item of a DATA list, adding the element
+// variables it names to the name table: for a GET a variable as a whole,
+// for a PUT perhaps one element of an array, or a repetitive item of
+// them. It returns nil if the item was reported.
+func (a *analyzer) dataDirectedItem(e ast.Expr, get bool, names *dataNames) Expr {
+	switch e := e.(type) {
+	case *ast.DataDo:
+		if get {
+			a.report("DATAREPEAT", e.Pos)
+
+			return nil
+		}
+
+		return a.dataDo(e, func(item ast.Expr) Expr { return a.dataDirectedItem(item, get, names) })
+	case *ast.Name, *ast.Qualified, *ast.Apply:
+	case *ast.Locate:
+		a.report("DATALOCATOR", e.Position())
+
+		return nil
+	default:
+		a.report("DATAITEM", e.Position(), "an expression")
+
+		return nil
+	}
+
+	subscripted, located := dataItemForm(e)
+
+	switch {
+	case located:
+		a.report("DATALOCATOR", e.Position())
+
+		return nil
+	case subscripted && get:
+		a.report("DATASUBSCRIPT", e.Position())
+
+		return nil
+	}
+
+	var r Expr
+	if get {
+		r = a.target(e)
+	} else {
+		r = a.listItem(e)
+	}
+
+	if r == nil || r.Type().Kind == Invalid {
+		return nil
+	}
+
+	sym := nodeOf(r)
+	if sym == nil {
+		a.report("DATAITEM", e.Position(), "a function's value or a constant")
+
+		return nil
+	}
+
+	if _, isElem := r.(*Elem); subscripted && (!isElem || sym.IsStructure()) {
+		a.report("DATAELEMENT", e.Position())
+
+		return nil
+	}
+
+	if !a.dataStorageOK(sym, e) {
+		return nil
+	}
+
+	leaves := computationalLeaves(sym)
+	if len(leaves) == 0 {
+		a.report("DATATYPE", e.Position(), sym.QualifiedName(), sym.Type.String())
+
+		return nil
+	}
+
+	for _, leaf := range leaves {
+		names.add(leaf)
+	}
+
+	return r
+}
+
+// dataItemForm reports whether a DATA item's reference has subscripts
+// anywhere in it (A(I), S(2).X), and whether it is pointer-qualified
+// anywhere (P->S.X).
+func dataItemForm(e ast.Expr) (subscripted, located bool) {
+	for {
+		switch x := e.(type) {
+		case *ast.Apply:
+			subscripted = true
+			e = x.Fn
+		case *ast.Qualified:
+			e = x.Base
+		case *ast.Locate:
+			return subscripted, true
+		default:
+			return subscripted, false
+		}
+	}
+}
+
+// computationalLeaves are the element variables a DATA item names: a
+// scalar or array of a computational type itself; a structure's leaves of
+// computational types (each UNION member among them), in the order
+// declared. Its other leaves are left out (govax's choice: a structure
+// holding a POINTER may still be written, its pointer not).
+func computationalLeaves(sym *Symbol) []*Symbol {
+	if !sym.IsStructure() {
+		if computational(sym.Type) {
+			return []*Symbol{sym}
+		}
+
+		return nil
+	}
+
+	var leaves []*Symbol
+
+	for _, m := range sym.Member.Members {
+		leaves = append(leaves, computationalLeaves(m)...)
+	}
+
+	return leaves
+}
+
+// dataStorageOK checks IBM's restrictions on a DATA item's storage (its
+// major structure's, for a member): a DEFINED variable must be a
+// character string or picture defined on a whole variable, at a constant
+// POSITION if it has one (DATADEFINED); a BASED variable must be reached
+// through its declared pointer, by a chain that ends in a variable neither
+// BASED nor DEFINED, and not through an OFFSET (DATABASED). The
+// declaration's base and locator were analyzed when the item's reference
+// was (locate).
+func (a *analyzer) dataStorageOK(sym *Symbol, e ast.Expr) bool {
+	major := sym
+	if sym.Member != nil {
+		major = sym.Member.Major
+	}
+
+	switch major.Home() {
+	case DefinedHome:
+		_, onElement := major.Defined.(*Elem)
+		_, onWhole := major.Defined.(*Ref)
+
+		position := major.Position == nil
+		if !position {
+			_, position = intConst(major.Position)
+		}
+
+		textual := true
+
+		for _, leaf := range computationalLeaves(sym) {
+			textual = textual && (leaf.Type.Kind == Character || leaf.Type.Kind == Picture)
+		}
+
+		if onElement || !onWhole || !position || !textual {
+			a.report("DATADEFINED", e.Position(), major.Name)
+
+			return false
+		}
+	case BasedHome:
+		if !pointerChain(major, 0) {
+			a.report("DATABASED", e.Position(), major.Name)
+
+			return false
+		}
+	}
+
+	return true
+}
+
+// pointerChain reports whether a BASED variable's declared locator is a
+// POINTER found in a variable that is neither DEFINED nor (unless it, in
+// turn, passes) BASED. depth stops a declaration that leads back to itself.
+func pointerChain(major *Symbol, depth int) bool {
+	q := major.locator
+	if q == nil || q.Type().Kind != PointerValue || depth > 16 {
+		return false
+	}
+
+	p := nodeOf(q)
+	if p == nil {
+		return false
+	}
+
+	if p.Member != nil {
+		p = p.Member.Major
+	}
+
+	switch p.Home() {
+	case DefinedHome:
+		return false
+	case BasedHome:
+		return pointerChain(p, depth+1)
+	}
+
+	return true
+}

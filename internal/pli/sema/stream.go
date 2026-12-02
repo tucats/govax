@@ -7,7 +7,8 @@ import (
 	"github.com/tucats/govax/internal/pli/source"
 )
 
-// StreamMode is whether a GET or PUT moves data, and how: LIST or EDIT.
+// StreamMode is whether a GET or PUT moves data, and how: LIST, EDIT, or
+// DATA (govax's extension, datadirected.go).
 type StreamMode int
 
 // The modes.
@@ -15,6 +16,7 @@ const (
 	NoItems StreamMode = iota
 	ListMode
 	EditMode
+	DataMode
 )
 
 // The OPTIONS of a GET or PUT (17.1.1.1, 17.1.2.1), as bits GOVAX$PLIRTL
@@ -47,11 +49,13 @@ type Stream struct {
 	Skip, Line Expr
 	Page       bool
 
-	// Mode is LIST, EDIT, or neither; Items the data items, in order;
-	// Format EDIT's format list.
+	// Mode is LIST, EDIT, DATA, or none; Items the data items, in order;
+	// Format EDIT's format list; Names DATA's name table
+	// (datadirected.go).
 	Mode   StreamMode
 	Items  []Expr
 	Format []*FormatItem
+	Names  []*DataName
 
 	// Options are OPTIONS' bits, and Prompt GET's PROMPT string, nil
 	// without one.
@@ -70,8 +74,20 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 	}
 
 	ok := true
+	modes := 0
 
 	for _, o := range options {
+		switch o.Name {
+		case "LIST", "EDIT", "DATA":
+			modes++
+
+			if modes == 2 {
+				a.report("STREAMMODE", o.Pos, name)
+
+				ok = false
+			}
+		}
+
 		switch o.Name {
 		case "FILE":
 			stmt.File = a.fileExpr(o.Arg())
@@ -115,6 +131,8 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 			formats, good := a.formatList(o.Format, formatContext{get: get, str: hasOption(options, "STRING")})
 			stmt.Format = formats
 			ok = ok && good
+		case "DATA":
+			ok = a.dataOption(stmt, o) && ok
 		case "OPTIONS":
 			ok = a.streamOptions(stmt, o.Options) && ok
 		}
@@ -144,6 +162,12 @@ func (a *analyzer) stream(base StmtBase, options []*ast.Option, get bool) Stmt {
 
 	if !ok {
 		return nil
+	}
+
+	// GET DATA and PUT DATA are analyzed, but their code is still to
+	// come: the statement stands in the tree, reported.
+	if stmt.Mode == DataMode {
+		a.notImpl(base.Pos, name+" DATA's code")
 	}
 
 	return stmt
@@ -288,7 +312,7 @@ type StreamItems struct {
 // (dataDo), or an expression (listItem).
 func (a *analyzer) dataItem(e ast.Expr, get bool) Expr {
 	if d, ok := e.(*ast.DataDo); ok {
-		return a.dataDo(d, get)
+		return a.dataDo(d, func(item ast.Expr) Expr { return a.dataItem(item, get) })
 	}
 
 	if get {
@@ -337,15 +361,15 @@ func (a *analyzer) inputTarget(e ast.Expr) Expr {
 
 // dataDo analyzes a repetitive data item: its DO's control variable and
 // specifications as a controlled DO's, and its items, each perhaps
-// repetitive itself.
-func (a *analyzer) dataDo(d *ast.DataDo, get bool) Expr {
+// repetitive itself, by item (dataItem's rules, or DATA's).
+func (a *analyzer) dataDo(d *ast.DataDo, item func(ast.Expr) Expr) Expr {
 	do := &Do{StmtBase: StmtBase{Pos: d.Pos}, Kind: DoControlled, EndPos: d.Pos}
 	ok := a.controlled(do, &ast.Do{Kind: ast.DoControlled, Var: d.Var, Specs: d.Specs})
 
 	items := &StreamItems{StmtBase: StmtBase{Pos: d.Pos}}
 
-	for _, item := range d.Items {
-		if e := a.dataItem(item, get); e != nil {
+	for _, x := range d.Items {
+		if e := item(x); e != nil {
 			items.Items = append(items.Items, e)
 		} else {
 			ok = false

@@ -82,8 +82,10 @@
 // # Forms of other PL/Is
 //
 // Some forms other PL/Is have and VAX-11 PL/I's manuals don't (SELECT
-// (e), PUT and GET DATA, ON's SNAP and SYSTEM, OTHER, the DIMENSION and
-// PRECISION keywords, condition prefixes) are read, so the statement's end
-// is found, and reported as LEFTOUT: no part of VAX-11 PL/I, rather than
-// not implemented yet (PHASE-121's review).
+// (e), ON's SNAP and SYSTEM, OTHER, the DIMENSION and PRECISION keywords,
+// condition prefixes) are read, so the statement's end is found, and
+// reported as LEFTOUT: no part of VAX-11 PL/I, rather than not implemented
+// yet (PHASE-121's review). The one exception is GET and PUT DATA, IBM's
+// data-directed transmission, which govax has as an extension (PHASE-134):
+// read as an option like LIST.
 package parse

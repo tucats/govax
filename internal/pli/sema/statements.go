@@ -13,22 +13,23 @@ const (
 	noArg       argForm = iota // INPUT, PAGE: nothing
 	oneArg                     // FILE(F), KEY(K): one expression in parentheses
 	optionalArg                // SKIP or SKIP(n)
-	listArg                    // LIST(...), EDIT(...)(...), OPTIONS(...), ENVIRONMENT(...): the parser's
+	listArg                    // LIST(...), EDIT(...)(...), DATA[(...)], OPTIONS(...), ENVIRONMENT(...): the parser's
 )
 
 // ioOptions are the options each I/O statement takes, with their forms
-// (A.2; checked by checkOptions): PUT's and GET's from Figures 17-1 and 17-2, OPEN's from 16.1.2
+// (A.2; checked by checkOptions): PUT's and GET's from Figures 17-1 and 17-2
+// (and DATA, govax's extension, PHASE-134), OPEN's from 16.1.2
 // (Table 16-1's attributes and LINESIZE, PAGESIZE, TITLE), CLOSE's from
 // 16.1.3, and the record statements' from 18.1.1 to 18.1.4. What each
 // means, and what ENVIRONMENT and OPTIONS hold, are Phases 128 and 129's.
 var ioOptions = map[string]map[string]argForm{
 	"PUT": {
 		"FILE": oneArg, "STRING": oneArg, "SKIP": optionalArg, "PAGE": noArg,
-		"LINE": oneArg, "LIST": listArg, "EDIT": listArg, "OPTIONS": listArg,
+		"LINE": oneArg, "LIST": listArg, "EDIT": listArg, "DATA": listArg, "OPTIONS": listArg,
 	},
 	"GET": {
 		"FILE": oneArg, "STRING": oneArg, "SKIP": optionalArg,
-		"LIST": listArg, "EDIT": listArg, "OPTIONS": listArg,
+		"LIST": listArg, "EDIT": listArg, "DATA": listArg, "OPTIONS": listArg,
 	},
 	"OPEN": {
 		"FILE": oneArg, "DIRECT": noArg, "ENVIRONMENT": listArg, "ENV": listArg,

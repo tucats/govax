@@ -399,8 +399,8 @@ type Option struct {
 	Args   []Expr
 	Parens bool
 
-	// Items are a LIST's or EDIT's data list, and Format EDIT's format
-	// list (17.1.1, 17.1.2).
+	// Items are a LIST's, EDIT's, or DATA's data list (nil for DATA with
+	// none), and Format EDIT's format list (17.1.1, 17.1.2).
 	Items  []Expr
 	Format []*FormatItem
 

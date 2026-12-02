@@ -94,7 +94,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
 1. **Survey** (done 2026-12-01): IBM's chapter 12 data-directed
    sections, the NAME condition, DATAFIELD; the VAX-11 manuals' silence;
    PLIMSG's values; govax's stream machinery; written as Part A.
-2. **The front end**: DATA as an option in the parser (LEFTOUT gone,
+2. **The front end** (done 2026-12-02): DATA as an option in the parser (LEFTOUT gone,
    `leftout.pli`'s golden changed); sema's checks of A.2 and A.3
    (subscripts allowed in PUT DATA and refused in GET DATA, locators, repetitive items in GET, non-computational
    items, DEFINED and BASED restrictions, STRING with NAME); the
@@ -137,11 +137,48 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   (a PLI.md section of govax's extensions instead), and subscripted
   items allowed in PUT DATA, not GET DATA ("The review"). Subtask 1
   done; implementation waits for the author's go-ahead.
+- **2026-12-02:** Subtask 2, the front end. The parser keeps `DATA` and
+  `DATA(list)` as an `ast.Option` (`Items` nil with no list); its LEFTOUT
+  and `parse/doc.go`'s mention go, `leftout.ast` shows the two statements
+  accepted, and `statements.pli` has DATA's forms and `ON NAME(f)`. Sema
+  (`sema/datadirected.go`): DATA in GET's and PUT's option tables, a
+  statement's `Mode` `DataMode`, its items, and its name table
+  (`Stream.Names`, a `DataName` per element variable: the symbol, its
+  fully qualified name in capitals, its subscripts' count with inherited
+  dimensions; each once, in the order the items first name them; the
+  dump writes it `NAMES(X(*,*), IN.PRICE.RETAIL, ...)`). New messages:
+  DATAITEM (an expression, a function's value, a constant), DATATYPE,
+  DATASUBSCRIPT (GET), DATAELEMENT (a subscripted PUT item that isn't one
+  element of an array of scalars), DATALOCATOR (`->` anywhere in the
+  item), DATAREPEAT (GET), DATADEFINED, DATABASED (an OFFSET locator, or a
+  chain through a DEFINED variable or a BASED one that fails in turn),
+  and STREAMMODE, two of LIST, EDIT, and DATA in one statement (which
+  also catches LIST with EDIT, until now taken silently, both lists'
+  items run together under the last one's mode). NAME is a file condition (`CondName`, 13, signaling
+  `PLI$_NAME`) in ON, REVERT, and SIGNAL; GOVAX$PLIRTL learns its number
+  in subtask 5 (until then an ON NAME cell matches nothing, and an
+  unhandled SIGNAL NAME is a fatal condition). DATAFIELD() is a built-in
+  (`FnDatafield`), CHARACTER VARYING of at most 255 characters (govax's
+  choice, a longer field cut short), the null string outside an ON-unit,
+  as ONFILE. Golden `sema/testdata/datadirected.pli`. Choices made here,
+  unconfirmed: a structure item's non-computational leaves are left out
+  of it (`PUT DATA(S)` with a POINTER member writes the rest), DATATYPE
+  only when no leaf is computational, matching the default list's rule
+  (A.6); a subscripted PUT DATA item that is an element of an array of
+  structures (`ROWS(1)`) is DATAELEMENT for now; a cross section is
+  already LEFTOUT. Until subtasks 3 to 6 bring the code, a DATA
+  statement stands analyzed in the tree and is reported NOTIMPL ("PUT
+  DATA's code", "GET DATA's code"), as are DATA with no list (subtask 6)
+  and DATAFIELD in an ON-unit (subtask 5), so nothing half-built reaches
+  the IR. "STRING with NAME" needs nothing of sema: GET STRING DATA's
+  ERROR in NAME's place is the run time's (subtask 5).
 
 ## Where things stand
 
-The survey is reviewed and the plan settled; subtask 2 (the front end)
-is next, when the author says to start.
+Subtask 2 (the front end) is done: DATA, its checks and name table,
+NAME, and DATAFIELD are analyzed, with NOTIMPL standing in for their
+code. Subtask 3, PUT DATA, is next: it removes PUT's NOTIMPL, and the
+IR's `stream` learns `DataMode` (it has only LIST and EDIT now).
 
 # Part A — the survey (2026-12-01)
 

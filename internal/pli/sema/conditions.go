@@ -12,8 +12,9 @@ import (
 // A): the ON statement establishes an ON-unit for a condition, REVERT
 // cancels it, and SIGNAL signals the condition (15.1 to 15.3).
 //
-// A condition is one of Table 15-1's twelve names. Four are a file's
-// (ENDFILE, ENDPAGE, KEY, UNDEFINEDFILE), written with the file in
+// A condition is one of Table 15-1's twelve names, or NAME, govax's
+// extension for GET DATA (PHASE-134). Five are a file's (ENDFILE,
+// ENDPAGE, KEY, UNDEFINEDFILE, NAME), written with the file in
 // parentheses; VAXCONDITION is written with an expression, a VMS condition
 // value, evaluated when the ON, REVERT, or SIGNAL statement runs (15.1.4).
 // The others take nothing in parentheses (CNDNAMEVAL).
@@ -44,10 +45,15 @@ const (
 	CondUnderflow
 	CondVax
 	CondZeroDivide
+
+	// CondName is NAME, a file's condition: GET DATA found a name it can't
+	// assign (PHASE-134's A.7). It is govax's extension from IBM's PL/I,
+	// signaled as VMS's own PLI$_NAME.
+	CondName
 )
 
-// conditionNames are Table 15-1's conditions, by name. VAX-11 PL/I's
-// manuals give no abbreviations.
+// conditionNames are Table 15-1's conditions, and NAME, by name. VAX-11
+// PL/I's manuals give no abbreviations.
 var conditionNames = map[string]CondCode{
 	"ANYCONDITION":  CondAny,
 	"ENDFILE":       CondEndfile,
@@ -61,6 +67,7 @@ var conditionNames = map[string]CondCode{
 	"UNDERFLOW":     CondUnderflow,
 	"VAXCONDITION":  CondVax,
 	"ZERODIVIDE":    CondZeroDivide,
+	"NAME":          CondName,
 }
 
 // conditionValues are the condition values SIGNAL signals for each PL/I
@@ -80,12 +87,13 @@ var conditionValues = map[CondCode]string{
 	CondUndefinedFile: "PLI$_UNDFILE",
 	CondUnderflow:     "SS$_FLTUND",
 	CondZeroDivide:    "PLI$_ZERODIV",
+	CondName:          "PLI$_NAME",
 }
 
 // IsFile reports whether the condition is a file's, written with the
 // file in parentheses.
 func (c CondCode) IsFile() bool {
-	return c == CondEndfile || c == CondEndpage || c == CondKey || c == CondUndefinedFile
+	return c == CondEndfile || c == CondEndpage || c == CondKey || c == CondUndefinedFile || c == CondName
 }
 
 // SignalValue is the global symbol whose value SIGNAL signals for the
@@ -326,17 +334,20 @@ func (a *analyzer) condition(c *ast.Condition) (*Condition, bool) {
 	return cond, true
 }
 
-// The longest strings ONFILE and ONKEY return: a file constant's name, a
-// PL/I identifier (31 characters), and a key (255, govax's choice: an
-// indexed file's longest key).
+// The longest strings ONFILE, ONKEY, and DATAFIELD return: a file
+// constant's name, a PL/I identifier (31 characters); a key (255, govax's
+// choice: an indexed file's longest key); and a GET DATA field (255,
+// govax's choice, a longer one cut short).
 const (
-	OnfileLength = 31
-	OnkeyLength  = 255
+	OnfileLength    = 31
+	OnkeyLength     = 255
+	DatafieldLength = 255
 )
 
-// onBuiltin types ONCODE(), ONARGSLIST(), ONFILE(), or ONKEY() (19.2):
-// in an ON-unit (or a begin block in one) the condition's value, the
-// handler's argument list, the file's name, or the key, which the IR reads
+// onBuiltin types ONCODE(), ONARGSLIST(), ONFILE(), ONKEY() (19.2), or
+// DATAFIELD() (PHASE-134's A.7): in an ON-unit (or a begin block in one)
+// the condition's value, the handler's argument list, the file's name, the
+// key, or the field that raised NAME, which the IR reads
 // from the ON-unit's argument list; anywhere else 0, a null pointer, or
 // the null string ("If the function is used in any context other than an
 // ON-unit, it returns zero").
@@ -350,6 +361,7 @@ func (a *analyzer) onBuiltin(c *builtinCall, fn Fn) Expr {
 		FnOnargslist: pointerType,
 		FnOnfile:     VaryingChar(OnfileLength),
 		FnOnkey:      VaryingChar(OnkeyLength),
+		FnDatafield:  VaryingChar(DatafieldLength),
 	}[fn]
 
 	if !a.inOnUnit {
@@ -361,6 +373,12 @@ func (a *analyzer) onBuiltin(c *builtinCall, fn Fn) Expr {
 		}
 
 		return &Const{T: Char(0), Text: "", Pos: c.pos}
+	}
+
+	// DATAFIELD's value comes from GOVAX$PLIRTL's NAME signal, still to
+	// come.
+	if fn == FnDatafield {
+		a.notImpl(c.pos, "DATAFIELD in an ON-unit")
 	}
 
 	return &BuiltinCall{Fn: fn, T: t, Pos: c.pos}

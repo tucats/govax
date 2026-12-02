@@ -212,6 +212,19 @@ var messages = map[string]kind{
 	"FORMATCYCLE":   {Error, "the remote format item R(%s) leads back to its own FORMAT statement"},
 	"STRINGOPTION":  {Error, "the %s option can't be given with STRING in a %s statement (17.1.1.1, 17.1.2.1)"},
 	"NOTPRINTFILE":  {Error, "the PAGE and LINE options need a print file, and %s is declared as one that can't be (17.1.2.1)"},
+	"STREAMMODE":    {Error, "a %s statement takes only one of the LIST, EDIT, and DATA options"},
+
+	// GET DATA's and PUT DATA's messages (sema's datadirected.go,
+	// PHASE-134's A.2), govax's extension from IBM's PL/I: what a data
+	// list's item may be.
+	"DATAITEM":      {Error, "a DATA item must be a variable's name, not %s"},
+	"DATATYPE":      {Error, "only computational values move in GET DATA and PUT DATA, not %s, of type %s"},
+	"DATASUBSCRIPT": {Error, "a GET DATA item can't have subscripts: the input names the elements it assigns"},
+	"DATAELEMENT":   {Error, "a subscripted PUT DATA item must be one element of an array of scalars"},
+	"DATALOCATOR":   {Error, "a DATA item can't be pointer-qualified (->): the name written must be the variable's own"},
+	"DATAREPEAT":    {Error, "a GET DATA can't have a repetitive item"},
+	"DATADEFINED":   {Error, "the DEFINED variable %s can't be a DATA item: only a character string or picture defined on a whole variable at a constant POSITION can"},
+	"DATABASED":     {Error, "the BASED variable %s can't be a DATA item: its declared locator must be a pointer that isn't itself DEFINED or found through one"},
 
 	// The record statements' messages (sema's record.go, PHASE-129's
 	// A.18): options a statement needs, or that can't go together; a

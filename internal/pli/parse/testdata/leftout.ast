@@ -10,8 +10,8 @@
 6:15         A = 3
 7:5      END
 8:5      ON ERROR
-9:5      PUT
-10:5     GET
+9:5      PUT DATA
+10:5     GET DATA(A, B)
 11:1   END P
 --- messages
 2:5 LEFTOUT a condition prefix isn't part of VAX-11 PL/I
@@ -21,5 +21,3 @@
 6:9 LEFTOUT OTHER for OTHERWISE isn't part of VAX-11 PL/I
 8:14 LEFTOUT the SNAP option isn't part of VAX-11 PL/I
 8:19 LEFTOUT SYSTEM as an on-unit isn't part of VAX-11 PL/I
-9:9 LEFTOUT PUT DATA isn't part of VAX-11 PL/I
-10:9 LEFTOUT GET DATA isn't part of VAX-11 PL/I

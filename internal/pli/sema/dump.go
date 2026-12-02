@@ -708,14 +708,33 @@ func streamText(s *Stream) string {
 			items[i] = Expression(item)
 		}
 
-		text += map[StreamMode]string{ListMode: " LIST(", EditMode: " EDIT("}[s.Mode] + strings.Join(items, ", ") + ")"
+		text += map[StreamMode]string{ListMode: " LIST(", EditMode: " EDIT(", DataMode: " DATA("}[s.Mode] + strings.Join(items, ", ") + ")"
 
 		if s.Mode == EditMode {
 			text += "(" + formatText(s.Format) + ")"
 		}
+
+		if s.Mode == DataMode {
+			text += " NAMES(" + dataNamesText(s.Names) + ")"
+		}
 	}
 
 	return text
+}
+
+// dataNamesText is a DATA statement's name table as the dump writes it:
+// each name, an asterisk for each subscript, IN.PRICE.RETAIL, X(*,*).
+func dataNamesText(names []*DataName) string {
+	parts := make([]string, len(names))
+
+	for i, n := range names {
+		parts[i] = n.Name
+		if n.Dims > 0 {
+			parts[i] += "(" + strings.TrimSuffix(strings.Repeat("*,", n.Dims), ",") + ")"
+		}
+	}
+
+	return strings.Join(parts, ", ")
 }
 
 // openText is an OPEN statement as the dump writes it.

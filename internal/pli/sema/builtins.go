@@ -33,8 +33,9 @@ func init() {
 		// Conversion.
 		"BINARY", "BIN", "BIT", "BYTE", "CHARACTER", "DECIMAL", "DEC", "FIXED", "FLOAT", "RANK",
 		"UNSPEC",
-		// Condition handling.
-		"ONARGSLIST", "ONCODE", "ONFILE", "ONKEY",
+		// Condition handling, and DATAFIELD, govax's extension for GET
+		// DATA (PHASE-134).
+		"ONARGSLIST", "ONCODE", "ONFILE", "ONKEY", "DATAFIELD",
 		// Array handling.
 		"DIMENSION", "DIM", "HBOUND", "LBOUND",
 		// Storage.

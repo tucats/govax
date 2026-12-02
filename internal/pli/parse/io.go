@@ -19,9 +19,7 @@ func (p *parser) ioOptions(of string) []*ast.Option {
 			p.fail("a " + of + " option or a semicolon")
 		}
 
-		if o := p.ioOption(of); o != nil {
-			options = append(options, o)
-		}
+		options = append(options, p.ioOption())
 	}
 
 	return options
@@ -29,9 +27,10 @@ func (p *parser) ioOptions(of string) []*ast.Option {
 
 // ioOption parses one option: LIST(items), EDIT(items)(format), an
 // ENVIRONMENT or OPTIONS list, or a keyword with parenthesized expressions
-// or none (FILE(F), SKIP, KEY(K)). DATA, another PL/I's data list, is
-// reported and dropped (nil); of is the statement, for that message.
-func (p *parser) ioOption(of string) *ast.Option {
+// or none (FILE(F), SKIP, KEY(K)). DATA, with a data list or without one,
+// is data-directed transmission, govax's one extension from IBM's PL/I
+// (PHASE-134): its Items are nil when it has no list.
+func (p *parser) ioOption() *ast.Option {
 	t := p.next()
 	o := &ast.Option{Name: t.Value, Pos: t.Pos}
 
@@ -45,13 +44,9 @@ func (p *parser) ioOption(of string) *ast.Option {
 		o.Format = p.formatList()
 
 	case "DATA":
-		p.report("LEFTOUT", t.Pos, of+" DATA")
-
 		if p.at(lex.LParen) {
-			p.dataList("DATA")
+			o.Items = p.dataList("DATA")
 		}
-
-		return nil
 
 	case "ENVIRONMENT", "ENV", "OPTIONS":
 		p.expect(lex.LParen, "a parenthesized list after "+t.Value)
