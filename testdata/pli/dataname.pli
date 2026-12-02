@@ -1,0 +1,42 @@
+/* The NAME condition, GET DATA's (govax's extension): IBM's example, a
+   name the data list hasn't (Z), its ON-unit given ONFILE(), DATAFIELD()
+   (the whole bad assignment), and ONCODE() PLI$_NAME, and C, which the
+   input doesn't name, kept; a subscript out of bounds, the wrong number
+   of subscripts, bad syntax, and a partly qualified name, each NAME, the
+   GET going on after it; with no ON-unit, the implicit action's message
+   and the GET going on; and a GET STRING's bad assignment, ERROR with
+   cause PLI$_NAME. */
+DATANAME: PROCEDURE OPTIONS(MAIN);
+    DECLARE A FIXED DECIMAL(5,2) INITIAL(0);
+    DECLARE B FIXED DECIMAL(7,4) INITIAL(0);
+    DECLARE C FIXED DECIMAL(3) INITIAL(77);
+    DECLARE D FIXED DECIMAL(5) INITIAL(0);
+    DECLARE X(3) FIXED DECIMAL(3) INITIAL(0, 0, 0);
+    DECLARE 1 IN,
+              2 PRICE,
+                3 RETAIL FIXED DECIMAL(5,2) INITIAL(0);
+    DECLARE F FILE;
+    DECLARE NAMES FIXED BINARY(31) INITIAL(0);
+    DECLARE PLI$_NAME GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON NAME(F) BEGIN;
+        NAMES = NAMES + 1;
+        PUT SKIP LIST('NAME', ONFILE(), DATAFIELD(), ONCODE() = PLI$_NAME);
+    END;
+    OPEN FILE(F) INPUT TITLE('DATANAME.DAT');
+    GET FILE(F) DATA(B, A, C, D);
+    PUT SKIP DATA(A, B, C, D);
+    GET FILE(F) DATA(X);
+    PUT SKIP DATA(X);
+    GET FILE(F) DATA(IN);
+    PUT SKIP DATA(IN);
+
+    REVERT NAME(F);
+    GET FILE(F) DATA(C);
+    PUT SKIP DATA(C, NAMES);
+    CLOSE FILE(F);
+
+    ON ERROR PUT SKIP LIST('ERROR', DATAFIELD(), ONCODE() = PLI$_NAME);
+    GET STRING('C=1 ZZ=''x'' D=2;') DATA(C, D);
+    PUT SKIP DATA(C, D);
+END DATANAME;

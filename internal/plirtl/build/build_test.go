@@ -42,7 +42,7 @@ func TestImage(t *testing.T) {
 	}
 
 	image, ok := src.Image(plirtl.Name)
-	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 36 {
+	if !ok || image.Match != link.MatchLEQ || image.MajorID != 1 || image.MinorID != 37 {
 		t.Errorf("image %+v", image)
 	}
 
@@ -69,6 +69,7 @@ func TestImage(t *testing.T) {
 		"PLIG$IO_PUT_NAME":  464,
 		"PLIG$IO_GET_NAME":  472,
 		"PLIG$IO_DATA_NAME": 480,
+		"PLIG$DATAFIELD":    488,
 	}
 
 	for symbol, offset := range entries {

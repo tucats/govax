@@ -110,7 +110,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
    qualifiers, subscripts, `=`, the value field, the separators, the
    semicolon, ENDFILE), the compiled dispatch with its bounds checks;
    whole arrays and structures in the list, elements in the stream.
-5. **The NAME condition**: `PLI$_NAME` signaled with its file and the
+5. **The NAME condition** (done 2026-12-02): `PLI$_NAME` signaled with its file and the
    field, ONFILE and DATAFIELD, the main handler's implicit action (a
    message, then on), GET STRING DATA's ERROR in its place.
 6. **The default data list**: GET DATA and PUT DATA with no list, every
@@ -247,14 +247,45 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   name with more than eight subscripts is bad syntax; a value's field
   may start on the line after its `=`; `A=,` is a null field (A kept).
 
+- **2026-12-02:** Subtask 5, the NAME condition. GOVAX$PLIRTL (GSMATCH
+  1,37): `PLIRTL_CONDITION` has NAME as condition 13 (sema's CondName),
+  `PLI$_NAME` in its map, a file's condition in CLASSIFY (so `ON NAME(F)`
+  matches F's cell); `PLIG$DATAFIELD` (488), read as ONKEY is. The signal
+  is a file's condition's, through `PLIG$$SIGNAL_FILE`, which takes an
+  optional key: `PLI$_NAME, 4, file name, cell, flags 0, field`, the bad
+  assignment's descriptor where KEY's key goes, rather than A.7's
+  `PLI$_IOERROR` and `PLI$_ONSOURCE` arguments, so that the handler's
+  existing file matching serves; ONKEY in a NAME ON-unit is the null
+  string, ONFILE the file. The main handler's implicit action
+  (`NAME_MESSAGE`): `%PLI-W-NAME` (`PLI$_NAME` is severity F, shown as a
+  warning), `-PLI-I-FILENAME, file name F` with the file's name as ONFILE
+  gives it, and `-PLI-I-ONSOURCE, the source string was Q=7`, then
+  `SS$_CONTINUE`, and the GET reads on. GET STRING DATA signals
+  `PLI$_ERROR, 0, PLI$_NAME, 0, PLI$_ONSOURCE, 1, field`: ONCODE gives
+  `PLI$_NAME` (the ERROR-with-cause rule) and DATAFIELD the field; with no
+  ERROR ON-unit it is fatal, as every ERROR of severity F. The text
+  (`plirtl_data.mar`): kept while an assignment is scanned (STEP adds each
+  character, a line's end a blank) in the last 260 bytes of the file's
+  field buffer, so it outlives PLIG$IO_GET_NAME for PLIG$IO_DATA_NAME,
+  which adds the value's characters (SKIP_FIELD: the blanks before it,
+  then the line from the value's start to where PLIG$IO_GET left off, or
+  from a later line's start), trailing blanks and commas taken off; at
+  most 255 characters. Sema's NOTIMPL for DATAFIELD in an ON-unit is gone
+  (`datadirected.sema`). Corpus program `testdata/pli/dataname.pli` with
+  `dataname.dat` passes. Choices, unconfirmed: the message's shape; the
+  file's identifier, not its specification, as FILENAME's argument; a bad
+  syntax's text runs from the name to the next separator after the point
+  the scanner stopped (`X(2 3)=1`; `A B=9` would be one bad assignment);
+  a value's part before a line's end, when it goes on to the next line,
+  is left out of the text.
+
 ## Where things stand
 
-Subtasks 2 to 4 are done: DATA, its checks and name table, NAME, and
-DATAFIELD are analyzed; PUT DATA and GET DATA with a list compile and
-run. Subtask 5, the NAME condition, is next: `RAISE` and
-`PLIG$IO_DATA_NAME` signal `PLI$_NAME` with the file and the field,
-GOVAX$PLIRTL learns NAME's condition number, ONFILE and DATAFIELD, the
-main handler's implicit action, and GET STRING DATA's ERROR.
+Subtasks 2 to 5 are done: DATA, its checks and name table are analyzed;
+PUT DATA and GET DATA with a list compile and run; NAME is signaled, with
+ONFILE, DATAFIELD, and its implicit action. Subtask 6, the default data
+list, is next: GET DATA and PUT DATA with no list, every eligible
+variable the statement's block can see (A.6), and the optimizer told.
 
 # Part A — the survey (2026-12-01)
 

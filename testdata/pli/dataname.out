@@ -1,0 +1,16 @@
+NAME    F       Z= 'ABC'        '1'B
+A=    2.50      B=    0.0047    C=    77        D=     125;
+NAME    F       X(4)=1  '1'B
+NAME    F       X=3     '1'B
+NAME    F       X(1,1)=2        '1'B
+NAME    F       X(2 3)=1        '1'B
+X(1)=     0     X(2)=     5     X(3)=     6;
+NAME    F       RETAIL=1.5      '1'B
+IN.PRICE.RETAIL=    1.23;
+%PLI-W-NAME, PL/I NAME condition
+-PLI-I-FILENAME, file name F
+-PLI-I-ONSOURCE, the source string was Q=7
+C=     5        NAMES=             6;
+ERROR   ZZ='x'  '1'B
+C=     1        D=       2;
+  $STATUS == "%X00000001"

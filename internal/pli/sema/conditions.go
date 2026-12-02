@@ -375,11 +375,5 @@ func (a *analyzer) onBuiltin(c *builtinCall, fn Fn) Expr {
 		return &Const{T: Char(0), Text: "", Pos: c.pos}
 	}
 
-	// DATAFIELD's value comes from GOVAX$PLIRTL's NAME signal, still to
-	// come.
-	if fn == FnDatafield {
-		a.notImpl(c.pos, "DATAFIELD in an ON-unit")
-	}
-
 	return &BuiltinCall{Fn: fn, T: t, Pos: c.pos}
 }

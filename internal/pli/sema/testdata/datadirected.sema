@@ -79,6 +79,4 @@
 33:14 DATAREPEAT a GET DATA can't have a repetitive item
 34:17 STREAMMODE a PUT statement takes only one of the LIST, EDIT, and DATA options
 35:9 NOTIMPL GET DATA and PUT DATA with no data list is not implemented yet
-38:28 NOTIMPL DATAFIELD in an ON-unit is not implemented yet
 42:8 CONDFILE the NAME condition needs a file reference in parentheses (15.1.4)
-42:22 NOTIMPL DATAFIELD in an ON-unit is not implemented yet

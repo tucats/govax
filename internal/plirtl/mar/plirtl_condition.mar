@@ -66,6 +66,7 @@ COND_UNDFILE	= 9			; UNDEFINEDFILE
 COND_UNDERFLOW	= 10
 COND_VAX	= 11			; VAXCONDITION
 COND_ZERODIV	= 12			; ZERODIVIDE
+COND_NAME	= 13			; NAME (GET DATA: PLIRTL_DATA)
 
 CELL_SIZE	= 16			; an ON-unit cell
 C_COND		= 0
@@ -123,6 +124,7 @@ COND_MAP:
 	.LONG	PLI$_FINISH,COND_FINISH
 	.LONG	PLI$_KEY,COND_KEY
 	.LONG	PLI$_UNDFILE,COND_UNDFILE
+	.LONG	PLI$_NAME,COND_NAME
 	.LONG	0
 
 ;
@@ -191,6 +193,7 @@ PLI_MESSAGES:
 	.LONG	0			; UNDERFLOW
 	.LONG	PLI$_VAXCOND		; VAXCONDITION
 	.LONG	PLI$_ZERODIV		; ZERODIVIDE
+	.LONG	PLI$_NAME		; NAME
 
 	.PSECT	$PLIG_DATA,NOEXE,WRT,PIC,NOSHR,LONG
 
@@ -316,6 +319,8 @@ CLASSIFY:
 	CMPL	R7,#COND_ENDPAGE
 	BEQL	10$
 	CMPL	R7,#COND_KEY
+	BEQL	10$
+	CMPL	R7,#COND_NAME
 	BEQL	10$
 	CMPL	R7,#COND_UNDFILE
 	BNEQ	20$
@@ -584,6 +589,8 @@ UNIT_RETURN:
 ;	ENDPAGE		a new page for the file (PLIRTL_PRINT's DEFAULT_PAGE),
 ;			if the library signaled it, and the program goes on
 ;	FINISH		the program goes on: a SIGNAL FINISH with no ON-unit
+;	NAME		a message (NAME_MESSAGE), and the GET DATA goes on
+;			with the next assignment (IBM's implicit action)
 ;	UNDERFLOW	a message (the condition's, its severity shown as a
 ;			warning, since the program goes on: govax's choice,
 ;			unconfirmed), and the program goes on with zero as the
@@ -633,7 +640,11 @@ UNIT_RETURN:
 12$:	BRW	80$
 20$:	CMPL	R7,#COND_FINISH
 	BEQL	80$
-	CMPL	R7,#COND_UNDERFLOW
+	CMPL	R7,#COND_NAME
+	BNEQ	21$
+	BSBW	NAME_MESSAGE		; NAME: its message, then on
+	BRB	80$
+21$:	CMPL	R7,#COND_UNDERFLOW
 	BEQL	50$
 	CMPL	R7,#COND_ERROR
 	BNEQ	30$
@@ -674,6 +685,37 @@ UNIT_RETURN:
 90$:	CALLS	#0,G^PLIG$$MARK_REPLIED	; VMS reports it: its message ends
 95$:	MOVL	#SS$_RESIGNAL,R0	;  a terminal's line shown in part
 	RET
+
+;
+; NAME_MESSAGE: NAME's implicit action's message (its shape govax's),
+; given the signal array in R5. The message vector, made on the stack from
+; its end: NAME, as a warning, then, if the library signaled it, the
+; file's name and the bad assignment's text. It changes R0 to R3.
+;
+NAME_MESSAGE:
+	MOVL	SP,R3			; to put back
+	CMPL	(R5),#S_COUNT		; the library's signal?
+	BLSS	20$
+	BLBS	S_FLAGS(R5),20$
+	TSTL	S_KEY(R5)
+	BEQL	10$
+	PUSHL	S_KEY(R5)		; the text
+	PUSHL	#1
+	PUSHL	#PLI$_ONSOURCE
+10$:	PUSHL	S_NAME(R5)		; the file's name
+	PUSHL	#1
+	PUSHL	#PLI$_FILENAME
+20$:	CLRL	-(SP)
+	BICL3	#7,#PLI$_NAME,-(SP)
+	SUBL3	SP,R3,R0		; the vector's longwords
+	DIVL2	#4,R0
+	PUSHL	R0
+	MOVL	SP,R0
+	PUSHL	R0
+	CALLS	#1,G^SYS$PUTMSG
+	MOVL	R3,SP
+	CALLS	#0,G^PLIG$$MARK_REPLIED	; the message ended the line
+	RSB
 
 ;
 ; PLI_MESSAGE: an error reported in PL/I's terms (the User's Guide's
@@ -965,8 +1007,9 @@ SPECIFIER:
 ONSTRING:
 	CLRL	@12(AP)			; the null string, unless...
 	MOVL	4(AP),R0		; the argument list
-	BEQL	90$
-	MOVL	4(R0),R5		; the signal array
+	BNEQ	1$
+	RET
+1$:	MOVL	4(R0),R5		; the signal array
 	BICL3	#NOT_COND_ID,4(R5),R6
 	BSBW	MAP			; R7 the PL/I condition
 	CMPL	R7,#COND_ENDFILE	; a file's condition?
@@ -977,7 +1020,12 @@ ONSTRING:
 	BEQL	10$
 	CMPL	R7,#COND_UNDFILE
 	BEQL	10$
-	CMPL	R7,#COND_ERROR		; a file's ERROR (19's ONFILE: "an
+	CMPL	R7,#COND_NAME		; NAME: its file, but no key (its key's
+	BNEQ	5$			;  place holds DATAFIELD's text)
+	CMPL	R2,#S_NAME
+	BEQL	10$
+	RET
+5$:	CMPL	R7,#COND_ERROR		; a file's ERROR (19's ONFILE: "an
 	BNEQ	90$			;  ERROR ON-unit that receives control
 	CMPL	R2,#S_NAME		;  as a result of the default PL/I
 	BNEQ	90$			;  action for file-related errors"):
@@ -1000,6 +1048,49 @@ ONSTRING:
 	BLEQU	20$
 	MOVL	R3,R1			; at most the longest
 20$:	MOVL	R1,@12(AP)
+	MOVC3	R1,@4(R0),@8(AP)	; its characters
+90$:	RET
+
+;
+; length = PLIG$DATAFIELD(argument list, string, length)
+;
+; DATAFIELD() in an ON-unit (govax's extension from IBM's PL/I, with GET
+; DATA: PLIRTL_DATA): the text of the bad assignment that raised NAME,
+; which the library's signal carries where a KEY condition's has its key;
+; or for a GET STRING's ERROR whose cause is PLI$_NAME, its PLI$_ONSOURCE
+; argument; the null string for any other condition, or a SIGNAL
+; statement's NAME. Copied to string (255 bytes, the longest) and its
+; count stored in length, as ONKEY's.
+;
+	.ENTRY	PLIG$DATAFIELD,^M<R2,R3,R4,R5,R6,R7>
+	CLRL	@12(AP)			; the null string, unless...
+	MOVL	4(AP),R0		; the argument list
+	BEQL	90$
+	MOVL	4(R0),R5		; the signal array
+	BICL3	#NOT_COND_ID,4(R5),R6
+	BSBW	MAP			; R7 the PL/I condition
+	CMPL	R7,#COND_NAME
+	BNEQ	20$
+	CMPL	(R5),#S_COUNT		; NAME, the library's
+	BLSS	90$
+	BLBS	S_FLAGS(R5),90$
+	MOVL	S_KEY(R5),R0
+	BRB	30$
+20$:	CMPL	R7,#COND_ERROR		; ERROR, PLI$_NAME its cause: the
+	BNEQ	90$			;  array is ERROR, 0, NAME, 0,
+	CMPL	(R5),#9			;  ONSOURCE, 1, the text, PC, PSL
+	BLSS	90$
+	BICL3	#NOT_COND_ID,12(R5),R0
+	BICL3	#NOT_COND_ID,#PLI$_NAME,R1
+	CMPL	R0,R1
+	BNEQ	90$
+	MOVL	28(R5),R0
+30$:	BEQL	90$			; none
+	MOVZWL	(R0),R1			; its length
+	CMPL	R1,#ONKEY_MAX
+	BLEQU	40$
+	MOVL	#ONKEY_MAX,R1		; at most the longest
+40$:	MOVL	R1,@12(AP)
 	MOVC3	R1,@4(R0),@8(AP)	; its characters
 90$:	RET
 

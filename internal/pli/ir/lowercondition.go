@@ -38,6 +38,10 @@ const (
 	OncodeRtn   = "PLIG$ONCODE"
 	OnfileRtn   = "PLIG$ONFILE"
 	OnkeyRtn    = "PLIG$ONKEY"
+
+	// DatafieldRtn is DATAFIELD()'s (PHASE-134), the bad assignment's
+	// text that raised NAME.
+	DatafieldRtn = "PLIG$DATAFIELD"
 )
 
 // signalFromStatement is the flags longword of a file condition's signal

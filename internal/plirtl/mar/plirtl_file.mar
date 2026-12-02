@@ -662,7 +662,11 @@ FAIL:	MOVL	R0,FCB_STATUS(R11)
 	PUSHL	R4			; FILENAME
 	PUSHL	#1
 	PUSHL	#PLI$_FILENAME
-	CLRQ	-(SP)			; no flags, no key
+	CLRL	-(SP)			; the key: none, or the one given
+	CMPL	(AP),#3
+	BLSS	5$
+	MOVL	12(AP),(SP)
+5$:	CLRL	-(SP)			; no flags
 	PUSHL	R10			; the cell: the file's identity
 	PUSHL	R5			; the name
 	PUSHL	#4
@@ -1290,11 +1294,13 @@ PLIG$$FILE_ERROR::
 20$:	$EXIT_S	#PLI$_ERROR
 
 ;
-; PLIG$$SIGNAL_FILE(file, condition)
+; PLIG$$SIGNAL_FILE(file, condition [, key])
 ;
-; Signals a file's condition, ENDFILE or ENDPAGE (UNDEFINEDFILE is FAIL's):
-; the value, then the file's name for ONFILE, its cell for an ON-unit's
-; match, and no flags or key (PLIRTL_CONDITION's S_ fields). The file
+; Signals a file's condition, ENDFILE, ENDPAGE, or NAME (UNDEFINEDFILE is
+; FAIL's): the value, then the file's name for ONFILE, its cell for an
+; ON-unit's match, no flags, and the key, a descriptor's address, if it is
+; given (NAME's bad assignment, for DATAFIELD: PLIRTL_DATA), else 0
+; (PLIRTL_CONDITION's S_ fields). The file
 ; isn't busy while it is signaled, so an ON-unit may use it (A.4).
 ; Returns when an ON-unit, or the default handling, does.
 ;
@@ -1307,7 +1313,11 @@ PLIG$$SIGNAL_FILE::
 	CALLS	#1,NAME_DESCRIPTOR
 	MOVQ	R0,-(SP)
 	MOVL	SP,R2
-	CLRQ	-(SP)			; no flags, no key
+	CLRL	-(SP)			; the key: none, or the one given
+	CMPL	(AP),#3
+	BLSS	5$
+	MOVL	12(AP),(SP)
+5$:	CLRL	-(SP)			; no flags
 	PUSHL	R10			; the cell
 	PUSHL	R2			; the name
 	PUSHL	#4
