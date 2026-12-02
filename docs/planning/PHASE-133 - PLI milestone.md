@@ -1,7 +1,9 @@
 # Phase 133 — the PL/I milestone: PCALC, the calculator in PL/I
 
-**Status:** planned (2026-11-29). Needs Phases 120 to 132. Part of the
-PL/I program laid out in `PHASE-119 - PLI support.md` (Decision 21).
+**Status:** in progress. Planned 2026-11-29; subtask 1, the survey
+(Part A), done 2026-12-01, its questions (A.9) for the author. Needs
+Phases 120 to 132. Part of the PL/I program laid out in
+`PHASE-119 - PLI support.md` (Decision 21).
 
 ## Goal
 
@@ -80,27 +82,308 @@ fcalc is:
   the comparison), or fcalc's own, so the outputs compare unmapped.
 - Whether fcalc's HELP text is shared, with a PCALC topic pointing to it.
 
+# Part A — the survey (subtask 1)
+
+fcalc was read module by module, and every PL/I construct the port
+needs was tried on the compiler: small programs compiled with
+`govax pli --g-float`, and those that compiled linked and run. This part
+records what was found: what fcalc is made of (A.1), what the compiler
+can't take yet and the three gaps fixed first (A.2), how each Fortran 90
+construct is written in VAX-11 PL/I (A.3), the numbers (A.4), I/O and
+files (A.5), the harness (A.6), the order and size of the work (A.7),
+the subtasks revised (A.8), and the questions for the author (A.9).
+
+## A.1 What fcalc is made of
+
+11,035 lines in 16 files (`internal/fcalc/src`, `compiles.txt`'s
+order): FCPLATFORM (120), FCKINDS (91), FCMESSAGES (353), FCVALUES
+(1,052), FCARRAYS (396), FCLEXER (356), FCTREE (657), FCSYMBOLS (505),
+FCFUNCS (1,432), FCPOLY (347), FCMATRIX (1,509), FCEVAL (1,082),
+FCNUMERIC (931), FCPLOT (855), FCSTATE (496), and the main program,
+FCALC (853). About half of each file is comment for the reader.
+
+The types the port turns on:
+
+| Fortran 90 type | Members | Where |
+|---|---|---|
+| `VALUE` | `Z` COMPLEX(RK), `ERR` | FCVALUES: every number, and its error |
+| `QUANTITY` | `ROWS`, `COLS`, `S` (a VALUE), `E` a POINTER to a COMPLEX array `(:,:)` | FCARRAYS: a scalar or a matrix |
+| `TOKEN` | kind, column, text, number, imaginary | FCLEXER |
+| `NODE` | kind, op, column, name, number (a VALUE), `KID` and `NEXT` POINTERs | FCTREE: the parse tree |
+| `VARIABLE`, `FUNCTION_ENTRY` | name, a QUANTITY or a tree and text, `LEFT` and `RIGHT` POINTERs | FCSYMBOLS: binary search trees |
+| `FRAME` | count, column, eight names, eight QUANTITYs | FCEVAL: a user function's call |
+| `BUILTIN` | name, fewest and most arguments | FCFUNCS, FCMATRIX: constant tables |
+
+What it leans on: functions returning VALUE and QUANTITY (nearly every
+procedure); defined operators on VALUE (`a + b` is `V_ADD`); OPTIONAL
+arguments (the FRAME, and two others); module variables (SAVE) shared
+by a module's procedures; allocatable and automatic arrays; internal
+procedures; internal READ and WRITE for numbers' text (the lexer's READ,
+FCVALUES' `ES` and `F` formats, FCSTATE's shortest round trip);
+nonadvancing I/O for the prompt; INQUIRE's EXIST= and OPENED=; files
+nested 8 deep (`MAX_DEPTH`); DATE_AND_TIME for a saved file's heading;
+RANDOM_NUMBER; and three VMS routines (LIB$GET_FOREIGN, LIB$GETDVI,
+LBR$OUTPUT_HELP, in FCPLATFORM).
+
+Complex arithmetic is fcalc's own: `C_ADD`, `C_MUL`, `C_DIV` (Smith's),
+`C_ABS`, and the functions (`SQRT_VALUE` and the rest) work on the real
+and imaginary parts with REAL intrinsics. Only `REAL`, `AIMAG`, `CMPLX`,
+and `CONJG` touch COMPLEX itself. So PCALC, doing the same real
+operations in the same order and calling the same MTHRTL routines
+(`MTH$GSQRT` and the rest, under `/G_FLOAT`), should give the same bits
+nearly everywhere; A.4 has the exceptions.
+
+## A.2 What the compiler can't take yet
+
+The probes found the compiler takes almost all of it: internal
+procedures with structure parameters; BASED scalars and arrays of
+scalars with computed bounds, ALLOCATE, FREE, and pointer chains;
+recursion (every PL/I procedure may recurse; the RECURSIVE option isn't
+VAX-11 PL/I's); `RETURNS(CHARACTER(40) VARYING)` in a concatenation and
+as an argument; `PUT STRING EDIT` with E and F formats; a string's
+conversion to FLOAT BINARY(53), correctly rounded (`'0.1'` and
+`'1.7976931348623157E300'` checked against Python); arrays of
+structures with constant bounds and INITIAL; EXTERNAL structures;
+`%INCLUDE`; LEAVE of a labeled DO; whole-array assignment of a scalar;
+`GET ... OPTIONS(PROMPT(...))`; ENDFILE and UNDEFINEDFILE ON-units;
+`ENVIRONMENT(APPEND)`; arrays of FILE VARIABLEs; LIB$GET_FOREIGN and
+LIB$GETDVI with null arguments (`OPTIONS(VARIABLE)`); and a PL/I
+function passed to LBR$OUTPUT_HELP as its writer.
+
+Three gaps would shape PCALC's code if it were written around them.
+The author asked (2026-12-01) that they be fixed first, as the phase's
+preliminary subtasks (2 to 4):
+
+1. **Structures in ENTRY declarations, and LIKE on parameters.** `ENTRY(1,
+   2 FLOAT BINARY(53), ...)` is NOTIMPL ("a structure's parameter
+   descriptor"), so an external procedure can't take a VALUE; and `LIKE`
+   in a parameter's declaration is NOTIMPL too. PCALC is 16
+   compilations passing VALUEs and QUANTITYs everywhere; written around
+   the gap it would pass POINTERs to everything, or be one compilation
+   with every procedure internal, and either way it would teach PL/I
+   badly. (The 1983 manual's 13.2.2 and 10.2.2.1.)
+2. **AUTOMATIC arrays with bounds computed at block entry**
+   (`DECLARE LO(N) FLOAT BINARY(53)` in a procedure or a begin block):
+   NOTIMPL. fcalc's automatic and allocatable work arrays (FCNUMERIC's
+   pieces, FCPLOT's samples and grid, FCMATRIX's LU) are just this;
+   written around it, each would be BASED with an ALLOCATE and a FREE on
+   every way out, errors among them. (The 1983 manual's 10.1.1: extents
+   of AUTOMATIC data are evaluated at block entry.)
+3. **REFER'd array bounds in a BASED structure, and BASED arrays of
+   structures with computed bounds.** `1 BLOCK BASED, 2 COUNT ..., 2
+   CELL(N REFER(COUNT)), 3 RE ..., 3 IM ...` and `1 CELLS(N) BASED, 2
+   RE, 2 IM` are both NOTIMPL. A QUANTITY's elements are such a block:
+   self-describing, reached through any pointer (A.3). (10.2.2.2.)
+
+Left to the errata that comes after the milestone, PCALC writing around
+them in ordinary VAX-11 PL/I:
+
+- **A `RETURNS(CHARACTER(*))` function outside an assignment, a PUT, or
+  a RETURN** (NOTIMPL): PCALC's text functions return `CHARACTER(n)
+  VARYING`, which VAX-11 PL/I programs did anyway.
+- **DATE and TIME** (NOTIMPL): VAX-11 PL/I's DATE is `yymmdd`, with no
+  century, so a saved file's `YYYY-MM-DD hh:mm:ss` heading needs
+  `$NUMTIM` (`%INCLUDE $NUMTIM;`, which govax's system definitions have)
+  whatever the built-ins do.
+- **READONLY on a structure** is an error (`STRUCTATTR`, as the manual's
+  10.2.1 says), so the constant tables are STATIC, not READONLY.
+
+## A.3 Fortran 90 in VAX-11 PL/I
+
+| Fortran 90 | PCALC |
+|---|---|
+| a module | a source file, `PCxxxx.PLI`, of external procedures, and an include file, `PCxxxx.INC`, of what other files use: `%REPLACE` constants, structure templates (`DECLARE 1 VALUE BASED, ...`), its procedures' ENTRY declarations, and its EXTERNAL state. `USE` becomes `%INCLUDE 'PCVALUES.INC';` |
+| a module's SAVE'd variables | an EXTERNAL structure named for the module (`PCVALUES_STATE`), declared in its include file; VAX-11 PL/I has no PRIVATE, so a variable no other file names is private by convention, said in a comment. One include file makes every declaration's INITIAL the same (`EXTINITIAL`) |
+| `PARAMETER` constants | `%REPLACE` for scalars; constant tables (BUILTINS, the Lanczos coefficients) STATIC arrays and arrays of structures with INITIAL |
+| `TYPE` | a BASED structure template; variables and parameters `LIKE` it (gap 1) |
+| a function returning a VALUE or QUANTITY | a subroutine with the result as its last parameter, `CALL V_ADD(A, B, R)`: RETURNS takes only a scalar (`RETLENGTH`, the language's rule, not a gap). Functions of scalars stay functions |
+| defined operators (`a + b` on VALUEs) | the calls themselves: `V = V / REAL_VALUE(LN10)` is two CALLs. The evaluator says so where it is first seen |
+| COMPLEX(RK) | the VALUE's `RE` and `IM` members, FLOAT BINARY(53) under `/G_FLOAT` (G_floating, as fcalc's REAL(8)) |
+| `QUANTITY%E`, a pointer to a COMPLEX `(:,:)` | `E` a POINTER to `1 BLOCK BASED, 2 COUNT FIXED BINARY(31), 2 CELL(N REFER(COUNT)), 3 RE, 3 IM` (gap 3), the elements in Fortran's column order with the index computed (`(J-1)*ROWS + I`), so RESHAPE, `(:)`, linear indexes, and SAVE's order stay fcalc's |
+| POINTER components, ALLOCATE, DEALLOCATE, ASSOCIATED, NULLIFY | POINTERs, `ALLOCATE ... SET(P)`, `FREE P->NODE`, `P ^= NULL()`, `P = NULL()` |
+| automatic and allocatable work arrays | AUTOMATIC arrays with computed bounds (gap 2), in a begin block where the size is known only partway through |
+| OPTIONAL arguments | a POINTER that is `NULL()` when absent (the FRAME), or a second entry point |
+| internal procedures (CONTAINS) | internal procedures, which see their host's variables as Fortran's do |
+| SELECT CASE; EXIT and CYCLE of a named construct | SELECT and WHEN; LEAVE of a labeled DO, and a GOTO to a label on the loop's END for CYCLE (VAX-11 PL/I has no ITERATE) |
+| TRIM, ADJUSTL, LEN_TRIM, INDEX, SCAN, VERIFY, IACHAR, ACHAR, REPEAT | `TRIM(s, '', ' ')`, `TRIM(s, ' ', '')`, `LENGTH` of the first, INDEX, SEARCH, VERIFY, RANK, BYTE, COPY; lower case by TRANSLATE |
+| `WRITE (text, '(I12)') n` | `PUT STRING(T) EDIT(N)(F(12))`, or `TRIM(CHARACTER(N))` |
+| `ES`, `F` formats in internal WRITEs | `PUT STRING ... EDIT` with E and F formats, the text then reworked as fcalc reworks its own (the exponent's digits differ: A.4) |
+| internal READ of a number | assignment of the text to a FLOAT BINARY(53), the lexer having checked it is a number |
+| INTEGER(2) for LIB$GET_FOREIGN's length | FIXED BINARY(15) |
+| RANDOM_NUMBER, RANDOM_SEED | MTH$RANDOM with a seed PCALC keeps (only the properties are tested) |
+| DATE_AND_TIME | `$NUMTIM` |
+
+## A.4 Numbers
+
+- **G_floating.** Every source compiled `/G_FLOAT`, every real FLOAT
+  BINARY(53).
+- **Constants.** A PL/I floating constant is FLOAT DECIMAL of its digits'
+  count: `1E0/3E0` is computed in F_floating (the probe printed
+  `3.3333334326744080E-001`), and under `/G_FLOAT` a constant of 16 or
+  more digits is H_floating. Used with a FLOAT BINARY(53) operand or
+  target, a constant is rounded once, from its exact value, to G (PLI.md
+  17), as fcalc's `1.0_RK` is. So PCALC never computes with constants
+  alone: fcalc's long constants (pi, `LN2`, Lanczos's) become STATIC FLOAT
+  BINARY(53) with INITIAL, or stand beside a variable. The first place
+  this matters gets a comment for the reader.
+- **The same bits.** fcalc's arithmetic is real operations it orders
+  itself (A.1), so the same order in PCALC gives the same values, and
+  the 12 digits shown hide the rare last-bit difference (a FORTRAN power
+  by repeated multiplication against PL/I's `**`, say). Lines that differ
+  only so are compared by value, listed in `pcalcDifferences`; the
+  expectation is few or none.
+- **Formatting.** fcalc writes `ESw.dE3` and `F40.d` and edits the text;
+  PCALC writes `E(w,d)` and `F(w,d)`, whose exponent is laid out
+  differently (`E-001` or `E-01` by width in the probe), and edits its
+  own. Both libraries round half away from zero; the scripts already
+  avoid exact decimal ties (fcalc's README). Subtask 5 checks
+  GOVAX$PLIRTL's E format to 17 digits against FTNRTL's on the values
+  SAVE's shortest round trip writes.
+
+## A.5 Input, output, and files
+
+- **Output** goes through a STREAM OUTPUT file of PCALC's own on
+  SYS$OUTPUT, not SYSPRINT: a PRINT file starts a page every 60 lines and
+  lays out LIST items at tab stops. Lines are written by `PUT EDIT (...)
+  (A)` with a `LINESIZE` past 132, and `SAY` keeps records to 132
+  characters as fcalc's does.
+- **The prompt.** The transcripts (`fcalc> set echo` at a terminal; the
+  prompt's record left open when the input is a procedure's data lines,
+  `oneshot.out`) come from FTNRTL's rules for a prompt and a READ, which
+  fcalc's `PROMPT_ENDS` (LIB$GETDVI) follows. PCALC must make the same
+  lines from GOVAX$PLIRTL's: a PUT left open at a terminal, then a GET.
+  This is the riskiest piece of I/O, and subtask 5 tries it first, on a
+  small program, at a terminal and from a procedure.
+- **Long lines.** At a terminal FTNRTL reads 133 characters of a line and
+  leaves the rest for the next READ; `basics.in` and `errors.in` have
+  three such lines, and their `.out` files show the split.
+  `basics.file.out` and `errors.file.out` are the same scripts read
+  whole. PCALC reads a line whole wherever it comes from (to 199, then
+  `LINELONG`), so the harness holds those two scripts to the `.file.out`
+  files, to be confirmed in subtask 5.
+- **Files.** `@` and LOAD nest 8 deep: an array of FILE VARIABLEs, each
+  given its own FILE constant (`IN1` to `IN8`), since a FILE constant
+  declared in a recursive procedure is one file. A missing file is
+  UNDEFINEDFILE; the default type `.fcalc` is ENVIRONMENT's
+  DEFAULT_FILE_NAME; LOG's append is `ENVIRONMENT(APPEND)`; SAVE makes a
+  new version. INQUIRE's OPENED= (is this file already running?) becomes
+  a list of the running files' full names, as LIB$FIND_FILE gives them,
+  so two spellings of one file match. The files' types stay `.fcalc`:
+  they are the command language's, read by both programs.
+- **The foreign command, HELP, and the terminal test** are FCPLATFORM's
+  three routines, declared as the probes declared them.
+
+## A.6 The harness
+
+- **The procedures** name the image through a logical name:
+  `oneshot.com` and the others start `calc = "$" +
+  f$parse(f$trnlnm("CALC$IMAGE"), "FCALC.EXE")`, so FCALC's tests run
+  unchanged and PCALC's define `CALC$IMAGE` as PCALC.EXE.
+- **`TestPcalcMilestone`** runs every `testdata/fcalc/*.in` on PCALC as
+  `TestFcalcMilestone` runs them on FCALC, checks the files written
+  against `expected/`, and runs `oneshot.com`. The program's name is
+  mapped in the expected text only where PCALC prints its own: the
+  prompt at a line's start (`fcalc> `), the messages' prefixes
+  (`%FCALC-`, `-FCALC-I-INFILE`), and the saved file's and the log's
+  headings (`! fcalc state, saved`, `! fcalc log, opened`). Echoed lines,
+  comments, and file names (`setup.fcalc`) aren't mapped.
+- **`pcalcDifferences`** lists each line compared by value, or not at
+  all, with its reason; it starts empty.
+- **Not shared:** `fcalcd.com` (the debugger on FCALC's routines), which
+  gets a PCALC session of its own in `testdata/pcalc` (subtask 14).
+- **Modes and time.** PCALC is built once per mode (`/OPTIMIZE`,
+  `/NOOPTIMIZE`, each with paging off and on) through `testproc.Shared`,
+  and the scripts run in shards, so no subtest passes 30 seconds.
+- **Fast tests**: `internal/dclcmd` compiles every PCALC file without a
+  message (`TestPcalcCompiles`), as `TestFcalcCompiles` does fcalc's.
+
+## A.7 The order and the size
+
+The port follows `compiles.txt`, each step tested by what it can run: a
+small driver program in `testdata/pcalc` for the early modules (values
+shown, tokens listed, trees printed), then fcalc's scripts as the
+evaluator and the main program arrive. PL/I needs more lines than
+Fortran 90 for the same work (declarations of every parameter, CALLs for
+operators, loops for array expressions); PCALC will be about 15,000
+lines with its comments. The compiler bugs the port finds are fixed in
+the subtask that finds them (Decision 22), each with a corpus program.
+
+## A.8 The subtasks, revised
+
+Subtasks 2 to 4 are the gaps of A.2; the rest are the provisional list,
+renumbered, with the harness after them.
+
+## A.9 Questions for the author
+
+1. **The name in its output** (the open question above): PCALC's own,
+   `pcalc> ` and `%PCALC-`, mapped by the harness as A.6 says
+   (recommended: it is a program of its own, and its messages are its
+   facility's), or fcalc's, so the outputs compare unmapped?
+2. **HELP.** Recommended: one copy of the command language's help, the
+   FCALC topic, which PCALC's HELP command shows (its examples say
+   `fcalc>`), and `HELP PCALC` a short topic of its own saying what PCALC
+   is, how it is built, and to see `HELP FCALC` for the language. The
+   other way is a PCALC topic generated from FCALC's with the names
+   mapped, held in step by a test.
+3. **The file names**: `PCxxxx.PLI` and `PCxxxx.INC` for fcalc's
+   `FCxxxx.F90` (PCVALUES, PCTREE, ..., and PCALC.PLI), on the system
+   volume in `[SYSHLP.EXAMPLES.PCALC]`?
+4. **More build modes**: fcalc's milestone also builds `/CHECK=ALL` and
+   `/DEBUG`. Should PCALC's add `/CHECK` (bounds) as a mode, beyond the
+   goal's four?
+
 ## Subtasks (provisional)
 
 1. **Survey**: fcalc's modules mapped to PL/I's constructs, the order,
    what PL/I lacks (and how each is written instead), the comparison
-   harness.
-2. **The harness**: `CALC$IMAGE` in fcalc's procedures (FCALC's tests
-   unchanged), `TestPcalcMilestone` running fcalc's scripts on PCALC with
-   the program's name mapped, the differences list, shards.
-3. **Platform, kinds, messages, values.**
-4. **Arrays, lexer, tree.**
-5. **Symbols and functions.**
-6. **Polynomials and matrices.**
-7. **The evaluator.**
-8. **Numeric methods.**
-9. **Plots and state files.**
-10. **The main program**: every script passing.
-11. **Every build mode**; the compiler's tools (`/LIST`, `/DEBUG`) on
-    PCALC.
-12. **Shipping**: `internal/pcalc`, the system volume, SYLOGIN, HELP
+   harness. (done 2026-12-01; Part A)
+2. **Structures in ENTRY declarations, and LIKE on parameters** (A.2's
+   gap 1): structure descriptors in an ENTRY's parameter list, held to a
+   procedure's parameters across compilations; `LIKE` in a parameter's
+   declaration; a corpus program of external procedures passing
+   structures; PLI.md's 7.6 and 7.8.
+3. **AUTOMATIC arrays with computed bounds** (gap 2): in procedures and
+   begin blocks, the bounds evaluated at block entry, of scalars,
+   strings, and structures; HBOUND and the rest; `/CHECK`; the
+   debugger's table (it marks such arrays unplaced today); a corpus
+   program; PLI.md's 5.4.
+4. **REFER'd arrays and BASED arrays of structures with computed bounds**
+   (gap 3): a REFER'd array bound in a BASED structure, an array of
+   structures among them, and a level-1 BASED array of structures whose
+   bounds are expressions; a corpus program; PLI.md's 8.6.
+5. **The harness**, and the I/O first: a small program proving the
+   prompt's transcript at a terminal and from a procedure, long lines,
+   and the E format to 17 digits (A.4, A.5); `CALC$IMAGE` in fcalc's
+   procedures (FCALC's tests unchanged); `TestPcalcMilestone` with the
+   name mapped, `pcalcDifferences`, shards.
+6. **Platform, kinds, messages, values.**
+7. **Arrays, lexer, tree.**
+8. **Symbols and functions.**
+9. **Polynomials and matrices.**
+10. **The evaluator.**
+11. **Numeric methods.**
+12. **Plots and state files.**
+13. **The main program**: every script passing.
+14. **Every build mode**; the compiler's tools (`/LIST`, `/DEBUG`) on
+    PCALC, and a debugger session of its own (`testdata/pcalc`).
+15. **Shipping**: `internal/pcalc`, the system volume, SYLOGIN, HELP
     PCALC; PLI.md's PCALC section.
 
 ## Progress log
 
 - **2026-11-29:** Planned with Phase 119.
+- **2026-12-01:** Subtask 1, the survey (Part A). fcalc's 16 files read
+  for their types and what they lean on; every PL/I construct the port
+  needs tried on the compiler with small programs, compiled with
+  `/G_FLOAT` and, where they compiled, linked and run. Four gaps were
+  found at first: structures in ENTRY declarations with LIKE on
+  parameters, BASED arrays of structures and REFER'd arrays with
+  computed bounds, `RETURNS(CHARACTER(*))` in expressions, and DATE and
+  TIME. The author asked that the gaps PCALC's design depends on be fixed
+  first, as preliminary subtasks. Further probes added AUTOMATIC arrays
+  with computed bounds to that list, and showed DATE's `yymmdd` can't make
+  the saved file's four-digit year anyway (`$NUMTIM` does), so the
+  preliminary gaps are A.2's three (subtasks 2 to 4), and the subtasks
+  after them are renumbered. Also found: a floating constant's precision
+  is its digits' (`1E0/3E0` computed in F_floating), which A.4 turns
+  into a rule for PCALC's constants. A.9's questions are for the author.
