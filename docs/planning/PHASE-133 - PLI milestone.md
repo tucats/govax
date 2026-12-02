@@ -352,7 +352,7 @@ accepted.
    the PL/I compiler, so its HELP command shows the FCALC topic, and
    `HELP PCALC` is a short topic of its own pointing there.
 3. `PCxxxx.PLI` and `PCxxxx.INC`, shipped in `[SYSHLP.EXAMPLES.PCALC]`.
-4. No recommendation was made; still open.
+4. No recommendation was made; still open. *(Answered in subtask 14: PCALC is built as fcalc is, /CHECK=ALL and /NOOPTIMIZE/DEBUG=ALL beside the goal's four, each running every script.)*
 
 ## Subtasks (provisional)
 
@@ -388,7 +388,8 @@ accepted.
 12. **Plots and state files.** (done 2026-12-01)
 13. **The main program**: every script passing. (done 2026-12-01)
 14. **Every build mode**; the compiler's tools (`/LIST`, `/DEBUG`) on
-    PCALC, and a debugger session of its own (`testdata/pcalc`).
+    PCALC, and a debugger session of its own (`testdata/pcalc`). (done
+    2026-12-01)
 15. **Shipping**: `internal/pcalc`, the system volume, SYLOGIN, HELP
     PCALC; PLI.md's PCALC section.
 
@@ -766,3 +767,22 @@ accepted.
   SET ECHO shows its heading after the prompt, mapped now too. Each build
   of PCALC (15 compilations, MACRO, LINK) and its eleven scripts takes
   about 6 seconds.
+- **2026-12-01:** Subtask 14, every build mode and the tools: A.9's
+  fourth question settled as fcalc's milestone has it, `/CHECK=ALL` and
+  `/NOOPTIMIZE/DEBUG=ALL` (paging off) beside the four, each running every
+  script, the files, and oneshot.com (`pcalcModes`); all six pass, about 6
+  seconds each. `TestPcalcTools` compiles each file
+  /LIST/CROSS_REFERENCE/SHOW=ALL/MACHINE_CODE=AFTER without a message, its
+  listing holding the storage maps, cross references, and code. The
+  debugger session, `testdata/pcalc/pcalcd.com` and `pcalcd.dbg`
+  (`TestPcalcDebugger`, as fcalc's `TestFcalcDebugger`), found three gaps,
+  fixed (PLI-INTERNALS 17.6, PLI.md 16.5): (1) names declared outside
+  every procedure weren't in the debug table (each external procedure's
+  part now starts with them, its own hiding them); (2) a BASED template
+  with no pointer had no line, so `P->NODE.KIND` fell to MACRO's
+  expressions (it has one now, placed by `P->`); (3) a chain of `->` was
+  cut at the first arrow (now the last, outside parentheses). Test:
+  `internal/debugger`'s `TestPLIOutsideAndChains`. The session's expected
+  log was written by a run and checked by hand, line by line, against the
+  program's state, as fcalc's was. Its echoed `pcalc> fact(3)` comes
+  after the session (a PL/I stream line is written when it ends).

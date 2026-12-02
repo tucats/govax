@@ -4631,7 +4631,12 @@ X:      5
   subscripts may stand anywhere, `A(2).B` being `A.B(2)`), `A(1:3)` a
   range, `A` every element in storage order; `P->B` a based variable at
   the address in `P`, and a BASED variable alone is found through its
-  declared pointer.
+  declared pointer. A pointer may itself be reached through one:
+  `P->NODE.KID->NODE.KIND` is NODE at the address in the KID of the NODE
+  `P` points to. A BASED template with no pointer of its own is examined
+  only through `P->`. Names declared outside every procedure, as an
+  include file's are, are known in every procedure of the file, unless a
+  procedure declares the name again.
 - **Values** are shown as PL/I's: FIXED DECIMAL with its point, a string
   and a PICTURE in quotation marks (a VARYING string at its current
   length), a bit string as `'1010'B`, a POINTER as an address, a

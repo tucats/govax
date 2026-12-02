@@ -3449,3 +3449,34 @@ found, with a corpus program:
   now gives the room it reports, though not the room it allocates, the
   same cap; corpus `longnames`.
 
+### 17.6 The tools on PCALC
+
+PCALC is built in fcalc's six ways: /OPTIMIZE and /NOOPTIMIZE with
+paging off and on, /CHECK=ALL, and /NOOPTIMIZE/DEBUG=ALL, each running
+every script (`TestPcalcMilestone`); each file compiles
+/LIST/CROSS_REFERENCE/SHOW=ALL/MACHINE_CODE=AFTER without a message
+(`TestPcalcTools`); and `testdata/pcalc/pcalcd.com` runs it under the
+debugger (`TestPcalcDebugger`), breaking at each level of a user's
+function's recursion and walking the expression trees. That session found
+three gaps in 16.4's debugger, all in how PCALC's files hold their data:
+
+- **Names declared outside every procedure** weren't in the table: it
+  has a part per routine, and they belong to the file's block. An
+  external procedure's part now starts with them (`writeTable`: the
+  program's statics whose block is the file's, and its BASED names), so
+  a procedure's own names, written after, hide them as PL/I's scope does
+  (the reader keeps a name's last line). PCEVAL's CALLS, and PCTREE.INC's
+  NODE, are found from any procedure of the file.
+- **A BASED template with no pointer** (NODE, FUNCTION_ENTRY) had no line
+  at all, so `P->NODE.KIND` fell through to MACRO's expressions. It now
+  has one with no place: `P->` gives the address, and alone it is
+  NOSYMBOL.
+- **A chain of pointers**, `FN->FUNCTION_ENTRY.BODY->NODE.KIND`: the
+  reference is divided at its last arrow outside parentheses
+  (`lastArrow`), so the left part, itself perhaps reached through a
+  pointer, is resolved first and must be one.
+
+How it is tested: `internal/debugger`'s `TestPLIOutsideAndChains` (a
+list of BASED cells declared outside the procedures, examined from an
+internal procedure through a chain), and the PCALC session.
+

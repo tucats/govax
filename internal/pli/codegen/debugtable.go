@@ -18,8 +18,12 @@ import (
 // and where it is, and M lines for a structure's members. The debugger
 // reads it from the MACRO file, which /DEBUG writes for that reason.
 
-// writeTable writes the routine's part of the table.
-func (g *routineGen) writeTable(w *macgen.Writer) {
+// writeTable writes the routine's part of the table. An external
+// procedure's part starts with the variables declared outside every
+// procedure (11.1.4), which every procedure of the file sees: the reader
+// keeps a name's last line, so the routine's own, written after them, hide
+// them as its declarations do.
+func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 	r := g.r
 	block := &dbgtable.PLIBlock{Name: r.Name, PLIName: dbgtable.PLIRoutine(r.Name)}
 
@@ -36,6 +40,16 @@ func (g *routineGen) writeTable(w *macgen.Writer) {
 	}
 
 	w.AddLines(dbgtable.PLIBlockLine(block))
+
+	if r.Parent == nil && r.Block != nil && r.Block.Parent != nil && r.Block.Parent.Kind == sema.FileBlock {
+		for _, s := range prog.Statics {
+			if s.Sym.Block == r.Block.Parent {
+				g.writeVar(w, s.Sym, dbgtable.Place{Kind: dbgtable.Static, Symbol: staticSymbol(g.module, s)})
+			}
+		}
+
+		g.writeBased(w, r.Block.Parent)
+	}
 
 	// A variable's frame slot, then where /OPTIMIZE moved its parameter's
 	// address, then a register it is kept in (which the reader takes over
@@ -69,23 +83,31 @@ func (g *routineGen) writeTable(w *macgen.Writer) {
 		g.writeVar(w, s.Sym, dbgtable.Place{Kind: dbgtable.Static, Symbol: staticSymbol(g.module, s)})
 	}
 
-	// The names that have no slot: a BASED variable, found through its
-	// declared pointer when that is a name; CONTROLLED and DEFINED ones,
-	// which the table can't place.
 	if r.Block != nil {
-		for _, sym := range r.Block.Symbols {
-			if sym.Class != sema.Variable || sym.Attributes == nil || (sym.Member != nil && sym.Member.Parent != nil) {
-				continue
-			}
+		g.writeBased(w, r.Block)
+	}
+}
 
-			switch sym.Attributes.Storage {
-			case sema.BasedStorage:
-				if name, ok := sym.Attributes.Locator.(*ast.Name); ok {
-					g.writeVar(w, sym, dbgtable.Place{Kind: dbgtable.Based, Symbol: name.Name})
-				}
-			case sema.ControlledStorage, sema.DefinedStorage:
+// writeBased writes the block's names that have no slot: a BASED
+// variable, found through its declared pointer when that is a name, and
+// one with none (a template, used as P->NODE) placed only by the pointer
+// a reference gives; CONTROLLED and DEFINED ones, which the table can't
+// place.
+func (g *routineGen) writeBased(w *macgen.Writer, b *sema.Block) {
+	for _, sym := range b.Symbols {
+		if sym.Class != sema.Variable || sym.Attributes == nil || (sym.Member != nil && sym.Member.Parent != nil) {
+			continue
+		}
+
+		switch sym.Attributes.Storage {
+		case sema.BasedStorage:
+			if name, ok := sym.Attributes.Locator.(*ast.Name); ok {
+				g.writeVar(w, sym, dbgtable.Place{Kind: dbgtable.Based, Symbol: name.Name})
+			} else {
 				g.writeVar(w, sym, dbgtable.Place{})
 			}
+		case sema.ControlledStorage, sema.DefinedStorage:
+			g.writeVar(w, sym, dbgtable.Place{})
 		}
 	}
 }

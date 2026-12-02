@@ -294,3 +294,54 @@ func TestPLIDynamicArrays(t *testing.T) {
 		})
 	}
 }
+
+// pliOutsideSource declares its list's cell, a BASED template with no
+// pointer of its own, and the list's head and count outside every
+// procedure (Phase 133, subtask 14): names the debugger finds from any
+// procedure of the file, the template through a pointer a reference gives.
+const pliOutsideSource = `DECLARE 1 CELL BASED, 2 VAL FIXED BINARY(31), 2 NEXT POINTER;
+DECLARE COUNT FIXED BINARY(31) STATIC INITIAL(0), HEAD POINTER STATIC;
+LISTP: PROCEDURE OPTIONS(MAIN);
+    DECLARE (P, Q) POINTER;
+    ALLOCATE CELL SET(P);
+    ALLOCATE CELL SET(Q);
+    P->CELL.VAL = 10;
+    P->CELL.NEXT = Q;
+    Q->CELL.VAL = 20;
+    Q->CELL.NEXT = NULL();
+    HEAD = P;
+    COUNT = 2;
+    CALL SHOW;
+SHOW: PROCEDURE;
+    PUT SKIP LIST(COUNT);
+END SHOW;
+END LISTP;
+`
+
+// TestPLIOutsideAndChains examines variables declared outside every
+// procedure, from an internal procedure, and a list through a chain of
+// pointers: P->CELL.NEXT->CELL.VAL is CELL at the address in P's NEXT. A
+// template with no pointer can't be examined alone.
+func TestPLIOutsideAndChains(t *testing.T) {
+	c, _ := runImage(t, pliDebugImageOf(t, pliOutsideSource, "/NOOPTIMIZE"), machine.RunOptions{Debug: machine.DebugOn})
+	dispatch(t, c, "SET BREAK LISTP.SHOW")
+	dispatch(t, c, "SET LANGUAGE PLI")
+	dispatch(t, c, "GO")
+
+	for command, want := range map[string]string{
+		"EXAMINE COUNT":                         `COUNT: 2`,
+		"EXAMINE HEAD->CELL.VAL":                `CELL.VAL: 10`,
+		"EXAMINE HEAD->CELL.NEXT->CELL.VAL":     `CELL.VAL: 20`,
+		"EXAMINE HEAD->CELL.NEXT->CELL.NEXT":    `CELL.NEXT: 00000000`,
+		"EXAMINE HEAD -> CELL.NEXT -> CELL.VAL": `CELL.VAL: 20`,
+	} {
+		got := strings.TrimSpace(say(t, c, command))
+		if strings.Join(strings.Fields(got), " ") != strings.Join(strings.Fields(want), " ") {
+			t.Errorf("%s: got %q, want %q", command, got, want)
+		}
+	}
+
+	if _, err := sayErr(c, "EXAMINE CELL"); err == nil || !strings.Contains(err.Error(), "NOSYMBOL") {
+		t.Errorf("EXAMINE CELL, a template with no pointer: %v", err)
+	}
+}

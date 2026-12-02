@@ -70,7 +70,7 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 		g.writeMap(w)
 
 		if opts.Debug {
-			g.writeTable(w)
+			g.writeTable(w, prog)
 		}
 		pdata = g.writeData(w, pdata)
 

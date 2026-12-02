@@ -518,13 +518,22 @@ func TestPcalcModules(t *testing.T) {
 	}
 }
 
+// pcalcModes are the ways TestPcalcMilestone builds PCALC beyond
+// optimizerModes, each with paging off, as fcalc's milestone builds fcalc:
+// every check, and /DEBUG's table with nothing optimized.
+var pcalcModes = []struct{ name, qualifier string }{
+	{"check", "/CHECK=ALL"},
+	{"debug", "/NOOPTIMIZE/DEBUG=ALL"},
+}
+
 // TestPcalcMilestone is the PL/I program's milestone (Phase 133): PCALC
-// built /OPTIMIZE and /NOOPTIMIZE, each with paging off and on, run on
-// every one of fcalc's scripts, the files they wrote checked, and
-// oneshot.com run with CALC$IMAGE naming PCALC, each build printing
-// fcalc's lines. "-run TestPcalcMilestone/nopaging/opt" is the usual build
-// alone. It skips if compiles.txt doesn't end with PCALC, the main
-// program, as it didn't while the port was under way.
+// built /OPTIMIZE and /NOOPTIMIZE, each with paging off and on, then
+// /CHECK=ALL and /DEBUG, each run on every one of fcalc's scripts, the
+// files they wrote checked, and oneshot.com run with CALC$IMAGE naming
+// PCALC, each build printing fcalc's lines. "-run
+// TestPcalcMilestone/nopaging/opt" is the usual build alone. It skips if
+// compiles.txt doesn't end with PCALC, the main program, as it didn't
+// while the port was under way.
 func TestPcalcMilestone(t *testing.T) {
 	order, ok := pcalcOrder(t)
 	if !ok {
@@ -533,22 +542,37 @@ func TestPcalcMilestone(t *testing.T) {
 
 	testproc.Parallel(t)
 
+	type mode struct {
+		name, qualifier string
+		paging          bool
+	}
+
+	var modes []mode
+
 	for _, paging := range []bool{false, true} {
 		for _, m := range optimizerModes {
-			name := map[bool]string{false: "nopaging", true: "paging"}[paging] + "/" + m.name
-
-			t.Run(name, func(t *testing.T) {
-				if testproc.Isolate(t) {
-					return
-				}
-
-				d, c, buf := fcalcConsole(t, paging)
-				buildPcalc(t, d, c, buf, order, m.qualifier)
-				runPcalcScripts(t, d, c, buf)
-				checkPcalcFiles(t, c)
-				runPcalcOneShot(t, d, c, buf)
-			})
+			modes = append(modes, mode{m.name, m.qualifier, paging})
 		}
+	}
+
+	for _, m := range pcalcModes {
+		modes = append(modes, mode{m.name, m.qualifier, false})
+	}
+
+	for _, m := range modes {
+		name := map[bool]string{false: "nopaging", true: "paging"}[m.paging] + "/" + m.name
+
+		t.Run(name, func(t *testing.T) {
+			if testproc.Isolate(t) {
+				return
+			}
+
+			d, c, buf := fcalcConsole(t, m.paging)
+			buildPcalc(t, d, c, buf, order, m.qualifier)
+			runPcalcScripts(t, d, c, buf)
+			checkPcalcFiles(t, c)
+			runPcalcOneShot(t, d, c, buf)
+		})
 	}
 }
 

@@ -286,8 +286,11 @@ func pathHas(path string, names []string) bool {
 func (d *Debugger) pliPlaces(item string) (places []pliPlace, ok bool, err error) {
 	item = strings.TrimSpace(item)
 
-	// P->X: X at the address the pointer P holds.
-	if left, right, pointer := strings.Cut(item, "->"); pointer {
+	// P->X: X at the address the pointer P holds. P may itself be one
+	// reached through a pointer, P->N.NEXT->N.KID: the last arrow, outside
+	// any parentheses, divides the reference, so the left part, resolved
+	// first, is the pointer.
+	if left, right, pointer := lastArrow(item); pointer {
 		ptrs, ok, err := d.pliPlaces(left)
 		if !ok || err != nil {
 			return nil, ok, err
@@ -308,6 +311,27 @@ func (d *Debugger) pliPlaces(item string) (places []pliPlace, ok bool, err error
 	}
 
 	return d.pliReference(item, nil)
+}
+
+// lastArrow divides item at its last ->, outside parentheses: the
+// pointer's reference and the based variable's.
+func lastArrow(item string) (left, right string, found bool) {
+	depth := 0
+
+	for i := len(item) - 1; i > 0; i-- {
+		switch item[i] {
+		case ')':
+			depth++
+		case '(':
+			depth--
+		case '>':
+			if depth == 0 && item[i-1] == '-' {
+				return item[:i-1], item[i+1:], true
+			}
+		}
+	}
+
+	return item, "", false
 }
 
 // pliReference is a reference's places; based, when it isn't nil, is the

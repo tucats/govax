@@ -1,0 +1,69 @@
+
+         GOVAX DEBUG
+
+%DEBUG-I-INITIAL, Language: MACRO, Module: PCALC
+pcalc> set echo
+pcalc> fact(n) = if(n < 2, 1, n * fact(n - 1))
+fact(n) = if(n < 2, 1, n * fact(n - 1))
+%DEBUG-I-DYNMODSET, setting module PCEVAL
+break at routine PCEVAL\CALL_USER
+PL/I line n: N = FN->FUNCTION_ENTRY.COUNT;
+  line: instruction
+FUNCTION_ENTRY.NAME:    'fact'
+FUNCTION_ENTRY.COUNT:   1
+FUNCTION_ENTRY.PARAMS(1):       'n'
+NODE.KIND:      3
+NODE.NAME:      'if'
+NODE.KIND:      4
+NODE.OP:        23
+NODE.NAME:      'n'
+NODE.KIND:      1
+NODE.NUMBER.Z.RE:       3.00000000000000
+NODE.NUMBER.Z.IM:       0.000000000000000
+NODE.NUMBER.ERR:        0
+NODE.NEXT:      00000000
+AT:     1
+break at routine PCEVAL\CALL_USER
+PL/I line n: N = FN->FUNCTION_ENTRY.COUNT;
+  line: instruction
+NODE.NAME:      'fact'
+NODE.OP:        2
+NODE.NAME:      'n'
+NODE.NUMBER.Z.RE:       1.00000000000000
+NODE.NUMBER.Z.IM:       0.000000000000000
+FRAME.NAMES(1): 'n'
+FRAME.COUNT:    1
+CALLS:  1
+break at routine PCEVAL\CALL_USER
+PL/I line n: N = FN->FUNCTION_ENTRY.COUNT;
+  line: instruction
+ module name     routine name      line                rel PC           abs PC
+*PCEVAL          CALL_USER  line  rel-PC  abs-PC
+*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+*PCEVAL          OPERATE  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+*PCEVAL          CHOOSE  line  rel-PC  abs-PC
+*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+*PCEVAL          CALL_USER  line  rel-PC  abs-PC
+*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+*PCEVAL          OPERATE  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+*PCEVAL          CHOOSE  line  rel-PC  abs-PC
+*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+*PCEVAL          CALL_USER  line  rel-PC  abs-PC
+*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+*PCEVAL          EVALUATE  line  rel-PC  abs-PC
+*PCALC           PCALC.EXPRESSION_LINE  line  rel-PC  abs-PC
+*PCALC           PCALC.RUN_LINE  line  rel-PC  abs-PC
+*PCALC           PCALC.EXECUTE  line  rel-PC  abs-PC
+*PCALC           PCALC  line  rel-PC  abs-PC
+CALLS:  2
+pcalc> fact(3)
+6
+pcalc> 
+%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'

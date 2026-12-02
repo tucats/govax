@@ -84,3 +84,38 @@ func TestPcalcCompiles(t *testing.T) {
 		}
 	}
 }
+
+// TestPcalcTools runs the compiler's tools on PCALC, a whole program, as
+// TestFcalcTools does on fcalc: each file compiled
+// /LIST/CROSS_REFERENCE/SHOW=ALL/MACHINE_CODE=AFTER says nothing and writes its
+// listing, the source with its include files expanded, each block's
+// storage map and cross reference, and the code. (/DEBUG's build runs every
+// script in internal/console's TestPcalcMilestone, and the debugger a
+// session of its own, TestPcalcDebugger.)
+func TestPcalcTools(t *testing.T) {
+	files, order, ok := pcalcFiles(t)
+	if !ok {
+		t.Skip("PCALC has no sources yet")
+	}
+
+	c, out := newFortranContextSized(t, files, 40000)
+
+	for _, name := range order {
+		err := c.PLI(PLIOptions{Sources: FortranSources(name), GFloat: true, Optimize: true,
+			List: true, CrossReference: true, ShowGiven: true, MachineCode: "AFTER", MachineCodeGiven: true})
+		if err != nil || out.Len() != 0 {
+			t.Fatalf("PLI/LIST/CROSS_REFERENCE/SHOW/MACHINE_CODE=AFTER %s: err %v, output:\n%s", name, err, out)
+		}
+
+		listing, _ := volumeFile(t, c, name+".LIS")
+		if len(listing) < 200 {
+			t.Errorf("%s.LIS has %d lines", name, len(listing))
+		}
+
+		for _, want := range []string{"Identifier Name", "Cross reference for", "MACHINE CODE"} {
+			if !strings.Contains(strings.Join(listing, "\n"), want) {
+				t.Errorf("%s.LIS has no %q", name, want)
+			}
+		}
+	}
+}

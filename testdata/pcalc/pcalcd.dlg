@@ -1,0 +1,99 @@
+SET BREAK CALL_USER
+SET LANGUAGE PLI
+! fact(3), typed: P is the call's node, FN the function, its BODY the tree
+! of if(...), a call (N_CALL, 3) whose first argument is the comparison
+! n < 2 (N_OPERATION, 4; OP_COMPARE + 3, 23, < being the third relation).
+GO
+!%DEBUG-I-DYNMODSET, setting module PCEVAL
+!break at routine PCEVAL\CALL_USER
+!PL/I line n: N = FN->FUNCTION_ENTRY.COUNT;
+!  line: instruction
+EXAMINE FN->FUNCTION_ENTRY.NAME
+!FUNCTION_ENTRY.NAME:    'fact'
+EXAMINE FN->FUNCTION_ENTRY.COUNT
+!FUNCTION_ENTRY.COUNT:   1
+EXAMINE FN->FUNCTION_ENTRY.PARAMS(1)
+!FUNCTION_ENTRY.PARAMS(1):       'n'
+EXAMINE FN->FUNCTION_ENTRY.BODY->NODE.KIND
+!NODE.KIND:      3
+EXAMINE FN->FUNCTION_ENTRY.BODY->NODE.NAME
+!NODE.NAME:      'if'
+EXAMINE FN->FUNCTION_ENTRY.BODY->NODE.KID->NODE.KIND
+!NODE.KIND:      4
+EXAMINE FN->FUNCTION_ENTRY.BODY->NODE.KID->NODE.OP
+!NODE.OP:        23
+EXAMINE FN->FUNCTION_ENTRY.BODY->NODE.KID->NODE.KID->NODE.NAME
+!NODE.NAME:      'n'
+! The argument 3, a number (N_NUMBER, 1), and the argument after it: none,
+! a null pointer. AT is the column of the call the user typed.
+EXAMINE P->NODE.KID->NODE.KIND
+!NODE.KIND:      1
+EXAMINE P->NODE.KID->NODE.NUMBER
+!NODE.NUMBER.Z.RE:       3.00000000000000
+!NODE.NUMBER.Z.IM:       0.000000000000000
+!NODE.NUMBER.ERR:        0
+EXAMINE P->NODE.KID->NODE.NEXT
+!NODE.NEXT:      00000000
+EXAMINE AT
+!AT:     1
+! fact(n - 1), from the body: its argument is n - 1 (OP_SUB, 2), whose
+! operands are the name n and the number 1. F points to the caller's
+! frame: n is its parameter. CALLS, declared outside every procedure of
+! PCEVAL.PLI, counts the calls under way: one.
+GO
+!break at routine PCEVAL\CALL_USER
+!PL/I line n: N = FN->FUNCTION_ENTRY.COUNT;
+!  line: instruction
+EXAMINE P->NODE.NAME
+!NODE.NAME:      'fact'
+EXAMINE P->NODE.KID->NODE.OP
+!NODE.OP:        2
+EXAMINE P->NODE.KID->NODE.KID->NODE.NAME
+!NODE.NAME:      'n'
+EXAMINE P->NODE.KID->NODE.KID->NODE.NEXT->NODE.NUMBER.Z
+!NODE.NUMBER.Z.RE:       1.00000000000000
+!NODE.NUMBER.Z.IM:       0.000000000000000
+EXAMINE F->FRAME.NAMES(1)
+!FRAME.NAMES(1): 'n'
+EXAMINE F->FRAME.COUNT
+!FRAME.COUNT:    1
+EXAMINE CALLS
+!CALLS:  1
+! fact(n - 1) again, n 2: the stack holds three calls of CALL_USER, each
+! through EVALUATE_FRAME, CALL_FUNCTION, IF's CHOOSE, and OPERATE's n * ...
+GO
+!break at routine PCEVAL\CALL_USER
+!PL/I line n: N = FN->FUNCTION_ENTRY.COUNT;
+!  line: instruction
+SHOW CALLS
+! module name     routine name      line                rel PC           abs PC
+!*PCEVAL          CALL_USER  line  rel-PC  abs-PC
+!*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+!*PCEVAL          OPERATE  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+!*PCEVAL          CHOOSE  line  rel-PC  abs-PC
+!*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+!*PCEVAL          CALL_USER  line  rel-PC  abs-PC
+!*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+!*PCEVAL          OPERATE  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+!*PCEVAL          CHOOSE  line  rel-PC  abs-PC
+!*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+!*PCEVAL          CALL_USER  line  rel-PC  abs-PC
+!*PCEVAL          CALL_FUNCTION  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE_FRAME  line  rel-PC  abs-PC
+!*PCEVAL          EVALUATE  line  rel-PC  abs-PC
+!*PCALC           PCALC.EXPRESSION_LINE  line  rel-PC  abs-PC
+!*PCALC           PCALC.RUN_LINE  line  rel-PC  abs-PC
+!*PCALC           PCALC.EXECUTE  line  rel-PC  abs-PC
+!*PCALC           PCALC  line  rel-PC  abs-PC
+EXAMINE CALLS
+!CALLS:  2
+CANCEL BREAK/ALL
+GO
+!%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'
+EXIT
