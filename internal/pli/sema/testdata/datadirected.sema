@@ -63,10 +63,6 @@
 42:13    END
 44:1   END D
 --- messages
-17:5 NOTIMPL PUT DATA's code is not implemented yet
-18:5 NOTIMPL PUT DATA's code is not implemented yet
-19:5 NOTIMPL PUT DATA's code is not implemented yet
-20:5 NOTIMPL PUT DATA's code is not implemented yet
 21:5 NOTIMPL GET DATA's code is not implemented yet
 22:5 NOTIMPL GET DATA's code is not implemented yet
 23:5 NOTIMPL GET DATA's code is not implemented yet

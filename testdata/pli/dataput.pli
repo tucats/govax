@@ -1,0 +1,61 @@
+/* PUT DATA, govax's extension: each value written with its name, as an
+   assignment, on a print file (the terminal), a file that isn't one, and
+   a string: scalars, whole arrays, elements, structures, an array of
+   structures, a repetitive item, a subscript computed once, an item
+   moved to the next line to keep a column for the semicolon, an array
+   whose bounds are computed. */
+DATAPUT: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31) INITIAL(22);
+    DECLARE K FIXED BINARY(15) INITIAL(-7);
+    DECLARE D FIXED DECIMAL(5,2) INITIAL(1.5);
+    DECLARE C CHARACTER(6) VARYING INITIAL('it''s');
+    DECLARE B BIT(4) INITIAL('1010'B);
+    DECLARE P PICTURE '999V.99' INITIAL(12.34);
+    DECLARE A(3) FIXED DECIMAL(3) INITIAL(3, 5, 4);
+    DECLARE M(0:1, -1:0) FIXED DECIMAL(1) INITIAL(1, 2, 3, 4);
+    DECLARE 1 S,
+              2 X FIXED DECIMAL(2) INITIAL(2),
+              2 T,
+                3 Y CHARACTER(2) INITIAL('ab'),
+                3 Q POINTER;
+    DECLARE 1 R(2),
+              2 N FIXED DECIMAL(1) INITIAL(5, 6),
+              2 V(2) CHARACTER(1) INITIAL('a', 'b', 'c', 'd');
+    DECLARE (J, CALLS) FIXED BINARY(31) INITIAL(0);
+    DECLARE F FILE;
+    DECLARE STR CHARACTER(30) VARYING;
+    DECLARE Z CHARACTER(12) INITIAL('abcdefghijkl');
+
+    PUT DATA(I, K, D);
+    PUT SKIP DATA(C, B, P);
+    PUT SKIP DATA(A);
+    PUT SKIP DATA(M);
+    PUT SKIP DATA(S);
+    PUT SKIP DATA(R);
+    PUT SKIP DATA(A(I-20), M(1,-1), Y, R(2).V(1));
+    PUT SKIP DATA((A(J) DO J = 3 TO 1 BY -1));
+    PUT SKIP DATA((A(J) DO J = 1 TO 0));
+    PUT SKIP DATA(A(NEXT()), CALLS);
+    PUT SKIP DATA(A, K, Z);
+    CALL SHOW(4);
+
+    OPEN FILE(F) OUTPUT TITLE('DATAPUT.TXT');
+    PUT FILE(F) DATA(A, C);
+    PUT FILE(F) SKIP DATA(S, B);
+    CLOSE FILE(F);
+
+    PUT STRING(STR) DATA(K, Y);
+    PUT SKIP LIST(STR);
+
+NEXT: PROCEDURE RETURNS(FIXED BINARY(31));
+    CALLS = CALLS + 1;
+    RETURN(CALLS);
+END NEXT;
+
+SHOW: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    DECLARE W(N:N+1, 2) FIXED DECIMAL(1);
+    W = 9;
+    PUT SKIP DATA(W);
+END SHOW;
+END DATAPUT;

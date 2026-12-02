@@ -101,7 +101,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
    statement's name table (full qualification, dimensions, the element
    each names); NAME as a file condition in ON, REVERT, and SIGNAL;
    DATAFIELD; goldens.
-3. **PUT DATA**: `PLIG$IO_PUT_NAME` and the data flag on
+3. **PUT DATA** (done 2026-12-02): `PLIG$IO_PUT_NAME` and the data flag on
    `PLIG$IO_PUT`; names with subscripts, a subscripted item written
    with its subscripts' values (`A(3)= ...`), arrays in row-major order,
    structures fully qualified, the closing semicolon; print and non-print
@@ -172,13 +172,52 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   and DATAFIELD in an ON-unit (subtask 5), so nothing half-built reaches
   the IR. "STRING with NAME" needs nothing of sema: GET STRING DATA's
   ERROR in NAME's place is the run time's (subtask 5).
+- **2026-12-02:** Subtask 3, PUT DATA. GOVAX$PLIRTL: a new module,
+  `plirtl_data.mar`, with `PLIG$IO_PUT_NAME(state, name, n, s1, ...,
+  sn)` (vector offset 464; GSMATCH 1,34), which keeps the name's
+  descriptor and up to eight subscripts in the statement's state (EDIT's
+  group words, which a DATA statement doesn't use), and
+  `PLIG$$DATA_NAME`, which writes `NAME(s1,...,sn)=` with its subscripts
+  in decimal. `plirtl_stream.mar`: `CTL_DATA` (bit 7); PLIG$IO_PUT,
+  BIT_ITEM, and QUOTED_ITEM now place their characters through a new
+  PLACE, which for DATA puts the name before them as one item, made on
+  the stack; a string is always quoted under DATA; PUT_TEXT takes an
+  optional count of columns kept after an item, PLACE keeping one for the
+  semicolon; PLIG$IO_END's DATA_END writes the semicolon in that column,
+  or as an item of its own when the statement wrote nothing (or when an
+  item longer than a line left no column). The name is passed as a class
+  S descriptor rather than A.8's counted string, as every other text the
+  compiler hands GOVAX$PLIRTL is. The module is in the options file,
+  BUILDPLIRTL.COM, PLI.md's build listing and routine table, and the
+  system volume's test; PCALC.EXE relinked. The IR (`ir/lowerdata.go`):
+  `ctlData`, and for each PUT DATA item, `PLIG$IO_PUT_NAME` then
+  `PLIG$IO_PUT` per scalar, in PUT LIST's order: a whole array of
+  scalars is one loop over its elements' numbers, each subscript found
+  from the number by division by the later dimensions' extents
+  (constants, or for an array whose bounds are computed what LBOUND and
+  DIMENSION read now); a structure or an array of structures is walk's
+  walk keeping each loop's subscript, inherited ones first
+  (`R.V(2,1)=`), a non-computational member left out; an element's
+  subscripts are each computed once (`sema.Shared`), for the name and
+  the address both, so `A(NEXT())` calls NEXT once. Sema's NOTIMPL for
+  PUT DATA's code is gone. The corpus program `testdata/pli/dataput.pli`
+  (`.out` worked by hand, `.type` for the non-print file) passes,
+  optimized and not; the rest of the corpus unchanged. Settled here,
+  unconfirmed: the value follows the `=` with nothing between, as IBM's
+  stated form `name=value-of-variable` (302) has it, a number keeping its
+  conversion's leading blanks (so a FIXED BINARY(31) is
+  `I=            22`, 14 characters after the `=`: A.5's example, with
+  13, miscounted FIXED DECIMAL(11)'s p+3) and a string none
+  (`C='it''s'`, not IBM's typeset `Z= 'ABC'`); a kept column moves to the
+  next line an item that would have ended exactly at the line's end.
 
 ## Where things stand
 
-Subtask 2 (the front end) is done: DATA, its checks and name table,
-NAME, and DATAFIELD are analyzed, with NOTIMPL standing in for their
-code. Subtask 3, PUT DATA, is next: it removes PUT's NOTIMPL, and the
-IR's `stream` learns `DataMode` (it has only LIST and EDIT now).
+Subtasks 2 and 3 are done: DATA, its checks and name table, NAME, and
+DATAFIELD are analyzed, and PUT DATA compiles and runs. Subtask 4, GET
+DATA with a list, is next: `plirtl_data.mar`'s scanner and
+`PLIG$IO_GET_NAME`, the compiled table and dispatch, and the removal of
+sema's NOTIMPL for GET DATA's code.
 
 # Part A — the survey (2026-12-01)
 

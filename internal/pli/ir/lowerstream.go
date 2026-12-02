@@ -29,6 +29,7 @@ const (
 	ctlSkip   = 1 << 4 // SKIP
 	ctlLine   = 1 << 5 // LINE
 	ctlPage   = 1 << 6 // PAGE
+	ctlData   = 1 << 7 // DATA (lowerdata.go)
 	ctlOption = 8      // OPTIONS' bits (sema's Opt...) from here
 )
 
@@ -52,6 +53,8 @@ func (l *lowerer) stream(s *sema.Stream) {
 		control |= ctlList
 	case sema.EditMode:
 		control |= ctlEdit
+	case sema.DataMode:
+		control |= ctlData
 	}
 
 	var file Value = &Const{Value: 0, W: Long}
@@ -115,8 +118,8 @@ func (l *lowerer) stream(s *sema.Stream) {
 		routine = IOGet
 	}
 
-	outer, outerRoutine, outerField := l.ioState, l.ioRoutine, l.ioField
-	l.ioState, l.ioRoutine = state, routine
+	outer, outerRoutine, outerField, outerData := l.ioState, l.ioRoutine, l.ioField, l.ioData
+	l.ioState, l.ioRoutine, l.ioData = state, routine, s.Mode == sema.DataMode
 
 	if s.Get {
 		l.ioField = l.temporary(Temporary, 8, "a GET's field: its address and length")
@@ -124,7 +127,7 @@ func (l *lowerer) stream(s *sema.Stream) {
 
 	l.streamItems(s.Items)
 
-	l.ioState, l.ioRoutine, l.ioField = outer, outerRoutine, outerField
+	l.ioState, l.ioRoutine, l.ioField, l.ioData = outer, outerRoutine, outerField, outerData
 
 	l.add(&Call{Routine: IOEnd, Args: []Value{stateAddr()}})
 }
@@ -217,6 +220,13 @@ func (l *lowerer) streamItems(items []sema.Expr) {
 		}
 
 		held := len(l.taken)
+
+		if l.ioData && l.ioRoutine == IOPut {
+			l.putData(item)
+			l.giveBack(held)
+
+			continue
+		}
 
 		if l.ioRoutine == IOGet {
 			l.getTargets(item)

@@ -157,6 +157,10 @@ type lowerer struct {
 	ioRoutine string
 	ioField   *Slot
 
+	// ioData is whether the GET or PUT being lowered is DATA's
+	// (lowerdata.go).
+	ioData bool
+
 	ctx   *lowering
 	block *sema.Block
 

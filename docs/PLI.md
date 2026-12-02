@@ -4220,6 +4220,7 @@ $ MACRO PLIRTL_EDIT
 $ MACRO PLIRTL_RECORD
 $ MACRO PLIRTL_ENV
 $ MACRO PLIRTL_FILEBIF
+$ MACRO PLIRTL_DATA
 $ LINK/SHAREABLE=GOVAX$PLIRTL/NOSYSLIB GOVAX$PLIRTL/OPTIONS
 $ DEFINE GOVAX$PLIRTL DUA1:[WORK]GOVAX$PLIRTL.EXE
 ```
@@ -4264,6 +4265,7 @@ CALLG), so MACRO programs can call them too. So far:
 | `PLIG$NEXT_VOLUME(file)` | 440 | CALL NEXT_VOLUME. |
 | `PLIG$REWIND(file)` | 448 | CALL REWIND. |
 | `PLIG$SPACEBLOCK(file, blocks)` | 456 | CALL SPACEBLOCK. |
+| `PLIG$IO_PUT_NAME(state, name, n, s1, ..., sn)` | 464 | A PUT DATA item's name, before its `PLIG$IO_PUT`: name a descriptor of its fully qualified name, n its subscripts' count, and their values. |
 
 **Files** are GOVAX$PLIRTL's file control blocks, one per file, made at
 its first opening and kept; [chapter 10](#10-stream-input-and-output)

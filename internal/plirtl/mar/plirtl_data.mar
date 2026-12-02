@@ -1,0 +1,122 @@
+	.TITLE	PLIRTL_DATA - GET DATA and PUT DATA
+	.IDENT	/V1.0/
+;
+; Data-directed transmission (docs/planning/PHASE-134 - PLI GET and PUT
+; DATA.md), govax's extension from IBM's PL/I: each value in the stream
+; travels with its variable's name, as an assignment,
+;
+;	A=          3 S.X='ab' S.Y(1)= 2.50000E+00;
+;
+; A compiled PUT DATA is a PUT LIST (PLIRTL_STREAM) with
+; PLIG$IO_PUT_NAME before each item: it gives the item's fully qualified
+; name, which the compiler keeps in its constant data, and the subscripts
+; of the element, if any, which this module keeps in the statement's
+; state. PLIG$IO_PUT then writes the name, the subscripts in parentheses,
+; and an equals sign before the value's characters, as one item
+; (PLIRTL_STREAM's PLACE); PLIG$IO_END writes the semicolon after the
+; last.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields
+	$SSDEF				; SS$_NORMAL
+
+;
+; PLIRTL_STREAM's statement state, and the part of it a DATA statement
+; uses here (what EDIT's groups use in an EDIT statement, which a DATA
+; statement isn't).
+;
+ST_DNAME	= 32			; the item's name, a descriptor's address
+ST_DSUBS	= 36			; how many subscripts it has
+ST_DSUB		= 40			; and they, longwords
+MAX_SUBS	= 8			; the most a VAX-11 PL/I array has
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$IO_PUT_NAME(state, name, n, s1, ..., sn)
+;
+; The next PUT DATA item's name: name a class S descriptor of its fully
+; qualified name, n how many subscripts the element has (0 for a scalar),
+; and they, longwords, by value. Kept in the state for PLIG$IO_PUT; more
+; than eight are taken as eight. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$IO_PUT_NAME,^M<R2,R3>
+	MOVL	4(AP),R0		; the state
+	MOVL	8(AP),ST_DNAME(R0)	; the name
+	MOVL	12(AP),R1		; the subscripts
+	CMPL	R1,#MAX_SUBS
+	BLEQ	5$
+	MOVL	#MAX_SUBS,R1
+5$:	MOVL	R1,ST_DSUBS(R0)
+	MOVAL	16(AP),R2		; copied into the state
+	MOVAL	ST_DSUB(R0),R3
+	BRB	20$
+10$:	MOVL	(R2)+,(R3)+
+20$:	SOBGEQ	R1,10$
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$$DATA_NAME(state, buffer)
+;
+; Writes the item's name as the stream has it, NAME, NAME(3), or
+; S.A(-1,2), then an equals sign, at buffer: no blanks, each subscript in
+; decimal with a minus sign if it is negative. Returns how many characters
+; in R0. The buffer must have room for the name, 12 characters for each
+; subscript, and 3 more.
+;
+	.ENTRY	PLIG$$DATA_NAME,^M<R2,R3,R4,R5,R6,R7>
+	MOVL	4(AP),R6		; the state
+	MOVL	8(AP),R7		; the buffer
+	MOVL	ST_DNAME(R6),R0		; the name
+	MOVZWL	DSC$W_LENGTH(R0),R1
+	MOVC3	R1,@DSC$A_POINTER(R0),(R7) ; leaves R3 past it
+	MOVL	R3,R7
+	MOVL	ST_DSUBS(R6),R4		; the subscripts
+	BEQL	40$
+	MOVB	#^A/(/,(R7)+
+	MOVAL	ST_DSUB(R6),R5
+	BRB	20$
+10$:	MOVB	#^A/,/,(R7)+		; a comma between two
+20$:	PUSHL	R7			; DECIMAL(value, place)
+	PUSHL	(R5)+
+	CALLS	#2,DECIMAL
+	MOVL	R0,R7			; past the digits
+	SOBGTR	R4,10$
+	MOVB	#^A/)/,(R7)+
+40$:	MOVB	#^A/=/,(R7)+
+	SUBL3	8(AP),R7,R0		; how many
+	RET
+
+;
+; DECIMAL(value, place)
+;
+; Writes a longword in decimal at place: a minus sign if it is negative,
+; then its digits, no blanks. Returns the address past them in R0. The
+; digits are found last first, each pushed on the stack as a byte, then
+; copied off it in order; RET puts the stack back.
+;
+DECIMAL:
+	.WORD	^M<R2,R3,R4>
+	MOVL	4(AP),R2		; the value
+	MOVL	8(AP),R3		; the place
+	TSTL	R2
+	BGEQ	5$
+	MOVB	#^A/-/,(R3)+		; negative: a sign, then its magnitude
+	MNEGL	R2,R2
+5$:	MOVL	SP,R4			; the digits go below here
+10$:	DIVL3	#10,R2,R0		; the value over 10
+	MULL3	#10,R0,R1
+	SUBL3	R1,R2,R1		; the last digit
+	ADDB3	#^A/0/,R1,-(SP)
+	MOVL	R0,R2			; the rest
+	BNEQ	10$
+20$:	MOVB	(SP)+,(R3)+		; the digits, first first
+	CMPL	SP,R4
+	BLSSU	20$
+	MOVL	R3,R0
+	RET
+
+	.END

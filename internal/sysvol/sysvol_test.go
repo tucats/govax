@@ -202,7 +202,7 @@ func TestFileTable(t *testing.T) {
 		Sources + "FTN_VECTOR.MAR", Sources + "FTNRTL.OPT", Sources + "BUILDFTN.COM",
 		SysLib + "GOVAX$PLIRTL.EXE",
 		Sources + "PLIRTL_VECTOR.MAR", Sources + "PLIRTL_CONTROL.MAR", Sources + "PLIRTL_STREAM.MAR", Sources + "PLIRTL_CONVERT.MAR",
-		Sources + "PLIRTL_BITS.MAR", Sources + "PLIRTL_PICTURE.MAR", Sources + "PLIRTL_STRING.MAR", Sources + "PLIRTL_STORAGE.MAR", Sources + "PLIRTL_CONDITION.MAR", Sources + "PLIRTL_GOTO.MAR", Sources + "PLIRTL_FILE.MAR", Sources + "PLIRTL_PRINT.MAR", Sources + "PLIRTL_GETLIST.MAR", Sources + "PLIRTL_EDIT.MAR", Sources + "PLIRTL_RECORD.MAR", Sources + "PLIRTL_ENV.MAR", Sources + "PLIRTL_FILEBIF.MAR",
+		Sources + "PLIRTL_BITS.MAR", Sources + "PLIRTL_PICTURE.MAR", Sources + "PLIRTL_STRING.MAR", Sources + "PLIRTL_STORAGE.MAR", Sources + "PLIRTL_CONDITION.MAR", Sources + "PLIRTL_GOTO.MAR", Sources + "PLIRTL_FILE.MAR", Sources + "PLIRTL_PRINT.MAR", Sources + "PLIRTL_GETLIST.MAR", Sources + "PLIRTL_EDIT.MAR", Sources + "PLIRTL_RECORD.MAR", Sources + "PLIRTL_ENV.MAR", Sources + "PLIRTL_FILEBIF.MAR", Sources + "PLIRTL_DATA.MAR",
 		Sources + "GOVAX$PLIRTL.OPT", Sources + "BUILDPLIRTL.COM",
 		Sources + "KERNEL.ASM", Sources + "SSDEF.ASM", Sources + "BUILDSTARLET.COM",
 	} {
