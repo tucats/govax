@@ -183,6 +183,7 @@ govax's `testdata/pli` directory use all of it.
 ```text
 PLI source[{,|+}...] [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]]
     [/[NO]LIST[=file]] [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE]
+    [/[NO]CHECK[=(option,...)]]
     [/VARIANT[=string]] [/[NO]G_FLOAT] [/[NO]OPTIMIZE]
 ```
 
@@ -229,6 +230,11 @@ the type `MAR`, in the default directory.
   compiler's messages off the terminal, leaving them to the listing.
 - **`/CROSS_REFERENCE`** adds each block's cross reference to the
   listing's storage map; it implies `/LIST` and `/SHOW=MAP`.
+- **`/CHECK`** (or `/CHECK=BOUNDS`, `/CHECK=ALL`) has the program check
+  each subscript it computes against its dimension's bounds, and each
+  SUBSTR's start and length against its string, raising ERROR when one
+  is outside ([16.3](#163-check)). `/NOCHECK`, the default, checks
+  nothing, `/CHECK=NONE` too.
 - **`/VARIANT=string`** is the value the preprocessor's `VARIANT()`
   returns, so one source can be compiled in variants ([chapter
   4](#4-source-text-and-the-preprocessor)). An unquoted value is in
@@ -2767,6 +2773,8 @@ the cause as a second message, as VAX-11 PL/I's run-time library does
 | `PLI$_NOVIRMEM` | ALLOCATE found no storage |
 | `PLI$_CNVERR` | a string that isn't a number, or a character that isn't a bit, converted; characters a picture couldn't have made |
 | `PLI$_CVTPICERR` | a value a picture can't show |
+| `PLI$_SUBRANGE1` to `8` | under `/CHECK`, the first to eighth subscript is outside its dimension's bounds (`PLI$_SUBRANGE` past the eighth) |
+| `PLI$_SUBSTR2`, `PLI$_SUBSTR3` | under `/CHECK`, SUBSTR's start, or its length, is outside its string |
 | `GOVAX-I-NOGENERATION` (`%X0FFF8013`) | a CONTROLLED variable used or freed with no generation |
 | `GOVAX-I-FREENULL` (`%X0FFF801B`) | FREE of a null pointer |
 
@@ -4299,8 +4307,36 @@ Cross reference for Procedure SHAPES, on line 1  (D declared, A assigned, a blan
   SHOW    entry            14D  11
 ```
 
-*(Still to come in this chapter: `/CHECK`, and the debugger on PL/I
-programs.)*
+### 16.3 /CHECK
+
+Without `/CHECK`, a subscript outside its array's bounds, or a SUBSTR
+outside its string, reaches whatever storage is there, as the manual
+allows. Compiled with `/CHECK`, the program checks each one it computes
+when it runs (a constant subscript out of range is a compile-time
+error anyway), and raises ERROR with ONCODE saying which:
+
+- **`PLI$_SUBRANGEn`**, n the dimension (1 to 8): a subscript outside
+  its bounds, an array with `*` bounds checked against its argument's.
+- **`PLI$_SUBSTR2`**: SUBSTR(s, i, j)'s i isn't between 1 and LENGTH(s)+1
+  (i just past the end gives an empty string).
+- **`PLI$_SUBSTR3`**: j is negative, or runs past s's end (more than
+  LENGTH(s)-i+1).
+
+An ERROR ON-unit can name the cause and go on (9.7); without one the
+program ends with the condition's messages and a traceback naming the
+line. The checks cost a few instructions each, so `/CHECK` is for
+finding a fault, the usual build left without it. The MACRO file's
+header says when they are in.
+
+```pli
+DECLARE PLI$_SUBRANGE1 GLOBALREF FIXED BINARY(31) VALUE;
+ON ERROR BEGIN;
+    IF ONCODE() = PLI$_SUBRANGE1 THEN PUT SKIP LIST('no such entry:', I);
+    GOTO NEXT;
+END;
+```
+
+*(Still to come in this chapter: the debugger on PL/I programs.)*
 
 ## 17. Differences from VAX-11 PL/I
 

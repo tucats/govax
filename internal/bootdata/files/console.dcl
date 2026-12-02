@@ -1100,7 +1100,10 @@ grammar console
     ! options: what the listing holds, and with NOTERMINAL, no messages on
     ! SYS$OUTPUT (docs/planning/PHASE-132 - PLI compiler usability.md).
     ! CROSS_REFERENCE is /[NO]CROSS_REFERENCE: each block's cross reference
-    ! in the listing, implying /LIST and /SHOW=MAP.
+    ! in the listing, implying /LIST and /SHOW=MAP. CHECK is
+    ! /[NO]CHECK[=(ALL,NONE,[NO]BOUNDS)]: subscripts and SUBSTR's arguments
+    ! checked when the program runs, a failure ERROR with ONCODE
+    ! PLI$_SUBRANGEn, SUBSTR2, or SUBSTR3.
     ! Each later qualifier arrives with the phase that needs it.
     !
     verb pli/id=3400
@@ -1133,6 +1136,9 @@ grammar console
                     /type=$any/list             -
                     /default=""
         qualifier   cross_reference/id=3411
+        qualifier   check/id=3412               -
+                    /type=$any/list             -
+                    /default=""
 
     !
     ! govax-native extension (docs/PHASE-30.md, internal/console +

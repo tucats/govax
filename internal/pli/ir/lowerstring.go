@@ -171,16 +171,7 @@ func (l *lowerer) concat(e *sema.Concat) Text {
 // or the rest of s.
 func (l *lowerer) substr(e *sema.Substr) Text {
 	s := l.textOf(e.String)
-
-	// skip is i-1, how far into s the substring starts: a constant, or a
-	// temporary when j is to be computed from it too.
-	var skip Value
-
-	if c, ok := e.Start.(*sema.Const); ok {
-		skip = &Const{Value: constValue(c) - 1, W: Long}
-	} else {
-		skip = l.heldLength(&Op{Kind: Sub, Left: l.long(e.Start), Right: &Const{Value: 1, W: Long}})
-	}
+	skip, j := l.substrArgs(e, lengthValue(s))
 
 	at := after(s.At, skip)
 
@@ -195,11 +186,39 @@ func (l *lowerer) substr(e *sema.Substr) Text {
 	case !e.T.Varying:
 		return Text{At: at, Length: e.T.Length}
 	case e.Length != nil:
-		return Text{At: at, Length: room, Len: l.heldLength(l.long(e.Length))}
+		return Text{At: at, Length: room, Len: j}
 	}
 
 	// SUBSTR(s, i): the rest of s, its length less i-1.
 	return Text{At: at, Length: room, Len: l.heldLength(&Op{Kind: Sub, Left: lengthValue(s), Right: skip})}
+}
+
+// substrArgs are SUBSTR(s, i, j)'s i-1 (skip), how far into s the
+// substring starts, and j, its length (nil if not written), each a
+// constant or held in a temporary, as the substring's place and length
+// use them; length is s's length. Under /CHECK they are checked against
+// it (lowercheck.go). A j a fixed result's type gives is computed only
+// when it is checked.
+func (l *lowerer) substrArgs(e *sema.Substr, length Value) (skip, j Value) {
+	if c, ok := e.Start.(*sema.Const); ok {
+		skip = &Const{Value: constValue(c) - 1, W: Long}
+	} else {
+		skip = l.heldLength(&Op{Kind: Sub, Left: l.long(e.Start), Right: &Const{Value: 1, W: Long}})
+	}
+
+	if e.Length != nil && (e.T.Varying || l.checking()) {
+		if c, ok := e.Length.(*sema.Const); ok && !e.T.Varying {
+			j = &Const{Value: constValue(c), W: Long}
+		} else {
+			j = l.heldLength(l.long(e.Length))
+		}
+	}
+
+	if l.checking() {
+		l.checkSubstr(skip, j, length)
+	}
+
+	return skip, j
 }
 
 // stringLength is LENGTH(s) of a string whose length is found when the

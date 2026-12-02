@@ -119,6 +119,7 @@ type pliFlags struct {
 	listFile string // --list-file: /LIST=
 	show     string // --show: /SHOW=(...)
 	crossRef bool   // --cross-reference: /CROSS_REFERENCE
+	check    string // --check: /CHECK=(...)
 }
 
 // macroFlags are the macro subcommand's options, which become the MACRO
@@ -435,6 +436,16 @@ var pliGrammar = []cli.Option{
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.crossRef = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "check",
+		Description: "What the compiled code checks (/CHECK=): all, none, [no]bounds, separated by commas",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.check, _ = c.String("check")
 
 			return nil
 		},
@@ -1313,6 +1324,10 @@ func pliCommand(sources []string, f pliFlags) string {
 
 	if f.crossRef {
 		command += "/CROSS_REFERENCE"
+	}
+
+	if f.check != "" {
+		command += "/CHECK=(" + f.check + ")"
 	}
 
 	return command

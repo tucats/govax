@@ -18,7 +18,7 @@ import (
 //
 //	PLI source[+source...][+library/LIBRARY][,...][/HOST]
 //	    [/[NO]OBJECT[=file]] [/[NO]MACRO[=file]] [/[NO]LIST[=file]]
-//	    [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE]
+//	    [/SHOW[=(option,...)]] [/[NO]CROSS_REFERENCE] [/[NO]CHECK[=option]]
 //	    [/VARIANT[=string]] [/[NO]G_FLOAT]
 //	    [/[NO]OPTIMIZE]
 //
@@ -102,6 +102,25 @@ type PLIOptions struct {
 	// in the listing. It implies /LIST and /SHOW=MAP, as the 1983
 	// manual's 3.2 has /MACHINE_CODE imply /LIST (govax's reading).
 	CrossReference bool
+
+	// Check is /CHECK's keywords if CheckGiven says it was given (none
+	// for /CHECK alone, which is ALL); /NOCHECK, the default, is neither.
+	Check      []string
+	CheckGiven bool
+}
+
+// checkBounds is whether /CHECK asks for BOUNDS, or CLI_PLIKEYWORD.
+func (opts PLIOptions) checkBounds() (bool, error) {
+	if !opts.CheckGiven {
+		return false, nil
+	}
+
+	on, err := pli.CheckKeywords(opts.Check)
+	if err != nil {
+		return false, vmserrors.New(vmserrors.CLI_PLIKEYWORD, err.Error())
+	}
+
+	return on, nil
 }
 
 // listingShow is what /SHOW asks for, or CLI_PLIKEYWORD if it has a
@@ -154,6 +173,10 @@ func (c *Context) PLI(opts PLIOptions) (err error) {
 	defer func() { err = openFailure(err, "PLIG-F", false) }()
 
 	if _, err := opts.listingShow(); err != nil {
+		return err
+	}
+
+	if _, err := opts.checkBounds(); err != nil {
 		return err
 	}
 
@@ -295,7 +318,8 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		listLoc = loc
 	}
 
-	show, _ := opts.listingShow() // checked by PLI
+	show, _ := opts.listingShow()   // checked by PLI
+	bounds, _ := opts.checkBounds() // so is this
 
 	for i := range files {
 		files[i].Revised = c.revisionDate(files[i].Handle)
@@ -313,6 +337,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		List:           list,
 		Show:           show,
 		CrossReference: opts.CrossReference,
+		CheckBounds:    bounds,
 	}, files)
 
 	// /SHOW=NOTERMINAL leaves the messages to the listing.

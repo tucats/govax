@@ -85,7 +85,7 @@ From Part A's A.9, as reviewed.
    DICTIONARY, STATISTICS; `/LIST` the default in batch. (done 2026-12-01)
 5. **`/SHOW=TRACE` and `EXPANSION`**: the preprocessor's replacement lines. (done 2026-12-01)
 6. **The storage map and `/CROSS_REFERENCE`** (Decision 6). (done 2026-12-01)
-7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`).
+7. **`/CHECK`** (Decision 4; ONCODE `PLI$_SUBRANGEn`). (done 2026-12-01)
 8. **`/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.**
 9. **`/DEBUG`'s table** (Decision 7): the shared leaf, PL/I's records,
    written under /DEBUG.
@@ -311,6 +311,33 @@ From Part A's A.9, as reviewed.
   - **Tests**: `TestStorageMap`, `TestCrossReference`, `TestPLIListing`'s
     `/CROSS_REFERENCE` case, `TestDispatch_pli`, `TestPLICommand`.
   - **Docs**: PLI.md's 3 and 16.2, HELP PLI, MANUAL.md.
+- **2026-12-01:** Subtask 7, `/CHECK`.
+  - **IR** (`ir/lowercheck.go`, `ir.Options.CheckBounds`): each computed
+    subscript is held in a temporary and compared with its dimension's
+    bounds (`When` of an `Or` of two `Cmp`s, then `PLIG$ERROR(code)`),
+    in `elemMem` (now lowering each subscript once, before its two
+    possible layouts), `bitElem`, and `starElem` (the bounds read from
+    the descriptor, as `starBound` reads them). SUBSTR's arguments are
+    lowered once by `substrArgs`, shared by character and bit strings,
+    which checks `0 <= i-1 <= LENGTH(s)` and `0 <= j <= LENGTH(s)-(i-1)`;
+    without `/CHECK` the code is as before (a fixed result's j still not
+    computed, a VARYING one's still held).
+  - **GOVAX$PLIRTL**: `PLIG$ERROR`'s codes 10 to 17 (`PLI$_SUBRANGE1`
+    to `8`), 18 and 19 (`PLI$_SUBSTR2`, `SUBSTR3`), and 20
+    (`PLI$_SUBRANGE`, a ninth or later subscript; VAX-11 PL/I allows
+    eight dimensions, govax doesn't limit them). No new entry, so
+    GSMATCH is unchanged.
+  - **The command**: `/[NO]CHECK[=(ALL,NONE,[NO]BOUNDS)]` (id 3412),
+    `pli.CheckKeywords`, `CLI_PLIKEYWORD` for a bad one; the MACRO
+    header says when the checks are in; `govax pli --check`.
+  - **Not done**: the optimizer doesn't remove a check it could prove
+    holds (Part A's A.5 allowed it); REFER'd and CONTROLLED arrays'
+    bounds are constants in sema's layout, so are checked as such.
+  - **Tests**: the variants corpus's `checks` (built `/CHECK` and
+    `/CHECK=BOUNDS/NOOPTIMIZE`), `TestCheckKeywords`, `TestPLIListing`'s
+    `/CHECK=OVERFLOW`, `TestPLICommand`.
+  - **Docs**: PLI.md's 3, 9.7, and 16.3, HELP PLI, MANUAL.md, the
+    corpus README.
 
 # Part A — the survey (2026-12-01)
 

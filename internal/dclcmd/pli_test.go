@@ -691,4 +691,9 @@ func TestPLIListing(t *testing.T) {
 	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIKEYWORD {
 		t.Errorf("/SHOW=BOGUS: %v", err)
 	}
+
+	err = c.PLI(PLIOptions{Sources: FortranSources("METRIC"), Check: []string{"OVERFLOW"}, CheckGiven: true})
+	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIKEYWORD {
+		t.Errorf("/CHECK=OVERFLOW: %v", err)
+	}
 }

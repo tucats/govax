@@ -367,14 +367,7 @@ func (l *lowerer) longOp(e sema.Expr) bitStr {
 // them, or the rest of s; no move (as a character string's, lowerstring.go).
 func (l *lowerer) bitSubstr(e *sema.Substr) bitStr {
 	s := l.bitsOf(e.String)
-
-	var skip Value
-
-	if c, ok := e.Start.(*sema.Const); ok {
-		skip = &Const{Value: constValue(c) - 1, W: Long}
-	} else {
-		skip = l.heldLength(&Op{Kind: Sub, Left: l.long(e.Start), Right: &Const{Value: 1, W: Long}})
-	}
+	skip, j := l.substrArgs(e, s.size())
 
 	at := bitAt(s.At, skip)
 
@@ -387,7 +380,7 @@ func (l *lowerer) bitSubstr(e *sema.Substr) bitStr {
 	case !e.T.Varying:
 		return bitStr{At: at, Length: e.T.Length}
 	case e.Length != nil:
-		return bitStr{At: at, Length: room, Len: l.heldLength(l.long(e.Length))}
+		return bitStr{At: at, Length: room, Len: j}
 	}
 
 	return bitStr{At: at, Length: room, Len: l.heldLength(&Op{Kind: Sub, Left: s.size(), Right: skip})}

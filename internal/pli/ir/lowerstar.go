@@ -147,7 +147,21 @@ func (l *lowerer) starElem(e *sema.Elem) Mem {
 	var index Value
 
 	for k, sub := range e.Subscripts {
-		term := Value(&Op{Kind: Mul, Left: l.long(sub), Right: &Load{From: l.at(info.strides[k]), W: Long}})
+		v := l.long(sub)
+
+		if l.checking() {
+			// The bounds are the argument's, in its descriptor after the
+			// multipliers (starBound).
+			n := len(e.Sym.Array.Bounds)
+			lower, upper := l.at(info.desc), l.at(info.desc)
+			lower.Deferred, lower.Offset = true, dscM1+4*n+8*k
+			upper.Deferred, upper.Offset = true, dscM1+4*n+8*k+4
+
+			v = l.checkedLong(v, "a subscript")
+			l.checkRange(v, &Load{From: lower, W: Long}, &Load{From: upper, W: Long}, subrangeCode(k))
+		}
+
+		term := Value(&Op{Kind: Mul, Left: v, Right: &Load{From: l.at(info.strides[k]), W: Long}})
 		if index == nil {
 			index = term
 		} else {

@@ -1,0 +1,94 @@
+/* /CHECK=BOUNDS (the 1983 manual's 3.2): a subscript outside its
+   dimension's bounds, or a SUBSTR's start or length outside its string,
+   is the ERROR condition, ONCODE naming which: PLI$_SUBRANGEn for the
+   n-th subscript, PLI$_SUBSTR2 and PLI$_SUBSTR3 for SUBSTR's second and
+   third arguments. An ERROR ON-unit names each and goes on by a GOTO to
+   the next step. In range, nothing is said: the first element, the last,
+   a start just past a string's end (an empty substring), a length that
+   reaches it. */
+CHECKS: PROCEDURE OPTIONS(MAIN);
+    DECLARE A(3) FIXED BINARY(31), M(2:4, 5) FIXED BINARY(15);
+    DECLARE B(8) BIT(1);
+    DECLARE S CHARACTER(5) INITIAL('ABCDE');
+    DECLARE V CHARACTER(10) VARYING INITIAL('XYZ');
+    DECLARE T CHARACTER(5) VARYING;
+    DECLARE BITS BIT(6) INITIAL('101100'B);
+    DECLARE (I, J, K) FIXED BINARY(31);
+    DECLARE (PLI$_SUBRANGE1, PLI$_SUBRANGE2, PLI$_SUBSTR2, PLI$_SUBSTR3)
+        GLOBALREF FIXED BINARY(31) VALUE;
+
+    ON ERROR BEGIN;
+        IF ONCODE() = PLI$_SUBRANGE1 THEN PUT SKIP LIST('SUBRANGE1');
+        IF ONCODE() = PLI$_SUBRANGE2 THEN PUT SKIP LIST('SUBRANGE2');
+        IF ONCODE() = PLI$_SUBSTR2 THEN PUT SKIP LIST('SUBSTR2');
+        IF ONCODE() = PLI$_SUBSTR3 THEN PUT SKIP LIST('SUBSTR3');
+        K = K + 1;
+        GOTO STEP(K);
+    END;
+
+    K = 1;
+    I = 1;
+    A(I) = 7;
+    I = 3;
+    A(I) = 8;
+    PUT SKIP LIST('A(1) and A(3) in range');
+    I = 4;
+    A(I) = 1;
+    PUT SKIP LIST('not reached');
+STEP(2):
+    I = 4;
+    J = 6;
+    M(I, J) = 1;
+    PUT SKIP LIST('not reached');
+STEP(3):
+    I = 1;
+    M(I, 1) = 1;
+    PUT SKIP LIST('not reached');
+STEP(4):
+    I = 9;
+    B(I) = '1'B;
+    PUT SKIP LIST('not reached');
+STEP(5):
+    I = 0;
+    CALL SUM(A);
+    PUT SKIP LIST('not reached');
+STEP(6):
+    I = 2;
+    J = 4;
+    T = SUBSTR(S, I, J);
+    PUT SKIP LIST(T);
+    I = 6;
+    T = SUBSTR(S, I);
+    IF LENGTH(T) = 0 THEN PUT SKIP LIST('SUBSTR(S, 6) is empty');
+    I = 7;
+    T = SUBSTR(S, I, 1);
+    PUT SKIP LIST('not reached');
+STEP(7):
+    I = 2;
+    J = 5;
+    T = SUBSTR(S, I, J);
+    PUT SKIP LIST('not reached');
+STEP(8):
+    I = 0;
+    T = SUBSTR(V, I);
+    PUT SKIP LIST('not reached');
+STEP(9):
+    J = -1;
+    T = SUBSTR(V, 1, J);
+    PUT SKIP LIST('not reached');
+STEP(10):
+    I = 4;
+    J = 3;
+    IF SUBSTR(BITS, I, J) = '100'B THEN PUT SKIP LIST('SUBSTR(BITS, 4, 3) in range');
+    J = 4;
+    IF SUBSTR(BITS, I, J) = '1000'B THEN PUT SKIP LIST('not reached');
+    PUT SKIP LIST('not reached');
+STEP(11):
+    PUT SKIP LIST('done');
+
+/* SUM reaches an array with * bounds through its descriptor. */
+SUM: PROCEDURE(X);
+    DECLARE X(*) FIXED BINARY(31);
+    X(I) = 0;
+END SUM;
+END CHECKS;

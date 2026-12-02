@@ -66,6 +66,10 @@ type Options struct {
 	// CrossReference is /CROSS_REFERENCE: the listing has each block's
 	// cross reference.
 	CrossReference bool
+
+	// CheckBounds is /CHECK=BOUNDS: subscripts and SUBSTR's arguments are
+	// checked when the program runs (ir.Options; CheckKeywords).
+	CheckBounds bool
 }
 
 // File is a source file to compile.
@@ -239,7 +243,7 @@ func lowerProgram(prog *sema.Program, opts Options, messages *diag.List, stats *
 		}
 	}()
 
-	lowered = ir.LowerWith(prog, ir.Options{Optimize: opts.Optimize})
+	lowered = ir.LowerWith(prog, ir.Options{Optimize: opts.Optimize, CheckBounds: opts.CheckBounds})
 
 	for _, r := range lowered.Routines {
 		if err := ir.Check(r); err != nil {
@@ -308,6 +312,10 @@ func writeHeader(w *macgen.Writer, opts Options, files []File, module string) {
 
 	if opts.Optimize {
 		w.Comment("Optimized by /OPTIMIZE's passes: " + strings.Join(opt.Names(), ", "))
+	}
+
+	if opts.CheckBounds {
+		w.Comment("Subscripts and SUBSTR's arguments checked (/CHECK=BOUNDS)")
 	}
 
 	w.Comment("")

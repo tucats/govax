@@ -45,6 +45,11 @@ type Options struct {
 	// whole bit array of one value filled a byte at a time (fillBits), and
 	// S = S || x appended where S's characters end (appendInPlace).
 	Optimize bool
+
+	// CheckBounds is /CHECK=BOUNDS: each computed subscript and each
+	// SUBSTR's start and length is checked when the program runs
+	// (lowercheck.go).
+	CheckBounds bool
 }
 
 // LowerWith is Lower, with the choices given.

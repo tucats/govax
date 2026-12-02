@@ -420,6 +420,17 @@
    ends.
 
 2 Qualifiers
+/CHECK
+
+      /[NO]CHECK[=(option[,...])]
+
+   Has the program check, when it runs, each subscript it computes
+   against its dimension's bounds and each SUBSTR's start and length
+   against its string.  One outside raises ERROR, ONCODE being
+   PLI$_SUBRANGEn (n the dimension), PLI$_SUBSTR2 (the start), or
+   PLI$_SUBSTR3 (the length).  The options are BOUNDS, NOBOUNDS, ALL,
+   and NONE; /CHECK alone is /CHECK=ALL.  The default is /NOCHECK.
+
 /CROSS_REFERENCE
 
       /[NO]CROSS_REFERENCE

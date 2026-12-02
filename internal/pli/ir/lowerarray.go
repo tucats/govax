@@ -72,6 +72,16 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 		}
 	}
 
+	// Each computed subscript is lowered once, and checked under /CHECK,
+	// before build lays out the place (which it may do twice).
+	subs := make([]Value, len(e.Subscripts))
+
+	for i, sub := range e.Subscripts {
+		if _, ok := sub.(*sema.Const); !ok {
+			subs[i] = l.checkedSubscript(l.long(sub), i, arr.Bounds[i].Lower, arr.Bounds[i].Upper)
+		}
+	}
+
 	build := func(fromOrigin bool) (int64, Value) {
 		var offset int64
 
@@ -95,7 +105,7 @@ func (l *lowerer) elemMem(e *sema.Elem) Mem {
 				continue
 			}
 
-			term := l.long(sub)
+			term := subs[i]
 			if lower != 0 {
 				term = &Op{Kind: Sub, Left: term, Right: &Const{Value: lower, W: Long}}
 			}
@@ -155,7 +165,7 @@ func (l *lowerer) bitElem(e *sema.Elem, m Mem) Mem {
 			continue
 		}
 
-		var term Value = l.long(sub)
+		var term Value = l.checkedSubscript(l.long(sub), i, arr.Bounds[i].Lower, arr.Bounds[i].Upper)
 		if stride != 1 {
 			term = &Op{Kind: Mul, Left: term, Right: &Const{Value: stride, W: Long}}
 		}

@@ -102,6 +102,14 @@ VERSION_LEN	= .-VERSION_TEXT
 ;	8	PLI$_CNVERR: a character that isn't part of a number, or not a
 ;		bit, in a conversion; characters a picture can't have made
 ;	9	PLI$_CVTPICERR: a value a picture can't show
+;	10-17	PLI$_SUBRANGE1 to 8: under /CHECK, the n-th subscript (n the
+;		code less 9) is outside its dimension's bounds
+;	18	PLI$_SUBSTR2: under /CHECK, SUBSTR's start is outside its
+;		string
+;	19	PLI$_SUBSTR3: under /CHECK, SUBSTR's length runs past its
+;		string's end, or is negative
+;	20	PLI$_SUBRANGE: under /CHECK, a subscript past the eighth is
+;		outside its bounds
 ;
 ; None of these lets the program go on where it was: if an ON-unit ends
 ; normally, the image exits with PLI$_ERROR as its status (unconfirmed;
@@ -129,7 +137,18 @@ ERROR_CAUSES:				; the cause, by code from 1
 	.LONG	GOVAX_FREENULL
 	.LONG	PLI$_CNVERR
 	.LONG	PLI$_CVTPICERR
-ERROR_COUNT	= 9
+	.LONG	PLI$_SUBRANGE1		; 10 to 17: /CHECK's subscripts
+	.LONG	PLI$_SUBRANGE2		;  (docs/planning/PHASE-132 - PLI
+	.LONG	PLI$_SUBRANGE3		;  compiler usability.md, Decision 4)
+	.LONG	PLI$_SUBRANGE4
+	.LONG	PLI$_SUBRANGE5
+	.LONG	PLI$_SUBRANGE6
+	.LONG	PLI$_SUBRANGE7
+	.LONG	PLI$_SUBRANGE8
+	.LONG	PLI$_SUBSTR2		; 18, 19: /CHECK's SUBSTR
+	.LONG	PLI$_SUBSTR3
+	.LONG	PLI$_SUBRANGE		; 20: a ninth or later subscript
+ERROR_COUNT	= 20
 
 	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
 
