@@ -70,11 +70,10 @@ func TestPLIStream(t *testing.T) {
 			}
 
 			shareFindRun(t, d, "PLI "+name)
-			shareFindRun(t, d, "MACRO "+name)
 			shareFindRun(t, d, "LINK "+name)
 
 			if out := buf.String(); out != "" {
-				t.Fatalf("PLI, MACRO, and LINK said:\n%s", out)
+				t.Fatalf("PLI and LINK said:\n%s", out)
 			}
 		}
 

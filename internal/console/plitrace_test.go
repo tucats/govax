@@ -27,12 +27,13 @@ END TRACED;
 `
 
 // TestPLITracebackLines holds a PL/I program's traceback to VAX-11 PL/I's
-// names and its PL/I lines: compiled and assembled the usual way (the
-// object's traceback records carry them, internal/asm/compilerline.go), and
-// assembled and linked /DEBUG and run /NODEBUG (the MACRO file's lines and
-// routines, mapped through its comments by the machine). Assembled /DEBUG
-// and linked without it, the image keeps no line table and no source to map
-// through, so the routines keep their MACRO names and have no lines.
+// names and its PL/I lines: compiled to an object the usual way, or to a
+// MACRO file MACRO assembles (the object's traceback records carry them,
+// internal/asm/compilerline.go); and assembled and linked /DEBUG and run
+// /NODEBUG (the MACRO file's lines and routines, mapped through its comments
+// by the machine). Assembled /DEBUG and linked without it, the image keeps
+// no line table and no source to map through, so the routines keep their
+// MACRO names and have no lines.
 func TestPLITracebackLines(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -55,10 +56,11 @@ func TestPLITracebackLines(t *testing.T) {
 		run      string
 		want     map[string]string
 	}{
-		{"usual", []string{"PLI TRACED", "MACRO TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
-		{"no optimizing", []string{"PLI/NOOPTIMIZE TRACED", "MACRO TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
-		{"debug", []string{"PLI/NOOPTIMIZE TRACED", "MACRO/DEBUG TRACED", "LINK/DEBUG TRACED"}, "RUN/NODEBUG TRACED", withLines},
-		{"debug object, plain link", []string{"PLI/NOOPTIMIZE TRACED", "MACRO/DEBUG TRACED", "LINK TRACED"}, "RUN TRACED", macroNames},
+		{"usual", []string{"PLI TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
+		{"no optimizing", []string{"PLI/NOOPTIMIZE TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
+		{"by MACRO", []string{"PLI/MACRO/NOOBJECT TRACED", "MACRO TRACED", "LINK TRACED"}, "RUN TRACED", withLines},
+		{"debug", []string{"PLI/NOOPTIMIZE/MACRO/NOOBJECT TRACED", "MACRO/DEBUG TRACED", "LINK/DEBUG TRACED"}, "RUN/NODEBUG TRACED", withLines},
+		{"debug object, plain link", []string{"PLI/NOOPTIMIZE/MACRO/NOOBJECT TRACED", "MACRO/DEBUG TRACED", "LINK TRACED"}, "RUN TRACED", macroNames},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, command := range tc.commands {

@@ -157,7 +157,7 @@ END CHECKS;
 `
 }
 
-// TestPLICodeRuns compiles, assembles, links, and runs the program in both
+// TestPLICodeRuns compiles (to an object), links, and runs the program in both
 // paging modes; nothing may be said, and $STATUS must be SS$_NORMAL.
 func TestPLICodeRuns(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -172,11 +172,10 @@ func TestPLICodeRuns(t *testing.T) {
 		}
 
 		shareFindRun(t, d, "PLI CHECKS")
-		shareFindRun(t, d, "MACRO CHECKS")
 		shareFindRun(t, d, "LINK CHECKS")
 
 		if out := buf.String(); out != "" {
-			t.Fatalf("PLI, MACRO, and LINK said:\n%s", out)
+			t.Fatalf("PLI and LINK said:\n%s", out)
 		}
 
 		if got := strings.TrimSpace(shareRun(t, d, buf, "CHECKS")); got != `$STATUS == "%X00000001"` {

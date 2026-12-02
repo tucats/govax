@@ -1080,10 +1080,14 @@ grammar console
     ! compilation, and its /HOST applies to each. Elements joined by + are
     ! one compilation, read as one text, and LIBRARY is positional, as
     ! FORTRAN's: the element is a text library that compilation's
-    ! %INCLUDE module; statements search. MACRO is /[NO]MACRO[=file]: with
-    ! no value (the empty default), or no qualifier at all, the MACRO file
-    ! is the source's name with type MAR, and /NOMACRO compiles without
-    ! writing one. VARIANT is /VARIANT[=string], the value the preprocessor's
+    ! %INCLUDE module; statements search. OBJECT is /[NO]OBJECT[=file]:
+    ! the compiler's MACRO assembled in the same command, as VAX-11 PL/I's
+    ! default (docs/planning/PHASE-132 - PLI compiler usability.md,
+    ! Decision 3); with no value (the empty default), or no qualifier at
+    ! all, the object is the source's name with type OBJ, and /NOOBJECT
+    ! writes none. MACRO is /[NO]MACRO[=file], the MACRO-32 source written
+    ! too, only when asked: with no value, the source's name with type MAR.
+    ! VARIANT is /VARIANT[=string], the value the preprocessor's
     ! VARIANT() returns (empty by default; a quoted value keeps its case).
     ! G_FLOAT is /[NO]G_FLOAT, Table 8-3's formats: FLOAT of 25 to 53
     ! bits is D_floating, or with /G_FLOAT G_floating, and only /G_FLOAT
@@ -1112,6 +1116,9 @@ grammar console
                     /default=""
         qualifier   g_float/id=3406
         qualifier   optimize/id=3407
+        qualifier   object/id=3408              -
+                    /type=$string               -
+                    /default=""
 
     !
     ! govax-native extension (docs/PHASE-30.md, internal/console +

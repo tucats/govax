@@ -105,8 +105,10 @@ type fortranFlags struct {
 // command's qualifiers (docs/planning/PHASE-119 - PLI support.md, Decision
 // 17).
 type pliFlags struct {
-	macro   string // --macro: the MACRO file's name
-	noMacro bool   // --no-macro
+	object   string // --object: the object file's name
+	noObject bool   // --no-object
+	macro    string // --macro: write the MACRO file too, of this name
+	noMacro  bool   // --no-macro
 	variant string // --variant: /VARIANT's value
 	gFloat  bool   // --g-float: /G_FLOAT
 
@@ -320,7 +322,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "pli",
-		Description:          "Compile PL/I source files into MACRO-32 source files",
+		Description:          "Compile PL/I source files into object modules (and MACRO-32 source files)",
 		OptionType:           cli.Subcommand,
 		Action:               pliCmd,
 		ParametersExpected:   -99,
@@ -392,9 +394,29 @@ var runGrammar = []cli.Option{
 // pliGrammar is the pli subcommand's own options.
 var pliGrammar = []cli.Option{
 	{
-		LongName:    "macro",
+		LongName:    "object",
 		ShortName:   "o",
-		Description: "MACRO file name (default: the source's, with type .mar)",
+		Description: "Object file name (default: the source's, with type .obj)",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			pliOpts.object, _ = c.String("object")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "no-object",
+		Description: "Write no object file (/NOOBJECT); with no --macro, only compile and report",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			pliOpts.noObject = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "macro",
+		Description: "Write the MACRO-32 source file too, of this name (/MACRO=)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.macro, _ = c.String("macro")
@@ -404,7 +426,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-macro",
-		Description: "Compile and report errors without writing a MACRO file",
+		Description: "Write no MACRO-32 source file (/NOMACRO, the default)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.noMacro = true
@@ -1202,6 +1224,13 @@ func pliCommand(sources []string, f pliFlags) string {
 	}
 
 	command := "PLI " + strings.Join(quoted, ",")
+
+	switch {
+	case f.noObject:
+		command += "/NOOBJECT"
+	case f.object != "":
+		command += "/OBJECT=" + dclQuote(f.object)
+	}
 
 	switch {
 	case f.noMacro:

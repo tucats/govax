@@ -351,6 +351,11 @@ message (an invariant every test checks), and should with VMS's MACRO
 one `.MAR` file and one object module, named for the first external
 procedure; each procedure and BEGIN block is a routine in it. `/OBJECT`
 (Phase 132) runs MACRO for the user, opt-in, as FORTRAN's does.
+*(Changed in Phase 132, its Decision 3: `/OBJECT` is the default, as
+VAX-11 PL/I's, the compiler's MACRO assembled by govax's MACRO in the
+same command; the `.MAR` file is written only with `/MACRO`. The
+invariant stands: that assembly gives no message, or it is a
+COMPILERBUG.)*
 
 **Decision 4 — the compiler is pure Go, in `internal/pli` and its
 subpackages**, one per pass, each with a `doc.go` that teaches it:
@@ -623,7 +628,10 @@ text library for `%INCLUDE`. Default type `.PLI`. Each qualifier of the
 | `/[NO]LIST`, `/SHOW`, `/[NO]CROSS_REFERENCE`, `/[NO]CHECK`, `/[NO]WARNINGS`, `/ERROR_LIMIT`, `/[NO]DEBUG`, `/[NO]MACHINE_CODE`, `/[NO]OBJECT` (runs MACRO; off by default) | 132 |
 
 `$STATUS` is the worst message's severity, and no `.MAR` file is written
-after an error. `govax pli` is the one-shot form. `HELP PLI` documents the
+after an error. *(Changed in Phase 132: `PLI file` writes the object
+by default and the `.MAR` file only with `/MACRO`; `/NOMACRO` is the
+default, and `/NOOBJECT` without `/MACRO` is check only. Nothing is
+written after an error.)* `govax pli` is the one-shot form. `HELP PLI` documents the
 command (PHASE-90's Decision 10 tests hold every qualifier to a help
 line).
 

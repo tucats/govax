@@ -164,7 +164,10 @@ func runPLIShard(t *testing.T, sources []string, paging bool, qualifiers string,
 
 			buf.Reset()
 
-			for _, command := range []string{"PLI" + qualifiers + " ", "MACRO ", "LINK "} {
+			// PLI writes the object itself (its MACRO assembled in the
+			// same command, which must say nothing of it), and LINK links
+			// it.
+			for _, command := range []string{"PLI" + qualifiers + " ", "LINK "} {
 				shareFindRun(t, d, command+upper)
 
 				expected := ""
@@ -354,8 +357,9 @@ func runPLIModule(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, pr
 	}
 
 	// Each source is built by its language's commands: a .pli compiled
-	// by PLI, a .for by FORTRAN, then assembled; a .mar only assembled.
-	builds := map[string][]string{".pli": {"PLI" + qualifiers + " ", "MACRO "}, ".for": {"FORTRAN ", "MACRO "}, ".mar": {"MACRO "}}
+	// by PLI to its object, a .for by FORTRAN then assembled, a .mar
+	// assembled.
+	builds := map[string][]string{".pli": {"PLI" + qualifiers + " "}, ".for": {"FORTRAN ", "MACRO "}, ".mar": {"MACRO "}}
 
 	type module struct {
 		name     string
@@ -521,7 +525,7 @@ func runPLIVariant(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer, d
 
 	compiled := buf.String()
 
-	for _, command := range []string{"MACRO ", "LINK "} {
+	for _, command := range []string{"LINK "} {
 		buf.Reset()
 		shareFindRun(t, d, command+upper)
 

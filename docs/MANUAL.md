@@ -468,7 +468,7 @@ you, so their case is kept.
 | `govax console CMD...` | `CMD` | Run one DCL command (the default). |
 | `govax run IMAGE [text...]` | `RUN IMAGE` | Run an image. Any words after the image's name are its command text, which it reads with `LIB$GET_FOREIGN`. |
 | `govax fortran SOURCE...` | `FORTRAN SOURCE,...` | Compile FORTRAN source files into MACRO-32 source files. |
-| `govax pli SOURCE...` | `PLI SOURCE,...` | Compile PL/I source files into MACRO-32 source files. |
+| `govax pli SOURCE...` | `PLI SOURCE,...` | Compile PL/I source files into object modules (and, with `--macro`, MACRO-32 source files). |
 | `govax macro SOURCE...` | `MACRO SOURCE,...` | Assemble MACRO-32 source files. |
 | `govax link OBJECT...` | `LINK OBJECT,...` | Link object modules into an image. |
 | `govax library LIB [INPUT...]` | `LIBRARY LIB INPUT,...` | Create, change, list, or extract from a library. |
@@ -490,8 +490,9 @@ govax fortran [--macro FILE | --no-macro] [--extend-source] [--d-lines]
               [--debug KEYS] [--object | --object-file FILE] [--no-f77]
               SOURCE...
 
-govax pli [--macro FILE | --no-macro] [--variant STRING] [--g-float]
-          [--optimize | --no-optimize] SOURCE...
+govax pli [--object FILE | --no-object] [--macro FILE | --no-macro]
+          [--variant STRING] [--g-float] [--optimize | --no-optimize]
+          SOURCE...
 
 govax macro [--object FILE | --no-object] [--list | --list-file FILE]
             [--show OPTS] [--no-show OPTS] [--cross-reference]
@@ -2693,27 +2694,27 @@ library programs link against.
 
 #### PL/I
 
-PL/I is govax's second compiler, being built now (Phases 119 to 134; the
-plan is `docs/planning/PHASE-119 - PLI support.md`). The `PLI` command is
-in place (it so far writes the source into the MACRO file as comments, and
-compiles no code); it will compile DIGITAL's VAX-11 PL/I, the ANSI PL/I General-Purpose Subset with
-DIGITAL's extensions, the way `FORTRAN` compiles FORTRAN: into a MACRO-32
-file, with the PL/I source in it as comments, which MACRO assembles and
-LINK links against GOVAX$PLIRTL.EXE, govax's own PL/I run-time library. GOVAX$PLIRTL
+PL/I is govax's second compiler, being built now (Phases 119 to 135; the
+plan is `docs/planning/PHASE-119 - PLI support.md`). The `PLI` command
+compiles DIGITAL's VAX-11 PL/I, the ANSI PL/I General-Purpose Subset with
+DIGITAL's extensions, into MACRO-32, as `FORTRAN` compiles FORTRAN, but
+assembles it with govax's MACRO in the same command, so it writes the
+object module, as VAX-11 PL/I's does; `PLI/MACRO` also writes the MACRO-32
+file, with the PL/I source in it as comments. LINK links the object
+against GOVAX$PLIRTL.EXE, govax's own PL/I run-time library. GOVAX$PLIRTL
 is written in MACRO-32, built into govax, and copied with its sources to
 the system volume; it is not VMS's PLIRTL.EXE, and its entry names
 (`PLIG$...`) are its own, so both can be on one system:
 
 ```text
-$ PLI METRIC               ! METRIC.PLI -> METRIC.MAR
-$ MACRO METRIC
+$ PLI METRIC               ! METRIC.PLI -> METRIC.OBJ
 $ LINK METRIC              ! with GOVAX$PLIRTL.EXE, found without an options file
 $ RUN METRIC
 ```
 
 The [govax PL/I User's Manual](PLI.md) describes the command, the
 language as govax compiles it, GOVAX$PLIRTL, and debugging, and grows as each
-phase lands; until the PLI command exists, govax doesn't recognize it.
+phase lands.
 
 ### 6.6 Running programs and processes
 

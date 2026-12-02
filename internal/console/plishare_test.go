@@ -88,8 +88,14 @@ func TestPLIFortranShare(t *testing.T) {
 		}
 	}
 
+	// FORTRAN writes MACRO to assemble; PLI writes its object itself.
 	build := func(compiler, name string) {
-		for _, command := range []string{compiler + " ", "MACRO ", "LINK "} {
+		commands := []string{compiler + " ", "MACRO ", "LINK "}
+		if compiler == "PLI" {
+			commands = []string{"PLI ", "LINK "}
+		}
+
+		for _, command := range commands {
 			buf.Reset()
 			shareFindRun(t, d, command+name)
 
