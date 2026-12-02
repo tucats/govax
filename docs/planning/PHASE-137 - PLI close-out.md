@@ -48,7 +48,7 @@ The PL/I program finished and checked on a real VAX:
 ## Subtasks (provisional)
 
 1. **The VMS round's generator and procedure**, rehearsed on govax
-   (`TestPLI137Procedure`).
+   (`TestPLI137Procedure`) (done 2026-12-02).
 2. **The round on the simh VAX**; the oracle; fixes for what it finds.
 3. **PLI.md finished.**
 4. **PLI-INTERNALS.md finished.**
@@ -62,3 +62,32 @@ The PL/I program finished and checked on a real VAX:
   first. Its follow-up list is the errata's
   Part A where that phase settles an item; what the errata leaves stays
   for this phase's list.
+- **2026-12-02, subtask 1:** `testdata/pli137` written: `gen.go` writes
+  `exchange.cmd`, `pli137.com`, and `copyout.cmd`, as `testdata/f90r`'s
+  does. The volume holds PLIGRTL's 19 sources; the corpus's sources and
+  include files in `[PLI]`, each of its 159 programs and the 5 kernels
+  compiled by govax into `[NAME]` (`/OPTIMIZE`) and `[NAMEN]`
+  (`/NOOPTIMIZE`), with the files each reads (named for it, or named in its
+  source: MANSEQ's RECFILE.DAT), its `.IN` and `.FDL`; the 6 programs of
+  several modules both ways (their FORTRAN modules by govax's FORTRAN,
+  which call no FTNRTL routine, so FTNRTL isn't built), each linked in
+  every order of its `links.txt`, VMSINFO's library made first; the 24
+  builds of `variants/builds.txt`, `[V_NAMEn]`; and PCALC both ways,
+  `/G_FLOAT`, with fcalc's scripts and files. The procedure builds PLIGRTL
+  (LINK without `/NOSYSLIB`, IMAGELIB giving LIBRTL), then PCALC (each
+  script, the saved files by RECORDS, ONESHOT with `CALC$IMAGE`), then
+  the corpus, modules, and variants. The volume is made quietly: a program
+  PLI warns of, and every variant, is compiled `/NOWARNINGS/SHOW=NOTERMINAL`.
+  Making it takes under 3 seconds; the whole procedure runs on govax in 16,
+  so `TestPLI137Procedure` runs it whole, not in f90r's shards.
+
+  The rehearsal: PLIGRTL builds with no message; PCALC in both builds
+  prints every script's lines, the saved files, and ONESHOT as
+  `TestPcalcMilestone` does; and 277 of the 364 corpus runs print their
+  `name.out`. The 87 others (42 programs, both ways, and three variants) are
+  a log file's differences from a terminal, three kinds, each in
+  `pli137FileDifferences` with what must still hold: SYSPRINT 132 columns
+  writing a file, not the test terminal's 80 (the same text but for its
+  blanks and line ends); the line a condition interrupts written at image
+  exit, after the condition's messages (the same lines, in another order);
+  and ASKING's and MANREL's prompts, not written to a file.
