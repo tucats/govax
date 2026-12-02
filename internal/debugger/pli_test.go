@@ -345,3 +345,215 @@ func TestPLIOutsideAndChains(t *testing.T) {
 		t.Errorf("EXAMINE CELL, a template with no pointer: %v", err)
 	}
 }
+
+// pliReachSource has a variable of each kind whose place the program
+// works out as it runs (docs/planning/PHASE-135 - Errata.md, subtask 14):
+// CONTROLLED ones (a scalar of two generations, an array and a string of
+// computed extents, one never allocated), DEFINED ones (POSITION on a
+// string, an overlay array, an array of computed bounds), a string and an
+// array of strings of computed length, a structure whose members' sizes
+// are found at its block's entry, a PICTURE, and a parameter with *
+// bounds. Under /OPTIMIZE, I, M, and T are kept in registers in REACH,
+// which WORK uses for its own, so their values from WORK are the ones
+// WORK's call saved.
+const pliReachSource = `REACH: PROCEDURE OPTIONS(MAIN);
+    DECLARE N FIXED BINARY(31) INITIAL(3);
+    DECLARE C FIXED BINARY(31) CONTROLLED, NONE FIXED BINARY(31) CONTROLLED;
+    DECLARE CA(N) FIXED BINARY(31) CONTROLLED, CS CHARACTER(N) CONTROLLED;
+    DECLARE BASE CHARACTER(10) INITIAL('abcdefghij');
+    DECLARE DS CHARACTER(4) DEFINED(BASE) POSITION(3);
+    DECLARE NUMS(6) FIXED BINARY(31), DA(6) FIXED BINARY(31) DEFINED(NUMS);
+    DECLARE PIC9 PICTURE '999V99', (I, M, T) FIXED BINARY(31);
+    ALLOCATE C; C = 5; ALLOCATE C; C = 6;
+    ALLOCATE CA; ALLOCATE CS;
+    DO I = 1 TO 6; NUMS(I) = I * 10; END;
+    DO I = 1 TO N; CA(I) = I * 100; END;
+    T = 0; DO I = 1 TO 3; DO M = 1 TO 3; T = T + I; END; END;
+    CS = 'pqr'; PIC9 = 12.34;
+    CALL WORK;
+    CALL STAR(NUMS, BASE);
+    PUT SKIP LIST(DS, DA(2), C, CA(1), CS, PIC9, I);
+WORK: PROCEDURE;
+    DECLARE DD(N) FIXED BINARY(31) DEFINED(NUMS);
+    DECLARE RS CHARACTER(N), SA(2) CHARACTER(N);
+    DECLARE 1 SZ, 2 HEAD FIXED BINARY(31), 2 MID(N) FIXED BINARY(15),
+              2 TAIL CHARACTER(2), 2 NAME CHARACTER(N), 2 LAST FIXED BINARY(15);
+    DECLARE (J, K) FIXED BINARY(31);
+    RS = 'xyz'; SA(1) = 'abc'; SA(2) = 'def';
+    SZ.HEAD = 1; SZ.TAIL = 'tt'; SZ.NAME = 'nam'; SZ.LAST = 9;
+    DO J = 1 TO N; SZ.MID(J) = J + 70; END;
+    K = 0;
+    DO J = 1 TO 10; K = K + J; END;
+    PUT SKIP LIST(DD(3), RS, SZ.TAIL, K);
+END WORK;
+STAR: PROCEDURE(A, S);
+    DECLARE A(*) FIXED BINARY(31), S CHARACTER(*);
+    PUT SKIP LIST(A(1), S);
+END STAR;
+END REACH;
+`
+
+// TestPLIReach: the debugger finds each of pliReachSource's names whose
+// place is worked out as the program runs, in both optimizer modes, from
+// WORK (line 29, after its loops) and from STAR (line 33); a DEPOSIT through a
+// CONTROLLED generation, a DEFINED name, a sized member, and a PICTURE
+// reads back; a CONTROLLED variable with no generation is NOTALLOC.
+func TestPLIReach(t *testing.T) {
+	for _, qualifiers := range []string{"/NOOPTIMIZE", "/OPTIMIZE"} {
+		t.Run(qualifiers, func(t *testing.T) {
+			c, _ := runImage(t, pliDebugImageOf(t, pliReachSource, qualifiers), machine.RunOptions{Debug: machine.DebugOn})
+			dispatch(t, c, "SET LANGUAGE PLI")
+			dispatch(t, c, "SET BREAK %LINE 29")
+			dispatch(t, c, "GO")
+
+			same := func(command, want string) {
+				t.Helper()
+
+				got := strings.TrimSpace(say(t, c, command))
+				if strings.Join(strings.Fields(got), " ") != strings.Join(strings.Fields(want), " ") {
+					t.Errorf("%s: got %q, want %q", command, got, want)
+				}
+			}
+
+			for _, check := range [][2]string{
+				{"EXAMINE C", `C: 6`},
+				{"EXAMINE CA(2)", `CA(2): 200`},
+				{"EXAMINE CS", `CS: 'pqr'`},
+				{"EXAMINE DS", `DS: 'cdef'`},
+				{"EXAMINE DA(4)", `DA(4): 40`},
+				{"EXAMINE DD(3)", `DD(3): 30`},
+				{"EXAMINE RS", `RS: 'xyz'`},
+				{"EXAMINE SA(2)", `SA(2): 'def'`},
+				{"EXAMINE SZ.HEAD", `SZ.HEAD: 1`},
+				{"EXAMINE SZ.MID(3)", `SZ.MID(3): 73`},
+				{"EXAMINE SZ.TAIL", `SZ.TAIL: 'tt'`},
+				{"EXAMINE SZ.NAME", `SZ.NAME: 'nam'`},
+				{"EXAMINE SZ.LAST", `SZ.LAST: 9`},
+				{"EXAMINE PIC9", `PIC9: '01234'`},
+				{"EXAMINE I", `I: 4`},
+				{"EXAMINE M", `M: 4`},
+				{"EXAMINE T", `T: 18`},
+				{"EXAMINE K", `K: 55`},
+			} {
+				same(check[0], check[1])
+			}
+
+			if got := say(t, c, "EXAMINE CA"); strings.Count(got, "\n") != 3 || !strings.Contains(got, "CA(3):") {
+				t.Errorf("EXAMINE CA: %q", got)
+			}
+
+			if got := say(t, c, "EXAMINE SZ"); !strings.Contains(got, "SZ.MID(2):") || !strings.Contains(got, "SZ.NAME:") ||
+				!strings.Contains(got, "SZ.LAST:") || strings.Count(got, "\n") != 7 {
+				t.Errorf("EXAMINE SZ: %q", got)
+			}
+
+			if _, err := sayErr(c, "EXAMINE NONE"); err == nil || !strings.Contains(err.Error(), "NOTALLOC") {
+				t.Errorf("EXAMINE NONE, with no generation: %v", err)
+			}
+
+			dispatch(t, c, "DEPOSIT C = 16")
+			dispatch(t, c, "DEPOSIT DS = 'WXYZ'")
+			dispatch(t, c, "DEPOSIT SZ.LAST = -2")
+			dispatch(t, c, "DEPOSIT PIC9 = 7.5")
+
+			for _, check := range [][2]string{
+				{"EVALUATE C", "16"},
+				{"EVALUATE BASE", "'abWXYZghij'"},
+				{"EVALUATE SZ.LAST", "-2"},
+				{"EVALUATE PIC9", "'00750'"},
+			} {
+				same(check[0], check[1])
+			}
+
+			if _, err := sayErr(c, "DEPOSIT PIC9 = 1234"); err == nil || !strings.Contains(err.Error(), "IVALOUTBNDS") {
+				t.Errorf("DEPOSIT PIC9 = 1234, too many digits: %v", err)
+			}
+
+			if got := say(t, c, "SHOW SYMBOL/ADDRESS DS"); !strings.Contains(got, "defined on BASE, 16 bits on") {
+				t.Errorf("SHOW SYMBOL/ADDRESS DS: %q", got)
+			}
+
+			dispatch(t, c, "SET BREAK %LINE 33")
+			dispatch(t, c, "GO")
+
+			same("EXAMINE A(5)", `A(5): 50`)
+			same("EXAMINE S", `S: 'abWXYZghij'`) // DS's DEPOSIT, through BASE
+
+			if got := say(t, c, "EXAMINE A"); strings.Count(got, "\n") != 6 || !strings.Contains(got, "A(6):") {
+				t.Errorf("EXAMINE A: %q", got)
+			}
+		})
+	}
+}
+
+// TestPLIColumnMajorArgument: a FORTRAN array, stored by columns, given
+// to a PL/I M(*,*) by %DESCR, is FL_COLUMN in its descriptor, and the
+// debugger walks it as the program does: M(I,J) is IA(I,J), and M whole
+// is its elements in PL/I's row-major order.
+func TestPLIColumnMajorArgument(t *testing.T) {
+	const pli = `COLM: PROCEDURE OPTIONS(MAIN);
+    DECLARE FTNCALL ENTRY;
+    CALL FTNCALL;
+END COLM;
+SHOWPL: PROCEDURE(M);
+    DECLARE M(*,*) FIXED BINARY(31);
+    PUT SKIP LIST(M(3,2));
+END SHOWPL;
+`
+
+	const ftn = `      SUBROUTINE FTNCALL
+      INTEGER IA(2:3,4), I, J
+      DO 20 J = 1, 4
+         DO 10 I = 2, 3
+            IA(I,J) = 10*I + J
+   10    CONTINUE
+   20 CONTINUE
+      CALL SHOWPL(%DESCR(IA))
+      RETURN
+      END
+`
+
+	c := newRunnableConsole(t)
+	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
+
+	dir := t.TempDir()
+	t.Chdir(dir)
+
+	file := func(name string) string { return filepath.Join(dir, name) }
+
+	for name, text := range map[string]string{"colm.pli": pli, "ftn.for": ftn} {
+		if err := os.WriteFile(file(name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, command := range []string{
+		`PLI "` + file("colm.pli") + `"/HOST/DEBUG/OBJECT="` + file("colm.obj") + `"/MACRO="` + file("colm.mar") + `"`,
+		`FORTRAN "` + file("ftn.for") + `"/HOST/NOOPTIMIZE/OBJECT="` + file("ftn.obj") + `"`,
+		`LINK "` + file("colm.obj") + `","` + file("ftn.obj") + `"/HOST/DEBUG/EXECUTABLE="` + file("colm.exe") + `"`,
+	} {
+		if err := d.Dispatch(command); err != nil {
+			t.Fatalf("%s: %v", command, err)
+		}
+	}
+
+	run, _ := runImage(t, file("colm.exe"), machine.RunOptions{Debug: machine.DebugOn})
+	dispatch(t, run, "SET LANGUAGE PLI")
+	dispatch(t, run, "SET BREAK %LINE 7")
+	dispatch(t, run, "GO")
+
+	for command, want := range map[string]string{
+		"EXAMINE M(3,2)": `M(3,2): 32`,
+		"EXAMINE M(2,4)": `M(2,4): 24`,
+	} {
+		got := strings.TrimSpace(say(t, run, command))
+		if strings.Join(strings.Fields(got), " ") != strings.Join(strings.Fields(want), " ") {
+			t.Errorf("%s: got %q, want %q", command, got, want)
+		}
+	}
+
+	got := strings.Join(strings.Fields(say(t, run, "EXAMINE M")), " ")
+	if want := "M(2,1): 21 M(2,2): 22 M(2,3): 23 M(2,4): 24 M(3,1): 31 M(3,2): 32 M(3,3): 33 M(3,4): 34"; got != want {
+		t.Errorf("EXAMINE M: got %q, want %q", got, want)
+	}
+}

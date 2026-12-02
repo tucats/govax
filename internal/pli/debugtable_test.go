@@ -11,8 +11,9 @@ import (
 // a block's R line with its parent and static link, each variable's type
 // and place (a frame slot, a parameter's address in the frame or, under
 // /OPTIMIZE, in the argument list, a STATIC symbol, a BASED variable's
-// pointer, a CONTROLLED one unplaced), an array's bounds and strides, and
-// a structure's members; and /DEBUG=NOTRACEBACK's directive, without the
+// pointer, a CONTROLLED one's anchor, a DEFINED one's base, a * bounds
+// parameter's descriptor in the argument list), an array's bounds and
+// strides, and a structure's members; and /DEBUG=NOTRACEBACK's directive, without the
 // traceback marker.
 func TestDebugTable(t *testing.T) {
 	t.Parallel()
@@ -22,10 +23,12 @@ func TestDebugTable(t *testing.T) {
 		"    DECLARE A(2:4) FIXED BINARY(15), D FIXED DECIMAL(7,2), F FLOAT BINARY(53);",
 		"    DECLARE 1 S STATIC, 2 X FIXED BINARY(31), 2 Y CHARACTER(5) VARYING;",
 		"    DECLARE P POINTER, B FIXED BINARY(31) BASED(P), C FIXED BINARY(31) CONTROLLED;",
-		"    CALL INNER('hello', 3);",
-		"INNER: PROCEDURE(T, N);",
-		"    DECLARE T CHARACTER(*), N FIXED BINARY(31);",
-		"    A(2) = LENGTH(T) + N;",
+		"    DECLARE E FIXED BINARY(15) DEFINED(A(3)), H CHARACTER(9), G CHARACTER(2) DEFINED(H) POSITION(4);",
+		"    E = 1; G = 'ab';",
+		"    CALL INNER('hello', 3, A);",
+		"INNER: PROCEDURE(T, N, V);",
+		"    DECLARE T CHARACTER(*), N FIXED BINARY(31), V(*) FIXED BINARY(15);",
+		"    A(2) = LENGTH(T) + N + V(3);",
 		"END INNER;",
 		"END M;",
 	}
@@ -47,7 +50,7 @@ func TestDebugTable(t *testing.T) {
 		table := dbgtable.ParsePLI(result.MACRO)
 		m, inner := table.Routines["M"], table.Routines["M.INNER"]
 
-		if m == nil || inner == nil || inner.Parent != "M" || inner.PLIName != "INNER" || inner.Line != 6 {
+		if m == nil || inner == nil || inner.Parent != "M" || inner.PLIName != "INNER" || inner.Line != 8 {
 			t.Fatalf("routines %+v", table.Routines)
 		}
 
@@ -76,7 +79,13 @@ func TestDebugTable(t *testing.T) {
 		check(m, "F", "FLD", "*")
 		check(m, "P", "P", "*")
 		check(m, "B", "FB4", "B:P")
-		check(m, "C", "FB4", "-")
+		check(m, "C", "FB4", "C:M.C")
+		check(m, "E", "FB2", "E:0:-:A(3)")
+		check(m, "G", "C2", "E:24:-:H")
+
+		if v := check(inner, "V", "FB2", "H:3"); v != nil && (len(v.Bounds) != 1 || v.Bounds[0].Known) {
+			t.Errorf("V's bounds %v", v.Bounds)
+		}
 
 		if s := check(m, "S", "S", "S:M.S"); s != nil && (len(s.Members) != 2 || s.Members[1].Path != "S.Y" ||
 			s.Members[1].Offset != 32 || s.Members[1].Type != "CV5") {

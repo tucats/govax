@@ -78,6 +78,7 @@ breaks). The follow-up list:
   string or array with an extent or bounds computed at block entry, or an
   array parameter with `*` bounds (the table marks them unplaced); nor a
   register value at an outer call level; DEPOSIT of a PICTURE is refused.
+  *(Resolved in Phase 135, subtask 14; SET BREAK, below, is its subtask 15.)*
   `SET BREAK` by a PL/I routine's own name (`INNER`, `BEGIN%16`) under
   `SET LANGUAGE PLI` would want the routine names in the debugger's
   symbol lookup; today it is the MACRO name before `SET LANGUAGE PLI`, or

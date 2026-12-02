@@ -80,6 +80,10 @@ func (l *lowerer) starInfo(sym *sema.Symbol) *starSlots {
 
 		if slot := l.vars[sym]; slot != nil {
 			slot.Described = info.own
+		} else {
+			// A DEFINED array's or a sized member's: the name has no
+			// slot of its own to mark.
+			l.debugSlots(sym).Descriptor = info.own
 		}
 	} else {
 		info.desc = l.hold(Control, 4, "the descriptor's address of "+sym.Name)
@@ -98,6 +102,23 @@ func (l *lowerer) starInfo(sym *sema.Symbol) *starSlots {
 	l.ctx.stars[sym] = info
 
 	return info
+}
+
+// debugSlots is the symbol's entry in the program's Debug map, made the
+// first time.
+func (l *lowerer) debugSlots(sym *sema.Symbol) *DebugSlots {
+	prog := l.ctx.prog
+	if prog.Debug == nil {
+		prog.Debug = map[*sema.Symbol]*DebugSlots{}
+	}
+
+	d := prog.Debug[sym]
+	if d == nil {
+		d = &DebugSlots{}
+		prog.Debug[sym] = d
+	}
+
+	return d
 }
 
 // descField is a field of an array's class A descriptor, offset bytes

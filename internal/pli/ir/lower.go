@@ -1303,6 +1303,14 @@ func (l *lowerer) parameters(sig *sema.Signature) {
 		}
 
 		if sym.Array != nil && sym.Array.Star {
+			// The table finds the descriptor in the argument list, which
+			// is where it is at every point of the routine.
+			if d := l.debugSlots(sym); d.Arg == 0 {
+				d.Arg = arg.N
+			} else if d.Arg != arg.N {
+				d.Arg = -1
+			}
+
 			l.starEntry(sym, slot, arg)
 
 			continue

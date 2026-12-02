@@ -47,6 +47,24 @@ const (
 	// variable named Symbol, its declared locator, found as a name in the
 	// variable's block is.
 	Based PlaceKind = 'B'
+
+	// DescribedArgument is a PL/I parameter with * bounds: argument N of
+	// the routine's frame is the address of its argument's class A
+	// descriptor, which has its bounds and its first element's address.
+	DescribedArgument PlaceKind = 'H'
+
+	// Controlled is a PL/I CONTROLLED variable: the longword at Symbol
+	// holds the address of its newest generation's 16-byte header (0
+	// with none), the variable right after it; for an array whose
+	// bounds are computed, its class A descriptor there, then the
+	// elements.
+	Controlled PlaceKind = 'C'
+
+	// Defined is a PL/I DEFINED variable: N bits on from the start of its
+	// base, Symbol, a reference found as a name in the variable's block
+	// is. An array whose bounds are computed has its class A descriptor
+	// Desc bytes from the routine's FP, when HasDesc, for its bounds.
+	Defined PlaceKind = 'E'
 )
 
 // Place is where a variable is. For a FORTRAN CHARACTER variable that's a
@@ -56,16 +74,32 @@ type Place struct {
 	Kind   PlaceKind
 	Symbol string
 	N      int
+
+	// Desc, when HasDesc, is a Defined place's descriptor's displacement
+	// from FP.
+	Desc    int
+	HasDesc bool
 }
 
 // symbolic reports whether a kind of place is named by a symbol rather
 // than a number.
 func (k PlaceKind) symbolic() bool {
-	return k == Static || k == Through || k == Described || k == Based
+	return k == Static || k == Through || k == Described || k == Based || k == Controlled
 }
 
+// String is the place as a line writes it: a kind, a colon, and a symbol
+// or a number; a Defined place's bits, its descriptor's displacement or
+// -, and its base, separated by colons (E:16:-:BASE).
 func (p Place) String() string {
-	if p.Kind.symbolic() {
+	switch {
+	case p.Kind == Defined:
+		desc := "-"
+		if p.HasDesc {
+			desc = strconv.Itoa(p.Desc)
+		}
+
+		return string(p.Kind) + ":" + strconv.Itoa(p.N) + ":" + desc + ":" + p.Symbol
+	case p.Kind.symbolic():
 		return string(p.Kind) + ":" + p.Symbol
 	}
 
@@ -82,9 +116,29 @@ func ParsePlace(text string) (Place, bool) {
 	p := Place{Kind: PlaceKind(kind[0])}
 
 	switch p.Kind {
-	case Static, Through, Described, Based:
+	case Static, Through, Described, Based, Controlled:
 		p.Symbol = value
-	case Argument, Frame, InRegister, ThroughFrame, DescribedFrame, ThroughRegister:
+	case Defined:
+		f := strings.SplitN(value, ":", 3)
+		if len(f) != 3 || f[2] == "" {
+			return Place{}, false
+		}
+
+		n, err := strconv.Atoi(f[0])
+		if err != nil {
+			return Place{}, false
+		}
+
+		p.N, p.Symbol = n, f[2]
+
+		if f[1] != "-" {
+			if p.Desc, err = strconv.Atoi(f[1]); err != nil {
+				return Place{}, false
+			}
+
+			p.HasDesc = true
+		}
+	case Argument, Frame, InRegister, ThroughFrame, DescribedFrame, ThroughRegister, DescribedArgument:
 		n, err := strconv.Atoi(value)
 		if err != nil {
 			return Place{}, false

@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/govax/internal/macgen"
 	"github.com/tucats/govax/internal/pli/ir"
+	"github.com/tucats/govax/internal/pli/sema"
 )
 
 // blank is a fill character's operand: MOVC5 fills a target longer than
@@ -32,6 +33,10 @@ type routineGen struct {
 	code      macgen.Code
 	head      []string
 	frameItem *macgen.Item
+
+	// debug is the program's slots for /DEBUG's table (ir.DebugSlots),
+	// while writeTable runs.
+	debug map[*sema.Symbol]*ir.DebugSlots
 
 	// opts are the code generator's choices (Options).
 	opts Options

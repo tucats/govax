@@ -36,6 +36,18 @@ import (
 // name, its path from the major (POINT.X, A.B.C), its offset in bits from
 // the major's start (in its first element), its type, its size, and its
 // bounds and strides, those it inherits from structures around it first.
+// A member of a structure whose members' sizes are found when its block
+// starts may end with one more field, a place its offset is counted from
+// instead of the major's start:
+//
+//	;DBG$ PLI M WORK S S.NAME 0 C* 0 - - P:-24
+//	;DBG$ PLI M WORK S S.TOTAL 32 FLF 4 - - P:-20
+//
+// P:n or I:n, a longword in the frame or a register holding an address
+// (a sized member's "past" address, the name's offset counted from it; or
+// a sized string's own address, its length in the longword after it, the
+// offset 0), or G:n, a sized array's class A descriptor in the frame,
+// which has its bounds and its first element's address.
 //
 // A type is one word:
 //
@@ -52,6 +64,10 @@ import (
 // A string parameter's place is its argument's address; for C* and CV* the
 // longword after that address in the frame holds the length (C*) or the
 // maximum length (CV*), as the parameter's copy of its descriptor has them.
+// A string whose length is computed at its block's entry is C* too, its
+// place the frame's longwords of its address and length. An array of C*
+// or CV* elements has its descriptor's DSC$W_LENGTH for their size (a
+// VARYING one's maximum).
 
 // PLIBlock is a block's routine and its variables.
 type PLIBlock struct {
@@ -86,9 +102,15 @@ type PLIVar struct {
 	Members []*PLIVar
 
 	// Path and Offset are a member's: its names from the major structure,
-	// dotted (POINT.X), and its offset in bits from the major's start.
+	// dotted (POINT.X), and its offset in bits from the major's start, or
+	// from Base when HasBase.
 	Path   string
 	Offset int
+
+	// Base is where a member of a sized structure is counted from, when
+	// HasBase (an M line's last field).
+	Base    Place
+	HasBase bool
 }
 
 // PLITable is the routines a MACRO file describes, by MACRO name.
@@ -164,8 +186,14 @@ func PLIVarLine(v *PLIVar) string {
 
 // PLIMemberLine is a member's M line; major is its major structure's name.
 func PLIMemberLine(routine, major string, m *PLIVar) string {
-	return fmt.Sprintf("%s%sM %s %s %s %d %s %d %s %s", Prefix, pliTag, routine, major, m.Path, m.Offset, m.Type, m.Size,
+	line := fmt.Sprintf("%s%sM %s %s %s %d %s %d %s %s", Prefix, pliTag, routine, major, m.Path, m.Offset, m.Type, m.Size,
 		BoundsText(m.Bounds), stridesText(m.Strides))
+
+	if m.HasBase {
+		line += " " + m.Base.String()
+	}
+
+	return line
 }
 
 // ParsePLI reads PL/I's table from a MACRO file's lines: nil if it has none,
@@ -192,7 +220,7 @@ func ParsePLI(lines []string) *PLITable {
 			t.parseRoutine(f)
 		case len(f) == 8 && f[0] == "V":
 			t.parseVar(f)
-		case len(f) == 9 && f[0] == "M":
+		case (len(f) == 9 || len(f) == 10) && f[0] == "M":
 			t.parseMember(f)
 		}
 	}
@@ -298,7 +326,17 @@ func (t *PLITable) parseMember(f []string) {
 		name = name[i+1:]
 	}
 
-	major.Members = append(major.Members, &PLIVar{
+	m := &PLIVar{
 		Routine: f[1], Name: name, Path: f[3], Offset: offset, Type: f[5], Size: size, Bounds: bounds, Strides: strides,
-	})
+	}
+
+	if len(f) == 10 {
+		if m.Base, ok = ParsePlace(f[9]); !ok {
+			return
+		}
+
+		m.HasBase = true
+	}
+
+	major.Members = append(major.Members, m)
 }

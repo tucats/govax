@@ -4785,7 +4785,10 @@ bytes, `by`, or for an unaligned bit string's member in bits, `bi`; none
 when only the running program knows it), the line it's declared on, and
 its other attributes, in lower case. A structure's members are indented
 under it, each one's attributes starting with its offset in the major
-structure. A map is made only of a compilation without errors. For
+structure; in a structure whose members' sizes are found when its block
+starts (5.5), a member after one of those is placed from that member's
+end (`offset 0 by after MID`). A map is made only of a compilation
+without errors. For
 `SHAPES.PLI`:
 
 ```pli
@@ -4967,8 +4970,12 @@ X:      5
   length), a bit string as `'1010'B`, a POINTER as an address, a
   structure member by member. `DEPOSIT` reads a value as the variable's
   type; a whole array or structure, a LABEL, ENTRY, FILE, or AREA can't
-  be deposited into or examined. `EVALUATE` shows what a variable holds,
-  and a name inside an expression (`A(I-1)`) is its value.
+  be deposited into or examined. A PICTURE takes a number, edited by the
+  picture as an assignment edits it (`DEPOSIT PIC9 = 7.5` makes a
+  `'999V99'` picture's characters `'00750'`), or characters in quotation
+  marks the picture could have made; a value it can't show is
+  `%DEBUG-E-IVALOUTBNDS`. `EVALUATE` shows what a variable holds, and a
+  name inside an expression (`A(I-1)`) is its value.
 - **Lines.** A stop shows the PL/I line above the MACRO line. `STEP` goes
   a PL/I line at a time, past the rest of a line's code wherever it is,
   `STEP/INTO` into a begin block or a procedure at its first statement,
@@ -4980,16 +4987,28 @@ X:      5
   `SET SCOPE` picks the call level a bare name means.
 - **`SHOW SYMBOL/TYPE`**, under `SET LANGUAGE PLI`, lists PL/I names with
   their attributes, `/ADDRESS` where each is kept.
-- **Arrays whose bounds are computed** when their block starts are
-  found by the descriptor the block made, their bounds its own:
-  `EXAMINE A(2,3)`, `EXAMINE A`, `DEPOSIT`, and an array of structures'
-  elements and members.
-- **Not known** to the debugger: CONTROLLED and DEFINED variables, a
-  string whose length is computed when the block starts, and an array
-  parameter with `*` bounds. Compile with
-  `/NOOPTIMIZE` to follow the code most easily: under `/OPTIMIZE` a value
-  may be kept in a register (which EXAMINE reads), and a statement's
-  code moved.
+- **Extents known only when the program runs.** An array whose bounds
+  are computed when its block starts is found by the descriptor the
+  block made, its bounds its own: `EXAMINE A(2,3)`, `EXAMINE A`,
+  `DEPOSIT`, and an array of structures' elements and members. So is an
+  array of strings whose length is computed (`DECLARE SA(2)
+  CHARACTER(N)`), and a parameter with `*` bounds by its argument's
+  descriptor, in FORTRAN's column order when the argument is a FORTRAN
+  array. A string whose length is computed has that length, and a
+  structure whose members' sizes are computed (5.5) shows each member
+  where the block's entry put it.
+- **CONTROLLED** variables are their newest generation (`EXAMINE C`
+  after two ALLOCATEs shows the second); one with no generation is
+  `%DEBUG-W-NOTALLOC`. **DEFINED** variables are found at their base,
+  moved on by a constant POSITION.
+- **Not known** to the debugger: a BASED array of computed bounds, a
+  structure with a REFER'd array in it, and a DEFINED variable whose
+  base is through a pointer, has computed subscripts (an iSUB's among
+  them), or is a member of an array of structures, or whose POSITION is
+  computed. Compile with `/NOOPTIMIZE` to follow the code most easily:
+  under `/OPTIMIZE` a value may be kept in a register (which EXAMINE
+  reads, an outer block's or an outer call level's from where the call
+  saved it), and a statement's code moved.
 
 ## 17. Differences from VAX-11 PL/I
 

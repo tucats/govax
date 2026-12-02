@@ -10,6 +10,7 @@ import (
 
 	"github.com/tucats/govax/internal/dbgsym"
 	"github.com/tucats/govax/internal/dbgtable"
+	"github.com/tucats/govax/internal/pli/picture"
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/registers"
@@ -56,6 +57,16 @@ type pliPlace struct {
 	// place is shown by, and offset the place's bit offset in it.
 	major  *dbgtable.PLIVar
 	offset int
+
+	// regFP, for a place in a register, is the frame whose registers
+	// hold it: an outer block's, or a routine's at an outer call level,
+	// has its registers saved by the calls made since.
+	regFP uint32
+
+	// bases are the members of a structure whose members' sizes are
+	// found at its block's entry that are counted from bases of their
+	// own (a table's M line's last field), found when the structure was.
+	bases map[*dbgtable.PLIVar]pliPlace
 }
 
 // pliTable is a module's PL/I table, read once.
@@ -375,26 +386,22 @@ func (d *Debugger) pliReference(item string, based *uint32) ([]pliPlace, bool, e
 		top = major
 	}
 
-	addr, reg, length, err := d.pliStorage(top, scope, based)
+	at, err := d.pliStorage(top, scope, based)
 	if err != nil {
 		return nil, true, err
 	}
 
-	// An array whose bounds are computed at its block's entry: the table
-	// doesn't know its bounds, but its descriptor does.
-	if top.Place.Kind == dbgtable.DescribedFrame && based == nil {
-		if v, err = d.pliDescribed(top, v, addr); err != nil {
+	// An array whose bounds are known only when the program runs: the
+	// table doesn't know its bounds, but its descriptor does.
+	if at.described {
+		if v, err = d.pliDescribed(top, v, at.desc); err != nil {
 			return nil, true, err
 		}
 
 		if major != nil {
-			if major, err = d.pliDescribed(top, major, addr); err != nil {
+			if major, err = d.pliDescribed(top, major, at.desc); err != nil {
 				return nil, true, err
 			}
-		}
-
-		if addr, err = d.long(addr + 4); err != nil { // DSC$A_POINTER
-			return nil, true, err
 		}
 	}
 
@@ -406,11 +413,27 @@ func (d *Debugger) pliReference(item string, based *uint32) ([]pliPlace, bool, e
 		place.major = v
 	}
 
-	place.addr, place.reg, place.length = addr+uint32(place.offset/8), reg, length
-	place.bit = place.offset % 8
+	total := at.bit + place.offset
+	place.addr, place.reg, place.regFP, place.length = at.addr+uint32(total/8), at.reg, scope.frame.fp, at.length
+	place.bit = total % 8
 
-	if major == nil && v.Size > 0 && length == 0 {
+	if major == nil && v.Size > 0 && place.length == 0 {
 		place.length = v.Size
+	}
+
+	// A structure whose members' sizes are found at its block's entry:
+	// each member that has a base of its own is found from it.
+	if place.major != nil && based == nil {
+		if place.bases, err = d.pliMemberBases(place.major, scope); err != nil {
+			return nil, true, err
+		}
+
+		if b, ok := place.bases[v]; ok {
+			b.name = place.name
+			place = b
+
+			v = b.v
+		}
 	}
 
 	if len(subs) == 0 && len(v.Bounds) == 0 {
@@ -423,9 +446,11 @@ func (d *Debugger) pliReference(item string, based *uint32) ([]pliPlace, bool, e
 // pliDescribed is v, a variable or a member of top, with the bounds and
 // strides of the dimensions its table line leaves unknown (?:?) taken from
 // top's class A descriptor, at desc: each dimension's bounds after the
-// multipliers, and its stride in bytes made from the multipliers by rows
-// from top's element size. A member's own dimensions follow, as the table
-// has them.
+// multipliers, and its stride in bytes made from the multipliers from
+// top's element size, by rows, or by columns when the descriptor's
+// FL_COLUMN says so (a FORTRAN array given to a * bounds parameter). A
+// member's own dimensions follow, as the table has them. Strings whose
+// length the table doesn't know (C*) take DSC$W_LENGTH for it.
 func (d *Debugger) pliDescribed(top, v *dbgtable.PLIVar, desc uint32) (*dbgtable.PLIVar, error) {
 	head, err := d.Machine.ReadBytes(desc, 20)
 	if err != nil {
@@ -463,8 +488,25 @@ func (d *Debugger) pliDescribed(top, v *dbgtable.PLIVar, desc uint32) (*dbgtable
 	}
 
 	stride := top.Size
+	if stride == 0 {
+		stride = int(binary.LittleEndian.Uint16(head[0:])) // DSC$W_LENGTH
+		out.Size = stride
+	}
 
-	for k := n - 1; k >= 0; k-- {
+	const flColumn = 0x20 // DSC$V_FL_COLUMN in DSC$B_AFLAGS
+
+	order := make([]int, n)
+	for k := range n {
+		order[k] = n - 1 - k // the last dimension's stride the element's size
+	}
+
+	if head[10]&flColumn != 0 {
+		for k := range n {
+			order[k] = k // the first dimension's
+		}
+	}
+
+	for _, k := range order {
 		if k < len(out.Strides) {
 			out.Strides[k] = stride
 		}
@@ -500,17 +542,34 @@ func splitTopLevel(text string) []string {
 	return append(out, text[from:])
 }
 
+// pliWhere is where pliStorage found a variable (or a major structure).
+type pliWhere struct {
+	// addr is its address, or a register's number if reg; bit how many
+	// bits on from addr it starts (a DEFINED bit string's).
+	addr uint32
+	bit  int
+	reg  bool
+
+	// length is a string of * or computed length's length (a VARYING
+	// one's maximum), from the frame's copy of its descriptor or its
+	// generation's header.
+	length int
+
+	// desc is its class A descriptor's address, when described: an
+	// array whose bounds are known only when the program runs.
+	desc      uint32
+	described bool
+}
+
 // pliStorage is where a variable (or a major structure) is, from its
-// place: its address (a register's number if reg), and for a string
-// parameter of * length, its length (or a VARYING one's maximum) from the
-// frame's copy of its descriptor.
-func (d *Debugger) pliStorage(v *dbgtable.PLIVar, s pliScope, based *uint32) (addr uint32, reg bool, length int, err error) {
+// place.
+func (d *Debugger) pliStorage(v *dbgtable.PLIVar, s pliScope, based *uint32) (pliWhere, error) {
 	if based != nil {
-		return *based, false, 0, nil
+		return pliWhere{addr: *based}, nil
 	}
 
 	if !v.Reachable {
-		return 0, false, 0, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Name)
+		return pliWhere{}, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Name)
 	}
 
 	frameNeeded := func() error {
@@ -521,72 +580,76 @@ func (d *Debugger) pliStorage(v *dbgtable.PLIVar, s pliScope, based *uint32) (ad
 		return nil
 	}
 
+	// described is the place of an array whose descriptor is at desc:
+	// its elements where its DSC$A_POINTER says.
+	described := func(desc uint32) (pliWhere, error) {
+		addr, err := d.long(desc + 4)
+
+		return pliWhere{addr: addr, desc: desc, described: true}, err
+	}
+
 	switch v.Place.Kind {
 	case dbgtable.Static:
 		if sym, ok := s.prog.Lookup(s.mod.Name + `\` + v.Place.Symbol); ok {
-			return sym.Value, false, 0, nil
+			return pliWhere{addr: sym.Value}, nil
 		}
 
-		return 0, false, 0, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
+		return pliWhere{}, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
 
-	case dbgtable.Frame, dbgtable.DescribedFrame:
-		// A DescribedFrame's is its descriptor's: pliReference reads it.
+	case dbgtable.Frame:
 		if err := frameNeeded(); err != nil {
-			return 0, false, 0, err
+			return pliWhere{}, err
 		}
 
-		return s.frame.fp + uint32(int32(v.Place.N)), false, 0, nil
+		return pliWhere{addr: s.frame.fp + uint32(int32(v.Place.N))}, nil
+
+	case dbgtable.DescribedFrame:
+		if err := frameNeeded(); err != nil {
+			return pliWhere{}, err
+		}
+
+		return described(s.frame.fp + uint32(int32(v.Place.N)))
+
+	case dbgtable.DescribedArgument:
+		if err := frameNeeded(); err != nil {
+			return pliWhere{}, err
+		}
+
+		desc, err := d.long(s.frame.ap + 4*uint32(v.Place.N))
+		if err != nil {
+			return pliWhere{}, err
+		}
+
+		return described(desc)
 
 	case dbgtable.ThroughFrame:
 		if err := frameNeeded(); err != nil {
-			return 0, false, 0, err
+			return pliWhere{}, err
 		}
 
-		cell := s.frame.fp + uint32(int32(v.Place.N))
-
-		addr, err := d.long(cell)
-		if err != nil {
-			return 0, false, 0, err
-		}
-
-		if strings.HasSuffix(v.Type, "*") {
-			n, err := d.long(cell + 4)
-			if err != nil {
-				return 0, false, 0, err
-			}
-
-			length = int(n)
-		}
-
-		return addr, false, length, nil
+		return d.pliThrough(s.frame.fp+uint32(int32(v.Place.N)), v.Type)
 
 	case dbgtable.Argument:
 		if err := frameNeeded(); err != nil {
-			return 0, false, 0, err
+			return pliWhere{}, err
 		}
 
 		addr, err := d.long(s.frame.ap + 4*uint32(v.Place.N))
 
-		return addr, false, 0, err
+		return pliWhere{addr: addr}, err
 
 	case dbgtable.InRegister, dbgtable.ThroughRegister:
 		if err := frameNeeded(); err != nil {
-			return 0, false, 0, err
+			return pliWhere{}, err
 		}
 
 		if v.Place.Kind == dbgtable.InRegister {
-			return uint32(v.Place.N), true, 0, nil
+			return pliWhere{addr: uint32(v.Place.N), reg: true}, nil
 		}
 
-		view, err := d.registerView()
-		if err != nil {
-			return 0, false, 0, err
-		}
+		addr, err := d.pliRegister(s.frame.fp, v.Place.N)
 
-		reg := registers.Reg(v.Place.N)
-		addr, err := view.get(reg, registerName(reg))
-
-		return addr, false, 0, err
+		return pliWhere{addr: addr}, err
 
 	case dbgtable.Based:
 		ptrs, ok, err := d.pliReference(s.block.PLIName+`\`+v.Place.Symbol, nil)
@@ -595,18 +658,224 @@ func (d *Debugger) pliStorage(v *dbgtable.PLIVar, s pliScope, based *uint32) (ad
 				err = vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
 			}
 
-			return 0, false, 0, err
+			return pliWhere{}, err
 		}
 
 		data, err := d.pliBytes(ptrs[0])
 		if err != nil {
-			return 0, false, 0, err
+			return pliWhere{}, err
 		}
 
-		return binary.LittleEndian.Uint32(data), false, 0, nil
+		return pliWhere{addr: binary.LittleEndian.Uint32(data)}, nil
+
+	case dbgtable.Controlled:
+		return d.pliControlled(v, s)
+
+	case dbgtable.Defined:
+		return d.pliDefined(v, s)
 	}
 
-	return 0, false, 0, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Name)
+	return pliWhere{}, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Name)
+}
+
+// pliThrough is the place at the address in the longword at cell; for a
+// string of * or computed length, its length is in the longword after.
+func (d *Debugger) pliThrough(cell uint32, typ string) (pliWhere, error) {
+	addr, err := d.long(cell)
+	if err != nil {
+		return pliWhere{}, err
+	}
+
+	w := pliWhere{addr: addr}
+
+	if strings.HasSuffix(typ, "*") {
+		n, err := d.long(cell + 4)
+		if err != nil {
+			return pliWhere{}, err
+		}
+
+		w.length = int(n)
+	}
+
+	return w, nil
+}
+
+// pliRegister is register n's value in the frame at fp's routine: the
+// CPU's for the routine running now, the value saved by the call it made
+// for an outer one (the routine around a nested block, or one at an
+// outer call level).
+func (d *Debugger) pliRegister(fp uint32, n int) (uint32, error) {
+	view, err := d.frameRegisters(fp)
+	if err != nil {
+		return 0, err
+	}
+
+	reg := registers.Reg(n)
+
+	return view.get(reg, registerName(reg))
+}
+
+// frameRegisters is the registers of the call level whose frame is at fp,
+// or the scope's when no level has it.
+func (d *Debugger) frameRegisters(fp uint32) (regView, error) {
+	levels := d.callLevels()
+
+	for k, l := range levels {
+		if l.FP != fp {
+			continue
+		}
+
+		regs, err := d.Machine.RegistersAt(levels, k)
+		if err != nil {
+			return regView{}, err
+		}
+
+		return regView{level: k, regs: regs, scope: levelNames(levels)[k]}, nil
+	}
+
+	return d.registerView()
+}
+
+// pliControlled is a CONTROLLED variable's place: its newest generation's
+// (lowerctlarray.go's layout), after the generation's 16-byte header, an
+// array of computed bounds its descriptor there; a CHARACTER(N)'s length
+// is the header's third longword. With no generation it is NOTALLOC.
+func (d *Debugger) pliControlled(v *dbgtable.PLIVar, s pliScope) (pliWhere, error) {
+	sym, ok := s.prog.Lookup(s.mod.Name + `\` + v.Place.Symbol)
+	if !ok {
+		return pliWhere{}, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
+	}
+
+	header, err := d.long(sym.Value)
+	if err != nil {
+		return pliWhere{}, err
+	}
+
+	if header == 0 {
+		return pliWhere{}, vmserrors.New(vmserrors.DBG_NOTALLOC, v.Name)
+	}
+
+	const headerBytes, extentAt = 16, 8
+
+	if pliDescribedBounds(v) {
+		addr, err := d.long(header + headerBytes + 4)
+
+		return pliWhere{addr: addr, desc: header + headerBytes, described: true}, err
+	}
+
+	w := pliWhere{addr: header + headerBytes}
+
+	if strings.HasSuffix(v.Type, "*") {
+		n, err := d.long(header + extentAt)
+		if err != nil {
+			return pliWhere{}, err
+		}
+
+		w.length = int(n)
+	}
+
+	return w, nil
+}
+
+// pliDescribedBounds reports whether a variable's dimensions are ones its
+// descriptor has (?:? in the table).
+func pliDescribedBounds(v *dbgtable.PLIVar) bool {
+	for _, b := range v.Bounds {
+		if !b.Known {
+			return true
+		}
+	}
+
+	return false
+}
+
+// pliDefined is a DEFINED variable's place (9.7): its base's, found as a
+// name in the variable's block, and the bits its POSITION puts it on; an
+// array whose bounds are computed has its bounds from the descriptor its
+// block made, its elements from the base's start.
+func (d *Debugger) pliDefined(v *dbgtable.PLIVar, s pliScope) (pliWhere, error) {
+	bases, ok, err := d.pliReference(s.block.PLIName+`\`+v.Place.Symbol, nil)
+	if err == nil && (!ok || len(bases) == 0) {
+		err = vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Place.Symbol)
+	}
+
+	if err != nil {
+		return pliWhere{}, err
+	}
+
+	base := bases[0]
+	if base.reg {
+		return pliWhere{}, vmserrors.New(vmserrors.DBG_NOSYMBOL, v.Name)
+	}
+
+	total := base.bit + v.Place.N
+	w := pliWhere{addr: base.addr + uint32(total/8), bit: total % 8, length: base.length}
+
+	if v.Place.HasDesc {
+		if !s.active {
+			return pliWhere{}, vmserrors.New(vmserrors.DBG_NOTACTIVE, s.block.PLIName+`\`+v.Name)
+		}
+
+		w.desc, w.described = s.frame.fp+uint32(int32(v.Place.Desc)), true
+	}
+
+	return w, nil
+}
+
+// pliMemberBases are the places of a structure's members that are counted
+// from bases of their own (a structure whose members' sizes are found at
+// its block's entry), by member: nil when it has none.
+func (d *Debugger) pliMemberBases(major *dbgtable.PLIVar, s pliScope) (map[*dbgtable.PLIVar]pliPlace, error) {
+	var bases map[*dbgtable.PLIVar]pliPlace
+
+	for _, member := range major.Members {
+		if !member.HasBase {
+			continue
+		}
+
+		m := member
+
+		if !s.active {
+			return nil, vmserrors.New(vmserrors.DBG_NOTACTIVE, s.block.PLIName+`\`+major.Name)
+		}
+
+		var (
+			at  pliWhere
+			err error
+		)
+
+		switch m.Base.Kind {
+		case dbgtable.DescribedFrame:
+			desc := s.frame.fp + uint32(int32(m.Base.N))
+
+			if at.addr, err = d.long(desc + 4); err == nil {
+				m, err = d.pliDescribed(m, m, desc)
+			}
+		case dbgtable.ThroughFrame:
+			at, err = d.pliThrough(s.frame.fp+uint32(int32(m.Base.N)), m.Type)
+		case dbgtable.ThroughRegister:
+			at.addr, err = d.pliRegister(s.frame.fp, m.Base.N)
+		default:
+			err = vmserrors.New(vmserrors.DBG_NOSYMBOL, m.Path)
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		if bases == nil {
+			bases = map[*dbgtable.PLIVar]pliPlace{}
+		}
+
+		p := pliPlace{v: m, addr: at.addr + uint32(m.Offset/8), bit: m.Offset % 8, length: at.length}
+		if p.length == 0 {
+			p.length = m.Size
+		}
+
+		bases[member] = p
+	}
+
+	return bases, nil
 }
 
 // pliElements is the elements subscripts name: each subscript a value or
@@ -674,7 +943,7 @@ func (d *Debugger) pliElements(place pliPlace, v *dbgtable.PLIVar, subs []string
 // string's bytes from its first, anything else its size.
 func (d *Debugger) pliBytes(p pliPlace) ([]byte, error) {
 	if p.reg {
-		view, err := d.registerView()
+		view, err := d.frameRegisters(p.regFP)
 		if err != nil {
 			return nil, err
 		}
@@ -892,6 +1161,20 @@ func pliLeaves(places []pliPlace) []pliPlace {
 			total := p.bit + (m.Offset - p.offset)
 			leaf.addr, leaf.bit = p.addr+uint32(total/8), total%8
 
+			if b, ok := p.bases[m]; ok {
+				// Counted from a base of its own: its storage, its
+				// bounds from its descriptor.
+				name := leaf.name
+				leaf = b
+				leaf.name, m = name, b.v
+
+				if len(m.Bounds) > 0 {
+					all = append(all, everyElement(leaf, m)...)
+
+					continue
+				}
+			}
+
 			if len(m.Bounds) > len(p.v.Bounds) {
 				// A member's own dimensions: its every element.
 				own := *m
@@ -1045,7 +1328,7 @@ func (d *Debugger) depositPLI(places []pliPlace, t dataType, typed bool, value s
 			return vmserrors.New(vmserrors.DBG_OPTNOTALLOW, "DEPOSIT")
 		}
 
-		view, err := d.registerView()
+		view, err := d.frameRegisters(p.regFP)
 		if err != nil {
 			return err
 		}
@@ -1102,9 +1385,48 @@ func (d *Debugger) pliValue(p pliPlace, value string) ([]byte, uint32, error) {
 		data, err := d.depositBytes(p.addr, dataType{kind: typeInteger, size: 4}, value)
 
 		return data, p.addr, err
+	case "PIC":
+		data, err := pliPictureValue(p.v.Type, value)
+
+		return data, p.addr, err
 	}
 
 	return nil, 0, vmserrors.New(vmserrors.DBG_OPTNOTALLOW, "DEPOSIT")
+}
+
+// pliPictureValue is a PICTURE variable's characters for a value: the
+// value read as the FIXED DECIMAL(p,q) the picture holds (its extra
+// digits cut, as PL/I's conversion does) and edited by the picture, as
+// an assignment to it edits (8.2.4); a value the picture can't show
+// (too many digits, or a sign it has no place for) is IVALOUTBNDS. A
+// value in quotation marks is the characters themselves, as EXAMINE
+// shows them, when the picture could have made them.
+func pliPictureValue(typ, value string) ([]byte, error) {
+	pic, perr := picture.Parse(strings.TrimPrefix(typ, "PIC:"))
+	if perr != nil {
+		return nil, vmserrors.New(vmserrors.DBG_OPTNOTALLOW, "DEPOSIT")
+	}
+
+	if text := strings.TrimSpace(value); strings.HasPrefix(text, "'") {
+		chars := unquote(text)
+		if _, ok := pic.Extract(chars); !ok {
+			return nil, vmserrors.New(vmserrors.DBG_IVALOUTBNDS, value)
+		}
+
+		return []byte(chars), nil
+	}
+
+	v, err := scaledDecimal(value, pic.Scale)
+	if err != nil {
+		return nil, err
+	}
+
+	text, err := pic.Edit(big.NewInt(v))
+	if err != nil {
+		return nil, vmserrors.New(vmserrors.DBG_IVALOUTBNDS, value)
+	}
+
+	return []byte(text), nil
 }
 
 // pliBitsValue is a bit string's bytes with a new value ('1010'B, or the
@@ -1295,6 +1617,17 @@ func pliPlaceText(v *dbgtable.PLIVar) string {
 		return "based, at the address in " + p.Symbol
 	case dbgtable.DescribedFrame:
 		return fmt.Sprintf("described by the class A descriptor at %d(FP)", p.N)
+	case dbgtable.DescribedArgument:
+		return fmt.Sprintf("described by the class A descriptor at the address in argument %d", p.N)
+	case dbgtable.Controlled:
+		return "controlled, its newest generation at the address in " + p.Symbol
+	case dbgtable.Defined:
+		text := "defined on " + p.Symbol
+		if p.N != 0 {
+			text += fmt.Sprintf(", %d bits on", p.N)
+		}
+
+		return text
 	}
 
 	return p.String()

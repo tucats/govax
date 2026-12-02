@@ -207,6 +207,11 @@ func size(sym *sema.Symbol) string {
 		return ""
 	}
 
+	// A structure with a sized member in it (sema's sized.go).
+	if m := sym.Member; m != nil && m.Sized && sym.IsStructure() {
+		return ""
+	}
+
 	if m := sym.Member; m != nil && m.Parent != nil {
 		count := int64(1)
 		if sym.Array != nil && m.Own > 0 {
@@ -232,10 +237,18 @@ func attributes(sym *sema.Symbol) string {
 	var parts []string
 
 	if m := sym.Member; m != nil && m.Parent != nil {
-		if m.Offset%8 == 0 {
-			parts = append(parts, fmt.Sprintf("offset %d by", m.Offset/8))
+		// A name after a member whose size is found when its block
+		// starts is counted from that member's end, where it is.
+		offset, after := m.Offset, ""
+		if m.After != nil {
+			offset -= m.After.Member.Offset
+			after = " after " + m.After.Name
+		}
+
+		if offset%8 == 0 {
+			parts = append(parts, fmt.Sprintf("offset %d by%s", offset/8, after))
 		} else {
-			parts = append(parts, fmt.Sprintf("offset %d bi", m.Offset))
+			parts = append(parts, fmt.Sprintf("offset %d bi%s", offset, after))
 		}
 	}
 

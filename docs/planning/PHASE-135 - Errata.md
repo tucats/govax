@@ -265,7 +265,11 @@ left.
    array with an extent computed at block entry, an array parameter with `*`
    bounds, or a register value at an outer call level; DEPOSIT of a PICTURE is
    refused (Phase 132). With A.1 done, the block-entry extents matter more.
-   **M.**
+   **M.** *(Resolved in Phase 135, subtask 14: every one, and sized
+   structures' members; DEFINED on a base through a pointer, with computed
+   subscripts, or in an array of structures, or with a computed POSITION,
+   stays unplaced, as do BASED arrays of computed bounds and REFER'd
+   structures.)*
 2. **`SET BREAK` by a PL/I routine's own name** (`INNER`, `BEGIN%16`) under
    `SET LANGUAGE PLI` (Phase 132). **S.**
 3. **A file-level structure's member** is ambiguous unqualified where a
@@ -590,9 +594,12 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
 13. **The probe round**: P1, P2, P3 written (P1 exists), run by the author on
     the simh VAX, oracle tests; DEVIATIONS.md's two entries settled.
     (done 2026-12-02)
-14. **The debugger's reach** (A.6.1 to A.6.3), and the small fixes (A.4.2,
-    A.11.3).
-15. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
+14. **The debugger's reach** (A.6.1), with the listing's map of sized
+    structures. Split at its end, the rest made subtask 15 and the
+    close-out renumbered. (done 2026-12-02)
+15. **SET BREAK by a PL/I routine's name, a file-level member's scope,
+    and the small fixes** (A.6.2, A.6.3, A.4.2, A.11.3).
+16. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
     5), PLI-INTERNALS.md, HELP PLI, resolved items marked where they were
     written, PLAN.md's summary.
 
@@ -949,3 +956,44 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   files selected"; govax had DIRECTORY's own "no files found").
   `TestPLI135Messages` holds every line to VMS's; DEVIATIONS.md's Phase 127
   entry keeps only its three VMS 7.3 identifications.
+- **2026-12-02:** Subtask 14, the debugger's reach (A.6.1), split at its
+  end: A.6.2, A.6.3, A.4.2, and A.11.3 are subtask 15, the close-out 16.
+  **The table** (`dbgtable`'s `table.go`, `plitable.go`) has three new
+  places: `H:n`, a `*` bounds parameter's descriptor at argument n (the
+  argument list, since `/OPTIMIZE` may move the frame copy to a
+  register); `C:sym`, a CONTROLLED variable's anchor, its newest
+  generation 16 bytes past the header, an array's descriptor there, a
+  `CHARACTER(N)`'s length in the header; `E:bits:desc:base`, a DEFINED
+  variable's base reference (a name, a member's path, or an element of
+  constant subscripts), constant POSITION, and for computed bounds the
+  frame descriptor. An M line may end with a base place for a sized
+  structure's member: its After's past slot (`P:`, or `I:` in a register
+  cell), a sized string's address-and-length slot, a sized array's
+  descriptor (`G:`). The IR keeps those slots in `Program.Debug`
+  (`DebugSlots`), and the register allocator links a moved slot to its
+  cell (`Slot.Cell`). Strings of computed length were placed already
+  (`P:`); the unplaced rule is `reachable`. Found on the way: a
+  CONTROLLED variable's STATIC anchor line was followed by an unplaced
+  line, which the reader kept. **The debugger**: `pliStorage` returns a
+  `pliWhere` (a descriptor's address beside the storage's, and a bit
+  offset); `pliDescribed` takes DSC$W_LENGTH for `CHARACTER(*)` elements
+  and walks FL_COLUMN descriptors by columns; a sized structure's members
+  with bases are found with it (`pliMemberBases`); NOTALLOC for a
+  CONTROLLED variable with no generation. **Registers at an outer level**:
+  a register cell of an outer block or call level is read from what the
+  call saved (`frameRegisters`), not the CPU, which held the inner
+  routine's own. **DEPOSIT of a PICTURE** edits through
+  `internal/pli/picture` (a number, or characters the picture could
+  make; IVALOUTBNDS otherwise). **The listing's map** (subtask 6's
+  leftover): a sized structure has no size, and a member after a sized
+  one is `offset n by after MID`, from that member's end. Unplaced still:
+  DEFINED on a base through a pointer, with computed subscripts (iSUB
+  among them), in an array of structures, or with a computed POSITION;
+  BASED arrays of computed bounds and REFER'd structures. Tests:
+  `TestDebugTable` (new places); `TestPLIReach` (every form, examined and
+  deposited, both modes, an outer routine's register cells reused by the
+  inner one; checked to fail without `frameRegisters`);
+  `TestPLIColumnMajorArgument` (FORTRAN's `%DESCR` of `IA(2:3,4)`,
+  checked to fail without the column walk); `TestSizedStructureMap`.
+  PLI.md 16.2 and 16.5, PLI-INTERNALS.md 19.11 and 16.6 marked; Phase
+  132's item marked.

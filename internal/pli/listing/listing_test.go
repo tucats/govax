@@ -351,6 +351,38 @@ func TestStorageMap(t *testing.T) {
 	}
 }
 
+// TestSizedStructureMap: a structure whose members' sizes are found when
+// its block starts has no constant size, and a name after such a member
+// is counted from that member's end, where it is.
+func TestSizedStructureMap(t *testing.T) {
+	t.Parallel()
+
+	text := compileShapes(t, false, nil, []string{
+		"SIZED: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE N FIXED BINARY(31) INITIAL(3);",
+		"    CALL WORK;",
+		"WORK: PROCEDURE;",
+		"    DECLARE 1 S, 2 HEAD FIXED BINARY(31), 2 MID(N) FIXED BINARY(15),",
+		"              2 TAIL CHARACTER(2), 2 NAME CHARACTER(N), 2 LAST FIXED BINARY(15);",
+		"    S.HEAD = 1; S.TAIL = 'tt'; S.NAME = 'n'; S.LAST = 2; S.MID(1) = 3;",
+		"END WORK;",
+		"END SIZED;",
+	})
+
+	for _, part := range []string{
+		"  S                                automatic                5  structure\n" +
+			"    HEAD                                           4 by     5  offset 0 by, fixed binary(31)\n" +
+			"    MID                                                     5  offset 4 by, dimension(variable), fixed binary(15)\n" +
+			"    TAIL                                           2 by     6  offset 0 by after MID, character(2)\n" +
+			"    NAME                                                    6  offset 2 by after MID, character(*)\n" +
+			"    LAST                                           2 by     6  offset 0 by after NAME, fixed binary(15)",
+	} {
+		if !strings.Contains(text, part) {
+			t.Errorf("the map has no\n%s\nin\n%s", part, text)
+		}
+	}
+}
+
 // TestCrossReference checks the cross reference: each block's names in
 // order, a structure's members after it, D where declared, A where
 // assigned, a CALL's entry once; an empty block has none; and after an

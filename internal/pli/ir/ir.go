@@ -21,6 +21,30 @@ type Program struct {
 	// Externals are the GLOBALREF names the program uses, each once: the
 	// module's references to other modules' symbols.
 	Externals []string
+
+	// Debug is what /DEBUG's table needs to find a name whose place the
+	// program works out when it runs, by symbol (DebugSlots).
+	Debug map[*sema.Symbol]*DebugSlots
+}
+
+// DebugSlots are the slots a name's place is found through when its
+// extents are known only when the program runs, for /DEBUG's table
+// (internal/pli/codegen's debugtable.go). Each is nil, or 0, when the
+// name has none.
+type DebugSlots struct {
+	// Descriptor is a DEFINED array's class A descriptor, or a sized
+	// member array's, made at its block's entry in the frame.
+	Descriptor *Slot
+
+	// Past is a sized member's slot holding the address just past its
+	// storage (lowersized.go), from which the names after it are found;
+	// Place a sized string's, its address and its length.
+	Past, Place *Slot
+
+	// Arg is a parameter with * bounds' argument, which holds its class A
+	// descriptor's address; -1 when its procedure's entry points have it
+	// in different places.
+	Arg int
 }
 
 // Routine is one block of the program, lowered: its frame, its constant
@@ -207,6 +231,11 @@ type Slot struct {
 	// of it is the register, Rn, and a place through it (a pointer kept
 	// in a register) is (Rn).
 	Register int
+
+	// Cell is the register cell the allocator moved a frame slot's uses
+	// to, for /DEBUG's table: where the slot's value is while the
+	// routine runs.
+	Cell *Slot
 }
 
 // DatumKind is what a datum holds.

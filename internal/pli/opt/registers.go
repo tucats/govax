@@ -99,6 +99,7 @@ func Registers(r *ir.Routine, s *Storage) {
 	for i, home := range chosen {
 		cell := &ir.Slot{Name: home.Name, Kind: home.Kind, Size: 4, Sym: home.Sym, Note: home.Note, Routine: r, Register: firstCell + i}
 		r.Registers = append(r.Registers, cell)
+		home.Cell = cell
 		moveToCell(r, home, cell)
 
 		if s.sum.rtl[home] {

@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/dbgtable"
@@ -26,6 +27,7 @@ import (
 func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 	r := g.r
 	block := &dbgtable.PLIBlock{Name: r.Name, PLIName: dbgtable.PLIRoutine(r.Name)}
+	g.debug = prog.Debug
 
 	if r.Parent != nil {
 		block.Parent = r.Parent.Name
@@ -66,8 +68,9 @@ func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 
 	for _, s := range r.Registers {
 		// An array whose bounds are computed is found by its descriptor,
-		// in the frame, wherever its first element's address is kept.
-		if !g.isVariable(s) || s.Sym.Array != nil && s.Sym.Array.Dynamic {
+		// in the frame or the argument list, wherever its first
+		// element's address is kept.
+		if !g.isVariable(s) || s.Sym.Array != nil && (s.Sym.Array.Dynamic || s.Sym.Array.Star) {
 			continue
 		}
 
@@ -91,8 +94,8 @@ func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 // writeBased writes the block's names that have no slot: a BASED
 // variable, found through its declared pointer when that is a name, and
 // one with none (a template, used as P->NODE) placed only by the pointer
-// a reference gives; CONTROLLED and DEFINED ones, which the table can't
-// place.
+// a reference gives; a DEFINED one by its base. (A CONTROLLED one's
+// anchor is a STATIC longword, written with the statics.)
 func (g *routineGen) writeBased(w *macgen.Writer, b *sema.Block) {
 	for _, sym := range b.Symbols {
 		if sym.Class != sema.Variable || sym.Attributes == nil || (sym.Member != nil && sym.Member.Parent != nil) {
@@ -106,10 +109,148 @@ func (g *routineGen) writeBased(w *macgen.Writer, b *sema.Block) {
 			} else {
 				g.writeVar(w, sym, dbgtable.Place{})
 			}
-		case sema.ControlledStorage, sema.DefinedStorage:
-			g.writeVar(w, sym, dbgtable.Place{})
+		case sema.DefinedStorage:
+			g.writeVar(w, sym, g.definedPlace(sym))
 		}
 	}
+}
+
+// definedPlace is a DEFINED variable's place (9.7): its base reference,
+// written as the debugger reads a name (BASE, S.X, A(2,3)), and how many
+// bits on from the base's start its POSITION puts it; for an array whose
+// bounds are computed, the descriptor its block's entry made. The zero
+// Place for a base the table can't write: one through a pointer, one
+// whose subscripts or POSITION are computed (an iSUB's among them), or
+// a member of an array of structures, whose elements aren't next to
+// each other.
+func (g *routineGen) definedPlace(sym *sema.Symbol) dbgtable.Place {
+	base, ok := baseText(sym.Defined)
+	if !ok {
+		return dbgtable.Place{}
+	}
+
+	place := dbgtable.Place{Kind: dbgtable.Defined, Symbol: base}
+
+	if sym.Position != nil {
+		pos, ok := constantInt(sym.Position)
+		if !ok {
+			return dbgtable.Place{}
+		}
+
+		place.N = int(pos - 1)
+		if !bitsOnly(sym) {
+			place.N *= 8
+		}
+	}
+
+	if sym.Array != nil && sym.Array.Dynamic {
+		d := g.debug[sym]
+		if d == nil || d.Descriptor == nil {
+			return dbgtable.Place{}
+		}
+
+		place.Desc, place.HasDesc = d.Descriptor.Offset, true
+	}
+
+	return place
+}
+
+// baseText is a DEFINED variable's base reference as the debugger reads
+// a name, if the table can write it.
+func baseText(e sema.Expr) (string, bool) {
+	switch e := e.(type) {
+	case *sema.Ref:
+		if e.Locator != nil || inArrayOfStructures(e.Sym) {
+			return "", false
+		}
+
+		return e.Sym.QualifiedName(), true
+	case *sema.Elem:
+		if e.Locator != nil {
+			return "", false
+		}
+
+		subs := make([]string, len(e.Subscripts))
+
+		for i, sub := range e.Subscripts {
+			n, ok := constantInt(sub)
+			if !ok {
+				return "", false
+			}
+
+			subs[i] = strconv.FormatInt(n, 10)
+		}
+
+		return e.Sym.QualifiedName() + "(" + strings.Join(subs, ",") + ")", true
+	}
+
+	return "", false
+}
+
+// inArrayOfStructures reports whether a name is a member of a structure
+// that has dimensions, its own or a containing one's.
+func inArrayOfStructures(sym *sema.Symbol) bool {
+	for m := sym; m.Member != nil && m.Member.Parent != nil; m = m.Member.Parent {
+		if m.Member.Parent.Array != nil {
+			return true
+		}
+	}
+
+	return false
+}
+
+// constantInt is an integer constant's value, through any conversion.
+func constantInt(e sema.Expr) (int64, bool) {
+	for {
+		c, ok := e.(*sema.Convert)
+		if !ok {
+			break
+		}
+
+		e = c.Operand
+	}
+
+	c, ok := e.(*sema.Const)
+	if !ok || c.Value == nil || c.T.Scale != 0 || !c.Value.IsInt64() {
+		return 0, false
+	}
+
+	return c.Value.Int64(), true
+}
+
+// bitsOnly reports whether a name is an unaligned bit string, or a
+// structure of nothing else, so that a POSITION in it counts bits.
+func bitsOnly(sym *sema.Symbol) bool {
+	if !sym.IsStructure() {
+		return sym.Type.Kind == sema.Bit
+	}
+
+	for _, m := range sym.Member.Members {
+		if !bitsOnly(m) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// cellPlace is a longword slot's place while the routine runs: its
+// register cell's, if /OPTIMIZE gave it one, otherwise its frame
+// slot's; through, the place of what the address in it points to.
+func cellPlace(s *ir.Slot, through bool) dbgtable.Place {
+	if s.Cell != nil {
+		if through {
+			return dbgtable.Place{Kind: dbgtable.ThroughRegister, N: s.Cell.Register}
+		}
+
+		return dbgtable.Place{Kind: dbgtable.InRegister, N: s.Cell.Register}
+	}
+
+	if through {
+		return dbgtable.Place{Kind: dbgtable.ThroughFrame, N: s.Offset}
+	}
+
+	return dbgtable.Place{Kind: dbgtable.Frame, N: s.Offset}
 }
 
 // isVariable reports whether a slot is a variable's own, a name the
@@ -137,25 +278,23 @@ func frameOrThrough(s *ir.Slot) dbgtable.Place {
 // writeVar writes a variable's V line, and a structure's members' M lines.
 // The zero Place is a place the table can't give.
 func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable.Place) {
+	switch {
+	case sym.Home() == sema.ControlledHome && place.Kind == dbgtable.Static:
+		// Its STATIC longword is the anchor of its generations.
+		place.Kind = dbgtable.Controlled
+	case sym.Array != nil && sym.Array.Star:
+		// Its descriptor, in the argument list.
+		place = dbgtable.Place{}
+		if d := g.debug[sym]; d != nil && d.Arg > 0 {
+			place = dbgtable.Place{Kind: dbgtable.DescribedArgument, N: d.Arg}
+		}
+	}
+
 	v := tableVar(sym)
 	v.Routine, v.Name, v.Place, v.Reachable = g.r.Name, sym.Name, place, place.Kind != 0
 
-	// A run-time extent or * bounds the table can't describe yet; an
-	// array whose bounds are computed at its block's entry is described
-	// by its descriptor.
-	described := sym.Array != nil && sym.Array.Dynamic && place.Kind == dbgtable.DescribedFrame
-	if a := sym.Attributes; a != nil && (a.RunTimeExtent || a.RunTimeBounds && !described) || sym.Array != nil && sym.Array.Star {
+	if !reachable(sym, place) {
 		v.Reachable = false
-	}
-
-	// A BASED structure with a REFER'd array in it: the array's bounds
-	// are its objects', which the table can't say yet.
-	if sym.Member != nil && !described {
-		eachName(sym, func(m *sema.Symbol) {
-			if m.Array != nil && m.Array.Dynamic {
-				v.Reachable = false
-			}
-		})
 	}
 
 	w.AddLines(dbgtable.PLIVarLine(v))
@@ -170,6 +309,11 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 		for _, m := range s.Member.Members {
 			mv := tableVar(m)
 			mv.Path, mv.Offset = m.QualifiedName(), int(m.Member.Offset)
+
+			if sym.Member.Sized {
+				g.sizedBase(m, mv)
+			}
+
 			w.AddLines(dbgtable.PLIMemberLine(g.r.Name, sym.Name, mv))
 
 			if m.Member.Members != nil {
@@ -179,6 +323,99 @@ func (g *routineGen) writeVar(w *macgen.Writer, sym *sema.Symbol, place dbgtable
 	}
 
 	members(sym)
+}
+
+// reachable reports whether the debugger can find a name at the place
+// the table gives it, when its extents are found as the program runs:
+// an array whose bounds are computed, or * bounds, by a descriptor
+// (in the frame, the argument list, a CONTROLLED generation, or for a
+// DEFINED one its block's); a string of a computed length through the
+// frame's longwords of its address and length, or a CONTROLLED
+// generation's header; a structure whose members' sizes are found at
+// its block's entry through its address in the frame, its members by
+// their bases (sizedBase).
+func reachable(sym *sema.Symbol, place dbgtable.Place) bool {
+	if place.Kind == 0 {
+		return false
+	}
+
+	a := sym.Attributes
+	if a == nil {
+		return true
+	}
+
+	if sym.Member != nil && sym.Member.Sized {
+		return place.Kind == dbgtable.ThroughFrame || place.Kind == dbgtable.ThroughRegister
+	}
+
+	array := sym.Array != nil && (sym.Array.Dynamic || sym.Array.Star)
+	if array {
+		switch place.Kind {
+		case dbgtable.DescribedFrame, dbgtable.DescribedArgument, dbgtable.Controlled:
+		case dbgtable.Defined:
+			if !place.HasDesc {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+
+	if a.RunTimeExtent && !array {
+		// A scalar string: its address and length in the frame, or its
+		// generation's.
+		return place.Kind == dbgtable.ThroughFrame || place.Kind == dbgtable.Controlled
+	}
+
+	// A BASED structure with a REFER'd array in it: the array's bounds
+	// are its objects', which the table can't say yet.
+	if sym.Member != nil && !array {
+		ok := true
+
+		eachName(sym, func(m *sema.Symbol) {
+			if m.Array != nil && m.Array.Dynamic {
+				ok = false
+			}
+		})
+
+		return ok
+	}
+
+	return true
+}
+
+// sizedBase sets the base an M line counts a member of a structure whose
+// members' sizes are found at its block's entry from (lowersized.go): a
+// sized array's descriptor, a sized string's address and length, or for
+// a name after a sized member, the address past that member's storage,
+// its constant offset counted from there.
+func (g *routineGen) sizedBase(m *sema.Symbol, mv *dbgtable.PLIVar) {
+	if m.IsStructure() {
+		return
+	}
+
+	slots := func(s *sema.Symbol) *ir.DebugSlots {
+		if d := g.debug[s]; d != nil {
+			return d
+		}
+
+		return &ir.DebugSlots{}
+	}
+
+	switch {
+	case m.IsSized() && m.Array != nil:
+		if d := slots(m); d.Descriptor != nil {
+			mv.Base, mv.HasBase, mv.Offset = dbgtable.Place{Kind: dbgtable.DescribedFrame, N: d.Descriptor.Offset}, true, 0
+		}
+	case m.IsSized():
+		if d := slots(m); d.Place != nil {
+			mv.Base, mv.HasBase, mv.Offset = dbgtable.Place{Kind: dbgtable.ThroughFrame, N: d.Place.Offset}, true, 0
+		}
+	case m.Member.After != nil:
+		if d := slots(m.Member.After); d.Past != nil {
+			mv.Base, mv.HasBase = cellPlace(d.Past, true), true
+		}
+	}
 }
 
 // eachName calls visit on each name of a structure below sym, at any
@@ -198,11 +435,12 @@ func eachName(sym *sema.Symbol, visit func(*sema.Symbol)) {
 func tableVar(sym *sema.Symbol) *dbgtable.PLIVar {
 	v := &dbgtable.PLIVar{Type: typeCode(sym), Size: elementSize(sym)}
 
-	// A dimension whose bounds are computed at its block's entry is ?:?,
-	// its stride 0: the debugger finds both in the array's descriptor.
-	if a := sym.Array; a != nil && !a.Star {
+	// A dimension whose bounds are computed at its block's entry, or are
+	// a parameter's *, is ?:?, its stride 0: the debugger finds both in
+	// the array's descriptor.
+	if a := sym.Array; a != nil {
 		for i, b := range a.Bounds {
-			known := a.ConstantDim(i)
+			known := !a.Star && a.ConstantDim(i)
 			v.Bounds = append(v.Bounds, dbgtable.Bound{Lower: int(b.Lower), Upper: int(b.Upper), Known: known})
 
 			switch {

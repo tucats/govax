@@ -65,6 +65,9 @@ func (l *lowerer) sizedInfo(sym *sema.Symbol) *sizedSlots {
 		l.ctx.sized = map[*sema.Symbol]*sizedSlots{}
 	}
 
+	d := l.debugSlots(sym)
+	d.Past, d.Place = s.past, s.place
+
 	l.ctx.sized[sym] = s
 
 	return s

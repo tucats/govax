@@ -3176,7 +3176,8 @@ not on its PROCEDURE or BEGIN line (`plilines.go`).
 The debugger doesn't yet reach CONTROLLED or DEFINED variables, a string
 whose extent is computed at block entry (an array's is reached since
 Phase 133, 17.2), or an array parameter with `*` bounds; nor a register value in an outer call level's frame, nor
-SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. The optimizer
+SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. *(All but the
+last resolved in Phase 135, 19.11.)* The optimizer
 keeps every `/CHECK` check. Real DST records of the PL/I source, and an
 object writer that doesn't go through MACRO, are future work.
 
@@ -4096,3 +4097,73 @@ given one of `/CHECK`'s codes (10 to 20), first signals the cause itself,
 PLI$_SUBRANGEn or PLI$_SUBSTR2 or 3, which COND_MAP makes condition 15 or
 16 and only their own ON-units take; when that returns, ERROR follows as
 before.
+
+### 19.11 The debugger's reach
+
+Phase 132's table marked a name unplaced (`-`) whenever the program
+works out its place as it runs. The errata's dynamic forms made that
+most names worth looking at, so the table learned three new kinds of
+place (`internal/dbgtable`'s `table.go`) and one new field:
+
+- **`H:n`**, a parameter with `*` bounds: argument n holds its class A
+  descriptor's address. The argument list, not the frame slot the entry
+  code copies it to, because `/OPTIMIZE` may keep that slot in a
+  register; AP is the one place it always is. (A procedure whose ENTRY
+  statements have the parameter in different places leaves it unplaced.)
+- **`C:sym`**, a CONTROLLED variable: sym is its STATIC anchor, holding
+  the newest generation's header address. The variable is 16 bytes on;
+  an array of computed bounds has its descriptor there; a `CHARACTER(N)`'s
+  length is the header's third longword. No generation is
+  `%DEBUG-W-NOTALLOC`. (The table used to write the anchor's STATIC line
+  and then an unplaced line, the reader keeping the last.)
+- **`E:bits:desc:base`**, a DEFINED variable: base is its base reference
+  as the debugger reads a name (`NUMS`, `S.X`, `A(2,3)`), resolved in
+  the variable's block when it is examined, then moved on by a constant
+  POSITION (bits, or characters times 8); desc is the frame descriptor
+  an array of computed bounds has, or `-`. A base the table can't write
+  (through a pointer, with computed subscripts, an iSUB's among them, a
+  member of an array of structures) or a computed POSITION leaves it
+  unplaced.
+- **An M line's tenth field**, for a member of a structure whose
+  members' sizes are found at block entry (19.4): `P:n` (or `I:n` in a
+  register cell) a "past" slot the member's constant offset counts from,
+  `P:n` with offset 0 for a sized string's address-and-length slot, `G:n`
+  for a sized array's descriptor.
+
+The IR records the slots behind these in `Program.Debug`
+(`ir.DebugSlots`, by symbol): a DEFINED or sized array's descriptor, a
+sized member's past and place slots, a `*` parameter's argument. A slot
+the register allocator moved now points at its cell (`Slot.Cell`), so the
+table follows a past slot into its register. Strings of computed length
+needed nothing new: their frame slot already held address and length,
+the `P:` form a `CHARACTER(*)` parameter has; only the "unplaced" rule
+changed (`reachable` in `codegen/debugtable.go`).
+
+On the debugger's side (`pli.go`), `pliStorage` returns a `pliWhere`,
+which can carry a descriptor's address beside the storage's and a bit
+offset (a DEFINED bit string's). `pliDescribed` now takes the element
+size from DSC$W_LENGTH when the table has none (`CHARACTER(*)`
+elements), and walks the strides by columns when DSC$B_AFLAGS has
+FL_COLUMN: a FORTRAN array given to `M(*,*)` shows `M(I,J)` as
+`IA(I,J)`. A sized structure's members with bases are found when the
+structure is (`pliMemberBases`) and used both for `EXAMINE S.X` and for
+`EXAMINE S` member by member.
+
+Two smaller gaps closed with them. A register value of an outer block,
+or of a routine at an outer call level, was read from the CPU, which by
+then held the inner routine's own; `frameRegisters` finds the call level
+whose frame the name is in and reads what that call saved. And DEPOSIT
+to a PICTURE edits the value through `internal/pli/picture`, the leaf
+sema and the tests already use, so the debugger's edit is the
+compiler's.
+
+How it is tested: `TestDebugTable` (the new places, both modes);
+`TestPLIReach` in `internal/debugger`, a program with every form,
+examined and deposited in both modes, under `/OPTIMIZE` an outer
+routine's register cells reused by the inner one; and
+`TestPLIColumnMajorArgument`, FORTRAN's `%DESCR` of `IA(2:3,4)` given
+to PL/I.
+
+Still unplaced: a BASED array of computed bounds and a structure with a
+REFER'd array (their bounds are the object's), and the DEFINED forms
+above.
