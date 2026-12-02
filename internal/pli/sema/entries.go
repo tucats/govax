@@ -208,8 +208,9 @@ func (a *analyzer) entryConst(sym *Symbol, name *ast.Name) Expr {
 
 // declaredSig is a declared entry's signature: its parameter descriptors
 // each a parameter of its own, with how it is passed (VALUE, ANY), and its
-// RETURNS and OPTIONS(VARIABLE) (13.2.1, 13.2.2). A structure's descriptor
-// is NOTIMPL, and leaves the signature with no parameters.
+// RETURNS and OPTIONS(VARIABLE) (13.2.1, 13.2.2). A structure's
+// descriptors, a level-1 descriptor and its members', are one parameter
+// (structureParameter).
 func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 	sig := &Signature{}
 
@@ -225,17 +226,36 @@ func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 		a.report("OPTVARIABLE", sym.Pos, sym.Name)
 	}
 
-	// A structure's descriptor is a level-1 descriptor and its members'.
-	for _, p := range set.Params {
+	for i := 0; i < len(set.Params); i++ {
+		p := set.Params[i]
+		name := fmt.Sprintf("parameter %d of %s", len(sig.Params)+1, sym.Name)
+
+		// A structure's descriptor is a level-1 descriptor followed by its
+		// members', each with a level number (13.1.8.1's SEND_REC); a
+		// level-1 descriptor with none after it describes a scalar.
 		if p.Level > 0 {
-			a.notImpl(p.Pos, "a structure's parameter descriptor")
+			n := structureDescriptors(set.Params[i:])
 
-			return sig
+			if p.Level > 1 {
+				a.report("DESCLEVEL", p.Pos, len(sig.Params)+1, sym.Name, p.Level)
+
+				ps := &Symbol{Name: name, Class: Variable, Pos: p.Pos, Parameter: true, Block: sym.Block,
+					Declared: p, Type: invalid, broken: true}
+				sig.Params = append(sig.Params, ps)
+				i += n - 1
+
+				continue
+			}
+
+			if n > 1 {
+				sig.Params = append(sig.Params, a.structureParameter(name, sym.Block, set.Params[i:i+n]))
+				i += n - 1
+
+				continue
+			}
 		}
-	}
 
-	for i, p := range set.Params {
-		ps := &Symbol{Name: fmt.Sprintf("parameter %d of %s", i+1, sym.Name), Class: Variable, Pos: p.Pos,
+		ps := &Symbol{Name: name, Class: Variable, Pos: p.Pos,
 			Parameter: true, Block: sym.Block, Declared: p}
 
 		switch {
@@ -281,6 +301,58 @@ func (a *analyzer) declaredSig(sym *Symbol, set *Attributes) *Signature {
 	}
 
 	return sig
+}
+
+// structureDescriptors is how many of the descriptors, from the first,
+// describe one parameter: the first, and each after it whose level number
+// is greater than the first's.
+func structureDescriptors(params []*Attributes) int {
+	n := 1
+
+	for n < len(params) && params[n].Level > params[0].Level {
+		n++
+	}
+
+	return n
+}
+
+// structureParameter makes a structure parameter of a declared entry from
+// its descriptors, the level-1 descriptor first: a structure whose names
+// are its members' places (a descriptor names nothing), built from the
+// level numbers as a DECLARE's structure is, and settled and laid out as
+// a procedure's structure parameter is. So a call passes a structure
+// argument by reference, if it has the parameter's shape, as it does to an
+// internal procedure (13.1.8.1: "the corresponding parameter descriptor or
+// declaration must be identical, in terms of structure levels, members'
+// sizes, and members' data types"). The members aren't entered among the
+// block's names: no reference can reach them.
+func (a *analyzer) structureParameter(name string, block *Block, params []*Attributes) *Symbol {
+	major := &Symbol{Name: name, Class: Variable, Pos: params[0].Pos, Parameter: true, Block: block,
+		Declared: params[0], Attributes: params[0]}
+	major.Member = &Member{Major: major, Level: 1, Depth: 1}
+
+	open := []*Symbol{major}
+
+	for i, p := range params[1:] {
+		for open[len(open)-1].Member.Level >= p.Level {
+			open = open[:len(open)-1]
+		}
+
+		parent := open[len(open)-1]
+		m := &Symbol{Name: fmt.Sprintf("member %d", i+1), Class: Variable, Pos: p.Pos, Block: block,
+			Declared: p, Attributes: p}
+		m.Member = &Member{Major: major, Parent: parent, Level: p.Level, Depth: parent.Member.Depth + 1}
+		parent.Member.Members = append(parent.Member.Members, m)
+		open = append(open, m)
+	}
+
+	a.settleStructure(major)
+
+	if major.broken {
+		major.Type = invalid
+	}
+
+	return major
 }
 
 // pairUse is the message for a LABEL, ENTRY, or POINTER value used with

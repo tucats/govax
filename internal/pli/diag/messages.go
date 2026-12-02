@@ -287,7 +287,8 @@ var messages = map[string]kind{
 	// member may have, LIKE and UNION, qualified references, and assigning
 	// whole structures. DUPMEMBER and LIKEMEMBERS are govax's rules where
 	// the manual is silent (A.7).
-	"NOLEVELONE":    {Error, "%s has the level number %d, but no level-1 structure is being declared before it in this DECLARE statement (10.2.1)"},
+	"DESCLEVEL":     {Error, "parameter %d of %s starts with the level number %d: a structure's descriptor starts at level 1 (13.1.8.1)"},
+	"NOLEVELONE":    {Error,"%s has the level number %d, but no level-1 structure is being declared before it in this DECLARE statement (10.2.1)"},
 	"LEVELBIG":      {Error, "the level number %d of %s is larger than 32767 (10.2.1)"},
 	"DEEPSTRUCT":    {Error, "%s is at logical level %d of its structure, and the deepest is %d (10.2.1)"},
 	"DUPMEMBER":     {Error, "%s is already a member of %s, at line %d"},

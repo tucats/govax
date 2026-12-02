@@ -48,7 +48,6 @@
 44:5     CALL G
 45:1   END OTHER
 --- messages
-6:21 NOTIMPL a structure's parameter descriptor is not implemented yet
 33:5 NOTIMPL an ENTRY statement whose RETURNS isn't its procedure's is not implemented yet
 10:10 ARGCOUNT E takes 1 arguments, not 0 (13.1.8.2)
 13:10 NOTSUBROUT F is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)

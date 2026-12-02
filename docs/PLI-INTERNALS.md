@@ -41,7 +41,7 @@ mechanism is the same.
 14. [VMS: modules, services, and `*` extents](#14-vms-modules-services-and--extents)
 15. [The optimizer](#15-the-optimizer)
 16. [Listings and the debugger](#16-listings-and-the-debugger)
-17. A whole program: PCALC (Phase 133)
+17. [A whole program: PCALC](#17-a-whole-program-pcalc)
 18. Data-directed I/O: GET and PUT DATA (Phase 134)
 19. A map of the source (Phase 135)
 
@@ -3164,3 +3164,63 @@ with `*` bounds; nor a register value in an outer call level's frame, nor
 SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. The optimizer
 keeps every `/CHECK` check. Real DST records of the PL/I source, and an
 object writer that doesn't go through MACRO, are future work.
+
+## 17. A whole program: PCALC
+
+Phase 133 rewrites fcalc, the Fortran 90 calculator, in PL/I. Before the
+port, three gaps the survey found that PCALC's design leans on are
+closed, each its own subtask; this section grows with them.
+
+### 17.1 Structures between compilations
+
+PCALC is sixteen compilations passing complex numbers, structures of two
+FLOAT BINARY(53) members, from one to another. A procedure in another
+compilation is known only by its ENTRY declaration, so the declaration
+must describe a structure parameter: a level-1 descriptor and one for
+each member, with level numbers and no names (the 1983 manual's
+13.1.8.1):
+
+```pli
+DECLARE V_ADD ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53), ...);
+```
+
+The parser already read a descriptor's level number. Sema turns each
+declared entry's descriptors into its `Signature`'s parameters
+(`declaredSig`, `sema/entries.go`), one symbol each, and that symbol is
+what a call's arguments are matched against (`argument`, `sema/args.go`).
+For a structure, `structureParameter` builds the symbol the way a
+DECLARE statement builds a structure from its level numbers: a level-1
+symbol whose `Member` lists its members, each a symbol named for its
+place (`member 1`, ...), since a descriptor names nothing, and not
+entered among the block's names, since no reference can reach them. It
+then settles and lays the structure out with `settleStructure`, as it
+would an internal procedure's structure parameter. From there nothing is
+new: an internal procedure's structure parameter and a declared entry's
+are the same kind of symbol, so `argument` holds the argument to the
+parameter's shape (`shapeKey`: the members' types and dimensions, in
+order, the names and level numbers aside) and passes it by reference,
+and the code generator, which only ever sees an argument's address, has
+nothing to learn. ENTRY variables and ENTRY parameters share the path,
+their descriptors read the same way.
+
+Which descriptors belong to which parameter is decided by level number
+alone: a descriptor at level 1 takes every following one whose level is
+greater (`structureDescriptors`). A level-1 descriptor with nothing after
+it is a scalar, as a level-1 name with no members is; one that starts
+above level 1 is `DESCLEVEL`. A structure with a `*` extent in it would
+need a descriptor of its own to pass its extents, which is still
+NOTIMPL here as for an internal procedure.
+
+The other half of the gap was a diagnostic: a parameter declared `P
+LIKE VALUE`, without the level number LIKE needs, reached the
+attribute check that reports words the compiler lacks and was called
+NOTIMPL. `settle` now reports `LIKELEVEL` for a parameter as for any
+name; `1 P LIKE VALUE` was always accepted.
+
+How it is tested: `sema/testdata/structparams.pli` (descriptors with
+mixed scalars, arrays of structures, logically equivalent levels, each
+error), and the modules corpus's `structargs`, three compilations
+passing complex values, a nested record, a minor structure, and an
+array of structures, through ENTRY constants, an ENTRY variable, and an
+ENTRY parameter, in both optimizer modes and paging modes.
+

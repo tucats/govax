@@ -1,0 +1,51 @@
+/* VALFNS: arithmetic on complex numbers held as structures of two
+   FLOAT BINARY(53) members, each procedure's parameters LIKE the BASED
+   template VALUE, which only describes: it has no storage of its own
+   (10.2.2.1). Every procedure here is external, called from another
+   compilation through ENTRY declarations of structure descriptors. */
+V_ADD: PROCEDURE(X, Y, R);
+    DECLARE 1 VALUE BASED,
+              2 RE FLOAT BINARY(53),
+              2 IM FLOAT BINARY(53);
+    DECLARE 1 X LIKE VALUE, 1 Y LIKE VALUE, 1 R LIKE VALUE;
+
+    R.RE = X.RE + Y.RE;
+    R.IM = X.IM + Y.IM;
+END V_ADD;
+
+V_MUL: PROCEDURE(X, Y, R);
+    DECLARE 1 VALUE BASED,
+              2 RE FLOAT BINARY(53),
+              2 IM FLOAT BINARY(53);
+    DECLARE 1 X LIKE VALUE, 1 Y LIKE VALUE, 1 R LIKE VALUE;
+    DECLARE (RE, IM) FLOAT BINARY(53);
+
+    /* Worked into RE and IM first, so R may be X or Y. */
+    RE = X.RE * Y.RE - X.IM * Y.IM;
+    IM = X.RE * Y.IM + X.IM * Y.RE;
+    R.RE = RE;
+    R.IM = IM;
+END V_MUL;
+
+V_SUM: PROCEDURE(XS, R);
+    DECLARE 1 VALUE BASED,
+              2 RE FLOAT BINARY(53),
+              2 IM FLOAT BINARY(53);
+    DECLARE 1 XS(4) LIKE VALUE, 1 R LIKE VALUE;
+    DECLARE I FIXED BINARY(31);
+
+    R.RE = 0;
+    R.IM = 0;
+    DO I = 1 TO HBOUND(XS, 1);
+        R.RE = R.RE + XS(I).RE;
+        R.IM = R.IM + XS(I).IM;
+    END;
+END V_SUM;
+
+V_NORM: PROCEDURE(X) RETURNS(FLOAT BINARY(53));
+    DECLARE 1 X,
+              2 RE FLOAT BINARY(53),
+              2 IM FLOAT BINARY(53);
+
+    RETURN(SQRT(X.RE * X.RE + X.IM * X.IM));
+END V_NORM;

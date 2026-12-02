@@ -1,7 +1,8 @@
 # Phase 133 — the PL/I milestone: PCALC, the calculator in PL/I
 
 **Status:** in progress. Planned 2026-11-29; subtask 1, the survey
-(Part A), done 2026-12-01 and reviewed by the author the same day (A.9). Needs
+(Part A), done 2026-12-01 and reviewed by the author the same day (A.9);
+subtask 2, structures in ENTRY declarations, done 2026-12-01. Needs
 Phases 120 to 132. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decision 21).
 
@@ -163,7 +164,8 @@ preliminary subtasks (2 to 4):
    compilations passing VALUEs and QUANTITYs everywhere; written around
    the gap it would pass POINTERs to everything, or be one compilation
    with every procedure internal, and either way it would teach PL/I
-   badly. (The 1983 manual's 13.2.2 and 10.2.2.1.)
+   badly. (The 1983 manual's 13.2.2 and 10.2.2.1.) *(Done in subtask 2:
+   LIKE on a parameter needed only its level number.)*
 2. **AUTOMATIC arrays with bounds computed at block entry**
    (`DECLARE LO(N) FLOAT BINARY(53)` in a procedure or a begin block):
    NOTIMPL. fcalc's automatic and allocatable work arrays (FCNUMERIC's
@@ -354,7 +356,7 @@ accepted.
    gap 1): structure descriptors in an ENTRY's parameter list, held to a
    procedure's parameters across compilations; `LIKE` in a parameter's
    declaration; a corpus program of external procedures passing
-   structures; PLI.md's 7.6 and 7.8.
+   structures; PLI.md's 7.6 and 7.8. (done 2026-12-01)
 3. **AUTOMATIC arrays with computed bounds** (gap 2): in procedures and
    begin blocks, the bounds evaluated at block entry, of scalars,
    strings, and structures; HBOUND and the rest; `/CHECK`; the
@@ -404,3 +406,37 @@ accepted.
   has its own prompt and message facility, `pcalc> ` and `%PCALC-`;
   the help is FCALC's, shared, `HELP PCALC` pointing to it; the file
   names as proposed. Question 4 (a `/CHECK` build mode) stays open.
+- **2026-12-01:** Subtask 2, structures in ENTRY declarations (A.2's
+  gap 1). A declared entry's descriptors are grouped by level number, a
+  level-1 descriptor taking every later one of a greater level, and each
+  structure's become one parameter (`structureParameter`,
+  `sema/entries.go`): a structure symbol built from the levels as a
+  DECLARE's is, its members named for their places and entered nowhere,
+  settled and laid out as an internal procedure's structure parameter.
+  So the argument is held to its shape by the existing rule (TOPOLOGY;
+  levels need only be logically equivalent, 13.1.8.1) and passed by
+  reference, and the code generator needed nothing; ENTRY variables and
+  parameters get it too. A descriptor that starts above level 1 is the
+  new `DESCLEVEL`; a level-1 descriptor with no members is a scalar (as a
+  level-1 name with no members is); `*` extents in one stay NOTIMPL, as
+  for an internal procedure's. LIKE on a parameter turned out to work
+  already when written with its level number (`DECLARE 1 P LIKE
+  VALUE`); the survey's NOTIMPL came from `DECLARE P LIKE VALUE`, which
+  `settle` let through to the attribute check for parameters alone. It
+  is now `LIKELEVEL`, as for any name. "Held to a procedure's parameters
+  across compilations" can only mean at the call: nothing in one
+  compilation sees the other's PROCEDURE statement, and VMS's linker
+  doesn't compare arguments, so PCALC keeps its ENTRY declarations in
+  each module's include file, beside the procedures. *Unconfirmed:*
+  LIKE in a descriptor (`ENTRY(1 LIKE VALUE)`) is not accepted: the 1983
+  manual gives LIKE only in a declaration, with a name, and its
+  descriptor syntax (13.1.7, 13.1.8.1) has none; a preprocessor variable
+  holding the descriptors' text does the same work (tried: `ENTRY(VDESC,
+  VDESC, VDESC)`), and PCALC's include files may use one. Tests: sema's
+  `structparams` golden file (each case and error), the modules corpus's
+  `structargs` (three compilations: complex values LIKE a BASED
+  template, the result a last parameter and `V_ADD(A, A, A)`, an array of
+  structures, a record numbered 1-3-5 and 1-2-3 against its argument's
+  2-4-6, a minor structure as argument, an ENTRY variable and parameter;
+  output worked by hand), both optimizer modes and paging modes. PLI.md's
+  7.6 and 7.8, PLI-INTERNALS.md's new 17.1.

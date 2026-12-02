@@ -144,7 +144,7 @@ func (a *analyzer) settleBlock(block *Block) {
 func (a *analyzer) settle(sym *Symbol) {
 	// LIKE and UNION are a structure's (10.2.2.1, 10.2.2.3), and need a
 	// level number.
-	if d := sym.Declared; (d.Like != nil || d.Union) && !sym.Parameter {
+	if d := sym.Declared; d.Like != nil || d.Union {
 		word, ident := d.word(fieldLike), "LIKELEVEL"
 		if d.Like == nil {
 			word, ident = d.word(fieldUnion), "UNIONSCALAR"

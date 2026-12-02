@@ -1,0 +1,120 @@
+/* Structures passed between compilations (the 1983 manual's 13.1.8.1,
+   "Structure Parameters"): an external procedure's structure parameter
+   is described, in the caller's ENTRY declaration, by a level-1
+   descriptor followed by one for each member, with level numbers but no
+   names. The argument must have the same shape (levels, members' types
+   and sizes); the level numbers need only be logically equivalent, so
+   FILL's descriptor numbers its levels 1, 3, 5, SHOWREC's 1, 2, 3, and
+   BOOK.REC, the argument, 2, 4, 6. A structure is always passed by
+   reference, so the procedure's changes reach the caller.
+
+   VALFNS's procedures take complex numbers, VALUEs, the way a program
+   of several compilations shares a structure: a BASED template, VALUE,
+   that each procedure's parameters are LIKE (10.2.2.1, which needs the
+   level number). A result comes back in a last parameter, since a
+   function returns only a scalar; V_ADD(A, A, A) works because each
+   member is read before it is written. An array of structures is passed
+   whole, its bounds in the descriptor; a minor structure, BOOK.REC.PAIR,
+   is passed as an argument of its own; and an ENTRY variable and an
+   ENTRY parameter carry structure descriptors too. */
+STRUCTARGS: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 VALUE BASED,
+              2 RE FLOAT BINARY(53),
+              2 IM FLOAT BINARY(53);
+
+    DECLARE V_ADD ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                        1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                        1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)),
+            V_MUL ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                        1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                        1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)),
+            V_SUM ENTRY(1 (4), 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                        1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)),
+            V_NORM ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53))
+                RETURNS(FLOAT BINARY(53));
+
+    DECLARE FILL ENTRY(FIXED BINARY(31),
+                       1, 3 FIXED BINARY(31),
+                          3 CHARACTER(12) VARYING,
+                          3, 5 FIXED BINARY(15),
+                             5 (3) FIXED BINARY(31),
+                          3 BIT(4) ALIGNED,
+                       CHARACTER(*)),
+            SHOWREC ENTRY(1, 2 FIXED BINARY(31),
+                             2 CHARACTER(12) VARYING,
+                             2, 3 FIXED BINARY(15),
+                                3 (3) FIXED BINARY(31),
+                             2 BIT(4) ALIGNED),
+            PAIRSUM ENTRY(1, 2 FIXED BINARY(15), 2 (3) FIXED BINARY(31))
+                RETURNS(FIXED BINARY(31));
+
+    DECLARE OP ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                     1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                     1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)) VARIABLE;
+
+    DECLARE 1 A LIKE VALUE, 1 B LIKE VALUE, 1 C LIKE VALUE;
+    DECLARE 1 VS(4) LIKE VALUE;
+    DECLARE I FIXED BINARY(31);
+
+    DECLARE 1 BOOK,
+              2 TITLE CHARACTER(8),
+              2 REC,
+                4 ID FIXED BINARY(31),
+                4 NAME CHARACTER(12) VARYING,
+                4 PAIR,
+                  6 A FIXED BINARY(15),
+                  6 B(3) FIXED BINARY(31),
+                4 FLAG BIT(4) ALIGNED;
+
+    A.RE = 1.5;  A.IM = -2;
+    B.RE = 0.5;  B.IM = 4;
+
+    CALL V_ADD(A, B, C);
+    CALL SHOW('A + B', C);
+    CALL V_MUL(A, B, C);
+    CALL SHOW('A * B', C);
+
+    /* Through an ENTRY variable, and an ENTRY parameter. */
+    OP = V_ADD;
+    CALL OP(B, B, C);
+    CALL SHOW('B + B', C);
+    CALL APPLY(V_MUL, B, B, C);
+    CALL SHOW('B * B', C);
+
+    /* The result is an argument too: A becomes A + A. */
+    CALL V_ADD(A, A, A);
+    CALL SHOW('A + A', A);
+    PUT SKIP EDIT('|A + A| = ', V_NORM(A)) (A, F(7,3));
+
+    /* An array of structures, passed whole. */
+    DO I = 1 TO 4;
+        VS(I).RE = I;
+        VS(I).IM = -2 * I;
+    END;
+    CALL V_SUM(VS, C);
+    CALL SHOW('sum of VS', C);
+
+    /* A minor structure as the argument, its levels 2, 4, 6. */
+    BOOK.TITLE = 'PL/I';
+    CALL FILL(7, BOOK.REC, 'GOVAX');
+    CALL SHOWREC(BOOK.REC);
+    PUT SKIP EDIT('PAIRSUM of BOOK.REC.PAIR = ', PAIRSUM(BOOK.REC.PAIR)) (A, F(3));
+    PUT SKIP EDIT('BOOK.TITLE is still [', BOOK.TITLE, ']') (A, A, A);
+
+SHOW: PROCEDURE(LABEL, V);
+    DECLARE LABEL CHARACTER(*);
+    DECLARE 1 V LIKE VALUE;
+
+    PUT SKIP EDIT(LABEL, ' = (', V.RE, ', ', V.IM, ')') (A, A, F(7,3), A, F(7,3), A);
+END SHOW;
+
+APPLY: PROCEDURE(F, X, Y, R);
+    DECLARE F ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                    1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                    1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53));
+    DECLARE 1 X LIKE VALUE, 1 Y LIKE VALUE, 1 R LIKE VALUE;
+
+    CALL F(X, Y, R);
+END APPLY;
+
+END STRUCTARGS;

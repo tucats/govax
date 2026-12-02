@@ -2040,6 +2040,29 @@ element as well as a bit-string variable, by a class UBS descriptor
 length and changes the argument in place, its neighbors untouched; any
 other bit-string value is passed as a dummy.
 
+A **structure parameter** is declared as any structure, with its level
+numbers, or LIKE a structure the procedure can see, often a BASED one
+declared only to describe it (LIKE needs the level number, as anywhere):
+
+```pli
+V_ADD: PROCEDURE(X, Y, R);
+    DECLARE 1 VALUE BASED,
+              2 RE FLOAT BINARY(53),
+              2 IM FLOAT BINARY(53);
+    DECLARE 1 X LIKE VALUE, 1 Y LIKE VALUE, 1 R LIKE VALUE;
+    R.RE = X.RE + Y.RE;
+    R.IM = X.IM + Y.IM;
+END V_ADD;
+```
+
+Its argument must be a structure of the same shape: the same levels,
+and members of the same types and sizes in the same order. The level
+numbers need only nest the same way, and the names don't matter, so a
+minor structure, `BOOK.REC`, may be the argument of a level-1
+parameter. Since a function returns only a scalar, a procedure that
+makes a structure takes it as a parameter, and the caller passes the
+variable to fill: `CALL V_ADD(A, B, C)`, or `CALL V_ADD(A, A, A)`.
+
 Structures with `*` extents or bounds in them are still to come.
 
 ### 7.7 Functions
@@ -2191,7 +2214,40 @@ SCALE: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
     ...
 ```
 
-Descriptors of structures are still to come.
+A structure parameter's descriptor is a level-1 descriptor, with no
+type, followed by one for each member, each with its level number and
+attributes but no name (13.1.8.1); the next descriptor at level 1, or
+one with no level number, starts the next parameter. Its dimensions go
+after its level number, so `1 (4),` describes an array of four
+structures:
+
+```pli
+DECLARE V_ADD ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                    1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                    1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)),
+        FILL ENTRY(FIXED BINARY(31),
+                   1, 2 FIXED BINARY(31),
+                      2 CHARACTER(12) VARYING,
+                      2, 3 FIXED BINARY(15), 3 (3) FIXED BINARY(31),
+                   CHARACTER(*)),
+        V_SUM ENTRY(1 (4), 2 FLOAT BINARY(53), 2 FLOAT BINARY(53),
+                    1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53));
+```
+
+A call is held to the descriptors as a call of an internal procedure is
+held to its parameters: the argument must have the same shape
+(`%PLIG-E-TOPOLOGY`), and goes by reference. The same descriptors serve
+an ENTRY variable or an ENTRY parameter. A descriptor that starts with a
+level number above 1 is an error (`%PLIG-E-DESCLEVEL`); a structure
+can't be given VALUE (`%PLIG-E-STRUCTATTR`); and a level-1 descriptor
+with no members after it describes a scalar, as a level-1 name with no
+members declares one. Nothing checks that the descriptors agree with the
+procedure in the other compilation: as with any external procedure,
+that is the program's to keep, and an include file of the ENTRY
+declarations, beside the procedures, is the usual way. A descriptor
+can't say LIKE (the 1983 manual allows it only in a declaration); a
+preprocessor variable holding the descriptors' text saves writing them
+out each time.
 
 ### 7.9 Calling procedures in other languages
 

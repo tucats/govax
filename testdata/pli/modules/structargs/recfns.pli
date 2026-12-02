@@ -1,0 +1,57 @@
+/* RECFNS: procedures on a record, a structure with a minor structure
+   and an array among its members. FILL and SHOWREC take the whole
+   record, PAIRSUM only its minor structure PAIR, by LIKE of the
+   template's minor structure RECORD.PAIR. */
+FILL: PROCEDURE(N, R, S);
+    DECLARE N FIXED BINARY(31);
+    DECLARE 1 R,
+              2 ID FIXED BINARY(31),
+              2 NAME CHARACTER(12) VARYING,
+              2 PAIR,
+                3 A FIXED BINARY(15),
+                3 B(3) FIXED BINARY(31),
+              2 FLAG BIT(4) ALIGNED;
+    DECLARE S CHARACTER(*);
+    DECLARE I FIXED BINARY(31);
+
+    R.ID = N * 10;
+    R.NAME = S || '!';
+    R.PAIR.A = N + 1;
+    DO I = 1 TO 3;
+        R.PAIR.B(I) = N * I;
+    END;
+    R.FLAG = '1010'B;
+END FILL;
+
+SHOWREC: PROCEDURE(R);
+    DECLARE 1 RECORD BASED,
+              2 ID FIXED BINARY(31),
+              2 NAME CHARACTER(12) VARYING,
+              2 PAIR,
+                3 A FIXED BINARY(15),
+                3 B(3) FIXED BINARY(31),
+              2 FLAG BIT(4) ALIGNED;
+    DECLARE 1 R LIKE RECORD;
+
+    PUT SKIP EDIT('ID ', R.ID, ', NAME ', R.NAME, ', A ', R.PAIR.A, ', B',
+                  R.PAIR.B, ', FLAG ', CHARACTER(R.FLAG))
+                 (A, F(3), A, A, A, F(2), A, 3 F(4), A, A);
+END SHOWREC;
+
+PAIRSUM: PROCEDURE(P) RETURNS(FIXED BINARY(31));
+    DECLARE 1 RECORD BASED,
+              2 ID FIXED BINARY(31),
+              2 NAME CHARACTER(12) VARYING,
+              2 PAIR,
+                3 A FIXED BINARY(15),
+                3 B(3) FIXED BINARY(31),
+              2 FLAG BIT(4) ALIGNED;
+    DECLARE 1 P LIKE RECORD.PAIR;
+    DECLARE (I, T) FIXED BINARY(31);
+
+    T = P.A;
+    DO I = 1 TO 3;
+        T = T + P.B(I);
+    END;
+    RETURN(T);
+END PAIRSUM;
