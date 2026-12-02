@@ -1,6 +1,7 @@
 # Phase 136 — COMPLEX data, a govax extension to VAX-11 PL/I
 
-**Status:** planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
+**Status:** under way 2026-12-02 (subtask 1, the survey, done: Part A);
+planned 2026-12-02, split from the errata (Phase 135, A.10 C1) at
 its review: the author asked for COMPLEX as a phase of its own before the
 close-out (now Phase 137), with **FIXED as well as FLOAT** and **H_floating**.
 Needs Phase 135. Part of the PL/I program laid out in
@@ -96,7 +97,8 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
 ## Subtasks (provisional)
 
 1. **Survey** (Part A): IBM's rules cited by page, fitted to VAX-11 PL/I;
-   the representation; the routines; the questions answered.
+   the representation; the routines; the questions answered. (done
+   2026-12-02)
 2. **Declarations, constants, and storage**, every base, scale, and format.
 3. **Arithmetic and comparisons**, FLOAT then FIXED.
 4. **Built-ins and pseudovariables**, and the mathematical built-ins.
@@ -110,3 +112,263 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
 
 - **2026-12-02:** Planned at the errata's review (Phase 135's "The author's
   answers"): FIXED and FLOAT, F to H; PCALC untouched.
+- **2026-12-02:** Subtask 1, the survey, Part A below. The author asked for
+  the whole phase to be run with the survey's recommendations as its
+  decisions (A.11), so there is no review stop. The questions are answered
+  in A.10; complex pictures declined; P4 not written (mth77 already holds
+  MTHRTL's complex routines against VMS: A.9).
+
+# Part A — the survey (2026-12-02)
+
+What complex data must do, from IBM's *Enterprise PL/I for z/OS Language
+Reference*, V5.3 (2019; `IBM_PL1_Language_Standard.pdf` and its OCR text),
+cited by its book page. Neither VAX manual has it: *Programming in VAX-11
+PL/I* (1983) has no COMPLEX attribute, no imaginary constant, and none of
+the built-ins (19.2), so every rule here is IBM's, fitted to VAX-11 PL/I
+where the two meet, each fitting marked **govax**. Nothing on VMS can be
+probed but MTHRTL, which Phase 77's mth77 already holds (A.9).
+
+## A.1 Where govax stands
+
+- **FORTRAN's COMPLEX** (Phase 78, `internal/fortran/ir/lowercomplex.go`)
+  splits a complex expression into a real part's tree and an imaginary
+  part's: `+` and `-` part by part, a COMPLEX*8 or COMPLEX*32 product in
+  line, D and G products by OTS$MULCD_R3/OTS$MULCG_R3, quotients by
+  OTS$DIVC/DIVCD_R3/DIVCG_R3 and FTNRTL's FTN$DIVCH, a quotient by a REAL
+  part by part, powers by OTS$POWC*.
+- **Phase 135's P2** showed VMS 7.1's OTS$MULCG_R3 and OTS$DIVCG_R3 compute
+  an instruction at a time, each product rounded (`vaxfloat.ComplexMulSteps`,
+  `ComplexDivScaled`): an in-line product of MULx3, MULx3, SUBx3 (and
+  MULx3, MULx3, ADDx3) is the routine's value bit for bit.
+- **FTNRTL** has the complex H routines MTHRTL lacks, in MACRO, written
+  for Fortran 90's COMPLEX(16) and tested there: FTN$DIVCH, FTN$CHABS,
+  CHSQRT, CHEXP, CHLOG, CHSIN, CHCOS, CHPOWJ, CHPOW.
+- **The PL/I compiler** has no mode: `sema.Type` is a kind (FIXED BINARY,
+  FIXED DECIMAL, FLOAT BINARY, FLOAT DECIMAL, ...) and a precision; the IR
+  is three-address over memory places (`Floating`, `Packed`, longwords),
+  each operation's operands lined up to its derived type.
+
+## A.2 Declarations and storage (24, 158)
+
+- **REAL and COMPLEX** (abbreviation CPLX) are the mode attributes of
+  arithmetic data; REAL is the default (24). "For a variable representing
+  complex data items, the base, scale, and precision of the two parts are
+  identical."
+- **Storage**: "Complex data requires twice as much storage as its real
+  counterpart, but the alignment requirements are the same" (158). So a
+  COMPLEX FLOAT BINARY(24) is two F_floating longwords, real part first,
+  FORTRAN's COMPLEX*8; COMPLEX FIXED BINARY(15) two words; COMPLEX FIXED
+  DECIMAL(7,2) two 4-byte packed fields side by side.
+- **Defaults** (**govax**): VAX-11 PL/I completes an arithmetic set by
+  Table 8-1 (FIXED BINARY(31) for a set with no scale and no base); COMPLEX
+  is one more arithmetic word, so `DCL Z COMPLEX;` is COMPLEX FIXED
+  BINARY(31), `DCL Z COMPLEX FLOAT;` COMPLEX FLOAT BINARY(24).
+- **Pictures** (24): IBM allows COMPLEX with "a single picture
+  specification" for both parts. VAX-11 PL/I's pictures are FIXED DECIMAL
+  only, and a complex picture is rare: **declined** (question 1), COMPLEX
+  with PICTURE an error.
+- Arrays, structures' members, BASED, CONTROLLED, DEFINED (on a complex
+  base of the same type), parameters, and RETURNS may be complex; VALUE
+  and GLOBALDEF VALUE may not (no longword holds one).
+
+## A.3 Constants (24)
+
+"An imaginary constant is written as a real constant of any type
+immediately followed by the letter I": `27I`, `3.968E10I`, `11011.01BI`.
+Its real part is zero. A complex value with a real part is the expression
+`38+27I`, which the compiler folds. **govax**: `27I` is COMPLEX FIXED
+DECIMAL(2,0) (27's type, the mode complex), `3.968E10I` COMPLEX FLOAT
+DECIMAL(4); `1011BI` is reported as `1011B` is (NOBINCONST: VAX-11 PL/I
+has no binary constants). The I is one letter, upper or lower case, and
+the lexer reads it as part of the number (`27I` can't run into a name
+any more than `27E1` can).
+
+## A.4 Arithmetic (24, 54–61, 63)
+
+- **Mode** (54): "If the modes of the two operands differ, the real
+  operand is converted to complex mode by acquiring an imaginary part of
+  zero with the same base, scale, and precision as the real part", except
+  for an exponent that is real FIXED with scale 0. Base, scale, and
+  precision follow the real rules, so **a complex result's type is the
+  real derived type of the operands' parts, complex** (`arith.go`'s
+  table, unchanged).
+- **The formulas** (24): with y = complex(A,B), z = complex(C,D),
+  `y*z = (A*C - B*D, B*C + A*D)` and
+  `y/z = ((A*C + B*D)/(C**2 + D**2), (B*C - A*D)/(C**2 + D**2))`;
+  "Computational conditions can be raised during these calculations."
+  `+`, `-`, and prefix `-` work part by part.
+- **Powers** (59–61): Table 30's cases A and B (a FIXED base to an
+  integer n: FIXED, p = (p1+1)*n-1) and C (a FLOAT base to a FIXED(p,0)
+  exponent: FLOAT) hold for complex bases; the special cases in complex
+  mode: x = 0 with Re(y) > 0 and Im(y) = 0 is 0; x = 0 with Re(y) <= 0
+  or Im(y) ^= 0 is the ERROR condition; x ^= 0 with y = 0 is 1.
+- **Comparison** (63): "Only the operators =, ^=, and <> are valid for
+  comparison of operands that are complex numbers."
+
+## A.5 Built-ins and pseudovariables (394–536)
+
+| Built-in | IBM's rule | page |
+| -------- | ---------- | ---- |
+| COMPLEX(x,y), CPLX | x, y real; the common base and scale; FIXED precision `(min(N,max(p1-q1,p2-q2)+max(q1,q2)),max(q1,q2))`; FLOAT the longer | 416 |
+| REAL(x), IMAG(x) | the part, real, with x's base, scale, precision; a real x is converted to complex (IMAG 0) | 444, 514 |
+| REAL(x) =, IMAG(x) = | pseudovariables of a complex reference: "assigns a real value or the real part of a complex value" | 444, 515 |
+| CONJG(x) | the imaginary part's sign reversed; x's type, complex | 417 |
+| ABS(x) | REAL; x's base, scale, precision, except COMPLEX FIXED(p,q): REAL FIXED(min(n,p+1),q) | 394 |
+| SQRT, EXP, LOG, SIN, COS, TAN, SINH, COSH, TANH, ATANH | "the base, mode, and precision of x" | 399–536 |
+| ATAN(x) | "the base and precision of x" (mode unsaid; IBM's older compilers took a complex x); ATAN(x,y) real only | 398 |
+| ACOS, ASIN, LOG2, LOG10, the D functions, ATAN(x,y) | real expressions only | 394–536 |
+
+## A.6 Conversions (75–87)
+
+- Complex to real: "the imaginary part is ignored"; real to complex: "the
+  imaginary part is zero" (75).
+- **To CHARACTER** (82–83): the real part is converted as a real source;
+  then the imaginary part, "always signed", with I appended, "no blanks
+  between its elements": FIXED DECIMAL(2,1) `1.2+0.3I` is `'bbb1.2+0.3I'`,
+  FLOAT DECIMAL(5) `17.3+1.5I` is `'b1.7300E+0001+1.5000E+0000I'`.
+- **From CHARACTER** (78): "a valid arithmetic constant or complex
+  expression", no blank "between the end of the real part and the sign
+  preceding the imaginary part"; to a real target only the real part is
+  read (and the imaginary part not checked).
+- **To BIT** (83): the real part, "the imaginary part is also ignored";
+  from BIT, real, an imaginary part of 0.
+
+## A.7 Stream I/O (298, 307–308, 313)
+
+- "If a data-list item is of complex mode, the real part is transmitted
+  before the imaginary part" (298).
+- **LIST** (307–308): output is the item converted to characters (A.6);
+  input is "an arithmetic constant or complex expression", no blank before
+  or after its central sign.
+- **The C format item** (313): `C(real-format-item)`, an F, E, or P item
+  describing both parts (IBM's older compilers took `C(item1, item2)`, one
+  for each part, and the text still says "if a second real format item is
+  specified"). On input an I in the field is CONVERSION; on output no I
+  is written, and an F or E item writes the imaginary part's sign only
+  when it is negative.
+- **DATA** (Phase 134): `Z=1.5+2.0I`, the LIST form.
+
+## A.8 The run-time routines
+
+| Format | `*` | `/` | `**` integer | `**` complex | ABS, SQRT, EXP, LOG, SIN, COS |
+| ------ | --- | --- | ------------ | ------------ | ------------------------------ |
+| F | in line | OTS$DIVC | OTS$POWCJ | OTS$POWCC | MTH$CABS, CSQRT, CEXP, CLOG, CSIN, CCOS |
+| D | in line | OTS$DIVCD_R3 | OTS$POWCDJ_R3 | OTS$POWCDCD_R3 | MTH$CDABS ... CDCOS |
+| G | in line | OTS$DIVCG_R3 | OTS$POWCGJ_R3 | OTS$POWCGCG_R3 | MTH$CGABS ... CGCOS |
+| H | in line | PLIG$DIVCH | PLIG$CHPOWJ | PLIG$CHPOW | PLIG$CHABS ... CHCOS |
+
+MTHRTL's conventions: OTS$DIVC* and OTS$POWC* take the parts by value and
+return them in R0 to R3 (F in R0:R1); MTH$Cx (F) takes z's address and
+returns R0:R1, MTH$CDx and CGx take the result's address first, as an H
+routine takes it; MTH$CABS and its kind take z's address and return a
+real in R0 (R0:R1). The H routines are FTNRTL's, which PLIGRTL gets its
+own copies of, named PLIG$ (A.12's 4).
+
+## A.9 P4
+
+**Not written.** Phase 77's mth77 already calls every complex routine of
+A.8's F, D, and G rows on VMS 7.1 (MTH$CSQRT to MTH$CGCOS, OTS$DIVC*,
+OTS$MULC*, OTS$POWC*), at the formats' limits, on the negative real axis
+(`MTH$CGSQRT(RES,(-1.0,0.0))`), and in a sweep of 8 arguments each, and
+`TestMTH77Oracle` holds govax's MTHRTL to it. The H routines aren't VMS's
+to probe.
+
+## A.10 The questions answered
+
+1. **Complex pictures**: declined (A.2), an error.
+2. **Complex FIXED `/`**: IBM's formula exactly, the denominator
+   `C**2 + D**2` computed in FIXED, so a quotient whose divisor's squares
+   overflow is FIXEDOVERFLOW where the quotient itself would fit: "the
+   computational conditions can be raised". PLI.md says so.
+3. **The mathematical built-ins**: A.5's table. Complex SQRT, EXP, LOG,
+   SIN, COS, TAN, SINH, COSH, TANH, ATAN (one argument), and ATANH; the
+   rest real only.
+4. **C on input**: each part is read by its format item from its own
+   field, as two real items; an I in either is CONVERSION (the F and E
+   items' own rule).
+5. **FLOAT `*` and `/`**: `*` in line for every format, since P2 shows
+   OTS$MULCx's value is the in-line steps' bit for bit, and F and H have
+   no routine anyway; `/` always by the routine (A.8), whose scaling of
+   the divisor an in-line form would have to repeat. A product or quotient
+   by a **real** operand works part by part, as govax's FORTRAN does: for
+   FIXED that is IBM's formula's value exactly (the zero part drops out
+   of every product and sum), and for FLOAT it is the more exact.
+
+## A.11 Decisions (the author's leave to decide, 2026-12-02)
+
+1. **A complex type is a kind of its own**, `sema.Complex`, its part's
+   kind in `Type.Part` and the part's precision, scale, and format in the
+   usual fields. Every path that takes an arithmetic value (`IsArithmetic`)
+   refuses a complex one until it is taught it, so nothing treats a
+   complex value as its real part by accident. `Real()` is the part's
+   type, `ComplexOf(t)` the complex type of a real one.
+2. **Sema splits**, not the IR. A complex expression is one of three
+   forms: a **place** (a variable, element, function's value), whose parts
+   are `Part` nodes (the place, offset to its imaginary half); a
+   **`Pair`** of two real expressions, its parts, which sema builds with
+   its own `arithmetic` (so derived types, conversions, FIXED's scales,
+   and constant folding are the real ones); or a **`ComplexOp`**, a value
+   the IR computes into a temporary by a routine (A.8's calls). An
+   operand whose part is used twice (a product's, a quotient's) is
+   `Shared`, computed once. A constant `38+27I` folds to a `Pair` of two
+   constants.
+3. **The IR** stores a `Pair` part by part, the real part into a
+   temporary first when the target might be an operand (`Z = Z*W`), and
+   computes a `ComplexOp` by a `MathCall` (complex form) or a new
+   `ComplexCall` (the by-value OTS$ routines).
+4. **H_floating**: PLIGRTL gets FTNRTL's nine routines as PLIG$DIVCH,
+   PLIG$CHABS, CHSQRT, CHEXP, CHLOG, CHSIN, CHCOS, CHPOWJ, CHPOW, and
+   PLIG$CPOW, IBM's special cases (A.4) before the OTS$POWC* or CHPOW
+   call. TAN, SINH, COSH, TANH, ATAN, and ATANH of a complex x, which
+   MTHRTL has for no format, sema writes from real functions and complex
+   operations, the same for every format:
+   SINH(a,b) = (SINH a·COS b, COSH a·SIN b);
+   COSH(a,b) = (COSH a·COS b, SINH a·SIN b);
+   TAN(a,b) = (SIN 2a, SINH 2b) / (COS 2a + COSH 2b);
+   TANH(a,b) = (SINH 2a, SIN 2b) / (COSH 2a + COS 2b);
+   ATANH(z) = LOG((1+z)/(1-z))/2 (IBM's own formula, 399);
+   ATAN(z) = -i·ATANH(i·z).
+5. **FIXED**: `*` and `/` by IBM's formulas in line, in FIXED; ABS of a
+   complex FIXED value is computed in FLOAT (its parts' digits, as a real
+   FIXED's mathematical built-ins are) and truncated to IBM's
+   FIXED(min(n,p+1),q); the mathematical built-ins take it converted to
+   FLOAT; a power to a small unsigned integer constant is its products
+   (`power.go`), any other converted to FLOAT.
+6. **Stream I/O and text**: one govax descriptor for a complex value,
+   class 192 (the calling standard leaves 192 to 255 to users): a
+   longword (length 0, dtype 0, class 192), then the real part's class SD
+   descriptor and the imaginary part's, 28 bytes. PLIG$IO_PUT,
+   PLIG$IO_GET, PLIG$CVT_TEXT, PLIG$CVT_FROM_TEXT, and EDIT's items take
+   it beside the others, so LIST, DATA, EDIT, and assignment to and from
+   CHARACTER share one text form (A.6). The C item compiles to its
+   format item twice (or its two items), and EDIT gives a complex item's
+   parts to the next two items.
+7. **The debugger**: the table's type code is `X` and the part's (`XFLG`,
+   `XFD7,2`, `XFB2`); EXAMINE shows A.6's form; DEPOSIT takes `a+bI`,
+   `bI`, or `a`.
+8. **What a complex value may not do** (each `%PLIG-E-COMPLEXUSE`, a new
+   message naming the use): be compared by `<`, `>`, and the rest; be a
+   DO's control variable or its TO, BY, or start; be a subscript, an
+   iteration factor, a length, or any other integer; be an argument of a
+   built-in that A.5 doesn't list; be a BIT or CHARACTER operator's
+   operand (it converts, as a real number does, by A.6).
+
+## A.12 Subtasks, refined
+
+1. Survey (this part).
+2. **Declarations, constants, and storage**: `sema.Complex`, the
+   attributes, the lexer's I, `Pair` constants, sizes and the storage map,
+   INITIAL, parameters and RETURNS; assignment of a complex place or
+   constant.
+3. **Arithmetic and comparisons**: `Pair`, `Part`, `Shared`; `+ - *`,
+   prefix `-`, `/` (FIXED by IBM, FLOAT by OTS$DIVC*), `=` and `^=`,
+   conversions between complex types and from real; then `**`.
+4. **Built-ins and pseudovariables**: COMPLEX, REAL, IMAG (both ways),
+   CONJG, ABS, and the mathematical ones.
+5. **Complex H_floating routines** in PLIGRTL, with the exact-model test.
+6. **Conversions** to and from CHARACTER and BIT, and PLIG$CVT_TEXT's and
+   PLIG$CVT_FROM_TEXT's complex forms.
+7. **Stream I/O**: LIST, EDIT's C item, DATA.
+8. **The debugger.**
+9. **Close-out**: PLI.md (chapter 19 and a section of its own),
+   PLI-INTERNALS.md, HELP PLI, the corpus and its showcase.
