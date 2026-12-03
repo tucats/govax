@@ -2,6 +2,7 @@ package console_test
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 	"time"
 
@@ -75,6 +76,10 @@ func TestLendWhileReading_wait(t *testing.T) {
 
 	out.Reset()
 	dispatch("SPAWN/NOWAIT/PROCESS=SLOW @" + slow)
+
+	// SLOW reaches its WAIT in the prompt's lending (lendUntil: a loaded
+	// host may need more than one command's).
+	lendUntil(c, func() bool { return strings.Contains(out.String(), "slow 1") })
 
 	got := programLines(out.String())
 	if indexOf(got, "slow 1") < 0 || indexOf(got, "slow 2") >= 0 {

@@ -1,6 +1,7 @@
 package console_test
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,15 +16,16 @@ import (
 // Phase 50, subtask 21: the other processes run between DCL commands
 // (dcllend.go).
 
-// lendConsole is a console with the scheduler on and its dispatcher, and
-// a function that dispatches a line and returns the program's lines.
-func lendConsole(t *testing.T) (*console.Console, func(string) []string) {
+// lendConsole is a console with the scheduler on and its dispatcher, the
+// buffer its output goes to, and a function that dispatches a line and
+// returns the program's lines (the buffer emptied first).
+func lendConsole(t *testing.T) (*console.Console, *bytes.Buffer, func(string) []string) {
 	t.Helper()
 
 	c, out := scheduledConsole(t, longQuantum, brbSelf)
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 
-	return c, func(line string) []string {
+	return c, out, func(line string) []string {
 		t.Helper()
 
 		out.Reset()
@@ -34,6 +36,42 @@ func lendConsole(t *testing.T) (*console.Console, func(string) []string) {
 
 		return programLines(out.String())
 	}
+}
+
+// lendTries is the most times lendUntil lends the CPU: at the prompt's
+// limit of 50 ms a lending, five seconds of the host's time for a
+// subprocess that never waits.
+const lendTries = 100
+
+// lendUntil lends the other processes the CPU, as process 1 does after
+// each command typed at the terminal (Console.LendWhileIdle), until done
+// reports true, and reports whether it did.
+//
+// One command's lending isn't enough for a test to count on: it ends
+// when the others are idle, or after promptLendLimit (50 ms) of the
+// host's time, whatever they have done by then. That is plenty when the
+// host gives the test the CPU, but a test process descheduled by a busy
+// host, or stopped by Go's garbage collector, for that long gets its
+// prompt back before a subprocess reaches the point the test checks, and
+// the test fails now and then under the whole suite's load. So a test
+// that needs a subprocess somewhere lends until it is there, as a user
+// would press Return at the prompt until it was. done is tested first,
+// so when one command's lending did the work this costs nothing.
+func lendUntil(c *console.Console, done func() bool) bool {
+	for range lendTries {
+		if done() {
+			return true
+		}
+
+		c.LendWhileIdle()
+	}
+
+	return done()
+}
+
+// onlyProcessOne is a lendUntil test: every other process has gone.
+func onlyProcessOne(c *console.Console) func() bool {
+	return func() bool { return len(c.RTL.Processes()) == 1 }
 }
 
 // writeProcedure writes lines as dir's file name, and returns its path
@@ -61,21 +99,24 @@ func indexOf(lines []string, text string) int {
 }
 
 // TestLend_spawnNoWait: SPAWN/NOWAIT of one of DCL's commands at the
-// terminal runs it before the next prompt, and the subprocess has logged
-// out by then.
+// terminal runs it while the prompt lends the CPU, and the subprocess
+// logs out. (Normally one command's lending does it all; lendUntil
+// gives a loaded host's test the lendings it needs.)
 func TestLend_spawnNoWait(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	c, dispatch := lendConsole(t)
+	c, out, dispatch := lendConsole(t)
 
-	got := strings.Join(dispatch(`SPAWN/NOWAIT/PROCESS=BACK WRITE SYS$OUTPUT "in the background"`), "|")
-	if got != "%DCL-S-SPAWNED, process BACK spawned|in the background" {
-		t.Errorf("SPAWN/NOWAIT: %q", got)
+	dispatch(`SPAWN/NOWAIT/PROCESS=BACK WRITE SYS$OUTPUT "in the background"`)
+
+	if !lendUntil(c, onlyProcessOne(c)) {
+		t.Errorf("%d processes after SPAWN/NOWAIT, want only process 1", len(c.RTL.Processes()))
 	}
 
-	if n := len(c.RTL.Processes()); n != 1 {
-		t.Errorf("%d processes after SPAWN/NOWAIT, want only process 1", n)
+	got := strings.Join(programLines(out.String()), "|")
+	if got != "%DCL-S-SPAWNED, process BACK spawned|in the background" {
+		t.Errorf("SPAWN/NOWAIT: %q", got)
 	}
 }
 
@@ -87,7 +128,7 @@ func TestLend_interleave(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	c, dispatch := lendConsole(t)
+	c, _, dispatch := lendConsole(t)
 	dir := t.TempDir()
 
 	foo := writeProcedure(t, dir, "foo.com",
@@ -131,7 +172,7 @@ func TestLend_wait(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	c, dispatch := lendConsole(t)
+	c, _, dispatch := lendConsole(t)
 	dir := t.TempDir()
 
 	foo := writeProcedure(t, dir, "foo.com",
@@ -195,7 +236,7 @@ func TestLend_waitBesideWaitingSubprocess(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	_, dispatch := lendConsole(t)
+	_, _, dispatch := lendConsole(t)
 
 	proc := writeProcedure(t, t.TempDir(), "waits.com",
 		`$ WRITE SYS$OUTPUT F$TIME()`,

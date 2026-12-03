@@ -14,10 +14,12 @@ import (
 )
 
 // exitHandlerSource declares a user-mode exit handler that writes
-// "handler", then loops forever.
+// "handler", writes "ready" (so a test knows the handler is declared),
+// then loops forever.
 const exitHandlerSource = `	.title	exh
 	.psect	data,noexe,wrt
 said:	.ascid	/handler/
+ready:	.ascid	/ready/
 desblk:	.long	0
 	.address handler
 	.long	1
@@ -30,6 +32,8 @@ status:	.blkl	1
 	ret
 	.entry	start,^m<>
 	$dclexh_s desblk=desblk
+	pushaq	ready
+	calls	#1,g^lib$put_output
 forever: brb	forever
 	.end	start
 `
@@ -67,11 +71,24 @@ func TestStopImage(t *testing.T) {
 		}
 	}
 
+	// Each step needs SPIN to have got somewhere before the next: the
+	// prompt's lending after each command (and the machine's runs) take
+	// it there, normally at once, but a loaded host may need several
+	// lendings (lendUntil).
+	wrote := func(text string) func() bool {
+		return func() bool { return strings.Contains(out.String(), text) }
+	}
+
 	if err := d.Dispatch(`SPAWN/NOWAIT/PROCESS=SPIN @"` + proc + `"`); err != nil {
 		t.Fatal(err)
 	}
 
 	run()
+
+	if !lendUntil(c, wrote("ready\n")) {
+		t.Fatalf("SPIN never declared its exit handler:\n%s", out.String())
+	}
+
 	out.Reset()
 
 	if err := d.Dispatch("STOP/IMAGE SPIN"); err != nil {
@@ -79,6 +96,10 @@ func TestStopImage(t *testing.T) {
 	}
 
 	run()
+
+	// The procedure goes on to its second RUN, whose handler the next
+	// step's STOP needs declared.
+	lendUntil(c, func() bool { return wrote("after %X")() && wrote("ready\n")() })
 
 	if got := out.String(); !strings.Contains(got, "handler\n") || !strings.Contains(got, "after %X") {
 		t.Errorf("after STOP/IMAGE:\n%s\nwant the handler's line and the procedure going on", got)
@@ -99,6 +120,7 @@ func TestStopImage(t *testing.T) {
 	}
 
 	run()
+	lendUntil(c, onlyProcessOne(c))
 
 	if got := out.String(); !strings.Contains(got, "handler\n") || strings.Contains(got, "not reached") {
 		t.Errorf("after STOP/EXIT=USER:\n%s\nwant the handler's line, and the procedure ended", got)
@@ -114,6 +136,11 @@ func TestStopImage(t *testing.T) {
 	}
 
 	run()
+
+	if !lendUntil(c, wrote("ready\n")) {
+		t.Fatalf("SPIN2 never declared its exit handler:\n%s", out.String())
+	}
+
 	out.Reset()
 
 	if err := d.Dispatch("STOP/NOEXIT SPIN2"); err != nil {

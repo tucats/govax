@@ -293,12 +293,16 @@ func TestSpawnCommand(t *testing.T) {
 		t.Errorf("SPAWN ECHO: %q", got)
 	}
 
-	if got := dispatch("SPAWN/NOWAIT/PROCESS=LATER ECHO later"); got != "%DCL-S-SPAWNED, process LATER spawned|LATER" {
-		t.Errorf("SPAWN/NOWAIT: %q", got)
+	// The prompt's lending runs LATER; one command's lending is all it
+	// normally takes, but a loaded host may need more (lendUntil).
+	dispatch("SPAWN/NOWAIT/PROCESS=LATER ECHO later")
+
+	if !lendUntil(c, onlyProcessOne(c)) {
+		t.Errorf("%d processes after SPAWN/NOWAIT, want only process 1", len(c.RTL.Processes()))
 	}
 
-	if n := len(c.RTL.Processes()); n != 1 {
-		t.Errorf("%d processes after SPAWN/NOWAIT, want only process 1", n)
+	if got := strings.Join(programLines(out.String()), "|"); got != "%DCL-S-SPAWNED, process LATER spawned|LATER" {
+		t.Errorf("SPAWN/NOWAIT: %q", got)
 	}
 
 	out.Reset()
