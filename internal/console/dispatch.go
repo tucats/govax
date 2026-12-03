@@ -829,6 +829,8 @@ func (d *Dispatcher) bindGrammar() {
 			CRLF:    r.Present("CRLF"),
 
 			Contiguous: r.Present("CONTIGUOUS") && !r.Negated("CONTIGUOUS"),
+
+			NoConcatenate: r.Negated("CONCATENATE"),
 			Protection: strings.Join(r.List("PROTECTION"), ","),
 			Records: rms.HostRecords{
 				Format:          r.String("RECORD_FORMAT"),

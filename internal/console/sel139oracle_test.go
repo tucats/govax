@@ -105,12 +105,11 @@ var sel139Known = map[string]string{
 	// DIRECTORY/FULL's revision count: VMS's SET FILE/OWNER_UIC revised
 	// the file (DEVIATIONS.md).
 	"D69": "the revision count after SET FILE/OWNER_UIC",
-	// COPY's concatenation and its multiple outputs (DEVIATIONS.md).
-	"C07": "COPY to one output", "C08": "COPY to one output", "C09": "COPY's +", "C10": "COPY of several versions",
-	"K09": "COPY to one output",
-	// K09's knock-on: VMS's concatenation left ONE.OUT in [SEL139C], so
-	// K17's DELETE found it; govax's found nothing.
-	"K17": "K09's COPY",
+	// COPY of several files to one output with an absolute /SINCE: VMS
+	// 7.1 made an output each, where round 2's /SINCE=YESTERDAY
+	// concatenated (docs/planning/PHASE-139 - file selection
+	// qualifiers.md, C.1: not understood).
+	"C07": "COPY to one output with an absolute /SINCE",
 	// SET FILE/EXPIRED: DCL's matching of a qualifier by its first
 	// characters (DEVIATIONS.md).
 	"F03": "SET FILE/EXPIRED",

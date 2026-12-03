@@ -138,3 +138,83 @@ func TestAppendCommand(t *testing.T) {
 		}
 	}
 }
+
+// TestCopyConcatenation: COPY of several inputs to an output naming one
+// file, as VMS 7.1's (docs/planning/PHASE-139 - file selection
+// qualifiers.md, C.1): a list and A+B joined into one file, the output at
+// the first input's version; /NOCONCATENATE an output each, HIGHVER below
+// a higher version and OPENOUT, FEX, and NOTCOPIED at one there; every
+// version to *.* with HIGHVER; a + input not there OPENIN.
+func TestCopyConcatenation(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	for _, dir := range []string{"DUA0:[S]", "DUA0:[C]"} {
+		if _, err := c.ContainerSession.CreateDirectory(dir, rms.CreateDirectoryOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, name := range []string{"A.TXT", "B.TXT", "V.TXT", "V.TXT"} {
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, [][]byte{[]byte("in " + name)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line string) string {
+		t.Helper()
+		buf.Reset()
+
+		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+			buf.WriteString("%" + err.Error() + "\n")
+		}
+
+		return buf.String()
+	}
+
+	clear := "DELETE DUA0:[C]*.*;*"
+
+	steps := []struct{ line, want string }{
+		{"COPY/LOG DUA0:[S]A.TXT;1,B.TXT;1 DUA0:[C]ONE.OUT",
+			"%COPY-S-COPIED, DUA0:[S]A.TXT;1 copied to DUA0:[C]ONE.OUT;1 (1 block)\n" +
+				"%COPY-S-APPENDED, DUA0:[S]B.TXT;1 appended to DUA0:[C]ONE.OUT;1 (1 record)\n"},
+		{"TYPE DUA0:[C]ONE.OUT", "in A.TXT\nin B.TXT\n"},
+		{clear, ""},
+		{"COPY DUA0:[S]A.TXT;1+B.TXT;1 DUA0:[C]ONE.OUT", ""},
+		{"TYPE DUA0:[C]ONE.OUT", "in A.TXT\nin B.TXT\n"},
+		{clear, ""},
+		{"COPY/LOG DUA0:[S]V.TXT;* DUA0:[C]ONE.OUT",
+			"%COPY-S-COPIED, DUA0:[S]V.TXT;2 copied to DUA0:[C]ONE.OUT;2 (1 block)\n" +
+				"%COPY-S-APPENDED, DUA0:[S]V.TXT;1 appended to DUA0:[C]ONE.OUT;2 (1 record)\n"},
+		{clear, ""},
+		{"COPY/NOCONCATENATE/LOG DUA0:[S]*.TXT;* DUA0:[C]ONE.OUT",
+			"%COPY-S-COPIED, DUA0:[S]A.TXT;1 copied to DUA0:[C]ONE.OUT;1 (1 block)\n" +
+				"%COPY-E-OPENOUT, error opening DUA0:[C]ONE.OUT;1 as output\n-RMS-E-FEX, file already exists, not superseded\n" +
+				"%COPY-W-NOTCOPIED, DUA0:[S]B.TXT;1 not copied\n" +
+				"%COPY-S-COPIED, DUA0:[S]V.TXT;2 copied to DUA0:[C]ONE.OUT;2 (1 block)\n" +
+				"%COPY-E-OPENOUT, error opening DUA0:[C]ONE.OUT;1 as output\n-RMS-E-FEX, file already exists, not superseded\n" +
+				"%COPY-W-NOTCOPIED, DUA0:[S]V.TXT;1 not copied\n" +
+				"%COPY-S-NEWFILES, 2 files created\n"},
+		{"SHOW SYMBOL $STATUS", "  $STATUS == \"%X106710A2\"\n"},
+		{clear, ""},
+		{"COPY/LOG DUA0:[S]V.TXT;* DUA0:[C]*.*",
+			"%COPY-S-COPIED, DUA0:[S]V.TXT;2 copied to DUA0:[C]V.TXT;2 (1 block)\n" +
+				"%COPY-W-HIGHVER, higher version of DUA0:[C]V.TXT;1 already exists\n" +
+				"%COPY-S-COPIED, DUA0:[S]V.TXT;1 copied to DUA0:[C]V.TXT;1 (1 block)\n" +
+				"%COPY-S-NEWFILES, 2 files created\n"},
+		{"SHOW SYMBOL $STATUS", "  $STATUS == \"%X10671148\"\n"},
+		{clear, ""},
+		{"COPY DUA0:[S]A.TXT;1+NONE.TXT DUA0:[C]ONE.OUT",
+			"%COPY-E-OPENIN, error opening DUA0:[S]NONE.TXT; as input\n-RMS-E-FNF, file not found\n"},
+		{"SHOW SYMBOL $STATUS", "  $STATUS == \"%X1067109A\"\n"},
+	}
+
+	for _, tc := range steps {
+		if got := run(tc.line); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.line, got, tc.want)
+		}
+	}
+}

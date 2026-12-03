@@ -430,7 +430,8 @@ taken in 9a.
     - **14c** APPEND (C.8): CREATED and COPIED, the first input's
       attributes, INCOMPAT, a missing input ending the rest (done
       2026-12-03).
-    - **14d** COPY's concatenation and `/NOCONCATENATE` (C.1).
+    - **14d** COPY's concatenation and `/NOCONCATENATE` (C.1) (done
+      2026-12-03).
     - **14e** every header change revises a file (C.3).
     - **14f** DIRECTORY/DATE's keywords (C.4).
     - **14g** DCL's matching of qualifiers and verbs by four letters
@@ -874,6 +875,25 @@ taken in 9a.
   (`%X1071109A`) and ends the command, each input after it NOTCOPIED.
   Left: the output `/NEW_VERSION` made shows revision count 2 on govax
   (copied, then reopened), 1 on VMS (A03). HELP APPEND.
+
+- **2026-12-03:** Subtask 14d, COPY as round 2 showed it
+  (`dclcmd/copy.go`'s `copyRun`). Several inputs (a list, `+`, a
+  wildcard) to an output naming one file are concatenated: the first
+  copied by rms's Copy (its version the output's), the others' records
+  appended through an OPEN/APPEND `rms.DCLFile`, `%COPY-S-APPENDED, in
+  appended to out (n records)`, no NEWFILES; `/CONFIRM` asks COPY's
+  question of the first and APPEND's of the rest; a `+` input not there
+  OPENIN (`%X1067109A`), ending the command. `/NOCONCATENATE` (new,
+  `/[NO]CONCATENATE`) copies each to the name at its own version. rms's
+  version rule is now the Dictionary's: with no output version, an input
+  that gave one keeps it (HIGHVER, `%X10671148`, when a higher is there,
+  `CopyResult.HigherVersion`), one that didn't its own or the next; an
+  output version there already is a `CopyExists` result, OPENOUT over
+  RMS$_FEX and NOTCOPIED, and COPY goes on (`%X106710A2`). The oracle:
+  C08, C09, C10, K09, and K17 now answer as VMS's did; C07 (an absolute
+  `/SINCE`) stays listed. TestOutputVersion gains NOTCOPIED; the
+  ambiguous-copy test became a concatenation. HELP COPY; MANUAL.md's COPY;
+  DEVIATIONS.md's entry marked.
 
 ## Where things stand
 

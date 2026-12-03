@@ -123,27 +123,32 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 		return err
 	}
 
+	run := &copyRun{c: c, opts: opts}
+
+	// Several inputs to an output that names one file: concatenated, or
+	// with /NOCONCATENATE each its own output, as VMS 7.1's COPY did
+	// (docs/planning/PHASE-139 - file selection qualifiers.md, C.1).
+	if elements := splitConcatenation(sourceText); !sourceHost && !destHost && !destTakesNames(destText) &&
+		(len(elements) > 1 || strings.ContainsAny(sourceText, "*%")) {
+		specs := c.ContainerSession.ListElements(elements)
+
+		if opts.NoConcatenate {
+			return run.separate(specs, destText, selection)
+		}
+
+		return run.concatenate(specs, destText, selection)
+	}
+
 	// A list of inputs, "SEL$W:*.TXT;*,*.LIS;*", each taking the one
 	// before's defaults, copied in turn to an output that takes their
-	// names, as VMS 7.1's COPY did (testdata/sel139's C05). A list to one
-	// output name is VMS's concatenation, which govax's COPY lacks: it is
-	// taken as one name, as before.
+	// names, as VMS 7.1's COPY did (testdata/sel139's C05).
 	inputs := []string{sourceText}
 	if elements := splitList(sourceText); !sourceHost && len(elements) > 1 && destTakesNames(destText) {
 		inputs = c.ContainerSession.ListElements(elements)
 	}
 
-	created := 0
-
 	if selection.Confirm != nil {
-		selection.Confirm.Acted = func(result any) {
-			r := result.(rms.CopyResult)
-			c.printCopyResult(r, opts)
-
-			if r.Kind == rms.CopyCopied {
-				created++
-			}
-		}
+		selection.Confirm.Acted = func(result any) { run.report(result.(rms.CopyResult)) }
 	}
 
 	var shown error
@@ -178,23 +183,84 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 
 		if !selection.Confirm.Reports() {
 			for _, r := range results {
-				c.printCopyResult(r, opts)
-
-				if r.Kind == rms.CopyCopied {
-					created++
-				}
+				run.report(r)
 			}
 		}
 	}
 
-	// More than one file copied, with /LOG, ends with the count, as VMS
-	// 7.1's COPY ended (testdata/sel139's C01).
-	if opts.Log && !opts.Quiet && created > 1 {
-		c.Printf("%%COPY-S-NEWFILES, %d files created\n", created)
+	return run.end(shown)
+}
+
+// COPY's condition values as VMS 7.1 left them in $STATUS
+// (testdata/sel139's round 2): HIGHVER, a warning, and OPENIN.
+const (
+	copyHighVer = 0x10671148
+	copyOpenIn  = 0x1067109A
+)
+
+// copyRun is one COPY's reporting: its options, the files it made, and
+// its worst warning or error.
+type copyRun struct {
+	c       *Context
+	opts    rms.CopyOptions
+	created int
+	worst   uint32
+	text    string
+}
+
+// note keeps status, with the message text, if it is worse than the
+// worst so far.
+func (run *copyRun) note(status uint32, text string) {
+	rank := map[uint32]int{0: 1, 2: 2, 4: 3} // W, E, F
+
+	if run.worst == 0 || rank[status&7] > rank[run.worst&7] {
+		run.worst, run.text = status, text
+	}
+}
+
+// report shows one file's result: HIGHVER before a copy made below a
+// higher version, and a file whose output version was there OPENOUT over
+// RMS$_FEX and NOTCOPIED, as VMS 7.1's COPY showed them (C.1, Y04, Y06).
+func (run *copyRun) report(r rms.CopyResult) {
+	c := run.c
+
+	switch r.Kind {
+	case rms.CopyExists:
+		text := "COPY-E-OPENOUT, error opening " + r.FullDest + " as output\n" + ConditionLine(rmsFEX) +
+			"\n%COPY-W-NOTCOPIED, " + r.FullSource + " not copied"
+		c.Printf("%%%s\n", text)
+		run.note(copyOpenOut|stsInhibitMsg, text)
+
+		return
+	case rms.CopyCopied:
+		if r.HigherVersion {
+			text := "COPY-W-HIGHVER, higher version of " + r.FullDest + " already exists"
+			c.Printf("%%%s\n", text)
+			run.note(copyHighVer, text)
+		}
+
+		run.created++
 	}
 
-	if shown != nil {
-		return vmserrors.InhibitMessage(shown)
+	c.printCopyResult(r, run.opts)
+}
+
+// end finishes a COPY: with /LOG, more than one file made ends with the
+// count (C01); the status is the worst message's, or failure's when one
+// was shown, or SS$_NORMAL.
+func (run *copyRun) end(failure error) error {
+	c := run.c
+
+	if run.opts.Log && !run.opts.Quiet && run.created > 1 {
+		c.Printf("%%COPY-S-NEWFILES, %d files created\n", run.created)
+	}
+
+	if failure != nil {
+		return vmserrors.InhibitMessage(failure)
+	}
+
+	if run.worst != 0 {
+		return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: run.worst, Text: run.text})
 	}
 
 	// VMS 7.1's COPY leaves SS$_NORMAL (testdata/err113's FULL).
@@ -203,6 +269,208 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 	}
 
 	return nil
+}
+
+// concatenate copies specs' files, in order, into one output, destText:
+// the first copied ("%COPY-S-COPIED", its version the output's), each
+// other's records appended to it ("%COPY-S-APPENDED, in appended to out
+// (n records)"), as VMS 7.1's COPY did with several inputs and an output
+// naming one file (C.1). /CONFIRM asks COPY's question of the first and
+// APPEND's of the rest (K09). An input not there is OPENIN and ends the
+// command (Y18).
+func (run *copyRun) concatenate(specs []string, destText string, sel rms.FileSelection) error {
+	c := run.c
+
+	var (
+		out     *rms.DCLFile
+		outName string
+	)
+
+	defer func() {
+		if out != nil {
+			_ = out.Close()
+		}
+	}()
+
+	question := func(name string) string {
+		if out == nil {
+			return "COPY " + name + " to " + withVersionOf(c.expandedName(destText), name)
+		}
+
+		return "APPEND " + name + " to " + outName
+	}
+
+	for _, spec := range specs {
+		if sel.Confirm.Quit() {
+			break
+		}
+
+		err := c.ContainerSession.ReadSelectedFiles(spec, sel, question, func(f rms.SearchedFile) error {
+			if out == nil {
+				opts := run.opts
+				opts.Selection = rms.FileSelection{}
+
+				results, err := c.ContainerSession.Copy(f.Name, false, destText, false, opts)
+				if err != nil {
+					return copyOutputError{c.copyFailure(err, f.Name)}
+				}
+
+				for _, r := range results {
+					c.printCopyResult(r, run.opts)
+					outName = r.FullDest
+				}
+
+				loc, err := c.ContainerSession.LocateOutput(outName, false)
+				if err == nil {
+					out, err = c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true})
+				}
+
+				if err != nil {
+					return copyOutputError{FileFailure(err, outName)}
+				}
+
+				return nil
+			}
+
+			for _, r := range f.Records {
+				if sts := out.Put(r); sts&1 == 0 {
+					return copyOutputError{vmserrors.ConditionError{Status: sts, Text: "COPY-E-WRITEERR, error writing " + outName + "\n" + ConditionLine(sts)}}
+				}
+			}
+
+			if run.opts.Log && !run.opts.Quiet {
+				n := len(f.Records)
+				c.Printf("%%COPY-S-APPENDED, %s appended to %s (%d record%s)\n", f.Name, outName, n, plural(uint32(n)))
+			}
+
+			return nil
+		})
+
+		if err == nil || rms.IsLeftOut(err) {
+			continue
+		}
+
+		var outErr copyOutputError
+		if errors.As(err, &outErr) {
+			return outErr.err
+		}
+
+		return c.copyOpenIn(spec, err)
+	}
+
+	if c.SetStatus != nil {
+		c.SetStatus(ssNormal)
+	}
+
+	return nil
+}
+
+// separate is COPY/NOCONCATENATE of specs' files to destText, an output
+// naming one file: each its own, at its input's version, HIGHVER below a
+// higher one, OPENOUT and NOTCOPIED where that version is there (C.1,
+// Y04).
+func (run *copyRun) separate(specs []string, destText string, sel rms.FileSelection) error {
+	c := run.c
+
+	question := func(name string) string {
+		return "COPY " + name + " to " + withVersionOf(c.expandedName(destText), name)
+	}
+
+	for _, spec := range specs {
+		if sel.Confirm.Quit() {
+			break
+		}
+
+		err := c.ContainerSession.ReadSelectedFiles(spec, sel, question, func(f rms.SearchedFile) error {
+			opts := run.opts
+			opts.Selection = rms.FileSelection{}
+
+			results, err := c.ContainerSession.Copy(f.Name, false, withVersionOf(destText, f.Name), false, opts)
+			if err != nil {
+				return copyOutputError{c.copyFailure(err, f.Name)}
+			}
+
+			for _, r := range results {
+				run.report(r)
+			}
+
+			return nil
+		})
+
+		if err == nil || rms.IsLeftOut(err) {
+			continue
+		}
+
+		var outErr copyOutputError
+		if errors.As(err, &outErr) {
+			return outErr.err
+		}
+
+		return c.copyOpenIn(spec, err)
+	}
+
+	return run.end(nil)
+}
+
+// copyOutputError carries a failure that ends a concatenation.
+type copyOutputError struct{ err error }
+
+func (e copyOutputError) Error() string { return e.err.Error() }
+
+// copyOpenIn is COPY's OPENIN for an input that finds no file, over RMS's
+// reason, as VMS 7.1 said it in a concatenation (C.1, Y18).
+func (c *Context) copyOpenIn(spec string, err error) error {
+	missing := c.ContainerSession.NotFound(spec)
+	if missing == nil {
+		return c.copyFailure(err, spec)
+	}
+
+	text := "COPY-E-OPENIN, error opening " + missing.Name + " as input\n" + ConditionLine(missing.Status)
+	c.Printf("%%%s\n", text)
+
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: copyOpenIn, Text: text})
+}
+
+// withVersionOf is spec with file's version: "DUA1:[C]ONE.OUT;" and
+// "DUA1:[W]V.TXT;4" give "DUA1:[C]ONE.OUT;4".
+func withVersionOf(spec, file string) string {
+	_, version, ok := strings.Cut(file[strings.LastIndexAny(file, "]>:")+1:], ";")
+	if !ok {
+		return spec
+	}
+
+	if i := strings.LastIndex(spec, ";"); i > strings.LastIndexAny(spec, "]>:") {
+		spec = spec[:i]
+	}
+
+	return spec + ";" + version
+}
+
+// splitConcatenation splits a COPY input at its commas and plus signs,
+// those outside quotes: each an input of a concatenation.
+func splitConcatenation(text string) []string {
+	var out []string
+
+	for _, part := range splitList(text) {
+		var (
+			quoted bool
+			start  int
+		)
+
+		for i, r := range part {
+			switch {
+			case r == '"':
+				quoted = !quoted
+			case r == '+' && !quoted:
+				out = append(out, part[start:i])
+				start = i + 1
+			}
+		}
+
+		out = append(out, part[start:])
+	}
+
+	return out
 }
 
 // copyFailure is the error COPY reports for sourceText's failure, err.

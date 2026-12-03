@@ -261,8 +261,9 @@ func TestConsoleCopy_notFound(t *testing.T) {
 }
 
 // TestConsoleCopy_ambiguous confirms a wildcarded source spec matching
-// more than one file is reported as CLI_AMBIGUOUS, the same status
-// Console.Type already uses for its own single-match restriction.
+// more than one file, copied to an output naming one file, is
+// concatenated into it, as VMS 7.1's COPY did (testdata/sel139's Y11:
+// the output at the first input's version, the newest).
 func TestConsoleCopy_ambiguous(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -280,13 +281,13 @@ func TestConsoleCopy_ambiguous(t *testing.T) {
 	createConsoleTestFile(t, vol, "DUP.TXT")
 	createConsoleTestFile(t, vol, "DUP.TXT")
 
-	err := c.cmd().Copy("DUP.TXT;*", false, "OUT.TXT", false, rms.CopyOptions{})
-	if err == nil {
-		t.Fatal("Copy of a wildcarded multi-version spec = nil error, want CLI_AMBIGUOUS")
+	if err := c.cmd().Copy("DUP.TXT;*", false, "OUT.TXT", false, rms.CopyOptions{}); err != nil {
+		t.Fatalf("Copy of a wildcarded multi-version spec: %v", err)
 	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_AMBIGUOUS)) {
-		t.Errorf("Copy error = %v, want CLI_AMBIGUOUS", err)
+	text, _, err := c.ContainerSession.Directory("DUA0:[000000]OUT.TXT;*", rms.DirectoryOptions{NoHeading: true, NoTrailing: true})
+	if err != nil || text != "DUA0:[000000]OUT.TXT;2\n" {
+		t.Errorf("after the copy: %q, %v, want OUT.TXT;2 alone", text, err)
 	}
 }
 

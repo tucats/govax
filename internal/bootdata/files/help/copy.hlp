@@ -37,12 +37,27 @@
    so is a bare name when the default directory isn't on a volume.
 
    A file copied to a volume gets the version its output gives (COPY
-   V.OBJ Z.OBJ;7 makes Z.OBJ;7), or the next version when it gives none
-   or ;0.  An output version of ;* keeps each input file's version.  COPY
-   never writes over an existing version:
+   V.OBJ Z.OBJ;7 makes Z.OBJ;7).  With none, it keeps the input's version
+   when the input gave one (V.OBJ;3, V.OBJ;*), and otherwise gets the
+   input's or the next, whichever is higher.  An output version of ;*
+   keeps each input file's version.  A copy made below a higher version
+   of its name says
+
+     %COPY-W-HIGHVER, higher version of DUA0:[WORK]V.OBJ;3 already exists
+
+   COPY never writes over an existing version, and goes on with the next
+   file:
 
      %COPY-E-OPENOUT, error opening DUA0:[WORK]Z.OBJ;7 as output
      -RMS-E-FEX, file already exists, not superseded
+     %COPY-W-NOTCOPIED, DUA0:[WORK]V.OBJ;1 not copied
+
+   Several input files (a list, A+B, or a wildcard) copied to an output
+   that names one file are joined into it: the first copied, the others'
+   records appended (/NOCONCATENATE makes one output each instead):
+
+     %COPY-S-COPIED, DUA0:[WORK]A.TXT;1 copied to DUA0:[WORK]ALL.TXT;1 (1 block)
+     %COPY-S-APPENDED, DUA0:[WORK]B.TXT;1 appended to DUA0:[WORK]ALL.TXT;1 (3 records)
 
    Unless /BINARY is given, a file is copied as lines of text: a volume
    file's records, whatever their format, become lines on the host, and
@@ -102,6 +117,15 @@
    With /RECORD_FORMAT, the records' carriage control: CARRIAGE_RETURN,
    FORTRAN, NONE, or for VFC records PRINT.  The default is
    CARRIAGE_RETURN for lines (PRINT for VFC) and NONE with /BINARY.
+
+/CONCATENATE
+
+      /CONCATENATE (the default)
+      /NOCONCATENATE
+
+   Several input files copied to an output that names one file are
+   joined into it.  /NOCONCATENATE copies each to that name instead, at
+   its own version.
 
 /CONFIRM
 

@@ -1918,8 +1918,8 @@ knows the file's type.
 #### COPY
 
 ```text
-COPY source[/HOST] destination[/HOST]
-    /BINARY  /LOG  /QUIET  /VERBOSE  /TEST
+COPY source[,...] destination      (or source+source)
+    [/HOST after either]  /BINARY  /LOG  /QUIET  /VERBOSE  /TEST  /[NO]CONCATENATE
     (to a volume only) /PROTECTION=(...)
     (volume to volume only) /[NO]CONTIGUOUS
     (to the host only) /CRLF  /LF  /TIME  /STREAM  /DIRS  /IGNORE
@@ -1932,10 +1932,16 @@ Copies files between the host and a volume, or between volume locations
 destination that's only a directory, or whose name is `*`, takes each
 source file's name; a `*` type, or none, takes the source's type, and a
 type given as nothing (`NOTYPE.`, `.;1`) is the null type. A wildcarded
-source copies every match. A copy never replaces an existing version:
+source copies every match. A copy never replaces an existing version
+(`%COPY-E-OPENOUT`, `-RMS-E-FEX`, `%COPY-W-NOTCOPIED`, and COPY goes on):
 with no version in the destination, a copy between volume files has the
-source's version, or the next if one as high is there, as VMS's COPY
-does. A volume copy keeps the source's contiguity, and `/CONTIGUOUS` makes
+source's version when the source gave one (`V.TXT;3`, `V.TXT;*`), with
+`%COPY-W-HIGHVER` if a higher one is there, and otherwise the source's or
+the next if one as high is there, as VMS's COPY does. Several sources (a
+list, `A+B`, or a wildcard) copied to a destination that names one file
+are joined into it, the first copied and the others' records appended
+(`%COPY-S-APPENDED`); `/NOCONCATENATE` copies each to that name at its own
+version instead. A volume copy keeps the source's contiguity, and `/CONTIGUOUS` makes
 the output one run of blocks, marked contiguous, failing at its open as on a
 full volume when no free run is long enough. An indexed file
 whose prolog RMS can't read isn't copied (`%COPY-E-OPENIN`, with RMS's

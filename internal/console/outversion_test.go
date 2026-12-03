@@ -8,8 +8,9 @@ import (
 
 // TestOutputVersion: a command that makes a file on a volume makes it at
 // the version its output specification gives. COPY to "Z.TXT;7" makes
-// Z.TXT;7, a version that exists is OPENOUT and RMS$_FEX (COPY never
-// supersedes), no version is the next, and ";*" keeps the input's
+// Z.TXT;7, a version that exists is OPENOUT and RMS$_FEX and NOTCOPIED
+// (COPY never supersedes; VMS 7.1, testdata/sel139's Y04), no version is
+// the next, and ";*" keeps the input's
 // version; a host file copied in takes the version given too. CREATE,
 // OPEN/WRITE, @/OUTPUT=, DIRECTORY/OUTPUT=, MACRO/OBJECT=,
 // LINK/EXECUTABLE=, and LIBRARY/CREATE keep a version given as well.
@@ -58,6 +59,7 @@ func TestOutputVersion(t *testing.T) {
 
 	want := "%COPY-E-OPENOUT, error opening DUA0:[000000]Z.TXT;7 as output\n" +
 		"-RMS-E-FEX, file already exists, not superseded\n" +
+		"%COPY-W-NOTCOPIED, DUA0:[000000]T.MAR;5 not copied\n" +
 		"DUA0:[000000]T.MAR;5\n" +
 		"DUA0:[000000]Z.TXT;7\n" +
 		"DUA0:[000000]Z.TXT;8\n" +

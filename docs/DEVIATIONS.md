@@ -2315,7 +2315,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     and `+` not at all (AMBIGUOUS, RMS-F-SYN). Odder, with a selection qualifier VMS's COPY made
     separate outputs instead, `ONE.OUT;1` and `ONE.OUT;4` with the inputs' versions (C07, C08),
     and C10 (the selection after the input) did the same. Not understood; a later probe should
-    ask COPY's concatenation alone, then with each selection qualifier.
+    ask COPY's concatenation alone, then with each selection qualifier. *(Resolved in Phase 139's
+    subtask 14d from round 2 (C.1): govax's COPY concatenates, and has
+    /NOCONCATENATE, HIGHVER, and VMS's version rule. Round 1's C07, an
+    absolute /SINCE making separate outputs, stays unexplained.)*
   - **DCL's qualifier matching.** VMS 7.1 took SET FILE/EXPIRED, a qualifier SET FILE doesn't
     have, as /EXPIRATION_DATE, and said VALREQ (F03): its DCL matched the qualifier by its first
     characters rather than as an abbreviation of the whole of what was typed. govax's grammar

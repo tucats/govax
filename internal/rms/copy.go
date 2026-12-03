@@ -115,6 +115,10 @@ import (
 // dispatch.go reads r.Present("VFC") only to note in its own comment why
 // it's discarded, not to populate any field here.
 type CopyOptions struct {
+	// NoConcatenate is /NOCONCATENATE: several inputs to an output naming
+	// one file make an output each (internal/dclcmd's COPY).
+	NoConcatenate bool
+
 	// Selection is the file selection qualifiers (/EXCLUDE, /BY_OWNER,
 	// /SINCE, /BEFORE, and the date kind): which of the input's files are
 	// copied. Nothing selected is the *NotFoundError of nothing found; a
@@ -252,6 +256,12 @@ const (
 	// always prints "%COPY-I-TEST, would create directory for SOURCE at
 	// DEST".
 	CopyDirTested
+
+	// CopyExists reports a file not copied because its output's version
+	// was there already: COPY says
+	// OPENOUT over RMS$_FEX and NOTCOPIED, and goes on with the next, as
+	// VMS 7.1's did (testdata/sel139's Y04).
+	CopyExists
 )
 
 // CopyResult reports one file (or directory entry) Copy actually acted
@@ -280,6 +290,11 @@ type CopyResult struct {
 	// names them, and Blocks how many blocks it copied.
 	FullSource, FullDest string
 	Blocks               uint32
+
+	// HigherVersion is set for a copy made at a version below one of
+	// its name already there: COPY says HIGHVER before COPIED, as VMS
+	// 7.1's did (testdata/sel139's Y04, Y06).
+	HigherVersion bool
 
 	// Warning, non-empty only for a Kind == CopyCopied result with /TIME
 	// set whose os.Chtimes call itself failed, holds that failure's own
@@ -411,6 +426,8 @@ func requireMatchable(matches []filespec.Match, destAcceptsMultiple bool, specTe
 // records) a different file, which no longer ran (docs/planning/PHASE-66 - mapped
 // image activation.md, subtask 7).
 func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptions) ([]CopyResult, error) {
+	inputVersionGiven := versionGiven(sourceText)
+
 	srcFound, err := expandSpec(s.Logicals, sourceText, s.Default)
 	if err != nil {
 		return nil, fmt.Errorf("copy: %w", err)
@@ -530,15 +547,43 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 
 		dest := filespec.Spec{Device: destSpec.Device, Dirs: destSpec.Dirs, Name: name, Type: typ}
 
-		// With no version given, the input's, or one past the highest there if
-		// that's more (the DCL Dictionary; testdata/vms88's E103.IDX;2).
-		if version == 0 {
-			if e, err := destDir.Lookup(name+"."+typ, 0); err != nil || e.Version < m.Version {
+		// With no version given, the input's, unless that version is
+		// there already, then one past the highest (the DCL Dictionary;
+		// testdata/vms88's E103.IDX;2; testdata/sel139's Y06, V.TXT;3
+		// made below V.TXT;4).
+		highest := uint16(0)
+		if e, err := destDir.Lookup(name+"."+typ, 0); err == nil {
+			highest = e.Version
+		}
+
+		// The DCL Dictionary's rule (COPY, "Version Numbers"): with no
+		// output version, an input whose version was given (";*", ";1")
+		// gives its own, an equal one there not superseded, as VMS 7.1's
+		// did (testdata/sel139's Y04, Y06); an input given without one,
+		// its own or one past the highest.
+		chosen := version == 0
+		if chosen {
+			if inputVersionGiven {
 				version = m.Version
+			} else {
+				version = inputVersion(destDir, name, typ, m.Version, highest)
 			}
 		}
 
+		wanted := version
+
 		version, err = createBinaryFile(who, destVol, destDir, destBm, destIb, name, typ, version, src, opts.Contiguous)
+
+		var exists *OutputExistsError
+		if err != nil && errors.As(err, &exists) {
+			full := filespec.Spec{Device: destSpec.Device, Dirs: destSpec.Dirs, Name: name, Type: typ, Version: fmt.Sprint(wanted)}
+			results = append(results, CopyResult{
+				Kind: CopyExists, FullSource: srcFound[0].shownFile(m), FullDest: destFound[0].name.resultFor(full),
+			})
+
+			continue
+		}
+
 		if err != nil {
 			asked := dest
 			if destSpec.Version != "" && destSpec.Version != "*" {
@@ -574,9 +619,10 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 
 		r := CopyResult{
 			Kind: CopyCopied, Source: sourceDisplay, Dest: dest.String(),
-			FullSource: srcFound[0].shownFile(m),
-			FullDest:   destFound[0].name.resultFor(dest),
-			Blocks:     lastUsedBlock(src),
+			FullSource:    srcFound[0].shownFile(m),
+			FullDest:      destFound[0].name.resultFor(dest),
+			Blocks:        lastUsedBlock(src),
+			HigherVersion: version < highest && (destSpec.Version != "*" && !chosen || chosen && inputVersionGiven),
 		}
 		results = append(results, r)
 		opts.Selection.Confirm.acted(r)
@@ -1303,9 +1349,9 @@ func destVersion(destSpec filespec.Spec, source uint16) (uint16, error) {
 }
 
 // copyVersion is the version COPY's output name.typ in destDir gets from
-// an input of version source: destSpec's, or with none the input's, or
-// one past the highest there if that's more (the DCL Dictionary). With no
-// directory (COPY/TEST), the input's.
+// an input of version source: destSpec's, or with none the input's,
+// unless that one is there, then one past the highest (inputVersion).
+// With no directory (COPY/TEST), the input's.
 func copyVersion(destSpec filespec.Spec, destDir *volume.Directory, name, typ string, source uint16) uint16 {
 	if v, err := destVersion(destSpec, source); err == nil && v != 0 {
 		return v
@@ -1316,11 +1362,27 @@ func copyVersion(destSpec filespec.Spec, destDir *volume.Directory, name, typ st
 	}
 
 	e, err := destDir.Lookup(name+"."+typ, 0)
-	if err != nil || e.Version < source {
+	if err != nil {
 		return source
 	}
 
+	if v := inputVersion(destDir, name, typ, source, e.Version); v != 0 {
+		return v
+	}
+
 	return e.Version + 1
+}
+
+// inputVersion is the version a copy of a file of version source takes
+// when neither the input nor the output gave a version, where highest is
+// the name's highest version (0 for none): the input's, or 0, the next,
+// when there is one as high (the DCL Dictionary's "either").
+func inputVersion(_ *volume.Directory, _, _ string, source, highest uint16) uint16 {
+	if highest < source {
+		return source
+	}
+
+	return 0
 }
 
 // createVersion creates fullName in destDir at version, or at the next
@@ -1525,4 +1587,14 @@ func hostBaseNameType(path string) (name, typ string) {
 // fullSpecOf is m's whole name on spec's device: "DUA1:[A]B.DAT;1".
 func fullSpecOf(spec filespec.Spec, m filespec.Match) string {
 	return filespec.Spec{Device: spec.Device, Dirs: m.Dirs, Name: m.Name, Type: m.Type, Version: fmt.Sprint(m.Version)}.String()
+}
+
+// versionGiven reports whether a file specification's text gives a
+// version (";1", ";*", ";"), after its device and directory.
+func versionGiven(text string) bool {
+	if i := strings.LastIndexAny(text, "]>:"); i >= 0 {
+		text = text[i+1:]
+	}
+
+	return strings.Contains(text, ";")
 }
