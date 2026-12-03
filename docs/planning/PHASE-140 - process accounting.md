@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
 is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 6 are done; see
+(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 7 are done; see
 "Where things stand".
 
 ## Goal
@@ -171,7 +171,9 @@ Proposed; each is the author's to change.
 9. **Deviations logged, not fixed:** VMS samples at 10 ms and govax
    measures; VMS charges no process for interrupt service and govax charges
    the current one; a waiting process's retries of its service (a few
-   instructions each time the scheduler looks) are charged to it.
+   instructions each time the scheduler looks) are charged to it. (With
+   the host's clock the retries are now a few instructions every 2 ms:
+   subtask 7's `idleNap`.)
 
 10. **The hardware clock is the interactive console's default** (the
     author, 2026-12-03). `vax.hardware.clock`, when no profile sets it, is
@@ -212,7 +214,7 @@ One commit each, tested, then stop for review.
    hardware clock on for an interactive console when the key is unset;
    `HELP CONFIGURATION KEYS` and MANUAL.md say so; every test the new
    default reaches sets the key off where it needs the quantum clock.
-7. **End to end.** Console tests: a hardware-clock session that waits at
+7. **End to end** (done 2026-12-03). Console tests: a hardware-clock session that waits at
    the prompt reports CPU time far below elapsed time; a compute loop
    reports CPU time close to elapsed time (a tolerance, not a figure); the
    quantum-clock session's figures are exact. The consumers of A.4 checked
@@ -388,15 +390,42 @@ One commit each, tested, then stop for review.
     the same through a pipe, elapsed 0.00.
   - MANUAL.md (the key's row and "Time") and `HELP CONFIGURATION KEYS`
     describe the default.
+- **2026-12-03, subtask 7.**
+  - **A lone $HIBER was charged all of its time** on the host's clock:
+    200 ms of 200 measured. With no timer, no terminal read, and no wait
+    for the host's time, the scheduler had nothing to sleep until, and
+    tried the wait again at once, without end; the tries are
+    instructions, so CPU time (and a host core). Fixed, since the phase's
+    goal is exactly this figure: `idleNap` (`corevms/idle.go`) sleeps
+    `hostWaitPoll` (2 ms) in the host, as the null process's time, before
+    each round of tries, with the host's clock only. The nap is short
+    because the run's limits are looked at between instructions. On the
+    quantum clock nothing changes: a wait there is counted in
+    instructions, and the tests go by the count.
+  - Tests in `console/cputime_test.go`, the hardware clock's on the
+    host's own clock with wide margins: `TestCPUTime_timerWait` (a 300 ms
+    $SETIMR wait: under 50 ms charged, over 250 ms the null process's),
+    `TestCPUTime_compute` (a loop for 200 ms: at least eight tenths
+    charged, and no more than passed), `TestCPUTime_loneHibernate` (under
+    a tenth), `TestCPUTime_subprocessHostProgram` (a LOGINOUT job running
+    `SPAWN/HOST sleep 0.4`: under 100 ms; it fails with the CLI shim's
+    pause taken out; skipped on Windows, which has no `sleep`), and
+    `TestCPUTime_everyReport` (the quantum clock: 5,000 instructions are
+    5.00 seconds in F$GETJPI's CPUTIM, SHOW SYSTEM, and LOGOUT/FULL
+    alike, and charged plus null is the uptime).
+  - Tests in `cmd/govax/clockdefault_test.go`, whole sessions:
+    `TestRun_accountingHardwareClock` (SHOW TIME, a 0.4 s WAIT, SHOW
+    SYSTEM, LOGOUT/FULL: at most 0.05 charged, at least 0.40 elapsed) and
+    `TestRun_accountingInstructionClock` (the same with a one-second
+    WAIT: exactly 0.00 and 1.00).
+  - A.4's readers not checked here have tests of their own that pass
+    unchanged: the termination message (`termmsg_test.go`), the quota
+    returned and the batch limit (subtask 4), LIB$INIT_TIMER's family
+    (`librtl/timers_test.go`).
 
 ## Where things stand
 
-Subtasks 1 to 6 are done. No process is charged for the prompt's wait, a
-command run in Go, the boot, the scheduler's idling, a terminal read, or
-a host program, in either mode; processes that run share the time by
-what each ran; `--stats` shows the null process's time; and an
-interactive console runs on the host's clock unless the configuration
-says otherwise. Next is subtask 7: the end-to-end tests.
-
-Open, for subtask 7: what a lone $HIBER costs (subtask 3's log); the
-subprocess CLI's pause, checked by hand so far (subtask 3's log).
+Subtasks 1 to 7 are done: the code and its tests are complete. Next is
+subtask 8, the documents: MANUAL.md's `LOGOUT/FULL` examples rerun,
+VAX-VMS-INTERNALS.md's passages on the null process and on idling,
+DEVIATIONS.md (decision 9), PLAN.md's summary, CLAUDE.md's phase note.

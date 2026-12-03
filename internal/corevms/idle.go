@@ -26,7 +26,9 @@ import (
 // after that while, every waiter is made to try its wait again
 // (retryWaiters): each spins on its service's XFC, as a lone waiting
 // process always has, and the engine checks for CTRL/C and the run's
-// instruction and time limits between tries. A retry runs instructions,
+// instruction and time limits between tries. With the host's clock the
+// host sleeps a moment before each round of tries (idleNap), so that a
+// process that only waits isn't charged CPU time for the trying. A retry runs instructions,
 // which in quantum-clock mode are emulated time, so before hostWait a
 // subprocess's WAIT beside process 1's moved the clock on by about a
 // millisecond a retry: WAIT 00:00:05 took 33 emulated minutes.
@@ -152,6 +154,10 @@ func (sys *System) idle(e *cpu.Engine) (sched.Handle, bool) {
 		if h, ok := sys.hostWait(e); ok {
 			return h, true
 		}
+
+		if h, ok := sys.idleNap(e); ok {
+			return h, true
+		}
 	}
 
 	sys.retryWaiters()
@@ -201,6 +207,36 @@ func (sys *System) hostWait(e *cpu.Engine) (sched.Handle, bool) {
 	}
 
 	return 0, false
+}
+
+// idleNap is the scheduler's pause, with the host's clock, when every
+// process waits and nothing says when one will stop: no timer, no read
+// of the terminal, no wait for the host's time (a process hibernating
+// until another wakes it, and no other to do it). Without it the
+// waiters would try their waits again at once, over and over, and those
+// instructions are CPU time: a hibernating process would be charged
+// every moment it slept, where VMS charges it none. So the host sleeps
+// for hostWaitPoll first, as the null process's time, and the waits are
+// tested; it returns the process that can run, if one can.
+//
+// The nap is short because the run's limits and the attention keys are
+// only looked at between instructions, which the retries that follow
+// run. On the quantum clock there is no nap: waiting there is counted in
+// instructions, the same on every run.
+func (sys *System) idleNap(e *cpu.Engine) (sched.Handle, bool) {
+	if e == nil || !e.HardwareClock() || e.AttentionRequested() {
+		return 0, false
+	}
+
+	func() {
+		defer sys.PauseBusy()()
+
+		time.Sleep(hostWaitPoll)
+	}()
+
+	sys.pollEvents()
+
+	return sys.sched.Reschedule()
 }
 
 // hostTimedWaiter reports whether a process waits for the host's time.
