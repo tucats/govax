@@ -15,16 +15,18 @@ import (
 //
 //	APPEND input-filespec[,...] output-filespec
 //
-// What VMS 7.1 showed (testdata/sel139's E06 to E09 and K17): with /LOG,
-// "%APPEND-S-APPENDED, in appended to out;1 (n records)" for each input;
-// nothing selected says nothing, and /NEW_VERSION then makes no output;
-// /CONFIRM asks "APPEND in to out; ? [N]: ", the output's version not yet
-// known until the first file is appended. The output is opened as DCL's
-// OPEN/APPEND opens one (rms.DCLFile), when the first file is taken. An
-// output that isn't there is an error, or with /NEW_VERSION made, as
-// OPEN/WRITE makes one (unconfirmed: VMS's takes the first input's
-// attributes); its messages, and an input's not found, are govax's
-// (unconfirmed).
+// What VMS 7.1 showed (testdata/sel139's E06 to E09, K17, and round 2's
+// A01 to A06, docs/planning/PHASE-139 - file selection qualifiers.md's
+// C.8): with /LOG, "%APPEND-S-APPENDED, in appended to out;1 (n records)"
+// for each input; nothing selected says nothing; /CONFIRM asks "APPEND in
+// to out; ? [N]: ", the output's version known once it is open. The
+// output is opened as DCL's OPEN/APPEND opens one (rms.DCLFile), when the
+// first file is taken. One that isn't there is OPENOUT, or with
+// /NEW_VERSION made from the first file as COPY makes one (its
+// attributes), CREATED and COPIED with /LOG. An input whose record
+// format or attributes differ from the output's is INCOMPAT, and is
+// appended. An input not there is OPENIN, and ends the command, each
+// input after it NOTCOPIED.
 
 // AppendOptions are APPEND's parameters and qualifiers.
 type AppendOptions struct {
@@ -42,6 +44,14 @@ type AppendOptions struct {
 	Selection SelectionQualifiers
 }
 
+// APPEND's condition values, as VMS 7.1 left them (its facility 0x71,
+// the message bit set: testdata/sel139's round 2, C.8).
+const (
+	appendOpenOutStatus  = 0x107110A2
+	appendOpenInStatus   = 0x1071109A
+	appendIncompatStatus = 0x107111E0
+)
+
 // Append is APPEND.
 func (c *Context) Append(o AppendOptions) error {
 	sel, err := c.FileSelection(o.Selection)
@@ -50,34 +60,29 @@ func (c *Context) Append(o AppendOptions) error {
 	}
 
 	var (
-		out     *rms.DCLFile
-		outName = c.expandedName(o.Output)
-		failure error
+		out            *rms.DCLFile
+		outName        = c.expandedName(o.Output)
+		outFmt, outRat uint8
+		worst          error
 	)
 
-	// open opens the output for appending at the first file taken.
-	open := func() error {
-		if out != nil {
-			return nil
-		}
-
+	// openExisting opens the output for appending; made is false when
+	// it isn't there.
+	openExisting := func() (bool, error) {
 		loc, err := c.ContainerSession.LocateOutput(o.Output, false)
 		if err != nil {
-			return FileFailure(err, o.Output)
+			return false, FileFailure(err, o.Output)
 		}
 
 		f, err := c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true})
-		if err != nil && o.NewVersion {
-			f, err = c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Write: true})
-		}
-
 		if err != nil {
-			return appendOpenOut(outName, err)
+			return false, nil
 		}
 
 		out, outName = f, f.Name
+		outFmt, outRat, _ = c.ContainerSession.RecordFormatOf(f.Name)
 
-		return nil
+		return true, nil
 	}
 
 	defer func() {
@@ -91,7 +96,7 @@ func (c *Context) Append(o AppendOptions) error {
 		inputs = c.ContainerSession.ListElements(inputs)
 	}
 
-	for _, input := range inputs {
+	for k, input := range inputs {
 		if sel.Confirm.Quit() {
 			break
 		}
@@ -99,8 +104,27 @@ func (c *Context) Append(o AppendOptions) error {
 		question := func(name string) string { return "APPEND " + name + " to " + outName }
 
 		err := c.ContainerSession.ReadSelectedFiles(input, sel, question, func(f rms.SearchedFile) error {
-			if err := open(); err != nil {
-				return err
+			if out == nil {
+				there, err := openExisting()
+				if err != nil {
+					return err
+				}
+
+				if !there {
+					if !o.NewVersion {
+						return appendOpenOut(outName)
+					}
+
+					// /NEW_VERSION makes the output from the first file,
+					// as COPY would, its attributes the file's (C.8, A03).
+					return c.appendCreate(o, f, &outName, openExisting)
+				}
+			}
+
+			if f.Format != outFmt || f.Attributes != outRat {
+				text := fmt.Sprintf("APPEND-W-INCOMPAT, %s (input) and %s (output) have incompatible attributes", f.Name, outName)
+				c.Printf("%%%s\n", text)
+				worst = vmserrors.InhibitMessage(vmserrors.ConditionError{Status: appendIncompatStatus, Text: text})
 			}
 
 			for _, r := range f.Records {
@@ -123,43 +147,73 @@ func (c *Context) Append(o AppendOptions) error {
 
 		var outErr appendOutputError
 		if errors.As(err, &outErr) {
-			return outErr.ConditionError
+			c.Printf("%%%s\n", outErr.Text)
+
+			return vmserrors.InhibitMessage(outErr.ConditionError)
 		}
 
-		failure = c.appendSearchFail(input, err)
+		// An input not there ends the command: OPENIN, and each input
+		// after it NOTCOPIED (C.8, A05).
+		openIn := c.appendOpenIn(input, err)
+		for _, rest := range inputs[k+1:] {
+			c.Printf("%%APPEND-W-NOTCOPIED, %s not copied\n", c.expandedName(rest))
+		}
+
+		return openIn
 	}
 
-	return failure
+	return worst
+}
+
+// appendCreate makes APPEND/NEW_VERSION's output from f, the first file
+// taken, by COPY, and opens it for the rest: with /LOG,
+// "%APPEND-I-CREATED, out;1 created" and "%APPEND-S-COPIED, in copied to
+// out;1 (n blocks)", as VMS 7.1 said them (C.8, A02).
+func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *string, open func() (bool, error)) error {
+	results, err := c.ContainerSession.Copy(f.Name, false, o.Output, false, rms.CopyOptions{})
+	if err != nil || len(results) == 0 {
+		return appendOpenOut(*outName)
+	}
+
+	r := results[0]
+
+	if o.Log {
+		c.Printf("%%APPEND-I-CREATED, %s created\n", r.FullDest)
+		c.Printf("%%APPEND-S-COPIED, %s copied to %s (%d block%s)\n", f.Name, r.FullDest, r.Blocks, plural(r.Blocks))
+	}
+
+	*outName = r.FullDest
+
+	if _, err := open(); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 // appendOutputError marks an error of the output's, which ends APPEND.
 type appendOutputError struct{ vmserrors.ConditionError }
 
-// appendOpenOut is APPEND's OPENOUT for an output it can't open, over
-// RMS's reason (unconfirmed: VMS's words).
-func appendOpenOut(name string, err error) error {
-	sts := vmsdef.Symbols["RMS$_FNF"]
-	var fe *rms.DCLFileError
-	if errors.As(err, &fe) {
-		sts = fe.Status
-	}
+// appendOpenOut is APPEND's OPENOUT for an output that isn't there, over
+// RMS$_FNF, as VMS 7.1 said it (C.8, A01).
+func appendOpenOut(name string) error {
+	fnf := vmsdef.Symbols["RMS$_FNF"]
 
 	return appendOutputError{vmserrors.ConditionError{
-		Status: sts, Text: fmt.Sprintf("APPEND-E-OPENOUT, error opening %s as output\n%s", name, ConditionLine(sts)),
+		Status: appendOpenOutStatus, Text: fmt.Sprintf("APPEND-E-OPENOUT, error opening %s as output\n%s", name, ConditionLine(fnf)),
 	}}
 }
 
-// appendSearchFail is APPEND's message for an input that finds no file,
-// shown here so the next is tried: SEARCHFAIL over RMS's reason
-// (unconfirmed: SEARCH's, TYPE's).
-func (c *Context) appendSearchFail(input string, err error) error {
+// appendOpenIn is APPEND's OPENIN for an input that finds no file, over
+// RMS's reason, as VMS 7.1 said it (C.8, A04).
+func (c *Context) appendOpenIn(input string, err error) error {
 	missing := c.ContainerSession.NotFound(input)
 	if missing == nil {
 		return FileFailure(err, input)
 	}
 
-	text := "APPEND-W-SEARCHFAIL, error searching for " + missing.Name + "\n" + ConditionLine(missing.Status)
+	text := "APPEND-E-OPENIN, error opening " + missing.Name + " as input\n" + ConditionLine(missing.Status)
 	c.Printf("%%%s\n", text)
 
-	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: missing.Status&^7 | stsInhibitMsg, Text: text})
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: appendOpenInStatus, Text: text})
 }

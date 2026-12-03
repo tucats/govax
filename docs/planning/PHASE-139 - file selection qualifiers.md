@@ -428,7 +428,8 @@ taken in 9a.
     - **14b** SEARCH (C.6): `/NUMBERS`'s TAB, the window rule,
       `/HEADING`, NULLFILE, `/LOG`'s NOMATCH, OPENIN (done 2026-12-03).
     - **14c** APPEND (C.8): CREATED and COPIED, the first input's
-      attributes, INCOMPAT, a missing input ending the rest.
+      attributes, INCOMPAT, a missing input ending the rest (done
+      2026-12-03).
     - **14d** COPY's concatenation and `/NOCONCATENATE` (C.1).
     - **14e** every header change revises a file (C.3).
     - **14f** DIRECTORY/DATE's keywords (C.4).
@@ -863,6 +864,16 @@ taken in 9a.
   `%SEARCH-I-NULLFILE` (I) first, whatever the heading; `/LOG`'s
   `%SEARCH-S-NOMATCH`; a file not there `%SEARCH-W-OPENIN`, the next
   searched, NOFILE when none was. HELP SEARCH.
+
+- **2026-12-03:** Subtask 14c, APPEND as round 2 showed it: OPENOUT
+  (`%X107110A2`); `/NEW_VERSION` makes the output from the first file by
+  COPY (`appendCreate`), its attributes, with `/LOG` CREATED and COPIED;
+  an input whose record format or attributes differ from the output's
+  (`rms.SearchedFile`'s `Format`, `Attributes`; `RecordFormatOf`) is
+  INCOMPAT (`%X107111E0`) and appended; an input not there is OPENIN
+  (`%X1071109A`) and ends the command, each input after it NOTCOPIED.
+  Left: the output `/NEW_VERSION` made shows revision count 2 on govax
+  (copied, then reopened), 1 on VMS (A03). HELP APPEND.
 
 ## Where things stand
 

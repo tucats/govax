@@ -24,7 +24,13 @@
 
    APPEND reads each input file selected record by record and writes the
    records at the end of the output file, which is opened at the first
-   file taken.  The file selection qualifiers (/BACKUP, /BEFORE,
+   file taken.  An input whose record format or attributes differ from
+   the output's is appended after
+
+     %APPEND-W-INCOMPAT, in (input) and out (output) have incompatible attributes
+
+   An input that isn't there is %APPEND-E-OPENIN, and ends the command:
+   each input after it is %APPEND-W-NOTCOPIED.  The file selection qualifiers (/BACKUP, /BEFORE,
    /BY_OWNER, /CREATED, /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose
    which of the input files found are appended; an input that finds
    files but selects none says nothing.
@@ -106,8 +112,12 @@
       /NEW_VERSION
       /NONEW_VERSION (the default)
 
-   Makes the output file if it isn't there.  It is made only when a file
-   is appended.
+   Makes the output file if it isn't there, as COPY would make it from
+   the first file appended, with that file's attributes.  It is made
+   only when a file is appended.  With /LOG:
+
+     %APPEND-I-CREATED, DUA0:[WORK]ALL.TXT;1 created
+     %APPEND-S-COPIED, DUA0:[WORK]A.TXT;1 copied to DUA0:[WORK]ALL.TXT;1 (1 block)
 
 /SINCE
 

@@ -24,6 +24,11 @@ import (
 type SearchedFile struct {
 	Name    string
 	Records [][]byte
+
+	// Format and Attributes are the file's record format and record
+	// attributes (FAB$B_RFM, FAB$B_RAT), which APPEND compares with its
+	// output's.
+	Format, Attributes uint8
 }
 
 // SearchFiles calls visit with each file specText finds that sel takes,
@@ -64,12 +69,12 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 				continue
 			}
 
-			records, err := s.searchRecords(vol, r, m)
+			records, ra, err := s.searchRecords(vol, r, m)
 			if err != nil {
 				return err
 			}
 
-			if err := visit(SearchedFile{Name: name, Records: records}); err != nil {
+			if err := visit(SearchedFile{Name: name, Records: records, Format: uint8(ra.Format), Attributes: uint8(ra.Attributes)}); err != nil {
 				return err
 			}
 
@@ -82,31 +87,33 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 
 // searchRecords reads the file m's records: each record's data, an
 // indexed file's records as TYPE shows them.
-func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.Match) ([][]byte, error) {
+func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.Match) (records [][]byte, ra ondisk.RecAttr, err error) {
 	claim := s.Mounts.claimOpen(r.Spec.Device, fileIDFrom(m.Fid), facGet, typeSharing)
 	if claim == nil {
-		return nil, &LockedError{Name: fullSpec(r.Spec.Device, m)}
+		return nil, ra, &LockedError{Name: fullSpec(r.Spec.Device, m)}
 	}
 
 	defer claim.release()
 
 	f, err := s.openChecked(vol, m, security.Read, r.shownFile(m))
 	if err != nil {
-		return nil, err
+		return nil, ra, err
 	}
+
+	ra = f.Header.RecordAttributes
 
 	if isIndexed(f) {
 		var buf bytes.Buffer
 		if err := writeIndexedRecords(&buf, f); err != nil {
-			return nil, err
+			return nil, ra, err
 		}
 
-		return bytes.Split(bytes.TrimSuffix(buf.Bytes(), []byte("\n")), []byte("\n")), nil
+		return bytes.Split(bytes.TrimSuffix(buf.Bytes(), []byte("\n")), []byte("\n")), ra, nil
 	}
 
 	reader, err := odsrms.NewReader(f)
 	if err != nil {
-		return nil, err
+		return nil, ra, err
 	}
 
 	// A VFC record's fixed control area isn't its text.
@@ -118,18 +125,41 @@ func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.M
 		}
 	}
 
-	var records [][]byte
-
 	for {
 		rec, err := reader.Next()
 		if errors.Is(err, io.EOF) {
-			return records, nil
+			return records, ra, nil
 		}
 
 		if err != nil {
-			return records, err
+			return records, ra, err
 		}
 
 		records = append(records, append([]byte(nil), rec[min(skip, len(rec)):]...))
 	}
+}
+
+// RecordFormatOf is the record format and record attributes of the file
+// specText names (the first a search finds), as SearchedFile has them,
+// for APPEND's output; ok is false when there is none the process may
+// read.
+func (s *Session) RecordFormatOf(specText string) (format, attributes uint8, ok bool) {
+	_ = s.firstSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
+		matches, err := s.globChecked(vol, r.Spec)
+		if err != nil || len(matches) == 0 {
+			return err
+		}
+
+		f, err := s.openChecked(vol, matches[0], security.Read, r.shownFile(matches[0]))
+		if err != nil {
+			return err
+		}
+
+		ra := f.Header.RecordAttributes
+		format, attributes, ok = uint8(ra.Format), uint8(ra.Attributes), true
+
+		return nil
+	})
+
+	return format, attributes, ok
 }

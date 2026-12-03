@@ -119,7 +119,17 @@ func TestAppendCommand(t *testing.T) {
 		{"DIRECTORY DUA0:[S]NEW.OUT", "%DIRECT-W-NOFILES, no files found\n"},
 		{"APPEND/NEW_VERSION DUA0:[S]A.TXT DUA0:[S]NEW.OUT", ""},
 		{"TYPE DUA0:[S]NEW.OUT", "in a\n"},
-		{"APPEND DUA0:[S]NOPE.TXT DUA0:[S]ALL.OUT", "%APPEND-W-SEARCHFAIL, error searching for DUA0:[S]NOPE.TXT;\n-RMS-E-FNF, file not found\n"},
+		// An input not there ends the command, the rest NOTCOPIED (VMS 7.1,
+		// testdata/sel139's A05).
+		{"APPEND DUA0:[S]NOPE.TXT,A.TXT DUA0:[S]ALL.OUT", "%APPEND-E-OPENIN, error opening DUA0:[S]NOPE.TXT; as input\n-RMS-E-FNF, file not found\n" +
+			"%APPEND-W-NOTCOPIED, DUA0:[S]A.TXT; not copied\n"},
+		{"SHOW SYMBOL $STATUS", "  $STATUS == \"%X1071109A\"\n"},
+		// /NEW_VERSION makes the output from the first file, as VMS 7.1's
+		// did (A02).
+		{"APPEND/NEW_VERSION/LOG DUA0:[S]B.TXT,A.TXT DUA0:[S]MADE.OUT", "%APPEND-I-CREATED, DUA0:[S]MADE.OUT;1 created\n" +
+			"%APPEND-S-COPIED, DUA0:[S]B.TXT;1 copied to DUA0:[S]MADE.OUT;1 (1 block)\n" +
+			"%APPEND-S-APPENDED, DUA0:[S]A.TXT;1 appended to DUA0:[S]MADE.OUT;1 (1 record)\n"},
+		{"TYPE DUA0:[S]MADE.OUT", "in b\nmore b\nin a\n"},
 	}
 
 	for _, tc := range steps {
