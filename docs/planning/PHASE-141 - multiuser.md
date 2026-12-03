@@ -1,9 +1,11 @@
 # Phase 141 — Multiuser: the plan, the survey, and terminals as objects
 
-**Status:** proposed 2026-12-03, for the author's review. Nothing is
-implemented. Part A is the survey, Part B the decisions (each the author's
-to change), Part C the phases of the program and their subtasks, and
-"Questions for the review" what needs an answer before work starts.
+**Status:** planned and reviewed 2026-12-03. The author agreed to every
+proposed answer in "Questions for the review", with one change: EDIT is
+allowed on a remote terminal for accounts with SYSPRV, through a
+pseudo-terminal ("The review"). Nothing is implemented. Part A is the
+survey, Part B the decisions, and Part C the phases of the program and
+their subtasks.
 
 Two of the author's steers during the survey (2026-12-03) are built in:
 
@@ -342,7 +344,8 @@ Proposed; each is the author's to change.
    - Process 1 boots the system exactly as today, as SYSTEM, on the main
      goroutine: STARTUP.COM, the page file, the configured startup
      procedure, the queue manager. Then it stops being a console. It is
-     the job controller, which it already is for batch jobs
+     the job controller, named `JOB_CONTROL`, which it already is for
+     batch jobs
      (`System.jobController` is slot 1): it creates the interactive
      processes, owns what is the system's, never logs out, and hibernates
      while the main goroutine runs the system loop.
@@ -360,9 +363,9 @@ Proposed; each is the author's to change.
    The alternative, keeping the classic console as process 1 and making it
    lend the CPU at every place it can wait, is less work at first and
    leaves two kinds of DCL session for good; with the author's word that
-   process 1 need not be special, the plan takes the uniform one.
-   Question 2 asks for confirmation, since it means the console in
-   multiuser mode has no machine commands of its own until Phase 148.
+   process 1 need not be special, the plan takes the uniform one. It
+   means the console in multiuser mode has no machine commands of its own
+   until Phase 148, which the author accepted (the review).
 
 5. **A terminal is an object.** `corevms.Terminal`, one per terminal
    device, held by the System: its device, its `Line`, its read queue (the
@@ -451,12 +454,22 @@ Proposed; each is the author's to change.
     in this mode), so an ordinary user's private volumes are RAM disks.
 
 11. **The host is closed to ordinary users in this mode.** Host files need
-    SYSPRV whatever `vax.host.sysprv` says. On a remote terminal EDIT and
-    SPAWN/HOST are refused, whoever asks: there is no host terminal to
-    lend, and a host editor is a host shell. Writing govax's configuration
-    (SET EDITOR, a saved SET PROMPT) is the operator's. Remote users edit
-    with CREATE and their own tools until there is an editor in Go (see
-    "Future work" and Question 4).
+    SYSPRV whatever `vax.host.sysprv` says. On a remote terminal
+    SPAWN/HOST is refused, whoever asks. EDIT there is for accounts with
+    SYSPRV only, since a host editor is a host shell and SYSPRV is already
+    what reaches the host: govax runs the configured editor on a
+    pseudo-terminal of the host's and relays the connection's keys and the
+    editor's output between them, the terminal's line editing set aside
+    meanwhile, the window's size and type passed on, and the session's
+    process waiting in the scheduler, so the others run (the author's
+    decision, the review). The pseudo-terminal is opened with
+    `golang.org/x/sys`, already a dependency, with no cgo. If that proves
+    too difficult (Windows' pseudo-console is a different mechanism, and
+    may be left out or come later), the plan falls back to refusing EDIT
+    on a remote terminal, which the author allowed for. Writing govax's
+    configuration (SET EDITOR, a saved SET PROMPT) is the operator's.
+    Accounts without SYSPRV edit with CREATE and their own tools until
+    there is an editor in Go ("Future work").
 
 12. **The debugger is split in two.** DEBUG (and RUN/DEBUG, and an image
     linked /DEBUG) becomes a debugger for the image in the process that
@@ -468,9 +481,9 @@ Proposed; each is the author's to change.
     privileged registers, another process's context, the interactive
     assembler writing into the kernel, INITIALIZE, GO and CALL of bare
     addresses, SET QUANTUM, freezing the scheduler) moves to a separate
-    command that needs CMKRNL and is given at the console. Its name is
-    Question 3. Until Phase 148 does this, DEBUG is not available in
-    multiuser mode.
+    command that needs CMKRNL and is given at the console, a verb of
+    govax's own, `SYSDEBUG`. Until Phase 148 does this, DEBUG is not
+    available in multiuser mode.
 
 13. **Shutting down.** LOGOUT or the end of input at the console asks:
     "This will shut down the system and log out *n* users. Shut down? (Y
@@ -491,7 +504,9 @@ Proposed; each is the author's to change.
     New keys, each in `validConfigs` and under HELP CONFIGURATION KEYS:
     `vax.multiuser.maxusers` (the most interactive users besides the
     console; default 8), `vax.multiuser.address` (the address to listen on;
-    default the loopback, Question 1), `vax.multiuser.hostkey` (the host
+    default the loopback, so a bare port admits only this computer's own
+    users until the key or `--multiuser 0.0.0.0:2222` opens it),
+    `vax.multiuser.hostkey` (the host
     key's file), `vax.multiuser.idle` (minutes before an idle connection is
     closed; default none).
 
@@ -541,7 +556,7 @@ then does 146 open a port. 147 to 149 don't depend on each other.
 ## Phase 141 — subtasks (this phase)
 
 1. **This plan**, reviewed by the author; the answers to "Questions for
-   the review" written into the decisions.
+   the review" written into the decisions. (done 2026-12-03)
 2. **`corevms.Terminal`** (`corevms/termobj.go`): the type, the System's
    table of them by device, and `Environment.terminal`. Process 1's is
    made with it, named for its device. `consoleIn`, `consoleOut`,
@@ -650,7 +665,15 @@ handed to `StartInteractive`, the terminal's type and size from the pty.
 login, a wrong password, a full system, a hang-up in the middle of a
 command, two users at once. (7) A security review of the listener and of
 what an unprivileged remote account can reach, before the phase closes.
-(8) MANUAL.md: a section on running a multiuser system, adding users,
+(8) EDIT on a remote terminal for accounts with SYSPRV (Decision 11): a
+host pseudo-terminal opened without cgo, on macOS and Linux first; the
+relay between it and the `Line`, with the terminal's editing bypassed and
+restored; the window's size and its changes passed on; the process's wait;
+the editor ended when the connection hangs up or the process is deleted;
+the refusal without SYSPRV. Its first step is a spike that opens a
+pseudo-terminal and runs `vi` through it: if that or the relay proves too
+difficult, EDIT is refused on remote terminals instead, and the log says
+so. (9) MANUAL.md: a section on running a multiuser system, adding users,
 and connecting.
 
 **Phase 147 — volumes and devices.** (1) The mount's owner and kind in
@@ -668,7 +691,7 @@ command classed as the program's or the machine's. (2) A debugger session
 per process, in that process's DCL: its state off the one `Debugger`. (3)
 Running under it: STEP, GO, and eventpoints by the process's own trace
 and breakpoint faults, the scheduler not frozen. (4) Memory access with
-the process's protection. (5) The machine command (Question 3): the
+the process's protection. (5) The machine command, `SYSDEBUG`: the
 machine's commands moved to it, CMKRNL, the console only, and what it
 does to the other processes while it holds the machine. (6) The debugger's
 oracle held throughout; single-user DEBUG keeps the machine's commands
@@ -718,7 +741,10 @@ serve several phases:
   terminal emulators and for the look of a VMS login. A second maker of
   `Line`s; should listen on the loopback only.
 - **An editor in Go** (EDT's line mode from its manual, or a small screen
-  editor), so remote users can edit.
+  editor), so remote users without SYSPRV can edit, and those with it
+  needn't leave the emulated system.
+- **EDIT through a pseudo-terminal on Windows**, if Phase 146 leaves it
+  out.
 - **Disconnected terminals**: a lost connection's process kept, and
   reconnected at the next login (VMS's virtual terminals).
 - **Public-key logins**, and SET PASSWORD's rules for expiry and
@@ -756,14 +782,41 @@ serve several phases:
     console never lacks DEBUG in a mode people can reach? Proposed: no,
     the order above.
 
+## The review (2026-12-03)
+
+The author agreed to every proposed answer, with one change (question 4).
+
+1. **The address**: the loopback, until `vax.multiuser.address` or an
+   address on the command line opens it.
+2. **The console as a session**: agreed. Process 1 is `JOB_CONTROL` in
+   multiuser mode.
+3. **The machine command**: `SYSDEBUG`.
+4. **Editing for remote users**: not the proposed refusal. EDIT is
+   allowed on a remote terminal for accounts with SYSPRV, through a
+   pseudo-terminal, "but we may have to change that plan if it becomes too
+   difficult" (Decision 11; Phase 146's subtask 8, which begins with a
+   spike and names the fallback).
+5. **SYSTEM over the network**: allowed, if it has a password.
+6. **Terminal names**: `TTcu:`, eight units a controller; the console
+   `OPA0:`.
+7. **One footing for both modes**: decided at the close-out.
+8. **TELNET**: future work.
+9. **The default user limit**: 8.
+10. **Order**: as planned, SSH (146) before the debugger (148).
+
 ## Where things stand
 
-Planned; nothing built. Next: the author's review of Part B and the
-questions, then Phase 141's subtask 2.
+Planned and reviewed; nothing built. Next: Phase 141's subtask 2,
+`corevms.Terminal`.
 
 ## Progress log
 
 - **2026-12-03** — Survey and plan written at the author's request, with
   the author's two steers of the same day (process 1 need not be special;
   the debugger's privileged functions may move to a separate command).
-  Not yet reviewed.
+- **2026-12-03** — Reviewed. The author agreed to the proposed answers to
+  all ten questions but the fourth: EDIT on a remote terminal is to be
+  allowed for accounts with SYSPRV through a pseudo-terminal, with leave to
+  change that if it proves too difficult. Decisions 4, 11, 12, and 15,
+  Phase 146's subtasks, and "Future work" were changed to match, and "The
+  review" added. Subtask 1 is done.
