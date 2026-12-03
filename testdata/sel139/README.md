@@ -165,3 +165,60 @@ The author ran both procedures on VMS V7.1 (a simh VAX 8600) on
 phase doc's Part B has what they settled. Every STATUS line's hex reads
 `%X7FFEC964`: `$STATUS` is a string symbol on VMS, so F$FAO's `!XL`
 printed its address. Read the message after it instead.
+
+## Round 2
+
+Round 2, `sel139c.com` (150 cases), asks what round 1 left open (the
+phase doc's "Where things stand" and DEVIATIONS.md's Phase 139 entry).
+`gen.go` writes it beside round 1's files, which don't change.
+
+| Section | Cases | What it asks |
+| ------- | ----- | ------------ |
+| COPY CONCATENATION | Y01–Y18 | A list, `+`, and a wildcard to one output; `/[NO]CONCATENATE`; every version to `*.*` and `*.*;*`; each with and without a selection qualifier (round 1's C01, C07 to C10) |
+| QUALIFIER MATCHING | M01–M21 | Qualifiers, keywords, and verbs with letters past their names or cut at four (round 1's F03); `SE` (SET or SEARCH) |
+| REVISIONS | V01–V11 | Which changes revise a file: its revision date and count after SET FILE and SET SECURITY's changes, BACKUP/RECORD, a write, an open alone |
+| DIRECTORY DATE | W01–W11 | `/DATE`'s keywords |
+| STATUSES | Z01–Z28 | Each command's `$STATUS`, as the string DCL keeps (round 1's hex was F$FAO's of a string), succeeding, finding nothing, and selecting nothing |
+| SEARCH OUTPUT | H01–H31 | `/NUMBERS`, `/WINDOW`'s forms and rules, `/REMAINING`, `/HEADING`, `/LOG`, NOMATCHES and NULLFILE, a file not found, `/FORMAT` on control characters, `/OUTPUT`, `/STATISTICS`, `/MATCH=EQV`, `/EXACT` |
+| NO FORMS | O01–O12 | The selection qualifiers' NO forms, `/CREATED` alone, a qualifier given twice |
+| APPEND | A01–A06 | An output or input not there; the attributes of the output `/NEW_VERSION` makes |
+| SET DIRECTORY | G01–G07 | `/LOG`'s line, a directory not there, `/OWNER_UIC` and `/VERSION_LIMIT` with no value or too large |
+| BY_OWNER | I01–I05 | A `/BY_OWNER` that names no identifier, on SET, SHOW SECURITY, TYPE, and SEARCH |
+
+Its own files are in `[SEL139S]`: LINES.TXT (twelve records, MATCH in
+the 3rd, 9th, and 10th), CTRL.TXT (a record with BEL, ESC, TAB, FF, NUL,
+and DEL, made by DCL's bit-field assignment, `CC[8,8] = 7`), EMPTY.TXT,
+and VAR.TXT (CREATE's variable-length records). A case that shows a
+file's dates and attributes calls SHOWFULL, which SEARCHes the file's
+DIRECTORY/FULL for those lines. It makes a queue, SEL139_Q2, which it
+never starts and deletes at its end, and puts [SEL139W.SUB]'s owner and
+version limit back.
+
+1. **Add it to the volume** (round 1's, or a new one from `exchange.cmd`),
+   from the repository root:
+
+       go run testdata/sel139/gen.go
+       go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/exchange2.cmd
+
+2. **Attach it** (`attach rq1 testdata/disks/sel139-exchange.dsk`) and,
+   **as SYSTEM**, with the queue manager running:
+
+       $ MOUNT DUA1: SEL139
+       $ @DUA1:[000000]SEL139C
+
+   It writes one line to the terminal when it ends; its log is
+   `[SEL139LOG]SEL139C.LOG`, ending `SEL139C FINISHED`. It takes a few
+   minutes. Nothing is asked at the terminal.
+
+3. `DISMOUNT DUA1:` and `det rq1`, then on the host:
+
+       go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/copyout2.cmd
+
+   which brings back `vax/sel139c.log`.
+
+`TestSel139Round2` (`internal/console/sel139_test.go`) rehearses it on
+govax to its end (`SEL139C_DUMP=file` writes the log). govax answers
+many of its cases otherwise than VMS will, which is what the round asks;
+one of its own lines govax can't run: DCL's bit-field assignment
+(`CC[8,8] = 7`, IVVERB), so govax's CTRL.TXT has no control characters.
+

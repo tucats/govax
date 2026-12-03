@@ -808,5 +808,491 @@ func main() {
 	writeExchange()
 	writeCopyout()
 
-	fmt.Printf("%d cases, %d at the terminal\n", len(cases), len(terminalCases))
+	round2()
+	writeRound2()
+	writeRound2Scripts()
+
+	fmt.Printf("%d cases, %d at the terminal; round 2, %d\n", len(cases), len(terminalCases), len(round2Cases))
+}
+
+// Round 2 (sel139c.com): what round 1 left open (docs/planning/PHASE-139 -
+// file selection qualifiers.md's "Where things stand" and
+// docs/DEVIATIONS.md's Phase 139 entry). Its cases are kept apart, so
+// round 1's procedure, which VMS ran, never changes. Each case's $STATUS
+// is written as the string DCL keeps it ("%X10000001"): round 1 gave
+// F$FAO's !XL that string, and printed its address.
+
+var round2Cases []probeCase
+
+// add2 adds a round 2 case.
+func add2(c probeCase) {
+	for _, old := range append(cases, round2Cases...) {
+		if old.ID == c.ID {
+			log.Fatalf("case %s added twice", c.ID)
+		}
+	}
+
+	round2Cases = append(round2Cases, c)
+}
+
+// round2StatusLines follow each round 2 case's command.
+var round2StatusLines = []string{
+	"S = $STATUS",
+	`WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)`,
+}
+
+// showFull is a line that shows a file's dates, owner, and attributes:
+// DIRECTORY/FULL's lines for them (SHOWFULL, sel139c.com's subroutine).
+func showFull(file string) string { return "CALL SHOWFULL " + file }
+
+func round2() {
+	copyConcatenation()
+	qualifierMatching()
+	revisions()
+	directoryDates()
+	statuses()
+	searchOutput()
+	noForms()
+	appendRound2()
+	setDirectoryRound2()
+	setByOwner()
+}
+
+// copyConcatenation asks how COPY joins its inputs into one output: a
+// list, "+", a wildcard, /[NO]CONCATENATE, and why round 1's C07, C08,
+// and C10 (a selection qualifier) made separate outputs, and C01 copied
+// only V.TXT's newest version.
+func copyConcatenation() {
+	add := func(id, title, command string) {
+		add2(probeCase{ID: id, Section: "COPY CONCATENATION", Title: title, Pre: []string{clearC}, Command: command,
+			Post: []string{listC, "TYPE SEL$C:*.*;*"}})
+	}
+
+	add("Y01", "a comma list to one output", "COPY SEL$W:A1.TXT;1,B1.TXT;1 SEL$C:ONE.OUT/LOG")
+	add("Y02", "a + list to one output", "COPY SEL$W:A1.TXT;1+B1.TXT;1 SEL$C:ONE.OUT/LOG")
+	add("Y03", "a wildcard to one output, no selection", "COPY SEL$W:*.TXT;* SEL$C:ONE.OUT/LOG")
+	add("Y04", "the same, /NOCONCATENATE", "COPY SEL$W:*.TXT;* SEL$C:ONE.OUT/NOCONCATENATE/LOG")
+	add("Y05", "the same, /CONCATENATE", "COPY SEL$W:*.TXT;* SEL$C:ONE.OUT/CONCATENATE/LOG")
+	add("Y06", "a wildcard to *.*, no selection: every version?", "COPY SEL$W:*.TXT;* SEL$C:*.*/LOG")
+	add("Y07", "a wildcard to *.*;*", "COPY SEL$W:*.TXT;* SEL$C:*.*;*/LOG")
+	add("Y08", "to one output, /SINCE=YESTERDAY (selecting every file)", "COPY SEL$W:*.TXT;* SEL$C:ONE.OUT/SINCE=YESTERDAY/LOG")
+	add("Y09", "to one output, /EXCLUDE of nothing", "COPY SEL$W:*.TXT;* SEL$C:ONE.OUT/EXCLUDE=NONE.X/LOG")
+	add("Y10", "to one output, /BY_OWNER=[*,*]", "COPY SEL$W:*.TXT;* SEL$C:ONE.OUT/BY_OWNER=[*,*]/LOG")
+	add("Y11", "V.TXT's versions to one output", "COPY SEL$W:V.TXT;* SEL$C:ONE.OUT/LOG")
+	add("Y12", "V.TXT's versions to one output, /SINCE=YESTERDAY", "COPY SEL$W:V.TXT;* SEL$C:ONE.OUT/SINCE=YESTERDAY/LOG")
+	add("Y13", "V.TXT's versions to *.*, /SINCE=YESTERDAY", "COPY SEL$W:V.TXT;* SEL$C:*.*/SINCE=YESTERDAY/LOG")
+	add("Y14", "V.TXT's versions to *.*", "COPY SEL$W:V.TXT;* SEL$C:*.*/LOG")
+	add("Y15", "a comma list to *.OUT", "COPY SEL$W:A1.TXT;1,B1.TXT;1 SEL$C:*.OUT/LOG")
+	add("Y16", "a list of wildcards to one output", "COPY SEL$W:A*.*;*,B*.*;* SEL$C:ONE.OUT/EXCLUDE=*.DIR/LOG")
+	add("Y17", "the selection after the input, to one output", "COPY SEL$W:*.TXT;*/SINCE=YESTERDAY SEL$C:ONE.OUT/LOG")
+	add("Y18", "a + list with a file not there", "COPY SEL$W:A1.TXT;1+NONE.TXT SEL$C:ONE.OUT/LOG")
+}
+
+// qualifierMatching asks how DCL matches a qualifier, a keyword, and a
+// verb by its first characters (round 1's F03: SET FILE/EXPIRED was
+// /EXPIRATION_DATE).
+func qualifierMatching() {
+	add := func(id, title, command string, post ...string) {
+		add2(probeCase{ID: id, Section: "QUALIFIER MATCHING", Title: title, Command: command, Post: post})
+	}
+
+	add("M01", "a qualifier with letters past its name", "DIRECTORY/FULLXYZ SEL$W:A1.TXT;1")
+	add("M02", "a qualifier abbreviated", "DIRECTORY/FU SEL$W:A1.TXT;1")
+	add("M03", "a qualifier abbreviated to one letter", "DIRECTORY/F SEL$W:A1.TXT;1")
+	add("M04", "a qualifier's first four letters, then others", "DIRECTORY/OWNERSHIP SEL$W:A1.TXT;1")
+	add("M05", "/SINC", "DIRECTORY/SINC SEL$W:*.*;*")
+	add("M06", "/SINCEXYZ", "DIRECTORY/SINCEXYZ SEL$W:*.*;*")
+	add("M07", "/EXPIR (a prefix of EXPIRED)", "DIRECTORY/EXPIR/BEFORE=TODAY SEL$W:*.*;*")
+	add("M08", "/EXPIRATION (EXPIRED's first four letters)", "DIRECTORY/EXPIRATION/BEFORE=TODAY SEL$W:*.*;*")
+	add("M09", "SET FILE/EXPI", "SET FILE/EXPI SEL$W:A1.TXT;1")
+	add("M10", "SET FILE/EXPIRATION_DATEXYZ=...", "SET FILE/EXPIRATION_DATEXYZ=1-JAN-2031 SEL$W:A1.TXT;1",
+		`WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("SEL$W:A1.TXT;1","EDT")`)
+	add("M11", "SET FILE/PROTECTIONS=W:R", "SET FILE/PROTECTIONS=W:R SEL$W:A1.TXT;1", "DIRECTORY/PROTECTION SEL$W:A1.TXT;1")
+	add("M12", "SET FILE/PROTXYZ=W:RE", "SET FILE/PROTXYZ=W:RE SEL$W:A1.TXT;1", "DIRECTORY/PROTECTION SEL$W:A1.TXT;1")
+	add("M13", "a verb with letters past its name", "DIRECTORYXYZ SEL$W:A1.TXT;1")
+	add("M14", "a verb's first four letters, then another", "DIREX SEL$W:A1.TXT;1")
+	add("M15", "DIRE", "DIRE SEL$W:A1.TXT;1")
+	add("M16", "SE (SET or SEARCH?)", "SE DEFAULT SEL$TOP:[SEL139W]", "SHOW DEFAULT")
+	add("M17", "SEA", "SEA SEL$W:A1.TXT;1 SEL139")
+	add("M18", "a keyword with letters past its name", "SHOW DEFAULTXYZ")
+	add("M19", "a keyword abbreviated", "SHOW DEFA")
+	add("M20", "a qualifier's keyword value with letters past it", "DIRECTORY/DATE=CREATEDXYZ SEL$W:A1.TXT;1")
+	add("M21", "SET's keyword with letters past it", "SET FILEXYZ/PROTECTION=W:R SEL$W:A1.TXT;1")
+}
+
+// revisions asks which changes to a file revise it: its revision date and
+// count (round 1: SET FILE/OWNER_UIC and /EXPIRATION_DATE did,
+// BACKUP/RECORD didn't).
+func revisions() {
+	rev := "SEL$S:REV.TXT;1"
+	// A version made first, so DELETE always finds one: F$SEARCH of the
+	// same name each case would go on with the last case's search, and
+	// find none.
+	pre := []string{
+		"CALL MAKE SEL$S:REV.TXT",
+		"DELETE SEL$S:REV.TXT;*",
+		"CALL MAKE " + rev,
+		"WAIT 00:00:01.50",
+	}
+	add := func(id, title, command string) {
+		add2(probeCase{ID: id, Section: "REVISIONS", Title: title, Pre: pre, Command: command, Post: []string{showFull(rev)}})
+	}
+
+	add("V01", "nothing done (the baseline)", "CONTINUE")
+	add("V02", "SET FILE/PROTECTION", "SET FILE/PROTECTION=W:R "+rev)
+	add("V03", "SET SECURITY/PROTECTION", "SET SECURITY/PROTECTION=W:R "+rev)
+	add("V04", "SET FILE/OWNER_UIC", "SET FILE/OWNER_UIC=[355,1] "+rev)
+	add("V05", "SET SECURITY/OWNER", "SET SECURITY/OWNER=[355,1] "+rev)
+	add("V06", "SET SECURITY/ACL", "SET SECURITY/ACL=(IDENTIFIER=[355,1],ACCESS=READ) "+rev)
+	add("V07", "SET FILE/EXPIRATION_DATE", "SET FILE/EXPIRATION_DATE=1-JAN-2030 "+rev)
+	add("V08", "BACKUP/RECORD", "BACKUP/RECORD "+rev+" SEL$TOP:[SEL139LOG]REV.BCK/SAVE_SET")
+	add("V09", "a record written (OPEN/APPEND)", `OPEN/APPEND RV `+rev+` + WRITE RV "MORE" + CLOSE RV`)
+	add("V10", "opened and closed, unread", "OPEN/READ RV "+rev+" + CLOSE RV")
+	add("V11", "SET FILE/VERSION_LIMIT", "SET FILE/VERSION_LIMIT=3 "+rev)
+}
+
+// directoryDates asks DIRECTORY/DATE's keywords (round 1's D68).
+func directoryDates() {
+	files := "SEL$W:A1.TXT;1,A3.LIS;1"
+	add := func(id, title, quals string, build bool) {
+		add2(probeCase{ID: id, Section: "DIRECTORY DATE", Title: title, Build: build, Command: "DIRECTORY" + quals + " " + files})
+	}
+
+	add("W01", "/DATE", "/DATE", true)
+	add("W02", "/DATE=CREATED", "/DATE=CREATED", false)
+	add("W03", "/DATE=MODIFIED", "/DATE=MODIFIED", false)
+	add("W04", "/DATE=EXPIRED", "/DATE=EXPIRED", false)
+	add("W05", "/DATE=BACKUP", "/DATE=BACKUP", false)
+	add("W06", "/DATE=ALL", "/DATE=ALL", false)
+	add("W07", "/DATE=(CREATED,MODIFIED)", "/DATE=(CREATED,MODIFIED)", false)
+	add("W08", "/DATE=EFFECTIVE", "/DATE=EFFECTIVE", false)
+	add("W09", "/DATE=RECORDING", "/DATE=RECORDING", false)
+	add("W10", "/DATE=GARBAGE", "/DATE=GARBAGE", false)
+	add("W11", "/DATE=ALL/OWNER/SIZE", "/DATE=ALL/OWNER/SIZE", false)
+}
+
+// statuses asks each command's $STATUS, as the string DCL keeps (round
+// 1 lost the hex).
+func statuses() {
+	add := func(id, title string, build bool, pre []string, command string, post ...string) {
+		add2(probeCase{ID: id, Section: "STATUSES", Title: title, Build: build, Pre: pre, Command: command, Post: post})
+	}
+
+	mkC := []string{clearC, "COPY SEL$W:A1.TXT;1 SEL$C:Z.OUT"}
+
+	add("Z01", "DIRECTORY", true, nil, "DIRECTORY SEL$W:A1.TXT;1")
+	add("Z02", "TYPE", false, nil, "TYPE SEL$W:A1.TXT;1")
+	add("Z03", "COPY", false, []string{clearC}, "COPY SEL$W:A1.TXT;1 SEL$C:Z.OUT")
+	add("Z04", "RENAME", false, nil, "RENAME SEL$C:Z.OUT SEL$C:Z2.OUT")
+	add("Z05", "DELETE", false, nil, "DELETE SEL$C:Z2.OUT;*")
+	add("Z06", "DELETE, nothing selected", false, mkC, "DELETE SEL$C:*.*;*/SINCE=TOMORROW")
+	add("Z07", "PURGE", false, nil, "PURGE SEL$W:V.TXT")
+	add("Z08", "PURGE, nothing selected", false, nil, "PURGE SEL$W:/BEFORE=TODAY")
+	add("Z09", "SET FILE/PROTECTION", true, nil, "SET FILE/PROTECTION=W:R SEL$W:A1.TXT;1")
+	add("Z10", "SET FILE/PROTECTION/LOG", false, nil, "SET FILE/PROTECTION=W:R/LOG SEL$W:A1.TXT;1")
+	add("Z11", "SET SECURITY/PROTECTION", false, nil, "SET SECURITY/PROTECTION=W:R SEL$W:A1.TXT;1")
+	add("Z12", "SET SECURITY/PROTECTION/LOG", false, nil, "SET SECURITY/PROTECTION=W:R/LOG SEL$W:A1.TXT;1")
+	add("Z13", "SHOW SECURITY", false, nil, "SHOW SECURITY SEL$W:A1.TXT;1")
+	add("Z14", "SEARCH, a match", false, nil, "SEARCH SEL$W:A1.TXT;1 SEL139")
+	add("Z15", "SEARCH, no match", false, nil, "SEARCH SEL$W:A1.TXT;1 NOTHERE")
+	add("Z16", "SEARCH, nothing selected", false, nil, "SEARCH SEL$W:A1.TXT;1 SEL139/SINCE=TOMORROW")
+	add("Z17", "APPEND", false, []string{clearC, "CALL MAKE SEL$C:ALL.OUT;1"}, "APPEND SEL$W:A1.TXT;1 SEL$C:ALL.OUT")
+	add("Z18", "SET DIRECTORY", false, nil, "SET DIRECTORY/VERSION_LIMIT=0 SEL$TOP:[SEL139W.SUB]")
+	add("Z19", "RENAME, nothing selected (NOFILES)", false, nil, "RENAME SEL$W:*.TXT;* SEL$W:*.NEW/SINCE=TOMORROW")
+	add("Z20", "DIRECTORY, no file", false, nil, "DIRECTORY SEL$W:NOSUCH.TXT")
+	add("Z21", "DELETE, no file", false, nil, "DELETE SEL$W:NOSUCH.TXT;*")
+	add("Z22", "TYPE, no file", false, nil, "TYPE SEL$W:NOSUCH.TXT")
+	add("Z23", "SET FILE, nothing selected", false, nil, "SET FILE/PROTECTION=W:R SEL$W:*.TXT;*/SINCE=TOMORROW")
+	add("Z24", "SUBMIT", false, nil, "SUBMIT/QUEUE=SEL139_Q2/HOLD/NOPRINTER SEL$W:J1.COM;1",
+		"IF S THEN DELETE/ENTRY='$ENTRY'")
+	add("Z25", "COPY, nothing selected", false, []string{clearC}, "COPY SEL$W:*.TXT;* SEL$C:*.*/SINCE=TOMORROW")
+	add("Z26", "SET SECURITY, nothing selected", false, nil, "SET SECURITY/PROTECTION=W:R SEL$W:*.TXT;*/SINCE=TOMORROW")
+	add("Z27", "SHOW SECURITY, nothing selected", false, nil, "SHOW SECURITY SEL$W:*.TXT;*/SINCE=TOMORROW")
+	add("Z28", "TYPE, nothing selected", false, nil, "TYPE SEL$W:*.TXT;*/SINCE=TOMORROW")
+}
+
+// searchOutput asks SEARCH's output: /NUMBERS's column, /WINDOW's rules,
+// /LOG's lines, its messages, /FORMAT, and /OUTPUT.
+func searchOutput() {
+	add := func(id, title, command string, pre, post []string) {
+		add2(probeCase{ID: id, Section: "SEARCH OUTPUT", Title: title, Pre: pre, Command: command, Post: post})
+	}
+
+	l := "SEARCH SEL$S:LINES.TXT MATCH"
+
+	add("H01", "one file", l, nil, nil)
+	add("H02", "/NUMBERS", l+"/NUMBERS", nil, nil)
+	add("H03", "/WINDOW", l+"/WINDOW", nil, nil)
+	add("H04", "/WINDOW=1", l+"/WINDOW=1", nil, nil)
+	add("H05", "/WINDOW=4", l+"/WINDOW=4", nil, nil)
+	add("H06", "/WINDOW=(0,1)", l+"/WINDOW=(0,1)", nil, nil)
+	add("H07", "/WINDOW=0", l+"/WINDOW=0", nil, nil)
+	add("H08", "/REMAINING", l+"/REMAINING", nil, nil)
+	add("H09", "/HEADING, one file", l+"/HEADING", nil, nil)
+	add("H10", "several files, /NOHEADING", "SEARCH SEL$S:*.TXT MATCH/NOHEADING", nil, nil)
+	add("H11", "/LOG, one file", l+"/LOG", nil, nil)
+	add("H12", "/LOG, several files", "SEARCH SEL$S:*.TXT MATCH/LOG", nil, nil)
+	add("H13", "no match", "SEARCH SEL$S:LINES.TXT NOTHERE", nil, nil)
+	add("H14", "no match, /NOWARNINGS", "SEARCH SEL$S:LINES.TXT NOTHERE/NOWARNINGS", nil, nil)
+	add("H15", "an empty file", "SEARCH SEL$S:EMPTY.TXT X", nil, nil)
+	add("H16", "an empty file, /NOWARNINGS", "SEARCH SEL$S:EMPTY.TXT X/NOWARNINGS", nil, nil)
+	add("H17", "a file not there", "SEARCH SEL$S:NOSUCH.TXT X", nil, nil)
+	add("H18", "a list, the first not there", "SEARCH SEL$S:NOSUCH.TXT,LINES.TXT MATCH", nil, nil)
+	add("H19", "control characters, /FORMAT=TEXT (the default)", "SEARCH SEL$S:CTRL.TXT A", nil, nil)
+	add("H20", "/FORMAT=DUMP", "SEARCH SEL$S:CTRL.TXT A/FORMAT=DUMP", nil, nil)
+	add("H21", "/FORMAT=NOFF", "SEARCH SEL$S:CTRL.TXT A/FORMAT=NOFF", nil, nil)
+	add("H22", "/FORMAT=NONULLS", "SEARCH SEL$S:CTRL.TXT A/FORMAT=NONULLS", nil, nil)
+	add("H23", "/OUTPUT=file", l+"/OUTPUT=SEL$C:S.LIS", []string{clearC}, []string{listC, "TYPE SEL$C:S.LIS"})
+	add("H24", "/OUTPUT, no file", l+"/OUTPUT", nil, nil)
+	add("H25", "/NOOUTPUT/LOG", l+"/NOOUTPUT/LOG", nil, nil)
+	add("H26", "/STATISTICS", l+"/STATISTICS", nil, nil)
+	add("H27", "/MATCH=EQV", "SEARCH SEL$S:*.TXT MATCH,LINE/MATCH=EQV", nil, nil)
+	add("H28", "/NUMBERS/WINDOW=(1,1)", l+"/NUMBERS/WINDOW=(1,1)", nil, nil)
+	add("H29", "several files, /WINDOW=(1,1)", "SEARCH SEL$S:*.TXT MATCH/WINDOW=(1,1)", nil, nil)
+	add("H30", "/EXACT, a lowercase string", `SEARCH SEL$S:LINES.TXT "match"/EXACT`, nil, nil)
+	add("H31", "/WINDOW=(1,1), windows that meet", "SEARCH SEL$S:LINES.TXT MATCH/WINDOW=(1,1)", nil, nil)
+}
+
+// noForms asks the selection qualifiers' NO forms (round 1 asked
+// /NOSINCE) and /CREATED alone.
+func noForms() {
+	add := func(id, title, quals string, build bool) {
+		add2(probeCase{ID: id, Section: "NO FORMS", Title: title, Build: build, Command: "DIRECTORY SEL$W:*.*;*" + quals})
+	}
+
+	add("O01", "/NOEXCLUDE", "/NOEXCLUDE", true)
+	add("O02", "/NOBY_OWNER", "/NOBY_OWNER", false)
+	add("O03", "/NOBEFORE", "/NOBEFORE", false)
+	add("O04", "/NOCREATED", "/NOCREATED", false)
+	add("O05", "/NOMODIFIED", "/NOMODIFIED", false)
+	add("O06", "/NOBACKUP", "/NOBACKUP", false)
+	add("O07", "/NOEXPIRED", "/NOEXPIRED", false)
+	add("O08", "/CREATED alone", "/CREATED", false)
+	add("O09", "/SINCE=YESTERDAY then /NOSINCE", "/SINCE=YESTERDAY/NOSINCE", false)
+	add("O10", "/NOSINCE then /SINCE=TOMORROW", "/NOSINCE/SINCE=TOMORROW", false)
+	add("O11", "/EXCLUDE twice", "/EXCLUDE=*.LIS/EXCLUDE=*.COM", false)
+	add2(probeCase{ID: "O12", Section: "NO FORMS", Title: "TYPE/NOCONFIRM", Command: "TYPE SEL$W:A1.TXT;1/NOCONFIRM"})
+}
+
+// appendRound2 asks APPEND's messages, and the attributes of the output
+// /NEW_VERSION makes.
+func appendRound2() {
+	add := func(id, title string, pre []string, command string, post ...string) {
+		add2(probeCase{ID: id, Section: "APPEND", Title: title, Pre: pre, Command: command, Post: post})
+	}
+
+	mk := []string{clearC, "CALL MAKE SEL$C:ALL.OUT;1"}
+
+	add("A01", "an output not there", []string{clearC}, "APPEND SEL$W:A1.TXT;1 SEL$C:NONE.OUT")
+	add("A02", "/NEW_VERSION, VFC inputs: the output's attributes", []string{clearC},
+		"APPEND/NEW_VERSION/LOG SEL$W:A1.TXT;1,B1.TXT;1 SEL$C:NEW.OUT", showFull("SEL$C:NEW.OUT"), "TYPE SEL$C:NEW.OUT")
+	add("A03", "/NEW_VERSION, a variable-length input first", []string{clearC},
+		"APPEND/NEW_VERSION/LOG SEL$S:VAR.TXT,SEL$W:A1.TXT;1 SEL$C:NEW.OUT", showFull("SEL$C:NEW.OUT"), "TYPE SEL$C:NEW.OUT")
+	add("A04", "an input not there", mk, "APPEND SEL$W:NOSUCH.TXT SEL$C:ALL.OUT", "TYPE SEL$C:ALL.OUT")
+	add("A05", "a list, the first not there", mk, "APPEND/LOG SEL$W:NOSUCH.TXT,A1.TXT;1 SEL$C:ALL.OUT", "TYPE SEL$C:ALL.OUT")
+	add("A06", "a VFC output, a variable-length input", mk, "APPEND/LOG SEL$S:VAR.TXT SEL$C:ALL.OUT", showFull("SEL$C:ALL.OUT"))
+}
+
+// setDirectoryRound2 asks SET DIRECTORY's messages.
+func setDirectoryRound2() {
+	sub := "SEL$TOP:[SEL139W.SUB]"
+	post := showFull("SEL$TOP:[SEL139W]SUB.DIR;1")
+	add := func(id, title, command string) {
+		add2(probeCase{ID: id, Section: "SET DIRECTORY", Title: title, Command: command, Post: []string{post}})
+	}
+
+	add("G01", "/VERSION_LIMIT/LOG", "SET DIRECTORY/VERSION_LIMIT=4/LOG "+sub)
+	add("G02", "/LOG alone", "SET DIRECTORY/LOG "+sub)
+	add("G03", "a directory not there", "SET DIRECTORY/VERSION_LIMIT=4 SEL$TOP:[SEL139W.NOSUCH]")
+	add("G04", "/OWNER_UIC/LOG", "SET DIRECTORY/OWNER_UIC=[355,1]/LOG "+sub)
+	add("G05", "/OWNER_UIC with no UIC", "SET DIRECTORY/OWNER_UIC "+sub)
+	add("G06", "/VERSION_LIMIT with no value", "SET DIRECTORY/VERSION_LIMIT "+sub)
+	add("G07", "/VERSION_LIMIT=40000", "SET DIRECTORY/VERSION_LIMIT=40000 "+sub)
+}
+
+// setByOwner asks a /BY_OWNER that names no identifier, for the commands
+// govax answers otherwise than DIRECTORY's CLI-F-NOSUCHID.
+func setByOwner() {
+	add := func(id, title, command string) {
+		add2(probeCase{ID: id, Section: "BY_OWNER", Title: title, Command: command})
+	}
+
+	add("I01", "SET SECURITY", "SET SECURITY/PROTECTION=W:R SEL$W:*.TXT;*/BY_OWNER=[GARBAGE]")
+	add("I02", "SET FILE", "SET FILE/PROTECTION=W:R SEL$W:*.TXT;*/BY_OWNER=NOSUCHID139")
+	add("I03", "SHOW SECURITY", "SHOW SECURITY SEL$W:*.*;*/BY_OWNER=[GARBAGE]")
+	add("I04", "TYPE", "TYPE SEL$W:*.TXT;*/BY_OWNER=[GARBAGE]")
+	add("I05", "SEARCH", "SEARCH SEL$W:*.TXT;* X/BY_OWNER=[GARBAGE]")
+}
+
+// writeRound2 writes SEL139C.COM, round 2's procedure.
+func writeRound2() {
+	var b strings.Builder
+
+	w := func(format string, args ...any) { fmt.Fprintf(&b, format+"\n", args...) }
+
+	w(`$ ! SEL139C.COM - Phase 139's probe, round 2: what round 1 left open.`)
+	w(`$ ! Written by testdata/sel139/gen.go. Run it as SYSTEM, with the queue`)
+	w(`$ ! manager running and the exchange volume mounted (README.md's`)
+	w(`$ ! "Round 2"):`)
+	w(`$ !`)
+	w(`$ !     @DUA1:[000000]SEL139C`)
+	w(`$ !`)
+	w(`$ ! Its log is [SEL139LOG]SEL139C.LOG. It works in [SEL139W], [SEL139C],`)
+	w(`$ ! and [SEL139S], and makes a queue of its own, SEL139_Q2, which it`)
+	w(`$ ! never starts and deletes at its end.`)
+	w(`$ !`)
+	w(`$ IF P1 .EQS. "LOGGED" THEN GOTO BEGIN`)
+	w(`$ HERE = F$ENVIRONMENT("PROCEDURE")`)
+	w(`$ DEV = F$PARSE(HERE,,,"DEVICE")`)
+	w(`$ LOGFILE = DEV + "[SEL139LOG]SEL139C.LOG"`)
+	w(`$ @'HERE'/OUTPUT='LOGFILE' LOGGED`)
+	w(`$ WRITE SYS$OUTPUT "SEL139C finished; the log is ", LOGFILE`)
+	w(`$ EXIT`)
+	w(`$ BEGIN:`)
+	w(`$ SET NOON`)
+	w(`$ SET VERIFY`)
+	w(`$ WRITE SYS$OUTPUT "######## ENVIRONMENT"`)
+	w(`$ WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("HW_NAME"), " ", F$GETSYI("NODENAME")`)
+	w(`$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC"), " ", F$MODE()`)
+	w(`$ TOP = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")`)
+	w(`$ DEFINE SEL$TOP 'TOP'`)
+	w(`$ DEFINE SEL$W SEL$TOP:[SEL139W]`)
+	w(`$ DEFINE SEL$C SEL$TOP:[SEL139C]`)
+	w(`$ DEFINE SEL$S SEL$TOP:[SEL139S]`)
+	w(`$ IF F$SEARCH("SEL$TOP:[000000]SEL139W.DIR") .EQS. "" THEN CREATE/DIRECTORY SEL$TOP:[SEL139W]`)
+	w(`$ IF F$SEARCH("SEL$TOP:[SEL139W]SUB.DIR") .EQS. "" THEN CREATE/DIRECTORY SEL$TOP:[SEL139W.SUB]`)
+	w(`$ IF F$SEARCH("SEL$TOP:[000000]SEL139C.DIR") .EQS. "" THEN CREATE/DIRECTORY SEL$TOP:[SEL139C]`)
+	w(`$ IF F$SEARCH("SEL$TOP:[000000]SEL139S.DIR") .EQS. "" THEN CREATE/DIRECTORY SEL$TOP:[SEL139S]`)
+	w(`$ IF F$SEARCH("SEL$TOP:[SEL139S]*.*;*") .NES. "" THEN DELETE SEL$TOP:[SEL139S]*.*;*`)
+	w(`$ SET DEFAULT SEL$TOP:[SEL139W]`)
+	w(`$ IF F$TYPE(SEL_WAIT) .EQS. "" THEN SEL_WAIT == "00:00:00.50"`)
+	w(`$ @SEL$TOP:[000000]SEL139B`)
+	w(`$ ! SEARCH's files: LINES.TXT, twelve records, MATCH in the 3rd, 9th,`)
+	w(`$ ! and 10th; CTRL.TXT, a record of control characters; EMPTY.TXT, no`)
+	w(`$ ! records; VAR.TXT, variable-length records (CREATE's).`)
+	w(`$ OPEN/WRITE MK SEL$S:LINES.TXT`)
+
+	for i := 1; i <= 12; i++ {
+		line := fmt.Sprintf("LINE %02d", i)
+		if i == 3 || i == 9 || i == 10 {
+			line += " MATCH"
+		}
+
+		w(`$ WRITE MK "%s"`, line)
+	}
+
+	w(`$ CLOSE MK`)
+	w(`$ CC = "A.B.C.D.E.F.G"`)
+	w(`$ CC[8,8] = 7`)
+	w(`$ CC[24,8] = 27`)
+	w(`$ CC[40,8] = 9`)
+	w(`$ CC[56,8] = 12`)
+	w(`$ CC[72,8] = 0`)
+	w(`$ CC[88,8] = 127`)
+	w(`$ OPEN/WRITE MK SEL$S:CTRL.TXT`)
+	w(`$ WRITE MK CC`)
+	w(`$ CLOSE MK`)
+	w(`$ OPEN/WRITE MK SEL$S:EMPTY.TXT`)
+	w(`$ CLOSE MK`)
+	w(`$ CREATE SEL$S:VAR.TXT`)
+	w(`VAR ALPHA`)
+	w(`VAR BETA`)
+	w(`$ CALL SHOWFULL SEL$S:VAR.TXT`)
+	w(`$ DIRECTORY/SIZE SEL$S:`)
+	w(`$ INITIALIZE/QUEUE/BATCH SEL139_Q2`)
+
+	section := ""
+
+	for _, c := range round2Cases {
+		if c.Section != section {
+			section = c.Section
+			w(`$ !`)
+			w(`$ WRITE SYS$OUTPUT "######## %s"`, section)
+		}
+
+		if c.Build {
+			w(`$ @SEL$TOP:[000000]SEL139B`)
+		}
+
+		w(`$ WRITE SYS$OUTPUT "#### CASE %s: %s"`, c.ID, strings.ReplaceAll(c.Title, `"`, `""`))
+
+		for _, p := range c.Pre {
+			w(`$ %s`, marks(p))
+		}
+
+		// A command of several DCL lines is joined by " + ".
+		for _, part := range strings.Split(c.Command, " + ") {
+			w(`$ %s`, marks(part))
+		}
+
+		for _, s := range round2StatusLines {
+			w(`$ %s`, s)
+		}
+
+		for _, p := range c.Post {
+			w(`$ %s`, marks(p))
+		}
+	}
+
+	w(`$ !`)
+	w(`$ WRITE SYS$OUTPUT "######## END"`)
+	w(`$ SET DIRECTORY/OWNER_UIC=[1,4]/VERSION_LIMIT=0 SEL$TOP:[SEL139W.SUB]`)
+	w(`$ DELETE/QUEUE SEL139_Q2`)
+	w(`$ SET DEFAULT SEL$TOP:[000000]`)
+	w(`$ WRITE SYS$OUTPUT "SEL139C FINISHED"`)
+	w(`$ EXIT`)
+	w(`$ !`)
+	writeMake(w)
+	w(`$ !`)
+	w(`$ ! SHOWFULL shows file P1's dates, owner, and attributes: the lines of`)
+	w(`$ ! its DIRECTORY/FULL that hold them.`)
+	w(`$ SHOWFULL: SUBROUTINE`)
+	w(`$ DIRECTORY/FULL/OUTPUT=SEL$TOP:[SEL139LOG]FULL.LIS 'P1'`)
+	w(`$ SEARCH SEL$TOP:[SEL139LOG]FULL.LIS "Created:","Revised:","Expires:","Backup:","Owner:","attributes:","format:"`)
+	w(`$ DELETE SEL$TOP:[SEL139LOG]FULL.LIS;*`)
+	w(`$ EXIT`)
+	w(`$ ENDSUBROUTINE`)
+
+	write("sel139c.com", b.String())
+}
+
+// writeRound2Scripts writes exchange2.cmd, which adds SEL139C.COM to the
+// round 1 volume (or a new one), and copyout2.cmd, which brings its log
+// back.
+func writeRound2Scripts() {
+	var b strings.Builder
+
+	w := func(format string, args ...any) { fmt.Fprintf(&b, format+"\n", args...) }
+
+	w(`! EXCHANGE2.CMD - adds round 2's procedure to Phase 139's exchange volume.`)
+	w(`! Written by testdata/sel139/gen.go. Run from the repository root, after`)
+	w(`! exchange.cmd has made the volume (round 1's, or a new one):`)
+	w(`!`)
+	w(`!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/exchange2.cmd`)
+	w(`!`)
+	w(`MOUNT/WRITE DUA5 "testdata/disks/sel139-exchange.dsk"`)
+
+	for _, p := range procedures {
+		w(`COPY "%s/%s"/HOST DUA5:[000000]%s`, dir, p, strings.ToUpper(p))
+	}
+
+	w(`COPY "%s/sel139c.com"/HOST DUA5:[000000]SEL139C.COM`, dir)
+	w(`DIRECTORY/OWNER/PROTECTION DUA5:[000000]*.COM`)
+	w(`DISMOUNT DUA5`)
+
+	write("exchange2.cmd", b.String())
+
+	b.Reset()
+	w(`! COPYOUT2.CMD - copies round 2's log off sel139-exchange.dsk into`)
+	w(`! testdata/sel139/vax (README.md). Written by testdata/sel139/gen.go.`)
+	w(`! Run from the repository root after the VAX runs:`)
+	w(`!`)
+	w(`!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/sel139/copyout2.cmd`)
+	w(`!`)
+	w(`MOUNT DUA5 "testdata/disks/sel139-exchange.dsk"`)
+	w(`DIRECTORY DUA5:[SEL139LOG]`)
+	w(`COPY DUA5:[SEL139LOG]SEL139C.LOG "%s/vax/sel139c.log"/HOST/QUIET`, dir)
+	w(`DISMOUNT DUA5`)
+
+	write("copyout2.cmd", b.String())
 }

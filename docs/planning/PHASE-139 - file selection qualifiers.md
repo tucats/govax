@@ -671,9 +671,23 @@ question again (K01). The `/LOG` line comes before the next question, and
   on govax; each command's HELP entry was brought up to date with its
   subtask. PLAN.md: the index entry and a summary section.
 
+- **2026-12-03:** The follow-up probe, round 2 (`testdata/sel139`'s
+  `sel139c.com`, 150 cases; its README's "Round 2"), written and
+  rehearsed (`TestSel139Round2`), for the open questions below: COPY's
+  concatenation, DCL's qualifier, keyword, and verb matching, which
+  changes revise a file, DIRECTORY/DATE's keywords, each command's
+  `$STATUS` (written as the string, round 1's mistake undone), SEARCH's
+  output, the NO forms and `/CREATED` alone, APPEND's and SET
+  DIRECTORY's messages, a bad `/BY_OWNER` on SET, SHOW SECURITY, TYPE,
+  and SEARCH. Found writing it: govax's DCL lacks bit-field assignment
+  to a symbol (`CC[8,8] = 7`, which the round uses to put control
+  characters in a file), IVVERB.
+
 ## Where things stand
 
-Done. Left, for later phases or a probe round:
+Done. Left, for later phases or a probe round (round 2,
+`testdata/sel139`'s `sel139c.com`, is written to ask the open questions;
+it awaits the VAX):
 
 - DEVIATIONS.md's Phase 139 entry: COPY's concatenation (several inputs
   into one output, `+`, and its separate outputs under a selection
@@ -697,3 +711,5 @@ Done. Left, for later phases or a probe round:
   RMS still dates files by the host's time, so a run on the
   deterministic clock drifts from its files' dates by the host time
   commands take. `TestSel139Probe` runs on the host's clock.
+- DCL's bit-field assignment to a symbol (`X[8,8] = 7`), which govax's
+  DCL lacks (round 2's CTRL.TXT needs it to replay).

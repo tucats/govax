@@ -1,6 +1,7 @@
 package console_test
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -33,53 +34,7 @@ func TestSel139Probe(t *testing.T) {
 		t.Skip("the probe's whole run is long")
 	}
 
-	// The host's clock: F$TIME's marks must be the clock RMS dates the
-	// files by, the host's. The deterministic clock (which WAIT moves on)
-	// keeps close to it here, but drifts by the host time commands take.
-	setSetting(t, "vax.hardware.clock", "true")
-
-	c, buf := scheduledConsole(t, longQuantum, brbSelf)
-	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
-	dispatch := func(line string) string {
-		t.Helper()
-		buf.Reset()
-
-		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
-			buf.WriteString("%" + err.Error() + "\n")
-		}
-
-		return strings.ReplaceAll(buf.String(), "\r", "")
-	}
-
-	dir, err := filepath.Abs(filepath.Join("..", "..", "testdata", "sel139"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	dsk := filepath.Join(t.TempDir(), "sel139.dsk")
-
-	// A queue database of its own, for SUBMIT's cases.
-	queues := filepath.Join(t.TempDir(), "queues.json")
-	c.QueueFile = queues
-	c.RTL.System.SetQueueFile(queues)
-
-	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 SEL139`)
-	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
-	dispatch("CREATE/DIRECTORY DUA1:[SEL139LOG]")
-
-	for _, name := range []string{"sel139.com", "sel139b.com", "sel139t.com"} {
-		src := filepath.Join(dir, name)
-		if out := dispatch(`COPY "` + src + `"/HOST DUA1:[000000]` + strings.ToUpper(name) + "/QUIET"); out != "" {
-			t.Fatalf("COPY %s: %s", name, out)
-		}
-	}
-
-	dispatch("SET PROCESS/PRIVILEGES=ALL")
-
-	if out := dispatch("START/QUEUE/MANAGER"); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
-		t.Fatalf("START/QUEUE/MANAGER: %s", out)
-	}
-	dispatch(`SEL_WAIT == "00:00:00.05"`)
+	c, buf, dispatch, dir := sel139Volume(t)
 
 	out := dispatch("@DUA1:[000000]SEL139")
 	if !strings.Contains(out, "SEL139 finished; the log is") {
@@ -153,4 +108,119 @@ func TestSel139Probe(t *testing.T) {
 	// The oracle: each case as VMS 7.1 answered it.
 	compareSel139(t, "SEL139.LOG", string(vmsLog), log)
 	compareSel139(t, "SEL139T", string(vmsTerminal), terminal)
+}
+
+// sel139Volume is a console with testdata/sel139's volume mounted on DUA1,
+// as its exchange volume is on the VAX, every procedure on it, the
+// queue manager started, and SYSTEM's privileges; dispatch runs a line
+// and returns what it showed.
+func sel139Volume(t *testing.T) (*console.Console, *bytes.Buffer, func(string) string, string) {
+	t.Helper()
+
+	// The host's clock: F$TIME's marks must be the clock RMS dates the
+	// files by, the host's. The deterministic clock (which WAIT moves on)
+	// keeps close to it here, but drifts by the host time commands take.
+	setSetting(t, "vax.hardware.clock", "true")
+
+	c, buf := scheduledConsole(t, longQuantum, brbSelf)
+	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
+	dispatch := func(line string) string {
+		t.Helper()
+		buf.Reset()
+
+		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+			buf.WriteString("%" + err.Error() + "\n")
+		}
+
+		return strings.ReplaceAll(buf.String(), "\r", "")
+	}
+
+	dir, err := filepath.Abs(filepath.Join("..", "..", "testdata", "sel139"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dsk := filepath.Join(t.TempDir(), "sel139.dsk")
+
+	// A queue database of its own, for SUBMIT's cases.
+	queues := filepath.Join(t.TempDir(), "queues.json")
+	c.QueueFile = queues
+	c.RTL.System.SetQueueFile(queues)
+
+	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 SEL139`)
+	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch("CREATE/DIRECTORY DUA1:[SEL139LOG]")
+
+	for _, name := range []string{"sel139.com", "sel139b.com", "sel139t.com", "sel139c.com"} {
+		src := filepath.Join(dir, name)
+		if out := dispatch(`COPY "` + src + `"/HOST DUA1:[000000]` + strings.ToUpper(name) + "/QUIET"); out != "" {
+			t.Fatalf("COPY %s: %s", name, out)
+		}
+	}
+
+	dispatch("SET PROCESS/PRIVILEGES=ALL")
+
+	if out := dispatch("START/QUEUE/MANAGER"); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+		t.Fatalf("START/QUEUE/MANAGER: %s", out)
+	}
+	dispatch(`SEL_WAIT == "00:00:00.05"`)
+
+	return c, buf, dispatch, dir
+}
+
+// TestSel139Round2 rehearses the probe's round 2 (testdata/sel139's
+// SEL139C.COM) on govax, so that a VAX round isn't lost to a mistake in
+// its own DCL: it reaches its end with every case run and its status
+// written, and no undefined symbol, missing label, or leftover file
+// appears. govax answers many of its cases otherwise than VMS will: that
+// is what the round asks. SEL139C_DUMP names a file to write the log to.
+func TestSel139Round2(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	if testing.Short() {
+		t.Skip("the probe's whole run is long")
+	}
+
+	_, _, dispatch, dir := sel139Volume(t)
+
+	out := dispatch("@DUA1:[000000]SEL139C")
+	if !strings.Contains(out, "SEL139C finished; the log is") {
+		t.Fatalf("SEL139C didn't finish:\n%s", out)
+	}
+
+	log := dispatch("TYPE DUA1:[SEL139LOG]SEL139C.LOG")
+
+	if name := os.Getenv("SEL139C_DUMP"); name != "" {
+		if err := os.WriteFile(name, []byte(log), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if !strings.Contains(log, "SEL139C FINISHED") {
+		t.Errorf("SEL139C.LOG doesn't reach its end:\n%.3000s", log)
+	}
+
+	gen, err := os.ReadFile(filepath.Join(dir, "sel139c.com"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	caseLine := regexp.MustCompile(`#### CASE ([A-Z][0-9]+):`)
+	for _, m := range caseLine.FindAllStringSubmatch(string(gen), -1) {
+		if !strings.Contains(log, "#### CASE "+m[1]+":") {
+			t.Errorf("SEL139C.LOG lacks case %s", m[1])
+		}
+	}
+
+	if n, want := strings.Count(log, "\nSTATUS %X"), len(caseLine.FindAllString(string(gen), -1)); n != want {
+		t.Errorf("SEL139C.LOG has %d status lines, want %d", n, want)
+	}
+
+	for _, bad := range []string{"UNDSYM", "USGOTO", "NOLBLS", "LEFTOVER", "IVSYMB"} {
+		if i := strings.Index(log, bad); i >= 0 {
+			t.Errorf("the probe says %s: %.300s", bad, log[max(0, i-200):])
+		}
+	}
 }
