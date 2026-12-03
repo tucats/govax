@@ -82,7 +82,7 @@ func TestSelectionQualifiersDates(t *testing.T) {
 	}
 
 	var cond vmserrors.ConditionError
-	if _, err := parse("BACKUP [A]*.*/CREATED/MODIFIED X.BCK/SAVE_SET"); !errors.As(err, &cond) || cond.Status != vmserrors.CLI_CONFQUAL {
+	if _, err := parse("BACKUP [A]*.*/CREATED/MODIFIED X.BCK/SAVE_SET"); !errors.As(err, &cond) || cond.Status != vmsdef.CLIConfQual {
 		t.Errorf("/CREATED/MODIFIED: %v, want CONFQUAL", err)
 	}
 }
@@ -90,7 +90,7 @@ func TestSelectionQualifiersDates(t *testing.T) {
 // TestSelectionReadingCommands: DIRECTORY, TYPE, and SHOW SECURITY take
 // the file selection qualifiers through the grammar: /EXCLUDE,
 // /BY_OWNER, /SINCE and /BEFORE with no value (TODAY), a time that isn't
-// one, two date kinds, and nothing selected reported as nothing found.
+// one, two date kinds, and nothing selected, which says nothing.
 func TestSelectionReadingCommands(t *testing.T) {
 	t.Parallel()
 
@@ -126,6 +126,11 @@ func TestSelectionReadingCommands(t *testing.T) {
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/BY_OWNER=[200,201]", "DUA0:[S]B.LIS;1\n"},
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/SINCE/CREATED", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
 		{"TYPE DUA0:[S]*.*/EXCLUDE=(A.TXT,B.LIS)", " \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
+		// A list, the second taking the first's device and directory
+		// (testdata/sel139's T06), and one with nothing selected in its
+		// first element.
+		{"TYPE DUA0:[S]A.TXT,C.TXT", "in A.TXT\nin C.TXT\n"},
+		{"TYPE DUA0:[S]A.TXT,C.TXT/EXCLUDE=A.TXT", "in C.TXT\n"},
 		// A NO form selects everything (testdata/sel139's D57).
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/NOSINCE", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
 	}
@@ -142,13 +147,16 @@ func TestSelectionReadingCommands(t *testing.T) {
 
 	// SHOW's messages are shown as it goes, its error the last one's
 	// status.
-	if got, err := run("SHOW SECURITY DUA0:[S]*.*/EXCLUDE=*.*"); err == nil || got != "%SHOW-E-OPENIN, error opening DUA0:[S]*.*; as input\n-RMS-E-FNF, file not found\n" {
-		t.Errorf("SHOW SECURITY of nothing selected: %q, %v", got, err)
+	// Nothing selected says nothing (VMS 7.1, testdata/sel139's S03, T02).
+	for _, line := range []string{"SHOW SECURITY DUA0:[S]*.*/EXCLUDE=*.*", "TYPE DUA0:[S]A.TXT/BEFORE=YESTERDAY"} {
+		if got, err := run(line); err != nil || got != "" {
+			t.Errorf("%s: %q, %v, want nothing", line, got, err)
+		}
 	}
 
 	refused := []struct{ line, want string }{
 		{"DIRECTORY DUA0:[S]/BEFORE", "NOFILES"},
-		{"TYPE DUA0:[S]A.TXT/BEFORE=YESTERDAY", "SEARCHFAIL"},
+		{"TYPE DUA0:[S]NONE.TXT/BEFORE=YESTERDAY", "SEARCHFAIL"},
 		{"DIRECTORY DUA0:[S]/SINCE=SOON", "IVATIME"},
 		{"TYPE DUA0:[S]A.TXT/CREATED/MODIFIED", "CONFQUAL"},
 		// VMS 7.1's (testdata/sel139's D25, D42, D54).
@@ -214,7 +222,7 @@ func TestSelectionDeletingCommands(t *testing.T) {
 	}
 
 	refused := []struct{ line, want string }{
-		{"DELETE DUA0:[S]*.*;*/BEFORE=YESTERDAY", "SEARCHFAIL"},
+		{"DELETE DUA0:[S]NONE.*;*/BEFORE=YESTERDAY", "SEARCHFAIL"},
 		{"DELETE DUA0:[S]A.TXT;1/SINCE=SOON", "IVATIME"},
 		{"PURGE DUA0:[S]/BACKUP/EXPIRED", "CONFQUAL"},
 	}
@@ -233,7 +241,8 @@ func TestSelectionDeletingCommands(t *testing.T) {
 
 // TestSelectionCopyRename: COPY and RENAME take the file selection
 // qualifiers through the grammar and choose among their input files;
-// nothing selected is SEARCHFAIL, as nothing found is.
+// nothing selected says nothing (RENAME's NOFILES), nothing found
+// SEARCHFAIL.
 func TestSelectionCopyRename(t *testing.T) {
 	t.Parallel()
 
@@ -279,8 +288,8 @@ func TestSelectionCopyRename(t *testing.T) {
 	}
 
 	refused := []struct{ line, want string }{
-		{"COPY DUA0:[S]*.* DUA0:[T]/BEFORE=YESTERDAY", "SEARCHFAIL"},
-		{"RENAME DUA0:[S]*.*;* DUA0:[T]/BY_OWNER=[300,1]", "SEARCHFAIL"},
+		{"COPY DUA0:[S]NONE.* DUA0:[T]/BEFORE=YESTERDAY", "SEARCHFAIL"},
+		{"RENAME DUA0:[S]*.*;* DUA0:[T]/BY_OWNER=[300,1]", "RENAME-I-NOFILES, no files selected"},
 		{"COPY DUA0:[S]C.TXT DUA0:[T]X.TXT/SINCE=SOON", "IVATIME"},
 		{"RENAME DUA0:[S]C.TXT DUA0:[T]/EXPIRED/BACKUP", "CONFQUAL"},
 	}
@@ -296,7 +305,7 @@ func TestSelectionCopyRename(t *testing.T) {
 // TestSelectionSetCommands: SET FILE (without /EXPIRED, as the DCL
 // Dictionary gives it) and SET SECURITY take the file selection
 // qualifiers through the grammar and change only the files selected;
-// nothing selected is SET's OPENOUT over RMS$_FNF, as nothing found is.
+// nothing selected says nothing, as VMS 7.1's SET did.
 func TestSelectionSetCommands(t *testing.T) {
 	t.Parallel()
 
@@ -336,7 +345,7 @@ func TestSelectionSetCommands(t *testing.T) {
 		}
 	}
 
-	if got, err := run("SET SECURITY/PROTECTION=(W:R) DUA0:[S]*.*/BEFORE"); err == nil || got != "%SET-E-OPENOUT, error opening DUA0:[S]*.*; as output\n-RMS-E-FNF, file not found\n" {
+	if got, err := run("SET SECURITY/PROTECTION=(W:R) DUA0:[S]*.*/BEFORE"); err != nil || got != "" {
 		t.Errorf("SET SECURITY of nothing selected: %q, %v", got, err)
 	}
 
@@ -412,7 +421,7 @@ func TestSelectionSubmit(t *testing.T) {
 	}
 
 	refused := []struct{ line, want string }{
-		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/BEFORE", "%SUBMIT-F-OPENIN, error opening DUA1:[000000]BAT98*.COM; as input\n-RMS-E-FNF, file not found\n"},
+		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/BEFORE", "%SUBMIT-F-CREJOB, error creating job\n-LIB-W-FILFAIMAT, file failed to match selection criteria\n"},
 		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98OK/SINCE=SOON", "IVATIME"},
 		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98OK/EXPIRED/BACKUP", "CONFQUAL"},
 	}
@@ -424,7 +433,7 @@ func TestSelectionSubmit(t *testing.T) {
 	}
 
 	// /CONFIRM: a file passed over isn't the job's; every file passed
-	// over is no job and nothing said.
+	// over is no job, CREJOB over FILFAIMAT (testdata/sel139's K14).
 	c.In = strings.NewReader("n\ny\n")
 
 	line := "SUBMIT/QUEUE=SEL139/HOLD/CONFIRM DUA1:[000000]BAT98*"
@@ -434,7 +443,8 @@ func TestSelectionSubmit(t *testing.T) {
 
 	c.In = strings.NewReader("n\nn\n")
 
-	want := "SUBMIT DUA1:[000000]BAT98OK.COM;1 ? [N]: SUBMIT DUA1:[000000]BAT98WRN.COM;1 ? [N]: "
+	want := "SUBMIT DUA1:[000000]BAT98OK.COM;1 ? [N]: SUBMIT DUA1:[000000]BAT98WRN.COM;1 ? [N]: " +
+		"%SUBMIT-F-CREJOB, error creating job\n-LIB-W-FILFAIMAT, file failed to match selection criteria\n"
 	if got := dispatch(line); got != want {
 		t.Errorf("%s, every file passed over: %q, want %q", line, got, want)
 	}

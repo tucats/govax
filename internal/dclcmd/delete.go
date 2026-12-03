@@ -57,9 +57,9 @@ func (c *Context) Delete(specs []string, log bool) error {
 
 // DeleteSelected is Delete of the files the file selection qualifiers,
 // sel, choose among those each element finds. An element with nothing
-// selected is SEARCHFAIL, as one with nothing found is (unconfirmed:
-// docs/planning/PHASE-139 - file selection qualifiers.md's probe). A time
-// or UIC sel can't read ends the command before any file is deleted.
+// selected says nothing, as VMS 7.1's DELETE (testdata/sel139's X02); one
+// with nothing found is still SEARCHFAIL. A time or UIC sel can't read
+// ends the command before any file is deleted.
 func (c *Context) DeleteSelected(specs []string, log bool, sel SelectionQualifiers) error {
 	selection, err := c.FileSelection(sel)
 	if err != nil {
@@ -106,7 +106,9 @@ func (c *Context) DeleteSelected(specs []string, log bool, sel SelectionQualifie
 			}
 		}
 
-		if r.Err == nil {
+		// Files found that the selection left out every one of: nothing
+		// said (VMS 7.1, testdata/sel139's X02, X12).
+		if r.Err == nil || rms.IsLeftOut(r.Err) {
 			continue
 		}
 

@@ -100,10 +100,8 @@ func (s *Session) TypeSelected(specText string, sel FileSelection) (string, erro
 			return err
 		}
 
-		matches = selectMatches(vol, matches, sel)
-
-		if len(matches) == 0 {
-			return &NotFoundError{Spec: specText}
+		if matches, err = selectFound(vol, matches, sel, specText); err != nil {
+			return err
 		}
 
 		// A wildcard types every file it matches, each under a heading

@@ -425,7 +425,12 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 		return nil, fmt.Errorf("copy: %w", err)
 	}
 
+	found := len(matches)
+
 	matches = selectMatches(srcVol, matches, opts.Selection)
+	if found > 0 && len(matches) == 0 {
+		return nil, fmt.Errorf("copy: %w", &NotFoundError{Spec: sourceText, LeftOut: true})
+	}
 
 	destFound, err := expandSpec(s.Logicals, destText, s.Default)
 	if err != nil {
@@ -685,7 +690,12 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 		return nil, fmt.Errorf("copy: %w", err)
 	}
 
+	found := len(matches)
+
 	matches = selectMatches(vol, matches, opts.Selection)
+	if found > 0 && len(matches) == 0 {
+		return nil, fmt.Errorf("copy: %w", &NotFoundError{Spec: sourceText, LeftOut: true})
+	}
 
 	destIsDir := destIsDirectory(destPath)
 

@@ -189,6 +189,22 @@ func selectMatches(vol *volume.Volume, matches []filespec.Match, sel FileSelecti
 	return kept
 }
 
+// selectFound is selectMatches for a command that needs a file: none
+// found is a *NotFoundError for spec, and files found that sel leaves out
+// every one of are one marked LeftOut.
+func selectFound(vol *volume.Volume, matches []filespec.Match, sel FileSelection, spec string) ([]filespec.Match, error) {
+	if len(matches) == 0 {
+		return nil, &NotFoundError{Spec: spec}
+	}
+
+	matches = selectMatches(vol, matches, sel)
+	if len(matches) == 0 {
+		return nil, &NotFoundError{Spec: spec, LeftOut: true}
+	}
+
+	return matches, nil
+}
+
 // matchSelectFile is a search's match as a SelectFile, its name only.
 func matchSelectFile(m filespec.Match) SelectFile {
 	return SelectFile{Dirs: m.Dirs, Name: m.Name, Type: m.Type, Version: strconv.Itoa(int(m.Version))}

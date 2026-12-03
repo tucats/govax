@@ -128,17 +128,14 @@ func (c *Context) ShowACL(spec string) error {
 // probe's accounts' runs; whether VMS went on to the next file of a
 // wildcard is unconfirmed). A file not found is SHOW's OPENIN over RMS's
 // status (unconfirmed, after SET SECURITY's OPENOUT). Only the files sel
-// selects are shown; none is the OPENIN of none found (unconfirmed: the
-// phase's probe).
+// selects are shown; none says nothing, as VMS 7.1's SHOW SECURITY
+// (testdata/sel139's S03).
 func (c *Context) eachShownObject(spec string, sel rms.FileSelection, show func(*rms.SecurityObject)) error {
 	report := &securityReport{c: c}
 
 	objects, err := c.ContainerSession.SecurityObjects(spec)
 	if err == nil && !sel.Empty() {
 		objects = slices.DeleteFunc(objects, func(o *rms.SecurityObject) bool { return !sel.Selects(o.SelectFile()) })
-		if len(objects) == 0 {
-			err = c.ContainerSession.NotFound(spec)
-		}
 	}
 	if err != nil {
 		var fileErr *rms.DCLFileError

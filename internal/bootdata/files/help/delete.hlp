@@ -40,7 +40,7 @@
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
    /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
    only those they select are deleted, and a specification that finds
-   none they select is SEARCHFAIL, as one that finds no file is.
+   files but selects none says nothing.
 
 2 Qualifiers
 /BACKUP

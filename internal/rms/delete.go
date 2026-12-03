@@ -1,6 +1,7 @@
 package rms
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -78,6 +79,20 @@ func (e *VersionRequiredError) Error() string {
 // kind of Session.Delete failure falls back to.
 type NotFoundError struct {
 	Spec string
+
+	// LeftOut is set when files were found but the file selection
+	// qualifiers left out every one (selectFound): most commands say
+	// nothing of that, as VMS 7.1's did (docs/planning/PHASE-139 - file
+	// selection qualifiers.md's B.3).
+	LeftOut bool
+}
+
+// IsLeftOut reports whether err is a *NotFoundError of files found that
+// the file selection qualifiers all left out.
+func IsLeftOut(err error) bool {
+	var nf *NotFoundError
+
+	return errors.As(err, &nf) && nf.LeftOut
 }
 
 func (e *NotFoundError) Error() string {
@@ -194,6 +209,29 @@ func (s *Session) DeleteList(specs []string, sel FileSelection) []DeleteResult {
 	return results
 }
 
+// ListElements is specs, a command's list of file specifications, each
+// with the defaults the one before it supplies (its device, directory,
+// name, and type, as DeleteList takes them), as VMS's commands read a
+// list: "SEL$W:A.TXT,B.TXT" is SEL$W:A.TXT and SEL$W:B.TXT.
+func (s *Session) ListElements(specs []string) []string {
+	var (
+		out    []string
+		sticky *defaultName
+	)
+
+	for _, text := range specs {
+		text = s.listDefaults(text, sticky)
+
+		if next := s.listSticky(text); next != nil {
+			sticky = next
+		}
+
+		out = append(out, text)
+	}
+
+	return out
+}
+
 // listDefaults returns text with sticky's device, directory, name, and
 // type filled in where text leaves them out (see DeleteList), as a full
 // specification. Text that names a device of its own (directly, or as a
@@ -252,10 +290,8 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 
 	// The file selection qualifiers leave some out; a header is read only
 	// for an owner or a date.
-	matches = selectMatches(vol, matches, sel)
-
-	if len(matches) == 0 {
-		return nil, &NotFoundError{Spec: specText}
+	if matches, err = selectFound(vol, matches, sel, specText); err != nil {
+		return nil, err
 	}
 
 	creds := s.Identity()

@@ -266,13 +266,6 @@ const (
 	// docs/planning/PHASE-132 - PLI compiler usability.md: the PLI
 	// command's keyword qualifiers.
 	cliPliKeyword
-
-	// docs/planning/PHASE-139 - file selection qualifiers.md's Part B.
-	cliConfQual
-	cliQualMiss
-	cliNoSuchID
-	cliInvQuaVal
-	cliInvalAns
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -340,30 +333,30 @@ const (
 	CLI_BADQUALPREFIX   = CLIFacility<<FacilityPosition | cliBadQualPrefix<<MessagePosition | StatusError
 
 	// internal/dcl.
-	CLI_UNRECOGNIZED          = CLIFacility<<FacilityPosition | cliUnrecognized<<MessagePosition | StatusError
-	CLI_AMBIGUOUS             = CLIFacility<<FacilityPosition | cliAmbiguous<<MessagePosition | StatusError
-	CLI_LINEERR               = CLIFacility<<FacilityPosition | cliLineErr<<MessagePosition | StatusError
-	CLI_OUTSIDE               = CLIFacility<<FacilityPosition | cliOutside<<MessagePosition | StatusError
-	CLI_BADSWITCH             = CLIFacility<<FacilityPosition | cliBadSwitch<<MessagePosition | StatusError
-	CLI_REDEFINED             = CLIFacility<<FacilityPosition | cliRedefined<<MessagePosition | StatusError
-	CLI_BADDIRECTIVE          = CLIFacility<<FacilityPosition | cliBadDirective<<MessagePosition | StatusError
-	CLI_NOGRAMMAR             = CLIFacility<<FacilityPosition | cliNoGrammar<<MessagePosition | StatusError
-	CLI_EMPTYSTATEMENT        = CLIFacility<<FacilityPosition | cliEmptyStatement<<MessagePosition | StatusError
-	CLI_DISALLOWEXPR          = CLIFacility<<FacilityPosition | cliDisallowExpr<<MessagePosition | StatusError
-	CLI_UNTERMQUOTE           = CLIFacility<<FacilityPosition | cliUntermQuote<<MessagePosition | StatusError
-	CLI_BADDISALLOW           = CLIFacility<<FacilityPosition | cliBadDisallow<<MessagePosition | StatusError
-	CLI_NOHANDLER             = CLIFacility<<FacilityPosition | cliNoHandler<<MessagePosition | StatusError
-	CLI_ALIASNOTFOUND         = CLIFacility<<FacilityPosition | cliAliasNotFound<<MessagePosition | StatusError
-	CLI_QUALALIASNOTFOUND     = CLIFacility<<FacilityPosition | cliQualAliasNotFound<<MessagePosition | StatusError
-	CLI_TYPENOTFOUND          = CLIFacility<<FacilityPosition | cliTypeNotFound<<MessagePosition | StatusError
-	CLI_SYNTAXNOTFOUND        = CLIFacility<<FacilityPosition | cliSyntaxNotFound<<MessagePosition | StatusError
-	CLI_DISALLOWNOTFOUND      = CLIFacility<<FacilityPosition | cliDisallowNotFound<<MessagePosition | StatusError
+	CLI_UNRECOGNIZED      = CLIFacility<<FacilityPosition | cliUnrecognized<<MessagePosition | StatusError
+	CLI_AMBIGUOUS         = CLIFacility<<FacilityPosition | cliAmbiguous<<MessagePosition | StatusError
+	CLI_LINEERR           = CLIFacility<<FacilityPosition | cliLineErr<<MessagePosition | StatusError
+	CLI_OUTSIDE           = CLIFacility<<FacilityPosition | cliOutside<<MessagePosition | StatusError
+	CLI_BADSWITCH         = CLIFacility<<FacilityPosition | cliBadSwitch<<MessagePosition | StatusError
+	CLI_REDEFINED         = CLIFacility<<FacilityPosition | cliRedefined<<MessagePosition | StatusError
+	CLI_BADDIRECTIVE      = CLIFacility<<FacilityPosition | cliBadDirective<<MessagePosition | StatusError
+	CLI_NOGRAMMAR         = CLIFacility<<FacilityPosition | cliNoGrammar<<MessagePosition | StatusError
+	CLI_EMPTYSTATEMENT    = CLIFacility<<FacilityPosition | cliEmptyStatement<<MessagePosition | StatusError
+	CLI_DISALLOWEXPR      = CLIFacility<<FacilityPosition | cliDisallowExpr<<MessagePosition | StatusError
+	CLI_UNTERMQUOTE       = CLIFacility<<FacilityPosition | cliUntermQuote<<MessagePosition | StatusError
+	CLI_BADDISALLOW       = CLIFacility<<FacilityPosition | cliBadDisallow<<MessagePosition | StatusError
+	CLI_NOHANDLER         = CLIFacility<<FacilityPosition | cliNoHandler<<MessagePosition | StatusError
+	CLI_ALIASNOTFOUND     = CLIFacility<<FacilityPosition | cliAliasNotFound<<MessagePosition | StatusError
+	CLI_QUALALIASNOTFOUND = CLIFacility<<FacilityPosition | cliQualAliasNotFound<<MessagePosition | StatusError
+	CLI_TYPENOTFOUND      = CLIFacility<<FacilityPosition | cliTypeNotFound<<MessagePosition | StatusError
+	CLI_SYNTAXNOTFOUND    = CLIFacility<<FacilityPosition | cliSyntaxNotFound<<MessagePosition | StatusError
+	CLI_DISALLOWNOTFOUND  = CLIFacility<<FacilityPosition | cliDisallowNotFound<<MessagePosition | StatusError
 
 	// CLI_BADSYNONYM is a grammar's SYNONYM statement not of the form
 	// "Q1 NOQ2"; CLI_SYNONYMNOTFOUND one naming a qualifier its entry
 	// lacks, or one that takes a value.
-	CLI_BADSYNONYM      = CLIFacility<<FacilityPosition | cliBadSynonym<<MessagePosition | StatusError
-	CLI_SYNONYMNOTFOUND = CLIFacility<<FacilityPosition | cliSynonymNotFound<<MessagePosition | StatusError
+	CLI_BADSYNONYM            = CLIFacility<<FacilityPosition | cliBadSynonym<<MessagePosition | StatusError
+	CLI_SYNONYMNOTFOUND       = CLIFacility<<FacilityPosition | cliSynonymNotFound<<MessagePosition | StatusError
 	CLI_KEYWORDSYNTAXNOTFOUND = CLIFacility<<FacilityPosition | cliKeywordSyntaxNotFound<<MessagePosition | StatusError
 	CLI_EMPTYCOMMAND          = CLIFacility<<FacilityPosition | cliEmptyCommand<<MessagePosition | StatusError
 	CLI_EXTRAPARAMETER        = CLIFacility<<FacilityPosition | cliExtraParameter<<MessagePosition | StatusError
@@ -552,7 +545,7 @@ const (
 	// CLI_IVATIME and CLI_IVDTIME an absolute or delta time that can't be
 	// read; CLI_IVVALU a value of the wrong form (F$ELEMENT's delimiter
 	// of more than one character).
-	CLI_IVKEYW   = CLIFacility<<FacilityPosition | cliIvKeyw<<MessagePosition | StatusWarning
+	CLI_IVKEYW = CLIFacility<<FacilityPosition | cliIvKeyw<<MessagePosition | StatusWarning
 
 	// F$CONTEXT's messages (docs/planning/PHASE-51), DCL's CLI$_ messages of the
 	// same names, warnings: CLI_FRZNCTX a selection added to a context
@@ -561,11 +554,11 @@ const (
 	CLI_FRZNCTX   = CLIFacility<<FacilityPosition | cliFrznCtx<<MessagePosition | StatusWarning
 	CLI_NOTCTX    = CLIFacility<<FacilityPosition | cliNotCtx<<MessagePosition | StatusWarning
 	CLI_INVCTXTYP = CLIFacility<<FacilityPosition | cliInvCtxTyp<<MessagePosition | StatusWarning
-	CLI_IVSYMB   = CLIFacility<<FacilityPosition | cliIvSymb<<MessagePosition | StatusWarning
-	CLI_INVRANGE = CLIFacility<<FacilityPosition | cliInvRange<<MessagePosition | StatusWarning
-	CLI_IVATIME  = CLIFacility<<FacilityPosition | cliIvATime<<MessagePosition | StatusWarning
-	CLI_IVDTIME  = CLIFacility<<FacilityPosition | cliIvDTime<<MessagePosition | StatusWarning
-	CLI_IVVALU   = CLIFacility<<FacilityPosition | cliIvValu<<MessagePosition | StatusWarning
+	CLI_IVSYMB    = CLIFacility<<FacilityPosition | cliIvSymb<<MessagePosition | StatusWarning
+	CLI_INVRANGE  = CLIFacility<<FacilityPosition | cliInvRange<<MessagePosition | StatusWarning
+	CLI_IVATIME   = CLIFacility<<FacilityPosition | cliIvATime<<MessagePosition | StatusWarning
+	CLI_IVDTIME   = CLIFacility<<FacilityPosition | cliIvDTime<<MessagePosition | StatusWarning
+	CLI_IVVALU    = CLIFacility<<FacilityPosition | cliIvValu<<MessagePosition | StatusWarning
 
 	// A qualifier's value, as VMS 7.1's DCL reports it (testdata/idx88's
 	// round 4), warnings with the qualifier or keyword as the segment:
@@ -591,11 +584,11 @@ const (
 	// showed them (testdata/dcl50's round 2): CLI_CONFLICT, a warning,
 	// for SET NOVERIFY with keywords; CLI_INVPREFIX, an error, for a SET
 	// PREFIX control string it can't use.
-	CLI_CONFLICT  = CLIFacility<<FacilityPosition | cliConflict<<MessagePosition | StatusWarning
+	CLI_CONFLICT = CLIFacility<<FacilityPosition | cliConflict<<MessagePosition | StatusWarning
 
 	// CLI_FORNOSOURCE reports a FORTRAN compilation of libraries alone.
 	CLI_FORNOSOURCE = CLIFacility<<FacilityPosition | cliForNoSource<<MessagePosition | StatusError
-	CLI_INVPREFIX = CLIFacility<<FacilityPosition | cliInvPrefix<<MessagePosition | StatusError
+	CLI_INVPREFIX   = CLIFacility<<FacilityPosition | cliInvPrefix<<MessagePosition | StatusError
 
 	// DCL's file I/O's message (docs/planning/PHASE-50, subtask 17): CLI_UNDFIL, a
 	// warning, for a READ, WRITE, or CLOSE of a logical name OPEN didn't
@@ -706,21 +699,6 @@ const (
 	// CLI_PLIKEYWORD refuses a PLI whose /SHOW (or another qualifier
 	// taking keywords) has a keyword that isn't one, the text saying which.
 	CLI_PLIKEYWORD = CLIFacility<<FacilityPosition | cliPliKeyword<<MessagePosition | StatusError
-
-	// The file selection qualifiers' messages, as VMS 7.1's DCL commands
-	// gave them (testdata/sel139, docs/planning/PHASE-139 - file
-	// selection qualifiers.md's Part B), severe: CLI_CONFQUAL two of
-	// /CREATED, /MODIFIED, /EXPIRED, /BACKUP; CLI_QUALMISS one of them
-	// with neither /SINCE nor /BEFORE, the segment the qualifiers
-	// missing; CLI_NOSUCHID a /BY_OWNER that names no identifier;
-	// CLI_INVQUAVAL a qualifier's value it can't take (/EXCLUDE with a
-	// device), the value and the qualifier. CLI_INVALANS, a warning, is
-	// /CONFIRM's answer that isn't one.
-	CLI_CONFQUAL  = CLIFacility<<FacilityPosition | cliConfQual<<MessagePosition | StatusSevere
-	CLI_QUALMISS  = CLIFacility<<FacilityPosition | cliQualMiss<<MessagePosition | StatusSevere
-	CLI_NOSUCHID  = CLIFacility<<FacilityPosition | cliNoSuchID<<MessagePosition | StatusSevere
-	CLI_INVQUAVAL = CLIFacility<<FacilityPosition | cliInvQuaVal<<MessagePosition | StatusSevere
-	CLI_INVALANS  = CLIFacility<<FacilityPosition | cliInvalAns<<MessagePosition | StatusWarning
 )
 
 func init() {
@@ -907,10 +885,5 @@ func init() {
 	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the output file !S would replace the PL/I source; name another with !S")
 	DefineMessage(CLI_PLIKEYWORD, CLIFacility, "PLIKEYWORD", "!S")
 	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")
-	DefineMessage(CLI_CONFQUAL, CLIFacility, "CONFQUAL", "conflicting qualifiers")
-	DefineMessage(CLI_QUALMISS, CLIFacility, "QUALMISS", "qualifier, !S, missing from command line")
-	DefineMessage(CLI_NOSUCHID, CLIFacility, "NOSUCHID", "unknown rights identifier")
-	DefineMessage(CLI_INVQUAVAL, CLIFacility, "INVQUAVAL", "value '!S' invalid for /!S qualifier")
-	DefineMessage(CLI_INVALANS, CLIFacility, "INVALANS", "!S is an invalid answer")
 	DefineMessage(CLI_BADLIMIT, CLIFacility, "BADLIMIT", "Invalid /LIMIT value !D (must be at least 1; DELETE NAME;* removes every version)")
 }

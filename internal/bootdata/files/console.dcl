@@ -878,7 +878,7 @@ grammar console
     verb type/id=1200
 
         parameter   spec/id=1201                -
-                    /type=$file               -
+                    /type=$file/list          -
                     /prompt="File specification"
         qualifier   page/id=1202
         qualifier   host/id=1203

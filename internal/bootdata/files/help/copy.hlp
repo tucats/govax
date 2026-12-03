@@ -65,8 +65,8 @@
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
    /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the input files;
-   an input that finds none they select is %COPY-E-SEARCHFAIL, as one
-   that finds no file is.  A host input has one date, the time it was
+   an input that finds files but selects none copies nothing and says
+   nothing; one that finds no file is %COPY-E-SEARCHFAIL.  A host input has one date, the time it was
    last modified, which stands for all four, and you are its owner.
 
 2 Qualifiers

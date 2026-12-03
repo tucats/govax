@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -105,7 +106,7 @@ func TestBackupCommandParse(t *testing.T) {
 	// (the file selection's CONFQUAL).
 	for line, want := range map[string]uint32{
 		"BACKUP X.BCK/SAVE_SET [R7]/NEW_VERSION/OVERLAY":              vmserrors.CLI_BADQUALIFIERCOMBO,
-		"BACKUP [B69]*.*/SINCE=TODAY/CREATED/MODIFIED X.BCK/SAVE_SET": vmserrors.CLI_CONFQUAL,
+		"BACKUP [B69]*.*/SINCE=TODAY/CREATED/MODIFIED X.BCK/SAVE_SET": vmsdef.CLIConfQual,
 	} {
 		r, err := g.Parse(line)
 		if err != nil {
@@ -116,7 +117,7 @@ func TestBackupCommandParse(t *testing.T) {
 
 		var cond vmserrors.ConditionError
 		if !errors.Is(err, vmserrors.New(want)) && !(errors.As(err, &cond) && cond.Status == want) {
-			t.Errorf("%s: %v, want %s", line, err, vmserrors.MessageNames[want])
+			t.Errorf("%s: %v, want %#x", line, err, want)
 		}
 	}
 

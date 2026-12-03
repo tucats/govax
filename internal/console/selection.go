@@ -4,7 +4,7 @@ import (
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rms"
-	"github.com/tucats/govax/internal/vmserrors"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // The file selection qualifiers' binding (docs/planning/PHASE-139 - file
@@ -105,14 +105,14 @@ func selectionQualifiers(q qualifierScope, defaultDate rms.DateKind) (dclcmd.Sel
 		}
 
 		if chosen != "" {
-			return sel, vmserrors.Utility(vmserrors.CLI_CONFQUAL)
+			return sel, dclcmd.Condition(vmsdef.CLIConfQual)
 		}
 
 		chosen, sel.Date = d.name, d.kind
 	}
 
 	if chosen != "" && defaultDate == rms.DateCreated && sel.Since == "" && sel.Before == "" {
-		return sel, vmserrors.Utility(vmserrors.CLI_QUALMISS, "/BEFORE or /SINCE")
+		return sel, dclcmd.Condition(vmsdef.GovaxCLIQualMiss, "/BEFORE or /SINCE")
 	}
 
 	return sel, nil

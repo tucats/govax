@@ -84,19 +84,45 @@ func (c *Context) RenameSelected(inputs []string, output string, log, newVersion
 	// With /CONFIRM, each file's lines come as it is renamed, before the
 	// question about the next.
 	if selection.Confirm != nil {
-		selection.Confirm.Acted = func(result any) { report(result.(rms.RenamedFile)) }
+		selection.Confirm.Acted = func(result any) {
+			if r := result.(rms.RenamedFile); !r.LeftOut {
+				report(r)
+			}
+		}
 	}
 
 	results := c.ContainerSession.Rename(inputs, output, rms.RenameOptions{NewVersion: newVersion, Selection: selection})
 
+	// An input whose files the selection left out every one of says
+	// nothing; if every input's were, RENAME says NOFILES, as VMS 7.1's
+	// did (testdata/sel139's N02, N04, N05).
+	leftOut, other := 0, 0
+
+	for _, r := range results {
+		if r.LeftOut {
+			leftOut++
+		} else {
+			other++
+		}
+	}
+
 	if !selection.Confirm.Reports() {
 		for _, r := range results {
-			report(r)
+			if !r.LeftOut {
+				report(r)
+			}
 		}
 	}
 
 	if failure != "" {
 		return vmserrors.InhibitMessage(errors.New(failure))
+	}
+
+	if leftOut > 0 && other == 0 {
+		nofiles := Condition(vmsdef.GovaxRenameNoFiles)
+		c.Printf("%%%s\n", nofiles.Text)
+
+		return vmserrors.InhibitMessage(nofiles)
 	}
 
 	return nil

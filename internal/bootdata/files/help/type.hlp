@@ -10,11 +10,12 @@
 
  filespec
 
-   One file, on a mounted volume or on the host.  A wildcard types every
-   file it matches, each under a heading of its name; a name without one
-   must match one file only.  For a volume file, a version left out is
-   the newest, and the other parts left out are the default device and
-   directory's (see SET DEFAULT).
+   One or more files, on a mounted volume or on the host, separated by
+   commas.  A wildcard types every file it matches, each under a heading
+   of its name.  For a volume file, a version left out is the newest,
+   and the other parts left out are the previous file's in the list, or
+   the default device and directory's (see SET DEFAULT).  A file that
+   can't be typed is reported, and the rest are still typed.
 
    A name with a host path ("./notes.txt", quoted to keep its case) is a
    host file, and so is a bare name when the default directory isn't on
@@ -33,8 +34,8 @@
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
    /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
-   a name that finds none they select is %TYPE-W-SEARCHFAIL, as one that
-   finds no file is.  A host file has one date, the time it was last
+   a name that finds files but selects none says nothing (one that finds
+   no file is %TYPE-W-SEARCHFAIL).  A host file has one date, the time it was last
    modified, which stands for all four, and you are its owner.
 
 2 Qualifiers

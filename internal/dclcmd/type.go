@@ -83,15 +83,57 @@ func (c *Context) Type(specText string, host, paged bool) error {
 }
 
 // TypeSelected is Type of the files the file selection qualifiers, sel,
-// choose among those specText finds; nothing selected is SEARCHFAIL, as
-// nothing found is (unconfirmed: the phase's probe). A time or UIC sel
-// can't read ends the command before any file is looked for.
+// choose among those specText finds; nothing selected says nothing, as
+// VMS 7.1's TYPE (testdata/sel139's T02, T03). A time or UIC sel can't
+// read ends the command before any file is looked for.
 func (c *Context) TypeSelected(specText string, host, paged bool, sel SelectionQualifiers) error {
+	return c.TypeList([]string{specText}, host, paged, sel)
+}
+
+// TypeList is TypeSelected of each of specs, a list, each element taking
+// the defaults the one before it gives (rms.ListElements; a host file's
+// none), as VMS 7.1's TYPE read "SEL$W:A1.TXT;1,B1.TXT;1"
+// (testdata/sel139's T06). An element that fails has its message shown
+// and the next is typed; the last one's failure is the command's, as
+// DELETE's is. /CONFIRM's ALL and QUIT hold across the list.
+func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualifiers) error {
 	selection, err := c.FileSelection(sel)
 	if err != nil {
 		return err
 	}
 
+	if !host && len(specs) > 1 {
+		specs = c.ContainerSession.ListElements(specs)
+	}
+
+	var shown error
+
+	for i, spec := range specs {
+		if selection.Confirm.Quit() {
+			break
+		}
+
+		err := c.typeOne(spec, host, paged, selection)
+		if err == nil {
+			continue
+		}
+
+		if i == len(specs)-1 {
+			return err
+		}
+
+		if !vmserrors.MessageInhibited(err) {
+			c.Printf("%%%s\n", err.Error())
+		}
+
+		shown = err
+	}
+
+	return vmserrors.InhibitMessage(shown)
+}
+
+// typeOne is TYPE of one specification, its selection read.
+func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileSelection) error {
 	if !host {
 		if handled, err := c.TypeDCL(specText); handled {
 			return err
@@ -180,6 +222,12 @@ func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (str
 // FileFailure's. loc is where the file was looked for.
 func (c *Context) typeFailure(err error, specText string, loc rms.FileLocation) error {
 	var notFound *rms.NotFoundError
+
+	// Files found that the selection left out every one of: nothing
+	// typed, nothing said (VMS 7.1, testdata/sel139's T02).
+	if rms.IsLeftOut(err) {
+		return nil
+	}
 
 	switch {
 	case loc.Host && errors.Is(err, fs.ErrNotExist):

@@ -260,10 +260,11 @@ func fileName(spec string) string {
 	return spec
 }
 
-// ErrNoFileConfirmed is SubmitJob's refusal of a job whose every file
-// was passed over at SUBMIT/CONFIRM's question: no job, and nothing to
-// say (unconfirmed: the phase's probe).
-var ErrNoFileConfirmed = errors.New("no file confirmed")
+// ErrNoFileSelected is SubmitJob's refusal of a job whose every file was
+// left out by the file selection qualifiers or passed over at
+// SUBMIT/CONFIRM's question: no job, which SUBMIT reports as VMS 7.1 did,
+// CREJOB over LIB$_FILFAIMAT (testdata/sel139's Q02 and K14).
+var ErrNoFileSelected = errors.New("no file selected")
 
 // SubmitJob enters a job (SUBMIT, ENTER_FILE, CLOSE_JOB): r's files in
 // r's queue, as r's user. Its refusals, in the order VMS 7.1 made them:
@@ -293,9 +294,9 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		return Submitted{}, err
 	}
 
-	// SUBMIT/CONFIRM with every file passed over enters no job.
+	// Every file left out or passed over enters no job.
 	if len(files) == 0 {
-		return Submitted{}, ErrNoFileConfirmed
+		return Submitted{}, ErrNoFileSelected
 	}
 
 	if r.PrinterGiven {

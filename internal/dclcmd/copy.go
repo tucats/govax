@@ -127,6 +127,13 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 	}
 
 	results, err := c.copyFiles(sourceText, sourceHost, destText, destHost, opts)
+
+	// Files found that the selection left out every one of: nothing
+	// copied, nothing said, as VMS 7.1's COPY (testdata/sel139's C02).
+	if rms.IsLeftOut(err) {
+		return nil
+	}
+
 	if err != nil {
 		if lnmErr := logicalNameFailure(err); lnmErr != nil {
 			return lnmErr

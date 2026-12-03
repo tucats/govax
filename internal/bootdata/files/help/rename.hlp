@@ -37,8 +37,9 @@
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
    /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the input files;
-   an input that finds none they select is %RENAME-E-SEARCHFAIL, as one
-   that finds no file is.
+   an input that finds files but selects none says nothing, and if no
+   input selects any, RENAME says %RENAME-I-NOFILES, no files selected.
+   An input that finds no file is %RENAME-E-SEARCHFAIL.
 
 2 Qualifiers
 /BACKUP

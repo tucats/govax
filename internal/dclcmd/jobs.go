@@ -325,10 +325,11 @@ func (c *Context) Submit(o SubmitOptions, defineEntry func(string)) error {
 	}
 
 	s, err := c.RTL.SubmitJob(r)
-	if errors.Is(err, corevms.ErrNoFileConfirmed) {
-		// SUBMIT/CONFIRM with every file passed over: no job, nothing
-		// said (unconfirmed: the phase's probe).
-		return nil
+	if errors.Is(err, corevms.ErrNoFileSelected) {
+		// Every file left out, or passed over at /CONFIRM's question:
+		// CREJOB over LIB$_FILFAIMAT, as VMS 7.1 said (testdata/sel139's
+		// Q02, K14).
+		return submitMessage(submitCreJob, "SUBMIT-F-CREJOB, error creating job", vmsdef.Symbols["LIB$_FILFAIMAT"])
 	}
 
 	if err != nil {

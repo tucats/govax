@@ -446,9 +446,15 @@ func TestJobFilesSelected(t *testing.T) {
 		t.Errorf("/EXCLUDE=*.LIS: %v, %v", got, err)
 	}
 
+	// Nothing selected: no file, and no failure (the job's, if no element
+	// gives one: corevms.ErrNoFileSelected).
+	if files, err := s.JobFilesSelected("DUA0:[B]*.*", FileSelection{Owner: &OwnerPattern{Group: 1, Member: 4}}); err != nil || len(files) != 0 {
+		t.Errorf("nothing selected: %v, %v, want none and no error", files, err)
+	}
+
 	var fileErr *DCLFileError
-	if _, err := s.JobFilesSelected("DUA0:[B]*.*", FileSelection{Owner: &OwnerPattern{Group: 1, Member: 4}}); !errors.As(err, &fileErr) || fileErr.Status != rmsFileNotFound || fileErr.Name != "DUA0:[B]*.*;" {
-		t.Errorf("nothing selected: %v, want RMS$_FNF for DUA0:[B]*.*;", err)
+	if _, err := s.JobFilesSelected("DUA0:[B]NONE.*", FileSelection{Owner: &OwnerPattern{Group: 1, Member: 4}}); !errors.As(err, &fileErr) || fileErr.Status != rmsFileNotFound {
+		t.Errorf("nothing found: %v, want RMS$_FNF", err)
 	}
 }
 

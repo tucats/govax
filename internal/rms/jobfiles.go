@@ -65,8 +65,9 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 		}
 
 		selected := 0
+		taken := selectMatches(vol, matches, sel)
 
-		for _, m := range selectMatches(vol, matches, sel) {
+		for _, m := range taken {
 			if (r.Spec.Name == "" && m.Name != "") || (r.Spec.Type == "" && m.Type != "") {
 				continue
 			}
@@ -89,7 +90,7 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 		}
 
 		if selected == 0 {
-			return &NotFoundError{Spec: expanded}
+			return &NotFoundError{Spec: expanded, LeftOut: len(matches) > 0 && len(taken) == 0}
 		}
 
 		confirmed = true
@@ -104,6 +105,11 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 		return files, nil
 	case confirmed && err == nil:
 		// Every file found was passed over at /CONFIRM's question.
+		return nil, nil
+	case errors.As(err, &notFound) && notFound.LeftOut:
+		// Files found, every one left out by the selection: none taken
+		// from this element, as none from /CONFIRM's (the job fails
+		// only if no element gives one: corevms.ErrNoFileSelected).
 		return nil, nil
 	case err == nil || errors.As(err, &notFound) || isNotFound(err):
 		return nil, s.NotFound(expanded)

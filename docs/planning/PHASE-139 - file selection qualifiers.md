@@ -269,7 +269,7 @@ question again (K01). The `/LOG` line comes before the next question, and
     - **9a** the selection's rules (B.2): dates never set, QUALMISS,
       CONFQUAL, negation, CLI-F-NOSUCHID, INVQUAVAL, a relative
       `/EXCLUDE` directory, PURGE's counting (done 2026-12-03).
-    - **9b** nothing selected (B.3).
+    - **9b** nothing selected (B.3) (done 2026-12-03).
     - **9c** `/CONFIRM`'s questions and answers (B.4).
     - **9d** SET FILE/EXPIRATION_DATE and BACKUP/RECORD.
     - **9e** the oracle test, and DEVIATIONS.md entries for B.5.
@@ -512,6 +512,29 @@ question again (K01). The `/LOG` line comes before the next question, and
   `TestNamePatternRelative`, `TestPurgeSelected` (rms);
   `TestFileSelection` (dclcmd); the console's selection tests (CONFQUAL,
   QUALMISS, INVQUAVAL, NOSUCHID, `/NOSINCE`, PURGE/CONFIRM).
+
+- **2026-12-03:** Subtask 9b, B.3. `rms.NotFoundError.LeftOut` (and
+  `IsLeftOut`): files found that the selection left out every one of,
+  from `selectFound` (DELETE, TYPE), COPY's two walks, SUBMIT's
+  `JobFilesSelected` (no file from that element, no failure), and
+  RENAME's search (`RenamedFile.LeftOut`). TYPE, DELETE, COPY, SHOW
+  SECURITY, SET FILE, and SET SECURITY now say nothing of it; RENAME
+  says `%RENAME-I-NOFILES` when no input selects a file; SUBMIT with no
+  file selected or confirmed is `CREJOB` over `LIB$_FILFAIMAT`
+  (`corevms.ErrNoFileSelected`, was `ErrNoFileConfirmed`). Their status
+  values: the messages VMS's definitions lack (RENAME's NOFILES, and
+  9a's CLI QUALMISS, NOSUCHID, INVQUAVAL, INVALANS) are now
+  `vmsdef.Govax*` values with VMS's text, facility, and identifier, so
+  F$MESSAGE reads them back as VMS showed them, and CONFQUAL is
+  CLI$_CONFQUAL at severity F (`vmsdef.CLIConfQual`); 9a's
+  `vmserrors` codes and `Utility` gave way to `dclcmd.Condition`.
+  Found in the rehearsal: govax's TYPE took one file; it takes a list
+  now (`TypeList`, `rms.Session.ListElements` for each element's
+  defaults), as VMS's did (T06). COPY's `+` and several inputs to one
+  output (C07, C09, K09) are COPY's concatenation, which govax lacks:
+  for 9e's DEVIATIONS.md entry. HELP: TYPE's parameter, and the
+  nothing-selected sentences of TYPE, DELETE, COPY, RENAME, SUBMIT, SET
+  FILE, SET SECURITY.
 
 ## Where things stand
 

@@ -27,8 +27,11 @@
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
    /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
-   the job runs only those they select, and a specification that finds
-   none they select is %SUBMIT-F-OPENIN, as one that finds no file is.
+   the job runs only those they select.  A job with no file selected
+   (or every one passed over by /CONFIRM) is no job:
+
+     %SUBMIT-F-CREJOB, error creating job
+     -LIB-W-FILFAIMAT, file failed to match selection criteria
 
    SUBMIT's report is one of
 

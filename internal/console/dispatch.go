@@ -757,7 +757,7 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		if err := d.Console.cmd().TypeSelected(r.String("SPEC"), r.Present("HOST"), r.Present("PAGE"), selection); err != nil {
+		if err := d.Console.cmd().TypeList(nonEmpty(r.List("SPEC")), r.Present("HOST"), r.Present("PAGE"), selection); err != nil {
 			return err
 		}
 

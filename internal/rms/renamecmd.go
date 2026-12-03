@@ -87,6 +87,11 @@ type RenamedFile struct {
 
 	// Stage is where a failure happened (see RenameStage).
 	Stage RenameStage
+
+	// LeftOut is a failed search whose files the file selection
+	// qualifiers left out every one of: RENAME says nothing of it unless
+	// no input gave a file (VMS 7.1's NOFILES, testdata/sel139's N02).
+	LeftOut bool
 }
 
 // OK reports whether the file was renamed.
@@ -160,6 +165,8 @@ func (s *Session) findRenameInputs(input string, sticky *defaultName, sel FileSe
 		return &RenamedFile{Old: expanded, Status: sts, STV: sts, Stage: RenameSearching}
 	}
 
+	leftOut := false
+
 	specs, err := s.expandRenameInput(input, sticky)
 	if err != nil {
 		var lne *LogicalNameError
@@ -181,9 +188,9 @@ func (s *Session) findRenameInputs(input string, sticky *defaultName, sel FileSe
 	for _, r := range specs {
 		wild := hasWildcard(r.Spec)
 
-		found, elementSts := searchRenameElement(s, r, sel)
+		found, elementSts, out := searchRenameElement(s, r, sel)
 		if len(found) == 0 {
-			sts, expanded = elementSts, r.name.String()
+			sts, expanded, leftOut = elementSts, r.name.String(), out
 
 			continue
 		}
@@ -208,7 +215,10 @@ func (s *Session) findRenameInputs(input string, sticky *defaultName, sel FileSe
 	}
 
 	if len(sources) == 0 {
-		return nil, fail(expanded, sts), next
+		f := fail(expanded, sts)
+		f.LeftOut = leftOut
+
+		return nil, f, next
 	}
 
 	return sources, nil, next
@@ -237,35 +247,38 @@ func (s *Session) expandRenameInput(input string, sticky *defaultName) ([]resolv
 // searchRenameElement finds the files one resolved input names, or the
 // status saying why there are none: RMS$_DNR (not mounted), RMS$_DNF (no
 // such directory), RMS$_PRV (a directory the process may not search), or
-// RMS$_FNF, which is also the status when sel selects none of the files.
-func searchRenameElement(s *Session, r resolvedSpec, sel FileSelection) ([]filespec.Match, uint32) {
+// RMS$_FNF, which is also the status when sel selects none of the files
+// found, leftOut then set.
+func searchRenameElement(s *Session, r resolvedSpec, sel FileSelection) (matches []filespec.Match, sts uint32, leftOut bool) {
 	vol, ok := s.Mounts.Lookup(r.Spec.Device)
 	if !ok {
-		return nil, rmsDeviceNotReady
+		return nil, rmsDeviceNotReady, false
 	}
 
 	if !r.Spec.Recursive && !strings.ContainsAny(strings.Join(r.Spec.Dirs, "."), "*%") {
 		if _, err := filespec.ResolveDirectory(vol, r.Spec.Dirs); err != nil {
-			return nil, rmsDirNotFound
+			return nil, rmsDirNotFound, false
 		}
 	}
 
 	matches, err := s.globChecked(vol, r.Spec)
 	if _, denied := IsDenied(err); denied {
-		return nil, rmsPrivilegeViolation
+		return nil, rmsPrivilegeViolation, false
 	}
 
 	if err != nil {
-		return nil, rmsDirNotFound
+		return nil, rmsDirNotFound, false
 	}
+
+	found := len(matches)
 
 	matches = selectMatches(vol, matches, sel)
 
 	if len(matches) == 0 {
-		return nil, rmsFileNotFound
+		return nil, rmsFileNotFound, found > 0
 	}
 
-	return matches, 0
+	return matches, 0, false
 }
 
 // renameOne works out src's new name from output and renames it. taken

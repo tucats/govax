@@ -1,6 +1,7 @@
 package dclcmd
 
 import (
+	"github.com/tucats/govax/internal/vmsdef"
 	"strings"
 
 	"github.com/tucats/govax/internal/rms"
@@ -61,7 +62,7 @@ func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error
 		// A device (or a logical name, which may be one) can't be
 		// given: VMS 7.1's CLI-F-INVQUAVAL (testdata/sel139's D42, D43).
 		if dev, _, ok := strings.Cut(text, ":"); ok && !strings.ContainsAny(dev, "[<") {
-			return sel, vmserrors.Utility(vmserrors.CLI_INVQUAVAL, strings.ToUpper(text), "EXCLUDE")
+			return sel, Condition(vmsdef.GovaxCLIInvQuaVal, strings.ToUpper(text), "EXCLUDE")
 		}
 
 		sel.Exclude = append(sel.Exclude, rms.ParseNamePatternIn(text, base))
@@ -72,7 +73,7 @@ func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error
 	if q.ByOwner != nil {
 		p, err := parseUICPattern(*q.ByOwner, c.processUIC(), c.identifierLookup())
 		if err != nil {
-			return sel, vmserrors.Utility(vmserrors.CLI_NOSUCHID)
+			return sel, Condition(vmsdef.GovaxCLINoSuchID)
 		}
 
 		sel.Owner = &p
@@ -131,4 +132,11 @@ func parseUICPattern(text string, own uint32, lookup security.IdentifierLookup) 
 	}
 
 	return p, nil
+}
+
+// Condition is the condition value code, with its message's arguments, as
+// a command signals it: its message (vmsdef.FormatMessage), and the value
+// DCL makes $STATUS.
+func Condition(code uint32, args ...any) vmserrors.ConditionError {
+	return vmserrors.ConditionError{Status: code, Text: vmsdef.FormatMessage(code, args...)}
 }

@@ -244,17 +244,12 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 		}
 
 		// The file selection qualifiers choose among the files found; a
-		// specification with none selected is reported as one with none
-		// found (unconfirmed: docs/planning/PHASE-139 - file selection
-		// qualifiers.md's probe).
-		chosen := 0
-
+		// specification with none selected says nothing, as VMS 7.1's
+		// SET FILE and SET SECURITY (testdata/sel139's F02, F07).
 		for _, o := range objects {
 			if !ch.selected(o) {
 				continue
 			}
-
-			chosen++
 
 			// /CONFIRM, asked before the file's access is checked; the
 			// question's verb the command's words (unconfirmed).
@@ -263,9 +258,6 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 			}
 		}
 
-		if chosen == 0 && len(objects) > 0 {
-			ch.notFound(report, c, spec, c.ContainerSession.NotFound(spec))
-		}
 	}
 
 	return report.result()
