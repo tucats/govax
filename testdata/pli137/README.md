@@ -20,6 +20,7 @@ are not), so those lines are expected to differ.
 | `gen.go` | Writes the rest: `go run testdata/pli137/gen.go`, after the corpus, PCALC, or PLIGRTL's modules change |
 | `exchange.cmd` | Makes the volume: PLIGRTL's sources in `[PLIGRTL]`; the corpus's sources and include files in `[PLI]`, and each program compiled by govax both ways into a directory of its own, `[NAME]` by `/OPTIMIZE` (the default) and `[NAMEN]` by `/NOOPTIMIZE`, with the files it reads (`NAME.DAT`, a file its source names, `NAME.IN`, `NAME.FDL`); each program of several modules both ways, `[M_NAME]` and `[M_NAMEN]` (its FORTRAN modules compiled by govax's FORTRAN, its MACRO modules as they are); each line of `variants/builds.txt` in `[V_NAMEn]`, n the line's number, from the sources in `[VARIANTS]`; PCALC's sources in `[PCALCSRC]`, built `/G_FLOAT` both ways, `[PCALC]` and `[PCALCN]`, each with fcalc's scripts and the files they run |
 | `pli137.com` | On VMS: assembles and links PLIGRTL and defines it; builds PCALC in each directory, runs every one of fcalc's scripts, shows the files the scripts wrote record by record, and runs `ONESHOT.COM` with `CALC$IMAGE` naming PCALC; then assembles, links, and runs each program (making its indexed file from `NAME.FDL` first, reading `NAME.IN` if it has one, and TYPEing the files its `name.type` lists), a program of several modules in each order of its `links.txt` |
+| `blk137.mar` | A MACRO program of its own, run first: RMS's `$READ` straight after `$CONNECT`, nine cases (round 2's RECID; see below). `blk137.out` is what govax's RMS prints, from the RMS manual's rules, which `TestPLI137Procedure` holds it to |
 | `pli137.opt` | The options that link a program against PLIGRTL. govax's LINK finds PLIGRTL by itself; VMS's has to be told |
 | `copyout.cmd` | Copies the log, PLIGRTL's objects, image, map, and the sources VMS built, and PCALC's `.MAR` files, objects, and image (its optimized build) to `vax/roundN`, gen.go's `results` |
 
@@ -42,9 +43,9 @@ are not), so those lines are expected to differ.
    Nothing waits for input. A program's condition messages also show at the terminal, many of
    them on purpose: the corpus tests its conditions.
 
-3. Copy the results back (to `vax/round2`, gen.go's `results`):
+3. Copy the results back (to `vax/round3`, gen.go's `results`):
 
-       mkdir -p testdata/pli137/vax/round2/mar testdata/pli137/vax/round2/pcalc
+       mkdir -p testdata/pli137/vax/round3/mar testdata/pli137/vax/round3/pcalc
        ./govax --profile tbprobe --system-file none console < testdata/pli137/copyout.cmd
 
 `TestPLI137Procedure` (`internal/console/pli137_test.go`) runs the same procedure on govax,
@@ -103,8 +104,36 @@ out. What it found:
   takes the compiler's), a PC in PLIGRTL, TYPE of a print file into a batch log (DEVIATIONS.md),
   and two last bits of H_floating (OTS$POWHJ_R3 and MTH$HSQRT, within Phase 77's limits).
 
-`pli137AwaitingVMS` lists the sections round 1 made with the PLIGRTL and compiler these
-changed, which round 2 is to check.
+`vax/round2/` is round 2, the same day, with those fixes: the same files, the log cut (below).
+Every section before RECID is VMS's to the line (but `pli137VMSDifferences`'s), round 1's
+GOTOs out of ON-units, `!AD` messages, and SIZEDSTRUCT among them, and PCALC in both builds.
+Then:
+
+- **RECID's block READ** (`ENVIRONMENT(BLOCK_IO)`, of RECID.DAT, which three WRITEs had made)
+  was ENDFILE on VMS, where govax read the file's first block. PLIGRTL's READ clears
+  RAB$L_BKT, for the next block, and reads 512 bytes; RAB$L_ROP is 0, RAB$B_FAC GET and BIO,
+  as govax showed. The RMS manual's B.3.12 says the next block is the file's first after
+  `$CONNECT`, and BIFS's block reads, after a `$SPACE`, of a file `$WRITE` made, worked on VMS
+  too; the file VMS wrote (looked at on the returned volume) is as govax's would be, its end
+  20 bytes into block 1. `blk137.mar` asks round 3 which difference matters.
+- **RECID looped**: with no ENDFILE ON-unit for the file, ENDFILE was ERROR, whose ON-unit's
+  `GOTO RESUME` went back to the label RESUME last held, L2, and the program ran on again to
+  the same READ, writing four new file versions a pass, until the author stopped it (Ctrl/Y,
+  EXIT). Its versions filled the volume's index file (`SYSTEM-W-IDXFILEFULL`), and every
+  section after it (RECIDN on, the M_ and V_ builds) failed to build. RECID now sets RESUME
+  past that READ first. The log's 405,075 lines of later passes are cut, a line saying so in
+  their place; the whole log is on the author's machine, not in the repository.
+- **ENDPAGE in an ON-unit**: RECID's ERROR ON-unit, writing a line a pass, filled SYSPRINT's
+  page, and VMS's last-chance handler reported the ENDPAGE as a warning with a traceback. A
+  condition raised in an ON-unit is searched for from its frame out, skipping the frames the
+  first condition's search passed (the Internals book, 4.3.3): the main procedure's, which
+  established the ON-unit, among them, and with it PLIG$MAIN_HANDLER, whose implicit actions
+  are PL/I's defaults. govax did the same. PLIGRTL's NESTED_HANDLER now does the main
+  procedure's implicit actions that go on (ENDPAGE, FINISH, NAME) when the ON-unit is the
+  main procedure's and no ON-unit takes the condition; `testdata/pli/onpage.pli` is the case.
+
+`pli137AwaitingVMS` says which sections round 3 is to check: RECID and every section after it,
+BLK137, and ONPAGE.
 
 The scripts use DUA5 on govax, since the author's startup mounts XFER on DUA2. Before a later
 round, rename the old volume in `testdata/disks` (`exchange.cmd` makes a new one), and point

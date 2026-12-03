@@ -331,11 +331,18 @@ func checkPLI137Procedure(t *testing.T) {
 
 	checkPLI137Pcalc(t, sections)
 
+	// BLK137, RMS's block reads (testdata/pli137/blk137.mar), as govax's RMS does them.
+	if want, err := os.ReadFile(filepath.Join(testdataDir, "pli137", "blk137.out")); err != nil {
+		t.Error(err)
+	} else if got := sections["BLK137"]; got != string(want) {
+		t.Errorf("BLK137 printed:\n%s\nwant:\n%s", got, want)
+	}
+
 	checked := 0
 	used := map[string]bool{}
 
 	for name, got := range sections {
-		if name == "PLIGRTL" || name == "END" || strings.HasPrefix(name, "PCALC") {
+		if name == "PLIGRTL" || name == "BLK137" || name == "END" || strings.HasPrefix(name, "PCALC") {
 			continue
 		}
 
@@ -499,7 +506,7 @@ func pli137VMSLines(t *testing.T, name, text string) string {
 
 // pli137Round is the VMS run TestPLI137Oracle holds govax's to, testdata/pli137/vax's
 // directory of it.
-const pli137Round = "round1"
+const pli137Round = "round2"
 
 // pli137Message is a line of a PL/I condition's message: its identification, then its
 // text, which on VMS is PLIMSG.EXE's and on govax govax's own (vmsdef/plimessages.go).
@@ -540,18 +547,21 @@ var pli137VMSDifferences = map[string]string{
 	"V_NUMFMTS21": "MTH$HSQRT(2)'s last bit (Phase 77's Decision 4): Newton's root is a bit off govax's, VMS's none",
 }
 
-// pli137AwaitingVMS are the sections VMS's run (round 1) made with the PLIGRTL and
-// compiler that the round's findings changed, which the next round is to check, by
-// name (a program's, standing for its N build too): a GOTO out of an ON-unit, which
-// VMS's $UNWIND counted otherwise (PLIRTL_CONDITION's CALL_UNIT); a file's name and a
-// string's text in PLIMSG's messages, by !AD; ALLOCATE with an OFFSET to set; and
-// PCALC's scripts that leave an ON-unit by a GOTO, and what they wrote after.
-var pli137AwaitingVMS = []string{
-	"BIFS", "CNVGET", "CONVERSION", "CPLXARITH", "DATANAME", "ERRCODES", "EVALUATE", "KEYERR",
-	"MANPART", "NONLOCAL", "OPTLOOPS", "RECERR", "RECID", "SHARE", "SIZEDSTRUCT", "STRGOTO",
-	"STRIO", "UNDEFF", "V_CHECKS22", "V_CHECKS23", "V_RANGES24",
-	"PCALC.ERRORS", "PCALC.NUMERIC", "PCALC.ONESHOT", "PCALC.PLOT", "PCALC.SESSION", "PCALC.STATE",
-	"PCALCN.ERRORS", "PCALCN.NUMERIC", "PCALCN.ONESHOT", "PCALCN.PLOT", "PCALCN.SESSION", "PCALCN.STATE",
+// pli137AwaitingVMS reports whether a section is one VMS's run (round 2) didn't settle,
+// which the next round is to check. Round 2 ran to RECID, whose block READ hit the end
+// of the file on VMS, so its ERROR ON-unit's GOTO went back to an earlier label and the
+// program ran on until it was stopped, its files' new versions filling the volume's
+// index file: every section from it on, in the procedure's order (the corpus's
+// programs by name, then the modules' M_ and the variants' V_ sections), failed to
+// build. BLK137, RMS's block reads, and ONPAGE, ENDPAGE in an ON-unit, are new since.
+func pli137AwaitingVMS(name string) bool {
+	if strings.HasPrefix(name, "PCALC") {
+		return false
+	}
+
+	base := strings.TrimSuffix(name, "N")
+
+	return name >= "RECID" || strings.HasPrefix(name, "M_") || base == "ONPAGE" || name == "BLK137"
 }
 
 // TestPLI137Oracle holds the procedure's run on govax to VMS 7.1's: PL/I programs
@@ -587,10 +597,7 @@ func checkPLI137Oracle(t *testing.T) {
 
 	seen := map[string]bool{}
 
-	awaiting := func(name string) bool {
-		return slices.Contains(pli137AwaitingVMS, name) ||
-			!strings.HasPrefix(name, "PCALC") && slices.Contains(pli137AwaitingVMS, strings.TrimSuffix(name, "N"))
-	}
+	awaiting := pli137AwaitingVMS
 
 	for name, text := range got {
 		if name == "PLIGRTL" || awaiting(name) {
@@ -634,7 +641,7 @@ func checkPLI137Oracle(t *testing.T) {
 	}
 
 	for name := range pli137VMSDifferences {
-		if !seen[name] {
+		if !seen[name] && !awaiting(name) {
 			t.Errorf("%s now matches VMS: take it out of pli137VMSDifferences", name)
 		}
 	}

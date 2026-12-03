@@ -1,0 +1,1337 @@
+	.TITLE	PLIRTL_FILE - PL/I's files: OPEN, CLOSE, and their records
+	.IDENT	/V1.0/
+;
+; PL/I's files (Programming in VAX-11 PL/I, chapter 16; docs/planning/
+; PHASE-128 - PLI stream IO.md, A.2 to A.5): the file control block, OPEN
+; and CLOSE, a file opened implicitly by its first GET or PUT, and the
+; records a stream file's lines are written as.
+;
+; A file's block. Each file constant of a compiled program is a program
+; section named for it (an INTERNAL one's is in $DATA), the file's block,
+; which the compiler fills with the file's description
+; (ir/lowercondition.go's fileCell):
+;
+;	FB_FCB	 0	the file control block's address, 0 until the file is
+;			first opened (the "cell", whose address is the file's
+;			identity: a FILE value, ONFILE's, an ON-unit's)
+;	FB_ATTR	 4	the declared attributes (the A_ bits below)
+;	FB_ENV	 8	the ENVIRONMENT options applied here (E_ bits)
+;	FB_NAME	12	the file constant's name, a counted string (31 at most)
+;	FB_DFN	44	DEFAULT_FILE_NAME's text, a counted string, if E_DFN
+;
+; The file control block (FCB), made here at the file's first opening and
+; kept for the image's life, so that LINENO still answers after a CLOSE
+; (19's LINENO), holds what an opening merged and RMS's blocks; R11 holds
+; its address in this module and PLIRTL_STREAM.
+;
+; A line of output is kept in the FCB's buffer until it ends; then it is
+; written as one record, with the carriage control that puts it where it
+; belongs: the lines to advance before it, FCB_ADVANCE (1 for the next
+; line; n after SKIP(n); 0 to print over the line, SKIP(0); -1 for a new
+; page). How the control is written depends on the file (A.5):
+;
+;	a print file on a volume	VFC records with two bytes of fixed
+;					control, PRN: the first the line feeds
+;					before (or a form feed), the second a
+;					carriage return after (RAB$L_RHB)
+;	a print file on a terminal, or	FORTRAN carriage control (RAT=FTN),
+;	a process-permanent file	as FTNRTL writes them: a first byte
+;					' ' for a new line, '1' a new page, '+'
+;					to print over, '$' a line left open
+;	any other stream file		plain records, one per line, a blank
+;					line an empty record
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields and codes
+	$FABDEF				; the FAB's fields
+	$RABDEF				; the RAB's fields
+	$NAMDEF				; the NAM's fields
+	$DEVDEF				; a device's characteristics
+	$DVIDEF				; $GETDVI's item codes
+	$SSDEF				; SS$_NORMAL
+	$RMSDEF				; RMS's status values
+	$XABKEYDEF			; a XABKEY's size
+	$XABSUMDEF			; a XABSUM's
+	$XABPRODEF			; a XABPRO's
+	$XABDATDEF			; a XABDAT's
+
+;
+; The description attributes (Table 16-1), as the compiler gives them
+; (sema/files.go's File bits); OPEN's own flags beside them.
+;
+A_STREAM	= 1
+A_RECORD	= 2
+A_INPUT		= 4
+A_OUTPUT	= 8
+A_UPDATE	= 16
+A_PRINT		= 32
+A_SEQUENTIAL	= 64
+A_DIRECT	= 128
+A_KEYED		= 256
+A_TITLE		= ^X10000		; OPEN gave TITLE,
+A_LINESIZE	= ^X20000		;  LINESIZE,
+A_PAGESIZE	= ^X40000		;  PAGESIZE
+A_OPENFLAGS	= ^X70000
+
+E_IGNORE	= 1			; ENVIRONMENT(IGNORE_LINE_MARKS)
+E_DFN		= 2			; ENVIRONMENT(DEFAULT_FILE_NAME(...))
+E_LIST		= 4			; the declaration's other options: a
+					;  list past FB_DFN's string (PLIRTL_ENV)
+
+FB_FCB		= 0			; the file's block
+FB_ATTR		= 4
+FB_ENV		= 8
+FB_NAME		= 12
+FB_DFN		= 44			; (then, with E_LIST, the declaration's
+					;  ENVIRONMENT list, on a longword)
+
+;
+; The file control block.
+;
+FCB_NEXT	= 0			; the next FCB made, or 0
+FCB_BLOCK	= 4			; the file's block
+FCB_ATTR	= 8			; the attributes this opening merged
+FCB_FLAGS	= 12			; F_ bits
+FCB_LINESIZE	= 16			; the line size
+FCB_PAGESIZE	= 20			; a print file's page size
+FCB_LINE	= 24			; the current line's number (LINENO)
+FCB_PAGE	= 28			; the current page's number (PAGENO)
+FCB_COLUMN	= 32			; output: the characters in the line;
+					;  input: the next one's place
+FCB_RECLEN	= 36			; input: the line read's length
+FCB_BUFFER	= 40			; the line's buffer: its address
+FCB_BUFSIZE	= 44			;  and size; the line starts at its
+					;  second byte (the first is FTN's)
+FCB_ADVANCE	= 48			; the next record's lines to advance
+FCB_ENV		= 52			; the ENVIRONMENT flags this opening
+FCB_STATUS	= 56			; the last RMS status, and STV
+FCB_STV		= 60
+FCB_RHB		= 64			; a PRN record's two bytes of control
+FCB_SHOWN	= 68			; a terminal's line: the characters of it
+					;  shown already (FLUSH_LINE)
+FCB_FIELD	= 72			; input: GET's field buffer, its address
+FCB_FIELDSIZE	= 76			;  and size
+FCB_BUSYSTATE	= 80			; the state of the statement F_BUSY says
+					;  is running (PLIRTL_STREAM's IO_BEGIN)
+FCB_FAB		= 84
+FCB_RAB		= FCB_FAB+FAB$C_BLN
+FCB_NAM		= FCB_RAB+RAB$C_BLN
+FCB_ESA		= FCB_NAM+NAM$C_BLN	; the expanded name (255)
+FCB_TITLE	= FCB_ESA+256		; the name opened, a counted string
+FCB_DNA		= FCB_TITLE+256		; the default name, a counted string
+FCB_KEYBUF	= FCB_DNA+256		; a record statement's key, converted
+					;  to the file's key (PLIRTL_RECORD)
+FCB_XABKEY	= FCB_KEYBUF+256	; an indexed file's current index's
+					;  XABKEY, its key's definition
+FCB_XABSUM	= FCB_XABKEY+XAB$C_KEYLEN ; its XABSUM
+FCB_NKEYS	= FCB_XABSUM+XAB$C_SUMLEN ; its number of keys
+FCB_KRF		= FCB_NKEYS+4		; its current index (18.1.5)
+FCB_ENVGIVEN	= FCB_KRF+4		; the ENVIRONMENT options given (a bit
+					;  for each, by its number, PLIRTL_ENV)
+FCB_ENVVAL	= FCB_ENVGIVEN+8	;  and their values, a longword each
+FCB_XABPRO	= FCB_ENVVAL+256	; the XABs the options make
+FCB_XABDAT	= FCB_XABPRO+XAB$C_PROLEN
+FCB_CTLBUF	= FCB_XABDAT+XAB$C_DATLEN ; a VFC record's control a READ
+					;  doesn't want (PLIRTL_RECORD)
+FCB_BLN		= FCB_CTLBUF+256
+
+F_OPEN		= 0			; the FCB_FLAGS bits: open,
+F_PRINT		= 1			;  a print file,
+F_FTN		= 2			;  written with FORTRAN carriage control,
+F_INPUT		= 3			;  read,
+F_OUTPUT	= 4			;  written,
+F_EOF		= 5			;  its end reached (ENDFILE, till CLOSE),
+F_ENDPAGE	= 6			;  ENDPAGE signaled on this page,
+F_BUSY		= 7			;  a statement on it is running,
+F_BEGUN		= 8			;  a line has begun,
+F_TERM		= 9			;  a terminal,
+F_IGNORE	= 10			;  IGNORE_LINE_MARKS,
+F_PLAIN		= 11			;  plain records (not print, not FTN),
+F_REPLIED	= 12			;  a reply typed since the line was shown,
+F_READ		= 13			;  a line has been read,
+F_FF		= 14			;  a new page before the next record,
+F_STRING	= 15			;  a GET STRING's or PUT STRING's string
+					;  (PLIRTL_STREAM's STRING_BEGIN)
+F_CURRENT	= 16			;  a record file's current record is
+					;  defined (PLIRTL_RECORD; 18.1),
+F_SETBUF	= 17			;  and the buffer a READ SET gave out
+					;  still holds its record
+
+PRINT_SIZE	= 132			; a print file's line size (17.2.1)
+STREAM_SIZE	= 510			; another stream file's (17.2.1), and
+					;  a new one's records' largest (16.1.2.2)
+PAGE_SIZE	= 60			; a print file's page size (17.2.2)
+INPUT_SIZE	= 32767			; the longest line read
+MAX_TITLE	= 128			; TITLE's longest (16.1.2.1)
+DC_TERM		= 66			; DC$_TERM
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+;
+; What an FCB's RMS blocks start as. SHR=GET lets other readers share a
+; file this one reads.
+;
+PROTO_FAB:	$FAB	FAC=GET,SHR=GET,RFM=VAR,RAT=CR
+PROTO_RAB:	$RAB
+PROTO_NAM:	$NAM	ESS=255
+
+TABLE_NAME:	.ASCII	/LNM$FILE_DEV/	; where SYSIN and SYSPRINT are looked up
+TABLE_LEN	= .-TABLE_NAME
+SYSIN_NAME:	.ASCIC	/SYSIN/
+SYSPRINT_NAME:	.ASCIC	/SYSPRINT/
+INPUT_NAME:	.ASCIC	/SYS$INPUT/
+OUTPUT_NAME:	.ASCIC	/SYS$OUTPUT/
+DAT_NAME:	.ASCIC	/.DAT/
+
+;
+; The pairs of attributes that conflict (16.1.2.1; chapter 17's start):
+; each a longword of the two bits, then 0.
+;
+CONFLICTS:
+	.LONG	A_INPUT!A_OUTPUT, A_INPUT!A_UPDATE, A_OUTPUT!A_UPDATE
+	.LONG	A_STREAM!A_RECORD, A_STREAM!A_KEYED, A_STREAM!A_DIRECT
+	.LONG	A_STREAM!A_SEQUENTIAL, A_STREAM!A_UPDATE
+	.LONG	A_PRINT!A_INPUT, A_PRINT!A_RECORD, A_PRINT!A_UPDATE
+	.LONG	A_PRINT!A_KEYED, A_PRINT!A_SEQUENTIAL, A_PRINT!A_DIRECT
+	.LONG	A_SEQUENTIAL!A_DIRECT
+	.LONG	0
+
+	.PSECT	$PLIG_DATA,NOEXE,WRT,PIC,NOSHR,LONG
+
+FCB_LIST:	.LONG	0		; the first FCB made
+EXIT_DECLARED:	.LONG	0		; bit 0: EXIT_HANDLER is declared
+EXIT_BLOCK:	.LONG	0, 0, 1, 0	; link, handler, one argument, its address
+EXIT_STATUS:	.LONG	0
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$OPEN(file, attributes, title, line size, page size, environment,
+;	    default name)
+;
+; The OPEN statement (16.1.2). file is the file's block; attributes the
+; OPEN's description attributes, with A_TITLE, A_LINESIZE, and A_PAGESIZE
+; for the options given; title and default name descriptors (0 for none);
+; the sizes values; environment the E_ bits. An open file is left alone
+; ("If the file is already open, the OPEN statement has no effect"). A
+; failure is the UNDEFINEDFILE condition; an ON-unit's normal return
+; comes back here, and the program goes on after the OPEN (15).
+;
+	.ENTRY	PLIG$OPEN,^M<R11>
+	MOVL	4(AP),R0		; the file's block
+	MOVL	FB_FCB(R0),R11
+	BEQL	10$
+	BBS	#F_OPEN,FCB_FLAGS(R11),90$
+10$:	CLRL	-(SP)			; the OPEN's ENVIRONMENT list: its
+	CMPL	(AP),#8			;  eighth argument (a program compiled
+	BLSS	11$			;  before Phase 129 gives seven)
+	MOVL	32(AP),(SP)
+11$:	CLRL	-(SP)			; explicit
+	PUSHL	28(AP)			; default name
+	PUSHL	24(AP)			; environment
+	PUSHL	20(AP)			; page size
+	PUSHL	16(AP)			; line size
+	PUSHL	12(AP)			; title
+	PUSHL	8(AP)			; attributes
+	PUSHL	4(AP)			; file
+	CALLS	#9,OPEN_FILE
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; fcb = PLIG$$IMPLICIT_OPEN(file, attributes)
+;
+; Opens a file a statement found closed (16.1.2.2: "A file is opened ...
+; implicitly by a ... PUT, or GET statement"), with the statement's
+; attributes (a PUT's STREAM OUTPUT, a GET's STREAM INPUT, a record
+; statement's, PLIRTL_RECORD) merged with the declared: a statement's
+; INPUT or OUTPUT isn't added to a file declared UPDATE, nor its
+; SEQUENTIAL to one declared DIRECT (PHASE-129's A.2). If it can't be opened, UNDEFINEDFILE is signaled; if an
+; ON-unit opened the file, the statement goes on, and if not, it is the
+; ERROR condition (15's UNDEFINEDFILE). Returns the FCB's address in R0.
+;
+PLIG$$IMPLICIT_OPEN::
+	.WORD	^M<R2,R3>
+	MOVL	4(AP),R2		; the block
+	MOVL	8(AP),R3		; the statement's attributes, but not
+	BITL	#A_UPDATE,FB_ATTR(R2)	;  INPUT or OUTPUT for a file declared
+	BEQL	1$			;  UPDATE, nor SEQUENTIAL for one
+	BICL2	#A_INPUT!A_OUTPUT,R3	;  declared DIRECT (PHASE-129's A.2,
+1$:	BITL	#A_DIRECT,FB_ATTR(R2)	;  IBM's rule for READ and WRITE)
+	BEQL	2$
+	BICL2	#A_SEQUENTIAL,R3
+2$:	CLRL	-(SP)			; no ENVIRONMENT list
+	PUSHL	#1			; implicit
+	CLRQ	-(SP)			; no environment or default name
+	CLRQ	-(SP)			; no sizes
+	CLRL	-(SP)			; no title
+	PUSHL	R3
+	PUSHL	R2
+	CALLS	#9,OPEN_FILE
+	MOVL	FB_FCB(R2),R0
+	BEQL	10$
+	BBS	#F_OPEN,FCB_FLAGS(R0),90$
+10$:	PUSHL	#PLI$_OPEN		; still not open: ERROR
+	PUSHL	R2
+	CALLS	#2,G^PLIG$$FILE_ERROR
+90$:	RET
+
+;
+; OPEN_FILE(block, attributes, title, line size, page size, environment,
+;	    default name, implicit, environment list)
+;
+; Opens the file (16.1.2.2): the attributes merged, implied, defaulted,
+; and checked; the file specification made; the file accessed (INPUT) or
+; made (OUTPUT); the FCB set up for its first line. A failure signals
+; UNDEFINEDFILE (FAIL), and returns when an ON-unit does.
+;
+OPEN_FILE:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVL	4(AP),R10		; the block
+	MOVL	FB_FCB(R10),R11
+	BNEQ	5$
+	CALLS	#0,NEW_FCB		; the file's first opening
+	MOVL	R0,R11
+	MOVL	R10,FCB_BLOCK(R11)
+	MOVL	R11,FB_FCB(R10)
+5$:	CLRQ	FCB_STATUS(R11)
+	MOVC3	#32,FB_NAME(R10),FCB_TITLE(R11) ; the name tried, until it
+					;  is made: the constant's
+	;
+	; The attributes (16.1.2.2's steps): the declared and the OPEN's or
+	; the statement's, then those they imply (Table 16-2), then the
+	; defaults (1 to 4).
+	;
+	BICL3	#A_OPENFLAGS,8(AP),R6
+	BISL2	FB_ATTR(R10),R6
+	BITL	#A_PRINT,R6
+	BEQL	10$
+	BISL2	#A_STREAM!A_OUTPUT,R6
+10$:	BITL	#A_DIRECT,R6
+	BEQL	11$
+	BISL2	#A_RECORD!A_KEYED,R6
+11$:	BITL	#A_KEYED!A_SEQUENTIAL!A_UPDATE,R6
+	BEQL	12$
+	BISL2	#A_RECORD,R6
+12$:	BITL	#A_STREAM!A_RECORD,R6
+	BNEQ	13$
+	BISL2	#A_STREAM,R6
+13$:	BITL	#A_INPUT!A_OUTPUT!A_UPDATE,R6
+	BNEQ	14$
+	BISL2	#A_INPUT,R6
+14$:	BITL	#A_RECORD,R6
+	BEQL	15$
+	BITL	#A_SEQUENTIAL!A_DIRECT,R6
+	BNEQ	15$
+	BISL2	#A_SEQUENTIAL,R6
+15$:	BITL	#A_STREAM,R6		; SYSPRINT, STREAM OUTPUT: PRINT
+	BEQL	17$
+	BITL	#A_OUTPUT,R6
+	BEQL	17$
+	PUSHAB	SYSPRINT_NAME
+	PUSHAB	FB_NAME(R10)
+	CALLS	#2,SAME_NAME
+	BLBC	R0,17$
+	BISL2	#A_PRINT,R6
+17$:	MOVL	R6,FCB_ATTR(R11)
+	;
+	; The checks: no two attributes that conflict; LINESIZE with STREAM
+	; OUTPUT, PAGESIZE with PRINT (16.1.2.2's 5 and 6), each in range.
+	;
+	MOVAL	CONFLICTS,R0
+20$:	MOVL	(R0)+,R1
+	BEQL	25$
+	BICL3	R6,R1,R2		; both of the pair?
+	BNEQ	20$
+	MOVL	#PLI$_CONATTR,R0
+	BRW	FAIL
+25$:	BITL	#A_LINESIZE,8(AP)
+	BEQL	27$
+	BICL3	R6,#A_STREAM!A_OUTPUT,R0
+	BEQL	26$
+	MOVL	#PLI$_CONATTR,R0
+	BRW	FAIL
+26$:	MOVL	16(AP),R0
+	BLEQ	261$
+	CMPL	R0,#32767
+	BLEQ	27$
+261$:	MOVL	#PLI$_LINESIZE,R0
+	BRW	FAIL
+27$:	BITL	#A_PAGESIZE,8(AP)
+	BEQL	29$
+	BITL	#A_PRINT,R6
+	BNEQ	28$
+	MOVL	#PLI$_CONATTR,R0
+	BRW	FAIL
+28$:	MOVL	20(AP),R0
+	BLEQ	281$
+	CMPL	R0,#32767
+	BLEQ	29$
+281$:	MOVL	#PLI$_PAGESIZE,R0
+	BRW	FAIL
+	;
+	; The file's name (16.2): TITLE's; for SYSIN and SYSPRINT with none,
+	; the logical name if it is defined, else SYS$INPUT or SYS$OUTPUT
+	; (16.2.3); for any other, the file constant's name.
+	;
+29$:	PUSHL	8(AP)			; ENVIRONMENT's options (PLIRTL_ENV):
+	PUSHL	36(AP)			;  the declaration's and the OPEN's,
+	PUSHL	R10			;  merged and checked
+	PUSHL	R11
+	CALLS	#4,G^PLIG$$ENV_MERGE
+	CMPL	R0,#1			; (a cause may be odd)
+	BEQL	290$
+	BRW	FAIL
+290$:	MOVAB	FCB_TITLE(R11),R7	; the counted string made here
+	BITL	#A_TITLE,8(AP)
+	BEQL	40$
+	MOVL	12(AP),R0		; TITLE's descriptor
+	MOVZWL	DSC$W_LENGTH(R0),R1
+	CMPL	R1,#MAX_TITLE
+	BLEQ	30$
+	MOVL	#PLI$_TITLE,R0
+	BRW	FAIL
+30$:	MOVB	R1,(R7)
+	MOVC3	R1,@DSC$A_POINTER(R0),1(R7)
+	BRB	50$
+40$:	MOVAB	FB_NAME(R10),R8		; the constant's name
+	MOVAB	INPUT_NAME,R9
+	PUSHAB	SYSIN_NAME
+	PUSHL	R8
+	CALLS	#2,SAME_NAME
+	BLBS	R0,42$
+	MOVAB	OUTPUT_NAME,R9
+	PUSHAB	SYSPRINT_NAME
+	PUSHL	R8
+	CALLS	#2,SAME_NAME
+	BLBC	R0,48$			; neither: its own name
+42$:	PUSHL	R8			; SYSIN or SYSPRINT: defined?
+	CALLS	#1,DEFINED
+	BLBS	R0,48$
+	MOVL	R9,R8			; no: SYS$INPUT or SYS$OUTPUT
+48$:	MOVZBL	(R8),R0
+	MOVB	R0,(R7)
+	MOVC3	R0,1(R8),1(R7)
+	;
+	; The default name: DEFAULT_FILE_NAME's (the OPEN's, else the
+	; declaration's), else .DAT (16.2.4).
+	;
+50$:	BISL3	24(AP),FB_ENV(R10),R9
+	MOVL	R9,FCB_ENV(R11)
+	MOVAB	FCB_DNA(R11),R7
+	MOVAB	DAT_NAME,R8
+	BBC	#1,R9,55$		; E_DFN
+	MOVL	28(AP),R0		; the OPEN's?
+	BEQL	53$
+	MOVZWL	DSC$W_LENGTH(R0),R1
+	CMPL	R1,#255
+	BLEQ	52$
+	MOVL	#PLI$_INVDFNAM,R0
+	BRW	FAIL
+52$:	MOVB	R1,(R7)
+	MOVC3	R1,@DSC$A_POINTER(R0),1(R7)
+	BRB	60$
+53$:	MOVAB	FB_DFN(R10),R8		; the declaration's
+55$:	MOVZBL	(R8),R0
+	MOVB	R0,(R7)
+	MOVC3	R0,1(R8),1(R7)
+	;
+	; RMS's blocks, from the prototypes, linked: their addresses are made
+	; now (the library holds none).
+	;
+60$:	MOVC3	#FAB$C_BLN,PROTO_FAB,FCB_FAB(R11)
+	MOVC3	#RAB$C_BLN,PROTO_RAB,FCB_RAB(R11)
+	MOVC3	#NAM$C_BLN,PROTO_NAM,FCB_NAM(R11)
+	MOVAB	FCB_FAB(R11),R2
+	MOVAB	FCB_RAB(R11),R3
+	MOVAB	FCB_NAM(R11),R4
+	MOVL	R2,RAB$L_FAB(R3)
+	MOVL	R4,FAB$L_NAM(R2)
+	MOVAB	FCB_ESA(R11),NAM$L_ESA(R4)
+	MOVAB	FCB_TITLE+1(R11),FAB$L_FNA(R2)
+	MOVB	FCB_TITLE(R11),FAB$B_FNS(R2)
+	MOVAB	FCB_DNA+1(R11),FAB$L_DNA(R2)
+	MOVB	FCB_DNA(R11),FAB$B_DNS(R2)
+	CLRL	FCB_FLAGS(R11)
+	BBC	#0,R9,62$		; E_IGNORE
+	BBSS	#F_IGNORE,FCB_FLAGS(R11),62$
+62$:	BITL	#A_OUTPUT,R6
+	BEQL	620$
+	BRW	70$
+620$:
+	;
+	; INPUT or UPDATE: the file must be there. An UPDATE file is opened
+	; to be read, written, rewritten, and deleted from, shared with no
+	; one (NO_SHARE, UPDATE's default, Table 16-4); an INPUT one shared
+	; with other readers (SHARED_READ, the prototype's).
+	;
+	BITL	#A_UPDATE,R6
+	BEQL	621$
+	MOVB	#FAB$M_GET!FAB$M_PUT!FAB$M_UPD!FAB$M_DEL,FAB$B_FAC(R2)
+	CLRB	FAB$B_SHR(R2)
+	BRB	63$
+621$:	BBSS	#F_INPUT,FCB_FLAGS(R11),63$
+63$:	CLRL	-(SP)			; the options, for an open
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$ENV_PREPARE
+	CMPL	R0,#1			; (a cause may be odd)
+	BEQL	630$
+	BRW	FAIL
+630$:	$OPEN	FAB=R2
+	BLBS	R0,64$
+	BRW	FAILRMS
+64$:	$CONNECT RAB=R3
+	BLBS	R0,65$
+	BRW	FAILRMS
+65$:	BITL	#A_KEYED,R6		; KEYED: a file with keys, relative,
+	BEQL	651$			;  indexed, or of fixed-length records
+	CMPB	FAB$B_ORG(R2),#FAB$C_SEQ ;  (Table 18-1; UNDEFINEDFILE,
+	BNEQ	651$			;  16.1.2.2)
+	CMPB	FAB$B_RFM(R2),#FAB$C_FIX
+	BEQL	651$
+	MOVL	#PLI$_INVFORGKEY,R0
+	BRW	FAIL
+651$:	CMPB	FAB$B_ORG(R2),#FAB$C_IDX ; an indexed file: its keys
+	BNEQ	652$			;  (PLIRTL_RECORD)
+	PUSHL	R11
+	CALLS	#1,G^PLIG$$INDEX_OPEN
+	CMPL	R0,#1			; (a cause may be odd)
+	BEQL	652$
+	BRW	FAIL
+652$:	BBC	#DEV$V_TRM,FAB$L_DEV(R2),66$
+	BBSS	#F_TERM,FCB_FLAGS(R11),66$
+66$:	MOVL	#INPUT_SIZE,R6		; the buffer's size
+	BRW	80$
+	;
+	; OUTPUT: a new file (a new version on a volume). A print file is
+	; made PRN; on a terminal or a process-permanent file it is made again
+	; with FORTRAN carriage control (A.5).
+	;
+70$:	BBSS	#F_OUTPUT,FCB_FLAGS(R11),71$
+71$:	MOVB	#FAB$M_PUT,FAB$B_FAC(R2)
+	CLRB	FAB$B_SHR(R2)
+	BITL	#A_RECORD,R6		; a record file: sequential, variable-
+	BEQL	710$			;  length records of 510 bytes at most,
+	MOVW	#STREAM_SIZE,FAB$W_MRS(R2) ; CR carriage control (16.1.2.2,
+	BITL	#A_KEYED,R6		;  18.2.1, UG 9.4); a KEYED one is a
+	BEQL	700$			;  relative file, of 480 bytes at most
+	MOVB	#FAB$C_REL,FAB$B_ORG(R2) ;  and any number of them (16.1.2.2,
+	MOVW	#480,FAB$W_MRS(R2)	;  18.3.2); no buffer, the records
+	CLRL	FAB$L_MRN(R2)		;  written from the program's
+700$:	PUSHL	#1			;  variables; then the options, for a
+	PUSHL	R11			;  create
+	CALLS	#2,G^PLIG$$ENV_PREPARE
+	CMPL	R0,#1			; (a cause may be odd)
+	BEQL	7000$
+	BRW	FAIL
+7000$:	$CREATE	FAB=R2
+	BLBS	R0,701$
+	BRW	FAILRMS
+701$:	$CONNECT RAB=R3
+	BLBS	R0,702$
+	BRW	FAILRMS
+702$:	CLRL	R6
+	BRW	80$
+710$:	MOVL	#STREAM_SIZE,R5		; the line size, unless...
+	BITL	#A_PRINT,R6
+	BEQL	72$
+	MOVL	#PRINT_SIZE,R5
+72$:	BITL	#A_LINESIZE,8(AP)
+	BEQL	73$
+	MOVL	16(AP),R5
+73$:	BITL	#A_PRINT,R6
+	BEQL	75$
+	BBSS	#F_PRINT,FCB_FLAGS(R11),74$
+74$:	MOVB	#FAB$C_VFC,FAB$B_RFM(R2)
+	MOVB	#2,FAB$B_FSZ(R2)
+	MOVB	#FAB$M_PRN,FAB$B_RAT(R2)
+	MOVAB	FCB_RHB(R11),RAB$L_RHB(R3)
+	BRB	76$
+75$:	BBSS	#F_PLAIN,FCB_FLAGS(R11),76$
+76$:	MOVL	R5,R0			; the records' largest: the line size,
+	CMPL	R0,#STREAM_SIZE		;  at least 510
+	BGEQ	77$
+	MOVL	#STREAM_SIZE,R0
+77$:	MOVW	R0,FAB$W_MRS(R2)
+	PUSHL	#1			; the options, for a create
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$ENV_PREPARE
+	CMPL	R0,#1			; (a cause may be odd)
+	BEQL	770$
+	BRW	FAIL
+770$:	$CREATE	FAB=R2
+	BLBS	R0,78$
+	BRW	FAILRMS
+78$:	BBS	#DEV$V_TRM,FAB$L_DEV(R2),781$
+	BITW	#FAB$M_PPIFI,FAB$W_IFI(R2)
+	BEQL	79$
+781$:	BBC	#F_PRINT,FCB_FLAGS(R11),782$ ; a terminal or permanent file
+	$CLOSE	FAB=R2			; a print file: FTN, then
+	MOVB	#FAB$C_VAR,FAB$B_RFM(R2)
+	CLRB	FAB$B_FSZ(R2)
+	MOVB	#FAB$M_FTN,FAB$B_RAT(R2)
+	CLRL	RAB$L_RHB(R3)
+	BBSS	#F_FTN,FCB_FLAGS(R11),783$
+783$:	$CREATE	FAB=R2
+	BLBS	R0,782$
+	BRW	FAILRMS
+782$:	BBC	#DEV$V_TRM,FAB$L_DEV(R2),79$
+	BBSS	#F_TERM,FCB_FLAGS(R11),784$
+784$:	BITL	#A_LINESIZE,8(AP)	; a terminal's line size: its width
+	BNEQ	79$
+	PUSHAB	FCB_TITLE(R11)
+	CALLS	#1,TERMINAL_WIDTH
+	TSTL	R0
+	BEQL	79$
+	MOVL	R0,R5
+79$:	$CONNECT RAB=R3
+	BLBS	R0,791$
+	BRW	FAILRMS
+791$:	MOVL	R5,FCB_LINESIZE(R11)
+	MOVL	#PAGE_SIZE,FCB_PAGESIZE(R11)
+	BITL	#A_PAGESIZE,8(AP)
+	BEQL	792$
+	MOVL	20(AP),FCB_PAGESIZE(R11)
+792$:	ADDL3	#1,R5,R6		; the buffer: the line and FTN's byte
+	;
+	; The buffer, made (or made larger) now; and the file positioned
+	; before its first line (17.2: nothing begun; the page 1).
+	;
+80$:	CMPL	R6,FCB_BUFSIZE(R11)
+	BLEQ	85$
+	TSTL	FCB_BUFFER(R11)		; a smaller one: given back
+	BEQL	82$
+	PUSHAL	FCB_BUFFER(R11)
+	PUSHAL	FCB_BUFSIZE(R11)
+	CALLS	#2,G^LIB$FREE_VM
+82$:	MOVL	R6,FCB_BUFSIZE(R11)
+	PUSHAL	FCB_BUFFER(R11)
+	PUSHAL	FCB_BUFSIZE(R11)
+	CALLS	#2,G^LIB$GET_VM
+	BLBS	R0,85$
+	MOVL	#PLI$_NOVIRMEM,R0
+	BRW	FAIL
+85$:	PUSHL	R11			; what the options do once it's open
+	CALLS	#1,G^PLIG$$ENV_AFTER
+	CMPL	R0,#1			; (a cause may be odd)
+	BEQL	851$
+	BRW	FAIL
+851$:	CLRL	FCB_LINE(R11)
+	MOVL	#1,FCB_PAGE(R11)
+	CLRL	FCB_COLUMN(R11)
+	CLRL	FCB_RECLEN(R11)
+	CLRL	FCB_SHOWN(R11)
+	MOVL	#1,FCB_ADVANCE(R11)
+	BBSS	#F_OPEN,FCB_FLAGS(R11),86$
+86$:	BLBS	EXIT_DECLARED,90$	; the exit handler, once
+	MOVAB	EXIT_HANDLER,EXIT_BLOCK+4
+	MOVAB	EXIT_STATUS,EXIT_BLOCK+12
+	$DCLEXH_S DESBLK=EXIT_BLOCK
+	MOVL	#1,EXIT_DECLARED
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; FAILRMS: RMS failed, its status in R0 and the FAB's STV. FAIL: the
+; open failed, its cause in R0 (a PLI$_ status). Either way the file is
+; left closed and UNDEFINEDFILE signaled (16.1.2.2), with the file's name
+; for ONFILE, the specification tried (FILENAME), and the cause; ONCODE
+; is the cause (PLIRTL_CONDITION's PLIG$ONCODE). An ON-unit's normal
+; return comes back to OPEN_FILE's caller.
+;
+FAILRMS:
+	MOVL	FCB_FAB+FAB$L_STV(R11),FCB_STV(R11)
+FAIL:	MOVL	R0,FCB_STATUS(R11)
+	BICL2	#<1@F_OPEN>,FCB_FLAGS(R11)
+	MOVAB	FCB_FAB(R11),R2		; a FAB opened then failed: closed
+	TSTW	FAB$W_IFI(R2)
+	BEQL	10$
+	$CLOSE	FAB=R2
+10$:	PUSHAB	FCB_TITLE(R11)		; FILENAME's descriptor: the name tried
+	CALLS	#1,NAME_DESCRIPTOR
+	MOVQ	R0,-(SP)
+	MOVL	SP,R4
+	PUSHAB	FB_NAME(R10)		; the file's name's, for ONFILE
+	CALLS	#1,NAME_DESCRIPTOR
+	MOVQ	R0,-(SP)
+	MOVL	SP,R5
+	PUSHL	FCB_STV(R11)		; the cause: an RMS status and its STV,
+	PUSHL	FCB_STATUS(R11)		;  or a PLI$_ one and 0, its $FAO count
+	PUSHL	DSC$A_POINTER(R4)	; FILENAME, by !AD
+	MOVZWL	DSC$W_LENGTH(R4),-(SP)
+	PUSHL	#2
+	PUSHL	#PLI$_FILENAME
+	CLRL	-(SP)			; the key: none, or the one given
+	CMPL	(AP),#3
+	BLSS	5$
+	MOVL	12(AP),(SP)
+5$:	CLRL	-(SP)			; no flags
+	PUSHL	R10			; the cell: the file's identity
+	PUSHL	R5			; the name: its descriptor,
+	PUSHL	DSC$A_POINTER(R5)	;  and by !AD (PLIRTL_CONDITION's S_
+	MOVZWL	DSC$W_LENGTH(R5),-(SP)	;  fields)
+	PUSHL	#6
+	PUSHL	#PLI$_UNDFILE
+	CALLS	#14,G^LIB$SIGNAL
+	MOVL	#PLI$_UNDFILE,R0
+	RET
+
+;
+; NAME_DESCRIPTOR(counted string): returns in R0 and R1 a class S
+; descriptor of the string, the two longwords a caller pushes.
+;
+NAME_DESCRIPTOR:
+	.WORD	^M<>
+	MOVL	4(AP),R1
+	MOVZBL	(R1)+,R0
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,R0
+	RET
+
+;
+; NEW_FCB: a new FCB, all zeros, on FCB_LIST. Returns its address in R0.
+;
+NEW_FCB:
+	.WORD	^M<R2,R3,R4,R5>
+	CLRL	-(SP)			; its address goes here
+	PUSHL	#FCB_BLN
+	PUSHAL	4(SP)
+	PUSHAL	4(SP)
+	CALLS	#2,G^LIB$GET_VM
+	BLBS	R0,10$
+	PUSHL	#PLI$_NOVIRMEM		; no memory: the end
+	CALLS	#1,G^LIB$STOP
+10$:	MOVL	4(SP),R2
+	MOVC5	#0,(SP),#0,#FCB_BLN,(R2) ; (which changes R0 to R5)
+	MOVL	4(SP),R2
+	MOVL	FCB_LIST,FCB_NEXT(R2)
+	MOVL	R2,FCB_LIST
+	MOVL	R2,R0
+	RET
+
+;
+; SAME_NAME(counted string, counted string): R0 1 if they are equal.
+;
+SAME_NAME:
+	.WORD	^M<R2,R3,R4,R5>
+	MOVL	4(AP),R2
+	MOVL	8(AP),R3
+	CLRL	R4
+	CMPB	(R2),(R3)
+	BNEQ	10$
+	MOVZBL	(R2),R0
+	CMPC3	R0,1(R2),1(R3)
+	BNEQ	10$
+	MOVL	#1,R4
+10$:	MOVL	R4,R0
+	RET
+
+;
+; DEFINED(counted string): R0 odd if the logical name is defined in
+; LNM$FILE_DEV ($TRNLNM with no items says).
+;
+DEFINED:
+	.WORD	^M<R2,R3>
+	MOVL	4(AP),R0
+	MOVZBL	(R0)+,R1
+	PUSHL	R0			; the name's descriptor
+	PUSHL	R1
+	MOVL	SP,R2
+	PUSHAB	TABLE_NAME		; the table's
+	PUSHL	#TABLE_LEN
+	MOVL	SP,R3
+	CLRQ	-(SP)			; no access mode, no item list
+	PUSHL	R2
+	PUSHL	R3
+	CLRL	-(SP)			; no attributes
+	CALLS	#5,G^SYS$TRNLNM
+	RET
+
+;
+; TERMINAL_WIDTH(counted string): the terminal's width (its buffer size,
+; DVI$_DEVBUFSIZ) of the device the name is on, 0 if it isn't a terminal.
+;
+TERMINAL_WIDTH:
+	.WORD	^M<R2,R3,R4>
+	CLRQ	-(SP)			; the answers: device class, buffer size
+	MOVL	SP,R2
+	CLRL	-(SP)			; the list's end
+	CLRL	-(SP)
+	PUSHAL	4(R2)
+	PUSHL	#<DVI$_DEVBUFSIZ@16>!4
+	CLRL	-(SP)
+	PUSHAL	(R2)
+	PUSHL	#<DVI$_DEVCLASS@16>!4
+	MOVL	SP,R3
+	MOVL	4(AP),R0
+	MOVZBL	(R0)+,R1
+	PUSHL	R0
+	PUSHL	R1
+	MOVL	SP,R4
+	$GETDVIW_S DEVNAM=(R4),ITMLST=(R3)
+	CLRL	R1
+	BLBC	R0,10$
+	CMPL	(R2),#DC_TERM
+	BNEQ	10$
+	MOVL	4(R2),R1
+10$:	MOVL	R1,R0
+	RET
+
+;
+; PLIG$CLOSE(file [, environment list])
+;
+; The CLOSE statement (16.1.3): a closed file is left alone; an open one's
+; begun line is written, and the file closed, with its ENVIRONMENT
+; options (PLIRTL_ENV's PLIG$$ENV_CLOSE: BATCH, DELETE, SPOOL, TRUNCATE,
+; the opening's and the CLOSE's own). Its FCB is kept, with its counts,
+; for the next opening (A.3).
+;
+	.ENTRY	PLIG$CLOSE,^M<R11>
+	MOVL	4(AP),R0
+	MOVL	FB_FCB(R0),R11
+	BEQL	90$
+	BBC	#F_OPEN,FCB_FLAGS(R11),90$
+	CLRL	-(SP)			; the list (a program compiled before
+	CMPL	(AP),#2			;  Phase 129 gives none)
+	BLSS	10$
+	MOVL	8(AP),(SP)
+10$:	PUSHL	R11
+	CALLS	#2,CLOSE_FCB
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; CLOSE_FCB(fcb [, environment list]): an output file's begun line written
+; (FINISH_LINE), the ENVIRONMENT options for a close set, then $CLOSE.
+;
+CLOSE_FCB:
+	.WORD	^M<R2,R11>
+	MOVL	4(AP),R11
+	BBC	#F_OUTPUT,FCB_FLAGS(R11),10$
+	PUSHL	R11
+	CALLS	#1,PLIG$$FINISH_LINE
+10$:	CLRL	-(SP)
+	CMPL	(AP),#2
+	BLSS	11$
+	MOVL	8(AP),(SP)
+11$:	PUSHL	R11
+	CALLS	#2,G^PLIG$$ENV_CLOSE
+	MOVAB	FCB_FAB(R11),R2
+	$CLOSE	FAB=R2
+	BICL2	#<1@F_OPEN>!<1@F_EOF>!<1@F_BUSY>!<1@F_BEGUN>!<1@F_REPLIED>!<1@F_READ>!-
+		<1@F_CURRENT>!<1@F_SETBUF>,FCB_FLAGS(R11)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; EXIT_HANDLER: at image exit, FINISH's ON-units first (which may write
+; more, PLIRTL_CONDITION), then every open file closed, so that every
+; file's last line is written however the program ends.
+;
+EXIT_HANDLER:
+	.WORD	^M<R2>
+	CALLS	#0,G^PLIG$$EXIT_FINISH
+	MOVL	FCB_LIST,R2
+10$:	BEQL	90$
+	BBC	#F_OPEN,FCB_FLAGS(R2),20$
+	PUSHL	R2
+	CALLS	#1,CLOSE_FCB
+20$:	MOVL	FCB_NEXT(R2),R2
+	BRB	10$
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$$FINISH_LINE(fcb)
+;
+; Ends an output file's last line, at CLOSE and image exit: a begun line
+; with characters in it is written; a begun empty one (a SKIP's) is not,
+; but the blank lines before it are (govax's choice, Phase 120's,
+; unconfirmed).
+;
+PLIG$$FINISH_LINE::
+	.WORD	^M<R11>
+	MOVL	4(AP),R11
+	BBC	#F_BEGUN,FCB_FLAGS(R11),20$
+	TSTL	FCB_COLUMN(R11)
+	BNEQ	10$
+	DECL	FCB_ADVANCE(R11)	; the blank lines a SKIP asked for
+	BLEQ	20$
+	PUSHL	R11
+	CALLS	#1,PLIG$$WRITE_LINE	; (an empty record after them)
+	BRB	20$
+10$:	PUSHL	R11
+	CALLS	#1,PLIG$$WRITE_LINE
+20$:	BICL2	#<1@F_BEGUN>,FCB_FLAGS(R11)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$$NEW_LINE(fcb, n)
+;
+; Ends the current line and begins the one n lines on (SKIP(n): 0 to
+; print over it), the line number moved by n. A begun line with
+; characters, or any for n 0, is written now, with the advance it had;
+; an empty one's advance is added to (the blank lines a PRN record's
+; control holds). With no line begun (the file's start, A.1), the first
+; line is line n, after n-1 blank ones.
+;
+PLIG$$NEW_LINE::
+	.WORD	^M<R2,R11>
+	MOVL	4(AP),R11
+	BBC	#F_STRING,FCB_FLAGS(R11),1$
+	CALLS	#0,STRING_ERROR		; a string has no next line
+1$:	MOVL	8(AP),R2
+	BBS	#F_BEGUN,FCB_FLAGS(R11),10$
+	BBSS	#F_BEGUN,FCB_FLAGS(R11),5$ ; the first line
+5$:	TSTL	R2
+	BNEQ	6$
+	MOVL	#1,R2			; SKIP(0) at the start: line 1
+6$:	MOVL	R2,FCB_ADVANCE(R11)
+	ADDL2	R2,FCB_LINE(R11)
+	BRB	90$
+	;
+	; A print file's page: a move past its last line, the first since
+	; the page began, goes to the line after it, and is ENDPAGE (17.1.2.1,
+	; 15); the rest of the move is dropped (IBM), and the line number
+	; counts on unless an ON-unit starts a page (A.6).
+	;
+10$:	BBC	#F_PRINT,FCB_FLAGS(R11),20$
+	BBS	#F_ENDPAGE,FCB_FLAGS(R11),20$
+	TSTL	R2
+	BLEQ	20$
+	SUBL3	FCB_LINE(R11),FCB_PAGESIZE(R11),R0 ; the lines left
+	BLSS	20$
+	CMPL	R2,R0
+	BLEQ	20$
+	ADDL3	#1,R0,R2		; to the page's end
+	BSBB	MOVE
+	BBSS	#F_ENDPAGE,FCB_FLAGS(R11),15$
+15$:	PUSHL	#PLI$_ENDPAGE
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,PLIG$$SIGNAL_FILE
+	BRB	90$
+20$:	BSBB	MOVE
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+	;
+	; MOVE: the line number moved by R2, and the line ended: a line with
+	; characters, or any for 0, written now; an empty one's advance added
+	; to.
+	;
+MOVE:	ADDL2	R2,FCB_LINE(R11)
+	TSTL	R2
+	BEQL	30$
+	TSTL	FCB_COLUMN(R11)
+	BNEQ	30$
+	ADDL2	R2,FCB_ADVANCE(R11)	; an empty line: further on
+	RSB
+30$:	PUSHL	R11
+	CALLS	#1,PLIG$$WRITE_LINE
+	MOVL	R2,FCB_ADVANCE(R11)
+	RSB
+
+;
+; PLIG$$NEW_PAGE(fcb)
+;
+; Ends the current line and begins a new page (PAGE, 17.1.2.1): the page
+; number up by one, the line 1. The first output to a file, with no line
+; begun, is on page 1 already (17.2.2).
+;
+PLIG$$NEW_PAGE::
+	.WORD	^M<R11>
+	MOVL	4(AP),R11
+	BBSS	#F_BEGUN,FCB_FLAGS(R11),10$
+	MOVL	#1,FCB_LINE(R11)	; the first output: page 1, line 1
+	MOVL	#1,FCB_ADVANCE(R11)
+	BRB	90$
+10$:	TSTL	FCB_COLUMN(R11)
+	BEQL	20$
+	PUSHL	R11
+	CALLS	#1,PLIG$$WRITE_LINE
+20$:	MOVL	#1,FCB_ADVANCE(R11)	; a form feed before the next
+	BISL2	#<1@F_FF>,FCB_FLAGS(R11)
+	INCL	FCB_PAGE(R11)
+	MOVL	#1,FCB_LINE(R11)
+	BICL2	#<1@F_ENDPAGE>,FCB_FLAGS(R11)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$$WRITE_LINE(fcb)
+;
+; Writes the line in the buffer, FCB_COLUMN characters, as a record with
+; the carriage control its advance asks for, and empties it; the next
+; line advances 1 unless a SKIP or PAGE says otherwise.
+;
+PLIG$$WRITE_LINE::
+	.WORD	^M<R2,R11>
+	MOVL	4(AP),R11
+	MOVL	FCB_ADVANCE(R11),R2
+	BBCC	#F_FF,FCB_FLAGS(R11),305$ ; a new page first?
+	CMPL	R2,#1
+	BGTR	303$
+	MNEGL	#1,R2			; the page's first line: a form feed
+	BRB	305$			;  before it
+303$:	PUSHL	FCB_COLUMN(R11)		; a line further on: the form feed in
+	CLRL	FCB_COLUMN(R11)		;  an empty record first
+	MNEGL	#1,FCB_ADVANCE(R11)
+	PUSHL	R11
+	CALLS	#1,PLIG$$WRITE_LINE
+	MOVL	(SP)+,FCB_COLUMN(R11)
+	DECL	R2
+305$:
+	BBS	#F_PRINT,FCB_FLAGS(R11),306$
+	BRW	40$			; a plain file
+306$:	BBS	#F_FTN,FCB_FLAGS(R11),20$
+	;
+	; PRN: the line feeds before the record (at most 127; more in empty
+	; records before it), or a form feed; a carriage return after.
+	;
+	MOVB	#^X8D,FCB_RHB+1(R11)
+	TSTL	R2
+	BGEQ	10$
+	MOVB	#^X8C,FCB_RHB(R11)	; a new page
+	BRW	80$
+5$:	MOVB	#127,FCB_RHB(R11)	; an empty record, 127 lines on
+	PUSHL	FCB_COLUMN(R11)
+	CLRL	FCB_COLUMN(R11)
+	PUSHL	R11
+	CALLS	#1,PUT_RECORD
+	MOVL	(SP)+,FCB_COLUMN(R11)
+	SUBL2	#127,R2
+10$:	CMPL	R2,#127
+	BGTR	5$
+	MOVB	R2,FCB_RHB(R11)
+	BRB	80$
+	;
+	; FORTRAN carriage control: ' ' a new line, '+' over the last, '1' a
+	; new page; more than one line on, empty records before it. A line
+	; shown in part already (FLUSH_LINE) has the rest written, '+' to go
+	; on where it stopped, or ' ' if a reply typed since ended the line.
+	; With nothing more, a reply ended the line and there is no record;
+	; with no reply (the line ended by SKIP, or the input's end read), an
+	; empty '+' record gives the line the carriage return its '$' left
+	; off, so the next line starts at the margin, not under the line's end.
+	;
+20$:	MOVL	FCB_SHOWN(R11),R1
+	BEQL	21$
+	CMPL	R1,FCB_COLUMN(R11)
+	BLSS	201$
+	BBC	#F_REPLIED,FCB_FLAGS(R11),201$ ; nothing more, no reply: '+'
+	BRW	85$			; nothing more
+201$:	ADDL2	FCB_BUFFER(R11),R1	; the control goes before the rest
+	MOVB	#^A/+/,(R1)
+	BBC	#F_REPLIED,FCB_FLAGS(R11),80$
+	MOVB	#^A/ /,(R1)
+	BRB	80$
+21$:	MOVL	FCB_BUFFER(R11),R1
+	TSTL	R2
+	BNEQ	22$
+	MOVB	#^A/+/,(R1)		; over the last line
+	BRB	80$
+22$:	BGTR	23$
+	MOVB	#^A/1/,(R1)		; a new page
+	BRB	80$
+23$:	MOVB	#^A/ /,(R1)		; a new line
+	BRB	50$
+	;
+	; Plain records: one per line, an empty one per blank line.
+	;
+40$:	TSTL	R2
+	BGTR	50$
+	MOVL	#1,R2
+50$:	DECL	R2			; the blank lines before
+	BLEQ	80$
+	PUSHL	FCB_COLUMN(R11)
+	CLRL	FCB_COLUMN(R11)
+	PUSHL	R11
+	CALLS	#1,PUT_RECORD
+	MOVL	(SP)+,FCB_COLUMN(R11)
+	BRB	50$
+80$:	PUSHL	R11
+	CALLS	#1,PUT_RECORD
+85$:	CLRL	FCB_COLUMN(R11)
+	CLRL	FCB_SHOWN(R11)
+	BICL2	#<1@F_REPLIED>,FCB_FLAGS(R11)
+	MOVL	#1,FCB_ADVANCE(R11)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PUT_RECORD(fcb): $PUT of the buffer's characters past those shown,
+; FCB_SHOWN to FCB_COLUMN (with FTN's byte before them on an FTN file; for
+; an empty record on one, ' '). A failure is the ERROR condition
+; (PLI$_RMSR).
+;
+PUT_RECORD:
+	.WORD	^M<R2,R11>
+	MOVL	4(AP),R11
+	MOVAB	FCB_RAB(R11),R2
+	ADDL3	#1,FCB_BUFFER(R11),RAB$L_RBF(R2)
+	ADDL2	FCB_SHOWN(R11),RAB$L_RBF(R2)
+	SUBW3	FCB_SHOWN(R11),FCB_COLUMN(R11),RAB$W_RSZ(R2)
+	BBC	#F_FTN,FCB_FLAGS(R11),10$
+	DECL	RAB$L_RBF(R2)		; FTN's byte too
+	INCW	RAB$W_RSZ(R2)
+	TSTL	FCB_COLUMN(R11)		; an empty line: ' '
+	BNEQ	10$
+	MOVB	#^A/ /,@FCB_BUFFER(R11)
+10$:	$PUT	RAB=R2
+	BLBS	R0,90$
+	MOVL	R0,FCB_STATUS(R11)
+	MOVL	RAB$L_STV(R2),FCB_STV(R11)
+	PUSHL	#PLI$_RMSR
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,G^PLIG$$FILE_ERROR
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$$FLUSH_LINE(fcb)
+;
+; At the end of a PUT to a terminal written with FTN carriage control
+; (17.2.2: "If the print file is a terminal, the output is written to it
+; at the conclusion of each PUT statement"): the line's characters not yet
+; shown are written and the line left open, so a GET that follows reads on
+; it (A.13). The line's first part has its advance and '$' (a line feed
+; before, nothing after); a later part NUL (as it stands), or '$' if a
+; reply typed since ended the line. A line that prints over the last, or
+; starts a page, waits for its end.
+;
+PLIG$$FLUSH_LINE::
+	.WORD	^M<R2,R3,R11>
+	MOVL	4(AP),R11
+	BBC	#F_BEGUN,FCB_FLAGS(R11),90$
+	MOVL	FCB_SHOWN(R11),R1
+	CMPL	R1,FCB_COLUMN(R11)
+	BGEQ	90$			; nothing new
+	TSTL	R1
+	BNEQ	30$
+	BBS	#F_FF,FCB_FLAGS(R11),90$ ; a page's first line waits
+	MOVL	FCB_ADVANCE(R11),R2	; the line's first part
+	BLEQ	90$
+10$:	DECL	R2			; the blank lines before it
+	BLEQ	20$
+	PUSHL	FCB_COLUMN(R11)
+	CLRL	FCB_COLUMN(R11)
+	PUSHL	R11
+	CALLS	#1,PUT_RECORD
+	MOVL	(SP)+,FCB_COLUMN(R11)
+	BRB	10$
+20$:	MOVB	#^A/$/,@FCB_BUFFER(R11)
+	BRB	40$
+30$:	ADDL3	FCB_BUFFER(R11),R1,R3	; a later part
+	CLRB	(R3)
+	BBC	#F_REPLIED,FCB_FLAGS(R11),40$
+	MOVB	#^A/$/,(R3)
+40$:	PUSHL	R11
+	CALLS	#1,PUT_RECORD
+	MOVL	FCB_COLUMN(R11),FCB_SHOWN(R11)
+	BICL2	#<1@F_REPLIED>,FCB_FLAGS(R11)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; ok = PLIG$$READ_RECORD(fcb, state [, quiet])
+;
+; Reads the file's next line into its buffer (17.2.1), the place in it
+; the start; at a terminal, with the statement's OPTIONS (state, 0 for
+; none: PROMPT's prompt, NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD; 17.1.1.1).
+; At the file's end, or reading on after it (15: "Once the ENDFILE
+; condition is signaled, it remains in effect until the file is closed"),
+; ENDFILE is signaled and R0 is 0 (with quiet 1, the end is only noted,
+; for the next read to signal); otherwise R0 is 1. A line read at a
+; terminal ends any line shown on it, and the next output starts another
+; (MARK_REPLIED).
+;
+ST_CONTROL	= 4			; PLIRTL_STREAM's statement state
+ST_PROMPT	= 80
+CTL_NOECHO	= 8
+CTL_NOFILTER	= 9
+CTL_PURGE	= 10
+
+PLIG$$READ_RECORD::
+	.WORD	^M<R2,R3,R11>
+	MOVL	4(AP),R11
+	BBC	#F_STRING,FCB_FLAGS(R11),2$
+	CALLS	#0,STRING_ERROR		; a string has no next line
+2$:
+	BBC	#F_EOF,FCB_FLAGS(R11),1$
+	BRW	80$
+1$:	MOVAB	FCB_RAB(R11),R2
+	MOVL	FCB_BUFFER(R11),RAB$L_UBF(R2)
+	MOVW	FCB_BUFSIZE(R11),RAB$W_USZ(R2)
+	BICL2	#RAB$M_PMT!RAB$M_RNE!RAB$M_RNF!RAB$M_PTA,RAB$L_ROP(R2)
+	MOVL	8(AP),R3		; the statement's options
+	BEQL	10$
+	MOVL	ST_PROMPT(R3),R0
+	BEQL	5$
+	BISL2	#RAB$M_PMT,RAB$L_ROP(R2)
+	MOVL	DSC$A_POINTER(R0),RAB$L_PBF(R2)
+	MOVB	DSC$W_LENGTH(R0),RAB$B_PSZ(R2)
+5$:	BBC	#CTL_NOECHO,ST_CONTROL(R3),6$
+	BISL2	#RAB$M_RNE,RAB$L_ROP(R2)
+6$:	BBC	#CTL_NOFILTER,ST_CONTROL(R3),7$
+	BISL2	#RAB$M_RNF,RAB$L_ROP(R2)
+7$:	BBCC	#CTL_PURGE,ST_CONTROL(R3),10$ ; the first line read only
+	BISL2	#RAB$M_PTA,RAB$L_ROP(R2)
+10$:	$GET	RAB=R2
+	BLBS	R0,20$
+	CMPL	R0,#RMS$_EOF
+	BEQL	70$
+	MOVL	R0,FCB_STATUS(R11)
+	MOVL	RAB$L_STV(R2),FCB_STV(R11)
+	PUSHL	#PLI$_RMSR
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,PLIG$$FILE_ERROR
+20$:	MOVZWL	RAB$W_RSZ(R2),FCB_RECLEN(R11)
+	CLRL	FCB_COLUMN(R11)
+	BBSS	#F_READ,FCB_FLAGS(R11),30$
+30$:	BBC	#F_TERM,FCB_FLAGS(R11),40$
+	CALLS	#0,PLIG$$MARK_REPLIED
+40$:	MOVL	#1,R0
+	RET
+70$:	BBSS	#F_EOF,FCB_FLAGS(R11),71$
+71$:	BICL2	#<1@F_READ>,FCB_FLAGS(R11)
+	CMPL	(AP),#3			; quiet: the end found, not signaled
+	BLSS	80$			;  (the next read signals it)
+	BLBC	12(AP),80$
+	CLRL	R0
+	RET
+80$:	BICL2	#<1@F_READ>,FCB_FLAGS(R11)
+	PUSHL	#PLI$_ENDFILE
+	PUSHL	FCB_BLOCK(R11)
+	CALLS	#2,PLIG$$SIGNAL_FILE
+	CLRL	R0
+	RET
+
+;
+; STRING_ERROR: a GET STRING or PUT STRING ran past its string's end, or
+; a GET STRING's end came inside a quoted string (17.2.3): the ERROR
+; condition, PLI$_ENDSTRING. It doesn't return (as PLIG$ERROR).
+;
+STRING_ERROR:
+	.WORD	^M<>
+	CLRL	-(SP)			; the cause's $FAO count: 0
+	PUSHL	#PLI$_ENDSTRING
+	CLRL	-(SP)			; ERROR's: 0
+	PUSHL	#PLI$_ERROR
+	CALLS	#4,G^LIB$SIGNAL
+	$EXIT_S	#PLI$_ERROR
+
+;
+; PLIG$$MARK_REPLIED: a line was read at the terminal, and its Return
+; ended the terminal's line (or something else did: a message PL/I's
+; default handling let out, PLIRTL_CONDITION's):
+; every terminal output file with a line shown in part starts its next
+; part on a new line, and needs no '+' to end the line (WRITE_LINE).
+;
+PLIG$$MARK_REPLIED::
+	.WORD	^M<R2>
+	MOVL	FCB_LIST,R2
+10$:	BEQL	90$
+	BBC	#F_TERM,FCB_FLAGS(R2),20$
+	BBC	#F_FTN,FCB_FLAGS(R2),20$
+	TSTL	FCB_SHOWN(R2)
+	BEQL	20$
+	BISL2	#<1@F_REPLIED>,FCB_FLAGS(R2)
+20$:	MOVL	FCB_NEXT(R2),R2
+	BRB	10$
+90$:	RET
+
+;
+; PLIG$$FILE_ERROR(file, cause [, continuable])
+;
+; The ERROR condition for a file (16.5.3's example shows the messages): a
+; signal of PLI$_ERROR, then IOERROR with the file's name, FILENAME with
+; its specification, the cause, and an RMS status the FCB holds (with its
+; STV). ONCODE is the cause (PLIG$ONCODE). Like PLIG$ERROR, it doesn't
+; return: an ON-unit's normal return ends the image with PLI$_ERROR
+; (unconfirmed; the manual calls it "unpredictable"). With continuable 1
+; it does return, for an error 15's ERROR says the program goes on from,
+; a record's size (PHASE-129's A.2).
+;
+PLIG$$FILE_ERROR::
+	.WORD	^M<R2,R4,R5,R10,R11>
+	MOVL	4(AP),R10		; the block
+	MOVAB	FB_NAME(R10),R0		; FILENAME: the name tried, or the
+	MOVL	FB_FCB(R10),R11		;  constant's
+	BEQL	5$
+	BICL2	#<1@F_BUSY>,FCB_FLAGS(R11) ; ON-units may use the file
+	MOVAB	FCB_TITLE(R11),R0
+5$:	PUSHL	R0
+	CALLS	#1,NAME_DESCRIPTOR
+	MOVQ	R0,-(SP)
+	MOVL	SP,R4
+	PUSHAB	FB_NAME(R10)		; IOERROR: the file's name
+	CALLS	#1,NAME_DESCRIPTOR
+	MOVQ	R0,-(SP)
+	MOVL	SP,R5
+	MOVL	#11,R2			; the arguments, without an RMS status
+	TSTL	R11
+	BEQL	10$
+	MOVL	FCB_STATUS(R11),R0	; an RMS status: last, with its STV
+	BEQL	10$
+	PUSHL	FCB_STV(R11)
+	PUSHL	R0
+	ADDL2	#2,R2
+10$:	CLRL	-(SP)			; the cause's $FAO count: 0
+	PUSHL	8(AP)			; the cause
+	PUSHL	DSC$A_POINTER(R4)	; FILENAME, by !AD
+	MOVZWL	DSC$W_LENGTH(R4),-(SP)
+	PUSHL	#2
+	PUSHL	#PLI$_FILENAME
+	PUSHL	DSC$A_POINTER(R5)	; IOERROR, by !AD
+	MOVZWL	DSC$W_LENGTH(R5),-(SP)
+	PUSHL	#2
+	PUSHL	#PLI$_IOERROR
+	CLRL	-(SP)			; ERROR's $FAO count: 0
+	PUSHL	#PLI$_ERROR
+	ADDL2	#1,R2
+	CALLS	R2,G^LIB$SIGNAL
+	CMPL	(AP),#3			; an ON-unit ended normally: back to
+	BLSS	20$			;  the statement, if it may go on
+	BLBC	12(AP),20$
+	MOVL	#SS$_NORMAL,R0
+	RET
+20$:	$EXIT_S	#PLI$_ERROR
+
+;
+; PLIG$$SIGNAL_FILE(file, condition [, key])
+;
+; Signals a file's condition, ENDFILE, ENDPAGE, or NAME (UNDEFINEDFILE is
+; FAIL's): the value, then the file's name for ONFILE, its cell for an
+; ON-unit's match, no flags, and the key, a descriptor's address, if it is
+; given (NAME's bad assignment, for DATAFIELD: PLIRTL_DATA), else 0
+; (PLIRTL_CONDITION's S_ fields). The file
+; isn't busy while it is signaled, so an ON-unit may use it (A.4).
+; Returns when an ON-unit, or the default handling, does.
+;
+PLIG$$SIGNAL_FILE::
+	.WORD	^M<R2,R10,R11>
+	MOVL	4(AP),R10
+	MOVL	FB_FCB(R10),R11
+	BICL2	#<1@F_BUSY>,FCB_FLAGS(R11)
+	PUSHAB	FB_NAME(R10)		; the name's descriptor, for ONFILE
+	CALLS	#1,NAME_DESCRIPTOR
+	MOVQ	R0,-(SP)
+	MOVL	SP,R2
+	CLRL	-(SP)			; the key: none, or the one given
+	CMPL	(AP),#3
+	BLSS	5$
+	MOVL	12(AP),(SP)
+5$:	CLRL	-(SP)			; no flags
+	PUSHL	R10			; the cell
+	PUSHL	R2			; the name: its descriptor, and by !AD
+	PUSHL	DSC$A_POINTER(R2)	;  (PLIRTL_CONDITION's S_ fields)
+	MOVZWL	DSC$W_LENGTH(R2),-(SP)
+	PUSHL	#6
+	PUSHL	8(AP)
+	CALLS	#8,G^LIB$SIGNAL
+	BISL2	#<1@F_BUSY>,FCB_FLAGS(R11)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+	.END

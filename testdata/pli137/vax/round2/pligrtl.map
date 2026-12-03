@@ -1,0 +1,734 @@
+
+PLIGRTL                                                          2-DEC-2026 10:06        Linker V11-39                    Page    1
+
+                                             +------------------------+
+                                             ! Object Module Synopsis !
+                                             +------------------------+
+
+Module Name     Ident              Bytes      File                                Creation Date      Creator
+-----------     -----              -----      -----                               -------------      -------
+PLIRTL_VECTOR   V1.0                  696 DUA1:[PLIGRTL]PLIRTL_VECTOR.OBJ;1     2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_CONTROL  V1.0                  490 DUA1:[PLIGRTL]PLIRTL_CONTROL.OBJ;1    2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_STREAM   V1.0                 1647 DUA1:[PLIGRTL]PLIRTL_STREAM.OBJ;1     2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_CONVERT  V1.0                 2794 DUA1:[PLIGRTL]PLIRTL_CONVERT.OBJ;1    2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_BITS     V1.0                  500 DUA1:[PLIGRTL]PLIRTL_BITS.OBJ;1       2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_PICTURE  V1.0                  504 DUA1:[PLIGRTL]PLIRTL_PICTURE.OBJ;1    2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_STRING   V1.0                  771 DUA1:[PLIGRTL]PLIRTL_STRING.OBJ;1     2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_STORAGE  V1.0                  100 DUA1:[PLIGRTL]PLIRTL_STORAGE.OBJ;1    2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_CONDITION               
+                V1.0                 3158 DUA1:[PLIGRTL]PLIRTL_CONDITION.OBJ;1  2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_GOTO     V1.0                   98 DUA1:[PLIGRTL]PLIRTL_GOTO.OBJ;1       2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_FILE     V1.0                 3612 DUA1:[PLIGRTL]PLIRTL_FILE.OBJ;1       2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_PRINT    V1.0                  141 DUA1:[PLIGRTL]PLIRTL_PRINT.OBJ;1      2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_GETLIST  V1.0                  767 DUA1:[PLIGRTL]PLIRTL_GETLIST.OBJ;1    2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_EDIT     V1.0                 2653 DUA1:[PLIGRTL]PLIRTL_EDIT.OBJ;1       2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_RECORD   V1.0                 4044 DUA1:[PLIGRTL]PLIRTL_RECORD.OBJ;1     2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_ENV      V1.0                 2800 DUA1:[PLIGRTL]PLIRTL_ENV.OBJ;1        2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_FILEBIF  V1.0                 1813 DUA1:[PLIGRTL]PLIRTL_FILEBIF.OBJ;1    2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_DATA     V1.0                 1219 DUA1:[PLIGRTL]PLIRTL_DATA.OBJ;1       2-DEC-2026 10:06  VAX MACRO V5.4-3
+PLIRTL_COMPLEX  V1.0                 1103 DUA1:[PLIGRTL]PLIRTL_COMPLEX.OBJ;1    2-DEC-2026 10:06  VAX MACRO V5.4-3
+MTH$MSGDEF      X-2                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 14:01  Message T02-12
+SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
+LIBRTL          V06-001                 0 SYS$COMMON:[SYSLIB]LIBRTL.EXE;1      24-NOV-1996 19:04  Linker V11-38
+MTHRTL          VMS V6-002              0 SYS$COMMON:[SYSLIB]MTHRTL.EXE;1      24-NOV-1996 19:06  Linker V11-38
+PLIRTL          V05-005                 0 SYS$COMMON:[SYSLIB]PLIRTL.EXE;1      24-NOV-1996 19:08  Linker V11-38
+
+                                     +---------------------------------------+
+                                     ! Module Relocatable Reference Synopsis !
+                                     +---------------------------------------+
+
+Module Name                        Number  Module Name                        Number  Module Name                        Number
+-----------                        ------  -----------                        ------  -----------                        ------
+PLIRTL_VECTOR                           1  PLIRTL_CONTROL                          8  PLIRTL_STREAM                          17  
+PLIRTL_CONVERT                         18  PLIRTL_BITS                             5  PLIRTL_PICTURE                          7  
+PLIRTL_STRING                          13  PLIRTL_STORAGE                          3  PLIRTL_CONDITION                       23  
+PLIRTL_GOTO                             3  PLIRTL_FILE                            25  PLIRTL_PRINT                            6  
+PLIRTL_GETLIST                          8  PLIRTL_EDIT                            15  PLIRTL_RECORD                          16  
+PLIRTL_ENV                              9  PLIRTL_FILEBIF                          8  PLIRTL_DATA                             9  
+PLIRTL_COMPLEX                         14  
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    2
+
+                                             +------------------------+
+                                             ! Image Section Synopsis !
+                                             +------------------------+
+
+   Cluster      Type Pages   Base Addr  Disk VBN PFC Protection and Paging      Global Sec. Name   Match     Majorid   Minorid
+   -------      ---- -----   ---------  -------- --- ---------------------      ----------------   -----     -------   -------
+
+PLIRTL_VECTOR      3     2    00000000-R        2   0 READ ONLY     
+
+DEFAULT_CLUSTER    3     7    00000400-R        4   0 READ ONLY     
+                   3    48    00001200-R       11   0 READ ONLY     
+                   4     1    00007200-R       59   0 READ WRITE   COPY ON REF
+                   2     1    00007400-R       60   0 READ WRITE   FIXUP VECTORS
+
+LIBRTL             3   264    00000000-R        0   0 READ ONLY                  LIBRTL_001       LESS/EQUAL        1        14
+                   4    15    00021000-R        0   0 READ WRITE   DEMAND ZERO   LIBRTL_002       LESS/EQUAL        1        14
+
+MTHRTL             3   337    00000000-R        0   0 READ ONLY                  MTHRTL_001       LESS/EQUAL      129     32781
+                   2     1    0002A200-R        0   0 READ WRITE   FIXUP VECTORS MTHRTL_002       LESS/EQUAL      129     32781
+
+PLIRTL             3    80    00000000-R        0   0 READ ONLY                  PLIRTL_001       LESS/EQUAL        1       201
+                   4     1    0000A000-R        0   0 READ WRITE   COPY ON REF   PLIRTL_002       LESS/EQUAL        1       201
+                   4     1  P-0000A200-R        0   0 READ WRITE   COPY ON REF   PLIRTL_003       LESS/EQUAL        1       201
+                   2     1    0000A400-R        0   0 READ WRITE   FIXUP VECTORS PLIRTL_004       LESS/EQUAL        1       201
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! R  - Relocatable   !
+		! P  - Protected     !
+		+--------------------+
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    3
+
+                                            +--------------------------+
+                                            ! Program Section Synopsis !
+                                            +--------------------------+
+
+Psect Name      Module Name       Base     End           Length            Align                 Attributes
+----------      -----------       ----     ---           ------            -----                 ----------
+
+$$PLIG_VECTOR                   00000000 000002B7 000002B8 (        696.) PAGE  9   PIC,USR,CON,REL,GBL,  SHR,  EXE,  RD,NOWRT,NOVEC
+                PLIRTL_VECTOR   00000000 000002B7 000002B8 (        696.) PAGE  9
+
+$PLIG_PDATA                     00000400 00001176 00000D77 (       3447.) LONG  2   PIC,USR,CON,REL,LCL,  SHR,NOEXE,  RD,NOWRT,NOVEC
+                PLIRTL_CONTROL  00000400 0000045B 0000005C (         92.) LONG  2
+                PLIRTL_STREAM   0000045C 00000463 00000008 (          8.) LONG  2
+                PLIRTL_CONVERT  00000464 00000489 00000026 (         38.) LONG  2
+                PLIRTL_PICTURE  0000048C 0000049F 00000014 (         20.) LONG  2
+                PLIRTL_CONDITION                       
+                                000004A0 000006DE 0000023F (        575.) LONG  2
+                PLIRTL_FILE     000006E0 00000848 00000169 (        361.) LONG  2
+                PLIRTL_RECORD   0000084C 000009DF 00000194 (        404.) LONG  2
+                PLIRTL_ENV      000009E0 00000E20 00000441 (       1089.) LONG  2
+                PLIRTL_FILEBIF  00000E24 00001176 00000353 (        851.) LONG  2
+
+$PLIG_CODE                      00001200 00007106 00005F07 (      24327.) LONG  2   PIC,USR,CON,REL,LCL,  SHR,  EXE,  RD,NOWRT,NOVEC
+                PLIRTL_CONTROL  00001200 0000138D 0000018E (        398.) LONG  2
+                PLIRTL_STREAM   00001390 00001966 000005D7 (       1495.) LONG  2
+                PLIRTL_CONVERT  00001968 00002321 000009BA (       2490.) LONG  2
+                PLIRTL_BITS     00002324 00002517 000001F4 (        500.) LONG  2
+                PLIRTL_PICTURE  00002518 000026FB 000001E4 (        484.) LONG  2
+                PLIRTL_STRING   000026FC 000029FE 00000303 (        771.) LONG  2
+                PLIRTL_STORAGE  00002A00 00002A63 00000064 (        100.) LONG  2
+                PLIRTL_CONDITION                       
+                                00002A64 0000345E 000009FB (       2555.) LONG  2
+                PLIRTL_GOTO     00003460 000034C1 00000062 (         98.) LONG  2
+                PLIRTL_FILE     000034C4 0000415A 00000C97 (       3223.) LONG  2
+                PLIRTL_PRINT    0000415C 000041E8 0000008D (        141.) LONG  2
+                PLIRTL_GETLIST  000041EC 000044E6 000002FB (        763.) LONG  2
+                PLIRTL_EDIT     000044E8 00004F44 00000A5D (       2653.) LONG  2
+                PLIRTL_RECORD   00004F48 00005D7F 00000E38 (       3640.) LONG  2
+                PLIRTL_ENV      00005D80 0000642E 000006AF (       1711.) LONG  2
+                PLIRTL_FILEBIF  00006430 000067F1 000003C2 (        962.) LONG  2
+                PLIRTL_DATA     000067F4 00006CB6 000004C3 (       1219.) LONG  2
+                PLIRTL_COMPLEX  00006CB8 00007106 0000044F (       1103.) LONG  2
+
+$PLIG_DATA                      00007200 000073D7 000001D8 (        472.) LONG  2   PIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                PLIRTL_STREAM   00007200 0000728F 00000090 (        144.) LONG  2
+                PLIRTL_CONVERT  00007290 00007399 0000010A (        266.) LONG  2
+                PLIRTL_CONDITION                       
+                                0000739C 000073B7 0000001C (         28.) LONG  2
+                PLIRTL_FILE     000073B8 000073D3 0000001C (         28.) LONG  2
+                PLIRTL_GETLIST  000073D4 000073D7 00000004 (          4.) LONG  2
+
+PLI$GL_RT_CBLK                  0000A060 0000A127 000000C8 (        200.) BYTE  0   PIC,USR,OVR,REL,GBL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                PLIRTL          0000A060 0000A060 00000000 (          0.) BYTE  0
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    4
+
+                                                +-----------------+
+                                                ! Symbols By Name !
+                                                +-----------------+
+
+Symbol                          Value       Symbol                          Value       Symbol                          Value       
+------                          -----       ------                          -----       ------                          -----       
+CALL_UNIT                       00002BE6-R                                              PLI$_INCRETURN                  001E827C    
+COMPLEX_FROM_TEXT               00001F0F-R                                              PLI$_INTERNAL                   001E83CC    
+GOTO_HANDLER                    0000348B-R                                              PLI$_INVBKTSIZ                  001E8223    
+LIB$FREE_VM                     00007470-RX                                             PLI$_INVBLKSIZ                  001E821B    
+LIB$GET_VM                      00007474-RX                                             PLI$_INVDATYP                   001E80EB    
+LIB$SIGNAL                      0000746C-RX                                             PLI$_INVDFNAM                   001E80F3    
+LIB$STOP                        00007468-RX                                             PLI$_INVEXTSIZ                  001E822B    
+MTH$HATAN2                      0000748C-RX                                             PLI$_INVFORGKEY                 001E8113    
+MTH$HCOSH                       00007490-RX                                             PLI$_INVFORMAT                  001E8173    
+MTH$HEXP                        00007494-RX                                             PLI$_INVFXCSIZ                  001E8233    
+MTH$HLOG                        00007498-RX                                             PLI$_INVINDNUM                  001E81B3    
+MTH$HSINCOS                     0000749C-RX                                             PLI$_INVMAXREC                  001E82EB    
+MTH$HSINH                       000074A0-RX                                             PLI$_INVMLTBLK                  001E8203    
+MTH$HSQRT                       000074A4-RX                                             PLI$_INVMLTBUF                  001E820B    
+MTH$_FLOOVEMAT                  001682C4                                                PLI$_INVOWNGRP                  001E824B    
+MTH$_FLOUNDMAT                  001682CC                                                PLI$_INVOWNMEM                  001E8253    
+NESTED_HANDLER                  00002D0B-R                                              PLI$_INVPROT                    001E81FB    
+OTS$$CVT_D_T_R8                 0000744C-RX                                             PLI$_INVRTVPTR                  001E81EB    
+OTS$$CVT_F_T_R8                 00007448-RX                                             PLI$_INVSKIP                    001E8283    
+OTS$$CVT_G_T_R8                 00007454-RX                                             PLI$_IOERROR                    001E81A3    
+OTS$$CVT_H_T_R8                 00007450-RX                                             PLI$_KEY                        001E8024    
+OTS$CVT_T_D                     00007464-RX                                             PLI$_LABELRANGE                 001E82E4    
+OTS$CVT_T_F                     00007458-RX                                             PLI$_LINESIZE                   001E806B    
+OTS$CVT_T_G                     00007460-RX                                             PLI$_NAME                       001E832C    
+OTS$CVT_T_H                     0000745C-RX                                             PLI$_NOCURREC                   001E80DB    
+OTS$POWCC                       00007480-RX                                             PLI$_NOFROM                     001E80E3    
+OTS$POWCDCD_R3                  00007484-RX                                             PLI$_NOKEY                      001E80B3    
+OTS$POWCGCG_R3                  00007488-RX                                             PLI$_NOSELECT                   001E830C    
+PLI$_ANYCOND                    001E8034                                                PLI$_NOSHARE                    001E81F3    
+PLI$_CNVERR                     001E815B                                                PLI$_NOTINDEXED                 001E8193    
+PLI$_CONAPPSUP                  001E80FB                                                PLI$_NOTINPUT                   001E816B    
+PLI$_CONATTR                    001E805B                                                PLI$_NOTKEYD                    001E80A3    
+PLI$_CONBLOKIO                  001E81E3                                                PLI$_NOTOUT                     001E814B    
+PLI$_CONENVOPT                  001E823B                                                PLI$_NOTPRINT                   001E81AB    
+PLI$_CONFIXLEN                  001E8213                                                PLI$_NOTREC                     001E80BB    
+PLI$_CONPRINTCR                 001E8243                                                PLI$_NOTSQL                     001E80C3    
+PLI$_CONPRTFRM                  001E810B                                                PLI$_NOTSTREAM                  001E8153    
+PLI$_CONVFILE                   001E83D3                                                PLI$_NOTUPDATE                  001E812B    
+PLI$_CREINDEX                   001E8273                                                PLI$_NOVIRMEM                   001E807B    
+PLI$_CVTPICERR                  001E81DB                                                PLI$_ONSOURCE                   001E83DB    
+PLI$_ENDFILE                    001E8014                                                PLI$_OPEN                       001E80CB    
+PLI$_ENDPAGE                    001E8008                                                PLI$_PAGESIZE                   001E8073    
+PLI$_ENDSTRING                  001E8263                                                PLI$_READOUT                    001E811B    
+PLI$_ENVPARM                    001E825B                                                PLI$_RECID                      001E81BB    
+PLI$_ERROR                      001E802C                                                PLI$_RECORD                     001E8123    
+PLI$_FILENAME                   001E81D3                                                PLI$_RECURSIO                   001E8143    
+PLI$_FINISH                     001E8049                                                PLI$_RMSF                       001E808B    
+PLI$_FIXOVF                     001E8044                                                PLI$_RMSR                       001E8093    
+PLI$_FXCSIZ                     001E81C3                                                PLI$_SUBRANGE                   001E828B    
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    5
+
+
+Symbol                          Value       Symbol                          Value       Symbol                          Value       
+------                          -----       ------                          -----       ------                          -----       
+PLI$_SUBRANGE1                  001E8293                                                PLIG$BIT_OP                     000023E9-RU 
+PLI$_SUBRANGE2                  001E829B                                                PLIG$CHABS                      00006E16-RU 
+PLI$_SUBRANGE3                  001E82A3                                                PLIG$CHCOS                      00006F9D-RU 
+PLI$_SUBRANGE4                  001E82AB                                                PLIG$CHEXP                      00006F11-RU 
+PLI$_SUBRANGE5                  001E82B3                                                PLIG$CHLOG                      00006F4A-RU 
+PLI$_SUBRANGE6                  001E82BB                                                PLIG$CHPOW                      0000709F-RU 
+PLI$_SUBRANGE7                  001E82C3                                                PLIG$CHPOWJ                     00006FF4-RU 
+PLI$_SUBRANGE8                  001E82CB                                                PLIG$CHSIN                      00006F8A-RU 
+PLI$_SUBSTR2                    001E82D3                                                PLIG$CHSQRT                     00006E7C-RU 
+PLI$_SUBSTR3                    001E82DB                                                PLIG$CLOSE                      00003BE3-RU 
+PLI$_TITLE                      001E8083                                                PLIG$COPY                       000027ED-RU 
+PLI$_UNDFILE                    001E801C                                                PLIG$CPOWD                      00006CD9-RU 
+PLI$_VAXCOND                    001E8000                                                PLIG$CPOWF                      00006CB8-RU 
+PLI$_WRITEIN                    001E8133                                                PLIG$CPOWG                      00006D2C-RU 
+PLI$_ZERODIV                    001E803C                                                PLIG$CPOWH                      00006D05-RU 
+PLIG$$COMPLEX_TEXT              00001E2C-R                                              PLIG$CVT_BITS_TEXT              00002030-RU 
+PLIG$$CONVERSION                000032F2-R                                              PLIG$CVT_BITS_TO_L              00001FCA-RU 
+PLIG$$DATA_NAME                 00006823-R                                              PLIG$CVT_FP                     000019DA-RU 
+PLIG$$DEFAULT_PAGE              000041D4-R                                              PLIG$CVT_FROM_TEXT              00001C2F-RU 
+PLIG$$EDIT_NUMBER               00001A93-R                                              PLIG$CVT_L_TO_BITS              00001FF2-RU 
+PLIG$$ENV_AFTER                 000062F8-R                                              PLIG$CVT_PF                     00001968-RU 
+PLIG$$ENV_CLOSE                 0000639B-R                                              PLIG$CVT_TEXT                   00001BC2-RU 
+PLIG$$ENV_MERGE                 00005D80-R                                              PLIG$CVT_TEXT_BITS              00002073-RU 
+PLIG$$ENV_PREPARE               00005FDB-R                                              PLIG$DATAFIELD                  00003274-RU 
+PLIG$$ENV_VALUE                 00005FBF-R                                              PLIG$DATE                       000012E6-RU 
+PLIG$$EXIT_FINISH               00003040-R                                              PLIG$DATETIME                   0000134B-RU 
+PLIG$$FIELD_BITS                00004499-R                                              PLIG$DELETE                     000052C5-RU 
+PLIG$$FIELD_BUFFER              00004463-R                                              PLIG$DISPLAY                    00006430-RU 
+PLIG$$FIELD_FILE                00004228-R                                              PLIG$DIVCH                      00006DC9-RU 
+PLIG$$FILE_ERROR                00004074-R                                              PLIG$ERROR                      00001231-RU 
+PLIG$$FINISH_LINE               00003C72-R                                              PLIG$EXTEND                     0000668D-RU 
+PLIG$$FLUSH_LINE                00003ECA-R                                              PLIG$FINISH                     00003005-RU 
+PLIG$$GET_EDIT                  00004D30-R                                              PLIG$FLUSH                      000066C0-RU 
+PLIG$$HANDLER_ENTRY             000000F8-R                                              PLIG$FREE                       00002A37-RU 
+PLIG$$IMPLICIT_OPEN             00003501-R                                              PLIG$GOTO                       00003460-RU 
+PLIG$$INDEX_OPEN                0000561C-R                                              PLIG$HANDLER                    00002AFD-RU 
+PLIG$$LOAD_KEY                  0000568C-R                                              PLIG$INDEX                      000026FC-RU 
+PLIG$$MAIN_ENTRY                00000128-R                                              PLIG$INDEXR                     00002950-RU 
+PLIG$$MARK_REPLIED              0000404C-R                                              PLIG$IO_BEGIN                   00001390-RU 
+PLIG$$NEW_LINE                  00003CA7-R                                              PLIG$IO_DATA_NAME               00006CA1-RU 
+PLIG$$NEW_PAGE                  00003D36-R                                              PLIG$IO_END                     00001584-RU 
+PLIG$$PUT_EDIT                  0000483E-R                                              PLIG$IO_GET                     000041EC-RU 
+PLIG$$READ_RECORD               00003F32-R                                              PLIG$IO_GET_NAME                000068A3-RU 
+PLIG$$SIGNAL_FILE               0000410D-R                                              PLIG$IO_PUT                     000014E6-RU 
+PLIG$$SKIP_INPUT                000044B5-R                                              PLIG$IO_PUT_NAME                000067F4-RU 
+PLIG$$TO_LINE                   0000415C-R                                              PLIG$LINENO                     00004197-RU 
+PLIG$$UNWIND_TO                 00002C87-R                                              PLIG$MAIN_HANDLER               00002E30-RU 
+PLIG$$WRITE_LINE                00003D78-R                                              PLIG$NEXT_VOLUME                000066EC-RU 
+PLIG$ALLOCATE                   00002A00-RU                                             PLIG$ON                         00002A64-RU 
+PLIG$BIT_ANY                    000024C6-RU                                             PLIG$ONCHAR                     000033B3-RU 
+PLIG$BIT_CMP                    00002468-RU                                             PLIG$ONCODE                     00003107-RU 
+PLIG$BIT_MOVE                   00002324-RU                                             PLIG$ONFILE                     000031C8-RU 
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    6
+
+
+Symbol                          Value       Symbol                          Value       Symbol                          Value       
+------                          -----       ------                          -----       ------                          -----       
+PLIG$ONKEY                      000031D2-RU                                             SYS$REWIND                      7FFEE210    
+PLIG$ONSOURCE                   000033AD-RU                                             SYS$SETDFPROT                   7FFEE258    
+PLIG$OPEN                       000034C4-RU                                             SYS$SPACE                       7FFEE218    
+PLIG$PAGENO                     000041A8-RU                                             SYS$TRNLNM                      7FFEE490    
+PLIG$PIC_EDIT                   00002518-RU                                             SYS$UNWIND                      7FFEE070    
+PLIG$PIC_VALID                  0000257A-RU                                             SYS$UPDATE                      7FFEE1A0    
+PLIG$PIC_VALUE                  0000254A-RU                                             SYS$WRITE                       7FFEE1B0    
+PLIG$PUT_BEGIN                  00001875-RU                                             WALK_FRAMES                     00002D53-R  
+PLIG$PUT_END                    000018B0-RU                                             
+PLIG$PUT_ITEM                   0000189F-RU                                             
+PLIG$READ                       00004F48-RU                                             
+PLIG$RESIGNAL                   000030E3-RU                                             
+PLIG$REVERSE                    00002931-RU                                             
+PLIG$REVERT                     00002ADF-RU                                             
+PLIG$REWIND                     00006703-RU                                             
+PLIG$REWRITE                    00005229-RU                                             
+PLIG$SEARCH                     0000276D-RU                                             
+PLIG$SEARCHR                    00002987-RU                                             
+PLIG$SET_ONCHAR                 0000340F-RU                                             
+PLIG$SET_ONSOURCE               000033F4-RU                                             
+PLIG$SET_PAGENO                 000041B9-RU                                             
+PLIG$SPACEBLOCK                 0000674B-RU                                             
+PLIG$STOP                       0000121F-RU                                             
+PLIG$TALLY                      000029D0-RU                                             
+PLIG$TIME                       00001312-RU                                             
+PLIG$TRANSLATE                  0000283B-RU                                             
+PLIG$TRIM                       000028BC-RU                                             
+PLIG$VERIFY                     00002791-RU                                             
+PLIG$VERIFYR                    0000298E-RU                                             
+PLIG$VERSION                    00001200-RU                                             
+PLIG$WRITE                      0000510B-RU                                             
+SYS$CLOSE                       7FFEE1B8                                                
+SYS$CONNECT                     7FFEE1C0                                                
+SYS$CREATE                      7FFEE1C8                                                
+SYS$DCLEXH                      7FFEDEF0                                                
+SYS$DELETE                      7FFEE168                                                
+SYS$DISPLAY                     7FFEE1D8                                                
+SYS$EXIT                        7FFEDF40                                                
+SYS$EXTEND                      7FFEE1E8                                                
+SYS$FIND                        7FFEE170                                                
+SYS$FLUSH                       7FFEE1F0                                                
+SYS$FREE                        7FFEE178                                                
+SYS$GET                         7FFEE180                                                
+SYS$GETDVIW                     7FFEE418                                                
+SYS$GETJPIW                     7FFEE420                                                
+SYS$IMGSTA                      7FFEDF68                                                
+SYS$NUMTIM                      7FFEDFB8                                                
+SYS$OPEN                        7FFEE208                                                
+SYS$PARSE                       7FFEE230                                                
+SYS$PUT                         7FFEE188                                                
+SYS$PUTMSG                      7FFEE0E0                                                
+SYS$READ                        7FFEE190                                                
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    7
+
+                                                +------------------+
+                                                ! Symbols By Value !
+                                                +------------------+
+
+Value                                   Symbols...
+-----                                   ----------
+000000F8      R-PLIG$$HANDLER_ENTRY
+00000128      R-PLIG$$MAIN_ENTRY   
+00001200      R-PLIG$VERSION       
+0000121F      R-PLIG$STOP          
+00001231      R-PLIG$ERROR         
+000012E6      R-PLIG$DATE          
+00001312      R-PLIG$TIME          
+0000134B      R-PLIG$DATETIME      
+00001390      R-PLIG$IO_BEGIN      
+000014E6      R-PLIG$IO_PUT        
+00001584      R-PLIG$IO_END        
+00001875      R-PLIG$PUT_BEGIN     
+0000189F      R-PLIG$PUT_ITEM      
+000018B0      R-PLIG$PUT_END       
+00001968      R-PLIG$CVT_PF        
+000019DA      R-PLIG$CVT_FP        
+00001A93      R-PLIG$$EDIT_NUMBER  
+00001BC2      R-PLIG$CVT_TEXT      
+00001C2F      R-PLIG$CVT_FROM_TEXT 
+00001E2C      R-PLIG$$COMPLEX_TEXT 
+00001F0F      R-COMPLEX_FROM_TEXT  
+00001FCA      R-PLIG$CVT_BITS_TO_L 
+00001FF2      R-PLIG$CVT_L_TO_BITS 
+00002030      R-PLIG$CVT_BITS_TEXT 
+00002073      R-PLIG$CVT_TEXT_BITS 
+00002324      R-PLIG$BIT_MOVE      
+000023E9      R-PLIG$BIT_OP        
+00002468      R-PLIG$BIT_CMP       
+000024C6      R-PLIG$BIT_ANY       
+00002518      R-PLIG$PIC_EDIT      
+0000254A      R-PLIG$PIC_VALUE     
+0000257A      R-PLIG$PIC_VALID     
+000026FC      R-PLIG$INDEX         
+0000276D      R-PLIG$SEARCH        
+00002791      R-PLIG$VERIFY        
+000027ED      R-PLIG$COPY          
+0000283B      R-PLIG$TRANSLATE     
+000028BC      R-PLIG$TRIM          
+00002931      R-PLIG$REVERSE       
+00002950      R-PLIG$INDEXR        
+00002987      R-PLIG$SEARCHR       
+0000298E      R-PLIG$VERIFYR       
+000029D0      R-PLIG$TALLY         
+00002A00      R-PLIG$ALLOCATE      
+00002A37      R-PLIG$FREE          
+00002A64      R-PLIG$ON            
+00002ADF      R-PLIG$REVERT        
+00002AFD      R-PLIG$HANDLER       
+00002BE6      R-CALL_UNIT          
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    8
+
+
+Value                                   Symbols...
+-----                                   ----------
+00002C87      R-PLIG$$UNWIND_TO    
+00002D0B      R-NESTED_HANDLER     
+00002D53      R-WALK_FRAMES        
+00002E30      R-PLIG$MAIN_HANDLER  
+00003005      R-PLIG$FINISH        
+00003040      R-PLIG$$EXIT_FINISH  
+000030E3      R-PLIG$RESIGNAL      
+00003107      R-PLIG$ONCODE        
+000031C8      R-PLIG$ONFILE        
+000031D2      R-PLIG$ONKEY         
+00003274      R-PLIG$DATAFIELD     
+000032F2      R-PLIG$$CONVERSION   
+000033AD      R-PLIG$ONSOURCE      
+000033B3      R-PLIG$ONCHAR        
+000033F4      R-PLIG$SET_ONSOURCE  
+0000340F      R-PLIG$SET_ONCHAR    
+00003460      R-PLIG$GOTO          
+0000348B      R-GOTO_HANDLER       
+000034C4      R-PLIG$OPEN          
+00003501      R-PLIG$$IMPLICIT_OPEN
+00003BE3      R-PLIG$CLOSE         
+00003C72      R-PLIG$$FINISH_LINE  
+00003CA7      R-PLIG$$NEW_LINE     
+00003D36      R-PLIG$$NEW_PAGE     
+00003D78      R-PLIG$$WRITE_LINE   
+00003ECA      R-PLIG$$FLUSH_LINE   
+00003F32      R-PLIG$$READ_RECORD  
+0000404C      R-PLIG$$MARK_REPLIED 
+00004074      R-PLIG$$FILE_ERROR   
+0000410D      R-PLIG$$SIGNAL_FILE  
+0000415C      R-PLIG$$TO_LINE      
+00004197      R-PLIG$LINENO        
+000041A8      R-PLIG$PAGENO        
+000041B9      R-PLIG$SET_PAGENO    
+000041D4      R-PLIG$$DEFAULT_PAGE 
+000041EC      R-PLIG$IO_GET        
+00004228      R-PLIG$$FIELD_FILE   
+00004463      R-PLIG$$FIELD_BUFFER 
+00004499      R-PLIG$$FIELD_BITS   
+000044B5      R-PLIG$$SKIP_INPUT   
+0000483E      R-PLIG$$PUT_EDIT     
+00004D30      R-PLIG$$GET_EDIT     
+00004F48      R-PLIG$READ          
+0000510B      R-PLIG$WRITE         
+00005229      R-PLIG$REWRITE       
+000052C5      R-PLIG$DELETE        
+0000561C      R-PLIG$$INDEX_OPEN   
+0000568C      R-PLIG$$LOAD_KEY     
+00005D80      R-PLIG$$ENV_MERGE    
+00005FBF      R-PLIG$$ENV_VALUE    
+00005FDB      R-PLIG$$ENV_PREPARE  
+000062F8      R-PLIG$$ENV_AFTER    
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page    9
+
+
+Value                                   Symbols...
+-----                                   ----------
+0000639B      R-PLIG$$ENV_CLOSE    
+00006430      R-PLIG$DISPLAY       
+0000668D      R-PLIG$EXTEND        
+000066C0      R-PLIG$FLUSH         
+000066EC      R-PLIG$NEXT_VOLUME   
+00006703      R-PLIG$REWIND        
+0000674B      R-PLIG$SPACEBLOCK    
+000067F4      R-PLIG$IO_PUT_NAME   
+00006823      R-PLIG$$DATA_NAME    
+000068A3      R-PLIG$IO_GET_NAME   
+00006CA1      R-PLIG$IO_DATA_NAME  
+00006CB8      R-PLIG$CPOWF         
+00006CD9      R-PLIG$CPOWD         
+00006D05      R-PLIG$CPOWH         
+00006D2C      R-PLIG$CPOWG         
+00006DC9      R-PLIG$DIVCH         
+00006E16      R-PLIG$CHABS         
+00006E7C      R-PLIG$CHSQRT        
+00006F11      R-PLIG$CHEXP         
+00006F4A      R-PLIG$CHLOG         
+00006F8A      R-PLIG$CHSIN         
+00006F9D      R-PLIG$CHCOS         
+00006FF4      R-PLIG$CHPOWJ        
+0000709F      R-PLIG$CHPOW         
+00007448     RX-OTS$$CVT_F_T_R8    
+0000744C     RX-OTS$$CVT_D_T_R8    
+00007450     RX-OTS$$CVT_H_T_R8    
+00007454     RX-OTS$$CVT_G_T_R8    
+00007458     RX-OTS$CVT_T_F        
+0000745C     RX-OTS$CVT_T_H        
+00007460     RX-OTS$CVT_T_G        
+00007464     RX-OTS$CVT_T_D        
+00007468     RX-LIB$STOP           
+0000746C     RX-LIB$SIGNAL         
+00007470     RX-LIB$FREE_VM        
+00007474     RX-LIB$GET_VM         
+00007480     RX-OTS$POWCC          
+00007484     RX-OTS$POWCDCD_R3     
+00007488     RX-OTS$POWCGCG_R3     
+0000748C     RX-MTH$HATAN2         
+00007490     RX-MTH$HCOSH          
+00007494     RX-MTH$HEXP           
+00007498     RX-MTH$HLOG           
+0000749C     RX-MTH$HSINCOS        
+000074A0     RX-MTH$HSINH          
+000074A4     RX-MTH$HSQRT          
+001682C4        MTH$_FLOOVEMAT     
+001682CC        MTH$_FLOUNDMAT     
+001E8000        PLI$_VAXCOND       
+001E8008        PLI$_ENDPAGE       
+001E8014        PLI$_ENDFILE       
+001E801C        PLI$_UNDFILE       
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page   10
+
+
+Value                                   Symbols...
+-----                                   ----------
+001E8024        PLI$_KEY           
+001E802C        PLI$_ERROR         
+001E8034        PLI$_ANYCOND       
+001E803C        PLI$_ZERODIV       
+001E8044        PLI$_FIXOVF        
+001E8049        PLI$_FINISH        
+001E805B        PLI$_CONATTR       
+001E806B        PLI$_LINESIZE      
+001E8073        PLI$_PAGESIZE      
+001E807B        PLI$_NOVIRMEM      
+001E8083        PLI$_TITLE         
+001E808B        PLI$_RMSF          
+001E8093        PLI$_RMSR          
+001E80A3        PLI$_NOTKEYD       
+001E80B3        PLI$_NOKEY         
+001E80BB        PLI$_NOTREC        
+001E80C3        PLI$_NOTSQL        
+001E80CB        PLI$_OPEN          
+001E80DB        PLI$_NOCURREC      
+001E80E3        PLI$_NOFROM        
+001E80EB        PLI$_INVDATYP      
+001E80F3        PLI$_INVDFNAM      
+001E80FB        PLI$_CONAPPSUP     
+001E810B        PLI$_CONPRTFRM     
+001E8113        PLI$_INVFORGKEY    
+001E811B        PLI$_READOUT       
+001E8123        PLI$_RECORD        
+001E812B        PLI$_NOTUPDATE     
+001E8133        PLI$_WRITEIN       
+001E8143        PLI$_RECURSIO      
+001E814B        PLI$_NOTOUT        
+001E8153        PLI$_NOTSTREAM     
+001E815B        PLI$_CNVERR        
+001E816B        PLI$_NOTINPUT      
+001E8173        PLI$_INVFORMAT     
+001E8193        PLI$_NOTINDEXED    
+001E81A3        PLI$_IOERROR       
+001E81AB        PLI$_NOTPRINT      
+001E81B3        PLI$_INVINDNUM     
+001E81BB        PLI$_RECID         
+001E81C3        PLI$_FXCSIZ        
+001E81D3        PLI$_FILENAME      
+001E81DB        PLI$_CVTPICERR     
+001E81E3        PLI$_CONBLOKIO     
+001E81EB        PLI$_INVRTVPTR     
+001E81F3        PLI$_NOSHARE       
+001E81FB        PLI$_INVPROT       
+001E8203        PLI$_INVMLTBLK     
+001E820B        PLI$_INVMLTBUF     
+001E8213        PLI$_CONFIXLEN     
+001E821B        PLI$_INVBLKSIZ     
+001E8223        PLI$_INVBKTSIZ     
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page   11
+
+
+Value                                   Symbols...
+-----                                   ----------
+001E822B        PLI$_INVEXTSIZ     
+001E8233        PLI$_INVFXCSIZ     
+001E823B        PLI$_CONENVOPT     
+001E8243        PLI$_CONPRINTCR    
+001E824B        PLI$_INVOWNGRP     
+001E8253        PLI$_INVOWNMEM     
+001E825B        PLI$_ENVPARM       
+001E8263        PLI$_ENDSTRING     
+001E8273        PLI$_CREINDEX      
+001E827C        PLI$_INCRETURN     
+001E8283        PLI$_INVSKIP       
+001E828B        PLI$_SUBRANGE      
+001E8293        PLI$_SUBRANGE1     
+001E829B        PLI$_SUBRANGE2     
+001E82A3        PLI$_SUBRANGE3     
+001E82AB        PLI$_SUBRANGE4     
+001E82B3        PLI$_SUBRANGE5     
+001E82BB        PLI$_SUBRANGE6     
+001E82C3        PLI$_SUBRANGE7     
+001E82CB        PLI$_SUBRANGE8     
+001E82D3        PLI$_SUBSTR2       
+001E82DB        PLI$_SUBSTR3       
+001E82E4        PLI$_LABELRANGE    
+001E82EB        PLI$_INVMAXREC     
+001E830C        PLI$_NOSELECT      
+001E832C        PLI$_NAME          
+001E83CC        PLI$_INTERNAL      
+001E83D3        PLI$_CONVFILE      
+001E83DB        PLI$_ONSOURCE      
+7FFEDEF0        SYS$DCLEXH         
+7FFEDF40        SYS$EXIT           
+7FFEDF68        SYS$IMGSTA         
+7FFEDFB8        SYS$NUMTIM         
+7FFEE070        SYS$UNWIND         
+7FFEE0E0        SYS$PUTMSG         
+7FFEE168        SYS$DELETE         
+7FFEE170        SYS$FIND           
+7FFEE178        SYS$FREE           
+7FFEE180        SYS$GET            
+7FFEE188        SYS$PUT            
+7FFEE190        SYS$READ           
+7FFEE1A0        SYS$UPDATE         
+7FFEE1B0        SYS$WRITE          
+7FFEE1B8        SYS$CLOSE          
+7FFEE1C0        SYS$CONNECT        
+7FFEE1C8        SYS$CREATE         
+7FFEE1D8        SYS$DISPLAY        
+7FFEE1E8        SYS$EXTEND         
+7FFEE1F0        SYS$FLUSH          
+7FFEE208        SYS$OPEN           
+7FFEE210        SYS$REWIND         
+7FFEE218        SYS$SPACE          
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page   12
+
+
+Value                                   Symbols...
+-----                                   ----------
+7FFEE230        SYS$PARSE          
+7FFEE258        SYS$SETDFPROT      
+7FFEE418        SYS$GETDVIW        
+7FFEE420        SYS$GETJPIW        
+7FFEE490        SYS$TRNLNM         
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! *  - Undefined     !
+		! A  - Alias Name    !
+		! I  - Internal Name !
+		! U  - Universal     !
+		! R  - Relocatable   !
+		! X  - External      !
+		! WK - Weak          !
+		+--------------------+
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page   13
+
+                                                 +----------------+
+                                                 ! Image Synopsis !
+                                                 +----------------+
+
+Virtual memory allocated:                         00000000 000075FF 00007600 (30208. bytes, 59. pages)
+Stack size:                                              0. pages
+Image header virtual block limits:                       1.        1. (    1. block)
+Image binary virtual block limits:                       2.       60. (   59. blocks)
+Image name and identification:                    PLIGRTL V1.0
+Number of files:                                        24.
+Number of modules:                                      24.
+Number of program sections:                             11.
+Number of global symbols:                             1223.
+Number of image sections:                               13.
+Debugger transfer address:                        7FFEDF68
+Number of code references to shareable images:          22.
+Image type:                                         PIC, SHAREABLE. Global Section Match=LESS/EQUAL, Ident, Major=1, Minor=44
+Map format:                                       FULL in file DUA1:[PLIGRTL]PLIGRTL.MAP;1
+Estimated map length:                             187. blocks
+                                              +---------------------+
+                                              ! Link Run Statistics !
+                                              +---------------------+
+
+Performance Indicators                            Page Faults	CPU Time	Elapsed Time
+----------------------                            -----------	--------	------------
+    Command processing:                                   445	00:00:00.00	00:00:00.00
+    Pass 1:                                              3457	00:00:00.02	00:00:00.09
+    Allocation/Relocation:                                165	00:00:00.00	00:00:00.01
+    Pass 2:                                              1435	00:00:00.02	00:00:00.05
+    Map data after object module synopsis:                135	00:00:00.00	00:00:00.00
+    Symbol table output:                                   21	00:00:00.00	00:00:00.01
+Total run values:                                        5658	00:00:00.04	00:00:00.16
+
+Using a working set limited to 662 pages and 1899 pages of data storage (excluding image)
+
+Total number object records read (both passes):   1468
+    of which 31 were in libraries and 58 were DEBUG data records containing 5472 bytes
+4623 bytes of DEBUG data were written,starting at VBN 61 with 12 blocks allocated
+
+Number of modules extracted explicitly             = 0
+    with 2 extracted to resolve undefined symbols
+
+0 library searches were for symbols not in the library searched
+
+A total of 9 global symbol table records was written
+
+LINK/SHAREABLE=PLIGRTL/MAP=PLIGRTL/FULL PLIGRTL/OPTIONS
+! PLIGRTL.OPT - the options that link PLIGRTL.EXE, govax's PL/I run-time
+! library (docs/planning/PHASE-119 - PLI support.md, Decision 13). On the
+! system volume it is SYS$SOURCES:PLIGRTL.OPT. go generate
+! ./internal/plirtl builds the image from these, as
+!
+!	$ MACRO PLIRTL_VECTOR
+!	$ MACRO PLIRTL_CONTROL
+!	$ MACRO PLIRTL_STREAM
+
+DUA1:[PLIGRTL]PLIGRTL.EXE;1                                      2-DEC-2026 10:06        Linker V11-39                    Page   14
+
+!	$ MACRO PLIRTL_CONVERT
+!	$ MACRO PLIRTL_BITS
+!	$ MACRO PLIRTL_PICTURE
+!	$ MACRO PLIRTL_STRING
+!	$ MACRO PLIRTL_STORAGE
+!	$ MACRO PLIRTL_CONDITION
+!	$ MACRO PLIRTL_GOTO
+!	$ MACRO PLIRTL_FILE
+!	$ MACRO PLIRTL_PRINT
+!	$ MACRO PLIRTL_GETLIST
+!	$ MACRO PLIRTL_EDIT
+!	$ MACRO PLIRTL_RECORD
+!	$ MACRO PLIRTL_ENV
+!	$ MACRO PLIRTL_FILEBIF
+!	$ MACRO PLIRTL_DATA
+!	$ MACRO PLIRTL_COMPLEX
+!	$ LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS
+!
+! would, with internal/asm and internal/link, which take LIBRTL's symbols
+! from govax's own tables. VMS's LINK finds them in IMAGELIB, so on VMS it
+! is the same LINK without /NOSYSLIB. The transfer vector is a cluster of
+! its own, first, so that it starts the image; the modules follow.
+! GSMATCH=LEQUAL lets a program linked against this library run on any
+! later one: add 1 to the minor number whenever the vector gains an entry,
+! and change the major number only if an entry's meaning changes.
+CLUSTER=PLIRTL_VECTOR,,,PLIRTL_VECTOR.OBJ
+PLIRTL_CONTROL.OBJ
+PLIRTL_STREAM.OBJ
+PLIRTL_CONVERT.OBJ
+PLIRTL_BITS.OBJ
+PLIRTL_PICTURE.OBJ
+PLIRTL_STRING.OBJ
+PLIRTL_STORAGE.OBJ
+PLIRTL_CONDITION.OBJ
+PLIRTL_GOTO.OBJ
+PLIRTL_FILE.OBJ
+PLIRTL_PRINT.OBJ
+PLIRTL_GETLIST.OBJ
+PLIRTL_EDIT.OBJ
+PLIRTL_RECORD.OBJ
+PLIRTL_ENV.OBJ
+PLIRTL_FILEBIF.OBJ
+PLIRTL_DATA.OBJ
+PLIRTL_COMPLEX.OBJ
+GSMATCH=LEQUAL,1,44
+IDENTIFICATION="V1.0"

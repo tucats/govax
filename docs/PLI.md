@@ -3153,6 +3153,11 @@ was signaled. The same ON-unit is found again if the second condition is
 the same as the first, so an ON-unit that raises its own condition runs
 until the stack is used up, as the Guide warns.
 
+If no ON-unit takes it, ENDPAGE, FINISH, and NAME have their defaults
+there as anywhere else: an ON-unit that fills a print file's page starts
+a new one, a SIGNAL FINISH in it goes on, and NAME gives its message and
+goes on. Other conditions are reported by VMS, with a traceback.
+
 ### 9.5 Leaving by GOTO
 
 An ON-unit may end by going to a label outside itself, in the block that

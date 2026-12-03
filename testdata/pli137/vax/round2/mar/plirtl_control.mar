@@ -1,0 +1,287 @@
+	.TITLE	PLIRTL_CONTROL - PLIGRTL's version, STOP, ERROR, DATE, and TIME
+	.IDENT	/V1.0/
+;
+; The routines of PLIGRTL that control a program as a whole:
+; PLIG$VERSION, which says which library a program is running with,
+; PLIG$STOP, which is PL/I's STOP statement, and PLIG$DATE and
+; PLIG$TIME, the DATE() and TIME() built-ins.
+;
+; Like every routine of the library, each is called with CALLS or CALLG,
+; by the VAX calling standard: AP points at the argument list, whose
+; first byte is the number of arguments, followed by one longword per
+; argument (for a string, the address of its descriptor). A routine
+; returns its value in R0, and saves in its entry mask any of R2 to R11
+; it changes. The library is a shareable image, mapped wherever the image
+; activator puts it, so its code reaches its own data only through
+; PC-relative addresses (a label used as an operand), never through
+; stored addresses.
+;
+; The MACRO and VAX conventions these lines rely on are explained once,
+; in FTN_VECTOR.MAR's "Reading these sources".
+;
+	$DSCDEF				; descriptors' fields and codes
+	$SSDEF				; SS$_NORMAL
+	$FABDEF				; RMS blocks' sizes, for the FCB's layout
+	$RABDEF
+	$NAMDEF
+
+; The library's version, 1.0, as PLIG$VERSION returns it: the major number
+; in the high word, the minor number in the low.
+PLIG_K_VERSION	= ^X00010000
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+VERSION_TEXT:	.ASCII	/PLIGRTL V1.0/	; PLIG$VERSION's text
+VERSION_LEN	= .-VERSION_TEXT
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; version = PLIG$VERSION([text])
+;
+; Returns the library's version in R0 (^X00010000 for V1.0). Given a
+; string descriptor, it also writes the version's text there
+; ("PLIGRTL V1.0"), padded with blanks to the string's length or cut
+; short to it, as PL/I assigns one CHARACTER string to another.
+;
+	.ENTRY	PLIG$VERSION,^M<R2,R3,R4,R5>
+	TSTB	(AP)			; any arguments?
+	BEQL	10$			; no
+	MOVL	4(AP),R0		; the descriptor's address, or 0 for
+	BEQL	10$			; an omitted argument
+	;
+	; MOVC5 copies a source string to a destination, filling the rest
+	; of the destination with its fill character (a blank here), or
+	; stopping at the destination's end. It uses R0 to R5 as it goes
+	; (which is why the entry mask saves R2 to R5), so the result is
+	; put in R0 only after it.
+	;
+	MOVC5	#VERSION_LEN,VERSION_TEXT,#^A/ /, -
+		DSC$W_LENGTH(R0),@DSC$A_POINTER(R0)
+10$:	MOVL	#PLIG_K_VERSION,R0
+	RET
+
+;
+; PLIG$STOP
+;
+; PL/I's STOP statement (Programming in VAX-11 PL/I, 14.8): it "terminates
+; the program regardless of the current block activation, signals the
+; FINISH condition, and closes all open files". It writes nothing, unlike
+; FORTRAN's STOP, and passes no value back, even from a main procedure
+; with RETURNS. FINISH first (PLIG$FINISH): an ON-unit for it in any
+; active block runs, and one that goes to a label goes on there (the
+; User's Guide's Table 4-1). Then $EXIT, which runs the image's exit
+; handlers and runs the image down, closing its files; the status,
+; SS$_NORMAL, is govax's choice, unconfirmed (the manuals give none). It
+; never returns.
+;
+	.ENTRY	PLIG$STOP,^M<>
+	CALLS	#0,G^PLIG$FINISH	; FINISH's ON-units (PLIRTL_CONDITION)
+	$EXIT_S	#SS$_NORMAL		; end the image
+
+;
+; PLIG$ERROR(code)
+;
+; PL/I's ERROR condition where the language raises it outside the
+; hardware's conditions (docs/planning/PHASE-127 - PLI conditions.md,
+; A.12): it signals PLI$_ERROR, fatal, with the cause as a second message
+; (the User's Guide's 16.5.3 shows such a chain), by LIB$SIGNAL, so an
+; ERROR ON-unit, or ANYCONDITION's, can take it; ONCODE is then the
+; cause (PLIG$ONCODE). code, itself (not its address), says which:
+;
+;	1	PLI$_NOSELECT: no WHEN clause of a SELECT was true, and it has
+;		no OTHERWISE (14.5)
+;	2	(unused: a non-local GOTO, now PLIG$GOTO's)
+;	3	PLI$_LABELRANGE: a GOTO to an element of a label array that
+;		labels no statement (14.6.1)
+;	4	PLI$_INCRETURN: a function reached its END without a RETURN
+;		(13.1.6)
+;	5	GOVAX-I-NOGENERATION: a reference to a CONTROLLED variable with
+;		no generation, or a FREE of one (9.6)
+;	6	PLI$_NOVIRMEM: ALLOCATE found no storage (9.5.3)
+;	7	GOVAX-I-FREENULL: FREE was given a null pointer (9.5.4)
+;	8	PLI$_CNVERR: a character that isn't part of a number, or not a
+;		bit, in a conversion; characters a picture can't have made
+;	9	PLI$_CVTPICERR: a value a picture can't show
+;	10-17	PLI$_SUBRANGE1 to 8: under /CHECK, the n-th subscript (n the
+;		code less 9) is outside its dimension's bounds
+;	18	PLI$_SUBSTR2: under /CHECK, SUBSTR's start is outside its
+;		string
+;	19	PLI$_SUBSTR3: under /CHECK, SUBSTR's length runs past its
+;		string's end, or is negative
+;	20	PLI$_SUBRANGE: under /CHECK, a subscript past the eighth is
+;		outside its bounds
+;
+; None of these lets the program go on where it was: if an ON-unit ends
+; normally, the image exits with PLI$_ERROR as its status (unconfirmed;
+; the 1983 manual calls such a return "unpredictable"). An ON-unit that
+; goes to a label, or STOP, is the way on. It never returns.
+;
+FB_NAME		= 12			; PLIRTL_FILE's file block's and FCB's
+FCB_BLOCK	= 4			;  fields used here
+FCB_FLAGS	= 12
+FCB_TITLE	= 84+FAB$C_BLN+RAB$C_BLN+NAM$C_BLN+256
+F_STRING	= 15
+
+GOVAX_NOGENERATION = ^X0FFF8013		; govax's causes (vmsdef's
+GOVAX_FREENULL	= ^X0FFF801B		; GovaxNoGeneration, GovaxFreeNull)
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+ERROR_CAUSES:				; the cause, by code from 1
+	.LONG	PLI$_NOSELECT
+	.LONG	PLI$_INTERNAL
+	.LONG	PLI$_LABELRANGE
+	.LONG	PLI$_INCRETURN
+	.LONG	GOVAX_NOGENERATION
+	.LONG	PLI$_NOVIRMEM
+	.LONG	GOVAX_FREENULL
+	.LONG	PLI$_CNVERR
+	.LONG	PLI$_CVTPICERR
+	.LONG	PLI$_SUBRANGE1		; 10 to 17: /CHECK's subscripts
+	.LONG	PLI$_SUBRANGE2		;  (docs/planning/PHASE-132 - PLI
+	.LONG	PLI$_SUBRANGE3		;  compiler usability.md, Decision 4)
+	.LONG	PLI$_SUBRANGE4
+	.LONG	PLI$_SUBRANGE5
+	.LONG	PLI$_SUBRANGE6
+	.LONG	PLI$_SUBRANGE7
+	.LONG	PLI$_SUBRANGE8
+	.LONG	PLI$_SUBSTR2		; 18, 19: /CHECK's SUBSTR
+	.LONG	PLI$_SUBSTR3
+	.LONG	PLI$_SUBRANGE		; 20: a ninth or later subscript
+ERROR_COUNT	= 20
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+	.ENTRY	PLIG$ERROR,^M<R2,R3,R4,R5>
+	MOVL	4(AP),R2		; the code
+	MOVL	#PLI$_INTERNAL,R0	; none of these: an internal error
+	CMPL	R2,#ERROR_COUNT
+	BGTRU	10$
+	MOVL	ERROR_CAUSES-4[R2],R0	; its cause
+10$:	MOVL	R0,R5
+	CMPL	R2,#10			; /CHECK's (10 to 20): IBM's
+	BLSS	15$			;  SUBSCRIPTRANGE or STRINGRANGE
+	PUSHL	R5			;  first (govax extensions), the cause
+	CALLS	#1,G^LIB$SIGNAL		;  signaled, which only its own
+					;  ON-unit takes; when it returns,
+					;  ERROR, as before (IBM's rule)
+15$:	MOVL	#4,R4			; the arguments
+	CMPL	R2,#8			; a conversion: a GET's field's?
+	BNEQ	20$
+	CLRL	-(SP)
+	CALLS	#1,G^PLIG$$FIELD_FILE
+	TSTL	R0
+	BEQL	20$
+	BBS	#F_STRING,FCB_FLAGS(R0),20$ ; (a GET STRING's: no file)
+	MOVL	R0,R3			; its file: CONVFILE, FILENAME after
+	MOVAB	FCB_TITLE(R3),R1	;  the cause (16.5.3's form)
+	MOVZBL	(R1)+,R0		; FILENAME's descriptor
+	PUSHL	R1
+	PUSHL	R0
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,(SP)
+	MOVL	SP,R2
+	MOVL	FCB_BLOCK(R3),R1	; the file's name's
+	ADDL2	#FB_NAME,R1
+	MOVZBL	(R1)+,R0
+	PUSHL	R1
+	PUSHL	R0
+	BISL2	#<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>,(SP)
+	MOVL	SP,R3
+	PUSHL	DSC$A_POINTER(R2)	; FILENAME, by !AD
+	MOVZWL	DSC$W_LENGTH(R2),-(SP)
+	PUSHL	#2
+	PUSHL	#PLI$_FILENAME
+	PUSHL	DSC$A_POINTER(R3)	; CONVFILE, the file's name, by !AD
+	MOVZWL	DSC$W_LENGTH(R3),-(SP)
+	PUSHL	#2
+	PUSHL	#PLI$_CONVFILE
+	ADDL2	#8,R4
+20$:	CLRL	-(SP)			; the cause's $FAO count: 0
+	PUSHL	R5			; the cause
+	CLRL	-(SP)			; ERROR's $FAO count: 0
+	PUSHL	#PLI$_ERROR
+	CALLS	R4,G^LIB$SIGNAL
+	$EXIT_S	#PLI$_ERROR		; an ON-unit ended normally
+
+;
+; PLIG$DATE(string)
+; PLIG$TIME(string)
+;
+; DATE() and TIME() (Programming in VAX-11 PL/I, 19.2): the date the
+; program runs as six characters, yymmdd, and the time of day as eight,
+; hhmmssxx, xx the hundredths of a second. string is the address of 6 or
+; 8 bytes (not a descriptor: the compiler gives each a temporary of its
+; own). Both read the clock with $NUMTIM, which fills seven words: the
+; year, month, day, hour, minute, second, and hundredths.
+;
+	.ENTRY	PLIG$DATE,^M<R2,R3,R4>
+	SUBL2	#16,SP			; room for $NUMTIM's seven words
+	MOVL	SP,R2
+	$NUMTIM_S TIMBUF=(R2)
+	MOVL	4(AP),R3		; where the characters go
+	MOVZWL	(R2)+,R0		; the year,
+	CLRL	R1			;  its last two digits (EDIV divides
+	EDIV	#100,R0,R4,R0		;  a quadword: R0 the low half)
+	BSBB	TWO_DIGITS
+	MOVL	#2,R4			; then the month and the day
+	BRB	CLOCK_FIELDS
+
+	.ENTRY	PLIG$TIME,^M<R2,R3,R4>
+	SUBL2	#16,SP
+	MOVL	SP,R2
+	$NUMTIM_S TIMBUF=(R2)
+	MOVL	4(AP),R3
+	ADDL2	#6,R2			; past the year, month, and day
+	MOVL	#4,R4			; the hour, minute, second, hundredths
+;
+; CLOCK_FIELDS: R4 words from R2 onward, two digits each, written at R3.
+;
+CLOCK_FIELDS:
+10$:	MOVZWL	(R2)+,R0
+	BSBB	TWO_DIGITS
+	SOBGTR	R4,10$
+	RET
+;
+; TWO_DIGITS: R0, 0 to 99, as two decimal digits at R3, R3 moved past
+; them. R1 is changed.
+;
+TWO_DIGITS:
+	DIVL3	#10,R0,R1		; the tens
+	ADDB3	#^A/0/,R1,(R3)+
+	MULL2	#10,R1
+	SUBL2	R1,R0			; the units
+	ADDB3	#^A/0/,R0,(R3)+
+	RSB
+
+;
+; PLIG$DATETIME(string)
+;
+; (After TWO_DIGITS: PLIG$TIME runs on into CLOCK_FIELDS, so nothing may
+; stand between them.)
+;
+; IBM's DATETIME() (a govax extension): the date and time the program
+; runs as seventeen characters, yyyymmddhhmmssttt, ttt the milliseconds
+; ($NUMTIM's hundredths and a 0). string is the address of 17 bytes.
+;
+	.ENTRY	PLIG$DATETIME,^M<R2,R3,R4>
+	SUBL2	#16,SP
+	MOVL	SP,R2
+	$NUMTIM_S TIMBUF=(R2)
+	MOVL	4(AP),R3
+	MOVZWL	(R2)+,R0		; the year: its century,
+	CLRL	R1
+	EDIV	#100,R0,R4,R0
+	PUSHL	R0			;  the rest kept for after it
+	MOVL	R4,R0
+	BSBW	TWO_DIGITS
+	MOVL	(SP)+,R0
+	BSBW	TWO_DIGITS
+	MOVL	#6,R4			; the month, day, hour, minute,
+10$:	MOVZWL	(R2)+,R0		;  second, and hundredths
+	BSBW	TWO_DIGITS
+	SOBGTR	R4,10$
+	MOVB	#^A/0/,(R3)+		; the hundredths as milliseconds
+	RET
+
+	.END

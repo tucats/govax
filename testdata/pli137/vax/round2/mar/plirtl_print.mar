@@ -1,0 +1,105 @@
+	.TITLE	PLIRTL_PRINT - PL/I's print files: lines and pages
+	.IDENT	/V1.0/
+;
+; A print file's lines and pages (Programming in VAX-11 PL/I, 17.1.2.1 and
+; 17.2.2; docs/planning/PHASE-128 - PLI stream IO.md, A.6): LINE.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$SSDEF				; SS$_NORMAL
+
+FB_FCB		= 0			; PLIRTL_FILE's file block's and FCB's
+FCB_FLAGS	= 12			;  fields used here
+FCB_LINE	= 24
+FCB_PAGE	= 28
+FCB_COLUMN	= 32
+F_PRINT		= 1
+F_BEGUN		= 8
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$$TO_LINE(fcb, n)
+;
+; LINE(n) (17.1.2.1): to the start of line n of the page. At its start
+; already, nothing; before it, blank lines to it; past it, a new page.
+; n less than 1 is 1 (IBM's rule; A.6).
+;
+PLIG$$TO_LINE::
+	.WORD	^M<R2,R11>
+	MOVL	4(AP),R11
+	MOVL	8(AP),R2
+	BGTR	10$
+	MOVL	#1,R2
+10$:	BBC	#F_BEGUN,FCB_FLAGS(R11),30$ ; nothing yet: line n of page 1
+	SUBL2	FCB_LINE(R11),R2
+	BGTR	30$			; before it: on
+	BLSS	20$
+	TSTL	FCB_COLUMN(R11)		; at it: nothing, if at its start
+	BEQL	90$
+20$:	PUSHL	R11			; past it: a new page
+	CALLS	#1,G^PLIG$$NEW_PAGE
+	BRB	90$
+30$:	PUSHL	R2
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; line = PLIG$LINENO(file), page = PLIG$PAGENO(file)
+;
+; LINENO(f) and PAGENO(f) (19.2): the file's current line or page, in R0;
+; 0 for a file never opened, a closed file's last (19's LINENO; PAGENO's
+; "The print file must be open" is govax's to read the same way).
+;
+	.ENTRY	PLIG$LINENO,^M<>
+	MOVL	@4(AP),R1		; the FCB
+	CLRL	R0
+	TSTL	R1
+	BEQL	10$
+	MOVL	FCB_LINE(R1),R0
+10$:	RET
+
+	.ENTRY	PLIG$PAGENO,^M<>
+	MOVL	@4(AP),R1
+	CLRL	R0
+	TSTL	R1
+	BEQL	10$
+	MOVL	FCB_PAGE(R1),R0
+10$:	RET
+
+;
+; PLIG$SET_PAGENO(file, n)
+;
+; PAGENO(f) = n (12.5): the page's number made n, for an open print file
+; (a negative n, or another file, is left alone: govax's choice).
+;
+	.ENTRY	PLIG$SET_PAGENO,^M<>
+	MOVL	@4(AP),R1
+	BEQL	10$
+	BBC	#F_PRINT,FCB_FLAGS(R1),10$
+	MOVL	8(AP),R0
+	BLSS	10$
+	MOVL	R0,FCB_PAGE(R1)
+10$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$$DEFAULT_PAGE(file)
+;
+; ENDPAGE's default (15): with no ON-unit, a new page for the file, and the
+; statement goes on (PLIRTL_CONDITION's main handler calls this for an
+; ENDPAGE the library signaled, not a SIGNAL statement's).
+;
+PLIG$$DEFAULT_PAGE::
+	.WORD	^M<>
+	MOVL	@4(AP),R0
+	BEQL	10$
+	PUSHL	R0
+	CALLS	#1,G^PLIG$$NEW_PAGE
+10$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+	.END

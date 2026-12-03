@@ -1,0 +1,361 @@
+	.TITLE	PCPLATFORM
+	.IDENT	/01/
+; TBT$ PLI: a traceback's lines and routines are the PL/I program's below
+;
+; Compiled by govax PL/I V0.0-0 on 2-DEC-2026 18:54:54.89
+; from DUA5:[PCALCSRC]PCPLATFORM.PLI;1
+; by the command PLI/G_FLOAT/MACRO=DUA5:[PCALC]PCPLATFORM.MAR/NOOBJECT PCPLATFORM
+; Optimized by /OPTIMIZE's passes: rotate, forward, linkage, forward, common subexpressions, loop invariants, forward, loop
+; invariants, forward, strength reduction, registers, peephole, branches
+;
+; Each line of the PL/I source appears once, as a comment, before the code of the
+; first statement on it, in the routine that code is in. Lines are numbered as the
+; listing numbers them, every line read counted; a line of a %INCLUDE file has the
+; depth it is included at before its number. A number and = mark more code of a
+; line shown before.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+PROMPT_ENDS.KNOWN:			; KNOWN, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+
+; Storage map for FOREIGN_TEXT, an external procedure: a frame of 304 bytes below FP
+;   BUFFER  CHARACTER(255)                       -261(FP)  FOREIGN_TEXT.BUFFER
+;   SHORT   FIXED BINARY(15)                     -6(FP)    FOREIGN_TEXT.SHORT
+;   STATUS  FIXED BINARY(31)                     -4(FP)    FOREIGN_TEXT.STATUS
+;   TEXT    the address of CHARACTER(*) VARYING  -272(FP)  FOREIGN_TEXT.TEXT
+;   $E2     a descriptor's address               -276(FP)  FOREIGN_TEXT.$E2
+;   $D1     a LIST item's descriptor             -284(FP)  FOREIGN_TEXT.$D1
+;   $T1     a function's value, from R0:R1       -292(FP)  FOREIGN_TEXT.$T1
+;   $T2     a string's length                    -296(FP)  FOREIGN_TEXT.$T2
+;   $T3     a string's length                    -300(FP)  FOREIGN_TEXT.$T3
+;   $T4     a string's length                    -304(FP)  FOREIGN_TEXT.$T4
+;
+FOREIGN_TEXT.BUFFER = -261		; BUFFER, CHARACTER(255)
+FOREIGN_TEXT.SHORT = -6			; SHORT, FIXED BINARY(15)
+FOREIGN_TEXT.STATUS = -4		; STATUS, FIXED BINARY(31)
+FOREIGN_TEXT.TEXT = -272		; TEXT, the address of CHARACTER(*) VARYING
+FOREIGN_TEXT.$E2 = -276			; $E2, a descriptor's address
+FOREIGN_TEXT.$D1 = -284			; $D1, a LIST item's descriptor
+FOREIGN_TEXT.$T1 = -292			; $T1, a function's value, from R0:R1
+FOREIGN_TEXT.$T2 = -296			; $T2, a string's length
+FOREIGN_TEXT.$T3 = -300			; $T3, a string's length
+FOREIGN_TEXT.$T4 = -304			; $T4, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+FOREIGN_TEXT.$K1:			; a descriptor's prototype
+	.WORD	255			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+FOREIGN_TEXT.$K2:			; ''
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* PCALC: what differs from one system to another (fcalc's module
+;    2     FCPLATFORM). Keeping what differs in one small file is the usual way to
+;    3     write a portable program: the build picks the file for the system, and
+;    4     nothing else changes.
+;    5
+;    6     Each procedure here is an external procedure: its own entry point,
+;    7     which any file may call once it has declared it, as PCPLATFORM.INC
+;    8     does. A file may hold any number of them, one after another; none is
+;    9     inside another. */
+;   10
+;   11  /* FOREIGN_TEXT gives the text typed after PCALC's name when it is run as
+;   12     a foreign command,
+;   13
+;   14         $ PCALC == "$SYS$SYSTEM:PCALC"
+;   15         $ PCALC 2^10 + 1
+;   16
+;   17     as TEXT, empty when there is none (RUN PCALC, or PCALC alone). DCL keeps
+;   18     the text, and LIB$GET_FOREIGN, a routine of VMS's run-time library, gives
+;   19     it: its arguments are the text (a CHARACTER(*) parameter, which VMS gets
+;   20     by descriptor), a prompt for when there is none (left out: the two
+;   21     commas with nothing between them are VMS's null argument, which
+;   22     OPTIONS(VARIABLE) on its declaration allows), and the text's length, a
+;   23     word, FIXED BINARY(15). Its value is a VMS status, odd for success. */
+;   24  FOREIGN_TEXT: PROCEDURE(TEXT);
+	.ENTRY	FOREIGN_TEXT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#304,SP			; the frame
+	MOVL	4(AP),FOREIGN_TEXT.$E2(FP)
+	MOVL	FOREIGN_TEXT.$E2(FP),R0
+	MOVL	4(R0),FOREIGN_TEXT.TEXT(FP)
+	CVTWL	@FOREIGN_TEXT.$E2(FP),FOREIGN_TEXT.TEXT+4(FP)
+;   25      DECLARE TEXT CHARACTER(*) VARYING;
+;   26      DECLARE LIB$GET_FOREIGN ENTRY(CHARACTER(*), CHARACTER(*), FIXED BINARY(15))
+;   27          OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+;   28      DECLARE BUFFER CHARACTER(255), SHORT FIXED BINARY(15), STATUS FIXED BINARY(31);
+;   29
+;   30      SHORT = 0;
+	CLRW	FOREIGN_TEXT.SHORT(FP)
+;   31      STATUS = LIB$GET_FOREIGN(BUFFER, , SHORT);
+	MOVQ	FOREIGN_TEXT.$K1,FOREIGN_TEXT.$D1(FP)
+	MOVAB	FOREIGN_TEXT.BUFFER(FP),FOREIGN_TEXT.$D1+4(FP)
+	PUSHAB	FOREIGN_TEXT.SHORT(FP)
+	PUSHL	#0
+	PUSHAB	FOREIGN_TEXT.$D1(FP)
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVQ	R0,FOREIGN_TEXT.$T1(FP)	; the function's value
+	MOVL	FOREIGN_TEXT.$T1(FP),FOREIGN_TEXT.STATUS(FP)
+;   32      TEXT = '';
+	CLRL	FOREIGN_TEXT.$T2(FP)
+	CMPL	FOREIGN_TEXT.$T2(FP),FOREIGN_TEXT.TEXT+4(FP)
+	BLEQ	FOREIGN_TEXT.$2
+	MOVL	FOREIGN_TEXT.TEXT+4(FP),FOREIGN_TEXT.$T2(FP)
+FOREIGN_TEXT.$2:
+	MOVL	FOREIGN_TEXT.TEXT(FP),R0
+	MOVC3	FOREIGN_TEXT.$T2(FP),FOREIGN_TEXT.$K2,2(R0)
+	CVTLW	FOREIGN_TEXT.$T2(FP),@FOREIGN_TEXT.TEXT(FP)
+;   33      IF MOD(STATUS, 2) = 1 THEN TEXT = SUBSTR(BUFFER, 1, SHORT);
+	DIVL3	#2,FOREIGN_TEXT.STATUS(FP),R0
+	MULL2	#2,R0
+	SUBL3	R0,FOREIGN_TEXT.STATUS(FP),FOREIGN_TEXT.$T2(FP)
+	TSTL	FOREIGN_TEXT.$T2(FP)
+	BLSS	FOREIGN_TEXT.$7
+	TSTL	FOREIGN_TEXT.$T2(FP)
+	BGTR	FOREIGN_TEXT.$6
+	BRB	FOREIGN_TEXT.$6
+FOREIGN_TEXT.$7:
+	ADDL2	#2,FOREIGN_TEXT.$T2(FP)
+FOREIGN_TEXT.$6:
+	CMPL	FOREIGN_TEXT.$T2(FP),#1
+	BNEQ	FOREIGN_TEXT.$1
+	CVTWL	FOREIGN_TEXT.SHORT(FP),FOREIGN_TEXT.$T4(FP)
+	CMPL	FOREIGN_TEXT.$T4(FP),FOREIGN_TEXT.TEXT+4(FP)
+	BLEQ	FOREIGN_TEXT.$12
+	MOVL	FOREIGN_TEXT.TEXT+4(FP),FOREIGN_TEXT.$T4(FP)
+FOREIGN_TEXT.$12:
+	MOVL	FOREIGN_TEXT.TEXT(FP),R0
+	MOVC3	FOREIGN_TEXT.$T4(FP),FOREIGN_TEXT.BUFFER(FP),2(R0)
+	CVTLW	FOREIGN_TEXT.$T4(FP),@FOREIGN_TEXT.TEXT(FP)
+FOREIGN_TEXT.$1:			; after the IF
+;   34  END FOREIGN_TEXT;
+	MOVL	#1,R0
+	RET
+
+; Storage map for SHOW_HELP, an external procedure: a frame of 56 bytes below FP
+;   STATUS   FIXED BINARY(31)                            -4(FP)   SHOW_HELP.STATUS
+;   $RESULT  the function's value, returned in R0:R1     -12(FP)  SHOW_HELP.$$RESULT
+;   REQUEST  the address of CHARACTER(*) VARYING         -20(FP)  SHOW_HELP.REQUEST
+;   $E3      a descriptor's address                      -24(FP)  SHOW_HELP.$E3
+;   $T1      the stack pointer at the statement's start  -32(FP)  SHOW_HELP.$T1
+;   $T2      a dummy argument                            -36(FP)  SHOW_HELP.$T2
+;   $D1      a LIST item's descriptor                    -44(FP)  SHOW_HELP.$D1
+;   $T3      a dummy argument                            -48(FP)  SHOW_HELP.$T3
+;   $T4      a function's value, from R0:R1              -56(FP)  SHOW_HELP.$T4
+;
+SHOW_HELP.STATUS = -4			; STATUS, FIXED BINARY(31)
+SHOW_HELP.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+SHOW_HELP.REQUEST = -20			; REQUEST, the address of CHARACTER(*) VARYING
+SHOW_HELP.$E3 = -24			; $E3, a descriptor's address
+SHOW_HELP.$T1 = -32			; $T1, the stack pointer at the statement's start
+SHOW_HELP.$T2 = -36			; $T2, a dummy argument
+SHOW_HELP.$D1 = -44			; $D1, a LIST item's descriptor
+SHOW_HELP.$T3 = -48			; $T3, a dummy argument
+SHOW_HELP.$T4 = -56			; $T4, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SHOW_HELP.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   35
+;   36  /* SHOW_HELP shows the help text REQUEST names, "FCALC" and the topics
+;   37     after it, and is false if there is none to show. PCALC's help is the
+;   38     FCALC topic of the system's help library, SYS$HELP:HELPLIB.HLB, the text
+;   39     DCL's HELP FCALC shows: PCALC speaks fcalc's command language, so the
+;   40     one copy of its help serves both. LBR$OUTPUT_HELP, a routine of VMS's
+;   41     librarian, finds the topics and lays the text out, as HELP does: its
+;   42     arguments are a routine to write each line, the line's width (left out:
+;   43     80), the request, the library (left out: SYS$HELP:HELPLIB), and flags (0:
+;   44     no prompting for more topics, and no user libraries). It calls WRITER
+;   45     with each line, so the lines go where all of PCALC's output goes
+;   46     (PCMESSAGES's HELP_LINE). An ENTRY parameter holds a procedure; passed
+;   47     on with VALUE, the librarian gets the routine's address, which is what
+;   48     it calls. The request goes by descriptor, as a CHARACTER(*) parameter
+;   49     does: (REQUEST), in parentheses of its own, says that the copy PL/I
+;   50     makes of a VARYING string for it, a fixed string of its length, is
+;   51     meant. */
+;   52  SHOW_HELP: PROCEDURE(REQUEST, WRITER) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	SHOW_HELP,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#56,SP			; the frame
+	MOVL	4(AP),SHOW_HELP.$E3(FP)
+	MOVL	SHOW_HELP.$E3(FP),R0
+	MOVL	4(R0),SHOW_HELP.REQUEST(FP)
+	CVTWL	@SHOW_HELP.$E3(FP),SHOW_HELP.REQUEST+4(FP)
+;   53      DECLARE REQUEST CHARACTER(*) VARYING, WRITER ENTRY;
+;   54      DECLARE LBR$OUTPUT_HELP ENTRY(ENTRY VALUE, ANY, CHARACTER(*), ANY, FIXED BINARY(31))
+;   55          OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+;   56      DECLARE STATUS FIXED BINARY(31);
+;   57
+;   58      STATUS = LBR$OUTPUT_HELP(WRITER, , (REQUEST), , 0);
+	MOVL	SP,SHOW_HELP.$T1(FP)	; the stack pointer, saved
+	CVTWL	@SHOW_HELP.REQUEST(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SHOW_HELP.$T2(FP)
+	MOVL	SHOW_HELP.REQUEST(FP),R0
+	MOVC3	@SHOW_HELP.REQUEST(FP),2(R0),@SHOW_HELP.$T2(FP)
+	MOVQ	SHOW_HELP.$K1,SHOW_HELP.$D1(FP)
+	MOVAB	@SHOW_HELP.$T2(FP),SHOW_HELP.$D1+4(FP)
+	MOVW	@SHOW_HELP.REQUEST(FP),SHOW_HELP.$D1(FP)
+	CLRL	SHOW_HELP.$T3(FP)
+	PUSHAB	SHOW_HELP.$T3(FP)
+	PUSHL	#0
+	PUSHAB	SHOW_HELP.$D1(FP)
+	PUSHL	#0
+	PUSHL	@8(AP)
+	CALLS	#5,G^LBR$OUTPUT_HELP
+	MOVQ	R0,SHOW_HELP.$T4(FP)	; the function's value
+	MOVL	SHOW_HELP.$T4(FP),SHOW_HELP.STATUS(FP)
+	MOVL	SHOW_HELP.$T1(FP),SP	; the statement's stack room given back
+;   59      RETURN(MOD(STATUS, 2) = 1);
+	DIVL3	#2,SHOW_HELP.STATUS(FP),R0
+	MULL2	#2,R0
+	SUBL3	R0,SHOW_HELP.STATUS(FP),SHOW_HELP.$T2(FP)
+	TSTL	SHOW_HELP.$T2(FP)
+	BLSS	SHOW_HELP.$5
+	TSTL	SHOW_HELP.$T2(FP)
+	BGTR	SHOW_HELP.$4
+	BRB	SHOW_HELP.$4
+SHOW_HELP.$5:
+	ADDL2	#2,SHOW_HELP.$T2(FP)
+SHOW_HELP.$4:
+	CMPL	SHOW_HELP.$T2(FP),#1
+	BNEQ	SHOW_HELP.$1
+	MOVL	#1,SHOW_HELP.$T1(FP)
+	BRB	SHOW_HELP.$10
+SHOW_HELP.$1:
+	CLRL	SHOW_HELP.$T1(FP)
+SHOW_HELP.$10:
+	INSV	SHOW_HELP.$T1(FP),#0,#1,SHOW_HELP.$$RESULT(FP)
+	MOVQ	SHOW_HELP.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for PROMPT_ENDS, an external procedure: a frame of 52 bytes below FP
+;   STATUS    FIXED BINARY(31)                         -4(FP)           PROMPT_ENDS.STATUS
+;   TERMINAL  FIXED BINARY(31)                         -8(FP)           PROMPT_ENDS.TERMINAL
+;   $RESULT   the function's value, returned in R0:R1  -16(FP)          PROMPT_ENDS.$$RESULT
+;   $T1       a dummy argument                         -20(FP)          PROMPT_ENDS.$T1
+;   $T2       a dummy argument                         -32(FP)          PROMPT_ENDS.$T2
+;   $D1       a LIST item's descriptor                 -40(FP)          PROMPT_ENDS.$D1
+;   $T3       a function's value, from R0:R1           -48(FP)          PROMPT_ENDS.$T3
+;   $T4       a built-in's value                       -52(FP)          PROMPT_ENDS.$T4
+;   KNOWN     FIXED BINARY(31)                         STATIC in $DATA  PROMPT_ENDS.KNOWN
+;
+PROMPT_ENDS.STATUS = -4			; STATUS, FIXED BINARY(31)
+PROMPT_ENDS.TERMINAL = -8		; TERMINAL, FIXED BINARY(31)
+PROMPT_ENDS.$$RESULT = -16		; $RESULT, the function's value, returned in R0:R1
+PROMPT_ENDS.$T1 = -20			; $T1, a dummy argument
+PROMPT_ENDS.$T2 = -32			; $T2, a dummy argument
+PROMPT_ENDS.$D1 = -40			; $D1, a LIST item's descriptor
+PROMPT_ENDS.$T3 = -48			; $T3, a function's value, from R0:R1
+PROMPT_ENDS.$T4 = -52			; $T4, a built-in's value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+PROMPT_ENDS.$K2:			; a descriptor's prototype
+	.WORD	9			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+PROMPT_ENDS.$K1:			; 'SYS$INPUT'
+	.ASCII	/SYS$INPUT/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;   60  END SHOW_HELP;
+;   61
+;   62  /* PROMPT_ENDS says whether a READ ends the line a prompt left open
+;   63     (PCMESSAGES's SAY_MORE). fcalc asks LIB$GETDVI whether SYS$INPUT is a
+;   64     terminal, since VMS's FORTRAN run-time library ends the prompt's record
+;   65     when it reads one and leaves it open when it reads a file. PCALC asks
+;   66     the same. Reading a file, PL/I leaves the prompt's line open and the
+;   67     next PUT without SKIP goes on in it, as FORTRAN's does. At a terminal,
+;   68     SCREEN, a print file, has shown the prompt and the reply's Return has
+;   69     ended the screen's line; PL/I would go on with the program's line all
+;   70     the same, so SAY starts a line of its own with SKIP, as fcalc's does,
+;   71     and an empty one shows as fcalc's: a blank line.
+;   72
+;   73     LIB$GETDVI answers: its arguments are the item code (DVI$_TRM, 74 in
+;   74     VMS's $DVIDEF; the constant is passed as a FIXED BINARY(31) copy PL/I
+;   75     makes for it), no channel (a null argument), the device's name, and a
+;   76     longword for the answer, whose low bit is set for a terminal. STATIC
+;   77     keeps KNOWN between calls (an AUTOMATIC variable is new at each), so
+;   78     VMS is asked once. */
+;   79  PROMPT_ENDS: PROCEDURE RETURNS(BIT(1) ALIGNED);
+	.ENTRY	PROMPT_ENDS,^M<IV,DV>
+	SUBL2	#52,SP			; the frame
+;   80      %REPLACE DVI_TRM BY 74;
+;   81      DECLARE LIB$GETDVI ENTRY(FIXED BINARY(31), FIXED BINARY(15), CHARACTER(*), FIXED BINARY(31))
+;   82          OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+;   83      DECLARE KNOWN FIXED BINARY(31) STATIC INITIAL(0); /* 0 not yet asked, 1 a terminal, 2 not */
+;   84      DECLARE (STATUS, TERMINAL) FIXED BINARY(31);
+;   85
+;   86      IF KNOWN = 0 THEN DO;
+	TSTL	PROMPT_ENDS.KNOWN
+	BEQL	PROMPT_ENDS.$3
+	BRW	PROMPT_ENDS.$1
+PROMPT_ENDS.$3:
+;   87          TERMINAL = 0;
+	CLRL	PROMPT_ENDS.TERMINAL(FP)
+;   88          STATUS = LIB$GETDVI(DVI_TRM, , 'SYS$INPUT', TERMINAL);
+	MOVL	#74,PROMPT_ENDS.$T1(FP)
+	MOVQ	PROMPT_ENDS.$K1,PROMPT_ENDS.$T2(FP)
+	MOVB	PROMPT_ENDS.$K1+8,PROMPT_ENDS.$T2+8(FP)
+	MOVQ	PROMPT_ENDS.$K2,PROMPT_ENDS.$D1(FP)
+	MOVAB	PROMPT_ENDS.$T2(FP),PROMPT_ENDS.$D1+4(FP)
+	PUSHAB	PROMPT_ENDS.TERMINAL(FP)
+	PUSHAB	PROMPT_ENDS.$D1(FP)
+	PUSHL	#0
+	PUSHAB	PROMPT_ENDS.$T1(FP)
+	CALLS	#4,G^LIB$GETDVI
+	MOVQ	R0,PROMPT_ENDS.$T3(FP)	; the function's value
+	MOVL	PROMPT_ENDS.$T3(FP),PROMPT_ENDS.STATUS(FP)
+;   89          KNOWN = 2;
+	MOVL	#2,PROMPT_ENDS.KNOWN
+;   90          IF MOD(STATUS, 2) = 1 & MOD(TERMINAL, 2) = 1 THEN KNOWN = 1;
+	DIVL3	#2,PROMPT_ENDS.STATUS(FP),R0
+	MULL2	#2,R0
+	SUBL3	R0,PROMPT_ENDS.STATUS(FP),PROMPT_ENDS.$T1(FP)
+	TSTL	PROMPT_ENDS.$T1(FP)
+	BLSS	PROMPT_ENDS.$7
+	TSTL	PROMPT_ENDS.$T1(FP)
+	BGTR	PROMPT_ENDS.$6
+	BRB	PROMPT_ENDS.$6
+PROMPT_ENDS.$7:
+	ADDL2	#2,PROMPT_ENDS.$T1(FP)
+PROMPT_ENDS.$6:
+	CMPL	PROMPT_ENDS.$T1(FP),#1
+	BNEQ	PROMPT_ENDS.$2
+	DIVL3	#2,PROMPT_ENDS.TERMINAL(FP),R0
+	MULL2	#2,R0
+	SUBL3	R0,PROMPT_ENDS.TERMINAL(FP),PROMPT_ENDS.$T4(FP)
+	TSTL	PROMPT_ENDS.$T4(FP)
+	BLSS	PROMPT_ENDS.$15
+	TSTL	PROMPT_ENDS.$T4(FP)
+	BGTR	PROMPT_ENDS.$14
+	BRB	PROMPT_ENDS.$14
+PROMPT_ENDS.$15:
+	ADDL2	#2,PROMPT_ENDS.$T4(FP)
+PROMPT_ENDS.$14:
+	CMPL	PROMPT_ENDS.$T4(FP),#1
+	BNEQ	PROMPT_ENDS.$2
+	MOVL	#1,PROMPT_ENDS.KNOWN
+PROMPT_ENDS.$2:				; after the IF
+;   91      END;
+PROMPT_ENDS.$1:				; after the IF
+;   92      RETURN(KNOWN = 1);
+	CMPL	PROMPT_ENDS.KNOWN,#1
+	BNEQ	PROMPT_ENDS.$20
+	MOVL	#1,PROMPT_ENDS.$T1(FP)
+	BRB	PROMPT_ENDS.$22
+PROMPT_ENDS.$20:
+	CLRL	PROMPT_ENDS.$T1(FP)
+PROMPT_ENDS.$22:
+	INSV	PROMPT_ENDS.$T1(FP),#0,#1,PROMPT_ENDS.$$RESULT(FP)
+	MOVQ	PROMPT_ENDS.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+;   93  END PROMPT_ENDS;
+
+	.END

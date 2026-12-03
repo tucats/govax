@@ -2221,7 +2221,14 @@ for a SIGNAL statement, whose ONFILE is the null string), and the key.
   `NESTED_HANDLER`, which VMS calls before it skips, and which searches
   those frames itself (`WALK_FRAMES`: from the first condition's frame,
   found from its mechanism array's establisher and depth, out to the
-  establisher).
+  establisher). When none takes it and that establisher is the main
+  procedure, VMS's search, skipping the main procedure's frame, would
+  never reach `PLIG$MAIN_HANDLER`'s defaults (11.5), and its last-chance
+  handler would report the condition instead (VMS 7.1 did, for an ERROR
+  ON-unit that filled SYSPRINT's page), so `NESTED_HANDLER` does the
+  defaults that go on itself: ENDPAGE's new page, FINISH, NAME's message.
+  An inner block's ON-unit needs nothing: VMS goes on to the frames
+  outside it, the main procedure's among them.
 
 ### 11.5 The main procedure's default, and FINISH
 

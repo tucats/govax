@@ -594,7 +594,18 @@ UNIT_GOTO:
 ; mechanism array gives the establisher and the depth of the condition's
 ; frame below it.
 ;
-	.ENTRY	NESTED_HANDLER,^M<R2>
+; When no ON-unit takes it and the establisher is the main procedure's
+; frame, VMS's search, skipping that frame, never calls
+; PLIG$MAIN_HANDLER, whose implicit actions are PL/I's defaults; so the
+; ones by which the program goes on quietly are done here, as that
+; handler does them: ENDPAGE (a new page, if the library signaled it),
+; FINISH, and NAME (its message). Without this, VMS's last-chance handler
+; reported them, ENDPAGE as a warning with a traceback (VMS 7.1's, RECID's
+; ERROR ON-unit filling a page: testdata/pli137's second run). For an
+; ON-unit an inner block established, VMS goes on to the frames outside
+; it, the main procedure's among them, as for any condition.
+;
+	.ENTRY	NESTED_HANDLER,^M<R2,R3,R5,R6,R7,R8>
 	MOVL	4(AP),R0		; the second condition's signal array
 	CMPL	4(R0),#SS$_UNWIND	; this frame being removed?
 	BEQL	90$
@@ -605,14 +616,36 @@ UNIT_GOTO:
 	MOVL	8(R1),R1		; its mechanism array
 	TSTL	8(R1)			; a frame's handler's? (depth from 0)
 	BLSS	90$
+	MOVL	4(R1),R3		; the first's establisher
 	PUSHL	8(AP)			; the second condition's R0 and R1
 	CLRL	-(SP)			; the condition as it is
 	PUSHL	8(R1)			; the first's depth
-	PUSHL	4(R1)			; and establisher
+	PUSHL	R3			; and establisher
 	PUSHL	R2			; from CALL_UNIT's frame
 	PUSHL	R0			; the second condition
 	CALLS	#6,WALK_FRAMES
-	RET
+	CMPL	R0,#SS$_RESIGNAL	; an ON-unit took it?
+	BNEQ	99$
+	MOVAB	G^PLIG$$MAIN_ENTRY,R0	; the establisher the main procedure?
+	CMPL	(R3),R0
+	BNEQ	90$
+	MOVL	4(AP),R5		; its implicit actions that go on
+	BSBW	CLASSIFY
+	CMPL	R7,#COND_FINISH
+	BEQL	80$
+	CMPL	R7,#COND_NAME
+	BEQL	70$
+	CMPL	R7,#COND_ENDPAGE
+	BNEQ	90$
+	CMPL	(R5),#S_COUNT		; ENDPAGE the library signaled: a new
+	BLSS	80$			;  page; a SIGNAL statement's: none
+	BLBS	S_FLAGS(R5),80$
+	PUSHL	S_CELL(R5)
+	CALLS	#1,G^PLIG$$DEFAULT_PAGE
+	BRB	80$
+70$:	BSBW	NAME_MESSAGE		; NAME: its message
+80$:	MOVL	#SS$_CONTINUE,R0
+99$:	RET
 90$:	MOVL	#SS$_RESIGNAL,R0
 	RET
 

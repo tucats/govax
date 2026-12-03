@@ -1,0 +1,8 @@
+after FINISH
+done
+  $STATUS == "%X00000001"
+        1
+        2
+        3
+        4
+        5

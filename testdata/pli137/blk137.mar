@@ -1,0 +1,311 @@
+	.TITLE	BLK137 - a block read straight after $CONNECT
+	.IDENT	/V1.0/
+;
+; The PL/I round's second run (testdata/pli137/README.md) had RECID's
+; READ of a BLOCK_IO file give ENDFILE on VMS, where govax read the
+; file's first block: PLIGRTL's $READ, RAB$L_BKT 0 (the next block) and
+; RAB$W_USZ 512, straight after $CONNECT, on a file FAC GET and BIO, SHR
+; GET, which three $PUTs had written (its end of file 20 bytes into
+; block 1). BIFS's block reads, after a $SPACE, of a file $WRITE had
+; written, worked. This program asks RMS which of those differences
+; matters: each case opens a file, connects, maybe spaces, and reads,
+; and prints each service's status, RAB$W_RSZ, the RFA's block, and the
+; first 8 bytes read.
+;
+; The files: RECS1.DAT, three short records ("one", "two", "three": the
+; end of file in block 1, as RECID.DAT's); RECS2.DAT, fifteen records of
+; 100 bytes (the end of file in block 3); BLKS.DAT, one block $WRITE
+; wrote (the end of file at block 2's start).
+;
+	$FABDEF
+	$RABDEF
+	$RMSDEF
+	$SSDEF
+
+	.PSECT	BLK_DATA,WRT,NOEXE,LONG
+PFAB:	$FAB	FAC=PUT,ORG=SEQ,RFM=VAR,RAT=CR
+PRAB:	$RAB
+	.ALIGN	LONG
+FAB:	.BLKB	FAB$C_BLN
+	.ALIGN	LONG
+RAB:	.BLKB	RAB$C_BLN
+	.ALIGN	LONG
+BUF:	.BLKB	2048
+OUTBUF:	.BLKB	132
+OUTDSC:	.LONG	132
+	.ADDRESS OUTBUF
+LINE:	.WORD	0			; the line made, as a descriptor:
+	.BYTE	14, 1			;  its length ($FAOL's), text, static
+	.ADDRESS OUTBUF
+PRM:	.BLKL	8
+CTR:	.ASCID	/!AC !AC: STS=!XL RSZ=!UL VBN=!UL data=!AF/
+
+RECS1:	.ASCIC	/RECS1.DAT/
+RECS2:	.ASCIC	/RECS2.DAT/
+BLKS:	.ASCIC	/BLKS.DAT/
+ONE:	.ASCIC	/one/
+TWO:	.ASCIC	/two/
+THREE:	.ASCIC	/three/
+S_MAKE:	.ASCIC	/make/
+S_OPEN:	.ASCIC	/open/
+S_CONN:	.ASCIC	/connect/
+S_SPACE: .ASCIC	/space/
+S_READ:	.ASCIC	/read/
+L_REC1:	.ASCIC	/RECS1/
+L_REC2:	.ASCIC	/RECS2/
+L_BLKS:	.ASCIC	/BLKS/
+L_A:	.ASCIC	/A/
+L_B:	.ASCIC	/B/
+L_C:	.ASCIC	/C/
+L_D:	.ASCIC	/D/
+L_E:	.ASCIC	/E/
+L_F:	.ASCIC	/F/
+L_G:	.ASCIC	/G/
+L_H:	.ASCIC	/H/
+L_I:	.ASCIC	/I/
+
+GETBIO	= FAB$M_GET!FAB$M_BIO
+
+	.PSECT	BLK_CODE,EXE,NOWRT,LONG
+
+;
+; The cases: label, file, FAC, SHR, the first $SPACE's count and the
+; second's (0: none), the first $READ's RAB$L_BKT (the rest 0),
+; RAB$W_USZ, and how many $READs.
+;
+	.ENTRY	BLK137,^M<>
+	CALLS	#0,MAKE_FILES
+	PUSHL	#2				; A: as RECID's READ
+	PUSHL	#512
+	CLRL	-(SP)
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_SHRGET
+	PUSHL	#GETBIO
+	PUSHAB	RECS1
+	PUSHAB	L_A
+	CALLS	#9,CASE
+	PUSHL	#2				; B: block 1 named
+	PUSHL	#512
+	PUSHL	#1
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_SHRGET
+	PUSHL	#GETBIO
+	PUSHAB	RECS1
+	PUSHAB	L_B
+	CALLS	#9,CASE
+	PUSHL	#1				; C: not shared
+	PUSHL	#512
+	CLRL	-(SP)
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_NIL
+	PUSHL	#GETBIO
+	PUSHAB	RECS1
+	PUSHAB	L_C
+	CALLS	#9,CASE
+	PUSHL	#1				; D: BIO alone, not shared
+	PUSHL	#512
+	CLRL	-(SP)
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_NIL
+	PUSHL	#FAB$M_BIO
+	PUSHAB	RECS1
+	PUSHAB	L_D
+	CALLS	#9,CASE
+	PUSHL	#1				; E: $SPACE 1 and -1 first
+	PUSHL	#512
+	CLRL	-(SP)
+	MNEGL	#1,-(SP)
+	PUSHL	#1
+	PUSHL	#FAB$M_SHRGET
+	PUSHL	#GETBIO
+	PUSHAB	RECS1
+	PUSHAB	L_E
+	CALLS	#9,CASE
+	PUSHL	#4				; F: a file of three blocks
+	PUSHL	#512
+	CLRL	-(SP)
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_SHRGET
+	PUSHL	#GETBIO
+	PUSHAB	RECS2
+	PUSHAB	L_F
+	CALLS	#9,CASE
+	PUSHL	#2				; G: a file $WRITE wrote
+	PUSHL	#512
+	CLRL	-(SP)
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_SHRGET
+	PUSHL	#GETBIO
+	PUSHAB	BLKS
+	PUSHAB	L_G
+	CALLS	#9,CASE
+	PUSHL	#1				; H: fewer bytes than the
+	PUSHL	#16				;  end of file's 20
+	CLRL	-(SP)
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_SHRGET
+	PUSHL	#GETBIO
+	PUSHAB	RECS1
+	PUSHAB	L_H
+	CALLS	#9,CASE
+	PUSHL	#2				; I: two blocks at a time
+	PUSHL	#1024
+	CLRL	-(SP)
+	CLRQ	-(SP)
+	PUSHL	#FAB$M_SHRGET
+	PUSHL	#GETBIO
+	PUSHAB	RECS2
+	PUSHAB	L_I
+	CALLS	#9,CASE
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; MAKE_FILES: RECS1.DAT, RECS2.DAT, and BLKS.DAT, each $CLOSE's status
+; shown.
+;
+	.ENTRY	MAKE_FILES,^M<R2,R3,R4,R5,R6>
+	CLRL	-(SP)				; RECS1: three short records
+	PUSHL	#FAB$M_PUT
+	PUSHAB	RECS1
+	CALLS	#3,INIT
+	$CREATE	FAB=FAB
+	$CONNECT RAB=RAB
+	MOVAB	ONE,R6
+	BSBW	PUT_ASCIC
+	MOVAB	TWO,R6
+	BSBW	PUT_ASCIC
+	MOVAB	THREE,R6
+	BSBW	PUT_ASCIC
+	$CLOSE	FAB=FAB
+	PUSHL	R0
+	PUSHAB	S_MAKE
+	PUSHAB	L_REC1
+	CALLS	#3,REPORT
+	CLRL	-(SP)				; RECS2: fifteen of 100 bytes
+	PUSHL	#FAB$M_PUT
+	PUSHAB	RECS2
+	CALLS	#3,INIT
+	$CREATE	FAB=FAB
+	$CONNECT RAB=RAB
+	MOVC5	#0,BUF,#^A/x/,#100,BUF
+	MOVL	#15,R6
+10$:	MOVAB	BUF,RAB+RAB$L_RBF
+	MOVW	#100,RAB+RAB$W_RSZ
+	$PUT	RAB=RAB
+	SOBGTR	R6,10$
+	$CLOSE	FAB=FAB
+	PUSHL	R0
+	PUSHAB	S_MAKE
+	PUSHAB	L_REC2
+	CALLS	#3,REPORT
+	CLRL	-(SP)				; BLKS: one block, $WRITE
+	PUSHL	#FAB$M_PUT!FAB$M_BIO
+	PUSHAB	BLKS
+	CALLS	#3,INIT
+	$CREATE	FAB=FAB
+	$CONNECT RAB=RAB
+	MOVC5	#0,BUF,#^A/b/,#512,BUF
+	MOVL	#1,RAB+RAB$L_BKT
+	MOVAB	BUF,RAB+RAB$L_RBF
+	MOVW	#512,RAB+RAB$W_RSZ
+	$WRITE	RAB=RAB
+	$CLOSE	FAB=FAB
+	PUSHL	R0
+	PUSHAB	S_MAKE
+	PUSHAB	L_BLKS
+	CALLS	#3,REPORT
+	RET
+
+PUT_ASCIC:					; $PUT R6's counted string
+	MOVZBW	(R6)+,RAB+RAB$W_RSZ
+	MOVL	R6,RAB+RAB$L_RBF
+	$PUT	RAB=RAB
+	RSB
+
+;
+; INIT(file, fac, shr): FAB and RAB from the prototypes, for the counted
+; name file, with access fac and sharing shr.
+;
+	.ENTRY	INIT,^M<R2,R3,R4,R5>
+	MOVC3	#FAB$C_BLN,PFAB,FAB
+	MOVC3	#RAB$C_BLN,PRAB,RAB
+	MOVAB	FAB,RAB+RAB$L_FAB
+	MOVL	4(AP),R0
+	MOVB	(R0)+,FAB+FAB$B_FNS
+	MOVL	R0,FAB+FAB$L_FNA
+	MOVB	8(AP),FAB+FAB$B_FAC
+	MOVB	12(AP),FAB+FAB$B_SHR
+	RET
+
+;
+; CASE(label, file, fac, shr, space1, space2, bkt, usz, reads)
+;
+	.ENTRY	CASE,^M<R2,R3,R4,R5,R6>
+	PUSHL	16(AP)
+	PUSHL	12(AP)
+	PUSHL	8(AP)
+	CALLS	#3,INIT
+	CLRQ	BUF
+	$OPEN	FAB=FAB
+	PUSHL	R0
+	PUSHAB	S_OPEN
+	PUSHL	4(AP)
+	CALLS	#3,REPORT
+	BLBS	FAB+FAB$L_STS,1$
+	RET
+1$:	$CONNECT RAB=RAB
+	PUSHL	R0
+	PUSHAB	S_CONN
+	PUSHL	4(AP)
+	CALLS	#3,REPORT
+	MOVL	20(AP),R2			; the $SPACEs
+	BSBB	SPACE
+	MOVL	24(AP),R2
+	BSBB	SPACE
+	MOVL	28(AP),RAB+RAB$L_BKT		; the $READs
+	MOVL	36(AP),R6
+10$:	CLRQ	BUF
+	CLRW	RAB+RAB$W_RSZ
+	MOVAB	BUF,RAB+RAB$L_UBF
+	MOVW	32(AP),RAB+RAB$W_USZ
+	$READ	RAB=RAB
+	PUSHL	R0
+	PUSHAB	S_READ
+	PUSHL	4(AP)
+	CALLS	#3,REPORT
+	CLRL	RAB+RAB$L_BKT
+	SOBGTR	R6,10$
+	$CLOSE	FAB=FAB
+	RET
+
+SPACE:	TSTL	R2				; $SPACE R2 blocks, unless 0
+	BEQL	10$
+	MOVL	R2,RAB+RAB$L_BKT
+	CLRQ	BUF
+	$SPACE	RAB=RAB
+	PUSHL	R0
+	PUSHAB	S_SPACE
+	PUSHL	4(AP)
+	CALLS	#3,REPORT
+10$:	RSB
+
+;
+; REPORT(label, step, status): a line, with the RAB's RSZ, the RFA's
+; block, and BUF's first 8 bytes.
+;
+	.ENTRY	REPORT,^M<R2>
+	MOVAL	PRM,R2
+	MOVL	4(AP),(R2)+
+	MOVL	8(AP),(R2)+
+	MOVL	12(AP),(R2)+
+	MOVZWL	RAB+RAB$W_RSZ,(R2)+
+	MOVL	RAB+RAB$W_RFA,(R2)+
+	MOVL	#8,(R2)+
+	MOVAB	BUF,(R2)+
+	$FAOL_S	CTRSTR=CTR,OUTLEN=LINE,OUTBUF=OUTDSC,PRMLST=PRM
+	PUSHAQ	LINE
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+	.END	BLK137

@@ -1,0 +1,4380 @@
+	.TITLE	PCSTATE
+	.IDENT	/01/
+; TBT$ PLI: a traceback's lines and routines are the PL/I program's below
+;
+; Compiled by govax PL/I V0.0-0 on 2-DEC-2026 18:54:55.35
+; from DUA5:[PCALCSRC]PCSTATE.PLI;1
+; by the command PLI/G_FLOAT/MACRO=DUA5:[PCALC]PCSTATE.MAR/NOOBJECT PCSTATE
+; Optimized by /OPTIMIZE's passes: rotate, forward, linkage, forward, common subexpressions, loop invariants, forward, loop
+; invariants, forward, strength reduction, registers, peephole, branches
+;
+; Each line of the PL/I source appears once, as a comment, before the code of the
+; first statement on it, in the routine that code is in. Lines are numbered as the
+; listing numbers them, every line read counted; a line of a %INCLUDE file has the
+; depth it is included at before its number. A number and = mark more code of a
+; line shown before.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   LIMIT             FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.LIMIT
+;   SMALL             FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.SMALL
+;   LOG_LIMIT         FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.LOG_LIMIT
+;   LOG_SMALL         FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.LOG_SMALL
+;   PI                FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.PI
+;   E_VALUE           FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.E_VALUE
+;   EPS               FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.EPS
+;   WHOLE_LIMIT       FLOAT BINARY(53)                                                              STATIC in $DATA
+; $$FILE.WHOLE_LIMIT
+;   PCMSG             structure of 354 bytes                                                        EXTERNAL, section PCMSG
+; PCMSG.$BASE
+;     .CODE           FIXED BINARY(31)                                                              +0
+;     .COLUMN         FIXED BINARY(31)                                                              +4
+;     .INDENT         FIXED BINARY(31)                                                              +8
+;     .OPEN_PROMPT    FIXED BINARY(31)                                                              +12
+;     .SCREEN_OPEN    BIT(1)                                                                        +16
+;     .LOG_OPEN       BIT(1)                                                                        +17
+;     .LOG_PROMPT     BIT(1)                                                                        +18
+;     .ARGUMENT       CHARACTER(199) VARYING                                                        +19
+;     .PENDING        CHARACTER(132) VARYING                                                        +220
+;   PCVAL             structure of 12 bytes                                                         EXTERNAL, section PCVAL
+; PCVAL.$BASE
+;     .DIGITS         FIXED BINARY(31)                                                              +0
+;     .NUMBER_FORMAT  FIXED BINARY(31)                                                              +4
+;     .NUMBER_BASE    FIXED BINARY(31)                                                              +8
+;   BLOCK_SIZE        FIXED BINARY(31)                                                              STATIC in $DATA
+; $$FILE.BLOCK_SIZE
+;   PCARR             structure of 4 bytes                                                          EXTERNAL, section PCARR
+; PCARR.$BASE
+;     .IN_USE         FIXED BINARY(31)                                                              +0
+;   PCSYM             structure of 8 bytes                                                          EXTERNAL, section PCSYM
+; PCSYM.$BASE
+;     .ROOT           POINTER                                                                       +0
+;     .FUNCTIONS      POINTER                                                                       +4
+;   PCFN              structure of 13 bytes                                                         EXTERNAL, section PCFN
+; PCFN.$BASE
+;     .ANGLE_MODE     FIXED BINARY(31)                                                              +0
+;     .SEED_GIVEN     BIT(1)                                                                        +4
+;     .SEED_NUMBER    FIXED BINARY(31)                                                              +5
+;     .SEED           FIXED BINARY(31)                                                              +9
+;   FORMAT_NAMES      (1:4) CHARACTER(11) VARYING                                                   STATIC in $DATA
+; $$FILE.FORMAT_NAMES
+;   ANGLE_NAMES       (1:3) CHARACTER(11) VARYING                                                   STATIC in $DATA
+; $$FILE.ANGLE_NAMES
+;   SETTING_NAMES     (1:6) CHARACTER(8) VARYING                                                    STATIC in $DATA
+; $$FILE.SETTING_NAMES
+;   INS               (1:8) FILE                                                                    STATIC in $DATA
+; $$FILE.INS
+;   RUNNING           (1:8) CHARACTER(255) VARYING                                                  STATIC in $DATA
+; $$FILE.RUNNING
+;   FILES_SET         BIT(1)                                                                        STATIC in $DATA
+; $$FILE.FILES_SET
+;   KEYBOARD_OPEN     BIT(1)                                                                        STATIC in $DATA
+; $$FILE.KEYBOARD_OPEN
+;   PCIN1             the file PCIN1's block: its control block's address, then its description     EXTERNAL, section PCIN1
+; PCIN1.$BASE
+;   PCIN2             the file PCIN2's block: its control block's address, then its description     EXTERNAL, section PCIN2
+; PCIN2.$BASE
+;   PCIN3             the file PCIN3's block: its control block's address, then its description     EXTERNAL, section PCIN3
+; PCIN3.$BASE
+;   PCIN4             the file PCIN4's block: its control block's address, then its description     EXTERNAL, section PCIN4
+; PCIN4.$BASE
+;   PCIN5             the file PCIN5's block: its control block's address, then its description     EXTERNAL, section PCIN5
+; PCIN5.$BASE
+;   PCIN6             the file PCIN6's block: its control block's address, then its description     EXTERNAL, section PCIN6
+; PCIN6.$BASE
+;   PCIN7             the file PCIN7's block: its control block's address, then its description     EXTERNAL, section PCIN7
+; PCIN7.$BASE
+;   PCIN8             the file PCIN8's block: its control block's address, then its description     EXTERNAL, section PCIN8
+; PCIN8.$BASE
+;   KEYBOARD          the file KEYBOARD's block: its control block's address, then its description  EXTERNAL, section KEYBOARD
+; KEYBOARD.$BASE
+;   SAVEFILE          the file SAVEFILE's block: its control block's address, then its description  EXTERNAL, section SAVEFILE
+; SAVEFILE.$BASE
+;   LOGFILE           the file LOGFILE's block: its control block's address, then its description   EXTERNAL, section LOGFILE
+; LOGFILE.$BASE
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+$$FILE.LIMIT:				; LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XE43C7E57,^X759C8800	; G_floating 1.000000000000000E+300
+$$FILE.SMALL:				; SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6E1F01C5,^XF359C2F8	; G_floating 1.000000000000000E-300
+$$FILE.LOG_LIMIT:			; LOG_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X963440A5,^X7FB547F8	; G_floating 6.907755278982137E+02
+$$FILE.LOG_SMALL:			; LOG_SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X9634C0A5,^X7FB547F8	; G_floating -6.907755278982137E+02
+$$FILE.PI:				; PI, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X21FB4029,^X2D185444	; G_floating 3.141592653589793E+00
+$$FILE.E_VALUE:				; E_VALUE, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XBF0A4025,^X57698B14	; G_floating 2.718281828459045E+00
+$$FILE.EPS:				; EPS, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X00003CD0,^X00000000	; G_floating 2.220446049250313E-16
+$$FILE.WHOLE_LIMIT:			; WHOLE_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6BF5434C,^X00002634	; G_floating 4.000000000000000E+15
+$$FILE.BLOCK_SIZE:			; BLOCK_SIZE, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+$$FILE.FORMAT_NAMES:			; FORMAT_NAMES, (1:4) CHARACTER(11) VARYING, STATIC in $DATA
+	.WORD	4
+	.ASCII	/auto/
+	.BLKB	7
+	.WORD	5
+	.ASCII	/fixed/
+	.BLKB	6
+	.WORD	10
+	.ASCII	/scientific/
+	.BLKB	1
+	.WORD	11
+	.ASCII	/engineering/
+$$FILE.ANGLE_NAMES:			; ANGLE_NAMES, (1:3) CHARACTER(11) VARYING, STATIC in $DATA
+	.WORD	7
+	.ASCII	/radians/
+	.BLKB	4
+	.WORD	7
+	.ASCII	/degrees/
+	.BLKB	4
+	.WORD	5
+	.ASCII	/grads/
+	.BLKB	6
+	.ALIGN	WORD
+$$FILE.SETTING_NAMES:			; SETTING_NAMES, (1:6) CHARACTER(8) VARYING, STATIC in $DATA
+	.WORD	6
+	.ASCII	/digits/
+	.BLKB	2
+	.WORD	6
+	.ASCII	/format/
+	.BLKB	2
+	.WORD	5
+	.ASCII	/angle/
+	.BLKB	3
+	.WORD	4
+	.ASCII	/base/
+	.BLKB	4
+	.WORD	4
+	.ASCII	/seed/
+	.BLKB	4
+	.WORD	4
+	.ASCII	/echo/
+	.BLKB	4
+$$FILE.INS:				; INS, (1:8) FILE, STATIC in $DATA
+	.BLKB	32
+$$FILE.RUNNING:				; RUNNING, (1:8) CHARACTER(255) VARYING, STATIC in $DATA
+	.BLKB	2056
+$$FILE.FILES_SET:			; FILES_SET, BIT(1), STATIC in $DATA
+	.BYTE	0
+$$FILE.KEYBOARD_OPEN:			; KEYBOARD_OPEN, BIT(1), STATIC in $DATA
+	.BYTE	0
+
+	.PSECT	PCMSG,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCMSG.$BASE:				; PCMSG, structure of 354 bytes, EXTERNAL, section PCMSG
+	.LONG	0[2]
+	.LONG	7
+	.LONG	0
+	.BYTE	0[3]
+	.WORD	0
+	.BLKB	199
+	.WORD	0
+	.BLKB	132
+
+	.PSECT	PCVAL,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCVAL.$BASE:				; PCVAL, structure of 12 bytes, EXTERNAL, section PCVAL
+	.LONG	12
+	.LONG	1
+	.LONG	10
+
+	.PSECT	PCARR,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCARR.$BASE:				; PCARR, structure of 4 bytes, EXTERNAL, section PCARR
+	.LONG	0
+
+	.PSECT	PCSYM,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCSYM.$BASE:				; PCSYM, structure of 8 bytes, EXTERNAL, section PCSYM
+	.BLKB	8
+
+	.PSECT	PCFN,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCFN.$BASE:				; PCFN, structure of 13 bytes, EXTERNAL, section PCFN
+	.LONG	1
+	.BYTE	0
+	.LONG	0
+	.LONG	7919
+
+	.PSECT	PCIN1,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN1.$BASE:				; PCIN1, the file PCIN1's block: its control block's address, then its description, EXTERNAL, section PCIN1
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN1/
+	.BLKB	26
+
+	.PSECT	PCIN2,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN2.$BASE:				; PCIN2, the file PCIN2's block: its control block's address, then its description, EXTERNAL, section PCIN2
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN2/
+	.BLKB	26
+
+	.PSECT	PCIN3,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN3.$BASE:				; PCIN3, the file PCIN3's block: its control block's address, then its description, EXTERNAL, section PCIN3
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN3/
+	.BLKB	26
+
+	.PSECT	PCIN4,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN4.$BASE:				; PCIN4, the file PCIN4's block: its control block's address, then its description, EXTERNAL, section PCIN4
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN4/
+	.BLKB	26
+
+	.PSECT	PCIN5,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN5.$BASE:				; PCIN5, the file PCIN5's block: its control block's address, then its description, EXTERNAL, section PCIN5
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN5/
+	.BLKB	26
+
+	.PSECT	PCIN6,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN6.$BASE:				; PCIN6, the file PCIN6's block: its control block's address, then its description, EXTERNAL, section PCIN6
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN6/
+	.BLKB	26
+
+	.PSECT	PCIN7,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN7.$BASE:				; PCIN7, the file PCIN7's block: its control block's address, then its description, EXTERNAL, section PCIN7
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN7/
+	.BLKB	26
+
+	.PSECT	PCIN8,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+PCIN8.$BASE:				; PCIN8, the file PCIN8's block: its control block's address, then its description, EXTERNAL, section PCIN8
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	5
+	.ASCII	/PCIN8/
+	.BLKB	26
+
+	.PSECT	KEYBOARD,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; KEYBOARD, the file KEYBOARD's block: its control block's address, then its description, EXTERNAL, section KEYBOARD
+KEYBOARD.$BASE:
+	.BLKB	4
+	.LONG	6
+	.LONG	0
+	.BYTE	8
+	.ASCII	/KEYBOARD/
+	.BLKB	23
+
+	.PSECT	SAVEFILE,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+; SAVEFILE, the file SAVEFILE's block: its control block's address, then its description, EXTERNAL, section SAVEFILE
+SAVEFILE.$BASE:
+	.BLKB	4
+	.LONG	9
+	.LONG	0
+	.BYTE	8
+	.ASCII	/SAVEFILE/
+	.BLKB	23
+
+	.PSECT	LOGFILE,PIC,OVR,REL,GBL,NOSHR,NOEXE,RD,WRT,LONG
+LOGFILE.$BASE:				; LOGFILE, the file LOGFILE's block: its control block's address, then its description, EXTERNAL, section LOGFILE
+	.BLKB	4
+	.LONG	9
+	.LONG	0
+	.BYTE	7
+	.ASCII	/LOGFILE/
+	.BLKB	24
+
+; Storage map for SETTING_LINE, an external procedure: a frame of 128 bytes below FP
+;   $RESULT  the address of the function's value, CHARACTER(40) VARYING                      -4(FP)    SETTING_LINE.$$RESULT
+;   $E2      a descriptor's address                                                          -8(FP)    SETTING_LINE.$E2
+;   WHAT     the address of CHARACTER(*) VARYING                                             -16(FP)   SETTING_LINE.WHAT
+;   $E4      a descriptor's address                                                          -20(FP)   SETTING_LINE.$E4
+;   $T1      a function's value                                                              -40(FP)   SETTING_LINE.$T1
+;   $D1      a class VS descriptor of a function's value                                     -48(FP)   SETTING_LINE.$D1
+;   $T2      a || value                                                                      -72(FP)   SETTING_LINE.$T2
+;   $T3      a string's length                                                               -76(FP)   SETTING_LINE.$T3
+;   $T4      a || value                                                                      -100(FP)  SETTING_LINE.$T4
+;   $T5      a string's length                                                               -104(FP)  SETTING_LINE.$T5
+;   $T6      a || value                                                                      -128(FP)  SETTING_LINE.$T6
+;   $RESULT  the address of the function's value, CHARACTER(40) VARYING, kept in a register  R6
+;
+SETTING_LINE.$$RESULT = -4		; $RESULT, the address of the function's value, CHARACTER(40) VARYING
+SETTING_LINE.$E2 = -8			; $E2, a descriptor's address
+SETTING_LINE.WHAT = -16			; WHAT, the address of CHARACTER(*) VARYING
+SETTING_LINE.$E4 = -20			; $E4, a descriptor's address
+SETTING_LINE.$T1 = -40			; $T1, a function's value
+SETTING_LINE.$D1 = -48			; $D1, a class VS descriptor of a function's value
+SETTING_LINE.$T2 = -72			; $T2, a || value
+SETTING_LINE.$T3 = -76			; $T3, a string's length
+SETTING_LINE.$T4 = -100			; $T4, a || value
+SETTING_LINE.$T5 = -104			; $T5, a string's length
+SETTING_LINE.$T6 = -128			; $T6, a || value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SETTING_LINE.$K1:			; 'digits'
+	.ASCII	/digits/
+SETTING_LINE.$K2:			; 'set digits '
+	.ASCII	/set digits /
+SETTING_LINE.$K3:			; 'format'
+	.ASCII	/format/
+SETTING_LINE.$K4:			; 'set format '
+	.ASCII	/set format /
+SETTING_LINE.$K5:			; 'angle'
+	.ASCII	/angle/
+SETTING_LINE.$K6:			; 'set angle '
+	.ASCII	/set angle /
+SETTING_LINE.$K7:			; 'base'
+	.ASCII	/base/
+SETTING_LINE.$K8:			; 'set base hex'
+	.ASCII	/set base hex/
+SETTING_LINE.$K9:			; 'set base octal'
+	.ASCII	/set base octal/
+SETTING_LINE.$K10:			; 'set base binary'
+	.ASCII	/set base binary/
+SETTING_LINE.$K11:			; 'set base decimal'
+	.ASCII	/set base decimal/
+SETTING_LINE.$K12:			; 'seed'
+	.ASCII	/seed/
+SETTING_LINE.$K13:			; 'set seed '
+	.ASCII	/set seed /
+SETTING_LINE.$K14:			; '! no seed has been set'
+	.ASCII	/! no seed has been set/
+SETTING_LINE.$K15:			; 'set echo'
+	.ASCII	/set echo/
+SETTING_LINE.$K16:			; 'set noecho'
+	.ASCII	/set noecho/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* PCALC: the state of a session, and files (fcalc's module FCSTATE).
+;    2
+;    3     SAVE writes the state (the settings, the variables, the functions) to a
+;    4     file of PCALC's own commands, which LOAD runs again, and a user can
+;    5     read and change in an editor:
+;    6
+;    7         ! pcalc state, saved 2026-11-21 10:42:17
+;    8         set digits 12
+;    9         set format auto
+;   10         ...
+;   11         r = 2.5;
+;   12         v = [1, 2, 3];
+;   13         f(x) = x^3 - 2*x - 5;
+;   14
+;   15     Each line ends in ;, the quiet line, so running the file with @ shows
+;   16     nothing either. A variable's value is written with as many digits as it
+;   17     takes to read back the very same number (no digit more), so LOAD
+;   18     restores it exactly, whatever SET DIGITS shows.
+;   19
+;   20     LOG writes a transcript of the session to a file, appended to what is
+;   21     there; PCMESSAGES' SAY writes every line to it.
+;   22
+;   23     The files of commands that @ and LOAD run are read here, a line at a
+;   24     time, by a record READ, as the terminal's lines are. The main program
+;   25     runs each line, since only it knows the commands; it keeps a file open
+;   26     for each level of @ (a file may run another, up to MAX_DEPTH deep).
+;   27
+;   28     PL/I's files are FILE constants, each one file, opened and closed by
+;   29     name. A procedure that might be running at eight levels at once needs
+;   30     eight files: PCIN1 to PCIN8, held by an array of FILE VARIABLEs, INS,
+;   31     one for each level. Whether a file is already running (which would run
+;   32     itself forever) is asked of its full name, as LIB$FIND_FILE gives it,
+;   33     so x and X.FCALC;1 are one file. */
+;   34
+;   35  %INCLUDE 'PCKINDS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCKINDS.INC;1
+;1  36  /* PCALC, a scientific calculator: the limits and constants every part
+;1  37     shares. (fcalc's module FCKINDS.)
+;1  38
+;1  39     A note for readers new to VAX-11 PL/I, which the rest of PCALC's files
+;1  40     build on. A PL/I program is external procedures, compiled one file at a
+;1  41     time and linked together: PCALC is a file of external procedures for
+;1  42     each of fcalc's modules, PCxxxx.PLI, and an include file, PCxxxx.INC, of
+;1  43     what other files need from it: its constants, its structures'
+;1  44     templates, the ENTRY declarations of its procedures, and its EXTERNAL
+;1  45     variables. A file that uses another's procedures says so with
+;1  46     %INCLUDE 'PCxxxx.INC';, as a Fortran 90 unit says USE. PL/I has no
+;1  47     modules: the include file is how one file tells the compiler about
+;1  48     another's procedures, which it can't see.
+;1  49
+;1  50     %REPLACE name BY constant; makes a name stand for a constant wherever
+;1  51     it is written after, as a Fortran PARAMETER does. It suits whole
+;1  52     numbers. A floating constant is different: in PL/I a constant's
+;1  53     precision is its digits', so 1E300 is FLOAT DECIMAL(1) and
+;1  54     3.14159265358979323846264338328 FLOAT DECIMAL(30). Next to a FLOAT
+;1  55     BINARY(53) value, a constant is converted once, from its exact value, to
+;1  56     the variable's G_floating, and all is well; but two constants together
+;1  57     (PI / 2, 1E0 / 3E0) are computed at their own precision, F_floating for
+;1  58     1E0 / 3E0, before anything else sees them. So PCALC keeps its floating
+;1  59     constants in STATIC variables, each given its value once, here, and
+;1  60     never computes with constants alone. A constant must also fit its own
+;1  61     type's range: 1E300 is FLOAT DECIMAL(1), F_floating under /G_FLOAT,
+;1  62     whose range ends near 1E38, so a constant past that range is written
+;1  63     with eight or more digits, 1.0000000E300, which makes it G_floating.
+;1  64
+;1  65     PCALC is compiled /G_FLOAT, which makes FLOAT BINARY(53) G_floating, as
+;1  66     fcalc's REAL(KIND=RK) is under FORTRAN/G_FLOATING: 15 significant
+;1  67     digits and a range past 1E300. Every number PCALC keeps is complex, its
+;1  68     real and imaginary parts FLOAT BINARY(53) (PCVALUES.INC), and no value
+;1  69     it keeps is larger than LIMIT or, but for zero, smaller than SMALL, so
+;1  70     no operation it does goes near the machine's limits (PCVALUES.PLI). */
+;1  71
+;1  72  /* The longest line PCALC reads (as fcalc reads from a file), and the
+;1  73     longest name. */
+;1  74  %REPLACE LINE_LENGTH BY 199;
+;1  75  %REPLACE NAME_LENGTH BY 31;
+;1  76
+;1  77  /* The most significant digits a value is shown with. */
+;1  78  %REPLACE MAX_DIGITS BY 15;
+;1  79
+;1  80  /* STATIC gives each variable one place for the program's life, and
+;1  81     INITIAL its value there before the program starts: these are constants
+;1  82     in all but name. Each file that includes this one has its own copy. */
+;1  83  DECLARE
+;1  84      /* The largest and smallest magnitudes PCALC keeps. */
+;1  85      LIMIT FLOAT BINARY(53) STATIC INITIAL(1.0000000E300),
+;1  86      SMALL FLOAT BINARY(53) STATIC INITIAL(1.0000000E-300),
+;1  87
+;1  88      /* LOG(LIMIT) and LOG(SMALL): EXP of anything outside them is out of
+;1  89         range. */
+;1  90      LOG_LIMIT FLOAT BINARY(53) STATIC INITIAL(690.775527898213705205),
+;1  91      LOG_SMALL FLOAT BINARY(53) STATIC INITIAL(-690.775527898213705205),
+;1  92
+;1  93      /* More digits than G_floating holds: each is rounded to the nearest
+;1  94         value it has. */
+;1  95      PI FLOAT BINARY(53) STATIC INITIAL(3.14159265358979323846264338328),
+;1  96      E_VALUE FLOAT BINARY(53) STATIC INITIAL(2.71828182845904523536028747135),
+;1  97
+;1  98      /* The machine's epsilon, 2**-52: the difference between 1 and the next
+;1  99         larger G_floating number. (A constant has at most 34 digits; these
+;1 100         32 round to 2**-52 exactly.) */
+;1 101      EPS FLOAT BINARY(53) STATIC INITIAL(2.2204460492503130808472633361816E-16),
+;1 102
+;1 103      /* The largest whole number PCALC counts as one: below 2**52, where
+;1 104         every whole number is exact. */
+;1 105      WHOLE_LIMIT FLOAT BINARY(53) STATIC INITIAL(4.0E15);
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  106  %INCLUDE 'PCMESSAGES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCMESSAGES.INC;1
+;1 107  /* PCMESSAGES: output and messages (fcalc's module FCMESSAGES). Every line
+;1 108     PCALC writes goes through SAY. An error is a code, the column of the
+;1 109     line it is about, and a text it names, kept until it is reported. */
+;1 110
+;1 111  /* The message codes, an index into PCMESSAGES.PLI's table. */
+;1 112  %REPLACE E_BADCHAR BY 1;     %REPLACE E_BADNUMBER BY 2;   %REPLACE E_OPERAND BY 3;
+;1 113  %REPLACE E_RPAREN BY 4;      %REPLACE E_EXTRA BY 5;       %REPLACE E_UNDEFINED BY 6;
+;1 114  %REPLACE E_NOFUNC BY 7;      %REPLACE E_CONSTANT BY 8;    %REPLACE E_DIVZERO BY 9;
+;1 115  %REPLACE E_OVERFLOW BY 10;   %REPLACE E_DOMAIN BY 11;     %REPLACE E_NOTREAL BY 12;
+;1 116  %REPLACE E_TOODEEP BY 13;    %REPLACE E_LINELONG BY 14;   %REPLACE E_NAMELONG BY 15;
+;1 117  %REPLACE E_NOTWHOLE BY 16;   %REPLACE E_BADSET BY 17;     %REPLACE W_NOTDEF BY 18;
+;1 118  %REPLACE E_BADCMD BY 19;     %REPLACE E_NAMEREQ BY 20;    %REPLACE E_RESERVED BY 21;
+;1 119  %REPLACE E_ARGCOUNT BY 22;   %REPLACE E_BUILTIN BY 23;    %REPLACE E_RECURSION BY 24;
+;1 120  %REPLACE E_PARAMS BY 25;     %REPLACE E_DUPPARAM BY 26;   %REPLACE E_NOTCONFORM BY 27;
+;1 121  %REPLACE E_NOTSQUARE BY 28;  %REPLACE E_SINGULAR BY 29;   %REPLACE E_INDEX BY 30;
+;1 122  %REPLACE E_NOTSCALAR BY 31;  %REPLACE E_NOCONVERGE BY 32; %REPLACE E_BADRANGE BY 33;
+;1 123  %REPLACE E_TOOBIG BY 34;     %REPLACE E_RBRACKET BY 35;   %REPLACE E_NOTVECTOR BY 36;
+;1 124  %REPLACE E_KEYWORD BY 37;    %REPLACE E_NOROOT BY 38;     %REPLACE E_SAMESIGN BY 39;
+;1 125  %REPLACE W_INACCURATE BY 40; %REPLACE E_BADSTEP BY 41;    %REPLACE E_TOOMANY BY 42;
+;1 126  %REPLACE E_BADLIMITS BY 43;  %REPLACE E_NOPOINTS BY 44;   %REPLACE E_FILEREQ BY 45;
+;1 127  %REPLACE E_NOFILE BY 46;     %REPLACE E_FILEERR BY 47;    %REPLACE E_NESTING BY 48;
+;1 128  %REPLACE E_FILELOOP BY 49;   %REPLACE W_NOLOG BY 50;      %REPLACE I_INFILE BY 51;
+;1 129  %REPLACE E_NOHELP BY 52;
+;1 130
+;1 131  /* The longest record SAY writes. */
+;1 132  %REPLACE WIDTH BY 132;
+;1 133
+;1 134  /* PCMSG is the messages' state, one copy for the whole program: EXTERNAL
+;1 135     makes every file's declaration of the name the same storage, as a
+;1 136     Fortran module's variables are, and every declaration must give the same
+;1 137     INITIAL values, so it is declared in this one place. A member is
+;1 138     reached by a qualified name, PCMSG.CODE. VAX-11 PL/I has no PRIVATE: the
+;1 139     members only PCMESSAGES.PLI's procedures use are its own by convention.
+;1 140
+;1 141       CODE, COLUMN    the error waiting to be reported: its code (0 for
+;1 142                       none) and the column of the line it is about (0 for
+;1 143                       none); ARGUMENT is the text it names
+;1 144       INDENT          how far right of the line's start typed text begins:
+;1 145                       the prompt's width, so the pointer falls under it
+;1 146       OPEN_PROMPT     the length of the prompt SAY_MORE left open, 0 if none
+;1 147       SCREEN_OPEN     whether SCREEN has been opened
+;1 148       LOG_OPEN        whether a log is open (PCSTATE's LOG), and LOG_PROMPT
+;1 149                       whether a prompt is open in it
+;1 150       PENDING         a line SAY_PART is building */
+;1 151  DECLARE 1 PCMSG EXTERNAL,
+;1 152            2 CODE FIXED BINARY(31) INITIAL(0),
+;1 153            2 COLUMN FIXED BINARY(31) INITIAL(0),
+;1 154            2 INDENT FIXED BINARY(31) INITIAL(7),
+;1 155            2 OPEN_PROMPT FIXED BINARY(31) INITIAL(0),
+;1 156            2 SCREEN_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 157            2 LOG_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 158            2 LOG_PROMPT BIT(1) ALIGNED INITIAL('0'B),
+;1 159            2 ARGUMENT CHARACTER(LINE_LENGTH) VARYING INITIAL(''),
+;1 160            2 PENDING CHARACTER(WIDTH) VARYING INITIAL('');
+;1 161
+;1 162  /* SCREEN is PCALC's output, on SYS$OUTPUT; LOGFILE the log, a file of
+;1 163     lines. A FILE constant is EXTERNAL unless declared otherwise: every
+;1 164     file's SCREEN is the same file. SCREEN is a PRINT file, because PL/I
+;1 165     writes a print file on a terminal at the end of each PUT, an open line
+;1 166     too: a prompt shows before the READ that waits for the reply. (A print
+;1 167     file also has pages; PCMESSAGES's ON ENDPAGE keeps it from starting
+;1 168     new ones.) */
+;1 169  DECLARE SCREEN FILE PRINT, LOGFILE FILE STREAM OUTPUT;
+;1 170
+;1 171  DECLARE
+;1 172      SAY ENTRY(CHARACTER(*) VARYING),
+;1 173      SAY_MORE ENTRY(CHARACTER(*) VARYING),
+;1 174      SAY_PART ENTRY(CHARACTER(*) VARYING),
+;1 175      SAY_END ENTRY,
+;1 176      LOG_LINE ENTRY(CHARACTER(*) VARYING),
+;1 177      FAIL ENTRY(FIXED BINARY(31), FIXED BINARY(31)),
+;1 178      FAIL_TEXT ENTRY(FIXED BINARY(31), FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 179      FAILED ENTRY RETURNS(BIT(1) ALIGNED),
+;1 180      ERROR_IS_WARNING ENTRY RETURNS(BIT(1) ALIGNED),
+;1 181      ERROR_CODE ENTRY RETURNS(FIXED BINARY(31)),
+;1 182      ERROR_IDENT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(10) VARYING),
+;1 183      CLEAR_ERROR ENTRY,
+;1 184      REPORT ENTRY,
+;1 185      REPORT_SHOWN ENTRY(CHARACTER(*) VARYING),
+;1 186      ALSO ENTRY(FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 187      HELP_LINE ENTRY(CHARACTER(*)) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  188  %INCLUDE 'PCVALUES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCVALUES.INC;1
+;1 189  /* PCVALUES: values and their arithmetic (fcalc's module FCVALUES). A VALUE
+;1 190     is a complex number and an error code. */
+;1 191
+;1 192  /* CNUM is a complex number: its real and imaginary parts. VAX-11 PL/I has
+;1 193     COMPLEX data, but PCALC, as fcalc does, works on the parts itself, with
+;1 194     guards against overflow, so a complex number is a structure of two
+;1 195     FLOAT BINARY(53) members. BASED makes this declaration a template: it
+;1 196     has no storage of its own, and other declarations copy its members with
+;1 197     LIKE, as DECLARE 1 Z LIKE CNUM; does.
+;1 198
+;1 199     VALUE is a CNUM, Z, and ERR, 0 or the code of the error that made it.
+;1 200     An operation that fails gives a value with its error set, and an
+;1 201     operation on such a value passes the error on, so the evaluator need
+;1 202     only look at the last value it gets. A PL/I function returns only a
+;1 203     scalar, so a procedure that makes a VALUE takes the variable to put it
+;1 204     in as its last argument: CALL V_ADD(A, B, R) is fcalc's R = A + B. */
+;1 205  DECLARE 1 CNUM BASED,
+;1 206            2 RE FLOAT BINARY(53),
+;1 207            2 IM FLOAT BINARY(53);
+;1 208
+;1 209  DECLARE 1 VALUE BASED,
+;1 210            2 Z,
+;1 211              3 RE FLOAT BINARY(53),
+;1 212              3 IM FLOAT BINARY(53),
+;1 213            2 ERR FIXED BINARY(31);
+;1 214
+;1 215  /* An ENTRY declaration describes a structure parameter with a descriptor
+;1 216     for each name, level numbers and no names. Written out each time, a
+;1 217     VALUE's would fill pages, so the preprocessor holds the text:
+;1 218     %DECLARE makes CNUM_D a preprocessor variable, and from then on the
+;1 219     compiler sees its value wherever the name is written. */
+;1 220  %DECLARE (CNUM_D, VALUE_D) CHARACTER;
+;1 221  %CNUM_D = '1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)';
+;1 222  %VALUE_D = '1, 2, 3 FLOAT BINARY(53), 3 FLOAT BINARY(53), 2 FIXED BINARY(31)';
+;1 223
+;1 224  /* How a value is shown: SET FORMAT's choices, and the state. */
+;1 225  %REPLACE F_AUTO BY 1;
+;1 226  %REPLACE F_FIXED BY 2;
+;1 227  %REPLACE F_SCIENTIFIC BY 3;
+;1 228  %REPLACE F_ENGINEERING BY 4;
+;1 229
+;1 230  /* PCVAL is the display's settings: DIGITS, the significant digits a value
+;1 231     is shown with (SET DIGITS), or under FIXED the places after the point;
+;1 232     NUMBER_FORMAT (SET FORMAT); and NUMBER_BASE, the base a whole number is
+;1 233     shown in (SET BASE): 10, 16, 8, or 2. */
+;1 234  DECLARE 1 PCVAL EXTERNAL,
+;1 235            2 DIGITS FIXED BINARY(31) INITIAL(12),
+;1 236            2 NUMBER_FORMAT FIXED BINARY(31) INITIAL(1),
+;1 237            2 NUMBER_BASE FIXED BINARY(31) INITIAL(10);
+;1 238
+;1 239  DECLARE
+;1 240      REAL_VALUE ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 241      COMPLEX_VALUE ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), VALUE_D),
+;1 242      ERROR_VALUE ENTRY(FIXED BINARY(31), VALUE_D),
+;1 243      CLEAN ENTRY(CNUM_D, VALUE_D),
+;1 244      LOGICAL_VALUE ENTRY(BIT(1) ALIGNED, VALUE_D),
+;1 245      IS_REAL ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 246      IS_WHOLE ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 247      TRUTH ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 248      R_ADD ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 249      R_MUL ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 250      R_DIV ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 251      IS_ZERO ENTRY(CNUM_D) RETURNS(BIT(1) ALIGNED),
+;1 252      C_ABS ENTRY(CNUM_D) RETURNS(FLOAT BINARY(53)),
+;1 253      C_ADD ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 254      C_SUB ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 255      C_MUL ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 256      C_DIV ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 257      V_NEG ENTRY(VALUE_D, VALUE_D),
+;1 258      V_ADD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 259      V_SUB ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 260      V_MUL ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 261      V_DIV ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 262      V_POWER ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 263      EXP_REAL ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 264      EXP_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 265      LOG_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 266      ANGLE_OF ENTRY(FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(FLOAT BINARY(53)),
+;1 267      V_ABS ENTRY(VALUE_D, VALUE_D),
+;1 268      V_MOD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 269      V_FACTORIAL ENTRY(VALUE_D, VALUE_D),
+;1 270      V_COMPARE ENTRY(VALUE_D, VALUE_D, FIXED BINARY(31), VALUE_D),
+;1 271      NEAR_TO ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(BIT(1) ALIGNED),
+;1 272      FORMAT_REAL ENTRY(FLOAT BINARY(53)) RETURNS(CHARACTER(32) VARYING),
+;1 273      FORMAT_VALUE ENTRY(VALUE_D) RETURNS(CHARACTER(120) VARYING),
+;1 274      FORMAT_BESIDE ENTRY(VALUE_D, FLOAT BINARY(53)) RETURNS(CHARACTER(120) VARYING),
+;1 275      SCIENTIFIC_TEXT ENTRY(FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(CHARACTER(32) VARYING),
+;1 276      EXPONENT_TEXT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(6) VARYING),
+;1 277      TO_INTEGER ENTRY(CHARACTER(*) VARYING) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  278  %INCLUDE 'PCARRAYS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCARRAYS.INC;1
+;1 279  /* PCARRAYS: quantities, the values the evaluator deals in: a scalar, or a
+;1 280     vector or matrix of complex numbers (fcalc's module FCARRAYS). */
+;1 281
+;1 282  /* A QUANTITY is a VALUE, S, when it is a scalar, and an array of ROWS by
+;1 283     COLS complex elements when it is not; a vector is an array with one row
+;1 284     or one column. An array has at least two elements: an operation whose
+;1 285     result would have one gives a scalar instead.
+;1 286
+;1 287     The elements live in storage of their own, a BLOCK, which E points to:
+;1 288     a POINTER is an address, and P->BLOCK is the BLOCK at the address P
+;1 289     holds. BLOCK is a self-defining structure: CELL's bound is written
+;1 290     N REFER(COUNT), so ALLOCATE BLOCK makes BLOCK_SIZE cells and stores that
+;1 291     number in COUNT, and from then on the block has COUNT cells, wherever it
+;1 292     is reached from. A quantity's elements are its block's cells in
+;1 293     Fortran's order, down each column in turn, as fcalc's are: element
+;1 294     (I, J) is cell (J - 1) * ROWS + I, so a single index, RESHAPE, and SAVE
+;1 295     count them as fcalc does. Each cell is a CNUM's shape, so PCVALUES's
+;1 296     C_ADD and the rest take one as it is: P->BLOCK.CELL(K). A scalar's E is
+;1 297     NULL(), PL/I's null pointer.
+;1 298
+;1 299     LIKE copies VALUE's members into S, as they are, one level down. */
+;1 300  DECLARE 1 QUANTITY BASED,
+;1 301            2 ROWS FIXED BINARY(31),
+;1 302            2 COLS FIXED BINARY(31),
+;1 303            2 S LIKE VALUE,
+;1 304            2 E POINTER;
+;1 305
+;1 306  DECLARE 1 BLOCK BASED,
+;1 307            2 COUNT FIXED BINARY(31),
+;1 308            2 CELL(BLOCK_SIZE REFER(COUNT)),
+;1 309              3 RE FLOAT BINARY(53),
+;1 310              3 IM FLOAT BINARY(53);
+;1 311
+;1 312  /* BLOCK_SIZE is the cells ALLOCATE BLOCK makes: set just before it. */
+;1 313  DECLARE BLOCK_SIZE FIXED BINARY(31) STATIC INITIAL(0);
+;1 314
+;1 315  %DECLARE QUANTITY_D CHARACTER;
+;1 316  %QUANTITY_D = '1, 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2, ' ||
+;1 317      '3, 4 FLOAT BINARY(53), 4 FLOAT BINARY(53), 3 FIXED BINARY(31), 2 POINTER';
+;1 318
+;1 319  /* The most elements an array may have. */
+;1 320  %REPLACE MAX_ELEMENTS BY 10000;
+;1 321
+;1 322  /* PCARR.IN_USE is the arrays made and not yet released: SHOW MEMORY
+;1 323     reports it. */
+;1 324  DECLARE 1 PCARR EXTERNAL,
+;1 325            2 IN_USE FIXED BINARY(31) INITIAL(0);
+;1 326
+;1 327  DECLARE
+;1 328      SCALAR_QUANTITY ENTRY(VALUE_D, QUANTITY_D),
+;1 329      REAL_QUANTITY ENTRY(FLOAT BINARY(53), QUANTITY_D),
+;1 330      FAILURE ENTRY(FIXED BINARY(31), QUANTITY_D),
+;1 331      NEW_ARRAY ENTRY(FIXED BINARY(31), FIXED BINARY(31), QUANTITY_D),
+;1 332      FINISH_ARRAY ENTRY(QUANTITY_D),
+;1 333      RELEASE ENTRY(QUANTITY_D),
+;1 334      DUPLICATE ENTRY(QUANTITY_D, QUANTITY_D),
+;1 335      ARRAYS_IN_USE ENTRY RETURNS(FIXED BINARY(31)),
+;1 336      IS_ARRAY ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 337      IS_VECTOR ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 338      NUMEL ENTRY(QUANTITY_D) RETURNS(FIXED BINARY(31)),
+;1 339      SAME_SHAPE ENTRY(QUANTITY_D, QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 340      QUANTITY_ERROR ENTRY(QUANTITY_D) RETURNS(FIXED BINARY(31)),
+;1 341      QUANTITY_TRUTH ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 342      ELEMENT ENTRY(QUANTITY_D, FIXED BINARY(31), FIXED BINARY(31), VALUE_D),
+;1 343      ELEMENT_AT ENTRY(QUANTITY_D, FIXED BINARY(31), VALUE_D),
+;1 344      LARGEST_MAGNITUDE ENTRY(QUANTITY_D) RETURNS(FLOAT BINARY(53)),
+;1 345      SHOW_QUANTITY ENTRY(QUANTITY_D, CHARACTER(*) VARYING),
+;1 346      LIST_QUANTITY ENTRY(CHARACTER(*) VARYING, QUANTITY_D);
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  347  %INCLUDE 'PCLEXER.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCLEXER.INC;1
+;1 348  /* PCLEXER: the lexer, which turns a line into tokens (fcalc's module
+;1 349     FCLEXER). */
+;1 350
+;1 351  %REPLACE T_END BY 0;
+;1 352  %REPLACE T_NUMBER BY 1;
+;1 353  %REPLACE T_NAME BY 2;
+;1 354  %REPLACE T_OPERATOR BY 3;
+;1 355
+;1 356  /* The most tokens a line can make: one a character, and the end. */
+;1 357  %REPLACE MAX_TOKENS BY 200;
+;1 358
+;1 359  /* A token: its KIND, the column it starts in, its TEXT (a name, in
+;1 360     lowercase, or an operator), and a number's value and whether it was
+;1 361     written with an i, so imaginary. */
+;1 362  DECLARE 1 TOKEN BASED,
+;1 363            2 KIND FIXED BINARY(31),
+;1 364            2 COLUMN FIXED BINARY(31),
+;1 365            2 TEXT CHARACTER(NAME_LENGTH) VARYING,
+;1 366            2 NUMBER FLOAT BINARY(53),
+;1 367            2 IMAGINARY BIT(1) ALIGNED;
+;1 368
+;1 369  %DECLARE (TOKEN_D, TOKENS_D) CHARACTER;
+;1 370  %TOKEN_D = '1, 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2 CHARACTER(31) VARYING, ' ||
+;1 371      '2 FLOAT BINARY(53), 2 BIT(1) ALIGNED';
+;1 372  %TOKENS_D = '1 (200), 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2 CHARACTER(31) VARYING, ' ||
+;1 373      '2 FLOAT BINARY(53), 2 BIT(1) ALIGNED';
+;1 374
+;1 375  DECLARE TOKENIZE ENTRY(CHARACTER(*) VARYING, TOKENS_D, FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  376  %INCLUDE 'PCTREE.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCTREE.INC;1
+;1 377  /* PCTREE: expressions as trees, and the parser that builds them (fcalc's
+;1 378     module FCTREE). */
+;1 379
+;1 380  /* The kinds of node. A matrix's operands are its rows, and a row's its
+;1 381     elements. A range's operands are the parts it was given, in order, and
+;1 382     its OP says which those are: RANGE_LO, RANGE_HI, and RANGE_STRIDE added
+;1 383     together, so 1:5 is 3 and ::2 is 4. */
+;1 384  %REPLACE N_NUMBER BY 1;    %REPLACE N_NAME BY 2;      %REPLACE N_CALL BY 3;
+;1 385  %REPLACE N_OPERATION BY 4; %REPLACE N_MATRIX BY 5;    %REPLACE N_ROW BY 6;
+;1 386  %REPLACE N_RANGE BY 7;
+;1 387  %REPLACE RANGE_LO BY 1;    %REPLACE RANGE_HI BY 2;    %REPLACE RANGE_STRIDE BY 4;
+;1 388
+;1 389  /* The operations. A comparison is OP_COMPARE plus its relation, 1 to 6
+;1 390     (V_COMPARE's). */
+;1 391  %REPLACE OP_ADD BY 1;        %REPLACE OP_SUB BY 2;       %REPLACE OP_MUL BY 3;
+;1 392  %REPLACE OP_DIV BY 4;        %REPLACE OP_MOD BY 5;       %REPLACE OP_POWER BY 6;
+;1 393  %REPLACE OP_NEG BY 7;        %REPLACE OP_PLUS BY 8;      %REPLACE OP_NOT BY 9;
+;1 394  %REPLACE OP_AND BY 10;       %REPLACE OP_OR BY 11;       %REPLACE OP_FACTORIAL BY 12;
+;1 395  %REPLACE OP_EMUL BY 13;      %REPLACE OP_EDIV BY 14;     %REPLACE OP_EPOWER BY 15;
+;1 396  %REPLACE OP_SOLVE BY 16;     %REPLACE OP_TRANSPOSE BY 17; %REPLACE OP_CTRANSPOSE BY 18;
+;1 397  %REPLACE OP_COMPARE BY 20;
+;1 398
+;1 399  /* A node: what it is (KIND), its operation (OP, for an operation), the
+;1 400     column it came from, a name's or call's NAME, a number's value, and its
+;1 401     operands or arguments (KID, then each one's NEXT). A node is BASED: it
+;1 402     is made by ALLOCATE NODE SET(P), reached as P->NODE, and freed by
+;1 403     FREE P->NODE. Its KID and NEXT are POINTERs to other nodes, NULL() when
+;1 404     there is none. */
+;1 405  DECLARE 1 NODE BASED,
+;1 406            2 KIND FIXED BINARY(31),
+;1 407            2 OP FIXED BINARY(31),
+;1 408            2 COLUMN FIXED BINARY(31),
+;1 409            2 NAME CHARACTER(NAME_LENGTH) VARYING,
+;1 410            2 NUMBER LIKE VALUE,
+;1 411            2 KID POINTER,
+;1 412            2 NEXT POINTER;
+;1 413
+;1 414  DECLARE
+;1 415      SCAN_LINE ENTRY(CHARACTER(*) VARYING),
+;1 416      PARSE_EXPRESSION ENTRY RETURNS(POINTER),
+;1 417      FREE_TREE ENTRY(POINTER),
+;1 418      COPY_TREE ENTRY(POINTER) RETURNS(POINTER),
+;1 419      TOKEN_AT ENTRY(FIXED BINARY(31), TOKEN_D),
+;1 420      TOKEN_COUNT ENTRY RETURNS(FIXED BINARY(31)),
+;1 421      KIND_AT ENTRY(FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
+;1 422      CURRENT_COLUMN ENTRY RETURNS(FIXED BINARY(31)),
+;1 423      POSITION ENTRY RETURNS(FIXED BINARY(31)),
+;1 424      ADVANCE ENTRY(FIXED BINARY(31)),
+;1 425      AT_END ENTRY RETURNS(BIT(1) ALIGNED),
+;1 426      IS_OPERATOR ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 427      NODES_IN_USE ENTRY RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  428  %INCLUDE 'PCSYMBOLS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCSYMBOLS.INC;1
+;1 429  /* PCSYMBOLS: the names a user defines, and the constants PCALC defines
+;1 430     (fcalc's module FCSYMBOLS). */
+;1 431
+;1 432  /* The most parameters a function may have. */
+;1 433  %REPLACE MAX_PARAMS BY 8;
+;1 434
+;1 435  /* A variable: its name, its value, and its children in the binary search
+;1 436     tree of variables. */
+;1 437  DECLARE 1 VARIABLE BASED,
+;1 438            2 NAME CHARACTER(NAME_LENGTH) VARYING,
+;1 439            2 Q LIKE QUANTITY,
+;1 440            2 LEFT POINTER,
+;1 441            2 RIGHT POINTER;
+;1 442
+;1 443  /* A user's function, f(x, y) = expr: its name, its parameters' names, the
+;1 444     expression as a parsed tree (which the evaluator walks at each call),
+;1 445     and the expression's text as it was typed (which LIST shows), in a
+;1 446     binary search tree of its own beside the variables': a name may be both
+;1 447     a variable and a function, since a function's name is always followed
+;1 448     by a parenthesis. */
+;1 449  DECLARE 1 FUNCTION_ENTRY BASED,
+;1 450            2 NAME CHARACTER(NAME_LENGTH) VARYING,
+;1 451            2 COUNT FIXED BINARY(31),
+;1 452            2 PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING,
+;1 453            2 BODY POINTER,
+;1 454            2 TEXT CHARACTER(LINE_LENGTH) VARYING,
+;1 455            2 LEFT POINTER,
+;1 456            2 RIGHT POINTER;
+;1 457
+;1 458  /* PCSYM's two roots: the variables' tree and the functions'. */
+;1 459  DECLARE 1 PCSYM EXTERNAL,
+;1 460            2 ROOT POINTER,
+;1 461            2 FUNCTIONS POINTER;
+;1 462
+;1 463  %DECLARE PARAMS_D CHARACTER;
+;1 464  %PARAMS_D = '(8) CHARACTER(31) VARYING';
+;1 465
+;1 466  DECLARE
+;1 467      START_SYMBOLS ENTRY,
+;1 468      IS_CONSTANT ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 469      CONSTANT_VALUE ENTRY(CHARACTER(*) VARYING, VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 470      FIND_VARIABLE ENTRY(CHARACTER(*) VARYING, QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 471      HOLDS_ARRAY ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 472      SET_VARIABLE ENTRY(CHARACTER(*) VARYING, QUANTITY_D),
+;1 473      REMOVE_VARIABLE ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 474      CLEAR_VARIABLES ENTRY,
+;1 475      LIST_VARIABLES ENTRY,
+;1 476      EACH_VARIABLE ENTRY(ENTRY),
+;1 477      FIND_FUNCTION ENTRY(CHARACTER(*) VARYING) RETURNS(POINTER),
+;1 478      DEFINE_FUNCTION ENTRY(CHARACTER(*) VARYING, FIXED BINARY(31), PARAMS_D, POINTER, CHARACTER(*) VARYING),
+;1 479      REMOVE_FUNCTION ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 480      CLEAR_FUNCTIONS ENTRY,
+;1 481      LIST_FUNCTIONS ENTRY,
+;1 482      HEADING ENTRY(POINTER) RETURNS(CHARACTER(300) VARYING),
+;1 483      EACH_FUNCTION ENTRY(ENTRY);
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  484  %INCLUDE 'PCFUNCS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCFUNCS.INC;1
+;1 485  /* PCFUNCS: the built-in functions (fcalc's module FCFUNCS). */
+;1 486
+;1 487  /* The angle modes (SET ANGLE), and MOST for a function of any number of
+;1 488     arguments. */
+;1 489  %REPLACE A_RADIANS BY 1;
+;1 490  %REPLACE A_DEGREES BY 2;
+;1 491  %REPLACE A_GRADS BY 3;
+;1 492  %REPLACE MANY BY 1000;
+;1 493
+;1 494  /* PCFN is the functions' state: the angle mode; SET SEED's number, once
+;1 495     one has been given (SHOW SETTINGS shows it); and the random numbers'
+;1 496     seed, which MTH$RANDOM changes at each call. */
+;1 497  DECLARE 1 PCFN EXTERNAL,
+;1 498            2 ANGLE_MODE FIXED BINARY(31) INITIAL(1),
+;1 499            2 SEED_GIVEN BIT(1) ALIGNED INITIAL('0'B),
+;1 500            2 SEED_NUMBER FIXED BINARY(31) INITIAL(0),
+;1 501            2 SEED FIXED BINARY(31) INITIAL(7919);
+;1 502
+;1 503  DECLARE
+;1 504      BUILTIN_INDEX ENTRY(CHARACTER(*) VARYING) RETURNS(FIXED BINARY(31)),
+;1 505      TAKES_LIST ENTRY(FIXED BINARY(31)) RETURNS(BIT(1) ALIGNED),
+;1 506      ARITY_OK ENTRY(FIXED BINARY(31), FIXED BINARY(31)) RETURNS(BIT(1) ALIGNED),
+;1 507      APPLY_BUILTIN ENTRY(FIXED BINARY(31), (*) FLOAT BINARY(53), (*) FLOAT BINARY(53), VALUE_D),
+;1 508      FACTORIAL_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 509      SEED_RANDOM ENTRY(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  510  %INCLUDE 'PCSTATE.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCSTATE.INC;1
+;1 511  /* PCSTATE: the state of a session, and files (fcalc's module FCSTATE). */
+;1 512
+;1 513  /* How deep files of commands may run one another. */
+;1 514  %REPLACE MAX_DEPTH BY 8;
+;1 515
+;1 516  /* The words SET and SHOW know, each list in the order of the settings'
+;1 517     codes (PCVALUES' F_AUTO to F_ENGINEERING, PCFUNCS' A_RADIANS to
+;1 518     A_GRADS), so a code is a word's place. FORMAT_NAMES and ANGLE_NAMES
+;1 519     have one maximum length, so one procedure's parameter, NAMES(*)
+;1 520     CHARACTER(11) VARYING, takes either. */
+;1 521  DECLARE FORMAT_NAMES(4) CHARACTER(11) VARYING STATIC INITIAL('auto', 'fixed', 'scientific', 'engineering');
+;1 522  DECLARE ANGLE_NAMES(3) CHARACTER(11) VARYING STATIC INITIAL('radians', 'degrees', 'grads');
+;1 523  DECLARE SETTING_NAMES(6) CHARACTER(8) VARYING STATIC INITIAL('digits', 'format', 'angle', 'base', 'seed', 'echo');
+;1 524
+;1 525  DECLARE
+;1 526      SETTING_LINE ENTRY(CHARACTER(*) VARYING, BIT(1) ALIGNED) RETURNS(CHARACTER(40) VARYING),
+;1 527      FILE_NAME ENTRY(CHARACTER(*) VARYING) RETURNS(CHARACTER(210) VARYING),
+;1 528      OPEN_INPUT ENTRY(CHARACTER(*) VARYING, FIXED BINARY(31), FIXED BINARY(31)) RETURNS(BIT(1) ALIGNED),
+;1 529      CLOSE_INPUT ENTRY(FIXED BINARY(31)),
+;1 530      READ_LINE ENTRY(CHARACTER(*) VARYING, FIXED BINARY(31), FIXED BINARY(31)),
+;1 531      SAVE_STATE ENTRY(CHARACTER(*) VARYING, FIXED BINARY(31)),
+;1 532      OPEN_LOG ENTRY(CHARACTER(*) VARYING, FIXED BINARY(31)),
+;1 533      CLOSE_LOG ENTRY(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  534
+;  535  /* The longest line SAVE writes: well within the 199 characters a line may
+;  536     have, and easy to read in an editor. */
+;  537  %REPLACE SAVE_WIDTH BY 100;
+;  538
+;  539  /* The files: a file of commands at depth d is INS(d), the terminal
+;  540     KEYBOARD, and a file being saved SAVEFILE. RUNNING(d) is the full name
+;  541     of the file at depth d, or empty. */
+;  542  DECLARE (PCIN1, PCIN2, PCIN3, PCIN4, PCIN5, PCIN6, PCIN7, PCIN8) FILE RECORD INPUT;
+;  543  DECLARE KEYBOARD FILE RECORD INPUT, SAVEFILE FILE STREAM OUTPUT;
+;  544  DECLARE INS(MAX_DEPTH) FILE VARIABLE STATIC;
+;  545  DECLARE RUNNING(MAX_DEPTH) CHARACTER(255) VARYING STATIC;
+;  546  DECLARE (FILES_SET, KEYBOARD_OPEN) BIT(1) ALIGNED STATIC INITIAL('0'B);
+;  547
+;  548  /* SETTING_LINE is the SET command that makes the setting WHAT as it is
+;  549     now: set digits 12. A seed never given is a comment, which PCALC passes
+;  550     over if it is typed back. ECHO is the main program's setting. */
+;  551  SETTING_LINE: PROCEDURE(WHAT, ECHO) RETURNS(CHARACTER(40) VARYING);
+	.ENTRY	SETTING_LINE,^M<IV,DV,R2,R3,R4,R5,R6>
+	SUBL2	#128,SP			; the frame
+	MOVL	4(AP),SETTING_LINE.$E2(FP)
+	MOVL	SETTING_LINE.$E2(FP),R0
+	MOVL	4(R0),R6
+	MOVL	8(AP),SETTING_LINE.$E4(FP)
+	MOVL	SETTING_LINE.$E4(FP),R0
+	MOVL	4(R0),SETTING_LINE.WHAT(FP)
+	CVTWL	@SETTING_LINE.$E4(FP),SETTING_LINE.WHAT+4(FP)
+;  552      DECLARE WHAT CHARACTER(*) VARYING, ECHO BIT(1) ALIGNED;
+;  553
+;  554      SELECT;
+	MOVL	SETTING_LINE.WHAT(FP),R0
+	CMPC5	@SETTING_LINE.WHAT(FP),2(R0),#^A/ /,#6,SETTING_LINE.$K1
+	BNEQ	SETTING_LINE.$2
+;  555          WHEN (WHAT = 'digits') RETURN('set digits ' || WHOLE_TEXT(PCVAL.DIGITS));
+	MOVL	#186974220,SETTING_LINE.$D1(FP)
+	MOVAB	SETTING_LINE.$T1(FP),SETTING_LINE.$D1+4(FP)
+	PUSHAB	PCVAL.$BASE
+	PUSHAB	SETTING_LINE.$D1(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	MOVQ	SETTING_LINE.$K2,SETTING_LINE.$T2(FP)
+	MOVW	SETTING_LINE.$K2+8,SETTING_LINE.$T2+8(FP)
+	MOVB	SETTING_LINE.$K2+10,SETTING_LINE.$T2+10(FP)
+	MOVC3	SETTING_LINE.$T1(FP),SETTING_LINE.$T1+2(FP),SETTING_LINE.$T2+11(FP)
+	CVTWL	SETTING_LINE.$T1(FP),R0
+	ADDL3	#11,R0,SETTING_LINE.$T3(FP)
+	MOVC3	SETTING_LINE.$T3(FP),SETTING_LINE.$T2(FP),2(R6)
+	CVTLW	SETTING_LINE.$T3(FP),(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$2:			; the next WHEN
+	MOVL	SETTING_LINE.WHAT(FP),R0
+	CMPC5	@SETTING_LINE.WHAT(FP),2(R0),#^A/ /,#6,SETTING_LINE.$K3
+	BNEQ	SETTING_LINE.$4
+;  556          WHEN (WHAT = 'format') RETURN('set format ' || FORMAT_NAMES(PCVAL.NUMBER_FORMAT));
+	MOVL	PCVAL.$BASE+4,R0
+	MULL2	#13,R0
+	MOVAB	$$FILE.FORMAT_NAMES-13[R0],R0
+	CVTWL	(R0),SETTING_LINE.$T3(FP)
+	MOVQ	SETTING_LINE.$K4,SETTING_LINE.$T4(FP)
+	MOVW	SETTING_LINE.$K4+8,SETTING_LINE.$T4+8(FP)
+	MOVB	SETTING_LINE.$K4+10,SETTING_LINE.$T4+10(FP)
+	MOVL	PCVAL.$BASE+4,R0
+	MULL2	#13,R0
+	MOVC3	SETTING_LINE.$T3(FP),$$FILE.FORMAT_NAMES-11[R0],SETTING_LINE.$T4+11(FP)
+	ADDL3	#11,SETTING_LINE.$T3(FP),SETTING_LINE.$T5(FP)
+	MOVC3	SETTING_LINE.$T5(FP),SETTING_LINE.$T4(FP),2(R6)
+	CVTLW	SETTING_LINE.$T5(FP),(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$4:			; the next WHEN
+	MOVL	SETTING_LINE.WHAT(FP),R0
+	CMPC5	@SETTING_LINE.WHAT(FP),2(R0),#^A/ /,#5,SETTING_LINE.$K5
+	BNEQ	SETTING_LINE.$6
+;  557          WHEN (WHAT = 'angle') RETURN('set angle ' || ANGLE_NAMES(PCFN.ANGLE_MODE));
+	MOVL	PCFN.$BASE,R0
+	MULL2	#13,R0
+	MOVAB	$$FILE.ANGLE_NAMES-13[R0],R0
+	CVTWL	(R0),SETTING_LINE.$T3(FP)
+	MOVQ	SETTING_LINE.$K6,SETTING_LINE.$T6(FP)
+	MOVW	SETTING_LINE.$K6+8,SETTING_LINE.$T6+8(FP)
+	MOVL	PCFN.$BASE,R0
+	MULL2	#13,R0
+	MOVC3	SETTING_LINE.$T3(FP),$$FILE.ANGLE_NAMES-11[R0],SETTING_LINE.$T6+10(FP)
+	ADDL3	#10,SETTING_LINE.$T3(FP),SETTING_LINE.$T5(FP)
+	MOVC3	SETTING_LINE.$T5(FP),SETTING_LINE.$T6(FP),2(R6)
+	CVTLW	SETTING_LINE.$T5(FP),(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$6:			; the next WHEN
+	MOVL	SETTING_LINE.WHAT(FP),R0
+	CMPC5	@SETTING_LINE.WHAT(FP),2(R0),#^A/ /,#4,SETTING_LINE.$K7
+	BEQL	SETTING_LINE.$7
+	BRW	SETTING_LINE.$8
+SETTING_LINE.$7:			; WHEN's action
+;  558          WHEN (WHAT = 'base')
+;  559              IF PCVAL.NUMBER_BASE = 16 THEN RETURN('set base hex');
+	CMPL	PCVAL.$BASE+8,#16
+	BNEQ	SETTING_LINE.$9
+	MOVAB	2(R6),R0
+	MOVQ	SETTING_LINE.$K8,(R0)
+	MOVL	SETTING_LINE.$K8+8,8(R0)
+	CVTLW	#12,(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$9:			; IF's ELSE
+;  560              ELSE IF PCVAL.NUMBER_BASE = 8 THEN RETURN('set base octal');
+	CMPL	PCVAL.$BASE+8,#8
+	BNEQ	SETTING_LINE.$10
+	MOVAB	2(R6),R0
+	MOVQ	SETTING_LINE.$K9,(R0)
+	MOVL	SETTING_LINE.$K9+8,8(R0)
+	MOVW	SETTING_LINE.$K9+12,12(R0)
+	CVTLW	#14,(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$10:			; IF's ELSE
+;  561              ELSE IF PCVAL.NUMBER_BASE = 2 THEN RETURN('set base binary');
+	CMPL	PCVAL.$BASE+8,#2
+	BNEQ	SETTING_LINE.$11
+	MOVAB	2(R6),R0
+	MOVQ	SETTING_LINE.$K10,(R0)
+	MOVL	SETTING_LINE.$K10+8,8(R0)
+	MOVW	SETTING_LINE.$K10+12,12(R0)
+	MOVB	SETTING_LINE.$K10+14,14(R0)
+	CVTLW	#15,(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$11:			; IF's ELSE
+;  562              ELSE RETURN('set base decimal');
+	MOVAB	2(R6),R0
+	MOVQ	SETTING_LINE.$K11,(R0)
+	MOVQ	SETTING_LINE.$K11+8,8(R0)
+	CVTLW	#16,(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$8:			; the next WHEN
+	MOVL	SETTING_LINE.WHAT(FP),R0
+	CMPC5	@SETTING_LINE.WHAT(FP),2(R0),#^A/ /,#4,SETTING_LINE.$K12
+	BNEQ	SETTING_LINE.$13
+;  563          WHEN (WHAT = 'seed')
+;  564              IF PCFN.SEED_GIVEN THEN RETURN('set seed ' || WHOLE_TEXT(PCFN.SEED_NUMBER));
+	BBC	#0,PCFN.$BASE+4,SETTING_LINE.$14
+	MOVL	#186974220,SETTING_LINE.$D1(FP)
+	MOVAB	SETTING_LINE.$T1(FP),SETTING_LINE.$D1+4(FP)
+	PUSHAB	PCFN.$BASE+5
+	PUSHAB	SETTING_LINE.$D1(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	MOVQ	SETTING_LINE.$K13,SETTING_LINE.$T6(FP)
+	MOVB	SETTING_LINE.$K13+8,SETTING_LINE.$T6+8(FP)
+	MOVC3	SETTING_LINE.$T1(FP),SETTING_LINE.$T1+2(FP),SETTING_LINE.$T6+9(FP)
+	CVTWL	SETTING_LINE.$T1(FP),R0
+	ADDL3	#9,R0,SETTING_LINE.$T3(FP)
+	MOVC3	SETTING_LINE.$T3(FP),SETTING_LINE.$T6(FP),2(R6)
+	CVTLW	SETTING_LINE.$T3(FP),(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$14:			; IF's ELSE
+;  565              ELSE RETURN('! no seed has been set');
+	MOVC3	#22,SETTING_LINE.$K14,2(R6)
+	CVTLW	#22,(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$13:			; the next WHEN
+;  566          OTHERWISE
+;  567              IF ECHO THEN RETURN('set echo');
+	BBC	#0,@12(AP),SETTING_LINE.$15
+	MOVAB	2(R6),R0
+	MOVQ	SETTING_LINE.$K15,(R0)
+	CVTLW	#8,(R6)
+	MOVL	#1,R0
+	RET
+SETTING_LINE.$15:			; IF's ELSE
+;  568              ELSE RETURN('set noecho');
+	MOVAB	2(R6),R0
+	MOVQ	SETTING_LINE.$K16,(R0)
+	MOVW	SETTING_LINE.$K16+8,8(R0)
+	CVTLW	#10,(R6)
+	MOVL	#1,R0
+	RET
+
+; Storage map for WHOLE_TEXT, an external procedure: a frame of 68 bytes below FP
+;   $RESULT  the address of the function's value, CHARACTER(12) VARYING  -4(FP)   WHOLE_TEXT.$$RESULT
+;   $E2      a descriptor's address                                      -8(FP)   WHOLE_TEXT.$E2
+;   $T1      a converted value                                           -28(FP)  WHOLE_TEXT.$T1
+;   $D1      a LIST item's descriptor                                    -40(FP)  WHOLE_TEXT.$D1
+;   $D2      a converted value's descriptor                              -48(FP)  WHOLE_TEXT.$D2
+;   $T2      a TRIM value's length                                       -52(FP)  WHOLE_TEXT.$T2
+;   $D3      a LIST item's descriptor                                    -60(FP)  WHOLE_TEXT.$D3
+;   $T3      a function's value                                          -64(FP)  WHOLE_TEXT.$T3
+;   $T4      a string's length                                           -68(FP)  WHOLE_TEXT.$T4
+;
+WHOLE_TEXT.$$RESULT = -4		; $RESULT, the address of the function's value, CHARACTER(12) VARYING
+WHOLE_TEXT.$E2 = -8			; $E2, a descriptor's address
+WHOLE_TEXT.$T1 = -28			; $T1, a converted value
+WHOLE_TEXT.$D1 = -40			; $D1, a LIST item's descriptor
+WHOLE_TEXT.$D2 = -48			; $D2, a converted value's descriptor
+WHOLE_TEXT.$T2 = -52			; $T2, a TRIM value's length
+WHOLE_TEXT.$D3 = -60			; $D3, a LIST item's descriptor
+WHOLE_TEXT.$T3 = -64			; $T3, a function's value
+WHOLE_TEXT.$T4 = -68			; $T4, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+WHOLE_TEXT.$K1:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_L,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,31,0,0		; scale, digits
+WHOLE_TEXT.$K2:				; a descriptor's prototype
+	.WORD	14			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  569      END;
+;  570  END SETTING_LINE;
+;  571
+;  572  /* WHOLE_TEXT is N in as few characters as it takes: 12, -3. */
+;  573  WHOLE_TEXT: PROCEDURE(N) RETURNS(CHARACTER(12) VARYING);
+	.ENTRY	WHOLE_TEXT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#68,SP			; the frame
+	MOVL	4(AP),WHOLE_TEXT.$E2(FP)
+	MOVL	WHOLE_TEXT.$E2(FP),R0
+	MOVL	4(R0),WHOLE_TEXT.$$RESULT(FP)
+;  574      DECLARE N FIXED BINARY(31);
+;  575
+;  576      RETURN(TRIM(CHARACTER(N)));
+	MOVQ	WHOLE_TEXT.$K1,WHOLE_TEXT.$D1(FP)
+	MOVL	WHOLE_TEXT.$K1+8,WHOLE_TEXT.$D1+8(FP)
+	MOVAB	@8(AP),WHOLE_TEXT.$D1+4(FP)
+	MOVQ	WHOLE_TEXT.$K2,WHOLE_TEXT.$D2(FP)
+	MOVAB	WHOLE_TEXT.$T1(FP),WHOLE_TEXT.$D2+4(FP)
+	PUSHAB	WHOLE_TEXT.$D2(FP)
+	PUSHAB	WHOLE_TEXT.$D1(FP)
+	CALLS	#2,G^PLIG$CVT_TEXT
+	MOVQ	WHOLE_TEXT.$K2,WHOLE_TEXT.$D3(FP)
+	MOVAB	WHOLE_TEXT.$T1(FP),WHOLE_TEXT.$D3+4(FP)
+	PUSHAB	WHOLE_TEXT.$T2(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	WHOLE_TEXT.$D3(FP)
+	CALLS	#4,G^PLIG$TRIM
+	MOVL	R0,WHOLE_TEXT.$T3(FP)
+	MOVL	WHOLE_TEXT.$T2(FP),WHOLE_TEXT.$T4(FP)
+	CMPL	WHOLE_TEXT.$T4(FP),#12
+	BLEQ	WHOLE_TEXT.$1
+	MOVL	#12,WHOLE_TEXT.$T4(FP)
+WHOLE_TEXT.$1:
+	MOVL	WHOLE_TEXT.$T3(FP),R0
+	MOVL	WHOLE_TEXT.$$RESULT(FP),R1
+	MOVC3	WHOLE_TEXT.$T4(FP),WHOLE_TEXT.$T1(FP)[R0],2(R1)
+	CVTLW	WHOLE_TEXT.$T4(FP),@WHOLE_TEXT.$$RESULT(FP)
+	MOVL	#1,R0
+	RET
+
+; Storage map for FILE_NAME, an external procedure: a frame of 68 bytes below FP
+;   K        FIXED BINARY(31)                                             -4(FP)   FILE_NAME.K
+;   $RESULT  the address of the function's value, CHARACTER(210) VARYING  -8(FP)   FILE_NAME.$$RESULT
+;   $E2      a descriptor's address                                       -12(FP)  FILE_NAME.$E2
+;   TEXT     the address of CHARACTER(*) VARYING                          -20(FP)  FILE_NAME.TEXT
+;   $E4      a descriptor's address                                       -24(FP)  FILE_NAME.$E4
+;   $D1      a LIST item's descriptor                                     -32(FP)  FILE_NAME.$D1
+;   $T1      a string's length                                            -36(FP)  FILE_NAME.$T1
+;   $D2      a LIST item's descriptor                                     -44(FP)  FILE_NAME.$D2
+;   $T2      a function's value                                           -48(FP)  FILE_NAME.$T2
+;   $T3      a function's value                                           -52(FP)  FILE_NAME.$T3
+;   $T4      the stack pointer at the statement's start                   -56(FP)  FILE_NAME.$T4
+;   $T5      a || value                                                   -60(FP)  FILE_NAME.$T5
+;   $T6      a string's length                                            -64(FP)  FILE_NAME.$T6
+;   $T7      a string's length                                            -68(FP)  FILE_NAME.$T7
+;   K        FIXED BINARY(31), kept in a register                         R6
+;   $T1      a string's length, kept in a register                        R7
+;   $T2      a function's value, kept in a register                       R8
+;
+FILE_NAME.K = -4			; K, FIXED BINARY(31)
+FILE_NAME.$$RESULT = -8			; $RESULT, the address of the function's value, CHARACTER(210) VARYING
+FILE_NAME.$E2 = -12			; $E2, a descriptor's address
+FILE_NAME.TEXT = -20			; TEXT, the address of CHARACTER(*) VARYING
+FILE_NAME.$E4 = -24			; $E4, a descriptor's address
+FILE_NAME.$D1 = -32			; $D1, a LIST item's descriptor
+FILE_NAME.$T1 = -36			; $T1, a string's length
+FILE_NAME.$D2 = -44			; $D2, a LIST item's descriptor
+FILE_NAME.$T2 = -48			; $T2, a function's value
+FILE_NAME.$T3 = -52			; $T3, a function's value
+FILE_NAME.$T4 = -56			; $T4, the stack pointer at the statement's start
+FILE_NAME.$T5 = -60			; $T5, a || value
+FILE_NAME.$T6 = -64			; $T6, a string's length
+FILE_NAME.$T7 = -68			; $T7, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+FILE_NAME.$K2:				; a descriptor's prototype
+	.WORD	4			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+FILE_NAME.$K3:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+FILE_NAME.$K4:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+FILE_NAME.$K1:				; ']>:/'
+	.ASCII	"]>:/"
+FILE_NAME.$K5:				; '.'
+	.ASCII	/./
+FILE_NAME.$K6:				; '.fcalc'
+	.ASCII	/.fcalc/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  577  END WHOLE_TEXT;
+;  578
+;  579  /* FILE_NAME is the file TEXT names, with .fcalc after it if it has no
+;  580     type of its own: state is state.fcalc, notes.txt itself. The type is
+;  581     looked for after the directory, which ends in ] or > on VMS (or : after
+;  582     a device, and / on Unix). The files' type is the command language's,
+;  583     which both programs read. */
+;  584  FILE_NAME: PROCEDURE(TEXT) RETURNS(CHARACTER(210) VARYING);
+	.ENTRY	FILE_NAME,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8>
+	SUBL2	#68,SP			; the frame
+	MOVL	4(AP),FILE_NAME.$E2(FP)
+	MOVL	FILE_NAME.$E2(FP),R0
+	MOVL	4(R0),FILE_NAME.$$RESULT(FP)
+	MOVL	8(AP),FILE_NAME.$E4(FP)
+	MOVL	FILE_NAME.$E4(FP),R0
+	MOVL	4(R0),FILE_NAME.TEXT(FP)
+	CVTWL	@FILE_NAME.$E4(FP),FILE_NAME.TEXT+4(FP)
+;  585      DECLARE TEXT CHARACTER(*) VARYING;
+;  586      DECLARE K FIXED BINARY(31);
+;  587
+;  588      K = LENGTH(TEXT);
+	CVTWL	@FILE_NAME.TEXT(FP),R6
+;  589      DO WHILE (K > 0);
+	TSTL	R6
+	BLEQ	FILE_NAME.$1
+FILE_NAME.$4:				; DO's body
+;  590          IF INDEX(']>:/', SUBSTR(TEXT, K, 1)) > 0 THEN GO TO FOUND;
+	MOVQ	FILE_NAME.$K2,FILE_NAME.$D1(FP)
+	MOVAB	FILE_NAME.$K1,FILE_NAME.$D1+4(FP)
+	SUBL3	#1,R6,R7
+	MOVQ	FILE_NAME.$K3,FILE_NAME.$D2(FP)
+	ADDL3	R7,#2,R0
+	MOVAB	@FILE_NAME.TEXT(FP)[R0],FILE_NAME.$D2+4(FP)
+	PUSHAB	FILE_NAME.$D2(FP)
+	PUSHAB	FILE_NAME.$D1(FP)
+	CALLS	#2,G^PLIG$INDEX
+	MOVL	R0,R8
+	TSTL	R8
+	BGTR	FILE_NAME.$3
+;  591          K = K - 1;
+	DECL	R6
+;  592      END;
+	TSTL	R6
+	BGTR	FILE_NAME.$4
+FILE_NAME.$1:				; after the DO
+FILE_NAME.$3:				; FOUND:
+;  593  FOUND:
+;  594      IF INDEX(SUBSTR(TEXT, K + 1), '.') = 0 THEN RETURN(TEXT || '.fcalc');
+;  593=
+	ADDL3	R6,#1,R0
+	SUBL3	#1,R0,R7
+	CVTWL	@FILE_NAME.TEXT(FP),R0
+	SUBL3	R7,R0,R8
+	MOVQ	FILE_NAME.$K4,FILE_NAME.$D1(FP)
+	ADDL3	R7,#2,R0
+	MOVAB	@FILE_NAME.TEXT(FP)[R0],FILE_NAME.$D1+4(FP)
+	CVTLW	R8,FILE_NAME.$D1(FP)
+	MOVQ	FILE_NAME.$K3,FILE_NAME.$D2(FP)
+	MOVAB	FILE_NAME.$K5,FILE_NAME.$D2+4(FP)
+	PUSHAB	FILE_NAME.$D2(FP)
+	PUSHAB	FILE_NAME.$D1(FP)
+	CALLS	#2,G^PLIG$INDEX
+	MOVL	R0,FILE_NAME.$T3(FP)
+	TSTL	FILE_NAME.$T3(FP)
+	BEQL	FILE_NAME.$9
+	BRW	FILE_NAME.$5
+FILE_NAME.$9:
+;  594=
+	MOVL	SP,FILE_NAME.$T4(FP)	; the stack pointer, saved
+	CVTWL	@FILE_NAME.TEXT(FP),R0
+	ADDL2	#6,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,FILE_NAME.$T5(FP)
+	MOVL	FILE_NAME.TEXT(FP),R0
+	MOVC3	@FILE_NAME.TEXT(FP),2(R0),@FILE_NAME.$T5(FP)
+	CVTWL	@FILE_NAME.TEXT(FP),R0
+	MOVAB	@FILE_NAME.$T5(FP)[R0],R0
+	MOVL	FILE_NAME.$K6,(R0)
+	MOVW	FILE_NAME.$K6+4,4(R0)
+	CVTWL	@FILE_NAME.TEXT(FP),R0
+	ADDL3	R0,#6,FILE_NAME.$T6(FP)
+	CMPL	FILE_NAME.$T6(FP),#32767
+	BLEQ	FILE_NAME.$10
+	MOVL	#32767,FILE_NAME.$T6(FP)
+FILE_NAME.$10:
+	MOVL	FILE_NAME.$T6(FP),FILE_NAME.$T7(FP)
+	CMPL	FILE_NAME.$T7(FP),#210
+	BLEQ	FILE_NAME.$12
+	MOVL	#210,FILE_NAME.$T7(FP)
+FILE_NAME.$12:
+	MOVL	FILE_NAME.$$RESULT(FP),R0
+	MOVC3	FILE_NAME.$T7(FP),@FILE_NAME.$T5(FP),2(R0)
+	CVTLW	FILE_NAME.$T7(FP),@FILE_NAME.$$RESULT(FP)
+	MOVL	FILE_NAME.$T4(FP),SP	; the statement's stack room given back
+	MOVL	#1,R0
+	RET
+FILE_NAME.$5:				; after the IF
+;  595      RETURN(TEXT);
+	CVTWL	@FILE_NAME.TEXT(FP),FILE_NAME.$T4(FP)
+	CMPL	FILE_NAME.$T4(FP),#210
+	BLEQ	FILE_NAME.$14
+	MOVL	#210,FILE_NAME.$T4(FP)
+FILE_NAME.$14:
+	MOVL	FILE_NAME.TEXT(FP),R0
+	MOVL	FILE_NAME.$$RESULT(FP),R1
+	MOVC3	FILE_NAME.$T4(FP),2(R0),2(R1)
+	CVTLW	FILE_NAME.$T4(FP),@FILE_NAME.$$RESULT(FP)
+	MOVL	#1,R0
+	RET
+
+; Storage map for SET_FILES, an external procedure: a frame of 4 bytes below FP
+;   K  FIXED BINARY(31)                      -4(FP)  SET_FILES.K
+;   K  FIXED BINARY(31), kept in a register  R6
+;
+SET_FILES.K = -4			; K, FIXED BINARY(31)
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+SET_FILES.$K1:				; ''
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  596  END FILE_NAME;
+;  597
+;  598  /* SET_FILES puts the eight files in INS, once, none of them running. */
+;  599  SET_FILES: PROCEDURE;
+	.ENTRY	SET_FILES,^M<IV,DV,R6>
+	SUBL2	#4,SP			; the frame
+;  600      DECLARE K FIXED BINARY(31);
+;  601
+;  602      IF FILES_SET THEN RETURN;
+	BBC	#0,$$FILE.FILES_SET,SET_FILES.$1
+	MOVL	#1,R0
+	RET
+SET_FILES.$1:				; after the IF
+;  603      DO K = 1 TO MAX_DEPTH;
+	MOVL	#1,R6
+SET_FILES.$2:				; DO's body
+;  604          RUNNING(K) = '';
+	MOVL	R6,R0
+	MULL2	#257,R0
+	MOVAB	$$FILE.RUNNING-255[R0],R0
+	MOVL	R6,R0
+	MULL2	#257,R0
+	MOVAB	$$FILE.RUNNING-257[R0],R0
+	CVTLW	#0,(R0)
+;  605      END;
+	AOBLEQ	#8,R6,SET_FILES.$2
+;  606      INS(1) = PCIN1;
+	MOVAB	PCIN1.$BASE,$$FILE.INS
+;  607      INS(2) = PCIN2;
+	MOVAB	PCIN2.$BASE,$$FILE.INS+4
+;  608      INS(3) = PCIN3;
+	MOVAB	PCIN3.$BASE,$$FILE.INS+8
+;  609      INS(4) = PCIN4;
+	MOVAB	PCIN4.$BASE,$$FILE.INS+12
+;  610      INS(5) = PCIN5;
+	MOVAB	PCIN5.$BASE,$$FILE.INS+16
+;  611      INS(6) = PCIN6;
+	MOVAB	PCIN6.$BASE,$$FILE.INS+20
+;  612      INS(7) = PCIN7;
+	MOVAB	PCIN7.$BASE,$$FILE.INS+24
+;  613      INS(8) = PCIN8;
+	MOVAB	PCIN8.$BASE,$$FILE.INS+28
+;  614      FILES_SET = '1'B;
+	BISB2	#1,$$FILE.FILES_SET
+;  615  END SET_FILES;
+	MOVL	#1,R0
+	RET
+
+; Storage map for OPEN_INPUT, an external procedure: a frame of 612 bytes below FP
+;   FOUND     CHARACTER(255)                                  -549(FP)  OPEN_INPUT.FOUND
+;   FULL      CHARACTER(255) VARYING                          -294(FP)  OPEN_INPUT.FULL
+;   CONTEXT   FIXED BINARY(31)                                -24(FP)   OPEN_INPUT.CONTEXT
+;   STATUS    FIXED BINARY(31)                                -28(FP)   OPEN_INPUT.STATUS
+;   K         FIXED BINARY(31)                                -32(FP)   OPEN_INPUT.K
+;   F         FILE                                            -36(FP)   OPEN_INPUT.F
+;   $ONTABLE  the ON-unit table: its cells, then their count  -20(FP)   OPEN_INPUT.$ONTABLE
+;   $RESULT   the function's value, returned in R0:R1         -560(FP)  OPEN_INPUT.$$RESULT
+;   NAME      the address of CHARACTER(*) VARYING             -568(FP)  OPEN_INPUT.NAME
+;   $E3       a descriptor's address                          -572(FP)  OPEN_INPUT.$E3
+;   COLUMN    the address of FIXED BINARY(31)                 -580(FP)  OPEN_INPUT.COLUMN
+;   $T1       the stack pointer at the statement's start      -584(FP)  OPEN_INPUT.$T1
+;   $T2       a dummy argument                                -588(FP)  OPEN_INPUT.$T2
+;   $D1       a LIST item's descriptor                        -596(FP)  OPEN_INPUT.$D1
+;   $D2       a LIST item's descriptor                        -604(FP)  OPEN_INPUT.$D2
+;   $T3       a function's value, from R0:R1                  -612(FP)  OPEN_INPUT.$T3
+;   K         FIXED BINARY(31), kept in a register            R6
+;
+OPEN_INPUT.FOUND = -549			; FOUND, CHARACTER(255)
+OPEN_INPUT.FULL = -294			; FULL, CHARACTER(255) VARYING
+OPEN_INPUT.CONTEXT = -24		; CONTEXT, FIXED BINARY(31)
+OPEN_INPUT.STATUS = -28			; STATUS, FIXED BINARY(31)
+OPEN_INPUT.K = -32			; K, FIXED BINARY(31)
+OPEN_INPUT.F = -36			; F, FILE
+OPEN_INPUT.$ONTABLE = -20		; $ONTABLE, the ON-unit table: its cells, then their count
+OPEN_INPUT.$$RESULT = -560		; $RESULT, the function's value, returned in R0:R1
+OPEN_INPUT.NAME = -568			; NAME, the address of CHARACTER(*) VARYING
+OPEN_INPUT.$E3 = -572			; $E3, a descriptor's address
+OPEN_INPUT.COLUMN = -580		; COLUMN, the address of FIXED BINARY(31)
+OPEN_INPUT.$T1 = -584			; $T1, the stack pointer at the statement's start
+OPEN_INPUT.$T2 = -588			; $T2, a dummy argument
+OPEN_INPUT.$D1 = -596			; $D1, a LIST item's descriptor
+OPEN_INPUT.$D2 = -604			; $D2, a LIST item's descriptor
+OPEN_INPUT.$T3 = -612			; $T3, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+OPEN_INPUT.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+OPEN_INPUT.$K2:				; a descriptor's prototype
+	.WORD	255			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+OPEN_INPUT.$K3:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  616
+;  617  /* OPEN_INPUT opens the file NAME to read, at DEPTH (1 for the first):
+;  618     false after an error at COLUMN, NOFILE if there is no such file,
+;  619     FILELOOP if it is one already running (which would run itself forever:
+;  620     PCALC has no way to stop it). LIB$FIND_FILE gives the file's full name,
+;  621     or a failure if there is none; an odd status is success. */
+;  622  OPEN_INPUT: PROCEDURE(NAME, DEPTH, COLUMN) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	OPEN_INPUT,^M<IV,DV,R2,R3,R4,R5,R6>
+	SUBL2	#612,SP			; the frame
+	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVL	#1,OPEN_INPUT.$ONTABLE+16(FP)
+	CLRL	OPEN_INPUT.$ONTABLE(FP)
+	MOVL	4(AP),OPEN_INPUT.$E3(FP)
+	MOVL	OPEN_INPUT.$E3(FP),R0
+	MOVL	4(R0),OPEN_INPUT.NAME(FP)
+	CVTWL	@OPEN_INPUT.$E3(FP),OPEN_INPUT.NAME+4(FP)
+	MOVL	12(AP),OPEN_INPUT.COLUMN(FP)
+;  623      DECLARE NAME CHARACTER(*) VARYING, (DEPTH, COLUMN) FIXED BINARY(31);
+;  624      %INCLUDE LIB$FIND_FILE;
+; %INCLUDE file 1 deep: PLIGSYSDEF.TLB (built into govax)(LIB$FIND_FILE)
+;1 625  /* LIB$FIND_FILE: govax's declaration of the run-time library routine */
+;1 626  declare lib$find_file external entry (
+;1 627      char(*),                /* filespec */
+;1 628      char(*),                /* resultant-filespec */
+;1 629      fixed bin(31),          /* context */
+;1 630      char(*),                /* [default-filespec] */
+;1 631      char(*),                /* [related-filespec] */
+;1 632      fixed bin(31),          /* [status-value] */
+;1 633      fixed bin(31))          /* [flags] */
+;1 634      options(variable) returns(fixed bin(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  635      %INCLUDE LIB$FIND_FILE_END;
+; %INCLUDE file 1 deep: PLIGSYSDEF.TLB (built into govax)(LIB$FIND_FILE_END)
+;1 636  /* LIB$FIND_FILE_END: govax's declaration of the run-time library routine */
+;1 637  declare lib$find_file_end external entry (
+;1 638      fixed bin(31))          /* context */
+;1 639      returns(fixed bin(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  640      DECLARE FOUND CHARACTER(255), FULL CHARACTER(255) VARYING, (CONTEXT, STATUS, K) FIXED BINARY(31);
+;  641      DECLARE F FILE VARIABLE;
+;  642
+;  643      CALL SET_FILES;
+	CALLS	#0,G^SET_FILES
+;  644      CONTEXT = 0;
+	CLRL	OPEN_INPUT.CONTEXT(FP)
+;  645      STATUS = LIB$FIND_FILE((NAME), FOUND, CONTEXT);
+	MOVL	SP,OPEN_INPUT.$T1(FP)	; the stack pointer, saved
+	CVTWL	@OPEN_INPUT.NAME(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,OPEN_INPUT.$T2(FP)
+	MOVL	OPEN_INPUT.NAME(FP),R0
+	MOVC3	@OPEN_INPUT.NAME(FP),2(R0),@OPEN_INPUT.$T2(FP)
+	MOVQ	OPEN_INPUT.$K1,OPEN_INPUT.$D1(FP)
+	MOVAB	@OPEN_INPUT.$T2(FP),OPEN_INPUT.$D1+4(FP)
+	MOVW	@OPEN_INPUT.NAME(FP),OPEN_INPUT.$D1(FP)
+	MOVQ	OPEN_INPUT.$K2,OPEN_INPUT.$D2(FP)
+	MOVAB	OPEN_INPUT.FOUND(FP),OPEN_INPUT.$D2+4(FP)
+	PUSHAB	OPEN_INPUT.CONTEXT(FP)
+	PUSHAB	OPEN_INPUT.$D2(FP)
+	PUSHAB	OPEN_INPUT.$D1(FP)
+	CALLS	#3,G^LIB$FIND_FILE
+	MOVQ	R0,OPEN_INPUT.$T3(FP)	; the function's value
+	MOVL	OPEN_INPUT.$T3(FP),OPEN_INPUT.STATUS(FP)
+	MOVL	OPEN_INPUT.$T1(FP),SP	; the statement's stack room given back
+;  646      K = LIB$FIND_FILE_END(CONTEXT);
+	PUSHAB	OPEN_INPUT.CONTEXT(FP)
+	CALLS	#1,G^LIB$FIND_FILE_END
+	MOVQ	R0,OPEN_INPUT.$T3(FP)	; the function's value
+	MOVL	OPEN_INPUT.$T3(FP),R6
+;  647      IF MOD(STATUS, 2) = 0 THEN DO;
+	DIVL3	#2,OPEN_INPUT.STATUS(FP),R0
+	MULL2	#2,R0
+	SUBL3	R0,OPEN_INPUT.STATUS(FP),OPEN_INPUT.$T1(FP)
+	TSTL	OPEN_INPUT.$T1(FP)
+	BLSS	OPEN_INPUT.$8
+	TSTL	OPEN_INPUT.$T1(FP)
+	BGTR	OPEN_INPUT.$7
+	BRB	OPEN_INPUT.$7
+OPEN_INPUT.$8:
+	ADDL2	#2,OPEN_INPUT.$T1(FP)
+OPEN_INPUT.$7:
+	TSTL	OPEN_INPUT.$T1(FP)
+	BNEQ	OPEN_INPUT.$1
+;  648          CALL FAIL_TEXT(E_NOFILE, COLUMN, NAME);
+	MOVL	#46,OPEN_INPUT.$T2(FP)
+	MOVQ	OPEN_INPUT.$K3,OPEN_INPUT.$D1(FP)
+	MOVAB	@OPEN_INPUT.NAME(FP),OPEN_INPUT.$D1+4(FP)
+	CVTLW	OPEN_INPUT.NAME+4(FP),OPEN_INPUT.$D1(FP)
+	PUSHAB	OPEN_INPUT.$D1(FP)
+	PUSHAB	@OPEN_INPUT.COLUMN(FP)
+	PUSHAB	OPEN_INPUT.$T2(FP)
+	CALLS	#3,G^FAIL_TEXT
+;  649          RETURN('0'B);
+	BICB2	#1,OPEN_INPUT.$$RESULT(FP)
+	MOVQ	OPEN_INPUT.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+OPEN_INPUT.$1:				; after the IF
+;  650      END;
+;  651      FULL = TRIM(FOUND);
+	MOVQ	OPEN_INPUT.$K2,OPEN_INPUT.$D2(FP)
+	MOVAB	OPEN_INPUT.FOUND(FP),OPEN_INPUT.$D2+4(FP)
+	PUSHAB	OPEN_INPUT.$T2(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	OPEN_INPUT.$D2(FP)
+	CALLS	#4,G^PLIG$TRIM
+	MOVL	R0,OPEN_INPUT.$T1(FP)
+	MOVL	OPEN_INPUT.$T1(FP),R0
+	MOVC3	OPEN_INPUT.$T2(FP),OPEN_INPUT.FOUND(FP)[R0],OPEN_INPUT.FULL+2(FP)
+	CVTLW	OPEN_INPUT.$T2(FP),OPEN_INPUT.FULL(FP)
+;  652      DO K = 1 TO MAX_DEPTH;
+	MOVL	#1,R6
+OPEN_INPUT.$3:				; DO's body
+;  653          IF RUNNING(K) = FULL THEN DO;
+	MOVL	R6,R0
+	MULL2	#257,R0
+	MOVAB	$$FILE.RUNNING-257[R0],R0
+	CVTWL	(R0),OPEN_INPUT.$T2(FP)
+	MOVL	R6,R0
+	MULL2	#257,R0
+	CMPC5	OPEN_INPUT.$T2(FP),$$FILE.RUNNING-255[R0],#^A/ /,OPEN_INPUT.FULL(FP),OPEN_INPUT.FULL+2(FP)
+	BNEQ	OPEN_INPUT.$2
+;  654              CALL FAIL_TEXT(E_FILELOOP, COLUMN, NAME);
+	MOVL	#49,OPEN_INPUT.$T1(FP)
+	MOVQ	OPEN_INPUT.$K3,OPEN_INPUT.$D1(FP)
+	MOVAB	@OPEN_INPUT.NAME(FP),OPEN_INPUT.$D1+4(FP)
+	CVTLW	OPEN_INPUT.NAME+4(FP),OPEN_INPUT.$D1(FP)
+	PUSHAB	OPEN_INPUT.$D1(FP)
+	PUSHAB	@OPEN_INPUT.COLUMN(FP)
+	PUSHAB	OPEN_INPUT.$T1(FP)
+	CALLS	#3,G^FAIL_TEXT
+;  655              RETURN('0'B);
+	BICB2	#1,OPEN_INPUT.$$RESULT(FP)
+	MOVQ	OPEN_INPUT.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+OPEN_INPUT.$2:				; after the IF
+;  656          END;
+;  657      END;
+	AOBLEQ	#8,R6,OPEN_INPUT.$3
+;  658
+;  659      F = INS(DEPTH);
+	MOVL	@8(AP),R0
+	MOVL	$$FILE.INS-4[R0],OPEN_INPUT.F(FP)
+;  660      ON UNDEFINEDFILE(F) BEGIN;
+	PUSHAB	G^OPEN_INPUT.ON$660
+	PUSHL	OPEN_INPUT.F(FP)
+	PUSHL	#9
+	PUSHL	#0
+	CALLS	#4,G^PLIG$ON
+;  663      END;
+;  664      OPEN FILE(F) TITLE(FULL) RECORD INPUT;
+	MOVQ	OPEN_INPUT.$K2,OPEN_INPUT.$D2(FP)
+	MOVAB	OPEN_INPUT.FULL+2(FP),OPEN_INPUT.$D2+4(FP)
+	MOVW	OPEN_INPUT.FULL(FP),OPEN_INPUT.$D2(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	OPEN_INPUT.$D2(FP)
+	PUSHL	#65542
+	PUSHL	OPEN_INPUT.F(FP)
+	CALLS	#8,G^PLIG$OPEN
+;  665      RUNNING(DEPTH) = FULL;
+	MOVL	@8(AP),R0
+	MULL2	#257,R0
+	MOVC3	OPEN_INPUT.FULL(FP),OPEN_INPUT.FULL+2(FP),$$FILE.RUNNING-255[R0]
+	MOVL	@8(AP),R0
+	MULL2	#257,R0
+	MOVAB	$$FILE.RUNNING-257[R0],R0
+	MOVW	OPEN_INPUT.FULL(FP),(R0)
+;  666      RETURN('1'B);
+	BISB2	#1,OPEN_INPUT.$$RESULT(FP)
+	MOVQ	OPEN_INPUT.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+OPEN_INPUT.$G13:			; FAILED:
+;  667  FAILED:
+;  668      RETURN('0'B);
+;  667=
+	BICB2	#1,OPEN_INPUT.$$RESULT(FP)
+	MOVQ	OPEN_INPUT.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for OPEN_INPUT.ON$660, an ON-unit: a frame of 20 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)   OPEN_INPUT.ON$660.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)   OPEN_INPUT.ON$660.$ARGLIST
+;   $T1       a dummy argument                                              -12(FP)  OPEN_INPUT.ON$660.$T1
+;   $D1       a class VS descriptor                                         -20(FP)  OPEN_INPUT.ON$660.$D1
+;
+OPEN_INPUT.ON$660.$LINK = -4		; $LINK, the static link, the parent block's FP
+OPEN_INPUT.ON$660.$ARGLIST = -8		; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
+OPEN_INPUT.ON$660.$T1 = -12		; $T1, a dummy argument
+OPEN_INPUT.ON$660.$D1 = -20		; $D1, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+OPEN_INPUT.ON$660.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  660=
+	.ENTRY	OPEN_INPUT.ON$660,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+	MOVL	R1,OPEN_INPUT.ON$660.$LINK(FP)
+	MOVL	AP,OPEN_INPUT.ON$660.$ARGLIST(FP)
+;  661          CALL FAIL_TEXT(E_FILEERR, COLUMN, NAME);
+	MOVL	#47,OPEN_INPUT.ON$660.$T1(FP)
+	MOVQ	OPEN_INPUT.ON$660.$K1,OPEN_INPUT.ON$660.$D1(FP)
+	MOVL	OPEN_INPUT.ON$660.$LINK(FP),R0
+	MOVAB	@OPEN_INPUT.NAME(R0),OPEN_INPUT.ON$660.$D1+4(FP)
+	MOVL	OPEN_INPUT.ON$660.$LINK(FP),R0
+	CVTLW	OPEN_INPUT.NAME+4(R0),OPEN_INPUT.ON$660.$D1(FP)
+	PUSHAB	OPEN_INPUT.ON$660.$D1(FP)
+	MOVL	OPEN_INPUT.ON$660.$LINK(FP),R0
+	PUSHAB	@OPEN_INPUT.COLUMN(R0)
+	PUSHAB	OPEN_INPUT.ON$660.$T1(FP)
+	CALLS	#3,G^FAIL_TEXT
+;  662          GO TO FAILED;
+	PUSHL	OPEN_INPUT.ON$660.$LINK(FP)
+	PUSHAB	OPEN_INPUT.$G13
+	CALLS	#2,G^PLIG$GOTO
+
+; Storage map for CLOSE_INPUT, an external procedure: no frame
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+CLOSE_INPUT.$K1:			; ''
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  669  END OPEN_INPUT;
+;  670
+;  671  /* CLOSE_INPUT closes the file of commands at DEPTH. */
+;  672  CLOSE_INPUT: PROCEDURE(DEPTH);
+	.ENTRY	CLOSE_INPUT,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+;  673      DECLARE DEPTH FIXED BINARY(31);
+;  674
+;  675      CALL SET_FILES;
+	CALLS	#0,G^SET_FILES
+;  676      CLOSE FILE(INS(DEPTH));
+	PUSHL	#0
+	MOVL	@4(AP),R0
+	PUSHL	$$FILE.INS-4[R0]
+	CALLS	#2,G^PLIG$CLOSE
+;  677      RUNNING(DEPTH) = '';
+	MOVL	@4(AP),R0
+	MULL2	#257,R0
+	MOVAB	$$FILE.RUNNING-255[R0],R0
+	MOVL	@4(AP),R0
+	MULL2	#257,R0
+	MOVAB	$$FILE.RUNNING-257[R0],R0
+	CVTLW	#0,(R0)
+;  678  END CLOSE_INPUT;
+	MOVL	#1,R0
+	RET
+
+; Storage map for READ_LINE, an external procedure: a frame of 1076 bytes below FP
+;   F         FILE                                                -40(FP)    READ_LINE.F
+;   LINE      CHARACTER(1000) VARYING                             -1042(FP)  READ_LINE.LINE
+;   $ONTABLE  the ON-unit table: its cells, then their count      -36(FP)    READ_LINE.$ONTABLE
+;   TEXT      the address of CHARACTER(*) VARYING                 -1052(FP)  READ_LINE.TEXT
+;   $E2       a descriptor's address                              -1056(FP)  READ_LINE.$E2
+;   STATUS    the address of FIXED BINARY(31)                     -1060(FP)  READ_LINE.STATUS
+;   $T1       a string's length                                   -1068(FP)  READ_LINE.$T1
+;   $D1       a record statement's VARYING variable's descriptor  -1076(FP)  READ_LINE.$D1
+;
+READ_LINE.F = -40			; F, FILE
+READ_LINE.LINE = -1042			; LINE, CHARACTER(1000) VARYING
+READ_LINE.$ONTABLE = -36		; $ONTABLE, the ON-unit table: its cells, then their count
+READ_LINE.TEXT = -1052			; TEXT, the address of CHARACTER(*) VARYING
+READ_LINE.$E2 = -1056			; $E2, a descriptor's address
+READ_LINE.STATUS = -1060		; STATUS, the address of FIXED BINARY(31)
+READ_LINE.$T1 = -1068			; $T1, a string's length
+READ_LINE.$D1 = -1076			; $D1, a record statement's VARYING variable's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+READ_LINE.$K3:				; a descriptor
+	.WORD	9			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS READ_LINE.$K2
+READ_LINE.$K4:				; a descriptor's prototype
+	.WORD	1000			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+READ_LINE.$K1:				; ''
+READ_LINE.$K2:				; 'SYS$INPUT'
+	.ASCII	/SYS$INPUT/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  679
+;  680  /* READ_LINE reads the next line into TEXT, from the terminal (DEPTH 0),
+;  681     or from the file of commands at DEPTH: STATUS is 0, or 1 for a line too
+;  682     long, or -1 at the end of the input. A line is read whole, up to the
+;  683     1,000 characters LINE holds; longer than LINE_LENGTH it is too long, as
+;  684     fcalc's are, and a record longer than LINE is the ERROR condition, too
+;  685     long as well. */
+;  686  READ_LINE: PROCEDURE(TEXT, STATUS, DEPTH);
+	.ENTRY	READ_LINE,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#1076,SP		; the frame
+	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVL	#2,READ_LINE.$ONTABLE+32(FP)
+	CLRL	READ_LINE.$ONTABLE(FP)
+	CLRL	READ_LINE.$ONTABLE+16(FP)
+	MOVL	4(AP),READ_LINE.$E2(FP)
+	MOVL	READ_LINE.$E2(FP),R0
+	MOVL	4(R0),READ_LINE.TEXT(FP)
+	CVTWL	@READ_LINE.$E2(FP),READ_LINE.TEXT+4(FP)
+	MOVL	8(AP),READ_LINE.STATUS(FP)
+;  687      DECLARE TEXT CHARACTER(*) VARYING, (STATUS, DEPTH) FIXED BINARY(31);
+;  688      DECLARE F FILE VARIABLE, LINE CHARACTER(1000) VARYING;
+;  689
+;  690      CALL SET_FILES;
+	CALLS	#0,G^SET_FILES
+;  691      STATUS = 0;
+	CLRL	@READ_LINE.STATUS(FP)
+;  692      TEXT = '';
+	CLRL	READ_LINE.$T1(FP)
+	CMPL	READ_LINE.$T1(FP),READ_LINE.TEXT+4(FP)
+	BLEQ	READ_LINE.$7
+	MOVL	READ_LINE.TEXT+4(FP),READ_LINE.$T1(FP)
+READ_LINE.$7:
+	MOVL	READ_LINE.TEXT(FP),R0
+	MOVC3	READ_LINE.$T1(FP),READ_LINE.$K1,2(R0)
+	CVTLW	READ_LINE.$T1(FP),@READ_LINE.TEXT(FP)
+;  693      IF DEPTH = 0 THEN DO;
+	TSTL	@12(AP)
+	BNEQ	READ_LINE.$1
+;  694          IF ^KEYBOARD_OPEN THEN DO;
+	BBS	#0,$$FILE.KEYBOARD_OPEN,READ_LINE.$2
+;  695              OPEN FILE(KEYBOARD) TITLE('SYS$INPUT') RECORD INPUT;
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	READ_LINE.$K3
+	PUSHL	#65542
+	PUSHAB	KEYBOARD.$BASE
+	CALLS	#8,G^PLIG$OPEN
+;  696              KEYBOARD_OPEN = '1'B;
+	BISB2	#1,$$FILE.KEYBOARD_OPEN
+;  697          END;
+READ_LINE.$2:				; after the IF
+;  698          F = KEYBOARD;
+	MOVAB	KEYBOARD.$BASE,READ_LINE.F(FP)
+;  699      END;
+	BRB	READ_LINE.$3
+READ_LINE.$1:				; IF's ELSE
+;  700      ELSE F = INS(DEPTH);
+	MOVL	@12(AP),R0
+	MOVL	$$FILE.INS-4[R0],READ_LINE.F(FP)
+READ_LINE.$3:				; after the IF
+;  701
+;  702      ON ENDFILE(F) BEGIN;
+	PUSHAB	G^READ_LINE.ON$702
+	PUSHL	READ_LINE.F(FP)
+	PUSHL	#2
+	PUSHL	#0
+	CALLS	#4,G^PLIG$ON
+;  705      END;
+;  706      ON ERROR BEGIN;
+	PUSHAB	G^READ_LINE.ON$706
+	PUSHL	#0
+	PUSHL	#4
+	PUSHL	#1
+	CALLS	#4,G^PLIG$ON
+;  709      END;
+;  710      READ FILE(F) INTO(LINE);
+	MOVQ	READ_LINE.$K4,READ_LINE.$D1(FP)
+	MOVAB	READ_LINE.LINE(FP),READ_LINE.$D1+4(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	READ_LINE.$D1(FP)
+	PUSHL	#1
+	PUSHL	READ_LINE.F(FP)
+	CALLS	#6,G^PLIG$READ
+;  711      IF LENGTH(LINE) > LINE_LENGTH THEN STATUS = 1;
+	CVTWL	READ_LINE.LINE(FP),R0
+	CMPL	R0,#199
+	BLEQ	READ_LINE.$4
+	MOVL	#1,@READ_LINE.STATUS(FP)
+	BRB	READ_LINE.$5
+READ_LINE.$4:				; IF's ELSE
+;  712      ELSE TEXT = LINE;
+	CVTWL	READ_LINE.LINE(FP),READ_LINE.$T1(FP)
+	CMPL	READ_LINE.$T1(FP),READ_LINE.TEXT+4(FP)
+	BLEQ	READ_LINE.$12
+	MOVL	READ_LINE.TEXT+4(FP),READ_LINE.$T1(FP)
+READ_LINE.$12:
+	MOVL	READ_LINE.TEXT(FP),R0
+	MOVC3	READ_LINE.$T1(FP),READ_LINE.LINE+2(FP),2(R0)
+	CVTLW	READ_LINE.$T1(FP),@READ_LINE.TEXT(FP)
+READ_LINE.$5:				; after the IF
+READ_LINE.$G12:				; DONE:
+;  713  DONE: ;
+;  714  END READ_LINE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for READ_LINE.ON$702, an ON-unit: a frame of 8 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)  READ_LINE.ON$702.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)  READ_LINE.ON$702.$ARGLIST
+;
+READ_LINE.ON$702.$LINK = -4		; $LINK, the static link, the parent block's FP
+READ_LINE.ON$702.$ARGLIST = -8		; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  702=
+	.ENTRY	READ_LINE.ON$702,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+	MOVL	R1,READ_LINE.ON$702.$LINK(FP)
+	MOVL	AP,READ_LINE.ON$702.$ARGLIST(FP)
+;  703          STATUS = -1;
+	MOVL	READ_LINE.ON$702.$LINK(FP),R0
+	MOVL	#-1,@READ_LINE.STATUS(R0)
+;  704          GO TO DONE;
+	PUSHL	READ_LINE.ON$702.$LINK(FP)
+	PUSHAB	READ_LINE.$G12
+	CALLS	#2,G^PLIG$GOTO
+
+; Storage map for READ_LINE.ON$706, an ON-unit: a frame of 8 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)  READ_LINE.ON$706.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)  READ_LINE.ON$706.$ARGLIST
+;
+READ_LINE.ON$706.$LINK = -4		; $LINK, the static link, the parent block's FP
+READ_LINE.ON$706.$ARGLIST = -8		; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  706=
+	.ENTRY	READ_LINE.ON$706,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+	MOVL	R1,READ_LINE.ON$706.$LINK(FP)
+	MOVL	AP,READ_LINE.ON$706.$ARGLIST(FP)
+;  707          STATUS = 1;
+	MOVL	READ_LINE.ON$706.$LINK(FP),R0
+	MOVL	#1,@READ_LINE.STATUS(R0)
+;  708          GO TO DONE;
+	PUSHL	READ_LINE.ON$706.$LINK(FP)
+	PUSHAB	READ_LINE.$G12
+	CALLS	#2,G^PLIG$GOTO
+
+; Storage map for NOW, an external procedure: a frame of 168 bytes below FP
+;   TIMES   (1:7) FIXED BINARY(15)          -18(FP)   NOW.TIMES
+;   TEXT    CHARACTER(19)                   -37(FP)   NOW.TEXT
+;   STATUS  FIXED BINARY(31)                -4(FP)    NOW.STATUS
+;   $T1     a function's value, from R0:R1  -52(FP)   NOW.$T1
+;   $T2     a GET or PUT statement's state  -148(FP)  NOW.$T2
+;   $D1     a LIST item's descriptor        -156(FP)  NOW.$D1
+;   $D2     a LIST item's descriptor        -168(FP)  NOW.$D2
+;
+NOW.TIMES = -18				; TIMES, (1:7) FIXED BINARY(15)
+NOW.TEXT = -37				; TEXT, CHARACTER(19)
+NOW.STATUS = -4				; STATUS, FIXED BINARY(31)
+NOW.$T1 = -52				; $T1, a function's value, from R0:R1
+NOW.$T2 = -148				; $T2, a GET or PUT statement's state
+NOW.$D1 = -156				; $D1, a LIST item's descriptor
+NOW.$D2 = -168				; $D2, a LIST item's descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+NOW.$K1:				; a descriptor's prototype
+	.WORD	19			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+NOW.$K4:				; a format list
+	.BYTE	7,0			; P
+	.WORD	0
+	.LONG	0,0
+	.ADDRESS NOW.$K2
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	7,0			; P
+	.WORD	0
+	.LONG	0,0
+	.ADDRESS NOW.$K3
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	7,0			; P
+	.WORD	0
+	.LONG	0,0
+	.ADDRESS NOW.$K3
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	7,0			; P
+	.WORD	0
+	.LONG	0,0
+	.ADDRESS NOW.$K3
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	7,0			; P
+	.WORD	0
+	.LONG	0,0
+	.ADDRESS NOW.$K3
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	7,0			; P
+	.WORD	0
+	.LONG	0,0
+	.ADDRESS NOW.$K3
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+NOW.$K5:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_W,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,15,0,0		; scale, digits
+NOW.$K7:				; a descriptor
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS NOW.$K6
+NOW.$K9:				; a descriptor
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS NOW.$K8
+NOW.$K11:				; a descriptor
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS NOW.$K10
+NOW.$K2:				; PICTURE '9999'
+	.WORD	4			; its characters
+	.BYTE	4,0,0,0,0,0		; p, q, signed
+	.BYTE	^X39,^X39,^X39,^X39	; each character's role
+	.BYTE	^X03,^X94,^X00		; the EDITPC pattern
+NOW.$K3:				; PICTURE '99'
+	.WORD	2			; its characters
+	.BYTE	2,0,0,0,0,0		; p, q, signed
+	.BYTE	^X39,^X39		; each character's role
+	.BYTE	^X03,^X92,^X00		; the EDITPC pattern
+NOW.$K6:				; '-'
+	.ASCII	/-/
+NOW.$K8:				; ' '
+	.ASCII	/ /
+NOW.$K10:				; ':'
+	.ASCII	/:/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  715
+;  716  /* NOW is the date and time, 2026-11-21 10:42:17, from the system service
+;  717     SYS$NUMTIM, which gives the year, month, day, hour, minute, and second
+;  718     (and hundredths) as seven words. P'99' writes a number in two digits,
+;  719     a leading zero kept. */
+;  720  NOW: PROCEDURE RETURNS(CHARACTER(19));
+	.ENTRY	NOW,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#168,SP			; the frame
+;  721      %INCLUDE SYS$NUMTIM;
+; %INCLUDE file 1 deep: PLIGSYSDEF.TLB (built into govax)(SYS$NUMTIM)
+;1 722  /* SYS$NUMTIM: govax's declaration of the system service */
+;1 723  declare sys$numtim external entry (
+;1 724      any,                    /* timbuf */
+;1 725      bit(64) aligned)        /* [timadr] */
+;1 726      options(variable) returns(fixed bin(31));
+; Continuing DUA5:[PCALCSRC]PCSTATE.PLI;1
+;  727      DECLARE TIMES(7) FIXED BINARY(15), TEXT CHARACTER(19), STATUS FIXED BINARY(31);
+;  728
+;  729      STATUS = SYS$NUMTIM(TIMES, );
+	PUSHL	#0
+	PUSHAB	NOW.TIMES(FP)
+	CALLS	#2,G^SYS$NUMTIM
+	MOVQ	R0,NOW.$T1(FP)		; the function's value
+	MOVL	NOW.$T1(FP),NOW.STATUS(FP)
+;  730      PUT STRING(TEXT) EDIT(TIMES(1), '-', TIMES(2), '-', TIMES(3), ' ', TIMES(4), ':', TIMES(5), ':', TIMES(6))
+;  731          (P'9999', A, P'99', A, P'99', A, P'99', A, P'99', A, P'99');
+;  730=
+	MOVQ	NOW.$K1,NOW.$D1(FP)
+	MOVAB	NOW.TEXT(FP),NOW.$D1+4(FP)
+	PUSHL	#0
+	PUSHAB	NOW.$K4
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	NOW.$D1(FP)
+	PUSHL	#13
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	NOW.$K5,NOW.$D2(FP)
+	MOVL	NOW.$K5+8,NOW.$D2+8(FP)
+	MOVAB	NOW.TIMES(FP),NOW.$D2+4(FP)
+	PUSHAB	NOW.$D2(FP)
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NOW.$K7
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	NOW.$K5,NOW.$D2(FP)
+	MOVL	NOW.$K5+8,NOW.$D2+8(FP)
+	MOVAB	NOW.TIMES+2(FP),NOW.$D2+4(FP)
+	PUSHAB	NOW.$D2(FP)
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NOW.$K7
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	NOW.$K5,NOW.$D2(FP)
+	MOVL	NOW.$K5+8,NOW.$D2+8(FP)
+	MOVAB	NOW.TIMES+4(FP),NOW.$D2+4(FP)
+	PUSHAB	NOW.$D2(FP)
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NOW.$K9
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	NOW.$K5,NOW.$D2(FP)
+	MOVL	NOW.$K5+8,NOW.$D2+8(FP)
+	MOVAB	NOW.TIMES+6(FP),NOW.$D2+4(FP)
+	PUSHAB	NOW.$D2(FP)
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NOW.$K11
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	NOW.$K5,NOW.$D2(FP)
+	MOVL	NOW.$K5+8,NOW.$D2+8(FP)
+	MOVAB	NOW.TIMES+8(FP),NOW.$D2+4(FP)
+	PUSHAB	NOW.$D2(FP)
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NOW.$K11
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	MOVQ	NOW.$K5,NOW.$D2(FP)
+	MOVL	NOW.$K5+8,NOW.$D2+8(FP)
+	MOVAB	NOW.TIMES+10(FP),NOW.$D2+4(FP)
+	PUSHAB	NOW.$D2(FP)
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	NOW.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
+;  732      RETURN(TEXT);
+	MOVC3	#19,NOW.TEXT(FP),@4(AP)
+	MOVL	#1,R0
+	RET
+
+; Storage map for SAVE_STATE, an external procedure: a frame of 284 bytes below FP
+;   K         FIXED BINARY(31)                                -24(FP)   SAVE_STATE.K
+;   $ONTABLE  the ON-unit table: its cells, then their count  -20(FP)   SAVE_STATE.$ONTABLE
+;   NAME      the address of CHARACTER(*) VARYING             -32(FP)   SAVE_STATE.NAME
+;   $E2       a descriptor's address                          -36(FP)   SAVE_STATE.$E2
+;   COLUMN    the address of FIXED BINARY(31)                 -40(FP)   SAVE_STATE.COLUMN
+;   $D1       a LIST item's descriptor                        -48(FP)   SAVE_STATE.$D1
+;   $T1       a GET or PUT statement's state                  -144(FP)  SAVE_STATE.$T1
+;   $T2       a function's value                              -164(FP)  SAVE_STATE.$T2
+;   $T3       a || value                                      -204(FP)  SAVE_STATE.$T3
+;   $T4       a dummy argument                                -208(FP)  SAVE_STATE.$T4
+;   $T5       a function's value                              -252(FP)  SAVE_STATE.$T5
+;   $D2       a class VS descriptor of a function's value     -260(FP)  SAVE_STATE.$D2
+;   $D3       a LIST item's descriptor                        -268(FP)  SAVE_STATE.$D3
+;   $T6       a dummy argument                                -276(FP)  SAVE_STATE.$T6
+;   $T7       an ENTRY value for a statement                  -284(FP)  SAVE_STATE.$T7
+;   K         FIXED BINARY(31), kept in a register            R6
+;
+SAVE_STATE.K = -24			; K, FIXED BINARY(31)
+SAVE_STATE.$ONTABLE = -20		; $ONTABLE, the ON-unit table: its cells, then their count
+SAVE_STATE.NAME = -32			; NAME, the address of CHARACTER(*) VARYING
+SAVE_STATE.$E2 = -36			; $E2, a descriptor's address
+SAVE_STATE.COLUMN = -40			; COLUMN, the address of FIXED BINARY(31)
+SAVE_STATE.$D1 = -48			; $D1, a LIST item's descriptor
+SAVE_STATE.$T1 = -144			; $T1, a GET or PUT statement's state
+SAVE_STATE.$T2 = -164			; $T2, a function's value
+SAVE_STATE.$T3 = -204			; $T3, a || value
+SAVE_STATE.$T4 = -208			; $T4, a dummy argument
+SAVE_STATE.$T5 = -252			; $T5, a function's value
+SAVE_STATE.$D2 = -260			; $D2, a class VS descriptor of a function's value
+SAVE_STATE.$D3 = -268			; $D3, a LIST item's descriptor
+SAVE_STATE.$T6 = -276			; $T6, a dummy argument
+SAVE_STATE.$T7 = -284			; $T7, an ENTRY value for a statement
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+SAVE_STATE.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+SAVE_STATE.$K2:				; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+SAVE_STATE.$K4:				; a descriptor's prototype
+	.WORD	40			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+SAVE_STATE.$K5:				; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+SAVE_STATE.$K6:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+SAVE_STATE.$K3:				; '! pcalc state, saved '
+	.ASCII	/! pcalc state, saved /
+SAVE_STATE.$K7:				; '0'B
+	.BYTE	^X00
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  733  END NOW;
+;  734
+;  735  /* ------------------------------------------------------------------
+;  736     SAVE. */
+;  737
+;  738  /* SAVE_STATE writes the state to the file NAME, a new version of it:
+;  739     false after an error at COLUMN. Echo isn't saved: it is how a session
+;  740     is shown, not part of what it computes. SAVE_VARIABLE and SAVE_FUNCTION
+;  741     are passed as arguments: PCSYMBOLS calls them for each name in its
+;  742     trees. */
+;  743  SAVE_STATE: PROCEDURE(NAME, COLUMN);
+	.ENTRY	SAVE_STATE,^M<IV,DV,R2,R3,R4,R5,R6>
+	SUBL2	#284,SP			; the frame
+	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVL	#1,SAVE_STATE.$ONTABLE+16(FP)
+	CLRL	SAVE_STATE.$ONTABLE(FP)
+	MOVL	4(AP),SAVE_STATE.$E2(FP)
+	MOVL	SAVE_STATE.$E2(FP),R0
+	MOVL	4(R0),SAVE_STATE.NAME(FP)
+	CVTWL	@SAVE_STATE.$E2(FP),SAVE_STATE.NAME+4(FP)
+	MOVL	8(AP),SAVE_STATE.COLUMN(FP)
+;  744      DECLARE NAME CHARACTER(*) VARYING, COLUMN FIXED BINARY(31);
+;  745      DECLARE K FIXED BINARY(31);
+;  746
+;  747      ON UNDEFINEDFILE(SAVEFILE) BEGIN;
+	PUSHAB	G^SAVE_STATE.ON$747
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#9
+	PUSHL	#0
+	CALLS	#4,G^PLIG$ON
+;  750      END;
+;  751      OPEN FILE(SAVEFILE) TITLE(NAME) STREAM OUTPUT LINESIZE(255);
+	MOVQ	SAVE_STATE.$K1,SAVE_STATE.$D1(FP)
+	MOVL	SAVE_STATE.NAME(FP),R0
+	MOVAB	2(R0),SAVE_STATE.$D1+4(FP)
+	MOVW	@SAVE_STATE.NAME(FP),SAVE_STATE.$D1(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#255
+	PUSHAB	SAVE_STATE.$D1(FP)
+	PUSHL	#196617
+	PUSHAB	SAVEFILE.$BASE
+	CALLS	#8,G^PLIG$OPEN
+;  752
+;  753      PUT FILE(SAVEFILE) SKIP EDIT('! pcalc state, saved ' || NOW()) (A);
+	PUSHL	#0
+	PUSHAB	SAVE_STATE.$K2
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#21
+	PUSHAB	SAVE_STATE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	SAVE_STATE.$T2(FP)
+	CALLS	#1,G^NOW
+	MOVC3	#21,SAVE_STATE.$K3,SAVE_STATE.$T3(FP)
+	MOVC3	#19,SAVE_STATE.$T2(FP),SAVE_STATE.$T3+21(FP)
+	MOVQ	SAVE_STATE.$K4,SAVE_STATE.$D1(FP)
+	MOVAB	SAVE_STATE.$T3(FP),SAVE_STATE.$D1+4(FP)
+	PUSHAB	SAVE_STATE.$D1(FP)
+	PUSHAB	SAVE_STATE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SAVE_STATE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;  754      DO K = 1 TO 5;
+	MOVL	#1,R6
+SAVE_STATE.$1:				; DO's body
+;  755          PUT FILE(SAVEFILE) SKIP EDIT(SETTING_LINE(SETTING_NAMES(K), '0'B)) (A);
+	PUSHL	#0
+	PUSHAB	SAVE_STATE.$K5
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#21
+	PUSHAB	SAVE_STATE.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVQ	SAVE_STATE.$K6,SAVE_STATE.$D1(FP)
+	MOVL	R6,R0
+	MULL2	#10,R0
+	MOVAB	$$FILE.SETTING_NAMES-10[R0],SAVE_STATE.$D1+4(FP)
+	EXTZV	#0,#1,SAVE_STATE.$K7,R0
+	INSV	R0,#0,#1,SAVE_STATE.$T4(FP)
+	MOVL	#186974248,SAVE_STATE.$D2(FP)
+	MOVAB	SAVE_STATE.$T5(FP),SAVE_STATE.$D2+4(FP)
+	PUSHAB	SAVE_STATE.$T4(FP)
+	PUSHAB	SAVE_STATE.$D1(FP)
+	PUSHAB	SAVE_STATE.$D2(FP)
+	CALLS	#3,G^SETTING_LINE
+	MOVQ	SAVE_STATE.$K4,SAVE_STATE.$D3(FP)
+	MOVAB	SAVE_STATE.$T5+2(FP),SAVE_STATE.$D3+4(FP)
+	MOVW	SAVE_STATE.$T5(FP),SAVE_STATE.$D3(FP)
+	PUSHAB	SAVE_STATE.$D3(FP)
+	PUSHAB	SAVE_STATE.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SAVE_STATE.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;  756      END;
+	ACBL	#5,#1,R6,SAVE_STATE.$1
+;  757      CALL EACH_VARIABLE(SAVE_VARIABLE);
+	MOVAB	SAVE_STATE.$T7(FP),R0
+	MOVAB	G^SAVE_VARIABLE,(R0)	; an ENTRY value: the routine
+	CLRL	4(R0)			; and no static link
+	MOVQ	SAVE_STATE.$T7(FP),SAVE_STATE.$T6(FP)
+	PUSHAB	SAVE_STATE.$T6(FP)
+	CALLS	#1,G^EACH_VARIABLE
+;  758      CALL EACH_FUNCTION(SAVE_FUNCTION);
+	MOVAB	SAVE_STATE.$T7(FP),R0
+	MOVAB	G^SAVE_FUNCTION,(R0)	; an ENTRY value: the routine
+	CLRL	4(R0)			; and no static link
+	MOVQ	SAVE_STATE.$T7(FP),SAVE_STATE.$T6(FP)
+	PUSHAB	SAVE_STATE.$T6(FP)
+	CALLS	#1,G^EACH_FUNCTION
+;  759      CLOSE FILE(SAVEFILE);
+	PUSHL	#0
+	PUSHAB	SAVEFILE.$BASE
+	CALLS	#2,G^PLIG$CLOSE
+SAVE_STATE.$G5:				; FAILED:
+;  760  FAILED: ;
+;  761  END SAVE_STATE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for SAVE_STATE.ON$747, an ON-unit: a frame of 20 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)   SAVE_STATE.ON$747.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)   SAVE_STATE.ON$747.$ARGLIST
+;   $T1       a dummy argument                                              -12(FP)  SAVE_STATE.ON$747.$T1
+;   $D1       a class VS descriptor                                         -20(FP)  SAVE_STATE.ON$747.$D1
+;
+SAVE_STATE.ON$747.$LINK = -4		; $LINK, the static link, the parent block's FP
+SAVE_STATE.ON$747.$ARGLIST = -8		; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
+SAVE_STATE.ON$747.$T1 = -12		; $T1, a dummy argument
+SAVE_STATE.ON$747.$D1 = -20		; $D1, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+SAVE_STATE.ON$747.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  747=
+	.ENTRY	SAVE_STATE.ON$747,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+	MOVL	R1,SAVE_STATE.ON$747.$LINK(FP)
+	MOVL	AP,SAVE_STATE.ON$747.$ARGLIST(FP)
+;  748          CALL FAIL_TEXT(E_FILEERR, COLUMN, NAME);
+	MOVL	#47,SAVE_STATE.ON$747.$T1(FP)
+	MOVQ	SAVE_STATE.ON$747.$K1,SAVE_STATE.ON$747.$D1(FP)
+	MOVL	SAVE_STATE.ON$747.$LINK(FP),R0
+	MOVAB	@SAVE_STATE.NAME(R0),SAVE_STATE.ON$747.$D1+4(FP)
+	MOVL	SAVE_STATE.ON$747.$LINK(FP),R0
+	CVTLW	SAVE_STATE.NAME+4(R0),SAVE_STATE.ON$747.$D1(FP)
+	PUSHAB	SAVE_STATE.ON$747.$D1(FP)
+	MOVL	SAVE_STATE.ON$747.$LINK(FP),R0
+	PUSHAB	@SAVE_STATE.COLUMN(R0)
+	PUSHAB	SAVE_STATE.ON$747.$T1(FP)
+	CALLS	#3,G^FAIL_TEXT
+;  749          GO TO FAILED;
+	PUSHL	SAVE_STATE.ON$747.$LINK(FP)
+	PUSHAB	SAVE_STATE.$G5
+	CALLS	#2,G^PLIG$GOTO
+
+; Storage map for SAVE_FUNCTION, an external procedure: a frame of 160 bytes below FP
+;   HEAD  the address of CHARACTER(*) VARYING         -8(FP)    SAVE_FUNCTION.HEAD
+;   $E2   a descriptor's address                      -12(FP)   SAVE_FUNCTION.$E2
+;   TEXT  the address of CHARACTER(*) VARYING         -20(FP)   SAVE_FUNCTION.TEXT
+;   $E4   a descriptor's address                      -24(FP)   SAVE_FUNCTION.$E4
+;   $T1   a GET or PUT statement's state              -120(FP)  SAVE_FUNCTION.$T1
+;   $T2   the stack pointer at the statement's start  -124(FP)  SAVE_FUNCTION.$T2
+;   $T3   a || value                                  -128(FP)  SAVE_FUNCTION.$T3
+;   $T4   a string's length                           -132(FP)  SAVE_FUNCTION.$T4
+;   $T5   a || value                                  -136(FP)  SAVE_FUNCTION.$T5
+;   $T6   a string's length                           -140(FP)  SAVE_FUNCTION.$T6
+;   $T7   a || value                                  -144(FP)  SAVE_FUNCTION.$T7
+;   $T8   a string's length                           -148(FP)  SAVE_FUNCTION.$T8
+;   $D1   a LIST item's descriptor                    -156(FP)  SAVE_FUNCTION.$D1
+;   $C1   a value computed once                       -160(FP)  SAVE_FUNCTION.$C1
+;
+SAVE_FUNCTION.HEAD = -8			; HEAD, the address of CHARACTER(*) VARYING
+SAVE_FUNCTION.$E2 = -12			; $E2, a descriptor's address
+SAVE_FUNCTION.TEXT = -20		; TEXT, the address of CHARACTER(*) VARYING
+SAVE_FUNCTION.$E4 = -24			; $E4, a descriptor's address
+SAVE_FUNCTION.$T1 = -120		; $T1, a GET or PUT statement's state
+SAVE_FUNCTION.$T2 = -124		; $T2, the stack pointer at the statement's start
+SAVE_FUNCTION.$T3 = -128		; $T3, a || value
+SAVE_FUNCTION.$T4 = -132		; $T4, a string's length
+SAVE_FUNCTION.$T5 = -136		; $T5, a || value
+SAVE_FUNCTION.$T6 = -140		; $T6, a string's length
+SAVE_FUNCTION.$T7 = -144		; $T7, a || value
+SAVE_FUNCTION.$T8 = -148		; $T8, a string's length
+SAVE_FUNCTION.$D1 = -156		; $D1, a LIST item's descriptor
+SAVE_FUNCTION.$C1 = -160		; $C1, a value computed once
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SAVE_FUNCTION.$K1:			; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+SAVE_FUNCTION.$K4:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+SAVE_FUNCTION.$K2:			; ' = '
+	.ASCII	/ = /
+SAVE_FUNCTION.$K3:			; ';'
+	.ASCII	/;/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  762
+;  763  /* SAVE_FUNCTION writes a function's definition, f(x) = x^2; */
+;  764  SAVE_FUNCTION: PROCEDURE(HEAD, TEXT);
+	.ENTRY	SAVE_FUNCTION,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#160,SP			; the frame
+	MOVL	4(AP),SAVE_FUNCTION.$E2(FP)
+	MOVL	SAVE_FUNCTION.$E2(FP),R0
+	MOVL	4(R0),SAVE_FUNCTION.HEAD(FP)
+	CVTWL	@SAVE_FUNCTION.$E2(FP),SAVE_FUNCTION.HEAD+4(FP)
+	MOVL	8(AP),SAVE_FUNCTION.$E4(FP)
+	MOVL	SAVE_FUNCTION.$E4(FP),R0
+	MOVL	4(R0),SAVE_FUNCTION.TEXT(FP)
+	CVTWL	@SAVE_FUNCTION.$E4(FP),SAVE_FUNCTION.TEXT+4(FP)
+;  765      DECLARE (HEAD, TEXT) CHARACTER(*) VARYING;
+;  766
+;  767      PUT FILE(SAVEFILE) SKIP EDIT(HEAD || ' = ' || TEXT || ';') (A);
+	PUSHL	#0
+	PUSHAB	SAVE_FUNCTION.$K1
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#21
+	PUSHAB	SAVE_FUNCTION.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVL	SP,SAVE_FUNCTION.$T2(FP) ; the stack pointer, saved
+	CVTWL	@SAVE_FUNCTION.HEAD(FP),R0
+	ADDL2	#3,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_FUNCTION.$T3(FP)
+	MOVL	SAVE_FUNCTION.HEAD(FP),R0
+	MOVC3	@SAVE_FUNCTION.HEAD(FP),2(R0),@SAVE_FUNCTION.$T3(FP)
+	CVTWL	@SAVE_FUNCTION.HEAD(FP),R0
+	MOVAB	@SAVE_FUNCTION.$T3(FP)[R0],R0
+	MOVW	SAVE_FUNCTION.$K2,(R0)
+	MOVB	SAVE_FUNCTION.$K2+2,2(R0)
+	CVTWL	@SAVE_FUNCTION.HEAD(FP),R0
+	ADDL3	R0,#3,SAVE_FUNCTION.$T4(FP)
+	CMPL	SAVE_FUNCTION.$T4(FP),#32767
+	BLEQ	SAVE_FUNCTION.$1
+	MOVL	#32767,SAVE_FUNCTION.$T4(FP)
+SAVE_FUNCTION.$1:
+	CVTWL	@SAVE_FUNCTION.TEXT(FP),R0
+	ADDL2	SAVE_FUNCTION.$T4(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_FUNCTION.$T5(FP)
+	MOVC3	SAVE_FUNCTION.$T4(FP),@SAVE_FUNCTION.$T3(FP),@SAVE_FUNCTION.$T5(FP)
+	MOVL	SAVE_FUNCTION.TEXT(FP),R0
+	MOVL	SAVE_FUNCTION.$T4(FP),R1
+	MOVC3	@SAVE_FUNCTION.TEXT(FP),2(R0),@SAVE_FUNCTION.$T5(FP)[R1]
+	CVTWL	@SAVE_FUNCTION.TEXT(FP),R0
+	ADDL3	SAVE_FUNCTION.$T4(FP),R0,SAVE_FUNCTION.$T6(FP)
+	CMPL	SAVE_FUNCTION.$T6(FP),#32767
+	BLEQ	SAVE_FUNCTION.$3
+	MOVL	#32767,SAVE_FUNCTION.$T6(FP)
+SAVE_FUNCTION.$3:
+	ADDL3	SAVE_FUNCTION.$T6(FP),#1,SAVE_FUNCTION.$C1(FP)
+	MOVL	SAVE_FUNCTION.$C1(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_FUNCTION.$T7(FP)
+	MOVC3	SAVE_FUNCTION.$T6(FP),@SAVE_FUNCTION.$T5(FP),@SAVE_FUNCTION.$T7(FP)
+	MOVL	SAVE_FUNCTION.$T6(FP),R0
+	MOVB	#59,@SAVE_FUNCTION.$T7(FP)[R0]
+	MOVL	SAVE_FUNCTION.$C1(FP),SAVE_FUNCTION.$T8(FP)
+	CMPL	SAVE_FUNCTION.$T8(FP),#32767
+	BLEQ	SAVE_FUNCTION.$5
+	MOVL	#32767,SAVE_FUNCTION.$T8(FP)
+SAVE_FUNCTION.$5:
+	MOVQ	SAVE_FUNCTION.$K4,SAVE_FUNCTION.$D1(FP)
+	MOVAB	@SAVE_FUNCTION.$T7(FP),SAVE_FUNCTION.$D1+4(FP)
+	CVTLW	SAVE_FUNCTION.$T8(FP),SAVE_FUNCTION.$D1(FP)
+	PUSHAB	SAVE_FUNCTION.$D1(FP)
+	PUSHAB	SAVE_FUNCTION.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SAVE_FUNCTION.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+	MOVL	SAVE_FUNCTION.$T2(FP),SP ; the statement's stack room given back
+;  768  END SAVE_FUNCTION;
+	MOVL	#1,R0
+	RET
+
+; Storage map for SAVE_VARIABLE, an external procedure: a frame of 604 bytes below FP
+;   ITEMS      CHARACTER(100) VARYING                       -138(FP)  SAVE_VARIABLE.ITEMS
+;   ITEM       CHARACTER(60) VARYING                        -200(FP)  SAVE_VARIABLE.ITEM
+;   ROW        CHARACTER(12) VARYING                        -214(FP)  SAVE_VARIABLE.ROW
+;   FIRST      CHARACTER(12) VARYING                        -228(FP)  SAVE_VARIABLE.FIRST
+;   LAST       CHARACTER(12) VARYING                        -242(FP)  SAVE_VARIABLE.LAST
+;   V          structure of 20 bytes                        -20(FP)   SAVE_VARIABLE.V
+;     .Z       structure                                    +0
+;       .RE    FLOAT BINARY(53)                             +0
+;       .IM    FLOAT BINARY(53)                             +8
+;     .ERR     FIXED BINARY(31)                             +16
+;   I          FIXED BINARY(31)                             -24(FP)   SAVE_VARIABLE.I
+;   J          FIXED BINARY(31)                             -28(FP)   SAVE_VARIABLE.J
+;   K          FIXED BINARY(31)                             -32(FP)   SAVE_VARIABLE.K
+;   ROOM       FIXED BINARY(31)                             -36(FP)   SAVE_VARIABLE.ROOM
+;   NAME       the address of CHARACTER(*) VARYING          -252(FP)  SAVE_VARIABLE.NAME
+;   $E2        a descriptor's address                       -256(FP)  SAVE_VARIABLE.$E2
+;   Q          the address of structure of 32 bytes         -260(FP)  SAVE_VARIABLE.Q
+;     .ROWS    FIXED BINARY(31)                             +0
+;     .COLS    FIXED BINARY(31)                             +4
+;     .S       structure                                    +8
+;       .Z     structure                                    +8
+;         .RE  FLOAT BINARY(53)                             +8
+;         .IM  FLOAT BINARY(53)                             +16
+;       .ERR   FIXED BINARY(31)                             +24
+;     .E       POINTER                                      +28
+;   $T1        a function's value, from R0:R1               -268(FP)  SAVE_VARIABLE.$T1
+;   $T2        a GET or PUT statement's state               -364(FP)  SAVE_VARIABLE.$T2
+;   $T3        the stack pointer at the statement's start   -368(FP)  SAVE_VARIABLE.$T3
+;   $T4        a || value                                   -372(FP)  SAVE_VARIABLE.$T4
+;   $T5        a string's length                            -376(FP)  SAVE_VARIABLE.$T5
+;   $T6        a function's value                           -440(FP)  SAVE_VARIABLE.$T6
+;   $D1        a class VS descriptor of a function's value  -448(FP)  SAVE_VARIABLE.$D1
+;   $T7        a || value                                   -452(FP)  SAVE_VARIABLE.$T7
+;   $T8        a string's length                            -456(FP)  SAVE_VARIABLE.$T8
+;   $T9        a || value                                   -460(FP)  SAVE_VARIABLE.$T9
+;   $T10       a string's length                            -464(FP)  SAVE_VARIABLE.$T10
+;   $D2        a LIST item's descriptor                     -472(FP)  SAVE_VARIABLE.$D2
+;   $T11       a function's value                           -488(FP)  SAVE_VARIABLE.$T11
+;   $T12       a function's value                           -504(FP)  SAVE_VARIABLE.$T12
+;   $T13       a || value                                   -508(FP)  SAVE_VARIABLE.$T13
+;   $T14       a string's length                            -512(FP)  SAVE_VARIABLE.$T14
+;   $T15       a || value                                   -516(FP)  SAVE_VARIABLE.$T15
+;   $T16       a string's length                            -520(FP)  SAVE_VARIABLE.$T16
+;   $D3        a LIST item's descriptor                     -528(FP)  SAVE_VARIABLE.$D3
+;   $E4        a controlled DO's start, limit, or step      -532(FP)  SAVE_VARIABLE.$E4
+;   $T17       a || value                                   -536(FP)  SAVE_VARIABLE.$T17
+;   $T18       a string's length                            -540(FP)  SAVE_VARIABLE.$T18
+;   $T19       a || value                                   -544(FP)  SAVE_VARIABLE.$T19
+;   $T20       a string's length                            -548(FP)  SAVE_VARIABLE.$T20
+;   $T21       a || value                                   -552(FP)  SAVE_VARIABLE.$T21
+;   $T22       a string's length                            -556(FP)  SAVE_VARIABLE.$T22
+;   $T23       a || value                                   -560(FP)  SAVE_VARIABLE.$T23
+;   $T24       a string's length                            -564(FP)  SAVE_VARIABLE.$T24
+;   $C1        a value computed once                        -568(FP)  SAVE_VARIABLE.$C1
+;   $C2        a value computed once                        -572(FP)  SAVE_VARIABLE.$C2
+;   $C3        a value computed once                        -576(FP)  SAVE_VARIABLE.$C3
+;   $C4        a value computed once                        -580(FP)  SAVE_VARIABLE.$C4
+;   $C5        a value computed once                        -584(FP)  SAVE_VARIABLE.$C5
+;   $C6        a value computed once                        -588(FP)  SAVE_VARIABLE.$C6
+;   $C7        a value computed once                        -592(FP)  SAVE_VARIABLE.$C7
+;   $C8        a value computed once                        -596(FP)  SAVE_VARIABLE.$C8
+;   $C9        a value computed once                        -600(FP)  SAVE_VARIABLE.$C9
+;   $H1        a loop's invariant                           -604(FP)  SAVE_VARIABLE.$H1
+;   $T24       a string's length, kept in a register        R6
+;   $C2        a value computed once, kept in a register    R7
+;   $C3        a value computed once, kept in a register    R8
+;   $C4        a value computed once, kept in a register    R9
+;   $C5        a value computed once, kept in a register    R10
+;   $C6        a value computed once, kept in a register    R11
+;
+SAVE_VARIABLE.ITEMS = -138		; ITEMS, CHARACTER(100) VARYING
+SAVE_VARIABLE.ITEM = -200		; ITEM, CHARACTER(60) VARYING
+SAVE_VARIABLE.ROW = -214		; ROW, CHARACTER(12) VARYING
+SAVE_VARIABLE.FIRST = -228		; FIRST, CHARACTER(12) VARYING
+SAVE_VARIABLE.LAST = -242		; LAST, CHARACTER(12) VARYING
+SAVE_VARIABLE.V = -20			; V, structure of 20 bytes
+SAVE_VARIABLE.I = -24			; I, FIXED BINARY(31)
+SAVE_VARIABLE.J = -28			; J, FIXED BINARY(31)
+SAVE_VARIABLE.K = -32			; K, FIXED BINARY(31)
+SAVE_VARIABLE.ROOM = -36		; ROOM, FIXED BINARY(31)
+SAVE_VARIABLE.NAME = -252		; NAME, the address of CHARACTER(*) VARYING
+SAVE_VARIABLE.$E2 = -256		; $E2, a descriptor's address
+SAVE_VARIABLE.Q = -260			; Q, the address of structure of 32 bytes
+SAVE_VARIABLE.$T1 = -268		; $T1, a function's value, from R0:R1
+SAVE_VARIABLE.$T2 = -364		; $T2, a GET or PUT statement's state
+SAVE_VARIABLE.$T3 = -368		; $T3, the stack pointer at the statement's start
+SAVE_VARIABLE.$T4 = -372		; $T4, a || value
+SAVE_VARIABLE.$T5 = -376		; $T5, a string's length
+SAVE_VARIABLE.$T6 = -440		; $T6, a function's value
+SAVE_VARIABLE.$D1 = -448		; $D1, a class VS descriptor of a function's value
+SAVE_VARIABLE.$T7 = -452		; $T7, a || value
+SAVE_VARIABLE.$T8 = -456		; $T8, a string's length
+SAVE_VARIABLE.$T9 = -460		; $T9, a || value
+SAVE_VARIABLE.$T10 = -464		; $T10, a string's length
+SAVE_VARIABLE.$D2 = -472		; $D2, a LIST item's descriptor
+SAVE_VARIABLE.$T11 = -488		; $T11, a function's value
+SAVE_VARIABLE.$T12 = -504		; $T12, a function's value
+SAVE_VARIABLE.$T13 = -508		; $T13, a || value
+SAVE_VARIABLE.$T14 = -512		; $T14, a string's length
+SAVE_VARIABLE.$T15 = -516		; $T15, a || value
+SAVE_VARIABLE.$T16 = -520		; $T16, a string's length
+SAVE_VARIABLE.$D3 = -528		; $D3, a LIST item's descriptor
+SAVE_VARIABLE.$E4 = -532		; $E4, a controlled DO's start, limit, or step
+SAVE_VARIABLE.$T17 = -536		; $T17, a || value
+SAVE_VARIABLE.$T18 = -540		; $T18, a string's length
+SAVE_VARIABLE.$T19 = -544		; $T19, a || value
+SAVE_VARIABLE.$T20 = -548		; $T20, a string's length
+SAVE_VARIABLE.$T21 = -552		; $T21, a || value
+SAVE_VARIABLE.$T22 = -556		; $T22, a string's length
+SAVE_VARIABLE.$T23 = -560		; $T23, a || value
+SAVE_VARIABLE.$T24 = -564		; $T24, a string's length
+SAVE_VARIABLE.$C1 = -568		; $C1, a value computed once
+SAVE_VARIABLE.$C2 = -572		; $C2, a value computed once
+SAVE_VARIABLE.$C3 = -576		; $C3, a value computed once
+SAVE_VARIABLE.$C4 = -580		; $C4, a value computed once
+SAVE_VARIABLE.$C5 = -584		; $C5, a value computed once
+SAVE_VARIABLE.$C6 = -588		; $C6, a value computed once
+SAVE_VARIABLE.$C7 = -592		; $C7, a value computed once
+SAVE_VARIABLE.$C8 = -596		; $C8, a value computed once
+SAVE_VARIABLE.$C9 = -600		; $C9, a value computed once
+SAVE_VARIABLE.$H1 = -604		; $H1, a loop's invariant
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SAVE_VARIABLE.$K1:			; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+SAVE_VARIABLE.$K4:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+SAVE_VARIABLE.$K5:			; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+SAVE_VARIABLE.$K10:			; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+SAVE_VARIABLE.$K2:			; ' = '
+	.ASCII	/ = /
+SAVE_VARIABLE.$K3:			; ';'
+	.ASCII	/;/
+SAVE_VARIABLE.$K6:			; ' = zeros('
+	.ASCII	/ = zeros(/
+SAVE_VARIABLE.$K7:			; ', '
+	.ASCII	/, /
+SAVE_VARIABLE.$K8:			; ');'
+	.ASCII	/);/
+SAVE_VARIABLE.$K9:			; ''
+SAVE_VARIABLE.$K11:			; '('
+	.ASCII	/(/
+SAVE_VARIABLE.$K12:			; ':'
+	.ASCII	/:/
+SAVE_VARIABLE.$K13:			; ') = ['
+	.ASCII	/) = [/
+SAVE_VARIABLE.$K14:			; '];'
+	.ASCII	/];/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  769
+;  770  /* SAVE_VARIABLE writes NAME = value;. An array is a literal, [1, 2; 3, 4],
+;  771     if it fits on a line; a larger one is made by zeros(rows, cols) and
+;  772     given its elements a piece of a row at a time, m(2, 1:6) = [...], each
+;  773     line at most SAVE_WIDTH characters. */
+;  774  SAVE_VARIABLE: PROCEDURE(NAME, Q);
+	.ENTRY	SAVE_VARIABLE,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#604,SP			; the frame
+	MOVL	4(AP),SAVE_VARIABLE.$E2(FP)
+	MOVL	SAVE_VARIABLE.$E2(FP),R0
+	MOVL	4(R0),SAVE_VARIABLE.NAME(FP)
+	CVTWL	@SAVE_VARIABLE.$E2(FP),SAVE_VARIABLE.NAME+4(FP)
+	MOVL	8(AP),SAVE_VARIABLE.Q(FP)
+;  775      DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+;  776      DECLARE ITEMS CHARACTER(SAVE_WIDTH) VARYING, ITEM CHARACTER(60) VARYING;
+;  777      DECLARE (ROW, FIRST, LAST) CHARACTER(12) VARYING, 1 V LIKE VALUE;
+;  778      DECLARE (I, J, K, ROOM) FIXED BINARY(31);
+;  779
+;  780      IF ^IS_ARRAY(Q) THEN DO;
+	PUSHAB	@SAVE_VARIABLE.Q(FP)
+	CALLS	#1,G^IS_ARRAY
+	MOVQ	R0,SAVE_VARIABLE.$T1(FP) ; the function's value
+	BBC	#0,SAVE_VARIABLE.$T1(FP),SAVE_VARIABLE.$11
+	BRW	SAVE_VARIABLE.$1
+SAVE_VARIABLE.$11:
+;  781          PUT FILE(SAVEFILE) SKIP EDIT(NAME || ' = ' || COMPLEX_TEXT(Q.S.Z) || ';') (A);
+	PUSHL	#0
+	PUSHAB	SAVE_VARIABLE.$K1
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#21
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVL	SP,SAVE_VARIABLE.$T3(FP) ; the stack pointer, saved
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	ADDL2	#3,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T4(FP)
+	MOVL	SAVE_VARIABLE.NAME(FP),R0
+	MOVC3	@SAVE_VARIABLE.NAME(FP),2(R0),@SAVE_VARIABLE.$T4(FP)
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	MOVAB	@SAVE_VARIABLE.$T4(FP)[R0],R0
+	MOVW	SAVE_VARIABLE.$K2,(R0)
+	MOVB	SAVE_VARIABLE.$K2+2,2(R0)
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	ADDL3	R0,#3,SAVE_VARIABLE.$T5(FP)
+	CMPL	SAVE_VARIABLE.$T5(FP),#32767
+	BLEQ	SAVE_VARIABLE.$12
+	MOVL	#32767,SAVE_VARIABLE.$T5(FP)
+SAVE_VARIABLE.$12:
+	MOVL	#186974268,SAVE_VARIABLE.$D1(FP)
+	MOVAB	SAVE_VARIABLE.$T6(FP),SAVE_VARIABLE.$D1+4(FP)
+	MOVL	SAVE_VARIABLE.Q(FP),R0
+	PUSHAB	8(R0)
+	PUSHAB	SAVE_VARIABLE.$D1(FP)
+	CALLS	#2,G^COMPLEX_TEXT
+	CVTWL	SAVE_VARIABLE.$T6(FP),R0
+	ADDL2	SAVE_VARIABLE.$T5(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T7(FP)
+	MOVC3	SAVE_VARIABLE.$T5(FP),@SAVE_VARIABLE.$T4(FP),@SAVE_VARIABLE.$T7(FP)
+	MOVL	SAVE_VARIABLE.$T5(FP),R0
+	MOVC3	SAVE_VARIABLE.$T6(FP),SAVE_VARIABLE.$T6+2(FP),@SAVE_VARIABLE.$T7(FP)[R0]
+	CVTWL	SAVE_VARIABLE.$T6(FP),R0
+	ADDL3	SAVE_VARIABLE.$T5(FP),R0,SAVE_VARIABLE.$T8(FP)
+	CMPL	SAVE_VARIABLE.$T8(FP),#32767
+	BLEQ	SAVE_VARIABLE.$14
+	MOVL	#32767,SAVE_VARIABLE.$T8(FP)
+SAVE_VARIABLE.$14:
+	ADDL3	SAVE_VARIABLE.$T8(FP),#1,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T9(FP)
+	MOVC3	SAVE_VARIABLE.$T8(FP),@SAVE_VARIABLE.$T7(FP),@SAVE_VARIABLE.$T9(FP)
+	MOVL	SAVE_VARIABLE.$T8(FP),R0
+	MOVB	#59,@SAVE_VARIABLE.$T9(FP)[R0]
+	ADDL3	SAVE_VARIABLE.$T8(FP),#1,SAVE_VARIABLE.$T10(FP)
+	CMPL	SAVE_VARIABLE.$T10(FP),#32767
+	BLEQ	SAVE_VARIABLE.$16
+	MOVL	#32767,SAVE_VARIABLE.$T10(FP)
+SAVE_VARIABLE.$16:
+	MOVQ	SAVE_VARIABLE.$K4,SAVE_VARIABLE.$D2(FP)
+	MOVAB	@SAVE_VARIABLE.$T9(FP),SAVE_VARIABLE.$D2+4(FP)
+	CVTLW	SAVE_VARIABLE.$T10(FP),SAVE_VARIABLE.$D2(FP)
+	PUSHAB	SAVE_VARIABLE.$D2(FP)
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
+	MOVL	SAVE_VARIABLE.$T3(FP),SP ; the statement's stack room given back
+;  782          RETURN;
+	MOVL	#1,R0
+	RET
+SAVE_VARIABLE.$1:			; after the IF
+;  783      END;
+;  784
+;  785      /* The whole literal, if it fits. */
+;  786      IF LITERAL_FITS() THEN RETURN;
+	MOVL	FP,R1
+	CALLS	#0,G^SAVE_VARIABLE.LITERAL_FITS
+	MOVQ	R0,SAVE_VARIABLE.$T1(FP) ; the function's value
+	BBC	#0,SAVE_VARIABLE.$T1(FP),SAVE_VARIABLE.$2
+	MOVL	#1,R0
+	RET
+SAVE_VARIABLE.$2:			; after the IF
+;  787
+;  788      PUT FILE(SAVEFILE) SKIP EDIT(NAME || ' = zeros(' || WHOLE_TEXT(Q.ROWS) || ', ' || WHOLE_TEXT(Q.COLS) || ');') (A);
+	PUSHL	#0
+	PUSHAB	SAVE_VARIABLE.$K5
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#21
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVL	SP,SAVE_VARIABLE.$T3(FP) ; the stack pointer, saved
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	ADDL2	#9,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T4(FP)
+	MOVL	SAVE_VARIABLE.NAME(FP),R0
+	MOVC3	@SAVE_VARIABLE.NAME(FP),2(R0),@SAVE_VARIABLE.$T4(FP)
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	MOVAB	@SAVE_VARIABLE.$T4(FP)[R0],R0
+	MOVQ	SAVE_VARIABLE.$K6,(R0)
+	MOVB	SAVE_VARIABLE.$K6+8,8(R0)
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	ADDL3	R0,#9,SAVE_VARIABLE.$T5(FP)
+	CMPL	SAVE_VARIABLE.$T5(FP),#32767
+	BLEQ	SAVE_VARIABLE.$19
+	MOVL	#32767,SAVE_VARIABLE.$T5(FP)
+SAVE_VARIABLE.$19:
+	MOVL	#186974220,SAVE_VARIABLE.$D1(FP)
+	MOVAB	SAVE_VARIABLE.$T11(FP),SAVE_VARIABLE.$D1+4(FP)
+	PUSHAB	@SAVE_VARIABLE.Q(FP)
+	PUSHAB	SAVE_VARIABLE.$D1(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	CVTWL	SAVE_VARIABLE.$T11(FP),R0
+	ADDL2	SAVE_VARIABLE.$T5(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T7(FP)
+	MOVC3	SAVE_VARIABLE.$T5(FP),@SAVE_VARIABLE.$T4(FP),@SAVE_VARIABLE.$T7(FP)
+	MOVL	SAVE_VARIABLE.$T5(FP),R0
+	MOVC3	SAVE_VARIABLE.$T11(FP),SAVE_VARIABLE.$T11+2(FP),@SAVE_VARIABLE.$T7(FP)[R0]
+	CVTWL	SAVE_VARIABLE.$T11(FP),R0
+	ADDL3	SAVE_VARIABLE.$T5(FP),R0,SAVE_VARIABLE.$T8(FP)
+	CMPL	SAVE_VARIABLE.$T8(FP),#32767
+	BLEQ	SAVE_VARIABLE.$21
+	MOVL	#32767,SAVE_VARIABLE.$T8(FP)
+SAVE_VARIABLE.$21:
+	ADDL3	SAVE_VARIABLE.$T8(FP),#2,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T9(FP)
+	MOVC3	SAVE_VARIABLE.$T8(FP),@SAVE_VARIABLE.$T7(FP),@SAVE_VARIABLE.$T9(FP)
+	MOVL	SAVE_VARIABLE.$T8(FP),R0
+	MOVAB	@SAVE_VARIABLE.$T9(FP)[R0],R0
+	MOVW	SAVE_VARIABLE.$K7,(R0)
+	ADDL3	SAVE_VARIABLE.$T8(FP),#2,SAVE_VARIABLE.$T10(FP)
+	CMPL	SAVE_VARIABLE.$T10(FP),#32767
+	BLEQ	SAVE_VARIABLE.$23
+	MOVL	#32767,SAVE_VARIABLE.$T10(FP)
+SAVE_VARIABLE.$23:
+	MOVL	#186974220,SAVE_VARIABLE.$D2(FP)
+	MOVAB	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.$D2+4(FP)
+	MOVL	SAVE_VARIABLE.Q(FP),R0
+	PUSHAB	4(R0)
+	PUSHAB	SAVE_VARIABLE.$D2(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	CVTWL	SAVE_VARIABLE.$T12(FP),R0
+	ADDL2	SAVE_VARIABLE.$T10(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T13(FP)
+	MOVC3	SAVE_VARIABLE.$T10(FP),@SAVE_VARIABLE.$T9(FP),@SAVE_VARIABLE.$T13(FP)
+	MOVL	SAVE_VARIABLE.$T10(FP),R0
+	MOVC3	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.$T12+2(FP),@SAVE_VARIABLE.$T13(FP)[R0]
+	CVTWL	SAVE_VARIABLE.$T12(FP),R0
+	ADDL3	SAVE_VARIABLE.$T10(FP),R0,SAVE_VARIABLE.$T14(FP)
+	CMPL	SAVE_VARIABLE.$T14(FP),#32767
+	BLEQ	SAVE_VARIABLE.$25
+	MOVL	#32767,SAVE_VARIABLE.$T14(FP)
+SAVE_VARIABLE.$25:
+	ADDL3	SAVE_VARIABLE.$T14(FP),#2,SAVE_VARIABLE.$C1(FP)
+	MOVL	SAVE_VARIABLE.$C1(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T15(FP)
+	MOVC3	SAVE_VARIABLE.$T14(FP),@SAVE_VARIABLE.$T13(FP),@SAVE_VARIABLE.$T15(FP)
+	MOVL	SAVE_VARIABLE.$T14(FP),R0
+	MOVAB	@SAVE_VARIABLE.$T15(FP)[R0],R0
+	MOVW	SAVE_VARIABLE.$K8,(R0)
+	MOVL	SAVE_VARIABLE.$C1(FP),SAVE_VARIABLE.$T16(FP)
+	CMPL	SAVE_VARIABLE.$T16(FP),#32767
+	BLEQ	SAVE_VARIABLE.$27
+	MOVL	#32767,SAVE_VARIABLE.$T16(FP)
+SAVE_VARIABLE.$27:
+	MOVQ	SAVE_VARIABLE.$K4,SAVE_VARIABLE.$D3(FP)
+	MOVAB	@SAVE_VARIABLE.$T15(FP),SAVE_VARIABLE.$D3+4(FP)
+	CVTLW	SAVE_VARIABLE.$T16(FP),SAVE_VARIABLE.$D3(FP)
+	PUSHAB	SAVE_VARIABLE.$D3(FP)
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
+	MOVL	SAVE_VARIABLE.$T3(FP),SP ; the statement's stack room given back
+;  789      DO I = 1 TO Q.ROWS;
+	MOVL	@SAVE_VARIABLE.Q(FP),SAVE_VARIABLE.$E4(FP)
+	MOVL	#1,SAVE_VARIABLE.I(FP)
+	CMPL	#1,SAVE_VARIABLE.$E4(FP)
+	BLEQ	SAVE_VARIABLE.$29
+	BRW	SAVE_VARIABLE.$3
+SAVE_VARIABLE.$29:
+SAVE_VARIABLE.$10:			; DO's body
+;  790          ROW = WHOLE_TEXT(I);
+	MOVL	#186974220,SAVE_VARIABLE.$D1(FP)
+	MOVAB	SAVE_VARIABLE.$T11(FP),SAVE_VARIABLE.$D1+4(FP)
+	PUSHAB	SAVE_VARIABLE.I(FP)
+	PUSHAB	SAVE_VARIABLE.$D1(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	MOVC3	SAVE_VARIABLE.$T11(FP),SAVE_VARIABLE.$T11+2(FP),SAVE_VARIABLE.ROW+2(FP)
+	MOVW	SAVE_VARIABLE.$T11(FP),SAVE_VARIABLE.ROW(FP)
+;  791          J = 1;
+	MOVL	#1,SAVE_VARIABLE.J(FP)
+;  792          DO WHILE (J <= Q.COLS);
+	MOVL	SAVE_VARIABLE.Q(FP),R0
+	CMPL	#1,4(R0)
+	BLEQ	SAVE_VARIABLE.$30
+	BRW	SAVE_VARIABLE.$4
+SAVE_VARIABLE.$30:
+	CVTWL	SAVE_VARIABLE.ROW(FP),SAVE_VARIABLE.$H1(FP)
+SAVE_VARIABLE.$9:			; DO's body
+;  793              /* The piece from column J: as many elements as fit after
+;  794                 NAME(I, J:K) = [ and before ];, with K as wide as the
+;  795                 columns' count. The first always goes in. */
+;  796              FIRST = WHOLE_TEXT(J);
+	MOVL	#186974220,SAVE_VARIABLE.$D2(FP)
+	MOVAB	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.$D2+4(FP)
+	PUSHAB	SAVE_VARIABLE.J(FP)
+	PUSHAB	SAVE_VARIABLE.$D2(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	MOVC3	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.$T12+2(FP),SAVE_VARIABLE.FIRST+2(FP)
+	MOVW	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.FIRST(FP)
+;  797              ROOM = SAVE_WIDTH - LENGTH(NAME) - LENGTH(ROW) - LENGTH(FIRST) - LENGTH(WHOLE_TEXT(Q.COLS)) - 12;
+	MOVL	#186974220,SAVE_VARIABLE.$D3(FP)
+	MOVAB	SAVE_VARIABLE.$T11(FP),SAVE_VARIABLE.$D3+4(FP)
+	MOVL	SAVE_VARIABLE.Q(FP),R0
+	PUSHAB	4(R0)
+	PUSHAB	SAVE_VARIABLE.$D3(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	SUBL3	R0,#100,R0
+	SUBL2	SAVE_VARIABLE.$H1(FP),R0
+	CVTWL	SAVE_VARIABLE.FIRST(FP),R1
+	SUBL2	R1,R0
+	CVTWL	SAVE_VARIABLE.$T11(FP),R1
+	SUBL2	R1,R0
+	SUBL3	#12,R0,SAVE_VARIABLE.ROOM(FP)
+;  798              ITEMS = '';
+	CVTLW	#0,SAVE_VARIABLE.ITEMS(FP)
+;  799              K = J;
+	MOVL	SAVE_VARIABLE.J(FP),SAVE_VARIABLE.K(FP)
+;  800  PIECE:
+;  801              DO WHILE (K <= Q.COLS);
+;  800=
+	MOVL	SAVE_VARIABLE.Q(FP),R0
+	CMPL	SAVE_VARIABLE.K(FP),4(R0)
+	BLEQ	SAVE_VARIABLE.$31
+	BRW	SAVE_VARIABLE.$5
+SAVE_VARIABLE.$31:
+SAVE_VARIABLE.$8:			; PIECE's body
+;  802                  CALL ELEMENT(Q, I, K, V);
+	PUSHAB	SAVE_VARIABLE.V(FP)
+	PUSHAB	SAVE_VARIABLE.K(FP)
+	PUSHAB	SAVE_VARIABLE.I(FP)
+	PUSHAB	@SAVE_VARIABLE.Q(FP)
+	CALLS	#4,G^ELEMENT
+;  803                  ITEM = COMPLEX_TEXT(V.Z);
+	MOVL	#186974268,SAVE_VARIABLE.$D1(FP)
+	MOVAB	SAVE_VARIABLE.$T6(FP),SAVE_VARIABLE.$D1+4(FP)
+	PUSHAB	SAVE_VARIABLE.V(FP)
+	PUSHAB	SAVE_VARIABLE.$D1(FP)
+	CALLS	#2,G^COMPLEX_TEXT
+	MOVC3	SAVE_VARIABLE.$T6(FP),SAVE_VARIABLE.$T6+2(FP),SAVE_VARIABLE.ITEM+2(FP)
+	MOVW	SAVE_VARIABLE.$T6(FP),SAVE_VARIABLE.ITEM(FP)
+;  804                  IF K > J THEN ITEM = ', ' || ITEM;
+	CMPL	SAVE_VARIABLE.K(FP),SAVE_VARIABLE.J(FP)
+	BLEQ	SAVE_VARIABLE.$6
+	MOVW	SAVE_VARIABLE.$K7,SAVE_VARIABLE.$T6(FP)
+	MOVC3	SAVE_VARIABLE.ITEM(FP),SAVE_VARIABLE.ITEM+2(FP),SAVE_VARIABLE.$T6+2(FP)
+	CVTWL	SAVE_VARIABLE.ITEM(FP),R0
+	ADDL3	#2,R0,SAVE_VARIABLE.$T3(FP)
+	MOVL	SAVE_VARIABLE.$T3(FP),SAVE_VARIABLE.$T4(FP)
+	CMPL	SAVE_VARIABLE.$T4(FP),#60
+	BLEQ	SAVE_VARIABLE.$33
+	MOVL	#60,SAVE_VARIABLE.$T4(FP)
+SAVE_VARIABLE.$33:
+	MOVC3	SAVE_VARIABLE.$T4(FP),SAVE_VARIABLE.$T6(FP),SAVE_VARIABLE.ITEM+2(FP)
+	CVTLW	SAVE_VARIABLE.$T4(FP),SAVE_VARIABLE.ITEM(FP)
+SAVE_VARIABLE.$6:			; after the IF
+;  805                  IF K > J & LENGTH(ITEMS) + LENGTH(ITEM) > ROOM THEN LEAVE PIECE;
+	CMPL	SAVE_VARIABLE.K(FP),SAVE_VARIABLE.J(FP)
+	BLEQ	SAVE_VARIABLE.$7
+	CVTWL	SAVE_VARIABLE.ITEMS(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEM(FP),R1
+	ADDL2	R1,R0
+	CMPL	R0,SAVE_VARIABLE.ROOM(FP)
+	BGTR	SAVE_VARIABLE.$5
+SAVE_VARIABLE.$7:			; after the IF
+;  806                  ITEMS = ITEMS || ITEM;
+	CVTWL	SAVE_VARIABLE.ITEMS(FP),SAVE_VARIABLE.$T5(FP)
+	CVTWL	SAVE_VARIABLE.ITEM(FP),SAVE_VARIABLE.$T7(FP)
+	ADDL3	SAVE_VARIABLE.$T5(FP),SAVE_VARIABLE.$T7(FP),R0
+	CMPL	R0,#100
+	BLEQ	SAVE_VARIABLE.$37
+	SUBL3	SAVE_VARIABLE.$T5(FP),#100,SAVE_VARIABLE.$T7(FP)
+SAVE_VARIABLE.$37:
+	MOVL	SAVE_VARIABLE.$T5(FP),R0
+	MOVC3	SAVE_VARIABLE.$T7(FP),SAVE_VARIABLE.ITEM+2(FP),SAVE_VARIABLE.ITEMS+2(FP)[R0]
+	ADDL3	SAVE_VARIABLE.$T5(FP),SAVE_VARIABLE.$T7(FP),R0
+	CVTLW	R0,SAVE_VARIABLE.ITEMS(FP)
+;  807                  K = K + 1;
+	INCL	SAVE_VARIABLE.K(FP)
+;  808              END;
+	MOVL	SAVE_VARIABLE.Q(FP),R0
+	CMPL	SAVE_VARIABLE.K(FP),4(R0)
+	BGTR	SAVE_VARIABLE.$39
+	BRW	SAVE_VARIABLE.$8
+SAVE_VARIABLE.$39:
+SAVE_VARIABLE.$5:			; after the DO
+;  809              LAST = WHOLE_TEXT(K - 1);
+	SUBL3	#1,SAVE_VARIABLE.K(FP),SAVE_VARIABLE.$T9(FP)
+	MOVL	SAVE_VARIABLE.$T9(FP),SAVE_VARIABLE.$T8(FP)
+	MOVL	#186974220,SAVE_VARIABLE.$D2(FP)
+	MOVAB	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.$D2+4(FP)
+	PUSHAB	SAVE_VARIABLE.$T8(FP)
+	PUSHAB	SAVE_VARIABLE.$D2(FP)
+	CALLS	#2,G^WHOLE_TEXT
+	MOVC3	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.$T12+2(FP),SAVE_VARIABLE.LAST+2(FP)
+	MOVW	SAVE_VARIABLE.$T12(FP),SAVE_VARIABLE.LAST(FP)
+;  810              PUT FILE(SAVEFILE) SKIP EDIT(NAME || '(' || ROW || ', ' || FIRST || ':' || LAST || ') = [' || ITEMS || '];') (A)
+;    -  ;
+	PUSHL	#0
+	PUSHAB	SAVE_VARIABLE.$K10
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#21
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVL	SP,SAVE_VARIABLE.$T10(FP) ; the stack pointer, saved
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	INCL	R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T13(FP)
+	MOVL	SAVE_VARIABLE.NAME(FP),R0
+	MOVC3	@SAVE_VARIABLE.NAME(FP),2(R0),@SAVE_VARIABLE.$T13(FP)
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	MOVB	#40,@SAVE_VARIABLE.$T13(FP)[R0]
+	CVTWL	@SAVE_VARIABLE.NAME(FP),R0
+	ADDL3	R0,#1,SAVE_VARIABLE.$T14(FP)
+	CMPL	SAVE_VARIABLE.$T14(FP),#32767
+	BLEQ	SAVE_VARIABLE.$40
+	MOVL	#32767,SAVE_VARIABLE.$T14(FP)
+SAVE_VARIABLE.$40:
+	ADDL3	SAVE_VARIABLE.$T14(FP),SAVE_VARIABLE.$H1(FP),R7
+	MOVL	R7,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T15(FP)
+	MOVC3	SAVE_VARIABLE.$T14(FP),@SAVE_VARIABLE.$T13(FP),@SAVE_VARIABLE.$T15(FP)
+	MOVL	SAVE_VARIABLE.$T14(FP),R0
+	MOVC3	SAVE_VARIABLE.ROW(FP),SAVE_VARIABLE.ROW+2(FP),@SAVE_VARIABLE.$T15(FP)[R0]
+	MOVL	R7,SAVE_VARIABLE.$T16(FP)
+	CMPL	SAVE_VARIABLE.$T16(FP),#32767
+	BLEQ	SAVE_VARIABLE.$42
+	MOVL	#32767,SAVE_VARIABLE.$T16(FP)
+SAVE_VARIABLE.$42:
+	ADDL3	SAVE_VARIABLE.$T16(FP),#2,R11
+	MOVL	R11,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T3(FP)
+	MOVC3	SAVE_VARIABLE.$T16(FP),@SAVE_VARIABLE.$T15(FP),@SAVE_VARIABLE.$T3(FP)
+	MOVL	SAVE_VARIABLE.$T16(FP),R0
+	MOVAB	@SAVE_VARIABLE.$T3(FP)[R0],R0
+	MOVW	SAVE_VARIABLE.$K7,(R0)
+	MOVL	R11,SAVE_VARIABLE.$T4(FP)
+	CMPL	SAVE_VARIABLE.$T4(FP),#32767
+	BLEQ	SAVE_VARIABLE.$44
+	MOVL	#32767,SAVE_VARIABLE.$T4(FP)
+SAVE_VARIABLE.$44:
+	CVTWL	SAVE_VARIABLE.FIRST(FP),R0
+	ADDL3	SAVE_VARIABLE.$T4(FP),R0,R8
+	MOVL	R8,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T5(FP)
+	MOVC3	SAVE_VARIABLE.$T4(FP),@SAVE_VARIABLE.$T3(FP),@SAVE_VARIABLE.$T5(FP)
+	MOVL	SAVE_VARIABLE.$T4(FP),R0
+	MOVC3	SAVE_VARIABLE.FIRST(FP),SAVE_VARIABLE.FIRST+2(FP),@SAVE_VARIABLE.$T5(FP)[R0]
+	MOVL	R8,SAVE_VARIABLE.$T7(FP)
+	CMPL	SAVE_VARIABLE.$T7(FP),#32767
+	BLEQ	SAVE_VARIABLE.$46
+	MOVL	#32767,SAVE_VARIABLE.$T7(FP)
+SAVE_VARIABLE.$46:
+	ADDL3	SAVE_VARIABLE.$T7(FP),#1,SAVE_VARIABLE.$C7(FP)
+	MOVL	SAVE_VARIABLE.$C7(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T8(FP)
+	MOVC3	SAVE_VARIABLE.$T7(FP),@SAVE_VARIABLE.$T5(FP),@SAVE_VARIABLE.$T8(FP)
+	MOVL	SAVE_VARIABLE.$T7(FP),R0
+	MOVB	#58,@SAVE_VARIABLE.$T8(FP)[R0]
+	MOVL	SAVE_VARIABLE.$C7(FP),SAVE_VARIABLE.$T9(FP)
+	CMPL	SAVE_VARIABLE.$T9(FP),#32767
+	BLEQ	SAVE_VARIABLE.$48
+	MOVL	#32767,SAVE_VARIABLE.$T9(FP)
+SAVE_VARIABLE.$48:
+	CVTWL	SAVE_VARIABLE.LAST(FP),R0
+	ADDL3	SAVE_VARIABLE.$T9(FP),R0,R9
+	MOVL	R9,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T17(FP)
+	MOVC3	SAVE_VARIABLE.$T9(FP),@SAVE_VARIABLE.$T8(FP),@SAVE_VARIABLE.$T17(FP)
+	MOVL	SAVE_VARIABLE.$T9(FP),R0
+	MOVC3	SAVE_VARIABLE.LAST(FP),SAVE_VARIABLE.LAST+2(FP),@SAVE_VARIABLE.$T17(FP)[R0]
+	MOVL	R9,SAVE_VARIABLE.$T18(FP)
+	CMPL	SAVE_VARIABLE.$T18(FP),#32767
+	BLEQ	SAVE_VARIABLE.$50
+	MOVL	#32767,SAVE_VARIABLE.$T18(FP)
+SAVE_VARIABLE.$50:
+	ADDL3	SAVE_VARIABLE.$T18(FP),#5,SAVE_VARIABLE.$C8(FP)
+	MOVL	SAVE_VARIABLE.$C8(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T19(FP)
+	MOVC3	SAVE_VARIABLE.$T18(FP),@SAVE_VARIABLE.$T17(FP),@SAVE_VARIABLE.$T19(FP)
+	MOVL	SAVE_VARIABLE.$T18(FP),R0
+	MOVAB	@SAVE_VARIABLE.$T19(FP)[R0],R0
+	MOVL	SAVE_VARIABLE.$K13,(R0)
+	MOVB	SAVE_VARIABLE.$K13+4,4(R0)
+	MOVL	SAVE_VARIABLE.$C8(FP),SAVE_VARIABLE.$T20(FP)
+	CMPL	SAVE_VARIABLE.$T20(FP),#32767
+	BLEQ	SAVE_VARIABLE.$52
+	MOVL	#32767,SAVE_VARIABLE.$T20(FP)
+SAVE_VARIABLE.$52:
+	CVTWL	SAVE_VARIABLE.ITEMS(FP),R0
+	ADDL3	SAVE_VARIABLE.$T20(FP),R0,R10
+	MOVL	R10,R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T21(FP)
+	MOVC3	SAVE_VARIABLE.$T20(FP),@SAVE_VARIABLE.$T19(FP),@SAVE_VARIABLE.$T21(FP)
+	MOVL	SAVE_VARIABLE.$T20(FP),R0
+	MOVC3	SAVE_VARIABLE.ITEMS(FP),SAVE_VARIABLE.ITEMS+2(FP),@SAVE_VARIABLE.$T21(FP)[R0]
+	MOVL	R10,SAVE_VARIABLE.$T22(FP)
+	CMPL	SAVE_VARIABLE.$T22(FP),#32767
+	BLEQ	SAVE_VARIABLE.$54
+	MOVL	#32767,SAVE_VARIABLE.$T22(FP)
+SAVE_VARIABLE.$54:
+	ADDL3	SAVE_VARIABLE.$T22(FP),#2,SAVE_VARIABLE.$C9(FP)
+	MOVL	SAVE_VARIABLE.$C9(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.$T23(FP)
+	MOVC3	SAVE_VARIABLE.$T22(FP),@SAVE_VARIABLE.$T21(FP),@SAVE_VARIABLE.$T23(FP)
+	MOVL	SAVE_VARIABLE.$T22(FP),R0
+	MOVAB	@SAVE_VARIABLE.$T23(FP)[R0],R0
+	MOVW	SAVE_VARIABLE.$K14,(R0)
+	MOVL	SAVE_VARIABLE.$C9(FP),R6
+	CMPL	R6,#32767
+	BLEQ	SAVE_VARIABLE.$56
+	MOVL	#32767,R6
+SAVE_VARIABLE.$56:
+	MOVQ	SAVE_VARIABLE.$K4,SAVE_VARIABLE.$D3(FP)
+	MOVAB	@SAVE_VARIABLE.$T23(FP),SAVE_VARIABLE.$D3+4(FP)
+	CVTLW	R6,SAVE_VARIABLE.$D3(FP)
+	PUSHAB	SAVE_VARIABLE.$D3(FP)
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SAVE_VARIABLE.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
+	MOVL	SAVE_VARIABLE.$T10(FP),SP ; the statement's stack room given back
+;  811              J = K;
+	MOVL	SAVE_VARIABLE.K(FP),SAVE_VARIABLE.J(FP)
+;  812          END;
+	MOVL	SAVE_VARIABLE.Q(FP),R0
+	CMPL	SAVE_VARIABLE.K(FP),4(R0)
+	BGTR	SAVE_VARIABLE.$58
+	BRW	SAVE_VARIABLE.$9
+SAVE_VARIABLE.$58:
+SAVE_VARIABLE.$4:			; after the DO
+;  813      END;
+	ACBL	SAVE_VARIABLE.$E4(FP),#1,SAVE_VARIABLE.I(FP),SAVE_VARIABLE.$10
+SAVE_VARIABLE.$3:			; after the DO
+;  834  END LITERAL_FITS;
+;  835  END SAVE_VARIABLE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for SAVE_VARIABLE.LITERAL_FITS, an internal procedure: a frame of 404 bytes below FP
+;   R        FIXED BINARY(31)                                             -4(FP)    SAVE_VARIABLE.LITERAL_FITS.R
+;   C        FIXED BINARY(31)                                             -8(FP)    SAVE_VARIABLE.LITERAL_FITS.C
+;   $LINK    the static link, the parent block's FP                       -12(FP)   SAVE_VARIABLE.LITERAL_FITS.$N1
+;   $RESULT  the function's value, returned in R0:R1                      -20(FP)   SAVE_VARIABLE.LITERAL_FITS.$N2
+;   $T1      a string's length                                            -24(FP)   SAVE_VARIABLE.LITERAL_FITS.$T1
+;   $E3      a controlled DO's start, limit, or step                      -28(FP)   SAVE_VARIABLE.LITERAL_FITS.$E3
+;   $E4      a controlled DO's start, limit, or step                      -32(FP)   SAVE_VARIABLE.LITERAL_FITS.$E4
+;   $T2      a function's value                                           -96(FP)   SAVE_VARIABLE.LITERAL_FITS.$T2
+;   $D1      a class VS descriptor of a function's value                  -104(FP)  SAVE_VARIABLE.LITERAL_FITS.$D1
+;   $T3      a string's length                                            -108(FP)  SAVE_VARIABLE.LITERAL_FITS.$T3
+;   $T4      a string's length                                            -112(FP)  SAVE_VARIABLE.LITERAL_FITS.$T4
+;   $T5      a || value                                                   -272(FP)  SAVE_VARIABLE.LITERAL_FITS.$T5
+;   $T6      a string's length                                            -276(FP)  SAVE_VARIABLE.LITERAL_FITS.$T6
+;   $T7      a GET or PUT statement's state                               -372(FP)  SAVE_VARIABLE.LITERAL_FITS.$T7
+;   $T8      a string's length                                            -376(FP)  SAVE_VARIABLE.LITERAL_FITS.$T8
+;   $T9      a || value                                                   -380(FP)  SAVE_VARIABLE.LITERAL_FITS.$T9
+;   $T10     a string's length                                            -384(FP)  SAVE_VARIABLE.LITERAL_FITS.$T10
+;   $T11     a || value                                                   -388(FP)  SAVE_VARIABLE.LITERAL_FITS.$T11
+;   $T12     a string's length                                            -392(FP)  SAVE_VARIABLE.LITERAL_FITS.$T12
+;   $C1      a value computed once                                        -396(FP)  SAVE_VARIABLE.LITERAL_FITS.$C1
+;   $C2      a value computed once                                        -400(FP)  SAVE_VARIABLE.LITERAL_FITS.$C2
+;   $C3      a value computed once                                        -404(FP)  SAVE_VARIABLE.LITERAL_FITS.$C3
+;   $E4      a controlled DO's start, limit, or step, kept in a register  R6
+;   $E3      a controlled DO's start, limit, or step, kept in a register  R7
+;
+SAVE_VARIABLE.LITERAL_FITS.R = -4	; R, FIXED BINARY(31)
+SAVE_VARIABLE.LITERAL_FITS.C = -8	; C, FIXED BINARY(31)
+SAVE_VARIABLE.LITERAL_FITS.$N1 = -12	; $LINK, the static link, the parent block's FP
+SAVE_VARIABLE.LITERAL_FITS.$N2 = -20	; $RESULT, the function's value, returned in R0:R1
+SAVE_VARIABLE.LITERAL_FITS.$T1 = -24	; $T1, a string's length
+SAVE_VARIABLE.LITERAL_FITS.$E3 = -28	; $E3, a controlled DO's start, limit, or step
+SAVE_VARIABLE.LITERAL_FITS.$E4 = -32	; $E4, a controlled DO's start, limit, or step
+SAVE_VARIABLE.LITERAL_FITS.$T2 = -96	; $T2, a function's value
+SAVE_VARIABLE.LITERAL_FITS.$D1 = -104	; $D1, a class VS descriptor of a function's value
+SAVE_VARIABLE.LITERAL_FITS.$T3 = -108	; $T3, a string's length
+SAVE_VARIABLE.LITERAL_FITS.$T4 = -112	; $T4, a string's length
+SAVE_VARIABLE.LITERAL_FITS.$T5 = -272	; $T5, a || value
+SAVE_VARIABLE.LITERAL_FITS.$T6 = -276	; $T6, a string's length
+SAVE_VARIABLE.LITERAL_FITS.$T7 = -372	; $T7, a GET or PUT statement's state
+SAVE_VARIABLE.LITERAL_FITS.$T8 = -376	; $T8, a string's length
+SAVE_VARIABLE.LITERAL_FITS.$T9 = -380	; $T9, a || value
+SAVE_VARIABLE.LITERAL_FITS.$T10 = -384	; $T10, a string's length
+SAVE_VARIABLE.LITERAL_FITS.$T11 = -388	; $T11, a || value
+SAVE_VARIABLE.LITERAL_FITS.$T12 = -392	; $T12, a string's length
+SAVE_VARIABLE.LITERAL_FITS.$C1 = -396	; $C1, a value computed once
+SAVE_VARIABLE.LITERAL_FITS.$C2 = -400	; $C2, a value computed once
+SAVE_VARIABLE.LITERAL_FITS.$C3 = -404	; $C3, a value computed once
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+SAVE_VARIABLE.LITERAL_FITS.$K4:		; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+SAVE_VARIABLE.LITERAL_FITS.$K7:		; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+SAVE_VARIABLE.LITERAL_FITS.$K1:		; ''
+SAVE_VARIABLE.LITERAL_FITS.$K2:		; ', '
+	.ASCII	/, /
+SAVE_VARIABLE.LITERAL_FITS.$K3:		; '; '
+	.ASCII	/; /
+SAVE_VARIABLE.LITERAL_FITS.$K5:		; ' = ['
+	.ASCII	/ = [/
+SAVE_VARIABLE.LITERAL_FITS.$K6:		; '];'
+	.ASCII	/];/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  814
+;  815  /* LITERAL_FITS writes the array as one literal and is true, if it fits
+;  816     on a line. */
+;  817  LITERAL_FITS: PROCEDURE RETURNS(BIT(1) ALIGNED);
+	.ENTRY	SAVE_VARIABLE.LITERAL_FITS,^M<IV,DV,R2,R3,R4,R5,R6,R7>
+	SUBL2	#404,SP			; the frame
+	MOVL	R1,SAVE_VARIABLE.LITERAL_FITS.$N1(FP)
+;  818      DECLARE (R, C) FIXED BINARY(31);
+;  819
+;  820      ROOM = SAVE_WIDTH - LENGTH(NAME) - 6;
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	@SAVE_VARIABLE.NAME(R0),SAVE_VARIABLE.LITERAL_FITS.$T1(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	SUBL3	SAVE_VARIABLE.LITERAL_FITS.$T1(FP),#100,R1
+	SUBL3	#6,R1,SAVE_VARIABLE.ROOM(R0)
+;  821      ITEMS = '';
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVAB	SAVE_VARIABLE.ITEMS+2(R0),R0
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTLW	#0,SAVE_VARIABLE.ITEMS(R0)
+;  822      DO R = 1 TO Q.ROWS;
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVL	@SAVE_VARIABLE.Q(R0),R7
+	MOVL	#1,SAVE_VARIABLE.LITERAL_FITS.R(FP)
+	CMPL	#1,R7
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$9
+	BRW	SAVE_VARIABLE.LITERAL_FITS.$1
+SAVE_VARIABLE.LITERAL_FITS.$9:
+SAVE_VARIABLE.LITERAL_FITS.$8:		; DO's body
+;  823          DO C = 1 TO Q.COLS;
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVL	#4,R1
+	MOVAB	@SAVE_VARIABLE.Q(R0)[R1],R0
+	MOVL	(R0),R6
+	MOVL	#1,SAVE_VARIABLE.LITERAL_FITS.C(FP)
+	CMPL	#1,R6
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$10
+	BRW	SAVE_VARIABLE.LITERAL_FITS.$2
+SAVE_VARIABLE.LITERAL_FITS.$10:
+SAVE_VARIABLE.LITERAL_FITS.$7:		; DO's body
+;  824              CALL ELEMENT(Q, R, C, V);
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	PUSHAB	SAVE_VARIABLE.V(R0)
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.C(FP)
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.R(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	PUSHAB	@SAVE_VARIABLE.Q(R0)
+	CALLS	#4,G^ELEMENT
+;  825              ITEM = COMPLEX_TEXT(V.Z);
+	MOVL	#186974268,SAVE_VARIABLE.LITERAL_FITS.$D1(FP)
+	MOVAB	SAVE_VARIABLE.LITERAL_FITS.$T2(FP),SAVE_VARIABLE.LITERAL_FITS.$D1+4(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	PUSHAB	SAVE_VARIABLE.V(R0)
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.$D1(FP)
+	CALLS	#2,G^COMPLEX_TEXT
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T2(FP),SAVE_VARIABLE.LITERAL_FITS.$T2+2(FP),SAVE_VARIABLE.ITEM+2(R0)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVW	SAVE_VARIABLE.LITERAL_FITS.$T2(FP),SAVE_VARIABLE.ITEM(R0)
+;  826              IF C > 1 THEN ITEM = ', ' || ITEM;
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.C(FP),#1
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$3
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEM(R0),SAVE_VARIABLE.LITERAL_FITS.$T1(FP)
+	MOVW	SAVE_VARIABLE.LITERAL_FITS.$K2,SAVE_VARIABLE.LITERAL_FITS.$T2(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SAVE_VARIABLE.ITEM+2(R0),SAVE_VARIABLE.LITERAL_FITS.$T2+2(FP)
+	ADDL3	#2,SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SAVE_VARIABLE.LITERAL_FITS.$T3(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T3(FP),SAVE_VARIABLE.LITERAL_FITS.$T4(FP)
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),#60
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$12
+	MOVL	#60,SAVE_VARIABLE.LITERAL_FITS.$T4(FP)
+SAVE_VARIABLE.LITERAL_FITS.$12:
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),SAVE_VARIABLE.LITERAL_FITS.$T2(FP),SAVE_VARIABLE.ITEM+2(R0)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTLW	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),SAVE_VARIABLE.ITEM(R0)
+	BRB	SAVE_VARIABLE.LITERAL_FITS.$4
+SAVE_VARIABLE.LITERAL_FITS.$3:		; IF's ELSE
+;  827              ELSE IF R > 1 THEN ITEM = '; ' || ITEM;
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.R(FP),#1
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$5
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEM(R0),SAVE_VARIABLE.LITERAL_FITS.$T1(FP)
+	MOVW	SAVE_VARIABLE.LITERAL_FITS.$K3,SAVE_VARIABLE.LITERAL_FITS.$T2(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SAVE_VARIABLE.ITEM+2(R0),SAVE_VARIABLE.LITERAL_FITS.$T2+2(FP)
+	ADDL3	#2,SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SAVE_VARIABLE.LITERAL_FITS.$T3(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T3(FP),SAVE_VARIABLE.LITERAL_FITS.$T4(FP)
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),#60
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$15
+	MOVL	#60,SAVE_VARIABLE.LITERAL_FITS.$T4(FP)
+SAVE_VARIABLE.LITERAL_FITS.$15:
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),SAVE_VARIABLE.LITERAL_FITS.$T2(FP),SAVE_VARIABLE.ITEM+2(R0)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTLW	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),SAVE_VARIABLE.ITEM(R0)
+SAVE_VARIABLE.LITERAL_FITS.$5:		; after the IF
+SAVE_VARIABLE.LITERAL_FITS.$4:		; after the IF
+;  828              IF LENGTH(ITEMS) + LENGTH(ITEM) > ROOM THEN RETURN('0'B);
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEMS(R0),SAVE_VARIABLE.LITERAL_FITS.$T1(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEM(R0),SAVE_VARIABLE.LITERAL_FITS.$T3(FP)
+	ADDL3	SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SAVE_VARIABLE.LITERAL_FITS.$T3(FP),R0
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R1
+	CMPL	R0,SAVE_VARIABLE.ROOM(R1)
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$6
+	BICB2	#1,SAVE_VARIABLE.LITERAL_FITS.$N2(FP)
+	MOVQ	SAVE_VARIABLE.LITERAL_FITS.$N2(FP),R0 ; the function's value, in R0:R1
+	RET
+SAVE_VARIABLE.LITERAL_FITS.$6:		; after the IF
+;  829              ITEMS = ITEMS || ITEM;
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEMS(R0),SAVE_VARIABLE.LITERAL_FITS.$T4(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEM(R0),SAVE_VARIABLE.LITERAL_FITS.$T1(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),SAVE_VARIABLE.ITEMS+2(R0),SAVE_VARIABLE.LITERAL_FITS.$T5(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),R1
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SAVE_VARIABLE.ITEM+2(R0),SAVE_VARIABLE.LITERAL_FITS.$T5(FP)[R1]
+	ADDL3	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SAVE_VARIABLE.LITERAL_FITS.$T3(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T3(FP),SAVE_VARIABLE.LITERAL_FITS.$T6(FP)
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.$T6(FP),#100
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$18
+	MOVL	#100,SAVE_VARIABLE.LITERAL_FITS.$T6(FP)
+SAVE_VARIABLE.LITERAL_FITS.$18:
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T6(FP),SAVE_VARIABLE.LITERAL_FITS.$T5(FP),SAVE_VARIABLE.ITEMS+2(R0)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTLW	SAVE_VARIABLE.LITERAL_FITS.$T6(FP),SAVE_VARIABLE.ITEMS(R0)
+;  830          END;
+	ACBL	R6,#1,SAVE_VARIABLE.LITERAL_FITS.C(FP),SAVE_VARIABLE.LITERAL_FITS.$7
+SAVE_VARIABLE.LITERAL_FITS.$2:		; after the DO
+;  831      END;
+	ACBL	R7,#1,SAVE_VARIABLE.LITERAL_FITS.R(FP),SAVE_VARIABLE.LITERAL_FITS.$8
+SAVE_VARIABLE.LITERAL_FITS.$1:		; after the DO
+;  832      PUT FILE(SAVEFILE) SKIP EDIT(NAME || ' = [' || ITEMS || '];') (A);
+	PUSHL	#0
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.$K4
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	SAVEFILE.$BASE
+	PUSHL	#21
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.$T7(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	@SAVE_VARIABLE.NAME(R0),SAVE_VARIABLE.LITERAL_FITS.$T4(FP)
+	MOVL	SP,SAVE_VARIABLE.LITERAL_FITS.$T1(FP) ; the stack pointer, saved
+	ADDL3	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),#4,SAVE_VARIABLE.LITERAL_FITS.$C2(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$C2(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.LITERAL_FITS.$T3(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVL	#2,R1
+	MOVAB	@SAVE_VARIABLE.NAME(R0)[R1],R0
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),(R0),@SAVE_VARIABLE.LITERAL_FITS.$T3(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T4(FP),R0
+	MOVAB	@SAVE_VARIABLE.LITERAL_FITS.$T3(FP)[R0],R0
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$K5,(R0)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$C2(FP),SAVE_VARIABLE.LITERAL_FITS.$T6(FP)
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.$T6(FP),#32767
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$22
+	MOVL	#32767,SAVE_VARIABLE.LITERAL_FITS.$T6(FP)
+SAVE_VARIABLE.LITERAL_FITS.$22:
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	CVTWL	SAVE_VARIABLE.ITEMS(R0),SAVE_VARIABLE.LITERAL_FITS.$T8(FP)
+	ADDL3	SAVE_VARIABLE.LITERAL_FITS.$T6(FP),SAVE_VARIABLE.LITERAL_FITS.$T8(FP),SAVE_VARIABLE.LITERAL_FITS.$C1(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$C1(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.LITERAL_FITS.$T9(FP)
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T6(FP),@SAVE_VARIABLE.LITERAL_FITS.$T3(FP),@SAVE_VARIABLE.LITERAL_FITS.$T9(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$N1(FP),R0
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T6(FP),R1
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T8(FP),SAVE_VARIABLE.ITEMS+2(R0),@SAVE_VARIABLE.LITERAL_FITS.$T9(FP)[R1]
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$C1(FP),SAVE_VARIABLE.LITERAL_FITS.$T10(FP)
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.$T10(FP),#32767
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$24
+	MOVL	#32767,SAVE_VARIABLE.LITERAL_FITS.$T10(FP)
+SAVE_VARIABLE.LITERAL_FITS.$24:
+	ADDL3	SAVE_VARIABLE.LITERAL_FITS.$T10(FP),#2,SAVE_VARIABLE.LITERAL_FITS.$C3(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$C3(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,SAVE_VARIABLE.LITERAL_FITS.$T11(FP)
+	MOVC3	SAVE_VARIABLE.LITERAL_FITS.$T10(FP),@SAVE_VARIABLE.LITERAL_FITS.$T9(FP),@SAVE_VARIABLE.LITERAL_FITS.$T11(FP)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T10(FP),R0
+	MOVAB	@SAVE_VARIABLE.LITERAL_FITS.$T11(FP)[R0],R0
+	MOVW	SAVE_VARIABLE.LITERAL_FITS.$K6,(R0)
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$C3(FP),SAVE_VARIABLE.LITERAL_FITS.$T12(FP)
+	CMPL	SAVE_VARIABLE.LITERAL_FITS.$T12(FP),#32767
+	BLEQ	SAVE_VARIABLE.LITERAL_FITS.$26
+	MOVL	#32767,SAVE_VARIABLE.LITERAL_FITS.$T12(FP)
+SAVE_VARIABLE.LITERAL_FITS.$26:
+	MOVQ	SAVE_VARIABLE.LITERAL_FITS.$K7,SAVE_VARIABLE.LITERAL_FITS.$D1(FP)
+	MOVAB	@SAVE_VARIABLE.LITERAL_FITS.$T11(FP),SAVE_VARIABLE.LITERAL_FITS.$D1+4(FP)
+	CVTLW	SAVE_VARIABLE.LITERAL_FITS.$T12(FP),SAVE_VARIABLE.LITERAL_FITS.$D1(FP)
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.$D1(FP)
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.$T7(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	SAVE_VARIABLE.LITERAL_FITS.$T7(FP)
+	CALLS	#1,G^PLIG$IO_END
+	MOVL	SAVE_VARIABLE.LITERAL_FITS.$T1(FP),SP ; the statement's stack room given back
+;  833      RETURN('1'B);
+	BISB2	#1,SAVE_VARIABLE.LITERAL_FITS.$N2(FP)
+	MOVQ	SAVE_VARIABLE.LITERAL_FITS.$N2(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for COMPLEX_TEXT, an external procedure: a frame of 348 bytes below FP
+;   A        FLOAT BINARY(53)                                                                -8(FP)    COMPLEX_TEXT.A
+;   B        FLOAT BINARY(53)                                                                -16(FP)   COMPLEX_TEXT.B
+;   $RESULT  the address of the function's value, CHARACTER(60) VARYING                      -20(FP)   COMPLEX_TEXT.$$RESULT
+;   $E2      a descriptor's address                                                          -24(FP)   COMPLEX_TEXT.$E2
+;   $T1      a function's value                                                              -60(FP)   COMPLEX_TEXT.$T1
+;   $D1      a class VS descriptor of a function's value                                     -68(FP)   COMPLEX_TEXT.$D1
+;   $T2      a || value                                                                      -100(FP)  COMPLEX_TEXT.$T2
+;   $T3      a string's length                                                               -104(FP)  COMPLEX_TEXT.$T3
+;   $T4      a || value                                                                      -140(FP)  COMPLEX_TEXT.$T4
+;   $T5      a function's value                                                              -172(FP)  COMPLEX_TEXT.$T5
+;   $D2      a class VS descriptor of a function's value                                     -180(FP)  COMPLEX_TEXT.$D2
+;   $T6      a || value                                                                      -244(FP)  COMPLEX_TEXT.$T6
+;   $T7      a string's length                                                               -248(FP)  COMPLEX_TEXT.$T7
+;   $T8      a || value                                                                      -312(FP)  COMPLEX_TEXT.$T8
+;   $T9      a string's length                                                               -316(FP)  COMPLEX_TEXT.$T9
+;   $T10     a string's length                                                               -320(FP)  COMPLEX_TEXT.$T10
+;   $T11     a dummy argument                                                                -328(FP)  COMPLEX_TEXT.$T11
+;   $F1      a FLOAT value                                                                   -336(FP)  COMPLEX_TEXT.$F1
+;   $C1      a value computed once                                                           -340(FP)  COMPLEX_TEXT.$C1
+;   $C2      a value computed once                                                           -344(FP)  COMPLEX_TEXT.$C2
+;   $C3      a value computed once                                                           -348(FP)  COMPLEX_TEXT.$C3
+;   $RESULT  the address of the function's value, CHARACTER(60) VARYING, kept in a register  R6
+;
+COMPLEX_TEXT.A = -8			; A, FLOAT BINARY(53)
+COMPLEX_TEXT.B = -16			; B, FLOAT BINARY(53)
+COMPLEX_TEXT.$$RESULT = -20		; $RESULT, the address of the function's value, CHARACTER(60) VARYING
+COMPLEX_TEXT.$E2 = -24			; $E2, a descriptor's address
+COMPLEX_TEXT.$T1 = -60			; $T1, a function's value
+COMPLEX_TEXT.$D1 = -68			; $D1, a class VS descriptor of a function's value
+COMPLEX_TEXT.$T2 = -100			; $T2, a || value
+COMPLEX_TEXT.$T3 = -104			; $T3, a string's length
+COMPLEX_TEXT.$T4 = -140			; $T4, a || value
+COMPLEX_TEXT.$T5 = -172			; $T5, a function's value
+COMPLEX_TEXT.$D2 = -180			; $D2, a class VS descriptor of a function's value
+COMPLEX_TEXT.$T6 = -244			; $T6, a || value
+COMPLEX_TEXT.$T7 = -248			; $T7, a string's length
+COMPLEX_TEXT.$T8 = -312			; $T8, a || value
+COMPLEX_TEXT.$T9 = -316			; $T9, a string's length
+COMPLEX_TEXT.$T10 = -320		; $T10, a string's length
+COMPLEX_TEXT.$T11 = -328		; $T11, a dummy argument
+COMPLEX_TEXT.$F1 = -336			; $F1, a FLOAT value
+COMPLEX_TEXT.$C1 = -340			; $C1, a value computed once
+COMPLEX_TEXT.$C2 = -344			; $C2, a value computed once
+COMPLEX_TEXT.$C3 = -348			; $C3, a value computed once
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+COMPLEX_TEXT.$K1:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+COMPLEX_TEXT.$K2:			; 'i'
+	.ASCII	/i/
+COMPLEX_TEXT.$K3:			; ' + '
+	.ASCII	/ + /
+COMPLEX_TEXT.$K4:			; ' - '
+	.ASCII	/ - /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  836
+;  837  /* COMPLEX_TEXT is Z as PCALC reads it: 2.5, -3i, 1 + 0.5i, 2 - 1e-20i. */
+;  838  COMPLEX_TEXT: PROCEDURE(Z) RETURNS(CHARACTER(60) VARYING);
+	.ENTRY	COMPLEX_TEXT,^M<IV,DV,R2,R3,R4,R5,R6>
+	SUBL2	#348,SP			; the frame
+	MOVL	4(AP),COMPLEX_TEXT.$E2(FP)
+	MOVL	COMPLEX_TEXT.$E2(FP),R0
+	MOVL	4(R0),R6
+;  839      DECLARE 1 Z LIKE CNUM;
+;  840      DECLARE (A, B) FLOAT BINARY(53);
+;  841
+;  842      A = Z.RE;
+	MOVG	@8(AP),COMPLEX_TEXT.A(FP)
+;  843      B = Z.IM;
+	MOVL	8(AP),R0
+	MOVG	8(R0),COMPLEX_TEXT.B(FP)
+;  844      IF B = 0 THEN RETURN(EXACT_TEXT(A));
+	CMPG	COMPLEX_TEXT.B(FP),COMPLEX_TEXT.$K1
+	BNEQ	COMPLEX_TEXT.$1
+	MOVL	#186974238,COMPLEX_TEXT.$D1(FP)
+	MOVAB	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$D1+4(FP)
+	PUSHAB	COMPLEX_TEXT.A(FP)
+	PUSHAB	COMPLEX_TEXT.$D1(FP)
+	CALLS	#2,G^EXACT_TEXT
+	MOVC3	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$T1+2(FP),2(R6)
+	MOVW	COMPLEX_TEXT.$T1(FP),(R6)
+	MOVL	#1,R0
+	RET
+COMPLEX_TEXT.$1:			; after the IF
+;  845      IF A = 0 THEN RETURN(EXACT_TEXT(B) || 'i');
+	CMPG	COMPLEX_TEXT.A(FP),COMPLEX_TEXT.$K1
+	BNEQ	COMPLEX_TEXT.$2
+	MOVL	#186974238,COMPLEX_TEXT.$D1(FP)
+	MOVAB	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$D1+4(FP)
+	PUSHAB	COMPLEX_TEXT.B(FP)
+	PUSHAB	COMPLEX_TEXT.$D1(FP)
+	CALLS	#2,G^EXACT_TEXT
+	MOVC3	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$T1+2(FP),COMPLEX_TEXT.$T2(FP)
+	CVTWL	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$C1(FP)
+	MOVL	COMPLEX_TEXT.$C1(FP),R0
+	MOVB	#105,COMPLEX_TEXT.$T2(FP)[R0]
+	ADDL3	COMPLEX_TEXT.$C1(FP),#1,COMPLEX_TEXT.$T3(FP)
+	MOVC3	COMPLEX_TEXT.$T3(FP),COMPLEX_TEXT.$T2(FP),2(R6)
+	CVTLW	COMPLEX_TEXT.$T3(FP),(R6)
+	MOVL	#1,R0
+	RET
+COMPLEX_TEXT.$2:			; after the IF
+;  846      IF B > 0 THEN RETURN(EXACT_TEXT(A) || ' + ' || EXACT_TEXT(B) || 'i');
+	CMPG	COMPLEX_TEXT.B(FP),COMPLEX_TEXT.$K1
+	BGTR	COMPLEX_TEXT.$6
+	BRW	COMPLEX_TEXT.$3
+COMPLEX_TEXT.$6:
+	MOVL	#186974238,COMPLEX_TEXT.$D1(FP)
+	MOVAB	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$D1+4(FP)
+	PUSHAB	COMPLEX_TEXT.A(FP)
+	PUSHAB	COMPLEX_TEXT.$D1(FP)
+	CALLS	#2,G^EXACT_TEXT
+	MOVC3	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$T1+2(FP),COMPLEX_TEXT.$T4(FP)
+	CVTWL	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$C2(FP)
+	MOVL	COMPLEX_TEXT.$C2(FP),R0
+	MOVAB	COMPLEX_TEXT.$T4(FP)[R0],R0
+	MOVW	COMPLEX_TEXT.$K3,(R0)
+	MOVB	COMPLEX_TEXT.$K3+2,2(R0)
+	ADDL3	COMPLEX_TEXT.$C2(FP),#3,COMPLEX_TEXT.$T3(FP)
+	MOVL	#186974238,COMPLEX_TEXT.$D2(FP)
+	MOVAB	COMPLEX_TEXT.$T5(FP),COMPLEX_TEXT.$D2+4(FP)
+	PUSHAB	COMPLEX_TEXT.B(FP)
+	PUSHAB	COMPLEX_TEXT.$D2(FP)
+	CALLS	#2,G^EXACT_TEXT
+	MOVC3	COMPLEX_TEXT.$T3(FP),COMPLEX_TEXT.$T4(FP),COMPLEX_TEXT.$T6(FP)
+	MOVL	COMPLEX_TEXT.$T3(FP),R0
+	MOVC3	COMPLEX_TEXT.$T5(FP),COMPLEX_TEXT.$T5+2(FP),COMPLEX_TEXT.$T6(FP)[R0]
+	CVTWL	COMPLEX_TEXT.$T5(FP),R0
+	ADDL3	COMPLEX_TEXT.$T3(FP),R0,COMPLEX_TEXT.$T7(FP)
+	MOVC3	COMPLEX_TEXT.$T7(FP),COMPLEX_TEXT.$T6(FP),COMPLEX_TEXT.$T8(FP)
+	MOVL	COMPLEX_TEXT.$T7(FP),R0
+	MOVB	#105,COMPLEX_TEXT.$T8(FP)[R0]
+	ADDL3	COMPLEX_TEXT.$T7(FP),#1,COMPLEX_TEXT.$T10(FP)
+	CMPL	COMPLEX_TEXT.$T10(FP),#60
+	BLEQ	COMPLEX_TEXT.$7
+	MOVL	#60,COMPLEX_TEXT.$T10(FP)
+COMPLEX_TEXT.$7:
+	MOVC3	COMPLEX_TEXT.$T10(FP),COMPLEX_TEXT.$T8(FP),2(R6)
+	CVTLW	COMPLEX_TEXT.$T10(FP),(R6)
+	MOVL	#1,R0
+	RET
+COMPLEX_TEXT.$3:			; after the IF
+;  847      RETURN(EXACT_TEXT(A) || ' - ' || EXACT_TEXT(-B) || 'i');
+	MOVL	#186974238,COMPLEX_TEXT.$D1(FP)
+	MOVAB	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$D1+4(FP)
+	PUSHAB	COMPLEX_TEXT.A(FP)
+	PUSHAB	COMPLEX_TEXT.$D1(FP)
+	CALLS	#2,G^EXACT_TEXT
+	MOVC3	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$T1+2(FP),COMPLEX_TEXT.$T4(FP)
+	CVTWL	COMPLEX_TEXT.$T1(FP),COMPLEX_TEXT.$C3(FP)
+	MOVL	COMPLEX_TEXT.$C3(FP),R0
+	MOVAB	COMPLEX_TEXT.$T4(FP)[R0],R0
+	MOVW	COMPLEX_TEXT.$K4,(R0)
+	MOVB	COMPLEX_TEXT.$K4+2,2(R0)
+	ADDL3	COMPLEX_TEXT.$C3(FP),#3,COMPLEX_TEXT.$T3(FP)
+	MNEGG	COMPLEX_TEXT.B(FP),COMPLEX_TEXT.$F1(FP)
+	MOVG	COMPLEX_TEXT.$F1(FP),COMPLEX_TEXT.$T11(FP)
+	MOVL	#186974238,COMPLEX_TEXT.$D2(FP)
+	MOVAB	COMPLEX_TEXT.$T5(FP),COMPLEX_TEXT.$D2+4(FP)
+	PUSHAB	COMPLEX_TEXT.$T11(FP)
+	PUSHAB	COMPLEX_TEXT.$D2(FP)
+	CALLS	#2,G^EXACT_TEXT
+	MOVC3	COMPLEX_TEXT.$T3(FP),COMPLEX_TEXT.$T4(FP),COMPLEX_TEXT.$T6(FP)
+	MOVL	COMPLEX_TEXT.$T3(FP),R0
+	MOVC3	COMPLEX_TEXT.$T5(FP),COMPLEX_TEXT.$T5+2(FP),COMPLEX_TEXT.$T6(FP)[R0]
+	CVTWL	COMPLEX_TEXT.$T5(FP),R0
+	ADDL3	COMPLEX_TEXT.$T3(FP),R0,COMPLEX_TEXT.$T7(FP)
+	MOVC3	COMPLEX_TEXT.$T7(FP),COMPLEX_TEXT.$T6(FP),COMPLEX_TEXT.$T8(FP)
+	MOVL	COMPLEX_TEXT.$T7(FP),R0
+	MOVB	#105,COMPLEX_TEXT.$T8(FP)[R0]
+	ADDL3	COMPLEX_TEXT.$T7(FP),#1,COMPLEX_TEXT.$T10(FP)
+	CMPL	COMPLEX_TEXT.$T10(FP),#60
+	BLEQ	COMPLEX_TEXT.$9
+	MOVL	#60,COMPLEX_TEXT.$T10(FP)
+COMPLEX_TEXT.$9:
+	MOVC3	COMPLEX_TEXT.$T10(FP),COMPLEX_TEXT.$T8(FP),2(R6)
+	CVTLW	COMPLEX_TEXT.$T10(FP),(R6)
+	MOVL	#1,R0
+	RET
+
+; Storage map for EXACT_TEXT, an external procedure: a frame of 808 bytes below FP
+;   BUF      CHARACTER(40) VARYING                                       -62(FP)   EXACT_TEXT.BUF
+;   D        CHARACTER(40) VARYING                                       -104(FP)  EXACT_TEXT.D
+;   TEXT     CHARACTER(40) VARYING                                       -146(FP)  EXACT_TEXT.TEXT
+;   ZEROS    CHARACTER(40) VARYING                                       -188(FP)  EXACT_TEXT.ZEROS
+;   BACK     FLOAT BINARY(53)                                            -8(FP)    EXACT_TEXT.BACK
+;   N        FIXED BINARY(31)                                            -12(FP)   EXACT_TEXT.N
+;   EX       FIXED BINARY(31)                                            -16(FP)   EXACT_TEXT.EX
+;   K        FIXED BINARY(31)                                            -20(FP)   EXACT_TEXT.K
+;   $RESULT  the address of the function's value, CHARACTER(30) VARYING  -192(FP)  EXACT_TEXT.$$RESULT
+;   $E2      a descriptor's address                                      -196(FP)  EXACT_TEXT.$E2
+;   $T1      a GET or PUT statement's state                              -296(FP)  EXACT_TEXT.$T1
+;   $D1      PUT STRING's VARYING variable's descriptor                  -304(FP)  EXACT_TEXT.$D1
+;   $T2      a format list's computed arguments                          -312(FP)  EXACT_TEXT.$T2
+;   $F1      a FLOAT value                                               -320(FP)  EXACT_TEXT.$F1
+;   $F2      a FLOAT value                                               -328(FP)  EXACT_TEXT.$F2
+;   $D2      a LIST item's descriptor                                    -340(FP)  EXACT_TEXT.$D2
+;   $T3      a GET's answer                                              -344(FP)  EXACT_TEXT.$T3
+;   $D3      a LIST item's descriptor                                    -352(FP)  EXACT_TEXT.$D3
+;   $T4      a function's value                                          -356(FP)  EXACT_TEXT.$T4
+;   $T5      a || value                                                  -396(FP)  EXACT_TEXT.$T5
+;   $T6      a string's length                                           -400(FP)  EXACT_TEXT.$T6
+;   $T7      a VARYING dummy argument                                    -444(FP)  EXACT_TEXT.$T7
+;   $T8      the stack pointer at the statement's start                  -448(FP)  EXACT_TEXT.$T8
+;   $T9      a COPY value                                                -452(FP)  EXACT_TEXT.$T9
+;   $T10     a string's length                                           -456(FP)  EXACT_TEXT.$T10
+;   $T11     a || value                                                  -536(FP)  EXACT_TEXT.$T11
+;   $T12     a || value                                                  -580(FP)  EXACT_TEXT.$T12
+;   $T13     a || value                                                  -664(FP)  EXACT_TEXT.$T13
+;   $T14     a || value                                                  -748(FP)  EXACT_TEXT.$T14
+;   $T15     a || value                                                  -756(FP)  EXACT_TEXT.$T15
+;   $T16     a || value                                                  -760(FP)  EXACT_TEXT.$T16
+;   $T17     a || value                                                  -808(FP)  EXACT_TEXT.$T17
+;   N        FIXED BINARY(31), kept in a register                        R6
+;
+EXACT_TEXT.BUF = -62			; BUF, CHARACTER(40) VARYING
+EXACT_TEXT.D = -104			; D, CHARACTER(40) VARYING
+EXACT_TEXT.TEXT = -146			; TEXT, CHARACTER(40) VARYING
+EXACT_TEXT.ZEROS = -188			; ZEROS, CHARACTER(40) VARYING
+EXACT_TEXT.BACK = -8			; BACK, FLOAT BINARY(53)
+EXACT_TEXT.N = -12			; N, FIXED BINARY(31)
+EXACT_TEXT.EX = -16			; EX, FIXED BINARY(31)
+EXACT_TEXT.K = -20			; K, FIXED BINARY(31)
+EXACT_TEXT.$$RESULT = -192		; $RESULT, the address of the function's value, CHARACTER(30) VARYING
+EXACT_TEXT.$E2 = -196			; $E2, a descriptor's address
+EXACT_TEXT.$T1 = -296			; $T1, a GET or PUT statement's state
+EXACT_TEXT.$D1 = -304			; $D1, PUT STRING's VARYING variable's descriptor
+EXACT_TEXT.$T2 = -312			; $T2, a format list's computed arguments
+EXACT_TEXT.$F1 = -320			; $F1, a FLOAT value
+EXACT_TEXT.$F2 = -328			; $F2, a FLOAT value
+EXACT_TEXT.$D2 = -340			; $D2, a LIST item's descriptor
+EXACT_TEXT.$T3 = -344			; $T3, a GET's answer
+EXACT_TEXT.$D3 = -352			; $D3, a LIST item's descriptor
+EXACT_TEXT.$T4 = -356			; $T4, a function's value
+EXACT_TEXT.$T5 = -396			; $T5, a || value
+EXACT_TEXT.$T6 = -400			; $T6, a string's length
+EXACT_TEXT.$T7 = -444			; $T7, a VARYING dummy argument
+EXACT_TEXT.$T8 = -448			; $T8, the stack pointer at the statement's start
+EXACT_TEXT.$T9 = -452			; $T9, a COPY value
+EXACT_TEXT.$T10 = -456			; $T10, a string's length
+EXACT_TEXT.$T11 = -536			; $T11, a || value
+EXACT_TEXT.$T12 = -580			; $T12, a || value
+EXACT_TEXT.$T13 = -664			; $T13, a || value
+EXACT_TEXT.$T14 = -748			; $T14, a || value
+EXACT_TEXT.$T15 = -756			; $T15, a || value
+EXACT_TEXT.$T16 = -760			; $T16, a || value
+EXACT_TEXT.$T17 = -808			; $T17, a || value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+EXACT_TEXT.$K1:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+EXACT_TEXT.$K3:				; a descriptor's prototype
+	.WORD	40			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+EXACT_TEXT.$K4:				; a format list
+	.BYTE	4,15			; E
+	.WORD	0
+	.LONG	0,1
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+EXACT_TEXT.$K5:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_G,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,16,0,0		; scale, digits
+EXACT_TEXT.$K6:				; a descriptor's prototype
+	.WORD	40			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+EXACT_TEXT.$K7:				; a descriptor's prototype
+	.WORD	8			; length
+	.BYTE	DSC$K_DTYPE_G,DSC$K_CLASS_SD
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,0,0			; scale, digits
+EXACT_TEXT.$K8:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+EXACT_TEXT.$K10:			; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+EXACT_TEXT.$K2:				; '0'
+	.ASCII	/0/
+EXACT_TEXT.$K9:				; 'E'
+	.ASCII	/E/
+EXACT_TEXT.$K11:			; '.'
+	.ASCII	/./
+EXACT_TEXT.$K12:			; '0.'
+	.ASCII	/0./
+EXACT_TEXT.$K13:			; '-'
+	.ASCII	/-/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  848  END COMPLEX_TEXT;
+;  849
+;  850  /* EXACT_TEXT is X in the fewest significant digits that read back as X
+;  851     itself: 2.5, 0.1, 0.3333333333333333, 1e-20, 6.02214076e+23, the
+;  852     exponent written as PCALC shows one.
+;  853
+;  854     A FLOAT BINARY(53) has 53 bits, about 15.95 decimal digits: 15 digits
+;  855     don't always tell two neighboring values apart, and 17 always do. So X
+;  856     is written in scientific notation with 15 digits, then 16, then 17,
+;  857     until reading the digits back (by GET STRING ... LIST, as PCLEXER reads
+;  858     a number typed) gives X again. Both programs' run-time libraries convert
+;  859     decimal to binary and back with correct rounding, so both write the
+;  860     same digits for the same value. E(w,d) writes d digits after the point
+;  861     and one before it; both may be expressions. */
+;  862  EXACT_TEXT: PROCEDURE(X) RETURNS(CHARACTER(30) VARYING);
+	.ENTRY	EXACT_TEXT,^M<IV,DV,R2,R3,R4,R5,R6>
+	SUBL2	#808,SP			; the frame
+	MOVL	4(AP),EXACT_TEXT.$E2(FP)
+	MOVL	EXACT_TEXT.$E2(FP),R0
+	MOVL	4(R0),EXACT_TEXT.$$RESULT(FP)
+;  863      DECLARE X FLOAT BINARY(53);
+;  864      DECLARE (BUF, D, TEXT, ZEROS) CHARACTER(40) VARYING, BACK FLOAT BINARY(53), (N, EX, K) FIXED BINARY(31);
+;  865
+;  866      IF X = 0 THEN RETURN('0');
+	CMPG	@8(AP),EXACT_TEXT.$K1
+	BNEQ	EXACT_TEXT.$1
+	MOVL	EXACT_TEXT.$$RESULT(FP),R0
+	MOVB	#48,2(R0)
+	CVTLW	#1,@EXACT_TEXT.$$RESULT(FP)
+	MOVL	#1,R0
+	RET
+EXACT_TEXT.$1:				; after the IF
+;  867
+;  868  TRIES:
+;  869      DO N = 15 TO 17;
+;  868=
+	MOVL	#15,R6
+EXACT_TEXT.$5:				; TRIES's body
+;  870          PUT STRING(BUF) EDIT(ABS(X)) (E(N + 10, N - 1));
+	MOVQ	EXACT_TEXT.$K3,EXACT_TEXT.$D1(FP)
+	MOVAB	EXACT_TEXT.BUF(FP),EXACT_TEXT.$D1+4(FP)
+	ADDL3	R6,#10,EXACT_TEXT.$T2(FP)
+	SUBL3	#1,R6,EXACT_TEXT.$T2+4(FP)
+	PUSHAB	EXACT_TEXT.$T2(FP)
+	PUSHAB	EXACT_TEXT.$K4
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	EXACT_TEXT.$D1(FP)
+	PUSHL	#13
+	PUSHAB	EXACT_TEXT.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	MOVG	@8(AP),EXACT_TEXT.$F2(FP)
+	CMPG	@8(AP),EXACT_TEXT.$K1
+	BGEQ	EXACT_TEXT.$18
+	MNEGG	@8(AP),EXACT_TEXT.$F2(FP)
+EXACT_TEXT.$18:
+	MOVG	EXACT_TEXT.$F2(FP),EXACT_TEXT.$F1(FP)
+	MOVQ	EXACT_TEXT.$K5,EXACT_TEXT.$D2(FP)
+	MOVL	EXACT_TEXT.$K5+8,EXACT_TEXT.$D2+8(FP)
+	MOVAB	EXACT_TEXT.$F1(FP),EXACT_TEXT.$D2+4(FP)
+	PUSHAB	EXACT_TEXT.$D2(FP)
+	PUSHAB	EXACT_TEXT.$T1(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	EXACT_TEXT.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;  871          GET STRING(BUF) LIST(BACK);
+	MOVQ	EXACT_TEXT.$K6,EXACT_TEXT.$D1(FP)
+	MOVAB	EXACT_TEXT.BUF+2(FP),EXACT_TEXT.$D1+4(FP)
+	MOVW	EXACT_TEXT.BUF(FP),EXACT_TEXT.$D1(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	EXACT_TEXT.$D1(FP)
+	PUSHL	#10
+	PUSHAB	EXACT_TEXT.$T1(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHL	#1
+	PUSHAB	EXACT_TEXT.$T2(FP)
+	PUSHAB	EXACT_TEXT.$T1(FP)
+	CALLS	#3,G^PLIG$IO_GET
+	MOVL	R0,EXACT_TEXT.$T3(FP)
+	TSTL	EXACT_TEXT.$T3(FP)
+	BEQL	EXACT_TEXT.$2
+	MOVQ	EXACT_TEXT.$K7,EXACT_TEXT.$D2(FP)
+	MOVL	EXACT_TEXT.$K7+8,EXACT_TEXT.$D2+8(FP)
+	MOVAB	EXACT_TEXT.BACK(FP),EXACT_TEXT.$D2+4(FP)
+	MOVQ	EXACT_TEXT.$K8,EXACT_TEXT.$D3(FP)
+	MOVAB	@EXACT_TEXT.$T2(FP),EXACT_TEXT.$D3+4(FP)
+	CVTLW	EXACT_TEXT.$T2+4(FP),EXACT_TEXT.$D3(FP)
+	PUSHAB	EXACT_TEXT.$D2(FP)
+	PUSHAB	EXACT_TEXT.$D3(FP)
+	CALLS	#2,G^PLIG$CVT_FROM_TEXT
+EXACT_TEXT.$2:				; after a GET's field
+	PUSHAB	EXACT_TEXT.$T1(FP)
+	CALLS	#1,G^PLIG$IO_END
+;  872          IF BACK = ABS(X) THEN LEAVE TRIES;
+	MOVG	@8(AP),EXACT_TEXT.$F1(FP)
+	CMPG	@8(AP),EXACT_TEXT.$K1
+	BGEQ	EXACT_TEXT.$21
+	MNEGG	@8(AP),EXACT_TEXT.$F1(FP)
+EXACT_TEXT.$21:
+	CMPG	EXACT_TEXT.BACK(FP),EXACT_TEXT.$F1(FP)
+	BEQL	EXACT_TEXT.$4
+;  873      END;
+	ACBL	#17,#1,R6,EXACT_TEXT.$5
+EXACT_TEXT.$4:				; after the DO
+;  874
+;  875      /* The digits without the point, D, and the exponent, EX: the value is
+;  876         D(1).D(2:) times 10**EX. Trailing zeros are dropped. */
+;  877      BUF = TRIM(BUF);
+	MOVQ	EXACT_TEXT.$K6,EXACT_TEXT.$D3(FP)
+	MOVAB	EXACT_TEXT.BUF+2(FP),EXACT_TEXT.$D3+4(FP)
+	MOVW	EXACT_TEXT.BUF(FP),EXACT_TEXT.$D3(FP)
+	PUSHAB	EXACT_TEXT.$T3(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHAB	EXACT_TEXT.$D3(FP)
+	CALLS	#4,G^PLIG$TRIM
+	MOVL	R0,EXACT_TEXT.$T4(FP)
+	MOVL	EXACT_TEXT.$T4(FP),R0
+	MOVC3	EXACT_TEXT.$T3(FP),EXACT_TEXT.BUF+2(FP)[R0],EXACT_TEXT.BUF+2(FP)
+	CVTLW	EXACT_TEXT.$T3(FP),EXACT_TEXT.BUF(FP)
+;  878      K = INDEX(BUF, 'E');
+	MOVQ	EXACT_TEXT.$K6,EXACT_TEXT.$D1(FP)
+	MOVAB	EXACT_TEXT.BUF+2(FP),EXACT_TEXT.$D1+4(FP)
+	MOVW	EXACT_TEXT.BUF(FP),EXACT_TEXT.$D1(FP)
+	MOVQ	EXACT_TEXT.$K10,EXACT_TEXT.$D3(FP)
+	MOVAB	EXACT_TEXT.$K9,EXACT_TEXT.$D3+4(FP)
+	PUSHAB	EXACT_TEXT.$D3(FP)
+	PUSHAB	EXACT_TEXT.$D1(FP)
+	CALLS	#2,G^PLIG$INDEX
+	MOVL	R0,EXACT_TEXT.$T3(FP)
+	MOVL	EXACT_TEXT.$T3(FP),EXACT_TEXT.K(FP)
+;  879      D = SUBSTR(BUF, 1, 1) || SUBSTR(BUF, 3, K - 3);
+	SUBL3	#3,EXACT_TEXT.$T3(FP),EXACT_TEXT.$T4(FP)
+	MOVB	EXACT_TEXT.BUF+2(FP),EXACT_TEXT.$T5(FP)
+	MOVC3	EXACT_TEXT.$T4(FP),EXACT_TEXT.BUF+4(FP),EXACT_TEXT.$T5+1(FP)
+	ADDL3	#1,EXACT_TEXT.$T4(FP),EXACT_TEXT.$T3(FP)
+	MOVC3	EXACT_TEXT.$T3(FP),EXACT_TEXT.$T5(FP),EXACT_TEXT.D+2(FP)
+	CVTLW	EXACT_TEXT.$T3(FP),EXACT_TEXT.D(FP)
+;  880      EX = TO_INTEGER(SUBSTR(BUF, K + 1));
+	ADDL3	EXACT_TEXT.K(FP),#1,R0
+	SUBL3	#1,R0,EXACT_TEXT.$T4(FP)
+	CVTWL	EXACT_TEXT.BUF(FP),R0
+	SUBL3	EXACT_TEXT.$T4(FP),R0,EXACT_TEXT.$T3(FP)
+	MOVL	EXACT_TEXT.$T3(FP),EXACT_TEXT.$T6(FP)
+	CVTLW	EXACT_TEXT.$T3(FP),EXACT_TEXT.$T7(FP)
+	MOVL	EXACT_TEXT.$T4(FP),R0
+	MOVC3	EXACT_TEXT.$T6(FP),EXACT_TEXT.BUF+2(FP)[R0],EXACT_TEXT.$T7+2(FP)
+	MOVQ	EXACT_TEXT.$K3,EXACT_TEXT.$D1(FP)
+	MOVAB	EXACT_TEXT.$T7(FP),EXACT_TEXT.$D1+4(FP)
+	CVTLW	EXACT_TEXT.$T3(FP),EXACT_TEXT.$D1(FP)
+	PUSHAB	EXACT_TEXT.$D1(FP)
+	CALLS	#1,G^TO_INTEGER
+	MOVQ	R0,EXACT_TEXT.$T2(FP)	; the function's value
+	MOVL	EXACT_TEXT.$T2(FP),EXACT_TEXT.EX(FP)
+;  881      N = LENGTH(D);
+	CVTWL	EXACT_TEXT.D(FP),R6
+;  882      DO WHILE (N > 1 & SUBSTR(D, N, 1) = '0');
+	BRB	EXACT_TEXT.$6
+EXACT_TEXT.$7:				; DO's body
+;  883          N = N - 1;
+	DECL	R6
+;  884      END;
+EXACT_TEXT.$6:				; DO WHILE's test
+	CMPL	R6,#1
+	BLEQ	EXACT_TEXT.$25
+	SUBL3	#1,R6,EXACT_TEXT.$T4(FP)
+	MOVL	EXACT_TEXT.$T4(FP),R0
+	CMPB	EXACT_TEXT.D+2(FP)[R0],#48
+	BEQL	EXACT_TEXT.$7
+EXACT_TEXT.$25:
+;  885
+;  886      IF EX >= 0 & EX < 15 THEN DO;
+	TSTL	EXACT_TEXT.EX(FP)
+	BGEQ	EXACT_TEXT.$28
+	BRW	EXACT_TEXT.$8
+EXACT_TEXT.$28:
+	CMPL	EXACT_TEXT.EX(FP),#15
+	BLSS	EXACT_TEXT.$29
+	BRW	EXACT_TEXT.$8
+EXACT_TEXT.$29:
+;  887          /* Fixed notation, EX + 1 digits before the point: 2.5, 400. */
+;  888          IF N <= EX + 1 THEN DO;
+	ADDL3	EXACT_TEXT.EX(FP),#1,R0
+	CMPL	R6,R0
+	BLEQ	EXACT_TEXT.$30
+	BRW	EXACT_TEXT.$9
+EXACT_TEXT.$30:
+;  889              ZEROS = COPY('0', EX + 1 - N);
+	ADDL3	EXACT_TEXT.EX(FP),#1,R0
+	SUBL3	R6,R0,EXACT_TEXT.$T3(FP)
+	TSTL	EXACT_TEXT.$T3(FP)
+	BGEQ	EXACT_TEXT.$31
+	CLRL	EXACT_TEXT.$T3(FP)
+EXACT_TEXT.$31:
+	CMPL	EXACT_TEXT.$T3(FP),#32767
+	BLEQ	EXACT_TEXT.$33
+	MOVL	#32767,EXACT_TEXT.$T3(FP)
+EXACT_TEXT.$33:
+	MOVL	EXACT_TEXT.$T3(FP),EXACT_TEXT.$T6(FP)
+	MULL3	#1,EXACT_TEXT.$T3(FP),EXACT_TEXT.$T4(FP)
+	MOVL	SP,EXACT_TEXT.$T8(FP)	; the stack pointer, saved
+	MOVL	EXACT_TEXT.$T4(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,EXACT_TEXT.$T9(FP)
+	MOVQ	EXACT_TEXT.$K10,EXACT_TEXT.$D3(FP)
+	MOVAB	EXACT_TEXT.$K2,EXACT_TEXT.$D3+4(FP)
+	MOVQ	EXACT_TEXT.$K8,EXACT_TEXT.$D1(FP)
+	MOVAB	@EXACT_TEXT.$T9(FP),EXACT_TEXT.$D1+4(FP)
+	CVTLW	EXACT_TEXT.$T4(FP),EXACT_TEXT.$D1(FP)
+	PUSHAB	EXACT_TEXT.$D1(FP)
+	PUSHL	EXACT_TEXT.$T3(FP)
+	PUSHAB	EXACT_TEXT.$D3(FP)
+	CALLS	#3,G^PLIG$COPY
+	MOVL	EXACT_TEXT.$T4(FP),EXACT_TEXT.$T10(FP)
+	CMPL	EXACT_TEXT.$T10(FP),#40
+	BLEQ	EXACT_TEXT.$35
+	MOVL	#40,EXACT_TEXT.$T10(FP)
+EXACT_TEXT.$35:
+	MOVC3	EXACT_TEXT.$T10(FP),@EXACT_TEXT.$T9(FP),EXACT_TEXT.ZEROS+2(FP)
+	CVTLW	EXACT_TEXT.$T10(FP),EXACT_TEXT.ZEROS(FP)
+	MOVL	EXACT_TEXT.$T8(FP),SP	; the statement's stack room given back
+;  890              TEXT = SUBSTR(D, 1, N) || ZEROS;
+	MOVL	R6,EXACT_TEXT.$T3(FP)
+	MOVC3	EXACT_TEXT.$T3(FP),EXACT_TEXT.D+2(FP),EXACT_TEXT.$T11(FP)
+	MOVC3	EXACT_TEXT.ZEROS(FP),EXACT_TEXT.ZEROS+2(FP),EXACT_TEXT.$T11(FP)[R6]
+	CVTWL	EXACT_TEXT.ZEROS(FP),R0
+	ADDL3	R6,R0,EXACT_TEXT.$T6(FP)
+	MOVL	EXACT_TEXT.$T6(FP),EXACT_TEXT.$T4(FP)
+	CMPL	EXACT_TEXT.$T4(FP),#40
+	BLEQ	EXACT_TEXT.$37
+	MOVL	#40,EXACT_TEXT.$T4(FP)
+EXACT_TEXT.$37:
+	MOVC3	EXACT_TEXT.$T4(FP),EXACT_TEXT.$T11(FP),EXACT_TEXT.TEXT+2(FP)
+	CVTLW	EXACT_TEXT.$T4(FP),EXACT_TEXT.TEXT(FP)
+;  891          END;
+	BRW	EXACT_TEXT.$11
+EXACT_TEXT.$9:				; IF's ELSE
+;  892          ELSE TEXT = SUBSTR(D, 1, EX + 1) || '.' || SUBSTR(D, EX + 2, N - EX - 1);
+	ADDL3	EXACT_TEXT.EX(FP),#1,EXACT_TEXT.$T8(FP)
+	MOVC3	EXACT_TEXT.$T8(FP),EXACT_TEXT.D+2(FP),EXACT_TEXT.$T12(FP)
+	MOVL	EXACT_TEXT.$T8(FP),R0
+	MOVB	#46,EXACT_TEXT.$T12(FP)[R0]
+	ADDL3	EXACT_TEXT.$T8(FP),#1,EXACT_TEXT.$T9(FP)
+	ADDL3	EXACT_TEXT.EX(FP),#2,R0
+	SUBL3	#1,R0,EXACT_TEXT.$T10(FP)
+	SUBL3	EXACT_TEXT.EX(FP),R6,R0
+	SUBL3	#1,R0,EXACT_TEXT.$T3(FP)
+	MOVC3	EXACT_TEXT.$T9(FP),EXACT_TEXT.$T12(FP),EXACT_TEXT.$T13(FP)
+	MOVL	EXACT_TEXT.$T10(FP),R0
+	MOVL	EXACT_TEXT.$T9(FP),R1
+	MOVC3	EXACT_TEXT.$T3(FP),EXACT_TEXT.D+2(FP)[R0],EXACT_TEXT.$T13(FP)[R1]
+	ADDL3	EXACT_TEXT.$T9(FP),EXACT_TEXT.$T3(FP),EXACT_TEXT.$T6(FP)
+	MOVL	EXACT_TEXT.$T6(FP),EXACT_TEXT.$T4(FP)
+	CMPL	EXACT_TEXT.$T4(FP),#40
+	BLEQ	EXACT_TEXT.$39
+	MOVL	#40,EXACT_TEXT.$T4(FP)
+EXACT_TEXT.$39:
+	MOVC3	EXACT_TEXT.$T4(FP),EXACT_TEXT.$T13(FP),EXACT_TEXT.TEXT+2(FP)
+	CVTLW	EXACT_TEXT.$T4(FP),EXACT_TEXT.TEXT(FP)
+;  893      END;
+	BRW	EXACT_TEXT.$11
+EXACT_TEXT.$8:				; IF's ELSE
+;  894      ELSE IF EX < 0 & EX >= -5 THEN DO;
+	TSTL	EXACT_TEXT.EX(FP)
+	BLSS	EXACT_TEXT.$41
+	BRW	EXACT_TEXT.$12
+EXACT_TEXT.$41:
+	CMPL	EXACT_TEXT.EX(FP),#-5
+	BGEQ	EXACT_TEXT.$42
+	BRW	EXACT_TEXT.$12
+EXACT_TEXT.$42:
+;  895          /* Fixed notation, zeros after the point: 0.001. */
+;  896          ZEROS = COPY('0', -EX - 1);
+	MNEGL	EXACT_TEXT.EX(FP),R0
+	SUBL3	#1,R0,EXACT_TEXT.$T8(FP)
+	TSTL	EXACT_TEXT.$T8(FP)
+	BGEQ	EXACT_TEXT.$43
+	CLRL	EXACT_TEXT.$T8(FP)
+EXACT_TEXT.$43:
+	CMPL	EXACT_TEXT.$T8(FP),#32767
+	BLEQ	EXACT_TEXT.$45
+	MOVL	#32767,EXACT_TEXT.$T8(FP)
+EXACT_TEXT.$45:
+	MOVL	EXACT_TEXT.$T8(FP),EXACT_TEXT.$T9(FP)
+	MULL3	#1,EXACT_TEXT.$T8(FP),EXACT_TEXT.$T10(FP)
+	MOVL	SP,EXACT_TEXT.$T3(FP)	; the stack pointer, saved
+	MOVL	EXACT_TEXT.$T10(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,EXACT_TEXT.$T6(FP)
+	MOVQ	EXACT_TEXT.$K10,EXACT_TEXT.$D3(FP)
+	MOVAB	EXACT_TEXT.$K2,EXACT_TEXT.$D3+4(FP)
+	MOVQ	EXACT_TEXT.$K8,EXACT_TEXT.$D1(FP)
+	MOVAB	@EXACT_TEXT.$T6(FP),EXACT_TEXT.$D1+4(FP)
+	CVTLW	EXACT_TEXT.$T10(FP),EXACT_TEXT.$D1(FP)
+	PUSHAB	EXACT_TEXT.$D1(FP)
+	PUSHL	EXACT_TEXT.$T8(FP)
+	PUSHAB	EXACT_TEXT.$D3(FP)
+	CALLS	#3,G^PLIG$COPY
+	MOVL	EXACT_TEXT.$T10(FP),EXACT_TEXT.$T4(FP)
+	CMPL	EXACT_TEXT.$T4(FP),#40
+	BLEQ	EXACT_TEXT.$47
+	MOVL	#40,EXACT_TEXT.$T4(FP)
+EXACT_TEXT.$47:
+	MOVC3	EXACT_TEXT.$T4(FP),@EXACT_TEXT.$T6(FP),EXACT_TEXT.ZEROS+2(FP)
+	CVTLW	EXACT_TEXT.$T4(FP),EXACT_TEXT.ZEROS(FP)
+	MOVL	EXACT_TEXT.$T3(FP),SP	; the statement's stack room given back
+;  897          TEXT = '0.' || ZEROS || SUBSTR(D, 1, N);
+	MOVW	EXACT_TEXT.$K12,EXACT_TEXT.$T7(FP)
+	MOVC3	EXACT_TEXT.ZEROS(FP),EXACT_TEXT.ZEROS+2(FP),EXACT_TEXT.$T7+2(FP)
+	CVTWL	EXACT_TEXT.ZEROS(FP),R0
+	ADDL3	#2,R0,EXACT_TEXT.$T8(FP)
+	MOVL	R6,EXACT_TEXT.$T9(FP)
+	MOVC3	EXACT_TEXT.$T8(FP),EXACT_TEXT.$T7(FP),EXACT_TEXT.$T14(FP)
+	MOVL	EXACT_TEXT.$T8(FP),R0
+	MOVC3	EXACT_TEXT.$T9(FP),EXACT_TEXT.D+2(FP),EXACT_TEXT.$T14(FP)[R0]
+	ADDL3	EXACT_TEXT.$T8(FP),R6,EXACT_TEXT.$T10(FP)
+	MOVL	EXACT_TEXT.$T10(FP),EXACT_TEXT.$T3(FP)
+	CMPL	EXACT_TEXT.$T3(FP),#40
+	BLEQ	EXACT_TEXT.$49
+	MOVL	#40,EXACT_TEXT.$T3(FP)
+EXACT_TEXT.$49:
+	MOVC3	EXACT_TEXT.$T3(FP),EXACT_TEXT.$T14(FP),EXACT_TEXT.TEXT+2(FP)
+	CVTLW	EXACT_TEXT.$T3(FP),EXACT_TEXT.TEXT(FP)
+;  898      END;
+	BRW	EXACT_TEXT.$13
+EXACT_TEXT.$12:				; IF's ELSE
+;  899      ELSE IF N = 1 THEN TEXT = SUBSTR(D, 1, 1) || EXPONENT_TEXT(EX);
+	CMPL	R6,#1
+	BNEQ	EXACT_TEXT.$14
+	MOVL	#186974214,EXACT_TEXT.$D3(FP)
+	MOVAB	EXACT_TEXT.$T2(FP),EXACT_TEXT.$D3+4(FP)
+	PUSHAB	EXACT_TEXT.EX(FP)
+	PUSHAB	EXACT_TEXT.$D3(FP)
+	CALLS	#2,G^EXPONENT_TEXT
+	MOVB	EXACT_TEXT.D+2(FP),EXACT_TEXT.$T15(FP)
+	MOVC3	EXACT_TEXT.$T2(FP),EXACT_TEXT.$T2+2(FP),EXACT_TEXT.$T15+1(FP)
+	CVTWL	EXACT_TEXT.$T2(FP),R0
+	ADDL3	#1,R0,EXACT_TEXT.$T6(FP)
+	MOVC3	EXACT_TEXT.$T6(FP),EXACT_TEXT.$T15(FP),EXACT_TEXT.TEXT+2(FP)
+	CVTLW	EXACT_TEXT.$T6(FP),EXACT_TEXT.TEXT(FP)
+	BRW	EXACT_TEXT.$15
+EXACT_TEXT.$14:				; IF's ELSE
+;  900      ELSE TEXT = SUBSTR(D, 1, 1) || '.' || SUBSTR(D, 2, N - 1) || EXPONENT_TEXT(EX);
+	MOVB	EXACT_TEXT.D+2(FP),EXACT_TEXT.$T16(FP)
+	MOVB	#46,EXACT_TEXT.$T16+1(FP)
+	SUBL3	#1,R6,EXACT_TEXT.$T4(FP)
+	MOVW	EXACT_TEXT.$T16(FP),EXACT_TEXT.$T12(FP)
+	MOVC3	EXACT_TEXT.$T4(FP),EXACT_TEXT.D+3(FP),EXACT_TEXT.$T12+2(FP)
+	ADDL3	#2,EXACT_TEXT.$T4(FP),EXACT_TEXT.$T8(FP)
+	MOVL	#186974214,EXACT_TEXT.$D1(FP)
+	MOVAB	EXACT_TEXT.$T2(FP),EXACT_TEXT.$D1+4(FP)
+	PUSHAB	EXACT_TEXT.EX(FP)
+	PUSHAB	EXACT_TEXT.$D1(FP)
+	CALLS	#2,G^EXPONENT_TEXT
+	MOVC3	EXACT_TEXT.$T8(FP),EXACT_TEXT.$T12(FP),EXACT_TEXT.$T17(FP)
+	MOVL	EXACT_TEXT.$T8(FP),R0
+	MOVC3	EXACT_TEXT.$T2(FP),EXACT_TEXT.$T2+2(FP),EXACT_TEXT.$T17(FP)[R0]
+	CVTWL	EXACT_TEXT.$T2(FP),R0
+	ADDL3	EXACT_TEXT.$T8(FP),R0,EXACT_TEXT.$T9(FP)
+	MOVL	EXACT_TEXT.$T9(FP),EXACT_TEXT.$T10(FP)
+	CMPL	EXACT_TEXT.$T10(FP),#40
+	BLEQ	EXACT_TEXT.$52
+	MOVL	#40,EXACT_TEXT.$T10(FP)
+EXACT_TEXT.$52:
+	MOVC3	EXACT_TEXT.$T10(FP),EXACT_TEXT.$T17(FP),EXACT_TEXT.TEXT+2(FP)
+	CVTLW	EXACT_TEXT.$T10(FP),EXACT_TEXT.TEXT(FP)
+EXACT_TEXT.$15:				; after the IF
+EXACT_TEXT.$13:				; after the IF
+EXACT_TEXT.$11:				; after the IF
+;  901      IF X < 0 THEN TEXT = '-' || TEXT;
+	CMPG	@8(AP),EXACT_TEXT.$K1
+	BGEQ	EXACT_TEXT.$16
+	MOVB	#45,EXACT_TEXT.$T12(FP)
+	MOVC3	EXACT_TEXT.TEXT(FP),EXACT_TEXT.TEXT+2(FP),EXACT_TEXT.$T12+1(FP)
+	CVTWL	EXACT_TEXT.TEXT(FP),R0
+	ADDL3	#1,R0,EXACT_TEXT.$T3(FP)
+	MOVL	EXACT_TEXT.$T3(FP),EXACT_TEXT.$T6(FP)
+	CMPL	EXACT_TEXT.$T6(FP),#40
+	BLEQ	EXACT_TEXT.$55
+	MOVL	#40,EXACT_TEXT.$T6(FP)
+EXACT_TEXT.$55:
+	MOVC3	EXACT_TEXT.$T6(FP),EXACT_TEXT.$T12(FP),EXACT_TEXT.TEXT+2(FP)
+	CVTLW	EXACT_TEXT.$T6(FP),EXACT_TEXT.TEXT(FP)
+EXACT_TEXT.$16:				; after the IF
+;  902      RETURN(TEXT);
+	CVTWL	EXACT_TEXT.TEXT(FP),EXACT_TEXT.$T4(FP)
+	CMPL	EXACT_TEXT.$T4(FP),#30
+	BLEQ	EXACT_TEXT.$57
+	MOVL	#30,EXACT_TEXT.$T4(FP)
+EXACT_TEXT.$57:
+	MOVL	EXACT_TEXT.$$RESULT(FP),R0
+	MOVC3	EXACT_TEXT.$T4(FP),EXACT_TEXT.TEXT+2(FP),2(R0)
+	CVTLW	EXACT_TEXT.$T4(FP),@EXACT_TEXT.$$RESULT(FP)
+	MOVL	#1,R0
+	RET
+
+; Storage map for OPEN_LOG, an external procedure: a frame of 212 bytes below FP
+;   $ONTABLE  the ON-unit table: its cells, then their count  -20(FP)   OPEN_LOG.$ONTABLE
+;   NAME      the address of CHARACTER(*) VARYING             -28(FP)   OPEN_LOG.NAME
+;   $E2       a descriptor's address                          -32(FP)   OPEN_LOG.$E2
+;   COLUMN    the address of FIXED BINARY(31)                 -36(FP)   OPEN_LOG.COLUMN
+;   $D1       a LIST item's descriptor                        -44(FP)   OPEN_LOG.$D1
+;   $T1       an ENVIRONMENT list                             -56(FP)   OPEN_LOG.$T1
+;   $T2       a GET or PUT statement's state                  -152(FP)  OPEN_LOG.$T2
+;   $T3       a function's value                              -172(FP)  OPEN_LOG.$T3
+;   $T4       a || value                                      -212(FP)  OPEN_LOG.$T4
+;
+OPEN_LOG.$ONTABLE = -20			; $ONTABLE, the ON-unit table: its cells, then their count
+OPEN_LOG.NAME = -28			; NAME, the address of CHARACTER(*) VARYING
+OPEN_LOG.$E2 = -32			; $E2, a descriptor's address
+OPEN_LOG.COLUMN = -36			; COLUMN, the address of FIXED BINARY(31)
+OPEN_LOG.$D1 = -44			; $D1, a LIST item's descriptor
+OPEN_LOG.$T1 = -56			; $T1, an ENVIRONMENT list
+OPEN_LOG.$T2 = -152			; $T2, a GET or PUT statement's state
+OPEN_LOG.$T3 = -172			; $T3, a function's value
+OPEN_LOG.$T4 = -212			; $T4, a || value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+OPEN_LOG.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+OPEN_LOG.$K2:				; a format list
+	.BYTE	1,0			; A
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+	.BYTE	0,0			; the end
+	.WORD	0
+	.LONG	0,0
+	.LONG	0
+OPEN_LOG.$K4:				; a descriptor's prototype
+	.WORD	39			; length
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0			; address: set at each use
+OPEN_LOG.$K3:				; '! pcalc log, opened '
+	.ASCII	/! pcalc log, opened /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  903  END EXACT_TEXT;
+;  904
+;  905  /* ------------------------------------------------------------------
+;  906     LOG. */
+;  907
+;  908  /* OPEN_LOG starts a transcript in the file NAME, closing any other first:
+;  909     everything SAY writes is added to it (PCMESSAGES' LOG_LINE), after a
+;  910     heading with the time. ENVIRONMENT(APPEND) opens a file at its end, so a
+;  911     log is added to, and makes it if there is none. */
+;  912  OPEN_LOG: PROCEDURE(NAME, COLUMN);
+	.ENTRY	OPEN_LOG,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#212,SP			; the frame
+	MOVAB	G^PLIG$HANDLER,(FP)	; the frame's condition handler
+	MOVL	#1,OPEN_LOG.$ONTABLE+16(FP)
+	CLRL	OPEN_LOG.$ONTABLE(FP)
+	MOVL	4(AP),OPEN_LOG.$E2(FP)
+	MOVL	OPEN_LOG.$E2(FP),R0
+	MOVL	4(R0),OPEN_LOG.NAME(FP)
+	CVTWL	@OPEN_LOG.$E2(FP),OPEN_LOG.NAME+4(FP)
+	MOVL	8(AP),OPEN_LOG.COLUMN(FP)
+;  913      DECLARE NAME CHARACTER(*) VARYING, COLUMN FIXED BINARY(31);
+;  914
+;  915      IF PCMSG.LOG_OPEN THEN CALL CLOSE_LOG(COLUMN);
+	BBC	#0,PCMSG.$BASE+17,OPEN_LOG.$1
+	PUSHAB	@OPEN_LOG.COLUMN(FP)
+	CALLS	#1,G^CLOSE_LOG
+OPEN_LOG.$1:				; after the IF
+;  916      ON UNDEFINEDFILE(LOGFILE) BEGIN;
+	PUSHAB	G^OPEN_LOG.ON$916
+	PUSHAB	LOGFILE.$BASE
+	PUSHL	#9
+	PUSHL	#0
+	CALLS	#4,G^PLIG$ON
+;  919      END;
+;  920      OPEN FILE(LOGFILE) TITLE(NAME) STREAM OUTPUT LINESIZE(255) ENVIRONMENT(APPEND);
+	MOVQ	OPEN_LOG.$K1,OPEN_LOG.$D1(FP)
+	MOVL	OPEN_LOG.NAME(FP),R0
+	MOVAB	2(R0),OPEN_LOG.$D1+4(FP)
+	MOVW	@OPEN_LOG.NAME(FP),OPEN_LOG.$D1(FP)
+	MOVL	#1,OPEN_LOG.$T1(FP)
+	MOVL	#1,OPEN_LOG.$T1+4(FP)
+	CLRL	OPEN_LOG.$T1+8(FP)
+	PUSHAB	OPEN_LOG.$T1(FP)
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#255
+	PUSHAB	OPEN_LOG.$D1(FP)
+	PUSHL	#196617
+	PUSHAB	LOGFILE.$BASE
+	CALLS	#8,G^PLIG$OPEN
+;  921      PCMSG.LOG_OPEN = '1'B;
+	BISB2	#1,PCMSG.$BASE+17
+;  922      PCMSG.LOG_PROMPT = '0'B;
+	BICB2	#1,PCMSG.$BASE+18
+;  923      PUT FILE(LOGFILE) SKIP EDIT('! pcalc log, opened ' || NOW()) (A);
+	PUSHL	#0
+	PUSHAB	OPEN_LOG.$K2
+	PUSHL	#0
+	PUSHL	#0
+	PUSHL	#1
+	PUSHAB	LOGFILE.$BASE
+	PUSHL	#21
+	PUSHAB	OPEN_LOG.$T2(FP)
+	CALLS	#8,G^PLIG$IO_BEGIN
+	PUSHAB	OPEN_LOG.$T3(FP)
+	CALLS	#1,G^NOW
+	MOVC3	#20,OPEN_LOG.$K3,OPEN_LOG.$T4(FP)
+	MOVC3	#19,OPEN_LOG.$T3(FP),OPEN_LOG.$T4+20(FP)
+	MOVQ	OPEN_LOG.$K4,OPEN_LOG.$D1(FP)
+	MOVAB	OPEN_LOG.$T4(FP),OPEN_LOG.$D1+4(FP)
+	PUSHAB	OPEN_LOG.$D1(FP)
+	PUSHAB	OPEN_LOG.$T2(FP)
+	CALLS	#2,G^PLIG$IO_PUT
+	PUSHAB	OPEN_LOG.$T2(FP)
+	CALLS	#1,G^PLIG$IO_END
+OPEN_LOG.$G4:				; FAILED:
+;  924  FAILED: ;
+;  925  END OPEN_LOG;
+	MOVL	#1,R0
+	RET
+
+; Storage map for OPEN_LOG.ON$916, an ON-unit: a frame of 20 bytes below FP
+;   $LINK     the static link, the parent block's FP                        -4(FP)   OPEN_LOG.ON$916.$LINK
+;   $ARGLIST  the ON-unit's argument list: the signal and mechanism arrays  -8(FP)   OPEN_LOG.ON$916.$ARGLIST
+;   $T1       a dummy argument                                              -12(FP)  OPEN_LOG.ON$916.$T1
+;   $D1       a class VS descriptor                                         -20(FP)  OPEN_LOG.ON$916.$D1
+;
+OPEN_LOG.ON$916.$LINK = -4		; $LINK, the static link, the parent block's FP
+OPEN_LOG.ON$916.$ARGLIST = -8		; $ARGLIST, the ON-unit's argument list: the signal and mechanism arrays
+OPEN_LOG.ON$916.$T1 = -12		; $T1, a dummy argument
+OPEN_LOG.ON$916.$D1 = -20		; $D1, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+OPEN_LOG.ON$916.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  916=
+	.ENTRY	OPEN_LOG.ON$916,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+	MOVL	R1,OPEN_LOG.ON$916.$LINK(FP)
+	MOVL	AP,OPEN_LOG.ON$916.$ARGLIST(FP)
+;  917          CALL FAIL_TEXT(E_FILEERR, COLUMN, NAME);
+	MOVL	#47,OPEN_LOG.ON$916.$T1(FP)
+	MOVQ	OPEN_LOG.ON$916.$K1,OPEN_LOG.ON$916.$D1(FP)
+	MOVL	OPEN_LOG.ON$916.$LINK(FP),R0
+	MOVAB	@OPEN_LOG.NAME(R0),OPEN_LOG.ON$916.$D1+4(FP)
+	MOVL	OPEN_LOG.ON$916.$LINK(FP),R0
+	CVTLW	OPEN_LOG.NAME+4(R0),OPEN_LOG.ON$916.$D1(FP)
+	PUSHAB	OPEN_LOG.ON$916.$D1(FP)
+	MOVL	OPEN_LOG.ON$916.$LINK(FP),R0
+	PUSHAB	@OPEN_LOG.COLUMN(R0)
+	PUSHAB	OPEN_LOG.ON$916.$T1(FP)
+	CALLS	#3,G^FAIL_TEXT
+;  918          GO TO FAILED;
+	PUSHL	OPEN_LOG.ON$916.$LINK(FP)
+	PUSHAB	OPEN_LOG.$G4
+	CALLS	#2,G^PLIG$GOTO
+
+; Storage map for CLOSE_LOG, an external procedure: a frame of 8 bytes below FP
+;   $T1  a dummy argument  -8(FP)  CLOSE_LOG.$T1
+;
+CLOSE_LOG.$T1 = -8			; $T1, a dummy argument
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  926
+;  927  /* CLOSE_LOG ends the transcript: LOG OFF, a warning at COLUMN if there was
+;  928     none. */
+;  929  CLOSE_LOG: PROCEDURE(COLUMN);
+	.ENTRY	CLOSE_LOG,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+;  930      DECLARE COLUMN FIXED BINARY(31);
+;  931
+;  932      IF ^PCMSG.LOG_OPEN THEN DO;
+	BBS	#0,PCMSG.$BASE+17,CLOSE_LOG.$1
+;  933          CALL FAIL(W_NOLOG, COLUMN);
+	MOVL	#50,CLOSE_LOG.$T1(FP)
+	PUSHAB	@4(AP)
+	PUSHAB	CLOSE_LOG.$T1(FP)
+	CALLS	#2,G^FAIL
+;  934          RETURN;
+	MOVL	#1,R0
+	RET
+CLOSE_LOG.$1:				; after the IF
+;  935      END;
+;  936      CLOSE FILE(LOGFILE);
+	PUSHL	#0
+	PUSHAB	LOGFILE.$BASE
+	CALLS	#2,G^PLIG$CLOSE
+;  937      PCMSG.LOG_OPEN = '0'B;
+	BICB2	#1,PCMSG.$BASE+17
+;  938      PCMSG.LOG_PROMPT = '0'B;
+	BICB2	#1,PCMSG.$BASE+18
+;  939  END CLOSE_LOG;
+	MOVL	#1,R0
+	RET
+
+	.END

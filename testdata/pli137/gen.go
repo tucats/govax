@@ -28,7 +28,7 @@ const (
 
 	// results is where copyout.cmd puts VMS's run: vax/roundN, beside the run the
 	// tests read in vax/, until it's checked.
-	results = dir + "/vax/round2"
+	results = dir + "/vax/round3"
 
 	// blocks is the volume's size, an RD54's. headers and directories are
 	// INITIALIZE's /HEADERS and /DIRECTORIES: an index file with room for every
@@ -162,6 +162,8 @@ COPY/QUIET "%[3]s/pli137.com"/HOST PLI137.COM
 CREATE/DIRECTORY %[2]s[PLIGRTL]
 COPY/QUIET "internal/plirtl/plirtl.opt"/HOST %[2]s[PLIGRTL]PLIGRTL.OPT
 COPY/QUIET "%[3]s/pli137.opt"/HOST %[2]s[PLIGRTL]PLI137.OPT
+CREATE/DIRECTORY %[2]s[BLK137]
+COPY/QUIET "%[3]s/blk137.mar"/HOST %[2]s[BLK137]BLK137.MAR
 `, volume, device, dir, headers, directories)
 
 	for _, m := range modules {
@@ -180,6 +182,16 @@ $ !     @PLI137/OUTPUT=PLI137.LOG
 $ !
 $ SET NOON
 $ ROOT = F$PARSE(F$ENVIRONMENT("DEFAULT"),,,"DEVICE")
+$ !
+$ ! BLK137, RMS's $READ straight after $CONNECT (blk137.mar says why): a MACRO
+$ ! program of its own, first, so its answer comes back whatever follows.
+$ !
+$ SET DEFAULT 'ROOT'[BLK137]
+$ WRITE SYS$OUTPUT "==== BLK137"
+$ MACRO/NOLIST BLK137
+$ LINK/NOMAP BLK137
+$ RUN BLK137
+$ SHOW SYMBOL $STATUS
 $ !
 $ ! PLIGRTL, from its sources. On VMS, LINK finds LIBRTL's symbols in IMAGELIB.
 $ !

@@ -92,9 +92,10 @@ L2: CLOSE FILE(G);
     CLOSE FILE(F);
 
     OPEN FILE(B) TITLE('RECID.DAT') INPUT;
+    RESUME = L3;   /* so an ERROR here goes on, not back to L2 */
     READ FILE(B) INTO(BLK);
     PUT SKIP LIST(SUBSTR(BLK, 3, 3), SUBSTR(BLK, 9, 3));
-    CLOSE FILE(B);
+L3: CLOSE FILE(B);
     OPEN FILE(B) TITLE('RECID.BLK') OUTPUT;
     BLK = 'a block of data';
     WRITE FILE(B) FROM(BLK);

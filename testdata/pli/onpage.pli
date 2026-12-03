@@ -1,0 +1,21 @@
+/* An ON-unit's own conditions that have no ON-unit, the main procedure
+   having established it: ENDPAGE, a new page by default, and FINISH, from
+   which the ON-unit goes on. VMS's search for a condition raised in an
+   ON-unit skips the frame that established it, here the main
+   procedure's, whose handler does PL/I's implicit actions (Phase 137). */
+ONPAGE: PROCEDURE OPTIONS(MAIN);
+DECLARE Q FILE PRINT;
+DECLARE I FIXED BINARY(15);
+ON ERROR BEGIN;
+   DO I = 1 TO 5;
+      PUT FILE(Q) SKIP LIST(I);
+   END;
+   SIGNAL FINISH;
+   PUT SKIP LIST('after FINISH');
+   GOTO DONE;
+END;
+OPEN FILE(Q) TITLE('ONPAGE.Q') PAGESIZE(3);
+SIGNAL ERROR;
+DONE: CLOSE FILE(Q);
+PUT SKIP LIST('done');
+END ONPAGE;

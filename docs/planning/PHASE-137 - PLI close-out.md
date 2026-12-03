@@ -52,7 +52,8 @@ The PL/I program finished and checked on a real VAX:
 2. **The round on the simh VAX**; the oracle; fixes for what it finds
    (round 1, done 2026-12-02).
 2b. **Round 2**: the fixes checked on the simh VAX, `pli137AwaitingVMS`
-   emptied. Split from subtask 2 at its end.
+   emptied. Split from subtask 2 at its end. (Round 2 run and its fixes
+   done 2026-12-02; round 3 to finish it.)
 3. **PLI.md finished.** (done 2026-12-02)
 4. **PLI-INTERNALS.md finished.** (done 2026-12-02)
 5. **The test suite's timing check** (done 2026-12-02). Split from the
@@ -193,3 +194,48 @@ The PL/I program finished and checked on a real VAX:
   kept as `-round1`), results to `vax/round2`. The whole suite passes;
   no PL/I test is over 30 seconds (TestErr113BProcedure, FORTRAN's, took
   34.7 in the whole run).
+- **2026-12-02, subtask 2b (round 2):** the author ran round 2 on VMS 7.1.
+  Every section before RECID matches VMS's (but `pli137VMSDifferences`'s):
+  round 1's awaiting sections before it (BIFS, CNVGET, CONVERSION,
+  CPLXARITH, DATANAME, ERRCODES, EVALUATE, KEYERR, MANPART, NONLOCAL,
+  OPTLOOPS, RECERR: the GOTOs out of ON-units and the `!AD` messages),
+  and PCALC's scripts in both builds. Then RECID's `READ` of a `BLOCK_IO` file was ENDFILE,
+  where govax reads the first block; ENDFILE with no ON-unit is ERROR,
+  whose ON-unit's `GOTO RESUME` went back to L2, so the program ran on,
+  four new file versions a pass, until the author stopped it, and the
+  versions filled the index file (IDXFILEFULL): RECIDN and every section
+  after it, the M_ and V_ builds too, failed to build. Findings and fixes:
+  - **The block read.** PLIGRTL's `$READ` has RAB$L_BKT 0, RAB$W_USZ 512,
+    RAB$L_ROP 0, FAC GET and BIO, SHR GET, straight after `$CONNECT`, of a
+    file three `$PUT`s wrote (its end of file 20 bytes into block 1, on
+    the returned volume as govax would write it). The RMS manual (B.3.12)
+    has the next block pointer at the file's start after `$CONNECT`;
+    BIFS's block reads, after a `$SPACE`, of a file `$WRITE` made, worked.
+    Not settled: `testdata/pli137/blk137.mar`, run first in round 3, reads
+    such files nine ways (BKT 0 and 1, shared and not, BIO alone, `$SPACE`
+    first, a file ending in block 3, one `$WRITE` made, fewer bytes than
+    the end's, two blocks at once); `blk137.out` is govax's, from the
+    manual, which `TestPLI137Procedure` holds.
+  - **RECID** sets RESUME past that READ, so a failure there goes on.
+  - **ENDPAGE in an ON-unit.** RECID's ON-unit filled SYSPRINT's page and
+    VMS's last-chance handler reported ENDPAGE, a warning with a
+    traceback: a condition raised in an ON-unit skips the frames the first
+    condition's search passed, the main procedure's among them when it
+    established the ON-unit, and with it PLIG$MAIN_HANDLER's implicit
+    actions. govax did the same. NESTED_HANDLER now does the ones that go
+    on (ENDPAGE's new page, FINISH, NAME's message) when the establisher
+    is the main procedure's frame and no ON-unit takes the condition; for
+    an inner block's ON-unit VMS goes on to the frames outside, as before.
+    UNDERFLOW's implicit action isn't done there (unconfirmed what VMS's
+    VAX-11 PL/I does; its default handler reports it). `testdata/pli/onpage.pli`.
+  - **PLIMSG's texts** are now seen for ERROR (`PL/I ERROR condition.`),
+    ENDFILE, ENDPAGE, KEY, and UNDFILE (`PL/I ENDFILE condition on file
+    'B'.`), and NAME (`PL/I compiler/run-time error. Please submit an
+    SPR.`); govax's are its own (Phase 119's Decision 16), and the oracle
+    compares a message by its identification. Left for a later phase.
+
+  The oracle now reads round 2 (its log cut: 405,075 lines of RECID's
+  later passes, marked); `pli137AwaitingVMS` is a rule, RECID and every
+  section after it, BLK137, and ONPAGE. Round 3's volume is built (round
+  2's kept as `-round2`), results to `vax/round3`. The whole suite passes.
+
