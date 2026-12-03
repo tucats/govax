@@ -195,8 +195,8 @@ func TestParse_listQualifier(t *testing.T) {
 func TestParse_disallowAny2(t *testing.T) {
 	g := loadListTestGrammar(t)
 
-	if n := len(g.entries["DEFINE"].Disallows); n != 6 {
-		t.Errorf("ANY2 of 4 qualifiers made %d disallows, want 6", n)
+	if d := g.entries["DEFINE"].Disallows; len(d) != 1 || d[0].Expr.Op != DisAny2 || len(d[0].Expr.Args) != 4 {
+		t.Errorf("ANY2 of 4 qualifiers: %d disallows, want one ANY2 of 4", len(d))
 	}
 
 	for _, line := range []string{"DEFINE/PROCESS/SYSTEM X A", "DEFINE/GROUP/TABLE=T X A", "DEFINE X A/SYSTEM/TABLE=T"} {

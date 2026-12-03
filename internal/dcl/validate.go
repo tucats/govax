@@ -63,15 +63,6 @@ func (g *Grammar) validate() error {
 			}
 		}
 
-		for _, d := range e.Disallows {
-			if _, _, err := e.qualifier(d.Qual1); err != nil {
-				return vmserrors.New(vmserrors.CLI_DISALLOWNOTFOUND, e.Name, d.Qual1)
-			}
-
-			if _, _, err := e.qualifier(d.Qual2); err != nil {
-				return vmserrors.New(vmserrors.CLI_DISALLOWNOTFOUND, e.Name, d.Qual2)
-			}
-		}
 	}
 
 	for _, t := range g.types {
@@ -80,6 +71,30 @@ func (g *Grammar) validate() error {
 				if _, ok := g.entries[kw.Syntax]; !ok {
 					return vmserrors.New(vmserrors.CLI_KEYWORDSYNTAXNOTFOUND, t.Name, kw.Name, kw.Syntax)
 				}
+			}
+
+			if kw.ValueType != TypeSwitch {
+				t.valued = true
+			}
+
+			if kw.ValueType == TypeKeyword {
+				vt, ok := g.types[kw.ValueTypeName]
+				if !ok {
+					return vmserrors.New(vmserrors.CLI_TYPENOTFOUND, "Keyword", kw.Name, kw.ValueTypeName)
+				}
+
+				kw.valueTypeRef = vt
+			}
+		}
+	}
+
+	// A DISALLOW's entities, once every entry's and keyword's type is
+	// resolved (a keyword path goes through them, and a definition path
+	// into another entry).
+	for _, e := range g.entries {
+		for _, d := range e.Disallows {
+			if err := g.resolveDisallow(e, d); err != nil {
+				return err
 			}
 		}
 	}

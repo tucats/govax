@@ -266,6 +266,11 @@ const (
 	// docs/planning/PHASE-132 - PLI compiler usability.md: the PLI
 	// command's keyword qualifiers.
 	cliPliKeyword
+
+	// docs/planning/PHASE-142 - DCL API support.md: DISALLOW expressions
+	// and keyword values.
+	cliDisallowAmbiguous
+	cliOneVal
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -586,6 +591,13 @@ const (
 	// PREFIX control string it can't use.
 	CLI_CONFLICT = CLIFacility<<FacilityPosition | cliConflict<<MessagePosition | StatusWarning
 
+	// CLI_DISALLOWAMBIGUOUS, a grammar's error, is a DISALLOW entity a
+	// name or keyword path names more than one of; CLI_ONEVAL, DCL's
+	// warning, a list of values given an entity that takes one
+	// (docs/planning/PHASE-142 - DCL API support.md).
+	CLI_DISALLOWAMBIGUOUS = CLIFacility<<FacilityPosition | cliDisallowAmbiguous<<MessagePosition | StatusError
+	CLI_ONEVAL            = CLIFacility<<FacilityPosition | cliOneVal<<MessagePosition | StatusWarning
+
 	// CLI_FORNOSOURCE reports a FORTRAN compilation of libraries alone.
 	CLI_FORNOSOURCE = CLIFacility<<FacilityPosition | cliForNoSource<<MessagePosition | StatusError
 	CLI_INVPREFIX   = CLIFacility<<FacilityPosition | cliInvPrefix<<MessagePosition | StatusError
@@ -774,7 +786,7 @@ func init() {
 	DefineMessage(CLI_EMPTYSTATEMENT, CLIFacility, "EMPTYSTATEMENT", "Empty statement")
 	DefineMessage(CLI_DISALLOWEXPR, CLIFacility, "DISALLOWEXPR", "DISALLOW requires an expression")
 	DefineMessage(CLI_UNTERMQUOTE, CLIFacility, "UNTERMQUOTE", "Unterminated quoted string in !Q")
-	DefineMessage(CLI_BADDISALLOW, CLIFacility, "BADDISALLOW", `Malformed DISALLOW expression !Q (want "Q1 and Q2" or "ANY2(Q1,Q2,...)")`)
+	DefineMessage(CLI_BADDISALLOW, CLIFacility, "BADDISALLOW", "Malformed DISALLOW expression !Q")
 	DefineMessage(CLI_NOHANDLER, CLIFacility, "NOHANDLER", "No handler bound for !S")
 	DefineMessage(CLI_ALIASNOTFOUND, CLIFacility, "ALIASNOTFOUND", "Verb !Q: alias target !Q not found")
 	DefineMessage(CLI_QUALALIASNOTFOUND, CLIFacility, "QUALALIASNOTFOUND", "Qualifier !Q: alias target !Q not found")
@@ -782,7 +794,7 @@ func init() {
 	DefineMessage(CLI_SYNTAXNOTFOUND, CLIFacility, "SYNTAXNOTFOUND", "Qualifier !Q: syntax !Q not found")
 	DefineMessage(CLI_BADSYNONYM, CLIFacility, "BADSYNONYM", `Malformed SYNONYM !Q (want "Q1 NOQ2")`)
 	DefineMessage(CLI_SYNONYMNOTFOUND, CLIFacility, "SYNONYMNOTFOUND", "Entry !Q: synonym qualifier !Q not found, or it takes a value")
-	DefineMessage(CLI_DISALLOWNOTFOUND, CLIFacility, "DISALLOWNOTFOUND", "Entry !Q: disallow qualifier !Q not found")
+	DefineMessage(CLI_DISALLOWNOTFOUND, CLIFacility, "DISALLOWNOTFOUND", "Entry !Q: disallow entity !Q not found")
 	DefineMessage(CLI_KEYWORDSYNTAXNOTFOUND, CLIFacility, "KEYWORDSYNTAXNOTFOUND", "Type !Q: keyword !Q: syntax !Q not found")
 	DefineMessage(CLI_EMPTYCOMMAND, CLIFacility, "EMPTYCOMMAND", "Empty command")
 	DefineMessage(CLI_EXTRAPARAMETER, CLIFacility, "EXTRAPARAMETER", "Unexpected extra parameter near !Q")
@@ -863,6 +875,8 @@ func init() {
 	DefineMessage(CLI_IVQLOC, CLIFacility, "IVQLOC", "invalid qualifier location - place after a parameter")
 	DefineMessage(CLI_NUMBER, CLIFacility, "NUMBER", "invalid numeric value - supply an integer")
 	DefineMessage(CLI_CONFLICT, CLIFacility, "CONFLICT", "illegal combination of command elements - check documentation")
+	DefineMessage(CLI_DISALLOWAMBIGUOUS, CLIFacility, "DISALLOWAMBIGUOUS", "Entry !Q: disallow entity !Q is ambiguous - give more of its keyword path")
+	DefineMessage(CLI_ONEVAL, CLIFacility, "ONEVAL", "list of values not allowed - check use of comma (,)")
 	DefineMessage(CLI_INVPREFIX, CLIFacility, "INVPREFIX", "invalid prefix format string - check FAO directives")
 	DefineMessage(CLI_UNDFIL, CLIFacility, "UNDFIL", "file has not been opened by DCL - check logical name")
 	DefineMessage(CLI_TKNOVF, CLIFacility, "TKNOVF", "command element is too long - shorten")

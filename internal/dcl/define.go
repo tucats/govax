@@ -88,6 +88,20 @@ func ParseGrammar(text string) (*Grammar, error) {
 				case valueTOKEN:
 					kw.Value = true
 
+				// A keyword's own value (CLD's KEYWORD ... VALUE(...)):
+				// its type, a list, required, or its default.
+				case typeTOKEN:
+					kw.ValueType, kw.ValueTypeName = valueTypeNamed(v)
+
+				case listTOKEN:
+					kw.ValueList = true
+
+				case requiredTOKEN:
+					kw.ValueRequired = true
+
+				case defaultTOKEN:
+					kw.ValueDefault = defaultValue(v)
+
 				default:
 					err = vmserrors.New(vmserrors.CLI_BADSWITCH, "keyword", k)
 				}
@@ -95,6 +109,10 @@ func ParseGrammar(text string) (*Grammar, error) {
 				if err != nil {
 					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 				}
+			}
+
+			if err := checkKeywordValue(kw); err != nil {
+				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
 			curType.Keywords = append(curType.Keywords, kw)
@@ -304,12 +322,12 @@ func ParseGrammar(text string) (*Grammar, error) {
 				return nil, vmserrors.New(vmserrors.CLI_OUTSIDE, lineNo+1, disallowTOKEN, "a VERB/SYNTAX")
 			}
 
-			d, err := parseDisallow(name)
+			d, err := parseDisallow(name, true)
 			if err != nil {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
-			cur.Disallows = append(cur.Disallows, d...)
+			cur.Disallows = append(cur.Disallows, d)
 
 		case noParametersTOKEN, noQualifiersTOKEN, noDisallowsTOKEN:
 			if cur == nil {
@@ -557,41 +575,7 @@ func findParameter(e *Entry, name string) *Parameter {
 // of DCL_QUALIFIER_TYPE/DCL_QUALIFIER_DEFAULT for both kinds of items.
 func applyValueSwitches(switches map[string]string, typ *ValueType, typeName *string, def **Value) error {
 	if t, ok := switches[typeTOKEN]; ok {
-		switch upcase(t) {
-		case "$ANY":
-			*typ = TypeAny
-
-		case "$NAME":
-			*typ = TypeName
-
-		case "$STRING":
-			*typ = TypeString
-
-		case "$FILE":
-			*typ = TypeFile
-
-		case "$INTEGER":
-			*typ = TypeInteger
-
-		case "$REST_OF_LINE":
-			*typ = TypeRestOfLine
-
-		case "$EXPRESSION":
-			*typ = TypeExpression
-
-		case "$PROTECTION":
-			*typ = TypeProtection
-
-		case "$UIC":
-			*typ = TypeUIC
-
-		case "$ACL":
-			*typ = TypeACL
-
-		default:
-			*typ = TypeKeyword
-			*typeName = upcase(t)
-		}
+		*typ, *typeName = valueTypeNamed(t)
 	}
 
 	if d, ok := switches[defaultTOKEN]; ok {
@@ -601,57 +585,66 @@ func applyValueSwitches(switches map[string]string, typ *ValueType, typeName *st
 	return nil
 }
 
+// builtinTypes are the grammar's built-in value types by their names in
+// a /type= switch. $expression is the console's (unevaluated);
+// $dcl_expression is CLD's $EXPRESSION, a DCL expression DCL evaluates.
+var builtinTypes = map[string]ValueType{
+	"$ANY":                 TypeAny,
+	"$NAME":                TypeName,
+	"$STRING":              TypeString,
+	"$FILE":                TypeFile,
+	"$INTEGER":             TypeInteger,
+	"$REST_OF_LINE":        TypeRestOfLine,
+	"$EXPRESSION":          TypeExpression,
+	"$PROTECTION":          TypeProtection,
+	"$UIC":                 TypeUIC,
+	"$ACL":                 TypeACL,
+	"$DATETIME":            TypeDateTime,
+	"$DELTATIME":           TypeDeltaTime,
+	"$QUOTED_STRING":       TypeQuotedString,
+	"$PARENTHESIZED_VALUE": TypeParenthesized,
+	"$NUMBER":              TypeNumber,
+	"$DCL_EXPRESSION":      TypeDCLExpression,
+}
+
+// valueTypeNamed is the value type a /type= names: a built-in one, else
+// the keyword type of that name.
+func valueTypeNamed(name string) (ValueType, string) {
+	if t, ok := builtinTypes[upcase(name)]; ok {
+		return t, ""
+	}
+
+	return TypeKeyword, upcase(name)
+}
+
 // defaultValue is a /default= (or /value_default=) text as a value: an
-// integer if it reads as one, else a string.
+// integer if it reads as one (its text kept too, for a program asking
+// for it), else a string.
 func defaultValue(d string) *Value {
 	if n, err := strconv.ParseInt(d, 10, 64); err == nil {
-		return &Value{Int: n}
+		return &Value{Int: n, Str: d}
 	}
 
 	return &Value{IsString: true, Str: d}
 }
 
-// parseDisallow parses a DISALLOW expression: "Q1 AND Q2", or CDU's
-// "ANY2(Q1,Q2,...)" (at most one of the listed qualifiers may be present),
-// which expands to one pairwise Disallow per pair.
-func parseDisallow(expr string) ([]*Disallow, error) {
-	if u := upcase(strings.TrimSpace(expr)); strings.HasPrefix(u, "ANY2(") && strings.HasSuffix(u, ")") {
-		var names []string
+// checkKeywordValue refuses a keyword's value switches that don't go
+// together: /list, /required, or /default= without /type=; /required with
+// /default= (the CDU manual: "mutually exclusive"); and /type= with
+// /value, whose value is the keyword's syntax's, not the keyword's own.
+func checkKeywordValue(kw *Keyword) error {
+	typed := kw.ValueType != TypeSwitch
 
-		for _, n := range strings.Split(u[len("ANY2("):len(u)-1], ",") {
-			if n = strings.TrimSpace(n); n == "" {
-				return nil, vmserrors.New(vmserrors.CLI_BADDISALLOW, expr)
-			}
-
-			names = append(names, n)
-		}
-
-		if len(names) < 2 {
-			return nil, vmserrors.New(vmserrors.CLI_BADDISALLOW, expr)
-		}
-
-		var out []*Disallow
-
-		for i := range names {
-			for j := i + 1; j < len(names); j++ {
-				q1, neg1 := splitNegated(names[i])
-				q2, neg2 := splitNegated(names[j])
-				out = append(out, &Disallow{Qual1: q1, Negated1: neg1, Qual2: q2, Negated2: neg2})
-			}
-		}
-
-		return out, nil
+	switch {
+	case !typed && (kw.ValueList || kw.ValueRequired || kw.ValueDefault != nil):
+		return fmt.Errorf("keyword %s: /list, /required, and /default= need /type=", kw.Name)
+	case kw.ValueRequired && kw.ValueDefault != nil:
+		return fmt.Errorf("keyword %s: /required and /default= together", kw.Name)
+	case typed && kw.Value:
+		return fmt.Errorf("keyword %s: /type= and /value together", kw.Name)
 	}
 
-	fields := strings.Fields(expr)
-	if len(fields) != 3 || upcase(fields[1]) != "AND" {
-		return nil, vmserrors.New(vmserrors.CLI_BADDISALLOW, expr)
-	}
-
-	q1, neg1 := splitNegated(upcase(fields[0]))
-	q2, neg2 := splitNegated(upcase(fields[2]))
-
-	return []*Disallow{{Qual1: q1, Negated1: neg1, Qual2: q2, Negated2: neg2}}, nil
+	return nil
 }
 
 // parseSynonym parses a SYNONYM statement's text, "Q1 NOQ2": two

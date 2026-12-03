@@ -10,24 +10,43 @@ import (
 type elementFunc func(s string, paren bool) (token, rest string, err error)
 
 // elementReader returns how a list of typ's values reads each element: an
-// $expression element with readExpression, anything else as a plain DCL
-// token.
+// $expression element with readExpression, the types that keep their
+// quotation marks or parentheses, or a $dcl_expression, with their own
+// readers, anything else as a plain DCL token.
 func elementReader(typ ValueType) elementFunc {
-	if typ == TypeExpression {
+	switch typ {
+	case TypeExpression:
 		return func(s string, _ bool) (string, string, error) {
 			return readExpression(s, 0)
 		}
+
+	case TypeQuotedString:
+		return func(s string, _ bool) (string, string, error) { return readQuoted(s) }
+
+	case TypeParenthesized:
+		return func(s string, _ bool) (string, string, error) { return readParenValue(s) }
+
+	case TypeDCLExpression:
+		return readDCLExpression
 	}
 
 	return readListElement
 }
 
 // readTypedValue reads one parameter or qualifier value of type typ: an
-// $expression with readExpression, anything else as readValueToken reads
-// it. A nonzero sep (the parameter's /separator=) also ends the value.
+// $expression with readExpression, a $QUOTED_STRING, a
+// $PARENTHESIZED_VALUE, or a $dcl_expression with its own reader
+// (valuetypes.go), anything else as readValueToken reads it. A nonzero sep (the parameter's /separator=) also ends the value.
 func readTypedValue(s string, typ ValueType, sep byte) (token, rest string, err error) {
-	if typ == TypeExpression {
+	switch typ {
+	case TypeExpression:
 		return readExpression(s, sep)
+	case TypeQuotedString:
+		return readQuoted(s)
+	case TypeParenthesized:
+		return readParenValue(s)
+	case TypeDCLExpression:
+		return readDCLExpression(s, false)
 	}
 
 	token, rest, err = readValueToken(s)

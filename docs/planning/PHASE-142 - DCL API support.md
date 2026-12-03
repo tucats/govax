@@ -604,7 +604,7 @@ commit), marked "(done DATE)" here, then stop for review.
    `nodisallows`), each with a test grammar. The existing grammars' tests
    all pass unchanged.
 
-4. **The model, part 2.** DISALLOW as expression trees (AND, OR, NOT,
+4. **The model, part 2** (done 2026-12-03). DISALLOW as expression trees (AND, OR, NOT,
    NEG, ANY2, parentheses, keyword and definition paths; the `.dcl`
    pair and `any2` forms become trees); keyword values with their own
    type, list, required, and default; keyword paths in the model; the new
@@ -709,7 +709,7 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 3 done (2026-12-03). The probe (`testdata/cli142`) awaits its run on the VAX; subtask 4 is next.
+Subtasks 1 to 4 done (2026-12-03). The probe (`testdata/cli142`) awaits its run on the VAX; subtask 5, the CLD reader, is next.
 
 ## Progress log
 
@@ -794,3 +794,52 @@ Subtasks 1 to 3 done (2026-12-03). The probe (`testdata/cli142`) awaits its run 
   where the CDU manual's Table 1-2 says they are "ignored". Tests:
   `cldmodel_test.go`, every feature through a `.dcl` grammar; the
   existing grammars' tests unchanged.
+- **2026-12-03, subtask 4.** The model, part 2 (`internal/dcl`).
+  **DISALLOW** is an expression tree (`disallow.go`: `Disallow.Expr`,
+  `DisallowExpr`), read by precedence (ANY2, NEG, NOT; AND; OR;
+  parentheses), its entities resolved when the grammar is validated:
+  names and labels, keyword paths, and definition paths (`<VERB>Q`, an
+  entry's name only; a DEFINE TYPE's is not taken). Entities and keyword
+  paths are the model's (`entity.go`): `Entry.entityPaths` lists them in
+  the Utility Routines manual's order (parameters, qualifiers, then
+  keyword paths, shortest first, to eight names) for the query layer to
+  reuse; a reference matches a path's last names exactly. A reference that
+  names nothing is CLI_DISALLOWNOTFOUND, one that names more than one the
+  new CLI_DISALLOWAMBIGUOUS. As the CDU manual has it, an entity present
+  only by default counts as absent, and a local or positional qualifier
+  counts wherever it stands. The `.dcl` forms read as before ("a and b",
+  "any2(...)"), "NOX" being NEG X when the entry has no NOX of its own, and
+  their refusal still names two of the entities that made the expression
+  true (CLI_BADQUALIFIERCOMBO); one with fewer than two, and every
+  DISALLOW with `Conflict` (which the CLD reader will set), is
+  CLI$_CONFLICT. Every existing DISALLOW resolves by its full names.
+  **Keyword values**: a keyword's `/type=`, `/list`, `/required`, and
+  `/default=` (`Keyword.ValueType`, `ValueTypeName`, `ValueList`,
+  `ValueRequired`, `ValueDefault`); a type with such keywords
+  (`Type.valued`) is read a keyword at a time by `readKeywords`
+  (`keywords.go`), for a qualifier (`/Q=(START=5,END=10)`, `/Q=K=(A,B)`),
+  a parameter (`K=5`, a list `K=5,L`), and a parameter value's local
+  qualifier, nested through keyword types; each matched value keeps its
+  keywords with their negation and values (`matchedValue.keys`,
+  `Value.sub`), which a keyword path follows. Messages: CLI$_NOVALU for a
+  value to a keyword that takes none, CLI$_VALREQ for a required one left
+  out, the new CLI_ONEVAL (DCL's CLI$_ONEVAL text) for several values
+  where one is taken. A value left out is the keyword's default, or its
+  keyword type's default keywords, marked defaulted. **Value types**
+  (`valuetypes.go`): `$datetime`, `$deltatime`, `$quoted_string`,
+  `$parenthesized_value`, `$number`, `$dcl_expression`; `$DATETIME` and
+  DCL's `$EXPRESSION` are converted by the caller, through the new
+  `ParseOptions` (`Grammar.ParseWith`; `Parse` and `ParsePrompting` are
+  its two old forms), whose `ParseTime` and `Evaluate` DCL's
+  `parseCommand` now passes (its `ParseTime`, BOOT and LOGIN included, and
+  `EvaluateExpression`); without them a value is kept as typed.
+  `Result.Int` reads a `$number`'s value too, and a `/default=` that reads
+  as an integer keeps its text. Unconfirmed until the probe: the forms a
+  `$DATETIME` and a `$DELTATIME` take ("9-OCT-2026 14:23:45.12", "3
+  04:00:00.00", what `$BINTIM` reads; P3), whether `$NUMBER` takes a sign
+  and its range (a longword here), the message for an unquoted
+  `$QUOTED_STRING` (CLI$_IVVALU here), CLI$_ONEVAL for a list given a
+  keyword that takes one value, DISALLOW's refusal (CLI$_CONFLICT with no
+  segment; P9), and that an entity with a label is named by its label
+  only (P2). Tests: `cldmodel2_test.go` (the CDU manual's COLOR, TEST,
+  NEWCOMMAND, and FILE examples, the operators, the errors, the types).

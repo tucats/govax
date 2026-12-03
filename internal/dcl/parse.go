@@ -2,6 +2,7 @@ package dcl
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/vmserrors"
@@ -46,6 +47,10 @@ type Result struct {
 	// items holds, for a list parameter with positional qualifiers, each
 	// element's own qualifiers, by the parameter's name.
 	items map[string][]*Result
+
+	// opts are the caller's (ParseWith), for the values only it can
+	// convert.
+	opts *ParseOptions
 }
 
 type matchedValue struct {
@@ -59,6 +64,38 @@ type matchedValue struct {
 	// defaulted marks a qualifier the command line left out, which is
 	// present only because its grammar gives a default.
 	defaulted bool
+
+	// keys are a keyword-typed value's keywords, in the order given, each
+	// with its negation and its own value (Value.sub): what a keyword
+	// path follows (entity.go).
+	keys []Value
+}
+
+// newMatched is the record of an entity given vals: present, negated as
+// given, its value the first of vals, every one of them when it is a
+// list, and its keywords.
+func newMatched(negated bool, vals []Value, list bool) *matchedValue {
+	first := vals[0]
+
+	m := &matchedValue{
+		present: true, negated: negated,
+		isString: first.IsString, isKeyword: first.IsKeyword, str: first.Str, i: first.Int,
+	}
+
+	if list {
+		m.list = make([]string, len(vals))
+		for i, v := range vals {
+			m.list[i] = v.Str
+		}
+	}
+
+	for _, v := range vals {
+		if v.IsKeyword {
+			m.keys = append(m.keys, v)
+		}
+	}
+
+	return m
 }
 
 func newResult() *Result {
@@ -114,12 +151,12 @@ func (r *Result) String(name string) string {
 	return v.str
 }
 
-// Int returns the integer value of the named $integer parameter or
-// qualifier (matching DCLgetinteger); 0 if absent or the value is a
-// string or a keyword (whose name Keyword returns).
+// Int returns the integer value of the named $integer or $number
+// parameter or qualifier (matching DCLgetinteger); 0 if absent or the
+// value is a string or a keyword (whose name Keyword returns).
 func (r *Result) Int(name string) int64 {
 	v, ok := r.values[upcase(name)]
-	if !ok || v.isString {
+	if !ok || v.isKeyword {
 		return 0
 	}
 
@@ -163,24 +200,11 @@ func (r *Result) List(name string) []string {
 // setList records a /list value: its elements, plus the first element as
 // the item's plain String/Keyword value.
 func (r *Result) setList(name string, vals []Value) {
-	list := make([]string, len(vals))
-	for i, v := range vals {
-		list[i] = v.Str
-	}
-
-	first := vals[0]
-	r.values[upcase(name)] = &matchedValue{
-		present:  true,
-		isString: first.IsString, isKeyword: first.IsKeyword, str: first.Str, i: first.Int,
-		list: list,
-	}
+	r.values[upcase(name)] = newMatched(false, vals, true)
 }
 
 func (r *Result) set(name string, negated bool, val Value) {
-	r.values[upcase(name)] = &matchedValue{
-		present: true, negated: negated,
-		isString: val.IsString, isKeyword: val.IsKeyword, str: val.Str, i: val.Int,
-	}
+	r.values[upcase(name)] = newMatched(negated, []Value{val}, false)
 }
 
 func (r *Result) markPresent(name string, negated bool) {
@@ -258,10 +282,7 @@ func (r *Result) setParam(paramName, qualName string, negated bool, val Value) {
 		r.paramValues[paramName] = inner
 	}
 
-	inner[upcase(qualName)] = &matchedValue{
-		present: true, negated: negated,
-		isString: val.IsString, isKeyword: val.IsKeyword, str: val.Str, i: val.Int,
-	}
+	inner[upcase(qualName)] = newMatched(negated, []Value{val}, false)
 }
 
 // setParamList is setParam for a /list value: every element, with the
@@ -269,13 +290,7 @@ func (r *Result) setParam(paramName, qualName string, negated bool, val Value) {
 // "/SELECT=(A,B)").
 func (r *Result) setParamList(paramName, qualName string, negated bool, vals []Value) {
 	r.setParam(paramName, qualName, negated, vals[0])
-
-	list := make([]string, len(vals))
-	for i, v := range vals {
-		list[i] = v.Str
-	}
-
-	r.paramValues[upcase(paramName)][upcase(qualName)].list = list
+	r.paramValues[upcase(paramName)][upcase(qualName)] = newMatched(negated, vals, true)
 }
 
 func (r *Result) markParamPresent(paramName, qualName string, negated bool) {
@@ -357,7 +372,7 @@ func (r *Result) ParamList(paramName, qualName string) []string {
 // string or a keyword.
 func (r *Result) ParamInt(paramName, qualName string) int64 {
 	v, ok := r.paramValue(paramName, qualName)
-	if !ok || v.isString {
+	if !ok || v.isKeyword {
 		return 0
 	}
 
@@ -383,9 +398,7 @@ func (r *Result) ParamKeyword(paramName, qualName string) string {
 // reports it for a command read from a command procedure.
 // ParsePrompting is the terminal's form, which asks for it.
 func (g *Grammar) Parse(line string) (*Result, error) {
-	r, _, err := g.parse(line)
-
-	return r, err
+	return g.ParseWith(line, ParseOptions{})
 }
 
 // ErrCanceled is ParsePrompting's error when the user ends a parameter
@@ -404,10 +417,19 @@ var ErrCanceled = errors.New("command canceled at a parameter prompt")
 // given), and the line is parsed again, which may ask for the next one
 // (COPY's "_From: " and "_To: ").
 func (g *Grammar) ParsePrompting(line string, ask func(prompt string) (reply string, ok bool)) (*Result, error) {
+	return g.ParseWith(line, ParseOptions{Ask: ask})
+}
+
+// ParseWith parses a command line with what the caller gives in opts:
+// with opts.Ask, as ParsePrompting; without it, as Parse. Its ParseTime
+// and Evaluate convert the values only DCL can ($DATETIME, a DCL
+// expression).
+func (g *Grammar) ParseWith(line string, opts ParseOptions) (*Result, error) {
 	asked := false
+	ask := opts.Ask
 
 	for {
-		r, missing, err := g.parse(line)
+		r, missing, err := g.parse(line, &opts)
 
 		// Once a parameter has been asked for, an /optional one after it
 		// is asked for too, an empty reply leaving it out.
@@ -465,7 +487,7 @@ func (g *Grammar) missingOptional(r *Result) *Parameter {
 
 // parse is Parse, also returning the required parameter that was
 // missing when that is its error.
-func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
+func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, error) {
 	line = upcaseOutsideQuotes(line)
 
 	pos := strings.TrimSpace(line)
@@ -488,6 +510,7 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 
 	r := newResult()
 	r.Verb = verb.Name
+	r.opts = opts
 
 	active := verb
 	nextParam := 0
@@ -608,13 +631,44 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 			continue
 		}
 
+		// A keyword type whose keywords take values of their own is read a
+		// keyword at a time, each with its value.
+		if t := g.valuedType(p.Type, p.TypeName); t != nil {
+			vals, rem, err := g.readKeywords(t, pos, false, p.List, r.opts)
+			if err != nil {
+				return nil, nil, badParameter(err, p.Name)
+			}
+
+			pos = skipSeparator(rem, p.Separator)
+			lastParam = p
+			nextParam++
+
+			if p.List {
+				r.setList(p.Name, vals)
+
+				continue
+			}
+
+			r.set(p.Name, vals[0].negated, vals[0])
+
+			if kw, _, err := t.lookup(vals[0].Str); err == nil && kw.Syntax != "" {
+				if target := g.entries[kw.Syntax]; target.Inherit {
+					active, nextParam = enter(active, target, nextParam)
+				} else {
+					active, nextParam, lastParam = target, 0, nil
+				}
+			}
+
+			continue
+		}
+
 		if p.List {
 			tokens, rem, err := readList(pos, false, elementReader(p.Type))
 			if err != nil {
 				return nil, nil, badParameter(err, p.Name)
 			}
 
-			vals, err := g.resolveList(p.Type, p.TypeName, tokens)
+			vals, err := g.resolveList(p.Type, p.TypeName, tokens, r.opts)
 			if err != nil {
 				return nil, nil, badParameter(err, p.Name)
 			}
@@ -647,7 +701,7 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 
 		pos = skipSeparator(rem, p.Separator)
 
-		val, redirect, negated, err := g.resolveValue(p.Type, p.TypeName, token)
+		val, redirect, negated, err := g.resolveValue(p.Type, p.TypeName, token, r.opts)
 		if err != nil {
 			return nil, nil, badParameter(err, p.Name)
 		}
@@ -720,7 +774,7 @@ func (g *Grammar) defaultKeywords(typeName string) []Value {
 
 	for _, k := range t.Keywords {
 		if k.PresentDefault {
-			vals = append(vals, Value{IsString: true, IsKeyword: true, Str: k.Name})
+			vals = append(vals, Value{IsString: true, IsKeyword: true, Str: k.Name, defaulted: true})
 		}
 	}
 
@@ -884,13 +938,17 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 		return active, nextParam, lastParam, rem, nil
 	}
 
+	if t := g.valuedType(q.Type, q.TypeName); t != nil && strings.HasPrefix(rest, "=") {
+		return g.valuedQualifier(r, t, q, negated, scopeParam, active, nextParam, lastParam, rest[1:])
+	}
+
 	if strings.HasPrefix(rest, "=") && q.List && q.hasValue() {
 		tokens, rem, err := readList(rest[1:], true, elementReader(q.Type))
 		if err != nil {
 			return nil, 0, nil, "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 		}
 
-		vals, err := g.resolveList(q.Type, q.TypeName, tokens)
+		vals, err := g.resolveList(q.Type, q.TypeName, tokens, r.opts)
 		if err != nil {
 			return nil, 0, nil, "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 		}
@@ -1006,7 +1064,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_VALREQ, upcase(name))
 	}
 
-	val, redirect, kwNegated, err := g.resolveValue(q.Type, q.TypeName, token)
+	val, redirect, kwNegated, err := g.resolveValue(q.Type, q.TypeName, token, r.opts)
 	if err != nil {
 		return nil, 0, nil, "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 	}
@@ -1041,11 +1099,62 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	return active, nextParam, lastParam, rest, nil
 }
 
+// valuedQualifier is parseQualifier for a qualifier whose keyword type t
+// has keywords that take values of their own: its value (s, after the
+// "="), one keyword or a parenthesized list of them, each with its value,
+// recorded as parseQualifier records any, and the syntax change a single
+// keyword or the qualifier names.
+func (g *Grammar) valuedQualifier(r *Result, t *Type, q *Qualifier, negated bool, scopeParam *Parameter,
+	active *Entry, nextParam int, lastParam *Parameter, s string,
+) (*Entry, int, *Parameter, string, error) {
+	vals, rem, err := g.readKeywords(t, s, true, false, r.opts)
+	if err != nil {
+		return nil, 0, nil, "", err
+	}
+
+	if !q.List && len(vals) > 1 {
+		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_ONEVAL, q.Name)
+	}
+
+	redirect := q.Syntax
+
+	switch {
+	case q.List && scopeParam != nil:
+		r.setParamList(scopeParam.Name, q.Name, negated, vals)
+	case q.List:
+		r.setList(q.Name, vals)
+		r.values[q.Name].negated = negated
+	case scopeParam != nil:
+		r.setParam(scopeParam.Name, q.Name, negated || vals[0].negated, vals[0])
+	default:
+		r.set(q.Name, negated || vals[0].negated, vals[0])
+	}
+
+	if !q.List {
+		if kw, _, err := t.lookup(vals[0].Str); err == nil && kw.Syntax != "" {
+			redirect = kw.Syntax
+		}
+	}
+
+	if redirect == "" {
+		return active, nextParam, lastParam, rem, nil
+	}
+
+	target, ok := g.entries[redirect]
+	if !ok {
+		return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, redirect)
+	}
+
+	next, np, lp := changeTo(active, target, nextParam, lastParam)
+
+	return next, np, lp, rem, nil
+}
+
 // resolveValue type-checks token against typ (and, for TypeKeyword,
 // typeName's keyword list), returning the resulting Value and, for a
 // matched keyword that itself carries /syntax=, the Entry name to redirect
 // into.
-func (g *Grammar) resolveValue(typ ValueType, typeName string, token string) (val Value, redirect string, negated bool, err error) {
+func (g *Grammar) resolveValue(typ ValueType, typeName string, token string, opts *ParseOptions) (val Value, redirect string, negated bool, err error) {
 	switch typ {
 	case TypeInteger:
 		n, err := parseDCLInteger(token)
@@ -1070,7 +1179,33 @@ func (g *Grammar) resolveValue(typ ValueType, typeName string, token string) (va
 			return Value{}, "", false, vmserrors.New(vmserrors.CLI_NONEGATE, kw.Name)
 		}
 
-		return Value{IsString: true, IsKeyword: true, Str: kw.Name}, kw.Syntax, neg, nil
+		return Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: neg}, kw.Syntax, neg, nil
+
+	case TypeNumber:
+		n, err := parseNumber(token)
+		if err != nil {
+			return Value{}, "", false, err
+		}
+
+		return Value{IsString: true, Str: strconv.FormatInt(n, 10), Int: n}, "", false, nil
+
+	case TypeDateTime, TypeDeltaTime, TypeDCLExpression:
+		var text string
+
+		switch typ {
+		case TypeDateTime:
+			text, err = convertDateTime(token, opts)
+		case TypeDeltaTime:
+			text, err = convertDeltaTime(token)
+		default:
+			text, err = convertExpression(token, opts)
+		}
+
+		if err != nil {
+			return Value{}, "", false, err
+		}
+
+		return Value{IsString: true, Str: text}, "", false, nil
 
 	case TypeFile:
 		if !DirectoryClosed(token) {
@@ -1132,11 +1267,11 @@ func DirectoryClosed(spec string) bool {
 // resolveList type-checks each element of a list value, as resolveValue
 // does for a single one. A keyword element can't be negated, and can't
 // redirect parsing (a /syntax= keyword in a list would be meaningless).
-func (g *Grammar) resolveList(typ ValueType, typeName string, tokens []string) ([]Value, error) {
+func (g *Grammar) resolveList(typ ValueType, typeName string, tokens []string, opts *ParseOptions) ([]Value, error) {
 	vals := make([]Value, 0, len(tokens))
 
 	for _, tok := range tokens {
-		val, _, negated, err := g.resolveValue(typ, typeName, tok)
+		val, _, negated, err := g.resolveValue(typ, typeName, tok, opts)
 		if err != nil {
 			return nil, err
 		}
@@ -1151,12 +1286,10 @@ func (g *Grammar) resolveList(typ ValueType, typeName string, tokens []string) (
 	return vals, nil
 }
 
-// checkRequirements matches DCLcheck_requirements: every required (has a
-// /prompt=) parameter must have been seen, every present qualifier that
-// takes a value but wasn't given one is filled from its default (already
-// handled inline in parseQualifier; nothing left to do here beyond the
-// value-required check itself, which is also enforced inline), and no
-// DISALLOW combination may hold.
+// checkRequirements matches DCLcheck_requirements: every required
+// parameter must have been seen, every qualifier present by default that
+// the line leaves out is filled in, and no DISALLOW expression may be
+// true (disallow.go).
 func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error) {
 	for _, p := range active.Parameters {
 		if p.required() && !r.Present(p.Name) {
@@ -1205,11 +1338,8 @@ func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error
 	}
 
 	for _, d := range active.Disallows {
-		s1 := r.Present(d.Qual1) && r.Negated(d.Qual1) == d.Negated1
-		s2 := r.Present(d.Qual2) && r.Negated(d.Qual2) == d.Negated2
-
-		if s1 && s2 {
-			return nil, vmserrors.New(vmserrors.CLI_BADQUALIFIERCOMBO, d.Qual1, d.Qual2)
+		if err := d.check(r); err != nil {
+			return nil, err
 		}
 	}
 
@@ -1550,6 +1680,12 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 	orig := s
 	positional := active.elementQualifiers(p)
 
+	// A keyword type whose keywords take values is read a keyword at a
+	// time, with its value, into valued.
+	valuedType := g.valuedType(p.Type, p.TypeName)
+
+	var valued []Value
+
 	for {
 		s = strings.TrimLeft(s, " \t")
 
@@ -1560,9 +1696,17 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 			err      error
 		)
 
-		if p.List {
+		switch {
+		case valuedType != nil:
+			var v Value
+
+			if v, rem, err = g.readKeyword(valuedType, s, false, r.opts); err == nil {
+				valued = append(valued, v)
+				tok = v.Str
+			}
+		case p.List:
 			tok, rem, err = readListElement(s, false)
-		} else {
+		default:
 			tok, rem, err = readTypedValue(s, p.Type, p.Separator)
 		}
 
@@ -1572,7 +1716,7 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 
 		// In a /joinable list a bare element ends at a "+" too. (A quoted
 		// one has ended at its closing quote.)
-		if plus := strings.IndexByte(tok, '+'); p.Joinable && plus >= 0 && !strings.HasPrefix(s, `"`) {
+		if plus := strings.IndexByte(tok, '+'); p.Joinable && valuedType == nil && plus >= 0 && !strings.HasPrefix(s, `"`) {
 			tok, rem = tok[:plus], s[plus:]
 		}
 
@@ -1581,6 +1725,7 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 		}
 
 		item := newResult()
+		item.opts = r.opts
 
 		for {
 			after := strings.TrimLeft(rem, " \t")
@@ -1632,7 +1777,11 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 		item.joined = p.Joinable && strings.HasPrefix(after, "+")
 
 		if !p.List || !strings.HasPrefix(after, ",") && !item.joined {
-			vals, err := g.resolveList(p.Type, p.TypeName, tokens)
+			if valuedType != nil {
+				return valued, items, rem, nil
+			}
+
+			vals, err := g.resolveList(p.Type, p.TypeName, tokens, r.opts)
 			if err != nil {
 				return nil, nil, "", badParameter(err, p.Name)
 			}
@@ -1689,13 +1838,33 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 		return rem, nil
 	}
 
+	if t := g.valuedType(q.Type, q.TypeName); t != nil {
+		vals, rem, err := g.readKeywords(t, rest[1:], true, false, item.opts)
+		if err != nil {
+			return "", err
+		}
+
+		if !q.List && len(vals) > 1 {
+			return "", vmserrors.NewSegment(vmserrors.CLI_ONEVAL, q.Name)
+		}
+
+		if q.List {
+			item.setList(q.Name, vals)
+			item.values[q.Name].negated = negated
+		} else {
+			item.set(q.Name, negated || vals[0].negated, vals[0])
+		}
+
+		return rem, nil
+	}
+
 	if q.List {
 		tokens, rem, err := readList(rest[1:], true, elementReader(q.Type))
 		if err != nil {
 			return "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 		}
 
-		vals, err := g.resolveList(q.Type, q.TypeName, tokens)
+		vals, err := g.resolveList(q.Type, q.TypeName, tokens, item.opts)
 		if err != nil {
 			return "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 		}
@@ -1721,7 +1890,7 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 		return "", err
 	}
 
-	val, _, _, err := g.resolveValue(q.Type, q.TypeName, token)
+	val, _, _, err := g.resolveValue(q.Type, q.TypeName, token, item.opts)
 	if err != nil {
 		return "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 	}

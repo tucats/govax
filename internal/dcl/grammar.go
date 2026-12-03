@@ -44,6 +44,22 @@ const (
 	// runs (VMS 7.1's PURGE DCL[X.TXT, testdata/err113). The command reads
 	// the rest of it.
 	TypeFile
+
+	// The value types CLD has that govax's grammars didn't
+	// (docs/planning/PHASE-142 - DCL API support.md, Decision 12; the CDU
+	// manual, 1.4.2.1). TypeDateTime is an absolute or combination time,
+	// given as the absolute time it names; TypeDeltaTime a delta time, its
+	// missing fields zeros; TypeQuotedString a string in quotation marks,
+	// kept; TypeParenthesized a value in parentheses, kept; TypeNumber an
+	// integer in decimal, or in octal or hexadecimal (%O, %X), given in
+	// decimal; TypeDCLExpression a DCL expression, given as its value.
+	// (TypeExpression is the console's, unevaluated.)
+	TypeDateTime
+	TypeDeltaTime
+	TypeQuotedString
+	TypeParenthesized
+	TypeNumber
+	TypeDCLExpression
 )
 
 // Keyword is one named value of a Type, matching a grammar "keyword"
@@ -72,6 +88,23 @@ type Keyword struct {
 	// parameter of the keyword's /syntax=. Spelled out in full, such a
 	// keyword isn't taken for an entry's /assignment= form.
 	Value bool
+
+	// ValueType, when not TypeSwitch, is the type of the keyword's own
+	// value (CLD's KEYWORD ... VALUE(TYPE=), the grammar's /type= on a
+	// keyword): KEYWORD=value, kept with the keyword (a keyword path,
+	// Q.K, names it), unlike /value's. ValueTypeName names a keyword
+	// type, whose keywords may take values in turn. The value may be left
+	// out unless ValueRequired (VALUE(REQUIRED), /required); left out, it
+	// is ValueDefault (VALUE(DEFAULT=), /default=) if there is one, else a
+	// keyword type's default keywords. ValueList (VALUE(LIST), /list)
+	// takes a parenthesized list.
+	ValueType     ValueType
+	ValueTypeName string
+	ValueRequired bool
+	ValueList     bool
+	ValueDefault  *Value
+
+	valueTypeRef *Type // resolved by validate()
 }
 
 // Type is a named list of keywords. This is used in the grammar to
@@ -80,6 +113,11 @@ type Keyword struct {
 type Type struct {
 	Name     string
 	Keywords []*Keyword
+
+	// valued is set (by validate) when one of the keywords takes a value
+	// of its own (Keyword.ValueType): the type's values are then read
+	// with readKeywords, a keyword at a time with its value.
+	valued bool
 }
 
 func (t *Type) lookup(name string) (kw *Keyword, negated bool, err error) {
@@ -107,6 +145,13 @@ type Value struct {
 	IsKeyword bool
 	Str       string
 	Int       int64
+
+	// For a keyword: whether it was given with NO, whether it is there
+	// only by default (a default keyword of its type), and its own value
+	// when it takes one (Keyword.ValueType), nil when it has none.
+	negated   bool
+	defaulted bool
+	sub       *matchedValue
 }
 
 // Parameter is one positional parameter of an Entry, matching a grammar
@@ -327,13 +372,50 @@ func (e *Entry) elementQualifiers(p *Parameter) []*Qualifier {
 // switches.
 func (q *Qualifier) hasValue() bool { return q.Type != TypeSwitch }
 
-// Disallow records one grammar "disallow" statement: an illegal combination
-// of two qualifier presence/negation states within the same Entry.
+// Disallow is one DISALLOW clause: an expression over the command's
+// entities that, true, makes the command illegal (the CDU manual, 1.4.4).
+// Each entity is true when the command line gives it, not negated: one
+// present only by default is false, and a local qualifier counts wherever
+// on the line it stands. NEG is true for an entity given negated.
 type Disallow struct {
-	Qual1    string
-	Negated1 bool
-	Qual2    string
-	Negated2 bool
+	// Text is the expression as the grammar wrote it.
+	Text string
+	Expr *DisallowExpr
+
+	// Conflict makes a command the expression refuses DCL's CLI$_CONFLICT
+	// (the CLD reader's every DISALLOW). Without it, the grammar's own
+	// form, the refusal names two of the entities that made the expression
+	// true, as govax's grammars always have (CLI_BADQUALIFIERCOMBO), or is
+	// CLI$_CONFLICT when there aren't two.
+	Conflict bool
+
+	// noPrefix marks a DISALLOW of the grammar's own dialect, where an
+	// entity "NOX" that the entry doesn't have is NEG X.
+	noPrefix bool
+}
+
+// DisallowOp is a DISALLOW expression node's operator.
+type DisallowOp int
+
+// The operators (the CDU manual's Table 1-1), and an entity.
+const (
+	DisEntity DisallowOp = iota
+	DisNeg
+	DisNot
+	DisAnd
+	DisOr
+	DisAny2
+)
+
+// DisallowExpr is a node of a DISALLOW expression: an entity (DisEntity,
+// DisNeg), named by Ref, a name or label, a keyword path ("Q.K"), or
+// either after a definition path ("<VERB>Q"); or an operator over Args.
+type DisallowExpr struct {
+	Op   DisallowOp
+	Ref  string
+	Args []*DisallowExpr
+
+	entity *entityRef // resolved by validate()
 }
 
 // Synonym records one grammar "synonym" statement, "synonym A NOB": the

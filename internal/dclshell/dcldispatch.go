@@ -220,17 +220,24 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 // read (a test's console): its missing parameter is DCL's warning
 // CLI$_INSFPRM, with no segment, so a procedure goes on past it under
 // DCL's default ON action (VMS's console, on simh).
+//
+// A command's $DATETIME values are read as DCL reads a time (ParseTime),
+// and its DCL expressions evaluated with the process's symbols.
 func (c *Interpreter) parseCommand(line string) (*dcl.Result, error) {
-	var (
-		r   *dcl.Result
-		err error
-	)
+	opts := dcl.ParseOptions{
+		ParseTime: c.ParseTime,
+		Evaluate: func(text string) (string, error) {
+			value, _, err := c.EvaluateExpression(text)
 
-	if !c.readingTerminal() || (c.subCLI == nil && c.In == nil) {
-		r, err = c.Grammar.Parse(line)
-	} else {
-		r, err = c.Grammar.ParsePrompting(line, c.readTerminal)
+			return value, err
+		},
 	}
+
+	if c.readingTerminal() && (c.subCLI != nil || c.In != nil) {
+		opts.Ask = c.readTerminal
+	}
+
+	r, err := c.Grammar.ParseWith(line, opts)
 
 	if errors.Is(err, vmserrors.New(vmserrors.CLI_MISSINGPARAMETER)) {
 		return nil, vmserrors.New(vmserrors.CLI_INSFPRM)
