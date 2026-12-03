@@ -147,7 +147,11 @@ func (sys *System) addProcess(env *Environment) error {
 		// scheduler look at the next instruction (waits.go).
 		sys.requestReschedule()
 
+		// The first process: the time before it is charged to no
+		// process (accountTime), not to it.
 		if t.current == nil {
+			sys.accountTime()
+
 			t.current = env
 		}
 
@@ -172,6 +176,8 @@ func (sys *System) RemoveProcess(env *Environment) {
 	sys.releaseMemory(env)
 
 	if sys.procs.current == env {
+		sys.accountTime() // its last moments are its own
+
 		sys.procs.current = nil
 	}
 }
@@ -249,5 +255,13 @@ func (sys *System) Current() *Environment { return sys.procs.current }
 
 // SetCurrent makes env the current process. It only records which
 // process that is; switching the CPU's context to it is the scheduler's
-// work (docs/planning/PHASE-44.md).
-func (sys *System) SetCurrent(env *Environment) { sys.procs.current = env }
+// work (docs/planning/PHASE-44.md). The CPU time used up to now is
+// charged first to the process that was current (accountTime), so none
+// of it goes to env.
+func (sys *System) SetCurrent(env *Environment) {
+	if env != sys.procs.current {
+		sys.accountTime()
+	}
+
+	sys.procs.current = env
+}

@@ -2571,9 +2571,13 @@ gives the CPU up whatever those say.
 `System.Schedule` (`corevms/schedule.go`) then:
 
 1. charges the instructions to the current process's quantum, and the
-   system time since the last call to its CPU time (`accountTime`:
-   `JPI$_CPUTIM` and SHOW SYSTEM's CPU column are system time, not
-   instructions);
+   engine's busy time since the last call to its CPU time (`accountTime`).
+   Busy time (`cpu.Engine.BusyTime`) moves only while instructions run:
+   it is the instructions themselves at the quantum clock's rate, or,
+   with the host's clock, the host's time spent inside a run. So
+   `JPI$_CPUTIM` and SHOW SYSTEM's CPU column leave out the time nothing
+   ran, which is the null process's (`System.NullTime`: the uptime less
+   everything charged to processes);
 2. looks at every process (`pollEvents`): expires each one's due timers,
    runs the lock manager's deadlock search if one is due, completes
    terminal reads whose lines have come (7.12), and tests every waiting

@@ -24,45 +24,118 @@ import (
 // characters is padded (to six, here), and how the uptime's day count
 // grows past 9.
 
-// CPU time accounting. A process is charged the emulated time that
-// passes while it holds the CPU: at each scheduling call (and before a
-// switch), the time since the last charge goes to the process the CPU
-// held. Time the scheduler spends idle (idle.go) is nobody's. In
-// quantum-clock mode that is the process's instructions at the clock's
-// rate; with the host's clock, real time.
+// CPU time accounting (docs/planning/PHASE-140 - process accounting.md).
+//
+// A process is charged the time the machine spent running it. That time
+// is read from the engine's busy-time meter (System.BusyTime,
+// cpu.Engine.BusyTime), which only moves while instructions run: the
+// instructions themselves on the quantum clock, the host's time inside a
+// run on the hardware clock. At each scheduling call, before a switch,
+// and whenever the figure is read, the busy time since the last charge
+// goes to the process the CPU holds (accountTime).
+//
+// Everything else is the null process's. On VMS the null process is the
+// one the scheduler runs when no other can run: always computable, at
+// priority 0, with process index 0 and no address space of its own, so
+// that "all CPU time not used by any other process in the system will
+// be used by the null process" (VAX/VMS Internals and Data Structures,
+// 1.3.3.4). govax's is a record (nullProcess), not a process the
+// scheduler chooses: its time is the uptime less everything charged to
+// processes, so the two always add up to the uptime. That includes the
+// time the scheduler idles, the time the prompt waits for a line, the
+// time commands written in Go take, and the boot's.
+//
+// SHOW SYSTEM doesn't list the null process, as VMS's doesn't; no
+// service can name it.
 
-// accountTime charges the time since the last charge to the process the
-// CPU holds. It does nothing when the scheduler isn't installed.
-func (sys *System) accountTime() {
-	if sys.engine == nil {
-		return
+// NullProcess is the null process's record (see above).
+type NullProcess struct {
+	// Name, PID, and Priority are what VMS's null process has: the
+	// name NULL, process index 0 (the process table's slot 0, which no
+	// other process is given), and the lowest priority.
+	Name     string
+	PID      uint32
+	Priority int
+
+	// CPUTime is the time charged to no process since the system
+	// booted, in VMS time units.
+	CPUTime uint64
+}
+
+// busyNow reads the busy-time meter. A System with no meter (one made
+// by a test, with no engine) takes the system time for it: every moment
+// is then the current process's.
+func (sys *System) busyNow() uint64 {
+	if sys.BusyTime != nil {
+		return sys.BusyTime()
 	}
 
-	now := sys.Clock()
+	return sys.Clock()
+}
+
+// SetBusyTime makes meter the busy-time meter CPU time is charged from
+// (the console gives the engine's), starting from its reading now.
+func (sys *System) SetBusyTime(meter func() uint64) {
+	sys.BusyTime = meter
+	sys.lastCharge = sys.busyNow()
+}
+
+// accountTime charges the busy time since the last charge to the process
+// the CPU holds. With no process yet (the system is booting), the time
+// is charged to none, which makes it the null process's.
+func (sys *System) accountTime() {
+	now := sys.busyNow()
 
 	if cur := sys.Current(); cur != nil && now > sys.lastCharge {
 		cur.cpuTime += now - sys.lastCharge
+		sys.chargedTime += now - sys.lastCharge
 	}
 
 	sys.lastCharge = now
 }
 
+// restartAccounting begins env's CPU time again at zero, as its login
+// does: the time charged to it so far becomes the null process's.
+func (sys *System) restartAccounting(env *Environment) {
+	sys.accountTime()
+
+	sys.chargedTime -= env.cpuTime
+	env.cpuTime = 0
+}
+
 // CPUTime returns the CPU time env's process has used, in VMS time units
 // (100ns): $GETJPI's JPI$_CPUTIM (in 10ms units) and SHOW SYSTEM's CPU
-// column. Without the scheduler, process 1 is the only process and has
-// held the CPU since the system booted.
+// column.
 func (sys *System) CPUTime(env *Environment) uint64 {
-	if sys.engine == nil {
-		if env == sys.Current() {
-			return sys.Clock() - sys.BootTime
-		}
-
-		return env.cpuTime
-	}
-
 	sys.accountTime()
 
 	return env.cpuTime
+}
+
+// ChargedTime returns the CPU time charged to every process there has
+// been since the system booted, deleted ones included, in VMS time
+// units.
+func (sys *System) ChargedTime() uint64 {
+	sys.accountTime()
+
+	return sys.chargedTime
+}
+
+// NullProcess returns the null process's record as it is now.
+func (sys *System) NullProcess() NullProcess {
+	return NullProcess{Name: "NULL", PID: 0, Priority: 0, CPUTime: sys.NullTime()}
+}
+
+// NullTime returns the null process's CPU time, in VMS time units: the
+// time since the system booted that was charged to no process.
+func (sys *System) NullTime() uint64 {
+	charged := sys.ChargedTime()
+
+	if up := sys.Clock() - sys.BootTime; up > charged {
+		return up - charged
+	}
+
+	return 0
 }
 
 // ProcessState is SHOW SYSTEM's state for env (processState): the
@@ -108,7 +181,13 @@ const systemHeadings = "  Pid    Process Name    State  Pri      I/O       CPU  
 // in VMS time units, shown as a delta time ("   0 00:00:00.01").
 func systemLine(pid uint32, name, state string, pri int, io uint32, cpu uint64, faults, pages int) string {
 	cpuText, ok := formatVMSTime(uint64(-int64(cpu)), false)
-	if !ok {
+
+	switch {
+	case cpu == 0:
+		// A delta time is a negative value, and 0 has no negative: it
+		// would be shown as a date, the first day of VMS's calendar.
+		cpuText = "   0 00:00:00.00"
+	case !ok:
 		cpuText = "****************"
 	}
 

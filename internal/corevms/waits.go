@@ -108,7 +108,13 @@ func (env *Environment) waitOnFlag(efn uint32, over func() bool) error {
 // when vax.process.scheduler is on.
 func (sys *System) InstallScheduler(e *cpu.Engine) {
 	sys.engine = e
-	sys.lastCharge = sys.Clock()
+
+	// The console gives the System the engine's busy-time meter when it
+	// sets its clock; a System that has none yet (a test's) gets e's.
+	if sys.BusyTime == nil {
+		sys.SetBusyTime(e.BusyTime)
+	}
+
 	e.SetScheduler(sys, sys.ProcessSettings.Preempt.Modes())
 }
 

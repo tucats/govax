@@ -102,7 +102,8 @@ func (sys *System) LendCPU(env *Environment, over func() bool, deadline uint64) 
 // HostIdle is the console's idle time: wait blocks in the host, process
 // 1's DCL waiting for a terminal line while every other process waits
 // (docs/planning/PHASE-51, subtask 4). As with the scheduler's own idling
-// (idle.go), the time it takes is no process's CPU time. In
+// (idle.go), the time it takes is no process's CPU time: the busy-time
+// meter is paused over it. In
 // quantum-clock mode, where emulated time counts instructions and so
 // stands still meanwhile, the clock is moved on by the host time wait
 // took, but no further than the next timer of any process, so that a
@@ -112,7 +113,9 @@ func (sys *System) LendCPU(env *Environment, over func() bool, deadline uint64) 
 // the time (pollQueueTimer), so a batch job held until a time that has
 // come starts while process 1 waits alone.
 func (sys *System) HostIdle(e *cpu.Engine, wait func()) {
-	sys.accountTime()
+	if e != nil {
+		defer e.PauseBusy()()
+	}
 
 	start := time.Now()
 
@@ -122,8 +125,6 @@ func (sys *System) HostIdle(e *cpu.Engine, wait func()) {
 		elapsed := uint64(time.Since(start) / (time.Second / vmsdef.TicksPerSecond))
 		e.IdleUntil(min(t, e.SystemTime()+elapsed), 0)
 	}
-
-	sys.lastCharge = sys.Clock()
 
 	sys.pollQueueTimer()
 }

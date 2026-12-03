@@ -112,11 +112,10 @@ func (sys *System) idle(e *cpu.Engine) (sched.Handle, bool) {
 			fmt.Fprintf(sys.cpu.DebugWriter(), "DEBUG(PROCESS): IDLE for %d ms\n", (max(t, now)-now)/10_000)
 		}
 
-		sys.accountTime()
-
+		// The idle time is the null process's: IdleUntil's jump moves the
+		// system time alone, and its sleep pauses the busy-time meter.
 		reached := e.IdleUntil(t, idleWaitLimit)
-		sys.lastCharge = sys.Clock() // the idle time is nobody's
-		
+
 		sys.pollEvents()
 
 		if h, ok := sys.sched.Reschedule(); ok {
@@ -160,7 +159,7 @@ func (sys *System) idle(e *cpu.Engine) (sched.Handle, bool) {
 // hostWait waits in the host, up to idleWaitLimit, while a process waits
 // for the host's time and no other can run, testing the waits every
 // hostWaitPoll, and returns the process that can run when one can. The
-// time is nobody's. In quantum-clock mode the emulated clock is moved on
+// time is the null process's. In quantum-clock mode the emulated clock is moved on
 // by the host's time, no further than the next timer, as HostIdle moves
 // it, and stays where it is with no timer pending, as it does while
 // process 1 waits alone. It returns false at once when no process waits
@@ -170,8 +169,9 @@ func (sys *System) hostWait(e *cpu.Engine) (sched.Handle, bool) {
 		return 0, false
 	}
 
-	sys.accountTime()
-	defer func() { sys.lastCharge = sys.Clock() }()
+	if e != nil {
+		defer e.PauseBusy()()
+	}
 
 	start := time.Now()
 	from := uint64(0)

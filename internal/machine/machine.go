@@ -540,6 +540,11 @@ func (m *Machine) newRTL() *corevms.Environment {
 		sys.Clock = m.Engine.SystemTime
 		sys.BootTime = sys.Clock() // $GETSYI's SYI$_BOOTTIME: now, on that clock
 
+		// CPU time is charged from the engine's busy time, which moves
+		// only while instructions run (docs/planning/PHASE-140 - process
+		// accounting.md).
+		sys.SetBusyTime(m.Engine.BusyTime)
+
 		// With vax.process.scheduler on, the System is the engine's
 		// scheduling hook (docs/planning/PHASE-44.md); off, the engine has none
 		// and never pays for one.

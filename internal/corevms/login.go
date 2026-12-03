@@ -194,6 +194,11 @@ func (env *Environment) LogIn(l *Login) {
 
 	p.LoginTime = l.Time
 	p.LastLogin = l.Previous()
+
+	// The process's accounting begins with its login: what ran in its
+	// context before (the system's boot, in process 1's) isn't the
+	// user's, and CPU time may not exceed the time since the login.
+	env.System.restartAccounting(env)
 }
 
 // Previous is what $GETJPI reports of the account: the logins before

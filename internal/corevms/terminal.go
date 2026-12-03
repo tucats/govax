@@ -258,6 +258,11 @@ func (sys *System) waitForTerminalInput(limit time.Duration) bool {
 		return false
 	}
 
+	// Waiting for someone to type is nobody's busy time.
+	if sys.engine != nil {
+		defer sys.engine.PauseBusy()()
+	}
+
 	for deadline := time.Now().Add(limit); !src.Ready() && time.Now().Before(deadline); {
 		time.Sleep(terminalPoll)
 	}

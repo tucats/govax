@@ -220,9 +220,17 @@ type System struct {
 	// SET DEBUG PROCESS trace notes that only once.
 	idleSpinning bool
 
-	// lastCharge is when CPU time was last charged to the process the
-	// CPU held (showsys.go's accountTime).
-	lastCharge uint64
+	// BusyTime reads the busy-time meter: how long the machine has spent
+	// running instructions, in VMS time units (cpu.Engine.BusyTime). CPU
+	// time is charged from it (showsys.go). Set it with SetBusyTime; nil
+	// in a System with no engine, which charges system time.
+	BusyTime func() uint64
+
+	// lastCharge is the busy time at which CPU time was last charged to
+	// the process the CPU held (showsys.go's accountTime), and
+	// chargedTime everything charged to any process since the boot: the
+	// rest of the uptime is the null process's.
+	lastCharge, chargedTime uint64
 
 	// procs is the process table: every process's Environment by its
 	// PID's index, and which one is current (proctable.go).
@@ -291,6 +299,7 @@ func NewSystem(cpu *registers.CPU, mem *vm.Memory, devices *iodev.DeviceTable, m
 	sys.installReclaimer()
 
 	sys.BootTime = sys.Clock()
+	sys.lastCharge = sys.busyNow()
 	sys.removeStaleMailboxes()
 
 	registerShims(sys.shims)

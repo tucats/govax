@@ -39,6 +39,13 @@ func TestSystemLayout(t *testing.T) {
 			t.Errorf("line %d:\n got %q\nwant %q", i, got[i], want[i])
 		}
 	}
+
+	// A process that has used no CPU time shows a zero delta time, not a
+	// date.
+	zero := strings.Replace(want[2], "00:00:00.01", "00:00:00.00", 1)
+	if got := systemLine(0x101, "SWAPPER", "HIB", 16, 0, 0, 0, 0); got != zero {
+		t.Errorf("no CPU time:\n got %q\nwant %q", got, zero)
+	}
 }
 
 // TestSystemReport: govax's SHOW SYSTEM lists its processes with their
@@ -71,20 +78,150 @@ func TestSystemReport(t *testing.T) {
 	}
 }
 
-// TestCPUTime: without the scheduler, process 1 has had the CPU since
-// boot; $GETJPI's JPI$_CPUTIM is in 10ms units.
-func TestCPUTime(t *testing.T) {
-	var now uint64 = 1_000_000_000
+// meteredFixture is a fixture whose system time and busy time the test
+// moves by hand: run moves both (instructions ran), and idle the system
+// time alone (nothing ran).
+func meteredFixture() (env *Environment, run, idle func(hundredths uint64)) {
+	env, _ = fixture()
 
-	env, _ := fixture()
+	now, busy := env.BootTime, uint64(0)
 	env.Clock = func() uint64 { return now }
-	env.BootTime = now - 25*100_000 // 25 hundredths
+	env.SetBusyTime(func() uint64 { return busy })
 
-	if got := env.CPUTime(env); got != 25*100_000 {
-		t.Errorf("CPU time %d, want %d", got, 25*100_000)
+	run = func(h uint64) { now, busy = now+h*cpuQuotaUnit, busy+h*cpuQuotaUnit }
+	idle = func(h uint64) { now += h * cpuQuotaUnit }
+
+	return env, run, idle
+}
+
+// TestCPUTime: a process is charged the busy time that passes while the
+// CPU holds it, and none of the time nothing runs, with the scheduler or
+// without; $GETJPI's JPI$_CPUTIM is in 10ms units.
+func TestCPUTime(t *testing.T) {
+	for _, scheduler := range []bool{false, true} {
+		env, run, idle := meteredFixture()
+		if scheduler {
+			withScheduler(env)
+		}
+
+		idle(300) // the prompt waits
+		run(25)
+		idle(1000)
+
+		if got := env.CPUTime(env); got != 25*cpuQuotaUnit {
+			t.Errorf("scheduler %v: CPU time %d, want %d", scheduler, got, 25*cpuQuotaUnit)
+		}
+
+		if v := jpiItemsByName["JPI$_CPUTIM"](env); v != itemLong(25) {
+			t.Errorf("scheduler %v: JPI$_CPUTIM %+v, want 25", scheduler, v)
+		}
+
+		// CPU time never exceeds the time since the process logged in.
+		if cpu, elapsed := env.CPUTime(env), env.Clock()-env.Process.LoginTime; cpu > elapsed {
+			t.Errorf("scheduler %v: CPU time %d exceeds elapsed time %d", scheduler, cpu, elapsed)
+		}
+	}
+}
+
+// TestNullTime: the time charged to no process is the null process's,
+// and the two together are the uptime; a deleted process's time stays
+// charged; busy time with no process current is the null process's too.
+func TestNullTime(t *testing.T) {
+	env, run, idle := meteredFixture()
+	sys := env.System
+
+	check := func(when string, charged, null uint64) {
+		t.Helper()
+
+		if got := sys.ChargedTime(); got != charged*cpuQuotaUnit {
+			t.Errorf("%s: charged %d, want %d", when, got, charged*cpuQuotaUnit)
+		}
+
+		if got := sys.NullTime(); got != null*cpuQuotaUnit {
+			t.Errorf("%s: null time %d, want %d", when, got, null*cpuQuotaUnit)
+		}
+
+		if up := sys.Clock() - sys.BootTime; sys.ChargedTime()+sys.NullTime() != up {
+			t.Errorf("%s: charged %d and null %d don't add up to the uptime %d",
+				when, sys.ChargedTime(), sys.NullTime(), up)
+		}
 	}
 
-	if v := jpiItemsByName["JPI$_CPUTIM"](env); v != itemLong(25) {
-		t.Errorf("JPI$_CPUTIM %+v, want 25", v)
+	check("at boot", 0, 0)
+
+	run(10)
+	idle(40)
+	check("process 1 ran", 10, 40)
+
+	// A second process runs, and is deleted: its time stays charged.
+	two := newProcess(t, env)
+
+	sys.SetCurrent(two)
+	run(7)
+
+	if got := sys.CPUTime(two); got != 7*cpuQuotaUnit {
+		t.Errorf("process 2's CPU time %d, want %d", got, 7*cpuQuotaUnit)
+	}
+
+	if got := sys.CPUTime(env); got != 10*cpuQuotaUnit {
+		t.Errorf("process 1's CPU time %d after process 2 ran, want %d", got, 10*cpuQuotaUnit)
+	}
+
+	sys.DeleteProcess(two)
+	sys.SetCurrent(env)
+	idle(3)
+	check("process 2 deleted", 17, 43)
+
+	// With no process holding the CPU, what runs is charged to none.
+	sys.SetCurrent(nil)
+	run(5)
+	sys.SetCurrent(env)
+	run(1)
+	check("ran with no process", 18, 48)
+
+	if n := sys.NullProcess(); n.Name != "NULL" || n.PID != 0 || n.Priority != 0 || n.CPUTime != 48*cpuQuotaUnit {
+		t.Errorf("null process %+v, want NULL, PID 0, priority 0, %d", n, 48*cpuQuotaUnit)
+	}
+
+	// The null process isn't in the table: nothing lists or finds it.
+	if _, found := sys.FindProcess(0); found {
+		t.Error("FindProcess(0) found a process, want none")
+	}
+
+	for _, p := range sys.Processes() {
+		if p.Process.PID&pidIndexMask == 0 {
+			t.Errorf("process %08X has the null process's index", p.Process.PID)
+		}
+	}
+}
+
+// TestLoginRestartsAccounting: a process's CPU time starts over at its
+// login, and what it was charged before becomes the null process's: the
+// boot's instructions run in process 1's context before anyone logs in.
+func TestLoginRestartsAccounting(t *testing.T) {
+	env, run, idle := meteredFixture()
+	sys := env.System
+
+	run(45) // the boot
+	idle(5)
+
+	sys.restartAccounting(env)
+
+	if got := sys.CPUTime(env); got != 0 {
+		t.Errorf("CPU time %d after the login, want 0", got)
+	}
+
+	if got := sys.NullTime(); got != 50*cpuQuotaUnit {
+		t.Errorf("null time %d, want the boot's %d", got, 50*cpuQuotaUnit)
+	}
+
+	run(3)
+
+	if got := sys.CPUTime(env); got != 3*cpuQuotaUnit {
+		t.Errorf("CPU time %d, want %d", got, 3*cpuQuotaUnit)
+	}
+
+	if up := sys.Clock() - sys.BootTime; sys.ChargedTime()+sys.NullTime() != up {
+		t.Errorf("charged %d and null %d don't add up to the uptime %d", sys.ChargedTime(), sys.NullTime(), up)
 	}
 }

@@ -54,6 +54,9 @@ func (e *Engine) IdleUntil(t uint64, limit time.Duration) bool {
 		return true
 	}
 
+	// The sleep is nobody's busy time (busy.go).
+	defer e.PauseBusy()()
+
 	wait := time.Duration(t-now) * 100 // VMS time is in 100ns units
 	reached := wait <= limit
 

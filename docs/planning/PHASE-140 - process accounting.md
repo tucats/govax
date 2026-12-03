@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
 is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. Subtask 1 is done; see
+(decisions 4, 6, and 10) and approved the plan. Subtasks 1 and 2 are done; see
 "Where things stand".
 
 ## Goal
@@ -191,7 +191,7 @@ One commit each, tested, then stop for review.
    `BeginRun`'s start, a new `EndRun` at each run's exit (the six sites in
    A.5), and `PauseBusy`/resume. The host clock is injectable for tests.
    Tests: both modes, nested pauses, a run that ends by an error.
-2. **Charging and the null record** (`internal/corevms`). `accountTime` on
+2. **Charging and the null record** (`internal/corevms`) (done 2026-12-03). `accountTime` on
    the meter; the total charged, kept across process deletion; the null
    record and `NullTime`; the scheduler-off path; the four `lastCharge`
    resets removed. Find and fix A.3's 40 ms. Tests: `TestCPUTime` rewritten;
@@ -245,9 +245,47 @@ One commit each, tested, then stop for review.
   `SetHardwareClock` picks the mode. Nothing reads the meter yet:
   `accountTime` still charges system time (subtask 2), and no host wait is
   paused over (subtask 3). Tests: `busy_test.go`.
+- **2026-12-03, subtask 2.** `accountTime` charges busy time, not system
+  time: `System.BusyTime`, which the machine sets to the engine's meter
+  beside `Clock` (`SetBusyTime`); a System with no meter (a test's, with no
+  engine) charges system time as before. The scheduler-off special case
+  ("the clock less the boot time") is gone. `chargedTime` totals what
+  every process was charged, deleted ones included; `NullTime` is the
+  uptime less that, and `NullProcess` the record (NULL, PID 0, priority 0).
+  The null process is in no table, so nothing lists or finds it.
+  - `SetCurrent`, the first process's creation, and a process's removal
+    charge the time up to that moment first, so a change of the current
+    process can't move time between processes.
+  - The four `lastCharge` resets are gone. Three were host waits, now
+    pauses of the meter, done here and not in subtask 3 so that no commit
+    charges them: `Engine.IdleUntil`'s sleep, `hostWait`, `HostIdle`, and
+    `waitForTerminalInput`. Subtask 3 has the rest of A.5.
+  - **A.3's 40 ms** were the boot's instructions. They run in process 1's
+    context before anyone logs in, and its login time is noted after
+    them, so CPU time exceeded elapsed time. `LogIn` now restarts the
+    process's accounting (`restartAccounting`): what it was charged before
+    becomes the null process's (decision 7). Seen on the way and not
+    looked into: those 45 instructions ticked the quantum clock 45 times,
+    not twice, so the boot runs at a millisecond an instruction; subtask
+    7's exact figures will show the rate a program gets.
+  - Found and fixed: SHOW SYSTEM showed a CPU time of zero as
+    `17-NOV-1858 00:00:00.00` (a zero delta time has no negative form). It
+    never came up while process 1 was charged from the boot.
+  - Measured again (A.3's session, two seconds at the prompt): hardware
+    clock, CPU 0.00 and elapsed 1.99; quantum clock, 0.00 and 0.00.
+  - VAX-VMS-INTERNALS.md's scheduling step 1 says busy time now. Tests:
+    `TestCPUTime` (rewritten, both with and without the scheduler),
+    `TestNullTime`, `TestLoginRestartsAccounting`, `TestSystemLayout`'s
+    zero line.
 
 ## Where things stand
 
-Subtask 1 is done: the meter exists and nothing reads it, so every figure
-is as before. Next is subtask 2. Open: the cause of the quantum clock's
-40 ms (subtask 2).
+Subtasks 1 and 2 are done. Process 1 is no longer charged for the prompt's
+wait, for commands run in Go, or for the boot, in either mode, and the null
+process's time is kept (nothing shows it yet: subtask 5). Next is subtask
+3: the host waits inside a run that are not yet paused over (a terminal
+read that blocks in the host, the debugger's and the assembler's prompts,
+SPAWN/HOST, EDIT's host editor, `XFC$CONSOLE_CMD`).
+
+Open: why the boot's instructions tick a millisecond each on the quantum
+clock (see subtask 2's log).
