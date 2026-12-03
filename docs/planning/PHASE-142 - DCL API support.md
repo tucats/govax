@@ -1,8 +1,12 @@
 # Phase 142 — DCL API support: the CLI$ routines, command tables, and SET COMMAND
 
-**Status:** proposed 2026-12-03, for review. Nothing is implemented. Part A
-is the survey, then the decisions, the subtasks, the probes, and the
-questions for the review.
+**Status:** planned and reviewed 2026-12-03. The author answered the five
+questions ("The review"): `/id=` is refused, not ignored; `/TABLE=file`
+and `/OUTPUT=file` are refused; govax's CLI$ routines come before
+STARLET.OLB's; SET COMMAND may replace or delete a system verb; and the
+`.dcl` dialect takes every CLD feature that doesn't conflict with govax's
+behavior (Decision 3's table). Nothing is implemented. Part A is the
+survey, then the decisions, the subtasks, the probes, and the review.
 
 ## Goal
 
@@ -75,7 +79,7 @@ CLI$ throughout.
 
 ---
 
-# Part A — The survey
+## Part A — The survey
 
 ## A.1 What VMS provides
 
@@ -394,7 +398,7 @@ table** becomes: the system grammar, overlaid by that process's own verbs
 
 ---
 
-# Decisions
+## Decisions
 
 Proposed; each is the author's to change. "Unconfirmed" items are logged
 as such in the progress log until a probe settles them.
@@ -412,11 +416,14 @@ as such in the progress log until a probe settles them.
    and `/DEVTYPE` read the matched keyword's name and look it up in
    `vmsdef` (`DC$_` + name, `DT$_` + name), which corrects the 14 wrong
    disk type codes and the misspelled class (A.3); `internal/io`'s type
-   names are made from the same table. The grammar reader **accepts and
-   ignores** an `/id=` so that a system volume's older CONSOLE.DCL still
-   loads without VAX_SYSGRAMMAR's warning (alternative: refuse it; see
-   the questions). The correction of the DT$ codes is a fidelity fix in
-   scope, logged in DEVIATIONS-RESOLVED.md.
+   names are made from the same table. The grammar reader **refuses** an
+   `/id=` as it refuses any unknown switch (CLI_BADSWITCH; the author,
+   2026-12-03). A system volume's CONSOLE.DCL that govax supplied is
+   replaced by the new one through the volume's manifest; one the user
+   edited no longer parses, so govax warns VAX_SYSGRAMMAR and uses its
+   own copy, as for any bad volume copy, until the user takes the `/id=`
+   clauses out (MANUAL.md says so). The correction of the DT$ codes is a
+   fidelity fix in scope, logged in DEVIATIONS-RESOLVED.md.
 
 3. **One grammar model, two readers.** The CLD reader (new) and the
    `.dcl` reader both build `dcl.Grammar`; one parser and one query layer
@@ -425,8 +432,32 @@ as such in the progress log until a probe settles them.
    change, inheritance, required versus prompted, look-ahead for a
    syntax-changing qualifier), the entry records which rules it follows
    (the CLD reader sets them), so no existing command changes behavior.
-   The `.dcl` dialect gains only `/image=` (the author's request), and
-   switches for other new features only where a govax grammar needs them.
+   The `.dcl` dialect gains every CLD feature that doesn't conflict with
+   govax's behavior (the author, 2026-12-03), each with its model feature
+   in subtasks 3 and 4:
+
+   | CLD | In `.dcl` | Notes |
+   |---|---|---|
+   | IMAGE | verb, syntax `/image="spec"` | the author's request |
+   | LABEL | `/label=` on parameter, qualifier, keyword | the statement's name stays the name |
+   | REQUIRED | `/required` on parameter | `/prompt=` still makes a parameter required, as now, unless `/optional` |
+   | VALUE without REQUIRED | `/optional_value` on a typed qualifier or keyword | a typed qualifier still needs a value without it |
+   | qualifier and keyword DEFAULT (present) | `/present` | `/default=` keeps meaning a default *value*; a bare `/default` is a default of "", as now |
+   | BATCH | `/batch` on qualifier | |
+   | PLACEMENT | `/placement=global \| local \| positional` | positional or local without `/parameter=` applies to every parameter (CLD's); with it, to that one, as now |
+   | NEGATABLE / NONNEGATABLE | `/negatable`, `/nonegatable` | defaults unchanged: a `.dcl` keyword stays negatable unless `/nonegatable` (CLD's keywords are not) |
+   | keyword VALUE(TYPE=, LIST, REQUIRED, DEFAULT=) | `/type=`, `/list`, `/required`, `/default=` on keyword | the keyword then takes a typed value; `/value` keeps its meaning (the value goes to the syntax's first parameter) |
+   | DISALLOW expressions, keyword and definition paths | `disallow` takes the full expression | `a and b` and `any2(...)` read as today; `noX` stays `NEG X` |
+   | DEFINE SYNTAX inheritance, positions kept across a keyword's syntax change, NOPARAMETERS, NOQUALIFIERS, NODISALLOWS | `syntax name/inherit`, and statements `noparameters`, `noqualifiers`, `nodisallows` | opt-in: a syntax without `/inherit` keeps govax's rules (restarted parameters, no inheritance, the look-ahead for a syntax-changing qualifier), which console.dcl's SET and SHOW depend on |
+   | `$DATETIME`, `$DELTATIME`, `$QUOTED_STRING`, `$PARENTHESIZED_VALUE`, `$NUMBER` | the same names | `$number` takes CLD's radixes; `$integer` unchanged |
+   | `$EXPRESSION` (DCL's, evaluated) | `$dcl_expression` | `$expression` is the console's address text and keeps that meaning |
+   | verb SYNONYM | `/alias=` | already there |
+
+   Not taken into `.dcl`: ROUTINE, MODULE, and IDENT, which mean
+   something only in a table a program links (`.dcl` grammars are the
+   console's, debugger's, and AUTHORIZE's, run by Go); and parameter names
+   P1–P8 as the only names, which would break every `.dcl` grammar's
+   named parameters (a `.dcl` parameter's name is already its label).
 
 4. **Each process keeps its last parse.** DCL stores the `Result` of every
    command it parses (a Go command's too) in the process's DCL, until the
@@ -450,7 +481,8 @@ as such in the progress log until a probe settles them.
    `libinit.mar`) defines the four entries, each a shim stub; their Go
    code is in `internal/librtl`. LINK offers this module **before**
    STARLET.OLB for CLI$DCL_PARSE, CLI$DISPATCH, CLI$GET_VALUE, and
-   CLI$PRESENT, so a user with VMS's libraries still gets govax's
+   CLI$PRESENT (the author, 2026-12-03), so a user with VMS's libraries
+   still gets govax's
    (VMS's would call SYS$CLI with request blocks govax doesn't decode).
    If P1 shows the routines in a shareable image, they become shims at
    that image's offsets instead, as LIBRTL's are. SYS$CLI is unchanged:
@@ -477,13 +509,14 @@ as such in the progress log until a probe settles them.
 
 9. **The process command table is an overlay, not a DCLTABLES image.**
    SET COMMAND (`/REPLACE`) adds or replaces verbs in the process's
-   overlay; `/DELETE=` removes a verb, a system one too (VMS allows it),
-   by a tombstone; `/NOOUTPUT` checks the files and changes nothing;
+   overlay, a system verb too, one in Go included; `/DELETE=` removes a
+   verb, a system one too (VMS allows it; the author agreed, 2026-12-03),
+   by a tombstone, for that process only; `/NOOUTPUT` checks the files and changes nothing;
    `/LISTING` writes the definitions with any messages (format per P5,
    else govax's). Several files and wildcards are taken. LOGOUT drops the
    overlay; a subprocess starts with a copy of its parent's (unconfirmed
    until P5). `/TABLE=file` and `/OUTPUT=file`, which edit table image
-   files, are refused with a message (see the questions); the system-wide
+   files, are refused with a message (the author, 2026-12-03); the system-wide
    way to add a command is CONSOLE.DCL's `/image=` (Decision 10). CDU's
    messages are VMS's texts and codes from P5, kept by hand in `vmsdef`
    as the other utilities' are (`jbcmessages.go`, ...).
@@ -529,21 +562,24 @@ as such in the progress log until a probe settles them.
 
 ---
 
-# Subtasks
+## Subtasks
 
 One commit each, tested (`go build ./...`, `go vet ./...`,
 golangci-lint, the affected packages' tests, the full suite before the
 commit), marked "(done DATE)" here, then stop for review.
 
 1. **Remove `/ID`.** `internal/dcl`: the `ID` fields, `ActiveID`, the
-   handler signature, `parseID`; the reader ignores `/id=`. Every `Bind`
-   call (215, in 20 files), the handlers (29 files), and the tests. The
-   `/id=` clauses out of console.dcl, debug.dcl, authorize.dcl. DEFINE/DEVICE's class and type
+   handler signature, `parseID`; `/id=` refused as an unknown switch
+   (CLI_BADSWITCH), with a test. Every `Bind` call (215, in 20 files),
+   the handlers (29 files), and the tests. The `/id=` clauses out of
+   console.dcl, debug.dcl, authorize.dcl. DEFINE/DEVICE's class and type
    by `vmsdef` name, `internal/io`'s type names from the same table
    (RECMSL → REMCSL, the 14 codes); a test that every `dev_class` and
    `dev_type` keyword has a VMS code. (The grammars are embedded by
-   `go:embed`; nothing to regenerate.) MANUAL.md's mentions of `/id`, if
-   any; the old phase docs keep theirs as history.
+   `go:embed`; nothing to regenerate.) MANUAL.md: a word where it
+   describes the volume's CONSOLE.DCL, that an edited copy with `/id=`
+   clauses is no longer read (VAX_SYSGRAMMAR) until they are taken out;
+   the old phase docs keep their `/id` as history.
 
 2. **The probe, round 1 (written; the author runs it).**
    `testdata/cli142/`: a `gen.go` writing a CLD per area (P2–P9), MACRO
@@ -560,15 +596,22 @@ commit), marked "(done DATE)" here, then stop for review.
    parameter; `Image` and `Routine`; NOPARAMETERS / NOQUALIFIERS /
    NODISALLOWS and syntax inheritance; CLD parameter positions across a
    syntax change; strict left-to-right syntax changes for CLD entries.
-   The parser honors each; the existing grammars' tests all pass
-   unchanged.
+   The parser honors each, and the `.dcl` reader takes each one's switch
+   or statement from Decision 3's table (`/image=`, `/label=`,
+   `/required`, `/optional_value`, `/present`, `/batch`, `/placement=`,
+   `/negatable`, `syntax .../inherit`, `noparameters`, `noqualifiers`,
+   `nodisallows`), each with a test grammar. The existing grammars' tests
+   all pass unchanged.
 
 4. **The model, part 2.** DISALLOW as expression trees (AND, OR, NOT,
    NEG, ANY2, parentheses, keyword and definition paths; the `.dcl`
    pair and `any2` forms become trees); keyword values with their own
    type, list, required, and default; keyword paths in the model; the new
    value types (`$DATETIME`, `$DELTATIME`, `$QUOTED_STRING`,
-   `$PARENTHESIZED_VALUE`, `$NUMBER`'s radixes, DCL `$EXPRESSION`).
+   `$PARENTHESIZED_VALUE`, `$NUMBER`'s radixes, DCL `$EXPRESSION`). In
+   `.dcl`: `disallow`'s full expressions (today's two forms read as
+   before), a keyword's `/type=`, `/list`, `/required`, `/default=`, and
+   the types by Decision 3's names (`$dcl_expression` for DCL's).
 
 5. **The CLD reader.** `dcl.ParseCLD`: MODULE, IDENT, the three DEFINEs and
    every clause; free layout (multi-line, commas or blanks, `!`), quoting
@@ -631,7 +674,7 @@ commit), marked "(done DATE)" here, then stop for review.
 Subtasks 3 and 4 may split again if either outgrows a commit; each half
 must leave the existing grammars' behavior unchanged.
 
-# Probes
+## Probes
 
 `testdata/cli142` (subtask 2), run by the author on the simh VAX. Like
 the earlier probes, its programs are MACRO (the most certain to build on
@@ -642,32 +685,32 @@ and the logs it brings back (`vax/`) are what the replay test
 (A.7); round 2 what round 1 leaves open. VMS's CDU and DCL are asked only
 through their behavior: no table image or CDU code is read.
 
-# Questions for the review
+## The review (2026-12-03)
 
-1. **Stale `/id=`.** Accept and ignore it in `.dcl` files (an older
-   CONSOLE.DCL on a system volume keeps loading), or refuse it as an
-   unknown switch (the volume's copy then falls back to govax's own with
-   VAX_SYSGRAMMAR's warning)? *Proposed: accept and ignore.*
-2. **`SET COMMAND/TABLE=file` and `/OUTPUT=file`.** Refuse them this phase
-   (Decision 9), or give govax a table file format of its own (the
-   normalized CLD text) so that a site can keep a table and load it with
-   `/TABLE=`? *Proposed: refuse; CONSOLE.DCL's `/image=` is the
-   system-wide way.*
-3. **LINK's precedence.** Take govax's CLI$ module before VMS's
-   STARLET.OLB (Decision 6), so the routines work with the author's VMS
-   libraries in `vax.library`? *Proposed: yes.*
-4. **SET COMMAND over govax's own verbs.** Let a process table replace
-   or delete a system verb that is Go code (SET COMMAND/DELETE=DIRECTORY),
-   as VMS lets it? *Proposed: yes, per process.*
-5. **The `.dcl` dialect.** Add only `/image=`, or mirror the CLD clauses
-   in it too? *Proposed: only `/image=`; the CLD reader is the way to
-   write a CLD-style grammar.*
+The author's answers to the five questions the plan asked:
 
-# Where things stand
+1. **A stale `/id=`** (Decision 2): refused, not ignored. (Proposed was
+   to accept and ignore it.)
+2. **`SET COMMAND/TABLE=file` and `/OUTPUT=file`** (Decision 9): refused
+   this phase, as proposed; CONSOLE.DCL's `/image=` is the system-wide
+   way to add a command.
+3. **LINK's precedence** (Decision 6): govax's CLI$ module comes before
+   VMS's STARLET.OLB, as proposed.
+4. **SET COMMAND over govax's own verbs** (Decision 9): a process table
+   may replace or delete a system verb, one in Go too, as on VMS, as
+   proposed.
+5. **The `.dcl` dialect** (Decision 3): it takes every CLD feature that
+   isn't in conflict with govax's behavior, irreconcilably. (Proposed was
+   `/image=` alone.) Decision 3's table says how each is written and what
+   was left out and why; where a CLD rule would change an existing
+   grammar's meaning (syntax inheritance, keyword negation's default,
+   `/default`, `$expression`), the `.dcl` form is opt-in or named apart.
 
-Planned; awaiting review.
+## Where things stand
 
-# Progress log
+Planned and reviewed; subtask 1 is next.
+
+## Progress log
 
 - **2026-12-03.** Survey and plan written at the author's request: the
   CDU manual (6.0) and the Utility Routines manual (7.3-1) read; the
@@ -675,3 +718,7 @@ Planned; awaiting review.
   machinery surveyed; the `/ID` uses found by an AST scan and a
   cross-check of `Result.Int` (A.3), which turned up DEFINE/DEVICE's wrong
   DT$ codes.
+- **2026-12-03.** Reviewed by the author ("The review"): Decisions 2, 3,
+  6, and 9 updated with the answers; Decision 3 now lists the CLD features
+  the `.dcl` dialect takes, which subtasks 3 and 4 add with their model
+  features.
