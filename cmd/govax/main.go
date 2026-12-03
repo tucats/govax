@@ -34,6 +34,7 @@ import (
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
+	"golang.org/x/term"
 )
 
 // minimumVAXMemory is the minimal machine allocated before STARTUP.COM
@@ -212,6 +213,10 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		c.In = shared
 		rlStdin = shared
 	} else {
+		// Someone at a terminal with no command given: an interactive
+		// console, whose clock is the host's by default (clockdefault.go).
+		defaultHardwareClock(len(args) == 0 && term.IsTerminal(int(os.Stdin.Fd())))
+
 		restoreTerminal, hostMode, vmsMode := vmsTerminalMode(int(os.Stdin.Fd()))
 		defer restoreTerminal()
 

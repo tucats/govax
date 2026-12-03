@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
 is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 5 are done; see
+(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 6 are done; see
 "Where things stand".
 
 ## Goal
@@ -208,7 +208,7 @@ One commit each, tested, then stop for review.
    one gets none.
 5. **Reporting** (done 2026-12-03). `--stats` lines for process and null time; the SET DEBUG
    PROCESS trace's idle line. SHOW SYSTEM does not change (decision 6).
-6. **The console's default clock** (decision 10). `cmd/govax` turns the
+6. **The console's default clock** (decision 10) (done 2026-12-03). `cmd/govax` turns the
    hardware clock on for an interactive console when the key is unset;
    `HELP CONFIGURATION KEYS` and MANUAL.md say so; every test the new
    default reaches sets the key off where it needs the quantum clock.
@@ -370,13 +370,33 @@ One commit each, tested, then stop for review.
   trace's idle line gives the null process's time so far (`IDLE for n ms;
   NULL has had m ms`). SHOW SYSTEM is unchanged (decision 6). Test:
   `TestRun_statsProcessTime` (`cmd/govax`).
+- **2026-12-03, subtask 6.** `defaultHardwareClock`
+  (`cmd/govax/clockdefault.go`): when `vax.hardware.clock` is not set, an
+  interactive console gets `true`, for the run only (`settings.SetDefault`,
+  nothing written to the configuration file). `run` calls it before the
+  machine is made, since the engine reads the key once. "Interactive" is
+  standard input a terminal (`term.IsTerminal`) and no command on the
+  command line: a script, a pipe, a one-shot command, and the subcommands
+  built on one keep the instruction-count clock. A key the configuration
+  sets, either way, is kept.
+  - No test needed the key set off: every test's console reads an
+    injected reader or is built without `cmd/govax`, so none is
+    interactive. `TestRun_scriptKeepsInstructionClock` holds that.
+    `TestDefaultHardwareClock` holds the rule.
+  - By hand, at a pseudo-terminal with the key unset (`SHOW TIME`, two
+    seconds, `LOGOUT/FULL`): CPU 0.00, elapsed 3.81, so the host's clock;
+    the same through a pipe, elapsed 0.00.
+  - MANUAL.md (the key's row and "Time") and `HELP CONFIGURATION KEYS`
+    describe the default.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done. No process is charged for the prompt's wait, a
+Subtasks 1 to 6 are done. No process is charged for the prompt's wait, a
 command run in Go, the boot, the scheduler's idling, a terminal read, or
 a host program, in either mode; processes that run share the time by
-what each ran; and `--stats` shows the null process's time. Next is
-subtask 6: the hardware clock as the interactive console's default.
+what each ran; `--stats` shows the null process's time; and an
+interactive console runs on the host's clock unless the configuration
+says otherwise. Next is subtask 7: the end-to-end tests.
 
-Open, for subtask 7: what a lone $HIBER costs (subtask 3's log).
+Open, for subtask 7: what a lone $HIBER costs (subtask 3's log); the
+subprocess CLI's pause, checked by hand so far (subtask 3's log).

@@ -311,7 +311,11 @@
                                      clock and time-of-year clock from
                                      the host's real time rather than
                                      from instruction counts.  Default
-                                     false.
+                                     true for an interactive console (a
+                                     terminal, with no command on the
+                                     govax command line), otherwise
+                                     false, so that scripts and one-shot
+                                     commands are repeatable.
 
        vax.quantum                   The number of instructions between
                                      clock ticks when vax.hardware.clock

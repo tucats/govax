@@ -795,7 +795,7 @@ system volume](#the-system-volume).
 
 | Key | Meaning | Default |
 | --- | --- | --- |
-| `vax.hardware.clock` | When true, the system time and clock follow the host's real time. When false, time advances with the number of instructions executed, so every run is exactly repeatable. | false |
+| `vax.hardware.clock` | When true, the system time and clock follow the host's real time. When false, time advances with the number of instructions executed, so every run is exactly repeatable. If the key is not set, an interactive console (a terminal, with no command on the `govax` command line) uses the host's time; a script, a pipe, or a one-shot command uses instruction counts. | true at a terminal, otherwise false |
 | `vax.quantum` | In instruction-count mode, the number of instructions between clock ticks. (STARTUP.COM sets it to 1 with `SET QUANTUM 1`, so each instruction takes one emulated millisecond.) | 20 |
 | `vax.runtime.random` | When true, `MTH$RANDOM` takes its numbers from the host's cryptographic generator, so they can't be predicted or repeated. The seed is still rewritten, but its previous value has no effect. When false, each number is computed from the seed by the formula in the VMS manual, so the same seed produces the same sequence on every run. | false |
 
@@ -7030,7 +7030,7 @@ permits.
 
 govax offers a choice of two clocks, selected by `vax.hardware.clock`:
 
-- **Instruction-count time** (the default). Time advances with the
+- **Instruction-count time**. Time advances with the
   number of instructions executed. After the `SET QUANTUM 1` command in
   STARTUP.COM, each instruction takes one emulated millisecond. When
   every process is waiting (for a timer, for example), time advances
@@ -7041,7 +7041,17 @@ govax offers a choice of two clocks, selected by `vax.hardware.clock`:
   same interleaving of processes. The govax tests depend on this
   property.
 - **Host time**. The system time and the VAX interval clock follow the
-  real-time clock of the host.
+  real-time clock of the host. A process's CPU time is the host's time
+  spent executing its instructions; the time at the prompt, and the
+  time govax's own commands take, is charged to no process.
+
+If `vax.hardware.clock` is not set, the clock depends on how govax is
+used. An interactive console (govax started at a terminal with no
+command on its command line) uses host time. A console that reads a
+script or a pipe, a one-shot command such as `govax "RUN PROG"`, and the
+`run`, `macro`, `fortran`, `pli`, `link`, and `library` subcommands use
+instruction-count time, so that their results are repeatable. Set the
+key to choose one clock for every use.
 
 In both modes, the time of day is initialized from the host when govax
 starts.
