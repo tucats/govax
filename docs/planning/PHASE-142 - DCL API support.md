@@ -442,7 +442,8 @@ as such in the progress log until a probe settles them.
    | LABEL | `/label=` on parameter, qualifier, keyword | the statement's name stays the name |
    | REQUIRED | `/required` on parameter | `/prompt=` still makes a parameter required, as now, unless `/optional` |
    | VALUE without REQUIRED | `/optional_value` on a typed qualifier or keyword | a typed qualifier still needs a value without it |
-   | qualifier and keyword DEFAULT (present) | `/present` | `/default=` keeps meaning a default *value*; a bare `/default` is a default of "", as now |
+   | VALUE(DEFAULT=) | `/value_default=` on a qualifier | the value given bare, the qualifier not present by default (subtask 3) |
+   | qualifier, parameter, and keyword DEFAULT (present) | `/present` | `/default=` keeps meaning what it always has here, a qualifier present by default with that value (CLD's DEFAULT and VALUE(DEFAULT=) together) |
    | BATCH | `/batch` on qualifier | |
    | PLACEMENT | `/placement=global \| local \| positional` | positional or local without `/parameter=` applies to every parameter (CLD's); with it, to that one, as now |
    | NEGATABLE / NONNEGATABLE | `/negatable`, `/nonegatable` | defaults unchanged: a `.dcl` keyword stays negatable unless `/nonegatable` (CLD's keywords are not) |
@@ -590,7 +591,7 @@ commit), marked "(done DATE)" here, then stop for review.
    author runs it on VMS 7.1 (and 7.3 where they differ) while subtasks
    3–6, which need few of its answers, go on.
 
-3. **The model, part 1.** Labels; `Required` apart from the prompt;
+3. **The model, part 1** (done 2026-12-03). Labels; `Required` apart from the prompt;
    optional qualifier values; present-by-default qualifiers (DEFAULT,
    BATCH) and keywords; placement GLOBAL / LOCAL / POSITIONAL on any
    parameter; `Image` and `Routine`; NOPARAMETERS / NOQUALIFIERS /
@@ -708,7 +709,7 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 and 2 done (2026-12-03). The probe (`testdata/cli142`) awaits its run on the VAX; subtask 3 is next, and needs few of its answers.
+Subtasks 1 to 3 done (2026-12-03). The probe (`testdata/cli142`) awaits its run on the VAX; subtask 4 is next.
 
 ## Progress log
 
@@ -762,3 +763,34 @@ Subtasks 1 and 2 done (2026-12-03). The probe (`testdata/cli142`) awaits its run
   ABC/X); F$MESSAGE has no text for LINK's NUDFSYMS-style warning status
   (%X10648268); and the spawned subprocess couldn't find `CLI142$DIR`, a
   process logical name SPAWN copies on VMS.
+- **2026-12-03, subtask 3.** The model, part 1 (`internal/dcl`). New
+  fields: `Label` on parameters, qualifiers, and keywords; a parameter's
+  `Required` (the `.dcl` reader sets it for a prompt without `/optional`,
+  as before, or `/required`, and `prompt()` asks with the name when there
+  is no prompt text); `ValueOptional` (`/optional_value`), a bare value
+  being the qualifier's value default, else its type's default keywords
+  (`Keyword.PresentDefault`, `/present` on a keyword), else none;
+  `PresentDefault` on qualifiers and keyword parameters (`/present`,
+  `Defaulted` true); `Batch` (`/batch`), made present by
+  `Result.ApplyBatchDefaults`, which the caller, knowing the mode, calls;
+  `Placement` (`/placement=global|local|positional` without
+  `/parameter=`): an entry's local and positional qualifiers are each
+  parameter value's (`Entry.elementQualifiers`, through `readItems`, now
+  also for a parameter that isn't a list), a local one after the verb is
+  IVQLOC; an entry's `Image` and `Routine`, on `Result` too; `Inherit`,
+  `NoParameters`, `NoQualifiers`, `NoDisallows` (`syntax x/inherit`, and
+  the statements `noparameters`, `noqualifiers`, `nodisallows`). A
+  syntax change to an inheriting syntax goes through `enter`, which
+  merges it with the entry that changed to it (a copy) and keeps the
+  parameter position, so a keyword parameter's syntax repeats P1 and goes
+  on at P2; `syntaxLater`'s look-ahead skips such a syntax. `/default=` on
+  a qualifier keeps meaning present by default with that value
+  (`PresentDefault` with `Default`); `/value_default=`, new, is CLD's
+  VALUE(DEFAULT=) alone. Reading the value of an entry's local or
+  positional qualifier stops at a comma (the element's end); a
+  parameter's own positional qualifiers read theirs as before, so a
+  compiler's `/OBJECT=[1,4]X` is untouched. Unconfirmed until the probe
+  (S06): NOQUALIFIERS here forgets no qualifier given before the change,
+  where the CDU manual's Table 1-2 says they are "ignored". Tests:
+  `cldmodel_test.go`, every feature through a `.dcl` grammar; the
+  existing grammars' tests unchanged.

@@ -55,6 +55,15 @@ type Keyword struct {
 	Name   string
 	Syntax string // target Entry name, or "" for no redirect
 
+	// Label is the name a program asks about the keyword by (CLD's LABEL
+	// clause, the grammar's /label=); "" means its name.
+	Label string
+
+	// PresentDefault marks a default keyword (CLD's KEYWORD ... DEFAULT,
+	// the grammar's /present): the value of an entity of its type given
+	// without one, and of one present by default (PresentDefault there).
+	PresentDefault bool
+
 	// NoNegate means the keyword can't be given with a NO prefix.
 	NoNegate bool
 
@@ -125,6 +134,21 @@ type Parameter struct {
 	Default    *Value
 	Qualifiers []*Qualifier
 
+	// Label is the name a program asks about the parameter by (CLD's
+	// LABEL clause, the grammar's /label=); "" means its name.
+	Label string
+
+	// Required marks a parameter the command must have. The grammar's
+	// reader sets it for a parameter with a /prompt= and no /optional, as
+	// govax's grammars always meant, or with /required; CLD's sets it from
+	// VALUE(REQUIRED), apart from PROMPT.
+	Required bool
+
+	// PresentDefault marks a keyword parameter present by default (CLD's
+	// PARAMETER ... DEFAULT, the grammar's /present): left out, its value
+	// is its type's default keywords.
+	PresentDefault bool
+
 	// List marks a parameter declared with /list: it accepts a
 	// comma-separated list of values ("A,B", "A, B", or quoted elements
 	// that themselves contain commas), read back with Result.List.
@@ -158,10 +182,19 @@ type Parameter struct {
 	typeRef *Type // resolved by validate()
 }
 
-// required reports whether this parameter must be supplied, matching
-// DCLprompt's DCL_REQ side effect: a parameter becomes required exactly when
-// its grammar statement carries a /prompt= clause.
-func (p *Parameter) required() bool { return p.Prompt != "" && !p.Optional }
+// required reports whether this parameter must be supplied (Required).
+func (p *Parameter) required() bool { return p.Required }
+
+// prompt is the text DCL asks for the parameter with: its /prompt=, or
+// its name when it has none (CLD: "If you do not specify a prompt string
+// and a required parameter is missing, DCL uses the parameter name").
+func (p *Parameter) prompt() string {
+	if p.Prompt != "" {
+		return p.Prompt
+	}
+
+	return p.Name
+}
 
 // qualifier resolves name (an unambiguous prefix, "NO"-negation allowed)
 // against this parameter's own private qualifier list — the parameter-scoped
@@ -232,8 +265,59 @@ type Qualifier struct {
 	// is read back through Result.Items.
 	Positional bool
 
+	// Placement is where an entry's own qualifier may stand (CLD's
+	// PLACEMENT clause, the grammar's /placement= without /parameter=):
+	// PlaceGlobal anywhere, for the whole command; PlaceLocal only after
+	// a parameter's value, for that value; PlacePositional either, for
+	// the whole command after the verb and for the value after one. A
+	// local or positional qualifier after a value goes into that value's
+	// own Result (Result.Items).
+	Placement Placement
+
+	// Label is the name a program asks about the qualifier by (CLD's
+	// LABEL clause, the grammar's /label=); "" means its name.
+	Label string
+
+	// ValueOptional marks a typed qualifier whose value may be left out
+	// (CLD's VALUE without REQUIRED, the grammar's /optional_value): given
+	// bare, it is present with its default value if it has one, else with
+	// its type's default keywords, else with none.
+	ValueOptional bool
+
+	// PresentDefault marks a qualifier present by default (CLD's DEFAULT
+	// clause, the grammar's /present, and /default=, which gives the value
+	// too); Batch one present by default in a batch job only (CLD's BATCH
+	// clause, the grammar's /batch: Result.ApplyBatchDefaults).
+	PresentDefault bool
+	Batch          bool
+
 	typeRef  *Type      // resolved by validate()
 	aliasRef *Qualifier // resolved by validate()
+}
+
+// Placement is where a qualifier may stand on the command line.
+type Placement int
+
+// The placements (CLD's PLACEMENT clause).
+const (
+	PlaceGlobal Placement = iota
+	PlaceLocal
+	PlacePositional
+)
+
+// elementQualifiers are the qualifiers a parameter's values may each carry:
+// the parameter's own positional ones (/parameter=) and the entry's local
+// and positional ones.
+func (e *Entry) elementQualifiers(p *Parameter) []*Qualifier {
+	out := p.positional()
+
+	for _, q := range e.Qualifiers {
+		if q.Placement != PlaceGlobal {
+			out = append(out, q)
+		}
+	}
+
+	return out
 }
 
 // hasValue reports whether this qualifier expects a "=value" suffix: any
@@ -284,7 +368,64 @@ type Entry struct {
 	Disallows  []*Disallow
 	Synonyms   []*Synonym
 
+	// Image is the image the command runs once parsed (CLD's IMAGE
+	// clause, the grammar's /image=), and Routine the routine
+	// CLI$DISPATCH calls (CLD's ROUTINE clause). A syntax that has none
+	// keeps its verb's (Inherit).
+	Image   string
+	Routine string
+
+	// Inherit marks a syntax that follows CLD's rules for a syntax change
+	// (the CLD reader's every syntax, the grammar's /inherit): it keeps the
+	// parameters, qualifiers, and disallows of the entry that changed to
+	// it unless it gives its own or says NoParameters, NoQualifiers, or
+	// NoDisallows; the parameters already filled count toward its own, so
+	// its P2 follows the command's P1; and the parser changes to it only
+	// on reaching the entity that names it, not looking ahead on the line
+	// as it does for a govax syntax (syntaxLater). A syntax without it
+	// starts afresh: its parameters from its first, its own qualifiers
+	// only.
+	Inherit      bool
+	NoParameters bool
+	NoQualifiers bool
+	NoDisallows  bool
+
 	aliasRef *Entry // resolved by validate()
+}
+
+// enter is the entry the parser goes on in when it changes from "from" to
+// the syntax "to", with nextParam, the next parameter it fills: to itself
+// and 0 for a govax syntax; for an Inherit one, to merged with what it
+// keeps of from (a copy: the grammar's own entries never change), and
+// nextParam as it was.
+func enter(from, to *Entry, nextParam int) (*Entry, int) {
+	if !to.Inherit {
+		return to, 0
+	}
+
+	merged := *to
+
+	if len(to.Parameters) == 0 && !to.NoParameters {
+		merged.Parameters = from.Parameters
+	}
+
+	if len(to.Qualifiers) == 0 && !to.NoQualifiers {
+		merged.Qualifiers, merged.Synonyms = from.Qualifiers, from.Synonyms
+	}
+
+	if len(to.Disallows) == 0 && !to.NoDisallows {
+		merged.Disallows = from.Disallows
+	}
+
+	if merged.Image == "" {
+		merged.Image = from.Image
+	}
+
+	if merged.Routine == "" {
+		merged.Routine = from.Routine
+	}
+
+	return &merged, nextParam
 }
 
 func (e *Entry) qualifier(name string) (q *Qualifier, negated bool, err error) {

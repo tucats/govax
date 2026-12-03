@@ -16,6 +16,18 @@ type Result struct {
 	Verb   string // the top-level verb name, before any /syntax= or keyword redirect
 	Active string // the final active entry name (verb or a redirected-to syntax)
 
+	// Image and Routine are the active entry's (Entry.Image, Entry.Routine:
+	// a syntax that inherits keeps its verb's): the image DCL runs for the
+	// command, and the routine CLI$DISPATCH calls.
+	Image   string
+	Routine string
+
+	// entry is the active entry as the parse ended in it (merged with what
+	// an Inherit syntax keeps), and g its grammar, for what is decided
+	// after the parse (ApplyBatchDefaults, missingOptional).
+	entry *Entry
+	g     *Grammar
+
 	values map[string]*matchedValue
 
 	// paramValues holds the results of parameter-scoped qualifiers (Phase
@@ -401,7 +413,7 @@ func (g *Grammar) ParsePrompting(line string, ask func(prompt string) (reply str
 		// is asked for too, an empty reply leaving it out.
 		if missing == nil && err == nil && asked && ask != nil {
 			if p := g.missingOptional(r); p != nil {
-				text, ok := ask("_" + p.Prompt + ": ")
+				text, ok := ask("_" + p.prompt() + ": ")
 				if !ok {
 					return nil, ErrCanceled
 				}
@@ -414,14 +426,14 @@ func (g *Grammar) ParsePrompting(line string, ask func(prompt string) (reply str
 			}
 		}
 
-		if missing == nil || missing.Prompt == "" || ask == nil {
+		if missing == nil || ask == nil {
 			return r, err
 		}
 
 		reply := ""
 
 		for reply == "" {
-			text, ok := ask("_" + missing.Prompt + ": ")
+			text, ok := ask("_" + missing.prompt() + ": ")
 			if !ok {
 				return nil, ErrCanceled
 			}
@@ -437,8 +449,8 @@ func (g *Grammar) ParsePrompting(line string, ask func(prompt string) (reply str
 // missingOptional is the first /optional parameter of r's command that it
 // doesn't have, or nil.
 func (g *Grammar) missingOptional(r *Result) *Parameter {
-	e, ok := g.entries[upcase(r.Active)]
-	if !ok {
+	e := r.entry
+	if e == nil {
 		return nil
 	}
 
@@ -572,7 +584,7 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 			continue
 		}
 
-		if p.List && (p.Joinable || len(p.positional()) > 0) {
+		if (p.List && p.Joinable) || len(active.elementQualifiers(p)) > 0 {
 			var (
 				vals  []Value
 				items []*Result
@@ -583,7 +595,12 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 				return nil, nil, err
 			}
 
-			r.setList(p.Name, vals)
+			if p.List {
+				r.setList(p.Name, vals)
+			} else {
+				r.set(p.Name, false, vals[0])
+			}
+
 			r.items[p.Name] = items
 			lastParam = p
 			nextParam++
@@ -647,8 +664,11 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 
 		nextParam++
 
-		if redirect != "" {
-			active = g.entries[redirect]
+		if target := g.entries[redirect]; target != nil && target.Inherit {
+			// A CLD-style syntax goes on from the parameter after this one.
+			active, nextParam = enter(active, target, nextParam)
+		} else if redirect != "" {
+			active = target
 			nextParam = 0
 			lastParam = nil
 
@@ -662,13 +682,100 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 		}
 	}
 
+	r.entry, r.g = active, g
+
 	if missing, err := g.checkRequirements(active, r); err != nil {
 		return nil, missing, err
 	}
 
 	r.Active = active.Name
+	r.Image, r.Routine = active.Image, active.Routine
 
 	return r, nil, nil
+}
+
+// changeTo is parseQualifier's change from active to the syntax target:
+// the entry to go on in, its next parameter, and the last parameter
+// filled, which a CLD-style syntax (Inherit) keeps and a govax one
+// forgets.
+func changeTo(active, target *Entry, nextParam int, lastParam *Parameter) (*Entry, int, *Parameter) {
+	next, np := enter(active, target, nextParam)
+	if !target.Inherit {
+		lastParam = nil
+	}
+
+	return next, np, lastParam
+}
+
+// defaultKeywords are the default keywords of the keyword type typeName
+// (Keyword.PresentDefault), as values: an entity's value when it is given
+// without one, or present by default.
+func (g *Grammar) defaultKeywords(typeName string) []Value {
+	t := g.types[upcase(typeName)]
+	if t == nil {
+		return nil
+	}
+
+	var vals []Value
+
+	for _, k := range t.Keywords {
+		if k.PresentDefault {
+			vals = append(vals, Value{IsString: true, IsKeyword: true, Str: k.Name})
+		}
+	}
+
+	return vals
+}
+
+// bareValues are the values a qualifier given without "=value" takes when
+// its value is optional (ValueOptional): its default value, else its
+// keyword type's default keywords, else none (nil).
+func (g *Grammar) bareValues(q *Qualifier) []Value {
+	if q.Default != nil {
+		return []Value{*q.Default}
+	}
+
+	if q.Type == TypeKeyword {
+		return g.defaultKeywords(q.TypeName)
+	}
+
+	return nil
+}
+
+// setBare records q, given (or present by default) without a value, in r
+// (in scope's Result when it is a parameter's): with bareValues, or as
+// present with no value.
+func (g *Grammar) setBare(r *Result, scope *Parameter, q *Qualifier, negated bool) {
+	vals := g.bareValues(q)
+
+	switch {
+	case scope != nil && vals == nil:
+		r.markParamPresent(scope.Name, q.Name, negated)
+	case scope != nil:
+		r.setParamList(scope.Name, q.Name, negated, vals)
+	case vals == nil:
+		r.markPresent(q.Name, negated)
+	default:
+		r.setList(q.Name, vals)
+		r.values[upcase(q.Name)].negated = negated
+	}
+}
+
+// ApplyBatchDefaults makes each qualifier of the command's that is present
+// by default in a batch job (Qualifier.Batch, CLD's BATCH clause) and that
+// the command doesn't give present, defaulted, as DCL does for a command a
+// batch job runs. The caller, which knows the process's mode, calls it.
+func (r *Result) ApplyBatchDefaults() {
+	if r.entry == nil || r.g == nil {
+		return
+	}
+
+	for _, q := range r.entry.Qualifiers {
+		if q.Batch && q.aliasRef == nil && !r.Present(q.Name) {
+			r.g.setBare(r, nil, q, false)
+			r.values[upcase(q.Name)].defaulted = true
+		}
+	}
 }
 
 // parseQualifier consumes one "/name" or "/name=value" qualifier (rest
@@ -736,6 +843,12 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 		return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_NONEGATE, q.Name)
 	}
 
+	// A local qualifier stands only after a parameter's value, where
+	// readItems takes it; anywhere else it is out of place.
+	if q.Placement == PlaceLocal && scopeParam == nil {
+		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_IVQLOC, q.Name)
+	}
+
 	if q.aliasRef != nil {
 		q = q.aliasRef
 	}
@@ -797,7 +910,9 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 				return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, q.Syntax)
 			}
 
-			return target, 0, nil, rem, nil
+			next, np, lp := changeTo(active, target, nextParam, lastParam)
+
+			return next, np, lp, rem, nil
 		}
 
 		return active, nextParam, lastParam, rem, nil
@@ -834,7 +949,9 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 				return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, q.Syntax)
 			}
 
-			return target, 0, nil, rest, nil
+			next, np, lp := changeTo(active, target, nextParam, lastParam)
+
+			return next, np, lp, rest, nil
 		}
 
 		return active, nextParam, lastParam, rest, nil
@@ -858,6 +975,26 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 				r.markParamPresent(scopeParam.Name, q.Name, true)
 			} else {
 				r.markPresent(q.Name, true)
+			}
+
+			return active, nextParam, lastParam, rest, nil
+		}
+
+		// One whose value may be left out is present without it, with its
+		// type's default keywords if it has them, and may still change
+		// the syntax.
+		if q.ValueOptional {
+			g.setBare(r, scopeParam, q, false)
+
+			if q.Syntax != "" {
+				target, ok := g.entries[q.Syntax]
+				if !ok {
+					return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, q.Syntax)
+				}
+
+				next, np, lp := changeTo(active, target, nextParam, lastParam)
+
+				return next, np, lp, rest, nil
 			}
 
 			return active, nextParam, lastParam, rest, nil
@@ -896,7 +1033,9 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 			return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, redirect)
 		}
 
-		return target, 0, nil, rest, nil
+		next, np, lp := changeTo(active, target, nextParam, lastParam)
+
+		return next, np, lp, rest, nil
 	}
 
 	return active, nextParam, lastParam, rest, nil
@@ -1030,9 +1169,22 @@ func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error
 			continue
 		}
 
-		if !r.Present(q.Name) && q.Default != nil {
-			r.set(q.Name, false, *q.Default)
+		if !r.Present(q.Name) && q.PresentDefault {
+			g.setBare(r, nil, q, false)
 			r.values[q.Name].defaulted = true
+		}
+	}
+
+	// A keyword parameter present by default has its type's default
+	// keywords.
+	for _, p := range active.Parameters {
+		if r.Present(p.Name) || !p.PresentDefault || p.Type != TypeKeyword {
+			continue
+		}
+
+		if vals := g.defaultKeywords(p.TypeName); vals != nil {
+			r.setList(p.Name, vals)
+			r.values[p.Name].defaulted = true
 		}
 	}
 
@@ -1045,7 +1197,7 @@ func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error
 				continue
 			}
 
-			if !r.ParamPresent(p.Name, q.Name) && q.Default != nil {
+			if !r.ParamPresent(p.Name, q.Name) && q.PresentDefault && q.Default != nil {
 				r.setParam(p.Name, q.Name, false, *q.Default)
 				r.paramValues[upcase(p.Name)][upcase(q.Name)].defaulted = true
 			}
@@ -1179,6 +1331,11 @@ func (g *Grammar) syntaxLater(r *Result, verb *Entry, line string) (*Entry, stri
 		target, ok := g.entries[q.Syntax]
 		if !ok {
 			return nil, "", false
+		}
+
+		// A CLD-style syntax is changed to only where the line names it.
+		if target.Inherit {
+			continue
 		}
 
 		r.markPresent(q.Name, false)
@@ -1391,12 +1548,24 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 	)
 
 	orig := s
-	positional := p.positional()
+	positional := active.elementQualifiers(p)
 
 	for {
 		s = strings.TrimLeft(s, " \t")
 
-		tok, rem, err := readListElement(s, false)
+		// A parameter that isn't a list has one value, read as any
+		// single value is; a list's elements end at a comma too.
+		var (
+			tok, rem string
+			err      error
+		)
+
+		if p.List {
+			tok, rem, err = readListElement(s, false)
+		} else {
+			tok, rem, err = readTypedValue(s, p.Type, p.Separator)
+		}
+
 		if err != nil {
 			return nil, nil, "", err
 		}
@@ -1462,7 +1631,7 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 		after := strings.TrimLeft(rem, " \t")
 		item.joined = p.Joinable && strings.HasPrefix(after, "+")
 
-		if !strings.HasPrefix(after, ",") && !item.joined {
+		if !p.List || !strings.HasPrefix(after, ",") && !item.joined {
 			vals, err := g.resolveList(p.Type, p.TypeName, tokens)
 			if err != nil {
 				return nil, nil, "", badParameter(err, p.Name)
@@ -1491,6 +1660,8 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 		case negated:
 			// A /NO form takes no value (parseQualifier).
 			item.markPresent(q.Name, true)
+		case q.ValueOptional:
+			g.setBare(item, nil, q, false)
 		default:
 			return "", vmserrors.NewSegment(vmserrors.CLI_VALREQ, q.Name)
 		}
@@ -1535,7 +1706,17 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 		return rem, nil
 	}
 
-	token, rem, err := readTypedValue(rest[1:], q.Type, 0)
+	// An entry's local or positional qualifier's value ends at a comma
+	// too, which ends the element it follows ("X/LP=V1,W"), as CLD's
+	// placements have it. A parameter's own (/parameter=) reads its value
+	// as any other, so a file specification's "[1,4]" stays whole there
+	// (FORTRAN A/OBJECT=...).
+	read := readListElement
+	if q.Positional {
+		read = func(s string, _ bool) (string, string, error) { return readTypedValue(s, q.Type, 0) }
+	}
+
+	token, rem, err := read(rest[1:], false)
 	if err != nil {
 		return "", err
 	}

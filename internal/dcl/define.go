@@ -19,8 +19,10 @@ import (
 //
 // The dialect supports "grammar", "verb", "syntax",
 // "type", "keyword", "qualifier, "parameter", "disallow", and
-// "synonym" statements. It supports "!" for line comments, and "-"
-// as a line-continutation operator.
+// "synonym" statements, and in a verb or syntax "noparameters",
+// "noqualifiers", and "nodisallows" (CLD's NOPARAMETERS, NOQUALIFIERS,
+// NODISALLOWS, which matter to a syntax with /inherit). It supports "!"
+// for line comments, and "-" as a line-continutation operator.
 func ParseGrammar(text string) (*Grammar, error) {
 	var (
 		g       *Grammar
@@ -72,6 +74,17 @@ func ParseGrammar(text string) (*Grammar, error) {
 				case nonegatableTOKEN:
 					kw.NoNegate = true
 
+				case negatableTOKEN:
+					// A keyword here is negatable unless /nonegatable says
+					// otherwise; /negatable says so (CLD's default is the
+					// other way).
+
+				case labelTOKEN:
+					kw.Label = upcase(v)
+
+				case presentTOKEN:
+					kw.PresentDefault = true
+
 				case valueTOKEN:
 					kw.Value = true
 
@@ -100,6 +113,16 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 				case assignmentTOKEN:
 					e.Assignment = upcase(v)
+
+				case imageTOKEN:
+					e.Image = v
+
+				case inheritTOKEN:
+					if e.IsVerb {
+						err = fmt.Errorf("verb %s: /inherit is a syntax's", e.Name)
+					}
+
+					e.Inherit = true
 
 				default:
 					err = vmserrors.New(vmserrors.CLI_BADSWITCH, directive, k)
@@ -130,10 +153,12 @@ func ParseGrammar(text string) (*Grammar, error) {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
-			p := &Parameter{Name: upcase(name)}
+			p := &Parameter{Name: upcase(name), Label: upcase(switches[labelTOKEN])}
 			if err := applyValueSwitches(switches, &p.Type, &p.TypeName, &p.Default); err != nil {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
+
+			_, p.PresentDefault = switches[presentTOKEN]
 
 			if prompt, ok := switches[promptTOKEN]; ok {
 				p.Prompt = prompt
@@ -143,6 +168,12 @@ func ParseGrammar(text string) (*Grammar, error) {
 			_, p.Joinable = switches[joinableTOKEN]
 			_, p.Single = switches[singleTOKEN]
 			_, p.Optional = switches[optionalTOKEN]
+
+			// A parameter with a prompt is required unless /optional, as
+			// govax's grammars have always had it; /required makes one
+			// without a prompt required too (asked for by its name).
+			_, required := switches[requiredTOKEN]
+			p.Required = required || p.Prompt != "" && !p.Optional
 
 			if sep, ok := switches[separatorTOKEN]; ok {
 				if len(sep) != 1 {
@@ -165,10 +196,30 @@ func ParseGrammar(text string) (*Grammar, error) {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
-			q := &Qualifier{Name: upcase(name)}
+			q := &Qualifier{Name: upcase(name), Label: upcase(switches[labelTOKEN])}
 			if err := applyValueSwitches(switches, &q.Type, &q.TypeName, &q.Default); err != nil {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
+
+			// /default= is a default value and presence by default, as it
+			// always was here; /value_default= the value alone (CLD's
+			// VALUE(DEFAULT=)), used when the qualifier is given bare.
+			q.PresentDefault = q.Default != nil
+
+			if v, ok := switches[valueDefaultTOKEN]; ok {
+				if q.Default != nil {
+					err := fmt.Errorf("qualifier %s: /default= and /value_default= together", q.Name)
+
+					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				}
+
+				q.Default = defaultValue(v)
+			}
+
+			_, present := switches[presentTOKEN]
+			_, q.Batch = switches[batchTOKEN]
+			_, q.ValueOptional = switches[optionalValueTOKEN]
+			q.PresentDefault = q.PresentDefault || present
 
 			if syn, ok := switches[syntaxTOKEN]; ok {
 				q.Syntax = upcase(syn)
@@ -185,13 +236,18 @@ func ParseGrammar(text string) (*Grammar, error) {
 			_, q.List = switches[listTOKEN]
 
 			if placement, ok := switches[placementTOKEN]; ok {
-				if upcase(placement) != positionalTOKEN {
-					err := fmt.Errorf("qualifier %s: placement %q isn't supported", q.Name, placement)
+				switch upcase(placement) {
+				case positionalTOKEN:
+					q.Placement = PlacePositional
+				case localTOKEN:
+					q.Placement = PlaceLocal
+				case globalTOKEN:
+					q.Placement = PlaceGlobal
+				default:
+					err := fmt.Errorf("qualifier %s: placement %q isn't GLOBAL, LOCAL, or POSITIONAL", q.Name, placement)
 
 					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 				}
-
-				q.Positional = true
 			}
 
 			// /parameter=<name> is the opt-in marker for a Phase 23
@@ -208,6 +264,23 @@ func ParseGrammar(text string) (*Grammar, error) {
 			// statement without meaning to scope it to that parameter, so
 			// mere adjacency can't be the signal.
 			if paramName, ok := switches[parameterTOKEN]; ok {
+				// A parameter's own qualifier stands after its values: a
+				// positional one is each element's (Positional), any other
+				// the parameter's.
+				switch q.Placement {
+				case PlacePositional:
+					q.Positional = true
+				case PlaceLocal:
+				default:
+					if _, given := switches[placementTOKEN]; given {
+						err := fmt.Errorf("qualifier %s: a parameter's qualifier can't be GLOBAL", q.Name)
+
+						return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					}
+				}
+
+				q.Placement = PlaceGlobal
+
 				target := findParameter(cur, upcase(paramName))
 				if target == nil {
 					err := vmserrors.New(vmserrors.CLI_PARAMNOTFOUND, q.Name, upcase(paramName))
@@ -223,12 +296,6 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 				target.Qualifiers = append(target.Qualifiers, q)
 			} else {
-				if q.Positional {
-					err := fmt.Errorf("positional qualifier %s needs /parameter=", q.Name)
-
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
-				}
-
 				cur.Qualifiers = append(cur.Qualifiers, q)
 			}
 
@@ -243,6 +310,20 @@ func ParseGrammar(text string) (*Grammar, error) {
 			}
 
 			cur.Disallows = append(cur.Disallows, d...)
+
+		case noParametersTOKEN, noQualifiersTOKEN, noDisallowsTOKEN:
+			if cur == nil {
+				return nil, vmserrors.New(vmserrors.CLI_OUTSIDE, lineNo+1, directive, "a VERB/SYNTAX")
+			}
+
+			switch directive {
+			case noParametersTOKEN:
+				cur.NoParameters = true
+			case noQualifiersTOKEN:
+				cur.NoQualifiers = true
+			default:
+				cur.NoDisallows = true
+			}
 
 		case synonymTOKEN:
 			if cur == nil {
@@ -424,11 +505,13 @@ func splitUnquoted(s string, sep byte) ([]string, error) {
 var (
 	parameterSwitches = []string{
 		typeTOKEN, defaultTOKEN, promptTOKEN, listTOKEN, joinableTOKEN,
-		singleTOKEN, optionalTOKEN, separatorTOKEN,
+		singleTOKEN, optionalTOKEN, separatorTOKEN, labelTOKEN, requiredTOKEN,
+		presentTOKEN,
 	}
 	qualifierSwitches = []string{
 		typeTOKEN, defaultTOKEN, syntaxTOKEN, aliasTOKEN, nonegatableTOKEN,
-		listTOKEN, placementTOKEN, parameterTOKEN,
+		listTOKEN, placementTOKEN, parameterTOKEN, labelTOKEN, presentTOKEN,
+		batchTOKEN, optionalValueTOKEN, valueDefaultTOKEN, negatableTOKEN,
 	}
 )
 
@@ -512,14 +595,20 @@ func applyValueSwitches(switches map[string]string, typ *ValueType, typeName *st
 	}
 
 	if d, ok := switches[defaultTOKEN]; ok {
-		if n, err := strconv.ParseInt(d, 10, 64); err == nil {
-			*def = &Value{Int: n}
-		} else {
-			*def = &Value{IsString: true, Str: d}
-		}
+		*def = defaultValue(d)
 	}
 
 	return nil
+}
+
+// defaultValue is a /default= (or /value_default=) text as a value: an
+// integer if it reads as one, else a string.
+func defaultValue(d string) *Value {
+	if n, err := strconv.ParseInt(d, 10, 64); err == nil {
+		return &Value{Int: n}
+	}
+
+	return &Value{IsString: true, Str: d}
 }
 
 // parseDisallow parses a DISALLOW expression: "Q1 AND Q2", or CDU's
