@@ -353,9 +353,39 @@ The rules, the same in every entry:
   `TestSelectionSubmit`. HELP: `/CONFIRM` in the eight commands'
   entries.
 
+- **2026-12-03:** Subtask 9, the probe written (`testdata/sel139`, its
+  README; not yet run on the VAX). `gen.go` writes SEL139.COM (157 cases:
+  DIRECTORY, TYPE, SHOW SECURITY, DELETE, PURGE, COPY, RENAME, SET FILE
+  and SET SECURITY, SUBMIT on a queue of its own, a file the process may
+  not read, and SEARCH, APPEND, and SET DIRECTORY for subtasks 10–12),
+  SEL139B.COM (the files, made again before each case that changes them),
+  and SEL139T.COM (18 `/CONFIRM` cases at the terminal, each preceded by
+  the answers to type). VMS 7.1 can't set a creation, revision, or backup
+  date by command, so the files are made during the run in two groups a
+  WAIT apart, the times between kept as marks (`TA` to `TD`) that the
+  cases give `/SINCE` and `/BEFORE`; a revision date by writing after
+  TB, backup dates by BACKUP/RECORD after TC, expiration dates (1990 and
+  2030) by SET FILE/EXPIRATION_DATE after TD. Each build logs every
+  file's owner and four dates. `TestSel139Probe` (console) rehearses
+  both procedures on govax to their ends. Found in the rehearsal: on
+  govax's deterministic clock (the default), F$TIME stands still during
+  WAIT (WAIT moves the quantum clock only as far as the next timer)
+  while RMS dates files by the host's time, so a mark taken between two
+  files isn't between their dates; the rehearsal runs on
+  `vax.hardware.clock`. govax also lacks BACKUP/RECORD, SET
+  FILE/EXPIRATION_DATE, and DIRECTORY/DATE's keyword values, which the
+  probe uses (messages in the rehearsal), and F$MESSAGE has no text for
+  SUBMIT's CREJOB status.
+
 ## Where things stand
 
-- Subtask 9 next: the probe.
+- Subtask 9: the probe is written and rehearsed; next, the VAX run
+  (README's steps), then an oracle test replaying `vax/sel139.log`
+  (normalizing the marks' times) and the findings applied.
+- For the replay, govax needs what the build uses: BACKUP/RECORD and
+  SET FILE/EXPIRATION_DATE (or the test sets those dates itself), and
+  the clock question settled (the author's call): F$TIME on the
+  deterministic clock against RMS's host-time file dates.
 - For the probe (subtask 9): whether `/VERSIONS` counts the versions
   the selection left out, and whether PURGE's `/KEEP` does; the
   messages when nothing is selected (SET's included: govax's OPENOUT
