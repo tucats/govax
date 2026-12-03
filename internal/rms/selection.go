@@ -2,6 +2,7 @@ package rms
 
 import (
 	"io/fs"
+	"slices"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -63,6 +64,14 @@ type FileSelection struct {
 	// selection takes, just before the command acts on it; nil when not
 	// given.
 	Confirm *Confirmer
+
+	// NeverSetBefore is BACKUP's rule for a date never set (a file never
+	// backed up, one with no expiration date): it is before every time,
+	// so /BEFORE takes it and /SINCE doesn't (System Management
+	// Utilities Reference Manual, BACKUP/BACKUP). Without it, the DCL
+	// commands' rule: /SINCE and /BEFORE never take such a file (VMS
+	// 7.1, testdata/sel139's D07, D09, X11).
+	NeverSetBefore bool
 }
 
 // SelectFile is what a FileSelection needs to know of one file: its name
@@ -105,11 +114,10 @@ func (sel FileSelection) Excludes(f SelectFile) bool {
 // names it, its owner is /BY_OWNER's, and the date Date picks is on or
 // after /SINCE and before /BEFORE.
 //
-// A date never set is 0, earlier than any time, so a file never backed
-// up is "before" every time and "since" none, as BACKUP's manual says of
-// /BACKUP (System Management Utilities Reference Manual, BACKUP/BACKUP),
-// and a file with no expiration date likewise for /EXPIRED (unconfirmed
-// for the DCL commands: the phase's probe).
+// A date never set (0) is taken by neither /SINCE nor /BEFORE, as VMS
+// 7.1's DCL commands did with a file never backed up or with no
+// expiration date; with NeverSetBefore, BACKUP's rule, it is before every
+// time instead.
 func (sel FileSelection) Selects(f SelectFile) bool {
 	if sel.Excludes(f) {
 		return false
@@ -120,6 +128,10 @@ func (sel FileSelection) Selects(f SelectFile) bool {
 	}
 
 	date := f.date(sel.Date)
+
+	if date == 0 && (sel.Since != 0 || sel.Before != 0) {
+		return sel.NeverSetBefore && sel.Since == 0
+	}
 
 	if sel.Since != 0 && date < sel.Since {
 		return false
@@ -258,6 +270,14 @@ const Ellipsis = "\x00"
 
 // ParseNamePattern parses one /EXCLUDE (or /SELECT) value.
 func ParseNamePattern(text string) NamePattern {
+	return ParseNamePatternIn(text, nil)
+}
+
+// ParseNamePatternIn is ParseNamePattern with a relative directory,
+// "[.SUB]" or "[-]", taken from base, the default directory's components:
+// VMS 7.1's DIRECTORY/EXCLUDE=[.SUB]*.* in [SEL139W] left out
+// [SEL139W.SUB] (testdata/sel139's D47).
+func ParseNamePatternIn(text string, base []string) NamePattern {
 	text = strings.ToUpper(strings.TrimSpace(text))
 
 	// A device names nothing a pattern matches.
@@ -268,7 +288,7 @@ func ParseNamePattern(text string) NamePattern {
 	var p NamePattern
 
 	if dir, rest, ok := SplitDirectory(text); ok {
-		p.dirs = DirectoryComponents(dir)
+		p.dirs = relativeComponents(dir, base)
 		text = rest
 	} else {
 		p.anyDir = true
@@ -320,6 +340,24 @@ func DirectoryComponents(dir string) []string {
 	}
 
 	return out
+}
+
+// relativeComponents is a directory's components, a relative one
+// (".SUB", "-", "-.X") made from base's: each leading "-" goes up a
+// level, and a leading "." goes down from there.
+func relativeComponents(dir string, base []string) []string {
+	if dir == "" || (dir[0] != '.' && dir[0] != '-') {
+		return DirectoryComponents(dir)
+	}
+
+	comps := slices.Clone(base)
+
+	for strings.HasPrefix(dir, "-") {
+		dir = strings.TrimPrefix(dir[1:], ".")
+		comps = comps[:max(0, len(comps)-1)]
+	}
+
+	return append(comps, DirectoryComponents(dir)...)
 }
 
 // orStar is s, or "*" when it's empty.

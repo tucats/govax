@@ -71,8 +71,12 @@ var selectionDates = []struct {
 // selectionQualifiers reads the file selection qualifiers in scope q,
 // the date kind defaultDate when none is given (rms.DateCreated for the
 // DCL commands, rms.DateModified for BACKUP). Two date kinds are
-// CLI-F-BADQUALIFIERCOMBO, as two of BACKUP's were (what VMS says is
-// unconfirmed: the phase's probe).
+// CLI-F-CONFQUAL, as VMS 7.1's DCL commands said (testdata/sel139's
+// D50, D51); for a DCL command, a date kind with neither /SINCE nor
+// /BEFORE is CLI-F-QUALMISS (D11, D12, D25; /CREATED alone wasn't asked,
+// and is taken alike). BACKUP's default, /MODIFIED, makes its date kinds
+// meaningful alone, and its manual says nothing of QUALMISS, so BACKUP is
+// left as it was.
 func selectionQualifiers(q qualifierScope, defaultDate rms.DateKind) (dclcmd.SelectionQualifiers, error) {
 	sel := dclcmd.SelectionQualifiers{
 		Exclude: q.list("EXCLUDE"),
@@ -101,10 +105,14 @@ func selectionQualifiers(q qualifierScope, defaultDate rms.DateKind) (dclcmd.Sel
 		}
 
 		if chosen != "" {
-			return sel, vmserrors.New(vmserrors.CLI_BADQUALIFIERCOMBO, "/"+chosen, "/"+d.name)
+			return sel, vmserrors.Utility(vmserrors.CLI_CONFQUAL)
 		}
 
 		chosen, sel.Date = d.name, d.kind
+	}
+
+	if chosen != "" && defaultDate == rms.DateCreated && sel.Since == "" && sel.Before == "" {
+		return sel, vmserrors.Utility(vmserrors.CLI_QUALMISS, "/BEFORE or /SINCE")
 	}
 
 	return sel, nil

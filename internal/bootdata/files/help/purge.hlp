@@ -19,17 +19,18 @@
 2 Description
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the versions
-   found, and PURGE looks only at those: /KEEP counts the versions
-   selected, and a version left out is never deleted.  PURGE/BEFORE=TODAY
-   keeps the newest version created before today and deletes the older
-   ones, whatever was created today.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose which versions PURGE may
+   delete, and a version left out is never deleted.  /KEEP counts the
+   newest version of each name, whether selected or not, and the older
+   versions selected: PURGE/KEEP=2/BEFORE=TODAY keeps the newest version
+   and the newest one created before today, and deletes the older ones
+   created before today.  Versions are deleted newest first.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date.  A file never backed
-   up is before every time and since none.
+   /BEFORE and /SINCE test each file's backup date; one of them must be
+   given.  A file never backed up is selected by neither.
 
 /BEFORE
 
@@ -77,8 +78,8 @@
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date.  A file with
-   none is before every time and since none.
+   /BEFORE and /SINCE test each file's expiration date; one of them must
+   be given.  A file with none is selected by neither.
 
 /KEEP
 
@@ -99,7 +100,8 @@
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified.
+   /BEFORE and /SINCE test the date each file was last modified; one of
+   them must be given.
 
 /SINCE
 

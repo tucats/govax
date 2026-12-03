@@ -265,6 +265,14 @@ question again (K01). The `/LOG` line comes before the next question, and
    search reached the file through checked directories, and
    `selectMatches` is in `TestNoUncheckedAccess`'s list). Its log replayed by an oracle
    test.
+    The work it set (the author, 2026-12-03, approved as proposed):
+    - **9a** the selection's rules (B.2): dates never set, QUALMISS,
+      CONFQUAL, negation, CLI-F-NOSUCHID, INVQUAVAL, a relative
+      `/EXCLUDE` directory, PURGE's counting (done 2026-12-03).
+    - **9b** nothing selected (B.3).
+    - **9c** `/CONFIRM`'s questions and answers (B.4).
+    - **9d** SET FILE/EXPIRATION_DATE and BACKUP/RECORD.
+    - **9e** the oracle test, and DEVIATIONS.md entries for B.5.
 10. **SEARCH**, 11. **SET DIRECTORY**, 12. **APPEND**.
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
@@ -481,6 +489,29 @@ question again (K01). The `/LOG` line comes before the next question, and
   written from them: the rules (B.2), nothing selected (B.3), `/CONFIRM`
   (B.4), and what else was seen (B.5), each against the rehearsal's govax.
   Thirteen points differ; the work to match them is proposed as 9a–9e.
+
+- **2026-12-03:** Subtask 9a, B.2's rules. `rms`: `Selects` takes a
+  date never set by neither `/SINCE` nor `/BEFORE`, and
+  `FileSelection.NeverSetBefore` keeps BACKUP's rule (its `saveFilter`
+  sets it); `ParseNamePatternIn`, a relative `/EXCLUDE` directory
+  (`[.SUB]`, `[-]`) made from the default directory's; PURGE's
+  `purgeVersions` counts as VMS did (the newest always, older versions
+  only if selected) and deletes newest first, asking DELETE's question.
+  `vmserrors`: CLI_CONFQUAL, CLI_QUALMISS, CLI_NOSUCHID, CLI_INVQUAVAL,
+  CLI_INVALANS (govax's numbers; VMS's CLI$_ values aren't in the
+  definitions but CONFQUAL's), and `Utility`, a CLI message shown as a
+  utility signals it, `%CLI-F-`, where DCL shows its own as `%DCL-`.
+  The console: two date kinds CONFQUAL, a date kind without a time
+  QUALMISS (the DCL commands; BACKUP, whose default is `/MODIFIED`, as
+  it was). `dclcmd.FileSelection`: a bad owner CLI-F-NOSUCHID, an
+  `/EXCLUDE` with a device CLI-F-INVQUAVAL. The grammar: the selection
+  qualifiers negatable (`/NOSINCE`), but SET FILE's `/BACKUP`, whose
+  `/NOBACKUP` is SET FILE's own. HELP: the date kinds' entries (one of
+  `/BEFORE`, `/SINCE` needed; a date never set selected by neither) and
+  PURGE's Description. Tests: `TestFileSelectionSelects`,
+  `TestNamePatternRelative`, `TestPurgeSelected` (rms);
+  `TestFileSelection` (dclcmd); the console's selection tests (CONFQUAL,
+  QUALMISS, INVQUAVAL, NOSUCHID, `/NOSINCE`, PURGE/CONFIRM).
 
 ## Where things stand
 

@@ -266,6 +266,13 @@ const (
 	// docs/planning/PHASE-132 - PLI compiler usability.md: the PLI
 	// command's keyword qualifiers.
 	cliPliKeyword
+
+	// docs/planning/PHASE-139 - file selection qualifiers.md's Part B.
+	cliConfQual
+	cliQualMiss
+	cliNoSuchID
+	cliInvQuaVal
+	cliInvalAns
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -699,6 +706,21 @@ const (
 	// CLI_PLIKEYWORD refuses a PLI whose /SHOW (or another qualifier
 	// taking keywords) has a keyword that isn't one, the text saying which.
 	CLI_PLIKEYWORD = CLIFacility<<FacilityPosition | cliPliKeyword<<MessagePosition | StatusError
+
+	// The file selection qualifiers' messages, as VMS 7.1's DCL commands
+	// gave them (testdata/sel139, docs/planning/PHASE-139 - file
+	// selection qualifiers.md's Part B), severe: CLI_CONFQUAL two of
+	// /CREATED, /MODIFIED, /EXPIRED, /BACKUP; CLI_QUALMISS one of them
+	// with neither /SINCE nor /BEFORE, the segment the qualifiers
+	// missing; CLI_NOSUCHID a /BY_OWNER that names no identifier;
+	// CLI_INVQUAVAL a qualifier's value it can't take (/EXCLUDE with a
+	// device), the value and the qualifier. CLI_INVALANS, a warning, is
+	// /CONFIRM's answer that isn't one.
+	CLI_CONFQUAL  = CLIFacility<<FacilityPosition | cliConfQual<<MessagePosition | StatusSevere
+	CLI_QUALMISS  = CLIFacility<<FacilityPosition | cliQualMiss<<MessagePosition | StatusSevere
+	CLI_NOSUCHID  = CLIFacility<<FacilityPosition | cliNoSuchID<<MessagePosition | StatusSevere
+	CLI_INVQUAVAL = CLIFacility<<FacilityPosition | cliInvQuaVal<<MessagePosition | StatusSevere
+	CLI_INVALANS  = CLIFacility<<FacilityPosition | cliInvalAns<<MessagePosition | StatusWarning
 )
 
 func init() {
@@ -885,5 +907,10 @@ func init() {
 	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the output file !S would replace the PL/I source; name another with !S")
 	DefineMessage(CLI_PLIKEYWORD, CLIFacility, "PLIKEYWORD", "!S")
 	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")
+	DefineMessage(CLI_CONFQUAL, CLIFacility, "CONFQUAL", "conflicting qualifiers")
+	DefineMessage(CLI_QUALMISS, CLIFacility, "QUALMISS", "qualifier, !S, missing from command line")
+	DefineMessage(CLI_NOSUCHID, CLIFacility, "NOSUCHID", "unknown rights identifier")
+	DefineMessage(CLI_INVQUAVAL, CLIFacility, "INVQUAVAL", "value '!S' invalid for /!S qualifier")
+	DefineMessage(CLI_INVALANS, CLIFacility, "INVALANS", "!S is an invalid answer")
 	DefineMessage(CLI_BADLIMIT, CLIFacility, "BADLIMIT", "Invalid /LIMIT value !D (must be at least 1; DELETE NAME;* removes every version)")
 }

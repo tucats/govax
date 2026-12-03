@@ -39,8 +39,8 @@
 
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date.  A file never backed
-   up is before every time and since none.
+   /BEFORE and /SINCE test each file's backup date; one of them must be
+   given.  A file never backed up is selected by neither.
 
 /BEFORE
 
@@ -76,8 +76,8 @@
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date.  A file with
-   none is before every time and since none.
+   /BEFORE and /SINCE test each file's expiration date; one of them must
+   be given.  A file with none is selected by neither.
 
 /FILE
 
@@ -98,7 +98,8 @@
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified.
+   /BEFORE and /SINCE test the date each file was last modified; one of
+   them must be given.
 
 /OUTPUT
 

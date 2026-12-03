@@ -101,18 +101,22 @@ func TestBackupCommandParse(t *testing.T) {
 		t.Errorf("/COMPARE: %+v", cmd)
 	}
 
-	// Two of one kind's qualifiers.
-	for _, line := range []string{
-		"BACKUP X.BCK/SAVE_SET [R7]/NEW_VERSION/OVERLAY",
-		"BACKUP [B69]*.*/SINCE=TODAY/CREATED/MODIFIED X.BCK/SAVE_SET",
+	// Two of one kind's qualifiers: BACKUP's own, and two date kinds
+	// (the file selection's CONFQUAL).
+	for line, want := range map[string]uint32{
+		"BACKUP X.BCK/SAVE_SET [R7]/NEW_VERSION/OVERLAY":              vmserrors.CLI_BADQUALIFIERCOMBO,
+		"BACKUP [B69]*.*/SINCE=TODAY/CREATED/MODIFIED X.BCK/SAVE_SET": vmserrors.CLI_CONFQUAL,
 	} {
 		r, err := g.Parse(line)
 		if err != nil {
 			t.Fatalf("Parse(%q): %v", line, err)
 		}
 
-		if _, err := backupCommand(r, line); !errors.Is(err, vmserrors.New(vmserrors.CLI_BADQUALIFIERCOMBO)) {
-			t.Errorf("%s: %v, want BADQUALIFIERCOMBO", line, err)
+		_, err = backupCommand(r, line)
+
+		var cond vmserrors.ConditionError
+		if !errors.Is(err, vmserrors.New(want)) && !(errors.As(err, &cond) && cond.Status == want) {
+			t.Errorf("%s: %v, want %s", line, err, vmserrors.MessageNames[want])
 		}
 	}
 

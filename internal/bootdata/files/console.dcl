@@ -431,18 +431,18 @@ grammar console
                         /type=$any
             ! The file selection qualifiers (docs/planning/PHASE-139 - file
             ! selection qualifiers.md): which of the files found are taken.
-            qualifier   exclude/id=2777/nonegatable -
+            qualifier   exclude/id=2777 -
                         /type=$string/list
-            qualifier   since/id=2778/nonegatable -
+            qualifier   since/id=2778 -
                         /type=$string/default=TODAY
-            qualifier   before/id=2779/nonegatable -
+            qualifier   before/id=2779 -
                         /type=$string/default=TODAY
-            qualifier   by_owner/id=2780/nonegatable -
+            qualifier   by_owner/id=2780 -
                         /type=$uic/default=""
-            qualifier   backup/id=2781/nonegatable
-            qualifier   created/id=2782/nonegatable
-            qualifier   expired/id=2783/nonegatable
-            qualifier   modified/id=2784/nonegatable
+            qualifier   backup/id=2781
+            qualifier   created/id=2782
+            qualifier   expired/id=2783
+            qualifier   modified/id=2784
         syntax          show_acl/id=2775
             parameter   file/id=2776                -
                         /type=$string/single        -
@@ -613,18 +613,18 @@ grammar console
                     /default=""
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=915/nonegatable -
+        qualifier   exclude/id=915 -
                     /type=$string/list
-        qualifier   since/id=916/nonegatable -
+        qualifier   since/id=916 -
                     /type=$string/default=TODAY
-        qualifier   before/id=917/nonegatable -
+        qualifier   before/id=917 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=918/nonegatable -
+        qualifier   by_owner/id=918 -
                     /type=$uic/default=""
-        qualifier   backup/id=919/nonegatable
-        qualifier   created/id=920/nonegatable
-        qualifier   expired/id=921/nonegatable
-        qualifier   modified/id=922/nonegatable
+        qualifier   backup/id=919
+        qualifier   created/id=920
+        qualifier   expired/id=921
+        qualifier   modified/id=922
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -655,18 +655,18 @@ grammar console
                     /type=$string/list
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=1105/nonegatable -
+        qualifier   exclude/id=1105 -
                     /type=$string/list
-        qualifier   since/id=1106/nonegatable -
+        qualifier   since/id=1106 -
                     /type=$string/default=TODAY
-        qualifier   before/id=1107/nonegatable -
+        qualifier   before/id=1107 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1108/nonegatable -
+        qualifier   by_owner/id=1108 -
                     /type=$uic/default=""
-        qualifier   backup/id=1109/nonegatable
-        qualifier   created/id=1110/nonegatable
-        qualifier   expired/id=1111/nonegatable
-        qualifier   modified/id=1112/nonegatable
+        qualifier   backup/id=1109
+        qualifier   created/id=1110
+        qualifier   expired/id=1111
+        qualifier   modified/id=1112
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=1113
 
@@ -777,18 +777,18 @@ grammar console
         qualifier   log/id=1153
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=1154/nonegatable -
+        qualifier   exclude/id=1154 -
                     /type=$string/list
-        qualifier   since/id=1155/nonegatable -
+        qualifier   since/id=1155 -
                     /type=$string/default=TODAY
-        qualifier   before/id=1156/nonegatable -
+        qualifier   before/id=1156 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1157/nonegatable -
+        qualifier   by_owner/id=1157 -
                     /type=$uic/default=""
-        qualifier   backup/id=1158/nonegatable
-        qualifier   created/id=1159/nonegatable
-        qualifier   expired/id=1160/nonegatable
-        qualifier   modified/id=1161/nonegatable
+        qualifier   backup/id=1158
+        qualifier   created/id=1159
+        qualifier   expired/id=1160
+        qualifier   modified/id=1161
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=1162
 
@@ -884,18 +884,18 @@ grammar console
         qualifier   host/id=1203
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=1204/nonegatable -
+        qualifier   exclude/id=1204 -
                     /type=$string/list
-        qualifier   since/id=1205/nonegatable -
+        qualifier   since/id=1205 -
                     /type=$string/default=TODAY
-        qualifier   before/id=1206/nonegatable -
+        qualifier   before/id=1206 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1207/nonegatable -
+        qualifier   by_owner/id=1207 -
                     /type=$uic/default=""
-        qualifier   backup/id=1208/nonegatable
-        qualifier   created/id=1209/nonegatable
-        qualifier   expired/id=1210/nonegatable
-        qualifier   modified/id=1211/nonegatable
+        qualifier   backup/id=1208
+        qualifier   created/id=1209
+        qualifier   expired/id=1210
+        qualifier   modified/id=1211
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=1212
 
@@ -972,18 +972,18 @@ grammar console
                     /type=$integer
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the input files are taken.
-        qualifier   exclude/id=1273/nonegatable -
+        qualifier   exclude/id=1273 -
                     /type=$string/list
-        qualifier   since/id=1274/nonegatable -
+        qualifier   since/id=1274 -
                     /type=$string/default=TODAY
-        qualifier   before/id=1275/nonegatable -
+        qualifier   before/id=1275 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1276/nonegatable -
+        qualifier   by_owner/id=1276 -
                     /type=$uic/default=""
-        qualifier   backup/id=1277/nonegatable
-        qualifier   created/id=1278/nonegatable
-        qualifier   expired/id=1279/nonegatable
-        qualifier   modified/id=1280/nonegatable
+        qualifier   backup/id=1277
+        qualifier   created/id=1278
+        qualifier   expired/id=1279
+        qualifier   modified/id=1280
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=1281
         disallow    crlf and lf
@@ -1494,18 +1494,18 @@ grammar console
         qualifier   new_version/id=1454
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the input files are taken.
-        qualifier   exclude/id=1455/nonegatable -
+        qualifier   exclude/id=1455 -
                     /type=$string/list
-        qualifier   since/id=1456/nonegatable -
+        qualifier   since/id=1456 -
                     /type=$string/default=TODAY
-        qualifier   before/id=1457/nonegatable -
+        qualifier   before/id=1457 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1458/nonegatable -
+        qualifier   by_owner/id=1458 -
                     /type=$uic/default=""
-        qualifier   backup/id=1459/nonegatable
-        qualifier   created/id=1460/nonegatable
-        qualifier   expired/id=1461/nonegatable
-        qualifier   modified/id=1462/nonegatable
+        qualifier   backup/id=1459
+        qualifier   created/id=1460
+        qualifier   expired/id=1461
+        qualifier   modified/id=1462
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=1463
 
@@ -1686,18 +1686,18 @@ grammar console
         qualifier   delete/id=3131
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files the job runs.
-        qualifier   exclude/id=3132/nonegatable -
+        qualifier   exclude/id=3132 -
                     /type=$string/list
-        qualifier   since/id=3133/nonegatable -
+        qualifier   since/id=3133 -
                     /type=$string/default=TODAY
-        qualifier   before/id=3134/nonegatable -
+        qualifier   before/id=3134 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=3135/nonegatable -
+        qualifier   by_owner/id=3135 -
                     /type=$uic/default=""
-        qualifier   backup/id=3136/nonegatable
-        qualifier   created/id=3137/nonegatable
-        qualifier   expired/id=3138/nonegatable
-        qualifier   modified/id=3139/nonegatable
+        qualifier   backup/id=3136
+        qualifier   created/id=3137
+        qualifier   expired/id=3138
+        qualifier   modified/id=3139
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=3152
 
@@ -2123,18 +2123,18 @@ grammar console
                     /type=$any
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files are changed.
-        qualifier   exclude/id=2742/nonegatable -
+        qualifier   exclude/id=2742 -
                     /type=$string/list
-        qualifier   since/id=2745/nonegatable -
+        qualifier   since/id=2745 -
                     /type=$string/default=TODAY
-        qualifier   before/id=2746/nonegatable -
+        qualifier   before/id=2746 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=2743/nonegatable -
+        qualifier   by_owner/id=2743 -
                     /type=$uic/default=""
-        qualifier   backup/id=2747/nonegatable
-        qualifier   created/id=2748/nonegatable
-        qualifier   expired/id=2749/nonegatable
-        qualifier   modified/id=2785/nonegatable
+        qualifier   backup/id=2747
+        qualifier   created/id=2748
+        qualifier   expired/id=2749
+        qualifier   modified/id=2785
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=2788
 
@@ -2153,17 +2153,17 @@ grammar console
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md), all but /EXPIRED, as the DCL
         ! Dictionary gives SET FILE: which of the files are changed.
-        qualifier   exclude/id=2755/nonegatable -
+        qualifier   exclude/id=2755 -
                     /type=$string/list
-        qualifier   since/id=2756/nonegatable -
+        qualifier   since/id=2756 -
                     /type=$string/default=TODAY
-        qualifier   before/id=2757/nonegatable -
+        qualifier   before/id=2757 -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=2758/nonegatable -
+        qualifier   by_owner/id=2758 -
                     /type=$uic/default=""
         qualifier   backup/id=2759/nonegatable
-        qualifier   created/id=2786/nonegatable
-        qualifier   modified/id=2787/nonegatable
+        qualifier   created/id=2786
+        qualifier   modified/id=2787
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=2789
 

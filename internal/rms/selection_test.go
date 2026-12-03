@@ -53,6 +53,31 @@ func TestNamePattern(t *testing.T) {
 	}
 }
 
+// TestNamePatternRelative: a relative directory is the default
+// directory's, as VMS 7.1's /EXCLUDE=[.SUB] was (testdata/sel139's D47).
+func TestNamePatternRelative(t *testing.T) {
+	base := []string{"W", "X"}
+
+	cases := []struct {
+		pattern string
+		dirs    []string
+		want    bool
+	}{
+		{"[.SUB]*.*", []string{"W", "X", "SUB"}, true},
+		{"[.SUB]*.*", []string{"SUB"}, false},
+		{"[-]*.*", []string{"W"}, true},
+		{"[-.Y]*.*", []string{"W", "Y"}, true},
+		{"[-.-]*.*", nil, true},
+		{"[A]*.*", []string{"A"}, true},
+	}
+
+	for _, tc := range cases {
+		if _, got := ParseNamePatternIn(tc.pattern, base).Match(tc.dirs, "F", "TXT", "1"); got != tc.want {
+			t.Errorf("%s against %v: %v, want %v", tc.pattern, tc.dirs, got, tc.want)
+		}
+	}
+}
+
 // splitName is a file's name, NAME.TYP;n, in dirs, as a SelectFile.
 func splitName(dirs []string, file string) SelectFile {
 	f := SelectFile{Dirs: dirs}
@@ -95,8 +120,10 @@ func TestFileSelectionSelects(t *testing.T) {
 		{"modified since", FileSelection{Since: 2500, Date: DateModified}, true},
 		{"modified before", FileSelection{Before: 2500, Date: DateModified}, false},
 		{"backed up between", FileSelection{Since: 1500, Before: 2500, Date: DateBackup}, true},
-		{"never expires, before", FileSelection{Before: 1, Date: DateExpired}, true},
+		{"never expires, before", FileSelection{Before: 1, Date: DateExpired}, false},
 		{"never expires, since", FileSelection{Since: 1, Date: DateExpired}, false},
+		{"never expires, before, BACKUP's rule", FileSelection{Before: 1, Date: DateExpired, NeverSetBefore: true}, true},
+		{"never expires, since, BACKUP's rule", FileSelection{Since: 1, Date: DateExpired, NeverSetBefore: true}, false},
 		{"excluded", FileSelection{Exclude: []NamePattern{ParseNamePattern("*.TXT")}}, false},
 		{"another excluded", FileSelection{Exclude: []NamePattern{ParseNamePattern("*.LIS")}}, true},
 	}
@@ -285,9 +312,10 @@ func TestDeleteSelected(t *testing.T) {
 	}
 }
 
-// TestPurgeSelected: PURGE selects first and keeps the newest of the
-// versions selected; a version the selection leaves out is neither
-// deleted nor counted.
+// TestPurgeSelected: PURGE counts as VMS 7.1's did (testdata/sel139's
+// P01 to P08): the newest version always counts toward /KEEP, an older
+// one only if the selection takes it, and a version left out is never
+// deleted; the versions go newest first.
 func TestPurgeSelected(t *testing.T) {
 	s, vol := newSelectionTestSession(t)
 
@@ -309,14 +337,22 @@ func TestPurgeSelected(t *testing.T) {
 		t.Errorf("/EXCLUDE of the name: %+v, %v", purged, err)
 	}
 
-	purged, err := s.PurgeSelected("DUA0:[A]V.DAT", 1, FileSelection{Before: 350})
-	if err != nil || len(purged) != 2 || purged[0].Version != 1 || purged[1].Version != 2 {
+	// /KEEP=2/BEFORE=350: ;4 counts (the newest), ;3 counts (selected),
+	// so ;2 and ;1 go, ;2 first.
+	purged, err := s.PurgeSelected("DUA0:[A]V.DAT", 2, FileSelection{Before: 350})
+	if err != nil || len(purged) != 2 || purged[0].Version != 2 || purged[1].Version != 1 {
 		t.Fatalf("/BEFORE: %+v, %v", purged, err)
 	}
 
 	text, _, err := s.Directory("DUA0:[A]V.DAT;*", DirectoryOptions{NoHeading: true, NoTrailing: true})
 	if err != nil || text != "DUA0:[A]V.DAT;4\nDUA0:[A]V.DAT;3\n" {
 		t.Errorf("left: %q, %v", text, err)
+	}
+
+	// /KEEP=1 with the newest left out: it still counts, so ;3 goes.
+	purged, err = s.PurgeSelected("DUA0:[A]V.DAT", 1, FileSelection{Exclude: []NamePattern{ParseNamePattern("V.DAT;4")}})
+	if err != nil || len(purged) != 1 || purged[0].Version != 3 {
+		t.Errorf("/EXCLUDE of the newest: %+v, %v", purged, err)
 	}
 }
 

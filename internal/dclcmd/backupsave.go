@@ -545,6 +545,7 @@ type saveFilter struct {
 // saveFilter reads cmd's input file-selection qualifiers.
 func (c *Context) saveFilter(cmd BackupCommand) (saveFilter, error) {
 	sel, err := c.FileSelection(cmd.Selection)
+	sel.NeverSetBefore = true
 
 	return saveFilter{sel: sel}, err
 }
@@ -552,8 +553,7 @@ func (c *Context) saveFilter(cmd BackupCommand) (saveFilter, error) {
 // takes reports whether the selection saves a file with attributes a. A
 // directory /EXCLUDE names is still saved, so that what is below it may
 // be. /BACKUP's /BEFORE also takes a file never backed up, and its
-// /SINCE never does (the manual's /BACKUP), which a backup date of 0
-// gives.
+// /SINCE never does (the manual's /BACKUP): BACKUP's NeverSetBefore.
 func (f saveFilter) takes(a backup.Attributes) bool {
 	dir, rest, _ := rms.SplitDirectory(a.Name)
 	name, version, _ := strings.Cut(rest, ";")

@@ -72,8 +72,14 @@ func TestFileSelection(t *testing.T) {
 	}
 
 	bad := "[1,9]"
-	if _, err := c.FileSelection(SelectionQualifiers{ByOwner: &bad}); !errors.As(err, &cond) {
-		t.Errorf("/BY_OWNER=[1,9]: %v, want a condition", err)
+	if _, err := c.FileSelection(SelectionQualifiers{ByOwner: &bad}); !errors.As(err, &cond) ||
+		cond.Text != "CLI-F-NOSUCHID, unknown rights identifier" {
+		t.Errorf("/BY_OWNER=[1,9]: %v, want CLI-F-NOSUCHID", err)
+	}
+
+	if _, err := c.FileSelection(SelectionQualifiers{Exclude: []string{"x$y:*.lis"}}); !errors.As(err, &cond) ||
+		cond.Text != "CLI-F-INVQUAVAL, value 'X$Y:*.LIS' invalid for /EXCLUDE qualifier" {
+		t.Errorf("/EXCLUDE with a device: %v, want CLI-F-INVQUAVAL", err)
 	}
 }
 

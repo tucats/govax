@@ -51,7 +51,7 @@ func TestParseTimeSessionWords(t *testing.T) {
 
 // TestSelectionQualifiersDates: BACKUP's input file-selection qualifiers
 // read through the shared binding: BACKUP's default date is /MODIFIED,
-// one date kind is taken, and two are BADQUALIFIERCOMBO.
+// one date kind is taken, and two are CLI-F-CONFQUAL.
 func TestSelectionQualifiersDates(t *testing.T) {
 	t.Parallel()
 
@@ -81,9 +81,9 @@ func TestSelectionQualifiersDates(t *testing.T) {
 		}
 	}
 
-	var vmsErr vmserrors.VMSError
-	if _, err := parse("BACKUP [A]*.*/CREATED/MODIFIED X.BCK/SAVE_SET"); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_BADQUALIFIERCOMBO {
-		t.Errorf("/CREATED/MODIFIED: %v, want BADQUALIFIERCOMBO", err)
+	var cond vmserrors.ConditionError
+	if _, err := parse("BACKUP [A]*.*/CREATED/MODIFIED X.BCK/SAVE_SET"); !errors.As(err, &cond) || cond.Status != vmserrors.CLI_CONFQUAL {
+		t.Errorf("/CREATED/MODIFIED: %v, want CONFQUAL", err)
 	}
 }
 
@@ -126,6 +126,8 @@ func TestSelectionReadingCommands(t *testing.T) {
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/BY_OWNER=[200,201]", "DUA0:[S]B.LIS;1\n"},
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/SINCE/CREATED", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
 		{"TYPE DUA0:[S]*.*/EXCLUDE=(A.TXT,B.LIS)", " \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
+		// A NO form selects everything (testdata/sel139's D57).
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/NOSINCE", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
 	}
 
 	for _, tc := range listed {
@@ -148,7 +150,11 @@ func TestSelectionReadingCommands(t *testing.T) {
 		{"DIRECTORY DUA0:[S]/BEFORE", "NOFILES"},
 		{"TYPE DUA0:[S]A.TXT/BEFORE=YESTERDAY", "SEARCHFAIL"},
 		{"DIRECTORY DUA0:[S]/SINCE=SOON", "IVATIME"},
-		{"TYPE DUA0:[S]A.TXT/CREATED/MODIFIED", "BADQUALIFIERCOMBO"},
+		{"TYPE DUA0:[S]A.TXT/CREATED/MODIFIED", "CONFQUAL"},
+		// VMS 7.1's (testdata/sel139's D25, D42, D54).
+		{"DIRECTORY DUA0:[S]/MODIFIED", "CLI-F-QUALMISS, qualifier, /BEFORE or /SINCE, missing from command line"},
+		{"DIRECTORY DUA0:[S]/EXCLUDE=DUA0:*.LIS", "CLI-F-INVQUAVAL, value 'DUA0:*.LIS' invalid for /EXCLUDE qualifier"},
+		{"DIRECTORY DUA0:[S]/BY_OWNER=[GARBAGE]", "CLI-F-NOSUCHID, unknown rights identifier"},
 	}
 
 	for _, tc := range refused {
@@ -210,7 +216,7 @@ func TestSelectionDeletingCommands(t *testing.T) {
 	refused := []struct{ line, want string }{
 		{"DELETE DUA0:[S]*.*;*/BEFORE=YESTERDAY", "SEARCHFAIL"},
 		{"DELETE DUA0:[S]A.TXT;1/SINCE=SOON", "IVATIME"},
-		{"PURGE DUA0:[S]/BACKUP/EXPIRED", "BADQUALIFIERCOMBO"},
+		{"PURGE DUA0:[S]/BACKUP/EXPIRED", "CONFQUAL"},
 	}
 
 	for _, tc := range refused {
@@ -276,7 +282,7 @@ func TestSelectionCopyRename(t *testing.T) {
 		{"COPY DUA0:[S]*.* DUA0:[T]/BEFORE=YESTERDAY", "SEARCHFAIL"},
 		{"RENAME DUA0:[S]*.*;* DUA0:[T]/BY_OWNER=[300,1]", "SEARCHFAIL"},
 		{"COPY DUA0:[S]C.TXT DUA0:[T]X.TXT/SINCE=SOON", "IVATIME"},
-		{"RENAME DUA0:[S]C.TXT DUA0:[T]/EXPIRED/BACKUP", "BADQUALIFIERCOMBO"},
+		{"RENAME DUA0:[S]C.TXT DUA0:[T]/EXPIRED/BACKUP", "CONFQUAL"},
 	}
 
 	for _, tc := range refused {
@@ -337,7 +343,7 @@ func TestSelectionSetCommands(t *testing.T) {
 	refused := []struct{ line, want string }{
 		{"SET FILE/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED", "IVQUAL"},
 		{"SET FILE/PROTECTION=(W:R) DUA0:[S]*.*/SINCE=SOON", "IVATIME"},
-		{"SET SECURITY/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED/BACKUP", "BADQUALIFIERCOMBO"},
+		{"SET SECURITY/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED/BACKUP", "CONFQUAL"},
 	}
 
 	for _, tc := range refused {
@@ -408,7 +414,7 @@ func TestSelectionSubmit(t *testing.T) {
 	refused := []struct{ line, want string }{
 		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/BEFORE", "%SUBMIT-F-OPENIN, error opening DUA1:[000000]BAT98*.COM; as input\n-RMS-E-FNF, file not found\n"},
 		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98OK/SINCE=SOON", "IVATIME"},
-		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98OK/EXPIRED/BACKUP", "BADQUALIFIERCOMBO"},
+		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98OK/EXPIRED/BACKUP", "CONFQUAL"},
 	}
 
 	for _, tc := range refused {
@@ -495,11 +501,12 @@ func TestSelectionConfirm(t *testing.T) {
 			"RENAME DUA0:[T]B.TXT;1 to DUA0:[T]B.OLD; ? [N]: " +
 				"RENAME DUA0:[T]C.TXT;1 to DUA0:[T]C.OLD; ? [N]: " +
 				"%RENAME-I-RENAMED, DUA0:[T]C.TXT;1 renamed to DUA0:[T]C.OLD;1\n"},
-		// PURGE asks about the versions it would delete.
+		// PURGE asks DELETE's question of the versions it would delete,
+		// newest first (testdata/sel139's K07).
 		{"PURGE/CONFIRM/LOG DUA0:[S]P.DAT", "n\ny\n",
-			"PURGE DUA0:[S]P.DAT;1 ? [N]: " +
-				"PURGE DUA0:[S]P.DAT;2 ? [N]: " +
-				"%PURGE-I-FILPURG, DUA0:[S]P.DAT;2 deleted (1 block)\n"},
+			"DELETE DUA0:[S]P.DAT;2 ? [N]: " +
+				"DELETE DUA0:[S]P.DAT;1 ? [N]: " +
+				"%PURGE-I-FILPURG, DUA0:[S]P.DAT;1 deleted (1 block)\n"},
 		{"SET FILE/CONFIRM/LOG/PROTECTION=W:RE DUA0:[S]*.TXT", "\ny\n",
 			"SET FILE DUA0:[S]B.TXT;1 ? [N]: " +
 				"SET FILE DUA0:[S]C.TXT;1 ? [N]: " +
@@ -508,7 +515,7 @@ func TestSelectionConfirm(t *testing.T) {
 		{"DELETE/CONFIRM DUA0:[S]*.*;*", "",
 			"DELETE DUA0:[S]B.TXT;1 ? [N]: "},
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S],DUA0:[T]", "",
-			"DUA0:[S]B.TXT;1\nDUA0:[S]C.TXT;1\nDUA0:[S]P.DAT;3\nDUA0:[S]P.DAT;1\n" +
+			"DUA0:[S]B.TXT;1\nDUA0:[S]C.TXT;1\nDUA0:[S]P.DAT;3\nDUA0:[S]P.DAT;2\n" +
 				"DUA0:[T]B.TXT;1\nDUA0:[T]C.OLD;1\n"},
 	}
 

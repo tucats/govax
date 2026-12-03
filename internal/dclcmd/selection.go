@@ -42,8 +42,9 @@ type SelectionQualifiers struct {
 
 // FileSelection reads the qualifiers' values: the times through
 // ParseTime, the UIC by security.ParseUICPattern's forms with the
-// process's identifiers. A time that isn't one is CLI-E-IVATIME, a UIC
-// that isn't one the condition its error names (uicStatus).
+// process's identifiers. A time that isn't one is CLI-W-IVATIME, an
+// owner that isn't one CLI-F-NOSUCHID, and an /EXCLUDE with a device
+// CLI-F-INVQUAVAL.
 func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error) {
 	sel := rms.FileSelection{Date: q.Date}
 
@@ -51,16 +52,27 @@ func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error
 		sel.Confirm = c.confirmer()
 	}
 
-	for _, text := range q.Exclude {
-		sel.Exclude = append(sel.Exclude, rms.ParseNamePattern(text))
+	var base []string
+	if c.ContainerSession != nil {
+		base = c.ContainerSession.Default.Dirs
 	}
 
+	for _, text := range q.Exclude {
+		// A device (or a logical name, which may be one) can't be
+		// given: VMS 7.1's CLI-F-INVQUAVAL (testdata/sel139's D42, D43).
+		if dev, _, ok := strings.Cut(text, ":"); ok && !strings.ContainsAny(dev, "[<") {
+			return sel, vmserrors.Utility(vmserrors.CLI_INVQUAVAL, strings.ToUpper(text), "EXCLUDE")
+		}
+
+		sel.Exclude = append(sel.Exclude, rms.ParseNamePatternIn(text, base))
+	}
+
+	// An owner that isn't one is CLI-F-NOSUCHID, whatever is wrong with
+	// it (testdata/sel139's D54, [GARBAGE], and D55, an unknown name).
 	if q.ByOwner != nil {
 		p, err := parseUICPattern(*q.ByOwner, c.processUIC(), c.identifierLookup())
 		if err != nil {
-			status := uicStatus(err)
-
-			return sel, vmserrors.ConditionError{Status: status, Text: strings.TrimPrefix(ConditionLine(status), "-")}
+			return sel, vmserrors.Utility(vmserrors.CLI_NOSUCHID)
 		}
 
 		sel.Owner = &p

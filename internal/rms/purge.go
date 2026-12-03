@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/filespec"
+	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -56,11 +57,9 @@ func (s *Session) Purge(specText string, keep uint16) (purged []DeletedFile, err
 }
 
 // PurgeSelected is Purge of the versions sel selects (PURGE's file
-// selection qualifiers). The selection comes first: keep counts the
-// versions selected, so PURGE/KEEP=2/BEFORE=TODAY keeps the two newest
-// versions created before today and deletes the older ones, whatever
-// versions were created today (unconfirmed: docs/planning/PHASE-139 -
-// file selection qualifiers.md's probe). A version sel leaves out is
+// selection qualifiers), counted as VMS 7.1's PURGE counted them
+// (purgeVersions): the newest version always counts toward keep, and
+// an older one counts only if sel takes it. A version sel leaves out is
 // never deleted.
 func (s *Session) PurgeSelected(specText string, keep uint16, sel FileSelection) (purged []DeletedFile, err error) {
 	if keep == 0 {
@@ -109,9 +108,12 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 		return nil, err
 	}
 
-	// The versions the file selection qualifiers leave out are neither
-	// deleted nor counted toward keep.
-	matches = selectMatches(vol, matches, sel)
+	// Which versions the file selection qualifiers take (purgeVersions
+	// counts with them).
+	selected := make(map[ondisk.Fid]bool, len(matches))
+	for _, m := range selectMatches(vol, matches, sel) {
+		selected[m.Fid] = true
+	}
 
 	creds := s.Identity()
 
@@ -157,13 +159,14 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 		dirAllowed := needChange.allows(creds, vol, dir)
 
 		for _, name := range distinctNames(group.matches) {
-			doomed := excessVersions(group.matches, name, keep)
+			doomed := purgeVersions(group.matches, name, keep, selected)
 			if len(doomed) == 0 {
 				continue
 			}
 
-			// Each version is deleted in turn, oldest first, as
-			// volume.PurgeVersions would, its blocks read first.
+			// Each version is deleted in turn, newest first, as VMS
+			// 7.1's PURGE did (testdata/sel139's P03), its blocks read
+			// first.
 			for _, version := range doomed {
 				i := slices.IndexFunc(group.matches, func(m filespec.Match) bool {
 					return m.Name+"."+m.Type == name && m.Version == version
@@ -174,8 +177,8 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 
 				// /CONFIRM: a version passed over is kept (it was
 				// already counted out of the versions keep keeps). The
-				// question's verb is PURGE's own (unconfirmed).
-				if !sel.Confirm.Confirm("PURGE " + d.Full) {
+				// question is DELETE's (testdata/sel139's K07).
+				if !sel.Confirm.Confirm("DELETE " + d.Full) {
 					continue
 				}
 
@@ -218,26 +221,43 @@ func (e *InvalidLimitError) Error() string {
 	return fmt.Sprintf("rms: /LIMIT=%d is invalid; must be at least 1 (DELETE NAME;* removes every version)", e.Limit)
 }
 
-// excessVersions returns the versions of name in matches that a purge
-// keeping the newest keep versions deletes, oldest first -- the same set
-// volume.PurgeVersions deletes, worked out here because it doesn't report
-// them. A name with keep or fewer versions yields none.
-func excessVersions(matches []filespec.Match, name string, keep uint16) []uint16 {
-	var versions []uint16
+// purgeVersions returns the versions of name in matches that a purge
+// keeping keep versions deletes, newest first. It counts as VMS 7.1's
+// PURGE did with the file selection qualifiers (testdata/sel139's P01 to
+// P08): walking the versions newest first, the newest always counts as
+// kept, selected or not; an older version the selection leaves out is
+// neither counted nor deleted; each one it takes counts, and is deleted
+// once the count passes keep. With no selection, every version counts,
+// and all but the newest keep are deleted.
+func purgeVersions(matches []filespec.Match, name string, keep uint16, selected map[ondisk.Fid]bool) []uint16 {
+	var versions []filespec.Match
 
 	for _, m := range matches {
 		if m.Name+"."+m.Type == name {
-			versions = append(versions, m.Version)
+			versions = append(versions, m)
 		}
 	}
 
-	if len(versions) <= int(keep) {
-		return nil
+	sort.Slice(versions, func(i, j int) bool { return versions[i].Version > versions[j].Version })
+
+	var (
+		doomed []uint16
+		count  int
+	)
+
+	for i, m := range versions {
+		if i > 0 && !selected[m.Fid] {
+			continue
+		}
+
+		count++
+
+		if count > int(keep) {
+			doomed = append(doomed, m.Version)
+		}
 	}
 
-	sort.Slice(versions, func(i, j int) bool { return versions[i] < versions[j] })
-
-	return versions[:len(versions)-int(keep)]
+	return doomed
 }
 
 // distinctNames returns matches' combined "NAME.TYPE" names with

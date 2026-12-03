@@ -67,7 +67,7 @@ func TestSaveFilter(t *testing.T) {
 	// dated is a filter on dates, the date kind's default BACKUP's own,
 	// /MODIFIED.
 	dated := func(since, before uint64, date rms.DateKind) saveFilter {
-		return saveFilter{sel: rms.FileSelection{Since: since, Before: before, Date: date}}
+		return saveFilter{sel: rms.FileSelection{Since: since, Before: before, Date: date, NeverSetBefore: true}}
 	}
 
 	excluding := func(pattern string) saveFilter {
