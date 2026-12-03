@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
 is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 4 are done; see
+(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 5 are done; see
 "Where things stand".
 
 ## Goal
@@ -206,7 +206,7 @@ One commit each, tested, then stop for review.
    deletion and the batch CPU limit still act on the right figure. Tests in
    both modes: two compute-bound processes share the time, a hibernating
    one gets none.
-5. **Reporting.** `--stats` lines for process and null time; the SET DEBUG
+5. **Reporting** (done 2026-12-03). `--stats` lines for process and null time; the SET DEBUG
    PROCESS trace's idle line. SHOW SYSTEM does not change (decision 6).
 6. **The console's default clock** (decision 10). `cmd/govax` turns the
    hardware clock on for an interactive console when the key is unset;
@@ -362,13 +362,21 @@ One commit each, tested, then stop for review.
   hardware clock (subtask 6), so its CPU figures need only be repeatable.
   `HELP CONFIGURATION KEYS` now says what STARTUP.COM does to `vax.quantum`,
   as MANUAL.md did.
+- **2026-12-03, subtask 5.** `--stats` ends its CPU section with
+  "Process CPU Time" (`ChargedTime`) and "Null Process Time" (`NullTime`),
+  which add up to the uptime on the system's clock; MANUAL.md's `--stats`
+  row says so. A session of `SHOW TIME` and a second at the prompt on the
+  hardware clock: process 0s, null 992.599ms. The SET DEBUG PROCESS
+  trace's idle line gives the null process's time so far (`IDLE for n ms;
+  NULL has had m ms`). SHOW SYSTEM is unchanged (decision 6). Test:
+  `TestRun_statsProcessTime` (`cmd/govax`).
 
 ## Where things stand
 
-Subtasks 1 to 4 are done. No process is charged for the prompt's wait, a
+Subtasks 1 to 5 are done. No process is charged for the prompt's wait, a
 command run in Go, the boot, the scheduler's idling, a terminal read, or
 a host program, in either mode; processes that run share the time by
-what each ran; and the null process's time is kept (nothing shows it yet).
-Next is subtask 5: reporting (`--stats`, the SET DEBUG PROCESS trace).
+what each ran; and `--stats` shows the null process's time. Next is
+subtask 6: the hardware clock as the interactive console's default.
 
 Open, for subtask 7: what a lone $HIBER costs (subtask 3's log).

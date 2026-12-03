@@ -109,7 +109,10 @@ func (sys *System) idle(e *cpu.Engine) (sched.Handle, bool) {
 
 		if trace {
 			now := e.SystemTime()
-			fmt.Fprintf(sys.cpu.DebugWriter(), "DEBUG(PROCESS): IDLE for %d ms\n", (max(t, now)-now)/10_000)
+			// The null process's time so far is in the trace too: the
+			// idle time about to pass will be added to it.
+			fmt.Fprintf(sys.cpu.DebugWriter(), "DEBUG(PROCESS): IDLE for %d ms; NULL has had %d ms\n",
+				(max(t, now)-now)/10_000, sys.NullTime()/10_000)
 		}
 
 		// The idle time is the null process's: IdleUntil's jump moves the

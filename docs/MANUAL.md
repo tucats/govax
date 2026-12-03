@@ -566,7 +566,7 @@ Global options precede the subcommand or command.
 | `--profile NAME` | Use the configuration profile `NAME` instead of the default profile (section 4). |
 | `--instruction-limit N`, `-i` | Stop a program after it has executed `N` VAX instructions. |
 | `--time-limit D`, `-t` | Stop a run after the elapsed time `D` (`10s`, `2m`, ...). |
-| `--stats`, `-s` | When govax exits, display statistics: instructions executed, memory accesses, paging statistics, and Go host memory use. |
+| `--stats`, `-s` | When govax exits, display statistics: instructions executed, the CPU time charged to processes and the null process's time (the rest of the uptime), memory accesses, paging statistics, and Go host memory use. |
 | `--cpu-profile FILE` | Write a Go CPU profile of govax itself. This option is for govax developers; see `docs/PERFORMANCE.md`. |
 | `--version`, `-v` | Show the version. |
 | `--help`, `-h` | Show help. |

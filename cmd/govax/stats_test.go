@@ -135,3 +135,29 @@ func TestRun_systemPageFile(t *testing.T) {
 		}
 	}
 }
+
+// TestRun_statsProcessTime: --stats says where the time went: the CPU
+// time charged to processes, and the null process's, the rest
+// (docs/planning/PHASE-140 - process accounting.md, subtask 5). A
+// session of DCL commands alone runs no image, so nearly all of it is
+// the null process's.
+func TestRun_statsProcessTime(t *testing.T) {
+	out := runWithStats(t, "SHOW TIME\n")
+
+	stats := out[strings.Index(out, "Emulation Statistics:"):]
+
+	for _, want := range []string{"    Process CPU Time:", "    Null Process Time:"} {
+		if !strings.Contains(stats, want) {
+			t.Errorf("statistics lack %q:\n%s", want, stats)
+		}
+	}
+
+	interrupts := strings.Index(stats, "    Interrupts:")
+	process := strings.Index(stats, "    Process CPU Time:")
+	null := strings.Index(stats, "    Null Process Time:")
+	memory := strings.Index(stats, "\n  Memory:")
+
+	if interrupts >= process || process >= null || null >= memory {
+		t.Errorf("the times aren't the CPU section's last two lines:\n%s", stats)
+	}
+}

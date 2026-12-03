@@ -48,6 +48,15 @@ func printStats(c *console.Console, out io.Writer, flag bool) {
 
 		fmt.Fprintf(out, "    Interrupts:          %16s\n", formatLargeNumber(int64(interruptCount)))
 
+		// Where the time since the boot went, on the system's own clock:
+		// the CPU time charged to processes, and the rest, which is the
+		// null process's (docs/planning/PHASE-140 - process accounting.md).
+		// The two add up to the uptime. A VMS time unit is 100ns.
+		if c.RTL != nil {
+			fmt.Fprintf(out, "    Process CPU Time:    %16s\n", formatDuration(time.Duration(c.RTL.ChargedTime())*100))
+			fmt.Fprintf(out, "    Null Process Time:   %16s\n", formatDuration(time.Duration(c.RTL.NullTime())*100))
+		}
+
 		fmt.Fprintf(out, "\n  Memory:\n")
 		fmt.Fprintf(out, "    Page Translations:   %16s\n", formatLargeNumber(translate))
 		fmt.Fprintf(out, "    Single-Byte Reads:   %16s\n", formatLargeNumber(readCount))
