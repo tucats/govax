@@ -261,14 +261,14 @@ var otherFacilities = map[uint32]string{
 	JBCFacility:  "JBC",
 	PLIFacility:  "PLI",
 	DIFFFacility: "DIFF",
-	103:         "COPY",
-	119:         "SET",
-	120:         "SHOW",
-	146:         "DIRECT",
-	147:         "DELETE",
-	149:         "TYPE",
-	193:         "SUBMIT",
-	251:         "QUEMAN",
+	103:          "COPY",
+	119:          "SET",
+	120:          "SHOW",
+	146:          "DIRECT",
+	147:          "DELETE",
+	149:          "TYPE",
+	193:          "SUBMIT",
+	251:          "QUEMAN",
 }
 
 // vaxMessages are messages VMS on a VAX words differently from the
@@ -347,7 +347,7 @@ const (
 	GovaxCLIQualMiss   = GovaxFacility<<16 | 1<<15 | 5<<3 | 4
 	GovaxCLINoSuchID   = GovaxFacility<<16 | 1<<15 | 6<<3 | 4
 	GovaxCLIInvQuaVal  = GovaxFacility<<16 | 1<<15 | 7<<3 | 4
-	GovaxCLIInvalAns   = GovaxFacility<<16 | 1<<15 | 8<<3 | 0
+	GovaxCLIInvalAns   = GovaxFacility<<16 | 1<<15 | 8<<3 // severity W, 0
 )
 
 // CLIConfQual is CLI$_CONFQUAL as VMS 7.1's DIRECTORY signaled it,
@@ -357,11 +357,11 @@ const CLIConfQual = 0x38802&^7 | 4
 // govaxMessages are govax's own messages, in GovaxFacility. LookupMessage
 // finds them after the system's.
 var govaxMessages = map[uint32]Message{
-	GovaxRenameNoFiles & messageKeyMask: {Facility: "RENAME", Ident: "NOFILES", Text: "no files selected"},
-	GovaxCLIQualMiss & messageKeyMask:   {Facility: "CLI", Ident: "QUALMISS", Text: "qualifier, !AS, missing from command line", FAOCount: 1},
-	GovaxCLINoSuchID & messageKeyMask:   {Facility: "CLI", Ident: "NOSUCHID", Text: "unknown rights identifier"},
-	GovaxCLIInvQuaVal & messageKeyMask:  {Facility: "CLI", Ident: "INVQUAVAL", Text: "value '!AS' invalid for /!AS qualifier", FAOCount: 2},
-	GovaxCLIInvalAns & messageKeyMask:   {Facility: "CLI", Ident: "INVALANS", Text: "!AS is an invalid answer", FAOCount: 1},
+	GovaxRenameNoFiles & messageKeyMask:  {Facility: "RENAME", Ident: "NOFILES", Text: "no files selected"},
+	GovaxCLIQualMiss & messageKeyMask:    {Facility: "CLI", Ident: "QUALMISS", Text: "qualifier, !AS, missing from command line", FAOCount: 1},
+	GovaxCLINoSuchID & messageKeyMask:    {Facility: "CLI", Ident: "NOSUCHID", Text: "unknown rights identifier"},
+	GovaxCLIInvQuaVal & messageKeyMask:   {Facility: "CLI", Ident: "INVQUAVAL", Text: "value '!AS' invalid for /!AS qualifier", FAOCount: 2},
+	GovaxCLIInvalAns & messageKeyMask:    {Facility: "CLI", Ident: "INVALANS", Text: "!AS is an invalid answer", FAOCount: 1},
 	GovaxNotImplemented & messageKeyMask: {Facility: "GOVAX", Ident: "NOTIMPL", Text: "routine !AS is not implemented in govax", FAOCount: 1},
 	GovaxNoGeneration & messageKeyMask:   {Facility: "GOVAX", Ident: "NOGENERATION", Text: "a CONTROLLED variable was used or freed with no generation allocated"},
 	GovaxFreeNull & messageKeyMask:       {Facility: "GOVAX", Ident: "FREENULL", Text: "FREE was given a null pointer"},

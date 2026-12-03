@@ -188,7 +188,7 @@ questions, and a progress log extended as that phase is worked.
 | 136 | [PHASE-136 - PLI COMPLEX](PHASE-136%20-%20PLI%20COMPLEX.md) | COMPLEX data from IBM's PL/I, a govax extension: FLOAT and FIXED, F, D, G, and H, the built-ins and pseudovariables, MTHRTL's and OTS$'s complex routines (the run-time library's own for H), the C format item — planned 2026-12-02, split from the errata at its review; done 2026-12-02 (PLI-INTERNALS.md's 20.6 and the phase doc's "Where things stand" are the follow-up list) |
 | 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02; done 2026-12-03 after three rounds on the simh VAX (its "Where things stand" is the follow-up list) |
 | 138 | [PHASE-138 - FORTRAN object by default](PHASE-138%20-%20FORTRAN%20object%20by%20default.md) | FORTRAN writes the object by default, its MACRO assembled in memory as PLI's is; the `.MAR` file with `/MACRO` or `/DEBUG` — planned and done 2026-12-02 |
-| 139 | [PHASE-139 - file selection qualifiers](PHASE-139%20-%20file%20selection%20qualifiers.md) | The file selection qualifiers (`/BACKUP`, `/BEFORE`, `/BY_OWNER`, `/CREATED`, `/EXCLUDE`, `/EXPIRED`, `/MODIFIED`, `/SINCE`) on every file command that takes them on VMS, through one selection in RMS that BACKUP and SET SECURITY share — planned 2026-12-03, its survey reviewed by the author the same day (SEARCH, SET DIRECTORY, and APPEND as later subtasks; `/CONFIRM` in the selection) |
+| 139 | [PHASE-139 - file selection qualifiers](PHASE-139%20-%20file%20selection%20qualifiers.md) | The file selection qualifiers (`/BACKUP`, `/BEFORE`, `/BY_OWNER`, `/CREATED`, `/EXCLUDE`, `/EXPIRED`, `/MODIFIED`, `/SINCE`) on every file command that takes them on VMS, through one selection in RMS that BACKUP and SET SECURITY share, held to VMS 7.1 by a probe; with SEARCH, SET DIRECTORY, and APPEND, and `/CONFIRM` — planned and done 2026-12-03 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -1630,3 +1630,33 @@ were finished (every chapter, PLIGRTL's 87 entries, a map of the source, section
 `tools/testtimes` holds every PL/I test under 30 seconds. Left: PLIMSG's texts, UNDERFLOW's default in
 main's ON-unit, TYPE of a print file into a batch log, the traceback's routine names, a comparison of
 VMS's objects with govax's MACRO's.
+
+## File selection (Phase 139)
+
+Phase 139 (planned and done 2026-12-03, its survey reviewed by the author the same day) gives every
+file command VMS gives them the file selection qualifiers, `/BACKUP`, `/BEFORE`, `/BY_OWNER`,
+`/CREATED`, `/EXCLUDE`, `/EXPIRED`, `/MODIFIED`, and `/SINCE`, with `/CONFIRM`: APPEND, COPY,
+DELETE, DIRECTORY, PURGE, RENAME, SEARCH, SET DIRECTORY, SET FILE, SET SECURITY, SHOW SECURITY,
+SUBMIT, and TYPE (PRINT, which govax lacks, waits for one).
+
+- **The selection**: `rms.FileSelection` (`internal/rms/selection.go`), applied to each walk's
+  matches, a header read only for an owner or a date; `dclcmd.FileSelection` reads the qualifiers'
+  values; `rms.Confirmer` asks `/CONFIRM`'s questions. BACKUP and SET SECURITY moved onto it, BACKUP
+  keeping its own rule for a date never set (`NeverSetBefore`).
+- **The probe**: `testdata/sel139`, 157 cases and 18 at the terminal on VMS 7.1, its files made a
+  WAIT apart with the times between kept as marks. It settled the rules (a date never set selected by
+  neither `/SINCE` nor `/BEFORE`; QUALMISS and CONFQUAL; `/EXCLUDE`'s devices, versions, and
+  directories; PURGE's counting, the newest version always counted), each command's word when
+  nothing is selected (most say nothing), and `/CONFIRM`'s questions. `TestSel139Probe` replays it and
+  holds each case to VMS's, the cases still answered otherwise listed with their reasons.
+- **Found on the way**: WAIT now moves the deterministic clock; the utilities' success status is
+  SS$_NORMAL, DIRECTORY's nothing found RMS$_FNF; TYPE and COPY take a list; COPY ends `/LOG`
+  with NEWFILES; SET FILE/PROTECTION/LOG says PROTECTED; SET FILE/EXPIRATION_DATE and
+  BACKUP/RECORD were added.
+- **New commands**: SEARCH (`/MATCH`, `/WINDOW`, `/EXACT`, `/NUMBERS`, `/FORMAT`, ...), SET
+  DIRECTORY (`/VERSION_LIMIT`, `/OWNER_UIC`), and APPEND (`/NEW_VERSION`).
+
+MANUAL.md's 6.1 ("Choosing files") and HELP describe it; DEVIATIONS.md's Phase 139 entry lists what
+the probe found that govax still does otherwise (COPY's concatenation, DCL's qualifier matching by
+first characters, the revision count of SET FILE/OWNER_UIC, DIRECTORY/DATE's keywords); the phase
+doc's "Where things stand" lists what it left.

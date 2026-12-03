@@ -1,8 +1,9 @@
 # Phase 139 — The file selection qualifiers
 
-**Status:** planned 2026-12-03 at the author's request; the survey (Part A)
-reviewed by the author the same day, who took SEARCH and SET DIRECTORY
-(and so APPEND) as later subtasks and `/CONFIRM` into the selection.
+**Status:** done 2026-12-03. Planned the same day at the author's request;
+the survey (Part A) reviewed by the author, who took SEARCH and SET
+DIRECTORY (and so APPEND) as later subtasks and `/CONFIRM` into the
+selection; the VMS probe's answers are Part B.
 
 ## Goal
 
@@ -197,7 +198,8 @@ question again (K01). The `/LOG` line comes before the next question, and
    qualifiers once, `selectionQualifiers(scope, defaultDate)`, from a
    verb's own qualifiers (`verbScope`) or a parameter's (`paramScope`,
    BACKUP's input), with two date kinds refused as BACKUP's were
-   (`CLI-F-BADQUALIFIERCOMBO`; VMS's message unconfirmed).
+   (`CLI-F-BADQUALIFIERCOMBO`; VMS's message unconfirmed). *(Resolved in
+   subtask 9a: VMS 7.1 said `%CLI-F-CONFQUAL`, B.2 3.)*
 3. **BACKUP and SET SECURITY move onto it.** BACKUP keeps its
    `/MODIFIED` default (the date kind is the caller's) and its
    save-set `/SELECT`, which matches names in a save set, not on a
@@ -209,7 +211,7 @@ question again (K01). The `/LOG` line comes before the next question, and
 4. **`/EXCLUDE` with no directory** matches the name in any directory
    the search reaches, as BACKUP's does (`DIRECTORY [...]/EXCLUDE=*.LIS`
    leaves out every `.LIS`). Unconfirmed for the DCL commands: the
-   probe (subtask 9) checks it.
+   probe (subtask 9) checks it. *(Confirmed by the probe, B.2 9.)*
 5. **The grammar** repeats the eight qualifiers in each verb (the
    grammar has no shared qualifier groups); `/BEFORE` and `/SINCE` get
    `/default=TODAY`, `/BY_OWNER` `/default=""` as BACKUP's.
@@ -220,7 +222,8 @@ question again (K01). The `/LOG` line comes before the next question, and
    process's UIC. A govax choice.
 8. **Nothing selected** reports as each command reports finding no file
    (DIRECTORY's `NOFILES`, DELETE's and PURGE's `SEARCHFAIL`, ...) until
-   the probe says otherwise.
+   the probe says otherwise. *(Resolved in subtask 9b: most commands say
+   nothing, B.3.)*
 
 9. **APPEND, SEARCH, and SET DIRECTORY** (the author, 2026-12-03:
    SEARCH and SET DIRECTORY come next, so later subtasks of this phase;
@@ -250,7 +253,8 @@ question again (K01). The `/LOG` line comes before the next question, and
 4. **DELETE and PURGE.** PURGE's order of selecting and keeping versions
    (does `/KEEP=2/BEFORE=TODAY` count the versions the selection left
    out?) taken as selection first, unconfirmed until the probe (done
-   2026-12-03).
+   2026-12-03). *(Resolved in subtask 9a: VMS counts the newest version
+   always, B.2 11.)*
 5. **COPY and RENAME** (the selection is the input's) (done 2026-12-03).
 6. **SET FILE and the rest of SET SECURITY** (done 2026-12-03).
 7. **SUBMIT** (PRINT out, Decision 11) (done 2026-12-03).
@@ -279,7 +283,7 @@ question again (K01). The `/LOG` line comes before the next question, and
     12. **APPEND** (done 2026-12-03).
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
-    PLAN.md's summary.
+    PLAN.md's summary (done 2026-12-03).
 
 ## Progress log
 
@@ -661,16 +665,35 @@ question again (K01). The `/LOG` line comes before the next question, and
   concatenation). Tests: `TestAppendCommand` (console). HELP APPEND;
   MANUAL.md's APPEND.
 
+- **2026-12-03:** Subtask 13, and the phase. MANUAL.md's 6.1 has
+  "Choosing files: the file selection qualifiers" (the commands, the
+  rules Part B settled, nothing selected, `/CONFIRM`), its examples run
+  on govax; each command's HELP entry was brought up to date with its
+  subtask. PLAN.md: the index entry and a summary section.
+
 ## Where things stand
 
-- Subtask 13 next: the docs and the close-out.
-- For a later probe (DEVIATIONS.md's Phase 139 entry): COPY's
-  concatenation alone and under each selection qualifier; DCL's
-  qualifier matching (`DIRECTORY/FULLXYZ`, `DIRECTORY/EXPIR`,
-  `DIRECTORYXYZ`); whether SET SECURITY/PROTECTION revises a file; and
-  the hex of each utility's success status (the probe's STATUS lines
-  lost it).
-- The clock (settled 2026-12-03, the author): WAIT moves the
-  deterministic clock on by the time waited. RMS still dates files by the
-  host's time, so a run on the deterministic clock drifts by the host
-  time commands take; the probe's test runs on the host's clock.
+Done. Left, for later phases or a probe round:
+
+- DEVIATIONS.md's Phase 139 entry: COPY's concatenation (several inputs
+  into one output, `+`, and its separate outputs under a selection
+  qualifier, not understood); DCL's matching of a qualifier by its first
+  characters (VMS took SET FILE/EXPIRED as /EXPIRATION_DATE); whether
+  every header change revises a file (VMS's SET FILE/OWNER_UIC did);
+  DIRECTORY/DATE's keywords. `sel139Known` lists the probe's cases they
+  account for.
+- Unconfirmed against VMS (each said where it is made): the success
+  statuses' inhibit bit but DELETE's and COPY's; `/CREATED` alone (taken
+  as QUALMISS); the NO forms but `/NOSINCE`; SEARCH's `/NUMBERS` column,
+  `/LOG` lines, NOMATCHES's value, and a file not found; SET DIRECTORY's
+  and APPEND's messages but their questions and APPENDED; the attributes
+  of the output APPEND/NEW_VERSION makes; `SE` (govax: ambiguous between
+  SET and SEARCH).
+- Not done: SEARCH's `/HIGHLIGHT`, `/KEY`, `/PAGE`, `/STATISTICS`,
+  `/STYLE`, `/WRAP`; APPEND's file qualifiers (`/ALLOCATION`,
+  `/CONTIGUOUS`, `/PROTECTION`, ...); every command's `/STYLE`; PRINT's
+  selection (Decision 11).
+- The clock (the author, 2026-12-03): WAIT moves the deterministic clock;
+  RMS still dates files by the host's time, so a run on the
+  deterministic clock drifts from its files' dates by the host time
+  commands take. `TestSel139Probe` runs on the host's clock.

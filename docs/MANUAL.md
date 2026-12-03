@@ -1696,6 +1696,71 @@ General rules, as in VMS's DCL:
 
 ### 6.1 Files and directories
 
+#### Choosing files: the file selection qualifiers
+
+The commands that take a list of files choose among the files their
+specifications find with the same qualifiers, as VMS's do: APPEND, COPY,
+DELETE, DIRECTORY, PURGE, RENAME, SEARCH, SET DIRECTORY, SET FILE (all but
+`/EXPIRED`), SET SECURITY, SHOW SECURITY, SUBMIT, and TYPE. (BACKUP has
+them too, after its input specifier; HELP BACKUP.)
+
+```text
+/SINCE[=time]  /BEFORE[=time]        files dated on or after, or before, the time
+/CREATED  /MODIFIED  /EXPIRED  /BACKUP   which date they test (/CREATED by default)
+/BY_OWNER[=uic]                      files with that owner (yours with no UIC)
+/EXCLUDE=(filespec[,...])            files left out by name
+/CONFIRM                             ask about each file first
+```
+
+- **Times** are absolute (`1-JAN-2026:12:00`), a combination with a delta
+  (`TODAY-1-`), or `TODAY` (the default), `TOMORROW`, `YESTERDAY`,
+  `BOOT`, or `LOGIN`. `/MODIFIED`, `/EXPIRED`, and `/BACKUP` need
+  `/SINCE` or `/BEFORE` (`%CLI-F-QUALMISS`), and only one of the four
+  date kinds may be given (`%CLI-F-CONFQUAL`). A file with no such date
+  (never backed up, or with no expiration date) is selected by neither.
+  `SET FILE/EXPIRATION_DATE` and `BACKUP/RECORD` set those dates.
+- **`/EXCLUDE`** takes wildcards and may name a directory but not a
+  device (`%CLI-F-INVQUAVAL`); a name with no directory leaves out the
+  files it matches in every directory a `[...]` search reaches, and
+  `[.SUB]` is relative to the default directory. A version leaves out
+  that version, none (or a relative one) every version.
+- **Nothing selected.** When a specification finds files but the
+  selection takes none, most commands say nothing; DIRECTORY says
+  `%DIRECT-W-NOFILES`, RENAME `%RENAME-I-NOFILES`, SUBMIT makes no job
+  (`%SUBMIT-F-CREJOB`, `-LIB-W-FILFAIMAT`), and SEARCH, if no file was
+  searched, `%SEARCH-E-NOFILE`.
+- **PURGE** counts as VMS's does: the newest version of each name always
+  counts toward `/KEEP`, and an older one only if the selection takes it;
+  a version left out is never deleted.
+
+```text
+$ DIRECTORY/EXCLUDE=*.LIS
+
+Directory DUA0:[WORK]
+
+NOTES.TXT;1
+
+Total of 1 file.
+$ DIRECTORY/MODIFIED
+%CLI-F-QUALMISS, qualifier, /BEFORE or /SINCE, missing from command line
+```
+
+`/CONFIRM` asks at the terminal about each file the other qualifiers
+selected, just before the command acts on it, in a command procedure too:
+
+```text
+$ DELETE/CONFIRM/LOG *.*;*/EXPIRED/BEFORE=TODAY
+DELETE DUA0:[WORK]OLD.LIS;1 ? [N]: Y
+%DELETE-I-FILDEL, DUA0:[WORK]OLD.LIS;1 deleted (0 blocks)
+```
+
+YES, TRUE, or 1 takes the file; NO, FALSE, 0, or RETURN passes it over;
+ALL takes it and the rest unasked; QUIT or Ctrl/Z stops the command. Any
+other answer is `%CLI-W-INVALANS` and the question again. Each command
+asks in its own words (`COPY in to out`, `Search file`, `Modify directory`,
+SET FILE's `Change protection of file`). A batch job, with no terminal,
+takes no file.
+
 #### DIRECTORY
 
 ```text
