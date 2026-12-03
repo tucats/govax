@@ -1,5 +1,14 @@
 # Phase 141 — Multiuser: the plan, the survey, and terminals as objects
 
+**IMPORTANT** This was a planning exercise to see what the scope of the
+project looks like -- it ended up specifying 8 additional phases beyond
+this one, making it similar in size to a small compiler project. I am **NOT**
+planning on implementing this at this time; knowing what would be entailed
+to create a "multi-user" system was the goal, and the scope/complexity is
+large compared to the likely benefits, especially given that govax is not
+really intended to be a replacement for simh or other "full" VMS systems.
+**DO NOT IMPLEMENT THIS PHASE OR ITS PROPOSED DEPENDENT PHASES AT THIS TIME**
+
 **Status:** planned and reviewed 2026-12-03. The author agreed to every
 proposed answer in "Questions for the review", with one change: EDIT is
 allowed on a remote terminal for accounts with SYSPRV, through a
