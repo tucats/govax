@@ -238,10 +238,22 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 			continue
 		}
 
+		// The file selection qualifiers choose among the files found; a
+		// specification with none selected is reported as one with none
+		// found (unconfirmed: docs/planning/PHASE-139 - file selection
+		// qualifiers.md's probe).
+		chosen := 0
+
 		for _, o := range objects {
 			if ch.selected(o) {
 				ch.change(report, o)
+
+				chosen++
 			}
+		}
+
+		if chosen == 0 && len(objects) > 0 {
+			ch.notFound(report, c, spec, c.ContainerSession.NotFound(spec))
 		}
 	}
 
@@ -484,8 +496,9 @@ func (ch *securityChange) notFound(report *securityReport, c *Context, spec stri
 // rmsFileNotFound is RMS$_FNF.
 var rmsFileNotFound = vmsdef.Symbols["RMS$_FNF"]
 
-// selected reports whether the file selection qualifiers (/EXCLUDE and
-// /BY_OWNER) leave the file to be changed.
+// selected reports whether the file selection qualifiers (/EXCLUDE,
+// /BY_OWNER, /SINCE and /BEFORE on the date kind chosen) leave the file
+// to be changed.
 func (ch *securityChange) selected(o *rms.SecurityObject) bool {
 	return ch.selection.Empty() || ch.selection.Selects(o.SelectFile())
 }

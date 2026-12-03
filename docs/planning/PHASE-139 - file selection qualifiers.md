@@ -152,7 +152,7 @@ The rules, the same in every entry:
    out?) taken as selection first, unconfirmed until the probe (done
    2026-12-03).
 5. **COPY and RENAME** (the selection is the input's) (done 2026-12-03).
-6. **SET FILE and the rest of SET SECURITY.**
+6. **SET FILE and the rest of SET SECURITY** (done 2026-12-03).
 7. **PRINT and SUBMIT.**
 8. **`/CONFIRM`.**
 9. **The VMS probe**, `testdata/sel139`, run on the simh VAX: a
@@ -274,9 +274,28 @@ The rules, the same in every entry:
   the eight qualifiers and a line on the selection in COPY's and
   RENAME's entries.
 
+- **2026-12-03:** Subtask 6. The grammar: SET FILE takes seven of the
+  qualifiers, all but `/EXPIRED` (A.1), and SET SECURITY the six it
+  lacked (`/SINCE`, `/BEFORE`, the four date kinds), its `/BY_OWNER` now
+  defaulting to the process's UIC as the others' (Decision 5). The walk
+  needed nothing new: SET FILE was already SET SECURITY's code, whose
+  `securityOptions` reads the selection for both, and
+  `SecurityObject.SelectFile` already carried the header's dates.
+  Nothing selected: a specification whose files the selection all leaves
+  out is now SET's OPENOUT over RMS$_FNF, as one with none found
+  (Decision 8; before, it was silent), unconfirmed for the probe. SET
+  ACL, which the Dictionary doesn't give the set, has none. Tests:
+  `TestSelectionSetCommands` (console, through the grammar: `/EXCLUDE`,
+  `/BY_OWNER` with and without a UIC, `/SINCE` and `/BEFORE` on
+  `/MODIFIED` and `/CREATED`, nothing selected, SET FILE/EXPIRED
+  refused, a bad time, two date kinds). HELP: the qualifiers and a line
+  on the selection in SET FILE's and SET SECURITY's entries; SET
+  SECURITY/CLASS=QUEUE's note says the selection is for files.
+
 ## Where things stand
 
-- Subtask 6 next: SET FILE and the rest of SET SECURITY.
+- Subtask 7 next: PRINT and SUBMIT.
 - For the probe (subtask 9): whether `/VERSIONS` counts the versions
   the selection left out, and whether PURGE's `/KEEP` does; the
-  messages when nothing is selected.
+  messages when nothing is selected (SET's included: govax's OPENOUT
+  over RMS$_FNF, silent before subtask 6).

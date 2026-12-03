@@ -283,3 +283,68 @@ func TestSelectionCopyRename(t *testing.T) {
 		}
 	}
 }
+
+// TestSelectionSetCommands: SET FILE (without /EXPIRED, as the DCL
+// Dictionary gives it) and SET SECURITY take the file selection
+// qualifiers through the grammar and change only the files selected;
+// nothing selected is SET's OPENOUT over RMS$_FNF, as nothing found is.
+func TestSelectionSetCommands(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	if _, err := c.ContainerSession.CreateDirectory("DUA0:[S]", rms.CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"A.TXT", "B.LIS", "C.TXT"} {
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, [][]byte{[]byte("in " + name)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line string) (string, error) {
+		t.Helper()
+		buf.Reset()
+
+		err := d.Dispatch(line)
+
+		return buf.String(), err
+	}
+
+	steps := []struct{ line, want string }{
+		{"SET FILE/OWNER_UIC=[200,201]/LOG DUA0:[S]*.*/EXCLUDE=A.TXT/SINCE", "%SET-I-MODIFIED, DUA0:[S]B.LIS;1 modified\n%SET-I-MODIFIED, DUA0:[S]C.TXT;1 modified\n"},
+		{"SET SECURITY/PROTECTION=(W:R)/LOG DUA0:[S]*.*/BY_OWNER=[200,201]/EXCLUDE=*.LIS/MODIFIED/SINCE=YESTERDAY", "%SET-I-MODIFIED, DUA0:[S]C.TXT;1 modified\n"},
+		{"SET SECURITY/OWNER=[300,1]/LOG DUA0:[S]*.*/BY_OWNER", "%SET-I-MODIFIED, DUA0:[S]A.TXT;1 modified\n"},
+		{"SET FILE/PROTECTION=(W:RE)/LOG DUA0:[S]*.*/BY_OWNER=[300,1]/CREATED/BEFORE=TOMORROW", "%SET-I-MODIFIED, DUA0:[S]A.TXT;1 modified\n"},
+	}
+
+	for _, tc := range steps {
+		if got, err := run(tc.line); err != nil || got != tc.want {
+			t.Errorf("%s: %q, %v, want %q", tc.line, got, err, tc.want)
+		}
+	}
+
+	if got, err := run("SET SECURITY/PROTECTION=(W:R) DUA0:[S]*.*/BEFORE"); err == nil || got != "%SET-E-OPENOUT, error opening DUA0:[S]*.*; as output\n-RMS-E-FNF, file not found\n" {
+		t.Errorf("SET SECURITY of nothing selected: %q, %v", got, err)
+	}
+
+	refused := []struct{ line, want string }{
+		{"SET FILE/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED", "IVQUAL"},
+		{"SET FILE/PROTECTION=(W:R) DUA0:[S]*.*/SINCE=SOON", "IVATIME"},
+		{"SET SECURITY/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED/BACKUP", "BADQUALIFIERCOMBO"},
+	}
+
+	for _, tc := range refused {
+		_, err := run(tc.line)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %s", tc.line, err, tc.want)
+		}
+	}
+
+	if got, err := run("SHOW SECURITY DUA0:[S]*.*/BY_OWNER=[300,1]"); err != nil || !strings.Contains(got, "A.TXT;1 object") || strings.Contains(got, "C.TXT") {
+		t.Errorf("SHOW SECURITY after: %q, %v", got, err)
+	}
+}

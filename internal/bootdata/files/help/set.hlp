@@ -227,18 +227,61 @@
    protection needs control access to it; giving it another owner needs
    privilege (HELP SET SECURITY).
 
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /MODIFIED, /SINCE) choose among the files found; only those
+   they select are changed, and a specification that finds none they
+   select is reported as one that finds no file is.
+
    Format
 
      SET FILE/PROTECTION[=(code)] file[,...]
      SET FILE/OWNER_UIC[=uic] file[,...]
 
 3 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Changes only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Changes only the files whose owner is the UIC, yours if none is
+   given; "*" may stand for the group or the member.
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
 /LOG
 
       /LOG
       /NOLOG (default)
 
    Reports each file changed, %SET-I-MODIFIED.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
 
 /OWNER_UIC
 
@@ -254,6 +297,15 @@
    Merges the code into the file's protection: a category the code
    doesn't name keeps what it had.  With no code, the file gets the
    process's default protection (SHOW PROTECTION).
+
+/SINCE
+
+      /SINCE[=time]
+
+   Changes only the files dated on or after the time: an absolute time,
+   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), or /MODIFIED names.
 
 3 Examples
 
@@ -715,6 +767,11 @@
    ACE gives them their protection.  Alarms and audits are kept and
    shown, and do nothing.  HIDDEN entries can't be changed here.
 
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
+   only those they select are changed, and a specification that finds
+   none they select is reported as one that finds no file is.
+
    Format
 
      SET SECURITY[/qualifiers] file
@@ -735,12 +792,26 @@
 
    Adds /ACL's entries after this one.
 
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Changes only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
 /BY_OWNER
 
-      /BY_OWNER=uic
+      /BY_OWNER[=uic]
 
-   Changes only the files this UIC owns; "*" may stand for the group or
-   the member.
+   Changes only the files whose owner is the UIC, yours if none is
+   given; "*" may stand for the group or the member.
 
 /CLASS
 
@@ -756,8 +827,8 @@
    Changing a queue's profile needs control access (its owner, the
    SYSTEM category, an ACE's CONTROL, BYPASS) or OPER; a refusal is
    %SYSTEM-F-NOPRIV.  /DEFAULT gives the queue the class's template,
-   [SYSTEM] and (S:M,O:D,G:R,W:S), with no ACL; /LIKE, /EXCLUDE, and
-   /BY_OWNER are for files.
+   [SYSTEM] and (S:M,O:D,G:R,W:S), with no ACL; /LIKE and the file
+   selection qualifiers are for files.
 
      $ SET SECURITY/CLASS=QUEUE -
        /ACL=(IDENTIFIER=PAYROLL,ACCESS=READ+SUBMIT) SYS$BATCH
@@ -767,6 +838,10 @@
       /COPY_ATTRIBUTE=OWNER
 
    With /LIKE, copies the other file's owner too.
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
 
 /DEFAULT
 
@@ -786,9 +861,17 @@
 
 /EXCLUDE
 
-      /EXCLUDE=(file[,...])
+      /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date.  A file with
+   none is before every time and since none.
 
 /LIKE
 
@@ -803,6 +886,10 @@
       /NOLOG (default)
 
    Reports each file changed, %SET-I-MODIFIED.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
 
 /OWNER
 
@@ -823,6 +910,15 @@
       /REPLACE=(ace[,...])
 
    Replaces each of /ACL's entries, in place, by these.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Changes only the files dated on or after the time: an absolute time,
+   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
 
 3 Examples
 

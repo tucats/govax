@@ -2070,7 +2070,7 @@ grammar console
     ! protected ACEs; /LIKE=NAME=file copies another file's protection and
     ! ACL (and with /COPY_ATTRIBUTE=OWNER its owner); /ACL adds entries,
     ! and with /AFTER, /REPLACE, or /DELETE[=ALL] places, replaces, or
-    ! deletes them. /EXCLUDE and /BY_OWNER choose among the files.
+    ! deletes them. The file selection qualifiers choose among the files.
     syntax set_security/id=2730
         parameter   file/id=2731                -
                     /type=$string/single        -
@@ -2093,12 +2093,22 @@ grammar console
         qualifier   delete/id=2740/nonegatable  -
                     /type=$any/default=""
         qualifier   log/id=2741
-        qualifier   exclude/id=2742/nonegatable -
-                    /type=$string/list
-        qualifier   by_owner/id=2743/nonegatable -
-                    /type=$uic
         qualifier   class/id=2744/nonegatable   -
                     /type=$any
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the files are changed.
+        qualifier   exclude/id=2742/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=2745/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=2746/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=2743/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=2747/nonegatable
+        qualifier   created/id=2748/nonegatable
+        qualifier   expired/id=2749/nonegatable
+        qualifier   modified/id=2785/nonegatable
 
     ! SET FILE file[,...]: VMS's obsolete forms, /PROTECTION[=(code)] (no
     ! code is the process's default protection) and /OWNER_UIC[=uic] (no
@@ -2112,6 +2122,20 @@ grammar console
         qualifier   owner_uic/id=2753/nonegatable   -
                     /type=$uic/default=""
         qualifier   log/id=2754
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md), all but /EXPIRED, as the DCL
+        ! Dictionary gives SET FILE: which of the files are changed.
+        qualifier   exclude/id=2755/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=2756/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=2757/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=2758/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=2759/nonegatable
+        qualifier   created/id=2786/nonegatable
+        qualifier   modified/id=2787/nonegatable
 
     ! SET ACL/ACL=(ace[,...]) file: VMS's obsolete form of SET
     ! SECURITY/ACL, with its /AFTER, /REPLACE, /DELETE, /LIKE, and /DEFAULT.
