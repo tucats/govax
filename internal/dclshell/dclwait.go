@@ -16,7 +16,11 @@ import (
 //
 // The delta time is [dddd-][hh:mm:ss.cc], as F$CVTIME reads one
 // (parseDeltaTime). The wait is real time, the host's, whatever the
-// machine's clock. The other processes run meanwhile (dcllend.go):
+// machine's clock; on the deterministic clock (no vax.hardware.clock),
+// which counts instructions and so would stand nearly still while the
+// host waits, WAIT then moves the system time on by the wait's length
+// (advanceClock), so that F$TIME after WAIT 1 is a second later, as it
+// is on VMS. The other processes run meanwhile (dcllend.go):
 // process 1's WAIT lends them the CPU, waiting in the scheduler, and a
 // subprocess's WAIT waits there, its shim's XFC run again when the time
 // is up. A Ctrl/Y or Ctrl/C typed during WAIT ends it at once, in the
@@ -45,7 +49,12 @@ func (c *Interpreter) waitCommand(id int64, r *dcl.Result) error {
 
 	c.keepStatus()
 
-	deadline := time.Now().Add(time.Duration(ticks) * (time.Second / time.Duration(vmsdef.TicksPerSecond)))
+	start := time.Now()
+	deadline := start.Add(time.Duration(ticks) * (time.Second / time.Duration(vmsdef.TicksPerSecond)))
+
+	if e := c.machine.Engine; e != nil && !e.HardwareClock() {
+		defer c.advanceClock(e.SystemTime(), uint64(ticks), start)
+	}
 
 	done := func() bool { return !time.Now().Before(deadline) }
 
@@ -85,4 +94,24 @@ func (c *Interpreter) waitCommand(id int64, r *dcl.Result) error {
 			}
 		}
 	}
+}
+
+// advanceClock moves the deterministic clock on after a WAIT that began
+// at system time from and asked for ticks (VMS's 100ns units), host time
+// start: to from+ticks when the wait ran its whole time, or by the host
+// time it took when a Ctrl/Y ended it sooner. Time the other processes'
+// instructions or the scheduler's idling (HostIdle, as far as the next
+// timer) already counted isn't counted again: the clock only moves
+// forward, to that time at most. A run stays deterministic, the time
+// reached depending only on the wait's length. With the host's clock
+// there is nothing to do.
+func (c *Interpreter) advanceClock(from, ticks uint64, start time.Time) {
+	e := c.machine.Engine
+	if e == nil || e.HardwareClock() {
+		return
+	}
+
+	elapsed := uint64(time.Since(start) / (time.Second / time.Duration(vmsdef.TicksPerSecond)))
+
+	e.IdleUntil(from+min(ticks, elapsed), 0)
 }

@@ -2993,6 +2993,8 @@ WAIT delta-time                  ! WAIT 00:00:05
 ```
 
 Waits; other processes run meanwhile. Ctrl/C or Ctrl/Y ends the wait.
+The system time moves on by the time waited, with either of govax's
+clocks (section 13.2, Time).
 
 ### 6.7 Batch queues
 
@@ -6033,9 +6035,11 @@ govax has two clocks to choose from (`vax.hardware.clock`):
 - **Instruction-count time** (the default). Time advances with the
   instructions executed: after STARTUP.COM's `SET QUANTUM 1`, each
   instruction is one emulated millisecond. When every process is waiting
-  (for a timer, say), time jumps straight to the next timer. Every run of
-  a program is therefore exactly repeatable: the same output, the same
-  timings, the same interleaving of processes. govax's tests rely on this.
+  (for a timer, say), time jumps straight to the next timer, and DCL's
+  WAIT moves it on by the time waited (`F$TIME()` after `WAIT 00:00:01`
+  is a second later). Every run of a program is therefore exactly
+  repeatable: the same output, the same timings, the same interleaving of
+  processes. govax's tests rely on this.
 - **Host time**: the system time and the VAX's interval clock follow the
   host's real clock.
 

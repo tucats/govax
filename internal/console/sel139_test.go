@@ -32,7 +32,8 @@ func TestSel139Probe(t *testing.T) {
 	}
 
 	// The host's clock: F$TIME's marks must be the clock RMS dates the
-	// files by, and the deterministic clock stands still during WAIT.
+	// files by, the host's. The deterministic clock (which WAIT moves on)
+	// keeps close to it here, but drifts by the host time commands take.
 	setSetting(t, "vax.hardware.clock", "true")
 
 	c, buf := scheduledConsole(t, longQuantum, brbSelf)

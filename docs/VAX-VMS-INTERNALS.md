@@ -2645,7 +2645,12 @@ for a wait on the host's time (DCL's WAIT, and process 1 lending the CPU:
 7.12), testing the waits every 2 milliseconds for up to 50; after that,
 every waiter is made to try again (`retryWaiters`), spinning on its XFC as
 a lone process would, which keeps Ctrl/C and the run's limits working.
-Idle time is charged to no process.
+Idle time is charged to no process. In quantum mode, where the system
+time counts instructions and so stands nearly still while the host
+waits, DCL's WAIT moves the time on when it ends by the time it asked for
+(or by the host time it took, if a Ctrl/Y ended it sooner), through
+`IdleUntil` again, so that F$TIME after `WAIT 00:00:01` is a second
+later, as on VMS.
 
 ### 7.7 ASTs
 

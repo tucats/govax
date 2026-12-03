@@ -276,3 +276,45 @@ func TestWait(t *testing.T) {
 		t.Errorf("WAIT interrupted: %v after %v, output %q", err, time.Since(start), buf.String())
 	}
 }
+
+// TestWait_advancesClock: on the deterministic clock, which counts
+// instructions, WAIT moves the system time on by its length, so F$TIME
+// after WAIT is that much later; a wait a Ctrl/Y ends sooner moves it
+// only by the time it took.
+func TestWait_advancesClock(t *testing.T) {
+	t.Parallel()
+	d, c, _ := newCommandDispatcher(t)
+	c.In = strings.NewReader("CONTINUE\n")
+
+	if c.Engine.HardwareClock() {
+		t.Skip("the host's clock")
+	}
+
+	const second = 10_000_000 // VMS time units
+
+	before := c.Engine.SystemTime()
+	if err := d.Dispatch("WAIT 00:00:00.30"); err != nil {
+		t.Fatal(err)
+	}
+
+	if moved := c.Engine.SystemTime() - before; moved < 3*second/10 || moved > second {
+		t.Errorf("WAIT 0.3 seconds moved the clock %d units, want 0.3 seconds' worth", moved)
+	}
+
+	proc := writeProcedure(t, t.TempDir(), "wait.com", "$ WAIT 00:01:00")
+
+	engine := c.Engine
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		engine.AttentionKey(cpu.AttentionCtrlY)
+	}()
+
+	before = c.Engine.SystemTime()
+	if err := d.Dispatch("@" + proc); err != nil {
+		t.Fatal(err)
+	}
+
+	if moved := c.Engine.SystemTime() - before; moved >= 60*second {
+		t.Errorf("a WAIT a Ctrl/Y ended moved the clock %d units, its whole minute", moved)
+	}
+}
