@@ -38,6 +38,8 @@
 
      %SEARCH-E-NOFILE, no file found
 
+   A file that isn't there is %SEARCH-W-OPENIN, and the next is searched.
+
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
    /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose which of the files found
    are searched.
@@ -121,9 +123,9 @@
       /HEADING (the default)
       /NOHEADING
 
-   /HEADING shows each file with a match under a heading even when only
-   one file is searched; /NOHEADING shows none.  By default, a heading is
-   shown when more than one file may be searched.
+   A file with a match is shown under a heading when more than one file
+   may be searched (a wildcard or a list); /NOHEADING shows none.  One
+   file has none, even with /HEADING.
 
 /LOG
 
@@ -133,6 +135,7 @@
    After each file, says how many records it has and how many matched:
 
      %SEARCH-S-MATCHED, DUA0:[WORK]FOO.TXT;1 - 12 records, 3 matches
+     %SEARCH-S-NOMATCH, DUA0:[WORK]BAR.TXT;1 - 4 records
 
 /MATCH
 
@@ -153,7 +156,7 @@
       /NUMBERS
       /NONUMBERS (the default)
 
-   Shows each record's number before it.
+   Shows each record's number before it, in six columns, then a tab.
 
 /OUTPUT
 
@@ -185,8 +188,9 @@
       /WARNINGS (the default)
       /NOWARNINGS
 
-   /NOWARNINGS leaves out NOMATCHES and NULLFILE (a file with no
-   records).
+   /NOWARNINGS leaves out NOMATCHES and NULLFILE:
+
+     %SEARCH-I-NULLFILE, file DUA0:[WORK]EMPTY.TXT;1 contains no records
 
 /WINDOW
 
@@ -197,7 +201,9 @@
    number, that many in all, half before and half after (one more after
    when the number is even); with none, two before and two after.
    /WINDOW=0 shows the names of the files with a match, and no records.
-   Windows of one file are separated by a line of 15 asterisks.
+   A window is separated from the one before by a line of 15 asterisks
+   unless they overlap; a match among the last one's following records
+   starts a window of its own.
 
 2 Examples
 

@@ -59,7 +59,7 @@ func TestSearchCommand(t *testing.T) {
 		{"SEARCH DUA0:[S]*.TXT PLUM", "%SEARCH-I-NOMATCHES, no strings matched\n"},
 		{"SHOW SYMBOL $STATUS", "  $STATUS == \"%X08D78053\"\n"},
 		{"SEARCH DUA0:[S]*.TXT APPLE/BEFORE=YESTERDAY", "%SEARCH-E-NOFILE, no file found\n"},
-		{"SEARCH DUA0:[S]NONE.TXT APPLE", "%SEARCH-W-SEARCHFAIL, error searching for DUA0:[S]NONE.TXT;\n-RMS-E-FNF, file not found\n"},
+		{"SEARCH DUA0:[S]NONE.TXT APPLE", "%SEARCH-W-OPENIN, error opening DUA0:[S]NONE.TXT; as input\n-RMS-E-FNF, file not found\n%SEARCH-E-NOFILE, no file found\n"},
 		{"SEARCH/OUTPUT=DUA0:[S]FOUND DUA0:[S]A.TXT PEAR", ""},
 		{"TYPE DUA0:[S]FOUND.LIS", "two pear\n"},
 	}

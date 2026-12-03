@@ -67,12 +67,15 @@ func TestSearchWindow(t *testing.T) {
 		{want: "X1\nX2\n"},
 		{headed: true, want: searchHeading + "\nDUA0:[W]F.TXT;1\nX1\nX2\n"},
 		{has: true, window: []string{"1", "1"}, want: "b\nX1\nc\n" + searchWindowRule + "\nf\nX2\ng\n"},
+		// A match among the last one's after-lines starts its own window
+		// (VMS 7.1, testdata/sel139's H06).
+		{has: true, window: []string{"0", "4"}, want: "X1\nc\nd\ne\nf\n" + searchWindowRule + "\nX2\ng\n"},
 		{has: true, want: "a\nb\nX1\nc\nd\n" + searchWindowRule + "\ne\nf\nX2\ng\n"},
 		// Four in all: one before, two after.
 		{has: true, window: []string{"4"}, want: "b\nX1\nc\nd\n" + searchWindowRule + "\nf\nX2\ng\n"},
 		{has: true, window: []string{"0"}, want: "DUA0:[W]F.TXT;1\n"},
 		{rest: true, want: "X1\nc\nd\ne\nf\nX2\ng\n"},
-		{numbers: true, want: "     3 X1\n     8 X2\n"},
+		{numbers: true, want: "     3\tX1\n     8\tX2\n"},
 	}
 
 	for _, tc := range cases {

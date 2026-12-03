@@ -95,7 +95,10 @@ func (c *Context) Search(o SearchOptions) error {
 		specs = c.ContainerSession.ListElements(specs)
 	}
 
-	headed := o.Heading == "YES" || o.Heading == "" && (len(specs) > 1 || strings.ContainsAny(strings.Join(specs, ","), "*%"))
+	// /HEADING is the default's rule, a heading when more than one file
+	// may be searched; one file has none even with it (VMS 7.1,
+	// testdata/sel139's H09).
+	headed := o.Heading != "NO" && (len(specs) > 1 || strings.ContainsAny(strings.Join(specs, ","), "*%"))
 
 	var (
 		out      strings.Builder
@@ -126,6 +129,12 @@ func (c *Context) Search(o SearchOptions) error {
 		err := c.ContainerSession.SearchFiles(spec, sel, func(f rms.SearchedFile) error {
 			searched++
 
+			// An empty file says so first, whatever the heading
+			// (testdata/sel139's H10, H12).
+			if len(f.Records) == 0 && !o.NoWarnings {
+				c.Printf("%%SEARCH-I-NULLFILE, file %s contains no records\n", f.Name)
+			}
+
 			text, hits := m.file(f, headed)
 			matched += hits
 
@@ -135,10 +144,6 @@ func (c *Context) Search(o SearchOptions) error {
 				c.Printf("%s\n", searchLog(f, hits))
 			}
 
-			if len(f.Records) == 0 && !o.NoWarnings {
-				c.Printf("%%SEARCH-W-NULLFILE, file %s contains no records\n", f.Name)
-			}
-
 			return nil
 		})
 
@@ -146,8 +151,8 @@ func (c *Context) Search(o SearchOptions) error {
 			continue
 		}
 
-		// A specification that finds no file (unconfirmed: SEARCH's
-		// message for it, taken to be TYPE's SEARCHFAIL).
+		// A specification that finds no file: OPENIN, and the next is
+		// searched (testdata/sel139's H17, H18).
 		failure = c.searchFailure(spec, err)
 	}
 
@@ -158,8 +163,6 @@ func (c *Context) Search(o SearchOptions) error {
 	}
 
 	switch {
-	case searched == 0 && failure != nil:
-		return failure
 	case searched == 0:
 		return vmserrors.ConditionError{Status: searchNoFile, Text: "SEARCH-E-NOFILE, no file found"}
 	case matched == 0:
@@ -171,32 +174,33 @@ func (c *Context) Search(o SearchOptions) error {
 		}
 
 		return vmserrors.InhibitMessage(nomatches)
-	case failure != nil:
-		return failure
 	}
+
+	_ = failure // shown; a file searched leaves the command's status alone (H18)
 
 	return nil
 }
 
-// searchFailure is SEARCH's message for spec, which found no file: as
-// TYPE's, SEARCHFAIL over RMS's reason (unconfirmed for SEARCH).
+// searchFailure is SEARCH's message for spec, which found no file:
+// "%SEARCH-W-OPENIN, error opening X as input" over RMS's reason, as VMS
+// 7.1 said it (testdata/sel139's H17).
 func (c *Context) searchFailure(spec string, err error) error {
 	missing := c.ContainerSession.NotFound(spec)
 	if missing == nil {
 		return FileFailure(err, spec)
 	}
 
-	text := "SEARCH-W-SEARCHFAIL, error searching for " + missing.Name + "\n" + ConditionLine(missing.Status)
+	text := "SEARCH-W-OPENIN, error opening " + missing.Name + " as input\n" + ConditionLine(missing.Status)
 	c.Printf("%%%s\n", text)
 
 	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: missing.Status&^7 | stsInhibitMsg, Text: text})
 }
 
-// searchLog is /LOG's line for a file searched (unconfirmed: govax's
-// words).
+// searchLog is /LOG's line for a file searched, as VMS 7.1 wrote it
+// (testdata/sel139's H11, H12).
 func searchLog(f rms.SearchedFile, hits int) string {
 	if hits == 0 {
-		return fmt.Sprintf("%%SEARCH-I-NOMATCH, %s - %d record%s", f.Name, len(f.Records), plural(uint32(len(f.Records))))
+		return fmt.Sprintf("%%SEARCH-S-NOMATCH, %s - %d record%s", f.Name, len(f.Records), plural(uint32(len(f.Records))))
 	}
 
 	return fmt.Sprintf("%%SEARCH-S-MATCHED, %s - %d record%s, %d match%s", f.Name, len(f.Records),
@@ -210,6 +214,7 @@ type searchMatcher struct {
 	match         string
 	before, after int  // /WINDOW's lines before and after a match
 	namesOnly     bool // /WINDOW=0
+	windowed      bool // /WINDOW given (not /REMAINING alone): windows are ruled off
 	numbers       bool
 	format        string
 }
@@ -242,6 +247,8 @@ func newSearchMatcher(o SearchOptions) (*searchMatcher, error) {
 		if err := m.window(o.Window); err != nil {
 			return nil, err
 		}
+
+		m.windowed = m.before > 0 || m.after > 0
 	}
 
 	if o.Remaining {
@@ -350,25 +357,44 @@ func (m *searchMatcher) file(f rms.SearchedFile, headed bool) (string, int) {
 		return b.String(), len(hits)
 	}
 
-	last := -1 // the last record shown
+	// The windows, as VMS 7.1 showed them (testdata/sel139's H03 to
+	// H06, H31): each match starts a window of its before-lines and
+	// itself, ruled off from the one before unless its first line (the
+	// match less its before-lines) was already shown; the lines after a
+	// match are shown until the next match, which starts its own.
+	last, afterLeft := -1, 0
+	windowing := m.windowed
+	isHit := make(map[int]bool, len(hits))
 
 	for _, h := range hits {
-		from, to := max(0, h-m.before), min(len(f.Records)-1, h+m.after)
-		if from <= last {
-			from = last + 1
-		} else if last >= 0 && (m.before > 0 || m.after > 0) {
-			b.WriteString(searchWindowRule + "\n")
+		isHit[h] = true
+	}
+
+	show := func(i int) {
+		if m.numbers {
+			fmt.Fprintf(&b, "%6d\t", i+1)
 		}
 
-		for i := from; i <= to; i++ {
-			if m.numbers {
-				fmt.Fprintf(&b, "%6d ", i+1)
+		b.WriteString(m.shown(f.Records[i]) + "\n")
+		last = i
+	}
+
+	for i := range f.Records {
+		switch {
+		case isHit[i]:
+			if windowing && last >= 0 && i-m.before > last {
+				b.WriteString(searchWindowRule + "\n")
 			}
 
-			b.WriteString(m.shown(f.Records[i]) + "\n")
-		}
+			for j := max(0, i-m.before, last+1); j <= i; j++ {
+				show(j)
+			}
 
-		last = max(last, to)
+			afterLeft = m.after
+		case afterLeft > 0:
+			show(i)
+			afterLeft--
+		}
 	}
 
 	return b.String(), len(hits)

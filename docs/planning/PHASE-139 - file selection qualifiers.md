@@ -426,7 +426,7 @@ taken in 9a.
       there, `/VERSION_LIMIT`'s no value and large values, NOSUCHID on
       SET (done 2026-12-03).
     - **14b** SEARCH (C.6): `/NUMBERS`'s TAB, the window rule,
-      `/HEADING`, NULLFILE, `/LOG`'s NOMATCH, OPENIN.
+      `/HEADING`, NULLFILE, `/LOG`'s NOMATCH, OPENIN (done 2026-12-03).
     - **14c** APPEND (C.8): CREATED and COPIED, the first input's
       attributes, INCOMPAT, a missing input ending the rest.
     - **14d** COPY's concatenation and `/NOCONCATENATE` (C.1).
@@ -854,6 +854,15 @@ taken in 9a.
   `/VERSION_LIMIT` with no value is 32767, and up to 65535 is taken.
   SET FILE and SET SECURITY's `/BY_OWNER` naming no identifier is
   CLI-F-NOSUCHID, as every command's (it was SET's SYNTAX).
+
+- **2026-12-03:** Subtask 14b, SEARCH as round 2 showed it: `/NUMBERS`
+  a six-column number and a TAB; windows drawn record by record, a match
+  starting a window of its before-lines and itself, ruled off unless its
+  first line was shown, its after-lines shown until the next match (H06),
+  and `/REMAINING` alone unruled; `/HEADING` only the default's rule;
+  `%SEARCH-I-NULLFILE` (I) first, whatever the heading; `/LOG`'s
+  `%SEARCH-S-NOMATCH`; a file not there `%SEARCH-W-OPENIN`, the next
+  searched, NOFILE when none was. HELP SEARCH.
 
 ## Where things stand
 
