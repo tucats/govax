@@ -1,8 +1,8 @@
 # Phase 137 — the PL/I close-out and the VMS round
 
-**Status:** planned (2026-11-29, as Phase 134; Phase 135 from 2026-12-01;
-Phase 137 from 2026-12-02, when the errata became Phase 135 and COMPLEX
-Phase 136). Needs Phase 136 (and so 135, 134, and 133). Part of the PL/I
+**Status:** done 2026-12-03. Planned 2026-11-29, as Phase 134; Phase 135
+from 2026-12-01; Phase 137 from 2026-12-02, when the errata became Phase
+135 and COMPLEX Phase 136. Needs Phase 136 (and so 135, 134, and 133). Part of the PL/I
 program laid out in `PHASE-119 - PLI support.md` (Decisions 3, 20, 23).
 
 ## Goal
@@ -45,7 +45,7 @@ The PL/I program finished and checked on a real VAX:
 - The follow-up list, less what Phases 135 (the errata) and 136 (COMPLEX)
   settle.
 
-## Subtasks (provisional)
+## Subtasks
 
 1. **The VMS round's generator and procedure**, rehearsed on govax
    (`TestPLI137Procedure`) (done 2026-12-02).
@@ -58,7 +58,7 @@ The PL/I program finished and checked on a real VAX:
 4. **PLI-INTERNALS.md finished.** (done 2026-12-02)
 5. **The test suite's timing check** (done 2026-12-02). Split from the
    old subtask 5 at its start.
-6. **PLAN.md's summary; the close-out.**
+6. **PLAN.md's summary; the close-out.** (done 2026-12-03)
 
 ## Progress log
 
@@ -262,3 +262,40 @@ The PL/I program finished and checked on a real VAX:
   `pli137VMSDifferences`; every other section from RECID on, the M_ and V_
   builds included, matches VMS. The oracle reads round 3, the whole log;
   `pli137AwaitingVMS` is gone. The whole suite passes.
+- **2026-12-03, subtask 6:** the close-out. PLAN.md has the phase's
+  summary and its index row; the PL/I program's "will compile" is
+  "compiles". PLI-INTERNALS.md's section 21 has what the round found, and
+  PLI.md's chapter 17 what a real VAX checked and the message texts that
+  still differ. CLAUDE.md no longer calls the PL/I compiler in progress.
+
+## Where things stand
+
+The PL/I program is done. What it leaves, with the follow-up lists of
+the phases before it (PLI-INTERNALS.md's 19.13, the errata's; Phase 136's
+"Where things stand" and PLI-INTERNALS.md's 20.6, COMPLEX's):
+
+- **PLIMSG's texts.** VMS's run-time messages read `PL/I ENDFILE
+  condition on file 'B'.`, `PL/I ERROR condition.`, and for NAME `PL/I
+  compiler/run-time error. Please submit an SPR.`; govax's are its own
+  (Phase 119's Decision 16), and the oracle compares a message by its
+  identification. Taking VMS's texts would change about 25 corpus `.out`
+  files and `vmsdef/plimessages.go`; the rest of PLIMSG's texts would need
+  a probe that signals each value and logs its message.
+- **UNDERFLOW in an ON-unit the main procedure established.**
+  NESTED_HANDLER does ENDPAGE's, FINISH's, and NAME's defaults there, not
+  UNDERFLOW's zero; what VAX-11 PL/I does there is unconfirmed, and VMS's
+  default handler reports it.
+- **TYPE of a print file into a batch log** keeps the records' carriage
+  control on VMS (DEVIATIONS.md, open): FILES, PAYROLL, PAGES, PUTLIST,
+  RECID, ONPAGE.
+- **The traceback's routine names**: govax's MACRO takes the compiler's
+  (`BEGIN%12`, `OUTER`), VMS's MACRO the labels (`BLKTRACE.OUTER.BEGIN$12`).
+  Which is right for the debug records PL/I's compiler would write is
+  unconfirmed.
+- **The objects.** `copyout.cmd` brings back PLIGRTL's and PCALC's
+  objects as VMS's MACRO made them (`vax/round3`); a test comparing them
+  record by record with govax's MACRO's, past the header's dates and
+  versions, is still to write.
+- **RMS's block I/O**, unconfirmed: whether `$READ` at the end of file
+  moves the next block pointer (govax's doesn't), and FAC=BRO alone's
+  access, taken to be BIO's.

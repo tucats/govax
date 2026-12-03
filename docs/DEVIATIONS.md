@@ -2297,5 +2297,6 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   govax's TYPE writes each line as a record of its own whatever the output. At a terminal the
   two look alike. The rule VMS follows (which control becomes which characters, and where the
   record breaks fall) wasn't isolated: the procedure wasn't written to ask.
-  `pli137VMSDifferences` lists the four programs.
+  `pli137VMSDifferences` lists the four programs, and RECID and ONPAGE since round 3
+  (RECID.PRN, and ONPAGE.Q's new page, its 4 running into 5).
 - **Status**: open.

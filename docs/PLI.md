@@ -5192,6 +5192,16 @@ was at hand to compare with, so each choice below is govax's reading of
 the manuals (DIGITAL's, and IBM's where DIGITAL's say nothing), not a
 copy of what DIGITAL's compiler did.
 
+What a real VAX *could* check, it did: every program in govax's test
+corpus, and PCALC, compiled by govax's PLI to MACRO, then assembled and
+linked by VMS 7.1's own MACRO and LINK against a PLIGRTL built there from
+its sources, ran on VMS with the output govax's run gives. What still
+differs is listed with `TestPLI137Oracle` (`internal/console`); the one a
+program sees is the text of a run-time message: the message's
+identification (`%PLI-F-ENDFILE`) and its condition value are VMS's, but
+its text is govax's own, where VMS's comes from PLIMSG.EXE
+(`PL/I ENDFILE condition on file 'B'.`).
+
 The choices:
 
 - **A clean compilation says nothing.** The closing `%PLIG-I-SUMMARY` is

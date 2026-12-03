@@ -4479,6 +4479,41 @@ condition interrupts is written at image exit, after the condition's
 messages (the same lines, in another order); and a prompt isn't written
 to a file.
 
+**What it found.** The round ran three times on VMS 7.1 (a simh VAX
+8600), Phase 137's log has each, and `TestPLI137Oracle` holds govax's log
+to the last (`vax/round3`). PLIGRTL assembled and linked with no message
+each time, and every program built. The compiler's MACRO meant the same
+to VMS's MACRO as to govax's; what the rounds found was in PLIGRTL and
+in govax's VMS:
+
+- **A GOTO out of an ON-unit** unwound too far. VMS's `$UNWIND` doesn't
+  count the frames between a handler and its establisher while a second
+  condition is active (the Internals book, 4.4.5), and no depth can stop
+  in the establisher itself (4.4.6). govax's `$UNWIND` now counts as VMS's,
+  and PLIG$$UNWIND_TO unwinds in two steps: the ON-unit's frames back to
+  CALL_UNIT, then from inside the first handler out to the label.
+- **A file's name in a message** is `!AD` in PLIMSG's texts, a length
+  and an address: a file condition's signal now carries both.
+- **ALLOCATE with an OFFSET to set** stored the address unconverted,
+  which govax's memory forgave and VMS's didn't.
+- **A condition raised in an ON-unit the main procedure established**
+  skips the main procedure's frame in VMS's search (4.3.3), and with it
+  PLIG$MAIN_HANDLER's defaults: an ENDPAGE there was a warning and a
+  traceback. NESTED_HANDLER now does the defaults that go on (ENDPAGE,
+  FINISH, NAME) itself.
+- **RMS's block reads** stop RAB$W_RSZ at the end of file's byte, though
+  the transfer is whole blocks: a short last block is a short record, so
+  READ of it into a `CHARACTER(512)` is ERROR. govax's RMS had given 512;
+  `testdata/pli137/blk137.mar` is the probe.
+
+What still differs is `pli137VMSDifferences`'s, each with its reason:
+govax's own names VMS hasn't (FTN$SECNDS, GOVAX-I-NOGENERATION), the
+traceback's routine names (govax's MACRO takes the compiler's, VMS's the
+MACRO labels), a PC inside PLIGRTL, TYPE of a print file into a batch log
+(DEVIATIONS.md), and two last bits of H_floating within Phase 77's
+limits. A PL/I message is compared by its identification alone: VMS's
+texts are PLIMSG's, govax's its own.
+
 ## 22. A map of the source
 
 Where each part of the PL/I program lives, for a reader who wants to find

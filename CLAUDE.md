@@ -9,7 +9,7 @@ a DEC VAX/VMS system. The goal is a careful evaluation of the C implementation f
 by rewriting it in idiomatic Go, with a comprehensive unit test suite the C version
 never had. It has since grown well past eVAX: VMS's services and run-time libraries,
 DCL, RMS on real ODS-2 volumes, MACRO-32, LINK, a debugger, paging, a FORTRAN
-compiler (VAX FORTRAN, Fortran 90/95) and a PL/I compiler (VAX-11 PL/I, in progress),
+compiler (VAX FORTRAN, Fortran 90/95) and a PL/I compiler (VAX-11 PL/I),
 each checked against real VMS 7.1/7.3 output by probe programs.
 
 **Phases.** Work is organized in numbered phases. For any phase, read
@@ -20,7 +20,7 @@ progress log; its "Where things stand" is the follow-up list). Read the relevant
 doc before starting work on a subsystem, extend its progress log as you go, and mark
 each finished subtask "(done DATE)" in its subtask list. An item an old phase doc or
 DEVIATIONS.md lists that a later phase did is marked where it was written,
-"*(Resolved in Phase N.)*". The current program is PL/I (Phases 119–137; Phase 119's
+"*(Resolved in Phase N.)*". The latest program is PL/I (Phases 119–137, done 2026-12-03; Phase 119's
 doc has the survey, decisions, and phase list; "PL/I" in prose, "PLI" in file names).
 
 **Docs.** `docs/` holds what a user or a developer learning govax reads;

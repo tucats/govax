@@ -1,7 +1,7 @@
 # Phase 130 — PL/I and VMS: definitions, services, handlers, and interoperation
 
-**Status:** done 2026-12-01, but for the probe's VAX run (subtask 8,
-the author's). Needs Phases 126 and 129. Part of the PL/I program laid out in
+**Status:** done 2026-12-01; the probe's VAX run (subtask 8) was done
+in Phase 135's probe round, 2026-12-02 (`testdata/pli135`'s P1). Needs Phases 126 and 129. Part of the PL/I program laid out in
 `PHASE-119 - PLI support.md` (Decisions 10, 18).
 
 ## Goal
@@ -100,7 +100,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
 7. **Parameters with `*` extents** (done 2026-12-01) (A.11): arrays by class A descriptor,
    `CHARACTER(*) VARYING`, `BIT(*)`, from PL/I and from FORTRAN and
    MACRO, both ways.
-8. **A VMS probe** (written and rehearsed 2026-12-01; the VAX run waits for the author) (A.12): a signal from an AST routine and a GOTO out
+8. **A VMS probe** (written and rehearsed 2026-12-01; the VAX run waits for the author) *(Resolved in Phase 135: run 2026-12-02.)* (A.12): a signal from an AST routine and a GOTO out
    of one, on the simh VAX in MACRO.
 9. **End to end** (done 2026-12-01): a program using `$GETJPI`, `$TRNLNM`, timers and ASTs,
    LIB$ routines, and a FORTRAN library.
