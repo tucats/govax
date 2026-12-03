@@ -1,0 +1,264 @@
+
+CLI142$DIR:CLIP                                                  3-DEC-2026 11:42        Linker V11-39                    Page    1
+
+                                             +------------------------+
+                                             ! Object Module Synopsis !
+                                             +------------------------+
+
+Module Name     Ident              Bytes      File                                Creation Date      Creator
+-----------     -----              -----      -----                               -------------      -------
+CLIP            CLI142-1             4975 DUA1:[CLI142]CLIP.OBJ;1               3-DEC-2026 11:42  VAX MACRO V5.4-3
+CLIQSUB         CLI142-1             2322 DUA1:[CLI142]CLIQSUB.OBJ;1            3-DEC-2026 11:42  VAX MACRO V5.4-3
+CLIP_TABLE      CLI142-1              824 DUA1:[CLI142]CLIPTAB.OBJ;1            3-DEC-2026 11:42  OpenVMS Command Definition Uti
+CLI$INTERFACE   X-3                   543 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-Nov-1996 15:04  VAX Bliss-32 V4.7-999
+CLI$GLOBALS     X-1                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 14:41  VAX MACRO V5.4-3
+STR$MSGDEF      X-3                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 14:21  Message T02-12
+SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
+LIBRTL          V06-001                 0 SYS$COMMON:[SYSLIB]LIBRTL.EXE;1      24-NOV-1996 19:04  Linker V11-38
+
+DUA1:[CLI142]CLIP.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    2
+
+                                             +------------------------+
+                                             ! Image Section Synopsis !
+                                             +------------------------+
+
+   Cluster      Type Pages   Base Addr  Disk VBN PFC Protection and Paging      Global Sec. Name   Match     Majorid   Minorid
+   -------      ---- -----   ---------  -------- --- ---------------------      ----------------   -----     -------   -------
+
+DEFAULT_CLUSTER    0     2    00000200          2   0 READ ONLY     
+                   0    10    00000600          4   0 READ WRITE   COPY ON REF
+                   0     6    00001A00         14   0 READ ONLY     
+                   0     1    00002600         20   0 READ WRITE   FIXUP VECTORS
+                 253    20    7FFFD800          0   0 READ WRITE   DEMAND ZERO  
+
+LIBRTL             3   264    00000000-R        0   0 READ ONLY                  LIBRTL_001       LESS/EQUAL        1        14
+                   4    15    00021000-R        0   0 READ WRITE   DEMAND ZERO   LIBRTL_002       LESS/EQUAL        1        14
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! R  - Relocatable   !
+		! P  - Protected     !
+		+--------------------+
+
+DUA1:[CLI142]CLIP.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    3
+
+                                            +--------------------------+
+                                            ! Program Section Synopsis !
+                                            +--------------------------+
+
+Psect Name      Module Name       Base     End           Length            Align                 Attributes
+----------      -----------       ----     ---           ------            -----                 ----------
+
+CLI$TABLES                      00000200 00000537 00000338 (        824.) LONG  2   PIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,NOVEC
+                CLIP_TABLE      00000200 00000537 00000338 (        824.) LONG  2
+
+CLIP_DATA                       00000600 000013F5 00000DF6 (       3574.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                CLIP            00000600 000013F5 00000DF6 (       3574.) LONG  2
+
+CLIQ_DATA                       000013F8 00001913 0000051C (       1308.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                CLIQSUB         000013F8 00001913 0000051C (       1308.) LONG  2
+
+$CODE$                          00001A00 00001C1E 0000021F (        543.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,  EXE,  RD,NOWRT,NOVEC
+                CLI$INTERFACE   00001A00 00001C1E 0000021F (        543.) LONG  2
+
+CLIP_CODE                       00001C20 00002198 00000579 (       1401.) LONG  2 NOPIC,USR,CON,REL,LCL,  SHR,  EXE,  RD,NOWRT,NOVEC
+                CLIP            00001C20 00002198 00000579 (       1401.) LONG  2
+
+CLIQ_CODE                       0000219C 00002591 000003F6 (       1014.) LONG  2 NOPIC,USR,CON,REL,LCL,  SHR,  EXE,  RD,NOWRT,NOVEC
+                CLIQSUB         0000219C 00002591 000003F6 (       1014.) LONG  2
+
+DUA1:[CLI142]CLIP.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    4
+
+                                                +-----------------+
+                                                ! Symbols By Name !
+                                                +-----------------+
+
+Symbol                          Value       Symbol                          Value       Symbol                          Value       
+------                          -----       ------                          -----       ------                          -----       
+CLI$DCL_PARSE                   00001AEA-R                                              STR$FREE1_DX                    0000265C-RX 
+CLI$DISPATCH                    00001B9B-R                                              STR$_TRU                        00248200    
+CLI$GET_VALUE                   00001A43-R                                              SYS$CLI                         7FFEDE18    
+CLI$NEXT_QUAL                   00001BDC-R                                              SYS$FAO                         7FFEDF50    
+CLI$PRESENT                     00001A00-R                                              SYS$GETMSG                      7FFEE0B0    
+CLI$_ABSENT                     000381F0                                                SYS$IMGSTA                      7FFEDF68    
+CLI$_COMMA                      0003FD39                                                SYS$PUTMSG                      7FFEE0E0    
+CLI$_CONCAT                     0003FD29                                                SYS$UNWIND                      7FFEE070    
+CLI$_DEFAULTED                  0003FD21                                                
+CLI$_LOCNEG                     00038230                                                
+CLI$_LOCPRES                    0003FD31                                                
+CLI$_NEGATED                    000381F8                                                
+CLI$_NOCOMD                     000380B0                                                
+CLI$_PRESENT                    0003FD19                                                
+CLIP                            00001C20-R                                              
+CLIP_CALLDISP                   0000200D-R                                              
+CLIP_CALLDISP1                  0000206C-R                                              
+CLIP_CALLPARSE                  00002057-R                                              
+CLIP_DISPATCH                   00001FF1-R                                              
+CLIP_MESSAGE                    000020C0-R                                              
+CLIP_PARSE                      00001FA7-R                                              
+CLIP_PRINT                      000020EF-R                                              
+CLIP_ROUTINE                    00002081-R                                              
+CLIP_TABLE                      00000200-R                                              
+CLIQ_FOREIGN                    000023EC-R                                              
+CLIQ_FOREIGN1                   00002492-R                                              
+CLIQ_HANDLER                    000024F5-R                                              
+CLIQ_LOCALS                     0000235C-R                                              
+CLIQ_MESSAGE                    000024AB-R                                              
+CLIQ_PRESENT                    0000227F-R                                              
+CLIQ_PRESENT1                   00002464-R                                              
+CLIQ_PRINT                      000024DA-R                                              
+CLIQ_PUTACT                     00002583-R                                              
+CLIQ_QUERY                      0000219C-R                                              
+CLIQ_VALUE                      000022D5-R                                              
+CLIQ_VALUE1                     00002478-R                                              
+EXIT_RTN                        00002170-R                                              
+LIB$FREE_VM                     00002654-RX                                             
+LIB$GET_FOREIGN                 00002664-RX                                             
+LIB$GET_INPUT                   00002668-RX                                             
+LIB$GET_SYMBOL                  00002660-RX                                             
+LIB$GET_VM                      00002658-RX                                             
+LIB$MATCH_COND                  00002650-RX                                             
+LIB$PUT_OUTPUT                  0000266C-RX                                             
+LISTP_RTN                       0000214E-R                                              
+SEARCH_RTN                      0000212C-R                                              
+SEND_RTN                        0000210A-R                                              
+STR$ANALYZE_SDESC               0000264C-RX                                             
+STR$COPY_DX                     00002648-RX                                             
+
+DUA1:[CLI142]CLIP.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    5
+
+                                                +------------------+
+                                                ! Symbols By Value !
+                                                +------------------+
+
+Value                                   Symbols...
+-----                                   ----------
+00000200      R-CLIP_TABLE       
+00001A00      R-CLI$PRESENT      
+00001A43      R-CLI$GET_VALUE    
+00001AEA      R-CLI$DCL_PARSE    
+00001B9B      R-CLI$DISPATCH     
+00001BDC      R-CLI$NEXT_QUAL    
+00001C20      R-CLIP             
+00001FA7      R-CLIP_PARSE       
+00001FF1      R-CLIP_DISPATCH    
+0000200D      R-CLIP_CALLDISP    
+00002057      R-CLIP_CALLPARSE   
+0000206C      R-CLIP_CALLDISP1   
+00002081      R-CLIP_ROUTINE     
+000020C0      R-CLIP_MESSAGE     
+000020EF      R-CLIP_PRINT       
+0000210A      R-SEND_RTN         
+0000212C      R-SEARCH_RTN       
+0000214E      R-LISTP_RTN        
+00002170      R-EXIT_RTN         
+0000219C      R-CLIQ_QUERY       
+0000227F      R-CLIQ_PRESENT     
+000022D5      R-CLIQ_VALUE       
+0000235C      R-CLIQ_LOCALS      
+000023EC      R-CLIQ_FOREIGN     
+00002464      R-CLIQ_PRESENT1    
+00002478      R-CLIQ_VALUE1      
+00002492      R-CLIQ_FOREIGN1    
+000024AB      R-CLIQ_MESSAGE     
+000024DA      R-CLIQ_PRINT       
+000024F5      R-CLIQ_HANDLER     
+00002583      R-CLIQ_PUTACT      
+00002648     RX-STR$COPY_DX      
+0000264C     RX-STR$ANALYZE_SDESC
+00002650     RX-LIB$MATCH_COND   
+00002654     RX-LIB$FREE_VM      
+00002658     RX-LIB$GET_VM       
+0000265C     RX-STR$FREE1_DX     
+00002660     RX-LIB$GET_SYMBOL   
+00002664     RX-LIB$GET_FOREIGN  
+00002668     RX-LIB$GET_INPUT    
+0000266C     RX-LIB$PUT_OUTPUT   
+000380B0        CLI$_NOCOMD      
+000381F0        CLI$_ABSENT      
+000381F8        CLI$_NEGATED     
+00038230        CLI$_LOCNEG      
+0003FD19        CLI$_PRESENT     
+0003FD21        CLI$_DEFAULTED   
+0003FD29        CLI$_CONCAT      
+0003FD31        CLI$_LOCPRES     
+
+DUA1:[CLI142]CLIP.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    6
+
+
+Value                                   Symbols...
+-----                                   ----------
+0003FD39        CLI$_COMMA       
+00248200        STR$_TRU         
+7FFEDE18        SYS$CLI          
+7FFEDF50        SYS$FAO          
+7FFEDF68        SYS$IMGSTA       
+7FFEE070        SYS$UNWIND       
+7FFEE0B0        SYS$GETMSG       
+7FFEE0E0        SYS$PUTMSG       
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! *  - Undefined     !
+		! A  - Alias Name    !
+		! I  - Internal Name !
+		! U  - Universal     !
+		! R  - Relocatable   !
+		! X  - External      !
+		! WK - Weak          !
+		+--------------------+
+
+DUA1:[CLI142]CLIP.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    7
+
+                                                 +----------------+
+                                                 ! Image Synopsis !
+                                                 +----------------+
+
+Virtual memory allocated:                         00000200 000027FF 00002600 (9728. bytes, 19. pages)
+Stack size:                                             20. pages
+Image header virtual block limits:                       1.        1. (    1. block)
+Image binary virtual block limits:                       2.       20. (   19. blocks)
+Image name and identification:                    CLIP CLI142-1
+Number of files:                                         6.
+Number of modules:                                       8.
+Number of program sections:                              9.
+Number of global symbols:                              352.
+Number of image sections:                                7.
+User transfer address:                            00001C20
+Debugger transfer address:                        7FFEDF68
+Number of code references to shareable images:          10.
+Image type:                                       EXECUTABLE.
+Map format:                                       FULL in file DUA1:[CLI142LOG]CLIP.MAP;1
+Estimated map length:                             71. blocks
+                                              +---------------------+
+                                              ! Link Run Statistics !
+                                              +---------------------+
+
+Performance Indicators                            Page Faults	CPU Time	Elapsed Time
+----------------------                            -----------	--------	------------
+    Command processing:                                    98	00:00:00.00	00:00:00.00
+    Pass 1:                                              1899	00:00:00.03	00:00:00.04
+    Allocation/Relocation:                                103	00:00:00.00	00:00:00.01
+    Pass 2:                                               993	00:00:00.03	00:00:00.03
+    Map data after object module synopsis:                 52	00:00:00.00	00:00:00.00
+    Symbol table output:                                    6	00:00:00.00	00:00:00.00
+Total run values:                                        3151	00:00:00.06	00:00:00.08
+
+Using a working set limited to 812 pages and 1514 pages of data storage (excluding image)
+
+Total number object records read (both passes):   439
+    of which 79 were in libraries and 6 were DEBUG data records containing 705 bytes
+589 bytes of DEBUG data were written,starting at VBN 21 with 2 blocks allocated
+
+Number of modules extracted explicitly             = 0
+    with 4 extracted to resolve undefined symbols
+
+0 library searches were for symbols not in the library searched
+
+A total of 0 global symbol table records was written
+
+LINK/MAP=CLI142$LOG:CLIP.MAP/FULL/EXECUTABLE=CLI142$DIR:CLIP CLI142$DIR:CLIP,CLIQSUB,CLIPTAB

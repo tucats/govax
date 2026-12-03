@@ -1,0 +1,240 @@
+
+CLI142$DIR:CLIQ                                                  3-DEC-2026 11:42        Linker V11-39                    Page    1
+
+                                             +------------------------+
+                                             ! Object Module Synopsis !
+                                             +------------------------+
+
+Module Name     Ident              Bytes      File                                Creation Date      Creator
+-----------     -----              -----      -----                               -------------      -------
+CLIQ            CLI142-1             2209 DUA1:[CLI142]CLIQ.OBJ;1               3-DEC-2026 11:42  VAX MACRO V5.4-3
+CLIQSUB         CLI142-1             2322 DUA1:[CLI142]CLIQSUB.OBJ;1            3-DEC-2026 11:42  VAX MACRO V5.4-3
+CLI$INTERFACE   X-3                   543 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-Nov-1996 15:04  VAX Bliss-32 V4.7-999
+CLI$GLOBALS     X-1                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 14:41  VAX MACRO V5.4-3
+STR$MSGDEF      X-3                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 14:21  Message T02-12
+SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
+LIBRTL          V06-001                 0 SYS$COMMON:[SYSLIB]LIBRTL.EXE;1      24-NOV-1996 19:04  Linker V11-38
+
+DUA1:[CLI142]CLIQ.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    2
+
+                                             +------------------------+
+                                             ! Image Section Synopsis !
+                                             +------------------------+
+
+   Cluster      Type Pages   Base Addr  Disk VBN PFC Protection and Paging      Global Sec. Name   Match     Majorid   Minorid
+   -------      ---- -----   ---------  -------- --- ---------------------      ----------------   -----     -------   -------
+
+DEFAULT_CLUSTER    0     7    00000200          2   0 READ WRITE   COPY ON REF
+                   0     4    00001000          9   0 READ ONLY     
+                   0     1    00001800         13   0 READ WRITE   FIXUP VECTORS
+                 253    20    7FFFD800          0   0 READ WRITE   DEMAND ZERO  
+
+LIBRTL             3   264    00000000-R        0   0 READ ONLY                  LIBRTL_001       LESS/EQUAL        1        14
+                   4    15    00021000-R        0   0 READ WRITE   DEMAND ZERO   LIBRTL_002       LESS/EQUAL        1        14
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! R  - Relocatable   !
+		! P  - Protected     !
+		+--------------------+
+
+DUA1:[CLI142]CLIQ.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    3
+
+                                            +--------------------------+
+                                            ! Program Section Synopsis !
+                                            +--------------------------+
+
+Psect Name      Module Name       Base     End           Length            Align                 Attributes
+----------      -----------       ----     ---           ------            -----                 ----------
+
+CLIQ_DATA                       00000200 0000071B 0000051C (       1308.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                CLIQSUB         00000200 0000071B 0000051C (       1308.) LONG  2
+
+CLIQ_MAIN_DATA                  0000071C 00000F5F 00000844 (       2116.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                CLIQ            0000071C 00000F5F 00000844 (       2116.) LONG  2
+
+$CODE$                          00001000 0000121E 0000021F (        543.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,  EXE,  RD,NOWRT,NOVEC
+                CLI$INTERFACE   00001000 0000121E 0000021F (        543.) LONG  2
+
+CLIQ_CODE                       00001220 00001615 000003F6 (       1014.) LONG  2 NOPIC,USR,CON,REL,LCL,  SHR,  EXE,  RD,NOWRT,NOVEC
+                CLIQSUB         00001220 00001615 000003F6 (       1014.) LONG  2
+
+CLIQ_MAIN_CODE                  00001618 00001674 0000005D (         93.) LONG  2 NOPIC,USR,CON,REL,LCL,  SHR,  EXE,  RD,NOWRT,NOVEC
+                CLIQ            00001618 00001674 0000005D (         93.) LONG  2
+
+DUA1:[CLI142]CLIQ.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    4
+
+                                                +-----------------+
+                                                ! Symbols By Name !
+                                                +-----------------+
+
+Symbol                          Value       Symbol                          Value       Symbol                          Value       
+------                          -----       ------                          -----       ------                          -----       
+CLI$DCL_PARSE                   000010EA-R                                              
+CLI$DISPATCH                    0000119B-R                                              
+CLI$GET_VALUE                   00001043-R                                              
+CLI$NEXT_QUAL                   000011DC-R                                              
+CLI$PRESENT                     00001000-R                                              
+CLI$_ABSENT                     000381F0                                                
+CLI$_COMMA                      0003FD39                                                
+CLI$_CONCAT                     0003FD29                                                
+CLI$_DEFAULTED                  0003FD21                                                
+CLI$_LOCNEG                     00038230                                                
+CLI$_LOCPRES                    0003FD31                                                
+CLI$_NEGATED                    000381F8                                                
+CLI$_NOCOMD                     000380B0                                                
+CLI$_PRESENT                    0003FD19                                                
+CLIQ                            00001618-R                                              
+CLIQ_FOREIGN                    00001470-R                                              
+CLIQ_FOREIGN1                   00001516-R                                              
+CLIQ_HANDLER                    00001579-R                                              
+CLIQ_LOCALS                     000013E0-R                                              
+CLIQ_MESSAGE                    0000152F-R                                              
+CLIQ_PRESENT                    00001303-R                                              
+CLIQ_PRESENT1                   000014E8-R                                              
+CLIQ_PRINT                      0000155E-R                                              
+CLIQ_PUTACT                     00001607-R                                              
+CLIQ_QUERY                      00001220-R                                              
+CLIQ_VALUE                      00001359-R                                              
+CLIQ_VALUE1                     000014FC-R                                              
+LIB$FREE_VM                     00001854-RX                                             
+LIB$GET_FOREIGN                 00001864-RX                                             
+LIB$GET_SYMBOL                  00001860-RX                                             
+LIB$GET_VM                      00001858-RX                                             
+LIB$MATCH_COND                  00001850-RX                                             
+LIB$PUT_OUTPUT                  00001868-RX                                             
+STR$ANALYZE_SDESC               0000184C-RX                                             
+STR$COPY_DX                     00001848-RX                                             
+STR$FREE1_DX                    0000185C-RX                                             
+STR$_TRU                        00248200                                                
+SYS$CLI                         7FFEDE18                                                
+SYS$FAO                         7FFEDF50                                                
+SYS$GETMSG                      7FFEE0B0                                                
+SYS$IMGSTA                      7FFEDF68                                                
+SYS$PUTMSG                      7FFEE0E0                                                
+SYS$UNWIND                      7FFEE070                                                
+
+DUA1:[CLI142]CLIQ.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    5
+
+                                                +------------------+
+                                                ! Symbols By Value !
+                                                +------------------+
+
+Value                                   Symbols...
+-----                                   ----------
+00001000      R-CLI$PRESENT      
+00001043      R-CLI$GET_VALUE    
+000010EA      R-CLI$DCL_PARSE    
+0000119B      R-CLI$DISPATCH     
+000011DC      R-CLI$NEXT_QUAL    
+00001220      R-CLIQ_QUERY       
+00001303      R-CLIQ_PRESENT     
+00001359      R-CLIQ_VALUE       
+000013E0      R-CLIQ_LOCALS      
+00001470      R-CLIQ_FOREIGN     
+000014E8      R-CLIQ_PRESENT1    
+000014FC      R-CLIQ_VALUE1      
+00001516      R-CLIQ_FOREIGN1    
+0000152F      R-CLIQ_MESSAGE     
+0000155E      R-CLIQ_PRINT       
+00001579      R-CLIQ_HANDLER     
+00001607      R-CLIQ_PUTACT      
+00001618      R-CLIQ             
+00001848     RX-STR$COPY_DX      
+0000184C     RX-STR$ANALYZE_SDESC
+00001850     RX-LIB$MATCH_COND   
+00001854     RX-LIB$FREE_VM      
+00001858     RX-LIB$GET_VM       
+0000185C     RX-STR$FREE1_DX     
+00001860     RX-LIB$GET_SYMBOL   
+00001864     RX-LIB$GET_FOREIGN  
+00001868     RX-LIB$PUT_OUTPUT   
+000380B0        CLI$_NOCOMD      
+000381F0        CLI$_ABSENT      
+000381F8        CLI$_NEGATED     
+00038230        CLI$_LOCNEG      
+0003FD19        CLI$_PRESENT     
+0003FD21        CLI$_DEFAULTED   
+0003FD29        CLI$_CONCAT      
+0003FD31        CLI$_LOCPRES     
+0003FD39        CLI$_COMMA       
+00248200        STR$_TRU         
+7FFEDE18        SYS$CLI          
+7FFEDF50        SYS$FAO          
+7FFEDF68        SYS$IMGSTA       
+7FFEE070        SYS$UNWIND       
+7FFEE0B0        SYS$GETMSG       
+7FFEE0E0        SYS$PUTMSG       
+
+DUA1:[CLI142]CLIQ.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    6
+
+
+Value                                   Symbols...
+-----                                   ----------
+
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! *  - Undefined     !
+		! A  - Alias Name    !
+		! I  - Internal Name !
+		! U  - Universal     !
+		! R  - Relocatable   !
+		! X  - External      !
+		! WK - Weak          !
+		+--------------------+
+
+DUA1:[CLI142]CLIQ.EXE;1                                          3-DEC-2026 11:42        Linker V11-39                    Page    7
+
+                                                 +----------------+
+                                                 ! Image Synopsis !
+                                                 +----------------+
+
+Virtual memory allocated:                         00000200 000019FF 00001800 (6144. bytes, 12. pages)
+Stack size:                                             20. pages
+Image header virtual block limits:                       1.        1. (    1. block)
+Image binary virtual block limits:                       2.       13. (   12. blocks)
+Image name and identification:                    CLIQ CLI142-1
+Number of files:                                         5.
+Number of modules:                                       7.
+Number of program sections:                              8.
+Number of global symbols:                              339.
+Number of image sections:                                6.
+User transfer address:                            00001618
+Debugger transfer address:                        7FFEDF68
+Number of code references to shareable images:           9.
+Image type:                                       EXECUTABLE.
+Map format:                                       FULL in file DUA1:[CLI142LOG]CLIQ.MAP;1
+Estimated map length:                             66. blocks
+                                              +---------------------+
+                                              ! Link Run Statistics !
+                                              +---------------------+
+
+Performance Indicators                            Page Faults	CPU Time	Elapsed Time
+----------------------                            -----------	--------	------------
+    Command processing:                                   107	00:00:00.00	00:00:00.00
+    Pass 1:                                              2354	00:00:00.00	00:00:00.04
+    Allocation/Relocation:                                108	00:00:00.01	00:00:00.01
+    Pass 2:                                              1029	00:00:00.00	00:00:00.03
+    Map data after object module synopsis:                 69	00:00:00.00	00:00:00.00
+    Symbol table output:                                   11	00:00:00.00	00:00:00.00
+Total run values:                                        3678	00:00:00.01	00:00:00.08
+
+Using a working set limited to 662 pages and 121 pages of data storage (excluding image)
+
+Total number object records read (both passes):   323
+    of which 79 were in libraries and 6 were DEBUG data records containing 438 bytes
+370 bytes of DEBUG data were written,starting at VBN 14 with 1 blocks allocated
+
+Number of modules extracted explicitly             = 0
+    with 4 extracted to resolve undefined symbols
+
+0 library searches were for symbols not in the library searched
+
+A total of 0 global symbol table records was written
+
+LINK/MAP=CLI142$LOG:CLIQ.MAP/FULL/EXECUTABLE=CLI142$DIR:CLIQ CLI142$DIR:CLIQ,CLIQSUB

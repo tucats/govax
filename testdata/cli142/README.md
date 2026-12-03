@@ -208,3 +208,14 @@ routines (LINK leaves CLI$PRESENT and CLI$GET_VALUE undefined, so each
 call is an access violation the handler unwinds), so nearly every case is
 an error there. Subtask 13's `TestCli142Probe` replays the log and holds
 each case to VMS's.
+
+## The run
+
+The author ran the probe on VMS V7.1 (a simh VAX 8600) on 2026-12-03, to
+its end: `vax/cli142.log` (with the batch job's and the subprocess's logs
+typed into it), `vax/cliq.map`, `vax/clip.map`, and `vax/terminal.log`.
+The phase doc's Part B has what they settled. Read the terminal log with
+two slips in mind: step 7a was typed `SEMD X -` (IVVERB, so it says
+nothing of a continued command string), and `*NULLDEF` was typed at the
+prompt `*NULL`'s CLI$DCL_PARSE wrote, which is CLIP's own `CLIP> `, so
+the default prompt wasn't seen. Round 2 asks both again.

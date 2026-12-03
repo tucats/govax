@@ -398,6 +398,231 @@ table** becomes: the system grammar, overlaid by that process's own verbs
 
 ---
 
+## Part B — What VMS 7.1 said (the probe, round 1)
+
+The probe (`testdata/cli142`, its README) ran on VMS V7.1 (a simh VAX
+8600) on 2026-12-03, to its end: `vax/cli142.log` (166 cases, the batch
+job's 3 and the subprocess's 4 typed into it), `vax/cliq.map` and
+`vax/clip.map`, and `vax/terminal.log` (the terminal part, by hand). A
+few terminal rows didn't ask what they meant to (a mistyped `SEMD`, and
+`*NULLDEF` typed at `*NULL`'s prompt, which is CLIP's own `CLIP> `);
+B.8 says what is still open. In P01, the second `SEARCH`'s prompt took
+the blank line (asked again) and then `SEND X -` and `/EDIT` as its
+continued reply, so that case shows continuation in a prompted reply,
+not in a command string.
+
+### B.1 Where the routines are (P1)
+
+STARLET.OLB's module **CLI$INTERFACE** (VAX BLISS-32, 543 bytes) defines
+CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE, CLI$DISPATCH, and a fifth,
+CLI$NEXT_QUAL; it calls SYS$CLI. The statuses come from CLI$GLOBALS. No
+shareable image is involved: Decision 6 stands as written. SET
+COMMAND/OBJECT's module is named by MODULE (CLIP_TABLE, ident from
+IDENT, "OpenVMS Command Definition Uti..."), its one psect `CLI$TABLES`
+(PIC, USR, CON, REL, LCL, NOSHR, NOEXE, RD, NOWRT, NOVEC, longword
+aligned; 824 bytes for `cliptab.cld`), its global the MODULE name, and
+the ROUTINE names are references LINK resolves (SEND_RTN ...).
+
+### B.2 The query rules (P2)
+
+| # | What VMS did |
+|---|---|
+| 1 | The statuses are the manual's: PRESENT, NEGATED, DEFAULTED, ABSENT, LOCPRES, LOCNEG; a list's values COMMA or CONCAT, the last SS$_NORMAL (A01–A07, A24). |
+| 2 | **An entity the table doesn't have** is signaled, `%CLI-F-SYNTAX, error parsing 'NAME'` (%X000310FC) with `-CLI-E-ENTNF, specified entity not found in command tables`, and returned (the handler continued it). CLI$GET_VALUE also writes the name into the buffer, its length in retlen (A02, A35). |
+| 3 | **A label replaces the name**: P1 with LABEL=FIRST is ENTNF as P1 (A02), as is K5 with LABEL=K5LBL (A29) and LB with LABEL=LBLQ (A32). |
+| 4 | **No abbreviation** (A33: LONGQ, LONG, LON are ENTNF); case doesn't matter (A34). |
+| 5 | **Keyword paths**: short forms resolve (K3, S1, K4.S2, KQ.K4.S1; A26). An ambiguous name is the first by the qualifiers' order in the table (A27: K3 is KQ.K3; A31: K1 is KQ.K1, ABSENT, though KD.K1 is DEFAULTED), and the two names are one entity, one cursor (A27: after K3 gave "7", KQ.K3 gave ABSENT). |
+| 6 | **A keyword-valued entity's values are the keywords as typed, with their values**: "K1", "NOK2", "K3=5", "K4=(S1,S2)" (A26); a keyword parameter "AL" (K06). A keyword path's value is the keyword's own ("5"; S1, S2); a keyword without one PRESENT and ABSENT; a negated one NEGATED. |
+| 7 | **Defaults**: a DEFAULT qualifier left out is DEFAULTED, its value ABSENT, or VALUE(DEFAULT=)'s (A01, A22); given bare, VALUE(DEFAULT=)'s value (A20); negated, NEGATED and ABSENT (A23). A keyword-typed qualifier given bare has its type's DEFAULT keyword (A30); one present by default too, its keyword path DEFAULTED (A31). A keyword's DEFAULT without its entity's does nothing (E12). A keyword parameter with DEFAULT (A39). |
+| 8 | **Lists**: after the last value, ABSENT, and a parameter never starts again (A03, A42, A45). A qualifier's list starts again when another entity's value was fetched in between, a parameter's doesn't (A41: LV A, FIRST X, LV A, FIRST Y, then LV A B C and FIRST Z). A qualifier given twice: the last (A44). |
+| 9 | **Local and positional qualifiers**: after a value is fetched, LOCPRES or LOCNEG for that value's own, and asked plainly then, the same (A07); before any value, a positional one is answered for the command (A09), a local one is ABSENT (CLIP's LISTP). A positional one after a value that has none of its own: the command's answer (A09 PRESENT, A10 ABSENT). A local one after the verb: `%DCL-W-IVQLOC` (A08). Its value (A43). |
+| 10 | **`$VERB`** is the verb's first four letters as the table spells it: QB for QBSYN (A38), SEAR, LIST, SWIT, QAZZ for QAZZ2 (E14). **`$LINE`** is the line upcased outside quotes, the quotes removed (`"Quoted  Text"` became `Quoted  Text`), blanks compressed outside them, the comment gone, the verb as typed (QBSYN, SEARCJ), and values as typed (`%X1F`, A37) but for the types DCL converts ($NUMBER `QT/NUM=31`, $DATETIME, T02, T07) and $REST_OF_LINE's as kept (T29). |
+| 11 | **Messages**: a negated qualifier or keyword that isn't negatable is `%DCL-W-NOTNEG, qualifier or keyword not negatable - remove "NO" or omit` (%X000380D8), its segment as typed (A13, A28); a missing required value VALREQ (A18); a list where one value goes ONEVAL, its segment from the second value on, `\B)\` (A17, E23); a "+" in a qualifier's list NOPAREN, its segment the element before it (A25). |
+
+### B.3 Value types (P3)
+
+- **$NUMBER**: decimal, %X, %O, and a sign; the value, and `$LINE`'s, in
+  decimal (T01–T04; a list, E29). Not a number: `%DCL-W-NUMBER`, its
+  segment the value (T05); `1+2`: `%DCL-W-PARMDEL, invalid parameter
+  delimiter - check use of special characters`, segment `\+2\` (T06).
+- **$DATETIME**: `3-DEC-2026 00:00:00.00`, the day unpadded (TODAY, a
+  date, a combination, a time; T07–T10); `$LINE` holds it too. A bad one
+  IVATIME with the value (T11).
+- **$DELTATIME**: the fields as typed and the missing ones filled, `0:10`
+  giving `0 0:10:00.00` (T13). `1-` was refused, `%DCL-W-IVDTIME` with
+  the segment `\0 \` but `$STATUS` IVATIME (T12); `X` IVDTIME, `\0\`
+  (T14).
+- **$EXPRESSION**: evaluated, strings and symbols too (T15–T17).
+- **$FILE**: upcased, wildcards and a version kept; a bad directory
+  DIRECT (T18–T21).
+- **$QUOTED_STRING** keeps its quotes, and **$PARENTHESIZED_VALUE** its
+  parentheses (upcased inside); **each takes a value without them**,
+  upcased (T22–T25).
+- **$ACL** as typed (T26). **No type**: upcased; quoted, the quotes
+  removed and `""` one quote (T27, T28). **$REST_OF_LINE**: upcased
+  outside quotes, blanks compressed, quotes kept (T29).
+- 7.1's CDU also takes **$INFILE, $OUTFILE, $DEVICE, $DIRECTORY, $UIC,
+  $PROTECTION, $NODE, $PROCESS, $PRIVILEGE** (each a plain value here;
+  $PROTECTION's `(S:RWED,O:RWED)` was ONEVAL without LIST) and refuses
+  **$LOGICAL** and **$SYMBOL** (`%CDU-E-INVTYPE`; E18–E28).
+
+### B.4 Syntax changes (P4)
+
+- A keyword parameter's syntax keeps positions: QK ALPHA X has TARGET
+  X (K01), as subtask 3 made it.
+- A syntax with IMAGE alone inherits everything, the DISALLOW too (S01,
+  S12). One with its own qualifiers has only those: the verb's, and the
+  qualifier that changed to it, are ENTNF there (S02, K01), and given
+  after the change IVQUAL (S03, K03). NOQUALIFIERS: a qualifier after is
+  `%DCL-W-NOQUAL, qualifiers not allowed - supply only verb and
+  parameters`, segment the qualifier (S05). NOPARAMETERS: MAXPARM, with
+  the parameter's segment when it comes after the change (S09) and none
+  before (S10). Own parameters, before or after the change (S07, S08).
+  NODISALLOWS (S13).
+- **Qualifiers given before a change that replaces the qualifiers are
+  dropped**, with `%DCL-I-IGNQUAL, qualifiers appearing before this item
+  were ignored`, its segment the item that changed the syntax (the
+  keyword `ALPHA`, `XQ`, `XN`), and the command goes on (K04, S04, S06).
+  This settles subtask 3's unconfirmed NOQUALIFIERS rule the other way.
+- Two changes: the last's syntax (S11).
+
+### B.5 DISALLOW (P9)
+
+Each operator as the CDU manual has it (D01–D17); an entity present by
+default is absent (D13); a local qualifier counts anywhere (D16); a
+definition path in a syntax works (D15); a keyword path (D11). The
+refusal is **`%DCL-W-CONFLICT`** (%X00038258), its segment **the first
+entity in the expression's order that is true, as typed**: `\A\`, `\C\`
+for `C AND (A OR B)`, `\NOA\` for NEG A, `\X\` for E.X, `\D\`, `\LQ\`.
+
+### B.6 Images (P6)
+
+- **RUN**: the parse is RUN's own (`$VERB` RUN, `$LINE`, P1 the file);
+  LIB$GET_FOREIGN "" (I01).
+- **MCR**: `$VERB` MCR, P1 ENTNF; LIB$GET_FOREIGN the rest, "ABC/X" (I02;
+  govax's rehearsal gave "").
+- **A foreign command**: the parse is the last command DCL parsed (here
+  the procedure's WRITE: `$VERB` WRIT, QA's entities ENTNF), but
+  `$LINE` is the foreign command's, its symbol expanded:
+  `CLI142$DIR:CLIQ ABC/X` (I03, I04).
+- **In a verb's image**, LIB$GET_FOREIGN gives the line after the verb,
+  upcased and compressed: "ABC/GQ SECOND" (I05).
+- **No IMAGE clause**: `SYS$SYSTEM:verb.EXE`, `%DCL-W-ACTIMAGE, error
+  activating image QN` and `-CLI-E-IMAGEFNF` (I06), Decision 10's rule.
+
+### B.7 SET COMMAND and CDU (P5)
+
+- **Statuses and messages**: success is %X10118009; CDU's messages are
+  not in the system's message file (F$MESSAGE: `%CDU-S-NOMSG, Message
+  number 10118009`). Seen: INVITEM `Invalid item "FROBNICATE"
+  encountered.  Some text will be skipped` (%X1011804A, for an unknown
+  clause and for `DEF`); INVPARM `Parameter identifiers must be in the
+  form Pn` (%X101180AA); UNDEFTYPE `Line 3: Type NOSUCHTYPE is not
+  defined` (%X1011816A); CONFDEFREQ `Only one DEFAULT or REQUIRED clause
+  is allowed` (%X10118132); UNDEFSYNTAX `Line 3: Syntax NOSUCHSYNTAX is
+  not defined` (%X10118162); MISSQUOTE `Quoted string not terminated
+  before end-of-line` (%X1011803A); DUPDEF `Duplicate definition of XE10
+  encountered` (%X1011806A); INVROUT `Line 1: A ROUTINE clause is valid
+  only when generating an object file` (%X10118192); INVREQPARM `Line 4:
+  All required parameters must precede optional ones` (%X10118182);
+  INVTYPE `Built-in type $LOGICAL is not defined` (%X10118152); ROUTREQ
+  `Line 2: A ROUTINE clause is required when generating an object file`
+  (%X1011818A, once per verb); NOSUCHVERB (W) `The CLI table does not
+  contain verb name NOSUCHVERB` (%X10118028); OPENIN `error opening
+  DUA1:[CLI142]NOSUCHFILE.CLD; as input` (%X1011109A, with
+  `-RMS-E-FNF`; F for /TABLE's, %X1011109C). Some are preceded by the
+  source line, its number in eight columns (`       3      FROBNICATE`);
+  others say `Line n:`.
+- **An error leaves the whole file out** (E08, E10, E11, E17, E24: the
+  verb isn't there after).
+- Accepted: P2 with no P1 (one parameter then, E04); qualifiers alike in
+  four letters, `/ABCDF` then matching the first, ABCDE (E05); a 40
+  character prompt (E13); verbs alike in four letters (E14); unquoted
+  IMAGE and PROMPT (E15); clauses on one line (E16).
+- `/LISTING` (C01): a header (date, `OpenVMS Command Definition Utility
+  V05-13`, `Page 1`; the file's date and name, `(1)`) and the source
+  lines numbered. `/NOOUTPUT` changes nothing (C02); a wildcard reads
+  every file (C03); a verb is replaced (C04). `/DELETE`: a synonym alone
+  (C05), a verb (C06); one not there is NOSUCHVERB, the others still
+  deleted (C07). `/OBJECT`: ROUTREQ for each verb without ROUTINE (C08);
+  **two input files taken** (C09). `/REPLACE/DELETE`: `%DCL-W-CONFLICT`,
+  `\DELETE\` (C11). `/TABLE=` tried to open the table (C12; govax
+  refuses it, the review's answer 2).
+- **A subprocess has the system's table, not its parent's**: QA was
+  IVVERB in the spawned process (C13A); its SET COMMAND/DELETE=TYPE and
+  replacement changed only its own (C13B–C13D), the parent's TYPE was
+  untouched (C14).
+- BATCH (B01–B03): DEFAULTED in a batch job, NEGATED for /NOBQ, PRESENT
+  given.
+
+### B.8 CLI$DCL_PARSE and CLI$DISPATCH (P7, P8)
+
+- Success is CLI$_NORMAL (%X00030001). An error is signaled and returned:
+  MAXPARM, IVQUAL, IVVERB, ABVERB for `SE`, NOQUAL, and INSFPRM for a
+  missing required parameter with no prompt routine.
+- No symbol substitution (`'SYM'` kept); a comment removed; upcased. A
+  verb matches by its first four letters (`SEARCJ` was SEARCH, its
+  `$LINE` `SEARCJ FOUND`).
+- **Prompting**: a missing required parameter through the prompt routine,
+  `_String: `; an empty reply asks again; once one was asked, the
+  optional ones after it are asked, an empty reply leaving it out
+  (terminal b and d, P01). A prompted reply ending in "-" is continued.
+  Ctrl/Z at a parameter prompt is NOCOMD (terminal c; P02 at the end of
+  its input).
+- **A command string of 0** with a prompt string prompts with it as given
+  (`CLIP> `); a null line is NOCOMD, Ctrl/Z RMS$_EOF (%X0001827A,
+  terminal h).
+- A failed parse leaves the last good one (P01's `*QUERY` after a NOCOMD
+  answered for SEND). **0 and 0** restores the invoking command's parse,
+  RUN's (`*RESTORE`).
+- **CLI$DISPATCH** calls the routine with userarg as its one argument;
+  called with no argument, the routine gets none (`args=0`); the routine's
+  status is returned; a syntax's ROUTINE wins (SWITCH/OTHER). No ROUTINE:
+  `%CLI-E-INVROUT, invalid routine specified in command tables - check
+  .CLD file` (%X00038912), signaled and returned.
+- **Still open** (round 2): a command string ending in "-" (terminal a's
+  `SEMD X -` was IVVERB without asking for more, which says nothing of
+  SEND); the default prompt `COMMAND> ` (terminal f and g).
+
+### B.9 DCL's prompts at the terminal
+
+- **A parameter with PROMPT but not VALUE(REQUIRED) is never asked for**
+  (QC and QA ran without a prompt). This is what CLD means; govax's
+  `.dcl` rule (a prompt makes a parameter required) stays the `.dcl`
+  reader's, and the CLD reader sets `Required` from REQUIRED alone.
+- A required one: `_What: `; Ctrl/Z drops the command (` Exit `); RETURN
+  asks again. Once one was asked, the optional ones after it, in the
+  syntax it led to, are asked by their prompt, or by their label when
+  they have none (`_TARGET: `).
+- A command continued at `_$ ` that gives the required parameter asks
+  for nothing more (`QK -`, `ALPHA`).
+- `@` of a `.CLD` file runs its lines as DCL commands (`DEFINE VERB QNO`
+  as DEFINE; `IMAGE` IVVERB): nothing govax needs.
+
+### B.10 What Part B changes
+
+- **Decision 9**: a subprocess starts with the system's command table,
+  not a copy of its parent's (B.7).
+- **Decision 12**: the new forms and types of B.3; the types VMS's CDU
+  takes beyond the manual's are added as plain values.
+- **Subtask 3's model**: qualifiers before a replacing syntax change are
+  dropped with IGNQUAL (B.4), which needs a way for a parse to report an
+  informational message and go on.
+- **Subtask 4's model**: $DELTATIME's fields as typed; $QUOTED_STRING and
+  $PARENTHESIZED_VALUE take bare values; $NUMBER's `1+2` is PARMDEL; a
+  CLD DISALLOW's CONFLICT carries the first true entity as typed; CLD's
+  negation of a non-negatable entity is NOTNEG.
+- **Subtask 5**: CDU's messages and codes (B.7), the whole file refused
+  on an error, `Required` from REQUIRED alone (B.9), a label replacing the
+  name, the extra types.
+- **Subtask 6**: B.2's rules, among them the cursors (8), the values as
+  typed (6), and ENTNF's signal.
+- **Subtask 8**: LIB$GET_FOREIGN in a verb's image and under MCR (B.6).
+- **Subtask 10**: `/OBJECT` takes several files; ROUTREQ per verb in
+  place of refusing IMAGE; the psect `CLI$TABLES` (B.1).
+
+---
+
 ## Decisions
 
 Proposed; each is the author's to change. "Unconfirmed" items are logged
@@ -515,8 +740,8 @@ as such in the progress log until a probe settles them.
    by a tombstone, for that process only; `/NOOUTPUT` checks the files and changes nothing;
    `/LISTING` writes the definitions with any messages (format per P5,
    else govax's). Several files and wildcards are taken. LOGOUT drops the
-   overlay; a subprocess starts with a copy of its parent's (unconfirmed
-   until P5). `/TABLE=file` and `/OUTPUT=file`, which edit table image
+   overlay; a subprocess starts with the system's table, not a copy of
+   its parent's, as VMS 7.1's did (Part B, B.7). `/TABLE=file` and `/OUTPUT=file`, which edit table image
    files, are refused with a message (the author, 2026-12-03); the system-wide
    way to add a command is CONSOLE.DCL's `/image=` (Decision 10). CDU's
    messages are VMS's texts and codes from P5, kept by hand in `vmsdef`
@@ -617,13 +842,19 @@ commit), marked "(done DATE)" here, then stop for review.
 5. **The CLD reader.** `dcl.ParseCLD`: MODULE, IDENT, the three DEFINEs and
    every clause; free layout (multi-line, commas or blanks, `!`), quoting
    and uppercasing, limits (P1–P8, 255 qualifiers, name lengths), and
-   CDU's checks with placeholder messages until P5. Tests: every example
-   in the CDU manual and Example 4-1, and malformed files.
+   CDU's checks with VMS's messages and codes (Part B, B.7), a file with
+   an error refused whole; `Required` from REQUIRED alone (B.9). With it,
+   B.10's corrections to subtasks 3 and 4: IGNQUAL for qualifiers a
+   syntax change drops, $DELTATIME as typed, bare $QUOTED_STRING and
+   $PARENTHESIZED_VALUE, PARMDEL, CONFLICT's segment, NOTNEG, and the
+   extra types. Tests: every example in the CDU manual and Example 4-1,
+   and malformed files.
 
 6. **The kept parse and the query layer.** `Result` extended (Decision 4),
    `$LINE` built; `dcl.Query` with `Present` and `GetValue` (Decision 5).
    Tests in `internal/dcl` for every status, lists, local and positional
-   qualifiers, keyword paths, labels, defaults, `$VERB`, `$LINE`.
+   qualifiers, keyword paths, labels, defaults, `$VERB`, `$LINE`, by
+   Part B's B.2.
 
 7. **CLI$PRESENT and CLI$GET_VALUE.** `corevms.CLI` extended; each
    process's DCL keeps its last parse; the shims in `internal/librtl`
@@ -709,7 +940,7 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 4 done (2026-12-03). The probe (`testdata/cli142`) awaits its run on the VAX; subtask 5, the CLD reader, is next.
+Subtasks 1 to 4 done (2026-12-03). The probe's round 1 has run on VMS 7.1 (Part B); subtask 5, the CLD reader with Part B's corrections (B.10), is next. Round 2 (subtask 13) asks what B.8 leaves open.
 
 ## Progress log
 
@@ -843,3 +1074,17 @@ Subtasks 1 to 4 done (2026-12-03). The probe (`testdata/cli142`) awaits its run 
   segment; P9), and that an entity with a label is named by its label
   only (P2). Tests: `cldmodel2_test.go` (the CDU manual's COLOR, TEST,
   NEWCOMMAND, and FILE examples, the operators, the errors, the types).
+- **2026-12-03, the probe's round 1 run.** The author ran `testdata/cli142`
+  on VMS V7.1 and brought back `vax/cli142.log`, the two maps, and
+  `vax/terminal.log`; Part B has what they settled. Among them: the
+  routines are STARLET.OLB's CLI$INTERFACE (Decision 6 stands); a label
+  replaces the name and names aren't abbreviated; values of keyword types
+  come back as typed; a qualifier's list cursor restarts when another
+  entity is fetched between, a parameter's doesn't; `$VERB` is four
+  letters; CLD's PROMPT doesn't make a parameter required; a syntax
+  change drops earlier qualifiers with IGNQUAL; DISALLOW's refusal is
+  CONFLICT with the first true entity's text; CDU's messages and codes;
+  a subprocess doesn't get its parent's verbs (Decision 9 changed);
+  `/OBJECT` takes two files. B.10 lists what it changes in the decisions
+  and subtasks, among them corrections to subtasks 3 and 4, which subtask
+  5 makes.

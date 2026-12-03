@@ -1,0 +1,335 @@
+$ !----- TEMRINAL SESSION -----
+$ $
+$ $ @DUA1:[000000]CLI142T
+$ ! CLI142T.COM - Phase 142's probe: the terminal part. Written by
+$ ! testdata/cli142/gen.go. Run it as SYSTEM at a terminal, after
+$ ! CLI142.COM (which builds CLIQ and CLIP):
+$ !
+$ !     @DUA1:[000000]CLI142T
+$ !
+$ ! It sets the probe's verbs up in the process and lists what to type:
+$ ! DCL prompts for a command's parameters only when the command was
+$ ! typed, and the prompts CLI$DCL_PARSE writes are seen only at a
+$ ! terminal. Keep everything the terminal shows, from this procedure's
+$ ! list to the last command, for testdata/cli142/vax/terminal.log.
+$ !
+$ TOP = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")
+$ DEFINE CLI142$DIR DUA1:[CLI142]
+%DCL-I-SUPERSEDE, previous value of CLI142$DIR has been superseded
+$ SET COMMAND CLI142$DIR:CLI142A
+$ SET COMMAND CLI142$DIR:CLI142K
+$ SET COMMAND CLI142$DIR:CLI142C
+$ CLIQ_ITEMS == "$VERB,$LINE,WHAT,TARGET,FIRST"
+$ CLIQ_LOCAL == ""
+$ TYPE SYS$INPUT
+Type each command after its number, and answer each prompt as listed.
+Type each command after its number, and answer each prompt as listed.
+When a command asks fewer questions than listed, go on to the next
+When a command asks fewer questions than listed, go on to the next
+command; when it asks more, press RETURN.
+command; when it asks more, press RETURN.
+
+
+ 1. QK               at "What": ALPHA, then RETURN at any further prompt
+ 1. QK               at "What": ALPHA, then RETURN at any further prompt
+ 2. QK               at "What": press Ctrl/Z
+ 2. QK               at "What": press Ctrl/Z
+ 3. QK               at "What": RETURN, then BETA
+ 3. QK               at "What": RETURN, then BETA
+ 4. QC               at "First": X
+ 4. QC               at "First": X
+ 5. QA               (P1 has a prompt but isn't required)
+ 5. QA               (P1 has a prompt but isn't required)
+ 6. QK -             at the continuation prompt: ALPHA Y
+ 6. QK -             at the continuation prompt: ALPHA Y
+ 7. RUN CLI142$DIR:CLIP
+ 7. RUN CLI142$DIR:CLIP
+    a. SEND X -      at the continuation prompt: /EDIT
+    a. SEND X -      at the continuation prompt: /EDIT
+    b. SEARCH        at "String": FOUND, then at "More": RETURN
+    b. SEARCH        at "String": FOUND, then at "More": RETURN
+    c. SEARCH        at "String": press Ctrl/Z
+    c. SEARCH        at "String": press Ctrl/Z
+    d. SEARCH        at "String": RETURN, then ABC, then at "More": DEF
+    d. SEARCH        at "String": RETURN, then ABC, then at "More": DEF
+    e. *NULL         at the prompt: SEND Y
+    e. *NULL         at the prompt: SEND Y
+    f. *NULLDEF      at the prompt: SEND Z
+    f. *NULLDEF      at the prompt: SEND Z
+    g. *NULLDEF      at the prompt: RETURN
+    g. *NULLDEF      at the prompt: RETURN
+    h. *NULL         at the prompt: press Ctrl/Z
+    h. *NULL         at the prompt: press Ctrl/Z
+    i. press Ctrl/Z  (CLIP ends)
+    i. press Ctrl/Z  (CLIP ends)
+ 8. @CLI142$DIR:CLI142N.CLD    (a CLD isn't a procedure: what DCL says)
+ 8. @CLI142$DIR:CLI142N.CLD    (a CLD isn't a procedure: what DCL says)
+
+
+Then type: WRITE SYS$OUTPUT "CLI142T FINISHED"
+Then type: WRITE SYS$OUTPUT "CLI142T FINISHED"
+$ EXIT
+$ qk
+_What: ALPHA
+_TARGET: 
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0002 "QK" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=0008 "QK ALPHA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT WHAT R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE WHAT R0=00000001 retlen=0005 "ALPHA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT TARGET R0=000381F0 %CLI-W-ABSENT, entity or value absent from command string
+  VALUE TARGET R0=000381F0 retlen=0000 "" %CLI-W-ABSENT, entity or value absent from command string
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT FIRST R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE FIRST R0=000310FC retlen=0005 "FIRST" %CLI-F-SYNTAX, error parsing '!AS'
+$ QK
+_What:  Exit 
+$ QK
+_What: 
+_What: BETA
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0002 "QK" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=0007 "QK BETA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT WHAT R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE WHAT R0=00000001 retlen=0004 "BETA" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT TARGET R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE TARGET R0=000310FC retlen=0006 "TARGET" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT FIRST R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE FIRST R0=000310FC retlen=0005 "FIRST" %CLI-F-SYNTAX, error parsing '!AS'
+$ QC
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0002 "QC" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=0002 "QC" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT WHAT R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE WHAT R0=000310FC retlen=0004 "WHAT" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT TARGET R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE TARGET R0=000310FC retlen=0006 "TARGET" %CLI-F-SYNTAX, error parsing '!AS'
+PRESENT FIRST R0=000381F0 %CLI-W-ABSENT, entity or value absent from command string
+  VALUE FIRST R0=000381F0 retlen=0000 "" %CLI-W-ABSENT, entity or value absent from command string
+$ QA
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0002 "QA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=0002 "QA" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT WHAT R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE WHAT R0=000310FC retlen=0004 "WHAT" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT TARGET R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+$ ! HAD TO PRESS RETURN HERE TO GET TO $ PROMPT AGAIN
+$ QK -
+_$ ALPHA
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0002 "QK" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=0008 "QK ALPHA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT WHAT R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE WHAT R0=00000001 retlen=0005 "ALPHA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT TARGET R0=000381F0 %CLI-W-ABSENT, entity or value absent from command string
+  VALUE TARGET R0=000381F0 retlen=0000 "" %CLI-W-ABSENT, entity or value absent from command string
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT FIRST R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE FIRST R0=000310FC retlen=0005 "FIRST" %CLI-F-SYNTAX, error parsing '!AS'
+$ QK -
+_$ ALPHA Y
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0002 "QK" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=000A "QK ALPHA Y" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT WHAT R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE WHAT R0=00000001 retlen=0005 "ALPHA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT TARGET R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE TARGET R0=00000001 retlen=0001 "Y" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT FIRST R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE FIRST R0=000310FC retlen=0005 "FIRST" %CLI-F-SYNTAX, error parsing '!AS'
+$ RUN CLI142$DIR:CLIP
+CLIP> SEMD X -
+INPUT "SEMD X -"
+  SIGNAL 00038090
+%CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+ \SEMD\
+PARSE R0=00038090 %CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+CLIP> SEARCJ
+INPUT "SEARCJ"
+_String: FOUND
+_More: 
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+ROUTINE SEARCH_RTN args=1 userarg=00001234
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "SEAR" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=000C "SEARCJ FOUND" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT WHAT R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE WHAT R0=000310FC retlen=0004 "WHAT" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT TARGET R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE TARGET R0=000310FC retlen=0006 "TARGET" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT FIRST R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE FIRST R0=000310FC retlen=0005 "FIRST" %CLI-F-SYNTAX, error parsing '!AS'
+DISPATCH R0=0000002C %SYSTEM-F-ABORT, abort
+CLIP> SEARCH
+INPUT "SEARCH"
+_String: FOUND
+_More: 
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+ROUTINE SEARCH_RTN args=1 userarg=00001234
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "SEAR" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=000C "SEARCH FOUND" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT WHAT R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE WHAT R0=000310FC retlen=0004 "WHAT" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT TARGET R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE TARGET R0=000310FC retlen=0006 "TARGET" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT FIRST R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE FIRST R0=000310FC retlen=0005 "FIRST" %CLI-F-SYNTAX, error parsing '!AS'
+DISPATCH R0=0000002C %SYSTEM-F-ABORT, abort
+CLIP> SEARCH
+INPUT "SEARCH"
+_String:  Exit 
+PARSE R0=000380B0 %CLI-W-NOCOMD, no command on line - reenter with alphabetic first character
+CLIP> SEARCH
+INPUT "SEARCH"
+_String: 
+_String: ABC
+_More: DEF
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+ROUTINE SEARCH_RTN args=1 userarg=00001234
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "SEAR" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=000E "SEARCH ABC DEF" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT WHAT R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'WHAT'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE WHAT R0=000310FC retlen=0004 "WHAT" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT TARGET R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'TARGET'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE TARGET R0=000310FC retlen=0006 "TARGET" %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT FIRST R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'FIRST'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE FIRST R0=000310FC retlen=0005 "FIRST" %CLI-F-SYNTAX, error parsing '!AS'
+DISPATCH R0=0000002C %SYSTEM-F-ABORT, abort
+CLIP> *NULL
+INPUT "*NULL"
+CLIP> *NULLDEF
+  SIGNAL 00038090
+%CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+ \*NULLDEF\
+PARSE R0=00038090 %CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+CLIP> *NULL
+INPUT "*NULL"
+CLIP>  Exit 
+PARSE R0=0001827A %RMS-E-EOF, end of file detected
+CLIP>  Exit 
+CLIP END R0=0001827A
+$ @CLI142$DIR:CLI142N.CLD
+! CLI142N.CLD - Phase 142's probe: SET COMMAND/NOOUTPUT's file
+DEFINE VERB QNO
+    IMAGE "CLI142$DIR:CLIQ"
+%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+ \IMAGE\
+$ 
+
