@@ -109,7 +109,7 @@ func TestConfirmReply(t *testing.T) {
 
 // TestConfirmerNoTerminal: with no terminal to ask at (a batch job), no
 // file is taken and nothing is said, as VMS 7.3's DELETE/CONFIRM in a
-// batch job; an answer that isn't one is INVRSP and the question again.
+// batch job; an answer that isn't one is INVALANS and the question again.
 func TestConfirmerNoTerminal(t *testing.T) {
 	t.Parallel()
 
@@ -136,7 +136,7 @@ func TestConfirmerNoTerminal(t *testing.T) {
 		t.Error("YES after a bad answer: not taken")
 	}
 
-	want := "DELETE X ? [N]: %CLI-W-INVRSP, invalid response\nDELETE X ? [N]: "
+	want := "DELETE X ? [N]: %CLI-W-INVALANS, MAYBE is an invalid answer\nDELETE X ? [N]: "
 	if out.String() != want {
 		t.Errorf("said %q, want %q", out.String(), want)
 	}

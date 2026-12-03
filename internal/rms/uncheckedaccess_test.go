@@ -119,6 +119,7 @@ var checkedAccess = map[string]string{
 	"utilaccess.go:openChecked":     "the layer: reads the header it checks",
 	"directory.go:readable":         "the layer's question for DIRECTORY: reads the header it checks",
 	"selection.go:selectMatches":    "the file selection's owner and dates, of a file globChecked found; the command checks its own access after",
+	"renamecmd.go:nextVersion":      "/CONFIRM's question: the version a RENAME's output will get, from the directory's names; renameText checks the rename itself",
 	"recordfile.go:readRaw":         "an image's read (paging off): imageAllowed checks it; any other read is openChecked's",
 	"profile.go:newFileProfile":     "reads the previous version's profile for the creator, not the creator's access",
 	"createdir.go:deepestExisting":  "finds the level CreateDirectory then checks (pathAllowed, needChange)",

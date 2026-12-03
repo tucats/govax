@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/obj"
@@ -477,9 +478,13 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 		name, typ := destNameType(destSpec, ExplicitNullType(destText), m.Name, m.Type)
 		sourceDisplay := matchDisplay(m)
 
-		// /CONFIRM names the output as asked for, its version not yet
-		// known (unconfirmed: the question's text beyond DELETE's).
+		// /CONFIRM names both files, the output's version the one it will
+		// get, as VMS 7.1's COPY asked (testdata/sel139's K08).
 		asked := filespec.Spec{Device: destSpec.Device, Dirs: destSpec.Dirs, Name: name, Type: typ, Version: destSpec.Version}
+		if opts.Selection.Confirm != nil {
+			asked.Version = strconv.Itoa(int(copyVersion(destSpec, destDir, name, typ, m.Version)))
+		}
+
 		if !opts.Selection.Confirm.Confirm("COPY " + srcFound[0].shownFile(m) + " to " + destFound[0].name.resultFor(asked)) {
 			continue
 		}
@@ -714,7 +719,7 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 		sourceDisplay := matchDisplay(m)
 
 		if strings.EqualFold(m.Type, "DIR") {
-			if opts.Dirs && !opts.Selection.Confirm.Confirm("COPY " + fullSpecOf(spec, m) + " to " + hostDirPath(destPath, m)) {
+			if opts.Dirs && !opts.Selection.Confirm.Confirm("COPY "+fullSpecOf(spec, m)+" to "+hostDirPath(destPath, m)) {
 				continue
 			}
 
@@ -1295,6 +1300,27 @@ func destVersion(destSpec filespec.Spec, source uint16) (uint16, error) {
 	}
 
 	return v, nil
+}
+
+// copyVersion is the version COPY's output name.typ in destDir gets from
+// an input of version source: destSpec's, or with none the input's, or
+// one past the highest there if that's more (the DCL Dictionary). With no
+// directory (COPY/TEST), the input's.
+func copyVersion(destSpec filespec.Spec, destDir *volume.Directory, name, typ string, source uint16) uint16 {
+	if v, err := destVersion(destSpec, source); err == nil && v != 0 {
+		return v
+	}
+
+	if destDir == nil {
+		return source
+	}
+
+	e, err := destDir.Lookup(name+"."+typ, 0)
+	if err != nil || e.Version < source {
+		return source
+	}
+
+	return e.Version + 1
 }
 
 // createVersion creates fullName in destDir at version, or at the next

@@ -298,10 +298,17 @@ func (s *Session) renameOne(ctx *Context, src renameSource, output string, opts 
 
 	result.New = shown.resultFor(target)
 
-	// /CONFIRM names both files, the new one's version as worked out
-	// (unconfirmed: the question's text beyond DELETE's).
-	if !opts.Selection.Confirm.Confirm("RENAME " + result.Old + " to " + result.New) {
-		return result, false
+	// /CONFIRM names both files, the new one's version the one it will
+	// get, as VMS 7.1's RENAME asked (testdata/sel139's K10).
+	if opts.Selection.Confirm != nil {
+		asked := target
+		if asked.Version == "" {
+			asked.Version = strconv.Itoa(int(s.nextVersion(ctx, target)))
+		}
+
+		if !opts.Selection.Confirm.Confirm("RENAME " + result.Old + " to " + shown.resultFor(asked)) {
+			return result, false
+		}
 	}
 
 	r, sts, stv := renameText(ctx, src.spec.String(), target.String())
@@ -441,4 +448,30 @@ func (s *Session) RenameFile(old, target string) (string, uint32, uint32) {
 	}
 
 	return target[:semi+1] + strconv.Itoa(int(r.Version)), sts, stv
+}
+
+// nextVersion is the version a new file named target gets: one past the
+// highest of its name in its directory, or 1.
+func (s *Session) nextVersion(ctx *Context, target filespec.Spec) uint16 {
+	specs, sts := ctx.resolveFileSpec(target.String())
+	if sts != 0 || len(specs) == 0 {
+		return 1
+	}
+
+	vol, ok := s.Mounts.Lookup(specs[0].Spec.Device)
+	if !ok {
+		return 1
+	}
+
+	dir, err := filespec.ResolveDirectory(vol, specs[0].Spec.Dirs)
+	if err != nil {
+		return 1
+	}
+
+	e, err := dir.Lookup(specs[0].Spec.Name+"."+specs[0].Spec.Type, 0)
+	if err != nil {
+		return 1
+	}
+
+	return e.Version + 1
 }

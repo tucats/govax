@@ -121,6 +121,7 @@ var (
 	setWriteErr  = setStatus("WRITEERR", 0, 4)
 	setSyntax    = setStatus("SYNTAX", 0, 4)
 	setModified  = setStatus("", 1, 3)
+	setProtected = setStatus("", 79, 3)
 	setProNotChg = setStatus("", 2, 2)
 	setProErr    = setStatus("", 3, 2)
 	setNoHidden  = setStatus("", 4, 2)
@@ -251,9 +252,9 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 				continue
 			}
 
-			// /CONFIRM, asked before the file's access is checked; the
-			// question's verb the command's words (unconfirmed).
-			if ch.selection.Confirm.Confirm(opts.Form.verb() + " " + o.Name) {
+			// /CONFIRM, asked before the file's access is checked, in
+			// each command's words (confirmQuestionFor).
+			if ch.selection.Confirm.Confirm(ch.confirmQuestionFor(o)) {
 				ch.change(report, o)
 			}
 		}
@@ -263,13 +264,29 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 	return report.result()
 }
 
-// verb is the command's words, as /CONFIRM's question begins with them.
-func (f SecurityForm) verb() string {
-	if f == FormFile {
-		return "SET FILE"
+// confirmQuestionFor is /CONFIRM's question about o, as VMS 7.1 asked
+// it (testdata/sel139's K12, K13): SET FILE/PROTECTION's "Change
+// protection of file DUA1:[W]A3.LIS;1? [N]: ", and SET SECURITY's
+// "Modify security attributes on A1.TXT;1 [N]: ", the file's name, type,
+// and version alone. SET FILE's question for its other changes
+// (/OWNER_UIC, /ACL) wasn't asked; govax asks it in the same words,
+// "Change attributes of file" (unconfirmed).
+func (ch *securityChange) confirmQuestionFor(o *rms.SecurityObject) string {
+	if ch.opts.Form == FormFile {
+		what := "attributes"
+		if codeText(ch.opts.Protection) != "" && !ch.opts.HasOwner && len(ch.opts.ACL) == 0 {
+			what = "protection"
+		}
+
+		return "Change " + what + " of file " + o.Name + "? " + confirmDefault
 	}
 
-	return "SET SECURITY"
+	name := o.Name
+	if i := strings.LastIndexAny(name, "]>:"); i >= 0 {
+		name = name[i+1:]
+	}
+
+	return "Modify security attributes on " + name + " " + confirmDefault
 }
 
 // read reads the options' values: the protection code's letters, the
@@ -603,6 +620,16 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 	}
 
 	if opts.Log {
+		// SET FILE/PROTECTION alone says what the protection became, as
+		// VMS 7.1's did, %X1077827B (testdata/sel139's F01); every other
+		// change says MODIFIED.
+		if opts.Form == FormFile && opts.HasProtection && !opts.HasOwner && !opts.HasACL && !opts.HasDelete && !opts.Default && ch.like == nil {
+			code := strings.Trim(protection.Code(), "()")
+			report.message(setProtected, "SET-I-PROTECTED, "+o.Name+" file protection changed to "+code)
+
+			return
+		}
+
 		report.message(setModified, "SET-I-MODIFIED, "+o.Name+" modified")
 	}
 }

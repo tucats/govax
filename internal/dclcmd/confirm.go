@@ -24,8 +24,22 @@ import (
 // other answer is an error message and the question again.
 
 // confirmPrompt follows the question at the terminal, the default answer
-// in brackets.
+// in brackets. A question that ends with its own prompt (ConfirmAsked)
+// is asked as it is: SET FILE's and SET SECURITY's are worded their own
+// way (VMS 7.1, testdata/sel139's K12 and K13).
 const confirmPrompt = " ? [N]: "
+
+// confirmDefault ends a question that carries its own prompt.
+const confirmDefault = "[N]: "
+
+// confirmQuestion is the text asked for question.
+func confirmQuestion(question string) string {
+	if strings.HasSuffix(question, confirmDefault) {
+		return question
+	}
+
+	return question + confirmPrompt
+}
 
 // confirmWords are the word answers, each with what it says.
 var confirmWords = []struct {
@@ -67,9 +81,9 @@ func confirmReply(text string) (reply rms.ConfirmReply, ok bool) {
 // author's session) or at the terminal's end of file, the answer is
 // Ctrl/Z's, QUIT: no file is taken, and no error.
 //
-// An answer that isn't one is CLI-W-INVRSP and the question again (the
-// Dictionary: "DCL issues an error message and redisplays the prompt";
-// which message, unconfirmed).
+// An answer that isn't one is "%CLI-W-INVALANS, XYZ is an invalid
+// answer" and the question again, as VMS 7.1 said (testdata/sel139's
+// K01).
 func (c *Context) confirmer() *rms.Confirmer {
 	return &rms.Confirmer{Ask: func(question string) rms.ConfirmReply {
 		for {
@@ -77,7 +91,7 @@ func (c *Context) confirmer() *rms.Confirmer {
 				return rms.ConfirmQuit
 			}
 
-			text, ok := c.AskConfirm(question + confirmPrompt)
+			text, ok := c.AskConfirm(confirmQuestion(question))
 			if !ok {
 				return rms.ConfirmQuit
 			}
@@ -86,7 +100,7 @@ func (c *Context) confirmer() *rms.Confirmer {
 				return reply
 			}
 
-			c.Printf("%%%s\n", vmsdef.FormatMessage(vmsdef.LibrarySymbols["CLI$_INVRSP"]))
+			c.Printf("%%%s\n", vmsdef.FormatMessage(vmsdef.GovaxCLIInvalAns, strings.ToUpper(strings.TrimSpace(text))))
 		}
 	}}
 }

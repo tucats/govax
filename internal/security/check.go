@@ -116,6 +116,10 @@ func accessText(a Access) string {
 	return "none"
 }
 
+// Code is p as a protection code, "(S:RWED,O:RWED,G:RE,W)": a category
+// with no access is its letter alone.
+func (p Protection) Code() string { return codeText(p) }
+
 // codeText is p as a protection code, "(S:RWED,O:RWED,G:RE,W)".
 func codeText(p Protection) string {
 	parts := make([]string, len(categoryNames))

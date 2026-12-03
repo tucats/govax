@@ -267,13 +267,16 @@
    Asks at the terminal about each file selected before changing it, in a
    command procedure too:
 
-     SET FILE DUA0:[WORK]FOO.TXT;1 ? [N]:
+     Change protection of file DUA0:[WORK]FOO.TXT;1? [N]:
+
+   (with /PROTECTION alone; with other changes, "Change attributes of
+   file").
 
    YES, TRUE, or 1 changes the file; NO, FALSE, 0, or RETURN alone
    passes it over; ALL changes it and every file after it without asking;
    QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVRSP and the question again.  A batch job, with no
-   terminal to ask at, takes no file.
+   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
+   again.  A batch job, with no terminal to ask at, takes no file.
 
 /CREATED
 
@@ -293,7 +296,12 @@
       /LOG
       /NOLOG (default)
 
-   Reports each file changed, %SET-I-MODIFIED.
+   Reports each file changed: with /PROTECTION alone,
+
+     %SET-I-PROTECTED, DUA0:[WORK]FOO.TXT;1 file protection changed to
+     S:RWED,O:RWED,G:RE,W:R
+
+   and with any other change %SET-I-MODIFIED.
 
 /MODIFIED
 
@@ -858,13 +866,13 @@
    Asks at the terminal about each file selected before changing it, in a
    command procedure too:
 
-     SET SECURITY DUA0:[WORK]FOO.TXT;1 ? [N]:
+     Modify security attributes on FOO.TXT;1 [N]:
 
    YES, TRUE, or 1 changes the file; NO, FALSE, 0, or RETURN alone
    passes it over; ALL changes it and every file after it without asking;
    QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVRSP and the question again.  A batch job, with no
-   terminal to ask at, takes no file.
+   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
+   again.  A batch job, with no terminal to ask at, takes no file.
 
 /COPY_ATTRIBUTE
 

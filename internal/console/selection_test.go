@@ -336,7 +336,7 @@ func TestSelectionSetCommands(t *testing.T) {
 		{"SET FILE/OWNER_UIC=[200,201]/LOG DUA0:[S]*.*/EXCLUDE=A.TXT/SINCE", "%SET-I-MODIFIED, DUA0:[S]B.LIS;1 modified\n%SET-I-MODIFIED, DUA0:[S]C.TXT;1 modified\n"},
 		{"SET SECURITY/PROTECTION=(W:R)/LOG DUA0:[S]*.*/BY_OWNER=[200,201]/EXCLUDE=*.LIS/MODIFIED/SINCE=YESTERDAY", "%SET-I-MODIFIED, DUA0:[S]C.TXT;1 modified\n"},
 		{"SET SECURITY/OWNER=[300,1]/LOG DUA0:[S]*.*/BY_OWNER", "%SET-I-MODIFIED, DUA0:[S]A.TXT;1 modified\n"},
-		{"SET FILE/PROTECTION=(W:RE)/LOG DUA0:[S]*.*/BY_OWNER=[300,1]/CREATED/BEFORE=TOMORROW", "%SET-I-MODIFIED, DUA0:[S]A.TXT;1 modified\n"},
+		{"SET FILE/PROTECTION=(W:RE)/LOG DUA0:[S]*.*/BY_OWNER=[300,1]/CREATED/BEFORE=TOMORROW", "%SET-I-PROTECTED, DUA0:[S]A.TXT;1 file protection changed to S:RWED,O:RWED,G:RE,W:RE\n"},
 	}
 
 	for _, tc := range steps {
@@ -453,7 +453,7 @@ func TestSelectionSubmit(t *testing.T) {
 // TestSelectionConfirm: /CONFIRM asks at the terminal about each file the
 // other qualifiers selected, "VERB file ? [N]: ", as VMS 7.3's DELETE
 // asked it; YES, NO, RETURN, ALL, and QUIT (and their abbreviations)
-// answer it, anything else is CLI-W-INVRSP and the question again, and
+// answer it, anything else is CLI-W-INVALANS and the question again, and
 // each file's /LOG line or text comes before the next question. With
 // nothing to read (Ctrl/Z) no file is taken and nothing is an error.
 func TestSelectionConfirm(t *testing.T) {
@@ -493,7 +493,7 @@ func TestSelectionConfirm(t *testing.T) {
 			"DELETE DUA0:[S]A.TXT;1 ? [N]: " +
 				"%DELETE-I-FILDEL, DUA0:[S]A.TXT;1 deleted (1 block)\n" +
 				"DELETE DUA0:[S]B.TXT;1 ? [N]: " +
-				"DELETE DUA0:[S]C.TXT;1 ? [N]: %CLI-W-INVRSP, invalid response\n" +
+				"DELETE DUA0:[S]C.TXT;1 ? [N]: %CLI-W-INVALANS, X is an invalid answer\n" +
 				"DELETE DUA0:[S]C.TXT;1 ? [N]: " +
 				"DELETE DUA0:[S]D.TXT;1 ? [N]: " +
 				"%DELETE-I-FILDEL, DUA0:[S]D.TXT;1 deleted (1 block)\n" +
@@ -504,12 +504,12 @@ func TestSelectionConfirm(t *testing.T) {
 				"TYPE DUA0:[S]C.TXT;1 ? [N]: "},
 		// ALL takes the rest unasked.
 		{"COPY/CONFIRM/LOG DUA0:[S]*.TXT DUA0:[T]", "a\n",
-			"COPY DUA0:[S]B.TXT;1 to DUA0:[T]B.TXT; ? [N]: " +
+			"COPY DUA0:[S]B.TXT;1 to DUA0:[T]B.TXT;1 ? [N]: " +
 				"%COPY-S-COPIED, DUA0:[S]B.TXT;1 copied to DUA0:[T]B.TXT;1 (1 block)\n" +
 				"%COPY-S-COPIED, DUA0:[S]C.TXT;1 copied to DUA0:[T]C.TXT;1 (1 block)\n"},
 		{"RENAME/CONFIRM/LOG DUA0:[T]*.TXT DUA0:[T]*.OLD", "n\ny\n",
-			"RENAME DUA0:[T]B.TXT;1 to DUA0:[T]B.OLD; ? [N]: " +
-				"RENAME DUA0:[T]C.TXT;1 to DUA0:[T]C.OLD; ? [N]: " +
+			"RENAME DUA0:[T]B.TXT;1 to DUA0:[T]B.OLD;1 ? [N]: " +
+				"RENAME DUA0:[T]C.TXT;1 to DUA0:[T]C.OLD;1 ? [N]: " +
 				"%RENAME-I-RENAMED, DUA0:[T]C.TXT;1 renamed to DUA0:[T]C.OLD;1\n"},
 		// PURGE asks DELETE's question of the versions it would delete,
 		// newest first (testdata/sel139's K07).
@@ -518,9 +518,13 @@ func TestSelectionConfirm(t *testing.T) {
 				"DELETE DUA0:[S]P.DAT;1 ? [N]: " +
 				"%PURGE-I-FILPURG, DUA0:[S]P.DAT;1 deleted (1 block)\n"},
 		{"SET FILE/CONFIRM/LOG/PROTECTION=W:RE DUA0:[S]*.TXT", "\ny\n",
-			"SET FILE DUA0:[S]B.TXT;1 ? [N]: " +
-				"SET FILE DUA0:[S]C.TXT;1 ? [N]: " +
-				"%SET-I-MODIFIED, DUA0:[S]C.TXT;1 modified\n"},
+			"Change protection of file DUA0:[S]B.TXT;1? [N]: " +
+				"Change protection of file DUA0:[S]C.TXT;1? [N]: " +
+				"%SET-I-PROTECTED, DUA0:[S]C.TXT;1 file protection changed to S:RWED,O:RWED,G:RE,W:RE\n"},
+		// SET SECURITY asks of the file's name alone (testdata/sel139's
+		// K13).
+		{"SET SECURITY/CONFIRM/PROTECTION=W:R DUA0:[S]*.TXT", "y\nq\n",
+			"Modify security attributes on B.TXT;1 [N]: Modify security attributes on C.TXT;1 [N]: "},
 		// Ctrl/Z: nothing taken, no error.
 		{"DELETE/CONFIRM DUA0:[S]*.*;*", "",
 			"DELETE DUA0:[S]B.TXT;1 ? [N]: "},

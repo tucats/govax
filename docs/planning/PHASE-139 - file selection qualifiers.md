@@ -270,7 +270,7 @@ question again (K01). The `/LOG` line comes before the next question, and
       CONFQUAL, negation, CLI-F-NOSUCHID, INVQUAVAL, a relative
       `/EXCLUDE` directory, PURGE's counting (done 2026-12-03).
     - **9b** nothing selected (B.3) (done 2026-12-03).
-    - **9c** `/CONFIRM`'s questions and answers (B.4).
+    - **9c** `/CONFIRM`'s questions and answers (B.4) (done 2026-12-03).
     - **9d** SET FILE/EXPIRATION_DATE and BACKUP/RECORD.
     - **9e** the oracle test, and DEVIATIONS.md entries for B.5.
 10. **SEARCH**, 11. **SET DIRECTORY**, 12. **APPEND**.
@@ -535,6 +535,22 @@ question again (K01). The `/LOG` line comes before the next question, and
   for 9e's DEVIATIONS.md entry. HELP: TYPE's parameter, and the
   nothing-selected sentences of TYPE, DELETE, COPY, RENAME, SUBMIT, SET
   FILE, SET SECURITY.
+
+- **2026-12-03:** Subtask 9c, B.4. A question may carry its own prompt
+  (ending `[N]: `, `confirmQuestion`): SET FILE's "Change protection of
+  file X? [N]: " (with `/PROTECTION` alone; its other changes "Change
+  attributes of file", unconfirmed) and SET SECURITY's "Modify security
+  attributes on NAME.TYP;V [N]: " (`confirmQuestionFor`). COPY's and
+  RENAME's questions name the output with the version it will get
+  (`copyVersion`; `Session.nextVersion`, in TestNoUncheckedAccess's
+  list). A bad answer is `%CLI-W-INVALANS, XYZ is an invalid answer`.
+  PURGE's question became DELETE's in 9a. Seen with them: SET
+  FILE/PROTECTION/LOG says `%SET-I-PROTECTED, X file protection changed
+  to S:RWED,O:RWED,G:RE,W:R`, status `%X1077827B` (F01), now govax's
+  too (`security.Protection.Code`). Left as they were: Ctrl/Z's echo is
+  the terminal's; COPY's APPEND question needs COPY's concatenation
+  (9e's DEVIATIONS.md). HELP: each `/CONFIRM`'s question and message,
+  SET FILE's `/LOG`.
 
 ## Where things stand
 
