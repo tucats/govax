@@ -83,6 +83,10 @@ type SubmitOptions struct {
 	Note     string
 	NoIdent  bool
 	Delete   bool
+
+	// Selection is the file selection qualifiers: which of the files
+	// named the job runs.
+	Selection SelectionQualifiers
 }
 
 // submitMessage is one of SUBMIT's own messages, with the conditions
@@ -249,12 +253,20 @@ func (c *Context) Submit(o SubmitOptions, defineEntry func(string)) error {
 		return noQueues()
 	}
 
+	// A time or UIC the selection can't read ends the command before a
+	// file is looked at.
+	selection, err := c.FileSelection(o.Selection)
+	if err != nil {
+		return err
+	}
+
 	r := corevms.JobRequest{
 		Queue: o.Queue, Files: splitFiles(o.Files), Name: strings.ToUpper(o.Name), User: o.User,
 		Hold: o.Hold, NoLog: o.NoLog, Keep: o.Keep, NoKeep: o.NoKeep, NoPrinter: o.NoPrinter,
 		Printer: o.Printer, PrinterGiven: o.PrinterSet, Priority: -1,
 		WSDefault: o.WSDefault, WSQuota: o.WSQuota, WSExtent: o.WSExtent,
 		Restart: o.Restart, Notify: o.Notify, Note: o.Note, Delete: o.Delete,
+		Selection: selection,
 	}
 
 	if r.Queue == "" {
@@ -264,8 +276,6 @@ func (c *Context) Submit(o SubmitOptions, defineEntry func(string)) error {
 	if r.NoPrinter && !r.NoKeep {
 		r.Keep = true
 	}
-
-	var err error
 
 	if r.Parameters, err = jobParameters(o.Parameters); err != nil {
 		return err

@@ -343,7 +343,12 @@ func (d *Dispatcher) bindGrammar() {
 	// The job commands (docs/planning/PHASE-98 - batch queues.md,
 	// subtask 7): SUBMIT, SET ENTRY, DELETE/ENTRY, and SHOW ENTRY.
 	g.Bind("SUBMIT", func(id int64, r *dcl.Result) error {
-		return d.Console.cmd().Submit(submitOptions(r), func(entry string) {
+		opts, err := submitOptions(r)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().Submit(opts, func(entry string) {
 			_ = d.Console.AssignSymbol("$ENTRY", "=", entry)
 		})
 	})
@@ -1214,8 +1219,9 @@ func queueOptions(r *dcl.Result) dclcmd.QueueOptions {
 	return opts
 }
 
-// submitOptions reads SUBMIT's parameters and qualifiers.
-func submitOptions(r *dcl.Result) dclcmd.SubmitOptions {
+// submitOptions reads SUBMIT's parameters and qualifiers, with the file
+// selection qualifiers; two date kinds are its error.
+func submitOptions(r *dcl.Result) (dclcmd.SubmitOptions, error) {
 	// /LOG_FILE and /PRINTER may be given without a value (VMS's default
 	// log, and SYS$PRINT): the grammar's default value, which isn't the
 	// qualifier given when the command line leaves it out.
@@ -1263,7 +1269,11 @@ func submitOptions(r *dcl.Result) dclcmd.SubmitOptions {
 		}
 	}
 
-	return o
+	var err error
+
+	o.Selection, err = selectionQualifiers(verbScope(r), rms.DateCreated)
+
+	return o, err
 }
 
 // entryOptions reads SET ENTRY's qualifiers.

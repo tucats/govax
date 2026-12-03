@@ -46,6 +46,10 @@ type JobRequest struct {
 	Queue string
 	Files []string
 
+	// Selection is the file selection qualifiers: which of the files
+	// Files find the job runs.
+	Selection rms.FileSelection
+
 	// Name is /NAME, "" for the first file's name; User /USER, "" for the
 	// process's own.
 	Name, User string
@@ -210,7 +214,9 @@ var authorizationProfile = security.Profile{
 // jobFiles finds the files a job runs (rms.Session.JobFiles), each named
 // with the node as a job's file is ("_GOVAX$DUA1:[000000]BAT98OK.COM;1").
 // A file that can't be found or read is the *rms.DCLFileError RMS gave.
-func (env *Environment) jobFiles(specs []string) ([]jobqueue.File, error) {
+// Only the files sel selects are taken; a spec with none selected is one
+// with none found.
+func (env *Environment) jobFiles(specs []string, sel rms.FileSelection) ([]jobqueue.File, error) {
 	if env.Session == nil {
 		return nil, &rms.DCLFileError{Name: strings.ToUpper(strings.Join(specs, ",")), Status: vmsdef.Symbols["RMS$_FNF"]}
 	}
@@ -218,7 +224,7 @@ func (env *Environment) jobFiles(specs []string) ([]jobqueue.File, error) {
 	var files []jobqueue.File
 
 	for _, spec := range specs {
-		found, err := env.Session.JobFiles(spec)
+		found, err := env.Session.JobFilesSelected(spec, sel)
 		if err != nil {
 			return nil, err
 		}
@@ -271,7 +277,7 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		return Submitted{}, queueStatus(jbcMisReqPar)
 	}
 
-	files, err := env.jobFiles(r.Files)
+	files, err := env.jobFiles(r.Files, r.Selection)
 	if err != nil {
 		return Submitted{}, err
 	}

@@ -25,6 +25,11 @@
    protection or ACL; %SUBMIT-F-CREJOB with -JBC-E-NOPRIV).  A missing
    file is %SUBMIT-F-OPENIN, a missing queue -JBC-E-NOSUCHQUE.
 
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
+   the job runs only those they select, and a specification that finds
+   none they select is %SUBMIT-F-OPENIN, as one that finds no file is.
+
    SUBMIT's report is one of
 
      Job name (queue q, entry n) started on q
@@ -64,6 +69,26 @@
    delta from now ("+0:30"), or a combination ("TOMORROW+12:00").  A
    time already past makes the job pending at once.
 
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Enters only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Enters only the files whose owner is the UIC, yours if none is given.
+
 /CPUTIME
 
       /CPUTIME=limit
@@ -71,9 +96,27 @@
    The job's CPU time limit: hh:mm:ss, NONE (the queue's default), or
    INFINITE.  It may not be more than the queue's /CPUMAXIMUM.
 
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
 /DELETE
 
    Deletes the files when the job has run them.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date.  A file with
+   none is before every time and since none.
 
 /HOLD
 
@@ -101,6 +144,10 @@
    directory alone takes the job's name, a name alone goes in
    SYS$LOGIN.  The directory must exist (%SUBMIT-F-INVLOGFIL).
    /NOLOG_FILE keeps no log.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
 
 /NAME
 
@@ -164,6 +211,15 @@
    Keeps the job in its queue when it ends: ALWAYS (the default
    option), ERROR (if it fails), or UNTIL=time, which lets it go at that
    time.  /NORETAIN keeps it whatever the queue says.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Enters only the files dated on or after the time: an absolute time,
+   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
 
 /USER
 

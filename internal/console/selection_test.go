@@ -2,9 +2,12 @@ package console
 
 import (
 	"errors"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -346,5 +349,71 @@ func TestSelectionSetCommands(t *testing.T) {
 
 	if got, err := run("SHOW SECURITY DUA0:[S]*.*/BY_OWNER=[300,1]"); err != nil || !strings.Contains(got, "A.TXT;1 object") || strings.Contains(got, "C.TXT") {
 		t.Errorf("SHOW SECURITY after: %q, %v", got, err)
+	}
+}
+
+// TestSelectionSubmit: SUBMIT takes the file selection qualifiers through
+// the grammar, and its job runs only the files selected; a specification
+// with none selected is SUBMIT's OPENIN over RMS$_FNF, as one with none
+// found, and no job is entered.
+func TestSelectionSubmit(t *testing.T) {
+	t.Parallel()
+
+	c, dispatch := jobConsole(t)
+
+	if out := dispatch("INITIALIZE/QUEUE/BATCH SEL139"); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+		t.Fatalf("INITIALIZE/QUEUE: %s", out)
+	}
+
+	if out := dispatch("SET SECURITY/OWNER=[200,10] DUA1:[000000]BAT98WRN.COM"); out != "" {
+		t.Fatalf("SET SECURITY: %s", out)
+	}
+
+	entryText := regexp.MustCompile(`entry (\d+)\)`)
+
+	files := func(out string) []string {
+		t.Helper()
+
+		m := entryText.FindStringSubmatch(out)
+		if m == nil {
+			t.Fatalf("SUBMIT said %q", out)
+		}
+
+		entry, _ := strconv.Atoi(m[1])
+
+		d, err := jobqueue.Read(c.QueueFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var specs []string
+		for _, f := range d.Job(entry).Files {
+			specs = append(specs, f.Spec[strings.Index(f.Spec, "]")+1:])
+		}
+
+		return specs
+	}
+
+	for line, want := range map[string]string{
+		"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/EXCLUDE=BAT98OK.COM":     "BAT98WRN.COM;1",
+		"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/BY_OWNER=[200,10]":       "BAT98WRN.COM;1",
+		"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/BY_OWNER/SINCE/MODIFIED": "BAT98OK.COM;1",
+		"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/CREATED/BEFORE=TOMORROW": "BAT98OK.COM;1 BAT98WRN.COM;1",
+	} {
+		if got := strings.Join(files(dispatch(line)), " "); got != want {
+			t.Errorf("%s: the job's files %q, want %q", line, got, want)
+		}
+	}
+
+	refused := []struct{ line, want string }{
+		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98*/BEFORE", "%SUBMIT-F-OPENIN, error opening DUA1:[000000]BAT98*.COM; as input\n-RMS-E-FNF, file not found\n"},
+		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98OK/SINCE=SOON", "IVATIME"},
+		{"SUBMIT/QUEUE=SEL139/HOLD DUA1:[000000]BAT98OK/EXPIRED/BACKUP", "BADQUALIFIERCOMBO"},
+	}
+
+	for _, tc := range refused {
+		if got := dispatch(tc.line); !strings.Contains(got, tc.want) {
+			t.Errorf("%s: %q, want %q", tc.line, got, tc.want)
+		}
 	}
 }

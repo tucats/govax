@@ -27,7 +27,7 @@ commands take the set:
 | COPY | all eight | yes | yes |
 | DELETE | all eight | yes | yes |
 | DIRECTORY | all eight | no | yes |
-| PRINT | all eight | yes | yes |
+| PRINT | all eight | yes | **no** (see Decision 11) |
 | PURGE | all eight | yes | yes |
 | RENAME | all eight | yes | yes |
 | SEARCH | all eight | yes | **no** |
@@ -77,7 +77,7 @@ The rules, the same in every entry:
   `BOOT` or `LOGIN`.
 - **Where the files are found.** Each command's walk is in `internal/rms`
   (`Session.Directory`, `Delete`, `Purge`, `Copy`, `Rename`, `Type`,
-  `SecurityObjects`, the job files of PRINT and SUBMIT, SET FILE's
+  `SecurityObjects`, SUBMIT's job files, SET FILE's
   `fileattr.go`), and every one gets its matches from
   `Session.globChecked`, which returns `filespec.Match` (FID, directory,
   name, type, version). The dates and owner are in the file's header
@@ -133,7 +133,11 @@ The rules, the same in every entry:
 10. **`/CONFIRM`** (the author, 2026-12-03: yes) is part of the common
     selection: a callback the console supplies, asked per file after the
     other qualifiers have selected it ("DELETE file? [N]:"), on the
-    twelve commands that take it.
+    twelve commands that take it (eleven: PRINT is out, Decision 11).
+11. **PRINT is not in this phase** (the author, 2026-12-03). govax's
+    PRINT is the console's expression printer (ECHO's alias), not VMS's
+    PRINT, which queues files to a print queue; govax has no print
+    queues. Its selection waits for a VMS PRINT, if one comes.
 
 ## Subtasks
 
@@ -153,7 +157,7 @@ The rules, the same in every entry:
    2026-12-03).
 5. **COPY and RENAME** (the selection is the input's) (done 2026-12-03).
 6. **SET FILE and the rest of SET SECURITY** (done 2026-12-03).
-7. **PRINT and SUBMIT.**
+7. **SUBMIT** (PRINT out, Decision 11) (done 2026-12-03).
 8. **`/CONFIRM`.**
 9. **The VMS probe**, `testdata/sel139`, run on the simh VAX: a
    directory of files with set dates (SET FILE/EXPIRATION_DATE, BACKUP's
@@ -292,9 +296,27 @@ The rules, the same in every entry:
   on the selection in SET FILE's and SET SECURITY's entries; SET
   SECURITY/CLASS=QUEUE's note says the selection is for files.
 
+- **2026-12-03:** Subtask 7. The author took PRINT out of the phase
+  (Decision 11): govax's PRINT is the console's, not VMS's. SUBMIT: the
+  grammar takes the eight qualifiers as DIRECTORY's. The walk:
+  `Session.JobFilesSelected` (`JobFiles` its zero selection) applies the
+  selection to each element's matches before the null-name rule and the
+  read check, so a file left out is never checked for read access;
+  `corevms.JobRequest.Selection` carries it to `jobFiles`. The command:
+  `SubmitOptions.Selection`, read first in `Submit`, so a bad time or UIC
+  ends the command before a file is looked at; the console's
+  `submitOptions` now returns an error (two date kinds). Nothing
+  selected: SUBMIT's OPENIN over RMS$_FNF and no job, as for nothing
+  found (Decision 8). Tests: `TestJobFilesSelected` (rms; `/SINCE` on
+  the creation and the revision date, `/EXCLUDE`, nothing selected);
+  `TestSelectionSubmit` (console, a held job's files in the queue
+  database: `/EXCLUDE`, `/BY_OWNER` with and without a UIC, `/SINCE` and
+  `/BEFORE`, nothing selected, a bad time, two date kinds). HELP: the
+  eight qualifiers and a line on the selection in SUBMIT's entry.
+
 ## Where things stand
 
-- Subtask 7 next: PRINT and SUBMIT.
+- Subtask 8 next: `/CONFIRM`.
 - For the probe (subtask 9): whether `/VERSIONS` counts the versions
   the selection left out, and whether PURGE's `/KEEP` does; the
   messages when nothing is selected (SET's included: govax's OPENOUT

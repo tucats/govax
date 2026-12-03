@@ -31,6 +31,15 @@ type JobFile struct {
 // for a directory that isn't there); a file the process may not read is
 // one with RMS$_PRV.
 func (s *Session) JobFiles(spec string) ([]JobFile, error) {
+	return s.JobFilesSelected(spec, FileSelection{})
+}
+
+// JobFilesSelected is JobFiles of the files sel, the file selection
+// qualifiers, selects. A spec whose files sel all leaves out is the
+// *DCLFileError of one that names none (unconfirmed:
+// docs/planning/PHASE-139 - file selection qualifiers.md's probe); a file
+// left out is never checked for read access.
+func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, error) {
 	p, _, err := s.Parse(spec, ".COM", "", true, false)
 	if err != nil {
 		return nil, err
@@ -52,7 +61,7 @@ func (s *Session) JobFiles(spec string) ([]JobFile, error) {
 
 		n := len(files)
 
-		for _, m := range matches {
+		for _, m := range selectMatches(vol, matches, sel) {
 			if (r.Spec.Name == "" && m.Name != "") || (r.Spec.Type == "" && m.Type != "") {
 				continue
 			}

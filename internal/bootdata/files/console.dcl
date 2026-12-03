@@ -1674,6 +1674,20 @@ grammar console
         qualifier   note/id=3129/type=$string
         qualifier   identify/id=3130
         qualifier   delete/id=3131
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the files the job runs.
+        qualifier   exclude/id=3132/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=3133/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=3134/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=3135/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=3136/nonegatable
+        qualifier   created/id=3137/nonegatable
+        qualifier   expired/id=3138/nonegatable
+        qualifier   modified/id=3139/nonegatable
 
     ! SET ENTRY n: a job's options. /REQUEUE moves a job not executing to
     ! another queue.

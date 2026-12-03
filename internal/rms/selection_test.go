@@ -379,3 +379,39 @@ func TestRenameSelected(t *testing.T) {
 		t.Errorf("nothing selected: %+v", results)
 	}
 }
+
+// TestJobFilesSelected: SUBMIT's job files are the files the selection
+// chooses, in $SEARCH's order; a spec whose files it all leaves out is
+// RMS$_FNF with the spec's expanded name, as one that names none.
+func TestJobFilesSelected(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	names := func(files []JobFile) []string {
+		var out []string
+		for _, f := range files {
+			out = append(out, f.Name)
+		}
+
+		return out
+	}
+
+	files, err := s.JobFilesSelected("DUA0:[*]*.*", FileSelection{Since: 200, Date: DateModified})
+	if got := names(files); err != nil || strings.Join(got, " ") != "DUA0:[A]X.TXT;1 DUA0:[A]Y.LIS;1 DUA0:[B]Z.TXT;1" {
+		t.Errorf("/SINCE/MODIFIED: %v, %v", got, err)
+	}
+
+	files, err = s.JobFilesSelected("DUA0:[*]*.*", FileSelection{Since: 200})
+	if got := names(files); err != nil || strings.Join(got, " ") != "DUA0:[A]Y.LIS;1 DUA0:[B]Z.TXT;1" {
+		t.Errorf("/SINCE (created): %v, %v", got, err)
+	}
+
+	files, err = s.JobFilesSelected("DUA0:[A]*.*", FileSelection{Exclude: []NamePattern{ParseNamePattern("*.LIS")}})
+	if got := names(files); err != nil || strings.Join(got, " ") != "DUA0:[A]X.TXT;1" {
+		t.Errorf("/EXCLUDE=*.LIS: %v, %v", got, err)
+	}
+
+	var fileErr *DCLFileError
+	if _, err := s.JobFilesSelected("DUA0:[B]*.*", FileSelection{Owner: &OwnerPattern{Group: 1, Member: 4}}); !errors.As(err, &fileErr) || fileErr.Status != rmsFileNotFound || fileErr.Name != "DUA0:[B]*.*;" {
+		t.Errorf("nothing selected: %v, want RMS$_FNF for DUA0:[B]*.*;", err)
+	}
+}
