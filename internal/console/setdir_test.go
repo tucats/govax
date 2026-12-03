@@ -74,3 +74,61 @@ func TestSetDirectory(t *testing.T) {
 		t.Errorf("[A.B] after three versions: %q", got)
 	}
 }
+
+// TestHeaderChangesRevise: each SET command's change revises the file
+// once, its revision count one more, as VMS 7.1's did (testdata/sel139's
+// round 2, docs/planning/PHASE-139 - file selection qualifiers.md, C.3):
+// SET FILE/PROTECTION, SET SECURITY with an owner and an ACL together,
+// SET FILE/EXPIRATION_DATE, and SET DIRECTORY on a directory's file.
+func TestHeaderChangesRevise(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	if _, err := c.ContainerSession.CreateDirectory("DUA0:[A.B]", rms.CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[A]F.TXT"}, rms.TextRecords, [][]byte{[]byte("f")}); err != nil {
+		t.Fatal(err)
+	}
+
+	revised := func(file string) string {
+		t.Helper()
+		buf.Reset()
+
+		if err := d.Dispatch("DIRECTORY/FULL " + file); err != nil {
+			t.Fatal(err)
+		}
+
+		for line := range strings.SplitSeq(buf.String(), "\n") {
+			if strings.HasPrefix(line, "Revised:") {
+				return line[strings.LastIndex(line, " ")+1:]
+			}
+		}
+
+		return ""
+	}
+
+	for _, step := range []struct{ line, file, want string }{
+		{"", "DUA0:[A]F.TXT", "(1)"},
+		{"SET FILE/PROTECTION=W:R DUA0:[A]F.TXT", "DUA0:[A]F.TXT", "(2)"},
+		{"SET SECURITY/OWNER=[355,1]/ACL=(IDENTIFIER=[355,1],ACCESS=READ) DUA0:[A]F.TXT", "DUA0:[A]F.TXT", "(3)"},
+		{"SET FILE/EXPIRATION_DATE=1-JAN-2030 DUA0:[A]F.TXT", "DUA0:[A]F.TXT", "(4)"},
+		{"SET DIRECTORY/VERSION_LIMIT=3/OWNER_UIC=[355,1] DUA0:[A.B]", "DUA0:[A]B.DIR", "(1)"},
+	} {
+		if step.line != "" {
+			buf.Reset()
+
+			if err := d.Dispatch(step.line); err != nil && !vmserrors.MessageInhibited(err) {
+				t.Fatalf("%s: %v", step.line, err)
+			}
+		}
+
+		if got := revised(step.file); got != step.want {
+			t.Errorf("after %q, %s's revision count %s, want %s", step.line, step.file, got, step.want)
+		}
+	}
+}

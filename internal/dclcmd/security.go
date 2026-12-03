@@ -640,7 +640,11 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 		acl, aclChanged = edited, true
 	}
 
+	changed := false
+
 	if owner != profile.Owner || protection != profile.Protection || opts.HasProtection || opts.HasOwner || opts.Default || ch.like != nil {
+		changed = true
+
 		if err := o.SetOwnerProtection(owner, protection); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
@@ -649,6 +653,8 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 	}
 
 	if aclChanged {
+		changed = true
+
 		if err := o.SetACL(security.EncodeACL(acl)); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
@@ -657,7 +663,19 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 	}
 
 	if opts.HasExpiration || opts.NoExpiration {
-		if err := o.SetExpiration(ch.expires, vmsdef.Time(time.Now())); err != nil {
+		changed = true
+
+		if err := o.SetExpiration(ch.expires); err != nil {
+			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
+
+			return
+		}
+	}
+
+	// The change revises the file, once, as VMS 7.1's SET did
+	// (testdata/sel139's round 2, C.3).
+	if changed {
+		if err := o.Revise(vmsdef.Time(time.Now())); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
 			return

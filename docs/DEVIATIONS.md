@@ -2330,7 +2330,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     moved, and B2.LIS's count was 3 after creation, a new owner, and an expiration date: D69).
     govax's owner and protection changes don't touch the revision date or count, while its
     SET FILE/EXPIRATION_DATE does. Whether every ACP modify of a header revises the file
-    (SET SECURITY/PROTECTION, ACL changes) wasn't asked.
+    (SET SECURITY/PROTECTION, ACL changes) wasn't asked. *(Resolved in Phase 139's subtask 14e from round 2 (C.3):
+    every change to a header revises the file, once per command, on govax
+    too.)*
   - **DIRECTORY/DATE's keywords.** `/DATE=MODIFIED` and `/DATE=ALL` (D68, and the probe's
     listing of its files) are VMS's; govax's DIRECTORY/DATE takes no value (NOVALU).
   - Not deviations, listed for the record: SEARCH, APPEND, and SET DIRECTORY (E01 to E14,

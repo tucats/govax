@@ -353,18 +353,30 @@ func (o *SecurityObject) SetOwnerProtection(owner security.UIC, protection secur
 
 // SetExpiration makes expires (a VMS time, 0 for none) the file's
 // expiration date: SET FILE/EXPIRATION_DATE and /NOEXPIRATION_DATE. Like
-// any change to the file's header it revises the file, its revision
-// date now and its revision count one more, as VMS 7.1's SET FILE did
-// (testdata/sel139's fixture: A3.LIS and B2.LIS revised after TD). The
-// process needs write access to the file (unconfirmed: the probe ran as
-// SYSTEM), and the profile writable.
-func (o *SecurityObject) SetExpiration(expires, now uint64) error {
+// any change to the file's header it revises the file (Revise, which the
+// command calls). The process needs write access to the file
+// (unconfirmed: the probe ran as SYSTEM), and the profile writable.
+func (o *SecurityObject) SetExpiration(expires uint64) error {
 	if !o.writable || !unchecked(o.creds) && !may(o.creds, o.vol, &o.file.Header, security.Write) {
 		return ErrNoPrivilege
 	}
 
 	return volume.UpdateHeader(o.file, func(_ *ondisk.FileHeader, id *ondisk.Ident) {
 		id.ExpirationDate = vmstime.VMSTime(expires)
+	})
+}
+
+// Revise marks the file revised at now: its revision date now and its
+// revision count one more. VMS 7.1 revised a file at every change to its
+// header, its protection, owner, ACL, expiration date, or version limit,
+// once for each command (testdata/sel139's round 2, V02 to V07, V11,
+// G01), as SET and SET DIRECTORY call it once they have made theirs.
+func (o *SecurityObject) Revise(now uint64) error {
+	if !o.writable {
+		return ErrNoPrivilege
+	}
+
+	return volume.UpdateHeader(o.file, func(_ *ondisk.FileHeader, id *ondisk.Ident) {
 		id.RevisionDate = vmstime.VMSTime(now)
 		id.Revision++
 	})

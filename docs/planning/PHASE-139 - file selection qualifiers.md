@@ -432,7 +432,8 @@ taken in 9a.
       2026-12-03).
     - **14d** COPY's concatenation and `/NOCONCATENATE` (C.1) (done
       2026-12-03).
-    - **14e** every header change revises a file (C.3).
+    - **14e** every header change revises a file (C.3) (done
+      2026-12-03).
     - **14f** DIRECTORY/DATE's keywords (C.4).
     - **14g** DCL's matching of qualifiers and verbs by four letters
       (C.2).
@@ -893,6 +894,15 @@ taken in 9a.
   C08, C09, C10, K09, and K17 now answer as VMS's did; C07 (an absolute
   `/SINCE`) stays listed. TestOutputVersion gains NOTCOPIED; the
   ambiguous-copy test became a concatenation. HELP COPY; MANUAL.md's COPY;
+  DEVIATIONS.md's entry marked.
+
+- **2026-12-03:** Subtask 14e. `rms.SecurityObject.Revise`: a file's
+  revision date now and its count one more; SET FILE and SET SECURITY
+  call it once after their changes (protection, owner, ACL, expiration
+  date), SET DIRECTORY after its (version limit, owner), as VMS 7.1's
+  revised once per command (C.3); SetExpiration no longer revises on its
+  own. The oracle: D69 now answers as VMS's (a file's ID now made alike,
+  each volume's own). Tests: `TestHeaderChangesRevise` (console).
   DEVIATIONS.md's entry marked.
 
 ## Where things stand

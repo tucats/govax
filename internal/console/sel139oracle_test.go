@@ -21,8 +21,9 @@ var sel139Case = regexp.MustCompile(`^#### CASE ([A-Z][0-9]+):`)
 // where they differ only by when and where they ran: a mark's time (each
 // run's own), a STATUS line's hex (VMS's is $STATUS's string's address,
 // F$FAO's !XL of a string; only the message after it says anything),
-// and SUBMIT's job lines (the queue's entry number, the time, the log's
-// default directory, and the node, the VAX's and govax's own).
+// SUBMIT's job lines (the queue's entry number, the time, the log's
+// default directory, and the node, the VAX's and govax's own), and a
+// file's ID (each volume's own).
 var sel139Normal = []struct {
 	re   *regexp.Regexp
 	with string
@@ -35,6 +36,7 @@ var sel139Normal = []struct {
 	{regexp.MustCompile(`^ *Submitted .*$`), "Submitted ..."},
 	{regexp.MustCompile(`DELETE/ENTRY=\d*`), "DELETE/ENTRY=n"},
 	{regexp.MustCompile(`_[A-Z0-9]+\$DUA1:`), "_NODE$DUA1:"},
+	{regexp.MustCompile(`File ID:  \(\d+,\d+,\d+\) *`), "File ID:  (n)"},
 }
 
 // sel139Cases cuts log into its cases, each the lines after its heading
@@ -102,9 +104,6 @@ func sel139Cases(log string) map[string][]string {
 var sel139Known = map[string]string{
 	// DIRECTORY/DATE takes no keyword in govax (DEVIATIONS.md).
 	"D68": "DIRECTORY/DATE=MODIFIED",
-	// DIRECTORY/FULL's revision count: VMS's SET FILE/OWNER_UIC revised
-	// the file (DEVIATIONS.md).
-	"D69": "the revision count after SET FILE/OWNER_UIC",
 	// COPY of several files to one output with an absolute /SINCE: VMS
 	// 7.1 made an output each, where round 2's /SINCE=YESTERDAY
 	// concatenated (docs/planning/PHASE-139 - file selection
