@@ -201,7 +201,8 @@ func (d *Dispatcher) bindGrammar() {
 		opts.HasProtection, opts.Protection = given(r, "PROTECTION"), nonEmpty(r.List("PROTECTION"))
 		opts.HasOwner, opts.Owner = given(r, "OWNER_UIC"), r.String("OWNER_UIC")
 
-		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal)
+		// VMS 7.1's SET FILE left %X10000001 (testdata/sel139's Z09).
+		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal|stsInhibitMsg)
 	})
 	// SET DIRECTORY (docs/planning/PHASE-139 - file selection
 	// qualifiers.md, subtask 11): a directory's version limit and owner.
@@ -221,7 +222,8 @@ func (d *Dispatcher) bindGrammar() {
 			Selection:       selection,
 		}
 
-		return d.utilityStatus(d.Console.cmd().SetDirectory(opts), ssNormal)
+		// VMS 7.1's SET DIRECTORY left %X10000001 (testdata/sel139's Z18).
+		return d.utilityStatus(d.Console.cmd().SetDirectory(opts), ssNormal|stsInhibitMsg)
 	})
 	g.Bind("SET_ACL", func(id int64, r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormACL, []string{r.String("FILE")})
@@ -763,7 +765,8 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.utilityStatus(d.Console.cmd().PurgeSelected(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal)
+		// VMS 7.1's PURGE left %X10000001 (testdata/sel139's Z07).
+		return d.utilityStatus(d.Console.cmd().PurgeSelected(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal|stsInhibitMsg)
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 8): TYPE writes one file's
@@ -1351,9 +1354,10 @@ func withoutEmpty(list []string) []string {
 // leaves $STATUS normal, the utility's SS$_NORMAL, as VMS 7.1's DELETE,
 // PURGE, COPY, RENAME, SET FILE, SET SECURITY, and SHOW SECURITY did
 // (testdata/sel139: their F$MESSAGE was %SYSTEM-S-NORMAL), not DCL's own
-// CLI$_NORMAL. DELETE's was %X10000001 and COPY's %X00000001
-// (testdata/sum117); the others' inhibit bit is unconfirmed (sel139's
-// hex was F$FAO's of a string), taken as COPY's.
+// CLI$_NORMAL: each command's own, the message bit set for TYPE,
+// DELETE, PURGE, SET FILE, SET DIRECTORY, and SUBMIT, as VMS 7.1 left them
+// (testdata/sel139's round 2, docs/planning/PHASE-139 - file selection
+// qualifiers.md's C.5).
 //
 // A command that succeeded with a status of its own (SET FILE/PROTECTION/
 // LOG's SET-I-PROTECTED, RENAME's NOFILES) returns it as a condition of

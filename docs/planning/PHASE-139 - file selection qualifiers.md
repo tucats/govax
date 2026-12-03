@@ -418,6 +418,24 @@ taken in 9a.
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
     PLAN.md's summary (done 2026-12-03).
+14. **Round 2's findings** (Part C; the author, 2026-12-03: all eight, a
+    commit each):
+    - **14a** statuses and messages (C.5, C.9, C.10): each command's
+      `$STATUS`, VMS's values for RENAME's NOFILES and CLI's QUALMISS
+      and NOSUCHID, SET DIRECTORY/LOG's status and a directory not
+      there, `/VERSION_LIMIT`'s no value and large values, NOSUCHID on
+      SET (done 2026-12-03).
+    - **14b** SEARCH (C.6): `/NUMBERS`'s TAB, the window rule,
+      `/HEADING`, NULLFILE, `/LOG`'s NOMATCH, OPENIN.
+    - **14c** APPEND (C.8): CREATED and COPIED, the first input's
+      attributes, INCOMPAT, a missing input ending the rest.
+    - **14d** COPY's concatenation and `/NOCONCATENATE` (C.1).
+    - **14e** every header change revises a file (C.3).
+    - **14f** DIRECTORY/DATE's keywords (C.4).
+    - **14g** DCL's matching of qualifiers and verbs by four letters
+      (C.2).
+    - **14h** round 2's oracle test, with DCL's bit-field assignment
+      it needs.
 
 ## Progress log
 
@@ -822,6 +840,20 @@ taken in 9a.
   letters, revisions, DIRECTORY/DATE, every status's value, SEARCH's
   output, the NO forms, APPEND's and SET DIRECTORY's messages, NOSUCHID on
   every command. Round 1's odd COPY results weren't reproduced (C.1).
+
+- **2026-12-03:** Subtask 14a. The success statuses: PURGE, SET FILE,
+  and SET DIRECTORY now leave `%X10000001` as TYPE and DELETE did, the
+  rest `%X00000001` (`utilityStatus`'s value per command). RENAME's
+  NOFILES (`%X00901333`) and CLI's QUALMISS (`%X10031344`) and NOSUCHID
+  (`%X1003135C`) are VMS's values (`vmsdef.RenameNoFiles`,
+  `CLIQualMiss`, `CLINoSuchID`, in `observedMessages`), replacing
+  govax's own. SET DIRECTORY/LOG's MODIFIED is its own message 53, its
+  status `%X107781AB` (`setDirModified`), said only when something
+  changes; a directory not there is `%SET-F-SYNTAX, error parsing
+  'spec'` over RMS$_DNF (`%X107710FC`), ending the command;
+  `/VERSION_LIMIT` with no value is 32767, and up to 65535 is taken.
+  SET FILE and SET SECURITY's `/BY_OWNER` naming no identifier is
+  CLI-F-NOSUCHID, as every command's (it was SET's SYNTAX).
 
 ## Where things stand
 

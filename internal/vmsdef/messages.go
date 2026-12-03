@@ -307,6 +307,12 @@ var vaxMessages = map[uint32]Message{
 // finds them after Messages.
 var observedMessages = map[uint32]Message{
 	0x009110A0: {Facility: "CREATE", Ident: "OPENOUT", Text: "error opening !AS as output", FAOCount: 1},
+
+	// testdata/sel139's round 2 (docs/planning/PHASE-139 - file
+	// selection qualifiers.md, C.5).
+	RenameNoFiles & messageKeyMask: {Facility: "RENAME", Ident: "NOFILES", Text: "no files selected"},
+	CLIQualMiss & messageKeyMask:   {Facility: "CLI", Ident: "QUALMISS", Text: "qualifier, !AS, missing from command line", FAOCount: 1},
+	CLINoSuchID & messageKeyMask:   {Facility: "CLI", Ident: "NOSUCHID", Text: "unknown rights identifier"},
 }
 
 // GovaxFacility is the facility number of govax's own conditions, those
@@ -336,18 +342,18 @@ const (
 
 // Messages VMS 7.1's utilities showed whose condition values aren't in
 // VMS's definition files (testdata/sel139, docs/planning/PHASE-139 -
-// file selection qualifiers.md's Part B): the file selection
-// qualifiers' CLI messages, which DIRECTORY and the rest signal, and
-// RENAME's NOFILES. govax gives each a value of its own facility, which
-// shows (and reads back through F$MESSAGE) as VMS's text, facility and
-// all; the values themselves are unconfirmed. CLI$_CONFQUAL is in the
-// definitions (CLIConfQual).
+// file selection qualifiers.md's Parts B and C). Round 2 showed the
+// values of RENAME's NOFILES and CLI's QUALMISS and NOSUCHID (C.5), as
+// DCL left them in $STATUS, the message's bit set; INVQUAVAL and
+// INVALANS are govax's own facility's values (unconfirmed), which show
+// (and read back through F$MESSAGE) as VMS's text, facility and all.
+// CLI$_CONFQUAL is in the definitions (CLIConfQual).
 const (
-	GovaxRenameNoFiles = GovaxFacility<<16 | 1<<15 | 4<<3 | 3
-	GovaxCLIQualMiss   = GovaxFacility<<16 | 1<<15 | 5<<3 | 4
-	GovaxCLINoSuchID   = GovaxFacility<<16 | 1<<15 | 6<<3 | 4
-	GovaxCLIInvQuaVal  = GovaxFacility<<16 | 1<<15 | 7<<3 | 4
-	GovaxCLIInvalAns   = GovaxFacility<<16 | 1<<15 | 8<<3 // severity W, 0
+	RenameNoFiles     = 0x00901333
+	CLIQualMiss       = 0x10031344
+	CLINoSuchID       = 0x1003135C
+	GovaxCLIInvQuaVal = GovaxFacility<<16 | 1<<15 | 7<<3 | 4
+	GovaxCLIInvalAns  = GovaxFacility<<16 | 1<<15 | 8<<3 // severity W, 0
 )
 
 // CLIConfQual is CLI$_CONFQUAL as VMS 7.1's DIRECTORY signaled it,
@@ -357,9 +363,6 @@ const CLIConfQual = 0x38802&^7 | 4
 // govaxMessages are govax's own messages, in GovaxFacility. LookupMessage
 // finds them after the system's.
 var govaxMessages = map[uint32]Message{
-	GovaxRenameNoFiles & messageKeyMask:  {Facility: "RENAME", Ident: "NOFILES", Text: "no files selected"},
-	GovaxCLIQualMiss & messageKeyMask:    {Facility: "CLI", Ident: "QUALMISS", Text: "qualifier, !AS, missing from command line", FAOCount: 1},
-	GovaxCLINoSuchID & messageKeyMask:    {Facility: "CLI", Ident: "NOSUCHID", Text: "unknown rights identifier"},
 	GovaxCLIInvQuaVal & messageKeyMask:   {Facility: "CLI", Ident: "INVQUAVAL", Text: "value '!AS' invalid for /!AS qualifier", FAOCount: 2},
 	GovaxCLIInvalAns & messageKeyMask:    {Facility: "CLI", Ident: "INVALANS", Text: "!AS is an invalid answer", FAOCount: 1},
 	GovaxNotImplemented & messageKeyMask: {Facility: "GOVAX", Ident: "NOTIMPL", Text: "routine !AS is not implemented in govax", FAOCount: 1},

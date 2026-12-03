@@ -1,10 +1,12 @@
 package dclcmd
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/security"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -57,7 +59,9 @@ func (c *Context) SetDirectory(o SetDirectoryOptions) error {
 		return err
 	}
 
-	var limit uint16
+	// /VERSION_LIMIT with no value is 32767, as VMS 7.1 set it
+	// (testdata/sel139's G06).
+	limit := uint16(rms.MaxVersionLimit)
 
 	if o.HasVersionLimit && strings.TrimSpace(o.VersionLimit) != "" {
 		n, ok := parseVersionLimit(o.VersionLimit)
@@ -91,6 +95,19 @@ func (c *Context) SetDirectory(o SetDirectoryOptions) error {
 
 		for _, file := range directoryFiles(spec) {
 			objects, err := c.ContainerSession.SecurityObjects(file)
+
+			// A directory not there is SET's SYNTAX over RMS$_DNF, the
+			// specification as given, and ends the command, as VMS 7.1's
+			// did (testdata/sel139's G03).
+			var fileErr *rms.DCLFileError
+			if errors.As(err, &fileErr) && (fileErr.Status == rmsDNF || fileErr.Status == rmsFileNotFound) &&
+				!strings.ContainsAny(spec, "*%") {
+				text := "SET-F-SYNTAX, error parsing '" + strings.ToUpper(spec) + "'\n" + ConditionLine(rmsDNF)
+				c.Printf("%%%s\n", text)
+
+				return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: setSyntax | stsInhibitMsg, Text: text})
+			}
+
 			if err != nil {
 				(&securityChange{}).notFound(report, c, spec, err)
 
@@ -141,12 +158,13 @@ func (c *Context) changeDirectory(report *securityReport, obj *rms.SecurityObjec
 		}
 	}
 
-	if o.Log {
-		report.message(setModified, "SET-I-MODIFIED, "+name+" modified")
+	if o.Log && (o.HasVersionLimit || o.HasOwner) {
+		report.message(setDirModified, "SET-I-MODIFIED, "+name+" modified")
 	}
 }
 
-// parseVersionLimit reads /VERSION_LIMIT's value: 0 (none) to 32767.
+// parseVersionLimit reads /VERSION_LIMIT's value: 0 (none) up to a
+// word's 65535, VMS 7.1 taking even 40000 (testdata/sel139's G07).
 func parseVersionLimit(text string) (uint16, bool) {
 	n := 0
 
@@ -156,7 +174,7 @@ func parseVersionLimit(text string) (uint16, bool) {
 		}
 
 		n = n*10 + int(r-'0')
-		if n > rms.MaxVersionLimit {
+		if n > 0xFFFF {
 			return 0, false
 		}
 	}
@@ -217,3 +235,6 @@ func directoryName(file string) string {
 
 	return file[:open] + "[" + parent + "." + name + "]"
 }
+
+// rmsDNF is RMS$_DNF, a directory not found.
+var rmsDNF = vmsdef.Symbols["RMS$_DNF"]

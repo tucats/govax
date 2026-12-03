@@ -130,6 +130,10 @@ var (
 	setSyntax    = setStatus("SYNTAX", 0, 4)
 	setModified  = setStatus("", 1, 3)
 	setProtected = setStatus("", 79, 3)
+
+	// SET DIRECTORY/LOG's MODIFIED, its own message 53 (VMS 7.1's
+	// %X107781AB, testdata/sel139's G01).
+	setDirModified = setStatus("", 53, 3)
 	setProNotChg = setStatus("", 2, 2)
 	setProErr    = setStatus("", 3, 2)
 	setNoHidden  = setStatus("", 4, 2)
@@ -168,10 +172,11 @@ func (r *securityReport) message(status uint32, text string, secondary ...uint32
 		r.status = status
 	}
 
-	// SET FILE/PROTECTION/LOG's PROTECTED is the command's $STATUS when
-	// nothing failed, as VMS 7.1 left it (testdata/sel139's F01); MODIFIED
-	// isn't (F06 left SS$_NORMAL).
-	if status == setProtected {
+	// SET FILE/PROTECTION/LOG's PROTECTED, and SET DIRECTORY/LOG's
+	// MODIFIED, is the command's $STATUS when nothing failed, as VMS 7.1
+	// left it (testdata/sel139's F01, G01); SET SECURITY's MODIFIED isn't
+	// (F06 left SS$_NORMAL).
+	if status == setProtected || status == setDirModified {
 		r.success = status
 	}
 }
@@ -356,13 +361,8 @@ func (ch *securityChange) read(c *Context) error {
 		}
 	}
 
-	// A UIC /BY_OWNER can't read is SET's syntax error, as /OWNER's is.
-	if owner := opts.Selection.ByOwner; owner != nil && *owner != "" {
-		if _, err := security.ParseUICPattern(*owner, c.identifierLookup()); err != nil {
-			return syntaxError(*owner)
-		}
-	}
-
+	// A /BY_OWNER that names no identifier is CLI-F-NOSUCHID, as on
+	// every command (VMS 7.1, testdata/sel139's I01, I02).
 	sel, err := c.FileSelection(opts.Selection)
 	if err != nil {
 		return err

@@ -11,7 +11,7 @@ import (
 // TestSetDirectory: SET DIRECTORY through the grammar: /VERSION_LIMIT on
 // one directory, on [A...] (the directory and those below), and as new
 // files take it; /OWNER_UIC on [A.*] with /EXCLUDE; nothing selected,
-// which says nothing; a directory not found.
+// which says nothing; a directory not found, SET's SYNTAX over RMS$_DNF.
 func TestSetDirectory(t *testing.T) {
 	t.Parallel()
 
@@ -43,7 +43,8 @@ func TestSetDirectory(t *testing.T) {
 		{"SET DIRECTORY/OWNER_UIC=[200,1]/LOG DUA0:[A.*]/EXCLUDE=C.DIR", "%SET-I-MODIFIED, DUA0:[A.B] modified\n"},
 		{"DIRECTORY/NOHEADING/NOTRAILING/OWNER DUA0:[A]", ""},
 		{"SET DIRECTORY/VERSION_LIMIT=1/LOG DUA0:[A.*]/BEFORE=YESTERDAY", ""},
-		{"SET DIRECTORY/LOG DUA0:[A.NONE]", "%SET-E-OPENOUT, error opening DUA0:[A]NONE.DIR;1 as output\n-RMS-E-FNF, file not found\n"},
+		// VMS 7.1's (testdata/sel139's G03).
+		{"SET DIRECTORY/LOG DUA0:[A.NONE]", "%SET-F-SYNTAX, error parsing 'DUA0:[A.NONE]'\n-RMS-E-DNF, directory not found\n"},
 	}
 
 	for _, tc := range steps {

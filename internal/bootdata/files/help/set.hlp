@@ -259,7 +259,8 @@
       /LOG
       /NOLOG (default)
 
-   Reports each directory changed, %SET-I-MODIFIED.
+   Reports each directory changed, %SET-I-MODIFIED.  A directory that
+   isn't there is %SET-F-SYNTAX over -RMS-E-DNF, which ends the command.
 
 /MODIFIED
 
@@ -287,8 +288,8 @@
 
    The number of versions of a file the directory keeps, for the files
    made in it from now on: when a new version would make more, the
-   oldest is deleted.  0, or no value, is no limit.  DIRECTORY/FULL of
-   the directory file shows it ("Default version limit").
+   oldest is deleted.  0 is no limit, and no value 32767.  DIRECTORY/FULL
+   of the directory file shows it ("Default version limit").
 
 3 Examples
 

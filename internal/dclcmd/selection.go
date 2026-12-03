@@ -73,7 +73,7 @@ func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error
 	if q.ByOwner != nil {
 		p, err := parseUICPattern(*q.ByOwner, c.processUIC(), c.identifierLookup())
 		if err != nil {
-			return sel, Condition(vmsdef.GovaxCLINoSuchID)
+			return sel, Condition(vmsdef.CLINoSuchID)
 		}
 
 		sel.Owner = &p

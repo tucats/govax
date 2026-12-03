@@ -119,7 +119,7 @@ func (c *Context) RenameSelected(inputs []string, output string, log, newVersion
 	}
 
 	if leftOut > 0 && other == 0 {
-		nofiles := Condition(vmsdef.GovaxRenameNoFiles)
+		nofiles := Condition(vmsdef.RenameNoFiles)
 		c.Printf("%%%s\n", nofiles.Text)
 
 		return vmserrors.InhibitMessage(nofiles)

@@ -112,7 +112,7 @@ func selectionQualifiers(q qualifierScope, defaultDate rms.DateKind) (dclcmd.Sel
 	}
 
 	if chosen != "" && defaultDate == rms.DateCreated && sel.Since == "" && sel.Before == "" {
-		return sel, dclcmd.Condition(vmsdef.GovaxCLIQualMiss, "/BEFORE or /SINCE")
+		return sel, dclcmd.Condition(vmsdef.CLIQualMiss, "/BEFORE or /SINCE")
 	}
 
 	return sel, nil
