@@ -41,6 +41,7 @@ func (m *Machine) Execute(startAddr *uint32) error {
 	}
 
 	m.Engine.BeginRun()
+	defer m.Engine.EndRun()
 
 	return m.RunPlain()
 }
@@ -80,6 +81,7 @@ func (m *Machine) Call(addr uint32, step bool, args ...uint32) error {
 	}
 
 	m.Engine.BeginRun()
+	defer m.Engine.EndRun()
 
 	return m.RunPlain()
 }

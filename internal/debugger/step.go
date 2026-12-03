@@ -304,6 +304,7 @@ func (d *Debugger) stepRun(startAddr *uint32, req stepRequest) (runOutcome, erro
 	}
 
 	c.Engine.BeginRun()
+	defer c.Engine.EndRun()
 	d.confromexc()
 	d.resumeScope()
 

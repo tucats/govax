@@ -45,8 +45,13 @@ func (e *Engine) SetLimits(maxInstructions int, maxDuration time.Duration) {
 // to Execute/Call/Step starts fresh.
 //
 // A BeginRun call with no time limit configured touches nothing but a
-// couple of int/time.Time fields -- no time.Now() call -- matching the
-// requirement that leaving both flags unset costs nothing.
+// couple of int/time.Time fields -- no time.Now() call in quantum-clock
+// mode -- matching the requirement that leaving both flags unset costs
+// nothing. In hardware-clock mode it starts the busy-time stopwatch
+// (busy.go), one look at the host's clock for the whole run.
+//
+// Every BeginRun is paired with an EndRun (busy.go), usually deferred,
+// which stops that stopwatch however the run ends.
 //
 // Caveat: -time-limit measures real wall-clock time across the Step loop,
 // not CPU/engine-only time. Pausing the *Go process itself* in a debugger
@@ -60,6 +65,8 @@ func (e *Engine) SetLimits(maxInstructions int, maxDuration time.Duration) {
 func (e *Engine) BeginRun() {
 	e.runStart = e.instrCount
 	e.stoppedBy = 0
+
+	e.beginBusy()
 
 	// A CTRL/Y waiting is kept (see Attention).
 	e.ForgetCtrlC()

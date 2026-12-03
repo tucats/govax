@@ -234,6 +234,7 @@ func (c *Interpreter) lendCPU(over func() bool, deadline uint64) (ran, stopped b
 	}()
 
 	c.machine.Engine.BeginRun()
+	defer c.machine.Engine.EndRun()
 
 	for {
 		// A key typed meanwhile is process 1's: DCL acts on it after

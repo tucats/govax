@@ -143,6 +143,10 @@ type Engine struct {
 	instrCount int
 	runStart   int
 
+	// busy is the busy-time meter: how long the engine has spent running
+	// instructions, which process CPU time is read from (busy.go).
+	busy busyMeter
+
 	// Per-run instruction/time budget -- see limits.go. Both zero-valued
 	// (no limit) on a freshly constructed Engine.
 	instrLimit  int
@@ -613,6 +617,10 @@ func (e *Engine) raise(err error) error {
 // comment). It always returns a non-nil error: ErrHalted on a normal stop,
 // or whatever error ended the loop early.
 func (e *Engine) Run() error {
+	// The whole loop is busy time (busy.go).
+	e.beginBusy()
+	defer e.EndRun()
+
 	for !e.halted {
 		if err := e.Step(); err != nil && !errors.Is(err, ErrHalted) {
 			return err

@@ -2,8 +2,8 @@
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
 is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. No implementation has
-started.
+(decisions 4, 6, and 10) and approved the plan. Subtask 1 is done; see
+"Where things stand".
 
 ## Goal
 
@@ -186,7 +186,7 @@ Proposed; each is the author's to change.
 
 One commit each, tested, then stop for review.
 
-1. **The busy-time meter** (`internal/cpu`). `Engine.BusyTime`; the
+1. **The busy-time meter** (`internal/cpu`) (done 2026-12-03). `Engine.BusyTime`; the
    instruction count in quantum mode; in hardware mode a stopwatch with
    `BeginRun`'s start, a new `EndRun` at each run's exit (the six sites in
    A.5), and `PauseBusy`/resume. The host clock is injectable for tests.
@@ -232,8 +232,22 @@ One commit each, tested, then stop for review.
   time is charged to no process (decision 4); SHOW SYSTEM does not list the
   null process (decision 6); the interactive console's clock defaults to
   the hardware clock (decision 10, subtask 6).
+- **2026-12-03, subtask 1.** `internal/cpu/busy.go`: `Engine.BusyTime`,
+  in VMS time units. On the quantum clock it is a count of the
+  milliseconds `tickQuantum` ticked (`busy.ticks`, beside `clockTicks`,
+  which idle jumps also move), so it has the clock's millisecond grain and
+  costs nothing an instruction. On the hardware clock it is a stopwatch
+  that runs while a run is open and no pause is, both counted, since runs
+  nest (an image's console command running another image). `BeginRun`
+  opens a run; the new `EndRun` closes it, deferred at the six `BeginRun`
+  sites; `Engine.Run` is a run of its own. `PauseBusy` returns its resume.
+  `SetBusyClock` gives tests a host clock they move by hand, and
+  `SetHardwareClock` picks the mode. Nothing reads the meter yet:
+  `accountTime` still charges system time (subtask 2), and no host wait is
+  paused over (subtask 3). Tests: `busy_test.go`.
 
 ## Where things stand
 
-Nothing is implemented. Open: the cause of the quantum clock's 40 ms
-(subtask 2).
+Subtask 1 is done: the meter exists and nothing reads it, so every figure
+is as before. Next is subtask 2. Open: the cause of the quantum clock's
+40 ms (subtask 2).

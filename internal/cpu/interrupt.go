@@ -185,6 +185,7 @@ func (e *Engine) tickQuantum() {
 
 	e.quantumCurrent = e.quantumInitial
 	e.clockTicks++ // one emulated millisecond (systime.go)
+	e.busy.ticks++ // and one of busy time (busy.go)
 
 	e.tickIntervalClock()
 

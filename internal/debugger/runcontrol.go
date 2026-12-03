@@ -464,6 +464,7 @@ func (d *Debugger) goRun(startAddr *uint32) (runOutcome, error) {
 	}
 
 	c.Engine.BeginRun()
+	defer c.Engine.EndRun()
 	d.confromexc()
 	d.resumeScope()
 
@@ -494,6 +495,7 @@ func (d *Debugger) callRun(addr uint32, step bool, args []uint32) (runOutcome, e
 	}
 
 	c.Engine.BeginRun()
+	defer c.Engine.EndRun()
 	d.resumeScope()
 
 	if step {
