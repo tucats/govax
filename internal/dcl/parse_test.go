@@ -447,3 +447,49 @@ end`)
 		}
 	}
 }
+
+// TestParse_fourLetterMatch: a qualifier or a verb no name has as a
+// prefix -- typed longer than its name, or past its fourth letter with
+// others after it -- is matched on its first four letters, as VMS 7.1's
+// DCL matched them (testdata/sel139's round 2, M01 to M14); a keyword
+// keeps the prefix rule (M18).
+func TestParse_fourLetterMatch(t *testing.T) {
+	t.Parallel()
+
+	g := loadEvaxGrammar(t)
+
+	cases := []struct {
+		line, qual string
+		negated    bool
+	}{
+		{"DIRECTORY/FULLXYZ", "FULL", false},
+		{"DIRECTORY/OWNERSHIP", "OWNER", false},
+		{"DIRECTORY/SINCEXYZ", "SINCE", false},
+		{"DIRECTORY/EXPIRATION/SINCE", "EXPIRED", false},
+		{"DIRECTORY/PROTECTIONS", "PROTECTION", false},
+		{"DIRECTORY/PROTXYZ", "PROTECTION", false},
+		{"DIRECTORY/NOHEADINGXYZ", "HEADING", true},
+		{"DIRECTORYXYZ/FULL", "FULL", false},
+		{"DIREX/FULL", "FULL", false},
+	}
+
+	for _, tc := range cases {
+		r, err := g.Parse(tc.line)
+		if err != nil {
+			t.Errorf("%s: %v", tc.line, err)
+
+			continue
+		}
+
+		if r.Active != "DIRECTORY" || !r.Present(tc.qual) || r.Negated(tc.qual) != tc.negated {
+			t.Errorf("%s: %s, /%s present %v negated %v", tc.line, r.Active, tc.qual, r.Present(tc.qual), r.Negated(tc.qual))
+		}
+	}
+
+	// Four letters or fewer keep the prefix rule: /F is FULL or FILE.
+	for _, line := range []string{"DIRECTORY/F", "DIRECTORY/XYZZY", "XYZZY", "SHOW DEFAULTXYZ"} {
+		if _, err := g.Parse(line); err == nil {
+			t.Errorf("%s: taken", line)
+		}
+	}
+}

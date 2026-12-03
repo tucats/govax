@@ -355,7 +355,9 @@ func TestSelectionSetCommands(t *testing.T) {
 	}
 
 	refused := []struct{ line, want string }{
-		{"SET FILE/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED", "IVQUAL"},
+		// SET FILE has no /EXPIRED: VMS took it as /EXPIRATION_DATE by its
+		// first four letters (testdata/sel139's F03).
+		{"SET FILE/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED", "VALREQ"},
 		{"SET FILE/PROTECTION=(W:R) DUA0:[S]*.*/SINCE=SOON", "IVATIME"},
 		{"SET SECURITY/PROTECTION=(W:R) DUA0:[S]*.*/EXPIRED/BACKUP", "CONFQUAL"},
 	}

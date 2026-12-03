@@ -1685,6 +1685,10 @@ General rules, as in VMS's DCL:
 
 - Verbs, qualifiers, and keywords can be abbreviated, as long as the
   abbreviation is unique: `DIREC/SIZ`, `SHO DEF`, `SH SYS`.
+- A verb or qualifier typed past four letters needs only its first four
+  right: `DIRECTORYXYZ`, `/PROTXYZ`, and `/OWNERSHIP` are DIRECTORY,
+  `/PROTECTION`, and `/OWNER`, as on VMS. A keyword must be its name or
+  an abbreviation of it (`SHOW DEFAULTXYZ` is an error).
 - Unquoted text is made uppercase; quoted text keeps its case and its
   blanks. `""` inside quotes is a quote.
 - `!` starts a comment, outside quotes.

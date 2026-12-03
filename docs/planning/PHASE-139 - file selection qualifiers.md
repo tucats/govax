@@ -434,9 +434,9 @@ taken in 9a.
       2026-12-03).
     - **14e** every header change revises a file (C.3) (done
       2026-12-03).
-    - **14f** DIRECTORY/DATE's keywords (C.4). (done 2026-12-03)
+    - **14f** DIRECTORY/DATE's keywords (C.4) (done 2026-12-03).
     - **14g** DCL's matching of qualifiers and verbs by four letters
-      (C.2).
+      (C.2) (done 2026-12-03).
     - **14h** round 2's oracle test, with DCL's bit-field assignment
       it needs.
 
@@ -914,6 +914,18 @@ taken in 9a.
   longer counts as given. The oracle: D68 now answers as VMS's. Tests:
   `TestDirectoryDates` (console). HELP DIRECTORY, MANUAL.md's DIRECTORY,
   DEVIATIONS.md's entry marked.
+
+- **2026-12-03:** Subtask 14g. `dcl/match.go`'s `fourLetterMatch`: a
+  qualifier or verb that no name has as a prefix, typed past four
+  letters, is matched on its first four letters (C.2), one name found
+  taken, more ABKEYW/ABVERB as before; the prefix rule, and NO's
+  negation, come first, so every command matched before matches as it
+  did. Keywords (`SHOW DEFAULTXYZ`) keep the prefix rule. The oracle: F03
+  (SET FILE/EXPIRED, VALREQ) now answers as VMS's. The shell's own
+  hand-matched words (OPEN's options, DELETE/SYMBOL, ...) are unchanged.
+  VALREQ's segment is now the qualifier as typed (`\EXPIRED\`, `\EXPI\`).
+  Tests: `TestParse_fourLetterMatch` (dcl). MANUAL.md's abbreviation
+  rule; DEVIATIONS.md's entry marked.
 
 ## Where things stand
 

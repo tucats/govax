@@ -2326,6 +2326,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     characters count (four, as DCL is said to look at, or as many as make it unique), and
     whether verbs and keywords are matched alike, needs a probe (`DIRECTORY/FULLXYZ`,
     `DIRECTORYXYZ`, `SET FILE/PROTECTIONS=...`) before the rule changes for every command.
+    *(Resolved in Phase 139's subtask 14g from round 2 (C.2): a qualifier or verb no name has as a
+    prefix is matched on its first four letters; keywords keep the prefix rule.)*
   - **The revision count.** VMS 7.1's SET FILE/OWNER_UIC revised the file (its revision date
     moved, and B2.LIS's count was 3 after creation, a new owner, and an expiration date: D69).
     govax's owner and protection changes don't touch the revision date or count, while its

@@ -867,7 +867,10 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 			return active, nextParam, lastParam, rest, nil
 		}
 
-		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_VALREQ, q.Name)
+		// The segment is the qualifier as typed, as VMS 7.1 showed it
+		// (testdata/sel139's F03, \EXPIRED\ for SET FILE's
+		// /EXPIRATION_DATE).
+		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_VALREQ, upcase(name))
 	}
 
 	val, redirect, kwNegated, err := g.resolveValue(q.Type, q.TypeName, token)

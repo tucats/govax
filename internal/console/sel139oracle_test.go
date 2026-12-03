@@ -107,9 +107,6 @@ var sel139Known = map[string]string{
 	// concatenated (docs/planning/PHASE-139 - file selection
 	// qualifiers.md, C.1: not understood).
 	"C07": "COPY to one output with an absolute /SINCE",
-	// SET FILE/EXPIRED: DCL's matching of a qualifier by its first
-	// characters (DEVIATIONS.md).
-	"F03": "SET FILE/EXPIRED",
 	// F$FILE_ATTRIBUTES(,"VERLIMIT"): VMS 7.1 hasn't the item.
 	"E10": "VERLIMIT", "E11": "VERLIMIT", "E12": "VERLIMIT", "E13": "VERLIMIT", "E14": "VERLIMIT",
 	// Ctrl/Z at a question: the terminal's echo (" Exit "); govax's

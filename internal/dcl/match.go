@@ -1,6 +1,7 @@
 package dcl
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/tucats/govax/internal/vmserrors"
@@ -96,14 +97,19 @@ func matchQualifier(quals []*Qualifier, token string) (q *Qualifier, negated boo
 			return q, true, nil
 		}
 
-		return nil, false, err
+		if count > 0 || !isUnrecognized(err) {
+			return nil, false, err
+		}
 	}
 
-	if count == 0 {
-		return nil, false, unrecognizedError("qualifier", token)
+	if count > 1 {
+		return nil, false, ambiguousError("qualifier", token)
 	}
 
-	return nil, false, ambiguousError("qualifier", token)
+	// Nothing has the token as a prefix: the first four letters decide.
+	q, err = fourLetterMatch(quals, token, func(q *Qualifier) string { return q.Name }, "qualifier")
+
+	return q, false, err
 }
 
 // matchVerb resolves token (already upcased) against the grammar's
@@ -128,12 +134,19 @@ func (g *Grammar) matchVerb(token string) (*Entry, error) {
 		}
 	}
 
-	if count == 0 {
-		return nil, unrecognizedError("verb", token)
-	}
-
 	if count > 1 {
 		return nil, ambiguousError("verb", token)
+	}
+
+	if count == 0 {
+		// Nothing has the token as a prefix: the first four letters
+		// decide.
+		var err error
+
+		found, err = fourLetterMatch(g.verbOrder, token, func(e *Entry) string { return e.Name }, "verb")
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	if found.aliasRef != nil {
@@ -145,10 +158,49 @@ func (g *Grammar) matchVerb(token string) (*Entry, error) {
 
 // HasVerb reports whether word names one of the grammar's verbs, by the
 // same rule a command line's first word is matched: any unambiguous
-// prefix, in any case. The debugger uses it to tell a console command
+// prefix, or past four letters its first four, in any case. The debugger uses it to tell a console command
 // typed at its prompt from a plain typing mistake.
 func (g *Grammar) HasVerb(word string) bool {
 	_, err := g.matchVerb(strings.ToUpper(word))
 
 	return err == nil
+}
+
+// fourLetterMatch is DCL's second way of matching a qualifier or a verb,
+// for a token no name has as a prefix: one typed longer than its name, or
+// past its fourth letter with others after it, is matched on its first
+// four letters alone, so /FULLXYZ is /FULL, /PROTXYZ /PROTECTION,
+// /EXPIRATION DIRECTORY's /EXPIRED, and DIREX DIRECTORY, as VMS 7.1's DCL
+// took them (testdata/sel139's round 2, M01 to M14). A keyword isn't
+// matched so: matchKeyword has no such rule. A token of four letters or
+// fewer has only the prefix rule.
+func fourLetterMatch[T any](cands []T, token string, name func(T) string, kind string) (T, error) {
+	var (
+		found T
+		zero  T
+		count int
+	)
+
+	if len(token) > 4 {
+		for _, c := range cands {
+			if n := name(c); len(n) >= 4 && n[:4] == token[:4] {
+				found, count = c, count+1
+			}
+		}
+	}
+
+	switch count {
+	case 0:
+		return zero, unrecognizedError(kind, token)
+	case 1:
+		return found, nil
+	default:
+		return zero, ambiguousError(kind, token)
+	}
+}
+
+// isUnrecognized reports whether err is the unrecognized-name error, not
+// an ambiguous one.
+func isUnrecognized(err error) bool {
+	return errors.Is(err, vmserrors.New(vmserrors.CLI_UNRECOGNIZED))
 }
