@@ -1,0 +1,310 @@
+	.TITLE	CLIQSUB	Phase 142 probe: what the CLI$ routines say
+	.IDENT	/CLI142-1/
+;
+; CLIQSUB is the query engine of Phase 142's probe (testdata/cli142,
+; written by gen.go), linked into CLIQ, the image the probe's verbs run,
+; and CLIP, the program that parses by a table of its own.
+;
+; CLIQ_QUERY items, locals
+;
+; items and locals are class S descriptors of comma lists of entity
+; names (CLI$PRESENT's and CLI$GET_VALUE's entity_desc). For each item:
+;
+;   NAME	CLI$PRESENT; then CLI$GET_VALUE until it returns SS$_NORMAL
+;		or a failure, at most 12 times; after each value, CLI$PRESENT
+;		of each name in locals (a local qualifier's context is the
+;		parameter value fetched last).
+;   +NAME	The same, with 3 more CLI$GET_VALUE calls after SS$_NORMAL.
+;   @NAME	CLI$PRESENT only.
+;   #NAME	One CLI$GET_VALUE, then the locals.
+;   !F		LIB$GET_FOREIGN.
+;
+; Each routine is called under CLIQ_HANDLER, which prints the condition
+; of each signal and its message ($PUTMSG's lines) and continues a
+; software signal, so the log shows both what a routine signals and what
+; it returns (a hardware condition unwinds the call). A line is
+;
+;   PRESENT name R0=xxxxxxxx message
+;     VALUE name R0=xxxxxxxx retlen=xxxx "value" message
+;       LOCAL name R0=xxxxxxxx message
+;   FOREIGN R0=xxxxxxxx retlen=xxxx "text" message
+;     SIGNAL xxxxxxxx, then the message's lines
+;
+; retlen is the word CLI$GET_VALUE was given for the length, 5555 if it
+; wasn't written; the value is copied into a dynamic string.
+;
+	$SSDEF
+
+	.PSECT	CLIQ_DATA,NOEXE,WRT,RD,NOSHR,LONG
+FAOLEN:	.WORD	0
+FAODSC:	.WORD	600
+	.BYTE	14,1
+	.ADDRESS	FAOBUF
+PUTDSC:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS	FAOBUF
+FAOBUF:	.BLKB	600
+HFAOLEN: .WORD	0
+HFAODSC: .WORD	200
+	.BYTE	14,1
+	.ADDRESS	HFAOBUF
+HPUTDSC: .WORD	0
+	.BYTE	14,1
+	.ADDRESS	HFAOBUF
+HFAOBUF: .BLKB	200
+MSGLEN:	.WORD	0
+MSGDSC:	.WORD	256
+	.BYTE	14,1
+	.ADDRESS	MSGBUF
+MSGBUF:	.BLKB	256
+ENTDSC:	.WORD	0
+	.BYTE	14,1
+	.LONG	0
+LOCDSC:	.WORD	0
+	.BYTE	14,1
+	.LONG	0
+VALDSC:	.WORD	0
+	.BYTE	14,2
+	.LONG	0
+RETLEN:	.WORD	0
+EXTRA:	.LONG	0
+SIGCOUNT: .LONG	0			; the signals CLIQ_HANDLER has had
+PRESCTL: .ASCID	"PRESENT !AS R0=!XL !AD"
+VALCTL:	.ASCID	/  VALUE !AS R0=!XL retlen=!XW "!AS" !AD/
+LOCCTL:	.ASCID	"    LOCAL !AS R0=!XL !AD"
+FORCTL:	.ASCID	/FOREIGN R0=!XL retlen=!XW "!AS" !AD/
+SIGCTL:	.ASCID	"  SIGNAL !XL"
+
+	.PSECT	CLIQ_CODE,EXE,NOWRT,RD,SHR,LONG
+
+; CLIQ_QUERY items, locals: asks about each item, as above.
+	.ENTRY	CLIQ_QUERY,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVL	4(AP),R0
+	MOVZWL	(R0),R6			; what is left of the items: length
+	MOVL	4(R0),R7		; and address
+10$:	TSTL	R6
+	BGTR	11$
+	BRW	90$
+11$:	LOCC	#44,R6,(R7)		; the item ends at a comma (44) or the end
+	SUBL3	R7,R1,R8		; R8: the item's length
+	MOVL	R7,R9			; R9: its address
+	SUBL2	R8,R6			; past it
+	MOVL	R1,R7
+	TSTL	R6			; and past its comma
+	BEQL	12$
+	DECL	R6
+	INCL	R7
+12$:	TSTL	R8
+	BEQL	10$
+	CLRL	R10			; R10: the item's kind
+	CMPB	(R9),#^A/+/
+	BNEQ	13$
+	MOVL	#1,R10
+	BRB	19$
+13$:	CMPB	(R9),#^A/@/
+	BNEQ	14$
+	MOVL	#2,R10
+	BRB	19$
+14$:	CMPB	(R9),#^A/#/
+	BNEQ	15$
+	MOVL	#3,R10
+	BRB	19$
+15$:	CMPB	(R9),#^A/!/
+	BNEQ	20$
+	CALLS	#0,CLIQ_FOREIGN
+	BRB	10$
+19$:	INCL	R9			; the name after the mark
+	DECL	R8
+20$:	MOVW	R8,ENTDSC
+	MOVL	R9,ENTDSC+4
+	CMPL	R10,#3
+	BEQL	40$
+	CALLS	#0,CLIQ_PRESENT
+	CMPL	R10,#2
+	BNEQ	30$
+	BRW	10$
+30$:	MOVL	#12,R11			; at most 12 values
+	CLRL	EXTRA
+	CMPL	R10,#1
+	BNEQ	31$
+	MOVL	#3,EXTRA
+31$:	CALLS	#0,CLIQ_VALUE
+	BLBC	R0,39$			; a failure (CLI$_ABSENT) ends the list
+	MOVL	R0,R5
+	PUSHL	8(AP)
+	CALLS	#1,CLIQ_LOCALS
+	CMPL	R5,#SS$_NORMAL		; the last value
+	BNEQ	32$
+	TSTL	EXTRA
+	BEQL	39$
+	DECL	EXTRA
+32$:	SOBGTR	R11,31$
+39$:	BRW	10$
+40$:	CALLS	#0,CLIQ_VALUE
+	PUSHL	8(AP)
+	CALLS	#1,CLIQ_LOCALS
+	BRW	10$
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+; CLIQ_PRESENT: CLI$PRESENT of ENTDSC, printed.
+	.ENTRY	CLIQ_PRESENT,^M<R2>
+	PUSHAQ	ENTDSC
+	CALLS	#1,CLIQ_PRESENT1
+	MOVL	R0,R2
+	PUSHL	R2
+	CALLS	#1,CLIQ_MESSAGE
+	MOVZWL	MSGLEN,R0
+	$FAO_S	CTRSTR=PRESCTL,OUTLEN=FAOLEN,OUTBUF=FAODSC,-
+		P1=#ENTDSC,P2=R2,P3=R0,P4=#MSGBUF
+	CALLS	#0,CLIQ_PRINT
+	MOVL	R2,R0
+	RET
+
+; CLIQ_VALUE: CLI$GET_VALUE of ENTDSC, printed.
+	.ENTRY	CLIQ_VALUE,^M<R2,R3>
+	PUSHAQ	VALDSC
+	CALLS	#1,G^STR$FREE1_DX
+	MOVW	#^X5555,RETLEN
+	PUSHAW	RETLEN
+	PUSHAQ	VALDSC
+	PUSHAQ	ENTDSC
+	CALLS	#3,CLIQ_VALUE1
+	MOVL	R0,R2
+	PUSHL	R2
+	CALLS	#1,CLIQ_MESSAGE
+	MOVZWL	MSGLEN,R0
+	MOVZWL	RETLEN,R3
+	$FAO_S	CTRSTR=VALCTL,OUTLEN=FAOLEN,OUTBUF=FAODSC,-
+		P1=#ENTDSC,P2=R2,P3=R3,P4=#VALDSC,P5=R0,P6=#MSGBUF
+	CALLS	#0,CLIQ_PRINT
+	MOVL	R2,R0
+	RET
+
+; CLIQ_LOCALS locals: CLI$PRESENT of each name in locals, printed.
+	.ENTRY	CLIQ_LOCALS,^M<R2,R3,R4,R6,R7>
+	MOVL	4(AP),R0
+	MOVZWL	(R0),R6
+	MOVL	4(R0),R7
+10$:	TSTL	R6
+	BLEQ	90$
+	LOCC	#44,R6,(R7)		; a comma
+	SUBL3	R7,R1,R2
+	MOVL	R7,R3
+	SUBL2	R2,R6
+	MOVL	R1,R7
+	TSTL	R6
+	BEQL	20$
+	DECL	R6
+	INCL	R7
+20$:	TSTL	R2
+	BEQL	10$
+	MOVW	R2,LOCDSC
+	MOVL	R3,LOCDSC+4
+	PUSHAQ	LOCDSC
+	CALLS	#1,CLIQ_PRESENT1
+	MOVL	R0,R4
+	PUSHL	R4
+	CALLS	#1,CLIQ_MESSAGE
+	MOVZWL	MSGLEN,R0
+	$FAO_S	CTRSTR=LOCCTL,OUTLEN=FAOLEN,OUTBUF=FAODSC,-
+		P1=#LOCDSC,P2=R4,P3=R0,P4=#MSGBUF
+	CALLS	#0,CLIQ_PRINT
+	BRW	10$
+90$:	RET
+
+; CLIQ_FOREIGN: LIB$GET_FOREIGN, printed.
+	.ENTRY	CLIQ_FOREIGN,^M<R2,R3>
+	PUSHAQ	VALDSC
+	CALLS	#1,G^STR$FREE1_DX
+	MOVW	#^X5555,RETLEN
+	PUSHAW	RETLEN
+	PUSHAQ	VALDSC
+	CALLS	#2,CLIQ_FOREIGN1
+	MOVL	R0,R2
+	PUSHL	R2
+	CALLS	#1,CLIQ_MESSAGE
+	MOVZWL	MSGLEN,R0
+	MOVZWL	RETLEN,R3
+	$FAO_S	CTRSTR=FORCTL,OUTLEN=FAOLEN,OUTBUF=FAODSC,-
+		P1=R2,P2=R3,P3=#VALDSC,P4=R0,P5=#MSGBUF
+	CALLS	#0,CLIQ_PRINT
+	RET
+
+; The calls themselves, each under CLIQ_HANDLER.
+	.ENTRY	CLIQ_PRESENT1,^M<>	; entity
+	MOVAB	CLIQ_HANDLER,(FP)
+	PUSHL	4(AP)
+	CALLS	#1,G^CLI$PRESENT
+	RET
+
+	.ENTRY	CLIQ_VALUE1,^M<>	; entity, value, length
+	MOVAB	CLIQ_HANDLER,(FP)
+	PUSHL	12(AP)
+	PUSHL	8(AP)
+	PUSHL	4(AP)
+	CALLS	#3,G^CLI$GET_VALUE
+	RET
+
+	.ENTRY	CLIQ_FOREIGN1,^M<>	; text, length
+	MOVAB	CLIQ_HANDLER,(FP)
+	PUSHL	8(AP)
+	PUSHL	#0
+	PUSHL	4(AP)
+	CALLS	#3,G^LIB$GET_FOREIGN
+	RET
+
+; CLIQ_MESSAGE status: the status's message in MSGBUF, MSGLEN long (0
+; if there is none).
+	.ENTRY	CLIQ_MESSAGE,^M<>
+	MOVW	#256,MSGDSC
+	$GETMSG_S MSGID=4(AP),MSGLEN=MSGLEN,BUFADR=MSGDSC,FLAGS=#15
+	BLBS	R0,10$
+	CLRW	MSGLEN
+10$:	RET
+
+; CLIQ_PRINT: FAOBUF's FAOLEN characters to SYS$OUTPUT.
+	.ENTRY	CLIQ_PRINT,^M<>
+	MOVW	FAOLEN,PUTDSC
+	PUSHAQ	PUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; CLIQ_HANDLER prints a signal's condition and message. A software
+; signal (a facility other than SYSTEM's, as a CLI$ routine's) is
+; continued, so the routine goes on to return its status. A hardware
+; condition (SYSTEM's: an access violation, which continuing would only
+; raise again), or any after the 50th in the image, unwinds the call
+; instead, the condition its R0.
+	.ENTRY	CLIQ_HANDLER,^M<R2>
+	MOVL	4(AP),R2		; the signal array
+	CMPL	4(R2),#SS$_UNWIND
+	BNEQ	10$
+	RET
+10$:	$FAO_S	CTRSTR=SIGCTL,OUTLEN=HFAOLEN,OUTBUF=HFAODSC,P1=4(R2)
+	MOVW	HFAOLEN,HPUTDSC
+	PUSHAQ	HPUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	SUBL2	#2,(R2)			; the message vector: less the PC and PSL
+	$PUTMSG_S MSGVEC=(R2),ACTRTN=CLIQ_PUTACT
+	ADDL2	#2,(R2)
+	INCL	SIGCOUNT
+	CMPL	SIGCOUNT,#50
+	BGTR	20$
+	EXTZV	#16,#12,4(R2),R0	; the condition's facility
+	BEQL	20$			; SYSTEM's
+	MOVL	#SS$_CONTINUE,R0
+	RET
+20$:	MOVL	8(AP),R1		; the mechanism array
+	MOVL	4(R2),12(R1)		; the condition as the call's R0
+	$UNWIND_S
+	RET
+
+; CLIQ_PUTACT is $PUTMSG's action routine: it prints the line itself.
+	.ENTRY	CLIQ_PUTACT,^M<>
+	PUSHL	4(AP)
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	CLRL	R0			; so $PUTMSG writes nothing more
+	RET
+
+	.END

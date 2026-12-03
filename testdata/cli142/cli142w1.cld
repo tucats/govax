@@ -1,0 +1,4 @@
+! CLI142W1.CLD - a wildcard's first file
+DEFINE VERB QW1
+    IMAGE "CLI142$DIR:CLIQ"
+    PARAMETER P1, LABEL=FIRST

@@ -581,7 +581,7 @@ commit), marked "(done DATE)" here, then stop for review.
    clauses is no longer read (VAX_SYSGRAMMAR) until they are taken out;
    the old phase docs keep their `/id` as history.
 
-2. **The probe, round 1 (written; the author runs it).**
+2. **The probe, round 1 (written; the author runs it)** (done 2026-12-03; the VAX run is the author's).
    `testdata/cli142/`: a `gen.go` writing a CLD per area (P2–P9), MACRO
    probe programs that call the routines and print each status and value
    (`#### CASE id: title` blocks, as `sel139`'s), a driver procedure
@@ -708,7 +708,7 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtask 1 done (2026-12-03); subtask 2, the probe, is next.
+Subtasks 1 and 2 done (2026-12-03). The probe (`testdata/cli142`) awaits its run on the VAX; subtask 3 is next, and needs few of its answers.
 
 ## Progress log
 
@@ -740,3 +740,25 @@ Subtask 1 done (2026-12-03); subtask 2, the probe, is next.
   holds every keyword to a VMS code. MANUAL.md's "When govax is
   upgraded" says an edited CONSOLE.DCL with `/ID=` clauses is no longer
   read. The help library was regenerated. Full suite passes.
+- **2026-12-03, subtask 2.** The probe, round 1, written: `testdata/cli142`
+  (`gen.go` and its 52 files, README.md). 166 cases in `cli142.com`, 3 in
+  the batch job, 4 in the subprocess, and a terminal part typed by hand.
+  Its programs: CLIQ, the image every probe verb runs, which asks the CLI$
+  routines about the entities a DCL symbol lists (`CLIQ_ITEMS`), so a case
+  is an assignment and a command; and CLIP, linked with a table SET
+  COMMAND/OBJECT makes, which parses the procedure's data lines with
+  CLI$DCL_PARSE (whose prompts read the next data lines) and dispatches
+  them. Each call runs under a handler that prints a signal and continues
+  a software one, so the log shows both what a routine signals and what
+  it returns; a hardware condition is unwound (continuing an access
+  violation only raised it again, as the rehearsal found). The verbs are
+  in a CLD file per area and each fault in a file of its own, so a
+  statement CDU refuses costs only its own cases. The three programs
+  assemble with govax's MACRO, the exchange volume builds, and on govax
+  the procedure runs to its end, nearly every case an error until the
+  phase's work is there. The rehearsal noticed, for subtask 13: govax's
+  `$PUTMSG` leaves an access violation's `!XB` and `!XL` unformatted;
+  LIB$GET_FOREIGN in an image MCR ran gave "" (MCR CLI142$DIR:CLIQ
+  ABC/X); F$MESSAGE has no text for LINK's NUDFSYMS-style warning status
+  (%X10648268); and the spawned subprocess couldn't find `CLI142$DIR`, a
+  process logical name SPAWN copies on VMS.

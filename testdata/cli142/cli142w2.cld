@@ -1,0 +1,4 @@
+! CLI142W2.CLD - a wildcard's second file
+DEFINE VERB QW2
+    IMAGE "CLI142$DIR:CLIQ"
+    QUALIFIER ONE
