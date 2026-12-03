@@ -1,0 +1,935 @@
+	.TITLE	PLIRTL_ENV - the ENVIRONMENT options
+	.IDENT	/V1.0/
+;
+; ENVIRONMENT's options (Programming in VAX-11 PL/I, Table 16-4; the
+; User's Guide's chapter 6 and Appendix C; docs/planning/PHASE-129 - PLI
+; record IO and files.md, A.7 and A.8). A file's options come from its
+; declaration (a list in its file block, after its name and
+; DEFAULT_FILE_NAME, when FB_ENV's E_LIST says) and its OPEN (a list the
+; compiler builds in the caller's frame, PLIG$OPEN's eighth argument), and
+; a CLOSE adds its own (PLIG$CLOSE's second). A list is longwords: an
+; option's number (the compiler's sema/environment.go numbers them as A.7's
+; table orders them, and OPTIONS below is indexed by it), then its value:
+; a Boolean's 0 or 1, an integer, a variable's address, a protection
+; string's descriptor's address; or, in a declaration, a protection
+; string's number plus INLINE, then its length and characters, to a
+; longword. A list ends with 0.
+;
+; An opening goes through four steps, each called by PLIRTL_FILE's
+; OPEN_FILE:
+;
+;	PLIG$$ENV_MERGE		the declaration's and the OPEN's options
+;				merged into the FCB (FCB_ENVGIVEN's bit and
+;				FCB_ENVVAL's value for each), an option given
+;				both ways differently CONENVOPT (UG 6.1.5);
+;				then the ranges and conflicts checked
+;	PLIG$$ENV_PREPARE	the options set in the FAB, the RAB, and a
+;				XABPRO and XABDAT, before $OPEN or $CREATE:
+;				most by OPTIONS' table, Appendix C made data,
+;				the rest by their own code here
+;	PLIG$$ENV_AFTER		what an option reads or returns once the file
+;				is open: INDEXED's check, INDEX_NUMBER, the
+;				_TO variables
+;	PLIG$$ENV_CLOSE		at CLOSE, its options merged, and BATCH,
+;				DELETE, SPOOL, and TRUNCATE set in FAB$L_FOP
+;
+; A failure is a PLI$_ cause, or RMS's status, which OPEN_FILE signals as
+; UNDEFINEDFILE. Options for magnetic tape are kept for DISPLAY and do
+; nothing (UG 6.1.4: "the option is ignored"); so do the record-only
+; options on a stream file (A.13).
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields
+	$FABDEF				; the FAB's fields
+	$RABDEF				; the RAB's
+	$NAMDEF				; the NAM's
+	$XABDEF				; XABs' common fields
+	$XABPRODEF			; a XABPRO's
+	$XABDATDEF			; a XABDAT's
+	$XABKEYDEF			; (the FCB's layout)
+	$XABSUMDEF
+	$JPIDEF				; $GETJPI's item codes
+	$SSDEF				; SS$_NORMAL
+
+;
+; An option's kind (sema's EnvKind).
+;
+K_BOOL		= 1			; on or off
+K_INT		= 2			; an integer
+K_PROT		= 3			; a protection: R, W, E, D
+K_DATE		= 4			; a BIT(64) ALIGNED variable's address
+K_FID		= 5			; a (6) FIXED BINARY(31) array's
+K_INTTO		= 6			; a FIXED BINARY(31) variable's
+
+;
+; Which block an option's field is in; and its flags.
+;
+B_NONE		= 0			; none: its own code, or nothing
+B_FAB		= 1
+B_RAB		= 2
+
+F_CLOSE		= 1			; applied at CLOSE (ENV_CLOSE)
+F_SPECIAL	= 2			; applied by its own code
+F_ON		= 4			; on by default: off clears its bits
+F_RECORD	= 8			; a record file's only: on a stream
+					;  file, ignored (A.13)
+
+INLINE		= ^X100			; a declaration's string follows
+MAX_CODE	= 53			; the last option's number
+
+;
+; The options' numbers this module's code names.
+;
+O_APPEND	= 1
+O_BATCH		= 2
+O_BLOCK_IO	= 4
+O_CR		= 7
+O_CREATION	= 10
+O_DELETE	= 14
+O_EXPIRATION	= 15
+O_FILE_ID	= 17
+O_FILE_ID_TO	= 18
+O_FCS		= 20
+O_FCS_TO	= 21
+O_FLR		= 22
+O_GROUP_PROT	= 23
+O_INDEX		= 25
+O_INDEXED	= 26
+O_MRS		= 29
+O_NO_SHARE	= 32
+O_OWNER_GROUP	= 33
+O_OWNER_MEMBER	= 34
+O_OWNER_PROT	= 35
+O_PRINTER	= 36
+O_REWIND_CLOSE	= 41
+O_SCALAR	= 43
+O_SHARED_READ	= 44
+O_SHARED_WRITE	= 45
+O_SPOOL		= 46
+O_SYSTEM_PROT	= 48
+O_TEMPORARY	= 49
+O_TRUNCATE	= 50
+O_WORLD_PROT	= 51
+
+;
+; PLIRTL_FILE's fields used here: a file's block's and its FCB's.
+;
+FB_ENV		= 8
+FB_DFN		= 44
+E_DFN		= 1			; FB_ENV's bits (by number)
+E_LIST		= 2
+FCB_ATTR	= 8
+FCB_FAB		= 84
+FCB_RAB		= FCB_FAB+FAB$C_BLN
+FCB_NAM		= FCB_RAB+RAB$C_BLN
+FCB_ESA		= FCB_NAM+NAM$C_BLN
+FCB_TITLE	= FCB_ESA+256
+FCB_DNA		= FCB_TITLE+256
+FCB_KEYBUF	= FCB_DNA+256
+FCB_XABKEY	= FCB_KEYBUF+256
+FCB_XABSUM	= FCB_XABKEY+XAB$C_KEYLEN
+FCB_NKEYS	= FCB_XABSUM+XAB$C_SUMLEN
+FCB_KRF		= FCB_NKEYS+4
+FCB_ENVGIVEN	= FCB_KRF+4
+FCB_ENVVAL	= FCB_ENVGIVEN+8
+FCB_XABPRO	= FCB_ENVVAL+256
+FCB_XABDAT	= FCB_XABPRO+XAB$C_PROLEN
+A_STREAM	= 1
+A_PRINT		= 32
+A_TITLE		= ^X10000
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+;
+; OPTIONS: Appendix C's table, an entry of 12 bytes per option, indexed by
+; its number: its kind, its block, its field's size, its flags; its
+; field's offset in the block; for a Boolean, the bits it sets there.
+;
+	.MACRO	OPTION	KIND=0,BLOCK=B_NONE,SIZE=0,FLAGS=0,FIELD=0,MASK=0
+	.BYTE	KIND,BLOCK,SIZE,FLAGS
+	.WORD	FIELD,0
+	.LONG	MASK
+	.ENDM	OPTION
+
+OPTIONS:
+	OPTION				; 0: none
+	OPTION	K_BOOL,,,F_SPECIAL	; 1 APPEND: FOP CIF, ROP EOF
+	OPTION	K_BOOL,B_FAB,4,F_CLOSE,FAB$L_FOP,FAB$M_SCF ; 2 BATCH
+	OPTION	K_BOOL,B_FAB,1,0,FAB$B_RAT,FAB$M_BLK ; 3 BLOCK_BOUNDARY_FORMAT
+	OPTION	K_BOOL,B_FAB,1,F_RECORD,FAB$B_FAC,FAB$M_BIO ; 4 BLOCK_IO
+	OPTION	K_INT			; 5 BLOCK_SIZE: tape
+	OPTION	K_INT,B_FAB,1,F_RECORD,FAB$B_BKS ; 6 BUCKET_SIZE
+	OPTION	K_BOOL,B_FAB,1,F_ON!F_RECORD,FAB$B_RAT,FAB$M_CR ; 7 CARRIAGE_RETURN_FORMAT
+	OPTION	K_BOOL,B_FAB,4,0,FAB$L_FOP,FAB$M_CTG ; 8 CONTIGUOUS
+	OPTION	K_BOOL,B_FAB,4,0,FAB$L_FOP,FAB$M_CBT ; 9 CONTIGUOUS_BEST_TRY
+	OPTION	K_DATE,,,F_SPECIAL	; 10 CREATION_DATE: XABDAT CDT
+	OPTION	K_BOOL			; 11 CURRENT_POSITION: tape
+	OPTION				; 12 DEFAULT_FILE_NAME: PLIRTL_FILE's
+	OPTION	K_BOOL,B_FAB,4,F_RECORD,FAB$L_FOP,FAB$M_DFW ; 13 DEFERRED_WRITE
+	OPTION	K_BOOL,B_FAB,4,F_CLOSE,FAB$L_FOP,FAB$M_DLT ; 14 DELETE
+	OPTION	K_DATE,,,F_SPECIAL	; 15 EXPIRATION_DATE: XABDAT EDT
+	OPTION	K_INT,B_FAB,2,0,FAB$W_DEQ ; 16 EXTENSION_SIZE
+	OPTION	K_FID,,,F_SPECIAL	; 17 FILE_ID: NAM FID, FOP NAM
+	OPTION	K_FID,,,F_SPECIAL	; 18 FILE_ID_TO: NAM FID and DID
+	OPTION	K_INT,B_FAB,4,0,FAB$L_ALQ ; 19 FILE_SIZE
+	OPTION	K_INT,,,F_SPECIAL!F_RECORD ; 20 FIXED_CONTROL_SIZE: RFM VFC, FSZ
+	OPTION	K_INTTO,,,F_SPECIAL!F_RECORD ; 21 FIXED_CONTROL_SIZE_TO: FSZ
+	OPTION	K_BOOL,,,F_SPECIAL!F_RECORD ; 22 FIXED_LENGTH_RECORDS: RFM FIX
+	OPTION	K_PROT,,,F_SPECIAL	; 23 GROUP_PROTECTION: XABPRO PRO
+	OPTION				; 24 IGNORE_LINE_MARKS: PLIRTL_FILE's
+	OPTION	K_INT,,,F_SPECIAL!F_RECORD ; 25 INDEX_NUMBER: RAB KRF
+	OPTION	K_BOOL,,,F_SPECIAL!F_RECORD ; 26 INDEXED: ORG IDX, a check
+	OPTION	K_BOOL,B_RAB,4,F_RECORD,RAB$L_ROP,RAB$M_LOA ; 27 INITIAL_FILL
+	OPTION	K_INT,B_FAB,4,F_RECORD,FAB$L_MRN ; 28 MAXIMUM_RECORD_NUMBER
+	OPTION	K_INT,B_FAB,2,F_RECORD,FAB$W_MRS ; 29 MAXIMUM_RECORD_SIZE
+	OPTION	K_INT,B_RAB,1,F_RECORD,RAB$B_MBC ; 30 MULTIBLOCK_COUNT
+	OPTION	K_INT,B_RAB,1,F_RECORD,RAB$B_MBF ; 31 MULTIBUFFER_COUNT
+	OPTION	K_BOOL,,,F_SPECIAL!F_RECORD ; 32 NO_SHARE: SHR NIL
+	OPTION	K_INT,,,F_SPECIAL	; 33 OWNER_GROUP: XABPRO UIC
+	OPTION	K_INT,,,F_SPECIAL	; 34 OWNER_MEMBER: XABPRO UIC
+	OPTION	K_PROT,,,F_SPECIAL	; 35 OWNER_PROTECTION: XABPRO PRO
+	OPTION	K_BOOL,,,F_SPECIAL!F_RECORD ; 36 PRINTER_FORMAT: RAT PRN
+	OPTION	K_BOOL,B_RAB,4,F_ON,RAB$L_ROP,RAB$M_RAH ; 37 READ_AHEAD
+	OPTION	K_BOOL,B_FAB,4,0,FAB$L_FOP,FAB$M_RCK ; 38 READ_CHECK
+	OPTION	K_BOOL,,,F_RECORD	; 39 RECORD_ID_ACCESS: PLIRTL_RECORD's
+	OPTION	K_INT,B_FAB,1,0,FAB$B_RTV ; 40 RETRIEVAL_POINTERS
+	OPTION	K_BOOL,,,F_CLOSE	; 41 REWIND_ON_CLOSE: tape
+	OPTION	K_BOOL			; 42 REWIND_ON_OPEN: tape
+	OPTION	K_BOOL,,,F_RECORD	; 43 SCALARVARYING: PLIRTL_RECORD's
+	OPTION	K_BOOL,,,F_SPECIAL!F_RECORD ; 44 SHARED_READ: SHR GET
+	OPTION	K_BOOL,,,F_SPECIAL!F_RECORD ; 45 SHARED_WRITE: SHR GET PUT UPD DEL
+	OPTION	K_BOOL,B_FAB,4,F_CLOSE,FAB$L_FOP,FAB$M_SPL ; 46 SPOOL
+	OPTION	K_BOOL,B_FAB,4,0,FAB$L_FOP,FAB$M_SUP ; 47 SUPERSEDE
+	OPTION	K_PROT,,,F_SPECIAL	; 48 SYSTEM_PROTECTION: XABPRO PRO
+	OPTION	K_BOOL,B_FAB,4,0,FAB$L_FOP,FAB$M_TMP ; 49 TEMPORARY
+	OPTION	K_BOOL,B_FAB,4,F_CLOSE,FAB$L_FOP,FAB$M_TEF ; 50 TRUNCATE
+	OPTION	K_PROT,,,F_SPECIAL	; 51 WORLD_PROTECTION: XABPRO PRO
+	OPTION	K_BOOL,B_RAB,4,0,RAB$L_ROP,RAB$M_WBH ; 52 WRITE_BEHIND
+	OPTION	K_BOOL,B_FAB,4,0,FAB$L_FOP,FAB$M_WCK ; 53 WRITE_CHECK
+
+O_KIND		= 0			; an entry's fields
+O_BLOCK		= 1
+O_SIZE		= 2
+O_FLAGS		= 3
+O_FIELD		= 4
+O_MASK		= 8
+O_ENTRY		= 12
+
+;
+; The integer options' ranges (UG chapter 6; A.7): number, least, most,
+; the cause. Then 0.
+;
+RANGES:	.LONG	5, 0, 65535, PLI$_INVBLKSIZ	; BLOCK_SIZE
+	.LONG	6, 0, 32, PLI$_INVBKTSIZ	; BUCKET_SIZE
+	.LONG	16, 0, 65535, PLI$_INVEXTSIZ	; EXTENSION_SIZE
+	.LONG	20, 0, 255, PLI$_INVFXCSIZ	; FIXED_CONTROL_SIZE
+	.LONG	25, 0, 254, PLI$_INVINDNUM	; INDEX_NUMBER
+	.LONG	29, 0, 32767, PLI$_INVMAXREC	; MAXIMUM_RECORD_SIZE
+	.LONG	30, 0, 127, PLI$_INVMLTBLK	; MULTIBLOCK_COUNT
+	.LONG	31, 0, 127, PLI$_INVMLTBUF	; MULTIBUFFER_COUNT
+	.LONG	33, 0, 255, PLI$_INVOWNGRP	; OWNER_GROUP
+	.LONG	34, 0, 255, PLI$_INVOWNMEM	; OWNER_MEMBER
+	.LONG	40, -1, 127, PLI$_INVRTVPTR	; RETRIEVAL_POINTERS
+	.LONG	0
+
+;
+; The options that conflict, both on (the UG's chapter 6): two numbers,
+; the cause. Then 0.
+;
+CONFLICTS:
+	.LONG	1, 47, PLI$_CONAPPSUP		; APPEND, SUPERSEDE
+	.LONG	32, 44, PLI$_NOSHARE		; NO_SHARE, SHARED_READ
+	.LONG	32, 45, PLI$_NOSHARE		;  SHARED_WRITE
+	.LONG	36, 7, PLI$_CONPRTFRM		; PRINTER_FORMAT, CARRIAGE_RETURN
+	.LONG	36, 22, PLI$_CONPRTFRM		;  FIXED_LENGTH_RECORDS
+	.LONG	36, 4, PLI$_CONPRTFRM		;  BLOCK_IO
+	.LONG	7, 4, PLI$_CONBLOKIO		; BLOCK_IO and CARRIAGE_RETURN,
+	.LONG	3, 4, PLI$_CONBLOKIO		;  BLOCK_BOUNDARY_FORMAT,
+	.LONG	39, 4, PLI$_CONBLOKIO		;  RECORD_ID_ACCESS,
+	.LONG	20, 4, PLI$_CONBLOKIO		;  FIXED_CONTROL_SIZE,
+	.LONG	26, 4, PLI$_CONBLOKIO		;  INDEXED
+	.LONG	22, 20, PLI$_CONFIXLEN		; FIXED_LENGTH_RECORDS, FIXED_CONTROL
+	.LONG	26, 20, PLI$_CONENVOPT		; INDEXED and FIXED_CONTROL_SIZE,
+	.LONG	26, 1, PLI$_CONENVOPT		;  APPEND,
+	.LONG	26, 2, PLI$_CONENVOPT		;  BATCH,
+	.LONG	26, 28, PLI$_CONENVOPT		;  MAXIMUM_RECORD_NUMBER,
+	.LONG	26, 36, PLI$_CONENVOPT		;  PRINTER_FORMAT
+	.LONG	17, 18, PLI$_CONENVOPT		; FILE_ID, FILE_ID_TO
+	.LONG	0
+
+;
+; The protection options, each with its category's place in XAB$W_PRO
+; (the bit its four bits start at): system, owner, group, world.
+;
+PROTECTIONS:
+	.LONG	O_SYSTEM_PROT, 0, O_OWNER_PROT, 4, O_GROUP_PROT, 8, O_WORLD_PROT, 12, 0
+
+;
+; The CLOSE options, as FAB$L_FOP's bits (ENV_CLOSE).
+;
+CLOSE_FOP	= FAB$M_SCF!FAB$M_DLT!FAB$M_SPL!FAB$M_TEF
+
+;
+; The CLOSE options' numbers (OPTIONS' F_CLOSE entries of B_FAB), for
+; ENV_CLOSE to walk, then 0.
+;
+CLOSE_CODES:
+	.BYTE	O_BATCH, O_DELETE, O_SPOOL, O_TRUNCATE, 0
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; status = PLIG$$ENV_MERGE(fcb, block, list, attributes)
+;
+; The options for an opening: the declaration's (the file's block's list)
+; and the OPEN's (list, 0 for none) merged into the FCB's values, which
+; start empty; then checked: an integer's range (RANGES), two options that
+; conflict (CONFLICTS), and options that conflict with the attributes:
+; PRINTER_FORMAT, SCALARVARYING, or FIXED_CONTROL_SIZE with STREAM;
+; CARRIAGE_RETURN_FORMAT or INDEXED with PRINT; FILE_ID or TEMPORARY with
+; TITLE or DEFAULT_FILE_NAME (attributes has A_TITLE for an OPEN's TITLE).
+; Returns R0 1, or the cause.
+;
+	.ENTRY	PLIG$$ENV_MERGE,^M<R2,R3,R4,R5,R6,R7,R10,R11>
+	MOVL	4(AP),R11
+	MOVL	8(AP),R10
+	CLRQ	FCB_ENVGIVEN(R11)
+	MOVC5	#0,(SP),#0,#256,FCB_ENVVAL(R11)
+	BBC	#E_LIST,FB_ENV(R10),10$	; the declaration's
+	PUSHL	R10
+	CALLS	#1,LIST_OF
+	PUSHL	R0
+	PUSHL	R11
+	CALLS	#2,MERGE_LIST
+	CMPL	R0,#1			; (a cause may be odd)
+	BEQL	10$
+	RET
+10$:	MOVL	12(AP),R0		; the OPEN's
+	BEQL	20$
+	PUSHL	R0
+	PUSHL	R11
+	CALLS	#2,MERGE_LIST
+	CMPL	R0,#1
+	BEQL	20$
+	RET
+	;
+	; With no option given, as for most files (and SYSPRINT's implicit
+	; opening), no range, conflict, or attribute check can fail.
+	;
+20$:	BISL3	FCB_ENVGIVEN(R11),FCB_ENVGIVEN+4(R11),R0
+	BNEQ	25$
+	MOVL	#1,R0
+	RET
+	;
+	; The ranges.
+	;
+25$:	MOVAL	RANGES,R2
+21$:	MOVL	(R2),R3
+	BEQL	30$
+	BBC	R3,FCB_ENVGIVEN(R11),22$
+	MOVL	FCB_ENVVAL(R11)[R3],R0
+	CMPL	R0,4(R2)
+	BLSS	23$
+	CMPL	R0,8(R2)
+	BLEQ	22$
+23$:	MOVL	12(R2),R0
+	RET
+22$:	ADDL2	#16,R2
+	BRB	21$
+	;
+	; The conflicts.
+	;
+30$:	MOVAL	CONFLICTS,R2
+31$:	MOVL	(R2),R3
+	BEQL	40$
+	BSBW	IS_ON
+	BLBC	R0,32$
+	MOVL	4(R2),R3
+	BSBW	IS_ON
+	BLBC	R0,32$
+	MOVL	8(R2),R0
+	RET
+32$:	ADDL2	#12,R2
+	BRB	31$
+	;
+	; Options and attributes.
+	;
+40$:	MOVL	16(AP),R4		; the attributes
+	BITL	#A_STREAM,R4
+	BEQL	45$
+	MOVL	#O_PRINTER,R3		; with STREAM
+	BSBW	IS_ON
+	BLBC	R0,41$
+	MOVL	#PLI$_CONPRTFRM,R0
+	RET
+41$:	MOVL	#O_SCALAR,R3
+	BSBW	IS_ON
+	BLBS	R0,49$
+	MOVL	#O_FCS,R3
+	BSBW	IS_ON
+	BLBS	R0,49$
+45$:	BITL	#A_PRINT,R4		; with PRINT
+	BEQL	47$
+	MOVL	#O_CR,R3
+	BSBW	IS_ON
+	BLBC	R0,46$
+	MOVL	#PLI$_CONPRINTCR,R0
+	RET
+46$:	MOVL	#O_INDEXED,R3
+	BSBW	IS_ON
+	BLBS	R0,49$
+47$:	BITL	#A_TITLE,R4		; with TITLE or DEFAULT_FILE_NAME
+	BNEQ	48$
+	BBC	#E_DFN,FB_ENV(R10),80$
+48$:	MOVL	#O_FILE_ID,R3
+	BSBW	IS_ON
+	BLBS	R0,49$
+	MOVL	#O_TEMPORARY,R3
+	BSBW	IS_ON
+	BLBC	R0,80$
+49$:	MOVL	#PLI$_CONENVOPT,R0
+	RET
+80$:	MOVL	#1,R0
+90$:	RET
+
+;
+; IS_ON: R0 1 if option R3 is on for R11's FCB: given, and for a Boolean
+; not given as off. R1 is changed.
+;
+IS_ON:	CLRL	R0
+	BBC	R3,FCB_ENVGIVEN(R11),10$
+	MULL3	#O_ENTRY,R3,R1
+	CMPB	OPTIONS+O_KIND[R1],#K_BOOL
+	BNEQ	5$
+	TSTL	FCB_ENVVAL(R11)[R3]
+	BEQL	10$
+5$:	MOVL	#1,R0
+10$:	RSB
+
+;
+; address = LIST_OF(block): where a file block's declared list starts:
+; past the name (32 bytes from FB_DFN's start, PLIRTL_FILE's FB_NAME) and
+; DEFAULT_FILE_NAME's counted string, if there is one, on a longword.
+;
+LIST_OF:
+	.WORD	^M<>
+	MOVL	4(AP),R1
+	MOVAB	FB_DFN(R1),R0
+	BBC	#E_DFN,FB_ENV(R1),10$
+	MOVZBL	(R0),R1			; the string's length and count byte
+	ADDL2	R1,R0
+	INCL	R0
+10$:	ADDL2	#3,R0			; on a longword
+	BICL2	#3,R0
+	RET
+
+;
+; status = MERGE_LIST(fcb, list)
+;
+; A list's options merged into the FCB's: each one given for the first
+; time stored; one given before with another value is CONENVOPT (UG
+; 6.1.5). A protection's string made its four bits (PROT_BITS: INVPROT).
+; A number past MAX_CODE is the compiler's mistake, ENVPARM. Returns R0 1,
+; or the cause.
+;
+MERGE_LIST:
+	.WORD	^M<R2,R3,R4,R5,R11>
+	MOVL	4(AP),R11
+	MOVL	8(AP),R2
+10$:	MOVL	(R2)+,R3		; the option
+	BEQL	80$
+	BICL3	#^C^XFF,R3,R4		; its number
+	CMPL	R4,#MAX_CODE
+	BGTRU	70$
+	MULL3	#O_ENTRY,R4,R1
+	BITL	#INLINE,R3
+	BEQL	20$
+	MOVL	(R2)+,R0		; a declaration's string: its length
+	MOVL	R2,R1			;  and characters
+	ADDL3	#3,R0,R5
+	BICL2	#3,R5
+	ADDL2	R5,R2
+	BRB	25$
+20$:	MOVL	(R2)+,R5		; a value
+	CMPB	OPTIONS+O_KIND[R1],#K_PROT
+	BNEQ	30$
+	MOVZWL	DSC$W_LENGTH(R5),R0	; a string's descriptor
+	MOVL	DSC$A_POINTER(R5),R1
+25$:	BSBW	PROT_BITS
+	CMPL	R0,#1			; (INVPROT is odd)
+	BNEQ	90$
+	MOVL	R1,R5
+30$:	BBSS	R4,FCB_ENVGIVEN(R11),40$ ; given before?
+	MOVL	R5,FCB_ENVVAL(R11)[R4]
+	BRB	10$
+40$:	CMPL	R5,FCB_ENVVAL(R11)[R4]
+	BEQL	10$
+	MOVL	#PLI$_CONENVOPT,R0
+	RET
+70$:	MOVL	#PLI$_ENVPARM,R0
+	RET
+80$:	MOVL	#1,R0
+90$:	RET
+
+;
+; PROT_BITS: a protection string (R0 characters at R1) made a category's
+; four bits as XAB$W_PRO has them, a bit set for each access denied: R
+; read (bit 0), W write (1), E execute (2), D delete (3), either case,
+; each one granted. Returns R0 1 and the bits in R1, or R0 PLI$_INVPROT
+; for an empty string, one longer than 4, or another letter (UG 6.2.23).
+;
+PROT_BITS:
+	TSTL	R0
+	BEQL	9$
+	CMPL	R0,#4
+	BGTR	9$
+	MOVQ	R2,-(SP)
+	MOVL	#^XF,R2			; all denied
+10$:	BICB3	#^X20,(R1)+,R3		; the next letter, in capitals
+	CMPB	R3,#^A/R/
+	BNEQ	11$
+	BICL2	#1,R2
+	BRB	20$
+11$:	CMPB	R3,#^A/W/
+	BNEQ	12$
+	BICL2	#2,R2
+	BRB	20$
+12$:	CMPB	R3,#^A/E/
+	BNEQ	13$
+	BICL2	#4,R2
+	BRB	20$
+13$:	CMPB	R3,#^A/D/
+	BNEQ	8$
+	BICL2	#8,R2
+20$:	SOBGTR	R0,10$
+	MOVL	R2,R1
+	MOVQ	(SP)+,R2
+	MOVL	#1,R0
+	RSB
+8$:	MOVQ	(SP)+,R2
+9$:	MOVL	#PLI$_INVPROT,R0
+	RSB
+
+;
+; given = PLIG$$ENV_VALUE(fcb, number)
+;
+; An option's value for the file's opening: R0 1 if it was given, its
+; value in R1; R0 0 if not. (PLIRTL_RECORD's RECORD_ID_ACCESS and
+; SCALARVARYING, and DISPLAY, read the options so.)
+;
+PLIG$$ENV_VALUE::
+	.WORD	^M<R2>
+	MOVL	4(AP),R2
+	MOVL	8(AP),R1
+	CLRL	R0
+	BBC	R1,FCB_ENVGIVEN(R2),10$
+	MOVL	FCB_ENVVAL(R2)[R1],R1
+	MOVL	#1,R0
+10$:	RET
+
+;
+; status = PLIG$$ENV_PREPARE(fcb, create)
+;
+; The options set in the FCB's FAB and RAB, and XABs chained to the FAB,
+; before $OPEN (create 0) or $CREATE (create 1). First each option OPTIONS
+; gives a field: a Boolean's bits set (or, given off, cleared), an
+; integer stored; then those with code of their own: the sharing options
+; (SHR), FIXED_CONTROL_SIZE (VFC records, MRS less the control's size
+; unless MAXIMUM_RECORD_SIZE is given), FIXED_LENGTH_RECORDS (FIX, 512
+; bytes for a sequential file unless given), PRINTER_FORMAT (PRN, VFC, two
+; bytes of control unless given), APPEND (CIF on a $CREATE, so an existing
+; file is opened, and ROP EOF); on a $CREATE, INDEXED (CREINDEX: PL/I
+; can't make an indexed file), the protection, owner, and date options in
+; a XABPRO and a XABDAT; on a $OPEN, FILE_ID (the file's ID in the NAM,
+; FOP NAM, its device by a $PARSE of the title). Returns R0 1, or the
+; cause.
+;
+P_UIC		= -4			; the process's UIC
+P_DEFPROT	= -8			; its default protection
+P_ITEMS		= -24			; $GETJPI's item list
+
+	.ENTRY	PLIG$$ENV_PREPARE,^M<R2,R3,R4,R5,R6,R7,R8,R11>
+	SUBL2	#24,SP
+	MOVL	4(AP),R11
+	MOVAB	FCB_FAB(R11),R2
+	MOVAB	FCB_RAB(R11),R3
+	;
+	; The table's options.
+	;
+	MOVL	#1,R4			; each option given: FFS finds the
+	BRB	10$
+29$:	BRW	30$			; (out of a byte branch's reach)
+10$:	CMPL	R4,#MAX_CODE		;  next set bit of FCB_ENVGIVEN, in a
+	BGTR	29$			;  window of 32 (past bit 63 is
+	FFS	R4,#32,FCB_ENVGIVEN(R11),R4 ;  FCB_ENVVAL's unused first
+	BEQL	10$			;  longword, 0); none, R4 moves on 32
+	CMPL	R4,#MAX_CODE
+	BGTR	29$
+	MULL3	#O_ENTRY,R4,R5
+	MOVAB	OPTIONS[R5],R5
+	BITB	#F_CLOSE!F_SPECIAL,O_FLAGS(R5)
+	BNEQ	19$
+	BITB	#F_RECORD,O_FLAGS(R5)	; a record file's, on a stream file
+	BEQL	11$
+	BITL	#A_STREAM,FCB_ATTR(R11)
+	BNEQ	19$
+11$:	MOVZBL	O_BLOCK(R5),R6		; its block
+	CMPL	R6,#B_FAB
+	BNEQ	12$
+	MOVL	R2,R6
+	BRB	14$
+12$:	CMPL	R6,#B_RAB
+	BNEQ	19$
+	MOVL	R3,R6
+14$:	MOVZWL	O_FIELD(R5),R7		; the field
+	ADDL2	R7,R6
+	MOVL	FCB_ENVVAL(R11)[R4],R7	; the value
+	CMPB	O_KIND(R5),#K_BOOL
+	BNEQ	16$
+	TSTL	R7			; a Boolean: on sets, off clears
+	BEQL	15$
+	BISL2	O_MASK(R5),(R6)
+	BRB	19$
+15$:	BICL2	O_MASK(R5),(R6)
+	BRB	19$
+16$:	CMPB	O_SIZE(R5),#1		; an integer: its size
+	BNEQ	17$
+	MOVB	R7,(R6)
+	BRB	19$
+17$:	CMPB	O_SIZE(R5),#2
+	BNEQ	18$
+	MOVW	R7,(R6)
+	BRB	19$
+18$:	MOVL	R7,(R6)
+19$:	INCL	R4
+	BRW	10$
+	;
+	; The record formats (a record file's).
+	;
+30$:	BITL	#A_STREAM,FCB_ATTR(R11)
+	BEQL	31$
+	BRW	50$
+31$:	MOVL	#O_SHARED_WRITE,R4	; sharing (UG 13.2, Table 13-1)
+	BSBW	VALUE
+	BLBC	R0,32$
+	TSTL	R1
+	BEQL	32$
+	MOVB	#FAB$M_SHRGET!FAB$M_SHRPUT!FAB$M_SHRUPD!FAB$M_SHRDEL,FAB$B_SHR(R2)
+	BRB	34$
+32$:	MOVL	#O_SHARED_READ,R4
+	BSBW	VALUE
+	BLBC	R0,34$
+	CLRB	FAB$B_SHR(R2)
+	TSTL	R1
+	BEQL	34$
+	MOVB	#FAB$M_SHRGET,FAB$B_SHR(R2)
+34$:	MOVL	#O_NO_SHARE,R4
+	BSBW	VALUE
+	BLBC	R0,36$
+	TSTL	R1
+	BEQL	36$
+	MOVB	#FAB$M_NIL,FAB$B_SHR(R2)
+36$:	MOVL	#O_FCS,R4		; FIXED_CONTROL_SIZE
+	BSBW	VALUE
+	BLBC	R0,40$
+	TSTL	R1
+	BNEQ	37$
+	MOVL	#2,R1			; 0: the default, two bytes
+37$:	MOVB	#FAB$C_VFC,FAB$B_RFM(R2)
+	MOVB	R1,FAB$B_FSZ(R2)
+	BSBW	LESS_MRS
+40$:	MOVL	#O_FLR,R4		; FIXED_LENGTH_RECORDS
+	BSBW	VALUE
+	BLBC	R0,42$
+	TSTL	R1
+	BEQL	42$
+	MOVB	#FAB$C_FIX,FAB$B_RFM(R2)
+	CMPB	FAB$B_ORG(R2),#FAB$C_SEQ ; a sequential file's: 512 bytes,
+	BNEQ	42$			;  unless given (UG 6.2.29)
+	MOVL	#O_MRS,R4
+	BSBW	VALUE
+	BLBS	R0,42$
+	MOVW	#512,FAB$W_MRS(R2)
+42$:	MOVL	#O_PRINTER,R4		; PRINTER_FORMAT
+	BSBW	VALUE
+	BLBC	R0,50$
+	TSTL	R1
+	BEQL	50$
+	BICB2	#FAB$M_CR,FAB$B_RAT(R2)
+	BISB2	#FAB$M_PRN,FAB$B_RAT(R2)
+	CMPB	FAB$B_RFM(R2),#FAB$C_VFC
+	BEQL	50$
+	MOVB	#FAB$C_VFC,FAB$B_RFM(R2) ; two bytes of control (UG 6.2.36)
+	MOVB	#2,FAB$B_FSZ(R2)
+	MOVL	#2,R1
+	BSBW	LESS_MRS
+	;
+	; APPEND.
+	;
+50$:	MOVL	#O_APPEND,R4
+	BSBW	VALUE
+	BLBC	R0,52$
+	TSTL	R1
+	BEQL	52$
+	BISL2	#FAB$M_CIF,FAB$L_FOP(R2)
+	BISL2	#RAB$M_EOF,RAB$L_ROP(R3)
+52$:	BLBS	8(AP),60$
+	BRW	70$
+	;
+	; A $CREATE: INDEXED; the XABs.
+	;
+60$:	MOVL	#O_INDEXED,R4
+	BSBW	VALUE
+	BLBC	R0,61$
+	TSTL	R1
+	BEQL	61$
+	MOVL	#PLI$_CREINDEX,R0
+	RET
+61$:	CLRL	R8			; the chain
+	MOVL	#O_CREATION,R4		; the dates
+	BSBW	VALUE
+	MOVL	R0,R6
+	MOVL	#O_EXPIRATION,R4
+	BSBW	VALUE
+	BISL2	R0,R6
+	BLBC	R6,65$
+	MOVAB	FCB_XABDAT(R11),R7
+	MOVC5	#0,(SP),#0,#XAB$C_DATLEN,(R7)
+	MOVB	#XAB$C_DAT,XAB$B_COD(R7)
+	MOVB	#XAB$C_DATLEN,XAB$B_BLN(R7)
+	MOVL	#O_CREATION,R4
+	BSBW	VALUE
+	BLBC	R0,63$
+	MOVQ	(R1),XAB$Q_CDT(R7)
+63$:	MOVL	#O_EXPIRATION,R4
+	BSBW	VALUE
+	BLBC	R0,64$
+	MOVQ	(R1),XAB$Q_EDT(R7)
+64$:	MOVL	R7,R8
+65$:	BSBW	PROTECTION		; the protection and owner
+	BLBC	R0,69$
+	MOVAB	FCB_XABPRO(R11),R7
+	MOVL	R8,XAB$L_NXT(R7)
+	MOVL	R7,R8
+69$:	MOVAB	FCB_FAB(R11),R2		; (MOVC5 changed R2)
+	MOVL	R8,FAB$L_XAB(R2)
+	BRB	80$
+	;
+	; A $OPEN: FILE_ID.
+	;
+70$:	MOVL	#O_FILE_ID,R4
+	BSBW	VALUE
+	BLBC	R0,80$
+	MOVL	R1,R6			; the array: FID in its first three
+	$PARSE	FAB=R2			; the device, from the title
+	BLBS	R0,71$
+	RET
+71$:	MOVAB	FCB_NAM(R11),R7
+	MOVW	(R6),NAM$W_FID(R7)
+	MOVW	4(R6),NAM$W_FID+2(R7)
+	MOVW	8(R6),NAM$W_FID+4(R7)
+	BISL2	#FAB$M_NAM,FAB$L_FOP(R2)
+80$:	MOVL	#1,R0
+	RET
+
+;
+; VALUE: option R4's value for R11's FCB: R0 1 and R1 the value if it was
+; given, else R0 0.
+;
+VALUE:	CLRL	R0
+	BBC	R4,FCB_ENVGIVEN(R11),10$
+	MOVL	FCB_ENVVAL(R11)[R4],R1
+	MOVL	#1,R0
+10$:	RSB
+
+;
+; LESS_MRS: R2's FAB's MRS made R1 bytes smaller, the fixed control's
+; size, unless MAXIMUM_RECORD_SIZE is given (UG 6.2.29: "the size of the
+; fixed control area is subtracted from the default value").
+;
+LESS_MRS:
+	MOVQ	R0,-(SP)
+	MOVL	#O_MRS,R4
+	BSBB	VALUE
+	MOVL	R0,R4
+	MOVQ	(SP)+,R0
+	BLBS	R4,10$
+	SUBW2	R1,FAB$W_MRS(R2)
+10$:	RSB
+
+;
+; PROTECTION: if a protection or owner option is given, the FCB's XABPRO
+; made: XAB$W_PRO the protection, the given categories' letters and no
+; access for the others (UG 13.1.2), or the process's default if none is
+; given ($SETDFPROT reads it); XAB$L_UIC the owner, the process's UIC
+; ($GETJPI) with OWNER_GROUP and OWNER_MEMBER in place of its parts, or 0
+; (RMS's default) if neither is given. R0 1 if it was made, 0 if no option
+; asks for it. R6, R7 are changed.
+;
+PROTECTION:
+	MOVAB	FCB_XABPRO(R11),R7
+	CLRL	R6			; bit 0: a protection given; 1: an owner
+	MOVAL	PROTECTIONS,R5
+1$:	MOVL	(R5),R4
+	BEQL	2$
+	BBC	R4,FCB_ENVGIVEN(R11),11$
+	BISL2	#1,R6
+11$:	ADDL2	#8,R5
+	BRB	1$
+2$:	BBC	#O_OWNER_GROUP,FCB_ENVGIVEN(R11),3$
+	BISL2	#2,R6
+3$:	BBC	#O_OWNER_MEMBER,FCB_ENVGIVEN(R11),4$
+	BISL2	#2,R6
+4$:	TSTL	R6
+	BNEQ	5$
+	CLRL	R0
+	RSB
+5$:	MOVC5	#0,(SP),#0,#XAB$C_PROLEN,(R7)
+	MOVB	#XAB$C_PRO,XAB$B_COD(R7)
+	MOVB	#XAB$C_PROLEN,XAB$B_BLN(R7)
+	BLBS	R6,20$
+	PUSHAW	XAB$W_PRO(R7)		; none given: the default
+	CLRL	-(SP)
+	CALLS	#2,G^SYS$SETDFPROT
+	BRB	30$
+20$:	MNEGW	#1,XAB$W_PRO(R7)	; given: each category's, the others
+	MOVAL	PROTECTIONS,R5		;  none
+21$:	MOVL	(R5),R4
+	BEQL	30$
+	BBC	R4,FCB_ENVGIVEN(R11),22$
+	MOVL	FCB_ENVVAL(R11)[R4],R0	; its four bits
+	INSV	R0,4(R5),#4,XAB$W_PRO(R7)
+22$:	ADDL2	#8,R5
+	BRB	21$
+30$:	BBC	#1,R6,40$		; the owner
+	CLRL	-(SP)			; $GETJPI's list: the UIC, then 0
+	CLRL	-(SP)
+	PUSHL	#0
+	MOVAB	P_UIC(FP),-(SP)
+	PUSHL	#<JPI$_UIC@16>!4
+	MOVL	SP,R0
+	$GETJPIW_S ITMLST=(R0)
+	ADDL2	#20,SP
+	MOVL	P_UIC(FP),R0
+	BBC	#O_OWNER_GROUP,FCB_ENVGIVEN(R11),31$
+	INSV	FCB_ENVVAL+<4*O_OWNER_GROUP>(R11),#16,#16,R0
+31$:	BBC	#O_OWNER_MEMBER,FCB_ENVGIVEN(R11),32$
+	INSV	FCB_ENVVAL+<4*O_OWNER_MEMBER>(R11),#0,#16,R0
+32$:	MOVL	R0,XAB$L_UIC(R7)
+40$:	MOVL	#1,R0
+	RSB
+
+;
+; status = PLIG$$ENV_AFTER(fcb)
+;
+; What the options do once the file is open: the XABs unchained; INDEXED,
+; a check that the file is indexed (UNDEFINEDFILE with PLI$_NOTINDEXED);
+; INDEX_NUMBER, an indexed file's index made current (INVINDNUM if it
+; hasn't one so numbered; ignored for another file, UG 6.1.4), the file
+; rewound so that a sequential READ follows it; FILE_ID_TO,
+; the file's ID and its directory's in the array, a word each; and
+; FIXED_CONTROL_SIZE_TO, the records' fixed control's size. Returns R0 1,
+; or the cause.
+;
+	.ENTRY	PLIG$$ENV_AFTER,^M<R2,R3,R4,R5,R11>
+	MOVL	4(AP),R11
+	MOVAB	FCB_FAB(R11),R2
+	CLRL	FAB$L_XAB(R2)
+	MOVL	#O_INDEXED,R4
+	BSBW	VALUE
+	BLBC	R0,10$
+	TSTL	R1
+	BEQL	10$
+	CMPB	FAB$B_ORG(R2),#FAB$C_IDX
+	BEQL	10$
+	MOVL	#PLI$_NOTINDEXED,R0
+	RET
+10$:	MOVL	#O_INDEX,R4		; INDEX_NUMBER
+	BSBW	VALUE
+	BLBC	R0,20$
+	CMPB	FAB$B_ORG(R2),#FAB$C_IDX
+	BNEQ	20$
+	CMPL	R1,FCB_NKEYS(R11)
+	BLSS	11$
+	MOVL	#PLI$_INVINDNUM,R0
+	RET
+11$:	PUSHL	R1
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$LOAD_KEY
+	BLBS	R0,12$
+	RET
+12$:	MOVAB	FCB_RAB(R11),R3		; the stream at the index's start
+	$REWIND	RAB=R3			;  ($CONNECT took the primary's)
+	BLBS	R0,20$
+	RET
+20$:	MOVL	#O_FILE_ID_TO,R4	; FILE_ID_TO
+	BSBW	VALUE
+	BLBC	R0,30$
+	MOVAB	FCB_NAM(R11),R3
+	MOVZWL	NAM$W_FID(R3),(R1)
+	MOVZWL	NAM$W_FID+2(R3),4(R1)
+	MOVZWL	NAM$W_FID+4(R3),8(R1)
+	MOVZWL	NAM$W_DID(R3),12(R1)
+	MOVZWL	NAM$W_DID+2(R3),16(R1)
+	MOVZWL	NAM$W_DID+4(R3),20(R1)
+30$:	MOVL	#O_FCS_TO,R4		; FIXED_CONTROL_SIZE_TO
+	BSBW	VALUE
+	BLBC	R0,40$
+	MOVZBL	FAB$B_FSZ(R2),(R1)
+40$:	MOVL	#1,R0
+	RET
+
+;
+; PLIG$$ENV_CLOSE(fcb, list)
+;
+; A CLOSE's options (list, 0 for none: BATCH, DELETE, REWIND_ON_CLOSE,
+; SPOOL, TRUNCATE) merged with the opening's: each given replaces the
+; opening's, but DELETE and SPOOL, once on, stay on (UG 6.2.14, 6.2.46);
+; then the FAB's FOP given the ones on, for $CLOSE (FOP SCF, DLT, SPL,
+; TEF).
+;
+	.ENTRY	PLIG$$ENV_CLOSE,^M<R2,R3,R4,R5,R11>
+	MOVL	4(AP),R11
+	MOVL	8(AP),R2
+	BEQL	20$
+10$:	MOVL	(R2)+,R4		; each option
+	BEQL	20$
+	BICL2	#^C^XFF,R4
+	MOVL	(R2)+,R5
+	CMPL	R4,#MAX_CODE
+	BGTRU	10$
+	CMPL	R4,#O_DELETE		; DELETE and SPOOL: once on, on
+	BEQL	11$
+	CMPL	R4,#O_SPOOL
+	BNEQ	12$
+11$:	BBC	R4,FCB_ENVGIVEN(R11),12$
+	TSTL	FCB_ENVVAL(R11)[R4]
+	BNEQ	10$
+12$:	BBSS	R4,FCB_ENVGIVEN(R11),13$
+13$:	MOVL	R5,FCB_ENVVAL(R11)[R4]
+	BRB	10$
+20$:	MOVAB	FCB_FAB(R11),R2
+	BICL2	#CLOSE_FOP,FAB$L_FOP(R2)
+	BISL3	FCB_ENVGIVEN(R11),FCB_ENVGIVEN+4(R11),R0 ; none given: none on
+	BEQL	90$			;  (no CLOSE option is on by default)
+	MOVAB	CLOSE_CODES,R5		; each CLOSE option on
+21$:	MOVZBL	(R5)+,R4
+	BEQL	90$
+	MULL3	#O_ENTRY,R4,R3
+	MOVAB	OPTIONS[R3],R3
+	BITB	#F_CLOSE,O_FLAGS(R3)
+	BEQL	29$
+	CMPB	O_BLOCK(R3),#B_FAB
+	BNEQ	29$
+	BSBW	VALUE
+	BLBC	R0,29$
+	TSTL	R1
+	BEQL	29$
+	BISL2	O_MASK(R3),FAB$L_FOP(R2)
+29$:	BRB	21$
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+	.END

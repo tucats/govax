@@ -6,7 +6,8 @@
    (PLI$_FXCSIZ), and FIXED_CONTROL_TO reading it back; PRINTER_FORMAT's
    control bytes, as TYPE shows them; SCALARVARYING writing a VARYING
    string's whole storage and reading it back, and the record read without
-   it; BLOCK_IO reading a file's block and writing one. */
+   it; BLOCK_IO reading a file's block, its 20 bytes not CHARACTER(512)'s
+   size and so ERROR (a block is a record), and writing one and reading it. */
 RECID: PROCEDURE OPTIONS(MAIN);
     DECLARE F FILE RECORD;
     DECLARE G FILE RECORD ENV(FIXED_CONTROL_SIZE(2));
@@ -92,7 +93,7 @@ L2: CLOSE FILE(G);
     CLOSE FILE(F);
 
     OPEN FILE(B) TITLE('RECID.DAT') INPUT;
-    RESUME = L3;   /* so an ERROR here goes on, not back to L2 */
+    RESUME = L3;   /* the block, 20 bytes: ERROR, and on from L3 */
     READ FILE(B) INTO(BLK);
     PUT SKIP LIST(SUBSTR(BLK, 3, 3), SUBSTR(BLK, 9, 3));
 L3: CLOSE FILE(B);

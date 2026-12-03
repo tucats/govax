@@ -1,0 +1,2901 @@
+	.TITLE	PCPOLY
+	.IDENT	/01/
+; TBT$ PLI: a traceback's lines and routines are the PL/I program's below
+;
+; Compiled by govax PL/I V0.0-0 on 2-DEC-2026 22:41:20.83
+; from DUA5:[PCALCSRC]PCPOLY.PLI;1
+; by the command PLI/G_FLOAT/MACRO=DUA5:[PCALC]PCPOLY.MAR/NOOBJECT PCPOLY
+; Optimized by /OPTIMIZE's passes: rotate, forward, linkage, forward, common subexpressions, loop invariants, forward, loop
+; invariants, forward, strength reduction, registers, peephole, branches
+;
+; Each line of the PL/I source appears once, as a comment, before the code of the
+; first statement on it, in the routine that code is in. Lines are numbered as the
+; listing numbers them, every line read counted; a line of a %INCLUDE file has the
+; depth it is included at before its number. A number and = mark more code of a
+; line shown before.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   LIMIT             FLOAT BINARY(53)        STATIC in $DATA          $$FILE.LIMIT
+;   SMALL             FLOAT BINARY(53)        STATIC in $DATA          $$FILE.SMALL
+;   LOG_LIMIT         FLOAT BINARY(53)        STATIC in $DATA          $$FILE.LOG_LIMIT
+;   LOG_SMALL         FLOAT BINARY(53)        STATIC in $DATA          $$FILE.LOG_SMALL
+;   PI                FLOAT BINARY(53)        STATIC in $DATA          $$FILE.PI
+;   E_VALUE           FLOAT BINARY(53)        STATIC in $DATA          $$FILE.E_VALUE
+;   EPS               FLOAT BINARY(53)        STATIC in $DATA          $$FILE.EPS
+;   WHOLE_LIMIT       FLOAT BINARY(53)        STATIC in $DATA          $$FILE.WHOLE_LIMIT
+;   PCMSG             structure of 354 bytes  EXTERNAL, section PCMSG  PCMSG.$BASE
+;     .CODE           FIXED BINARY(31)        +0
+;     .COLUMN         FIXED BINARY(31)        +4
+;     .INDENT         FIXED BINARY(31)        +8
+;     .OPEN_PROMPT    FIXED BINARY(31)        +12
+;     .SCREEN_OPEN    BIT(1)                  +16
+;     .LOG_OPEN       BIT(1)                  +17
+;     .LOG_PROMPT     BIT(1)                  +18
+;     .ARGUMENT       CHARACTER(199) VARYING  +19
+;     .PENDING        CHARACTER(132) VARYING  +220
+;   PCVAL             structure of 12 bytes   EXTERNAL, section PCVAL  PCVAL.$BASE
+;     .DIGITS         FIXED BINARY(31)        +0
+;     .NUMBER_FORMAT  FIXED BINARY(31)        +4
+;     .NUMBER_BASE    FIXED BINARY(31)        +8
+;   BLOCK_SIZE        FIXED BINARY(31)        STATIC in $DATA          $$FILE.BLOCK_SIZE
+;   PCARR             structure of 4 bytes    EXTERNAL, section PCARR  PCARR.$BASE
+;     .IN_USE         FIXED BINARY(31)        +0
+;   HUGE_G            FLOAT BINARY(53)        STATIC in $DATA          $$FILE.HUGE_G
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+$$FILE.LIMIT:				; LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XE43C7E57,^X759C8800	; G_floating 1.000000000000000E+300
+$$FILE.SMALL:				; SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6E1F01C5,^XF359C2F8	; G_floating 1.000000000000000E-300
+$$FILE.LOG_LIMIT:			; LOG_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X963440A5,^X7FB547F8	; G_floating 6.907755278982137E+02
+$$FILE.LOG_SMALL:			; LOG_SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X9634C0A5,^X7FB547F8	; G_floating -6.907755278982137E+02
+$$FILE.PI:				; PI, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X21FB4029,^X2D185444	; G_floating 3.141592653589793E+00
+$$FILE.E_VALUE:				; E_VALUE, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XBF0A4025,^X57698B14	; G_floating 2.718281828459045E+00
+$$FILE.EPS:				; EPS, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X00003CD0,^X00000000	; G_floating 2.220446049250313E-16
+$$FILE.WHOLE_LIMIT:			; WHOLE_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6BF5434C,^X00002634	; G_floating 4.000000000000000E+15
+$$FILE.BLOCK_SIZE:			; BLOCK_SIZE, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+$$FILE.HUGE_G:				; HUGE_G, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XAF5F7FFF,^X74798D19	; G_floating 8.900000000000000E+307
+
+	.PSECT	PCMSG,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCMSG.$BASE:				; PCMSG, structure of 354 bytes, EXTERNAL, section PCMSG
+	.LONG	0[2]
+	.LONG	7
+	.LONG	0
+	.BYTE	0[3]
+	.WORD	0
+	.BLKB	199
+	.WORD	0
+	.BLKB	132
+
+	.PSECT	PCVAL,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCVAL.$BASE:				; PCVAL, structure of 12 bytes, EXTERNAL, section PCVAL
+	.LONG	12
+	.LONG	1
+	.LONG	10
+
+	.PSECT	PCARR,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCARR.$BASE:				; PCARR, structure of 4 bytes, EXTERNAL, section PCARR
+	.LONG	0
+
+; Storage map for COEFFICIENTS, an external procedure: a frame of 40 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   COEFFICIENTS.$$RESULT
+;   $T1      a function's value, from R0:R1           -28(FP)  COEFFICIENTS.$T1
+;   $T2      a function's value, from R0:R1           -36(FP)  COEFFICIENTS.$T2
+;   $T3      a dummy argument                         -40(FP)  COEFFICIENTS.$T3
+;
+COEFFICIENTS.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+COEFFICIENTS.$T1 = -28			; $T1, a function's value, from R0:R1
+COEFFICIENTS.$T2 = -36			; $T2, a function's value, from R0:R1
+COEFFICIENTS.$T3 = -40			; $T3, a dummy argument
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* PCALC: polynomials, as vectors of their coefficients (fcalc's module
+;    2     FCPOLY).
+;    3
+;    4     A polynomial is a vector of its coefficients, the highest power's first:
+;    5     [1, -3, 2] is x^2 - 3x + 2. (MATLAB and Octave write them so, and poly
+;    6     and roots undo each other.) Three functions, in PCMATRIX's table:
+;    7
+;    8         roots(p)      the roots of p, a column (PCMATRIX sorts them)
+;    9         poly(r)       the polynomial whose roots are the elements of r, with
+;   10                       leading coefficient 1, a row
+;   11         polyval(p, x) p's value at x, at each element of x
+;   12
+;   13     The roots are found by the Durand-Kerner method (also called
+;   14     Weierstrass's method), which improves every root at once. For a
+;   15     polynomial with leading coefficient 1 and roots r1, ..., rn,
+;   16
+;   17         p(z) = (z - r1)(z - r2) ... (z - rn),
+;   18
+;   19     so if z1, ..., zn are guesses, rk is zk less p(zk) divided by the
+;   20     product of (zk - zj) over the other guesses j, exactly, when the other
+;   21     guesses are right. The method makes that step for each guess in turn,
+;   22     using the guesses already improved (as the Gauss-Seidel method for
+;   23     linear systems does), until no guess moves. Each simple root is then
+;   24     found to the machine's precision, quadratically; a root of multiplicity
+;   25     m only to about 1/m of the digits, which is all any method can promise,
+;   26     since a change of one in the last bit of a coefficient moves such a root
+;   27     that far. A step of Newton's method on each root (z less p(z)/p'(z))
+;   28     then polishes it, if it makes p(z) smaller.
+;   29
+;   30     The guesses start on a circle that holds every root, by Fujiwara's bound
+;   31     (every root of z^n + a1 z^(n-1) + ... + an lies within twice the largest
+;   32     of |a1|, |a2|^(1/2), ..., |an/2|^(1/n)), spread around it with an offset
+;   33     so no guess starts on a line of symmetry of the roots (where the
+;   34     iteration could stay, unable to leave the real axis for a complex pair).
+;   35
+;   36     Zero coefficients at the end are roots at zero, taken out first, so the
+;   37     roots of x^3 - x^2 are 0, 0, and 1 exactly. Every operation is guarded
+;   38     (PCVALUES' C_ADD, C_SUB, C_MUL, C_DIV), so nothing traps.
+;   39
+;   40     The coefficients are an array of CNUMs, 1 C(N) LIKE CNUM, made in a begin
+;   41     block once N is known, and passed to the procedures below, whose
+;   42     parameters 1 C(*) LIKE CNUM take an array of any size: its bounds come
+;   43     with it, in a descriptor, and HBOUND tells them. */
+;   44
+;   45  %INCLUDE 'PCKINDS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCKINDS.INC;1
+;1  46  /* PCALC, a scientific calculator: the limits and constants every part
+;1  47     shares. (fcalc's module FCKINDS.)
+;1  48
+;1  49     A note for readers new to VAX-11 PL/I, which the rest of PCALC's files
+;1  50     build on. A PL/I program is external procedures, compiled one file at a
+;1  51     time and linked together: PCALC is a file of external procedures for
+;1  52     each of fcalc's modules, PCxxxx.PLI, and an include file, PCxxxx.INC, of
+;1  53     what other files need from it: its constants, its structures'
+;1  54     templates, the ENTRY declarations of its procedures, and its EXTERNAL
+;1  55     variables. A file that uses another's procedures says so with
+;1  56     %INCLUDE 'PCxxxx.INC';, as a Fortran 90 unit says USE. PL/I has no
+;1  57     modules: the include file is how one file tells the compiler about
+;1  58     another's procedures, which it can't see.
+;1  59
+;1  60     %REPLACE name BY constant; makes a name stand for a constant wherever
+;1  61     it is written after, as a Fortran PARAMETER does. It suits whole
+;1  62     numbers. A floating constant is different: in PL/I a constant's
+;1  63     precision is its digits', so 1E300 is FLOAT DECIMAL(1) and
+;1  64     3.14159265358979323846264338328 FLOAT DECIMAL(30). Next to a FLOAT
+;1  65     BINARY(53) value, a constant is converted once, from its exact value, to
+;1  66     the variable's G_floating, and all is well; but two constants together
+;1  67     (PI / 2, 1E0 / 3E0) are computed at their own precision, F_floating for
+;1  68     1E0 / 3E0, before anything else sees them. So PCALC keeps its floating
+;1  69     constants in STATIC variables, each given its value once, here, and
+;1  70     never computes with constants alone. A constant must also fit its own
+;1  71     type's range: 1E300 is FLOAT DECIMAL(1), F_floating under /G_FLOAT,
+;1  72     whose range ends near 1E38, so a constant past that range is written
+;1  73     with eight or more digits, 1.0000000E300, which makes it G_floating.
+;1  74
+;1  75     PCALC is compiled /G_FLOAT, which makes FLOAT BINARY(53) G_floating, as
+;1  76     fcalc's REAL(KIND=RK) is under FORTRAN/G_FLOATING: 15 significant
+;1  77     digits and a range past 1E300. Every number PCALC keeps is complex, its
+;1  78     real and imaginary parts FLOAT BINARY(53) (PCVALUES.INC), and no value
+;1  79     it keeps is larger than LIMIT or, but for zero, smaller than SMALL, so
+;1  80     no operation it does goes near the machine's limits (PCVALUES.PLI). */
+;1  81
+;1  82  /* The longest line PCALC reads (as fcalc reads from a file), and the
+;1  83     longest name. */
+;1  84  %REPLACE LINE_LENGTH BY 199;
+;1  85  %REPLACE NAME_LENGTH BY 31;
+;1  86
+;1  87  /* The most significant digits a value is shown with. */
+;1  88  %REPLACE MAX_DIGITS BY 15;
+;1  89
+;1  90  /* STATIC gives each variable one place for the program's life, and
+;1  91     INITIAL its value there before the program starts: these are constants
+;1  92     in all but name. Each file that includes this one has its own copy. */
+;1  93  DECLARE
+;1  94      /* The largest and smallest magnitudes PCALC keeps. */
+;1  95      LIMIT FLOAT BINARY(53) STATIC INITIAL(1.0000000E300),
+;1  96      SMALL FLOAT BINARY(53) STATIC INITIAL(1.0000000E-300),
+;1  97
+;1  98      /* LOG(LIMIT) and LOG(SMALL): EXP of anything outside them is out of
+;1  99         range. */
+;1 100      LOG_LIMIT FLOAT BINARY(53) STATIC INITIAL(690.775527898213705205),
+;1 101      LOG_SMALL FLOAT BINARY(53) STATIC INITIAL(-690.775527898213705205),
+;1 102
+;1 103      /* More digits than G_floating holds: each is rounded to the nearest
+;1 104         value it has. */
+;1 105      PI FLOAT BINARY(53) STATIC INITIAL(3.14159265358979323846264338328),
+;1 106      E_VALUE FLOAT BINARY(53) STATIC INITIAL(2.71828182845904523536028747135),
+;1 107
+;1 108      /* The machine's epsilon, 2**-52: the difference between 1 and the next
+;1 109         larger G_floating number. (A constant has at most 34 digits; these
+;1 110         32 round to 2**-52 exactly.) */
+;1 111      EPS FLOAT BINARY(53) STATIC INITIAL(2.2204460492503130808472633361816E-16),
+;1 112
+;1 113      /* The largest whole number PCALC counts as one: below 2**52, where
+;1 114         every whole number is exact. */
+;1 115      WHOLE_LIMIT FLOAT BINARY(53) STATIC INITIAL(4.0E15);
+; Continuing DUA5:[PCALCSRC]PCPOLY.PLI;1
+;  116  %INCLUDE 'PCMESSAGES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCMESSAGES.INC;1
+;1 117  /* PCMESSAGES: output and messages (fcalc's module FCMESSAGES). Every line
+;1 118     PCALC writes goes through SAY. An error is a code, the column of the
+;1 119     line it is about, and a text it names, kept until it is reported. */
+;1 120
+;1 121  /* The message codes, an index into PCMESSAGES.PLI's table. */
+;1 122  %REPLACE E_BADCHAR BY 1;     %REPLACE E_BADNUMBER BY 2;   %REPLACE E_OPERAND BY 3;
+;1 123  %REPLACE E_RPAREN BY 4;      %REPLACE E_EXTRA BY 5;       %REPLACE E_UNDEFINED BY 6;
+;1 124  %REPLACE E_NOFUNC BY 7;      %REPLACE E_CONSTANT BY 8;    %REPLACE E_DIVZERO BY 9;
+;1 125  %REPLACE E_OVERFLOW BY 10;   %REPLACE E_DOMAIN BY 11;     %REPLACE E_NOTREAL BY 12;
+;1 126  %REPLACE E_TOODEEP BY 13;    %REPLACE E_LINELONG BY 14;   %REPLACE E_NAMELONG BY 15;
+;1 127  %REPLACE E_NOTWHOLE BY 16;   %REPLACE E_BADSET BY 17;     %REPLACE W_NOTDEF BY 18;
+;1 128  %REPLACE E_BADCMD BY 19;     %REPLACE E_NAMEREQ BY 20;    %REPLACE E_RESERVED BY 21;
+;1 129  %REPLACE E_ARGCOUNT BY 22;   %REPLACE E_BUILTIN BY 23;    %REPLACE E_RECURSION BY 24;
+;1 130  %REPLACE E_PARAMS BY 25;     %REPLACE E_DUPPARAM BY 26;   %REPLACE E_NOTCONFORM BY 27;
+;1 131  %REPLACE E_NOTSQUARE BY 28;  %REPLACE E_SINGULAR BY 29;   %REPLACE E_INDEX BY 30;
+;1 132  %REPLACE E_NOTSCALAR BY 31;  %REPLACE E_NOCONVERGE BY 32; %REPLACE E_BADRANGE BY 33;
+;1 133  %REPLACE E_TOOBIG BY 34;     %REPLACE E_RBRACKET BY 35;   %REPLACE E_NOTVECTOR BY 36;
+;1 134  %REPLACE E_KEYWORD BY 37;    %REPLACE E_NOROOT BY 38;     %REPLACE E_SAMESIGN BY 39;
+;1 135  %REPLACE W_INACCURATE BY 40; %REPLACE E_BADSTEP BY 41;    %REPLACE E_TOOMANY BY 42;
+;1 136  %REPLACE E_BADLIMITS BY 43;  %REPLACE E_NOPOINTS BY 44;   %REPLACE E_FILEREQ BY 45;
+;1 137  %REPLACE E_NOFILE BY 46;     %REPLACE E_FILEERR BY 47;    %REPLACE E_NESTING BY 48;
+;1 138  %REPLACE E_FILELOOP BY 49;   %REPLACE W_NOLOG BY 50;      %REPLACE I_INFILE BY 51;
+;1 139  %REPLACE E_NOHELP BY 52;
+;1 140
+;1 141  /* The longest record SAY writes. */
+;1 142  %REPLACE WIDTH BY 132;
+;1 143
+;1 144  /* PCMSG is the messages' state, one copy for the whole program: EXTERNAL
+;1 145     makes every file's declaration of the name the same storage, as a
+;1 146     Fortran module's variables are, and every declaration must give the same
+;1 147     INITIAL values, so it is declared in this one place. A member is
+;1 148     reached by a qualified name, PCMSG.CODE. VAX-11 PL/I has no PRIVATE: the
+;1 149     members only PCMESSAGES.PLI's procedures use are its own by convention.
+;1 150
+;1 151       CODE, COLUMN    the error waiting to be reported: its code (0 for
+;1 152                       none) and the column of the line it is about (0 for
+;1 153                       none); ARGUMENT is the text it names
+;1 154       INDENT          how far right of the line's start typed text begins:
+;1 155                       the prompt's width, so the pointer falls under it
+;1 156       OPEN_PROMPT     the length of the prompt SAY_MORE left open, 0 if none
+;1 157       SCREEN_OPEN     whether SCREEN has been opened
+;1 158       LOG_OPEN        whether a log is open (PCSTATE's LOG), and LOG_PROMPT
+;1 159                       whether a prompt is open in it
+;1 160       PENDING         a line SAY_PART is building */
+;1 161  DECLARE 1 PCMSG EXTERNAL,
+;1 162            2 CODE FIXED BINARY(31) INITIAL(0),
+;1 163            2 COLUMN FIXED BINARY(31) INITIAL(0),
+;1 164            2 INDENT FIXED BINARY(31) INITIAL(7),
+;1 165            2 OPEN_PROMPT FIXED BINARY(31) INITIAL(0),
+;1 166            2 SCREEN_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 167            2 LOG_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 168            2 LOG_PROMPT BIT(1) ALIGNED INITIAL('0'B),
+;1 169            2 ARGUMENT CHARACTER(LINE_LENGTH) VARYING INITIAL(''),
+;1 170            2 PENDING CHARACTER(WIDTH) VARYING INITIAL('');
+;1 171
+;1 172  /* SCREEN is PCALC's output, on SYS$OUTPUT; LOGFILE the log, a file of
+;1 173     lines. A FILE constant is EXTERNAL unless declared otherwise: every
+;1 174     file's SCREEN is the same file. SCREEN is a PRINT file, because PL/I
+;1 175     writes a print file on a terminal at the end of each PUT, an open line
+;1 176     too: a prompt shows before the READ that waits for the reply. (A print
+;1 177     file also has pages; PCMESSAGES's ON ENDPAGE keeps it from starting
+;1 178     new ones.) */
+;1 179  DECLARE SCREEN FILE PRINT, LOGFILE FILE STREAM OUTPUT;
+;1 180
+;1 181  DECLARE
+;1 182      SAY ENTRY(CHARACTER(*) VARYING),
+;1 183      SAY_MORE ENTRY(CHARACTER(*) VARYING),
+;1 184      SAY_PART ENTRY(CHARACTER(*) VARYING),
+;1 185      SAY_END ENTRY,
+;1 186      LOG_LINE ENTRY(CHARACTER(*) VARYING),
+;1 187      FAIL ENTRY(FIXED BINARY(31), FIXED BINARY(31)),
+;1 188      FAIL_TEXT ENTRY(FIXED BINARY(31), FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 189      FAILED ENTRY RETURNS(BIT(1) ALIGNED),
+;1 190      ERROR_IS_WARNING ENTRY RETURNS(BIT(1) ALIGNED),
+;1 191      ERROR_CODE ENTRY RETURNS(FIXED BINARY(31)),
+;1 192      ERROR_IDENT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(10) VARYING),
+;1 193      CLEAR_ERROR ENTRY,
+;1 194      REPORT ENTRY,
+;1 195      REPORT_SHOWN ENTRY(CHARACTER(*) VARYING),
+;1 196      ALSO ENTRY(FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 197      HELP_LINE ENTRY(CHARACTER(*)) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCPOLY.PLI;1
+;  198  %INCLUDE 'PCVALUES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCVALUES.INC;1
+;1 199  /* PCVALUES: values and their arithmetic (fcalc's module FCVALUES). A VALUE
+;1 200     is a complex number and an error code. */
+;1 201
+;1 202  /* CNUM is a complex number: its real and imaginary parts. VAX-11 PL/I has
+;1 203     COMPLEX data, but PCALC, as fcalc does, works on the parts itself, with
+;1 204     guards against overflow, so a complex number is a structure of two
+;1 205     FLOAT BINARY(53) members. BASED makes this declaration a template: it
+;1 206     has no storage of its own, and other declarations copy its members with
+;1 207     LIKE, as DECLARE 1 Z LIKE CNUM; does.
+;1 208
+;1 209     VALUE is a CNUM, Z, and ERR, 0 or the code of the error that made it.
+;1 210     An operation that fails gives a value with its error set, and an
+;1 211     operation on such a value passes the error on, so the evaluator need
+;1 212     only look at the last value it gets. A PL/I function returns only a
+;1 213     scalar, so a procedure that makes a VALUE takes the variable to put it
+;1 214     in as its last argument: CALL V_ADD(A, B, R) is fcalc's R = A + B. */
+;1 215  DECLARE 1 CNUM BASED,
+;1 216            2 RE FLOAT BINARY(53),
+;1 217            2 IM FLOAT BINARY(53);
+;1 218
+;1 219  DECLARE 1 VALUE BASED,
+;1 220            2 Z,
+;1 221              3 RE FLOAT BINARY(53),
+;1 222              3 IM FLOAT BINARY(53),
+;1 223            2 ERR FIXED BINARY(31);
+;1 224
+;1 225  /* An ENTRY declaration describes a structure parameter with a descriptor
+;1 226     for each name, level numbers and no names. Written out each time, a
+;1 227     VALUE's would fill pages, so the preprocessor holds the text:
+;1 228     %DECLARE makes CNUM_D a preprocessor variable, and from then on the
+;1 229     compiler sees its value wherever the name is written. */
+;1 230  %DECLARE (CNUM_D, VALUE_D) CHARACTER;
+;1 231  %CNUM_D = '1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)';
+;1 232  %VALUE_D = '1, 2, 3 FLOAT BINARY(53), 3 FLOAT BINARY(53), 2 FIXED BINARY(31)';
+;1 233
+;1 234  /* How a value is shown: SET FORMAT's choices, and the state. */
+;1 235  %REPLACE F_AUTO BY 1;
+;1 236  %REPLACE F_FIXED BY 2;
+;1 237  %REPLACE F_SCIENTIFIC BY 3;
+;1 238  %REPLACE F_ENGINEERING BY 4;
+;1 239
+;1 240  /* PCVAL is the display's settings: DIGITS, the significant digits a value
+;1 241     is shown with (SET DIGITS), or under FIXED the places after the point;
+;1 242     NUMBER_FORMAT (SET FORMAT); and NUMBER_BASE, the base a whole number is
+;1 243     shown in (SET BASE): 10, 16, 8, or 2. */
+;1 244  DECLARE 1 PCVAL EXTERNAL,
+;1 245            2 DIGITS FIXED BINARY(31) INITIAL(12),
+;1 246            2 NUMBER_FORMAT FIXED BINARY(31) INITIAL(1),
+;1 247            2 NUMBER_BASE FIXED BINARY(31) INITIAL(10);
+;1 248
+;1 249  DECLARE
+;1 250      REAL_VALUE ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 251      COMPLEX_VALUE ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), VALUE_D),
+;1 252      ERROR_VALUE ENTRY(FIXED BINARY(31), VALUE_D),
+;1 253      CLEAN ENTRY(CNUM_D, VALUE_D),
+;1 254      LOGICAL_VALUE ENTRY(BIT(1) ALIGNED, VALUE_D),
+;1 255      IS_REAL ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 256      IS_WHOLE ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 257      TRUTH ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 258      R_ADD ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 259      R_MUL ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 260      R_DIV ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 261      IS_ZERO ENTRY(CNUM_D) RETURNS(BIT(1) ALIGNED),
+;1 262      C_ABS ENTRY(CNUM_D) RETURNS(FLOAT BINARY(53)),
+;1 263      C_ADD ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 264      C_SUB ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 265      C_MUL ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 266      C_DIV ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 267      V_NEG ENTRY(VALUE_D, VALUE_D),
+;1 268      V_ADD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 269      V_SUB ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 270      V_MUL ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 271      V_DIV ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 272      V_POWER ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 273      EXP_REAL ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 274      EXP_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 275      LOG_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 276      ANGLE_OF ENTRY(FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(FLOAT BINARY(53)),
+;1 277      V_ABS ENTRY(VALUE_D, VALUE_D),
+;1 278      V_MOD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 279      V_FACTORIAL ENTRY(VALUE_D, VALUE_D),
+;1 280      V_COMPARE ENTRY(VALUE_D, VALUE_D, FIXED BINARY(31), VALUE_D),
+;1 281      NEAR_TO ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(BIT(1) ALIGNED),
+;1 282      FORMAT_REAL ENTRY(FLOAT BINARY(53)) RETURNS(CHARACTER(32) VARYING),
+;1 283      FORMAT_VALUE ENTRY(VALUE_D) RETURNS(CHARACTER(120) VARYING),
+;1 284      FORMAT_BESIDE ENTRY(VALUE_D, FLOAT BINARY(53)) RETURNS(CHARACTER(120) VARYING),
+;1 285      SCIENTIFIC_TEXT ENTRY(FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(CHARACTER(32) VARYING),
+;1 286      EXPONENT_TEXT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(6) VARYING),
+;1 287      TO_INTEGER ENTRY(CHARACTER(*) VARYING) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCPOLY.PLI;1
+;  288  %INCLUDE 'PCARRAYS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCARRAYS.INC;1
+;1 289  /* PCARRAYS: quantities, the values the evaluator deals in: a scalar, or a
+;1 290     vector or matrix of complex numbers (fcalc's module FCARRAYS). */
+;1 291
+;1 292  /* A QUANTITY is a VALUE, S, when it is a scalar, and an array of ROWS by
+;1 293     COLS complex elements when it is not; a vector is an array with one row
+;1 294     or one column. An array has at least two elements: an operation whose
+;1 295     result would have one gives a scalar instead.
+;1 296
+;1 297     The elements live in storage of their own, a BLOCK, which E points to:
+;1 298     a POINTER is an address, and P->BLOCK is the BLOCK at the address P
+;1 299     holds. BLOCK is a self-defining structure: CELL's bound is written
+;1 300     N REFER(COUNT), so ALLOCATE BLOCK makes BLOCK_SIZE cells and stores that
+;1 301     number in COUNT, and from then on the block has COUNT cells, wherever it
+;1 302     is reached from. A quantity's elements are its block's cells in
+;1 303     Fortran's order, down each column in turn, as fcalc's are: element
+;1 304     (I, J) is cell (J - 1) * ROWS + I, so a single index, RESHAPE, and SAVE
+;1 305     count them as fcalc does. Each cell is a CNUM's shape, so PCVALUES's
+;1 306     C_ADD and the rest take one as it is: P->BLOCK.CELL(K). A scalar's E is
+;1 307     NULL(), PL/I's null pointer.
+;1 308
+;1 309     LIKE copies VALUE's members into S, as they are, one level down. */
+;1 310  DECLARE 1 QUANTITY BASED,
+;1 311            2 ROWS FIXED BINARY(31),
+;1 312            2 COLS FIXED BINARY(31),
+;1 313            2 S LIKE VALUE,
+;1 314            2 E POINTER;
+;1 315
+;1 316  DECLARE 1 BLOCK BASED,
+;1 317            2 COUNT FIXED BINARY(31),
+;1 318            2 CELL(BLOCK_SIZE REFER(COUNT)),
+;1 319              3 RE FLOAT BINARY(53),
+;1 320              3 IM FLOAT BINARY(53);
+;1 321
+;1 322  /* BLOCK_SIZE is the cells ALLOCATE BLOCK makes: set just before it. */
+;1 323  DECLARE BLOCK_SIZE FIXED BINARY(31) STATIC INITIAL(0);
+;1 324
+;1 325  %DECLARE QUANTITY_D CHARACTER;
+;1 326  %QUANTITY_D = '1, 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2, ' ||
+;1 327      '3, 4 FLOAT BINARY(53), 4 FLOAT BINARY(53), 3 FIXED BINARY(31), 2 POINTER';
+;1 328
+;1 329  /* The most elements an array may have. */
+;1 330  %REPLACE MAX_ELEMENTS BY 10000;
+;1 331
+;1 332  /* PCARR.IN_USE is the arrays made and not yet released: SHOW MEMORY
+;1 333     reports it. */
+;1 334  DECLARE 1 PCARR EXTERNAL,
+;1 335            2 IN_USE FIXED BINARY(31) INITIAL(0);
+;1 336
+;1 337  DECLARE
+;1 338      SCALAR_QUANTITY ENTRY(VALUE_D, QUANTITY_D),
+;1 339      REAL_QUANTITY ENTRY(FLOAT BINARY(53), QUANTITY_D),
+;1 340      FAILURE ENTRY(FIXED BINARY(31), QUANTITY_D),
+;1 341      NEW_ARRAY ENTRY(FIXED BINARY(31), FIXED BINARY(31), QUANTITY_D),
+;1 342      FINISH_ARRAY ENTRY(QUANTITY_D),
+;1 343      RELEASE ENTRY(QUANTITY_D),
+;1 344      DUPLICATE ENTRY(QUANTITY_D, QUANTITY_D),
+;1 345      ARRAYS_IN_USE ENTRY RETURNS(FIXED BINARY(31)),
+;1 346      IS_ARRAY ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 347      IS_VECTOR ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 348      NUMEL ENTRY(QUANTITY_D) RETURNS(FIXED BINARY(31)),
+;1 349      SAME_SHAPE ENTRY(QUANTITY_D, QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 350      QUANTITY_ERROR ENTRY(QUANTITY_D) RETURNS(FIXED BINARY(31)),
+;1 351      QUANTITY_TRUTH ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 352      ELEMENT ENTRY(QUANTITY_D, FIXED BINARY(31), FIXED BINARY(31), VALUE_D),
+;1 353      ELEMENT_AT ENTRY(QUANTITY_D, FIXED BINARY(31), VALUE_D),
+;1 354      LARGEST_MAGNITUDE ENTRY(QUANTITY_D) RETURNS(FLOAT BINARY(53)),
+;1 355      SHOW_QUANTITY ENTRY(QUANTITY_D, CHARACTER(*) VARYING),
+;1 356      LIST_QUANTITY ENTRY(CHARACTER(*) VARYING, QUANTITY_D);
+; Continuing DUA5:[PCALCSRC]PCPOLY.PLI;1
+;  357  %INCLUDE 'PCPOLY.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCPOLY.INC;1
+;1 358  /* PCPOLY: polynomials, as vectors of their coefficients (fcalc's module
+;1 359     FCPOLY): roots, poly, and polyval, in PCMATRIX's table. */
+;1 360  DECLARE
+;1 361      POLYNOMIAL_ROOTS ENTRY(QUANTITY_D, QUANTITY_D),
+;1 362      POLYNOMIAL_OF ENTRY(QUANTITY_D, QUANTITY_D),
+;1 363      POLYNOMIAL_VALUE ENTRY(QUANTITY_D, QUANTITY_D, QUANTITY_D);
+; Continuing DUA5:[PCALCSRC]PCPOLY.PLI;1
+;  364
+;  365  /* How many sweeps the iteration may make, and how many in a row may fail
+;  366     to improve on its best before it stops. */
+;  367  %REPLACE SWEEP_LIMIT BY 500;
+;  368  %REPLACE STALE_LIMIT BY 20;
+;  369
+;  370  /* Larger than any step the iteration could take: about G_floating's
+;  371     largest number, as fcalc's HUGE(1.0_RK). */
+;  372  DECLARE HUGE_G FLOAT BINARY(53) STATIC INITIAL(8.9000000E307);
+;  373
+;  374  /* COEFFICIENTS: Q, a vector or a scalar, may be a polynomial's
+;  375     coefficients, and N is their count; NOTVECTOR in BAD for a matrix. */
+;  376  COEFFICIENTS: PROCEDURE(Q, N, BAD) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	COEFFICIENTS,^M<IV,DV>
+	SUBL2	#40,SP			; the frame
+;  377      DECLARE (1 Q, 1 BAD) LIKE QUANTITY, N FIXED BINARY(31);
+;  378
+;  379      IF IS_ARRAY(Q) & ^IS_VECTOR(Q) THEN DO;
+	PUSHAB	@4(AP)
+	CALLS	#1,G^IS_ARRAY
+	MOVQ	R0,COEFFICIENTS.$T1(FP)	; the function's value
+	BBC	#0,COEFFICIENTS.$T1(FP),COEFFICIENTS.$1
+	PUSHAB	@4(AP)
+	CALLS	#1,G^IS_VECTOR
+	MOVQ	R0,COEFFICIENTS.$T2(FP)	; the function's value
+	BBS	#0,COEFFICIENTS.$T2(FP),COEFFICIENTS.$1
+;  380          CALL FAILURE(E_NOTVECTOR, BAD);
+	MOVL	#36,COEFFICIENTS.$T3(FP)
+	PUSHAB	@12(AP)
+	PUSHAB	COEFFICIENTS.$T3(FP)
+	CALLS	#2,G^FAILURE
+;  381          RETURN('0'B);
+	BICB2	#1,COEFFICIENTS.$$RESULT(FP)
+	MOVQ	COEFFICIENTS.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+COEFFICIENTS.$1:			; after the IF
+;  382      END;
+;  383      N = NUMEL(Q);
+	PUSHAB	@4(AP)
+	CALLS	#1,G^NUMEL
+	MOVQ	R0,COEFFICIENTS.$T1(FP)	; the function's value
+	MOVL	COEFFICIENTS.$T1(FP),@8(AP)
+;  384      RETURN('1'B);
+	BISB2	#1,COEFFICIENTS.$$RESULT(FP)
+	MOVQ	COEFFICIENTS.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for FILL, an external procedure: a frame of 48 bytes below FP
+;   V        structure of 20 bytes                                        -20(FP)  FILL.V
+;     .Z     structure                                                    +0
+;       .RE  FLOAT BINARY(53)                                             +0
+;       .IM  FLOAT BINARY(53)                                             +8
+;     .ERR   FIXED BINARY(31)                                             +16
+;   K        FIXED BINARY(31)                                             -24(FP)  FILL.K
+;   C        the address of (*) structure of 16 bytes                     -32(FP)  FILL.C
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   $E3      the descriptor's address of C                                -36(FP)  FILL.$E3
+;   $E4      the address of element (0, ...) of C                         -40(FP)  FILL.$E4
+;   $E5      a stride of C, in elements                                   -44(FP)  FILL.$E5
+;   $E6      a controlled DO's start, limit, or step                      -48(FP)  FILL.$E6
+;   $E4      the address of element (0, ...) of C, kept in a register     R6
+;   $E6      a controlled DO's start, limit, or step, kept in a register  R7
+;
+FILL.V = -20				; V, structure of 20 bytes
+FILL.K = -24				; K, FIXED BINARY(31)
+FILL.C = -32				; C, the address of (*) structure of 16 bytes
+FILL.$E3 = -36				; $E3, the descriptor's address of C
+FILL.$E4 = -40				; $E4, the address of element (0, ...) of C
+FILL.$E5 = -44				; $E5, a stride of C, in elements
+FILL.$E6 = -48				; $E6, a controlled DO's start, limit, or step
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  385  END COEFFICIENTS;
+;  386
+;  387  /* FILL puts Q's elements in C. */
+;  388  FILL: PROCEDURE(Q, C);
+	.ENTRY	FILL,^M<IV,DV,R6,R7>
+	SUBL2	#48,SP			; the frame
+	MOVL	8(AP),FILL.$E3(FP)
+	MOVL	FILL.$E3(FP),R0
+	MOVL	4(R0),FILL.C(FP)
+	MOVL	FILL.$E3(FP),R0
+	MOVL	16(R0),R6
+;  389      DECLARE 1 Q LIKE QUANTITY, 1 C(*) LIKE CNUM;
+;  390      DECLARE 1 V LIKE VALUE, K FIXED BINARY(31);
+;  391
+;  392      DO K = 1 TO HBOUND(C, 1);
+	MOVL	FILL.$E3(FP),R0
+	MOVL	28(R0),R7
+	MOVL	#1,FILL.K(FP)
+	CMPL	#1,R7
+	BGTR	FILL.$1
+FILL.$2:				; DO's body
+;  393          CALL ELEMENT_AT(Q, K, V);
+	PUSHAB	FILL.V(FP)
+	PUSHAB	FILL.K(FP)
+	PUSHAB	@4(AP)
+	CALLS	#3,G^ELEMENT_AT
+;  394          C(K).RE = V.Z.RE;
+	MULL3	FILL.K(FP),#1,R0
+	MULL2	#16,R0
+	MOVAB	(R6)[R0],R0
+	MOVG	FILL.V(FP),(R0)
+;  395          C(K).IM = V.Z.IM;
+	MULL3	FILL.K(FP),#1,R0
+	MULL2	#16,R0
+	ADDL2	#8,R0
+	MOVAB	(R6)[R0],R0
+	MOVG	FILL.V+8(FP),(R0)
+;  396      END;
+	AOBLEQ	R7,FILL.K(FP),FILL.$2
+FILL.$1:				; after the DO
+;  397  END FILL;
+	MOVL	#1,R0
+	RET
+
+; Storage map for POLYNOMIAL_ROOTS, an external procedure: a frame of 68 bytes below FP
+;   N          FIXED BINARY(31)                      -4(FP)   POLYNOMIAL_ROOTS.N
+;   FIRST      FIXED BINARY(31)                      -8(FP)   POLYNOMIAL_ROOTS.FIRST
+;   LAST       FIXED BINARY(31)                      -12(FP)  POLYNOMIAL_ROOTS.LAST
+;   ERR        FIXED BINARY(31)                      -16(FP)  POLYNOMIAL_ROOTS.ERR
+;   Q          structure of 32 bytes                 -48(FP)  POLYNOMIAL_ROOTS.Q
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   P          the address of structure of 32 bytes  -52(FP)  POLYNOMIAL_ROOTS.P
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   R          the address of structure of 32 bytes  -56(FP)  POLYNOMIAL_ROOTS.R
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   $T1        a function's value, from R0:R1        -64(FP)  POLYNOMIAL_ROOTS.$T1
+;   $T2        a begin block's ending                -68(FP)  POLYNOMIAL_ROOTS.$T2
+;
+POLYNOMIAL_ROOTS.N = -4			; N, FIXED BINARY(31)
+POLYNOMIAL_ROOTS.FIRST = -8		; FIRST, FIXED BINARY(31)
+POLYNOMIAL_ROOTS.LAST = -12		; LAST, FIXED BINARY(31)
+POLYNOMIAL_ROOTS.ERR = -16		; ERR, FIXED BINARY(31)
+POLYNOMIAL_ROOTS.Q = -48		; Q, structure of 32 bytes
+POLYNOMIAL_ROOTS.P = -52		; P, the address of structure of 32 bytes
+POLYNOMIAL_ROOTS.R = -56		; R, the address of structure of 32 bytes
+POLYNOMIAL_ROOTS.$T1 = -64		; $T1, a function's value, from R0:R1
+POLYNOMIAL_ROOTS.$T2 = -68		; $T2, a begin block's ending
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  398
+;  399  /* ------------------------------------------------------------------
+;  400     Roots. */
+;  401
+;  402  /* POLYNOMIAL_ROOTS is roots(p): a column of P's roots, or a scalar for
+;  403     one. DOMAIN if P has no roots (it is a constant, or all zero). */
+;  404  POLYNOMIAL_ROOTS: PROCEDURE(P, R);
+	.ENTRY	POLYNOMIAL_ROOTS,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#68,SP			; the frame
+	MOVL	4(AP),POLYNOMIAL_ROOTS.P(FP)
+	MOVL	8(AP),POLYNOMIAL_ROOTS.R(FP)
+;  405      DECLARE (1 P, 1 R) LIKE QUANTITY;
+;  406      DECLARE (N, FIRST, LAST, ERR) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+;  407
+;  408      IF ^COEFFICIENTS(P, N, Q) THEN DO;
+	PUSHAB	POLYNOMIAL_ROOTS.Q(FP)
+	PUSHAB	POLYNOMIAL_ROOTS.N(FP)
+	PUSHAB	@POLYNOMIAL_ROOTS.P(FP)
+	CALLS	#3,G^COEFFICIENTS
+	MOVQ	R0,POLYNOMIAL_ROOTS.$T1(FP) ; the function's value
+	BBS	#0,POLYNOMIAL_ROOTS.$T1(FP),POLYNOMIAL_ROOTS.$1
+;  409          R = Q;
+	MOVC3	#32,POLYNOMIAL_ROOTS.Q(FP),@POLYNOMIAL_ROOTS.R(FP)
+;  410          RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_ROOTS.$1:			; after the IF
+;  411      END;
+;  412
+;  413      BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^POLYNOMIAL_ROOTS.BEGIN$413
+	MOVL	R0,POLYNOMIAL_ROOTS.$T2(FP)
+	CMPL	POLYNOMIAL_ROOTS.$T2(FP),#1
+	BNEQ	POLYNOMIAL_ROOTS.$2
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_ROOTS.$2:			; after the begin block
+;  447  END POLYNOMIAL_ROOTS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for POLYNOMIAL_ROOTS.BEGIN$413, a begin block: a frame of 68 bytes below FP
+;   C      (1:N) structure of 16 bytes             -4(FP)   POLYNOMIAL_ROOTS.BEGIN$413.C
+;     .RE  FLOAT BINARY(53)                        +0
+;     .IM  FLOAT BINARY(53)                        +8
+;   K      FIXED BINARY(31)                        -8(FP)   POLYNOMIAL_ROOTS.BEGIN$413.K
+;   $LINK  the static link, the parent block's FP  -12(FP)  POLYNOMIAL_ROOTS.BEGIN$413.$N1
+;   $E2    the class A descriptor of C             -44(FP)  POLYNOMIAL_ROOTS.BEGIN$413.$E2
+;   $E3    the count of C's elements               -48(FP)  POLYNOMIAL_ROOTS.BEGIN$413.$E3
+;   $E4    the address of element (0, ...) of C    -52(FP)  POLYNOMIAL_ROOTS.BEGIN$413.$E4
+;   $E5    a stride of C, in elements              -56(FP)  POLYNOMIAL_ROOTS.BEGIN$413.$E5
+;   $T1    a function's value, from R0:R1          -64(FP)  POLYNOMIAL_ROOTS.BEGIN$413.$T1
+;   $T2    a dummy argument                        -68(FP)  POLYNOMIAL_ROOTS.BEGIN$413.$T2
+;
+POLYNOMIAL_ROOTS.BEGIN$413.C = -4	; C, (1:N) structure of 16 bytes
+POLYNOMIAL_ROOTS.BEGIN$413.K = -8	; K, FIXED BINARY(31)
+POLYNOMIAL_ROOTS.BEGIN$413.$N1 = -12	; $LINK, the static link, the parent block's FP
+POLYNOMIAL_ROOTS.BEGIN$413.$E2 = -44	; $E2, the class A descriptor of C
+POLYNOMIAL_ROOTS.BEGIN$413.$E3 = -48	; $E3, the count of C's elements
+POLYNOMIAL_ROOTS.BEGIN$413.$E4 = -52	; $E4, the address of element (0, ...) of C
+POLYNOMIAL_ROOTS.BEGIN$413.$E5 = -56	; $E5, a stride of C, in elements
+POLYNOMIAL_ROOTS.BEGIN$413.$T1 = -64	; $T1, a function's value, from R0:R1
+POLYNOMIAL_ROOTS.BEGIN$413.$T2 = -68	; $T2, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+POLYNOMIAL_ROOTS.BEGIN$413.$K1:		; a descriptor's prototype
+	.WORD	16			; length
+	.BYTE	DSC$K_DTYPE_Z,DSC$K_CLASS_A
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,^XC0,1		; scale, digits, coefficients and bounds, dimensions
+	.LONG	0			; the array's bytes
+	.LONG	0			; A0, element (0, ...)'s address: set at each use
+	.LONG	1			; a multiplier: the dimension's extent
+	.LONG	0,0			; the dimension's bounds
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  413=
+	.ENTRY	POLYNOMIAL_ROOTS.BEGIN$413,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#68,SP			; the frame
+	MOVL	R1,POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP)
+	MOVC3	#32,POLYNOMIAL_ROOTS.BEGIN$413.$K1,POLYNOMIAL_ROOTS.BEGIN$413.$E2(FP)
+	MOVL	#1,POLYNOMIAL_ROOTS.BEGIN$413.$E2+24(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.N(R0),POLYNOMIAL_ROOTS.BEGIN$413.$E2+28(FP)
+	SUBL3	POLYNOMIAL_ROOTS.BEGIN$413.$E2+24(FP),POLYNOMIAL_ROOTS.BEGIN$413.$E2+28(FP),R0
+	ADDL3	R0,#1,POLYNOMIAL_ROOTS.BEGIN$413.$E2+20(FP)
+	TSTL	POLYNOMIAL_ROOTS.BEGIN$413.$E2+20(FP)
+	BGEQ	POLYNOMIAL_ROOTS.BEGIN$413.$9
+	CLRL	POLYNOMIAL_ROOTS.BEGIN$413.$E2+20(FP)
+POLYNOMIAL_ROOTS.BEGIN$413.$9:
+	MOVL	#1,POLYNOMIAL_ROOTS.BEGIN$413.$E5(FP)
+	MULL3	#1,POLYNOMIAL_ROOTS.BEGIN$413.$E2+20(FP),R0
+	MULL3	R0,#16,POLYNOMIAL_ROOTS.BEGIN$413.$E2+12(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$E2+12(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,POLYNOMIAL_ROOTS.BEGIN$413.C(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.C(FP),POLYNOMIAL_ROOTS.BEGIN$413.$E2+4(FP)
+	MULL3	POLYNOMIAL_ROOTS.BEGIN$413.$E2+24(FP),#1,R0
+	MULL2	#16,R0
+	SUBL3	R0,POLYNOMIAL_ROOTS.BEGIN$413.C(FP),POLYNOMIAL_ROOTS.BEGIN$413.$E2+16(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$E2+16(FP),POLYNOMIAL_ROOTS.BEGIN$413.$E4(FP)
+;  414          DECLARE 1 C(N) LIKE CNUM, K FIXED BINARY(31);
+;  415
+;  416          CALL FILL(P, C);
+	PUSHAB	POLYNOMIAL_ROOTS.BEGIN$413.$E2(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	PUSHAB	@POLYNOMIAL_ROOTS.P(R0)
+	CALLS	#2,G^FILL
+;  417
+;  418          /* FIRST is the first coefficient not 0, LAST the last: the zeros
+;  419             before FIRST don't count, and those after LAST are roots at 0. */
+;  420          FIRST = 1;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	#1,POLYNOMIAL_ROOTS.FIRST(R0)
+;  421          DO WHILE (FIRST <= N);
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	CMPL	POLYNOMIAL_ROOTS.FIRST(R0),POLYNOMIAL_ROOTS.N(R1)
+	BGTR	POLYNOMIAL_ROOTS.BEGIN$413.$1
+POLYNOMIAL_ROOTS.BEGIN$413.$3:		; DO's body
+;  422              IF ^IS_ZERO(C(FIRST)) THEN LEAVE;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MULL3	POLYNOMIAL_ROOTS.FIRST(R0),POLYNOMIAL_ROOTS.BEGIN$413.$E5(FP),R0
+	MULL2	#16,R0
+	PUSHAB	@POLYNOMIAL_ROOTS.BEGIN$413.$E4(FP)[R0]
+	CALLS	#1,G^IS_ZERO
+	MOVQ	R0,POLYNOMIAL_ROOTS.BEGIN$413.$T1(FP) ; the function's value
+	BBC	#0,POLYNOMIAL_ROOTS.BEGIN$413.$T1(FP),POLYNOMIAL_ROOTS.BEGIN$413.$1
+;  423              FIRST = FIRST + 1;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	ADDL3	POLYNOMIAL_ROOTS.FIRST(R1),#1,POLYNOMIAL_ROOTS.FIRST(R0)
+;  424          END;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	CMPL	POLYNOMIAL_ROOTS.FIRST(R0),POLYNOMIAL_ROOTS.N(R1)
+	BLEQ	POLYNOMIAL_ROOTS.BEGIN$413.$3
+POLYNOMIAL_ROOTS.BEGIN$413.$1:		; after the DO
+;  425          LAST = N;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	MOVL	POLYNOMIAL_ROOTS.N(R1),POLYNOMIAL_ROOTS.LAST(R0)
+;  426          DO WHILE (LAST > FIRST);
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	CMPL	POLYNOMIAL_ROOTS.LAST(R0),POLYNOMIAL_ROOTS.FIRST(R1)
+	BLEQ	POLYNOMIAL_ROOTS.BEGIN$413.$4
+POLYNOMIAL_ROOTS.BEGIN$413.$6:		; DO's body
+;  427              IF ^IS_ZERO(C(LAST)) THEN LEAVE;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MULL3	POLYNOMIAL_ROOTS.LAST(R0),POLYNOMIAL_ROOTS.BEGIN$413.$E5(FP),R0
+	MULL2	#16,R0
+	PUSHAB	@POLYNOMIAL_ROOTS.BEGIN$413.$E4(FP)[R0]
+	CALLS	#1,G^IS_ZERO
+	MOVQ	R0,POLYNOMIAL_ROOTS.BEGIN$413.$T1(FP) ; the function's value
+	BBC	#0,POLYNOMIAL_ROOTS.BEGIN$413.$T1(FP),POLYNOMIAL_ROOTS.BEGIN$413.$4
+;  428              LAST = LAST - 1;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	SUBL3	#1,POLYNOMIAL_ROOTS.LAST(R1),POLYNOMIAL_ROOTS.LAST(R0)
+;  429          END;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	CMPL	POLYNOMIAL_ROOTS.LAST(R0),POLYNOMIAL_ROOTS.FIRST(R1)
+	BGTR	POLYNOMIAL_ROOTS.BEGIN$413.$6
+POLYNOMIAL_ROOTS.BEGIN$413.$4:		; after the DO
+;  430          IF FIRST >= N THEN DO;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R1
+	CMPL	POLYNOMIAL_ROOTS.FIRST(R0),POLYNOMIAL_ROOTS.N(R1)
+	BLSS	POLYNOMIAL_ROOTS.BEGIN$413.$7
+;  431              /* A constant, or every coefficient 0. */
+;  432              CALL FAILURE(E_DOMAIN, R);
+	MOVL	#11,POLYNOMIAL_ROOTS.BEGIN$413.$T2(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(FP),R0
+	PUSHAB	@POLYNOMIAL_ROOTS.R(R0)
+	PUSHAB	POLYNOMIAL_ROOTS.BEGIN$413.$T2(FP)
+	CALLS	#2,G^FAILURE
+;  433              RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_ROOTS.BEGIN$413.$7:		; after the IF
+;  434          END;
+;  435
+;  436          /* The coefficients from FIRST to LAST, an array of their own. */
+;  437          BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^POLYNOMIAL_ROOTS.BEGIN$.$R437C9
+	MOVL	R0,POLYNOMIAL_ROOTS.BEGIN$413.$T2(FP)
+	CMPL	POLYNOMIAL_ROOTS.BEGIN$413.$T2(FP),#1
+	BNEQ	POLYNOMIAL_ROOTS.BEGIN$413.$8
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_ROOTS.BEGIN$413.$8:		; after the begin block
+;  446      END;
+	CLRL	R0
+	RET
+
+; Storage map for POLYNOMIAL_ROOTS.BEGIN$.$R437C9, a begin block: a frame of 68 bytes below FP
+;   A      (1:((LAST - FIRST) + 1)) structure of 16 bytes               -4(FP)   POLYNOMIAL_ROOTS.BEGIN$.$R4.$N9
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   $LINK  the static link, the parent block's FP                       -8(FP)   POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4
+;   $E2    the class A descriptor of A                                  -40(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6
+;   $E3    the count of A's elements                                    -44(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R.$N13
+;   $E4    the address of element (0, ...) of A                         -48(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R.$N14
+;   $E5    a stride of A, in elements                                   -52(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R.$N15
+;   $E6    a controlled DO's start, limit, or step                      -56(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R.$N16
+;   $E7    a controlled DO's start, limit, or step                      -60(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R.$N17
+;   $T1    a dummy argument                                             -64(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R.$N12
+;   $T2    a value for a statement                                      -68(FP)  POLYNOMIAL_ROOTS.BEGIN$.$R.$N18
+;   $E7    a controlled DO's start, limit, or step, kept in a register  R6
+;   $E4    the address of element (0, ...) of A, kept in a register     R7
+;
+POLYNOMIAL_ROOTS.BEGIN$.$R4.$N9 = -4	; A, (1:((LAST - FIRST) + 1)) structure of 16 bytes
+POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4 = -8	; $LINK, the static link, the parent block's FP
+POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6 = -40	; $E2, the class A descriptor of A
+POLYNOMIAL_ROOTS.BEGIN$.$R.$N13 = -44	; $E3, the count of A's elements
+POLYNOMIAL_ROOTS.BEGIN$.$R.$N14 = -48	; $E4, the address of element (0, ...) of A
+POLYNOMIAL_ROOTS.BEGIN$.$R.$N15 = -52	; $E5, a stride of A, in elements
+POLYNOMIAL_ROOTS.BEGIN$.$R.$N16 = -56	; $E6, a controlled DO's start, limit, or step
+POLYNOMIAL_ROOTS.BEGIN$.$R.$N17 = -60	; $E7, a controlled DO's start, limit, or step
+POLYNOMIAL_ROOTS.BEGIN$.$R.$N12 = -64	; $T1, a dummy argument
+POLYNOMIAL_ROOTS.BEGIN$.$R.$N18 = -68	; $T2, a value for a statement
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+POLYNOMIAL_ROOTS.BEGIN$.$R4.$N5:	; a descriptor's prototype
+	.WORD	16			; length
+	.BYTE	DSC$K_DTYPE_Z,DSC$K_CLASS_A
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,^XC0,1		; scale, digits, coefficients and bounds, dimensions
+	.LONG	0			; the array's bytes
+	.LONG	0			; A0, element (0, ...)'s address: set at each use
+	.LONG	1			; a multiplier: the dimension's extent
+	.LONG	0,0			; the dimension's bounds
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  437=
+	.ENTRY	POLYNOMIAL_ROOTS.BEGIN$.$R437C9,^M<IV,DV,R2,R3,R4,R5,R6,R7>
+	SUBL2	#68,SP			; the frame
+	MOVL	R1,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP)
+	MOVC3	#32,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N5,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6(FP)
+	MOVL	#1,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+24(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R0),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R1
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R1),R1
+	SUBL3	POLYNOMIAL_ROOTS.FIRST(R1),POLYNOMIAL_ROOTS.LAST(R0),R0
+	ADDL3	R0,#1,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+28(FP)
+	SUBL3	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+24(FP),POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+28(FP),R0
+	ADDL3	R0,#1,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+20(FP)
+	TSTL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+20(FP)
+	BGEQ	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N7
+	CLRL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+20(FP)
+POLYNOMIAL_ROOTS.BEGIN$.$R4.$N7:
+	MULL3	#1,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+20(FP),R0
+	MULL3	R0,#16,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+12(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+12(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N9(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N9(FP),POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+4(FP)
+	MULL3	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+24(FP),#1,R0
+	MULL2	#16,R0
+	SUBL3	R0,POLYNOMIAL_ROOTS.BEGIN$.$R4.$N9(FP),POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+16(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6+16(FP),R7
+;  438              DECLARE 1 A(LAST - FIRST + 1) LIKE CNUM;
+;  439
+;  440              DO K = FIRST TO LAST;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R0),R0
+	MOVL	POLYNOMIAL_ROOTS.LAST(R0),R6
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R1
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R1),R1
+	MOVL	POLYNOMIAL_ROOTS.FIRST(R1),POLYNOMIAL_ROOTS.BEGIN$413.K(R0)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	CMPL	POLYNOMIAL_ROOTS.BEGIN$413.K(R0),R6
+	BGTR	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N2
+POLYNOMIAL_ROOTS.BEGIN$.$R4.$N3:	; DO's body
+;  441                  A(K - FIRST + 1) = C(K);
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R1
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R2
+	MULL3	POLYNOMIAL_ROOTS.BEGIN$413.K(R1),POLYNOMIAL_ROOTS.BEGIN$413.$E5(R2),R1
+	MULL2	#16,R1
+	MOVAB	@POLYNOMIAL_ROOTS.BEGIN$413.$E4(R0)[R1],R0
+	MOVAB	(R0),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R1
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R2
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R2),R2
+	SUBL3	POLYNOMIAL_ROOTS.FIRST(R2),POLYNOMIAL_ROOTS.BEGIN$413.K(R1),R1
+	INCL	R1
+	MULL2	#1,R1
+	MULL2	#16,R1
+	MOVAB	(R7)[R1],R1
+	MOVQ	(R0),(R1)
+	MOVQ	8(R0),8(R1)
+;  442              END;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R1
+	ADDL3	POLYNOMIAL_ROOTS.BEGIN$413.K(R1),#1,POLYNOMIAL_ROOTS.BEGIN$413.K(R0)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	CMPL	POLYNOMIAL_ROOTS.BEGIN$413.K(R0),R6
+	BLEQ	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N3
+POLYNOMIAL_ROOTS.BEGIN$.$R4.$N2:	; after the DO
+;  443              ERR = 0;
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R0),R0
+	CLRL	POLYNOMIAL_ROOTS.ERR(R0)
+;  444              CALL ROOTS_COLUMN(A, N - FIRST, ERR, R);
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R0),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R1
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R1),R1
+	SUBL3	POLYNOMIAL_ROOTS.FIRST(R1),POLYNOMIAL_ROOTS.N(R0),POLYNOMIAL_ROOTS.BEGIN$.$R.$N12(FP)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R0),R0
+	PUSHAB	@POLYNOMIAL_ROOTS.R(R0)
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N4(FP),R0
+	MOVL	POLYNOMIAL_ROOTS.BEGIN$413.$N1(R0),R0
+	PUSHAB	POLYNOMIAL_ROOTS.ERR(R0)
+	PUSHAB	POLYNOMIAL_ROOTS.BEGIN$.$R.$N12(FP)
+	PUSHAB	POLYNOMIAL_ROOTS.BEGIN$.$R4.$N6(FP)
+	CALLS	#4,G^ROOTS_COLUMN
+;  445          END;
+	CLRL	R0
+	RET
+
+; Storage map for ROOTS_COLUMN, an external procedure: a frame of 72 bytes below FP
+;   N          FIXED BINARY(31)                          -4(FP)   ROOTS_COLUMN.N
+;   K          FIXED BINARY(31)                          -8(FP)   ROOTS_COLUMN.K
+;   Q          structure of 32 bytes                     -40(FP)  ROOTS_COLUMN.Q
+;     .ROWS    FIXED BINARY(31)                          +0
+;     .COLS    FIXED BINARY(31)                          +4
+;     .S       structure                                 +8
+;       .Z     structure                                 +8
+;         .RE  FLOAT BINARY(53)                          +8
+;         .IM  FLOAT BINARY(53)                          +16
+;       .ERR   FIXED BINARY(31)                          +24
+;     .E       POINTER                                   +28
+;   A          the address of (*) structure of 16 bytes  -44(FP)  ROOTS_COLUMN.A
+;     .RE      FLOAT BINARY(53)                          +0
+;     .IM      FLOAT BINARY(53)                          +8
+;   $E2        the descriptor's address of A             -48(FP)  ROOTS_COLUMN.$E2
+;   $E3        the address of element (0, ...) of A      -52(FP)  ROOTS_COLUMN.$E3
+;   $E4        a stride of A, in elements                -56(FP)  ROOTS_COLUMN.$E4
+;   DEGREE     the address of FIXED BINARY(31)           -60(FP)  ROOTS_COLUMN.DEGREE
+;   ERR        the address of FIXED BINARY(31)           -64(FP)  ROOTS_COLUMN.ERR
+;   R          the address of structure of 32 bytes      -68(FP)  ROOTS_COLUMN.R
+;     .ROWS    FIXED BINARY(31)                          +0
+;     .COLS    FIXED BINARY(31)                          +4
+;     .S       structure                                 +8
+;       .Z     structure                                 +8
+;         .RE  FLOAT BINARY(53)                          +8
+;         .IM  FLOAT BINARY(53)                          +16
+;       .ERR   FIXED BINARY(31)                          +24
+;     .E       POINTER                                   +28
+;   $T1        a begin block's ending                    -72(FP)  ROOTS_COLUMN.$T1
+;
+ROOTS_COLUMN.N = -4			; N, FIXED BINARY(31)
+ROOTS_COLUMN.K = -8			; K, FIXED BINARY(31)
+ROOTS_COLUMN.Q = -40			; Q, structure of 32 bytes
+ROOTS_COLUMN.A = -44			; A, the address of (*) structure of 16 bytes
+ROOTS_COLUMN.$E2 = -48			; $E2, the descriptor's address of A
+ROOTS_COLUMN.$E3 = -52			; $E3, the address of element (0, ...) of A
+ROOTS_COLUMN.$E4 = -56			; $E4, a stride of A, in elements
+ROOTS_COLUMN.DEGREE = -60		; DEGREE, the address of FIXED BINARY(31)
+ROOTS_COLUMN.ERR = -64			; ERR, the address of FIXED BINARY(31)
+ROOTS_COLUMN.R = -68			; R, the address of structure of 32 bytes
+ROOTS_COLUMN.$T1 = -72			; $T1, a begin block's ending
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  448
+;  449  /* ROOTS_COLUMN: the DEGREE roots, as a column, of a polynomial whose
+;  450     coefficients are A followed by zeros (taken off A already, so A(1) isn't
+;  451     0, nor is A's last): each such zero is a root at 0. */
+;  452  ROOTS_COLUMN: PROCEDURE(A, DEGREE, ERR, R);
+	.ENTRY	ROOTS_COLUMN,^M<IV,DV>
+	SUBL2	#72,SP			; the frame
+	MOVL	4(AP),ROOTS_COLUMN.$E2(FP)
+	MOVL	ROOTS_COLUMN.$E2(FP),R0
+	MOVL	4(R0),ROOTS_COLUMN.A(FP)
+	MOVL	ROOTS_COLUMN.$E2(FP),R0
+	MOVL	16(R0),ROOTS_COLUMN.$E3(FP)
+	MOVL	#1,ROOTS_COLUMN.$E4(FP)
+	MOVL	8(AP),ROOTS_COLUMN.DEGREE(FP)
+	MOVL	12(AP),ROOTS_COLUMN.ERR(FP)
+	MOVL	16(AP),ROOTS_COLUMN.R(FP)
+;  453      DECLARE 1 A(*) LIKE CNUM, (DEGREE, ERR) FIXED BINARY(31), 1 R LIKE QUANTITY;
+;  454      DECLARE (N, K) FIXED BINARY(31), 1 Q LIKE QUANTITY;
+;  455
+;  456      /* M is A divided by its leading coefficient: monic, M(1) = 1. N, its
+;  457         degree, is how many roots aren't 0. */
+;  458      N = HBOUND(A, 1) - 1;
+	MOVL	ROOTS_COLUMN.$E2(FP),R0
+	SUBL3	#1,28(R0),ROOTS_COLUMN.N(FP)
+;  459      BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^ROOTS_COLUMN.BEGIN$459
+	MOVL	R0,ROOTS_COLUMN.$T1(FP)
+	CMPL	ROOTS_COLUMN.$T1(FP),#1
+	BNEQ	ROOTS_COLUMN.$1
+	MOVL	#1,R0
+	RET
+ROOTS_COLUMN.$1:			; after the begin block
+;  497  END ROOTS_COLUMN;
+	MOVL	#1,R0
+	RET
+
+; Storage map for ROOTS_COLUMN.BEGIN$459, a begin block: a frame of 144 bytes below FP
+;   M      (1:(N + 1)) structure of 16 bytes                            -4(FP)    ROOTS_COLUMN.BEGIN$459.M
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   Z      (1:DEGREE) structure of 16 bytes                             -8(FP)    ROOTS_COLUMN.BEGIN$459.Z
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   $LINK  the static link, the parent block's FP                       -12(FP)   ROOTS_COLUMN.BEGIN$459.$LINK
+;   $E2    the class A descriptor of M                                  -44(FP)   ROOTS_COLUMN.BEGIN$459.$E2
+;   $E3    the count of M's elements                                    -48(FP)   ROOTS_COLUMN.BEGIN$459.$E3
+;   $E4    the address of element (0, ...) of M                         -52(FP)   ROOTS_COLUMN.BEGIN$459.$E4
+;   $E5    a stride of M, in elements                                   -56(FP)   ROOTS_COLUMN.BEGIN$459.$E5
+;   $E6    the class A descriptor of Z                                  -88(FP)   ROOTS_COLUMN.BEGIN$459.$E6
+;   $E7    the count of Z's elements                                    -92(FP)   ROOTS_COLUMN.BEGIN$459.$E7
+;   $E8    the address of element (0, ...) of Z                         -96(FP)   ROOTS_COLUMN.BEGIN$459.$E8
+;   $E9    a stride of Z, in elements                                   -100(FP)  ROOTS_COLUMN.BEGIN$459.$E9
+;   $E10   a controlled DO's start, limit, or step                      -104(FP)  ROOTS_COLUMN.BEGIN$459.$E10
+;   $T1    a function's value, from R0:R1                               -112(FP)  ROOTS_COLUMN.BEGIN$459.$T1
+;   $T2    a dummy argument                                             -116(FP)  ROOTS_COLUMN.BEGIN$459.$T2
+;   $T3    a based variable's address                                   -120(FP)  ROOTS_COLUMN.BEGIN$459.$T3
+;   $T4    a based array's REFER'd upper bound                          -124(FP)  ROOTS_COLUMN.BEGIN$459.$T4
+;   $T5    a based array's extent                                       -128(FP)  ROOTS_COLUMN.BEGIN$459.$T5
+;   $T6    a based variable's address                                   -132(FP)  ROOTS_COLUMN.BEGIN$459.$T6
+;   $C1    a value computed once                                        -136(FP)  ROOTS_COLUMN.BEGIN$459.$C1
+;   $C2    a value computed once                                        -140(FP)  ROOTS_COLUMN.BEGIN$459.$C2
+;   $C3    a value computed once                                        -144(FP)  ROOTS_COLUMN.BEGIN$459.$C3
+;   $E10   a controlled DO's start, limit, or step, kept in a register  R6
+;   $E8    the address of element (0, ...) of Z, kept in a register     R7
+;   $T5    a based array's extent, kept in a register                   R8
+;   $T3    a based variable's address, kept in a register               R9
+;   $T6    a based variable's address, kept in a register               R10
+;   $E4    the address of element (0, ...) of M, kept in a register     R11
+;
+ROOTS_COLUMN.BEGIN$459.M = -4		; M, (1:(N + 1)) structure of 16 bytes
+ROOTS_COLUMN.BEGIN$459.Z = -8		; Z, (1:DEGREE) structure of 16 bytes
+ROOTS_COLUMN.BEGIN$459.$LINK = -12	; $LINK, the static link, the parent block's FP
+ROOTS_COLUMN.BEGIN$459.$E2 = -44	; $E2, the class A descriptor of M
+ROOTS_COLUMN.BEGIN$459.$E3 = -48	; $E3, the count of M's elements
+ROOTS_COLUMN.BEGIN$459.$E4 = -52	; $E4, the address of element (0, ...) of M
+ROOTS_COLUMN.BEGIN$459.$E5 = -56	; $E5, a stride of M, in elements
+ROOTS_COLUMN.BEGIN$459.$E6 = -88	; $E6, the class A descriptor of Z
+ROOTS_COLUMN.BEGIN$459.$E7 = -92	; $E7, the count of Z's elements
+ROOTS_COLUMN.BEGIN$459.$E8 = -96	; $E8, the address of element (0, ...) of Z
+ROOTS_COLUMN.BEGIN$459.$E9 = -100	; $E9, a stride of Z, in elements
+ROOTS_COLUMN.BEGIN$459.$E10 = -104	; $E10, a controlled DO's start, limit, or step
+ROOTS_COLUMN.BEGIN$459.$T1 = -112	; $T1, a function's value, from R0:R1
+ROOTS_COLUMN.BEGIN$459.$T2 = -116	; $T2, a dummy argument
+ROOTS_COLUMN.BEGIN$459.$T3 = -120	; $T3, a based variable's address
+ROOTS_COLUMN.BEGIN$459.$T4 = -124	; $T4, a based array's REFER'd upper bound
+ROOTS_COLUMN.BEGIN$459.$T5 = -128	; $T5, a based array's extent
+ROOTS_COLUMN.BEGIN$459.$T6 = -132	; $T6, a based variable's address
+ROOTS_COLUMN.BEGIN$459.$C1 = -136	; $C1, a value computed once
+ROOTS_COLUMN.BEGIN$459.$C2 = -140	; $C2, a value computed once
+ROOTS_COLUMN.BEGIN$459.$C3 = -144	; $C3, a value computed once
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+ROOTS_COLUMN.BEGIN$459.$K1:		; a descriptor's prototype
+	.WORD	16			; length
+	.BYTE	DSC$K_DTYPE_Z,DSC$K_CLASS_A
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,^XC0,1		; scale, digits, coefficients and bounds, dimensions
+	.LONG	0			; the array's bytes
+	.LONG	0			; A0, element (0, ...)'s address: set at each use
+	.LONG	1			; a multiplier: the dimension's extent
+	.LONG	0,0			; the dimension's bounds
+ROOTS_COLUMN.BEGIN$459.$K2:
+	.LONG	^X00004010,^X00000000	; G_floating 1.000000000000000E+00
+ROOTS_COLUMN.BEGIN$459.$K3:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  459=
+	.ENTRY	ROOTS_COLUMN.BEGIN$459,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#144,SP			; the frame
+	MOVL	R1,ROOTS_COLUMN.BEGIN$459.$LINK(FP)
+	MOVC3	#32,ROOTS_COLUMN.BEGIN$459.$K1,ROOTS_COLUMN.BEGIN$459.$E2(FP)
+	MOVL	#1,ROOTS_COLUMN.BEGIN$459.$E2+24(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	ADDL3	ROOTS_COLUMN.N(R0),#1,ROOTS_COLUMN.BEGIN$459.$E2+28(FP)
+	SUBL3	ROOTS_COLUMN.BEGIN$459.$E2+24(FP),ROOTS_COLUMN.BEGIN$459.$E2+28(FP),R0
+	ADDL3	R0,#1,ROOTS_COLUMN.BEGIN$459.$E2+20(FP)
+	TSTL	ROOTS_COLUMN.BEGIN$459.$E2+20(FP)
+	BGEQ	ROOTS_COLUMN.BEGIN$459.$14
+	CLRL	ROOTS_COLUMN.BEGIN$459.$E2+20(FP)
+ROOTS_COLUMN.BEGIN$459.$14:
+	MULL3	#1,ROOTS_COLUMN.BEGIN$459.$E2+20(FP),R0
+	MULL3	R0,#16,ROOTS_COLUMN.BEGIN$459.$E2+12(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$E2+12(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,ROOTS_COLUMN.BEGIN$459.M(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.M(FP),ROOTS_COLUMN.BEGIN$459.$E2+4(FP)
+	MULL3	ROOTS_COLUMN.BEGIN$459.$E2+24(FP),#1,R0
+	MULL2	#16,R0
+	SUBL3	R0,ROOTS_COLUMN.BEGIN$459.M(FP),ROOTS_COLUMN.BEGIN$459.$E2+16(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$E2+16(FP),R11
+	MOVC3	#32,ROOTS_COLUMN.BEGIN$459.$K1,ROOTS_COLUMN.BEGIN$459.$E6(FP)
+	MOVL	#1,ROOTS_COLUMN.BEGIN$459.$E6+24(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	@ROOTS_COLUMN.DEGREE(R0),ROOTS_COLUMN.BEGIN$459.$E6+28(FP)
+	SUBL3	ROOTS_COLUMN.BEGIN$459.$E6+24(FP),ROOTS_COLUMN.BEGIN$459.$E6+28(FP),R0
+	ADDL3	R0,#1,ROOTS_COLUMN.BEGIN$459.$E6+20(FP)
+	TSTL	ROOTS_COLUMN.BEGIN$459.$E6+20(FP)
+	BGEQ	ROOTS_COLUMN.BEGIN$459.$16
+	CLRL	ROOTS_COLUMN.BEGIN$459.$E6+20(FP)
+ROOTS_COLUMN.BEGIN$459.$16:
+	MULL3	#1,ROOTS_COLUMN.BEGIN$459.$E6+20(FP),R0
+	MULL3	R0,#16,ROOTS_COLUMN.BEGIN$459.$E6+12(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$E6+12(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,ROOTS_COLUMN.BEGIN$459.Z(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.Z(FP),ROOTS_COLUMN.BEGIN$459.$E6+4(FP)
+	MULL3	ROOTS_COLUMN.BEGIN$459.$E6+24(FP),#1,R0
+	MULL2	#16,R0
+	SUBL3	R0,ROOTS_COLUMN.BEGIN$459.Z(FP),ROOTS_COLUMN.BEGIN$459.$E6+16(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$E6+16(FP),R7
+;  460          DECLARE 1 M(N + 1) LIKE CNUM, 1 Z(DEGREE) LIKE CNUM;
+;  461
+;  462          M(1).RE = 1;
+	MULL3	#1,#1,R0
+	MULL3	R0,#16,ROOTS_COLUMN.BEGIN$459.$C1(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$C1(FP),R0
+	MOVAB	(R11)[R0],R0
+	MOVG	ROOTS_COLUMN.BEGIN$459.$K2,(R0)
+;  463          M(1).IM = 0;
+	ADDL3	ROOTS_COLUMN.BEGIN$459.$C1(FP),#8,R0
+	MOVAB	(R11)[R0],R0
+	MOVG	ROOTS_COLUMN.BEGIN$459.$K3,(R0)
+;  464          DO K = 2 TO N + 1;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	ADDL3	ROOTS_COLUMN.N(R0),#1,R6
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	#2,ROOTS_COLUMN.K(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.K(R0),R6
+	BLEQ	ROOTS_COLUMN.BEGIN$459.$18
+	BRW	ROOTS_COLUMN.BEGIN$459.$1
+ROOTS_COLUMN.BEGIN$459.$18:
+ROOTS_COLUMN.BEGIN$459.$2:		; DO's body
+;  465              CALL C_DIV(A(K), A(1), ERR, M(K));
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MULL3	ROOTS_COLUMN.K(R0),#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R11)[R0]
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	@ROOTS_COLUMN.ERR(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R1
+	MULL3	#1,ROOTS_COLUMN.$E4(R1),R1
+	MULL2	#16,R1
+	MOVAB	@ROOTS_COLUMN.$E3(R0)[R1],R0
+	PUSHAB	(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R1
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R2
+	MULL3	ROOTS_COLUMN.K(R1),ROOTS_COLUMN.$E4(R2),R1
+	MULL2	#16,R1
+	MOVAB	@ROOTS_COLUMN.$E3(R0)[R1],R0
+	PUSHAB	(R0)
+	CALLS	#4,G^C_DIV
+;  466          END;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R1
+	ADDL3	ROOTS_COLUMN.K(R1),#1,ROOTS_COLUMN.K(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.K(R0),R6
+	BGTR	ROOTS_COLUMN.BEGIN$459.$19
+	BRW	ROOTS_COLUMN.BEGIN$459.$2
+ROOTS_COLUMN.BEGIN$459.$19:
+ROOTS_COLUMN.BEGIN$459.$1:		; after the DO
+;  467          IF ERR ^= 0 THEN DO;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	TSTL	@ROOTS_COLUMN.ERR(R0)
+	BEQL	ROOTS_COLUMN.BEGIN$459.$3
+;  468              CALL FAILURE(ERR, R);
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	@ROOTS_COLUMN.R(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	@ROOTS_COLUMN.ERR(R0)
+	CALLS	#2,G^FAILURE
+;  469              RETURN;
+	MOVL	#1,R0
+	RET
+ROOTS_COLUMN.BEGIN$459.$3:		; after the IF
+;  470          END;
+;  471
+;  472          DO K = 1 TO DEGREE;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	@ROOTS_COLUMN.DEGREE(R0),R6
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	#1,ROOTS_COLUMN.K(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.K(R0),R6
+	BGTR	ROOTS_COLUMN.BEGIN$459.$4
+ROOTS_COLUMN.BEGIN$459.$5:		; DO's body
+;  473              Z(K).RE = 0;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MULL3	ROOTS_COLUMN.K(R0),#1,R0
+	MULL2	#16,R0
+	MOVAB	(R7)[R0],R0
+	MOVG	ROOTS_COLUMN.BEGIN$459.$K3,(R0)
+;  474              Z(K).IM = 0;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MULL3	ROOTS_COLUMN.K(R0),#1,R0
+	MULL2	#16,R0
+	ADDL2	#8,R0
+	MOVAB	(R7)[R0],R0
+	MOVG	ROOTS_COLUMN.BEGIN$459.$K3,(R0)
+;  475          END;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R1
+	ADDL3	ROOTS_COLUMN.K(R1),#1,ROOTS_COLUMN.K(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.K(R0),R6
+	BLEQ	ROOTS_COLUMN.BEGIN$459.$5
+ROOTS_COLUMN.BEGIN$459.$4:		; after the DO
+;  476          IF N = 1 THEN DO;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.N(R0),#1
+	BNEQ	ROOTS_COLUMN.BEGIN$459.$6
+;  477              /* z + m(2) = 0: the root, exactly. */
+;  478              Z(1).RE = -M(2).RE;
+	MULL3	#1,#1,R0
+	MULL3	R0,#16,ROOTS_COLUMN.BEGIN$459.$C2(FP)
+	MULL3	#2,#1,R0
+	MULL3	R0,#16,ROOTS_COLUMN.BEGIN$459.$C3(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$C3(FP),R0
+	MOVAB	(R11)[R0],R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$C2(FP),R1
+	MOVAB	(R7)[R1],R1
+	MNEGG	(R0),(R1)
+;  479              Z(1).IM = -M(2).IM;
+	ADDL3	ROOTS_COLUMN.BEGIN$459.$C3(FP),#8,R0
+	MOVAB	(R11)[R0],R0
+	ADDL3	ROOTS_COLUMN.BEGIN$459.$C2(FP),#8,R1
+	MOVAB	(R7)[R1],R1
+	MNEGG	(R0),(R1)
+;  480          END;
+	BRB	ROOTS_COLUMN.BEGIN$459.$7
+ROOTS_COLUMN.BEGIN$459.$6:		; IF's ELSE
+;  481          ELSE IF N > 1 THEN
+;  482              IF ^DURAND_KERNER(M, Z, N, ERR) THEN DO;
+;  481=
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.N(R0),#1
+	BLEQ	ROOTS_COLUMN.BEGIN$459.$8
+;  482=
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	@ROOTS_COLUMN.ERR(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	ROOTS_COLUMN.N(R0)
+	PUSHAB	ROOTS_COLUMN.BEGIN$459.$E6(FP)
+	PUSHAB	ROOTS_COLUMN.BEGIN$459.$E2(FP)
+	CALLS	#4,G^DURAND_KERNER
+	MOVQ	R0,ROOTS_COLUMN.BEGIN$459.$T1(FP) ; the function's value
+	BBS	#0,ROOTS_COLUMN.BEGIN$459.$T1(FP),ROOTS_COLUMN.BEGIN$459.$9
+;  483                  IF ERR = 0 THEN ERR = E_NOROOT;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	TSTL	@ROOTS_COLUMN.ERR(R0)
+	BNEQ	ROOTS_COLUMN.BEGIN$459.$10
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	#38,@ROOTS_COLUMN.ERR(R0)
+ROOTS_COLUMN.BEGIN$459.$10:		; after the IF
+;  484                  CALL FAILURE(ERR, R);
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	@ROOTS_COLUMN.R(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	@ROOTS_COLUMN.ERR(R0)
+	CALLS	#2,G^FAILURE
+;  485                  RETURN;
+	MOVL	#1,R0
+	RET
+ROOTS_COLUMN.BEGIN$459.$9:		; after the IF
+ROOTS_COLUMN.BEGIN$459.$8:		; after the IF
+ROOTS_COLUMN.BEGIN$459.$7:		; after the IF
+;  486              END;
+;  487
+;  488          /* Z(N+1) to Z(DEGREE) are the roots at zero, set above. */
+;  489          CALL NEW_ARRAY(DEGREE, 1, Q);
+	MOVL	#1,ROOTS_COLUMN.BEGIN$459.$T2(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	ROOTS_COLUMN.Q(R0)
+	PUSHAB	ROOTS_COLUMN.BEGIN$459.$T2(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	@ROOTS_COLUMN.DEGREE(R0)
+	CALLS	#3,G^NEW_ARRAY
+;  490          IF QUANTITY_ERROR(Q) = 0 THEN
+;  491              DO K = 1 TO DEGREE;
+;  490=
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	ROOTS_COLUMN.Q(R0)
+	CALLS	#1,G^QUANTITY_ERROR
+	MOVQ	R0,ROOTS_COLUMN.BEGIN$459.$T1(FP) ; the function's value
+	TSTL	ROOTS_COLUMN.BEGIN$459.$T1(FP)
+	BEQL	ROOTS_COLUMN.BEGIN$459.$27
+	BRW	ROOTS_COLUMN.BEGIN$459.$11
+ROOTS_COLUMN.BEGIN$459.$27:
+;  491=
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	@ROOTS_COLUMN.DEGREE(R0),R6
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	#1,ROOTS_COLUMN.K(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.K(R0),R6
+	BGTR	ROOTS_COLUMN.BEGIN$459.$12
+ROOTS_COLUMN.BEGIN$459.$13:		; DO's body
+;  492                  Q.E->BLOCK.CELL(K) = Z(K);
+	MOVL	#1,ROOTS_COLUMN.BEGIN$459.$T2(FP)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.Q+28(R0),R9
+	SUBL3	#1,(R9),R0
+	ADDL3	R0,#1,R8
+	TSTL	R8
+	BGEQ	ROOTS_COLUMN.BEGIN$459.$29
+	CLRL	R8
+ROOTS_COLUMN.BEGIN$459.$29:
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.Q+28(R0),R10
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MULL3	ROOTS_COLUMN.K(R0),#1,R0
+	MULL2	#16,R0
+	MOVAB	(R7)[R0],R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R1
+	SUBL3	ROOTS_COLUMN.BEGIN$459.$T2(FP),ROOTS_COLUMN.K(R1),R1
+	MULL2	#1,R1
+	MULL2	#16,R1
+	ADDL2	#4,R1
+	MOVAB	(R10)[R1],R1
+	MOVQ	(R0),(R1)
+	MOVQ	8(R0),8(R1)
+;  493              END;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R1
+	ADDL3	ROOTS_COLUMN.K(R1),#1,ROOTS_COLUMN.K(R0)
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	CMPL	ROOTS_COLUMN.K(R0),R6
+	BLEQ	ROOTS_COLUMN.BEGIN$459.$13
+ROOTS_COLUMN.BEGIN$459.$12:		; after the DO
+ROOTS_COLUMN.BEGIN$459.$11:		; after the IF
+;  494          CALL FINISH_ARRAY(Q);
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	PUSHAB	ROOTS_COLUMN.Q(R0)
+	CALLS	#1,G^FINISH_ARRAY
+;  495          R = Q;
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R0
+	MOVL	ROOTS_COLUMN.BEGIN$459.$LINK(FP),R1
+	MOVC3	#32,ROOTS_COLUMN.Q(R0),@ROOTS_COLUMN.R(R1)
+;  496      END;
+	CLRL	R0
+	RET
+
+; Storage map for DURAND_KERNER, an external procedure: a frame of 300 bytes below FP
+;   NUM      structure of 16 bytes                                        -16(FP)   DURAND_KERNER.NUM
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   DEN      structure of 16 bytes                                        -32(FP)   DURAND_KERNER.DEN
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   DELTA    structure of 16 bytes                                        -48(FP)   DURAND_KERNER.DELTA
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   W        structure of 16 bytes                                        -64(FP)   DURAND_KERNER.W
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   T        structure of 16 bytes                                        -80(FP)   DURAND_KERNER.T
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   U        structure of 16 bytes                                        -96(FP)   DURAND_KERNER.U
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   RADIUS   FLOAT BINARY(53)                                             -104(FP)  DURAND_KERNER.RADIUS
+;   ANGLE    FLOAT BINARY(53)                                             -112(FP)  DURAND_KERNER.ANGLE
+;   MOVED    FLOAT BINARY(53)                                             -120(FP)  DURAND_KERNER.MOVED
+;   BEST     FLOAT BINARY(53)                                             -128(FP)  DURAND_KERNER.BEST
+;   I        FIXED BINARY(31)                                             -132(FP)  DURAND_KERNER.I
+;   J        FIXED BINARY(31)                                             -136(FP)  DURAND_KERNER.J
+;   SWEEP    FIXED BINARY(31)                                             -140(FP)  DURAND_KERNER.SWEEP
+;   STALE    FIXED BINARY(31)                                             -144(FP)  DURAND_KERNER.STALE
+;   OK       BIT(1)                                                       -145(FP)  DURAND_KERNER.OK
+;   $RESULT  the function's value, returned in R0:R1                      -156(FP)  DURAND_KERNER.$$RESULT
+;   M        the address of (*) structure of 16 bytes                     -160(FP)  DURAND_KERNER.M
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   $E3      the descriptor's address of M                                -164(FP)  DURAND_KERNER.$E3
+;   $E4      the address of element (0, ...) of M                         -168(FP)  DURAND_KERNER.$E4
+;   $E5      a stride of M, in elements                                   -172(FP)  DURAND_KERNER.$E5
+;   Z        the address of (*) structure of 16 bytes                     -176(FP)  DURAND_KERNER.Z
+;     .RE    FLOAT BINARY(53)                                             +0
+;     .IM    FLOAT BINARY(53)                                             +8
+;   $E7      the descriptor's address of Z                                -180(FP)  DURAND_KERNER.$E7
+;   $E8      the address of element (0, ...) of Z                         -184(FP)  DURAND_KERNER.$E8
+;   $E9      a stride of Z, in elements                                   -188(FP)  DURAND_KERNER.$E9
+;   $E12     a controlled DO's start, limit, or step                      -200(FP)  DURAND_KERNER.$E12
+;   $T1      a function's value, from R0:R1                               -208(FP)  DURAND_KERNER.$T1
+;   $F1      a FLOAT value                                                -216(FP)  DURAND_KERNER.$F1
+;   $T2      a function's value, from R0:R1                               -224(FP)  DURAND_KERNER.$T2
+;   $F2      a FLOAT value                                                -232(FP)  DURAND_KERNER.$F2
+;   $F3      a FLOAT value                                                -240(FP)  DURAND_KERNER.$F3
+;   $F4      a FLOAT value                                                -248(FP)  DURAND_KERNER.$F4
+;   $F5      a FLOAT value                                                -256(FP)  DURAND_KERNER.$F5
+;   $E13     a controlled DO's start, limit, or step                      -260(FP)  DURAND_KERNER.$E13
+;   $T3      a function's value, from R0:R1                               -268(FP)  DURAND_KERNER.$T3
+;   $T4      a dummy argument                                             -276(FP)  DURAND_KERNER.$T4
+;   $T5      a function's value, from R0:R1                               -284(FP)  DURAND_KERNER.$T5
+;   $T6      a function's value, from R0:R1                               -292(FP)  DURAND_KERNER.$T6
+;   $T7      a test's value                                               -296(FP)  DURAND_KERNER.$T7
+;   $C1      a value computed once                                        -300(FP)  DURAND_KERNER.$C1
+;   J        FIXED BINARY(31), kept in a register                         R6
+;   I        FIXED BINARY(31), kept in a register                         R7
+;   $E8      the address of element (0, ...) of Z, kept in a register     R8
+;   $E13     a controlled DO's start, limit, or step, kept in a register  R9
+;   $C1      a value computed once, kept in a register                    R10
+;   $E12     a controlled DO's start, limit, or step, kept in a register  R11
+;
+DURAND_KERNER.NUM = -16			; NUM, structure of 16 bytes
+DURAND_KERNER.DEN = -32			; DEN, structure of 16 bytes
+DURAND_KERNER.DELTA = -48		; DELTA, structure of 16 bytes
+DURAND_KERNER.W = -64			; W, structure of 16 bytes
+DURAND_KERNER.T = -80			; T, structure of 16 bytes
+DURAND_KERNER.U = -96			; U, structure of 16 bytes
+DURAND_KERNER.RADIUS = -104		; RADIUS, FLOAT BINARY(53)
+DURAND_KERNER.ANGLE = -112		; ANGLE, FLOAT BINARY(53)
+DURAND_KERNER.MOVED = -120		; MOVED, FLOAT BINARY(53)
+DURAND_KERNER.BEST = -128		; BEST, FLOAT BINARY(53)
+DURAND_KERNER.I = -132			; I, FIXED BINARY(31)
+DURAND_KERNER.J = -136			; J, FIXED BINARY(31)
+DURAND_KERNER.SWEEP = -140		; SWEEP, FIXED BINARY(31)
+DURAND_KERNER.STALE = -144		; STALE, FIXED BINARY(31)
+DURAND_KERNER.OK = -145			; OK, BIT(1)
+DURAND_KERNER.$$RESULT = -156		; $RESULT, the function's value, returned in R0:R1
+DURAND_KERNER.M = -160			; M, the address of (*) structure of 16 bytes
+DURAND_KERNER.$E3 = -164		; $E3, the descriptor's address of M
+DURAND_KERNER.$E4 = -168		; $E4, the address of element (0, ...) of M
+DURAND_KERNER.$E5 = -172		; $E5, a stride of M, in elements
+DURAND_KERNER.Z = -176			; Z, the address of (*) structure of 16 bytes
+DURAND_KERNER.$E7 = -180		; $E7, the descriptor's address of Z
+DURAND_KERNER.$E8 = -184		; $E8, the address of element (0, ...) of Z
+DURAND_KERNER.$E9 = -188		; $E9, a stride of Z, in elements
+DURAND_KERNER.$E12 = -200		; $E12, a controlled DO's start, limit, or step
+DURAND_KERNER.$T1 = -208		; $T1, a function's value, from R0:R1
+DURAND_KERNER.$F1 = -216		; $F1, a FLOAT value
+DURAND_KERNER.$T2 = -224		; $T2, a function's value, from R0:R1
+DURAND_KERNER.$F2 = -232		; $F2, a FLOAT value
+DURAND_KERNER.$F3 = -240		; $F3, a FLOAT value
+DURAND_KERNER.$F4 = -248		; $F4, a FLOAT value
+DURAND_KERNER.$F5 = -256		; $F5, a FLOAT value
+DURAND_KERNER.$E13 = -260		; $E13, a controlled DO's start, limit, or step
+DURAND_KERNER.$T3 = -268		; $T3, a function's value, from R0:R1
+DURAND_KERNER.$T4 = -276		; $T4, a dummy argument
+DURAND_KERNER.$T5 = -284		; $T5, a function's value, from R0:R1
+DURAND_KERNER.$T6 = -292		; $T6, a function's value, from R0:R1
+DURAND_KERNER.$T7 = -296		; $T7, a test's value
+DURAND_KERNER.$C1 = -300		; $C1, a value computed once
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+DURAND_KERNER.$K1:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+DURAND_KERNER.$K2:
+	.LONG	^X00004020,^X00000000	; G_floating 2.000000000000000E+00
+DURAND_KERNER.$K3:
+	.LONG	^X99993FF9,^X999A9999	; G_floating 4.000000000000000E-01
+DURAND_KERNER.$K4:
+	.LONG	^X00004010,^X00000000	; G_floating 1.000000000000000E+00
+DURAND_KERNER.$K5:
+	.LONG	^X00004030,^X00000000	; G_floating 4.000000000000000E+00
+DURAND_KERNER.$K6:
+	.LONG	^X624D3F70,^XA9FCD2F1	; G_floating 1.000000000000000E-03
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  498
+;  499  /* DURAND_KERNER finds Z(1) to Z(N), the roots of the monic polynomial M of
+;  500     degree N (at least 2), none of them 0: false if the iteration doesn't
+;  501     settle, or ERR if an operation fails. */
+;  502  DURAND_KERNER: PROCEDURE(M, Z, N, ERR) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	DURAND_KERNER,^M<IV,DV,R6,R7,R8,R9,R10,R11>
+	SUBL2	#300,SP			; the frame
+	MOVL	4(AP),DURAND_KERNER.$E3(FP)
+	MOVL	DURAND_KERNER.$E3(FP),R0
+	MOVL	4(R0),DURAND_KERNER.M(FP)
+	MOVL	DURAND_KERNER.$E3(FP),R0
+	MOVL	16(R0),DURAND_KERNER.$E4(FP)
+	MOVL	8(AP),DURAND_KERNER.$E7(FP)
+	MOVL	DURAND_KERNER.$E7(FP),R0
+	MOVL	4(R0),DURAND_KERNER.Z(FP)
+	MOVL	DURAND_KERNER.$E7(FP),R0
+	MOVL	16(R0),R8
+	MOVL	#1,DURAND_KERNER.$E9(FP)
+;  503      DECLARE (1 M(*), 1 Z(*)) LIKE CNUM, (N, ERR) FIXED BINARY(31);
+;  504      DECLARE (1 NUM, 1 DEN, 1 DELTA, 1 W, 1 T, 1 U) LIKE CNUM;
+;  505      DECLARE (RADIUS, ANGLE, MOVED, BEST) FLOAT BINARY(53), (I, J, SWEEP, STALE) FIXED BINARY(31);
+;  506      DECLARE OK BIT(1) ALIGNED;
+;  507
+;  508      OK = '0'B;
+	BICB2	#1,DURAND_KERNER.OK(FP)
+;  509
+;  510      /* The circle the guesses start on: Fujiwara's bound, the largest of
+;  511         |m(k+1)|^(1/k), with the last term halved, doubled. A power 1/k of a
+;  512         magnitude is EXP(LOG(magnitude) / k), which can't overflow. */
+;  513      RADIUS = 0;
+	MOVG	DURAND_KERNER.$K1,DURAND_KERNER.RADIUS(FP)
+;  514      DO J = 1 TO N;
+	MOVL	@12(AP),R11
+	MOVL	#1,R6
+	CMPL	#1,R11
+	BLEQ	DURAND_KERNER.$28
+	BRW	DURAND_KERNER.$1
+DURAND_KERNER.$28:
+DURAND_KERNER.$4:			; DO's body
+;  515          W = M(J + 1);
+	ADDL3	R6,#1,R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	MOVAB	@DURAND_KERNER.$E4(FP)[R0],R0
+	MOVQ	(R0),DURAND_KERNER.W(FP)
+	MOVQ	8(R0),DURAND_KERNER.W+8(FP)
+;  516          IF J = N THEN DO;
+	CMPL	R6,@12(AP)
+	BNEQ	DURAND_KERNER.$2
+;  517              W.RE = W.RE / 2;
+	DIVG2	DURAND_KERNER.$K2,DURAND_KERNER.W(FP)
+;  518              W.IM = W.IM / 2;
+	DIVG2	DURAND_KERNER.$K2,DURAND_KERNER.W+8(FP)
+;  519          END;
+DURAND_KERNER.$2:			; after the IF
+;  520          IF ^IS_ZERO(W) THEN RADIUS = MAX(RADIUS, EXP(LOG(C_ABS(W)) / J));
+	PUSHAB	DURAND_KERNER.W(FP)
+	CALLS	#1,G^IS_ZERO
+	MOVQ	R0,DURAND_KERNER.$T1(FP) ; the function's value
+	BBS	#0,DURAND_KERNER.$T1(FP),DURAND_KERNER.$3
+	PUSHAB	DURAND_KERNER.W(FP)
+	CALLS	#1,G^C_ABS
+	MOVQ	R0,DURAND_KERNER.$T2(FP) ; the function's value
+	PUSHAB	DURAND_KERNER.$T2(FP)
+	CALLS	#1,G^MTH$GLOG
+	MOVQ	R0,DURAND_KERNER.$F2(FP)
+	CVTLG	R6,DURAND_KERNER.$F3(FP)
+	DIVG3	DURAND_KERNER.$F3(FP),DURAND_KERNER.$F2(FP),DURAND_KERNER.$F4(FP)
+	PUSHAB	DURAND_KERNER.$F4(FP)
+	CALLS	#1,G^MTH$GEXP
+	MOVQ	R0,DURAND_KERNER.$F5(FP)
+	MOVG	DURAND_KERNER.RADIUS(FP),DURAND_KERNER.$F1(FP)
+	CMPG	DURAND_KERNER.$F5(FP),DURAND_KERNER.RADIUS(FP)
+	BLEQ	DURAND_KERNER.$31
+	MOVG	DURAND_KERNER.$F5(FP),DURAND_KERNER.$F1(FP)
+DURAND_KERNER.$31:
+	MOVG	DURAND_KERNER.$F1(FP),DURAND_KERNER.RADIUS(FP)
+DURAND_KERNER.$3:			; after the IF
+;  521      END;
+	ACBL	R11,#1,R6,DURAND_KERNER.$4
+DURAND_KERNER.$1:			; after the DO
+;  522      RADIUS = 2 * RADIUS;
+	MULG2	DURAND_KERNER.$K2,DURAND_KERNER.RADIUS(FP)
+;  523
+;  524      /* The guesses: N points around the circle, the first at an angle of
+;  525         0.4 radians. (Complex arithmetic on parts no larger than RADIUS,
+;  526         guarded, since a part of COS and SIN may be tiny.) */
+;  527      DO I = 1 TO N;
+	MOVL	@12(AP),R11
+	MOVL	#1,R7
+	CMPL	#1,R11
+	BLEQ	DURAND_KERNER.$34
+	BRW	DURAND_KERNER.$5
+DURAND_KERNER.$34:
+DURAND_KERNER.$6:			; DO's body
+;  528          ANGLE = 2 * PI * (I - 1) / N + 0.4;
+	MULG3	DURAND_KERNER.$K2,$$FILE.PI,DURAND_KERNER.$F1(FP)
+	SUBL3	#1,R7,R0
+	CVTLG	R0,DURAND_KERNER.$F2(FP)
+	MULG3	DURAND_KERNER.$F1(FP),DURAND_KERNER.$F2(FP),DURAND_KERNER.$F3(FP)
+	CVTLG	@12(AP),DURAND_KERNER.$F4(FP)
+	DIVG3	DURAND_KERNER.$F4(FP),DURAND_KERNER.$F3(FP),DURAND_KERNER.$F5(FP)
+	ADDG3	DURAND_KERNER.$F5(FP),DURAND_KERNER.$K3,DURAND_KERNER.ANGLE(FP)
+;  529          T.RE = RADIUS;
+	MOVG	DURAND_KERNER.RADIUS(FP),DURAND_KERNER.T(FP)
+;  530          T.IM = 0;
+	MOVG	DURAND_KERNER.$K1,DURAND_KERNER.T+8(FP)
+;  531          U.RE = COS(ANGLE);
+	PUSHAB	DURAND_KERNER.ANGLE(FP)
+	CALLS	#1,G^MTH$GCOS
+	MOVQ	R0,DURAND_KERNER.U(FP)
+;  532          U.IM = SIN(ANGLE);
+	PUSHAB	DURAND_KERNER.ANGLE(FP)
+	CALLS	#1,G^MTH$GSIN
+	MOVQ	R0,DURAND_KERNER.U+8(FP)
+;  533          CALL C_MUL(T, U, ERR, Z(I));
+	MULL3	R7,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	PUSHAB	@16(AP)
+	PUSHAB	DURAND_KERNER.U(FP)
+	PUSHAB	DURAND_KERNER.T(FP)
+	CALLS	#4,G^C_MUL
+;  534      END;
+	ACBL	R11,#1,R7,DURAND_KERNER.$6
+DURAND_KERNER.$5:			; after the DO
+;  535
+;  536      BEST = HUGE_G;
+	MOVG	$$FILE.HUGE_G,DURAND_KERNER.BEST(FP)
+;  537      STALE = 0;
+	CLRL	DURAND_KERNER.STALE(FP)
+;  538  SWEEPS:
+;  539      DO SWEEP = 1 TO SWEEP_LIMIT;
+;  538=
+	MOVL	#1,DURAND_KERNER.SWEEP(FP)
+DURAND_KERNER.$24:			; SWEEPS's body
+;  540          /* MOVED is the largest step a guess took, as a part of its size. */
+;  541          MOVED = 0;
+	MOVG	DURAND_KERNER.$K1,DURAND_KERNER.MOVED(FP)
+;  542  GUESSES:
+;  543          DO I = 1 TO N;
+;  542=
+	MOVL	@12(AP),R11
+	MOVL	#1,R7
+	CMPL	#1,R11
+	BLEQ	DURAND_KERNER.$36
+	BRW	DURAND_KERNER.$7
+DURAND_KERNER.$36:
+DURAND_KERNER.$17:			; GUESSES's body
+;  544              CALL HORNER(M, Z(I), ERR, NUM);
+	PUSHAB	DURAND_KERNER.NUM(FP)
+	PUSHAB	@16(AP)
+	MULL3	R7,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	PUSHL	DURAND_KERNER.$E3(FP)
+	CALLS	#4,G^HORNER
+;  545              DEN.RE = 1;
+	MOVG	DURAND_KERNER.$K4,DURAND_KERNER.DEN(FP)
+;  546              DEN.IM = 0;
+	MOVG	DURAND_KERNER.$K1,DURAND_KERNER.DEN+8(FP)
+;  547              DO J = 1 TO N;
+	MOVL	@12(AP),R9
+	MOVL	#1,R6
+	CMPL	#1,R9
+	BGTR	DURAND_KERNER.$8
+DURAND_KERNER.$10:			; DO's body
+;  548                  IF J ^= I THEN DO;
+	CMPL	R6,R7
+	BEQL	DURAND_KERNER.$9
+;  549                      CALL C_SUB(Z(I), Z(J), ERR, T);
+	PUSHAB	DURAND_KERNER.T(FP)
+	PUSHAB	@16(AP)
+	MULL3	R6,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	MULL3	R7,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	CALLS	#4,G^C_SUB
+;  550                      CALL C_MUL(DEN, T, ERR, DEN);
+	PUSHAB	DURAND_KERNER.DEN(FP)
+	PUSHAB	@16(AP)
+	PUSHAB	DURAND_KERNER.T(FP)
+	PUSHAB	DURAND_KERNER.DEN(FP)
+	CALLS	#4,G^C_MUL
+;  551                  END;
+DURAND_KERNER.$9:			; after the IF
+;  552              END;
+	AOBLEQ	R9,R6,DURAND_KERNER.$10
+DURAND_KERNER.$8:			; after the DO
+;  553              IF ERR ^= 0 THEN RETURN('0'B);
+	TSTL	@16(AP)
+	BEQL	DURAND_KERNER.$11
+	BICB2	#1,DURAND_KERNER.$$RESULT(FP)
+	MOVQ	DURAND_KERNER.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+DURAND_KERNER.$11:			; after the IF
+;  554              /* Two guesses the same can't be told apart: leave this one. */
+;  555              IF IS_ZERO(DEN) THEN GOTO NEXT_GUESS;
+	PUSHAB	DURAND_KERNER.DEN(FP)
+	CALLS	#1,G^IS_ZERO
+	MOVQ	R0,DURAND_KERNER.$T2(FP) ; the function's value
+	BBC	#0,DURAND_KERNER.$T2(FP),DURAND_KERNER.$12
+	BRW	DURAND_KERNER.$13
+DURAND_KERNER.$12:			; after the IF
+;  556              CALL C_DIV(NUM, DEN, ERR, DELTA);
+	PUSHAB	DURAND_KERNER.DELTA(FP)
+	PUSHAB	@16(AP)
+	PUSHAB	DURAND_KERNER.DEN(FP)
+	PUSHAB	DURAND_KERNER.NUM(FP)
+	CALLS	#4,G^C_DIV
+;  557              CALL C_SUB(Z(I), DELTA, ERR, Z(I));
+	MULL3	R7,#1,R10
+	MOVL	R10,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	PUSHAB	@16(AP)
+	PUSHAB	DURAND_KERNER.DELTA(FP)
+	MOVL	R10,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	CALLS	#4,G^C_SUB
+;  558              IF ERR ^= 0 THEN RETURN('0'B);
+	TSTL	@16(AP)
+	BEQL	DURAND_KERNER.$14
+	BICB2	#1,DURAND_KERNER.$$RESULT(FP)
+	MOVQ	DURAND_KERNER.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+DURAND_KERNER.$14:			; after the IF
+;  559              IF ^IS_ZERO(Z(I)) THEN MOVED = MAX(MOVED, R_DIV(C_ABS(DELTA), C_ABS(Z(I)), ERR));
+	MULL3	R7,DURAND_KERNER.$E9(FP),R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	CALLS	#1,G^IS_ZERO
+	MOVQ	R0,DURAND_KERNER.$T1(FP) ; the function's value
+	BBS	#0,DURAND_KERNER.$T1(FP),DURAND_KERNER.$15
+	PUSHAB	DURAND_KERNER.DELTA(FP)
+	CALLS	#1,G^C_ABS
+	MOVQ	R0,DURAND_KERNER.$T3(FP) ; the function's value
+	MOVG	DURAND_KERNER.$T3(FP),DURAND_KERNER.$T2(FP)
+	MULL3	R7,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	CALLS	#1,G^C_ABS
+	MOVQ	R0,DURAND_KERNER.$T5(FP) ; the function's value
+	MOVG	DURAND_KERNER.$T5(FP),DURAND_KERNER.$T4(FP)
+	PUSHAB	@16(AP)
+	PUSHAB	DURAND_KERNER.$T4(FP)
+	PUSHAB	DURAND_KERNER.$T2(FP)
+	CALLS	#3,G^R_DIV
+	MOVQ	R0,DURAND_KERNER.$T6(FP) ; the function's value
+	MOVG	DURAND_KERNER.MOVED(FP),DURAND_KERNER.$F1(FP)
+	CMPG	DURAND_KERNER.$T6(FP),DURAND_KERNER.MOVED(FP)
+	BLEQ	DURAND_KERNER.$44
+	MOVG	DURAND_KERNER.$T6(FP),DURAND_KERNER.$F1(FP)
+DURAND_KERNER.$44:
+	MOVG	DURAND_KERNER.$F1(FP),DURAND_KERNER.MOVED(FP)
+	BRB	DURAND_KERNER.$16
+DURAND_KERNER.$15:			; IF's ELSE
+;  560              ELSE MOVED = MAX(MOVED, C_ABS(DELTA));
+	PUSHAB	DURAND_KERNER.DELTA(FP)
+	CALLS	#1,G^C_ABS
+	MOVQ	R0,DURAND_KERNER.$T2(FP) ; the function's value
+	MOVG	DURAND_KERNER.MOVED(FP),DURAND_KERNER.$F4(FP)
+	CMPG	DURAND_KERNER.$T2(FP),DURAND_KERNER.MOVED(FP)
+	BLEQ	DURAND_KERNER.$46
+	MOVG	DURAND_KERNER.$T2(FP),DURAND_KERNER.$F4(FP)
+DURAND_KERNER.$46:
+	MOVG	DURAND_KERNER.$F4(FP),DURAND_KERNER.MOVED(FP)
+DURAND_KERNER.$16:			; after the IF
+DURAND_KERNER.$13:			; NEXT_GUESS:
+;  561              /* PL/I has no CYCLE: a GOTO to a labeled null statement at the
+;  562                 loop's end goes on with the next guess. */
+;  563  NEXT_GUESS: ;
+;  564          END;
+	ACBL	R11,#1,R7,DURAND_KERNER.$17
+DURAND_KERNER.$7:			; after the DO
+;  565          IF ERR ^= 0 THEN RETURN('0'B);
+	TSTL	@16(AP)
+	BEQL	DURAND_KERNER.$18
+	BICB2	#1,DURAND_KERNER.$$RESULT(FP)
+	MOVQ	DURAND_KERNER.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+DURAND_KERNER.$18:			; after the IF
+;  566
+;  567          IF MOVED <= 4 * EPS THEN DO;
+	MULG3	DURAND_KERNER.$K5,$$FILE.EPS,DURAND_KERNER.$F5(FP)
+	CMPG	DURAND_KERNER.MOVED(FP),DURAND_KERNER.$F5(FP)
+	BGTR	DURAND_KERNER.$19
+;  568              OK = '1'B;
+	BISB2	#1,DURAND_KERNER.OK(FP)
+;  569              LEAVE SWEEPS;
+	BRB	DURAND_KERNER.$20
+DURAND_KERNER.$19:			; after the IF
+;  570          END;
+;  571
+;  572          /* Near a multiple root the steps stop shrinking long before they
+;  573             reach 4 EPS: rounding moves such a root back and forth. When the
+;  574             best step hasn't improved for STALE_LIMIT sweeps, the roots are
+;  575             as good as they will get, if the steps are small at all. */
+;  576          IF MOVED < BEST THEN DO;
+	CMPG	DURAND_KERNER.MOVED(FP),DURAND_KERNER.BEST(FP)
+	BGEQ	DURAND_KERNER.$21
+;  577              BEST = MOVED;
+	MOVG	DURAND_KERNER.MOVED(FP),DURAND_KERNER.BEST(FP)
+;  578              STALE = 0;
+	CLRL	DURAND_KERNER.STALE(FP)
+;  579          END;
+	BRB	DURAND_KERNER.$22
+DURAND_KERNER.$21:			; IF's ELSE
+;  580          ELSE DO;
+;  581              STALE = STALE + 1;
+;  582              IF STALE >= STALE_LIMIT THEN DO;
+	AOBLSS	#20,DURAND_KERNER.STALE(FP),DURAND_KERNER.$23
+;  583                  OK = BEST <= 1.0E-3;
+	CMPG	DURAND_KERNER.BEST(FP),DURAND_KERNER.$K6
+	BGTR	DURAND_KERNER.$53
+	MOVL	#1,DURAND_KERNER.$T7(FP)
+	BRB	DURAND_KERNER.$55
+DURAND_KERNER.$53:
+	CLRL	DURAND_KERNER.$T7(FP)
+DURAND_KERNER.$55:
+	INSV	DURAND_KERNER.$T7(FP),#0,#1,DURAND_KERNER.OK(FP)
+;  584                  LEAVE SWEEPS;
+	BRB	DURAND_KERNER.$20
+DURAND_KERNER.$23:			; after the IF
+;  585              END;
+;  586          END;
+DURAND_KERNER.$22:			; after the IF
+;  587      END;
+	ACBL	#500,#1,DURAND_KERNER.SWEEP(FP),DURAND_KERNER.$24
+DURAND_KERNER.$20:			; after the DO
+;  588      IF ^OK THEN RETURN('0'B);
+	BBS	#0,DURAND_KERNER.OK(FP),DURAND_KERNER.$25
+	BICB2	#1,DURAND_KERNER.$$RESULT(FP)
+	MOVQ	DURAND_KERNER.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+DURAND_KERNER.$25:			; after the IF
+;  589
+;  590      DO I = 1 TO N;
+	MOVL	@12(AP),R9
+	MOVL	#1,R7
+	CMPL	#1,R9
+	BGTR	DURAND_KERNER.$26
+DURAND_KERNER.$27:			; DO's body
+;  591          CALL POLISHED(M, Z(I));
+	MULL3	R7,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	PUSHL	DURAND_KERNER.$E3(FP)
+	CALLS	#2,G^POLISHED
+;  592      END;
+	AOBLEQ	R9,R7,DURAND_KERNER.$27
+DURAND_KERNER.$26:			; after the DO
+;  593      RETURN('1'B);
+	BISB2	#1,DURAND_KERNER.$$RESULT(FP)
+	MOVQ	DURAND_KERNER.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for POLISHED, an external procedure: a frame of 148 bytes below FP
+;   P      structure of 16 bytes                                        -16(FP)   POLISHED.P
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   DP     structure of 16 bytes                                        -32(FP)   POLISHED.DP
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   W      structure of 16 bytes                                        -48(FP)   POLISHED.W
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   STEP   structure of 16 bytes                                        -64(FP)   POLISHED.STEP
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   T      structure of 16 bytes                                        -80(FP)   POLISHED.T
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   H      structure of 16 bytes                                        -96(FP)   POLISHED.H
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   ROUND  FIXED BINARY(31)                                             -100(FP)  POLISHED.ROUND
+;   K      FIXED BINARY(31)                                             -104(FP)  POLISHED.K
+;   ERR    FIXED BINARY(31)                                             -108(FP)  POLISHED.ERR
+;   M      the address of (*) structure of 16 bytes                     -112(FP)  POLISHED.M
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   $E2    the descriptor's address of M                                -116(FP)  POLISHED.$E2
+;   $E3    the address of element (0, ...) of M                         -120(FP)  POLISHED.$E3
+;   $E4    a stride of M, in elements                                   -124(FP)  POLISHED.$E4
+;   $E6    a controlled DO's start, limit, or step                      -132(FP)  POLISHED.$E6
+;   $T1    a function's value, from R0:R1                               -140(FP)  POLISHED.$T1
+;   $T2    a function's value, from R0:R1                               -148(FP)  POLISHED.$T2
+;   K      FIXED BINARY(31), kept in a register                         R6
+;   $E6    a controlled DO's start, limit, or step, kept in a register  R7
+;   $E3    the address of element (0, ...) of M, kept in a register     R8
+;   ROUND  FIXED BINARY(31), kept in a register                         R9
+;   $E2    the descriptor's address of M, kept in a register            R10
+;
+POLISHED.P = -16			; P, structure of 16 bytes
+POLISHED.DP = -32			; DP, structure of 16 bytes
+POLISHED.W = -48			; W, structure of 16 bytes
+POLISHED.STEP = -64			; STEP, structure of 16 bytes
+POLISHED.T = -80			; T, structure of 16 bytes
+POLISHED.H = -96			; H, structure of 16 bytes
+POLISHED.ROUND = -100			; ROUND, FIXED BINARY(31)
+POLISHED.K = -104			; K, FIXED BINARY(31)
+POLISHED.ERR = -108			; ERR, FIXED BINARY(31)
+POLISHED.M = -112			; M, the address of (*) structure of 16 bytes
+POLISHED.$E2 = -116			; $E2, the descriptor's address of M
+POLISHED.$E3 = -120			; $E3, the address of element (0, ...) of M
+POLISHED.$E4 = -124			; $E4, a stride of M, in elements
+POLISHED.$E6 = -132			; $E6, a controlled DO's start, limit, or step
+POLISHED.$T1 = -140			; $T1, a function's value, from R0:R1
+POLISHED.$T2 = -148			; $T2, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+POLISHED.$K1:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  594  END DURAND_KERNER;
+;  595
+;  596  /* POLISHED improves Z by up to two of Newton's steps on the polynomial M,
+;  597     each kept only if it makes |M(Z)| smaller. A step that fails (one too
+;  598     large to take) leaves Z as it is: the root is already as good as the
+;  599     iteration made it. */
+;  600  POLISHED: PROCEDURE(M, Z);
+	.ENTRY	POLISHED,^M<IV,DV,R6,R7,R8,R9,R10>
+	SUBL2	#148,SP			; the frame
+	MOVL	4(AP),R10
+	MOVL	4(R10),POLISHED.M(FP)
+	MOVL	16(R10),R8
+;  601      DECLARE 1 M(*) LIKE CNUM, 1 Z LIKE CNUM;
+;  602      DECLARE (1 P, 1 DP, 1 W, 1 STEP, 1 T, 1 H) LIKE CNUM, (ROUND, K, ERR) FIXED BINARY(31);
+;  603
+;  604      ERR = 0;
+	CLRL	POLISHED.ERR(FP)
+;  605      DO ROUND = 1 TO 2;
+	MOVL	#1,R9
+POLISHED.$6:				; DO's body
+;  606          /* P and DP, M(Z) and its derivative, by Horner's rule together:
+;  607             the derivative's sum gathers each partial sum of the value's. */
+;  608          P = M(1);
+	MULL3	#1,#1,R0
+	MULL2	#16,R0
+	MOVAB	(R8)[R0],R0
+	MOVQ	(R0),POLISHED.P(FP)
+	MOVQ	8(R0),POLISHED.P+8(FP)
+;  609          DP.RE = 0;
+	MOVG	POLISHED.$K1,POLISHED.DP(FP)
+;  610          DP.IM = 0;
+	MOVG	POLISHED.$K1,POLISHED.DP+8(FP)
+;  611          DO K = 2 TO HBOUND(M, 1);
+	MOVL	28(R10),R7
+	MOVL	#2,R6
+	CMPL	#2,R7
+	BGTR	POLISHED.$1
+POLISHED.$2:				; DO's body
+;  612              CALL C_MUL(DP, Z, ERR, T);
+	PUSHAB	POLISHED.T(FP)
+	PUSHAB	POLISHED.ERR(FP)
+	PUSHAB	@8(AP)
+	PUSHAB	POLISHED.DP(FP)
+	CALLS	#4,G^C_MUL
+;  613              CALL C_ADD(T, P, ERR, DP);
+	PUSHAB	POLISHED.DP(FP)
+	PUSHAB	POLISHED.ERR(FP)
+	PUSHAB	POLISHED.P(FP)
+	PUSHAB	POLISHED.T(FP)
+	CALLS	#4,G^C_ADD
+;  614              CALL C_MUL(P, Z, ERR, T);
+	PUSHAB	POLISHED.T(FP)
+	PUSHAB	POLISHED.ERR(FP)
+	PUSHAB	@8(AP)
+	PUSHAB	POLISHED.P(FP)
+	CALLS	#4,G^C_MUL
+;  615              CALL C_ADD(T, M(K), ERR, P);
+	PUSHAB	POLISHED.P(FP)
+	PUSHAB	POLISHED.ERR(FP)
+	MULL3	R6,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R8)[R0]
+	PUSHAB	POLISHED.T(FP)
+	CALLS	#4,G^C_ADD
+;  616          END;
+	AOBLEQ	R7,R6,POLISHED.$2
+POLISHED.$1:				; after the DO
+;  617          IF ERR ^= 0 | IS_ZERO(DP) | IS_ZERO(P) THEN RETURN;
+	TSTL	POLISHED.ERR(FP)
+	BNEQ	POLISHED.$9
+	PUSHAB	POLISHED.DP(FP)
+	CALLS	#1,G^IS_ZERO
+	MOVQ	R0,POLISHED.$T1(FP)	; the function's value
+	BBS	#0,POLISHED.$T1(FP),POLISHED.$9
+	PUSHAB	POLISHED.P(FP)
+	CALLS	#1,G^IS_ZERO
+	MOVQ	R0,POLISHED.$T2(FP)	; the function's value
+	BBC	#0,POLISHED.$T2(FP),POLISHED.$3
+POLISHED.$9:
+	MOVL	#1,R0
+	RET
+POLISHED.$3:				; after the IF
+;  618          CALL C_DIV(P, DP, ERR, STEP);
+	PUSHAB	POLISHED.STEP(FP)
+	PUSHAB	POLISHED.ERR(FP)
+	PUSHAB	POLISHED.DP(FP)
+	PUSHAB	POLISHED.P(FP)
+	CALLS	#4,G^C_DIV
+;  619          CALL C_SUB(Z, STEP, ERR, W);
+	PUSHAB	POLISHED.W(FP)
+	PUSHAB	POLISHED.ERR(FP)
+	PUSHAB	POLISHED.STEP(FP)
+	PUSHAB	@8(AP)
+	CALLS	#4,G^C_SUB
+;  620          IF ERR ^= 0 THEN RETURN;
+	TSTL	POLISHED.ERR(FP)
+	BEQL	POLISHED.$4
+	MOVL	#1,R0
+	RET
+POLISHED.$4:				; after the IF
+;  621          CALL HORNER(M, W, ERR, H);
+	PUSHAB	POLISHED.H(FP)
+	PUSHAB	POLISHED.ERR(FP)
+	PUSHAB	POLISHED.W(FP)
+	PUSHL	R10
+	CALLS	#4,G^HORNER
+;  622          IF C_ABS(H) >= C_ABS(P) | ERR ^= 0 THEN RETURN;
+	PUSHAB	POLISHED.H(FP)
+	CALLS	#1,G^C_ABS
+	MOVQ	R0,POLISHED.$T1(FP)	; the function's value
+	PUSHAB	POLISHED.P(FP)
+	CALLS	#1,G^C_ABS
+	MOVQ	R0,POLISHED.$T2(FP)	; the function's value
+	CMPG	POLISHED.$T1(FP),POLISHED.$T2(FP)
+	BGEQ	POLISHED.$14
+	TSTL	POLISHED.ERR(FP)
+	BEQL	POLISHED.$5
+POLISHED.$14:
+	MOVL	#1,R0
+	RET
+POLISHED.$5:				; after the IF
+;  623          Z = W;
+	MOVAB	@8(AP),R0
+	MOVQ	POLISHED.W(FP),(R0)
+	MOVQ	POLISHED.W+8(FP),8(R0)
+;  624      END;
+	ACBL	#2,#1,R9,POLISHED.$6
+;  625  END POLISHED;
+	MOVL	#1,R0
+	RET
+
+; Storage map for HORNER, an external procedure: a frame of 68 bytes below FP
+;   H      structure of 16 bytes                                        -16(FP)  HORNER.H
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   T      structure of 16 bytes                                        -32(FP)  HORNER.T
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   K      FIXED BINARY(31)                                             -36(FP)  HORNER.K
+;   C      the address of (*) structure of 16 bytes                     -40(FP)  HORNER.C
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   $E2    the descriptor's address of C                                -44(FP)  HORNER.$E2
+;   $E3    the address of element (0, ...) of C                         -48(FP)  HORNER.$E3
+;   $E4    a stride of C, in elements                                   -52(FP)  HORNER.$E4
+;   $E8    a controlled DO's start, limit, or step                      -68(FP)  HORNER.$E8
+;   K      FIXED BINARY(31), kept in a register                         R6
+;   $E3    the address of element (0, ...) of C, kept in a register     R7
+;   $E8    a controlled DO's start, limit, or step, kept in a register  R8
+;
+HORNER.H = -16				; H, structure of 16 bytes
+HORNER.T = -32				; T, structure of 16 bytes
+HORNER.K = -36				; K, FIXED BINARY(31)
+HORNER.C = -40				; C, the address of (*) structure of 16 bytes
+HORNER.$E2 = -44			; $E2, the descriptor's address of C
+HORNER.$E3 = -48			; $E3, the address of element (0, ...) of C
+HORNER.$E4 = -52			; $E4, a stride of C, in elements
+HORNER.$E8 = -68			; $E8, a controlled DO's start, limit, or step
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  626
+;  627  /* HORNER is the polynomial C's value at Z, by Horner's rule: for c1 z^2 +
+;  628     c2 z + c3, ((c1) z + c2) z + c3, a multiplication and an addition for
+;  629     each coefficient, and no power computed. */
+;  630  HORNER: PROCEDURE(C, Z, ERR, R);
+	.ENTRY	HORNER,^M<IV,DV,R6,R7,R8>
+	SUBL2	#68,SP			; the frame
+	MOVL	4(AP),HORNER.$E2(FP)
+	MOVL	HORNER.$E2(FP),R0
+	MOVL	4(R0),HORNER.C(FP)
+	MOVL	HORNER.$E2(FP),R0
+	MOVL	16(R0),R7
+;  631      DECLARE 1 C(*) LIKE CNUM, (1 Z, 1 R) LIKE CNUM, ERR FIXED BINARY(31);
+;  632      DECLARE (1 H, 1 T) LIKE CNUM, K FIXED BINARY(31);
+;  633
+;  634      H = C(1);
+	MULL3	#1,#1,R0
+	MULL2	#16,R0
+	MOVAB	(R7)[R0],R0
+	MOVQ	(R0),HORNER.H(FP)
+	MOVQ	8(R0),HORNER.H+8(FP)
+;  635      DO K = 2 TO HBOUND(C, 1);
+	MOVL	HORNER.$E2(FP),R0
+	MOVL	28(R0),R8
+	MOVL	#2,R6
+	CMPL	#2,R8
+	BGTR	HORNER.$1
+HORNER.$2:				; DO's body
+;  636          CALL C_MUL(H, Z, ERR, T);
+	PUSHAB	HORNER.T(FP)
+	PUSHAB	@12(AP)
+	PUSHAB	@8(AP)
+	PUSHAB	HORNER.H(FP)
+	CALLS	#4,G^C_MUL
+;  637          CALL C_ADD(T, C(K), ERR, H);
+	PUSHAB	HORNER.H(FP)
+	PUSHAB	@12(AP)
+	MULL3	R6,#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R7)[R0]
+	PUSHAB	HORNER.T(FP)
+	CALLS	#4,G^C_ADD
+;  638      END;
+	AOBLEQ	R8,R6,HORNER.$2
+HORNER.$1:				; after the DO
+;  639      R = H;
+	MOVAB	@16(AP),R0
+	MOVQ	HORNER.H(FP),(R0)
+	MOVQ	HORNER.H+8(FP),8(R0)
+;  640  END HORNER;
+	MOVL	#1,R0
+	RET
+
+; Storage map for POLYNOMIAL_OF, an external procedure: a frame of 100 bytes below FP
+;   N          FIXED BINARY(31)                      -4(FP)    POLYNOMIAL_OF.N
+;   J          FIXED BINARY(31)                      -8(FP)    POLYNOMIAL_OF.J
+;   K          FIXED BINARY(31)                      -12(FP)   POLYNOMIAL_OF.K
+;   ERR        FIXED BINARY(31)                      -16(FP)   POLYNOMIAL_OF.ERR
+;   C          structure of 32 bytes                 -48(FP)   POLYNOMIAL_OF.C
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   BAD        structure of 32 bytes                 -80(FP)   POLYNOMIAL_OF.BAD
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   R          the address of structure of 32 bytes  -84(FP)   POLYNOMIAL_OF.R
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   Q          the address of structure of 32 bytes  -88(FP)   POLYNOMIAL_OF.Q
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   $T1        a function's value, from R0:R1        -96(FP)   POLYNOMIAL_OF.$T1
+;   $T2        a begin block's ending                -100(FP)  POLYNOMIAL_OF.$T2
+;
+POLYNOMIAL_OF.N = -4			; N, FIXED BINARY(31)
+POLYNOMIAL_OF.J = -8			; J, FIXED BINARY(31)
+POLYNOMIAL_OF.K = -12			; K, FIXED BINARY(31)
+POLYNOMIAL_OF.ERR = -16			; ERR, FIXED BINARY(31)
+POLYNOMIAL_OF.C = -48			; C, structure of 32 bytes
+POLYNOMIAL_OF.BAD = -80			; BAD, structure of 32 bytes
+POLYNOMIAL_OF.R = -84			; R, the address of structure of 32 bytes
+POLYNOMIAL_OF.Q = -88			; Q, the address of structure of 32 bytes
+POLYNOMIAL_OF.$T1 = -96			; $T1, a function's value, from R0:R1
+POLYNOMIAL_OF.$T2 = -100		; $T2, a begin block's ending
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  641
+;  642  /* ------------------------------------------------------------------
+;  643     From roots, and values. */
+;  644
+;  645  /* POLYNOMIAL_OF is poly(r): the coefficients of (x - r1)(x - r2) ..., a
+;  646     row, multiplied out one factor at a time. Multiplying c(1) x^k + ... by
+;  647     (x - r) shifts each coefficient one place along and takes r times its
+;  648     neighbor from it, which the loop does from the right, so each neighbor
+;  649     is still the old one when it is used. */
+;  650  POLYNOMIAL_OF: PROCEDURE(R, Q);
+	.ENTRY	POLYNOMIAL_OF,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#100,SP			; the frame
+	MOVL	4(AP),POLYNOMIAL_OF.R(FP)
+	MOVL	8(AP),POLYNOMIAL_OF.Q(FP)
+;  651      DECLARE (1 R, 1 Q) LIKE QUANTITY;
+;  652      DECLARE (N, J, K, ERR) FIXED BINARY(31), (1 C, 1 BAD) LIKE QUANTITY;
+;  653
+;  654      IF ^COEFFICIENTS(R, N, BAD) THEN DO;
+	PUSHAB	POLYNOMIAL_OF.BAD(FP)
+	PUSHAB	POLYNOMIAL_OF.N(FP)
+	PUSHAB	@POLYNOMIAL_OF.R(FP)
+	CALLS	#3,G^COEFFICIENTS
+	MOVQ	R0,POLYNOMIAL_OF.$T1(FP) ; the function's value
+	BBS	#0,POLYNOMIAL_OF.$T1(FP),POLYNOMIAL_OF.$1
+;  655          Q = BAD;
+	MOVC3	#32,POLYNOMIAL_OF.BAD(FP),@POLYNOMIAL_OF.Q(FP)
+;  656          RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_OF.$1:			; after the IF
+;  657      END;
+;  658      BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^POLYNOMIAL_OF.BEGIN$658
+	MOVL	R0,POLYNOMIAL_OF.$T2(FP)
+	CMPL	POLYNOMIAL_OF.$T2(FP),#1
+	BNEQ	POLYNOMIAL_OF.$2
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_OF.$2:			; after the begin block
+;  687  END POLYNOMIAL_OF;
+	MOVL	#1,R0
+	RET
+
+; Storage map for POLYNOMIAL_OF.BEGIN$658, a begin block: a frame of 120 bytes below FP
+;   ROOTS  (1:N) structure of 16 bytes                                   -4(FP)    POLYNOMIAL_OF.BEGIN$658.ROOTS
+;     .RE  FLOAT BINARY(53)                                              +0
+;     .IM  FLOAT BINARY(53)                                              +8
+;   T      structure of 16 bytes                                         -20(FP)   POLYNOMIAL_OF.BEGIN$658.T
+;     .RE  FLOAT BINARY(53)                                              +0
+;     .IM  FLOAT BINARY(53)                                              +8
+;   $LINK  the static link, the parent block's FP                        -24(FP)   POLYNOMIAL_OF.BEGIN$658.$LINK
+;   $E2    the class A descriptor of ROOTS                               -56(FP)   POLYNOMIAL_OF.BEGIN$658.$E2
+;   $E3    the count of ROOTS's elements                                 -60(FP)   POLYNOMIAL_OF.BEGIN$658.$E3
+;   $E4    the address of element (0, ...) of ROOTS                      -64(FP)   POLYNOMIAL_OF.BEGIN$658.$E4
+;   $E5    a stride of ROOTS, in elements                                -68(FP)   POLYNOMIAL_OF.BEGIN$658.$E5
+;   $T1    a dummy argument                                              -72(FP)   POLYNOMIAL_OF.BEGIN$658.$T1
+;   $T2    a dummy argument                                              -76(FP)   POLYNOMIAL_OF.BEGIN$658.$T2
+;   $T3    a value for a statement                                       -80(FP)   POLYNOMIAL_OF.BEGIN$658.$T3
+;   $T4    a function's value, from R0:R1                                -88(FP)   POLYNOMIAL_OF.BEGIN$658.$T4
+;   $E6    a controlled DO's start, limit, or step                       -92(FP)   POLYNOMIAL_OF.BEGIN$658.$E6
+;   $T5    a based array's extent                                        -96(FP)   POLYNOMIAL_OF.BEGIN$658.$T5
+;   $T6    a based variable's address                                    -100(FP)  POLYNOMIAL_OF.BEGIN$658.$T6
+;   $T7    a based array's lower bound                                   -104(FP)  POLYNOMIAL_OF.BEGIN$658.$T7
+;   $T8    a based variable's address                                    -108(FP)  POLYNOMIAL_OF.BEGIN$658.$T8
+;   $T9    a based array's REFER'd upper bound                           -112(FP)  POLYNOMIAL_OF.BEGIN$658.$T9
+;   $T10   a based array's extent                                        -116(FP)  POLYNOMIAL_OF.BEGIN$658.$T10
+;   $T11   a based variable's address                                    -120(FP)  POLYNOMIAL_OF.BEGIN$658.$T11
+;   $T5    a based array's extent, kept in a register                    R6
+;   $T6    a based variable's address, kept in a register                R7
+;   $T10   a based array's extent, kept in a register                    R8
+;   $T8    a based variable's address, kept in a register                R9
+;   $T11   a based variable's address, kept in a register                R10
+;   $E4    the address of element (0, ...) of ROOTS, kept in a register  R11
+;
+POLYNOMIAL_OF.BEGIN$658.ROOTS = -4	; ROOTS, (1:N) structure of 16 bytes
+POLYNOMIAL_OF.BEGIN$658.T = -20		; T, structure of 16 bytes
+POLYNOMIAL_OF.BEGIN$658.$LINK = -24	; $LINK, the static link, the parent block's FP
+POLYNOMIAL_OF.BEGIN$658.$E2 = -56	; $E2, the class A descriptor of ROOTS
+POLYNOMIAL_OF.BEGIN$658.$E3 = -60	; $E3, the count of ROOTS's elements
+POLYNOMIAL_OF.BEGIN$658.$E4 = -64	; $E4, the address of element (0, ...) of ROOTS
+POLYNOMIAL_OF.BEGIN$658.$E5 = -68	; $E5, a stride of ROOTS, in elements
+POLYNOMIAL_OF.BEGIN$658.$T1 = -72	; $T1, a dummy argument
+POLYNOMIAL_OF.BEGIN$658.$T2 = -76	; $T2, a dummy argument
+POLYNOMIAL_OF.BEGIN$658.$T3 = -80	; $T3, a value for a statement
+POLYNOMIAL_OF.BEGIN$658.$T4 = -88	; $T4, a function's value, from R0:R1
+POLYNOMIAL_OF.BEGIN$658.$E6 = -92	; $E6, a controlled DO's start, limit, or step
+POLYNOMIAL_OF.BEGIN$658.$T5 = -96	; $T5, a based array's extent
+POLYNOMIAL_OF.BEGIN$658.$T6 = -100	; $T6, a based variable's address
+POLYNOMIAL_OF.BEGIN$658.$T7 = -104	; $T7, a based array's lower bound
+POLYNOMIAL_OF.BEGIN$658.$T8 = -108	; $T8, a based variable's address
+POLYNOMIAL_OF.BEGIN$658.$T9 = -112	; $T9, a based array's REFER'd upper bound
+POLYNOMIAL_OF.BEGIN$658.$T10 = -116	; $T10, a based array's extent
+POLYNOMIAL_OF.BEGIN$658.$T11 = -120	; $T11, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+POLYNOMIAL_OF.BEGIN$658.$K1:		; a descriptor's prototype
+	.WORD	16			; length
+	.BYTE	DSC$K_DTYPE_Z,DSC$K_CLASS_A
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,^XC0,1		; scale, digits, coefficients and bounds, dimensions
+	.LONG	0			; the array's bytes
+	.LONG	0			; A0, element (0, ...)'s address: set at each use
+	.LONG	1			; a multiplier: the dimension's extent
+	.LONG	0,0			; the dimension's bounds
+POLYNOMIAL_OF.BEGIN$658.$K2:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+POLYNOMIAL_OF.BEGIN$658.$K3:
+	.LONG	^X00004010,^X00000000	; G_floating 1.000000000000000E+00
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  658=
+	.ENTRY	POLYNOMIAL_OF.BEGIN$658,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	SUBL2	#120,SP			; the frame
+	MOVL	R1,POLYNOMIAL_OF.BEGIN$658.$LINK(FP)
+	MOVC3	#32,POLYNOMIAL_OF.BEGIN$658.$K1,POLYNOMIAL_OF.BEGIN$658.$E2(FP)
+	MOVL	#1,POLYNOMIAL_OF.BEGIN$658.$E2+24(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.N(R0),POLYNOMIAL_OF.BEGIN$658.$E2+28(FP)
+	SUBL3	POLYNOMIAL_OF.BEGIN$658.$E2+24(FP),POLYNOMIAL_OF.BEGIN$658.$E2+28(FP),R0
+	ADDL3	R0,#1,POLYNOMIAL_OF.BEGIN$658.$E2+20(FP)
+	TSTL	POLYNOMIAL_OF.BEGIN$658.$E2+20(FP)
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$9
+	CLRL	POLYNOMIAL_OF.BEGIN$658.$E2+20(FP)
+POLYNOMIAL_OF.BEGIN$658.$9:
+	MULL3	#1,POLYNOMIAL_OF.BEGIN$658.$E2+20(FP),R0
+	MULL3	R0,#16,POLYNOMIAL_OF.BEGIN$658.$E2+12(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$E2+12(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,POLYNOMIAL_OF.BEGIN$658.ROOTS(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.ROOTS(FP),POLYNOMIAL_OF.BEGIN$658.$E2+4(FP)
+	MULL3	POLYNOMIAL_OF.BEGIN$658.$E2+24(FP),#1,R0
+	MULL2	#16,R0
+	SUBL3	R0,POLYNOMIAL_OF.BEGIN$658.ROOTS(FP),POLYNOMIAL_OF.BEGIN$658.$E2+16(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$E2+16(FP),R11
+;  659          DECLARE 1 ROOTS(N) LIKE CNUM, 1 T LIKE CNUM;
+;  660
+;  661          CALL FILL(R, ROOTS);
+	PUSHAB	POLYNOMIAL_OF.BEGIN$658.$E2(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	@POLYNOMIAL_OF.R(R0)
+	CALLS	#2,G^FILL
+;  662          CALL NEW_ARRAY(1, N + 1, C);
+	MOVL	#1,POLYNOMIAL_OF.BEGIN$658.$T1(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	ADDL3	POLYNOMIAL_OF.N(R0),#1,POLYNOMIAL_OF.BEGIN$658.$T2(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	POLYNOMIAL_OF.C(R0)
+	PUSHAB	POLYNOMIAL_OF.BEGIN$658.$T2(FP)
+	PUSHAB	POLYNOMIAL_OF.BEGIN$658.$T1(FP)
+	CALLS	#3,G^NEW_ARRAY
+;  663          IF QUANTITY_ERROR(C) ^= 0 THEN DO;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	POLYNOMIAL_OF.C(R0)
+	CALLS	#1,G^QUANTITY_ERROR
+	MOVQ	R0,POLYNOMIAL_OF.BEGIN$658.$T4(FP) ; the function's value
+	TSTL	POLYNOMIAL_OF.BEGIN$658.$T4(FP)
+	BEQL	POLYNOMIAL_OF.BEGIN$658.$1
+;  664              Q = C;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R1
+	MOVC3	#32,POLYNOMIAL_OF.C(R0),@POLYNOMIAL_OF.Q(R1)
+;  665              RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_OF.BEGIN$658.$1:		; after the IF
+;  666          END;
+;  667          DO K = 1 TO N + 1;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	ADDL3	POLYNOMIAL_OF.N(R0),#1,POLYNOMIAL_OF.BEGIN$658.$E6(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	#1,POLYNOMIAL_OF.K(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	CMPL	POLYNOMIAL_OF.K(R0),POLYNOMIAL_OF.BEGIN$658.$E6(FP)
+	BLEQ	POLYNOMIAL_OF.BEGIN$658.$12
+	BRW	POLYNOMIAL_OF.BEGIN$658.$2
+POLYNOMIAL_OF.BEGIN$658.$12:
+POLYNOMIAL_OF.BEGIN$658.$3:		; DO's body
+;  668              C.E->BLOCK.CELL(K).RE = 0;
+	MOVL	#1,POLYNOMIAL_OF.BEGIN$658.$T1(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),POLYNOMIAL_OF.BEGIN$658.$T2(FP)
+	SUBL3	#1,@POLYNOMIAL_OF.BEGIN$658.$T2(FP),R0
+	ADDL3	R0,#1,R6
+	TSTL	R6
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$13
+	CLRL	R6
+POLYNOMIAL_OF.BEGIN$658.$13:
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),R7
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	SUBL3	POLYNOMIAL_OF.BEGIN$658.$T1(FP),POLYNOMIAL_OF.K(R0),R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	ADDL2	#4,R0
+	MOVAB	(R7)[R0],R0
+	MOVG	POLYNOMIAL_OF.BEGIN$658.$K2,(R0)
+;  669              C.E->BLOCK.CELL(K).IM = 0;
+	MOVL	#1,POLYNOMIAL_OF.BEGIN$658.$T1(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),POLYNOMIAL_OF.BEGIN$658.$T2(FP)
+	SUBL3	#1,@POLYNOMIAL_OF.BEGIN$658.$T2(FP),R0
+	ADDL3	R0,#1,R6
+	TSTL	R6
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$15
+	CLRL	R6
+POLYNOMIAL_OF.BEGIN$658.$15:
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),R7
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	SUBL3	POLYNOMIAL_OF.BEGIN$658.$T1(FP),POLYNOMIAL_OF.K(R0),R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	ADDL2	#12,R0
+	MOVAB	(R7)[R0],R0
+	MOVG	POLYNOMIAL_OF.BEGIN$658.$K2,(R0)
+;  670          END;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R1
+	ADDL3	POLYNOMIAL_OF.K(R1),#1,POLYNOMIAL_OF.K(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	CMPL	POLYNOMIAL_OF.K(R0),POLYNOMIAL_OF.BEGIN$658.$E6(FP)
+	BGTR	POLYNOMIAL_OF.BEGIN$658.$17
+	BRW	POLYNOMIAL_OF.BEGIN$658.$3
+POLYNOMIAL_OF.BEGIN$658.$17:
+POLYNOMIAL_OF.BEGIN$658.$2:		; after the DO
+;  671          C.E->BLOCK.CELL(1).RE = 1;
+	MOVL	#1,POLYNOMIAL_OF.BEGIN$658.$T1(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),POLYNOMIAL_OF.BEGIN$658.$T2(FP)
+	SUBL3	#1,@POLYNOMIAL_OF.BEGIN$658.$T2(FP),R0
+	ADDL3	R0,#1,R6
+	TSTL	R6
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$18
+	CLRL	R6
+POLYNOMIAL_OF.BEGIN$658.$18:
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),R7
+	SUBL3	POLYNOMIAL_OF.BEGIN$658.$T1(FP),#1,R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	ADDL2	#4,R0
+	MOVAB	(R7)[R0],R0
+	MOVG	POLYNOMIAL_OF.BEGIN$658.$K3,(R0)
+;  672          ERR = 0;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	CLRL	POLYNOMIAL_OF.ERR(R0)
+;  673          DO K = 1 TO N;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.N(R0),POLYNOMIAL_OF.BEGIN$658.$E6(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	#1,POLYNOMIAL_OF.K(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	CMPL	POLYNOMIAL_OF.K(R0),POLYNOMIAL_OF.BEGIN$658.$E6(FP)
+	BLEQ	POLYNOMIAL_OF.BEGIN$658.$20
+	BRW	POLYNOMIAL_OF.BEGIN$658.$4
+POLYNOMIAL_OF.BEGIN$658.$20:
+POLYNOMIAL_OF.BEGIN$658.$7:		; DO's body
+;  674              DO J = K + 1 TO 2 BY -1;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R1
+	ADDL3	POLYNOMIAL_OF.K(R1),#1,POLYNOMIAL_OF.J(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	CMPL	POLYNOMIAL_OF.J(R0),#2
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$21
+	BRW	POLYNOMIAL_OF.BEGIN$658.$5
+POLYNOMIAL_OF.BEGIN$658.$21:
+POLYNOMIAL_OF.BEGIN$658.$6:		; DO's body
+;  675                  CALL C_MUL(ROOTS(K), C.E->BLOCK.CELL(J - 1), ERR, T);
+	MOVL	#1,POLYNOMIAL_OF.BEGIN$658.$T1(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),POLYNOMIAL_OF.BEGIN$658.$T2(FP)
+	SUBL3	#1,@POLYNOMIAL_OF.BEGIN$658.$T2(FP),R0
+	ADDL3	R0,#1,R6
+	TSTL	R6
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$22
+	CLRL	R6
+POLYNOMIAL_OF.BEGIN$658.$22:
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),R7
+	PUSHAB	POLYNOMIAL_OF.BEGIN$658.T(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	POLYNOMIAL_OF.ERR(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	SUBL3	#1,POLYNOMIAL_OF.J(R0),R0
+	SUBL2	POLYNOMIAL_OF.BEGIN$658.$T1(FP),R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	ADDL2	#4,R0
+	PUSHAB	(R7)[R0]
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MULL3	POLYNOMIAL_OF.K(R0),#1,R0
+	MULL2	#16,R0
+	PUSHAB	(R11)[R0]
+	CALLS	#4,G^C_MUL
+;  676                  CALL C_SUB(C.E->BLOCK.CELL(J), T, ERR, C.E->BLOCK.CELL(J));
+	MOVL	#1,POLYNOMIAL_OF.BEGIN$658.$T1(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),POLYNOMIAL_OF.BEGIN$658.$T2(FP)
+	SUBL3	#1,@POLYNOMIAL_OF.BEGIN$658.$T2(FP),R0
+	ADDL3	R0,#1,R6
+	TSTL	R6
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$24
+	CLRL	R6
+POLYNOMIAL_OF.BEGIN$658.$24:
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),R7
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),R9
+	SUBL3	#1,(R9),R0
+	ADDL3	R0,#1,R8
+	TSTL	R8
+	BGEQ	POLYNOMIAL_OF.BEGIN$658.$26
+	CLRL	R8
+POLYNOMIAL_OF.BEGIN$658.$26:
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.C+28(R0),R10
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	SUBL3	#1,POLYNOMIAL_OF.J(R0),R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	ADDL2	#4,R0
+	PUSHAB	(R10)[R0]
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	POLYNOMIAL_OF.ERR(R0)
+	PUSHAB	POLYNOMIAL_OF.BEGIN$658.T(FP)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	SUBL3	POLYNOMIAL_OF.BEGIN$658.$T1(FP),POLYNOMIAL_OF.J(R0),R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	ADDL2	#4,R0
+	PUSHAB	(R7)[R0]
+	CALLS	#4,G^C_SUB
+;  677              END;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R1
+	ADDL3	POLYNOMIAL_OF.J(R1),#-1,POLYNOMIAL_OF.J(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	CMPL	POLYNOMIAL_OF.J(R0),#2
+	BLSS	POLYNOMIAL_OF.BEGIN$658.$28
+	BRW	POLYNOMIAL_OF.BEGIN$658.$6
+POLYNOMIAL_OF.BEGIN$658.$28:
+POLYNOMIAL_OF.BEGIN$658.$5:		; after the DO
+;  678          END;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R1
+	ADDL3	POLYNOMIAL_OF.K(R1),#1,POLYNOMIAL_OF.K(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	CMPL	POLYNOMIAL_OF.K(R0),POLYNOMIAL_OF.BEGIN$658.$E6(FP)
+	BGTR	POLYNOMIAL_OF.BEGIN$658.$29
+	BRW	POLYNOMIAL_OF.BEGIN$658.$7
+POLYNOMIAL_OF.BEGIN$658.$29:
+POLYNOMIAL_OF.BEGIN$658.$4:		; after the DO
+;  679          IF ERR ^= 0 THEN DO;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	TSTL	POLYNOMIAL_OF.ERR(R0)
+	BEQL	POLYNOMIAL_OF.BEGIN$658.$8
+;  680              CALL RELEASE(C);
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	POLYNOMIAL_OF.C(R0)
+	CALLS	#1,G^RELEASE
+;  681              CALL FAILURE(ERR, Q);
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	@POLYNOMIAL_OF.Q(R0)
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	POLYNOMIAL_OF.ERR(R0)
+	CALLS	#2,G^FAILURE
+;  682              RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_OF.BEGIN$658.$8:		; after the IF
+;  683          END;
+;  684          CALL FINISH_ARRAY(C);
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	PUSHAB	POLYNOMIAL_OF.C(R0)
+	CALLS	#1,G^FINISH_ARRAY
+;  685          Q = C;
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R0
+	MOVL	POLYNOMIAL_OF.BEGIN$658.$LINK(FP),R1
+	MOVC3	#32,POLYNOMIAL_OF.C(R0),@POLYNOMIAL_OF.Q(R1)
+;  686      END;
+	CLRL	R0
+	RET
+
+; Storage map for POLYNOMIAL_VALUE, an external procedure: a frame of 120 bytes below FP
+;   N          FIXED BINARY(31)                      -4(FP)    POLYNOMIAL_VALUE.N
+;   K          FIXED BINARY(31)                      -8(FP)    POLYNOMIAL_VALUE.K
+;   ERR        FIXED BINARY(31)                      -12(FP)   POLYNOMIAL_VALUE.ERR
+;   R          structure of 32 bytes                 -44(FP)   POLYNOMIAL_VALUE.R
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   BAD        structure of 32 bytes                 -76(FP)   POLYNOMIAL_VALUE.BAD
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   V          structure of 20 bytes                 -96(FP)   POLYNOMIAL_VALUE.V
+;     .Z       structure                             +0
+;       .RE    FLOAT BINARY(53)                      +0
+;       .IM    FLOAT BINARY(53)                      +8
+;     .ERR     FIXED BINARY(31)                      +16
+;   P          the address of structure of 32 bytes  -100(FP)  POLYNOMIAL_VALUE.P
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   X          the address of structure of 32 bytes  -104(FP)  POLYNOMIAL_VALUE.X
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   Q          the address of structure of 32 bytes  -108(FP)  POLYNOMIAL_VALUE.Q
+;     .ROWS    FIXED BINARY(31)                      +0
+;     .COLS    FIXED BINARY(31)                      +4
+;     .S       structure                             +8
+;       .Z     structure                             +8
+;         .RE  FLOAT BINARY(53)                      +8
+;         .IM  FLOAT BINARY(53)                      +16
+;       .ERR   FIXED BINARY(31)                      +24
+;     .E       POINTER                               +28
+;   $T1        a function's value, from R0:R1        -116(FP)  POLYNOMIAL_VALUE.$T1
+;   $T2        a begin block's ending                -120(FP)  POLYNOMIAL_VALUE.$T2
+;
+POLYNOMIAL_VALUE.N = -4			; N, FIXED BINARY(31)
+POLYNOMIAL_VALUE.K = -8			; K, FIXED BINARY(31)
+POLYNOMIAL_VALUE.ERR = -12		; ERR, FIXED BINARY(31)
+POLYNOMIAL_VALUE.R = -44		; R, structure of 32 bytes
+POLYNOMIAL_VALUE.BAD = -76		; BAD, structure of 32 bytes
+POLYNOMIAL_VALUE.V = -96		; V, structure of 20 bytes
+POLYNOMIAL_VALUE.P = -100		; P, the address of structure of 32 bytes
+POLYNOMIAL_VALUE.X = -104		; X, the address of structure of 32 bytes
+POLYNOMIAL_VALUE.Q = -108		; Q, the address of structure of 32 bytes
+POLYNOMIAL_VALUE.$T1 = -116		; $T1, a function's value, from R0:R1
+POLYNOMIAL_VALUE.$T2 = -120		; $T2, a begin block's ending
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  688
+;  689  /* POLYNOMIAL_VALUE is polyval(p, x): P's value at X, or at each element of
+;  690     X, an array of X's shape. */
+;  691  POLYNOMIAL_VALUE: PROCEDURE(P, X, Q);
+	.ENTRY	POLYNOMIAL_VALUE,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#120,SP			; the frame
+	MOVL	4(AP),POLYNOMIAL_VALUE.P(FP)
+	MOVL	8(AP),POLYNOMIAL_VALUE.X(FP)
+	MOVL	12(AP),POLYNOMIAL_VALUE.Q(FP)
+;  692      DECLARE (1 P, 1 X, 1 Q) LIKE QUANTITY;
+;  693      DECLARE (N, K, ERR) FIXED BINARY(31), (1 R, 1 BAD) LIKE QUANTITY, 1 V LIKE VALUE;
+;  694
+;  695      IF ^COEFFICIENTS(P, N, BAD) THEN DO;
+	PUSHAB	POLYNOMIAL_VALUE.BAD(FP)
+	PUSHAB	POLYNOMIAL_VALUE.N(FP)
+	PUSHAB	@POLYNOMIAL_VALUE.P(FP)
+	CALLS	#3,G^COEFFICIENTS
+	MOVQ	R0,POLYNOMIAL_VALUE.$T1(FP) ; the function's value
+	BBS	#0,POLYNOMIAL_VALUE.$T1(FP),POLYNOMIAL_VALUE.$1
+;  696          Q = BAD;
+	MOVC3	#32,POLYNOMIAL_VALUE.BAD(FP),@POLYNOMIAL_VALUE.Q(FP)
+;  697          RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_VALUE.$1:			; after the IF
+;  698      END;
+;  699      BEGIN;
+	MOVL	FP,R1
+	CALLS	#0,G^POLYNOMIAL_VALUE.BEGIN$699
+	MOVL	R0,POLYNOMIAL_VALUE.$T2(FP)
+	CMPL	POLYNOMIAL_VALUE.$T2(FP),#1
+	BNEQ	POLYNOMIAL_VALUE.$2
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_VALUE.$2:			; after the begin block
+;  721  END POLYNOMIAL_VALUE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for POLYNOMIAL_VALUE.BEGIN$699, a begin block: a frame of 84 bytes below FP
+;   C      (1:N) structure of 16 bytes                                  -4(FP)   POLYNOMIAL_VALUE.BEGIN$699.C
+;     .RE  FLOAT BINARY(53)                                             +0
+;     .IM  FLOAT BINARY(53)                                             +8
+;   $LINK  the static link, the parent block's FP                       -8(FP)   POLYNOMIAL_VALUE.BEGIN$699.$N19
+;   $E2    the class A descriptor of C                                  -40(FP)  POLYNOMIAL_VALUE.BEGIN$699.$E2
+;   $E3    the count of C's elements                                    -44(FP)  POLYNOMIAL_VALUE.BEGIN$699.$E3
+;   $E4    the address of element (0, ...) of C                         -48(FP)  POLYNOMIAL_VALUE.BEGIN$699.$E4
+;   $E5    a stride of C, in elements                                   -52(FP)  POLYNOMIAL_VALUE.BEGIN$699.$E5
+;   $T1    a function's value, from R0:R1                               -60(FP)  POLYNOMIAL_VALUE.BEGIN$699.$T1
+;   $E6    a controlled DO's start, limit, or step                      -64(FP)  POLYNOMIAL_VALUE.BEGIN$699.$E6
+;   $T2    a based array's lower bound                                  -68(FP)  POLYNOMIAL_VALUE.BEGIN$699.$T2
+;   $T3    a based variable's address                                   -72(FP)  POLYNOMIAL_VALUE.BEGIN$699.$T3
+;   $T4    a based array's REFER'd upper bound                          -76(FP)  POLYNOMIAL_VALUE.BEGIN$699.$T4
+;   $T5    a based array's extent                                       -80(FP)  POLYNOMIAL_VALUE.BEGIN$699.$T5
+;   $T6    a based variable's address                                   -84(FP)  POLYNOMIAL_VALUE.BEGIN$699.$T6
+;   $T5    a based array's extent, kept in a register                   R6
+;   $T3    a based variable's address, kept in a register               R7
+;   $T6    a based variable's address, kept in a register               R8
+;   $E6    a controlled DO's start, limit, or step, kept in a register  R9
+;
+POLYNOMIAL_VALUE.BEGIN$699.C = -4	; C, (1:N) structure of 16 bytes
+POLYNOMIAL_VALUE.BEGIN$699.$N19 = -8	; $LINK, the static link, the parent block's FP
+POLYNOMIAL_VALUE.BEGIN$699.$E2 = -40	; $E2, the class A descriptor of C
+POLYNOMIAL_VALUE.BEGIN$699.$E3 = -44	; $E3, the count of C's elements
+POLYNOMIAL_VALUE.BEGIN$699.$E4 = -48	; $E4, the address of element (0, ...) of C
+POLYNOMIAL_VALUE.BEGIN$699.$E5 = -52	; $E5, a stride of C, in elements
+POLYNOMIAL_VALUE.BEGIN$699.$T1 = -60	; $T1, a function's value, from R0:R1
+POLYNOMIAL_VALUE.BEGIN$699.$E6 = -64	; $E6, a controlled DO's start, limit, or step
+POLYNOMIAL_VALUE.BEGIN$699.$T2 = -68	; $T2, a based array's lower bound
+POLYNOMIAL_VALUE.BEGIN$699.$T3 = -72	; $T3, a based variable's address
+POLYNOMIAL_VALUE.BEGIN$699.$T4 = -76	; $T4, a based array's REFER'd upper bound
+POLYNOMIAL_VALUE.BEGIN$699.$T5 = -80	; $T5, a based array's extent
+POLYNOMIAL_VALUE.BEGIN$699.$T6 = -84	; $T6, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+POLYNOMIAL_VALUE.BEGIN$699.$K1:		; a descriptor's prototype
+	.WORD	16			; length
+	.BYTE	DSC$K_DTYPE_Z,DSC$K_CLASS_A
+	.LONG	0			; address: set at each use
+	.BYTE	0,0,^XC0,1		; scale, digits, coefficients and bounds, dimensions
+	.LONG	0			; the array's bytes
+	.LONG	0			; A0, element (0, ...)'s address: set at each use
+	.LONG	1			; a multiplier: the dimension's extent
+	.LONG	0,0			; the dimension's bounds
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  699=
+	.ENTRY	POLYNOMIAL_VALUE.BEGIN$699,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8,R9>
+	SUBL2	#84,SP			; the frame
+	MOVL	R1,POLYNOMIAL_VALUE.BEGIN$699.$N19(FP)
+	MOVC3	#32,POLYNOMIAL_VALUE.BEGIN$699.$K1,POLYNOMIAL_VALUE.BEGIN$699.$E2(FP)
+	MOVL	#1,POLYNOMIAL_VALUE.BEGIN$699.$E2+24(FP)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	POLYNOMIAL_VALUE.N(R0),POLYNOMIAL_VALUE.BEGIN$699.$E2+28(FP)
+	SUBL3	POLYNOMIAL_VALUE.BEGIN$699.$E2+24(FP),POLYNOMIAL_VALUE.BEGIN$699.$E2+28(FP),R0
+	ADDL3	R0,#1,POLYNOMIAL_VALUE.BEGIN$699.$E2+20(FP)
+	TSTL	POLYNOMIAL_VALUE.BEGIN$699.$E2+20(FP)
+	BGEQ	POLYNOMIAL_VALUE.BEGIN$699.$5
+	CLRL	POLYNOMIAL_VALUE.BEGIN$699.$E2+20(FP)
+POLYNOMIAL_VALUE.BEGIN$699.$5:
+	MULL3	#1,POLYNOMIAL_VALUE.BEGIN$699.$E2+20(FP),R0
+	MULL3	R0,#16,POLYNOMIAL_VALUE.BEGIN$699.$E2+12(FP)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$E2+12(FP),R0
+	ADDL3	#3,R0,R0		; room on the stack, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,POLYNOMIAL_VALUE.BEGIN$699.C(FP)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.C(FP),POLYNOMIAL_VALUE.BEGIN$699.$E2+4(FP)
+	MULL3	POLYNOMIAL_VALUE.BEGIN$699.$E2+24(FP),#1,R0
+	MULL2	#16,R0
+	SUBL3	R0,POLYNOMIAL_VALUE.BEGIN$699.C(FP),POLYNOMIAL_VALUE.BEGIN$699.$E2+16(FP)
+;  700          DECLARE 1 C(N) LIKE CNUM;
+;  701
+;  702          CALL FILL(P, C);
+	PUSHAB	POLYNOMIAL_VALUE.BEGIN$699.$E2(FP)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	@POLYNOMIAL_VALUE.P(R0)
+	CALLS	#2,G^FILL
+;  703          CALL NEW_ARRAY(X.ROWS, X.COLS, R);
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.R(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	#4,R1
+	MOVAB	@POLYNOMIAL_VALUE.X(R0)[R1],R0
+	PUSHAB	(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	@POLYNOMIAL_VALUE.X(R0)
+	CALLS	#3,G^NEW_ARRAY
+;  704          IF QUANTITY_ERROR(R) ^= 0 THEN DO;
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.R(R0)
+	CALLS	#1,G^QUANTITY_ERROR
+	MOVQ	R0,POLYNOMIAL_VALUE.BEGIN$699.$T1(FP) ; the function's value
+	TSTL	POLYNOMIAL_VALUE.BEGIN$699.$T1(FP)
+	BEQL	POLYNOMIAL_VALUE.BEGIN$699.$1
+;  705              Q = R;
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R1
+	MOVC3	#32,POLYNOMIAL_VALUE.R(R0),@POLYNOMIAL_VALUE.Q(R1)
+;  706              RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_VALUE.BEGIN$699.$1:		; after the IF
+;  707          END;
+;  708          ERR = 0;
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	CLRL	POLYNOMIAL_VALUE.ERR(R0)
+;  709          DO K = 1 TO NUMEL(X);
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	@POLYNOMIAL_VALUE.X(R0)
+	CALLS	#1,G^NUMEL
+	MOVQ	R0,POLYNOMIAL_VALUE.BEGIN$699.$T1(FP) ; the function's value
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$T1(FP),R9
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	#1,POLYNOMIAL_VALUE.K(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	CMPL	POLYNOMIAL_VALUE.K(R0),POLYNOMIAL_VALUE.BEGIN$699.$T1(FP)
+	BLEQ	POLYNOMIAL_VALUE.BEGIN$699.$8
+	BRW	POLYNOMIAL_VALUE.BEGIN$699.$2
+POLYNOMIAL_VALUE.BEGIN$699.$8:
+POLYNOMIAL_VALUE.BEGIN$699.$3:		; DO's body
+;  710              CALL ELEMENT_AT(X, K, V);
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.V(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.K(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	@POLYNOMIAL_VALUE.X(R0)
+	CALLS	#3,G^ELEMENT_AT
+;  711              CALL HORNER(C, V.Z, ERR, R.E->BLOCK.CELL(K));
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	POLYNOMIAL_VALUE.R+28(R0),R7
+	SUBL3	#1,(R7),R0
+	ADDL3	R0,#1,R6
+	TSTL	R6
+	BGEQ	POLYNOMIAL_VALUE.BEGIN$699.$9
+	CLRL	R6
+POLYNOMIAL_VALUE.BEGIN$699.$9:
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	POLYNOMIAL_VALUE.R+28(R0),R8
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	SUBL3	#1,POLYNOMIAL_VALUE.K(R0),R0
+	MULL2	#1,R0
+	MULL2	#16,R0
+	ADDL2	#4,R0
+	PUSHAB	(R8)[R0]
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.ERR(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.V(R0)
+	PUSHAB	POLYNOMIAL_VALUE.BEGIN$699.$E2(FP)
+	CALLS	#4,G^HORNER
+;  712          END;
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R1
+	ADDL3	POLYNOMIAL_VALUE.K(R1),#1,POLYNOMIAL_VALUE.K(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	CMPL	POLYNOMIAL_VALUE.K(R0),R9
+	BGTR	POLYNOMIAL_VALUE.BEGIN$699.$11
+	BRW	POLYNOMIAL_VALUE.BEGIN$699.$3
+POLYNOMIAL_VALUE.BEGIN$699.$11:
+POLYNOMIAL_VALUE.BEGIN$699.$2:		; after the DO
+;  713          IF ERR ^= 0 THEN DO;
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	TSTL	POLYNOMIAL_VALUE.ERR(R0)
+	BEQL	POLYNOMIAL_VALUE.BEGIN$699.$4
+;  714              CALL RELEASE(R);
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.R(R0)
+	CALLS	#1,G^RELEASE
+;  715              CALL FAILURE(ERR, Q);
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	@POLYNOMIAL_VALUE.Q(R0)
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.ERR(R0)
+	CALLS	#2,G^FAILURE
+;  716              RETURN;
+	MOVL	#1,R0
+	RET
+POLYNOMIAL_VALUE.BEGIN$699.$4:		; after the IF
+;  717          END;
+;  718          CALL FINISH_ARRAY(R);
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	PUSHAB	POLYNOMIAL_VALUE.R(R0)
+	CALLS	#1,G^FINISH_ARRAY
+;  719          Q = R;
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R0
+	MOVL	POLYNOMIAL_VALUE.BEGIN$699.$N19(FP),R1
+	MOVC3	#32,POLYNOMIAL_VALUE.R(R0),@POLYNOMIAL_VALUE.Q(R1)
+;  720      END;
+	CLRL	R0
+	RET
+
+	.END

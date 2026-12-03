@@ -1,0 +1,54 @@
+! PLIGRTL.OPT - the options that link PLIGRTL.EXE, govax's PL/I run-time
+! library (docs/planning/PHASE-119 - PLI support.md, Decision 13). On the
+! system volume it is SYS$SOURCES:PLIGRTL.OPT. go generate
+! ./internal/plirtl builds the image from these, as
+!
+!	$ MACRO PLIRTL_VECTOR
+!	$ MACRO PLIRTL_CONTROL
+!	$ MACRO PLIRTL_STREAM
+!	$ MACRO PLIRTL_CONVERT
+!	$ MACRO PLIRTL_BITS
+!	$ MACRO PLIRTL_PICTURE
+!	$ MACRO PLIRTL_STRING
+!	$ MACRO PLIRTL_STORAGE
+!	$ MACRO PLIRTL_CONDITION
+!	$ MACRO PLIRTL_GOTO
+!	$ MACRO PLIRTL_FILE
+!	$ MACRO PLIRTL_PRINT
+!	$ MACRO PLIRTL_GETLIST
+!	$ MACRO PLIRTL_EDIT
+!	$ MACRO PLIRTL_RECORD
+!	$ MACRO PLIRTL_ENV
+!	$ MACRO PLIRTL_FILEBIF
+!	$ MACRO PLIRTL_DATA
+!	$ MACRO PLIRTL_COMPLEX
+!	$ LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS
+!
+! would, with internal/asm and internal/link, which take LIBRTL's symbols
+! from govax's own tables. VMS's LINK finds them in IMAGELIB, so on VMS it
+! is the same LINK without /NOSYSLIB. The transfer vector is a cluster of
+! its own, first, so that it starts the image; the modules follow.
+! GSMATCH=LEQUAL lets a program linked against this library run on any
+! later one: add 1 to the minor number whenever the vector gains an entry,
+! and change the major number only if an entry's meaning changes.
+CLUSTER=PLIRTL_VECTOR,,,PLIRTL_VECTOR.OBJ
+PLIRTL_CONTROL.OBJ
+PLIRTL_STREAM.OBJ
+PLIRTL_CONVERT.OBJ
+PLIRTL_BITS.OBJ
+PLIRTL_PICTURE.OBJ
+PLIRTL_STRING.OBJ
+PLIRTL_STORAGE.OBJ
+PLIRTL_CONDITION.OBJ
+PLIRTL_GOTO.OBJ
+PLIRTL_FILE.OBJ
+PLIRTL_PRINT.OBJ
+PLIRTL_GETLIST.OBJ
+PLIRTL_EDIT.OBJ
+PLIRTL_RECORD.OBJ
+PLIRTL_ENV.OBJ
+PLIRTL_FILEBIF.OBJ
+PLIRTL_DATA.OBJ
+PLIRTL_COMPLEX.OBJ
+GSMATCH=LEQUAL,1,44
+IDENTIFICATION="V1.0"

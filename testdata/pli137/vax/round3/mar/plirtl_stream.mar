@@ -1,0 +1,711 @@
+	.TITLE	PLIRTL_STREAM - GET and PUT
+	.IDENT	/V1.0/
+;
+; PL/I's stream I/O statements (Programming in VAX-11 PL/I, chapter 17;
+; docs/planning/PHASE-128 - PLI stream IO.md). A compiled GET or PUT is
+; three kinds of call (A.4):
+;
+;	PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format,
+;		      arguments)	once, first: the file found (and opened
+;				if it isn't, PLIRTL_FILE), checked, and
+;				positioned: PAGE, LINE, and SKIP, which
+;				17.1.2.1 says come first, wherever written;
+;	PLIG$IO_PUT(state, descriptor), PLIG$IO_GET(state, descriptor)
+;				once per data item, in order;
+;	PLIG$IO_END(state)	once, last.
+;
+; A PUT DATA (govax's extension, PLIRTL_DATA) calls PLIG$IO_PUT_NAME before
+; each PLIG$IO_PUT, which then writes the name and the value as one item.
+;
+; state is the statement's own block in its caller's frame (the ST_
+; fields below), so that a statement an ON-unit runs while another is
+; under way on the same file (a PUT in an ENDPAGE ON-unit) has a state of
+; its own. control is the statement's bits (the CTL_ ones, the compiler's
+; ir/lowerstream.go); file the file's block (PLIRTL_FILE); skip and line
+; the SKIP and LINE options' values.
+;
+; The layout of a LIST line (17.1.2.4, 17.2.2; Phase 120's A.5): each item
+; is converted to characters, a number as PL/I converts one to a CHARACTER
+; string (the 1983 manual's A.3.1), and placed in the line: in a print
+; file at the next tab stop, the stops being columns 1, 9, 17, ...; in any
+; other, after one blank. An item that doesn't fit in what is left of the
+; line starts the next one, and one longer than a whole line is split
+; across lines. Choices the manuals don't settle, govax's own and
+; unconfirmed (Phase 120's A.5.3, A.5.4): an item after another starts at
+; a tab stop at least one blank past it; the file starts with no current
+; line, so the first output, a SKIP or an item, begins line 1; and a FIXED
+; BINARY value too large for the converted precision of its declared
+; precision is written with all its digits, the item that much wider.
+;
+; Phase 120's three routines, PLIG$PUT_BEGIN, PLIG$PUT_ITEM, and
+; PLIG$PUT_END, which a program compiled before stream files called for
+; PUT LIST to SYSPRINT, stay in the transfer vector, and do that through
+; these with a SYSPRINT block and a state of their own.
+;
+; The MACRO conventions are explained in FTN_VECTOR.MAR's "Reading these
+; sources".
+;
+	$DSCDEF				; descriptors' fields and codes
+	$SSDEF				; SS$_NORMAL
+
+;
+; The statement's state (the compiler's ir.StateSize, 96 bytes).
+;
+ST_FCB		= 0			; the file's FCB
+ST_CONTROL	= 4			; the CTL_ bits
+ST_FLAGS	= 8			; the statement's own flags
+ST_STRING	= 12			; STRING's descriptor
+ST_STRPOS	= 16			; and the place in it
+ST_FORMAT	= 20			; EDIT's format list
+ST_ARGS		= 24			; and its arguments' values
+ST_FPOS		= 28			; the place in the format list
+ST_GROUPS	= 32			; the groups' counters (48 bytes)
+ST_PROMPT	= 80			; GET's PROMPT, a descriptor's address
+ST_SIZE		= 96
+ST_DNAME	= 32			; DATA: the item's name (PLIRTL_DATA)
+ST_DSUBS	= 36			;  and its subscripts' count
+
+ST_V_ENDED	= 0			; ST_FLAGS: ENDFILE ended the statement
+ST_V_DATAITEM	= 2			;  a PUT DATA has written an item
+
+CLASS_COMPLEX	= 192			; govax's complex descriptor (PLIRTL_CONVERT)
+
+CTL_PUT		= 0			; the control's bits: PUT (else GET),
+CTL_LIST	= 1			;  LIST,
+CTL_EDIT	= 2			;  EDIT,
+CTL_STRING	= 3			;  STRING,
+CTL_SKIP	= 4			;  SKIP,
+CTL_LINE	= 5			;  LINE,
+CTL_PAGE	= 6			;  PAGE,
+CTL_DATA	= 7			;  DATA
+
+;
+; PLIRTL_FILE's fields used here: a file's block's and its FCB's.
+;
+FB_FCB		= 0
+FCB_BLOCK	= 4
+FCB_ATTR	= 8
+FCB_FLAGS	= 12
+FCB_LINESIZE	= 16
+FCB_LINE	= 24
+FCB_COLUMN	= 32
+FCB_BUFFER	= 40
+F_OPEN		= 0
+F_PRINT		= 1
+F_FTN		= 2
+F_INPUT		= 3
+F_OUTPUT	= 4
+F_BUSY		= 7
+F_BEGUN		= 8
+F_TERM		= 9
+F_READ		= 13
+F_STRING	= 15
+FCB_RECLEN	= 36
+FCB_FIELD	= 72
+FCB_FIELDSIZE	= 76
+FCB_BUSYSTATE	= 80
+STRING_LINK	= 84			; a string's FCB: the next in use,
+STRING_FCB	= 88			;  and its size: PLIRTL_FILE's fields
+					;  before its FAB, then the link
+A_STREAM	= 1
+A_INPUT		= 4
+A_OUTPUT	= 8
+
+	.PSECT	$PLIG_DATA,NOEXE,WRT,PIC,NOSHR,LONG
+
+;
+; Phase 120's routines' SYSPRINT: a file's block, and a statement's state.
+;
+SHIM_FILE:	.LONG	0, 0, 0
+		.ASCIC	/SYSPRINT/
+		.BLKB	32-9
+SHIM_STATE:	.BLKB	ST_SIZE
+
+;
+; The strings' FCBs in use, newest first, linked by STRING_LINK (STRING_BEGIN).
+;
+STRING_LIST:	.LONG	0
+
+	.PSECT	$PLIG_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+SEMICOLON:	.ASCII	/;/		; a PUT DATA's end
+	.ALIGN	LONG
+FCB_SIZE:	.LONG	STRING_FCB	; a string's FCB's size, by reference
+
+	.PSECT	$PLIG_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format,
+;		arguments)
+;
+; Begins a GET or PUT statement: finds its file's FCB, opening the file
+; if it isn't open (STREAM and OUTPUT for a PUT, STREAM and INPUT for a
+; GET, merged with the file's declared attributes, 17.1.1.1, 17.1.2.1);
+; checks that the statement may use it (a PUT an output stream file, a GET
+; an input one; neither a file whose statement is still running, A.4); and
+; does PAGE, LINE, and SKIP, in that order. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$IO_BEGIN,^M<R2,R3,R4,R5,R6,R11>
+	PUSHL	#1			; no GET's field is being converted
+	CALLS	#1,G^PLIG$$FIELD_FILE
+	MOVL	4(AP),R6		; the state, all zeros at first
+	MOVC5	#0,(R6),#0,#ST_SIZE,(R6)
+	MOVL	8(AP),ST_CONTROL(R6)
+	MOVL	24(AP),ST_PROMPT(R6)
+	MOVL	28(AP),ST_FORMAT(R6)
+	MOVL	32(AP),ST_ARGS(R6)
+	MOVL	12(AP),R3		; the file's block
+	BBC	#CTL_STRING,8(AP),4$
+	PUSHL	12(FP)			; STRING: a string's FCB, the
+	PUSHL	R6			;  statement's frame given
+	PUSHL	R3
+	CALLS	#3,STRING_BEGIN
+	RET
+4$:	MOVL	FB_FCB(R3),R11
+	BEQL	5$
+	BBS	#F_OPEN,FCB_FLAGS(R11),10$
+5$:	MOVL	#A_STREAM!A_INPUT,R0	; closed: opened now
+	BBC	#CTL_PUT,8(AP),6$
+	MOVL	#A_STREAM!A_OUTPUT,R0
+6$:	PUSHL	R0
+	PUSHL	R3
+	CALLS	#2,G^PLIG$$IMPLICIT_OPEN
+	MOVL	R0,R11
+10$:	BITL	#A_STREAM,FCB_ATTR(R11)	; the checks
+	BNEQ	11$
+	MOVL	#PLI$_NOTSTREAM,R0
+	BRW	90$
+11$:	BBC	#CTL_PUT,8(AP),12$
+	BBS	#F_OUTPUT,FCB_FLAGS(R11),13$
+	MOVL	#PLI$_NOTOUT,R0
+	BRW	90$
+12$:	BBS	#F_INPUT,FCB_FLAGS(R11),13$
+	MOVL	#PLI$_NOTINPUT,R0
+	BRW	90$
+13$:	BBCS	#F_BUSY,FCB_FLAGS(R11),14$
+	CMPL	FCB_BUSYSTATE(R11),12(FP) ; busy: a statement of a frame still
+	BLEQU	14$			;  active outside the caller's: I/O
+	MOVL	#PLI$_RECURSIO,R0	;  on a file whose statement hasn't
+	BRW	90$			;  finished (UG B's RECURSIO); one in
+					;  the caller's frame, or a frame gone,
+					;  a GOTO left (A.4)
+14$:	MOVL	R6,FCB_BUSYSTATE(R11)
+	MOVL	R11,ST_FCB(R6)
+	BBS	#CTL_PUT,8(AP),15$
+	BBS	#CTL_SKIP,8(AP),140$	; a GET's SKIP (17.1.1.1)
+	BRW	50$
+140$:	MOVL	16(AP),R0
+	BGTR	141$
+	MOVL	#PLI$_INVSKIP,R0
+	BRW	90$
+141$:	PUSHL	R6
+	PUSHL	R0
+	PUSHL	R11
+	CALLS	#3,G^PLIG$$SKIP_INPUT
+	BRW	50$
+15$:
+	;
+	; A PUT's PAGE, LINE, and SKIP (17.1.2.1).
+	;
+	BBC	#CTL_PAGE,8(AP),20$
+	BBS	#F_PRINT,FCB_FLAGS(R11),16$
+	MOVL	#PLI$_NOTPRINT,R0
+	BRW	90$
+16$:	PUSHL	R11
+	CALLS	#1,G^PLIG$$NEW_PAGE
+20$:	BBC	#CTL_LINE,8(AP),30$
+	BBS	#F_PRINT,FCB_FLAGS(R11),25$
+	MOVL	#PLI$_NOTPRINT,R0
+	BRW	90$
+25$:	PUSHL	20(AP)
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$TO_LINE
+30$:	BBC	#CTL_SKIP,8(AP),50$
+	MOVL	16(AP),R0		; the count: at least 1, or 0 for a
+	BGTR	35$			;  print file
+	BLSS	31$
+	BBS	#F_PRINT,FCB_FLAGS(R11),35$
+31$:	MOVL	#PLI$_INVSKIP,R0
+	BRW	90$
+35$:	PUSHL	R0
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+50$:	MOVL	#SS$_NORMAL,R0
+	RET
+90$:	PUSHL	R0			; ERROR, with the cause
+	PUSHL	R3
+	CALLS	#2,G^PLIG$$FILE_ERROR
+
+;
+; PLIG$IO_PUT(state, descriptor)
+;
+; Writes one data item, given by its descriptor, as LIST does
+; (17.1.2.4):
+;
+;	class S, dtype T	a CHARACTER string, all of its characters
+;				(trailing blanks too); in a file that isn't a
+;				print file, and in any for DATA, in
+;				apostrophes (QUOTED_ITEM);
+;	class S, dtype NU	a picture's characters, as they are;
+;	class UBS		a bit string (BIT_ITEM);
+;	class SD		a FIXED BINARY, FIXED DECIMAL, or FLOAT value,
+;				as PLIRTL_CONVERT's PLIG$$EDIT_NUMBER takes
+;				it, the characters a conversion to CHARACTER
+;				makes (PLIG$CVT_TEXT's rule too).
+;
+; The characters are placed in the line by PLACE: for DATA, after the
+; item's name. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$IO_PUT,^M<R2,R3,R4,R5,R6,R7,R11>
+	MOVL	4(AP),R2		; the state
+	BBC	#CTL_EDIT,ST_CONTROL(R2),1$
+	PUSHL	8(AP)			; EDIT: PLIRTL_EDIT's
+	PUSHL	R2
+	CALLS	#2,G^PLIG$$PUT_EDIT
+	RET
+1$:	MOVL	ST_FCB(R2),R11
+	MOVL	8(AP),R6		; the descriptor
+	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_UBS
+	BNEQ	2$
+	PUSHL	R6			; a bit string: BIT_ITEM puts it
+	PUSHL	R2
+	CALLS	#2,BIT_ITEM
+	BRB	90$
+2$:	CMPB	DSC$B_CLASS(R6),#CLASS_COMPLEX
+	BNEQ	5$
+	CLRL	-(SP)			; a complex value: IBM's text (A.7 of
+	PUSHL	R6			;  PHASE-136), the parts written whole
+	CALLS	#2,G^PLIG$$COMPLEX_TEXT
+	MOVL	R0,R7			; how many
+	MOVL	R1,R6			; where
+	BRB	50$
+5$:	CMPB	DSC$B_CLASS(R6),#DSC$K_CLASS_SD
+	BEQL	10$
+	MOVZWL	DSC$W_LENGTH(R6),R7	; a string: its length
+	CMPB	DSC$B_DTYPE(R6),#DSC$K_DTYPE_T
+	BEQL	3$
+	MOVL	DSC$A_POINTER(R6),R6	; a picture's characters: as they are
+	BRB	50$
+3$:	MOVL	DSC$A_POINTER(R6),R6	; a string's characters
+	BBS	#CTL_DATA,ST_CONTROL(R2),4$ ; DATA: always in apostrophes
+	BBS	#F_PRINT,FCB_FLAGS(R11),50$ ; a print file: as they are
+4$:	PUSHL	R7			; any other: in apostrophes (17.1.2.4)
+	PUSHL	R6
+	PUSHL	R2
+	CALLS	#3,QUOTED_ITEM
+	BRB	90$
+10$:	PUSHL	R6			; a number: its characters
+	CALLS	#1,L^PLIG$$EDIT_NUMBER
+	MOVL	R0,R7			; how many
+	MOVL	R1,R6			; where
+50$:	PUSHL	R7
+	PUSHL	R6
+	PUSHL	R2
+	CALLS	#3,PLACE
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$IO_END(state)
+;
+; Ends a GET or PUT statement: a PUT DATA has its semicolon (DATA_END); a
+; PUT to a terminal has its line written so far (PLIRTL_FILE's
+; FLUSH_LINE: 17.2.2, "If the print file is a terminal, the output is
+; written to it at the conclusion of each PUT statement"); its file is
+; free for the next. Returns SS$_NORMAL in R0.
+;
+	.ENTRY	PLIG$IO_END,^M<R11>
+	PUSHL	#1			; no GET's field is being converted
+	CALLS	#1,G^PLIG$$FIELD_FILE
+	MOVL	4(AP),R0
+	MOVL	ST_FCB(R0),R11
+	BEQL	90$
+	BBC	#CTL_DATA,ST_CONTROL(R0),4$
+	PUSHL	R0			; DATA: its end
+	CALLS	#1,DATA_END
+	MOVL	4(AP),R0
+4$:	BBC	#CTL_STRING,ST_CONTROL(R0),5$
+	PUSHL	R0			; STRING: its end
+	CALLS	#1,STRING_END
+	BRB	90$
+5$:	BBC	#CTL_PUT,ST_CONTROL(R0),10$
+	BBC	#F_TERM,FCB_FLAGS(R11),10$
+	BBC	#F_FTN,FCB_FLAGS(R11),10$
+	PUSHL	R11
+	CALLS	#1,G^PLIG$$FLUSH_LINE
+10$:	BICL2	#<1@F_BUSY>,FCB_FLAGS(R11)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; BIT_ITEM(state, descriptor)
+;
+; Puts a bit string in the line as PUT LIST does (17.1.2.4: "with
+; enclosing apostrophes, followed by the letter B"), a 0 or 1 for each bit,
+; the first first: its length and three characters, made on the stack
+; (a string may be 32767 bits, too long to keep room for in the library's
+; data) and given to PLACE before the RET that gives the room back.
+; descriptor is class UBS: DSC$W_LENGTH bits, the first DSC$L_POS bits
+; past the byte DSC$A_POINTER addresses.
+;
+BIT_ITEM:
+	.WORD	^M<R2,R3,R4,R5>
+	MOVL	8(AP),R2		; the descriptor
+	MOVZWL	DSC$W_LENGTH(R2),R4	; its bits
+	ADDL3	#3+3,R4,R0		; room for the characters, in
+	BICL2	#3,R0			;  longwords
+	SUBL2	R0,SP
+	MOVL	SP,R3
+	MOVB	#^A/'/,(R3)+
+	CLRL	R5			; the next bit
+10$:	CMPL	R5,R4
+	BGEQ	20$
+	ADDL3	DSC$L_POS(R2),R5,R0	; its position
+	EXTZV	R0,#1,@DSC$A_POINTER(R2),R1
+	ADDB3	#^A/0/,R1,(R3)+
+	INCL	R5
+	BRB	10$
+20$:	MOVB	#^A/'/,(R3)+
+	MOVB	#^A/B/,(R3)+
+	ADDL3	#3,R4,-(SP)		; PLACE(state, address, length)
+	PUSHAB	4(SP)
+	PUSHL	4(AP)
+	CALLS	#3,PLACE
+	RET
+
+
+;
+; QUOTED_ITEM(state, address, length)
+;
+; Puts a character string in a file that isn't a print file's line as PUT
+; LIST does (and PUT DATA in any file): "character-string data is output with enclosing apostrophes"
+; (17.1.2.4), each apostrophe in it doubled, as GET LIST reads one back
+; (17.1.1.3; the doubling IBM's rule too, PHASE-128's A.7). The characters
+; are made on the stack, given to PLACE before the RET that gives the
+; room back.
+;
+QUOTED_ITEM:
+	.WORD	^M<R2,R3,R4,R5>
+	MOVL	8(AP),R2		; the characters
+	MOVL	12(AP),R4		;  and how many
+	ADDL3	#2,R4,R5		; the quoted length: two more, and one
+	MOVL	R4,R1			;  for each apostrophe
+	MOVL	R2,R0
+	BRB	12$
+10$:	CMPB	(R0)+,#^A/'/
+	BNEQ	12$
+	INCL	R5
+12$:	SOBGEQ	R1,10$
+	ADDL3	#3,R5,R0		; room for them, in longwords
+	BICL2	#3,R0
+	SUBL2	R0,SP
+	MOVL	SP,R3
+	MOVB	#^A/'/,(R3)+
+	BRB	22$
+20$:	MOVB	(R2)+,R0
+	MOVB	R0,(R3)+
+	CMPB	R0,#^A/'/
+	BNEQ	22$
+	MOVB	R0,(R3)+		; an apostrophe: twice
+22$:	SOBGEQ	R4,20$
+	MOVB	#^A/'/,(R3)
+	MOVL	SP,R0
+	PUSHL	R5			; PLACE(state, address, length)
+	PUSHL	R0
+	PUSHL	4(AP)
+	CALLS	#3,PLACE
+	RET
+
+;
+; PLACE(state, address, length)
+;
+; Places an item's characters in the line (PUT_TEXT). For DATA, the
+; item's name, subscripts, and equals sign (PLIRTL_DATA's
+; PLIG$$DATA_NAME) come first, joined to the characters as one item, all
+; made on the stack; and the item is placed with a column kept for the
+; semicolon after it, should it be the statement's last, so that the
+; semicolon never starts a line by itself (PHASE-134's A.5).
+;
+PLACE:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8>
+	MOVL	4(AP),R6		; the state
+	BBS	#CTL_DATA,ST_CONTROL(R6),10$
+	PUSHL	12(AP)			; not DATA: the characters alone
+	PUSHL	8(AP)
+	PUSHL	ST_FCB(R6)
+	CALLS	#3,PUT_TEXT
+	RET
+10$:	MOVL	ST_DNAME(R6),R0		; DATA: room for the name, 12 for each
+	MOVZWL	DSC$W_LENGTH(R0),R7	;  subscript ("-2147483648,"), 3 for
+	MULL3	#12,ST_DSUBS(R6),R0	;  "()=", and the characters, in
+	ADDL2	R0,R7			;  longwords
+	ADDL2	12(AP),R7
+	ADDL2	#3+3,R7
+	BICL2	#3,R7
+	SUBL2	R7,SP
+	MOVL	SP,R8
+	PUSHL	R8			; the name, and =
+	PUSHL	R6
+	CALLS	#2,G^PLIG$$DATA_NAME
+	MOVL	R0,R7			; how many so far
+	ADDL3	R8,R7,R3
+	MOVC3	12(AP),@8(AP),(R3)	; then the characters
+	ADDL2	12(AP),R7
+	BISL2	#<1@ST_V_DATAITEM>,ST_FLAGS(R6)
+	PUSHL	#1			; PUT_TEXT(fcb, address, length, 1)
+	PUSHL	R7
+	PUSHL	R8
+	PUSHL	ST_FCB(R6)
+	CALLS	#4,PUT_TEXT
+	RET
+
+;
+; DATA_END(state)
+;
+; A PUT DATA's semicolon (PHASE-134's A.5): right after its last item, in
+; the column PLACE kept for it; or, if the statement wrote nothing, an item
+; of its own. (An item longer than a line, split, may leave no column: then
+; the semicolon starts the next line.)
+;
+DATA_END:
+	.WORD	^M<R2,R3,R11>
+	MOVL	4(AP),R2		; the state
+	BBC	#CTL_PUT,ST_CONTROL(R2),90$ ; GET DATA: nothing to write
+	MOVL	ST_FCB(R2),R11
+	BBC	#ST_V_DATAITEM,ST_FLAGS(R2),50$
+	CMPL	FCB_COLUMN(R11),FCB_LINESIZE(R11)
+	BGEQ	50$
+	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R3 ; after the last item
+	MOVB	#^A/;/,1(R3)
+	INCL	FCB_COLUMN(R11)
+	RET
+50$:	PUSHL	#1			; an item of its own
+	PUSHAB	SEMICOLON
+	PUSHL	R11
+	CALLS	#3,PUT_TEXT
+90$:	RET
+
+;
+; STRING_BEGIN(descriptor, state, frame)
+;
+; A GET STRING's or PUT STRING's start (17.2.3): the string made an FCB of
+; its own, a line, which every LIST and EDIT routine reads or writes as a
+; file's (PLIRTL_FILE's FCB_ fields to FCB_FIELD, made here with
+; LIB$GET_VM, given back at the end: not static, since an item's
+; expression can call a function whose statement has a string too). Its
+; buffer is the string's characters (one before them for output, where a
+; line's characters start at the second byte); its line size the
+; string's length (a VARYING one's most); for input the line read, its
+; length the string's. It has no record to go to: past its end is ERROR
+; (PLIRTL_FILE's NEW_LINE and READ_RECORD, PLI$_ENDSTRING). Output starts
+; at the string's start; a non-print file's rules (one blank between LIST
+; items, strings in apostrophes) apply.
+;
+; A GOTO out of an ON-unit in the middle of a STRING statement leaves its
+; FCB in use (A.4.2 of docs/planning/PHASE-135 - Errata.md). So each FCB
+; in use is on STRING_LIST with its statement's state (FCB_BUSYSTATE, which
+; a string's FCB doesn't otherwise use), and a STRING statement's start
+; first gives back each whose state is in frame, the frame of the
+; statement starting, or below it, in a frame gone: a statement a GOTO
+; left, as PLIG$IO_BEGIN's RECURSIO check tells one for a file. A
+; statement still running is in a frame outside this one, above it.
+;
+STRING_BEGIN:
+	.WORD	^M<R2,R3,R4,R5,R6,R11>
+	MOVAL	STRING_LIST,R2		; the link to the FCB looked at
+1$:	MOVL	(R2),R11
+	BEQL	5$
+	CMPL	FCB_BUSYSTATE(R11),12(AP)
+	BGTRU	2$			; a statement still running: kept
+	MOVL	STRING_LINK(R11),(R2)	; one a GOTO left: given back
+	PUSHL	R11
+	CALLS	#1,STRING_FREE
+	BRB	1$
+2$:	MOVAL	STRING_LINK(R11),R2
+	BRB	1$
+5$:	MOVL	8(AP),R6		; the state
+	MOVL	4(AP),ST_STRING(R6)	; the string's descriptor
+	CLRL	-(SP)			; the FCB: its address goes here
+	PUSHL	#STRING_FCB
+	PUSHAL	4(SP)
+	PUSHAL	4(SP)
+	CALLS	#2,G^LIB$GET_VM
+	BLBS	R0,10$
+	PUSHL	#PLI$_NOVIRMEM
+	CALLS	#1,G^LIB$STOP
+10$:	MOVL	4(SP),R11
+	MOVC5	#0,(SP),#0,#STRING_FCB,(R11)
+	MOVL	4(SP),R11		; (MOVC5 changes R0 to R5)
+	MOVL	R11,ST_FCB(R6)
+	MOVL	R6,FCB_BUSYSTATE(R11)	; on the list of those in use
+	MOVL	STRING_LIST,STRING_LINK(R11)
+	MOVL	R11,STRING_LIST
+	MOVL	4(AP),R2		; the string
+	MOVZWL	DSC$W_LENGTH(R2),R3	; its length (VS: its most)
+	MOVL	DSC$A_POINTER(R2),R4	; its characters
+	CMPB	DSC$B_CLASS(R2),#DSC$K_CLASS_VS
+	BNEQ	20$
+	ADDL2	#2,R4			;  past a VARYING one's length word
+20$:	MOVL	R3,FCB_LINESIZE(R11)
+	MOVL	#<1@F_OPEN>!<1@F_STRING>,FCB_FLAGS(R11)
+	BBC	#CTL_PUT,ST_CONTROL(R6),30$
+	SUBL3	#1,R4,FCB_BUFFER(R11)	; output: the line at the buffer's
+	BISL2	#<1@F_OUTPUT>!<1@F_BEGUN>,FCB_FLAGS(R11) ;  second byte
+	BRB	90$
+30$:	MOVL	R4,FCB_BUFFER(R11)	; input: the line read
+	MOVL	R3,FCB_RECLEN(R11)
+	BISL2	#<1@F_INPUT>!<1@F_READ>,FCB_FLAGS(R11)
+90$:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; STRING_END(state)
+;
+; A PUT STRING's end: a VARYING string's length made what was written;
+; another padded with blanks (17.2.3; IBM: the string assigned as by an
+; assignment). The string's FCB taken off the list and given back.
+;
+STRING_END:
+	.WORD	^M<R2,R3,R4,R5,R6,R11>
+	MOVL	4(AP),R6
+	MOVL	ST_FCB(R6),R11
+	BBC	#CTL_PUT,ST_CONTROL(R6),20$
+	MOVL	ST_STRING(R6),R2
+	CMPB	DSC$B_CLASS(R2),#DSC$K_CLASS_VS
+	BNEQ	10$
+	MOVW	FCB_COLUMN(R11),@DSC$A_POINTER(R2) ; VARYING: its length
+	BRB	20$
+10$:	SUBL3	FCB_COLUMN(R11),FCB_LINESIZE(R11),R0 ; fixed: blanks after
+	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R1
+	INCL	R1
+	MOVC5	#0,(R1),#^A/ /,R0,(R1)
+20$:	MOVAL	STRING_LIST,R2		; off the list
+21$:	MOVL	(R2),R0
+	BEQL	30$			; (not on it: nothing to take off)
+	CMPL	R0,R11
+	BEQL	22$
+	MOVAL	STRING_LINK(R0),R2
+	BRB	21$
+22$:	MOVL	STRING_LINK(R11),(R2)
+30$:	PUSHL	R11
+	CALLS	#1,STRING_FREE
+	CLRL	ST_FCB(R6)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; STRING_FREE(fcb)
+;
+; A string's FCB given back, and a GET's field buffer with it.
+;
+STRING_FREE:
+	.WORD	^M<R11>
+	MOVL	4(AP),R11
+	TSTL	FCB_FIELD(R11)		; a GET's field buffer given back
+	BEQL	10$
+	PUSHAL	FCB_FIELD(R11)
+	PUSHAL	FCB_FIELDSIZE(R11)
+	CALLS	#2,G^LIB$FREE_VM
+10$:	PUSHAL	4(AP)			; LIB$FREE_VM(size, address): the
+	PUSHAL	FCB_SIZE		;  FCB given back
+	CALLS	#2,G^LIB$FREE_VM
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$PUT_BEGIN(block), PLIG$PUT_ITEM(descriptor), PLIG$PUT_END()
+;
+; Phase 120's PUT LIST to SYSPRINT, for a program compiled before stream
+; files: block is the statement's control block, a longword, its SKIP
+; count, 0 for none.
+;
+	.ENTRY	PLIG$PUT_BEGIN,^M<R2>
+	MOVL	@4(AP),R0		; the SKIP count
+	MOVL	#<1@CTL_PUT>!<1@CTL_LIST>,R1
+	TSTL	R0
+	BEQL	10$
+	BISL2	#1@CTL_SKIP,R1
+10$:	CLRQ	-(SP)			; no format
+	CLRQ	-(SP)			; no prompt, no line
+	PUSHL	R0			; skip
+	PUSHAB	SHIM_FILE
+	PUSHL	R1
+	PUSHAB	SHIM_STATE
+	CALLS	#8,PLIG$IO_BEGIN
+	RET
+
+	.ENTRY	PLIG$PUT_ITEM,^M<>
+	PUSHL	4(AP)
+	PUSHAB	SHIM_STATE
+	CALLS	#2,PLIG$IO_PUT
+	RET
+
+	.ENTRY	PLIG$PUT_END,^M<>
+	PUSHAB	SHIM_STATE
+	CALLS	#1,PLIG$IO_END
+	RET
+
+;
+; PUT_TEXT(fcb, address, length[, kept])
+;
+; Places a LIST item's characters in the line: in a print file at the next
+; tab stop past what is there (at least one blank between), in any other
+; after one blank, or at the start of an empty line; on the next line if
+; it doesn't fit, with kept columns more after it (a PUT DATA's, for its
+; semicolon); split across lines if it is longer than a line. MOVC3 and
+; MOVC5 change R0 to R5, so what lasts across them is in R6 to R11.
+;
+PUT_TEXT:
+	.WORD	^M<R2,R3,R4,R5,R6,R7,R8,R9,R11>
+	MOVL	4(AP),R11		; the FCB
+	MOVL	8(AP),R6		; the characters
+	MOVL	12(AP),R7		;  and how many
+	CLRL	R9			; the columns kept after them
+	CMPB	(AP),#4
+	BLSSU	7$
+	MOVL	16(AP),R9
+7$:	BBS	#F_BEGUN,FCB_FLAGS(R11),10$
+	PUSHL	#1			; the first item begins a line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+10$:	MOVL	FCB_COLUMN(R11),R8
+	BEQL	30$			; an empty line: the item starts it
+	INCL	R8			; one blank past the line's end
+	BBC	#F_PRINT,FCB_FLAGS(R11),15$
+	DECL	R8			; a print file: the next tab stop, a
+	BICL2	#7,R8			;  multiple of 8 past the line's end
+	ADDL2	#8,R8
+15$:	ADDL3	R8,R7,R0
+	ADDL2	R9,R0
+	CMPL	R0,FCB_LINESIZE(R11)
+	BLEQ	20$
+	PUSHL	#1			; it doesn't fit: the next line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+	BRB	30$
+20$:	SUBL3	FCB_COLUMN(R11),R8,R0	; blanks up to the place
+	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R3
+	INCL	R3
+	MOVC5	#0,(R3),#^A/ /,R0,(R3)	; MOVC5 of nothing: all fill
+	MOVL	R8,FCB_COLUMN(R11)
+30$:	TSTL	R7
+	BEQL	90$
+40$:	SUBL3	FCB_COLUMN(R11),FCB_LINESIZE(R11),R8 ; the room left
+	BGTR	50$
+	PUSHL	#1			; none: on to the next line
+	PUSHL	R11
+	CALLS	#2,G^PLIG$$NEW_LINE
+	BRB	40$
+50$:	CMPL	R8,R7
+	BLEQ	60$
+	MOVL	R7,R8			; all that is left fits
+60$:	ADDL3	FCB_BUFFER(R11),FCB_COLUMN(R11),R3
+	INCL	R3
+	MOVC3	R8,(R6),(R3)		; leaves R1 past the characters moved
+	MOVL	R1,R6
+	ADDL2	R8,FCB_COLUMN(R11)
+	SUBL2	R8,R7
+	BGTR	40$
+90$:	RET
+
+	.END

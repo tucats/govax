@@ -186,11 +186,18 @@ var (
 // VMS leaves it too is unconfirmed); the access is kept in the open file's
 // FileHandle.Access, for $CONNECT.
 func facAccess(fac, implied byte) byte {
-	if fac&facRequests == 0 {
-		return fac | implied
+	if fac&facRequests != 0 {
+		return fac
 	}
 
-	return fac
+	// Block access asks for no reads: VMS 7.1's $OPEN with FAC=BIO alone left
+	// $READ RMS$_FAC (testdata/pli137's BLK137, its case D), while its $CREATE
+	// with FAC=BIO alone could $WRITE (testdata/for81's SHORT.DAT).
+	if implied == facGet && fac&(facBIO|facBRO) != 0 {
+		return fac
+	}
+
+	return fac | implied
 }
 
 // FAB$C_ORG values (file organizations): sequential, relative (Phase 81,

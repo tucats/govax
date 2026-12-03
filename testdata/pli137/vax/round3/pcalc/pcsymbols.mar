@@ -1,0 +1,2577 @@
+	.TITLE	PCSYMBOLS
+	.IDENT	/01/
+; TBT$ PLI: a traceback's lines and routines are the PL/I program's below
+;
+; Compiled by govax PL/I V0.0-0 on 2-DEC-2026 22:41:20.76
+; from DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+; by the command PLI/G_FLOAT/MACRO=DUA5:[PCALC]PCSYMBOLS.MAR/NOOBJECT PCSYMBOLS
+; Optimized by /OPTIMIZE's passes: rotate, forward, linkage, forward, common subexpressions, loop invariants, forward, loop
+; invariants, forward, strength reduction, registers, peephole, branches
+;
+; Each line of the PL/I source appears once, as a comment, before the code of the
+; first statement on it, in the routine that code is in. Lines are numbered as the
+; listing numbers them, every line read counted; a line of a %INCLUDE file has the
+; depth it is included at before its number. A number and = mark more code of a
+; line shown before.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   LIMIT             FLOAT BINARY(53)        STATIC in $DATA          $$FILE.LIMIT
+;   SMALL             FLOAT BINARY(53)        STATIC in $DATA          $$FILE.SMALL
+;   LOG_LIMIT         FLOAT BINARY(53)        STATIC in $DATA          $$FILE.LOG_LIMIT
+;   LOG_SMALL         FLOAT BINARY(53)        STATIC in $DATA          $$FILE.LOG_SMALL
+;   PI                FLOAT BINARY(53)        STATIC in $DATA          $$FILE.PI
+;   E_VALUE           FLOAT BINARY(53)        STATIC in $DATA          $$FILE.E_VALUE
+;   EPS               FLOAT BINARY(53)        STATIC in $DATA          $$FILE.EPS
+;   WHOLE_LIMIT       FLOAT BINARY(53)        STATIC in $DATA          $$FILE.WHOLE_LIMIT
+;   PCMSG             structure of 354 bytes  EXTERNAL, section PCMSG  PCMSG.$BASE
+;     .CODE           FIXED BINARY(31)        +0
+;     .COLUMN         FIXED BINARY(31)        +4
+;     .INDENT         FIXED BINARY(31)        +8
+;     .OPEN_PROMPT    FIXED BINARY(31)        +12
+;     .SCREEN_OPEN    BIT(1)                  +16
+;     .LOG_OPEN       BIT(1)                  +17
+;     .LOG_PROMPT     BIT(1)                  +18
+;     .ARGUMENT       CHARACTER(199) VARYING  +19
+;     .PENDING        CHARACTER(132) VARYING  +220
+;   PCVAL             structure of 12 bytes   EXTERNAL, section PCVAL  PCVAL.$BASE
+;     .DIGITS         FIXED BINARY(31)        +0
+;     .NUMBER_FORMAT  FIXED BINARY(31)        +4
+;     .NUMBER_BASE    FIXED BINARY(31)        +8
+;   BLOCK_SIZE        FIXED BINARY(31)        STATIC in $DATA          $$FILE.BLOCK_SIZE
+;   PCARR             structure of 4 bytes    EXTERNAL, section PCARR  PCARR.$BASE
+;     .IN_USE         FIXED BINARY(31)        +0
+;   PCSYM             structure of 8 bytes    EXTERNAL, section PCSYM  PCSYM.$BASE
+;     .ROOT           POINTER                 +0
+;     .FUNCTIONS      POINTER                 +4
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+$$FILE.LIMIT:				; LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XE43C7E57,^X759C8800	; G_floating 1.000000000000000E+300
+$$FILE.SMALL:				; SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6E1F01C5,^XF359C2F8	; G_floating 1.000000000000000E-300
+$$FILE.LOG_LIMIT:			; LOG_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X963440A5,^X7FB547F8	; G_floating 6.907755278982137E+02
+$$FILE.LOG_SMALL:			; LOG_SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X9634C0A5,^X7FB547F8	; G_floating -6.907755278982137E+02
+$$FILE.PI:				; PI, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X21FB4029,^X2D185444	; G_floating 3.141592653589793E+00
+$$FILE.E_VALUE:				; E_VALUE, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XBF0A4025,^X57698B14	; G_floating 2.718281828459045E+00
+$$FILE.EPS:				; EPS, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X00003CD0,^X00000000	; G_floating 2.220446049250313E-16
+$$FILE.WHOLE_LIMIT:			; WHOLE_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6BF5434C,^X00002634	; G_floating 4.000000000000000E+15
+$$FILE.BLOCK_SIZE:			; BLOCK_SIZE, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+
+	.PSECT	PCMSG,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCMSG.$BASE:				; PCMSG, structure of 354 bytes, EXTERNAL, section PCMSG
+	.LONG	0[2]
+	.LONG	7
+	.LONG	0
+	.BYTE	0[3]
+	.WORD	0
+	.BLKB	199
+	.WORD	0
+	.BLKB	132
+
+	.PSECT	PCVAL,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCVAL.$BASE:				; PCVAL, structure of 12 bytes, EXTERNAL, section PCVAL
+	.LONG	12
+	.LONG	1
+	.LONG	10
+
+	.PSECT	PCARR,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCARR.$BASE:				; PCARR, structure of 4 bytes, EXTERNAL, section PCARR
+	.LONG	0
+
+	.PSECT	PCSYM,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCSYM.$BASE:				; PCSYM, structure of 8 bytes, EXTERNAL, section PCSYM
+	.BLKB	8
+
+; Storage map for START_SYMBOLS, an external procedure: no frame
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* PCALC: the names a user defines, and the constants PCALC defines
+;    2     (fcalc's module FCSYMBOLS).
+;    3
+;    4     Variables are kept in a binary search tree by name, each entry a BASED
+;    5     VARIABLE with POINTER children, so LIST shows them in name order by
+;    6     walking the tree. A binary search tree keeps every name in an entry's
+;    7     LEFT subtree before the entry's name, and every name in its RIGHT
+;    8     subtree after it. Finding a name compares it with the root's and goes
+;    9     left or right, so a table of n names takes about log2(n) comparisons
+;   10     when the tree is balanced (more if names arrive in order, which a
+;   11     calculator's few names can afford). PL/I compares strings by the
+;   12     machine's characters, ASCII on a VAX, a shorter one padded with blanks.
+;   13
+;   14     Entries are added and removed through POINTER parameters: a parameter is
+;   15     the caller's variable itself, passed by reference, so a routine given
+;   16     the pointer that leads to an entry (the root, or a parent's LEFT or
+;   17     RIGHT) can make it lead somewhere else, as INSERT does when it ALLOCATEs
+;   18     a new entry into it.
+;   19
+;   20     A variable's value is a QUANTITY (PCARRAYS), whose storage the table
+;   21     owns: SET_VARIABLE takes the quantity it is given, and FIND_VARIABLE
+;   22     gives the caller a copy of its own. */
+;   23
+;   24  %INCLUDE 'PCKINDS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCKINDS.INC;1
+;1  25  /* PCALC, a scientific calculator: the limits and constants every part
+;1  26     shares. (fcalc's module FCKINDS.)
+;1  27
+;1  28     A note for readers new to VAX-11 PL/I, which the rest of PCALC's files
+;1  29     build on. A PL/I program is external procedures, compiled one file at a
+;1  30     time and linked together: PCALC is a file of external procedures for
+;1  31     each of fcalc's modules, PCxxxx.PLI, and an include file, PCxxxx.INC, of
+;1  32     what other files need from it: its constants, its structures'
+;1  33     templates, the ENTRY declarations of its procedures, and its EXTERNAL
+;1  34     variables. A file that uses another's procedures says so with
+;1  35     %INCLUDE 'PCxxxx.INC';, as a Fortran 90 unit says USE. PL/I has no
+;1  36     modules: the include file is how one file tells the compiler about
+;1  37     another's procedures, which it can't see.
+;1  38
+;1  39     %REPLACE name BY constant; makes a name stand for a constant wherever
+;1  40     it is written after, as a Fortran PARAMETER does. It suits whole
+;1  41     numbers. A floating constant is different: in PL/I a constant's
+;1  42     precision is its digits', so 1E300 is FLOAT DECIMAL(1) and
+;1  43     3.14159265358979323846264338328 FLOAT DECIMAL(30). Next to a FLOAT
+;1  44     BINARY(53) value, a constant is converted once, from its exact value, to
+;1  45     the variable's G_floating, and all is well; but two constants together
+;1  46     (PI / 2, 1E0 / 3E0) are computed at their own precision, F_floating for
+;1  47     1E0 / 3E0, before anything else sees them. So PCALC keeps its floating
+;1  48     constants in STATIC variables, each given its value once, here, and
+;1  49     never computes with constants alone. A constant must also fit its own
+;1  50     type's range: 1E300 is FLOAT DECIMAL(1), F_floating under /G_FLOAT,
+;1  51     whose range ends near 1E38, so a constant past that range is written
+;1  52     with eight or more digits, 1.0000000E300, which makes it G_floating.
+;1  53
+;1  54     PCALC is compiled /G_FLOAT, which makes FLOAT BINARY(53) G_floating, as
+;1  55     fcalc's REAL(KIND=RK) is under FORTRAN/G_FLOATING: 15 significant
+;1  56     digits and a range past 1E300. Every number PCALC keeps is complex, its
+;1  57     real and imaginary parts FLOAT BINARY(53) (PCVALUES.INC), and no value
+;1  58     it keeps is larger than LIMIT or, but for zero, smaller than SMALL, so
+;1  59     no operation it does goes near the machine's limits (PCVALUES.PLI). */
+;1  60
+;1  61  /* The longest line PCALC reads (as fcalc reads from a file), and the
+;1  62     longest name. */
+;1  63  %REPLACE LINE_LENGTH BY 199;
+;1  64  %REPLACE NAME_LENGTH BY 31;
+;1  65
+;1  66  /* The most significant digits a value is shown with. */
+;1  67  %REPLACE MAX_DIGITS BY 15;
+;1  68
+;1  69  /* STATIC gives each variable one place for the program's life, and
+;1  70     INITIAL its value there before the program starts: these are constants
+;1  71     in all but name. Each file that includes this one has its own copy. */
+;1  72  DECLARE
+;1  73      /* The largest and smallest magnitudes PCALC keeps. */
+;1  74      LIMIT FLOAT BINARY(53) STATIC INITIAL(1.0000000E300),
+;1  75      SMALL FLOAT BINARY(53) STATIC INITIAL(1.0000000E-300),
+;1  76
+;1  77      /* LOG(LIMIT) and LOG(SMALL): EXP of anything outside them is out of
+;1  78         range. */
+;1  79      LOG_LIMIT FLOAT BINARY(53) STATIC INITIAL(690.775527898213705205),
+;1  80      LOG_SMALL FLOAT BINARY(53) STATIC INITIAL(-690.775527898213705205),
+;1  81
+;1  82      /* More digits than G_floating holds: each is rounded to the nearest
+;1  83         value it has. */
+;1  84      PI FLOAT BINARY(53) STATIC INITIAL(3.14159265358979323846264338328),
+;1  85      E_VALUE FLOAT BINARY(53) STATIC INITIAL(2.71828182845904523536028747135),
+;1  86
+;1  87      /* The machine's epsilon, 2**-52: the difference between 1 and the next
+;1  88         larger G_floating number. (A constant has at most 34 digits; these
+;1  89         32 round to 2**-52 exactly.) */
+;1  90      EPS FLOAT BINARY(53) STATIC INITIAL(2.2204460492503130808472633361816E-16),
+;1  91
+;1  92      /* The largest whole number PCALC counts as one: below 2**52, where
+;1  93         every whole number is exact. */
+;1  94      WHOLE_LIMIT FLOAT BINARY(53) STATIC INITIAL(4.0E15);
+; Continuing DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+;   95  %INCLUDE 'PCMESSAGES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCMESSAGES.INC;1
+;1  96  /* PCMESSAGES: output and messages (fcalc's module FCMESSAGES). Every line
+;1  97     PCALC writes goes through SAY. An error is a code, the column of the
+;1  98     line it is about, and a text it names, kept until it is reported. */
+;1  99
+;1 100  /* The message codes, an index into PCMESSAGES.PLI's table. */
+;1 101  %REPLACE E_BADCHAR BY 1;     %REPLACE E_BADNUMBER BY 2;   %REPLACE E_OPERAND BY 3;
+;1 102  %REPLACE E_RPAREN BY 4;      %REPLACE E_EXTRA BY 5;       %REPLACE E_UNDEFINED BY 6;
+;1 103  %REPLACE E_NOFUNC BY 7;      %REPLACE E_CONSTANT BY 8;    %REPLACE E_DIVZERO BY 9;
+;1 104  %REPLACE E_OVERFLOW BY 10;   %REPLACE E_DOMAIN BY 11;     %REPLACE E_NOTREAL BY 12;
+;1 105  %REPLACE E_TOODEEP BY 13;    %REPLACE E_LINELONG BY 14;   %REPLACE E_NAMELONG BY 15;
+;1 106  %REPLACE E_NOTWHOLE BY 16;   %REPLACE E_BADSET BY 17;     %REPLACE W_NOTDEF BY 18;
+;1 107  %REPLACE E_BADCMD BY 19;     %REPLACE E_NAMEREQ BY 20;    %REPLACE E_RESERVED BY 21;
+;1 108  %REPLACE E_ARGCOUNT BY 22;   %REPLACE E_BUILTIN BY 23;    %REPLACE E_RECURSION BY 24;
+;1 109  %REPLACE E_PARAMS BY 25;     %REPLACE E_DUPPARAM BY 26;   %REPLACE E_NOTCONFORM BY 27;
+;1 110  %REPLACE E_NOTSQUARE BY 28;  %REPLACE E_SINGULAR BY 29;   %REPLACE E_INDEX BY 30;
+;1 111  %REPLACE E_NOTSCALAR BY 31;  %REPLACE E_NOCONVERGE BY 32; %REPLACE E_BADRANGE BY 33;
+;1 112  %REPLACE E_TOOBIG BY 34;     %REPLACE E_RBRACKET BY 35;   %REPLACE E_NOTVECTOR BY 36;
+;1 113  %REPLACE E_KEYWORD BY 37;    %REPLACE E_NOROOT BY 38;     %REPLACE E_SAMESIGN BY 39;
+;1 114  %REPLACE W_INACCURATE BY 40; %REPLACE E_BADSTEP BY 41;    %REPLACE E_TOOMANY BY 42;
+;1 115  %REPLACE E_BADLIMITS BY 43;  %REPLACE E_NOPOINTS BY 44;   %REPLACE E_FILEREQ BY 45;
+;1 116  %REPLACE E_NOFILE BY 46;     %REPLACE E_FILEERR BY 47;    %REPLACE E_NESTING BY 48;
+;1 117  %REPLACE E_FILELOOP BY 49;   %REPLACE W_NOLOG BY 50;      %REPLACE I_INFILE BY 51;
+;1 118  %REPLACE E_NOHELP BY 52;
+;1 119
+;1 120  /* The longest record SAY writes. */
+;1 121  %REPLACE WIDTH BY 132;
+;1 122
+;1 123  /* PCMSG is the messages' state, one copy for the whole program: EXTERNAL
+;1 124     makes every file's declaration of the name the same storage, as a
+;1 125     Fortran module's variables are, and every declaration must give the same
+;1 126     INITIAL values, so it is declared in this one place. A member is
+;1 127     reached by a qualified name, PCMSG.CODE. VAX-11 PL/I has no PRIVATE: the
+;1 128     members only PCMESSAGES.PLI's procedures use are its own by convention.
+;1 129
+;1 130       CODE, COLUMN    the error waiting to be reported: its code (0 for
+;1 131                       none) and the column of the line it is about (0 for
+;1 132                       none); ARGUMENT is the text it names
+;1 133       INDENT          how far right of the line's start typed text begins:
+;1 134                       the prompt's width, so the pointer falls under it
+;1 135       OPEN_PROMPT     the length of the prompt SAY_MORE left open, 0 if none
+;1 136       SCREEN_OPEN     whether SCREEN has been opened
+;1 137       LOG_OPEN        whether a log is open (PCSTATE's LOG), and LOG_PROMPT
+;1 138                       whether a prompt is open in it
+;1 139       PENDING         a line SAY_PART is building */
+;1 140  DECLARE 1 PCMSG EXTERNAL,
+;1 141            2 CODE FIXED BINARY(31) INITIAL(0),
+;1 142            2 COLUMN FIXED BINARY(31) INITIAL(0),
+;1 143            2 INDENT FIXED BINARY(31) INITIAL(7),
+;1 144            2 OPEN_PROMPT FIXED BINARY(31) INITIAL(0),
+;1 145            2 SCREEN_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 146            2 LOG_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 147            2 LOG_PROMPT BIT(1) ALIGNED INITIAL('0'B),
+;1 148            2 ARGUMENT CHARACTER(LINE_LENGTH) VARYING INITIAL(''),
+;1 149            2 PENDING CHARACTER(WIDTH) VARYING INITIAL('');
+;1 150
+;1 151  /* SCREEN is PCALC's output, on SYS$OUTPUT; LOGFILE the log, a file of
+;1 152     lines. A FILE constant is EXTERNAL unless declared otherwise: every
+;1 153     file's SCREEN is the same file. SCREEN is a PRINT file, because PL/I
+;1 154     writes a print file on a terminal at the end of each PUT, an open line
+;1 155     too: a prompt shows before the READ that waits for the reply. (A print
+;1 156     file also has pages; PCMESSAGES's ON ENDPAGE keeps it from starting
+;1 157     new ones.) */
+;1 158  DECLARE SCREEN FILE PRINT, LOGFILE FILE STREAM OUTPUT;
+;1 159
+;1 160  DECLARE
+;1 161      SAY ENTRY(CHARACTER(*) VARYING),
+;1 162      SAY_MORE ENTRY(CHARACTER(*) VARYING),
+;1 163      SAY_PART ENTRY(CHARACTER(*) VARYING),
+;1 164      SAY_END ENTRY,
+;1 165      LOG_LINE ENTRY(CHARACTER(*) VARYING),
+;1 166      FAIL ENTRY(FIXED BINARY(31), FIXED BINARY(31)),
+;1 167      FAIL_TEXT ENTRY(FIXED BINARY(31), FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 168      FAILED ENTRY RETURNS(BIT(1) ALIGNED),
+;1 169      ERROR_IS_WARNING ENTRY RETURNS(BIT(1) ALIGNED),
+;1 170      ERROR_CODE ENTRY RETURNS(FIXED BINARY(31)),
+;1 171      ERROR_IDENT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(10) VARYING),
+;1 172      CLEAR_ERROR ENTRY,
+;1 173      REPORT ENTRY,
+;1 174      REPORT_SHOWN ENTRY(CHARACTER(*) VARYING),
+;1 175      ALSO ENTRY(FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 176      HELP_LINE ENTRY(CHARACTER(*)) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+;  177  %INCLUDE 'PCVALUES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCVALUES.INC;1
+;1 178  /* PCVALUES: values and their arithmetic (fcalc's module FCVALUES). A VALUE
+;1 179     is a complex number and an error code. */
+;1 180
+;1 181  /* CNUM is a complex number: its real and imaginary parts. VAX-11 PL/I has
+;1 182     COMPLEX data, but PCALC, as fcalc does, works on the parts itself, with
+;1 183     guards against overflow, so a complex number is a structure of two
+;1 184     FLOAT BINARY(53) members. BASED makes this declaration a template: it
+;1 185     has no storage of its own, and other declarations copy its members with
+;1 186     LIKE, as DECLARE 1 Z LIKE CNUM; does.
+;1 187
+;1 188     VALUE is a CNUM, Z, and ERR, 0 or the code of the error that made it.
+;1 189     An operation that fails gives a value with its error set, and an
+;1 190     operation on such a value passes the error on, so the evaluator need
+;1 191     only look at the last value it gets. A PL/I function returns only a
+;1 192     scalar, so a procedure that makes a VALUE takes the variable to put it
+;1 193     in as its last argument: CALL V_ADD(A, B, R) is fcalc's R = A + B. */
+;1 194  DECLARE 1 CNUM BASED,
+;1 195            2 RE FLOAT BINARY(53),
+;1 196            2 IM FLOAT BINARY(53);
+;1 197
+;1 198  DECLARE 1 VALUE BASED,
+;1 199            2 Z,
+;1 200              3 RE FLOAT BINARY(53),
+;1 201              3 IM FLOAT BINARY(53),
+;1 202            2 ERR FIXED BINARY(31);
+;1 203
+;1 204  /* An ENTRY declaration describes a structure parameter with a descriptor
+;1 205     for each name, level numbers and no names. Written out each time, a
+;1 206     VALUE's would fill pages, so the preprocessor holds the text:
+;1 207     %DECLARE makes CNUM_D a preprocessor variable, and from then on the
+;1 208     compiler sees its value wherever the name is written. */
+;1 209  %DECLARE (CNUM_D, VALUE_D) CHARACTER;
+;1 210  %CNUM_D = '1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)';
+;1 211  %VALUE_D = '1, 2, 3 FLOAT BINARY(53), 3 FLOAT BINARY(53), 2 FIXED BINARY(31)';
+;1 212
+;1 213  /* How a value is shown: SET FORMAT's choices, and the state. */
+;1 214  %REPLACE F_AUTO BY 1;
+;1 215  %REPLACE F_FIXED BY 2;
+;1 216  %REPLACE F_SCIENTIFIC BY 3;
+;1 217  %REPLACE F_ENGINEERING BY 4;
+;1 218
+;1 219  /* PCVAL is the display's settings: DIGITS, the significant digits a value
+;1 220     is shown with (SET DIGITS), or under FIXED the places after the point;
+;1 221     NUMBER_FORMAT (SET FORMAT); and NUMBER_BASE, the base a whole number is
+;1 222     shown in (SET BASE): 10, 16, 8, or 2. */
+;1 223  DECLARE 1 PCVAL EXTERNAL,
+;1 224            2 DIGITS FIXED BINARY(31) INITIAL(12),
+;1 225            2 NUMBER_FORMAT FIXED BINARY(31) INITIAL(1),
+;1 226            2 NUMBER_BASE FIXED BINARY(31) INITIAL(10);
+;1 227
+;1 228  DECLARE
+;1 229      REAL_VALUE ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 230      COMPLEX_VALUE ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), VALUE_D),
+;1 231      ERROR_VALUE ENTRY(FIXED BINARY(31), VALUE_D),
+;1 232      CLEAN ENTRY(CNUM_D, VALUE_D),
+;1 233      LOGICAL_VALUE ENTRY(BIT(1) ALIGNED, VALUE_D),
+;1 234      IS_REAL ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 235      IS_WHOLE ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 236      TRUTH ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 237      R_ADD ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 238      R_MUL ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 239      R_DIV ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 240      IS_ZERO ENTRY(CNUM_D) RETURNS(BIT(1) ALIGNED),
+;1 241      C_ABS ENTRY(CNUM_D) RETURNS(FLOAT BINARY(53)),
+;1 242      C_ADD ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 243      C_SUB ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 244      C_MUL ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 245      C_DIV ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 246      V_NEG ENTRY(VALUE_D, VALUE_D),
+;1 247      V_ADD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 248      V_SUB ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 249      V_MUL ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 250      V_DIV ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 251      V_POWER ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 252      EXP_REAL ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 253      EXP_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 254      LOG_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 255      ANGLE_OF ENTRY(FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(FLOAT BINARY(53)),
+;1 256      V_ABS ENTRY(VALUE_D, VALUE_D),
+;1 257      V_MOD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 258      V_FACTORIAL ENTRY(VALUE_D, VALUE_D),
+;1 259      V_COMPARE ENTRY(VALUE_D, VALUE_D, FIXED BINARY(31), VALUE_D),
+;1 260      NEAR_TO ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(BIT(1) ALIGNED),
+;1 261      FORMAT_REAL ENTRY(FLOAT BINARY(53)) RETURNS(CHARACTER(32) VARYING),
+;1 262      FORMAT_VALUE ENTRY(VALUE_D) RETURNS(CHARACTER(120) VARYING),
+;1 263      FORMAT_BESIDE ENTRY(VALUE_D, FLOAT BINARY(53)) RETURNS(CHARACTER(120) VARYING),
+;1 264      SCIENTIFIC_TEXT ENTRY(FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(CHARACTER(32) VARYING),
+;1 265      EXPONENT_TEXT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(6) VARYING),
+;1 266      TO_INTEGER ENTRY(CHARACTER(*) VARYING) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+;  267  %INCLUDE 'PCARRAYS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCARRAYS.INC;1
+;1 268  /* PCARRAYS: quantities, the values the evaluator deals in: a scalar, or a
+;1 269     vector or matrix of complex numbers (fcalc's module FCARRAYS). */
+;1 270
+;1 271  /* A QUANTITY is a VALUE, S, when it is a scalar, and an array of ROWS by
+;1 272     COLS complex elements when it is not; a vector is an array with one row
+;1 273     or one column. An array has at least two elements: an operation whose
+;1 274     result would have one gives a scalar instead.
+;1 275
+;1 276     The elements live in storage of their own, a BLOCK, which E points to:
+;1 277     a POINTER is an address, and P->BLOCK is the BLOCK at the address P
+;1 278     holds. BLOCK is a self-defining structure: CELL's bound is written
+;1 279     N REFER(COUNT), so ALLOCATE BLOCK makes BLOCK_SIZE cells and stores that
+;1 280     number in COUNT, and from then on the block has COUNT cells, wherever it
+;1 281     is reached from. A quantity's elements are its block's cells in
+;1 282     Fortran's order, down each column in turn, as fcalc's are: element
+;1 283     (I, J) is cell (J - 1) * ROWS + I, so a single index, RESHAPE, and SAVE
+;1 284     count them as fcalc does. Each cell is a CNUM's shape, so PCVALUES's
+;1 285     C_ADD and the rest take one as it is: P->BLOCK.CELL(K). A scalar's E is
+;1 286     NULL(), PL/I's null pointer.
+;1 287
+;1 288     LIKE copies VALUE's members into S, as they are, one level down. */
+;1 289  DECLARE 1 QUANTITY BASED,
+;1 290            2 ROWS FIXED BINARY(31),
+;1 291            2 COLS FIXED BINARY(31),
+;1 292            2 S LIKE VALUE,
+;1 293            2 E POINTER;
+;1 294
+;1 295  DECLARE 1 BLOCK BASED,
+;1 296            2 COUNT FIXED BINARY(31),
+;1 297            2 CELL(BLOCK_SIZE REFER(COUNT)),
+;1 298              3 RE FLOAT BINARY(53),
+;1 299              3 IM FLOAT BINARY(53);
+;1 300
+;1 301  /* BLOCK_SIZE is the cells ALLOCATE BLOCK makes: set just before it. */
+;1 302  DECLARE BLOCK_SIZE FIXED BINARY(31) STATIC INITIAL(0);
+;1 303
+;1 304  %DECLARE QUANTITY_D CHARACTER;
+;1 305  %QUANTITY_D = '1, 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2, ' ||
+;1 306      '3, 4 FLOAT BINARY(53), 4 FLOAT BINARY(53), 3 FIXED BINARY(31), 2 POINTER';
+;1 307
+;1 308  /* The most elements an array may have. */
+;1 309  %REPLACE MAX_ELEMENTS BY 10000;
+;1 310
+;1 311  /* PCARR.IN_USE is the arrays made and not yet released: SHOW MEMORY
+;1 312     reports it. */
+;1 313  DECLARE 1 PCARR EXTERNAL,
+;1 314            2 IN_USE FIXED BINARY(31) INITIAL(0);
+;1 315
+;1 316  DECLARE
+;1 317      SCALAR_QUANTITY ENTRY(VALUE_D, QUANTITY_D),
+;1 318      REAL_QUANTITY ENTRY(FLOAT BINARY(53), QUANTITY_D),
+;1 319      FAILURE ENTRY(FIXED BINARY(31), QUANTITY_D),
+;1 320      NEW_ARRAY ENTRY(FIXED BINARY(31), FIXED BINARY(31), QUANTITY_D),
+;1 321      FINISH_ARRAY ENTRY(QUANTITY_D),
+;1 322      RELEASE ENTRY(QUANTITY_D),
+;1 323      DUPLICATE ENTRY(QUANTITY_D, QUANTITY_D),
+;1 324      ARRAYS_IN_USE ENTRY RETURNS(FIXED BINARY(31)),
+;1 325      IS_ARRAY ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 326      IS_VECTOR ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 327      NUMEL ENTRY(QUANTITY_D) RETURNS(FIXED BINARY(31)),
+;1 328      SAME_SHAPE ENTRY(QUANTITY_D, QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 329      QUANTITY_ERROR ENTRY(QUANTITY_D) RETURNS(FIXED BINARY(31)),
+;1 330      QUANTITY_TRUTH ENTRY(QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 331      ELEMENT ENTRY(QUANTITY_D, FIXED BINARY(31), FIXED BINARY(31), VALUE_D),
+;1 332      ELEMENT_AT ENTRY(QUANTITY_D, FIXED BINARY(31), VALUE_D),
+;1 333      LARGEST_MAGNITUDE ENTRY(QUANTITY_D) RETURNS(FLOAT BINARY(53)),
+;1 334      SHOW_QUANTITY ENTRY(QUANTITY_D, CHARACTER(*) VARYING),
+;1 335      LIST_QUANTITY ENTRY(CHARACTER(*) VARYING, QUANTITY_D);
+; Continuing DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+;  336  %INCLUDE 'PCLEXER.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCLEXER.INC;1
+;1 337  /* PCLEXER: the lexer, which turns a line into tokens (fcalc's module
+;1 338     FCLEXER). */
+;1 339
+;1 340  %REPLACE T_END BY 0;
+;1 341  %REPLACE T_NUMBER BY 1;
+;1 342  %REPLACE T_NAME BY 2;
+;1 343  %REPLACE T_OPERATOR BY 3;
+;1 344
+;1 345  /* The most tokens a line can make: one a character, and the end. */
+;1 346  %REPLACE MAX_TOKENS BY 200;
+;1 347
+;1 348  /* A token: its KIND, the column it starts in, its TEXT (a name, in
+;1 349     lowercase, or an operator), and a number's value and whether it was
+;1 350     written with an i, so imaginary. */
+;1 351  DECLARE 1 TOKEN BASED,
+;1 352            2 KIND FIXED BINARY(31),
+;1 353            2 COLUMN FIXED BINARY(31),
+;1 354            2 TEXT CHARACTER(NAME_LENGTH) VARYING,
+;1 355            2 NUMBER FLOAT BINARY(53),
+;1 356            2 IMAGINARY BIT(1) ALIGNED;
+;1 357
+;1 358  %DECLARE (TOKEN_D, TOKENS_D) CHARACTER;
+;1 359  %TOKEN_D = '1, 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2 CHARACTER(31) VARYING, ' ||
+;1 360      '2 FLOAT BINARY(53), 2 BIT(1) ALIGNED';
+;1 361  %TOKENS_D = '1 (200), 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2 CHARACTER(31) VARYING, ' ||
+;1 362      '2 FLOAT BINARY(53), 2 BIT(1) ALIGNED';
+;1 363
+;1 364  DECLARE TOKENIZE ENTRY(CHARACTER(*) VARYING, TOKENS_D, FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+;  365  %INCLUDE 'PCTREE.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCTREE.INC;1
+;1 366  /* PCTREE: expressions as trees, and the parser that builds them (fcalc's
+;1 367     module FCTREE). */
+;1 368
+;1 369  /* The kinds of node. A matrix's operands are its rows, and a row's its
+;1 370     elements. A range's operands are the parts it was given, in order, and
+;1 371     its OP says which those are: RANGE_LO, RANGE_HI, and RANGE_STRIDE added
+;1 372     together, so 1:5 is 3 and ::2 is 4. */
+;1 373  %REPLACE N_NUMBER BY 1;    %REPLACE N_NAME BY 2;      %REPLACE N_CALL BY 3;
+;1 374  %REPLACE N_OPERATION BY 4; %REPLACE N_MATRIX BY 5;    %REPLACE N_ROW BY 6;
+;1 375  %REPLACE N_RANGE BY 7;
+;1 376  %REPLACE RANGE_LO BY 1;    %REPLACE RANGE_HI BY 2;    %REPLACE RANGE_STRIDE BY 4;
+;1 377
+;1 378  /* The operations. A comparison is OP_COMPARE plus its relation, 1 to 6
+;1 379     (V_COMPARE's). */
+;1 380  %REPLACE OP_ADD BY 1;        %REPLACE OP_SUB BY 2;       %REPLACE OP_MUL BY 3;
+;1 381  %REPLACE OP_DIV BY 4;        %REPLACE OP_MOD BY 5;       %REPLACE OP_POWER BY 6;
+;1 382  %REPLACE OP_NEG BY 7;        %REPLACE OP_PLUS BY 8;      %REPLACE OP_NOT BY 9;
+;1 383  %REPLACE OP_AND BY 10;       %REPLACE OP_OR BY 11;       %REPLACE OP_FACTORIAL BY 12;
+;1 384  %REPLACE OP_EMUL BY 13;      %REPLACE OP_EDIV BY 14;     %REPLACE OP_EPOWER BY 15;
+;1 385  %REPLACE OP_SOLVE BY 16;     %REPLACE OP_TRANSPOSE BY 17; %REPLACE OP_CTRANSPOSE BY 18;
+;1 386  %REPLACE OP_COMPARE BY 20;
+;1 387
+;1 388  /* A node: what it is (KIND), its operation (OP, for an operation), the
+;1 389     column it came from, a name's or call's NAME, a number's value, and its
+;1 390     operands or arguments (KID, then each one's NEXT). A node is BASED: it
+;1 391     is made by ALLOCATE NODE SET(P), reached as P->NODE, and freed by
+;1 392     FREE P->NODE. Its KID and NEXT are POINTERs to other nodes, NULL() when
+;1 393     there is none. */
+;1 394  DECLARE 1 NODE BASED,
+;1 395            2 KIND FIXED BINARY(31),
+;1 396            2 OP FIXED BINARY(31),
+;1 397            2 COLUMN FIXED BINARY(31),
+;1 398            2 NAME CHARACTER(NAME_LENGTH) VARYING,
+;1 399            2 NUMBER LIKE VALUE,
+;1 400            2 KID POINTER,
+;1 401            2 NEXT POINTER;
+;1 402
+;1 403  DECLARE
+;1 404      SCAN_LINE ENTRY(CHARACTER(*) VARYING),
+;1 405      PARSE_EXPRESSION ENTRY RETURNS(POINTER),
+;1 406      FREE_TREE ENTRY(POINTER),
+;1 407      COPY_TREE ENTRY(POINTER) RETURNS(POINTER),
+;1 408      TOKEN_AT ENTRY(FIXED BINARY(31), TOKEN_D),
+;1 409      TOKEN_COUNT ENTRY RETURNS(FIXED BINARY(31)),
+;1 410      KIND_AT ENTRY(FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
+;1 411      CURRENT_COLUMN ENTRY RETURNS(FIXED BINARY(31)),
+;1 412      POSITION ENTRY RETURNS(FIXED BINARY(31)),
+;1 413      ADVANCE ENTRY(FIXED BINARY(31)),
+;1 414      AT_END ENTRY RETURNS(BIT(1) ALIGNED),
+;1 415      IS_OPERATOR ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 416      NODES_IN_USE ENTRY RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+;  417  %INCLUDE 'PCSYMBOLS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCSYMBOLS.INC;1
+;1 418  /* PCSYMBOLS: the names a user defines, and the constants PCALC defines
+;1 419     (fcalc's module FCSYMBOLS). */
+;1 420
+;1 421  /* The most parameters a function may have. */
+;1 422  %REPLACE MAX_PARAMS BY 8;
+;1 423
+;1 424  /* A variable: its name, its value, and its children in the binary search
+;1 425     tree of variables. */
+;1 426  DECLARE 1 VARIABLE BASED,
+;1 427            2 NAME CHARACTER(NAME_LENGTH) VARYING,
+;1 428            2 Q LIKE QUANTITY,
+;1 429            2 LEFT POINTER,
+;1 430            2 RIGHT POINTER;
+;1 431
+;1 432  /* A user's function, f(x, y) = expr: its name, its parameters' names, the
+;1 433     expression as a parsed tree (which the evaluator walks at each call),
+;1 434     and the expression's text as it was typed (which LIST shows), in a
+;1 435     binary search tree of its own beside the variables': a name may be both
+;1 436     a variable and a function, since a function's name is always followed
+;1 437     by a parenthesis. */
+;1 438  DECLARE 1 FUNCTION_ENTRY BASED,
+;1 439            2 NAME CHARACTER(NAME_LENGTH) VARYING,
+;1 440            2 COUNT FIXED BINARY(31),
+;1 441            2 PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING,
+;1 442            2 BODY POINTER,
+;1 443            2 TEXT CHARACTER(LINE_LENGTH) VARYING,
+;1 444            2 LEFT POINTER,
+;1 445            2 RIGHT POINTER;
+;1 446
+;1 447  /* PCSYM's two roots: the variables' tree and the functions'. */
+;1 448  DECLARE 1 PCSYM EXTERNAL,
+;1 449            2 ROOT POINTER,
+;1 450            2 FUNCTIONS POINTER;
+;1 451
+;1 452  %DECLARE PARAMS_D CHARACTER;
+;1 453  %PARAMS_D = '(8) CHARACTER(31) VARYING';
+;1 454
+;1 455  DECLARE
+;1 456      START_SYMBOLS ENTRY,
+;1 457      IS_CONSTANT ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 458      CONSTANT_VALUE ENTRY(CHARACTER(*) VARYING, VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 459      FIND_VARIABLE ENTRY(CHARACTER(*) VARYING, QUANTITY_D) RETURNS(BIT(1) ALIGNED),
+;1 460      HOLDS_ARRAY ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 461      SET_VARIABLE ENTRY(CHARACTER(*) VARYING, QUANTITY_D),
+;1 462      REMOVE_VARIABLE ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 463      CLEAR_VARIABLES ENTRY,
+;1 464      LIST_VARIABLES ENTRY,
+;1 465      EACH_VARIABLE ENTRY(ENTRY),
+;1 466      FIND_FUNCTION ENTRY(CHARACTER(*) VARYING) RETURNS(POINTER),
+;1 467      DEFINE_FUNCTION ENTRY(CHARACTER(*) VARYING, FIXED BINARY(31), PARAMS_D, POINTER, CHARACTER(*) VARYING),
+;1 468      REMOVE_FUNCTION ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 469      CLEAR_FUNCTIONS ENTRY,
+;1 470      LIST_FUNCTIONS ENTRY,
+;1 471      HEADING ENTRY(POINTER) RETURNS(CHARACTER(300) VARYING),
+;1 472      EACH_FUNCTION ENTRY(ENTRY);
+; Continuing DUA5:[PCALCSRC]PCSYMBOLS.PLI;1
+;  473
+;  474  /* START_SYMBOLS empties the table. */
+;  475  START_SYMBOLS: PROCEDURE;
+	.ENTRY	START_SYMBOLS,^M<IV,DV>
+;  476      PCSYM.ROOT = NULL();
+	CLRL	PCSYM.$BASE
+;  477      PCSYM.FUNCTIONS = NULL();
+	CLRL	PCSYM.$BASE+4
+;  478  END START_SYMBOLS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for IS_CONSTANT, an external procedure: a frame of 24 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   IS_CONSTANT.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING      -16(FP)  IS_CONSTANT.NAME
+;   $E3      a descriptor's address                   -20(FP)  IS_CONSTANT.$E3
+;   $T1      a test's value                           -24(FP)  IS_CONSTANT.$T1
+;
+IS_CONSTANT.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+IS_CONSTANT.NAME = -16			; NAME, the address of CHARACTER(*) VARYING
+IS_CONSTANT.$E3 = -20			; $E3, a descriptor's address
+IS_CONSTANT.$T1 = -24			; $T1, a test's value
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+IS_CONSTANT.$K1:			; 'pi'
+	.ASCII	/pi/
+IS_CONSTANT.$K2:			; 'e'
+	.ASCII	/e/
+IS_CONSTANT.$K3:			; 'i'
+	.ASCII	/i/
+IS_CONSTANT.$K4:			; 'eps'
+	.ASCII	/eps/
+IS_CONSTANT.$K5:			; 'huge'
+	.ASCII	/huge/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  479
+;  480  /* PCALC's constants. HUGE is PCALC's largest value, LIMIT, not the
+;  481     machine's. */
+;  482  IS_CONSTANT: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	IS_CONSTANT,^M<IV,DV,R2,R3>
+	SUBL2	#24,SP			; the frame
+	MOVL	4(AP),IS_CONSTANT.$E3(FP)
+	MOVL	IS_CONSTANT.$E3(FP),R0
+	MOVL	4(R0),IS_CONSTANT.NAME(FP)
+	CVTWL	@IS_CONSTANT.$E3(FP),IS_CONSTANT.NAME+4(FP)
+;  483      DECLARE NAME CHARACTER(*) VARYING;
+;  484
+;  485      RETURN(NAME = 'pi' | NAME = 'e' | NAME = 'i' | NAME = 'eps' | NAME = 'huge');
+	MOVL	IS_CONSTANT.NAME(FP),R0
+	CMPC5	@IS_CONSTANT.NAME(FP),2(R0),#^A/ /,#2,IS_CONSTANT.$K1
+	BEQL	IS_CONSTANT.$2
+	MOVL	IS_CONSTANT.NAME(FP),R0
+	CMPC5	@IS_CONSTANT.NAME(FP),2(R0),#^A/ /,#1,IS_CONSTANT.$K2
+	BEQL	IS_CONSTANT.$2
+	MOVL	IS_CONSTANT.NAME(FP),R0
+	CMPC5	@IS_CONSTANT.NAME(FP),2(R0),#^A/ /,#1,IS_CONSTANT.$K3
+	BEQL	IS_CONSTANT.$2
+	MOVL	IS_CONSTANT.NAME(FP),R0
+	CMPC5	@IS_CONSTANT.NAME(FP),2(R0),#^A/ /,#3,IS_CONSTANT.$K4
+	BEQL	IS_CONSTANT.$2
+	MOVL	IS_CONSTANT.NAME(FP),R0
+	CMPC5	@IS_CONSTANT.NAME(FP),2(R0),#^A/ /,#4,IS_CONSTANT.$K5
+	BNEQ	IS_CONSTANT.$1
+IS_CONSTANT.$2:
+	MOVL	#1,IS_CONSTANT.$T1(FP)
+	BRB	IS_CONSTANT.$8
+IS_CONSTANT.$1:
+	CLRL	IS_CONSTANT.$T1(FP)
+IS_CONSTANT.$8:
+	INSV	IS_CONSTANT.$T1(FP),#0,#1,IS_CONSTANT.$$RESULT(FP)
+	MOVQ	IS_CONSTANT.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for CONSTANT_VALUE, an external procedure: a frame of 40 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   CONSTANT_VALUE.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING      -16(FP)  CONSTANT_VALUE.NAME
+;   $E3      a descriptor's address                   -20(FP)  CONSTANT_VALUE.$E3
+;   $T1      a dummy argument                         -32(FP)  CONSTANT_VALUE.$T1
+;   $T2      a dummy argument                         -40(FP)  CONSTANT_VALUE.$T2
+;
+CONSTANT_VALUE.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+CONSTANT_VALUE.NAME = -16		; NAME, the address of CHARACTER(*) VARYING
+CONSTANT_VALUE.$E3 = -20		; $E3, a descriptor's address
+CONSTANT_VALUE.$T1 = -32		; $T1, a dummy argument
+CONSTANT_VALUE.$T2 = -40		; $T2, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+CONSTANT_VALUE.$K4:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+CONSTANT_VALUE.$K5:
+	.LONG	^X00004010,^X00000000	; G_floating 1.000000000000000E+00
+CONSTANT_VALUE.$K1:			; 'pi'
+	.ASCII	/pi/
+CONSTANT_VALUE.$K2:			; 'e'
+	.ASCII	/e/
+CONSTANT_VALUE.$K3:			; 'i'
+	.ASCII	/i/
+CONSTANT_VALUE.$K6:			; 'eps'
+	.ASCII	/eps/
+CONSTANT_VALUE.$K7:			; 'huge'
+	.ASCII	/huge/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  486  END IS_CONSTANT;
+;  487
+;  488  /* CONSTANT_VALUE: if NAME is a constant, V is its value and the result is
+;  489     true. */
+;  490  CONSTANT_VALUE: PROCEDURE(NAME, V) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	CONSTANT_VALUE,^M<IV,DV,R2,R3>
+	SUBL2	#40,SP			; the frame
+	MOVL	4(AP),CONSTANT_VALUE.$E3(FP)
+	MOVL	CONSTANT_VALUE.$E3(FP),R0
+	MOVL	4(R0),CONSTANT_VALUE.NAME(FP)
+	CVTWL	@CONSTANT_VALUE.$E3(FP),CONSTANT_VALUE.NAME+4(FP)
+;  491      DECLARE NAME CHARACTER(*) VARYING, 1 V LIKE VALUE;
+;  492
+;  493      SELECT;
+	MOVL	CONSTANT_VALUE.NAME(FP),R0
+	CMPC5	@CONSTANT_VALUE.NAME(FP),2(R0),#^A/ /,#2,CONSTANT_VALUE.$K1
+	BNEQ	CONSTANT_VALUE.$2
+;  494          WHEN (NAME = 'pi') CALL REAL_VALUE(PI, V);
+	PUSHAB	@8(AP)
+	PUSHAB	$$FILE.PI
+	CALLS	#2,G^REAL_VALUE
+	BRW	CONSTANT_VALUE.$3
+CONSTANT_VALUE.$2:			; the next WHEN
+	MOVL	CONSTANT_VALUE.NAME(FP),R0
+	CMPC5	@CONSTANT_VALUE.NAME(FP),2(R0),#^A/ /,#1,CONSTANT_VALUE.$K2
+	BNEQ	CONSTANT_VALUE.$5
+;  495          WHEN (NAME = 'e') CALL REAL_VALUE(E_VALUE, V);
+	PUSHAB	@8(AP)
+	PUSHAB	$$FILE.E_VALUE
+	CALLS	#2,G^REAL_VALUE
+	BRW	CONSTANT_VALUE.$3
+CONSTANT_VALUE.$5:			; the next WHEN
+	MOVL	CONSTANT_VALUE.NAME(FP),R0
+	CMPC5	@CONSTANT_VALUE.NAME(FP),2(R0),#^A/ /,#1,CONSTANT_VALUE.$K3
+	BNEQ	CONSTANT_VALUE.$7
+;  496          WHEN (NAME = 'i') CALL COMPLEX_VALUE(0, 1, V);
+	MOVG	CONSTANT_VALUE.$K4,CONSTANT_VALUE.$T1(FP)
+	MOVG	CONSTANT_VALUE.$K5,CONSTANT_VALUE.$T2(FP)
+	PUSHAB	@8(AP)
+	PUSHAB	CONSTANT_VALUE.$T2(FP)
+	PUSHAB	CONSTANT_VALUE.$T1(FP)
+	CALLS	#3,G^COMPLEX_VALUE
+	BRB	CONSTANT_VALUE.$3
+CONSTANT_VALUE.$7:			; the next WHEN
+	MOVL	CONSTANT_VALUE.NAME(FP),R0
+	CMPC5	@CONSTANT_VALUE.NAME(FP),2(R0),#^A/ /,#3,CONSTANT_VALUE.$K6
+	BNEQ	CONSTANT_VALUE.$9
+;  497          WHEN (NAME = 'eps') CALL REAL_VALUE(EPS, V);
+	PUSHAB	@8(AP)
+	PUSHAB	$$FILE.EPS
+	CALLS	#2,G^REAL_VALUE
+	BRB	CONSTANT_VALUE.$3
+CONSTANT_VALUE.$9:			; the next WHEN
+	MOVL	CONSTANT_VALUE.NAME(FP),R0
+	CMPC5	@CONSTANT_VALUE.NAME(FP),2(R0),#^A/ /,#4,CONSTANT_VALUE.$K7
+	BNEQ	CONSTANT_VALUE.$11
+;  498          WHEN (NAME = 'huge') CALL REAL_VALUE(LIMIT, V);
+	PUSHAB	@8(AP)
+	PUSHAB	$$FILE.LIMIT
+	CALLS	#2,G^REAL_VALUE
+	BRB	CONSTANT_VALUE.$3
+CONSTANT_VALUE.$11:			; the next WHEN
+;  499          OTHERWISE DO;
+;  500              CALL REAL_VALUE(0, V);
+	MOVG	CONSTANT_VALUE.$K4,CONSTANT_VALUE.$T1(FP)
+	PUSHAB	@8(AP)
+	PUSHAB	CONSTANT_VALUE.$T1(FP)
+	CALLS	#2,G^REAL_VALUE
+;  501              RETURN('0'B);
+	BICB2	#1,CONSTANT_VALUE.$$RESULT(FP)
+	MOVQ	CONSTANT_VALUE.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+CONSTANT_VALUE.$3:			; after the SELECT
+;  502          END;
+;  503      END;
+;  504      RETURN('1'B);
+	BISB2	#1,CONSTANT_VALUE.$$RESULT(FP)
+	MOVQ	CONSTANT_VALUE.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for FIND_VARIABLE, an external procedure: a frame of 48 bytes below FP
+;   P        POINTER                                  -4(FP)   FIND_VARIABLE.P
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  FIND_VARIABLE.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING      -20(FP)  FIND_VARIABLE.NAME
+;   $E3      a descriptor's address                   -24(FP)  FIND_VARIABLE.$E3
+;   $D1      a class VS descriptor                    -36(FP)  FIND_VARIABLE.$D1
+;   $T1      a function's value, from R0:R1           -44(FP)  FIND_VARIABLE.$T1
+;   $T2      a based variable's address               -48(FP)  FIND_VARIABLE.$T2
+;
+FIND_VARIABLE.P = -4			; P, POINTER
+FIND_VARIABLE.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+FIND_VARIABLE.NAME = -20		; NAME, the address of CHARACTER(*) VARYING
+FIND_VARIABLE.$E3 = -24			; $E3, a descriptor's address
+FIND_VARIABLE.$D1 = -36			; $D1, a class VS descriptor
+FIND_VARIABLE.$T1 = -44			; $T1, a function's value, from R0:R1
+FIND_VARIABLE.$T2 = -48			; $T2, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+FIND_VARIABLE.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+FIND_VARIABLE.$K2:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  505  END CONSTANT_VALUE;
+;  506
+;  507  /* FIND_VARIABLE: if NAME is a variable, Q is a copy of its value, the
+;  508     caller's to release, and the result is true. */
+;  509  FIND_VARIABLE: PROCEDURE(NAME, Q) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	FIND_VARIABLE,^M<IV,DV>
+	SUBL2	#48,SP			; the frame
+	MOVL	4(AP),FIND_VARIABLE.$E3(FP)
+	MOVL	FIND_VARIABLE.$E3(FP),R0
+	MOVL	4(R0),FIND_VARIABLE.NAME(FP)
+	CVTWL	@FIND_VARIABLE.$E3(FP),FIND_VARIABLE.NAME+4(FP)
+;  510      DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+;  511      DECLARE P POINTER;
+;  512
+;  513      P = LOOKUP(NAME);
+	MOVQ	FIND_VARIABLE.$K1,FIND_VARIABLE.$D1(FP)
+	MOVAB	@FIND_VARIABLE.NAME(FP),FIND_VARIABLE.$D1+4(FP)
+	CVTLW	FIND_VARIABLE.NAME+4(FP),FIND_VARIABLE.$D1(FP)
+	PUSHAB	FIND_VARIABLE.$D1(FP)
+	CALLS	#1,G^LOOKUP
+	MOVQ	R0,FIND_VARIABLE.$T1(FP) ; the function's value
+	MOVL	FIND_VARIABLE.$T1(FP),FIND_VARIABLE.P(FP)
+;  514      IF P = NULL() THEN DO;
+	TSTL	FIND_VARIABLE.$T1(FP)
+	BNEQ	FIND_VARIABLE.$1
+;  515          CALL REAL_QUANTITY(0, Q);
+	MOVG	FIND_VARIABLE.$K2,FIND_VARIABLE.$T1(FP)
+	PUSHAB	@8(AP)
+	PUSHAB	FIND_VARIABLE.$T1(FP)
+	CALLS	#2,G^REAL_QUANTITY
+;  516          RETURN('0'B);
+	BICB2	#1,FIND_VARIABLE.$$RESULT(FP)
+	MOVQ	FIND_VARIABLE.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+FIND_VARIABLE.$1:			; after the IF
+;  517      END;
+;  518      CALL DUPLICATE(P->VARIABLE.Q, Q);
+	PUSHAB	@8(AP)
+	MOVL	FIND_VARIABLE.P(FP),R0
+	PUSHAB	33(R0)
+	CALLS	#2,G^DUPLICATE
+;  519      RETURN('1'B);
+	BISB2	#1,FIND_VARIABLE.$$RESULT(FP)
+	MOVQ	FIND_VARIABLE.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for HOLDS_ARRAY, an external procedure: a frame of 44 bytes below FP
+;   P        POINTER                                  -4(FP)   HOLDS_ARRAY.P
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  HOLDS_ARRAY.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING      -20(FP)  HOLDS_ARRAY.NAME
+;   $E3      a descriptor's address                   -24(FP)  HOLDS_ARRAY.$E3
+;   $D1      a class VS descriptor                    -32(FP)  HOLDS_ARRAY.$D1
+;   $T1      a function's value, from R0:R1           -40(FP)  HOLDS_ARRAY.$T1
+;   $T2      a based variable's address               -44(FP)  HOLDS_ARRAY.$T2
+;
+HOLDS_ARRAY.P = -4			; P, POINTER
+HOLDS_ARRAY.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+HOLDS_ARRAY.NAME = -20			; NAME, the address of CHARACTER(*) VARYING
+HOLDS_ARRAY.$E3 = -24			; $E3, a descriptor's address
+HOLDS_ARRAY.$D1 = -32			; $D1, a class VS descriptor
+HOLDS_ARRAY.$T1 = -40			; $T1, a function's value, from R0:R1
+HOLDS_ARRAY.$T2 = -44			; $T2, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+HOLDS_ARRAY.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  520  END FIND_VARIABLE;
+;  521
+;  522  /* HOLDS_ARRAY: NAME is a variable whose value is an array. */
+;  523  HOLDS_ARRAY: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	HOLDS_ARRAY,^M<IV,DV>
+	SUBL2	#44,SP			; the frame
+	MOVL	4(AP),HOLDS_ARRAY.$E3(FP)
+	MOVL	HOLDS_ARRAY.$E3(FP),R0
+	MOVL	4(R0),HOLDS_ARRAY.NAME(FP)
+	CVTWL	@HOLDS_ARRAY.$E3(FP),HOLDS_ARRAY.NAME+4(FP)
+;  524      DECLARE NAME CHARACTER(*) VARYING;
+;  525      DECLARE P POINTER;
+;  526
+;  527      P = LOOKUP(NAME);
+	MOVQ	HOLDS_ARRAY.$K1,HOLDS_ARRAY.$D1(FP)
+	MOVAB	@HOLDS_ARRAY.NAME(FP),HOLDS_ARRAY.$D1+4(FP)
+	CVTLW	HOLDS_ARRAY.NAME+4(FP),HOLDS_ARRAY.$D1(FP)
+	PUSHAB	HOLDS_ARRAY.$D1(FP)
+	CALLS	#1,G^LOOKUP
+	MOVQ	R0,HOLDS_ARRAY.$T1(FP)	; the function's value
+	MOVL	HOLDS_ARRAY.$T1(FP),HOLDS_ARRAY.P(FP)
+;  528      IF P = NULL() THEN RETURN('0'B);
+	TSTL	HOLDS_ARRAY.$T1(FP)
+	BNEQ	HOLDS_ARRAY.$1
+	BICB2	#1,HOLDS_ARRAY.$$RESULT(FP)
+	MOVQ	HOLDS_ARRAY.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+HOLDS_ARRAY.$1:				; after the IF
+;  529      RETURN(IS_ARRAY(P->VARIABLE.Q));
+	MOVL	HOLDS_ARRAY.P(FP),R0
+	PUSHAB	33(R0)
+	CALLS	#1,G^IS_ARRAY
+	MOVQ	R0,HOLDS_ARRAY.$T1(FP)	; the function's value
+	EXTZV	#0,#1,HOLDS_ARRAY.$T1(FP),R0
+	INSV	R0,#0,#1,HOLDS_ARRAY.$$RESULT(FP)
+	MOVQ	HOLDS_ARRAY.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for LOOKUP, an external procedure: a frame of 32 bytes below FP
+;   P        POINTER                                         -4(FP)   LOOKUP.P
+;   $RESULT  the function's value, returned in R0:R1         -12(FP)  LOOKUP.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING             -20(FP)  LOOKUP.NAME
+;   $E3      a descriptor's address                          -24(FP)  LOOKUP.$E3
+;   $T1      a based variable's address                      -28(FP)  LOOKUP.$T1
+;   $T2      a based variable's address                      -32(FP)  LOOKUP.$T2
+;   P        POINTER, kept in a register                     R6
+;   $T1      a based variable's address, kept in a register  R7
+;
+LOOKUP.P = -4				; P, POINTER
+LOOKUP.$$RESULT = -12			; $RESULT, the function's value, returned in R0:R1
+LOOKUP.NAME = -20			; NAME, the address of CHARACTER(*) VARYING
+LOOKUP.$E3 = -24			; $E3, a descriptor's address
+LOOKUP.$T1 = -28			; $T1, a based variable's address
+LOOKUP.$T2 = -32			; $T2, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  530  END HOLDS_ARRAY;
+;  531
+;  532  /* LOOKUP is NAME's entry, or a null pointer. */
+;  533  LOOKUP: PROCEDURE(NAME) RETURNS(POINTER);
+	.ENTRY	LOOKUP,^M<IV,DV,R2,R3,R6,R7>
+	SUBL2	#32,SP			; the frame
+	MOVL	4(AP),LOOKUP.$E3(FP)
+	MOVL	LOOKUP.$E3(FP),R0
+	MOVL	4(R0),LOOKUP.NAME(FP)
+	CVTWL	@LOOKUP.$E3(FP),LOOKUP.NAME+4(FP)
+;  534      DECLARE NAME CHARACTER(*) VARYING;
+;  535      DECLARE P POINTER;
+;  536
+;  537      P = PCSYM.ROOT;
+	MOVL	PCSYM.$BASE,R6
+;  538      DO WHILE (P ^= NULL());
+	TSTL	R6
+	BEQL	LOOKUP.$1
+LOOKUP.$5:				; DO's body
+;  539          IF NAME = P->VARIABLE.NAME THEN RETURN(P);
+	MOVL	R6,R7
+	MOVL	LOOKUP.NAME(FP),R0
+	CMPC5	@LOOKUP.NAME(FP),2(R0),#^A/ /,(R7),2(R7)
+	BNEQ	LOOKUP.$2
+	MOVL	R6,R0
+	RET
+LOOKUP.$2:				; after the IF
+;  540          IF NAME < P->VARIABLE.NAME THEN P = P->VARIABLE.LEFT;
+	MOVL	R6,R7
+	MOVL	LOOKUP.NAME(FP),R0
+	CMPC5	@LOOKUP.NAME(FP),2(R0),#^A/ /,(R7),2(R7)
+	BGEQU	LOOKUP.$3
+	MOVL	65(R6),R6
+	BRB	LOOKUP.$4
+LOOKUP.$3:				; IF's ELSE
+;  541          ELSE P = P->VARIABLE.RIGHT;
+	MOVL	69(R6),R6
+LOOKUP.$4:				; after the IF
+;  542      END;
+	TSTL	R6
+	BNEQ	LOOKUP.$5
+LOOKUP.$1:				; after the DO
+;  543      RETURN(NULL());
+	CLRL	R0
+	RET
+
+; Storage map for SET_VARIABLE, an external procedure: a frame of 24 bytes below FP
+;   NAME  the address of CHARACTER(*) VARYING  -8(FP)   SET_VARIABLE.NAME
+;   $E2   a descriptor's address               -12(FP)  SET_VARIABLE.$E2
+;   $D1   a class VS descriptor                -24(FP)  SET_VARIABLE.$D1
+;
+SET_VARIABLE.NAME = -8			; NAME, the address of CHARACTER(*) VARYING
+SET_VARIABLE.$E2 = -12			; $E2, a descriptor's address
+SET_VARIABLE.$D1 = -24			; $D1, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SET_VARIABLE.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  544  END LOOKUP;
+;  545
+;  546  /* SET_VARIABLE gives NAME the value Q, which the table takes: the caller
+;  547     mustn't release it. */
+;  548  SET_VARIABLE: PROCEDURE(NAME, Q);
+	.ENTRY	SET_VARIABLE,^M<IV,DV>
+	SUBL2	#24,SP			; the frame
+	MOVL	4(AP),SET_VARIABLE.$E2(FP)
+	MOVL	SET_VARIABLE.$E2(FP),R0
+	MOVL	4(R0),SET_VARIABLE.NAME(FP)
+	CVTWL	@SET_VARIABLE.$E2(FP),SET_VARIABLE.NAME+4(FP)
+;  549      DECLARE NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+;  550
+;  551      CALL INSERT(PCSYM.ROOT, NAME, Q);
+	MOVQ	SET_VARIABLE.$K1,SET_VARIABLE.$D1(FP)
+	MOVAB	@SET_VARIABLE.NAME(FP),SET_VARIABLE.$D1+4(FP)
+	CVTLW	SET_VARIABLE.NAME+4(FP),SET_VARIABLE.$D1(FP)
+	PUSHAB	@8(AP)
+	PUSHAB	SET_VARIABLE.$D1(FP)
+	PUSHAB	PCSYM.$BASE
+	CALLS	#3,G^INSERT
+;  552  END SET_VARIABLE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for INSERT, an external procedure: a frame of 40 bytes below FP
+;   NAME  the address of CHARACTER(*) VARYING     -12(FP)  INSERT.NAME
+;   $E3   a descriptor's address                  -16(FP)  INSERT.$E3
+;   $T1   ALLOCATE's storage                      -24(FP)  INSERT.$T1
+;   $T2   a string's length                       -28(FP)  INSERT.$T2
+;   $T3   a based variable's address              -32(FP)  INSERT.$T3
+;   $D1   a class VS descriptor                   -40(FP)  INSERT.$D1
+;   $T1   ALLOCATE's storage, kept in a register  R6
+;
+INSERT.NAME = -12			; NAME, the address of CHARACTER(*) VARYING
+INSERT.$E3 = -16			; $E3, a descriptor's address
+INSERT.$T1 = -24			; $T1, ALLOCATE's storage
+INSERT.$T2 = -28			; $T2, a string's length
+INSERT.$T3 = -32			; $T3, a based variable's address
+INSERT.$D1 = -40			; $D1, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+INSERT.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  553
+;  554  /* INSERT puts NAME in the tree that T leads to, or changes its value,
+;  555     releasing the old one. */
+;  556  INSERT: PROCEDURE(T, NAME, Q);
+	.ENTRY	INSERT,^M<IV,DV,R2,R3,R4,R5,R6>
+	SUBL2	#40,SP			; the frame
+	MOVL	8(AP),INSERT.$E3(FP)
+	MOVL	INSERT.$E3(FP),R0
+	MOVL	4(R0),INSERT.NAME(FP)
+	CVTWL	@INSERT.$E3(FP),INSERT.NAME+4(FP)
+;  557      DECLARE T POINTER, NAME CHARACTER(*) VARYING, 1 Q LIKE QUANTITY;
+;  558
+;  559      IF T = NULL() THEN DO;
+	TSTL	@4(AP)
+	BNEQ	INSERT.$1
+;  560          ALLOCATE VARIABLE SET(T);
+	PUSHL	#73
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,R6
+	MOVL	R6,@4(AP)
+;  561          T->VARIABLE.NAME = NAME;
+	MOVL	@4(AP),R6
+	CVTWL	@INSERT.NAME(FP),INSERT.$T2(FP)
+	CMPL	INSERT.$T2(FP),#31
+	BLEQ	INSERT.$8
+	MOVL	#31,INSERT.$T2(FP)
+INSERT.$8:
+	MOVL	INSERT.NAME(FP),R0
+	MOVC3	INSERT.$T2(FP),2(R0),2(R6)
+	CVTLW	INSERT.$T2(FP),(R6)
+;  562          T->VARIABLE.Q = Q;
+	MOVL	@4(AP),R6
+	MOVC3	#32,@12(AP),33(R6)
+;  563          T->VARIABLE.LEFT = NULL();
+	MOVL	@4(AP),INSERT.$T2(FP)
+	MOVL	INSERT.$T2(FP),R0
+	CLRL	65(R0)
+;  564          T->VARIABLE.RIGHT = NULL();
+	MOVL	@4(AP),R6
+	CLRL	69(R6)
+;  565      END;
+	BRW	INSERT.$2
+INSERT.$1:				; IF's ELSE
+;  566      ELSE IF NAME = T->VARIABLE.NAME THEN DO;
+	MOVL	@4(AP),INSERT.$T2(FP)
+	MOVL	INSERT.NAME(FP),R0
+	MOVL	INSERT.$T2(FP),R1
+	CMPC5	@INSERT.NAME(FP),2(R0),#^A/ /,@INSERT.$T2(FP),2(R1)
+	BNEQ	INSERT.$3
+;  567          CALL RELEASE(T->VARIABLE.Q);
+	MOVL	@4(AP),R6
+	PUSHAB	33(R6)
+	CALLS	#1,G^RELEASE
+;  568          T->VARIABLE.Q = Q;
+	MOVL	@4(AP),R6
+	MOVC3	#32,@12(AP),33(R6)
+;  569      END;
+	BRB	INSERT.$4
+INSERT.$3:				; IF's ELSE
+;  570      ELSE IF NAME < T->VARIABLE.NAME THEN CALL INSERT(T->VARIABLE.LEFT, NAME, Q);
+	MOVL	@4(AP),R6
+	MOVL	INSERT.NAME(FP),R0
+	CMPC5	@INSERT.NAME(FP),2(R0),#^A/ /,(R6),2(R6)
+	BGEQU	INSERT.$5
+	MOVL	@4(AP),INSERT.$T3(FP)
+	MOVQ	INSERT.$K1,INSERT.$D1(FP)
+	MOVAB	@INSERT.NAME(FP),INSERT.$D1+4(FP)
+	CVTLW	INSERT.NAME+4(FP),INSERT.$D1(FP)
+	PUSHAB	@12(AP)
+	PUSHAB	INSERT.$D1(FP)
+	MOVL	INSERT.$T3(FP),R0
+	PUSHAB	65(R0)
+	CALLS	#3,G^INSERT
+	BRB	INSERT.$6
+INSERT.$5:				; IF's ELSE
+;  571      ELSE CALL INSERT(T->VARIABLE.RIGHT, NAME, Q);
+	MOVL	@4(AP),INSERT.$T3(FP)
+	MOVQ	INSERT.$K1,INSERT.$D1(FP)
+	MOVAB	@INSERT.NAME(FP),INSERT.$D1+4(FP)
+	CVTLW	INSERT.NAME+4(FP),INSERT.$D1(FP)
+	PUSHAB	@12(AP)
+	PUSHAB	INSERT.$D1(FP)
+	MOVL	INSERT.$T3(FP),R0
+	PUSHAB	69(R0)
+	CALLS	#3,G^INSERT
+INSERT.$6:				; after the IF
+INSERT.$4:				; after the IF
+INSERT.$2:				; after the IF
+;  572  END INSERT;
+	MOVL	#1,R0
+	RET
+
+; Storage map for REMOVE_VARIABLE, an external procedure: a frame of 36 bytes below FP
+;   FOUND    BIT(1)                                   -1(FP)   REMOVE_VARIABLE.FOUND
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  REMOVE_VARIABLE.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING      -20(FP)  REMOVE_VARIABLE.NAME
+;   $E3      a descriptor's address                   -24(FP)  REMOVE_VARIABLE.$E3
+;   $D1      a class VS descriptor                    -32(FP)  REMOVE_VARIABLE.$D1
+;   $T1      a dummy argument                         -36(FP)  REMOVE_VARIABLE.$T1
+;
+REMOVE_VARIABLE.FOUND = -1		; FOUND, BIT(1)
+REMOVE_VARIABLE.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+REMOVE_VARIABLE.NAME = -20		; NAME, the address of CHARACTER(*) VARYING
+REMOVE_VARIABLE.$E3 = -24		; $E3, a descriptor's address
+REMOVE_VARIABLE.$D1 = -32		; $D1, a class VS descriptor
+REMOVE_VARIABLE.$T1 = -36		; $T1, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+REMOVE_VARIABLE.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+REMOVE_VARIABLE.$K2:			; '1'B
+	.BYTE	^X01
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  573
+;  574  /* REMOVE_VARIABLE takes NAME out of the table; the result is false if it
+;  575     wasn't there. */
+;  576  REMOVE_VARIABLE: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	REMOVE_VARIABLE,^M<IV,DV>
+	SUBL2	#36,SP			; the frame
+	MOVL	4(AP),REMOVE_VARIABLE.$E3(FP)
+	MOVL	REMOVE_VARIABLE.$E3(FP),R0
+	MOVL	4(R0),REMOVE_VARIABLE.NAME(FP)
+	CVTWL	@REMOVE_VARIABLE.$E3(FP),REMOVE_VARIABLE.NAME+4(FP)
+;  577      DECLARE NAME CHARACTER(*) VARYING;
+;  578      DECLARE FOUND BIT(1) ALIGNED;
+;  579
+;  580      FOUND = '0'B;
+	BICB2	#1,REMOVE_VARIABLE.FOUND(FP)
+;  581      CALL REMOVE(PCSYM.ROOT, NAME, FOUND, '1'B);
+	MOVQ	REMOVE_VARIABLE.$K1,REMOVE_VARIABLE.$D1(FP)
+	MOVAB	@REMOVE_VARIABLE.NAME(FP),REMOVE_VARIABLE.$D1+4(FP)
+	CVTLW	REMOVE_VARIABLE.NAME+4(FP),REMOVE_VARIABLE.$D1(FP)
+	EXTZV	#0,#1,REMOVE_VARIABLE.$K2,R0
+	INSV	R0,#0,#1,REMOVE_VARIABLE.$T1(FP)
+	PUSHAB	REMOVE_VARIABLE.$T1(FP)
+	PUSHAB	REMOVE_VARIABLE.FOUND(FP)
+	PUSHAB	REMOVE_VARIABLE.$D1(FP)
+	PUSHAB	PCSYM.$BASE
+	CALLS	#4,G^REMOVE
+;  582      RETURN(FOUND);
+	EXTZV	#0,#1,REMOVE_VARIABLE.FOUND(FP),R0
+	INSV	R0,#0,#1,REMOVE_VARIABLE.$$RESULT(FP)
+	MOVQ	REMOVE_VARIABLE.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for REMOVE, an external procedure: a frame of 104 bytes below FP
+;   GONE       POINTER                                         -4(FP)    REMOVE.GONE
+;   SUCCESSOR  POINTER                                         -8(FP)    REMOVE.SUCCESSOR
+;   KEY        CHARACTER(31) VARYING                           -42(FP)   REMOVE.KEY
+;   NAME       the address of CHARACTER(*) VARYING             -56(FP)   REMOVE.NAME
+;   $E3        a descriptor's address                          -60(FP)   REMOVE.$E3
+;   $T1        a based variable's address                      -72(FP)   REMOVE.$T1
+;   $T2        a based variable's address                      -76(FP)   REMOVE.$T2
+;   $D1        a class VS descriptor                           -84(FP)   REMOVE.$D1
+;   $T3        a based variable's address                      -88(FP)   REMOVE.$T3
+;   $T4        a based variable's address                      -92(FP)   REMOVE.$T4
+;   $T5        a based variable's address                      -96(FP)   REMOVE.$T5
+;   $T6        a based variable's address                      -100(FP)  REMOVE.$T6
+;   $T7        a dummy argument                                -104(FP)  REMOVE.$T7
+;   SUCCESSOR  POINTER, kept in a register                     R6
+;   $T6        a based variable's address, kept in a register  R7
+;   $T5        a based variable's address, kept in a register  R8
+;
+REMOVE.GONE = -4			; GONE, POINTER
+REMOVE.SUCCESSOR = -8			; SUCCESSOR, POINTER
+REMOVE.KEY = -42			; KEY, CHARACTER(31) VARYING
+REMOVE.NAME = -56			; NAME, the address of CHARACTER(*) VARYING
+REMOVE.$E3 = -60			; $E3, a descriptor's address
+REMOVE.$T1 = -72			; $T1, a based variable's address
+REMOVE.$T2 = -76			; $T2, a based variable's address
+REMOVE.$D1 = -84			; $D1, a class VS descriptor
+REMOVE.$T3 = -88			; $T3, a based variable's address
+REMOVE.$T4 = -92			; $T4, a based variable's address
+REMOVE.$T5 = -96			; $T5, a based variable's address
+REMOVE.$T6 = -100			; $T6, a based variable's address
+REMOVE.$T7 = -104			; $T7, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+REMOVE.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+REMOVE.$K2:				; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+REMOVE.$K3:				; '0'B
+	.BYTE	^X00
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  583  END REMOVE_VARIABLE;
+;  584
+;  585  /* REMOVE takes NAME out of the tree that T leads to, releasing its value
+;  586     if DROP is true. An entry with two children takes the place of its
+;  587     successor, the leftmost entry of its right subtree, which is then
+;  588     removed instead: its value has moved, so it is removed without DROP. */
+;  589  REMOVE: PROCEDURE(T, NAME, FOUND, DROP);
+	.ENTRY	REMOVE,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8>
+	SUBL2	#104,SP			; the frame
+	MOVL	8(AP),REMOVE.$E3(FP)
+	MOVL	REMOVE.$E3(FP),R0
+	MOVL	4(R0),REMOVE.NAME(FP)
+	CVTWL	@REMOVE.$E3(FP),REMOVE.NAME+4(FP)
+;  590      DECLARE T POINTER, NAME CHARACTER(*) VARYING, (FOUND, DROP) BIT(1) ALIGNED;
+;  591      DECLARE (GONE, SUCCESSOR) POINTER, KEY CHARACTER(NAME_LENGTH) VARYING;
+;  592
+;  593      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	REMOVE.$1
+	MOVL	#1,R0
+	RET
+REMOVE.$1:				; after the IF
+;  594
+;  595      IF NAME < T->VARIABLE.NAME THEN CALL REMOVE(T->VARIABLE.LEFT, NAME, FOUND, DROP);
+	MOVL	@4(AP),REMOVE.$T1(FP)
+	MOVL	REMOVE.NAME(FP),R0
+	MOVL	REMOVE.$T1(FP),R1
+	CMPC5	@REMOVE.NAME(FP),2(R0),#^A/ /,@REMOVE.$T1(FP),2(R1)
+	BGEQU	REMOVE.$2
+	MOVL	@4(AP),REMOVE.$T2(FP)
+	MOVQ	REMOVE.$K1,REMOVE.$D1(FP)
+	MOVAB	@REMOVE.NAME(FP),REMOVE.$D1+4(FP)
+	CVTLW	REMOVE.NAME+4(FP),REMOVE.$D1(FP)
+	PUSHAB	@16(AP)
+	PUSHAB	@12(AP)
+	PUSHAB	REMOVE.$D1(FP)
+	MOVL	REMOVE.$T2(FP),R0
+	PUSHAB	65(R0)
+	CALLS	#4,G^REMOVE
+	BRW	REMOVE.$3
+REMOVE.$2:				; IF's ELSE
+;  596      ELSE IF NAME > T->VARIABLE.NAME THEN CALL REMOVE(T->VARIABLE.RIGHT, NAME, FOUND, DROP);
+	MOVL	@4(AP),REMOVE.$T2(FP)
+	MOVL	REMOVE.NAME(FP),R0
+	MOVL	REMOVE.$T2(FP),R1
+	CMPC5	@REMOVE.NAME(FP),2(R0),#^A/ /,@REMOVE.$T2(FP),2(R1)
+	BLEQU	REMOVE.$4
+	MOVL	@4(AP),REMOVE.$T3(FP)
+	MOVQ	REMOVE.$K1,REMOVE.$D1(FP)
+	MOVAB	@REMOVE.NAME(FP),REMOVE.$D1+4(FP)
+	CVTLW	REMOVE.NAME+4(FP),REMOVE.$D1(FP)
+	PUSHAB	@16(AP)
+	PUSHAB	@12(AP)
+	PUSHAB	REMOVE.$D1(FP)
+	MOVL	REMOVE.$T3(FP),R0
+	PUSHAB	69(R0)
+	CALLS	#4,G^REMOVE
+	BRW	REMOVE.$5
+REMOVE.$4:				; IF's ELSE
+;  597      ELSE DO;
+;  598          FOUND = '1'B;
+	BISB2	#1,@12(AP)
+;  599          IF T->VARIABLE.LEFT = NULL() | T->VARIABLE.RIGHT = NULL() THEN DO;
+	MOVL	@4(AP),REMOVE.$T3(FP)
+	MOVL	REMOVE.$T3(FP),R0
+	TSTL	65(R0)
+	BEQL	REMOVE.$17
+	MOVL	@4(AP),REMOVE.$T4(FP)
+	MOVL	REMOVE.$T4(FP),R0
+	TSTL	69(R0)
+	BNEQ	REMOVE.$6
+REMOVE.$17:
+;  600              GONE = T;
+	MOVL	@4(AP),REMOVE.GONE(FP)
+;  601              IF T->VARIABLE.LEFT ^= NULL() THEN T = T->VARIABLE.LEFT;
+	MOVL	@4(AP),R8
+	TSTL	65(R8)
+	BEQL	REMOVE.$7
+	MOVL	@4(AP),R7
+	MOVL	65(R7),@4(AP)
+	BRB	REMOVE.$8
+REMOVE.$7:				; IF's ELSE
+;  602              ELSE T = T->VARIABLE.RIGHT;
+	MOVL	@4(AP),R7
+	MOVL	69(R7),@4(AP)
+REMOVE.$8:				; after the IF
+;  603              IF DROP THEN CALL RELEASE(GONE->VARIABLE.Q);
+	BBC	#0,@16(AP),REMOVE.$9
+	MOVL	REMOVE.GONE(FP),R7
+	MOVL	REMOVE.GONE(FP),R0
+	PUSHAB	33(R0)
+	CALLS	#1,G^RELEASE
+REMOVE.$9:				; after the IF
+;  604              FREE GONE->VARIABLE;
+	PUSHL	REMOVE.GONE(FP)
+	CALLS	#1,G^PLIG$FREE
+;  605          END;
+	BRW	REMOVE.$10
+REMOVE.$6:				; IF's ELSE
+;  606          ELSE DO;
+;  607              SUCCESSOR = T->VARIABLE.RIGHT;
+	MOVL	@4(AP),R8
+	MOVL	69(R8),R6
+;  608              DO WHILE (SUCCESSOR->VARIABLE.LEFT ^= NULL());
+	BRB	REMOVE.$11
+REMOVE.$12:				; DO's body
+;  609                  SUCCESSOR = SUCCESSOR->VARIABLE.LEFT;
+	MOVL	R6,R8
+	MOVL	65(R6),R6
+;  610              END;
+REMOVE.$11:				; DO WHILE's test
+	MOVL	R6,R7
+	TSTL	65(R7)
+	BNEQ	REMOVE.$12
+;  611              /* The successor's name is copied first: the entry it is in
+;  612                 goes. */
+;  613              KEY = SUCCESSOR->VARIABLE.NAME;
+	MOVL	R6,R8
+	MOVC3	(R6),2(R6),REMOVE.KEY+2(FP)
+	MOVW	(R6),REMOVE.KEY(FP)
+;  614              IF DROP THEN CALL RELEASE(T->VARIABLE.Q);
+	BBC	#0,@16(AP),REMOVE.$13
+	MOVL	@4(AP),R7
+	PUSHAB	33(R7)
+	CALLS	#1,G^RELEASE
+REMOVE.$13:				; after the IF
+;  615              T->VARIABLE.NAME = KEY;
+	MOVL	@4(AP),R8
+	MOVC3	REMOVE.KEY(FP),REMOVE.KEY+2(FP),2(R8)
+	MOVW	REMOVE.KEY(FP),(R8)
+;  616              T->VARIABLE.Q = SUCCESSOR->VARIABLE.Q;
+	MOVL	@4(AP),R7
+	MOVL	R6,R8
+	MOVC3	#32,33(R6),33(R7)
+;  617              CALL REMOVE(T->VARIABLE.RIGHT, KEY, FOUND, '0'B);
+	MOVL	@4(AP),R7
+	MOVQ	REMOVE.$K2,REMOVE.$D1(FP)
+	MOVAB	REMOVE.KEY(FP),REMOVE.$D1+4(FP)
+	EXTZV	#0,#1,REMOVE.$K3,R0
+	INSV	R0,#0,#1,REMOVE.$T7(FP)
+	PUSHAB	REMOVE.$T7(FP)
+	PUSHAB	@12(AP)
+	PUSHAB	REMOVE.$D1(FP)
+	PUSHAB	69(R7)
+	CALLS	#4,G^REMOVE
+;  618          END;
+REMOVE.$10:				; after the IF
+;  619      END;
+REMOVE.$5:				; after the IF
+REMOVE.$3:				; after the IF
+;  620  END REMOVE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for CLEAR_VARIABLES, an external procedure: no frame
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  621
+;  622  /* CLEAR_VARIABLES empties the table. */
+;  623  CLEAR_VARIABLES: PROCEDURE;
+	.ENTRY	CLEAR_VARIABLES,^M<IV,DV>
+;  624      CALL CHOP(PCSYM.ROOT);
+	PUSHAB	PCSYM.$BASE
+	CALLS	#1,G^CHOP
+;  625  END CLEAR_VARIABLES;
+	MOVL	#1,R0
+	RET
+
+; Storage map for CHOP, an external procedure: a frame of 8 bytes below FP
+;   $T1  a based variable's address  -8(FP)  CHOP.$T1
+;
+CHOP.$T1 = -8				; $T1, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  626
+;  627  CHOP: PROCEDURE(T);
+	.ENTRY	CHOP,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+;  628      DECLARE T POINTER;
+;  629
+;  630      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	CHOP.$1
+	MOVL	#1,R0
+	RET
+CHOP.$1:				; after the IF
+;  631      CALL CHOP(T->VARIABLE.LEFT);
+	MOVL	@4(AP),CHOP.$T1(FP)
+	MOVL	CHOP.$T1(FP),R0
+	PUSHAB	65(R0)
+	CALLS	#1,G^CHOP
+;  632      CALL CHOP(T->VARIABLE.RIGHT);
+	MOVL	@4(AP),CHOP.$T1(FP)
+	MOVL	CHOP.$T1(FP),R0
+	PUSHAB	69(R0)
+	CALLS	#1,G^CHOP
+;  633      CALL RELEASE(T->VARIABLE.Q);
+	MOVL	@4(AP),CHOP.$T1(FP)
+	MOVL	CHOP.$T1(FP),R0
+	PUSHAB	33(R0)
+	CALLS	#1,G^RELEASE
+;  634      FREE T->VARIABLE;
+	PUSHL	@4(AP)
+	CALLS	#1,G^PLIG$FREE
+;  635      T = NULL();
+	CLRL	@4(AP)
+;  636  END CHOP;
+	MOVL	#1,R0
+	RET
+
+; Storage map for LIST_VARIABLES, an external procedure: no frame
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  637
+;  638  /* LIST_VARIABLES shows each variable as NAME = VALUE, in name order. */
+;  639  LIST_VARIABLES: PROCEDURE;
+	.ENTRY	LIST_VARIABLES,^M<IV,DV>
+;  640      CALL WALK(PCSYM.ROOT);
+	PUSHAB	PCSYM.$BASE
+	CALLS	#1,G^WALK
+;  641  END LIST_VARIABLES;
+	MOVL	#1,R0
+	RET
+
+; Storage map for WALK, an external procedure: a frame of 20 bytes below FP
+;   $T1  a based variable's address  -8(FP)   WALK.$T1
+;   $D1  a class VS descriptor       -16(FP)  WALK.$D1
+;   $T2  a based variable's address  -20(FP)  WALK.$T2
+;
+WALK.$T1 = -8				; $T1, a based variable's address
+WALK.$D1 = -16				; $D1, a class VS descriptor
+WALK.$T2 = -20				; $T2, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+WALK.$K1:				; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  642
+;  643  WALK: PROCEDURE(T);
+	.ENTRY	WALK,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+;  644      DECLARE T POINTER;
+;  645
+;  646      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	WALK.$1
+	MOVL	#1,R0
+	RET
+WALK.$1:				; after the IF
+;  647      CALL WALK(T->VARIABLE.LEFT);
+	MOVL	@4(AP),WALK.$T1(FP)
+	MOVL	WALK.$T1(FP),R0
+	PUSHAB	65(R0)
+	CALLS	#1,G^WALK
+;  648      CALL LIST_QUANTITY(T->VARIABLE.NAME, T->VARIABLE.Q);
+	MOVL	@4(AP),WALK.$T1(FP)
+	MOVQ	WALK.$K1,WALK.$D1(FP)
+	MOVAB	@WALK.$T1(FP),WALK.$D1+4(FP)
+	MOVL	@4(AP),WALK.$T2(FP)
+	MOVL	WALK.$T2(FP),R0
+	PUSHAB	33(R0)
+	PUSHAB	WALK.$D1(FP)
+	CALLS	#2,G^LIST_QUANTITY
+;  649      CALL WALK(T->VARIABLE.RIGHT);
+	MOVL	@4(AP),WALK.$T1(FP)
+	MOVL	WALK.$T1(FP),R0
+	PUSHAB	69(R0)
+	CALLS	#1,G^WALK
+;  650  END WALK;
+	MOVL	#1,R0
+	RET
+
+; Storage map for EACH_VARIABLE, an external procedure: a frame of 4 bytes below FP
+;   ACTION  the address of ENTRY  -4(FP)  EACH_VARIABLE.ACTION
+;
+EACH_VARIABLE.ACTION = -4		; ACTION, the address of ENTRY
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  651
+;  652  /* EACH_VARIABLE calls ACTION(NAME, Q) for each variable, in name order:
+;  653     SAVE (PCSTATE) writes each one to its file this way. ACTION is an ENTRY
+;  654     parameter: the caller passes a procedure, and each CALL ACTION here
+;  655     calls that procedure. An internal procedure may be passed too, and when
+;  656     it is called it sees its own host's variables, wherever the call
+;  657     comes from. VISIT here is internal to EACH_VARIABLE, so it sees ACTION. */
+;  658  EACH_VARIABLE: PROCEDURE(ACTION);
+	.ENTRY	EACH_VARIABLE,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	4(AP),EACH_VARIABLE.ACTION(FP)
+;  659      DECLARE ACTION ENTRY(CHARACTER(*) VARYING, QUANTITY_D);
+;  660
+;  661      CALL VISIT(PCSYM.ROOT);
+	PUSHAB	PCSYM.$BASE
+	MOVL	FP,R1
+	CALLS	#1,G^EACH_VARIABLE.VISIT
+;  671  END EACH_VARIABLE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for EACH_VARIABLE.VISIT, an internal procedure: a frame of 24 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)   EACH_VARIABLE.VISIT.$LINK
+;   $T1    a based variable's address              -12(FP)  EACH_VARIABLE.VISIT.$T1
+;   $D1    a class VS descriptor                   -20(FP)  EACH_VARIABLE.VISIT.$D1
+;   $T2    a based variable's address              -24(FP)  EACH_VARIABLE.VISIT.$T2
+;
+EACH_VARIABLE.VISIT.$LINK = -4		; $LINK, the static link, the parent block's FP
+EACH_VARIABLE.VISIT.$T1 = -12		; $T1, a based variable's address
+EACH_VARIABLE.VISIT.$D1 = -20		; $D1, a class VS descriptor
+EACH_VARIABLE.VISIT.$T2 = -24		; $T2, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+EACH_VARIABLE.VISIT.$K1:		; a descriptor's prototype
+	.WORD	31			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  662
+;  663  VISIT: PROCEDURE(T);
+	.ENTRY	EACH_VARIABLE.VISIT,^M<IV,DV,R2>
+	SUBL2	#24,SP			; the frame
+	MOVL	R1,EACH_VARIABLE.VISIT.$LINK(FP)
+;  664      DECLARE T POINTER;
+;  665
+;  666      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	EACH_VARIABLE.VISIT.$1
+	MOVL	#1,R0
+	RET
+EACH_VARIABLE.VISIT.$1:			; after the IF
+;  667      CALL VISIT(T->VARIABLE.LEFT);
+	MOVL	@4(AP),EACH_VARIABLE.VISIT.$T1(FP)
+	MOVL	EACH_VARIABLE.VISIT.$T1(FP),R0
+	PUSHAB	65(R0)
+	MOVL	EACH_VARIABLE.VISIT.$LINK(FP),R1
+	CALLS	#1,G^EACH_VARIABLE.VISIT
+;  668      CALL ACTION(T->VARIABLE.NAME, T->VARIABLE.Q);
+	MOVL	@4(AP),EACH_VARIABLE.VISIT.$T1(FP)
+	MOVQ	EACH_VARIABLE.VISIT.$K1,EACH_VARIABLE.VISIT.$D1(FP)
+	MOVAB	@EACH_VARIABLE.VISIT.$T1(FP),EACH_VARIABLE.VISIT.$D1+4(FP)
+	MOVL	@4(AP),EACH_VARIABLE.VISIT.$T2(FP)
+	MOVL	EACH_VARIABLE.VISIT.$T2(FP),R0
+	PUSHAB	33(R0)
+	PUSHAB	EACH_VARIABLE.VISIT.$D1(FP)
+	MOVL	EACH_VARIABLE.VISIT.$LINK(FP),R0
+	MOVL	@EACH_VARIABLE.ACTION(R0),R0
+	MOVL	EACH_VARIABLE.VISIT.$LINK(FP),R1
+	MOVL	#4,R2
+	MOVAB	@EACH_VARIABLE.ACTION(R1)[R2],R1
+	MOVL	(R1),R1
+	CALLS	#2,(R0)
+;  669      CALL VISIT(T->VARIABLE.RIGHT);
+	MOVL	@4(AP),EACH_VARIABLE.VISIT.$T1(FP)
+	MOVL	EACH_VARIABLE.VISIT.$T1(FP),R0
+	PUSHAB	69(R0)
+	MOVL	EACH_VARIABLE.VISIT.$LINK(FP),R1
+	CALLS	#1,G^EACH_VARIABLE.VISIT
+;  670  END VISIT;
+	MOVL	#1,R0
+	RET
+
+; Storage map for FIND_FUNCTION, an external procedure: a frame of 32 bytes below FP
+;   F        POINTER                                         -4(FP)   FIND_FUNCTION.F
+;   $RESULT  the function's value, returned in R0:R1         -12(FP)  FIND_FUNCTION.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING             -20(FP)  FIND_FUNCTION.NAME
+;   $E3      a descriptor's address                          -24(FP)  FIND_FUNCTION.$E3
+;   $T1      a based variable's address                      -28(FP)  FIND_FUNCTION.$T1
+;   $T2      a based variable's address                      -32(FP)  FIND_FUNCTION.$T2
+;   F        POINTER, kept in a register                     R6
+;   $T1      a based variable's address, kept in a register  R7
+;
+FIND_FUNCTION.F = -4			; F, POINTER
+FIND_FUNCTION.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+FIND_FUNCTION.NAME = -20		; NAME, the address of CHARACTER(*) VARYING
+FIND_FUNCTION.$E3 = -24			; $E3, a descriptor's address
+FIND_FUNCTION.$T1 = -28			; $T1, a based variable's address
+FIND_FUNCTION.$T2 = -32			; $T2, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  672
+;  673  /* ------------------------------------------------------------------
+;  674     Functions. */
+;  675
+;  676  /* FIND_FUNCTION is the entry for the function NAME, or a null pointer if
+;  677     there is none: the entry's address, so the caller sees the tree it
+;  678     holds. */
+;  679  FIND_FUNCTION: PROCEDURE(NAME) RETURNS(POINTER);
+	.ENTRY	FIND_FUNCTION,^M<IV,DV,R2,R3,R6,R7>
+	SUBL2	#32,SP			; the frame
+	MOVL	4(AP),FIND_FUNCTION.$E3(FP)
+	MOVL	FIND_FUNCTION.$E3(FP),R0
+	MOVL	4(R0),FIND_FUNCTION.NAME(FP)
+	CVTWL	@FIND_FUNCTION.$E3(FP),FIND_FUNCTION.NAME+4(FP)
+;  680      DECLARE NAME CHARACTER(*) VARYING;
+;  681      DECLARE F POINTER;
+;  682
+;  683      F = PCSYM.FUNCTIONS;
+	MOVL	PCSYM.$BASE+4,R6
+;  684      DO WHILE (F ^= NULL());
+	TSTL	R6
+	BEQL	FIND_FUNCTION.$1
+FIND_FUNCTION.$5:			; DO's body
+;  685          IF NAME = F->FUNCTION_ENTRY.NAME THEN RETURN(F);
+	MOVL	R6,R7
+	MOVL	FIND_FUNCTION.NAME(FP),R0
+	CMPC5	@FIND_FUNCTION.NAME(FP),2(R0),#^A/ /,(R7),2(R7)
+	BNEQ	FIND_FUNCTION.$2
+	MOVL	R6,R0
+	RET
+FIND_FUNCTION.$2:			; after the IF
+;  686          IF NAME < F->FUNCTION_ENTRY.NAME THEN F = F->FUNCTION_ENTRY.LEFT;
+	MOVL	R6,R7
+	MOVL	FIND_FUNCTION.NAME(FP),R0
+	CMPC5	@FIND_FUNCTION.NAME(FP),2(R0),#^A/ /,(R7),2(R7)
+	BGEQU	FIND_FUNCTION.$3
+	MOVL	506(R6),R6
+	BRB	FIND_FUNCTION.$4
+FIND_FUNCTION.$3:			; IF's ELSE
+;  687          ELSE F = F->FUNCTION_ENTRY.RIGHT;
+	MOVL	510(R6),R6
+FIND_FUNCTION.$4:			; after the IF
+;  688      END;
+	TSTL	R6
+	BNEQ	FIND_FUNCTION.$5
+FIND_FUNCTION.$1:			; after the DO
+;  689      RETURN(NULL());
+	CLRL	R0
+	RET
+
+; Storage map for DEFINE_FUNCTION, an external procedure: a frame of 36 bytes below FP
+;   NAME    the address of CHARACTER(*) VARYING         -8(FP)   DEFINE_FUNCTION.NAME
+;   $E2     a descriptor's address                      -12(FP)  DEFINE_FUNCTION.$E2
+;   COUNT   the address of FIXED BINARY(31)             -16(FP)  DEFINE_FUNCTION.COUNT
+;   PARAMS  the address of (1:8) CHARACTER(31) VARYING  -20(FP)  DEFINE_FUNCTION.PARAMS
+;   BODY    the address of POINTER                      -24(FP)  DEFINE_FUNCTION.BODY
+;   TEXT    the address of CHARACTER(*) VARYING         -32(FP)  DEFINE_FUNCTION.TEXT
+;   $E7     a descriptor's address                      -36(FP)  DEFINE_FUNCTION.$E7
+;
+DEFINE_FUNCTION.NAME = -8		; NAME, the address of CHARACTER(*) VARYING
+DEFINE_FUNCTION.$E2 = -12		; $E2, a descriptor's address
+DEFINE_FUNCTION.COUNT = -16		; COUNT, the address of FIXED BINARY(31)
+DEFINE_FUNCTION.PARAMS = -20		; PARAMS, the address of (1:8) CHARACTER(31) VARYING
+DEFINE_FUNCTION.BODY = -24		; BODY, the address of POINTER
+DEFINE_FUNCTION.TEXT = -32		; TEXT, the address of CHARACTER(*) VARYING
+DEFINE_FUNCTION.$E7 = -36		; $E7, a descriptor's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  690  END FIND_FUNCTION;
+;  691
+;  692  /* DEFINE_FUNCTION adds the function NAME, or replaces its definition. The
+;  693     tree BODY becomes the entry's: the caller mustn't free it. PLACE and
+;  694     FILL are internal procedures, so they see DEFINE_FUNCTION's parameters
+;  695     and needn't be passed them. */
+;  696  DEFINE_FUNCTION: PROCEDURE(NAME, COUNT, PARAMS, BODY, TEXT);
+	.ENTRY	DEFINE_FUNCTION,^M<IV,DV>
+	SUBL2	#36,SP			; the frame
+	MOVL	4(AP),DEFINE_FUNCTION.$E2(FP)
+	MOVL	DEFINE_FUNCTION.$E2(FP),R0
+	MOVL	4(R0),DEFINE_FUNCTION.NAME(FP)
+	CVTWL	@DEFINE_FUNCTION.$E2(FP),DEFINE_FUNCTION.NAME+4(FP)
+	MOVL	8(AP),DEFINE_FUNCTION.COUNT(FP)
+	MOVL	12(AP),DEFINE_FUNCTION.PARAMS(FP)
+	MOVL	16(AP),DEFINE_FUNCTION.BODY(FP)
+	MOVL	20(AP),DEFINE_FUNCTION.$E7(FP)
+	MOVL	DEFINE_FUNCTION.$E7(FP),R0
+	MOVL	4(R0),DEFINE_FUNCTION.TEXT(FP)
+	CVTWL	@DEFINE_FUNCTION.$E7(FP),DEFINE_FUNCTION.TEXT+4(FP)
+;  697      DECLARE NAME CHARACTER(*) VARYING, COUNT FIXED BINARY(31);
+;  698      DECLARE PARAMS(MAX_PARAMS) CHARACTER(NAME_LENGTH) VARYING, BODY POINTER, TEXT CHARACTER(*) VARYING;
+;  699
+;  700      CALL PLACE(PCSYM.FUNCTIONS);
+	PUSHAB	PCSYM.$BASE+4
+	MOVL	FP,R1
+	CALLS	#1,G^DEFINE_FUNCTION.PLACE
+;  734  END DEFINE_FUNCTION;
+	MOVL	#1,R0
+	RET
+
+; Storage map for DEFINE_FUNCTION.PLACE, an internal procedure: a frame of 28 bytes below FP
+;   $LINK  the static link, the parent block's FP  -4(FP)   DEFINE_FUNCTION.PLACE.$LINK
+;   $T1    ALLOCATE's storage                      -12(FP)  DEFINE_FUNCTION.PLACE.$T1
+;   $T2    a based variable's address              -16(FP)  DEFINE_FUNCTION.PLACE.$T2
+;   $T3    a string's length                       -20(FP)  DEFINE_FUNCTION.PLACE.$T3
+;   $T4    a based variable's address              -24(FP)  DEFINE_FUNCTION.PLACE.$T4
+;   $T5    a based variable's address              -28(FP)  DEFINE_FUNCTION.PLACE.$T5
+;
+DEFINE_FUNCTION.PLACE.$LINK = -4	; $LINK, the static link, the parent block's FP
+DEFINE_FUNCTION.PLACE.$T1 = -12		; $T1, ALLOCATE's storage
+DEFINE_FUNCTION.PLACE.$T2 = -16		; $T2, a based variable's address
+DEFINE_FUNCTION.PLACE.$T3 = -20		; $T3, a string's length
+DEFINE_FUNCTION.PLACE.$T4 = -24		; $T4, a based variable's address
+DEFINE_FUNCTION.PLACE.$T5 = -28		; $T5, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  701
+;  702  PLACE: PROCEDURE(T);
+	.ENTRY	DEFINE_FUNCTION.PLACE,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#28,SP			; the frame
+	MOVL	R1,DEFINE_FUNCTION.PLACE.$LINK(FP)
+;  703      DECLARE T POINTER;
+;  704
+;  705      IF T = NULL() THEN DO;
+	TSTL	@4(AP)
+	BNEQ	DEFINE_FUNCTION.PLACE.$1
+;  706          ALLOCATE FUNCTION_ENTRY SET(T);
+	PUSHL	#514
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,DEFINE_FUNCTION.PLACE.$T1(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$T1(FP),@4(AP)
+;  707          T->FUNCTION_ENTRY.LEFT = NULL();
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T1(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$T1(FP),R0
+	CLRL	506(R0)
+;  708          T->FUNCTION_ENTRY.RIGHT = NULL();
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T1(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$T1(FP),R0
+	CLRL	510(R0)
+;  709          T->FUNCTION_ENTRY.NAME = NAME;
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R0
+	CVTWL	@DEFINE_FUNCTION.NAME(R0),DEFINE_FUNCTION.PLACE.$T1(FP)
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T2(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$T1(FP),DEFINE_FUNCTION.PLACE.$T3(FP)
+	CMPL	DEFINE_FUNCTION.PLACE.$T3(FP),#31
+	BLEQ	DEFINE_FUNCTION.PLACE.$8
+	MOVL	#31,DEFINE_FUNCTION.PLACE.$T3(FP)
+DEFINE_FUNCTION.PLACE.$8:
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R0
+	MOVL	#2,R1
+	MOVAB	@DEFINE_FUNCTION.NAME(R0)[R1],R0
+	MOVL	DEFINE_FUNCTION.PLACE.$T2(FP),R1
+	MOVC3	DEFINE_FUNCTION.PLACE.$T3(FP),(R0),2(R1)
+	CVTLW	DEFINE_FUNCTION.PLACE.$T3(FP),@DEFINE_FUNCTION.PLACE.$T2(FP)
+;  710          CALL FILL(T);
+	PUSHAB	@4(AP)
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R1
+	CALLS	#1,G^DEFINE_FUNCTION.FILL
+;  711      END;
+	BRW	DEFINE_FUNCTION.PLACE.$2
+DEFINE_FUNCTION.PLACE.$1:		; IF's ELSE
+;  712      ELSE IF NAME = T->FUNCTION_ENTRY.NAME THEN DO;
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R0
+	CVTWL	@DEFINE_FUNCTION.NAME(R0),DEFINE_FUNCTION.PLACE.$T1(FP)
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T2(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R0
+	MOVL	#2,R1
+	MOVAB	@DEFINE_FUNCTION.NAME(R0)[R1],R0
+	MOVL	DEFINE_FUNCTION.PLACE.$T2(FP),R1
+	CMPC5	DEFINE_FUNCTION.PLACE.$T1(FP),(R0),#^A/ /,@DEFINE_FUNCTION.PLACE.$T2(FP),2(R1)
+	BNEQ	DEFINE_FUNCTION.PLACE.$3
+;  713          CALL FREE_TREE(T->FUNCTION_ENTRY.BODY);
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T3(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$T3(FP),R0
+	PUSHAB	301(R0)
+	CALLS	#1,G^FREE_TREE
+;  714          CALL FILL(T);
+	PUSHAB	@4(AP)
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R1
+	CALLS	#1,G^DEFINE_FUNCTION.FILL
+;  715      END;
+	BRB	DEFINE_FUNCTION.PLACE.$4
+DEFINE_FUNCTION.PLACE.$3:		; IF's ELSE
+;  716      ELSE IF NAME < T->FUNCTION_ENTRY.NAME THEN CALL PLACE(T->FUNCTION_ENTRY.LEFT);
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R0
+	CVTWL	@DEFINE_FUNCTION.NAME(R0),DEFINE_FUNCTION.PLACE.$T3(FP)
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T4(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R0
+	MOVL	#2,R1
+	MOVAB	@DEFINE_FUNCTION.NAME(R0)[R1],R0
+	MOVL	DEFINE_FUNCTION.PLACE.$T4(FP),R1
+	CMPC5	DEFINE_FUNCTION.PLACE.$T3(FP),(R0),#^A/ /,@DEFINE_FUNCTION.PLACE.$T4(FP),2(R1)
+	BGEQU	DEFINE_FUNCTION.PLACE.$5
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T5(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$T5(FP),R0
+	PUSHAB	506(R0)
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R1
+	CALLS	#1,G^DEFINE_FUNCTION.PLACE
+	BRB	DEFINE_FUNCTION.PLACE.$6
+DEFINE_FUNCTION.PLACE.$5:		; IF's ELSE
+;  717      ELSE CALL PLACE(T->FUNCTION_ENTRY.RIGHT);
+	MOVL	@4(AP),DEFINE_FUNCTION.PLACE.$T5(FP)
+	MOVL	DEFINE_FUNCTION.PLACE.$T5(FP),R0
+	PUSHAB	510(R0)
+	MOVL	DEFINE_FUNCTION.PLACE.$LINK(FP),R1
+	CALLS	#1,G^DEFINE_FUNCTION.PLACE
+DEFINE_FUNCTION.PLACE.$6:		; after the IF
+DEFINE_FUNCTION.PLACE.$4:		; after the IF
+DEFINE_FUNCTION.PLACE.$2:		; after the IF
+;  718  END PLACE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for DEFINE_FUNCTION.FILL, an internal procedure: a frame of 28 bytes below FP
+;   K      FIXED BINARY(31)                                             -4(FP)   DEFINE_FUNCTION.FILL.K
+;   $LINK  the static link, the parent block's FP                       -8(FP)   DEFINE_FUNCTION.FILL.$LINK
+;   $T1    a based variable's address                                   -16(FP)  DEFINE_FUNCTION.FILL.$T1
+;   $E3    a controlled DO's start, limit, or step                      -20(FP)  DEFINE_FUNCTION.FILL.$E3
+;   $T2    a based variable's address                                   -24(FP)  DEFINE_FUNCTION.FILL.$T2
+;   $T3    a string's length                                            -28(FP)  DEFINE_FUNCTION.FILL.$T3
+;   K      FIXED BINARY(31), kept in a register                         R6
+;   $T2    a based variable's address, kept in a register               R7
+;   $E3    a controlled DO's start, limit, or step, kept in a register  R8
+;
+DEFINE_FUNCTION.FILL.K = -4		; K, FIXED BINARY(31)
+DEFINE_FUNCTION.FILL.$LINK = -8		; $LINK, the static link, the parent block's FP
+DEFINE_FUNCTION.FILL.$T1 = -16		; $T1, a based variable's address
+DEFINE_FUNCTION.FILL.$E3 = -20		; $E3, a controlled DO's start, limit, or step
+DEFINE_FUNCTION.FILL.$T2 = -24		; $T2, a based variable's address
+DEFINE_FUNCTION.FILL.$T3 = -28		; $T3, a string's length
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+DEFINE_FUNCTION.FILL.$K1:		; ''
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  719
+;  720  FILL: PROCEDURE(T);
+	.ENTRY	DEFINE_FUNCTION.FILL,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8>
+	SUBL2	#28,SP			; the frame
+	MOVL	R1,DEFINE_FUNCTION.FILL.$LINK(FP)
+;  721      DECLARE T POINTER;
+;  722      DECLARE K FIXED BINARY(31);
+;  723
+;  724      T->FUNCTION_ENTRY.COUNT = COUNT;
+	MOVL	@4(AP),DEFINE_FUNCTION.FILL.$T1(FP)
+	MOVL	DEFINE_FUNCTION.FILL.$T1(FP),R0
+	MOVL	DEFINE_FUNCTION.FILL.$LINK(FP),R1
+	MOVL	@DEFINE_FUNCTION.COUNT(R1),33(R0)
+;  725      DO K = 1 TO MAX_PARAMS;
+	MOVL	#1,R6
+DEFINE_FUNCTION.FILL.$1:		; DO's body
+;  726          T->FUNCTION_ENTRY.PARAMS(K) = '';
+	MOVL	@4(AP),DEFINE_FUNCTION.FILL.$T1(FP)
+	MULL3	R6,#33,R0
+	ADDL2	#6,R0
+	MOVAB	@DEFINE_FUNCTION.FILL.$T1(FP)[R0],R0
+	MULL3	R6,#33,R0
+	ADDL2	#4,R0
+	MOVAB	@DEFINE_FUNCTION.FILL.$T1(FP)[R0],R0
+	CVTLW	#0,(R0)
+;  727      END;
+	AOBLEQ	#8,R6,DEFINE_FUNCTION.FILL.$1
+;  728      DO K = 1 TO COUNT;
+	MOVL	DEFINE_FUNCTION.FILL.$LINK(FP),R0
+	MOVL	@DEFINE_FUNCTION.COUNT(R0),R8
+	MOVL	#1,R6
+	CMPL	#1,R8
+	BGTR	DEFINE_FUNCTION.FILL.$2
+DEFINE_FUNCTION.FILL.$3:		; DO's body
+;  729          T->FUNCTION_ENTRY.PARAMS(K) = PARAMS(K);
+	MOVL	DEFINE_FUNCTION.FILL.$LINK(FP),R0
+	MULL3	R6,#33,R1
+	ADDL2	#-33,R1
+	MOVAB	@DEFINE_FUNCTION.PARAMS(R0)[R1],R0
+	CVTWL	(R0),DEFINE_FUNCTION.FILL.$T1(FP)
+	MOVL	@4(AP),R7
+	MOVL	DEFINE_FUNCTION.FILL.$LINK(FP),R0
+	MULL3	R6,#33,R1
+	ADDL2	#-31,R1
+	MOVAB	@DEFINE_FUNCTION.PARAMS(R0)[R1],R0
+	MULL3	R6,#33,R1
+	ADDL2	#6,R1
+	MOVC3	DEFINE_FUNCTION.FILL.$T1(FP),(R0),(R7)[R1]
+	MULL3	R6,#33,R0
+	ADDL2	#4,R0
+	MOVAB	(R7)[R0],R0
+	CVTLW	DEFINE_FUNCTION.FILL.$T1(FP),(R0)
+;  730      END;
+	AOBLEQ	R8,R6,DEFINE_FUNCTION.FILL.$3
+DEFINE_FUNCTION.FILL.$2:		; after the DO
+;  731      T->FUNCTION_ENTRY.BODY = BODY;
+	MOVL	@4(AP),DEFINE_FUNCTION.FILL.$T1(FP)
+	MOVL	DEFINE_FUNCTION.FILL.$T1(FP),R0
+	MOVL	DEFINE_FUNCTION.FILL.$LINK(FP),R1
+	MOVL	@DEFINE_FUNCTION.BODY(R1),301(R0)
+;  732      T->FUNCTION_ENTRY.TEXT = TEXT;
+	MOVL	DEFINE_FUNCTION.FILL.$LINK(FP),R0
+	CVTWL	@DEFINE_FUNCTION.TEXT(R0),R7
+	MOVL	@4(AP),DEFINE_FUNCTION.FILL.$T1(FP)
+	MOVL	R7,DEFINE_FUNCTION.FILL.$T3(FP)
+	CMPL	DEFINE_FUNCTION.FILL.$T3(FP),#199
+	BLEQ	DEFINE_FUNCTION.FILL.$7
+	MOVL	#199,DEFINE_FUNCTION.FILL.$T3(FP)
+DEFINE_FUNCTION.FILL.$7:
+	MOVL	DEFINE_FUNCTION.FILL.$LINK(FP),R0
+	MOVL	#2,R1
+	MOVAB	@DEFINE_FUNCTION.TEXT(R0)[R1],R0
+	MOVL	DEFINE_FUNCTION.FILL.$T1(FP),R1
+	MOVC3	DEFINE_FUNCTION.FILL.$T3(FP),(R0),307(R1)
+	MOVL	DEFINE_FUNCTION.FILL.$T1(FP),R0
+	CVTLW	DEFINE_FUNCTION.FILL.$T3(FP),305(R0)
+;  733  END FILL;
+	MOVL	#1,R0
+	RET
+
+; Storage map for REMOVE_FUNCTION, an external procedure: a frame of 32 bytes below FP
+;   FOUND    BIT(1)                                   -1(FP)   REMOVE_FUNCTION.FOUND
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  REMOVE_FUNCTION.$$RESULT
+;   NAME     the address of CHARACTER(*) VARYING      -20(FP)  REMOVE_FUNCTION.NAME
+;   $E3      a descriptor's address                   -24(FP)  REMOVE_FUNCTION.$E3
+;   $D1      a class VS descriptor                    -32(FP)  REMOVE_FUNCTION.$D1
+;
+REMOVE_FUNCTION.FOUND = -1		; FOUND, BIT(1)
+REMOVE_FUNCTION.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+REMOVE_FUNCTION.NAME = -20		; NAME, the address of CHARACTER(*) VARYING
+REMOVE_FUNCTION.$E3 = -24		; $E3, a descriptor's address
+REMOVE_FUNCTION.$D1 = -32		; $D1, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+REMOVE_FUNCTION.$K1:			; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  735
+;  736  /* REMOVE_FUNCTION takes NAME out of the functions; the result is false if
+;  737     it wasn't there. */
+;  738  REMOVE_FUNCTION: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	REMOVE_FUNCTION,^M<IV,DV>
+	SUBL2	#32,SP			; the frame
+	MOVL	4(AP),REMOVE_FUNCTION.$E3(FP)
+	MOVL	REMOVE_FUNCTION.$E3(FP),R0
+	MOVL	4(R0),REMOVE_FUNCTION.NAME(FP)
+	CVTWL	@REMOVE_FUNCTION.$E3(FP),REMOVE_FUNCTION.NAME+4(FP)
+;  739      DECLARE NAME CHARACTER(*) VARYING;
+;  740      DECLARE FOUND BIT(1) ALIGNED;
+;  741
+;  742      FOUND = '0'B;
+	BICB2	#1,REMOVE_FUNCTION.FOUND(FP)
+;  743      CALL UNLINK(PCSYM.FUNCTIONS, NAME, FOUND);
+	MOVQ	REMOVE_FUNCTION.$K1,REMOVE_FUNCTION.$D1(FP)
+	MOVAB	@REMOVE_FUNCTION.NAME(FP),REMOVE_FUNCTION.$D1+4(FP)
+	CVTLW	REMOVE_FUNCTION.NAME+4(FP),REMOVE_FUNCTION.$D1(FP)
+	PUSHAB	REMOVE_FUNCTION.FOUND(FP)
+	PUSHAB	REMOVE_FUNCTION.$D1(FP)
+	PUSHAB	PCSYM.$BASE+4
+	CALLS	#3,G^UNLINK
+;  744      RETURN(FOUND);
+	EXTZV	#0,#1,REMOVE_FUNCTION.FOUND(FP),R0
+	INSV	R0,#0,#1,REMOVE_FUNCTION.$$RESULT(FP)
+	MOVQ	REMOVE_FUNCTION.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for UNLINK, an external procedure: a frame of 60 bytes below FP
+;   GONE       POINTER                              -4(FP)   UNLINK.GONE
+;   SUCCESSOR  POINTER                              -8(FP)   UNLINK.SUCCESSOR
+;   NAME       the address of CHARACTER(*) VARYING  -20(FP)  UNLINK.NAME
+;   $E3        a descriptor's address               -24(FP)  UNLINK.$E3
+;   $T1        a based variable's address           -32(FP)  UNLINK.$T1
+;   $T2        a based variable's address           -36(FP)  UNLINK.$T2
+;   $D1        a class VS descriptor                -44(FP)  UNLINK.$D1
+;   $T3        a based variable's address           -48(FP)  UNLINK.$T3
+;   $T4        a function's value, from R0:R1       -56(FP)  UNLINK.$T4
+;   $T5        a based variable's address           -60(FP)  UNLINK.$T5
+;
+UNLINK.GONE = -4			; GONE, POINTER
+UNLINK.SUCCESSOR = -8			; SUCCESSOR, POINTER
+UNLINK.NAME = -20			; NAME, the address of CHARACTER(*) VARYING
+UNLINK.$E3 = -24			; $E3, a descriptor's address
+UNLINK.$T1 = -32			; $T1, a based variable's address
+UNLINK.$T2 = -36			; $T2, a based variable's address
+UNLINK.$D1 = -44			; $D1, a class VS descriptor
+UNLINK.$T3 = -48			; $T3, a based variable's address
+UNLINK.$T4 = -56			; $T4, a function's value, from R0:R1
+UNLINK.$T5 = -60			; $T5, a based variable's address
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+UNLINK.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  745  END REMOVE_FUNCTION;
+;  746
+;  747  /* UNLINK takes NAME out of the tree T leads to. Unlike REMOVE (above, for
+;  748     variables), which copies a successor's contents into the place of the
+;  749     entry removed, it moves the successor entry itself, so the trees the
+;  750     entries point to never need copying. */
+;  751  UNLINK: PROCEDURE(T, NAME, FOUND);
+	.ENTRY	UNLINK,^M<IV,DV,R2,R3>
+	SUBL2	#60,SP			; the frame
+	MOVL	8(AP),UNLINK.$E3(FP)
+	MOVL	UNLINK.$E3(FP),R0
+	MOVL	4(R0),UNLINK.NAME(FP)
+	CVTWL	@UNLINK.$E3(FP),UNLINK.NAME+4(FP)
+;  752      DECLARE T POINTER, NAME CHARACTER(*) VARYING, FOUND BIT(1) ALIGNED;
+;  753      DECLARE (GONE, SUCCESSOR) POINTER;
+;  754
+;  755      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	UNLINK.$1
+	MOVL	#1,R0
+	RET
+UNLINK.$1:				; after the IF
+;  756
+;  757      IF NAME < T->FUNCTION_ENTRY.NAME THEN DO;
+	MOVL	@4(AP),UNLINK.$T1(FP)
+	MOVL	UNLINK.NAME(FP),R0
+	MOVL	UNLINK.$T1(FP),R1
+	CMPC5	@UNLINK.NAME(FP),2(R0),#^A/ /,@UNLINK.$T1(FP),2(R1)
+	BGEQU	UNLINK.$2
+;  758          CALL UNLINK(T->FUNCTION_ENTRY.LEFT, NAME, FOUND);
+	MOVL	@4(AP),UNLINK.$T2(FP)
+	MOVQ	UNLINK.$K1,UNLINK.$D1(FP)
+	MOVAB	@UNLINK.NAME(FP),UNLINK.$D1+4(FP)
+	CVTLW	UNLINK.NAME+4(FP),UNLINK.$D1(FP)
+	PUSHAB	@12(AP)
+	PUSHAB	UNLINK.$D1(FP)
+	MOVL	UNLINK.$T2(FP),R0
+	PUSHAB	506(R0)
+	CALLS	#3,G^UNLINK
+;  759          RETURN;
+	MOVL	#1,R0
+	RET
+UNLINK.$2:				; after the IF
+;  760      END;
+;  761      IF NAME > T->FUNCTION_ENTRY.NAME THEN DO;
+	MOVL	@4(AP),UNLINK.$T2(FP)
+	MOVL	UNLINK.NAME(FP),R0
+	MOVL	UNLINK.$T2(FP),R1
+	CMPC5	@UNLINK.NAME(FP),2(R0),#^A/ /,@UNLINK.$T2(FP),2(R1)
+	BLEQU	UNLINK.$3
+;  762          CALL UNLINK(T->FUNCTION_ENTRY.RIGHT, NAME, FOUND);
+	MOVL	@4(AP),UNLINK.$T1(FP)
+	MOVQ	UNLINK.$K1,UNLINK.$D1(FP)
+	MOVAB	@UNLINK.NAME(FP),UNLINK.$D1+4(FP)
+	CVTLW	UNLINK.NAME+4(FP),UNLINK.$D1(FP)
+	PUSHAB	@12(AP)
+	PUSHAB	UNLINK.$D1(FP)
+	MOVL	UNLINK.$T1(FP),R0
+	PUSHAB	510(R0)
+	CALLS	#3,G^UNLINK
+;  763          RETURN;
+	MOVL	#1,R0
+	RET
+UNLINK.$3:				; after the IF
+;  764      END;
+;  765
+;  766      FOUND = '1'B;
+	BISB2	#1,@12(AP)
+;  767      GONE = T;
+	MOVL	@4(AP),UNLINK.GONE(FP)
+;  768      IF T->FUNCTION_ENTRY.LEFT = NULL() THEN T = T->FUNCTION_ENTRY.RIGHT;
+	MOVL	@4(AP),UNLINK.$T1(FP)
+	MOVL	UNLINK.$T1(FP),R0
+	TSTL	506(R0)
+	BNEQ	UNLINK.$4
+	MOVL	@4(AP),UNLINK.$T2(FP)
+	MOVL	UNLINK.$T2(FP),R0
+	MOVL	510(R0),@4(AP)
+	BRB	UNLINK.$5
+UNLINK.$4:				; IF's ELSE
+;  769      ELSE IF T->FUNCTION_ENTRY.RIGHT = NULL() THEN T = T->FUNCTION_ENTRY.LEFT;
+	MOVL	@4(AP),UNLINK.$T2(FP)
+	MOVL	UNLINK.$T2(FP),R0
+	TSTL	510(R0)
+	BNEQ	UNLINK.$6
+	MOVL	@4(AP),UNLINK.$T3(FP)
+	MOVL	UNLINK.$T3(FP),R0
+	MOVL	506(R0),@4(AP)
+	BRB	UNLINK.$7
+UNLINK.$6:				; IF's ELSE
+;  770      ELSE DO;
+;  771          /* The successor, the leftmost entry of the right subtree, comes
+;  772             out of its place and takes the place of the entry removed. */
+;  773          SUCCESSOR = DETACH_LEAST(T->FUNCTION_ENTRY.RIGHT);
+	MOVL	@4(AP),UNLINK.$T3(FP)
+	MOVL	UNLINK.$T3(FP),R0
+	PUSHAB	510(R0)
+	CALLS	#1,G^DETACH_LEAST
+	MOVQ	R0,UNLINK.$T4(FP)	; the function's value
+	MOVL	UNLINK.$T4(FP),UNLINK.SUCCESSOR(FP)
+;  774          SUCCESSOR->FUNCTION_ENTRY.LEFT = T->FUNCTION_ENTRY.LEFT;
+	MOVL	UNLINK.$T4(FP),UNLINK.$T3(FP)
+	MOVL	@4(AP),UNLINK.$T5(FP)
+	MOVL	UNLINK.$T4(FP),R0
+	MOVL	UNLINK.$T5(FP),R1
+	MOVL	506(R1),506(R0)
+;  775          SUCCESSOR->FUNCTION_ENTRY.RIGHT = T->FUNCTION_ENTRY.RIGHT;
+	MOVL	UNLINK.$T4(FP),UNLINK.$T3(FP)
+	MOVL	@4(AP),UNLINK.$T5(FP)
+	MOVL	UNLINK.$T4(FP),R0
+	MOVL	UNLINK.$T5(FP),R1
+	MOVL	510(R1),510(R0)
+;  776          T = SUCCESSOR;
+	MOVL	UNLINK.$T4(FP),@4(AP)
+;  777      END;
+UNLINK.$7:				; after the IF
+UNLINK.$5:				; after the IF
+;  778      CALL FREE_TREE(GONE->FUNCTION_ENTRY.BODY);
+	MOVL	UNLINK.GONE(FP),UNLINK.$T3(FP)
+	MOVL	UNLINK.GONE(FP),R0
+	PUSHAB	301(R0)
+	CALLS	#1,G^FREE_TREE
+;  779      FREE GONE->FUNCTION_ENTRY;
+	PUSHL	UNLINK.GONE(FP)
+	CALLS	#1,G^PLIG$FREE
+;  780  END UNLINK;
+	MOVL	#1,R0
+	RET
+
+; Storage map for DETACH_LEAST, an external procedure: a frame of 32 bytes below FP
+;   LEAST    POINTER                                  -4(FP)   DETACH_LEAST.LEAST
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  DETACH_LEAST.$$RESULT
+;   $T1      a based variable's address               -20(FP)  DETACH_LEAST.$T1
+;   $T2      a based variable's address               -24(FP)  DETACH_LEAST.$T2
+;   $T3      a function's value, from R0:R1           -32(FP)  DETACH_LEAST.$T3
+;
+DETACH_LEAST.LEAST = -4			; LEAST, POINTER
+DETACH_LEAST.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+DETACH_LEAST.$T1 = -20			; $T1, a based variable's address
+DETACH_LEAST.$T2 = -24			; $T2, a based variable's address
+DETACH_LEAST.$T3 = -32			; $T3, a function's value, from R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  781
+;  782  /* DETACH_LEAST takes the leftmost entry out of the tree T leads to, and
+;  783     returns it. */
+;  784  DETACH_LEAST: PROCEDURE(T) RETURNS(POINTER);
+	.ENTRY	DETACH_LEAST,^M<IV,DV>
+	SUBL2	#32,SP			; the frame
+;  785      DECLARE T POINTER;
+;  786      DECLARE LEAST POINTER;
+;  787
+;  788      IF T->FUNCTION_ENTRY.LEFT ^= NULL() THEN RETURN(DETACH_LEAST(T->FUNCTION_ENTRY.LEFT));
+	MOVL	@4(AP),DETACH_LEAST.$T1(FP)
+	MOVL	DETACH_LEAST.$T1(FP),R0
+	TSTL	506(R0)
+	BEQL	DETACH_LEAST.$1
+	MOVL	@4(AP),DETACH_LEAST.$T2(FP)
+	MOVL	DETACH_LEAST.$T2(FP),R0
+	PUSHAB	506(R0)
+	CALLS	#1,G^DETACH_LEAST
+	MOVQ	R0,DETACH_LEAST.$T3(FP)	; the function's value
+	MOVL	DETACH_LEAST.$T3(FP),R0
+	RET
+DETACH_LEAST.$1:			; after the IF
+;  789      LEAST = T;
+	MOVL	@4(AP),DETACH_LEAST.LEAST(FP)
+;  790      T = T->FUNCTION_ENTRY.RIGHT;
+	MOVL	@4(AP),DETACH_LEAST.$T2(FP)
+	MOVL	DETACH_LEAST.$T2(FP),R0
+	MOVL	510(R0),@4(AP)
+;  791      RETURN(LEAST);
+	MOVL	DETACH_LEAST.LEAST(FP),R0
+	RET
+
+; Storage map for CLEAR_FUNCTIONS, an external procedure: no frame
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  792  END DETACH_LEAST;
+;  793
+;  794  /* CLEAR_FUNCTIONS forgets every function. */
+;  795  CLEAR_FUNCTIONS: PROCEDURE;
+	.ENTRY	CLEAR_FUNCTIONS,^M<IV,DV>
+;  796      CALL FELL(PCSYM.FUNCTIONS);
+	PUSHAB	PCSYM.$BASE+4
+	CALLS	#1,G^FELL
+;  797  END CLEAR_FUNCTIONS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for FELL, an external procedure: a frame of 8 bytes below FP
+;   $T1  a based variable's address  -8(FP)  FELL.$T1
+;
+FELL.$T1 = -8				; $T1, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  798
+;  799  FELL: PROCEDURE(T);
+	.ENTRY	FELL,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+;  800      DECLARE T POINTER;
+;  801
+;  802      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	FELL.$1
+	MOVL	#1,R0
+	RET
+FELL.$1:				; after the IF
+;  803      CALL FELL(T->FUNCTION_ENTRY.LEFT);
+	MOVL	@4(AP),FELL.$T1(FP)
+	MOVL	FELL.$T1(FP),R0
+	PUSHAB	506(R0)
+	CALLS	#1,G^FELL
+;  804      CALL FELL(T->FUNCTION_ENTRY.RIGHT);
+	MOVL	@4(AP),FELL.$T1(FP)
+	MOVL	FELL.$T1(FP),R0
+	PUSHAB	510(R0)
+	CALLS	#1,G^FELL
+;  805      CALL FREE_TREE(T->FUNCTION_ENTRY.BODY);
+	MOVL	@4(AP),FELL.$T1(FP)
+	MOVL	FELL.$T1(FP),R0
+	PUSHAB	301(R0)
+	CALLS	#1,G^FREE_TREE
+;  806      FREE T->FUNCTION_ENTRY;
+	PUSHL	@4(AP)
+	CALLS	#1,G^PLIG$FREE
+;  807      T = NULL();
+	CLRL	@4(AP)
+;  808  END FELL;
+	MOVL	#1,R0
+	RET
+
+; Storage map for LIST_FUNCTIONS, an external procedure: no frame
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  809
+;  810  /* LIST_FUNCTIONS shows each function as it was defined, in name order. */
+;  811  LIST_FUNCTIONS: PROCEDURE;
+	.ENTRY	LIST_FUNCTIONS,^M<IV,DV>
+;  812      CALL SHOW(PCSYM.FUNCTIONS);
+	PUSHAB	PCSYM.$BASE+4
+	CALLS	#1,G^LIST_FUNCTIONS.SHOW
+;  822  END LIST_FUNCTIONS;
+	MOVL	#1,R0
+	RET
+
+; Storage map for LIST_FUNCTIONS.SHOW, an internal procedure: a frame of 1660 bytes below FP
+;   $LINK  the static link, the parent block's FP       -4(FP)     LIST_FUNCTIONS.SHOW.$LINK
+;   $T1    a based variable's address                   -12(FP)    LIST_FUNCTIONS.SHOW.$T1
+;   $T2    a function's value                           -316(FP)   LIST_FUNCTIONS.SHOW.$T2
+;   $D1    a class VS descriptor of a function's value  -324(FP)   LIST_FUNCTIONS.SHOW.$D1
+;   $T3    a || value                                   -628(FP)   LIST_FUNCTIONS.SHOW.$T3
+;   $T4    a based variable's address                   -632(FP)   LIST_FUNCTIONS.SHOW.$T4
+;   $T5    a || value                                   -1136(FP)  LIST_FUNCTIONS.SHOW.$T5
+;   $T6    a string's length                            -1140(FP)  LIST_FUNCTIONS.SHOW.$T6
+;   $T7    a string's length                            -1144(FP)  LIST_FUNCTIONS.SHOW.$T7
+;   $T8    a VARYING dummy argument                     -1648(FP)  LIST_FUNCTIONS.SHOW.$T8
+;   $D2    a VARYING dummy argument's descriptor        -1656(FP)  LIST_FUNCTIONS.SHOW.$D2
+;   $C1    a value computed once                        -1660(FP)  LIST_FUNCTIONS.SHOW.$C1
+;
+LIST_FUNCTIONS.SHOW.$LINK = -4		; $LINK, the static link, the parent block's FP
+LIST_FUNCTIONS.SHOW.$T1 = -12		; $T1, a based variable's address
+LIST_FUNCTIONS.SHOW.$T2 = -316		; $T2, a function's value
+LIST_FUNCTIONS.SHOW.$D1 = -324		; $D1, a class VS descriptor of a function's value
+LIST_FUNCTIONS.SHOW.$T3 = -628		; $T3, a || value
+LIST_FUNCTIONS.SHOW.$T4 = -632		; $T4, a based variable's address
+LIST_FUNCTIONS.SHOW.$T5 = -1136		; $T5, a || value
+LIST_FUNCTIONS.SHOW.$T6 = -1140		; $T6, a string's length
+LIST_FUNCTIONS.SHOW.$T7 = -1144		; $T7, a string's length
+LIST_FUNCTIONS.SHOW.$T8 = -1648		; $T8, a VARYING dummy argument
+LIST_FUNCTIONS.SHOW.$D2 = -1656		; $D2, a VARYING dummy argument's descriptor
+LIST_FUNCTIONS.SHOW.$C1 = -1660		; $C1, a value computed once
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+LIST_FUNCTIONS.SHOW.$K2:		; a descriptor's prototype
+	.WORD	502			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+LIST_FUNCTIONS.SHOW.$K1:		; ' = '
+	.ASCII	/ = /
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  813
+;  814  SHOW: PROCEDURE(T);
+	.ENTRY	LIST_FUNCTIONS.SHOW,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#1660,SP		; the frame
+;  815      DECLARE T POINTER;
+;  816
+;  817      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	LIST_FUNCTIONS.SHOW.$1
+	MOVL	#1,R0
+	RET
+LIST_FUNCTIONS.SHOW.$1:			; after the IF
+;  818      CALL SHOW(T->FUNCTION_ENTRY.LEFT);
+	MOVL	@4(AP),LIST_FUNCTIONS.SHOW.$T1(FP)
+	MOVL	LIST_FUNCTIONS.SHOW.$T1(FP),R0
+	PUSHAB	506(R0)
+	CALLS	#1,G^LIST_FUNCTIONS.SHOW
+;  819      CALL SAY(HEADING(T) || ' = ' || T->FUNCTION_ENTRY.TEXT);
+	MOVL	#186974508,LIST_FUNCTIONS.SHOW.$D1(FP)
+	MOVAB	LIST_FUNCTIONS.SHOW.$T2(FP),LIST_FUNCTIONS.SHOW.$D1+4(FP)
+	PUSHAB	@4(AP)
+	PUSHAB	LIST_FUNCTIONS.SHOW.$D1(FP)
+	CALLS	#2,G^HEADING
+	MOVC3	LIST_FUNCTIONS.SHOW.$T2(FP),LIST_FUNCTIONS.SHOW.$T2+2(FP),LIST_FUNCTIONS.SHOW.$T3(FP)
+	CVTWL	LIST_FUNCTIONS.SHOW.$T2(FP),LIST_FUNCTIONS.SHOW.$C1(FP)
+	MOVL	LIST_FUNCTIONS.SHOW.$C1(FP),R0
+	MOVAB	LIST_FUNCTIONS.SHOW.$T3(FP)[R0],R0
+	MOVW	LIST_FUNCTIONS.SHOW.$K1,(R0)
+	MOVB	LIST_FUNCTIONS.SHOW.$K1+2,2(R0)
+	ADDL3	LIST_FUNCTIONS.SHOW.$C1(FP),#3,LIST_FUNCTIONS.SHOW.$T1(FP)
+	MOVL	@4(AP),LIST_FUNCTIONS.SHOW.$T4(FP)
+	MOVC3	LIST_FUNCTIONS.SHOW.$T1(FP),LIST_FUNCTIONS.SHOW.$T3(FP),LIST_FUNCTIONS.SHOW.$T5(FP)
+	MOVL	LIST_FUNCTIONS.SHOW.$T4(FP),R0
+	MOVL	LIST_FUNCTIONS.SHOW.$T1(FP),R1
+	MOVL	LIST_FUNCTIONS.SHOW.$T4(FP),R2
+	MOVC3	305(R2),307(R0),LIST_FUNCTIONS.SHOW.$T5(FP)[R1]
+	MOVL	LIST_FUNCTIONS.SHOW.$T4(FP),R0
+	CVTWL	305(R0),R0
+	ADDL3	LIST_FUNCTIONS.SHOW.$T1(FP),R0,LIST_FUNCTIONS.SHOW.$T6(FP)
+	MOVL	LIST_FUNCTIONS.SHOW.$T6(FP),LIST_FUNCTIONS.SHOW.$T7(FP)
+	CVTLW	LIST_FUNCTIONS.SHOW.$T6(FP),LIST_FUNCTIONS.SHOW.$T8(FP)
+	MOVC3	LIST_FUNCTIONS.SHOW.$T7(FP),LIST_FUNCTIONS.SHOW.$T5(FP),LIST_FUNCTIONS.SHOW.$T8+2(FP)
+	MOVQ	LIST_FUNCTIONS.SHOW.$K2,LIST_FUNCTIONS.SHOW.$D2(FP)
+	MOVAB	LIST_FUNCTIONS.SHOW.$T8(FP),LIST_FUNCTIONS.SHOW.$D2+4(FP)
+	CVTLW	LIST_FUNCTIONS.SHOW.$T6(FP),LIST_FUNCTIONS.SHOW.$D2(FP)
+	PUSHAB	LIST_FUNCTIONS.SHOW.$D2(FP)
+	CALLS	#1,G^SAY
+;  820      CALL SHOW(T->FUNCTION_ENTRY.RIGHT);
+	MOVL	@4(AP),LIST_FUNCTIONS.SHOW.$T1(FP)
+	MOVL	LIST_FUNCTIONS.SHOW.$T1(FP),R0
+	PUSHAB	510(R0)
+	CALLS	#1,G^LIST_FUNCTIONS.SHOW
+;  821  END SHOW;
+	MOVL	#1,R0
+	RET
+
+; Storage map for HEADING, an external procedure: a frame of 684 bytes below FP
+;   TEXT     CHARACTER(300) VARYING                                       -306(FP)  HEADING.TEXT
+;   K        FIXED BINARY(31)                                             -4(FP)    HEADING.K
+;   $RESULT  the address of the function's value, CHARACTER(300) VARYING  -312(FP)  HEADING.$$RESULT
+;   $E2      a descriptor's address                                       -316(FP)  HEADING.$E2
+;   $T1      a based variable's address                                   -324(FP)  HEADING.$T1
+;   $T2      a || value                                                   -356(FP)  HEADING.$T2
+;   $T3      a string's length                                            -360(FP)  HEADING.$T3
+;   $E4      a controlled DO's start, limit, or step                      -364(FP)  HEADING.$E4
+;   $T4      a string's length                                            -368(FP)  HEADING.$T4
+;   $T5      a string's length                                            -372(FP)  HEADING.$T5
+;   $T6      a string's length                                            -376(FP)  HEADING.$T6
+;   $T7      a || value                                                   -680(FP)  HEADING.$T7
+;   $C1      a value computed once                                        -684(FP)  HEADING.$C1
+;   K        FIXED BINARY(31), kept in a register                         R6
+;   $T5      a string's length, kept in a register                        R7
+;   $E4      a controlled DO's start, limit, or step, kept in a register  R8
+;   $T1      a based variable's address, kept in a register               R9
+;
+HEADING.TEXT = -306			; TEXT, CHARACTER(300) VARYING
+HEADING.K = -4				; K, FIXED BINARY(31)
+HEADING.$$RESULT = -312			; $RESULT, the address of the function's value, CHARACTER(300) VARYING
+HEADING.$E2 = -316			; $E2, a descriptor's address
+HEADING.$T1 = -324			; $T1, a based variable's address
+HEADING.$T2 = -356			; $T2, a || value
+HEADING.$T3 = -360			; $T3, a string's length
+HEADING.$E4 = -364			; $E4, a controlled DO's start, limit, or step
+HEADING.$T4 = -368			; $T4, a string's length
+HEADING.$T5 = -372			; $T5, a string's length
+HEADING.$T6 = -376			; $T6, a string's length
+HEADING.$T7 = -680			; $T7, a || value
+HEADING.$C1 = -684			; $C1, a value computed once
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+HEADING.$K1:				; '('
+	.ASCII	/(/
+HEADING.$K2:				; ', '
+	.ASCII	/, /
+HEADING.$K3:				; ')'
+	.ASCII	/)/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  823
+;  824  /* HEADING is a function's name and parameters, as f(x, y). */
+;  825  HEADING: PROCEDURE(T) RETURNS(CHARACTER(300) VARYING);
+	.ENTRY	HEADING,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8,R9>
+	SUBL2	#684,SP			; the frame
+	MOVL	4(AP),HEADING.$E2(FP)
+	MOVL	HEADING.$E2(FP),R0
+	MOVL	4(R0),HEADING.$$RESULT(FP)
+;  826      DECLARE T POINTER;
+;  827      DECLARE TEXT CHARACTER(300) VARYING, K FIXED BINARY(31);
+;  828
+;  829      TEXT = T->FUNCTION_ENTRY.NAME || '(';
+	MOVL	@8(AP),R9
+	MOVC3	(R9),2(R9),HEADING.$T2(FP)
+	CVTWL	(R9),R0
+	MOVB	#40,HEADING.$T2(FP)[R0]
+	CVTWL	(R9),R0
+	ADDL3	R0,#1,HEADING.$T3(FP)
+	MOVC3	HEADING.$T3(FP),HEADING.$T2(FP),HEADING.TEXT+2(FP)
+	CVTLW	HEADING.$T3(FP),HEADING.TEXT(FP)
+;  830      DO K = 1 TO T->FUNCTION_ENTRY.COUNT;
+	MOVL	@8(AP),R9
+	MOVL	33(R9),R8
+	MOVL	#1,R6
+	CMPL	#1,R8
+	BLEQ	HEADING.$4
+	BRW	HEADING.$1
+HEADING.$4:
+HEADING.$3:				; DO's body
+;  831          IF K > 1 THEN TEXT = TEXT || ', ';
+	CMPL	R6,#1
+	BLEQ	HEADING.$2
+	CVTWL	HEADING.TEXT(FP),HEADING.$T3(FP)
+	ADDL3	HEADING.$T3(FP),#2,R0
+	CMPL	R0,#300
+	BGTR	HEADING.$6
+	MOVL	HEADING.$T3(FP),R0
+	MOVAB	HEADING.TEXT+2(FP)[R0],R0
+	MOVW	HEADING.$K2,(R0)
+	ADDL3	HEADING.$T3(FP),#2,R0
+	CVTLW	R0,HEADING.TEXT(FP)
+	BRB	HEADING.$8
+HEADING.$6:
+	SUBL3	HEADING.$T3(FP),#300,HEADING.$T4(FP)
+	MOVL	HEADING.$T3(FP),R0
+	MOVC3	HEADING.$T4(FP),HEADING.$K2,HEADING.TEXT+2(FP)[R0]
+	CVTLW	#300,HEADING.TEXT(FP)
+HEADING.$8:
+HEADING.$2:				; after the IF
+;  832          TEXT = TEXT || T->FUNCTION_ENTRY.PARAMS(K);
+	MOVL	@8(AP),HEADING.$T3(FP)
+	MULL3	R6,#33,R0
+	ADDL2	#4,R0
+	MOVAB	@HEADING.$T3(FP)[R0],R0
+	CVTWL	(R0),HEADING.$T4(FP)
+	CVTWL	HEADING.TEXT(FP),R7
+	MOVL	HEADING.$T4(FP),HEADING.$T6(FP)
+	ADDL3	R7,HEADING.$T6(FP),R0
+	CMPL	R0,#300
+	BLEQ	HEADING.$9
+	SUBL3	R7,#300,HEADING.$T6(FP)
+HEADING.$9:
+	MULL3	R6,#33,R0
+	ADDL2	#6,R0
+	MOVC3	HEADING.$T6(FP),@HEADING.$T3(FP)[R0],HEADING.TEXT+2(FP)[R7]
+	ADDL3	R7,HEADING.$T6(FP),R0
+	CVTLW	R0,HEADING.TEXT(FP)
+;  833      END;
+	ACBL	R8,#1,R6,HEADING.$3
+HEADING.$1:				; after the DO
+;  834      RETURN(TEXT || ')');
+	MOVC3	HEADING.TEXT(FP),HEADING.TEXT+2(FP),HEADING.$T7(FP)
+	CVTWL	HEADING.TEXT(FP),HEADING.$C1(FP)
+	MOVL	HEADING.$C1(FP),R0
+	MOVB	#41,HEADING.$T7(FP)[R0]
+	ADDL3	HEADING.$C1(FP),#1,HEADING.$T3(FP)
+	MOVL	HEADING.$T3(FP),HEADING.$T4(FP)
+	CMPL	HEADING.$T4(FP),#300
+	BLEQ	HEADING.$12
+	MOVL	#300,HEADING.$T4(FP)
+HEADING.$12:
+	MOVL	HEADING.$$RESULT(FP),R0
+	MOVC3	HEADING.$T4(FP),HEADING.$T7(FP),2(R0)
+	CVTLW	HEADING.$T4(FP),@HEADING.$$RESULT(FP)
+	MOVL	#1,R0
+	RET
+
+; Storage map for EACH_FUNCTION, an external procedure: a frame of 4 bytes below FP
+;   ACTION  the address of ENTRY  -4(FP)  EACH_FUNCTION.ACTION
+;
+EACH_FUNCTION.ACTION = -4		; ACTION, the address of ENTRY
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  835  END HEADING;
+;  836
+;  837  /* EACH_FUNCTION calls ACTION(HEAD, TEXT) for each function, in name order:
+;  838     HEAD is f(x, y), and TEXT the expression as it was typed. */
+;  839  EACH_FUNCTION: PROCEDURE(ACTION);
+	.ENTRY	EACH_FUNCTION,^M<IV,DV>
+	SUBL2	#4,SP			; the frame
+	MOVL	4(AP),EACH_FUNCTION.ACTION(FP)
+;  840      DECLARE ACTION ENTRY(CHARACTER(*) VARYING, CHARACTER(*) VARYING);
+;  841
+;  842      CALL VISIT(PCSYM.FUNCTIONS);
+	PUSHAB	PCSYM.$BASE+4
+	MOVL	FP,R1
+	CALLS	#1,G^EACH_FUNCTION.VISIT
+;  852  END EACH_FUNCTION;
+	MOVL	#1,R0
+	RET
+
+; Storage map for EACH_FUNCTION.VISIT, an internal procedure: a frame of 648 bytes below FP
+;   $LINK  the static link, the parent block's FP       -4(FP)    EACH_FUNCTION.VISIT.$LINK
+;   $T1    a based variable's address                   -12(FP)   EACH_FUNCTION.VISIT.$T1
+;   $T2    a function's value                           -316(FP)  EACH_FUNCTION.VISIT.$T2
+;   $D1    a class VS descriptor of a function's value  -324(FP)  EACH_FUNCTION.VISIT.$D1
+;   $T3    a VARYING dummy argument                     -628(FP)  EACH_FUNCTION.VISIT.$T3
+;   $D2    a VARYING dummy argument's descriptor        -636(FP)  EACH_FUNCTION.VISIT.$D2
+;   $T4    a based variable's address                   -640(FP)  EACH_FUNCTION.VISIT.$T4
+;   $D3    a class VS descriptor                        -648(FP)  EACH_FUNCTION.VISIT.$D3
+;
+EACH_FUNCTION.VISIT.$LINK = -4		; $LINK, the static link, the parent block's FP
+EACH_FUNCTION.VISIT.$T1 = -12		; $T1, a based variable's address
+EACH_FUNCTION.VISIT.$T2 = -316		; $T2, a function's value
+EACH_FUNCTION.VISIT.$D1 = -324		; $D1, a class VS descriptor of a function's value
+EACH_FUNCTION.VISIT.$T3 = -628		; $T3, a VARYING dummy argument
+EACH_FUNCTION.VISIT.$D2 = -636		; $D2, a VARYING dummy argument's descriptor
+EACH_FUNCTION.VISIT.$T4 = -640		; $T4, a based variable's address
+EACH_FUNCTION.VISIT.$D3 = -648		; $D3, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+EACH_FUNCTION.VISIT.$K1:		; a descriptor's prototype
+	.WORD	300			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+EACH_FUNCTION.VISIT.$K2:		; a descriptor's prototype
+	.WORD	199			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  843
+;  844  VISIT: PROCEDURE(T);
+	.ENTRY	EACH_FUNCTION.VISIT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#648,SP			; the frame
+	MOVL	R1,EACH_FUNCTION.VISIT.$LINK(FP)
+;  845      DECLARE T POINTER;
+;  846
+;  847      IF T = NULL() THEN RETURN;
+	TSTL	@4(AP)
+	BNEQ	EACH_FUNCTION.VISIT.$1
+	MOVL	#1,R0
+	RET
+EACH_FUNCTION.VISIT.$1:			; after the IF
+;  848      CALL VISIT(T->FUNCTION_ENTRY.LEFT);
+	MOVL	@4(AP),EACH_FUNCTION.VISIT.$T1(FP)
+	MOVL	EACH_FUNCTION.VISIT.$T1(FP),R0
+	PUSHAB	506(R0)
+	MOVL	EACH_FUNCTION.VISIT.$LINK(FP),R1
+	CALLS	#1,G^EACH_FUNCTION.VISIT
+;  849      CALL ACTION(HEADING(T), T->FUNCTION_ENTRY.TEXT);
+	MOVL	#186974508,EACH_FUNCTION.VISIT.$D1(FP)
+	MOVAB	EACH_FUNCTION.VISIT.$T2(FP),EACH_FUNCTION.VISIT.$D1+4(FP)
+	PUSHAB	@4(AP)
+	PUSHAB	EACH_FUNCTION.VISIT.$D1(FP)
+	CALLS	#2,G^HEADING
+	CVTWL	EACH_FUNCTION.VISIT.$T2(FP),EACH_FUNCTION.VISIT.$T1(FP)
+	CVTLW	EACH_FUNCTION.VISIT.$T1(FP),EACH_FUNCTION.VISIT.$T3(FP)
+	MOVC3	EACH_FUNCTION.VISIT.$T1(FP),EACH_FUNCTION.VISIT.$T2+2(FP),EACH_FUNCTION.VISIT.$T3+2(FP)
+	MOVQ	EACH_FUNCTION.VISIT.$K1,EACH_FUNCTION.VISIT.$D2(FP)
+	MOVAB	EACH_FUNCTION.VISIT.$T3(FP),EACH_FUNCTION.VISIT.$D2+4(FP)
+	CVTLW	EACH_FUNCTION.VISIT.$T1(FP),EACH_FUNCTION.VISIT.$D2(FP)
+	MOVL	@4(AP),EACH_FUNCTION.VISIT.$T4(FP)
+	MOVQ	EACH_FUNCTION.VISIT.$K2,EACH_FUNCTION.VISIT.$D3(FP)
+	MOVL	EACH_FUNCTION.VISIT.$T4(FP),R0
+	MOVAB	305(R0),EACH_FUNCTION.VISIT.$D3+4(FP)
+	PUSHAB	EACH_FUNCTION.VISIT.$D3(FP)
+	PUSHAB	EACH_FUNCTION.VISIT.$D2(FP)
+	MOVL	EACH_FUNCTION.VISIT.$LINK(FP),R0
+	MOVL	@EACH_FUNCTION.ACTION(R0),R0
+	MOVL	EACH_FUNCTION.VISIT.$LINK(FP),R1
+	MOVL	#4,R2
+	MOVAB	@EACH_FUNCTION.ACTION(R1)[R2],R1
+	MOVL	(R1),R1
+	CALLS	#2,(R0)
+;  850      CALL VISIT(T->FUNCTION_ENTRY.RIGHT);
+	MOVL	@4(AP),EACH_FUNCTION.VISIT.$T1(FP)
+	MOVL	EACH_FUNCTION.VISIT.$T1(FP),R0
+	PUSHAB	510(R0)
+	MOVL	EACH_FUNCTION.VISIT.$LINK(FP),R1
+	CALLS	#1,G^EACH_FUNCTION.VISIT
+;  851  END VISIT;
+	MOVL	#1,R0
+	RET
+
+	.END

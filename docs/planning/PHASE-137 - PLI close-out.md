@@ -53,7 +53,7 @@ The PL/I program finished and checked on a real VAX:
    (round 1, done 2026-12-02).
 2b. **Round 2**: the fixes checked on the simh VAX, `pli137AwaitingVMS`
    emptied. Split from subtask 2 at its end. (Round 2 run and its fixes
-   done 2026-12-02; round 3 to finish it.)
+   done 2026-12-02; round 3, done 2026-12-03.)
 3. **PLI.md finished.** (done 2026-12-02)
 4. **PLI-INTERNALS.md finished.** (done 2026-12-02)
 5. **The test suite's timing check** (done 2026-12-02). Split from the
@@ -199,9 +199,10 @@ The PL/I program finished and checked on a real VAX:
   round 1's awaiting sections before it (BIFS, CNVGET, CONVERSION,
   CPLXARITH, DATANAME, ERRCODES, EVALUATE, KEYERR, MANPART, NONLOCAL,
   OPTLOOPS, RECERR: the GOTOs out of ON-units and the `!AD` messages),
-  and PCALC's scripts in both builds. Then RECID's `READ` of a `BLOCK_IO` file was ENDFILE,
-  where govax reads the first block; ENDFILE with no ON-unit is ERROR,
-  whose ON-unit's `GOTO RESUME` went back to L2, so the program ran on,
+  and PCALC's scripts in both builds. Then RECID's `READ` of a `BLOCK_IO` file was ERROR
+  (neither RECID nor FXCSIZ; this entry first said ENDFILE, from a later
+  pass's traceback; round 3 below has why), where govax reads the first
+  block; the ERROR ON-unit's `GOTO RESUME` went back to L2, so the program ran on,
   four new file versions a pass, until the author stopped it, and the
   versions filled the index file (IDXFILEFULL): RECIDN and every section
   after it, the M_ and V_ builds too, failed to build. Findings and fixes:
@@ -238,4 +239,26 @@ The PL/I program finished and checked on a real VAX:
   later passes, marked); `pli137AwaitingVMS` is a rule, RECID and every
   section after it, BLK137, and ONPAGE. Round 3's volume is built (round
   2's kept as `-round2`), results to `vax/round3`. The whole suite passes.
-
+- **2026-12-03, subtask 2b (round 3):** the author ran round 3 on VMS 7.1,
+  with nothing looping. BLK137 answered the block read: VMS's `$READ`
+  transfers whole blocks, as far as the one holding the end of file, but
+  RAB$W_RSZ counts only the bytes before the end of file (RECID.DAT's
+  block: 20; a file ending 506 bytes into block 3: 512, 512, 506). So
+  RECID's READ of 20 bytes into a `CHARACTER(512)` was PL/I's ERROR for a
+  record of the wrong size (a block is a record, the user's manual's 6.2.4),
+  and PLIGRTL was right; govax's RMS returned 512. BLK137 showed two more
+  rules: a read at the end of file leaves the RFA naming the block it
+  tried (2 after block 1), and `$OPEN` with FAC=BIO alone has no read
+  access (`$READ` is RMS$_FAC). `$CREATE` with BIO alone still writes
+  (for81's SHORT.DAT, on VMS), so only `$OPEN`'s implied GET is withheld.
+  govax's RMS (`blockio.go`, `fab.go`'s `facAccess`) now does all three. The
+  whole-block transfer is idx88's dumps' rule: they show the zeros past
+  the end of file, and a short transfer broke `TestIdx88Oracle` until the
+  clipping was moved to RSZ alone. `blk137.out` is now VMS's output;
+  `TestBlockIO` reads with GET and checks BIO alone. RECID's expected
+  output has the ERROR line, worked from the rule (the program unchanged
+  but its comments). RECID and ONPAGE differ from VMS only in TYPE of a
+  print file to a batch log, FILES's known difference, and are listed in
+  `pli137VMSDifferences`; every other section from RECID on, the M_ and V_
+  builds included, matches VMS. The oracle reads round 3, the whole log;
+  `pli137AwaitingVMS` is gone. The whole suite passes.

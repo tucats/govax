@@ -181,7 +181,17 @@ func TestBlockIO(t *testing.T) {
 	wantSts(t, "$PUT on a block stream", service(t, f.ctx, SysPut, testRabAddr), rmsIOP)
 	wantSts(t, "$CLOSE", service(t, f.ctx, SysClose, testFabAddr), rmsNormal)
 
+	// BIO alone asks for no read access: $READ is RMS$_FAC (VMS 7.1's, testdata/pli137's
+	// BLK137). The rest read with BIO and GET.
 	putByte(t, f.ctx, testFabAddr+fabFAC, facBIO)
+	wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), rmsNormal)
+	connectRAB(t, f.ctx, testFabAddr)
+	putLongwordAt(t, f.ctx, testRabAddr+rabUBF, testBlockAddr)
+	putWord(t, f.ctx, testRabAddr+rabUSZ, 512)
+	wantSts(t, "$READ with BIO alone", service(t, f.ctx, SysRead, testRabAddr), rmsFACNotAllowed)
+	wantSts(t, "$CLOSE", service(t, f.ctx, SysClose, testFabAddr), rmsNormal)
+
+	putByte(t, f.ctx, testFabAddr+fabFAC, facBIO|facGet)
 	wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), rmsNormal)
 	connectRAB(t, f.ctx, testFabAddr)
 
@@ -250,7 +260,7 @@ func TestSpace(t *testing.T) {
 	}
 
 	wantSts(t, "$CLOSE", service(t, f.ctx, SysClose, testFabAddr), rmsNormal)
-	putByte(t, f.ctx, testFabAddr+fabFAC, facBIO)
+	putByte(t, f.ctx, testFabAddr+fabFAC, facBIO|facGet)
 	wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), rmsNormal)
 	connectRAB(t, f.ctx, testFabAddr)
 

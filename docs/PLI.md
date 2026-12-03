@@ -3972,7 +3972,10 @@ directions, so records keep strings with their lengths.
 **Block I/O.** A file with `ENV(BLOCK_IO)` is read and written a disk
 block (512 bytes) at a time: READ reads the next block, WRITE writes the
 variable's bytes as blocks, REWRITE writes the last block read again,
-and SPACEBLOCK (section 11.9) moves on or back.
+and SPACEBLOCK (section 11.9) moves on or back. A block is a record: the
+last block of a file holds only the bytes before its end, so a READ of
+a file of 20 bytes into a `CHARACTER(512)` is ERROR, as for any record
+of the wrong size, and a `CHARACTER(512) VARYING` gets the 20 bytes.
 
 ### 11.7 ENVIRONMENT
 

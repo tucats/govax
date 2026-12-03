@@ -1,0 +1,423 @@
+	.TITLE	PLIRTL_VECTOR - PLIGRTL's transfer vector
+	.IDENT	/V1.0/
+;
+; PLIGRTL.EXE is the run-time library of govax's PL/I compiler: the
+; routines a compiled program calls to do what the instructions it was
+; compiled into don't (stream and record I/O, conditions and ON-units,
+; storage, STOP, ...). It does for govax's PL/I what VMS's PLIRTL.EXE
+; does for DIGITAL's VAX-11 PL/I, but it is govax's own library, not a
+; copy of PLIRTL: its name is PLIGRTL so the two can't be confused, and
+; its routines are named PLIG$... where PLIRTL's are PLI$... (docs/planning/PHASE-119 - PLI support.md, Decision 13).
+;
+; It is a shareable image, so a program links against it rather than
+; copying its routines, and many programs share one copy. A program
+; linked against a shareable image refers to each routine by the image's
+; name and the routine's offset in the image. If the routines themselves
+; were those targets, their offsets would change whenever one of them
+; grew, and every program linked before would call the wrong code. So
+; the image starts with a transfer vector: one small entry per routine,
+; at an offset that never changes, which jumps to the routine wherever
+; it is. LINK links this module first, in a cluster of its own
+; (PLIGRTL.OPT), so the vector is at the start of the image.
+;
+; Each entry is 8 bytes, as the VMS Linker manual lays out a CALL entry
+; (its Example 4-1):
+;
+;	.TRANSFER name	tells LINK that name is a universal symbol, one
+;			that programs linking against the image may use,
+;			whose value is this entry's address (no bytes);
+;	.MASK name	the routine's entry mask (2 bytes): CALLS and CALLG
+;			read the register save mask at the address they're
+;			given, so the entry needs one, the routine's own;
+;	JMP L^name+2	a jump past the routine's own mask to its first
+;			instruction (6 bytes).
+;
+; New entries go at the end, never between, so that the old ones keep
+; their offsets; each one added raises GSMATCH's minor number in
+; PLIGRTL.OPT.
+;
+; Reading these sources
+; ---------------------
+;
+; The library's modules are VAX MACRO-32, written to the same
+; conventions as FTNRTL's, govax's FORTRAN run-time library, whose
+; transfer vector (FTN_VECTOR.MAR, beside this file in SYS$SOURCES) has
+; a reader's guide to MACRO-32: lines, labels, sections, registers,
+; instructions, operands, branches, and calls. PLIGRTL's sections
+; are named as FTNRTL's are:
+;
+;	$$PLIG_VECTOR	this transfer vector, first in the image;
+;	$PLIG_CODE	the instructions: read-only, and shared (SHR) by every
+;			process running a PL/I program;
+;	$PLIG_PDATA	constant data (texts, tables): read-only and shared;
+;	$PLIG_DATA	writable data, each process's own copy (NOSHR).
+;
+; The library is position-independent (PIC): it works wherever the image
+; activator puts it, so its code never stores an address in its data,
+; reaching its data relative to the PC and building any descriptor that
+; needs an address on the stack when it runs.
+;
+; The entries
+; -----------
+;
+; Each entry's comment gives its offset in the image and the PL/I it
+; serves; the routine itself, and its comment, are in the module named.
+;
+	.PSECT	$$PLIG_VECTOR,EXE,NOWRT,PIC,SHR,GBL,PAGE
+
+	.TRANSFER PLIG$VERSION		; 0: the library's version (PLIRTL_CONTROL)
+	.MASK	PLIG$VERSION
+	JMP	L^PLIG$VERSION+2
+
+	.TRANSFER PLIG$STOP		; 8: STOP (PLIRTL_CONTROL)
+	.MASK	PLIG$STOP
+	JMP	L^PLIG$STOP+2
+
+	.TRANSFER PLIG$PUT_BEGIN	; 16: PUT to SYSPRINT, begun (PLIRTL_STREAM)
+	.MASK	PLIG$PUT_BEGIN
+	JMP	L^PLIG$PUT_BEGIN+2
+
+	.TRANSFER PLIG$PUT_ITEM		; 24: a LIST item (PLIRTL_STREAM)
+	.MASK	PLIG$PUT_ITEM
+	JMP	L^PLIG$PUT_ITEM+2
+
+	.TRANSFER PLIG$PUT_END		; 32: PUT, ended (PLIRTL_STREAM)
+	.MASK	PLIG$PUT_END
+	JMP	L^PLIG$PUT_END+2
+
+	.TRANSFER PLIG$CVT_PF		; 40: FIXED DECIMAL to FLOAT (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_PF
+	JMP	L^PLIG$CVT_PF+2
+
+	.TRANSFER PLIG$CVT_FP		; 48: FLOAT to FIXED DECIMAL (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_FP
+	JMP	L^PLIG$CVT_FP+2
+
+	.TRANSFER PLIG$BIT_MOVE		; 56: a bit string assigned (PLIRTL_BITS)
+	.MASK	PLIG$BIT_MOVE
+	JMP	L^PLIG$BIT_MOVE+2
+
+	.TRANSFER PLIG$BIT_OP		; 64: ^, &, | of bit strings (PLIRTL_BITS)
+	.MASK	PLIG$BIT_OP
+	JMP	L^PLIG$BIT_OP+2
+
+	.TRANSFER PLIG$BIT_CMP		; 72: bit strings compared (PLIRTL_BITS)
+	.MASK	PLIG$BIT_CMP
+	JMP	L^PLIG$BIT_CMP+2
+
+	.TRANSFER PLIG$BIT_ANY		; 80: a bit string tested (PLIRTL_BITS)
+	.MASK	PLIG$BIT_ANY
+	JMP	L^PLIG$BIT_ANY+2
+
+	.TRANSFER PLIG$CVT_TEXT		; 88: a number to characters (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_TEXT
+	JMP	L^PLIG$CVT_TEXT+2
+
+	.TRANSFER PLIG$CVT_FROM_TEXT	; 96: characters to a number (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_FROM_TEXT
+	JMP	L^PLIG$CVT_FROM_TEXT+2
+
+	.TRANSFER PLIG$CVT_BITS_TO_L	; 104: a bit string to an integer (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_BITS_TO_L
+	JMP	L^PLIG$CVT_BITS_TO_L+2
+
+	.TRANSFER PLIG$CVT_L_TO_BITS	; 112: an integer to a bit string (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_L_TO_BITS
+	JMP	L^PLIG$CVT_L_TO_BITS+2
+
+	.TRANSFER PLIG$CVT_BITS_TEXT	; 120: a bit string to characters (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_BITS_TEXT
+	JMP	L^PLIG$CVT_BITS_TEXT+2
+
+	.TRANSFER PLIG$CVT_TEXT_BITS	; 128: characters to a bit string (PLIRTL_CONVERT)
+	.MASK	PLIG$CVT_TEXT_BITS
+	JMP	L^PLIG$CVT_TEXT_BITS+2
+
+	.TRANSFER PLIG$PIC_EDIT		; 136: a value edited into a picture (PLIRTL_PICTURE)
+	.MASK	PLIG$PIC_EDIT
+	JMP	L^PLIG$PIC_EDIT+2
+
+	.TRANSFER PLIG$PIC_VALUE	; 144: a picture's value (PLIRTL_PICTURE)
+	.MASK	PLIG$PIC_VALUE
+	JMP	L^PLIG$PIC_VALUE+2
+
+	.TRANSFER PLIG$PIC_VALID	; 152: VALID (PLIRTL_PICTURE)
+	.MASK	PLIG$PIC_VALID
+	JMP	L^PLIG$PIC_VALID+2
+
+	.TRANSFER PLIG$INDEX	; 160: INDEX (PLIRTL_STRING)
+	.MASK	PLIG$INDEX
+	JMP	L^PLIG$INDEX+2
+
+	.TRANSFER PLIG$SEARCH	; 168: SEARCH (PLIRTL_STRING)
+	.MASK	PLIG$SEARCH
+	JMP	L^PLIG$SEARCH+2
+
+	.TRANSFER PLIG$VERIFY	; 176: VERIFY (PLIRTL_STRING)
+	.MASK	PLIG$VERIFY
+	JMP	L^PLIG$VERIFY+2
+
+	.TRANSFER PLIG$COPY	; 184: COPY (PLIRTL_STRING)
+	.MASK	PLIG$COPY
+	JMP	L^PLIG$COPY+2
+
+	.TRANSFER PLIG$TRANSLATE	; 192: TRANSLATE (PLIRTL_STRING)
+	.MASK	PLIG$TRANSLATE
+	JMP	L^PLIG$TRANSLATE+2
+
+	.TRANSFER PLIG$TRIM	; 200: TRIM (PLIRTL_STRING)
+	.MASK	PLIG$TRIM
+	JMP	L^PLIG$TRIM+2
+
+	.TRANSFER PLIG$ERROR		; 208: the ERROR condition, until ON-units (PLIRTL_CONTROL)
+	.MASK	PLIG$ERROR
+	JMP	L^PLIG$ERROR+2
+
+	.TRANSFER PLIG$ALLOCATE	; 216: ALLOCATE's storage (PLIRTL_STORAGE)
+	.MASK	PLIG$ALLOCATE
+	JMP	L^PLIG$ALLOCATE+2
+
+	.TRANSFER PLIG$FREE	; 224: FREE (PLIRTL_STORAGE)
+	.MASK	PLIG$FREE
+	JMP	L^PLIG$FREE+2
+
+	.TRANSFER PLIG$ON	; 232: ON (PLIRTL_CONDITION)
+	.MASK	PLIG$ON
+	JMP	L^PLIG$ON+2
+
+	.TRANSFER PLIG$REVERT	; 240: REVERT (PLIRTL_CONDITION)
+	.MASK	PLIG$REVERT
+	JMP	L^PLIG$REVERT+2
+
+PLIG$$HANDLER_ENTRY::		; the entry's own address, the one a
+				; program's frames hold at 0(FP), which
+				; the library's code compares a frame's
+				; handler with (inside the image, the name
+				; PLIG$HANDLER is the routine, not this)
+	.TRANSFER PLIG$HANDLER	; 248: a PL/I frame's condition handler
+	.MASK	PLIG$HANDLER	;      (PLIRTL_CONDITION)
+	JMP	L^PLIG$HANDLER+2
+
+	.TRANSFER PLIG$RESIGNAL	; 256: CALL RESIGNAL() (PLIRTL_CONDITION)
+	.MASK	PLIG$RESIGNAL
+	JMP	L^PLIG$RESIGNAL+2
+
+	.TRANSFER PLIG$ONCODE	; 264: ONCODE() (PLIRTL_CONDITION)
+	.MASK	PLIG$ONCODE
+	JMP	L^PLIG$ONCODE+2
+
+	.TRANSFER PLIG$ONFILE	; 272: ONFILE() (PLIRTL_CONDITION)
+	.MASK	PLIG$ONFILE
+	JMP	L^PLIG$ONFILE+2
+
+	.TRANSFER PLIG$ONKEY	; 280: ONKEY() (PLIRTL_CONDITION)
+	.MASK	PLIG$ONKEY
+	JMP	L^PLIG$ONKEY+2
+
+	.TRANSFER PLIG$GOTO	; 288: a non-local GOTO (PLIRTL_GOTO)
+	.MASK	PLIG$GOTO
+	JMP	L^PLIG$GOTO+2
+
+PLIG$$MAIN_ENTRY::		; as PLIG$$HANDLER_ENTRY, for the main
+				; procedure's frames
+	.TRANSFER PLIG$MAIN_HANDLER ; 296: the main procedure's condition
+	.MASK	PLIG$MAIN_HANDLER   ;      handler (PLIRTL_CONDITION)
+	JMP	L^PLIG$MAIN_HANDLER+2
+
+	.TRANSFER PLIG$FINISH	; 304: FINISH at the main procedure's end
+	.MASK	PLIG$FINISH	;      (PLIRTL_CONDITION)
+	JMP	L^PLIG$FINISH+2
+
+	.TRANSFER PLIG$IO_BEGIN	; 312: a GET or PUT, begun (PLIRTL_STREAM)
+	.MASK	PLIG$IO_BEGIN
+	JMP	L^PLIG$IO_BEGIN+2
+
+	.TRANSFER PLIG$IO_PUT	; 320: a GET or PUT's item, put (PLIRTL_STREAM)
+	.MASK	PLIG$IO_PUT
+	JMP	L^PLIG$IO_PUT+2
+
+	.TRANSFER PLIG$IO_END	; 328: a GET or PUT, ended (PLIRTL_STREAM)
+	.MASK	PLIG$IO_END
+	JMP	L^PLIG$IO_END+2
+
+	.TRANSFER PLIG$OPEN	; 336: OPEN (PLIRTL_FILE)
+	.MASK	PLIG$OPEN
+	JMP	L^PLIG$OPEN+2
+
+	.TRANSFER PLIG$CLOSE	; 344: CLOSE (PLIRTL_FILE)
+	.MASK	PLIG$CLOSE
+	JMP	L^PLIG$CLOSE+2
+
+	.TRANSFER PLIG$IO_GET	; 352: a GET's item, got (PLIRTL_GETLIST)
+	.MASK	PLIG$IO_GET
+	JMP	L^PLIG$IO_GET+2
+
+	.TRANSFER PLIG$LINENO	; 360: LINENO(f) (PLIRTL_PRINT)
+	.MASK	PLIG$LINENO
+	JMP	L^PLIG$LINENO+2
+
+	.TRANSFER PLIG$PAGENO	; 368: PAGENO(f) (PLIRTL_PRINT)
+	.MASK	PLIG$PAGENO
+	JMP	L^PLIG$PAGENO+2
+
+	.TRANSFER PLIG$SET_PAGENO	; 376: PAGENO(f) = n (PLIRTL_PRINT)
+	.MASK	PLIG$SET_PAGENO
+	JMP	L^PLIG$SET_PAGENO+2
+
+	.TRANSFER PLIG$READ	; 384: READ (PLIRTL_RECORD)
+	.MASK	PLIG$READ
+	JMP	L^PLIG$READ+2
+
+	.TRANSFER PLIG$WRITE	; 392: WRITE (PLIRTL_RECORD)
+	.MASK	PLIG$WRITE
+	JMP	L^PLIG$WRITE+2
+
+	.TRANSFER PLIG$REWRITE	; 400: REWRITE (PLIRTL_RECORD)
+	.MASK	PLIG$REWRITE
+	JMP	L^PLIG$REWRITE+2
+
+	.TRANSFER PLIG$DELETE	; 408: DELETE (PLIRTL_RECORD)
+	.MASK	PLIG$DELETE
+	JMP	L^PLIG$DELETE+2
+
+	.TRANSFER PLIG$DISPLAY	; 416: CALL DISPLAY (PLIRTL_FILEBIF)
+	.MASK	PLIG$DISPLAY
+	JMP	L^PLIG$DISPLAY+2
+
+	.TRANSFER PLIG$EXTEND	; 424: CALL EXTEND (PLIRTL_FILEBIF)
+	.MASK	PLIG$EXTEND
+	JMP	L^PLIG$EXTEND+2
+
+	.TRANSFER PLIG$FLUSH	; 432: CALL FLUSH (PLIRTL_FILEBIF)
+	.MASK	PLIG$FLUSH
+	JMP	L^PLIG$FLUSH+2
+
+	.TRANSFER PLIG$NEXT_VOLUME	; 440: CALL NEXT_VOLUME (PLIRTL_FILEBIF)
+	.MASK	PLIG$NEXT_VOLUME
+	JMP	L^PLIG$NEXT_VOLUME+2
+
+	.TRANSFER PLIG$REWIND	; 448: CALL REWIND (PLIRTL_FILEBIF)
+	.MASK	PLIG$REWIND
+	JMP	L^PLIG$REWIND+2
+
+	.TRANSFER PLIG$SPACEBLOCK	; 456: CALL SPACEBLOCK (PLIRTL_FILEBIF)
+	.MASK	PLIG$SPACEBLOCK
+	JMP	L^PLIG$SPACEBLOCK+2
+
+	.TRANSFER PLIG$IO_PUT_NAME	; 464: PUT DATA's item's name (PLIRTL_DATA)
+	.MASK	PLIG$IO_PUT_NAME
+	JMP	L^PLIG$IO_PUT_NAME+2
+
+	.TRANSFER PLIG$IO_GET_NAME	; 472: GET DATA's next name (PLIRTL_DATA)
+	.MASK	PLIG$IO_GET_NAME
+	JMP	L^PLIG$IO_GET_NAME+2
+
+	.TRANSFER PLIG$IO_DATA_NAME	; 480: GET DATA's bad subscript (PLIRTL_DATA)
+	.MASK	PLIG$IO_DATA_NAME
+	JMP	L^PLIG$IO_DATA_NAME+2
+
+	.TRANSFER PLIG$DATAFIELD	; 488: DATAFIELD() (PLIRTL_CONDITION)
+	.MASK	PLIG$DATAFIELD
+	JMP	L^PLIG$DATAFIELD+2
+
+	.TRANSFER PLIG$DATE	; 496: DATE() (PLIRTL_CONTROL)
+	.MASK	PLIG$DATE
+	JMP	L^PLIG$DATE+2
+
+	.TRANSFER PLIG$TIME	; 504: TIME() (PLIRTL_CONTROL)
+	.MASK	PLIG$TIME
+	JMP	L^PLIG$TIME+2
+
+	.TRANSFER PLIG$REVERSE	; 512: REVERSE, IBM's (PLIRTL_STRING)
+	.MASK	PLIG$REVERSE
+	JMP	L^PLIG$REVERSE+2
+
+	.TRANSFER PLIG$INDEXR	; 520: INDEXR, IBM's (PLIRTL_STRING)
+	.MASK	PLIG$INDEXR
+	JMP	L^PLIG$INDEXR+2
+
+	.TRANSFER PLIG$SEARCHR	; 528: SEARCHR, IBM's (PLIRTL_STRING)
+	.MASK	PLIG$SEARCHR
+	JMP	L^PLIG$SEARCHR+2
+
+	.TRANSFER PLIG$VERIFYR	; 536: VERIFYR, IBM's (PLIRTL_STRING)
+	.MASK	PLIG$VERIFYR
+	JMP	L^PLIG$VERIFYR+2
+
+	.TRANSFER PLIG$TALLY	; 544: TALLY, IBM's (PLIRTL_STRING)
+	.MASK	PLIG$TALLY
+	JMP	L^PLIG$TALLY+2
+
+	.TRANSFER PLIG$DATETIME	; 552: DATETIME(), IBM's (PLIRTL_CONTROL)
+	.MASK	PLIG$DATETIME
+	JMP	L^PLIG$DATETIME+2
+
+	.TRANSFER PLIG$ONSOURCE	; 560: ONSOURCE(), IBM's (PLIRTL_CONDITION)
+	.MASK	PLIG$ONSOURCE
+	JMP	L^PLIG$ONSOURCE+2
+
+	.TRANSFER PLIG$ONCHAR	; 568: ONCHAR(), IBM's (PLIRTL_CONDITION)
+	.MASK	PLIG$ONCHAR
+	JMP	L^PLIG$ONCHAR+2
+
+	.TRANSFER PLIG$SET_ONSOURCE	; 576: ONSOURCE() =, IBM's
+	.MASK	PLIG$SET_ONSOURCE
+	JMP	L^PLIG$SET_ONSOURCE+2
+
+	.TRANSFER PLIG$SET_ONCHAR	; 584: ONCHAR() =, IBM's
+	.MASK	PLIG$SET_ONCHAR
+	JMP	L^PLIG$SET_ONCHAR+2
+
+	.TRANSFER PLIG$CPOWF	; 592: complex F ** complex, IBM's (PLIRTL_COMPLEX)
+	.MASK	PLIG$CPOWF
+	JMP	L^PLIG$CPOWF+2
+
+	.TRANSFER PLIG$CPOWD	; 600: complex D ** complex, IBM's (PLIRTL_COMPLEX)
+	.MASK	PLIG$CPOWD
+	JMP	L^PLIG$CPOWD+2
+
+	.TRANSFER PLIG$CPOWG	; 608: complex G ** complex, IBM's (PLIRTL_COMPLEX)
+	.MASK	PLIG$CPOWG
+	JMP	L^PLIG$CPOWG+2
+
+	.TRANSFER PLIG$CPOWH	; 616: complex H ** complex, IBM's (PLIRTL_COMPLEX)
+	.MASK	PLIG$CPOWH
+	JMP	L^PLIG$CPOWH+2
+
+	.TRANSFER PLIG$DIVCH	; 624: complex H / (PLIRTL_COMPLEX)
+	.MASK	PLIG$DIVCH
+	JMP	L^PLIG$DIVCH+2
+
+	.TRANSFER PLIG$CHABS	; 632: ABS of complex H (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHABS
+	JMP	L^PLIG$CHABS+2
+
+	.TRANSFER PLIG$CHSQRT	; 640: SQRT of complex H (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHSQRT
+	JMP	L^PLIG$CHSQRT+2
+
+	.TRANSFER PLIG$CHEXP	; 648: EXP of complex H (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHEXP
+	JMP	L^PLIG$CHEXP+2
+
+	.TRANSFER PLIG$CHLOG	; 656: LOG of complex H (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHLOG
+	JMP	L^PLIG$CHLOG+2
+
+	.TRANSFER PLIG$CHSIN	; 664: SIN of complex H (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHSIN
+	JMP	L^PLIG$CHSIN+2
+
+	.TRANSFER PLIG$CHCOS	; 672: COS of complex H (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHCOS
+	JMP	L^PLIG$CHCOS+2
+
+	.TRANSFER PLIG$CHPOWJ	; 680: complex H ** integer (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHPOWJ
+	JMP	L^PLIG$CHPOWJ+2
+
+	.TRANSFER PLIG$CHPOW	; 688: complex H ** complex (PLIRTL_COMPLEX)
+	.MASK	PLIG$CHPOW
+	JMP	L^PLIG$CHPOW+2
+
+	.END

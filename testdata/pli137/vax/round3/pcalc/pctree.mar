@@ -1,0 +1,3192 @@
+	.TITLE	PCTREE
+	.IDENT	/01/
+; TBT$ PLI: a traceback's lines and routines are the PL/I program's below
+;
+; Compiled by govax PL/I V0.0-0 on 2-DEC-2026 22:41:20.74
+; from DUA5:[PCALCSRC]PCTREE.PLI;1
+; by the command PLI/G_FLOAT/MACRO=DUA5:[PCALC]PCTREE.MAR/NOOBJECT PCTREE
+; Optimized by /OPTIMIZE's passes: rotate, forward, linkage, forward, common subexpressions, loop invariants, forward, loop
+; invariants, forward, strength reduction, registers, peephole, branches
+;
+; Each line of the PL/I source appears once, as a comment, before the code of the
+; first statement on it, in the routine that code is in. Lines are numbered as the
+; listing numbers them, every line read counted; a line of a %INCLUDE file has the
+; depth it is included at before its number. A number and = mark more code of a
+; line shown before.
+;
+	$DSCDEF				; descriptor codes, DSC$K_
+
+; Storage map for the variables declared outside every procedure
+;   LIMIT             FLOAT BINARY(53)               STATIC in $DATA          $$FILE.LIMIT
+;   SMALL             FLOAT BINARY(53)               STATIC in $DATA          $$FILE.SMALL
+;   LOG_LIMIT         FLOAT BINARY(53)               STATIC in $DATA          $$FILE.LOG_LIMIT
+;   LOG_SMALL         FLOAT BINARY(53)               STATIC in $DATA          $$FILE.LOG_SMALL
+;   PI                FLOAT BINARY(53)               STATIC in $DATA          $$FILE.PI
+;   E_VALUE           FLOAT BINARY(53)               STATIC in $DATA          $$FILE.E_VALUE
+;   EPS               FLOAT BINARY(53)               STATIC in $DATA          $$FILE.EPS
+;   WHOLE_LIMIT       FLOAT BINARY(53)               STATIC in $DATA          $$FILE.WHOLE_LIMIT
+;   PCMSG             structure of 354 bytes         EXTERNAL, section PCMSG  PCMSG.$BASE
+;     .CODE           FIXED BINARY(31)               +0
+;     .COLUMN         FIXED BINARY(31)               +4
+;     .INDENT         FIXED BINARY(31)               +8
+;     .OPEN_PROMPT    FIXED BINARY(31)               +12
+;     .SCREEN_OPEN    BIT(1)                         +16
+;     .LOG_OPEN       BIT(1)                         +17
+;     .LOG_PROMPT     BIT(1)                         +18
+;     .ARGUMENT       CHARACTER(199) VARYING         +19
+;     .PENDING        CHARACTER(132) VARYING         +220
+;   PCVAL             structure of 12 bytes          EXTERNAL, section PCVAL  PCVAL.$BASE
+;     .DIGITS         FIXED BINARY(31)               +0
+;     .NUMBER_FORMAT  FIXED BINARY(31)               +4
+;     .NUMBER_BASE    FIXED BINARY(31)               +8
+;   TOKENS            (1:200) structure of 50 bytes  STATIC in $DATA          $$FILE.TOKENS
+;     .KIND           FIXED BINARY(31)               +0
+;     .COLUMN         FIXED BINARY(31)               +4
+;     .TEXT           CHARACTER(31) VARYING          +8
+;     .NUMBER         FLOAT BINARY(53)               +41
+;     .IMAGINARY      BIT(1)                         +49
+;   COUNT             FIXED BINARY(31)               STATIC in $DATA          $$FILE.COUNT
+;   POS               FIXED BINARY(31)               STATIC in $DATA          $$FILE.POS
+;   DEPTH             FIXED BINARY(31)               STATIC in $DATA          $$FILE.DEPTH
+;   NODES             FIXED BINARY(31)               STATIC in $DATA          $$FILE.NODES
+;   RELATIONS         (1:6) CHARACTER(2) VARYING     STATIC in $DATA          $$FILE.RELATIONS
+
+	.PSECT	$DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+$$FILE.LIMIT:				; LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XE43C7E57,^X759C8800	; G_floating 1.000000000000000E+300
+$$FILE.SMALL:				; SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6E1F01C5,^XF359C2F8	; G_floating 1.000000000000000E-300
+$$FILE.LOG_LIMIT:			; LOG_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X963440A5,^X7FB547F8	; G_floating 6.907755278982137E+02
+$$FILE.LOG_SMALL:			; LOG_SMALL, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X9634C0A5,^X7FB547F8	; G_floating -6.907755278982137E+02
+$$FILE.PI:				; PI, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X21FB4029,^X2D185444	; G_floating 3.141592653589793E+00
+$$FILE.E_VALUE:				; E_VALUE, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^XBF0A4025,^X57698B14	; G_floating 2.718281828459045E+00
+$$FILE.EPS:				; EPS, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X00003CD0,^X00000000	; G_floating 2.220446049250313E-16
+$$FILE.WHOLE_LIMIT:			; WHOLE_LIMIT, FLOAT BINARY(53), STATIC in $DATA
+	.LONG	^X6BF5434C,^X00002634	; G_floating 4.000000000000000E+15
+$$FILE.TOKENS:				; TOKENS, (1:200) structure of 50 bytes, STATIC in $DATA
+	.BLKB	10000
+$$FILE.COUNT:				; COUNT, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+$$FILE.POS:				; POS, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+$$FILE.DEPTH:				; DEPTH, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+$$FILE.NODES:				; NODES, FIXED BINARY(31), STATIC in $DATA
+	.LONG	0
+$$FILE.RELATIONS:			; RELATIONS, (1:6) CHARACTER(2) VARYING, STATIC in $DATA
+	.WORD	2
+	.ASCII	/==/
+	.WORD	2
+	.ASCII	/<>/
+	.WORD	1
+	.ASCII	/</
+	.BLKB	1
+	.WORD	2
+	.ASCII	/<=/
+	.WORD	1
+	.ASCII	/>/
+	.BLKB	1
+	.WORD	2
+	.ASCII	/>=/
+
+	.PSECT	PCMSG,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCMSG.$BASE:				; PCMSG, structure of 354 bytes, EXTERNAL, section PCMSG
+	.LONG	0[2]
+	.LONG	7
+	.LONG	0
+	.BYTE	0[3]
+	.WORD	0
+	.BLKB	199
+	.WORD	0
+	.BLKB	132
+
+	.PSECT	PCVAL,PIC,OVR,REL,GBL,SHR,NOEXE,RD,WRT,LONG
+PCVAL.$BASE:				; PCVAL, structure of 12 bytes, EXTERNAL, section PCVAL
+	.LONG	12
+	.LONG	1
+	.LONG	10
+
+; Storage map for SCAN_LINE, an external procedure: a frame of 20 bytes below FP
+;   LINE  the address of CHARACTER(*) VARYING  -8(FP)   SCAN_LINE.LINE
+;   $E2   a descriptor's address               -12(FP)  SCAN_LINE.$E2
+;   $D1   a class VS descriptor                -20(FP)  SCAN_LINE.$D1
+;
+SCAN_LINE.LINE = -8			; LINE, the address of CHARACTER(*) VARYING
+SCAN_LINE.$E2 = -12			; $E2, a descriptor's address
+SCAN_LINE.$D1 = -20			; $D1, a class VS descriptor
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+SCAN_LINE.$K1:				; a descriptor's prototype
+	.WORD	32767			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;    1  /* PCALC: expressions as trees, and the parser that builds them (fcalc's
+;    2     module FCTREE).
+;    3
+;    4     A NODE is a number, a name, a function's call, or an operation. Its
+;    5     operands, or a call's arguments, are a list: KID points to the first, and
+;    6     each one's NEXT to the one after it. The parser is recursive descent, a
+;    7     function for each level of the grammar, loosest first:
+;    8
+;    9         or-expr     and-expr { or and-expr }
+;   10         and-expr    not-expr { and not-expr }
+;   11         not-expr    not not-expr | comparison
+;   12         comparison  sum [ (== | <> | < | <= | > | >=) sum ]
+;   13         sum         term { (+ | -) term }
+;   14         term        unary { (* | / | mod | .* | ./ | \) unary }
+;   15         unary       (- | +) unary | power
+;   16         power       postfix [ (^ | .^) unary ]
+;   17         postfix     primary { ! | ' | .' }
+;   18         primary     number | name | name ( [ argument { , argument } ] )
+;   19                     | ( or-expr ) | [ row { ; row } ]
+;   20         row         or-expr { , or-expr }
+;   21         argument    or-expr | [ or-expr ] : [ or-expr ] [ : or-expr ]
+;   22
+;   23     so ^ binds tighter than a sign (-2^2 is -4) but takes one after it
+;   24     (2^-1), and is right-associative (2^3^2 is 2^9). Each function returns a
+;   25     tree, or a null pointer after calling FAIL, having freed what it had
+;   26     built.
+;   27
+;   28     Recursive descent, briefly: each rule of the grammar above becomes a
+;   29     function that parses that rule, calling the functions of the rules it is
+;   30     made of. The order of the rules gives the precedence: PARSE_SUM calls
+;   31     PARSE_TERM for its operands, so in 1 + 2 * 3 the 2 * 3 is a term, parsed
+;   32     first and placed lower in the tree. A loop (the { } of a rule) makes an
+;   33     operator left-associative: 2 - 3 - 4 is (2 - 3) - 4, each new operation
+;   34     taking the tree so far as its left operand. A rule that calls itself for
+;   35     its right operand, as POWER does through UNARY, makes it
+;   36     right-associative. A parenthesis starts again at the loosest rule.
+;   37
+;   38     Pointers in PL/I. A POINTER variable holds an address, or NULL() for
+;   39     none. A BASED variable has no storage of its own: P->NODE is the NODE at
+;   40     the address in P. ALLOCATE NODE SET(P) makes a new one and puts its
+;   41     address in P; FREE P->NODE gives it back. P = Q copies an address, so P
+;   42     and Q then reach the same node; P->NODE = Q->NODE copies a node's every
+;   43     member. A NODE has POINTER members to other nodes, which is how linked
+;   44     lists and trees are built. Nothing frees a node by itself: each one
+;   45     ALLOCATEd must be FREEd when it is no longer needed, by FREE_TREE, or the
+;   46     memory is lost (a leak) until the program ends. A function's value may
+;   47     be a POINTER: RETURNS(POINTER). */
+;   48
+;   49  %INCLUDE 'PCKINDS.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCKINDS.INC;1
+;1  50  /* PCALC, a scientific calculator: the limits and constants every part
+;1  51     shares. (fcalc's module FCKINDS.)
+;1  52
+;1  53     A note for readers new to VAX-11 PL/I, which the rest of PCALC's files
+;1  54     build on. A PL/I program is external procedures, compiled one file at a
+;1  55     time and linked together: PCALC is a file of external procedures for
+;1  56     each of fcalc's modules, PCxxxx.PLI, and an include file, PCxxxx.INC, of
+;1  57     what other files need from it: its constants, its structures'
+;1  58     templates, the ENTRY declarations of its procedures, and its EXTERNAL
+;1  59     variables. A file that uses another's procedures says so with
+;1  60     %INCLUDE 'PCxxxx.INC';, as a Fortran 90 unit says USE. PL/I has no
+;1  61     modules: the include file is how one file tells the compiler about
+;1  62     another's procedures, which it can't see.
+;1  63
+;1  64     %REPLACE name BY constant; makes a name stand for a constant wherever
+;1  65     it is written after, as a Fortran PARAMETER does. It suits whole
+;1  66     numbers. A floating constant is different: in PL/I a constant's
+;1  67     precision is its digits', so 1E300 is FLOAT DECIMAL(1) and
+;1  68     3.14159265358979323846264338328 FLOAT DECIMAL(30). Next to a FLOAT
+;1  69     BINARY(53) value, a constant is converted once, from its exact value, to
+;1  70     the variable's G_floating, and all is well; but two constants together
+;1  71     (PI / 2, 1E0 / 3E0) are computed at their own precision, F_floating for
+;1  72     1E0 / 3E0, before anything else sees them. So PCALC keeps its floating
+;1  73     constants in STATIC variables, each given its value once, here, and
+;1  74     never computes with constants alone. A constant must also fit its own
+;1  75     type's range: 1E300 is FLOAT DECIMAL(1), F_floating under /G_FLOAT,
+;1  76     whose range ends near 1E38, so a constant past that range is written
+;1  77     with eight or more digits, 1.0000000E300, which makes it G_floating.
+;1  78
+;1  79     PCALC is compiled /G_FLOAT, which makes FLOAT BINARY(53) G_floating, as
+;1  80     fcalc's REAL(KIND=RK) is under FORTRAN/G_FLOATING: 15 significant
+;1  81     digits and a range past 1E300. Every number PCALC keeps is complex, its
+;1  82     real and imaginary parts FLOAT BINARY(53) (PCVALUES.INC), and no value
+;1  83     it keeps is larger than LIMIT or, but for zero, smaller than SMALL, so
+;1  84     no operation it does goes near the machine's limits (PCVALUES.PLI). */
+;1  85
+;1  86  /* The longest line PCALC reads (as fcalc reads from a file), and the
+;1  87     longest name. */
+;1  88  %REPLACE LINE_LENGTH BY 199;
+;1  89  %REPLACE NAME_LENGTH BY 31;
+;1  90
+;1  91  /* The most significant digits a value is shown with. */
+;1  92  %REPLACE MAX_DIGITS BY 15;
+;1  93
+;1  94  /* STATIC gives each variable one place for the program's life, and
+;1  95     INITIAL its value there before the program starts: these are constants
+;1  96     in all but name. Each file that includes this one has its own copy. */
+;1  97  DECLARE
+;1  98      /* The largest and smallest magnitudes PCALC keeps. */
+;1  99      LIMIT FLOAT BINARY(53) STATIC INITIAL(1.0000000E300),
+;1 100      SMALL FLOAT BINARY(53) STATIC INITIAL(1.0000000E-300),
+;1 101
+;1 102      /* LOG(LIMIT) and LOG(SMALL): EXP of anything outside them is out of
+;1 103         range. */
+;1 104      LOG_LIMIT FLOAT BINARY(53) STATIC INITIAL(690.775527898213705205),
+;1 105      LOG_SMALL FLOAT BINARY(53) STATIC INITIAL(-690.775527898213705205),
+;1 106
+;1 107      /* More digits than G_floating holds: each is rounded to the nearest
+;1 108         value it has. */
+;1 109      PI FLOAT BINARY(53) STATIC INITIAL(3.14159265358979323846264338328),
+;1 110      E_VALUE FLOAT BINARY(53) STATIC INITIAL(2.71828182845904523536028747135),
+;1 111
+;1 112      /* The machine's epsilon, 2**-52: the difference between 1 and the next
+;1 113         larger G_floating number. (A constant has at most 34 digits; these
+;1 114         32 round to 2**-52 exactly.) */
+;1 115      EPS FLOAT BINARY(53) STATIC INITIAL(2.2204460492503130808472633361816E-16),
+;1 116
+;1 117      /* The largest whole number PCALC counts as one: below 2**52, where
+;1 118         every whole number is exact. */
+;1 119      WHOLE_LIMIT FLOAT BINARY(53) STATIC INITIAL(4.0E15);
+; Continuing DUA5:[PCALCSRC]PCTREE.PLI;1
+;  120  %INCLUDE 'PCMESSAGES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCMESSAGES.INC;1
+;1 121  /* PCMESSAGES: output and messages (fcalc's module FCMESSAGES). Every line
+;1 122     PCALC writes goes through SAY. An error is a code, the column of the
+;1 123     line it is about, and a text it names, kept until it is reported. */
+;1 124
+;1 125  /* The message codes, an index into PCMESSAGES.PLI's table. */
+;1 126  %REPLACE E_BADCHAR BY 1;     %REPLACE E_BADNUMBER BY 2;   %REPLACE E_OPERAND BY 3;
+;1 127  %REPLACE E_RPAREN BY 4;      %REPLACE E_EXTRA BY 5;       %REPLACE E_UNDEFINED BY 6;
+;1 128  %REPLACE E_NOFUNC BY 7;      %REPLACE E_CONSTANT BY 8;    %REPLACE E_DIVZERO BY 9;
+;1 129  %REPLACE E_OVERFLOW BY 10;   %REPLACE E_DOMAIN BY 11;     %REPLACE E_NOTREAL BY 12;
+;1 130  %REPLACE E_TOODEEP BY 13;    %REPLACE E_LINELONG BY 14;   %REPLACE E_NAMELONG BY 15;
+;1 131  %REPLACE E_NOTWHOLE BY 16;   %REPLACE E_BADSET BY 17;     %REPLACE W_NOTDEF BY 18;
+;1 132  %REPLACE E_BADCMD BY 19;     %REPLACE E_NAMEREQ BY 20;    %REPLACE E_RESERVED BY 21;
+;1 133  %REPLACE E_ARGCOUNT BY 22;   %REPLACE E_BUILTIN BY 23;    %REPLACE E_RECURSION BY 24;
+;1 134  %REPLACE E_PARAMS BY 25;     %REPLACE E_DUPPARAM BY 26;   %REPLACE E_NOTCONFORM BY 27;
+;1 135  %REPLACE E_NOTSQUARE BY 28;  %REPLACE E_SINGULAR BY 29;   %REPLACE E_INDEX BY 30;
+;1 136  %REPLACE E_NOTSCALAR BY 31;  %REPLACE E_NOCONVERGE BY 32; %REPLACE E_BADRANGE BY 33;
+;1 137  %REPLACE E_TOOBIG BY 34;     %REPLACE E_RBRACKET BY 35;   %REPLACE E_NOTVECTOR BY 36;
+;1 138  %REPLACE E_KEYWORD BY 37;    %REPLACE E_NOROOT BY 38;     %REPLACE E_SAMESIGN BY 39;
+;1 139  %REPLACE W_INACCURATE BY 40; %REPLACE E_BADSTEP BY 41;    %REPLACE E_TOOMANY BY 42;
+;1 140  %REPLACE E_BADLIMITS BY 43;  %REPLACE E_NOPOINTS BY 44;   %REPLACE E_FILEREQ BY 45;
+;1 141  %REPLACE E_NOFILE BY 46;     %REPLACE E_FILEERR BY 47;    %REPLACE E_NESTING BY 48;
+;1 142  %REPLACE E_FILELOOP BY 49;   %REPLACE W_NOLOG BY 50;      %REPLACE I_INFILE BY 51;
+;1 143  %REPLACE E_NOHELP BY 52;
+;1 144
+;1 145  /* The longest record SAY writes. */
+;1 146  %REPLACE WIDTH BY 132;
+;1 147
+;1 148  /* PCMSG is the messages' state, one copy for the whole program: EXTERNAL
+;1 149     makes every file's declaration of the name the same storage, as a
+;1 150     Fortran module's variables are, and every declaration must give the same
+;1 151     INITIAL values, so it is declared in this one place. A member is
+;1 152     reached by a qualified name, PCMSG.CODE. VAX-11 PL/I has no PRIVATE: the
+;1 153     members only PCMESSAGES.PLI's procedures use are its own by convention.
+;1 154
+;1 155       CODE, COLUMN    the error waiting to be reported: its code (0 for
+;1 156                       none) and the column of the line it is about (0 for
+;1 157                       none); ARGUMENT is the text it names
+;1 158       INDENT          how far right of the line's start typed text begins:
+;1 159                       the prompt's width, so the pointer falls under it
+;1 160       OPEN_PROMPT     the length of the prompt SAY_MORE left open, 0 if none
+;1 161       SCREEN_OPEN     whether SCREEN has been opened
+;1 162       LOG_OPEN        whether a log is open (PCSTATE's LOG), and LOG_PROMPT
+;1 163                       whether a prompt is open in it
+;1 164       PENDING         a line SAY_PART is building */
+;1 165  DECLARE 1 PCMSG EXTERNAL,
+;1 166            2 CODE FIXED BINARY(31) INITIAL(0),
+;1 167            2 COLUMN FIXED BINARY(31) INITIAL(0),
+;1 168            2 INDENT FIXED BINARY(31) INITIAL(7),
+;1 169            2 OPEN_PROMPT FIXED BINARY(31) INITIAL(0),
+;1 170            2 SCREEN_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 171            2 LOG_OPEN BIT(1) ALIGNED INITIAL('0'B),
+;1 172            2 LOG_PROMPT BIT(1) ALIGNED INITIAL('0'B),
+;1 173            2 ARGUMENT CHARACTER(LINE_LENGTH) VARYING INITIAL(''),
+;1 174            2 PENDING CHARACTER(WIDTH) VARYING INITIAL('');
+;1 175
+;1 176  /* SCREEN is PCALC's output, on SYS$OUTPUT; LOGFILE the log, a file of
+;1 177     lines. A FILE constant is EXTERNAL unless declared otherwise: every
+;1 178     file's SCREEN is the same file. SCREEN is a PRINT file, because PL/I
+;1 179     writes a print file on a terminal at the end of each PUT, an open line
+;1 180     too: a prompt shows before the READ that waits for the reply. (A print
+;1 181     file also has pages; PCMESSAGES's ON ENDPAGE keeps it from starting
+;1 182     new ones.) */
+;1 183  DECLARE SCREEN FILE PRINT, LOGFILE FILE STREAM OUTPUT;
+;1 184
+;1 185  DECLARE
+;1 186      SAY ENTRY(CHARACTER(*) VARYING),
+;1 187      SAY_MORE ENTRY(CHARACTER(*) VARYING),
+;1 188      SAY_PART ENTRY(CHARACTER(*) VARYING),
+;1 189      SAY_END ENTRY,
+;1 190      LOG_LINE ENTRY(CHARACTER(*) VARYING),
+;1 191      FAIL ENTRY(FIXED BINARY(31), FIXED BINARY(31)),
+;1 192      FAIL_TEXT ENTRY(FIXED BINARY(31), FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 193      FAILED ENTRY RETURNS(BIT(1) ALIGNED),
+;1 194      ERROR_IS_WARNING ENTRY RETURNS(BIT(1) ALIGNED),
+;1 195      ERROR_CODE ENTRY RETURNS(FIXED BINARY(31)),
+;1 196      ERROR_IDENT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(10) VARYING),
+;1 197      CLEAR_ERROR ENTRY,
+;1 198      REPORT ENTRY,
+;1 199      REPORT_SHOWN ENTRY(CHARACTER(*) VARYING),
+;1 200      ALSO ENTRY(FIXED BINARY(31), CHARACTER(*) VARYING),
+;1 201      HELP_LINE ENTRY(CHARACTER(*)) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCTREE.PLI;1
+;  202  %INCLUDE 'PCVALUES.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCVALUES.INC;1
+;1 203  /* PCVALUES: values and their arithmetic (fcalc's module FCVALUES). A VALUE
+;1 204     is a complex number and an error code. */
+;1 205
+;1 206  /* CNUM is a complex number: its real and imaginary parts. VAX-11 PL/I has
+;1 207     COMPLEX data, but PCALC, as fcalc does, works on the parts itself, with
+;1 208     guards against overflow, so a complex number is a structure of two
+;1 209     FLOAT BINARY(53) members. BASED makes this declaration a template: it
+;1 210     has no storage of its own, and other declarations copy its members with
+;1 211     LIKE, as DECLARE 1 Z LIKE CNUM; does.
+;1 212
+;1 213     VALUE is a CNUM, Z, and ERR, 0 or the code of the error that made it.
+;1 214     An operation that fails gives a value with its error set, and an
+;1 215     operation on such a value passes the error on, so the evaluator need
+;1 216     only look at the last value it gets. A PL/I function returns only a
+;1 217     scalar, so a procedure that makes a VALUE takes the variable to put it
+;1 218     in as its last argument: CALL V_ADD(A, B, R) is fcalc's R = A + B. */
+;1 219  DECLARE 1 CNUM BASED,
+;1 220            2 RE FLOAT BINARY(53),
+;1 221            2 IM FLOAT BINARY(53);
+;1 222
+;1 223  DECLARE 1 VALUE BASED,
+;1 224            2 Z,
+;1 225              3 RE FLOAT BINARY(53),
+;1 226              3 IM FLOAT BINARY(53),
+;1 227            2 ERR FIXED BINARY(31);
+;1 228
+;1 229  /* An ENTRY declaration describes a structure parameter with a descriptor
+;1 230     for each name, level numbers and no names. Written out each time, a
+;1 231     VALUE's would fill pages, so the preprocessor holds the text:
+;1 232     %DECLARE makes CNUM_D a preprocessor variable, and from then on the
+;1 233     compiler sees its value wherever the name is written. */
+;1 234  %DECLARE (CNUM_D, VALUE_D) CHARACTER;
+;1 235  %CNUM_D = '1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53)';
+;1 236  %VALUE_D = '1, 2, 3 FLOAT BINARY(53), 3 FLOAT BINARY(53), 2 FIXED BINARY(31)';
+;1 237
+;1 238  /* How a value is shown: SET FORMAT's choices, and the state. */
+;1 239  %REPLACE F_AUTO BY 1;
+;1 240  %REPLACE F_FIXED BY 2;
+;1 241  %REPLACE F_SCIENTIFIC BY 3;
+;1 242  %REPLACE F_ENGINEERING BY 4;
+;1 243
+;1 244  /* PCVAL is the display's settings: DIGITS, the significant digits a value
+;1 245     is shown with (SET DIGITS), or under FIXED the places after the point;
+;1 246     NUMBER_FORMAT (SET FORMAT); and NUMBER_BASE, the base a whole number is
+;1 247     shown in (SET BASE): 10, 16, 8, or 2. */
+;1 248  DECLARE 1 PCVAL EXTERNAL,
+;1 249            2 DIGITS FIXED BINARY(31) INITIAL(12),
+;1 250            2 NUMBER_FORMAT FIXED BINARY(31) INITIAL(1),
+;1 251            2 NUMBER_BASE FIXED BINARY(31) INITIAL(10);
+;1 252
+;1 253  DECLARE
+;1 254      REAL_VALUE ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 255      COMPLEX_VALUE ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), VALUE_D),
+;1 256      ERROR_VALUE ENTRY(FIXED BINARY(31), VALUE_D),
+;1 257      CLEAN ENTRY(CNUM_D, VALUE_D),
+;1 258      LOGICAL_VALUE ENTRY(BIT(1) ALIGNED, VALUE_D),
+;1 259      IS_REAL ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 260      IS_WHOLE ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 261      TRUTH ENTRY(VALUE_D) RETURNS(BIT(1) ALIGNED),
+;1 262      R_ADD ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 263      R_MUL ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 264      R_DIV ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(FLOAT BINARY(53)),
+;1 265      IS_ZERO ENTRY(CNUM_D) RETURNS(BIT(1) ALIGNED),
+;1 266      C_ABS ENTRY(CNUM_D) RETURNS(FLOAT BINARY(53)),
+;1 267      C_ADD ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 268      C_SUB ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 269      C_MUL ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 270      C_DIV ENTRY(CNUM_D, CNUM_D, FIXED BINARY(31), CNUM_D),
+;1 271      V_NEG ENTRY(VALUE_D, VALUE_D),
+;1 272      V_ADD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 273      V_SUB ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 274      V_MUL ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 275      V_DIV ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 276      V_POWER ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 277      EXP_REAL ENTRY(FLOAT BINARY(53), VALUE_D),
+;1 278      EXP_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 279      LOG_VALUE ENTRY(VALUE_D, VALUE_D),
+;1 280      ANGLE_OF ENTRY(FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(FLOAT BINARY(53)),
+;1 281      V_ABS ENTRY(VALUE_D, VALUE_D),
+;1 282      V_MOD ENTRY(VALUE_D, VALUE_D, VALUE_D),
+;1 283      V_FACTORIAL ENTRY(VALUE_D, VALUE_D),
+;1 284      V_COMPARE ENTRY(VALUE_D, VALUE_D, FIXED BINARY(31), VALUE_D),
+;1 285      NEAR_TO ENTRY(FLOAT BINARY(53), FLOAT BINARY(53), FLOAT BINARY(53)) RETURNS(BIT(1) ALIGNED),
+;1 286      FORMAT_REAL ENTRY(FLOAT BINARY(53)) RETURNS(CHARACTER(32) VARYING),
+;1 287      FORMAT_VALUE ENTRY(VALUE_D) RETURNS(CHARACTER(120) VARYING),
+;1 288      FORMAT_BESIDE ENTRY(VALUE_D, FLOAT BINARY(53)) RETURNS(CHARACTER(120) VARYING),
+;1 289      SCIENTIFIC_TEXT ENTRY(FLOAT BINARY(53), FIXED BINARY(31)) RETURNS(CHARACTER(32) VARYING),
+;1 290      EXPONENT_TEXT ENTRY(FIXED BINARY(31)) RETURNS(CHARACTER(6) VARYING),
+;1 291      TO_INTEGER ENTRY(CHARACTER(*) VARYING) RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCTREE.PLI;1
+;  292  %INCLUDE 'PCLEXER.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCLEXER.INC;1
+;1 293  /* PCLEXER: the lexer, which turns a line into tokens (fcalc's module
+;1 294     FCLEXER). */
+;1 295
+;1 296  %REPLACE T_END BY 0;
+;1 297  %REPLACE T_NUMBER BY 1;
+;1 298  %REPLACE T_NAME BY 2;
+;1 299  %REPLACE T_OPERATOR BY 3;
+;1 300
+;1 301  /* The most tokens a line can make: one a character, and the end. */
+;1 302  %REPLACE MAX_TOKENS BY 200;
+;1 303
+;1 304  /* A token: its KIND, the column it starts in, its TEXT (a name, in
+;1 305     lowercase, or an operator), and a number's value and whether it was
+;1 306     written with an i, so imaginary. */
+;1 307  DECLARE 1 TOKEN BASED,
+;1 308            2 KIND FIXED BINARY(31),
+;1 309            2 COLUMN FIXED BINARY(31),
+;1 310            2 TEXT CHARACTER(NAME_LENGTH) VARYING,
+;1 311            2 NUMBER FLOAT BINARY(53),
+;1 312            2 IMAGINARY BIT(1) ALIGNED;
+;1 313
+;1 314  %DECLARE (TOKEN_D, TOKENS_D) CHARACTER;
+;1 315  %TOKEN_D = '1, 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2 CHARACTER(31) VARYING, ' ||
+;1 316      '2 FLOAT BINARY(53), 2 BIT(1) ALIGNED';
+;1 317  %TOKENS_D = '1 (200), 2 FIXED BINARY(31), 2 FIXED BINARY(31), 2 CHARACTER(31) VARYING, ' ||
+;1 318      '2 FLOAT BINARY(53), 2 BIT(1) ALIGNED';
+;1 319
+;1 320  DECLARE TOKENIZE ENTRY(CHARACTER(*) VARYING, TOKENS_D, FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCTREE.PLI;1
+;  321  %INCLUDE 'PCTREE.INC';
+; %INCLUDE file 1 deep: DUA5:[PCALCSRC]PCTREE.INC;1
+;1 322  /* PCTREE: expressions as trees, and the parser that builds them (fcalc's
+;1 323     module FCTREE). */
+;1 324
+;1 325  /* The kinds of node. A matrix's operands are its rows, and a row's its
+;1 326     elements. A range's operands are the parts it was given, in order, and
+;1 327     its OP says which those are: RANGE_LO, RANGE_HI, and RANGE_STRIDE added
+;1 328     together, so 1:5 is 3 and ::2 is 4. */
+;1 329  %REPLACE N_NUMBER BY 1;    %REPLACE N_NAME BY 2;      %REPLACE N_CALL BY 3;
+;1 330  %REPLACE N_OPERATION BY 4; %REPLACE N_MATRIX BY 5;    %REPLACE N_ROW BY 6;
+;1 331  %REPLACE N_RANGE BY 7;
+;1 332  %REPLACE RANGE_LO BY 1;    %REPLACE RANGE_HI BY 2;    %REPLACE RANGE_STRIDE BY 4;
+;1 333
+;1 334  /* The operations. A comparison is OP_COMPARE plus its relation, 1 to 6
+;1 335     (V_COMPARE's). */
+;1 336  %REPLACE OP_ADD BY 1;        %REPLACE OP_SUB BY 2;       %REPLACE OP_MUL BY 3;
+;1 337  %REPLACE OP_DIV BY 4;        %REPLACE OP_MOD BY 5;       %REPLACE OP_POWER BY 6;
+;1 338  %REPLACE OP_NEG BY 7;        %REPLACE OP_PLUS BY 8;      %REPLACE OP_NOT BY 9;
+;1 339  %REPLACE OP_AND BY 10;       %REPLACE OP_OR BY 11;       %REPLACE OP_FACTORIAL BY 12;
+;1 340  %REPLACE OP_EMUL BY 13;      %REPLACE OP_EDIV BY 14;     %REPLACE OP_EPOWER BY 15;
+;1 341  %REPLACE OP_SOLVE BY 16;     %REPLACE OP_TRANSPOSE BY 17; %REPLACE OP_CTRANSPOSE BY 18;
+;1 342  %REPLACE OP_COMPARE BY 20;
+;1 343
+;1 344  /* A node: what it is (KIND), its operation (OP, for an operation), the
+;1 345     column it came from, a name's or call's NAME, a number's value, and its
+;1 346     operands or arguments (KID, then each one's NEXT). A node is BASED: it
+;1 347     is made by ALLOCATE NODE SET(P), reached as P->NODE, and freed by
+;1 348     FREE P->NODE. Its KID and NEXT are POINTERs to other nodes, NULL() when
+;1 349     there is none. */
+;1 350  DECLARE 1 NODE BASED,
+;1 351            2 KIND FIXED BINARY(31),
+;1 352            2 OP FIXED BINARY(31),
+;1 353            2 COLUMN FIXED BINARY(31),
+;1 354            2 NAME CHARACTER(NAME_LENGTH) VARYING,
+;1 355            2 NUMBER LIKE VALUE,
+;1 356            2 KID POINTER,
+;1 357            2 NEXT POINTER;
+;1 358
+;1 359  DECLARE
+;1 360      SCAN_LINE ENTRY(CHARACTER(*) VARYING),
+;1 361      PARSE_EXPRESSION ENTRY RETURNS(POINTER),
+;1 362      FREE_TREE ENTRY(POINTER),
+;1 363      COPY_TREE ENTRY(POINTER) RETURNS(POINTER),
+;1 364      TOKEN_AT ENTRY(FIXED BINARY(31), TOKEN_D),
+;1 365      TOKEN_COUNT ENTRY RETURNS(FIXED BINARY(31)),
+;1 366      KIND_AT ENTRY(FIXED BINARY(31)) RETURNS(FIXED BINARY(31)),
+;1 367      CURRENT_COLUMN ENTRY RETURNS(FIXED BINARY(31)),
+;1 368      POSITION ENTRY RETURNS(FIXED BINARY(31)),
+;1 369      ADVANCE ENTRY(FIXED BINARY(31)),
+;1 370      AT_END ENTRY RETURNS(BIT(1) ALIGNED),
+;1 371      IS_OPERATOR ENTRY(CHARACTER(*) VARYING) RETURNS(BIT(1) ALIGNED),
+;1 372      NODES_IN_USE ENTRY RETURNS(FIXED BINARY(31));
+; Continuing DUA5:[PCALCSRC]PCTREE.PLI;1
+;  373
+;  374  /* How deeply expressions may nest. */
+;  375  %REPLACE DEPTH_LIMIT BY 100;
+;  376
+;  377  /* The line's tokens, the parser's place in them, and the nodes made and
+;  378     not yet freed (for SHOW MEMORY): the file's own, STATIC outside every
+;  379     procedure, so its procedures share them and no other file sees them. */
+;  380  DECLARE 1 TOKENS(MAX_TOKENS) STATIC LIKE TOKEN;
+;  381  DECLARE (COUNT, POS, DEPTH, NODES) FIXED BINARY(31) STATIC INITIAL(0);
+;  382
+;  383  DECLARE RELATIONS(6) CHARACTER(2) VARYING STATIC INITIAL('==', '<>', '<', '<=', '>', '>=');
+;  384
+;  385  /* ------------------------------------------------------------------
+;  386     The tokens. */
+;  387
+;  388  /* SCAN_LINE tokenizes a line for the parser, which starts at its first
+;  389     token. */
+;  390  SCAN_LINE: PROCEDURE(LINE);
+	.ENTRY	SCAN_LINE,^M<IV,DV>
+	SUBL2	#20,SP			; the frame
+	MOVL	4(AP),SCAN_LINE.$E2(FP)
+	MOVL	SCAN_LINE.$E2(FP),R0
+	MOVL	4(R0),SCAN_LINE.LINE(FP)
+	CVTWL	@SCAN_LINE.$E2(FP),SCAN_LINE.LINE+4(FP)
+;  391      DECLARE LINE CHARACTER(*) VARYING;
+;  392
+;  393      CALL TOKENIZE(LINE, TOKENS, COUNT);
+	MOVQ	SCAN_LINE.$K1,SCAN_LINE.$D1(FP)
+	MOVAB	@SCAN_LINE.LINE(FP),SCAN_LINE.$D1+4(FP)
+	CVTLW	SCAN_LINE.LINE+4(FP),SCAN_LINE.$D1(FP)
+	PUSHAB	$$FILE.COUNT
+	PUSHAB	$$FILE.TOKENS
+	PUSHAB	SCAN_LINE.$D1(FP)
+	CALLS	#3,G^TOKENIZE
+;  394      POS = 1;
+	MOVL	#1,$$FILE.POS
+;  395      DEPTH = 0;
+	CLRL	$$FILE.DEPTH
+;  396  END SCAN_LINE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for TOKEN_AT, an external procedure: a frame of 12 bytes below FP
+;   $T1  a built-in's value  -12(FP)  TOKEN_AT.$T1
+;
+TOKEN_AT.$T1 = -12			; $T1, a built-in's value
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  397
+;  398  TOKEN_AT: PROCEDURE(K, T);
+	.ENTRY	TOKEN_AT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#12,SP			; the frame
+;  399      DECLARE K FIXED BINARY(31), 1 T LIKE TOKEN;
+;  400
+;  401      T = TOKENS(MIN(K, COUNT));
+	MOVL	@4(AP),TOKEN_AT.$T1(FP)
+	CMPL	$$FILE.COUNT,TOKEN_AT.$T1(FP)
+	BGEQ	TOKEN_AT.$1
+	MOVL	$$FILE.COUNT,TOKEN_AT.$T1(FP)
+TOKEN_AT.$1:
+	MOVL	TOKEN_AT.$T1(FP),R0
+	MULL2	#50,R0
+	MOVC3	#50,$$FILE.TOKENS-50[R0],@8(AP)
+;  402  END TOKEN_AT;
+	MOVL	#1,R0
+	RET
+
+; Storage map for KIND_AT, an external procedure: a frame of 16 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   KIND_AT.$$RESULT
+;   $T1      a built-in's value                       -16(FP)  KIND_AT.$T1
+;
+KIND_AT.$$RESULT = -8			; $RESULT, the function's value, returned in R0:R1
+KIND_AT.$T1 = -16			; $T1, a built-in's value
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  403
+;  404  /* KIND_AT is the kind of the Kth token. */
+;  405  KIND_AT: PROCEDURE(K) RETURNS(FIXED BINARY(31));
+	.ENTRY	KIND_AT,^M<IV,DV>
+	SUBL2	#16,SP			; the frame
+;  406      DECLARE K FIXED BINARY(31);
+;  407
+;  408      RETURN(TOKENS(MIN(K, COUNT)).KIND);
+	MOVL	@4(AP),KIND_AT.$T1(FP)
+	CMPL	$$FILE.COUNT,KIND_AT.$T1(FP)
+	BGEQ	KIND_AT.$1
+	MOVL	$$FILE.COUNT,KIND_AT.$T1(FP)
+KIND_AT.$1:
+	MULL3	KIND_AT.$T1(FP),#50,R0
+	MOVAB	$$FILE.TOKENS-50[R0],R0
+	MOVL	(R0),R0
+	RET
+
+; Storage map for CURRENT_COLUMN, an external procedure: a frame of 8 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)  CURRENT_COLUMN.$$RESULT
+;
+CURRENT_COLUMN.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  409  END KIND_AT;
+;  410
+;  411  /* CURRENT_COLUMN is the column of the parser's current token. */
+;  412  CURRENT_COLUMN: PROCEDURE RETURNS(FIXED BINARY(31));
+	.ENTRY	CURRENT_COLUMN,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+;  413      RETURN(TOKENS(POS).COLUMN);
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),R0
+	RET
+
+; Storage map for TOKEN_COUNT, an external procedure: a frame of 8 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)  TOKEN_COUNT.$$RESULT
+;
+TOKEN_COUNT.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  414  END CURRENT_COLUMN;
+;  415
+;  416  TOKEN_COUNT: PROCEDURE RETURNS(FIXED BINARY(31));
+	.ENTRY	TOKEN_COUNT,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+;  417      RETURN(COUNT);
+	MOVL	$$FILE.COUNT,R0
+	RET
+
+; Storage map for POSITION, an external procedure: a frame of 8 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)  POSITION.$$RESULT
+;
+POSITION.$$RESULT = -8			; $RESULT, the function's value, returned in R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  418  END TOKEN_COUNT;
+;  419
+;  420  POSITION: PROCEDURE RETURNS(FIXED BINARY(31));
+	.ENTRY	POSITION,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+;  421      RETURN(POS);
+	MOVL	$$FILE.POS,R0
+	RET
+
+; Storage map for ADVANCE, an external procedure: a frame of 12 bytes below FP
+;   $T1  a built-in's value    -8(FP)   ADVANCE.$T1
+;   $T2  a built-in's operand  -12(FP)  ADVANCE.$T2
+;
+ADVANCE.$T1 = -8			; $T1, a built-in's value
+ADVANCE.$T2 = -12			; $T2, a built-in's operand
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  422  END POSITION;
+;  423
+;  424  ADVANCE: PROCEDURE(K);
+	.ENTRY	ADVANCE,^M<IV,DV>
+	SUBL2	#12,SP			; the frame
+;  425      DECLARE K FIXED BINARY(31);
+;  426
+;  427      POS = MIN(POS + K, COUNT);
+	ADDL3	$$FILE.POS,@4(AP),ADVANCE.$T1(FP)
+	CMPL	$$FILE.COUNT,ADVANCE.$T1(FP)
+	BGEQ	ADVANCE.$1
+	MOVL	$$FILE.COUNT,ADVANCE.$T1(FP)
+ADVANCE.$1:
+	MOVL	ADVANCE.$T1(FP),$$FILE.POS
+;  428  END ADVANCE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for AT_END, an external procedure: a frame of 12 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   AT_END.$$RESULT
+;   $T1      a test's value                           -12(FP)  AT_END.$T1
+;
+AT_END.$$RESULT = -8			; $RESULT, the function's value, returned in R0:R1
+AT_END.$T1 = -12			; $T1, a test's value
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  429
+;  430  AT_END: PROCEDURE RETURNS(BIT(1) ALIGNED);
+	.ENTRY	AT_END,^M<IV,DV>
+	SUBL2	#12,SP			; the frame
+;  431      RETURN(TOKENS(POS).KIND = T_END);
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-50[R0],R0
+	TSTL	(R0)
+	BNEQ	AT_END.$1
+	MOVL	#1,AT_END.$T1(FP)
+	BRB	AT_END.$3
+AT_END.$1:
+	CLRL	AT_END.$T1(FP)
+AT_END.$3:
+	INSV	AT_END.$T1(FP),#0,#1,AT_END.$$RESULT(FP)
+	MOVQ	AT_END.$$RESULT(FP),R0	; the function's value, in R0:R1
+	RET
+
+; Storage map for IS_OPERATOR, an external procedure: a frame of 28 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   IS_OPERATOR.$$RESULT
+;   TEXT     the address of CHARACTER(*) VARYING      -16(FP)  IS_OPERATOR.TEXT
+;   $E3      a descriptor's address                   -20(FP)  IS_OPERATOR.$E3
+;   $T1      a test's value                           -24(FP)  IS_OPERATOR.$T1
+;   $T2      a string's length                        -28(FP)  IS_OPERATOR.$T2
+;
+IS_OPERATOR.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+IS_OPERATOR.TEXT = -16			; TEXT, the address of CHARACTER(*) VARYING
+IS_OPERATOR.$E3 = -20			; $E3, a descriptor's address
+IS_OPERATOR.$T1 = -24			; $T1, a test's value
+IS_OPERATOR.$T2 = -28			; $T2, a string's length
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  432  END AT_END;
+;  433
+;  434  /* IS_OPERATOR: the current token is the operator TEXT. */
+;  435  IS_OPERATOR: PROCEDURE(TEXT) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	IS_OPERATOR,^M<IV,DV,R2,R3>
+	SUBL2	#28,SP			; the frame
+	MOVL	4(AP),IS_OPERATOR.$E3(FP)
+	MOVL	IS_OPERATOR.$E3(FP),R0
+	MOVL	4(R0),IS_OPERATOR.TEXT(FP)
+	CVTWL	@IS_OPERATOR.$E3(FP),IS_OPERATOR.TEXT+4(FP)
+;  436      DECLARE TEXT CHARACTER(*) VARYING;
+;  437
+;  438      RETURN(TOKENS(POS).KIND = T_OPERATOR & TOKENS(POS).TEXT = TEXT);
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-50[R0],R0
+	CMPL	(R0),#3
+	BNEQ	IS_OPERATOR.$1
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-42[R0],R0
+	CVTWL	(R0),IS_OPERATOR.$T2(FP)
+	MULL3	$$FILE.POS,#50,R0
+	MOVL	IS_OPERATOR.TEXT(FP),R1
+	CMPC5	IS_OPERATOR.$T2(FP),$$FILE.TOKENS-40[R0],#^A/ /,@IS_OPERATOR.TEXT(FP),2(R1)
+	BNEQ	IS_OPERATOR.$1
+	MOVL	#1,IS_OPERATOR.$T1(FP)
+	BRB	IS_OPERATOR.$4
+IS_OPERATOR.$1:
+	CLRL	IS_OPERATOR.$T1(FP)
+IS_OPERATOR.$4:
+	INSV	IS_OPERATOR.$T1(FP),#0,#1,IS_OPERATOR.$$RESULT(FP)
+	MOVQ	IS_OPERATOR.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for IS_WORD, an external procedure: a frame of 28 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   IS_WORD.$$RESULT
+;   TEXT     the address of CHARACTER(*) VARYING      -16(FP)  IS_WORD.TEXT
+;   $E3      a descriptor's address                   -20(FP)  IS_WORD.$E3
+;   $T1      a test's value                           -24(FP)  IS_WORD.$T1
+;   $T2      a string's length                        -28(FP)  IS_WORD.$T2
+;
+IS_WORD.$$RESULT = -8			; $RESULT, the function's value, returned in R0:R1
+IS_WORD.TEXT = -16			; TEXT, the address of CHARACTER(*) VARYING
+IS_WORD.$E3 = -20			; $E3, a descriptor's address
+IS_WORD.$T1 = -24			; $T1, a test's value
+IS_WORD.$T2 = -28			; $T2, a string's length
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  439  END IS_OPERATOR;
+;  440
+;  441  /* IS_WORD: the current token is the name TEXT (or, and, not, mod). */
+;  442  IS_WORD: PROCEDURE(TEXT) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	IS_WORD,^M<IV,DV,R2,R3>
+	SUBL2	#28,SP			; the frame
+	MOVL	4(AP),IS_WORD.$E3(FP)
+	MOVL	IS_WORD.$E3(FP),R0
+	MOVL	4(R0),IS_WORD.TEXT(FP)
+	CVTWL	@IS_WORD.$E3(FP),IS_WORD.TEXT+4(FP)
+;  443      DECLARE TEXT CHARACTER(*) VARYING;
+;  444
+;  445      RETURN(TOKENS(POS).KIND = T_NAME & TOKENS(POS).TEXT = TEXT);
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-50[R0],R0
+	CMPL	(R0),#2
+	BNEQ	IS_WORD.$1
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-42[R0],R0
+	CVTWL	(R0),IS_WORD.$T2(FP)
+	MULL3	$$FILE.POS,#50,R0
+	MOVL	IS_WORD.TEXT(FP),R1
+	CMPC5	IS_WORD.$T2(FP),$$FILE.TOKENS-40[R0],#^A/ /,@IS_WORD.TEXT(FP),2(R1)
+	BNEQ	IS_WORD.$1
+	MOVL	#1,IS_WORD.$T1(FP)
+	BRB	IS_WORD.$4
+IS_WORD.$1:
+	CLRL	IS_WORD.$T1(FP)
+IS_WORD.$4:
+	INSV	IS_WORD.$T1(FP),#0,#1,IS_WORD.$$RESULT(FP)
+	MOVQ	IS_WORD.$$RESULT(FP),R0	; the function's value, in R0:R1
+	RET
+
+; Storage map for NODES_IN_USE, an external procedure: a frame of 8 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)  NODES_IN_USE.$$RESULT
+;
+NODES_IN_USE.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  446  END IS_WORD;
+;  447
+;  448  /* ------------------------------------------------------------------
+;  449     Nodes. */
+;  450
+;  451  NODES_IN_USE: PROCEDURE RETURNS(FIXED BINARY(31));
+	.ENTRY	NODES_IN_USE,^M<IV,DV>
+	SUBL2	#8,SP			; the frame
+;  452      RETURN(NODES);
+	MOVL	$$FILE.NODES,R0
+	RET
+
+; Storage map for NEW_NODE, an external procedure: a frame of 32 bytes below FP
+;   P        POINTER                                  -4(FP)   NEW_NODE.P
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  NEW_NODE.$$RESULT
+;   $T1      ALLOCATE's storage                       -24(FP)  NEW_NODE.$T1
+;   $T2      a dummy argument                         -32(FP)  NEW_NODE.$T2
+;   P        POINTER, kept in a register              R6
+;   $T1      ALLOCATE's storage, kept in a register   R7
+;
+NEW_NODE.P = -4				; P, POINTER
+NEW_NODE.$$RESULT = -12			; $RESULT, the function's value, returned in R0:R1
+NEW_NODE.$T1 = -24			; $T1, ALLOCATE's storage
+NEW_NODE.$T2 = -32			; $T2, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+NEW_NODE.$K2:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+NEW_NODE.$K1:				; ''
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  453  END NODES_IN_USE;
+;  454
+;  455  NEW_NODE: PROCEDURE(KIND, COLUMN) RETURNS(POINTER);
+	.ENTRY	NEW_NODE,^M<IV,DV,R6,R7>
+	SUBL2	#32,SP			; the frame
+;  456      DECLARE (KIND, COLUMN) FIXED BINARY(31);
+;  457      DECLARE P POINTER;
+;  458
+;  459      ALLOCATE NODE SET(P);
+	PUSHL	#73
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,R7
+	MOVL	R7,R6
+;  460      NODES = NODES + 1;
+	INCL	$$FILE.NODES
+;  461      P->NODE.KIND = KIND;
+	MOVL	R7,R7
+	MOVL	@4(AP),(R7)
+;  462      P->NODE.OP = 0;
+	MOVL	R6,R7
+	CLRL	4(R6)
+;  463      P->NODE.COLUMN = COLUMN;
+	MOVL	R6,R7
+	MOVL	@8(AP),8(R6)
+;  464      P->NODE.NAME = '';
+	MOVL	R6,R7
+	MOVAB	14(R6),R0
+	CVTLW	#0,12(R6)
+;  465      CALL REAL_VALUE(0, P->NODE.NUMBER);
+	MOVG	NEW_NODE.$K2,NEW_NODE.$T2(FP)
+	MOVL	R6,R7
+	PUSHAB	45(R6)
+	PUSHAB	NEW_NODE.$T2(FP)
+	CALLS	#2,G^REAL_VALUE
+;  466      P->NODE.KID = NULL();
+	MOVL	R6,R7
+	CLRL	65(R6)
+;  467      P->NODE.NEXT = NULL();
+	MOVL	R6,R7
+	CLRL	69(R6)
+;  468      RETURN(P);
+	MOVL	R6,R0
+	RET
+
+; Storage map for OPERATION, an external procedure: a frame of 36 bytes below FP
+;   P        POINTER                                  -4(FP)   OPERATION.P
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  OPERATION.$$RESULT
+;   $T1      a function's value, from R0:R1           -32(FP)  OPERATION.$T1
+;   $T2      a dummy argument                         -36(FP)  OPERATION.$T2
+;
+OPERATION.P = -4			; P, POINTER
+OPERATION.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+OPERATION.$T1 = -32			; $T1, a function's value, from R0:R1
+OPERATION.$T2 = -36			; $T2, a dummy argument
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  469  END NEW_NODE;
+;  470
+;  471  /* OPERATION makes a node of an operation on LEFT, and OPERATION2 one on
+;  472     LEFT and RIGHT. If the parse has failed, each frees its operands
+;  473     instead and returns a null pointer. */
+;  474  OPERATION: PROCEDURE(OP, COLUMN, LEFT) RETURNS(POINTER);
+	.ENTRY	OPERATION,^M<IV,DV>
+	SUBL2	#36,SP			; the frame
+;  475      DECLARE (OP, COLUMN) FIXED BINARY(31), LEFT POINTER;
+;  476      DECLARE P POINTER;
+;  477
+;  478      IF FAILED() THEN DO;
+	CALLS	#0,G^FAILED
+	MOVQ	R0,OPERATION.$T1(FP)	; the function's value
+	BBC	#0,OPERATION.$T1(FP),OPERATION.$1
+;  479          CALL FREE_TREE(LEFT);
+	PUSHAB	@12(AP)
+	CALLS	#1,G^FREE_TREE
+;  480          RETURN(NULL());
+	CLRL	R0
+	RET
+OPERATION.$1:				; after the IF
+;  481      END;
+;  482      P = NEW_NODE(N_OPERATION, COLUMN);
+	MOVL	#4,OPERATION.$T2(FP)
+	PUSHAB	@8(AP)
+	PUSHAB	OPERATION.$T2(FP)
+	CALLS	#2,G^NEW_NODE
+	MOVQ	R0,OPERATION.$T1(FP)	; the function's value
+	MOVL	OPERATION.$T1(FP),OPERATION.P(FP)
+;  483      P->NODE.OP = OP;
+	MOVL	OPERATION.$T1(FP),OPERATION.$T2(FP)
+	MOVL	OPERATION.$T1(FP),R0
+	MOVL	@4(AP),4(R0)
+;  484      P->NODE.KID = LEFT;
+	MOVL	OPERATION.$T1(FP),OPERATION.$T2(FP)
+	MOVL	OPERATION.$T1(FP),R0
+	MOVL	@12(AP),65(R0)
+;  485      RETURN(P);
+	MOVL	OPERATION.$T1(FP),R0
+	RET
+
+; Storage map for OPERATION2, an external procedure: a frame of 40 bytes below FP
+;   P        POINTER                                  -4(FP)   OPERATION2.P
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  OPERATION2.$$RESULT
+;   $T1      a function's value, from R0:R1           -36(FP)  OPERATION2.$T1
+;   $T2      a based variable's address               -40(FP)  OPERATION2.$T2
+;
+OPERATION2.P = -4			; P, POINTER
+OPERATION2.$$RESULT = -12		; $RESULT, the function's value, returned in R0:R1
+OPERATION2.$T1 = -36			; $T1, a function's value, from R0:R1
+OPERATION2.$T2 = -40			; $T2, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  486  END OPERATION;
+;  487
+;  488  OPERATION2: PROCEDURE(OP, COLUMN, LEFT, RIGHT) RETURNS(POINTER);
+	.ENTRY	OPERATION2,^M<IV,DV>
+	SUBL2	#40,SP			; the frame
+;  489      DECLARE (OP, COLUMN) FIXED BINARY(31), (LEFT, RIGHT) POINTER;
+;  490      DECLARE P POINTER;
+;  491
+;  492      IF FAILED() THEN DO;
+	CALLS	#0,G^FAILED
+	MOVQ	R0,OPERATION2.$T1(FP)	; the function's value
+	BBC	#0,OPERATION2.$T1(FP),OPERATION2.$1
+;  493          CALL FREE_TREE(LEFT);
+	PUSHAB	@12(AP)
+	CALLS	#1,G^FREE_TREE
+;  494          CALL FREE_TREE(RIGHT);
+	PUSHAB	@16(AP)
+	CALLS	#1,G^FREE_TREE
+;  495          RETURN(NULL());
+	CLRL	R0
+	RET
+OPERATION2.$1:				; after the IF
+;  496      END;
+;  497      P = OPERATION(OP, COLUMN, LEFT);
+	PUSHAB	@12(AP)
+	PUSHAB	@8(AP)
+	PUSHAB	@4(AP)
+	CALLS	#3,G^OPERATION
+	MOVQ	R0,OPERATION2.$T1(FP)	; the function's value
+	MOVL	OPERATION2.$T1(FP),OPERATION2.P(FP)
+;  498      LEFT->NODE.NEXT = RIGHT;
+	MOVL	@12(AP),OPERATION2.$T2(FP)
+	MOVL	OPERATION2.$T2(FP),R0
+	MOVL	@16(AP),69(R0)
+;  499      RETURN(P);
+	MOVL	OPERATION2.$T1(FP),R0
+	RET
+
+; Storage map for FREE_TREE, an external procedure: a frame of 12 bytes below FP
+;   FOLLOWING  POINTER                                         -4(FP)   FREE_TREE.FOLLOWING
+;   $T1        a based variable's address                      -12(FP)  FREE_TREE.$T1
+;   $T1        a based variable's address, kept in a register  R6
+;   FOLLOWING  POINTER, kept in a register                     R7
+;
+FREE_TREE.FOLLOWING = -4		; FOLLOWING, POINTER
+FREE_TREE.$T1 = -12			; $T1, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  500  END OPERATION2;
+;  501
+;  502  /* FREE_TREE frees a tree and the trees after it in its list: each node's
+;  503     operands first (recursively), then the node. NEXT is saved before the
+;  504     node is freed, since the node's members are gone after. P is null when
+;  505     it returns. */
+;  506  FREE_TREE: PROCEDURE(P);
+	.ENTRY	FREE_TREE,^M<IV,DV,R6,R7>
+	SUBL2	#12,SP			; the frame
+;  507      DECLARE P POINTER;
+;  508      DECLARE FOLLOWING POINTER;
+;  509
+;  510      DO WHILE (P ^= NULL());
+	TSTL	@4(AP)
+	BEQL	FREE_TREE.$1
+FREE_TREE.$2:				; DO's body
+;  511          CALL FREE_TREE(P->NODE.KID);
+	MOVL	@4(AP),R6
+	PUSHAB	65(R6)
+	CALLS	#1,G^FREE_TREE
+;  512          FOLLOWING = P->NODE.NEXT;
+	MOVL	@4(AP),R6
+	MOVL	69(R6),R7
+;  513          FREE P->NODE;
+	PUSHL	@4(AP)
+	CALLS	#1,G^PLIG$FREE
+;  514          NODES = NODES - 1;
+	DECL	$$FILE.NODES
+;  515          P = FOLLOWING;
+	MOVL	R7,@4(AP)
+;  516      END;
+	TSTL	@4(AP)
+	BNEQ	FREE_TREE.$2
+FREE_TREE.$1:				; after the DO
+;  517  END FREE_TREE;
+	MOVL	#1,R0
+	RET
+
+; Storage map for COPY_TREE, an external procedure: a frame of 44 bytes below FP
+;   Q        POINTER                                         -4(FP)   COPY_TREE.Q
+;   FROM     POINTER                                         -8(FP)   COPY_TREE.FROM
+;   LAST     POINTER                                         -12(FP)  COPY_TREE.LAST
+;   MADE     POINTER                                         -16(FP)  COPY_TREE.MADE
+;   $RESULT  the function's value, returned in R0:R1         -24(FP)  COPY_TREE.$$RESULT
+;   $T1      ALLOCATE's storage                              -32(FP)  COPY_TREE.$T1
+;   $T2      a based variable's address                      -36(FP)  COPY_TREE.$T2
+;   $T3      a function's value, from R0:R1                  -44(FP)  COPY_TREE.$T3
+;   LAST     POINTER, kept in a register                     R6
+;   MADE     POINTER, kept in a register                     R7
+;   Q        POINTER, kept in a register                     R8
+;   $T2      a based variable's address, kept in a register  R9
+;   $T1      ALLOCATE's storage, kept in a register          R10
+;
+COPY_TREE.Q = -4			; Q, POINTER
+COPY_TREE.FROM = -8			; FROM, POINTER
+COPY_TREE.LAST = -12			; LAST, POINTER
+COPY_TREE.MADE = -16			; MADE, POINTER
+COPY_TREE.$$RESULT = -24		; $RESULT, the function's value, returned in R0:R1
+COPY_TREE.$T1 = -32			; $T1, ALLOCATE's storage
+COPY_TREE.$T2 = -36			; $T2, a based variable's address
+COPY_TREE.$T3 = -44			; $T3, a function's value, from R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  518
+;  519  /* COPY_TREE is a copy of the tree P (but not the trees after it).
+;  520     Q->NODE = P->NODE copies every member, the pointers too, so the copy's
+;  521     KID and NEXT are made null at once and the operands copied one by one:
+;  522     a copy must share no node with the original, or freeing one would free
+;  523     part of the other. */
+;  524  COPY_TREE: PROCEDURE(P) RETURNS(POINTER);
+	.ENTRY	COPY_TREE,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8,R9,R10>
+	SUBL2	#44,SP			; the frame
+;  525      DECLARE P POINTER;
+;  526      DECLARE (Q, FROM, LAST, MADE) POINTER;
+;  527
+;  528      IF P = NULL() THEN RETURN(NULL());
+	TSTL	@4(AP)
+	BNEQ	COPY_TREE.$1
+	CLRL	R0
+	RET
+COPY_TREE.$1:				; after the IF
+;  529
+;  530      ALLOCATE NODE SET(Q);
+	PUSHL	#73
+	CALLS	#1,G^PLIG$ALLOCATE
+	MOVL	R0,R10
+	MOVL	R10,R8
+;  531      NODES = NODES + 1;
+	INCL	$$FILE.NODES
+;  532      Q->NODE = P->NODE;
+	MOVL	R10,R10
+	MOVL	@4(AP),R9
+	MOVC3	#73,(R9),(R10)
+;  533      Q->NODE.KID = NULL();
+	MOVL	R8,R10
+	CLRL	65(R8)
+;  534      Q->NODE.NEXT = NULL();
+	MOVL	R8,R9
+	CLRL	69(R8)
+;  535
+;  536      LAST = NULL();
+	CLRL	R6
+;  537      FROM = P->NODE.KID;
+	MOVL	@4(AP),R10
+	MOVL	65(R10),COPY_TREE.FROM(FP)
+;  538      DO WHILE (FROM ^= NULL());
+	TSTL	COPY_TREE.FROM(FP)
+	BEQL	COPY_TREE.$2
+COPY_TREE.$5:				; DO's body
+;  539          MADE = COPY_TREE(FROM);
+	PUSHAB	COPY_TREE.FROM(FP)
+	CALLS	#1,G^COPY_TREE
+	MOVQ	R0,COPY_TREE.$T3(FP)	; the function's value
+	MOVL	COPY_TREE.$T3(FP),R7
+;  540          IF LAST ^= NULL() THEN LAST->NODE.NEXT = MADE;
+	TSTL	R6
+	BEQL	COPY_TREE.$3
+	MOVL	R6,R9
+	MOVL	R7,69(R6)
+	BRB	COPY_TREE.$4
+COPY_TREE.$3:				; IF's ELSE
+;  541          ELSE Q->NODE.KID = MADE;
+	MOVL	R8,R10
+	MOVL	R7,65(R8)
+COPY_TREE.$4:				; after the IF
+;  542          LAST = MADE;
+	MOVL	R7,R6
+;  543          FROM = FROM->NODE.NEXT;
+	MOVL	COPY_TREE.FROM(FP),R9
+	MOVL	COPY_TREE.FROM(FP),R0
+	MOVL	69(R0),COPY_TREE.FROM(FP)
+;  544      END;
+	TSTL	COPY_TREE.FROM(FP)
+	BNEQ	COPY_TREE.$5
+COPY_TREE.$2:				; after the DO
+;  545      RETURN(Q);
+	MOVL	R8,R0
+	RET
+
+; Storage map for PARSE_EXPRESSION, an external procedure: a frame of 16 bytes below FP
+;   $RESULT  the function's value, returned in R0:R1  -8(FP)   PARSE_EXPRESSION.$$RESULT
+;   $T1      a function's value, from R0:R1           -16(FP)  PARSE_EXPRESSION.$T1
+;
+PARSE_EXPRESSION.$$RESULT = -8		; $RESULT, the function's value, returned in R0:R1
+PARSE_EXPRESSION.$T1 = -16		; $T1, a function's value, from R0:R1
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  546  END COPY_TREE;
+;  547
+;  548  /* ------------------------------------------------------------------
+;  549     The parser. */
+;  550
+;  551  /* PARSE_EXPRESSION parses an expression from the current token. */
+;  552  PARSE_EXPRESSION: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_EXPRESSION,^M<IV,DV>
+	SUBL2	#16,SP			; the frame
+;  553      RETURN(PARSE_OR());
+	CALLS	#0,G^PARSE_OR
+	MOVQ	R0,PARSE_EXPRESSION.$T1(FP) ; the function's value
+	MOVL	PARSE_EXPRESSION.$T1(FP),R0
+	RET
+
+; Storage map for PARSE_OR, an external procedure: a frame of 64 bytes below FP
+;   P        POINTER                                  -4(FP)   PARSE_OR.P
+;   RIGHT    POINTER                                  -8(FP)   PARSE_OR.RIGHT
+;   COLUMN   FIXED BINARY(31)                         -12(FP)  PARSE_OR.COLUMN
+;   $RESULT  the function's value, returned in R0:R1  -20(FP)  PARSE_OR.$$RESULT
+;   $T1      a function's value, from R0:R1           -28(FP)  PARSE_OR.$T1
+;   $T2      a string's length                        -32(FP)  PARSE_OR.$T2
+;   $T3      a VARYING dummy argument                 -36(FP)  PARSE_OR.$T3
+;   $D1      a VARYING dummy argument's descriptor    -44(FP)  PARSE_OR.$D1
+;   $T4      a function's value, from R0:R1           -52(FP)  PARSE_OR.$T4
+;   $T5      a dummy argument                         -56(FP)  PARSE_OR.$T5
+;   $T6      a function's value, from R0:R1           -64(FP)  PARSE_OR.$T6
+;
+PARSE_OR.P = -4				; P, POINTER
+PARSE_OR.RIGHT = -8			; RIGHT, POINTER
+PARSE_OR.COLUMN = -12			; COLUMN, FIXED BINARY(31)
+PARSE_OR.$$RESULT = -20			; $RESULT, the function's value, returned in R0:R1
+PARSE_OR.$T1 = -28			; $T1, a function's value, from R0:R1
+PARSE_OR.$T2 = -32			; $T2, a string's length
+PARSE_OR.$T3 = -36			; $T3, a VARYING dummy argument
+PARSE_OR.$D1 = -44			; $D1, a VARYING dummy argument's descriptor
+PARSE_OR.$T4 = -52			; $T4, a function's value, from R0:R1
+PARSE_OR.$T5 = -56			; $T5, a dummy argument
+PARSE_OR.$T6 = -64			; $T6, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+PARSE_OR.$K2:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_OR.$K1:				; 'or'
+	.ASCII	/or/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  554  END PARSE_EXPRESSION;
+;  555
+;  556  PARSE_OR: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_OR,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#64,SP			; the frame
+;  557      DECLARE (P, RIGHT) POINTER, COLUMN FIXED BINARY(31);
+;  558
+;  559      P = PARSE_AND();
+	CALLS	#0,G^PARSE_AND
+	MOVQ	R0,PARSE_OR.$T1(FP)	; the function's value
+	MOVL	PARSE_OR.$T1(FP),PARSE_OR.P(FP)
+;  560      DO WHILE (^FAILED() & IS_WORD('or'));
+	BRB	PARSE_OR.$1
+PARSE_OR.$2:				; DO's body
+;  561          COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_OR.COLUMN(FP)
+;  562          CALL ADVANCE(1);
+	MOVL	#1,PARSE_OR.$T5(FP)
+	PUSHAB	PARSE_OR.$T5(FP)
+	CALLS	#1,G^ADVANCE
+;  563          RIGHT = PARSE_AND();
+	CALLS	#0,G^PARSE_AND
+	MOVQ	R0,PARSE_OR.$T6(FP)	; the function's value
+	MOVL	PARSE_OR.$T6(FP),PARSE_OR.RIGHT(FP)
+;  564          P = OPERATION2(OP_OR, COLUMN, P, RIGHT);
+	MOVL	#11,PARSE_OR.$T5(FP)
+	PUSHAB	PARSE_OR.RIGHT(FP)
+	PUSHAB	PARSE_OR.P(FP)
+	PUSHAB	PARSE_OR.COLUMN(FP)
+	PUSHAB	PARSE_OR.$T5(FP)
+	CALLS	#4,G^OPERATION2
+	MOVQ	R0,PARSE_OR.$T6(FP)	; the function's value
+	MOVL	PARSE_OR.$T6(FP),PARSE_OR.P(FP)
+;  565      END;
+PARSE_OR.$1:				; DO WHILE's test
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_OR.$T1(FP)	; the function's value
+	BBS	#0,PARSE_OR.$T1(FP),PARSE_OR.$3
+	MOVL	#2,PARSE_OR.$T2(FP)
+	CVTLW	PARSE_OR.$T2(FP),PARSE_OR.$T3(FP)
+	MOVC3	PARSE_OR.$T2(FP),PARSE_OR.$K1,PARSE_OR.$T3+2(FP)
+	MOVQ	PARSE_OR.$K2,PARSE_OR.$D1(FP)
+	MOVAB	PARSE_OR.$T3(FP),PARSE_OR.$D1+4(FP)
+	CVTLW	PARSE_OR.$T2(FP),PARSE_OR.$D1(FP)
+	PUSHAB	PARSE_OR.$D1(FP)
+	CALLS	#1,G^IS_WORD
+	MOVQ	R0,PARSE_OR.$T4(FP)	; the function's value
+	BBC	#0,PARSE_OR.$T4(FP),PARSE_OR.$5
+	BRW	PARSE_OR.$2
+PARSE_OR.$5:
+PARSE_OR.$3:
+;  566      RETURN(P);
+	MOVL	PARSE_OR.P(FP),R0
+	RET
+
+; Storage map for PARSE_AND, an external procedure: a frame of 68 bytes below FP
+;   P        POINTER                                  -4(FP)   PARSE_AND.P
+;   RIGHT    POINTER                                  -8(FP)   PARSE_AND.RIGHT
+;   COLUMN   FIXED BINARY(31)                         -12(FP)  PARSE_AND.COLUMN
+;   $RESULT  the function's value, returned in R0:R1  -20(FP)  PARSE_AND.$$RESULT
+;   $T1      a function's value, from R0:R1           -28(FP)  PARSE_AND.$T1
+;   $T2      a string's length                        -32(FP)  PARSE_AND.$T2
+;   $T3      a VARYING dummy argument                 -40(FP)  PARSE_AND.$T3
+;   $D1      a VARYING dummy argument's descriptor    -48(FP)  PARSE_AND.$D1
+;   $T4      a function's value, from R0:R1           -56(FP)  PARSE_AND.$T4
+;   $T5      a dummy argument                         -60(FP)  PARSE_AND.$T5
+;   $T6      a function's value, from R0:R1           -68(FP)  PARSE_AND.$T6
+;
+PARSE_AND.P = -4			; P, POINTER
+PARSE_AND.RIGHT = -8			; RIGHT, POINTER
+PARSE_AND.COLUMN = -12			; COLUMN, FIXED BINARY(31)
+PARSE_AND.$$RESULT = -20		; $RESULT, the function's value, returned in R0:R1
+PARSE_AND.$T1 = -28			; $T1, a function's value, from R0:R1
+PARSE_AND.$T2 = -32			; $T2, a string's length
+PARSE_AND.$T3 = -40			; $T3, a VARYING dummy argument
+PARSE_AND.$D1 = -48			; $D1, a VARYING dummy argument's descriptor
+PARSE_AND.$T4 = -56			; $T4, a function's value, from R0:R1
+PARSE_AND.$T5 = -60			; $T5, a dummy argument
+PARSE_AND.$T6 = -68			; $T6, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_AND.$K2:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_AND.$K1:				; 'and'
+	.ASCII	/and/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  567  END PARSE_OR;
+;  568
+;  569  PARSE_AND: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_AND,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#68,SP			; the frame
+;  570      DECLARE (P, RIGHT) POINTER, COLUMN FIXED BINARY(31);
+;  571
+;  572      P = PARSE_NOT();
+	CALLS	#0,G^PARSE_NOT
+	MOVQ	R0,PARSE_AND.$T1(FP)	; the function's value
+	MOVL	PARSE_AND.$T1(FP),PARSE_AND.P(FP)
+;  573      DO WHILE (^FAILED() & IS_WORD('and'));
+	BRB	PARSE_AND.$1
+PARSE_AND.$2:				; DO's body
+;  574          COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_AND.COLUMN(FP)
+;  575          CALL ADVANCE(1);
+	MOVL	#1,PARSE_AND.$T5(FP)
+	PUSHAB	PARSE_AND.$T5(FP)
+	CALLS	#1,G^ADVANCE
+;  576          RIGHT = PARSE_NOT();
+	CALLS	#0,G^PARSE_NOT
+	MOVQ	R0,PARSE_AND.$T6(FP)	; the function's value
+	MOVL	PARSE_AND.$T6(FP),PARSE_AND.RIGHT(FP)
+;  577          P = OPERATION2(OP_AND, COLUMN, P, RIGHT);
+	MOVL	#10,PARSE_AND.$T5(FP)
+	PUSHAB	PARSE_AND.RIGHT(FP)
+	PUSHAB	PARSE_AND.P(FP)
+	PUSHAB	PARSE_AND.COLUMN(FP)
+	PUSHAB	PARSE_AND.$T5(FP)
+	CALLS	#4,G^OPERATION2
+	MOVQ	R0,PARSE_AND.$T6(FP)	; the function's value
+	MOVL	PARSE_AND.$T6(FP),PARSE_AND.P(FP)
+;  578      END;
+PARSE_AND.$1:				; DO WHILE's test
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_AND.$T1(FP)	; the function's value
+	BBS	#0,PARSE_AND.$T1(FP),PARSE_AND.$3
+	MOVL	#3,PARSE_AND.$T2(FP)
+	CVTLW	PARSE_AND.$T2(FP),PARSE_AND.$T3(FP)
+	MOVC3	PARSE_AND.$T2(FP),PARSE_AND.$K1,PARSE_AND.$T3+2(FP)
+	MOVQ	PARSE_AND.$K2,PARSE_AND.$D1(FP)
+	MOVAB	PARSE_AND.$T3(FP),PARSE_AND.$D1+4(FP)
+	CVTLW	PARSE_AND.$T2(FP),PARSE_AND.$D1(FP)
+	PUSHAB	PARSE_AND.$D1(FP)
+	CALLS	#1,G^IS_WORD
+	MOVQ	R0,PARSE_AND.$T4(FP)	; the function's value
+	BBC	#0,PARSE_AND.$T4(FP),PARSE_AND.$5
+	BRW	PARSE_AND.$2
+PARSE_AND.$5:
+PARSE_AND.$3:
+;  579      RETURN(P);
+	MOVL	PARSE_AND.P(FP),R0
+	RET
+
+; Storage map for PARSE_NOT, an external procedure: a frame of 52 bytes below FP
+;   OPERAND  POINTER                                  -4(FP)   PARSE_NOT.OPERAND
+;   COLUMN   FIXED BINARY(31)                         -8(FP)   PARSE_NOT.COLUMN
+;   $RESULT  the function's value, returned in R0:R1  -16(FP)  PARSE_NOT.$$RESULT
+;   $T1      a string's length                        -20(FP)  PARSE_NOT.$T1
+;   $T2      a VARYING dummy argument                 -28(FP)  PARSE_NOT.$T2
+;   $D1      a VARYING dummy argument's descriptor    -36(FP)  PARSE_NOT.$D1
+;   $T3      a function's value, from R0:R1           -44(FP)  PARSE_NOT.$T3
+;   $T4      a function's value, from R0:R1           -52(FP)  PARSE_NOT.$T4
+;
+PARSE_NOT.OPERAND = -4			; OPERAND, POINTER
+PARSE_NOT.COLUMN = -8			; COLUMN, FIXED BINARY(31)
+PARSE_NOT.$$RESULT = -16		; $RESULT, the function's value, returned in R0:R1
+PARSE_NOT.$T1 = -20			; $T1, a string's length
+PARSE_NOT.$T2 = -28			; $T2, a VARYING dummy argument
+PARSE_NOT.$D1 = -36			; $D1, a VARYING dummy argument's descriptor
+PARSE_NOT.$T3 = -44			; $T3, a function's value, from R0:R1
+PARSE_NOT.$T4 = -52			; $T4, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_NOT.$K2:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_NOT.$K1:				; 'not'
+	.ASCII	/not/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  580  END PARSE_AND;
+;  581
+;  582  PARSE_NOT: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_NOT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#52,SP			; the frame
+;  583      DECLARE OPERAND POINTER, COLUMN FIXED BINARY(31);
+;  584
+;  585      IF ^IS_WORD('not') THEN RETURN(PARSE_COMPARISON());
+	MOVL	#3,PARSE_NOT.$T1(FP)
+	CVTLW	PARSE_NOT.$T1(FP),PARSE_NOT.$T2(FP)
+	MOVC3	PARSE_NOT.$T1(FP),PARSE_NOT.$K1,PARSE_NOT.$T2+2(FP)
+	MOVQ	PARSE_NOT.$K2,PARSE_NOT.$D1(FP)
+	MOVAB	PARSE_NOT.$T2(FP),PARSE_NOT.$D1+4(FP)
+	CVTLW	PARSE_NOT.$T1(FP),PARSE_NOT.$D1(FP)
+	PUSHAB	PARSE_NOT.$D1(FP)
+	CALLS	#1,G^IS_WORD
+	MOVQ	R0,PARSE_NOT.$T3(FP)	; the function's value
+	BBS	#0,PARSE_NOT.$T3(FP),PARSE_NOT.$1
+	CALLS	#0,G^PARSE_COMPARISON
+	MOVQ	R0,PARSE_NOT.$T4(FP)	; the function's value
+	MOVL	PARSE_NOT.$T4(FP),R0
+	RET
+PARSE_NOT.$1:				; after the IF
+;  586      COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_NOT.COLUMN(FP)
+;  587      CALL ADVANCE(1);
+	MOVL	#1,PARSE_NOT.$T1(FP)
+	PUSHAB	PARSE_NOT.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  588      OPERAND = PARSE_NOT();
+	CALLS	#0,G^PARSE_NOT
+	MOVQ	R0,PARSE_NOT.$T4(FP)	; the function's value
+	MOVL	PARSE_NOT.$T4(FP),PARSE_NOT.OPERAND(FP)
+;  589      RETURN(OPERATION(OP_NOT, COLUMN, OPERAND));
+	MOVL	#9,PARSE_NOT.$T1(FP)
+	PUSHAB	PARSE_NOT.OPERAND(FP)
+	PUSHAB	PARSE_NOT.COLUMN(FP)
+	PUSHAB	PARSE_NOT.$T1(FP)
+	CALLS	#3,G^OPERATION
+	MOVQ	R0,PARSE_NOT.$T3(FP)	; the function's value
+	MOVL	PARSE_NOT.$T3(FP),R0
+	RET
+
+; Storage map for PARSE_COMPARISON, an external procedure: a frame of 56 bytes below FP
+;   P        POINTER                                  -4(FP)   PARSE_COMPARISON.P
+;   RIGHT    POINTER                                  -8(FP)   PARSE_COMPARISON.RIGHT
+;   COLUMN   FIXED BINARY(31)                         -12(FP)  PARSE_COMPARISON.COLUMN
+;   K        FIXED BINARY(31)                         -16(FP)  PARSE_COMPARISON.K
+;   $RESULT  the function's value, returned in R0:R1  -24(FP)  PARSE_COMPARISON.$$RESULT
+;   $T1      a function's value, from R0:R1           -32(FP)  PARSE_COMPARISON.$T1
+;   $D1      a class VS descriptor                    -40(FP)  PARSE_COMPARISON.$D1
+;   $T2      a dummy argument                         -44(FP)  PARSE_COMPARISON.$T2
+;   $T3      a function's value, from R0:R1           -52(FP)  PARSE_COMPARISON.$T3
+;   $T4      a value for a statement                  -56(FP)  PARSE_COMPARISON.$T4
+;   K        FIXED BINARY(31), kept in a register     R6
+;
+PARSE_COMPARISON.P = -4			; P, POINTER
+PARSE_COMPARISON.RIGHT = -8		; RIGHT, POINTER
+PARSE_COMPARISON.COLUMN = -12		; COLUMN, FIXED BINARY(31)
+PARSE_COMPARISON.K = -16		; K, FIXED BINARY(31)
+PARSE_COMPARISON.$$RESULT = -24		; $RESULT, the function's value, returned in R0:R1
+PARSE_COMPARISON.$T1 = -32		; $T1, a function's value, from R0:R1
+PARSE_COMPARISON.$D1 = -40		; $D1, a class VS descriptor
+PARSE_COMPARISON.$T2 = -44		; $T2, a dummy argument
+PARSE_COMPARISON.$T3 = -52		; $T3, a function's value, from R0:R1
+PARSE_COMPARISON.$T4 = -56		; $T4, a value for a statement
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_COMPARISON.$K1:			; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  590  END PARSE_NOT;
+;  591
+;  592  PARSE_COMPARISON: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_COMPARISON,^M<IV,DV,R6>
+	SUBL2	#56,SP			; the frame
+;  593      DECLARE (P, RIGHT) POINTER, (COLUMN, K) FIXED BINARY(31);
+;  594
+;  595      P = PARSE_SUM();
+	CALLS	#0,G^PARSE_SUM
+	MOVQ	R0,PARSE_COMPARISON.$T1(FP) ; the function's value
+	MOVL	PARSE_COMPARISON.$T1(FP),PARSE_COMPARISON.P(FP)
+;  596      IF FAILED() THEN RETURN(P);
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_COMPARISON.$T1(FP) ; the function's value
+	BBC	#0,PARSE_COMPARISON.$T1(FP),PARSE_COMPARISON.$1
+	MOVL	PARSE_COMPARISON.P(FP),R0
+	RET
+PARSE_COMPARISON.$1:			; after the IF
+;  597      DO K = 1 TO 6;
+	MOVL	#1,R6
+PARSE_COMPARISON.$3:			; DO's body
+;  598          IF IS_OPERATOR(RELATIONS(K)) THEN DO;
+	MOVQ	PARSE_COMPARISON.$K1,PARSE_COMPARISON.$D1(FP)
+	MOVAL	$$FILE.RELATIONS-4[R6],PARSE_COMPARISON.$D1+4(FP)
+	PUSHAB	PARSE_COMPARISON.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_COMPARISON.$T1(FP) ; the function's value
+	BBC	#0,PARSE_COMPARISON.$T1(FP),PARSE_COMPARISON.$2
+;  599              COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_COMPARISON.COLUMN(FP)
+;  600              CALL ADVANCE(1);
+	MOVL	#1,PARSE_COMPARISON.$T2(FP)
+	PUSHAB	PARSE_COMPARISON.$T2(FP)
+	CALLS	#1,G^ADVANCE
+;  601              RIGHT = PARSE_SUM();
+	CALLS	#0,G^PARSE_SUM
+	MOVQ	R0,PARSE_COMPARISON.$T3(FP) ; the function's value
+	MOVL	PARSE_COMPARISON.$T3(FP),PARSE_COMPARISON.RIGHT(FP)
+;  602              RETURN(OPERATION2(OP_COMPARE + K, COLUMN, P, RIGHT));
+	ADDL3	#20,R6,PARSE_COMPARISON.$T2(FP)
+	PUSHAB	PARSE_COMPARISON.RIGHT(FP)
+	PUSHAB	PARSE_COMPARISON.P(FP)
+	PUSHAB	PARSE_COMPARISON.COLUMN(FP)
+	PUSHAB	PARSE_COMPARISON.$T2(FP)
+	CALLS	#4,G^OPERATION2
+	MOVQ	R0,PARSE_COMPARISON.$T3(FP) ; the function's value
+	MOVL	PARSE_COMPARISON.$T3(FP),R0
+	RET
+PARSE_COMPARISON.$2:			; after the IF
+;  603          END;
+;  604      END;
+	ACBL	#6,#1,R6,PARSE_COMPARISON.$3
+;  605      RETURN(P);
+	MOVL	PARSE_COMPARISON.P(FP),R0
+	RET
+
+; Storage map for PARSE_SUM, an external procedure: a frame of 80 bytes below FP
+;   P        POINTER                                  -4(FP)   PARSE_SUM.P
+;   RIGHT    POINTER                                  -8(FP)   PARSE_SUM.RIGHT
+;   COLUMN   FIXED BINARY(31)                         -12(FP)  PARSE_SUM.COLUMN
+;   OP       FIXED BINARY(31)                         -16(FP)  PARSE_SUM.OP
+;   $RESULT  the function's value, returned in R0:R1  -24(FP)  PARSE_SUM.$$RESULT
+;   $T1      a function's value, from R0:R1           -32(FP)  PARSE_SUM.$T1
+;   $T2      a string's length                        -36(FP)  PARSE_SUM.$T2
+;   $T3      a VARYING dummy argument                 -40(FP)  PARSE_SUM.$T3
+;   $D1      a VARYING dummy argument's descriptor    -48(FP)  PARSE_SUM.$D1
+;   $T4      a function's value, from R0:R1           -56(FP)  PARSE_SUM.$T4
+;   $T5      a string's length                        -60(FP)  PARSE_SUM.$T5
+;   $T6      a VARYING dummy argument                 -64(FP)  PARSE_SUM.$T6
+;   $D2      a VARYING dummy argument's descriptor    -72(FP)  PARSE_SUM.$D2
+;   $T7      a function's value, from R0:R1           -80(FP)  PARSE_SUM.$T7
+;
+PARSE_SUM.P = -4			; P, POINTER
+PARSE_SUM.RIGHT = -8			; RIGHT, POINTER
+PARSE_SUM.COLUMN = -12			; COLUMN, FIXED BINARY(31)
+PARSE_SUM.OP = -16			; OP, FIXED BINARY(31)
+PARSE_SUM.$$RESULT = -24		; $RESULT, the function's value, returned in R0:R1
+PARSE_SUM.$T1 = -32			; $T1, a function's value, from R0:R1
+PARSE_SUM.$T2 = -36			; $T2, a string's length
+PARSE_SUM.$T3 = -40			; $T3, a VARYING dummy argument
+PARSE_SUM.$D1 = -48			; $D1, a VARYING dummy argument's descriptor
+PARSE_SUM.$T4 = -56			; $T4, a function's value, from R0:R1
+PARSE_SUM.$T5 = -60			; $T5, a string's length
+PARSE_SUM.$T6 = -64			; $T6, a VARYING dummy argument
+PARSE_SUM.$D2 = -72			; $D2, a VARYING dummy argument's descriptor
+PARSE_SUM.$T7 = -80			; $T7, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+PARSE_SUM.$K2:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_SUM.$K1:				; '+'
+	.ASCII	/+/
+PARSE_SUM.$K3:				; '-'
+	.ASCII	/-/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  606  END PARSE_COMPARISON;
+;  607
+;  608  /* The loops' LEAVE is labeled: inside a DO; ... END;, an unlabeled LEAVE
+;  609     would leave only that group. */
+;  610  PARSE_SUM: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_SUM,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#80,SP			; the frame
+;  611      DECLARE (P, RIGHT) POINTER, (COLUMN, OP) FIXED BINARY(31);
+;  612
+;  613      P = PARSE_TERM();
+	CALLS	#0,G^PARSE_TERM
+	MOVQ	R0,PARSE_SUM.$T1(FP)	; the function's value
+	MOVL	PARSE_SUM.$T1(FP),PARSE_SUM.P(FP)
+;  614  TERMS:
+;  615      DO WHILE (^FAILED());
+;  614=
+	BRW	PARSE_SUM.$1
+PARSE_SUM.$7:				; TERMS's body
+;  616          IF IS_OPERATOR('+') THEN OP = OP_ADD;
+	MOVL	#1,PARSE_SUM.$T2(FP)
+	CVTLW	PARSE_SUM.$T2(FP),PARSE_SUM.$T3(FP)
+	MOVC3	PARSE_SUM.$T2(FP),PARSE_SUM.$K1,PARSE_SUM.$T3+2(FP)
+	MOVQ	PARSE_SUM.$K2,PARSE_SUM.$D1(FP)
+	MOVAB	PARSE_SUM.$T3(FP),PARSE_SUM.$D1+4(FP)
+	CVTLW	PARSE_SUM.$T2(FP),PARSE_SUM.$D1(FP)
+	PUSHAB	PARSE_SUM.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_SUM.$T4(FP)	; the function's value
+	BBC	#0,PARSE_SUM.$T4(FP),PARSE_SUM.$2
+	MOVL	#1,PARSE_SUM.OP(FP)
+	BRB	PARSE_SUM.$3
+PARSE_SUM.$2:				; IF's ELSE
+;  617          ELSE IF IS_OPERATOR('-') THEN OP = OP_SUB;
+	MOVL	#1,PARSE_SUM.$T5(FP)
+	CVTLW	PARSE_SUM.$T5(FP),PARSE_SUM.$T6(FP)
+	MOVC3	PARSE_SUM.$T5(FP),PARSE_SUM.$K3,PARSE_SUM.$T6+2(FP)
+	MOVQ	PARSE_SUM.$K2,PARSE_SUM.$D2(FP)
+	MOVAB	PARSE_SUM.$T6(FP),PARSE_SUM.$D2+4(FP)
+	CVTLW	PARSE_SUM.$T5(FP),PARSE_SUM.$D2(FP)
+	PUSHAB	PARSE_SUM.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_SUM.$T7(FP)	; the function's value
+	BBC	#0,PARSE_SUM.$T7(FP),PARSE_SUM.$6
+	MOVL	#2,PARSE_SUM.OP(FP)
+;  618          ELSE LEAVE TERMS;
+PARSE_SUM.$3:				; after the IF
+;  619          COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_SUM.COLUMN(FP)
+;  620          CALL ADVANCE(1);
+	MOVL	#1,PARSE_SUM.$T5(FP)
+	PUSHAB	PARSE_SUM.$T5(FP)
+	CALLS	#1,G^ADVANCE
+;  621          RIGHT = PARSE_TERM();
+	CALLS	#0,G^PARSE_TERM
+	MOVQ	R0,PARSE_SUM.$T7(FP)	; the function's value
+	MOVL	PARSE_SUM.$T7(FP),PARSE_SUM.RIGHT(FP)
+;  622          P = OPERATION2(OP, COLUMN, P, RIGHT);
+	PUSHAB	PARSE_SUM.RIGHT(FP)
+	PUSHAB	PARSE_SUM.P(FP)
+	PUSHAB	PARSE_SUM.COLUMN(FP)
+	PUSHAB	PARSE_SUM.OP(FP)
+	CALLS	#4,G^OPERATION2
+	MOVQ	R0,PARSE_SUM.$T4(FP)	; the function's value
+	MOVL	PARSE_SUM.$T4(FP),PARSE_SUM.P(FP)
+;  623      END;
+PARSE_SUM.$1:				; DO WHILE's test
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_SUM.$T1(FP)	; the function's value
+	BBS	#0,PARSE_SUM.$T1(FP),PARSE_SUM.$10
+	BRW	PARSE_SUM.$7
+PARSE_SUM.$10:
+PARSE_SUM.$6:				; after the DO
+;  624      RETURN(P);
+	MOVL	PARSE_SUM.P(FP),R0
+	RET
+
+; Storage map for PARSE_TERM, an external procedure: a frame of 180 bytes below FP
+;   P        POINTER                                  -4(FP)    PARSE_TERM.P
+;   RIGHT    POINTER                                  -8(FP)    PARSE_TERM.RIGHT
+;   COLUMN   FIXED BINARY(31)                         -12(FP)   PARSE_TERM.COLUMN
+;   OP       FIXED BINARY(31)                         -16(FP)   PARSE_TERM.OP
+;   $RESULT  the function's value, returned in R0:R1  -24(FP)   PARSE_TERM.$$RESULT
+;   $T1      a function's value, from R0:R1           -32(FP)   PARSE_TERM.$T1
+;   $T2      a string's length                        -36(FP)   PARSE_TERM.$T2
+;   $T3      a VARYING dummy argument                 -40(FP)   PARSE_TERM.$T3
+;   $D1      a VARYING dummy argument's descriptor    -48(FP)   PARSE_TERM.$D1
+;   $T4      a function's value, from R0:R1           -56(FP)   PARSE_TERM.$T4
+;   $T5      a string's length                        -60(FP)   PARSE_TERM.$T5
+;   $T6      a VARYING dummy argument                 -64(FP)   PARSE_TERM.$T6
+;   $D2      a VARYING dummy argument's descriptor    -72(FP)   PARSE_TERM.$D2
+;   $T7      a function's value, from R0:R1           -80(FP)   PARSE_TERM.$T7
+;   $T8      a string's length                        -84(FP)   PARSE_TERM.$T8
+;   $T9      a VARYING dummy argument                 -92(FP)   PARSE_TERM.$T9
+;   $D3      a VARYING dummy argument's descriptor    -100(FP)  PARSE_TERM.$D3
+;   $T10     a function's value, from R0:R1           -108(FP)  PARSE_TERM.$T10
+;   $T11     a string's length                        -112(FP)  PARSE_TERM.$T11
+;   $T12     a VARYING dummy argument                 -116(FP)  PARSE_TERM.$T12
+;   $D4      a VARYING dummy argument's descriptor    -124(FP)  PARSE_TERM.$D4
+;   $T13     a function's value, from R0:R1           -132(FP)  PARSE_TERM.$T13
+;   $T14     a string's length                        -136(FP)  PARSE_TERM.$T14
+;   $T15     a VARYING dummy argument                 -140(FP)  PARSE_TERM.$T15
+;   $D5      a VARYING dummy argument's descriptor    -148(FP)  PARSE_TERM.$D5
+;   $T16     a function's value, from R0:R1           -156(FP)  PARSE_TERM.$T16
+;   $T17     a string's length                        -160(FP)  PARSE_TERM.$T17
+;   $T18     a VARYING dummy argument                 -164(FP)  PARSE_TERM.$T18
+;   $D6      a VARYING dummy argument's descriptor    -172(FP)  PARSE_TERM.$D6
+;   $T19     a function's value, from R0:R1           -180(FP)  PARSE_TERM.$T19
+;
+PARSE_TERM.P = -4			; P, POINTER
+PARSE_TERM.RIGHT = -8			; RIGHT, POINTER
+PARSE_TERM.COLUMN = -12			; COLUMN, FIXED BINARY(31)
+PARSE_TERM.OP = -16			; OP, FIXED BINARY(31)
+PARSE_TERM.$$RESULT = -24		; $RESULT, the function's value, returned in R0:R1
+PARSE_TERM.$T1 = -32			; $T1, a function's value, from R0:R1
+PARSE_TERM.$T2 = -36			; $T2, a string's length
+PARSE_TERM.$T3 = -40			; $T3, a VARYING dummy argument
+PARSE_TERM.$D1 = -48			; $D1, a VARYING dummy argument's descriptor
+PARSE_TERM.$T4 = -56			; $T4, a function's value, from R0:R1
+PARSE_TERM.$T5 = -60			; $T5, a string's length
+PARSE_TERM.$T6 = -64			; $T6, a VARYING dummy argument
+PARSE_TERM.$D2 = -72			; $D2, a VARYING dummy argument's descriptor
+PARSE_TERM.$T7 = -80			; $T7, a function's value, from R0:R1
+PARSE_TERM.$T8 = -84			; $T8, a string's length
+PARSE_TERM.$T9 = -92			; $T9, a VARYING dummy argument
+PARSE_TERM.$D3 = -100			; $D3, a VARYING dummy argument's descriptor
+PARSE_TERM.$T10 = -108			; $T10, a function's value, from R0:R1
+PARSE_TERM.$T11 = -112			; $T11, a string's length
+PARSE_TERM.$T12 = -116			; $T12, a VARYING dummy argument
+PARSE_TERM.$D4 = -124			; $D4, a VARYING dummy argument's descriptor
+PARSE_TERM.$T13 = -132			; $T13, a function's value, from R0:R1
+PARSE_TERM.$T14 = -136			; $T14, a string's length
+PARSE_TERM.$T15 = -140			; $T15, a VARYING dummy argument
+PARSE_TERM.$D5 = -148			; $D5, a VARYING dummy argument's descriptor
+PARSE_TERM.$T16 = -156			; $T16, a function's value, from R0:R1
+PARSE_TERM.$T17 = -160			; $T17, a string's length
+PARSE_TERM.$T18 = -164			; $T18, a VARYING dummy argument
+PARSE_TERM.$D6 = -172			; $D6, a VARYING dummy argument's descriptor
+PARSE_TERM.$T19 = -180			; $T19, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_TERM.$K2:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_TERM.$K5:				; a descriptor's prototype
+	.WORD	3			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_TERM.$K7:				; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_TERM.$K1:				; '*'
+	.ASCII	/*/
+PARSE_TERM.$K3:				; '/'
+	.ASCII	"/"
+PARSE_TERM.$K4:				; 'mod'
+	.ASCII	/mod/
+PARSE_TERM.$K6:				; '.*'
+	.ASCII	/.*/
+PARSE_TERM.$K8:				; './'
+	.ASCII	"./"
+PARSE_TERM.$K9:				; '\'
+	.ASCII	/\/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  625  END PARSE_SUM;
+;  626
+;  627  PARSE_TERM: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_TERM,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#180,SP			; the frame
+;  628      DECLARE (P, RIGHT) POINTER, (COLUMN, OP) FIXED BINARY(31);
+;  629
+;  630      P = PARSE_UNARY();
+	CALLS	#0,G^PARSE_UNARY
+	MOVQ	R0,PARSE_TERM.$T1(FP)	; the function's value
+	MOVL	PARSE_TERM.$T1(FP),PARSE_TERM.P(FP)
+;  631  FACTORS:
+;  632      DO WHILE (^FAILED());
+;  631=
+	BRW	PARSE_TERM.$1
+PARSE_TERM.$15:				; FACTORS's body
+;  633          IF IS_OPERATOR('*') THEN OP = OP_MUL;
+	MOVL	#1,PARSE_TERM.$T2(FP)
+	CVTLW	PARSE_TERM.$T2(FP),PARSE_TERM.$T3(FP)
+	MOVC3	PARSE_TERM.$T2(FP),PARSE_TERM.$K1,PARSE_TERM.$T3+2(FP)
+	MOVQ	PARSE_TERM.$K2,PARSE_TERM.$D1(FP)
+	MOVAB	PARSE_TERM.$T3(FP),PARSE_TERM.$D1+4(FP)
+	CVTLW	PARSE_TERM.$T2(FP),PARSE_TERM.$D1(FP)
+	PUSHAB	PARSE_TERM.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_TERM.$T4(FP)	; the function's value
+	BBC	#0,PARSE_TERM.$T4(FP),PARSE_TERM.$2
+	MOVL	#3,PARSE_TERM.OP(FP)
+	BRW	PARSE_TERM.$3
+PARSE_TERM.$2:				; IF's ELSE
+;  634          ELSE IF IS_OPERATOR('/') THEN OP = OP_DIV;
+	MOVL	#1,PARSE_TERM.$T5(FP)
+	CVTLW	PARSE_TERM.$T5(FP),PARSE_TERM.$T6(FP)
+	MOVC3	PARSE_TERM.$T5(FP),PARSE_TERM.$K3,PARSE_TERM.$T6+2(FP)
+	MOVQ	PARSE_TERM.$K2,PARSE_TERM.$D2(FP)
+	MOVAB	PARSE_TERM.$T6(FP),PARSE_TERM.$D2+4(FP)
+	CVTLW	PARSE_TERM.$T5(FP),PARSE_TERM.$D2(FP)
+	PUSHAB	PARSE_TERM.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_TERM.$T7(FP)	; the function's value
+	BBC	#0,PARSE_TERM.$T7(FP),PARSE_TERM.$4
+	MOVL	#4,PARSE_TERM.OP(FP)
+	BRW	PARSE_TERM.$5
+PARSE_TERM.$4:				; IF's ELSE
+;  635          ELSE IF IS_WORD('mod') THEN OP = OP_MOD;
+	MOVL	#3,PARSE_TERM.$T8(FP)
+	CVTLW	PARSE_TERM.$T8(FP),PARSE_TERM.$T9(FP)
+	MOVC3	PARSE_TERM.$T8(FP),PARSE_TERM.$K4,PARSE_TERM.$T9+2(FP)
+	MOVQ	PARSE_TERM.$K5,PARSE_TERM.$D3(FP)
+	MOVAB	PARSE_TERM.$T9(FP),PARSE_TERM.$D3+4(FP)
+	CVTLW	PARSE_TERM.$T8(FP),PARSE_TERM.$D3(FP)
+	PUSHAB	PARSE_TERM.$D3(FP)
+	CALLS	#1,G^IS_WORD
+	MOVQ	R0,PARSE_TERM.$T10(FP)	; the function's value
+	BBC	#0,PARSE_TERM.$T10(FP),PARSE_TERM.$6
+	MOVL	#5,PARSE_TERM.OP(FP)
+	BRW	PARSE_TERM.$7
+PARSE_TERM.$6:				; IF's ELSE
+;  636          ELSE IF IS_OPERATOR('.*') THEN OP = OP_EMUL;
+	MOVL	#2,PARSE_TERM.$T11(FP)
+	CVTLW	PARSE_TERM.$T11(FP),PARSE_TERM.$T12(FP)
+	MOVC3	PARSE_TERM.$T11(FP),PARSE_TERM.$K6,PARSE_TERM.$T12+2(FP)
+	MOVQ	PARSE_TERM.$K7,PARSE_TERM.$D4(FP)
+	MOVAB	PARSE_TERM.$T12(FP),PARSE_TERM.$D4+4(FP)
+	CVTLW	PARSE_TERM.$T11(FP),PARSE_TERM.$D4(FP)
+	PUSHAB	PARSE_TERM.$D4(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_TERM.$T13(FP)	; the function's value
+	BBC	#0,PARSE_TERM.$T13(FP),PARSE_TERM.$8
+	MOVL	#13,PARSE_TERM.OP(FP)
+	BRW	PARSE_TERM.$9
+PARSE_TERM.$8:				; IF's ELSE
+;  637          ELSE IF IS_OPERATOR('./') THEN OP = OP_EDIV;
+	MOVL	#2,PARSE_TERM.$T14(FP)
+	CVTLW	PARSE_TERM.$T14(FP),PARSE_TERM.$T15(FP)
+	MOVC3	PARSE_TERM.$T14(FP),PARSE_TERM.$K8,PARSE_TERM.$T15+2(FP)
+	MOVQ	PARSE_TERM.$K7,PARSE_TERM.$D5(FP)
+	MOVAB	PARSE_TERM.$T15(FP),PARSE_TERM.$D5+4(FP)
+	CVTLW	PARSE_TERM.$T14(FP),PARSE_TERM.$D5(FP)
+	PUSHAB	PARSE_TERM.$D5(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_TERM.$T16(FP)	; the function's value
+	BBC	#0,PARSE_TERM.$T16(FP),PARSE_TERM.$10
+	MOVL	#14,PARSE_TERM.OP(FP)
+	BRB	PARSE_TERM.$11
+PARSE_TERM.$10:				; IF's ELSE
+;  638          ELSE IF IS_OPERATOR('\') THEN OP = OP_SOLVE;
+	MOVL	#1,PARSE_TERM.$T17(FP)
+	CVTLW	PARSE_TERM.$T17(FP),PARSE_TERM.$T18(FP)
+	MOVC3	PARSE_TERM.$T17(FP),PARSE_TERM.$K9,PARSE_TERM.$T18+2(FP)
+	MOVQ	PARSE_TERM.$K2,PARSE_TERM.$D6(FP)
+	MOVAB	PARSE_TERM.$T18(FP),PARSE_TERM.$D6+4(FP)
+	CVTLW	PARSE_TERM.$T17(FP),PARSE_TERM.$D6(FP)
+	PUSHAB	PARSE_TERM.$D6(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_TERM.$T19(FP)	; the function's value
+	BBC	#0,PARSE_TERM.$T19(FP),PARSE_TERM.$14
+	MOVL	#16,PARSE_TERM.OP(FP)
+;  639          ELSE LEAVE FACTORS;
+PARSE_TERM.$11:				; after the IF
+PARSE_TERM.$9:				; after the IF
+PARSE_TERM.$7:				; after the IF
+PARSE_TERM.$5:				; after the IF
+PARSE_TERM.$3:				; after the IF
+;  640          COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_TERM.COLUMN(FP)
+;  641          CALL ADVANCE(1);
+	MOVL	#1,PARSE_TERM.$T17(FP)
+	PUSHAB	PARSE_TERM.$T17(FP)
+	CALLS	#1,G^ADVANCE
+;  642          RIGHT = PARSE_UNARY();
+	CALLS	#0,G^PARSE_UNARY
+	MOVQ	R0,PARSE_TERM.$T19(FP)	; the function's value
+	MOVL	PARSE_TERM.$T19(FP),PARSE_TERM.RIGHT(FP)
+;  643          P = OPERATION2(OP, COLUMN, P, RIGHT);
+	PUSHAB	PARSE_TERM.RIGHT(FP)
+	PUSHAB	PARSE_TERM.P(FP)
+	PUSHAB	PARSE_TERM.COLUMN(FP)
+	PUSHAB	PARSE_TERM.OP(FP)
+	CALLS	#4,G^OPERATION2
+	MOVQ	R0,PARSE_TERM.$T16(FP)	; the function's value
+	MOVL	PARSE_TERM.$T16(FP),PARSE_TERM.P(FP)
+;  644      END;
+PARSE_TERM.$1:				; DO WHILE's test
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_TERM.$T1(FP)	; the function's value
+	BBS	#0,PARSE_TERM.$T1(FP),PARSE_TERM.$22
+	BRW	PARSE_TERM.$15
+PARSE_TERM.$22:
+PARSE_TERM.$14:				; after the DO
+;  645      RETURN(P);
+	MOVL	PARSE_TERM.P(FP),R0
+	RET
+
+; Storage map for PARSE_UNARY, an external procedure: a frame of 96 bytes below FP
+;   P        POINTER                                  -4(FP)   PARSE_UNARY.P
+;   OPERAND  POINTER                                  -8(FP)   PARSE_UNARY.OPERAND
+;   COLUMN   FIXED BINARY(31)                         -12(FP)  PARSE_UNARY.COLUMN
+;   OP       FIXED BINARY(31)                         -16(FP)  PARSE_UNARY.OP
+;   $RESULT  the function's value, returned in R0:R1  -24(FP)  PARSE_UNARY.$$RESULT
+;   $T1      a dummy argument                         -28(FP)  PARSE_UNARY.$T1
+;   $T2      a VARYING dummy argument                 -32(FP)  PARSE_UNARY.$T2
+;   $D1      a VARYING dummy argument's descriptor    -40(FP)  PARSE_UNARY.$D1
+;   $T3      a function's value, from R0:R1           -48(FP)  PARSE_UNARY.$T3
+;   $T4      a string's length                        -52(FP)  PARSE_UNARY.$T4
+;   $T5      a VARYING dummy argument                 -56(FP)  PARSE_UNARY.$T5
+;   $D2      a VARYING dummy argument's descriptor    -64(FP)  PARSE_UNARY.$D2
+;   $T6      a function's value, from R0:R1           -72(FP)  PARSE_UNARY.$T6
+;   $T7      a string's length                        -76(FP)  PARSE_UNARY.$T7
+;   $T8      a VARYING dummy argument                 -80(FP)  PARSE_UNARY.$T8
+;   $D3      a VARYING dummy argument's descriptor    -88(FP)  PARSE_UNARY.$D3
+;   $T9      a function's value, from R0:R1           -96(FP)  PARSE_UNARY.$T9
+;
+PARSE_UNARY.P = -4			; P, POINTER
+PARSE_UNARY.OPERAND = -8		; OPERAND, POINTER
+PARSE_UNARY.COLUMN = -12		; COLUMN, FIXED BINARY(31)
+PARSE_UNARY.OP = -16			; OP, FIXED BINARY(31)
+PARSE_UNARY.$$RESULT = -24		; $RESULT, the function's value, returned in R0:R1
+PARSE_UNARY.$T1 = -28			; $T1, a dummy argument
+PARSE_UNARY.$T2 = -32			; $T2, a VARYING dummy argument
+PARSE_UNARY.$D1 = -40			; $D1, a VARYING dummy argument's descriptor
+PARSE_UNARY.$T3 = -48			; $T3, a function's value, from R0:R1
+PARSE_UNARY.$T4 = -52			; $T4, a string's length
+PARSE_UNARY.$T5 = -56			; $T5, a VARYING dummy argument
+PARSE_UNARY.$D2 = -64			; $D2, a VARYING dummy argument's descriptor
+PARSE_UNARY.$T6 = -72			; $T6, a function's value, from R0:R1
+PARSE_UNARY.$T7 = -76			; $T7, a string's length
+PARSE_UNARY.$T8 = -80			; $T8, a VARYING dummy argument
+PARSE_UNARY.$D3 = -88			; $D3, a VARYING dummy argument's descriptor
+PARSE_UNARY.$T9 = -96			; $T9, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_UNARY.$K2:			; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_UNARY.$K1:			; '-'
+	.ASCII	/-/
+PARSE_UNARY.$K3:			; '+'
+	.ASCII	/+/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  646  END PARSE_TERM;
+;  647
+;  648  /* PARSE_UNARY is where the parser counts how deeply it has gone: every
+;  649     parenthesis and every sign passes through here. */
+;  650  PARSE_UNARY: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_UNARY,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#96,SP			; the frame
+;  651      DECLARE (P, OPERAND) POINTER, (COLUMN, OP) FIXED BINARY(31);
+;  652
+;  653      P = NULL();
+	CLRL	PARSE_UNARY.P(FP)
+;  654      DEPTH = DEPTH + 1;
+	INCL	$$FILE.DEPTH
+;  655      IF DEPTH > DEPTH_LIMIT THEN
+;  656          CALL FAIL(E_TOODEEP, TOKENS(POS).COLUMN);
+;  655=
+	CMPL	$$FILE.DEPTH,#100
+	BLEQ	PARSE_UNARY.$1
+;  656=
+	MOVL	#13,PARSE_UNARY.$T1(FP)
+	MULL3	$$FILE.POS,#50,R0
+	PUSHAB	$$FILE.TOKENS-46[R0]
+	PUSHAB	PARSE_UNARY.$T1(FP)
+	CALLS	#2,G^FAIL
+	BRW	PARSE_UNARY.$2
+PARSE_UNARY.$1:				; IF's ELSE
+;  657      ELSE IF IS_OPERATOR('-') | IS_OPERATOR('+') THEN DO;
+	MOVL	#1,PARSE_UNARY.$T1(FP)
+	CVTLW	PARSE_UNARY.$T1(FP),PARSE_UNARY.$T2(FP)
+	MOVC3	PARSE_UNARY.$T1(FP),PARSE_UNARY.$K1,PARSE_UNARY.$T2+2(FP)
+	MOVQ	PARSE_UNARY.$K2,PARSE_UNARY.$D1(FP)
+	MOVAB	PARSE_UNARY.$T2(FP),PARSE_UNARY.$D1+4(FP)
+	CVTLW	PARSE_UNARY.$T1(FP),PARSE_UNARY.$D1(FP)
+	PUSHAB	PARSE_UNARY.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_UNARY.$T3(FP)	; the function's value
+	BBS	#0,PARSE_UNARY.$T3(FP),PARSE_UNARY.$7
+	MOVL	#1,PARSE_UNARY.$T4(FP)
+	CVTLW	PARSE_UNARY.$T4(FP),PARSE_UNARY.$T5(FP)
+	MOVC3	PARSE_UNARY.$T4(FP),PARSE_UNARY.$K3,PARSE_UNARY.$T5+2(FP)
+	MOVQ	PARSE_UNARY.$K2,PARSE_UNARY.$D2(FP)
+	MOVAB	PARSE_UNARY.$T5(FP),PARSE_UNARY.$D2+4(FP)
+	CVTLW	PARSE_UNARY.$T4(FP),PARSE_UNARY.$D2(FP)
+	PUSHAB	PARSE_UNARY.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_UNARY.$T6(FP)	; the function's value
+	BBS	#0,PARSE_UNARY.$T6(FP),PARSE_UNARY.$9
+	BRW	PARSE_UNARY.$3
+PARSE_UNARY.$9:
+PARSE_UNARY.$7:
+;  658          OP = OP_NEG;
+	MOVL	#7,PARSE_UNARY.OP(FP)
+;  659          IF IS_OPERATOR('+') THEN OP = OP_PLUS;
+	MOVL	#1,PARSE_UNARY.$T7(FP)
+	CVTLW	PARSE_UNARY.$T7(FP),PARSE_UNARY.$T8(FP)
+	MOVC3	PARSE_UNARY.$T7(FP),PARSE_UNARY.$K3,PARSE_UNARY.$T8+2(FP)
+	MOVQ	PARSE_UNARY.$K2,PARSE_UNARY.$D3(FP)
+	MOVAB	PARSE_UNARY.$T8(FP),PARSE_UNARY.$D3+4(FP)
+	CVTLW	PARSE_UNARY.$T7(FP),PARSE_UNARY.$D3(FP)
+	PUSHAB	PARSE_UNARY.$D3(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_UNARY.$T9(FP)	; the function's value
+	BBC	#0,PARSE_UNARY.$T9(FP),PARSE_UNARY.$4
+	MOVL	#8,PARSE_UNARY.OP(FP)
+PARSE_UNARY.$4:				; after the IF
+;  660          COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_UNARY.COLUMN(FP)
+;  661          CALL ADVANCE(1);
+	MOVL	#1,PARSE_UNARY.$T7(FP)
+	PUSHAB	PARSE_UNARY.$T7(FP)
+	CALLS	#1,G^ADVANCE
+;  662          OPERAND = PARSE_UNARY();
+	CALLS	#0,G^PARSE_UNARY
+	MOVQ	R0,PARSE_UNARY.$T9(FP)	; the function's value
+	MOVL	PARSE_UNARY.$T9(FP),PARSE_UNARY.OPERAND(FP)
+;  663          P = OPERATION(OP, COLUMN, OPERAND);
+	PUSHAB	PARSE_UNARY.OPERAND(FP)
+	PUSHAB	PARSE_UNARY.COLUMN(FP)
+	PUSHAB	PARSE_UNARY.OP(FP)
+	CALLS	#3,G^OPERATION
+	MOVQ	R0,PARSE_UNARY.$T9(FP)	; the function's value
+	MOVL	PARSE_UNARY.$T9(FP),PARSE_UNARY.P(FP)
+;  664      END;
+	BRB	PARSE_UNARY.$5
+PARSE_UNARY.$3:				; IF's ELSE
+;  665      ELSE
+;  666          P = PARSE_POWER();
+	CALLS	#0,G^PARSE_POWER
+	MOVQ	R0,PARSE_UNARY.$T9(FP)	; the function's value
+	MOVL	PARSE_UNARY.$T9(FP),PARSE_UNARY.P(FP)
+PARSE_UNARY.$5:				; after the IF
+PARSE_UNARY.$2:				; after the IF
+;  667      DEPTH = DEPTH - 1;
+	DECL	$$FILE.DEPTH
+;  668      RETURN(P);
+	MOVL	PARSE_UNARY.P(FP),R0
+	RET
+
+; Storage map for PARSE_POWER, an external procedure: a frame of 96 bytes below FP
+;   P        POINTER                                  -4(FP)   PARSE_POWER.P
+;   RIGHT    POINTER                                  -8(FP)   PARSE_POWER.RIGHT
+;   COLUMN   FIXED BINARY(31)                         -12(FP)  PARSE_POWER.COLUMN
+;   OP       FIXED BINARY(31)                         -16(FP)  PARSE_POWER.OP
+;   $RESULT  the function's value, returned in R0:R1  -24(FP)  PARSE_POWER.$$RESULT
+;   $T1      a function's value, from R0:R1           -32(FP)  PARSE_POWER.$T1
+;   $T2      a string's length                        -36(FP)  PARSE_POWER.$T2
+;   $T3      a VARYING dummy argument                 -40(FP)  PARSE_POWER.$T3
+;   $D1      a VARYING dummy argument's descriptor    -48(FP)  PARSE_POWER.$D1
+;   $T4      a string's length                        -52(FP)  PARSE_POWER.$T4
+;   $T5      a VARYING dummy argument                 -56(FP)  PARSE_POWER.$T5
+;   $D2      a VARYING dummy argument's descriptor    -64(FP)  PARSE_POWER.$D2
+;   $T6      a function's value, from R0:R1           -72(FP)  PARSE_POWER.$T6
+;   $T7      a string's length                        -76(FP)  PARSE_POWER.$T7
+;   $T8      a VARYING dummy argument                 -80(FP)  PARSE_POWER.$T8
+;   $D3      a VARYING dummy argument's descriptor    -88(FP)  PARSE_POWER.$D3
+;   $T9      a function's value, from R0:R1           -96(FP)  PARSE_POWER.$T9
+;
+PARSE_POWER.P = -4			; P, POINTER
+PARSE_POWER.RIGHT = -8			; RIGHT, POINTER
+PARSE_POWER.COLUMN = -12		; COLUMN, FIXED BINARY(31)
+PARSE_POWER.OP = -16			; OP, FIXED BINARY(31)
+PARSE_POWER.$$RESULT = -24		; $RESULT, the function's value, returned in R0:R1
+PARSE_POWER.$T1 = -32			; $T1, a function's value, from R0:R1
+PARSE_POWER.$T2 = -36			; $T2, a string's length
+PARSE_POWER.$T3 = -40			; $T3, a VARYING dummy argument
+PARSE_POWER.$D1 = -48			; $D1, a VARYING dummy argument's descriptor
+PARSE_POWER.$T4 = -52			; $T4, a string's length
+PARSE_POWER.$T5 = -56			; $T5, a VARYING dummy argument
+PARSE_POWER.$D2 = -64			; $D2, a VARYING dummy argument's descriptor
+PARSE_POWER.$T6 = -72			; $T6, a function's value, from R0:R1
+PARSE_POWER.$T7 = -76			; $T7, a string's length
+PARSE_POWER.$T8 = -80			; $T8, a VARYING dummy argument
+PARSE_POWER.$D3 = -88			; $D3, a VARYING dummy argument's descriptor
+PARSE_POWER.$T9 = -96			; $T9, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_POWER.$K2:			; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_POWER.$K4:			; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_POWER.$K1:			; '^'
+	.ASCII	/^/
+PARSE_POWER.$K3:			; '.^'
+	.ASCII	/.^/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  669  END PARSE_UNARY;
+;  670
+;  671  PARSE_POWER: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_POWER,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#96,SP			; the frame
+;  672      DECLARE (P, RIGHT) POINTER, (COLUMN, OP) FIXED BINARY(31);
+;  673
+;  674      P = PARSE_POSTFIX();
+	CALLS	#0,G^PARSE_POSTFIX
+	MOVQ	R0,PARSE_POWER.$T1(FP)	; the function's value
+	MOVL	PARSE_POWER.$T1(FP),PARSE_POWER.P(FP)
+;  675      IF FAILED() THEN RETURN(P);
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_POWER.$T1(FP)	; the function's value
+	BBC	#0,PARSE_POWER.$T1(FP),PARSE_POWER.$1
+	MOVL	PARSE_POWER.P(FP),R0
+	RET
+PARSE_POWER.$1:				; after the IF
+;  676      IF IS_OPERATOR('^') | IS_OPERATOR('.^') THEN DO;
+	MOVL	#1,PARSE_POWER.$T2(FP)
+	CVTLW	PARSE_POWER.$T2(FP),PARSE_POWER.$T3(FP)
+	MOVC3	PARSE_POWER.$T2(FP),PARSE_POWER.$K1,PARSE_POWER.$T3+2(FP)
+	MOVQ	PARSE_POWER.$K2,PARSE_POWER.$D1(FP)
+	MOVAB	PARSE_POWER.$T3(FP),PARSE_POWER.$D1+4(FP)
+	CVTLW	PARSE_POWER.$T2(FP),PARSE_POWER.$D1(FP)
+	PUSHAB	PARSE_POWER.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_POWER.$T1(FP)	; the function's value
+	BBS	#0,PARSE_POWER.$T1(FP),PARSE_POWER.$5
+	MOVL	#2,PARSE_POWER.$T4(FP)
+	CVTLW	PARSE_POWER.$T4(FP),PARSE_POWER.$T5(FP)
+	MOVC3	PARSE_POWER.$T4(FP),PARSE_POWER.$K3,PARSE_POWER.$T5+2(FP)
+	MOVQ	PARSE_POWER.$K4,PARSE_POWER.$D2(FP)
+	MOVAB	PARSE_POWER.$T5(FP),PARSE_POWER.$D2+4(FP)
+	CVTLW	PARSE_POWER.$T4(FP),PARSE_POWER.$D2(FP)
+	PUSHAB	PARSE_POWER.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_POWER.$T6(FP)	; the function's value
+	BBS	#0,PARSE_POWER.$T6(FP),PARSE_POWER.$7
+	BRW	PARSE_POWER.$2
+PARSE_POWER.$7:
+PARSE_POWER.$5:
+;  677          OP = OP_POWER;
+	MOVL	#6,PARSE_POWER.OP(FP)
+;  678          IF IS_OPERATOR('.^') THEN OP = OP_EPOWER;
+	MOVL	#2,PARSE_POWER.$T7(FP)
+	CVTLW	PARSE_POWER.$T7(FP),PARSE_POWER.$T8(FP)
+	MOVC3	PARSE_POWER.$T7(FP),PARSE_POWER.$K3,PARSE_POWER.$T8+2(FP)
+	MOVQ	PARSE_POWER.$K4,PARSE_POWER.$D3(FP)
+	MOVAB	PARSE_POWER.$T8(FP),PARSE_POWER.$D3+4(FP)
+	CVTLW	PARSE_POWER.$T7(FP),PARSE_POWER.$D3(FP)
+	PUSHAB	PARSE_POWER.$D3(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_POWER.$T9(FP)	; the function's value
+	BBC	#0,PARSE_POWER.$T9(FP),PARSE_POWER.$3
+	MOVL	#15,PARSE_POWER.OP(FP)
+PARSE_POWER.$3:				; after the IF
+;  679          COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_POWER.COLUMN(FP)
+;  680          CALL ADVANCE(1);
+	MOVL	#1,PARSE_POWER.$T7(FP)
+	PUSHAB	PARSE_POWER.$T7(FP)
+	CALLS	#1,G^ADVANCE
+;  681          RIGHT = PARSE_UNARY();
+	CALLS	#0,G^PARSE_UNARY
+	MOVQ	R0,PARSE_POWER.$T9(FP)	; the function's value
+	MOVL	PARSE_POWER.$T9(FP),PARSE_POWER.RIGHT(FP)
+;  682          P = OPERATION2(OP, COLUMN, P, RIGHT);
+	PUSHAB	PARSE_POWER.RIGHT(FP)
+	PUSHAB	PARSE_POWER.P(FP)
+	PUSHAB	PARSE_POWER.COLUMN(FP)
+	PUSHAB	PARSE_POWER.OP(FP)
+	CALLS	#4,G^OPERATION2
+	MOVQ	R0,PARSE_POWER.$T9(FP)	; the function's value
+	MOVL	PARSE_POWER.$T9(FP),PARSE_POWER.P(FP)
+;  683      END;
+PARSE_POWER.$2:				; after the IF
+;  684      RETURN(P);
+	MOVL	PARSE_POWER.P(FP),R0
+	RET
+
+; Storage map for PARSE_POSTFIX, an external procedure: a frame of 96 bytes below FP
+;   P        POINTER                                  -4(FP)   PARSE_POSTFIX.P
+;   OP       FIXED BINARY(31)                         -8(FP)   PARSE_POSTFIX.OP
+;   $RESULT  the function's value, returned in R0:R1  -16(FP)  PARSE_POSTFIX.$$RESULT
+;   $T1      a function's value, from R0:R1           -24(FP)  PARSE_POSTFIX.$T1
+;   $T2      a string's length                        -28(FP)  PARSE_POSTFIX.$T2
+;   $T3      a VARYING dummy argument                 -32(FP)  PARSE_POSTFIX.$T3
+;   $D1      a VARYING dummy argument's descriptor    -40(FP)  PARSE_POSTFIX.$D1
+;   $T4      a function's value, from R0:R1           -48(FP)  PARSE_POSTFIX.$T4
+;   $T5      a string's length                        -52(FP)  PARSE_POSTFIX.$T5
+;   $T6      a VARYING dummy argument                 -56(FP)  PARSE_POSTFIX.$T6
+;   $D2      a VARYING dummy argument's descriptor    -64(FP)  PARSE_POSTFIX.$D2
+;   $T7      a function's value, from R0:R1           -72(FP)  PARSE_POSTFIX.$T7
+;   $T8      a string's length                        -76(FP)  PARSE_POSTFIX.$T8
+;   $T9      a VARYING dummy argument                 -80(FP)  PARSE_POSTFIX.$T9
+;   $D3      a VARYING dummy argument's descriptor    -88(FP)  PARSE_POSTFIX.$D3
+;   $T10     a function's value, from R0:R1           -96(FP)  PARSE_POSTFIX.$T10
+;
+PARSE_POSTFIX.P = -4			; P, POINTER
+PARSE_POSTFIX.OP = -8			; OP, FIXED BINARY(31)
+PARSE_POSTFIX.$$RESULT = -16		; $RESULT, the function's value, returned in R0:R1
+PARSE_POSTFIX.$T1 = -24			; $T1, a function's value, from R0:R1
+PARSE_POSTFIX.$T2 = -28			; $T2, a string's length
+PARSE_POSTFIX.$T3 = -32			; $T3, a VARYING dummy argument
+PARSE_POSTFIX.$D1 = -40			; $D1, a VARYING dummy argument's descriptor
+PARSE_POSTFIX.$T4 = -48			; $T4, a function's value, from R0:R1
+PARSE_POSTFIX.$T5 = -52			; $T5, a string's length
+PARSE_POSTFIX.$T6 = -56			; $T6, a VARYING dummy argument
+PARSE_POSTFIX.$D2 = -64			; $D2, a VARYING dummy argument's descriptor
+PARSE_POSTFIX.$T7 = -72			; $T7, a function's value, from R0:R1
+PARSE_POSTFIX.$T8 = -76			; $T8, a string's length
+PARSE_POSTFIX.$T9 = -80			; $T9, a VARYING dummy argument
+PARSE_POSTFIX.$D3 = -88			; $D3, a VARYING dummy argument's descriptor
+PARSE_POSTFIX.$T10 = -96		; $T10, a function's value, from R0:R1
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_POSTFIX.$K2:			; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_POSTFIX.$K5:			; a descriptor's prototype
+	.WORD	2			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_POSTFIX.$K1:			; '!'
+	.ASCII	/!/
+PARSE_POSTFIX.$K3:			; ''''
+	.ASCII	/'/
+PARSE_POSTFIX.$K4:			; '.'''
+	.ASCII	/.'/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  685  END PARSE_POWER;
+;  686
+;  687  PARSE_POSTFIX: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_POSTFIX,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#96,SP			; the frame
+;  688      DECLARE P POINTER, OP FIXED BINARY(31);
+;  689
+;  690      P = PARSE_PRIMARY();
+	CALLS	#0,G^PARSE_PRIMARY
+	MOVQ	R0,PARSE_POSTFIX.$T1(FP) ; the function's value
+	MOVL	PARSE_POSTFIX.$T1(FP),PARSE_POSTFIX.P(FP)
+;  691  MARKS:
+;  692      DO WHILE (^FAILED());
+;  691=
+	BRW	PARSE_POSTFIX.$1
+PARSE_POSTFIX.$9:			; MARKS's body
+;  693          IF IS_OPERATOR('!') THEN OP = OP_FACTORIAL;
+	MOVL	#1,PARSE_POSTFIX.$T2(FP)
+	CVTLW	PARSE_POSTFIX.$T2(FP),PARSE_POSTFIX.$T3(FP)
+	MOVC3	PARSE_POSTFIX.$T2(FP),PARSE_POSTFIX.$K1,PARSE_POSTFIX.$T3+2(FP)
+	MOVQ	PARSE_POSTFIX.$K2,PARSE_POSTFIX.$D1(FP)
+	MOVAB	PARSE_POSTFIX.$T3(FP),PARSE_POSTFIX.$D1+4(FP)
+	CVTLW	PARSE_POSTFIX.$T2(FP),PARSE_POSTFIX.$D1(FP)
+	PUSHAB	PARSE_POSTFIX.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_POSTFIX.$T4(FP) ; the function's value
+	BBC	#0,PARSE_POSTFIX.$T4(FP),PARSE_POSTFIX.$2
+	MOVL	#12,PARSE_POSTFIX.OP(FP)
+	BRB	PARSE_POSTFIX.$3
+PARSE_POSTFIX.$2:			; IF's ELSE
+;  694          ELSE IF IS_OPERATOR('''') THEN OP = OP_CTRANSPOSE;
+	MOVL	#1,PARSE_POSTFIX.$T5(FP)
+	CVTLW	PARSE_POSTFIX.$T5(FP),PARSE_POSTFIX.$T6(FP)
+	MOVC3	PARSE_POSTFIX.$T5(FP),PARSE_POSTFIX.$K3,PARSE_POSTFIX.$T6+2(FP)
+	MOVQ	PARSE_POSTFIX.$K2,PARSE_POSTFIX.$D2(FP)
+	MOVAB	PARSE_POSTFIX.$T6(FP),PARSE_POSTFIX.$D2+4(FP)
+	CVTLW	PARSE_POSTFIX.$T5(FP),PARSE_POSTFIX.$D2(FP)
+	PUSHAB	PARSE_POSTFIX.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_POSTFIX.$T7(FP) ; the function's value
+	BBC	#0,PARSE_POSTFIX.$T7(FP),PARSE_POSTFIX.$4
+	MOVL	#18,PARSE_POSTFIX.OP(FP)
+	BRB	PARSE_POSTFIX.$5
+PARSE_POSTFIX.$4:			; IF's ELSE
+;  695          ELSE IF IS_OPERATOR('.''') THEN OP = OP_TRANSPOSE;
+	MOVL	#2,PARSE_POSTFIX.$T8(FP)
+	CVTLW	PARSE_POSTFIX.$T8(FP),PARSE_POSTFIX.$T9(FP)
+	MOVC3	PARSE_POSTFIX.$T8(FP),PARSE_POSTFIX.$K4,PARSE_POSTFIX.$T9+2(FP)
+	MOVQ	PARSE_POSTFIX.$K5,PARSE_POSTFIX.$D3(FP)
+	MOVAB	PARSE_POSTFIX.$T9(FP),PARSE_POSTFIX.$D3+4(FP)
+	CVTLW	PARSE_POSTFIX.$T8(FP),PARSE_POSTFIX.$D3(FP)
+	PUSHAB	PARSE_POSTFIX.$D3(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_POSTFIX.$T10(FP) ; the function's value
+	BBC	#0,PARSE_POSTFIX.$T10(FP),PARSE_POSTFIX.$8
+	MOVL	#17,PARSE_POSTFIX.OP(FP)
+;  696          ELSE LEAVE MARKS;
+PARSE_POSTFIX.$5:			; after the IF
+PARSE_POSTFIX.$3:			; after the IF
+;  697          P = OPERATION(OP, TOKENS(POS).COLUMN, P);
+	PUSHAB	PARSE_POSTFIX.P(FP)
+	MULL3	$$FILE.POS,#50,R0
+	PUSHAB	$$FILE.TOKENS-46[R0]
+	PUSHAB	PARSE_POSTFIX.OP(FP)
+	CALLS	#3,G^OPERATION
+	MOVQ	R0,PARSE_POSTFIX.$T10(FP) ; the function's value
+	MOVL	PARSE_POSTFIX.$T10(FP),PARSE_POSTFIX.P(FP)
+;  698          CALL ADVANCE(1);
+	MOVL	#1,PARSE_POSTFIX.$T8(FP)
+	PUSHAB	PARSE_POSTFIX.$T8(FP)
+	CALLS	#1,G^ADVANCE
+;  699      END;
+PARSE_POSTFIX.$1:			; DO WHILE's test
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_POSTFIX.$T1(FP) ; the function's value
+	BBS	#0,PARSE_POSTFIX.$T1(FP),PARSE_POSTFIX.$13
+	BRW	PARSE_POSTFIX.$9
+PARSE_POSTFIX.$13:
+PARSE_POSTFIX.$8:			; after the DO
+;  700      RETURN(P);
+	MOVL	PARSE_POSTFIX.P(FP),R0
+	RET
+
+; Storage map for PARSE_PRIMARY, an external procedure: a frame of 100 bytes below FP
+;   P             POINTER                                  -4(FP)    PARSE_PRIMARY.P
+;   T             structure of 50 bytes                    -56(FP)   PARSE_PRIMARY.T
+;     .KIND       FIXED BINARY(31)                         +0
+;     .COLUMN     FIXED BINARY(31)                         +4
+;     .TEXT       CHARACTER(31) VARYING                    +8
+;     .NUMBER     FLOAT BINARY(53)                         +41
+;     .IMAGINARY  BIT(1)                                   +49
+;   $RESULT       the function's value, returned in R0:R1  -64(FP)   PARSE_PRIMARY.$$RESULT
+;   $T1           a dummy argument                         -68(FP)   PARSE_PRIMARY.$T1
+;   $T2           a function's value, from R0:R1           -76(FP)   PARSE_PRIMARY.$T2
+;   $T3           a VARYING dummy argument                 -80(FP)   PARSE_PRIMARY.$T3
+;   $D1           a VARYING dummy argument's descriptor    -88(FP)   PARSE_PRIMARY.$D1
+;   $T4           a function's value, from R0:R1           -96(FP)   PARSE_PRIMARY.$T4
+;   $T5           a dummy argument                         -100(FP)  PARSE_PRIMARY.$T5
+;
+PARSE_PRIMARY.P = -4			; P, POINTER
+PARSE_PRIMARY.T = -56			; T, structure of 50 bytes
+PARSE_PRIMARY.$$RESULT = -64		; $RESULT, the function's value, returned in R0:R1
+PARSE_PRIMARY.$T1 = -68			; $T1, a dummy argument
+PARSE_PRIMARY.$T2 = -76			; $T2, a function's value, from R0:R1
+PARSE_PRIMARY.$T3 = -80			; $T3, a VARYING dummy argument
+PARSE_PRIMARY.$D1 = -88			; $D1, a VARYING dummy argument's descriptor
+PARSE_PRIMARY.$T4 = -96			; $T4, a function's value, from R0:R1
+PARSE_PRIMARY.$T5 = -100		; $T5, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+PARSE_PRIMARY.$K1:
+	.LONG	^X00000000,^X00000000	; G_floating 0.000000000000000E+00
+PARSE_PRIMARY.$K7:			; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_PRIMARY.$K2:			; 'or'
+	.ASCII	/or/
+PARSE_PRIMARY.$K3:			; 'and'
+	.ASCII	/and/
+PARSE_PRIMARY.$K4:			; 'not'
+	.ASCII	/not/
+PARSE_PRIMARY.$K5:			; 'mod'
+	.ASCII	/mod/
+PARSE_PRIMARY.$K6:			; '('
+	.ASCII	/(/
+PARSE_PRIMARY.$K8:			; '['
+	.ASCII	/[/
+PARSE_PRIMARY.$K9:			; ')'
+	.ASCII	/)/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  701  END PARSE_POSTFIX;
+;  702
+;  703  PARSE_PRIMARY: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_PRIMARY,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#100,SP			; the frame
+;  704      DECLARE P POINTER, 1 T LIKE TOKEN;
+;  705
+;  706      P = NULL();
+	CLRL	PARSE_PRIMARY.P(FP)
+;  707      T = TOKENS(POS);
+	MOVL	$$FILE.POS,R0
+	MULL2	#50,R0
+	MOVC3	#50,$$FILE.TOKENS-50[R0],PARSE_PRIMARY.T(FP)
+;  708
+;  709      SELECT;
+	CMPL	PARSE_PRIMARY.T(FP),#1
+	BNEQ	PARSE_PRIMARY.$2
+;  710          WHEN (T.KIND = T_NUMBER) DO;
+;  711              P = NEW_NODE(N_NUMBER, T.COLUMN);
+	MOVL	#1,PARSE_PRIMARY.$T1(FP)
+	PUSHAB	PARSE_PRIMARY.T+4(FP)
+	PUSHAB	PARSE_PRIMARY.$T1(FP)
+	CALLS	#2,G^NEW_NODE
+	MOVQ	R0,PARSE_PRIMARY.$T2(FP) ; the function's value
+	MOVL	PARSE_PRIMARY.$T2(FP),PARSE_PRIMARY.P(FP)
+;  712              IF T.IMAGINARY THEN CALL COMPLEX_VALUE(0, T.NUMBER, P->NODE.NUMBER);
+	BBC	#0,PARSE_PRIMARY.T+49(FP),PARSE_PRIMARY.$3
+	MOVG	PARSE_PRIMARY.$K1,PARSE_PRIMARY.$T2(FP)
+	MOVL	PARSE_PRIMARY.P(FP),PARSE_PRIMARY.$T1(FP)
+	MOVL	PARSE_PRIMARY.P(FP),R0
+	PUSHAB	45(R0)
+	PUSHAB	PARSE_PRIMARY.T+41(FP)
+	PUSHAB	PARSE_PRIMARY.$T2(FP)
+	CALLS	#3,G^COMPLEX_VALUE
+	BRB	PARSE_PRIMARY.$4
+PARSE_PRIMARY.$3:			; IF's ELSE
+;  713              ELSE CALL REAL_VALUE(T.NUMBER, P->NODE.NUMBER);
+	MOVL	PARSE_PRIMARY.P(FP),PARSE_PRIMARY.$T1(FP)
+	MOVL	PARSE_PRIMARY.P(FP),R0
+	PUSHAB	45(R0)
+	PUSHAB	PARSE_PRIMARY.T+41(FP)
+	CALLS	#2,G^REAL_VALUE
+PARSE_PRIMARY.$4:			; after the IF
+;  714              CALL ADVANCE(1);
+	MOVL	#1,PARSE_PRIMARY.$T1(FP)
+	PUSHAB	PARSE_PRIMARY.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  715          END;
+	BRW	PARSE_PRIMARY.$5
+PARSE_PRIMARY.$2:			; the next WHEN
+	CMPL	PARSE_PRIMARY.T(FP),#2
+	BEQL	PARSE_PRIMARY.$6
+	BRW	PARSE_PRIMARY.$7
+PARSE_PRIMARY.$6:			; WHEN's action
+;  716
+;  717          WHEN (T.KIND = T_NAME) DO;
+;  718              IF T.TEXT = 'or' | T.TEXT = 'and' | T.TEXT = 'not' | T.TEXT = 'mod' THEN DO;
+	CMPC5	PARSE_PRIMARY.T+8(FP),PARSE_PRIMARY.T+10(FP),#^A/ /,#2,PARSE_PRIMARY.$K2
+	BEQL	PARSE_PRIMARY.$20
+	CMPC5	PARSE_PRIMARY.T+8(FP),PARSE_PRIMARY.T+10(FP),#^A/ /,#3,PARSE_PRIMARY.$K3
+	BEQL	PARSE_PRIMARY.$20
+	CMPC5	PARSE_PRIMARY.T+8(FP),PARSE_PRIMARY.T+10(FP),#^A/ /,#3,PARSE_PRIMARY.$K4
+	BEQL	PARSE_PRIMARY.$20
+	CMPC5	PARSE_PRIMARY.T+8(FP),PARSE_PRIMARY.T+10(FP),#^A/ /,#3,PARSE_PRIMARY.$K5
+	BNEQ	PARSE_PRIMARY.$8
+PARSE_PRIMARY.$20:
+;  719                  CALL FAIL(E_OPERAND, T.COLUMN);
+	MOVL	#3,PARSE_PRIMARY.$T1(FP)
+	PUSHAB	PARSE_PRIMARY.T+4(FP)
+	PUSHAB	PARSE_PRIMARY.$T1(FP)
+	CALLS	#2,G^FAIL
+;  720                  RETURN(NULL());
+	CLRL	R0
+	RET
+PARSE_PRIMARY.$8:			; after the IF
+;  721              END;
+;  722              CALL ADVANCE(1);
+	MOVL	#1,PARSE_PRIMARY.$T1(FP)
+	PUSHAB	PARSE_PRIMARY.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  723              IF IS_OPERATOR('(') THEN
+;  724                  P = PARSE_CALL(T);
+;  723=
+	MOVL	#1,PARSE_PRIMARY.$T1(FP)
+	CVTLW	PARSE_PRIMARY.$T1(FP),PARSE_PRIMARY.$T3(FP)
+	MOVC3	PARSE_PRIMARY.$T1(FP),PARSE_PRIMARY.$K6,PARSE_PRIMARY.$T3+2(FP)
+	MOVQ	PARSE_PRIMARY.$K7,PARSE_PRIMARY.$D1(FP)
+	MOVAB	PARSE_PRIMARY.$T3(FP),PARSE_PRIMARY.$D1+4(FP)
+	CVTLW	PARSE_PRIMARY.$T1(FP),PARSE_PRIMARY.$D1(FP)
+	PUSHAB	PARSE_PRIMARY.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_PRIMARY.$T2(FP) ; the function's value
+	BBC	#0,PARSE_PRIMARY.$T2(FP),PARSE_PRIMARY.$9
+;  724=
+	PUSHAB	PARSE_PRIMARY.T(FP)
+	CALLS	#1,G^PARSE_CALL
+	MOVQ	R0,PARSE_PRIMARY.$T4(FP) ; the function's value
+	MOVL	PARSE_PRIMARY.$T4(FP),PARSE_PRIMARY.P(FP)
+	BRW	PARSE_PRIMARY.$5
+PARSE_PRIMARY.$9:			; IF's ELSE
+;  725              ELSE DO;
+;  726                  P = NEW_NODE(N_NAME, T.COLUMN);
+	MOVL	#2,PARSE_PRIMARY.$T5(FP)
+	PUSHAB	PARSE_PRIMARY.T+4(FP)
+	PUSHAB	PARSE_PRIMARY.$T5(FP)
+	CALLS	#2,G^NEW_NODE
+	MOVQ	R0,PARSE_PRIMARY.$T4(FP) ; the function's value
+	MOVL	PARSE_PRIMARY.$T4(FP),PARSE_PRIMARY.P(FP)
+;  727                  P->NODE.NAME = T.TEXT;
+	MOVL	PARSE_PRIMARY.$T4(FP),PARSE_PRIMARY.$T5(FP)
+	MOVL	PARSE_PRIMARY.$T4(FP),R0
+	MOVC3	PARSE_PRIMARY.T+8(FP),PARSE_PRIMARY.T+10(FP),14(R0)
+	MOVL	PARSE_PRIMARY.$T5(FP),R0
+	MOVW	PARSE_PRIMARY.T+8(FP),12(R0)
+;  728              END;
+;  729          END;
+	BRW	PARSE_PRIMARY.$5
+PARSE_PRIMARY.$7:			; the next WHEN
+	CMPL	PARSE_PRIMARY.T(FP),#3
+	BEQL	PARSE_PRIMARY.$11
+	BRW	PARSE_PRIMARY.$12
+PARSE_PRIMARY.$11:			; WHEN's action
+;  730
+;  731          WHEN (T.KIND = T_OPERATOR) DO;
+;  732              IF T.TEXT = '[' THEN RETURN(PARSE_MATRIX());
+	CMPC5	PARSE_PRIMARY.T+8(FP),PARSE_PRIMARY.T+10(FP),#^A/ /,#1,PARSE_PRIMARY.$K8
+	BNEQ	PARSE_PRIMARY.$13
+	CALLS	#0,G^PARSE_MATRIX
+	MOVQ	R0,PARSE_PRIMARY.$T4(FP) ; the function's value
+	MOVL	PARSE_PRIMARY.$T4(FP),R0
+	RET
+PARSE_PRIMARY.$13:			; after the IF
+;  733              IF T.TEXT ^= '(' THEN DO;
+	CMPC5	PARSE_PRIMARY.T+8(FP),PARSE_PRIMARY.T+10(FP),#^A/ /,#1,PARSE_PRIMARY.$K6
+	BEQL	PARSE_PRIMARY.$14
+;  734                  CALL FAIL(E_OPERAND, T.COLUMN);
+	MOVL	#3,PARSE_PRIMARY.$T5(FP)
+	PUSHAB	PARSE_PRIMARY.T+4(FP)
+	PUSHAB	PARSE_PRIMARY.$T5(FP)
+	CALLS	#2,G^FAIL
+;  735                  RETURN(NULL());
+	CLRL	R0
+	RET
+PARSE_PRIMARY.$14:			; after the IF
+;  736              END;
+;  737              CALL ADVANCE(1);
+	MOVL	#1,PARSE_PRIMARY.$T1(FP)
+	PUSHAB	PARSE_PRIMARY.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  738              P = PARSE_OR();
+	CALLS	#0,G^PARSE_OR
+	MOVQ	R0,PARSE_PRIMARY.$T2(FP) ; the function's value
+	MOVL	PARSE_PRIMARY.$T2(FP),PARSE_PRIMARY.P(FP)
+;  739              IF FAILED() THEN RETURN(P);
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_PRIMARY.$T4(FP) ; the function's value
+	BBC	#0,PARSE_PRIMARY.$T4(FP),PARSE_PRIMARY.$15
+	MOVL	PARSE_PRIMARY.P(FP),R0
+	RET
+PARSE_PRIMARY.$15:			; after the IF
+;  740              IF ^IS_OPERATOR(')') THEN DO;
+	MOVL	#1,PARSE_PRIMARY.$T5(FP)
+	CVTLW	PARSE_PRIMARY.$T5(FP),PARSE_PRIMARY.$T3(FP)
+	MOVC3	PARSE_PRIMARY.$T5(FP),PARSE_PRIMARY.$K9,PARSE_PRIMARY.$T3+2(FP)
+	MOVQ	PARSE_PRIMARY.$K7,PARSE_PRIMARY.$D1(FP)
+	MOVAB	PARSE_PRIMARY.$T3(FP),PARSE_PRIMARY.$D1+4(FP)
+	CVTLW	PARSE_PRIMARY.$T5(FP),PARSE_PRIMARY.$D1(FP)
+	PUSHAB	PARSE_PRIMARY.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_PRIMARY.$T2(FP) ; the function's value
+	BBS	#0,PARSE_PRIMARY.$T2(FP),PARSE_PRIMARY.$16
+;  741                  CALL FAIL(E_RPAREN, TOKENS(POS).COLUMN);
+	MOVL	#4,PARSE_PRIMARY.$T1(FP)
+	MULL3	$$FILE.POS,#50,R0
+	PUSHAB	$$FILE.TOKENS-46[R0]
+	PUSHAB	PARSE_PRIMARY.$T1(FP)
+	CALLS	#2,G^FAIL
+;  742                  CALL FREE_TREE(P);
+	PUSHAB	PARSE_PRIMARY.P(FP)
+	CALLS	#1,G^FREE_TREE
+;  743                  RETURN(NULL());
+	CLRL	R0
+	RET
+PARSE_PRIMARY.$16:			; after the IF
+;  744              END;
+;  745              CALL ADVANCE(1);
+	MOVL	#1,PARSE_PRIMARY.$T1(FP)
+	PUSHAB	PARSE_PRIMARY.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  746          END;
+	BRB	PARSE_PRIMARY.$5
+PARSE_PRIMARY.$12:			; the next WHEN
+;  747
+;  748          OTHERWISE CALL FAIL(E_OPERAND, T.COLUMN);
+	MOVL	#3,PARSE_PRIMARY.$T5(FP)
+	PUSHAB	PARSE_PRIMARY.T+4(FP)
+	PUSHAB	PARSE_PRIMARY.$T5(FP)
+	CALLS	#2,G^FAIL
+PARSE_PRIMARY.$5:			; after the SELECT
+;  749      END;
+;  750      RETURN(P);
+	MOVL	PARSE_PRIMARY.P(FP),R0
+	RET
+
+; Storage map for PARSE_CALL, an external procedure: a frame of 52 bytes below FP
+;   P         POINTER                                  -4(FP)   PARSE_CALL.P
+;   ARGUMENT  POINTER                                  -8(FP)   PARSE_CALL.ARGUMENT
+;   LAST      POINTER                                  -12(FP)  PARSE_CALL.LAST
+;   $RESULT   the function's value, returned in R0:R1  -20(FP)  PARSE_CALL.$$RESULT
+;   $T1       a dummy argument                         -28(FP)  PARSE_CALL.$T1
+;   $T2       a function's value, from R0:R1           -36(FP)  PARSE_CALL.$T2
+;   $T3       a VARYING dummy argument                 -40(FP)  PARSE_CALL.$T3
+;   $D1       a VARYING dummy argument's descriptor    -48(FP)  PARSE_CALL.$D1
+;   $T4       a dummy argument                         -52(FP)  PARSE_CALL.$T4
+;   LAST      POINTER, kept in a register              R6
+;   ARGUMENT  POINTER, kept in a register              R7
+;
+PARSE_CALL.P = -4			; P, POINTER
+PARSE_CALL.ARGUMENT = -8		; ARGUMENT, POINTER
+PARSE_CALL.LAST = -12			; LAST, POINTER
+PARSE_CALL.$$RESULT = -20		; $RESULT, the function's value, returned in R0:R1
+PARSE_CALL.$T1 = -28			; $T1, a dummy argument
+PARSE_CALL.$T2 = -36			; $T2, a function's value, from R0:R1
+PARSE_CALL.$T3 = -40			; $T3, a VARYING dummy argument
+PARSE_CALL.$D1 = -48			; $D1, a VARYING dummy argument's descriptor
+PARSE_CALL.$T4 = -52			; $T4, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_CALL.$K2:				; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_CALL.$K1:				; ')'
+	.ASCII	/)/
+PARSE_CALL.$K3:				; ','
+	.ASCII	/,/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  751  END PARSE_PRIMARY;
+;  752
+;  753  /* PARSE_CALL parses a call's arguments, the current token its (. */
+;  754  PARSE_CALL: PROCEDURE(T) RETURNS(POINTER);
+	.ENTRY	PARSE_CALL,^M<IV,DV,R2,R3,R4,R5,R6,R7>
+	SUBL2	#52,SP			; the frame
+;  755      DECLARE 1 T LIKE TOKEN;
+;  756      DECLARE (P, ARGUMENT, LAST) POINTER;
+;  757
+;  758      P = NEW_NODE(N_CALL, T.COLUMN);
+	MOVL	#3,PARSE_CALL.$T1(FP)
+	MOVL	4(AP),R0
+	PUSHAB	4(R0)
+	PUSHAB	PARSE_CALL.$T1(FP)
+	CALLS	#2,G^NEW_NODE
+	MOVQ	R0,PARSE_CALL.$T2(FP)	; the function's value
+	MOVL	PARSE_CALL.$T2(FP),PARSE_CALL.P(FP)
+;  759      P->NODE.NAME = T.TEXT;
+	MOVL	PARSE_CALL.$T2(FP),PARSE_CALL.$T1(FP)
+	MOVL	4(AP),R0
+	MOVL	PARSE_CALL.$T2(FP),R1
+	MOVL	4(AP),R2
+	MOVC3	8(R2),10(R0),14(R1)
+	MOVL	PARSE_CALL.$T1(FP),R0
+	MOVL	4(AP),R1
+	MOVW	8(R1),12(R0)
+;  760      CALL ADVANCE(1);
+	MOVL	#1,PARSE_CALL.$T1(FP)
+	PUSHAB	PARSE_CALL.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  761      IF IS_OPERATOR(')') THEN DO;
+	MOVL	#1,PARSE_CALL.$T1(FP)
+	CVTLW	PARSE_CALL.$T1(FP),PARSE_CALL.$T3(FP)
+	MOVC3	PARSE_CALL.$T1(FP),PARSE_CALL.$K1,PARSE_CALL.$T3+2(FP)
+	MOVQ	PARSE_CALL.$K2,PARSE_CALL.$D1(FP)
+	MOVAB	PARSE_CALL.$T3(FP),PARSE_CALL.$D1+4(FP)
+	CVTLW	PARSE_CALL.$T1(FP),PARSE_CALL.$D1(FP)
+	PUSHAB	PARSE_CALL.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_CALL.$T2(FP)	; the function's value
+	BBC	#0,PARSE_CALL.$T2(FP),PARSE_CALL.$1
+;  762          CALL ADVANCE(1);
+	MOVL	#1,PARSE_CALL.$T4(FP)
+	PUSHAB	PARSE_CALL.$T4(FP)
+	CALLS	#1,G^ADVANCE
+;  763          RETURN(P);
+	MOVL	PARSE_CALL.P(FP),R0
+	RET
+PARSE_CALL.$1:				; after the IF
+;  764      END;
+;  765
+;  766      LAST = NULL();
+	CLRL	R6
+;  767  ARGUMENTS:
+;  768      DO WHILE ('1'B);
+;  767=
+PARSE_CALL.$7:				; DO WHILE's test
+;  769          ARGUMENT = PARSE_ARGUMENT();
+	CALLS	#0,G^PARSE_ARGUMENT
+	MOVQ	R0,PARSE_CALL.$T2(FP)	; the function's value
+	MOVL	PARSE_CALL.$T2(FP),R7
+;  770          IF FAILED() THEN DO;
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_CALL.$T2(FP)	; the function's value
+	BBC	#0,PARSE_CALL.$T2(FP),PARSE_CALL.$2
+;  771              CALL FREE_TREE(P);
+	PUSHAB	PARSE_CALL.P(FP)
+	CALLS	#1,G^FREE_TREE
+;  772              RETURN(NULL());
+	CLRL	R0
+	RET
+PARSE_CALL.$2:				; after the IF
+;  773          END;
+;  774          IF LAST ^= NULL() THEN LAST->NODE.NEXT = ARGUMENT;
+	TSTL	R6
+	BEQL	PARSE_CALL.$3
+	MOVL	R6,PARSE_CALL.$T4(FP)
+	MOVL	R7,69(R6)
+	BRB	PARSE_CALL.$4
+PARSE_CALL.$3:				; IF's ELSE
+;  775          ELSE P->NODE.KID = ARGUMENT;
+	MOVL	PARSE_CALL.P(FP),PARSE_CALL.$T1(FP)
+	MOVL	PARSE_CALL.P(FP),R0
+	MOVL	R7,65(R0)
+PARSE_CALL.$4:				; after the IF
+;  776          LAST = ARGUMENT;
+	MOVL	R7,R6
+;  777          IF ^IS_OPERATOR(',') THEN LEAVE ARGUMENTS;
+	MOVL	#1,PARSE_CALL.$T4(FP)
+	CVTLW	PARSE_CALL.$T4(FP),PARSE_CALL.$T3(FP)
+	MOVC3	PARSE_CALL.$T4(FP),PARSE_CALL.$K3,PARSE_CALL.$T3+2(FP)
+	MOVQ	PARSE_CALL.$K2,PARSE_CALL.$D1(FP)
+	MOVAB	PARSE_CALL.$T3(FP),PARSE_CALL.$D1+4(FP)
+	CVTLW	PARSE_CALL.$T4(FP),PARSE_CALL.$D1(FP)
+	PUSHAB	PARSE_CALL.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_CALL.$T2(FP)	; the function's value
+	BBC	#0,PARSE_CALL.$T2(FP),PARSE_CALL.$6
+;  778          CALL ADVANCE(1);
+	MOVL	#1,PARSE_CALL.$T1(FP)
+	PUSHAB	PARSE_CALL.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  779      END;
+	BRW	PARSE_CALL.$7
+PARSE_CALL.$6:				; after the DO
+;  780
+;  781      IF ^IS_OPERATOR(')') THEN DO;
+	MOVL	#1,PARSE_CALL.$T4(FP)
+	CVTLW	PARSE_CALL.$T4(FP),PARSE_CALL.$T3(FP)
+	MOVC3	PARSE_CALL.$T4(FP),PARSE_CALL.$K1,PARSE_CALL.$T3+2(FP)
+	MOVQ	PARSE_CALL.$K2,PARSE_CALL.$D1(FP)
+	MOVAB	PARSE_CALL.$T3(FP),PARSE_CALL.$D1+4(FP)
+	CVTLW	PARSE_CALL.$T4(FP),PARSE_CALL.$D1(FP)
+	PUSHAB	PARSE_CALL.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_CALL.$T2(FP)	; the function's value
+	BBS	#0,PARSE_CALL.$T2(FP),PARSE_CALL.$8
+;  782          CALL FAIL(E_RPAREN, TOKENS(POS).COLUMN);
+	MOVL	#4,PARSE_CALL.$T1(FP)
+	MULL3	$$FILE.POS,#50,R0
+	PUSHAB	$$FILE.TOKENS-46[R0]
+	PUSHAB	PARSE_CALL.$T1(FP)
+	CALLS	#2,G^FAIL
+;  783          CALL FREE_TREE(P);
+	PUSHAB	PARSE_CALL.P(FP)
+	CALLS	#1,G^FREE_TREE
+;  784          RETURN(NULL());
+	CLRL	R0
+	RET
+PARSE_CALL.$8:				; after the IF
+;  785      END;
+;  786      CALL ADVANCE(1);
+	MOVL	#1,PARSE_CALL.$T1(FP)
+	PUSHAB	PARSE_CALL.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  787      RETURN(P);
+	MOVL	PARSE_CALL.P(FP),R0
+	RET
+
+; Storage map for PARSE_ARGUMENT, an external procedure: a frame of 112 bytes below FP
+;   P        POINTER                                  -4(FP)    PARSE_ARGUMENT.P
+;   R        POINTER                                  -8(FP)    PARSE_ARGUMENT.R
+;   PART     POINTER                                  -12(FP)   PARSE_ARGUMENT.PART
+;   LAST     POINTER                                  -16(FP)   PARSE_ARGUMENT.LAST
+;   COLUMN   FIXED BINARY(31)                         -20(FP)   PARSE_ARGUMENT.COLUMN
+;   $RESULT  the function's value, returned in R0:R1  -28(FP)   PARSE_ARGUMENT.$$RESULT
+;   $T1      a string's length                        -32(FP)   PARSE_ARGUMENT.$T1
+;   $T2      a VARYING dummy argument                 -36(FP)   PARSE_ARGUMENT.$T2
+;   $D1      a VARYING dummy argument's descriptor    -44(FP)   PARSE_ARGUMENT.$D1
+;   $T3      a function's value, from R0:R1           -52(FP)   PARSE_ARGUMENT.$T3
+;   $T4      a function's value, from R0:R1           -60(FP)   PARSE_ARGUMENT.$T4
+;   $T5      a string's length                        -64(FP)   PARSE_ARGUMENT.$T5
+;   $T6      a VARYING dummy argument                 -68(FP)   PARSE_ARGUMENT.$T6
+;   $D2      a VARYING dummy argument's descriptor    -76(FP)   PARSE_ARGUMENT.$D2
+;   $T7      a function's value, from R0:R1           -84(FP)   PARSE_ARGUMENT.$T7
+;   $T8      a string's length                        -88(FP)   PARSE_ARGUMENT.$T8
+;   $T9      a VARYING dummy argument                 -92(FP)   PARSE_ARGUMENT.$T9
+;   $D3      a VARYING dummy argument's descriptor    -100(FP)  PARSE_ARGUMENT.$D3
+;   $T10     a function's value, from R0:R1           -108(FP)  PARSE_ARGUMENT.$T10
+;   $T11     a dummy argument                         -112(FP)  PARSE_ARGUMENT.$T11
+;
+PARSE_ARGUMENT.P = -4			; P, POINTER
+PARSE_ARGUMENT.R = -8			; R, POINTER
+PARSE_ARGUMENT.PART = -12		; PART, POINTER
+PARSE_ARGUMENT.LAST = -16		; LAST, POINTER
+PARSE_ARGUMENT.COLUMN = -20		; COLUMN, FIXED BINARY(31)
+PARSE_ARGUMENT.$$RESULT = -28		; $RESULT, the function's value, returned in R0:R1
+PARSE_ARGUMENT.$T1 = -32		; $T1, a string's length
+PARSE_ARGUMENT.$T2 = -36		; $T2, a VARYING dummy argument
+PARSE_ARGUMENT.$D1 = -44		; $D1, a VARYING dummy argument's descriptor
+PARSE_ARGUMENT.$T3 = -52		; $T3, a function's value, from R0:R1
+PARSE_ARGUMENT.$T4 = -60		; $T4, a function's value, from R0:R1
+PARSE_ARGUMENT.$T5 = -64		; $T5, a string's length
+PARSE_ARGUMENT.$T6 = -68		; $T6, a VARYING dummy argument
+PARSE_ARGUMENT.$D2 = -76		; $D2, a VARYING dummy argument's descriptor
+PARSE_ARGUMENT.$T7 = -84		; $T7, a function's value, from R0:R1
+PARSE_ARGUMENT.$T8 = -88		; $T8, a string's length
+PARSE_ARGUMENT.$T9 = -92		; $T9, a VARYING dummy argument
+PARSE_ARGUMENT.$D3 = -100		; $D3, a VARYING dummy argument's descriptor
+PARSE_ARGUMENT.$T10 = -108		; $T10, a function's value, from R0:R1
+PARSE_ARGUMENT.$T11 = -112		; $T11, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_ARGUMENT.$K2:			; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_ARGUMENT.$K1:			; ':'
+	.ASCII	/:/
+PARSE_ARGUMENT.$K3:			; ','
+	.ASCII	/,/
+PARSE_ARGUMENT.$K4:			; ')'
+	.ASCII	/)/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  788  END PARSE_CALL;
+;  789
+;  790  /* PARSE_ARGUMENT parses one of a call's arguments: an expression, or a
+;  791     range, whose parts are each an expression or nothing. */
+;  792  PARSE_ARGUMENT: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_ARGUMENT,^M<IV,DV,R2,R3,R4,R5>
+	SUBL2	#112,SP			; the frame
+;  793      DECLARE (P, R, PART, LAST) POINTER, COLUMN FIXED BINARY(31);
+;  794
+;  795      P = NULL();
+	CLRL	PARSE_ARGUMENT.P(FP)
+;  796      COLUMN = TOKENS(POS).COLUMN;
+	MULL3	$$FILE.POS,#50,R0
+	MOVAB	$$FILE.TOKENS-46[R0],R0
+	MOVL	(R0),PARSE_ARGUMENT.COLUMN(FP)
+;  797      IF ^IS_OPERATOR(':') THEN DO;
+	MOVL	#1,PARSE_ARGUMENT.$T1(FP)
+	CVTLW	PARSE_ARGUMENT.$T1(FP),PARSE_ARGUMENT.$T2(FP)
+	MOVC3	PARSE_ARGUMENT.$T1(FP),PARSE_ARGUMENT.$K1,PARSE_ARGUMENT.$T2+2(FP)
+	MOVQ	PARSE_ARGUMENT.$K2,PARSE_ARGUMENT.$D1(FP)
+	MOVAB	PARSE_ARGUMENT.$T2(FP),PARSE_ARGUMENT.$D1+4(FP)
+	CVTLW	PARSE_ARGUMENT.$T1(FP),PARSE_ARGUMENT.$D1(FP)
+	PUSHAB	PARSE_ARGUMENT.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_ARGUMENT.$T3(FP) ; the function's value
+	BBS	#0,PARSE_ARGUMENT.$T3(FP),PARSE_ARGUMENT.$1
+;  798          P = PARSE_OR();
+	CALLS	#0,G^PARSE_OR
+	MOVQ	R0,PARSE_ARGUMENT.$T4(FP) ; the function's value
+	MOVL	PARSE_ARGUMENT.$T4(FP),PARSE_ARGUMENT.P(FP)
+;  799          IF FAILED() | ^IS_OPERATOR(':') THEN RETURN(P);
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_ARGUMENT.$T4(FP) ; the function's value
+	BBS	#0,PARSE_ARGUMENT.$T4(FP),PARSE_ARGUMENT.$9
+	MOVL	#1,PARSE_ARGUMENT.$T5(FP)
+	CVTLW	PARSE_ARGUMENT.$T5(FP),PARSE_ARGUMENT.$T6(FP)
+	MOVC3	PARSE_ARGUMENT.$T5(FP),PARSE_ARGUMENT.$K1,PARSE_ARGUMENT.$T6+2(FP)
+	MOVQ	PARSE_ARGUMENT.$K2,PARSE_ARGUMENT.$D2(FP)
+	MOVAB	PARSE_ARGUMENT.$T6(FP),PARSE_ARGUMENT.$D2+4(FP)
+	CVTLW	PARSE_ARGUMENT.$T5(FP),PARSE_ARGUMENT.$D2(FP)
+	PUSHAB	PARSE_ARGUMENT.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_ARGUMENT.$T7(FP) ; the function's value
+	BBS	#0,PARSE_ARGUMENT.$T7(FP),PARSE_ARGUMENT.$2
+PARSE_ARGUMENT.$9:
+	MOVL	PARSE_ARGUMENT.P(FP),R0
+	RET
+PARSE_ARGUMENT.$2:			; after the IF
+;  800      END;
+PARSE_ARGUMENT.$1:			; after the IF
+;  801
+;  802      /* A range: P, if there is one, is its first part. */
+;  803      R = NEW_NODE(N_RANGE, COLUMN);
+	MOVL	#7,PARSE_ARGUMENT.$T5(FP)
+	PUSHAB	PARSE_ARGUMENT.COLUMN(FP)
+	PUSHAB	PARSE_ARGUMENT.$T5(FP)
+	CALLS	#2,G^NEW_NODE
+	MOVQ	R0,PARSE_ARGUMENT.$T4(FP) ; the function's value
+	MOVL	PARSE_ARGUMENT.$T4(FP),PARSE_ARGUMENT.R(FP)
+;  804      IF P ^= NULL() THEN DO;
+	TSTL	PARSE_ARGUMENT.P(FP)
+	BEQL	PARSE_ARGUMENT.$3
+;  805          R->NODE.KID = P;
+	MOVL	PARSE_ARGUMENT.R(FP),PARSE_ARGUMENT.$T1(FP)
+	MOVL	PARSE_ARGUMENT.R(FP),R0
+	MOVL	PARSE_ARGUMENT.P(FP),65(R0)
+;  806          R->NODE.OP = RANGE_LO;
+	MOVL	PARSE_ARGUMENT.R(FP),PARSE_ARGUMENT.$T5(FP)
+	MOVL	PARSE_ARGUMENT.R(FP),R0
+	MOVL	#1,4(R0)
+;  807      END;
+PARSE_ARGUMENT.$3:			; after the IF
+;  808      LAST = P;
+	MOVL	PARSE_ARGUMENT.P(FP),PARSE_ARGUMENT.LAST(FP)
+;  809      CALL ADVANCE(1);
+	MOVL	#1,PARSE_ARGUMENT.$T1(FP)
+	PUSHAB	PARSE_ARGUMENT.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  810
+;  811      IF ^(IS_OPERATOR(',') | IS_OPERATOR(')') | IS_OPERATOR(':')) THEN DO;
+	MOVL	#1,PARSE_ARGUMENT.$T5(FP)
+	CVTLW	PARSE_ARGUMENT.$T5(FP),PARSE_ARGUMENT.$T6(FP)
+	MOVC3	PARSE_ARGUMENT.$T5(FP),PARSE_ARGUMENT.$K3,PARSE_ARGUMENT.$T6+2(FP)
+	MOVQ	PARSE_ARGUMENT.$K2,PARSE_ARGUMENT.$D2(FP)
+	MOVAB	PARSE_ARGUMENT.$T6(FP),PARSE_ARGUMENT.$D2+4(FP)
+	CVTLW	PARSE_ARGUMENT.$T5(FP),PARSE_ARGUMENT.$D2(FP)
+	PUSHAB	PARSE_ARGUMENT.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_ARGUMENT.$T7(FP) ; the function's value
+	BBC	#0,PARSE_ARGUMENT.$T7(FP),PARSE_ARGUMENT.$13
+	BRW	PARSE_ARGUMENT.$4
+PARSE_ARGUMENT.$13:
+	MOVL	#1,PARSE_ARGUMENT.$T1(FP)
+	CVTLW	PARSE_ARGUMENT.$T1(FP),PARSE_ARGUMENT.$T2(FP)
+	MOVC3	PARSE_ARGUMENT.$T1(FP),PARSE_ARGUMENT.$K4,PARSE_ARGUMENT.$T2+2(FP)
+	MOVQ	PARSE_ARGUMENT.$K2,PARSE_ARGUMENT.$D1(FP)
+	MOVAB	PARSE_ARGUMENT.$T2(FP),PARSE_ARGUMENT.$D1+4(FP)
+	CVTLW	PARSE_ARGUMENT.$T1(FP),PARSE_ARGUMENT.$D1(FP)
+	PUSHAB	PARSE_ARGUMENT.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_ARGUMENT.$T3(FP) ; the function's value
+	BBS	#0,PARSE_ARGUMENT.$T3(FP),PARSE_ARGUMENT.$4
+	MOVL	#1,PARSE_ARGUMENT.$T8(FP)
+	CVTLW	PARSE_ARGUMENT.$T8(FP),PARSE_ARGUMENT.$T9(FP)
+	MOVC3	PARSE_ARGUMENT.$T8(FP),PARSE_ARGUMENT.$K1,PARSE_ARGUMENT.$T9+2(FP)
+	MOVQ	PARSE_ARGUMENT.$K2,PARSE_ARGUMENT.$D3(FP)
+	MOVAB	PARSE_ARGUMENT.$T9(FP),PARSE_ARGUMENT.$D3+4(FP)
+	CVTLW	PARSE_ARGUMENT.$T8(FP),PARSE_ARGUMENT.$D3(FP)
+	PUSHAB	PARSE_ARGUMENT.$D3(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_ARGUMENT.$T4(FP) ; the function's value
+	BBS	#0,PARSE_ARGUMENT.$T4(FP),PARSE_ARGUMENT.$4
+;  812          PART = PARSE_OR();
+	CALLS	#0,G^PARSE_OR
+	MOVQ	R0,PARSE_ARGUMENT.$T10(FP) ; the function's value
+	MOVL	PARSE_ARGUMENT.$T10(FP),PARSE_ARGUMENT.PART(FP)
+;  813          IF ^ATTACH(RANGE_HI) THEN RETURN(NULL());
+	MOVL	#2,PARSE_ARGUMENT.$T11(FP)
+	PUSHAB	PARSE_ARGUMENT.$T11(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^PARSE_ARGUMENT.ATTACH
+	MOVQ	R0,PARSE_ARGUMENT.$T10(FP) ; the function's value
+	BBS	#0,PARSE_ARGUMENT.$T10(FP),PARSE_ARGUMENT.$5
+	CLRL	R0
+	RET
+PARSE_ARGUMENT.$5:			; after the IF
+;  814      END;
+PARSE_ARGUMENT.$4:			; after the IF
+;  815      IF IS_OPERATOR(':') THEN DO;
+	MOVL	#1,PARSE_ARGUMENT.$T11(FP)
+	CVTLW	PARSE_ARGUMENT.$T11(FP),PARSE_ARGUMENT.$T6(FP)
+	MOVC3	PARSE_ARGUMENT.$T11(FP),PARSE_ARGUMENT.$K1,PARSE_ARGUMENT.$T6+2(FP)
+	MOVQ	PARSE_ARGUMENT.$K2,PARSE_ARGUMENT.$D2(FP)
+	MOVAB	PARSE_ARGUMENT.$T6(FP),PARSE_ARGUMENT.$D2+4(FP)
+	CVTLW	PARSE_ARGUMENT.$T11(FP),PARSE_ARGUMENT.$D2(FP)
+	PUSHAB	PARSE_ARGUMENT.$D2(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_ARGUMENT.$T10(FP) ; the function's value
+	BBC	#0,PARSE_ARGUMENT.$T10(FP),PARSE_ARGUMENT.$6
+;  816          CALL ADVANCE(1);
+	MOVL	#1,PARSE_ARGUMENT.$T5(FP)
+	PUSHAB	PARSE_ARGUMENT.$T5(FP)
+	CALLS	#1,G^ADVANCE
+;  817          PART = PARSE_OR();
+	CALLS	#0,G^PARSE_OR
+	MOVQ	R0,PARSE_ARGUMENT.$T7(FP) ; the function's value
+	MOVL	PARSE_ARGUMENT.$T7(FP),PARSE_ARGUMENT.PART(FP)
+;  818          IF ^ATTACH(RANGE_STRIDE) THEN RETURN(NULL());
+	MOVL	#4,PARSE_ARGUMENT.$T1(FP)
+	PUSHAB	PARSE_ARGUMENT.$T1(FP)
+	MOVL	FP,R1
+	CALLS	#1,G^PARSE_ARGUMENT.ATTACH
+	MOVQ	R0,PARSE_ARGUMENT.$T3(FP) ; the function's value
+	BBS	#0,PARSE_ARGUMENT.$T3(FP),PARSE_ARGUMENT.$7
+	CLRL	R0
+	RET
+PARSE_ARGUMENT.$7:			; after the IF
+;  819      END;
+PARSE_ARGUMENT.$6:			; after the IF
+;  820      RETURN(R);
+	MOVL	PARSE_ARGUMENT.R(FP),R0
+	RET
+
+; Storage map for PARSE_ARGUMENT.ATTACH, an internal procedure: a frame of 32 bytes below FP
+;   $LINK    the static link, the parent block's FP   -4(FP)   PARSE_ARGUMENT.ATTACH.$LINK
+;   $RESULT  the function's value, returned in R0:R1  -12(FP)  PARSE_ARGUMENT.ATTACH.$$RESULT
+;   $T1      a function's value, from R0:R1           -24(FP)  PARSE_ARGUMENT.ATTACH.$T1
+;   $T2      a based variable's address               -28(FP)  PARSE_ARGUMENT.ATTACH.$T2
+;   $T3      a based variable's address               -32(FP)  PARSE_ARGUMENT.ATTACH.$T3
+;
+PARSE_ARGUMENT.ATTACH.$LINK = -4	; $LINK, the static link, the parent block's FP
+PARSE_ARGUMENT.ATTACH.$$RESULT = -12	; $RESULT, the function's value, returned in R0:R1
+PARSE_ARGUMENT.ATTACH.$T1 = -24		; $T1, a function's value, from R0:R1
+PARSE_ARGUMENT.ATTACH.$T2 = -28		; $T2, a based variable's address
+PARSE_ARGUMENT.ATTACH.$T3 = -32		; $T3, a based variable's address
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  821
+;  822  /* ATTACH adds PART after LAST in R's operands, or frees R and is false if
+;  823     the parse has failed. */
+;  824  ATTACH: PROCEDURE(WHICH) RETURNS(BIT(1) ALIGNED);
+	.ENTRY	PARSE_ARGUMENT.ATTACH,^M<IV,DV>
+	SUBL2	#32,SP			; the frame
+	MOVL	R1,PARSE_ARGUMENT.ATTACH.$LINK(FP)
+;  825      DECLARE WHICH FIXED BINARY(31);
+;  826
+;  827      IF FAILED() THEN DO;
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_ARGUMENT.ATTACH.$T1(FP) ; the function's value
+	BBC	#0,PARSE_ARGUMENT.ATTACH.$T1(FP),PARSE_ARGUMENT.ATTACH.$1
+;  828          CALL FREE_TREE(R);
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R0
+	PUSHAB	PARSE_ARGUMENT.R(R0)
+	CALLS	#1,G^FREE_TREE
+;  829          RETURN('0'B);
+	BICB2	#1,PARSE_ARGUMENT.ATTACH.$$RESULT(FP)
+	MOVQ	PARSE_ARGUMENT.ATTACH.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+PARSE_ARGUMENT.ATTACH.$1:		; after the IF
+;  830      END;
+;  831      IF LAST ^= NULL() THEN LAST->NODE.NEXT = PART;
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R0
+	TSTL	PARSE_ARGUMENT.LAST(R0)
+	BEQL	PARSE_ARGUMENT.ATTACH.$2
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R0
+	MOVL	PARSE_ARGUMENT.LAST(R0),PARSE_ARGUMENT.ATTACH.$T2(FP)
+	MOVL	PARSE_ARGUMENT.ATTACH.$T2(FP),R0
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R1
+	MOVL	PARSE_ARGUMENT.PART(R1),69(R0)
+	BRB	PARSE_ARGUMENT.ATTACH.$3
+PARSE_ARGUMENT.ATTACH.$2:		; IF's ELSE
+;  832      ELSE R->NODE.KID = PART;
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R0
+	MOVL	PARSE_ARGUMENT.R(R0),PARSE_ARGUMENT.ATTACH.$T2(FP)
+	MOVL	PARSE_ARGUMENT.ATTACH.$T2(FP),R0
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R1
+	MOVL	PARSE_ARGUMENT.PART(R1),65(R0)
+PARSE_ARGUMENT.ATTACH.$3:		; after the IF
+;  833      LAST = PART;
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R0
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R1
+	MOVL	PARSE_ARGUMENT.PART(R1),PARSE_ARGUMENT.LAST(R0)
+;  834      R->NODE.OP = R->NODE.OP + WHICH;
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R0
+	MOVL	PARSE_ARGUMENT.R(R0),PARSE_ARGUMENT.ATTACH.$T2(FP)
+	MOVL	PARSE_ARGUMENT.ATTACH.$LINK(FP),R0
+	MOVL	PARSE_ARGUMENT.R(R0),PARSE_ARGUMENT.ATTACH.$T3(FP)
+	MOVL	PARSE_ARGUMENT.ATTACH.$T2(FP),R0
+	MOVL	PARSE_ARGUMENT.ATTACH.$T3(FP),R1
+	ADDL3	4(R1),@4(AP),4(R0)
+;  835      RETURN('1'B);
+	BISB2	#1,PARSE_ARGUMENT.ATTACH.$$RESULT(FP)
+	MOVQ	PARSE_ARGUMENT.ATTACH.$$RESULT(FP),R0 ; the function's value, in R0:R1
+	RET
+
+; Storage map for PARSE_MATRIX, an external procedure: a frame of 56 bytes below FP
+;   P         POINTER                                  -4(FP)   PARSE_MATRIX.P
+;   ROW       POINTER                                  -8(FP)   PARSE_MATRIX.ROW
+;   ITEM      POINTER                                  -12(FP)  PARSE_MATRIX.ITEM
+;   LAST_ROW  POINTER                                  -16(FP)  PARSE_MATRIX.LAST_ROW
+;   LAST      POINTER                                  -20(FP)  PARSE_MATRIX.LAST
+;   $RESULT   the function's value, returned in R0:R1  -28(FP)  PARSE_MATRIX.$$RESULT
+;   $T1       a dummy argument                         -32(FP)  PARSE_MATRIX.$T1
+;   $T2       a function's value, from R0:R1           -40(FP)  PARSE_MATRIX.$T2
+;   $T3       a VARYING dummy argument                 -44(FP)  PARSE_MATRIX.$T3
+;   $D1       a VARYING dummy argument's descriptor    -52(FP)  PARSE_MATRIX.$D1
+;   $T4       a dummy argument                         -56(FP)  PARSE_MATRIX.$T4
+;   LAST      POINTER, kept in a register              R6
+;   ITEM      POINTER, kept in a register              R7
+;   ROW       POINTER, kept in a register              R8
+;   LAST_ROW  POINTER, kept in a register              R9
+;
+PARSE_MATRIX.P = -4			; P, POINTER
+PARSE_MATRIX.ROW = -8			; ROW, POINTER
+PARSE_MATRIX.ITEM = -12			; ITEM, POINTER
+PARSE_MATRIX.LAST_ROW = -16		; LAST_ROW, POINTER
+PARSE_MATRIX.LAST = -20			; LAST, POINTER
+PARSE_MATRIX.$$RESULT = -28		; $RESULT, the function's value, returned in R0:R1
+PARSE_MATRIX.$T1 = -32			; $T1, a dummy argument
+PARSE_MATRIX.$T2 = -40			; $T2, a function's value, from R0:R1
+PARSE_MATRIX.$T3 = -44			; $T3, a VARYING dummy argument
+PARSE_MATRIX.$D1 = -52			; $D1, a VARYING dummy argument's descriptor
+PARSE_MATRIX.$T4 = -56			; $T4, a dummy argument
+
+	.PSECT	$PDATA,PIC,CON,REL,LCL,SHR,NOEXE,RD,NOWRT,LONG
+	.ALIGN	LONG
+PARSE_MATRIX.$K2:			; a descriptor's prototype
+	.WORD	1			; length
+	.BYTE	DSC$K_DTYPE_VT,DSC$K_CLASS_VS
+	.LONG	0			; address: set at each use
+PARSE_MATRIX.$K1:			; ','
+	.ASCII	/,/
+PARSE_MATRIX.$K3:			; ';'
+	.ASCII	/;/
+PARSE_MATRIX.$K4:			; ']'
+	.ASCII	/]/
+
+	.PSECT	$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+;  836  END ATTACH;
+;  837  END PARSE_ARGUMENT;
+;  838
+;  839  /* PARSE_MATRIX parses [ row { ; row } ], the current token its [: a node
+;  840     N_MATRIX whose operands are N_ROW nodes, each with its elements as its
+;  841     operands. */
+;  842  PARSE_MATRIX: PROCEDURE RETURNS(POINTER);
+	.ENTRY	PARSE_MATRIX,^M<IV,DV,R2,R3,R4,R5,R6,R7,R8,R9>
+	SUBL2	#56,SP			; the frame
+;  843      DECLARE (P, ROW, ITEM, LAST_ROW, LAST) POINTER;
+;  844
+;  845      P = NEW_NODE(N_MATRIX, TOKENS(POS).COLUMN);
+	MOVL	#5,PARSE_MATRIX.$T1(FP)
+	MULL3	$$FILE.POS,#50,R0
+	PUSHAB	$$FILE.TOKENS-46[R0]
+	PUSHAB	PARSE_MATRIX.$T1(FP)
+	CALLS	#2,G^NEW_NODE
+	MOVQ	R0,PARSE_MATRIX.$T2(FP)	; the function's value
+	MOVL	PARSE_MATRIX.$T2(FP),PARSE_MATRIX.P(FP)
+;  846      CALL ADVANCE(1);
+	MOVL	#1,PARSE_MATRIX.$T1(FP)
+	PUSHAB	PARSE_MATRIX.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  847      LAST_ROW = NULL();
+	CLRL	R9
+;  848  ROWS:
+;  849      DO WHILE ('1'B);
+;  848=
+PARSE_MATRIX.$11:			; DO WHILE's test
+;  850          ROW = NEW_NODE(N_ROW, TOKENS(POS).COLUMN);
+	MOVL	#6,PARSE_MATRIX.$T1(FP)
+	MULL3	$$FILE.POS,#50,R0
+	PUSHAB	$$FILE.TOKENS-46[R0]
+	PUSHAB	PARSE_MATRIX.$T1(FP)
+	CALLS	#2,G^NEW_NODE
+	MOVQ	R0,PARSE_MATRIX.$T2(FP)	; the function's value
+	MOVL	PARSE_MATRIX.$T2(FP),R8
+;  851          IF LAST_ROW ^= NULL() THEN LAST_ROW->NODE.NEXT = ROW;
+	TSTL	R9
+	BEQL	PARSE_MATRIX.$1
+	MOVL	R9,PARSE_MATRIX.$T1(FP)
+	MOVL	R8,69(R9)
+	BRB	PARSE_MATRIX.$2
+PARSE_MATRIX.$1:			; IF's ELSE
+;  852          ELSE P->NODE.KID = ROW;
+	MOVL	PARSE_MATRIX.P(FP),PARSE_MATRIX.$T1(FP)
+	MOVL	PARSE_MATRIX.P(FP),R0
+	MOVL	R8,65(R0)
+PARSE_MATRIX.$2:			; after the IF
+;  853          LAST_ROW = ROW;
+	MOVL	R8,R9
+;  854
+;  855          LAST = NULL();
+	CLRL	R6
+;  856  ITEMS:
+;  857          DO WHILE ('1'B);
+;  856=
+PARSE_MATRIX.$8:			; DO WHILE's test
+;  858              ITEM = PARSE_OR();
+	CALLS	#0,G^PARSE_OR
+	MOVQ	R0,PARSE_MATRIX.$T2(FP)	; the function's value
+	MOVL	PARSE_MATRIX.$T2(FP),R7
+;  859              IF FAILED() THEN DO;
+	CALLS	#0,G^FAILED
+	MOVQ	R0,PARSE_MATRIX.$T2(FP)	; the function's value
+	BBC	#0,PARSE_MATRIX.$T2(FP),PARSE_MATRIX.$3
+;  860                  CALL FREE_TREE(P);
+	PUSHAB	PARSE_MATRIX.P(FP)
+	CALLS	#1,G^FREE_TREE
+;  861                  RETURN(NULL());
+	CLRL	R0
+	RET
+PARSE_MATRIX.$3:			; after the IF
+;  862              END;
+;  863              IF LAST ^= NULL() THEN LAST->NODE.NEXT = ITEM;
+	TSTL	R6
+	BEQL	PARSE_MATRIX.$4
+	MOVL	R6,PARSE_MATRIX.$T1(FP)
+	MOVL	R7,69(R6)
+	BRB	PARSE_MATRIX.$5
+PARSE_MATRIX.$4:			; IF's ELSE
+;  864              ELSE ROW->NODE.KID = ITEM;
+	MOVL	R8,PARSE_MATRIX.$T1(FP)
+	MOVL	R7,65(R8)
+PARSE_MATRIX.$5:			; after the IF
+;  865              LAST = ITEM;
+	MOVL	R7,R6
+;  866              IF ^IS_OPERATOR(',') THEN LEAVE ITEMS;
+	MOVL	#1,PARSE_MATRIX.$T1(FP)
+	CVTLW	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$T3(FP)
+	MOVC3	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$K1,PARSE_MATRIX.$T3+2(FP)
+	MOVQ	PARSE_MATRIX.$K2,PARSE_MATRIX.$D1(FP)
+	MOVAB	PARSE_MATRIX.$T3(FP),PARSE_MATRIX.$D1+4(FP)
+	CVTLW	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$D1(FP)
+	PUSHAB	PARSE_MATRIX.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_MATRIX.$T2(FP)	; the function's value
+	BBC	#0,PARSE_MATRIX.$T2(FP),PARSE_MATRIX.$7
+;  867              CALL ADVANCE(1);
+	MOVL	#1,PARSE_MATRIX.$T1(FP)
+	PUSHAB	PARSE_MATRIX.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  868          END;
+	BRW	PARSE_MATRIX.$8
+PARSE_MATRIX.$7:			; after the DO
+;  869
+;  870          IF ^IS_OPERATOR(';') THEN LEAVE ROWS;
+	MOVL	#1,PARSE_MATRIX.$T1(FP)
+	CVTLW	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$T3(FP)
+	MOVC3	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$K3,PARSE_MATRIX.$T3+2(FP)
+	MOVQ	PARSE_MATRIX.$K2,PARSE_MATRIX.$D1(FP)
+	MOVAB	PARSE_MATRIX.$T3(FP),PARSE_MATRIX.$D1+4(FP)
+	CVTLW	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$D1(FP)
+	PUSHAB	PARSE_MATRIX.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_MATRIX.$T2(FP)	; the function's value
+	BBC	#0,PARSE_MATRIX.$T2(FP),PARSE_MATRIX.$10
+;  871          CALL ADVANCE(1);
+	MOVL	#1,PARSE_MATRIX.$T1(FP)
+	PUSHAB	PARSE_MATRIX.$T1(FP)
+	CALLS	#1,G^ADVANCE
+;  872      END;
+	BRW	PARSE_MATRIX.$11
+PARSE_MATRIX.$10:			; after the DO
+;  873
+;  874      IF ^IS_OPERATOR(']') THEN DO;
+	MOVL	#1,PARSE_MATRIX.$T1(FP)
+	CVTLW	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$T3(FP)
+	MOVC3	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$K4,PARSE_MATRIX.$T3+2(FP)
+	MOVQ	PARSE_MATRIX.$K2,PARSE_MATRIX.$D1(FP)
+	MOVAB	PARSE_MATRIX.$T3(FP),PARSE_MATRIX.$D1+4(FP)
+	CVTLW	PARSE_MATRIX.$T1(FP),PARSE_MATRIX.$D1(FP)
+	PUSHAB	PARSE_MATRIX.$D1(FP)
+	CALLS	#1,G^IS_OPERATOR
+	MOVQ	R0,PARSE_MATRIX.$T2(FP)	; the function's value
+	BBS	#0,PARSE_MATRIX.$T2(FP),PARSE_MATRIX.$12
+;  875          CALL FAIL(E_RBRACKET, TOKENS(POS).COLUMN);
+	MOVL	#35,PARSE_MATRIX.$T4(FP)
+	MULL3	$$FILE.POS,#50,R0
+	PUSHAB	$$FILE.TOKENS-46[R0]
+	PUSHAB	PARSE_MATRIX.$T4(FP)
+	CALLS	#2,G^FAIL
+;  876          CALL FREE_TREE(P);
+	PUSHAB	PARSE_MATRIX.P(FP)
+	CALLS	#1,G^FREE_TREE
+;  877          RETURN(NULL());
+	CLRL	R0
+	RET
+PARSE_MATRIX.$12:			; after the IF
+;  878      END;
+;  879      CALL ADVANCE(1);
+	MOVL	#1,PARSE_MATRIX.$T4(FP)
+	PUSHAB	PARSE_MATRIX.$T4(FP)
+	CALLS	#1,G^ADVANCE
+;  880      RETURN(P);
+	MOVL	PARSE_MATRIX.P(FP),R0
+	RET
+;  881  END PARSE_MATRIX;
+
+	.END

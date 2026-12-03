@@ -10,10 +10,14 @@ import "github.com/tucats/ods2/ondisk"
 // manual gives the rules.
 //
 // VMS 7.1 refused a block I/O $OPEN that lets others write, without FAB$V_UPI,
-// with RMS$_UPI (testdata/for81, FOR81R's first run). Unconfirmed: which status
-// a record operation on a block stream gets, and a block operation
-// on a record stream (RMS$_IOP here), and that a read stops at the end of the block
-// holding the end of file.
+// with RMS$_UPI (testdata/for81, FOR81R's first run). VMS 7.1's $READ
+// transferred whole blocks, to the end of the one holding the end of file
+// (testdata/idx88's dumps show its zeros), but its RAB$W_RSZ counted the bytes
+// up to the end of file alone: a file of 20 bytes read as 20. It gave RMS$_FAC
+// to a stream opened with FAB$V_BIO alone, without FAB$V_GET, and its RFA named
+// the block a read at the end of file tried (testdata/pli137's BLK137).
+// Unconfirmed: which status a record operation on a block stream gets, and a
+// block operation on a record stream (RMS$_IOP here).
 
 var (
 	facBIO = byte(vmsConst("FAB$M_BIO"))
@@ -98,9 +102,26 @@ func (h *FileHandle) lastDataBlock() uint32 {
 	return ra.EndOfFileBlock
 }
 
+// dataEnd is how many bytes of h's file a block read can reach: up to its
+// end of file's byte, or an indexed file's every block (see lastDataBlock).
+func (h *FileHandle) dataEnd() int64 {
+	if isIndexed(h.File) {
+		return int64(h.File.Blocks()) * ondisk.BlockSize
+	}
+
+	ra := h.File.Header.RecordAttributes
+	if ra.EndOfFileBlock == 0 {
+		return 0
+	}
+
+	return int64(ra.EndOfFileBlock-1)*ondisk.BlockSize + int64(ra.FirstFreeByte)
+}
+
 // SysRead implements SYS$READ (RAB at argv[0]): whole blocks from the file into
-// the user's buffer, RAB$W_RSZ saying how many bytes came and RAB$L_RBF where.
-// The read stops at the end of the file, and starting past it is RMS$_EOF.
+// the user's buffer, RAB$W_RSZ saying how many bytes of the file came and
+// RAB$L_RBF where. The read stops at the end of the block holding the end of
+// file, RAB$W_RSZ at the end of file's byte, and starting there or past it is
+// RMS$_EOF, the RFA naming the block tried.
 func SysRead(ctx *Context, argv []uint32) (uint32, error) {
 	rabAddr := argv[0]
 
@@ -109,7 +130,7 @@ func SysRead(ctx *Context, argv []uint32) (uint32, error) {
 		return sts, err
 	}
 
-	if h.stream.fac&(facGet|facBIO|facBRO) == 0 {
+	if h.stream.fac&facGet == 0 {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsFACNotAllowed)
 	}
 
@@ -134,16 +155,24 @@ func SysRead(ctx *Context, argv []uint32) (uint32, error) {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsDeviceError)
 	}
 
-	last := h.lastDataBlock()
-	if vbn > last {
+	left := h.dataEnd() - int64(vbn-1)*ondisk.BlockSize
+	if left <= 0 {
 		if err := ctx.storeWord(rabAddr+rabRSZ, 0); err != nil {
+			return 0, err
+		}
+
+		if err := ctx.storeRFA(rabAddr, rfa{vbn: vbn}); err != nil {
 			return 0, err
 		}
 
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsEOF)
 	}
 
+	// The transfer is whole blocks, as far as the block holding the end of
+	// file, but RAB$W_RSZ counts the bytes up to the end of file alone.
+	last := h.lastDataBlock()
 	want := min(int64(usz), int64(last-vbn+1)*ondisk.BlockSize)
+	rsz := min(want, left)
 	data := make([]byte, 0, want)
 	block := make([]byte, ondisk.BlockSize)
 
@@ -165,7 +194,7 @@ func SysRead(ctx *Context, argv []uint32) (uint32, error) {
 	ctx.countIO(0, 1)
 
 	for _, store := range []func() error{
-		func() error { return ctx.storeWord(rabAddr+rabRSZ, uint16(want)) },
+		func() error { return ctx.storeWord(rabAddr+rabRSZ, uint16(rsz)) },
 		func() error { return ctx.storeLongword(rabAddr+rabRBF, ubf) },
 		func() error { return ctx.storeRFA(rabAddr, rfa{vbn: vbn}) },
 	} {

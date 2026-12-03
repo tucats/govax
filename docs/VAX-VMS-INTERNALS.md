@@ -4489,7 +4489,10 @@ A program that wants a file's blocks has three ways to them.
 - **Block I/O** (`rms/blockio.go`): with FAB$V_BIO (or FAB$V_BRO and
   RAB$V_BIO), `$READ` and `$WRITE` move RAB$W_USZ or RAB$W_RSZ bytes of the
   file's virtual blocks from RAB$L_BKT, 0 meaning the block after the last.
-  A record operation on such a stream is `RMS$_IOP`.
+  A read moves whole blocks, as far as the one holding the end of file, but
+  its RAB$W_RSZ counts only the bytes before the end of file, so a file of
+  20 bytes reads as 20. Reading needs FAB$V_GET too: BIO alone is
+  `RMS$_FAC`. A record operation on such a stream is `RMS$_IOP`.
 - **User file open** (`rms/ufo.go`): with FAB$V_UFO, `$OPEN` or `$CREATE`
   finds the file, checks access and sharing, and fills in the NAM and XABs,
   then steps aside: the file is left accessed on a new I/O channel, its
