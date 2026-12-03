@@ -119,8 +119,12 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 		return err
 	}
 
+	// NOFILES is shown, but $STATUS is RMS$_FNF, the reason, at NOFILES's
+	// severity, W, its message marked shown: %X10018290, as VMS 7.1 left
+	// it (testdata/bat98's DELME.COM; testdata/sel139's F$MESSAGE was
+	// %RMS-W-FNF).
 	if !found {
-		return vmserrors.ConditionError{Status: directNoFiles, Text: "DIRECT-W-NOFILES, no files found"}
+		return vmserrors.ConditionError{Status: vmsdef.Symbols["RMS$_FNF"]&^7 | stsInhibitMsg, Text: "DIRECT-W-NOFILES, no files found"}
 	}
 
 	return nil
@@ -167,12 +171,6 @@ func (c *Context) writeDirectoryListing(name, text string) error {
 
 	return nil
 }
-
-// directNoFiles is DIRECTORY's NOFILES condition value, a warning: the
-// shared message SHR$_NOFILES in DIRECTORY's facility, taken to be 146
-// (unconfirmed against VMS: the facility number, and the message, which
-// no probe has shown).
-var directNoFiles = 146<<16 | vmsdef.LibrarySymbols["SHR$_NOFILES"]
 
 // directOpenIn is DIRECTORY's OPENIN condition value, at severity E.
 var directOpenIn = 146<<16 | vmsdef.LibrarySymbols["SHR$_OPENIN"]&^7 | 2

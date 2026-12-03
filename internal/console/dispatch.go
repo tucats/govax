@@ -1,6 +1,7 @@
 package console
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 
@@ -189,7 +190,7 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().SetSecurity(opts)
+		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal)
 	})
 	g.Bind("SET_FILE", func(id int64, r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormFile, r.List("FILES"))
@@ -200,7 +201,7 @@ func (d *Dispatcher) bindGrammar() {
 		opts.HasProtection, opts.Protection = given(r, "PROTECTION"), nonEmpty(r.List("PROTECTION"))
 		opts.HasOwner, opts.Owner = given(r, "OWNER_UIC"), r.String("OWNER_UIC")
 
-		return d.Console.cmd().SetSecurity(opts)
+		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal)
 	})
 	g.Bind("SET_ACL", func(id int64, r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormACL, []string{r.String("FILE")})
@@ -218,7 +219,7 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().ShowSecurity(r.String("FILE"), r.String("CLASS"), selection)
+		return d.utilityStatus(d.Console.cmd().ShowSecurity(r.String("FILE"), r.String("CLASS"), selection), ssNormal)
 	})
 	g.Bind("SHOW_ACL", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowACL(r.String("FILE")) })
 	// SET PROCESS's /PRIORITY, /SUSPEND, and /RESUME (docs/planning/PHASE-94 -
@@ -705,7 +706,8 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().DeleteSelected(r.List("SPEC"), r.Present("LOG") && !r.Negated("LOG"), selection)
+		// VMS 7.1's DELETE left %X10000001 (testdata/sum117's C31).
+		return d.utilityStatus(d.Console.cmd().DeleteSelected(r.List("SPEC"), r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal|stsInhibitMsg)
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 7): PURGE trims old versions via
@@ -725,7 +727,7 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().RenameSelected(r.List("INPUTS"), r.String("OUTPUT"), r.Present("LOG"), newVersion, selection)
+		return d.utilityStatus(d.Console.cmd().RenameSelected(r.List("INPUTS"), r.String("OUTPUT"), r.Present("LOG"), newVersion, selection), ssNormal)
 	})
 
 	g.Bind("PURGE", func(id int64, r *dcl.Result) error {
@@ -739,7 +741,7 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().PurgeSelected(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"), selection)
+		return d.utilityStatus(d.Console.cmd().PurgeSelected(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal)
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 8): TYPE writes one file's
@@ -816,11 +818,11 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().CopySelected(
+		return d.utilityStatus(d.Console.cmd().CopySelected(
 			r.String("SOURCE"), r.ParamPresent("SOURCE", "HOST"),
 			r.String("DESTINATION"), r.ParamPresent("DESTINATION", "HOST"),
 			opts, selection,
-		)
+		), ssNormal)
 	})
 
 	// docs/planning/PHASE-27.md subtask 10: MACRO assembles a MACRO-32 source into
@@ -1321,4 +1323,30 @@ func withoutEmpty(list []string) []string {
 	}
 
 	return out
+}
+
+// utilityStatus is err, a VMS utility's result: one that succeeded
+// leaves $STATUS normal, the utility's SS$_NORMAL, as VMS 7.1's DELETE,
+// PURGE, COPY, RENAME, SET FILE, SET SECURITY, and SHOW SECURITY did
+// (testdata/sel139: their F$MESSAGE was %SYSTEM-S-NORMAL), not DCL's own
+// CLI$_NORMAL. DELETE's was %X10000001 and COPY's %X00000001
+// (testdata/sum117); the others' inhibit bit is unconfirmed (sel139's
+// hex was F$FAO's of a string), taken as COPY's.
+//
+// A command that succeeded with a status of its own (SET FILE/PROTECTION/
+// LOG's SET-I-PROTECTED, RENAME's NOFILES) returns it as a condition of
+// success severity, its message shown: that is $STATUS, and no failure.
+func (d *Dispatcher) utilityStatus(err error, normal uint32) error {
+	var cond vmserrors.ConditionError
+
+	switch {
+	case err == nil:
+		d.Console.SetCommandStatus(normal, nil)
+	case errors.As(err, &cond) && cond.Status&1 == 1:
+		d.Console.SetCommandStatus(cond.Status, nil)
+
+		return nil
+	}
+
+	return err
 }

@@ -87,9 +87,11 @@ func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error
 			continue
 		}
 
+		// A time that isn't one is IVATIME with the time as its segment,
+		// as VMS 7.1 showed it (testdata/sel139's D52, D53).
 		v, ok := c.parseTime(t.text)
 		if !ok {
-			return sel, vmserrors.New(vmserrors.CLI_IVATIME)
+			return sel, vmserrors.NewSegment(vmserrors.CLI_IVATIME, strings.ToUpper(t.text))
 		}
 
 		*t.to = v

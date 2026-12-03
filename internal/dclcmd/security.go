@@ -149,6 +149,10 @@ var (
 type securityReport struct {
 	c      *Context
 	status uint32
+
+	// success is a success status that is the command's $STATUS when
+	// nothing failed (SET-I-PROTECTED), 0 for none.
+	success uint32
 }
 
 // message shows a message, "%SET-E-OPENIN, ...", and the secondary
@@ -163,11 +167,22 @@ func (r *securityReport) message(status uint32, text string, secondary ...uint32
 	if status&1 == 0 {
 		r.status = status
 	}
+
+	// SET FILE/PROTECTION/LOG's PROTECTED is the command's $STATUS when
+	// nothing failed, as VMS 7.1 left it (testdata/sel139's F01); MODIFIED
+	// isn't (F06 left SS$_NORMAL).
+	if status == setProtected {
+		r.success = status
+	}
 }
 
 // result is the command's error: nil if nothing failed, else the last
 // failure's status, its messages already shown.
 func (r *securityReport) result() error {
+	if r.status == 0 && r.success != 0 {
+		return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: r.success | stsInhibitMsg, Text: "SET succeeded"})
+	}
+
 	if r.status == 0 {
 		return nil
 	}

@@ -126,11 +126,11 @@ func TestSelectionReadingCommands(t *testing.T) {
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/BY_OWNER=[200,201]", "DUA0:[S]B.LIS;1\n"},
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/SINCE/CREATED", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
 		{"TYPE DUA0:[S]*.*/EXCLUDE=(A.TXT,B.LIS)", " \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
-		// A list, the second taking the first's device and directory
-		// (testdata/sel139's T06), and one with nothing selected in its
-		// first element.
-		{"TYPE DUA0:[S]A.TXT,C.TXT", "in A.TXT\nin C.TXT\n"},
-		{"TYPE DUA0:[S]A.TXT,C.TXT/EXCLUDE=A.TXT", "in C.TXT\n"},
+		// A list, the second taking the first's device and directory,
+		// each file under a heading (testdata/sel139's T06), and one with
+		// nothing selected in its first element.
+		{"TYPE DUA0:[S]A.TXT,C.TXT", " \nDUA0:[S]A.TXT;1\n \nin A.TXT\n \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
+		{"TYPE DUA0:[S]A.TXT,C.TXT/EXCLUDE=A.TXT", " \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
 		// A NO form selects everything (testdata/sel139's D57).
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/NOSINCE", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
 	}
@@ -289,7 +289,6 @@ func TestSelectionCopyRename(t *testing.T) {
 
 	refused := []struct{ line, want string }{
 		{"COPY DUA0:[S]NONE.* DUA0:[T]/BEFORE=YESTERDAY", "SEARCHFAIL"},
-		{"RENAME DUA0:[S]*.*;* DUA0:[T]/BY_OWNER=[300,1]", "RENAME-I-NOFILES, no files selected"},
 		{"COPY DUA0:[S]C.TXT DUA0:[T]X.TXT/SINCE=SOON", "IVATIME"},
 		{"RENAME DUA0:[S]C.TXT DUA0:[T]/EXPIRED/BACKUP", "CONFQUAL"},
 	}
@@ -299,6 +298,12 @@ func TestSelectionCopyRename(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v, want %s", tc.line, err, tc.want)
 		}
+	}
+
+	// RENAME with nothing selected says NOFILES, a success
+	// (testdata/sel139's N02).
+	if got, err := run("RENAME DUA0:[S]*.*;* DUA0:[T]/BY_OWNER=[300,1]"); err != nil || got != "%RENAME-I-NOFILES, no files selected\n" {
+		t.Errorf("RENAME of nothing selected: %q, %v", got, err)
 	}
 }
 
@@ -506,7 +511,8 @@ func TestSelectionConfirm(t *testing.T) {
 		{"COPY/CONFIRM/LOG DUA0:[S]*.TXT DUA0:[T]", "a\n",
 			"COPY DUA0:[S]B.TXT;1 to DUA0:[T]B.TXT;1 ? [N]: " +
 				"%COPY-S-COPIED, DUA0:[S]B.TXT;1 copied to DUA0:[T]B.TXT;1 (1 block)\n" +
-				"%COPY-S-COPIED, DUA0:[S]C.TXT;1 copied to DUA0:[T]C.TXT;1 (1 block)\n"},
+				"%COPY-S-COPIED, DUA0:[S]C.TXT;1 copied to DUA0:[T]C.TXT;1 (1 block)\n" +
+				"%COPY-S-NEWFILES, 2 files created\n"},
 		{"RENAME/CONFIRM/LOG DUA0:[T]*.TXT DUA0:[T]*.OLD", "n\ny\n",
 			"RENAME DUA0:[T]B.TXT;1 to DUA0:[T]B.OLD;1 ? [N]: " +
 				"RENAME DUA0:[T]C.TXT;1 to DUA0:[T]C.OLD;1 ? [N]: " +

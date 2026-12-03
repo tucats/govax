@@ -503,11 +503,6 @@ func TestBatchEndingsOracle(t *testing.T) {
 // isn't VMS's (by the step's command, or the command before it and the
 // step's, joined by "|"), and govax's output.
 var laterDifferences = map[string]string{
-	// DIRECTORY that finds nothing: VMS 7.1 left RMS$_FNF with its
-	// message bit, govax DIRECT-W-NOFILES' own status (an older
-	// difference).
-	"DIRECTORY BAT98$DISK:[BAT98SCR]DELME.COM|SHOW SYMBOL $STATUS": "  $STATUS == \"%X00921330\"\n",
-
 	// SET ENTRY/RELEASE of ORDER6, then SYNCHRONIZE at once: on the VAX
 	// the job ran and was gone before SYNCHRONIZE asked (a race); govax
 	// keeps a job's end until a SYNCHRONIZE completes (corevms's jobEnd),

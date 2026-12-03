@@ -2300,3 +2300,39 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   `pli137VMSDifferences` lists the four programs, and RECID and ONPAGE since round 3
   (RECID.PRN, and ONPAGE.Q's new page, its 4 running into 5).
 - **Status**: open.
+
+### [Phase 139] The file selection probe's open cases
+
+- **Where**: `testdata/sel139` (VMS 7.1's answers in `vax/`); the commands' code in
+  `internal/dclcmd` and `internal/rms`; the grammar's matching, `internal/dcl/match.go`.
+  `sel139Known` (`internal/console/sel139oracle_test.go`) lists each case below, and fails if
+  one comes to answer as VMS did.
+- **What**:
+  - **COPY's concatenation.** VMS 7.1's COPY concatenates inputs into one output when the
+    output names one file: `COPY *.TXT;* ONE.OUT` (K09) asked COPY of the first input, then
+    `APPEND in to out ? [N]:` of the rest, and `%COPY-S-APPENDED` for each; `COPY A+B C` (C09)
+    is the same. govax's COPY takes several inputs only onto a directory or a wildcard output,
+    and `+` not at all (AMBIGUOUS, RMS-F-SYN). Odder, with a selection qualifier VMS's COPY made
+    separate outputs instead, `ONE.OUT;1` and `ONE.OUT;4` with the inputs' versions (C07, C08),
+    and C10 (the selection after the input) did the same. Not understood; a later probe should
+    ask COPY's concatenation alone, then with each selection qualifier.
+  - **DCL's qualifier matching.** VMS 7.1 took SET FILE/EXPIRED, a qualifier SET FILE doesn't
+    have, as /EXPIRATION_DATE, and said VALREQ (F03): its DCL matched the qualifier by its first
+    characters rather than as an abbreviation of the whole of what was typed. govax's grammar
+    matches a qualifier only if what was typed is a prefix of its name, so says IVQUAL. Which
+    characters count (four, as DCL is said to look at, or as many as make it unique), and
+    whether verbs and keywords are matched alike, needs a probe (`DIRECTORY/FULLXYZ`,
+    `DIRECTORYXYZ`, `SET FILE/PROTECTIONS=...`) before the rule changes for every command.
+  - **The revision count.** VMS 7.1's SET FILE/OWNER_UIC revised the file (its revision date
+    moved, and B2.LIS's count was 3 after creation, a new owner, and an expiration date: D69).
+    govax's owner and protection changes don't touch the revision date or count, while its
+    SET FILE/EXPIRATION_DATE does. Whether every ACP modify of a header revises the file
+    (SET SECURITY/PROTECTION, ACL changes) wasn't asked.
+  - **DIRECTORY/DATE's keywords.** `/DATE=MODIFIED` and `/DATE=ALL` (D68, and the probe's
+    listing of its files) are VMS's; govax's DIRECTORY/DATE takes no value (NOVALU).
+  - Not deviations, listed for the record: SEARCH, APPEND, and SET DIRECTORY (E01 to E14,
+    K16 to K18) await Phase 139's subtasks 10 to 12; F$FILE_ATTRIBUTES's VERLIMIT, which govax
+    has and VMS 7.1 hasn't (E10 to E14); SHOW PROCESS/PRIVILEGES, each system's own (U08); and
+    Ctrl/Z at a /CONFIRM question (K05, K10), which the replay answers QUIT, the echo the only
+    difference.
+- **Status**: open.

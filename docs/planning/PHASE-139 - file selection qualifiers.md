@@ -255,7 +255,7 @@ question again (K01). The `/LOG` line comes before the next question, and
 6. **SET FILE and the rest of SET SECURITY** (done 2026-12-03).
 7. **SUBMIT** (PRINT out, Decision 11) (done 2026-12-03).
 8. **`/CONFIRM`** (done 2026-12-03).
-9. **The VMS probe** (run 2026-12-03; Part B), `testdata/sel139`, run on the simh VAX: a
+9. **The VMS probe** (done 2026-12-03; Part B), `testdata/sel139`, run on the simh VAX: a
    directory of files with set dates (SET FILE/EXPIRATION_DATE, BACKUP's
    record of a backup) and two owners, each command with each qualifier;
    the messages when nothing is selected; `/EXCLUDE` without a directory
@@ -273,7 +273,8 @@ question again (K01). The `/LOG` line comes before the next question, and
     - **9c** `/CONFIRM`'s questions and answers (B.4) (done 2026-12-03).
     - **9d** SET FILE/EXPIRATION_DATE and BACKUP/RECORD (done
       2026-12-03).
-    - **9e** the oracle test, and DEVIATIONS.md entries for B.5.
+    - **9e** the oracle test, and DEVIATIONS.md entries for B.5 (done
+      2026-12-03).
 10. **SEARCH**, 11. **SET DIRECTORY**, 12. **APPEND**.
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
@@ -571,21 +572,44 @@ question again (K01). The `/LOG` line comes before the next question, and
   (9e). Tests: `TestExpirationAndRecord` (console). HELP: SET
   FILE/EXPIRATION_DATE, BACKUP/RECORD.
 
+- **2026-12-03:** Subtask 9e, and with it 9. The oracle
+  (`sel139oracle_test.go`, in `TestSel139Probe`): govax's run of
+  SEL139.COM and SEL139T.COM cut into cases and held to VMS 7.1's, the
+  builds' output left out and the marks' times, STATUS lines' hex (VMS's
+  is F$FAO's `!XL` of a string), and job entries made alike; SEL139T's
+  questions answered as the author answered (`sel139Terminal`, a Ctrl/Z
+  as QUIT, the answer echoed). `sel139Known` lists the cases still
+  answered otherwise, each with its reason, and fails when one comes
+  right; `SEL139_ALL` shows them. What the oracle found, now govax's: the
+  utilities' success status is VMS's SS$_NORMAL, not DCL's CLI$_NORMAL
+  (`Dispatcher.utilityStatus`: DELETE's `%X10000001` and COPY's
+  `%X00000001` from testdata/sum117's C31, the rest COPY's, unconfirmed);
+  a success status of a command's own (SET FILE/PROTECTION/LOG's
+  PROTECTED, RENAME's NOFILES) is `$STATUS`; DIRECTORY's nothing found
+  shows NOFILES but leaves RMS$_FNF at W with the message bit,
+  `%X10018290`, which also retires batch_test's old known difference
+  (testdata/bat98's DELME.COM); a bad `/SINCE` time has its segment;
+  TYPE heads each file of a list; COPY takes a comma list of inputs to an
+  output that takes their names, and ends a `/LOG` of more than one file
+  with `%COPY-S-NEWFILES, n files created`. DEVIATIONS.md's Phase 139
+  entry: COPY's concatenation (and its separate outputs under a
+  selection, not understood), DCL's qualifier matching by first
+  characters (SET FILE/EXPIRED), the revision count of SET
+  FILE/OWNER_UIC, DIRECTORY/DATE's keywords; each needs a probe or a
+  phase of its own.
+
 ## Where things stand
 
-- Subtask 9: the probe ran (Part B). Left: govax made to answer as VMS
-  did, and the oracle test that replays `vax/sel139.log` and
-  `vax/terminal.log` (the marks' times normalized, the STATUS lines read
-  by message only). Proposed split, for the author:
-  - **9a** the rules (B.2 1–5, 7, 9's `[.SUB]`, 11): zero dates, QUALMISS,
-    CONFQUAL, negation, CLI-F-NOSUCHID, INVQUAVAL, PURGE's counting;
-  - **9b** nothing selected (B.3): silent where VMS is, RENAME's NOFILES,
-    SUBMIT's CREJOB/FILFAIMAT;
-  - **9c** `/CONFIRM`'s questions and answers (B.4);
-  - **9d** what the probe's fixture needs: SET FILE/EXPIRATION_DATE
-    (revising the revision date) and BACKUP/RECORD;
-  - **9e** the oracle test, and DEVIATIONS.md entries for B.5.
+- Subtasks 10 (SEARCH), 11 (SET DIRECTORY), and 12 (APPEND) next, each
+  held to the probe's E and K cases (`sel139Known`'s entries for them
+  come off as each lands), then 13, the docs.
+- For a later probe (DEVIATIONS.md's Phase 139 entry): COPY's
+  concatenation alone and under each selection qualifier; DCL's
+  qualifier matching (`DIRECTORY/FULLXYZ`, `DIRECTORY/EXPIR`,
+  `DIRECTORYXYZ`); whether SET SECURITY/PROTECTION revises a file; and
+  the hex of each utility's success status (the probe's STATUS lines
+  lost it).
 - The clock (settled 2026-12-03, the author): WAIT moves the
   deterministic clock on by the time waited. RMS still dates files by the
-  host's time, so a replay on the deterministic clock drifts by the host
-  time commands take; the rehearsal runs on the host's clock.
+  host's time, so a run on the deterministic clock drifts by the host
+  time commands take; the probe's test runs on the host's clock.

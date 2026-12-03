@@ -91,6 +91,13 @@ func (s *Session) Type(specText string) (string, error) {
 // and each file's text is also passed to the Confirmer's Acted as it is
 // read, so that it comes before the next question.
 func (s *Session) TypeSelected(specText string, sel FileSelection) (string, error) {
+	return s.TypeHeaded(specText, sel, false)
+}
+
+// TypeHeaded is TypeSelected with headed set for an element of a list:
+// its file has the heading a wildcard's files have, as VMS 7.1's TYPE
+// gave B1.TXT of "SEL$W:A1.TXT;1,B1.TXT;1" (testdata/sel139's T06).
+func (s *Session) TypeHeaded(specText string, sel FileSelection, headed bool) (string, error) {
 	var buf bytes.Buffer
 
 	// A search list types the first file found (User's Manual §11.7).
@@ -111,7 +118,7 @@ func (s *Session) TypeSelected(specText string, sel FileSelection) (string, erro
 		//	 (a blank)
 		//	DUA1:[BAT98LOG]BAT98R1.LOG;1
 		//	 (a blank)
-		if !hasWildcard(r.Spec) {
+		if !hasWildcard(r.Spec) && !headed {
 			if len(matches) > 1 {
 				return &AmbiguousError{Spec: specText, Count: len(matches), Verb: "TYPE"}
 			}

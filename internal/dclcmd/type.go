@@ -113,7 +113,7 @@ func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualif
 			break
 		}
 
-		err := c.typeOne(spec, host, paged, selection)
+		err := c.typeOne(spec, host, paged, selection, len(specs) > 1)
 		if err == nil {
 			continue
 		}
@@ -132,8 +132,9 @@ func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualif
 	return vmserrors.InhibitMessage(shown)
 }
 
-// typeOne is TYPE of one specification, its selection read.
-func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileSelection) error {
+// typeOne is TYPE of one specification, its selection read; headed for
+// an element of a list (rms.Session.TypeHeaded).
+func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileSelection, headed bool) error {
 	if !host {
 		if handled, err := c.TypeDCL(specText); handled {
 			return err
@@ -156,7 +157,7 @@ func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileS
 	if loc.Host {
 		text, err = c.typeHostFile(loc, selection)
 	} else {
-		text, err = c.ContainerSession.TypeSelected(specText, selection)
+		text, err = c.ContainerSession.TypeHeaded(specText, selection, headed)
 	}
 
 	if err != nil {

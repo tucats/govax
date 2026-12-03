@@ -13,8 +13,10 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// TestSel139Probe rehearses Phase 139's probe (testdata/sel139) on govax,
-// so that a VAX round isn't lost to a mistake in its own DCL: SEL139.COM's
+// TestSel139Probe runs Phase 139's probe (testdata/sel139) on govax and
+// holds each case to VMS 7.1's answer (sel139oracle_test.go). It began as
+// the probe's rehearsal, so that a VAX round wasn't lost to a mistake in
+// its own DCL: SEL139.COM's
 // whole run and SEL139T.COM's /CONFIRM cases (which, with no terminal to
 // ask, take nothing). govax lacks some of what the probe uses
 // (DIRECTORY/DATE's keywords, and SEARCH, APPEND, SET DIRECTORY until
@@ -62,12 +64,12 @@ func TestSel139Probe(t *testing.T) {
 	c.RTL.System.SetQueueFile(queues)
 
 	dispatch(`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 SEL139`)
-	dispatch(`MOUNT/WRITE DUA5 "` + dsk + `"`)
-	dispatch("CREATE/DIRECTORY DUA5:[SEL139LOG]")
+	dispatch(`MOUNT/WRITE DUA1 "` + dsk + `"`)
+	dispatch("CREATE/DIRECTORY DUA1:[SEL139LOG]")
 
 	for _, name := range []string{"sel139.com", "sel139b.com", "sel139t.com"} {
 		src := filepath.Join(dir, name)
-		if out := dispatch(`COPY "` + src + `"/HOST DUA5:[000000]` + strings.ToUpper(name) + "/QUIET"); out != "" {
+		if out := dispatch(`COPY "` + src + `"/HOST DUA1:[000000]` + strings.ToUpper(name) + "/QUIET"); out != "" {
 			t.Fatalf("COPY %s: %s", name, out)
 		}
 	}
@@ -79,14 +81,27 @@ func TestSel139Probe(t *testing.T) {
 	}
 	dispatch(`SEL_WAIT == "00:00:00.05"`)
 
-	out := dispatch("@DUA5:[000000]SEL139")
+	out := dispatch("@DUA1:[000000]SEL139")
 	if !strings.Contains(out, "SEL139 finished; the log is") {
 		t.Fatalf("SEL139 didn't finish:\n%s", out)
 	}
 
-	log := dispatch("TYPE DUA5:[SEL139LOG]SEL139.LOG")
+	log := dispatch("TYPE DUA1:[SEL139LOG]SEL139.LOG")
 
-	terminal := dispatch("@DUA5:[000000]SEL139T")
+	// The /CONFIRM cases, answered as the author answered VMS's.
+	vmsLog, err := os.ReadFile(filepath.Join(dir, "vax", "sel139.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	vmsTerminal, err := os.ReadFile(filepath.Join(dir, "vax", "terminal.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c.In = &sel139Terminal{out: buf, answers: sel139Answers(string(vmsTerminal))}
+
+	terminal := dispatch("@DUA1:[000000]SEL139T")
 
 	if name := os.Getenv("SEL139_DUMP"); name != "" {
 		if err := os.WriteFile(name, []byte(log+"\n######## TERMINAL\n"+terminal), 0o644); err != nil {
@@ -134,4 +149,8 @@ func TestSel139Probe(t *testing.T) {
 			t.Errorf("SEL139.LOG lacks %q", mark)
 		}
 	}
+
+	// The oracle: each case as VMS 7.1 answered it.
+	compareSel139(t, "SEL139.LOG", string(vmsLog), log)
+	compareSel139(t, "SEL139T", string(vmsTerminal), terminal)
 }

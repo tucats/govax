@@ -114,10 +114,7 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 	opts.Selection = selection
 
 	// With /CONFIRM, each file's line comes as it is copied, before the
-	// question about the next.
-	if selection.Confirm != nil {
-		selection.Confirm.Acted = func(result any) { c.printCopyResult(result.(rms.CopyResult), opts) }
-	}
+	// question about the next (below).
 
 	// /PROTECTION's code, checked before anything is copied: a category
 	// that isn't S, O, G, or W is DCL's IVKEYW, other bad letters
@@ -126,156 +123,78 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 		return err
 	}
 
-	results, err := c.copyFiles(sourceText, sourceHost, destText, destHost, opts)
-
-	// Files found that the selection left out every one of: nothing
-	// copied, nothing said, as VMS 7.1's COPY (testdata/sel139's C02).
-	if rms.IsLeftOut(err) {
-		return nil
+	// A list of inputs, "SEL$W:*.TXT;*,*.LIS;*", each taking the one
+	// before's defaults, copied in turn to an output that takes their
+	// names, as VMS 7.1's COPY did (testdata/sel139's C05). A list to one
+	// output name is VMS's concatenation, which govax's COPY lacks: it is
+	// taken as one name, as before.
+	inputs := []string{sourceText}
+	if elements := splitList(sourceText); !sourceHost && len(elements) > 1 && destTakesNames(destText) {
+		inputs = c.ContainerSession.ListElements(elements)
 	}
 
-	if err != nil {
-		if lnmErr := logicalNameFailure(err); lnmErr != nil {
-			return lnmErr
-		}
+	created := 0
 
-		var notMounted *rms.NotMountedError
-		if errors.As(err, &notMounted) {
-			return vmserrors.Wrap(vmserrors.SS_DEVNOTMOUNT, err, notMounted.Device)
-		}
-
-		// An input that isn't there is SEARCHFAIL with the name expanded,
-		// then RMS$_FNF (RMS$_DNF for a directory that isn't there), as
-		// DELETE's and TYPE's are: an error, which ends a procedure or a
-		// batch job under DCL's default ON ERROR (unconfirmed: no probe
-		// copied a missing file; the severity is taken from VMS's own
-		// COPY sessions as remembered, not a log).
-		var notFound *rms.NotFoundError
-		if errors.As(err, &notFound) {
-			missing := c.ContainerSession.NotFound(sourceText)
-
-			text := "COPY-E-SEARCHFAIL, error searching for " + missing.Name + "\n" + ConditionLine(missing.Status)
-			if missing.STV != 0 {
-				text += "\n" + ConditionLine(missing.STV)
-			}
-
-			return vmserrors.ConditionError{Status: copySearchFail | stsInhibitMsg, Text: text}
-		}
-
-		var multiple *rms.MultipleMatchesError
-		if errors.As(err, &multiple) {
-			return vmserrors.Wrap(vmserrors.CLI_AMBIGUOUS, err, "file specification", sourceText)
-		}
-
-		// VMS's COPY never supersedes a file (unconfirmed against VMS:
-		// the status, taken to be RMS$_FEX's, marked as shown).
-		var exists *rms.OutputExistsError
-		if errors.As(err, &exists) {
-			text := "COPY-E-OPENOUT, error opening " + exists.Spec + " as output\n" + ConditionLine(rmsFEX)
-
-			return vmserrors.ConditionError{Status: rmsFEX, Text: text}
-		}
-
-		// A refusal by the process's protection (docs/planning/PHASE-93 -
-		// file protection.md, A.4): VMS 7.1's COPY said OPENOUT over
-		// RMS$_PRV for an output it may not make, then NOTCOPIED for the
-		// input. A directory it may not search is SEARCHFAIL, as TYPE's
-		// is (unconfirmed: the probe didn't copy from one).
-		if denied, ok := rms.IsDenied(err); ok && denied != nil {
-			switch {
-			case denied.Output:
-				text := "COPY-E-OPENOUT, error opening " + denied.Name + " as output\n" + ConditionLine(rmsPRV)
-				if denied.Source != "" {
-					text += "\n%COPY-W-NOTCOPIED, " + denied.Source + " not copied"
-				}
-
-				return vmserrors.ConditionError{Status: rmsPRV, Text: text}
-			case denied.Host:
-				// A host input the process may not use (vax.host.sysprv),
-				// shown as a volume file it may not read is.
-				text := "COPY-E-OPENIN, error opening " + denied.Name + " as input\n" + ConditionLine(rmsPRV)
-
-				return vmserrors.ConditionError{Status: rmsPRV, Text: text}
-			case denied.Search:
-				text := "COPY-E-SEARCHFAIL, error searching for " + c.expandedName(sourceText) + "\n" + ConditionLine(rmsPRV)
-
-				return vmserrors.ConditionError{Status: rmsPRV, Text: text}
-			}
-		}
-
-		var input *rms.InputOpenError
-		if errors.As(err, &input) {
-			text := "COPY-E-OPENIN, error opening " + input.Spec + " as input\n" + ConditionLine(input.Status)
-
-			return vmserrors.ConditionError{Status: input.Status, Text: text}
-		}
-
-		var hostToHost *rms.HostToHostError
-		if errors.As(err, &hostToHost) {
-			return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIERCOMBO, err, "SOURCE/HOST", "DESTINATION/HOST")
-		}
-
-		var records *rms.HostRecordsError
-		if errors.As(err, &records) {
-			return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, "RECORD_FORMAT")
-		}
-
-		// A specification RMS can't parse: SEARCHFAIL for the input's, as a
-		// missing input's is, OPENOUT for the output's (unconfirmed which
-		// VMS gives each).
-		var bad *rms.NameError
-		if errors.As(err, &bad) {
-			text := "COPY-E-OPENOUT, error opening " + strings.ToUpper(bad.Spec) + " as output\n" + ConditionLine(bad.Status)
-			if strings.EqualFold(bad.Spec, sourceText) {
-				text = "COPY-E-SEARCHFAIL, error searching for " + strings.ToUpper(bad.Spec) + "\n" + ConditionLine(bad.Status)
-			}
-
-			return vmserrors.ConditionError{Status: bad.Status, Text: text}
-		}
-
-		// A volume with no room for the output. Given its input's blocks
-		// as it is made, as VMS 7.1's COPY makes it, the copy fails at its
-		// open: OPENOUT, RMS$_FUL, then NOTCOPIED for the input, no file
-		// left, and COPY's OPENOUT the status (testdata/err113's FULL).
-		// A volume that fills as the output is written (not seen on VMS)
-		// is WRITEERR naming it, then RMS$_FUL.
-		var full *rms.DeviceFullError
-		if errors.As(err, &full) {
-			if full.Open {
-				text := "COPY-E-OPENOUT, error opening " + full.Spec + " as output\n" + ConditionLine(rmsFUL)
-				if full.Source != "" {
-					text += "\n%COPY-W-NOTCOPIED, " + full.Source + " not copied"
-				}
-
-				return vmserrors.ConditionError{Status: copyOpenOut | stsInhibitMsg, Text: text}
-			}
-
-			text := "COPY-E-WRITEERR, error writing " + full.Spec + "\n" + ConditionLine(rmsFUL)
-
-			return vmserrors.ConditionError{Status: rmsFUL, Text: text}
-		}
-
-		// A file the volume couldn't make a header for: OPENOUT, RMS$_CRE
-		// and its reason, then NOTCOPIED, as VMS 7.1 said it when its index
-		// file's header was full (testdata/err113, round 2's HDRFULL).
-		var created *rms.CreateError
-		if errors.As(err, &created) {
-			text := "COPY-E-OPENOUT, error opening " + created.Spec + " as output\n" +
-				ConditionLine(created.Status()) + "\n" + ConditionLine(created.STV)
-			if created.Source != "" {
-				text += "\n%COPY-W-NOTCOPIED, " + created.Source + " not copied"
-			}
-
-			return vmserrors.ConditionError{Status: copyOpenOut | stsInhibitMsg, Text: text}
-		}
-
-		return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, sourceText)
-	}
-
-	if !selection.Confirm.Reports() {
-		for _, r := range results {
+	if selection.Confirm != nil {
+		selection.Confirm.Acted = func(result any) {
+			r := result.(rms.CopyResult)
 			c.printCopyResult(r, opts)
+
+			if r.Kind == rms.CopyCopied {
+				created++
+			}
 		}
+	}
+
+	var shown error
+
+	for i, input := range inputs {
+		if selection.Confirm.Quit() {
+			break
+		}
+
+		results, err := c.copyFiles(input, sourceHost, destText, destHost, opts)
+
+		// Files found that the selection left out every one of: nothing
+		// copied, nothing said, as VMS 7.1's COPY (testdata/sel139's C02).
+		if rms.IsLeftOut(err) {
+			continue
+		}
+
+		if err != nil {
+			err = c.copyFailure(err, input)
+			if i == len(inputs)-1 {
+				return err
+			}
+
+			if !vmserrors.MessageInhibited(err) {
+				c.Printf("%%%s\n", err.Error())
+			}
+
+			shown = err
+
+			continue
+		}
+
+		if !selection.Confirm.Reports() {
+			for _, r := range results {
+				c.printCopyResult(r, opts)
+
+				if r.Kind == rms.CopyCopied {
+					created++
+				}
+			}
+		}
+	}
+
+	// More than one file copied, with /LOG, ends with the count, as VMS
+	// 7.1's COPY ended (testdata/sel139's C01).
+	if opts.Log && !opts.Quiet && created > 1 {
+		c.Printf("%%COPY-S-NEWFILES, %d files created\n", created)
+	}
+
+	if shown != nil {
+		return vmserrors.InhibitMessage(shown)
 	}
 
 	// VMS 7.1's COPY leaves SS$_NORMAL (testdata/err113's FULL).
@@ -284,6 +203,174 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 	}
 
 	return nil
+}
+
+// copyFailure is the error COPY reports for sourceText's failure, err.
+func (c *Context) copyFailure(err error, sourceText string) error {
+	if lnmErr := logicalNameFailure(err); lnmErr != nil {
+		return lnmErr
+	}
+
+	var notMounted *rms.NotMountedError
+	if errors.As(err, &notMounted) {
+		return vmserrors.Wrap(vmserrors.SS_DEVNOTMOUNT, err, notMounted.Device)
+	}
+
+	// An input that isn't there is SEARCHFAIL with the name expanded,
+	// then RMS$_FNF (RMS$_DNF for a directory that isn't there), as
+	// DELETE's and TYPE's are: an error, which ends a procedure or a
+	// batch job under DCL's default ON ERROR (unconfirmed: no probe
+	// copied a missing file; the severity is taken from VMS's own
+	// COPY sessions as remembered, not a log).
+	var notFound *rms.NotFoundError
+	if errors.As(err, &notFound) {
+		missing := c.ContainerSession.NotFound(sourceText)
+
+		text := "COPY-E-SEARCHFAIL, error searching for " + missing.Name + "\n" + ConditionLine(missing.Status)
+		if missing.STV != 0 {
+			text += "\n" + ConditionLine(missing.STV)
+		}
+
+		return vmserrors.ConditionError{Status: copySearchFail | stsInhibitMsg, Text: text}
+	}
+
+	var multiple *rms.MultipleMatchesError
+	if errors.As(err, &multiple) {
+		return vmserrors.Wrap(vmserrors.CLI_AMBIGUOUS, err, "file specification", sourceText)
+	}
+
+	// VMS's COPY never supersedes a file (unconfirmed against VMS:
+	// the status, taken to be RMS$_FEX's, marked as shown).
+	var exists *rms.OutputExistsError
+	if errors.As(err, &exists) {
+		text := "COPY-E-OPENOUT, error opening " + exists.Spec + " as output\n" + ConditionLine(rmsFEX)
+
+		return vmserrors.ConditionError{Status: rmsFEX, Text: text}
+	}
+
+	// A refusal by the process's protection (docs/planning/PHASE-93 -
+	// file protection.md, A.4): VMS 7.1's COPY said OPENOUT over
+	// RMS$_PRV for an output it may not make, then NOTCOPIED for the
+	// input. A directory it may not search is SEARCHFAIL, as TYPE's
+	// is (unconfirmed: the probe didn't copy from one).
+	if denied, ok := rms.IsDenied(err); ok && denied != nil {
+		switch {
+		case denied.Output:
+			text := "COPY-E-OPENOUT, error opening " + denied.Name + " as output\n" + ConditionLine(rmsPRV)
+			if denied.Source != "" {
+				text += "\n%COPY-W-NOTCOPIED, " + denied.Source + " not copied"
+			}
+
+			return vmserrors.ConditionError{Status: rmsPRV, Text: text}
+		case denied.Host:
+			// A host input the process may not use (vax.host.sysprv),
+			// shown as a volume file it may not read is.
+			text := "COPY-E-OPENIN, error opening " + denied.Name + " as input\n" + ConditionLine(rmsPRV)
+
+			return vmserrors.ConditionError{Status: rmsPRV, Text: text}
+		case denied.Search:
+			text := "COPY-E-SEARCHFAIL, error searching for " + c.expandedName(sourceText) + "\n" + ConditionLine(rmsPRV)
+
+			return vmserrors.ConditionError{Status: rmsPRV, Text: text}
+		}
+	}
+
+	var input *rms.InputOpenError
+	if errors.As(err, &input) {
+		text := "COPY-E-OPENIN, error opening " + input.Spec + " as input\n" + ConditionLine(input.Status)
+
+		return vmserrors.ConditionError{Status: input.Status, Text: text}
+	}
+
+	var hostToHost *rms.HostToHostError
+	if errors.As(err, &hostToHost) {
+		return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIERCOMBO, err, "SOURCE/HOST", "DESTINATION/HOST")
+	}
+
+	var records *rms.HostRecordsError
+	if errors.As(err, &records) {
+		return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, "RECORD_FORMAT")
+	}
+
+	// A specification RMS can't parse: SEARCHFAIL for the input's, as a
+	// missing input's is, OPENOUT for the output's (unconfirmed which
+	// VMS gives each).
+	var bad *rms.NameError
+	if errors.As(err, &bad) {
+		text := "COPY-E-OPENOUT, error opening " + strings.ToUpper(bad.Spec) + " as output\n" + ConditionLine(bad.Status)
+		if strings.EqualFold(bad.Spec, sourceText) {
+			text = "COPY-E-SEARCHFAIL, error searching for " + strings.ToUpper(bad.Spec) + "\n" + ConditionLine(bad.Status)
+		}
+
+		return vmserrors.ConditionError{Status: bad.Status, Text: text}
+	}
+
+	// A volume with no room for the output. Given its input's blocks
+	// as it is made, as VMS 7.1's COPY makes it, the copy fails at its
+	// open: OPENOUT, RMS$_FUL, then NOTCOPIED for the input, no file
+	// left, and COPY's OPENOUT the status (testdata/err113's FULL).
+	// A volume that fills as the output is written (not seen on VMS)
+	// is WRITEERR naming it, then RMS$_FUL.
+	var full *rms.DeviceFullError
+	if errors.As(err, &full) {
+		if full.Open {
+			text := "COPY-E-OPENOUT, error opening " + full.Spec + " as output\n" + ConditionLine(rmsFUL)
+			if full.Source != "" {
+				text += "\n%COPY-W-NOTCOPIED, " + full.Source + " not copied"
+			}
+
+			return vmserrors.ConditionError{Status: copyOpenOut | stsInhibitMsg, Text: text}
+		}
+
+		text := "COPY-E-WRITEERR, error writing " + full.Spec + "\n" + ConditionLine(rmsFUL)
+
+		return vmserrors.ConditionError{Status: rmsFUL, Text: text}
+	}
+
+	// A file the volume couldn't make a header for: OPENOUT, RMS$_CRE
+	// and its reason, then NOTCOPIED, as VMS 7.1 said it when its index
+	// file's header was full (testdata/err113, round 2's HDRFULL).
+	var created *rms.CreateError
+	if errors.As(err, &created) {
+		text := "COPY-E-OPENOUT, error opening " + created.Spec + " as output\n" +
+			ConditionLine(created.Status()) + "\n" + ConditionLine(created.STV)
+		if created.Source != "" {
+			text += "\n%COPY-W-NOTCOPIED, " + created.Source + " not copied"
+		}
+
+		return vmserrors.ConditionError{Status: copyOpenOut | stsInhibitMsg, Text: text}
+	}
+
+	return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, sourceText)
+}
+
+// splitList splits text at its commas, those outside quotes.
+func splitList(text string) []string {
+	var (
+		out    []string
+		quoted bool
+		start  int
+	)
+
+	for i, r := range text {
+		switch {
+		case r == '"':
+			quoted = !quoted
+		case r == ',' && !quoted:
+			out = append(out, text[start:i])
+			start = i + 1
+		}
+	}
+
+	return append(out, text[start:])
+}
+
+// destTakesNames reports whether destText, COPY's output, takes each
+// input's name: a wildcard in it, or no name at all (a device or a
+// directory).
+func destTakesNames(destText string) bool {
+	return strings.ContainsAny(destText, "*%") || strings.HasSuffix(destText, "]") ||
+		strings.HasSuffix(destText, ">") || strings.HasSuffix(destText, ":")
 }
 
 // copyFiles decides which side of the copy each name is on by the rules

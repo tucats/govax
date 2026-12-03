@@ -132,14 +132,21 @@ If a run stops partway, run it again as it is: the builds start from
 nothing. If `SEL139_Q` is left over, delete it first (`DELETE/ENTRY` any
 job it holds, then `DELETE/QUEUE SEL139_Q`).
 
-## The rehearsal
+## The rehearsal and the oracle
 
 `TestSel139Probe` (`internal/console/sel139_test.go`) runs SEL139.COM and
-SEL139T.COM to their ends on govax, so a VAX round isn't lost to a mistake
-in the probe's own DCL: every case runs and writes its status, every mark
-is set, and no undefined symbol, missing label, or leftover file appears.
-`SEL139_DUMP=file` writes the log for reading. It runs on the host's
-clock (`vax.hardware.clock`): on govax's deterministic clock F$TIME
+SEL139T.COM to their ends on govax: every case runs and writes its
+status, every mark is set, and no undefined symbol, missing label, or
+leftover file appears (the rehearsal, before the VAX run). Then it holds
+each case to VMS 7.1's (`sel139oracle_test.go`): the logs cut into cases,
+the builds' output left out, a mark's time, a STATUS line's hex (F$FAO's
+`!XL` of a string, on VMS), and a job's entry number and time made alike.
+SEL139T's `/CONFIRM` questions are answered with what the author typed
+(`terminal.log`), a Ctrl/Z as QUIT. `sel139Known` lists the cases govax
+still answers otherwise, each with its reason (`docs/DEVIATIONS.md`'s
+Phase 139 entry, or a command not yet written); `SEL139_ALL=1` shows
+their differences too. `SEL139_DUMP=file` writes govax's log for
+reading. It runs on the host's clock (`vax.hardware.clock`): on govax's deterministic clock F$TIME
 stands still during WAIT while RMS dates files by the host's time, so the
 marks wouldn't fall between the groups.
 
