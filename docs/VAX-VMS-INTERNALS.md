@@ -996,7 +996,8 @@ The top of `Step` (section 3.3) is where the VAX's asynchronous events
 are taken, in the architecture's order, before the next instruction is
 decoded:
 
-1. **Time.** In the default *quantum* mode, the engine counts
+1. **Time.** In *quantum* mode (`vax.hardware.clock` false, the default
+   everywhere but at an interactive console), the engine counts
    instructions, and every `quantum` of them is one emulated millisecond
    of system time (STARTUP.COM's `SET QUANTUM 1` makes each instruction
    a millisecond). Time is then a function of the
@@ -2359,7 +2360,7 @@ of VMS 7's *extended* PIDs, which pack both fields into 21 bits:
   └──────────────┴────────────────────┴────────────┘
 ```
 
-Index 0 is the *null process* (the idle loop) and never used, so there
+Index 0 is the *null process*'s and no process is given it, so there
 are 255 slots. Every slot's sequence starts at 2, so a slot's first
 process gets 3: process 1 is index 1, sequence 3, `00000301`. A new
 process takes the next free index **after** the one the last new process
@@ -2649,7 +2650,36 @@ for a wait on the host's time (DCL's WAIT, and process 1 lending the CPU:
 7.12), testing the waits every 2 milliseconds for up to 50; after that,
 every waiter is made to try again (`retryWaiters`), spinning on its XFC as
 a lone process would, which keeps Ctrl/C and the run's limits working.
-Idle time is charged to no process. In quantum mode, where the system
+With the host's clock, and nothing at all due (a process hibernating
+with no other to wake it), the host sleeps 2 milliseconds before each
+round of tries (`idleNap`), so that the tries don't become the waiting
+process's CPU time.
+
+**CPU time and the null process.** On VMS the clock interrupt, every 10
+milliseconds, adds a tick to the CPU time of the process it interrupted,
+and when no process is computable the scheduler runs the null process,
+which has process index 0, priority 0, and no address space of its own,
+and so collects all the time nobody else used. govax measures instead of
+sampling. The engine keeps a *busy time* (`Engine.BusyTime`,
+`cpu/busy.go`) that moves only while instructions run. In quantum mode it
+is the count of clock ticks that instructions made (an idle jump moves
+the system time but not the busy time). With the host's clock it is a
+stopwatch, started when a run begins (`BeginRun`), stopped when it ends
+(`EndRun`), and paused over everything the host waits for or does on its
+own account inside a run (`PauseBusy`): the scheduler's sleeps, a read of
+the terminal, a console command an image asks for, a subprocess's DCL,
+which is Go. `System.accountTime` charges the busy time since its last
+call to the current process, at every scheduling call and whenever the
+current process changes. A process's count restarts at its login, so the
+boot's instructions, which run in process 1's context, aren't the
+user's.
+
+The null process is a record, not a process the scheduler chooses: its
+time (`System.NullTime`) is the uptime less everything charged to
+processes, deleted ones included, so the two always add up to the
+uptime. That takes in the idle time, the time the prompt waits, the time
+of commands that are Go code, and the boot. SHOW SYSTEM doesn't list
+it, as VMS's doesn't; `govax --stats` shows both totals. In quantum mode, where the system
 time counts instructions and so stands nearly still while the host
 waits, DCL's WAIT moves the time on when it ends by the time it asked for
 (or by the host time it took, if a Ctrl/Y ended it sooner), through
@@ -3257,8 +3287,11 @@ job begins with the file it was in, with `$RESTART` true and
   interrupt at IPL 3; ASTLVL and the AST delivery interrupt aren't used
   (7.7). A program sees the same choices, in instructions rather than time.
 - **No swapping**, and no outswapped states; no paging waits (section 6).
-- **No null process** to run: idle time is spent moving the clock to the
-  next timer or waiting in the host (7.6).
+- **The null process is a record, not a process**: idle time is spent
+  moving the clock to the next timer or waiting in the host, and the
+  record is charged whatever no process was (7.6). CPU time is measured,
+  not sampled at clock ticks, and time spent servicing interrupts is the
+  current process's.
 - **No automatic priority or quantum adjustment** beyond the boosts and
   their decay; no IOTA charge for each wait.
 - **The process header, the PCB, the JIB, and the AST queue are in Go**

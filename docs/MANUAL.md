@@ -253,6 +253,14 @@ $ LOGOUT/FULL
   Charged CPU time:           0 00:00:00.05   Elapsed time:     0 00:00:44.20
 ```
 
+The charged CPU time is the time govax spent executing the VAX
+instructions of your process: the images you ran, and the system
+services and library routines they called. The time the prompt waited
+for you to type, and the time govax's own commands took (DIRECTORY,
+MACRO, LINK, and the others are part of govax, not VAX images), is not
+charged to any process. As on VMS, that time belongs to the null
+process, which `SHOW SYSTEM` does not list; `govax --stats` reports it.
+
 The prompt has a line editor. The arrow keys move through the current
 line and recall earlier commands. govax saves the last 500 commands
 between sessions in `~/.govax/history.txt`. The debugger's `DBG>`
@@ -3737,7 +3745,7 @@ Mode: BATCH
   Buffered I/O count:               0         Peak working set size:       7
   Direct I/O count:                 1         Peak page file size:         0
   Page faults:                      1         Mounted volumes:             0
-  Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:00:00.01
+  Charged CPU time:           0 00:00:00.00   Elapsed time:     0 00:00:00.00
 ```
 
 In this example, `BUILD.COM` contains three lines: `WRITE SYS$OUTPUT

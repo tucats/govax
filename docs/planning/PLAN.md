@@ -189,7 +189,7 @@ questions, and a progress log extended as that phase is worked.
 | 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02; done 2026-12-03 after three rounds on the simh VAX (its "Where things stand" is the follow-up list) |
 | 138 | [PHASE-138 - FORTRAN object by default](PHASE-138%20-%20FORTRAN%20object%20by%20default.md) | FORTRAN writes the object by default, its MACRO assembled in memory as PLI's is; the `.MAR` file with `/MACRO` or `/DEBUG` — planned and done 2026-12-02 |
 | 139 | [PHASE-139 - file selection qualifiers](PHASE-139%20-%20file%20selection%20qualifiers.md) | The file selection qualifiers (`/BACKUP`, `/BEFORE`, `/BY_OWNER`, `/CREATED`, `/EXCLUDE`, `/EXPIRED`, `/MODIFIED`, `/SINCE`) on every file command that takes them on VMS, through one selection in RMS that BACKUP and SET SECURITY share, held to VMS 7.1 by a probe; with SEARCH, SET DIRECTORY, and APPEND, and `/CONFIRM` — planned and done 2026-12-03 |
-| 140 | [PHASE-140 - process accounting](PHASE-140%20-%20process%20accounting.md) | A process's CPU time is the time the machine ran it, read from a busy-time meter (instructions on the quantum clock, the host's time in a run on the hardware clock); the rest is a null process's, in slot 0 — planned 2026-12-03, awaiting review |
+| 140 | [PHASE-140 - process accounting](PHASE-140%20-%20process%20accounting.md) | A process's CPU time is the time the machine ran it, read from a busy-time meter (instructions on the quantum clock, the host's time in a run on the hardware clock); the rest is a null process's, in slot 0; the hardware clock is the interactive console's default — planned and done 2026-12-03 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -1666,3 +1666,28 @@ SUBMIT, and TYPE (PRINT, which govax lacks, waits for one).
 MANUAL.md's 6.1 ("Choosing files") and HELP describe it; DEVIATIONS.md's Phase 139 entry lists what
 the probes found that govax still does otherwise (a directory file's revision count,
 APPEND/NEW_VERSION's, round 1's C07); the phase doc's "Where things stand" lists what it left.
+
+## Process accounting (Phase 140)
+
+Phase 140 (planned and done 2026-12-03, its plan reviewed by the author the same day) makes a
+process's CPU time the time the machine spent running it. Before, process 1 was charged the system
+time that passed while it was current: with the host's clock, the whole session.
+
+- **The busy-time meter** (`cpu/busy.go`): `Engine.BusyTime` moves only while instructions run. On
+  the quantum clock it counts the ticks instructions made; on the hardware clock it is a stopwatch
+  from `BeginRun` to `EndRun`, paused (`PauseBusy`) over the scheduler's sleeps, terminal reads, a
+  console command an image asks for, and a subprocess's DCL. A pause belongs to the run it began
+  in, so an image run by a paused-over command is counted.
+- **Charging** (`corevms/showsys.go`): `accountTime` charges busy time to the current process, at
+  each scheduling call and each change of the current process. A login restarts the count, which
+  takes the boot off process 1.
+- **The null process** is a record (NULL, index 0, priority 0): its time is the uptime less what
+  processes were charged. SHOW SYSTEM doesn't list it, as VMS's doesn't; `--stats` shows it.
+- **Commands that are Go code, and host programs, charge no process** (the author's decision).
+- **A lone waiting process** is no longer charged for the scheduler's retries of its wait on the
+  hardware clock (`idleNap`).
+- **The interactive console's clock defaults to the host's** (`cmd/govax/clockdefault.go`);
+  scripts, pipes, one-shot commands, and tests keep the instruction-count clock.
+
+MANUAL.md (LOGOUT/FULL, `--stats`, the clock's default) and VAX-VMS-INTERNALS.md (7.6) describe
+it; DEVIATIONS.md's Phase 140 entry lists where govax's accounting differs from VMS's.

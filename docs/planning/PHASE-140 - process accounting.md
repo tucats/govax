@@ -1,9 +1,9 @@
 # Phase 140 — Process accounting and the null process
 
-**Status:** planned 2026-12-03 at the author's request; the survey (Part A)
-is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 7 are done; see
-"Where things stand".
+**Status:** done 2026-12-03. Planned the same day at the author's request;
+the author answered the three open questions (decisions 4, 6, and 10),
+approved the plan, and left STARTUP.COM's `SET QUANTUM 1` to this phase's
+judgment (it stays; see the progress log).
 
 ## Goal
 
@@ -219,7 +219,7 @@ One commit each, tested, then stop for review.
    reports CPU time close to elapsed time (a tolerance, not a figure); the
    quantum-clock session's figures are exact. The consumers of A.4 checked
    once each.
-8. **Documents and close-out.** MANUAL.md's `LOGOUT/FULL` examples (2.x and
+8. **Documents and close-out** (done 2026-12-03). MANUAL.md's `LOGOUT/FULL` examples (2.x and
    the batch section) rerun; VAX-VMS-INTERNALS.md's scheduling section
    (`accountTime`, "system time, not instructions") and a passage on the
    null process; DEVIATIONS.md (decision 9); HELP if a display changes;
@@ -423,9 +423,35 @@ One commit each, tested, then stop for review.
     returned and the batch limit (subtask 4), LIB$INIT_TIMER's family
     (`librtl/timers_test.go`).
 
+- **2026-12-03, subtask 8.** The documents.
+  - MANUAL.md: what "Charged CPU time" counts, after the LOGOUT/FULL
+    example. The batch example's job was run again on a scratch volume
+    (the same three-line BUILD.COM, parameters, and queue): its
+    accounting line is now 0.00 and 0.00 where the manual had 0.01 and
+    0.01, the other figures as printed. The interactive example's 0.05 of
+    44.20 was not rerun (it is a session on the author's volume) and
+    still reads as such a session would.
+  - VAX-VMS-INTERNALS.md: a passage on CPU time and the null process in
+    the scheduling section, `idleNap` in "Idling", the clock's default,
+    and the "No null process" difference reworded.
+  - DEVIATIONS.md: the Phase 140 entry (decision 9, and decisions 4 and 5
+    as they differ from VMS). PLAN.md: the index row and the summary.
+    CLAUDE.md: the meter in `internal/cpu`'s line, accounting in
+    `internal/corevms`'s.
+
 ## Where things stand
 
-Subtasks 1 to 7 are done: the code and its tests are complete. Next is
-subtask 8, the documents: MANUAL.md's `LOGOUT/FULL` examples rerun,
-VAX-VMS-INTERNALS.md's passages on the null process and on idling,
-DEVIATIONS.md (decision 9), PLAN.md's summary, CLAUDE.md's phase note.
+The phase is done. What it left:
+
+- **Interrupt service time** is the current process's (DEVIATIONS.md).
+- **On the instruction-count clock a waiting process's retries are its CPU
+  time**, with no pause between them; the hardware clock's are a few
+  instructions every 2 ms.
+- **`$SETIMR`'s CPU-time flag** (a timer on the process's CPU time,
+  `timers.go`'s `timerCPUTime`) is still not implemented; the meter would
+  now give it the right clock.
+- **The CPU limit is enforced for batch jobs only**, as before, and counts
+  the images a job runs, not its DCL commands.
+- **The interactive LOGOUT/FULL example in MANUAL.md** was not rerun.
+- **The CLI shim's and `IdleUntil`'s pauses** are held by tests on the
+  host's own clock, with margins, not on a clock moved by hand.

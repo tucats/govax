@@ -2353,3 +2353,28 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     Ctrl/Z at a /CONFIRM question (K05, K10), which the replay answers QUIT, the echo the only
     difference.
 - **Status**: open.
+
+### [Phase 140] CPU time accounting beside VMS's
+
+- **Where**: `internal/cpu/busy.go` (the busy-time meter), `internal/corevms/showsys.go`
+  (`accountTime`, `NullTime`), `internal/corevms/idle.go` (`idleNap`).
+- **What**:
+  - **CPU time is measured, not sampled.** VMS adds a 10 ms tick to the process the clock
+    interrupted (*VAX/VMS Internals and Data Structures*, 11.2.1). govax charges the time
+    instructions ran: with the host's clock, the host's time inside a run; on the
+    instruction-count clock, a millisecond an instruction (STARTUP.COM's `SET QUANTUM 1`),
+    so a program's figure there is its instruction count, not what a VAX would have taken.
+  - **Interrupt service is charged to the current process.** VMS charges no process for a
+    tick taken on the interrupt stack.
+  - **Commands that are Go code charge no process.** DIRECTORY, MACRO, LINK, a compiler, and
+    the rest of DCL's own work are images on VMS, charged to the process that runs them. In
+    govax their time is the null process's, as is a host program's (SPAWN/HOST, EDIT's
+    editor): there is no VAX CPU time to measure, and the host's time would be every moment
+    that passed. A batch job's CPU limit so counts the images it runs and not its commands.
+  - **A waiting process's retries are its CPU time.** A process that waits with nothing due
+    to end the wait is made to try its service again: a few instructions every 2 ms with the
+    host's clock, and without a pause on the instruction-count clock, where a wait is
+    counted in instructions. VMS charges a waiting process nothing.
+  - **The null process is not a process.** It is a record with VMS's name, index, and
+    priority, and its time is the uptime less what processes were charged; it has no PCB a
+    program could find, and SHOW SYSTEM leaves it out, as VMS 7.1's does.

@@ -131,7 +131,8 @@ this is the map.
   frame allocator.
 - `internal/cpu` — the decode/execute engine; every instruction (generated table),
   floating point on `vaxfloat`, packed decimal, traps, the trace fault, LDPCTX/SVPCTX,
-  the scheduling hook, the clock.
+  the scheduling hook, the clock, the busy-time meter CPU time is charged from (every
+  `BeginRun` has its `EndRun`; a host wait inside a run is under `PauseBusy`).
 - `internal/vaxfloat` — the F, D, G, H formats as exact `math/big` values rounded once;
   `PowerBySquaring`; IEEE/IBM/CRAY foreign formats. A leaf package.
 - `internal/paging` — the PFN database, working set lists, the page file's block map
@@ -151,7 +152,7 @@ this is the map.
   `Environment` (per process), process creation and deletion, scheduling glue, waits
   and events, ASTs, conditions and traceback, mailboxes, global and file sections,
   the pager's VMS side (working sets, page file, writer), privileges and protection
-  checks, the queue manager, batch jobs.
+  checks, the queue manager, batch jobs, CPU time accounting and the null process.
 - `internal/librtl` — LIBRTL's LIB$/STR$/OTS$/CVT$ routines as shims (`Routines`
   table; missing entries signal NOTIMPL). `internal/mthrtl` (MTHRTL), `internal/lbrrtl`
   (LBRSHR), `internal/securertl` (SECURESHR) are built the same way. MTHRTL's
