@@ -1,0 +1,129 @@
+package rms
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"strings"
+
+	"github.com/tucats/govax/internal/security"
+	"github.com/tucats/ods2/filespec"
+	"github.com/tucats/ods2/ondisk"
+	odsrms "github.com/tucats/ods2/rms"
+	"github.com/tucats/ods2/volume"
+)
+
+// SEARCH's files (docs/planning/PHASE-139 - file selection qualifiers.md,
+// subtask 10): DCL's SEARCH reads each file a specification finds and the
+// file selection qualifiers take, record by record, and shows the
+// records that hold its strings (internal/dclcmd/search.go). This is the
+// finding and the reading; the matching is the command's.
+
+// SearchedFile is one file SEARCH reads: its full name, as SEARCH's
+// heading and messages show it, and its records' text.
+type SearchedFile struct {
+	Name    string
+	Records [][]byte
+}
+
+// SearchFiles calls visit with each file specText finds that sel takes,
+// in the search's order: a wildcard's every file, a search list's first
+// element that finds one, as TYPE's (User's Manual §11.7). /CONFIRM asks
+// "Search file DUA1:[W]A.TXT;1 ? [N]: " of each before it is read, as VMS
+// 7.1's SEARCH asked (testdata/sel139's K16). A directory file isn't
+// searched. None found is a *NotFoundError, files found and every one
+// left out one marked LeftOut.
+func (s *Session) SearchFiles(specText string, sel FileSelection, visit func(SearchedFile) error) error {
+	return s.firstSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
+		matches, err := s.globChecked(vol, r.Spec)
+		if err != nil {
+			return err
+		}
+
+		if matches, err = selectFound(vol, matches, sel, specText); err != nil {
+			return err
+		}
+
+		for _, m := range matches {
+			if sel.Confirm.Quit() {
+				return nil
+			}
+
+			if strings.EqualFold(m.Type, "DIR") {
+				continue
+			}
+
+			name := r.shownFile(m)
+			if !sel.Confirm.Confirm("Search file " + name) {
+				continue
+			}
+
+			records, err := s.searchRecords(vol, r, m)
+			if err != nil {
+				return err
+			}
+
+			if err := visit(SearchedFile{Name: name, Records: records}); err != nil {
+				return err
+			}
+
+			sel.Confirm.acted(name)
+		}
+
+		return nil
+	})
+}
+
+// searchRecords reads the file m's records: each record's data, an
+// indexed file's records as TYPE shows them.
+func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.Match) ([][]byte, error) {
+	claim := s.Mounts.claimOpen(r.Spec.Device, fileIDFrom(m.Fid), facGet, typeSharing)
+	if claim == nil {
+		return nil, &LockedError{Name: fullSpec(r.Spec.Device, m)}
+	}
+
+	defer claim.release()
+
+	f, err := s.openChecked(vol, m, security.Read, r.shownFile(m))
+	if err != nil {
+		return nil, err
+	}
+
+	if isIndexed(f) {
+		var buf bytes.Buffer
+		if err := writeIndexedRecords(&buf, f); err != nil {
+			return nil, err
+		}
+
+		return bytes.Split(bytes.TrimSuffix(buf.Bytes(), []byte("\n")), []byte("\n")), nil
+	}
+
+	reader, err := odsrms.NewReader(f)
+	if err != nil {
+		return nil, err
+	}
+
+	// A VFC record's fixed control area isn't its text.
+	skip := 0
+	if ra := f.Header.RecordAttributes; ra.Format == ondisk.RecordFormatVFC {
+		skip = int(ra.VfcSize)
+		if skip == 0 {
+			skip = 2
+		}
+	}
+
+	var records [][]byte
+
+	for {
+		rec, err := reader.Next()
+		if errors.Is(err, io.EOF) {
+			return records, nil
+		}
+
+		if err != nil {
+			return records, err
+		}
+
+		records = append(records, append([]byte(nil), rec[min(skip, len(rec)):]...))
+	}
+}

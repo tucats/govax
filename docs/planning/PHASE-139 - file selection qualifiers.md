@@ -275,7 +275,7 @@ question again (K01). The `/LOG` line comes before the next question, and
       2026-12-03).
     - **9e** the oracle test, and DEVIATIONS.md entries for B.5 (done
       2026-12-03).
-10. **SEARCH**, 11. **SET DIRECTORY**, 12. **APPEND**.
+10. **SEARCH** (done 2026-12-03), 11. **SET DIRECTORY**, 12. **APPEND**.
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
     PLAN.md's summary.
@@ -598,9 +598,36 @@ question again (K01). The `/LOG` line comes before the next question, and
   FILE/OWNER_UIC, DIRECTORY/DATE's keywords; each needs a probe or a
   phase of its own.
 
+- **2026-12-03:** Subtask 10, SEARCH. `rms.Session.SearchFiles`
+  (`searchcmd.go`): each file a specification finds and the selection
+  takes, a search list's first element that finds one, its records read
+  (a VFC record's control area left off, an indexed file's records as
+  TYPE shows them), "Search file X ? [N]: " asked first; a directory file
+  isn't searched. `dclcmd.Search` (`search.go`): a list of files, each
+  taking the one before's defaults; the strings, case ignored but with
+  `/EXACT`; `/MATCH` (OR, AND, NOR, NAND, EQV, XOR); a heading (30
+  asterisks, the name) when more than one file may be searched,
+  `/[NO]HEADING`; `/WINDOW` (none: 2 and 2; n: n in all, one more after
+  when even; (n1,n2); 0: names alone), merged where windows meet and
+  ruled with 15 asterisks where they don't; `/REMAINING`; `/NUMBERS`;
+  `/OUTPUT` (`.LIS`), `/NOOUTPUT`; `/LOG`; `/NOWARNINGS`; `/FORMAT`
+  (TEXT, NOFF, DUMP, NONULLS, PASSALL, ANSI mnemonics). Its messages:
+  NOFILE (`%X08D7804A`, VMS's), NOMATCHES (`%X08D78053`, which DCL
+  procedures commonly test; unconfirmed here) shown by SEARCH itself as
+  a success, a file not found SEARCHFAIL over RMS's reason, NULLFILE, and
+  `/LOG`'s MATCHED and NOMATCH lines (govax's words, unconfirmed); the
+  `/NUMBERS` column (`%6d `) unconfirmed too. Not done: `/HIGHLIGHT`,
+  `/KEY`, `/PAGE`, `/STATISTICS`, `/STYLE`, `/WRAP`. The oracle: E01 to
+  E05 and K16 now answer as VMS's did. With SEARCH, `SE` is ambiguous
+  between SET and SEARCH in govax's prefix matching (VMS's rule:
+  DEVIATIONS.md's Phase 139 entry). Tests: `TestSearchMatch`,
+  `TestSearchWindow`, `TestSearchFormat` (dclcmd); `TestSearchCommand`
+  (console); the grammar's verb count. HELP SEARCH; MANUAL.md's SEARCH,
+  and TYPE's entry brought up to date.
+
 ## Where things stand
 
-- Subtasks 10 (SEARCH), 11 (SET DIRECTORY), and 12 (APPEND) next, each
+- Subtasks 11 (SET DIRECTORY) and 12 (APPEND) next, each
   held to the probe's E and K cases (`sel139Known`'s entries for them
   come off as each lands), then 13, the docs.
 - For a later probe (DEVIATIONS.md's Phase 139 entry): COPY's

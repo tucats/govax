@@ -1,0 +1,217 @@
+1 SEARCH
+
+   Shows the lines of one or more files that hold one or more strings.
+
+   Format
+
+     SEARCH filespec[,...] search-string[,...]
+
+2 Parameters
+
+ filespec[,...]
+
+   The files to search, on a mounted volume, separated by commas.
+   Wildcards are allowed.  A version left out is the newest, and the
+   other parts left out are the previous file's in the list, or the
+   default device and directory's (see SET DEFAULT).  A directory file
+   isn't searched.
+
+ search-string[,...]
+
+   The strings to look for, separated by commas.  Quote a string that
+   holds lowercase letters, blanks, or other punctuation.  Case doesn't
+   count unless /EXACT is given.  With more than one string, a line
+   matches as /MATCH says (by default, if it holds any of them).
+
+2 Description
+
+   SEARCH reads each file record by record and shows each record that
+   matches.  When more than one file may be searched (a wildcard or a
+   list), each file with a match is shown under a heading: a line of 30
+   asterisks, then the file's name.
+
+   When no record of any file matches, SEARCH says
+
+     %SEARCH-I-NOMATCHES, no strings matched
+
+   and when it searched no file at all,
+
+     %SEARCH-E-NOFILE, no file found
+
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose which of the files found
+   are searched.
+
+2 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date; one of them must be
+   given.  A file never backed up is selected by neither.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Searches only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Searches only the files whose owner is the UIC, yours if none is
+   given.
+
+/CONFIRM
+
+      /CONFIRM
+      /NOCONFIRM (the default)
+
+   Asks at the terminal about each file selected before searching it, in
+   a command procedure too:
+
+     Search file DUA0:[WORK]FOO.TXT;1 ? [N]:
+
+   YES, TRUE, or 1 searches the file; NO, FALSE, 0, or RETURN alone
+   passes it over; ALL searches it and every file after it without
+   asking; QUIT or Ctrl/Z stops there.  A word may be abbreviated, and
+   any other answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the
+   question again.  A batch job, with no terminal to ask at, takes no
+   file.
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
+/EXACT
+
+      /EXACT
+      /NOEXACT (the default)
+
+   Matches the strings with their case as given.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date; one of them must
+   be given.  A file with none is selected by neither.
+
+/FORMAT
+
+      /FORMAT=option
+
+   How a record's control characters are shown: TEXT (the default)
+   shows each as its name, <ETX> for Ctrl/C, but tab, carriage return,
+   line feed, vertical tab, and form feed as they are; NOFF shows form
+   feed's name too; DUMP shows every one's name; NONULLS is DUMP without
+   the null characters; PASSALL shows them all as they are.
+
+/HEADING
+
+      /HEADING (the default)
+      /NOHEADING
+
+   /HEADING shows each file with a match under a heading even when only
+   one file is searched; /NOHEADING shows none.  By default, a heading is
+   shown when more than one file may be searched.
+
+/LOG
+
+      /LOG
+      /NOLOG (the default)
+
+   After each file, says how many records it has and how many matched:
+
+     %SEARCH-S-MATCHED, DUA0:[WORK]FOO.TXT;1 - 12 records, 3 matches
+
+/MATCH
+
+      /MATCH=option
+
+   How a record matches more than one string: OR (the default), if it
+   holds any; AND, if it holds them all; NOR, if it holds none; NAND, if
+   it doesn't hold them all; EQV, if it holds all or none; XOR, if it
+   holds some but not all.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified; one of
+   them must be given.
+
+/NUMBERS
+
+      /NUMBERS
+      /NONUMBERS (the default)
+
+   Shows each record's number before it.
+
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the matching records to the file (type .LIS unless it gives
+   one) instead of SYS$OUTPUT.  /NOOUTPUT writes none; the messages are
+   still shown.
+
+/REMAINING
+
+      /REMAINING
+      /NOREMAINING (the default)
+
+   Shows every record from the first match to the end of the file.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Searches only the files dated on or after the time: an absolute time,
+   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/WARNINGS
+
+      /WARNINGS (the default)
+      /NOWARNINGS
+
+   /NOWARNINGS leaves out NOMATCHES and NULLFILE (a file with no
+   records).
+
+/WINDOW
+
+      /WINDOW[=(n1,n2)]
+      /NOWINDOW (the default)
+
+   Shows the records around each match: n1 before and n2 after; with one
+   number, that many in all, half before and half after (one more after
+   when the number is even); with none, two before and two after.
+   /WINDOW=0 shows the names of the files with a match, and no records.
+   Windows of one file are separated by a line of 15 asterisks.
+
+2 Examples
+
+   1.$ SEARCH *.COM SUBMIT
+
+     Shows each line of the default directory's command procedures that
+     holds SUBMIT, under each file's name.
+
+   2.$ SEARCH/MATCH=AND/NUMBERS NOTES.TXT "apple","pear"
+
+     Shows, with their numbers, the lines of NOTES.TXT that hold both
+     strings.
+
+   3.$ SEARCH/SINCE=YESTERDAY/WINDOW=0 [...]*.TXT TODO
+
+     Names the .TXT files created since yesterday, in this directory and
+     below, that hold TODO.

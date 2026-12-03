@@ -117,10 +117,9 @@ var sel139Known = map[string]string{
 	"K05": "Ctrl/Z's echo", "K10": "Ctrl/Z's echo",
 	// The privileges SHOW PROCESS lists are each system's.
 	"U08": "SHOW PROCESS/PRIVILEGES",
-	// SEARCH, APPEND, and SET DIRECTORY: subtasks 10 to 12.
-	"E01": "SEARCH", "E02": "SEARCH", "E03": "SEARCH", "E04": "SEARCH", "E05": "SEARCH",
+	// APPEND and SET DIRECTORY: subtasks 11 and 12.
 	"E06": "APPEND", "E07": "APPEND", "E08": "APPEND", "E09": "APPEND",
-	"K16": "SEARCH", "K17": "APPEND", "K18": "SET DIRECTORY",
+	"K17": "APPEND", "K18": "SET DIRECTORY",
 }
 
 // compareSel139 holds govax's log to VMS's, case by case.

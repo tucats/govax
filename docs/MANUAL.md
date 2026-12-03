@@ -1748,10 +1748,12 @@ Total of 5 files, 23 blocks.
 #### TYPE
 
 ```text
-TYPE [/PAGE] [/HOST] file-spec
+TYPE [/PAGE] [/HOST] [/CONFIRM] [selection] file-spec[,...]
 ```
 
-Displays a file (one file; no wildcards that match several). Volume files
+Displays files. A wildcard, or a list, shows each file under a heading of
+its name; the file selection qualifiers (`/SINCE`, `/BEFORE`, `/BY_OWNER`,
+`/EXCLUDE`, and the date kinds) choose which are typed. Volume files
 are shown record by record, whatever their record format; host files line
 by line. `/PAGE` stops after each screenful. `TYPE SYS$INPUT` types the
 lines that follow it in a command procedure. A file with FORTRAN carriage
@@ -1761,6 +1763,30 @@ with no blank to spare loses its first letter. A file whose records have no
 carriage control at all (its record attributes none, as CREATE/FDL makes one
 with `CARRIAGE_CONTROL NONE`) shows them one after another on a line, as VMS's
 TYPE does at a terminal, and the line is ended after the last.
+
+#### SEARCH
+
+```text
+SEARCH [/EXACT] [/MATCH=op] [/[NO]HEADING] [/NUMBERS] [/WINDOW[=(n1,n2)]]
+       [/REMAINING] [/OUTPUT[=file]] [/LOG] [/NOWARNINGS] [/FORMAT=fmt]
+       [/CONFIRM] [selection] file-spec[,...] string[,...]
+```
+
+Shows the records of files that hold the strings, case ignored unless
+`/EXACT`. With more than one string, `/MATCH` says how a record matches:
+`OR` (the default), `AND`, `NOR`, `NAND`, `EQV`, `XOR`. A wildcard or a
+list shows each file with a match under a line of 30 asterisks and its
+name. `/WINDOW` shows records around each match (`/WINDOW=0` the files'
+names alone), `/NUMBERS` each record's number. No match anywhere is
+`%SEARCH-I-NOMATCHES, no strings matched` (`$STATUS` `%X08D78053`), no
+file searched `%SEARCH-E-NOFILE, no file found`.
+
+```text
+$ SEARCH [.SRC]*.MAR "$EXIT_S"
+******************************
+DUA0:[WORK.SRC]HELLO.MAR;1
+        $EXIT_S
+```
 
 #### EDIT
 

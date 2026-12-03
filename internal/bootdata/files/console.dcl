@@ -878,6 +878,63 @@ grammar console
         qualifier   width/id=3216/type=$any
         qualifier   window/id=3217/type=$any
 
+    ! SEARCH (docs/planning/PHASE-139 - file selection qualifiers.md,
+    ! subtask 10; internal/dclcmd/search.go): the lines of files that
+    ! hold strings.
+    type search_match
+        keyword and/id=1
+        keyword or/id=2
+        keyword nor/id=3
+        keyword nand/id=4
+        keyword eqv/id=5
+        keyword xor/id=6
+
+    type search_format
+        keyword text/id=1
+        keyword passall/id=2
+        keyword dump/id=3
+        keyword noff/id=4
+        keyword nonulls/id=5
+
+    verb search/id=3500
+
+        parameter   files/id=3501               -
+                    /type=$file/list            -
+                    /prompt="File"
+        parameter   strings/id=3502             -
+                    /type=$string/list          -
+                    /prompt="String"
+        qualifier   exact/id=3503
+        qualifier   match/id=3504/nonegatable   -
+                    /type=search_match
+        qualifier   heading/id=3505
+        qualifier   numbers/id=3506
+        qualifier   window/id=3507              -
+                    /type=$string/list/default=""
+        qualifier   remaining/id=3508
+        qualifier   output/id=3509              -
+                    /type=$string/default=""
+        qualifier   log/id=3510
+        qualifier   warnings/id=3511
+        qualifier   format/id=3512/nonegatable  -
+                    /type=search_format
+        ! The file selection qualifiers: which of the files found are
+        ! searched.
+        qualifier   exclude/id=3513 -
+                    /type=$string/list
+        qualifier   since/id=3514 -
+                    /type=$string/default=TODAY
+        qualifier   before/id=3515 -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=3516 -
+                    /type=$uic/default=""
+        qualifier   backup/id=3517
+        qualifier   created/id=3518
+        qualifier   expired/id=3519
+        qualifier   modified/id=3520
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=3521
+
     verb type/id=1200
 
         parameter   spec/id=1201                -
