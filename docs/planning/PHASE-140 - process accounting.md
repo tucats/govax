@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
 is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 3 are done; see
+(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 4 are done; see
 "Where things stand".
 
 ## Goal
@@ -201,7 +201,7 @@ One commit each, tested, then stop for review.
    test per site that a wait of known length charges nothing (the host
    clock injected, no sleeping in tests). `XFC$CONSOLE_CMD` is paused over
    (decision 4).
-4. **Several processes.** A switch charges the outgoing process up to the
+4. **Several processes** (done 2026-12-03). A switch charges the outgoing process up to the
    switch; subprocess CLIs and batch jobs; the CPU quota returned at
    deletion and the batch CPU limit still act on the right figure. Tests in
    both modes: two compute-bound processes share the time, a hibernating
@@ -319,15 +319,47 @@ One commit each, tested, then stop for review.
     and no host-timed wait (a lone $HIBER) is retried by the scheduler
     without a sleep (`idle`'s `retryWaiters`), and those instructions are
     its CPU time, on VMS none. Decision 9 covers it; subtask 7 measures it.
+- **2026-12-03, subtask 4.** An audit and tests; no charging code
+  changed.
+  - *Switches.* The current process changes in three places, all of which
+    charge first (subtask 2): `SetCurrent` (which `switchTo`, `SwitchCPU`,
+    and `ReclaimCPU` go through), the first process's creation, and a
+    process's removal. `Schedule` charges at every call besides.
+  - *Subprocess CLIs and batch jobs.* A batch job's process is a CLI's,
+    so subtask 3's pause in the CLI shim covers both; `LogIn` restarts a
+    job's accounting at its login, as it does process 1's. It follows
+    that a batch job's CPU limit counts the images it runs and not its
+    DCL commands, which are Go (decision 4).
+  - *The CPU quota returned at deletion and the batch CPU limit* read
+    `env.cpuTime` after `accountTime`, so they follow the meter with no
+    change.
+  - **The quantum clock's rate is a millisecond an instruction**, which
+    answers subtask 2's open question. STARTUP.COM's `set quantum 1`
+    (before it runs the microkernel) sets the engine's clock quantum, and
+    nothing sets it back, so `vax.quantum`, whose help says "Default 20",
+    only holds until then. In deterministic mode a program's CPU time is
+    therefore its instruction count in milliseconds: a million
+    instructions are 1000 seconds. That is how system time has run in
+    this mode all along, and this phase leaves it; whether STARTUP.COM
+    should set it, or the help should say so, is the author's to decide.
+  - Tests: `TestCPUTime_sharedQuantumClock` and
+    `TestCPUTime_sharedHardwareClock` (`console/cputime_test.go`): two
+    counting processes and a suspended one run 40,000 instructions; the
+    two are charged halves, the third nothing, the charges add up to the
+    busy time, and the busy time is exact (the hardware test's host clock
+    moves a microsecond an instruction). `TestQuotaAndLimitUseCPUTime`
+    (`corevms`): a batch job that ran 100 and waited 50,000 is not ended
+    by its limit of 150 until it has run 150, and gives back the 250 of
+    its 400 it didn't use.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done. No process is charged for the prompt's wait, a
+Subtasks 1 to 4 are done. No process is charged for the prompt's wait, a
 command run in Go, the boot, the scheduler's idling, a terminal read, or
-a host program, in either mode, and the null process's time is kept
-(nothing shows it yet: subtask 5). Next is subtask 4: several processes
-(the charge at a switch, subprocess CLIs and batch jobs, the CPU quota
-returned at deletion, the batch CPU limit).
+a host program, in either mode; processes that run share the time by
+what each ran; and the null process's time is kept (nothing shows it yet).
+Next is subtask 5: reporting (`--stats`, the SET DEBUG PROCESS trace).
 
-Open: why the boot's instructions tick a millisecond each on the quantum
-clock (subtask 2's log); what a lone $HIBER costs (subtask 3's log).
+Open, for the author: the quantum clock runs at a millisecond an
+instruction because STARTUP.COM sets the quantum to 1 (subtask 4's log).
+Open, for subtask 7: what a lone $HIBER costs (subtask 3's log).

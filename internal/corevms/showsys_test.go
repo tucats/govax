@@ -225,3 +225,63 @@ func TestLoginRestartsAccounting(t *testing.T) {
 		t.Errorf("charged %d and null %d don't add up to the uptime %d", sys.ChargedTime(), sys.NullTime(), up)
 	}
 }
+
+// TestQuotaAndLimitUseCPUTime: the CPU time a subprocess gives back when
+// it is deleted, and a batch job's CPU limit, go by the time the process
+// ran, not by the time that passed while it waited
+// (docs/planning/PHASE-140 - process accounting.md, subtask 4).
+func TestQuotaAndLimitUseCPUTime(t *testing.T) {
+	parent, run, idle := meteredFixture()
+	withScheduler(parent)
+
+	sys := parent.System
+
+	// The child took 400 (10ms units) of its owner's CPU limit, ran for
+	// 100, and waited a long while.
+	child := newProcess(t, parent)
+	child.Process.Owner = parent.Process.PID
+	parent.Process.CPULimit = 600
+	child.Process.cpuDeducted = 400
+
+	sys.SetCurrent(child)
+	run(100)
+	idle(50_000)
+
+	// A batch job with a limit of 150: the wait didn't use it up.
+	child.batch = &batchRun{}
+	child.Process.CPULimit = 150
+
+	sys.accountTime()
+	sys.checkCPULimit()
+
+	if child.batch.forced != 0 || child.deletePending {
+		t.Fatalf("the job was ended at %d of its 150: forced %#x", child.cpuTime/cpuQuotaUnit, child.batch.forced)
+	}
+
+	run(49)
+	sys.accountTime()
+	sys.checkCPULimit()
+
+	if child.batch.forced != 0 {
+		t.Fatalf("the job was ended at 149 of its 150")
+	}
+
+	run(1)
+	sys.accountTime()
+	sys.checkCPULimit()
+
+	if child.batch.forced != ssExcpuTim {
+		t.Fatalf("the job wasn't ended at its limit: forced %#x, CPU time %d", child.batch.forced, child.cpuTime/cpuQuotaUnit)
+	}
+
+	// Deleted, it gives back the 250 it didn't use.
+	sys.DeleteProcess(child)
+
+	if got := parent.Process.CPULimit; got != 600+250 {
+		t.Errorf("the owner's CPU limit is %d, want %d", got, 600+250)
+	}
+
+	if got := sys.ChargedTime(); got != 150*cpuQuotaUnit {
+		t.Errorf("charged %d, want the child's %d", got, 150*cpuQuotaUnit)
+	}
+}
