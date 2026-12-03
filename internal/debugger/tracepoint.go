@@ -23,9 +23,9 @@ import (
 
 // bindTrace binds the SET TRACE, SHOW TRACE, and CANCEL TRACE commands.
 func (d *Dispatcher) bindTrace() {
-	d.Grammar.Bind("SET_TRACE", func(id int64, r *dcl.Result) error { return d.Debugger.setTrace(r) })
-	d.Grammar.Bind("SHOW_TRACE", func(id int64, r *dcl.Result) error { return d.Debugger.showTrace() })
-	d.Grammar.Bind("CANCEL_TRACE", func(id int64, r *dcl.Result) error { return d.Debugger.cancelTrace(r) })
+	d.Grammar.Bind("SET_TRACE", func(r *dcl.Result) error { return d.Debugger.setTrace(r) })
+	d.Grammar.Bind("SHOW_TRACE", func(r *dcl.Result) error { return d.Debugger.showTrace() })
+	d.Grammar.Bind("CANCEL_TRACE", func(r *dcl.Result) error { return d.Debugger.cancelTrace(r) })
 }
 
 // traceHit reports each tracepoint the instruction about to run at pc

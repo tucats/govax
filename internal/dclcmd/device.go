@@ -187,7 +187,7 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 	}
 
 	typeClause := ""
-	if typeName, ok := iodev.DeviceTypeName(d.DevType); ok {
+	if typeName, ok := iodev.DeviceTypeName(d.DevClass, d.DevType); ok {
 		typeClause = fmt.Sprintf(", device type %s", typeName)
 	}
 
@@ -377,7 +377,7 @@ func recordDeviceTypeName(d *iodev.Device) string {
 	}
 
 	if d.DevClass == iodev.DeviceClassTT {
-		if name, ok := iodev.DeviceTypeName(d.DevType); ok && d.DevType >= 64 {
+		if name, ok := iodev.DeviceTypeName(iodev.DeviceClassTT, d.DevType); ok {
 			return name
 		}
 	}

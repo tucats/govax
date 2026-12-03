@@ -127,10 +127,10 @@ func (d *Dispatcher) bindGrammar() {
 	d.bindConsoleCommands()
 	d.Console.BindDCL(g)
 
-	g.Bind("DEBUG", func(id int64, r *dcl.Result) error { return d.Console.StartDebugger() })
+	g.Bind("DEBUG", func(r *dcl.Result) error { return d.Console.StartDebugger() })
 
 	// INITIALIZE/MEMORY (VMINIT until 2026-11-08) lays out virtual memory.
-	g.Bind("INITIALIZE_MEMORY", func(id int64, r *dcl.Result) error {
+	g.Bind("INITIALIZE_MEMORY", func(r *dcl.Result) error {
 		sizes := []uint32{
 			uint32(r.Int("P0")), uint32(r.Int("P1")), uint32(r.Int("S0")),
 			uint32(r.Int("KSP")), uint32(r.Int("ESP")), uint32(r.Int("SSP")), uint32(r.Int("ISP")),
@@ -147,13 +147,13 @@ func (d *Dispatcher) bindGrammar() {
 			sizes[0], sizes[1], sizes[2], sizes[3], sizes[4], sizes[5], sizes[6], sizes[7])
 	})
 
-	g.Bind("SHOW_RADIX", func(id int64, r *dcl.Result) error { return d.Console.ShowRadix() })
+	g.Bind("SHOW_RADIX", func(r *dcl.Result) error { return d.Console.ShowRadix() })
 	// SHOW VERSION names the microkernel. (It and the ABOUT command once
 	// called the microkernel's EXE$ABOUT; ABOUT is gone, HELP ABOUT
 	// taking its place, and so is the routine.)
-	g.Bind("SHOW_VERSION", func(id int64, r *dcl.Result) error { return d.Console.ShowVersion() })
+	g.Bind("SHOW_VERSION", func(r *dcl.Result) error { return d.Console.ShowVersion() })
 
-	g.Bind("SHOW_SHARE", func(id int64, r *dcl.Result) error { return d.Console.ShowSharePrefix() })
+	g.Bind("SHOW_SHARE", func(r *dcl.Result) error { return d.Console.ShowSharePrefix() })
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 3): SHOW DEFAULT displays the
 	// operator's current default device/directory (internal/console/
@@ -161,11 +161,11 @@ func (d *Dispatcher) bindGrammar() {
 	// It was a DCL grammar entry before SET DEFAULT was (docs/planning/PHASE-37.md),
 	// since SHOW already has a large family of "syntax show_*" entries
 	// (show_map/show_tb/... above) that DEFAULT slots into the same way.
-	g.Bind("SHOW_DEFAULT", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowDefault() })
+	g.Bind("SHOW_DEFAULT", func(r *dcl.Result) error { return d.Console.cmd().ShowDefault() })
 
 	// SHOW SYSTEM and SHOW PROCESS (docs/planning/PHASE-44.md, subtask 10).
-	g.Bind("SHOW_SYSTEM", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowSystem() })
-	g.Bind("SHOW_PROCESS", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_SYSTEM", func(r *dcl.Result) error { return d.Console.cmd().ShowSystem() })
+	g.Bind("SHOW_PROCESS", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowProcess(r.String("PROCESS_NAME"), r.String("IDENTIFICATION"), dclcmd.ProcessSections{
 			Privileges: r.Present("PRIVILEGES"),
 			Rights:     r.Present("RIGHTS"),
@@ -176,15 +176,15 @@ func (d *Dispatcher) bindGrammar() {
 	// SET and SHOW PROTECTION, and SET PROCESS/PRIVILEGES (docs/planning/PHASE-93 -
 	// file protection.md, subtask 5): the default file protection and the
 	// privileges of the process whose DCL runs the command.
-	g.Bind("SHOW_PROTECTION", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowProtection() })
-	g.Bind("SET_PROTECTION", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_PROTECTION", func(r *dcl.Result) error { return d.Console.cmd().ShowProtection() })
+	g.Bind("SET_PROTECTION", func(r *dcl.Result) error {
 		return d.Console.cmd().SetProtection(r.List("CODE"), r.Present("DEFAULT"), r.String("FILE"))
 	})
 
 	// SET SECURITY, SET FILE/PROTECTION and /OWNER_UIC, and SET ACL
 	// (docs/planning/PHASE-93 - file protection.md, subtask 11): a file's
 	// owner, protection, and ACL.
-	g.Bind("SET_SECURITY", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_SECURITY", func(r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormSecurity, []string{r.String("FILE")})
 		if err != nil {
 			return err
@@ -192,7 +192,7 @@ func (d *Dispatcher) bindGrammar() {
 
 		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal)
 	})
-	g.Bind("SET_FILE", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_FILE", func(r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormFile, r.List("FILES"))
 		if err != nil {
 			return err
@@ -206,7 +206,7 @@ func (d *Dispatcher) bindGrammar() {
 	})
 	// SET DIRECTORY (docs/planning/PHASE-139 - file selection
 	// qualifiers.md, subtask 11): a directory's version limit and owner.
-	g.Bind("SET_DIRECTORY", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_DIRECTORY", func(r *dcl.Result) error {
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
 		if err != nil {
 			return err
@@ -225,7 +225,7 @@ func (d *Dispatcher) bindGrammar() {
 		// VMS 7.1's SET DIRECTORY left %X10000001 (testdata/sel139's Z18).
 		return d.utilityStatus(d.Console.cmd().SetDirectory(opts), ssNormal|stsInhibitMsg)
 	})
-	g.Bind("SET_ACL", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_ACL", func(r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormACL, []string{r.String("FILE")})
 		if err != nil {
 			return err
@@ -235,7 +235,7 @@ func (d *Dispatcher) bindGrammar() {
 	})
 	// SHOW SECURITY and SHOW ACL (docs/planning/PHASE-93 - file
 	// protection.md, subtask 12): a file's profile shown.
-	g.Bind("SHOW_SECURITY", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_SECURITY", func(r *dcl.Result) error {
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
 		if err != nil {
 			return err
@@ -243,10 +243,10 @@ func (d *Dispatcher) bindGrammar() {
 
 		return d.utilityStatus(d.Console.cmd().ShowSecurity(r.String("FILE"), r.String("CLASS"), selection), ssNormal)
 	})
-	g.Bind("SHOW_ACL", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowACL(r.String("FILE")) })
+	g.Bind("SHOW_ACL", func(r *dcl.Result) error { return d.Console.cmd().ShowACL(r.String("FILE")) })
 	// SET PROCESS's /PRIORITY, /SUSPEND, and /RESUME (docs/planning/PHASE-94 -
 	// privileges.md, subtask 8): the process itself or another.
-	g.Bind("SET_PROCESS", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_PROCESS", func(r *dcl.Result) error {
 		opts := dclcmd.ProcessOptions{
 			Name:           r.String("PROCESS_NAME"),
 			Identification: r.String("IDENTIFICATION"),
@@ -264,8 +264,8 @@ func (d *Dispatcher) bindGrammar() {
 
 	// INSTALL (docs/planning/PHASE-94 - privileges.md, Decision 9): the
 	// known file list. Each subcommand is a syntax of its own.
-	install := func(sub string) func(int64, *dcl.Result) error {
-		return func(id int64, r *dcl.Result) error {
+	install := func(sub string) func(*dcl.Result) error {
+		return func(r *dcl.Result) error {
 			opts := dclcmd.InstallOptions{
 				Subcommand: sub,
 				File:       r.String("FILE"),
@@ -290,29 +290,29 @@ func (d *Dispatcher) bindGrammar() {
 	// SHOW, and INSTALL alone give, where NOHANDLER was (Phase 113,
 	// subtask 11; unconfirmed against VMS, whose INITIALIZE alone asks for
 	// a device).
-	g.Bind("INITIALIZE", func(int64, *dcl.Result) error { return vmserrors.New(vmserrors.CLI_INSFPRM) })
-	g.Bind("START", func(int64, *dcl.Result) error { return vmserrors.New(vmserrors.CLI_INSFPRM) })
+	g.Bind("INITIALIZE", func(*dcl.Result) error { return vmserrors.New(vmserrors.CLI_INSFPRM) })
+	g.Bind("START", func(*dcl.Result) error { return vmserrors.New(vmserrors.CLI_INSFPRM) })
 
 	// The queue commands (docs/planning/PHASE-98 - batch queues.md,
 	// subtask 6): batch queues and their manager.
-	g.Bind("START_QUEUE_MANAGER", func(id int64, r *dcl.Result) error {
+	g.Bind("START_QUEUE_MANAGER", func(r *dcl.Result) error {
 		return d.Console.cmd().StartQueueManager(r.String("DIRECTORY"))
 	})
-	g.Bind("STOP_QUEUE_MANAGER", func(id int64, r *dcl.Result) error { return d.Console.cmd().StopQueueManager() })
-	g.Bind("SHOW_QUEUE_MANAGER", func(id int64, r *dcl.Result) error {
+	g.Bind("STOP_QUEUE_MANAGER", func(r *dcl.Result) error { return d.Console.cmd().StopQueueManager() })
+	g.Bind("SHOW_QUEUE_MANAGER", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowQueueManager(r.Present("FULL"))
 	})
-	g.Bind("INITIALIZE_QUEUE", func(id int64, r *dcl.Result) error {
+	g.Bind("INITIALIZE_QUEUE", func(r *dcl.Result) error {
 		opts := queueOptions(r)
 		opts.Batch = r.Present("BATCH") && !r.Negated("BATCH")
 		opts.Start = r.Present("START") && !r.Negated("START")
 
 		return d.Console.cmd().InitializeQueue(r.String("QUEUE_NAME"), opts)
 	})
-	g.Bind("START_QUEUE", func(id int64, r *dcl.Result) error {
+	g.Bind("START_QUEUE", func(r *dcl.Result) error {
 		return d.Console.cmd().StartQueue(r.String("QUEUE_NAME"), queueOptions(r))
 	})
-	g.Bind("STOP_QUEUE", func(id int64, r *dcl.Result) error {
+	g.Bind("STOP_QUEUE", func(r *dcl.Result) error {
 		requeue := r.Present("REQUEUE") && !r.Defaulted("REQUEUE")
 
 		if requeue {
@@ -336,13 +336,13 @@ func (d *Dispatcher) bindGrammar() {
 
 		return d.Console.cmd().StopQueue(r.String("QUEUE_NAME"), r.Present("NEXT"), r.Present("RESET"))
 	})
-	g.Bind("SET_QUEUE", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_QUEUE", func(r *dcl.Result) error {
 		return d.Console.cmd().SetQueue(r.String("QUEUE_NAME"), queueOptions(r))
 	})
-	g.Bind("DELETE_QUEUE", func(id int64, r *dcl.Result) error {
+	g.Bind("DELETE_QUEUE", func(r *dcl.Result) error {
 		return d.Console.cmd().DeleteQueue(r.String("QUEUE_NAME"))
 	})
-	g.Bind("SHOW_QUEUE", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_QUEUE", func(r *dcl.Result) error {
 		opts := dclcmd.ShowQueueOptions{
 			Full:    r.Present("FULL"),
 			All:     r.Present("ALL_JOBS"),
@@ -365,7 +365,7 @@ func (d *Dispatcher) bindGrammar() {
 
 	// The job commands (docs/planning/PHASE-98 - batch queues.md,
 	// subtask 7): SUBMIT, SET ENTRY, DELETE/ENTRY, and SHOW ENTRY.
-	g.Bind("SUBMIT", func(id int64, r *dcl.Result) error {
+	g.Bind("SUBMIT", func(r *dcl.Result) error {
 		opts, err := submitOptions(r)
 		if err != nil {
 			return err
@@ -375,13 +375,13 @@ func (d *Dispatcher) bindGrammar() {
 			_ = d.Console.AssignSymbol("$ENTRY", "=", entry)
 		})
 	})
-	g.Bind("SET_ENTRY", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_ENTRY", func(r *dcl.Result) error {
 		return d.Console.cmd().SetEntry(nonEmpty(r.List("ENTRY")), entryOptions(r))
 	})
-	g.Bind("DELETE_ENTRY", func(id int64, r *dcl.Result) error {
+	g.Bind("DELETE_ENTRY", func(r *dcl.Result) error {
 		return d.Console.cmd().DeleteEntry(nonEmpty(r.List("ENTRY")), r.String("QUEUE_NAME"))
 	})
-	g.Bind("SHOW_ENTRY", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_ENTRY", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowEntry(nonEmpty(r.List("ENTRY")), dclcmd.ShowEntryOptions{
 			Full: r.Present("FULL") && !r.Negated("FULL"),
 			User: r.String("USER_NAME"),
@@ -394,7 +394,7 @@ func (d *Dispatcher) bindGrammar() {
 
 	// SET TERMINAL (docs/planning/PHASE-94 - privileges.md, subtask 6): the
 	// terminal's characteristics, through the terminal driver's rules.
-	g.Bind("SET_TERMINAL", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_TERMINAL", func(r *dcl.Result) error {
 		opts := dclcmd.TerminalOptions{
 			Device:     r.String("DEVICE"),
 			DeviceType: r.String("DEVICE_TYPE"),
@@ -420,7 +420,7 @@ func (d *Dispatcher) bindGrammar() {
 
 	// SET WORKING_SET and SHOW WORKING_SET (docs/planning/PHASE-63, subtask 9):
 	// the values of the process whose DCL runs the command.
-	g.Bind("SET_WORKING_SET", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_WORKING_SET", func(r *dcl.Result) error {
 		opts := dclcmd.WorkingSetOptions{Log: r.Present("LOG") && !r.Negated("LOG")}
 
 		for name, field := range map[string]**uint32{
@@ -439,19 +439,19 @@ func (d *Dispatcher) bindGrammar() {
 
 		return d.Console.cmd().SetWorkingSet(opts)
 	})
-	g.Bind("SHOW_WORKING_SET", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowWorkingSet() })
+	g.Bind("SHOW_WORKING_SET", func(r *dcl.Result) error { return d.Console.cmd().ShowWorkingSet() })
 
-	g.Bind("SHOW_DEBUG", func(id int64, r *dcl.Result) error { return d.Console.ShowDebug() })
+	g.Bind("SHOW_DEBUG", func(r *dcl.Result) error { return d.Console.ShowDebug() })
 
 	// EDIT runs an editor on the host on a copy of a file, and SET EDITOR
 	// and SHOW EDITOR say which (internal/dclcmd/edit.go).
-	g.Bind("EDIT", func(id int64, r *dcl.Result) error {
+	g.Bind("EDIT", func(r *dcl.Result) error {
 		return d.Console.cmd().Edit(r.String("SPEC"), r.Present("HOST"), r.Present("READONLY"))
 	})
 
 	// EDIT/SUM (and govax's EDIT/SLP) is SUMSLP, a batch editor
 	// (docs/planning/PHASE-117 - SUMSLP.md; internal/dclcmd/sumslp.go).
-	g.Bind("EDIT_SUM", func(id int64, r *dcl.Result) error {
+	g.Bind("EDIT_SUM", func(r *dcl.Result) error {
 		value := func(name string) dclcmd.DifferencesValue {
 			return dclcmd.DifferencesValue{
 				Given: r.Present(name) && !r.Defaulted(name), Negated: r.Negated(name), Text: r.String(name),
@@ -470,7 +470,7 @@ func (d *Dispatcher) bindGrammar() {
 			Header:     value("HEADER"),
 		})
 	})
-	g.Bind("SET_EDITOR", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_EDITOR", func(r *dcl.Result) error {
 		var opts dclcmd.EditorOptions
 
 		if r.Present("COMMAND") {
@@ -485,10 +485,10 @@ func (d *Dispatcher) bindGrammar() {
 
 		return d.Console.cmd().SetEditor(opts)
 	})
-	g.Bind("SHOW_EDITOR", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowEditor() })
+	g.Bind("SHOW_EDITOR", func(r *dcl.Result) error { return d.Console.cmd().ShowEditor() })
 
 	// SHOW MEMORY is allowed in both console and debugger
-	g.Bind("SHOW_MEMORY", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_MEMORY", func(r *dcl.Result) error {
 		if r.Present("FILES") {
 			return d.Console.ShowMemoryFiles(r.Present("FULL"))
 		}
@@ -497,23 +497,29 @@ func (d *Dispatcher) bindGrammar() {
 	})
 
 	// Phase 09 (internal/io): device abstraction and logical name tables.
-	g.Bind("SHOW_DEVICE", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_DEVICE", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowDevices(r.String("NAME"), r.Present("FULL"))
 	})
 
 	// DEFINE/DEVICE of an MD device makes a RAM disk (docs/planning/PHASE-96
-	// - RAM disk.md); /NOLOG keeps it from saying which unit.
-	g.Bind("DEFINE_DEVICE", func(id int64, r *dcl.Result) error {
+	// - RAM disk.md); /NOLOG keeps it from saying which unit. /DEVCLASS and
+	// /DEVTYPE are keywords named for VMS's DC$_ and DT$_ codes, which
+	// give their numbers (an absent one is 0; TestDeviceKeywordsAreVMSCodes
+	// holds every keyword to a code).
+	g.Bind("DEFINE_DEVICE", func(r *dcl.Result) error {
+		class, _ := iodev.DeviceClassCode(r.Keyword("DEVCLASS"))
+		devType, _ := iodev.DeviceTypeCode(r.Keyword("DEVTYPE"))
+
 		return d.Console.cmd().DefineDeviceCommand(r.String("NAME"), iodev.DeviceOptions{
 			Cluster:     uint32(r.Int("CLUSTER")),
 			Cylinders:   uint32(r.Int("CYLINDERS")),
 			DevBufSize:  uint32(r.Int("DEVBUFSIZE")),
 			DevChar:     uint32(r.Int("DEVCHAR")),
 			DevChar2:    uint32(r.Int("DEVCHAR2")),
-			DevClass:    iodev.DeviceClass(r.Int("DEVCLASS")),
+			DevClass:    class,
 			DevDepend:   uint32(r.Int("DEVDEPEND")),
 			DevDepend2:  uint32(r.Int("DEVDEPEND2")),
-			DevType:     uint32(r.Int("DEVTYPE")),
+			DevType:     devType,
 			FreeBlocks:  uint32(r.Int("FREEBLOCKS")),
 			LockID:      uint32(r.Int("LOCKID")),
 			MaxBlock:    uint32(r.Int("MAXBLOCK")),
@@ -542,7 +548,7 @@ func (d *Dispatcher) bindGrammar() {
 	// a reference/eVAX or testdata/dcl/console.dcl counterpart -- see this
 	// package's own grammar file (internal/bootdata/files/console.dcl)'s
 	// "govax-native extension" comment at MOUNT's definition.
-	g.Bind("MOUNT", func(id int64, r *dcl.Result) error {
+	g.Bind("MOUNT", func(r *dcl.Result) error {
 		// The WRITE qualifier defaults to present (a bare MOUNT is
 		// writable, matching Console.Mount's own doc comment): only an
 		// explicit /NOWRITE -- r.Negated, not r.Present, since an
@@ -561,7 +567,7 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().MountCommand(r.String("DEVICE"), r.String("FILE"), write, log)
 	})
 
-	g.Bind("DISMOUNT", func(id int64, r *dcl.Result) error {
+	g.Bind("DISMOUNT", func(r *dcl.Result) error {
 		return d.Console.cmd().DismountCommand(r.String("DEVICE"))
 	})
 
@@ -573,7 +579,7 @@ func (d *Dispatcher) bindGrammar() {
 	// missing page count is checked explicitly here rather than triggering
 	// a formal-requirement error with different wording -- preserving
 	// CLI_NEEDPAGES's exact original message either way.
-	g.Bind("INITIALIZE_VAX", func(id int64, r *dcl.Result) error {
+	g.Bind("INITIALIZE_VAX", func(r *dcl.Result) error {
 		if !r.Present("PAGES") {
 			return vmserrors.New(vmserrors.CLI_NEEDPAGES)
 		}
@@ -597,7 +603,7 @@ func (d *Dispatcher) bindGrammar() {
 	// "" and 0 -- are exactly what Console.InitializeContainer treats as
 	// "use the default" already, so no explicit r.Present check is needed
 	// for either).
-	g.Bind("INITIALIZE_CONTAINER", func(id int64, r *dcl.Result) error {
+	g.Bind("INITIALIZE_CONTAINER", func(r *dcl.Result) error {
 		return d.Console.cmd().InitializeContainerCommand(
 			r.String("PATH"),
 			uint32(r.Int("SIZE")),
@@ -619,7 +625,7 @@ func (d *Dispatcher) bindGrammar() {
 	// -- exactly the "list the whole current default directory" case
 	// Console.Directory's own doc comment describes, not a missing
 	// argument.
-	g.Bind("DIRECTORY", func(id int64, r *dcl.Result) error {
+	g.Bind("DIRECTORY", func(r *dcl.Result) error {
 		opts := rms.DirectoryOptions{
 			Full: r.Present("FULL"),
 			File: r.Present("FILE"),
@@ -695,7 +701,7 @@ func (d *Dispatcher) bindGrammar() {
 
 	// docs/planning/PHASE-69 - backup save sets.md: BACKUP, its qualifiers
 	// sorted by where they stand (backup.go, internal/dclcmd/backup.go).
-	g.Bind("BACKUP", func(id int64, r *dcl.Result) error {
+	g.Bind("BACKUP", func(r *dcl.Result) error {
 		cmd, err := backupCommand(r, d.Console.Line())
 		if err != nil {
 			return err
@@ -706,7 +712,7 @@ func (d *Dispatcher) bindGrammar() {
 
 	// Phase 51: DUMP shows a volume file in hexadecimal, by block or,
 	// with /RECORD, by record (internal/dclcmd/dump.go).
-	g.Bind("DUMP", func(id int64, r *dcl.Result) error {
+	g.Bind("DUMP", func(r *dcl.Result) error {
 		records := r.Present("RECORD") && !r.Defaulted("RECORD")
 
 		which := "BLOCKS"
@@ -735,7 +741,7 @@ func (d *Dispatcher) bindGrammar() {
 	// machinery already guarantees it's present by the time this closure
 	// runs -- unlike DIRECTORY's SPEC, a bare DELETE has no sensible
 	// "delete everything" default to fall back to.
-	g.Bind("DELETE", func(id int64, r *dcl.Result) error {
+	g.Bind("DELETE", func(r *dcl.Result) error {
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
 		if err != nil {
 			return err
@@ -754,7 +760,7 @@ func (d *Dispatcher) bindGrammar() {
 	// docs/planning/PHASE-22.md subtask 18: RENAME renames or moves files on a
 	// mounted volume (Console.Rename, internal/dclcmd/rename.go). A
 	// negated /NONEW_VERSION is the only way to turn NEW_VERSION off.
-	g.Bind("RENAME", func(id int64, r *dcl.Result) error {
+	g.Bind("RENAME", func(r *dcl.Result) error {
 		newVersion := !(r.Present("NEW_VERSION") && r.Negated("NEW_VERSION"))
 
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
@@ -765,7 +771,7 @@ func (d *Dispatcher) bindGrammar() {
 		return d.utilityStatus(d.Console.cmd().RenameSelected(r.List("INPUTS"), r.String("OUTPUT"), r.Present("LOG"), newVersion, selection), ssNormal)
 	})
 
-	g.Bind("PURGE", func(id int64, r *dcl.Result) error {
+	g.Bind("PURGE", func(r *dcl.Result) error {
 		limit := uint16(1)
 		if r.Present("KEEP") {
 			limit = uint16(r.Int("KEEP"))
@@ -789,7 +795,7 @@ func (d *Dispatcher) bindGrammar() {
 	// a host file name.
 	// VMS's TYPE image ends with SS$_NORMAL, its message marked as shown
 	// (%X10000001: VMS 7.3, testdata/dcl50's round 5).
-	g.Bind("TYPE", func(id int64, r *dcl.Result) error {
+	g.Bind("TYPE", func(r *dcl.Result) error {
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
 		if err != nil {
 			return err
@@ -824,7 +830,7 @@ func (d *Dispatcher) bindGrammar() {
 	// /CRLF and /LF's mutual exclusivity is enforced by console.dcl's own
 	// "disallow crlf and lf" grammar statement, so this closure never
 	// needs to check for both at once itself.
-	g.Bind("COPY", func(id int64, r *dcl.Result) error {
+	g.Bind("COPY", func(r *dcl.Result) error {
 		_ = r.Present("VFC") // accepted for compatibility, never consulted -- see comment above
 
 		opts := rms.CopyOptions{
@@ -869,7 +875,7 @@ func (d *Dispatcher) bindGrammar() {
 	// records its command line.
 	// docs/planning/PHASE-30.md: LINK links object modules into an executable
 	// image (Console.Link, internal/dclcmd/link.go).
-	g.Bind("LINK", func(id int64, r *dcl.Result) error {
+	g.Bind("LINK", func(r *dcl.Result) error {
 		files := r.List("OBJECTS")
 		items := r.Items("OBJECTS")
 		inputs := make([]link.InputFile, len(files))
@@ -910,12 +916,12 @@ func (d *Dispatcher) bindGrammar() {
 	// (Console.AnalyzeObject, internal/dclcmd/analyze.go). Each kind of
 	// analysis is a qualifier with its own syntax; a bare ANALYZE names
 	// none.
-	g.Bind("ANALYZE", func(id int64, r *dcl.Result) error {
+	g.Bind("ANALYZE", func(r *dcl.Result) error {
 		return vmserrors.New(vmserrors.CLI_MISSINGPARAMETER, "/OBJECT, /IMAGE, or /RMS_FILE")
 	})
 
 	// Phase 88: ANALYZE/RMS_FILE describes RMS files (Console.AnalyzeRMSFile).
-	g.Bind("ANALYZE_RMS_FILE", func(id int64, r *dcl.Result) error {
+	g.Bind("ANALYZE_RMS_FILE", func(r *dcl.Result) error {
 		mode := anl.RMSCheck
 
 		switch {
@@ -940,7 +946,7 @@ func (d *Dispatcher) bindGrammar() {
 
 	// docs/planning/PHASE-40.md: ANALYZE/IMAGE describes image files
 	// (Console.AnalyzeImage).
-	g.Bind("ANALYZE_IMAGE", func(id int64, r *dcl.Result) error {
+	g.Bind("ANALYZE_IMAGE", func(r *dcl.Result) error {
 		return d.Console.cmd().AnalyzeImage(dclcmd.AnalyzeOptions{
 			Files:       r.List("FILES"),
 			Host:        r.ParamPresent("FILES", "HOST"),
@@ -952,7 +958,7 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
-	g.Bind("ANALYZE_OBJECT", func(id int64, r *dcl.Result) error {
+	g.Bind("ANALYZE_OBJECT", func(r *dcl.Result) error {
 		selected := dclcmd.AnalyzeRecordTypes(func(name string) bool { return r.Present(name) && !r.Negated(name) })
 
 		return d.Console.cmd().AnalyzeObject(dclcmd.AnalyzeOptions{
@@ -970,7 +976,7 @@ func (d *Dispatcher) bindGrammar() {
 	// docs/planning/PHASE-28.md subtask 7: LIBRARY creates, changes, extracts
 	// from, and lists libraries (Console.Library, internal/console/
 	// library.go).
-	g.Bind("LIBRARY", func(id int64, r *dcl.Result) error {
+	g.Bind("LIBRARY", func(r *dcl.Result) error {
 		modules := make([]string, len(r.Items("INPUTS")))
 		for i, item := range r.Items("INPUTS") {
 			modules[i] = item.String("MODULE")
@@ -1007,7 +1013,7 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
-	g.Bind("MACRO", func(id int64, r *dcl.Result) error {
+	g.Bind("MACRO", func(r *dcl.Result) error {
 		// /SHOW=(...) and /NOSHOW=(...) are one qualifier, negated or
 		// not.
 		var show, noshow []string
@@ -1074,7 +1080,7 @@ func (d *Dispatcher) bindGrammar() {
 	// docs/planning/PHASE-74 - FORTRAN plan.md: FORTRAN compiles FORTRAN sources
 	// into object modules, through MACRO-32 assembled in memory, and MACRO-32
 	// sources on request (dclcmd.Context.Fortran, internal/fortran; Phase 138).
-	g.Bind("FORTRAN", func(id int64, r *dcl.Result) error {
+	g.Bind("FORTRAN", func(r *dcl.Result) error {
 		names := r.List("SOURCES")
 		items := r.Items("SOURCES")
 		sources := make([]dclcmd.FortranSource, len(names))
@@ -1130,7 +1136,7 @@ func (d *Dispatcher) bindGrammar() {
 
 	// docs/planning/PHASE-119 - PLI support.md: PLI compiles PL/I sources
 	// into MACRO-32 sources (dclcmd.Context.PLI, internal/pli).
-	g.Bind("PLI", func(id int64, r *dcl.Result) error {
+	g.Bind("PLI", func(r *dcl.Result) error {
 		names := r.List("SOURCES")
 		items := r.Items("SOURCES")
 		sources := make([]dclcmd.FortranSource, len(names))

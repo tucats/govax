@@ -8,15 +8,11 @@ const (
 )
 
 func TestDispatch(t *testing.T) {
-	var (
-		gotID   int64
-		gotWhat string
-	)
+	var gotWhat string
 
 	g := loadDebugGrammar(t)
 
-	g.Bind(testShowQuantumBinding, func(id int64, r *Result) error {
-		gotID = id
+	g.Bind(testShowQuantumBinding, func(r *Result) error {
 		gotWhat = r.Active
 
 		return nil
@@ -31,8 +27,8 @@ func TestDispatch(t *testing.T) {
 		t.Fatalf("Dispatch: %v", err)
 	}
 
-	if gotWhat != testShowQuantumBinding || gotID != r.ActiveID {
-		t.Errorf("handler got id=%d active=%s, want id=%d active=%s", gotID, gotWhat, r.ActiveID, testShowQuantumBinding)
+	if gotWhat != testShowQuantumBinding {
+		t.Errorf("handler got active=%s, want %s", gotWhat, testShowQuantumBinding)
 	}
 }
 

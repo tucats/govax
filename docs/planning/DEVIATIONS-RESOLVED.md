@@ -2845,3 +2845,19 @@ widened."
   delivers the third AST at once (`T2 DCLAST 00000001 ran=1`): the unwind ends the AST. govax's
   `finishUnwind` now ends the mode's active AST when the frame that receives control lies above the AST's
   frame, and `TestPLI130Probe` holds every line to VMS's.
+
+### [Phase 142, resolved] DEFINE/DEVICE's device type codes were eVAX's, not VMS's
+
+- **Where**: the `dev_type` keywords of `internal/bootdata/files/console.dcl` (DEFINE/DEVICE's
+  `/DEVTYPE`), whose `/id=` values were the codes a device got, and `internal/io`'s table of type names
+  (SHOW DEVICE/FULL's "device type", DEFINE/VOLUME's and `$ALLOC`'s disk types).
+- **What**: the codes numbered the disk types in the order eVAX listed them, not by VMS's `DT$_` values,
+  so 14 of the 42 types had the wrong `DVI$_DEVTYPE`: RX33 was 27 (VMS's 36), RD31 28 (31), RD52 29
+  (27), RD32 30 (40), RD33 31 (45), RD53 32 (28), RD54 33 (32), RA70 34 (38), RA82 35 (30), RA71 36 (80),
+  RA72 37 (79), RA90 38 (39), RA92 39 (64), RA73 40 (92). The device class keyword RECMSL_STORAGE was
+  VMS's `DC$_REMCSL_STORAGE` misspelled.
+- **Status**: resolved in Phase 142, subtask 1, when the grammar's `/id=` values were removed: DEFINE/DEVICE
+  looks each keyword up in `vmsdef` (`iodev.DeviceClassCode`, `iodev.DeviceTypeCode`), `internal/io`
+  builds its names from the same codes, by class (VMS numbers types within a class: RA92 and the terminal
+  type VT52 are both 64), and the keyword is REMCSL_STORAGE. `TestDeviceKeywordsAreVMSCodes` holds every
+  keyword to a VMS code.

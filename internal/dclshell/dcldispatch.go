@@ -405,8 +405,8 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 	g.Bind("INQUIRE", c.inquireCommand)
 	g.Bind("WAIT", c.waitCommand)
 	g.Bind("SYNCHRONIZE", c.synchronizeCommand)
-	g.Bind("CONTINUE", func(id int64, r *dcl.Result) error { return c.continueCommand() })
-	g.Bind("LOGOUT", func(id int64, r *dcl.Result) error {
+	g.Bind("CONTINUE", func(r *dcl.Result) error { return c.continueCommand() })
+	g.Bind("LOGOUT", func(r *dcl.Result) error {
 		form := logoutDefault
 
 		switch {
@@ -418,10 +418,10 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 
 		return c.logoutCommand(form)
 	})
-	g.Bind("MCR", func(id int64, r *dcl.Result) error {
+	g.Bind("MCR", func(r *dcl.Result) error {
 		return c.runSystemImage(r.String("IMAGE"), r.String("TEXT"))
 	})
-	g.Bind("SHOW_SYM", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_SYM", func(r *dcl.Result) error {
 		cmd := symbolCommand{all: r.Present("ALL"), name: strings.ToUpper(strings.TrimSpace(r.String("SYMBOL")))}
 
 		switch {
@@ -433,10 +433,10 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 
 		return c.showDCLSymbols(cmd)
 	})
-	g.Bind("SHOW_TIME", func(id int64, r *dcl.Result) error { return c.showTime() })
+	g.Bind("SHOW_TIME", func(r *dcl.Result) error { return c.showTime() })
 	g.Bind("STOP", c.stopCommand)
 	g.Bind("IF", c.ifCommand)
-	g.Bind("SPAWN", func(id int64, r *dcl.Result) error {
+	g.Bind("SPAWN", func(r *dcl.Result) error {
 		return c.Spawn(SpawnOptions{
 			Command:        r.String("COMMAND"),
 			Input:          r.String("INPUT"),
@@ -451,24 +451,24 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 			HostLogicals:   r.Present("LOGICAL_NAMES") && !r.Negated("LOGICAL_NAMES"),
 		})
 	})
-	g.Bind("ATTACH", func(id int64, r *dcl.Result) error {
+	g.Bind("ATTACH", func(r *dcl.Result) error {
 		return c.Attach(r.String("PROCESS"), r.String("IDENTIFICATION"))
 	})
-	g.Bind("SET_VERIFY", func(id int64, r *dcl.Result) error { return setVerifyCommand(c, r, c.line) })
-	g.Bind("SET_PREFIX", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_VERIFY", func(r *dcl.Result) error { return setVerifyCommand(c, r, c.line) })
+	g.Bind("SET_PREFIX", func(r *dcl.Result) error {
 		if r.Negated("WHAT") {
 			return c.SetPrefix("")
 		}
 
 		return c.SetPrefix(r.String("TEXT"))
 	})
-	g.Bind("SET_CONTROL", func(id int64, r *dcl.Result) error { return c.setControlCommand(r) })
-	g.Bind("SET_ON", func(id int64, r *dcl.Result) error { return c.SetOn(!r.Negated("WHAT")) })
+	g.Bind("SET_CONTROL", func(r *dcl.Result) error { return c.setControlCommand(r) })
+	g.Bind("SET_ON", func(r *dcl.Result) error { return c.SetOn(!r.Negated("WHAT")) })
 	// SET RESTART_VALUE=string: BATCH$RESTART for a batch job's restart
 	// (docs/planning/PHASE-98 - batch queues.md, subtask 10).
-	g.Bind("SET_RESTART_VALUE", func(id int64, r *dcl.Result) error { return c.setRestartValue(r.String("TEXT")) })
+	g.Bind("SET_RESTART_VALUE", func(r *dcl.Result) error { return c.setRestartValue(r.String("TEXT")) })
 	// SET PROMPT="text" changes the console's prompt.
-	g.Bind("SET_PROMPT", func(id int64, r *dcl.Result) error { return c.SetPrompt(r.String("TEXT")) })
+	g.Bind("SET_PROMPT", func(r *dcl.Result) error { return c.SetPrompt(r.String("TEXT")) })
 }
 
 // isDecimalDigit reports whether ch is a decimal digit.

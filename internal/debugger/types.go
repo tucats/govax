@@ -740,9 +740,9 @@ func (d *Debugger) fixedText(t dataType, data []byte, radix int) (text string, m
 func (d *Dispatcher) bindTypes() {
 	g := d.Grammar
 
-	g.Bind("SET_TYPE", func(id int64, r *dcl.Result) error { return d.Debugger.setType(r) })
-	g.Bind("SHOW_TYPE", func(id int64, r *dcl.Result) error { return d.Debugger.showType(r) })
-	g.Bind("CANCEL_TYPE", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_TYPE", func(r *dcl.Result) error { return d.Debugger.setType(r) })
+	g.Bind("SHOW_TYPE", func(r *dcl.Result) error { return d.Debugger.showType(r) })
+	g.Bind("CANCEL_TYPE", func(r *dcl.Result) error {
 		// CANCEL TYPE/OVERRIDE is the manual's form. Without /OVERRIDE
 		// govax does the same (unconfirmed): the default type has no
 		// CANCEL, only SET TYPE LONGWORD.

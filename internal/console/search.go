@@ -11,7 +11,7 @@ import (
 // parameters and qualifiers as given, with the file selection qualifiers
 // and /CONFIRM.
 func bindSearch(g *dcl.Grammar, d *Dispatcher) {
-	g.Bind("SEARCH", func(id int64, r *dcl.Result) error {
+	g.Bind("SEARCH", func(r *dcl.Result) error {
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
 		if err != nil {
 			return err
@@ -55,7 +55,7 @@ func bindSearch(g *dcl.Grammar, d *Dispatcher) {
 // bindAppend binds APPEND (docs/planning/PHASE-139 - file selection
 // qualifiers.md, subtask 12; internal/dclcmd/append.go) to d.
 func bindAppend(g *dcl.Grammar, d *Dispatcher) {
-	g.Bind("APPEND", func(id int64, r *dcl.Result) error {
+	g.Bind("APPEND", func(r *dcl.Result) error {
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
 		if err != nil {
 			return err

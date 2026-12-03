@@ -53,14 +53,14 @@ func (d *Dispatcher) bind() {
 	d.bindProgram()
 	d.bindProcess()
 
-	g.Bind("EXIT", func(id int64, r *dcl.Result) error { return d.Debugger.exitSession(false) })
-	g.Bind("QUIT", func(id int64, r *dcl.Result) error { return d.Debugger.exitSession(true) })
+	g.Bind("EXIT", func(r *dcl.Result) error { return d.Debugger.exitSession(false) })
+	g.Bind("QUIT", func(r *dcl.Result) error { return d.Debugger.exitSession(true) })
 
-	g.Bind("HELP", func(id int64, r *dcl.Result) error { return d.help(r.String("TOPIC")) })
+	g.Bind("HELP", func(r *dcl.Result) error { return d.help(r.String("TOPIC")) })
 
 	// GO, CALL, and STEP run the program. When the session is already
 	// open (we are at DBG>), a run that ends leaves it open.
-	g.Bind("GO", func(id int64, r *dcl.Result) error {
+	g.Bind("GO", func(r *dcl.Result) error {
 		addr, err := d.optionalAddress(r, "ADDRESS")
 		if err != nil {
 			return err
@@ -69,7 +69,7 @@ func (d *Dispatcher) bind() {
 		return d.Debugger.Start(machine.Activation{Kind: machine.ActivateGo, Addr: addr})
 	})
 
-	g.Bind("CALL", func(id int64, r *dcl.Result) error {
+	g.Bind("CALL", func(r *dcl.Result) error {
 		addr, args, err := d.Debugger.Machine.ParseCall(r.String("ROUTINE"), r.String("ARGUMENTS"))
 		if err != nil {
 			return err
@@ -82,7 +82,7 @@ func (d *Dispatcher) bind() {
 
 	g.Bind("ASM", d.asmCommand)
 
-	g.Bind("STEP", func(id int64, r *dcl.Result) error { return d.step(r) })
+	g.Bind("STEP", func(r *dcl.Result) error { return d.step(r) })
 
 	d.bindSetStep()
 
@@ -90,7 +90,7 @@ func (d *Dispatcher) bind() {
 	// the console dispatcher's routing, not straight back here: if one of
 	// them ends the session (EXIT), the lines after it are console
 	// commands, as they are when a script is fed to the console.
-	g.Bind("INCLUDE", func(id int64, r *dcl.Result) error {
+	g.Bind("INCLUDE", func(r *dcl.Result) error {
 		front := d.Debugger.Console
 
 		dispatch := d.Dispatch
@@ -316,7 +316,7 @@ func lastCallMode(line string) string {
 // (the console's dispatcher feeds it the following lines, whichever
 // grammar is current). A file that ends with an entry address (.END
 // name) is called, as the console's ASM did.
-func (d *Dispatcher) asmCommand(id int64, r *dcl.Result) error {
+func (d *Dispatcher) asmCommand(r *dcl.Result) error {
 	c := d.Debugger.Machine
 
 	if !r.Present("FILE") {

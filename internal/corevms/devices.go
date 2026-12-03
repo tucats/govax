@@ -302,7 +302,7 @@ func (env *Environment) genericDevice(typeName string) (*iodev.Device, uint32) {
 	var candidates []*iodev.Device
 
 	for _, d := range env.Devices.All() {
-		if t, ok := iodev.DeviceTypeName(d.DevType); ok && strings.EqualFold(t, typeName) {
+		if t, ok := iodev.DeviceTypeName(d.DevClass, d.DevType); ok && strings.EqualFold(t, typeName) {
 			candidates = append(candidates, d)
 		}
 	}

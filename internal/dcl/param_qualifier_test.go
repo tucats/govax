@@ -17,13 +17,13 @@ const paramQualifierTestGrammar = `
 grammar test
 
 verb copy
-    parameter source/id=1/type=$string/prompt="Source"
-    qualifier host/id=2/parameter=source
+    parameter source/type=$string/prompt="Source"
+    qualifier host/parameter=source
 
-    parameter destination/id=3/type=$string/prompt="Destination"
-    qualifier host/id=4/parameter=destination
+    parameter destination/type=$string/prompt="Destination"
+    qualifier host/parameter=destination
 
-    qualifier binary/id=5
+    qualifier binary
 
 end
 `
@@ -68,14 +68,10 @@ func TestLoadParamQualifierGrammar_structure(t *testing.T) {
 		t.Errorf("DESTINATION.Qualifiers = %+v, want a single HOST qualifier", destination.Qualifiers)
 	}
 
-	// The two HOST qualifiers are distinct objects (different IDs), not the
-	// same Qualifier shared by reference between the two parameters.
+	// The two HOST qualifiers are distinct objects, not the same Qualifier
+	// shared by reference between the two parameters.
 	if source.Qualifiers[0] == destination.Qualifiers[0] {
 		t.Error("SOURCE and DESTINATION should not share the same Qualifier instance")
-	}
-
-	if source.Qualifiers[0].ID != 2 || destination.Qualifiers[0].ID != 4 {
-		t.Errorf("HOST qualifier IDs = %d/%d, want 2/4", source.Qualifiers[0].ID, destination.Qualifiers[0].ID)
 	}
 
 	// BINARY has no /parameter= switch, so it's still an ordinary
@@ -96,8 +92,8 @@ func TestParseGrammar_qualifierParameterNotFound(t *testing.T) {
 grammar test
 
 verb copy
-    parameter source/id=1/type=$string
-    qualifier host/id=2/parameter=nosuchparam
+    parameter source/type=$string
+    qualifier host/parameter=nosuchparam
 
 end
 `

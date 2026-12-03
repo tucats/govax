@@ -120,13 +120,13 @@ func (d *Debugger) instructionAt(pc uint32) string {
 func (d *Dispatcher) bindExamine() {
 	g := d.Grammar
 
-	g.Bind("EXAMINE", func(id int64, r *dcl.Result) error { return d.examine(r) })
-	g.Bind("DEPOSIT", func(id int64, r *dcl.Result) error { return d.deposit(r) })
-	g.Bind("EVALUATE", func(id int64, r *dcl.Result) error { return d.evaluate(r) })
-	g.Bind("SYMBOLIZE", func(id int64, r *dcl.Result) error { return d.symbolize(r) })
-	g.Bind("SET_MODE", func(id int64, r *dcl.Result) error { return d.Debugger.setMode(r.String("WORDS")) })
-	g.Bind("SET_RADIX", func(id int64, r *dcl.Result) error { return d.setRadix(r) })
-	g.Bind("CANCEL_RADIX", func(id int64, r *dcl.Result) error {
+	g.Bind("EXAMINE", func(r *dcl.Result) error { return d.examine(r) })
+	g.Bind("DEPOSIT", func(r *dcl.Result) error { return d.deposit(r) })
+	g.Bind("EVALUATE", func(r *dcl.Result) error { return d.evaluate(r) })
+	g.Bind("SYMBOLIZE", func(r *dcl.Result) error { return d.symbolize(r) })
+	g.Bind("SET_MODE", func(r *dcl.Result) error { return d.Debugger.setMode(r.String("WORDS")) })
+	g.Bind("SET_RADIX", func(r *dcl.Result) error { return d.setRadix(r) })
+	g.Bind("CANCEL_RADIX", func(r *dcl.Result) error {
 		d.Debugger.inputRadix, d.Debugger.outputRadix = d.Debugger.languageRadix, d.Debugger.languageRadix
 
 		return nil

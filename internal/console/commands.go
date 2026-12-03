@@ -23,20 +23,20 @@ const (
 func (d *Dispatcher) bindConsoleCommands() {
 	g := d.Grammar
 
-	g.Bind(timeTOKEN, func(id int64, r *dcl.Result) error {
+	g.Bind(timeTOKEN, func(r *dcl.Result) error {
 		return d.Console.Time(r.String("COMMAND"), d.Dispatch)
 	})
 
-	g.Bind(printTOKEN, func(id int64, r *dcl.Result) error {
+	g.Bind(printTOKEN, func(r *dcl.Result) error {
 		return d.Console.Print(r.List("ITEMS"))
 	})
 
-	g.Bind(helpTOKEN, func(id int64, r *dcl.Result) error {
+	g.Bind(helpTOKEN, func(r *dcl.Result) error {
 		return d.Console.HelpCommand(r)
 	})
 
 	g.Bind(runTOKEN, d.runCommand)
-	g.Bind("AUTHORIZE", func(id int64, r *dcl.Result) error { return d.Console.Authorize(r.String("COMMAND")) })
+	g.Bind("AUTHORIZE", func(r *dcl.Result) error { return d.Console.Authorize(r.String("COMMAND")) })
 
 	g.Bind(asmTOKEN, d.asmCommand)
 
@@ -46,7 +46,7 @@ func (d *Dispatcher) bindConsoleCommands() {
 // asmCommand implements ASM: the batch "ASM file" form (Console.Assemble)
 // when a file is named, or AssembleBegin's interactive mode
 // (docs/planning/PHASE-19.md) for a bare "ASM".
-func (d *Dispatcher) asmCommand(id int64, r *dcl.Result) error {
+func (d *Dispatcher) asmCommand(r *dcl.Result) error {
 	// Once the microkernel is in place ASM is the debugger's command.
 	if d.Console.KernelPlaced() {
 		return vmserrors.NewSegment(vmserrors.CLI_IVVERB, "ASM")
@@ -94,7 +94,7 @@ func runOptions(r *dcl.Result, defaultRunInits bool) machine.RunOptions {
 }
 
 // runCommand implements RUN (Console.Run): activates a VMS image.
-func (d *Dispatcher) runCommand(id int64, r *dcl.Result) error {
+func (d *Dispatcher) runCommand(r *dcl.Result) error {
 	opts := runOptions(r, d.Console.DefaultRunInits())
 
 	// The one-shot command's RUN gives its image the rest of govax's
@@ -107,7 +107,7 @@ func (d *Dispatcher) runCommand(id int64, r *dcl.Result) error {
 // notImplemented is the handler of a verb the console doesn't implement
 // yet: it reports what the verb is waiting on.
 func notImplemented(name, dependency string) dcl.Handler {
-	return func(id int64, r *dcl.Result) error {
+	return func(r *dcl.Result) error {
 		return vmserrors.New(vmserrors.CLI_NEEDDEP, name, dependency)
 	}
 }

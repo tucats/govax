@@ -568,7 +568,7 @@ One commit each, tested (`go build ./...`, `go vet ./...`,
 golangci-lint, the affected packages' tests, the full suite before the
 commit), marked "(done DATE)" here, then stop for review.
 
-1. **Remove `/ID`.** `internal/dcl`: the `ID` fields, `ActiveID`, the
+1. **Remove `/ID`** (done 2026-12-03). `internal/dcl`: the `ID` fields, `ActiveID`, the
    handler signature, `parseID`; `/id=` refused as an unknown switch
    (CLI_BADSWITCH), with a test. Every `Bind` call (215, in 20 files),
    the handlers (29 files), and the tests. The `/id=` clauses out of
@@ -708,7 +708,7 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Planned and reviewed; subtask 1 is next.
+Subtask 1 done (2026-12-03); subtask 2, the probe, is next.
 
 ## Progress log
 
@@ -722,3 +722,21 @@ Planned and reviewed; subtask 1 is next.
   6, and 9 updated with the answers; Decision 3 now lists the CLD features
   the `.dcl` dialect takes, which subtasks 3 and 4 add with their model
   features.
+- **2026-12-03, subtask 1.** `/ID` removed. `dcl.Handler` is
+  `func(r *Result) error`; `Result.ActiveID`, the model's `ID` fields,
+  and `parseID` are gone, and the 1,462 `/id=` clauses are out of the
+  three grammars. A parameter or qualifier statement now refuses any
+  switch it doesn't take (`checkSwitches`), as a verb and a keyword
+  always did, so `/id=` is CLI_BADSWITCH on every statement
+  (`TestIDRefused`, `TestUnknownSwitchRefused`). `Result.Int` is 0 for a
+  keyword. DEFINE/DEVICE's `/DEVCLASS` and `/DEVTYPE` take their codes
+  from `vmsdef` by the keyword's name (`iodev.DeviceClassCode`,
+  `DeviceTypeCode`); `internal/io`'s type names are built from the same
+  codes and looked up by class (`DeviceTypeName(class, type)`), since
+  VMS's DT$ numbers repeat across classes (RA92 and VT52 are both 64),
+  which also retired SHOW DEVICE's `DevType >= 64` test for a terminal.
+  The 14 wrong disk codes and RECMSL_STORAGE (now REMCSL_STORAGE, in HELP
+  too) are in DEVIATIONS-RESOLVED.md; `TestDeviceKeywordsAreVMSCodes`
+  holds every keyword to a VMS code. MANUAL.md's "When govax is
+  upgraded" says an edited CONSOLE.DCL with `/ID=` clauses is no longer
+  read. The help library was regenerated. Full suite passes.

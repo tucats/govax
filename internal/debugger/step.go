@@ -700,10 +700,10 @@ func (d *Debugger) stepSource(req stepRequest, pc uint32) {
 
 // bindSetStep binds SET STEP and SHOW STEP.
 func (d *Dispatcher) bindSetStep() {
-	d.Grammar.Bind("SET_STEP", func(id int64, r *dcl.Result) error {
+	d.Grammar.Bind("SET_STEP", func(r *dcl.Result) error {
 		return d.Debugger.SetStepMode(r.String("WORDS"))
 	})
-	d.Grammar.Bind("SHOW_STEP", func(id int64, r *dcl.Result) error { return d.Debugger.ShowStepMode() })
+	d.Grammar.Bind("SHOW_STEP", func(r *dcl.Result) error { return d.Debugger.ShowStepMode() })
 }
 
 // routineLocation names pc as a stop does: a routine's first instruction

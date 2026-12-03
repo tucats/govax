@@ -375,7 +375,7 @@ func (p *procedureSource) readRecord() (string, bool) {
 
 // openCommand is OPEN[/READ][/WRITE][/APPEND][/SHARE[=option]]
 // [/ERROR=label] logical-name filespec.
-func (c *Interpreter) openCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) openCommand(r *dcl.Result) error {
 	label, err := qualifierLabel(r, "ERROR")
 	if err != nil {
 		return err
@@ -581,7 +581,7 @@ func openFailure(fe *rms.DCLFileError, access rms.DCLAccess) error {
 }
 
 // closeCommand is CLOSE[/ERROR=label][/[NO]LOG] logical-name.
-func (c *Interpreter) closeCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) closeCommand(r *dcl.Result) error {
 	label, err := qualifierLabel(r, "ERROR")
 	if err != nil {
 		return err
@@ -623,7 +623,7 @@ func (c *Interpreter) closeCommand(id int64, r *dcl.Result) error {
 // readCommand is READ[/END_OF_FILE=label][/ERROR=label][/PROMPT=string]
 // [/KEY=string][/INDEX=n][/MATCH=option][/DELETE][/[NO]LOCK]
 // logical-name symbol-name.
-func (c *Interpreter) readCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) readCommand(r *dcl.Result) error {
 	errorLabel, err := qualifierLabel(r, "ERROR")
 	if err != nil {
 		return err
@@ -841,7 +841,7 @@ func isDCLSymbolName(name string) bool {
 
 // writeCommand is WRITE[/ERROR=label][/SYMBOL][/UPDATE] logical-name
 // expression[,...].
-func (c *Interpreter) writeCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) writeCommand(r *dcl.Result) error {
 	label, err := qualifierLabel(r, "ERROR")
 	if err != nil {
 		return err
@@ -946,7 +946,7 @@ func splitDCLList(text string) []string {
 
 // inquireCommand is INQUIRE[/GLOBAL|/LOCAL][/[NO]PUNCTUATION] symbol
 // [prompt].
-func (c *Interpreter) inquireCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) inquireCommand(r *dcl.Result) error {
 	symbol := strings.ToUpper(strings.TrimSpace(r.String("SYMBOL")))
 	if symbol == "" {
 		return vmserrors.New(vmserrors.CLI_INSFPRM)

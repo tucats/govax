@@ -20,15 +20,15 @@ const securityTestGrammar = `
 grammar test
 
 verb set
-    parameter file/id=1/type=$string/prompt="File"
-    qualifier protection/id=2/type=$protection
-    qualifier owner/id=3/type=$uic
-    qualifier by_owner/id=4/parameter=file/type=$uic/default=""
+    parameter file/type=$string/prompt="File"
+    qualifier protection/type=$protection
+    qualifier owner/type=$uic
+    qualifier by_owner/parameter=file/type=$uic/default=""
 
 verb setprot
-    parameter code/id=10/type=$protection
-    parameter file/id=11/type=$string
-    qualifier default/id=12
+    parameter code/type=$protection
+    parameter file/type=$string
+    qualifier default
 
 end
 `
@@ -274,17 +274,17 @@ type kinds
     keyword protection /syntax=prot/value
 
 verb set
-    parameter what/id=1/type=kinds/prompt="What"
+    parameter what/type=kinds/prompt="What"
 
-syntax prot/id=2
-    parameter code/id=3/type=$protection
-    parameter file/id=4/type=$string
-    qualifier default/id=5
+syntax prot
+    parameter code/type=$protection
+    parameter file/type=$string
+    qualifier default
 
 verb setsec
-    parameter file/id=10/type=$string/prompt="File"
-    qualifier acl/id=11/type=$acl/default=""
-    qualifier after/id=12/type=$acl
+    parameter file/type=$string/prompt="File"
+    qualifier acl/type=$acl/default=""
+    qualifier after/type=$acl
 
 end
 `

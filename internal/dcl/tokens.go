@@ -10,7 +10,6 @@ const (
 	disallowTOKEN    = "DISALLOW"
 	endTOKEN         = "END"
 	grammarTOKEN     = "GRAMMAR"
-	idTOKEN          = "ID"
 	keywordTOKEN     = "KEYWORD"
 	listTOKEN        = "LIST"
 	nonegatableTOKEN = "NONEGATABLE"

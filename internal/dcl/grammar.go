@@ -53,7 +53,6 @@ const (
 // parse.go).
 type Keyword struct {
 	Name   string
-	ID     int64
 	Syntax string // target Entry name, or "" for no redirect
 
 	// NoNegate means the keyword can't be given with a NO prefix.
@@ -90,12 +89,10 @@ func (t *Type) hasValueKeywords() bool {
 }
 
 // Value holds a literal default (or matched) value for a Parameter or
-// Qualifier, matching struct DCL_VALUE. A keyword-typed match populates
-// all three fields at once (IsString/Str carry the matched keyword's name,
-// Int its ID) — IsKeyword distinguishes that case from a genuine string
-// value (IsString/Str only) so Result.String/Result.Int/Result.Keyword can
-// each return exactly the one of those three a caller asked for, matching
-// their own doc comments.
+// Qualifier: an integer (Int), a string (IsString, Str), or a keyword
+// (IsString and IsKeyword, Str the matched keyword's name). IsKeyword
+// tells a keyword from a genuine string, so that Result.String and
+// Result.Keyword each return only the one asked for.
 type Value struct {
 	IsString  bool
 	IsKeyword bool
@@ -122,7 +119,6 @@ type Value struct {
 // no qualifiers of their own at all.
 type Parameter struct {
 	Name       string
-	ID         int64
 	Type       ValueType
 	TypeName   string // when Type == TypeKeyword, the referenced Type's name
 	Prompt     string
@@ -218,7 +214,6 @@ func (e *Entry) parameterQualifier(name string) *Qualifier {
 // "qualifier" statement.
 type Qualifier struct {
 	Name     string
-	ID       int64
 	Type     ValueType // TypeSwitch if the qualifier takes no value
 	TypeName string    // when Type == TypeKeyword, the referenced Type's name
 	Syntax   string    // target Entry name to redirect to when matched, or ""
@@ -275,7 +270,6 @@ type Synonym struct {
 // Syntax redirect.
 type Entry struct {
 	Name   string
-	ID     int64
 	IsVerb bool
 	Alias  string // e.g. "quit" is an alias for "exit"
 
@@ -298,11 +292,10 @@ func (e *Entry) qualifier(name string) (q *Qualifier, negated bool, err error) {
 }
 
 // Handler is a routine bound to an Entry name via Grammar.Bind, called by
-// Grammar.Dispatch with the matched Entry's ID. The ID field can be used
-// by the handler to disambiguate what part of the DCL grammar invoked it. The
-// handler is expected to use the Result to read any parameters or qualifiers
-// that were parsed from the command line.
-type Handler func(id int64, r *Result) error
+// Grammar.Dispatch with the Result of the parse, from which it reads the
+// command's parameters and qualifiers by name. A handler bound to more
+// than one entry tells them apart by Result.Active.
+type Handler func(r *Result) error
 
 // Grammar is a parsed DCL-style grammar: the named verbs/syntaxes it
 // defines, its named keyword Types, and any Handlers bound to an Entry name.
@@ -340,9 +333,9 @@ func (g *Grammar) Verbs() (names []string, alias []bool) {
 
 // Bind registers a handler to be called by Dispatch when the named
 // verb or syntax entry (case-insensitive) ends up active after a Parse.
-// The handler is called with the entry's ID and the Result of the parse.
-// If there is no binding for a given verb or grammar, it does not caus an
-// error until the Dispatch call is made, at which point an error is returned.
+// The handler is called with the Result of the parse. If there is no
+// binding for a given verb or grammar, it does not cause an error until
+// the Dispatch call is made, at which point an error is returned.
 func (g *Grammar) Bind(name string, h Handler) {
 	g.handlers[upcase(name)] = h
 }

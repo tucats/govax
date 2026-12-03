@@ -31,7 +31,7 @@ import (
 const syncPoll = 20 * time.Millisecond
 
 // synchronizeCommand is SYNCHRONIZE.
-func (c *Interpreter) synchronizeCommand(_ int64, r *dcl.Result) error {
+func (c *Interpreter) synchronizeCommand(r *dcl.Result) error {
 	if c.RTL == nil {
 		return c.jobCondition(vmsdef.Symbols["JBC$_JOBQUEDIS"])
 	}

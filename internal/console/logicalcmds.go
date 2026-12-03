@@ -12,7 +12,7 @@ import (
 // (internal/bootdata/files/console.dcl) to c.
 func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 	define := func(assign bool) dcl.Handler {
-		return func(id int64, r *dcl.Result) error {
+		return func(r *dcl.Result) error {
 			name := r.String("NAME")
 			if assign {
 				// ASSIGN removes one trailing colon; DEFINE keeps it.
@@ -39,7 +39,7 @@ func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 	g.Bind("DEFINE", define(false))
 	g.Bind("ASSIGN", define(true))
 
-	g.Bind("DEASSIGN", func(id int64, r *dcl.Result) error {
+	g.Bind("DEASSIGN", func(r *dcl.Result) error {
 		// Like ASSIGN, DEASSIGN removes one trailing colon.
 		name := strings.TrimSuffix(r.String("NAME"), ":")
 
@@ -49,20 +49,20 @@ func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 	// A bare CREATE makes a text file from SYS$INPUT (createfile.go);
 	// /FDL (createfdl.go), /DIRECTORY (create.go), and /NAME_TABLE are
 	// below.
-	g.Bind("CREATE", func(id int64, r *dcl.Result) error {
+	g.Bind("CREATE", func(r *dcl.Result) error {
 		return c.cmd().CreateFile(dclcmd.CreateFileRequest{
 			File: r.String("FILE"), Host: r.ParamPresent("FILE", "HOST"), Log: r.Present("LOG") && !r.Negated("LOG"),
 			OwnerUIC: r.String("OWNER_UIC"), Protection: r.List("PROTECTION"),
 		})
 	})
 
-	g.Bind("CREATE_FDL", func(id int64, r *dcl.Result) error {
+	g.Bind("CREATE_FDL", func(r *dcl.Result) error {
 		return c.cmd().CreateFDL(dclcmd.CreateFDLRequest{
 			FDL: r.String("FDL"), File: r.String("FILE"), Log: r.Present("LOG") && !r.Negated("LOG"),
 		})
 	})
 
-	g.Bind("CONVERT", func(id int64, r *dcl.Result) error {
+	g.Bind("CONVERT", func(r *dcl.Result) error {
 		on := func(name string) bool { return r.Present(name) && !r.Negated(name) }
 		off := func(name string) bool { return r.Present(name) && r.Negated(name) }
 		given := func(name string) bool { return on(name) && !r.Defaulted(name) }
@@ -80,7 +80,7 @@ func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 		})
 	})
 
-	g.Bind("CREATE_DIRECTORY", func(id int64, r *dcl.Result) error {
+	g.Bind("CREATE_DIRECTORY", func(r *dcl.Result) error {
 		req := dclcmd.CreateDirectoryRequest{
 			Directories: r.List("DIRECTORIES"),
 			OwnerUIC:    r.String("OWNER_UIC"),
@@ -97,14 +97,14 @@ func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 		return c.cmd().CreateDirectory(req)
 	})
 
-	g.Bind("CREATE_NAME_TABLE", func(id int64, r *dcl.Result) error {
+	g.Bind("CREATE_NAME_TABLE", func(r *dcl.Result) error {
 		return c.cmd().CreateNameTable(dclcmd.CreateNameTableRequest{
 			Table: r.String("TABLE"), Parent: r.String("PARENT_TABLE"), Mode: logicalModeQualifier(r),
 			Protection: r.List("PROTECTION"), Quota: uint32(r.Int("QUOTA")), Log: !r.Negated("LOG"),
 		})
 	})
 
-	g.Bind("SHOW_LOGICAL", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_LOGICAL", func(r *dcl.Result) error {
 		if r.Present("STRUCTURE") {
 			c.cmd().ShowLogicalStructure()
 
@@ -133,7 +133,7 @@ func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 		return c.cmd().ShowLogical(r.List("NAME"), tables, r.Present("FULL"))
 	})
 
-	g.Bind("SHOW_TRANSLATION", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_TRANSLATION", func(r *dcl.Result) error {
 		return c.cmd().ShowTranslation(r.String("TABLE"), r.String("NAME"))
 	})
 }

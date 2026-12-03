@@ -552,7 +552,7 @@ func (c *Interpreter) stopProcedures(exit procedureExit) {
 // Ctrl/Y interrupted is run down, without its exit handlers (govax runs
 // none). At the terminal it runs down an image Ctrl/C or Ctrl/Y left
 // stopped.
-func (c *Interpreter) stopCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) stopCommand(r *dcl.Result) error {
 	name, pid := r.String("PROCESS_NAME"), r.String("IDENTIFICATION")
 
 	exit := stopExitExecutive

@@ -38,8 +38,8 @@ import (
 func (d *Dispatcher) bindProcess() {
 	dbg := d.Debugger
 
-	d.Grammar.Bind("SET_PROCESS", func(id int64, r *dcl.Result) error { return dbg.setProcess(r.String("PROCESS")) })
-	d.Grammar.Bind("SHOW_PROCESS", func(id int64, r *dcl.Result) error { return dbg.showProcess() })
+	d.Grammar.Bind("SET_PROCESS", func(r *dcl.Result) error { return dbg.setProcess(r.String("PROCESS")) })
+	d.Grammar.Bind("SHOW_PROCESS", func(r *dcl.Result) error { return dbg.showProcess() })
 }
 
 // setProcess is SET PROCESS spec.

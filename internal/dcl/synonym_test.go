@@ -12,7 +12,7 @@ import (
 // an unrelated switch. LO is an alias verb, as in
 // console.dcl, to show the rule follows the alias to LOGOUT.
 const synonymTestGrammar = `grammar g
-verb logout/id=1
+verb logout
     qualifier brief
     qualifier full
     qualifier trace

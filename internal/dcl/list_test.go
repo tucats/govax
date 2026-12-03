@@ -16,28 +16,28 @@ const listTestGrammar = `
 grammar test
 
 type attrs
-    keyword concealed/id=1
-    keyword terminal/id=2
+    keyword concealed
+    keyword terminal
 
 syntax define_device
-    parameter name/id=10/type=$name/prompt="Device"
-    qualifier cylinders/id=11/type=$integer
+    parameter name/type=$name/prompt="Device"
+    qualifier cylinders/type=$integer
 
 verb define
-    parameter name/id=1/type=$any/prompt="Name"
-    parameter value/id=2/type=$any/list/prompt="Value"
+    parameter name/type=$any/prompt="Name"
+    parameter value/type=$any/list/prompt="Value"
     qualifier device/syntax=define_device
-    qualifier process/id=3
-    qualifier group/id=4
-    qualifier system/id=5
-    qualifier table/id=6/type=$name
-    qualifier translation_attributes/id=7/type=attrs/list
-    qualifier tags/id=8/type=$any/list/default=NONE
+    qualifier process
+    qualifier group
+    qualifier system
+    qualifier table/type=$name
+    qualifier translation_attributes/type=attrs/list
+    qualifier tags/type=$any/list/default=NONE
     disallow any2(process, group, system, table)
 
 verb assign
-    parameter value/id=1/type=$any/list/prompt="Value"
-    parameter name/id=2/type=$any/prompt="Name"
+    parameter value/type=$any/list/prompt="Value"
+    parameter name/type=$any/prompt="Name"
 
 end
 `

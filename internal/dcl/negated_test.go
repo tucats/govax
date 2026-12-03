@@ -11,10 +11,10 @@ import (
 const negatedTestGrammar = `
 grammar test
 
-verb help/id=1
-    qualifier   library/id=2    -
+verb help
+    qualifier   library    -
                 /type=$string
-    parameter   topic/id=3      -
+    parameter   topic      -
                 /type=$rest_of_line
 
 end

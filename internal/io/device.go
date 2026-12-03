@@ -8,14 +8,13 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// DeviceClass identifies a device's VMS device class (DVI$_DEVCLASS),
-// matching devices.c's dev_class_map and testdata/dcl/evax.dcl's dev_class
-// keyword type (whose keyword IDs are exactly these class numbers).
+// DeviceClass identifies a device's VMS device class (DVI$_DEVCLASS), a
+// DC$_ code (DeviceClassCode).
 type DeviceClass int32
 
-// Device classes dev_class_map actually names; every other class number
-// (testdata/dcl/evax.dcl's dev_class type defines many more, e.g. tape=2,
-// workstation=70) is legal to set but has no display name of its own.
+// Device classes govax's own code names; every other class number
+// (DEFINE/DEVICE's dev_class keywords give VMS's others, e.g. TAPE=2,
+// WORKSTATION=70) is legal to set but has no display name of its own.
 //
 // DeviceClassMailbox (DC$_MAILBOX) was added for the mailboxes $CREMBX
 // creates (docs/planning/PHASE-26.md subtask 29).
@@ -48,68 +47,72 @@ func DeviceClassName(class DeviceClass) string {
 	return "<unknown>"
 }
 
-// deviceTypeNames mirrors testdata/dcl/evax.dcl's dev_type keyword
-// table id-for-id (rk06=1, rk07=2, ... vt100=96) -- the same numbers the
-// DCL grammar already assigns to DEFINE/DEVICE/DEVTYPE=, restated here so
-// Go code can turn a stored DevType back into its display name (e.g.
-// SHOW DEVICE/FULL's "device type RA81" clause) without depending on the
-// grammar package.
-var deviceTypeNames = map[uint32]string{
-	1:  "RK06",
-	2:  "RK07",
-	3:  "RP04",
-	4:  "RP05",
-	5:  "RP06",
-	6:  "RM03",
-	7:  "RP07",
-	8:  "RP07HT",
-	9:  "RL01",
-	10: "RL02",
-	11: "RX02",
-	12: "RX04",
-	13: "RM80",
-	14: "TU58",
-	15: "RM05",
-	16: "RX01",
-	17: "ML11",
-	18: "RB02",
-	19: "RB80",
-	20: "RA80",
-	21: "RA81",
-	22: "RA60",
-	23: "RZ01",
-	25: "RD51",
-	26: "RX50",
-	27: "RX33",
-	28: "RD31",
-	29: "RD52",
-	30: "RD32",
-	31: "RD33",
-	32: "RD53",
-	33: "RD54",
-	34: "RA70",
-	35: "RA82",
-	36: "RA71",
-	37: "RA72",
-	38: "RA90",
-	39: "RA92",
-	40: "RA73",
-	58: "RAM_DISK", // DT$_RAM_DISK, a RAM disk (MD device; Phase 96)
-	96: "VT100",
+// Device types are numbered within each device class on VMS (DT$_RA92
+// and the terminal type DT$_VT52 are both 64), so a type's name is
+// looked up by class. The names are those DEFINE/DEVICE's dev_type
+// keywords take, and each one's number is VMS's DT$_ code (vmsdef), so
+// DVI$_DEVTYPE and SHOW DEVICE/FULL's "device type RA81" agree with VMS
+// (docs/planning/PHASE-142 - DCL API support.md, A.3: the numbers were
+// once eVAX's own, 14 of them wrong).
+var (
+	diskTypeNames = []string{
+		"RK06", "RK07", "RP04", "RP05", "RP06", "RM03", "RP07", "RP07HT",
+		"RL01", "RL02", "RX02", "RX04", "RM80", "TU58", "RM05", "RX01",
+		"ML11", "RB02", "RB80", "RA80", "RA81", "RA60", "RZ01", "RD51",
+		"RX50", "RX33", "RD31", "RD52", "RD32", "RD33", "RD53", "RD54",
+		"RA70", "RA82", "RA71", "RA72", "RA90", "RA92", "RA73", "RAM_DISK",
+	}
+	terminalTypeNames = []string{"VT100"}
+
+	deviceTypeNames = map[DeviceClass]map[uint32]string{
+		DeviceClassDisk: typeCodes(diskTypeNames),
+		DeviceClassTT:   typeCodes(terminalTypeNames),
+	}
+)
+
+// typeCodes maps each name's DT$_ code to the name.
+func typeCodes(names []string) map[uint32]string {
+	codes := make(map[uint32]string, len(names))
+
+	for _, name := range names {
+		if code, ok := vmsdef.Symbols["DT$_"+name]; ok {
+			codes[code] = name
+		}
+	}
+
+	return codes
 }
 
-// DeviceTypeName returns t's display name and true, or "", false if t
-// isn't one of the known dev_type IDs above. Unlike DeviceClassName,
-// there's no "<unknown>" fallback string: a caller like SHOW DEVICE/FULL
-// wants to omit an unknown device type's clause entirely rather than
-// print a placeholder, since — unlike device class, which every device
-// genuinely has — most devices this emulator creates (in particular,
-// MOUNT's own auto-created disk devices) never have a DevType set at
-// all.
-func DeviceTypeName(t uint32) (string, bool) {
-	name, ok := deviceTypeNames[t]
+// DeviceTypeName returns the name of the device type t of class, and
+// true, or "", false if t isn't one of the class's known types. Unlike
+// DeviceClassName, there's no "<unknown>" fallback string: a caller like
+// SHOW DEVICE/FULL wants to omit an unknown device type's clause entirely
+// rather than print a placeholder, since — unlike device class, which
+// every device genuinely has — most devices this emulator creates (in
+// particular, MOUNT's own auto-created disk devices) never have a DevType
+// set at all.
+func DeviceTypeName(class DeviceClass, t uint32) (string, bool) {
+	name, ok := deviceTypeNames[class][t]
 
 	return name, ok
+}
+
+// DeviceClassCode returns the device class VMS numbers DC$_name (name in
+// any case: "disk", "TERM"), and true, or 0, false for a name VMS
+// doesn't have: DEFINE/DEVICE/DEVCLASS's keyword.
+func DeviceClassCode(name string) (DeviceClass, bool) {
+	code, ok := vmsdef.Symbols["DC$_"+strings.ToUpper(name)]
+
+	return DeviceClass(code), ok
+}
+
+// DeviceTypeCode returns the device type VMS numbers DT$_name (name in
+// any case: "rd54", "VT100", "NULL"), and true, or 0, false for a name
+// VMS doesn't have: DEFINE/DEVICE/DEVTYPE's keyword.
+func DeviceTypeCode(name string) (uint32, bool) {
+	code, ok := vmsdef.Symbols["DT$_"+strings.ToUpper(name)]
+
+	return code, ok
 }
 
 // Device is one DEFINE/DEVICE-created device record, the Go equivalent of
@@ -231,13 +234,7 @@ func DiskTypeOptions(typeName string) (DeviceOptions, bool) {
 		return DeviceOptions{}, false
 	}
 
-	for id, name := range deviceTypeNames {
-		if name == typeName {
-			opts.DevType = id
-
-			break
-		}
-	}
+	opts.DevType, _ = DeviceTypeCode(typeName)
 
 	return opts, true
 }

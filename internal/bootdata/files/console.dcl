@@ -11,41 +11,41 @@ grammar console
     ! table.
 
     type lnm_attributes
-        keyword concealed/id=1
-        keyword terminal/id=2
+        keyword concealed
+        keyword terminal
 
     ! SHOW MEMORY/FILES is VMS's page file report (Phase 64), with each
     ! file's details under /FULL.
-    syntax show_memory/id=215
-        qualifier   statistics/id=216
-        qualifier   runtime/id=217
-        qualifier   full/id=218
-        qualifier   files/id=233
+    syntax show_memory
+        qualifier   statistics
+        qualifier   runtime
+        qualifier   full
+        qualifier   files
 
     syntax show_logical
-        parameter name/id=301/type=$any/list
-        qualifier table/id=300/type=$any/list
-        qualifier process/id=302
-        qualifier job/id=307
-        qualifier group/id=303
-        qualifier system/id=304
-        qualifier full/id=305
-        qualifier structure/id=306
+        parameter name/type=$any/list
+        qualifier table/type=$any/list
+        qualifier process
+        qualifier job
+        qualifier group
+        qualifier system
+        qualifier full
+        qualifier structure
         disallow any2(process, job, group, system, table)
 
     syntax show_translation
-        parameter name/id=311/type=$any/prompt="Log_Name"
-        qualifier table/id=310/type=$any
+        parameter name/type=$any/prompt="Log_Name"
+        qualifier table/type=$any
 
     syntax create_name_table
-        parameter table/id=241/type=$any/prompt="Table"
-        qualifier parent_table/id=242/type=$any
-        qualifier protection/id=247/type=$protection
-        qualifier quota/id=248/type=$integer
-        qualifier user_mode/id=243
-        qualifier supervisor_mode/id=244
-        qualifier executive_mode/id=245
-        qualifier log/id=246
+        parameter table/type=$any/prompt="Table"
+        qualifier parent_table/type=$any
+        qualifier protection/type=$protection
+        qualifier quota/type=$integer
+        qualifier user_mode
+        qualifier supervisor_mode
+        qualifier executive_mode
+        qualifier log
         disallow any2(user_mode, supervisor_mode, executive_mode)
 
     !
@@ -56,12 +56,12 @@ grammar console
     ! $PROTECTION: the grammar checks their shape, the command the rest).
     !
     syntax create_directory
-        parameter directories/id=1501/type=$string/list/prompt="Directory"
-        qualifier owner_uic/id=1502/type=$uic
-        qualifier version_limit/id=1503/type=$integer
-        qualifier protection/id=1504/type=$protection
-        qualifier allocation/id=1505/type=$integer
-        qualifier log/id=1506
+        parameter directories/type=$string/list/prompt="Directory"
+        qualifier owner_uic/type=$uic
+        qualifier version_limit/type=$integer
+        qualifier protection/type=$protection
+        qualifier allocation/type=$integer
+        qualifier log
 
     !
     ! CREATE/FDL=fdl-file [file] makes an empty file from an FDL file's
@@ -71,9 +71,9 @@ grammar console
     ! this syntax.
     !
     syntax create_fdl
-        parameter file/id=1515/type=$file
-        qualifier fdl/id=1514/type=$string
-        qualifier log/id=1516
+        parameter file/type=$file
+        qualifier fdl/type=$string
+        qualifier log
 
     !
     ! CREATE with neither /NAME_TABLE nor /DIRECTORY makes a text file
@@ -83,14 +83,14 @@ grammar console
     ! get (docs/planning/PHASE-93 - file protection.md, subtask 11b).
     !
     verb create
-        parameter file/id=1511/type=$file/prompt="File"
-        qualifier host/id=1512/parameter=file
-        qualifier log/id=1513
-        qualifier owner_uic/id=1517/type=$uic
-        qualifier protection/id=1518/type=$protection
+        parameter file/type=$file/prompt="File"
+        qualifier host/parameter=file
+        qualifier log
+        qualifier owner_uic/type=$uic
+        qualifier protection/type=$protection
         qualifier name_table/syntax=create_name_table
         qualifier directory/syntax=create_directory
-        qualifier fdl/id=1514/type=$string/syntax=create_fdl
+        qualifier fdl/type=$string/syntax=create_fdl
 
     !
     ! CONVERT copies records from up to 10 files to one, changing their
@@ -98,175 +98,175 @@ grammar console
     ! 10c; internal/dclcmd/convert.go).
     !
     verb convert
-        parameter input/id=1520/type=$file/list/prompt="File"
-        parameter output/id=1521/type=$file/prompt="Output"
-        qualifier append/id=1522
-        qualifier create/id=1523
-        qualifier exceptions_file/id=1524/type=$string/default=""
-        qualifier exit/id=1525
-        qualifier fast_load/id=1526
-        qualifier fdl/id=1527/type=$string
-        qualifier fill_buckets/id=1528
-        qualifier fixed_control/id=1529
-        qualifier key/id=1530/type=$integer
-        qualifier merge/id=1531
-        qualifier pad/id=1532/type=$any/default=""
-        qualifier prolog/id=1533/type=$integer
-        qualifier read_check/id=1534
-        qualifier share/id=1535
-        qualifier sort/id=1536
-        qualifier statistics/id=1537
-        qualifier truncate/id=1538
-        qualifier work_files/id=1539/type=$integer
-        qualifier write_check/id=1540
+        parameter input/type=$file/list/prompt="File"
+        parameter output/type=$file/prompt="Output"
+        qualifier append
+        qualifier create
+        qualifier exceptions_file/type=$string/default=""
+        qualifier exit
+        qualifier fast_load
+        qualifier fdl/type=$string
+        qualifier fill_buckets
+        qualifier fixed_control
+        qualifier key/type=$integer
+        qualifier merge
+        qualifier pad/type=$any/default=""
+        qualifier prolog/type=$integer
+        qualifier read_check
+        qualifier share
+        qualifier sort
+        qualifier statistics
+        qualifier truncate
+        qualifier work_files/type=$integer
+        qualifier write_check
 
     verb assign
-        parameter value/id=221/type=$any/list/prompt="Equ_Name"
-        parameter name/id=222/type=$any/prompt="Log_Name"
-        qualifier process/id=223
-        qualifier job/id=232
-        qualifier group/id=224
-        qualifier system/id=225
-        qualifier table/id=226/type=$any
-        qualifier user_mode/id=227
-        qualifier supervisor_mode/id=228
-        qualifier executive_mode/id=229
-        qualifier translation_attributes/id=230/type=lnm_attributes/list
-        qualifier log/id=231
+        parameter value/type=$any/list/prompt="Equ_Name"
+        parameter name/type=$any/prompt="Log_Name"
+        qualifier process
+        qualifier job
+        qualifier group
+        qualifier system
+        qualifier table/type=$any
+        qualifier user_mode
+        qualifier supervisor_mode
+        qualifier executive_mode
+        qualifier translation_attributes/type=lnm_attributes/list
+        qualifier log
         disallow any2(process, job, group, system, table)
         disallow any2(user_mode, supervisor_mode, executive_mode)
 
     verb deassign
-        parameter name/id=251/type=$any
-        qualifier process/id=252
-        qualifier job/id=261
-        qualifier group/id=253
-        qualifier system/id=254
-        qualifier table/id=255/type=$any
-        qualifier user_mode/id=256
-        qualifier supervisor_mode/id=257
-        qualifier executive_mode/id=258
-        qualifier all/id=259
-        qualifier log/id=260
+        parameter name/type=$any
+        qualifier process
+        qualifier job
+        qualifier group
+        qualifier system
+        qualifier table/type=$any
+        qualifier user_mode
+        qualifier supervisor_mode
+        qualifier executive_mode
+        qualifier all
+        qualifier log
         disallow any2(process, job, group, system, table)
         disallow any2(user_mode, supervisor_mode, executive_mode)
     
     syntax show_device
-        parameter name/id=100/type=$name
-        qualifier full/id=101
+        parameter name/type=$name
+        qualifier full
         
     type dev_class
-        keyword disk	/id=1
-        keyword tape	/id=2
-        keyword scom	/id=32
-        keyword card	/id=65
-        keyword term	/id=66
-        keyword	lp	/id=67
-        keyword workstation/id=70
-        keyword realtime/id=96
-        keyword decvoice/id=97
-        keyword audio	/id=98
-        keyword	video	/id=99
-        keyword	bus	/id=128
-        keyword mailbox	/id=160
-        keyword recmsl_storage/id=179
-        keyword misc	/id=200
+        keyword disk
+        keyword tape
+        keyword scom
+        keyword card
+        keyword term
+        keyword	lp
+        keyword workstation
+        keyword realtime
+        keyword decvoice
+        keyword audio
+        keyword	video
+        keyword	bus
+        keyword mailbox
+        keyword remcsl_storage
+        keyword misc
         
     type dev_type
-        keyword	rk06		/id=1
-        keyword	rk07		/id=2
-        keyword	rp04		/id=3
+        keyword	rk06
+        keyword	rk07
+        keyword	rp04
         ! The null device NLA0: has type 3, too.
-        keyword	null		/id=3
-        keyword rp05		/id=4
-        keyword rp06		/id=5
-        keyword rm03		/id=6
-        keyword rp07		/id=7
-        keyword	rp07ht		/id=8
-        keyword rl01		/id=9
-        keyword rl02		/id=10
-        keyword	rx02		/id=11
-        keyword rx04		/id=12
-        keyword rm80		/id=13
-        keyword tu58		/id=14
-        keyword rm05		/id=15
-        keyword rx01		/id=16
-        keyword	ml11		/id=17
-        keyword rb02		/id=18
-        keyword rb80		/id=19
-        keyword	ra80		/id=20
-        keyword ra81		/id=21
-        keyword	ra60		/id=22
-        keyword	rz01		/id=23
-        keyword rd51		/id=25
-        keyword rx50		/id=26
-        keyword RX33        /id=27
-        keyword rd31        /id=28
-        keyword RD52        /id=29
-        keyword RD32        /id=30
-        keyword RD33        /id=31
-        keyword RD53        /id=32
-        keyword RD54        /id=33
-        keyword RA70        /id=34
-        keyword RA82        /id=35
-        keyword RA71        /id=36
-        keyword RA72        /id=37
-        keyword RA90        /id=38
-        keyword RA92        /id=39
-        keyword RA73        /id=40
+        keyword	null
+        keyword rp05
+        keyword rp06
+        keyword rm03
+        keyword rp07
+        keyword	rp07ht
+        keyword rl01
+        keyword rl02
+        keyword	rx02
+        keyword rx04
+        keyword rm80
+        keyword tu58
+        keyword rm05
+        keyword rx01
+        keyword	ml11
+        keyword rb02
+        keyword rb80
+        keyword	ra80
+        keyword ra81
+        keyword	ra60
+        keyword	rz01
+        keyword rd51
+        keyword rx50
+        keyword RX33
+        keyword rd31
+        keyword RD52
+        keyword RD32
+        keyword RD33
+        keyword RD53
+        keyword RD54
+        keyword RA70
+        keyword RA82
+        keyword RA71
+        keyword RA72
+        keyword RA90
+        keyword RA92
+        keyword RA73
         ! DT$_RAM_DISK, an MD device (Phase 96).
-        keyword RAM_DISK    /id=58
-        keyword vt100		/id=96
+        keyword RAM_DISK
+        keyword vt100
         
     syntax define_device
-        parameter name/id=400/type=$name/prompt="Name"
-        qualifier cluster/id=401/type=$integer
-        qualifier cylinders/id=402/type=$integer
-        qualifier devbufsize/id=403/type=$integer
-        qualifier devchar/id=404/type=$integer
-        qualifier devchar2/id=405/type=$integer
-        qualifier devclass/id=406/type=dev_class
-        qualifier devdepend/id=407/type=$integer
-        qualifier devdepend2/id=408/type=$integer
-        qualifier devtype/id=409/type=dev_type
-        qualifier freeblocks/id=410/type=$integer
-        qualifier lockid/id=411/type=$integer
-        qualifier maxblock/id=412/type=$integer
-        qualifier maxfiles/id=413/type=$integer
-        qualifier ownuic/id=414/type=$integer
-        qualifier recsize/id=415/type=$integer
-        qualifier sectors/id=416/type=$integer
-        qualifier serial/id=417/type=$integer
-        qualifier volname/id=420/type=$string
-        qualifier medianame/id=421/type=$string
-        qualifier mediatype/id=422/type=$string
-        qualifier rootdevname/id=423/type=$string
+        parameter name/type=$name/prompt="Name"
+        qualifier cluster/type=$integer
+        qualifier cylinders/type=$integer
+        qualifier devbufsize/type=$integer
+        qualifier devchar/type=$integer
+        qualifier devchar2/type=$integer
+        qualifier devclass/type=dev_class
+        qualifier devdepend/type=$integer
+        qualifier devdepend2/type=$integer
+        qualifier devtype/type=dev_type
+        qualifier freeblocks/type=$integer
+        qualifier lockid/type=$integer
+        qualifier maxblock/type=$integer
+        qualifier maxfiles/type=$integer
+        qualifier ownuic/type=$integer
+        qualifier recsize/type=$integer
+        qualifier sectors/type=$integer
+        qualifier serial/type=$integer
+        qualifier volname/type=$string
+        qualifier medianame/type=$string
+        qualifier mediatype/type=$string
+        qualifier rootdevname/type=$string
         ! /[NO]LOG: whether an MD device's definition says which unit it
         ! made (docs/planning/PHASE-96 - RAM disk.md, Decision 5).
-        qualifier log/id=424
+        qualifier log
         
         
     verb define
-        parameter name/id=211/type=$any/prompt="Log_Name"
-        parameter value/id=212/type=$any/list/prompt="Equ_Name"
+        parameter name/type=$any/prompt="Log_Name"
+        parameter value/type=$any/list/prompt="Equ_Name"
         qualifier	device/syntax=define_device
-        qualifier process/id=213
-        qualifier job/id=209
-        qualifier group/id=214
-        qualifier system/id=215
-        qualifier table/id=216/type=$any
-        qualifier user_mode/id=217
-        qualifier supervisor_mode/id=218
-        qualifier executive_mode/id=219
-        qualifier translation_attributes/id=210/type=lnm_attributes/list
-        qualifier log/id=220
+        qualifier process
+        qualifier job
+        qualifier group
+        qualifier system
+        qualifier table/type=$any
+        qualifier user_mode
+        qualifier supervisor_mode
+        qualifier executive_mode
+        qualifier translation_attributes/type=lnm_attributes/list
+        qualifier log
         disallow any2(process, job, group, system, table)
         disallow any2(user_mode, supervisor_mode, executive_mode)
         
     ! EXIT [status] ends the command procedure it's in, or govax at the
     ! terminal; the status, a DCL expression, is the procedure's.
     verb exit
-        parameter   status/id=1645              -
+        parameter   status              -
                     /type=$rest_of_line
 
     ! LOGOUT ends a subprocess's DCL, and so the process (docs/PHASE-50,
@@ -275,9 +275,9 @@ grammar console
     ! is /BRIEF, a batch job's /FULL. The two are one setting, as in VMS's
     ! CLD: the last one given wins, so LO*GOUT := LOGOUT/FULL then LO/BRIEF
     ! is brief, and /NOFULL is /BRIEF, /NOBRIEF /FULL.
-    verb logout/id=3186
-        qualifier   brief/id=3187
-        qualifier   full/id=3188
+    verb logout
+        qualifier   brief
+        qualifier   full
         synonym     brief nofull
 
     ! LO is LOGOUT, as on VMS, though LOAD begins with it too.
@@ -287,17 +287,17 @@ grammar console
     ! docs/planning/PHASE-95 - authentication.md, Decision 10), a session
     ! at its UAF> prompt, or the one command given. MCR AUTHORIZE and RUN
     ! SYS$SYSTEM:AUTHORIZE reach it too (dclshell/authorize.go).
-    verb authorize/id=2900
-        parameter   command/id=2901             -
+    verb authorize
+        parameter   command             -
                     /type=$rest_of_line
 
     ! MCR image [text]: runs the image, with the text for
     ! LIB$GET_FOREIGN, as a foreign command does.
-    verb mcr/id=1670
-        parameter   image/id=1671               -
+    verb mcr
+        parameter   image               -
                     /type=$string               -
                     /prompt="Image"
-        parameter   text/id=1672                -
+        parameter   text                -
                     /type=$rest_of_line
 
     ! ON condition THEN [$] command: what a command procedure does when a
@@ -305,26 +305,26 @@ grammar console
     ! (docs/PHASE-50, subtask 10). CONTINUE does nothing, and goes on.
     ! The handler reads the condition (WARNING, ERROR, SEVERE_ERROR, or
     ! CONTROL_Y), so that one it doesn't have is DCL's ONERR.
-    verb on/id=1646
-        parameter   condition/id=1647           -
+    verb on
+        parameter   condition           -
                     /type=$any                  -
                     /prompt="Condition"
-        parameter   command/id=1648             -
+        parameter   command             -
                     /type=$rest_of_line         -
                     /prompt="Command"
 
-    verb continue/id=1649
+    verb continue
 
     ! WAIT delta-time: waits, until Ctrl/Y or Ctrl/C (docs/PHASE-50).
-    verb wait/id=1673
-        parameter   delta/id=1674               -
+    verb wait
+        parameter   delta               -
                     /type=$rest_of_line         -
                     /prompt="Time"
 
     ! DEBUG starts a debugger session on the machine as it stands, with
     ! nothing running (docs/PHASE-42.md). It is how to look at memory and
     ! registers now that EXAMINE and SHOW REGISTERS are debugger commands.
-    verb debug/id=6000
+    verb debug
 
     ! GO and CALL are the debugger's (debug.dcl); ASM is there too. CLEAR
     ! is gone from the console: the debugger's CANCEL (and its alias
@@ -380,76 +380,76 @@ grammar console
     ! in Phase 113, subtask 11, with an unreachable INSTRUCTIONS syntax: SHOW
     ! INSTRUCTIONS is the debugger's); SHOW SYMBOL/SYSTEM and the
     ! machine's SHOW SYMBOL/ALL are the debugger's now.
-    verb show/id=120
+    verb show
 
-        parameter       SHOW_TYPE/id=160            -
+        parameter       SHOW_TYPE            -
                         /type=show_types            -
                         /prompt="What"
 
         ! SHOW SYMBOL [/LOCAL | /GLOBAL] [/ALL] [name]: DCL's symbols, as
         ! DCL shows them (dclsym.go). The machine's symbol table is the
         ! debugger's SHOW SYMBOL.
-        syntax          show_sym/id=149
-            qualifier   all             /id=150
-            qualifier   local           /id=151
-            qualifier   global          /id=157
-            parameter   symbol          /id=1021    -
+        syntax          show_sym
+            qualifier   all
+            qualifier   local
+            qualifier   global
+            parameter   symbol    -
                         /type=$name
             disallow    local and global
-        syntax          show_radix/id=146
-        syntax          show_debug/id=129
-        syntax          show_version/id=162
-        syntax          show_share/id=161
+        syntax          show_radix
+        syntax          show_debug
+        syntax          show_version
+        syntax          show_share
 
         ! DEFAULT (docs/PHASE-23.md, subtask 3) has no reference/eVAX or
         ! testdata/dcl/console.dcl counterpart -- see this file's own
         ! "govax-native extension" comment at MOUNT's definition below.
-        syntax          show_default/id=163
+        syntax          show_default
 
         ! SHOW SYSTEM and SHOW PROCESS [name] [/IDENTIFICATION=pid]
         ! [/PRIVILEGES] [/RIGHTS] [/QUOTAS] (docs/PHASE-44.md, subtask 10;
         ! /RIGHTS and /QUOTAS docs/planning/PHASE-95 - authentication.md);
         ! internal/dclcmd/showsys.go.
-        syntax          show_system/id=164
-        syntax          show_process/id=165
-            qualifier   identification/id=1940      -
+        syntax          show_system
+        syntax          show_process
+            qualifier   identification      -
                         /type=$string
-            parameter   process_name/id=1941        -
+            parameter   process_name        -
                         /type=$string
-            qualifier   privileges/id=1942
-            qualifier   rights/id=1943
-            qualifier   quotas/id=1944
-        syntax          show_protection/id=2720
+            qualifier   privileges
+            qualifier   rights
+            qualifier   quotas
+        syntax          show_protection
         ! SHOW SECURITY file [/CLASS=FILE|VOLUME] and SHOW ACL file: one
         ! specification (wildcards allowed; a list is DCL's NOLIST, as on
         ! VMS 7.1), internal/dclcmd/showsecurity.go.
-        syntax          show_security/id=2770
-            parameter   file/id=2771                -
+        syntax          show_security
+            parameter   file                -
                         /type=$string/single        -
                         /prompt="Object"
-            qualifier   class/id=2772/nonegatable   -
+            qualifier   class/nonegatable   -
                         /type=$any
             ! The file selection qualifiers (docs/planning/PHASE-139 - file
             ! selection qualifiers.md): which of the files found are taken.
-            qualifier   exclude/id=2777 -
+            qualifier   exclude -
                         /type=$string/list
-            qualifier   since/id=2778 -
+            qualifier   since -
                         /type=$string/default=TODAY
-            qualifier   before/id=2779 -
+            qualifier   before -
                         /type=$string/default=TODAY
-            qualifier   by_owner/id=2780 -
+            qualifier   by_owner -
                         /type=$uic/default=""
-            qualifier   backup/id=2781
-            qualifier   created/id=2782
-            qualifier   expired/id=2783
-            qualifier   modified/id=2784
-        syntax          show_acl/id=2775
-            parameter   file/id=2776                -
+            qualifier   backup
+            qualifier   created
+            qualifier   expired
+            qualifier   modified
+        syntax          show_acl
+            parameter   file                -
                         /type=$string/single        -
                         /prompt="Object"
-        syntax          show_working_set/id=166
-        syntax          show_editor/id=167
-        syntax          show_time/id=168
+        syntax          show_working_set
+        syntax          show_editor
+        syntax          show_time
 
 
     !
@@ -463,23 +463,23 @@ grammar console
     ! doing so would silently delete this block (and any other govax-native
     ! grammar added below it).
     !
-    verb mount/id=700
+    verb mount
 
-        parameter   device/id=701               -
+        parameter   device               -
                     /type=$name                 -
                     /prompt="Device"
         ! FILE is a container file, or for an MD device (a RAM disk) the
         ! volume label. It has no /prompt=, since a RAM disk needs none:
         ! MOUNT asks for "Container file" itself for other devices
         ! (internal/dclcmd/mount.go, Phase 96).
-        parameter   file/id=702                 -
+        parameter   file                 -
                     /type=$string
-        qualifier   write/id=703
-        qualifier   log/id=704
+        qualifier   write
+        qualifier   log
 
-    verb dismount/id=710
+    verb dismount
 
-        parameter   device/id=711               -
+        parameter   device               -
                     /type=$name                 -
                     /prompt="Device"
 
@@ -497,22 +497,22 @@ grammar console
     ! DCL's ordinary unambiguous-prefix abbreviation of INITIALIZE
     ! (Grammar.matchVerb) -- it is not a second, separate verb.
     !
-    verb initialize/id=800
+    verb initialize
 
-        qualifier   vax/id=801/syntax=initialize_vax
-        qualifier   container/id=802/syntax=initialize_container
-        qualifier   memory/id=811/syntax=initialize_memory
+        qualifier   vax/syntax=initialize_vax
+        qualifier   container/syntax=initialize_container
+        qualifier   memory/syntax=initialize_memory
         ! INITIALIZE/QUEUE (Phase 98): a batch queue made or changed.
-        qualifier   queue/id=813/syntax=initialize_queue
+        qualifier   queue/syntax=initialize_queue
 
     ! No /prompt= on PAGES: cmdInit's original CLI_NEEDPAGES error (a
     ! specific wording, not a formal interactive re-prompt) is preserved by
     ! the INITIALIZE_VAX handler checking Result.Present("PAGES") itself,
     ! rather than letting a formally required parameter produce a different
     ! message -- see docs/PHASE-23.md.
-    syntax initialize_vax/id=803
+    syntax initialize_vax
 
-        parameter   pages/id=804                -
+        parameter   pages                -
                     /type=$rest_of_line
 
     ! INITIALIZE/CONTAINER's own internal/rms handler lands in Phase 23
@@ -520,58 +520,58 @@ grammar console
     ! so /CONTAINER parses instead of erroring, even though nothing is bound
     ! to it yet (Grammar.Dispatch's "no handler bound" error covers it until
     ! then).
-    syntax initialize_container/id=805
+    syntax initialize_container
 
-        parameter   path/id=806                 -
+        parameter   path                 -
                     /type=$string               -
                     /prompt="Container file"
-        parameter   label/id=808                -
+        parameter   label                -
                     /type=$string
-        qualifier   size/id=807                 -
+        qualifier   size                 -
                     /type=$integer
-        qualifier   cluster/id=809              -
+        qualifier   cluster              -
                     /type=$integer
-        qualifier   device/id=810               -
+        qualifier   device               -
                     /type=$string
         ! VMS INITIALIZE's /HEADERS and /DIRECTORIES (Phase 111, subtask
         ! 11): the index file's headers and the MFD's entries made up front.
-        qualifier   headers/id=814              -
+        qualifier   headers              -
                     /type=$integer
-        qualifier   directories/id=815          -
+        qualifier   directories          -
                     /type=$integer
         ! VMS INITIALIZE's /MAXIMUM_FILES and /EXTENSION (Phase 113,
         ! subtask 14b3): the files the index file bitmap allows, and the
         ! volume's default extension quantity.
-        qualifier   maximum_files/id=816        -
+        qualifier   maximum_files        -
                     /type=$integer
-        qualifier   extension/id=817            -
+        qualifier   extension            -
                     /type=$integer
 
     ! INITIALIZE/MEMORY (was VMINIT) lays out virtual memory: the P0, P1,
     ! and S0 regions, the privileged modes' stacks, and the string pool,
     ! sizes in pages.
-    syntax initialize_memory/id=812
+    syntax initialize_memory
 
-        qualifier   p0/id=1801                  -
+        qualifier   p0                  -
                     /type=$integer
-        qualifier   p1/id=1802                  -
+        qualifier   p1                  -
                     /type=$integer
-        qualifier   s0/id=1803                  -
+        qualifier   s0                  -
                     /type=$integer
-        qualifier   ksp/id=1804                 -
+        qualifier   ksp                 -
                     /type=$integer/default=4
-        qualifier   esp/id=1805                 -
+        qualifier   esp                 -
                     /type=$integer/default=8
-        qualifier   ssp/id=1806                 -
+        qualifier   ssp                 -
                     /type=$integer/default=8
-        qualifier   isp/id=1807                 -
+        qualifier   isp                 -
                     /type=$integer/default=4
-        qualifier   stringpool/id=1808          -
+        qualifier   stringpool          -
                     /type=$integer/default=8
         ! /[NO]PAGING (docs/PHASE-62 - VMS paging.md, Decision 1): VMS
         ! paging on or off; without it, vax.sysgen.paging.enable.
-        qualifier   paging/id=1818
-        qualifier   debug/id=1809
+        qualifier   paging
+        qualifier   debug
         qualifier   verify/alias=debug
         qualifier   log/alias=debug
 
@@ -587,48 +587,48 @@ grammar console
     ! docs/PHASE-23.md's subtask 5 and internal/rms.Session.Directory's own
     ! doc comment.
     !
-    verb directory/id=900
+    verb directory
 
-        parameter   spec/id=901                 -
+        parameter   spec                 -
                     /type=$file/list
-        qualifier   full/id=902
-        qualifier   file/id=903
-        qualifier   size/id=904                 -
+        qualifier   full
+        qualifier   file
+        qualifier   size                 -
                     /type=$string/default=USED
         ! /DATE[=(keyword[,...])]: which dates are shown, CREATED alone by
         ! default (docs/planning/PHASE-139 - file selection qualifiers.md,
         ! C.4).
-        qualifier   date/id=905                 -
+        qualifier   date                 -
                     /type=$string/list/default=""
-        qualifier   owner/id=906
-        qualifier   protection/id=907
-        qualifier   versions/id=908             -
+        qualifier   owner
+        qualifier   protection
+        qualifier   versions             -
                     /type=$integer
-        qualifier   heading/id=909
-        qualifier   trailing/id=910
-        qualifier   total/id=912
+        qualifier   heading
+        qualifier   trailing
+        qualifier   total
         ! /SECURITY and /ACL (docs/planning/PHASE-93 - file protection.md,
         ! subtask 12): the owner and protection with each file's ACEs, and
         ! the ACEs alone.
-        qualifier   security/id=913
-        qualifier   acl/id=914
-        qualifier   output/id=911               -
+        qualifier   security
+        qualifier   acl
+        qualifier   output               -
                     /type=$string               -
                     /default=""
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=915 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=916 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=917 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=918 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=919
-        qualifier   created/id=920
-        qualifier   expired/id=921
-        qualifier   modified/id=922
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -646,33 +646,33 @@ grammar console
     ! see docs/PHASE-23.md's subtask 6. SPEC is a list, as VMS's DELETE
     ! filespec[,...]; internal/dclcmd's Delete splits plus signs too.
     !
-    verb delete/id=1100
+    verb delete
 
-        parameter   spec/id=1101               -
+        parameter   spec               -
                     /type=$file/list          -
                     /prompt="File specification"
-        qualifier   log/id=1102
+        qualifier   log
         ! DELETE/QUEUE (Phase 98): a stopped queue and its jobs.
-        qualifier   queue/id=1103/syntax=delete_queue
+        qualifier   queue/syntax=delete_queue
         ! DELETE/ENTRY=(n,...) [queue] (Phase 98, subtask 7): jobs.
-        qualifier   entry/id=1104/syntax=delete_entry -
+        qualifier   entry/syntax=delete_entry -
                     /type=$string/list
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=1105 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=1106 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=1107 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1108 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=1109
-        qualifier   created/id=1110
-        qualifier   expired/id=1111
-        qualifier   modified/id=1112
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=1113
+        qualifier   confirm
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -689,14 +689,14 @@ grammar console
     ! DUMP shows a volume file in hexadecimal, by block (/BLOCKS, the
     ! default) or by record (/RECORD), each with an optional range,
     ! (START=n,END=n,COUNT=n) (docs/PHASE-51).
-    verb dump/id=1170
+    verb dump
 
-        parameter   spec/id=1171                -
+        parameter   spec                -
                     /type=$file               -
                     /prompt="File"
-        qualifier   blocks/id=1172/nonegatable  -
+        qualifier   blocks/nonegatable  -
                     /type=$string/default=ALL
-        qualifier   record/id=1173/nonegatable  -
+        qualifier   record/nonegatable  -
                     /type=$string/default=ALL
 
     !
@@ -713,91 +713,91 @@ grammar console
     ! given together is checked there too: a DISALLOW is the entry's alone.
     !
     type backup_ignore
-        keyword nobackup/id=1
-        keyword interlock/id=2
+        keyword nobackup
+        keyword interlock
 
-    verb backup/id=2200
+    verb backup
 
-        parameter   input/id=2201               -
+        parameter   input               -
                     /type=$file/list          -
                     /prompt="From"
-        qualifier   host/id=2202/parameter=input
-        qualifier   save_set/id=2203/parameter=input
-        qualifier   crc/id=2204/parameter=input
-        qualifier   select/id=2205/parameter=input  -
+        qualifier   host/parameter=input
+        qualifier   save_set/parameter=input
+        qualifier   crc/parameter=input
+        qualifier   select/parameter=input  -
                     /type=$string/list
-        qualifier   exclude/id=2206/parameter=input -
+        qualifier   exclude/parameter=input -
                     /type=$string/list
-        qualifier   since/id=2207/parameter=input   -
+        qualifier   since/parameter=input   -
                     /type=$string
-        qualifier   before/id=2208/parameter=input  -
+        qualifier   before/parameter=input  -
                     /type=$string
-        qualifier   by_owner/id=2209/parameter=input -
+        qualifier   by_owner/parameter=input -
                     /type=$uic/default=""
-        qualifier   backup/id=2210/parameter=input
-        qualifier   created/id=2211/parameter=input
-        qualifier   expired/id=2212/parameter=input
-        qualifier   modified/id=2213/parameter=input
+        qualifier   backup/parameter=input
+        qualifier   created/parameter=input
+        qualifier   expired/parameter=input
+        qualifier   modified/parameter=input
 
-        parameter   output/id=2220              -
+        parameter   output              -
                     /type=$file
-        qualifier   host/id=2221/parameter=output
-        qualifier   save_set/id=2222/parameter=output
-        qualifier   crc/id=2223/parameter=output
-        qualifier   block_size/id=2224/parameter=output -
+        qualifier   host/parameter=output
+        qualifier   save_set/parameter=output
+        qualifier   crc/parameter=output
+        qualifier   block_size/parameter=output -
                     /type=$integer
-        qualifier   group_size/id=2225/parameter=output -
+        qualifier   group_size/parameter=output -
                     /type=$integer
-        qualifier   comment/id=2226/parameter=output -
+        qualifier   comment/parameter=output -
                     /type=$string
-        qualifier   by_owner/id=2227/parameter=output -
+        qualifier   by_owner/parameter=output -
                     /type=$uic/default=""
-        qualifier   new_version/id=2228/parameter=output
-        qualifier   overlay/id=2229/parameter=output
-        qualifier   replace/id=2230/parameter=output
-        qualifier   protection/id=2231/parameter=output -
+        qualifier   new_version/parameter=output
+        qualifier   overlay/parameter=output
+        qualifier   replace/parameter=output
+        qualifier   protection/parameter=output -
                     /type=$protection
 
-        qualifier   list/id=2240                -
+        qualifier   list                -
                     /type=$string               -
                     /default=""
-        qualifier   full/id=2241
-        qualifier   brief/id=2242
-        qualifier   log/id=2243
-        qualifier   compare/id=2244
-        qualifier   ignore/id=2245              -
+        qualifier   full
+        qualifier   brief
+        qualifier   log
+        qualifier   compare
+        qualifier   ignore              -
                     /type=backup_ignore/list
         ! /RECORD: a save sets each file's backup date (docs/planning/
         ! PHASE-139 - file selection qualifiers.md, subtask 9d).
-        qualifier   record/id=2246
+        qualifier   record
         disallow    full and brief
 
-    verb purge/id=1150
+    verb purge
 
         ! $file: DCL checks a directory's brackets (Phase 113, subtask 13c).
-        parameter   spec/id=1151                -
+        parameter   spec                -
                     /type=$file
         ! /KEEP=n, VMS's name (govax's was ods2's /LIMIT until Phase 113,
         ! subtask 11).
-        qualifier   keep/id=1152                -
+        qualifier   keep                -
                     /type=$integer
-        qualifier   log/id=1153
+        qualifier   log
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=1154 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=1155 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=1156 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1157 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=1158
-        qualifier   created/id=1159
-        qualifier   expired/id=1160
-        qualifier   modified/id=1161
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=1162
+        qualifier   confirm
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -825,28 +825,28 @@ grammar console
     ! may go after the verb or the file, as VMS 7.1's (testdata/sum117's C06,
     ! C07). The file has no prompt: a missing one is %DCL-W-INSFPRM.
     syntax edit_sum
-        parameter   input/id=3301               -
+        parameter   input               -
                     /type=$file/single
-        qualifier   update/id=3302              -
+        qualifier   update              -
                     /parameter=input            -
                     /type=$file/list/default=""
-        qualifier   listing/id=3303/type=$file/default=""
-        qualifier   output/id=3304/type=$file/default=""
-        qualifier   header/id=3305
+        qualifier   listing/type=$file/default=""
+        qualifier   output/type=$file/default=""
+        qualifier   header
 
     ! govax's own: EDIT runs an editor on the host on a copy of the file
     ! (internal/dclcmd/edit.go). VMS's EDT and TPU have no place here.
     ! /SUM is SUMSLP (above); /SLP is govax's own name for it, the one older
     ! VMS versions used (on VMS 7.1 EDIT/SLP runs another utility).
-    verb edit/id=2253
+    verb edit
 
-        parameter   spec/id=2254                -
+        parameter   spec                -
                     /type=$string               -
                     /prompt="File"
-        qualifier   host/id=2255
-        qualifier   readonly/id=4001
-        qualifier   sum/id=3306/syntax=edit_sum
-        qualifier   slp/id=3307/syntax=edit_sum
+        qualifier   host
+        qualifier   readonly
+        qualifier   sum/syntax=edit_sum
+        qualifier   slp/syntax=edit_sum
 
     !
     ! DIFFERENCES compares two files record by record (docs/planning/PHASE-116
@@ -855,113 +855,113 @@ grammar console
     ! file's alone (after the verb, %DCL-W-IVQLOC); the numbers and keyword
     ! lists are read by the command, so its messages are VMS's.
     !
-    verb differences/id=3200
-        parameter   master/id=3201              -
+    verb differences
+        parameter   master              -
                     /type=$file                 -
                     /prompt="File 1"
-        qualifier   change_bar/id=3202          -
+        qualifier   change_bar          -
                     /parameter=master           -
                     /type=$any/list/default=""
-        parameter   revision/id=3203            -
+        parameter   revision            -
                     /type=$file                 -
                     /prompt="File 2"/optional
-        qualifier   change_bar/id=3204          -
+        qualifier   change_bar          -
                     /parameter=revision         -
                     /type=$any/list/default=""
-        qualifier   comment_delimiter/id=3205/type=$any/list/default=""
-        qualifier   ignore/id=3206/type=$any/list
-        qualifier   match/id=3207/type=$any
-        qualifier   maximum_differences/id=3208/type=$any
-        qualifier   merged/id=3209/type=$any/default=""
-        qualifier   mode/id=3210/type=$any/list
-        qualifier   number/id=3211
-        qualifier   output/id=3212/type=$string/default=""
-        qualifier   parallel/id=3213/type=$any/default=""
-        qualifier   separated/id=3214/type=$any/list/default=""
-        qualifier   slp/id=3215
-        qualifier   width/id=3216/type=$any
-        qualifier   window/id=3217/type=$any
+        qualifier   comment_delimiter/type=$any/list/default=""
+        qualifier   ignore/type=$any/list
+        qualifier   match/type=$any
+        qualifier   maximum_differences/type=$any
+        qualifier   merged/type=$any/default=""
+        qualifier   mode/type=$any/list
+        qualifier   number
+        qualifier   output/type=$string/default=""
+        qualifier   parallel/type=$any/default=""
+        qualifier   separated/type=$any/list/default=""
+        qualifier   slp
+        qualifier   width/type=$any
+        qualifier   window/type=$any
 
     ! SEARCH (docs/planning/PHASE-139 - file selection qualifiers.md,
     ! subtask 10; internal/dclcmd/search.go): the lines of files that
     ! hold strings.
     type search_match
-        keyword and/id=1
-        keyword or/id=2
-        keyword nor/id=3
-        keyword nand/id=4
-        keyword eqv/id=5
-        keyword xor/id=6
+        keyword and
+        keyword or
+        keyword nor
+        keyword nand
+        keyword eqv
+        keyword xor
 
     type search_format
-        keyword text/id=1
-        keyword passall/id=2
-        keyword dump/id=3
-        keyword noff/id=4
-        keyword nonulls/id=5
+        keyword text
+        keyword passall
+        keyword dump
+        keyword noff
+        keyword nonulls
 
-    verb search/id=3500
+    verb search
 
-        parameter   files/id=3501               -
+        parameter   files               -
                     /type=$file/list            -
                     /prompt="File"
-        parameter   strings/id=3502             -
+        parameter   strings             -
                     /type=$string/list          -
                     /prompt="String"
-        qualifier   exact/id=3503
-        qualifier   match/id=3504/nonegatable   -
+        qualifier   exact
+        qualifier   match/nonegatable   -
                     /type=search_match
-        qualifier   heading/id=3505
-        qualifier   numbers/id=3506
-        qualifier   window/id=3507              -
+        qualifier   heading
+        qualifier   numbers
+        qualifier   window              -
                     /type=$string/list/default=""
-        qualifier   remaining/id=3508
-        qualifier   output/id=3509              -
+        qualifier   remaining
+        qualifier   output              -
                     /type=$string/default=""
-        qualifier   log/id=3510
-        qualifier   warnings/id=3511
-        qualifier   format/id=3512/nonegatable  -
+        qualifier   log
+        qualifier   warnings
+        qualifier   format/nonegatable  -
                     /type=search_format
         ! The file selection qualifiers: which of the files found are
         ! searched.
-        qualifier   exclude/id=3513 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=3514 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=3515 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=3516 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=3517
-        qualifier   created/id=3518
-        qualifier   expired/id=3519
-        qualifier   modified/id=3520
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=3521
+        qualifier   confirm
 
-    verb type/id=1200
+    verb type
 
-        parameter   spec/id=1201                -
+        parameter   spec                -
                     /type=$file/list          -
                     /prompt="File specification"
-        qualifier   page/id=1202
-        qualifier   host/id=1203
+        qualifier   page
+        qualifier   host
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
-        qualifier   exclude/id=1204 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=1205 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=1206 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1207 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=1208
-        qualifier   created/id=1209
-        qualifier   expired/id=1210
-        qualifier   modified/id=1211
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=1212
+        qualifier   confirm
 
     !
     ! govax-native extension (Phase 23, internal/dcl + internal/rms
@@ -993,97 +993,97 @@ grammar console
     ! APPEND (docs/planning/PHASE-139 - file selection qualifiers.md,
     ! subtask 12; internal/dclcmd/append.go): files' records added to the
     ! end of another.
-    verb append/id=3600
+    verb append
 
-        parameter   inputs/id=3601              -
+        parameter   inputs              -
                     /type=$file/list            -
                     /prompt="From"
-        parameter   output/id=3602              -
+        parameter   output              -
                     /type=$file                 -
                     /prompt="To"
-        qualifier   new_version/id=3603
-        qualifier   log/id=3604
+        qualifier   new_version
+        qualifier   log
         ! The file selection qualifiers: which of the input files found
         ! are appended.
-        qualifier   exclude/id=3605 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=3606 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=3607 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=3608 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=3609
-        qualifier   created/id=3610
-        qualifier   expired/id=3611
-        qualifier   modified/id=3612
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=3613
+        qualifier   confirm
 
-    verb copy/id=1250
+    verb copy
 
-        parameter   source/id=1251              -
+        parameter   source              -
                     /type=$file                 -
                     /prompt="Source"
-        qualifier   host/id=1252                -
+        qualifier   host                -
                     /parameter=source
 
-        parameter   destination/id=1253         -
+        parameter   destination         -
                     /type=$file                 -
                     /prompt="Destination"
-        qualifier   host/id=1254                -
+        qualifier   host                -
                     /parameter=destination
 
-        qualifier   binary/id=1255
-        qualifier   quiet/id=1256
-        qualifier   verbose/id=1257
-        qualifier   test/id=1258
-        qualifier   time/id=1259
-        qualifier   ignore/id=1260
-        qualifier   dirs/id=1261
-        qualifier   stream/id=1262
-        qualifier   vfc/id=1263
-        qualifier   log/id=1270
+        qualifier   binary
+        qualifier   quiet
+        qualifier   verbose
+        qualifier   test
+        qualifier   time
+        qualifier   ignore
+        qualifier   dirs
+        qualifier   stream
+        qualifier   vfc
+        qualifier   log
         ! /PROTECTION is merged into what a volume output would otherwise
         ! get (docs/planning/PHASE-93 - file protection.md, subtask 11b).
-        qualifier   protection/id=1271          -
+        qualifier   protection          -
                     /type=$protection
-        qualifier   crlf/id=1264
-        qualifier   lf/id=1265
+        qualifier   crlf
+        qualifier   lf
         ! /CONTIGUOUS (Phase 113's probe round 2): the output in one run of
         ! blocks on a volume, or the copy fails at its open.
-        qualifier   contiguous/id=1272
+        qualifier   contiguous
         ! /[NO]CONCATENATE: several inputs to an output naming one file
         ! make one file (the default) or one each (docs/planning/PHASE-139 -
         ! file selection qualifiers.md, C.1).
-        qualifier   concatenate/id=1282
+        qualifier   concatenate
         ! govax's (docs/PHASE-86; rms/copyformat.go): what a host file is to be
         ! on the volume, named as in FDL's RECORD section, since a host file
         ! can't say what records it holds.
-        qualifier   record_format/id=1266       -
+        qualifier   record_format       -
                     /type=$string
-        qualifier   record_size/id=1267         -
+        qualifier   record_size         -
                     /type=$integer
-        qualifier   carriage_control/id=1268    -
+        qualifier   carriage_control    -
                     /type=$string
-        qualifier   control_field_size/id=1269  -
+        qualifier   control_field_size  -
                     /type=$integer
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the input files are taken.
-        qualifier   exclude/id=1273 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=1274 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=1275 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1276 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=1277
-        qualifier   created/id=1278
-        qualifier   expired/id=1279
-        qualifier   modified/id=1280
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=1281
+        qualifier   confirm
         disallow    crlf and lf
 
     !
@@ -1116,43 +1116,43 @@ grammar console
     ! the handler says. OBJECT and LIST are positional, as VMS's are: after
     ! an element they are its assembly's alone (M04).
     !
-    verb macro/id=1300
+    verb macro
 
-        parameter   source/id=1301              -
+        parameter   source              -
                     /type=$file/list          -
                     /joinable                   -
                     /prompt="Source"
-        qualifier   host/id=1302                -
+        qualifier   host                -
                     /parameter=source
 
-        qualifier   object/id=1303              -
+        qualifier   object              -
                     /parameter=source           -
                     /placement=positional       -
                     /type=$string               -
                     /default=""
-        qualifier   library/id=1304             -
+        qualifier   library             -
                     /parameter=source           -
                     /placement=positional       -
                     /type=$string/list          -
                     /default=""
-        qualifier   list/id=1305                -
+        qualifier   list                -
                     /parameter=source           -
                     /placement=positional       -
                     /type=$string               -
                     /default=""
-        qualifier   show/id=1306                -
+        qualifier   show                -
                     /type=$string/list
-        qualifier   cross_reference/id=1307     -
+        qualifier   cross_reference     -
                     /type=$string/list          -
                     /default=""
-        qualifier   enable/id=1308              -
+        qualifier   enable              -
                     /type=$string/list
-        qualifier   disable/id=1309             -
+        qualifier   disable             -
                     /type=$string/list
-        qualifier   debug/id=1310               -
+        qualifier   debug               -
                     /type=$string/list          -
                     /default=""
-        qualifier   update/id=1311              -
+        qualifier   update              -
                     /parameter=source           -
                     /placement=positional       -
                     /type=$string/list          -
@@ -1204,64 +1204,64 @@ grammar console
     ! statements search ("FORTRAN PROG+MYLIB/LIBRARY").
     !
     type fortran_source_form
-        keyword free/id=1
-        keyword fixed/id=2
+        keyword free
+        keyword fixed
 
-    verb fortran/id=1370
+    verb fortran
 
-        parameter   sources/id=1371             -
+        parameter   sources             -
                     /type=$string/list          -
                     /joinable                   -
                     /prompt="File"
-        qualifier   host/id=1372                -
+        qualifier   host                -
                     /parameter=sources
-        qualifier   library/id=1380             -
+        qualifier   library             -
                     /parameter=sources          -
                     /placement=positional
 
-        qualifier   macro/id=1373               -
+        qualifier   macro               -
                     /type=$string               -
                     /default=""
-        qualifier   extend_source/id=1374
-        qualifier   d_lines/id=1375
-        qualifier   i4/id=1377
-        qualifier   f77/id=1390
-        qualifier   recursive/id=1391
-        qualifier   f90/id=1392
-        qualifier   source_form/id=1393         -
+        qualifier   extend_source
+        qualifier   d_lines
+        qualifier   i4
+        qualifier   f77
+        qualifier   recursive
+        qualifier   f90
+        qualifier   source_form         -
                     /type=fortran_source_form
-        qualifier   g_floating/id=1378
-        qualifier   align/id=1379               -
+        qualifier   g_floating
+        qualifier   align               -
                     /type=$any/list             -
                     /default=""
-        qualifier   optimize/id=1381
-        qualifier   list/id=1382                -
+        qualifier   optimize
+        qualifier   list                -
                     /type=$string               -
                     /default=""
-        qualifier   show/id=1383                -
+        qualifier   show                -
                     /type=$any/list             -
                     /default=""
-        qualifier   cross_reference/id=1384
-        qualifier   check/id=1385               -
+        qualifier   cross_reference
+        qualifier   check               -
                     /type=$any/list             -
                     /default=""
-        qualifier   warnings/id=1386            -
+        qualifier   warnings            -
                     /type=$any/list             -
                     /default=""
-        qualifier   standard/id=1387            -
+        qualifier   standard            -
                     /type=$any/list             -
                     /default=""
-        qualifier   debug/id=1388               -
+        qualifier   debug               -
                     /type=$any/list             -
                     /default=""
-        qualifier   object/id=1389              -
+        qualifier   object              -
                     /type=$string               -
                     /default=""
-        qualifier   continuations/id=1376       -
+        qualifier   continuations       -
                     /type=$integer
-        qualifier   module/id=1394              -
+        qualifier   module              -
                     /type=$string
-        qualifier   module_path/id=1395         -
+        qualifier   module_path         -
                     /type=$string/list
 
     !
@@ -1305,47 +1305,47 @@ grammar console
     ! table for the debugger, the MACRO file written too.
     ! Each later qualifier arrives with the phase that needs it.
     !
-    verb pli/id=3400
+    verb pli
 
-        parameter   sources/id=3401             -
+        parameter   sources             -
                     /type=$string/list          -
                     /joinable                   -
                     /prompt="File"
-        qualifier   host/id=3402                -
+        qualifier   host                -
                     /parameter=sources
-        qualifier   library/id=3403             -
+        qualifier   library             -
                     /parameter=sources          -
                     /placement=positional
 
-        qualifier   macro/id=3404               -
+        qualifier   macro               -
                     /type=$string               -
                     /default=""
-        qualifier   variant/id=3405             -
+        qualifier   variant             -
                     /type=$string               -
                     /default=""
-        qualifier   g_float/id=3406
-        qualifier   optimize/id=3407
-        qualifier   object/id=3408              -
+        qualifier   g_float
+        qualifier   optimize
+        qualifier   object              -
                     /type=$string               -
                     /default=""
-        qualifier   list/id=3409                -
+        qualifier   list                -
                     /type=$string               -
                     /default=""
-        qualifier   show/id=3410                -
+        qualifier   show                -
                     /type=$any/list             -
                     /default=""
-        qualifier   cross_reference/id=3411
-        qualifier   check/id=3412               -
+        qualifier   cross_reference
+        qualifier   check               -
                     /type=$any/list             -
                     /default=""
-        qualifier   warnings/id=3413
-        qualifier   error_limit/id=3414         -
+        qualifier   warnings
+        qualifier   error_limit         -
                     /type=$string               -
                     /default=""
-        qualifier   machine_code/id=3415        -
+        qualifier   machine_code        -
                     /type=$string               -
                     /default=""
-        qualifier   debug/id=3416               -
+        qualifier   debug               -
                     /type=$any/list             -
                     /default=""
 
@@ -1373,47 +1373,47 @@ grammar console
     ! tables (PROCESS, GROUP, SYSTEM, ALL, NONE) whose LNK$LIBRARY names
     ! name default user libraries; ALL when it's left out.
     !
-    verb link/id=1350
+    verb link
 
-        parameter   objects/id=1351             -
+        parameter   objects             -
                     /type=$file/list          -
                     /prompt="Object"
-        qualifier   host/id=1352                -
+        qualifier   host                -
                     /parameter=objects
-        qualifier   library/id=1358             -
+        qualifier   library             -
                     /parameter=objects          -
                     /placement=positional
-        qualifier   include/id=1359             -
+        qualifier   include             -
                     /parameter=objects          -
                     /placement=positional       -
                     /type=$string/list
-        qualifier   selective_search/id=1360    -
+        qualifier   selective_search    -
                     /parameter=objects          -
                     /placement=positional
-        qualifier   options/id=1361             -
+        qualifier   options             -
                     /parameter=objects          -
                     /placement=positional
 
-        qualifier   executable/id=1353          -
+        qualifier   executable          -
                     /type=$string               -
                     /default=""
-        qualifier   shareable/id=1363           -
+        qualifier   shareable           -
                     /type=$string               -
                     /default=""
-        qualifier   symbol_table/id=1364        -
+        qualifier   symbol_table        -
                     /type=$string               -
                     /default=""
-        qualifier   traceback/id=1354
-        qualifier   debug/id=1362               -
+        qualifier   traceback
+        qualifier   debug               -
                     /type=$string               -
                     /default=""
-        qualifier   syslib/id=1355
-        qualifier   map/id=1356                 -
+        qualifier   syslib
+        qualifier   map                 -
                     /type=$string               -
                     /default=""
-        qualifier   brief/id=1357
-        qualifier   full/id=1365
-        qualifier   userlibrary/id=1366         -
+        qualifier   brief
+        qualifier   full
+        qualifier   userlibrary         -
                     /type=$string/list          -
                     /default=""
 
@@ -1429,22 +1429,22 @@ grammar console
     ! library (empty default: every module).
     !
     syntax analyze_object
-        parameter   files/id=1901               -
+        parameter   files               -
                     /type=$file/list          -
                     /prompt="File"
-        qualifier   host/id=1902                -
+        qualifier   host                -
                     /parameter=files
-        qualifier   output/id=1903              -
+        qualifier   output              -
                     /type=$string               -
                     /default=""
-        qualifier   dbg/id=1904
-        qualifier   eom/id=1905
-        qualifier   gsd/id=1906
-        qualifier   lnk/id=1907
-        qualifier   mhd/id=1908
-        qualifier   tbt/id=1909
-        qualifier   tir/id=1910
-        qualifier   include/id=1911             -
+        qualifier   dbg
+        qualifier   eom
+        qualifier   gsd
+        qualifier   lnk
+        qualifier   mhd
+        qualifier   tbt
+        qualifier   tir
+        qualifier   include             -
                     /type=$string/list          -
                     /default=""
 
@@ -1456,16 +1456,16 @@ grammar console
     ! either).
     !
     syntax analyze_image
-        parameter   files/id=1921               -
+        parameter   files               -
                     /type=$file/list          -
                     /prompt="File"
-        qualifier   host/id=1922                -
+        qualifier   host                -
                     /parameter=files
-        qualifier   output/id=1923              -
+        qualifier   output              -
                     /type=$string               -
                     /default=""
-        qualifier   header/id=1924
-        qualifier   fixup_section/id=1925
+        qualifier   header
+        qualifier   fixup_section
 
     !
     ! Phase 88: ANALYZE/RMS_FILE describes RMS files. OUTPUT's empty default
@@ -1474,20 +1474,20 @@ grammar console
     ! choose theirs.
     !
     syntax analyze_rms_file
-        parameter   files/id=1931               -
+        parameter   files               -
                     /type=$file/list          -
                     /prompt="File"
-        qualifier   host/id=1932                -
+        qualifier   host                -
                     /parameter=files
-        qualifier   output/id=1933              -
+        qualifier   output              -
                     /type=$string               -
                     /default=""
-        qualifier   check/id=1934
-        qualifier   fdl/id=1935
-        qualifier   statistics/id=1936
-        qualifier   summary/id=1937
+        qualifier   check
+        qualifier   fdl
+        qualifier   statistics
+        qualifier   summary
 
-    verb analyze/id=1900
+    verb analyze
         qualifier object/syntax=analyze_object
         qualifier image/syntax=analyze_image
         qualifier rms_file/syntax=analyze_rms_file
@@ -1511,51 +1511,51 @@ grammar console
     ! HISTORY lists the library's update history with LIST, and DATA is
     ! /DATA=REDUCE or /DATA=EXPAND (docs/PHASE-90, subtask 11e).
     !
-    verb library/id=1400
+    verb library
 
-        parameter   library/id=1401             -
+        parameter   library             -
                     /type=$file               -
                     /prompt="Library"
-        qualifier   host/id=1402                -
+        qualifier   host                -
                     /parameter=library
 
-        parameter   inputs/id=1403              -
+        parameter   inputs              -
                     /type=$file/list
-        qualifier   host/id=1404                -
+        qualifier   host                -
                     /parameter=inputs
-        qualifier   module/id=1422              -
+        qualifier   module              -
                     /parameter=inputs           -
                     /placement=positional       -
                     /type=$string
 
-        qualifier   create/id=1405              -
+        qualifier   create              -
                     /type=$string/list          -
                     /default=""
-        qualifier   insert/id=1406
-        qualifier   replace/id=1407
-        qualifier   delete/id=1408              -
+        qualifier   insert
+        qualifier   replace
+        qualifier   delete              -
                     /type=$string/list
-        qualifier   extract/id=1409             -
+        qualifier   extract             -
                     /type=$string/list
-        qualifier   output/id=1410              -
+        qualifier   output              -
                     /type=$string
-        qualifier   list/id=1411                -
+        qualifier   list                -
                     /type=$string               -
                     /default=""
-        qualifier   full/id=1412
-        qualifier   names/id=1413
-        qualifier   width/id=1414               -
+        qualifier   full
+        qualifier   names
+        qualifier   width               -
                     /type=$integer
-        qualifier   macro/id=1415
-        qualifier   object/id=1416
-        qualifier   squeeze/id=1417
-        qualifier   selective_search/id=1418
-        qualifier   log/id=1419
-        qualifier   share/id=1420
-        qualifier   text/id=1421
-        qualifier   help/id=1423
-        qualifier   history/id=1424
-        qualifier   data/id=1425                -
+        qualifier   macro
+        qualifier   object
+        qualifier   squeeze
+        qualifier   selective_search
+        qualifier   log
+        qualifier   share
+        qualifier   text
+        qualifier   help
+        qualifier   history
+        qualifier   data                -
                     /type=$string
         disallow    macro and object
         disallow    macro and share
@@ -1579,33 +1579,33 @@ grammar console
     ! reports each file renamed. NEW_VERSION is on unless /NONEW_VERSION:
     ! without it, a file keeps its version even when the input named none.
     !
-    verb rename/id=1450
+    verb rename
 
-        parameter   inputs/id=1451              -
+        parameter   inputs              -
                     /type=$file/list          -
                     /prompt="From"
-        parameter   output/id=1452              -
+        parameter   output              -
                     /type=$file               -
                     /prompt="To"
 
-        qualifier   log/id=1453
-        qualifier   new_version/id=1454
+        qualifier   log
+        qualifier   new_version
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the input files are taken.
-        qualifier   exclude/id=1455 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=1456 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=1457 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=1458 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=1459
-        qualifier   created/id=1460
-        qualifier   expired/id=1461
-        qualifier   modified/id=1462
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=1463
+        qualifier   confirm
 
     !
     ! docs/PHASE-37.md: the console's former fixed commands, which until
@@ -1621,16 +1621,16 @@ grammar console
     ! subtask 18). /IMAGE ends the process's image instead, and
     ! /EXIT[=mode] (the default) or /NOEXIT says which exit handlers run
     ! before the deletion (docs/PHASE-51).
-    verb stop/id=1605
-        qualifier   identification/id=1606      -
+    verb stop
+        qualifier   identification      -
                     /type=$string
-        qualifier   image/id=1608/nonegatable
-        qualifier   exit/id=1609                -
+        qualifier   image/nonegatable
+        qualifier   exit                -
                     /type=$string/default=EXECUTIVE_MODE
-        parameter   process_name/id=1607        -
+        parameter   process_name        -
                     /type=$string
         ! STOP/QUEUE (Phase 98): a queue, or with /MANAGER its manager.
-        qualifier   queue/id=3101/syntax=stop_queue
+        qualifier   queue/syntax=stop_queue
 
     ! The queue commands (docs/planning/PHASE-98 - batch queues.md,
     ! Decision 10; internal/dclcmd/queues.go and showqueue.go): batch
@@ -1641,108 +1641,108 @@ grammar console
     ! queue's attributes are the same qualifiers in INITIALIZE/QUEUE,
     ! START/QUEUE, and SET QUEUE. A qualifier VMS has that govax doesn't
     ! keep is DCL's IVQUAL (Decision 1).
-    syntax initialize_queue/id=3000
-        parameter   queue_name/id=3001          -
+    syntax initialize_queue
+        parameter   queue_name          -
                     /type=$string               -
                     /prompt="Queue name"
-        qualifier   batch/id=3002
-        qualifier   start/id=3003
-        qualifier   job_limit/id=3004/type=$integer
-        qualifier   base_priority/id=3005/type=$integer
-        qualifier   owner_uic/id=3006/type=$uic
-        qualifier   protection/id=3007/type=$protection
-        qualifier   wsdefault/id=3008/type=$integer
-        qualifier   wsquota/id=3009/type=$integer
-        qualifier   wsextent/id=3010/type=$integer
-        qualifier   cpudefault/id=3011/type=$string
-        qualifier   cpumaximum/id=3012/type=$string
-        qualifier   retain/id=3013/type=$string
-        qualifier   description/id=3014/type=$string
+        qualifier   batch
+        qualifier   start
+        qualifier   job_limit/type=$integer
+        qualifier   base_priority/type=$integer
+        qualifier   owner_uic/type=$uic
+        qualifier   protection/type=$protection
+        qualifier   wsdefault/type=$integer
+        qualifier   wsquota/type=$integer
+        qualifier   wsextent/type=$integer
+        qualifier   cpudefault/type=$string
+        qualifier   cpumaximum/type=$string
+        qualifier   retain/type=$string
+        qualifier   description/type=$string
 
-    verb start/id=3020
-        qualifier   queue/id=3021/syntax=start_queue
+    verb start
+        qualifier   queue/syntax=start_queue
 
-    syntax start_queue/id=3022
-        parameter   queue_name/id=3023          -
+    syntax start_queue
+        parameter   queue_name          -
                     /type=$string               -
                     /prompt="Queue name"
-        qualifier   manager/id=3024/syntax=start_queue_manager
-        qualifier   job_limit/id=3025/type=$integer
-        qualifier   base_priority/id=3026/type=$integer
-        qualifier   owner_uic/id=3027/type=$uic
-        qualifier   protection/id=3028/type=$protection
-        qualifier   wsdefault/id=3029/type=$integer
-        qualifier   wsquota/id=3030/type=$integer
-        qualifier   wsextent/id=3031/type=$integer
-        qualifier   cpudefault/id=3032/type=$string
-        qualifier   cpumaximum/id=3033/type=$string
-        qualifier   retain/id=3034/type=$string
-        qualifier   description/id=3035/type=$string
+        qualifier   manager/syntax=start_queue_manager
+        qualifier   job_limit/type=$integer
+        qualifier   base_priority/type=$integer
+        qualifier   owner_uic/type=$uic
+        qualifier   protection/type=$protection
+        qualifier   wsdefault/type=$integer
+        qualifier   wsquota/type=$integer
+        qualifier   wsextent/type=$integer
+        qualifier   cpudefault/type=$string
+        qualifier   cpumaximum/type=$string
+        qualifier   retain/type=$string
+        qualifier   description/type=$string
 
     ! START/QUEUE/MANAGER [directory]: the directory is recorded and
     ! shown; the database is the host file (Decision 3).
-    syntax start_queue_manager/id=3040
-        parameter   directory/id=3041           -
+    syntax start_queue_manager
+        parameter   directory           -
                     /type=$string
 
-    syntax stop_queue/id=3050
-        parameter   queue_name/id=3051          -
+    syntax stop_queue
+        parameter   queue_name          -
                     /type=$string               -
                     /prompt="Queue name"
-        qualifier   next/id=3052
-        qualifier   reset/id=3053
-        qualifier   manager/id=3054/syntax=stop_queue_manager
-        qualifier   entry/id=3057/type=$integer
+        qualifier   next
+        qualifier   reset
+        qualifier   manager/syntax=stop_queue_manager
+        qualifier   entry/type=$integer
         ! /REQUEUE[=queue]/ENTRY=n [/HOLD] (subtask 10): the executing
         ! job stopped and requeued, to its own queue or the one named; a
         ! batch queue's needs /ENTRY, and /REQUEUE goes with neither /NEXT
         ! nor /RESET, which the handler checks (the empty default, which
         ! lets /REQUEUE go without a value, makes it present to a
         ! disallow).
-        qualifier   requeue/id=3058/type=$string/default=""
-        qualifier   hold/id=3059
+        qualifier   requeue/type=$string/default=""
+        qualifier   hold
         disallow    any2(next, reset, entry)
         disallow    any2(next, reset, hold)
 
-    syntax stop_queue_manager/id=3055
-        qualifier   cluster/id=3056
+    syntax stop_queue_manager
+        qualifier   cluster
 
-    syntax delete_queue/id=3060
-        parameter   queue_name/id=3061          -
+    syntax delete_queue
+        parameter   queue_name          -
                     /type=$string               -
                     /prompt="Queue name"
 
-    syntax set_queue/id=3070
-        parameter   queue_name/id=3071          -
+    syntax set_queue
+        parameter   queue_name          -
                     /type=$string               -
                     /prompt="Queue name"
-        qualifier   job_limit/id=3072/type=$integer
-        qualifier   base_priority/id=3073/type=$integer
-        qualifier   owner_uic/id=3074/type=$uic
-        qualifier   protection/id=3075/type=$protection
-        qualifier   wsdefault/id=3076/type=$integer
-        qualifier   wsquota/id=3077/type=$integer
-        qualifier   wsextent/id=3078/type=$integer
-        qualifier   cpudefault/id=3079/type=$string
-        qualifier   cpumaximum/id=3080/type=$string
-        qualifier   retain/id=3081/type=$string
-        qualifier   description/id=3082/type=$string
+        qualifier   job_limit/type=$integer
+        qualifier   base_priority/type=$integer
+        qualifier   owner_uic/type=$uic
+        qualifier   protection/type=$protection
+        qualifier   wsdefault/type=$integer
+        qualifier   wsquota/type=$integer
+        qualifier   wsextent/type=$integer
+        qualifier   cpudefault/type=$string
+        qualifier   cpumaximum/type=$string
+        qualifier   retain/type=$string
+        qualifier   description/type=$string
 
     ! SHOW QUEUE [name]: VMS 7.1's has no /USER_NAME (the probe's A.4).
-    syntax show_queue/id=3090
-        parameter   queue_name/id=3091          -
+    syntax show_queue
+        parameter   queue_name          -
                     /type=$string
-        qualifier   batch/id=3092
-        qualifier   all_jobs/id=3093
-        qualifier   full/id=3094
-        qualifier   brief/id=3095
-        qualifier   summary/id=3096
-        qualifier   by_job_status/id=3097       -
+        qualifier   batch
+        qualifier   all_jobs
+        qualifier   full
+        qualifier   brief
+        qualifier   summary
+        qualifier   by_job_status       -
                     /type=$string/list
-        qualifier   manager/id=3098/syntax=show_queue_manager
+        qualifier   manager/syntax=show_queue_manager
 
-    syntax show_queue_manager/id=3099
-        qualifier   full/id=3100
+    syntax show_queue_manager
+        qualifier   full
 
     ! The job commands (docs/planning/PHASE-98 - batch queues.md, subtask
     ! 7; internal/dclcmd/jobs.go): SUBMIT enters a job, SET ENTRY changes
@@ -1752,84 +1752,84 @@ grammar console
     ! SYNCHRONIZE [job-name] [/ENTRY=n] [/QUEUE=name] (Phase 98, subtask 8;
     ! internal/dclshell/dclsync.go): wait for a job to end, its status the
     ! command's.
-    verb synchronize/id=3180
-        parameter   job_name/id=3181            -
+    verb synchronize
+        parameter   job_name            -
                     /type=$string
-        qualifier   entry/id=3182/type=$integer
-        qualifier   queue/id=3183/type=$string
+        qualifier   entry/type=$integer
+        qualifier   queue/type=$string
 
-    verb submit/id=3110
-        parameter   files/id=3111               -
+    verb submit
+        parameter   files               -
                     /type=$file/list          -
                     /prompt="File"
-        qualifier   queue/id=3112/type=$string
-        qualifier   after/id=3113/type=$string
-        qualifier   user/id=3114/type=$string
-        qualifier   parameters/id=3115/type=$string/list
-        qualifier   hold/id=3116
-        qualifier   log_file/id=3117/type=$string/default=""
-        qualifier   name/id=3118/type=$string
-        qualifier   keep/id=3119
-        qualifier   printer/id=3120/type=$string/default=""
-        qualifier   notify/id=3121
-        qualifier   priority/id=3122/type=$integer
-        qualifier   cputime/id=3123/type=$string
-        qualifier   wsdefault/id=3124/type=$integer
-        qualifier   wsquota/id=3125/type=$integer
-        qualifier   wsextent/id=3126/type=$integer
-        qualifier   restart/id=3127
-        qualifier   retain/id=3128/type=$string
-        qualifier   note/id=3129/type=$string
-        qualifier   identify/id=3130
-        qualifier   delete/id=3131
+        qualifier   queue/type=$string
+        qualifier   after/type=$string
+        qualifier   user/type=$string
+        qualifier   parameters/type=$string/list
+        qualifier   hold
+        qualifier   log_file/type=$string/default=""
+        qualifier   name/type=$string
+        qualifier   keep
+        qualifier   printer/type=$string/default=""
+        qualifier   notify
+        qualifier   priority/type=$integer
+        qualifier   cputime/type=$string
+        qualifier   wsdefault/type=$integer
+        qualifier   wsquota/type=$integer
+        qualifier   wsextent/type=$integer
+        qualifier   restart
+        qualifier   retain/type=$string
+        qualifier   note/type=$string
+        qualifier   identify
+        qualifier   delete
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files the job runs.
-        qualifier   exclude/id=3132 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=3133 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=3134 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=3135 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=3136
-        qualifier   created/id=3137
-        qualifier   expired/id=3138
-        qualifier   modified/id=3139
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=3152
+        qualifier   confirm
 
     ! SET ENTRY n: a job's options. /REQUEUE moves a job not executing to
     ! another queue.
-    syntax set_entry/id=3140
-        parameter   entry/id=3141               -
+    syntax set_entry
+        parameter   entry               -
                     /type=$string/list          -
                     /prompt="Entry"
-        qualifier   hold/id=3142
-        qualifier   release/id=3143
-        qualifier   after/id=3144/type=$string
-        qualifier   parameters/id=3145/type=$string/list
-        qualifier   name/id=3146/type=$string
-        qualifier   priority/id=3147/type=$integer
-        qualifier   note/id=3148/type=$string
-        qualifier   log_file/id=3149/type=$string
-        qualifier   cputime/id=3150/type=$string
-        qualifier   requeue/id=3151/type=$string
+        qualifier   hold
+        qualifier   release
+        qualifier   after/type=$string
+        qualifier   parameters/type=$string/list
+        qualifier   name/type=$string
+        qualifier   priority/type=$integer
+        qualifier   note/type=$string
+        qualifier   log_file/type=$string
+        qualifier   cputime/type=$string
+        qualifier   requeue/type=$string
         disallow    hold and release
 
     ! DELETE/ENTRY=(n,...) [queue]: the entries, in queue if it is given.
-    syntax delete_entry/id=3160
-        parameter   queue_name/id=3161          -
+    syntax delete_entry
+        parameter   queue_name          -
                     /type=$string
-        qualifier   entry/id=3162/type=$string/list
+        qualifier   entry/type=$string/list
 
     ! SHOW ENTRY [n,...]: jobs by number, or the user's.
-    syntax show_entry/id=3170
-        parameter   entry/id=3171               -
+    syntax show_entry
+        parameter   entry               -
                     /type=$string/list
-        qualifier   full/id=3172
-        qualifier   brief/id=3173
-        qualifier   user_name/id=3174/type=$string
+        qualifier   full
+        qualifier   brief
+        qualifier   user_name/type=$string
 
     ! INSTALL subcommand [file] (docs/planning/PHASE-94 - privileges.md,
     ! Decision 9; internal/dclcmd/install.go): the known file list. ADD
@@ -1844,46 +1844,46 @@ grammar console
         keyword     delete              /syntax=install_remove/nonegatable
         keyword     list                /syntax=install_list/nonegatable
 
-    verb install/id=2850
-        parameter   subcommand/id=2851          -
+    verb install
+        parameter   subcommand          -
                     /type=install_types         -
                     /prompt="Subcommand"
 
-    syntax install_add/id=2852
-        parameter   file/id=2853                -
+    syntax install_add
+        parameter   file                -
                     /type=$string               -
                     /prompt="File"
-        qualifier   privileged/id=2854          -
+        qualifier   privileged          -
                     /type=$any/list
-        qualifier   open/id=2855
-        qualifier   header_resident/id=2856
-        qualifier   shared/id=2857
-        qualifier   protected/id=2858
-        qualifier   writeable/id=2859
-        qualifier   accounting/id=2860
-        qualifier   execute_only/id=2861
-        qualifier   resident/id=2862
-        qualifier   purge/id=2863
+        qualifier   open
+        qualifier   header_resident
+        qualifier   shared
+        qualifier   protected
+        qualifier   writeable
+        qualifier   accounting
+        qualifier   execute_only
+        qualifier   resident
+        qualifier   purge
 
-    syntax install_remove/id=2864
-        parameter   file/id=2865                -
+    syntax install_remove
+        parameter   file                -
                     /type=$string               -
                     /prompt="File"
 
-    syntax install_list/id=2866
-        parameter   file/id=2867                -
+    syntax install_list
+        parameter   file                -
                     /type=$string
-        qualifier   full/id=2868/nonegatable
+        qualifier   full/nonegatable
 
     ! TIME runs a command and reports how long it took; with none, it
     ! prints the time of day.
-    verb time/id=1610
-        parameter   command/id=1611             -
+    verb time
+        parameter   command             -
                     /type=$rest_of_line
 
     ! PRINT writes a list of quoted strings and expressions.
-    verb print/id=1620
-        parameter   items/id=1621               -
+    verb print
+        parameter   items               -
                     /type=$expression/list
     verb echo/alias=print
 
@@ -1893,79 +1893,79 @@ grammar console
     ! The qualifiers are VMS's (docs/PHASE-90, subtask 6); SEARCH, EXACT,
     ! HIGHLIGHT, WRAP, MESSAGE, and PAGE=SAVE are taken and refused, for a
     ! later phase.
-    verb help/id=1630
-        qualifier   prompt/id=1632
-        qualifier   instructions/id=1633
-        qualifier   liblist/id=1634
-        qualifier   library/id=1635             -
+    verb help
+        qualifier   prompt
+        qualifier   instructions
+        qualifier   liblist
+        qualifier   library             -
                     /type=$string
-        qualifier   userlibrary/id=1636         -
+        qualifier   userlibrary         -
                     /type=$string/list          -
                     /default=""
-        qualifier   output/id=1637              -
+        qualifier   output              -
                     /type=$string               -
                     /default=""
-        qualifier   page/id=1638                -
+        qualifier   page                -
                     /type=$string/list          -
                     /default=""
-        qualifier   search/id=1639              -
+        qualifier   search              -
                     /type=$string               -
                     /default=""
-        qualifier   exact/id=1612
-        qualifier   highlight/id=1613           -
+        qualifier   exact
+        qualifier   highlight           -
                     /type=$string               -
                     /default=""
-        qualifier   wrap/id=1614
-        qualifier   message/id=1615
-        parameter   topic/id=1631               -
+        qualifier   wrap
+        qualifier   message
+        parameter   topic               -
                     /type=$rest_of_line
 
     ! IF expression [THEN [$] command], DCL's IF (docs/PHASE-50, subtask
     ! 12): the handler reads the expression and finds THEN. Without THEN,
     ! the IF starts a block of THEN, ELSE, and ENDIF lines.
-    verb if/id=1640
-        parameter   text/id=1641                -
+    verb if
+        parameter   text                -
                     /type=$rest_of_line
-    verb then/id=1650
-        parameter   command/id=1651             -
+    verb then
+        parameter   command             -
                     /type=$rest_of_line
-    verb else/id=1652
-        parameter   command/id=1653             -
+    verb else
+        parameter   command             -
                     /type=$rest_of_line
-    verb endif/id=1654
+    verb endif
 
     ! GOTO and GOSUB go to a label in a command procedure, and RETURN
     ! comes back from a GOSUB (subtasks 11 and 13).
-    verb goto/id=1655
-        parameter   label/id=1656               -
+    verb goto
+        parameter   label               -
                     /type=$rest_of_line
-    verb gosub/id=1657
-        parameter   label/id=1658               -
+    verb gosub
+        parameter   label               -
                     /type=$rest_of_line
-    verb return/id=1659
-        parameter   status/id=1660              -
+    verb return
+        parameter   status              -
                     /type=$rest_of_line
 
     ! CALL[/OUTPUT=file] label [p1 ... p8] runs a subroutine of the same
     ! procedure, from its "label: SUBROUTINE" to its ENDSUBROUTINE, at a
     ! new command level. The handler reads the label and the parameters
     ! as @ reads its file and parameters.
-    verb call/id=1661
-        qualifier   output/id=1662              -
+    verb call
+        qualifier   output              -
                     /type=$string
-        parameter   text/id=1663                -
+        parameter   text                -
                     /type=$rest_of_line
-    verb subroutine/id=1664
-    verb endsubroutine/id=1665
+    verb subroutine
+    verb endsubroutine
 
     ! DECK makes the records after it data, "$" or not, up to its end of
     ! file indicator: an EOD command, or /DOLLARS's string. EOD ends a
     ! run of data lines (subtask 16; internal/dclshell/dclinput.go).
-    verb deck/id=1666
-        qualifier   dollars/id=1667             -
+    verb deck
+        qualifier   dollars             -
                     /type=$string/nonegatable   -
                     /default=""
-    verb eod/id=1668
+    verb eod
 
     ! DCL's file I/O (subtask 17; internal/dclshell/dclfile.go). OPEN
     ! opens a file and gives it a logical name, READ and WRITE read and
@@ -1978,68 +1978,68 @@ grammar console
     ! /MATCH's keyword read by the handler. INQUIRE
     ! asks the terminal for a symbol's value; its prompt is the rest of
     ! the line too.
-    verb open/id=2100
-        qualifier   read/id=2101
-        qualifier   write/id=2102
-        qualifier   append/id=2103
-        qualifier   share/id=2104               -
+    verb open
+        qualifier   read
+        qualifier   write
+        qualifier   append
+        qualifier   share               -
                     /type=$string/nonegatable   -
                     /default=""
-        qualifier   error/id=2105               -
+        qualifier   error               -
                     /type=$string/nonegatable
-        parameter   logical_name/id=2106        -
+        parameter   logical_name        -
                     /type=$string
-        parameter   filespec/id=2107            -
+        parameter   filespec            -
                     /type=$file
-        qualifier   host/id=2108                -
+        qualifier   host                -
                     /parameter=filespec
 
-    verb close/id=2110
-        qualifier   error/id=2111               -
+    verb close
+        qualifier   error               -
                     /type=$string/nonegatable
-        qualifier   log/id=2112
-        parameter   logical_name/id=2113        -
+        qualifier   log
+        parameter   logical_name        -
                     /type=$string
 
-    verb read/id=2120
-        qualifier   end_of_file/id=2121         -
+    verb read
+        qualifier   end_of_file         -
                     /type=$string/nonegatable
-        qualifier   error/id=2122               -
+        qualifier   error               -
                     /type=$string/nonegatable
-        qualifier   prompt/id=2123              -
+        qualifier   prompt              -
                     /type=$string/nonegatable
-        qualifier   lock/id=2124
-        qualifier   time_out/id=2125            -
+        qualifier   lock
+        qualifier   time_out            -
                     /type=$integer
-        qualifier   key/id=2128                 -
+        qualifier   key                 -
                     /type=$string/nonegatable
-        qualifier   index/id=2129               -
+        qualifier   index               -
                     /type=$string/nonegatable
-        qualifier   match/id=2118               -
+        qualifier   match               -
                     /type=$string/nonegatable
-        qualifier   delete/id=2119/nonegatable
-        parameter   logical_name/id=2126        -
+        qualifier   delete/nonegatable
+        parameter   logical_name        -
                     /type=$string
-        parameter   symbol/id=2127              -
+        parameter   symbol              -
                     /type=$string
 
-    verb write/id=2130
-        qualifier   error/id=2131               -
+    verb write
+        qualifier   error               -
                     /type=$string/nonegatable
-        qualifier   symbol/id=2132/nonegatable
-        qualifier   update/id=2133/nonegatable
-        parameter   logical_name/id=2134        -
+        qualifier   symbol/nonegatable
+        qualifier   update/nonegatable
+        parameter   logical_name        -
                     /type=$string
-        parameter   data/id=2135                -
+        parameter   data                -
                     /type=$rest_of_line
 
-    verb inquire/id=2140
-        qualifier   global/id=2141/nonegatable
-        qualifier   local/id=2142/nonegatable
-        qualifier   punctuation/id=2143
-        parameter   symbol/id=2144              -
+    verb inquire
+        qualifier   global/nonegatable
+        qualifier   local/nonegatable
+        qualifier   punctuation
+        parameter   symbol              -
                     /type=$string
-        parameter   prompt/id=2145              -
+        parameter   prompt              -
                     /type=$rest_of_line
 
     ! RUN activates a VMS image. /NOINIT and /INIT override whether each
@@ -2047,46 +2047,46 @@ grammar console
     ! it under the debugger, stopped at its first instruction, and /NODEBUG
     ! doesn't (with neither, an image linked /DEBUG starts the debugger);
     ! /NOEXECUTE loads without running.
-    verb run/id=1680
-        parameter   file/id=1681                -
+    verb run
+        parameter   file                -
                     /type=$file               -
                     /prompt="File"
-        qualifier   host/id=1682                -
+        qualifier   host                -
                     /parameter=file
-        qualifier   init/id=1683
-        qualifier   debug/id=1684
+        qualifier   init
+        qualifier   debug
         qualifier   step/alias=debug
         qualifier   break/alias=debug
-        qualifier   execute/id=1685
+        qualifier   execute
     verb r/alias=run
 
     ! SPAWN [command] makes a subprocess running the subprocess CLI, as
     ! LIB$SPAWN does, and waits for it unless /NOWAIT. SPAWN/HOST runs the
     ! command as a program on the host instead (spawnhost.go).
-    verb spawn/id=1690
-        qualifier   wait/id=1691
-        qualifier   input/id=1692               -
+    verb spawn
+        qualifier   wait
+        qualifier   input               -
                     /type=$string
-        qualifier   output/id=1693              -
+        qualifier   output              -
                     /type=$string
-        qualifier   process/id=1694             -
+        qualifier   process             -
                     /type=$string
-        qualifier   prompt/id=1695              -
+        qualifier   prompt              -
                     /type=$string
-        qualifier   symbols/id=1696
-        qualifier   logical_names/id=1697
-        qualifier   host/id=1699/nonegatable
-        parameter   command/id=1698             -
+        qualifier   symbols
+        qualifier   logical_names
+        qualifier   host/nonegatable
+        parameter   command             -
                     /type=$rest_of_line
 
     ! ATTACH [process-name] or ATTACH/IDENTIFICATION=pid gives the
     ! terminal to another process of the job that waits for it (a SPAWN's
     ! parent, or a process that gave it away by ATTACH), and waits until
     ! it comes back, as DCL's ATTACH does.
-    verb attach/id=1700
-        qualifier   identification/id=1701      -
+    verb attach
+        qualifier   identification      -
                     /type=$string
-        parameter   process/id=1702             -
+        parameter   process             -
                     /type=$string
 
     ! ASM [file] assembles a file with the console's assembler, or with
@@ -2095,8 +2095,8 @@ grammar console
     ! The console accepts ASM only until the microkernel is in place (it
     ! is how STARTUP.COM loads kernel.asm); after that it is the debugger's
     ! command (debug.dcl).
-    verb asm/id=1720
-        parameter   file/id=1721                -
+    verb asm
+        parameter   file                -
                     /type=$string
     verb assemble/alias=asm
 
@@ -2150,29 +2150,29 @@ grammar console
         keyword     restart_value       /syntax=set_restart_value/nonegatable/value
 
 
-    verb set/id=1760
-        parameter   what/id=1764                -
+    verb set
+        parameter   what                -
                     /type=set_types             -
                     /prompt="What"
 
     ! SET QUANTUM value
-    syntax set_quantum/id=1801
-           parameter   count/id=1802               -
+    syntax set_quantum
+           parameter   count               -
                        /type=$integer              -
                        /prompt="Quantum"
   
     ! SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n] [/[NO]ADJUST]
     ! [/[NO]LOG]: the process's own working set values, within what it
     ! was authorized (docs/PHASE-63, subtask 9).
-    syntax set_working_set/id=1820
-        qualifier   limit/id=1821/nonegatable   -
+    syntax set_working_set
+        qualifier   limit/nonegatable   -
                     /type=$integer
-        qualifier   quota/id=1822/nonegatable   -
+        qualifier   quota/nonegatable   -
                     /type=$integer
-        qualifier   extent/id=1823/nonegatable  -
+        qualifier   extent/nonegatable  -
                     /type=$integer
-        qualifier   adjust/id=1824
-        qualifier   log/id=1825
+        qualifier   adjust
+        qualifier   log
 
     ! SET PROTECTION[=(code)]/DEFAULT: the code merged into the process's
     ! default file protection, which a new file gets when nothing else
@@ -2180,12 +2180,12 @@ grammar console
     ! PROTECTION[=(code)] file changes a file's protection, VMS's obsolete
     ! form (internal/dclcmd/security.go); with no code, the file gets the
     ! process's default protection.
-    syntax set_protection/id=2700
-        parameter   code/id=2701                -
+    syntax set_protection
+        parameter   code                -
                     /type=$protection
-        parameter   file/id=2702                -
+        parameter   file                -
                     /type=$string
-        qualifier   default/id=2703/nonegatable
+        qualifier   default/nonegatable
 
     ! SET SECURITY file: a file's profile changed, one specification
     ! (wildcards allowed; a list is DCL's NOLIST, as on VMS 7.1), with
@@ -2196,134 +2196,134 @@ grammar console
     ! ACL (and with /COPY_ATTRIBUTE=OWNER its owner); /ACL adds entries,
     ! and with /AFTER, /REPLACE, or /DELETE[=ALL] places, replaces, or
     ! deletes them. The file selection qualifiers choose among the files.
-    syntax set_security/id=2730
-        parameter   file/id=2731                -
+    syntax set_security
+        parameter   file                -
                     /type=$string/single        -
                     /prompt="Object"
-        qualifier   protection/id=2732/nonegatable  -
+        qualifier   protection/nonegatable  -
                     /type=$protection
-        qualifier   owner/id=2733/nonegatable   -
+        qualifier   owner/nonegatable   -
                     /type=$uic
-        qualifier   default/id=2734/nonegatable
-        qualifier   like/id=2735/nonegatable    -
+        qualifier   default/nonegatable
+        qualifier   like/nonegatable    -
                     /type=$any/list
-        qualifier   copy_attribute/id=2736/nonegatable -
+        qualifier   copy_attribute/nonegatable -
                     /type=$any/list
-        qualifier   acl/id=2737/nonegatable     -
+        qualifier   acl/nonegatable     -
                     /type=$acl/default=""
-        qualifier   after/id=2738/nonegatable   -
+        qualifier   after/nonegatable   -
                     /type=$acl
-        qualifier   replace/id=2739/nonegatable -
+        qualifier   replace/nonegatable -
                     /type=$acl
-        qualifier   delete/id=2740/nonegatable  -
+        qualifier   delete/nonegatable  -
                     /type=$any/default=""
-        qualifier   log/id=2741
-        qualifier   class/id=2744/nonegatable   -
+        qualifier   log
+        qualifier   class/nonegatable   -
                     /type=$any
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files are changed.
-        qualifier   exclude/id=2742 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=2745 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=2746 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=2743 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=2747
-        qualifier   created/id=2748
-        qualifier   expired/id=2749
-        qualifier   modified/id=2785
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=2788
+        qualifier   confirm
 
     ! SET FILE file[,...]: VMS's obsolete forms, /PROTECTION[=(code)] (no
     ! code is the process's default protection) and /OWNER_UIC[=uic] (no
     ! UIC is the process's), on SET SECURITY's code.
-    syntax set_file/id=2750
-        parameter   files/id=2751               -
+    syntax set_file
+        parameter   files               -
                     /type=$string/list          -
                     /prompt="File"
-        qualifier   protection/id=2752/nonegatable  -
+        qualifier   protection/nonegatable  -
                     /type=$protection/default=""
-        qualifier   owner_uic/id=2753/nonegatable   -
+        qualifier   owner_uic/nonegatable   -
                     /type=$uic/default=""
-        qualifier   log/id=2754
+        qualifier   log
         ! /EXPIRATION_DATE=date sets each file's expiration date, and
         ! /NOEXPIRATION_DATE takes it away (docs/planning/PHASE-139 -
         ! file selection qualifiers.md, subtask 9d). SET FILE has no
         ! /EXPIRED, so /EXPIRED abbreviates this one, a value missing
         ! (VMS 7.1's %DCL-W-VALREQ).
-        qualifier   expiration_date/id=2790 -
+        qualifier   expiration_date -
                     /type=$string
         ! /VERSION_LIMIT[=n]: each file's own version limit (0 none, no
         ! value 32767, as SET DIRECTORY's).
-        qualifier   version_limit/id=2791/nonegatable -
+        qualifier   version_limit/nonegatable -
                     /type=$string/default=""
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md), all but /EXPIRED, as the DCL
         ! Dictionary gives SET FILE: which of the files are changed.
-        qualifier   exclude/id=2755 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=2756 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=2757 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=2758 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=2759/nonegatable
-        qualifier   created/id=2786
-        qualifier   modified/id=2787
+        qualifier   backup/nonegatable
+        qualifier   created
+        qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
-        qualifier   confirm/id=2789
+        qualifier   confirm
 
     ! SET DIRECTORY (docs/planning/PHASE-139 - file selection
     ! qualifiers.md, subtask 11; internal/dclcmd/setdir.go): a
     ! directory's default version limit and owner.
-    syntax set_directory/id=3550
-        parameter   directories/id=3551         -
+    syntax set_directory
+        parameter   directories         -
                     /type=$string/list          -
                     /prompt="Directory"
-        qualifier   version_limit/id=3552/nonegatable -
+        qualifier   version_limit/nonegatable -
                     /type=$string/default=""
-        qualifier   owner_uic/id=3553/nonegatable -
+        qualifier   owner_uic/nonegatable -
                     /type=$uic/default=""
-        qualifier   log/id=3554
+        qualifier   log
         ! The file selection qualifiers: which of the directories found
         ! are changed.
-        qualifier   exclude/id=3555 -
+        qualifier   exclude -
                     /type=$string/list
-        qualifier   since/id=3556 -
+        qualifier   since -
                     /type=$string/default=TODAY
-        qualifier   before/id=3557 -
+        qualifier   before -
                     /type=$string/default=TODAY
-        qualifier   by_owner/id=3558 -
+        qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/id=3559
-        qualifier   created/id=3560
-        qualifier   expired/id=3561
-        qualifier   modified/id=3562
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
         ! /CONFIRM: each directory selected is asked about first.
-        qualifier   confirm/id=3563
+        qualifier   confirm
 
     ! SET ACL/ACL=(ace[,...]) file: VMS's obsolete form of SET
     ! SECURITY/ACL, with its /AFTER, /REPLACE, /DELETE, /LIKE, and /DEFAULT.
-    syntax set_acl/id=2760
-        parameter   file/id=2761                -
+    syntax set_acl
+        parameter   file                -
                     /type=$string/single        -
                     /prompt="Object"
-        qualifier   acl/id=2762/nonegatable     -
+        qualifier   acl/nonegatable     -
                     /type=$acl/default=""
-        qualifier   after/id=2763/nonegatable   -
+        qualifier   after/nonegatable   -
                     /type=$acl
-        qualifier   replace/id=2764/nonegatable -
+        qualifier   replace/nonegatable -
                     /type=$acl
-        qualifier   delete/id=2765/nonegatable  -
+        qualifier   delete/nonegatable  -
                     /type=$any/default=""
-        qualifier   like/id=2766/nonegatable    -
+        qualifier   like/nonegatable    -
                     /type=$any/list
-        qualifier   default/id=2767/nonegatable
-        qualifier   log/id=2768
+        qualifier   default/nonegatable
+        qualifier   log
 
     ! SET PROCESS/PRIVILEGES=(name[,...]): privileges enabled, or with NO
     ! before a name disabled, for the process, as $SETPRV makes them
@@ -2332,17 +2332,17 @@ grammar console
     ! process changed as $SETPRI, $SUSPND, and $RESUME change it, by their
     ! rule, GROUP or WORLD (internal/dclcmd/setprocess.go,
     ! docs/planning/PHASE-94 - privileges.md, subtask 8).
-    syntax set_process/id=2710
-        parameter   process_name/id=2716            -
+    syntax set_process
+        parameter   process_name            -
                     /type=$string
-        qualifier   privileges/id=2711/nonegatable  -
+        qualifier   privileges/nonegatable  -
                     /type=$any/list
-        qualifier   identification/id=2712/nonegatable -
+        qualifier   identification/nonegatable -
                     /type=$string
-        qualifier   priority/id=2713/nonegatable    -
+        qualifier   priority/nonegatable    -
                     /type=$integer
-        qualifier   suspend/id=2714/nonegatable
-        qualifier   resume/id=2715/nonegatable
+        qualifier   suspend/nonegatable
+        qualifier   resume/nonegatable
         disallow    suspend and resume
 
     ! SET TERMINAL [device]: the terminal's characteristics the qualifiers
@@ -2351,97 +2351,97 @@ grammar console
     ! Each characteristic's qualifier is a bit of the terminal's
     ! characteristics (dclcmd.TerminalSwitches); UPPERCASE and HARDCOPY are
     ! LOWERCASE's and SCOPE's opposites.
-    syntax set_terminal/id=2800
-        parameter   device/id=2801              -
+    syntax set_terminal
+        parameter   device              -
                     /type=$string
-        qualifier   width/id=2802/nonegatable   -
+        qualifier   width/nonegatable   -
                     /type=$integer
-        qualifier   page/id=2803/nonegatable    -
+        qualifier   page/nonegatable    -
                     /type=$integer
-        qualifier   device_type/id=2804/nonegatable -
+        qualifier   device_type/nonegatable -
                     /type=$any
-        qualifier   permanent/id=2805
-        qualifier   advanced_video/id=2806
-        qualifier   altypeahd/id=2807
-        qualifier   ansi_crt/id=2808
-        qualifier   application_keypad/id=2809
-        qualifier   block_mode/id=2810
-        qualifier   brdcstmbx/id=2811
-        qualifier   broadcast/id=2812
-        qualifier   dec_crt/id=2813
-        qualifier   dec_crt2/id=2814
-        qualifier   disconnect/id=2815
-        qualifier   dma/id=2816
-        qualifier   echo/id=2817
-        qualifier   edit_mode/id=2818
-        qualifier   eight_bit/id=2819
-        qualifier   escape/id=2820
-        qualifier   form/id=2821
-        qualifier   hangup/id=2822
-        qualifier   hardcopy/id=2823/nonegatable
-        qualifier   hostsync/id=2824
-        qualifier   insert/id=2825
-        qualifier   line_editing/id=2826
-        qualifier   local_echo/id=2827
-        qualifier   lowercase/id=2828
-        qualifier   modem/id=2829
-        qualifier   pasthru/id=2830
-        qualifier   printer_port/id=2831
-        qualifier   readsync/id=2832
-        qualifier   regis/id=2833
-        qualifier   scope/id=2834
-        qualifier   sixel_graphics/id=2835
-        qualifier   tab/id=2836
-        qualifier   ttsync/id=2837
-        qualifier   type_ahead/id=2838
-        qualifier   uppercase/id=2839/nonegatable
-        qualifier   wrap/id=2840
+        qualifier   permanent
+        qualifier   advanced_video
+        qualifier   altypeahd
+        qualifier   ansi_crt
+        qualifier   application_keypad
+        qualifier   block_mode
+        qualifier   brdcstmbx
+        qualifier   broadcast
+        qualifier   dec_crt
+        qualifier   dec_crt2
+        qualifier   disconnect
+        qualifier   dma
+        qualifier   echo
+        qualifier   edit_mode
+        qualifier   eight_bit
+        qualifier   escape
+        qualifier   form
+        qualifier   hangup
+        qualifier   hardcopy/nonegatable
+        qualifier   hostsync
+        qualifier   insert
+        qualifier   line_editing
+        qualifier   local_echo
+        qualifier   lowercase
+        qualifier   modem
+        qualifier   pasthru
+        qualifier   printer_port
+        qualifier   readsync
+        qualifier   regis
+        qualifier   scope
+        qualifier   sixel_graphics
+        qualifier   tab
+        qualifier   ttsync
+        qualifier   type_ahead
+        qualifier   uppercase/nonegatable
+        qualifier   wrap
 
     ! SET EDITOR [/COMMAND="host command"] [/SCRATCH="host directory"]: the
     ! editor EDIT runs, and where it works (internal/dclcmd/edit.go).
-    syntax set_editor/id=2250
-        qualifier   command/id=2251/nonegatable -
+    syntax set_editor
+        qualifier   command/nonegatable -
                     /type=$string
-        qualifier   scratch/id=2252/nonegatable -
+        qualifier   scratch/nonegatable -
                     /type=$string
 
     ! SET RADIX 8|10|16|HEX|DEC.
-    syntax set_radix/id=1773
-        parameter   radix/id=1774               -
+    syntax set_radix
+        parameter   radix               -
                     /type=$any                  -
                     /prompt="Radix"
 
     ! SET DEBUG [flag[,flag...]]: a flag with NO clears it; no flags sets
     ! NATIVE.
-    syntax set_debug/id=1785
-        parameter   flags/id=1786               -
+    syntax set_debug
+        parameter   flags               -
                     /type=$any/list
 
-    syntax set_verbose/id=1799
+    syntax set_verbose
 
     ! SET ON and SET NOON: whether a command procedure acts on its
     ! commands' statuses (docs/PHASE-50, subtask 10).
-    syntax set_on/id=1812
+    syntax set_on
     ! SET [NO]CONTROL[=(T,Y)]: whether Ctrl/Y (and Ctrl/T) do anything
     ! (docs/PHASE-50, subtask 18).
-    syntax set_control/id=1816
-        parameter   keywords/id=1817            -
+    syntax set_control
+        parameter   keywords            -
                     /type=$any/list
     ! SET [NO]VERIFY [=([NO]PROCEDURE, [NO]IMAGE)] and SET [NO]PREFIX
     ! "string": a command procedure's lines shown as they're read, and
     ! the prefix before them (docs/PHASE-50, subtask 15).
-    syntax set_verify/id=1800
-        parameter   keywords/id=1813            -
+    syntax set_verify
+        parameter   keywords            -
                     /type=$any/list
-    syntax set_prefix/id=1814
-        parameter   text/id=1815                -
+    syntax set_prefix
+        parameter   text                -
                     /type=$string
 
 
     ! SET DEFAULT device:[directory], the default for file names
     ! (docs/PHASE-23.md).
-    syntax set_default/id=1804
-        parameter   spec/id=1805                -
+    syntax set_default
+        parameter   spec                -
                     /type=$file               -
                     /prompt="Directory"
 
@@ -2450,13 +2450,13 @@ grammar console
     ! an assignment to a symbol named PROMPT.
     ! SET RESTART_VALUE=string (docs/planning/PHASE-98 - batch
     ! queues.md, subtask 10): BATCH$RESTART for a batch job's restart.
-    syntax set_restart_value/id=3184
-        parameter   text/id=3185                -
+    syntax set_restart_value
+        parameter   text                -
                     /type=$string               -
                     /prompt="Value"
 
-    syntax set_prompt/id=1810
-        parameter   text/id=1811                -
+    syntax set_prompt
+        parameter   text                -
                     /type=$string               -
                     /prompt="Prompt"
 

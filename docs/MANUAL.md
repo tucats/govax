@@ -1745,6 +1745,13 @@ built into the executable, using the list in `GOVAX$FILES.DAT`:
   To accept the new copy, delete or rename your version. The next start
   writes the new copy.
 
+  A changed `CONSOLE.DCL` or `DEBUG.DCL` that this version of govax
+  can't read, or that lacks a command it needs, isn't used: govax warns
+  with `%VAX-W-SYSGRAMMAR`, gives the reason, and uses its own copy
+  instead. A grammar file written for an earlier govax may have `/ID=`
+  clauses on its statements, which govax no longer accepts; remove them,
+  or accept the new copy.
+
 govax logs each file that it writes at startup to an existing volume,
 and each help library module that it inserts, replaces, or removes, as
 a timestamped line in `SYS$SYSROOT:[000000]GOVAX$UPDATE.LOG`. The log is

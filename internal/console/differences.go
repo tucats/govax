@@ -9,7 +9,7 @@ import (
 // DIFFERENCES.md; internal/dclcmd/differences.go) to c: each qualifier as it
 // was given, the command reading the values itself.
 func bindDifferences(g *dcl.Grammar, c *Console) {
-	g.Bind("DIFFERENCES", func(id int64, r *dcl.Result) error {
+	g.Bind("DIFFERENCES", func(r *dcl.Result) error {
 		value := func(name string) dclcmd.DifferencesValue {
 			return dclcmd.DifferencesValue{
 				Given: r.Present(name) && !r.Defaulted(name), Negated: r.Negated(name), Text: r.String(name),

@@ -13,18 +13,18 @@ const backupTestGrammar = `
 grammar test
 
 verb backup
-    parameter input/id=1/type=$string/list/prompt="From"
-    qualifier save_set/id=2/parameter=input
-    qualifier select/id=3/parameter=input/type=$string/list
-    qualifier by_owner/id=4/parameter=input/type=$string/default=""
+    parameter input/type=$string/list/prompt="From"
+    qualifier save_set/parameter=input
+    qualifier select/parameter=input/type=$string/list
+    qualifier by_owner/parameter=input/type=$string/default=""
 
-    parameter output/id=5/type=$string
-    qualifier save_set/id=6/parameter=output
-    qualifier by_owner/id=7/parameter=output/type=$string/default=""
-    qualifier comment/id=8/parameter=output/type=$string
+    parameter output/type=$string
+    qualifier save_set/parameter=output
+    qualifier by_owner/parameter=output/type=$string/default=""
+    qualifier comment/parameter=output/type=$string
 
-    qualifier list/id=9/type=$string/default=""
-    qualifier log/id=10
+    qualifier list/type=$string/default=""
+    qualifier log
 
 end
 `

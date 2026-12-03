@@ -225,7 +225,7 @@ func (c *Interpreter) thenOfFalseIf(line string) bool {
 // so its apostrophes aren't substituted again). Without THEN, the IF
 // starts a block (openBlock). A false IF, or one that starts a block,
 // leaves $STATUS alone (13.15); a command after THEN sets it.
-func (c *Interpreter) ifCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) ifCommand(r *dcl.Result) error {
 	text := strings.TrimSpace(r.String("TEXT"))
 	if text == "" {
 		return vmserrors.New(vmserrors.CLI_INSFPRM)
@@ -310,7 +310,7 @@ func (c *Interpreter) openBlock(value bool) error {
 // CLI$_INVIFNEST (unconfirmed), and so is one after an ELSE that came
 // before it, or one that would open a block past MaxIfBlocks; those close
 // the block (VMS 7.3, testdata/dcl50's round 6).
-func (c *Interpreter) thenCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) thenCommand(r *dcl.Result) error {
 	f := c.flow()
 
 	b := f.top()
@@ -345,7 +345,7 @@ func (c *Interpreter) thenCommand(id int64, r *dcl.Result) error {
 // the THEN branch didn't run, skipLine starts the ELSE branch instead,
 // and one in a block still waiting for its THEN is passed over by
 // awaitThen.) An ELSE outside a THEN branch is CLI$_INVIFNEST.
-func (c *Interpreter) elseCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) elseCommand(r *dcl.Result) error {
 	f := c.flow()
 
 	b := f.top()
@@ -363,7 +363,7 @@ func (c *Interpreter) elseCommand(id int64, r *dcl.Result) error {
 // endifCommand is ENDIF, which closes the innermost block. One with no
 // block open, or in a block still waiting for its THEN (which it
 // closes), is CLI$_INVIFNEST (VMS 7.3, testdata/dcl50's round 5).
-func (c *Interpreter) endifCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) endifCommand(r *dcl.Result) error {
 	f := c.flow()
 
 	b := f.top()

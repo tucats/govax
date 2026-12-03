@@ -16,7 +16,7 @@ func (d *Dispatcher) bindSetCommands() {
 	g := d.Grammar
 	c := d.Console
 
-	g.Bind("SET_RADIX", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_RADIX", func(r *dcl.Result) error {
 		n, ok := parseRadixArg(r.String("RADIX"))
 		if !ok {
 			return vmserrors.New(vmserrors.CLI_BADRADIXVAL, r.String("RADIX"))
@@ -25,9 +25,9 @@ func (d *Dispatcher) bindSetCommands() {
 		return c.SetRadix(n)
 	})
 
-	g.Bind("SET_DEBUG", func(id int64, r *dcl.Result) error { return c.SetDebug(r.List("FLAGS")) })
+	g.Bind("SET_DEBUG", func(r *dcl.Result) error { return c.SetDebug(r.List("FLAGS")) })
 
-	g.Bind("SET_VERBOSE", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_VERBOSE", func(r *dcl.Result) error {
 		if r.Negated("WHAT") {
 			return c.SetNoVerbose()
 		}
@@ -35,12 +35,12 @@ func (d *Dispatcher) bindSetCommands() {
 		return c.SetVerbose()
 	})
 
-	g.Bind("SET_QUANTUM", func(id int64, r *dcl.Result) error { return c.SetQuantum(int(r.Int("COUNT"))) })
+	g.Bind("SET_QUANTUM", func(r *dcl.Result) error { return c.SetQuantum(int(r.Int("COUNT"))) })
 
 	// SET DEFAULT (docs/planning/PHASE-23.md, subtask 3) establishes the
 	// operator's default device and directory for DIRECTORY, DELETE,
 	// PURGE, COPY, and TYPE; Session.SetDefault checks its syntax.
-	g.Bind("SET_DEFAULT", func(id int64, r *dcl.Result) error { return c.cmd().SetDefault(r.String("SPEC")) })
+	g.Bind("SET_DEFAULT", func(r *dcl.Result) error { return c.cmd().SetDefault(r.String("SPEC")) })
 
 }
 

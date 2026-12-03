@@ -48,17 +48,17 @@ func (d *Dispatcher) bindMachine() {
 		"SHOW_MODE":    d.Debugger.ShowMode,
 		"SHOW_RADIX":   d.Debugger.ShowRadix,
 	} {
-		g.Bind(name, func(id int64, r *dcl.Result) error { return show() })
+		g.Bind(name, func(r *dcl.Result) error { return show() })
 	}
 
-	g.Bind("SHOW_INSTRUCTIONS", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_INSTRUCTIONS", func(r *dcl.Result) error {
 		return d.Debugger.Machine.ShowInstructions(
 			r.Present("MODES"), r.Present("PROFILE"), r.Present("UNIMPLEMENTED"), r.Present("ALL"),
 			r.String("OPCODE"),
 		)
 	})
 
-	g.Bind("SHOW_PAGE", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_PAGE", func(r *dcl.Result) error {
 		address, err := d.Debugger.evalText(r.String("ADDRESS"))
 		if err != nil {
 			return err
@@ -69,7 +69,7 @@ func (d *Dispatcher) bindMachine() {
 		return c.ShowPage(fmt.Sprintf("^X%X", address), r.Present("WRITE"))
 	})
 
-	g.Bind("SHOW_SCB", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_SCB", func(r *dcl.Result) error {
 		if r.Present("ALL") {
 			return c.ShowSCBAll()
 		}
@@ -77,8 +77,8 @@ func (d *Dispatcher) bindMachine() {
 		return c.ShowSCB()
 	})
 
-	g.Bind("SHOW_CALLS", func(id int64, r *dcl.Result) error { return d.Debugger.showCalls(r.String("COUNT")) })
-	g.Bind("SHOW_STACK", func(id int64, r *dcl.Result) error { return d.Debugger.showStack(r.String("COUNT")) })
+	g.Bind("SHOW_CALLS", func(r *dcl.Result) error { return d.Debugger.showCalls(r.String("COUNT")) })
+	g.Bind("SHOW_STACK", func(r *dcl.Result) error { return d.Debugger.showStack(r.String("COUNT")) })
 
 	// SHOW SP is the current stack; the others are each mode's own.
 	for name, stack := range map[string]struct {
@@ -92,7 +92,7 @@ func (d *Dispatcher) bindMachine() {
 		"SHOW_USP": {machine.StackUSP, false},
 		"SHOW_ISP": {machine.StackISP, false},
 	} {
-		g.Bind(name, func(id int64, r *dcl.Result) error {
+		g.Bind(name, func(r *dcl.Result) error {
 			count, err := d.Debugger.optionalNumber(r.String("COUNT"))
 			if err != nil {
 				return err
@@ -103,15 +103,15 @@ func (d *Dispatcher) bindMachine() {
 	}
 
 	// SET QUANTUM
-	g.Bind("SET_QUANTUM", func(id int64, r *dcl.Result) error { return c.SetQuantum(int(r.Int("COUNT"))) })
+	g.Bind("SET_QUANTUM", func(r *dcl.Result) error { return c.SetQuantum(int(r.Int("COUNT"))) })
 
 	// SHOW R0, SHOW PC, SHOW IPL, ...: a register keyword with nothing
 	// after it reaches the bare verb.
-	g.Bind("SHOW", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW", func(r *dcl.Result) error {
 		return c.ShowRegisterOrPrivReg(r.Keyword("WHAT"))
 	})
 
-	g.Bind("SET_PSL", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_PSL", func(r *dcl.Result) error {
 		for _, clause := range splitTop(r.String("FIELDS"), ',') {
 			field, v, err := d.Debugger.fieldAssignment(clause, vmserrors.CLI_INVSETPSL)
 			if err != nil {
@@ -126,11 +126,11 @@ func (d *Dispatcher) bindMachine() {
 		return nil
 	})
 	g.Bind("SET_PTE", d.setPTE)
-	g.Bind("SET_FAULT_HISTORY", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_FAULT_HISTORY", func(r *dcl.Result) error {
 		return c.SetFaultHistory(int(r.Int("COUNT")))
 	})
-	g.Bind("SET_VM", func(id int64, r *dcl.Result) error { return c.SetVM(!r.Negated("WHAT")) })
-	g.Bind("SET_BASE", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_VM", func(r *dcl.Result) error { return c.SetVM(!r.Negated("WHAT")) })
+	g.Bind("SET_BASE", func(r *dcl.Result) error {
 		address, err := d.Debugger.evalText(r.String("ADDRESS"))
 		if err != nil {
 			return err
@@ -139,9 +139,9 @@ func (d *Dispatcher) bindMachine() {
 		return c.SetBase(address)
 	})
 
-	g.Bind("CANCEL_MODE", func(id int64, r *dcl.Result) error { return d.Debugger.cancelMode() })
-	g.Bind("CANCEL_TB", func(id int64, r *dcl.Result) error { return c.ClearTB() })
-	g.Bind("CANCEL_SYMBOL", func(id int64, r *dcl.Result) error {
+	g.Bind("CANCEL_MODE", func(r *dcl.Result) error { return d.Debugger.cancelMode() })
+	g.Bind("CANCEL_TB", func(r *dcl.Result) error { return c.ClearTB() })
+	g.Bind("CANCEL_SYMBOL", func(r *dcl.Result) error {
 		switch {
 		case r.Present("ALL"):
 			return c.ClearSymbol("", true)
@@ -153,9 +153,9 @@ func (d *Dispatcher) bindMachine() {
 
 		return c.ClearSymbol(r.String("NAME"), false)
 	})
-	g.Bind("CANCEL_STRINGS", func(id int64, r *dcl.Result) error { return c.ClearString() })
+	g.Bind("CANCEL_STRINGS", func(r *dcl.Result) error { return c.ClearString() })
 
-	g.Bind("CANCEL_INTERRUPT", func(id int64, r *dcl.Result) error {
+	g.Bind("CANCEL_INTERRUPT", func(r *dcl.Result) error {
 		if r.Present("ALL") {
 			return c.ClearAllInterrupts()
 		}
@@ -240,7 +240,7 @@ func (d *Debugger) fieldAssignment(clause string, bad uint32) (string, uint32, e
 // (govax's own): the same changes to the page table entry of the page
 // holding the address or, with TO, of every page from the first address
 // through the second.
-func (d *Dispatcher) setPTE(id int64, r *dcl.Result) error {
+func (d *Dispatcher) setPTE(r *dcl.Result) error {
 	dbg := d.Debugger
 	text := strings.TrimSpace(r.String("CHANGES"))
 

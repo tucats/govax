@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -64,9 +66,6 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 			for k, v := range switches {
 				switch k {
-				case "ID":
-					kw.ID, err = parseID(v)
-
 				case syntaxTOKEN:
 					kw.Syntax = upcase(v)
 
@@ -96,9 +95,6 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 			for k, v := range switches {
 				switch k {
-				case idTOKEN:
-					e.ID, err = parseID(v)
-
 				case aliasTOKEN:
 					e.Alias = upcase(v)
 
@@ -130,15 +126,13 @@ func ParseGrammar(text string) (*Grammar, error) {
 				return nil, vmserrors.New(vmserrors.CLI_OUTSIDE, lineNo+1, parameterTOKEN, "a VERB/SYNTAX")
 			}
 
-			p := &Parameter{Name: upcase(name)}
-			if err := applyValueSwitches(switches, &p.Type, &p.TypeName, &p.Default); err != nil {
+			if err := checkSwitches("parameter", switches, parameterSwitches); err != nil {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
-			if id, ok := switches["ID"]; ok {
-				if p.ID, err = parseID(id); err != nil {
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
-				}
+			p := &Parameter{Name: upcase(name)}
+			if err := applyValueSwitches(switches, &p.Type, &p.TypeName, &p.Default); err != nil {
+				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
 			if prompt, ok := switches[promptTOKEN]; ok {
@@ -167,15 +161,13 @@ func ParseGrammar(text string) (*Grammar, error) {
 				return nil, vmserrors.New(vmserrors.CLI_OUTSIDE, lineNo+1, qualifierTOKEN, "a VERB/SYNTAX")
 			}
 
-			q := &Qualifier{Name: upcase(name)}
-			if err := applyValueSwitches(switches, &q.Type, &q.TypeName, &q.Default); err != nil {
+			if err := checkSwitches("qualifier", switches, qualifierSwitches); err != nil {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
-			if id, ok := switches[idTOKEN]; ok {
-				if q.ID, err = parseID(id); err != nil {
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
-				}
+			q := &Qualifier{Name: upcase(name)}
+			if err := applyValueSwitches(switches, &q.Type, &q.TypeName, &q.Default); err != nil {
+				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
 			if syn, ok := switches[syntaxTOKEN]; ok {
@@ -425,8 +417,39 @@ func splitUnquoted(s string, sep byte) ([]string, error) {
 	return out, nil
 }
 
-func parseID(v string) (int64, error) {
-	return strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+// The switches a parameter and a qualifier statement take. Any other is
+// CLI_BADSWITCH, as on a keyword or a verb: among them /id=, which eVAX's
+// grammars gave every statement and govax no longer reads
+// (docs/planning/PHASE-142 - DCL API support.md, Decision 2).
+var (
+	parameterSwitches = []string{
+		typeTOKEN, defaultTOKEN, promptTOKEN, listTOKEN, joinableTOKEN,
+		singleTOKEN, optionalTOKEN, separatorTOKEN,
+	}
+	qualifierSwitches = []string{
+		typeTOKEN, defaultTOKEN, syntaxTOKEN, aliasTOKEN, nonegatableTOKEN,
+		listTOKEN, placementTOKEN, parameterTOKEN,
+	}
+)
+
+// checkSwitches returns CLI_BADSWITCH for the first switch, in
+// alphabetical order so the message is always the same one, that a
+// statement of kind doesn't take.
+func checkSwitches(kind string, switches map[string]string, allowed []string) error {
+	keys := make([]string, 0, len(switches))
+	for k := range switches {
+		keys = append(keys, k)
+	}
+
+	sort.Strings(keys)
+
+	for _, k := range keys {
+		if !slices.Contains(allowed, k) {
+			return vmserrors.New(vmserrors.CLI_BADSWITCH, kind, k)
+		}
+	}
+
+	return nil
 }
 
 // findParameter looks up an already-declared Parameter of entry e by its

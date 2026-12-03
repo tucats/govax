@@ -45,15 +45,15 @@ func (d *Dispatcher) bindProgram() {
 	g := d.Grammar
 	dbg := d.Debugger
 
-	g.Bind("SHOW_IMAGE", func(id int64, r *dcl.Result) error { return dbg.showImage(r.Present("FULL")) })
-	g.Bind("SHOW_MODULE", func(id int64, r *dcl.Result) error {
+	g.Bind("SHOW_IMAGE", func(r *dcl.Result) error { return dbg.showImage(r.Present("FULL")) })
+	g.Bind("SHOW_MODULE", func(r *dcl.Result) error {
 		return dbg.showModule(r.String("MODULES"), r.Present("SHARE"))
 	})
-	g.Bind("SET_IMAGE", func(id int64, r *dcl.Result) error { return dbg.setImage(r.String("NAME")) })
-	g.Bind("SHOW_LANGUAGE", func(id int64, r *dcl.Result) error { return dbg.showLanguage() })
-	g.Bind("SET_LANGUAGE", func(id int64, r *dcl.Result) error { return dbg.setLanguage(r.String("LANGUAGE")) })
-	g.Bind("SHOW_SCOPE", func(id int64, r *dcl.Result) error { return dbg.showScope() })
-	g.Bind("SHOW_SYMBOL", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_IMAGE", func(r *dcl.Result) error { return dbg.setImage(r.String("NAME")) })
+	g.Bind("SHOW_LANGUAGE", func(r *dcl.Result) error { return dbg.showLanguage() })
+	g.Bind("SET_LANGUAGE", func(r *dcl.Result) error { return dbg.setLanguage(r.String("LANGUAGE")) })
+	g.Bind("SHOW_SCOPE", func(r *dcl.Result) error { return dbg.showScope() })
+	g.Bind("SHOW_SYMBOL", func(r *dcl.Result) error {
 		switch {
 		case r.Present("ALL"):
 			return dbg.Machine.ShowSymbols(r.String("PATTERN"))
@@ -63,11 +63,11 @@ func (d *Dispatcher) bindProgram() {
 
 		return dbg.showSymbol(r.String("PATTERN"), r.Present("ADDRESS"), r.Present("TYPE"))
 	})
-	g.Bind("SET_SCOPE", func(id int64, r *dcl.Result) error {
+	g.Bind("SET_SCOPE", func(r *dcl.Result) error {
 		return dbg.setScope(r.String("LOCATIONS"), r.Present("MODULE"), r.Present("CURRENT"))
 	})
-	g.Bind("CANCEL_SCOPE", func(id int64, r *dcl.Result) error { return dbg.cancelScope() })
-	g.Bind("SET_MODULE", func(id int64, r *dcl.Result) error {
+	g.Bind("CANCEL_SCOPE", func(r *dcl.Result) error { return dbg.cancelScope() })
+	g.Bind("SET_MODULE", func(r *dcl.Result) error {
 		return dbg.setModule(r.String("MODULES"), r.Present("ALL"))
 	})
 }

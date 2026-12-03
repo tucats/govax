@@ -379,7 +379,7 @@ func (d *Debugger) scopeModule() *dbgsym.Module {
 }
 
 func (d *Dispatcher) bindSource() {
-	d.Grammar.Bind("TYPE", func(id int64, r *dcl.Result) error {
+	d.Grammar.Bind("TYPE", func(r *dcl.Result) error {
 		if text := strings.TrimSpace(r.String("LINES")); text != "" {
 			return d.Debugger.typeSource(text)
 		}
@@ -396,15 +396,15 @@ func (d *Dispatcher) bindSource() {
 		return vmserrors.New(vmserrors.DBG_NONXTLIN)
 	})
 
-	d.Grammar.Bind("SET_SOURCE", func(id int64, r *dcl.Result) error {
+	d.Grammar.Bind("SET_SOURCE", func(r *dcl.Result) error {
 		if r.Present("MODULE") {
 			return d.Debugger.setModuleSource(r.String("MODULE"), r.String("DIRECTORIES"))
 		}
 
 		return d.Debugger.SetSource(r.String("DIRECTORIES"))
 	})
-	d.Grammar.Bind("SHOW_SOURCE", func(id int64, r *dcl.Result) error { return d.Debugger.ShowSource() })
-	d.Grammar.Bind("CANCEL_SOURCE", func(id int64, r *dcl.Result) error {
+	d.Grammar.Bind("SHOW_SOURCE", func(r *dcl.Result) error { return d.Debugger.ShowSource() })
+	d.Grammar.Bind("CANCEL_SOURCE", func(r *dcl.Result) error {
 		if r.Present("MODULE") {
 			name := strings.TrimSpace(r.String("MODULE"))
 			if d.Debugger.moduleNamed(name) == nil {

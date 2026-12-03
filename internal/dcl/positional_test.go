@@ -13,13 +13,13 @@ const positionalTestGrammar = `
 grammar test
 
 verb link
-    parameter files/id=1/type=$string/list/prompt="File"
-    qualifier host/id=2/parameter=files
-    qualifier library/id=3/parameter=files/placement=positional
-    qualifier include/id=4/parameter=files/placement=positional/type=$string/list
-    qualifier options/id=5/parameter=files/placement=positional
-    qualifier map/id=6/type=$string/default=""
-    qualifier brief/id=7
+    parameter files/type=$string/list/prompt="File"
+    qualifier host/parameter=files
+    qualifier library/parameter=files/placement=positional
+    qualifier include/parameter=files/placement=positional/type=$string/list
+    qualifier options/parameter=files/placement=positional
+    qualifier map/type=$string/default=""
+    qualifier brief
 
 end
 `
@@ -111,12 +111,12 @@ func TestJoinableList(t *testing.T) {
 grammar test
 
 verb one
-    parameter files/id=2/type=$string/list/joinable
-    qualifier lib/id=3/parameter=files/placement=positional
+    parameter files/type=$string/list/joinable
+    qualifier lib/parameter=files/placement=positional
 
 verb two
-    parameter files/id=5/type=$string/list
-    qualifier lib/id=6/parameter=files/placement=positional
+    parameter files/type=$string/list
+    qualifier lib/parameter=files/placement=positional
 
 end
 `)
@@ -159,8 +159,8 @@ func TestJoinableWithoutPositional(t *testing.T) {
 grammar test
 
 verb asm
-    parameter files/id=2/type=$string/list/joinable
-    qualifier quiet/id=3
+    parameter files/type=$string/list/joinable
+    qualifier quiet
 
 end
 `)
@@ -196,8 +196,8 @@ func TestPositionalJoinedValue(t *testing.T) {
 grammar test
 
 verb macro
-    parameter source/id=1/type=$file/list/joinable/prompt="Source"
-    qualifier update/id=2/parameter=source/placement=positional/type=$string/list/default=""
+    parameter source/type=$file/list/joinable/prompt="Source"
+    qualifier update/parameter=source/placement=positional/type=$string/list/default=""
 
 end
 `)

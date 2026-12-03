@@ -13,9 +13,8 @@ type Result struct {
 	// joined is set on an element of a /joinable list that a "+" follows.
 	joined bool
 
-	Verb     string // the top-level verb name, before any /syntax= or keyword redirect
-	Active   string // the final active entry name (verb or a redirected-to syntax)
-	ActiveID int64  // the final active entry's ID, for the handler to disambiguate what part of the grammar invoked it
+	Verb   string // the top-level verb name, before any /syntax= or keyword redirect
+	Active string // the final active entry name (verb or a redirected-to syntax)
 
 	values map[string]*matchedValue
 
@@ -38,7 +37,6 @@ type Result struct {
 }
 
 type matchedValue struct {
-	id        int64
 	present   bool
 	negated   bool
 	isString  bool
@@ -104,13 +102,12 @@ func (r *Result) String(name string) string {
 	return v.str
 }
 
-// Int returns the integer value of the named parameter or qualifier
-// (matching DCLgetinteger): the literal value for a $integer, or the
-// matched Keyword's ID for a keyword-typed value; 0 if absent or the value
-// is a plain string.
+// Int returns the integer value of the named $integer parameter or
+// qualifier (matching DCLgetinteger); 0 if absent or the value is a
+// string or a keyword (whose name Keyword returns).
 func (r *Result) Int(name string) int64 {
 	v, ok := r.values[upcase(name)]
-	if !ok || (v.isString && !v.isKeyword) {
+	if !ok || v.isString {
 		return 0
 	}
 
@@ -153,7 +150,7 @@ func (r *Result) List(name string) []string {
 
 // setList records a /list value: its elements, plus the first element as
 // the item's plain String/Keyword value.
-func (r *Result) setList(name string, id int64, vals []Value) {
+func (r *Result) setList(name string, vals []Value) {
 	list := make([]string, len(vals))
 	for i, v := range vals {
 		list[i] = v.Str
@@ -161,21 +158,21 @@ func (r *Result) setList(name string, id int64, vals []Value) {
 
 	first := vals[0]
 	r.values[upcase(name)] = &matchedValue{
-		id: id, present: true,
+		present:  true,
 		isString: first.IsString, isKeyword: first.IsKeyword, str: first.Str, i: first.Int,
 		list: list,
 	}
 }
 
-func (r *Result) set(name string, id int64, negated bool, val Value) {
+func (r *Result) set(name string, negated bool, val Value) {
 	r.values[upcase(name)] = &matchedValue{
-		id: id, present: true, negated: negated,
+		present: true, negated: negated,
 		isString: val.IsString, isKeyword: val.IsKeyword, str: val.Str, i: val.Int,
 	}
 }
 
-func (r *Result) markPresent(name string, id int64, negated bool) {
-	r.values[upcase(name)] = &matchedValue{id: id, present: true, negated: negated}
+func (r *Result) markPresent(name string, negated bool) {
+	r.values[upcase(name)] = &matchedValue{present: true, negated: negated}
 }
 
 // synonymFor returns, for a negated switch qualifier a grammar SYNONYM
@@ -240,7 +237,7 @@ func (r *Result) paramValue(paramName, qualName string) (*matchedValue, bool) {
 // name in values, so that two identically-named qualifiers scoped to
 // different parameters (COPY's /HOST under SOURCE and again under
 // DESTINATION being the motivating case) don't collide.
-func (r *Result) setParam(paramName, qualName string, id int64, negated bool, val Value) {
+func (r *Result) setParam(paramName, qualName string, negated bool, val Value) {
 	paramName = upcase(paramName)
 
 	inner, ok := r.paramValues[paramName]
@@ -250,7 +247,7 @@ func (r *Result) setParam(paramName, qualName string, id int64, negated bool, va
 	}
 
 	inner[upcase(qualName)] = &matchedValue{
-		id: id, present: true, negated: negated,
+		present: true, negated: negated,
 		isString: val.IsString, isKeyword: val.IsKeyword, str: val.Str, i: val.Int,
 	}
 }
@@ -258,8 +255,8 @@ func (r *Result) setParam(paramName, qualName string, id int64, negated bool, va
 // setParamList is setParam for a /list value: every element, with the
 // first as the plain ParamString value (BACKUP's input save set
 // "/SELECT=(A,B)").
-func (r *Result) setParamList(paramName, qualName string, id int64, negated bool, vals []Value) {
-	r.setParam(paramName, qualName, id, negated, vals[0])
+func (r *Result) setParamList(paramName, qualName string, negated bool, vals []Value) {
+	r.setParam(paramName, qualName, negated, vals[0])
 
 	list := make([]string, len(vals))
 	for i, v := range vals {
@@ -269,7 +266,7 @@ func (r *Result) setParamList(paramName, qualName string, id int64, negated bool
 	r.paramValues[upcase(paramName)][upcase(qualName)].list = list
 }
 
-func (r *Result) markParamPresent(paramName, qualName string, id int64, negated bool) {
+func (r *Result) markParamPresent(paramName, qualName string, negated bool) {
 	paramName = upcase(paramName)
 
 	inner, ok := r.paramValues[paramName]
@@ -278,7 +275,7 @@ func (r *Result) markParamPresent(paramName, qualName string, id int64, negated 
 		r.paramValues[paramName] = inner
 	}
 
-	inner[upcase(qualName)] = &matchedValue{id: id, present: true, negated: negated}
+	inner[upcase(qualName)] = &matchedValue{present: true, negated: negated}
 }
 
 // ParamPresent reports whether qualName was supplied on the command line
@@ -344,11 +341,11 @@ func (r *Result) ParamList(paramName, qualName string) []string {
 }
 
 // ParamInt returns the integer value of qualName scoped to paramName — the
-// parameter-scoped mirror of Int above; 0 if absent or the value is a plain
-// string.
+// parameter-scoped mirror of Int above; 0 if absent or the value is a
+// string or a keyword.
 func (r *Result) ParamInt(paramName, qualName string) int64 {
 	v, ok := r.paramValue(paramName, qualName)
-	if !ok || (v.isString && !v.isKeyword) {
+	if !ok || v.isString {
 		return 0
 	}
 
@@ -534,7 +531,7 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 			p := active.Parameters[nextParam]
 			val := strings.TrimSpace(pos)
 
-			r.set(p.Name, p.ID, false, Value{IsString: true, Str: val})
+			r.set(p.Name, false, Value{IsString: true, Str: val})
 			lastParam = p //nolint:ineffassign
 			nextParam++   //nolint:ineffassign
 			pos = ""
@@ -563,9 +560,9 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 			}
 
 			if p.Type == TypeProtection {
-				r.setList(p.Name, p.ID, vals)
+				r.setList(p.Name, vals)
 			} else {
-				r.set(p.Name, p.ID, false, vals[0])
+				r.set(p.Name, false, vals[0])
 			}
 
 			pos = skipSeparator(rem, p.Separator)
@@ -586,7 +583,7 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 				return nil, nil, err
 			}
 
-			r.setList(p.Name, p.ID, vals)
+			r.setList(p.Name, vals)
 			r.items[p.Name] = items
 			lastParam = p
 			nextParam++
@@ -607,7 +604,7 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 
 			pos = skipSeparator(rem, p.Separator)
 
-			r.setList(p.Name, p.ID, vals)
+			r.setList(p.Name, vals)
 			lastParam = p
 			nextParam++
 
@@ -645,7 +642,7 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 			pos = skipSeparator(pos, '=')
 		}
 
-		r.set(p.Name, p.ID, negated, val)
+		r.set(p.Name, negated, val)
 		lastParam = p
 
 		nextParam++
@@ -670,7 +667,6 @@ func (g *Grammar) parse(line string) (*Result, *Parameter, error) {
 	}
 
 	r.Active = active.Name
-	r.ActiveID = active.ID
 
 	return r, nil, nil
 }
@@ -762,14 +758,14 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 
 		switch {
 		case scopeParam != nil && q.Type == TypeProtection:
-			r.setParamList(scopeParam.Name, q.Name, q.ID, negated, vals)
+			r.setParamList(scopeParam.Name, q.Name, negated, vals)
 		case scopeParam != nil:
-			r.setParam(scopeParam.Name, q.Name, q.ID, negated, vals[0])
+			r.setParam(scopeParam.Name, q.Name, negated, vals[0])
 		case q.Type == TypeProtection:
-			r.setList(q.Name, q.ID, vals)
+			r.setList(q.Name, vals)
 			r.values[q.Name].negated = negated
 		default:
-			r.set(q.Name, q.ID, negated, vals[0])
+			r.set(q.Name, negated, vals[0])
 		}
 
 		return active, nextParam, lastParam, rem, nil
@@ -787,10 +783,10 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 		}
 
 		if scopeParam == nil {
-			r.setList(q.Name, q.ID, vals)
+			r.setList(q.Name, vals)
 			r.values[q.Name].negated = negated
 		} else {
-			r.setParamList(scopeParam.Name, q.Name, q.ID, negated, vals)
+			r.setParamList(scopeParam.Name, q.Name, negated, vals)
 		}
 
 		// A list qualifier may switch to another syntax once its values
@@ -822,13 +818,13 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 		}
 
 		if scopeParam != nil {
-			r.markParamPresent(scopeParam.Name, q.Name, q.ID, negated)
+			r.markParamPresent(scopeParam.Name, q.Name, negated)
 		} else {
 			if negated {
 				q, negated = active.synonymFor(q)
 			}
 
-			r.markPresent(q.Name, q.ID, negated)
+			r.markPresent(q.Name, negated)
 			r.forgetSynonyms(active, q.Name)
 		}
 
@@ -847,9 +843,9 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	if !haveVal {
 		if q.Default != nil {
 			if scopeParam != nil {
-				r.setParam(scopeParam.Name, q.Name, q.ID, negated, *q.Default)
+				r.setParam(scopeParam.Name, q.Name, negated, *q.Default)
 			} else {
-				r.set(q.Name, q.ID, negated, *q.Default)
+				r.set(q.Name, negated, *q.Default)
 			}
 
 			return active, nextParam, lastParam, rest, nil
@@ -859,9 +855,9 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 		// /NOOUTPUT. It is present and negated, with no value.
 		if negated {
 			if scopeParam != nil {
-				r.markParamPresent(scopeParam.Name, q.Name, q.ID, true)
+				r.markParamPresent(scopeParam.Name, q.Name, true)
 			} else {
-				r.markPresent(q.Name, q.ID, true)
+				r.markPresent(q.Name, true)
 			}
 
 			return active, nextParam, lastParam, rest, nil
@@ -883,9 +879,9 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	}
 
 	if scopeParam != nil {
-		r.setParam(scopeParam.Name, q.Name, q.ID, kwNegated, val)
+		r.setParam(scopeParam.Name, q.Name, kwNegated, val)
 	} else {
-		r.set(q.Name, q.ID, kwNegated, val)
+		r.set(q.Name, kwNegated, val)
 	}
 
 	// A keyword value, or the qualifier itself, may switch to another
@@ -935,7 +931,7 @@ func (g *Grammar) resolveValue(typ ValueType, typeName string, token string) (va
 			return Value{}, "", false, vmserrors.New(vmserrors.CLI_NONEGATE, kw.Name)
 		}
 
-		return Value{IsString: true, IsKeyword: true, Str: kw.Name, Int: kw.ID}, kw.Syntax, neg, nil
+		return Value{IsString: true, IsKeyword: true, Str: kw.Name}, kw.Syntax, neg, nil
 
 	case TypeFile:
 		if !DirectoryClosed(token) {
@@ -1035,7 +1031,7 @@ func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error
 		}
 
 		if !r.Present(q.Name) && q.Default != nil {
-			r.set(q.Name, q.ID, false, *q.Default)
+			r.set(q.Name, false, *q.Default)
 			r.values[q.Name].defaulted = true
 		}
 	}
@@ -1050,7 +1046,7 @@ func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error
 			}
 
 			if !r.ParamPresent(p.Name, q.Name) && q.Default != nil {
-				r.setParam(p.Name, q.Name, q.ID, false, *q.Default)
+				r.setParam(p.Name, q.Name, false, *q.Default)
 				r.paramValues[upcase(p.Name)][upcase(q.Name)].defaulted = true
 			}
 		}
@@ -1185,7 +1181,7 @@ func (g *Grammar) syntaxLater(r *Result, verb *Entry, line string) (*Entry, stri
 			return nil, "", false
 		}
 
-		r.markPresent(q.Name, q.ID, false)
+		r.markPresent(q.Name, false)
 
 		return target, line[:i] + rest, true
 	}
@@ -1489,12 +1485,12 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 	if !strings.HasPrefix(rest, "=") {
 		switch {
 		case !q.hasValue():
-			item.markPresent(q.Name, q.ID, negated)
+			item.markPresent(q.Name, negated)
 		case q.Default != nil:
-			item.set(q.Name, q.ID, negated, *q.Default)
+			item.set(q.Name, negated, *q.Default)
 		case negated:
 			// A /NO form takes no value (parseQualifier).
-			item.markPresent(q.Name, q.ID, true)
+			item.markPresent(q.Name, true)
 		default:
 			return "", vmserrors.NewSegment(vmserrors.CLI_VALREQ, q.Name)
 		}
@@ -1513,10 +1509,10 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 		}
 
 		if q.Type == TypeProtection {
-			item.setList(q.Name, q.ID, vals)
+			item.setList(q.Name, vals)
 			item.values[q.Name].negated = negated
 		} else {
-			item.set(q.Name, q.ID, negated, vals[0])
+			item.set(q.Name, negated, vals[0])
 		}
 
 		return rem, nil
@@ -1533,7 +1529,7 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 			return "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 		}
 
-		item.setList(q.Name, q.ID, vals)
+		item.setList(q.Name, vals)
 		item.values[q.Name].negated = negated
 
 		return rem, nil
@@ -1549,7 +1545,7 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest s
 		return "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 	}
 
-	item.set(q.Name, q.ID, negated, val)
+	item.set(q.Name, negated, val)
 
 	return rem, nil
 }

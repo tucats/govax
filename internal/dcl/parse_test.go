@@ -5,12 +5,11 @@ import "testing"
 // TestResult_keywordValueDiscriminator regresses a bug found while wiring
 // Phase 09's DEFINE/DEVICE command: a keyword-typed qualifier's matched
 // value used to be indistinguishable, internally, from a plain string
-// value (both set isString true with no further tag), so Int() — which is
-// documented to return a keyword's matched ID — always returned 0 for one,
-// and String()/Keyword() didn't cleanly separate "a real string" from "a
-// keyword's display name" either. DEVCLASS (testdata/dcl/evax.dcl's
-// define_device syntax) is a real keyword-typed qualifier (type
-// dev_class), giving a concrete case to check all three accessors against.
+// value, so String() and Keyword() didn't cleanly separate "a real
+// string" from "a keyword's name". DEVCLASS (the define_device syntax) is
+// a real keyword-typed qualifier (type dev_class), giving a concrete case
+// to check the accessors against. A keyword has no number of its own
+// (docs/planning/PHASE-142 - DCL API support.md, Decision 2), so Int is 0.
 func TestResult_keywordValueDiscriminator(t *testing.T) {
 	g := loadEvaxGrammar(t)
 
@@ -19,8 +18,8 @@ func TestResult_keywordValueDiscriminator(t *testing.T) {
 		t.Fatalf("Parse: %v", err)
 	}
 
-	if got := r.Int("DEVCLASS"); got != 1 {
-		t.Errorf(`Int("DEVCLASS") = %d, want 1 (dev_class's disk keyword ID)`, got)
+	if got := r.Int("DEVCLASS"); got != 0 {
+		t.Errorf(`Int("DEVCLASS") = %d, want 0 (a keyword isn't an integer)`, got)
 	}
 
 	if got := r.Keyword("DEVCLASS"); got != "DISK" {
@@ -428,9 +427,9 @@ func TestParse_syntaxQualifierLater(t *testing.T) {
 // "=" (the VMS debugger's /AFTER:3).
 func TestQualifierValueColon(t *testing.T) {
 	g, err := ParseGrammar(`grammar t
-    verb go/id=1
-        qualifier after/id=2/type=$integer
-        parameter target/id=3/type=$rest_of_line
+    verb go
+        qualifier after/type=$integer
+        parameter target/type=$rest_of_line
 end`)
 	if err != nil {
 		t.Fatal(err)

@@ -45,9 +45,9 @@ var classQualifiers = []string{
 
 // bindBreak binds the SET BREAK, SHOW BREAK, and CANCEL BREAK commands.
 func (d *Dispatcher) bindBreak() {
-	d.Grammar.Bind("SET_BREAK", func(id int64, r *dcl.Result) error { return d.Debugger.setBreak(r) })
-	d.Grammar.Bind("SHOW_BREAK", func(id int64, r *dcl.Result) error { return d.Debugger.ShowBreakpoints() })
-	d.Grammar.Bind("CANCEL_BREAK", func(id int64, r *dcl.Result) error { return d.Debugger.cancelBreak(r) })
+	d.Grammar.Bind("SET_BREAK", func(r *dcl.Result) error { return d.Debugger.setBreak(r) })
+	d.Grammar.Bind("SHOW_BREAK", func(r *dcl.Result) error { return d.Debugger.ShowBreakpoints() })
+	d.Grammar.Bind("CANCEL_BREAK", func(r *dcl.Result) error { return d.Debugger.cancelBreak(r) })
 }
 
 // pointList returns the list a command works on: the tracepoints when trace

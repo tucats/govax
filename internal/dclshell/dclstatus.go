@@ -344,7 +344,7 @@ var onKeywords = map[string]int{
 // shortened to any prefix that names one; any other is CLI_ONERR, its
 // segment the condition after a blank (VMS 7.3: " \ FOO\",
 // testdata/dcl50's round 5; the prefix rule is unconfirmed).
-func (c *Interpreter) onCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) onCommand(r *dcl.Result) error {
 	word := strings.ToUpper(strings.TrimSpace(r.String("CONDITION")))
 
 	condition := ""
@@ -418,7 +418,7 @@ func (c *Interpreter) ControlYAction() string {
 // expression, whose integer value is the procedure's status. An empty
 // one, as "EXIT 'P1'" is when P1 is "", gives none (VMS 7.3 kept $STATUS
 // for it, testdata/dcl50).
-func (c *Interpreter) exitCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) exitCommand(r *dcl.Result) error {
 	text := strings.TrimSpace(r.String("STATUS"))
 	if text == "" {
 		return c.Exit(nil)

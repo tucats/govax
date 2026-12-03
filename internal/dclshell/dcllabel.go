@@ -326,7 +326,7 @@ func labelParameter(text string) (string, error) {
 }
 
 // gotoCommand is GOTO label (Console.Goto).
-func (c *Interpreter) gotoCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) gotoCommand(r *dcl.Result) error {
 	label, err := labelParameter(r.String("LABEL"))
 	if err != nil {
 		return err

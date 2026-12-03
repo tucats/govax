@@ -52,7 +52,7 @@ type gosubFrame struct {
 }
 
 // gosubCommand is GOSUB label (Console.Gosub).
-func (c *Interpreter) gosubCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) gosubCommand(r *dcl.Result) error {
 	label, err := labelParameter(r.String("LABEL"))
 	if err != nil {
 		return err
@@ -102,7 +102,7 @@ func (c *Interpreter) Gosub(label string) error {
 // marked as shown (%X00038090 became %X10038090); with one, $STATUS is
 // that status (VMS 7.3, testdata/dcl50's round 6; an even status's
 // message is taken to be shown, as RETURN's is in a procedure).
-func (c *Interpreter) returnCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) returnCommand(r *dcl.Result) error {
 	f := c.flow()
 	if len(f.gosubs) == 0 && f.source != nil {
 		return vmserrors.New(vmserrors.CLI_BADRET)
@@ -161,7 +161,7 @@ func (c *Interpreter) returnCommand(id int64, r *dcl.Result) error {
 // (Console.callSubroutine). The label and the parameters are read as @
 // reads a file name and its parameters, so /OUTPUT may also follow the
 // label directly.
-func (c *Interpreter) callCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) callCommand(r *dcl.Result) error {
 	text := strings.TrimSpace(r.String("TEXT"))
 	if text == "" {
 		return vmserrors.New(vmserrors.CLI_INSFPRM)
@@ -288,7 +288,7 @@ func (p *procedureSource) subroutineEnd(pos int) (int, bool) {
 // ENDSUBROUTINE. With no ENDSUBROUTINE, the procedure is left at its end
 // of file, with CLI$_MSNGENDS. At the terminal it's CLI$_INVCALL
 // (unconfirmed). SUBROUTINE leaves $STATUS alone (unconfirmed).
-func (c *Interpreter) subroutineCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) subroutineCommand(r *dcl.Result) error {
 	f := c.flow()
 	if f.source == nil {
 		return vmserrors.New(vmserrors.CLI_INVCALL)
@@ -312,6 +312,6 @@ func (c *Interpreter) subroutineCommand(id int64, r *dcl.Result) error {
 // started: a CALL's level ends before its ENDSUBROUTINE, and passing
 // over a subroutine passes over its ENDSUBROUTINE, so one reached as a
 // command is out of place, CLI$_INVCALL (unconfirmed).
-func (c *Interpreter) endsubroutineCommand(id int64, r *dcl.Result) error {
+func (c *Interpreter) endsubroutineCommand(r *dcl.Result) error {
 	return vmserrors.New(vmserrors.CLI_INVCALL)
 }

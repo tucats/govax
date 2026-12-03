@@ -70,9 +70,9 @@ func (w *Watchpoint) size() uint32 { return w.Elem * w.Count }
 
 // bindWatch binds the SET WATCH, SHOW WATCH, and CANCEL WATCH commands.
 func (d *Dispatcher) bindWatch() {
-	d.Grammar.Bind("SET_WATCH", func(id int64, r *dcl.Result) error { return d.Debugger.setWatch(r) })
-	d.Grammar.Bind("SHOW_WATCH", func(id int64, r *dcl.Result) error { return d.Debugger.showWatch() })
-	d.Grammar.Bind("CANCEL_WATCH", func(id int64, r *dcl.Result) error { return d.Debugger.cancelWatch(r) })
+	d.Grammar.Bind("SET_WATCH", func(r *dcl.Result) error { return d.Debugger.setWatch(r) })
+	d.Grammar.Bind("SHOW_WATCH", func(r *dcl.Result) error { return d.Debugger.showWatch() })
+	d.Grammar.Bind("CANCEL_WATCH", func(r *dcl.Result) error { return d.Debugger.cancelWatch(r) })
 }
 
 // setWatch implements SET WATCH location[,location...] [WHEN (condition)]

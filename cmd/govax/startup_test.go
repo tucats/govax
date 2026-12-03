@@ -137,7 +137,7 @@ func TestRun_systemVolumeGrammar(t *testing.T) {
 	}
 
 	// Lacks EXIT.
-	exit := "    verb exit\n        parameter   status/id=1645              -\n                    /type=$rest_of_line\n"
+	exit := "    verb exit\n        parameter   status              -\n                    /type=$rest_of_line\n"
 	if !strings.Contains(grammar, exit) {
 		t.Fatal("console.dcl's EXIT isn't as this test expects")
 	}

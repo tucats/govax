@@ -303,12 +303,12 @@ func onOff(on bool, word string) string {
 
 // bindOutput binds SET LOG, SET OUTPUT, SHOW LOG, and SHOW OUTPUT.
 func (d *Dispatcher) bindOutput() {
-	d.Grammar.Bind("SET_LOG", func(id int64, r *dcl.Result) error {
+	d.Grammar.Bind("SET_LOG", func(r *dcl.Result) error {
 		return d.Debugger.setLog(r.String("FILE"))
 	})
-	d.Grammar.Bind("SET_OUTPUT", func(id int64, r *dcl.Result) error {
+	d.Grammar.Bind("SET_OUTPUT", func(r *dcl.Result) error {
 		return d.Debugger.setOutput(r.String("WORDS"))
 	})
-	d.Grammar.Bind("SHOW_LOG", func(id int64, r *dcl.Result) error { return d.Debugger.showLog() })
-	d.Grammar.Bind("SHOW_OUTPUT", func(id int64, r *dcl.Result) error { return d.Debugger.showOutput() })
+	d.Grammar.Bind("SHOW_LOG", func(r *dcl.Result) error { return d.Debugger.showLog() })
+	d.Grammar.Bind("SHOW_OUTPUT", func(r *dcl.Result) error { return d.Debugger.showOutput() })
 }
