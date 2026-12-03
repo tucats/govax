@@ -504,7 +504,15 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 				kind, cli.controlYAST = resumeControlY, astRunning
 			}
 
+			// The interpreter is Go, so what it does until it hands
+			// the CPU back (a command, a wait for a host program) is
+			// not charged to the process: an image it runs is called
+			// from here, after the pause.
+			resume := c.machine.Engine.PauseBusy()
 			y = cli.run(kind)
+
+			resume()
+
 			cli.yielded = y
 
 			continue

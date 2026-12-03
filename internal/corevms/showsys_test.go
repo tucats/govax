@@ -86,7 +86,7 @@ func meteredFixture() (env *Environment, run, idle func(hundredths uint64)) {
 
 	now, busy := env.BootTime, uint64(0)
 	env.Clock = func() uint64 { return now }
-	env.SetBusyTime(func() uint64 { return busy })
+	env.SetBusyTime(func() uint64 { return busy }, nil)
 
 	run = func(h uint64) { now, busy = now+h*cpuQuotaUnit, busy+h*cpuQuotaUnit }
 	idle = func(h uint64) { now += h * cpuQuotaUnit }

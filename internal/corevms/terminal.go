@@ -77,7 +77,10 @@ func (sys *System) terminalReader(src io.Reader) *bufio.Reader {
 
 	r, ok := sys.terminalBuffers[src]
 	if !ok {
-		r = bufio.NewReader(src)
+		// The buffer fills from the host through unchargedReader: a
+		// read that blocks there (the scheduler off, or an input that
+		// can't say whether it would) charges no process its wait.
+		r = bufio.NewReader(unchargedReader{sys: sys, src: src})
 		sys.terminalBuffers[src] = r
 	}
 
@@ -259,9 +262,7 @@ func (sys *System) waitForTerminalInput(limit time.Duration) bool {
 	}
 
 	// Waiting for someone to type is nobody's busy time.
-	if sys.engine != nil {
-		defer sys.engine.PauseBusy()()
-	}
+	defer sys.PauseBusy()()
 
 	for deadline := time.Now().Add(limit); !src.Ready() && time.Now().Before(deadline); {
 		time.Sleep(terminalPoll)

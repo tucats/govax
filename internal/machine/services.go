@@ -52,6 +52,9 @@ func (m *Machine) ConsoleReadByte() byte {
 		return 0
 	}
 
+	// Waiting for a key is no process's CPU time.
+	defer m.Engine.PauseBusy()()
+
 	if _, err := in.Read(buf[:]); err != nil {
 		return 0
 	}
@@ -62,10 +65,18 @@ func (m *Machine) ConsoleReadByte() byte {
 // ConsoleCommand is XFC$CONSOLE_CMD: has the console run cmd as a
 // command line (Hooks.ConsoleCommand). Returns 0 on success, 1 on any
 // error, or when there's no console to run it.
+//
+// The command is Go's work, not the image's instructions, so the
+// busy-time meter is paused over it and the image's process isn't
+// charged for it (docs/planning/PHASE-140 - process accounting.md,
+// decision 4). An image the command runs is a run of its own, which
+// the meter counts (cpu.Engine.PauseBusy).
 func (m *Machine) ConsoleCommand(cmdLine string) uint32 {
 	if m.Hooks.ConsoleCommand == nil {
 		return 1
 	}
+
+	defer m.Engine.PauseBusy()()
 
 	return m.Hooks.ConsoleCommand(cmdLine)
 }

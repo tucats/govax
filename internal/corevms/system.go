@@ -226,6 +226,10 @@ type System struct {
 	// in a System with no engine, which charges system time.
 	BusyTime func() uint64
 
+	// busyPause stops that meter over a host wait and returns what
+	// starts it again (PauseBusy); nil when the meter needs no pausing.
+	busyPause func() func()
+
 	// lastCharge is the busy time at which CPU time was last charged to
 	// the process the CPU held (showsys.go's accountTime), and
 	// chargedTime everything charged to any process since the boot: the

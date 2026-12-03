@@ -152,17 +152,29 @@ func TestPauseBusy(t *testing.T) {
 		t.Fatalf("busy time %d, want %d", got, ms(20))
 	}
 
-	// A pause that begins before a run and ends inside it.
+	// A run begun inside a pause runs unpaused (an image's console
+	// command, paused over, runs an image), and the pause holds again
+	// after it, wherever its resume is called.
+	e.BeginRun()
 	resume := e.PauseBusy()
+	c.advance(time.Second)
 
 	e.BeginRun()
-	c.advance(time.Second)
-	resume()
-	c.advance(5 * time.Millisecond)
+	c.advance(3 * time.Millisecond)
 	e.EndRun()
 
-	if got := e.BusyTime(); got != ms(25) {
-		t.Errorf("busy time %d after a pause across a run's start, want %d", got, ms(25))
+	c.advance(time.Second)
+
+	e.BeginRun()
+	c.advance(2 * time.Millisecond)
+	resume() // from inside the nested run: the outer run's pause ends
+	e.EndRun()
+
+	c.advance(5 * time.Millisecond) // the outer run, no longer paused
+	e.EndRun()
+
+	if got := e.BusyTime(); got != ms(30) {
+		t.Errorf("busy time %d after runs inside a pause, want %d", got, ms(30))
 	}
 
 	// A pause that outlives its run charges nothing after the run.
@@ -176,8 +188,12 @@ func TestPauseBusy(t *testing.T) {
 	resume()
 	c.advance(time.Second)
 
-	if got := e.BusyTime(); got != ms(30) {
-		t.Errorf("busy time %d after a pause across a run's end, want %d", got, ms(30))
+	if got := e.BusyTime(); got != ms(35) {
+		t.Errorf("busy time %d after a pause across a run's end, want %d", got, ms(35))
+	}
+
+	if e.busy.runs != 0 || e.busy.pauses != 0 || len(e.busy.outer) != 0 {
+		t.Errorf("left runs %d, pauses %d, outer %v; want none", e.busy.runs, e.busy.pauses, e.busy.outer)
 	}
 }
 

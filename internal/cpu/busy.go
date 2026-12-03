@@ -24,9 +24,15 @@ import "time"
 //     Outside a run it is stopped, so the time a command written in Go
 //     takes, and the time between commands, is no process's.
 //
-// Runs can nest (an image has the console run a command, which runs
-// another image), and so can pauses, so each is counted: the stopwatch
+// Runs can nest, and so can pauses, so each is counted: the stopwatch
 // runs while at least one run is open and no pause is.
+//
+// A pause belongs to the run it began in. An image may have the console
+// run a command, which is Go's work and so paused over, and that
+// command may be RUN, a run of its own inside the pause. So a run
+// begins unpaused, whatever pauses its caller has open: they are set
+// aside (outer) and come back when the run ends, and the pauses the run
+// opened itself end with it.
 
 // busyMeter is the engine's busy-time state.
 type busyMeter struct {
@@ -35,8 +41,14 @@ type busyMeter struct {
 	ticks uint64
 
 	// runs counts the runs open (BeginRun without its EndRun), and
-	// pauses the pauses open (PauseBusy without its resume).
+	// pauses the pauses open (PauseBusy without its resume) in the
+	// innermost of them, or outside any.
 	runs, pauses int
+
+	// outer holds the pauses that were open when each open run began,
+	// outermost run first: outer[i] is the count that comes back when
+	// run i+1 ends. len(outer) is runs.
+	outer []int
 
 	// total is the time the stopwatch showed when it last stopped, and
 	// since when it was last started, meaningful while it runs.
@@ -98,7 +110,10 @@ func (e *Engine) BusyTime() uint64 {
 // no stopwatch and nothing to do.
 func (e *Engine) beginBusy() {
 	if e.hardwareClock {
-		e.busy.change(func() { e.busy.runs++ })
+		e.busy.change(func() {
+			e.busy.outer = append(e.busy.outer, e.busy.pauses)
+			e.busy.runs, e.busy.pauses = e.busy.runs+1, 0
+		})
 	}
 }
 
@@ -107,7 +122,11 @@ func (e *Engine) beginBusy() {
 // mode the busy-time stopwatch stops when the outermost run ends.
 func (e *Engine) EndRun() {
 	if e.hardwareClock && e.busy.runs > 0 {
-		e.busy.change(func() { e.busy.runs-- })
+		e.busy.change(func() {
+			last := len(e.busy.outer) - 1
+			e.busy.runs, e.busy.pauses = e.busy.runs-1, e.busy.outer[last]
+			e.busy.outer = e.busy.outer[:last]
+		})
 	}
 }
 
@@ -120,11 +139,15 @@ func (e *Engine) EndRun() {
 // Pauses nest: the stopwatch starts again when the last one is over. A
 // pause outside a run is harmless, and so is one in quantum mode, where
 // waiting runs no instructions and so costs no busy time anyway. The
-// function returned does nothing the second time it is called.
+// function returned does nothing the second time it is called, nor
+// after the run the pause began in has ended.
 func (e *Engine) PauseBusy() func() {
 	if !e.hardwareClock {
 		return func() {}
 	}
+
+	// level is the run the pause begins in: 0 outside any.
+	level := e.busy.runs
 
 	e.busy.change(func() { e.busy.pauses++ })
 
@@ -137,7 +160,15 @@ func (e *Engine) PauseBusy() func() {
 
 		done = true
 
-		e.busy.change(func() { e.busy.pauses-- })
+		e.busy.change(func() {
+			switch {
+			case level == e.busy.runs:
+				e.busy.pauses--
+			case level < e.busy.runs:
+				// A run begun since set this pause aside.
+				e.busy.outer[level]--
+			}
+		})
 	}
 }
 

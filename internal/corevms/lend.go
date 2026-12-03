@@ -113,9 +113,7 @@ func (sys *System) LendCPU(env *Environment, over func() bool, deadline uint64) 
 // the time (pollQueueTimer), so a batch job held until a time that has
 // come starts while process 1 waits alone.
 func (sys *System) HostIdle(e *cpu.Engine, wait func()) {
-	if e != nil {
-		defer e.PauseBusy()()
-	}
+	defer sys.PauseBusy()()
 
 	start := time.Now()
 

@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/tucats/govax/internal/sched"
 )
@@ -74,10 +75,42 @@ func (sys *System) busyNow() uint64 {
 }
 
 // SetBusyTime makes meter the busy-time meter CPU time is charged from
-// (the console gives the engine's), starting from its reading now.
-func (sys *System) SetBusyTime(meter func() uint64) {
-	sys.BusyTime = meter
+// (the console gives the engine's, cpu.Engine.BusyTime), starting from
+// its reading now, and pause what stops it over a host wait
+// (cpu.Engine.PauseBusy), or nil for a meter that needs none.
+func (sys *System) SetBusyTime(meter func() uint64, pause func() func()) {
+	sys.BusyTime, sys.busyPause = meter, pause
 	sys.lastCharge = sys.busyNow()
+}
+
+// PauseBusy stops the busy-time meter while the host waits for, or works
+// on, something that isn't a process's instructions, so no process is
+// charged for it, and returns the function that starts the meter again:
+//
+//	defer sys.PauseBusy()()
+//
+// It is cpu.Engine.PauseBusy, for those with a System and no engine.
+func (sys *System) PauseBusy() func() {
+	if sys.busyPause == nil {
+		return func() {}
+	}
+
+	return sys.busyPause()
+}
+
+// unchargedReader is the terminal's input as the processes' shared
+// buffer reads it: a read of the host's input may wait for someone to
+// type, and that wait is no process's CPU time.
+type unchargedReader struct {
+	sys *System
+	src io.Reader
+}
+
+// Read reads from the input with the busy-time meter paused.
+func (r unchargedReader) Read(p []byte) (int, error) {
+	defer r.sys.PauseBusy()()
+
+	return r.src.Read(p)
 }
 
 // accountTime charges the busy time since the last charge to the process

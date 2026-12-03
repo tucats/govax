@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
 is done, and the author answered the three open questions the same day
-(decisions 4, 6, and 10) and approved the plan. Subtasks 1 and 2 are done; see
+(decisions 4, 6, and 10) and approved the plan. Subtasks 1 to 3 are done; see
 "Where things stand".
 
 ## Goal
@@ -197,7 +197,7 @@ One commit each, tested, then stop for review.
    resets removed. Find and fix A.3's 40 ms. Tests: `TestCPUTime` rewritten;
    CPU time at most elapsed time; process time plus null time equals uptime;
    a deleted process's time is not lost.
-3. **Pausing over host waits.** Each site in A.5 audited and paused, with a
+3. **Pausing over host waits** (done 2026-12-03). Each site in A.5 audited and paused, with a
    test per site that a wait of known length charges nothing (the host
    clock injected, no sleeping in tests). `XFC$CONSOLE_CMD` is paused over
    (decision 4).
@@ -277,15 +277,57 @@ One commit each, tested, then stop for review.
     `TestCPUTime` (rewritten, both with and without the scheduler),
     `TestNullTime`, `TestLoginRestartsAccounting`, `TestSystemLayout`'s
     zero line.
+- **2026-12-03, subtask 3.** Each of A.5's sites, looked at:
+  - *The scheduler's idling and `HostIdle`*: paused in subtask 2.
+  - *A terminal read that blocks in the host.* Every process reads the
+    terminal through one shared buffer (`System.terminalReader`), so the
+    buffer now fills through `unchargedReader`, whose `Read` pauses the
+    meter: one place for $QIO reads, RMS's $GET, LIB$GET_INPUT, and the
+    input shims, whether the scheduler is on or not. `XFC$CONSOLE_READ`
+    (`Machine.ConsoleReadByte`), which reads the input directly, pauses
+    too.
+  - *`XFC$CONSOLE_CMD`* (`Machine.ConsoleCommand`): paused over. The
+    command may be RUN, a run inside the pause, which showed the meter of
+    subtask 1 to be wrong: a pause held every run. Now a pause belongs to
+    the run it began in. `BeginRun` sets the open pauses aside
+    (`busyMeter.outer`) and starts unpaused; `EndRun` brings them back and
+    drops the ended run's own; a resume called late, or from inside a
+    nested run, finds its own level.
+  - *A subprocess's CLI.* Not in A.5, found here: a subprocess's DCL is
+    Go, run from its shim (`cliCommand`) inside the run that lends it the
+    CPU, so its commands, SPAWN/HOST and EDIT among them, were the
+    subprocess's busy time. The shim pauses while the interpreter has
+    its turn (`cli.run`); an image the CLI runs is called by the engine
+    after the shim returns, outside the pause.
+  - *SPAWN/HOST and EDIT's host editor*: DCL commands, so they run
+    outside a run (process 1), under `XFC$CONSOLE_CMD`'s pause, or under
+    the CLI shim's. Nothing of their own to pause.
+  - *The debugger's prompt and the interactive assembler's*: not inside
+    a run. A run that stops returns from the debugger's run loop, whose
+    `EndRun` is deferred, and the console reads the next command.
+  - `System.PauseBusy` is the engine's, for code with a System and no
+    engine (`SetBusyTime` now takes both). Tests, on clocks moved by hand:
+    `TestTerminalReadUncharged`, `TestIdleWaitsUncharged`
+    (`corevms/busypause_test.go`), `TestConsoleServicesUncharged`
+    (`machine/busypause_test.go`), `TestPauseBusy`'s nested runs; and
+    `TestSchedulerIdleUncharged`, on the host's clock, which fails with
+    `IdleUntil`'s pause taken out. The CLI shim's pause has no unit test:
+    by hand, a subprocess running `SPAWN/HOST sleep 2` and `LOGOUT/FULL`
+    reported CPU 0.00, elapsed 2.00 on the hardware clock. Subtask 7
+    makes that an end-to-end test.
+  - Left as it is: a process that waits with no timer, no terminal read,
+    and no host-timed wait (a lone $HIBER) is retried by the scheduler
+    without a sleep (`idle`'s `retryWaiters`), and those instructions are
+    its CPU time, on VMS none. Decision 9 covers it; subtask 7 measures it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done. Process 1 is no longer charged for the prompt's
-wait, for commands run in Go, or for the boot, in either mode, and the null
-process's time is kept (nothing shows it yet: subtask 5). Next is subtask
-3: the host waits inside a run that are not yet paused over (a terminal
-read that blocks in the host, the debugger's and the assembler's prompts,
-SPAWN/HOST, EDIT's host editor, `XFC$CONSOLE_CMD`).
+Subtasks 1 to 3 are done. No process is charged for the prompt's wait, a
+command run in Go, the boot, the scheduler's idling, a terminal read, or
+a host program, in either mode, and the null process's time is kept
+(nothing shows it yet: subtask 5). Next is subtask 4: several processes
+(the charge at a switch, subprocess CLIs and batch jobs, the CPU quota
+returned at deletion, the batch CPU limit).
 
 Open: why the boot's instructions tick a millisecond each on the quantum
-clock (see subtask 2's log).
+clock (subtask 2's log); what a lone $HIBER costs (subtask 3's log).

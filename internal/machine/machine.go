@@ -543,7 +543,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 		// CPU time is charged from the engine's busy time, which moves
 		// only while instructions run (docs/planning/PHASE-140 - process
 		// accounting.md).
-		sys.SetBusyTime(m.Engine.BusyTime)
+		sys.SetBusyTime(m.Engine.BusyTime, m.Engine.PauseBusy)
 
 		// With vax.process.scheduler on, the System is the engine's
 		// scheduling hook (docs/planning/PHASE-44.md); off, the engine has none

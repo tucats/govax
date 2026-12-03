@@ -169,9 +169,7 @@ func (sys *System) hostWait(e *cpu.Engine) (sched.Handle, bool) {
 		return 0, false
 	}
 
-	if e != nil {
-		defer e.PauseBusy()()
-	}
+	defer sys.PauseBusy()()
 
 	start := time.Now()
 	from := uint64(0)
