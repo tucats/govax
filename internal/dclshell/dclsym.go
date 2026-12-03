@@ -275,7 +275,7 @@ func (c *Interpreter) dclSymbolLine(line string, verbSymbol bool) (bool, error) 
 	}
 
 	if image, foreign := strings.CutPrefix(sym.value, "$"); foreign {
-		return true, c.runForeign(image, rest)
+		return true, c.runSystemImage(image, rest)
 	}
 
 	return true, c.dispatchParsed(sym.value+rest, false)

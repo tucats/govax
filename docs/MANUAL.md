@@ -2746,10 +2746,11 @@ MCR image [text]
 
 A symbol whose value starts with `$` is a foreign command: typing it runs
 the image, which reads the rest of the line with `LIB$GET_FOREIGN`. `MCR`
-does the same without a symbol, but parses the image's name with the
-default `SYS$SYSTEM:.EXE`, as VMS does: `MCR SYSGEN` runs
-`SYS$SYSTEM:SYSGEN.EXE`, not a `SYSGEN.EXE` in the default directory, and
-a name with its own device and directory (`MCR DUA1:[TOM]FOO`) keeps them.
+does the same without a symbol. Both parse the image's name with the
+default `SYS$SYSTEM:.EXE`, as VMS does: `MCR SYSGEN`, or `SG :== $SYSGEN`
+then `SG`, runs `SYS$SYSTEM:SYSGEN.EXE`, not a `SYSGEN.EXE` in the default
+directory, and a name with its own device and directory
+(`MCR DUA1:[TOM]FOO`, `$DUA1:[TOM]FOO`) keeps them.
 A directory without a device takes `SYS$SYSTEM`'s device, the rooted
 `SYS$SYSROOT`, so `MCR [TOM]FOO` looks below the system root. When there's
 no such file:
@@ -2760,8 +2761,8 @@ $ MCR NOSUCH
 -CLI-E-IMAGEFNF, image file not found _DUA0:[SYSTEM.][SYSEXE]NOSUCH.EXE;
 ```
 
-With no system volume there is no `SYS$SYSTEM`, and `MCR` finds the image
-as `RUN` does.
+With no system volume there is no `SYS$SYSTEM`, and the image is found as
+`RUN` finds it.
 
 ```text
 $ ECHO :== $DUA1:[TOOLS]ECHO.EXE

@@ -1,6 +1,7 @@
 1 MCR
 
-   Runs an image, as a foreign command does, with the rest of the line
+   Runs an image, as a foreign command does (its name parsed with the
+   same default, SYS$SYSTEM:.EXE), with the rest of the line
    as the text LIB$GET_FOREIGN returns.
 
    Format

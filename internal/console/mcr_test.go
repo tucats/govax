@@ -23,8 +23,8 @@ MSG:	.ASCID	/` + from + `/
 `
 }
 
-// TestMCRSystemDefault checks MCR's default file specification,
-// SYS$SYSTEM:.EXE: a bare name runs SYS$SYSTEM's image, not the default
+// TestMCRSystemDefault checks the default file specification of MCR's
+// image and a foreign command's, SYS$SYSTEM:.EXE: a bare name runs SYS$SYSTEM's image, not the default
 // directory's of the same name, which RUN runs; a name with its own
 // device and directory keeps them, and one with a directory alone gets
 // SYS$SYSTEM's rooted device; and a name SYS$SYSTEM
@@ -42,6 +42,7 @@ func TestMCRSystemDefault(t *testing.T) {
 	quietly(t, run,
 		"MACRO MCRT", "LINK MCRT",
 		"MACRO MCRS", "LINK MCRS/EXECUTABLE=SYS$SYSTEM:MCRT.EXE",
+		"MT :== $MCRT", "MTD :== $SYS$SYSDEVICE:[TEST]MCRT", "NS :== $NOSUCH",
 	)
 
 	for _, tc := range []struct{ command, want string }{
@@ -51,6 +52,8 @@ func TestMCRSystemDefault(t *testing.T) {
 		{"RUN MCRT", "TEST\n"},
 		{"MCR SYS$SYSDEVICE:[TEST]MCRT", "TEST\n"},
 		{"MCR SYS$SYSTEM:MCRT", "SYSTEM\n"},
+		{"MT", "SYSTEM\n"},
+		{"MTD", "TEST\n"},
 	} {
 		if got := run(tc.command); got != tc.want {
 			t.Errorf("%s printed %q, want %q", tc.command, got, tc.want)
@@ -65,6 +68,10 @@ func TestMCRSystemDefault(t *testing.T) {
 
 	if got != want {
 		t.Errorf("MCR NOSUCH printed:\n%s\nwant:\n%s", got, want)
+	}
+
+	if got := run("NS") + run("SHOW SYMBOL $STATUS"); got != want {
+		t.Errorf("NS (NOSUCH as a foreign command) printed:\n%s\nwant:\n%s", got, want)
 	}
 
 	// A directory with no device takes SYS$SYSTEM's device, the rooted

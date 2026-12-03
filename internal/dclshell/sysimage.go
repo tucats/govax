@@ -7,23 +7,26 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 )
 
-// mcrCommand is MCR image [text]: it runs the image as a foreign command
-// does, with text as what LIB$GET_FOREIGN returns, but the image's name
-// is parsed with the default file specification SYS$SYSTEM:.EXE
-// (rms.SystemImageDefault). "MCR SYSGEN" runs SYS$SYSTEM:SYSGEN.EXE, not
-// a SYSGEN.EXE in the default directory; a name with its own device or
-// directory ("MCR DUA1:[TOM]FOO") keeps them, and SYS$SYSTEM fills in
-// only what the name leaves out. When the file isn't there, DCL names the
-// image as typed and the file it looked for in SYS$SYSTEM (VMS 7.3:
-// testdata/mp/probe5, step 9):
+// runSystemImage is MCR image [text], and a foreign command (a symbol
+// whose value is "$image"): it runs the image with text as what
+// LIB$GET_FOREIGN returns (runForeign), but the image's name is parsed
+// with the default file specification SYS$SYSTEM:.EXE
+// (rms.SystemImageDefault), as VMS's DCL parses both. "MCR SYSGEN", or
+// SG :== $SYSGEN then SG, runs SYS$SYSTEM:SYSGEN.EXE, not a SYSGEN.EXE in
+// the default directory; a name with its own device and directory ("MCR
+// DUA1:[TOM]FOO") keeps them, and SYS$SYSTEM fills in only what the name
+// leaves out. When the file isn't there, DCL names the image as typed and
+// the file it looked for in SYS$SYSTEM (VMS 7.3: testdata/mp/probe5,
+// step 9):
 //
 //	%DCL-W-ACTIMAGE, error activating image P5INFO
 //	-CLI-E-IMAGEFNF, image file not found SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]P5INFO.EXE;
 //
 // A host path, and any name when there is no SYS$SYSTEM (govax with no
 // system volume), runs as RUN would run it, there being no system
-// directory to look in (a govax choice).
-func (c *Interpreter) mcrCommand(image, text string) error {
+// directory to look in (a govax choice). LIB$RUN_PROGRAM's image, whose
+// only default is the type .EXE, goes to runForeign directly.
+func (c *Interpreter) runSystemImage(image, text string) error {
 	spec := strings.Trim(strings.TrimSpace(image), `"`)
 
 	// MCR AUTHORIZE is govax's AUTHORIZE, in Go (authorize.go), which
@@ -48,7 +51,7 @@ func (c *Interpreter) mcrCommand(image, text string) error {
 	}
 
 	// No such file: the activation fails as RUN's does, without running
-	// anything, but MCR is still a command that runs an image, so a
+	// anything, but the command is still one that runs an image, so a
 	// procedure's next line isn't its data.
 	if err := c.leaveControlY(false); err != nil {
 		return err
