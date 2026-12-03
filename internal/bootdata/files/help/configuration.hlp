@@ -129,6 +129,15 @@
                                      ~/ is your home directory.
                                      Default ~/.govax/qman.json.
 
+       vax.queue.autostart           TRUE (the default) brings each
+                                     queue back, when govax starts the
+                                     queue manager, as the last session
+                                     left it: a queue that was started
+                                     is started again.  FALSE brings
+                                     every queue back stopped, as VMS's
+                                     come back after a reboot, for
+                                     SYSTARTUP_VMS.COM or you to start.
+
    The default volume
 
        When vax.default.volume.file is set, govax mounts that ODS-2

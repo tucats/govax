@@ -636,7 +636,10 @@ STARTUP.COM and before the login procedures, govax starts the manager if
 the database says it was running (Decision 4's lock permitting), as VMS
 starts it at boot. Every queue comes back **stopped**, as VMS's
 non-autostart queues do: the user decides which to start again (the
-review's answer 3), usually in SYSTARTUP_VMS.COM.
+review's answer 3), usually in SYSTARTUP_VMS.COM. *(Changed 2026-12-03, at the
+author's request: `vax.queue.autostart`, on by default, brings each
+queue back as the last session left it, a stopping queue stopped; set
+false, every queue comes back stopped, as described here.)*
 
 No queue exists until a user makes one. The seeded SYSTARTUP_VMS.COM
 (written once, the user's to edit) gains a commented block that, when
@@ -825,7 +828,9 @@ The answers (2026-11-16):
 1. JSON on the host, `vax.queue.file` (Decision 3).
 2. Yes: the first session to run the manager is the batch initiator;
    another only shows queues (Decision 4).
-3. Queues come back stopped; the user decides which to restart. No
+3. Queues come back stopped; the user decides which to restart
+   *(changed 2026-12-03: by default each comes back as it was left,
+   `vax.queue.autostart`; see Decision 11)*. No
    SYS$BATCH by default, provided the site's startup can create one if
    it doesn't exist (it can, with `F$GETQUI`, so the seeded
    SYSTARTUP_VMS.COM gets a commented block); otherwise one would have
@@ -1407,6 +1412,18 @@ queues is a future phase.
   DEVIATIONS.md: the Phase 98 entry's scope and database bullets, Phase
   95's login bullet. PLAN.md's row and section; CLAUDE.md. Phase 98 is
   done.
+- **2026-12-03** (after the phase, at the author's request) `vax.queue.autostart`:
+  the manager's start in a session (`jobqueue.Database.Recover`, through
+  `corevms.QueueManager.SetAutostart`, which `internal/machine` sets from
+  the key, on unless it is false) brings each queue back as the last
+  session left it, started or paused, a stopping queue stopped; off, every
+  queue stopped, as before. `TestRecoverAutostart`,
+  `TestResumeQueueManagerAutostart`, `TestQueueAutostartSetting`, and
+  `TestRun_endWithJobs` split in two (the key false, as VMS's reboot;
+  and its default, the queue back started and the /RESTART job running
+  again); HELP CONFIGURATION
+  KEYS, MANUAL.md (6.7 and the keys' table), the seeded
+  SYSTARTUP_VMS.COM's comment, and DEVIATIONS.md's Phase 98 entry.
 
 ## Where things stand
 

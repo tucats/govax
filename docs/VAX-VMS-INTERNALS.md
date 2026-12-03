@@ -3238,8 +3238,9 @@ package checks no access: that's `corevms`'s.
 session's, kept by the machine across the Systems INITIALIZE/MEMORY
 makes. It runs here only while this session holds the database's manager
 lock (`managerHere`, `startHere`); taking the lock recovers what the last
-holder left (`recoverQueues`: queues stopped, executing jobs requeued if
-`/RESTART`, else ended `QUERESET`). `queueops.go` and `jobops.go` are
+holder left (`recoverQueues`: queues as that holder left them, or all
+stopped, as VMS's come back after a reboot, with `vax.queue.autostart`
+false; executing jobs requeued if `/RESTART`, else ended `QUERESET`). `queueops.go` and `jobops.go` are
 the operations, each checking privileges through the privilege gate
 (7.14) and access through `internal/security`'s `CheckQueue` and
 `CheckJob`, in VMS's order, before changing the database; `$SNDJBC`

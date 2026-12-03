@@ -613,14 +613,22 @@ func (d *Database) Finish(entry int, status uint32, now time.Time) *Job {
 }
 
 // Recover is what a session starting the manager does with what the last
-// session left (Decision 11, held to the probe's reboot, A.4): every queue
-// stopped, as VMS's non-autostart queues come back, and EndRuns for the
-// jobs left executing. alive, if not nil, says which executing jobs still
-// have a process in the session starting the manager (one that stopped
-// and started it again): those are left running.
-func (d *Database) Recover(now time.Time, alive func(entry int) bool) (requeued, ended []*Job) {
+// session left (Decision 11, held to the probe's reboot, A.4): EndRuns
+// for the jobs left executing, and the queues' states. With autostart
+// (vax.queue.autostart, govax's default) each queue comes back as the
+// last session left it, started or paused, so a queue started once stays
+// started across sessions; one stopped stays stopped, and one whose
+// STOP/QUEUE/NEXT was waiting for its jobs is stopped, its jobs having
+// ended with the session. Without autostart every queue comes back
+// stopped, as VMS's non-autostart queues do after a reboot. alive, if not
+// nil, says which executing jobs still have a process in the session
+// starting the manager (one that stopped and started it again): those
+// are left running.
+func (d *Database) Recover(now time.Time, alive func(entry int) bool, autostart bool) (requeued, ended []*Job) {
 	for _, q := range d.Queues {
-		q.State = QueueStopped
+		if !autostart || q.State == QueueStopping {
+			q.State = QueueStopped
+		}
 	}
 
 	return d.EndRuns(now, alive)

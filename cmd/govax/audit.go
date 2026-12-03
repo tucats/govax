@@ -65,8 +65,10 @@ var configKeys = func() []settings.Key {
 		{Name: "vax.authorization.file"},
 		{Name: "vax.default.user"},
 
-		// The queue database (docs/planning/PHASE-98 - batch queues.md).
+		// The queue database (docs/planning/PHASE-98 - batch queues.md),
+		// and whether its queues come back started (internal/machine).
 		{Name: "vax.queue.file"},
+		{Name: "vax.queue.autostart", Kind: settings.Bool},
 
 		{Name: "vax.default.volume.file"},
 		{Name: "vax.default.volume.label"},

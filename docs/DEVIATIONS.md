@@ -2070,6 +2070,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     else ended with JBC$_QUERESET, as the VAX's reboot left them; govax asks first at a terminal. A restart begins with
     the file its run stopped in (unconfirmed: the probe's restarted jobs had one file each). SET RESTART_VALUE outside
     a batch job does nothing, and /RETAIN=UNTIL lets a job go at its time (both unconfirmed).
+  - **Queues come back as they were left** (`vax.queue.autostart`, on by default; the author, 2026-12-03): when a
+    session starts the manager, a queue the last session left started or paused comes back so, where VMS's
+    non-autostart queues all came back stopped after the probe's reboot; one that was stopping is stopped. With the
+    key false every queue comes back stopped, as on VMS.
   - **A job's status in SHOW QUEUE and /NOTIFY** is $GETMSG's text of it, unformatted: a DCL utility's status shows
     its shared message's `!AS` (`%COPY-E-SEARCHFAIL, error searching for !AS`), as VMS's job controller, having no
     arguments to give, is taken to show it (unconfirmed: the probe's jobs ended with system, RMS, and JBC statuses).

@@ -877,7 +877,7 @@ func TestRecover(t *testing.T) {
 	_, _ = d.DeleteJob(deleted.Entry, "", t0)
 	held := submit(t, d, testJob("HELD", "BAT98_A"), true)
 
-	requeued, ended := d.Recover(t0.Add(time.Hour), nil)
+	requeued, ended := d.Recover(t0.Add(time.Hour), nil, false)
 
 	if q := d.Queue("BAT98_A"); q.State != QueueStopped {
 		t.Errorf("queue %s", q.State)
@@ -901,6 +901,40 @@ func TestRecover(t *testing.T) {
 	}
 }
 
+// TestRecoverAutostart: with vax.queue.autostart, a new session's start
+// leaves each queue as the last session left it, but a STOP/QUEUE/NEXT
+// that was waiting for its job, whose job has ended with the session, is
+// stopped; the jobs are recovered as without it.
+func TestRecoverAutostart(t *testing.T) {
+	want := map[QueueState]QueueState{
+		QueueStopped:  QueueStopped,
+		QueueStarted:  QueueStarted,
+		QueuePaused:   QueuePaused,
+		QueueStopping: QueueStopped,
+	}
+
+	for state, put := range queueStates {
+		d := New()
+		if _, _, err := d.CreateQueue("Q", nil); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := put(d); err != nil {
+			t.Fatalf("%s: %v", state, err)
+		}
+
+		_, ended := d.Recover(t0.Add(time.Hour), nil, true)
+
+		if got := d.Queue("Q").State; got != want[state] {
+			t.Errorf("a queue left %s came back %s, want %s", state, got, want[state])
+		}
+
+		if d.Executing("Q") != 0 || (state == QueueStopping) != (len(ended) == 1) {
+			t.Errorf("%s: ended %v, %d executing", state, ended, d.Executing("Q"))
+		}
+	}
+}
+
 // TestRecoverSparesLiveJobs: a session that stops and starts its manager
 // again recovers only the jobs whose processes are gone; one still
 // running here goes on, and its queue is stopped like the rest.
@@ -917,7 +951,7 @@ func TestRecoverSparesLiveJobs(t *testing.T) {
 		}
 	}
 
-	_, ended := d.Recover(t0, func(entry int) bool { return entry == live.Entry })
+	_, ended := d.Recover(t0, func(entry int) bool { return entry == live.Entry }, false)
 
 	if live.Status != JobExecuting || len(ended) != 1 || ended[0] != gone {
 		t.Errorf("live %s, ended %v", live.Status, ended)

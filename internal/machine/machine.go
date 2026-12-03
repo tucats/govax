@@ -470,6 +470,8 @@ func (m *Machine) newRTL() *corevms.Environment {
 		m.queues = corevms.NewQueueManager(m.QueueFile)
 	}
 
+	m.queues.SetAutostart(queueAutostart())
+
 	sys.SetQueueManager(m.queues)
 
 	// A manager this session already runs had its jobs' processes in the
@@ -705,4 +707,15 @@ func allocPhysMemory(bytes uint32) uint32 {
 	}
 
 	return aligned
+}
+
+// queueAutostart is vax.queue.autostart: whether the queue manager's start
+// in a session brings each queue back as the last session left it. It is
+// on unless the key is set false.
+func queueAutostart() bool {
+	if !settings.Exists(corevms.QueueAutostartSetting) {
+		return true
+	}
+
+	return settings.GetBool(corevms.QueueAutostartSetting)
 }

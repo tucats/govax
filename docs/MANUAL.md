@@ -748,6 +748,7 @@ for one run.
 | `vax.default.volume.directory` | The default directory, which is created in a new container. When this key is set, the directory is also the SYSTEM account's home directory, in place of `SYS$SYSROOT:[SYSMGR]`. | `[WORK]` |
 | `vax.authorization.file` | The authorization file, which is the govax equivalent of SYSUAF. It is a JSON host file of accounts and identifiers. govax creates it, with the SYSTEM and DEFAULT accounts, the first time it starts. A leading `~/` stands for your home directory. | `~/.govax/sysuaf.json` |
 | `vax.queue.file` | The queue database, a JSON host file that holds the batch queues and their jobs. govax creates it when the first queue is created. If the file exists but govax can't read it, govax stops at startup. A leading `~/` stands for your home directory. | `~/.govax/qman.json` |
+| `vax.queue.autostart` | When govax starts the queue manager in a session, `true` brings each queue back as the last session left it (a started queue is started again); `false` brings every queue back stopped, as VMS's queues come back after a reboot. | `true` |
 
 If the default volume can't be used, govax reports the reason
 (`%MOUNT-W-NODEFAULT`) and starts without it. A container that can't be
@@ -3703,7 +3704,11 @@ processes. In govax they are Go code within the session, which is why
 
 You create a queue once with `INITIALIZE/QUEUE/BATCH` (which requires
 OPER) and start it with `START/QUEUE`, or with the `/START` qualifier
-when you create it. A site normally starts the queue manager and its
+when you create it. When the queue manager starts in the next session,
+each queue comes back as you left it: a queue that was started is
+started again, and one that you stopped stays stopped. To have every
+queue come back stopped instead, as VMS's queues come back after a
+reboot, set `vax.queue.autostart` to false; a site then starts its
 queues in SYSTARTUP_VMS.COM. The supplied version of that file contains
 a commented-out block for this purpose, which starts the queue manager
 and creates and starts `SYS$BATCH`, the default queue for `SUBMIT`.
@@ -3816,7 +3821,8 @@ End them and exit? (Y or N) [N]: Y
 ```
 
 A job that was submitted with `/RESTART` is returned to its queue and
-runs again when the next session starts the queue. Any other job ends
+runs again when its queue starts in the next session (at once, if the
+queue comes back started). Any other job ends
 with `%JBC-F-QUERESET`. A restarted job begins again with the procedure
 file that it was running. In the restarted job, `$RESTART` is true and
 `BATCH$RESTART` is the last value that the job set with `SET

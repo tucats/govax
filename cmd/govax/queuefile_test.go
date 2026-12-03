@@ -84,9 +84,64 @@ func TestRun_queueFile(t *testing.T) {
 // no terminal to ask at, says so and ends them as a VMS system's stop
 // does: a /RESTART job requeued as a restart, any other ended with
 // JBC$_QUERESET (docs/planning/PHASE-98 - batch queues.md, Decision 11).
-// The next session starts the manager by itself and finds its queue
-// stopped and the requeued job waiting.
+// The next session starts the manager by itself and, with
+// vax.queue.autostart false, finds its queue stopped and the requeued job
+// waiting, as VMS's reboot left them.
 func TestRun_endWithJobs(t *testing.T) {
+	endWithJobs(t)
+	setConfig(t, "vax.queue.autostart", "false")
+
+	out, err := session(t, "SHOW QUEUE/ALL SYS$BATCH\nEXIT\n")
+	if err != nil {
+		t.Fatalf("run: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{
+		"Batch queue SYS$BATCH, stopped, on GOVAX::",
+		"AGAIN           SYSTEM               Pending",
+		"ONCE            SYSTEM               Retained on error",
+		"%JBC-F-QUERESET",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the next session: no %q in:\n%s", want, out)
+		}
+	}
+
+	if strings.Contains(out, "JOBSEXECUTING") {
+		t.Errorf("the next session ended with jobs executing:\n%s", out)
+	}
+}
+
+// TestRun_endWithJobsAutostart: the same, with vax.queue.autostart at its
+// default: the next session finds its queue started, as the last left it,
+// and the requeued job running again, which that session's end requeues
+// once more.
+func TestRun_endWithJobsAutostart(t *testing.T) {
+	endWithJobs(t)
+
+	out, err := session(t, "WAIT 0:0:0.5\nSHOW QUEUE/ALL SYS$BATCH\nEXIT\n")
+	if err != nil {
+		t.Fatalf("run: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{
+		"Batch queue SYS$BATCH, available, on GOVAX::",
+		"AGAIN           SYSTEM               Executing",
+		"ONCE            SYSTEM               Retained on error",
+		"%VAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the next session: no %q in:\n%s", want, out)
+		}
+	}
+}
+
+// endWithJobs is the first session of TestRun_endWithJobs and its twin:
+// SYS$BATCH made and started, two jobs submitted (AGAIN /RESTART, ONCE
+// /RETAIN=ERROR), and the session ended while both run.
+func endWithJobs(t *testing.T) {
+	t.Helper()
+
 	dir := t.TempDir()
 	withAuthorizationFile(t, filepath.Join(dir, "sysuaf.json"))
 	withSystemVolume(t, systemFlags{file: filepath.Join(dir, "govax-system.dsk")})
@@ -119,25 +174,5 @@ func TestRun_endWithJobs(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)
 		}
-	}
-
-	out, err = session(t, "SHOW QUEUE/ALL SYS$BATCH\nEXIT\n")
-	if err != nil {
-		t.Fatalf("run: %v\n%s", err, out)
-	}
-
-	for _, want := range []string{
-		"Batch queue SYS$BATCH, stopped, on GOVAX::",
-		"AGAIN           SYSTEM               Pending",
-		"ONCE            SYSTEM               Retained on error",
-		"%JBC-F-QUERESET",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("the next session: no %q in:\n%s", want, out)
-		}
-	}
-
-	if strings.Contains(out, "JOBSEXECUTING") {
-		t.Errorf("the next session ended with jobs executing:\n%s", out)
 	}
 }

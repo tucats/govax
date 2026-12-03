@@ -40,6 +40,42 @@ type QueueManager struct {
 	// next is the database's next /AFTER time, in VMS time, 0 for none,
 	// as the job controller last saw it (batch.go's noteNext).
 	next uint64
+
+	// autostart is vax.queue.autostart (SetAutostart): when the manager
+	// starts in a session, each queue comes back as the last session left
+	// it, rather than stopped (recoverQueues).
+	autostart bool
+}
+
+// QueueAutostartSetting is the configuration key that brings each queue
+// back, when a session starts the queue manager, as the last session left
+// it: on unless set false. The machine reads it (SetAutostart).
+const QueueAutostartSetting = "vax.queue.autostart"
+
+// SetAutostart sets whether a session's start of the manager brings each
+// queue back as the last session left it (on) or stopped (off, as VMS's
+// queues come back after a reboot unless SYSTARTUP_VMS.COM starts them).
+func (m *QueueManager) SetAutostart(on bool) {
+	if m == nil {
+		return
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.autostart = on
+}
+
+// Autostart reports SetAutostart's setting.
+func (m *QueueManager) Autostart() bool {
+	if m == nil {
+		return false
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return m.autostart
 }
 
 // NewQueueManager returns the manager of the queue database at path, a
@@ -123,16 +159,19 @@ func (sys *System) startHere() (uint32, error) {
 }
 
 // recoverQueues is the manager's start in a session (Decision 11, held to
-// the probe's reboot): every queue stopped, and every job the database
-// says is executing, but that has no process in this System, ended as a
-// system's stop ends it (jobqueue's Recover): requeued if /RESTART (or
-// STOP/QUEUE/REQUEUE had asked), else ended with JBC$_QUERESET. VMS's
-// manager says nothing of it at boot, and neither does govax's.
+// the probe's reboot): each queue as the last session left it with
+// autostart (vax.queue.autostart), else stopped; and every job the
+// database says is executing, but that has no process in this System,
+// ended as a system's stop ends it (jobqueue's Recover): requeued if
+// /RESTART (or STOP/QUEUE/REQUEUE had asked), else ended with
+// JBC$_QUERESET. VMS's manager says nothing of it at boot, and neither
+// does govax's.
 func (sys *System) recoverQueues() error {
 	now := goTime(sys.now())
+	autostart := sys.queues.Autostart()
 
 	return sys.updateJobs(func(d *jobqueue.Database) error {
-		d.Recover(now, func(entry int) bool { return sys.batch[entry] != nil })
+		d.Recover(now, func(entry int) bool { return sys.batch[entry] != nil }, autostart)
 
 		return nil
 	})
