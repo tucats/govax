@@ -227,8 +227,9 @@ this is the map.
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`
 (`vax.hardware.clock`, `vax.quantum`, `vax.default.volume.*`, `vax.sysgen.*`,
-`vax.library`, ...). Every key read must be in `cmd/govax/main.go`'s
-`validConfigs` and documented under `HELP CONFIGURATION KEYS`
+`vax.library`, ...). Every key read must be in `cmd/govax/audit.go`'s
+`configKeys`, with its kind (and a validator where the reader parses the
+value), and documented under `HELP CONFIGURATION KEYS`
 (`internal/bootdata/files/help/configuration.hlp`; `TestConfigKeysHaveHelp`).
 
 ## Bug-fixing policy while porting
