@@ -1765,7 +1765,8 @@ takes no file.
 
 ```text
 DIRECTORY [file-spec[,...]]   (or file-spec+file-spec)
-    /SIZE[=USED|ALLOCATION|ALL]  /DATE  /OWNER  /PROTECTION  /SECURITY  /ACL
+    /SIZE[=USED|ALLOCATION|ALL]  /DATE[=(keyword[,...])]  /OWNER  /PROTECTION
+    /SECURITY  /ACL
     /FILE  /FULL  /TOTAL  /VERSIONS=n  /[NO]HEADING  /[NO]TRAILING  /OUTPUT[=file]
 ```
 
@@ -1777,6 +1778,22 @@ and `%` work in every field, and `[...]` searches a directory tree.
 with the reason in place of its details. `SHOW SECURITY file` shows the
 same profile in VMS's report form (`SHOW ACL file`, its older form, the
 list alone).
+
+`/DATE` shows the creation date; `/DATE=` names others, each a column:
+CREATED, MODIFIED, EXPIRED, BACKUP, EFFECTIVE, RECORDING, or ALL (the
+six). However a list orders them, the columns come in that order. A date
+never set shows as `<None specified>`, a backup never made as
+`<No backup recorded>`:
+
+```text
+$ DIRECTORY/DATE=(CREATED,EXPIRED) A.TXT
+
+Directory DUA0:[WORK]
+
+A.TXT;1               3-DEC-2026 11:40:54.45   <None specified>
+
+Total of 1 file.
+```
 
 A list of specs is listed in order, as on VMS. Each spec takes the
 device and directory of the one before it unless it gives its own (`[]`

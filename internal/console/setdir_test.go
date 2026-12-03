@@ -1,6 +1,7 @@
 package console
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -130,5 +131,67 @@ func TestHeaderChangesRevise(t *testing.T) {
 		if got := revised(step.file); got != step.want {
 			t.Errorf("after %q, %s's revision count %s, want %s", step.line, step.file, got, step.want)
 		}
+	}
+}
+
+// TestDirectoryDates: DIRECTORY/DATE's keywords, each date a column in
+// CREATED, MODIFIED, EXPIRED, BACKUP, EFFECTIVE, RECORDING order however
+// they are given, a date never set "<None specified>" and a backup never
+// made "<No backup recorded>", with /SIZE before and /OWNER after, and
+// another keyword IVKEYW, as VMS 7.1's (testdata/sel139's round 2, W01
+// to W11).
+func TestDirectoryDates(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[000000]A.TXT"}, rms.TextRecords, [][]byte{[]byte("x")}); err != nil {
+		t.Fatal(err)
+	}
+
+	run := func(line string) (string, error) {
+		t.Helper()
+		buf.Reset()
+
+		err := d.Dispatch(line)
+
+		return buf.String(), err
+	}
+
+	if _, err := run("SET FILE/EXPIRATION_DATE=1-JAN-1990 DUA0:[000000]A.TXT"); err != nil {
+		t.Fatal(err)
+	}
+
+	date := `[1-3]?\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`
+	cases := []struct{ qual, want string }{
+		{"/DATE", `^A\.TXT;1 {15}` + date + `\n$`},
+		{"/DATE=MODIFIED", `^A\.TXT;1 {15}` + date + `\n$`},
+		{"/DATE=EXP", `^A\.TXT;1 {15}1-JAN-1990 00:00:00\.00\n$`},
+		{"/DATE=BACKUP", `^A\.TXT;1 {15}<No backup recorded>\n$`},
+		{"/DATE=EFFECTIVE", `^A\.TXT;1 {15}<None specified>\n$`},
+		{"/DATE=(MODIFIED,CREATED)", `^A\.TXT;1 {15}` + date + `   ` + date + `\n$`},
+		{"/DATE=ALL/OWNER/SIZE", `^A\.TXT;1 +1   ` + date + `   ` + date + `   1-JAN-1990 00:00:00\.00   <No backup recorded>   <None specified>   <None specified>  \[[A-Z0-9,]+\] *\n$`},
+	}
+
+	for _, tc := range cases {
+		out, err := run("DIRECTORY/NOTRAILING" + tc.qual + " DUA0:[000000]A.TXT")
+		_, got, _ := strings.Cut(out, "\n\nA.TXT")
+		got = "A.TXT" + got
+
+		if err != nil {
+			t.Errorf("DIRECTORY%s: %v", tc.qual, err)
+
+			continue
+		}
+
+		if !regexp.MustCompile(tc.want).MatchString(got) {
+			t.Errorf("DIRECTORY%s:\n got %q\nwant %s", tc.qual, got, tc.want)
+		}
+	}
+
+	if _, err := run("DIRECTORY/DATE=GARBAGE DUA0:[000000]A.TXT"); !hasStatus(err, vmserrors.CLI_IVKEYW) {
+		t.Errorf("/DATE=GARBAGE: %v, want IVKEYW", err)
 	}
 }

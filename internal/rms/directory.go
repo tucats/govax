@@ -46,6 +46,10 @@ type DirectoryOptions struct {
 	Size bool
 	Date bool
 
+	// Dates are /DATE's columns, in their order (DateColumns); with Date
+	// and none, the creation date alone.
+	Dates []DateColumn
+
 	// Owner and Protection (docs/planning/PHASE-34.md) add each file's owner UIC
 	// and protection, as VMS's DIRECTORY/OWNER and /PROTECTION do; /FULL
 	// shows both.
@@ -534,7 +538,14 @@ func writeColumnsEntry(b *strings.Builder, name string, m filespec.Match, a File
 	}
 
 	if cols.Date {
-		fmt.Fprintf(b, "  %s", directoryTime(a.Created))
+		dates := cols.Dates
+		if len(dates) == 0 {
+			dates = []DateColumn{DateColumnCreated}
+		}
+
+		for _, d := range dates {
+			fmt.Fprintf(b, "  %s", dateColumnText(d, a))
+		}
 	}
 
 	if cols.Owner {
@@ -1000,4 +1011,100 @@ func directoryProtection(mask uint16) string {
 	}
 
 	return "(" + strings.Join(parts, ",") + ")"
+}
+
+// DateColumn is one of DIRECTORY/DATE's columns.
+type DateColumn int
+
+// DIRECTORY/DATE's columns, in the order VMS 7.1 showed them
+// (testdata/sel139's round 2, W06; docs/planning/PHASE-139 - file
+// selection qualifiers.md, C.4).
+const (
+	DateColumnCreated DateColumn = iota
+	DateColumnModified
+	DateColumnExpired
+	DateColumnBackup
+	DateColumnEffective
+	DateColumnRecording
+)
+
+// DateColumnNames are /DATE's keywords, each a column; ALL is every one.
+var DateColumnNames = []string{"CREATED", "MODIFIED", "EXPIRED", "BACKUP", "EFFECTIVE", "RECORDING"}
+
+// DateColumns are the columns /DATE's keywords name, in the order VMS
+// shows them whatever the order given; ok is false, with the word, for a
+// keyword that isn't one (an abbreviation is one, a word longer than its
+// name isn't: round 2's M20).
+func DateColumns(words []string) (cols []DateColumn, bad string, ok bool) {
+	want := map[DateColumn]bool{}
+
+	for _, w := range words {
+		w = strings.ToUpper(strings.TrimSpace(w))
+		if w == "" {
+			continue
+		}
+
+		if strings.HasPrefix("ALL", w) {
+			for c := range DateColumnNames {
+				want[DateColumn(c)] = true
+			}
+
+			continue
+		}
+
+		found := -1
+
+		for c, name := range DateColumnNames {
+			if strings.HasPrefix(name, w) {
+				if found >= 0 {
+					return nil, w, false
+				}
+
+				found = c
+			}
+		}
+
+		if found < 0 {
+			return nil, w, false
+		}
+
+		want[DateColumn(found)] = true
+	}
+
+	for c := range DateColumnNames {
+		if want[DateColumn(c)] {
+			cols = append(cols, DateColumn(c))
+		}
+	}
+
+	return cols, "", true
+}
+
+// dateColumnText is one date column's text: the date, or for one never
+// set "<None specified>" ("<No backup recorded>" for the backup date),
+// where a date's leading blank would be (W06's alignment). Effective and
+// recording dates are never set on govax's volumes.
+func dateColumnText(d DateColumn, a FileAttributes) string {
+	var t uint64
+
+	switch d {
+	case DateColumnCreated:
+		t = a.Created
+	case DateColumnModified:
+		t = a.Revised
+	case DateColumnExpired:
+		t = a.Expires
+	case DateColumnBackup:
+		if a.Backup == 0 {
+			return " <No backup recorded>"
+		}
+
+		t = a.Backup
+	}
+
+	if t == 0 {
+		return " <None specified>"
+	}
+
+	return directoryTime(t)
 }

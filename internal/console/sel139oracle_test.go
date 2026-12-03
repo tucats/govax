@@ -102,8 +102,6 @@ func sel139Cases(log string) map[string][]string {
 // case to VMS's, and these to still differing, so that one govax comes to
 // answer rightly is taken off the list.
 var sel139Known = map[string]string{
-	// DIRECTORY/DATE takes no keyword in govax (DEVIATIONS.md).
-	"D68": "DIRECTORY/DATE=MODIFIED",
 	// COPY of several files to one output with an absolute /SINCE: VMS
 	// 7.1 made an output each, where round 2's /SINCE=YESTERDAY
 	// concatenated (docs/planning/PHASE-139 - file selection

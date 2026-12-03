@@ -624,7 +624,7 @@ func (d *Dispatcher) bindGrammar() {
 			Full: r.Present("FULL"),
 			File: r.Present("FILE"),
 			Size: r.Present("SIZE") && !r.Defaulted("SIZE"),
-			Date: r.Present("DATE"),
+			Date: r.Present("DATE") && !r.Defaulted("DATE"),
 
 			Owner:      r.Present("OWNER"),
 			Protection: r.Present("PROTECTION"),
@@ -634,6 +634,17 @@ func (d *Dispatcher) bindGrammar() {
 			NoHeading:  r.Negated("HEADING"),
 			NoTrailing: r.Negated("TRAILING"),
 			Total:      r.Present("TOTAL") && !r.Negated("TOTAL"),
+		}
+
+		// /DATE's keywords: the dates shown, each a column (VMS 7.1's,
+		// testdata/sel139's round 2, W01 to W11).
+		if opts.Date {
+			dates, bad, ok := rms.DateColumns(nonEmpty(r.List("DATE")))
+			if !ok {
+				return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, bad)
+			}
+
+			opts.Dates = dates
 		}
 
 		if opts.Size {

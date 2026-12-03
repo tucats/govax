@@ -2334,7 +2334,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     every change to a header revises the file, once per command, on govax
     too.)*
   - **DIRECTORY/DATE's keywords.** `/DATE=MODIFIED` and `/DATE=ALL` (D68, and the probe's
-    listing of its files) are VMS's; govax's DIRECTORY/DATE takes no value (NOVALU).
+    listing of its files) are VMS's; govax's DIRECTORY/DATE takes no value (NOVALU). *(Resolved in
+    Phase 139's subtask 14f from round 2 (C.4): `/DATE` takes VMS's six keywords, ALL, and a list.)*
   - Not deviations, listed for the record: SEARCH, APPEND, and SET DIRECTORY (E01 to E14,
     K16 to K18) await Phase 139's subtasks 10 to 12; F$FILE_ATTRIBUTES's VERLIMIT, which govax
     has and VMS 7.1 hasn't (E10 to E14); SHOW PROCESS/PRIVILEGES, each system's own (U08); and

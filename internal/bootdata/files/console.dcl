@@ -595,7 +595,11 @@ grammar console
         qualifier   file/id=903
         qualifier   size/id=904                 -
                     /type=$string/default=USED
-        qualifier   date/id=905
+        ! /DATE[=(keyword[,...])]: which dates are shown, CREATED alone by
+        ! default (docs/planning/PHASE-139 - file selection qualifiers.md,
+        ! C.4).
+        qualifier   date/id=905                 -
+                    /type=$string/list/default=""
         qualifier   owner/id=906
         qualifier   protection/id=907
         qualifier   versions/id=908             -

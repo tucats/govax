@@ -434,7 +434,7 @@ taken in 9a.
       2026-12-03).
     - **14e** every header change revises a file (C.3) (done
       2026-12-03).
-    - **14f** DIRECTORY/DATE's keywords (C.4).
+    - **14f** DIRECTORY/DATE's keywords (C.4). (done 2026-12-03)
     - **14g** DCL's matching of qualifiers and verbs by four letters
       (C.2).
     - **14h** round 2's oracle test, with DCL's bit-field assignment
@@ -905,6 +905,16 @@ taken in 9a.
   each volume's own). Tests: `TestHeaderChangesRevise` (console).
   DEVIATIONS.md's entry marked.
 
+- **2026-12-03:** Subtask 14f. DIRECTORY's `/DATE` takes a keyword list
+  (`console.dcl`), `rms.DateColumns` reading it: CREATED (the default),
+  MODIFIED, EXPIRED, BACKUP, EFFECTIVE, RECORDING, ALL; each date a
+  column (`DirectoryOptions.Dates`), in that order however given, three
+  blanks between, `<None specified>` and `<No backup recorded>` for dates
+  never set (C.4); another word IVKEYW. `/DATE` absent but defaulted no
+  longer counts as given. The oracle: D68 now answers as VMS's. Tests:
+  `TestDirectoryDates` (console). HELP DIRECTORY, MANUAL.md's DIRECTORY,
+  DEVIATIONS.md's entry marked.
+
 ## Where things stand
 
 Done. Left, for later phases or a probe round (round 2,
@@ -915,8 +925,8 @@ it awaits the VAX):
   into one output, `+`, and its separate outputs under a selection
   qualifier, not understood); DCL's matching of a qualifier by its first
   characters (VMS took SET FILE/EXPIRED as /EXPIRATION_DATE); whether
-  every header change revises a file (VMS's SET FILE/OWNER_UIC did);
-  DIRECTORY/DATE's keywords. `sel139Known` lists the probe's cases they
+  every header change revises a file (VMS's SET FILE/OWNER_UIC did).
+  `sel139Known` lists the probe's cases they
   account for.
 - Unconfirmed against VMS (each said where it is made): the success
   statuses' inhibit bit but DELETE's and COPY's; `/CREATED` alone (taken

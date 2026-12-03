@@ -63,7 +63,13 @@
 
 /DATE
 
-   Shows each file's creation date.
+      /DATE[=(keyword[,...])]
+
+   Shows each file's creation date, or the dates the keywords name, each
+   a column: CREATED (the default), MODIFIED, EXPIRED, BACKUP, EFFECTIVE,
+   RECORDING, or ALL (all six).  The columns come in that order however
+   the keywords are given.  A date never set is shown as <None
+   specified>, and a backup never made as <No backup recorded>.
 
 /EXCLUDE
 
