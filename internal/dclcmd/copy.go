@@ -95,6 +95,24 @@ var (
 //     CLI_BADFILESPEC, matching Context.Type/Context.Delete/Context.
 //     Directory's own catch-all bucket.
 func (c *Context) Copy(sourceText string, sourceHost bool, destText string, destHost bool, opts rms.CopyOptions) error {
+	return c.CopySelected(sourceText, sourceHost, destText, destHost, opts, SelectionQualifiers{})
+}
+
+// CopySelected is Copy of the input files the file selection qualifiers,
+// sel, choose (a host input tested by its modification time and the
+// process's UIC: rms.HostSelectFile). An input with none selected is
+// SEARCHFAIL, as one with nothing found is, and a host input not
+// selected is one not found (unconfirmed: docs/planning/PHASE-139 - file
+// selection qualifiers.md's probe). A time or UIC sel can't read ends
+// the command before any file is looked for.
+func (c *Context) CopySelected(sourceText string, sourceHost bool, destText string, destHost bool, opts rms.CopyOptions, sel SelectionQualifiers) error {
+	selection, err := c.FileSelection(sel)
+	if err != nil {
+		return err
+	}
+
+	opts.Selection = selection
+
 	// /PROTECTION's code, checked before anything is copied: a category
 	// that isn't S, O, G, or W is DCL's IVKEYW, other bad letters
 	// COPY-F-SYNTAX.

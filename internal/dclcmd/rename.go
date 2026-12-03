@@ -46,7 +46,21 @@ var (
 // comment). log is /LOG; newVersion is /NEW_VERSION, on unless
 // /NONEW_VERSION.
 func (c *Context) Rename(inputs []string, output string, log, newVersion bool) error {
-	results := c.ContainerSession.Rename(inputs, output, rms.RenameOptions{NewVersion: newVersion})
+	return c.RenameSelected(inputs, output, log, newVersion, SelectionQualifiers{})
+}
+
+// RenameSelected is Rename of the input files the file selection
+// qualifiers, sel, choose; an input with none selected is SEARCHFAIL over
+// RMS$_FNF, as one with nothing found is (unconfirmed:
+// docs/planning/PHASE-139 - file selection qualifiers.md's probe). A time
+// or UIC sel can't read ends the command before any file is renamed.
+func (c *Context) RenameSelected(inputs []string, output string, log, newVersion bool, sel SelectionQualifiers) error {
+	selection, err := c.FileSelection(sel)
+	if err != nil {
+		return err
+	}
+
+	results := c.ContainerSession.Rename(inputs, output, rms.RenameOptions{NewVersion: newVersion, Selection: selection})
 
 	var failure string
 

@@ -114,6 +114,12 @@ import (
 // dispatch.go reads r.Present("VFC") only to note in its own comment why
 // it's discarded, not to populate any field here.
 type CopyOptions struct {
+	// Selection is the file selection qualifiers (/EXCLUDE, /BY_OWNER,
+	// /SINCE, /BEFORE, and the date kind): which of the input's files are
+	// copied. Nothing selected is the *NotFoundError of nothing found; a
+	// host input not selected is a host file not found (hostSelected).
+	Selection FileSelection
+
 	// Binary requests a raw, byte-for-byte copy to or from the host (an
 	// Undefined-format destination file on a volume, or the source's
 	// exact on-disk bytes verbatim on a host destination) instead of the
@@ -419,6 +425,8 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 		return nil, fmt.Errorf("copy: %w", err)
 	}
 
+	matches = selectMatches(srcVol, matches, opts.Selection)
+
 	destFound, err := expandSpec(s.Logicals, destText, s.Default)
 	if err != nil {
 		return nil, fmt.Errorf("copy: %w", err)
@@ -562,6 +570,10 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 // onto destText, a VMS file specification naming a location on a mounted
 // (and writable) volume.
 func (s *Session) copyFromHost(hostPath, destText string, opts CopyOptions) ([]CopyResult, error) {
+	if err := s.hostSelected(hostPath, opts.Selection); err != nil {
+		return nil, fmt.Errorf("copy: %w", err)
+	}
+
 	data, err := s.readHostFile(hostPath)
 	if err != nil {
 		return nil, fmt.Errorf("copy: %w", err)
@@ -649,6 +661,8 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 	if err != nil {
 		return nil, fmt.Errorf("copy: %w", err)
 	}
+
+	matches = selectMatches(vol, matches, opts.Selection)
 
 	destIsDir := destIsDirectory(destPath)
 

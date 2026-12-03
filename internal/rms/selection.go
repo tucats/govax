@@ -2,6 +2,7 @@ package rms
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -376,4 +377,27 @@ func matchDirectories(pattern, dirs []string) ([]string, bool) {
 	}
 
 	return matchDirectories(pattern[1:], dirs[1:])
+}
+
+// hostSelected is nil when sel selects the host file at path, and
+// otherwise the error of a host file not found, as nothing selected is
+// nothing found. The file is seen as HostSelectFile sees it, its owner
+// the session's UIC. A path that isn't a host file (not there, or one of
+// govax's own files found by its bare name, which has no host date) is
+// left for the read to judge.
+func (s *Session) hostSelected(path string, sel FileSelection) error {
+	if sel.Empty() {
+		return nil
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil //nolint:nilerr // the read reports a missing file, or finds a fallback
+	}
+
+	if sel.Selects(HostSelectFile(path, info, uint32(s.Identity().UIC))) {
+		return nil
+	}
+
+	return &fs.PathError{Op: "open", Path: path, Err: fs.ErrNotExist}
 }

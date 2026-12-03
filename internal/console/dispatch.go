@@ -715,7 +715,12 @@ func (d *Dispatcher) bindGrammar() {
 	g.Bind("RENAME", func(id int64, r *dcl.Result) error {
 		newVersion := !(r.Present("NEW_VERSION") && r.Negated("NEW_VERSION"))
 
-		return d.Console.cmd().Rename(r.List("INPUTS"), r.String("OUTPUT"), r.Present("LOG"), newVersion)
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().RenameSelected(r.List("INPUTS"), r.String("OUTPUT"), r.Present("LOG"), newVersion, selection)
 	})
 
 	g.Bind("PURGE", func(id int64, r *dcl.Result) error {
@@ -801,10 +806,15 @@ func (d *Dispatcher) bindGrammar() {
 			},
 		}
 
-		return d.Console.cmd().Copy(
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().CopySelected(
 			r.String("SOURCE"), r.ParamPresent("SOURCE", "HOST"),
 			r.String("DESTINATION"), r.ParamPresent("DESTINATION", "HOST"),
-			opts,
+			opts, selection,
 		)
 	})
 

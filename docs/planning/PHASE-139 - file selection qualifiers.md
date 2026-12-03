@@ -151,7 +151,7 @@ The rules, the same in every entry:
    (does `/KEEP=2/BEFORE=TODAY` count the versions the selection left
    out?) taken as selection first, unconfirmed until the probe (done
    2026-12-03).
-5. **COPY and RENAME** (the selection is the input's).
+5. **COPY and RENAME** (the selection is the input's) (done 2026-12-03).
 6. **SET FILE and the rest of SET SECURITY.**
 7. **PRINT and SUBMIT.**
 8. **`/CONFIRM`.**
@@ -252,9 +252,31 @@ The rules, the same in every entry:
   a line on the selection in DELETE's description, and a Description
   for PURGE saying how `/KEEP` counts.
 
+- **2026-12-03:** Subtask 5. The grammar: COPY and RENAME take the
+  eight qualifiers as verb qualifiers (VMS also allows them after an
+  input file; govax's grammar reads a verb qualifier anywhere on the
+  line). The walks: `CopyOptions.Selection`, applied to the input's
+  matches in `copyVolumeToVolume` and `copyToHost` before the
+  one-file-or-a-directory rule (so `COPY *.* X.TXT/EXCLUDE=...` leaving
+  one file is a copy of one file), nothing selected their
+  `NotFoundError`; a host input (`copyFromHost`) tested by
+  `Session.hostSelected` (`HostSelectFile`, the session's UIC), one not
+  selected a host file not found (a name found only through the host
+  fallback has no host date and isn't tested). `RenameOptions.Selection`,
+  applied in `searchRenameElement`, an input with none selected RMS$_FNF
+  (a non-wildcard input then tries the search list's next element, as
+  for a file not there). The commands: `CopySelected` and
+  `RenameSelected` (dclcmd; `Copy` and `Rename` keep their signatures
+  for their many tests). Nothing selected: COPY's and RENAME's
+  SEARCHFAIL, as for nothing found. Tests: `TestCopySelected` (each
+  direction), `TestRenameSelected` (rms); `TestSelectionCopyRename`
+  (console); `TestLoadEvaxGrammar_copy` lists the new qualifiers. HELP:
+  the eight qualifiers and a line on the selection in COPY's and
+  RENAME's entries.
+
 ## Where things stand
 
-- Subtask 5 next: COPY and RENAME.
+- Subtask 6 next: SET FILE and the rest of SET SECURITY.
 - For the probe (subtask 9): whether `/VERSIONS` counts the versions
   the selection left out, and whether PURGE's `/KEEP` does; the
   messages when nothing is selected.

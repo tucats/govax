@@ -50,6 +50,12 @@ type RenameOptions struct {
 	// NewVersion is /NEW_VERSION, on unless /NONEW_VERSION: with it off,
 	// a file keeps its version even when the input named none.
 	NewVersion bool
+
+	// Selection is the file selection qualifiers: which of the files an
+	// input finds are renamed. An input with none selected is RMS$_FNF,
+	// as one that finds no file is (unconfirmed: docs/planning/PHASE-139
+	// - file selection qualifiers.md's probe).
+	Selection FileSelection
 }
 
 // RenameStage says how far one file's rename got: LIB$RENAME_FILE's
@@ -109,7 +115,7 @@ func (s *Session) Rename(inputs []string, output string, opts RenameOptions) []R
 	)
 
 	for _, input := range inputs {
-		sources, failed, next := s.findRenameInputs(input, sticky)
+		sources, failed, next := s.findRenameInputs(input, sticky, opts.Selection)
 		if next != nil {
 			sticky = next
 		}
@@ -134,8 +140,8 @@ func (s *Session) Rename(inputs []string, output string, opts RenameOptions) []R
 // $SEARCH does. sticky, when set, is the previous input's device and
 // directory, the defaults for an input that names no device. It returns
 // the files, or the search failure to report, and this input's device and
-// directory for the next.
-func (s *Session) findRenameInputs(input string, sticky *defaultName) ([]renameSource, *RenamedFile, *defaultName) {
+// directory for the next. Only the files sel selects are found.
+func (s *Session) findRenameInputs(input string, sticky *defaultName, sel FileSelection) ([]renameSource, *RenamedFile, *defaultName) {
 	fail := func(expanded string, sts uint32) *RenamedFile {
 		return &RenamedFile{Old: expanded, Status: sts, STV: sts, Stage: RenameSearching}
 	}
@@ -161,7 +167,7 @@ func (s *Session) findRenameInputs(input string, sticky *defaultName) ([]renameS
 	for _, r := range specs {
 		wild := hasWildcard(r.Spec)
 
-		found, elementSts := searchRenameElement(s, r)
+		found, elementSts := searchRenameElement(s, r, sel)
 		if len(found) == 0 {
 			sts, expanded = elementSts, r.name.String()
 
@@ -217,8 +223,8 @@ func (s *Session) expandRenameInput(input string, sticky *defaultName) ([]resolv
 // searchRenameElement finds the files one resolved input names, or the
 // status saying why there are none: RMS$_DNR (not mounted), RMS$_DNF (no
 // such directory), RMS$_PRV (a directory the process may not search), or
-// RMS$_FNF.
-func searchRenameElement(s *Session, r resolvedSpec) ([]filespec.Match, uint32) {
+// RMS$_FNF, which is also the status when sel selects none of the files.
+func searchRenameElement(s *Session, r resolvedSpec, sel FileSelection) ([]filespec.Match, uint32) {
 	vol, ok := s.Mounts.Lookup(r.Spec.Device)
 	if !ok {
 		return nil, rmsDeviceNotReady
@@ -238,6 +244,8 @@ func searchRenameElement(s *Session, r resolvedSpec) ([]filespec.Match, uint32) 
 	if err != nil {
 		return nil, rmsDirNotFound
 	}
+
+	matches = selectMatches(vol, matches, sel)
 
 	if len(matches) == 0 {
 		return nil, rmsFileNotFound

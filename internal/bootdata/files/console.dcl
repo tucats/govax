@@ -964,6 +964,20 @@ grammar console
                     /type=$string
         qualifier   control_field_size/id=1269  -
                     /type=$integer
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the input files are taken.
+        qualifier   exclude/id=1273/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=1274/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=1275/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=1276/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=1277/nonegatable
+        qualifier   created/id=1278/nonegatable
+        qualifier   expired/id=1279/nonegatable
+        qualifier   modified/id=1280/nonegatable
         disallow    crlf and lf
 
     !
@@ -1470,6 +1484,20 @@ grammar console
 
         qualifier   log/id=1453
         qualifier   new_version/id=1454
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the input files are taken.
+        qualifier   exclude/id=1455/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=1456/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=1457/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=1458/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=1459/nonegatable
+        qualifier   created/id=1460/nonegatable
+        qualifier   expired/id=1461/nonegatable
+        qualifier   modified/id=1462/nonegatable
 
     !
     ! docs/PHASE-37.md: the console's former fixed commands, which until

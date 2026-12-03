@@ -2,6 +2,7 @@ package rms
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -316,5 +317,65 @@ func TestPurgeSelected(t *testing.T) {
 	text, _, err := s.Directory("DUA0:[A]V.DAT;*", DirectoryOptions{NoHeading: true, NoTrailing: true})
 	if err != nil || text != "DUA0:[A]V.DAT;4\nDUA0:[A]V.DAT;3\n" {
 		t.Errorf("left: %q, %v", text, err)
+	}
+}
+
+// TestCopySelected: COPY copies only the input files its selection takes,
+// in each direction; nothing selected is nothing found, and a host input
+// not selected is a host file not found.
+func TestCopySelected(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	byOwner := CopyOptions{Selection: FileSelection{Owner: &OwnerPattern{Group: 0o200, Member: 0o201}}}
+
+	results, err := s.Copy("DUA0:[A]*.*", false, "DUA0:[B]", false, byOwner)
+	if err != nil || len(results) != 1 || !strings.Contains(results[0].Source, "Y.LIS") {
+		t.Fatalf("volume to volume /BY_OWNER: %+v, %v", results, err)
+	}
+
+	var notFound *NotFoundError
+	if _, err := s.Copy("DUA0:[A]*.*", false, "DUA0:[B]", false, CopyOptions{Selection: FileSelection{Since: 1000}}); !errors.As(err, &notFound) {
+		t.Errorf("nothing selected: %v, want NotFoundError", err)
+	}
+
+	hostDir := t.TempDir()
+
+	results, err = s.Copy("DUA0:[*]*.TXT", false, hostDir, true, CopyOptions{Selection: FileSelection{Before: 200}})
+	if err != nil || len(results) != 1 || !strings.Contains(results[0].Source, "X.TXT") {
+		t.Fatalf("volume to host /BEFORE: %+v, %v", results, err)
+	}
+
+	hostPath := filepath.Join(hostDir, "notes.txt")
+	if err := os.WriteFile(hostPath, []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	future := uint64(vmstime.FromTime(time.Now().Add(time.Hour)))
+
+	if _, err := s.Copy(hostPath, true, "DUA0:[B]", false, CopyOptions{Selection: FileSelection{Since: future}}); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("host input not selected: %v, want ErrNotExist", err)
+	}
+
+	if results, err := s.Copy(hostPath, true, "DUA0:[B]", false, CopyOptions{Selection: FileSelection{Before: future}}); err != nil || len(results) != 1 {
+		t.Errorf("host input selected: %+v, %v", results, err)
+	}
+}
+
+// TestRenameSelected: RENAME renames only the input files its selection
+// takes, and an input with none selected is RMS$_FNF.
+func TestRenameSelected(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	results := s.Rename([]string{"DUA0:[A]*.*;*"}, "DUA0:[B]*.OLD", RenameOptions{
+		NewVersion: true,
+		Selection:  FileSelection{Exclude: []NamePattern{ParseNamePattern("X.TXT")}},
+	})
+	if len(results) != 1 || !results[0].OK() || results[0].New != "DUA0:[B]Y.OLD;1" {
+		t.Fatalf("/EXCLUDE: %+v", results)
+	}
+
+	results = s.Rename([]string{"DUA0:[A]*.*;*"}, "DUA0:[B]", RenameOptions{Selection: FileSelection{Since: 1000}})
+	if len(results) != 1 || results[0].Status != rmsFileNotFound || results[0].Stage != RenameSearching {
+		t.Errorf("nothing selected: %+v", results)
 	}
 }

@@ -63,11 +63,37 @@
    records survive a copy to the host and back.  A host .OBJ copied to a
    volume gets the attributes VAX MACRO gives an object module.
 
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the input files;
+   an input that finds none they select is %COPY-E-SEARCHFAIL, as one
+   that finds no file is.  A host input has one date, the time it was
+   last modified, which stands for all four, and you are its owner.
+
 2 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Copies only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
 /BINARY
 
    Copies the bytes as they are, with no records and no line endings
    changed.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Copies only the files whose owner is the UIC, yours if none is given.
 
 /CARRIAGE_CONTROL
 
@@ -94,6 +120,10 @@
    With /RECORD_FORMAT=VFC, the number of control bytes in each record.
    The default is 2.
 
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
 /CRLF
 
    For a host output, ends each line with a carriage return and a line
@@ -105,6 +135,20 @@
    directory, and puts each matched file under the same subdirectories
    it has on the volume, rather than all of them in the output
    directory.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date.  A file with
+   none is before every time and since none.
 
 /HOST
 
@@ -128,6 +172,10 @@
    Shows each file copied, by its full name, the output file's too, with
    the number of blocks copied (a host file by its path).  Without /LOG,
    COPY says nothing of the files it copies.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
 
 /PROTECTION
 
@@ -176,6 +224,15 @@
 
    With /RECORD_FORMAT, a fixed record's length, or the longest record
    allowed, up to 32767.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Copies only the files dated on or after the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
 
 /STREAM
 

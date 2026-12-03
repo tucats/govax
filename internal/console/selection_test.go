@@ -221,3 +221,65 @@ func TestSelectionDeletingCommands(t *testing.T) {
 		t.Errorf("after the refused commands: %q, %v", got, err)
 	}
 }
+
+// TestSelectionCopyRename: COPY and RENAME take the file selection
+// qualifiers through the grammar and choose among their input files;
+// nothing selected is SEARCHFAIL, as nothing found is.
+func TestSelectionCopyRename(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	for _, dir := range []string{"DUA0:[S]", "DUA0:[T]"} {
+		if _, err := c.ContainerSession.CreateDirectory(dir, rms.CreateDirectoryOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, name := range []string{"A.TXT", "B.LIS", "C.TXT"} {
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, [][]byte{[]byte("in " + name)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line string) (string, error) {
+		t.Helper()
+		buf.Reset()
+
+		err := d.Dispatch(line)
+
+		return buf.String(), err
+	}
+
+	if _, err := run("SET SECURITY/OWNER=[200,201] DUA0:[S]C.TXT"); err != nil {
+		t.Fatal(err)
+	}
+
+	steps := []struct{ line, want string }{
+		{"COPY DUA0:[S]*.* DUA0:[T]/EXCLUDE=*.LIS/BY_OWNER=[200,201]", ""},
+		{"RENAME/LOG DUA0:[S]*.*;* DUA0:[S]*.OLD/EXCLUDE=C.TXT/SINCE", "%RENAME-I-RENAMED, DUA0:[S]A.TXT;1 renamed to DUA0:[S]A.OLD;1\n%RENAME-I-RENAMED, DUA0:[S]B.LIS;1 renamed to DUA0:[S]B.OLD;1\n"},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S],[T]", "DUA0:[S]A.OLD;1\nDUA0:[S]B.OLD;1\nDUA0:[S]C.TXT;1\nDUA0:[T]C.TXT;1\n"},
+	}
+
+	for _, tc := range steps {
+		if got, err := run(tc.line); err != nil || got != tc.want {
+			t.Errorf("%s: %q, %v, want %q", tc.line, got, err, tc.want)
+		}
+	}
+
+	refused := []struct{ line, want string }{
+		{"COPY DUA0:[S]*.* DUA0:[T]/BEFORE=YESTERDAY", "SEARCHFAIL"},
+		{"RENAME DUA0:[S]*.*;* DUA0:[T]/BY_OWNER=[300,1]", "SEARCHFAIL"},
+		{"COPY DUA0:[S]C.TXT DUA0:[T]X.TXT/SINCE=SOON", "IVATIME"},
+		{"RENAME DUA0:[S]C.TXT DUA0:[T]/EXPIRED/BACKUP", "BADQUALIFIERCOMBO"},
+	}
+
+	for _, tc := range refused {
+		_, err := run(tc.line)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %s", tc.line, err, tc.want)
+		}
+	}
+}
