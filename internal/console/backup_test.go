@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/dclshell"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -50,8 +51,9 @@ func TestBackupCommandParse(t *testing.T) {
 	}
 
 	cmd = parse("BACKUP [B69...]*.*/EXCLUDE=(*.DAT,[B69.SUB1.SUB2]*.*)/BY_OWNER=[200,201]/SINCE=TODAY/CREATED [SETS]B69EXC.BCK/SAVE_SET/BY_OWNER=[1,4]")
-	if !slices.Equal(cmd.Exclude, []string{"*.DAT", "[B69.SUB1.SUB2]*.*"}) || cmd.InputOwner == nil || *cmd.InputOwner != "[200,201]" ||
-		cmd.Since != "TODAY" || cmd.DateKind != dclcmd.BackupCreated || cmd.OutputOwner == nil || *cmd.OutputOwner != "[1,4]" {
+	sel := cmd.Selection
+	if !slices.Equal(sel.Exclude, []string{"*.DAT", "[B69.SUB1.SUB2]*.*"}) || sel.ByOwner == nil || *sel.ByOwner != "[200,201]" ||
+		sel.Since != "TODAY" || sel.Date != rms.DateCreated || cmd.OutputOwner == nil || *cmd.OutputOwner != "[1,4]" {
 		t.Errorf("input file-selection qualifiers: %+v", cmd)
 	}
 
@@ -77,7 +79,7 @@ func TestBackupCommandParse(t *testing.T) {
 	}
 
 	cmd = parse("BACKUP/LOG [SETS]B69.BCK/SAVE_SET/SELECT=([B69]TEXT.TXT,[B69]OWNED.TXT) [R10A]/BY_OWNER=ORIGINAL")
-	if cmd.OutputOwner == nil || *cmd.OutputOwner != "ORIGINAL" || cmd.InputOwner != nil || cmd.Existing != dclcmd.BackupKeepExisting {
+	if cmd.OutputOwner == nil || *cmd.OutputOwner != "ORIGINAL" || cmd.Selection.ByOwner != nil || cmd.Existing != dclcmd.BackupKeepExisting {
 		t.Errorf("a restore's owner: %+v", cmd)
 	}
 

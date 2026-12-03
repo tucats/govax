@@ -29,19 +29,6 @@ import (
 // its own qualifiers (console.dcl's BACKUP), so the console's binding
 // hands this file a BackupCommand already sorted.
 
-// BackupDateKind is which of a file's dates /SINCE and /BEFORE test: the
-// input file-selection qualifiers /BACKUP, /CREATED, /EXPIRED, and
-// /MODIFIED, of which a command may give one. /MODIFIED, the revision
-// date, is the default (the manual's /SINCE).
-type BackupDateKind int
-
-const (
-	BackupModified BackupDateKind = iota
-	BackupBackedUp
-	BackupCreated
-	BackupExpired
-)
-
 // BackupExisting is what a restore does with a file that's already there:
 // the output file qualifiers /NEW_VERSION, /OVERLAY, and /REPLACE, of
 // which a command may give one. With none, the file isn't restored
@@ -77,19 +64,17 @@ type BackupCommand struct {
 	IgnoreNoBackup  bool
 	IgnoreInterlock bool
 
-	// The input save-set qualifiers: /CRC (check each block's CRC),
-	// /SELECT, and /EXCLUDE, which is also an input file-selection
-	// qualifier.
+	// The input save-set qualifiers: /CRC (check each block's CRC) and
+	// /SELECT. /EXCLUDE is both an input save-set qualifier (with
+	// /SELECT, on a restore or compare) and an input file-selection
+	// qualifier (on a save), and is Selection's.
 	CheckCRC bool
 	Select   []string
-	Exclude  []string
 
-	// The input file-selection qualifiers: /SINCE and /BEFORE as given
-	// (TODAY, a VMS time), the date they test, and /BY_OWNER (nil when
-	// not given; "" for the process's own UIC).
-	Since, Before string
-	DateKind      BackupDateKind
-	InputOwner    *string
+	// Selection is the input file-selection qualifiers: /EXCLUDE,
+	// /SINCE and /BEFORE, the date they test (BACKUP's default
+	// /MODIFIED, the manual's /SINCE), and /BY_OWNER.
+	Selection SelectionQualifiers
 
 	// The output save-set qualifiers: /CRC, /BLOCK_SIZE and /GROUP_SIZE
 	// (nil when not given), /COMMENT, and /BY_OWNER, which as an output

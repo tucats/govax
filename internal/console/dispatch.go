@@ -184,17 +184,31 @@ func (d *Dispatcher) bindGrammar() {
 	// (docs/planning/PHASE-93 - file protection.md, subtask 11): a file's
 	// owner, protection, and ACL.
 	g.Bind("SET_SECURITY", func(id int64, r *dcl.Result) error {
-		return d.Console.cmd().SetSecurity(securityOptions(r, dclcmd.FormSecurity, []string{r.String("FILE")}))
+		opts, err := securityOptions(r, dclcmd.FormSecurity, []string{r.String("FILE")})
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().SetSecurity(opts)
 	})
 	g.Bind("SET_FILE", func(id int64, r *dcl.Result) error {
-		opts := securityOptions(r, dclcmd.FormFile, r.List("FILES"))
+		opts, err := securityOptions(r, dclcmd.FormFile, r.List("FILES"))
+		if err != nil {
+			return err
+		}
+
 		opts.HasProtection, opts.Protection = given(r, "PROTECTION"), nonEmpty(r.List("PROTECTION"))
 		opts.HasOwner, opts.Owner = given(r, "OWNER_UIC"), r.String("OWNER_UIC")
 
 		return d.Console.cmd().SetSecurity(opts)
 	})
 	g.Bind("SET_ACL", func(id int64, r *dcl.Result) error {
-		return d.Console.cmd().SetSecurity(securityOptions(r, dclcmd.FormACL, []string{r.String("FILE")}))
+		opts, err := securityOptions(r, dclcmd.FormACL, []string{r.String("FILE")})
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().SetSecurity(opts)
 	})
 	// SHOW SECURITY and SHOW ACL (docs/planning/PHASE-93 - file
 	// protection.md, subtask 12): a file's profile shown.
@@ -1099,8 +1113,14 @@ func (d *Dispatcher) DispatchConsole(line string) error {
 }
 
 // securityOptions reads SET SECURITY's qualifiers (and those of SET ACL,
-// a subset) from r, for the files named.
-func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) dclcmd.SecurityOptions {
+// a subset) from r, for the files named, with the file selection
+// qualifiers it takes.
+func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) (dclcmd.SecurityOptions, error) {
+	selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+	if err != nil {
+		return dclcmd.SecurityOptions{}, err
+	}
+
 	opts := dclcmd.SecurityOptions{
 		Form:          form,
 		Files:         files,
@@ -1116,8 +1136,7 @@ func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) dc
 		Delete:        r.String("DELETE"),
 		HasDelete:     given(r, "DELETE"),
 		Log:           r.Present("LOG") && !r.Negated("LOG"),
-		Exclude:       r.List("EXCLUDE"),
-		ByOwner:       r.String("BY_OWNER"),
+		Selection:     selection,
 		Class:         r.String("CLASS"),
 	}
 
@@ -1129,7 +1148,7 @@ func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) dc
 
 	opts.CopyAttributes = r.List("COPY_ATTRIBUTE")
 
-	return opts
+	return opts, nil
 }
 
 // given reports whether the qualifier name was on the command line: one

@@ -1,7 +1,8 @@
 # Phase 139 — The file selection qualifiers
 
 **Status:** planned 2026-12-03 at the author's request; the survey (Part A)
-written, waiting for the author's review.
+reviewed by the author the same day, who took SEARCH and SET DIRECTORY
+(and so APPEND) as later subtasks and `/CONFIRM` into the selection.
 
 ## Goal
 
@@ -83,7 +84,7 @@ The rules, the same in every entry:
   (`Ident()`: `CreationDate`, `RevisionDate`, `ExpirationDate`,
   `BackupDate`; `Owner`), as `rms/save.go` reads them for BACKUP.
 
-## Decisions (proposed; for the author's review)
+## Decisions
 
 1. **One selection, in RMS.** `rms.FileSelection` (`rms/selection.go`):
    the exclusions, the owner pattern, `Since`/`Before` (VMS times, 0 when
@@ -97,14 +98,18 @@ The rules, the same in every entry:
    qualifiers' text as given) and `Context.FileSelection`, which parses
    the times and the UIC and returns the `rms.FileSelection` or the
    condition (`CLI-E-IVATIME`, the UIC's). The console reads the eight
-   qualifiers once, `selectionQualifiers(r)`, for every verb, with the
-   four date kinds' conflict refused as BACKUP's is (`oneOf`).
+   qualifiers once, `selectionQualifiers(scope, defaultDate)`, from a
+   verb's own qualifiers (`verbScope`) or a parameter's (`paramScope`,
+   BACKUP's input), with two date kinds refused as BACKUP's were
+   (`CLI-F-BADQUALIFIERCOMBO`; VMS's message unconfirmed).
 3. **BACKUP and SET SECURITY move onto it.** BACKUP keeps its
    `/MODIFIED` default (the date kind is the caller's) and its
    save-set `/SELECT`, which matches names in a save set, not on a
    volume; the `/EXCLUDE` pattern code (`backupPattern`) moves to
    `rms` and serves both. SET SECURITY's directory-blind `/EXCLUDE`
-   becomes the common one.
+   becomes the common one, and so now honors a directory
+   (`/EXCLUDE=[A]*.*`); a bad `/BY_OWNER` UIC is still SET's own syntax
+   message.
 4. **`/EXCLUDE` with no directory** matches the name in any directory
    the search reaches, as BACKUP's does (`DIRECTORY [...]/EXCLUDE=*.LIS`
    leaves out every `.LIS`). Unconfirmed for the DCL commands: the
@@ -121,27 +126,25 @@ The rules, the same in every entry:
    (DIRECTORY's `NOFILES`, DELETE's and PURGE's `SEARCHFAIL`, ...) until
    the probe says otherwise.
 
-## Questions for the author
-
-- **APPEND, SEARCH, and SET DIRECTORY** take the set on VMS, and govax
-  has none of the three. Each is a command of its own to write
-  (APPEND on COPY's code; SEARCH with its `/MATCH`, `/WINDOW`,
-  `/NUMBERS`, ...; SET DIRECTORY's `/VERSION_LIMIT`, `/OWNER_UIC`, ...).
-  Proposed: subtasks 10–12 of this phase, after the existing commands.
-- **`/CONFIRM`** belongs to the same per-file step on VMS (twelve of the
-  fourteen take it) and asks at the terminal, "DELETE file? [N]:".
-  Proposed: in the common selection as a callback the console supplies,
-  subtask 8.
+9. **APPEND, SEARCH, and SET DIRECTORY** (the author, 2026-12-03:
+   SEARCH and SET DIRECTORY come next, so later subtasks of this phase;
+   APPEND with them, on COPY's code). Each is a command of its own, with
+   the set from its first commit.
+10. **`/CONFIRM`** (the author, 2026-12-03: yes) is part of the common
+    selection: a callback the console supplies, asked per file after the
+    other qualifiers have selected it ("DELETE file? [N]:"), on the
+    twelve commands that take it.
 
 ## Subtasks
 
 1. **The survey and plan** (done 2026-12-03).
-2. **The common selection.** `rms.FileSelection`, `selectMatches`, the
+2. **The common selection** (done 2026-12-03). `rms.FileSelection`,
+   `selectMatches`, the
    pattern code moved from `backupselect.go`; `dclcmd`'s
    `SelectionQualifiers` and `FileSelection`; the console's
    `selectionQualifiers`; `BOOT` and `LOGIN` in `ParseTime`. BACKUP's
-   `saveFilter` and SET SECURITY's `selected` rebuilt on it, their tests
-   unchanged. Unit tests in `rms` and `dclcmd`.
+   `saveFilter` and SET SECURITY's `selected` rebuilt on it, their tests'
+   cases unchanged. Unit tests in `rms` and `dclcmd`.
 3. **DIRECTORY, TYPE, and SHOW SECURITY** (the commands that only read):
    the grammar, the bindings, the walks.
 4. **DELETE and PURGE.** PURGE's order of selecting and keeping versions
@@ -150,16 +153,18 @@ The rules, the same in every entry:
 5. **COPY and RENAME** (the selection is the input's).
 6. **SET FILE and the rest of SET SECURITY.**
 7. **PRINT and SUBMIT.**
-8. **`/CONFIRM`** (if the author takes it).
+8. **`/CONFIRM`.**
 9. **The VMS probe**, `testdata/sel139`, run on the simh VAX: a
    directory of files with set dates (SET FILE/EXPIRATION_DATE, BACKUP's
    record of a backup) and two owners, each command with each qualifier;
    the messages when nothing is selected; `/EXCLUDE` without a directory
    under `[...]`; `/BACKUP` and `/EXPIRED` on a file with no such date;
-   the conflict's message; PURGE's order. Its log replayed by an oracle
+   the conflict's message; PURGE's order; a date or owner test on a file
+   whose attributes the process may not read (govax reads them: the
+   search reached the file through checked directories, and
+   `selectMatches` is in `TestNoUncheckedAccess`'s list). Its log replayed by an oracle
    test.
-10. **APPEND**, 11. **SEARCH**, 12. **SET DIRECTORY** (if the author
-    takes them).
+10. **SEARCH**, 11. **SET DIRECTORY**, 12. **APPEND**.
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
     PLAN.md's summary.
@@ -170,6 +175,33 @@ The rules, the same in every entry:
   BACKUP, SET SECURITY, and RMS walks read (A.2), the decisions and
   questions written for the author's review.
 
+- **2026-12-03:** The author's review: SEARCH and SET DIRECTORY (and
+  APPEND) as subtasks 10–12, `/CONFIRM` as subtask 8 (Decisions 9, 10).
+- **2026-12-03:** Subtask 2. `rms/selection.go`: `DateKind`,
+  `FileSelection` (`Selects`, `Excludes`, `Empty`), `SelectFile`,
+  `selectMatches` (a header read only for an owner or a date),
+  `OwnerPattern`, and `NamePattern` with `SplitDirectory`,
+  `DirectoryComponents`, and `Ellipsis`, moved from
+  `dclcmd/backupselect.go` (which keeps the save set's names and
+  `/SELECT`'s carried directories); `SecurityObject.SelectFile`.
+  `dclcmd/selection.go`: `SelectionQualifiers`, `Context.FileSelection`,
+  `parseUICPattern` (moved from `backupsave.go`, now an
+  `rms.OwnerPattern`). BACKUP's `BackupCommand` lost `Exclude`, `Since`,
+  `Before`, `DateKind`, and `InputOwner` for `Selection`, and
+  `BackupDateKind` for `rms.DateKind`; `saveFilter` is a
+  `FileSelection` (a directory still never excluded). SET SECURITY's
+  `SecurityOptions` has `Selection` in place of `Exclude` and `ByOwner`,
+  and `selected` is `Selects`. `console/selection.go`:
+  `qualifierScope`, `selectionQualifiers`; BACKUP's and SET SECURITY's
+  bindings use it (`securityOptions` now returns an error). `ParseTime`
+  reads BOOT and LOGIN, alone or with a delta (`sessionTime`), not
+  F$CVTIME. Tests: `TestNamePattern`, `TestFileSelectionSelects`,
+  `TestSelectMatches` (rms, on a volume with owners and dates set);
+  `TestFileSelection` (dclcmd); `TestParseTimeSessionWords`,
+  `TestSelectionQualifiersDates` (console); `TestSaveFilter` and
+  `TestBackupCommandParse` moved to the new names, their cases
+  unchanged.
+
 ## Where things stand
 
-- Waiting for the author's answers to the two questions before subtask 2.
+- Subtask 3 next: DIRECTORY, TYPE, and SHOW SECURITY.

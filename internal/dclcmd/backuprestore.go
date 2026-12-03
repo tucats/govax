@@ -83,7 +83,7 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 	}
 
 	r := &backupRestore{c: c, log: cmd.Log}
-	selection := newBackupSelection(cmd.Select, cmd.Exclude)
+	selection := newBackupSelection(cmd.Select, cmd.Selection.Exclude)
 
 	for _, f := range in.Set.Files {
 		carried, ok := selection.selected(f.Name)
@@ -239,18 +239,18 @@ func (c *Context) restoreTarget(spec BackupSpecifier) (backupTarget, error) {
 		t.root, rest = rest[:i+1], rest[i+1:]
 	}
 
-	dir, rest, _ := splitBackupDirectory(rest)
-	t.dirs = directoryComponents(dir)
+	dir, rest, _ := rms.SplitDirectory(rest)
+	t.dirs = rms.DirectoryComponents(dir)
 
 	switch n := len(t.dirs); {
-	case n == 2 && t.dirs[0] == "*" && t.dirs[1] == ellipsisToken:
+	case n == 2 && t.dirs[0] == "*" && t.dirs[1] == rms.Ellipsis:
 		t.form, t.dirs = restoreSaved, nil
-	case n > 0 && t.dirs[n-1] == ellipsisToken:
+	case n > 0 && t.dirs[n-1] == rms.Ellipsis:
 		t.form, t.dirs = restoreTree, t.dirs[:n-1]
 	}
 
 	for _, d := range t.dirs {
-		if d == ellipsisToken || strings.ContainsAny(d, "*%") {
+		if d == rms.Ellipsis || strings.ContainsAny(d, "*%") {
 			return backupTarget{}, fmt.Errorf("%s: an output directory may be [dir], [dir...], or [*...]", spec.Text)
 		}
 	}

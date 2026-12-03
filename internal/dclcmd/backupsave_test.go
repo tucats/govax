@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/backup"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // TestRecordedCommand: the command a save set's summary records, as VMS
@@ -60,7 +61,17 @@ func TestSaveFilter(t *testing.T) {
 			t.Fatalf("%q: %v", text, err)
 		}
 
-		return saveFilter{exclude: newBackupSelection(nil, nil), owner: &p}
+		return saveFilter{sel: rms.FileSelection{Owner: &p}}
+	}
+
+	// dated is a filter on dates, the date kind's default BACKUP's own,
+	// /MODIFIED.
+	dated := func(since, before uint64, date rms.DateKind) saveFilter {
+		return saveFilter{sel: rms.FileSelection{Since: since, Before: before, Date: date}}
+	}
+
+	excluding := func(pattern string) saveFilter {
+		return saveFilter{sel: rms.FileSelection{Exclude: []rms.NamePattern{rms.ParseNamePattern(pattern)}}}
 	}
 
 	cases := []struct {
@@ -74,14 +85,14 @@ func TestSaveFilter(t *testing.T) {
 		{"[200,201]", byOwner("[200,201]"), owned, true},
 		{"[200,*]", byOwner("[200,*]"), owned, true},
 		{"[*,4]", byOwner("[*,4]"), owned, false},
-		{"since, modified", saveFilter{exclude: newBackupSelection(nil, nil), since: 2500}, plain, true},
-		{"since, modified, older", saveFilter{exclude: newBackupSelection(nil, nil), since: 2500}, owned, false},
-		{"before, created", saveFilter{exclude: newBackupSelection(nil, nil), before: 1500, date: BackupCreated}, plain, true},
-		{"since, backup, never", saveFilter{exclude: newBackupSelection(nil, nil), since: 1, date: BackupBackedUp}, owned, false},
-		{"before, backup, never", saveFilter{exclude: newBackupSelection(nil, nil), before: 1, date: BackupBackedUp}, owned, true},
-		{"before, backup, later", saveFilter{exclude: newBackupSelection(nil, nil), before: 2000, date: BackupBackedUp}, plain, false},
-		{"excluded", saveFilter{exclude: newBackupSelection(nil, []string{"*.TXT"})}, plain, false},
-		{"directory not excluded", saveFilter{exclude: newBackupSelection(nil, []string{"*.DIR"})}, dir, true},
+		{"since, modified", dated(2500, 0, rms.DateModified), plain, true},
+		{"since, modified, older", dated(2500, 0, rms.DateModified), owned, false},
+		{"before, created", dated(0, 1500, rms.DateCreated), plain, true},
+		{"since, backup, never", dated(1, 0, rms.DateBackup), owned, false},
+		{"before, backup, never", dated(0, 1, rms.DateBackup), owned, true},
+		{"before, backup, later", dated(0, 2000, rms.DateBackup), plain, false},
+		{"excluded", excluding("*.TXT"), plain, false},
+		{"directory not excluded", excluding("*.DIR"), dir, true},
 	}
 
 	for _, tc := range cases {

@@ -97,7 +97,7 @@ func (c *Context) showQueueSecurity(spec string) error {
 // /BY_OWNER choose among files, and are DCL's CONFLICT here
 // (unconfirmed: the probe used none of them on a queue).
 func (c *Context) setQueueSecurity(opts SecurityOptions) error {
-	if opts.Like != "" || len(opts.Exclude) > 0 || opts.ByOwner != "" {
+	if opts.Like != "" || len(opts.Selection.Exclude) > 0 || opts.Selection.ByOwner != nil {
 		return vmserrors.New(vmserrors.CLI_CONFLICT)
 	}
 

@@ -90,10 +90,9 @@ type SecurityOptions struct {
 	// Log is /LOG: each file changed is reported, %SET-I-MODIFIED.
 	Log bool
 
-	// Exclude are /EXCLUDE's names, ByOwner /BY_OWNER's UIC: which of the
-	// files found are changed.
-	Exclude []string
-	ByOwner string
+	// Selection is the file selection qualifiers: which of the files
+	// found are changed.
+	Selection SelectionQualifiers
 
 	// Class is /CLASS's object class; only FILE is supported.
 	Class string
@@ -186,13 +185,15 @@ type securityChange struct {
 	creds security.Credentials
 	names security.Names
 
-	owner    security.UIC
-	byOwner  security.UIC
-	acl      [][]byte // /ACL's entries
-	after    []byte   // /AFTER's entry
-	replace  [][]byte // /REPLACE's entries
-	like     *rms.SecurityObject
+	owner     security.UIC
+	acl       [][]byte // /ACL's entries
+	after     []byte   // /AFTER's entry
+	replace   [][]byte // /REPLACE's entries
+	like      *rms.SecurityObject
 	copyOwner bool // /LIKE copies the owner too
+
+	// selection is the file selection qualifiers, read.
+	selection rms.FileSelection
 
 	// access names the access bits in an ACE's text: nil for a file's
 	// (READ, WRITE, EXECUTE, DELETE, CONTROL), a queue's for /CLASS=QUEUE.
@@ -277,16 +278,19 @@ func (ch *securityChange) read(c *Context) error {
 		}
 	}
 
-	if opts.ByOwner != "" {
-		uic, err := security.ParseUICPattern(opts.ByOwner, c.identifierLookup())
-		if err != nil {
-			return syntaxError(opts.ByOwner)
+	// A UIC /BY_OWNER can't read is SET's syntax error, as /OWNER's is.
+	if owner := opts.Selection.ByOwner; owner != nil && *owner != "" {
+		if _, err := security.ParseUICPattern(*owner, c.identifierLookup()); err != nil {
+			return syntaxError(*owner)
 		}
-
-		ch.byOwner = uic
 	}
 
-	var err error
+	sel, err := c.FileSelection(opts.Selection)
+	if err != nil {
+		return err
+	}
+
+	ch.selection = sel
 
 	if ch.acl, err = ch.entries(opts.ACL); err != nil {
 		return err
@@ -480,38 +484,10 @@ func (ch *securityChange) notFound(report *securityReport, c *Context, spec stri
 // rmsFileNotFound is RMS$_FNF.
 var rmsFileNotFound = vmsdef.Symbols["RMS$_FNF"]
 
-// selected reports whether /EXCLUDE and /BY_OWNER leave the file to be
-// changed: its name and type (and version, if a name gives one) match no
-// /EXCLUDE name, and its owner is /BY_OWNER's UIC.
+// selected reports whether the file selection qualifiers (/EXCLUDE and
+// /BY_OWNER) leave the file to be changed.
 func (ch *securityChange) selected(o *rms.SecurityObject) bool {
-	file := o.Name
-	if i := strings.LastIndexAny(file, "]>"); i >= 0 {
-		file = file[i+1:]
-	}
-
-	nameType, version, _ := strings.Cut(file, ";")
-
-	for _, pattern := range ch.opts.Exclude {
-		pattern = strings.ToUpper(pattern)
-		if i := strings.LastIndexAny(pattern, "]>"); i >= 0 {
-			pattern = pattern[i+1:]
-		}
-
-		pName, pVersion, hasVersion := strings.Cut(pattern, ";")
-		if !strings.Contains(pName, ".") {
-			pName += ".*"
-		}
-
-		if rms.WildMatch(pName, nameType) && (!hasVersion || pVersion == "" || pVersion == "*" || rms.WildMatch(pVersion, version)) {
-			return false
-		}
-	}
-
-	if ch.opts.ByOwner != "" && !o.Profile().Owner.Matches(ch.byOwner) {
-		return false
-	}
-
-	return true
+	return ch.selection.Empty() || ch.selection.Selects(o.SelectFile())
 }
 
 // change makes one file's change, or reports why it couldn't.

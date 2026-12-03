@@ -10,7 +10,6 @@ import (
 	"github.com/tucats/govax/internal/backup"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/rms"
-	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/ods2/ondisk"
@@ -536,114 +535,39 @@ func recordedCommand(line string) string {
 	return b.String()
 }
 
-// saveFilter is a save's input file-selection qualifiers.
+// saveFilter is a save's input file-selection qualifiers, the DCL
+// commands' file selection (rms.FileSelection) with BACKUP's default
+// date, /MODIFIED.
 type saveFilter struct {
-	exclude backupSelection
-	owner   *uicPattern
-
-	// since and before are /SINCE's and /BEFORE's times, 0 when not
-	// given; date picks the file's date they test.
-	since, before uint64
-	date          BackupDateKind
+	sel rms.FileSelection
 }
 
 // saveFilter reads cmd's input file-selection qualifiers.
 func (c *Context) saveFilter(cmd BackupCommand) (saveFilter, error) {
-	f := saveFilter{exclude: newBackupSelection(nil, cmd.Exclude), date: cmd.DateKind}
+	sel, err := c.FileSelection(cmd.Selection)
 
-	if cmd.InputOwner != nil {
-		p, err := parseUICPattern(*cmd.InputOwner, c.processUIC(), c.identifierLookup())
-		if err != nil {
-			status := uicStatus(err)
-
-			return f, vmserrors.ConditionError{Status: status, Text: strings.TrimPrefix(ConditionLine(status), "-")}
-		}
-
-		f.owner = &p
-	}
-
-	for _, t := range []struct {
-		text string
-		to   *uint64
-	}{{cmd.Since, &f.since}, {cmd.Before, &f.before}} {
-		if t.text == "" {
-			continue
-		}
-
-		v, ok := c.parseTime(t.text)
-		if !ok {
-			return f, vmserrors.New(vmserrors.CLI_IVATIME)
-		}
-
-		*t.to = v
-	}
-
-	return f, nil
+	return saveFilter{sel: sel}, err
 }
 
-// parseTime reads a DCL time, through the Context's ParseTime.
-func (c *Context) parseTime(text string) (uint64, bool) {
-	if c.ParseTime == nil {
-		return 0, false
-	}
-
-	return c.ParseTime(text)
-}
-
-// takes reports whether the selection saves a file with attributes a.
-// /BACKUP's /BEFORE also takes a file never backed up, and its /SINCE
-// never does (the manual's /BACKUP).
+// takes reports whether the selection saves a file with attributes a. A
+// directory /EXCLUDE names is still saved, so that what is below it may
+// be. /BACKUP's /BEFORE also takes a file never backed up, and its
+// /SINCE never does (the manual's /BACKUP), which a backup date of 0
+// gives.
 func (f saveFilter) takes(a backup.Attributes) bool {
-	if _, ok := f.exclude.selected(a.Name); !ok && !a.Directory() {
-		return false
+	dir, rest, _ := rms.SplitDirectory(a.Name)
+	name, version, _ := strings.Cut(rest, ";")
+	name, typ, _ := strings.Cut(name, ".")
+
+	file := rms.SelectFile{
+		Dirs: rms.DirectoryComponents(dir), Name: name, Type: typ, Version: version,
+		Owner: a.Owner, Created: a.Created, Revised: a.Revised, Expires: a.Expires, Backup: a.Backup,
 	}
 
-	if f.owner != nil && !f.owner.matches(a.Owner) {
-		return false
+	sel := f.sel
+	if a.Directory() {
+		sel.Exclude = nil
 	}
 
-	date := map[BackupDateKind]uint64{
-		BackupModified: a.Revised, BackupBackedUp: a.Backup,
-		BackupCreated: a.Created, BackupExpired: a.Expires,
-	}[f.date]
-
-	if f.since != 0 && (date < f.since || f.date == BackupBackedUp && date == 0) {
-		return false
-	}
-
-	if f.before != 0 && date >= f.before && !(f.date == BackupBackedUp && date == 0) {
-		return false
-	}
-
-	return true
-}
-
-// uicPattern is /BY_OWNER's UIC: a group and member, either "*".
-type uicPattern struct {
-	group, member       uint16
-	anyGroup, anyMember bool
-}
-
-// parseUICPattern reads /BY_OWNER's value: a UIC in any of
-// security.ParseUICPattern's forms, either part "*", its names looked up
-// with lookup; "" is the process's own (own).
-func parseUICPattern(text string, own uint32, lookup security.IdentifierLookup) (uicPattern, error) {
-	if strings.TrimSpace(text) == "" {
-		return uicPattern{group: uint16(own >> 16), member: uint16(own)}, nil
-	}
-
-	uic, err := security.ParseUICPattern(text, lookup)
-	if err != nil {
-		return uicPattern{}, err
-	}
-
-	return uicPattern{
-		group: uint16(uic.Group()), member: uint16(uic.Member()),
-		anyGroup: uic.Group() == security.WildGroup, anyMember: uic.Member() == security.WildMember,
-	}, nil
-}
-
-// matches reports whether uic, group in the high word, is one p names.
-func (p uicPattern) matches(uic uint32) bool {
-	return (p.anyGroup || uint16(uic>>16) == p.group) && (p.anyMember || uint16(uic) == p.member)
+	return sel.Selects(file)
 }

@@ -39,6 +39,18 @@ type SecurityObject struct {
 	// by name (SecurityObjects): a directory's default protection is its
 	// parent's, less delete.
 	parent *volume.File
+
+	// match is the search's match that found the file by name.
+	match filespec.Match
+}
+
+// SelectFile is the file as a file selection sees it (FileSelection):
+// its name, owner, and dates.
+func (o *SecurityObject) SelectFile() SelectFile {
+	f := matchSelectFile(o.match)
+	headerSelectFile(&f, o.file)
+
+	return f
 }
 
 // ssInvFilForOp is SS$_INVFILFOROP, a name with a wildcard given a
@@ -107,7 +119,7 @@ func (s *Session) FindSecurityObject(spec string) (*SecurityObject, error) {
 			found = &SecurityObject{
 				vol: vol, file: f, creds: s.Identity(),
 				writable: s.Mounts.Writable(r.Spec.Device),
-				Name:     r.shownFile(m),
+				Name:     r.shownFile(m), match: m,
 			}
 
 			return nil
@@ -193,7 +205,7 @@ func (s *Session) SecurityObjects(spec string) ([]*SecurityObject, error) {
 
 			found = append(found, &SecurityObject{
 				vol: vol, file: f, creds: s.Identity(), writable: writable,
-				Name: r.shownFile(m), parent: parent,
+				Name: r.shownFile(m), parent: parent, match: m,
 			})
 		}
 

@@ -48,19 +48,67 @@ func (c *Interpreter) systemTime() uint64 {
 	}
 }
 
-// ParseTime reads text as a time DCL takes as a qualifier's value (BACKUP's
-// /SINCE and /BEFORE): an absolute time, a day word, or a combination
-// with a delta, as F$CVTIME reads one, in VMS's format; ok is false for
-// text that isn't one.
+// ParseTime reads text as a time DCL takes as a qualifier's value (the
+// file selection qualifiers' /SINCE and /BEFORE): an absolute time, a day
+// word, or a combination with a delta, as F$CVTIME reads one, in VMS's
+// format; or BOOT or LOGIN, alone or with a delta after "+" or "-"
+// ("BOOT+1:00"). ok is false for text that isn't one.
+//
+// BOOT and LOGIN are the qualifiers' own keywords (DCL Dictionary,
+// /BEFORE: "BOOT, LOGIN, TODAY (default), TOMORROW, or YESTERDAY"), not
+// F$CVTIME's: the system's boot time, $GETSYI's BOOTTIME, and the
+// process's login time, $GETJPI's LOGINTIM.
 func (c *Interpreter) ParseTime(text string) (uint64, bool) {
+	text = strings.ToUpper(strings.TrimSpace(text))
+
+	if base, rest, ok := c.sessionTime(text); ok {
+		if rest == "" {
+			return base, true
+		}
+
+		// A sign must have a delta after it.
+		ticks, ok := parseDeltaTime(rest[1:])
+		if !ok || rest[1:] == "" {
+			return 0, false
+		}
+
+		if rest[0] == '-' {
+			return base - uint64(ticks), true
+		}
+
+		return base + uint64(ticks), true
+	}
+
 	now := vmsdef.GoTime(c.systemTime())
 
-	t, ok := parseCombinationTime(strings.ToUpper(strings.TrimSpace(text)), now)
+	t, ok := parseCombinationTime(text, now)
 	if !ok {
 		return 0, false
 	}
 
 	return vmsdef.Time(t), true
+}
+
+// sessionTime reads BOOT or LOGIN at the start of text: the time it
+// names, and the rest of text, "" or a delta after "+" or "-". ok is
+// false when text starts with neither word, or there's no system to ask.
+func (c *Interpreter) sessionTime(text string) (base uint64, rest string, ok bool) {
+	env, err := c.lexicalEnvironment()
+	if err != nil {
+		return 0, "", false
+	}
+
+	for word, when := range map[string]func() uint64{
+		"BOOT":  func() uint64 { return env.BootTime },
+		"LOGIN": func() uint64 { return env.Process.LoginTime },
+	} {
+		after, found := strings.CutPrefix(text, word)
+		if found && (after == "" || after[0] == '+' || after[0] == '-') {
+			return when(), after, true
+		}
+	}
+
+	return 0, "", false
 }
 
 // Time-unit sizes, in VMS's 100-nanosecond ticks.

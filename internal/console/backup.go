@@ -3,6 +3,7 @@ package console
 import (
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -35,9 +36,6 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 
 		CheckCRC: r.ParamPresent(in, "CRC") && !r.ParamNegated(in, "CRC"),
 		Select:   r.ParamList(in, "SELECT"),
-		Exclude:  r.ParamList(in, "EXCLUDE"),
-		Since:    r.ParamString(in, "SINCE"),
-		Before:   r.ParamString(in, "BEFORE"),
 
 		WriteCRC: r.ParamPresent(out, "CRC") && !r.ParamNegated(out, "CRC"),
 		Comment:  r.ParamString(out, "COMMENT"),
@@ -62,7 +60,6 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		}
 	}
 
-	cmd.InputOwner = paramOwner(r, in)
 	cmd.OutputOwner = paramOwner(r, out)
 
 	for _, size := range []struct {
@@ -75,12 +72,14 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		}
 	}
 
-	kind, err := oneOf(r, in, []string{"MODIFIED", "BACKUP", "CREATED", "EXPIRED"})
+	// The input file-selection qualifiers, BACKUP's default date
+	// /MODIFIED (the manual's /SINCE).
+	selection, err := selectionQualifiers(paramScope(r, in), rms.DateModified)
 	if err != nil {
 		return cmd, err
 	}
 
-	cmd.DateKind = dclcmd.BackupDateKind(kind)
+	cmd.Selection = selection
 
 	existing, err := oneOf(r, out, []string{"", "NEW_VERSION", "OVERLAY", "REPLACE"})
 	if err != nil {

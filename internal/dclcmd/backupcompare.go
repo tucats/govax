@@ -52,7 +52,7 @@ func (c *Context) compareSaveSet(cmd BackupCommand) error {
 	}
 
 	r := &backupRestore{c: c, log: cmd.Log}
-	selection := newBackupSelection(cmd.Select, cmd.Exclude)
+	selection := newBackupSelection(cmd.Select, cmd.Selection.Exclude)
 
 	for _, f := range in.Set.Files {
 		carried, ok := selection.selected(f.Name)

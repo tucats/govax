@@ -1,0 +1,174 @@
+package rms
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/tucats/ods2/filespec"
+	"github.com/tucats/ods2/ondisk"
+	"github.com/tucats/ods2/vmstime"
+	"github.com/tucats/ods2/volume"
+)
+
+// TestNamePattern: /EXCLUDE's specifications against files' names: a
+// directory given or not (none is any directory), wildcards, an omitted
+// type or version, and the versions that mean every version.
+func TestNamePattern(t *testing.T) {
+	cases := []struct {
+		pattern string
+		dirs    []string
+		file    string // NAME.TYP;n
+		want    bool
+	}{
+		{"*.LIS", []string{"A"}, "X.LIS;1", true},
+		{"*.LIS", []string{"A", "B"}, "X.LIS;3", true},
+		{"*.LIS", nil, "X.LIS;1", true},
+		{"*.LIS", []string{"A"}, "X.TXT;1", false},
+		{"x.lis", []string{"a"}, "X.LIS;1", true},
+		{"X", []string{"A"}, "X.ANY;2", true},
+		{"%.TXT", []string{"A"}, "XY.TXT;1", false},
+		{"[A]*.*", []string{"A"}, "X.TXT;1", true},
+		{"[A]*.*", []string{"A", "B"}, "X.TXT;1", false},
+		{"[A...]*.*", []string{"A", "B"}, "X.TXT;1", true},
+		{"[*]X.TXT", []string{"B"}, "X.TXT;1", true},
+		{"DUA0:[A]X.TXT", []string{"A"}, "X.TXT;1", true},
+		{"X.TXT;2", []string{"A"}, "X.TXT;2", true},
+		{"X.TXT;2", []string{"A"}, "X.TXT;1", false},
+		{"X.TXT;-1", []string{"A"}, "X.TXT;1", true},
+		{"X.TXT;0", []string{"A"}, "X.TXT;7", true},
+		{"X.TXT;", []string{"A"}, "X.TXT;7", true},
+	}
+
+	for _, tc := range cases {
+		f := splitName(tc.dirs, tc.file)
+		if _, got := ParseNamePattern(tc.pattern).Match(f.Dirs, f.Name, f.Type, f.Version); got != tc.want {
+			t.Errorf("%s against %v%s: %v, want %v", tc.pattern, tc.dirs, tc.file, got, tc.want)
+		}
+	}
+}
+
+// splitName is a file's name, NAME.TYP;n, in dirs, as a SelectFile.
+func splitName(dirs []string, file string) SelectFile {
+	f := SelectFile{Dirs: dirs}
+
+	nameType, version, _ := strings.Cut(file, ";")
+	f.Name, f.Type, _ = strings.Cut(nameType, ".")
+	f.Version = version
+
+	return f
+}
+
+// TestFileSelectionSelects: /BY_OWNER with wildcards, /SINCE and /BEFORE
+// on each date kind, and a date never set (0), which is before every
+// time and since none.
+func TestFileSelectionSelects(t *testing.T) {
+	file := SelectFile{
+		Dirs: []string{"A"}, Name: "X", Type: "TXT", Version: "1",
+		Owner:   0o200<<16 | 0o201,
+		Created: 1000, Revised: 3000, Expires: 0, Backup: 2000,
+	}
+
+	owner := func(g, m uint16, anyG, anyM bool) *OwnerPattern {
+		return &OwnerPattern{Group: g, Member: m, AnyGroup: anyG, AnyMember: anyM}
+	}
+
+	cases := []struct {
+		name string
+		sel  FileSelection
+		want bool
+	}{
+		{"nothing given", FileSelection{}, true},
+		{"its owner", FileSelection{Owner: owner(0o200, 0o201, false, false)}, true},
+		{"another owner", FileSelection{Owner: owner(1, 4, false, false)}, false},
+		{"its group, any member", FileSelection{Owner: owner(0o200, 0, false, true)}, true},
+		{"any group, another member", FileSelection{Owner: owner(0, 4, true, false)}, false},
+		{"created since, the default", FileSelection{Since: 1000}, true},
+		{"created since, later", FileSelection{Since: 1001}, false},
+		{"created before", FileSelection{Before: 1001}, true},
+		{"created before, the same time", FileSelection{Before: 1000}, false},
+		{"modified since", FileSelection{Since: 2500, Date: DateModified}, true},
+		{"modified before", FileSelection{Before: 2500, Date: DateModified}, false},
+		{"backed up between", FileSelection{Since: 1500, Before: 2500, Date: DateBackup}, true},
+		{"never expires, before", FileSelection{Before: 1, Date: DateExpired}, true},
+		{"never expires, since", FileSelection{Since: 1, Date: DateExpired}, false},
+		{"excluded", FileSelection{Exclude: []NamePattern{ParseNamePattern("*.TXT")}}, false},
+		{"another excluded", FileSelection{Exclude: []NamePattern{ParseNamePattern("*.LIS")}}, true},
+	}
+
+	for _, tc := range cases {
+		if got := tc.sel.Selects(file); got != tc.want {
+			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestSelectMatches: a search's matches on a volume, filtered by names,
+// owners, and the dates read from each file's header.
+func TestSelectMatches(t *testing.T) {
+	s, vol := newCopyTestSession(t)
+
+	for _, dir := range []string{"A", "B"} {
+		if _, err := s.CreateDirectory("DUA0:["+dir+"]", CreateDirectoryOptions{}); err != nil {
+			t.Fatalf("CreateDirectory [%s]: %v", dir, err)
+		}
+	}
+
+	// Each file's owner and creation and revision dates.
+	files := []struct {
+		dirs             []string
+		name             string
+		owner            uint32
+		created, revised int64
+	}{
+		{[]string{"A"}, "X.TXT", 1<<16 | 4, 100, 500},
+		{[]string{"A"}, "Y.LIS", 0o200<<16 | 0o201, 200, 200},
+		{[]string{"B"}, "Z.TXT", 0o200<<16 | 0o201, 300, 300},
+	}
+
+	for _, f := range files {
+		spec := "DUA0:[" + f.dirs[0] + "]" + f.name
+		if _, err := s.CreateRecordFile(FileLocation{Name: spec}, TextRecords, [][]byte{[]byte("x")}); err != nil {
+			t.Fatalf("creating %s: %v", spec, err)
+		}
+
+		err := volume.UpdateHeader(openEntry(t, vol, f.dirs, f.name), func(h *ondisk.FileHeader, id *ondisk.Ident) {
+			h.Owner = ondisk.Uic{Group: uint16(f.owner >> 16), Member: uint16(f.owner)}
+			id.CreationDate = vmstime.VMSTime(f.created)
+			id.RevisionDate = vmstime.VMSTime(f.revised)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	matches, err := s.globChecked(vol, filespec.Spec{Dirs: []string{"*"}, Name: "*", Type: "*", Version: "*"})
+	if err != nil || len(matches) != 3 {
+		t.Fatalf("glob [*]*.*;*: %d matches, %v", len(matches), err)
+	}
+
+	cases := []struct {
+		name string
+		sel  FileSelection
+		want []string
+	}{
+		{"nothing given", FileSelection{}, []string{"[A]X.TXT;1", "[A]Y.LIS;1", "[B]Z.TXT;1"}},
+		{"/EXCLUDE=*.LIS", FileSelection{Exclude: []NamePattern{ParseNamePattern("*.LIS")}}, []string{"[A]X.TXT;1", "[B]Z.TXT;1"}},
+		{"/EXCLUDE=[B]*.*", FileSelection{Exclude: []NamePattern{ParseNamePattern("[B]*.*")}}, []string{"[A]X.TXT;1", "[A]Y.LIS;1"}},
+		{"/BY_OWNER=[200,201]", FileSelection{Owner: &OwnerPattern{Group: 0o200, Member: 0o201}}, []string{"[A]Y.LIS;1", "[B]Z.TXT;1"}},
+		{"/SINCE (created)", FileSelection{Since: 200}, []string{"[A]Y.LIS;1", "[B]Z.TXT;1"}},
+		{"/BEFORE/MODIFIED", FileSelection{Before: 400, Date: DateModified}, []string{"[A]Y.LIS;1", "[B]Z.TXT;1"}},
+		{"/SINCE/MODIFIED/EXCLUDE", FileSelection{Since: 300, Date: DateModified, Exclude: []NamePattern{ParseNamePattern("Z")}}, []string{"[A]X.TXT;1"}},
+	}
+
+	for _, tc := range cases {
+		var got []string
+		for _, m := range selectMatches(vol, matches, tc.sel) {
+			got = append(got, m.String())
+		}
+
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
