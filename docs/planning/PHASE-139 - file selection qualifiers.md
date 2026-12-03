@@ -1,0 +1,175 @@
+# Phase 139 — The file selection qualifiers
+
+**Status:** planned 2026-12-03 at the author's request; the survey (Part A)
+written, waiting for the author's review.
+
+## Goal
+
+The DCL commands that take a list of files choose among them with the same
+qualifiers: `/BACKUP`, `/BEFORE`, `/BY_OWNER`, `/CREATED`, `/EXCLUDE`,
+`/EXPIRED`, `/MODIFIED`, and `/SINCE`. govax gives every command of
+its own that VMS gives them to the whole set, through one selection that
+each command's wildcard search consults, so that `DIRECTORY/SINCE=YESTERDAY`,
+`DELETE *.LIS;*/BEFORE=TODAY`, and `PURGE/EXCLUDE=*.COM` behave alike.
+
+## Part A — The survey
+
+### A.1 What the DCL Dictionary says
+
+Every command entry of the OpenVMS 7.3-1 DCL Dictionary was read for the
+eight qualifiers (and `/CONFIRM`, which travels with them). Fourteen file
+commands take the set:
+
+| Command | The set | `/CONFIRM` | In govax |
+|---|---|---|---|
+| APPEND | all eight | yes | **no** |
+| COPY | all eight | yes | yes |
+| DELETE | all eight | yes | yes |
+| DIRECTORY | all eight | no | yes |
+| PRINT | all eight | yes | yes |
+| PURGE | all eight | yes | yes |
+| RENAME | all eight | yes | yes |
+| SEARCH | all eight | yes | **no** |
+| SET DIRECTORY | all eight | yes | **no** |
+| SET FILE | all but `/EXPIRED` | yes | yes |
+| SET SECURITY | all eight | yes | yes (`/EXCLUDE`, `/BY_OWNER`) |
+| SHOW SECURITY | all eight | no | yes |
+| SUBMIT | all eight | yes | yes |
+| TYPE | all eight | yes | yes |
+
+(EXCHANGE/NETWORK also has them; govax has no EXCHANGE. MOUNT's
+`/CONFIRM`, SET AUDIT's `/EXCLUDE`, and SHOW LICENSE's `/BEFORE` are other
+qualifiers of the same names.) BACKUP's are in the System Management
+Utilities Reference Manual, and govax has had them since Phase 69.
+
+The rules, the same in every entry:
+
+- **`/BEFORE[=time]`, `/SINCE[=time]`.** Files dated before, or on or
+  after, the time: an absolute time, a combination of absolute and
+  delta, or `BOOT`, `LOGIN`, `TODAY` (the default when no value is
+  given), `TOMORROW`, `YESTERDAY`.
+- **`/BACKUP`, `/CREATED`, `/EXPIRED`, `/MODIFIED`.** Which of a file's
+  dates `/BEFORE` and `/SINCE` test; one of the four, which are
+  incompatible with each other. With none, **`/CREATED`** — for every
+  DCL command. (BACKUP's own default is `/MODIFIED`, its manual's.)
+- **`/BY_OWNER[=uic]`.** Files whose owner is the UIC; with no value,
+  the process's own.
+- **`/EXCLUDE=(filespec[,...])`.** Files left out: a directory may be
+  given but not a device; `*` and `%` allowed; "you cannot use relative
+  version numbers to exclude a specific version".
+
+### A.2 What govax has
+
+- **BACKUP** (`dclcmd/backupsave.go`, `saveFilter`): all eight on a
+  save's input, its own `/MODIFIED` default, `/BACKUP`'s rule that
+  `/BEFORE` takes a file never backed up and `/SINCE` never does. Its
+  `/EXCLUDE` patterns (`backupselect.go`, `backupPattern`) match a
+  directory, `[*...]` when none is given, as VMS V7.1's BACKUP did
+  (`testdata/backup69`).
+- **SET SECURITY** (`dclcmd/security.go`, `securityChange.selected`):
+  `/EXCLUDE`, by name, type, and version only (its directory ignored),
+  and `/BY_OWNER`.
+- **Everything else**: none of them. The grammar (`console.dcl`) refuses
+  them as unknown qualifiers.
+- **Times.** `Context.ParseTime` (`dclshell.ParseTime`) reads absolute
+  and combination times and `TODAY`, `TOMORROW`, `YESTERDAY`; not
+  `BOOT` or `LOGIN`.
+- **Where the files are found.** Each command's walk is in `internal/rms`
+  (`Session.Directory`, `Delete`, `Purge`, `Copy`, `Rename`, `Type`,
+  `SecurityObjects`, the job files of PRINT and SUBMIT, SET FILE's
+  `fileattr.go`), and every one gets its matches from
+  `Session.globChecked`, which returns `filespec.Match` (FID, directory,
+  name, type, version). The dates and owner are in the file's header
+  (`Ident()`: `CreationDate`, `RevisionDate`, `ExpirationDate`,
+  `BackupDate`; `Owner`), as `rms/save.go` reads them for BACKUP.
+
+## Decisions (proposed; for the author's review)
+
+1. **One selection, in RMS.** `rms.FileSelection` (`rms/selection.go`):
+   the exclusions, the owner pattern, `Since`/`Before` (VMS times, 0 when
+   not given), and the date kind. `Session.selectMatches(vol, matches,
+   sel)` keeps the matches it selects, reading each header only when a
+   date or owner is tested. Each command's options carry a
+   `FileSelection` (the zero value selects everything), and each walk
+   passes its `globChecked` matches through it. This is the one place the
+   rules live, as VMS's utilities share theirs.
+2. **One binding above it.** `dclcmd.SelectionQualifiers` (the
+   qualifiers' text as given) and `Context.FileSelection`, which parses
+   the times and the UIC and returns the `rms.FileSelection` or the
+   condition (`CLI-E-IVATIME`, the UIC's). The console reads the eight
+   qualifiers once, `selectionQualifiers(r)`, for every verb, with the
+   four date kinds' conflict refused as BACKUP's is (`oneOf`).
+3. **BACKUP and SET SECURITY move onto it.** BACKUP keeps its
+   `/MODIFIED` default (the date kind is the caller's) and its
+   save-set `/SELECT`, which matches names in a save set, not on a
+   volume; the `/EXCLUDE` pattern code (`backupPattern`) moves to
+   `rms` and serves both. SET SECURITY's directory-blind `/EXCLUDE`
+   becomes the common one.
+4. **`/EXCLUDE` with no directory** matches the name in any directory
+   the search reaches, as BACKUP's does (`DIRECTORY [...]/EXCLUDE=*.LIS`
+   leaves out every `.LIS`). Unconfirmed for the DCL commands: the
+   probe (subtask 9) checks it.
+5. **The grammar** repeats the eight qualifiers in each verb (the
+   grammar has no shared qualifier groups); `/BEFORE` and `/SINCE` get
+   `/default=TODAY`, `/BY_OWNER` `/default=""` as BACKUP's.
+6. **`BOOT` and `LOGIN`** join `ParseTime`: the system's boot time and
+   the process's login time, which `F$GETJPI` already reports.
+7. **Host files** (`/HOST`, TYPE and COPY): a host file's one date, its
+   modification time, stands for all four kinds, and its owner is the
+   process's UIC. A govax choice.
+8. **Nothing selected** reports as each command reports finding no file
+   (DIRECTORY's `NOFILES`, DELETE's and PURGE's `SEARCHFAIL`, ...) until
+   the probe says otherwise.
+
+## Questions for the author
+
+- **APPEND, SEARCH, and SET DIRECTORY** take the set on VMS, and govax
+  has none of the three. Each is a command of its own to write
+  (APPEND on COPY's code; SEARCH with its `/MATCH`, `/WINDOW`,
+  `/NUMBERS`, ...; SET DIRECTORY's `/VERSION_LIMIT`, `/OWNER_UIC`, ...).
+  Proposed: subtasks 10–12 of this phase, after the existing commands.
+- **`/CONFIRM`** belongs to the same per-file step on VMS (twelve of the
+  fourteen take it) and asks at the terminal, "DELETE file? [N]:".
+  Proposed: in the common selection as a callback the console supplies,
+  subtask 8.
+
+## Subtasks
+
+1. **The survey and plan** (done 2026-12-03).
+2. **The common selection.** `rms.FileSelection`, `selectMatches`, the
+   pattern code moved from `backupselect.go`; `dclcmd`'s
+   `SelectionQualifiers` and `FileSelection`; the console's
+   `selectionQualifiers`; `BOOT` and `LOGIN` in `ParseTime`. BACKUP's
+   `saveFilter` and SET SECURITY's `selected` rebuilt on it, their tests
+   unchanged. Unit tests in `rms` and `dclcmd`.
+3. **DIRECTORY, TYPE, and SHOW SECURITY** (the commands that only read):
+   the grammar, the bindings, the walks.
+4. **DELETE and PURGE.** PURGE's order of selecting and keeping versions
+   (does `/KEEP=2/BEFORE=TODAY` count the versions the selection left
+   out?) taken as selection first, unconfirmed until the probe.
+5. **COPY and RENAME** (the selection is the input's).
+6. **SET FILE and the rest of SET SECURITY.**
+7. **PRINT and SUBMIT.**
+8. **`/CONFIRM`** (if the author takes it).
+9. **The VMS probe**, `testdata/sel139`, run on the simh VAX: a
+   directory of files with set dates (SET FILE/EXPIRATION_DATE, BACKUP's
+   record of a backup) and two owners, each command with each qualifier;
+   the messages when nothing is selected; `/EXCLUDE` without a directory
+   under `[...]`; `/BACKUP` and `/EXPIRED` on a file with no such date;
+   the conflict's message; PURGE's order. Its log replayed by an oracle
+   test.
+10. **APPEND**, 11. **SEARCH**, 12. **SET DIRECTORY** (if the author
+    takes them).
+13. **The docs and the close-out.** MANUAL.md (a section on the
+    selection, each command's qualifiers), the HELP library's entries,
+    PLAN.md's summary.
+
+## Progress log
+
+- **2026-12-03:** Subtask 1. The DCL Dictionary surveyed (A.1), govax's
+  BACKUP, SET SECURITY, and RMS walks read (A.2), the decisions and
+  questions written for the author's review.
+
+## Where things stand
+
+- Waiting for the author's answers to the two questions before subtask 2.
