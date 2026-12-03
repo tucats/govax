@@ -1,0 +1,677 @@
+# Phase 142 — DCL API support: the CLI$ routines, command tables, and SET COMMAND
+
+**Status:** proposed 2026-12-03, for review. Nothing is implemented. Part A
+is the survey, then the decisions, the subtasks, the probes, and the
+questions for the review.
+
+## Goal
+
+A VAX program can use DCL's parser the way VMS programs do:
+
+- **An image run by a DCL command asks about that command.** It calls
+  CLI$PRESENT to learn whether a parameter, qualifier, or keyword was
+  given (and whether negated, defaulted, or local), and CLI$GET_VALUE to
+  fetch each value. "The command" is the one DCL just parsed: the one that
+  ran the image.
+- **A command can run an image.** A verb in govax's grammar can name an
+  image (`/image=`) instead of a Go handler; DCL parses the command line
+  by the grammar, then runs the image, which reads the parse with the
+  CLI$ routines.
+- **Users add commands of their own.** SET COMMAND reads a VMS command
+  definition file (`.CLD`) and adds its verbs to the process's command
+  table; each verb runs an image (CLD's IMAGE clause).
+- **A program parses its own command language.** SET COMMAND/OBJECT turns
+  a `.CLD` file into an object module holding a command table; the program
+  links it, then reads lines and calls CLI$DCL_PARSE to parse each one by
+  that table, CLI$DISPATCH to call the routine the verb names (CLD's
+  ROUTINE clause), and CLI$PRESENT and CLI$GET_VALUE inside that routine.
+
+On the way, the grammar's `/ID` values, inherited from eVAX, go (A.3 and
+Decision 2).
+
+### A note on names
+
+The author's request calls these "LIB$ routines". VMS's names are **CLI$**:
+CLI$DCL_PARSE, CLI$DISPATCH, CLI$GET_VALUE, and CLI$PRESENT, the *Utility
+Routines Manual*'s chapter 4, "Command Language Interface (CLI) Routines".
+VMS keeps them apart from LIB$: they are not in the RTL Library (LIB$)
+manual, and no LIB$ routine parses by a command table. (LIB$GET_FOREIGN,
+the foreign-command interface, is LIB$, and govax has it; LIB$TPARSE is a
+different, table-driven parser that govax already has.) This doc says
+CLI$ throughout.
+
+### The milestone (when the phase is done)
+
+1. The *Utility Routines Manual*'s Example 4-1 runs on govax as printed:
+   `SET COMMAND SUBCOMMANDS/OBJECT=SUBCOMMANDS`, `FORTRAN INCOME`,
+   `LINK INCOME,SUBCOMMANDS`, `RUN INCOME`, and its ENTER, FIX
+   `/HOUSE_NUMBERS=(...)`, and REPORT `/OUTPUT` subcommands answer as the
+   manual says.
+2. The CDU manual's first example (CDU-47): `SET COMMAND SAMPLE` adds
+   SAMPLE, whose image (in FORTRAN, PL/I, or MACRO: govax has no BASIC)
+   prints `/EDIT IS PRESENT` and `FILESPEC = MYFILE`, and `SAMPLE
+   MYFILE/UPDATE` and `SAMPLE MYFILE INFILE` give VMS's IVQUAL and MAXPARM.
+3. A verb in CONSOLE.DCL with `/image=` runs its image, which reads its
+   command with CLI$PRESENT and CLI$GET_VALUE.
+4. The probe's cases (Probes) replay on govax with VMS's statuses and
+   values, those still answered otherwise listed with their reasons.
+
+## Sources
+
+- **CDU**: *OpenVMS AXP 1.5 / VAX 6.0 Command Definition, Librarian, and
+  Message Utilities Manual* (AA-PV6DA-TK, 1993), chapter 1, pages CDU-3 to
+  CDU-50 ("the CDU manual" below): the CLD language, SET COMMAND, two
+  worked examples. The author has no 7.1 edition; VMS 7.1/7.3 on the simh
+  VAX settles what changed (Probes).
+- **The routines**: *OpenVMS Utility Routines Manual* for 7.3-1
+  (`OVMS_731_UTILITY_ROUTINES.pdf`), chapter 4, CLI-1 to CLI-14 ("the
+  Utility Routines manual"): the four routines, their arguments, statuses,
+  keyword paths, `$VERB` and `$LINE`, Example 4-1.
+- **SET COMMAND**: the 7.3-1 DCL Dictionary (DCLII-114 to -116), which
+  matches the CDU manual and adds `CDU$TABLE_SPACE` and CDU-F-INTNODESPACE.
+- *VAX/VMS Internals and Data Structures*: DCL's command tables and the CLI
+  callback are described only in outline there; nothing here depends on
+  their internal layout (Decision 8).
+
+---
+
+# Part A — The survey
+
+## A.1 What VMS provides
+
+### The four routines (Utility Routines manual, 4.3)
+
+| Routine | Arguments | Returns |
+|---|---|---|
+| CLI$DCL_PARSE | `[command_string], table [,param_routine] [,prompt_routine] [,prompt_string]` | CLI$_NORMAL; CLI$_NOCOMD (a null line at the command prompt, or Ctrl/Z at a required parameter's); RMS$_EOF (Ctrl/Z at the command prompt); CLI$_IVVERB, IVQUAL, IVKEYW, ONEVAL, ...; CLI$_INVREQTYP (no CLI). An error is **signaled and returned**. |
+| CLI$DISPATCH | `[userarg]` (a longword, by value, passed on) | the action routine's status; CLI$_INVROUT (no routine, or not callable); CLI$_INVREQTYP |
+| CLI$GET_VALUE | `entity_desc, retdesc [,retlength]` | SS$_NORMAL (last or only value); CLI$_COMMA, CLI$_CONCAT (more follow, after "," or "+"); CLI$_ABSENT (none, or the list is used up); CLI$_INVREQTYP. The value is copied as STR$COPY_DX copies. |
+| CLI$PRESENT | `entity_desc` | CLI$_PRESENT, CLI$_NEGATED (global); CLI$_LOCPRES, CLI$_LOCNEG (after a parameter); CLI$_DEFAULTED; CLI$_ABSENT; CLI$_INVREQTYP |
+
+Rules the manual gives:
+
+- **An entity** is named by its LABEL, or by its name when it has none (a
+  parameter's name is P1–P8). A keyword is named by a **keyword path**,
+  `QUAL1.START`, its leading names omitted where unambiguous, at most eight
+  names; an ambiguous name resolves by a fixed order (parameters, then
+  qualifiers, then each's keyword paths), without an error. An entity the
+  table doesn't have is **signaled** as a syntax error.
+- **Special labels**: `$VERB`, the verb's first four letters as the table
+  spells it; `$LINE`, the whole command as DCL stores it: blanks
+  compressed, uppercased, comments gone, integers in decimal, dates filled
+  in and absolute.
+- **Lists**: CLI$GET_VALUE is called again for each element until
+  CLI$_ABSENT; the caller should fetch all of one entity's values before
+  starting another.
+- **Local qualifiers**: CLI$PRESENT asked about a local or positional
+  qualifier answers for the parameter element most recently fetched by
+  CLI$GET_VALUE (LOCPRES/LOCNEG); asked before any parameter is fetched, a
+  positional qualifier answers globally (PRESENT/NEGATED).
+- **CLI$DCL_PARSE**: a command string of 0 with a prompt routine prompts
+  for the whole command with `prompt_string` as given (default
+  "COMMAND> ", at most 32 characters); a line ending in "-" is continued
+  through the prompt routine with "_" before the prompt; at most 256
+  characters, 1024 continued; no symbol substitution; a "!" comment is
+  ignored. A command string of 0 **and** a prompt routine of 0 restores
+  the parse of the command that ran the image. The parameter and prompt
+  routines have LIB$GET_INPUT's three-argument form.
+- **Foreign commands**: "Do not use the CLI routines to obtain values from
+  foreign commands"; CLI$GET_VALUE then returns the previous command's
+  values, or CLI$_ABSENT if there was none.
+- **Linking**: "the application program should declare referenced
+  constants and return status symbols as external symbols; these symbols
+  are resolved upon linking with a utility shareable image." Where the
+  routines themselves come from is not said (A.7, P1).
+
+### The command definition language (CDU manual, 1.4 and "CDU File Statements")
+
+Statements: `MODULE name`, `IDENT "string"`, `DEFINE VERB`, `DEFINE
+SYNTAX`, `DEFINE TYPE`. Layout is free: a statement and its clauses may run
+over several lines with no continuation character, clauses separated by
+commas or blanks; `!` comments; names not abbreviated; strings quoted
+(`""` for a quote), an unquoted string uppercased.
+
+- **DEFINE VERB** clauses: `IMAGE "spec"` (default `SYS$SYSTEM:verb.EXE`),
+  `ROUTINE name`, `SYNONYM name`, `PARAMETER Pn ...` / `NOPARAMETERS` (P1
+  to P8, consecutive), `QUALIFIER name ...` / `NOQUALIFIERS` (up to 255;
+  first four characters unique), `DISALLOW expr` / `NODISALLOWS`.
+- **Parameter clauses**: `DEFAULT` (a keyword present by default),
+  `LABEL=`, `PROMPT=` (31 characters; the name if none),
+  `VALUE(CONCATENATE | NOCONCATENATE, DEFAULT="...", LIST, REQUIRED,
+  TYPE=...)`. Required parameters come first; DCL prompts for the first
+  required one until given, then for the optional ones until a null reply.
+- **Qualifier clauses**: `BATCH` (present by default in a batch job),
+  `DEFAULT`, `LABEL=`, `NEGATABLE` (the default) / `NONNEGATABLE`,
+  `PLACEMENT=GLOBAL | LOCAL | POSITIONAL`, `SYNTAX=`, `VALUE(DEFAULT=, LIST,
+  REQUIRED, TYPE=)`. Without REQUIRED a value is optional.
+- **DEFINE TYPE**: `KEYWORD name` clauses, each with `DEFAULT`, `LABEL=`,
+  `NEGATABLE` / `NONNEGATABLE` (**non**-negatable by default, unlike a
+  qualifier), `SYNTAX=`, `VALUE(DEFAULT=, LIST, REQUIRED, TYPE=)`: a
+  keyword can take a value, which can itself be a keyword of another type
+  (hence keyword paths).
+- **DEFINE SYNTAX** takes a verb's clauses but SYNONYM, and changes the
+  syntax from the entity that names it rightward, never rescanning. It
+  **inherits**: no parameters given means the primary's, no qualifiers
+  given means the primary's, no disallows given means the primary's; given
+  ones replace all of the primary's; `NOPARAMETERS`, `NOQUALIFIERS`,
+  `NODISALLOWS` clear. Its parameters are numbered from the **command's**
+  first: a syntax reached by a keyword in P1 repeats P1 and adds P2.
+- **Value types**: `$ACL`, `$DATETIME`, `$DELTATIME`, `$EXPRESSION` (a DCL
+  expression, evaluated), `$FILE`, `$NUMBER` (decimal, octal, hex),
+  `$PARENTHESIZED_VALUE` and `$QUOTED_STRING` (kept as written),
+  `$REST_OF_LINE`, or a DEFINE TYPE's name. An untyped value is uppercased
+  and its blanks compressed unless quoted. (VMS 7's own tables use more,
+  `$INFILE`, `$OUTFILE`, `$DEVICE`, ...; whether 7.1's CDU accepts them is
+  P3.)
+- **DISALLOW expressions**: `AND`, `OR`, `NOT`, `NEG`, `ANY2(...)`,
+  parentheses; entities by name or label, keyword path, or **definition
+  path** `<verb>entity`. A default-present entity counts as absent; a
+  local qualifier is searched for anywhere on the line.
+
+### SET COMMAND (CDU manual's qualifiers; DCL Dictionary DCLII-114)
+
+Modes, one at a time: `/REPLACE` (the default: add or replace verbs),
+`/DELETE=(verb,...)`, `/OBJECT[=file]` (one input file; refused if it has
+an IMAGE clause). With them: `/TABLE[=file]` (the table to change, the
+process's by default; `.EXE`), `/OUTPUT[=file]` / `/NOOUTPUT` (where the
+changed table goes, the process by default; `/NOOUTPUT` only checks the
+definitions), `/LISTING[=file]`. The parameter is a list of `.CLD` files,
+wildcards allowed.
+
+Tables: the system table `SYS$LIBRARY:DCLTABLES.EXE` is copied to each
+process at login, and SET COMMAND changes the process's copy. A table file
+is an image whose layout is DCL's own and undocumented.
+
+## A.2 govax's grammar today
+
+- **The model** (`internal/dcl/grammar.go`): a `Grammar` of `Entry`s
+  (verbs and syntaxes), each with `Parameters`, `Qualifiers`,
+  `Disallows`, `Synonyms`; named `Type`s of `Keyword`s; handlers bound by
+  entry name (`Bind`). Every entry, parameter, qualifier, and keyword has
+  an `ID`.
+- **The dialect** (`define.go`): `grammar`, `verb`, `syntax`, `type`,
+  `keyword`, `parameter`, `qualifier`, `disallow`, `synonym`; one
+  statement per line, `-` continues; switches `/id`, `/alias`,
+  `/assignment`, `/type`, `/default`, `/prompt` (which also makes a
+  parameter required), `/optional`, `/list`, `/joinable`, `/single`,
+  `/separator`, `/syntax`, `/nonegatable`, `/value`, `/placement=positional`
+  with `/parameter=`. Types `$any`, `$name`, `$string`, `$file`,
+  `$integer`, `$rest_of_line`, `$expression` (a *console address
+  expression*, unevaluated: not CLD's), `$protection`, `$uic`, `$acl`.
+- **Three grammars** use it: `console.dcl` (2,463 lines), `debug.dcl`
+  (791), `authorize.dcl` (455).
+- **Results** (`parse.go`): `Present`, `Negated`, `Defaulted`, `String`,
+  `Int`, `Keyword`, `List`, `Items` (each list element's positional
+  qualifiers), `Joined` (a "+" after the element), and the `Param*` forms
+  for parameter-scoped qualifiers (COPY's two `/HOST`s). Values are by
+  name; nothing keeps the order or the separators of the whole line.
+- **DCL** (`internal/dclshell/dcldispatch.go`): apostrophe substitution,
+  the verb as a symbol (foreign commands, aliases), ampersands, then
+  `Grammar.Parse` (or `ParsePrompting` at the terminal) and `Dispatch` to
+  the bound Go handler. **One `Grammar` serves every process** (the
+  console's; subprocess CLIs reuse it), and the `Result` is dropped when
+  the handler returns.
+- **Images from DCL**: RUN; `MCR image` and a foreign command
+  (`X :== $image`), both through `runSystemImage` (`sysimage.go`), which
+  looks in `SYS$SYSTEM:.EXE` as VMS does and passes the text after the verb
+  as LIB$GET_FOREIGN's (`Environment.CommandLine`).
+
+Where govax's grammar differs from CLD in ways that matter here:
+
+- A keyword parameter's `/syntax=` **restarts** parameter numbering
+  (`nextParam = 0`, `parse.go`): `SHOW MEMORY`'s syntax `show_memory` has
+  no MEMORY parameter. CLD keeps positions (the syntax repeats P1).
+- A syntax **does not inherit** its verb's parameters or qualifiers; each
+  govax syntax lists its own.
+- A typed qualifier **always** takes a value, explicit or `/default=`;
+  CLD's `VALUE` without `REQUIRED` makes the value optional.
+- Required means "has a prompt"; CLD has REQUIRED and PROMPT apart.
+- `disallow` is a pair or `any2(...)`, no general expression.
+- Positional qualifiers exist only on a list parameter, by
+  `/parameter=`; CLD's LOCAL and POSITIONAL apply to any parameter.
+- No labels, BATCH defaults, keyword values with types, keyword paths,
+  verb-level IMAGE or ROUTINE, NOPARAMETERS / NOQUALIFIERS /
+  NODISALLOWS, `$DATETIME`, `$DELTATIME`, `$QUOTED_STRING`,
+  `$PARENTHESIZED_VALUE`, DCL `$EXPRESSION`.
+- `syntaxLater` looks ahead on the line for a syntax-changing qualifier
+  (a govax rule console.dcl relies on); CLD changes syntax strictly left
+  to right.
+
+## A.3 The `/ID` values
+
+The grammar files carry 1,462 `/id=` clauses (console 1,003, debug 276,
+authorize 183). Who reads them:
+
+- **Handlers' `id` argument**: no non-test code. An AST scan of
+  `internal/` and `cmd/` for every function taking `(int64, *dcl.Result)`
+  whose `int64` is named and used found one,
+  `internal/dcl/dispatch_test.go`. The 215 `Bind` calls outside tests
+  (in 20 files), and the handler methods they name (29 files declare the
+  argument), all ignore it.
+- **`Result.ActiveID`**: set by `Parse`, read only by `Dispatch` to pass
+  to the handler.
+- **Parameter and qualifier IDs**: stored in each matched value
+  (`matchedValue.id`), never read back.
+- **Keyword IDs**: reach callers through `Result.Int` on a keyword-typed
+  item. Cross-checking every `Int("NAME")` call against the grammars'
+  keyword-typed items finds exactly two: DEFINE/DEVICE's `/DEVCLASS` and
+  `/DEVTYPE` (`internal/console/dispatch.go`), whose `dev_class` and
+  `dev_type` keyword IDs are meant to be VMS's `DC$_` and `DT$_` codes.
+
+So the IDs are dead weight except as a device-code table, and that table
+is **partly wrong**: compared with `vmsdef`'s `DT$_` values, 14 of the 42
+disk types disagree (RX33 is 27 in the grammar and 36 on VMS, RD31 28 and
+31, RD52 29 and 27, RD32, RD33, RD53, RD54, RA70, RA82, RA71, RA72, RA90,
+RA92, RA73 likewise), and `recmsl_storage` is VMS's `DC$_REMCSL_STORAGE`
+misspelled. `internal/io`'s `deviceTypeNames` (SHOW DEVICE/FULL's type
+name) has the same wrong numbers. Looking the keyword names up in
+`vmsdef` (`"DT$_" + name`) fixes both and needs no IDs.
+
+CLI$PRESENT and CLI$GET_VALUE query by name and label, as the author
+expected; nothing in this phase needs IDs either.
+
+## A.4 CLD against govax's grammar, feature by feature
+
+| CLD | govax today | Plan |
+|---|---|---|
+| DEFINE VERB / SYNTAX / TYPE, KEYWORD | verb / syntax / type, keyword | same model |
+| MODULE, IDENT | — | table metadata (SET COMMAND/OBJECT) |
+| IMAGE | — | `Entry.Image`; `.dcl` `/image=` |
+| ROUTINE | — | `Entry.Routine` (CLI$DISPATCH) |
+| SYNONYM (verb) | `verb x/alias=y` | same |
+| LABEL | the name is the label | `Label` field; lookup by label, else name |
+| Pn numbering across a syntax change | restarts at 0 | CLD-mode entries keep positions |
+| Syntax inheritance, NOPARAMETERS, NOQUALIFIERS, NODISALLOWS | none | `Entry` flags, resolved at parse |
+| PROMPT and REQUIRED apart | prompt ⇒ required | `Required` field; `.dcl` keeps its rule |
+| VALUE(DEFAULT=) | `/default=` | same |
+| VALUE(LIST), CONCATENATE | `/list`, `/joinable` | same |
+| VALUE without REQUIRED (optional value) | not possible | `ValueOptional` |
+| qualifier DEFAULT, BATCH | `/default=` (value only) | present-by-default, interactive or batch |
+| NEGATABLE / NONNEGATABLE | `/nonegatable` | same, with keywords' opposite default |
+| PLACEMENT=GLOBAL / LOCAL / POSITIONAL | positional, list parameter only | general, any parameter |
+| keyword VALUE(TYPE=, LIST, REQUIRED, DEFAULT=) | `/value` (feeds a syntax's P1) | typed keyword values, nested |
+| keyword paths `A.B.C` | — | in the query layer and DISALLOW |
+| DISALLOW expressions, `<verb>` paths | pairs, any2 | expression trees |
+| `$FILE`, `$NUMBER`, `$REST_OF_LINE`, `$ACL` | `$file`, `$integer`, `$rest_of_line`, `$acl` | map |
+| `$DATETIME`, `$DELTATIME` | — (commands parse times themselves) | new types, converted as DCL converts |
+| `$QUOTED_STRING`, `$PARENTHESIZED_VALUE` | — | new types |
+| `$EXPRESSION` (DCL, evaluated) | `$expression` is the console's address text | a new type; the console's keeps its name in `.dcl` |
+| `$VERB`, `$LINE` | — | kept with the parse |
+
+Every CLD feature has a place in the one model. None needs the eVAX
+dialect to change behavior: the CLD semantics that differ are per entry,
+set by the CLD reader (Decision 3).
+
+## A.5 What govax has to build on
+
+- **`corevms.CLI`** (`internal/corevms/cli.go`), the Go interface through
+  which LIBRTL's CLI routines reach the process's DCL (Phase 57): symbols,
+  Chain, ControlKeys, Pause, Attach. `nil` for a process with no DCL (the
+  routines return LIB$_NOCLI). The CLI$ routines extend it.
+- **Callbacks** (`corevms/callback.go`, Phase 58): a shim registered with
+  `RegisterCallback` runs on its own goroutine and calls VAX procedures
+  with `Environment.Callback`; `CallRequest{Tail: true}` makes a procedure
+  call the shim's last act, its R0 the result. CLI$DCL_PARSE's parameter
+  and prompt routines are callbacks; CLI$DISPATCH is a tail call.
+- **Shim stubs** (`corevms/shimlink.go`): `MOVL #code,R0 / XFC #XFC$SHIM /
+  RET`, codes registered in Go.
+- **A govax module in LINK's search** (`internal/dclcmd/libinit.go`,
+  `linksource.go`): govax's LIB$INITIALIZE, MACRO in `internal/bootdata`,
+  offered after STARLET.OLB for a program with none. LINK's order:
+  IMAGELIB.OLB, STARLET.OLB, govax's tables (with the compilers' RTLs
+  before them), govax's LIB$INITIALIZE.
+- **Status codes**: `vmsdef` has CLI$_PRESENT, NEGATED, LOCPRES, LOCNEG,
+  DEFAULTED, ABSENT, COMMA, CONCAT, NOCOMD, INVROUT, INVREQTYP, ONEVAL,
+  CONFLICT, ... and the `$CLIDEF` request codes (CLI$K_PRESENT 0x50,
+  GETVALUE 0x51, ENDPARSE 0x52, DCLPARSE 0x53, DISPATCH 0x54, NEXTQUAL
+  0x55). There are no CDU$ messages: their texts and codes must come from
+  VMS's output (P5).
+- **SYS$CLI** (`corevms/cli.go`) handles one request (get symbol, which
+  answers "undefined") and halts the machine on any other.
+- **The compilers**: FORTRAN needs nothing to call an external function.
+  PL/I's `sysdef` makes a declaration module per LIB$ routine from the VSI
+  LIB$ manual (`routines_generated.go`); the CLI$ routines aren't there.
+- **Object modules from generated MACRO**: FORTRAN and PL/I assemble their
+  MACRO in memory (Phase 138); SET COMMAND/OBJECT can do the same.
+- **Commands at the terminal prompt for parameters** (`ParsePrompting`),
+  which CLD's prompting rules mostly match.
+
+## A.6 Where a parse lives
+
+A parse belongs to a **process**: on VMS, DCL keeps the last command's
+parse in the process (P1 space), and CLI$PRESENT in that process's image
+reads it. In govax, each process's DCL is an `Interpreter` (process 1's) or
+a subprocess CLI (`subcli.go`), each reached through
+`Environment.CLI`. The parse to keep is that process's last `Result`, with
+what the queries need that `Result` lacks today: the line in `$LINE` form,
+the order and separators of list values, each parameter element's local
+qualifiers, and the CLD entity names and labels. This also answers the
+author's "the /SINCE qualifier for *this* command": there is only ever one
+current parse per process, replaced by the next command DCL parses or the
+next CLI$DCL_PARSE.
+
+The system grammar can stay one shared object. A process's **command
+table** becomes: the system grammar, overlaid by that process's own verbs
+(added, replaced, or deleted by SET COMMAND), consulted first.
+
+## A.7 What only VMS can answer (the probe, P1–P9)
+
+- **P1. Where the routines are.** LINK/MAP/FULL of a program calling the
+  four: STARLET.OLB's module (which?) or a shareable image's vector.
+- **P2. The query rules.** For a CLD with each feature: every status and
+  value CLI$PRESENT and CLI$GET_VALUE return; defaults (DEFAULT, BATCH in
+  a batch job, keyword DEFAULT); lists with "," and "+"; local and
+  positional qualifiers before and after fetching a parameter; keyword
+  paths, short and ambiguous; labels (is the name still accepted when a
+  label exists?); abbreviated entity names; case; `$VERB`, `$LINE`; an
+  entity the table lacks (which condition is signaled?); a keyword-valued
+  qualifier's value (the keyword's full name?) and a keyword with a value
+  (`/Q=(K=5)`: what `Q` and `Q.K` return).
+- **P3. Value types.** What each built-in type accepts, refuses (which
+  message), and returns: `$NUMBER` (`%X10` → `16`?), `$DATETIME`
+  (`TODAY`, a partial date), `$DELTATIME`, `$EXPRESSION`, `$FILE`,
+  `$QUOTED_STRING`, `$PARENTHESIZED_VALUE`, `$REST_OF_LINE`; whether
+  7.1's CDU accepts `$INFILE`, `$OUTFILE`, `$DEVICE`, ...
+- **P4. Syntax changes.** Inheritance in each case of the CDU manual's
+  Table 1-2; a keyword parameter's syntax; IGNQUAL-style warnings for
+  qualifiers a change drops; two syntax-changing qualifiers.
+- **P5. SET COMMAND.** CDU's messages for bad definitions (texts and
+  `$STATUS`); `/DELETE` of a system verb; `/NOOUTPUT`; `/OBJECT` with an
+  IMAGE clause; ROUTINE in a process table; `/LISTING`'s format;
+  whether SPAWN's subprocess sees the parent's added verbs; LOGOUT.
+- **P6. Running an image verb.** What LIB$GET_FOREIGN returns in it;
+  `$VERB` and P1 in an image started by RUN, by MCR, by a foreign
+  command (the manual: the previous command's values, or ABSENT).
+- **P7. CLI$DCL_PARSE.** A string; 0 with a prompt routine; a null line;
+  Ctrl/Z at the command and at a required parameter; continuation; a bad
+  command (signaled and returned: the message's form); 0 and 0 (the
+  invoking command restored); a parse, then CLI$PRESENT on an entity of
+  the invoking command's table.
+- **P8. CLI$DISPATCH.** userarg's arrival; a verb with no ROUTINE
+  (INVROUT); the routine's status returned.
+- **P9. DISALLOW.** Each operator; the message (CLI$_CONFLICT?) and its
+  segment.
+
+---
+
+# Decisions
+
+Proposed; each is the author's to change. "Unconfirmed" items are logged
+as such in the progress log until a probe settles them.
+
+1. **The routines are CLI$DCL_PARSE, CLI$DISPATCH, CLI$GET_VALUE, and
+   CLI$PRESENT**, by VMS's names and calling sequences (A.1). LIB$ is
+   unchanged, except as P6 shows LIB$GET_FOREIGN must answer for an image
+   verb.
+
+2. **`/ID` goes.** The model's `ID` fields, `Result.ActiveID`, and the
+   handler's `id` argument are removed: `Handler` becomes
+   `func(r *Result) error`, and the 215 `Bind` calls and their handlers
+   lose the argument.
+   The three grammar files drop every `/id=`. DEFINE/DEVICE's `/DEVCLASS`
+   and `/DEVTYPE` read the matched keyword's name and look it up in
+   `vmsdef` (`DC$_` + name, `DT$_` + name), which corrects the 14 wrong
+   disk type codes and the misspelled class (A.3); `internal/io`'s type
+   names are made from the same table. The grammar reader **accepts and
+   ignores** an `/id=` so that a system volume's older CONSOLE.DCL still
+   loads without VAX_SYSGRAMMAR's warning (alternative: refuse it; see
+   the questions). The correction of the DT$ codes is a fidelity fix in
+   scope, logged in DEVIATIONS-RESOLVED.md.
+
+3. **One grammar model, two readers.** The CLD reader (new) and the
+   `.dcl` reader both build `dcl.Grammar`; one parser and one query layer
+   serve both. The model gains what A.4 lists. Where CLD's rules differ
+   from those console.dcl relies on (parameter positions across a syntax
+   change, inheritance, required versus prompted, look-ahead for a
+   syntax-changing qualifier), the entry records which rules it follows
+   (the CLD reader sets them), so no existing command changes behavior.
+   The `.dcl` dialect gains only `/image=` (the author's request), and
+   switches for other new features only where a govax grammar needs them.
+
+4. **Each process keeps its last parse.** DCL stores the `Result` of every
+   command it parses (a Go command's too) in the process's DCL, until the
+   next. An image run by that command (an image verb, RUN, MCR) reads it
+   through `Environment.CLI`; P6 says what a foreign command leaves. A
+   CLI$DCL_PARSE replaces it, remembering the invoking command's for
+   "0, 0". The kept parse carries, beside today's values: the entities'
+   order, each list element's separator, each parameter element's local
+   qualifiers, labels, defaults by kind, and the `$LINE` text.
+
+5. **The query layer is Go, in `internal/dcl`** (`Query`, over a kept
+   parse): `Present(entity)` and `GetValue(entity)` returning VMS's
+   statuses, with a cursor per entity for lists and the "last parameter
+   fetched" context for local qualifiers. Entities are found by label,
+   else name, keyword paths by suffix in the manual's order, `$VERB` and
+   `$LINE` specially. It knows nothing of VAX memory, so it is tested
+   alone.
+
+6. **The routines' home: a govax module, searched before STARLET.OLB for
+   these four names.** `internal/bootdata`'s `clirtn.mar` (like
+   `libinit.mar`) defines the four entries, each a shim stub; their Go
+   code is in `internal/librtl`. LINK offers this module **before**
+   STARLET.OLB for CLI$DCL_PARSE, CLI$DISPATCH, CLI$GET_VALUE, and
+   CLI$PRESENT, so a user with VMS's libraries still gets govax's
+   (VMS's would call SYS$CLI with request blocks govax doesn't decode).
+   If P1 shows the routines in a shareable image, they become shims at
+   that image's offsets instead, as LIBRTL's are. SYS$CLI is unchanged:
+   decoding VMS's request blocks needs knowledge no manual at hand gives
+   (logged as a deviation).
+
+7. **No CLI: CLI$_INVREQTYP.** A process with no DCL (`$CREPRC`'s image,
+   `govax run`) gets CLI$_INVREQTYP from every routine, as the manual
+   says.
+
+8. **A command table in VAX memory is govax's own format.** SET
+   COMMAND/OBJECT writes an object module (MACRO generated and assembled
+   in memory, as the compilers do) whose global symbol, the MODULE name
+   (else the file name), addresses a table: a header (the text
+   `GOVAXCLD`, a format version, lengths), a vector of the ROUTINE
+   clauses' addresses (`.ADDRESS`, so LINK relocates them), and the
+   definitions as CLD text, normalized (comments and layout gone, ROUTINE
+   names replaced by vector indexes). CLI$DCL_PARSE reads the table at the
+   address it is given, checks the header, parses the text with the CLD
+   reader once, and caches the grammar per process by address. A table
+   VMS's CDU made is not readable (CLI$_INVREQTYP, unconfirmed; a
+   deviation): its layout is DCL's private one. Text keeps the table
+   inspectable with DUMP and the reader single.
+
+9. **The process command table is an overlay, not a DCLTABLES image.**
+   SET COMMAND (`/REPLACE`) adds or replaces verbs in the process's
+   overlay; `/DELETE=` removes a verb, a system one too (VMS allows it),
+   by a tombstone; `/NOOUTPUT` checks the files and changes nothing;
+   `/LISTING` writes the definitions with any messages (format per P5,
+   else govax's). Several files and wildcards are taken. LOGOUT drops the
+   overlay; a subprocess starts with a copy of its parent's (unconfirmed
+   until P5). `/TABLE=file` and `/OUTPUT=file`, which edit table image
+   files, are refused with a message (see the questions); the system-wide
+   way to add a command is CONSOLE.DCL's `/image=` (Decision 10). CDU's
+   messages are VMS's texts and codes from P5, kept by hand in `vmsdef`
+   as the other utilities' are (`jbcmessages.go`, ...).
+
+10. **Image verbs.** An entry with an image (CLD IMAGE, `.dcl` `/image=`;
+    the last one a syntax change names wins) is run, after a successful
+    parse, as MCR runs an image: `SYS$SYSTEM:.EXE` defaults, the verb's
+    name when CLD gives no IMAGE (`runSystemImage`). `Grammar.Unhandled`
+    counts an image verb as handled. A Go handler and an image on one
+    entry is a grammar error.
+
+11. **CLI$DCL_PARSE** is a callback shim: it reads or prompts for the line
+    (the prompt routine, as a callback, with "_" for continuations),
+    parses it by the table without symbol substitution, prompts for
+    missing required parameters through the parameter routine, stores the
+    parse (Decision 4), and returns CLI$_NORMAL; on an error it signals
+    the condition (with the segment, as DCL shows it) and returns it.
+    **CLI$DISPATCH** tail-calls the parsed entry's routine with userarg as
+    its one argument by value, or returns CLI$_INVROUT.
+
+12. **Value types.** `$FILE`, `$NUMBER`, `$REST_OF_LINE`, `$ACL` map to
+    govax's; `$DATETIME` and `$DELTATIME` are converted as the DCL
+    Dictionary says DCL converts (the absolute form in `$LINE` and the
+    value), with the time rules SET's and the selection qualifiers' code
+    already uses; `$QUOTED_STRING` and `$PARENTHESIZED_VALUE` keep their
+    delimiters; `$EXPRESSION` is evaluated by DCL's expression code. The
+    console's own `$expression` keeps its meaning in `.dcl` files (the CLD
+    reader never produces it). Any further types are added as P3 shows
+    7.1 accepts them.
+
+13. **The compilers.** FORTRAN needs nothing; its tests use the manual's
+    Example 4-1. PL/I gets declarations for the four routines, written
+    from the Utility Routines manual beside the generated LIB$ ones, and
+    a test in PL/I. Both languages' `$CLIMSGDEF` (the CLI$_ statuses) is
+    checked to be there.
+
+14. **Where tests go.** The CLD reader, the model, and the query layer in
+    `internal/dcl`; SET COMMAND in `internal/dclcmd` where it can be
+    (its parsing of files and its object writing), the process overlay in
+    `internal/dclshell`; the routines in `internal/librtl`; end-to-end
+    runs and the probe's replay in `internal/console`, kept few (the slow
+    suite).
+
+---
+
+# Subtasks
+
+One commit each, tested (`go build ./...`, `go vet ./...`,
+golangci-lint, the affected packages' tests, the full suite before the
+commit), marked "(done DATE)" here, then stop for review.
+
+1. **Remove `/ID`.** `internal/dcl`: the `ID` fields, `ActiveID`, the
+   handler signature, `parseID`; the reader ignores `/id=`. Every `Bind`
+   call (215, in 20 files), the handlers (29 files), and the tests. The
+   `/id=` clauses out of console.dcl, debug.dcl, authorize.dcl. DEFINE/DEVICE's class and type
+   by `vmsdef` name, `internal/io`'s type names from the same table
+   (RECMSL → REMCSL, the 14 codes); a test that every `dev_class` and
+   `dev_type` keyword has a VMS code. (The grammars are embedded by
+   `go:embed`; nothing to regenerate.) MANUAL.md's mentions of `/id`, if
+   any; the old phase docs keep theirs as history.
+
+2. **The probe, round 1 (written; the author runs it).**
+   `testdata/cli142/`: a `gen.go` writing a CLD per area (P2–P9), MACRO
+   probe programs that call the routines and print each status and value
+   (`#### CASE id: title` blocks, as `sel139`'s), a driver procedure
+   (`cli142.com`) with its cases, a batch part for BATCH, a terminal part
+   by hand for the prompts, the exchange scripts, and a README. The
+   author runs it on VMS 7.1 (and 7.3 where they differ) while subtasks
+   3–6, which need few of its answers, go on.
+
+3. **The model, part 1.** Labels; `Required` apart from the prompt;
+   optional qualifier values; present-by-default qualifiers (DEFAULT,
+   BATCH) and keywords; placement GLOBAL / LOCAL / POSITIONAL on any
+   parameter; `Image` and `Routine`; NOPARAMETERS / NOQUALIFIERS /
+   NODISALLOWS and syntax inheritance; CLD parameter positions across a
+   syntax change; strict left-to-right syntax changes for CLD entries.
+   The parser honors each; the existing grammars' tests all pass
+   unchanged.
+
+4. **The model, part 2.** DISALLOW as expression trees (AND, OR, NOT,
+   NEG, ANY2, parentheses, keyword and definition paths; the `.dcl`
+   pair and `any2` forms become trees); keyword values with their own
+   type, list, required, and default; keyword paths in the model; the new
+   value types (`$DATETIME`, `$DELTATIME`, `$QUOTED_STRING`,
+   `$PARENTHESIZED_VALUE`, `$NUMBER`'s radixes, DCL `$EXPRESSION`).
+
+5. **The CLD reader.** `dcl.ParseCLD`: MODULE, IDENT, the three DEFINEs and
+   every clause; free layout (multi-line, commas or blanks, `!`), quoting
+   and uppercasing, limits (P1–P8, 255 qualifiers, name lengths), and
+   CDU's checks with placeholder messages until P5. Tests: every example
+   in the CDU manual and Example 4-1, and malformed files.
+
+6. **The kept parse and the query layer.** `Result` extended (Decision 4),
+   `$LINE` built; `dcl.Query` with `Present` and `GetValue` (Decision 5).
+   Tests in `internal/dcl` for every status, lists, local and positional
+   qualifiers, keyword paths, labels, defaults, `$VERB`, `$LINE`.
+
+7. **CLI$PRESENT and CLI$GET_VALUE.** `corevms.CLI` extended; each
+   process's DCL keeps its last parse; the shims in `internal/librtl`
+   (statuses, STR$COPY_DX-style copy, retlength, signaling an unknown
+   entity); `clirtn.mar` and LINK's order (Decision 6, or P1's image);
+   CLI$_INVREQTYP with no CLI. Tests: a MACRO program run by RUN reading
+   RUN's own parse (`$VERB`), and by MCR.
+
+8. **Image verbs.** `.dcl`'s `/image=`; DCL runs an image verb with its
+   parse kept; LIB$GET_FOREIGN's answer in it (P6); `Unhandled` and
+   `TestNoCommandWithoutHandler`; Ctrl/Y and the debugger with an image
+   verb (DEBUG's `/DEBUG` path, if any applies). Test: a test grammar
+   verb whose MACRO image prints its qualifiers.
+
+9. **SET COMMAND.** The process overlay in DCL (lookup before the system
+   grammar, tombstones, SPAWN's copy, LOGOUT); SET COMMAND's grammar,
+   `/REPLACE`, `/DELETE=`, `/NOOUTPUT`, `/LISTING`, file lists and
+   wildcards, the refusal of `/TABLE=file` and `/OUTPUT=file`; CDU's
+   messages; HELP SET COMMAND. Test: the CDU manual's SAMPLE example
+   end to end.
+
+10. **SET COMMAND/OBJECT.** The table format (Decision 8), its MACRO,
+    assembled in memory to `.OBJ`; MODULE and IDENT; refusal of IMAGE;
+    one input file. Tests: the object's symbol and table read back, LINK
+    with a program, `ANALYZE/OBJECT` of it.
+
+11. **CLI$DCL_PARSE and CLI$DISPATCH.** Reading and caching a table;
+    the prompt and parameter routines as callbacks (LIB$GET_INPUT, or the
+    program's own); continuation; NOCOMD and RMS$_EOF; signal and return;
+    "0, 0"; the dispatch tail call with userarg; INVROUT. Tests: Example
+    4-1 in FORTRAN and the CDU manual's second example in MACRO, scripted
+    input.
+
+12. **PL/I and FORTRAN.** PL/I's declarations of the four routines and a
+    PL/I program using them; `$CLIMSGDEF` in both; FORTRAN.md's and
+    PLI.md's word on calling them.
+
+13. **The probe's replay.** `TestCli142Probe` holds govax to round 1's
+    log, case by case; the differences fixed, or listed with reasons;
+    round 2 written for what round 1 left open.
+
+14. **The documents.** MANUAL.md (a section on SET COMMAND and command
+    definition files, image verbs in CONSOLE.DCL, the CLI$ routines),
+    VAX-VMS-INTERNALS.md (how DCL hands its parse to an image, and a
+    program's own tables), DEVIATIONS.md (VMS-made tables, SYS$CLI's
+    requests, `/TABLE` and `/OUTPUT` files, the unconfirmed rules),
+    PLAN.md's summary, this doc's "Where things stand".
+
+Subtasks 3 and 4 may split again if either outgrows a commit; each half
+must leave the existing grammars' behavior unchanged.
+
+# Probes
+
+`testdata/cli142` (subtask 2), run by the author on the simh VAX. Like
+the earlier probes, its programs are MACRO (the most certain to build on
+both systems and on govax), it is generated by `gen.go`, its cases are
+`#### CASE` blocks with `$STATUS` lines, its README says how it was run,
+and the logs it brings back (`vax/`) are what the replay test
+(`TestCli142Probe`, subtask 13) holds govax to. Round 1 covers P1–P9
+(A.7); round 2 what round 1 leaves open. VMS's CDU and DCL are asked only
+through their behavior: no table image or CDU code is read.
+
+# Questions for the review
+
+1. **Stale `/id=`.** Accept and ignore it in `.dcl` files (an older
+   CONSOLE.DCL on a system volume keeps loading), or refuse it as an
+   unknown switch (the volume's copy then falls back to govax's own with
+   VAX_SYSGRAMMAR's warning)? *Proposed: accept and ignore.*
+2. **`SET COMMAND/TABLE=file` and `/OUTPUT=file`.** Refuse them this phase
+   (Decision 9), or give govax a table file format of its own (the
+   normalized CLD text) so that a site can keep a table and load it with
+   `/TABLE=`? *Proposed: refuse; CONSOLE.DCL's `/image=` is the
+   system-wide way.*
+3. **LINK's precedence.** Take govax's CLI$ module before VMS's
+   STARLET.OLB (Decision 6), so the routines work with the author's VMS
+   libraries in `vax.library`? *Proposed: yes.*
+4. **SET COMMAND over govax's own verbs.** Let a process table replace
+   or delete a system verb that is Go code (SET COMMAND/DELETE=DIRECTORY),
+   as VMS lets it? *Proposed: yes, per process.*
+5. **The `.dcl` dialect.** Add only `/image=`, or mirror the CLD clauses
+   in it too? *Proposed: only `/image=`; the CLD reader is the way to
+   write a CLD-style grammar.*
+
+# Where things stand
+
+Planned; awaiting review.
+
+# Progress log
+
+- **2026-12-03.** Survey and plan written at the author's request: the
+  CDU manual (6.0) and the Utility Routines manual (7.3-1) read; the
+  grammar engine, DCL's dispatch, LINK's sources, the callback and shim
+  machinery surveyed; the `/ID` uses found by an AST scan and a
+  cross-check of `Result.Int` (A.3), which turned up DEFINE/DEVICE's wrong
+  DT$ codes.
