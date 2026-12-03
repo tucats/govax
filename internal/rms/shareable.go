@@ -213,6 +213,31 @@ func (s *Session) FindImageFile(name, defaultSpec string) (FileLocation, string,
 	return loc, shown, err
 }
 
+// SystemImageDefault is MCR's default file specification: the image MCR
+// names is in SYS$SYSTEM, with the type .EXE, in whatever fields the name
+// leaves out. "MCR FOO" runs SYS$SYSTEM:FOO.EXE; "MCR DUA1:[TOM]FOO" runs
+// DUA1:[TOM]FOO.EXE.
+const SystemImageDefault = "SYS$SYSTEM:.EXE"
+
+// SystemDirectoryDefined reports whether SYS$SYSTEM is a logical name,
+// as it is once a system volume is mounted. Without one there is no
+// system directory for MCR to look in.
+func (s *Session) SystemDirectoryDefined() bool {
+	return s.definesName("SYS$SYSTEM")
+}
+
+// FindSystemImage finds the image MCR names: RMS's parse of name with the
+// default SystemImageDefault, each element of SYS$SYSTEM's search list in
+// turn, the highest version. It returns the file's location and the last
+// specification tried in its physical form, as DCL's IMAGEFNF names it
+// when there is no such file ("SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]
+// P5INFO.EXE;", VMS 7.3: testdata/mp/probe5, step 9).
+func (s *Session) FindSystemImage(name string) (FileLocation, string, error) {
+	loc, _, physical, err := s.findFile(name, SystemImageDefault)
+
+	return loc, physical, err
+}
+
 // findFile is the search of FindShareableImage and FindImageFile. It returns
 // the file's location and the last specification tried, as RMS shows it and
 // in its physical form.

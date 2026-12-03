@@ -11,7 +11,12 @@
 
  image
 
-   The image, found as RUN finds one.
+   The image's file.  Its name is parsed with the default
+   SYS$SYSTEM:.EXE: SYS$SYSTEM supplies any device and directory the
+   name leaves out, and .EXE any type.  MCR SYSGEN runs
+   SYS$SYSTEM:SYSGEN.EXE, whatever the default directory holds; to run
+   an image elsewhere, name its device and directory.  With no system
+   volume, the image is found as RUN finds one.
 
  text
 
@@ -19,6 +24,10 @@
 
 2 Examples
 
-   1.$ MCR DUA1:[WORK]ECHO hello there
+   1.$ MCR AUTHORIZE
+
+     Runs AUTHORIZE, which on VMS is SYS$SYSTEM:AUTHORIZE.EXE.
+
+   2.$ MCR DUA1:[WORK]ECHO hello there
 
      Runs ECHO.EXE, which LIB$GET_FOREIGN gives "HELLO THERE".

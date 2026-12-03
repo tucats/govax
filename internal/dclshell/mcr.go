@@ -1,0 +1,76 @@
+package dclshell
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/tucats/govax/internal/corevms"
+)
+
+// mcrCommand is MCR image [text]: it runs the image as a foreign command
+// does, with text as what LIB$GET_FOREIGN returns, but the image's name
+// is parsed with the default file specification SYS$SYSTEM:.EXE
+// (rms.SystemImageDefault). "MCR SYSGEN" runs SYS$SYSTEM:SYSGEN.EXE, not
+// a SYSGEN.EXE in the default directory; a name with its own device or
+// directory ("MCR DUA1:[TOM]FOO") keeps them, and SYS$SYSTEM fills in
+// only what the name leaves out. When the file isn't there, DCL names the
+// image as typed and the file it looked for in SYS$SYSTEM (VMS 7.3:
+// testdata/mp/probe5, step 9):
+//
+//	%DCL-W-ACTIMAGE, error activating image P5INFO
+//	-CLI-E-IMAGEFNF, image file not found SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]P5INFO.EXE;
+//
+// A host path, and any name when there is no SYS$SYSTEM (govax with no
+// system volume), runs as RUN would run it, there being no system
+// directory to look in (a govax choice).
+func (c *Interpreter) mcrCommand(image, text string) error {
+	spec := strings.Trim(strings.TrimSpace(image), `"`)
+
+	// MCR AUTHORIZE is govax's AUTHORIZE, in Go (authorize.go), which
+	// runForeign recognizes by the bare name.
+	if spec == "" || builtinUtility(spec, true) {
+		return c.runForeign(spec, text)
+	}
+
+	env := c.currentEnvironment()
+	if env == nil || env.Session == nil {
+		return c.runForeign(spec, text)
+	}
+
+	s := env.Session
+	if s.HostPath(spec) || !s.SystemDirectoryDefined() {
+		return c.runForeign(spec, text)
+	}
+
+	loc, physical, err := s.FindSystemImage(spec)
+	if err == nil {
+		return c.runForeign(loc.Name, text)
+	}
+
+	// No such file: the activation fails as RUN's does, without running
+	// anything, but MCR is still a command that runs an image, so a
+	// procedure's next line isn't its data.
+	if err := c.leaveControlY(false); err != nil {
+		return err
+	}
+
+	c.imageRan = true
+
+	fmt.Fprintf(c.Out, "%%DCL-W-ACTIMAGE, error activating image %s\n", strings.ToUpper(spec))
+	fmt.Fprintf(c.Out, "-CLI-E-IMAGEFNF, image file not found %s\n", physical)
+
+	status := cliStatusImageFNF | stsInhibitMsg
+	c.SetCommandStatus(status, nil)
+
+	return c.statusFailure(status)
+}
+
+// currentEnvironment is the process this DCL runs in: a subprocess's,
+// or process 1's.
+func (c *Interpreter) currentEnvironment() *corevms.Environment {
+	if cli := c.subCLI; cli != nil {
+		return cli.env
+	}
+
+	return c.RTL
+}

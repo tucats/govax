@@ -384,7 +384,7 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 		return c.logoutCommand(form)
 	})
 	g.Bind("MCR", func(id int64, r *dcl.Result) error {
-		return c.runForeign(r.String("IMAGE"), r.String("TEXT"))
+		return c.mcrCommand(r.String("IMAGE"), r.String("TEXT"))
 	})
 	g.Bind("SHOW_SYM", func(id int64, r *dcl.Result) error {
 		cmd := symbolCommand{all: r.Present("ALL"), name: strings.ToUpper(strings.TrimSpace(r.String("SYMBOL")))}
