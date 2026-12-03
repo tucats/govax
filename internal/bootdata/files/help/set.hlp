@@ -291,6 +291,17 @@
    leaves out the files it matches in every directory.  A version leaves
    out that version, and a relative version every version.
 
+/EXPIRATION_DATE
+
+      /EXPIRATION_DATE=time
+      /NOEXPIRATION_DATE
+
+   Sets each file's expiration date to the time (an absolute time, a
+   combination of an absolute and a delta time, or TODAY, TOMORROW, or
+   YESTERDAY), or with /NOEXPIRATION_DATE takes it away.  The change
+   revises the file: its revision date becomes now.  DIRECTORY/EXPIRED
+   and the other commands' /EXPIRED select by it.
+
 /LOG
 
       /LOG

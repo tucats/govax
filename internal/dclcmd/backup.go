@@ -56,12 +56,17 @@ type BackupCommand struct {
 
 	// The command qualifiers. ListFile is /LIST's file, "" for
 	// SYS$OUTPUT.
-	List            bool
-	ListFile        string
-	Full, Brief     bool
-	Log             bool
-	Compare         bool
-	IgnoreNoBackup  bool
+	List           bool
+	ListFile       string
+	Full, Brief    bool
+	Log            bool
+	Compare        bool
+	IgnoreNoBackup bool
+
+	// Record is /RECORD: a save sets each file it saved's backup date to
+	// the time the save began (backupSave.record).
+	Record bool
+
 	IgnoreInterlock bool
 
 	// The input save-set qualifiers: /CRC (check each block's CRC) and

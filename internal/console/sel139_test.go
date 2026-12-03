@@ -16,9 +16,9 @@ import (
 // TestSel139Probe rehearses Phase 139's probe (testdata/sel139) on govax,
 // so that a VAX round isn't lost to a mistake in its own DCL: SEL139.COM's
 // whole run and SEL139T.COM's /CONFIRM cases (which, with no terminal to
-// ask, take nothing). govax lacks some of what the probe uses (SEARCH,
-// APPEND, SET DIRECTORY, SET FILE/EXPIRATION_DATE, BACKUP/RECORD), so
-// those lines are messages here; what is checked is that each procedure
+// ask, take nothing). govax lacks some of what the probe uses
+// (DIRECTORY/DATE's keywords, and SEARCH, APPEND, SET DIRECTORY until
+// subtasks 10-12), so those lines are messages here; what is checked is that each procedure
 // reaches its end with every case run, and that its own lines (symbols,
 // labels, subroutines, substitution) are right. SEL139_DUMP names a file
 // to write the log to, for reading.

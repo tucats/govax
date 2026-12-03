@@ -208,6 +208,16 @@
    protection ACE, else your default protection.  A restore's files
    keep the protection they were saved with.
 
+/RECORD
+
+   Command (a save): once the save set is written, gives each file saved
+   the time the save began as its backup date, after
+
+     %BACKUP-I-STARTRECORD, starting backup date recording pass
+
+   A file's revision date is left alone.  /BACKUP selects files by the
+   backup date, here and in the DCL commands.
+
 /REPLACE
 
    Output file (a restore): deletes a file that exists, and restores it

@@ -1177,6 +1177,9 @@ func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) (d
 		HasDelete:     given(r, "DELETE"),
 		Log:           r.Present("LOG") && !r.Negated("LOG"),
 		Selection:     selection,
+		Expiration:    r.String("EXPIRATION_DATE"),
+		HasExpiration: r.Present("EXPIRATION_DATE") && !r.Negated("EXPIRATION_DATE"),
+		NoExpiration:  r.Negated("EXPIRATION_DATE"),
 		Class:         r.String("CLASS"),
 	}
 

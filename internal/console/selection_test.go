@@ -539,3 +539,58 @@ func TestSelectionConfirm(t *testing.T) {
 		}
 	}
 }
+
+// TestExpirationAndRecord: SET FILE/EXPIRATION_DATE sets a file's
+// expiration date (and revises the file), /NOEXPIRATION_DATE takes it
+// away, and BACKUP/RECORD gives the files it saved a backup date after
+// %BACKUP-I-STARTRECORD, so that /EXPIRED and /BACKUP select them, as
+// VMS 7.1's did (testdata/sel139's fixture).
+func TestExpirationAndRecord(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	if _, err := c.ContainerSession.CreateDirectory("DUA0:[S]", rms.CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"A.TXT", "B.TXT"} {
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, [][]byte{[]byte("in " + name)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line string) string {
+		t.Helper()
+		buf.Reset()
+
+		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+			buf.WriteString("%" + err.Error() + "\n")
+		}
+
+		return buf.String()
+	}
+
+	steps := []struct{ line, want string }{
+		{"SET FILE/EXPIRATION_DATE=1-JAN-1990 DUA0:[S]A.TXT", ""},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/EXPIRED/BEFORE=TODAY", "DUA0:[S]A.TXT;1\n"},
+		// A file with no expiration date is selected by neither.
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/EXPIRED/SINCE=1-JAN-1980", "DUA0:[S]A.TXT;1\n"},
+		// The change revised the file.
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]*.TXT/MODIFIED/SINCE=TODAY", "DUA0:[S]A.TXT;1\nDUA0:[S]B.TXT;1\n"},
+		{"SET FILE/NOEXPIRATION_DATE DUA0:[S]A.TXT", ""},
+		{"DIRECTORY DUA0:[S]/EXPIRED/BEFORE=TODAY", "%DIRECT-W-NOFILES, no files found\n"},
+		{"SET FILE/EXPIRATION_DATE=SOON DUA0:[S]A.TXT", "%DCL-W-IVATIME, invalid absolute time - use DD-MMM-YYYY:HH:MM:SS.CC format\n \\SOON\\\n"},
+		{"BACKUP/RECORD DUA0:[S]A.TXT DUA0:[S]R.BCK/SAVE_SET", "%BACKUP-I-STARTRECORD, starting backup date recording pass\n"},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]*.TXT/BACKUP/SINCE=TODAY", "DUA0:[S]A.TXT;1\n"},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]*.TXT/BACKUP/BEFORE=TOMORROW", "DUA0:[S]A.TXT;1\n"},
+	}
+
+	for _, tc := range steps {
+		if got := run(tc.line); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.line, got, tc.want)
+		}
+	}
+}

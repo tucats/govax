@@ -2,6 +2,8 @@ package rms
 
 import (
 	"errors"
+	"github.com/tucats/ods2/ondisk"
+	"github.com/tucats/ods2/vmstime"
 	"strings"
 
 	"github.com/tucats/ods2/filespec"
@@ -347,6 +349,25 @@ func (o *SecurityObject) SetOwnerProtection(owner security.UIC, protection secur
 
 	return updateAttributes(o.file, func(a *ACPAttributes) {
 		a.Owner, a.Protection = uint32(owner), uint16(protection)
+	})
+}
+
+// SetExpiration makes expires (a VMS time, 0 for none) the file's
+// expiration date: SET FILE/EXPIRATION_DATE and /NOEXPIRATION_DATE. Like
+// any change to the file's header it revises the file, its revision
+// date now and its revision count one more, as VMS 7.1's SET FILE did
+// (testdata/sel139's fixture: A3.LIS and B2.LIS revised after TD). The
+// process needs write access to the file (unconfirmed: the probe ran as
+// SYSTEM), and the profile writable.
+func (o *SecurityObject) SetExpiration(expires, now uint64) error {
+	if !o.writable || !unchecked(o.creds) && !may(o.creds, o.vol, &o.file.Header, security.Write) {
+		return ErrNoPrivilege
+	}
+
+	return volume.UpdateHeader(o.file, func(_ *ondisk.FileHeader, id *ondisk.Ident) {
+		id.ExpirationDate = vmstime.VMSTime(expires)
+		id.RevisionDate = vmstime.VMSTime(now)
+		id.Revision++
 	})
 }
 

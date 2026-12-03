@@ -763,6 +763,9 @@ grammar console
         qualifier   compare/id=2244
         qualifier   ignore/id=2245              -
                     /type=backup_ignore/list
+        ! /RECORD: a save sets each file's backup date (docs/planning/
+        ! PHASE-139 - file selection qualifiers.md, subtask 9d).
+        qualifier   record/id=2246
         disallow    full and brief
 
     verb purge/id=1150
@@ -2150,6 +2153,13 @@ grammar console
         qualifier   owner_uic/id=2753/nonegatable   -
                     /type=$uic/default=""
         qualifier   log/id=2754
+        ! /EXPIRATION_DATE=date sets each file's expiration date, and
+        ! /NOEXPIRATION_DATE takes it away (docs/planning/PHASE-139 -
+        ! file selection qualifiers.md, subtask 9d). SET FILE has no
+        ! /EXPIRED, so /EXPIRED abbreviates this one, a value missing
+        ! (VMS 7.1's %DCL-W-VALREQ).
+        qualifier   expiration_date/id=2790 -
+                    /type=$string
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md), all but /EXPIRED, as the DCL
         ! Dictionary gives SET FILE: which of the files are changed.

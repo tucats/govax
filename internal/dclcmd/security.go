@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/rms"
@@ -86,6 +87,13 @@ type SecurityOptions struct {
 	Replace   string
 	Delete    string
 	HasDelete bool
+
+	// Expiration is SET FILE/EXPIRATION_DATE's time, HasExpiration
+	// whether it was given; NoExpiration is /NOEXPIRATION_DATE, which
+	// takes the date away.
+	Expiration    string
+	HasExpiration bool
+	NoExpiration  bool
 
 	// Log is /LOG: each file changed is reported, %SET-I-MODIFIED.
 	Log bool
@@ -196,6 +204,10 @@ type securityChange struct {
 	// selection is the file selection qualifiers, read.
 	selection rms.FileSelection
 
+	// expires is /EXPIRATION_DATE's time, read (0 for
+	// /NOEXPIRATION_DATE).
+	expires uint64
+
 	// access names the access bits in an ACE's text: nil for a file's
 	// (READ, WRITE, EXECUTE, DELETE, CONTROL), a queue's for /CLASS=QUEUE.
 	// queue says the object is a queue, whose code's letters are R, S, M,
@@ -294,6 +306,16 @@ func (ch *securityChange) confirmQuestionFor(o *rms.SecurityObject) string {
 // message, as VMS 7.1's were (A.4, "Forms and their errors").
 func (ch *securityChange) read(c *Context) error {
 	opts := ch.opts
+
+	// /EXPIRATION_DATE's time, as /SINCE's is read.
+	if opts.HasExpiration {
+		v, ok := c.parseTime(opts.Expiration)
+		if !ok {
+			return vmserrors.NewSegment(vmserrors.CLI_IVATIME, strings.ToUpper(opts.Expiration))
+		}
+
+		ch.expires = v
+	}
 
 	if code := codeText(opts.Protection); code != "" {
 		if ch.queue {
@@ -613,6 +635,14 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 
 	if aclChanged {
 		if err := o.SetACL(security.EncodeACL(acl)); err != nil {
+			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
+
+			return
+		}
+	}
+
+	if opts.HasExpiration || opts.NoExpiration {
+		if err := o.SetExpiration(ch.expires, vmsdef.Time(time.Now())); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
 			return

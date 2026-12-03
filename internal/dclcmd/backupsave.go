@@ -119,7 +119,7 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 		return err
 	}
 
-	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w}
+	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: vmsdef.Time(time.Now())}
 	w.Saved = s.saved
 
 	previous := ""
@@ -147,7 +147,26 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 		return err
 	}
 
+	s.record()
+
 	return s.finish()
+}
+
+// record is /RECORD's pass, once the save set is written: each file
+// saved gets the save's time as its backup date, after
+// "%BACKUP-I-STARTRECORD, starting backup date recording pass", as VMS
+// 7.1's BACKUP/RECORD said it (testdata/sel139's fixture). A file the
+// process may not write keeps its date (unconfirmed: what VMS says).
+func (s *backupSave) record() {
+	if !s.cmd.Record || len(s.savedFiles) == 0 {
+		return
+	}
+
+	s.message(vmsdef.BackupStartRecord)
+
+	for _, f := range s.savedFiles {
+		_ = f.RecordBackup(s.began)
+	}
 }
 
 // backupSave is one save's progress.
@@ -170,6 +189,11 @@ type backupSave struct {
 	// protection: NOFILES still ends a save that saved nothing, as VMS
 	// 7.1's did after OPENIN.
 	refused bool
+
+	// saved are the files written, for /RECORD's pass, and began the
+	// time the save began, the backup date it records.
+	savedFiles []*rms.SaveFile
+	began      uint64
 }
 
 // isDeniedErr reports whether err is a refusal by the process's
@@ -262,6 +286,10 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 
 	s.queued = append(s.queued, queuedFile{name: f.Name, headerOnly: headerOnly})
 	s.any = true
+
+	if s.cmd.Record && !a.Directory() {
+		s.savedFiles = append(s.savedFiles, f)
+	}
 
 	return s.w.Add(a, flags, data)
 }

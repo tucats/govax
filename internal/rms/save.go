@@ -3,6 +3,7 @@ package rms
 import (
 	"errors"
 	"fmt"
+	"github.com/tucats/ods2/vmstime"
 	"os"
 	"strings"
 
@@ -58,6 +59,26 @@ type SaveFile struct {
 
 	// creds are the saving process's, which Read checks the file gives R.
 	creds security.Credentials
+}
+
+// RecordBackup sets the file's backup date to t, as BACKUP/RECORD's
+// recording pass does once the save set is written; its revision date
+// is left alone, as VMS 7.1's was (testdata/sel139's fixture). The
+// process needs write access to the file (unconfirmed: the probe ran as
+// SYSTEM): a *DeniedError if not.
+func (f *SaveFile) RecordBackup(t uint64) error {
+	file, err := f.vol.OpenFID(f.fid)
+	if err != nil {
+		return err
+	}
+
+	if !unchecked(f.creds) && !may(f.creds, f.vol, &file.Header, security.Write) {
+		return &DeniedError{Name: f.Name}
+	}
+
+	return volume.UpdateHeader(file, func(_ *ondisk.FileHeader, id *ondisk.Ident) {
+		id.BackupDate = vmstime.VMSTime(t)
+	})
 }
 
 // Read reads the file's used blocks, VBN 1 up to its end of file (all

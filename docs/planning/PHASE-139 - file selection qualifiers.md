@@ -271,7 +271,8 @@ question again (K01). The `/LOG` line comes before the next question, and
       `/EXCLUDE` directory, PURGE's counting (done 2026-12-03).
     - **9b** nothing selected (B.3) (done 2026-12-03).
     - **9c** `/CONFIRM`'s questions and answers (B.4) (done 2026-12-03).
-    - **9d** SET FILE/EXPIRATION_DATE and BACKUP/RECORD.
+    - **9d** SET FILE/EXPIRATION_DATE and BACKUP/RECORD (done
+      2026-12-03).
     - **9e** the oracle test, and DEVIATIONS.md entries for B.5.
 10. **SEARCH**, 11. **SET DIRECTORY**, 12. **APPEND**.
 13. **The docs and the close-out.** MANUAL.md (a section on the
@@ -551,6 +552,24 @@ question again (K01). The `/LOG` line comes before the next question, and
   the terminal's; COPY's APPEND question needs COPY's concatenation
   (9e's DEVIATIONS.md). HELP: each `/CONFIRM`'s question and message,
   SET FILE's `/LOG`.
+
+- **2026-12-03:** Subtask 9d. SET FILE/EXPIRATION_DATE=time and
+  /NOEXPIRATION_DATE (`SecurityOptions.Expiration`, `HasExpiration`,
+  `NoExpiration`; `rms.SecurityObject.SetExpiration`, which revises the
+  file, its revision date and count, as VMS's did; write access needed,
+  unconfirmed); a bad time IVATIME with its segment. BACKUP/RECORD
+  (`BackupCommand.Record`): once the save set is written,
+  `%BACKUP-I-STARTRECORD, starting backup date recording pass` (VMS's
+  text, `vmsdef.BackupStartRecord` govax's code) and each file saved
+  gets the save's start as its backup date (`rms.SaveFile.RecordBackup`;
+  the revision date left alone, as VMS's). Both in TestNoUncheckedAccess's
+  list. Not done: VMS took SET FILE/EXPIRED as an abbreviation of
+  /EXPIRATION_DATE (VALREQ), which says its DCL matched the qualifier by
+  its first characters, not as a prefix of what was typed; govax's
+  grammar matches prefixes only, so it is still IVQUAL. Changing that
+  would change every command's matching: for DEVIATIONS.md and a probe
+  (9e). Tests: `TestExpirationAndRecord` (console). HELP: SET
+  FILE/EXPIRATION_DATE, BACKUP/RECORD.
 
 ## Where things stand
 

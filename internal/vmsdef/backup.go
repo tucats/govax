@@ -66,6 +66,10 @@ var (
 	BackupAccConflict = backupCode(0x1FF3, 0)
 	BackupBlockSize   = backupCode(0x1FF2, 4)
 	BackupGroupSize   = backupCode(0x1FF1, 4)
+
+	// /RECORD's (docs/planning/PHASE-139 - file selection qualifiers.md,
+	// subtask 9d): VMS 7.1's text (testdata/sel139), govax's code.
+	BackupStartRecord = backupCode(0x1FF0, 3)
 )
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
@@ -99,6 +103,7 @@ func init() {
 		BackupAccConflict: {"ACCONFLICT", "!AS is open for write by another user"},
 		BackupBlockSize:   {"BLOCKSIZE", "block size must be from 2048 to 65535 bytes"},
 		BackupGroupSize:   {"GROUPSIZE", "group size must be from 0 to 100"},
+		BackupStartRecord: {"STARTRECORD", "starting backup date recording pass"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

@@ -144,9 +144,9 @@ stands still during WAIT while RMS dates files by the host's time, so the
 marks wouldn't fall between the groups.
 
 govax lacks some of what the probe uses, which are messages in the
-rehearsal: `BACKUP/RECORD` and `SET FILE/EXPIRATION_DATE` (so its files
-have no backup or expiration dates), `DIRECTORY/DATE=ALL` and
-`/DATE=MODIFIED`, and SEARCH, APPEND, and SET DIRECTORY (subtasks 10–12).
+rehearsal: `DIRECTORY/DATE=ALL` and `/DATE=MODIFIED`, and, until
+subtasks 10–12, SEARCH, APPEND, and SET DIRECTORY. (`BACKUP/RECORD` and
+`SET FILE/EXPIRATION_DATE` came in subtask 9d.)
 With no terminal to ask, its `/CONFIRM` questions take nothing.
 
 The oracle test that replays VMS's log comes with its results.
