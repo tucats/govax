@@ -315,7 +315,10 @@
 
        vax.quantum                   The number of instructions between
                                      clock ticks when vax.hardware.clock
-                                     is false.  Default 20.
+                                     is false.  Default 20.  STARTUP.COM
+                                     sets it to 1 (SET QUANTUM 1), so
+                                     each instruction is a millisecond
+                                     of system time, and of CPU time.
 
    Memory
 

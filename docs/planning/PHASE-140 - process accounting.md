@@ -351,6 +351,17 @@ One commit each, tested, then stop for review.
     (`corevms`): a batch job that ran 100 and waited 50,000 is not ended
     by its limit of 150 until it has run 150, and gives back the 250 of
     its 400 it didn't use.
+- **2026-12-03, the quantum clock's rate.** The author: `set quantum 1`
+  was an early step toward deterministic timekeeping for tests, and may
+  change if this phase needs it to. It doesn't, and stays. Tried: with the
+  line out of STARTUP.COM, three tests that go by the clock's rate fail
+  (`TestFortranPrograms`' sysroutines, `TestFTN86Procedure`,
+  `TestFTN86Oracle`), and MANUAL.md, VAX-VMS-INTERNALS.md, and
+  PERFORMANCE.md all describe the millisecond an instruction. Deterministic
+  mode is the tests' mode once the interactive console defaults to the
+  hardware clock (subtask 6), so its CPU figures need only be repeatable.
+  `HELP CONFIGURATION KEYS` now says what STARTUP.COM does to `vax.quantum`,
+  as MANUAL.md did.
 
 ## Where things stand
 
@@ -360,6 +371,4 @@ a host program, in either mode; processes that run share the time by
 what each ran; and the null process's time is kept (nothing shows it yet).
 Next is subtask 5: reporting (`--stats`, the SET DEBUG PROCESS trace).
 
-Open, for the author: the quantum clock runs at a millisecond an
-instruction because STARTUP.COM sets the quantum to 1 (subtask 4's log).
 Open, for subtask 7: what a lone $HIBER costs (subtask 3's log).
