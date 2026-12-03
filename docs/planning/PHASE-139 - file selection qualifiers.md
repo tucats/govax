@@ -275,7 +275,8 @@ question again (K01). The `/LOG` line comes before the next question, and
       2026-12-03).
     - **9e** the oracle test, and DEVIATIONS.md entries for B.5 (done
       2026-12-03).
-10. **SEARCH** (done 2026-12-03), 11. **SET DIRECTORY**, 12. **APPEND**.
+10. **SEARCH** (done 2026-12-03), 11. **SET DIRECTORY** (done 2026-12-03),
+    12. **APPEND**.
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
     PLAN.md's summary.
@@ -625,11 +626,29 @@ question again (K01). The `/LOG` line comes before the next question, and
   (console); the grammar's verb count. HELP SEARCH; MANUAL.md's SEARCH,
   and TYPE's entry brought up to date.
 
+- **2026-12-03:** Subtask 11, SET DIRECTORY (a SET keyword,
+  `set_directory`; `dclcmd.SetDirectory`, `setdir.go`): each directory
+  through its directory file (`directoryFiles`: [A.B] is [A]B.DIR;1,
+  [A.*] [A]*.DIR;1, [A...] [A] and [A...]*.DIR;1, the Dictionary's
+  example), on `rms.SecurityObjects`, so the selection tests the
+  directory files' headers and access is SET SECURITY's (control; another
+  owner its privilege). `/VERSION_LIMIT[=n]` (no value 0, no limit;
+  `SecurityObject.SetVersionLimit`), `/OWNER_UIC[=uic]`, `/LOG`
+  (SET-I-MODIFIED, unconfirmed), the selection, and `/CONFIRM` ("Modify
+  directory DUA1:[A.B] ? [N]: ", VMS's). Nothing selected says nothing,
+  as VMS's (E11, E13); a directory not found is SET's OPENOUT over
+  RMS$_FNF naming its file (unconfirmed). The oracle: K18 now answers as
+  VMS did; E10 to E14 differ only by F$FILE_ATTRIBUTES's VERLIMIT, which
+  VMS 7.1 hasn't. Not done: `/STYLE`. Tests: `TestDirectoryFiles`
+  (dclcmd), `TestSetDirectory` (console). HELP SET DIRECTORY; MANUAL.md's
+  SET DIRECTORY and SET FILE/EXPIRATION_DATE, and its list of what govax
+  lacks (SEARCH is there now).
+
 ## Where things stand
 
-- Subtasks 11 (SET DIRECTORY) and 12 (APPEND) next, each
-  held to the probe's E and K cases (`sel139Known`'s entries for them
-  come off as each lands), then 13, the docs.
+- Subtask 12 (APPEND) next, held to the probe's E06 to E09 and K17
+  (`sel139Known`'s entries for them come off as it lands), then 13, the
+  docs.
 - For a later probe (DEVIATIONS.md's Phase 139 entry): COPY's
   concatenation alone and under each selection qualifier; DCL's
   qualifier matching (`DIRECTORY/FULLXYZ`, `DIRECTORY/EXPIR`,

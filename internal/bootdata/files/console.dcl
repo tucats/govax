@@ -2099,6 +2099,7 @@ grammar console
         ! and VMS's obsolete forms of the same changes.
         keyword     security            /syntax=set_security/nonegatable
         keyword     file                /syntax=set_file/nonegatable
+        keyword     directory           /syntax=set_directory/nonegatable
         keyword     acl                 /syntax=set_acl/nonegatable
         ! QUEUE (docs/planning/PHASE-98 - batch queues.md): a batch
         ! queue's attributes.
@@ -2233,6 +2234,35 @@ grammar console
         qualifier   modified/id=2787
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm/id=2789
+
+    ! SET DIRECTORY (docs/planning/PHASE-139 - file selection
+    ! qualifiers.md, subtask 11; internal/dclcmd/setdir.go): a
+    ! directory's default version limit and owner.
+    syntax set_directory/id=3550
+        parameter   directories/id=3551         -
+                    /type=$string/list          -
+                    /prompt="Directory"
+        qualifier   version_limit/id=3552/nonegatable -
+                    /type=$string/default=""
+        qualifier   owner_uic/id=3553/nonegatable -
+                    /type=$uic/default=""
+        qualifier   log/id=3554
+        ! The file selection qualifiers: which of the directories found
+        ! are changed.
+        qualifier   exclude/id=3555 -
+                    /type=$string/list
+        qualifier   since/id=3556 -
+                    /type=$string/default=TODAY
+        qualifier   before/id=3557 -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=3558 -
+                    /type=$uic/default=""
+        qualifier   backup/id=3559
+        qualifier   created/id=3560
+        qualifier   expired/id=3561
+        qualifier   modified/id=3562
+        ! /CONFIRM: each directory selected is asked about first.
+        qualifier   confirm/id=3563
 
     ! SET ACL/ACL=(ace[,...]) file: VMS's obsolete form of SET
     ! SECURITY/ACL, with its /AFTER, /REPLACE, /DELETE, /LIKE, and /DEFAULT.

@@ -41,7 +41,8 @@ var sel139Normal = []struct {
 // up to the next case or section, normalized: the builds' output
 // (SEL139B.COM's, between ######## BUILD and ######## BUILT, which holds
 // each file's dates) left out, with the lines that run it, blank lines,
-// and the procedure's comments.
+// the procedure's comments, and the bare prompt the pasted terminal log
+// ends with.
 func sel139Cases(log string) map[string][]string {
 	cases := map[string][]string{}
 	id := ""
@@ -74,7 +75,7 @@ func sel139Cases(log string) map[string][]string {
 			continue
 		}
 
-		if id == "" || line == "" || strings.HasPrefix(line, "$ !") ||
+		if id == "" || line == "" || line == "$" || strings.HasPrefix(line, "$ !") ||
 			strings.HasPrefix(line, `$ WRITE SYS$OUTPUT "#### CASE`) ||
 			strings.HasPrefix(line, `$ WRITE SYS$OUTPUT "ANSWER:`) ||
 			strings.HasPrefix(line, "$ @SEL$TOP:[000000]SEL139B") ||
@@ -117,9 +118,9 @@ var sel139Known = map[string]string{
 	"K05": "Ctrl/Z's echo", "K10": "Ctrl/Z's echo",
 	// The privileges SHOW PROCESS lists are each system's.
 	"U08": "SHOW PROCESS/PRIVILEGES",
-	// APPEND and SET DIRECTORY: subtasks 11 and 12.
+	// APPEND: subtask 12.
 	"E06": "APPEND", "E07": "APPEND", "E08": "APPEND", "E09": "APPEND",
-	"K17": "APPEND", "K18": "SET DIRECTORY",
+	"K17": "APPEND",
 }
 
 // compareSel139 holds govax's log to VMS's, case by case.

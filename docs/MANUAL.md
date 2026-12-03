@@ -2449,7 +2449,7 @@ SET SECURITY [/OWNER=uic] [/PROTECTION=(code)] [/ACL[=(ace[,...])]]
              [/AFTER=(ace)] [/DELETE[=ALL]] [/REPLACE=(ace[,...])]
              [/LIKE=NAME=file] [/DEFAULT] [/BY_OWNER=uic] [/EXCLUDE=(...)] file
 SET ACL /ACL=(ace[,...]) file                 ! SET SECURITY/ACL's older form
-SET FILE /OWNER_UIC[=uic] /PROTECTION[=(code)] file
+SET FILE /OWNER_UIC[=uic] /PROTECTION[=(code)] /[NO]EXPIRATION_DATE[=time] file[,...]
 SET PROTECTION[=(code)] file
 SET PROTECTION[=(code)]/DEFAULT
 ```
@@ -2471,6 +2471,28 @@ or delete a job), and an ACE's access words READ, SUBMIT, MANAGE,
 DELETE, and CONTROL. The code's R and D reach only your own jobs; an
 ACE's reach every job in the queue. Changing a queue's profile needs
 control access or OPER, which gives every access to every queue.
+
+`SET FILE/EXPIRATION_DATE=time` sets a file's expiration date (and, as on
+VMS, revises the file), `/NOEXPIRATION_DATE` takes it away.
+
+#### SET DIRECTORY
+
+```text
+SET DIRECTORY [/VERSION_LIMIT[=n]] [/OWNER_UIC[=uic]] [/LOG] [/CONFIRM]
+              [selection] [device:]directory-spec[,...]
+```
+
+Changes directories through their directory files: `/VERSION_LIMIT` the
+number of versions of a file the directory keeps, for files made in it
+from now on (0 or none, no limit), and `/OWNER_UIC` its owner. `[A.*]` is
+each directory one level below `[A]`, and `[A...]` is `[A]` and every
+directory below it.
+
+```text
+$ SET DIRECTORY/VERSION_LIMIT=2/LOG [A...]
+%SET-I-MODIFIED, DUA0:[A] modified
+%SET-I-MODIFIED, DUA0:[A.B] modified
+```
 
 #### SHOW SECURITY, SHOW ACL, and SHOW PROTECTION
 
@@ -3864,7 +3886,7 @@ behaves as VMS does in most cases. The differences to know about:
 - There are govax commands and DCL features that aren't in VMS: the commands to examime or modify machine state of section 6.10,
   the `TIME` command, and the `F$CONFIG` lexical function.
 - Commands VMS has that govax doesn't include `PRINT` (to send a job to a print queue),
-  `RUN/DETACH`, `SET FILE` (except for `/PROTECTION` and `/OWNER_UIC`), `SORT`, `SEARCH`, `ANALYZE/DISK`, and
+  `RUN/DETACH`, `SET FILE` (except for `/PROTECTION`, `/OWNER_UIC`, and `/EXPIRATION_DATE`), `SORT`, `ANALYZE/DISK`, and
   the layered product compilers like C or Pascal.
 - `F$MODE()` is `INTERACTIVE` or, in a batch job, `BATCH`; there is no
   network mode.

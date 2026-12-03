@@ -179,6 +179,124 @@
 
      Moves to the directory above.
 
+2 DIRECTORY
+
+   Changes directories: the version limit the files made in each take,
+   and its owner.  A directory is changed through its directory file,
+   which needs control access; giving it another owner needs privilege
+   (HELP SET SECURITY).  A list of directories may be given: [A.*] is
+   each directory one level below [A], and [A...] is [A] and every
+   directory below it.
+
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) test the directory files; only
+   the directories they select are changed, and a specification that
+   finds directories but selects none says nothing.
+
+   Format
+
+     SET DIRECTORY [device:]directory-spec[,...]
+
+3 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each directory file's backup date; one of
+   them must be given.  One never backed up is selected by neither.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Changes only the directories whose files are dated before the time:
+   an absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   is the one /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Changes only the directories whose owner is the UIC, yours if none is
+   given.
+
+/CONFIRM
+
+      /CONFIRM
+      /NOCONFIRM (the default)
+
+   Asks at the terminal about each directory selected before changing
+   it, in a command procedure too:
+
+     Modify directory DUA0:[WORK.SUB] ? [N]:
+
+   YES, TRUE, or 1 changes it; NO, FALSE, 0, or RETURN alone passes it
+   over; ALL changes it and every directory after it without asking;
+   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
+   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
+   again.  A batch job, with no terminal to ask at, takes none.
+
+/CREATED
+
+   /BEFORE and /SINCE test each directory file's creation date, the
+   default.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the directories whose files these names match, SUB.DIR
+   for [.SUB].  Wildcards are allowed, and a directory may be given but
+   not a device.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each directory file's expiration date; one of
+   them must be given.  One with none is selected by neither.
+
+/LOG
+
+      /LOG
+      /NOLOG (default)
+
+   Reports each directory changed, %SET-I-MODIFIED.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each directory file was last
+   modified; one of them must be given.
+
+/OWNER_UIC
+
+      /OWNER_UIC[=uic]
+
+   Makes the UIC, or the identifier, the directory's owner.  With no
+   UIC, the current process's UIC.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Changes only the directories whose files are dated on or after the
+   time: an absolute time, a combination of an absolute and a delta
+   time, or BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.
+
+/VERSION_LIMIT
+
+      /VERSION_LIMIT[=n]
+
+   The number of versions of a file the directory keeps, for the files
+   made in it from now on: when a new version would make more, the
+   oldest is deleted.  0, or no value, is no limit.  DIRECTORY/FULL of
+   the directory file shows it ("Default version limit").
+
+3 Examples
+
+   1.$ SET DIRECTORY/VERSION_LIMIT=5/CONFIRM [WORK...]
+
+     Asks about [WORK] and each directory below it, and gives each one
+     confirmed a version limit of 5.
+
 2 EDITOR
 
    Says which host editor EDIT runs, and where its files go.  The values

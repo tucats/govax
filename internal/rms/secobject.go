@@ -2,14 +2,13 @@ package rms
 
 import (
 	"errors"
-	"github.com/tucats/ods2/ondisk"
-	"github.com/tucats/ods2/vmstime"
 	"strings"
-
-	"github.com/tucats/ods2/filespec"
 
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/ods2/filespec"
+	"github.com/tucats/ods2/ondisk"
+	"github.com/tucats/ods2/vmstime"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -370,6 +369,21 @@ func (o *SecurityObject) SetExpiration(expires, now uint64) error {
 		id.Revision++
 	})
 }
+
+// SetVersionLimit makes limit (0 for none) the file's version limit: for
+// a directory file, the limit new files in it take (SET
+// DIRECTORY/VERSION_LIMIT). The caller has asked MayChange.
+func (o *SecurityObject) SetVersionLimit(limit uint16) error {
+	if !o.writable {
+		return ErrNoPrivilege
+	}
+
+	return volume.SetVersionLimit(o.file, limit)
+}
+
+// VersionLimit is the file's version limit, a directory's for the files
+// made in it (0 for none).
+func (o *SecurityObject) VersionLimit() uint16 { return o.file.Header.RecordAttributes.VersionLimit }
 
 // VolumeProfile is the profile of the volume on spec's device: its label,
 // its owner, and its protection (the home block's, which govax shows but

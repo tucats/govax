@@ -203,6 +203,26 @@ func (d *Dispatcher) bindGrammar() {
 
 		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal)
 	})
+	// SET DIRECTORY (docs/planning/PHASE-139 - file selection
+	// qualifiers.md, subtask 11): a directory's version limit and owner.
+	g.Bind("SET_DIRECTORY", func(id int64, r *dcl.Result) error {
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		opts := dclcmd.SetDirectoryOptions{
+			Directories:     nonEmpty(r.List("DIRECTORIES")),
+			VersionLimit:    r.String("VERSION_LIMIT"),
+			HasVersionLimit: given(r, "VERSION_LIMIT"),
+			Owner:           r.String("OWNER_UIC"),
+			HasOwner:        given(r, "OWNER_UIC"),
+			Log:             r.Present("LOG") && !r.Negated("LOG"),
+			Selection:       selection,
+		}
+
+		return d.utilityStatus(d.Console.cmd().SetDirectory(opts), ssNormal)
+	})
 	g.Bind("SET_ACL", func(id int64, r *dcl.Result) error {
 		opts, err := securityOptions(r, dclcmd.FormACL, []string{r.String("FILE")})
 		if err != nil {
