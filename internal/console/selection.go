@@ -10,7 +10,8 @@ import (
 // The file selection qualifiers' binding (docs/planning/PHASE-139 - file
 // selection qualifiers.md): every command that takes /EXCLUDE, /BY_OWNER,
 // /SINCE, /BEFORE, and the four date kinds reads them here, into the
-// dclcmd.SelectionQualifiers its handler takes.
+// dclcmd.SelectionQualifiers its handler takes, and /CONFIRM with them
+// for the commands that have it (not DIRECTORY or SHOW SECURITY).
 
 // qualifierScope is where a command's qualifiers are in its parse: the
 // verb's own (param ""), or those that follow one of its parameters, as
@@ -76,6 +77,7 @@ func selectionQualifiers(q qualifierScope, defaultDate rms.DateKind) (dclcmd.Sel
 	sel := dclcmd.SelectionQualifiers{
 		Exclude: q.list("EXCLUDE"),
 		Date:    defaultDate,
+		Confirm: q.given("CONFIRM"),
 	}
 
 	if q.given("SINCE") {

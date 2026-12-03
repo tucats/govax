@@ -158,7 +158,7 @@ The rules, the same in every entry:
 5. **COPY and RENAME** (the selection is the input's) (done 2026-12-03).
 6. **SET FILE and the rest of SET SECURITY** (done 2026-12-03).
 7. **SUBMIT** (PRINT out, Decision 11) (done 2026-12-03).
-8. **`/CONFIRM`.**
+8. **`/CONFIRM`** (done 2026-12-03).
 9. **The VMS probe**, `testdata/sel139`, run on the simh VAX: a
    directory of files with set dates (SET FILE/EXPIRATION_DATE, BACKUP's
    record of a backup) and two owners, each command with each qualifier;
@@ -314,10 +314,52 @@ The rules, the same in every entry:
   `/BEFORE`, nothing selected, a bad time, two date kinds). HELP: the
   eight qualifiers and a line on the selection in SUBMIT's entry.
 
+- **2026-12-03:** Subtask 8. The author's VMS 7.3 sessions settled
+  three of `/CONFIRM`'s rules: the question is the verb, the file, and
+  the default, `DELETE SYS$SYSROOT:[SYSMGR]ZAP.COM;1 ? [N]: ` (not the
+  Dictionary's older example, `file, delete? [N]:`); it is asked at the
+  terminal in a command procedure too; and in a batch job, with no
+  terminal, nothing is taken and nothing said. The rest is the
+  Dictionary's: YES, TRUE, 1; NO, FALSE, 0, RETURN; ALL; QUIT and
+  Ctrl/Z; abbreviations; a bad answer an error and the question again.
+  `rms.Confirmer` (`selection.go`), `FileSelection.Confirm`: `Confirm`
+  asks one file's question (a nil Confirmer takes every file), ALL and
+  QUIT hold for the rest of the command, `Quit` stops a list of
+  specifications (DELETE's, RENAME's inputs, SUBMIT's, SET's), and
+  `Acted` reports each file as the command acts on it, so a `/LOG` line
+  or TYPE's text comes before the next question. Each walk asks just
+  before it acts, after the selection and before the access checks (a
+  file passed over is never refused): `deleteOnVolume`,
+  `purgeOnVolume` (the versions `/KEEP` would delete), `TypeSelected`,
+  the three COPY directions, `renameOne`, `JobFilesSelected` (every
+  file passed over: no job and no message, `corevms.ErrNoFileConfirmed`),
+  and SET's loop in `dclcmd/security.go`. `dclcmd/confirm.go`: the
+  answers (`confirmReply`) and `Context.confirmer`, which asks through
+  the new `Context.AskConfirm` (`Interpreter.ConfirmPrompter`: the
+  terminal, as INQUIRE reads it, nil in a batch job or with no input,
+  which answers QUIT). The commands set `Acted` to show their lines:
+  DELETE's FILDEL, PURGE's FILPURG, COPY's, RENAME's, TYPE's text (not
+  paged with `/CONFIRM`). The grammar: `/CONFIRM` on DELETE, PURGE,
+  TYPE, COPY, RENAME, SUBMIT, SET FILE, and SET SECURITY. Unconfirmed,
+  for the probe: the other commands' questions (`PURGE file`, `TYPE
+  file`, `SUBMIT file`, `SET FILE file`, `SET SECURITY file`, `COPY in to
+  out`, `RENAME in to out`, the output's version not yet known), the
+  bad answer's message (`%CLI-W-INVRSP, invalid response`), and SUBMIT
+  with every file passed over. Tests: `TestConfirmer`,
+  `TestDeleteConfirmed` (rms); `TestConfirmReply`,
+  `TestConfirmerNoTerminal` (dclcmd); `TestSelectionConfirm` (console,
+  each command through the grammar, the answers, the interleaved `/LOG`
+  lines and TYPE's text, Ctrl/Z) and SUBMIT's case in
+  `TestSelectionSubmit`. HELP: `/CONFIRM` in the eight commands'
+  entries.
+
 ## Where things stand
 
-- Subtask 8 next: `/CONFIRM`.
+- Subtask 9 next: the probe.
 - For the probe (subtask 9): whether `/VERSIONS` counts the versions
   the selection left out, and whether PURGE's `/KEEP` does; the
   messages when nothing is selected (SET's included: govax's OPENOUT
-  over RMS$_FNF, silent before subtask 6).
+  over RMS$_FNF, silent before subtask 6). `/CONFIRM`: each command's
+  question (PURGE's verb, COPY's and RENAME's output names), the bad
+  answer's message, ALL and QUIT across a list of specifications, and
+  SUBMIT with every file passed over.

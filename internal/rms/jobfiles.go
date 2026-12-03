@@ -38,7 +38,9 @@ func (s *Session) JobFiles(spec string) ([]JobFile, error) {
 // qualifiers, selects. A spec whose files sel all leaves out is the
 // *DCLFileError of one that names none (unconfirmed:
 // docs/planning/PHASE-139 - file selection qualifiers.md's probe); a file
-// left out is never checked for read access.
+// left out is never checked for read access. With /CONFIRM, each file is
+// asked about first; a spec whose files were all passed over is no files
+// and no error.
 func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, error) {
 	p, _, err := s.Parse(spec, ".COM", "", true, false)
 	if err != nil {
@@ -47,7 +49,10 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 
 	expanded := p.String()
 
-	var files []JobFile
+	var (
+		files     []JobFile
+		confirmed bool // a file was found and selected, if not taken
+	)
 
 	err = s.eachSpec(expanded, func(vol *volume.Volume, r resolvedSpec) error {
 		matches, err := s.globChecked(vol, r.Spec)
@@ -59,14 +64,21 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 			return &NotFoundError{Spec: expanded}
 		}
 
-		n := len(files)
+		selected := 0
 
 		for _, m := range selectMatches(vol, matches, sel) {
 			if (r.Spec.Name == "" && m.Name != "") || (r.Spec.Type == "" && m.Type != "") {
 				continue
 			}
 
+			selected++
+
 			name := r.shownFile(m)
+
+			// /CONFIRM: a file passed over is not checked for access.
+			if !sel.Confirm.Confirm("SUBMIT " + name) {
+				continue
+			}
 
 			if _, err := s.openChecked(vol, m, security.Read, name); err != nil {
 				return err
@@ -76,9 +88,11 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 			files = append(files, JobFile{Name: name, ID: id})
 		}
 
-		if len(files) == n {
+		if selected == 0 {
 			return &NotFoundError{Spec: expanded}
 		}
+
+		confirmed = true
 
 		return nil
 	})
@@ -88,6 +102,9 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 	switch {
 	case len(files) > 0 && err == nil:
 		return files, nil
+	case confirmed && err == nil:
+		// Every file found was passed over at /CONFIRM's question.
+		return nil, nil
 	case err == nil || errors.As(err, &notFound) || isNotFound(err):
 		return nil, s.NotFound(expanded)
 	}

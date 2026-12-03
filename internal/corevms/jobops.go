@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -224,6 +225,11 @@ func (env *Environment) jobFiles(specs []string, sel rms.FileSelection) ([]jobqu
 	var files []jobqueue.File
 
 	for _, spec := range specs {
+		// QUIT at a /CONFIRM question takes no more files.
+		if sel.Confirm.Quit() {
+			break
+		}
+
 		found, err := env.Session.JobFilesSelected(spec, sel)
 		if err != nil {
 			return nil, err
@@ -254,6 +260,11 @@ func fileName(spec string) string {
 	return spec
 }
 
+// ErrNoFileConfirmed is SubmitJob's refusal of a job whose every file
+// was passed over at SUBMIT/CONFIRM's question: no job, and nothing to
+// say (unconfirmed: the phase's probe).
+var ErrNoFileConfirmed = errors.New("no file confirmed")
+
 // SubmitJob enters a job (SUBMIT, ENTER_FILE, CLOSE_JOB): r's files in
 // r's queue, as r's user. Its refusals, in the order VMS 7.1 made them:
 // the manager not running here; /USER's account (*JobUserError, then
@@ -280,6 +291,11 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 	files, err := env.jobFiles(r.Files, r.Selection)
 	if err != nil {
 		return Submitted{}, err
+	}
+
+	// SUBMIT/CONFIRM with every file passed over enters no job.
+	if len(files) == 0 {
+		return Submitted{}, ErrNoFileConfirmed
 	}
 
 	if r.PrinterGiven {

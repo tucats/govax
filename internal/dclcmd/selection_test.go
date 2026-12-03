@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/rms"
@@ -73,5 +74,64 @@ func TestFileSelection(t *testing.T) {
 	bad := "[1,9]"
 	if _, err := c.FileSelection(SelectionQualifiers{ByOwner: &bad}); !errors.As(err, &cond) {
 		t.Errorf("/BY_OWNER=[1,9]: %v, want a condition", err)
+	}
+}
+
+// TestConfirmReply: /CONFIRM's answers, the DCL Dictionary's: the words
+// in either case and abbreviated, 1 and 0, and RETURN alone for NO.
+func TestConfirmReply(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string]rms.ConfirmReply{
+		"": rms.ConfirmNo, "  ": rms.ConfirmNo, "0": rms.ConfirmNo, "n": rms.ConfirmNo, "No": rms.ConfirmNo,
+		"F": rms.ConfirmNo, "false": rms.ConfirmNo,
+		"1": rms.ConfirmYes, "y": rms.ConfirmYes, "YES": rms.ConfirmYes, "t": rms.ConfirmYes, "TRU": rms.ConfirmYes,
+		"a": rms.ConfirmAll, "All": rms.ConfirmAll,
+		"q": rms.ConfirmQuit, "QUIT": rms.ConfirmQuit,
+	} {
+		if got, ok := confirmReply(text); !ok || got != want {
+			t.Errorf("%q: %v, %v; want %v", text, got, ok, want)
+		}
+	}
+
+	for _, text := range []string{"x", "YESS", "2", "NOPE", "ALLL"} {
+		if _, ok := confirmReply(text); ok {
+			t.Errorf("%q: taken for an answer", text)
+		}
+	}
+}
+
+// TestConfirmerNoTerminal: with no terminal to ask at (a batch job), no
+// file is taken and nothing is said, as VMS 7.3's DELETE/CONFIRM in a
+// batch job; an answer that isn't one is INVRSP and the question again.
+func TestConfirmerNoTerminal(t *testing.T) {
+	t.Parallel()
+
+	var out strings.Builder
+
+	c := &Context{Out: &out}
+	conf := c.confirmer()
+
+	if conf.Confirm("DELETE X") || !conf.Quit() || out.String() != "" {
+		t.Errorf("no terminal: want nothing taken, quit, and nothing said; got %q", out.String())
+	}
+
+	replies := []string{"maybe", "y"}
+	c.AskConfirm = func(prompt string) (string, bool) {
+		out.WriteString(prompt)
+
+		r := replies[0]
+		replies = replies[1:]
+
+		return r, true
+	}
+
+	if !c.confirmer().Confirm("DELETE X") {
+		t.Error("YES after a bad answer: not taken")
+	}
+
+	want := "DELETE X ? [N]: %CLI-W-INVRSP, invalid response\nDELETE X ? [N]: "
+	if out.String() != want {
+		t.Errorf("said %q, want %q", out.String(), want)
 	}
 }

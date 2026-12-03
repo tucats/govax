@@ -25,6 +25,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		SetStatus:        func(status uint32) { c.SetCommandStatus(status, nil) },
 		ReadReply:        c.ReadReply,
 		AskParameter:     c.ParameterPrompter(),
+		AskConfirm:       c.ConfirmPrompter(),
 		TypeDCL:          c.TypeDCL,
 		InputStream:      c.IsInputStream,
 		VerifyImage:      c.VerifyImage,

@@ -231,6 +231,11 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 	report := &securityReport{c: c}
 
 	for _, spec := range opts.Files {
+		// QUIT at a /CONFIRM question ends the list.
+		if ch.selection.Confirm.Quit() {
+			break
+		}
+
 		objects, err := c.ContainerSession.SecurityObjects(spec)
 		if err != nil {
 			ch.notFound(report, c, spec, err)
@@ -245,10 +250,16 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 		chosen := 0
 
 		for _, o := range objects {
-			if ch.selected(o) {
-				ch.change(report, o)
+			if !ch.selected(o) {
+				continue
+			}
 
-				chosen++
+			chosen++
+
+			// /CONFIRM, asked before the file's access is checked; the
+			// question's verb the command's words (unconfirmed).
+			if ch.selection.Confirm.Confirm(opts.Form.verb() + " " + o.Name) {
+				ch.change(report, o)
 			}
 		}
 
@@ -258,6 +269,15 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 	}
 
 	return report.result()
+}
+
+// verb is the command's words, as /CONFIRM's question begins with them.
+func (f SecurityForm) verb() string {
+	if f == FormFile {
+		return "SET FILE"
+	}
+
+	return "SET SECURITY"
 }
 
 // read reads the options' values: the protection code's letters, the

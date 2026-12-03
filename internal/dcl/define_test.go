@@ -386,7 +386,7 @@ func TestLoadEvaxGrammar_copy(t *testing.T) {
 	}
 
 	wantQualifiers := []string{"BINARY", "LOG", "QUIET", "VERBOSE", "TEST", "TIME", "IGNORE", "DIRS", "STREAM", "VFC", "CRLF", "LF", "RECORD_FORMAT", "RECORD_SIZE", "CARRIAGE_CONTROL", "CONTROL_FIELD_SIZE", "PROTECTION", "CONTIGUOUS",
-		"EXCLUDE", "SINCE", "BEFORE", "BY_OWNER", "BACKUP", "CREATED", "EXPIRED", "MODIFIED"}
+		"EXCLUDE", "SINCE", "BEFORE", "BY_OWNER", "BACKUP", "CREATED", "EXPIRED", "MODIFIED", "CONFIRM"}
 
 	if len(cp.Qualifiers) != len(wantQualifiers) {
 		t.Fatalf("COPY has %d entry-level qualifiers, want %d: %+v", len(cp.Qualifiers), len(wantQualifiers), cp.Qualifiers)

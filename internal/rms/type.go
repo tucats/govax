@@ -86,7 +86,10 @@ func (s *Session) Type(specText string) (string, error) {
 
 // TypeSelected is Type of the files sel selects among those specText
 // matches (TYPE's file selection qualifiers). Nothing selected is the
-// *NotFoundError of nothing found (unconfirmed: the phase's probe).
+// *NotFoundError of nothing found (unconfirmed: the phase's probe). With
+// /CONFIRM (sel.Confirm), each file is asked about before it is typed,
+// and each file's text is also passed to the Confirmer's Acted as it is
+// read, so that it comes before the next question.
 func (s *Session) TypeSelected(specText string, sel FileSelection) (string, error) {
 	var buf bytes.Buffer
 
@@ -115,15 +118,33 @@ func (s *Session) TypeSelected(specText string, sel FileSelection) (string, erro
 				return &AmbiguousError{Spec: specText, Count: len(matches), Verb: "TYPE"}
 			}
 
-			return s.typeMatch(&buf, vol, r, matches[0])
+			if !sel.Confirm.Confirm("TYPE " + r.shownFile(matches[0])) {
+				return nil
+			}
+
+			if err := s.typeMatch(&buf, vol, r, matches[0]); err != nil {
+				return err
+			}
+
+			sel.Confirm.acted(buf.String())
+
+			return nil
 		}
 
 		for _, m := range matches {
+			if !sel.Confirm.Confirm("TYPE " + r.shownFile(m)) {
+				continue
+			}
+
+			start := buf.Len()
+
 			fmt.Fprintf(&buf, " \n%s\n \n", r.shownFile(m))
 
 			if err := s.typeMatch(&buf, vol, r, m); err != nil {
 				return err
 			}
+
+			sel.Confirm.acted(buf.String()[start:])
 		}
 
 		return nil

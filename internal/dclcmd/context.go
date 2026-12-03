@@ -73,6 +73,13 @@ type Context struct {
 	// container file).
 	AskParameter func(prompt string) (reply string, ok bool)
 
+	// AskConfirm asks /CONFIRM's question about one file (confirm.go): it
+	// shows prompt at the terminal and reads the reply, ok false at the
+	// terminal's end of file (Ctrl/Z). Unlike AskParameter, it asks in a
+	// command procedure too, as VMS's /CONFIRM reads SYS$COMMAND; nil
+	// when there is no terminal to ask at.
+	AskConfirm func(prompt string) (reply string, ok bool)
+
 	// TypeDCL types spec if it names something only DCL has (SYS$INPUT
 	// in a procedure, a file DCL's OPEN opened), reporting whether it
 	// did.

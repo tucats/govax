@@ -667,6 +667,8 @@ grammar console
         qualifier   created/id=1110/nonegatable
         qualifier   expired/id=1111/nonegatable
         qualifier   modified/id=1112/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=1113
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -787,6 +789,8 @@ grammar console
         qualifier   created/id=1159/nonegatable
         qualifier   expired/id=1160/nonegatable
         qualifier   modified/id=1161/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=1162
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -892,6 +896,8 @@ grammar console
         qualifier   created/id=1209/nonegatable
         qualifier   expired/id=1210/nonegatable
         qualifier   modified/id=1211/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=1212
 
     !
     ! govax-native extension (Phase 23, internal/dcl + internal/rms
@@ -978,6 +984,8 @@ grammar console
         qualifier   created/id=1278/nonegatable
         qualifier   expired/id=1279/nonegatable
         qualifier   modified/id=1280/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=1281
         disallow    crlf and lf
 
     !
@@ -1498,6 +1506,8 @@ grammar console
         qualifier   created/id=1460/nonegatable
         qualifier   expired/id=1461/nonegatable
         qualifier   modified/id=1462/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=1463
 
     !
     ! docs/PHASE-37.md: the console's former fixed commands, which until
@@ -1688,6 +1698,8 @@ grammar console
         qualifier   created/id=3137/nonegatable
         qualifier   expired/id=3138/nonegatable
         qualifier   modified/id=3139/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=3152
 
     ! SET ENTRY n: a job's options. /REQUEUE moves a job not executing to
     ! another queue.
@@ -2123,6 +2135,8 @@ grammar console
         qualifier   created/id=2748/nonegatable
         qualifier   expired/id=2749/nonegatable
         qualifier   modified/id=2785/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=2788
 
     ! SET FILE file[,...]: VMS's obsolete forms, /PROTECTION[=(code)] (no
     ! code is the process's default protection) and /OWNER_UIC[=uic] (no
@@ -2150,6 +2164,8 @@ grammar console
         qualifier   backup/id=2759/nonegatable
         qualifier   created/id=2786/nonegatable
         qualifier   modified/id=2787/nonegatable
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=2789
 
     ! SET ACL/ACL=(ace[,...]) file: VMS's obsolete form of SET
     ! SECURITY/ACL, with its /AFTER, /REPLACE, /DELETE, /LIKE, and /DEFAULT.

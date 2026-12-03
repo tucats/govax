@@ -34,6 +34,10 @@ type SelectionQualifiers struct {
 	// ByOwner is /BY_OWNER's UIC: nil when it isn't given, "" for the
 	// process's own.
 	ByOwner *string
+
+	// Confirm is /CONFIRM: each file selected is asked about, at the
+	// terminal (AskConfirm), before the command acts on it (confirm.go).
+	Confirm bool
 }
 
 // FileSelection reads the qualifiers' values: the times through
@@ -42,6 +46,10 @@ type SelectionQualifiers struct {
 // that isn't one the condition its error names (uicStatus).
 func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error) {
 	sel := rms.FileSelection{Date: q.Date}
+
+	if q.Confirm {
+		sel.Confirm = c.confirmer()
+	}
 
 	for _, text := range q.Exclude {
 		sel.Exclude = append(sel.Exclude, rms.ParseNamePattern(text))

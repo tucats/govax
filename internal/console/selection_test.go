@@ -416,4 +416,105 @@ func TestSelectionSubmit(t *testing.T) {
 			t.Errorf("%s: %q, want %q", tc.line, got, tc.want)
 		}
 	}
+
+	// /CONFIRM: a file passed over isn't the job's; every file passed
+	// over is no job and nothing said.
+	c.In = strings.NewReader("n\ny\n")
+
+	line := "SUBMIT/QUEUE=SEL139/HOLD/CONFIRM DUA1:[000000]BAT98*"
+	if got := strings.Join(files(dispatch(line)), " "); got != "BAT98WRN.COM;1" {
+		t.Errorf("%s: the job's files %q", line, got)
+	}
+
+	c.In = strings.NewReader("n\nn\n")
+
+	want := "SUBMIT DUA1:[000000]BAT98OK.COM;1 ? [N]: SUBMIT DUA1:[000000]BAT98WRN.COM;1 ? [N]: "
+	if got := dispatch(line); got != want {
+		t.Errorf("%s, every file passed over: %q, want %q", line, got, want)
+	}
+}
+
+// TestSelectionConfirm: /CONFIRM asks at the terminal about each file the
+// other qualifiers selected, "VERB file ? [N]: ", as VMS 7.3's DELETE
+// asked it; YES, NO, RETURN, ALL, and QUIT (and their abbreviations)
+// answer it, anything else is CLI-W-INVRSP and the question again, and
+// each file's /LOG line or text comes before the next question. With
+// nothing to read (Ctrl/Z) no file is taken and nothing is an error.
+func TestSelectionConfirm(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	for _, dir := range []string{"DUA0:[S]", "DUA0:[T]"} {
+		if _, err := c.ContainerSession.CreateDirectory(dir, rms.CreateDirectoryOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, name := range []string{"A.TXT", "B.TXT", "C.TXT", "D.TXT", "P.DAT", "P.DAT", "P.DAT"} {
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, [][]byte{[]byte("in " + name)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line, typed string) string {
+		t.Helper()
+		buf.Reset()
+		c.In = strings.NewReader(typed)
+
+		if err := d.Dispatch(line); err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+
+		return buf.String()
+	}
+
+	steps := []struct{ line, typed, want string }{
+		// Each file asked about; a /LOG line follows its answer.
+		{"DELETE/CONFIRM/LOG DUA0:[S]*.TXT;*", "y\n\nx\nno\nT\n",
+			"DELETE DUA0:[S]A.TXT;1 ? [N]: " +
+				"%DELETE-I-FILDEL, DUA0:[S]A.TXT;1 deleted (1 block)\n" +
+				"DELETE DUA0:[S]B.TXT;1 ? [N]: " +
+				"DELETE DUA0:[S]C.TXT;1 ? [N]: %CLI-W-INVRSP, invalid response\n" +
+				"DELETE DUA0:[S]C.TXT;1 ? [N]: " +
+				"DELETE DUA0:[S]D.TXT;1 ? [N]: " +
+				"%DELETE-I-FILDEL, DUA0:[S]D.TXT;1 deleted (1 block)\n" +
+				"%DELETE-I-TOTAL, 2 files deleted (2 blocks)\n"},
+		// QUIT ends the command; nothing after it is asked.
+		{"TYPE/CONFIRM DUA0:[S]*.TXT", "1\nq\n",
+			"TYPE DUA0:[S]B.TXT;1 ? [N]:  \nDUA0:[S]B.TXT;1\n \nin B.TXT\n" +
+				"TYPE DUA0:[S]C.TXT;1 ? [N]: "},
+		// ALL takes the rest unasked.
+		{"COPY/CONFIRM/LOG DUA0:[S]*.TXT DUA0:[T]", "a\n",
+			"COPY DUA0:[S]B.TXT;1 to DUA0:[T]B.TXT; ? [N]: " +
+				"%COPY-S-COPIED, DUA0:[S]B.TXT;1 copied to DUA0:[T]B.TXT;1 (1 block)\n" +
+				"%COPY-S-COPIED, DUA0:[S]C.TXT;1 copied to DUA0:[T]C.TXT;1 (1 block)\n"},
+		{"RENAME/CONFIRM/LOG DUA0:[T]*.TXT DUA0:[T]*.OLD", "n\ny\n",
+			"RENAME DUA0:[T]B.TXT;1 to DUA0:[T]B.OLD; ? [N]: " +
+				"RENAME DUA0:[T]C.TXT;1 to DUA0:[T]C.OLD; ? [N]: " +
+				"%RENAME-I-RENAMED, DUA0:[T]C.TXT;1 renamed to DUA0:[T]C.OLD;1\n"},
+		// PURGE asks about the versions it would delete.
+		{"PURGE/CONFIRM/LOG DUA0:[S]P.DAT", "n\ny\n",
+			"PURGE DUA0:[S]P.DAT;1 ? [N]: " +
+				"PURGE DUA0:[S]P.DAT;2 ? [N]: " +
+				"%PURGE-I-FILPURG, DUA0:[S]P.DAT;2 deleted (1 block)\n"},
+		{"SET FILE/CONFIRM/LOG/PROTECTION=W:RE DUA0:[S]*.TXT", "\ny\n",
+			"SET FILE DUA0:[S]B.TXT;1 ? [N]: " +
+				"SET FILE DUA0:[S]C.TXT;1 ? [N]: " +
+				"%SET-I-MODIFIED, DUA0:[S]C.TXT;1 modified\n"},
+		// Ctrl/Z: nothing taken, no error.
+		{"DELETE/CONFIRM DUA0:[S]*.*;*", "",
+			"DELETE DUA0:[S]B.TXT;1 ? [N]: "},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S],DUA0:[T]", "",
+			"DUA0:[S]B.TXT;1\nDUA0:[S]C.TXT;1\nDUA0:[S]P.DAT;3\nDUA0:[S]P.DAT;1\n" +
+				"DUA0:[T]B.TXT;1\nDUA0:[T]C.OLD;1\n"},
+	}
+
+	for _, tc := range steps {
+		if got := run(tc.line, tc.typed); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.line, got, tc.want)
+		}
+	}
 }

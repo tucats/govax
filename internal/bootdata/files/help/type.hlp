@@ -58,6 +58,22 @@
 
    Types only the files whose owner is the UIC, yours if none is given.
 
+/CONFIRM
+
+      /CONFIRM
+      /NOCONFIRM (the default)
+
+   Asks at the terminal about each file selected before typing it, in a
+   command procedure too:
+
+     TYPE DUA0:[WORK]FOO.TXT;1 ? [N]:
+
+   YES, TRUE, or 1 types the file; NO, FALSE, 0, or RETURN alone
+   passes it over; ALL types it and every file after it without asking;
+   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
+   answer is %CLI-W-INVRSP and the question again.  A batch job, with no
+   terminal to ask at, takes no file.
+
 /CREATED
 
    /BEFORE and /SINCE test each file's creation date, the default.

@@ -259,6 +259,22 @@
    Changes only the files whose owner is the UIC, yours if none is
    given; "*" may stand for the group or the member.
 
+/CONFIRM
+
+      /CONFIRM
+      /NOCONFIRM (the default)
+
+   Asks at the terminal about each file selected before changing it, in a
+   command procedure too:
+
+     SET FILE DUA0:[WORK]FOO.TXT;1 ? [N]:
+
+   YES, TRUE, or 1 changes the file; NO, FALSE, 0, or RETURN alone
+   passes it over; ALL changes it and every file after it without asking;
+   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
+   answer is %CLI-W-INVRSP and the question again.  A batch job, with no
+   terminal to ask at, takes no file.
+
 /CREATED
 
    /BEFORE and /SINCE test each file's creation date, the default.
@@ -832,6 +848,22 @@
 
      $ SET SECURITY/CLASS=QUEUE -
        /ACL=(IDENTIFIER=PAYROLL,ACCESS=READ+SUBMIT) SYS$BATCH
+
+/CONFIRM
+
+      /CONFIRM
+      /NOCONFIRM (the default)
+
+   Asks at the terminal about each file selected before changing it, in a
+   command procedure too:
+
+     SET SECURITY DUA0:[WORK]FOO.TXT;1 ? [N]:
+
+   YES, TRUE, or 1 changes the file; NO, FALSE, 0, or RETURN alone
+   passes it over; ALL changes it and every file after it without asking;
+   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
+   answer is %CLI-W-INVRSP and the question again.  A batch job, with no
+   terminal to ask at, takes no file.
 
 /COPY_ATTRIBUTE
 

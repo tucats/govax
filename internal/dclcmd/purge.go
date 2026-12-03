@@ -62,6 +62,12 @@ func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel Sele
 		return err
 	}
 
+	// With /CONFIRM, each version's line comes as it is deleted, before
+	// the question about the next.
+	if log && selection.Confirm != nil {
+		selection.Confirm.Acted = func(result any) { c.showPurgedFile(result.(rms.DeletedFile)) }
+	}
+
 	purged, err := c.ContainerSession.PurgeSelected(specText, keep, selection)
 
 	// Versions the process's protection kept it from deleting are passed
@@ -73,7 +79,7 @@ func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel Sele
 	//	-RMS-E-PRV, insufficient privilege or file protection violation
 	var notDeleted *rms.NotDeletedError
 	if errors.As(err, &notDeleted) {
-		c.showPurged(purged, log)
+		c.showPurged(purged, log, selection.Confirm.Reports())
 
 		return notDeletedFailure("PURGE-W-FILNOTPUR", notDeleted.Names, purgeFilNotPur)
 	}
@@ -114,7 +120,7 @@ func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel Sele
 		return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, specText)
 	}
 
-	c.showPurged(purged, log)
+	c.showPurged(purged, log, selection.Confirm.Reports())
 
 	return nil
 }
@@ -137,7 +143,8 @@ var (
 // PURGE does (seen by the author on the simh VAX, 2026-11-22): nothing
 // without log, whatever it deleted; with log, each file with its blocks and a
 // total when there is more than one, or NOFILPURG when there were none.
-func (c *Context) showPurged(purged []rms.DeletedFile, log bool) {
+// shown says each file's line was shown as it was deleted (/CONFIRM).
+func (c *Context) showPurged(purged []rms.DeletedFile, log, shown bool) {
 	var blocks uint32
 
 	if !log {
@@ -151,7 +158,9 @@ func (c *Context) showPurged(purged []rms.DeletedFile, log bool) {
 	}
 
 	for _, d := range purged {
-		c.Printf("%%PURGE-I-FILPURG, %s deleted (%d block%s)\n", d.Full, d.Blocks, plural(d.Blocks))
+		if !shown {
+			c.showPurgedFile(d)
+		}
 
 		blocks += d.Blocks
 	}
@@ -159,4 +168,9 @@ func (c *Context) showPurged(purged []rms.DeletedFile, log bool) {
 	if len(purged) > 1 {
 		c.Printf("%%PURGE-I-TOTAL, %d files deleted (%d block%s)\n", len(purged), blocks, plural(blocks))
 	}
+}
+
+// showPurgedFile is PURGE/LOG's line for one version deleted.
+func (c *Context) showPurgedFile(d rms.DeletedFile) {
+	c.Printf("%%PURGE-I-FILPURG, %s deleted (%d block%s)\n", d.Full, d.Blocks, plural(d.Blocks))
 }

@@ -103,6 +103,12 @@ func (c *Context) TypeSelected(specText string, host, paged bool, sel SelectionQ
 		return c.typeFailure(err, specText, loc)
 	}
 
+	// With /CONFIRM, each file's text is shown as it is read, before
+	// the question about the next, and not paged.
+	if selection.Confirm != nil {
+		selection.Confirm.Acted = func(result any) { c.Printf("%s", result.(string)) }
+	}
+
 	var text string
 
 	if loc.Host {
@@ -113,6 +119,10 @@ func (c *Context) TypeSelected(specText string, host, paged bool, sel SelectionQ
 
 	if err != nil {
 		return c.typeFailure(err, specText, loc)
+	}
+
+	if selection.Confirm.Reports() {
+		return nil
 	}
 
 	if paged {
@@ -141,6 +151,10 @@ func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (str
 		}
 	}
 
+	if !sel.Confirm.Confirm("TYPE " + loc.Name) {
+		return "", nil
+	}
+
 	records, _, err := c.ContainerSession.ReadRecordFile(loc, rms.TextRecords)
 	if err != nil {
 		return "", err
@@ -151,6 +165,10 @@ func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (str
 	for _, r := range records {
 		b.Write(r)
 		b.WriteByte('\n')
+	}
+
+	if sel.Confirm.Reports() {
+		sel.Confirm.Acted(b.String())
 	}
 
 	return b.String(), nil

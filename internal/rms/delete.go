@@ -167,7 +167,8 @@ type DeleteResult struct {
 //
 // A failing element doesn't stop the list; its result says why it failed,
 // and the next element is tried. sel, the file selection qualifiers,
-// chooses among every element's files.
+// chooses among every element's files; QUIT at its /CONFIRM question
+// ends the list.
 func (s *Session) DeleteList(specs []string, sel FileSelection) []DeleteResult {
 	var (
 		results []DeleteResult
@@ -175,6 +176,11 @@ func (s *Session) DeleteList(specs []string, sel FileSelection) []DeleteResult {
 	)
 
 	for _, text := range specs {
+		// QUIT at a /CONFIRM question ends the list.
+		if sel.Confirm.Quit() {
+			break
+		}
+
 		text = s.listDefaults(nullVersion(text), sticky)
 
 		if next := s.listSticky(text); next != nil {
@@ -305,6 +311,12 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 
 			var blocks uint32
 
+			// /CONFIRM is asked before the file's access is checked: a
+			// file passed over is neither deleted nor refused.
+			if !sel.Confirm.Confirm("DELETE " + r.shownFile(m)) {
+				continue
+			}
+
 			f, openErr := vol.OpenFID(m.Fid)
 			if openErr == nil {
 				blocks = f.Header.RecordAttributes.HighestBlock
@@ -320,11 +332,14 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 				return deleted, delErr
 			}
 
-			deleted = append(deleted, DeletedFile{
+			d := DeletedFile{
 				Name: m.Name, Type: m.Type, Version: m.Version,
 				Full:   r.shownFile(m),
 				Blocks: blocks,
-			})
+			}
+
+			deleted = append(deleted, d)
+			sel.Confirm.acted(d)
 		}
 	}
 

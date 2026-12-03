@@ -113,6 +113,12 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 
 	opts.Selection = selection
 
+	// With /CONFIRM, each file's line comes as it is copied, before the
+	// question about the next.
+	if selection.Confirm != nil {
+		selection.Confirm.Acted = func(result any) { c.printCopyResult(result.(rms.CopyResult), opts) }
+	}
+
 	// /PROTECTION's code, checked before anything is copied: a category
 	// that isn't S, O, G, or W is DCL's IVKEYW, other bad letters
 	// COPY-F-SYNTAX.
@@ -259,8 +265,10 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 		return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, sourceText)
 	}
 
-	for _, r := range results {
-		c.printCopyResult(r, opts)
+	if !selection.Confirm.Reports() {
+		for _, r := range results {
+			c.printCopyResult(r, opts)
+		}
 	}
 
 	// VMS 7.1's COPY leaves SS$_NORMAL (testdata/err113's FULL).

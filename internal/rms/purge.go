@@ -172,6 +172,13 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 
 				d := DeletedFile{Name: m.Name, Type: m.Type, Version: m.Version, Full: r.shownFile(m)}
 
+				// /CONFIRM: a version passed over is kept (it was
+				// already counted out of the versions keep keeps). The
+				// question's verb is PURGE's own (unconfirmed).
+				if !sel.Confirm.Confirm("PURGE " + d.Full) {
+					continue
+				}
+
 				f, openErr := vol.OpenFID(m.Fid)
 				if openErr == nil {
 					d.Blocks = f.Header.RecordAttributes.HighestBlock
@@ -188,6 +195,7 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 				}
 
 				purged = append(purged, d)
+				sel.Confirm.acted(d)
 			}
 		}
 	}

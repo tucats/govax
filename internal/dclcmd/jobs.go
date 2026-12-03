@@ -325,6 +325,12 @@ func (c *Context) Submit(o SubmitOptions, defineEntry func(string)) error {
 	}
 
 	s, err := c.RTL.SubmitJob(r)
+	if errors.Is(err, corevms.ErrNoFileConfirmed) {
+		// SUBMIT/CONFIRM with every file passed over: no job, nothing
+		// said (unconfirmed: the phase's probe).
+		return nil
+	}
+
 	if err != nil {
 		return submitFailure(err)
 	}

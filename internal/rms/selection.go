@@ -58,6 +58,11 @@ type FileSelection struct {
 	// Date is the date of each file they test.
 	Since, Before uint64
 	Date          DateKind
+
+	// Confirm is /CONFIRM, asked about each file the rest of the
+	// selection takes, just before the command acts on it; nil when not
+	// given.
+	Confirm *Confirmer
 }
 
 // SelectFile is what a FileSelection needs to know of one file: its name
@@ -400,4 +405,90 @@ func (s *Session) hostSelected(path string, sel FileSelection) error {
 	}
 
 	return &fs.PathError{Op: "open", Path: path, Err: fs.ErrNotExist}
+}
+
+// ConfirmReply is an answer to /CONFIRM's question about one file.
+type ConfirmReply int
+
+const (
+	// ConfirmNo passes the file over (NO, FALSE, 0, or RETURN).
+	ConfirmNo ConfirmReply = iota
+
+	// ConfirmYes takes the file (YES, TRUE, 1).
+	ConfirmYes
+
+	// ConfirmAll takes this file and every one after it, unasked (ALL).
+	ConfirmAll
+
+	// ConfirmQuit takes no more files: the command stops where it is
+	// (QUIT, or Ctrl/Z).
+	ConfirmQuit
+)
+
+// Confirmer is /CONFIRM, the last of the file selection qualifiers: a
+// question asked about each file the others have selected, just before
+// the command acts on it (OpenVMS DCL Dictionary, DELETE/CONFIRM and the
+// others). A nil *Confirmer asks nothing and takes every file.
+//
+// The question is the command's verb and the file, as VMS 7.3's DELETE
+// asked it (the author's session):
+//
+//	DELETE SYS$SYSROOT:[SYSMGR]ZAP.COM;1 ? [N]:
+//
+// ALL and QUIT hold for the rest of the command: after ALL every file is
+// taken unasked, after QUIT none is, and a walk over several elements
+// stops at the next (Quit).
+type Confirmer struct {
+	// Ask asks the question, the command's own text ("DELETE file"),
+	// and returns the answer; the caller reads and checks the reply.
+	Ask func(question string) ConfirmReply
+
+	// Acted, when set, is called with what the command did with each
+	// file once it has acted on it (a DeletedFile, a CopyResult, a
+	// RenamedFile, the text TYPE shows), so that the command's report
+	// of one file (its /LOG line, TYPE's text) comes before the
+	// question about the next, as at VMS's terminal. A command that
+	// sets it reports its files there, not from the walk's result.
+	Acted func(result any)
+
+	all, quit bool
+}
+
+// Confirm asks about one file, question being the command's verb and
+// the file ("DELETE DUA1:[A]B.TXT;1"), and reports whether the command
+// takes it. A nil Confirmer takes every file.
+func (c *Confirmer) Confirm(question string) bool {
+	switch {
+	case c == nil || c.all:
+		return true
+	case c.quit:
+		return false
+	}
+
+	switch c.Ask(question) {
+	case ConfirmYes:
+		return true
+	case ConfirmAll:
+		c.all = true
+
+		return true
+	case ConfirmQuit:
+		c.quit = true
+	}
+
+	return false
+}
+
+// Quit reports whether QUIT (or Ctrl/Z) was the answer to a question: a
+// command over several files or elements stops.
+func (c *Confirmer) Quit() bool { return c != nil && c.quit }
+
+// Reports says whether the command reports each file through Acted.
+func (c *Confirmer) Reports() bool { return c != nil && c.Acted != nil }
+
+// acted passes result to Acted, if there is one.
+func (c *Confirmer) acted(result any) {
+	if c.Reports() {
+		c.Acted(result)
+	}
 }

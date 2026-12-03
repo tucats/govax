@@ -472,13 +472,22 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 		name, typ := destNameType(destSpec, ExplicitNullType(destText), m.Name, m.Type)
 		sourceDisplay := matchDisplay(m)
 
+		// /CONFIRM names the output as asked for, its version not yet
+		// known (unconfirmed: the question's text beyond DELETE's).
+		asked := filespec.Spec{Device: destSpec.Device, Dirs: destSpec.Dirs, Name: name, Type: typ, Version: destSpec.Version}
+		if !opts.Selection.Confirm.Confirm("COPY " + srcFound[0].shownFile(m) + " to " + destFound[0].name.resultFor(asked)) {
+			continue
+		}
+
 		if opts.Test {
 			dest := filespec.Spec{Device: destSpec.Device, Dirs: destSpec.Dirs, Name: name, Type: typ}
 			if v, err := destVersion(destSpec, m.Version); err == nil && v != 0 {
 				dest.Version = fmt.Sprint(v)
 			}
 
-			results = append(results, CopyResult{Kind: CopyTested, Source: sourceDisplay, Dest: dest.String()})
+			r := CopyResult{Kind: CopyTested, Source: sourceDisplay, Dest: dest.String()}
+			results = append(results, r)
+			opts.Selection.Confirm.acted(r)
 
 			continue
 		}
@@ -553,12 +562,14 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 
 		dest.Version = fmt.Sprint(version)
 
-		results = append(results, CopyResult{
+		r := CopyResult{
 			Kind: CopyCopied, Source: sourceDisplay, Dest: dest.String(),
 			FullSource: srcFound[0].shownFile(m),
 			FullDest:   destFound[0].name.resultFor(dest),
 			Blocks:     lastUsedBlock(src),
-		})
+		}
+		results = append(results, r)
+		opts.Selection.Confirm.acted(r)
 	}
 
 	return results, nil
@@ -599,13 +610,17 @@ func (s *Session) copyFromHost(hostPath, destText string, opts CopyOptions) ([]C
 	hostName, hostType := hostBaseNameType(hostPath)
 	name, typ := destNameType(destSpec, ExplicitNullType(destText), hostName, hostType)
 
+	if !opts.Selection.Confirm.Confirm("COPY " + hostPath + " to " + filespec.Spec{Device: destSpec.Device, Dirs: destSpec.Dirs, Name: name, Type: typ, Version: destSpec.Version}.String()) {
+		return nil, nil
+	}
+
 	if opts.Test {
 		dest := filespec.Spec{Device: destSpec.Device, Dirs: destSpec.Dirs, Name: name, Type: typ}
 		if v, err := destVersion(destSpec, 0); err == nil && v != 0 {
 			dest.Version = fmt.Sprint(v)
 		}
 
-		return []CopyResult{{Kind: CopyTested, Source: hostPath, Dest: dest.String()}}, nil
+		return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyTested, Source: hostPath, Dest: dest.String()}), nil
 	}
 
 	destDir, destBm, destIb, err := resolveVolumeDest(s.Identity(), destVol, destSpec)
@@ -641,7 +656,15 @@ func (s *Session) copyFromHost(hostPath, destText string, opts CopyOptions) ([]C
 
 	dest.Version = fmt.Sprint(version)
 
-	return []CopyResult{{Kind: CopyCopied, Source: hostPath, Dest: dest.String()}}, nil
+	return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyCopied, Source: hostPath, Dest: dest.String()}), nil
+}
+
+// reportCopy is the one result of a copy from a host file, passed to
+// Acted.
+func (c *Confirmer) reportCopy(r CopyResult) []CopyResult {
+	c.acted(r)
+
+	return []CopyResult{r}
 }
 
 // copyToHost implements COPY's /HOST-on-DESTINATION case ("COPY FOO.TXT
@@ -681,6 +704,10 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 		sourceDisplay := matchDisplay(m)
 
 		if strings.EqualFold(m.Type, "DIR") {
+			if opts.Dirs && !opts.Selection.Confirm.Confirm("COPY " + fullSpecOf(spec, m) + " to " + hostDirPath(destPath, m)) {
+				continue
+			}
+
 			result, err := s.copyDirEntryToHost(destPath, m, sourceDisplay, opts)
 			if err != nil {
 				return results, err
@@ -688,6 +715,7 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 
 			if result != nil {
 				results = append(results, *result)
+				opts.Selection.Confirm.acted(*result)
 			}
 
 			continue
@@ -695,8 +723,14 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 
 		outPath := resolveHostDestPath(destPath, m, opts.Dirs, destIsDir)
 
+		if !opts.Selection.Confirm.Confirm("COPY " + fullSpecOf(spec, m) + " to " + outPath) {
+			continue
+		}
+
 		if opts.Test {
-			results = append(results, CopyResult{Kind: CopyTested, Source: sourceDisplay, Dest: outPath})
+			r := CopyResult{Kind: CopyTested, Source: sourceDisplay, Dest: outPath}
+			results = append(results, r)
+			opts.Selection.Confirm.acted(r)
 
 			continue
 		}
@@ -719,6 +753,7 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 		}
 
 		results = append(results, result)
+		opts.Selection.Confirm.acted(result)
 	}
 
 	return results, nil

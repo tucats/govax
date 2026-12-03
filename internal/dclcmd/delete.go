@@ -85,14 +85,24 @@ func (c *Context) DeleteSelected(specs []string, log bool, sel SelectionQualifie
 		}
 	}()
 
+	logDeleted := func(d rms.DeletedFile) {
+		c.Printf("%%DELETE-I-FILDEL, %s deleted (%d block%s)\n", d.Full, d.Blocks, plural(d.Blocks))
+
+		count++
+		blocks += d.Blocks
+	}
+
+	// With /CONFIRM, each file's line comes as it is deleted, before the
+	// question about the next.
+	if log && selection.Confirm != nil {
+		selection.Confirm.Acted = func(result any) { logDeleted(result.(rms.DeletedFile)) }
+	}
+
 	results := c.ContainerSession.DeleteList(elements, selection)
 	for i, r := range results {
-		if log {
+		if log && !selection.Confirm.Reports() {
 			for _, d := range r.Deleted {
-				c.Printf("%%DELETE-I-FILDEL, %s deleted (%d block%s)\n", d.Full, d.Blocks, plural(d.Blocks))
-
-				count++
-				blocks += d.Blocks
+				logDeleted(d)
 			}
 		}
 

@@ -114,7 +114,14 @@ func (s *Session) Rename(inputs []string, output string, opts RenameOptions) []R
 		sticky  *defaultName
 	)
 
+	confirm := opts.Selection.Confirm
+
 	for _, input := range inputs {
+		// QUIT at a /CONFIRM question ends the list.
+		if confirm.Quit() {
+			break
+		}
+
 		sources, failed, next := s.findRenameInputs(input, sticky, opts.Selection)
 		if next != nil {
 			sticky = next
@@ -122,12 +129,19 @@ func (s *Session) Rename(inputs []string, output string, opts RenameOptions) []R
 
 		if failed != nil {
 			results = append(results, *failed)
+			confirm.acted(*failed)
 
 			continue
 		}
 
 		for _, src := range sources {
-			results = append(results, s.renameOne(ctx, src, output, opts))
+			r, taken := s.renameOne(ctx, src, output, opts)
+			if !taken {
+				continue
+			}
+
+			results = append(results, r)
+			confirm.acted(r)
 		}
 	}
 
@@ -254,9 +268,10 @@ func searchRenameElement(s *Session, r resolvedSpec, sel FileSelection) ([]files
 	return matches, 0
 }
 
-// renameOne works out src's new name from output and renames it.
-func (s *Session) renameOne(ctx *Context, src renameSource, output string, opts RenameOptions) RenamedFile {
-	result := RenamedFile{Old: src.name.resultFor(src.spec)}
+// renameOne works out src's new name from output and renames it. taken
+// is false for a file /CONFIRM's answer passed over, which has no result.
+func (s *Session) renameOne(ctx *Context, src renameSource, output string, opts RenameOptions) (result RenamedFile, taken bool) {
+	result = RenamedFile{Old: src.name.resultFor(src.spec)}
 
 	target, shown, sts := s.renameTarget(src, output, opts)
 	if sts != 0 {
@@ -265,10 +280,16 @@ func (s *Session) renameOne(ctx *Context, src renameSource, output string, opts 
 			result.New = shown.resultFor(target)
 		}
 
-		return result
+		return result, true
 	}
 
 	result.New = shown.resultFor(target)
+
+	// /CONFIRM names both files, the new one's version as worked out
+	// (unconfirmed: the question's text beyond DELETE's).
+	if !opts.Selection.Confirm.Confirm("RENAME " + result.Old + " to " + result.New) {
+		return result, false
+	}
 
 	r, sts, stv := renameText(ctx, src.spec.String(), target.String())
 	result.Status, result.STV, result.Stage = sts, stv, RenameRenaming
@@ -278,7 +299,7 @@ func (s *Session) renameOne(ctx *Context, src renameSource, output string, opts 
 		result.New = shown.resultFor(target)
 	}
 
-	return result
+	return result, true
 }
 
 // renameTarget parses output with src as its related file, and applies

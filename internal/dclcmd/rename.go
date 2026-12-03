@@ -60,17 +60,15 @@ func (c *Context) RenameSelected(inputs []string, output string, log, newVersion
 		return err
 	}
 
-	results := c.ContainerSession.Rename(inputs, output, rms.RenameOptions{NewVersion: newVersion, Selection: selection})
-
 	var failure string
 
-	for _, r := range results {
+	report := func(r rms.RenamedFile) {
 		if r.OK() {
 			if log {
 				c.Printf("%%RENAME-I-RENAMED, %s renamed to %s\n", r.Old, r.New)
 			}
 
-			continue
+			return
 		}
 
 		lines := renameFailureMessage(r)
@@ -80,6 +78,20 @@ func (c *Context) RenameSelected(inputs []string, output string, log, newVersion
 
 		if failure == "" {
 			failure = strings.TrimPrefix(lines[0], "%")
+		}
+	}
+
+	// With /CONFIRM, each file's lines come as it is renamed, before the
+	// question about the next.
+	if selection.Confirm != nil {
+		selection.Confirm.Acted = func(result any) { report(result.(rms.RenamedFile)) }
+	}
+
+	results := c.ContainerSession.Rename(inputs, output, rms.RenameOptions{NewVersion: newVersion, Selection: selection})
+
+	if !selection.Confirm.Reports() {
+		for _, r := range results {
+			report(r)
 		}
 	}
 

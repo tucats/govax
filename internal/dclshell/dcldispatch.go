@@ -251,6 +251,25 @@ func (c *Interpreter) ParameterPrompter() func(prompt string) (string, bool) {
 	return c.readTerminal
 }
 
+// ConfirmPrompter returns what asks /CONFIRM's question about a file
+// (dclcmd.Context.AskConfirm): the terminal, SYS$COMMAND, as INQUIRE
+// reads it, in a command procedure too (VMS 7.3: DELETE/CONFIRM in a
+// procedure asked at the terminal, the author's session). A process with
+// no terminal, a batch job's or a DCL with no input, gets nil: nothing is
+// asked and no file taken, without an error (VMS 7.3: DELETE/CONFIRM in a
+// batch job deleted nothing and said nothing, the author's session).
+func (c *Interpreter) ConfirmPrompter() func(prompt string) (string, bool) {
+	if c.subCLI == nil && c.In == nil {
+		return nil
+	}
+
+	if c.RTL != nil && c.RTL.JobModeName() != "INTERACTIVE" {
+		return nil
+	}
+
+	return c.readTerminal
+}
+
 // readingTerminal says whether the command being run was read from the
 // terminal: at command level 0, or typed at the Ctrl/Y level (which
 // leaves the interrupted procedure's levels in place), not in a

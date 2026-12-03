@@ -415,3 +415,75 @@ func TestJobFilesSelected(t *testing.T) {
 		t.Errorf("nothing selected: %v, want RMS$_FNF for DUA0:[B]*.*;", err)
 	}
 }
+
+// TestConfirmer: /CONFIRM's answers. A nil Confirmer takes every file;
+// YES takes one, NO passes one over, ALL takes the rest unasked, and QUIT
+// passes over the rest unasked, Quit reporting it.
+func TestConfirmer(t *testing.T) {
+	var nilConfirm *Confirmer
+	if !nilConfirm.Confirm("DELETE X") || nilConfirm.Quit() || nilConfirm.Reports() {
+		t.Error("a nil Confirmer: want every file taken, no quit, no reports")
+	}
+
+	for _, tc := range []struct {
+		replies []ConfirmReply
+		want    string // what the five files' questions came to: T taken, - passed over
+		asked   int
+		quit    bool
+	}{
+		{[]ConfirmReply{ConfirmYes, ConfirmNo, ConfirmYes, ConfirmNo, ConfirmNo}, "T-T--", 5, false},
+		{[]ConfirmReply{ConfirmNo, ConfirmAll}, "-TTTT", 2, false},
+		{[]ConfirmReply{ConfirmYes, ConfirmQuit}, "T----", 2, true},
+	} {
+		asked := 0
+		c := &Confirmer{Ask: func(string) ConfirmReply {
+			asked++
+
+			return tc.replies[asked-1]
+		}}
+
+		got := ""
+
+		for range 5 {
+			if c.Confirm("DELETE X") {
+				got += "T"
+			} else {
+				got += "-"
+			}
+		}
+
+		if got != tc.want || asked != tc.asked || c.Quit() != tc.quit {
+			t.Errorf("%v: %s, asked %d, quit %v; want %s, %d, %v", tc.replies, got, asked, c.Quit(), tc.want, tc.asked, tc.quit)
+		}
+	}
+}
+
+// TestDeleteConfirmed: DELETE asks about each file selected, with its
+// full name, deletes those taken, and reports each to Acted as it goes;
+// QUIT ends a list of specifications.
+func TestDeleteConfirmed(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	var asked, acted []string
+
+	replies := []ConfirmReply{ConfirmNo, ConfirmYes, ConfirmQuit}
+	c := &Confirmer{
+		Ask: func(q string) ConfirmReply {
+			asked = append(asked, q)
+
+			return replies[len(asked)-1]
+		},
+		Acted: func(r any) { acted = append(acted, r.(DeletedFile).Full) },
+	}
+
+	results := s.DeleteList([]string{"DUA0:[A]*.*;*", "DUA0:[B]*.*;*", "DUA0:[A]*.*;*"}, FileSelection{Confirm: c})
+
+	wantAsked := []string{"DELETE DUA0:[A]X.TXT;1", "DELETE DUA0:[A]Y.LIS;1", "DELETE DUA0:[B]Z.TXT;1"}
+	if !slices.Equal(asked, wantAsked) || !slices.Equal(acted, []string{"DUA0:[A]Y.LIS;1"}) {
+		t.Errorf("asked %q, acted %q", asked, acted)
+	}
+
+	if len(results) != 2 || results[1].Err != nil || len(results[1].Deleted) != 0 {
+		t.Errorf("results %+v: want the third specification not tried", results)
+	}
+}
