@@ -181,6 +181,139 @@ question again (K01). The `/LOG` line comes before the next question, and
   (`/LOG=SIMVAX$DUA0:[SYS0.][SYSMGR]Q01.LOG;`); govax's shows
   `SYS$LOGIN:[SEL139W]Q01.LOG;`, the default directory inserted.
 
+## Part C — What VMS 7.1 said in round 2
+
+Round 2 (`testdata/sel139`'s `sel139c.com`, 150 cases) ran on VMS V7.1 on
+2026-12-03 to its end: `vax/sel139c.log`. Its STATUS lines carry
+`$STATUS`'s real value this time. The case numbers are its README's.
+
+### C.1 COPY
+
+- **Concatenation** (Y01–Y03, Y05, Y08–Y12, Y16, Y17): several inputs to
+  an output that names one file — a comma list, `+`, a wildcard, or a
+  list of wildcards — make one file: the first input
+  `%COPY-S-COPIED, in copied to out;v (n blocks)`, each other
+  `%COPY-S-APPENDED, in appended to out;v (n records)`, no NEWFILES line,
+  `$STATUS` `%X00000001`. The output's version is the first input's
+  (Y11: V.TXT;4 to ONE.OUT;4). A selection qualifier doesn't change it
+  (Y08 to Y10, Y12, Y17). `/CONCATENATE` is the default (Y05).
+- **/NOCONCATENATE** (Y04): each input its own output with its own
+  version; a version already there `%COPY-E-OPENOUT ... -RMS-E-FEX` and
+  `%COPY-W-NOTCOPIED, in not copied`; a lower version beside a higher
+  `%COPY-W-HIGHVER, higher version of out;v already exists` before its
+  COPIED; NEWFILES counts those made; `$STATUS` the worst (OPENOUT,
+  `%X106710A2`).
+- **Every version to `*.*`** (Y06, Y13, Y14): each copied, HIGHVER before
+  each lower one, `$STATUS` HIGHVER `%X10671148`; to `*.*;*` no HIGHVER
+  (Y07). A comma list to `*.OUT` makes one output each (Y15).
+- **A `+` input not there** (Y18): the first copied, then
+  `%COPY-E-OPENIN, error opening in as input -RMS-E-FNF`, `$STATUS`
+  `%X1067109A`, the output kept.
+- **Not reproduced**: round 1's C01 and C04 (V.TXT;4 alone copied to
+  `*.*`) and C07, C08, C10 (separate outputs to ONE.OUT) took an absolute
+  time from the marks, or `/EXCLUDE=A*.*`; round 2's YESTERDAY and
+  `/EXCLUDE=NONE.X` concatenated and copied every version. For a round
+  3: round 1's exact commands.
+
+### C.2 DCL's matching
+
+A **qualifier** or a **verb** typed longer than its name, or past four
+letters with others, is matched on its first four letters: `/FULLXYZ`
+(M01), `/OWNERSHIP` (M04), `/SINCEXYZ` (M06), DIRECTORY's `/EXPIRATION`
+(M08, its /EXPIRED), SET FILE's `/EXPIRATION_DATEXYZ` (M10),
+`/PROTECTIONS` and `/PROTXYZ` (M11, M12), `DIRECTORYXYZ` and `DIREX`
+(M13, M14) all work. A **keyword** isn't: `SHOW DEFAULTXYZ` (M18),
+`/DATE=CREATEDXYZ` (M20), and `SET FILEXYZ` (M21) are `%DCL-W-IVKEYW`
+with the word as its segment. `DIRECTORY/F` is ABKEYW (M03), `SE` ABVERB
+(M16, as govax's), `SEA` SEARCH (M17), `SET FILE/EXPI` VALREQ (M09).
+
+### C.3 Revisions
+
+Every change to a file's header revises it, its revision date now and
+its count one more: SET FILE/PROTECTION, SET SECURITY/PROTECTION, SET
+FILE/OWNER_UIC, SET SECURITY/OWNER, SET SECURITY/ACL, SET
+FILE/EXPIRATION_DATE, SET FILE/VERSION_LIMIT (V02 to V07, V11), SET
+DIRECTORY (G01, G04 to G07), and a record written (V09). BACKUP/RECORD
+(V08) and an open and close (V10) don't.
+
+### C.4 DIRECTORY/DATE
+
+`/DATE` takes CREATED (the default, W01, W02), MODIFIED, EXPIRED,
+BACKUP, EFFECTIVE, RECORDING, ALL, and a list (W07): each date a column,
+three blanks between, in the order CREATED, MODIFIED, EXPIRED, BACKUP,
+EFFECTIVE, RECORDING (ALL is all six); a date never set
+`<None specified>`, a backup never made `<No backup recorded>`; with
+`/SIZE` and `/OWNER` the size first and the owner last (W11). Another
+keyword is IVKEYW (W10).
+
+### C.5 Statuses
+
+| Command | `$STATUS` |
+|---|---|
+| DIRECTORY, COPY, RENAME, SET SECURITY (with `/LOG` too), SHOW SECURITY, SEARCH (a match), APPEND | `%X00000001` |
+| TYPE, DELETE, PURGE (purging or not), SET FILE, SET DIRECTORY, SUBMIT | `%X10000001` |
+| SET FILE/PROTECTION/LOG | `%X1077827B` (SET-I-PROTECTED) |
+| SET DIRECTORY/LOG | `%X107781AB` (its MODIFIED, SET's message 53) |
+| Nothing selected: COPY, SET SECURITY, SHOW SECURITY `%X00000001`; DELETE, SET FILE, TYPE `%X10000001`; RENAME `%X00901333` (NOFILES) | |
+| SEARCH: no match `%X08D78053`, nothing searched `%X08D7804A` | |
+| No file: DIRECTORY `%X10018290`, DELETE `%X10931238`, TYPE `%X10951238` | |
+| `%CLI-F-QUALMISS` `%X10031344`, `%CLI-F-NOSUCHID` `%X1003135C` (CLI's own values) | |
+
+### C.6 SEARCH
+
+- `/NUMBERS`: the record's number in six columns, then a TAB (H02).
+- `/WINDOW`: as govax's (H03 to H05, H07), but a match among the
+  previous match's after-lines starts a window of its own: with
+  `/WINDOW=(0,1)`, LINE 09 MATCH, a rule, then LINE 10 MATCH and LINE 11
+  (H06). A window is ruled off from the one before unless its first
+  line (the match less its before-lines) is one already shown.
+- `/HEADING` on one file shows none (H09): it is the default's rule.
+- `%SEARCH-I-NULLFILE, file X contains no records` (I, not W), shown even
+  with `/NOHEADING`, before the file's `/LOG` line; `/NOWARNINGS` drops it
+  (H10, H12, H15, H16).
+- `/LOG`: `%SEARCH-S-MATCHED, X - n records, m matches` after the file's
+  lines, `%SEARCH-S-NOMATCH, X - n record(s)` for one without (S, both)
+  (H11, H12).
+- A file not there: `%SEARCH-W-OPENIN, error opening X as input
+  -RMS-E-FNF`, then NOFILE if nothing was searched (H17, H18).
+- `/FORMAT` as govax's (H19 to H22); `/OUTPUT` with no file is
+  SYS$OUTPUT (H24); `/STATISTICS` a table of counts and times (H26).
+
+### C.7 The NO forms
+
+Every selection qualifier's NO form selects as if not given (O01 to
+O07); the last of `/SINCE` and `/NOSINCE` given wins (O09, O10); two
+`/EXCLUDE`s both count (O11); `/CREATED` alone is QUALMISS (O08), as
+taken in 9a.
+
+### C.8 APPEND
+
+- An output not there: `%APPEND-E-OPENOUT, error opening out; as output
+  -RMS-E-FNF`, `%X107110A2` (A01).
+- `/NEW_VERSION` makes the output from the first input, as COPY does: its
+  attributes (A03: VAR.TXT's variable-length records), and with `/LOG`
+  `%APPEND-I-CREATED, out;1 created` then `%APPEND-S-COPIED, in copied to
+  out;1 (n blocks)` for that input (A02, A03).
+- An input whose attributes differ from the output's:
+  `%APPEND-W-INCOMPAT, in (input) and out (output) have incompatible
+  attributes` before its APPENDED, `$STATUS` `%X107111E0` (A03, A06).
+- An input not there: `%APPEND-E-OPENIN ... -RMS-E-FNF`, `%X1071109A`;
+  and the inputs after it aren't appended, each `%APPEND-W-NOTCOPIED, in
+  not copied` (A04, A05).
+
+### C.9 SET DIRECTORY
+
+- `/LOG`: `%SET-I-MODIFIED, DUA1:[A.B] modified`, `$STATUS` its value
+  (G01, G04); `/LOG` with nothing to change says nothing (G02).
+- A directory not there: `%SET-F-SYNTAX, error parsing 'spec' -RMS-E-DNF`,
+  `%X107710FC` (G03).
+- `/OWNER_UIC` with no UIC: the process's (G05). `/VERSION_LIMIT` with no
+  value: 32767 shown (G06); `/VERSION_LIMIT=40000` taken as it is (G07).
+
+### C.10 `/BY_OWNER` naming no identifier
+
+`%CLI-F-NOSUCHID` on every command, SET's included (I01 to I05).
+
 ## Decisions
 
 1. **One selection, in RMS.** `rms.FileSelection` (`rms/selection.go`):
@@ -279,8 +412,9 @@ question again (K01). The `/LOG` line comes before the next question, and
       2026-12-03).
     - **9e** the oracle test, and DEVIATIONS.md entries for B.5 (done
       2026-12-03).
-10. **SEARCH** (done 2026-12-03), 11. **SET DIRECTORY** (done 2026-12-03),
-    12. **APPEND** (done 2026-12-03).
+10. **SEARCH** (done 2026-12-03), 
+11. **SET DIRECTORY** (done 2026-12-03),
+12. **APPEND** (done 2026-12-03).
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
     PLAN.md's summary (done 2026-12-03).
@@ -682,6 +816,12 @@ question again (K01). The `/LOG` line comes before the next question, and
   and SEARCH. Found writing it: govax's DCL lacks bit-field assignment
   to a symbol (`CC[8,8] = 7`, which the round uses to put control
   characters in a file), IVVERB.
+
+- **2026-12-03:** Round 2 came back (`vax/sel139c.log`), to its end.
+  Part C written from it: COPY's concatenation, DCL's matching by four
+  letters, revisions, DIRECTORY/DATE, every status's value, SEARCH's
+  output, the NO forms, APPEND's and SET DIRECTORY's messages, NOSUCHID on
+  every command. Round 1's odd COPY results weren't reproduced (C.1).
 
 ## Where things stand
 
