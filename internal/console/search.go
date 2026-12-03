@@ -51,3 +51,24 @@ func bindSearch(g *dcl.Grammar, d *Dispatcher) {
 		return d.utilityStatus(d.Console.cmd().Search(opts), ssNormal)
 	})
 }
+
+// bindAppend binds APPEND (docs/planning/PHASE-139 - file selection
+// qualifiers.md, subtask 12; internal/dclcmd/append.go) to d.
+func bindAppend(g *dcl.Grammar, d *Dispatcher) {
+	g.Bind("APPEND", func(id int64, r *dcl.Result) error {
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		opts := dclcmd.AppendOptions{
+			Inputs:     nonEmpty(r.List("INPUTS")),
+			Output:     r.String("OUTPUT"),
+			NewVersion: r.Present("NEW_VERSION") && !r.Negated("NEW_VERSION"),
+			Log:        r.Present("LOG") && !r.Negated("LOG"),
+			Selection:  selection,
+		}
+
+		return d.utilityStatus(d.Console.cmd().Append(opts), ssNormal)
+	})
+}

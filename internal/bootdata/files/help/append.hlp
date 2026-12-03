@@ -1,0 +1,130 @@
+1 APPEND
+
+   Adds the records of one or more files to the end of another.
+
+   Format
+
+     APPEND input-filespec[,...] output-filespec
+
+2 Parameters
+
+ input-filespec[,...]
+
+   The files whose records are added, on a mounted volume, separated by
+   commas.  Wildcards are allowed.  A version left out is the newest, and
+   the other parts left out are the previous file's in the list, or the
+   default device and directory's (see SET DEFAULT).
+
+ output-filespec
+
+   The file they are added to.  It must be there, unless /NEW_VERSION is
+   given.
+
+2 Description
+
+   APPEND reads each input file selected record by record and writes the
+   records at the end of the output file, which is opened at the first
+   file taken.  The file selection qualifiers (/BACKUP, /BEFORE,
+   /BY_OWNER, /CREATED, /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose
+   which of the input files found are appended; an input that finds
+   files but selects none says nothing.
+
+2 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date; one of them must be
+   given.  A file never backed up is selected by neither.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Appends only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Appends only the files whose owner is the UIC, yours if none is
+   given.
+
+/CONFIRM
+
+      /CONFIRM
+      /NOCONFIRM (the default)
+
+   Asks at the terminal about each file selected before appending it, in
+   a command procedure too:
+
+     APPEND DUA0:[WORK]A.TXT;1 to DUA0:[WORK]ALL.TXT; ? [N]:
+
+   The output's version is shown once the first file has been appended.
+   YES, TRUE, or 1 appends the file; NO, FALSE, 0, or RETURN alone
+   passes it over; ALL appends it and every file after it without
+   asking; QUIT or Ctrl/Z stops there.  A word may be abbreviated, and
+   any other answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the
+   question again.  A batch job, with no terminal to ask at, takes no
+   file.
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date; one of them must
+   be given.  A file with none is selected by neither.
+
+/LOG
+
+      /LOG
+      /NOLOG (the default)
+
+   Reports each file appended:
+
+     %APPEND-S-APPENDED, DUA0:[WORK]A.TXT;1 appended to DUA0:[WORK]ALL.TXT;1 (3 records)
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified; one of
+   them must be given.
+
+/NEW_VERSION
+
+      /NEW_VERSION
+      /NONEW_VERSION (the default)
+
+   Makes the output file if it isn't there.  It is made only when a file
+   is appended.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Appends only the files dated on or after the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+2 Examples
+
+   1.$ APPEND/LOG A.TXT,B.TXT ALL.TXT
+
+     Adds A.TXT's records and then B.TXT's to the end of ALL.TXT.
+
+   2.$ APPEND/NEW_VERSION/SINCE=TODAY *.LOG [.SAVED]TODAY.LOG
+
+     Gathers the logs made today into [.SAVED]TODAY.LOG, which is made if
+     it isn't there.

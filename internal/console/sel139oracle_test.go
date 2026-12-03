@@ -108,6 +108,9 @@ var sel139Known = map[string]string{
 	// COPY's concatenation and its multiple outputs (DEVIATIONS.md).
 	"C07": "COPY to one output", "C08": "COPY to one output", "C09": "COPY's +", "C10": "COPY of several versions",
 	"K09": "COPY to one output",
+	// K09's knock-on: VMS's concatenation left ONE.OUT in [SEL139C], so
+	// K17's DELETE found it; govax's found nothing.
+	"K17": "K09's COPY",
 	// SET FILE/EXPIRED: DCL's matching of a qualifier by its first
 	// characters (DEVIATIONS.md).
 	"F03": "SET FILE/EXPIRED",
@@ -118,9 +121,6 @@ var sel139Known = map[string]string{
 	"K05": "Ctrl/Z's echo", "K10": "Ctrl/Z's echo",
 	// The privileges SHOW PROCESS lists are each system's.
 	"U08": "SHOW PROCESS/PRIVILEGES",
-	// APPEND: subtask 12.
-	"E06": "APPEND", "E07": "APPEND", "E08": "APPEND", "E09": "APPEND",
-	"K17": "APPEND",
 }
 
 // compareSel139 holds govax's log to VMS's, case by case.

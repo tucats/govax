@@ -986,6 +986,36 @@ grammar console
     ! in Go code, the same mechanism SHOW BREAK's own READ/WRITE
     ! restriction above already uses.
     !
+    ! APPEND (docs/planning/PHASE-139 - file selection qualifiers.md,
+    ! subtask 12; internal/dclcmd/append.go): files' records added to the
+    ! end of another.
+    verb append/id=3600
+
+        parameter   inputs/id=3601              -
+                    /type=$file/list            -
+                    /prompt="From"
+        parameter   output/id=3602              -
+                    /type=$file                 -
+                    /prompt="To"
+        qualifier   new_version/id=3603
+        qualifier   log/id=3604
+        ! The file selection qualifiers: which of the input files found
+        ! are appended.
+        qualifier   exclude/id=3605 -
+                    /type=$string/list
+        qualifier   since/id=3606 -
+                    /type=$string/default=TODAY
+        qualifier   before/id=3607 -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=3608 -
+                    /type=$uic/default=""
+        qualifier   backup/id=3609
+        qualifier   created/id=3610
+        qualifier   expired/id=3611
+        qualifier   modified/id=3612
+        ! /CONFIRM: each file selected is asked about first.
+        qualifier   confirm/id=3613
+
     verb copy/id=1250
 
         parameter   source/id=1251              -

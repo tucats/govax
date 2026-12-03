@@ -1990,6 +1990,22 @@ $ CREATE/FDL=NOKEYS X.IDX
 Indexed files are Prolog 3 only: `PROLOG 1` or `2`, or a primary key whose
 segments overlap, is `RMS$_PLV`, where VMS makes a Prolog 1 file.
 
+#### APPEND
+
+```text
+APPEND [/NEW_VERSION] [/LOG] [/CONFIRM] [selection] input[,...] output
+```
+
+Adds the records of the input files to the end of the output file, which
+must be there (`/NEW_VERSION` makes it, when a file is appended). The
+file selection qualifiers choose which inputs are appended.
+
+```text
+$ APPEND/LOG A.TXT,B.TXT ALL.TXT
+%APPEND-S-APPENDED, DUA0:[WORK]A.TXT;1 appended to DUA0:[WORK]ALL.TXT;1 (1 record)
+%APPEND-S-APPENDED, DUA0:[WORK]B.TXT;1 appended to DUA0:[WORK]ALL.TXT;1 (2 records)
+```
+
 #### DELETE
 
 ```text

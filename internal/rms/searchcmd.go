@@ -34,6 +34,12 @@ type SearchedFile struct {
 // searched. None found is a *NotFoundError, files found and every one
 // left out one marked LeftOut.
 func (s *Session) SearchFiles(specText string, sel FileSelection, visit func(SearchedFile) error) error {
+	return s.ReadSelectedFiles(specText, sel, func(name string) string { return "Search file " + name }, visit)
+}
+
+// ReadSelectedFiles is SearchFiles with question making /CONFIRM's
+// question about each file from its name: APPEND's names the output too.
+func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question func(name string) string, visit func(SearchedFile) error) error {
 	return s.firstSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
 		matches, err := s.globChecked(vol, r.Spec)
 		if err != nil {
@@ -54,7 +60,7 @@ func (s *Session) SearchFiles(specText string, sel FileSelection, visit func(Sea
 			}
 
 			name := r.shownFile(m)
-			if !sel.Confirm.Confirm("Search file " + name) {
+			if !sel.Confirm.Confirm(question(name)) {
 				continue
 			}
 

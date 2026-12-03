@@ -70,3 +70,61 @@ func TestSearchCommand(t *testing.T) {
 		}
 	}
 }
+
+// TestAppendCommand: APPEND through the grammar: a list onto a file, its
+// /LOG lines, the selection, /NEW_VERSION (an output made only when a
+// file is appended), an output that isn't there, and an input not found.
+func TestAppendCommand(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	if _, err := c.ContainerSession.CreateDirectory("DUA0:[S]", rms.CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, lines := range map[string][]string{"A.TXT": {"in a"}, "B.TXT": {"in b", "more b"}, "ALL.OUT": {"all"}} {
+		var records [][]byte
+		for _, l := range lines {
+			records = append(records, []byte(l))
+		}
+
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, records); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line string) string {
+		t.Helper()
+		buf.Reset()
+
+		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+			buf.WriteString("%" + err.Error() + "\n")
+		}
+
+		return buf.String()
+	}
+
+	steps := []struct{ line, want string }{
+		{"APPEND/LOG DUA0:[S]A.TXT,B.TXT DUA0:[S]ALL.OUT",
+			"%APPEND-S-APPENDED, DUA0:[S]A.TXT;1 appended to DUA0:[S]ALL.OUT;1 (1 record)\n" +
+				"%APPEND-S-APPENDED, DUA0:[S]B.TXT;1 appended to DUA0:[S]ALL.OUT;1 (2 records)\n"},
+		{"TYPE DUA0:[S]ALL.OUT", "all\nin a\nin b\nmore b\n"},
+		{"APPEND DUA0:[S]*.TXT DUA0:[S]ALL.OUT/EXCLUDE=A.TXT", ""},
+		{"TYPE DUA0:[S]ALL.OUT", "all\nin a\nin b\nmore b\nin b\nmore b\n"},
+		{"APPEND DUA0:[S]*.TXT DUA0:[S]NEW.OUT", "%APPEND-E-OPENOUT, error opening DUA0:[S]NEW.OUT; as output\n-RMS-E-FNF, file not found\n"},
+		{"APPEND/NEW_VERSION DUA0:[S]*.TXT DUA0:[S]NEW.OUT/BEFORE=YESTERDAY", ""},
+		{"DIRECTORY DUA0:[S]NEW.OUT", "%DIRECT-W-NOFILES, no files found\n"},
+		{"APPEND/NEW_VERSION DUA0:[S]A.TXT DUA0:[S]NEW.OUT", ""},
+		{"TYPE DUA0:[S]NEW.OUT", "in a\n"},
+		{"APPEND DUA0:[S]NOPE.TXT DUA0:[S]ALL.OUT", "%APPEND-W-SEARCHFAIL, error searching for DUA0:[S]NOPE.TXT;\n-RMS-E-FNF, file not found\n"},
+	}
+
+	for _, tc := range steps {
+		if got := run(tc.line); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.line, got, tc.want)
+		}
+	}
+}

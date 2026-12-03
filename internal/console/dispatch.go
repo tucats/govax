@@ -532,6 +532,7 @@ func (d *Dispatcher) bindGrammar() {
 	bindLogicalCommands(g, d.Console)
 	bindDifferences(g, d.Console)
 	bindSearch(g, d)
+	bindAppend(g, d)
 
 	// Phase 22 (internal/rms): MOUNT/DISMOUNT attach/detach a disk-image
 	// container file to a device name via internal/rms.MountTable

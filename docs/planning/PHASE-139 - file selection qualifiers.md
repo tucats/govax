@@ -276,7 +276,7 @@ question again (K01). The `/LOG` line comes before the next question, and
     - **9e** the oracle test, and DEVIATIONS.md entries for B.5 (done
       2026-12-03).
 10. **SEARCH** (done 2026-12-03), 11. **SET DIRECTORY** (done 2026-12-03),
-    12. **APPEND**.
+    12. **APPEND** (done 2026-12-03).
 13. **The docs and the close-out.** MANUAL.md (a section on the
     selection, each command's qualifiers), the HELP library's entries,
     PLAN.md's summary.
@@ -644,11 +644,26 @@ question again (K01). The `/LOG` line comes before the next question, and
   SET DIRECTORY and SET FILE/EXPIRATION_DATE, and its list of what govax
   lacks (SEARCH is there now).
 
+- **2026-12-03:** Subtask 12, APPEND (`dclcmd.Append`, `append.go`):
+  each input a list's elements find and the selection takes, read as
+  SEARCH reads them (`rms.Session.ReadSelectedFiles`, SearchFiles's
+  reader with the question given: "APPEND in to out; ? [N]: ", the
+  output's version shown once it is open, as VMS's), its records put at
+  the end of the output, opened as DCL's OPEN/APPEND opens one
+  (`rms.DCLFile`) when the first file is taken; `/LOG`'s APPENDED line
+  (VMS's); `/NEW_VERSION` makes an output that isn't there, only when a
+  file is appended (E09). Unconfirmed: the made output's attributes
+  (OPEN/WRITE's, not the first input's), OPENOUT for a missing output,
+  SEARCHFAIL for an input not found. Not done: `/ALLOCATION`,
+  `/CONTIGUOUS`, `/EXTENSION`, `/FILE_MAXIMUM`, `/PROTECTION`,
+  `/READ_CHECK`, `/WRITE_CHECK`, `/STYLE`. The oracle: E06 to E09 answer
+  as VMS's; K17 does too but for its first line, K09's knock-on (COPY's
+  concatenation). Tests: `TestAppendCommand` (console). HELP APPEND;
+  MANUAL.md's APPEND.
+
 ## Where things stand
 
-- Subtask 12 (APPEND) next, held to the probe's E06 to E09 and K17
-  (`sel139Known`'s entries for them come off as it lands), then 13, the
-  docs.
+- Subtask 13 next: the docs and the close-out.
 - For a later probe (DEVIATIONS.md's Phase 139 entry): COPY's
   concatenation alone and under each selection qualifier; DCL's
   qualifier matching (`DIRECTORY/FULLXYZ`, `DIRECTORY/EXPIR`,
